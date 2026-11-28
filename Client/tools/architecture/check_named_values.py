@@ -3,6 +3,7 @@
 Recognizes scalar literal initializers of constants and explicit enumerators, including the client's
 std::bit_cast float constants. It does not evaluate C++ expressions. Spaces match the name or declared
 type by full regex. An optional ;values=<min>..<max> limits a match to integer literals in that range.
+A literal=<regex> space instead searches every string literal outside comments, as spelled between its quotes.
 A home is a logical module or a header path relative to the source root. Watch rows track duplicate
 definitions without failing on new ones. Declaration matching around template parameters is lexical.
 
@@ -24,11 +25,14 @@ if sys.flags.isolated:
     sys.path.append(str(pathlib.Path(__file__).resolve().parent))
 
 import check_layers
-from check_rounded_math import SOURCE_SUFFIXES, code_of
+from check_rounded_math import NOT_READ, SOURCE_SUFFIXES, code_of
 
 SPACE_COLUMNS = ('space', 'home', 'match', 'policy', 'note')
 BASELINE_COLUMNS = ('space', 'file', 'name', 'value')
 POLICIES = ('home-only', 'single-definition', 'watch')
+FIELDS = ('name', 'type', 'literal')
+STRING_NAME = 'literal'
+STRING_TYPE = '"string"'
 IDENTIFIER = r'[A-Za-z_]\w*'
 TYPE = rf'(?:(?:signed|unsigned|short|long|const|volatile)\s+)*(?:::)?{IDENTIFIER}(?:\s*::\s*{IDENTIFIER})*'
 CONSTANT = re.compile(rf'\b(?:constexpr|const)\s+(?P<type>{TYPE})\s+(?P<name>{IDENTIFIER})\s*(?=[=({{])')
@@ -49,6 +53,8 @@ BIT_CAST = re.compile(r'\bstd\s*::\s*bit_cast\s*<\s*(?P<type>float|double)\s*>\s
 CAST_DOUBLE = re.compile(r'static_cast\s*<\s*double\s*>\s*\((?P<argument>.*)\)', re.DOTALL)
 BIT_ARGUMENT = re.compile(r'(?:std\s*::\s*)?uint(?:32|64)_t\s*{(?P<bits>.*)}', re.DOTALL)
 TYPED_BASELINE = re.compile(r'(f32|f64|f64-from-f32):(.+)')
+STRING = re.compile(r'(?:u8|[uUL])?(?:R"(?P<delimiter>[^()\\\s]*)\((?P<raw>.*)\)(?P=delimiter)"|"(?P<plain>.*)")',
+                    re.DOTALL)
 
 
 @dataclass(frozen=True)
@@ -68,6 +74,10 @@ class Space:
     bounds: tuple[int, int] | None
 
     def matches(self, definition: 'Definition') -> bool:
+        if (self.field == 'literal') != (definition.type == STRING_TYPE):
+            return False
+        if self.field == 'literal':
+            return bool(self.pattern.search(definition.value.spelling[1:-1]))
         text = definition.name if self.field == 'name' else definition.type
         if not self.pattern.fullmatch(text):
             return False
@@ -197,6 +207,16 @@ def definitions_in(text: str, file: str, module: str | None):
                     yield Definition(file, line, entry['name'], type_name, value, module)
 
 
+def strings_in(text: str, file: str, module: str | None):
+    starts = [0] + [match.end() for match in re.finditer('\n', text)]
+    for skipped in NOT_READ.finditer(text):
+        string = STRING.fullmatch(skipped.group())
+        if string:
+            spelling = string['plain'] if string['plain'] is not None else string['raw']
+            line = bisect.bisect_right(starts, skipped.start())
+            yield Definition(file, line, STRING_NAME, STRING_TYPE, Value(f'"{spelling}"', None), module)
+
+
 def tsv_rows(path: pathlib.Path, columns: tuple[str, ...]):
     with path.open(encoding='utf-8', newline='') as file:
         reader = csv.DictReader(file, delimiter='\t', quoting=csv.QUOTE_NONE)
@@ -244,7 +264,7 @@ def load_spaces(path: pathlib.Path, module_map: check_layers.ModuleMap, roots: t
             raise ValueError(f'{path}: invalid or duplicate space {name!r}, home {home!r}, policy {policy!r}')
         rule, _, bound = match.partition(';values=')
         field, _, pattern = rule.partition('=')
-        if field not in ('name', 'type') or not pattern or (rule != match and not bound):
+        if field not in FIELDS or not pattern or (rule != match and (not bound or field == 'literal')):
             raise ValueError(f'{path}: invalid match for {name}: {match!r}')
         spaces[name] = Space(name, home, home_root(home, module_map, roots), field, re.compile(pattern), policy,
                              value_bounds(bound, name))
@@ -270,7 +290,7 @@ def definitions_by_value(src: pathlib.Path, spaces: list[Space], module_map: che
         file = path.relative_to(src).as_posix()
         module = check_layers.module_of(file, module_map)
         text = path.read_text(encoding='utf-8', errors='replace')
-        for definition in definitions_in(text, file, module):
+        for definition in (*definitions_in(text, file, module), *strings_in(text, file, module)):
             for space in spaces:
                 if space.matches(definition):
                     groups[space, definition.value.spelling].append(definition)
@@ -314,6 +334,9 @@ def load_baseline(path: pathlib.Path) -> set[tuple[str, str, str, str]]:
     baseline = set()
     for row in tsv_rows(path, BASELINE_COLUMNS):
         space, file, name, spelling = (row[column] for column in BASELINE_COLUMNS)
+        if len(spelling) >= 2 and spelling[0] == spelling[-1] == '"':
+            baseline.add((space, file, name, spelling))
+            continue
         typed = TYPED_BASELINE.fullmatch(spelling)
         value = literal_value(typed[2] if typed else spelling)
         if value is None:
@@ -325,7 +348,7 @@ def load_baseline(path: pathlib.Path) -> set[tuple[str, str, str, str]]:
 
 def write_baseline(path: pathlib.Path, rows) -> None:
     with path.open('w', encoding='utf-8', newline='') as file:
-        writer = csv.writer(file, delimiter='\t', lineterminator='\n', quoting=csv.QUOTE_NONE)
+        writer = csv.writer(file, delimiter='\t', lineterminator='\n', quoting=csv.QUOTE_NONE, quotechar=None)
         writer.writerow(BASELINE_COLUMNS)
         writer.writerows(sorted(rows))
 

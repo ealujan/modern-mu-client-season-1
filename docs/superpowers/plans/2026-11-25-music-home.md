@@ -506,11 +506,16 @@ Title: `build(music): check that each track and event loop is named once`, branc
   `Client/tools/architecture/named-values.tsv`, `Client/tools/architecture/named-values-baseline.tsv`,
   `docs/CODING_RULES.md` §7 "Named values" (the homes list gains `game/Music`)
 
-- [ ] **Step 1:** a space can match string literals (`literal=<regex>` in `match`); the check reads the literals that
+- [x] **Step 1:** a space can match string literals (`literal=<regex>` in `match`); the check reads the literals that
   `code_of` blanks today.
-- [ ] **Step 2:** space `music-track`, home `game/Music`, `literal=^Music\\\\`, policy `home-only`: no baseline row
+- [x] **Step 2:** space `music-track`, home `game/Music`, `literal=^Music\\\\`, policy `home-only`: no baseline row
   after Task 6.
-- [ ] **Step 3:** the `sound` space also matches names ending in `Music`, so `BloodCastleMusic` (`0x8b`),
+- [x] **Step 3:** the `sound` space also matches names ending in `Music`, so `BloodCastleMusic` (`0x8b`),
   `ChaosCastleMusic` (`0x99`) and `ChaosCastleWaitMusic` (`0x9e`) join the baseline beside their `...Sound` twins
   until named-values Task 8 gives them one home in `Sound/SoundIds.h`; the bare `0x99` and `0x9e` of
   `Scenes/WorldTransitions.cpp` are listed in that task.
+
+The branch is the thread's. AR4.1 (#559) had already given the three loops one home: `Sound::BloodCastleSound`,
+`ChaosCastleSound` and `ChaosSound` in `Sound/SoundIds.h`, which the `...Music` names of `Events/EventPackets.cpp`
+alias, and `Session/WorldTransitions.cpp` names `Sound::ChaosSound`. So Step 3 adds no baseline row. A `literal=` space takes no `values=` range, and its baseline rows keep the string as spelled,
+quotes included.

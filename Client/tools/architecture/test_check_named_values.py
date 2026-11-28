@@ -23,6 +23,7 @@ class CheckNamedValuesTest(unittest.TestCase):
                         'game/Tables\tgame\t6\tTables/**\t\t\n'
                         'game/Maps\tgame\t6\tMaps/**;game/Maps/**\t\t\n'
                         'game/Assets\tgame\t8\tAssets/**\t\t\n'
+                        'game/Music\tgame\t8\tMusic/**\t\t\n'
                         'game/Scenes\tgame\t11\tScenes/**\t\t\n')
         self.write_map()
         self.repo.write('baseline.tsv', BASELINE_HEADER)
@@ -34,6 +35,7 @@ class CheckNamedValuesTest(unittest.TestCase):
             'item-model\tgame/Assets\tname=.*ItemModel\tsingle-definition\t',
             'text\tgame/Tables\tname=.*Text;values=0..9999\tsingle-definition\t',
             'sound\tgame/Assets\tname=.*Sound\twatch\t',
+            'music-track\tgame/Music\tliteral=^Music\\\\\\\\\thome-only\t',
         ]
 
     def write_map(self, *rows):
@@ -138,6 +140,55 @@ class CheckNamedValuesTest(unittest.TestCase):
                     'const char* quoted = "constexpr int QuotedOpcode = 0x04;";\n'
                     'const char* raw = R"code(constexpr int RawOpcode = 0x05;)code";\n')
         self.assert_clean()
+
+    def test_string_space_fails_a_matching_string_outside_its_home(self):
+        self.source('Music/Tracks.h', 'inline constexpr std::string_view Pub = "Music\\\\Pub.mp3";\n')
+        self.assert_clean()
+        self.source('Scenes/One.cpp', 'void Enter()\n{\n    Play(u8"Music\\\\Pub.mp3");\n}\n')
+        code, output = self.run_check()
+        self.assertEqual(code, 1, output)
+        self.assertIn('Scenes/One.cpp:3: music-track "Music\\\\Pub.mp3" (literal): define this value in game/Music',
+                      output)
+        self.assertNotIn('Music/Tracks.h', output)
+
+    def test_string_space_reads_a_raw_string(self):
+        self.source('Scenes/One.cpp', 'const char* path = R"x(Music\\\\Pub.mp3)x";\n')
+        code, output = self.run_check()
+        self.assertEqual(code, 1, output)
+        self.assertIn('Scenes/One.cpp:1: music-track "Music\\\\Pub.mp3" (literal):', output)
+
+    def test_string_space_skips_comments_chars_and_other_strings(self):
+        self.source('Scenes/One.cpp', '// Play("Music\\\\Pub.mp3");\n'
+                    '/* "Music\\\\Pub.mp3" */\n'
+                    'const char* data = "Data\\\\Music\\\\Pub.mp3";\n'
+                    "const char quote = '\"';\n"
+                    'const char* folder = "Music";\n')
+        self.assert_clean()
+
+    def test_name_and_type_spaces_never_match_a_string(self):
+        self.spaces.append('anything\tgame/Tables\tname=.*\twatch\t')
+        self.spaces.append('any-type\tgame/Tables\ttype=.*\twatch\t')
+        self.source('Scenes/One.cpp', 'Play("Data\\\\Pub.mp3");\n')
+        self.source('Scenes/Two.cpp', 'Play("Data\\\\Pub.mp3");\n')
+        code, output = self.run_check()
+        self.assertEqual(code, 0, output)
+        self.assertIn('0 named values', output)
+
+    def test_string_space_round_trips_through_the_baseline(self):
+        self.source('Scenes/One.cpp', 'Play("Music\\\\Pub.mp3");\n')
+        code, output = self.run_check('--write-baseline')
+        self.assertEqual(code, 0, output)
+        self.assertEqual(self.repo.read('baseline.tsv'),
+                         BASELINE_HEADER + 'music-track\tScenes/One.cpp\tliteral\t"Music\\\\Pub.mp3"\n')
+        code, output = self.run_check()
+        self.assertEqual(code, 0, output)
+        self.assertIn('1 named values: 1 in the baseline, 0 new', output)
+
+    def test_string_space_takes_no_values_range(self):
+        self.spaces[-1] = 'music-track\tgame/Music\tliteral=^Music;values=0..1\thome-only\t'
+        code, output = self.run_check()
+        self.assertEqual(code, 1, output)
+        self.assertIn('invalid match for music-track', output)
 
     def test_assignments_and_nonliteral_initializers_are_ignored(self):
         self.source('Scenes/One.cpp', 'void F(int LocalOpcode) { LocalOpcode = 0xf1; }\n'

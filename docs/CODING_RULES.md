@@ -368,8 +368,8 @@ client's.
 1. **One home per space, never one home for all.** Opcodes and subcodes in one list per server in `game/Protocol`, as
    TrinityCore and cMaNGOS keep theirs; packet layouts in `game/Protocol/<Module>/`; table rows and their keys (item
    codes and item models, skills, the text lines several modules print) in `game/Tables`; maps in `game/Maps`; sounds
-   in `game/Sound`; the other models and the textures in `game/Assets`; the numbers the x87 code shares in
-   `engine/Math`. No `Constants.h`, `Offsets.h` or `Ids.h` across spaces.
+   in `game/Sound`; the music tracks in `game/Music`; the other models and the textures in `game/Assets`; the numbers
+   the x87 code shares in `engine/Math`. No `Constants.h`, `Offsets.h` or `Ids.h` across spaces.
 2. **Identity once, role anywhere.** The home names what the value is (`Models::HornOfDinorant`). A file names what it
    means there (`HeightOffsetPet`) with its own type and the home's name as its initializer, never the literal again.
    One file may keep an identity private; the second file that needs it moves it home. A closed set, an opcode and a
