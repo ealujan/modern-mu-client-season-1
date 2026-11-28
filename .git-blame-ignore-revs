@@ -104,3 +104,6 @@ c964abe2f644f8b3150cb533a69dc6511cab8e80
 
 # docs(AR4.5): trim and translate the comments of AR4.5 (#593)
 e6bc33c772df28481afbb3ce231b8df708e17b5b
+
+# refactor(AR4): move the files AR4.3 to AR4.5 retargeted to their modules' folders (#597)
+856017e38bd6fec9852b5c77e4af79b15aeb7a4c
