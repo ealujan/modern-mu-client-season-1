@@ -1,6 +1,6 @@
 #include "Network/Xor32Packet.h"
 #include "CastleSiege/CastleSiegeReceive.h"
-#include "Hud/GamePanels.h"
+#include "Ui/GamePanels.h"
 #include "CastleSiege/CastleWindows.h"
 
 #include "Core/ILogSink.h"

@@ -3,7 +3,7 @@
 
 #include "Core/Expected.h"
 #include "CastleSiege/CastleWindowSupport.h"
-#include "Hud/GamePanels.h"
+#include "Ui/GamePanels.h"
 #include "Guild/GuildPanels.h"
 #include "Kernel/WorldRuntime.h"
 #include "Kernel/WorldState.h"

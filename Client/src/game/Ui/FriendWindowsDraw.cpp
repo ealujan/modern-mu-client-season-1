@@ -1,4 +1,4 @@
-#include "Messenger/FriendWindowsDraw.h"
+#include "Ui/FriendWindowsDraw.h"
 
 #include "Core/Expected.h"
 #include "Core/PixelSize.h"
@@ -9,9 +9,9 @@
 #include "Render/Text/TextLayout.h"
 #include "Render/Text/TextStyle.h"
 #include "Render/Frame/ITextDrawer.h"
-#include "Messenger/FriendModel.h"
-#include "Messenger/FriendWindows.h"
-#include "Messenger/LetterModel.h"
+#include "Ui/FriendModel.h"
+#include "Ui/FriendWindows.h"
+#include "Ui/LetterModel.h"
 #include "Ui/OldControls.h"
 #include "Ui/OldWindowBase.h"
 #include "Ui/OldWindowDraw.h"

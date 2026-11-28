@@ -14,7 +14,7 @@
 #include "Chat/GameChat.h"
 #include "Ui/GameHudContext.h"
 #include "Ui/GameUiContext.h"
-#include "Hud/HudText.h"
+#include "Ui/HudText.h"
 #include "Kernel/OwnCharacterRecord.h"
 #include "Kernel/WorldRuntime.h"
 #include "Kernel/WorldState.h"

@@ -1,7 +1,7 @@
 #include "Session/ServerSession.h"
 
 #include "App/AutoLogin.h"
-#include "Session/Credentials.h"
+#include "FrontEnd/Credentials.h"
 #include "Kernel/FaithfulPacer.h"
 #include "App/LabXorRemapTables.h"
 #include "Session/ServerAddress.h"

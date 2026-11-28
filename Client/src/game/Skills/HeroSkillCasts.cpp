@@ -24,7 +24,7 @@
 #include "Combat/CombatActionSpeeds.h"
 #include "Effects/GameParticles.h"
 #include "Movement/GameMovementState.h"
-#include "Hud/GamePanels.h"
+#include "Ui/GamePanels.h"
 #include "Combat/Attackable.h"
 #include "Skills/HeroSkills.h"
 #include "Items/HudItems.h"

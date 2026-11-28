@@ -4,7 +4,7 @@
 #include "Core/Expected.h"
 #include "Kernel/ActorState.h"
 #include "Effects/ModelEffects.h"
-#include "CastleSiege/SiegeVertexEffects.h"
+#include "Effects/SiegeVertexEffects.h"
 #include <gtest/gtest.h>
 #include <glm/ext/vector_float3.hpp>
 #include <cstddef>

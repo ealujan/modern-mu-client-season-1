@@ -9,7 +9,7 @@
 #include "Network/Packet.h"
 #include "Protocol/Outgoing.h"
 #include "Models/LogicalAccess.h"
-#include "Hud/GamePanels.h"
+#include "Ui/GamePanels.h"
 #include "Ui/GameUiContext.h"
 #include "Items/HudItems.h"
 #include "Items/InventoryMoves.h"

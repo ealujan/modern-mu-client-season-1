@@ -18,7 +18,7 @@
 #include "Models/LogicalAccess.h"
 #include "Render/Text/FontSet.h"
 #include "Render/Text/IGlyphRasterizer.h"
-#include "Hud/GamePanels.h"
+#include "Ui/GamePanels.h"
 #include "Items/InventoryMoves.h"
 #include "FrontEnd/LoginModels.h"
 #include "Npc/NpcWindowState.h"

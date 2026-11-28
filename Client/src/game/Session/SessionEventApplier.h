@@ -1,6 +1,6 @@
 #pragma once
 
-#include "Session/CharacterEvent.h"
+#include "FrontEnd/CharacterEvent.h"
 #include "Session/ISessionEventSink.h"
 #include "Session/WorldEvent.h"
 #include "Core/Expected.h"

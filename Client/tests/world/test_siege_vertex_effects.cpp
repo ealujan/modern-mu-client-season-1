@@ -1,4 +1,4 @@
-#include "CastleSiege/SiegeVertexEffects.h"
+#include "Effects/SiegeVertexEffects.h"
 
 #include "Crt/CrtRandom.h"
 #include "Effects/GameModelEffects.h"

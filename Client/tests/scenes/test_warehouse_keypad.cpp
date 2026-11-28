@@ -16,7 +16,7 @@
 #include "Render/Text/TextStyle.h"
 #include "Kernel/ActorState.h"
 #include "Ui/GameHudContext.h"
-#include "Hud/GamePanels.h"
+#include "Ui/GamePanels.h"
 #include "Ui/GameUiContext.h"
 #include "Items/InventoryMoves.h"
 #include "Npc/NpcWindowState.h"
@@ -29,7 +29,7 @@
 #include "support/RecordingTextDrawer.h"
 #include "support/SameBytes.h"
 #include "support/SceneDataFiles.h"
-#include "Chat/ChatInput.h"
+#include "Ui/ChatInput.h"
 
 #include <gtest/gtest.h>
 

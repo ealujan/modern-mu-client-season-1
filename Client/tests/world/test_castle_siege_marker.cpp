@@ -1,4 +1,4 @@
-#include "CastleSiege/CastleSiegeObjectStep.h"
+#include "MapScripts/CastleSiege/CastleSiegeObjectStep.h"
 
 #include "Crt/CrtRandom.h"
 #include "Kernel/WorldObject.h"

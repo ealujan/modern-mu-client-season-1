@@ -4,8 +4,8 @@
 #include "Tables/ItemSetTables.h"
 #include "Tables/ItemTable.h"
 #include "Tables/TextTable.h"
-#include "Chat/MacroFile.h"
-#include "Chat/ChatLog.h"
+#include "Tables/MacroFile.h"
+#include "Ui/ChatLog.h"
 
 #include <array>
 #include <cstddef>

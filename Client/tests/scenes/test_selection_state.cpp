@@ -1,6 +1,6 @@
 #include "FrontEnd/SelectionState.h"
 
-#include "Session/CharacterEvent.h"
+#include "FrontEnd/CharacterEvent.h"
 #include "Core/Expected.h"
 #include "Crt/CrtRandom.h"
 #include "Data/Terrain/TerrainAttributes.h"

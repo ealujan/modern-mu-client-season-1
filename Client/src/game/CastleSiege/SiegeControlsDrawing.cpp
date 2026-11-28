@@ -10,7 +10,7 @@
 #include "Render/TextureSlot.h"
 #include "Kernel/ActorState.h"
 #include "Ui/GameHudContext.h"
-#include "Hud/GameWindowDrawing.h"
+#include "Ui/GameWindowDrawing.h"
 #include "Kernel/OwnCharacterRecord.h"
 #include "Tooltips/SkillTooltip.h"
 #include "Kernel/WorldRuntime.h"

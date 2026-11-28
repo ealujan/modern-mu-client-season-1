@@ -1,7 +1,7 @@
 #include "Session/ServerSession.h"
 
-#include "Session/CharacterEvent.h"
-#include "Session/Credentials.h"
+#include "FrontEnd/CharacterEvent.h"
+#include "FrontEnd/Credentials.h"
 #include "Kernel/FaithfulPacer.h"
 #include "App/GameLoop.h"
 #include "Kernel/PacingMode.h"

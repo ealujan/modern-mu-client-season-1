@@ -3,7 +3,7 @@
 #include "Tables/TextTable.h"
 #include "Render/Text/FontSet.h"
 #include "Render/Text/TextStyle.h"
-#include "Chat/ChatLog.h"
+#include "Ui/ChatLog.h"
 
 #include <cstdint>
 

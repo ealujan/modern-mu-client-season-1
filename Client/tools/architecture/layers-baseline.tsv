@@ -16,7 +16,7 @@ game/Actors/Drawing/GameCharacters.cpp	game/Party/PartyActors.h	game/Actors	game
 game/Actors/Drawing/GameCharacters.cpp	game/Social/SocialState.h	game/Actors	game/Social
 game/Actors/Drawing/GameHanging.cpp	game/Events/ChaosCastle/ChaosCastle.h	game/Actors	game/Events
 game/Actors/Drawing/GameHanging.cpp	game/Guild/GuildState.h	game/Actors	game/Guild
-game/Actors/Drawing/VertexEffects.cpp	game/CastleSiege/SiegeVertexEffects.h	game/Actors	game/Effects
+game/Actors/Drawing/VertexEffects.cpp	game/Effects/SiegeVertexEffects.h	game/Actors	game/Effects
 game/Actors/In/EquipmentShown.cpp	game/Items/OwnItemPlacement.h	game/Actors	game/Items
 game/Actors/MovementReplies.cpp	game/Combat/BlastEffectCalls.h	game/Actors	game/Combat
 game/Actors/MovementReplies.cpp	game/Combat/DamageNumbers.h	game/Actors	game/Combat
@@ -27,7 +27,7 @@ game/CastleSiege/CastleBattleCommands.cpp	game/Chat/GameMessages.h	game/CastleSi
 game/CastleSiege/CastleBattleCommands.cpp	game/Guild/GuildPanels.h	game/CastleSiege	game/Guild
 game/CastleSiege/CastleHuntReceive.cpp	game/Guild/GuildPanels.h	game/CastleSiege	game/Guild
 game/CastleSiege/CastleSeniorDrawing.cpp	game/Npc/NpcWindowState.h	game/CastleSiege	game/Npc
-game/CastleSiege/CastleSiegeObjectStep.cpp	game/WorldObjects/WorldObjectMapCreation.h	game/MapScripts/CastleSiege	game/WorldObjects
+game/MapScripts/CastleSiege/CastleSiegeObjectStep.cpp	game/WorldObjects/WorldObjectMapCreation.h	game/MapScripts/CastleSiege	game/WorldObjects
 game/CastleSiege/CastleSiegeReceive.cpp	game/Chat/GameMessages.h	game/CastleSiege	game/Chat
 game/CastleSiege/CastleWeaponEffects.cpp	game/Monsters/MonsterCreation.h	game/CastleSiege	game/Monsters
 game/CastleSiege/CastleWindowLifecycle.cpp	game/Chat/GameMessages.h	game/CastleSiege	game/Chat
@@ -45,11 +45,11 @@ game/ChaosMix/ChaosMix.cpp	game/Npc/NpcWindowState.h	game/ChaosMix	game/Npc
 game/ChaosMix/JewelBundleList.cpp	game/Npc/NpcWindowState.h	game/ChaosMix	game/Npc
 game/ChaosMix/JewelBundleList.h	game/Npc/NpcWindowState.h	game/ChaosMix	game/Npc
 game/ChaosMix/JewelMix.cpp	game/Npc/NpcWindowState.h	game/ChaosMix	game/Npc
-game/Chat/ChatBubbleDraw.cpp	game/PersonalShop/PersonalShopTitles.h	game/Chat	game/Social
+game/Chat/ChatBubbleDraw.cpp	game/Social/PersonalShopTitles.h	game/Chat	game/Social
 game/Chat/ChatBubbleDraw.cpp	game/PersonalShop/ShopSigns.h	game/Chat	game/PersonalShop
 game/Chat/ChatBubbleDraw.cpp	game/Social/SocialState.h	game/Chat	game/Social
 game/Chat/ChatBubbles.cpp	game/Guild/GuildState.h	game/Chat	game/Guild
-game/Chat/ChatBubbles.cpp	game/PersonalShop/PersonalShopTitles.h	game/Chat	game/Social
+game/Chat/ChatBubbles.cpp	game/Social/PersonalShopTitles.h	game/Chat	game/Social
 game/Chat/ChatBubbles.cpp	game/PersonalShop/ShopSigns.h	game/Chat	game/PersonalShop
 game/Chat/ChatBubbles.cpp	game/Social/SocialState.h	game/Chat	game/Social
 game/Chat/ChatReceive.cpp	game/CastleSiege/CastleWindows.h	game/Chat	game/CastleSiege
@@ -107,7 +107,7 @@ game/Npc/NpcWindows.cpp	game/PetTrainer/PetTrainer.h	game/Npc	game/PetTrainer
 game/Npc/NpcWindows.h	game/Items/InventoryMoves.h	game/Npc	game/Items
 game/PersonalShop/PersonalShopLists.cpp	game/Items/InventoryMoves.h	game/PersonalShop	game/Items
 game/PersonalShop/PersonalShopLists.cpp	game/Items/OwnItemPlacement.h	game/PersonalShop	game/Items
-game/PersonalShop/PersonalShopTitles.cpp	game/Chat/ChatBubbles.h	game/Social	game/Chat
+game/Social/PersonalShopTitles.cpp	game/Chat/ChatBubbles.h	game/Social	game/Chat
 game/PersonalShop/PersonalShopWindow.cpp	game/Chat/GameChat.h	game/PersonalShop	game/Chat
 game/PersonalShop/PersonalShopWindow.cpp	game/Chat/GameMessages.h	game/PersonalShop	game/Chat
 game/PersonalShop/PersonalShopWindow.cpp	game/Items/InventoryMoves.h	game/PersonalShop	game/Items

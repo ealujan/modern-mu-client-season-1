@@ -11,7 +11,7 @@
 #include "Kernel/WorldState.h"
 #include "Ui/PanelDialog.h"
 #include "CastleSiege/CastleSiegeState.h"
-#include "Chat/ChatInput.h"
+#include "Ui/ChatInput.h"
 
 #include <cstdint>
 #include <string>

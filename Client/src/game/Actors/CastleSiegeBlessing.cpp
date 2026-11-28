@@ -1,4 +1,4 @@
-#include "CastleSiege/CastleSiegeBlessing.h"
+#include "Actors/CastleSiegeBlessing.h"
 
 #include "Core/Expected.h"
 #include "Crt/CrtRandom.h"

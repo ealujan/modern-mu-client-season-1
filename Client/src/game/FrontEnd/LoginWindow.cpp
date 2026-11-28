@@ -1,6 +1,6 @@
 #include "FrontEnd/LoginWindow.h"
 
-#include "Session/Credentials.h"
+#include "FrontEnd/Credentials.h"
 #include "Core/PixelSize.h"
 #include "Tables/TextTable.h"
 #include "Input/InputEvent.h"

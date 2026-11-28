@@ -8,7 +8,7 @@
 #include "Render/Text/TextStyle.h"
 #include "ChaosMix/ChaosMix.h"
 #include "Ui/GameHudContext.h"
-#include "Hud/GameWindowDrawing.h"
+#include "Ui/GameWindowDrawing.h"
 #include "Npc/NpcWindowState.h"
 #include "Kernel/WorldRuntime.h"
 #include "Kernel/CastleTaxes.h"

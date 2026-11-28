@@ -1,6 +1,6 @@
 #include "support/FrameDigest.h"
 
-#include "Session/Credentials.h"
+#include "FrontEnd/Credentials.h"
 #include "App/GameClient.h"
 #include "Scenes/ILoopClient.h"
 #include "Session/ServerAddress.h"
@@ -24,7 +24,7 @@
 #include "Kernel/SceneId.h"
 #include "Kernel/WorldRuntime.h"
 #include "Kernel/WorldState.h"
-#include "Chat/ChatLog.h"
+#include "Ui/ChatLog.h"
 #include "Ui/PanelRegistry.h"
 #include "support/AppPrinters.h"
 #include "support/BlackScreenReader.h"

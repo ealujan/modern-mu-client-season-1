@@ -1,11 +1,11 @@
-#include "Chat/ChatLog.h"
+#include "Ui/ChatLog.h"
 
 #include "Core/Expected.h"
 #include "Core/PixelSize.h"
 #include "Render/ScreenScale.h"
 #include "Render/Text/FontSet.h"
 #include "Render/Text/IGlyphRasterizer.h"
-#include "FrontEnd/NameChecks.h"
+#include "Ui/NameChecks.h"
 #include "Audio/SoundId.h"
 
 #include <algorithm>

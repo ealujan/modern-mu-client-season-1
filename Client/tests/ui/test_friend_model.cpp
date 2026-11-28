@@ -1,4 +1,4 @@
-#include "Messenger/FriendModel.h"
+#include "Ui/FriendModel.h"
 
 #include <gtest/gtest.h>
 

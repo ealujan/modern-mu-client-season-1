@@ -3,7 +3,7 @@
 #include "Core/Expected.h"
 #include "Render/SpriteBatch.h"
 #include "Kernel/ActorState.h"
-#include "Scenes/GameProjection.h"
+#include "Kernel/GameProjection.h"
 #include "Kernel/WorldRuntime.h"
 #include "Ui/HudPrimitives.h"
 

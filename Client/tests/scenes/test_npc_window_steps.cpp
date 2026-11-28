@@ -15,7 +15,7 @@
 #include "Render/Text/FontSet.h"
 #include "Render/Text/IGlyphRasterizer.h"
 #include "Hud/Dialogs/GameDialogSteps.h"
-#include "Hud/GamePanels.h"
+#include "Ui/GamePanels.h"
 #include "Hud/GameUi.h"
 #include "Items/HudItems.h"
 #include "Items/InventoryMoves.h"
@@ -40,7 +40,7 @@
 #include "support/SceneDataFiles.h"
 #include "support/TableFiles.h"
 #include "Chat/ChatRuntime.h"
-#include "Chat/ChatInput.h"
+#include "Ui/ChatInput.h"
 
 #include <gtest/gtest.h>
 

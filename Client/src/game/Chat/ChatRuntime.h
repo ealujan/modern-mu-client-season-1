@@ -1,7 +1,7 @@
 #pragma once
 
 #include "Chat/ChatBubbles.h"
-#include "Chat/ChatLog.h"
+#include "Ui/ChatLog.h"
 #include "Chat/WhisperSenders.h"
 #include "Ui/MessageArea.h"
 

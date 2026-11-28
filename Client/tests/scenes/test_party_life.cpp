@@ -17,7 +17,7 @@
 #include "Render/SpriteVertex.h"
 #include "Kernel/ActorState.h"
 #include "Ui/GameHudContext.h"
-#include "Scenes/GameProjection.h"
+#include "Kernel/GameProjection.h"
 #include "Hud/GameUi.h"
 #include "FrontEnd/LoginModels.h"
 #include "FrontEnd/SelectionState.h"

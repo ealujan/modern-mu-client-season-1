@@ -1,7 +1,7 @@
 file	lines	current_folder	target	confidence	why
 app/App/AutoLogin.cpp	89	app/App	app/App	high	engine or protocol layer, no game state
 app/App/AutoLogin.h	54	app/App	app/App	high	engine or protocol layer, no game state
-game/Session/CharacterEvent.h	27	game/Session	game/FrontEnd	high	the character list events the session hands the selection, which the selection applies (AR4.5 design: below the session)
+game/FrontEnd/CharacterEvent.h	27	game/FrontEnd	game/FrontEnd	high	the character list events the session hands the selection, which the selection applies (AR4.5 design: below the session)
 app/App/CommandLine.cpp	255	app/App	app/App	high	engine or protocol layer, no game state
 app/App/CommandLine.h	60	app/App	app/App	high	engine or protocol layer, no game state
 app/App/CommandLinePosix.cpp	37	app/App	app/App	high	engine or protocol layer, no game state
@@ -15,8 +15,8 @@ app/App/ConfigError.h	16	app/App	app/App	high	engine or protocol layer, no game 
 game/Session/ConnectionKeyFiles.cpp	117	game/Session	game/Session	medium	the session with the servers
 game/Session/ConnectionKeyFiles.h	29	game/Session	game/Session	medium	the session with the servers
 game/Session/HeldModules.cpp	243	game/Session	game/Session	high	the modules' states the Kernel holders bind to, defined above every module (ADR 0029, amended Decision 2)
-game/Session/Credentials.cpp	62	game/Session	game/FrontEnd	high	the login credentials the login window types and the auto login reads (AR4.5 design: below the session)
-game/Session/Credentials.h	49	game/Session	game/FrontEnd	high	the login credentials the login window types and the auto login reads (AR4.5 design: below the session)
+game/FrontEnd/Credentials.cpp	62	game/FrontEnd	game/FrontEnd	high	the login credentials the login window types and the auto login reads (AR4.5 design: below the session)
+game/FrontEnd/Credentials.h	49	game/FrontEnd	game/FrontEnd	high	the login credentials the login window types and the auto login reads (AR4.5 design: below the session)
 game/Kernel/FaithfulPacer.cpp	83	game/Kernel	game/Kernel	high	the original loop's rhythm (addr.) and its tick count, which the game's windows read too (AR4.5 Step 0)
 game/Kernel/FaithfulPacer.h	41	game/Kernel	game/Kernel	high	the original loop's rhythm (addr.) and its tick count, which the game's windows read too (AR4.5 Step 0)
 game/Kernel/HeldModules.h	225	game/Kernel	game/Kernel	high	the holders of the modules' states, which Session defines, so Kernel includes no module (ADR 0029, amended Decision 2)
@@ -30,7 +30,7 @@ app/App/GameClient.cpp	353	app/App	app/App	high	composition root: builds the gam
 app/App/GameClient.h	196	app/App	app/App	high	composition root: builds the game's pieces in WinMain's order (AR1.4)
 app/App/GameLoop.cpp	166	app/App	app/App	high	engine or protocol layer, no game state
 app/App/GameLoop.h	82	app/App	app/App	high	engine or protocol layer, no game state
-app/App/IChatRoomLinks.h	38	app/App	game/Chat	high	the chat rooms' connections the Messenger rooms use and the session implements (Task 31)
+game/Chat/IChatRoomLinks.h	38	game/Chat	game/Chat	high	the chat rooms' connections the Messenger rooms use and the session implements (Task 31)
 game/Scenes/ILoopClient.h	40	game/Scenes	game/Scenes	high	what the app's loop calls; the scene manager implements it (AR4.5 Step 0)
 game/Session/ISessionEventSink.h	54	game/Session	game/Session	medium	the session with the servers
 app/App/LabXorRemapTables.h	46	app/App	app/App	high	composition root: the lab server's values for the XOR and remap layer (AR1.1)
@@ -605,8 +605,8 @@ game/CastleSiege/CastleSeniorAnswers.h	51	game/CastleSiege	game/CastleSiege	high
 game/CastleSiege/CastleSeniorDrawing.cpp	378	game/CastleSiege	game/CastleSiege	high	Castle Siege windows, receive B2..BB, battle UI, weapons, map server move
 game/CastleSiege/CastleSiegeAttack.cpp	72	game/CastleSiege	game/CastleSiege	high	Castle Siege windows, receive B2..BB, battle UI, weapons, map server move
 game/CastleSiege/CastleSiegeAttack.h	23	game/CastleSiege	game/CastleSiege	high	Castle Siege windows, receive B2..BB, battle UI, weapons, map server move
-game/CastleSiege/CastleSiegeBlessing.cpp	52	game/CastleSiege	game/Actors	high	the castle's blessing over a character, part of the characters' drawing; the caller decides the map and the war (AR4.5 design: with the characters)
-game/CastleSiege/CastleSiegeBlessing.h	20	game/CastleSiege	game/Actors	high	the castle's blessing over a character, part of the characters' drawing; the caller decides the map and the war (AR4.5 design: with the characters)
+game/Actors/CastleSiegeBlessing.cpp	52	game/Actors	game/Actors	high	the castle's blessing over a character, part of the characters' drawing; the caller decides the map and the war (AR4.5 design: with the characters)
+game/Actors/CastleSiegeBlessing.h	20	game/Actors	game/Actors	high	the castle's blessing over a character, part of the characters' drawing; the caller decides the map and the war (AR4.5 design: with the characters)
 game/CastleSiege/CastleSiegeMap.cpp	39	game/CastleSiege	game/CastleSiege	high	Castle Siege windows, receive B2..BB, battle UI, weapons, map server move
 game/CastleSiege/CastleSiegeMap.h	16	game/CastleSiege	game/CastleSiege	high	Castle Siege windows, receive B2..BB, battle UI, weapons, map server move
 game/MapScripts/CastleSiege/CastleSiegeObjectServices.cpp	108	game/MapScripts/CastleSiege	game/MapScripts/CastleSiege	high	what that map does, like TrinityCore's per-zone scripts (2026-11-21 review)
@@ -722,8 +722,8 @@ game/Joints/FireTrailJoints.cpp	58	game/Joints	game/Joints	high	joints (ribbons 
 game/Joints/FlareJoints.cpp	122	game/Joints	game/Joints	high	joints (ribbons and beams), a module of their own; Effects reach them through a Kernel port (AR4.3)
 game/Items/FloorItemActions.cpp	197	game/Items	game/Items	high	inventory grids, cursor item, floor items, item names/prices, UI item 3D
 game/Items/FloorItemActions.h	50	game/Items	game/Items	high	inventory grids, cursor item, floor items, item names/prices, UI item 3D
-game/Items/FloorItemNames.cpp	459	game/Items	game/Tooltips	high	a floor item's name, set and skill lines, drawn like a tooltip with the tooltips' parts
-game/Items/FloorItemNames.h	33	game/Items	game/Tooltips	high	a floor item's name, set and skill lines, drawn like a tooltip with the tooltips' parts
+game/Tooltips/FloorItemNames.cpp	459	game/Tooltips	game/Tooltips	high	a floor item's name, set and skill lines, drawn like a tooltip with the tooltips' parts
+game/Tooltips/FloorItemNames.h	33	game/Tooltips	game/Tooltips	high	a floor item's name, set and skill lines, drawn like a tooltip with the tooltips' parts
 game/Items/FloorItemPackets.cpp	529	game/Items	game/Items	high	inventory grids, cursor item, floor items, item names/prices, UI item 3D
 game/Items/FloorItemPackets.h	111	game/Items	game/Items	high	inventory grids, cursor item, floor items, item names/prices, UI item 3D
 game/Actors/FullSetScan.cpp	154	game/Actors	game/Actors	medium	actor record/pool, creation, equipment, flags, per-actor step, viewport packets 0x12/0x14/...; include graph pulls to Fr
@@ -796,15 +796,15 @@ game/Movement/GameMovement.h	114	game/Movement	game/Movement	medium	movement and
 game/Movement/GameMovementState.h	79	game/Movement	game/Movement	medium	movement and gates, out of Hero (2026-11-21 review)
 game/Movement/HeroMovementHooks.h	66	game/Movement	game/Movement	high	what the hero's step asks of other modules, one slot per call in the original's order (AR4.2)
 game/Hud/GamePanels.cpp	317	game/Hud	game/Hud	medium	game UI step/frame order, HUD (addr.), character/inventory windows, panels, misc windows; include graph pulls to Castle
-game/Hud/GamePanels.h	150	game/Hud	game/Ui	high	the panel registry over the world, declared in Ui so every module's windows reach it from below; Hud/GamePanels.cpp, above them, wires each panel to its module
+game/Ui/GamePanels.h	150	game/Ui	game/Ui	high	the panel registry over the world, declared in Ui so every module's windows reach it from below; Hud/GamePanels.cpp, above them, wires each panel to its module
 game/Effects/GameParticles.cpp	363	game/Effects	game/Effects	medium	the game-side particle driver (emission, step and draw over the shared table); it calls effects, fauna and actors, so it stays above Particles, in Effects (AR0.1 review)
 game/Effects/GameParticles.h	150	game/Effects	game/Effects	medium	the game-side particle driver (emission, step and draw over the shared table); it calls effects, fauna and actors, so it stays above Particles, in Effects (AR0.1 review)
 game/Party/GamePartyWindow.cpp	546	game/Party	game/Party	high	the party (2026-11-21 review)
 game/Party/GamePartyWindow.h	46	game/Party	game/Party	high	the party (2026-11-21 review)
 game/Pets/GamePetWindow.cpp	728	game/Pets	game/Pets	medium	Dark Lord raven/horse, helper table (addr.), A7/A8/A9, pet window; include graph pulls to OwnCharacter (3 vs 1 own)
 game/Pets/GamePetWindow.h	31	game/Pets	game/Pets	medium	Dark Lord raven/horse, helper table (addr.), A7/A8/A9, pet window; include graph pulls to OwnCharacter (3 vs 1 own)
-game/Scenes/GameProjection.cpp	109	game/Scenes	game/Kernel	high	the screen projection (addr.) that the names, the bubbles, the bars and the picking use, below their users
-game/Scenes/GameProjection.h	48	game/Scenes	game/Kernel	high	the screen projection (addr.) that the names, the bubbles, the bars and the picking use, below their users
+game/Kernel/GameProjection.cpp	109	game/Kernel	game/Kernel	high	the screen projection (addr.) that the names, the bubbles, the bars and the picking use, below their users
+game/Kernel/GameProjection.h	48	game/Kernel	game/Kernel	high	the screen projection (addr.) that the names, the bubbles, the bars and the picking use, below their users
 game/Actors/Drawing/GameRibbonCreation.cpp	91	game/Actors/Drawing	game/Actors/Drawing	medium	(addr.) player draw: body, cloth, hanging items, item glows, weapon trails; include graph pulls to MonsterRender (2 vs 
 game/Actors/Drawing/GameRibbonCreation.h	31	game/Actors/Drawing	game/Actors/Drawing	medium	(addr.) player draw: body, cloth, hanging items, item glows, weapon trails; include graph pulls to MonsterRender (2 vs 
 game/Scenes/GameScene.cpp	1422	game/Scenes	game/Scenes	medium	scene 5: logic/draw cycle, projection, the (addr.)..(addr.) draw tail; include graph pulls to Assets (8 vs 7 own)
@@ -819,15 +819,15 @@ game/Social/GameSocialDrawing.cpp	241	game/Social	game/Social	high	trade, party,
 game/Social/GameSocialDrawing.h	35	game/Social	game/Social	high	trade, party, duel, friends, letters, personal shops (CL9 hito 7, 9, 10)
 game/Social/GameSocialSteps.cpp	193	game/Social	game/Social	high	trade, party, duel, friends, letters, personal shops (CL9 hito 7, 9, 10)
 game/Social/GameSocialSteps.h	36	game/Social	game/Social	high	trade, party, duel, friends, letters, personal shops (CL9 hito 7, 9, 10)
-game/Scenes/GameTailDrawingPrimitives.h	33	game/Scenes	game/Kernel	high	the draw tail's blend and quad, shared by the characters, the joints and the tail (AR4.5 design: below them, beside DrawTailState)
+game/Kernel/GameTailDrawingPrimitives.h	33	game/Kernel	game/Kernel	high	the draw tail's blend and quad, shared by the characters, the joints and the tail (AR4.5 design: below them, beside DrawTailState)
 game/Scenes/GameTailPasses.cpp	117	game/Scenes	game/Scenes	high	scene 5: logic/draw cycle, projection, the (addr.)..(addr.) draw tail
 game/Scenes/GameTailPasses.h	44	game/Scenes	game/Scenes	high	scene 5: logic/draw cycle, projection, the (addr.)..(addr.) draw tail
 game/Tooltips/GameTooltips.cpp	611	game/Tooltips	game/Tooltips	high	item, skill and pet tooltips, above Items, Skills and Pets (2026-11-21 review)
 game/Tooltips/GameTooltips.h	52	game/Tooltips	game/Tooltips	high	item, skill and pet tooltips, above Items, Skills and Pets (2026-11-21 review)
 game/Hud/GameUi.cpp	2676	game/Hud	game/Hud	medium	game UI step/frame order, HUD (addr.), character/inventory windows, panels, misc windows; include graph pulls to Social
 game/Hud/GameUi.h	108	game/Hud	game/Hud	medium	game UI step/frame order, HUD (addr.), character/inventory windows, panels, misc windows; include graph pulls to Social
-game/Hud/GameWindowDrawing.cpp	304	game/Hud	game/Ui	high	the framed windows' drawing kit every module's window uses (AR4.4 design: hosts and windows share it from below)
-game/Hud/GameWindowDrawing.h	92	game/Hud	game/Ui	high	the framed windows' drawing kit every module's window uses (AR4.4 design: hosts and windows share it from below)
+game/Ui/GameWindowDrawing.cpp	304	game/Ui	game/Ui	high	the framed windows' drawing kit every module's window uses (AR4.4 design: hosts and windows share it from below)
+game/Ui/GameWindowDrawing.h	92	game/Ui	game/Ui	high	the framed windows' drawing kit every module's window uses (AR4.4 design: hosts and windows share it from below)
 game/Items/GridItemUse.cpp	309	game/Items	game/Items	high	inventory grids, cursor item, floor items, item names/prices, UI item 3D
 game/Items/GridItemUse.h	65	game/Items	game/Items	high	inventory grids, cursor item, floor items, item names/prices, UI item 3D
 game/Effects/GroundEffectFrame.cpp	65	game/Effects	game/Effects	medium	model effects; uses Joints and Particles (2026-11-21 review)
@@ -881,8 +881,8 @@ game/Effects/HighModelEffects.cpp	1547	game/Effects	game/Effects	high	model effe
 game/Effects/HighModelEffects.h	132	game/Effects	game/Effects	high	model effects; uses Joints and Particles (2026-11-21 review)
 game/Items/HudItems.cpp	226	game/Items	game/Items	high	item queries (quick slots, arrow count, max durability) used by the HUD, tooltips and windows (AR0.1 review)
 game/Items/HudItems.h	73	game/Items	game/Items	high	item queries (quick slots, arrow count, max durability) used by the HUD, tooltips and windows (AR0.1 review)
-game/Hud/HudText.cpp	30	game/Hud	game/Ui	high	the HUD's loose texts every module's window draws (AR4.4 design: shared from below)
-game/Hud/HudText.h	30	game/Hud	game/Ui	high	the HUD's loose texts every module's window draws (AR4.4 design: shared from below)
+game/Ui/HudText.cpp	30	game/Ui	game/Ui	high	the HUD's loose texts every module's window draws (AR4.4 design: shared from below)
+game/Ui/HudText.h	30	game/Ui	game/Ui	high	the HUD's loose texts every module's window draws (AR4.4 design: shared from below)
 engine/Render/Frame/IFrameTarget.h	20	engine/Render/Frame	engine/Render/Frame	high	the scene to GL frame contract, below the scenes (AR1.1)
 game/Scenes/IScene.h	63	game/Scenes	game/Scenes	medium	scene machine: IScene/SceneManager/transitions/loop timing (CL5.4); include graph pulls to FrontEndScenes (4 vs 2 own)
 engine/Render/Frame/ITextDrawer.h	35	engine/Render/Frame	engine/Render/Frame	high	the scene to GL frame contract, below the scenes (AR1.1)
@@ -1047,8 +1047,8 @@ game/Player/OwnDerivedStats.cpp	301	game/Player	game/Player	high	own record [0x7
 game/Player/OwnDerivedStats.h	124	game/Player	game/Player	high	own record [0x7681eb0], derived stats (addr.), set options, damages, F3 06/F3 10
 game/Kernel/OwnInventory.cpp	29	game/Kernel	game/Kernel	high	shared core every module reads: actor, player, inventory, item (AR3.1)
 game/Kernel/OwnInventory.h	32	game/Kernel	game/Kernel	high	shared core every module reads: actor, player, inventory, item (AR3.1)
-game/Items/OwnItemOptions.cpp	58	game/Items	game/Player	high	the own items' options the character's stats add (addr.), which only Player reads
-game/Items/OwnItemOptions.h	24	game/Items	game/Player	high	the own items' options the character's stats add (addr.), which only Player reads
+game/Player/OwnItemOptions.cpp	58	game/Player	game/Player	high	the own items' options the character's stats add (addr.), which only Player reads
+game/Player/OwnItemOptions.h	24	game/Player	game/Player	high	the own items' options the character's stats add (addr.), which only Player reads
 game/Items/OwnItemPlacement.cpp	608	game/Items	game/Items	high	inventory grids, cursor item, floor items, item names/prices, UI item 3D
 game/Items/OwnItemPlacement.h	108	game/Items	game/Items	high	inventory grids, cursor item, floor items, item names/prices, UI item 3D
 game/Player/OwnItemSets.cpp	669	game/Player	game/Player	high	own record [0x7681eb0], derived stats (addr.), set options, damages, F3 06/F3 10
@@ -1063,8 +1063,8 @@ game/Party/PartyActors.cpp	182	game/Party	game/Party	high	the party (2026-11-21 
 game/Party/PartyActors.h	78	game/Party	game/Party	high	the party (2026-11-21 review)
 game/PersonalShop/PersonalShopLists.cpp	369	game/PersonalShop	game/PersonalShop	high	the personal shop (2026-11-21 review)
 game/PersonalShop/PersonalShopLists.h	83	game/PersonalShop	game/PersonalShop	high	the personal shop (2026-11-21 review)
-game/PersonalShop/PersonalShopTitles.cpp	134	game/PersonalShop	game/Social	high	the methods of the shop signs' map (addr.), which lives in the social state; the signs' drawing is PersonalShop's
-game/PersonalShop/PersonalShopTitles.h	56	game/PersonalShop	game/Social	high	the methods of the shop signs' map (addr.), which lives in the social state; the signs' drawing is PersonalShop's
+game/Social/PersonalShopTitles.cpp	134	game/Social	game/Social	high	the methods of the shop signs' map (addr.), which lives in the social state; the signs' drawing is PersonalShop's
+game/Social/PersonalShopTitles.h	56	game/Social	game/Social	high	the methods of the shop signs' map (addr.), which lives in the social state; the signs' drawing is PersonalShop's
 game/PersonalShop/PersonalShopWindow.cpp	650	game/PersonalShop	game/PersonalShop	medium	the personal shop (2026-11-21 review)
 game/PersonalShop/PersonalShopWindow.h	102	game/PersonalShop	game/PersonalShop	medium	the personal shop (2026-11-21 review)
 game/Pets/PetHelperSteps.cpp	382	game/Pets	game/Pets	high	Dark Lord raven/horse, helper table (addr.), A7/A8/A9, pet window
@@ -1110,7 +1110,7 @@ engine/Render/Frame/SceneText.h	61	engine/Render/Frame	engine/Render/Frame	high	
 game/Assets/SceneTextures.cpp	80	game/Assets	game/Assets	medium	models and textures, out of Kernel (2026-11-21 review)
 game/Assets/SceneTextures.h	58	game/Assets	game/Assets	medium	models and textures, out of Kernel (2026-11-21 review)
 game/Scenes/SceneTransitions.h	46	game/Scenes	game/Scenes	high	scene machine: IScene/SceneManager/transitions/loop timing (CL5.4)
-game/Scenes/SceneWorlds.h	45	game/Scenes	game/FrontEnd	high	the worlds of the login and the selection (55 and 54), which the selection loads (AR4.5 design: below the scenes)
+game/FrontEnd/SceneWorlds.h	45	game/FrontEnd	game/FrontEnd	high	the worlds of the login and the selection (55 and 54), which the selection loads (AR4.5 design: below the scenes)
 game/Scenes/Screenshots.cpp	175	game/Scenes	game/Scenes	high	scene<->GL contract; should move below Scenes (Render/UI), see layering
 game/Scenes/Screenshots.h	144	game/Scenes	game/Scenes	high	scene<->GL contract; should move below Scenes (Render/UI), see layering
 game/Guild/SecondGuildWindow.cpp	851	game/Guild	game/Guild	high	guild/alliance/war state, packets, windows, marks (CL9 hito 8)
@@ -1259,15 +1259,15 @@ game/FrontEnd/CharacterBalloons.cpp	271	game/FrontEnd	game/FrontEnd	medium	login
 game/FrontEnd/CharacterBalloons.h	103	game/FrontEnd	game/FrontEnd	medium	login, server list and character selection, out of Scenes (2026-11-21 review)
 game/Chat/ChatCommands.cpp	355	game/Chat	game/Chat	medium	rule ^(Chat|WhisperSenders|MacroFile|Emotes)
 game/Chat/ChatCommands.h	162	game/Chat	game/Chat	medium	rule ^(Chat|WhisperSenders|MacroFile|Emotes)
-game/Chat/ChatInput.cpp	356	game/Chat	game/Ui	high	the old windows' text fields every window types into (the chat's, the dialog's and the number's), below their users
-game/Chat/ChatInput.h	272	game/Chat	game/Ui	high	the old windows' text fields every window types into (the chat's, the dialog's and the number's), below their users
-game/Chat/ChatLog.cpp	468	game/Chat	game/Ui	high	the chat log and its filter, which the old windows and the UI state draw and keep, below their users
-game/Chat/ChatLog.h	203	game/Chat	game/Ui	high	the chat log and its filter, which the old windows and the UI state draw and keep, below their users
+game/Ui/ChatInput.cpp	356	game/Ui	game/Ui	high	the old windows' text fields every window types into (the chat's, the dialog's and the number's), below their users
+game/Ui/ChatInput.h	272	game/Ui	game/Ui	high	the old windows' text fields every window types into (the chat's, the dialog's and the number's), below their users
+game/Ui/ChatLog.cpp	468	game/Ui	game/Ui	high	the chat log and its filter, which the old windows and the UI state draw and keep, below their users
+game/Ui/ChatLog.h	203	game/Ui	game/Ui	high	the chat log and its filter, which the old windows and the UI state draw and keep, below their users
 game/Chat/ChatRuntime.h	39	game/Chat	game/Chat	high	the chat's state the runtime holds: the log, the input, the bubbles and the whisper senders
 game/Chat/ChatLogDraw.cpp	479	game/Chat	game/Chat	medium	rule ^(Chat|WhisperSenders|MacroFile|Emotes)
 game/Chat/ChatLogDraw.h	69	game/Chat	game/Chat	medium	rule ^(Chat|WhisperSenders|MacroFile|Emotes)
-game/Chat/ChatLogWindow.cpp	403	game/Chat	game/Ui	high	the chat log's window step and the list bar the old windows share, below their users
-game/Chat/ChatLogWindow.h	97	game/Chat	game/Ui	high	the chat log's window step and the list bar the old windows share, below their users
+game/Ui/ChatLogWindow.cpp	403	game/Ui	game/Ui	high	the chat log's window step and the list bar the old windows share, below their users
+game/Ui/ChatLogWindow.h	97	game/Ui	game/Ui	high	the chat log's window step and the list bar the old windows share, below their users
 game/FrontEnd/CreateCharacterWindow.cpp	427	game/FrontEnd	game/FrontEnd	medium	login, server list and character selection, out of Scenes (2026-11-21 review)
 game/FrontEnd/CreateCharacterWindow.h	120	game/FrontEnd	game/FrontEnd	medium	login, server list and character selection, out of Scenes (2026-11-21 review)
 game/FrontEnd/CreditsWindow.cpp	500	game/FrontEnd	game/FrontEnd	medium	login, server list and character selection, out of Scenes (2026-11-21 review)
@@ -1279,12 +1279,12 @@ game/Chat/Emotes.cpp	134	game/Chat	game/Chat	medium	rule ^(Chat|WhisperSenders|M
 game/Chat/Emotes.h	26	game/Chat	game/Chat	medium	rule ^(Chat|WhisperSenders|MacroFile|Emotes)
 game/FrontEnd/EscapeWindow.cpp	293	game/FrontEnd	game/FrontEnd	medium	login, server list and character selection, out of Scenes (2026-11-21 review)
 game/FrontEnd/EscapeWindow.h	116	game/FrontEnd	game/FrontEnd	medium	login, server list and character selection, out of Scenes (2026-11-21 review)
-game/Messenger/FriendModel.cpp	98	game/Messenger	game/Ui	high	the friends' and letters' old windows and their lists, which the old windows' kit steps and draws; Messenger binds them to the game (AR4.5 design: inside the kit)
-game/Messenger/FriendModel.h	83	game/Messenger	game/Ui	high	the friends' and letters' old windows and their lists, which the old windows' kit steps and draws; Messenger binds them to the game (AR4.5 design: inside the kit)
-game/Messenger/FriendWindows.cpp	1348	game/Messenger	game/Ui	high	the friends' and letters' old windows and their lists, which the old windows' kit steps and draws; Messenger binds them to the game (AR4.5 design: inside the kit)
-game/Messenger/FriendWindows.h	78	game/Messenger	game/Ui	high	the friends' and letters' old windows and their lists, which the old windows' kit steps and draws; Messenger binds them to the game (AR4.5 design: inside the kit)
-game/Messenger/FriendWindowsDraw.cpp	507	game/Messenger	game/Ui	high	the friends' and letters' old windows and their lists, which the old windows' kit steps and draws; Messenger binds them to the game (AR4.5 design: inside the kit)
-game/Messenger/FriendWindowsDraw.h	44	game/Messenger	game/Ui	high	the friends' and letters' old windows and their lists, which the old windows' kit steps and draws; Messenger binds them to the game (AR4.5 design: inside the kit)
+game/Ui/FriendModel.cpp	98	game/Ui	game/Ui	high	the friends' and letters' old windows and their lists, which the old windows' kit steps and draws; Messenger binds them to the game (AR4.5 design: inside the kit)
+game/Ui/FriendModel.h	83	game/Ui	game/Ui	high	the friends' and letters' old windows and their lists, which the old windows' kit steps and draws; Messenger binds them to the game (AR4.5 design: inside the kit)
+game/Ui/FriendWindows.cpp	1348	game/Ui	game/Ui	high	the friends' and letters' old windows and their lists, which the old windows' kit steps and draws; Messenger binds them to the game (AR4.5 design: inside the kit)
+game/Ui/FriendWindows.h	78	game/Ui	game/Ui	high	the friends' and letters' old windows and their lists, which the old windows' kit steps and draws; Messenger binds them to the game (AR4.5 design: inside the kit)
+game/Ui/FriendWindowsDraw.cpp	507	game/Ui	game/Ui	high	the friends' and letters' old windows and their lists, which the old windows' kit steps and draws; Messenger binds them to the game (AR4.5 design: inside the kit)
+game/Ui/FriendWindowsDraw.h	44	game/Ui	game/Ui	high	the friends' and letters' old windows and their lists, which the old windows' kit steps and draws; Messenger binds them to the game (AR4.5 design: inside the kit)
 game/Ui/GameCursor.cpp	82	game/Ui	game/Ui	medium	rule ^(Button|Slider|TextField|Widget|OldCont
 game/Ui/GameCursor.h	38	game/Ui	game/Ui	medium	rule ^(Button|Slider|TextField|Widget|OldCont
 game/Ui/GameDialogs.cpp	525	game/Ui	game/Ui	medium	rule ^(Button|Slider|TextField|Widget|OldCont
@@ -1299,24 +1299,24 @@ game/Ui/GameUiContext.h	141	game/Ui	game/Ui	high	what the UI step hands the wind
 game/Ui/HudPrimitives.cpp	148	game/Ui	game/Ui	medium	rule ^(Button|Slider|TextField|Widget|OldCont
 game/Ui/HudPrimitives.h	38	game/Ui	game/Ui	medium	rule ^(Button|Slider|TextField|Widget|OldCont
 engine/Platform/IClipboard.h	21	engine/Platform	engine/Platform	medium	rule ^(IClipboard)
-game/Messenger/LetterModel.cpp	190	game/Messenger	game/Ui	high	the friends' and letters' old windows and their lists, which the old windows' kit steps and draws; Messenger binds them to the game (AR4.5 design: inside the kit)
-game/Messenger/LetterModel.h	146	game/Messenger	game/Ui	high	the friends' and letters' old windows and their lists, which the old windows' kit steps and draws; Messenger binds them to the game (AR4.5 design: inside the kit)
-game/Messenger/LetterWindows.cpp	2060	game/Messenger	game/Ui	high	the friends' and letters' old windows and their lists, which the old windows' kit steps and draws; Messenger binds them to the game (AR4.5 design: inside the kit)
-game/Messenger/LetterWindows.h	97	game/Messenger	game/Ui	high	the friends' and letters' old windows and their lists, which the old windows' kit steps and draws; Messenger binds them to the game (AR4.5 design: inside the kit)
-game/Messenger/LetterWindowsDraw.cpp	674	game/Messenger	game/Ui	high	the friends' and letters' old windows and their lists, which the old windows' kit steps and draws; Messenger binds them to the game (AR4.5 design: inside the kit)
-game/Messenger/LetterWindowsDraw.h	66	game/Messenger	game/Ui	high	the friends' and letters' old windows and their lists, which the old windows' kit steps and draws; Messenger binds them to the game (AR4.5 design: inside the kit)
+game/Ui/LetterModel.cpp	190	game/Ui	game/Ui	high	the friends' and letters' old windows and their lists, which the old windows' kit steps and draws; Messenger binds them to the game (AR4.5 design: inside the kit)
+game/Ui/LetterModel.h	146	game/Ui	game/Ui	high	the friends' and letters' old windows and their lists, which the old windows' kit steps and draws; Messenger binds them to the game (AR4.5 design: inside the kit)
+game/Ui/LetterWindows.cpp	2060	game/Ui	game/Ui	high	the friends' and letters' old windows and their lists, which the old windows' kit steps and draws; Messenger binds them to the game (AR4.5 design: inside the kit)
+game/Ui/LetterWindows.h	97	game/Ui	game/Ui	high	the friends' and letters' old windows and their lists, which the old windows' kit steps and draws; Messenger binds them to the game (AR4.5 design: inside the kit)
+game/Ui/LetterWindowsDraw.cpp	674	game/Ui	game/Ui	high	the friends' and letters' old windows and their lists, which the old windows' kit steps and draws; Messenger binds them to the game (AR4.5 design: inside the kit)
+game/Ui/LetterWindowsDraw.h	66	game/Ui	game/Ui	high	the friends' and letters' old windows and their lists, which the old windows' kit steps and draws; Messenger binds them to the game (AR4.5 design: inside the kit)
 game/FrontEnd/LoginWindow.cpp	281	game/FrontEnd	game/FrontEnd	medium	login, server list and character selection, out of Scenes (2026-11-21 review)
 game/FrontEnd/LoginWindow.h	123	game/FrontEnd	game/FrontEnd	medium	login, server list and character selection, out of Scenes (2026-11-21 review)
-game/Chat/MacroFile.cpp	61	game/Chat	game/Tables	high	Data\Macro.txt, read with the other data files
-game/Chat/MacroFile.h	32	game/Chat	game/Tables	high	Data\Macro.txt, read with the other data files
+game/Tables/MacroFile.cpp	61	game/Tables	game/Tables	high	Data\Macro.txt, read with the other data files
+game/Tables/MacroFile.h	32	game/Tables	game/Tables	high	Data\Macro.txt, read with the other data files
 game/Ui/MenuBar.cpp	137	game/Ui	game/Ui	medium	rule ^(Button|Slider|TextField|Widget|OldCont
 game/Ui/MenuBar.h	73	game/Ui	game/Ui	medium	rule ^(Button|Slider|TextField|Widget|OldCont
 game/Ui/MessageArea.cpp	288	game/Ui	game/Ui	medium	rule ^(Button|Slider|TextField|Widget|OldCont
 game/Ui/MessageArea.h	168	game/Ui	game/Ui	medium	rule ^(Button|Slider|TextField|Widget|OldCont
 game/Ui/MessageLog.cpp	33	game/Ui	game/Ui	medium	rule ^(Button|Slider|TextField|Widget|OldCont
 game/Ui/MessageLog.h	35	game/Ui	game/Ui	medium	rule ^(Button|Slider|TextField|Widget|OldCont
-game/FrontEnd/NameChecks.cpp	156	game/FrontEnd	game/Ui	high	the text filters (Filter.bmd, FilterName.bmd) the chat, the windows and the names check, below their users
-game/FrontEnd/NameChecks.h	60	game/FrontEnd	game/Ui	high	the text filters (Filter.bmd, FilterName.bmd) the chat, the windows and the names check, below their users
+game/Ui/NameChecks.cpp	156	game/Ui	game/Ui	high	the text filters (Filter.bmd, FilterName.bmd) the chat, the windows and the names check, below their users
+game/Ui/NameChecks.h	60	game/Ui	game/Ui	high	the text filters (Filter.bmd, FilterName.bmd) the chat, the windows and the names check, below their users
 game/Ui/NewUi.cpp	461	game/Ui	game/Ui	medium	rule ^(Button|Slider|TextField|Widget|OldCont
 game/Ui/NewUi.h	162	game/Ui	game/Ui	medium	rule ^(Button|Slider|TextField|Widget|OldCont
 game/Ui/NoticeWindow.cpp	328	game/Ui	game/Ui	medium	rule ^(Button|Slider|TextField|Widget|OldCont
@@ -1380,10 +1380,10 @@ game/Effects/BlastModelEffects.cpp	1521	game/Effects	game/Effects	medium	model e
 game/Effects/BlastModelEffects.h	86	game/Effects	game/Effects	medium	model effects; uses Joints and Particles (2026-11-21 review)
 game/Particles/BloodCastleParticleKernels.cpp	194	game/Particles	game/Particles	medium	particles, a module of their own below Effects (2026-11-21 review)
 game/Particles/BloodCastleParticleKernels.h	40	game/Particles	game/Particles	medium	particles, a module of their own below Effects (2026-11-21 review)
-game/CastleSiege/CastleSiegeEmission.cpp	157	game/CastleSiege	game/MapScripts/CastleSiege	high	map 30's object step and emissions, which the world objects run with the map as its gate (AR4.5 design: the map script)
-game/CastleSiege/CastleSiegeEmission.h	13	game/CastleSiege	game/MapScripts/CastleSiege	high	map 30's object step and emissions, which the world objects run with the map as its gate (AR4.5 design: the map script)
-game/CastleSiege/CastleSiegeObjectStep.cpp	190	game/CastleSiege	game/MapScripts/CastleSiege	high	map 30's object step and emissions, which the world objects run with the map as its gate (AR4.5 design: the map script)
-game/CastleSiege/CastleSiegeObjectStep.h	85	game/CastleSiege	game/MapScripts/CastleSiege	high	map 30's object step and emissions, which the world objects run with the map as its gate (AR4.5 design: the map script)
+game/MapScripts/CastleSiege/CastleSiegeEmission.cpp	157	game/MapScripts/CastleSiege	game/MapScripts/CastleSiege	high	map 30's object step and emissions, which the world objects run with the map as its gate (AR4.5 design: the map script)
+game/MapScripts/CastleSiege/CastleSiegeEmission.h	13	game/MapScripts/CastleSiege	game/MapScripts/CastleSiege	high	map 30's object step and emissions, which the world objects run with the map as its gate (AR4.5 design: the map script)
+game/MapScripts/CastleSiege/CastleSiegeObjectStep.cpp	190	game/MapScripts/CastleSiege	game/MapScripts/CastleSiege	high	map 30's object step and emissions, which the world objects run with the map as its gate (AR4.5 design: the map script)
+game/MapScripts/CastleSiege/CastleSiegeObjectStep.h	85	game/MapScripts/CastleSiege	game/MapScripts/CastleSiege	high	map 30's object step and emissions, which the world objects run with the map as its gate (AR4.5 design: the map script)
 game/Events/ChaosCastle/ChaosCastle.cpp	181	game/Events/ChaosCastle	game/Events/ChaosCastle	medium	one submodule per event (2026-11-21 review)
 game/Events/ChaosCastle/ChaosCastle.h	104	game/Events/ChaosCastle	game/Events/ChaosCastle	medium	one submodule per event (2026-11-21 review)
 game/Effects/ColoredDecals.cpp	77	game/Effects	game/Effects	high	the colored decals' creation case, a case of the effect switch (spec criterion 5); in game/Terrain/ until AR4.3 moves game/Effects
@@ -1475,16 +1475,16 @@ game/Actors/Drawing/ScepterGlow.cpp	103	game/Actors/Drawing	game/Actors/Drawing	
 game/Actors/Drawing/ScepterGlow.h	76	game/Actors/Drawing	game/Actors/Drawing	high	the item draw's case (addr.): five sprites after the scepter, no model effect (AR4.1)
 game/Particles/SelectionParticleKernels.cpp	229	game/Particles	game/Particles	medium	particles, a module of their own below Effects (2026-11-21 review)
 game/Particles/SelectionParticleKernels.h	41	game/Particles	game/Particles	medium	particles, a module of their own below Effects (2026-11-21 review)
-game/CastleSiege/SiegeGateEffects.cpp	25	game/CastleSiege	game/Effects	high	the siege's model effects (the gates, the stones and the vertex effects), cases of the effect switch that the effects create and step (AR4.5 design: with the effects)
-game/CastleSiege/SiegeGateEffects.h	19	game/CastleSiege	game/Effects	high	the siege's model effects (the gates, the stones and the vertex effects), cases of the effect switch that the effects create and step (AR4.5 design: with the effects)
-game/CastleSiege/SiegeStoneCollision.cpp	52	game/CastleSiege	game/Effects	high	the siege's model effects (the gates, the stones and the vertex effects), cases of the effect switch that the effects create and step (AR4.5 design: with the effects)
-game/CastleSiege/SiegeStoneEffects.cpp	102	game/CastleSiege	game/Effects	high	the siege's model effects (the gates, the stones and the vertex effects), cases of the effect switch that the effects create and step (AR4.5 design: with the effects)
-game/CastleSiege/SiegeStoneEffects.h	83	game/CastleSiege	game/Effects	high	the siege's model effects (the gates, the stones and the vertex effects), cases of the effect switch that the effects create and step (AR4.5 design: with the effects)
-game/CastleSiege/SiegeStoneStep.cpp	301	game/CastleSiege	game/Effects	high	the siege's model effects (the gates, the stones and the vertex effects), cases of the effect switch that the effects create and step (AR4.5 design: with the effects)
+game/Effects/SiegeGateEffects.cpp	25	game/Effects	game/Effects	high	the siege's model effects (the gates, the stones and the vertex effects), cases of the effect switch that the effects create and step (AR4.5 design: with the effects)
+game/Effects/SiegeGateEffects.h	19	game/Effects	game/Effects	high	the siege's model effects (the gates, the stones and the vertex effects), cases of the effect switch that the effects create and step (AR4.5 design: with the effects)
+game/Effects/SiegeStoneCollision.cpp	52	game/Effects	game/Effects	high	the siege's model effects (the gates, the stones and the vertex effects), cases of the effect switch that the effects create and step (AR4.5 design: with the effects)
+game/Effects/SiegeStoneEffects.cpp	102	game/Effects	game/Effects	high	the siege's model effects (the gates, the stones and the vertex effects), cases of the effect switch that the effects create and step (AR4.5 design: with the effects)
+game/Effects/SiegeStoneEffects.h	83	game/Effects	game/Effects	high	the siege's model effects (the gates, the stones and the vertex effects), cases of the effect switch that the effects create and step (AR4.5 design: with the effects)
+game/Effects/SiegeStoneStep.cpp	301	game/Effects	game/Effects	high	the siege's model effects (the gates, the stones and the vertex effects), cases of the effect switch that the effects create and step (AR4.5 design: with the effects)
 game/Terrain/SiegeTerrain.cpp	50	game/Terrain	game/Terrain	medium	the terrain, out of Kernel (2026-11-21 review)
 game/Terrain/SiegeTerrain.h	18	game/Terrain	game/Terrain	medium	the terrain, out of Kernel (2026-11-21 review)
-game/CastleSiege/SiegeVertexEffects.cpp	337	game/CastleSiege	game/Effects	high	the siege's model effects (the gates, the stones and the vertex effects), cases of the effect switch that the effects create and step (AR4.5 design: with the effects)
-game/CastleSiege/SiegeVertexEffects.h	37	game/CastleSiege	game/Effects	high	the siege's model effects (the gates, the stones and the vertex effects), cases of the effect switch that the effects create and step (AR4.5 design: with the effects)
+game/Effects/SiegeVertexEffects.cpp	337	game/Effects	game/Effects	high	the siege's model effects (the gates, the stones and the vertex effects), cases of the effect switch that the effects create and step (AR4.5 design: with the effects)
+game/Effects/SiegeVertexEffects.h	37	game/Effects	game/Effects	high	the siege's model effects (the gates, the stones and the vertex effects), cases of the effect switch that the effects create and step (AR4.5 design: with the effects)
 game/Effects/SkinShellEffects.cpp	106	game/Effects	game/Effects	medium	model effects; uses Joints and Particles (2026-11-21 review)
 game/Effects/SkinShellEffects.h	43	game/Effects	game/Effects	medium	model effects; uses Joints and Particles (2026-11-21 review)
 game/Particles/SmokeParticleKernels.cpp	501	game/Particles	game/Particles	medium	particles, a module of their own below Effects (2026-11-21 review)

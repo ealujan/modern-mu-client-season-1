@@ -1,8 +1,8 @@
-#include "Chat/ChatLogWindow.h"
+#include "Ui/ChatLogWindow.h"
 
 #include "Render/Text/FontSet.h"
 #include "Render/Text/IGlyphRasterizer.h"
-#include "Chat/ChatLog.h"
+#include "Ui/ChatLog.h"
 #include "Audio/SoundId.h"
 
 #include <gtest/gtest.h>

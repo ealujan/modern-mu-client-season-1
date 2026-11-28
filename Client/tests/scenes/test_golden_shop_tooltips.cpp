@@ -24,7 +24,7 @@
 #include "Actors/Drawing/CharacterDrawing.h"
 #include "Actors/Drawing/GameItemSpecialDrawing.h"
 #include "Assets/GameModels.h"
-#include "Hud/GamePanels.h"
+#include "Ui/GamePanels.h"
 #include "Tooltips/GameTooltips.h"
 #include "FrontEnd/LoginModels.h"
 #include "Monsters/NpcNames.h"

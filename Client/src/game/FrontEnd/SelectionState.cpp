@@ -1,6 +1,6 @@
 #include "FrontEnd/SelectionState.h"
 
-#include "Session/CharacterEvent.h"
+#include "FrontEnd/CharacterEvent.h"
 #include "Core/Expected.h"
 #include "Crt/CrtRandom.h"
 #include "Data/Terrain/TerrainAttributes.h"
@@ -13,7 +13,7 @@
 #include "Guild/GuildReceive.h"
 #include "Session/MapLoad.h"
 #include "Kernel/SceneId.h"
-#include "Scenes/SceneWorlds.h"
+#include "FrontEnd/SceneWorlds.h"
 #include "FrontEnd/SelectionActor.h"
 #include "Kernel/WorldState.h"
 #include "Effects/ModelEffects.h"

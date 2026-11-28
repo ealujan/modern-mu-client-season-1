@@ -1,6 +1,6 @@
 #include "Session/Route.h"
 
-#include "App/IChatRoomLinks.h"
+#include "Chat/IChatRoomLinks.h"
 #include "Session/SessionState.h"
 #include "Core/Expected.h"
 #include "Core/Log.h"

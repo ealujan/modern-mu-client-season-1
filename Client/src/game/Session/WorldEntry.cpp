@@ -12,7 +12,7 @@
 #include "Actors/ActorConstruction.h"
 #include "Actors/ActorEquipment.h"
 #include "Kernel/ActorState.h"
-#include "Hud/GamePanels.h"
+#include "Ui/GamePanels.h"
 #include "CastleSiege/CastleWindows.h"
 #include "Session/IWorldEntryPublisher.h"
 #include "Hud/MapBanner.h"

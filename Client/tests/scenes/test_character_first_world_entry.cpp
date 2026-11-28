@@ -5,7 +5,7 @@
 #include "Core/ILogSink.h"
 #include "Input/InputState.h"
 #include "Input/Key.h"
-#include "Session/CharacterEvent.h"
+#include "FrontEnd/CharacterEvent.h"
 #include "Session/SessionState.h"
 #include "Session/WorldEvent.h"
 #include "Network/PacketSerials.h"

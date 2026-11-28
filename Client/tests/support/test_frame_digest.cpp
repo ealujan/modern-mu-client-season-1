@@ -1,7 +1,7 @@
 #include "support/FrameDigest.h"
 
 #include "Kernel/WorldState.h"
-#include "Chat/ChatLog.h"
+#include "Ui/ChatLog.h"
 #include "support/Fnv1a.h"
 #include "support/RecordingFrameTarget.h"
 #include "Chat/ChatRuntime.h"

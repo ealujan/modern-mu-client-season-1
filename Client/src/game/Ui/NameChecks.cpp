@@ -1,4 +1,4 @@
-#include "FrontEnd/NameChecks.h"
+#include "Ui/NameChecks.h"
 
 #include "Ui/Notices.h"
 

@@ -14,7 +14,7 @@
 #include "Render/Text/TextLayout.h"
 #include "Render/Text/TextStyle.h"
 #include "Ui/GameHudContext.h"
-#include "Hud/GamePanels.h"
+#include "Ui/GamePanels.h"
 #include "Player/ItemSetOptionList.h"
 #include "Player/ItemSetState.h"
 #include "Tooltips/ItemTooltips.h"

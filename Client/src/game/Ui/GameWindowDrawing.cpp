@@ -1,4 +1,4 @@
-#include "Hud/GameWindowDrawing.h"
+#include "Ui/GameWindowDrawing.h"
 
 #include "Core/PixelSize.h"
 #include "Math/X87.h"

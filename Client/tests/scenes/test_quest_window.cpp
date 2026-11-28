@@ -18,7 +18,7 @@
 #include "Kernel/ActorState.h"
 #include "Ui/GameHudContext.h"
 #include "Movement/GameMovementState.h"
-#include "Hud/GamePanels.h"
+#include "Ui/GamePanels.h"
 #include "Hud/GameUi.h"
 #include "Items/ItemNames.h"
 #include "Kernel/OwnCharacterRecord.h"

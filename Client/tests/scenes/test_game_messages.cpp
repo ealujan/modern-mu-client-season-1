@@ -4,10 +4,10 @@
 #include "Render/Text/FontSet.h"
 #include "Render/Text/IGlyphRasterizer.h"
 #include "Kernel/WorldRuntime.h"
-#include "Chat/ChatLog.h"
+#include "Ui/ChatLog.h"
 #include "Ui/MessageArea.h"
 #include "Chat/ChatRuntime.h"
-#include "Chat/ChatInput.h"
+#include "Ui/ChatInput.h"
 
 #include <gtest/gtest.h>
 

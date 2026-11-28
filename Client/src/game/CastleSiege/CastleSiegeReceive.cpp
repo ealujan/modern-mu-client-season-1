@@ -6,7 +6,7 @@
 #include "Protocol/CastleSiege/CastleSiege.h"
 #include "Kernel/ActorState.h"
 #include "Chat/GameMessages.h"
-#include "Hud/GamePanels.h"
+#include "Ui/GamePanels.h"
 #include "CastleSiege/SiegeBattleUi.h"
 #include "CastleSiege/CastleWindowSupport.h"
 #include "CastleSiege/CastleWindows.h"

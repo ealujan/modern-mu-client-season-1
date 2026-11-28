@@ -1,7 +1,7 @@
 #include "Ui/OldControls.h"
 
 #include "Math/FloatConstants.h"
-#include "Chat/ChatLogWindow.h"
+#include "Ui/ChatLogWindow.h"
 #include "Ui/OldWindowBase.h"
 #include "Sound/SoundIds.h"
 #include "Audio/SoundId.h"

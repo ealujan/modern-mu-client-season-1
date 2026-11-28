@@ -11,7 +11,7 @@
 #include "Kernel/ActorState.h"
 #include "Events/EventGlobals.h"
 #include "Ui/GameHudContext.h"
-#include "Hud/GamePanels.h"
+#include "Ui/GamePanels.h"
 #include "Guild/GuildMarks.h"
 #include "Guild/GuildState.h"
 #include "Kernel/WorldRuntime.h"

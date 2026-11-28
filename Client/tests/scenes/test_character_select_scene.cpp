@@ -84,7 +84,7 @@
 #include "support/TemporaryFolder.h"
 #include "support/UiInput.h"
 #include "Chat/ChatRuntime.h"
-#include "Chat/ChatInput.h"
+#include "Ui/ChatInput.h"
 #include "Social/SocialState.h"
 #include "Ui/GameUiState.h"
 #include "CastleSiege/CastleSiegeState.h"

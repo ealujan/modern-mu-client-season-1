@@ -13,7 +13,7 @@
 #include "Kernel/DrawTailState.h"
 #include "Pets/HelperTable.h"
 #include "Monsters/MonsterCreation.h"
-#include "PersonalShop/PersonalShopTitles.h"
+#include "Social/PersonalShopTitles.h"
 #include "CastleSiege/SiegeBattleUi.h"
 #include "Social/SocialState.h"
 #include "Kernel/WorldEntryResources.h"

@@ -5,8 +5,8 @@
 #include "Render/SpriteVertex.h"
 #include "Render/Text/FontSet.h"
 #include "Render/Text/TextStyle.h"
-#include "Scenes/GameProjection.h"
-#include "Hud/HudText.h"
+#include "Kernel/GameProjection.h"
+#include "Ui/HudText.h"
 #include "Kernel/WorldRuntime.h"
 #include "Kernel/WorldTextQueue.h"
 

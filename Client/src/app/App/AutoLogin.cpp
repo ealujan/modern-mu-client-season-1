@@ -1,6 +1,6 @@
 #include "App/AutoLogin.h"
 
-#include "Session/Credentials.h"
+#include "FrontEnd/Credentials.h"
 #include "Session/ServerSession.h"
 #include "Session/SessionState.h"
 #include "Core/Log.h"

@@ -77,7 +77,7 @@
 #include "Scenes/SceneContext.h"
 #include "Kernel/SceneId.h"
 #include "Assets/SceneTextures.h"
-#include "Scenes/SceneWorlds.h"
+#include "FrontEnd/SceneWorlds.h"
 #include "FrontEnd/SelectionState.h"
 #include "Assets/TextureSets.h"
 #include "Assets/WorldModels.h"

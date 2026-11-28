@@ -33,7 +33,7 @@
 #include "Particles/Particles.h"
 #include "Particles/ParticleBurst.h"
 #include "Particles/ParticleOwner.h"
-#include "CastleSiege/SiegeVertexEffects.h"
+#include "Effects/SiegeVertexEffects.h"
 #include "Particles/SmokeParticleKernels.h"
 #include "Terrain/TerrainDecal.h"
 #include "Particles/Sprites.h"

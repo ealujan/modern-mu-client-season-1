@@ -1,6 +1,6 @@
 #include "Scenes/LoginScene.h"
 
-#include "Session/Credentials.h"
+#include "FrontEnd/Credentials.h"
 #include "Kernel/FaithfulPacer.h"
 #include "Session/ServerAddress.h"
 #include "Session/ServerSession.h"

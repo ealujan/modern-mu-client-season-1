@@ -2,7 +2,7 @@
 #include "Kernel/WorldRuntime.h"
 #include "Audio/Playback.h"
 #include "Scenes/WinMainLoop.h"
-#include "Chat/ChatInput.h"
+#include "Ui/ChatInput.h"
 #include "Ui/OldWindows.h"
 #include "Audio/SoundId.h"
 #include "Sound/SoundRequests.h"

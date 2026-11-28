@@ -1,6 +1,6 @@
 #pragma once
 
-#include "Session/CharacterEvent.h"
+#include "FrontEnd/CharacterEvent.h"
 #include "Core/Expected.h"
 #include "Crt/CrtRandom.h"
 #include "Protocol/FrontEnd/CharacterList.h"

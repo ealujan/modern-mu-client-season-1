@@ -2,7 +2,7 @@
 #include "Network/Xor32Packet.h"
 #include "Session/SessionEventApplier.h"
 
-#include "Session/CharacterEvent.h"
+#include "FrontEnd/CharacterEvent.h"
 #include "Session/ServerSession.h"
 #include "Session/SessionHandlers.h"
 #include "Session/ModuleStates.h"
@@ -29,7 +29,7 @@
 #include "Kernel/WorldEntryResources.h"
 #include "Kernel/WorldRuntime.h"
 #include "Kernel/WorldState.h"
-#include "Messenger/LetterModel.h"
+#include "Ui/LetterModel.h"
 #include "Camera/GameCamera.h"
 #include "Audio/SoundId.h"
 

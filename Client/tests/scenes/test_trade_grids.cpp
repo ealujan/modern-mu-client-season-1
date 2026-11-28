@@ -20,7 +20,7 @@
 #include "Protocol/Actors/Viewport.h"
 #include "Models/Cloth.h"
 #include "Kernel/ActorState.h"
-#include "Hud/GamePanels.h"
+#include "Ui/GamePanels.h"
 #include "Items/InventoryMoves.h"
 #include "FrontEnd/LoginModels.h"
 #include "Kernel/OwnCharacterRecord.h"

@@ -27,7 +27,7 @@
 #include "Kernel/ActorState.h"
 #include "Events/EventGlobals.h"
 #include "Events/EventMapObject.h"
-#include "Hud/GamePanels.h"
+#include "Ui/GamePanels.h"
 #include "Npc/NpcWindowState.h"
 #include "Kernel/OwnCharacterRecord.h"
 #include "Kernel/WorldRuntime.h"
@@ -48,7 +48,7 @@
 
 #include "support/SceneDataFiles.h"
 #include "Chat/ChatRuntime.h"
-#include "Chat/ChatInput.h"
+#include "Ui/ChatInput.h"
 #include "Ui/GameUiState.h"
 #include "Fauna/FaunaState.h"
 

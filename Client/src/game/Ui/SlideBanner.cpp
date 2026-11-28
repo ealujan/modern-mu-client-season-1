@@ -13,7 +13,7 @@
 #include "Render/Text/TextLayout.h"
 #include "Render/Text/TextStyle.h"
 #include "Render/Frame/ITextDrawer.h"
-#include "Chat/ChatLogWindow.h"
+#include "Ui/ChatLogWindow.h"
 
 #include <algorithm>
 #include <cstddef>

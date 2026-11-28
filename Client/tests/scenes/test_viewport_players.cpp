@@ -49,7 +49,7 @@
 #include "Particles/Particles.h"
 #include "Terrain/TerrainCulling.h"
 #include "Terrain/WorldTerrain.h"
-#include "Chat/ChatLog.h"
+#include "Ui/ChatLog.h"
 #include "Ui/MessageArea.h"
 #include "Session/ModuleStates.h"
 #include "Session/ViewportHooks.h"

@@ -1,9 +1,9 @@
 #include "Effects/GameModelEffects.h"
 #include "Maps/MapId.h"
 #include "Math/X87.h"
-#include "CastleSiege/SiegeVertexEffects.h"
+#include "Effects/SiegeVertexEffects.h"
 #include "Effects/SkinShellEffects.h"
-#include "CastleSiege/SiegeGateEffects.h"
+#include "Effects/SiegeGateEffects.h"
 
 #include "Core/Expected.h"
 #include "Crt/CrtRandom.h"

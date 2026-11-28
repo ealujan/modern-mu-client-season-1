@@ -4,7 +4,7 @@
 #include "Core/PixelSize.h"
 #include "Render/SpriteBatch.h"
 #include "Render/Text/FontSet.h"
-#include "Scenes/GameProjection.h"
+#include "Kernel/GameProjection.h"
 #include "Kernel/WorldRuntime.h"
 #include "Kernel/WorldTextQueue.h"
 #include "support/RecordingTextDrawer.h"

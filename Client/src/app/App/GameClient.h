@@ -3,7 +3,7 @@
 #include "Effects/ActorEffectHooks.h"
 #include "Session/CharacterDrawHooks.h"
 #include "Session/CharacterStepHooks.h"
-#include "Session/Credentials.h"
+#include "FrontEnd/Credentials.h"
 #include "Scenes/ILoopClient.h"
 #include "Kernel/PacingMode.h"
 #include "Session/ServerSession.h"

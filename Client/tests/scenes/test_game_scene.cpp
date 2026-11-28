@@ -66,7 +66,7 @@
 #include "Pathfinding/TerrainWalls.h"
 #include "WorldObjects/WorldObjects.h"
 #include "Terrain/WorldTerrain.h"
-#include "Chat/ChatLog.h"
+#include "Ui/ChatLog.h"
 #include "Ui/MessageArea.h"
 
 #include "support/AppPrinters.h"

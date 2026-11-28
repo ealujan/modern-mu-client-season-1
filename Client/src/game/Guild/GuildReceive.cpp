@@ -12,7 +12,7 @@
 #include "Actors/Emote.h"
 #include "Events/EventGlobals.h"
 #include "Chat/GameMessages.h"
-#include "Hud/GamePanels.h"
+#include "Ui/GamePanels.h"
 #include "CastleSiege/CastleWindows.h"
 #include "Guild/GuildPanels.h"
 #include "Guild/GuildState.h"
@@ -26,7 +26,7 @@
 #include "Ui/PanelDialog.h"
 #include "Ui/PanelRegistry.h"
 #include "Chat/ChatRuntime.h"
-#include "Chat/ChatInput.h"
+#include "Ui/ChatInput.h"
 
 #include <algorithm>
 #include <array>

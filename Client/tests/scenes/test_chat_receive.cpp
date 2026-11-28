@@ -28,7 +28,7 @@
 #include "support/RecordingSink.h"
 #include "support/Bytes.h"
 #include "support/SameBytes.h"
-#include "Chat/ChatInput.h"
+#include "Ui/ChatInput.h"
 #include "Ui/MessageArea.h"
 #include "Chat/WhisperSenders.h"
 #include "Audio/SoundId.h"

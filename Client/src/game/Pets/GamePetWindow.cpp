@@ -13,7 +13,7 @@
 #include "Kernel/ActorState.h"
 #include "Pets/DarkSpirit.h"
 #include "Ui/GameHudContext.h"
-#include "Hud/GameWindowDrawing.h"
+#include "Ui/GameWindowDrawing.h"
 #include "Player/ItemSetOptionList.h"
 #include "Player/ItemSetState.h"
 #include "Kernel/OwnCharacterRecord.h"

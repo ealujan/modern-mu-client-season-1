@@ -2,7 +2,7 @@
 
 #include "Tables/TextTable.h"
 #include "Actors/Emote.h"
-#include "FrontEnd/NameChecks.h"
+#include "Ui/NameChecks.h"
 
 #include <array>
 #include <cstddef>

@@ -1,7 +1,7 @@
 #include "Scenes/LoginScene.h"
 
 #include "App/AutoLogin.h"
-#include "Session/Credentials.h"
+#include "FrontEnd/Credentials.h"
 #include "App/LabXorRemapTables.h"
 #include "Session/ServerAddress.h"
 #include "Session/ServerSession.h"

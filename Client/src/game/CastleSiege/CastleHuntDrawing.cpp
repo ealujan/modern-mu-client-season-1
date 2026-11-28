@@ -7,7 +7,7 @@
 #include "Render/Text/TextLayout.h"
 #include "CastleSiege/CastleWindowSupport.h"
 #include "Ui/GameHudContext.h"
-#include "Hud/GameWindowDrawing.h"
+#include "Ui/GameWindowDrawing.h"
 #include "Kernel/WorldState.h"
 #include "Ui/ZenText.h"
 #include "CastleSiege/CastleSiegeState.h"

@@ -1,6 +1,6 @@
-#include "Chat/ChatLogWindow.h"
+#include "Ui/ChatLogWindow.h"
 
-#include "Chat/ChatLog.h"
+#include "Ui/ChatLog.h"
 #include "Audio/SoundId.h"
 
 #include <cstddef>

@@ -37,7 +37,7 @@
 #include "Terrain/WorldTerrain.h"
 #include "Effects/ModelEffects.h"
 #include "Particles/Particles.h"
-#include "CastleSiege/SiegeStoneEffects.h"
+#include "Effects/SiegeStoneEffects.h"
 #include "Terrain/DynamicWorldLight.h"
 #include "Sound/SoundIds.h"
 #include "Audio/SoundId.h"

@@ -3,7 +3,7 @@
 #include "Maps/MapId.h"
 #include "Models/IModelLibrary.h"
 #include "Models/ObjectState.h"
-#include "CastleSiege/CastleSiegeBlessing.h"
+#include "Actors/CastleSiegeBlessing.h"
 
 #include "Crt/CrtRandom.h"
 #include "Actors/ActorPickingBox.h"
@@ -34,7 +34,7 @@
 #include "Actors/Drawing/GameCharacterEffects.h"
 #include "Actors/Drawing/GameHanging.h"
 #include "Actors/Drawing/CharacterDrawHooks.h"
-#include "Scenes/GameTailDrawingPrimitives.h"
+#include "Kernel/GameTailDrawingPrimitives.h"
 #include "Guild/GuildMarks.h"
 #include "Guild/GuildState.h"
 #include "Kernel/OwnCharacterRecord.h"

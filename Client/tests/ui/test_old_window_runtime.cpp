@@ -1,5 +1,5 @@
 #include "Audio/SoundId.h"
-#include "Chat/ChatInput.h"
+#include "Ui/ChatInput.h"
 #include "Kernel/MouseState.h"
 #include "Kernel/WorldRuntime.h"
 #include "Kernel/WorldState.h"

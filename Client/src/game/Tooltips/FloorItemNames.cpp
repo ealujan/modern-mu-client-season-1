@@ -1,4 +1,4 @@
-#include "Items/FloorItemNames.h"
+#include "Tooltips/FloorItemNames.h"
 
 #include "Core/Expected.h"
 #include "Core/PixelSize.h"
@@ -11,7 +11,7 @@
 #include "Kernel/DrawTailState.h"
 #include "Ui/GameHudContext.h"
 #include "Items/HudItems.h"
-#include "Hud/HudText.h"
+#include "Ui/HudText.h"
 #include "Render/Frame/ITextDrawer.h" // IWYU pragma: keep (ITextDrawer as ITextMeasure)
 #include "Items/ItemNames.h"
 #include "Tooltips/ItemTooltipParts.h"

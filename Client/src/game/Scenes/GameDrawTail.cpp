@@ -28,7 +28,7 @@
 #include "Actors/Drawing/CharacterDrawing.h"
 #include "Items/GameFloorItemDrawing.h"
 #include "Actors/Drawing/GameItemSpecialDrawing.h"
-#include "Scenes/GameTailDrawingPrimitives.h"
+#include "Kernel/GameTailDrawingPrimitives.h"
 #include "Effects/HighEffectDrawing.h"
 #include "Actors/Drawing/ModelPoseCallbacks.h"
 #include "Effects/MeteorEffects.h"

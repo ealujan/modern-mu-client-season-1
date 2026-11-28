@@ -11,7 +11,7 @@
 #include "Render/TextureSlot.h"
 #include "Events/Crywolf/CrywolfContract.h"
 #include "Ui/GameHudContext.h"
-#include "Hud/HudText.h"
+#include "Ui/HudText.h"
 #include "Kernel/WorldRuntime.h"
 #include "Kernel/WorldState.h"
 #include "Ui/GameText.h"

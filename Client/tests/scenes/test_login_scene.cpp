@@ -27,7 +27,7 @@
 #include "Render/Frame/SceneCanvas.h"
 #include "Scenes/SceneContext.h"
 #include "Kernel/SceneId.h"
-#include "Scenes/SceneWorlds.h"
+#include "FrontEnd/SceneWorlds.h"
 #include "Assets/TextureSets.h"
 #include "Kernel/WorldState.h"
 #include "support/AppPrinters.h"

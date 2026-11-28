@@ -1,6 +1,6 @@
 #pragma once
 
-#include "App/IChatRoomLinks.h"
+#include "Chat/IChatRoomLinks.h"
 #include "Core/Expected.h"
 #include "Core/PixelSize.h"
 #include "Protocol/Chat/Messages.h"

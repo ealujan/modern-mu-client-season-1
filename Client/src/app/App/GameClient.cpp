@@ -29,7 +29,7 @@
 #include "Kernel/WorldRuntime.h"
 #include "Tables/GameData.h"
 #include "Ui/SlideBanner.h"
-#include "Chat/ChatInput.h"
+#include "Ui/ChatInput.h"
 #include "Quests/QuestState.h"
 #include "Ui/GameUiState.h"
 

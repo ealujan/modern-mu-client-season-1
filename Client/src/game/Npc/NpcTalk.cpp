@@ -13,7 +13,7 @@
 #include "Events/Crywolf/CrywolfContract.h"
 #include "Chat/GameMessages.h"
 #include "Movement/GameMovement.h"
-#include "Hud/GamePanels.h"
+#include "Ui/GamePanels.h"
 #include "Kernel/OwnCharacterRecord.h"
 #include "Quests/QuestState.h"
 #include "Kernel/SceneId.h"

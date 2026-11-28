@@ -14,7 +14,7 @@
 #include "Actors/Drawing/CharacterDrawing.h"
 #include "Kernel/PoseBuffer.h"
 #include "Actors/Drawing/GameItemSpecialDrawing.h"
-#include "Scenes/GameProjection.h"
+#include "Kernel/GameProjection.h"
 #include "support/TableFiles.h"
 
 #include <glm/ext/matrix_float4x4.hpp>

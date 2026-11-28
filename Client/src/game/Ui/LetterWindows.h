@@ -1,7 +1,7 @@
 #pragma once
 
 #include "Core/Expected.h"
-#include "Messenger/LetterModel.h"
+#include "Ui/LetterModel.h"
 #include "Ui/OldWindows.h"
 #include "Audio/SoundId.h"
 

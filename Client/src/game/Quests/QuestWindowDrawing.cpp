@@ -10,7 +10,7 @@
 #include "Render/Text/TextStyle.h"
 #include "Render/TextureSlot.h"
 #include "Ui/GameHudContext.h"
-#include "Hud/GameWindowDrawing.h"
+#include "Ui/GameWindowDrawing.h"
 #include "Items/ItemNames.h"
 #include "Monsters/NpcNames.h"
 #include "Quests/QuestState.h"

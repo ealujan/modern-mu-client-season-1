@@ -11,7 +11,7 @@
 #include "Models/ObjectState.h"
 #include "Models/Skeleton.h"
 #include "MapScripts/Atlans/AtlansObjectStep.h"
-#include "CastleSiege/CastleSiegeObjectStep.h"
+#include "MapScripts/CastleSiege/CastleSiegeObjectStep.h"
 #include "Events/ChaosCastle/ChaosCastle.h"
 #include "MapScripts/Dungeon/DungeonObjectStep.h"
 #include "Events/EventMapObjectStep.h"

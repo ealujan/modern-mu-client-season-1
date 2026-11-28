@@ -6,7 +6,7 @@
 #include "Protocol/Items/FloorItems.h"
 #include "Protocol/Items/Inventory.h"
 #include "Models/LogicalAccess.h"
-#include "Hud/GamePanels.h"
+#include "Ui/GamePanels.h"
 #include "Items/GridItemUse.h"
 #include "Items/InventoryMoves.h"
 #include "Kernel/OwnCharacterRecord.h"

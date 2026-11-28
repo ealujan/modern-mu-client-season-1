@@ -1,6 +1,6 @@
 #pragma once
 
-#include "Session/Credentials.h"
+#include "FrontEnd/Credentials.h"
 #include "Session/ServerSession.h"
 #include "Core/Log.h"
 

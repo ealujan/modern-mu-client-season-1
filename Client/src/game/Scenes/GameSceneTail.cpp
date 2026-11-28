@@ -23,7 +23,7 @@
 #include "Scenes/GameDrawTail.h"
 #include "Joints/JointDrawing.h"
 #include "Effects/GameParticles.h"
-#include "Scenes/GameProjection.h"
+#include "Kernel/GameProjection.h"
 #include "Scenes/GameTailPasses.h"
 #include "Pets/HelperTable.h"
 #include "Render/Frame/SceneCanvas.h"

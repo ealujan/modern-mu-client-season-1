@@ -1,4 +1,4 @@
-#include "Hud/HudText.h"
+#include "Ui/HudText.h"
 
 #include "Core/PixelSize.h"
 #include "Render/Text/IGlyphRasterizer.h"

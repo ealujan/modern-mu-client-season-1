@@ -13,7 +13,7 @@
 #include "Hud/Dialogs/GameDialogSteps.h"
 #include "Protocol/Player/OptionData.h"
 #include "Protocol/Outgoing.h"
-#include "Chat/MacroFile.h"
+#include "Tables/MacroFile.h"
 #include "support/Bytes.h"
 #include "support/SameBytes.h"
 #include "support/GateFiles.h"
@@ -22,7 +22,7 @@
 #include "support/PlayerActors.h"
 #include "Movement/GameMovementState.h"
 #include "Chat/ChatRuntime.h"
-#include "Chat/ChatInput.h"
+#include "Ui/ChatInput.h"
 #include "Items/HudItems.h"
 #include "Ui/GameUiState.h"
 

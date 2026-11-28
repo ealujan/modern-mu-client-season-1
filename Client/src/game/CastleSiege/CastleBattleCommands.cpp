@@ -11,7 +11,7 @@
 #include "CastleSiege/CastleWeaponEffects.h"
 #include "CastleSiege/CastleWindows.h"
 #include "Chat/GameMessages.h"
-#include "Hud/GamePanels.h"
+#include "Ui/GamePanels.h"
 #include "Guild/GuildPanels.h"
 #include "CastleSiege/SiegeBattleUi.h"
 #include "Kernel/WorldRuntime.h"

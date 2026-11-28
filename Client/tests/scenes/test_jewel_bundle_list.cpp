@@ -15,7 +15,7 @@
 #include "Npc/NpcWindowState.h"
 #include "Kernel/WorldRuntime.h"
 #include "Kernel/WorldState.h"
-#include "Chat/ChatLogWindow.h"
+#include "Ui/ChatLogWindow.h"
 #include "Ui/GameUiState.h"
 #include "Ui/Widget.h"
 #include "Audio/SoundId.h"

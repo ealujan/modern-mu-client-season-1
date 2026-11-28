@@ -1,6 +1,6 @@
 #include "Scenes/GameScene.h"
 
-#include "Session/CharacterEvent.h"
+#include "FrontEnd/CharacterEvent.h"
 #include "App/GameLoop.h"
 #include "Kernel/PacingMode.h"
 #include "Session/ServerSession.h"

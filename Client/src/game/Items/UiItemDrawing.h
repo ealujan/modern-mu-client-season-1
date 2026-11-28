@@ -5,7 +5,7 @@
 #include "Core/PixelSize.h"
 #include "Tables/ItemTable.h"
 #include "Render/Pass3D.h"
-#include "Scenes/GameProjection.h"
+#include "Kernel/GameProjection.h"
 #include "Ui/Widget.h"
 
 #include <glm/ext/vector_float3.hpp>

@@ -1,6 +1,6 @@
 #pragma once
 
-#include "Chat/ChatInput.h"
+#include "Ui/ChatInput.h"
 #include "Ui/OldEditInput.h" // IWYU pragma: export
 
 #include <cstdint>

@@ -1,10 +1,10 @@
-#include "Messenger/LetterModel.h"
-#include "Messenger/LetterWindows.h"
+#include "Ui/LetterModel.h"
+#include "Ui/LetterWindows.h"
 
 #include "Core/PixelSize.h"
 #include "Render/Text/FontSet.h"
 #include "Render/Text/IGlyphRasterizer.h"
-#include "Messenger/FriendModel.h"
+#include "Ui/FriendModel.h"
 #include "Ui/OldWindows.h"
 
 #include <gtest/gtest.h>

@@ -1,4 +1,4 @@
-#include "Messenger/LetterModel.h"
+#include "Ui/LetterModel.h"
 
 #include "Crt/Msvc6Sort.h"
 

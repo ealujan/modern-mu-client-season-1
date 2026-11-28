@@ -1,6 +1,6 @@
 #include "support/AppPrinters.h"
 
-#include "Session/Credentials.h"
+#include "FrontEnd/Credentials.h"
 #include "Platform/Resolution.h"
 #include "Session/SessionState.h"
 

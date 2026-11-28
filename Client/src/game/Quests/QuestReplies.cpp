@@ -12,7 +12,7 @@
 #include "Actors/ClassParts.h"
 #include "Joints/FaunaJointCreation.h"
 #include "Kernel/DrawTailState.h"
-#include "Hud/GamePanels.h"
+#include "Ui/GamePanels.h"
 #include "CastleSiege/CastleWindows.h"
 #include "Monsters/MonsterCreation.h"
 #include "Kernel/OwnCharacterRecord.h"

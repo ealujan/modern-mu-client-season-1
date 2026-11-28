@@ -13,7 +13,7 @@
 #include "Models/LogicalAccess.h"
 #include "Kernel/ActorState.h"
 #include "CastleSiege/CastleSiegeReceive.h"
-#include "Hud/GamePanels.h"
+#include "Ui/GamePanels.h"
 #include "Ui/GameUiContext.h"
 #include "Guild/GuildState.h"
 #include "Kernel/OwnCharacterRecord.h"

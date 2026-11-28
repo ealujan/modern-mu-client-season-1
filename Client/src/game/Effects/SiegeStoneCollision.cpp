@@ -1,5 +1,5 @@
 #include "Math/Ftol.h"
-#include "CastleSiege/SiegeStoneEffects.h"
+#include "Effects/SiegeStoneEffects.h"
 #include "Core/Expected.h"
 #include "Effects/ModelEffects.h"
 #include "Kernel/WorldObject.h"

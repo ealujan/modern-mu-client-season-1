@@ -1,7 +1,7 @@
 #include "App/CommandLine.h"
 #include "App/Config.h"
 #include "Session/ConnectionKeyFiles.h"
-#include "Session/Credentials.h"
+#include "FrontEnd/Credentials.h"
 #include "App/FontFiles.h"
 #include "App/FrameRateMeter.h"
 #include "App/GameClient.h"

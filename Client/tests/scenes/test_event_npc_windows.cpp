@@ -15,7 +15,7 @@
 #include "Kernel/ActorState.h"
 #include "Chat/GameChat.h"
 #include "Ui/GameHudContext.h"
-#include "Hud/GamePanels.h"
+#include "Ui/GamePanels.h"
 #include "Ui/GameUiContext.h"
 #include "Kernel/OwnInventory.h"
 #include "Kernel/WorldRuntime.h"

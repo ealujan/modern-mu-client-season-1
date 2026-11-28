@@ -21,7 +21,7 @@
 #include "Kernel/ActorState.h"
 #include "Actors/Drawing/CharacterDrawing.h"
 #include "Items/FloorItemActions.h"
-#include "Items/FloorItemNames.h"
+#include "Tooltips/FloorItemNames.h"
 #include "Items/FloorItemPackets.h"
 #include "Kernel/DrawTailState.h"
 #include "Hud/GameHover.h"

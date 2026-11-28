@@ -13,7 +13,7 @@
 #include "Render/Text/TextStyle.h"
 #include "Ui/GameHudContext.h"
 #include "Ui/GameUiContext.h"
-#include "Hud/GameWindowDrawing.h"
+#include "Ui/GameWindowDrawing.h"
 #include "Npc/NpcWindowState.h"
 #include "Npc/NpcWindowSteps.h"
 #include "Kernel/MouseState.h"
@@ -26,7 +26,7 @@
 #include "Ui/Widget.h"
 #include "Sound/SoundIds.h"
 #include "Audio/SoundId.h"
-#include "Chat/ChatInput.h"
+#include "Ui/ChatInput.h"
 
 #include <algorithm>
 #include <array>

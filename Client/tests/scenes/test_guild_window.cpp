@@ -21,7 +21,7 @@
 #include "Kernel/OwnCharacterRecord.h"
 #include "Kernel/WorldRuntime.h"
 #include "Kernel/WorldState.h"
-#include "Chat/ChatLog.h"
+#include "Ui/ChatLog.h"
 #include "Ui/Dialogs.h"
 #include "Ui/MessageArea.h"
 #include "Ui/OldControls.h"
@@ -34,7 +34,7 @@
 #include "support/RecordingTextDrawer.h"
 #include "support/SceneDataFiles.h"
 #include "Chat/ChatRuntime.h"
-#include "Chat/ChatInput.h"
+#include "Ui/ChatInput.h"
 #include "Ui/GameUiState.h"
 
 #include <gtest/gtest.h>

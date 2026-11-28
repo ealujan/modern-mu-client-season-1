@@ -10,8 +10,8 @@
 #include "Render/Text/TextStyle.h"
 #include "Render/TextureSlot.h"
 #include "Render/Frame/ITextDrawer.h"
-#include "Chat/ChatLog.h"
-#include "Chat/ChatLogWindow.h"
+#include "Ui/ChatLog.h"
+#include "Ui/ChatLogWindow.h"
 #include "Ui/GameText.h"
 #include "Ui/HudPrimitives.h"
 

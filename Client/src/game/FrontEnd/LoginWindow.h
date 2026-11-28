@@ -1,6 +1,6 @@
 #pragma once
 
-#include "Session/Credentials.h"
+#include "FrontEnd/Credentials.h"
 #include "Core/PixelSize.h"
 #include "Tables/TextTable.h"
 #include "Input/InputState.h"

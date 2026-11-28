@@ -1,9 +1,9 @@
-#include "CastleSiege/CastleSiegeEmission.h"
+#include "MapScripts/CastleSiege/CastleSiegeEmission.h"
 
 #include "Core/Expected.h"
 #include "Crt/CrtRandom.h"
 #include "Kernel/ModelEffectArguments.h"
-#include "CastleSiege/CastleSiegeObjectStep.h"
+#include "MapScripts/CastleSiege/CastleSiegeObjectStep.h"
 #include "Effects/ModelEffects.h"
 #include "Terrain/TerrainDefines.h"
 #include "Audio/SoundId.h"

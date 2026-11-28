@@ -19,7 +19,7 @@
 #include "Kernel/ActorState.h"
 #include "Ui/GameHudContext.h"
 #include "Chat/GameMessages.h"
-#include "Hud/GameWindowDrawing.h"
+#include "Ui/GameWindowDrawing.h"
 #include "Guild/GuildMarks.h"
 #include "Guild/GuildState.h"
 #include "Player/ItemSetOptionList.h"

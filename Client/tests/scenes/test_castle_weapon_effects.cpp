@@ -21,7 +21,7 @@
 #include "Kernel/WorldState.h"
 #include "Camera/GameCamera.h"
 #include "Effects/ModelEffects.h"
-#include "CastleSiege/SiegeStoneEffects.h"
+#include "Effects/SiegeStoneEffects.h"
 #include "Audio/SoundId.h"
 #include "support/Bytes.h"
 #include "support/Packets.h"

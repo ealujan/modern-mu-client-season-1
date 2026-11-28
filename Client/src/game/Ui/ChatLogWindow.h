@@ -2,7 +2,7 @@
 
 #include "Render/Text/FontSet.h"
 #include "Render/Text/IGlyphRasterizer.h"
-#include "Chat/ChatLog.h"
+#include "Ui/ChatLog.h"
 #include "Audio/SoundId.h"
 
 #include <cstdint>

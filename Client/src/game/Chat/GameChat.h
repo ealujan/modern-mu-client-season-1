@@ -8,7 +8,7 @@
 #include "Input/TextInputEvent.h"
 #include "Protocol/Outgoing.h"
 #include "Chat/ChatCommands.h"
-#include "Chat/MacroFile.h"
+#include "Tables/MacroFile.h"
 
 #include <array>
 #include <cstdint>

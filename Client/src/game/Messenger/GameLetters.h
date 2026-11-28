@@ -1,6 +1,6 @@
 #pragma once
 
-#include "App/IChatRoomLinks.h"
+#include "Chat/IChatRoomLinks.h"
 #include "Session/WorldEvent.h"
 #include "Core/Expected.h"
 #include "Network/Packet.h"

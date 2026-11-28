@@ -12,7 +12,7 @@
 #include "Kernel/OwnCharacterRecord.h"
 #include "Kernel/WorldRuntime.h"
 #include "Kernel/WorldState.h"
-#include "Chat/ChatLog.h"
+#include "Ui/ChatLog.h"
 #include "Ui/PanelRegistry.h"
 #include "support/Fnv1a.h"
 #include "support/RecordingFrameTarget.h"

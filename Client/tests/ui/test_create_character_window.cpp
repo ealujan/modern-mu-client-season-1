@@ -6,7 +6,7 @@
 #include "Render/SpriteBatch.h"
 #include "Render/TextureSlot.h"
 #include "Ui/NewUi.h"
-#include "FrontEnd/NameChecks.h"
+#include "Ui/NameChecks.h"
 #include "Ui/Widget.h"
 
 #include "support/RecordingTextDrawer.h"

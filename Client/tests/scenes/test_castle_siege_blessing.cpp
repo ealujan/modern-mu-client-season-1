@@ -1,5 +1,5 @@
 #include "Crt/CrtRandom.h"
-#include "CastleSiege/CastleSiegeBlessing.h"
+#include "Actors/CastleSiegeBlessing.h"
 #include "Kernel/ActorState.h"
 #include "Particles/Particles.h"
 #include <gtest/gtest.h>

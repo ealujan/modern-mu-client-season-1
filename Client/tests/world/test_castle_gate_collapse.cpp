@@ -1,5 +1,5 @@
 #include "Kernel/ModelEffectArguments.h"
-#include "CastleSiege/CastleSiegeObjectStep.h"
+#include "MapScripts/CastleSiege/CastleSiegeObjectStep.h"
 #include "Core/Expected.h"
 #include "Kernel/WorldObject.h"
 #include "Audio/SoundId.h"

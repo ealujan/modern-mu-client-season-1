@@ -13,7 +13,7 @@
 #include "Hud/Dialogs/GameDialogSteps.h"
 #include "Tables/GameData.h"
 #include "Protocol/FrontEnd/CharacterList.h"
-#include "Chat/MacroFile.h"
+#include "Tables/MacroFile.h"
 #include "Core/Log.h"
 #include "Items/InventoryMoves.h"
 #include "Weather/GameLeaves.h"
@@ -30,7 +30,7 @@
 #include "Terrain/TerrainPickingTarget.h"
 #include "Terrain/TerrainCells.h"
 #include "Terrain/WorldTerrain.h"
-#include "Chat/ChatInput.h"
+#include "Ui/ChatInput.h"
 #include <glm/ext/vector_float3.hpp>
 #include <chrono>
 #include <cstdint>

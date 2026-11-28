@@ -45,7 +45,7 @@
 #include "support/PlayerActors.h"
 #include "support/RecordingSink.h"
 #include "Chat/ChatRuntime.h"
-#include "Chat/ChatInput.h"
+#include "Ui/ChatInput.h"
 #include "Ui/PanelRegistry.h"
 #include "CastleSiege/CastleSiegeState.h"
 #include "Movement/GameMovementState.h"

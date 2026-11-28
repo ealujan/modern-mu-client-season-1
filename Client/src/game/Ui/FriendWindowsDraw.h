@@ -1,7 +1,7 @@
 #pragma once
 
 #include "Core/Expected.h"
-#include "Messenger/FriendModel.h"
+#include "Ui/FriendModel.h"
 #include "Ui/OldControls.h"
 #include "Ui/OldWindowDraw.h"
 #include "Ui/OldWindows.h"

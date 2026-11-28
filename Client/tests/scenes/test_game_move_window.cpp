@@ -24,7 +24,7 @@
 #include "support/ChatTexts.h"
 #include "support/RecordingTextDrawer.h"
 #include "support/SceneDataFiles.h"
-#include "Chat/ChatInput.h"
+#include "Ui/ChatInput.h"
 
 #include <gtest/gtest.h>
 

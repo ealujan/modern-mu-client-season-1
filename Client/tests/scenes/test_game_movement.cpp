@@ -20,7 +20,7 @@
 #include "Data/Models/Model.h"
 #include "Protocol/Movement/Movement.h"
 #include "Movement/GameMovementState.h"
-#include "Chat/ChatInput.h"
+#include "Ui/ChatInput.h"
 #include "Ui/OldControls.h"
 #include "Ui/OldWindows.h"
 #include "Terrain/WorldTerrain.h"

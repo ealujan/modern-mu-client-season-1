@@ -5,7 +5,7 @@
 #include "Render/SpriteVertex.h"
 #include "Render/Text/FontSet.h"
 #include "Render/Text/TextStyle.h"
-#include "Chat/ChatLog.h"
+#include "Ui/ChatLog.h"
 #include "support/RecordingTextDrawer.h"
 #include "support/SceneDataFiles.h"
 

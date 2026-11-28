@@ -1,7 +1,7 @@
 #pragma once
 
-#include "Session/Credentials.h"
-#include "App/IChatRoomLinks.h"
+#include "FrontEnd/Credentials.h"
+#include "Chat/IChatRoomLinks.h"
 #include "Session/ServerAddress.h"
 #include "Session/SessionState.h"
 #include "Core/Expected.h"

@@ -5,7 +5,7 @@
 #include "Render/Text/FontSet.h"
 #include "CastleSiege/CastleWindowSupport.h"
 #include "Ui/GameHudContext.h"
-#include "Hud/GameWindowDrawing.h"
+#include "Ui/GameWindowDrawing.h"
 #include "Kernel/WorldState.h"
 #include "CastleSiege/CastleSiegeState.h"
 #include "Ui/OldWindowDrawParts.h"

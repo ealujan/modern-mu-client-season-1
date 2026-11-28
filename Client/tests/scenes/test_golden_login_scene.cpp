@@ -7,7 +7,7 @@
 #include "FrontEnd/CharacterSlots.h"
 #include "FrontEnd/SelectionState.h"
 #include "Kernel/WorldState.h"
-#include "Session/CharacterEvent.h"
+#include "FrontEnd/CharacterEvent.h"
 #include "Protocol/FrontEnd/CharacterList.h"
 #include "Data/DataPath.h"
 #include "Data/Terrain/TerrainAttributes.h"

@@ -10,7 +10,7 @@
 #include "Pets/DarkSpirit.h"
 #include "Joints/FaunaJointCreation.h"
 #include "Kernel/DrawTailState.h"
-#include "Hud/GamePanels.h"
+#include "Ui/GamePanels.h"
 #include "Kernel/OwnCharacterRecord.h"
 #include "Player/OwnDerivedStats.h"
 #include "Items/OwnItemPlacement.h"

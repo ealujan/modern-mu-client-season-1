@@ -1,6 +1,6 @@
 #include "Skills/AttackStep.h"
 #include "CastleSiege/CastleSiegeAttack.h"
-#include "CastleSiege/SiegeVertexEffects.h"
+#include "Effects/SiegeVertexEffects.h"
 
 #include "Core/Expected.h"
 #include "Crt/CrtRandom.h"

@@ -11,7 +11,7 @@
 #include "ChaosMix/ChaosMix.h"
 #include "Ui/GameHudContext.h"
 #include "Chat/GameMessages.h"
-#include "Hud/GameWindowDrawing.h"
+#include "Ui/GameWindowDrawing.h"
 #include "Npc/NpcWindowState.h"
 #include "Kernel/OwnCharacterRecord.h"
 #include "PetTrainer/PetTrainer.h"

@@ -1,4 +1,4 @@
-#include "Chat/ChatInput.h"
+#include "Ui/ChatInput.h"
 
 #include "Ui/OldWindowBase.h"
 #include "Ui/OldEditInput.h"

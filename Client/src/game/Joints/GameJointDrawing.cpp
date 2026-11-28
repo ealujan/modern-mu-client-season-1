@@ -6,7 +6,7 @@
 
 #include "Crt/CrtRandom.h"
 #include "Kernel/JointRequest.h"
-#include "Scenes/GameTailDrawingPrimitives.h"
+#include "Kernel/GameTailDrawingPrimitives.h"
 #include "Fauna/FaunaObject.h"
 #include "Kernel/ActorState.h"
 #include "Joints/JointKernels.h"

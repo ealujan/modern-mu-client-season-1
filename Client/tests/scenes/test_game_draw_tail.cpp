@@ -14,7 +14,7 @@
 #include "Kernel/DrawTailState.h"
 #include "Scenes/GameDrawTail.h"
 #include "Joints/JointDrawing.h"
-#include "Scenes/GameProjection.h"
+#include "Kernel/GameProjection.h"
 #include "Effects/GameParticles.h"
 #include "Joints/FaunaJointCreation.h"
 #include "Fauna/FaunaObject.h"

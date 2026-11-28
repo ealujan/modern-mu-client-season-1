@@ -11,8 +11,8 @@
 #include "Kernel/WorldEntryResources.h"
 #include "Kernel/WorldRuntime.h"
 #include "Kernel/WorldState.h"
-#include "Chat/MacroFile.h"
-#include "Chat/ChatInput.h"
+#include "Tables/MacroFile.h"
+#include "Ui/ChatInput.h"
 #include "Models/Cloth.h"
 
 #include <cstdint>

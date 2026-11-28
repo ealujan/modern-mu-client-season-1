@@ -1,6 +1,6 @@
 #pragma once
 
-#include "Chat/ChatLog.h"
+#include "Ui/ChatLog.h"
 
 #include <array>
 #include <cstddef>

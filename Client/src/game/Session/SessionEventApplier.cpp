@@ -1,6 +1,6 @@
 #include "Session/SessionEventApplier.h"
 
-#include "Session/CharacterEvent.h"
+#include "FrontEnd/CharacterEvent.h"
 #include "Session/ServerSession.h"
 #include "Session/SessionContexts.h"
 #include "Session/WorldEvent.h"
@@ -39,7 +39,7 @@
 #include "Kernel/WorldRuntime.h"
 #include "Kernel/WorldState.h"
 #include "Session/WorldTransitions.h"
-#include "Messenger/LetterWindows.h"
+#include "Ui/LetterWindows.h"
 #include "Ui/GameUiState.h"
 
 #include <cstddef>

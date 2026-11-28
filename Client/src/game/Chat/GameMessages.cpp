@@ -9,13 +9,13 @@
 #include "Render/Frame/ITextDrawer.h"
 #include "Kernel/WorldRuntime.h"
 #include "Kernel/WorldState.h"
-#include "Chat/ChatLog.h"
+#include "Ui/ChatLog.h"
 #include "Ui/MessageArea.h"
 #include "Ui/MessageLog.h"
 #include "Ui/Widget.h"
 #include "Audio/SoundId.h"
 #include "Chat/ChatRuntime.h"
-#include "Chat/ChatInput.h"
+#include "Ui/ChatInput.h"
 #include "Ui/GameUiState.h"
 
 #include <cstddef>

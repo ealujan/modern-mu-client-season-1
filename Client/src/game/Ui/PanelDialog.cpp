@@ -3,7 +3,7 @@
 #include "Core/Expected.h"
 #include "Render/Text/FontSet.h"
 #include "Render/Text/IGlyphRasterizer.h"
-#include "Chat/ChatLogWindow.h"
+#include "Ui/ChatLogWindow.h"
 #include "Ui/OldWindowBase.h"
 #include "Ui/OldWindows.h"
 #include "Ui/Widget.h"

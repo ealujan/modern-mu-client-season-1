@@ -5,7 +5,7 @@
 #include "Events/EventChipWindow.h"
 #include "Combat/Attackable.h"
 #include "Hero/HeroAttack.h"
-#include "Hud/GamePanels.h"
+#include "Ui/GamePanels.h"
 #include "Ui/OldWindowRuntime.h"
 #include "Items/InventoryMoves.h"
 #include "Kernel/ActorState.h"

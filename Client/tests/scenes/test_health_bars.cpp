@@ -5,7 +5,7 @@
 #include "Render/SpriteBatch.h"
 #include "Render/SpriteVertex.h"
 #include "Kernel/ActorState.h"
-#include "Scenes/GameProjection.h"
+#include "Kernel/GameProjection.h"
 #include "Kernel/WorldRuntime.h"
 #include "Ui/HudPrimitives.h"
 

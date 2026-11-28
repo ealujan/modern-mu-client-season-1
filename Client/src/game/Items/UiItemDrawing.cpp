@@ -16,7 +16,7 @@
 #include "Items/GameFloorItemDrawing.h"
 #include "Kernel/DrawTailState.h"
 #include "Actors/Drawing/GameItemSpecialDrawing.h"
-#include "Scenes/GameProjection.h"
+#include "Kernel/GameProjection.h"
 #include "Ui/Widget.h"
 #include "Math/Ftol.h"
 #include "Tables/PlayerModels.h"

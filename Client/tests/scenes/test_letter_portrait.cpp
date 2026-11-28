@@ -48,7 +48,7 @@
 #include "Kernel/GameContext.h"
 #include "Kernel/WorldState.h"
 #include "Camera/GameCamera.h"
-#include "Messenger/LetterModel.h"
+#include "Ui/LetterModel.h"
 #include "Ui/OldWindowBase.h"
 #include "Ui/OldWindows.h"
 #include "Particles/Sprites.h"

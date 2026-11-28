@@ -13,7 +13,7 @@
 #include "Kernel/ActorState.h"
 #include "Pets/DarkSpirit.h"
 #include "Ui/GameHudContext.h"
-#include "Hud/GamePanels.h"
+#include "Ui/GamePanels.h"
 #include "Kernel/OwnCharacterRecord.h"
 #include "Kernel/WorldRuntime.h"
 #include "Kernel/WorldState.h"

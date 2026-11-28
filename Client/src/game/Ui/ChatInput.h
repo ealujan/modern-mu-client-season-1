@@ -1,6 +1,6 @@
 #pragma once
 
-#include "Chat/MacroFile.h"
+#include "Tables/MacroFile.h"
 #include "Ui/OldControls.h"
 #include "Ui/OldWindowBase.h"
 #include "Ui/TextField.h"

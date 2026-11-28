@@ -22,7 +22,7 @@
 #include "Guild/GuildState.h"
 #include "CastleSiege/CastleSiegeState.h"
 #include "Ui/PanelDialog.h"
-#include "Chat/ChatInput.h"
+#include "Ui/ChatInput.h"
 #include "Render/SpriteBatch.h"
 #include "Render/ScreenScale.h"
 #include "Render/TextureSlot.h"

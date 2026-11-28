@@ -17,7 +17,7 @@
 #include "Render/Text/TextStyle.h"
 #include "Kernel/ActorState.h"
 #include "Ui/GameHudContext.h"
-#include "Hud/GamePanels.h"
+#include "Ui/GamePanels.h"
 #include "Hud/GameUi.h"
 #include "Social/SocialState.h"
 #include "Kernel/WorldRuntime.h"

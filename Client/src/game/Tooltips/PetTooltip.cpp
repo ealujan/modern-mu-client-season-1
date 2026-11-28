@@ -6,7 +6,7 @@
 #include "Render/ScreenScale.h"
 #include "Render/SpriteBatch.h"
 #include "Ui/GameHudContext.h"
-#include "Hud/GamePanels.h"
+#include "Ui/GamePanels.h"
 #include "Tooltips/GameTooltips.h"
 #include "Render/Frame/ITextDrawer.h"
 #include "Tooltips/ItemTooltipParts.h"

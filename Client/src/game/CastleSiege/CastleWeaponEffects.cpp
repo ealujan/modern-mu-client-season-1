@@ -18,7 +18,7 @@
 #include "Kernel/WorldState.h"
 #include "Camera/GameCamera.h"
 #include "Effects/ModelEffects.h"
-#include "CastleSiege/SiegeStoneEffects.h"
+#include "Effects/SiegeStoneEffects.h"
 #include "Terrain/SiegeTerrain.h"
 #include "Terrain/TerrainHeight.h"
 #include "Terrain/WorldTerrain.h"

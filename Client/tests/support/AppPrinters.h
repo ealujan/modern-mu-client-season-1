@@ -3,7 +3,7 @@
 // So every include of this header stays.
 // IWYU pragma: always_keep
 
-#include "Session/Credentials.h"
+#include "FrontEnd/Credentials.h"
 #include "Platform/Resolution.h"
 #include "Session/SessionState.h"
 

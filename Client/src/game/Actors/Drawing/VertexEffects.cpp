@@ -12,7 +12,7 @@
 #include "Kernel/JointRequest.h"
 #include "Kernel/ModelEffectArguments.h"
 #include "Particles/Particles.h"
-#include "CastleSiege/SiegeVertexEffects.h"
+#include "Effects/SiegeVertexEffects.h"
 #include "Particles/Sprites.h"
 
 #include <glm/ext/vector_float3.hpp>

@@ -19,7 +19,7 @@
 #include "Kernel/DrawTailState.h"
 #include "Pets/HelperTable.h"
 #include "WorldObjects/MapModelEffectServices.h"
-#include "PersonalShop/PersonalShopTitles.h"
+#include "Social/PersonalShopTitles.h"
 #include "Kernel/SceneId.h"
 #include "Kernel/WorldMap.h"
 #include "Kernel/WorldRuntime.h"

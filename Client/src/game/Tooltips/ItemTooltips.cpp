@@ -6,7 +6,7 @@
 #include "Render/SpriteBatch.h"
 #include "Render/Text/IGlyphRasterizer.h"
 #include "Ui/GameHudContext.h"
-#include "Hud/GamePanels.h"
+#include "Ui/GamePanels.h"
 #include "Tooltips/GameTooltips.h"
 #include "Items/HudItems.h"
 #include "Render/Frame/ITextDrawer.h"

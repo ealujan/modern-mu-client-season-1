@@ -2,7 +2,7 @@
 #include "Kernel/WorldObject.h"
 #include "Models/ObjectState.h"
 #include "Math/OriginalRetainedMath.h"
-#include "CastleSiege/CastleSiegeObjectStep.h"
+#include "MapScripts/CastleSiege/CastleSiegeObjectStep.h"
 #include "Effects/GameModelEffects.h"
 #include "Effects/ModelEffects.h"
 #include "Particles/Particles.h"

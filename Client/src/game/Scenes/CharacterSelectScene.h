@@ -37,7 +37,7 @@
 #include "FrontEnd/CharacterBalloons.h"
 #include "FrontEnd/CreateCharacterWindow.h"
 #include "FrontEnd/EscapeWindow.h"
-#include "FrontEnd/NameChecks.h"
+#include "Ui/NameChecks.h"
 #include "Ui/NewUi.h"
 #include "Ui/NoticeWindow.h"
 #include "Ui/Notices.h"

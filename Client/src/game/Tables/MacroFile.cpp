@@ -1,4 +1,4 @@
-#include "Chat/MacroFile.h"
+#include "Tables/MacroFile.h"
 
 #include "Core/Expected.h"
 

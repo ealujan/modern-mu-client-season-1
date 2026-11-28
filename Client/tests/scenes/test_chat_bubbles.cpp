@@ -9,7 +9,7 @@
 #include "Social/SocialState.h"
 #include "Kernel/WorldRuntime.h"
 #include "Kernel/WorldState.h"
-#include "Chat/ChatInput.h"
+#include "Ui/ChatInput.h"
 #include "Audio/SoundId.h"
 #include "support/SceneDataFiles.h"
 #include "Chat/ChatRuntime.h"

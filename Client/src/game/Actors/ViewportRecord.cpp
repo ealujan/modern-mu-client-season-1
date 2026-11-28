@@ -10,7 +10,7 @@
 #include "Kernel/WorldEntryResources.h"
 #include "Terrain/WorldTerrain.h"
 #include "Terrain/TerrainDefines.h"
-#include "FrontEnd/NameChecks.h"
+#include "Ui/NameChecks.h"
 
 #include <cstddef>
 #include <cstdint>

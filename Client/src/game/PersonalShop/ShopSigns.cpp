@@ -9,7 +9,7 @@
 #include "Render/Text/TextBox.h"
 #include "Render/Text/TextStyle.h"
 #include "Kernel/ActorState.h"
-#include "Scenes/GameProjection.h"
+#include "Kernel/GameProjection.h"
 #include "Render/Frame/ITextDrawer.h"
 #include "Social/SocialState.h"
 #include "Kernel/WorldRuntime.h"
