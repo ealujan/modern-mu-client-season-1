@@ -23,6 +23,7 @@
 #include "Kernel/OwnCharacterRecord.h"
 #include "Social/SocialRequests.h"
 #include "Social/SocialState.h"
+#include "Tables/AddedEmotes.h"
 #include "Kernel/WorldRuntime.h"
 #include "Kernel/WorldState.h"
 #include "Chat/ChatCommands.h"
@@ -226,7 +227,9 @@ Core::Expected<void, std::string> DoTheEmotes(const GameChatContext& context, st
     if (context.texts == nullptr)
         return Core::Unexpected(std::string("0x576eb0: los emotes sin Text.bmd"));
     const std::optional<Actors::EmoteCase> emote = Chat::FindTheEmote(*context.texts, said);
-    if (!emote)
+    const Tables::AddedEmote* added =
+        emote ? nullptr : Chat::FindTheAddedEmote(context.world.Runtime().addedEmotes, said);
+    if (!emote && added == nullptr)
         return {};
     // 0x576abf→0x4ea030 reads the global array: the models loaded by the viewport are also available. Fauna keeps those
     // resources separately and can exist before the first draw's models are bound.
@@ -241,7 +244,8 @@ Core::Expected<void, std::string> DoTheEmotes(const GameChatContext& context, st
         if (context.send)
             context.send(Protocol::Movement::WriteAction(direction, action));
     };
-    return Actors::DoTheEmote(*emote, Actors::EmoteContext{.hero = hero, .models = *models, .send = send});
+    const Actors::EmoteContext emoteContext{.hero = hero, .models = *models, .send = send};
+    return emote ? Actors::DoTheEmote(*emote, emoteContext) : Actors::DoTheAddedEmote(*added, emoteContext);
 }
 
 // The requests to another of 0x56c440 (RunTheCommand already looked at Text.bmd).

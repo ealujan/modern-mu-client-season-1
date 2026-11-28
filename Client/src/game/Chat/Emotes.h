@@ -1,11 +1,13 @@
 #pragma once
 
 #include "GameApi.h"
+#include "Tables/AddedEmotes.h"
 #include "Tables/TextTable.h"
 #include "Actors/Emote.h"
 
 #include <cstddef>
 #include <optional>
+#include <span>
 #include <string_view>
 
 // The search for emotes in what was said (CL9 milestone 1; 06 § El chat, "El emote"): 0x576eb0 up to the jump to its
@@ -25,4 +27,8 @@ inline constexpr std::size_t EmoteTriggerCount = 95;
 // finds an empty text in any message, like the original with its texts zeroed. Without any, empty.
 [[nodiscard]] GAME_API std::optional<Actors::EmoteCase> FindTheEmote(const Tables::TextTable& texts,
                                                                      std::string_view said);
+
+// MuRet's, after the 95 found none: the first added emote with a trigger in what was said, compared as 0x576960 does.
+[[nodiscard]] GAME_API const Tables::AddedEmote* FindTheAddedEmote(std::span<const Tables::AddedEmote> emotes,
+                                                                   std::string_view said);
 } // namespace Client::Chat
