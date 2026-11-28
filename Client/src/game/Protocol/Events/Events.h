@@ -1,6 +1,7 @@
 #pragma once
 
 #include "Core/Expected.h"
+#include "GameApi.h"
 #include "Network/Packet.h"
 #include "Network/ProtocolError.h"
 #include "Protocol/Outgoing.h"
@@ -305,21 +306,22 @@ using EventPacket =
 
 // One of the packets above by its opcode (and its subcode in AF, BC, BD and F3). A type other than C1, another opcode
 // or another subcode → WrongPacket; without the bytes the original always reads → TooShort. Extra bytes are ignored.
-[[nodiscard]] Core::Expected<EventPacket, Network::ProtocolError> ReadEventPacket(const Network::Packet& packet);
+[[nodiscard]] GAME_API Core::Expected<EventPacket, Network::ProtocolError>
+ReadEventPacket(const Network::Packet& packet);
 
 // 0x56b4e8..0x56b5a0: C1 03 97 in the clear, without XOR32 or encryption, with a direct send.
-[[nodiscard]] Outgoing WriteEventWindowLeave();
+[[nodiscard]] GAME_API Outgoing WriteEventWindowLeave();
 
 // 0x5c6865/0x5c6c36/0x5c7010: C1 04 91 kind, with the XOR32 and sent in the clear.
 [[nodiscard]] Outgoing WriteEventTimeRequest(std::uint8_t kind);
 
 // 0x5e65da..0x5e6864: C1 04 98 01, with the XOR32 and in the clear (the step's send).
-[[nodiscard]] Outgoing WriteMutoNumberRequest();
+[[nodiscard]] GAME_API Outgoing WriteMutoNumberRequest();
 
 // 0x5e68ed..0x5e6c94: C1 05 95 type slot, the type (0x78abb00 − 1, in a byte) and the inventory slot of the Rena or
 // the stone (0x1c15; from 0 to 63, with nothing added: the GS adds 12), with the XOR32 and in the clear
 // (PMSG_REQ_EVENTCHIP; the GS accepts the types 0 and 1).
-[[nodiscard]] Outgoing WriteEventChipRegister(std::uint8_t type, std::uint8_t itemPlace);
+[[nodiscard]] GAME_API Outgoing WriteEventChipRegister(std::uint8_t type, std::uint8_t itemPlace);
 
 // 0x5e6db9..0x5e723b: C1 12 9D with the three pieces of the serial number, each of 4 bytes and a 0, with the XOR32 and
 // in the clear, with the opcode of the 9D that arrives (SerialResultOpcode). The GS 0.97 does not answer it: the oracle
@@ -327,23 +329,23 @@ using EventPacket =
 inline constexpr std::size_t SerialPieceCount = 3;
 inline constexpr std::size_t SerialPieceBytes = 4;
 using SerialPieces = std::array<std::array<std::uint8_t, SerialPieceBytes>, SerialPieceCount>;
-[[nodiscard]] Outgoing WriteSerialNumber(const SerialPieces& pieces);
+[[nodiscard]] GAME_API Outgoing WriteSerialNumber(const SerialPieces& pieces);
 
 // 0x4fbeed..0x4fc2c9: C1 06 AF 02 x y, with the XOR32 and in the clear (the step's send, without C3).
 // 0x4fbe10 writes the 02 with MOV CL,0x2 at 0x4fbf6a: it is not the AF 01.
-[[nodiscard]] Outgoing WriteChaosCastleReposition(std::uint8_t x, std::uint8_t y);
+[[nodiscard]] GAME_API Outgoing WriteChaosCastleReposition(std::uint8_t x, std::uint8_t y);
 
 // 0x435d1c..0x4361a2: C1 06 BD 03 high low, the Yes button of the Crywolf contract window with 0x723be0 (the altar's
 // key that 0x435b00 left): the byte of SAR 8 and the low one, with the XOR32 and in the clear (the step's send). GS
 // 0.97 has no Crywolf: the oracle is the ASM.
-[[nodiscard]] Outgoing WriteCrywolfContract(std::int32_t key);
+[[nodiscard]] GAME_API Outgoing WriteCrywolfContract(std::int32_t key);
 
 // 0x5e5b2f..0x5e5d7e: C1 05 90 square place, the square from 0 to 5 and the invitation's place (the slot + 0x18), with
 // the XOR32 and in the clear (PMSG_REQ_ENTER_DEVILSQUARE; the GS subtracts 12 and takes pInventory, which starts with
 // the equipment).
-[[nodiscard]] Outgoing WriteDevilSquareEntry(std::uint8_t square, std::uint8_t itemPlace);
+[[nodiscard]] GAME_API Outgoing WriteDevilSquareEntry(std::uint8_t square, std::uint8_t itemPlace);
 
 // 0x5e6156..0x5e62cb: C1 05 9A bridge place, the bridge from 1 to 7 and the cloak's (the slot + 12), with the XOR32
 // and in the clear (PMSG_REQ_BLOODCASTLE_ENTER; the GS subtracts 1 from the bridge).
-[[nodiscard]] Outgoing WriteBloodCastleEntry(std::uint8_t bridge, std::uint8_t itemPlace);
+[[nodiscard]] GAME_API Outgoing WriteBloodCastleEntry(std::uint8_t bridge, std::uint8_t itemPlace);
 } // namespace Client::Protocol::Events

@@ -1,5 +1,6 @@
 #pragma once
 
+#include "GameApi.h"
 #include "Tables/ItemTable.h"
 
 #include <array>
@@ -16,7 +17,7 @@ inline constexpr std::size_t MaxItemOptions = 9;
 inline constexpr std::size_t ItemOptionValueOffset = 8; // D+0x33 versus D+0x2b
 inline constexpr std::size_t ItemOptionStorageSize = ItemOptionValueOffset + MaxItemOptions;
 
-struct ItemState
+struct GAME_API ItemState
 {
     std::uint16_t id = 0;
     std::uint32_t scalar1Low = 0; // D+4: zero-extended copy of B1's low 8 bits
@@ -75,13 +76,13 @@ using Item4225d0 = std::function<void(ItemState&)>;
 // bookkeeping not aliasing the metadata. MuRet's is Items::AddTheDarkHorseOption, which opens the own record (06, "El
 // F3 10, el inventario"). An empty function on that branch breaks the precondition and throws; it is not a silent
 // success.
-void InitializeItemState(ItemState& item, std::span<const std::byte, Tables::ItemRecordSize> metadata,
-                         ItemInitializationScalars scalars, const std::uint16_t& contextWord,
-                         const Item4225d0& apply4225d0);
+GAME_API void InitializeItemState(ItemState& item, std::span<const std::byte, Tables::ItemRecordSize> metadata,
+                                  ItemInitializationScalars scalars, const std::uint16_t& contextWord,
+                                  const Item4225d0& apply4225d0);
 
 // Whether InitializeItemState reads contextWord with this ID and this B3: the weapons' late family (0 to 0xbff, 0x1a0c,
 // 0x1a0d and 0x1a19 to 0x1a1c, signed) with bit 0x10 of B3's low byte. In the original it is the own record's level,
 // [0x7681eb0] + 0xe (0x54cd97 and 0x54cdec), and the caller knows whether it has the record open (06, "El F3 10, el
 // inventario").
-[[nodiscard]] bool ReadsTheContextWord(std::uint16_t id, std::uint32_t b3);
+[[nodiscard]] GAME_API bool ReadsTheContextWord(std::uint16_t id, std::uint32_t b3);
 } // namespace Client::Kernel

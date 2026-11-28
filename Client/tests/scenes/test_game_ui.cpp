@@ -1276,9 +1276,9 @@ void OpenTheFriendsWindowIn(WorldState& world)
     const Client::Ui::OldWindowMeasure measure{
         .measure = letters, .dcFont = Client::Render::Text::FontKind::Normal, .screen = {640, 480}};
     const Client::Ui::OldWindowStepView view{.texts = &texts, .measure = &measure};
-    const auto opened = Client::Messenger::OpenTheFriendsWindow(runtime.oldWindows, Client::Messenger::FriendsWindowX,
-                                                                Client::Messenger::FriendsWindowY,
-                                                                Client::Ui::OldWindowGlobalsOf(runtime), view);
+    const auto opened =
+        Client::Ui::OpenTheFriendsWindow(runtime.oldWindows, Client::Ui::FriendsWindowX, Client::Ui::FriendsWindowY,
+                                         Client::Ui::OldWindowGlobalsOf(runtime), view);
     ASSERT_TRUE(opened.HasValue()) << opened.Error();
     EXPECT_TRUE(opened.Value());
 }

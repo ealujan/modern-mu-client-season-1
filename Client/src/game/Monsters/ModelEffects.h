@@ -1,6 +1,7 @@
 #pragma once
 
 #include "Core/Expected.h"
+#include "GameApi.h"
 #include "Terrain/GroundMarks.h"
 
 #include <cstddef>
@@ -70,5 +71,5 @@ struct ModelEffectsPass
     Assets::FaunaModels* faunaModels = nullptr;
 };
 
-[[nodiscard]] Core::Expected<void, std::string> StepTheModelEffects(ModelEffectsPass& pass);
+[[nodiscard]] GAME_API Core::Expected<void, std::string> StepTheModelEffects(ModelEffectsPass& pass);
 } // namespace Client::Monsters

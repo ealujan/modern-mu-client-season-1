@@ -1,6 +1,7 @@
 #pragma once
 
 #include "Core/Expected.h"
+#include "GameApi.h"
 
 #include <cstddef>
 #include <cstdint>
@@ -28,7 +29,7 @@ namespace Client::Skills
 // o+0x8a (0x558eb0), 0x2b's o+0x194, and 0x2c's four 0x617/0 joints and four 0x5d9/2. It stops, with what it did
 // before and its rand(), at the effects, joints and particles MuRet lacks (CL11) and without the skeleton of 0x2b's
 // model. `slot` is `actor`'s slot in the pool.
-[[nodiscard]] Core::Expected<bool, std::string> StepTheFrameSkill(Kernel::ActorState& actor, std::uint8_t skill,
-                                                                  std::size_t slot,
-                                                                  const Actors::CharacterStepContext& context);
+[[nodiscard]] GAME_API Core::Expected<bool, std::string> StepTheFrameSkill(Kernel::ActorState& actor,
+                                                                           std::uint8_t skill, std::size_t slot,
+                                                                           const Actors::CharacterStepContext& context);
 } // namespace Client::Skills

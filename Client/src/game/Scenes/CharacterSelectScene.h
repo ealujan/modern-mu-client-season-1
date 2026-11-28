@@ -1,5 +1,6 @@
 #pragma once
 
+#include "GameApi.h"
 #include "Models/Animation.h"
 #include "Models/IModelLibrary.h"
 #include "Camera/GameCamera.h"
@@ -77,7 +78,7 @@ struct PoseBuffer;
 namespace Client::Scenes
 {
 
-class CharacterSelectScene final : public IScene
+class GAME_API CharacterSelectScene final : public IScene
 {
 public:
     // `data`, `models` and `session` must outlive it. `session` is nullptr without a server: the scene draws the

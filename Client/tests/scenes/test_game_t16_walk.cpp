@@ -424,7 +424,7 @@ TEST_F(GameT16Journey, CastleSiegeFogsTheWholeWorldPassInsideItsRectangle)
     ASSERT_EQ(m_online->session.State(), Client::Session::SessionState::InWorld);
     OpenScene();
     ASSERT_NO_FATAL_FAILURE(WaitForInput());
-    ASSERT_TRUE(Client::CastleSiege::InTheCastleSiegeFog(Hero().position));
+    ASSERT_TRUE(Client::MapScripts::CastleSiege::InTheCastleSiegeFog(Hero().position));
     const auto before = m_target.frames.size();
     ASSERT_NO_FATAL_FAILURE(DrawCompleteFrame());
     constexpr Client::Render::ModelFog Fog{.color = glm::vec3(0.0f), .start = 2000.0f, .end = 2700.0f};

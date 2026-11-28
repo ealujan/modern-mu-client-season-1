@@ -1,5 +1,6 @@
 #pragma once
 
+#include "GameApi.h"
 #include "Protocol/FrontEnd/CharacterList.h"
 
 #include <array>
@@ -57,10 +58,10 @@ using Equipment = std::span<const std::byte, Protocol::FrontEnd::EquipmentSize>;
 
 // `part`'s class model: HelmClass to BootClass (0x2212, 0x221a, 0x2222, 0x222a and 0x2232) plus (class >> 3) · 5 +
 // (class & 7).
-[[nodiscard]] std::uint16_t ClassPartModel(BodyPart part, std::uint8_t characterClass);
+[[nodiscard]] GAME_API std::uint16_t ClassPartModel(BodyPart part, std::uint8_t characterClass);
 
 // 0x513340: a part's 3 bits, 0 to 7, to the item's level (0x51338c's table).
-[[nodiscard]] std::uint8_t ItemLevelOf(std::uint8_t bits);
+[[nodiscard]] GAME_API std::uint8_t ItemLevelOf(std::uint8_t bits);
 
 // 0x512930: the class's head (the class's helmet part) under an open helmet, 0x1012, 0x1014 or 0x101c to 0x101f; with
 // any other, std::nullopt (the original leaves −1 at +0x1f8).
@@ -72,11 +73,12 @@ using Equipment = std::span<const std::byte, Protocol::FrontEnd::EquipmentSize>;
 
 // 0x517270 outside scene 2: the class's five parts and nothing in the hands, the wings or the pet; the head and the
 // scale of 0x512930.
-[[nodiscard]] CharacterAppearance ClassAppearance(std::uint8_t characterClass, std::uint8_t skin);
+[[nodiscard]] GAME_API CharacterAppearance ClassAppearance(std::uint8_t characterClass, std::uint8_t skin);
 
 // And 0x5139f0 with the equipment, field by field (06): the hands, the five parts (an index 0x1ff is the class's), the
 // wings, the pet, the levels and the excellent and set bits; then the head and the scale. A hand of type 0xfff keeps
 // model 0x1211: CMP AX,0x1fff never takes it as empty. Even with no meshes, the consumer spends 0x509340's rand() calls
 // (Q-C102).
-[[nodiscard]] CharacterAppearance AppearanceOf(std::uint8_t characterClass, std::uint8_t skin, Equipment equipment);
+[[nodiscard]] GAME_API CharacterAppearance AppearanceOf(std::uint8_t characterClass, std::uint8_t skin,
+                                                        Equipment equipment);
 } // namespace Client::Kernel

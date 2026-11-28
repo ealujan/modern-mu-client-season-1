@@ -32,13 +32,17 @@ function(mu_add_std_pch)
     mu_precompile_headers(StdPch)
 endfunction()
 
-# mu_add_library(<target> SOURCES <files>... HEADERS <files>... [LINK <targets>...])
+# mu_add_library(<target> SOURCES <files>... HEADERS <files>... [LINK <targets>...] [BASE_DIR <dir>] [BIGOBJ])
 #
-# A library of the engine, named as its file (Engine.dll, libEngine.so). Its headers are included by their path
-# under Client/src/engine. <TARGET>_API, from the generated <target>Api.h, marks what other binaries use: nothing
-# else leaves the library, on Linux as on Windows.
+# A library of the engine or the game, named as its file (Engine.dll, libEngine.so). Its headers are included by
+# their path under BASE_DIR (Client/src/engine if not given). <TARGET>_API, from the generated <target>Api.h, marks
+# what other binaries use: nothing else leaves the library, on Linux as on Windows. BIGOBJ: MSVC compiles it with
+# /bigobj (an object over the section limit, C1128) and its own precompiled header, with the same option.
 function(mu_add_library target)
-    cmake_parse_arguments(MAL "" "" "SOURCES;HEADERS;LINK" ${ARGN})
+    cmake_parse_arguments(MAL "BIGOBJ" "BASE_DIR" "SOURCES;HEADERS;LINK" ${ARGN})
+    if(NOT MAL_BASE_DIR)
+        set(MAL_BASE_DIR src/engine)
+    endif()
     if(MU_MONOLITHIC)
         add_library(${target} STATIC ${MAL_SOURCES})
     else()
@@ -52,7 +56,7 @@ function(mu_add_library target)
         CXX_VISIBILITY_PRESET hidden
         VISIBILITY_INLINES_HIDDEN ON
         VERIFY_INTERFACE_HEADER_SETS ON)
-    target_sources(${target} PUBLIC FILE_SET HEADERS BASE_DIRS "${CMAKE_CURRENT_SOURCE_DIR}/src/engine"
+    target_sources(${target} PUBLIC FILE_SET HEADERS BASE_DIRS "${CMAKE_CURRENT_SOURCE_DIR}/${MAL_BASE_DIR}"
         FILES ${MAL_HEADERS})
 
     string(TOUPPER ${target} upper_name)
@@ -66,9 +70,16 @@ function(mu_add_library target)
     mu_set_warnings(${target})
     mu_set_api_warnings(${target} PUBLIC)
     mu_set_fidelity_flags(${target})
-    mu_reuse_precompiled_headers(${target} StdPch)
-    # <target>_EXPORTS and a backend's definitions change nothing in StdPch, which holds only the standard library.
-    if(MSVC AND MU_PRECOMPILED_HEADERS)
-        target_compile_options(${target} PRIVATE /wd4605)
+    if(MAL_BIGOBJ)
+        if(MSVC)
+            target_compile_options(${target} PRIVATE /bigobj)
+        endif()
+        mu_precompile_headers(${target})
+    else()
+        mu_reuse_precompiled_headers(${target} StdPch)
+        # <target>_EXPORTS and a backend's definitions change nothing in StdPch, which holds only the standard library.
+        if(MSVC AND MU_PRECOMPILED_HEADERS)
+            target_compile_options(${target} PRIVATE /wd4605)
+        endif()
     endif()
 endfunction()

@@ -9,7 +9,7 @@
 // Each scene's world as data: the map the original sets on entering, which the scene passes to the 3D pass
 // (IWorldView). The 3D pass draws any map with it, with its Maps::WorldFolder folder: no scene names a world in its
 // code.
-namespace Client::Scenes
+namespace Client::FrontEnd
 {
 struct SceneWorldEntry
 {
@@ -35,4 +35,4 @@ inline constexpr std::array<SceneWorldEntry, 2> SceneWorlds = {{
     }
     return std::nullopt;
 }
-} // namespace Client::Scenes
+} // namespace Client::FrontEnd

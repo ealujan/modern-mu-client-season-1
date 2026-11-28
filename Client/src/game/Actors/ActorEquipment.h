@@ -2,6 +2,7 @@
 
 #include "Core/Expected.h"
 #include "Actors/ActorActions.h"
+#include "GameApi.h"
 #include "Player/OwnStatHelpers.h"
 
 #include <cstdint>
@@ -73,6 +74,6 @@ void ApplyHeadAndScale(Kernel::ActorState& actor);
 // (0x550d10, Player::RecalculateOwnStats). What MuRet does not have stops with an error after what the
 // original does before it, and the access to the record closes all the same. It returns what 0x4f2250 asked for,
 // if it ran.
-[[nodiscard]] Core::Expected<ActorStopResult, std::string> ApplyActorEquipment(Kernel::ActorState& actor,
-                                                                               const ActorEquipmentContext& context);
+[[nodiscard]] GAME_API Core::Expected<ActorStopResult, std::string>
+ApplyActorEquipment(Kernel::ActorState& actor, const ActorEquipmentContext& context);
 } // namespace Client::Actors

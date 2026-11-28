@@ -1,6 +1,7 @@
 #pragma once
 
 #include "Core/Expected.h"
+#include "GameApi.h"
 
 #include <glm/ext/vector_float3.hpp>
 
@@ -35,22 +36,23 @@ inline constexpr glm::vec3 BodyLight{1.0f, 1.0f, 1.0f};
 // 0x26..0x2a, 0x2c, 0x30, 0x31, 0x35, 0x37, 0x38, 0x3f..0x41, 0x43..0x48, 0x4b and 0x4c (the byte table of 0x505530
 // and the jump table of 0x5054b4). The others, like 0, do nothing (0x502aff). `actor` is c and o; `slot`, its pool
 // slot and `light`, the local light of 0x4fd5f0. All cases continue at 0x502aff.
-[[nodiscard]] Core::Expected<void, std::string> StepTheHeadSkill(Kernel::ActorState& actor, std::size_t slot,
-                                                                 std::uint8_t skill,
-                                                                 const Actors::CharacterStepContext& context,
-                                                                 const glm::vec3& light = BodyLight);
+[[nodiscard]] GAME_API Core::Expected<void, std::string> StepTheHeadSkill(Kernel::ActorState& actor, std::size_t slot,
+                                                                          std::uint8_t skill,
+                                                                          const Actors::CharacterStepContext& context,
+                                                                          const glm::vec3& light = BodyLight);
 
 // 0x504372 and its cases, with `skill` the read of +0x38e of 0x50432a and `victim` the target of +0x3a4: 1, 2, 4, 7,
 // 0xb, 0x10, 0x11, 0x18, 0x1a..0x1c, 0x2d, 0x2e, 0x33, 0x34, 0x3c, 0x3d, 0x49 and 0x4a (the byte table of 0x5055c8 and
 // the jump table of 0x505578). Case 3 and the others do nothing. All continue at 0x505069. Each case that reads the
 // angles towards the target of 0x5042d3..0x504324 (o's, with the heading of 0x4e93f0 from o to the target, no rand())
 // builds them.
-[[nodiscard]] Core::Expected<void, std::string>
+[[nodiscard]] GAME_API Core::Expected<void, std::string>
 StepTheTargetSkill(Kernel::ActorState& actor, Kernel::ActorState& victim, std::size_t slot, std::uint8_t skill,
                    const Actors::CharacterStepContext& context, const glm::vec3& light = BodyLight);
 
 // 0x5042ce: 0x52e740(0, target, target + 0x10, o + 0x1c), with o's actions 0x38 to 0x3c.
-[[nodiscard]] Core::Expected<void, std::string> SparkTheTarget(const Kernel::ActorState& actor,
-                                                               const Kernel::ActorState& victim, std::size_t slot,
-                                                               const Actors::CharacterStepContext& context);
+[[nodiscard]] GAME_API Core::Expected<void, std::string> SparkTheTarget(const Kernel::ActorState& actor,
+                                                                        const Kernel::ActorState& victim,
+                                                                        std::size_t slot,
+                                                                        const Actors::CharacterStepContext& context);
 } // namespace Client::Skills

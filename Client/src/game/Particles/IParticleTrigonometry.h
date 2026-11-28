@@ -1,6 +1,7 @@
 #pragma once
 
 #include "Core/Expected.h"
+#include "GameApi.h"
 
 #include <cstdint>
 
@@ -12,7 +13,7 @@ enum class ParticleError : std::uint8_t;
 // prepared in PC53; the sine/cosine is not rounded to double before the product. A required evaluator, without
 // access/mutation/reentry to the world, clock or RNG, nor retained references. Its implementation declares its
 // domain and returns an error when it cannot represent it.
-class IParticleTrigonometry
+class GAME_API IParticleTrigonometry
 {
 public:
     virtual ~IParticleTrigonometry();

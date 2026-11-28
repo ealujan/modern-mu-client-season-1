@@ -1,6 +1,7 @@
 #pragma once
 
 #include "Core/PixelSize.h"
+#include "GameApi.h"
 #include "Input/InputState.h"
 #include "Ui/Widget.h"
 
@@ -47,11 +48,11 @@ struct NewUiTurn
 };
 
 // The mouse a window's buttons see in its turn: the new UI's (MouseInPixels), or none with `mouse` false.
-[[nodiscard]] std::optional<Point> MouseOfTheTurn(NewUiTurn turn, const Input::InputState& input,
-                                                  Core::PixelSize screen);
+[[nodiscard]] GAME_API std::optional<Point> MouseOfTheTurn(NewUiTurn turn, const Input::InputState& input,
+                                                           Core::PixelSize screen);
 
 // As the manager sees it.
-class NewUiWindow
+class GAME_API NewUiWindow
 {
 public:
     NewUiWindow() = default;
@@ -79,7 +80,7 @@ protected:
 
 // 0x669df0: open and the mouse inside the rectangle (x, y, x + w, y + h) or the title (x, y, x + w, y + 26), with
 // PtInRect.
-[[nodiscard]] bool HitTheBounds(const NewUiWindow& window, WindowHit hit, Point mouse, Core::PixelSize screen);
+[[nodiscard]] GAME_API bool HitTheBounds(const NewUiWindow& window, WindowHit hit, Point mouse, Core::PixelSize screen);
 
 // +0x8dec: what 0x65f300 (login), 0x65f4b0 (selection) or 0x65f5f0 (game) builds.
 enum class NewUiMode : std::uint8_t
@@ -90,7 +91,7 @@ enum class NewUiMode : std::uint8_t
     Game = 5,
 };
 
-class NewUi
+class GAME_API NewUi
 {
 public:
     // What 0x669f40 does with each open window, in 0x65fc30's order: the scene handles the window with its turn and

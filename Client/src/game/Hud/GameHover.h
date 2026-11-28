@@ -1,6 +1,7 @@
 #pragma once
 
 #include "Core/Expected.h"
+#include "GameApi.h"
 
 #include <array>
 #include <cstdint>
@@ -82,5 +83,5 @@ struct GameHoverContext
 // personal shop at 0x7245c8 (0x451770), in a bubble like the NPC; otherwise, with a floor item chosen, its name at the
 // mouse (0x5ba790 with 0). Then Alt: the edge (0x553520(0x12)) flips 0x78abb38, and with it on or Alt down, the name
 // of each live and visible floor item that is not the chosen one, at its projection (0x5ba790 with 1).
-[[nodiscard]] Core::Expected<void, std::string> DrawTheHover(GameHoverContext& context);
+[[nodiscard]] GAME_API Core::Expected<void, std::string> DrawTheHover(GameHoverContext& context);
 } // namespace Client::Hud

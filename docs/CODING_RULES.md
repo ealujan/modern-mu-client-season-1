@@ -115,8 +115,8 @@ The engine builds as four shared libraries, cut by what the code sees
 ([ADR 0028](adr/0028-shared-library-modules.md)): `Engine` sees neither SDL nor OpenGL, `Platform`
 (`engine/Platform/Sdl/`) sees SDL, `OpenGL` (`engine/Render/Gl/`) sees OpenGL and `Audio`
 (`engine/Audio/Sdl/`) sees SDL3_mixer. An engine module is a folder of its library, and a new file
-joins by its folder. The game and the app are `ClientLib`, static until AR4. The client's binaries
-go to `build/<preset>/bin/`.
+joins by its folder. The game is a fifth library, `Game` (`game/`), which links only `Engine`
+(2026-11-28), and the app is `ClientLib`, static. The client's binaries go to `build/<preset>/bin/`.
 
 - **The macro.** A class or a free function that a library declares in a header, defines in a
   `.cpp` and another binary uses (the game, the app, another library, a test) carries its library's
@@ -137,7 +137,7 @@ go to `build/<preset>/bin/`.
   state, so it is a shared library on both systems; on Linux the triplet
   `cmake/triplets/x64-linux-shared-sdl.cmake` builds that port alone shared. Who links `Platform`
   sees SDL's headers, and only who calls SDL links it. CI checks who defines each one.
-- **One binary:** `-DMU_MONOLITHIC=ON` builds the four libraries static and the macros expand to
+- **One binary:** `-DMU_MONOLITHIC=ON` builds the five libraries static and the macros expand to
   nothing. CI builds that shape in its Release job.
 
 ## 6. Una clase por archivo
@@ -268,13 +268,13 @@ piecemeal", porque es mucho; acá son dos archivos, y alinearlos al tocarlos no 
 - Un ejecutable por archivo de test, como en MuMain: `mu_add_test` en
   `Client/tests/CMakeLists.txt` lo arma, lo enlaza con GoogleTest, le pone los warnings y registra
   cada `TEST` en CTest. A test links what its includes reach: `Engine` and `EngineTestSupport` (the
-  `.cpp` files of `tests/support/` that are not tests and see only the engine) always, and
-  `ClientLib` and `ClientTestSupport` only when the file, or a header of `tests/` it includes,
-  includes a header of the game or the app. A test of the engine cannot include one: it does not
-  see their folders. Cada `TEST` tiene un tope de tiempo (`MU_TEST_CASE_TIMEOUT`), como el `TIMEOUT` de
+  `.cpp` files of `tests/support/` that are not tests and see only the engine) always, `Game` and
+  `GameTestSupport` when the file, or a header of `tests/` it includes, includes a header of the
+  game, and `ClientLib` too when one of the app. A test of the engine cannot include one: it does
+  not see their folders. Cada `TEST` tiene un tope de tiempo (`MU_TEST_CASE_TIMEOUT`), como el `TIMEOUT` de
   `mu_add_test` en MuMain. Cada módulo de `tests/` tiene su `CMakeLists.txt`.
 - Los fuentes se juntan con un glob y `CONFIGURE_DEPENDS`: each engine library takes its folders of
-  `src/engine/` with `file(GLOB_RECURSE)`, `ClientLib` takes the rest of `src/` except `main.cpp`
+  `src/engine/` with `file(GLOB_RECURSE)`, `Game` takes `src/game/`, `ClientLib` `src/app/` except `main.cpp`
   (`list(FILTER ... EXCLUDE REGEX)`, como hace MuMain), y cada módulo de tests sus `test_*.cpp` con
   `file(GLOB)`. Un archivo nuevo entra al reconfigurar, sin tocar el
   CMake. Es una diferencia elegida: MuMain lista cada `mu_add_test` a mano. El glob de un módulo

@@ -1,5 +1,6 @@
 #pragma once
 
+#include "GameApi.h"
 #include "Render/Text/FontSet.h"
 #include "Render/Text/IGlyphRasterizer.h"
 #include "Ui/ChatLog.h"
@@ -83,15 +84,15 @@ struct OldListBar
 // 0x47a230 and 0x484490, equal byte for byte except the jumps: the bar of a list with the bottom corner at `y`,
 // `height` high, the mode of +0x12c, `rows` lines in view, `count` in the list (the vtable + 0x54) and `scroll` the
 // first visible one.
-[[nodiscard]] OldListBar PlaceTheListBar(std::int32_t y, std::int32_t height, std::int32_t barMode, std::int32_t rows,
-                                         std::int32_t count, std::int32_t scroll);
+[[nodiscard]] GAME_API OldListBar PlaceTheListBar(std::int32_t y, std::int32_t height, std::int32_t barMode,
+                                                  std::int32_t rows, std::int32_t count, std::int32_t scroll);
 
 // 0x47a230, the vtable + 0x70: the track's edges and the size and place of the bar's thumb.
-void PlaceTheLogBar(const ChatLogState& log, ChatModes modes, ChatLogFrame& frame);
+GAME_API void PlaceTheLogBar(const ChatLogState& log, ChatModes modes, ChatLogFrame& frame);
 
 // 0x45aa80(0), the vtable + 0x18. With the mouse over the list's rectangle (the mode of +0x78 is 2), it marks it as
 // the one under the mouse if there is no other or if nobody grabbed it; still (+0x48 at 0), without being the one
 // under the mouse or the grabbed one, it does not go on. Then 0x479960.
-[[nodiscard]] ChatLogStepResult StepTheChatLog(ChatLogState& log, ChatLogFrame& frame, const ChatLogGlobals& globals,
-                                               const ChatLogStepView& view);
+[[nodiscard]] GAME_API ChatLogStepResult StepTheChatLog(ChatLogState& log, ChatLogFrame& frame,
+                                                        const ChatLogGlobals& globals, const ChatLogStepView& view);
 } // namespace Client::Ui

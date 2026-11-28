@@ -2,6 +2,7 @@
 
 #include "Core/Expected.h"
 #include "Actors/ActorActions.h"
+#include "GameApi.h"
 
 #include <array>
 #include <cstdint>
@@ -29,9 +30,9 @@ struct ActorWalkContext
 };
 using ActorWalkResult = ActorStopResult;
 // 0x4f37c0: Run, shared speeds, action and sound suffix, in that order.
-[[nodiscard]] Core::Expected<ActorWalkResult, std::string> SetActorWalk(Kernel::ActorState& actor,
-                                                                        const ActorWalkContext& context);
+[[nodiscard]] GAME_API Core::Expected<ActorWalkResult, std::string> SetActorWalk(Kernel::ActorState& actor,
+                                                                                 const ActorWalkContext& context);
 // 0x508668/0x505770: per-frame latches and sound requests. The caller selects the hero.
-[[nodiscard]] std::array<std::optional<std::int32_t>, 2>
+[[nodiscard]] GAME_API std::array<std::optional<std::int32_t>, 2>
 TakeActorFootstepSounds(Kernel::ActorState& actor, std::int32_t map, std::int32_t heroCellLayer);
 } // namespace Client::Actors

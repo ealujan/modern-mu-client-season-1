@@ -1,6 +1,7 @@
 #pragma once
 
 #include "Core/Expected.h"
+#include "GameApi.h"
 #include "Network/Packet.h"
 #include "Network/ProtocolError.h"
 #include "Protocol/Outgoing.h"
@@ -58,17 +59,20 @@ struct QuestResult
 
 // Another type or opcode → WrongPacket; incomplete fields → TooShort. Extra bytes are ignored (except the A0's
 // states, which are all kept).
-[[nodiscard]] Core::Expected<QuestFlag, Network::ProtocolError> ReadQuestFlag(const Network::Packet& packet);
-[[nodiscard]] Core::Expected<QuestList, Network::ProtocolError> ReadQuestList(const Network::Packet& packet);
-[[nodiscard]] Core::Expected<QuestStateChange, Network::ProtocolError> ReadQuestState(const Network::Packet& packet);
-[[nodiscard]] Core::Expected<SetQuestResult, Network::ProtocolError> ReadSetQuestResult(const Network::Packet& packet);
-[[nodiscard]] Core::Expected<QuestResult, Network::ProtocolError> ReadQuestResult(const Network::Packet& packet);
+[[nodiscard]] GAME_API Core::Expected<QuestFlag, Network::ProtocolError> ReadQuestFlag(const Network::Packet& packet);
+[[nodiscard]] GAME_API Core::Expected<QuestList, Network::ProtocolError> ReadQuestList(const Network::Packet& packet);
+[[nodiscard]] GAME_API Core::Expected<QuestStateChange, Network::ProtocolError>
+ReadQuestState(const Network::Packet& packet);
+[[nodiscard]] GAME_API Core::Expected<SetQuestResult, Network::ProtocolError>
+ReadSetQuestResult(const Network::Packet& packet);
+[[nodiscard]] GAME_API Core::Expected<QuestResult, Network::ProtocolError>
+ReadQuestResult(const Network::Packet& packet);
 
 // 0x63693a and 0x5676a6: C1 03 A0, with the XOR32 and Delivery::Encrypted (C3). The requester draws the padding's and
 // the serial's rand().
-[[nodiscard]] Outgoing WriteQuestListRequest();
+[[nodiscard]] GAME_API Outgoing WriteQuestListRequest();
 // 0x419d13 and 0x41a35b: C1 05 A2 quest 1, with the XOR32 and as a C3.
-[[nodiscard]] Outgoing WriteSetQuest(std::uint8_t quest, std::uint8_t state);
+[[nodiscard]] GAME_API Outgoing WriteSetQuest(std::uint8_t quest, std::uint8_t state);
 // 0x567c2d..: C1 05 30 keyH keyL (the NPC's +0x1f4, the high byte with SAR), with the XOR32 and as a C3.
-[[nodiscard]] Outgoing WriteTalk(std::int16_t key);
+[[nodiscard]] GAME_API Outgoing WriteTalk(std::int16_t key);
 } // namespace Client::Protocol::Quests

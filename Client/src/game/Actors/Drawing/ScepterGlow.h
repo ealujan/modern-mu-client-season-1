@@ -1,6 +1,7 @@
 #pragma once
 
 #include "Core/IClock.h"
+#include "GameApi.h"
 #include "Models/Animation.h"
 #include "Math/OriginalRotation.h"
 
@@ -31,8 +32,8 @@ inline constexpr std::size_t ScepterSpriteCount = 5;
 // The five, additive and with the light (1; 0.3; 0), at TransformPosition(the item's bone 0, offset) with the body's
 // scale and origin: two Shiny02 (0x5fd) and a flare01 (0x5ac) on the trident, and two Shiny02 on the pommel, with the
 // position and scale from six rand() of the frame. With the table full they are not created, but the rand() are taken.
-void CreateScepterGlow(Particles::FrameSprites& sprites, const Math::OriginalMatrix& bone, float bodyScale,
-                       const glm::vec3& bodyOrigin, Crt::CrtRandom& random);
+GAME_API void CreateScepterGlow(Particles::FrameSprites& sprites, const Math::OriginalMatrix& bone, float bodyScale,
+                                const glm::vec3& bodyOrigin, Crt::CrtRandom& random);
 
 // The six rand() of a frame, already with their modulo, in the order they come out: the trident's p and scale (% 60
 // and % 10), the flare01's (% 60 and % 10) and the pommel's (% 40 and % 8).
@@ -57,7 +58,7 @@ void CreateScepterGlow(Particles::FrameSprites& sprites, const Math::OriginalMat
 // the rest. In the faithful mode (`pace` OncePerDraw), one per draw, like the original (Models::OriginalFrameCarry).
 inline constexpr int MaxScepterFramesPerAdvance = Models::MaxOriginalFramesPerDraw;
 
-class ScepterGlowCarry
+class GAME_API ScepterGlowCarry
 {
 public:
     void Create(Particles::FrameSprites& sprites, const Math::OriginalMatrix& bone, float bodyScale,

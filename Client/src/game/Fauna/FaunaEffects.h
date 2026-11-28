@@ -1,6 +1,7 @@
 #pragma once
 #include "Core/Expected.h"
 #include "Crt/CrtRandom.h"
+#include "GameApi.h"
 #include "Models/Cloth.h"
 #include "Assets/FaunaModels.h"
 #include "Fauna/FaunaStep.h"
@@ -36,9 +37,9 @@ struct Skeleton;
 namespace Client::Fauna
 {
 // 0x518cf0(0xc2, position, rotation 0, light 1, 3, null, -1, 0, 0, 0, 0), without consuming RNG.
-[[nodiscard]] std::optional<std::size_t> CreateFaunaLightning(Effects::ModelEffects& effects,
-                                                              const glm::vec3& position);
-[[nodiscard]] Core::Expected<void, std::string>
+[[nodiscard]] GAME_API std::optional<std::size_t> CreateFaunaLightning(Effects::ModelEffects& effects,
+                                                                       const glm::vec3& position);
+[[nodiscard]] GAME_API Core::Expected<void, std::string>
 StepFaunaLightning(Effects::ModelEffect& effect, std::size_t physicalIndex, const Models::Skeleton* skeleton,
                    Particles::Particles& particles, Particles::FrameSprites& sprites,
                    Terrain::TerrainLighting& lighting, Models::ClothWorld& cloth);

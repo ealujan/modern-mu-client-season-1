@@ -1,5 +1,6 @@
 #pragma once
 
+#include "GameApi.h"
 #include "Render/Pass3D.h"
 
 #include <glm/ext/matrix_float4x4.hpp>
@@ -19,12 +20,12 @@ struct SphereFrustum
 };
 
 // Camera and far corners with the view's transpose, as TerrainRangeOf. Finite geometry.
-[[nodiscard]] FrustumPoints FrustumPointsOf(const glm::mat4& view, const Render::Camera3D& camera,
-                                            float widthFactor = 1.0f);
+[[nodiscard]] GAME_API FrustumPoints FrustumPointsOf(const glm::mat4& view, const Render::Camera3D& camera,
+                                                     float widthFactor = 1.0f);
 // Four sides and the far plane, no near. Requires a camera with five non-degenerate triangles of finite length:
 // positive far, non-zero width and height and an invertible view (FaceNormal, 0x5fd000).
-[[nodiscard]] SphereFrustum SphereFrustumOf(const glm::mat4& view, const Render::Camera3D& camera,
-                                            float widthFactor = 1.0f);
+[[nodiscard]] GAME_API SphereFrustum SphereFrustumOf(const glm::mat4& view, const Render::Camera3D& camera,
+                                                     float widthFactor = 1.0f);
 // ((nx*x + nz*z) + ny*y) + d >= -radius in 53 bits. Equality passes; unordered fails.
-[[nodiscard]] bool SphereVisible(const SphereFrustum& frustum, const glm::vec3& center, float radius);
+[[nodiscard]] GAME_API bool SphereVisible(const SphereFrustum& frustum, const glm::vec3& center, float radius);
 } // namespace Client::Terrain

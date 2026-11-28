@@ -1,6 +1,7 @@
 #pragma once
 
 #include "Assets/ModelIds.h"
+#include "GameApi.h"
 #include "Kernel/ActorSpirit.h"
 #include "Math/HalfLifeMath.h"
 
@@ -87,17 +88,17 @@ struct DarkSpiritBirthAccesses
 // (Q-C125), and the raven at the center of the owner's cell (with `and 0xff`), at the terrain height there
 // (`groundHeight`, that of 0x5f93c0 at (cell · 100 + 50), which 0x415ea7 stores as float) plus 300. In the login, cell
 // (0, 0) (Q-C130).
-[[nodiscard]] DarkSpirit CreateDarkSpirit(int cellX, int cellY, double groundHeight, Crt::CrtRandom& random,
-                                          DarkSpiritBirthAccesses accesses = {});
+[[nodiscard]] GAME_API DarkSpirit CreateDarkSpirit(int cellX, int cellY, double groundHeight, Crt::CrtRandom& random,
+                                                   DarkSpiritBirthAccesses accesses = {});
 
 // 0x416a20 with the raven's skeleton; `counter` is the value the shout reads from 0x7d3a0f0. With 0x1000 on the owner,
 // nothing. In order: the notice (0x416a88..0x4176e6, Q-C1206), the safe zone (0x4176f0, Q-C414), the 0.4 animation and
 // the action by state on wrapping (0x417f0c), then the state: 0 and 1 the free flight (Q-C131, Q-C413), 5 and 2 the
 // charge (0x4179ef, 0x4e9810), 6 the shout (0x417847), 3 the perch (0x4178a2), 4 the landing (0x4178f4, 0x4e9810);
 // last, the shout and the jump next to the owner when the far count passes 90.
-[[nodiscard]] DarkSpiritStepped StepDarkSpirit(DarkSpirit& spirit, const Models::Skeleton& skeleton,
-                                               const DarkSpiritOwner& owner, std::uint8_t map,
-                                               Particles::Particles& particles, float worldClock,
-                                               Crt::CrtRandom& random, std::int32_t counter,
-                                               const DarkSpiritTargets& targets = {});
+[[nodiscard]] GAME_API DarkSpiritStepped StepDarkSpirit(DarkSpirit& spirit, const Models::Skeleton& skeleton,
+                                                        const DarkSpiritOwner& owner, std::uint8_t map,
+                                                        Particles::Particles& particles, float worldClock,
+                                                        Crt::CrtRandom& random, std::int32_t counter,
+                                                        const DarkSpiritTargets& targets = {});
 } // namespace Client::Pets

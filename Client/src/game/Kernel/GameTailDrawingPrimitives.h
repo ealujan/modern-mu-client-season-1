@@ -5,7 +5,7 @@
 #include <array>
 
 // Primitives shared by the families of the tail 0x6374fe..0x637572.
-namespace Client::Scenes::TailDrawing
+namespace Client::Kernel::TailDrawing
 {
 inline void Blend(Render::ModelBatch& batch, Render::ModelBlend blend)
 {
@@ -26,4 +26,4 @@ inline void Quad(Render::ModelBatch& batch, const std::array<Render::ModelVertex
     batch.Triangle({vertices[0], vertices[1], vertices[2]});
     batch.Triangle({vertices[0], vertices[2], vertices[3]});
 }
-} // namespace Client::Scenes::TailDrawing
+} // namespace Client::Kernel::TailDrawing

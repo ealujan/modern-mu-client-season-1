@@ -1,5 +1,7 @@
 #pragma once
 
+#include "GameApi.h"
+
 #include <array>
 #include <cstddef>
 #include <optional>
@@ -15,12 +17,12 @@ inline constexpr std::size_t NameSize = 10;
 using NameBytes = std::array<std::byte, NameSize>;
 
 // The bytes up to the first zero, then zeros: what followed that zero is not sent.
-[[nodiscard]] NameBytes NameUpToItsEnd(std::span<const std::byte, NameSize> name);
+[[nodiscard]] GAME_API NameBytes NameUpToItsEnd(std::span<const std::byte, NameSize> name);
 
 // Up to the first zero, or all ten bytes: the %s of notice 0x5e reads the name at +0x1d9, its terminator at +0x1e3.
-[[nodiscard]] std::string NameAsText(std::span<const std::byte, NameSize> name);
+[[nodiscard]] GAME_API std::string NameAsText(std::span<const std::byte, NameSize> name);
 
 // std::nullopt for a text that does not fit or holds a zero: 0x63d990 sends a longer name whole and the packet grows,
 // MuRet does not send it.
-[[nodiscard]] std::optional<NameBytes> NameFromText(std::string_view text);
+[[nodiscard]] GAME_API std::optional<NameBytes> NameFromText(std::string_view text);
 } // namespace Client::Protocol::FrontEnd

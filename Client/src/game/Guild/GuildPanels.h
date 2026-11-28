@@ -2,6 +2,7 @@
 
 #include "Core/Expected.h"
 #include "Core/PixelSize.h"
+#include "GameApi.h"
 #include "Protocol/Outgoing.h"
 #include "Ui/PanelDialog.h"
 #include "Ui/PanelRegistry.h"
@@ -41,8 +42,10 @@ using GuildSender = std::function<void(Protocol::Outgoing)>;
 
 // 0x4d6b60 (the 50: with 8 it accepts, C1 06 51 01; with any other reason, 00) and 0x653c00 (the E5: with 8, C1 08 E6
 // with 1; with 0x10, with 0; with the others, nothing). Both return 1: the dialog closes. Without `send`, it stops.
-[[nodiscard]] Core::Expected<bool, std::string> AnswerThePanelDialog(Kernel::WorldState& world, const GuildSender& send,
-                                                                     Ui::PanelDialogOwner owner, std::uint32_t reason);
+[[nodiscard]] GAME_API Core::Expected<bool, std::string> AnswerThePanelDialog(Kernel::WorldState& world,
+                                                                              const GuildSender& send,
+                                                                              Ui::PanelDialogOwner owner,
+                                                                              std::uint32_t reason);
 
 // 0x6522f0, the vtable + 0x2c of [0x7d536f0]: open, it closes it (+0x7c), goes back to tab 1 (+0x80 = 1, +0x84 = 0),
 // plays 0x1c and cancels the dialog if it is its own (0x64fbd0: the open one is +0x428).
@@ -61,10 +64,10 @@ using GuildSender = std::function<void(Protocol::Outgoing)>;
 
 // The guild hooks in the registry's context: opening the guild asks for the list, closing both windows and answering
 // the dialog. Without `send`, it sets none and whatever uses them stops.
-void LendTheGuildTo(Ui::PanelContext& context, Kernel::WorldState& world, const GuildSender& send);
+GAME_API void LendTheGuildTo(Ui::PanelContext& context, Kernel::WorldState& world, const GuildSender& send);
 
 // 0x6605b0 in the UI step: the dialog with the mouse (640 × 480), the old UI's globals and the clock (the step's
 // GetTickCount()). With the positions window's hooks (+8), its step (0x64e600, which sends through `send`).
-void LendThePanelDialogStepTo(Ui::PanelContext& context, Kernel::WorldState& world, const GuildSender& send,
-                              std::int32_t mouseX, std::int32_t mouseY, std::uint32_t now);
+GAME_API void LendThePanelDialogStepTo(Ui::PanelContext& context, Kernel::WorldState& world, const GuildSender& send,
+                                       std::int32_t mouseX, std::int32_t mouseY, std::uint32_t now);
 } // namespace Client::Guild

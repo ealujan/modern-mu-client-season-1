@@ -2,6 +2,7 @@
 
 #include "Core/Expected.h"
 #include "Audio/SoundId.h"
+#include "GameApi.h"
 
 #include <string>
 #include <vector>
@@ -36,6 +37,6 @@ void ClearForInventoryReply(const Kernel::WorldEntryResources& resources);
 // its horse (TurnOffHelpersOf), and 0x421d60, which in MuRet releases nothing; and 0x5bc740 for each entry, in order
 // and including the repeated ones (Items::PlaceInventoryItem). The first one that stops keeps what the earlier ones
 // did.
-[[nodiscard]] Core::Expected<InventoryReplyResult, std::string>
+[[nodiscard]] GAME_API Core::Expected<InventoryReplyResult, std::string>
 ApplyInventory(const Protocol::Items::InventoryList& list, const Kernel::WorldEntryResources& resources);
 } // namespace Client::Items

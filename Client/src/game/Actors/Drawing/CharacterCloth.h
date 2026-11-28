@@ -1,6 +1,7 @@
 #pragma once
 
 #include "Core/IClock.h"
+#include "GameApi.h"
 #include "Render/ModelBatch.h"
 #include "Models/Animation.h"
 #include "Models/Cloth.h"
@@ -37,7 +38,7 @@ struct ClothWearer
 // bVar23 for a player (0x50c929..) without looking at +0x3e3: class 3 or 4, except on maps 0x12 to 0x17. The game
 // builds all of it, with +0x3e3, the guild wars, Battle Soccer and the duel (GameCharacters,
 // DrawnCharacter::wearsCloth).
-[[nodiscard]] bool WearsACloth(std::uint8_t characterClass, std::uint8_t map);
+[[nodiscard]] GAME_API bool WearsACloth(std::uint8_t characterClass, std::uint8_t map);
 
 // The other half of bVar23 (0x50c951..0x50c96e), with any type: +0x376 at 0x37, except on maps 0x12 to 0x17. It builds
 // the cloth of ClothMonster, or the Dark Lord's if +0x1d4 says class 4 (0x50d5a7 does not look at the type).
@@ -55,7 +56,7 @@ inline constexpr glm::vec3 PlainClothColor{1.0f, 1.0f, 1.0f};
 // The most Advance runs at once: 3 s of the original.
 inline constexpr int MaxClothFramesPerAdvance = Models::MaxOriginalFramesPerDraw;
 
-class CharacterCloth
+class GAME_API CharacterCloth
 {
 public:
     // One frame of the block: if there are no cloths (object + 0x190 at 0) it builds them from the current pose; with

@@ -2,6 +2,7 @@
 
 #include "Core/Expected.h"
 #include "Core/PixelSize.h"
+#include "GameApi.h"
 #include "Kernel/IOnScreenMessages.h"
 #include "Render/SpriteBatch.h"
 #include "Render/Text/IGlyphRasterizer.h"
@@ -33,14 +34,14 @@ namespace Client::Chat
                                             Core::PixelSize screen);
 
 // 0x555190(name, text, type). The sound it asks for (the filter's 0x26) stays in WorldRuntime::lastSoundId.
-[[nodiscard]] Core::Expected<void, std::string> AddGameMessage(Kernel::WorldRuntime& runtime,
-                                                               const Render::Text::ITextMeasure& measure,
-                                                               Core::PixelSize screen, std::string_view name,
-                                                               std::string_view text, std::int32_t type);
+[[nodiscard]] GAME_API Core::Expected<void, std::string> AddGameMessage(Kernel::WorldRuntime& runtime,
+                                                                        const Render::Text::ITextMeasure& measure,
+                                                                        Core::PixelSize screen, std::string_view name,
+                                                                        std::string_view text, std::int32_t type);
 
 // AddGameMessage as the modules ask for it: on `runtime`, measured with `measure` on a screen of `screen()` (640 × 480
 // without it).
-class ChatMessages final : public Kernel::IOnScreenMessages
+class GAME_API ChatMessages final : public Kernel::IOnScreenMessages
 {
 public:
     ChatMessages(Kernel::WorldRuntime& runtime, const Render::Text::ITextMeasure& measure,
@@ -63,7 +64,7 @@ private:
 
 // 0x637cf3 and 0x637cf8: the notices' clock (0x5547e0) and the old area's (0x5554b0), one per step; then, 0x637d2c
 // and 0x637d44 lower the chat brake and the macros' one.
-[[nodiscard]] Core::Expected<void, std::string>
+[[nodiscard]] GAME_API Core::Expected<void, std::string>
 StepTheMessageClocks(Kernel::WorldRuntime& runtime, const Render::Text::ITextMeasure& measure, Core::PixelSize screen);
 // The common part of the three scenes' draw before their UI (0x6376a0..0x6376b6 in the game, 0x63552a..0x63553f in
 // the login and 0x634949..0x63495f in the selection): the notices (0x554810) and, with the chat log in its window or

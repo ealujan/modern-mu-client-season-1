@@ -664,14 +664,16 @@ jobs:
             -checks='-*,misc-include-cleaner' 'Client/(src|tests)/'
           git ls-files -z -- 'Client/src/*.h' \
             | xargs -0 -P "$(nproc)" -n 8 clang-tidy-18 -p "$build" -quiet -checks='-*,misc-include-cleaner'
-          # A header of tests/ borrows the command of a neighbor, which may see less than the header does: one that
-          # links only the engine has no include folder of the game (tests/CMakeLists.txt, mu_reaches_game), and one
-          # that does not link Platform lacks its definition. Which neighbor it is depends on the paths, so both go
-          # by hand.
+          # A header of tests/ borrows the command of a neighbor, which may see less than the header does: a test
+          # that links only the engine has no include folder of the game (tests/CMakeLists.txt, mu_reaches), one
+          # that does not link Platform lacks its definition, and a file of src/app has no tests/ folder (the
+          # neighbor of tests/app/test_server_session_support.h is App/AutoLogin.cpp). Which neighbor it is depends
+          # on the paths, so the folders and the definition go by hand.
           git ls-files -z -- 'Client/tests/*.h' \
             | xargs -0 -P "$(nproc)" -n 8 clang-tidy-18 -p "$build" -quiet -checks='-*,misc-include-cleaner' \
                 --extra-arg="-I$PWD/Client/src" --extra-arg="-I$PWD/Client/src/game" \
-                --extra-arg="-I$PWD/Client/src/app" --extra-arg=-DSDL_OPENGL_1_FUNCTION_TYPEDEFS
+                --extra-arg="-I$PWD/Client/src/app" --extra-arg="-I$PWD/Client/tests" \
+                --extra-arg=-DSDL_OPENGL_1_FUNCTION_TYPEDEFS
 
       - name: Save clang-tidy's cache
         if: always() && steps.ctcache-restore.outcome == 'success'

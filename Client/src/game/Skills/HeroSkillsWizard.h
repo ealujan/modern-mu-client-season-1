@@ -1,6 +1,7 @@
 #pragma once
 
 #include "Core/Expected.h"
+#include "GameApi.h"
 #include "Skills/HeroSkills.h"
 
 #include <cstdint>
@@ -31,6 +32,6 @@ namespace Client::Skills
 //   nothing.
 // The sends go through HeroSkillContext::send; the C3s draw their two rand() first. The party (0x59e680 and 0x59272c)
 // is Party::IsInTheParty and the potion (0x589936), UseAManaPotion.
-[[nodiscard]] Core::Expected<void, std::string> UseTheWizardSkill(Kernel::ActorState& hero, std::uint8_t skill,
-                                                                  const HeroSkillContext& context);
+[[nodiscard]] GAME_API Core::Expected<void, std::string> UseTheWizardSkill(Kernel::ActorState& hero, std::uint8_t skill,
+                                                                           const HeroSkillContext& context);
 } // namespace Client::Skills

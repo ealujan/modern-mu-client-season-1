@@ -1,6 +1,7 @@
 #pragma once
 
 #include "Core/PixelSize.h"
+#include "GameApi.h"
 #include "Tables/TextTable.h"
 #include "Input/InputState.h"
 #include "Render/SpriteBatch.h"
@@ -37,10 +38,10 @@ struct EscapeWindowLayout
 
 // 0x6478c0 and 0x647c00 with `lines` frame lines (6 at the login, 10 at the selection) of
 // `lineHeight` (the height of op1_back3's buffer, 0x66a4e0).
-[[nodiscard]] EscapeWindowLayout LayoutEscapeWindow(Core::PixelSize screen, int lines, int lineHeight);
+[[nodiscard]] GAME_API EscapeWindowLayout LayoutEscapeWindow(Core::PixelSize screen, int lines, int lineHeight);
 
 // 0x66a960: the stone background, the top edge, the bottom one and the two sides, in that order.
-[[nodiscard]] std::array<Render::UiImage, 5> EscapeFrameImages(Ui::Rect frame, const Ui::TextureSizes& sizes);
+[[nodiscard]] GAME_API std::array<Render::UiImage, 5> EscapeFrameImages(Ui::Rect frame, const Ui::TextureSizes& sizes);
 // The same with another top edge (`topSlot`, of `topHeight`): the options' one is op2_back1,
 // of 65 (0x644120).
 [[nodiscard]] std::array<Render::UiImage, 5> StoneFrameImages(Ui::Rect frame, Render::TextureSlot topSlot,
@@ -71,7 +72,7 @@ struct EscapeWindowEvent
     friend bool operator==(const EscapeWindowEvent&, const EscapeWindowEvent&) = default;
 };
 
-class EscapeWindow final : public Ui::NewUiWindow
+class GAME_API EscapeWindow final : public Ui::NewUiWindow
 {
 public:
     EscapeWindow(Ui::TextureSizes sizes, const Tables::TextTable* texts);

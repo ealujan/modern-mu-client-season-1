@@ -60,7 +60,7 @@ using Session::WithTheSession;
 
 SessionEventApplier::SessionEventApplier(const Kernel::WorldEntryResources& resources) : m_resources(resources) {}
 
-Core::Expected<void, std::string> SessionEventApplier::ApplyCharacter(const App::CharacterEvent& event,
+Core::Expected<void, std::string> SessionEventApplier::ApplyCharacter(const FrontEnd::CharacterEvent& event,
                                                                       const App::ServerSession&)
 {
     return m_resources.selection.Apply(std::span(&event, 1), m_resources.camera, m_resources.cameraInput,
@@ -95,7 +95,7 @@ Core::Expected<void, std::string> SessionEventApplier::ApplyWorldEvent(const App
         return Messenger::ApplyChatRoomClosed(*closed, ChatContextOf(m_resources, session));
     if (std::holds_alternative<App::ChatRoomPingDue>(event))
     {
-        Messenger::PingTheChatRooms(m_resources.world.Runtime().oldWindows);
+        Ui::PingTheChatRooms(m_resources.world.Runtime().oldWindows);
         return {};
     }
     return ApplyWorldContent(event, session);

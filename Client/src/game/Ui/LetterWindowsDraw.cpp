@@ -27,7 +27,7 @@
 #include <string_view>
 #include <utility>
 
-namespace Client::Messenger
+namespace Client::Ui
 {
 namespace
 {
@@ -674,4 +674,4 @@ Core::Expected<void, std::string> DrawTheLetterPortrait(Ui::OldWindow& window, c
                                             where));
     return view.portrait(window.letter.portrait);
 }
-} // namespace Client::Messenger
+} // namespace Client::Ui

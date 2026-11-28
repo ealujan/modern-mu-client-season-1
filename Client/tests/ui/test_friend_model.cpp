@@ -11,17 +11,17 @@
 // The friend list at [0x5763518] (CL9 milestone 9; 06 § HUD y ventanas, "Los amigos"). The names are made up.
 namespace
 {
-using Client::Messenger::AddAFriend;
-using Client::Messenger::ByNameSort;
-using Client::Messenger::ByStateSort;
-using Client::Messenger::ClearTheFriends;
-using Client::Messenger::FriendModel;
-using Client::Messenger::NameComesFirst;
-using Client::Messenger::RemoveAFriend;
-using Client::Messenger::SameSort;
-using Client::Messenger::SetAFriend;
-using Client::Messenger::SetAllTheFriends;
-using Client::Messenger::SortTheFriends;
+using Client::Ui::AddAFriend;
+using Client::Ui::ByNameSort;
+using Client::Ui::ByStateSort;
+using Client::Ui::ClearTheFriends;
+using Client::Ui::FriendModel;
+using Client::Ui::NameComesFirst;
+using Client::Ui::RemoveAFriend;
+using Client::Ui::SameSort;
+using Client::Ui::SetAFriend;
+using Client::Ui::SetAllTheFriends;
+using Client::Ui::SortTheFriends;
 
 std::vector<std::string> NamesOf(const FriendModel& model)
 {
@@ -86,8 +86,8 @@ TEST(FriendModelTest, TheNameOrderGoesBackwardsWithSignedChars)
     EXPECT_EQ(NamesOf(model), (std::vector<std::string>{"Zorzal", "Tordo", "Tordos", "Hornero", "Calandria", "Benteveo",
                                                         "\xd1"
                                                         "andu"}));
-    const Client::Messenger::FriendEntry tordo{.selected = 0, .name = "Tordo", .flag = 0, .state = 0};
-    const Client::Messenger::FriendEntry tordos{.selected = 0, .name = "Tordos", .flag = 0, .state = 0};
+    const Client::Ui::FriendEntry tordo{.selected = 0, .name = "Tordo", .flag = 0, .state = 0};
+    const Client::Ui::FriendEntry tordos{.selected = 0, .name = "Tordos", .flag = 0, .state = 0};
     EXPECT_FALSE(NameComesFirst(tordo, tordos));
     EXPECT_FALSE(NameComesFirst(tordos, tordo));
 }

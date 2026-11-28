@@ -1,6 +1,7 @@
 #pragma once
 
 #include "Core/Expected.h"
+#include "GameApi.h"
 
 #include <string>
 
@@ -26,5 +27,6 @@ namespace Client::ChaosMix
 // corner (0x78aba28 and 0x78aba2c) to (0x104, 0) and draws. Leaves the bold font and the last line's colors, or, with
 // the mouse over the mix button, the normal font and the white on transparent of its help (0x554340). A missing
 // Text.bmd text, or one that overflows its stack buffer, cuts.
-[[nodiscard]] Core::Expected<void, std::string> DrawTheChaosBox(Ui::GameHudContext& context, Ui::PanelRegistry& panels);
+[[nodiscard]] GAME_API Core::Expected<void, std::string> DrawTheChaosBox(Ui::GameHudContext& context,
+                                                                         Ui::PanelRegistry& panels);
 } // namespace Client::ChaosMix

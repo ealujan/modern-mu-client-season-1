@@ -1,5 +1,6 @@
 #pragma once
 
+#include "GameApi.h"
 #include "Protocol/Outgoing.h"
 
 #include <cstdint>
@@ -12,9 +13,9 @@
 namespace Client::Protocol::ChaosMix
 {
 // 0x402500: C1 06 BC 00 with the jewel (0x6c62e0) and the bundle (0x6c62e1 / 10 − 1: 0, 1 or 2 for 10, 20 or 30).
-[[nodiscard]] Outgoing WriteJewelMix(std::uint8_t kind, std::uint8_t bundle);
+[[nodiscard]] GAME_API Outgoing WriteJewelMix(std::uint8_t kind, std::uint8_t bundle);
 
 // 0x401f30: C1 07 BC 01 with the jewel (0x6c62e0), the bundle's level (0x6c62dc) and its inventory place (0x6c62d8,
 // which 0x401f5a already turned from cell to place by adding 12).
-[[nodiscard]] Outgoing WriteJewelUnmix(std::uint8_t kind, std::uint8_t level, std::uint8_t slot);
+[[nodiscard]] GAME_API Outgoing WriteJewelUnmix(std::uint8_t kind, std::uint8_t level, std::uint8_t slot);
 } // namespace Client::Protocol::ChaosMix

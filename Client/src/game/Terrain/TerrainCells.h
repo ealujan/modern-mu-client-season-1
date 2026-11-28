@@ -5,6 +5,7 @@
 #include "Data/Terrain/TerrainAttributes.h"
 #include "Data/Terrain/TerrainHeights.h"
 #include "Data/Terrain/TerrainMapping.h"
+#include "GameApi.h"
 #include "Render/ModelBatch.h"
 #include "Terrain/TerrainLighting.h"
 
@@ -81,12 +82,12 @@ struct TerrainWater
 };
 
 // 0x5fc260, on each frame: (ftol(T) % 20000) · 5e-5, with T the clock in ms; on map 8, (ftol(T) % 40000) · 2.5e-5.
-[[nodiscard]] float WaterOffsetAt(Core::Duration clock, std::uint8_t map);
+[[nodiscard]] GAME_API float WaterOffsetAt(Core::Duration clock, std::uint8_t map);
 
 // 0x5fbf60, on each step: the wave of each cell of the window (firstX to lastX + 3 and firstY to lastY + 3) is
 // sin(x · 5 + (ftol(T) % 720000) · 0.002) · 10, with the cell's x (x · 50 on map 8); the rest stay as they were. The
 // waves start at 0.
-void UpdateWaves(TerrainWater& water, Core::Duration clock, const TerrainRange& range, std::uint8_t map);
+GAME_API void UpdateWaves(TerrainWater& water, Core::Duration clock, const TerrainRange& range, std::uint8_t map);
 
 // Cell (x, y), as 0x5fac90 with 0x5fa830: nothing with bit 0x08; otherwise the opaque lower layer (layer 2 if all four
 // corners are at alpha 1, layer 1 if not) and, with some corner above 0: on map 7 with layer 2 at 5, the water of
@@ -95,8 +96,8 @@ void UpdateWaves(TerrainWater& water, Core::Duration clock, const TerrainRange& 
 // one is water (the shift and the wave) when it is layer 1 at 5, and the alpha one when layer 2 is 5 too. The corners
 // go by index, (x, y), (x + 1, y), (x + 1, y + 1) and (x, y + 1) in the 256 grid: the last cell of a row takes those of
 // the next row, as the original does.
-void DrawTerrainCell(Render::ModelBatch& batch, const TerrainView& view, const TerrainWater& water, std::uint8_t x,
-                     std::uint8_t y);
+GAME_API void DrawTerrainCell(Render::ModelBatch& batch, const TerrainView& view, const TerrainWater& water,
+                              std::uint8_t x, std::uint8_t y);
 
 // The grass of layer 1 at k goes in slot 0x32 + k (0x5faa8c). 0x61a560 uploads TileGrass01..03.tga of World<N>\ into
 // 0x32..0x34 (0x63bd00, GL_NEAREST and repeating, without warning if missing).
@@ -123,8 +124,8 @@ struct TerrainGrass
 // + 1, y) in y (Q-C227). The u is x · 0.25 plus the row's offset and the color is each corner's light in order, with
 // alpha 1 (glColor3fv). It fails if the offset does not have the 256 rows or if the slot is 0x41 or more, which MuRet
 // does not upload (0x5faaa3: the wt of 0x616ec0, the leaves…); nobody uploads 0x35 to 0x40.
-[[nodiscard]] Core::Expected<void, std::string> DrawGrassCell(Render::ModelBatch& batch, const TerrainView& view,
-                                                              const TerrainWater& water, const TerrainGrass& grass,
-                                                              std::uint8_t x, std::uint8_t y);
+[[nodiscard]] GAME_API Core::Expected<void, std::string>
+DrawGrassCell(Render::ModelBatch& batch, const TerrainView& view, const TerrainWater& water, const TerrainGrass& grass,
+              std::uint8_t x, std::uint8_t y);
 
 } // namespace Client::Terrain

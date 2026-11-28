@@ -1,6 +1,7 @@
 #pragma once
 
 #include "Core/Expected.h"
+#include "GameApi.h"
 
 #include <cstdint>
 #include <functional>
@@ -36,9 +37,9 @@ struct GameTailPassCallbacks
     std::function<Core::Expected<bool, std::string>()> hasKalimaWorld;
 };
 [[nodiscard]] std::uint8_t GameTailFirstMode(std::int32_t map);
-[[nodiscard]] Core::Expected<void, std::string> RunGameTailPasses(std::int32_t map, std::int32_t heroCellLayer,
-                                                                  const GameTailPassCallbacks& callbacks);
+[[nodiscard]] GAME_API Core::Expected<void, std::string> RunGameTailPasses(std::int32_t map, std::int32_t heroCellLayer,
+                                                                           const GameTailPassCallbacks& callbacks);
 // Captures before the flush: 0x6213e0 keeps the material; 0x620db0 resets its attested axes.
-void BeginGameTailPass(Render::ModelBatch& batch, const Render::Pass3D& world, bool eye,
-                       const std::function<void()>& flushModels);
+GAME_API void BeginGameTailPass(Render::ModelBatch& batch, const Render::Pass3D& world, bool eye,
+                                const std::function<void()>& flushModels);
 } // namespace Client::Scenes

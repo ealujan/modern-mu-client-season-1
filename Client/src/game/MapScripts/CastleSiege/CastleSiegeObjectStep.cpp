@@ -17,7 +17,7 @@
 #include <cstdint>
 #include <string>
 
-namespace Client::CastleSiege
+namespace Client::MapScripts::CastleSiege
 {
 namespace
 {
@@ -187,4 +187,4 @@ Core::Expected<void, std::string> StepCastleSiegeSeenObject(Kernel::WorldObject&
     WorldObjects::ApplyCastleSiegeObjectState(object, siegeActive ? 1 : 0);
     return {};
 }
-} // namespace Client::CastleSiege
+} // namespace Client::MapScripts::CastleSiege

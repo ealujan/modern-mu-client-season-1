@@ -111,7 +111,7 @@ TEST(CastleSiegeAttackTest, RealConstructorsKeepTheirRandomDrawsBetweenTheFiveCa
                         if (args.type == 0x114)
                             static_cast<void>(effects->CreateWaveEffect(args));
                         else
-                            static_cast<void>(Client::CastleSiege::CreateSiegeVertexEffect(args, *effects, random));
+                            static_cast<void>(Client::Effects::CreateSiegeVertexEffect(args, *effects, random));
                         return {};
                     })
                     .HasValue());
@@ -132,7 +132,7 @@ TEST(CastleSiegeAttackTest, RealConstructorsKeepTheirRandomDrawsBetweenTheFiveCa
                         if (args.type == 0x114)
                             static_cast<void>(effects->CreateWaveEffect(args));
                         else
-                            static_cast<void>(Client::CastleSiege::CreateSiegeVertexEffect(args, *effects, random));
+                            static_cast<void>(Client::Effects::CreateSiegeVertexEffect(args, *effects, random));
                         return {};
                     })
                     .HasValue());

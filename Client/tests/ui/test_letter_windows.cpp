@@ -20,7 +20,7 @@
 // HUD y ventanas, "Las cartas y el chat con un amigo"). The names and texts are made up.
 namespace
 {
-using Client::Messenger::LetterModel;
+using Client::Ui::LetterModel;
 using Client::Ui::OldWindow;
 using Client::Ui::OldWindowTexts;
 
@@ -47,9 +47,9 @@ std::vector<std::uint16_t> IndicesOf(const LetterModel& model)
 TEST(LetterModelTest, ALetterEntersOnceWithItsTextsCut)
 {
     LetterModel model;
-    Client::Messenger::AddALetter(model, 4, "Calandriaaaa", std::string(0x30, 's'), "2026/11/13 extra",
-                                  "10:20:30 y algo mas", 0);
-    Client::Messenger::AddALetter(model, 4, "Otro", "Otro", "", "", 1);
+    Client::Ui::AddALetter(model, 4, "Calandriaaaa", std::string(0x30, 's'), "2026/11/13 extra", "10:20:30 y algo mas",
+                           0);
+    Client::Ui::AddALetter(model, 4, "Otro", "Otro", "", "", 1);
     ASSERT_EQ(model.letters.size(), 1u);
     EXPECT_EQ(model.letters[0].name, "Calandriaa");
     EXPECT_EQ(model.letters[0].subject, std::string(0x20, 's'));
@@ -63,20 +63,20 @@ TEST(LetterModelTest, ALetterEntersOnceWithItsTextsCut)
 TEST(LetterModelTest, TheSortKeepsItsModeAndComparesWithSign)
 {
     LetterModel model;
-    Client::Messenger::AddALetter(model, 1, "Tero", "a", "2026/11/14", "08:00", 0);
-    Client::Messenger::AddALetter(model, 2, "Tero", "b", "2026/11/13", "09:00", 0);
-    Client::Messenger::AddALetter(model, 3, "Tero", "c", "2026/11/13", "07:00", 0);
-    Client::Messenger::SortTheLetters(model, Client::Messenger::ByDateLetters);
+    Client::Ui::AddALetter(model, 1, "Tero", "a", "2026/11/14", "08:00", 0);
+    Client::Ui::AddALetter(model, 2, "Tero", "b", "2026/11/13", "09:00", 0);
+    Client::Ui::AddALetter(model, 3, "Tero", "c", "2026/11/13", "07:00", 0);
+    Client::Ui::SortTheLetters(model, Client::Ui::ByDateLetters);
     EXPECT_EQ(IndicesOf(model), (std::vector<std::uint16_t>{3, 2, 1}));
-    Client::Messenger::AddALetter(model, 4, "Tero", "d", "2026/11/12", "07:00", 0);
-    Client::Messenger::SortTheLetters(model, Client::Messenger::SameLetters);
-    EXPECT_EQ(model.sortMode, Client::Messenger::ByDateLetters);
+    Client::Ui::AddALetter(model, 4, "Tero", "d", "2026/11/12", "07:00", 0);
+    Client::Ui::SortTheLetters(model, Client::Ui::SameLetters);
+    EXPECT_EQ(model.sortMode, Client::Ui::ByDateLetters);
     EXPECT_EQ(IndicesOf(model), (std::vector<std::uint16_t>{4, 3, 2, 1}));
     bool same = false;
-    EXPECT_TRUE(Client::Messenger::TextComesAfter("b", "a", &same));
+    EXPECT_TRUE(Client::Ui::TextComesAfter("b", "a", &same));
     EXPECT_FALSE(same);
-    EXPECT_FALSE(Client::Messenger::TextComesAfter("\xe1", "a"));
-    EXPECT_FALSE(Client::Messenger::TextComesAfter("ab", "abc", &same));
+    EXPECT_FALSE(Client::Ui::TextComesAfter("\xe1", "a"));
+    EXPECT_FALSE(Client::Ui::TextComesAfter("ab", "abc", &same));
     EXPECT_TRUE(same);
 }
 
@@ -84,26 +84,26 @@ TEST(LetterModelTest, TheSortKeepsItsModeAndComparesWithSign)
 TEST(LetterModelTest, TheCopyOfALetterIsKeptOnce)
 {
     LetterModel model;
-    Client::Messenger::KeepTheLetter(model, 7, {std::byte{1}});
-    Client::Messenger::KeepTheLetter(model, 7, {std::byte{2}});
-    ASSERT_NE(Client::Messenger::KeptLetter(model, 7), nullptr);
-    EXPECT_EQ(*Client::Messenger::KeptLetter(model, 7), std::vector<std::byte>{std::byte{1}});
-    Client::Messenger::AddALetter(model, 7, "Tero", "a", "", "", 0);
-    Client::Messenger::ClearTheLetters(model);
+    Client::Ui::KeepTheLetter(model, 7, {std::byte{1}});
+    Client::Ui::KeepTheLetter(model, 7, {std::byte{2}});
+    ASSERT_NE(Client::Ui::KeptLetter(model, 7), nullptr);
+    EXPECT_EQ(*Client::Ui::KeptLetter(model, 7), std::vector<std::byte>{std::byte{1}});
+    Client::Ui::AddALetter(model, 7, "Tero", "a", "", "", 0);
+    Client::Ui::ClearTheLetters(model);
     EXPECT_TRUE(model.letters.empty());
-    EXPECT_EQ(Client::Messenger::KeptLetter(model, 7), nullptr);
+    EXPECT_EQ(Client::Ui::KeptLetter(model, 7), nullptr);
 }
 
 // 0x49e280: from the cursor, the first free one, wrapping after 0xff; with the 0x100 taken, none.
 TEST(ChatRoomsTest, ASlotIsTakenFromTheCursorUntilNoneIsLeft)
 {
-    Client::Messenger::ChatRooms rooms;
+    Client::Ui::ChatRooms rooms;
     rooms.cursor = 0xff;
-    EXPECT_EQ(Client::Messenger::TakeAChatSlot(rooms, 10), std::optional<std::uint8_t>(std::uint8_t{0xff}));
-    EXPECT_EQ(Client::Messenger::TakeAChatSlot(rooms, 11), std::optional<std::uint8_t>(std::uint8_t{0}));
+    EXPECT_EQ(Client::Ui::TakeAChatSlot(rooms, 10), std::optional<std::uint8_t>(std::uint8_t{0xff}));
+    EXPECT_EQ(Client::Ui::TakeAChatSlot(rooms, 11), std::optional<std::uint8_t>(std::uint8_t{0}));
     for (std::uint32_t room = 12; room < 12 + 0xfe; ++room)
-        ASSERT_TRUE(Client::Messenger::TakeAChatSlot(rooms, room).has_value());
-    EXPECT_EQ(Client::Messenger::TakeAChatSlot(rooms, 999), std::nullopt);
+        ASSERT_TRUE(Client::Ui::TakeAChatSlot(rooms, room).has_value());
+    EXPECT_EQ(Client::Ui::TakeAChatSlot(rooms, 999), std::nullopt);
     EXPECT_EQ(rooms.slots.at(0xff), 10u);
 }
 
@@ -113,31 +113,29 @@ TEST(ChatRoomsTest, ASlotIsTakenFromTheCursorUntilNoneIsLeft)
 TEST(ChatWindowTest, TheFriendOfAChatAndItsClosedTitle)
 {
     const OldWindowTexts texts{.notice = {}, .question = {}, .yes = {}, .no = {}, .lookup = [](std::size_t index) {
-                                   return index == Client::Messenger::ChatClosedText ? std::string("[x] ")
-                                                                                     : std::string();
+                                   return index == Client::Ui::ChatClosedText ? std::string("[x] ") : std::string();
                                }};
     OldWindow chat;
     chat.kind = Client::Ui::OldWindowKind::ChatWindow;
     chat.frame.title = "Chat Tordo";
-    chat.chat.members.push_back(
-        Client::Messenger::FriendEntry{.selected = 0, .name = "Heroico", .flag = 0, .state = 0});
+    chat.chat.members.push_back(Client::Ui::FriendEntry{.selected = 0, .name = "Heroico", .flag = 0, .state = 0});
     std::int32_t kind = -1;
-    EXPECT_EQ(Client::Messenger::ChatFriend(chat, "Heroico", kind), "");
+    EXPECT_EQ(Client::Ui::ChatFriend(chat, "Heroico", kind), "");
     EXPECT_EQ(kind, 0);
-    chat.chat.members.push_back(Client::Messenger::FriendEntry{.selected = 0, .name = "Tordo", .flag = 1, .state = 0});
-    EXPECT_EQ(Client::Messenger::ChatFriend(chat, "Heroico", kind), "Tordo");
+    chat.chat.members.push_back(Client::Ui::FriendEntry{.selected = 0, .name = "Tordo", .flag = 1, .state = 0});
+    EXPECT_EQ(Client::Ui::ChatFriend(chat, "Heroico", kind), "Tordo");
     EXPECT_EQ(kind, 1);
-    chat.chat.members.push_back(Client::Messenger::FriendEntry{.selected = 0, .name = "Zorzal", .flag = 2, .state = 0});
-    EXPECT_EQ(Client::Messenger::ChatFriend(chat, "Heroico", kind), "");
+    chat.chat.members.push_back(Client::Ui::FriendEntry{.selected = 0, .name = "Zorzal", .flag = 2, .state = 0});
+    EXPECT_EQ(Client::Ui::ChatFriend(chat, "Heroico", kind), "");
     EXPECT_EQ(kind, 2);
 
-    Client::Messenger::CloseTheChat(chat, 1, texts);
+    Client::Ui::CloseTheChat(chat, 1, texts);
     EXPECT_EQ(chat.frame.title, std::optional<std::string>("[x] Chat Tordo"));
     EXPECT_EQ(chat.chat.edit.closed, 1);
     EXPECT_EQ(chat.chat.edit.base.state, 0);
-    Client::Messenger::CloseTheChat(chat, 1, texts);
+    Client::Ui::CloseTheChat(chat, 1, texts);
     EXPECT_EQ(chat.frame.title, std::optional<std::string>("[x] Chat Tordo"));
-    Client::Messenger::CloseTheChat(chat, 0, texts);
+    Client::Ui::CloseTheChat(chat, 0, texts);
     EXPECT_EQ(chat.frame.title, std::optional<std::string>("Chat Tordo"));
     EXPECT_EQ(chat.chat.edit.closed, 0);
     EXPECT_EQ(chat.chat.edit.base.state, 0);
@@ -145,9 +143,9 @@ TEST(ChatWindowTest, TheFriendOfAChatAndItsClosedTitle)
     // 0x493f80: the row carries the name of the member with that number (0x461530); with 0xff, none. With fewer than 20
     // bytes there is no need to measure; with the name and the text empty, 0x45f6f0 adds nothing.
     Client::Ui::OldWindowManager manager;
-    ASSERT_TRUE(Client::Messenger::AddAChatLine(manager, chat, 1, "hola", 3, 0, nullptr).HasValue());
-    ASSERT_TRUE(Client::Messenger::AddAChatLine(manager, chat, 0xff, "aviso", 1, 0, nullptr).HasValue());
-    ASSERT_TRUE(Client::Messenger::AddAChatLine(manager, chat, 0xff, "", 1, 0, nullptr).HasValue());
+    ASSERT_TRUE(Client::Ui::AddAChatLine(manager, chat, 1, "hola", 3, 0, nullptr).HasValue());
+    ASSERT_TRUE(Client::Ui::AddAChatLine(manager, chat, 0xff, "aviso", 1, 0, nullptr).HasValue());
+    ASSERT_TRUE(Client::Ui::AddAChatLine(manager, chat, 0xff, "", 1, 0, nullptr).HasValue());
     ASSERT_EQ(chat.chat.lineRows.size(), 2u);
     EXPECT_EQ(chat.chat.lineRows[0].name, "Tordo");
     EXPECT_EQ(chat.chat.lineRows[1].name, "");
@@ -157,7 +155,7 @@ TEST(ChatWindowTest, TheFriendOfAChatAndItsClosedTitle)
     EXPECT_EQ(chat.chat.lines.fixedCountValue, 2);
     // A long one without the measure stops.
     const auto unmeasured =
-        Client::Messenger::AddAChatLine(manager, chat, 1, "un texto inventado bastante largo", 3, 0, nullptr);
+        Client::Ui::AddAChatLine(manager, chat, 1, "un texto inventado bastante largo", 3, 0, nullptr);
     ASSERT_FALSE(unmeasured.HasValue());
     EXPECT_NE(unmeasured.Error().find("0x4601a8"), std::string::npos);
 }
@@ -177,7 +175,7 @@ TEST(ChatWindowTest, TheTextThatDoesNotFitIsLeftOut)
     OldWindow chat;
     chat.kind = Client::Ui::OldWindowKind::ChatWindow;
     chat.chat.lines.base.width = 0x1e + 40;
-    ASSERT_TRUE(Client::Messenger::AddAChatLine(manager, chat, 0xff, std::string(100, 'W'), 1, 0, &measure).HasValue());
+    ASSERT_TRUE(Client::Ui::AddAChatLine(manager, chat, 0xff, std::string(100, 'W'), 1, 0, &measure).HasValue());
     ASSERT_EQ(chat.chat.wrappedRows.size(), 10u);
     EXPECT_EQ(chat.chat.wrappedRows.back().text, "WWW");
     EXPECT_EQ(chat.chat.wrappedRows.front().text, "WWWW");
@@ -186,9 +184,8 @@ TEST(ChatWindowTest, TheTextThatDoesNotFitIsLeftOut)
     OldWindow read;
     read.kind = Client::Ui::OldWindowKind::LetterReadWindow;
     read.letter.lines.base.width = 0x1e + 40;
-    ASSERT_TRUE(Client::Messenger::SetTheLetter(manager, read, Client::Messenger::LetterEntry{}, std::string(400, 'W'),
-                                                &measure)
-                    .HasValue());
+    ASSERT_TRUE(
+        Client::Ui::SetTheLetter(manager, read, Client::Ui::LetterEntry{}, std::string(400, 'W'), &measure).HasValue());
     ASSERT_EQ(read.letter.wrappedRows.size(), 0x50u);
     EXPECT_EQ(read.letter.wrappedRows.back(), "WWWW");
     EXPECT_EQ(read.letter.lines.fixedCountValue, 0x50);

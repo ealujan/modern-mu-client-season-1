@@ -1,6 +1,7 @@
 #pragma once
 
 #include "Core/Expected.h"
+#include "GameApi.h"
 #include "Kernel/SceneId.h"
 #include "Kernel/WorldState.h"
 
@@ -67,7 +68,8 @@ struct MapLoadContext
 // archivo; sólo los casos que piden aviso/cierre en ASM publican WorldRuntime::fatalDataMessage (Q-C27/Q-C180), sin UI
 // aquí. El ATT de tamaño inválido, los archivos cortos y unsupported-map no piden cierre nativo. 4377a0 reemplaza el
 // dueño de Kalima recién después de leer los archivos: un error anterior conserva el del mapa previo.
-[[nodiscard]] Core::Expected<void, std::string> LoadMap(std::uint8_t argumentMap, const MapLoadContext& context);
+[[nodiscard]] GAME_API Core::Expected<void, std::string> LoadMap(std::uint8_t argumentMap,
+                                                                 const MapLoadContext& context);
 
 // 0x510f70(clave): mata al vivo del pool del mundo cuya clave, con signo (movsx en 0x510f8a), no es
 // `key`: +0 en 0, 0x401040 (ForgetNamedBones) y apaga los ayudantes que lo llevan (+0x108, 0x510fa1..0x510fc0, como
@@ -76,17 +78,17 @@ struct MapLoadContext
 // (0x4fb1a0) y +0x364 (0x414340) (Q-C194). MuRet no tiene eso en el mundo: ni cuervos ni telas de los
 // personajes del juego. La carga pasa la clave del jugador; la vuelta a la selección, −1 (0x61ef04): solo
 // sobrevive una clave 0xffff (Q-C212).
-void KillOtherActors(Kernel::WorldState& world, std::int32_t key);
+GAME_API void KillOtherActors(Kernel::WorldState& world, std::int32_t key);
 
 // 0x6070a0: el byte vivo de los efectos y los objetos del mapa (06, "La carga del mapa", paso 2). No toca
 // el terreno ni el pasto, que la carga pisa después. El registro de los objetos (registrations) queda: su
 // limpieza no está leída.
-void ReleaseTheMapObjects(Kernel::WorldMap& loaded);
+GAME_API void ReleaseTheMapObjects(Kernel::WorldMap& loaded);
 // Los otros pools de 0x6070a0: sólo apaga los vivos, sin reconstruir los registros.
 void ClearWorldTransientPools(Kernel::WorldState& world);
 
 // 0x447d70(mapa): arma el objeto de evento (WorldRuntime::eventObject) de Blood Castle (11 a 17 por el
 // argumento), Chaos Castle (18 a 23 por el mundo en curso, 0x6c9dd0) o Devil Square (9 por el argumento),
 // soltando antes el anterior; en los demás no hace nada y el anterior queda (Q-C320).
-void ArmEventMapObject(std::int32_t map, Kernel::WorldRuntime& runtime);
+GAME_API void ArmEventMapObject(std::int32_t map, Kernel::WorldRuntime& runtime);
 } // namespace Client::Scenes

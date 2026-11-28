@@ -1,5 +1,6 @@
 #pragma once
 #include "Core/Expected.h"
+#include "GameApi.h"
 #include "Particles/Particles.h"
 #include <cstddef>
 #include <cstdint>
@@ -51,7 +52,7 @@ struct ParticleDrawingFailure
 // subset, which does not filter what is drawn. Pool, clock and services stay alive; no concurrent reload/release or
 // deferred retention.
 
-[[nodiscard]] Core::Expected<void, ParticleDrawingFailure>
+[[nodiscard]] GAME_API Core::Expected<void, ParticleDrawingFailure>
 DrawParticlesChecked(Particles& particles, std::uint8_t mode, std::reference_wrapper<const float> clock,
                      IParticleDrawingServices& services);
 } // namespace Client::Particles

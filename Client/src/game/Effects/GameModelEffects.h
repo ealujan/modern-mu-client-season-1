@@ -2,6 +2,7 @@
 
 #include "Core/Expected.h"
 #include "Audio/SoundId.h"
+#include "GameApi.h"
 
 #include <glm/ext/vector_float3.hpp>
 
@@ -52,7 +53,7 @@ struct ModelEffect;
 class ModelEffects;
 // 0x5192a3 and 0x5212e7: creation and body of the trail shared by Crywolf and the earthquake.
 inline constexpr std::int16_t SpiritTrailEffect = 0x104;
-[[nodiscard]] std::optional<std::size_t> CreateSpiritTrail(const Kernel::ModelEffectArguments&, ModelEffects&);
+[[nodiscard]] GAME_API std::optional<std::size_t> CreateSpiritTrail(const Kernel::ModelEffectArguments&, ModelEffects&);
 
 // What the cases ask for outside their effect: the ground height (0x5f93c0) for the butterfly, the stones and the
 // earthquake, the frame's sprite table (0x5491e0) for the butterfly, the effect table (0x518cf0) and the dynamic light
@@ -99,7 +100,7 @@ struct ModelEffectStepServices
                                                                      const ModelEffectStepServices& services);
 // 0x5208c5..0x52091a: the step's local light, from the first rand(): ((r & 3) + 7) · 0.1f (0x6b87b8); with life under
 // 5, minus (5 − life) · 0.2f (0x6b8854), stored as float and compared unrounded with 0.
-[[nodiscard]] float StepLuminosity(int draw, std::int32_t life);
+[[nodiscard]] GAME_API float StepLuminosity(int draw, std::int32_t life);
 
 // 0x5208a0: common CRT, arrival/teleport, Noria tower, Kalima's 9/0 with the wave owner, the butterfly 0xae (its
 // flight rand(), the subtype's light, the /3's sparks 0x5c5/7 and the sprite 0x5ac) and those of Dungeon and Lost
@@ -130,7 +131,7 @@ struct ModelEffectStepServices
 // 0xc8/0xc9 and, with the 0x102, light the dynamic light by their owner's type. The stones 0x10a and 0x10b of the
 // Blood Castle statues (0x52531d) jump, fall onto the ground and tilt; one step in ten stops at 0x5252e6, where the
 // dust 0x5f3/0 goes into an unwritten local (Q-C1176).
-[[nodiscard]] Core::Expected<void, std::string>
+[[nodiscard]] GAME_API Core::Expected<void, std::string>
 StepGameModelEffect(ModelEffect& effect, const Models::Skeleton* skeleton, Particles::Particles& particles,
                     float worldClock, Crt::CrtRandom& random, Kernel::KalimaWater* kalima = nullptr,
                     const ModelEffectStepServices& services = {});

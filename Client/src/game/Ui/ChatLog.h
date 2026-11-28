@@ -2,6 +2,7 @@
 
 #include "Core/Expected.h"
 #include "Core/PixelSize.h"
+#include "GameApi.h"
 #include "Render/Text/FontSet.h"
 #include "Render/Text/IGlyphRasterizer.h"
 #include "Sound/SoundIds.h"
@@ -117,7 +118,7 @@ struct ChatModes
 };
 
 // The name (+4) as lstrlenA, strcmp and sprintf read it: an 11-byte one has no '\0' and runs on into the text.
-[[nodiscard]] std::string NameOf(const ChatEntry& entry);
+[[nodiscard]] GAME_API std::string NameOf(const ChatEntry& entry);
 
 // 0x45c140: the one not shown. The normal chat (3) without F2; system and error (1 and 2) with the log in its window.
 [[nodiscard]] bool IsHiddenInTheLog(const ChatEntry& entry, ChatModes modes);
@@ -133,7 +134,7 @@ struct ChatModes
 
 // 0x45bfe0(n), the vtable + 0x34: scrolls `lines` up with n negative. Only with as many as the lines or more
 // (unsigned). With the log outside its window, not scrolled and n = −6, it searches by the ages how many fit.
-void ScrollTheLog(ChatLogState& log, ChatModes modes, std::int32_t lines);
+GAME_API void ScrollTheLog(ChatLogState& log, ChatModes modes, std::int32_t lines);
 
 // 0x479760, the vtable + 0x58: the selection, up to the visible ones.
 void SelectInTheLog(ChatLogState& log, ChatModes modes, std::int32_t row);
@@ -154,10 +155,9 @@ struct WrappedText
     std::vector<std::string> lines;
     std::int32_t result = 0;
 };
-[[nodiscard]] Core::Expected<WrappedText, std::string> WrapByWidth(std::string_view text,
-                                                                   const Render::Text::ITextMeasure& measure,
-                                                                   Render::Text::FontKind font, Core::PixelSize screen,
-                                                                   int width, int lines, int indent);
+[[nodiscard]] GAME_API Core::Expected<WrappedText, std::string>
+WrapByWidth(std::string_view text, const Render::Text::ITextMeasure& measure, Render::Text::FontKind font,
+            Core::PixelSize screen, int width, int lines, int indent);
 
 // What 0x45bb20 needs to measure when splitting.
 struct ChatMeasure
@@ -175,7 +175,7 @@ struct ChatMeasure
 //     name in the first;
 //   - then TrimTheLog, the selection at 0, the scroll one more (if it was scrolled and the type is shown), bounded.
 // It returns the sound it asks for.
-[[nodiscard]] Core::Expected<std::optional<Audio::SoundId>, std::string>
+[[nodiscard]] GAME_API Core::Expected<std::optional<Audio::SoundId>, std::string>
 AddToTheLog(ChatLogState& log, ChatModes modes, const ChatMeasure& measure, std::string_view name,
             std::string_view text, std::int32_t type, std::int32_t param, bool noticeSound);
 
@@ -184,7 +184,7 @@ AddToTheLog(ChatLogState& log, ChatModes modes, const ChatMeasure& measure, std:
 
 // 0x45de20: the words separated by ", ". With all five set, it reads one byte past the object (+0x640): MuRet takes
 // it as 0 and does not add the final comma.
-[[nodiscard]] std::string JoinedChatFilter(const ChatLogState& log);
+[[nodiscard]] GAME_API std::string JoinedChatFilter(const ChatLogState& log);
 
 // 0x45db50.
 void ClearTheChatFilter(ChatLogState& log);
@@ -193,11 +193,11 @@ void ClearTheChatFilter(ChatLogState& log);
 // left from before) does not reach 31: the first that does not fit cuts everything if it is the first, or stays
 // empty. It returns the Text.bmd notice that 0x555190("", notice, 1) adds: 755 with a filter set, 756 if one that was
 // there was removed, none if not.
-[[nodiscard]] std::optional<std::size_t> SetTheChatFilter(ChatLogState& log, std::string_view command);
+[[nodiscard]] GAME_API std::optional<std::size_t> SetTheChatFilter(ChatLogState& log, std::string_view command);
 
 // 0x45db70(text, n): among the first n, one with the same first 16 bytes of text or with an age.
-[[nodiscard]] bool SaidRecently(const ChatLogState& log, std::string_view text, std::int32_t count);
+[[nodiscard]] GAME_API bool SaidRecently(const ChatLogState& log, std::string_view text, std::int32_t count);
 
 // 0x45d8c0, F4 and the second button: (0, 6) → (1, 3) → (1, 6) → (1, 30) → (0, 6), and then ScrollTheLog(0).
-void CycleTheLogSize(ChatLogState& log, ChatModes& modes);
+GAME_API void CycleTheLogSize(ChatLogState& log, ChatModes& modes);
 } // namespace Client::Ui

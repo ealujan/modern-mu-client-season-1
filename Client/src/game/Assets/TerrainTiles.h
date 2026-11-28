@@ -2,6 +2,7 @@
 
 #include "Core/Expected.h"
 #include "Data/Textures/TextureSet.h"
+#include "GameApi.h"
 #include "Render/ITextureStore.h"
 #include "Render/TextureSlot.h"
 #include "Terrain/TerrainCells.h"
@@ -29,7 +30,7 @@ enum class GrassTextures : std::uint8_t
     Upload,
 };
 
-class TerrainTiles
+class GAME_API TerrainTiles
 {
 public:
     // `store` must outlive this.

@@ -1,6 +1,7 @@
 #pragma once
 
 #include "Core/Expected.h"
+#include "GameApi.h"
 
 #include <cstddef>
 #include <span>
@@ -39,7 +40,7 @@ inline constexpr std::size_t CastleBattleActorCount = 400;
 
 // Compares the alliance name of the 400 live and visible characters, after dropping each layer.
 [[nodiscard]] Core::Expected<void, std::string> ApplyTheCastleOwner(std::string_view name, Kernel::WorldState& world);
-[[nodiscard]] Core::Expected<void, std::string>
+[[nodiscard]] GAME_API Core::Expected<void, std::string>
 ApplyTheCastleOwner(std::string_view name, std::span<Kernel::ActorState, CastleBattleActorCount> actors,
                     const Guild::GuildState& guild);
 } // namespace Client::CastleSiege

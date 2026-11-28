@@ -1,6 +1,7 @@
 #pragma once
 
 #include "Core/Expected.h"
+#include "GameApi.h"
 
 #include <glm/ext/vector_float3.hpp>
 
@@ -40,7 +41,7 @@ namespace Client::Effects
 
 // The 0x5fd step's resolver (Particles::ParticleActorHands): HandShinePoint of the pool slot among `actors`, which
 // must outlive it; nullopt outside the pool.
-[[nodiscard]] std::function<std::optional<glm::vec3>(std::uint64_t, std::int32_t)>
+[[nodiscard]] GAME_API std::function<std::optional<glm::vec3>(std::uint64_t, std::int32_t)>
 ParticleActorHandsAmong(std::span<const Kernel::ActorState> actors, std::size_t hero);
 
 // 0x53d810(character, 0): the point (0, 0, 0) of the right-hand bone of the character `slot` (+0x2bd, with its own

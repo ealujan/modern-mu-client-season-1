@@ -1,6 +1,7 @@
 #pragma once
 
 #include "Core/Expected.h"
+#include "GameApi.h"
 
 #include <array>
 #include <cstddef>
@@ -41,23 +42,23 @@ struct ItemSetOptionList
 // 0x40d690 (and 0x40da20): adds the values of the unused entries whose first byte is selector − 0x8c, marks them, and
 // adds that 32-bit sum's low 16 bits to `word`. With more than 16 entries the original reads the marks as entries: an
 // error, touching nothing.
-[[nodiscard]] Core::Expected<void, std::string> AddItemSetOptionValues(ItemSetOptionList& list, std::uint16_t& word,
-                                                                       std::uint32_t selector);
+[[nodiscard]] GAME_API Core::Expected<void, std::string>
+AddItemSetOptionValues(ItemSetOptionList& list, std::uint16_t& word, std::uint32_t selector);
 
 // 0x40d730: the same sum S, and `word` += (word · S) / 100: the signed 32-bit product, which wraps, and the signed
 // integer division, which truncates toward 0.
-[[nodiscard]] Core::Expected<void, std::string> ApplyItemSetOptionPercent(ItemSetOptionList& list, std::uint16_t& word,
-                                                                          std::uint32_t selector);
+[[nodiscard]] GAME_API Core::Expected<void, std::string>
+ApplyItemSetOptionPercent(ItemSetOptionList& list, std::uint16_t& word, std::uint32_t selector);
 
 // 0x40d7f0: with the selector's unused entries whose second byte is not 0, the last one's value V and how many there
 // are, N; it marks them. `word` += ((base · V) / 100) · N, with an unsigned base, 32-bit products and a signed
 // division.
-[[nodiscard]] Core::Expected<void, std::string> AddItemSetOptionPercentOf(ItemSetOptionList& list, std::uint16_t& word,
-                                                                          std::uint16_t base, std::uint32_t selector);
+[[nodiscard]] GAME_API Core::Expected<void, std::string>
+AddItemSetOptionPercentOf(ItemSetOptionList& list, std::uint16_t& word, std::uint16_t base, std::uint32_t selector);
 
 // 0x40d8c0 (0x5513d0's magic): adds the values of the unused entries whose first byte is above 0x17 and, minus 0x1d,
 // equal to `selector`'s low byte, and whose second byte is not 0; it marks them, and adds the 32-bit sum to `value` if
 // it is not 0. With more than 16 entries, an error touching nothing, as 0x40d690.
-[[nodiscard]] Core::Expected<void, std::string> AddSkillSetOptionValues(ItemSetOptionList& list, std::int32_t& value,
-                                                                        std::uint32_t selector);
+[[nodiscard]] GAME_API Core::Expected<void, std::string>
+AddSkillSetOptionValues(ItemSetOptionList& list, std::int32_t& value, std::uint32_t selector);
 } // namespace Client::Player

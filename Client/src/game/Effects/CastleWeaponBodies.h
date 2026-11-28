@@ -2,6 +2,7 @@
 
 #include "Core/Expected.h"
 #include "Core/IClock.h"
+#include "GameApi.h"
 
 #include <cstdint>
 #include <functional>
@@ -39,7 +40,7 @@ using VertexEffectEmitter = std::function<Core::Expected<void, std::string>(
     std::int32_t, const Actors::Drawing::DrawnObject&, std::span<const Models::SkinnedMesh>)>;
 
 // 0x601c62..0x60236f: bodies 0x12b/0x12c, fragments 0x12d..0x133 and 0x10a/0x10b, chrome and 0x4ee770 on impact.
-[[nodiscard]] Core::Expected<void, std::string>
+[[nodiscard]] GAME_API Core::Expected<void, std::string>
 DrawCastleWeaponBody(Render::ModelBatch& batch, const Models::IModelLibrary& models, Effects::ModelEffect& effect,
                      const Actors::Drawing::DrawnObject& object, Core::Duration frameClock,
                      const VertexEffectEmitter& emit = {});

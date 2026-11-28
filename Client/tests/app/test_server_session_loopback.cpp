@@ -52,12 +52,12 @@
 namespace
 {
 using Client::App::AutoLogin;
-using Client::App::Credentials;
 using Client::App::LabXorRemapTables;
 using Client::App::ServerSession;
 using Client::App::SessionSettings;
 using Client::Core::Log;
 using Client::Core::LogLevel;
+using Client::FrontEnd::Credentials;
 using Client::Kernel::TickCountMs;
 using Client::Network::Connection;
 using Client::Network::SystemResolver;

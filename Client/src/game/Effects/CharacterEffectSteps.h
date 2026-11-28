@@ -1,6 +1,7 @@
 #pragma once
 
 #include "Core/Expected.h"
+#include "GameApi.h"
 #include "Particles/ParticleOwner.h"
 
 #include <span>
@@ -41,10 +42,10 @@ namespace Client::Effects
 // more and, with the life a multiple of 15 and an owner, the z turn 180 more; the position at 50 from the owner
 // character (+0x108, read live) with the unrounded sine of the turn and the cosine of the stored turn (Q-C380), 20
 // higher, and the 0x619/9 joint there. Then the common tail (0x52cb98): no animation or speed, one life less.
-[[nodiscard]] Core::Expected<void, std::string> StepFullSetFlare(Effects::ModelEffect& effect,
-                                                                 std::span<Kernel::JointState> joints,
-                                                                 const Actors::IJointHooks* jointHooks,
-                                                                 Crt::CrtRandom& random);
+[[nodiscard]] GAME_API Core::Expected<void, std::string> StepFullSetFlare(Effects::ModelEffect& effect,
+                                                                          std::span<Kernel::JointState> joints,
+                                                                          const Actors::IJointHooks* jointHooks,
+                                                                          Crt::CrtRandom& random);
 
 // 0x5208a0 on the 0x61e/0 decal of the level-up, /1 of the pet and /3 of summoning. /0 only consumes the common rand()
 // and takes off a life (0x52b984 → 0x52bb29). /1 (0x52b9a6 → 0x518900): the light's rand() for every live effect
@@ -56,10 +57,10 @@ namespace Client::Effects
 // /0. Then the common tail (0x52cb98): no animation or speed, one life less. /4 and /6 to /0xa belong to
 // Scenes/HighModelEffects (StepsAsPetSummon leaves them out).
 [[nodiscard]] bool StepsAsPetSummon(const Effects::ModelEffect& effect);
-[[nodiscard]] Core::Expected<void, std::string> StepPetSummon(Effects::ModelEffect& effect,
-                                                              std::span<Kernel::JointState> joints,
-                                                              const Actors::IJointHooks* jointHooks,
-                                                              Crt::CrtRandom& random);
+[[nodiscard]] GAME_API Core::Expected<void, std::string> StepPetSummon(Effects::ModelEffect& effect,
+                                                                       std::span<Kernel::JointState> joints,
+                                                                       const Actors::IJointHooks* jointHooks,
+                                                                       Crt::CrtRandom& random);
 
 // 0x5208a0 on the 0x5ac/1 and /2 of the skills that arrive (0x52a7b7 and 0x52a8a7, Scenes/SkillReplies): the light's
 // rand() for every live effect (0x5208c5) and the life at 10 with the owner (+0x108) alive (+0x0 at 1) and its flag of
@@ -69,7 +70,7 @@ namespace Client::Effects
 // owner with the unrounded sine of the turn and the cosine of the stored turn (Q-C380), 50 higher, and releases the
 // 0x619/9 joint of width 15 there (with the joint table full, none). Then the common tail (0x52cb98): no animation or
 // speed, one life less. Without an owner, the original reads +0x78 of 0: MuRet stops.
-[[nodiscard]] Core::Expected<void, std::string>
+[[nodiscard]] GAME_API Core::Expected<void, std::string>
 StepSkillFlare(Effects::ModelEffect& effect, std::span<Kernel::JointState> joints,
                const Actors::IJointHooks* jointHooks, Crt::CrtRandom& random, Particles::Particles* particles = nullptr,
                Particles::ParticleOwner particleOwner = {});

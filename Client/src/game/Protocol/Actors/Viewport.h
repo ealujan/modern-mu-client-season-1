@@ -1,6 +1,7 @@
 #pragma once
 
 #include "Core/Expected.h"
+#include "GameApi.h"
 #include "Network/Packet.h"
 #include "Network/ProtocolError.h"
 #include "Protocol/FrontEnd/CharacterList.h"
@@ -190,15 +191,17 @@ struct MagicAttackCount
 
 // WrongPacket with another type or opcode; TooShort without a field the original reads (of the last record, up to the
 // last byte it reads). Extra bytes are ignored.
-[[nodiscard]] Core::Expected<Players, Network::ProtocolError> ReadPlayers(const Network::Packet& packet);
-[[nodiscard]] Core::Expected<Leave, Network::ProtocolError> ReadLeave(const Network::Packet& packet);
-[[nodiscard]] Core::Expected<Transformed, Network::ProtocolError> ReadTransformed(const Network::Packet& packet);
-[[nodiscard]] Core::Expected<EquipmentShown, Network::ProtocolError> ReadEquipmentShown(const Network::Packet& packet);
-[[nodiscard]] Core::Expected<Position, Network::ProtocolError> ReadPosition(const Network::Packet& packet);
-[[nodiscard]] Core::Expected<Monsters, Network::ProtocolError> ReadMonsters(const Network::Packet& packet);
-[[nodiscard]] Core::Expected<Summons, Network::ProtocolError> ReadSummons(const Network::Packet& packet);
-[[nodiscard]] Core::Expected<Objects, Network::ProtocolError> ReadObjects(const Network::Packet& packet);
+[[nodiscard]] GAME_API Core::Expected<Players, Network::ProtocolError> ReadPlayers(const Network::Packet& packet);
+[[nodiscard]] GAME_API Core::Expected<Leave, Network::ProtocolError> ReadLeave(const Network::Packet& packet);
+[[nodiscard]] GAME_API Core::Expected<Transformed, Network::ProtocolError>
+ReadTransformed(const Network::Packet& packet);
+[[nodiscard]] GAME_API Core::Expected<EquipmentShown, Network::ProtocolError>
+ReadEquipmentShown(const Network::Packet& packet);
+[[nodiscard]] GAME_API Core::Expected<Position, Network::ProtocolError> ReadPosition(const Network::Packet& packet);
+[[nodiscard]] GAME_API Core::Expected<Monsters, Network::ProtocolError> ReadMonsters(const Network::Packet& packet);
+[[nodiscard]] GAME_API Core::Expected<Summons, Network::ProtocolError> ReadSummons(const Network::Packet& packet);
+[[nodiscard]] GAME_API Core::Expected<Objects, Network::ProtocolError> ReadObjects(const Network::Packet& packet);
 // TooShort without the count or without the last key's last byte (pkt[8 + 2 · count]).
-[[nodiscard]] Core::Expected<MagicAttackCount, Network::ProtocolError>
+[[nodiscard]] GAME_API Core::Expected<MagicAttackCount, Network::ProtocolError>
 ReadMagicAttackCount(const Network::Packet& packet);
 } // namespace Client::Protocol::Actors

@@ -1,6 +1,7 @@
 #pragma once
 
 #include "Core/Expected.h"
+#include "GameApi.h"
 #include "Kernel/WorldEntryResources.h"
 #include "Audio/SoundId.h"
 
@@ -104,7 +105,7 @@ struct WorldEntryResult
 // Una segunda respuesta, con el héroe ya en el mundo, no es otro camino: nada la frena (0x4e306b) y
 // corre todo de nuevo sobre lo que dejó la primera, con la carga del mapa siempre, otro lugar para el
 // héroe y el anterior vivo si no cae en el suyo (06, "Una segunda respuesta").
-[[nodiscard]] Core::Expected<WorldEntryResult, std::string>
+[[nodiscard]] GAME_API Core::Expected<WorldEntryResult, std::string>
 ApplyWorldEntry(const Protocol::FrontEnd::CharacterSelectResult& reply, std::uint16_t playerKey,
                 const Kernel::WorldEntryResources& resources, IWorldEntryPublisher& publisher);
 
@@ -115,7 +116,7 @@ ApplyWorldEntry(const Protocol::FrontEnd::CharacterSelectResult& reply, std::uin
 // todas cerradas), la acción de parado (0x4f2250) y los sonidos de los mapas fuera de evento. Va
 // aparte para probarlo sin 0x512a30 (que sin las tablas de los conjuntos corta en 0x550d10, en
 // 0x40e1b0); recibe lo que ya se pidió.
-[[nodiscard]] Core::Expected<WorldEntryResult, std::string>
+[[nodiscard]] GAME_API Core::Expected<WorldEntryResult, std::string>
 SettleWorldEntry(WorldEntryResult result, const Kernel::WorldEntryResources& resources,
                  IWorldEntryPublisher& publisher);
 } // namespace Client::Scenes

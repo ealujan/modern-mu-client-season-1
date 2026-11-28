@@ -1,5 +1,6 @@
 #pragma once
 
+#include "GameApi.h"
 #include "Scenes/ILoopClient.h"
 #include "Core/Expected.h"
 #include "Core/IClock.h"
@@ -32,7 +33,7 @@ namespace Client::Scenes
 // that scene.
 using SceneFactory = std::function<std::unique_ptr<IScene>(Kernel::SceneId)>;
 
-class SceneManager final : public Scenes::ILoopClient
+class GAME_API SceneManager final : public Scenes::ILoopClient
 {
 public:
     // `pollNetwork` runs on each Poll: main.cpp propagates Online::Poll and, without a server, returns success without

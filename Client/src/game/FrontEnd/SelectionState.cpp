@@ -146,7 +146,7 @@ Core::Expected<void, std::string> SelectionState::InitializeSelection(const std:
     // (06, "La entrada al mundo", step 1). It is this load and not the entry to scene 4, which the
     // selection does before it has the list (0x6342cb).
     m_world.Runtime().drawingEnabled = true;
-    constexpr std::uint8_t SelectionMap = Scenes::WorldOf(Kernel::SceneId::CharacterSelect)->map;
+    constexpr std::uint8_t SelectionMap = FrontEnd::WorldOf(Kernel::SceneId::CharacterSelect)->map;
     // 0x633f44: 54 is the current world before 0x61a560, even if the load fails. The previous loan
     // stops being valid before the load overwrites the world's terrain.
     BorrowTerrain(SelectionMap, nullptr);
@@ -202,7 +202,7 @@ Core::Expected<void, std::string> SelectionState::Construct(const Protocol::Fron
     return {};
 }
 
-Core::Expected<void, std::string> SelectionState::Apply(std::span<const App::CharacterEvent> events,
+Core::Expected<void, std::string> SelectionState::Apply(std::span<const FrontEnd::CharacterEvent> events,
                                                         Camera::GameCamera& camera, Camera::GameCameraInput& input,
                                                         Models::ClothWorld* cloth,
                                                         const Models::Skeleton* playerSkeleton)
@@ -210,9 +210,9 @@ Core::Expected<void, std::string> SelectionState::Apply(std::span<const App::Cha
     const Models::Skeleton emptySkeleton;
     Models::ClothWorld& sharedCloth = cloth != nullptr ? *cloth : m_localCloth;
     const Models::Skeleton& skeleton = playerSkeleton != nullptr ? *playerSkeleton : emptySkeleton;
-    for (const App::CharacterEvent& event : events)
+    for (const FrontEnd::CharacterEvent& event : events)
     {
-        if (const auto* list = std::get_if<App::CharacterListReceived>(&event))
+        if (const auto* list = std::get_if<FrontEnd::CharacterListReceived>(&event))
         {
             // 0x4c20b3..0x4c2101: before the characters, no war and no rival (0x576796c, 0x6c82f0 and 0x5767804) and
             // +0x374 of the 400 by the published hero's guild, like 0x4c1800 (CL9 milestone 8).
@@ -227,7 +227,7 @@ Core::Expected<void, std::string> SelectionState::Apply(std::span<const App::Cha
             }
             m_receivedList = true;
         }
-        else if (const auto* created = std::get_if<App::CharacterCreated>(&event))
+        else if (const auto* created = std::get_if<FrontEnd::CharacterCreated>(&event))
         {
             const auto constructed = Construct(created->entry, camera, input, sharedCloth, skeleton);
             if (!constructed.HasValue())

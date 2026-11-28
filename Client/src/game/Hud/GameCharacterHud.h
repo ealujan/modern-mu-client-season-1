@@ -1,6 +1,7 @@
 #pragma once
 
 #include "Core/Expected.h"
+#include "GameApi.h"
 
 #include <cstdint>
 #include <string>
@@ -29,5 +30,5 @@ namespace Client::Hud
 // them, with the record's name without its 0 in its 11 bytes and with +0x46 at 0 and +0x44 above 10 (0x5f08ac's
 // division, an exception in the original). The hero's skill (+0x6c + [+0x425]) is always within the record's 256
 // bytes: the 0x5f04cd stop is not reached (P-C122).
-[[nodiscard]] Core::Expected<void, std::string> DrawTheCharacterWindow(Ui::GameHudContext& context);
+[[nodiscard]] GAME_API Core::Expected<void, std::string> DrawTheCharacterWindow(Ui::GameHudContext& context);
 } // namespace Client::Hud

@@ -27,9 +27,9 @@ namespace Client::Joints
 {
 namespace
 {
+using Kernel::TailDrawing::Blend;
+using Kernel::TailDrawing::Quad;
 using Math::F32;
-using Scenes::TailDrawing::Blend;
-using Scenes::TailDrawing::Quad;
 } // namespace
 
 namespace

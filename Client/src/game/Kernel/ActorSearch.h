@@ -1,5 +1,7 @@
 #pragma once
 
+#include "GameApi.h"
+
 #include <cstddef>
 #include <cstdint>
 
@@ -12,5 +14,5 @@ inline constexpr std::size_t SearchedActors = 400;
 
 // 0x5110d0: the first of the 400 alive with the key (MOVSX of +0x1f4 against the packet's int: nobody has a key from
 // 0x8000 on); with none, the 400.
-[[nodiscard]] std::size_t ActorWithKey(const WorldState& world, std::uint16_t key);
+[[nodiscard]] GAME_API std::size_t ActorWithKey(const WorldState& world, std::uint16_t key);
 } // namespace Client::Kernel

@@ -3,6 +3,7 @@
 #include "Core/Expected.h"
 #include "Fauna/FaunaState.h"
 #include "Fauna/FaunaObject.h"
+#include "GameApi.h"
 #include "Kernel/JointRequest.h"
 #include "Fauna/IBirdStepServices.h"
 
@@ -60,9 +61,9 @@ struct FaunaStepContext
 };
 // 0x6370ea/0x6370ef. A single CRT; the views point to the owner's physical slots.
 [[nodiscard]] Core::Expected<void, std::string> StepGameBirds(FaunaStepContext& context);
-[[nodiscard]] Core::Expected<void, std::string> StepGameFish(FaunaStepContext& context);
-[[nodiscard]] Core::Expected<void, std::string> StepGameFauna(FaunaStepContext& context);
+[[nodiscard]] GAME_API Core::Expected<void, std::string> StepGameFish(FaunaStepContext& context);
+[[nodiscard]] GAME_API Core::Expected<void, std::string> StepGameFauna(FaunaStepContext& context);
 // Production dispatch of IBirdStepServices::Call; also exposed to check each handler against the ASM.
-[[nodiscard]] Fauna::BirdCallResult RunFaunaBirdHandler(FaunaStepContext& context, Fauna::BirdHandler handler,
-                                                        FaunaObject& bird, std::int32_t index);
+[[nodiscard]] GAME_API Fauna::BirdCallResult RunFaunaBirdHandler(FaunaStepContext& context, Fauna::BirdHandler handler,
+                                                                 FaunaObject& bird, std::int32_t index);
 } // namespace Client::Fauna

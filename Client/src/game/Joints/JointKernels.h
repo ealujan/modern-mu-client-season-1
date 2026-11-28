@@ -1,6 +1,7 @@
 #pragma once
 
 #include "Core/Expected.h"
+#include "GameApi.h"
 #include "Math/OriginalRotation.h"
 #include "Kernel/DrawTailState.h"
 #include "Audio/SoundId.h"
@@ -67,8 +68,8 @@ namespace Client::Joints::JointKernels
 void FirstQuad(Kernel::JointState& joint, const Math::OriginalMatrix& matrix);
 void FirstQuad(Kernel::JointState& joint);
 // 0x535520(joint, matrix): the count + 1 up to points − 1, shifts the segments and rebuilds the first.
-[[nodiscard]] Core::Expected<void, std::string> AppendJointTail(Kernel::JointState& joint,
-                                                                const Math::OriginalMatrix& matrix);
+[[nodiscard]] GAME_API Core::Expected<void, std::string> AppendJointTail(Kernel::JointState& joint,
+                                                                         const Math::OriginalMatrix& matrix);
 [[nodiscard]] Core::Expected<void, std::string> AppendJointTail(Kernel::JointState& joint);
 // 0x535520 without rebuilding the first segment: the count and the segment shift. Only for a tail that is not drawn and
 // whose matrix is undefined (Q-C1623).

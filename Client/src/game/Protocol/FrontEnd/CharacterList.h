@@ -1,6 +1,7 @@
 #pragma once
 
 #include "Core/Expected.h"
+#include "GameApi.h"
 #include "Network/Packet.h"
 #include "Network/ProtocolError.h"
 #include "Protocol/FrontEnd/CharacterName.h"
@@ -15,7 +16,7 @@
 namespace Client::Protocol::FrontEnd
 {
 // 0x634e0e, in the step where 0x634c60 enters scene 4: C1 04 F3 00, with the XOR32 and in clear.
-[[nodiscard]] Outgoing WriteCharacterListRequest();
+[[nodiscard]] GAME_API Outgoing WriteCharacterListRequest();
 
 // An entry's equipment, which 0x5139f0 reads.
 inline constexpr std::size_t EquipmentSize = 17;
@@ -60,7 +61,8 @@ struct CharacterList
 // The count at pkt[6], then one entry per character from pkt[7]. TooShort if the count names more entries than the
 // packet holds: 0x4c20a0 does not check the size and would read past it (a named difference). An entry whose slot is
 // above MaxCharacterSlot is dropped: the original leaves it without a place, and it cannot be chosen (Q-C101).
-[[nodiscard]] Core::Expected<CharacterList, Network::ProtocolError> ReadCharacterList(const Network::Packet& packet);
+[[nodiscard]] GAME_API Core::Expected<CharacterList, Network::ProtocolError>
+ReadCharacterList(const Network::Packet& packet);
 
 // An entry's class, from its [0xf]: ((b & 0x10) | (b >> 4)) >> 1, as 0x4c20a0 passes it to 0x517270. Bits 0 to 2 are
 // the class (bits 5 to 7 of the byte) and bit 3 the second class (bit 4 of the byte).

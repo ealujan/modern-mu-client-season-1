@@ -2,6 +2,7 @@
 
 #include "Core/Expected.h"
 #include "Effects/ModelEffects.h"
+#include "GameApi.h"
 
 #include <glm/ext/vector_float3.hpp>
 
@@ -53,6 +54,6 @@ void ApplyGroundEffectAdditive(Render::ModelBatch& batch);
 
 // Keeps the order of the decals and the mutations the drawing makes. It does not check alive/seen again or consume
 // the rand() of 0x52dc46: those belong to the table walk.
-[[nodiscard]] Core::Expected<void, std::string>
+[[nodiscard]] GAME_API Core::Expected<void, std::string>
 DrawGroundEffectCase(Render::ModelBatch& batch, Effects::ModelEffect& effect, const GroundEffectResources& resources);
 } // namespace Client::Effects

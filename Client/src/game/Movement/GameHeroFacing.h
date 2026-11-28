@@ -1,6 +1,7 @@
 #pragma once
 
 #include "Core/Expected.h"
+#include "GameApi.h"
 
 #include <cstdint>
 #include <functional>
@@ -33,5 +34,5 @@ struct HeroFacingContext
 };
 
 // Idle branch 0x59b333..0x59b83a. Call it before walking; an arrival does not run this branch.
-[[nodiscard]] Core::Expected<void, std::string> StepHeroFacing(const HeroFacingContext& context);
+[[nodiscard]] GAME_API Core::Expected<void, std::string> StepHeroFacing(const HeroFacingContext& context);
 } // namespace Client::Movement

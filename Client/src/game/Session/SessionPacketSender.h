@@ -1,5 +1,6 @@
 #pragma once
 
+#include "GameApi.h"
 #include "Kernel/IPacketSender.h"
 #include "Protocol/Outgoing.h"
 
@@ -11,7 +12,7 @@ class ServerSession;
 // Kernel::IPacketSender over the session's GameServer (App::ServerSession::SendGamePacket).
 namespace Client::Session
 {
-class SessionPacketSender final : public Kernel::IPacketSender
+class GAME_API SessionPacketSender final : public Kernel::IPacketSender
 {
 public:
     explicit SessionPacketSender(App::ServerSession& session);

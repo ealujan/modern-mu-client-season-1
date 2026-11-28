@@ -1,6 +1,7 @@
 #pragma once
 
 #include "Core/Expected.h"
+#include "GameApi.h"
 #include "Network/Packet.h"
 #include "Network/ProtocolError.h"
 #include "Protocol/Outgoing.h"
@@ -43,7 +44,7 @@ struct ItemMove
     std::uint8_t targetSlot = 0;
 };
 
-[[nodiscard]] Outgoing WriteItemMove(const ItemMove& move);
+[[nodiscard]] GAME_API Outgoing WriteItemMove(const ItemMove& move);
 
 // The 24's reply, C3 0C 24 decrypted (0x4d1400): pkt[3] is the target grid (0 the inventory) or 0xff if the server
 // rejects it, pkt[4] the place and pkt[5..11] the item.
@@ -54,11 +55,12 @@ struct ItemMoveResult
     ItemData item{};
 };
 
-[[nodiscard]] Core::Expected<ItemMoveResult, Network::ProtocolError> ReadItemMoveResult(const Network::Packet& packet);
+[[nodiscard]] GAME_API Core::Expected<ItemMoveResult, Network::ProtocolError>
+ReadItemMoveResult(const Network::Packet& packet);
 
 // The report of a 24 that did not arrive encrypted (0x4d1400, 0x4d166b..0x4d1690): C1 06 F1 03 00 16 with the XOR32
 // and as a C3, without reading the packet. It does not release the lock.
-[[nodiscard]] Outgoing WriteClearItemMoveReport();
+[[nodiscard]] GAME_API Outgoing WriteClearItemMoveReport();
 
 // The 28, C1 05 28 (0x4c5ec0): the place deleted (0xff none) and, other than 0, the end of 0x5767954's wait.
 struct ItemDelete
@@ -67,7 +69,7 @@ struct ItemDelete
     std::uint8_t endsTheWait = 0;
 };
 
-[[nodiscard]] Core::Expected<ItemDelete, Network::ProtocolError> ReadItemDelete(const Network::Packet& packet);
+[[nodiscard]] GAME_API Core::Expected<ItemDelete, Network::ProtocolError> ReadItemDelete(const Network::Packet& packet);
 
 // The 26, C1 07 26 (0x4d3510; PMSG_REFILL in the GameServer): the place at pkt[3] and, with 0xfe or 0xff, the life at
 // pkt[4] (high) and pkt[5] (low). With another place the original does not read the life, and it never reads pkt[6]
@@ -78,7 +80,7 @@ struct LifeRefill
     std::uint16_t life = 0;
 };
 
-[[nodiscard]] Core::Expected<LifeRefill, Network::ProtocolError> ReadLifeRefill(const Network::Packet& packet);
+[[nodiscard]] GAME_API Core::Expected<LifeRefill, Network::ProtocolError> ReadLifeRefill(const Network::Packet& packet);
 
 // The 27, C1 08 27 (0x4d3820; PMSG_MANASEND): the place at pkt[3], the mana at pkt[4..5] and, with 0xfe or 0xff, the
 // BP at pkt[6..7], both high byte first. With another place the original does not read the BP.
@@ -89,7 +91,7 @@ struct ManaRefill
     std::uint16_t bp = 0;
 };
 
-[[nodiscard]] Core::Expected<ManaRefill, Network::ProtocolError> ReadManaRefill(const Network::Packet& packet);
+[[nodiscard]] GAME_API Core::Expected<ManaRefill, Network::ProtocolError> ReadManaRefill(const Network::Packet& packet);
 
 // The 2A, C1 06 2A (0x4d3cc0): the place, the new durability and, other than 0, the end of the wait.
 struct Durability
@@ -99,7 +101,7 @@ struct Durability
     std::uint8_t endsTheWait = 0;
 };
 
-[[nodiscard]] Core::Expected<Durability, Network::ProtocolError> ReadDurability(const Network::Packet& packet);
+[[nodiscard]] GAME_API Core::Expected<Durability, Network::ProtocolError> ReadDurability(const Network::Packet& packet);
 
 // The F3 13 (0x4e316e): a character's key (pkt[4] high, pkt[5] low) and its equipment from pkt[7], the character
 // list's, which 0x5139f0 reads.
@@ -109,7 +111,7 @@ struct EquipmentChange
     std::array<std::byte, EquipmentChangeSize> equipment{};
 };
 
-[[nodiscard]] Core::Expected<EquipmentChange, Network::ProtocolError>
+[[nodiscard]] GAME_API Core::Expected<EquipmentChange, Network::ProtocolError>
 ReadEquipmentChange(const Network::Packet& packet);
 
 // The F3 14 (0x4e31a3): an item the server puts in the inventory, with the place at pkt[4] and the item from pkt[5].
@@ -119,5 +121,5 @@ struct ItemPut
     ItemData item{};
 };
 
-[[nodiscard]] Core::Expected<ItemPut, Network::ProtocolError> ReadItemPut(const Network::Packet& packet);
+[[nodiscard]] GAME_API Core::Expected<ItemPut, Network::ProtocolError> ReadItemPut(const Network::Packet& packet);
 } // namespace Client::Protocol::Items

@@ -400,7 +400,7 @@ std::optional<std::uint16_t> ServerSession::ChosenServer() const
 
 // El tick es el de GetTickCount en el original (0x641bf0): el del reloj del bucle en este momento.
 // Ni la cuenta ni la clave van al log, tampoco cuando no entran.
-void ServerSession::SubmitCredentials(const Credentials& credentials)
+void ServerSession::SubmitCredentials(const FrontEnd::Credentials& credentials)
 {
     if (m_state != Session::SessionState::WaitingCredentials)
     {
@@ -887,7 +887,7 @@ void ServerSession::OnCharacterList(const Network::Packet& packet)
     KeepLastCharacterPerSlot(view);
     m_characters = std::move(view);
     m_chosenSlot.reset();
-    if (!CheckApplication(m_eventSink.ApplyCharacter(CharacterListReceived{std::move(received)}, *this)))
+    if (!CheckApplication(m_eventSink.ApplyCharacter(FrontEnd::CharacterListReceived{std::move(received)}, *this)))
     {
         return;
     }
@@ -947,7 +947,7 @@ void ServerSession::OnCreateResult(const Network::Packet& packet)
             {
                 characters.push_back(entry);
             }
-            if (!CheckApplication(m_eventSink.ApplyCharacter(CharacterCreated{entry}, *this)))
+            if (!CheckApplication(m_eventSink.ApplyCharacter(FrontEnd::CharacterCreated{entry}, *this)))
             {
                 return;
             }
@@ -981,7 +981,7 @@ void ServerSession::OnDeleteResult(const Network::Packet& packet)
     {
         std::erase_if(m_characters->characters, [this](const Protocol::FrontEnd::CharacterEntry& entry)
                       { return entry.slot == *m_deletingSlot; });
-        if (!CheckApplication(m_eventSink.ApplyCharacter(CharacterDeleted{*m_deletingSlot}, *this)))
+        if (!CheckApplication(m_eventSink.ApplyCharacter(FrontEnd::CharacterDeleted{*m_deletingSlot}, *this)))
         {
             return;
         }

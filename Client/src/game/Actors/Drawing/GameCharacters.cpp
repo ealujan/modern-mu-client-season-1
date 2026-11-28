@@ -382,7 +382,7 @@ Core::Expected<void, std::string> DrawTheMarkQuad(Render::ModelBatch& batch, con
     const std::vector<Math::BoneTransform> body = PoseCharacterBody(models, character);
     if (body.size() <= GuildMarkBone)
         return Core::Unexpected<std::string>("0x50928d: la marca del gremio sin el hueso 26 del cuerpo (+0x120)");
-    Scenes::TailDrawing::Blend(batch, Render::ModelBlend::Alpha);
+    Kernel::TailDrawing::Blend(batch, Render::ModelBlend::Alpha);
     Render::ModelDrawState state = batch.State();
     state.cullEnabled = true;
     batch.ApplyOperation(state, Render::ModelStateOperation::Cull);
@@ -409,7 +409,7 @@ Core::Expected<void, std::string> DrawTheMarkQuad(Render::ModelBatch& batch, con
     std::array<Render::ModelVertex, 4> vertices{};
     for (std::size_t i = 0; i < vertices.size(); ++i)
         vertices[i] = {actor.position + Math::OriginalVectorTransform(corners[i], matrix), uv[i], {1, 1, 1, 1}};
-    Scenes::TailDrawing::Quad(batch, vertices);
+    Kernel::TailDrawing::Quad(batch, vertices);
     state = batch.State();
     state.cullEnabled = false;
     batch.ApplyOperation(state, Render::ModelStateOperation::Cull);
@@ -718,7 +718,7 @@ Core::Expected<void, std::string> DrawThePool(Render::ModelBatch& batch, const M
         {
             if (pass.clothWorld == nullptr || pass.particles == nullptr)
                 return Core::Unexpected(std::string("0x42de7f: faltan partículas o CRT para la bendición del asedio"));
-            if (auto blessed = CastleSiege::DrawTheCastleBlessing(
+            if (auto blessed = Actors::DrawTheCastleBlessing(
                     actor, world.Actors()[hero].word1f2, world.Runtime().castleFlags.castleMarkX,
                     world.Runtime().castleFlags.castleMarkY, pass.clothWorld->logicSteps, *pass.particles,
                     pass.clothWorld->random);

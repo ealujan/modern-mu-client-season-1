@@ -2,6 +2,7 @@
 
 #include "Core/Expected.h"
 #include "Core/PixelSize.h"
+#include "GameApi.h"
 #include "Render/Text/FontSet.h"
 #include "Render/Text/TextStyle.h"
 
@@ -121,21 +122,22 @@ struct SlideBanner
 
 // 0x46b3b0 after reading the file: the period, the speed and the ranges. If there were texts, it first empties the
 // five ranges (0x46b5b0).
-void LoadTheSlides(SlideBanner& banner, const Tables::SlideTable& table);
+GAME_API void LoadTheSlides(SlideBanner& banner, const Tables::SlideTable& table);
 
 // 0x46a460(font, blink) and 0x46b010's two 0x45a9d0(0, 0x1ad): the two queues without text and at (0, 0x1ad), with
 // second 10 from `now`. It does not touch their entries, their maximum speed or their color.
-void ResetTheSlideQueues(SlideBanner& banner, std::uint32_t now);
+GAME_API void ResetTheSlideQueues(SlideBanner& banner, std::uint32_t now);
 
 // 0x46b680: the first range whose cap is at least the level and, if its count is not 0, a rand() modulo the count
 // (IDIV) and the text at that place, if the list has it. Empty, the NULL that queues nothing.
-[[nodiscard]] std::optional<std::string> PickASlide(SlideBanner& banner, std::uint16_t level, Crt::CrtRandom& random);
+[[nodiscard]] GAME_API std::optional<std::string> PickASlide(SlideBanner& banner, std::uint16_t level,
+                                                             Crt::CrtRandom& random);
 
 // 0x46b720 without the scene, which the caller checks: with a non-empty text, 1 to 30 repeats and the kind 0 to 5,
 // 0x46abf0 queues `repeats` entries in the normal queue (0 to 2) or the bold one (3 to 5), with the kind minus 1 or
 // minus 4: with 0, all with key 0, and otherwise the i-th at the queue's second plus i · `gap`.
-void QueueTheSlide(SlideBanner& banner, std::int32_t repeats, std::uint16_t gap, std::string_view text,
-                   std::int32_t kind, float speed, std::uint32_t color);
+GAME_API void QueueTheSlide(SlideBanner& banner, std::int32_t repeats, std::uint16_t gap, std::string_view text,
+                            std::int32_t kind, float speed, std::uint32_t color);
 
 // What the queues' step measures and leaves: GetTextExtentPointA, 0x46a9c0's SelectObject and rx.
 struct SlideStepContext
@@ -151,7 +153,8 @@ struct SlideStepContext
 // 0x46b7b0: 0x46add0 on the bold one and then on the normal one. A queue with nothing to scroll counts its second
 // and, if its first entry is due, appends it to the text with spaces in front (0x46a9c0; if it does not fit in 0x400
 // bytes, it waits), sets its speed (0x46abc0) and removes it.
-[[nodiscard]] Core::Expected<void, std::string> StepTheSlides(SlideBanner& banner, const SlideStepContext& context);
+[[nodiscard]] GAME_API Core::Expected<void, std::string> StepTheSlides(SlideBanner& banner,
+                                                                       const SlideStepContext& context);
 
 // 0x46a510: without text, or with fewer bytes than its front chunk.
 [[nodiscard]] bool SlideQueueIsIdle(const SlideQueue& queue);
@@ -173,5 +176,6 @@ struct SlideDrawContext
 // faded, the normal one (0x46a540(0)); then, with the normal one faded, the bold one. Each queue raises or lowers its
 // opacity, draws its three black strips and, if it has something, its text with 0x467060's mode 6, and scrolls it. It
 // bails out in 0x46a850 if it would have to drop more bytes from the front than remain (Q-C518).
-[[nodiscard]] Core::Expected<void, std::string> DrawTheSlides(SlideBanner& banner, const SlideDrawContext& context);
+[[nodiscard]] GAME_API Core::Expected<void, std::string> DrawTheSlides(SlideBanner& banner,
+                                                                       const SlideDrawContext& context);
 } // namespace Client::Ui

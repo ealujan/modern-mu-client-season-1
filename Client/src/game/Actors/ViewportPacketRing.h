@@ -1,5 +1,7 @@
 #pragma once
 
+#include "GameApi.h"
+
 #include <array>
 #include <cstddef>
 #include <cstdint>
@@ -29,5 +31,5 @@ struct ViewportPacketRing
 // Storing in the queue: with the count over 9, it sets it to 9 and shifts slots 1..9 to 0..8 with their sizes (copying
 // `sizes[i]` bytes); then, if the packet is up to 0x100 long (signed), it copies it into the count's slot, stores its
 // size and adds 1. A longer packet does not go in, but the shift has already happened.
-void StoreViewportPacket(ViewportPacketRing& ring, std::span<const std::byte> packet);
+GAME_API void StoreViewportPacket(ViewportPacketRing& ring, std::span<const std::byte> packet);
 } // namespace Client::Actors

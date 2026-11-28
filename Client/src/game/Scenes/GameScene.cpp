@@ -193,10 +193,10 @@ std::string MapText(std::int32_t map)
 }
 
 // 0x63741d..0x637466 and 0x6375ea..0x63763a: map 30 (0x6c9dd0) and the published hero (0x743a170) in
-// CastleSiege::InTheCastleSiegeFog's rectangle. Each read rereads both.
+// MapScripts::CastleSiege::InTheCastleSiegeFog's rectangle. Each read rereads both.
 bool HeroInTheCastleSiegeFog(const Kernel::WorldState& world)
 {
-    return world.Runtime().map == CastleMap && CastleSiege::InTheCastleSiegeFog(world.Hero().position);
+    return world.Runtime().map == CastleMap && MapScripts::CastleSiege::InTheCastleSiegeFog(world.Hero().position);
 }
 
 // 0x5f8928..0x5f8947: 0x6c9d58, which 0x5f87b0 turns on outside maps 18 to 23 and 30.
@@ -350,8 +350,8 @@ void GameScene::StepEntry()
             // 0x6368f9..0x636915: the old windows (0x48ea50), the friends (0x49bac0) and the letters (0x49f260: the
             // list and, with 0x4a0560, the copies of 0x4a03c0).
             Ui::ResetTheOldWindows(runtime.oldWindows, runtime.ui.pressedButton);
-            Messenger::ClearTheFriends(runtime.oldWindows.friendModel);
-            Messenger::ClearTheLetters(runtime.oldWindows.letterModel);
+            Ui::ClearTheFriends(runtime.oldWindows.friendModel);
+            Ui::ClearTheLetters(runtime.oldWindows.letterModel);
             // 0x636920: 0x46b010, the queues of the Slide.bmd banner, its timer 0x3eb and 0x46b0e0 (the own record and
             // a Slide.bmd text, with their rand() calls).
             const auto now =
@@ -573,7 +573,7 @@ Core::Expected<void, std::string> GameScene::StepTheObjects()
     if (map == CastleMap)
     {
         // timeGetTime (0x6b8544) is the scene clock in ms; without a clock, the prelude stops at 0x42b557.
-        CastleSiege::CastleSiegePrelude prelude{
+        MapScripts::CastleSiege::CastleSiegePrelude prelude{
             .siegeActive = world.Runtime().castleFlags.siegeActive,
             .musicTime = &world.Runtime().castleFlags.siegeMusicTime,
             .sound = [&world](Audio::SoundId id) { world.Runtime().RequestSound(id); },
@@ -590,10 +590,10 @@ Core::Expected<void, std::string> GameScene::StepTheObjects()
             },
             .emit = [&world, this](const Kernel::ModelEffectArguments& args) -> Core::Expected<void, std::string>
             {
-                if (CastleSiege::IsSiegeStoneEffect(args.type))
+                if (Effects::IsSiegeStoneEffect(args.type))
                 {
-                    const auto created = CastleSiege::CreateSiegeStone(args, world.Map().effects, world.Hero().position,
-                                                                       m_context.cloth->random);
+                    const auto created = Effects::CreateSiegeStone(args, world.Map().effects, world.Hero().position,
+                                                                   m_context.cloth->random);
                     if (!created.HasValue())
                         return Core::Unexpected(created.Error());
                     return {};
@@ -614,7 +614,7 @@ Core::Expected<void, std::string> GameScene::StepTheObjects()
                 return static_cast<std::uint32_t>(
                     std::chrono::duration_cast<std::chrono::milliseconds>(clock->Now()).count());
             };
-        if (auto stepped = CastleSiege::StepCastleSiegePrelude(prelude); !stepped.HasValue())
+        if (auto stepped = MapScripts::CastleSiege::StepCastleSiegePrelude(prelude); !stepped.HasValue())
             return stepped;
         world.Runtime().objectSelectionCount = 0;
     }
@@ -700,12 +700,12 @@ Core::Expected<void, std::string> GameScene::StepTheObjects()
     if (map == CastleMap)
         after = [&](Kernel::WorldObject& object)
         {
-            return CastleSiege::StepCastleSiegeSeenObject(
+            return MapScripts::CastleSiege::StepCastleSiegeSeenObject(
                 object, world.Runtime().castleFlags.siegeActive, worldClock,
-                CastleSiege::CastleGateCollapseServices{
+                MapScripts::CastleSiege::CastleGateCollapseServices{
                     .emit = [&world](const Kernel::ModelEffectArguments& arguments) -> Core::Expected<void, std::string>
                     {
-                        const auto created = CastleSiege::CreateCastleGateEffect(arguments, world.Map().effects);
+                        const auto created = Effects::CreateCastleGateEffect(arguments, world.Map().effects);
                         if (!created.HasValue())
                             return Core::Unexpected(created.Error());
                         return {};
@@ -1001,9 +1001,9 @@ Core::Expected<void, std::string> GameScene::DrawTheWorldPass(Render::Frame::Sce
                                                               const Terrain::TerrainPolygon& polygon, int frames)
 {
     const std::int32_t map = m_context.world->Runtime().map;
-    // 0x63741d..0x637490: on 30, with the hero in CastleSiege::InTheCastleSiegeFog's rectangle (Q-C334), 0x42b0a0 turns
-    // on the black fog (GL_LINEAR from 2000 to 2700) for the rest of the pass, also the eye pass of the sprites and the
-    // particles; outside, glDisable(GL_FOG), which leaves 0x620db0's (Begin).
+    // 0x63741d..0x637490: on 30, with the hero in MapScripts::CastleSiege::InTheCastleSiegeFog's rectangle (Q-C334),
+    // 0x42b0a0 turns on the black fog (GL_LINEAR from 2000 to 2700) for the rest of the pass, also the eye pass of the
+    // sprites and the particles; outside, glDisable(GL_FOG), which leaves 0x620db0's (Begin).
     canvas.models.SetFog(HeroInTheCastleSiegeFog(*m_context.world) ? std::optional(CastleSiegeFog) : std::nullopt);
     // 0x6374aa: 0x620480(x, y, &0x7d366c0, 1) with the mouse at 640 × 480 (0x7d3682c and 0x7d36828), which goes back to
     // the screen pixels in integers (0x620486..0x6204b0).

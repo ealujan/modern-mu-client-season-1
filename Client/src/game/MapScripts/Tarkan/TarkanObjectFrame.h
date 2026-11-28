@@ -1,6 +1,7 @@
 #pragma once
 
 #include "Core/Expected.h"
+#include "GameApi.h"
 
 #include <string>
 
@@ -29,6 +30,6 @@ namespace Client::MapScripts::Tarkan
 //   scale, and the pebble 200 + rand() % 2 (0x518cf0) on the object.
 // The smokes go to the particles' shared pool (0x53fe70) with the borrowed clock, with no owner; a full one is not
 // an error. Without the pool, the sprites or the effect table it cuts with its address, after what it already did.
-[[nodiscard]] Core::Expected<void, std::string> StepTarkanObjectFrame(Kernel::WorldObject& object,
-                                                                      const Kernel::GameObjectPass& pass);
+[[nodiscard]] GAME_API Core::Expected<void, std::string> StepTarkanObjectFrame(Kernel::WorldObject& object,
+                                                                               const Kernel::GameObjectPass& pass);
 } // namespace Client::MapScripts::Tarkan

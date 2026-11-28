@@ -1,6 +1,7 @@
 #pragma once
 
 #include "Core/Expected.h"
+#include "GameApi.h"
 #include "Kernel/WorldTextQueue.h"
 
 #include <string>
@@ -43,5 +44,5 @@ struct WorldTextDrawContext
 // 0x4383f0: glColor3f(1, 1, 1) and, while the queue has entries, the front one: its position with the z 370 higher
 // (0x6b8b88) projected with 0x6205b0; with both coordinates at 0 or more, the bold font in the DC, background
 // 0xff000064, text 0xffc8e6ff and 0x623690, the text centered on the x. Then it takes it off the queue, drawn or not.
-[[nodiscard]] Core::Expected<void, std::string> DrawTheWorldTexts(WorldTextDrawContext& context);
+[[nodiscard]] GAME_API Core::Expected<void, std::string> DrawTheWorldTexts(WorldTextDrawContext& context);
 } // namespace Client::Hud

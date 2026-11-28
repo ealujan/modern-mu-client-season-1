@@ -1,6 +1,7 @@
 #pragma once
 
 #include "Core/Expected.h"
+#include "GameApi.h"
 #include "Tables/ItemTable.h"
 #include "Pathfinding/PathCell.h"
 #include "Protocol/Items/FloorItems.h"
@@ -88,7 +89,7 @@ struct InventoryServices
 };
 
 // The services of `resources`, without the send: Item.bmd, 0x512a30 with Player.bmd, the raven and the messages.
-[[nodiscard]] InventoryServices InventoryServicesOf(const Kernel::WorldEntryResources& resources);
+[[nodiscard]] GAME_API InventoryServices InventoryServicesOf(const Kernel::WorldEntryResources& resources);
 
 // The width (+0x24) and the height (+0x25) of `type`'s Item.bmd record.
 struct ItemFootprint
@@ -97,8 +98,8 @@ struct ItemFootprint
     std::int32_t height = 0;
 };
 
-[[nodiscard]] Core::Expected<ItemFootprint, std::string> ItemFootprintOf(const Tables::ItemTable* items,
-                                                                         std::uint16_t type, std::string_view where);
+[[nodiscard]] GAME_API Core::Expected<ItemFootprint, std::string>
+ItemFootprintOf(const Tables::ItemTable* items, std::uint16_t type, std::string_view where);
 
 // The cell under the mouse for the cursor item on a grid from (left, top): _ftol of (mouse − corner) · 0.05f − size
 // · 0.5f + 0.5f, on the x87 (0x5ca2af..0x5ca2fd), which truncates toward 0.
@@ -108,8 +109,8 @@ struct GridCell
     std::int32_t row = 0;
 };
 
-[[nodiscard]] GridCell CellUnderTheMouse(std::int32_t mouseX, std::int32_t mouseY, std::int32_t left, std::int32_t top,
-                                         ItemFootprint footprint);
+[[nodiscard]] GAME_API GridCell CellUnderTheMouse(std::int32_t mouseX, std::int32_t mouseY, std::int32_t left,
+                                                  std::int32_t top, ItemFootprint footprint);
 
 // 0x5c9e10: columns from right to left, rows from bottom to top, without stacking.
 [[nodiscard]] std::optional<GridCell> FindFreeGridCell(std::span<const Kernel::ItemState> cells, std::int32_t columns,
@@ -120,8 +121,9 @@ struct GridCell
 // (row · columns + column, without checking whether the column overflows), the stackable ones: 0x1c00..0x1c08, 0x807
 // and 0x80f with the same +4, 0x1c1d and 0x1a20..0x1a22. Outside the array the original reads anyway (Q-C474): MuRet
 // does not stack (*inferred*, 08 P-C72).
-[[nodiscard]] bool ItemFitsInTheGrid(const Kernel::ItemState& cursor, std::span<const Kernel::ItemState> cells,
-                                     std::int32_t columns, std::int32_t rows, GridCell cell, ItemFootprint footprint);
+[[nodiscard]] GAME_API bool ItemFitsInTheGrid(const Kernel::ItemState& cursor, std::span<const Kernel::ItemState> cells,
+                                              std::int32_t columns, std::int32_t rows, GridCell cell,
+                                              ItemFootprint footprint);
 
 struct InventoryMoveContext
 {
@@ -135,13 +137,13 @@ struct InventoryMoveContext
 // second one from 76. From 0 to 11, with the own record open: empty, nothing; otherwise, the raven (0x421d60) if it is
 // slot 1's 0x1a05, the type at 0xffff, +0x3c at −1 and +0x1b and +0x1c at 0; then, in slots 0 and 1, the arrows
 // (0x561840) and the hero's hand, and in 8 the helpers (0x443d40) and the hero's pet.
-[[nodiscard]] Core::Expected<void, std::string> RemoveInventoryItem(const InventoryMoveContext& context,
-                                                                    std::int32_t slot);
+[[nodiscard]] GAME_API Core::Expected<void, std::string> RemoveInventoryItem(const InventoryMoveContext& context,
+                                                                             std::int32_t slot);
 
 // 0x5be150: with an item in the cursor, puts it back in its slot ([0x78a6758]): the footprint in the grid, with +0x3c
 // at 1 in the cell at its column and its row, or the equipment (with the pet, the raven and the ring first); then the
 // count at 0, 0x512a30 and sound 0x1d.
-[[nodiscard]] Core::Expected<void, std::string> ReturnTheCursorItem(const InventoryMoveContext& context);
+[[nodiscard]] GAME_API Core::Expected<void, std::string> ReturnTheCursorItem(const InventoryMoveContext& context);
 
 // 0x5bc740(grid, columns, rows, slot, data, 0) with another grid (0x5bd307.. and the same tail): the `24` with 2 (the
 // warehouse, 0x78a7070) and with 3 (the chaos box, 0x7d2d380).
@@ -161,10 +163,10 @@ inline constexpr std::uint8_t ShopGridFlag = 4;
 // The cursor item's C1 0E 24: the lock 0x78abb39 at 1, the send's two rand() in C3 and the packet, from grid
 // `sourceFlag` and slot [0x78a6758] to grid `targetFlag` and `targetSlot`, with bytes 0, +4, +0x1a, +0x1b, +0x1c,
 // the type >> 5 & 0xf0 and 0.
-[[nodiscard]] Core::Expected<void, std::string> SendTheCursorItem(const InventoryMoveContext& context,
-                                                                  std::uint8_t targetSlot,
-                                                                  std::uint8_t sourceFlag = InventoryGridFlag,
-                                                                  std::uint8_t targetFlag = InventoryGridFlag);
+[[nodiscard]] GAME_API Core::Expected<void, std::string> SendTheCursorItem(const InventoryMoveContext& context,
+                                                                           std::uint8_t targetSlot,
+                                                                           std::uint8_t sourceFlag = InventoryGridFlag,
+                                                                           std::uint8_t targetFlag = InventoryGridFlag);
 
 // 0x449d80(source, slot, target, slot): with the lock 0x78abb39 at 0, the lock at 1, the send's two rand() in C3 and
 // the C1 0E 24 with the source grid and slot, the cursor item's seven bytes and the target grid and slot. With the
@@ -181,19 +183,19 @@ inline constexpr std::uint8_t TrainerBoxMoveGrid = 5;
 
 // 0x5cb3af..0x5cb455 and 0x5ea1ad..0x5ea227: the warehouse keypad (0x7879fc8, ten words) with 0 to 9 and twenty swaps
 // of two random keys (rand() % 10 twice, no swap if they are the same).
-void ShuffleTheKeypad(Crt::CrtRandom& random, std::array<std::uint16_t, Npc::WarehouseKeyCount>& keys);
+GAME_API void ShuffleTheKeypad(Crt::CrtRandom& random, std::array<std::uint16_t, Npc::WarehouseKeyCount>& keys);
 
 // 0x5c52b1..0x5c5320, from 0x5c4110: picks up the item of the grid's cell `cell` (the one at its column and its row):
 // the click consumed, the copy to the cursor from the top left one, the source grid, the slot, 0x5bd750 and the item
 // under the mouse cleared. What follows (the trade's 0x6599a0 and the sound) belongs to the UI.
-[[nodiscard]] Core::Expected<void, std::string> PickUpFromTheGrid(const InventoryMoveContext& context,
-                                                                  std::size_t cell);
+[[nodiscard]] GAME_API Core::Expected<void, std::string> PickUpFromTheGrid(const InventoryMoveContext& context,
+                                                                           std::size_t cell);
 
 // 0x5c52b1..0x5c5358 with another 8-column grid (the shop and warehouse one, 0x78a7070, the chaos box, 0x7d2d380, or
 // the trainer's, 0x723c80): the same with the slot without the 12 (row · 8 + column) and 0x5bd750(slot, grid, 8),
 // which empties the footprint from that cell's column and row.
-[[nodiscard]] Core::Expected<void, std::string> PickUpFromOtherGrid(const InventoryMoveContext& context,
-                                                                    Kernel::CursorGrid grid, std::size_t cell);
+[[nodiscard]] GAME_API Core::Expected<void, std::string> PickUpFromOtherGrid(const InventoryMoveContext& context,
+                                                                             Kernel::CursorGrid grid, std::size_t cell);
 
 // The same from the own trade grid (0x78a92a8, 8 × 4; CL9 milestone 7, 08 P-C205 a): the slot is the top left cell,
 // without the 12 (0x5c531b..0x5c5345), and 0x5bd750 empties its footprint in that grid (0x5be08c..).
@@ -211,14 +213,15 @@ void ShuffleTheKeypad(Crt::CrtRandom& random, std::array<std::uint16_t, Npc::War
 // 0x78abb0c, repair (stops); otherwise it consumes the click and, except what map 10 or Chaos Castle do not let be
 // taken off, moves the slot's item to the cursor, dresses the hero, clears the item under the mouse, asks for sound
 // 0x1d and turns off the helpers (slot 8) or the raven (slot 1's 0x1a05). The caller has the own record open.
-[[nodiscard]] Core::Expected<void, std::string> PickUpFromTheEquipment(const InventoryMoveContext& context,
-                                                                       std::size_t slot);
+[[nodiscard]] GAME_API Core::Expected<void, std::string> PickUpFromTheEquipment(const InventoryMoveContext& context,
+                                                                                std::size_t slot);
 
 // 0x59bd3e..0x59cd23, from MoveHero (0x59bd01) with the cursor empty, the right hand empty and a weapon in the left:
 // in one access to the own record, slot 1's item to the cursor (the 0x48 bytes, with its +0x3c) and the slot at
 // 0xffff with +4 at 0; 0x512a30 on the published hero; the inventory grid, slot 1 and target 0; and, without the
 // lock, the C1 0E 24 from 1 to 0.
-[[nodiscard]] Core::Expected<void, std::string> MoveTheLeftWeaponToTheRight(const InventoryMoveContext& context);
+[[nodiscard]] GAME_API Core::Expected<void, std::string>
+MoveTheLeftWeaponToTheRight(const InventoryMoveContext& context);
 
 // 0x561c50, from MoveHero's attack click (0x59d65f, CL9 milestone 3): whether the shooting weapon has something to
 // shoot. It opens and closes the own record to read the hands; with a crossbow on the right (0x808..0x80e, 0x810 and
@@ -226,12 +229,12 @@ void ShuffleTheKeypad(Crt::CrtRandom& random, std::array<std::uint16_t, Npc::War
 // the left (0x800..0x806, 0x811, 0x814 and 0x815), the arrows (0x80f) on the right with theirs (+0xb86): in another
 // access, without them or spent, 0x561840 (which looks for them in the inventory and equips them) and false; with
 // them, true. Without a shooting weapon, true.
-[[nodiscard]] Core::Expected<bool, std::string> CheckTheArrows(const InventoryMoveContext& context);
+[[nodiscard]] GAME_API Core::Expected<bool, std::string> CheckTheArrows(const InventoryMoveContext& context);
 
 // 0x5c35ad, from 0x5bec50 with no item in the cursor and without the click: the slot's mark (3 if a requirement is
 // missing, with +0x26 against the strength, Q-C475; otherwise 2), the item under the mouse and its tooltip's corner.
-void HoverTheEquipment(const InventoryMoveContext& context, std::size_t slot, std::int32_t left, std::int32_t top,
-                       float width);
+GAME_API void HoverTheEquipment(const InventoryMoveContext& context, std::size_t slot, std::int32_t left,
+                                std::int32_t top, float width);
 
 // 0x5bee04..0x5bf2a0, from 0x5bec50 with an item in the cursor and the mouse on the slot: whether it goes there (the
 // hands, the published hero's class, the requirements, the map and Crywolf). If it goes, mark 2 and, with the click,
@@ -239,8 +242,8 @@ void HoverTheEquipment(const InventoryMoveContext& context, std::size_t slot, st
 // another grid (0x5c007c), the 24 from the warehouse (or, with its lock, the password and the shuffled keypad), the
 // chaos box or the trainer's (0x5c1d80), without the notice; the trade and the personal shop stop (0x5c1d90,
 // milestone 7). The caller has the own record open.
-[[nodiscard]] Core::Expected<void, std::string> DropOnTheEquipment(const InventoryMoveContext& context,
-                                                                   std::size_t slot);
+[[nodiscard]] GAME_API Core::Expected<void, std::string> DropOnTheEquipment(const InventoryMoveContext& context,
+                                                                            std::size_t slot);
 
 // 0x5ca250(x, y, 0x78a9bb0, 8, 8, 0), the inventory stretch: the cell under the mouse, whether it fits (0x5c9b40), its
 // footprint's marks inside the grid and, with the click, the 24 to that cell's slot, the return to its slot or
@@ -261,8 +264,8 @@ struct GridDrop
     Ui::PanelRegistry* panels = nullptr;
 };
 
-[[nodiscard]] Core::Expected<bool, std::string> DropOnTheInventoryGrid(const InventoryMoveContext& context,
-                                                                       const GridDrop& drop);
+[[nodiscard]] GAME_API Core::Expected<bool, std::string> DropOnTheInventoryGrid(const InventoryMoveContext& context,
+                                                                                const GridDrop& drop);
 
 // 0x5ca250(x, y, grid, 8, rows, type) with the warehouse (0x78a7070, 15 rows, type 2, from 0x5deb57), the chaos box
 // (0x7d2d380, 4 rows, type 3, from 0x5debe4) and the trainer's (0x723c80, 4 rows, type 5, from 0x44aca9): the cell
@@ -281,8 +284,8 @@ struct OtherGridDrop
     Kernel::CursorGrid grid{};
 };
 
-[[nodiscard]] Core::Expected<bool, std::string> DropOnOtherGrid(const InventoryMoveContext& context,
-                                                                const OtherGridDrop& drop);
+[[nodiscard]] GAME_API Core::Expected<bool, std::string> DropOnOtherGrid(const InventoryMoveContext& context,
+                                                                         const OtherGridDrop& drop);
 
 // 0x5ca250(x + 15, y + 0x10e, 0x78a92a8, 8, 4, 1), from 0x5deb1c with the trade open (CL9 milestone 7, 08 P-C205 a):
 // the cell, whether it fits (0x5c9b40 without stacking: only the empty footprint) and the marks, as in the inventory.
@@ -322,8 +325,8 @@ struct GroundDrop
     Ui::PanelRegistry* panels = nullptr;
 };
 
-[[nodiscard]] Core::Expected<void, std::string> DropOnTheGround(const InventoryMoveContext& context,
-                                                                const GroundDrop& drop);
+[[nodiscard]] GAME_API Core::Expected<void, std::string> DropOnTheGround(const InventoryMoveContext& context,
+                                                                         const GroundDrop& drop);
 
 // CL9 milestone 5. Using the item of the inventory grid's cell `cell`, what the quick slots of 0x59ff10 (0x5a2bc8..,
 // 0x5a35e0.., 0x5a3d64.. and 0x5a44eb..) and the grid (0x5c58c5.., 0x5c609b.. and 0x5c7418..) repeat: with the
@@ -344,54 +347,54 @@ struct InventoryUse
     std::string_view where;
 };
 
-[[nodiscard]] Core::Expected<void, std::string> UseInventoryItemOn(const InventoryMoveContext& context,
-                                                                   Ui::PanelRegistry& panels, const InventoryUse& use);
+[[nodiscard]] GAME_API Core::Expected<void, std::string>
+UseInventoryItemOn(const InventoryMoveContext& context, Ui::PanelRegistry& panels, const InventoryUse& use);
 
 // 0x5bc740(0x78a9bb0, 8, 8, slot, item, 0) (0x5bcd0b.. and its tail): the item in its slot and, with the record open,
 // the helpers without a pet, the raven without slot 1 and the cape without the level 3 ring. A type 0x1fff places
 // nothing.
-[[nodiscard]] Core::Expected<void, std::string> PlaceMovedItem(std::uint8_t slot, const Protocol::Items::ItemData& item,
-                                                               const Kernel::WorldEntryResources& resources);
+[[nodiscard]] GAME_API Core::Expected<void, std::string>
+PlaceMovedItem(std::uint8_t slot, const Protocol::Items::ItemData& item, const Kernel::WorldEntryResources& resources);
 
 // 0x4d1400, the encrypted 24: releases the lock; with 0xff, 0x5be150; otherwise, the personal shops' prices
 // (0x4d1b76..0x4d1c7d), the count at 0 and, in the inventory (0) or in the own trade grid (1, CL9 milestone 7),
 // 0x5bc740 with the last argument at 0 and sound 0x1d. At the end, the 3D the lock kept (0x4d1d70).
-[[nodiscard]] Core::Expected<void, std::string> ApplyItemMoveResult(const Protocol::Items::ItemMoveResult& result,
-                                                                    const Kernel::WorldEntryResources& resources);
+[[nodiscard]] GAME_API Core::Expected<void, std::string>
+ApplyItemMoveResult(const Protocol::Items::ItemMoveResult& result, const Kernel::WorldEntryResources& resources);
 // 0x4c5ec0, the 28: 0x5bd750 with the slot and the end of the wait. From 0x4c (the personal shop), with 0x6c931c at 2
 // in the copy of the own grid (0x78a6768); otherwise, with the cursor item lifted from that cell of 0x78ab0b8,
 // 0x5be150 first.
-[[nodiscard]] Core::Expected<void, std::string> ApplyItemDelete(const Protocol::Items::ItemDelete& deleted,
-                                                                const Kernel::WorldEntryResources& resources);
+[[nodiscard]] GAME_API Core::Expected<void, std::string> ApplyItemDelete(const Protocol::Items::ItemDelete& deleted,
+                                                                         const Kernel::WorldEntryResources& resources);
 // 0x4d3cc0, the 2A: the durability of the equipment slot, with the record open, or of the whole footprint in the
 // grid, and the end of the wait.
-[[nodiscard]] Core::Expected<void, std::string> ApplyDurability(const Protocol::Items::Durability& durability,
-                                                                const Kernel::WorldEntryResources& resources);
+[[nodiscard]] GAME_API Core::Expected<void, std::string> ApplyDurability(const Protocol::Items::Durability& durability,
+                                                                         const Kernel::WorldEntryResources& resources);
 // 0x4d3510, the 26, with the own record open (3848 rand() when closing it if left with no accesses): 0xfd, the end of
 // the wait (0x5767954 at 0); 0xfe, the maximum life (+0x26); 0xff, the life (+0x22); another, the slot's potion: the
 // durability (+0x1a) of the grid's cell slot − 12 drops by 1 if it is not 0 and, at 0, the cell is emptied (type
 // 0xffff and +0x3c at 0). Outside the grid the original writes anyway: MuRet stops (0x4d35f6).
-[[nodiscard]] Core::Expected<void, std::string> ApplyLifeRefill(const Protocol::Items::LifeRefill& refill,
-                                                                Kernel::WorldState& world, Crt::CrtRandom& random);
+[[nodiscard]] GAME_API Core::Expected<void, std::string>
+ApplyLifeRefill(const Protocol::Items::LifeRefill& refill, Kernel::WorldState& world, Crt::CrtRandom& random);
 // 0x4d3820, the 27, with the own record open: 0xfe, the maximum mana (+0x28) and the maximum BP (+0x3a); 0xff, the
 // mana (+0x24) and the BP (+0x38); another, the mana and the slot's potion, like the 26 (0x4d3917). The 0xfd is not
 // the end of the wait: it is one more slot.
-[[nodiscard]] Core::Expected<void, std::string> ApplyManaRefill(const Protocol::Items::ManaRefill& refill,
-                                                                Kernel::WorldState& world, Crt::CrtRandom& random);
+[[nodiscard]] GAME_API Core::Expected<void, std::string>
+ApplyManaRefill(const Protocol::Items::ManaRefill& refill, Kernel::WorldState& world, Crt::CrtRandom& random);
 // 0x4e31a3, the F3 14: the cursor count at 0, 0x5bc740 with the last argument at 0 and sound 0x45.
-[[nodiscard]] Core::Expected<void, std::string> ApplyItemPut(const Protocol::Items::ItemPut& put,
-                                                             const Kernel::WorldEntryResources& resources);
+[[nodiscard]] GAME_API Core::Expected<void, std::string> ApplyItemPut(const Protocol::Items::ItemPut& put,
+                                                                      const Kernel::WorldEntryResources& resources);
 // 0x4d10d0, the 23 (CL9 milestone 5): with 0, 0x5be150; otherwise, with an equipment slot (under 12), with the own
 // record open (3848 rand() when closing it with no accesses), the raven (0x421d60) if it is slot 1's 0x1a05, the type
 // at 0xffff, +0x3c and +0x44 at 0, 0x512a30 and, in 8, the helpers (0x443d40); with another, 0x5bd750. Then the
 // cursor count at 0. Always, 0x6c82ec at −1.
-[[nodiscard]] Core::Expected<void, std::string> ApplyDropResult(const Protocol::Items::DropResult& result,
-                                                                const Kernel::WorldEntryResources& resources);
+[[nodiscard]] GAME_API Core::Expected<void, std::string> ApplyDropResult(const Protocol::Items::DropResult& result,
+                                                                         const Kernel::WorldEntryResources& resources);
 // A short 23 (07 Q-C1240): of 0x4d10d0, the dropped slot (0x6c82ec) at −1, which it writes on every path, and with
 // pkt[3] other than 0 the cursor emptied (0x7879fbc at 0, 0x4d13c7), also on every path that reads pkt[4].
-void ApplyShortDropResult(const Protocol::Items::ShortDropResult& result, Kernel::WorldState& world);
+GAME_API void ApplyShortDropResult(const Protocol::Items::ShortDropResult& result, Kernel::WorldState& world);
 // 0x4e316e, the F3 13: the key's character (0x5110d0) and, if it is a player, its equipment (0x5139f0, CL9.2): stops.
 // If it is not, or with none, nothing.
-[[nodiscard]] Core::Expected<void, std::string> ApplyEquipmentChange(const Protocol::Items::EquipmentChange& change,
-                                                                     const Kernel::WorldEntryResources& resources);
+[[nodiscard]] GAME_API Core::Expected<void, std::string>
+ApplyEquipmentChange(const Protocol::Items::EquipmentChange& change, const Kernel::WorldEntryResources& resources);
 } // namespace Client::Items

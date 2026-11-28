@@ -1,5 +1,6 @@
 #pragma once
 
+#include "GameApi.h"
 #include "WorldObjects/IWorldObjectCreationServices.h"
 
 namespace Client::Crt
@@ -13,7 +14,7 @@ class ModelEffects;
 namespace Client::WorldObjects
 {
 // 0x606660's synchronous creation keeps the Noria effects in the same pool as the arrival.
-class MapModelEffectServices final : public WorldObjects::IWorldObjectCreationServices
+class GAME_API MapModelEffectServices final : public WorldObjects::IWorldObjectCreationServices
 {
 public:
     MapModelEffectServices(Effects::ModelEffects& effects, Crt::CrtRandom& random);

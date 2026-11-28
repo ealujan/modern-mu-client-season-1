@@ -1,5 +1,6 @@
 #pragma once
 
+#include "GameApi.h"
 #include "Terrain/TerrainHeight.h"
 
 #include <glm/ext/vector_float2.hpp>
@@ -47,7 +48,7 @@ struct Leaf
     glm::vec3 start{};     // +0x6c, where it was born
 };
 
-class Leaves
+class GAME_API Leaves
 {
 public:
     [[nodiscard]] std::span<Leaf> All();
@@ -75,7 +76,7 @@ struct EmberWorld
 // 0x530490 on map 0x37, with the CRT rand(): the first 80, in order; the dead one is born (with the light at 1 and the
 // live byte, 0x42b1e0) and the live one falls (0x5303a0), both in the same step for different slots. Without the
 // terrain it does not run.
-void StepLoginEmbers(Leaves& leaves, const EmberWorld& world, Crt::CrtRandom& random);
+GAME_API void StepLoginEmbers(Leaves& leaves, const EmberWorld& world, Crt::CrtRandom& random);
 
 // The twin creators 0x52fa60 (map 0) and 0x52fe30 (3/7): nine rand(), without writing scale or angles.
 void SpawnDriftingLeaf(Leaf& leaf, const EmberWorld& world, Crt::CrtRandom& random);
@@ -91,5 +92,5 @@ struct LeafQuad
     std::array<glm::vec3, 4> corners{};
     std::array<glm::vec2, 4> uv{};
 };
-[[nodiscard]] LeafQuad LeafQuadOf(const Leaf& leaf);
+[[nodiscard]] GAME_API LeafQuad LeafQuadOf(const Leaf& leaf);
 } // namespace Client::Weather

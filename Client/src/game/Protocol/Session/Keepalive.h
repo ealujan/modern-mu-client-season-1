@@ -1,5 +1,6 @@
 #pragma once
 
+#include "GameApi.h"
 #include "Protocol/Outgoing.h"
 
 #include <cstdint>
@@ -24,7 +25,7 @@ inline constexpr std::uint8_t KeepaliveAdjust25 = 0x08; // resta 25
 
 // La velocidad que va en el keepalive: menos 20 con KeepaliveAdjust20 en `characterFlags`, si no,
 // menos 25 con KeepaliveAdjust25, y si no, igual. Da la vuelta en 16 bits: 3 menos 25 es 0xFFEA.
-[[nodiscard]] std::uint16_t KeepaliveSpeed(std::uint16_t speed, std::uint8_t characterFlags);
+[[nodiscard]] GAME_API std::uint16_t KeepaliveSpeed(std::uint16_t speed, std::uint8_t characterFlags);
 
 struct Keepalive
 {
@@ -35,5 +36,5 @@ struct Keepalive
 
 // 0E: C1 0C 0E 00, el tick (u32 little-endian) y las dos velocidades (u16 little-endian); con el
 // XOR32 y para cifrar. El 00 alinea el tick a 4 bytes en el struct del GameServer.
-[[nodiscard]] Outgoing WriteKeepalive(const Keepalive& keepalive);
+[[nodiscard]] GAME_API Outgoing WriteKeepalive(const Keepalive& keepalive);
 } // namespace Client::Protocol::Session

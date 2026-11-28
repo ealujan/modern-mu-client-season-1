@@ -1,5 +1,6 @@
 #pragma once
 
+#include "GameApi.h"
 #include "Kernel/GameContext.h"
 #include "Protocol/FrontEnd/CharacterList.h"
 #include "Kernel/ActorState.h"
@@ -90,7 +91,7 @@ struct SharedModelPlacement
 // 0x6b88d4 (0.01f): with less alpha, 0x6001b0 leaves without copying anything to the model.
 inline constexpr float PlayerModelAlpha = 0.01f;
 
-class WorldState
+class GAME_API WorldState
 {
 public:
     WorldState();

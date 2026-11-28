@@ -27,10 +27,10 @@
 // The Castle Siege objects (map 30) in the step: 06 § Los objetos de Castle Siege.
 namespace
 {
-using Client::CastleSiege::CastleSiegePrelude;
 using Client::Crt::CrtRandom;
 using Client::Kernel::ObjectStepGlobals;
 using Client::Kernel::WorldObject;
+using Client::MapScripts::CastleSiege::CastleSiegePrelude;
 using Client::Terrain::TerrainLighting;
 
 constexpr std::uint8_t CastleSiegeMap = 30;
@@ -85,7 +85,7 @@ std::unique_ptr<TerrainLighting> TorchLightOf(const WorldObject& object, int dra
 // 0x63741d..0x637466.
 TEST(CastleSiegeObjectsTest, TheBlackFogCoversOnlyTheRectangleWithItsEdges)
 {
-    using Client::CastleSiege::InTheCastleSiegeFog;
+    using Client::MapScripts::CastleSiege::InTheCastleSiegeFog;
     EXPECT_TRUE(InTheCastleSiegeFog({16100.0f, 18900.0f, 0.0f}));
     EXPECT_TRUE(InTheCastleSiegeFog({19000.0f, 21700.0f, 0.0f}));
     EXPECT_TRUE(InTheCastleSiegeFog({17500.0f, 20000.0f, -50.0f}));
@@ -122,7 +122,7 @@ TEST(CastleSiegeObjectsTest, ThePreludeRefreshesTheMusicTimeAndAlwaysAsksForTheA
                                              EXPECT_FALSE(siege);
                                              sounds.push_back(-1);
                                          }};
-        ASSERT_TRUE(Client::CastleSiege::StepCastleSiegePrelude(prelude).HasValue());
+        ASSERT_TRUE(Client::MapScripts::CastleSiege::StepCastleSiegePrelude(prelude).HasValue());
         EXPECT_EQ(music, c.refreshes ? static_cast<float>(c.now) : c.last);
         EXPECT_EQ(sounds, c.refreshes ? (std::vector<std::int32_t>{-1, 0x1e2}) : std::vector<std::int32_t>{0x1e2});
     }
@@ -137,18 +137,18 @@ TEST(CastleSiegeObjectsTest, ThePreludeStopsWithTheSiegeOnOrAMissingBinding)
                                .musicTime = &music,
                                .systemTime = [] { return 7000u; },
                                .sound = [&sounds](Client::Audio::SoundId sound) { sounds.push_back(sound.Value()); }};
-    const auto siege = Client::CastleSiege::StepCastleSiegePrelude(prelude);
+    const auto siege = Client::MapScripts::CastleSiege::StepCastleSiegePrelude(prelude);
     ASSERT_FALSE(siege.HasValue());
     EXPECT_NE(siege.Error().find("0x42b5fe"), std::string::npos) << siege.Error();
     EXPECT_EQ(sounds, std::vector<std::int32_t>{0x1e2});
 
     prelude.siegeActive = false;
     prelude.sound = {};
-    const auto mute = Client::CastleSiege::StepCastleSiegePrelude(prelude);
+    const auto mute = Client::MapScripts::CastleSiege::StepCastleSiegePrelude(prelude);
     ASSERT_FALSE(mute.HasValue());
     EXPECT_NE(mute.Error().find("0x42b5e9"), std::string::npos) << mute.Error();
     prelude.systemTime = {};
-    const auto clockless = Client::CastleSiege::StepCastleSiegePrelude(prelude);
+    const auto clockless = Client::MapScripts::CastleSiege::StepCastleSiegePrelude(prelude);
     ASSERT_FALSE(clockless.HasValue());
     EXPECT_NE(clockless.Error().find("0x42b557"), std::string::npos) << clockless.Error();
 }
@@ -195,22 +195,22 @@ TEST(CastleSiegeObjectsTest, TheScrollingWaterTheSpearmenAndTheHiddenMarkers)
     auto water = Object(4);
     water.state.hiddenMesh = Hidden;
     CrtRandom random(3);
-    ASSERT_TRUE(Client::CastleSiege::StepCastleSiegeObject(water, random, step.globals).HasValue());
+    ASSERT_TRUE(Client::MapScripts::CastleSiege::StepCastleSiegeObject(water, random, step.globals).HasValue());
     EXPECT_EQ(water.state.hiddenMesh, Shown);
     EXPECT_EQ(water.state.uv.x, static_cast<float>(static_cast<double>(12345.5f) *
                                                    static_cast<double>(std::bit_cast<float>(0x38d1b717u))));
     for (const std::int16_t type : {std::int16_t{0x2a}, std::int16_t{0x34}, std::int16_t{0x36}})
     {
         auto marker = Object(type);
-        ASSERT_TRUE(Client::CastleSiege::StepCastleSiegeObject(marker, random, step.globals).HasValue());
+        ASSERT_TRUE(Client::MapScripts::CastleSiege::StepCastleSiegeObject(marker, random, step.globals).HasValue());
         EXPECT_EQ(marker.state.hiddenMesh, Hidden) << type;
     }
     auto spearman = Object(0x19f);
     spearman.state.hiddenMesh = Hidden;
-    ASSERT_TRUE(Client::CastleSiege::StepCastleSiegeObject(spearman, random, step.globals).HasValue());
+    ASSERT_TRUE(Client::MapScripts::CastleSiege::StepCastleSiegeObject(spearman, random, step.globals).HasValue());
     EXPECT_EQ(spearman.state.hiddenMesh, Shown);
     step.siege = true;
-    ASSERT_TRUE(Client::CastleSiege::StepCastleSiegeObject(spearman, random, step.globals).HasValue());
+    ASSERT_TRUE(Client::MapScripts::CastleSiege::StepCastleSiegeObject(spearman, random, step.globals).HasValue());
     EXPECT_EQ(spearman.state.hiddenMesh, Hidden);
     EXPECT_EQ(random.State(), CrtRandom(3).State());
 }
@@ -223,14 +223,14 @@ TEST(CastleSiegeObjectsTest, TheSiegeOnlyMarkerAndTheMissingSiegeByteStop)
     step.siege = true;
     auto marker = Object(0x42);
     CrtRandom random(3);
-    const auto siege = Client::CastleSiege::StepCastleSiegeObject(marker, random, step.globals);
+    const auto siege = Client::MapScripts::CastleSiege::StepCastleSiegeObject(marker, random, step.globals);
     ASSERT_FALSE(siege.HasValue());
     EXPECT_NE(siege.Error().find("0x42c977"), std::string::npos) << siege.Error();
     EXPECT_EQ(marker.state.hiddenMesh, Hidden);
 
     step.globals.siegeActive = nullptr;
     auto torch = Object(0);
-    const auto missing = Client::CastleSiege::StepCastleSiegeObject(torch, random, step.globals);
+    const auto missing = Client::MapScripts::CastleSiege::StepCastleSiegeObject(torch, random, step.globals);
     ASSERT_FALSE(missing.HasValue());
     EXPECT_NE(missing.Error().find("0x42c850"), std::string::npos) << missing.Error();
     EXPECT_EQ(torch.state.hiddenMesh, Shown);
@@ -246,7 +246,7 @@ TEST(CastleSiegeObjectsTest, TheSeenFlowsScrollTheirVAndTheGatesStopWithTheSiege
     {
         SCOPED_TRACE(type);
         auto object = Object(type);
-        ASSERT_TRUE(Client::CastleSiege::StepCastleSiegeSeenObject(object, false, Clock).HasValue());
+        ASSERT_TRUE(Client::MapScripts::CastleSiege::StepCastleSiegeSeenObject(object, false, Clock).HasValue());
         EXPECT_EQ(object.state.blendMesh, 1);
         EXPECT_EQ(object.state.light, 1.0f);
         const std::uint32_t bits = type == 0x51 ? 0x3951b717u : 0xb9d1b717u;
@@ -260,8 +260,9 @@ TEST(CastleSiegeObjectsTest, TheSeenFlowsScrollTheirVAndTheGatesStopWithTheSiege
     for (std::int16_t gate = 0x3d; gate <= 0x40; ++gate)
     {
         auto object = Object(gate);
-        ASSERT_TRUE(Client::CastleSiege::StepCastleSiegeSeenObject(object, false, Clock).HasValue()) << gate;
-        const auto siege = Client::CastleSiege::StepCastleSiegeSeenObject(object, true, Clock);
+        ASSERT_TRUE(Client::MapScripts::CastleSiege::StepCastleSiegeSeenObject(object, false, Clock).HasValue())
+            << gate;
+        const auto siege = Client::MapScripts::CastleSiege::StepCastleSiegeSeenObject(object, true, Clock);
         ASSERT_TRUE(siege.HasValue());
         EXPECT_EQ(object.state.hiddenMesh, -1);
     }

@@ -1,6 +1,7 @@
 #pragma once
 
 #include "Core/Expected.h"
+#include "GameApi.h"
 #include "Network/Packet.h"
 #include "Network/ProtocolError.h"
 
@@ -16,5 +17,5 @@ struct PkLevel
     std::uint8_t level = 0;
 };
 
-[[nodiscard]] Core::Expected<PkLevel, Network::ProtocolError> ReadPkLevel(const Network::Packet& packet);
+[[nodiscard]] GAME_API Core::Expected<PkLevel, Network::ProtocolError> ReadPkLevel(const Network::Packet& packet);
 } // namespace Client::Protocol::Player

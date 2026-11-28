@@ -1,6 +1,7 @@
 #pragma once
 
 #include "Core/Expected.h"
+#include "GameApi.h"
 #include "Network/Packet.h"
 #include "Network/ProtocolError.h"
 #include "Protocol/Outgoing.h"
@@ -28,7 +29,7 @@ struct OptionData
     std::uint8_t chatWindow = 0;
 };
 
-[[nodiscard]] Core::Expected<OptionData, Network::ProtocolError> ReadOptionData(const Network::Packet& packet);
+[[nodiscard]] GAME_API Core::Expected<OptionData, Network::ProtocolError> ReadOptionData(const Network::Packet& packet);
 
 // The bytes 0x61c210 builds on its stack (EBP - 0x4c .. EBP - 0x35), zeroed: [k] the skill of key k, [10] the flags,
 // [11..13] Q, W and E and [14] the chat's log.
@@ -37,5 +38,5 @@ using OptionBody = std::array<std::uint8_t, OptionBodySize>;
 
 // 0x61c210: C1 1C F3 30 and `body`, with the XOR32 from byte 3 and in clear: it goes out with send (Ordinal_19), past
 // the C3's encryption.
-[[nodiscard]] Outgoing WriteOptionData(const OptionBody& body);
+[[nodiscard]] GAME_API Outgoing WriteOptionData(const OptionBody& body);
 } // namespace Client::Protocol::Player

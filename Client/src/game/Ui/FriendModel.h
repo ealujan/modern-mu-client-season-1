@@ -1,5 +1,7 @@
 #pragma once
 
+#include "GameApi.h"
+
 #include <cstddef>
 #include <cstdint>
 #include <deque>
@@ -12,7 +14,7 @@
 // replaces the original's instantiation over FriendEntry, the model's and the tab's (push_back, pop_front, their
 // iterators and the deque's map): 0x4733c0, 0x473830, 0x473860, 0x473a20, 0x476b20, 0x476c70, 0x476cf0, 0x476d10,
 // 0x476d80, 0x4784d0, 0x47a770, 0x4874e0, 0x487560, 0x4875f0, 0x4a76b0, 0x4a7bd0 and 0x4a7d20.
-namespace Client::Messenger
+namespace Client::Ui
 {
 // strncpy of 10 with the '\0' at +0xe (0x49b220).
 inline constexpr std::size_t FriendNameLength = 10;
@@ -56,27 +58,27 @@ struct FriendModel
 
 // 0x49c190 (with 0x49c220): up to the shorter one's length, at the first different char (signed) the larger goes
 // first; one that starts like the other does not go first. It leaves the names from Z to A.
-[[nodiscard]] bool NameComesFirst(const FriendEntry& a, const FriendEntry& b);
+[[nodiscard]] GAME_API bool NameComesFirst(const FriendEntry& a, const FriendEntry& b);
 
 // 0x49c240: the highest state (unsigned) first.
 [[nodiscard]] bool StateComesFirst(const FriendEntry& a, const FriendEntry& b);
 
 // 0x49bac0.
-void ClearTheFriends(FriendModel& model);
+GAME_API void ClearTheFriends(FriendModel& model);
 
 // 0x49b220: insert(end()) with the name, the flag and the state (in an empty one, push_front; otherwise, push_back).
-void AddAFriend(FriendModel& model, std::string_view name, std::uint8_t flag, std::uint8_t state);
+GAME_API void AddAFriend(FriendModel& model, std::string_view name, std::uint8_t flag, std::uint8_t state);
 
 // 0x49b690: the first with that name (strncmp of 10), if any.
-void RemoveAFriend(FriendModel& model, std::string_view name);
+GAME_API void RemoveAFriend(FriendModel& model, std::string_view name);
 
 // 0x49c010: the first with that name, if any.
-void SetAFriend(FriendModel& model, std::string_view name, std::uint8_t flag, std::uint8_t state);
+GAME_API void SetAFriend(FriendModel& model, std::string_view name, std::uint8_t flag, std::uint8_t state);
 
 // 0x49c0e0.
-void SetAllTheFriends(FriendModel& model, std::uint8_t flag, std::uint8_t state);
+GAME_API void SetAllTheFriends(FriendModel& model, std::uint8_t flag, std::uint8_t state);
 
 // 0x49c260: with a mode other than −1 it stores it, and sorts with the MSVC6 sort by name (0) or by state (1); with
 // another stored mode, nothing.
-void SortTheFriends(FriendModel& model, std::int32_t mode);
-} // namespace Client::Messenger
+GAME_API void SortTheFriends(FriendModel& model, std::int32_t mode);
+} // namespace Client::Ui

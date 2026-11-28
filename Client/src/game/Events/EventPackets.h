@@ -2,6 +2,7 @@
 
 #include "Core/Expected.h"
 #include "Core/PixelSize.h"
+#include "GameApi.h"
 #include "Tables/ItemTable.h"
 #include "Tables/TextTable.h"
 #include "Protocol/Events/Events.h"
@@ -105,17 +106,17 @@ struct EventPacketResult
     std::optional<std::string> discarded;
 };
 
-[[nodiscard]] Core::Expected<EventPacketResult, std::string>
+[[nodiscard]] GAME_API Core::Expected<EventPacketResult, std::string>
 ApplyEventPacket(const Protocol::Events::EventPacket& packet, const EventPacketContext& context);
 
 // 0x40bab0, the text of the 30 s countdown to enter Devil Square, Blood Castle and Chaos Castle with +8 from 1 to 14:
 // nothing with another value; 30 s past +0xc (the unsigned subtraction), +8 at 0 if `write` and nothing; otherwise the
 // text with the seconds left (wsprintfA). Stops without Text.bmd.
-[[nodiscard]] Core::Expected<std::optional<std::string>, std::string>
+[[nodiscard]] GAME_API Core::Expected<std::optional<std::string>, std::string>
 EventCountdownText(EventMapObject& event, std::uint32_t tickCount, const Tables::TextTable* texts, bool write);
 
 // 0x42fdc0: the Crywolf interface globals to their initial value, the state and the stage at 0, the arrival's chosen
 // NPC (0x6c8e54, Kernel::ChosenNpc) and the second of the chosen targets (0x6c8e2c) at −1. Called by the
 // return to the selection (0x4c363a) and BD 00 with stage 6.
-void ResetTheCrywolfInterface(Kernel::WorldRuntime& runtime);
+GAME_API void ResetTheCrywolfInterface(Kernel::WorldRuntime& runtime);
 } // namespace Client::Events

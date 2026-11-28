@@ -93,7 +93,7 @@ TEST_F(CastleWeaponEffectsTest, ARemoteWeaponStillGivesItsProjectileToHeroAndCon
     source.position = {100, 200, 300};
     ASSERT_TRUE(Client::CastleSiege::ApplyTheSiegeWeaponFire(0x0101, 1, 1, 20, 30, Resources()).HasValue());
     const auto& effect = world->Map().effects.Effects()[0];
-    EXPECT_EQ(effect.type, Client::CastleSiege::SiegeStoneEffect);
+    EXPECT_EQ(effect.type, Client::Effects::SiegeStoneEffect);
     EXPECT_EQ(effect.subtype, 1);
     EXPECT_EQ(effect.ownerContext, &world->Actors()[42]);
     EXPECT_EQ(effect.transform.position, (glm::vec3{100, 200, 500}));
@@ -131,7 +131,7 @@ TEST_F(CastleWeaponEffectsTest, ThePacketAimsTheIceProjectileAndKeepsBothKeyByte
 
     const auto& projectile = world->Map().effects.Effects()[0];
     ASSERT_TRUE(projectile.alive);
-    EXPECT_EQ(projectile.type, Client::CastleSiege::SiegeIceStoneEffect);
+    EXPECT_EQ(projectile.type, Client::Effects::SiegeIceStoneEffect);
     EXPECT_EQ(projectile.subtype, 1);
     EXPECT_EQ(projectile.state, 0x12);
     EXPECT_EQ(projectile.byte89, 0x34);

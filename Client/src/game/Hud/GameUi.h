@@ -2,6 +2,7 @@
 
 #include "Core/Expected.h"
 #include "Actors/ActorPickingBox.h"
+#include "GameApi.h"
 #include "Ui/GameUiContext.h"
 #include "Ui/OldWindows.h"
 #include "Ui/Widget.h"
@@ -59,10 +60,10 @@ namespace Client::Hud
 void LendTheGameHooks(Ui::OldWindowStepView& view, const Ui::GameUiContext& context, bool effects);
 
 // 0x637c4a..0x637c5c → 0x623e70: Esc and the open dialog, on every step of scene 5 before its logic.
-[[nodiscard]] Core::Expected<void, std::string> StepTheGameDialogs(const Ui::GameUiContext& context);
+[[nodiscard]] GAME_API Core::Expected<void, std::string> StepTheGameDialogs(const Ui::GameUiContext& context);
 
 // 0x636ded..0x63705b: the step's UI block, after the water waves (0x636de8) and before the objects (0x63706a).
-[[nodiscard]] Core::Expected<void, std::string> StepTheGameUi(const Ui::GameUiContext& context);
+[[nodiscard]] GAME_API Core::Expected<void, std::string> StepTheGameUi(const Ui::GameUiContext& context);
 
 struct FramePickingContext
 {
@@ -93,7 +94,7 @@ struct FramePickingContext
 // the nearest floor item (Items/FloorItemActions, CL9 milestone 5); F1 (0x77f3b08's helps and the set label), F2 (the
 // normal chat in the log), F3 (the whisper mode) and F4 (the log's size and place) change their thing and sound. Print
 // Screen (0x637cff, the capture) is not from here: it goes after any scene's step (Scenes::Screenshots).
-[[nodiscard]] Core::Expected<void, std::string> StepTheFunctionKeys(const Ui::GameUiContext& context);
+[[nodiscard]] GAME_API Core::Expected<void, std::string> StepTheFunctionKeys(const Ui::GameUiContext& context);
 
 // 0x637641 → 0x59ec80: the frame's picking, 2D first. The previous chosen (0x6c8e30) stays if it is a monster (+0x88 at
 // 2) with auto attack and no buttons; the other places go back to −1. Off the UI, without Alt: the characters of masks
@@ -104,5 +105,5 @@ struct FramePickingContext
 // (0x5e4140), which can choose a member; with the mouse on the UI, with what the list chose or with a chosen one and
 // 0x6c8e38 set, 0x59e3b0 searches the members in the viewport. At the end, with no chosen one, 0x6c8e38 at −1 (except
 // when the second character attempt hits: it returns earlier).
-[[nodiscard]] Core::Expected<void, std::string> PickInTheFrame(const FramePickingContext& context);
+[[nodiscard]] GAME_API Core::Expected<void, std::string> PickInTheFrame(const FramePickingContext& context);
 } // namespace Client::Hud

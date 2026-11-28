@@ -1,5 +1,6 @@
 #pragma once
 
+#include "GameApi.h"
 #include "Protocol/Outgoing.h"
 
 #include <cstdint>
@@ -13,8 +14,8 @@ namespace Client::Protocol::Npc
 {
 // 0x628594..0x628947: C1 06 AF 01 with the dialogs' item level ((0x78a59cc >> 3) & 0xf, 0x628702..0x628710) and the
 // low byte of 0x78a6758 (the place of the cursor's item, 0x6287f7).
-[[nodiscard]] Outgoing WriteChaosCastleEntry(std::uint8_t level, std::uint8_t slot);
+[[nodiscard]] GAME_API Outgoing WriteChaosCastleEntry(std::uint8_t level, std::uint8_t slot);
 
 // 0x62a480..0x62a5e8: C1 04 D0 00.
-[[nodiscard]] Outgoing WriteNoticeYes();
+[[nodiscard]] GAME_API Outgoing WriteNoticeYes();
 } // namespace Client::Protocol::Npc

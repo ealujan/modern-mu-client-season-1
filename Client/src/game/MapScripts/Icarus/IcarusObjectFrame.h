@@ -1,6 +1,7 @@
 #pragma once
 
 #include "Core/Expected.h"
+#include "GameApi.h"
 
 #include <string>
 
@@ -23,6 +24,6 @@ namespace Client::MapScripts::Icarus
 // - 6 to 9, nothing.
 // The particles go to the shared pool (0x53fe70); a full one is not an error. Without a pool or with a creation that
 // MuRet does not have it cuts with its address, after what it already did.
-[[nodiscard]] Core::Expected<void, std::string> StepIcarusObjectFrame(Kernel::WorldObject& object,
-                                                                      const Kernel::GameObjectPass& pass);
+[[nodiscard]] GAME_API Core::Expected<void, std::string> StepIcarusObjectFrame(Kernel::WorldObject& object,
+                                                                               const Kernel::GameObjectPass& pass);
 } // namespace Client::MapScripts::Icarus

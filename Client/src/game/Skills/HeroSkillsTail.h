@@ -1,6 +1,7 @@
 #pragma once
 
 #include "Core/Expected.h"
+#include "GameApi.h"
 #include "Skills/HeroSkills.h"
 
 #include <cstdint>
@@ -30,6 +31,6 @@ namespace Client::Skills
 // - The action (0x4ea030) by mount outside the safe zone: 0x52 the dark horse, 0x40 Uniria, 0x41 Dinorant and 0x5d
 //   Fenrir; without one, 0x87 for 0x44 and 0x47, and 0x3f for the others. +0x378 at 0.
 // No effects or sounds; the potion's C1 26 and its sound (0x593f73..0x593fa1) come with milestone 5.
-[[nodiscard]] Core::Expected<void, std::string> UseTheSharedTail(Kernel::ActorState& hero, std::uint8_t skill,
-                                                                 const HeroSkillContext& context);
+[[nodiscard]] GAME_API Core::Expected<void, std::string> UseTheSharedTail(Kernel::ActorState& hero, std::uint8_t skill,
+                                                                          const HeroSkillContext& context);
 } // namespace Client::Skills

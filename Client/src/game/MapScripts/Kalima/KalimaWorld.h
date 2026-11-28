@@ -1,6 +1,7 @@
 #pragma once
 
 #include "Core/Expected.h"
+#include "GameApi.h"
 #include "Kernel/KalimaWater.h"
 #include "MapScripts/Kalima/KalimaWaves.h"
 
@@ -27,7 +28,7 @@ struct TerrainDecal;
 // 06 § Kalima: portable owner of 0x4377a0/0x723c48. The map does not stand in for its existence.
 namespace Client::MapScripts::Kalima
 {
-class KalimaWorld final : public Kernel::KalimaWater
+class GAME_API KalimaWorld final : public Kernel::KalimaWater
 {
 public:
     explicit KalimaWorld(std::int32_t map);

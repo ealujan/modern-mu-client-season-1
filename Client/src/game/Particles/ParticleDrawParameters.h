@@ -1,4 +1,6 @@
 #pragma once
+
+#include "GameApi.h"
 #include <glm/ext/vector_float2.hpp>
 #include <glm/ext/vector_float3.hpp>
 #include <cstddef>
@@ -28,8 +30,8 @@ struct ParticleDrawParameters
     glm::vec2 uvSize;
 };
 // Shared formulas; extents already holds the two F32 stores before the service.
-[[nodiscard]] ParticleDrawParameters ParticleDrawParametersOf(const Particle& particle, glm::vec2 extents,
-                                                              ParticleDrawKind kind);
+[[nodiscard]] GAME_API ParticleDrawParameters ParticleDrawParametersOf(const Particle& particle, glm::vec2 extents,
+                                                                       ParticleDrawKind kind);
 void UpdateParticleCloudDrawRotation(Particle& particle, float clock, std::size_t physicalIndex);
 [[nodiscard]] glm::vec3 ScaledParticleDrawLight(const Particle& particle);
 } // namespace Client::Particles

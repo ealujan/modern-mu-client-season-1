@@ -1,6 +1,7 @@
 #pragma once
 
 #include "Core/Expected.h"
+#include "GameApi.h"
 
 #include <cstdint>
 #include <functional>
@@ -51,7 +52,7 @@ struct CameraTourContext
 };
 
 // 0x4033d0: +0x158 and +0x6a at 0 and the stage at 2.
-[[nodiscard]] bool CameraTourRunning(const CameraTour& tour);
+[[nodiscard]] GAME_API bool CameraTourRunning(const CameraTour& tour);
 
 // 0x403300: the constructor's values.
 void ResetTheCameraTour(CameraTour& tour);
@@ -64,5 +65,5 @@ void RemoveTheCameraTourActors(Kernel::WorldState& world, const CameraTour& tour
 //   - with 0x4033d0 true, 0x403390 and the script of stage 2 (0x4035f0).
 // 0x4033d0 is also read by the click (0x59ae24), the UI (0x59ff3f), Esc (0x623ec8), the camera (0x635ead) and the
 // world center (0x637324): the last two, with 0x4034b0, in Camera::GameCameraInput::tour (GameScene::CameraOfTheFrame).
-[[nodiscard]] Core::Expected<void, std::string> StepTheCameraTour(const CameraTourContext& context);
+[[nodiscard]] GAME_API Core::Expected<void, std::string> StepTheCameraTour(const CameraTourContext& context);
 } // namespace Client::Events::Crywolf

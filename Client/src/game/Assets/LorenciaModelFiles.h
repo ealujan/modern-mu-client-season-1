@@ -1,6 +1,7 @@
 #pragma once
 
 #include "Data/Models/ModelFiles.h"
+#include "GameApi.h"
 
 #include <span>
 
@@ -8,5 +9,5 @@
 // span does not own the data.
 namespace Client::Assets
 {
-[[nodiscard]] std::span<const Data::Models::ModelFile> LorenciaModelFiles();
+[[nodiscard]] GAME_API std::span<const Data::Models::ModelFile> LorenciaModelFiles();
 } // namespace Client::Assets

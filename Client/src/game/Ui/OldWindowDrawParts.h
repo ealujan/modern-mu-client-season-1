@@ -1,6 +1,7 @@
 #pragma once
 
 #include "Core/PixelSize.h"
+#include "GameApi.h"
 #include "Ui/OldControls.h"
 #include "Ui/OldWindowBase.h"
 #include "Ui/OldWindowDraw.h"
@@ -110,8 +111,8 @@ void DrawTheChosenRow(const OldWindowDrawContext& context, const OldList& list, 
 // With the password (+0xb0, TextField::Masked: the dialogs' second EDIT, CL9 milestone 8), one '*' per byte, the
 // width measured in bold (0x5763558) and the DC with the normal one after. The bitmap over 256 pixels, which the
 // original splits into two textures, is the same draw.
-void DrawTheOldEdit(const OldWindowDrawContext& context, OldEdit& edit, bool focused,
-                    const OldWindowDrawView& view = {});
+GAME_API void DrawTheOldEdit(const OldWindowDrawContext& context, OldEdit& edit, bool focused,
+                             const OldWindowDrawView& view = {});
 
 // 0x468970: the multiline EDIT's bar. Sets +0xd4..+0xe4 (13 wide, the track from y + 9 to y + h − 9 and the thumb of
 // track · min(+0xd0 / rows, 1) at track · min(GetScrollPos / rows, 1)); the win_scrollbar.jpg arrows at x + w − 15,

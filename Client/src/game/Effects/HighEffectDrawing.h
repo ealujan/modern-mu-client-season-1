@@ -2,6 +2,7 @@
 
 #include "Core/Expected.h"
 #include "Core/IClock.h"
+#include "GameApi.h"
 #include "Math/HalfLifeMath.h"
 
 #include <functional>
@@ -77,7 +78,7 @@ struct HighEffectDrawServices
 // does not write its +0x78 (nobody does between 0x518cf0 and 0x52ce13), so here it does not run. Returns true if it
 // drew it; false if the effect has no case here. Without the sprites, the CRT, the bones or the clock it asks for, it
 // stops.
-[[nodiscard]] Core::Expected<bool, std::string>
+[[nodiscard]] GAME_API Core::Expected<bool, std::string>
 DrawTheHighEffectBody(Render::ModelBatch& batch, const Models::IModelLibrary& models, Effects::ModelEffect& effect,
                       Actors::Drawing::DrawnObject& object, Core::Duration frameClock,
                       const HighEffectDrawServices& services);

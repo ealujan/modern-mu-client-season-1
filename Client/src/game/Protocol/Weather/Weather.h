@@ -1,6 +1,7 @@
 #pragma once
 
 #include "Core/Expected.h"
+#include "GameApi.h"
 #include "Network/Packet.h"
 #include "Network/ProtocolError.h"
 
@@ -16,5 +17,5 @@ struct Weather
 };
 
 // The raw byte, branches above 1 included; it applies nothing.
-[[nodiscard]] Core::Expected<Weather, Network::ProtocolError> ReadWeather(const Network::Packet& packet);
+[[nodiscard]] GAME_API Core::Expected<Weather, Network::ProtocolError> ReadWeather(const Network::Packet& packet);
 } // namespace Client::Protocol::Weather

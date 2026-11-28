@@ -2,6 +2,7 @@
 
 #include "Actors/EffectHooks.h"
 #include "Core/Expected.h"
+#include "GameApi.h"
 
 #include <glm/ext/vector_float3.hpp>
 
@@ -36,7 +37,7 @@ class ModelEffects;
 // keeps no state: whoever builds a pass, a step or a world entry can own one.
 namespace Client::Effects
 {
-class ActorEffectHooks final : public Actors::IEffectHooks
+class GAME_API ActorEffectHooks final : public Actors::IEffectHooks
 {
 public:
     bool KillTheEffectsOf(Effects::ModelEffects& effects, std::int16_t type, const void* owner,

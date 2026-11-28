@@ -3,6 +3,7 @@
 #include "Core/Expected.h"
 #include "Data/Models/Model.h"
 #include "Data/Textures/TextureSet.h"
+#include "GameApi.h"
 #include "Models/IModelLibrary.h"
 #include "Models/MeshTraits.h"
 #include "Models/ModelId.h"
@@ -65,7 +66,7 @@ struct FaunaResourceSound
 // models 0x171 and 0x173, from StepGameFauna) and the monsters' and NPCs' (from 0x5141e0, P-C176). In the original
 // they go to the global array at 0x5769ad8, which is not released on a map change: the owner outlives map changes,
 // and Bind only changes the borrowed library (the map's, which stays with the global one).
-class FaunaModels final : public Models::IModelLibrary
+class GAME_API FaunaModels final : public Models::IModelLibrary
 {
 public:
     FaunaModels() = default;
@@ -178,5 +179,5 @@ private:
 };
 
 // What a reader without the models sees: no model, the zero sounds and the zero pose.
-[[nodiscard]] const FaunaModels& FaunaModelsOrEmpty(const FaunaModels* models);
+[[nodiscard]] GAME_API const FaunaModels& FaunaModelsOrEmpty(const FaunaModels* models);
 } // namespace Client::Assets

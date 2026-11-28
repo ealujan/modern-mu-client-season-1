@@ -23,7 +23,7 @@ class AutoLogin
 {
 public:
     // `session` and `log` must outlive this. The account and password do not go to the log.
-    AutoLogin(ServerSession& session, Credentials credentials, Core::Log& log);
+    AutoLogin(ServerSession& session, FrontEnd::Credentials credentials, Core::Log& log);
 
     AutoLogin(const AutoLogin&) = delete;
     AutoLogin& operator=(const AutoLogin&) = delete;
@@ -47,7 +47,7 @@ private:
     void Submit();
 
     ServerSession& m_session;
-    Credentials m_credentials;
+    FrontEnd::Credentials m_credentials;
     Core::Log& m_log;
     Round m_round;
 };

@@ -1,5 +1,6 @@
 #pragma once
 
+#include "GameApi.h"
 #include "Tables/TextTable.h"
 #include "Actors/Emote.h"
 
@@ -22,5 +23,6 @@ inline constexpr std::size_t EmoteTriggerCount = 95;
 // 0); the first one present decides the case. The 15 literals (0x6c90e0..0x6c912c) are compared in CP949 as is. The
 // 291, the 317 and the 348 are tried at the end, each alone. A text Text.bmd does not have stays empty, and 0x576960
 // finds an empty text in any message, like the original with its texts zeroed. Without any, empty.
-[[nodiscard]] std::optional<Actors::EmoteCase> FindTheEmote(const Tables::TextTable& texts, std::string_view said);
+[[nodiscard]] GAME_API std::optional<Actors::EmoteCase> FindTheEmote(const Tables::TextTable& texts,
+                                                                     std::string_view said);
 } // namespace Client::Chat

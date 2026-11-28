@@ -1,6 +1,7 @@
 #pragma once
 
 #include "Core/Expected.h"
+#include "GameApi.h"
 #include "Protocol/Player/OptionData.h"
 
 #include <cstdint>
@@ -75,9 +76,9 @@ struct DialogRoute
 
 // The dispatch table of 0x623f78..0x6263d9 in the original's order. An id that is not there goes to the generic OK,
 // as in the original, which reaches it after all the comparisons.
-[[nodiscard]] std::span<const DialogRoute> DialogRoutes();
+[[nodiscard]] GAME_API std::span<const DialogRoute> DialogRoutes();
 
-[[nodiscard]] DialogRoute DialogRouteOf(std::int32_t id);
+[[nodiscard]] GAME_API DialogRoute DialogRouteOf(std::int32_t id);
 
 // 0x623f78: with a dialog open, its range. With none, nothing. `escape` is 0x623e70's [EBP−0x7d]: Esc read
 // (0x553520(0x1b)) with the friends window closed, which 0x62c50e's no and 0x628409's yes/no dialogs look at.
@@ -89,6 +90,6 @@ struct DialogRoute
 // (the notices' sound) and of 0x10 without the slides; in [11..13], the low byte of Q, W and E (0x6c8e40..48), and in
 // [14] the log rows / 3 (0 with its place at 0) in the high nibble and, in the low one, the transparency · 10 truncated
 // (0x69fd3c). Without a chosen one, or with a key of 24 or more (it would overwrite the stack), it stops with an error.
-[[nodiscard]] Core::Expected<Protocol::Player::OptionBody, std::string>
+[[nodiscard]] GAME_API Core::Expected<Protocol::Player::OptionBody, std::string>
 OptionBodyOf(Kernel::WorldState& world, Crt::CrtRandom& random, std::optional<std::uint8_t> chosenSlot);
 } // namespace Client::Hud::Dialogs

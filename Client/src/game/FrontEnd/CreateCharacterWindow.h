@@ -1,6 +1,7 @@
 #pragma once
 
 #include "Core/PixelSize.h"
+#include "GameApi.h"
 #include "Tables/TextTable.h"
 #include "Input/InputState.h"
 #include "Render/SpriteBatch.h"
@@ -42,7 +43,7 @@ struct CreateWindowLayout
 
 // 0x63d4e0 with ((W − 454) / 2, (H − 406) / 2), C's division; the attributes with the height of
 // class `characterClass`.
-[[nodiscard]] CreateWindowLayout LayoutCreateWindow(Core::PixelSize screen, std::uint8_t characterClass);
+[[nodiscard]] GAME_API CreateWindowLayout LayoutCreateWindow(Core::PixelSize screen, std::uint8_t characterClass);
 
 enum class CreateWindowEvent : std::uint8_t
 {
@@ -50,7 +51,7 @@ enum class CreateWindowEvent : std::uint8_t
     Cancelled, // cancel or Esc: the window is already closed
 };
 
-class CreateCharacterWindow final : public Ui::NewUiWindow
+class GAME_API CreateCharacterWindow final : public Ui::NewUiWindow
 {
 public:
     // `texts` can be nullptr and has to outlive the window. The build (0x63d1a0) picks the

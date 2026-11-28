@@ -398,7 +398,7 @@ Core::Expected<void, std::string> DrawTheListRows(OldWindowManager& manager, Old
         list.blink = 1.0f;
     }
     context.sprites.SetBlend(Render::BlendMode::Alpha);
-    if (auto chats = Messenger::DrawTheChatsInTheList(manager, window, context, view); !chats.HasValue())
+    if (auto chats = Ui::DrawTheChatsInTheList(manager, window, context, view); !chats.HasValue())
         return chats;
     context.sprites.SetBlend(Render::BlendMode::Opaque);
     return {};
@@ -425,12 +425,12 @@ Core::Expected<void, std::string> DrawTheFrame(OldWindowManager& manager, OldWin
         DrawTheBox(manager, window, context, view);
     else if (window.kind == OldWindowKind::AddFriendBox)
     {
-        if (auto drawn = Messenger::DrawTheAddFriendBox(manager, window, context, view); !drawn.HasValue())
+        if (auto drawn = Ui::DrawTheAddFriendBox(manager, window, context, view); !drawn.HasValue())
             return drawn;
     }
     else if (window.kind == OldWindowKind::FriendsWindow)
     {
-        if (auto drawn = Messenger::DrawTheFriendsWindow(manager, window, context, view); !drawn.HasValue())
+        if (auto drawn = Ui::DrawTheFriendsWindow(manager, window, context, view); !drawn.HasValue())
             return drawn;
     }
     else if (window.kind == OldWindowKind::WindowList)
@@ -440,17 +440,17 @@ Core::Expected<void, std::string> DrawTheFrame(OldWindowManager& manager, OldWin
     }
     else if (window.kind == OldWindowKind::ChatWindow)
     {
-        if (auto drawn = Messenger::DrawTheChatWindow(manager, window, context, view); !drawn.HasValue())
+        if (auto drawn = Ui::DrawTheChatWindow(manager, window, context, view); !drawn.HasValue())
             return drawn;
     }
     else if (window.kind == OldWindowKind::LetterReadWindow)
     {
-        if (auto drawn = Messenger::DrawTheReadWindow(manager, window, context, view); !drawn.HasValue())
+        if (auto drawn = Ui::DrawTheReadWindow(manager, window, context, view); !drawn.HasValue())
             return drawn;
     }
     else if (window.kind == OldWindowKind::LetterWriteWindow)
     {
-        if (auto drawn = Messenger::DrawTheWriteWindow(manager, window, context, view); !drawn.HasValue())
+        if (auto drawn = Ui::DrawTheWriteWindow(manager, window, context, view); !drawn.HasValue())
             return drawn;
     }
     const OldWindowBase& base = window.base;
@@ -529,7 +529,7 @@ Core::Expected<void, std::string> DrawTheFrame(OldWindowManager& manager, OldWin
         sprites.SetBlend(Render::BlendMode::Opaque);
     }
     // vtable + 0x54: 0x48f900 (nothing) in all, except a letter's (0x49a1d0 and 0x498800, the portrait).
-    return Messenger::DrawTheLetterPortrait(window, view);
+    return Ui::DrawTheLetterPortrait(window, view);
 }
 } // namespace
 

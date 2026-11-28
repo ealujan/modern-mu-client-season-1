@@ -9,7 +9,7 @@
 
 namespace Client::App
 {
-AutoLogin::AutoLogin(ServerSession& session, Credentials credentials, Core::Log& log)
+AutoLogin::AutoLogin(ServerSession& session, FrontEnd::Credentials credentials, Core::Log& log)
     : m_session(session), m_credentials(std::move(credentials)), m_log(log)
 {
 }

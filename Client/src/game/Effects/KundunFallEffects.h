@@ -1,6 +1,7 @@
 #pragma once
 
 #include "Core/Expected.h"
+#include "GameApi.h"
 
 #include <cstddef>
 #include <cstdint>
@@ -54,13 +55,13 @@ BeginTheKundunPiece(Effects::ModelEffect& effect, Crt::CrtRandom& random, const 
 
 // 0x518cf0(piece, ...) on `effects`, as Kundun's fall asks for it: the prefix (Effects::ModelEffects::Begin) and
 // BeginTheKundunPiece. With the table full, nothing and no rand(). Returns the slot.
-[[nodiscard]] Core::Expected<std::optional<std::size_t>, std::string>
+[[nodiscard]] GAME_API Core::Expected<std::optional<std::size_t>, std::string>
 CreateTheKundunPiece(Effects::ModelEffects& effects, const Kernel::ModelEffectArguments& arguments,
                      Crt::CrtRandom& random, const KundunTerrainHeight& terrainHeight);
 
 // 0x51cf6d..0x51cf91 and 0x51d9ff, the 0x127 of any subtype: +0xd8 at 0.08f, life 200, +0x64 at −2, scale 1.8f and
 // light at 0.5. No rand().
-void BeginTheKundunEcho(Effects::ModelEffect& effect);
+GAME_API void BeginTheKundunEcho(Effects::ModelEffect& effect);
 
 // 0x518f51..0x518f90: the 0x128/2 of slot `call` re-enters 0x518cf0 as the 0x127/0 with its position, angles and light,
 // itself as owner (+0x108), the key at −1, scale 0 (the prefix's 0.9f) and BeginTheKundunEcho. With the table full,

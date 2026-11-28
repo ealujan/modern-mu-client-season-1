@@ -1,6 +1,7 @@
 #pragma once
 
 #include "Core/Expected.h"
+#include "GameApi.h"
 #include "Network/Packet.h"
 #include "Network/ProtocolError.h"
 #include "Protocol/Outgoing.h"
@@ -101,33 +102,34 @@ struct Notice
     std::string text;
 };
 
-[[nodiscard]] Core::Expected<RoomAnswer, Network::ProtocolError> ReadRoomAnswer(const Network::Packet& packet);
-[[nodiscard]] Core::Expected<InviteResult, Network::ProtocolError> ReadInviteResult(const Network::Packet& packet);
-[[nodiscard]] Core::Expected<JoinResult, Network::ProtocolError> ReadJoinResult(const Network::Packet& packet);
-[[nodiscard]] Core::Expected<Member, Network::ProtocolError> ReadMember(const Network::Packet& packet);
-[[nodiscard]] Core::Expected<Members, Network::ProtocolError> ReadMembers(const Network::Packet& packet);
-[[nodiscard]] Core::Expected<Message, Network::ProtocolError> ReadMessage(const Network::Packet& packet);
-[[nodiscard]] Core::Expected<Notice, Network::ProtocolError> ReadNotice(const Network::Packet& packet);
+[[nodiscard]] GAME_API Core::Expected<RoomAnswer, Network::ProtocolError> ReadRoomAnswer(const Network::Packet& packet);
+[[nodiscard]] GAME_API Core::Expected<InviteResult, Network::ProtocolError>
+ReadInviteResult(const Network::Packet& packet);
+[[nodiscard]] GAME_API Core::Expected<JoinResult, Network::ProtocolError> ReadJoinResult(const Network::Packet& packet);
+[[nodiscard]] GAME_API Core::Expected<Member, Network::ProtocolError> ReadMember(const Network::Packet& packet);
+[[nodiscard]] GAME_API Core::Expected<Members, Network::ProtocolError> ReadMembers(const Network::Packet& packet);
+[[nodiscard]] GAME_API Core::Expected<Message, Network::ProtocolError> ReadMessage(const Network::Packet& packet);
+[[nodiscard]] GAME_API Core::Expected<Notice, Network::ProtocolError> ReadNotice(const Network::Packet& packet);
 // The handlers of 0x4e2a60 read each packet by position without looking at its length: with one shorter than what they
 // read (a name or a text without its '\0' inside, or fewer bytes than the 04's length), the original goes on into the
 // receive buffer (Q-C1011). TooShort with those; nothing with one read whole or with another opcode. The texts that end
 // inside the packet are read even if it is shorter than the fixed place (the 0D of length 5 + text + 1).
-[[nodiscard]] Core::Expected<void, Network::ProtocolError> CheckRoomPacket(const Network::Packet& packet);
+[[nodiscard]] GAME_API Core::Expected<void, Network::ProtocolError> CheckRoomPacket(const Network::Packet& packet);
 
 // 0x4c1690 and 0x4dd3d0: each byte with FC CF AB (0x6c82e4) by its place % 3. It is its own inverse.
 void FlipChatText(std::vector<std::byte>& bytes);
 
 // 0x49d0b0 with 3 (the chat with the chosen friend): C1 0D CA and the name, with the XOR32.
-[[nodiscard]] Outgoing WriteRoomRequest(std::string_view name);
+[[nodiscard]] GAME_API Outgoing WriteRoomRequest(std::string_view name);
 // 0x4944c0 with 10 and 2: C1 14 CB, the invitee's name, a 0, the room (u16) and the window (u32), with the XOR32.
-[[nodiscard]] Outgoing WriteInvite(std::string_view name, std::uint16_t room, std::uint32_t window);
+[[nodiscard]] GAME_API Outgoing WriteInvite(std::string_view name, std::uint16_t room, std::uint32_t window);
 // 0x493530, through the room's connection: C1 10 00, a 0, the room (u16) and the ticket (_itoa in base 10 to 10 zeroed
 // bytes, with the 3-byte XOR), with the XOR32.
-[[nodiscard]] Outgoing WriteJoin(std::uint16_t room, std::uint32_t ticket);
+[[nodiscard]] GAME_API Outgoing WriteJoin(std::uint16_t room, std::uint32_t ticket);
 // 0x4944c0 with 7: C1 04, a 0, the length and the text with the 3-byte XOR, with the XOR32.
-[[nodiscard]] Outgoing WriteMessage(std::string_view text);
+[[nodiscard]] GAME_API Outgoing WriteMessage(std::string_view text);
 // 0x493a70, on letting the window go: C1 03 01, which goes out as is (it has no bytes after the opcode).
-[[nodiscard]] Outgoing WriteLeave();
+[[nodiscard]] GAME_API Outgoing WriteLeave();
 // 0x4a6550, every 15 s (the timer 1002 of 0x48e470): C1 03 05, which goes out as is.
-[[nodiscard]] Outgoing WritePing();
+[[nodiscard]] GAME_API Outgoing WritePing();
 } // namespace Client::Protocol::Messenger

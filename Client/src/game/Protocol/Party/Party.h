@@ -1,6 +1,7 @@
 #pragma once
 
 #include "Core/Expected.h"
+#include "GameApi.h"
 #include "Network/Packet.h"
 #include "Network/ProtocolError.h"
 #include "Protocol/FrontEnd/CharacterName.h"
@@ -28,7 +29,8 @@ struct PartyRequest
     std::uint16_t key = 0;
 };
 
-[[nodiscard]] Core::Expected<PartyRequest, Network::ProtocolError> ReadPartyRequest(const Network::Packet& packet);
+[[nodiscard]] GAME_API Core::Expected<PartyRequest, Network::ProtocolError>
+ReadPartyRequest(const Network::Packet& packet);
 
 // The GS's 41 (0x4e3f6f): C1 04 41 and the result (0 to 5 a text; above, none).
 struct PartyRequestResult
@@ -36,7 +38,7 @@ struct PartyRequestResult
     std::uint8_t result = 0;
 };
 
-[[nodiscard]] Core::Expected<PartyRequestResult, Network::ProtocolError>
+[[nodiscard]] GAME_API Core::Expected<PartyRequestResult, Network::ProtocolError>
 ReadPartyRequestResult(const Network::Packet& packet);
 
 // A member of the 42, 0x18 bytes: the name (10), the number (+0xa), the map (+0xb), the cell (+0xc and +0xd), two
@@ -61,14 +63,14 @@ struct PartyList
     std::vector<PartyMember> members;
 };
 
-[[nodiscard]] Core::Expected<PartyList, Network::ProtocolError> ReadPartyList(const Network::Packet& packet);
+[[nodiscard]] GAME_API Core::Expected<PartyList, Network::ProtocolError> ReadPartyList(const Network::Packet& packet);
 
 // The GS's 43 (0x4e409b): C1 03 43, with no fields.
 struct PartyLeft
 {
 };
 
-[[nodiscard]] Core::Expected<PartyLeft, Network::ProtocolError> ReadPartyLeft(const Network::Packet& packet);
+[[nodiscard]] GAME_API Core::Expected<PartyLeft, Network::ProtocolError> ReadPartyLeft(const Network::Packet& packet);
 
 // The GS's 44 (0x4e4174): C1 ?? 44, the count at pkt[3] and one byte per member from pkt[4]: the place in the high
 // nibble and the life in tenths in the low one.
@@ -77,17 +79,17 @@ struct PartyLife
     std::vector<std::uint8_t> entries;
 };
 
-[[nodiscard]] Core::Expected<PartyLife, Network::ProtocolError> ReadPartyLife(const Network::Packet& packet);
+[[nodiscard]] GAME_API Core::Expected<PartyLife, Network::ProtocolError> ReadPartyLife(const Network::Packet& packet);
 
 // The client's 40 (0x406050 from 0x40739b; 0x56c440 with /party): C1 05 40 and the other's key big-endian, with the
 // XOR32 and as a C3.
-[[nodiscard]] Outgoing WritePartyRequest(std::uint16_t key);
+[[nodiscard]] GAME_API Outgoing WritePartyRequest(std::uint16_t key);
 
 // The client's 41 (0x623e70's dialog 0x77: yes 0x62bb1d, no 0x62cd52): C1 06 41, the answer (1 yes, 0 no) and
 // 0x78aba4c's key big-endian, with the XOR32 and as a C3.
-[[nodiscard]] Outgoing WritePartyRequestResult(std::uint8_t accepted, std::uint16_t key);
+[[nodiscard]] GAME_API Outgoing WritePartyRequestResult(std::uint8_t accepted, std::uint16_t key);
 
 // The client's 43 (0x5e3c80, 0x5e3ded..0x5e407b): C1 04 43 and the member's number (+0xb of its place in 0x77f3cd0),
 // with the XOR32 and in the clear.
-[[nodiscard]] Outgoing WritePartyLeave(std::uint8_t number);
+[[nodiscard]] GAME_API Outgoing WritePartyLeave(std::uint8_t number);
 } // namespace Client::Protocol::Party

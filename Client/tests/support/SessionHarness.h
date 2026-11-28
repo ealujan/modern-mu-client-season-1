@@ -53,7 +53,7 @@ struct LoggedInSession
         static_cast<void>(session.Poll());
         socket.reads = {GameHello(1, Protocol::Session::ClientVersion)};
         static_cast<void>(session.Poll());
-        session.SubmitCredentials(App::Credentials{"user0001", "pass0002"});
+        session.SubmitCredentials(FrontEnd::Credentials{"user0001", "pass0002"});
         socket.reads = {LoginResult(1)};
         static_cast<void>(session.Poll());
         ASSERT_EQ(session.State(), Session::SessionState::LoggedIn);

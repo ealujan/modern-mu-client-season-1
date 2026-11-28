@@ -1,6 +1,7 @@
 #pragma once
 
 #include "Core/Expected.h"
+#include "GameApi.h"
 #include "Tables/TextTable.h"
 #include "Protocol/Outgoing.h"
 #include "Chat/ChatCommands.h"
@@ -103,7 +104,8 @@ struct CellDistance
 // and 1. With the own or another's personal shop open (0x5af560) or without the world loaded (0x7d3a101), 1.
 // Otherwise the C1 05 36 with its key and notice 475 with the name of the first one alive with that key (0x5110d0),
 // with 1, and 1.
-[[nodiscard]] Core::Expected<Chat::ChatCommandOutcome, std::string> RequestATrade(const SocialRequestContext& context);
+[[nodiscard]] GAME_API Core::Expected<Chat::ChatCommandOutcome, std::string>
+RequestATrade(const SocialRequestContext& context);
 
 // Whom a chat command asks: the chosen one (0x6c8e30, without checking whether alive) if it is someone to ask
 // (CanBeAsked) and adjacent (NextToTheHero, its accesses); without a chosen one, the first of the 400 alive, someone
@@ -115,13 +117,14 @@ struct CellDistance
 // 0x56d823..0x56e9ec (/duelstart without a duel): the chosen one or the one in front, like /trade but without the
 // shop, without 0x5af560 or 0x7d3a101 and without a notice, and the C1 0F AA with its key and its name. With or
 // without it, the chain goes on (0x56e07c).
-[[nodiscard]] Core::Expected<void, std::string> RequestADuel(const SocialRequestContext& context);
+[[nodiscard]] GAME_API Core::Expected<void, std::string> RequestADuel(const SocialRequestContext& context);
 
 // 0x56f13f..0x570d47 (/party outside Chaos Castle): with a party (0x78aba48 above 0) and another leader (strcmp of
 // 0x77f3cd0's first slot with the hero's name), notice 257 with 1. Otherwise the chosen one or the one in front, like
 // /trade but without the shop or 0x5af560; with the world loaded, 0x78aba4c = its key (MOVSX), the C1 05 40 and
 // notice 476. Always returns 1.
-[[nodiscard]] Core::Expected<Chat::ChatCommandOutcome, std::string> RequestAParty(const SocialRequestContext& context);
+[[nodiscard]] GAME_API Core::Expected<Chat::ChatCommandOutcome, std::string>
+RequestAParty(const SocialRequestContext& context);
 
 // 0x574c0c..0x57694d (/purchase outside Chaos Castle): with the NPC shop (0x10000), the warehouse (0x40), the trade
 // (0x20), the chaos box (0x100) or the trainer (0x8000) open (in that order, up to the first; 0x10000 and 0x20 with
@@ -131,6 +134,6 @@ struct CellDistance
 // with that name (strcmp with +0x1d9, without checking the type or whether it is the hero) and 1; empty, to the first
 // of the 400 alive, someone to ask and in front (without checking whether adjacent), and 1. With no value (the
 // uninitialized stack, 07 Q-C967), the error.
-[[nodiscard]] Core::Expected<Chat::ChatCommandOutcome, std::string>
+[[nodiscard]] GAME_API Core::Expected<Chat::ChatCommandOutcome, std::string>
 RequestTheShopItems(const SocialRequestContext& context, std::optional<std::string_view> name);
 } // namespace Client::Social

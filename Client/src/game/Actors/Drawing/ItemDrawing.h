@@ -2,6 +2,7 @@
 
 #include "Core/Expected.h"
 #include "Core/IClock.h"
+#include "GameApi.h"
 #include "Render/ModelBatch.h"
 #include "Math/HalfLifeMath.h"
 #include "Models/IModelLibrary.h"
@@ -50,17 +51,16 @@ struct ItemPart
 };
 
 // 0x60cf70
-[[nodiscard]] Core::Expected<void, std::string> DrawItemPart(Render::ModelBatch& batch,
-                                                             const Models::IModelLibrary& models,
-                                                             const ItemPartOwner& owner, const ItemPart& part,
-                                                             Core::Duration frameClock, const ItemDrawContext& context,
-                                                             const std::function<void(const glm::vec3&)>& onPartBox);
+[[nodiscard]] GAME_API Core::Expected<void, std::string>
+DrawItemPart(Render::ModelBatch& batch, const Models::IModelLibrary& models, const ItemPartOwner& owner,
+             const ItemPart& part, Core::Duration frameClock, const ItemDrawContext& context,
+             const std::function<void(const glm::vec3&)>& onPartBox);
 
 // +0x1f8 + k * 0x20: the head, the helm, the armor, the pants, the gloves and the boots. Without a model, no part.
 using WornParts = std::array<std::optional<ItemPart>, 6>;
 
 // 0x50d3dc..0x50d4f5: from the boots to the head, the class skin in each model and the class 4 helm.
-[[nodiscard]] Core::Expected<void, std::string>
+[[nodiscard]] GAME_API Core::Expected<void, std::string>
 DrawWornParts(Render::ModelBatch& batch, const Models::IModelLibrary& models, const ItemPartOwner& owner,
               const WornParts& parts, std::uint8_t characterClass, Core::Duration frameClock,
               const ItemDrawContext& context, const std::function<void(const glm::vec3&)>& onPartBox);

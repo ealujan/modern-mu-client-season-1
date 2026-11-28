@@ -2,6 +2,7 @@
 
 #include "FrontEnd/Credentials.h"
 #include "Core/PixelSize.h"
+#include "GameApi.h"
 #include "Tables/TextTable.h"
 #include "Input/InputState.h"
 #include "Render/SpriteBatch.h"
@@ -51,7 +52,7 @@ struct LoginRequest
 
     Kind kind = Kind::Cancel;
     // Only with Submit.
-    App::Credentials credentials;
+    FrontEnd::Credentials credentials;
 };
 
 // Where each thing goes, in pixels with y from the top.
@@ -66,9 +67,9 @@ struct LoginLayout
 
 // 0x641700: 329 × 245 at ((W − 329) / 2, (H − 245) · 2 / 3); the 156 × 23 fields at (+109,
 // +106) and (+109, +131); OK and cancel of 54 × 30 at (+150, +178) and (+211, +178).
-[[nodiscard]] LoginLayout LayoutLogin(Core::PixelSize screen);
+[[nodiscard]] GAME_API LoginLayout LayoutLogin(Core::PixelSize screen);
 
-class LoginWindow final : public Ui::NewUiWindow
+class GAME_API LoginWindow final : public Ui::NewUiWindow
 {
 public:
     // `texts` can be nullptr (no labels) and has to outlive the window.

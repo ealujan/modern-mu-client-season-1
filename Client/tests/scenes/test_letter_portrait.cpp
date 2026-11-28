@@ -1087,7 +1087,7 @@ TEST_F(LetterPortraitWindowsTest, ReceivingALetterDressesThePortrait)
         auto twin = Load(map);
         const auto resources = game->Resources();
         Client::Ui::OldWindowManager& manager = game->world.Runtime().oldWindows;
-        Client::Messenger::AddALetter(manager.letterModel, 7, "Tordo", "Saludos", "2026/11/13", "10:20", 0);
+        Client::Ui::AddALetter(manager.letterModel, 7, "Tordo", "Saludos", "2026/11/13", "10:20", 0);
         Equipment equipment = NothingWorn();
         equipment[4] = std::byte{0xfe};
         const Client::Protocol::Messenger::LetterRead read{.index = 7,

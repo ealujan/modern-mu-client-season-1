@@ -3,6 +3,7 @@
 #include "Assets/EffectTextures.h"
 #include "Core/Expected.h"
 #include "Data/Terrain/TerrainObjects.h"
+#include "GameApi.h"
 #include "Kernel/WorldObject.h"
 #include "Models/Skeleton.h"
 
@@ -91,8 +92,8 @@ struct WorldObjectCreationResult
 // state/results; the caller keeps a unique identity and counter with 1<=nextIdentity and
 // records.size()<=UINT64_MAX-nextIdentity, also when restoring the world. Preservation holds only on return by value:
 // reserve can throw before consuming IDs; the provider must return normally. Exceptions are not caught or translated.
-[[nodiscard]] WorldObjectCreationResult CreateWorldObjects(std::span<const Data::Terrain::TerrainObject> records,
-                                                           WorldObjectCreationContext& context);
+[[nodiscard]] GAME_API WorldObjectCreationResult
+CreateWorldObjects(std::span<const Data::Terrain::TerrainObject> records, WorldObjectCreationContext& context);
 
 // The castle lantern (Object61.bmd, one bone) and what 0x602ed0 asks for in scene 2 (0x602f21): two flare01 sprites
 // (0x5ac), scale 1, additive and unrotated, at the translations of bones 8 and 9 of the global pose buffer (0x68b199c
@@ -104,14 +105,14 @@ inline constexpr std::array<std::size_t, 2> StreetLightGlowBones{8, 9};
 // The light of the lantern's two sprites with `random`, the rand() 0x602ef4 takes per object: L =
 // (random % 30 + 70) · 0.01f (0x6b88d4) stored in float, and (L; L · 0.5; L · 0.2f), each product stored in float
 // (0x6b882c and 0x6b8854).
-[[nodiscard]] glm::vec3 StreetLightGlowLight(int random);
+[[nodiscard]] GAME_API glm::vec3 StreetLightGlowLight(int random);
 
 // Visual projection without an auxiliary registry: applies the direct cases 0/1/2/3/7/8/55 and scenes 2/4. Omits
 // 0x606630, the 180/322 emissions and the default chain; not equivalent to the full constructor. Each valid record
 // creates another object, with no pool or reuse; outside the grid none is created. An uncredited conversion returns
 // failure with the index and the partial prefix: check it before consuming objects, in this projection too.
-[[nodiscard]] WorldObjectCreationResult CreateWorldObjects(std::span<const Data::Terrain::TerrainObject> records,
-                                                           std::uint8_t map, ObjectScene scene);
+[[nodiscard]] GAME_API WorldObjectCreationResult
+CreateWorldObjects(std::span<const Data::Terrain::TerrainObject> records, std::uint8_t map, ObjectScene scene);
 
 // Visual projection with the caller's PRE-EXISTING registry. Applies registrations and direct cases, but omits the
 // 180/322 emissions and default handlers (those need the context with services). Records must stay stable and
@@ -119,15 +120,15 @@ inline constexpr std::array<std::size_t, 2> StreetLightGlowBones{8, 9};
 // native callee takes int32). The caller keeps the registry/counter for the world's lifetime and provides a free
 // nextIdentity. Portable precondition: 1<=nextIdentity and records.size()<=UINT64_MAX-nextIdentity; does not
 // reproduce a native counter. The table neither keeps alive nor resolves the IDs by itself.
-[[nodiscard]] WorldObjectCreationResult CreateWorldObjects(std::span<const Data::Terrain::TerrainObject> records,
-                                                           std::uint8_t map, ObjectScene scene,
-                                                           Kernel::WorldObjectRegistrations& registrations);
+[[nodiscard]] GAME_API WorldObjectCreationResult
+CreateWorldObjects(std::span<const Data::Terrain::TerrainObject> records, std::uint8_t map, ObjectScene scene,
+                   Kernel::WorldObjectRegistrations& registrations);
 
 // 0x604ab0 on an object that was seen: the alpha toward its target (0x4e9980) and, if it did not fall below 0.01, the
 // animation at its speed (0x4ec200, with `skeleton`'s action, if it has one) and the map cases: on the 0x37, markers
 // 0x54, 0x55, 0x57 and 0x59 hide, whirlpool 0x56 turns −0.6° (alpha 0.2, light (1, 0, 0) and every mesh through the
 // blendMesh) and the 0x5a −0.23° (alpha 1 and white light, also through the blendMesh).
-void StepWorldObject(Kernel::WorldObject& object, std::uint8_t map, const Models::Skeleton* skeleton);
+GAME_API void StepWorldObject(Kernel::WorldObject& object, std::uint8_t map, const Models::Skeleton* skeleton);
 
 // 0x604ab0 with an object seen in the game, on maps 0 to 4, 6 to 17, 30, 31, 33 and 34 (*static*, 06 § Los objetos
 // del juego; those of the 1, the 4 and the 6, MapScripts/Dungeon/DungeonObjectStep.h; those of the 7,
@@ -141,14 +142,13 @@ void StepWorldObject(Kernel::WorldObject& object, std::uint8_t map, const Models
 // durable pool and map 2's doors with borrowed hero position/editor/sound. A missing binding cuts where the ASM does,
 // keeping the earlier RNG, particles and stores. On the 0x37 StepWorldObject's part runs; the other maps cut before
 // touching the object.
-[[nodiscard]] Core::Expected<void, std::string> StepWorldObjectChecked(Kernel::WorldObject& object, std::uint8_t map,
-                                                                       const Models::Skeleton* skeleton,
-                                                                       Crt::CrtRandom& random,
-                                                                       const Kernel::ObjectStepGlobals& globals);
+[[nodiscard]] GAME_API Core::Expected<void, std::string>
+StepWorldObjectChecked(Kernel::WorldObject& object, std::uint8_t map, const Models::Skeleton* skeleton,
+                       Crt::CrtRandom& random, const Kernel::ObjectStepGlobals& globals);
 
 // `terrainLight` is the terrain's at the object's place (0x5f99e0).
-[[nodiscard]] Kernel::ObjectDraw DrawOf(const Kernel::WorldObject& object, const glm::vec3& terrainLight,
-                                        std::uint8_t map);
+[[nodiscard]] GAME_API Kernel::ObjectDraw DrawOf(const Kernel::WorldObject& object, const glm::vec3& terrainLight,
+                                                 std::uint8_t map);
 
 // Lorencia's fountain (Waterspout01): the only map 0 case in 0x6002e0 (0x600a4a) and one of the two of 0x602ed0
 // (0x603011). Its creation sets its blendMesh to 3 (06 § Lo propio de Lorencia).
@@ -160,19 +160,19 @@ inline constexpr std::int16_t Waterspout = 0x69;
 // (rand() % 32 − 16, −20 or −80, rand() % 32 − 16) from the bone. MuRet does not have the game's particles
 // (0x743a198): it cuts at the first one (0x6030c7) after its two rand(). Without a credited ftol of the clock, it cuts
 // at 0x60301e with the light already at 1, without touching the V or taking a rand().
-[[nodiscard]] Core::Expected<void, std::string> StepTheWaterspoutFrame(Kernel::WorldObject& object,
-                                                                       Crt::CrtRandom& random, float worldClock);
+[[nodiscard]] GAME_API Core::Expected<void, std::string>
+StepTheWaterspoutFrame(Kernel::WorldObject& object, Crt::CrtRandom& random, float worldClock);
 
 // An object's 16 × 16 cell sector, 0 to 15: the one 0x606660 gave it with the file position times 0.000625f, the
 // unrounded product (the x87) and ftol's low dword. Outside the grid, 0x606660 does not create it; with a NaN, the
 // sector is 0 (Q-C186).
-[[nodiscard]] int SectorX(const Kernel::WorldObject& object);
-[[nodiscard]] int SectorY(const Kernel::WorldObject& object);
+[[nodiscard]] GAME_API int SectorX(const Kernel::WorldObject& object);
+[[nodiscard]] GAME_API int SectorY(const Kernel::WorldObject& object);
 // A coordinate's sector, as 0x606660 computes it (0 to 15, or −1): for an object that does not come from a .obj, like
 // the logo.
 [[nodiscard]] int SectorOf(float coordinate);
 
 // 0x6046a0's draw order: the sectors by x and then by y (0x7d325d0 + (x · 16 + y) · 0x10) and, in each one, the order
 // in which they were created. Returns indices into `objects`.
-[[nodiscard]] std::vector<std::size_t> DrawOrder(std::span<const Kernel::WorldObject> objects);
+[[nodiscard]] GAME_API std::vector<std::size_t> DrawOrder(std::span<const Kernel::WorldObject> objects);
 } // namespace Client::WorldObjects

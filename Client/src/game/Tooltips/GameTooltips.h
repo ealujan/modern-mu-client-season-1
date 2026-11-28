@@ -1,6 +1,7 @@
 #pragma once
 
 #include "Core/Expected.h"
+#include "GameApi.h"
 #include "Tables/TextTable.h"
 
 #include <cstdint>
@@ -32,25 +33,25 @@ struct TooltipLines;
 //     (Render::Text::CenterInBox) and 3 puts it against the right edge; one with '\n' or " " only moves down half a
 //     line or one, without drawing.
 // Each line moves down (cy / ry) · 1.1. It ends with the color white and no blending. Modes other than 1, 2 or 3 cut.
-[[nodiscard]] Core::Expected<void, std::string> DrawTheTooltipBox(Ui::GameHudContext& context, std::int32_t x,
-                                                                  std::int32_t y, std::int32_t count,
-                                                                  std::int32_t widthOverride, std::int32_t textMode,
-                                                                  std::int32_t frame);
+[[nodiscard]] GAME_API Core::Expected<void, std::string> DrawTheTooltipBox(Ui::GameHudContext& context, std::int32_t x,
+                                                                           std::int32_t y, std::int32_t count,
+                                                                           std::int32_t widthOverride,
+                                                                           std::int32_t textMode, std::int32_t frame);
 
 // 0x40d530(line, option, value): a set's option with its value (the low byte) in its Text.bmd format text: 950 +
 // option up to 6, 632 for 7, 949 + option from 8 to 0x14, 970, 984 and 983 for 0x15 to 0x17 and 947 + option from 0x18
 // to 0x23. With another, the line stays as it was.
-[[nodiscard]] Core::Expected<void, std::string> WriteTheSetOption(const Tables::TextTable* texts, std::string& line,
-                                                                  std::uint8_t option, std::uint8_t value);
+[[nodiscard]] GAME_API Core::Expected<void, std::string>
+WriteTheSetOption(const Tables::TextTable* texts, std::string& line, std::uint8_t option, std::uint8_t value);
 
 // 0x5f7bc0: no blending and 0x77f3b66 at 0; a non-zero repair mode (0x78abb0c) becomes 1. With an item under the mouse
 // (0x78abaa8), with the own record open around it, 0x5b8150 (repairing, with the mouse over the inventory) or
 // 0x5b2aa0; with the bar's skill (0x6c9320), 0x5b90b0; with the inventory open, the set window (0x40e850). The bodies
 // MuRet does not have cut with their address.
-[[nodiscard]] Core::Expected<void, std::string> DrawTheTooltips(Ui::GameHudContext& context);
+[[nodiscard]] GAME_API Core::Expected<void, std::string> DrawTheTooltips(Ui::GameHudContext& context);
 
 // 0x40eca0: with +0x9305, the label of set +0x9305 − 1 of ItemSetOption.bmd at the top left: its name (with 1089 and
 // 159) in gold and each option of its pairs, its two extras and the full set's five in blue. An unused set (+0x3c at
 // 0xff) turns it off.
-[[nodiscard]] Core::Expected<void, std::string> DrawTheSetLabel(Ui::GameHudContext& context);
+[[nodiscard]] GAME_API Core::Expected<void, std::string> DrawTheSetLabel(Ui::GameHudContext& context);
 } // namespace Client::Tooltips

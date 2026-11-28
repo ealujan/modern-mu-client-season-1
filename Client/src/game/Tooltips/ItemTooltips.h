@@ -1,6 +1,7 @@
 #pragma once
 
 #include "Core/Expected.h"
+#include "GameApi.h"
 #include "Kernel/ItemState.h"
 
 #include <cstdint>
@@ -32,8 +33,8 @@ struct ItemTooltipContext
 
 // 0x5b2aa0(x, y, item, grid): with 0x1a04 and 0x1a05, the pets' one (0x422990, Tooltips/PetTooltip.h) and nothing
 // else.
-[[nodiscard]] Core::Expected<void, std::string> DrawTheItemTooltip(const ItemTooltipContext& context);
+[[nodiscard]] GAME_API Core::Expected<void, std::string> DrawTheItemTooltip(const ItemTooltipContext& context);
 
 // 0x5b8150(x, y, item, grid): with the repair mode, the name, the durability and the repair price.
-[[nodiscard]] Core::Expected<void, std::string> DrawTheRepairTooltip(const ItemTooltipContext& context);
+[[nodiscard]] GAME_API Core::Expected<void, std::string> DrawTheRepairTooltip(const ItemTooltipContext& context);
 } // namespace Client::Tooltips

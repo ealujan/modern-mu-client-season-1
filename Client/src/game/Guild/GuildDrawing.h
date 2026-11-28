@@ -1,6 +1,7 @@
 #pragma once
 
 #include "Core/Expected.h"
+#include "GameApi.h"
 
 #include <string>
 
@@ -26,10 +27,11 @@ namespace Client::Guild
 // name (0x5542f0) at (_ftol(x) + 30, 19). An empty text is not drawn, but it is measured (0x77f31b8). The second score
 // (0x576796f, F3 23 of 0x4d9f00) runs after, independent of the war and the hero's guild; it looks up both current
 // names in 0..1998 and uses the same score counters.
-[[nodiscard]] Core::Expected<void, std::string> DrawTheWarScore(Ui::GameHudContext& context, Ui::PanelRegistry& panels);
+[[nodiscard]] GAME_API Core::Expected<void, std::string> DrawTheWarScore(Ui::GameHudContext& context,
+                                                                         Ui::PanelRegistry& panels);
 
 // 0x5a7eb0, after the HUD even when hidden (0x637668): the event clock and the F3 24 outcome.
-[[nodiscard]] Core::Expected<void, std::string> DrawTheEventTimeAndOutcome(Ui::GameHudContext& context);
+[[nodiscard]] GAME_API Core::Expected<void, std::string> DrawTheEventTimeAndOutcome(Ui::GameHudContext& context);
 
 // 0x660830, open: with 0x6602b0's own drawing (+0xc), only that (DrawTheGuildPositions). Otherwise, 0x6576a0's box
 // (0x620c10, glColor4f(1, 1, 1, 0.8), Message_box2 (0xfc) of 213 × 5 at (214, y), a row of Message_box1 (0xfb) of
@@ -38,8 +40,8 @@ namespace Client::Guild
 // and 0; each row at (0x140 − width / 2, y + 0x14 + 15 · i) with 0x5542f0, which neither draws an empty one nor
 // measures; and the buttons (0x45a9d0 and 0x45b2e0) at y + 9: Accept at 0x127, or Yes and No, or Confirm and Cancel
 // at 0x104 and 0x14a. The text field (0x10) and the clock (8) stop: no MuRet dialog opens them (P-C285). No rand().
-[[nodiscard]] Core::Expected<void, std::string> DrawThePanelDialog(Ui::GameHudContext& context,
-                                                                   Ui::PanelDialogState& dialog);
+[[nodiscard]] GAME_API Core::Expected<void, std::string> DrawThePanelDialog(Ui::GameHudContext& context,
+                                                                            Ui::PanelDialogState& dialog);
 
 // 0x64f1c0, the drawing of the positions window (+0xc of the panels' dialog, instead of everything): 0x6576a0's box,
 // 0x96 high, with its corner (0xd6, 0x37) in 0x7d536d0 and 0x7d536d4 for the step; 0x620a00(1); 0x471520's two

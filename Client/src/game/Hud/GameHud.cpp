@@ -1531,7 +1531,7 @@ Core::Expected<void, std::string> DrawTheMainBar(Frame& frame)
     // 0x78793c8 builds and 0x5af090 draws, the tooltip one of milestone 4; it only draws, but the icons that follow
     // come out with the blend and color it leaves (P-C63). 0x5a9ddb: 0x4a5120, the friends and letters icons of the old
     // UI (CL9 milestone 10), with the window list (the projection's copy in an intermediate drawing).
-    Messenger::DrawTheFriendBarIcons(
+    Ui::DrawTheFriendBarIcons(
         frame.context.oldWindows != nullptr ? *frame.context.oldWindows : frame.runtime.oldWindows, sprites);
     // 0x5a9de6: 0x40a5b0, the commands button.
     if (MouseIn(frame, 6, 435, 59, 454))

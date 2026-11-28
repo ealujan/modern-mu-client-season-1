@@ -1,6 +1,7 @@
 #pragma once
 #include "Core/Expected.h"
 #include "Data/Textures/TextureSet.h"
+#include "GameApi.h"
 #include "Models/ModelTextureSlots.h"
 #include "Render/TextureSlot.h"
 #include "Models/TextureMetadata.h"
@@ -20,7 +21,7 @@ class IModelLibrary;
 namespace Client::Assets
 {
 // The durable physical record of 0x60d550/0x63c150. The cursor can go back; the names stay alive.
-class ModelTextureTable final
+class GAME_API ModelTextureTable final
 {
 public:
     void Bind(Render::ITextureStore& store);

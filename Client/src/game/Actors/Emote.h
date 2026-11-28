@@ -2,6 +2,7 @@
 
 #include "Core/Expected.h"
 #include "Actors/ActionSend.h"
+#include "GameApi.h"
 
 #include <cstdint>
 #include <string>
@@ -45,11 +46,11 @@ struct EmoteContext
 // (with an elf, +0x1d4 & 7 == 2, the next one, except from 0xb7 to 0xc0) and sends the action's C1 18; otherwise,
 // nothing. Returns whether it acted. Its callers (0x576eb0 and the guild war: 0x4d8260 and 0x4d8870) pass the same
 // character twice, the class's and the action's; MuRet receives it once.
-[[nodiscard]] Core::Expected<bool, std::string> PlayTheEmote(Kernel::ActorState& actor, EmoteCase emote,
-                                                             const EmoteContext& context);
+[[nodiscard]] GAME_API Core::Expected<bool, std::string> PlayTheEmote(Kernel::ActorState& actor, EmoteCase emote,
+                                                                      const EmoteContext& context);
 
 // A case of 0x576eb0 (0x57ca85 and the others): 0x576a60 with the hero and then, whether it acted or not, its own
 // C1 18 with the case's action. With the hero standing two equal C1 18 go out (Q-C776); walking, striking or in
 // another action, only the case's, and the hero is not animated.
-[[nodiscard]] Core::Expected<void, std::string> DoTheEmote(EmoteCase emote, const EmoteContext& context);
+[[nodiscard]] GAME_API Core::Expected<void, std::string> DoTheEmote(EmoteCase emote, const EmoteContext& context);
 } // namespace Client::Actors

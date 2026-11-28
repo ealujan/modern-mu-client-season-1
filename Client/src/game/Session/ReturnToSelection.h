@@ -1,6 +1,7 @@
 #pragma once
 
 #include "Core/Expected.h"
+#include "GameApi.h"
 
 #include <string>
 
@@ -24,7 +25,8 @@ namespace Client::Scenes
 // globales que MuRet no tiene (06, la tabla de "La vuelta a la selección"). Antes devuelve el ítem del
 // cursor (0x5be150); una dependencia ausente conserva el prefijo y devuelve su error. El terreno,
 // el pasto, el héroe publicado (0x743a170) y su lugar quedan.
-[[nodiscard]] Core::Expected<void, std::string> ApplyReturnToSelection(const Kernel::WorldEntryResources& resources);
+[[nodiscard]] GAME_API Core::Expected<void, std::string>
+ApplyReturnToSelection(const Kernel::WorldEntryResources& resources);
 
 // Las dos fases alrededor del F3 00: el sink aplica el prefijo y, después del envío, la terminación.
 [[nodiscard]] Core::Expected<void, std::string> PrepareReturnToSelection(const Kernel::WorldEntryResources& resources);

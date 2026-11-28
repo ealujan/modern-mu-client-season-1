@@ -79,7 +79,7 @@ protected:
         ASSERT_TRUE(loadedModels.HasValue()) << loadedModels.Error();
         m_applier.emplace(Resources());
         m_online.eventSink.onCharacter =
-            [this](const Client::App::CharacterEvent& event, const Client::App::ServerSession& session)
+            [this](const Client::FrontEnd::CharacterEvent& event, const Client::App::ServerSession& session)
         { return m_applier->ApplyCharacter(event, session); };
         m_online.eventSink.onWorld = [this](const Client::App::WorldEvent& event, Client::App::ServerSession& session)
         { return m_applier->ApplyWorld(event, session); };

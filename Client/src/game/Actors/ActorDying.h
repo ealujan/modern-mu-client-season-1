@@ -1,6 +1,7 @@
 #pragma once
 
 #include "Core/Expected.h"
+#include "GameApi.h"
 #include "Kernel/SceneId.h"
 #include "Audio/SoundId.h"
 
@@ -50,8 +51,8 @@ struct ActorDyingContext
 // Then the push flight: in Blood Castle (11 to 17) with +0x1a1, 0x4fb2b0; with skill 0x28 or 0x3b (outside the
 // castles), before step 15, 0x51fd20. The 0x607 bubbles of map 7 in scene 5 (four, with three rand() each). In Chaos
 // Castle it completes 0x51fe10; skill 0x28, up to step 30, releases ten 0x5ac/5 (two rand() each: bone and scale).
-[[nodiscard]] Core::Expected<void, std::string> StepActorDying(Kernel::ActorState& actor, std::size_t slot,
-                                                               const ActorDyingContext& context);
+[[nodiscard]] GAME_API Core::Expected<void, std::string> StepActorDying(Kernel::ActorState& actor, std::size_t slot,
+                                                                        const ActorDyingContext& context);
 
 // 0x4fb2b0(c, o): the flight of one who dies in a castle: (0, +0xd0, 0) turned by +0x1a4 (0x5fc8f0 and 0x5fcbd0)
 // from +0x1b0, +0xd0 plus +0xcc, +0xe4 plus +0xd8, +0xd8 minus +0xd4, the X angle minus 5 and the Z at +0x1b8 + +0xe4.

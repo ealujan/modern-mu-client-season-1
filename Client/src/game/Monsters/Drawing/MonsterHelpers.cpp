@@ -613,12 +613,12 @@ Result DrawThe1a6(MonsterHelperPass& pass)
         constexpr std::int16_t ThrownStone = 0x12e;
         constexpr std::int32_t ThrownSubtype = 3;
         if (pass.originalFrame)
-            static_cast<void>(CastleSiege::CreateSiegeVertexEffect({.type = ThrownStone,
-                                                                    .position = *stonePoint,
-                                                                    .angles = stoneAngles,
-                                                                    .light = PoisonLight,
-                                                                    .subtype = ThrownSubtype},
-                                                                   pass.world.Map().effects, pass.random));
+            static_cast<void>(Effects::CreateSiegeVertexEffect({.type = ThrownStone,
+                                                                .position = *stonePoint,
+                                                                .angles = stoneAngles,
+                                                                .light = PoisonLight,
+                                                                .subtype = ThrownSubtype},
+                                                               pass.world.Map().effects, pass.random));
     }
     // 0x44239f..0x4425b8: in action 4 with the frame from 3.5 to 4.2 (0x6b8bcc), with +4 at 0, +4 = 1 and 0x1fc plus
     // rand() % 2; then, at each hand, the point with the object's z (0x44249d and 0x442579) and rand() % 32 + 50 times

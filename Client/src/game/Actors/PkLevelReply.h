@@ -1,6 +1,7 @@
 #pragma once
 
 #include "Core/Expected.h"
+#include "GameApi.h"
 #include "Protocol/Player/PkLevel.h"
 #include "Kernel/WorldEntryResources.h"
 
@@ -15,6 +16,6 @@ namespace Client::Actors
 // and 488 with 3, in type 1; 489 with 4, and "%s %d%s" (0x6c843c and 0x6c8444) with 490, 1 or 2 and 491 with 5 and
 // 6, in type 2. That sprintf goes to a 0x20-byte stack buffer: if it does not fit, it stops. A text that is not there
 // stops.
-[[nodiscard]] Core::Expected<void, std::string> ApplyPkLevel(const Protocol::Player::PkLevel& packet,
-                                                             const Kernel::WorldEntryResources& resources);
+[[nodiscard]] GAME_API Core::Expected<void, std::string> ApplyPkLevel(const Protocol::Player::PkLevel& packet,
+                                                                      const Kernel::WorldEntryResources& resources);
 } // namespace Client::Actors

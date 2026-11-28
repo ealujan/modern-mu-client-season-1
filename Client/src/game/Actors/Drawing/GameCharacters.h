@@ -3,6 +3,7 @@
 #include "Core/Expected.h"
 #include "Core/IClock.h"
 #include "Data/Terrain/TerrainGrid.h"
+#include "GameApi.h"
 #include "Models/Animation.h"
 #include "Math/HalfLifeMath.h"
 #include "Models/Pose.h"
@@ -150,16 +151,16 @@ struct GameCharacterPass
 // GameCharacterPass::faunaModels. What is not ported yet stops with its address: the cases by +0x376 and by type, those
 // of 0x509340 with joints or particles and what the effects create. Between original frames, what hangs and the effects
 // are drawn on a copy of the character and of the rand(): nothing advances or is spent.
-[[nodiscard]] Core::Expected<void, std::string> DrawGameCharacters(Render::ModelBatch& batch,
-                                                                   const Models::IModelLibrary& models,
-                                                                   Kernel::WorldState& world,
-                                                                   const GameCharacterPass& pass);
+[[nodiscard]] GAME_API Core::Expected<void, std::string> DrawGameCharacters(Render::ModelBatch& batch,
+                                                                            const Models::IModelLibrary& models,
+                                                                            Kernel::WorldState& world,
+                                                                            const GameCharacterPass& pass);
 
 // 0x50ba30(character, character, 0) with a character outside the pool, the cards' portrait one (0x4959d5): the same as
 // DrawGameCharacters with a slot, without an outline, with `cloth` as the cloth, without being the hero and with
 // ActorPoolSize as the owner of what it creates. With its +0x3e4, without the shadow or 0x505820. `originalFrame` as in
 // DrawGameCharacters.
-[[nodiscard]] Core::Expected<void, std::string>
+[[nodiscard]] GAME_API Core::Expected<void, std::string>
 DrawCharacterOutsideThePool(Render::ModelBatch& batch, const Models::IModelLibrary& models, Kernel::WorldState& world,
                             Kernel::ActorState& actor, CharacterCloth& cloth, const GameCharacterPass& pass,
                             bool originalFrame);
@@ -173,14 +174,14 @@ DrawCharacterOutsideThePool(Render::ModelBatch& batch, const Models::IModelLibra
 // `scan` is what 0x505820 returned in this draw. It reads from `pass` the global flow (clothWorld), the global pose
 // buffer, the sprites, the joints, the particles, the effects, the items and, for the raven, the dynamic light, the
 // terrain and its fixed height. Between original frames, on a copy of the character and of the rand().
-[[nodiscard]] Core::Expected<void, std::string>
+[[nodiscard]] GAME_API Core::Expected<void, std::string>
 DrawCharacterTail(Render::ModelBatch& batch, const Models::IModelLibrary& models, Kernel::WorldState& world,
                   Kernel::ActorState& actor, std::size_t slot, const DrawnCharacter& character,
                   const GameCharacterPass& pass, const FullSetScan& scan, bool originalFrame);
 
 // 0x50ba9e..0x50bae0: the +0x376 that 0x50ba30 sends to the cloth on the mesh (0x50bae7, the table of 0x510adc over
 // 0x510ad4): 0x59, 0x5f, 0x70, 0x76, 0x7c, 0x82 and 0x8f. With any type, the 0x20a too.
-[[nodiscard]] bool WearsClothOnTheMesh(std::uint16_t monster);
+[[nodiscard]] GAME_API bool WearsClothOnTheMesh(std::uint16_t monster);
 
 // 0x50bf45..0x50c904: what 0x50ba30 adds to the body by the +0x376, with any type (the 0x20a too): the shine passes of
 // 0x50c671 (0x26, 0x2b, 0x34, 0x3b, 0x43 and 0x4e to 0x53), the sprites and particles of the 0x45 (0x50bf98), the 0x46
@@ -189,14 +190,14 @@ DrawCharacterTail(Render::ModelBatch& batch, const Models::IModelLibrary& models
 // 0x86 (0x50c83b) and the shine of the 0x87 (0x50c8ce). With one of them, it stops with its address. A monster's draw
 // (Monsters::Drawing::DrawGameMonster) draws the ported ones before and calls this with the others; the 0x20a's path
 // stops with all of them.
-[[nodiscard]] Core::Expected<void, std::string> CheckMonsterDecorations(std::uint16_t monster);
+[[nodiscard]] GAME_API Core::Expected<void, std::string> CheckMonsterDecorations(std::uint16_t monster);
 
 // 0x50db57..0x50dc58 without its rand(): the light of what hangs (+0x3b4). With +0x375 from 6, (1, 0.1, 0.1).
 // Otherwise the terrain's (that of 0x50cc55, or 0.4 in scene 4) plus its own (+0xf4), and in Blood Castle (maps 10 to
 // 17: map − 9 between 1 and 8) with the +0x376 in 0x56..0x59, 0x5c..0x5f, 0x73..0x76, 0x79..0x7c, 0x7f..0x82 or
 // 0x8a..0x8f, if (map − 9) / 3 (signed) is not 0, (that quotient · 0.5, 0.1, 0.1).
-[[nodiscard]] glm::vec3 HangingLightOf(const Kernel::ActorState& actor, const glm::vec3& terrainLight,
-                                       std::int32_t map);
+[[nodiscard]] GAME_API glm::vec3 HangingLightOf(const Kernel::ActorState& actor, const glm::vec3& terrainLight,
+                                                std::int32_t map);
 
 // The shadow's floor in 0x50ba30: 0x50bc77..0x50bcbd with a player (the 0x20a, after its shadow's guards and before
 // 0x60cf70 at 0x50bcec) and 0x50be15..0x50be52 with a monster or an NPC. In Blood Castle (maps 0xb to 0x11), with
@@ -224,12 +225,11 @@ inline constexpr std::uint8_t UndrawnHeroControlBit = 0x04;
 // earlier ones already looked at. At the end, 0x42da60 (FinishTheCastleFrame): 0x7239dc and 0x7239e0 at 0 and, with
 // 0x7239d9 at 0 (only the 277 of map 30 sets it to 1, 0x42db10), Pathfinding::OpenTheGates on `walls` (Q-C276); then
 // 0x7239d9 at 0. Without `runtime`, as with the three at 0.
-[[nodiscard]] Core::Expected<void, std::string> DrawGameCharacters(std::span<Kernel::ActorState> actors,
-                                                                   std::size_t hero,
-                                                                   Data::Terrain::TerrainLayer<std::uint16_t>& walls,
-                                                                   Kernel::WorldRuntime* runtime = nullptr,
-                                                                   std::span<ActorPickingBox> pickingBoxes = {});
+[[nodiscard]] GAME_API Core::Expected<void, std::string>
+DrawGameCharacters(std::span<Kernel::ActorState> actors, std::size_t hero,
+                   Data::Terrain::TerrainLayer<std::uint16_t>& walls, Kernel::WorldRuntime* runtime = nullptr,
+                   std::span<ActorPickingBox> pickingBoxes = {});
 
 // 0x42da60, at the end of 0x510d00.
-void FinishTheCastleFrame(Kernel::WorldRuntime* runtime, Data::Terrain::TerrainLayer<std::uint16_t>& walls);
+GAME_API void FinishTheCastleFrame(Kernel::WorldRuntime* runtime, Data::Terrain::TerrainLayer<std::uint16_t>& walls);
 } // namespace Client::Actors::Drawing

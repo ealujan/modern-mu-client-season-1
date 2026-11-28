@@ -3,6 +3,7 @@
 #include "Core/Expected.h"
 #include "Data/DataError.h"
 #include "Data/Tables/RecordTable.h"
+#include "GameApi.h"
 
 #include <cstddef>
 #include <span>
@@ -24,5 +25,5 @@ using GateTable = Data::Tables::RecordTable<GateRecordSize>;
 // FileTooShort if `file` is shorter. The original does not check the size: it reads each record over the previous
 // one's buffer, and the missing ones come from what was left there (0054a360-gate-bmd-loader.md §2), a bug fixed here
 // (Q-C24). A longer file's rest is ignored, as in the original.
-Core::Expected<GateTable, Data::DataError> LoadGateTable(std::span<const std::byte> file);
+GAME_API Core::Expected<GateTable, Data::DataError> LoadGateTable(std::span<const std::byte> file);
 } // namespace Client::Tables

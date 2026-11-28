@@ -1,6 +1,7 @@
 #pragma once
 
 #include "Core/Expected.h"
+#include "GameApi.h"
 #include "Network/Packet.h"
 #include "Protocol/Outgoing.h"
 #include "Network/ProtocolError.h"
@@ -37,20 +38,21 @@ struct LoginRequest
 // escribe igual: el original no la manda (0x641bf0 mira el largo de las dos antes de armar el
 // paquete), y eso lo decide la escena de login. Un \0 en el medio se copia como un byte más, y el
 // strcpy del original cortaría ahí: desde un campo de texto no se puede escribir.
-[[nodiscard]] Core::Expected<Outgoing, Network::ProtocolError> WriteLoginRequest(const LoginRequest& request);
+[[nodiscard]] GAME_API Core::Expected<Outgoing, Network::ProtocolError> WriteLoginRequest(const LoginRequest& request);
 
 // El resultado del login que lo acepta.
 inline constexpr std::uint8_t LoginAccepted = 1;
 
 // La respuesta F1 01: C1 05 F1 01 y el resultado. El login que arma el cliente, sin el XOR32, tiene
 // la misma forma (C1 F1 01 y algo detrás) y también se lee: la CL4 los separa por el sentido.
-[[nodiscard]] Core::Expected<std::uint8_t, Network::ProtocolError> ReadLoginResult(const Network::Packet& packet);
+[[nodiscard]] GAME_API Core::Expected<std::uint8_t, Network::ProtocolError>
+ReadLoginResult(const Network::Packet& packet);
 
 // F1 03: C1 06 F1 03 06 00, con el XOR32 y para cifrar. Lo manda el original cuando un C3/C4 que
 // llega tiene el checksum malo (03, "C3/C4"; DecryptPacket con ChecksumMismatch o NotWholeBlocks).
-[[nodiscard]] Outgoing WriteDecryptErrorReport();
+[[nodiscard]] GAME_API Outgoing WriteDecryptErrorReport();
 
 // F1 03: C1 06 F1 03 00 F3, con el XOR32 y para cifrar. Lo manda la respuesta del F3 03 que llega
 // sin cifrar, en vez de entrar al mundo (0x4c396a; 04, "La entrada al mundo").
-[[nodiscard]] Outgoing WriteClearWorldEntryReport();
+[[nodiscard]] GAME_API Outgoing WriteClearWorldEntryReport();
 } // namespace Client::Protocol::Session

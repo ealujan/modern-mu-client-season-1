@@ -110,8 +110,8 @@ protected:
 
     Client::Core::Expected<bool, std::string> OpenFriends()
     {
-        return Client::Messenger::OpenTheFriendsWindow(m_manager, Client::Messenger::FriendsWindowX,
-                                                       Client::Messenger::FriendsWindowY, Globals(), View());
+        return Client::Ui::OpenTheFriendsWindow(m_manager, Client::Ui::FriendsWindowX, Client::Ui::FriendsWindowY,
+                                                Globals(), View());
     }
 
     Client::Core::Expected<std::int32_t, std::string> CreateFriendsDirect()
@@ -120,8 +120,8 @@ protected:
         const OldWindowStepView view = View();
         return Client::Ui::CreateTheOldWindow(m_manager,
                                               OldWindowRequest{.kind = Client::Ui::FriendsCase,
-                                                               .x = Client::Messenger::FriendsWindowX,
-                                                               .y = Client::Messenger::FriendsWindowY,
+                                                               .x = Client::Ui::FriendsWindowX,
+                                                               .y = Client::Ui::FriendsWindowY,
                                                                .data = "amigos",
                                                                .flags = Client::Ui::KeepPlaceFlag},
                                               m_texts, m_measure, &globals, &view);
@@ -274,14 +274,14 @@ TEST_F(FriendWindowsTest, OpeningShowsTheHiddenDropsTheShownAndReopensWhereItWas
 TEST_F(FriendWindowsTest, TheTabCopiesTheModelAndKeepsTheChosenByName)
 {
     ASSERT_TRUE(OpenFriends().HasValue());
-    Client::Messenger::AddAFriend(m_manager.friendModel, "Zorzal", 0, 2);
-    Client::Messenger::AddAFriend(m_manager.friendModel, "Hornero", 0, 0xff);
-    Client::Messenger::RefreshTheFriendTab(m_manager);
+    Client::Ui::AddAFriend(m_manager.friendModel, "Zorzal", 0, 2);
+    Client::Ui::AddAFriend(m_manager.friendModel, "Hornero", 0, 0xff);
+    Client::Ui::RefreshTheFriendTab(m_manager);
     ASSERT_EQ(FriendTab().tab.friends.size(), 2u);
     Client::Ui::SelectInTheList(FriendTab().tab.list, 2, 2);
-    Client::Messenger::AddAFriend(m_manager.friendModel, "Benteveo", 0, 1);
-    Client::Messenger::SortTheFriends(m_manager.friendModel, Client::Messenger::ByNameSort);
-    Client::Messenger::RefreshTheFriendTab(m_manager);
+    Client::Ui::AddAFriend(m_manager.friendModel, "Benteveo", 0, 1);
+    Client::Ui::SortTheFriends(m_manager.friendModel, Client::Ui::ByNameSort);
+    Client::Ui::RefreshTheFriendTab(m_manager);
     ASSERT_EQ(FriendTab().tab.friends.size(), 3u);
     EXPECT_EQ(FriendTab().tab.friends[0].name, "Zorzal");
     EXPECT_EQ(FriendTab().tab.list.selection, 2);
@@ -293,12 +293,12 @@ TEST_F(FriendWindowsTest, TheTabCopiesTheModelAndKeepsTheChosenByName)
 TEST_F(FriendWindowsTest, WithTwoEqualNamesTheRefreshChoosesTheLast)
 {
     ASSERT_TRUE(OpenFriends().HasValue());
-    Client::Messenger::AddAFriend(m_manager.friendModel, "Hornero", 0, 3);
-    Client::Messenger::AddAFriend(m_manager.friendModel, "Tordo", 0, 2);
-    Client::Messenger::AddAFriend(m_manager.friendModel, "Hornero", 0, 1);
-    Client::Messenger::RefreshTheFriendTab(m_manager);
+    Client::Ui::AddAFriend(m_manager.friendModel, "Hornero", 0, 3);
+    Client::Ui::AddAFriend(m_manager.friendModel, "Tordo", 0, 2);
+    Client::Ui::AddAFriend(m_manager.friendModel, "Hornero", 0, 1);
+    Client::Ui::RefreshTheFriendTab(m_manager);
     Client::Ui::SelectInTheList(FriendTab().tab.list, 3, 1);
-    Client::Messenger::RefreshTheFriendTab(m_manager);
+    Client::Ui::RefreshTheFriendTab(m_manager);
     EXPECT_EQ(FriendTab().tab.list.selection, 3);
 }
 
@@ -536,9 +536,9 @@ TEST_F(FriendWindowsTest, DeletingAsksAndSendsTheChosenName)
 {
     ASSERT_TRUE(OpenFriends().HasValue());
     ASSERT_TRUE(Step().HasValue());
-    Client::Messenger::AddAFriend(m_manager.friendModel, "Tordo", 0, 3);
-    Client::Messenger::AddAFriend(m_manager.friendModel, "Hornero", 0, 1);
-    Client::Messenger::RefreshTheFriendTab(m_manager);
+    Client::Ui::AddAFriend(m_manager.friendModel, "Tordo", 0, 3);
+    Client::Ui::AddAFriend(m_manager.friendModel, "Hornero", 0, 1);
+    Client::Ui::RefreshTheFriendTab(m_manager);
     Client::Ui::SelectInTheList(FriendTab().tab.list, 2, 2);
     Client::Ui::PostToTheWindow(m_manager, FriendTab().base.id, Client::Ui::CommandMessage, 2, 0);
     ASSERT_TRUE(Step().HasValue());
@@ -564,9 +564,9 @@ TEST_F(FriendWindowsTest, DeletingAsksAndSendsTheChosenName)
 TEST_F(FriendWindowsTest, TheChatAsksForARoomAndTheLetterNeedsThePortrait)
 {
     ASSERT_TRUE(OpenFriends().HasValue());
-    Client::Messenger::AddAFriend(m_manager.friendModel, "Tordo", 0, 0xff);
-    Client::Messenger::AddAFriend(m_manager.friendModel, "Hornero", 0, 3);
-    Client::Messenger::RefreshTheFriendTab(m_manager);
+    Client::Ui::AddAFriend(m_manager.friendModel, "Tordo", 0, 0xff);
+    Client::Ui::AddAFriend(m_manager.friendModel, "Hornero", 0, 3);
+    Client::Ui::RefreshTheFriendTab(m_manager);
     const auto choose = [this](std::string_view name)
     {
         for (std::size_t at = 0; at < FriendTab().tab.friends.size(); ++at)
@@ -923,9 +923,9 @@ TEST_F(FriendWindowsTest, CopyingTheManagerKeepsRejectedTabsIndependent)
 // 0x48ff30, 0x48fbb0, 0x48fcf0 and 0x48fe60: all the child buttons go through the same destructor 0x45adf0.
 TEST_F(FriendWindowsTest, DestroyingFriendsReleasesAnyOfItsTabsButtons)
 {
-    for (std::size_t tabIndex = 0; tabIndex < Client::Messenger::FriendsTabCount; ++tabIndex)
+    for (std::size_t tabIndex = 0; tabIndex < Client::Ui::FriendsTabCount; ++tabIndex)
     {
-        const std::size_t buttons = tabIndex == Client::Messenger::WindowsTabNumber ? 1u : 4u;
+        const std::size_t buttons = tabIndex == Client::Ui::WindowsTabNumber ? 1u : 4u;
         for (std::size_t buttonIndex = 0; buttonIndex < buttons; ++buttonIndex)
         {
             ASSERT_TRUE(OpenFriends().HasValue());
@@ -953,11 +953,11 @@ TEST_F(FriendWindowsTest, ResettingTheWindowsReleasesTheirHeldButton)
 TEST_F(FriendWindowsTest, MarkingTheListChangesTheTitle)
 {
     ASSERT_TRUE(OpenFriends().HasValue());
-    Client::Messenger::MarkTheFriendList(m_manager, 0, m_texts);
+    Client::Ui::MarkTheFriendList(m_manager, 0, m_texts);
     EXPECT_EQ(m_manager.listReceived, 0);
     EXPECT_EQ(m_manager.titleText, 1066);
     EXPECT_EQ(Friends().frame.title, std::optional<std::string>("t1066"));
-    Client::Messenger::MarkTheFriendList(m_manager, 1, m_texts);
+    Client::Ui::MarkTheFriendList(m_manager, 1, m_texts);
     EXPECT_EQ(Friends().frame.title, std::optional<std::string>("t990"));
 }
 

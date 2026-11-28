@@ -88,7 +88,7 @@ struct GameClientServer
     const Network::IObfuscation& obfuscation;
     Network::ConnectionKeys keys;
     SessionSettings settings{};
-    std::optional<Credentials> autoLogin{};
+    std::optional<FrontEnd::Credentials> autoLogin{};
     std::uint32_t paddingSeed = 0;
     std::optional<ChatRoomSockets> chatRooms{};
 };

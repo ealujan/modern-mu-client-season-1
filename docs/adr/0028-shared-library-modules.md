@@ -168,6 +168,21 @@ loses the only guard that keeps SDL in one place.
 - **Who links `Platform` sees SDL's headers and does not link SDL.** `Platform`'s headers name SDL's types, so it
   passes on `SDL3::Headers`; a binary that calls SDL itself (the executable, the backends' tests) links `SDL3::SDL3`.
 
+## What building the game's library changed (AR4 Task 41, 2026-11-28)
+
+- **`Game` is one library** (`Game.dll`, `libGame.so`) with all of `src/game/`, and links only `Engine`. `ClientLib`
+  keeps the app, static, and the executable links both.
+- **The macro follows the linker, as in Task 8.** The same script read the build's objects: 2,129 symbols the game
+  defines and another binary asks for, virtual tables and type information included. `GAME_API` marks them on 84
+  classes, 4 specializations of `Session::Detail::RoutedPart` and 1,436 free functions, in 483 of the 645 headers.
+  Nothing goes the other way: the game asks for no symbol that only the app or a test defines.
+- **Every exported class defines its special members.** A probe asked GCC for the members MSVC defines in each of the
+  84 classes, and none fails. The 4 specializations hold only static functions.
+- **A test links what its includes reach.** Of the 776 test executables, 147 link only the engine, 602 link `Game`
+  and `GameTestSupport` without the app, and 27 link `ClientLib` too.
+- **`/bigobj` on MSVC for `Game`,** with its own precompiled header, because `Session/ServerSession.cpp` passes an
+  object's section limit. `ClientLib` keeps the one it had with the game, never measured without it.
+
 ## Open questions
 
 1. **One test executable per file, or fewer?** Asked since 2026-11-02. Today there are 756, one per file; one per

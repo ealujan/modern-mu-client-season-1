@@ -1,5 +1,7 @@
 #pragma once
 
+#include "GameApi.h"
+
 #include <array>
 #include <cstddef>
 #include <cstdint>
@@ -20,5 +22,5 @@ struct KalimaWaveState
 // The caller puts the 512 KiB of planes straight on the heap, with a single owner during the step. Accepts every
 // DWORD pattern; updates the selected interior from the opposite plane. Keeps source, edges and selector. Does not
 // allocate memory or adapt raw native selectors.
-void UpdateKalimaWaves(KalimaWaveState& state);
+GAME_API void UpdateKalimaWaves(KalimaWaveState& state);
 } // namespace Client::MapScripts::Kalima

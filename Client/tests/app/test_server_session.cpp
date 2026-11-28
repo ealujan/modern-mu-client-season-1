@@ -97,11 +97,6 @@
 // SameBytesWithoutValues because no message carries its bytes. A "frame" is a FakeClock Advance and a Poll (CL4.5).
 namespace
 {
-using Client::App::CharacterCreated;
-using Client::App::CharacterDeleted;
-using Client::App::CharacterEvent;
-using Client::App::CharacterListReceived;
-using Client::App::Credentials;
 using Client::App::GameLoop;
 using Client::App::KeepaliveSpeeds;
 using Client::App::ReplyTimeout;
@@ -113,6 +108,11 @@ using Client::Core::LogLevel;
 using Client::Crypto::CipherBlockSize;
 using Client::Crypto::EncryptBlock;
 using Client::Crypto::PlainBlockSize;
+using Client::FrontEnd::CharacterCreated;
+using Client::FrontEnd::CharacterDeleted;
+using Client::FrontEnd::CharacterEvent;
+using Client::FrontEnd::CharacterListReceived;
+using Client::FrontEnd::Credentials;
 using Client::Input::InputState;
 using Client::Kernel::PacingMode;
 using Client::Kernel::SceneId;

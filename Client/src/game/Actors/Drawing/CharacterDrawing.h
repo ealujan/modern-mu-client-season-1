@@ -3,6 +3,7 @@
 #include "Core/IClock.h"
 #include "Core/Expected.h"
 #include "Crt/CrtRandom.h"
+#include "GameApi.h"
 #include "Kernel/CharacterAppearance.h"
 #include "Render/ModelBatch.h"
 #include "Models/Animation.h"
@@ -151,7 +152,8 @@ inline constexpr Render::TextureSlot MetalTextureSlot{0x620};
 
 // The slot a mesh uses: the skin's (0x12e) goes to 0x12e + the skin, the hair's (0x137) to 0x12f + the skin, and the
 // hidden one (0x12d) is not drawn (06 § El modelo en el binario).
-[[nodiscard]] std::optional<Render::TextureSlot> MeshSlotOf(Render::TextureSlot assigned, std::uint8_t characterClass);
+[[nodiscard]] GAME_API std::optional<Render::TextureSlot> MeshSlotOf(Render::TextureSlot assigned,
+                                                                     std::uint8_t characterClass);
 
 // 0x50ba30: the body posed with `body` and the head; the shadow; the five parts from the boots to the helmet and the
 // head; the back, the wings and the pet that is drawn (Q-C98); and the hands. Each model goes pass by pass
@@ -166,8 +168,9 @@ inline constexpr Render::TextureSlot MetalTextureSlot{0x620};
 // masked helmets with each one's MaskHelmMale. The per-model cases of 0x60b3d0 a character reaches: the mesh some items
 // hide in their passes, Spear10's chrome first and the set that fades mesh by mesh. The bolts of the left hand or the
 // arrows of the right go on the back, from the wings' bone.
-void DrawCharacter(Render::ModelBatch& batch, const Models::IModelLibrary& models, const DrawnCharacter& character,
-                   Core::Duration frameClock, CharacterDrawPass pass = CharacterDrawPass::All);
+GAME_API void DrawCharacter(Render::ModelBatch& batch, const Models::IModelLibrary& models,
+                            const DrawnCharacter& character, Core::Duration frameClock,
+                            CharacterDrawPass pass = CharacterDrawPass::All);
 
 // The shadow guards of 0x50ba30 (0x50bc05..0x50bc71: castsShadow and, outside the safe zone, without the ridden pets):
 // with them, in Blood Castle the one that dies pushed goes down to the terrain (0x50bc77..0x50bcbd) and 0x50bcec calls
@@ -190,12 +193,12 @@ inline constexpr std::uint16_t ChaosCastleBodyModel = 0x1f7;
 
 // The body bones of `character` as DrawCharacter poses them (0x4eb860 with the head): the character's own buffer,
 // +0x120. Without the 0x20a skeleton or if the pose fails, empty.
-[[nodiscard]] std::vector<Math::BoneTransform> PoseCharacterBody(const Models::IModelLibrary& models,
-                                                                 const DrawnCharacter& character);
+[[nodiscard]] GAME_API std::vector<Math::BoneTransform> PoseCharacterBody(const Models::IModelLibrary& models,
+                                                                          const DrawnCharacter& character);
 
 // How many rand() 0x607b60 draws when building the object of what hangs with type `model`: one with Sword15 (0x220) and
 // Staff08 (0xc19), two with Staff06 (0xc17) and Shield15 (0xe20), and none with the others.
-[[nodiscard]] std::size_t HangingRandomCount(std::uint16_t model);
+[[nodiscard]] GAME_API std::size_t HangingRandomCount(std::uint16_t model);
 
 // A world object (0x606660): the model, its animation (+0x111 to +0x118), where it goes, what it passes to RenderBody
 // and the model's color (+0x48..+0x50, the one 0x5ffce0 sets before posing).
@@ -224,8 +227,8 @@ struct DrawnObject
 // hidden mesh. With the alpha below 0.99 each mesh goes with the normal blend and that alpha (0x4ecc30); with the
 // per-vertex light, each corner goes with the color by the light of its normal (Models::NormalLight), except the
 // blendMesh's. A model the library does not have is not drawn.
-void DrawObject(Render::ModelBatch& batch, const Models::IModelLibrary& models, const DrawnObject& object,
-                Core::Duration frameClock);
+GAME_API void DrawObject(Render::ModelBatch& batch, const Models::IModelLibrary& models, const DrawnObject& object,
+                         Core::Duration frameClock);
 
 // RenderBody(2, …, `texture`) (0x4ef0c0) with a world object: DrawObject's base pass with `texture` forced on each
 // mesh, which has three components (like Chrome01): opaque, or with the normal blend and the alpha below 0.99, or
@@ -243,14 +246,14 @@ void DrawObjectFromMeshes(Render::ModelBatch& batch, const Models::IModelLibrary
 // order, with its scale and its position; also those without texture, which 0x4eff40 does not look at. A mesh with
 // indices out of range is left empty. Without the model, none. `boneScale` is the 0x6c881c that 0x5ffdf0 leaves by its
 // mode: 1, or 1.2 with 2 and 1.4 with 3 (0x5fff82..0x5fffaf, Models::SkinMeshAroundBones).
-[[nodiscard]] std::vector<Models::SkinnedMesh> SkinObjectMeshes(const Models::IModelLibrary& models,
-                                                                const DrawnObject& object,
-                                                                std::span<const Math::BoneTransform> bones,
-                                                                float boneScale = 1.0f);
+[[nodiscard]] GAME_API std::vector<Models::SkinnedMesh> SkinObjectMeshes(const Models::IModelLibrary& models,
+                                                                         const DrawnObject& object,
+                                                                         std::span<const Math::BoneTransform> bones,
+                                                                         float boneScale = 1.0f);
 
 // SkinObjectMeshes into `buffers`, which keep their capacity from one model to the next: the meshes are valid until the
 // next use of `buffers`.
-[[nodiscard]] std::span<Models::SkinnedMesh>
+[[nodiscard]] GAME_API std::span<Models::SkinnedMesh>
 SkinObjectMeshesInto(Models::SkinnedMeshes& buffers, const Models::IModelLibrary& models, const DrawnObject& object,
                      std::span<const Math::BoneTransform> bones, float boneScale = 1.0f);
 
@@ -299,8 +302,9 @@ void DrawObjectOutlineOfTheFirstMesh(Render::ModelBatch& batch, const Models::IM
 // 0x4eff40(+0x64, +0x58, −1, −1): without the hidden mesh, those without triangles and those with the blendMesh's
 // texture (+2 of the mesh), each vertex flattened from the object's position (model+0x6c..+0x74, which 0x60cf70 copied)
 // with the map's spread. The caller checks +0x1bc, +0x78 & 0x4000 and +0x92 (0x60b46f..0x60b49f).
-void DrawObjectShadow(Render::ModelBatch& batch, const Models::IModelLibrary& models, const DrawnObject& object,
-                      std::span<const Models::SkinnedMesh> meshes, std::int32_t map);
+GAME_API void DrawObjectShadow(Render::ModelBatch& batch, const Models::IModelLibrary& models,
+                               const DrawnObject& object, std::span<const Models::SkinnedMesh> meshes,
+                               std::int32_t map);
 
 struct ItemSpecialDrawContext;
 // Globals of 0x60b3d0 lent by the frame's owner and its projected scratch.
@@ -323,7 +327,7 @@ struct ItemDrawContext
 };
 
 // 0x60b3d0: body and options on the bones and meshes the caller published, without posing again.
-[[nodiscard]] Core::Expected<void, std::string>
+[[nodiscard]] GAME_API Core::Expected<void, std::string>
 DrawItemFromMeshes(Render::ModelBatch& batch, const Models::IModelLibrary& models, const DrawnObject& object,
                    Core::Duration frameClock, std::span<const Models::SkinnedMesh> meshes, std::uint8_t level,
                    std::uint8_t excellent, std::uint8_t ancient, const ItemDrawContext& context = {});
@@ -350,7 +354,7 @@ void SkinTheDrawnObject(const Models::IModelLibrary& models, const DrawnObject& 
 // to the floor with spread 2000 (0x4ed6f6, Kalima); it does not stand for the siege's spread 2500. 0x400 without 0x20
 // is the wave of 0x4ed775: each corner shifted by its turned normal by sin((931 · vertex + ftol(T)) · 0.007f) · 28,
 // with T the world clock (`worldClock`, 0x5767b88); without it, it stops.
-[[nodiscard]] Core::Expected<void, std::string>
+[[nodiscard]] GAME_API Core::Expected<void, std::string>
 DrawItemMeshPass(Render::ModelBatch& batch, const Models::IModelLibrary& models, const DrawnObject& object,
                  Core::Duration frameClock, std::span<const Models::SkinnedMesh> meshes, std::int16_t mesh,
                  std::uint32_t flags, std::optional<Render::TextureSlot> texture = std::nullopt,
@@ -360,8 +364,9 @@ DrawItemMeshPass(Render::ModelBatch& batch, const Models::IModelLibrary& models,
 // the object's position, like the vertices). It is what 0x4ec110 reads, without translating, from the pose's global
 // buffer (0x68b181c): 0x4eb860 leaves it in the world with its eighth argument at 1. Without the model, with fewer
 // bones or with that bone a dummy (0x4eb973 does not write it), nullopt.
-[[nodiscard]] std::optional<glm::vec3> PosedBonePoint(const Models::IModelLibrary& models, const DrawnObject& object,
-                                                      std::size_t bone, const glm::vec3& offset);
+[[nodiscard]] GAME_API std::optional<glm::vec3> PosedBonePoint(const Models::IModelLibrary& models,
+                                                               const DrawnObject& object, std::size_t bone,
+                                                               const glm::vec3& offset);
 
 // A model a drawing posed in the pose's global buffer (without its own buffer, +0x11c at 0), with the library it comes
 // from.
@@ -373,8 +378,8 @@ struct PosedInTheBuffer
 
 // The point `offset` of bone `bone` as the drawings that posed `posed`, in that order, left it in the global buffer:
 // that of the last one that has that bone without it being a dummy (the others do not write it). If none, nullopt.
-[[nodiscard]] std::optional<glm::vec3> LastPosedBonePoint(std::span<const PosedInTheBuffer> posed, std::size_t bone,
-                                                          const glm::vec3& offset);
+[[nodiscard]] GAME_API std::optional<glm::vec3> LastPosedBonePoint(std::span<const PosedInTheBuffer> posed,
+                                                                   std::size_t bone, const glm::vec3& offset);
 
 // 0x602e90 with the case of map 55's whirlwind 90 in 0x6002e0: 0x620b10 and 0x4ecc30(0, 0x80, 1, blendMesh, 1, U, V,
 // −1), mesh 0 alone, in white and without per-vertex light, with ModelBlend::Subtractive and the object's U and V.
@@ -420,8 +425,8 @@ void DrawTarkanChrome(Render::ModelBatch& batch, const Models::IModelLibrary& mo
 // between 8 and 9) at (0, 0, 0, 0.7), blended and flattened on the floor from its place: no shadow on maps 10, 24 to 29
 // and 36, and at 0.2 on 7 (0x60073c..0x600787). The normals carry the object's scale, for the light and for the
 // chrome's UVs.
-void DrawDarkHorse(Render::ModelBatch& batch, const Models::IModelLibrary& models, const DrawnObject& horse,
-                   std::int32_t map, Core::Duration frameClock);
+GAME_API void DrawDarkHorse(Render::ModelBatch& batch, const Models::IModelLibrary& models, const DrawnObject& horse,
+                            std::int32_t map, Core::Duration frameClock);
 
 // 0x602e90 with the raven's case (0xc0) of 0x6002e0, with the pet's level at 0 (the A9 that brings it does not reach
 // the login): glColor3f(1, 1, 1) and the base pass of mesh 3 (dksbody.tga) and of mesh 2 (dkonebody.jpg, the one for a
@@ -442,9 +447,10 @@ void DrawDarkSpirit(Render::ModelBatch& batch, const Models::IModelLibrary& mode
 // hidden mesh (+0x58) or those of script H; it does skip, without multiplying, the meshes without triangles (0x4ecc5b),
 // those of the hidden texture 0x12d and those with N or the +0 of 0x60ff50 (0x4ed07a). No shadow and no per-type pass
 // (DrawDarkHorse, DrawDarkSpirit, RenderBody(2), DrawFenrirBody). A model the library does not have draws nothing.
-[[nodiscard]] Core::Expected<void, std::string> DrawChromeShell(Render::ModelBatch& batch,
-                                                                const Models::IModelLibrary& models,
-                                                                const DrawnObject& object, Core::Duration frameClock);
+[[nodiscard]] GAME_API Core::Expected<void, std::string> DrawChromeShell(Render::ModelBatch& batch,
+                                                                         const Models::IModelLibrary& models,
+                                                                         const DrawnObject& object,
+                                                                         Core::Duration frameClock);
 
 // 0x602e90 with the Fenrirs (0x14a to 0x14c) in 0x6002e0 (0x60277b..0x60292b), between 0x4ecc10 and 0x4ecc20: the
 // model's color at 1 and +0x88 at 0 (without the per-vertex light), 0x4ecc30(0, 2, …) and 0x4ecc30(1, 2, …) with the
@@ -452,10 +458,10 @@ void DrawDarkSpirit(Render::ModelBatch& batch, const Models::IModelLibrary& mode
 // 0x46 (the additive chrome) and Effect\eff_lighting (0x68f). Then, except on maps 10, 24 to 29 and 36, the shadow of
 // all the meshes with triangles (0x4eff40(−1, −1, −1, −1)) at (0, 0, 0, 0.7), or 0.2 on 7, blended and flattened from
 // its place with the map's spread. Without the model, nothing; the error is that of 0x4ecc30.
-[[nodiscard]] Core::Expected<void, std::string> DrawFenrirBody(Render::ModelBatch& batch,
-                                                               const Models::IModelLibrary& models,
-                                                               const DrawnObject& fenrir, std::int32_t map,
-                                                               bool charging, Core::Duration frameClock);
+[[nodiscard]] GAME_API Core::Expected<void, std::string> DrawFenrirBody(Render::ModelBatch& batch,
+                                                                        const Models::IModelLibrary& models,
+                                                                        const DrawnObject& fenrir, std::int32_t map,
+                                                                        bool charging, Core::Duration frameClock);
 
 // 0x600cf2..0x600daa, the 0x1c and 0x1d of maps 11 to 17 after their RenderBody: the shadow (0x4eff40(blendMesh, 2, −1,
 // −1)) of the meshes with triangles, except mesh 2 and those with the blendMesh's texture, at (0, 0, 0, 1) (0x620a00(1)
@@ -498,7 +504,7 @@ struct CastleSiegeBodyPass
 // - 0x3d to 0x40: with +0x4 at 0, RenderBody(2); otherwise it stops at 0x42cfcb (0x4ee770).
 // After each case, model+0x88 goes back to 0xff, which on map 30 is what those types already have, and 0x5ffce0
 // sets the model's color again. A model the library does not have draws nothing.
-[[nodiscard]] Core::Expected<bool, std::string>
+[[nodiscard]] GAME_API Core::Expected<bool, std::string>
 DrawCastleSiegeBody(Render::ModelBatch& batch, const Models::IModelLibrary& models, const DrawnObject& object,
                     const CastleSiegeBodyPass& pass, Core::Duration frameClock);
 

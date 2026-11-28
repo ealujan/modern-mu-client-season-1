@@ -1,5 +1,7 @@
 #pragma once
 
+#include "GameApi.h"
+
 #include <cstdint>
 #include <string>
 
@@ -10,9 +12,9 @@ namespace Client::Ui
 {
 // 0x5b1130(zen, buffer): zen with commas every three digits ("%d,%03d,%03d,%03d" from a billion, 0x6c9844, and so on
 // down to "%d", 0x6c9870).
-[[nodiscard]] std::string FormatZen(std::uint32_t zen);
+[[nodiscard]] GAME_API std::string FormatZen(std::uint32_t zen);
 
 // 0x5b10f0(zen): the text color by amount, with unsigned comparisons: from ten million 0xff0000ff, from a million
 // 0xff0096ff, from a hundred thousand 0xff18c900 and otherwise 0xff96dcff.
-[[nodiscard]] std::uint32_t ZenColor(std::uint32_t zen);
+[[nodiscard]] GAME_API std::uint32_t ZenColor(std::uint32_t zen);
 } // namespace Client::Ui

@@ -1,6 +1,7 @@
 #pragma once
 
 #include "Core/Expected.h"
+#include "GameApi.h"
 
 #include <cstdint>
 #include <span>
@@ -26,8 +27,8 @@ void KillJointsOf(std::span<Kernel::JointState> joints, std::int32_t type, const
 // 0x4e6910(mask, character): lowers the flag of +0x78 (or of +0x7c) if it is set and, depending on which, turns off
 // the effects and joints that go with it (0x518ac0, through `effects`, and 0x534f90), in `world`. With another mask,
 // nothing. See the table in 06. Without `effects`, a flag with effects stops after lowering its bits.
-[[nodiscard]] Core::Expected<void, std::string> RemoveActorFlag(std::uint32_t mask, Kernel::ActorState& actor,
-                                                                Kernel::WorldState& world, const IEffectHooks* effects);
+[[nodiscard]] GAME_API Core::Expected<void, std::string>
+RemoveActorFlag(std::uint32_t mask, Kernel::ActorState& actor, Kernel::WorldState& world, const IEffectHooks* effects);
 
 // 0x439d40: on a character that is not a 0x20a, with 0x100 in +0x78 it lowers it and sets +0x110 to 0x21; otherwise,
 // with 8, it lowers it and sets 0x22.

@@ -1,6 +1,7 @@
 #pragma once
 
 #include "Core/Expected.h"
+#include "GameApi.h"
 #include "Network/Packet.h"
 #include "Network/ProtocolError.h"
 #include "Protocol/Opcodes.h"
@@ -18,17 +19,17 @@ inline constexpr std::uint8_t AttackAction = 0x78;
 
 // 0x5650c0 (0x565a49..0x56601e): C1 07 D7 keyH keyL action heading, the XOR32 over bytes 3 to 6 and by the socket
 // directly, with no rand(). The key is the target's whole +0x1f4: bit 15 travels if the target has it.
-[[nodiscard]] Outgoing WriteAttack(std::uint16_t key, std::uint8_t action, std::uint8_t direction);
+[[nodiscard]] GAME_API Outgoing WriteAttack(std::uint16_t key, std::uint8_t action, std::uint8_t direction);
 
 // 0x59cf88..0x59d3d7, from MoveHero's attack click: an elf walking with a ranged weapon first sends its logical cell,
 // C1 05 DF X Y, the XOR32 over X and Y and by the socket directly, with no rand(). The rebuilt GameServer has no case
 // for the DF (its PMSG_POSISTION_SET is the C1 11, CGPositionRecv 0x4250d0) and FoxAnti does not change it (Q-C1163).
 inline constexpr Network::Opcode ElfCellOpcode = PositionOpcode;
-[[nodiscard]] Outgoing WriteElfCell(std::uint8_t x, std::uint8_t y);
+[[nodiscard]] GAME_API Outgoing WriteElfCell(std::uint8_t x, std::uint8_t y);
 
 // 0x4cf200 and 0x4cfce0 with the decryption flag at 0 (0x4cf2aa, 0x4cfd12): C1 06 F1 03 00 <opcode>, as a C3 (the
 // padding and the serial with rand(), like the 1C's and the 24's F1 03).
-[[nodiscard]] Outgoing WriteClearKillReport(Network::Opcode opcode);
+[[nodiscard]] GAME_API Outgoing WriteClearKillReport(Network::Opcode opcode);
 
 // A death's experience: 0x16 (PMSG_KILLPLAYER_EXP, a 9-byte C3, GCKillPlayerExpSend 0x425a70) or 0x9C
 // (PMSG_KILLPLAYER_EXT, a 12-byte C3, Blood Castle's reward 0x49af90).
@@ -41,9 +42,10 @@ struct KillExperience
 };
 
 // 0x4cf200: NumberH NumberL ExpH ExpL DamageH DamageL, big endian byte by byte.
-[[nodiscard]] Core::Expected<KillExperience, Network::ProtocolError> ReadKillExperience(const Network::Packet& packet);
+[[nodiscard]] GAME_API Core::Expected<KillExperience, Network::ProtocolError>
+ReadKillExperience(const Network::Packet& packet);
 // 0x4cfce0: NumberH NumberL, the padding at +5 (not read), ExpH and ExpL as little-endian WORDs, and DamageH DamageL.
-[[nodiscard]] Core::Expected<KillExperience, Network::ProtocolError>
+[[nodiscard]] GAME_API Core::Expected<KillExperience, Network::ProtocolError>
 ReadExtendedKillExperience(const Network::Packet& packet);
 
 // 0x17, a character's death. 0x4d0a30 reads pkt[3..4] (the key, unmasked), pkt[5] (+0x391, the skill that killed it:
@@ -56,5 +58,5 @@ struct Death
     std::uint8_t skill;
     std::uint16_t killer;
 };
-[[nodiscard]] Core::Expected<Death, Network::ProtocolError> ReadDeath(const Network::Packet& packet);
+[[nodiscard]] GAME_API Core::Expected<Death, Network::ProtocolError> ReadDeath(const Network::Packet& packet);
 } // namespace Client::Protocol::Combat

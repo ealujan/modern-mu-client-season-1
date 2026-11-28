@@ -1,5 +1,6 @@
 #pragma once
 
+#include "GameApi.h"
 #include "Ui/OldWindows.h"
 
 namespace Client::Kernel
@@ -15,9 +16,9 @@ namespace Client::Ui
 // [0x5763504] (the serial number entry, milestone 11, and the guild sign-up, CL9 milestone 8) and the 0x7d's number one
 // (CL9 milestone 8); the guild ones keep the focus when closing (Q-C1291 and Q-C1295). The panels' dialog's is CL9.5
 // (P-C285), and its window is the game's.
-[[nodiscard]] bool GameTextInputBusy(const Kernel::WorldRuntime& runtime);
+[[nodiscard]] GAME_API bool GameTextInputBusy(const Kernel::WorldRuntime& runtime);
 
 // The old windows' globals over the game's: the mouse's, the UI's, the keyboard focus (the chat input's) and the last
 // sound.
-[[nodiscard]] OldWindowGlobals OldWindowGlobalsOf(Kernel::WorldRuntime& runtime);
+[[nodiscard]] GAME_API OldWindowGlobals OldWindowGlobalsOf(Kernel::WorldRuntime& runtime);
 } // namespace Client::Ui

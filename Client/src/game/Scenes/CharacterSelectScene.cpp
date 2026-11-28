@@ -1296,7 +1296,7 @@ void CharacterSelectScene::Render(Render::Frame::SceneCanvas& canvas, float alph
     // trapezoid.
     Camera::GameCameraInput& cameraInput = CameraInputState();
     cameraInput.scene = Terrain::CullingScene::CharacterSelect;
-    const std::optional<Render::Frame::SceneWorld> world = WorldOf(Kernel::SceneId::CharacterSelect);
+    const std::optional<Render::Frame::SceneWorld> world = FrontEnd::WorldOf(Kernel::SceneId::CharacterSelect);
     const std::uint8_t map = world ? world->map : 0;
     cameraInput.map = map;
     const Render::Camera3D camera = StepTheCameraAndTheTrapezoid(cameraInput, canvas.frameClock);

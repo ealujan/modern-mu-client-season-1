@@ -2,6 +2,7 @@
 
 #include "Core/Expected.h"
 #include "Core/PixelSize.h"
+#include "GameApi.h"
 #include "Tables/ItemSetTables.h"
 #include "Tables/ItemTable.h"
 #include "Tables/TextTable.h"
@@ -99,12 +100,12 @@ struct GameChatContext
 // The step's WM_CHAR messages, in their order: Tab (TabChar) to the WndProc (0x4b4f12), Enter (EnterChar) to the
 // WndProc (PressEnterInTheGame), and the rest to the focused EDIT (Backspace erases; without a focused EDIT, the game
 // window drops it). The subclass drops Esc and the bytes 0x19 to 0x1c; TextField, the non-printable ones.
-[[nodiscard]] Core::Expected<void, std::string> TypeInTheGameChat(const GameChatContext& context,
-                                                                  std::string_view typed);
+[[nodiscard]] GAME_API Core::Expected<void, std::string> TypeInTheGameChat(const GameChatContext& context,
+                                                                           std::string_view typed);
 
 // Keeps the order of SDL_TEXTINPUT, the editing keys and SDL_TEXTEDITING of the scene's step.
-[[nodiscard]] Core::Expected<void, std::string> TypeTheGameInput(const GameChatContext& context,
-                                                                 std::span<const Input::TextInputEvent> events);
+[[nodiscard]] GAME_API Core::Expected<void, std::string>
+TypeTheGameInput(const GameChatContext& context, std::span<const Input::TextInputEvent> events);
 
 // 0x4b50b0..0x4b88e9: Enter in the WndProc, with the EDITs' mode (0x6c7b8c at 1). The gates (Chaos Castle outside the
 // safe zone, the dialogs 0x7d, 0x95, 0x8a, 0x8d and 0x8b, 0x78abb00 at 3 and the panels' key, 0x657880(0xd)); with the
@@ -117,7 +118,7 @@ struct GameChatContext
 // their C1 18, the brake, "webzen", /whisper and /move, and the C1 00); if not, the whisper (0x554a40 with level 6,
 // the C1 02 and the text in the log). At the end it empties the message field, hides the EDITs, scrolls the log 100
 // and closes the field.
-[[nodiscard]] Core::Expected<void, std::string> PressEnterInTheGame(const GameChatContext& context);
+[[nodiscard]] GAME_API Core::Expected<void, std::string> PressEnterInTheGame(const GameChatContext& context);
 
 // 0x4b5734..0x4b6f54 (Enter), 0x5a1214..0x5a1e9e (the macros) and 0x4488d3..0x448ef8 (the /move window, inline): the
 // brake (0x5767940 and the last thing said, 0x57676e4), "webzen" in the hero's name, /whisper off and on (alive) or
@@ -128,6 +129,6 @@ struct GameChatContext
 // macro of the pressed key from 1 to 9 and 0, in that order: the commands (0x56c440 from a macro), the emotes, the
 // filter and the same as Enter's chat, without the history and always with the C1 00. Each one that gets past the
 // commands leaves the brake at Ui::MacroLockSteps.
-[[nodiscard]] Core::Expected<void, std::string> SayTheMacros(const GameChatContext& context,
-                                                             const std::array<bool, Tables::MacroCount>& pressed);
+[[nodiscard]] GAME_API Core::Expected<void, std::string>
+SayTheMacros(const GameChatContext& context, const std::array<bool, Tables::MacroCount>& pressed);
 } // namespace Client::Chat

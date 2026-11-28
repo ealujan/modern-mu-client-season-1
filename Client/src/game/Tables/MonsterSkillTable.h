@@ -2,6 +2,7 @@
 
 #include "Core/Expected.h"
 #include "Data/DataError.h"
+#include "GameApi.h"
 
 #include <array>
 #include <cstddef>
@@ -32,7 +33,7 @@ struct MonsterSkills
     std::int32_t dword14 = 0;
 };
 
-struct MonsterSkillTable
+struct GAME_API MonsterSkillTable
 {
     // With each type's last record (0x54a440 copies them in order).
     std::map<std::uint16_t, MonsterSkills> records;
@@ -43,5 +44,5 @@ struct MonsterSkillTable
 
 // Like 0x54a440: the count and count records; none with a count of 0 or less. FileTooShort if bytes are missing for
 // the count or a record; InvalidData for a type outside [0, 0xffff]. The excess is ignored.
-Core::Expected<MonsterSkillTable, Data::DataError> LoadMonsterSkillTable(std::span<const std::byte> file);
+GAME_API Core::Expected<MonsterSkillTable, Data::DataError> LoadMonsterSkillTable(std::span<const std::byte> file);
 } // namespace Client::Tables

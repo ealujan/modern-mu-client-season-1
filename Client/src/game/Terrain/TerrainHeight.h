@@ -1,5 +1,7 @@
 #pragma once
 
+#include "GameApi.h"
+
 namespace Client::Data::Terrain
 {
 struct TerrainAttributes;
@@ -19,7 +21,7 @@ inline constexpr float FixedTerrainHeight = 1200.0f;
 // the column and the next, wrapping from 255 to 0), first by the fraction of y (the product stored as float minus the
 // row, also in float: it can give 1) in each column and then by that of x (on the stack), all in 53 bits. Returns what
 // stays on the x87 stack. Without the scene flag of 0x6d5dc8 (in the login, scene 2, it does not check it).
-[[nodiscard]] double TerrainHeightAt(const Data::Terrain::TerrainHeights& heights,
-                                     const Data::Terrain::TerrainAttributes& attributes, float x, float y,
-                                     float fixedHeight = FixedTerrainHeight);
+[[nodiscard]] GAME_API double TerrainHeightAt(const Data::Terrain::TerrainHeights& heights,
+                                              const Data::Terrain::TerrainAttributes& attributes, float x, float y,
+                                              float fixedHeight = FixedTerrainHeight);
 } // namespace Client::Terrain

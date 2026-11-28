@@ -1,5 +1,7 @@
 #pragma once
 
+#include "GameApi.h"
+
 #include <glm/ext/vector_float2.hpp>
 
 namespace Client::Crt
@@ -28,5 +30,5 @@ struct CharacterHead
 // draws another target (with 0: a rand() % 32 of 0, x = rand() % 128 − 64 and y = rand() % 48 − 16), looks at another
 // character (with 2 and +0x3a4 other than −1, 0x4ea0e0), does nothing (with 6) or sets it to 0; an NPC can draw twice
 // per step (08, P-C17).
-void StepCharacterHead(CharacterHead& head, bool sorts, Crt::CrtRandom& random);
+GAME_API void StepCharacterHead(CharacterHead& head, bool sorts, Crt::CrtRandom& random);
 } // namespace Client::Kernel

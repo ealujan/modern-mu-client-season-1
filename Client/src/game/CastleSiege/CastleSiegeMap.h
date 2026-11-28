@@ -1,6 +1,7 @@
 #pragma once
 
 #include "Core/Expected.h"
+#include "GameApi.h"
 
 #include <cstdint>
 #include <filesystem>
@@ -21,7 +22,8 @@ namespace Client::CastleSiege
 {
 
 // In map 30, `terrain` (the current map's) gets the other attributes and light; without it, that stops.
-[[nodiscard]] Core::Expected<void, std::string> SetTheSiegeActive(std::uint8_t value, Kernel::WorldState& world,
-                                                                  Terrain::WorldTerrain* terrain,
-                                                                  const std::filesystem::path& dataRoot);
+[[nodiscard]] GAME_API Core::Expected<void, std::string> SetTheSiegeActive(std::uint8_t value,
+                                                                           Kernel::WorldState& world,
+                                                                           Terrain::WorldTerrain* terrain,
+                                                                           const std::filesystem::path& dataRoot);
 } // namespace Client::CastleSiege

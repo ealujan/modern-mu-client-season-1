@@ -1,6 +1,7 @@
 #pragma once
 
 #include "Core/Expected.h"
+#include "GameApi.h"
 
 #include <string>
 
@@ -27,6 +28,6 @@ namespace Client::Npc
 // active Crywolf, before the C3 30, the click on an altar (0x567b00..0x567c23, Events::Crywolf::ClickTheCrywolfAltar,
 // CL9 milestone 11), which with an elf shows the altar's state instead of talking. At the end, 0x6eeda8 and 0x6c8e54
 // at −1.
-[[nodiscard]] Core::Expected<void, std::string> TalkToTheNpc(Kernel::ActorState& hero,
-                                                             const Movement::HeroMovementContext& context);
+[[nodiscard]] GAME_API Core::Expected<void, std::string> TalkToTheNpc(Kernel::ActorState& hero,
+                                                                      const Movement::HeroMovementContext& context);
 } // namespace Client::Npc

@@ -1,6 +1,7 @@
 #pragma once
 
 #include "Core/IClock.h"
+#include "GameApi.h"
 #include "Models/Animation.h"
 
 #include <cstdint>
@@ -12,7 +13,7 @@
 // step and sometimes after: some 40 frames a minute saw no step and the next saw 2, and the walker's layer jerked.
 namespace Client::Scenes
 {
-class OriginalFramesOfTheSteps
+class GAME_API OriginalFramesOfTheSteps
 {
 public:
     void Step()

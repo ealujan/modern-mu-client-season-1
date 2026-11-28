@@ -1,6 +1,7 @@
 #pragma once
 
 #include "Core/Expected.h"
+#include "GameApi.h"
 #include "Ui/FriendModel.h"
 #include "Ui/OldControls.h"
 #include "Ui/OldWindowBase.h"
@@ -48,8 +49,8 @@ void SizeAgainstTheParent(OldWindowManager& manager, OldWindowBase& base);
                                  const OldWindowStepView& view);
 
 // 0x468d50, the EDIT's vtable + 0x20, and 0x45aa80 on an EDIT (see OldWindows.cpp).
-void StepTheEditMouse(OldWindowManager& manager, OldEdit& edit, const OldWindowGlobals& globals,
-                      const OldWindowStepView& view);
+GAME_API void StepTheEditMouse(OldWindowManager& manager, OldEdit& edit, const OldWindowGlobals& globals,
+                               const OldWindowStepView& view);
 void StepTheEdit(OldWindowManager& manager, OldEdit& edit, std::int32_t arg, const OldWindowGlobals& globals,
                  const OldWindowStepView& view);
 
@@ -86,9 +87,8 @@ void ShowTheWindow(OldWindowManager& manager, std::int32_t id, bool show);
 // is the 0xd to the parent (0x490b40) and the right click picks it, flips the mark and opens the whisper with the
 // name (0x4694c0). Returns 1: the step goes on.
 [[nodiscard]] std::int32_t HoverAFriendRow(OldWindowManager& manager, OldList& list,
-                                           std::deque<Messenger::FriendEntry>& friends, std::int32_t row,
-                                           std::size_t at, const OldWindowGlobals& globals,
-                                           const OldWindowStepView& view);
+                                           std::deque<Ui::FriendEntry>& friends, std::int32_t row, std::size_t at,
+                                           const OldWindowGlobals& globals, const OldWindowStepView& view);
 // vtable + 0x28 (0x4a2be0, 0x49d0b0, 0x49ea50, 0x4a11b0 and 0x4a3850).
 [[nodiscard]] Core::Expected<void, std::string> HandleTheFriendsMessage(OldWindowManager& manager, OldWindow& window,
                                                                         const OldWindowGlobals& globals,
@@ -119,7 +119,7 @@ void AddTheWindowRow(OldWindowManager& manager, std::int32_t id, std::string_vie
 void ForgetTheWindowRow(OldWindowManager& manager, std::int32_t id);
 // 0x4914f0: with the friends window, its windows tab with those of the first map that are not it and not minimized
 // (5), in id order.
-void FillTheWindowsTab(OldWindowManager& manager);
+GAME_API void FillTheWindowsTab(OldWindowManager& manager);
 // 0x490200 with the friends window: keeps its place in +0xc4..+0xe4.
 void SaveTheFriendsPlace(OldWindowManager& manager, const OldWindow& window);
 
@@ -170,7 +170,7 @@ void RefreshTheLetters(OldWindowManager& manager, OldWindow& tab);
 // 0x49d0b0 with the 10 and 4 (0x49dbd4): the write window with the chosen one's name (0x49cad0), if any. Returns its
 // id (0 without a window) for the friends tab's queue at 0x49dc37.
 [[nodiscard]] Core::Expected<std::int32_t, std::string> WriteToTheFriend(OldWindowManager& manager,
-                                                                         const Messenger::FriendEntry* selected,
+                                                                         const Ui::FriendEntry* selected,
                                                                          const OldWindowGlobals& globals,
                                                                          const OldWindowStepView& view);
 } // namespace Client::Ui::Steps

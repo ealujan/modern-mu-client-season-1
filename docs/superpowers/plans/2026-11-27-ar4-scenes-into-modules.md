@@ -537,6 +537,25 @@ PR `refactor(AR4): the game as one library`. Skill: `cpp-pro`; AR1 Task 8 is the
 - `Game` builds as its own library on the four CI configurations.
 - `metricas.tsv` gives the same port numbers as Task 1's snapshot, except what the port closed in between.
 
+## What AR4 leaves (2026-11-28)
+
+Emanuel chose on 2026-11-28 that the designs of AR4.3 to AR4.5 only cut the layer baseline's rows. Task 41 closes AR4
+with these criteria of the list above still open, for a later milestone or AR6:
+
+- **131 baseline rows and a declared cycle of 17 modules.** Most are modules of one layer that include each other:
+  CastleSiege with Guild, Chat and Npc (the castle's windows, Task 35), Chat with Social and Guild (Task 31), Npc with
+  Items, ChaosMix and PetTrainer (Tasks 28, 29 and 35), and Actors toward Combat, Party, Events, Social and Guild.
+  The rest are the includes of `Session/WorldTransitionSupport.h` (Actors, Items, Quests, Skills) and FrontEnd toward
+  Session, Guild and Scenes.
+- **The session is not split** (Tasks 39 and 40). 24 of its files keep `Client::App`, `Scenes` and `Protocol`,
+  `ServerSession.h` keeps its `Send…` and `Request…`, and `WorldEvent.h`, `CharacterEvent.h`, `ISessionEventSink.h`
+  and `SessionEventApplier` stay.
+- **`WorldRuntime.h` stays** (Tasks 37 and 38), and with it the rows from Kernel toward Weather, Particles, Fauna and
+  Effects.
+- **The panels and the events** (Tasks 35 and 36): `GamePanels` with its `std::function`, `EventGlobals.h`, and
+  `EventPackets.cpp` in one file.
+- **The designs' cleanup that cuts no row:** the lists for later in #592 (Tasks 19 and 21 to 24), #595 and #596.
+
 ## Decisions
 
 Recommended and written into the tasks unless Emanuel says otherwise. Task 1's ADR records the answers.

@@ -1,6 +1,7 @@
 #pragma once
 
 #include "Core/Expected.h"
+#include "GameApi.h"
 #include "Ui/ChatLog.h"
 #include "Ui/MessageArea.h"
 #include "Audio/SoundId.h"
@@ -27,10 +28,11 @@ struct MessageSink
 };
 
 // 0x555190. Returns the sound the log asks for (0x26 with the filter, Chat/ChatLog.h) or the cut's error.
-[[nodiscard]] Core::Expected<std::optional<Audio::SoundId>, std::string>
+[[nodiscard]] GAME_API Core::Expected<std::optional<Audio::SoundId>, std::string>
 AddMessage(const MessageSink& sink, std::string_view name, std::string_view text, std::int32_t type);
 
 // 0x5554b0, per step: with the old area's clock at 0 or less before lowering it, 150 and an empty message (0x555190
 // with 0x77f3bcc and 0x77f3bc8, two empty .bss texts), which ages the log and shifts the area.
-[[nodiscard]] Core::Expected<std::optional<Audio::SoundId>, std::string> StepTheMessageClock(const MessageSink& sink);
+[[nodiscard]] GAME_API Core::Expected<std::optional<Audio::SoundId>, std::string>
+StepTheMessageClock(const MessageSink& sink);
 } // namespace Client::Ui

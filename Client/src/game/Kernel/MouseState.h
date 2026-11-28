@@ -1,5 +1,7 @@
 #pragma once
 
+#include "GameApi.h"
+
 #include <cstdint>
 
 // Who takes the frame's click: the UI first, then the modules that ask before the hero walks (06 § HUD y ventanas,
@@ -26,12 +28,12 @@ struct MouseState
 
 // The WndProc: 0x7d366d4 (the click's edge) and 0x7d36874 (the button down), before any logic of the step. The game
 // scene calls it at the start of each step, and MoveHero too: a WM_LBUTTONDBLCLK does not set 0x7d36874 (P-C187).
-void LatchTheLeftButton(MouseState& state, bool pressed, bool down);
+GAME_API void LatchTheLeftButton(MouseState& state, bool pressed, bool down);
 
 // The left button's release: WM_LBUTTONUP sets 0x7d366ec with that moment's mouse (0x4b3cea, at 0x576358c and
 // 0x5763590), WM_LBUTTONDOWN clears it (0x4b3947) and so does any message with the mouse elsewhere (0x4b344d). MuRet
 // sees the step's messages together, with the step's mouse (*inferred*, P-C96). It goes before LatchTheLeftButton,
 // with the mouse in 640 × 480.
-void LatchTheLeftRelease(MouseState& state, bool pressed, bool released, bool down, std::int32_t mouseX,
-                         std::int32_t mouseY);
+GAME_API void LatchTheLeftRelease(MouseState& state, bool pressed, bool released, bool down, std::int32_t mouseX,
+                                  std::int32_t mouseY);
 } // namespace Client::Kernel

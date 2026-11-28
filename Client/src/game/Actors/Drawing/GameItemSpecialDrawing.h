@@ -2,6 +2,7 @@
 
 #include "Core/Expected.h"
 #include "Core/IClock.h"
+#include "GameApi.h"
 
 #include <glm/ext/vector_float2.hpp>
 #include <glm/ext/vector_float3.hpp>
@@ -54,7 +55,7 @@ struct ItemSpecialDrawContext
 };
 
 // 0x609640 in full, including the default's RenderBody, on the caller's retained pose.
-[[nodiscard]] Core::Expected<void, std::string>
+[[nodiscard]] GAME_API Core::Expected<void, std::string>
 DrawSpecialItemMeshes(Render::ModelBatch& batch, const Models::IModelLibrary& models, const DrawnObject& object,
                       Core::Duration frameClock, std::span<const Models::SkinnedMesh> meshes,
                       const ItemSpecialDrawContext& context = {});

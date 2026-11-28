@@ -1,6 +1,7 @@
 #pragma once
 
 #include "Core/Expected.h"
+#include "GameApi.h"
 
 #include <glm/ext/vector_float3.hpp>
 
@@ -32,16 +33,17 @@ namespace Client::Events
 // L = (rand() % 12 + 4) · 0.1f and color (L · 0.2f, L · 0.3f, L · 0.5), at (hero x + rand() % 1200 − 600, hero y +
 // rand() % 1200 − 600), y before x. Then, always, sound 1 looped (0x41ed10(1, 0, 1)). A clock without a vetted ftol,
 // or a missing hero, light or sound, stops with its address after what was already done.
-[[nodiscard]] Core::Expected<void, std::string> StepDevilSquarePrelude(Crt::CrtRandom& random,
-                                                                       const Kernel::ObjectStepGlobals& globals);
+[[nodiscard]] GAME_API Core::Expected<void, std::string>
+StepDevilSquarePrelude(Crt::CrtRandom& random, const Kernel::ObjectStepGlobals& globals);
 
 // 0x6062e6..0x6063c3, the maps 11 to 17 part of 0x6061c0, once per step and before checking for seen objects: a point
 // at (hero x + rand() % 900 − 300, hero y + rand() % 900 − 300, hero z + rand() % 50 + 250), each sum in the x87 and
 // stored as a float, and with rand() & 3 at 0 the orbit 0x60f/3 there, with angles at 0, light (1, 1, 1) and scale
 // 0.19f. Without the particle pool, or if the orbit fails, stops at 0x6063be after the rand().
-[[nodiscard]] Core::Expected<void, std::string> StepBloodCastlePrelude(Crt::CrtRandom& random, const glm::vec3& hero,
-                                                                       Particles::Particles* particles,
-                                                                       const float& worldClock);
+[[nodiscard]] GAME_API Core::Expected<void, std::string> StepBloodCastlePrelude(Crt::CrtRandom& random,
+                                                                                const glm::vec3& hero,
+                                                                                Particles::Particles* particles,
+                                                                                const float& worldClock);
 
 // 0x605991, in maps 11 to 17 after the alpha and the animation: 9 and 10 stay with +0x58 at −2, except with +0x8a at 4
 // (the gate 0x5ff960 opened). Other types, nothing.

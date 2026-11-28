@@ -1,6 +1,7 @@
 #pragma once
 
 #include "Core/Expected.h"
+#include "GameApi.h"
 #include "Kernel/CharacterClass.h"
 
 #include <cstdint>
@@ -28,7 +29,8 @@ struct HeroSkillContext;
 // C1 19, both as C3 (two rand() before checking the socket) and without "webzen" in the published hero's name; the
 // hero's logical cells cost four rand() each. The others, nothing. It does not draw: the replies place the effects. The
 // Magic Gladiator then continues in the Wizard's branch (0x5897b7), which the caller cuts.
-[[nodiscard]] Core::Expected<void, std::string> UseTheKnightSkill(Kernel::ActorState& hero,
-                                                                  Kernel::CharacterClass heroClass, std::uint8_t skill,
-                                                                  const HeroSkillContext& context);
+[[nodiscard]] GAME_API Core::Expected<void, std::string> UseTheKnightSkill(Kernel::ActorState& hero,
+                                                                           Kernel::CharacterClass heroClass,
+                                                                           std::uint8_t skill,
+                                                                           const HeroSkillContext& context);
 } // namespace Client::Skills

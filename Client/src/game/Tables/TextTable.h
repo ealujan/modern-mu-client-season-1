@@ -2,6 +2,7 @@
 
 #include "Core/Expected.h"
 #include "Data/DataError.h"
+#include "GameApi.h"
 
 #include <cstddef>
 #include <optional>
@@ -26,7 +27,7 @@ inline constexpr std::size_t TextRecordSize = 300;
 inline constexpr std::size_t TextTableSize = TextCount * TextRecordSize;
 static_assert(TextTableSize == 0x96000, "el tamaño que mide el research (05, Tablas .bmd)");
 
-class TextTable
+class GAME_API TextTable
 {
 public:
     // std::nullopt if index >= TextCount. An index from the server can overflow (FUN_004da070 adds 2020 to a packet
@@ -43,14 +44,14 @@ private:
 
     // Only LoadTextTable builds a table. A moved-from table is valid but unspecified (empty in practice), and its
     // Text() does not read outside what it kept.
-    friend Core::Expected<TextTable, Data::DataError> LoadTextTable(std::span<const std::byte> file);
+    friend GAME_API Core::Expected<TextTable, Data::DataError> LoadTextTable(std::span<const std::byte> file);
 
     std::vector<char> m_records;
 };
 
 // FileTooShort if `file` is shorter: the original would read anyway and leave whatever was in memory. A longer file's
 // rest is ignored, like the original's fixed-size fread.
-Core::Expected<TextTable, Data::DataError> LoadTextTable(std::span<const std::byte> file);
+GAME_API Core::Expected<TextTable, Data::DataError> LoadTextTable(std::span<const std::byte> file);
 
 [[nodiscard]] inline std::string_view TextOr(const TextTable& texts, std::size_t index, std::string_view fallback = {})
 {

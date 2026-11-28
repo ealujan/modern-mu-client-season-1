@@ -1,6 +1,7 @@
 #pragma once
 
 #include "Assets/ModelIds.h"
+#include "GameApi.h"
 #include "Kernel/HelperTable.h"
 #include "Models/Animation.h"
 #include "Models/Pose.h"
@@ -26,7 +27,7 @@ struct DarkHorseGait
     float speed = 0.0f;
 };
 
-[[nodiscard]] DarkHorseGait DarkHorseGaitOf(std::uint8_t riderAction);
+[[nodiscard]] GAME_API DarkHorseGait DarkHorseGaitOf(std::uint8_t riderAction);
 
 // 0x4e9980 with +0x16d at 0 (0x443d70): alpha rises toward +0x170 (1, from 0x443d70) by a tenth of what it lacks, with
 // a single rounding to float. Runs at the start of the step, also on the safe cell.
@@ -43,17 +44,17 @@ void AdvanceDarkHorse(Kernel::DarkHorse& horse, const Models::Skeleton& skeleton
 
 // A 0x444010 step with 0xbf, without what makes effects. On the rider's safe cell (0x4440b8..0x4440f8) alpha goes back
 // to 0 and the horse advances with the speed it had, ignoring the rider's action.
-void StepDarkHorse(Kernel::DarkHorse& horse, const Models::Skeleton& skeleton, std::uint8_t riderAction,
-                   bool riderInSafeCell);
+GAME_API void StepDarkHorse(Kernel::DarkHorse& horse, const Models::Skeleton& skeleton, std::uint8_t riderAction,
+                            bool riderInSafeCell);
 
 // The login step (scene 2): world 56 has no cell with attribute bit 0 (06, "El caballo oscuro"), so the rider's cell
 // never hides it.
-void StepDarkHorse(Kernel::DarkHorse& horse, const Models::Skeleton& skeleton, std::uint8_t riderAction);
+GAME_API void StepDarkHorse(Kernel::DarkHorse& horse, const Models::Skeleton& skeleton, std::uint8_t riderAction);
 
 // The horse drawn between two steps (`stepAlpha` of one step more), at `place` (the rider's place and angles in the
 // login, its own in the game) with 0x445260's scale: white, with per-vertex light and its alpha (DrawDarkHorse).
-[[nodiscard]] Actors::Drawing::DrawnObject DrawnDarkHorse(const Kernel::DarkHorse& horse,
-                                                          const Models::Skeleton* skeleton,
-                                                          const Models::ObjectTransform& place, float scale,
-                                                          float stepAlpha);
+[[nodiscard]] GAME_API Actors::Drawing::DrawnObject DrawnDarkHorse(const Kernel::DarkHorse& horse,
+                                                                   const Models::Skeleton* skeleton,
+                                                                   const Models::ObjectTransform& place, float scale,
+                                                                   float stepAlpha);
 } // namespace Client::Pets

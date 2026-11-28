@@ -1,6 +1,7 @@
 #pragma once
 
 #include "Core/Expected.h"
+#include "GameApi.h"
 
 #include <cstddef>
 #include <string>
@@ -32,7 +33,7 @@ inline constexpr std::size_t LoginActorSlot = 2;
 // It does not simulate 0x511290 or its rand(): main always uses ConstructLoginActor.
 void PrepareLoginPresentationActor(Kernel::ActorState& actor, const Models::Skeleton& skeleton);
 
-[[nodiscard]] Core::Expected<void, std::string>
+[[nodiscard]] GAME_API Core::Expected<void, std::string>
 ConstructLoginActor(Kernel::ActorState& actor, const Actors::ActorConstructionContext& construction,
                     Kernel::WorldRuntime& runtime, Models::ClothWorld& cloth, const Models::Skeleton& skeleton);
 } // namespace Client::FrontEnd

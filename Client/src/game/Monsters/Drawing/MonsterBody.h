@@ -1,6 +1,7 @@
 #pragma once
 
 #include "Core/Expected.h"
+#include "GameApi.h"
 #include "Monsters/Drawing/MonsterBodyPasses.h"
 
 #include <string>
@@ -22,5 +23,5 @@ namespace Client::Monsters::Drawing
 // The cases of the types no monster spawn gives (MonsterKinds) stay cut with their address, and so does what is not
 // ported: the edge class of 0x183 (0x6011f1). The per-vertex effects of 0x4ee770 (0x18e and 0x18f on death,
 // Actors/Drawing/VertexEffects.h) come out only in the original's frames.
-[[nodiscard]] Core::Expected<void, std::string> DrawMonsterBody(MonsterBodyFrame& frame);
+[[nodiscard]] GAME_API Core::Expected<void, std::string> DrawMonsterBody(MonsterBodyFrame& frame);
 } // namespace Client::Monsters::Drawing

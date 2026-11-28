@@ -3,6 +3,7 @@
 #include "Core/Expected.h"
 #include "Core/PixelSize.h"
 #include "Actors/ActorCooldownServices.h"
+#include "GameApi.h"
 #include "Tables/ItemTable.h"
 #include "Tables/SkillTable.h"
 #include "Protocol/Outgoing.h"
@@ -77,7 +78,7 @@ struct ReportedCell;
 
 // 0x5fba90 as 0x508f00 (0x50916d..0x50918c) and 0x508ea0 (0x508eac..0x508ecb) call it: the character's place
 // times 0.01f (0x6b88d4), stored as float, with the margin of −20 (0xc1a00000).
-[[nodiscard]] bool CharacterSeen(const Terrain::TerrainPolygon& polygon, const glm::vec3& position);
+[[nodiscard]] GAME_API bool CharacterSeen(const Terrain::TerrainPolygon& polygon, const glm::vec3& position);
 
 // A character's logical cell: the X of +0x41c and the Y of +0x420.
 struct LogicalCell
@@ -88,7 +89,7 @@ struct LogicalCell
 
 // The logical cell through the protection table, as 0x508f00, 0x505de0 and the camera (0x635ae0) read it:
 // the Y and then the X, each in an access that closes and spends 4 rand() if it leaves it at 0.
-[[nodiscard]] LogicalCell ReadLogicalCell(Kernel::ActorState& actor, Crt::CrtRandom& random);
+[[nodiscard]] GAME_API LogicalCell ReadLogicalCell(Kernel::ActorState& actor, Crt::CrtRandom& random);
 
 struct CharacterStepContext
 {
@@ -170,20 +171,20 @@ struct CharacterStepContext
 // table of stops) and in those of 0x505de0 that create effects or particles MuRet does not have (06, "Los efectos
 // de los personajes (0x505de0)"); the hands' lights go to the dynamic buffer of `world`. What it did before
 // the stop stays, with the rand() calls it drew.
-[[nodiscard]] Core::Expected<void, std::string> StepCharacters(const CharacterStepContext& context);
+[[nodiscard]] GAME_API Core::Expected<void, std::string> StepCharacters(const CharacterStepContext& context);
 
 // 0x5069ae..0x506ac6: the creators of the +0x3e5 brake (Actors::StepActorCooldown) with the context's particle pool
 // and effect table: the 0x5f3/1 (0x506a73) and the 0xc8/0xc9 /0 pebble without an owner (0x506ab7). They keep
 // references to `context`.
-[[nodiscard]] ActorCooldownServices CharacterCooldownServices(const CharacterStepContext& context);
+[[nodiscard]] GAME_API ActorCooldownServices CharacterCooldownServices(const CharacterStepContext& context);
 
 // 0x508ea0 for an object outside the pool: it does not erase or mark TerrainWall and it is never the published hero.
-[[nodiscard]] Core::Expected<void, std::string> StepCharacter(Kernel::ActorState& actor,
-                                                              const CharacterStepContext& context);
+[[nodiscard]] GAME_API Core::Expected<void, std::string> StepCharacter(Kernel::ActorState& actor,
+                                                                       const CharacterStepContext& context);
 
 // 0x4fd5f0(object, object) and 0x505de0(object, object) in a row, without 0x508ea0: it looks neither at the live byte
 // nor at whether it is seen (+0x16c stays as it is) and does not run 0x508ba0. The letters' portrait calls it
 // (0x495a20, 0x495dad..0x495db8, and its drawing, 0x495760), with a character outside the pool that is not the hero.
-[[nodiscard]] Core::Expected<void, std::string> StepTheBodyAndEffects(Kernel::ActorState& actor,
-                                                                      const CharacterStepContext& context);
+[[nodiscard]] GAME_API Core::Expected<void, std::string> StepTheBodyAndEffects(Kernel::ActorState& actor,
+                                                                               const CharacterStepContext& context);
 } // namespace Client::Actors

@@ -233,12 +233,12 @@ protected:
     // 0x491080 the first time, with the friends in the model and copied to the tab (0x49ddd0).
     void OpenFriends(const std::vector<NewFriend>& friends = {})
     {
-        const auto opened = Client::Messenger::OpenTheFriendsWindow(
-            m_manager, Client::Messenger::FriendsWindowX, Client::Messenger::FriendsWindowY, Globals(), StepView());
+        const auto opened = Client::Ui::OpenTheFriendsWindow(m_manager, Client::Ui::FriendsWindowX,
+                                                             Client::Ui::FriendsWindowY, Globals(), StepView());
         ASSERT_TRUE(opened.HasValue()) << opened.Error();
         for (const NewFriend& entry : friends)
-            Client::Messenger::AddAFriend(m_manager.friendModel, entry.name, 0, entry.state);
-        Client::Messenger::RefreshTheFriendTab(m_manager);
+            Client::Ui::AddAFriend(m_manager.friendModel, entry.name, 0, entry.state);
+        Client::Ui::RefreshTheFriendTab(m_manager);
     }
 
     OldWindow& Friends()
@@ -248,7 +248,7 @@ protected:
 
     OldList& FriendList()
     {
-        return Friends().tabs[Client::Messenger::FriendTabNumber].tab.list;
+        return Friends().tabs[Client::Ui::FriendTabNumber].tab.list;
     }
 
     OldWindowDrawContext Context()
@@ -472,7 +472,7 @@ TEST_F(FriendWindowsDrawTest, TheFriendTabIsDrawnLikeTheOriginal)
 TEST_F(FriendWindowsDrawTest, TheColumnTitleUnderTheMouseAndTheSortedOneAreWhite)
 {
     OpenFriends({{"Zorzal", 2}});
-    m_manager.friendModel.sortMode = Client::Messenger::ByStateSort;
+    m_manager.friendModel.sortMode = Client::Ui::ByStateSort;
 
     ASSERT_TRUE(Draw(400, 310).HasValue());
 
@@ -547,8 +547,8 @@ TEST_F(FriendWindowsDrawTest, TheWindowsTabDrawsTheBoxTitles)
             .kind = Client::Ui::NoticeCase, .x = -1, .y = -1, .data = "aviso uno", .aux = 0, .flags = 0},
         m_texts, m_measure);
     ASSERT_TRUE(opened.HasValue()) << opened.Error();
-    Friends().friends.currentTab = Client::Messenger::WindowsTabNumber;
-    Friends().friends.hoverTab = Client::Messenger::WindowsTabNumber;
+    Friends().friends.currentTab = Client::Ui::WindowsTabNumber;
+    Friends().friends.hoverTab = Client::Ui::WindowsTabNumber;
 
     ASSERT_TRUE(Draw().HasValue());
 
@@ -583,7 +583,7 @@ TEST_F(FriendWindowsDrawTest, TheWindowsTabDrawsTheBoxTitles)
 TEST_F(FriendWindowsDrawTest, TheHeaderUnderTheMouseIsWhite)
 {
     OpenFriends();
-    Friends().friends.hoverTab = Client::Messenger::WindowsTabNumber;
+    Friends().friends.hoverTab = Client::Ui::WindowsTabNumber;
 
     ASSERT_TRUE(Draw().HasValue());
 
@@ -702,16 +702,16 @@ TEST_F(FriendWindowsDrawTest, AFunctionalDrawMessageWithoutStepServicesIsAnExpli
 TEST_F(FriendWindowsDrawTest, TheLettersTabIsDrawnLikeTheOriginal)
 {
     OpenFriends();
-    Client::Messenger::AddALetter(m_manager.letterModel, 1, "Tordo", "Asado", "2026/11/13", "21:30", 0);
-    Client::Messenger::AddALetter(m_manager.letterModel, 2, "Calandria", "Mate", "2026/11/12", "08:15", 1);
-    Client::Messenger::RefreshTheLettersTab(m_manager);
-    OldWindow& tab = Friends().tabs[Client::Messenger::LettersTabNumber];
+    Client::Ui::AddALetter(m_manager.letterModel, 1, "Tordo", "Asado", "2026/11/13", "21:30", 0);
+    Client::Ui::AddALetter(m_manager.letterModel, 2, "Calandria", "Mate", "2026/11/12", "08:15", 1);
+    Client::Ui::RefreshTheLettersTab(m_manager);
+    OldWindow& tab = Friends().tabs[Client::Ui::LettersTabNumber];
     ASSERT_EQ(tab.tab.letters.size(), 2u);
     tab.tab.letters[0].selected = 1;
     tab.tab.allChecked = 1;
     Client::Ui::SelectInTheList(tab.tab.list, 2, 2);
-    m_manager.letterModel.sortMode = Client::Messenger::ByDateLetters;
-    Friends().friends.currentTab = Client::Messenger::LettersTabNumber;
+    m_manager.letterModel.sortMode = Client::Ui::ByDateLetters;
+    Friends().friends.currentTab = Client::Ui::LettersTabNumber;
     // 0x463190: the mark column of 0x19 and the text ones of 5 letters, + 8.
     ASSERT_EQ(tab.tab.list.headers, 0x19);
     ASSERT_EQ(tab.tab.list.nameWidth, 38);
@@ -808,12 +808,12 @@ TEST_F(FriendWindowsDrawTest, TheLettersTabIsDrawnLikeTheOriginal)
 TEST_F(FriendWindowsDrawTest, TheLetterBoxesAreInPixels)
 {
     OpenFriends();
-    Client::Messenger::AddALetter(m_manager.letterModel, 1, "Tordo", "Asado", "2026/11/13", "21:30", 0);
-    Client::Messenger::RefreshTheLettersTab(m_manager);
-    Friends().friends.currentTab = Client::Messenger::LettersTabNumber;
+    Client::Ui::AddALetter(m_manager.letterModel, 1, "Tordo", "Asado", "2026/11/13", "21:30", 0);
+    Client::Ui::RefreshTheLettersTab(m_manager);
+    Friends().friends.currentTab = Client::Ui::LettersTabNumber;
     m_sprites.Begin(PixelSize{800, 600});
 
-    ASSERT_TRUE(Client::Messenger::DrawTheFriendsWindow(
+    ASSERT_TRUE(Client::Ui::DrawTheFriendsWindow(
                     m_manager, Friends(), Context(),
                     OldWindowDrawView{.mouseX = 500, .mouseY = 310, .friendsOpen = true, .texts = &m_texts})
                     .HasValue());

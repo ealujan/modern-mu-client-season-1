@@ -6,7 +6,7 @@
 #include <variant>
 
 // Recepciones aceptadas por la sesión, en orden, con su propio payload aunque cambie la vista UI.
-namespace Client::App
+namespace Client::FrontEnd
 {
 struct CharacterListReceived
 {
@@ -24,4 +24,4 @@ struct CharacterDeleted
 };
 
 using CharacterEvent = std::variant<CharacterListReceived, CharacterCreated, CharacterDeleted>;
-} // namespace Client::App
+} // namespace Client::FrontEnd

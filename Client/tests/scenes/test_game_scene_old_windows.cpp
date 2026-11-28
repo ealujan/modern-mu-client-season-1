@@ -130,9 +130,9 @@ protected:
     {
         const Client::Ui::OldWindowStepView view{
             .mouseX = 639, .mouseY = 479, .texts = &m_texts, .measure = &m_measure};
-        const auto opened = Client::Messenger::OpenTheFriendsWindow(
-            m_world->Runtime().oldWindows, Client::Messenger::FriendsWindowX, Client::Messenger::FriendsWindowY,
-            Client::Ui::OldWindowGlobalsOf(m_world->Runtime()), view);
+        const auto opened = Client::Ui::OpenTheFriendsWindow(m_world->Runtime().oldWindows, Client::Ui::FriendsWindowX,
+                                                             Client::Ui::FriendsWindowY,
+                                                             Client::Ui::OldWindowGlobalsOf(m_world->Runtime()), view);
         ASSERT_TRUE(opened.HasValue()) << opened.Error();
         ASSERT_TRUE(opened.Value());
         Friends().base.state = Client::Ui::DraggedWindow;
@@ -152,8 +152,8 @@ protected:
 
     void DoubleClickTheFriendRow()
     {
-        Client::Messenger::AddAFriend(m_world->Runtime().oldWindows.friendModel, "Tero", 0, 0xff);
-        Client::Messenger::RefreshTheFriendTab(m_world->Runtime().oldWindows);
+        Client::Ui::AddAFriend(m_world->Runtime().oldWindows.friendModel, "Tero", 0, 0xff);
+        Client::Ui::RefreshTheFriendTab(m_world->Runtime().oldWindows);
         Client::Ui::OldList& list = Friends().tabs[0].tab.list;
         Client::Ui::SelectInTheList(list, 1, 1);
         m_input.Apply({.kind = Client::Input::InputEvent::Kind::Motion,
@@ -240,8 +240,8 @@ TEST_F(GameSceneOldWindowsTest, IntermediateDeleteDrawingsKeepTheRuntimeFocusIds
     ASSERT_NO_FATAL_FAILURE(Render());
     ASSERT_NO_FATAL_FAILURE(OpenFriends());
     auto& runtime = m_world->Runtime();
-    Client::Messenger::AddAFriend(runtime.oldWindows.friendModel, "Tero", 0, 1);
-    Client::Messenger::RefreshTheFriendTab(runtime.oldWindows);
+    Client::Ui::AddAFriend(runtime.oldWindows.friendModel, "Tero", 0, 1);
+    Client::Ui::RefreshTheFriendTab(runtime.oldWindows);
     Client::Ui::SelectInTheList(Friends().tabs[0].tab.list, 1, 1);
     Client::Ui::PostToTheWindow(runtime.oldWindows, Friends().tabs[0].base.id, Client::Ui::CommandMessage, 2, 0);
     const std::int32_t lastId = runtime.oldWindows.lastId;

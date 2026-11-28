@@ -1,5 +1,7 @@
 #pragma once
 
+#include "GameApi.h"
+
 #include <cstdint>
 
 // 0x660ad6..0x660b98: the dialog bar's data computed during its drawing, with the x87 FSTPs.
@@ -12,5 +14,5 @@ struct PanelTimerFrame
     float du = 0;
 };
 
-[[nodiscard]] PanelTimerFrame PanelTimerFrameAt(std::uint32_t now, std::uint32_t started, std::uint32_t ends);
+[[nodiscard]] GAME_API PanelTimerFrame PanelTimerFrameAt(std::uint32_t now, std::uint32_t started, std::uint32_t ends);
 } // namespace Client::Ui

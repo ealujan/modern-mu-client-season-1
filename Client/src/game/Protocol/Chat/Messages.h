@@ -1,6 +1,7 @@
 #pragma once
 
 #include "Core/Expected.h"
+#include "GameApi.h"
 #include "Network/Packet.h"
 #include "Network/ProtocolError.h"
 
@@ -62,9 +63,10 @@ struct Notice
     std::string text;
 };
 
-[[nodiscard]] Core::Expected<Chat, Network::ProtocolError> ReadChat(const Network::Packet& packet);
-[[nodiscard]] Core::Expected<Whisper, Network::ProtocolError> ReadWhisper(const Network::Packet& packet);
-[[nodiscard]] Core::Expected<KeyChat, Network::ProtocolError> ReadKeyChat(const Network::Packet& packet);
-[[nodiscard]] Core::Expected<WhisperResult, Network::ProtocolError> ReadWhisperResult(const Network::Packet& packet);
-[[nodiscard]] Core::Expected<Notice, Network::ProtocolError> ReadNotice(const Network::Packet& packet);
+[[nodiscard]] GAME_API Core::Expected<Chat, Network::ProtocolError> ReadChat(const Network::Packet& packet);
+[[nodiscard]] GAME_API Core::Expected<Whisper, Network::ProtocolError> ReadWhisper(const Network::Packet& packet);
+[[nodiscard]] GAME_API Core::Expected<KeyChat, Network::ProtocolError> ReadKeyChat(const Network::Packet& packet);
+[[nodiscard]] GAME_API Core::Expected<WhisperResult, Network::ProtocolError>
+ReadWhisperResult(const Network::Packet& packet);
+[[nodiscard]] GAME_API Core::Expected<Notice, Network::ProtocolError> ReadNotice(const Network::Packet& packet);
 } // namespace Client::Protocol::Chat

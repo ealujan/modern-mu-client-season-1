@@ -1,5 +1,7 @@
 #pragma once
 
+#include "GameApi.h"
+
 #include <glm/ext/vector_float3.hpp>
 
 #include <cstddef>
@@ -28,7 +30,7 @@ struct Sprite
     bool seen = false;         // +0x16c
 };
 
-class FrameSprites
+class GAME_API FrameSprites
 {
 public:
     // 0x5491e0(texture, position, scale, light, owner, rotation, blend) in the first slot without the alive byte, with
@@ -49,5 +51,5 @@ private:
 
 // 0x549290, when drawing: seen, alpha rises 0.1 up to 1; unseen, it falls 0.1 down to 0.2. In 53 bits, stored as
 // float.
-void StepSpriteAlpha(Sprite& sprite);
+GAME_API void StepSpriteAlpha(Sprite& sprite);
 } // namespace Client::Particles

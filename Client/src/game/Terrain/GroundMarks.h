@@ -2,6 +2,7 @@
 
 #include "Core/Expected.h"
 #include "Data/Terrain/TerrainHeights.h"
+#include "GameApi.h"
 #include "Render/ModelBatch.h"
 
 #include <glm/ext/vector_float3.hpp>
@@ -65,13 +66,13 @@ struct GroundMarkRequest
 // turns off the one with the least life (the first, on a tie) and does not place the new one, without rand()
 // (Q-C231). It fails, without touching the table, if moreover no life is below 9,999: the original writes a 0 at the
 // type's address.
-[[nodiscard]] Core::Expected<void, std::string> AddGroundMark(GroundMarkTable& marks, const GroundMarkRequest& request,
-                                                              Crt::CrtRandom& random);
+[[nodiscard]] GAME_API Core::Expected<void, std::string>
+AddGroundMark(GroundMarkTable& marks, const GroundMarkRequest& request, Crt::CrtRandom& random);
 
 // 0x549090, from the game step (0x63712d): lowers the life of each live mark. 0x5e3 grows 0.004 per side; 0x5e3,
 // 0x5e4 and 0x606 take the color (0.1, 0, 0), turn off without life and, below 50, carry the alpha at life · 0.02. 7
 // shrinks the side by 0.05 and turns off below 0.1. No rand().
-void StepGroundMarks(GroundMarkTable& marks);
+GAME_API void StepGroundMarks(GroundMarkTable& marks);
 
 // The components of the slot's texture (+0x28 of the 0x7d3a198 slot): no value for a slot MuRet did not upload.
 using SlotComponents = std::function<std::optional<std::uint8_t>(std::int32_t slot)>;
@@ -80,7 +81,8 @@ using SlotComponents = std::function<std::optional<std::uint8_t>(std::int32_t sl
 // type's texture has 3 components and the normal one if not, and the 0x5fb2f0 decal with its side, its color, the
 // turn negated, its alpha and 5 above the terrain. It fails at the first mark whose slot MuRet does not know, or if
 // the decal fails.
-[[nodiscard]] Core::Expected<void, std::string> DrawGroundMarks(Render::ModelBatch& batch, const GroundMarkTable& marks,
-                                                                const Data::Terrain::TerrainHeights& heights,
-                                                                const SlotComponents& components);
+[[nodiscard]] GAME_API Core::Expected<void, std::string> DrawGroundMarks(Render::ModelBatch& batch,
+                                                                         const GroundMarkTable& marks,
+                                                                         const Data::Terrain::TerrainHeights& heights,
+                                                                         const SlotComponents& components);
 } // namespace Client::Terrain

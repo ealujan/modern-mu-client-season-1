@@ -58,7 +58,6 @@
 namespace
 {
 using Client::App::AutoLogin;
-using Client::App::Credentials;
 using Client::App::LabXorRemapTables;
 using Client::App::ServerSession;
 using Client::App::SessionSettings;
@@ -66,6 +65,7 @@ using Client::Assets::LoginTextureSet;
 using Client::Assets::WindowTextureSet;
 using Client::Core::Log;
 using Client::Core::LogLevel;
+using Client::FrontEnd::Credentials;
 using Client::Input::InputState;
 using Client::Kernel::SceneId;
 using Client::Network::Connection;

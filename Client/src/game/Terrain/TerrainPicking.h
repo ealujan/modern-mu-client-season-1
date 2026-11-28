@@ -1,6 +1,7 @@
 #pragma once
 
 #include "Core/Expected.h"
+#include "GameApi.h"
 
 #include <string>
 
@@ -20,15 +21,14 @@ struct TerrainView;
 // allows floats 0..254; the stock caller produces integers. Both cases have positive widths and defined normals. A
 // stable snapshot and nearest rounding are preconditions; it does not reproduce x87 flags/exceptions. Explicit errors
 // keep the input state. It needs no mapping, light or textures.
-[[nodiscard]] Core::Expected<void, std::string> PickTerrain(TerrainPickingState& state, const TerrainView& view,
-                                                            const TerrainRange& range, const TerrainPolygon& polygon,
-                                                            const TerrainPickingSegment& segment,
-                                                            bool forceVisible = false);
+[[nodiscard]] GAME_API Core::Expected<void, std::string>
+PickTerrain(TerrainPickingState& state, const TerrainView& view, const TerrainRange& range,
+            const TerrainPolygon& polygon, const TerrainPickingSegment& segment, bool forceVisible = false);
 
 // The pure branch of the MoveHero consumer: the previous pass and ANOTHER retry, even after a miss, on the retained
 // cell. Publishes target only if that attempt hits (Value() == true); a miss or an error keeps target. The
 // integration of Shift, cadence/UI, the last render's ray and walking is elsewhere.
-[[nodiscard]] Core::Expected<bool, std::string>
+[[nodiscard]] GAME_API Core::Expected<bool, std::string>
 PickTerrainTarget(TerrainPickingState& state, TerrainPickingTarget& target, const TerrainView& view,
                   const TerrainRange& range, const TerrainPolygon& polygon, const TerrainPickingSegment& segment,
                   bool forceVisible = false);

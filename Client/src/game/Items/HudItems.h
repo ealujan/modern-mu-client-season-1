@@ -1,6 +1,7 @@
 #pragma once
 
 #include "Core/Expected.h"
+#include "GameApi.h"
 #include "Tables/ItemTable.h"
 #include "Kernel/OwnInventory.h"
 #include "Kernel/ItemState.h"
@@ -40,7 +41,7 @@ struct QuickSlots
 inline constexpr int ManaPotionSlot = 3;
 inline constexpr int LifePotionSlot = 4;
 
-[[nodiscard]] Core::Expected<std::optional<std::size_t>, std::string>
+[[nodiscard]] GAME_API Core::Expected<std::optional<std::size_t>, std::string>
 FindQuickSlotItem(const QuickSlots& slots, std::span<const Kernel::ItemState, Kernel::InventoryCellCount> cells,
                   int slot, bool requestBlocked);
 
@@ -48,7 +49,7 @@ FindQuickSlotItem(const QuickSlots& slots, std::span<const Kernel::ItemState, Ke
 // FindQuickSlotItem, except that slot 2 with a type outside the ranges falls in 0x1c08 and that it does not look at
 // 0x576794c. 0x1c09, 0x1c0a and 0x1c14 count cells; the others add up the durability (D+0x1a), which in the potions
 // is the amount. A 0x1c14 with a level is the same error (0x5584ec, 0x55858b and 0x5585fa).
-[[nodiscard]] Core::Expected<std::int32_t, std::string>
+[[nodiscard]] GAME_API Core::Expected<std::int32_t, std::string>
 CountQuickSlotItems(const QuickSlots& slots, std::span<const Kernel::ItemState, Kernel::InventoryCellCount> cells,
                     int slot);
 
@@ -56,17 +57,17 @@ CountQuickSlotItems(const QuickSlots& slots, std::span<const Kernel::ItemState, 
 // the arrows or bolts the weapon asks for: a bow on the left (0x800 to 0x806, 0x811, 0x814 or 0x815), the arrows
 // (0x80f); otherwise, a crossbow on the right (0x808 to 0x80e or 0x810 to 0x9ff), the bolts (0x807); otherwise, none.
 // It counts the inventory cells with that type and +0x3c greater than 0.
-[[nodiscard]] std::int32_t CountTheAmmo(std::uint8_t characterClass, std::uint16_t rightHandType,
-                                        std::uint16_t leftHandType,
-                                        std::span<const Kernel::ItemState, Kernel::InventoryCellCount> cells);
+[[nodiscard]] GAME_API std::int32_t CountTheAmmo(std::uint8_t characterClass, std::uint16_t rightHandType,
+                                                 std::uint16_t leftHandType,
+                                                 std::span<const Kernel::ItemState, Kernel::InventoryCellCount> cells);
 
 // 0x5b1ba0(item, Item.bmd record, level): Item.bmd's durability (+0x2d, or +0x2e from 0xa00 to 0xbff) plus what each
 // level adds (1 up to 4, 2 up to 9, and 3, 4, 5 and 6 at 9, 10, 11 and from 12 on), plus 20 with D+0x1c & 3 at 1 or
 // 2, or 15 with any excellent option (D+0x1b & 0x3f) outside 0x1803..0x1806, 0x13, 0x812, 0xa0a, 0x1a1e and 0x40d.
 // In 16 bits, like the ax it returns.
-[[nodiscard]] std::uint16_t MaxDurability(const Kernel::ItemState& item,
-                                          std::span<const std::byte, Tables::ItemRecordSize> record, int level);
+[[nodiscard]] GAME_API std::uint16_t
+MaxDurability(const Kernel::ItemState& item, std::span<const std::byte, Tables::ItemRecordSize> record, int level);
 
 // Its bytes from +0 up to the first '\0' (or the 0x54), as the original's "%s" reads it.
-[[nodiscard]] std::string ItemRecordName(std::span<const std::byte, Tables::ItemRecordSize> record);
+[[nodiscard]] GAME_API std::string ItemRecordName(std::span<const std::byte, Tables::ItemRecordSize> record);
 } // namespace Client::Items

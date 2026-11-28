@@ -2,6 +2,7 @@
 
 #include "Core/Expected.h"
 #include "Core/PixelSize.h"
+#include "GameApi.h"
 #include "Render/Text/IGlyphRasterizer.h"
 
 #include <array>
@@ -96,16 +97,15 @@ struct ChatBubbleMeasure
 // split in two (0x5549a0): the head above and the tail below, with the same time. Mode 1 also adds it to the log
 // (0x45bb20 with type 3) and the sound it asks for stays in WorldRuntime::lastSoundId. The guild comes from
 // WorldRuntime::guild (CL9 milestone 8); with a shop sign, the bubble carries its short title (0x4518b0).
-[[nodiscard]] Core::Expected<void, std::string>
+[[nodiscard]] GAME_API Core::Expected<void, std::string>
 AddChatBubble(Kernel::WorldState& world, const ChatBubbleMeasure& measure, std::string_view name, std::string_view text,
               std::size_t owner, ChatBubbleMode mode, std::optional<std::uint8_t> color = std::nullopt);
 
 // 0x557560(name, text, mode): the first live character with +0x88 at 1 and that name (strcmp of +0x1d9) and, if
 // there is none, the first one with +0x88 at 2; with one, 0x557170 without a color. Without any, nothing.
-[[nodiscard]] Core::Expected<void, std::string> AddChatBubbleByName(Kernel::WorldState& world,
-                                                                    const ChatBubbleMeasure& measure,
-                                                                    std::string_view name, std::string_view text,
-                                                                    ChatBubbleMode mode);
+[[nodiscard]] GAME_API Core::Expected<void, std::string>
+AddChatBubbleByName(Kernel::WorldState& world, const ChatBubbleMeasure& measure, std::string_view name,
+                    std::string_view text, ChatBubbleMode mode);
 
 // What 0x557650 reads from the step.
 struct ChatBubbleStepInput
@@ -120,6 +120,6 @@ struct ChatBubbleStepInput
 // entry's three clocks and sets them to 0 if its character died or is not visible; the shops (0x451720, 0x4516d0)
 // have none. A right click on someone else's bubble with the chat field open in the safe zone puts its name in the EDIT
 // and in the whisper buffer (0x7798cf8) and the 0x19 sounds.
-[[nodiscard]] Core::Expected<void, std::string> StepTheChatBubbles(Kernel::WorldState& world,
-                                                                   const ChatBubbleStepInput& input);
+[[nodiscard]] GAME_API Core::Expected<void, std::string> StepTheChatBubbles(Kernel::WorldState& world,
+                                                                            const ChatBubbleStepInput& input);
 } // namespace Client::Chat

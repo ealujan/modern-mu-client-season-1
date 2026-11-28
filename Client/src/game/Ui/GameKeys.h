@@ -1,5 +1,6 @@
 #pragma once
 
+#include "GameApi.h"
 #include "Input/Key.h"
 
 #include <cstdint>
@@ -49,8 +50,8 @@ constexpr GameKey Digit(int digit)
 }
 
 // 0x553520(vk).
-bool KeyEdge(GameUiState& ui, const Input::InputState& input, GameKey key);
+GAME_API bool KeyEdge(GameUiState& ui, const Input::InputState& input, GameKey key);
 
 // 0x553520 for the old windows' keys: the same latch in the step and when handling messages during the draw.
-[[nodiscard]] bool OldWindowKeyEdge(GameUiState& ui, const Input::InputState& input, std::uint8_t virtualKey);
+[[nodiscard]] GAME_API bool OldWindowKeyEdge(GameUiState& ui, const Input::InputState& input, std::uint8_t virtualKey);
 } // namespace Client::Ui

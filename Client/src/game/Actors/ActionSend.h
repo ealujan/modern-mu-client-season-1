@@ -1,6 +1,7 @@
 #pragma once
 
 #include "Core/Expected.h"
+#include "GameApi.h"
 
 #include <cstdint>
 #include <functional>
@@ -20,10 +21,10 @@ using ActionSender = std::function<void(std::uint8_t direction, std::uint8_t act
 // 0x4f248a..0x4f24b4, 0x59b456), which with the & 0xff before it is & 7. The arithmetic is in double, without rounding
 // to float in between, like the x87 with PC53 (04 § Caminar y pegar). _ftol truncates toward 0: from −112.5° to
 // −22.5° it gives 0 (Q-C777). Empty if _ftol has no portable result (Math::OriginalFtolLow).
-[[nodiscard]] std::optional<std::uint8_t> ActionDirection(float angle);
+[[nodiscard]] GAME_API std::optional<std::uint8_t> ActionDirection(float angle);
 
 // The C1 18 of `action` with the direction of `angle`. Without `send`, or with an angle _ftol does not resolve, the
 // error, tagged with `where`.
-[[nodiscard]] Core::Expected<void, std::string> SendTheAction(float angle, std::uint8_t action,
-                                                              const ActionSender& send, std::string_view where);
+[[nodiscard]] GAME_API Core::Expected<void, std::string>
+SendTheAction(float angle, std::uint8_t action, const ActionSender& send, std::string_view where);
 } // namespace Client::Actors

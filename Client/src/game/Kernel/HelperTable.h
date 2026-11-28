@@ -1,5 +1,6 @@
 #pragma once
 
+#include "GameApi.h"
 #include "Models/Pose.h"
 
 #include <glm/ext/vector_float3.hpp>
@@ -62,5 +63,5 @@ struct HelperState
 using HelperTable = std::array<HelperState, HelperCount>;
 
 // 0x443d40(rider): turns off the live byte of the live places of that rider. The rest stays.
-void TurnOffHelpersOf(HelperTable& helpers, std::size_t rider);
+GAME_API void TurnOffHelpersOf(HelperTable& helpers, std::size_t rider);
 } // namespace Client::Kernel

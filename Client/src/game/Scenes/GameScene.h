@@ -1,6 +1,7 @@
 #pragma once
 
 #include "Effects/ActorEffectHooks.h"
+#include "GameApi.h"
 #include "Session/CharacterDrawHooks.h"
 #include "Session/ServerSession.h"
 #include "Models/SkinningBuffers.h"
@@ -128,7 +129,7 @@ struct GameChatTables
     const Tables::ItemSetTables* itemSetTables = nullptr;
 };
 
-class GameScene final : public IScene
+class GAME_API GameScene final : public IScene
 {
 public:
     // `session`, `models`, `items` and `gameSlots` must outlive it; nullptr without a server, without the models (the

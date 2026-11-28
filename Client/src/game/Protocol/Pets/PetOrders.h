@@ -1,6 +1,7 @@
 #pragma once
 
 #include "Core/Expected.h"
+#include "GameApi.h"
 #include "Network/Packet.h"
 #include "Network/ProtocolError.h"
 #include "Protocol/Outgoing.h"
@@ -47,7 +48,7 @@ inline constexpr std::uint8_t RavenPet = 0;
 inline constexpr std::uint8_t StopTheAttackCommand = 0x78;
 inline constexpr std::uint16_t NoTargetKey = 0xffff;
 
-[[nodiscard]] Core::Expected<PetOrder, Network::ProtocolError> ReadPetOrder(const Network::Packet& packet);
-[[nodiscard]] Core::Expected<PetAttack, Network::ProtocolError> ReadPetAttack(const Network::Packet& packet);
-[[nodiscard]] Outgoing WritePetCommand(const PetCommand& command);
+[[nodiscard]] GAME_API Core::Expected<PetOrder, Network::ProtocolError> ReadPetOrder(const Network::Packet& packet);
+[[nodiscard]] GAME_API Core::Expected<PetAttack, Network::ProtocolError> ReadPetAttack(const Network::Packet& packet);
+[[nodiscard]] GAME_API Outgoing WritePetCommand(const PetCommand& command);
 } // namespace Client::Protocol::Pets

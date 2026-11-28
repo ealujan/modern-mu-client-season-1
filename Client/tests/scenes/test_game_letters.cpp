@@ -292,18 +292,18 @@ protected:
     // Three friends: two online and one offline.
     void OpenTheFriendsWithThree()
     {
-        auto opened = Client::Messenger::OpenTheFriendsWindow(Manager(), Client::Messenger::FriendsWindowX,
-                                                              Client::Messenger::FriendsWindowY, Globals(), View());
+        auto opened = Client::Ui::OpenTheFriendsWindow(Manager(), Client::Ui::FriendsWindowX,
+                                                       Client::Ui::FriendsWindowY, Globals(), View());
         ASSERT_TRUE(opened.HasValue()) << opened.Error();
-        Client::Messenger::AddAFriend(Manager().friendModel, "Tordo", 0, 2);
-        Client::Messenger::AddAFriend(Manager().friendModel, "Calandria", 0, 1);
-        Client::Messenger::AddAFriend(Manager().friendModel, "Benteveo", 0, 0xfd);
-        Client::Messenger::RefreshTheFriendTab(Manager());
+        Client::Ui::AddAFriend(Manager().friendModel, "Tordo", 0, 2);
+        Client::Ui::AddAFriend(Manager().friendModel, "Calandria", 0, 1);
+        Client::Ui::AddAFriend(Manager().friendModel, "Benteveo", 0, 0xfd);
+        Client::Ui::RefreshTheFriendTab(Manager());
     }
 
     void ChooseTheFriend(std::string_view name)
     {
-        OldWindow& tab = Friends().tabs[Client::Messenger::FriendTabNumber];
+        OldWindow& tab = Friends().tabs[Client::Ui::FriendTabNumber];
         for (std::size_t at = 0; at < tab.tab.friends.size(); ++at)
         {
             if (tab.tab.friends[at].name == name)
@@ -317,7 +317,7 @@ protected:
     {
         OpenTheFriendsWithThree();
         ChooseTheFriend("Tordo");
-        Client::Ui::PostToTheWindow(Manager(), Friends().tabs[Client::Messenger::FriendTabNumber].base.id,
+        Client::Ui::PostToTheWindow(Manager(), Friends().tabs[Client::Ui::FriendTabNumber].base.id,
                                     Client::Ui::CommandMessage, 3, 0);
         if (!Step().HasValue())
             return 0;
@@ -328,10 +328,8 @@ protected:
         OldWindow* chat = FirstOfKind(OldWindowKind::ChatWindow);
         if (!joined.HasValue() || chat == nullptr)
             return 0;
-        if (!Client::Messenger::AddAChatMember(Manager(), *chat, Hero, 0, 0, m_oldTexts, Hero, &m_oldMeasure)
-                 .HasValue() ||
-            !Client::Messenger::AddAChatMember(Manager(), *chat, "Tordo", 1, 0, m_oldTexts, Hero, &m_oldMeasure)
-                 .HasValue())
+        if (!Client::Ui::AddAChatMember(Manager(), *chat, Hero, 0, 0, m_oldTexts, Hero, &m_oldMeasure).HasValue() ||
+            !Client::Ui::AddAChatMember(Manager(), *chat, "Tordo", 1, 0, m_oldTexts, Hero, &m_oldMeasure).HasValue())
             return 0;
         m_rooms.calls.clear();
         return chat->base.id;
@@ -402,7 +400,7 @@ TEST_F(GameLettersTest, AChatWithAFriendInvitesAnother)
 {
     OpenTheFriendsWithThree();
     ChooseTheFriend("Tordo");
-    const std::int32_t friendTab = Friends().tabs[Client::Messenger::FriendTabNumber].base.id;
+    const std::int32_t friendTab = Friends().tabs[Client::Ui::FriendTabNumber].base.id;
     Client::Ui::PostToTheWindow(Manager(), friendTab, Client::Ui::CommandMessage, 3, 0);
     ASSERT_TRUE(Step().HasValue());
     Client::Ui::PostToTheWindow(Manager(), friendTab, Client::Ui::CommandMessage, 3, 0);
@@ -412,14 +410,14 @@ TEST_F(GameLettersTest, AChatWithAFriendInvitesAnother)
     auto request = Bytes({0xc1, 0x0d, 0xca});
     Append(request, "Tordo", 10);
     EXPECT_EQ(BytesOf(Client::Messenger::FriendPacketOf(m_sent[0])), Xor32Of(request));
-    EXPECT_TRUE(Client::Messenger::IsAPendingChat(Manager(), "Tordo"));
+    EXPECT_TRUE(Client::Ui::IsAPendingChat(Manager(), "Tordo"));
 
     const auto joined = Client::Messenger::ApplyRoomAnswer(
         Client::Protocol::Messenger::RoomAnswer{
             .address = "10.0.0.9", .room = 0x0304, .ticket = 77, .type = 0, .name = "Tordo", .result = 1},
         Context());
     ASSERT_TRUE(joined.HasValue()) << joined.Error();
-    EXPECT_FALSE(Client::Messenger::IsAPendingChat(Manager(), "Tordo"));
+    EXPECT_FALSE(Client::Ui::IsAPendingChat(Manager(), "Tordo"));
     OldWindow* chat = FirstOfKind(OldWindowKind::ChatWindow);
     ASSERT_NE(chat, nullptr);
     const std::int32_t chatId = chat->base.id;
@@ -427,7 +425,7 @@ TEST_F(GameLettersTest, AChatWithAFriendInvitesAnother)
     EXPECT_EQ(Manager().windowList.list.chats, std::deque<std::int32_t>{chatId});
     EXPECT_EQ(Manager().chatRooms.used[0], 1);
     EXPECT_EQ(Manager().chatRooms.slots.at(0), 0x0304u);
-    const Client::Messenger::ChatRoom* room = Client::Messenger::FindTheChatRoom(Manager().chatRooms, 0x0304);
+    const Client::Ui::ChatRoom* room = Client::Ui::FindTheChatRoom(Manager().chatRooms, 0x0304);
     ASSERT_NE(room, nullptr);
     EXPECT_EQ(room->window, chatId);
     ASSERT_EQ(m_rooms.calls.size(), 2u);
@@ -440,14 +438,12 @@ TEST_F(GameLettersTest, AChatWithAFriendInvitesAnother)
     EXPECT_EQ(m_rooms.calls[1].bytes,
               Xor32Of(Joined(Bytes({0xc1, 0x10, 0x00, 0x00, 0x04, 0x03}), ChatTextOf("77", 10))));
 
-    ASSERT_TRUE(
-        Client::Messenger::AddAChatMember(Manager(), *chat, Hero, 0, 0, m_oldTexts, Hero, &m_oldMeasure).HasValue());
-    const auto members =
-        Client::Messenger::AddAChatMember(Manager(), *chat, "Tordo", 1, 0, m_oldTexts, Hero, &m_oldMeasure);
+    ASSERT_TRUE(Client::Ui::AddAChatMember(Manager(), *chat, Hero, 0, 0, m_oldTexts, Hero, &m_oldMeasure).HasValue());
+    const auto members = Client::Ui::AddAChatMember(Manager(), *chat, "Tordo", 1, 0, m_oldTexts, Hero, &m_oldMeasure);
     ASSERT_TRUE(members.HasValue()) << members.Error();
     EXPECT_EQ(members.Value(), 2);
     EXPECT_EQ(chat->frame.title, std::optional<std::string>("Chat: Tordo"));
-    EXPECT_EQ(Client::Messenger::FindTheChatWith(Manager(), "Tordo", Hero), chatId);
+    EXPECT_EQ(Client::Ui::FindTheChatWith(Manager(), "Tordo", Hero), chatId);
 
     Client::Ui::PostToTheWindow(Manager(), chatId, Client::Ui::CommandMessage, 1, 0);
     ASSERT_TRUE(Step().HasValue());
@@ -510,7 +506,7 @@ TEST_F(GameLettersTest, TheChatRoomCarriesTheMessagesThePingAndTheLeave)
         ASSERT_TRUE(stepped.HasValue()) << stepped.Error();
     }
     EXPECT_EQ(Manager().chatRooms.orders.size(), 1u);
-    Client::Messenger::PingTheChatRooms(Manager());
+    Client::Ui::PingTheChatRooms(Manager());
     Client::Messenger::FlushTheChatRoomOrders(Manager().chatRooms, &m_rooms);
     EXPECT_TRUE(Manager().chatRooms.orders.empty());
     ASSERT_EQ(m_rooms.calls.size(), 2u);
@@ -526,14 +522,14 @@ TEST_F(GameLettersTest, TheChatRoomCarriesTheMessagesThePingAndTheLeave)
     const OldWindow& chat = Manager().windows.at(chatId);
     ASSERT_FALSE(chat.chat.lineRows.empty());
     EXPECT_EQ(chat.chat.lineRows.back().text, "se fue todo el mundo");
-    EXPECT_NE(Client::Messenger::FindTheChatRoom(Manager().chatRooms, 0x0304), nullptr);
+    EXPECT_NE(Client::Ui::FindTheChatRoom(Manager().chatRooms, 0x0304), nullptr);
 
     m_rooms.calls.clear();
     Client::Ui::PostToTheManager(Manager(), Client::Ui::CloseMessage, chatId, 0);
     auto stepped = Step();
     ASSERT_TRUE(stepped.HasValue()) << stepped.Error();
     EXPECT_FALSE(Manager().windows.contains(chatId));
-    EXPECT_EQ(Client::Messenger::FindTheChatRoom(Manager().chatRooms, 0x0304), nullptr);
+    EXPECT_EQ(Client::Ui::FindTheChatRoom(Manager().chatRooms, 0x0304), nullptr);
     EXPECT_EQ(Manager().chatRooms.used[0], 0);
     Client::Messenger::FlushTheChatRoomOrders(Manager().chatRooms, &m_rooms);
     ASSERT_EQ(m_rooms.calls.size(), 2u);
@@ -620,7 +616,7 @@ TEST_F(GameLettersTest, ACallToTheSameRoomLeavesItBeforeJoiningAgain)
     EXPECT_EQ(m_rooms.calls[3].bytes,
               Xor32Of(Joined(Bytes({0xc1, 0x10, 0x00, 0x00, 0x04, 0x03}), ChatTextOf("88", 10))));
     EXPECT_TRUE(Manager().chatRooms.orders.empty());
-    const Client::Messenger::ChatRoom* room = Client::Messenger::FindTheChatRoom(Manager().chatRooms, 0x0304);
+    const Client::Ui::ChatRoom* room = Client::Ui::FindTheChatRoom(Manager().chatRooms, 0x0304);
     ASSERT_NE(room, nullptr);
     EXPECT_EQ(room->window, chatId);
     EXPECT_EQ(m_random.State(), After(0));
@@ -642,7 +638,7 @@ TEST_F(GameLettersTest, AClosedChatNeitherSaysNorInvites)
     Client::Ui::PostToTheWindow(Manager(), chatId, Client::Ui::RaisedMessage, 0, 0);
     ASSERT_TRUE(Step().HasValue());
     ASSERT_EQ(Manager().focusedEdit, chat->chat.edit.base.id);
-    Client::Messenger::CloseTheChat(*chat, 1, m_oldTexts);
+    Client::Ui::CloseTheChat(*chat, 1, m_oldTexts);
     EXPECT_EQ(chat->chat.edit.base.state, 0);
 
     chat->chat.edit.text.SetText("hola");
@@ -656,7 +652,7 @@ TEST_F(GameLettersTest, AClosedChatNeitherSaysNorInvites)
     ASSERT_TRUE(Step().HasValue());
     EXPECT_TRUE(m_sent.empty());
 
-    Client::Messenger::CloseTheChat(*chat, 0, m_oldTexts);
+    Client::Ui::CloseTheChat(*chat, 0, m_oldTexts);
     Client::Ui::PressEnterInTheOldEdit(Manager());
     stepped = Step();
     ASSERT_TRUE(stepped.HasValue()) << stepped.Error();
@@ -679,7 +675,7 @@ TEST_F(GameLettersTest, ARoomThatDoesNotConnectIsForgottenAndTheResetLeavesTheRo
     ASSERT_TRUE(Client::Messenger::ApplyChatRoomClosed(
                     Client::App::ChatRoomClosed{.room = 0x0304, .window = chatId, .opened = false}, Context())
                     .HasValue());
-    EXPECT_EQ(Client::Messenger::FindTheChatRoom(Manager().chatRooms, 0x0304), nullptr);
+    EXPECT_EQ(Client::Ui::FindTheChatRoom(Manager().chatRooms, 0x0304), nullptr);
     EXPECT_EQ(Manager().chatRooms.used[0], 1);
     EXPECT_TRUE(Manager().windows.at(chatId).chat.lineRows.empty());
     Manager().windows.at(chatId).chat.edit.text.SetText("hola");
@@ -688,13 +684,13 @@ TEST_F(GameLettersTest, ARoomThatDoesNotConnectIsForgottenAndTheResetLeavesTheRo
     EXPECT_TRUE(Manager().chatRooms.orders.empty());
 
     Client::Ui::ResetTheOldWindows(Manager(), m_pressedButton);
-    Client::Messenger::ClearTheFriends(Manager().friendModel);
+    Client::Ui::ClearTheFriends(Manager().friendModel);
     m_rooms.calls.clear();
     chatId = JoinARoomWithTordo();
     ASSERT_NE(chatId, 0);
     Client::Ui::ResetTheOldWindows(Manager(), m_pressedButton);
     EXPECT_TRUE(Manager().windows.empty());
-    EXPECT_EQ(Client::Messenger::FindTheChatRoom(Manager().chatRooms, 0x0304), nullptr);
+    EXPECT_EQ(Client::Ui::FindTheChatRoom(Manager().chatRooms, 0x0304), nullptr);
     Client::Messenger::FlushTheChatRoomOrders(Manager().chatRooms, &m_rooms);
     ASSERT_EQ(m_rooms.calls.size(), 2u);
     EXPECT_EQ(m_rooms.calls[0].bytes, Bytes({0xc1, 0x03, 0x01}));
@@ -715,10 +711,9 @@ TEST_F(GameLettersTest, TheFriendStateClosesAndOpensItsChat)
         m_oldTexts, m_oldMeasure, &globals, &view);
     ASSERT_TRUE(created.HasValue()) << created.Error();
     OldWindow* chat = &Manager().windows.at(created.Value());
+    ASSERT_TRUE(Client::Ui::AddAChatMember(Manager(), *chat, Hero, 0, 0, m_oldTexts, Hero, &m_oldMeasure).HasValue());
     ASSERT_TRUE(
-        Client::Messenger::AddAChatMember(Manager(), *chat, Hero, 0, 0, m_oldTexts, Hero, &m_oldMeasure).HasValue());
-    ASSERT_TRUE(
-        Client::Messenger::AddAChatMember(Manager(), *chat, "Tordo", 1, 0, m_oldTexts, Hero, &m_oldMeasure).HasValue());
+        Client::Ui::AddAChatMember(Manager(), *chat, "Tordo", 1, 0, m_oldTexts, Hero, &m_oldMeasure).HasValue());
     ASSERT_EQ(Manager().windowList.list.chats.size(), 1u);
 
     ASSERT_TRUE(Client::Messenger::ApplyFriendState(
@@ -749,7 +744,7 @@ TEST_F(GameLettersTest, WritingALetterSendsItByteByByte)
 {
     OpenTheFriendsWithThree();
     ChooseTheFriend("Tordo");
-    Client::Ui::PostToTheWindow(Manager(), Friends().tabs[Client::Messenger::FriendTabNumber].base.id,
+    Client::Ui::PostToTheWindow(Manager(), Friends().tabs[Client::Ui::FriendTabNumber].base.id,
                                 Client::Ui::CommandMessage, 4, 0);
     auto stepped = Step();
     ASSERT_TRUE(stepped.HasValue()) << stepped.Error();
@@ -820,7 +815,7 @@ TEST_F(GameLettersTest, TabGoesAroundTheWriteEditsAndTheClosedOneKeepsItsFocus)
 {
     OpenTheFriendsWithThree();
     ChooseTheFriend("Tordo");
-    const std::int32_t friendTab = Friends().tabs[Client::Messenger::FriendTabNumber].base.id;
+    const std::int32_t friendTab = Friends().tabs[Client::Ui::FriendTabNumber].base.id;
     Client::Ui::PostToTheWindow(Manager(), friendTab, Client::Ui::CommandMessage, 4, 0);
     ASSERT_TRUE(Step().HasValue());
     OldWindow* write = FirstOfKind(OldWindowKind::LetterWriteWindow);
@@ -895,7 +890,7 @@ TEST_F(GameLettersTest, WithoutThePortraitTheWriteWindowIsACut)
     OpenTheFriendsWithThree();
     auto view = View();
     view.portrait = {};
-    Client::Ui::PostToTheWindow(Manager(), Friends().tabs[Client::Messenger::FriendTabNumber].base.id,
+    Client::Ui::PostToTheWindow(Manager(), Friends().tabs[Client::Ui::FriendTabNumber].base.id,
                                 Client::Ui::CommandMessage, 4, 0);
     const auto stepped = Client::Ui::StepTheOldWindows(Manager(), Globals(), view);
     ASSERT_FALSE(stepped.HasValue());
@@ -930,8 +925,8 @@ TEST_F(GameLettersTest, AnArrivingLetterIsReadAndDeleted)
     ASSERT_EQ(Manager().letterModel.letters.size(), 1u);
     EXPECT_EQ(Manager().letterModel.letters[0].type, 0);
 
-    Friends().friends.currentTab = Client::Messenger::LettersTabNumber;
-    OldWindow& tab = Friends().tabs[Client::Messenger::LettersTabNumber];
+    Friends().friends.currentTab = Client::Ui::LettersTabNumber;
+    OldWindow& tab = Friends().tabs[Client::Ui::LettersTabNumber];
     ASSERT_EQ(tab.tab.letters.size(), 1u);
     Client::Ui::SelectInTheList(tab.tab.list, 1, 1);
     for (int times = 0; times < 2; ++times)
@@ -957,14 +952,14 @@ TEST_F(GameLettersTest, AnArrivingLetterIsReadAndDeleted)
     ASSERT_FALSE(shown.HasValue());
     EXPECT_NE(shown.Error().find("P-C212"), std::string::npos);
     EXPECT_EQ(Manager().letterModel.letters[0].type, 1);
-    ASSERT_NE(Client::Messenger::KeptLetter(Manager().letterModel, 7), nullptr);
+    ASSERT_NE(Client::Ui::KeptLetter(Manager().letterModel, 7), nullptr);
 
     ASSERT_TRUE(Client::Messenger::ApplyLetterDeleteResult(
                     Client::Protocol::Messenger::LetterDeleteResult{.result = 1, .index = 7}, Context())
                     .HasValue());
     EXPECT_TRUE(Manager().letterModel.letters.empty());
-    EXPECT_EQ(Client::Messenger::KeptLetter(Manager().letterModel, 7), nullptr);
-    EXPECT_TRUE(Friends().tabs[Client::Messenger::LettersTabNumber].tab.letters.empty());
+    EXPECT_EQ(Client::Ui::KeptLetter(Manager().letterModel, 7), nullptr);
+    EXPECT_TRUE(Friends().tabs[Client::Ui::LettersTabNumber].tab.letters.empty());
     EXPECT_EQ(m_random.State(), After(0));
 }
 
@@ -975,9 +970,9 @@ TEST_F(GameLettersTest, AnArrivingLetterIsReadAndDeleted)
 TEST_F(GameLettersTest, TheReadWindowDeletesRepliesAndGoesOn)
 {
     OpenTheFriendsWithThree();
-    Client::Messenger::AddALetter(Manager().letterModel, 7, "Tordo", "Saludos", "2026/11/13", "10:20", 1);
-    Client::Messenger::AddALetter(Manager().letterModel, 9, "Calandria", "Otra", "2026/11/13", "10:30", 0);
-    Client::Messenger::RefreshTheLettersTab(Manager());
+    Client::Ui::AddALetter(Manager().letterModel, 7, "Tordo", "Saludos", "2026/11/13", "10:20", 1);
+    Client::Ui::AddALetter(Manager().letterModel, 9, "Calandria", "Otra", "2026/11/13", "10:30", 0);
+    Client::Ui::RefreshTheLettersTab(Manager());
     const auto openTheFirst = [this]() -> std::int32_t
     {
         auto view = View();
@@ -991,8 +986,8 @@ TEST_F(GameLettersTest, TheReadWindowDeletesRepliesAndGoesOn)
         if (!created.HasValue())
             return 0;
         OldWindow& read = Manager().windows.at(created.Value());
-        const auto set = Client::Messenger::SetTheLetter(Manager(), read, Manager().letterModel.letters[0],
-                                                         "Linea uno\n\nLinea dos", &m_oldMeasure);
+        const auto set = Client::Ui::SetTheLetter(Manager(), read, Manager().letterModel.letters[0],
+                                                  "Linea uno\n\nLinea dos", &m_oldMeasure);
         EXPECT_TRUE(set.HasValue()) << set.Error();
         Manager().letterWindows[7] = created.Value();
         return created.Value();
@@ -1040,7 +1035,7 @@ TEST_F(GameLettersTest, TheReadWindowDeletesRepliesAndGoesOn)
     EXPECT_EQ(Manager().letterWindows.count(7), 0u);
     EXPECT_EQ(Manager().letterWindows.at(9), 0);
     EXPECT_EQ(Manager().nextReadX, readX);
-    EXPECT_EQ(Friends().tabs[Client::Messenger::LettersTabNumber].tab.list.selection, 2);
+    EXPECT_EQ(Friends().tabs[Client::Ui::LettersTabNumber].tab.list.selection, 2);
     EXPECT_EQ(m_random.State(), After(0));
 }
 
@@ -1175,16 +1170,15 @@ TEST_P(GameLettersMapsTest, TheLongLinesOfAChatAndOfALetterAreWrappedInEveryMap)
     ASSERT_TRUE(created.HasValue()) << created.Error();
     constexpr std::string_view Long = "el horno de barro ya esta listo para las empanadas de carne del domingo que "
                                       "viene, asi que cada uno avise cuantas va a comer antes";
-    const Client::Messenger::LetterEntry entry{.selected = 0,
-                                               .index = 7,
-                                               .name = "Tordo",
-                                               .subject = "Horno",
-                                               .date = "2026/11/13",
-                                               .time = "10:20",
-                                               .type = 1};
+    const Client::Ui::LetterEntry entry{.selected = 0,
+                                        .index = 7,
+                                        .name = "Tordo",
+                                        .subject = "Horno",
+                                        .date = "2026/11/13",
+                                        .time = "10:20",
+                                        .type = 1};
     OldWindow& read = Manager().windows.at(created.Value());
-    const auto set =
-        Client::Messenger::SetTheLetter(Manager(), read, entry, "Hola\n" + std::string(Long), &m_oldMeasure);
+    const auto set = Client::Ui::SetTheLetter(Manager(), read, entry, "Hola\n" + std::string(Long), &m_oldMeasure);
     ASSERT_TRUE(set.HasValue()) << set.Error();
     // 360 inside − 0x78 of the portrait: 240, and 210 to split (105 letters of 2).
     ASSERT_EQ(read.letter.lines.base.width, 240);
@@ -1193,7 +1187,7 @@ TEST_P(GameLettersMapsTest, TheLongLinesOfAChatAndOfALetterAreWrappedInEveryMap)
     EXPECT_EQ(read.letter.lines.fixedCountValue, 3);
 
     text.texts.clear();
-    ASSERT_TRUE(Client::Messenger::DrawTheReadWindow(Manager(), read, context, drawView).HasValue());
+    ASSERT_TRUE(Client::Ui::DrawTheReadWindow(Manager(), read, context, drawView).HasValue());
     ASSERT_GE(text.texts.size(), 3u);
     EXPECT_EQ(text.texts[0].text, Long.substr(105));
     EXPECT_EQ(text.texts[1].text, Long.substr(0, 105));

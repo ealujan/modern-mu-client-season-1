@@ -2,6 +2,7 @@
 
 #include "Core/Expected.h"
 #include "Data/DataError.h"
+#include "GameApi.h"
 
 #include <cstddef>
 #include <cstdint>
@@ -26,6 +27,6 @@ inline constexpr std::uint32_t FilterChecksumKey = 0x3e7d;     // 0x549c60
 // Up to the first empty record; each word up to its first zero, or 20 bytes if it fills them. Without an empty
 // record, none (the original does not store the count). FileTooShort below 20,004 bytes; ChecksumMismatch if the
 // checksum is not `checksumKey`'s (the original shows "File corrupted" and closes). The excess is ignored.
-[[nodiscard]] Core::Expected<std::vector<std::string>, Data::DataError> LoadFilterWords(std::span<const std::byte> file,
-                                                                                        std::uint32_t checksumKey);
+[[nodiscard]] GAME_API Core::Expected<std::vector<std::string>, Data::DataError>
+LoadFilterWords(std::span<const std::byte> file, std::uint32_t checksumKey);
 } // namespace Client::Tables

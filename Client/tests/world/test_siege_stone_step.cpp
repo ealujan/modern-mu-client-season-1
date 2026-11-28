@@ -34,7 +34,7 @@ struct Services
     std::unique_ptr<Terrain::TerrainLighting> lighting = std::make_unique<Terrain::TerrainLighting>();
     glm::vec3 camera{};
     float shake = 0;
-    CastleSiege::SiegeStoneStepServices services{
+    Effects::SiegeStoneStepServices services{
         .terrainHeight = [](float, float) { return 0.0; },
         .lighting = lighting.get(),
         .cameraTarget = &camera,
@@ -54,18 +54,18 @@ TEST(SiegeStoneStepTest, StoneNotifiesOnlyAfterItsAgeAndWithTwoNonzeroKeyBytes)
         EXPECT_EQ(lo, 1);
         ++notifications;
     };
-    auto effect = Flight(CastleSiege::SiegeStoneEffect);
+    auto effect = Flight(Effects::SiegeStoneEffect);
     effect.life = 250;
-    ASSERT_TRUE(CastleSiege::StepSiegeStone(effect, nullptr, particles, random, state.services).HasValue());
+    ASSERT_TRUE(Effects::StepSiegeStone(effect, nullptr, particles, random, state.services).HasValue());
     EXPECT_EQ(notifications, 0);
     EXPECT_EQ(effect.life, 249);
-    ASSERT_TRUE(CastleSiege::StepSiegeStone(effect, nullptr, particles, random, state.services).HasValue());
+    ASSERT_TRUE(Effects::StepSiegeStone(effect, nullptr, particles, random, state.services).HasValue());
     EXPECT_EQ(notifications, 1);
     EXPECT_EQ(effect.state, 0);
     EXPECT_EQ(effect.byte89, 0);
     effect.state = 0;
     effect.byte89 = 1;
-    ASSERT_TRUE(CastleSiege::StepSiegeStone(effect, nullptr, particles, random, state.services).HasValue());
+    ASSERT_TRUE(Effects::StepSiegeStone(effect, nullptr, particles, random, state.services).HasValue());
     EXPECT_EQ(notifications, 1);
 }
 TEST(SiegeStoneStepTest, IceCanNotifyAtTheFirstFlightTick)
@@ -75,9 +75,9 @@ TEST(SiegeStoneStepTest, IceCanNotifyAtTheFirstFlightTick)
     Services state;
     int notifications = 0;
     state.services.notify = [&](auto, auto) { ++notifications; };
-    auto effect = Flight(CastleSiege::SiegeIceStoneEffect);
+    auto effect = Flight(Effects::SiegeIceStoneEffect);
     effect.life = 300;
-    ASSERT_TRUE(CastleSiege::StepSiegeStone(effect, nullptr, particles, random, state.services).HasValue());
+    ASSERT_TRUE(Effects::StepSiegeStone(effect, nullptr, particles, random, state.services).HasValue());
     EXPECT_EQ(notifications, 1);
     EXPECT_EQ(effect.life, 299);
 }
@@ -87,12 +87,12 @@ TEST(SiegeStoneStepTest, InvisibleLandingStillSetsImpactAndConsumesShakeBeforeTh
     Crt::CrtRandom random(1);
     Services state;
     state.services.terrainHeight = [](float, float) { return 200.0; };
-    auto effect = Flight(CastleSiege::SiegeStoneEffect);
+    auto effect = Flight(Effects::SiegeStoneEffect);
     effect.subtype = 0;
     effect.transform.position.z = 100;
     effect.start.z = 100;
     effect.seen = false;
-    ASSERT_TRUE(CastleSiege::StepSiegeStone(effect, nullptr, particles, random, state.services).HasValue());
+    ASSERT_TRUE(Effects::StepSiegeStone(effect, nullptr, particles, random, state.services).HasValue());
     EXPECT_EQ(effect.subtype, 88);
     EXPECT_EQ(effect.life, 14);
     EXPECT_EQ(effect.byte90, 0);
@@ -109,12 +109,12 @@ TEST(SiegeStoneStepTest, HeroCameraFollowsPersistentImpactEvenBelowTheCutoff)
     Services state;
     int hero = 0;
     state.services.hero = &hero;
-    auto effect = Flight(CastleSiege::SiegeStoneEffect);
+    auto effect = Flight(Effects::SiegeStoneEffect);
     effect.subtype = 99;
     effect.life = 25;
     effect.byte90 = 25;
     effect.ownerContext = &hero;
-    ASSERT_TRUE(CastleSiege::StepSiegeStone(effect, nullptr, particles, random, state.services).HasValue());
+    ASSERT_TRUE(Effects::StepSiegeStone(effect, nullptr, particles, random, state.services).HasValue());
     EXPECT_EQ(effect.life, 24);
     EXPECT_EQ(state.camera, effect.transform.position);
     EXPECT_FALSE(particles.All()[0].alive);
@@ -138,7 +138,7 @@ TEST(SiegeStoneStepTest, AirCollisionPreservesTheOldImpactCutoff)
         effect.objectState.hiddenMesh = 99;
         return true;
     };
-    auto effect = Flight(CastleSiege::SiegeStoneEffect);
+    auto effect = Flight(Effects::SiegeStoneEffect);
     effect.seen = true;
     int sounds = 0;
     state.services.sound = [&](Client::Audio::SoundId id, const glm::vec3& position)
@@ -148,7 +148,7 @@ TEST(SiegeStoneStepTest, AirCollisionPreservesTheOldImpactCutoff)
         ++sounds;
     };
     effect.byte90 = 71;
-    ASSERT_TRUE(CastleSiege::StepSiegeStone(effect, nullptr, particles, random, state.services).HasValue());
+    ASSERT_TRUE(Effects::StepSiegeStone(effect, nullptr, particles, random, state.services).HasValue());
     EXPECT_EQ(effect.life, 14);
     EXPECT_EQ(effect.byte90, 71);
     EXPECT_EQ(sounds, 1);
@@ -161,7 +161,7 @@ TEST(SiegeStoneStepTest, VisibleLandingSoundsAtTheGroundAdjustedImpactPosition)
     auto effects = std::make_unique<Effects::ModelEffects>();
     state.services.effects = effects.get();
     state.services.heroAction = [](const glm::vec3&, float) -> Core::Expected<void, std::string> { return {}; };
-    auto effect = Flight(CastleSiege::SiegeStoneEffect);
+    auto effect = Flight(Effects::SiegeStoneEffect);
     effect.subtype = 0;
     effect.transform.position.z = -100;
     effect.start.z = -100;
@@ -174,7 +174,7 @@ TEST(SiegeStoneStepTest, VisibleLandingSoundsAtTheGroundAdjustedImpactPosition)
         EXPECT_EQ(position.z, -5.0f);
         ++sounds;
     };
-    const auto stepped = CastleSiege::StepSiegeStone(effect, nullptr, particles, random, state.services);
+    const auto stepped = Effects::StepSiegeStone(effect, nullptr, particles, random, state.services);
     ASSERT_TRUE(stepped.HasValue()) << stepped.Error();
     EXPECT_EQ(sounds, 1);
 }

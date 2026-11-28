@@ -1,6 +1,7 @@
 #pragma once
 
 #include "Core/Expected.h"
+#include "GameApi.h"
 
 #include <cstddef>
 #include <cstdint>
@@ -29,9 +30,9 @@ struct ServerAddress
 
 // A port written in decimal, digits only, from 1 to 65535. The error is "the port must be from 1 to 65535" or "the port
 // must be a number".
-Core::Expected<std::uint16_t, std::string> ParsePort(std::string_view text);
+GAME_API Core::Expected<std::uint16_t, std::string> ParsePort(std::string_view text);
 
 // 1 to MaxHostBytes bytes of visible ASCII (0x21 to 0x7E): an IP or a name, which with accents goes in punycode. It
 // does not resolve names or check whether it is an IP.
-Core::Expected<std::string, std::string> ParseHost(std::string_view text);
+GAME_API Core::Expected<std::string, std::string> ParseHost(std::string_view text);
 } // namespace Client::Session

@@ -1,6 +1,7 @@
 #pragma once
 
 #include "Core/Expected.h"
+#include "GameApi.h"
 #include "Skills/AttackSkillCases.h"
 
 #include <glm/ext/vector_float3.hpp>
@@ -35,8 +36,7 @@ namespace Client::Skills
 // and its rand(), at the skill cases, the monsters and the transformed, the arrow's cuts and the unported effects.
 // `slot` is `actor`'s slot in the pool and `light` the local light of 0x4fd5f0 (Skills::BodyLight or the 0x5ac
 // particle's, 0x4fdb3f) that the skill cases read. `monsters` goes to the monster cases (Monsters::StepTheAttackCases).
-[[nodiscard]] Core::Expected<void, std::string> StepTheAttack(Kernel::ActorState& actor, std::size_t slot,
-                                                              const Actors::CharacterStepContext& context,
-                                                              const glm::vec3& light = Skills::BodyLight,
-                                                              const Monsters::MonstersState* monsters = nullptr);
+[[nodiscard]] GAME_API Core::Expected<void, std::string>
+StepTheAttack(Kernel::ActorState& actor, std::size_t slot, const Actors::CharacterStepContext& context,
+              const glm::vec3& light = Skills::BodyLight, const Monsters::MonstersState* monsters = nullptr);
 } // namespace Client::Skills

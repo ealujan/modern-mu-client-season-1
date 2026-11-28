@@ -1,6 +1,7 @@
 #pragma once
 
 #include "Core/Expected.h"
+#include "GameApi.h"
 
 #include <cstddef>
 #include <cstdint>
@@ -80,7 +81,7 @@ struct MonsterHelperPass
 // 0x441400(c, object, model), from 0x1a3 to 0x1a9 (the table of 0x442de8): the eyes, tail and hands of Monster81 to
 // Monster87, their sounds and the CL11 effects. Always returns false (0x442dda); except 0x1a8, which leaves without
 // touching anything, it sets +4 to 0 in actions 0 and 1 (0x442dd2).
-[[nodiscard]] Core::Expected<bool, std::string> DrawTheEffectsOf1a3To1a9(MonsterHelperPass& pass);
+[[nodiscard]] GAME_API Core::Expected<bool, std::string> DrawTheEffectsOf1a3To1a9(MonsterHelperPass& pass);
 
 // 0x434180, only in map 34 (0x4303c0): from 0x1ab to 0x1b5 their sounds, the sprites of 0x1af, 0x1b1 and 0x1b2 and the
 // 0x5f3 particle of 0x1b1; from 0x204 to 0x208, with +0x7c & 0x40000 their own light and the 0x729/0 and /1 particles,
@@ -88,7 +89,7 @@ struct MonsterHelperPass
 // bits 0x100000, 0x20000, 0x10000 or 0x80000; the second, the turn only 0x40000 writes. A mark whose color or turn is
 // the unwritten stack (no bit, or the second without 0x40000) is not drawn (Q-C1100): it only binds its texture.
 // Returns true with 0x1ad and 0x1af to 0x1b4, which cut the 0x510a1e chain.
-[[nodiscard]] Core::Expected<bool, std::string> DrawTheCrywolfEffectsOf1abTo208(MonsterHelperPass& pass);
+[[nodiscard]] GAME_API Core::Expected<bool, std::string> DrawTheCrywolfEffectsOf1abTo208(MonsterHelperPass& pass);
 
 // 0x4271d0(c, object), from 0x1b6 to 0x1bb (the table of 0x428dd4): the 0x5ad sprites of Monster100 to Monster105,
 // their sounds and their particles. Always returns false (0x428dc5); within its range it sets +4 to 0 in actions 0
@@ -97,7 +98,7 @@ struct MonsterHelperPass
 
 // 0x510a42..0x510a77: 0x441400, 0x42fa30 (always 0, does nothing), 0x434180 and 0x4271d0, up to the first that returns
 // non-zero. The first two of the chain (0x43c150 and 0x42dfe0) go before, in MonsterDrawing.
-[[nodiscard]] Core::Expected<void, std::string> DrawTheMonsterHelpers(MonsterHelperPass& pass);
+[[nodiscard]] GAME_API Core::Expected<void, std::string> DrawTheMonsterHelpers(MonsterHelperPass& pass);
 
 // 0x432bd0(c, object, model), from 0x4fcee0 (0x4fd5d7) with any type from frame 3 without a trail: the rand() of
 // 0x432bf1 unconditionally and, from 0x1ab to 0x1b4 in their action, the trail's poses in the global buffer (0x4eb860
@@ -107,7 +108,7 @@ struct MonsterHelperPass
 // 0x5f2/27 and two 0x5ad/2. The reservations of 0x145/2 and 0x147/0/1 keep the order and limits of their tables. The
 // model's action, scale and position (+0xa0, +0x68 and +0x6c, from its last 0x5ffdf0) are the character's (Q-C1102,
 // *inferred*).
-[[nodiscard]] Core::Expected<void, std::string>
+[[nodiscard]] GAME_API Core::Expected<void, std::string>
 StepTheSwingsOf1abTo1b4(Kernel::ActorState& actor, std::size_t slot, Kernel::WorldState& world,
                         Assets::FaunaModels* faunaModels, Crt::CrtRandom& random, Particles::Particles* particles,
                         float worldClock);

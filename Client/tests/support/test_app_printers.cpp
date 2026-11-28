@@ -12,7 +12,7 @@
 // the session's states and failures.
 namespace
 {
-using Client::App::Credentials;
+using Client::FrontEnd::Credentials;
 using Client::Platform::Resolution;
 using Client::Session::SessionFailure;
 using Client::Session::SessionState;

@@ -6,6 +6,7 @@
 #include "Data/Models/Model.h"
 #include "Data/Models/ModelFiles.h"
 #include "Data/Textures/Sampling.h"
+#include "GameApi.h"
 #include "Kernel/CharacterAppearance.h"
 #include "Models/IModelLibrary.h"
 #include "Models/MeshTraits.h"
@@ -59,7 +60,7 @@ inline constexpr Render::TextureSlot LoginLogoFirstSlot{0x455};
 
 // A loose model with its skeleton and each mesh's slot, as the original's table keeps them for the
 // logo: what DrawObject asks of a library. Empty, it has none.
-class SingleModelLibrary final : public Models::IModelLibrary
+class GAME_API SingleModelLibrary final : public Models::IModelLibrary
 {
 public:
     void Set(std::uint16_t model, Data::Models::Model data, Models::Skeleton skeleton,
@@ -80,7 +81,7 @@ private:
 // (0x6068d5): scale 2.2, blendMesh at 1 (the mesh of texture 1 goes additive) and no per-vertex
 // light. The blendMesh light at 1 and the object's at 0 until 0x604ab0 writes them, and the
 // advance of 0.16 (0x3e23d70a) per step.
-[[nodiscard]] ModelObject LoginLogo();
+[[nodiscard]] GAME_API ModelObject LoginLogo();
 
 // The count (0x6d5e30) and the phase (0x7d3a0cc) of the camera routes, which 0x633920 keeps each
 // step: the count starts at −1 (0x6349a0 on entering and the .data).
@@ -93,29 +94,29 @@ struct LoginRoutes
 // 0x633920: the count goes up by 1; with phase 0 and the count at 40, the count goes back to 0 and the phase
 // goes to 1, and with phase 1, every 128 the count goes back to 0 (and the camera picks another route, which
 // 0x635ae0 overwrites: SceneCameras.h). The step to phase 2 belongs to the fade, which does not draw (Q-C66).
-void AdvanceRoutes(LoginRoutes& routes);
+GAME_API void AdvanceRoutes(LoginRoutes& routes);
 
 // 0x604ab0 with the 0xa2: with phase 0, the count · 0.02 (0x6b8b90); with another, 1.5 (0x6b8b94).
 // It goes to the object's light and the blendMesh's (Q-C105). It runs before AdvanceRoutes in the same
 // step, and only with the logo already drawn: the first step does not write it, and from the second it gives
 // (step − 2) · 0.02, 0.78 at step 41.
-[[nodiscard]] float LoginLogoLight(const LoginRoutes& routes);
+[[nodiscard]] GAME_API float LoginLogoLight(const LoginRoutes& routes);
 
 // 0x5ffce0 with an object without per-vertex light: the model's color is the terrain light at its place
 // times 0.1 (0x6b87b8) plus the object's.
-[[nodiscard]] glm::vec3 UnlitObjectColor(const glm::vec3& terrainLight, const glm::vec3& objectLight);
+[[nodiscard]] GAME_API glm::vec3 UnlitObjectColor(const glm::vec3& terrainLight, const glm::vec3& objectLight);
 
 // The scene 2 character (0x517270(2, 4, 0, 0, 0, 0)): class 4, the helm, armor, pants, gloves and boots
 // of set 29 (0x102e to 0x182e) at +7, the mace 0x620 at +13 in the right hand, the raven 0x1c17 in the
 // left, the cape 0x1c30 and the dark horse 0x1c16 as pet, without a head (0x512930 leaves it at −1).
-[[nodiscard]] Kernel::CharacterAppearance LoginCharacter();
+[[nodiscard]] GAME_API Kernel::CharacterAppearance LoginCharacter();
 
 // 0x6349a0 after 0x517270: (10603; 14112; 580), turned 188° in z and with scale 1.6.
-[[nodiscard]] Models::ObjectTransform LoginCharacterTransform();
+[[nodiscard]] GAME_API Models::ObjectTransform LoginCharacterTransform();
 
 // What the raven's step (0x416a20) reads from its owner at the login: the character at its place and its
 // flags (+0x78) at 0.
-[[nodiscard]] Pets::DarkSpiritOwner LoginRavenOwner();
+[[nodiscard]] GAME_API Pets::DarkSpiritOwner LoginRavenOwner();
 
 // The light 0x517270 gives it (+0xf4..+0xfc, 0x3e99999a): 0x50ba30, outside scene 4, adds it to the
 // terrain's at its place.
@@ -128,8 +129,10 @@ inline constexpr std::uint8_t LoginCharacterStandingAction = 0x4a;
 // (ftol(T % 2300 · 0.01) at 0: the product goes on the x87, and 100 · 0.01 gives 0.99999998, Q-C110),
 // rand() % 6 at 1 sets 0x54 and at 2 0x55 (0x4ea030); with another value, or outside that window,
 // none, and outside the window it does not roll. `random` stands in for rand(): 0 to 32767.
-[[nodiscard]] std::optional<std::uint8_t> LoginCharacterActionAt(Core::Duration frameClock, std::mt19937& random);
+[[nodiscard]] GAME_API std::optional<std::uint8_t> LoginCharacterActionAt(Core::Duration frameClock,
+                                                                          std::mt19937& random);
 // With the CRT's rand() (Models/Cloth.h), the original's one (0x634cca): the one the login uses with the
 // loop.
-[[nodiscard]] std::optional<std::uint8_t> LoginCharacterActionAt(Core::Duration frameClock, Crt::CrtRandom& random);
+[[nodiscard]] GAME_API std::optional<std::uint8_t> LoginCharacterActionAt(Core::Duration frameClock,
+                                                                          Crt::CrtRandom& random);
 } // namespace Client::FrontEnd

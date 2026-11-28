@@ -9,7 +9,7 @@
 #include <string_view>
 #include <utility>
 
-namespace Client::App
+namespace Client::FrontEnd
 {
 namespace
 {
@@ -59,4 +59,4 @@ Core::Expected<Credentials, std::string> ReadCredentials(const EnvironmentLookup
     }
     return Credentials{std::move(account).value_or(std::string()), std::move(password).value_or(std::string())};
 }
-} // namespace Client::App
+} // namespace Client::FrontEnd

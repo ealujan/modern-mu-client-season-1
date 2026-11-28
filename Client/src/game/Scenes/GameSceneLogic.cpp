@@ -290,14 +290,14 @@ GameScene::StepTheModelEffects(float worldClock, const std::function<double(floa
         // 0x5208a0 on 0x53d9a0's arrows: their hit reads the character pool and the own record, outside Effects. The
         // siege's arrow 0xdb reads the terrain cell and height, and the skill arrows' hit asks for a sound and sends
         // the C1 10 (0x517a20).
-        if (CastleSiege::IsSiegeStoneEffect(effect.type))
+        if (Effects::IsSiegeStoneEffect(effect.type))
         {
             if (m_context.worldEntry == nullptr)
                 return Core::Unexpected(
                     std::string("0x527dd2: faltan los recursos de entrada para el arma del castillo"));
             if (auto stepped =
-                    CastleSiege::StepSiegeStone(effect, skeleton, m_context.world->Particles(), m_context.cloth->random,
-                                                CastleSiege::SiegeStoneServicesOf(*m_context.worldEntry));
+                    Effects::StepSiegeStone(effect, skeleton, m_context.world->Particles(), m_context.cloth->random,
+                                            CastleSiege::SiegeStoneServicesOf(*m_context.worldEntry));
                 !stepped.HasValue())
                 return stepped;
             continue;

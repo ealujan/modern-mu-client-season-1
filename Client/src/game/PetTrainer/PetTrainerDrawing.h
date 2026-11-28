@@ -1,6 +1,7 @@
 #pragma once
 
 #include "Core/Expected.h"
+#include "GameApi.h"
 
 #include <string>
 
@@ -28,5 +29,5 @@ namespace Client::PetTrainer
 //   - The box (0x44d680): the window at (0x104, 0) with 0x723c80's 8 × 4 grid, the mix button and its help (1212),
 //     title 1205 with the tax (1623), 0x724584's mix (1213 without a mix, "%s %s" with 1187 or 1214), the rate (584, 60
 //     with a mix), the taxed price (1622) and warnings 586 and 587.
-[[nodiscard]] Core::Expected<void, std::string> DrawTheTrainer(Ui::GameHudContext& context);
+[[nodiscard]] GAME_API Core::Expected<void, std::string> DrawTheTrainer(Ui::GameHudContext& context);
 } // namespace Client::PetTrainer

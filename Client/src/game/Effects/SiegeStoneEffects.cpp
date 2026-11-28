@@ -14,7 +14,7 @@
 #include <optional>
 #include <string>
 
-namespace Client::CastleSiege
+namespace Client::Effects
 {
 namespace
 {
@@ -99,4 +99,4 @@ Core::Expected<std::optional<std::size_t>, std::string> CreateSiegeStone(const K
     // 0x51d165/0x51d1f0: other subtypes keep the life of the slot's previous use, after the common prefix.
     return slot;
 }
-} // namespace Client::CastleSiege
+} // namespace Client::Effects

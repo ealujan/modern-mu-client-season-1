@@ -1,5 +1,6 @@
 #pragma once
 
+#include "GameApi.h"
 #include "Tables/GateTable.h"
 
 #include <cstddef>
@@ -25,5 +26,5 @@ struct GateRecord
 };
 
 // The index is the gate number. Outside the table, std::nullopt.
-[[nodiscard]] std::optional<GateRecord> ReadGateRecord(const GateTable& table, std::size_t index);
+[[nodiscard]] GAME_API std::optional<GateRecord> ReadGateRecord(const GateTable& table, std::size_t index);
 } // namespace Client::Tables

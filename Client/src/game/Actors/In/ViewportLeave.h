@@ -1,5 +1,7 @@
 #pragma once
 
+#include "GameApi.h"
+
 namespace Client::Protocol::Actors
 {
 struct Leave;
@@ -23,6 +25,6 @@ namespace Client::Actors::In
 // other key bytes 0x1f..0x21 (Q-C802); 0x510ff0 (RemoveActor) with the key without bit 15; and 0x451630 looks up the
 // personal shop sign of that key in the map at 0x7245c8 (the first in its order) and 0x451430 removes it. What other
 // modules do, through `hooks`.
-void ApplyViewportLeave(const Protocol::Actors::Leave& leave, Kernel::WorldState& world,
-                        const IViewportLeaveHooks& hooks);
+GAME_API void ApplyViewportLeave(const Protocol::Actors::Leave& leave, Kernel::WorldState& world,
+                                 const IViewportLeaveHooks& hooks);
 } // namespace Client::Actors::In

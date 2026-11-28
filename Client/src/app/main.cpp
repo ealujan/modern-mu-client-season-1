@@ -129,7 +129,7 @@ struct ServerStartup
 {
     Client::Session::ServerAddress connectServer;
     // Only with --auto-login: without it, the player types them in the account window.
-    std::optional<App::Credentials> credentials;
+    std::optional<Client::FrontEnd::Credentials> credentials;
     Network::ConnectionKeys keys;
     // The executable that the reply to the GS's 03 sums (ServerSession::OnMainCheck).
     std::filesystem::path mainCheckFile;
@@ -150,10 +150,10 @@ struct Startup
 // Without --auto-login the environment is not read.
 std::optional<ServerStartup> ReadServerStartup(const App::ClientConfig& config, bool autoLogin, Core::Log& log)
 {
-    std::optional<App::Credentials> credentials;
+    std::optional<Client::FrontEnd::Credentials> credentials;
     if (autoLogin)
     {
-        auto read = App::ReadCredentials(App::SystemEnvironment);
+        auto read = Client::FrontEnd::ReadCredentials(Client::FrontEnd::SystemEnvironment);
         if (!read.HasValue())
         {
             log.Error("{}", read.Error());

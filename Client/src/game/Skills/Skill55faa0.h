@@ -1,6 +1,7 @@
 #pragma once
 
 #include "Core/Expected.h"
+#include "GameApi.h"
 #include "Skills/HeroSkills.h"
 
 #include <string>
@@ -24,6 +25,6 @@ namespace Client::Skills
 // - 0x33: without arrows (0x561c50), nothing; otherwise the 19 as above and 0x4f4a10(p1).
 // - 0x2e: without arrows, nothing; otherwise the 19 and 0x4f48e0(p1), the shooting action by hands.
 // - The others, nothing.
-[[nodiscard]] Core::Expected<void, std::string>
+[[nodiscard]] GAME_API Core::Expected<void, std::string>
 UseTheElfSkillOnItsTarget(Kernel::ActorState& user, Kernel::ActorState& turned, const HeroSkillContext& context);
 } // namespace Client::Skills

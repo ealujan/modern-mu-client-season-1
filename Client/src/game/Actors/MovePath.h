@@ -1,5 +1,7 @@
 #pragma once
 
+#include "GameApi.h"
+
 #include <glm/ext/vector_float3.hpp>
 
 #include <cstdint>
@@ -42,5 +44,5 @@ struct LogicalCellEffects
 // 0x4ea270. Disjoint, live referents; actor/buffers not relocated during the call. Valid path: count<=MaxPathCells
 // and progress<=3; the callbacks may alter their live values within that domain. Returns the arrival; does not move XY
 // except on arrival.
-[[nodiscard]] bool MovePath(MovePathState state, std::uint8_t rotate, const LogicalCellEffects& effects = {});
+[[nodiscard]] GAME_API bool MovePath(MovePathState state, std::uint8_t rotate, const LogicalCellEffects& effects = {});
 } // namespace Client::Actors

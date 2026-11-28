@@ -1,6 +1,7 @@
 #pragma once
 
 #include "Core/Expected.h"
+#include "GameApi.h"
 #include "Protocol/Outgoing.h"
 
 #include <glm/ext/vector_float3.hpp>
@@ -51,7 +52,7 @@ struct SkillHitsRequest
 // gets +0x398 at 10. With none, false. With "webzen" in the hero's name, true without sending. Otherwise the C1 10
 // (Protocol::Skills::WriteSkillHits) with the point's cell (ftol of 0x69fd3c; outside the integer range, cuts at
 // 0x517deb) and as a C3: its two rand() (padding and serial) come out even without `send`. true.
-[[nodiscard]] Core::Expected<bool, std::string>
+[[nodiscard]] GAME_API Core::Expected<bool, std::string>
 HitTheTargetsAround(const SkillHitsRequest& request, Kernel::WorldState& world, const Terrain::WorldTerrain& terrain,
                     Crt::CrtRandom& random, const std::function<void(Protocol::Outgoing)>& send);
 } // namespace Client::Actors

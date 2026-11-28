@@ -1,5 +1,7 @@
 #pragma once
 
+#include "GameApi.h"
+
 #include <glm/ext/vector_float2.hpp>
 
 #include <array>
@@ -21,6 +23,6 @@ struct GameItemRenderState
     std::map<std::uint16_t, std::int32_t> selections{}; // +0xc0 of each BMD.
     glm::vec2 specialPulse{0.5f, 0.01f};                // 0x6c9de4/0x6c9de8, not the pulse of 0x639470.
 };
-void InitializeGameItemRenderState(GameItemRenderState& state, Crt::CrtRandom& random);
-void UpdateGameItemGlowPulse(GameItemRenderState& state, float worldClock);
+GAME_API void InitializeGameItemRenderState(GameItemRenderState& state, Crt::CrtRandom& random);
+GAME_API void UpdateGameItemGlowPulse(GameItemRenderState& state, float worldClock);
 } // namespace Client::Actors::Drawing

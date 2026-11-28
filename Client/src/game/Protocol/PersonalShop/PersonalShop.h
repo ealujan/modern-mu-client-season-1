@@ -1,6 +1,7 @@
 #pragma once
 
 #include "Core/Expected.h"
+#include "GameApi.h"
 #include "Network/Packet.h"
 #include "Network/ProtocolError.h"
 #include "Protocol/FrontEnd/CharacterName.h"
@@ -39,7 +40,7 @@ struct ShopTitles
     std::vector<ShopTitleEntry> entries;
 };
 
-[[nodiscard]] Core::Expected<ShopTitles, Network::ProtocolError> ReadShopTitles(const Network::Packet& packet);
+[[nodiscard]] GAME_API Core::Expected<ShopTitles, Network::ProtocolError> ReadShopTitles(const Network::Packet& packet);
 
 // The 3F 02 (0x4db700): the result of opening one's own at pkt[4] (1, open).
 struct ShopCreated
@@ -47,7 +48,8 @@ struct ShopCreated
     std::uint8_t result = 0;
 };
 
-[[nodiscard]] Core::Expected<ShopCreated, Network::ProtocolError> ReadShopCreated(const Network::Packet& packet);
+[[nodiscard]] GAME_API Core::Expected<ShopCreated, Network::ProtocolError>
+ReadShopCreated(const Network::Packet& packet);
 
 // The 3F 03 (0x4e4ea5): the result at pkt[4] and, with 1, the key from pkt[5..6] big-endian.
 struct ShopClosed
@@ -56,7 +58,7 @@ struct ShopClosed
     std::uint16_t key = 0;
 };
 
-[[nodiscard]] Core::Expected<ShopClosed, Network::ProtocolError> ReadShopClosed(const Network::Packet& packet);
+[[nodiscard]] GAME_API Core::Expected<ShopClosed, Network::ProtocolError> ReadShopClosed(const Network::Packet& packet);
 
 // The 3F 08 (0x4e4f5d): the name from pkt[5..14].
 struct ShopNotice
@@ -64,7 +66,7 @@ struct ShopNotice
     FrontEnd::NameBytes name{};
 };
 
-[[nodiscard]] Core::Expected<ShopNotice, Network::ProtocolError> ReadShopNotice(const Network::Packet& packet);
+[[nodiscard]] GAME_API Core::Expected<ShopNotice, Network::ProtocolError> ReadShopNotice(const Network::Packet& packet);
 
 // The 3F 10 (0x4dafe0): the key from pkt[4..5] big-endian, the title from pkt[6..0x29] and the name from
 // pkt[0x2a..0x33].
@@ -75,7 +77,7 @@ struct ShopTitle
     FrontEnd::NameBytes name{};
 };
 
-[[nodiscard]] Core::Expected<ShopTitle, Network::ProtocolError> ReadShopTitle(const Network::Packet& packet);
+[[nodiscard]] GAME_API Core::Expected<ShopTitle, Network::ProtocolError> ReadShopTitle(const Network::Packet& packet);
 
 // The 3F 12 (0x4e4fcc): it reads nothing else.
 struct ShopOwnerLeft
@@ -91,7 +93,8 @@ struct PriceResult
     std::uint8_t slot = 0;
 };
 
-[[nodiscard]] Core::Expected<PriceResult, Network::ProtocolError> ReadPriceResult(const Network::Packet& packet);
+[[nodiscard]] GAME_API Core::Expected<PriceResult, Network::ProtocolError>
+ReadPriceResult(const Network::Packet& packet);
 
 // A 0xc-byte entry of the lists (0x4db9e2.. and 0x4dbc01..): the place, the item's seven bytes and the price (a
 // signed DWORD LE at +8).
@@ -115,7 +118,8 @@ struct ShopItemList
     std::vector<ShopListEntry> entries;
 };
 
-[[nodiscard]] Core::Expected<ShopItemList, Network::ProtocolError> ReadShopItemList(const Network::Packet& packet);
+[[nodiscard]] GAME_API Core::Expected<ShopItemList, Network::ProtocolError>
+ReadShopItemList(const Network::Packet& packet);
 
 // The 3F 0x13: the same without the key or the title, in its own type for the dispatch.
 struct ShopRefresh
@@ -124,7 +128,8 @@ struct ShopRefresh
     std::vector<ShopListEntry> entries;
 };
 
-[[nodiscard]] Core::Expected<ShopRefresh, Network::ProtocolError> ReadShopRefresh(const Network::Packet& packet);
+[[nodiscard]] GAME_API Core::Expected<ShopRefresh, Network::ProtocolError>
+ReadShopRefresh(const Network::Packet& packet);
 
 // The 3F 06 (0x4dbcb0, "ReceivePurchaseItem"): the result at pkt[4] and, with 1, the item's seven bytes at
 // pkt[7..0xd] and its place at pkt[0xe]. pkt[5] and pkt[6] are not read.
@@ -135,7 +140,8 @@ struct ShopPurchase
     std::uint8_t slot = 0;
 };
 
-[[nodiscard]] Core::Expected<ShopPurchase, Network::ProtocolError> ReadShopPurchase(const Network::Packet& packet);
+[[nodiscard]] GAME_API Core::Expected<ShopPurchase, Network::ProtocolError>
+ReadShopPurchase(const Network::Packet& packet);
 
 // The C1 04 F3 10 with the XOR32 and as a C3 ("SendRequestInventory"), which opening a shop (0x65ac87 and 0x65b359)
 // with 0x6c931c other than −1 and the 3F 01 that fails (0x4db1a2) send.

@@ -2,6 +2,7 @@
 
 #include "Core/Expected.h"
 #include "Actors/ActionSend.h"
+#include "GameApi.h"
 
 #include <cstdint>
 #include <string>
@@ -38,9 +39,9 @@ namespace Client::Actors
 // except in 0x4f2250 (the suffix) and in 0x4f4a10: the speeds of the own record (0x4f3f80, 3,848 when it closes)
 // and those of its eight calls to _rand (0x69fd70) the branch reaches (with a player, 0x4f4db9 and 0x4f4e07/0x4f4e1c
 // for the weapons and 0x4f5192 for the sound).
-[[nodiscard]] Core::Expected<void, std::string> ApplyActionReply(const Protocol::Movement::Action& reply,
-                                                                 const Kernel::WorldEntryResources& resources,
-                                                                 const ActionSender& sendAction);
+[[nodiscard]] GAME_API Core::Expected<void, std::string> ApplyActionReply(const Protocol::Movement::Action& reply,
+                                                                          const Kernel::WorldEntryResources& resources,
+                                                                          const ActionSender& sendAction);
 
 // The table of 0x4cb871..0x4cbcc8: from 0x80 to 0x9b, the animation of each action, and another for the elf
 // (+0x1d4 & 7 at 2) from 0x80 to 0x91. Outside the table, the action itself. The letters' portrait

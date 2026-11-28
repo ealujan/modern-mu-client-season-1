@@ -2,6 +2,7 @@
 
 #include "Core/Expected.h"
 #include "Data/DataError.h"
+#include "GameApi.h"
 
 #include <array>
 #include <cstddef>
@@ -59,12 +60,12 @@ struct DialogRecord
 using DialogTable = std::vector<DialogRecord>;
 
 // Up to its first zero, or the 0x12c bytes if it has none (the original would go on into +0x12c).
-[[nodiscard]] std::string_view DialogTextOf(const DialogRecord& dialog);
+[[nodiscard]] GAME_API std::string_view DialogTextOf(const DialogRecord& dialog);
 // Up to its first zero, or the 0x40 bytes.
-[[nodiscard]] std::string_view DialogAnswerOf(const DialogRecord& dialog, std::size_t answer);
+[[nodiscard]] GAME_API std::string_view DialogAnswerOf(const DialogRecord& dialog, std::size_t answer);
 
 // Decrypts `file`'s first DialogTableSize bytes like 0x54b2b0, with what is missing as its fread leaves it.
 // FileTooShort below one record; InvalidData if a count exceeds 10: opening that dialog, 0x419710 and 0x632f70 would
 // write their lines past 0x7d3691c's 10 (Q-C1127). The excess is ignored.
-[[nodiscard]] Core::Expected<DialogTable, Data::DataError> LoadDialogTable(std::span<const std::byte> file);
+[[nodiscard]] GAME_API Core::Expected<DialogTable, Data::DataError> LoadDialogTable(std::span<const std::byte> file);
 } // namespace Client::Tables

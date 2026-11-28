@@ -1,6 +1,7 @@
 #pragma once
 
 #include "Core/Expected.h"
+#include "GameApi.h"
 #include "Tables/GateTable.h"
 #include "Tables/ItemSetTables.h"
 #include "Tables/ItemTable.h"
@@ -109,7 +110,7 @@ struct GameData
 // tables like 0x61ccb0 (0x448440 returns 0 and nobody checks; a name without its end is an error), MonsterSkill.bmd
 // after them (0x61ecdf; the .bss table; a type outside [0, 0xffff] is an error) and NpcName(Eng).txt (0x61ed05; over
 // 1 MiB, or what the original would not load without overwriting something, Tables::LoadNpcNames, is an error).
-[[nodiscard]] Core::Expected<GameData, std::string> LoadGameData(const std::filesystem::path& dataRoot);
+[[nodiscard]] GAME_API Core::Expected<GameData, std::string> LoadGameData(const std::filesystem::path& dataRoot);
 
 // 0x61c170: fopen("wt") of Data\Macro.txt, which creates or empties it, and `content` (Tables::WrittenMacros). The
 // macros' content does not go to the log. Leaving the game (GameSceneUi) and changing server (0x412b6d) share it.

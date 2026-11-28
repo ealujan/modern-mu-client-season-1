@@ -1,6 +1,7 @@
 #pragma once
 
 #include "Core/PixelSize.h"
+#include "GameApi.h"
 #include "Tables/TextTable.h"
 #include "Input/InputState.h"
 #include "Render/SpriteBatch.h"
@@ -88,27 +89,29 @@ struct ServerListFrame
 
 // The description box height (+0x3064, 0x6451d0): 10 lines of the buffer height of the slot 0x19 texture
 // (server_ex02), plus 6 above and 6 below.
-[[nodiscard]] int DescriptionHeight(Assets::TextureBufferSize lineTexture);
+[[nodiscard]] GAME_API int DescriptionHeight(Assets::TextureBufferSize lineTexture);
 
 // 0x6451d0, 0x645520 and 0x6456c0 with the window where 0x65f300 puts it: ((W − 465) / 2, (H − height) / 2) with C
 // division, and the height, 16 · 26 + 26 + the box + 10. The group rows start at y + height − 11 · 26 − the box − 10;
 // the 20 goes in the middle, at y + height − the box − 26 − 5. The server ones go at x + 136 from the first row; with
 // 10 or more, the last ends at row 10 and the earlier ones move up, even if they leave the window. The box, 512 wide,
 // goes at (x − (512 − 465) / 2, y + height − the box).
-[[nodiscard]] ServerListLayout LayoutServerList(Core::PixelSize screen, int descriptionHeight, std::size_t serverCount);
+[[nodiscard]] GAME_API ServerListLayout LayoutServerList(Core::PixelSize screen, int descriptionHeight,
+                                                         std::size_t serverCount);
 
 // The frame for `groupButtons` group buttons and the chosen one, from 0. Each piece puts its point on a corner of a
 // button: (8, 19) top left of the 0, (60, 19) top right of the 10, (1, 2) top right of the chosen one on the left and
 // (23, 2) top left of the one on the right.
-[[nodiscard]] ServerListFrame LayoutServerListFrame(const ServerListLayout& layout, std::size_t groupButtons,
-                                                    std::optional<std::size_t> selected, const Ui::TextureSizes& sizes);
+[[nodiscard]] GAME_API ServerListFrame LayoutServerListFrame(const ServerListLayout& layout, std::size_t groupButtons,
+                                                             std::optional<std::size_t> selected,
+                                                             const Ui::TextureSizes& sizes);
 
 // The five images of 0x66a1c0's box in `box`, in 0x66a960's order: the server_ex03 fill at (3, 3), repeated; the top
 // and bottom edges from server_ex01; and the server_ex02 sides, the left one repeated and the right one stretched (06
 // § La lista de servidores).
-[[nodiscard]] std::array<Render::UiImage, 5> DescriptionBoxImages(Ui::Rect box, const Ui::TextureSizes& sizes);
+[[nodiscard]] GAME_API std::array<Render::UiImage, 5> DescriptionBoxImages(Ui::Rect box, const Ui::TextureSizes& sizes);
 
-class ServerListWindow final : public Ui::NewUiWindow
+class GAME_API ServerListWindow final : public Ui::NewUiWindow
 {
 public:
     // `texts` can be nullptr (without Text.bmd the buttons have no label) and must live as long as the window.

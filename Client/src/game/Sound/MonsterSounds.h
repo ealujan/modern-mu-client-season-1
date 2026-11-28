@@ -1,5 +1,6 @@
 #pragma once
 
+#include "GameApi.h"
 #include "Kernel/ModelSounds.h"
 
 #include <cstddef>
@@ -23,10 +24,10 @@ using Kernel::ModelSoundTable;
 // (actions, scale and the skip of an already loaded model) belongs to the model load.
 // MuRet does not do it (0x612dba..0x612dee, 08, P-C176): it always writes, and with the same values gives the same as
 // the original.
-void WriteMonsterSounds(std::int32_t monster, ModelSoundTable& table);
+GAME_API void WriteMonsterSounds(std::int32_t monster, ModelSoundTable& table);
 
 // Or nothing if nobody wrote it.
-[[nodiscard]] std::optional<ModelSounds> WrittenSounds(const ModelSoundTable& table, std::uint16_t model);
+[[nodiscard]] GAME_API std::optional<ModelSounds> WrittenSounds(const ModelSoundTable& table, std::uint16_t model);
 
 // The ten WORDs the original reads: `sounds`' or, if nobody wrote them, 0x60dc80's ten zeros.
 [[nodiscard]] ModelSounds SoundsOrZeros(const std::optional<ModelSounds>& sounds);

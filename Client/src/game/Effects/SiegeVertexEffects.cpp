@@ -20,7 +20,7 @@
 #include <optional>
 #include <string>
 
-namespace Client::CastleSiege
+namespace Client::Effects
 {
 namespace
 {
@@ -340,4 +340,4 @@ Core::Expected<void, std::string> StepSiegeVertexEffect(Effects::ModelEffect& ef
     return Core::Unexpected(std::string("0x529520: el polvo 0x5f3 del fragmento usa [EBP-0x28] sin inicializar "
                                         "en 0x5208a0 (Q-C1176; requiere evidencia de la VM)"));
 }
-} // namespace Client::CastleSiege
+} // namespace Client::Effects

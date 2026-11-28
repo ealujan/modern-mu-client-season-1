@@ -477,7 +477,7 @@ ctest --preset linux-x64-debug     # en Windows: ctest --preset windows-x64-debu
 
 Cada `tests/<módulo>/test_<algo>.cpp` es su propio ejecutable (`test_packet_reader`), como en
 MuMain, y cada `TEST` es un test de CTest con el nombre de su suite: `ctest -R PacketReader` corre
-los del lector. Lo que comparten está en `tests/support/` (la biblioteca `ClientTestSupport`).
+los del lector. Lo que comparten está en `tests/support/` (las bibliotecas `EngineTestSupport` y `GameTestSupport`).
 
 Los tests golden leen archivos reales del cliente original: los de `Client/assets/Data/`, sin
 nada que configurar, también en CI. Para probar con otra copia de `Data\` (`Enc1.dat`, `Player\`,

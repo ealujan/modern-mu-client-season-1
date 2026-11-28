@@ -1,5 +1,7 @@
 #pragma once
 
+#include "GameApi.h"
+
 #include <glm/ext/vector_float3.hpp>
 
 // 0x5fd000, a face's normal. The terrain light uses it when a world loads (0x5f8b10, 06 § La luz del terreno en un
@@ -13,5 +15,5 @@ namespace Client::Terrain
 // exceptions. With a length of 0 or NaN the original does not write the normal; this function has no such path and
 // requires a finite, non-zero length. On terrain the triangles have finite heights and positive widths in x and y (nz
 // is 10,000 in the light). The frustum constructor requires a camera with non-degenerate faces.
-[[nodiscard]] glm::vec3 FaceNormal(const glm::vec3& p1, const glm::vec3& p2, const glm::vec3& p3);
+[[nodiscard]] GAME_API glm::vec3 FaceNormal(const glm::vec3& p1, const glm::vec3& p2, const glm::vec3& p3);
 } // namespace Client::Terrain

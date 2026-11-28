@@ -1,6 +1,7 @@
 #pragma once
 
 #include "Core/Expected.h"
+#include "GameApi.h"
 #include "Tables/ItemTable.h"
 #include "Tables/SkillTable.h"
 #include "Protocol/Outgoing.h"
@@ -101,6 +102,6 @@ struct HeroSkillContext
 // 1, 3 and 4 (0x581894) is in HeroSkillsKnight.h, the elf's (0x57d790) in HeroSkillsElf.h and the Wizard's (0x5897b7,
 // also the Magic Gladiator's after its own) is UseTheWizardSkill (HeroSkillsWizard.h); the tail of skills 0x43..0x48
 // (0x5808da), for all classes, is UseTheSharedTail (HeroSkillsTail.h).
-[[nodiscard]] Core::Expected<void, std::string> UseTheHeroSkill(Kernel::ActorState& hero,
-                                                                const HeroSkillContext& context);
+[[nodiscard]] GAME_API Core::Expected<void, std::string> UseTheHeroSkill(Kernel::ActorState& hero,
+                                                                         const HeroSkillContext& context);
 } // namespace Client::Skills

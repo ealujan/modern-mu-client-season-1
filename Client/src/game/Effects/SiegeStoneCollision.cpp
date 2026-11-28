@@ -6,7 +6,7 @@
 #include <cmath>
 #include <span>
 #include <string>
-namespace Client::CastleSiege
+namespace Client::Effects
 {
 Core::Expected<bool, std::string> CollideTheSiegeObject(Effects::ModelEffect& projectile,
                                                         std::span<Kernel::WorldObject> objects, float radius,
@@ -49,4 +49,4 @@ Core::Expected<bool, std::string> CollideTheSiegeObject(Effects::ModelEffect& pr
     }
     return false;
 }
-} // namespace Client::CastleSiege
+} // namespace Client::Effects

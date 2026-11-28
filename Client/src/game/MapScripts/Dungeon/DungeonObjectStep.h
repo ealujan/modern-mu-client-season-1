@@ -1,6 +1,7 @@
 #pragma once
 
 #include "Core/Expected.h"
+#include "GameApi.h"
 
 #include <string>
 
@@ -26,24 +27,24 @@ namespace Client::MapScripts::Dungeon
 // (+0x58 = −2); the 0x29 and the 0x2a are class 0 fires of 0x52f360 at (0; −30; 240) and (0; 0; 190); the 0x34 drops
 // stone 0xda with rand() % 3 == 0 and always hides. A missing borrowed destination cuts with its address after what
 // it already wrote.
-[[nodiscard]] Core::Expected<void, std::string> StepDungeonObject(Kernel::WorldObject& object, Crt::CrtRandom& random,
-                                                                  const Kernel::ObjectStepGlobals& globals);
+[[nodiscard]] GAME_API Core::Expected<void, std::string>
+StepDungeonObject(Kernel::WorldObject& object, Crt::CrtRandom& random, const Kernel::ObjectStepGlobals& globals);
 
 // Map 4: the 3 and the 4 scroll the U like map 0's water (−ftol % 1000 times 0.001f); the 0x12 and the 0x17 take the
 // blendMesh to 1, and the 0x13 and the 0x14 to 4 with the scrolling U; the 0x18 hides and with rand() & 63 at 0 drops
 // the jet 0x5de; the 0x19 hides, and the 0x26 and the 0x27 go through 0x52f550's kick.
-[[nodiscard]] Core::Expected<void, std::string> StepLostTowerObject(Kernel::WorldObject& object, Crt::CrtRandom& random,
-                                                                    const Kernel::ObjectStepGlobals& globals);
+[[nodiscard]] GAME_API Core::Expected<void, std::string>
+StepLostTowerObject(Kernel::WorldObject& object, Crt::CrtRandom& random, const Kernel::ObjectStepGlobals& globals);
 
 // Map 6 (case 6 of 0x604ab0, 0x6054fd, without a table): the 0x15 takes the blendMesh to 3 and scrolls the V like the
 // U of map 4's 3 and 4 (−ftol % 1000 times 0.001f); the 0x26 hides. Without rand() or borrowed destinations.
-[[nodiscard]] Core::Expected<void, std::string> StepArenaObject(Kernel::WorldObject& object,
-                                                                const Kernel::ObjectStepGlobals& globals);
+[[nodiscard]] GAME_API Core::Expected<void, std::string> StepArenaObject(Kernel::WorldObject& object,
+                                                                         const Kernel::ObjectStepGlobals& globals);
 
 // 0x52f550: with the hero's action between 0xd and 0x21 and the object's x velocity below 0.1 (or NaN), within 50 of
 // the hero (the distance with y stored in float in one of the factors), the velocity (dx · −0.4; dy · −0.4; 0), the
 // turn (dy · −4; dx · −4) at +0x28/+0x2c and sound 0x7c. Always after: velocity and turn times 0.6, and added to the
 // position and the angles (x with the unrounded product).
-[[nodiscard]] Core::Expected<void, std::string> KickObject(Kernel::WorldObject& object,
-                                                           const Kernel::ObjectStepGlobals& globals);
+[[nodiscard]] GAME_API Core::Expected<void, std::string> KickObject(Kernel::WorldObject& object,
+                                                                    const Kernel::ObjectStepGlobals& globals);
 } // namespace Client::MapScripts::Dungeon

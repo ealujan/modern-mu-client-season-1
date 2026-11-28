@@ -2,6 +2,7 @@
 
 #include "FrontEnd/Credentials.h"
 #include "Chat/IChatRoomLinks.h"
+#include "GameApi.h"
 #include "Session/ServerAddress.h"
 #include "Session/SessionState.h"
 #include "Core/Expected.h"
@@ -199,7 +200,7 @@ struct ChatRoomSockets
     std::uint32_t paddingSeed = 0;
 };
 
-class ServerSession final : public Chat::IChatRoomLinks
+class GAME_API ServerSession final : public Chat::IChatRoomLinks
 {
 public:
     // La conexión, el reloj, el log y el sink son de quien la arma y viven más que ella. El reloj
@@ -357,7 +358,7 @@ public:
     // (0x641bf0). Con unas que no entran, Failed (CredentialsTooLong). En otro estado, un aviso
     // sin ellas, y nada. Si el GS ya cerró y falta despachar Closed, tampoco cambia el estado ni
     // el resultado anterior. No las guarda.
-    void SubmitCredentials(const Credentials& credentials);
+    void SubmitCredentials(const FrontEnd::Credentials& credentials);
 
     // Por qué falló; std::nullopt si no está en Failed.
     [[nodiscard]] std::optional<Session::SessionFailure> Failure() const;

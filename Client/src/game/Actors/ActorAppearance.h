@@ -1,5 +1,6 @@
 #pragma once
 
+#include "GameApi.h"
 #include "Kernel/CharacterAppearance.h"
 
 namespace Client::Kernel
@@ -11,5 +12,5 @@ struct ActorState;
 namespace Client::Actors
 {
 
-[[nodiscard]] Kernel::CharacterAppearance AppearanceOfActor(const Kernel::ActorState& actor);
+[[nodiscard]] GAME_API Kernel::CharacterAppearance AppearanceOfActor(const Kernel::ActorState& actor);
 } // namespace Client::Actors

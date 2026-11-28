@@ -1,6 +1,7 @@
 #pragma once
 
 #include "Core/Expected.h"
+#include "GameApi.h"
 #include "Tables/ItemTable.h"
 
 #include <cstdint>
@@ -71,8 +72,8 @@ PriceTheRepairOfEverything(Kernel::WorldState& world, Crt::CrtRandom& random, co
 // 2, 0x5be150); with 2, the mix (at 1: 0x7d2dc80 at 1 and the C1 04 86 in the clear; at 2, nothing); with 4, panel
 // 0x2000's (0x5d9b82: at 1, the warehouse keypad shuffled at 6; at 2, 0x78abb08 at 0). In all, 0x78abb14 at 0 and
 // 0x6c932e at 0xff first. Another warning cuts.
-[[nodiscard]] Core::Expected<void, std::string> AnswerTheNpcWarning(const Ui::GameUiContext& context,
-                                                                    std::int32_t kind);
+[[nodiscard]] GAME_API Core::Expected<void, std::string> AnswerTheNpcWarning(const Ui::GameUiContext& context,
+                                                                             std::int32_t kind);
 
 // 0x5deca7..0x5df448, with the click outside the grids: with the shop open (its rand()) and the mouse on its grid
 // ([x + 0xf, x + 0xc3) × [y + 0x32, y + 0x172)), what does not sell does nothing, the valuable opens dialog 0x98 with
@@ -86,6 +87,6 @@ PriceTheRepairOfEverything(Kernel::WorldState& world, Crt::CrtRandom& random, co
 // the password (−1, 1, the zen and 0x77f3cc8) and opens the keypad (0x5e7aa0(1)).
 [[nodiscard]] Core::Expected<void, std::string> MoveTheWarehouseMoney(const Ui::GameUiContext& context);
 // 0x5e74f0: panel 0x2000, its acceptance checkbox, the confirmation and the two exits with C1 03 31.
-[[nodiscard]] Core::Expected<void, std::string> StepThePanel2000(const Ui::GameUiContext& context,
-                                                                 Ui::PanelRegistry& panels);
+[[nodiscard]] GAME_API Core::Expected<void, std::string> StepThePanel2000(const Ui::GameUiContext& context,
+                                                                          Ui::PanelRegistry& panels);
 } // namespace Client::Npc

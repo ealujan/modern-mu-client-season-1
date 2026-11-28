@@ -9,17 +9,17 @@
 
 #include <ostream>
 
-// How GoogleTest prints the Client::App and Client::Session types in a message, like NetworkPrinters.h. The
+// How GoogleTest prints the Client::FrontEnd and Client::Session types in a message, like NetworkPrinters.h. The
 // Credentials come out with each field's length and never with the text (question 7 of the CL4 plan): without this
 // PrintTo, GoogleTest dumps the struct's bytes, and with SSO the password is there.
-namespace Client::App
+namespace Client::FrontEnd
 {
 inline void PrintTo(const Credentials& credentials, std::ostream* out)
 {
     *out << "Credentials{cuenta de " << credentials.account.size() << " bytes, clave de " << credentials.password.size()
          << " bytes}";
 }
-} // namespace Client::App
+} // namespace Client::FrontEnd
 
 namespace Client::Session
 {

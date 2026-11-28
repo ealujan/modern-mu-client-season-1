@@ -1,6 +1,7 @@
 #pragma once
 
 #include "Core/Expected.h"
+#include "GameApi.h"
 
 #include <string>
 
@@ -30,6 +31,6 @@ namespace Client::MapScripts::Atlans
 // - the 0x28: blendMesh 0, the animation speed (+0xd8) at 0.05f and the light at sin(T · 0.004f) · 0.3f + 0.5.
 // Without the particle pool, or with a sine outside the PC53 profile, it cuts with its address after what it already
 // wrote.
-[[nodiscard]] Core::Expected<void, std::string> StepAtlansObject(Kernel::WorldObject& object, Crt::CrtRandom& random,
-                                                                 const Kernel::ObjectStepGlobals& globals);
+[[nodiscard]] GAME_API Core::Expected<void, std::string>
+StepAtlansObject(Kernel::WorldObject& object, Crt::CrtRandom& random, const Kernel::ObjectStepGlobals& globals);
 } // namespace Client::MapScripts::Atlans

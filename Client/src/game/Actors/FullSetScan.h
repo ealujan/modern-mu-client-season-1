@@ -1,5 +1,7 @@
 #pragma once
 
+#include "GameApi.h"
+
 #include <array>
 #include <cstddef>
 #include <cstdint>
@@ -52,9 +54,9 @@ struct ScannedCharacter
     std::array<ScannedPart, ScannedPartCount> body{};
 };
 
-[[nodiscard]] ScannedCharacter ScannedCharacterOf(const Kernel::ActorState& actor);
+[[nodiscard]] GAME_API ScannedCharacter ScannedCharacterOf(const Kernel::ActorState& actor);
 // A character of the list or the login's: what 0x517270 and 0x5139f0 leave in those parts.
-[[nodiscard]] ScannedCharacter ScannedCharacterOf(const Kernel::CharacterAppearance& appearance);
+[[nodiscard]] GAME_API ScannedCharacter ScannedCharacterOf(const Kernel::CharacterAppearance& appearance);
 
 // What 0x505820 leaves: what it returns in al and the two globals.
 struct FullSetScan
@@ -69,14 +71,14 @@ struct FullSetScan
 // class 3 and the set: it opens the own record (Models::LogicalAccess over
 // `ownRecordAccesses`), sets it to 0 if the record's armor (+0xc44) is not 0x100f, 0x1014, 0x1017
 // or 0x1020, and closes it, with 3,848 rand() of `random` if it leaves the count at 0.
-[[nodiscard]] FullSetScan ScanFullSet(const ScannedCharacter& character, const Kernel::OwnCharacterRecord& own,
-                                      std::uint8_t& ownRecordAccesses, Crt::CrtRandom& random);
+[[nodiscard]] GAME_API FullSetScan ScanFullSet(const ScannedCharacter& character, const Kernel::OwnCharacterRecord& own,
+                                               std::uint8_t& ownRecordAccesses, Crt::CrtRandom& random);
 
 // 0x50c904..0x50c926: what 0x50ba30 does with a 0x20a with +0x3e4 at 0, on each frame of the original that
 // draws it, `frames` times: 0x505820 with the own record and the access count of `world`, and the
 // globals in WorldRuntime::fullSetScan. Returns the last one's, which the full set of the effect queue reads
 // (0x50fddb). With `frames` at 0 (a drawing between frames), the same over copies of the rand() and of the
 // count, without publishing anything.
-[[nodiscard]] FullSetScan ScanTheDrawnCharacter(Kernel::WorldState& world, const ScannedCharacter& character,
-                                                Crt::CrtRandom& random, int frames);
+[[nodiscard]] GAME_API FullSetScan ScanTheDrawnCharacter(Kernel::WorldState& world, const ScannedCharacter& character,
+                                                         Crt::CrtRandom& random, int frames);
 } // namespace Client::Actors

@@ -2,6 +2,7 @@
 
 #include "Audio/Playback.h"
 #include "Audio/SoundId.h"
+#include "GameApi.h"
 #include "Kernel/ISoundRequests.h"
 
 #include <glm/ext/vector_float3.hpp>
@@ -13,7 +14,7 @@
 // request is dropped.
 namespace Client::Sound
 {
-class SoundRequests final : public Kernel::ISoundRequests
+class GAME_API SoundRequests final : public Kernel::ISoundRequests
 {
 public:
     explicit SoundRequests(Audio::IPlayback* playback);

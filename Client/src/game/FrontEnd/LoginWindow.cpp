@@ -77,8 +77,8 @@ LoginLayout LayoutLogin(Core::PixelSize screen)
 }
 
 LoginWindow::LoginWindow(Ui::TextureSizes sizes, const Tables::TextTable* texts)
-    : m_sizes(std::move(sizes)), m_texts(texts), m_account(App::MaxCredentialBytes, false),
-      m_password(App::MaxCredentialBytes, true), m_ok(OkSlot, ButtonWidth, ButtonHeight),
+    : m_sizes(std::move(sizes)), m_texts(texts), m_account(FrontEnd::MaxCredentialBytes, false),
+      m_password(FrontEnd::MaxCredentialBytes, true), m_ok(OkSlot, ButtonWidth, ButtonHeight),
       m_cancel(CancelSlot, ButtonWidth, ButtonHeight)
 {
 }
@@ -256,7 +256,7 @@ LoginRequest LoginWindow::Send()
     }
     LoginRequest request{.kind = LoginRequest::Kind::Submit,
                          .credentials =
-                             App::Credentials{std::string(m_account.Value()), std::string(m_password.Value())}};
+                             FrontEnd::Credentials{std::string(m_account.Value()), std::string(m_password.Value())}};
     m_password.Clear();
     return request;
 }

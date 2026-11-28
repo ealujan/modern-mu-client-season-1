@@ -819,7 +819,7 @@ Core::Expected<void, std::string> StepWorldObjectChecked(Kernel::WorldObject& ob
     }
     if (map == CastleSiegeMap)
     {
-        return CastleSiege::StepCastleSiegeObject(object, random, globals);
+        return MapScripts::CastleSiege::StepCastleSiegeObject(object, random, globals);
     }
     if (map == CrywolfMap)
     {

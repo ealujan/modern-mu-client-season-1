@@ -1,6 +1,7 @@
 #pragma once
 
 #include "Core/Expected.h"
+#include "GameApi.h"
 #include "Kernel/DrawTailState.h"
 #include "Joints/JointKernels.h"
 #include "Kernel/JointRequest.h"
@@ -56,15 +57,14 @@ namespace Client::Joints
 // arrival, the 0x5d5/1 and sound 0x23.
 inline constexpr std::int32_t KillBeamJoint = 0x618;
 
-[[nodiscard]] Core::Expected<std::optional<std::size_t>, std::string>
+[[nodiscard]] GAME_API Core::Expected<std::optional<std::size_t>, std::string>
 CreateFaunaJoint(std::span<Kernel::JointState> joints, const Kernel::JointRequest& request, Crt::CrtRandom& random,
                  Kernel::JointOwnerKind ownerKind = Kernel::JointOwnerKind::ByType,
                  const JointKernels::CreationServices* services = nullptr);
 // Kernel::CreateJointFunction, what the composition root lends the model effects (WorldState::LendJointCreation).
-[[nodiscard]] Core::Expected<std::optional<std::size_t>, std::string> CreateJoint(std::span<Kernel::JointState> joints,
-                                                                                  const Kernel::JointRequest& request,
-                                                                                  Crt::CrtRandom& random,
-                                                                                  Kernel::JointOwnerKind ownerKind);
+[[nodiscard]] GAME_API Core::Expected<std::optional<std::size_t>, std::string>
+CreateJoint(std::span<Kernel::JointState> joints, const Kernel::JointRequest& request, Crt::CrtRandom& random,
+            Kernel::JointOwnerKind ownerKind);
 // 0x535840: the 0x697 and 618/4 follow the owner's +0x40; the 610/8 follows position with z 300; the 10f/3 uses
 // life/RNG, the sine and the owner's color. The 614/10 and 614/14 turn and iterate their tail without reading the
 // owner; the 618/0x11 follows the character's +0x40 and the 610/4 goes from its +0x17c to its position; the 60f/0, the
@@ -78,7 +78,7 @@ CreateFaunaJoint(std::span<Kernel::JointState> joints, const Kernel::JointReques
 // boundary after the move and the owner check. Chaos Castle's 615/2 needs the frame sprites (0x5491e0) and the
 // particles. The arrival's 615/7 shares the geometry without those emissions. The 618/2 and /3 follow the owner's two
 // points and emit 0x5d5/0 with the clock's sine.
-[[nodiscard]] Core::Expected<void, std::string> StepJoints(std::span<Kernel::JointState> joints);
+[[nodiscard]] GAME_API Core::Expected<void, std::string> StepJoints(std::span<Kernel::JointState> joints);
 // The 618/0 and /1 also need the dynamic light (`lighting`, 0x7b4ccc4) and sound 0x23 (0x41ed10) on arrival; the
 // 613/0 and /5, the terrain height (`terrainHeight`, 0x5f93c0); the 0x10f/4 and /9, the 400 characters (`actors`,
 // 0x743a16c); the 0x60f/0xb and /0x19 with skill 1, the owner arrow's hit (`effectHit`, 0x520170); the 0x613/0x13, the
@@ -98,7 +98,7 @@ CreateFaunaJoint(std::span<Kernel::JointState> joints, const Kernel::JointReques
 // 0x539a50). The hero's 0x61c/0 also needs `volley` (0x53b569); the 0x632/0 and /1 with an owner, on reaching the
 // ground, pose the 0x20b from `models` with the shared model from `world` and release the 0x137 shells of its vertices
 // into the effect table (0x53c1c6).
-[[nodiscard]] Core::Expected<void, std::string>
+[[nodiscard]] GAME_API Core::Expected<void, std::string>
 StepJoints(std::span<Kernel::JointState> joints, Crt::CrtRandom& random, Models::ClothWorld* cloth = nullptr,
            Particles::Particles* particles = nullptr, float worldClock = 0, Particles::FrameSprites* sprites = nullptr,
            Terrain::TerrainLighting* lighting = nullptr, const std::function<void(Audio::SoundId)>& soundRequest = {},

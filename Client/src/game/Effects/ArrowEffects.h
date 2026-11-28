@@ -1,6 +1,7 @@
 #pragma once
 
 #include "Core/Expected.h"
+#include "GameApi.h"
 #include "Protocol/Outgoing.h"
 #include "Audio/SoundId.h"
 
@@ -59,7 +60,7 @@ namespace Client::Effects
 {
 
 // The arrow types 0x53d9a0 creates: 0xdb..0xe3, 0xf7..0xf9, 0x10e, 0x111 and 0x11c.
-[[nodiscard]] bool IsArrowEffect(std::int16_t type);
+[[nodiscard]] GAME_API bool IsArrowEffect(std::int16_t type);
 
 // 0x518cf0 with an arrow type: the prefix (Effects::ModelEffects::Begin) and the type's creation (0x51c43b, 0x51a41e,
 // 0x51a1e6..0x51a405, 0x51be81 and the exit 0x51a1b6, which copies the own record's +0xf04 to +0x8c). 0x53d9a0 calls it
@@ -67,9 +68,9 @@ namespace Client::Effects
 // the fortress and Crywolf (0x42fd32 and 0x43252d); its 0x610/13 keeps the effect as owner. With subtype 2 (skill
 // 0x34), first the 0x105 with the arrow as owner and four 0x610 joint attempts (0x51a08a). With the table full,
 // nothing and without rand().
-[[nodiscard]] Core::Expected<void, std::string> CreateTheArrowEffect(const Kernel::ModelEffectArguments& arguments,
-                                                                     Kernel::WorldState& world, Crt::CrtRandom& random,
-                                                                     glm::vec3* callerAngles = nullptr);
+[[nodiscard]] GAME_API Core::Expected<void, std::string>
+CreateTheArrowEffect(const Kernel::ModelEffectArguments& arguments, Kernel::WorldState& world, Crt::CrtRandom& random,
+                     glm::vec3* callerAngles = nullptr);
 
 // 0x53e2b0(c, o, target, slot, flag, skill), as the attack step calls it (0x50377d, 0x5037d0, 0x504060 and 0x5040a9)
 // and the monsters' case 0x4f814e (0x4f816f). `actor` is c and o; `target`, the target (nullptr without one), which
@@ -82,10 +83,9 @@ namespace Client::Effects
 // crossbow, each with its creation; with the 0x2e, only the 0x13a effect, with its joint 0x632/4 (0x51e01a). After the
 // flag at 1 or a shot, with 0xa25 in +0x2b8, the hand's shine (0x53e642). What it did before a stop stays, with its
 // rand().
-[[nodiscard]] Core::Expected<void, std::string> FireTheArrow(Kernel::ActorState& actor, Kernel::ActorState* target,
-                                                             std::size_t slot, std::int32_t skillIndex,
-                                                             std::uint8_t flag, std::uint8_t skill,
-                                                             const Actors::CharacterStepContext& context);
+[[nodiscard]] GAME_API Core::Expected<void, std::string>
+FireTheArrow(Kernel::ActorState& actor, Kernel::ActorState* target, std::size_t slot, std::int32_t skillIndex,
+             std::uint8_t flag, std::uint8_t skill, const Actors::CharacterStepContext& context);
 
 // 0x518cf0 of the arrow 0xe2, with 0x4f7f67's native fields.
 [[nodiscard]] Core::Expected<void, std::string> CreateAquagoldArrow(Kernel::ActorState& owner, const glm::vec3& angles,
@@ -123,7 +123,7 @@ struct ArrowStepContext
 // 0x5208a0 on a live arrow: the local light's rand() (0x5208c5), its type's case, the hit (0x520170) and the common
 // tail (0x52cb98: the animation with `skeleton`, the turned velocity and one life less), which also runs if the hit
 // turned it off. It stops, with what came before and its rand(), where it asks for something unported.
-[[nodiscard]] Core::Expected<void, std::string>
+[[nodiscard]] GAME_API Core::Expected<void, std::string>
 StepArrow(Effects::ModelEffect& effect, const Models::Skeleton* skeleton, const ArrowStepContext& context);
 
 // 0x520170(effect) outside the arrow's step: the 0xf8's 0x60f/0xb with skill 1 puts it at its position and makes it

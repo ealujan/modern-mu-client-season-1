@@ -1,5 +1,7 @@
 #pragma once
 
+#include "GameApi.h"
+
 #include <memory>
 #include <optional>
 
@@ -107,7 +109,7 @@ struct RuntimeStates;
 // names another holder's.
 namespace Client::Kernel
 {
-class HudModules
+class GAME_API HudModules
 {
 public:
     HudModules();
@@ -139,7 +141,7 @@ public:
     Tooltips::ItemHelpLevels& itemHelp;
 };
 
-class RuntimeModules
+class GAME_API RuntimeModules
 {
 public:
     RuntimeModules();
@@ -203,7 +205,7 @@ public:
 };
 
 // WorldMap is neither copied nor moved: one per world, like its globals.
-class MapModules
+class GAME_API MapModules
 {
 public:
     MapModules();

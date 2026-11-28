@@ -1,6 +1,7 @@
 #pragma once
 
 #include "Core/Expected.h"
+#include "GameApi.h"
 
 #include <string>
 
@@ -26,7 +27,7 @@ namespace Client::Player
 // the energy with the max mana, 4 the command; 5 to 15, none, by the JA of 0x4d32df); and the max BP (+0x3a) from
 // pkt[8..9] (0x4d3356). It closes it (like 0x40b4d0: 3,848 rand() calls if no access is left). Then, always
 // (0x4d341a..0x4d34ed), it opens it, runs 0x550d10 (RecalculateOwnStats) and closes it.
-[[nodiscard]] Core::Expected<void, std::string>
+[[nodiscard]] GAME_API Core::Expected<void, std::string>
 ApplyLevelUpPointResult(const Protocol::Player::LevelUpPointResult& reply,
                         const Kernel::WorldEntryResources& resources);
 } // namespace Client::Player

@@ -4,6 +4,7 @@
 #include "Core/Expected.h"
 #include "Core/Log.h"
 #include "Data/Models/Model.h"
+#include "GameApi.h"
 #include "Tables/ModelTextureCalls.h"
 #include "Render/ITextureStore.h"
 #include "Models/IModelLibrary.h"
@@ -28,7 +29,7 @@
 // mesh-to-texture links for the scenes. Contract in 06 § El modelo en el binario.
 namespace Client::Assets
 {
-class GameModels final : public Models::IModelLibrary
+class GAME_API GameModels final : public Models::IModelLibrary
 {
 public:
     // Rebuilds the model tables and the links of 0x60f7d0, 0x611850 and 0x615700 in their phases. Keeps the texture

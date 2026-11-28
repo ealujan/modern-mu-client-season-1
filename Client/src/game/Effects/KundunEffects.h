@@ -1,6 +1,7 @@
 #pragma once
 
 #include "Core/Expected.h"
+#include "GameApi.h"
 
 #include <cstddef>
 #include <cstdint>
@@ -42,7 +43,7 @@ void BeginTheKundunCall(Effects::ModelEffects& effects, std::size_t slot);
 
 // 0x518cf0(0x128, ...) on `effects` without the rest of the world, as 0x43d051 and 0x43d0fd ask for it: the prefix
 // (Effects::ModelEffects::Begin) and BeginTheKundunCall. With the table full, nothing. Returns the slot.
-[[nodiscard]] Core::Expected<std::optional<std::size_t>, std::string>
+[[nodiscard]] GAME_API Core::Expected<std::optional<std::size_t>, std::string>
 CreateTheKundunCall(Effects::ModelEffects& effects, const Kernel::ModelEffectArguments& arguments);
 
 // 0x527ad6..0x527c51, the 0x128's step:

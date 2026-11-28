@@ -1,6 +1,7 @@
 #pragma once
 
 #include "Core/Expected.h"
+#include "GameApi.h"
 #include "Math/OriginalRotation.h"
 #include "Particles/ParticleOwner.h"
 #include "Particles/Particles.h"
@@ -62,10 +63,9 @@ using WaterspoutBonePoint =
 
 // 0x603011..0x60313f, after 0x602ef4's common rand(): light and V, the half-of-the-frames guard, and two 0x5f2/0 with
 // their interleaved rand() and bones 1 and 4. A full pool consumes no Create rand().
-[[nodiscard]] Core::Expected<void, std::string> StepGameWaterspoutFrame(Kernel::WorldObject& object,
-                                                                        Particles::Particles& particles,
-                                                                        Crt::CrtRandom& random, const float& worldClock,
-                                                                        const WaterspoutBonePoint& bonePoint);
+[[nodiscard]] GAME_API Core::Expected<void, std::string>
+StepGameWaterspoutFrame(Kernel::WorldObject& object, Particles::Particles& particles, Crt::CrtRandom& random,
+                        const float& worldClock, const WaterspoutBonePoint& bonePoint);
 
 // With the loan, 0x4ec110(Translate=0) reads the exact global matrix, even dummy/low alpha.
 // Without it, only the bone written by this model is credited; a missing matrix stops after X/Z.
@@ -81,7 +81,7 @@ StepGameWaterspoutFrame(Kernel::WorldObject& object, Particles::Particles& parti
 // (Particles::ParticleTextureHeight), `lighting`, the 0x5ed's dynamic light (0x7b4ccc4), `actorHands`, the hand of the
 // 0x5fd's owner (0x53fdb0, Particles::ParticleActorHands), and `ownerBones`, the bone of the 0x5fe's owner
 // (Particles::ParticleOwnerBones, 0x53fdb0).
-[[nodiscard]] Core::Expected<void, std::string>
+[[nodiscard]] GAME_API Core::Expected<void, std::string>
 StepGameParticles(Particles::Particles& particles, Crt::CrtRandom& random, const std::int32_t& map,
                   const std::function<double(float, float)>& terrainHeight = {}, const float& worldClock = 0.0f,
                   const std::function<Kernel::WorldObject*(std::uint64_t)>& owners = {},
@@ -93,7 +93,7 @@ StepGameParticles(Particles::Particles& particles, Crt::CrtRandom& random, const
 
 // `sprites` is the frame's sprite table (0x5491e0) where the 0x5fc/2 leaves its flash each step; without it, a live
 // 0x5fc/2 stops (Particles::ParticleError::MissingSprites).
-[[nodiscard]] Core::Expected<void, std::string> StepGameParticles(
+[[nodiscard]] GAME_API Core::Expected<void, std::string> StepGameParticles(
     Particles::Particles& particles, Crt::CrtRandom& random, const std::int32_t& map,
     const std::function<double(float, float)>& terrainHeight, const float& worldClock,
     const std::function<Kernel::WorldObject*(std::uint64_t)>& owners,
@@ -113,7 +113,7 @@ ParticleActorActionsAmong(std::span<const Kernel::ActorState> actors);
 
 // The texture height of each slot (+0x24 of 0x7d3a198) among those `textures` uploaded, as the 0x5f3's step reads it;
 // `textures` must outlive the resolver.
-[[nodiscard]] std::function<std::optional<float>(std::int32_t)>
+[[nodiscard]] GAME_API std::function<std::optional<float>(std::int32_t)>
 ParticleTextureHeightsOf(const Models::IModelLibrary& textures);
 
 // A particle's owner by its object's identity (WorldObject::identity) among `objects`, which must outlive the
@@ -136,15 +136,15 @@ ParticleOwnersAmong(std::span<Kernel::WorldObject> objects);
 // 0x5de/4): from a pool character, its live byte and its position; from a model effect, also its start (+0x17c). From
 // both, the action (+0x111), which the orbit 0x60f/0 also reads from the 0x61d that drops it (0x54735f). nullopt if
 // the identity belongs to neither pool. `world` must outlive the resolver.
-[[nodiscard]] std::function<std::optional<Particles::ParticleOwnerState>(const Particles::ParticleOwner&)>
+[[nodiscard]] GAME_API std::function<std::optional<Particles::ParticleOwnerState>(const Particles::ParticleOwner&)>
 ParticleOwnerStatesOf(Kernel::WorldState& world);
 // The 0x53fdb0 resolver over `world`, which must outlive it.
-[[nodiscard]] std::function<std::optional<glm::vec3>(const Particles::Particle&)>
+[[nodiscard]] GAME_API std::function<std::optional<glm::vec3>(const Particles::Particle&)>
 ParticleOwnerBonesOf(Kernel::WorldState& world);
 
 // 0x637558 → 0x548550(0), in the eye pass after the sprites. Keeps the geometry and the operations before a failure
 // and returns the address and the slot that failed.
-[[nodiscard]] Core::Expected<void, std::string>
+[[nodiscard]] GAME_API Core::Expected<void, std::string>
 DrawGameParticles(Render::ModelBatch& batch, Particles::Particles& particles, const Models::IModelLibrary& textures,
                   const Math::OriginalMatrix& view, float worldClock, std::uint8_t mode = 0);
 } // namespace Client::Effects

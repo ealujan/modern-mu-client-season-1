@@ -3,6 +3,7 @@
 #include "Core/Expected.h"
 #include "Data/DataError.h"
 #include "Data/Tables/RecordTable.h"
+#include "GameApi.h"
 
 #include <cstddef>
 #include <span>
@@ -33,5 +34,5 @@ struct LoadedItemTable
 // FileTooShort if `file` lacks any record (Q-C24): the original would read anyway and leave whatever was in memory.
 // With the records but not the checksum's 4 bytes it loads, with checksumMatches false: the original does not check
 // the checksum either. A longer file's rest is ignored, like the original's fixed-size freads.
-Core::Expected<LoadedItemTable, Data::DataError> LoadItemTable(std::span<const std::byte> file);
+GAME_API Core::Expected<LoadedItemTable, Data::DataError> LoadItemTable(std::span<const std::byte> file);
 } // namespace Client::Tables

@@ -2,6 +2,7 @@
 
 #include "Core/Expected.h"
 #include "Actors/ActorActions.h"
+#include "GameApi.h"
 
 #include <string>
 
@@ -20,6 +21,6 @@ namespace Client::Actors
 // bytes +3 and +4 at 0; the helmet compares its own model, and the other four that of the next part (the last one,
 // that of the right hand, +0x2b8): Q-C1024. At the end, 0x512930 (the head and the scale). Returns what 0x4f2250
 // asked for, if it ran; its error, without touching the parts.
-[[nodiscard]] Core::Expected<ActorStopResult, std::string> ApplyTheClassParts(Kernel::ActorState& actor,
-                                                                              const ActorStopContext& stop);
+[[nodiscard]] GAME_API Core::Expected<ActorStopResult, std::string> ApplyTheClassParts(Kernel::ActorState& actor,
+                                                                                       const ActorStopContext& stop);
 } // namespace Client::Actors

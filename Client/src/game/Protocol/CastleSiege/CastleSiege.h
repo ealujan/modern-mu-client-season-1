@@ -1,6 +1,7 @@
 #pragma once
 
 #include "Core/Expected.h"
+#include "GameApi.h"
 #include "Network/Packet.h"
 #include "Network/ProtocolError.h"
 #include "Protocol/FrontEnd/CharacterName.h"
@@ -203,43 +204,43 @@ using CastleSiegePacket =
 
 // The castle's packet it is, by its opcode and, in the B2 and the B8, its subcode. Another opcode, a battle's B2 or a
 // B8 with another subcode: WrongPacket.
-[[nodiscard]] Core::Expected<CastleSiegePacket, Network::ProtocolError>
+[[nodiscard]] GAME_API Core::Expected<CastleSiegePacket, Network::ProtocolError>
 ReadCastleSiegePacket(const Network::Packet& packet);
 
 // What the windows send: the writer of 0x6b85f4 on the stack, send() in the clear on the game's socket, and the XOR32
 // from byte 3 as it puts each field.
 // 0x4d25dd (the NPC with the result 13): C1 04 B2 00.
-[[nodiscard]] Outgoing WriteStateRequest();
+[[nodiscard]] GAME_API Outgoing WriteStateRequest();
 // 0x64c0b0 (the button with the state 1): C1 04 B2 01.
-[[nodiscard]] Outgoing WriteRegister();
+[[nodiscard]] GAME_API Outgoing WriteRegister();
 // 0x64ccd0 (the dialog's answer 8): C1 05 B2 02 01.
-[[nodiscard]] Outgoing WriteGiveUp();
+[[nodiscard]] GAME_API Outgoing WriteGiveUp();
 // 0x64ae10 (opening the 0x80000 with +4 at 0) and 0x4df1a0 (the B2 02 with 1): C1 04 B2 03.
-[[nodiscard]] Outgoing WriteRegistrationRequest();
+[[nodiscard]] GAME_API Outgoing WriteRegistrationRequest();
 // 0x64c0b0 (the button with the state 3): C1 05 B2 04 and the mark's place in the inventory (0x64b9d0).
-[[nodiscard]] Outgoing WriteRegisterMark(std::uint8_t slot);
+[[nodiscard]] GAME_API Outgoing WriteRegisterMark(std::uint8_t slot);
 // 0x6623e0 and 0x664370 (the answer 8): C1 0C B2 05 with +0x1a of the record at 0 and C1 0C B2 06 with another value;
 // the record's type and index, dwords as they are.
-[[nodiscard]] Outgoing WriteNpcBuy(std::uint32_t type, std::uint32_t index);
-[[nodiscard]] Outgoing WriteNpcRepair(std::uint32_t type, std::uint32_t index);
+[[nodiscard]] GAME_API Outgoing WriteNpcBuy(std::uint32_t type, std::uint32_t index);
+[[nodiscard]] GAME_API Outgoing WriteNpcRepair(std::uint32_t type, std::uint32_t index);
 // 0x662d50 and 0x664ce0 (3, the life), 0x663440 and 0x6653d0 (1, the defense) and 0x665ab0 (2, the recovery): C1 14
 // B2 07 with the type, the index, which and the new value, four dwords as they are.
-[[nodiscard]] Outgoing WriteNpcUpgrade(std::uint32_t type, std::uint32_t index, std::uint32_t kind,
-                                       std::uint32_t value);
+[[nodiscard]] GAME_API Outgoing WriteNpcUpgrade(std::uint32_t type, std::uint32_t index, std::uint32_t kind,
+                                                std::uint32_t value);
 // 0x661310 (opening the 0x100000): C1 04 B2 08.
-[[nodiscard]] Outgoing WriteTaxInfoRequest();
+[[nodiscard]] GAME_API Outgoing WriteTaxInfoRequest();
 // 0x666b30 (1 and 2, the taxes) and 0x648a30 (3, the hunting zone's price): C1 09 B2 09 with which and the value, the
 // high byte first (SAR 0x18, 0x10, 8 and the low one).
-[[nodiscard]] Outgoing WriteTaxRate(std::uint8_t kind, std::uint32_t value);
+[[nodiscard]] GAME_API Outgoing WriteTaxRate(std::uint8_t kind, std::uint32_t value);
 // 0x667a40 (the answer 2): C1 08 B2 10 with what is taken out, the low byte first (BL, BH and the high word).
-[[nodiscard]] Outgoing WriteMoneyOut(std::uint32_t amount);
+[[nodiscard]] GAME_API Outgoing WriteMoneyOut(std::uint32_t amount);
 // 0x648a30: C1 05 B2 1F with +0x15 ^ 1 (0x648c55).
-[[nodiscard]] Outgoing WriteHuntZoneGate(std::uint8_t allowed);
+[[nodiscard]] GAME_API Outgoing WriteHuntZoneGate(std::uint8_t allowed);
 // 0x661310: C1 04 B3 01 and C1 04 B3 02.
-[[nodiscard]] Outgoing WriteNpcListRequest(std::uint8_t kind);
+[[nodiscard]] GAME_API Outgoing WriteNpcListRequest(std::uint8_t kind);
 // 0x64d350 and 0x4df1a0: C1 03 B4; 0x64d350: C1 03 B5. No fields, nothing to encrypt.
-[[nodiscard]] Outgoing WriteSiegeGuildListRequest();
-[[nodiscard]] Outgoing WriteRegisteredGuildListRequest();
+[[nodiscard]] GAME_API Outgoing WriteSiegeGuildListRequest();
+[[nodiscard]] GAME_API Outgoing WriteRegisteredGuildListRequest();
 // 0x648a30 (+0x1c4, in both modes): C1 08 B9 05 with the price of +0x18, the dword as it is.
-[[nodiscard]] Outgoing WriteHuntZoneEntry(std::uint32_t fee);
+[[nodiscard]] GAME_API Outgoing WriteHuntZoneEntry(std::uint32_t fee);
 } // namespace Client::Protocol::CastleSiege

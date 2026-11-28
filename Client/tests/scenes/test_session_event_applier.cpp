@@ -128,7 +128,7 @@ TEST(SessionEventApplierTest, AppliesAnEmptyCharacterListImmediately)
     auto owned = std::make_unique<Applier>();
     Applier& tested = *owned;
     Client::Tests::LoggedInSession online;
-    const Client::App::CharacterEvent event = Client::App::CharacterListReceived{};
+    const Client::FrontEnd::CharacterEvent event = Client::FrontEnd::CharacterListReceived{};
     ASSERT_TRUE(tested.applier.ApplyCharacter(event, online.session).HasValue());
     EXPECT_TRUE(tested.selection.HasReceivedList());
 }
@@ -138,7 +138,7 @@ TEST(SessionEventApplierTest, PropagatesTheActualSelectionConstructionFailure)
     auto owned = std::make_unique<Applier>();
     Applier& tested = *owned;
     Client::Tests::LoggedInSession online;
-    const Client::App::CharacterEvent event = Client::App::CharacterCreated{};
+    const Client::FrontEnd::CharacterEvent event = Client::FrontEnd::CharacterCreated{};
     const auto result = tested.applier.ApplyCharacter(event, online.session);
     ASSERT_FALSE(result.HasValue());
     ASSERT_TRUE(tested.selection.Failure().has_value());
@@ -219,7 +219,7 @@ TEST(SessionEventApplierTest, TheReturnToSelectionGoesToTheNativeApplier)
     auto owned = std::make_unique<Applier>();
     Applier& tested = *owned;
     Client::Tests::LoggedInSession online;
-    ASSERT_TRUE(tested.applier.ApplyCharacter(Client::App::CharacterListReceived{}, online.session).HasValue());
+    ASSERT_TRUE(tested.applier.ApplyCharacter(Client::FrontEnd::CharacterListReceived{}, online.session).HasValue());
     ASSERT_TRUE(tested.selection.HasReceivedList());
     tested.world.Runtime().map = 0;
     tested.world.Runtime().drawingEnabled = true;
@@ -267,8 +267,8 @@ TEST(SessionEventApplierTest, TheLeaveWireLetsGoOfAnotherThroughTheRealSession)
     auto& other = tested->world.Actors()[8];
     other.alive = true;
     other.key = 0x45;
-    tested->world.Runtime().oldWindows.chatRooms.orders.push_back(Client::Messenger::ChatRoomOrder{
-        .kind = Client::Messenger::ChatRoomOrder::Kind::Ping, .room = 0x0304, .text = {}});
+    tested->world.Runtime().oldWindows.chatRooms.orders.push_back(
+        Client::Ui::ChatRoomOrder{.kind = Client::Ui::ChatRoomOrder::Kind::Ping, .room = 0x0304, .text = {}});
     online.socket.reads = {Client::Tests::Bytes({0xc1, 6, 0x14, 1, 0x80, 0x45})};
     ASSERT_TRUE(online.session.Poll().HasValue());
     EXPECT_FALSE(other.alive);
@@ -475,7 +475,7 @@ TEST(SessionEventApplierTest, TheServerListReturnResetsTheWorldAndOrdersTheLogin
 {
     auto tested = std::make_unique<Applier>();
     Client::Tests::LoggedInSession online;
-    ASSERT_TRUE(tested->applier.ApplyCharacter(Client::App::CharacterListReceived{}, online.session).HasValue());
+    ASSERT_TRUE(tested->applier.ApplyCharacter(Client::FrontEnd::CharacterListReceived{}, online.session).HasValue());
     tested->world.Runtime().map = 0;
     tested->world.Runtime().drawingEnabled = true;
     tested->world.OwnCharacter().word3e = 9;

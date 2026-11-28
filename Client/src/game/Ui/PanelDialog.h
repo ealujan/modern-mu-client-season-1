@@ -1,6 +1,7 @@
 #pragma once
 
 #include "Core/Expected.h"
+#include "GameApi.h"
 #include "Render/Text/FontSet.h"
 #include "Ui/OldWindowBase.h"
 #include "Ui/OldWindows.h"
@@ -95,7 +96,7 @@ enum class PanelDialogHooks : std::uint8_t
 using PanelDialogAnswer =
     std::function<Core::Expected<bool, std::string>(PanelDialogOwner owner, std::uint32_t reason)>;
 
-struct PanelDialogState
+struct GAME_API PanelDialogState
 {
     PanelDialogOwner owner = PanelDialogOwner::None; // +4
     PanelDialogHooks hooks = PanelDialogHooks::None; // +8 and +0xc
@@ -163,9 +164,10 @@ struct PanelDialogRequest
 // 0x100-byte slots, adds the height of each non-empty one (GetTextExtentPoint32A with the DC's font, cy + 2) and the
 // rest, and opens it with the `now` timer (GetTickCount()). With a line of 0x100 bytes or more it does not touch the
 // dialog (LineTooLong, Q-C1305).
-[[nodiscard]] PanelDialogOpening OpenThePanelDialog(PanelDialogState& dialog, const PanelDialogRequest& request,
-                                                    const Render::Text::ITextMeasure& measure,
-                                                    Render::Text::FontKind dcFont, std::uint32_t now);
+[[nodiscard]] GAME_API PanelDialogOpening OpenThePanelDialog(PanelDialogState& dialog,
+                                                             const PanelDialogRequest& request,
+                                                             const Render::Text::ITextMeasure& measure,
+                                                             Render::Text::FontKind dcFont, std::uint32_t now);
 
 // 0x660340: the GetTickCount() it opened with, 0 when closed.
 [[nodiscard]] inline std::uint32_t PanelDialogHandle(const PanelDialogState& dialog)
@@ -175,17 +177,17 @@ struct PanelDialogRequest
 
 // 0x660350. With the text field (0x10) it empties the EDIT or the chat buffer, which no MuRet dialog opens: it bails
 // out.
-[[nodiscard]] Core::Expected<void, std::string> CloseThePanelDialog(PanelDialogState& dialog);
+[[nodiscard]] GAME_API Core::Expected<void, std::string> CloseThePanelDialog(PanelDialogState& dialog);
 
 // 0x6603c0: open, it answers with the cancel reason (1 → 2, 2 → 4, 4 → 0x10, without buttons 1) without looking at
 // what it returns, and closes it.
-[[nodiscard]] Core::Expected<void, std::string> CancelThePanelDialog(PanelDialogState& dialog,
-                                                                     const PanelDialogAnswer& answer);
+[[nodiscard]] GAME_API Core::Expected<void, std::string> CancelThePanelDialog(PanelDialogState& dialog,
+                                                                              const PanelDialogAnswer& answer);
 
 // 0x660410(vk): open, Esc answers by the buttons (0x42, 0x44, 0x50 or 0x41) and Enter, with the text field, like the
 // first button (2, 2, 8 or 1); if the function returns 0 it stays open, otherwise it closes. true if it took the key.
-[[nodiscard]] Core::Expected<bool, std::string> ThePanelDialogKey(PanelDialogState& dialog, std::int32_t virtualKey,
-                                                                  const PanelDialogAnswer& answer);
+[[nodiscard]] GAME_API Core::Expected<bool, std::string>
+ThePanelDialogKey(PanelDialogState& dialog, std::int32_t virtualKey, const PanelDialogAnswer& answer);
 
 // 0x660580: with the timer (8), whether the end has passed.
 [[nodiscard]] bool ThePanelDialogTimedOut(const PanelDialogState& dialog, std::uint32_t now);
@@ -202,13 +204,12 @@ struct PanelDialogRequest
 // 0x6605b0: open, the mouse over the box (0x140 − width / 2, 0x82 − height / 2) belongs to the UI; then the buttons
 // (0x45b200) or the timer, and the answer. With the own step (+8), nothing else: whoever set it calls it
 // (Guild::LendThePanelDialogStepTo).
-[[nodiscard]] Core::Expected<void, std::string> StepThePanelDialog(PanelDialogState& dialog,
-                                                                   const OldWindowGlobals& globals, std::int32_t mouseX,
-                                                                   std::int32_t mouseY, std::uint32_t now,
-                                                                   const PanelDialogAnswer& answer);
+[[nodiscard]] GAME_API Core::Expected<void, std::string>
+StepThePanelDialog(PanelDialogState& dialog, const OldWindowGlobals& globals, std::int32_t mouseX, std::int32_t mouseY,
+                   std::uint32_t now, const PanelDialogAnswer& answer);
 
 // 0x660830, the part the step reads: the box (0x6576a0: x 0xd6 and y 0x82 − height / 2, never under 40, or 10 with
 // +0xa24) and the buttons' y (y + 0x14, 15 per line, 17 with the field, 17 with the timer and 9), with their x.
 // Returns the box's corner.
-Ui::Point PlaceThePanelDialog(PanelDialogState& dialog);
+GAME_API Ui::Point PlaceThePanelDialog(PanelDialogState& dialog);
 } // namespace Client::Ui

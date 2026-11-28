@@ -13,21 +13,21 @@ if(MSVC)
     add_compile_options(/bigobj)
 endif()
 
-# mu_reaches_game(<file> <out>): whether <file> includes a header of the game or the app, itself or through the
+# mu_reaches(<file> <root> <out>): whether <file> includes a header of <root> (game or app), itself or through the
 # headers of tests/. A header of tests/ brings its .cpp along, because who includes it needs what that defines.
-# It decides what a test links: Engine alone, or ClientLib too. A test that starts including the game needs a
-# reconfigure, and says so by not finding the header.
+# It decides what a test links: Engine alone, Game too, or ClientLib too. A test that starts including the game
+# needs a reconfigure, and says so by not finding the header.
 set(MU_TESTS_DIR "${CMAKE_CURRENT_SOURCE_DIR}")
 cmake_path(SET MU_CLIENT_SRC_DIR NORMALIZE "${CMAKE_CURRENT_SOURCE_DIR}/../src")
-function(mu_reaches_game file out)
-    get_property(known GLOBAL PROPERTY "MU_REACHES_GAME:${file}" SET)
+function(mu_reaches file root out)
+    get_property(known GLOBAL PROPERTY "MU_REACHES_${root}:${file}" SET)
     if(known)
-        get_property(reaches GLOBAL PROPERTY "MU_REACHES_GAME:${file}")
+        get_property(reaches GLOBAL PROPERTY "MU_REACHES_${root}:${file}")
         set(${out} ${reaches} PARENT_SCOPE)
         return()
     endif()
     # Before its includes, so a cycle of headers ends.
-    set_property(GLOBAL PROPERTY "MU_REACHES_GAME:${file}" FALSE)
+    set_property(GLOBAL PROPERTY "MU_REACHES_${root}:${file}" FALSE)
     set(reaches FALSE)
     get_filename_component(folder "${file}" DIRECTORY)
     file(STRINGS "${file}" include_lines REGEX "^[ \t]*#[ \t]*include[ \t]+\"")
@@ -38,38 +38,36 @@ function(mu_reaches_game file out)
             set(next "${folder}/${included}")
         elseif(EXISTS "${MU_TESTS_DIR}/${included}")
             set(next "${MU_TESTS_DIR}/${included}")
-        elseif(NOT EXISTS "${MU_CLIENT_SRC_DIR}/engine/${included}" AND
-               (EXISTS "${MU_CLIENT_SRC_DIR}/${included}" OR EXISTS "${MU_CLIENT_SRC_DIR}/game/${included}" OR
-                EXISTS "${MU_CLIENT_SRC_DIR}/app/${included}"))
+        elseif(NOT EXISTS "${MU_CLIENT_SRC_DIR}/engine/${included}" AND EXISTS "${MU_CLIENT_SRC_DIR}/${root}/${included}")
             set(reaches TRUE)
         endif()
         if(next)
-            mu_reaches_game("${next}" reaches)
+            mu_reaches("${next}" ${root} reaches)
             string(REGEX REPLACE "\\.h$" ".cpp" next_source "${next}")
             if(NOT reaches AND NOT next_source STREQUAL next AND EXISTS "${next_source}")
-                mu_reaches_game("${next_source}" reaches)
+                mu_reaches("${next_source}" ${root} reaches)
             endif()
         endif()
         if(reaches)
             break()
         endif()
     endforeach()
-    set_property(GLOBAL PROPERTY "MU_REACHES_GAME:${file}" ${reaches})
+    set_property(GLOBAL PROPERTY "MU_REACHES_${root}:${file}" ${reaches})
     set(${out} ${reaches} PARENT_SCOPE)
 endfunction()
 
 # Lo que comparten los tests (support/): leer archivos, las carpetas golden, el cable. Sus headers
 # se incluyen como "support/...". Usa GoogleTest (GoldenDir marca los tests salteados).
-# EngineTestSupport has what needs only the engine, and ClientTestSupport what needs the game too.
+# EngineTestSupport has what needs only the engine, and GameTestSupport what needs the game too.
 file(GLOB support_sources CONFIGURE_DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/support/*.cpp")
 list(FILTER support_sources EXCLUDE REGEX "/test_[^/]*\\.cpp$")
 list(FILTER support_sources EXCLUDE REGEX "/support/GlTestContext\\.cpp$")
 set(engine_support_sources "")
-set(client_support_sources "")
+set(game_support_sources "")
 foreach(support_source IN LISTS support_sources)
-    mu_reaches_game("${support_source}" reaches_game)
+    mu_reaches("${support_source}" game reaches_game)
     if(reaches_game)
-        list(APPEND client_support_sources "${support_source}")
+        list(APPEND game_support_sources "${support_source}")
     else()
         list(APPEND engine_support_sources "${support_source}")
     endif()
@@ -91,10 +89,10 @@ target_compile_definitions(EngineTestSupport PUBLIC
 mu_set_warnings(EngineTestSupport)
 mu_precompile_headers(EngineTestSupport <gtest/gtest.h>)
 
-add_library(ClientTestSupport STATIC ${client_support_sources})
-target_link_libraries(ClientTestSupport PUBLIC EngineTestSupport ClientLib)
-mu_set_warnings(ClientTestSupport)
-mu_reuse_precompiled_headers(ClientTestSupport EngineTestSupport)
+add_library(GameTestSupport STATIC ${game_support_sources})
+target_link_libraries(GameTestSupport PUBLIC EngineTestSupport Game)
+mu_set_warnings(GameTestSupport)
+mu_reuse_precompiled_headers(GameTestSupport EngineTestSupport)
 
 # Lo de support/ que abre OpenGL (CL5.1): la ventana escondida con su contexto 3.3 core y la regla
 # de MU_CLIENT_REQUIRE_GL. Va aparte para que el resto de los tests no enlace SDL3 ni GL.
@@ -125,7 +123,8 @@ set(MU_TEST_CASE_TIMEOUT 600)
 #
 # Como mu_add_test de MuMain: arma el ejecutable, lo enlaza con GoogleTest (con su main), le pone los warnings
 # del repo y registra cada TEST en CTest. A test that includes only the engine links Engine and EngineTestSupport;
-# one that reaches the game links ClientLib and ClientTestSupport too (mu_reaches_game). LABEL le
+# one that reaches the game links Game and GameTestSupport too, and one that reaches the app ClientLib too
+# (mu_reaches). LABEL le
 # pone una etiqueta de CTest a cada uno (`ctest -L`), y TIMEOUT cambia su tope, que si no es
 # MU_TEST_CASE_TIMEOUT.
 function(mu_add_test)
@@ -133,15 +132,22 @@ function(mu_add_test)
     add_executable(${MAT_NAME} ${MAT_SOURCES})
     # Anota cada fuente, con su ruta entera, para el chequeo del final de este archivo.
     set(reaches_game FALSE)
+    set(reaches_app FALSE)
     foreach(source IN LISTS MAT_SOURCES)
         get_filename_component(source_path ${source} ABSOLUTE BASE_DIR ${CMAKE_CURRENT_SOURCE_DIR})
         set_property(GLOBAL APPEND PROPERTY MU_REGISTERED_TEST_SOURCES ${source_path})
         if(NOT reaches_game)
-            mu_reaches_game("${source_path}" reaches_game)
+            mu_reaches("${source_path}" game reaches_game)
+        endif()
+        if(NOT reaches_app)
+            mu_reaches("${source_path}" app reaches_app)
         endif()
     endforeach()
-    if(reaches_game)
-        target_link_libraries(${MAT_NAME} PRIVATE ClientTestSupport ClientLib)
+    if(reaches_app)
+        target_link_libraries(${MAT_NAME} PRIVATE ClientLib)
+    endif()
+    if(reaches_app OR reaches_game)
+        target_link_libraries(${MAT_NAME} PRIVATE GameTestSupport Game)
     endif()
     target_link_libraries(${MAT_NAME} PRIVATE EngineTestSupport Engine GTest::gtest GTest::gtest_main
         ${MAT_LINK_LIBS})

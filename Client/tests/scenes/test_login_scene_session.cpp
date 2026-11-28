@@ -99,7 +99,6 @@
 // without printing it.
 namespace
 {
-using Client::App::Credentials;
 using Client::App::ServerSession;
 using Client::App::SessionSettings;
 using Client::Assets::CreditIllustrationSets;
@@ -109,6 +108,7 @@ using Client::Assets::WindowTextureSet;
 using Client::Core::Log;
 using Client::Core::LogLevel;
 using Client::Core::PixelSize;
+using Client::FrontEnd::Credentials;
 using Client::FrontEnd::LayoutLogin;
 using Client::FrontEnd::LayoutServerList;
 using Client::FrontEnd::LoginLayout;

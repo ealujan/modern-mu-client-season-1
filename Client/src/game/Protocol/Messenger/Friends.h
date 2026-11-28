@@ -1,6 +1,7 @@
 #pragma once
 
 #include "Core/Expected.h"
+#include "GameApi.h"
 #include "Network/Packet.h"
 #include "Network/ProtocolError.h"
 #include "Protocol/Outgoing.h"
@@ -65,24 +66,26 @@ struct FriendState
     std::uint8_t state = 0;
 };
 
-[[nodiscard]] Core::Expected<FriendList, Network::ProtocolError> ReadFriendList(const Network::Packet& packet);
-[[nodiscard]] Core::Expected<FriendAddResult, Network::ProtocolError>
+[[nodiscard]] GAME_API Core::Expected<FriendList, Network::ProtocolError> ReadFriendList(const Network::Packet& packet);
+[[nodiscard]] GAME_API Core::Expected<FriendAddResult, Network::ProtocolError>
 ReadFriendAddResult(const Network::Packet& packet);
-[[nodiscard]] Core::Expected<FriendRequest, Network::ProtocolError> ReadFriendRequest(const Network::Packet& packet);
-[[nodiscard]] Core::Expected<FriendDeleteResult, Network::ProtocolError>
+[[nodiscard]] GAME_API Core::Expected<FriendRequest, Network::ProtocolError>
+ReadFriendRequest(const Network::Packet& packet);
+[[nodiscard]] GAME_API Core::Expected<FriendDeleteResult, Network::ProtocolError>
 ReadFriendDeleteResult(const Network::Packet& packet);
-[[nodiscard]] Core::Expected<FriendState, Network::ProtocolError> ReadFriendState(const Network::Packet& packet);
+[[nodiscard]] GAME_API Core::Expected<FriendState, Network::ProtocolError>
+ReadFriendState(const Network::Packet& packet);
 
 // 0x48ee60, case 3 of the factory with the manager's +0xe8 at 0 (without the list): C1 03 C0 in the clear, without the
 // XOR32.
-[[nodiscard]] Outgoing WriteFriendListRequest();
+[[nodiscard]] GAME_API Outgoing WriteFriendListRequest();
 // 0x49d0b0 with 11 (the name in the add box): C1 0D C1 and the name, with the XOR32 from byte 3.
-[[nodiscard]] Outgoing WriteFriendAdd(std::string_view name);
+[[nodiscard]] GAME_API Outgoing WriteFriendAdd(std::string_view name);
 // 0x4a3b80 with owner −1 (0x4a3bde and 0x4a3fc8): C1 0E C2, 1 (yes) or 0 (no) and the requester's name, with the
 // XOR32.
-[[nodiscard]] Outgoing WriteFriendAnswer(std::uint8_t answer, std::string_view name);
+[[nodiscard]] GAME_API Outgoing WriteFriendAnswer(std::uint8_t answer, std::string_view name);
 // 0x49d0b0 with 12 and 1 (delete the chosen one): C1 0D C3 and the name, with the XOR32.
-[[nodiscard]] Outgoing WriteFriendDelete(std::string_view name);
+[[nodiscard]] GAME_API Outgoing WriteFriendDelete(std::string_view name);
 // 0x4a2be0 (12 with 1) and 0x4a3030 (the state button): C1 04 C4 and 0 (offline) or 1, with the XOR32.
-[[nodiscard]] Outgoing WriteFriendState(std::uint8_t state);
+[[nodiscard]] GAME_API Outgoing WriteFriendState(std::uint8_t state);
 } // namespace Client::Protocol::Messenger

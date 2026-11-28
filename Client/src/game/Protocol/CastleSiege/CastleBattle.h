@@ -1,6 +1,7 @@
 #pragma once
 
 #include "Core/Expected.h"
+#include "GameApi.h"
 #include "Network/Packet.h"
 #include "Network/ProtocolError.h"
 
@@ -170,6 +171,6 @@ using CastleBattlePacket =
 
 // The battle's packet it is, by its opcode and, in the B9, the B7 and the B2, its subcode. Another opcode, or another
 // subcode of the B9 (the 04 and from the 06 on fall to the default, 0x4e58c8), of the B7 or of the B2: WrongPacket.
-[[nodiscard]] Core::Expected<CastleBattlePacket, Network::ProtocolError>
+[[nodiscard]] GAME_API Core::Expected<CastleBattlePacket, Network::ProtocolError>
 ReadCastleBattlePacket(const Network::Packet& packet);
 } // namespace Client::Protocol::CastleSiege

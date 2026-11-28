@@ -1,6 +1,7 @@
 #pragma once
 
 #include "Core/Expected.h"
+#include "GameApi.h"
 #include "Tables/PlayerBones.h"
 
 #include <glm/ext/vector_float3.hpp>
@@ -54,16 +55,15 @@ inline constexpr std::size_t GuildMarkBone = static_cast<std::size_t>(Tables::Pl
                                                                   Crt::CrtRandom& random, float worldClock);
 
 // 0x510ef0 up to 0x518cf0: +0x369 at 1 and +0x36c (a float) at 0 or a NaN, or the world clock more than 5000 later.
-[[nodiscard]] bool GuildMarkIsDue(const Kernel::ActorState& actor, float worldClock);
+[[nodiscard]] GAME_API bool GuildMarkIsDue(const Kernel::ActorState& actor, float worldClock);
 
 // 0x510ef0 with +0x369 at 1: if +0x36c (a float) is 0 or a NaN, or if the world clock is more than 5000 ahead of it,
 // the 0x140 (0x518cf0(0x140, position, angles, light, 0, the character, −1, 0, 0, 0, 0), with the table full
 // nothing), and +0x36c becomes the clock. `bonePoint` is the point of the character's bone 20 with the model as its
 // drawing left it.
-[[nodiscard]] Core::Expected<void, std::string> RaiseTheGuildMark(Kernel::ActorState& actor, const glm::vec3& bonePoint,
-                                                                  Effects::ModelEffects& effects,
-                                                                  Particles::Particles& particles,
-                                                                  Crt::CrtRandom& random, float worldClock);
+[[nodiscard]] GAME_API Core::Expected<void, std::string>
+RaiseTheGuildMark(Kernel::ActorState& actor, const glm::vec3& bonePoint, Effects::ModelEffects& effects,
+                  Particles::Particles& particles, Crt::CrtRandom& random, float worldClock);
 
 // 0x529f0c..0x52a176. Without an owner (+0x108), life at 0. With the alpha at 1 or more, the angles' z 5 more. With
 // life between 121 and 124, five sparks 0x5c5/6 (scale 1.5f, 0x529f71); between 96 and 120, the alpha 0.4f more until

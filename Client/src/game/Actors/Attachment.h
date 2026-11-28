@@ -1,5 +1,6 @@
 #pragma once
 
+#include "GameApi.h"
 #include "Math/HalfLifeMath.h"
 
 #include <glm/ext/vector_float3.hpp>
@@ -28,7 +29,7 @@ struct Attachment
 };
 
 // Right hand on bone 33 and left on 42, no offset; wings on 47 with (0, 0, 15); pet on 34 with (20, 0, 0).
-[[nodiscard]] Attachment AttachmentOf(AttachmentSlot slot);
+[[nodiscard]] GAME_API Attachment AttachmentOf(AttachmentSlot slot);
 
 // Q-C98: of the pets, only 0x1c13 (Helper02) is drawn on this path.
 inline constexpr std::uint16_t DrawnPet = 0x1c13;
@@ -47,7 +48,7 @@ inline constexpr std::uint16_t LordsCape = 0x1c30;
 
 // 0x4ec190: the bone it hangs from, with the offset rotated by it and added to its translation. Not the character's
 // scale: it goes on each vertex (verified: with it, the pet drops to 1.8).
-[[nodiscard]] Math::BoneTransform AttachmentRoot(const Math::BoneTransform& parent, const glm::vec3& offset);
+[[nodiscard]] GAME_API Math::BoneTransform AttachmentRoot(const Math::BoneTransform& parent, const glm::vec3& offset);
 
 // The 0x509340 path with its flag (the low byte: a model from 0x212 to 0x1011, a weapon): one AngleMatrix per model, in
 // degrees (0x5fc8f0), with its translation, chained to the bone (R_ConcatTransforms, 0x5fca90).
@@ -63,5 +64,6 @@ inline constexpr HangingPlacement QuiverPlacement{{70.0f, 0.0f, 90.0f}, {-10.0f,
 
 // The root of what hangs by that path: the bone times its place's matrix, with the x87's bits (OriginalAngleMatrix and
 // OriginalConcatTransforms). As in the other path, the character's scale goes on each vertex.
-[[nodiscard]] Math::BoneTransform PlacedRoot(const Math::BoneTransform& parent, const HangingPlacement& placement);
+[[nodiscard]] GAME_API Math::BoneTransform PlacedRoot(const Math::BoneTransform& parent,
+                                                      const HangingPlacement& placement);
 } // namespace Client::Actors

@@ -1,6 +1,7 @@
 #pragma once
 
 #include "Core/Expected.h"
+#include "GameApi.h"
 #include "Terrain/GroundMarks.h"
 
 #include <glm/ext/vector_float3.hpp>
@@ -59,6 +60,6 @@ struct ActorRemainsContext
 // Q-C318), the side ((rand() & 3) + 8) · 0.1f, the turn rand() % 360 and the blood mark 0x5e3 with the +0xf4 light
 // (0x548fe0, Terrain::AddGroundMark, with the life's rand() if there is room). Without the model loaded it stops at
 // 0x52e834; if AddGroundMark stops, too.
-[[nodiscard]] Core::Expected<void, std::string> LeaveTheRemains(Kernel::ActorState& actor,
-                                                                const ActorRemainsContext& context);
+[[nodiscard]] GAME_API Core::Expected<void, std::string> LeaveTheRemains(Kernel::ActorState& actor,
+                                                                         const ActorRemainsContext& context);
 } // namespace Client::Actors

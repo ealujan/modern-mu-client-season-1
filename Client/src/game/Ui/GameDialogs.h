@@ -1,6 +1,7 @@
 #pragma once
 
 #include "Core/Expected.h"
+#include "GameApi.h"
 #include "Tables/DialogTable.h"
 #include "Tables/TextTable.h"
 #include "Ui/Dialogs.h"
@@ -85,7 +86,7 @@ struct DialogBoxState
 
 // Answer `row` as the draw reads it: from its first byte to the first '\0', which can be in the next one. MuRet
 // stops at the end of the 10.
-[[nodiscard]] std::string_view DialogAnswer(const DialogBoxState& box, std::size_t row);
+[[nodiscard]] GAME_API std::string_view DialogAnswer(const DialogBoxState& box, std::size_t row);
 
 // What 0x633300's formatted 0xa3 text (0x63340d) reads, from other windows' globals.
 struct DialogTextArguments
@@ -101,11 +102,11 @@ struct DialogTextArguments
 
 // Row `row` as the draw reads it: from its first byte to the first '\0', which can be in the next row. With no '\0'
 // up to the end of the 7, the original would read on into the .bss: MuRet stops there.
-[[nodiscard]] std::string_view DialogRow(const DialogBoxState& box, std::size_t row);
+[[nodiscard]] GAME_API std::string_view DialogRow(const DialogBoxState& box, std::size_t row);
 
 // 0x632e30(text): `text` split with 0x632c90 into the rows, buttons zeroed and the first at (1, 0x47, 0x8c, 0x46,
 // 0x15), and the 0x8a open, or waiting if another is (without 0x6236f0's cases).
-void OpenMessageBox(DialogBoxState& box, DialogState& dialogs, std::string_view text);
+GAME_API void OpenMessageBox(DialogBoxState& box, DialogState& dialogs, std::string_view text);
 
 // 0x633300(rows, firstText, id): Text.bmd's texts `firstText` .. `firstText + lineCount − 1` in the rows, one strcpy
 // each (the 0x9a splits them with 0x632c90 one after another), the buttons (1, 0x15, 0x5a, 0x46, 0x15) and (3, 0x78,
@@ -120,53 +121,52 @@ void OpenMessageBox(DialogBoxState& box, DialogState& dialogs, std::string_view 
 //     the level + 1), with the jewel from the 1806 or the 1807, split into at most 2 rows of 0x1e bytes (0x632c90 on
 //     the stack, whose rows it strcpys to the first two), and below the price with the 1810 or the 1814. Ignores
 //     `lineCount` and `firstText`.
-[[nodiscard]] Core::Expected<void, std::string> OpenTextDialog(DialogBoxState& box, DialogState& dialogs,
-                                                               const Tables::TextTable* texts, std::int32_t lineCount,
-                                                               std::int32_t firstText, std::int32_t id,
-                                                               const Kernel::ItemState* dialogItem = nullptr,
-                                                               const DialogTextArguments* arguments = nullptr);
+[[nodiscard]] GAME_API Core::Expected<void, std::string>
+OpenTextDialog(DialogBoxState& box, DialogState& dialogs, const Tables::TextTable* texts, std::int32_t lineCount,
+               std::int32_t firstText, std::int32_t id, const Kernel::ItemState* dialogItem = nullptr,
+               const DialogTextArguments* arguments = nullptr);
 
 // 0x633300(rows, firstText, 0x99) (CL9 milestone 7): the first row is the sprintf of text `firstText` with `zen`,
 // what 0x5b1130 writes of the typed zen (0x77f3b6c; the caller builds it with Ui::FormatZen), and the rest, texts
 // `firstText + 1` .. `firstText + lineCount − 1` with the same sprintf without arguments (a "%%" comes out as "%");
 // the count stays at `lineCount`. The buttons and the id, as in OpenTextDialog.
-[[nodiscard]] Core::Expected<void, std::string> OpenTheMoneyTextDialog(DialogBoxState& box, DialogState& dialogs,
-                                                                       const Tables::TextTable* texts,
-                                                                       std::int32_t lineCount, std::int32_t firstText,
-                                                                       std::string_view zen);
+[[nodiscard]] GAME_API Core::Expected<void, std::string>
+OpenTheMoneyTextDialog(DialogBoxState& box, DialogState& dialogs, const Tables::TextTable* texts,
+                       std::int32_t lineCount, std::int32_t firstText, std::string_view zen);
 
 // 0x633300(n, 0x482, 0x9a) with texts 1154.. already written into Text.bmd's memory by the caller (the 91 with 4,
 // 0x4da8c0, CL9 milestone 11): `texts` in place of the n records, split with 0x632c90 one after another, the 0x9a's
 // buttons and the 0x9a through 0x6236f0.
-[[nodiscard]] Core::Expected<void, std::string> OpenTheChaosCastleDialog(DialogBoxState& box, DialogState& dialogs,
-                                                                         std::span<const std::string_view> texts);
+[[nodiscard]] GAME_API Core::Expected<void, std::string>
+OpenTheChaosCastleDialog(DialogBoxState& box, DialogState& dialogs, std::span<const std::string_view> texts);
 
 // 0x419710(index), what the quest window shows: [0x6d5e28] = index, the Dialog.bmd text split into the 7 rows
 // (0x632c90), the answers zeroed and, for each, "%d) %s" (wsprintf with 0x6c64b8) in one row; with none (count 0),
 // "1) " and text 609 with strcpy and the count at 1. Then 0x6236f0(0). Leaves the buttons alone. Fails without the
 // table, with an index outside the 200 or without text 609.
-[[nodiscard]] Core::Expected<void, std::string> ShowTheQuestDialog(DialogBoxState& box, DialogState& dialogs,
-                                                                   const Tables::DialogTable* table,
-                                                                   const Tables::TextTable* texts, std::int32_t index);
+[[nodiscard]] GAME_API Core::Expected<void, std::string> ShowTheQuestDialog(DialogBoxState& box, DialogState& dialogs,
+                                                                            const Tables::DialogTable* table,
+                                                                            const Tables::TextTable* texts,
+                                                                            std::int32_t index);
 
 // 0x632f70(index): the same as 0x419710 with the buttons zeroed (0x7d368b8, 10 dwords) and, instead of
 // 0x6236f0(0), the 0x8d open, or waiting if another is.
-[[nodiscard]] Core::Expected<void, std::string> OpenTheAnswersDialog(DialogBoxState& box, DialogState& dialogs,
-                                                                     const Tables::DialogTable* table,
-                                                                     const Tables::TextTable* texts,
-                                                                     std::int32_t index);
+[[nodiscard]] GAME_API Core::Expected<void, std::string> OpenTheAnswersDialog(DialogBoxState& box, DialogState& dialogs,
+                                                                              const Tables::DialogTable* table,
+                                                                              const Tables::TextTable* texts,
+                                                                              std::int32_t index);
 
 // 0x62d756..0x62d7e9: the two buttons. With state 1 or more, the mouse in [x + 0xd5, x + w + 0xd5] × [y + 0x3c, y +
 // h + 0x3c] (edges included) sets it to 2 and, with the click (0x7d366d4), clears the click and the button down
 // (0x7d36874) and picks it; outside, 1. Returns the last one picked, or −1.
-[[nodiscard]] std::int32_t StepTheDialogButtons(DialogBoxState& box, Point mouse, bool& click, bool& leftHeld);
+[[nodiscard]] GAME_API std::int32_t StepTheDialogButtons(DialogBoxState& box, Point mouse, bool& click, bool& leftHeld);
 
 // 0x62d7eb..0x62d8fb: the 0x8c's arrows, with the click and without clearing it. The left one ([0xf9, 0x108] × [0xca,
 // 0xde]) goes back a page without going below 0; the right one ([0x179, 0x188] × [0xca, 0xde]) goes forward one
 // without passing the last. With either, the rows are those of text pageText + page (0x632c90). Before, 0x620a00(1),
 // which draws nothing in the step (*inferred*, 08).
-[[nodiscard]] Core::Expected<void, std::string> StepTheDialogPages(DialogBoxState& box, const Tables::TextTable* texts,
-                                                                   Point mouse, bool click);
+[[nodiscard]] GAME_API Core::Expected<void, std::string>
+StepTheDialogPages(DialogBoxState& box, const Tables::TextTable* texts, Point mouse, bool click);
 
 // 0x62d92f, 0x632501 and 0x6325ee: for the boxes' text rows and answer rows.
 inline constexpr std::int32_t DialogLineStep = 0x12;

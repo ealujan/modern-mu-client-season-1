@@ -205,17 +205,16 @@ Core::Expected<void, std::string> OpenTheFriends(const FriendsOpenContext& conte
         const Models::LogicalAccess own(runtime.ownRecordDepth, context.random, Models::OwnRecordCloseRandoms);
         level = context.world.OwnCharacter().level;
     }
-    if (level < Messenger::FriendsLevel)
+    if (level < Ui::FriendsLevel)
     {
-        auto text = TextOf(context.texts, Messenger::FriendsLevelText);
+        auto text = TextOf(context.texts, Ui::FriendsLevelText);
         if (!text.HasValue())
             return Core::Unexpected(std::move(text).Error());
         if (Ui::SaidRecently(runtime.chat.log, text.Value(), 1))
             return {};
         return SystemMessage(runtime, context.measure, context.screen, text.Value(), "0x4912fd");
     }
-    auto opened = Messenger::OpenTheFriendsWindow(runtime.oldWindows, Messenger::FriendsWindowX,
-                                                  Messenger::FriendsWindowY, globals, view);
+    auto opened = Ui::OpenTheFriendsWindow(runtime.oldWindows, Ui::FriendsWindowX, Ui::FriendsWindowY, globals, view);
     if (!opened.HasValue())
         return Core::Unexpected(std::move(opened).Error());
     if (!opened.Value())
@@ -224,7 +223,7 @@ Core::Expected<void, std::string> OpenTheFriends(const FriendsOpenContext& conte
     Ui::SlideBanner& slides = runtime.hud.slides;
     if (!Ui::SlideQueueIsIdle(slides.bold) || !Ui::SlideQueueIsIdle(slides.normal))
         return {};
-    auto help = TextOf(context.texts, Messenger::FriendsHelpText);
+    auto help = TextOf(context.texts, Ui::FriendsHelpText);
     if (!help.HasValue())
         return Core::Unexpected(std::move(help).Error());
     Ui::QueueTheSlide(slides, HelpRepeats, HelpGap, help.Value(), HelpKind, HelpSpeed, HelpColor);
@@ -236,13 +235,13 @@ Core::Expected<void, std::string> ApplyFriendList(const Protocol::Messenger::Fri
 {
     Kernel::WorldRuntime& runtime = context.world.Runtime();
     Ui::OldWindowManager& manager = runtime.oldWindows;
-    Messenger::ClearTheFriends(manager.friendModel);
+    Ui::ClearTheFriends(manager.friendModel);
     for (const Protocol::Messenger::FriendRow& row : list.friends)
-        Messenger::AddAFriend(manager.friendModel, row.name, 0, row.state);
-    Messenger::SortTheFriends(manager.friendModel, Messenger::ByNameSort);
-    Messenger::SortTheFriends(manager.friendModel, Messenger::ByStateSort);
-    Messenger::RefreshTheFriendTab(manager);
-    Messenger::MarkTheFriendList(manager, 1, OldWindowTextsOf(context.texts));
+        Ui::AddAFriend(manager.friendModel, row.name, 0, row.state);
+    Ui::SortTheFriends(manager.friendModel, Ui::ByNameSort);
+    Ui::SortTheFriends(manager.friendModel, Ui::ByStateSort);
+    Ui::RefreshTheFriendTab(manager);
+    Ui::MarkTheFriendList(manager, 1, OldWindowTextsOf(context.texts));
     // 0x4dc0d7..0x4dc37a: the C4 02 that it sends with 0x6c7b8c at 0 never goes out (Q-C886).
     manager.letterLimit = list.maxLetters;
     if (list.letters == 0)
@@ -261,7 +260,7 @@ Core::Expected<void, std::string> ApplyFriendAddResult(const Protocol::Messenger
 {
     Kernel::WorldRuntime& runtime = context.world.Runtime();
     Ui::OldWindowManager& manager = runtime.oldWindows;
-    const std::string name = Messenger::FriendName(result.name);
+    const std::string name = Ui::FriendName(result.name);
     std::size_t index = 0;
     bool withName = false;
     switch (result.result)
@@ -274,11 +273,11 @@ Core::Expected<void, std::string> ApplyFriendAddResult(const Protocol::Messenger
         if (auto said = SystemMessage(runtime, context.measure, context.screen, text.Value(), "0x4dc493");
             !said.HasValue())
             return said;
-        Messenger::AddAFriend(manager.friendModel, name, 0, result.state);
-        Messenger::SortTheFriends(manager.friendModel, Messenger::SameSort);
-        Messenger::RefreshTheFriendTab(manager);
+        Ui::AddAFriend(manager.friendModel, name, 0, result.state);
+        Ui::SortTheFriends(manager.friendModel, Ui::SameSort);
+        Ui::RefreshTheFriendTab(manager);
         // 0x4a6840: the chats with the invite list open rebuild it.
-        Messenger::RefreshTheInvites(manager, Actors::HeroNameOf(context.world.Hero()));
+        Ui::RefreshTheInvites(manager, Actors::HeroNameOf(context.world.Hero()));
         return {};
     }
     case NoSuchCharacter:
@@ -311,7 +310,7 @@ Core::Expected<void, std::string> ApplyFriendRequest(const Protocol::Messenger::
                                                      const Chat::ChatReceiveContext& context)
 {
     Kernel::WorldRuntime& runtime = context.world.Runtime();
-    const std::string name = Messenger::FriendName(request.name);
+    const std::string name = Ui::FriendName(request.name);
     auto text = NoticeText(context, AsksToBeAFriendText, &name);
     if (!text.HasValue())
         return Core::Unexpected(std::move(text).Error());
@@ -319,7 +318,7 @@ Core::Expected<void, std::string> ApplyFriendRequest(const Protocol::Messenger::
     if (!opened.HasValue())
         return Core::Unexpected(std::move(opened).Error());
     if (opened.Value() != 0)
-        Messenger::RememberTheFriendRequest(runtime.oldWindows, opened.Value(), name);
+        Ui::RememberTheFriendRequest(runtime.oldWindows, opened.Value(), name);
     runtime.RequestSound(RequestSound);
     return {};
 }
@@ -337,8 +336,8 @@ Core::Expected<void, std::string> ApplyFriendDeleteResult(const Protocol::Messen
     }
     if (result.result != Deleted)
         return {};
-    Messenger::RemoveAFriend(runtime.oldWindows.friendModel, result.name);
-    Messenger::RefreshTheFriendTab(runtime.oldWindows);
+    Ui::RemoveAFriend(runtime.oldWindows.friendModel, result.name);
+    Ui::RefreshTheFriendTab(runtime.oldWindows);
     return {};
 }
 
@@ -348,33 +347,33 @@ Core::Expected<void, std::string> ApplyFriendState(const Protocol::Messenger::Fr
     Kernel::WorldRuntime& runtime = context.world.Runtime();
     Ui::OldWindowManager& manager = runtime.oldWindows;
     const Ui::OldWindowTexts texts = OldWindowTextsOf(context.texts);
-    if (state.state == Messenger::AllOfflineState)
+    if (state.state == Ui::AllOfflineState)
     {
-        Messenger::SetAllTheFriends(manager.friendModel, 0, Messenger::AllOfflineState);
-        Messenger::SortTheFriends(manager.friendModel, Messenger::SameSort);
-        Messenger::RefreshTheFriendTab(manager);
+        Ui::SetAllTheFriends(manager.friendModel, 0, Ui::AllOfflineState);
+        Ui::SortTheFriends(manager.friendModel, Ui::SameSort);
+        Ui::RefreshTheFriendTab(manager);
         // 0x4a75c0: every chat with a friend receives the 402 and closes.
         std::optional<Ui::OldWindowMeasure> measure;
         if (context.measure != nullptr)
             measure.emplace(Ui::OldWindowMeasure{
                 .measure = *context.measure, .dcFont = runtime.hud.dcFont, .screen = context.screen});
-        if (auto closed = Messenger::CloseTheChats(manager, texts, measure ? &*measure : nullptr); !closed.HasValue())
+        if (auto closed = Ui::CloseTheChats(manager, texts, measure ? &*measure : nullptr); !closed.HasValue())
             return closed;
-        Messenger::MarkTheFriendList(manager, 0, texts);
+        Ui::MarkTheFriendList(manager, 0, texts);
         return {};
     }
-    Messenger::SetAFriend(manager.friendModel, state.name, 0, state.state);
-    Messenger::SortTheFriends(manager.friendModel, Messenger::SameSort);
-    Messenger::RefreshTheFriendTab(manager);
+    Ui::SetAFriend(manager.friendModel, state.name, 0, state.state);
+    Ui::SortTheFriends(manager.friendModel, Ui::SameSort);
+    Ui::RefreshTheFriendTab(manager);
     // 0x4dc7f4: 0x4a6840 and the chat with the friend (0x4a6430; the −1 passes the JBE and 0x490a00 does not find it):
     // with the state from 0xfd (offline), 0x495630(1); otherwise, 0x495630(0).
     const std::string_view hero = Actors::HeroNameOf(context.world.Hero());
-    Messenger::RefreshTheInvites(manager, hero);
-    const std::int32_t id = Messenger::FindTheChatWith(manager, Messenger::FriendName(state.name), hero);
+    Ui::RefreshTheInvites(manager, hero);
+    const std::int32_t id = Ui::FindTheChatWith(manager, Ui::FriendName(state.name), hero);
     if (id == 0)
         return {};
     if (Ui::OldWindow* chat = Ui::FindTheOldWindow(manager, id); chat != nullptr)
-        Messenger::CloseTheChat(*chat, state.state >= Messenger::FirstOfflineFriendState ? 1 : 0, texts);
+        Ui::CloseTheChat(*chat, state.state >= Ui::FirstOfflineFriendState ? 1 : 0, texts);
     return {};
 }
 } // namespace Client::Messenger

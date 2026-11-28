@@ -1,6 +1,7 @@
 #pragma once
 
 #include "Core/Expected.h"
+#include "GameApi.h"
 
 #include <cstddef>
 #include <cstdint>
@@ -38,7 +39,7 @@ namespace Client::Monsters::Drawing
 
 // 0x50c671, 0x50c71b and 0x50c8ce: the +0x376 values with 0x60b130 shine passes (0x26, 0x2b, 0x34, 0x3b, 0x43, 0x4e to
 // 0x53, 0x35, 0x36 and 0x87).
-[[nodiscard]] bool MonsterShines(std::uint16_t monster);
+[[nodiscard]] GAME_API bool MonsterShines(std::uint16_t monster);
 
 // 0x50ba30 with a monster or an NPC (the type is not 0x20a) in slot `slot`, in the ASM's order:
 // - with a +0x376 of WearsClothOnTheMesh (0x50bae7), 0x5ffdf0, the cloth on the mesh of pass.cloths[slot]

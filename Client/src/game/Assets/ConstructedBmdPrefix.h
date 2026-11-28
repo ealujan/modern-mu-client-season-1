@@ -1,6 +1,7 @@
 #pragma once
 
 #include "Core/Expected.h"
+#include "GameApi.h"
 #include "Models/Skeleton.h"
 
 #include <cstdint>
@@ -10,7 +11,7 @@
 // 0x60dc20..0x60dc7a: the BMDs constructed before the logical base.
 namespace Client::Assets
 {
-class ConstructedBmdPrefix final
+class GAME_API ConstructedBmdPrefix final
 {
 public:
     // The count of objects constructed before the base, not a physical address.

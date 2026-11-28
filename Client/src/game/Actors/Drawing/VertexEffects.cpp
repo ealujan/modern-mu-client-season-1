@@ -61,7 +61,7 @@ void Debris(const IEffectHooks& hooks, Effects::ModelEffects& effects, std::int1
 void Siege(Effects::ModelEffects& effects, std::int16_t type, const glm::vec3& position, const glm::vec3& angles,
            const glm::vec3& light, std::int32_t subtype, CrtRandom& random)
 {
-    static_cast<void>(CastleSiege::CreateSiegeVertexEffect(
+    static_cast<void>(Effects::CreateSiegeVertexEffect(
         Kernel::ModelEffectArguments{
             .type = type, .position = position, .angles = angles, .light = light, .subtype = subtype},
         effects, random));

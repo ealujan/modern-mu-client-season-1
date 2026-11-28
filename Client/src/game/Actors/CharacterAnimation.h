@@ -1,5 +1,6 @@
 #pragma once
 
+#include "GameApi.h"
 #include "Kernel/CharacterAppearance.h"
 #include "Models/Animation.h"
 #include "Models/IModelLibrary.h"
@@ -21,7 +22,7 @@ struct CharacterAnimation
 };
 
 // 0x50ba30: the body action selects the wing speed (+0x308 in the part at +0x2f8).
-[[nodiscard]] float WingKeysPerOriginalFrame(std::uint8_t characterAction);
+[[nodiscard]] GAME_API float WingKeysPerOriginalFrame(std::uint8_t characterAction);
 
 // One step: 0x4ec200 with the Player.bmd body at its action's speed (with the rule of `scene`:
 // the selection decides "finished" with the frame + 2, Q-C21), and the pet and the wings one time step,
@@ -32,12 +33,12 @@ struct CharacterAnimation
                                           const Models::IModelLibrary& models, Models::AnimationScene scene);
 
 // Only the two hanging animations: the body already came from the ActorState that 0x508f00 advanced.
-void StepCharacterAttachments(CharacterAnimation& animation, const Kernel::CharacterAppearance& appearance,
-                              const Models::IModelLibrary& models);
+GAME_API void StepCharacterAttachments(CharacterAnimation& animation, const Kernel::CharacterAppearance& appearance,
+                                       const Models::IModelLibrary& models);
 
 // The body posed between two steps: `alpha` of one more step (Models::Interpolated). Without the
 // action in Player.bmd, the step's.
-[[nodiscard]] Models::AnimationState BodyBetweenSteps(const CharacterAnimation& animation,
-                                                      const Models::IModelLibrary& models, float alpha,
-                                                      const PlayerActionSpeeds* speeds = nullptr);
+[[nodiscard]] GAME_API Models::AnimationState BodyBetweenSteps(const CharacterAnimation& animation,
+                                                               const Models::IModelLibrary& models, float alpha,
+                                                               const PlayerActionSpeeds* speeds = nullptr);
 } // namespace Client::Actors

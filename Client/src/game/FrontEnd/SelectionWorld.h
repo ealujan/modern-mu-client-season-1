@@ -5,6 +5,7 @@
 #include "Core/Log.h"
 #include "Crt/CrtRandom.h"
 #include "Data/Models/Model.h"
+#include "GameApi.h"
 #include "Render/ITextureStore.h"
 #include "Render/ModelBatch.h"
 #include "Models/Cloth.h"
@@ -98,7 +99,7 @@ struct SelectionWorldFrame
     std::function<void()> flushModels{};
 };
 
-class SelectionWorld
+class GAME_API SelectionWorld
 {
 public:
     SelectionWorld(Render::ITextureStore& store, Core::Log& log);

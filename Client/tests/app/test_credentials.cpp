@@ -10,17 +10,17 @@
 #include <string>
 #include <string_view>
 
-// Client::App::ReadCredentials: la cuenta y la clave de las dos variables de la pregunta 7 del
+// Client::FrontEnd::ReadCredentials: la cuenta y la clave de las dos variables de la pregunta 7 del
 // plan de la CL4 (CL4.4, PR B), con un mapa en vez del entorno. Solo con la cuenta y la clave
 // sintéticas de MuClientNetFixtures.h; los mensajes de error se imprimen enteros porque nunca
 // traen un valor.
 namespace
 {
-using Client::App::AccountVariable;
-using Client::App::EnvironmentLookup;
-using Client::App::PasswordVariable;
-using Client::App::ReadCredentials;
-using Client::App::SystemEnvironment;
+using Client::FrontEnd::AccountVariable;
+using Client::FrontEnd::EnvironmentLookup;
+using Client::FrontEnd::PasswordVariable;
+using Client::FrontEnd::ReadCredentials;
+using Client::FrontEnd::SystemEnvironment;
 
 using Environment = std::map<std::string, std::string, std::less<>>;
 
@@ -97,7 +97,7 @@ TEST(CredentialsTest, EmptyOrTooLongNamesItWithoutItsValue)
 TEST(CredentialsTest, TenBytesFit)
 {
     const std::string tenBytes = std::string(Account) + "12";
-    ASSERT_EQ(tenBytes.size(), Client::App::MaxCredentialBytes);
+    ASSERT_EQ(tenBytes.size(), Client::FrontEnd::MaxCredentialBytes);
 
     const auto read = ReadCredentials(
         LookupIn({{std::string(AccountVariable), tenBytes}, {std::string(PasswordVariable), std::string(Password)}}));

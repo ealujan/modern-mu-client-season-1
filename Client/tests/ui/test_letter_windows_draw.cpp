@@ -210,16 +210,15 @@ protected:
         EXPECT_TRUE(opened.HasValue()) << opened.Error();
         m_chat = opened.HasValue() ? opened.Value() : 0;
         OldWindow& chat = Chat();
-        EXPECT_TRUE(
-            Client::Messenger::AddAChatMember(m_manager, chat, Hero, 0, 0, m_texts, Hero, &m_measure).HasValue());
+        EXPECT_TRUE(Client::Ui::AddAChatMember(m_manager, chat, Hero, 0, 0, m_texts, Hero, &m_measure).HasValue());
         for (const NewMember& member : members)
-            EXPECT_TRUE(Client::Messenger::AddAChatMember(m_manager, chat, member.name, member.index, 0, m_texts, Hero,
-                                                          &m_measure)
-                            .HasValue());
+            EXPECT_TRUE(
+                Client::Ui::AddAChatMember(m_manager, chat, member.name, member.index, 0, m_texts, Hero, &m_measure)
+                    .HasValue());
         for (const NewLine& line : lines)
         {
             const auto added =
-                Client::Messenger::AddAChatLine(m_manager, chat, line.speaker, line.text, line.kind, 0, &m_measure);
+                Client::Ui::AddAChatLine(m_manager, chat, line.speaker, line.text, line.kind, 0, &m_measure);
             EXPECT_TRUE(added.HasValue()) << added.Error();
         }
         return chat;
@@ -243,15 +242,15 @@ protected:
         EXPECT_TRUE(opened.HasValue()) << opened.Error();
         m_letter = opened.HasValue() ? opened.Value() : 0;
         OldWindow& read = Letter();
-        const auto set = Client::Messenger::SetTheLetter(m_manager, read,
-                                                         Client::Messenger::LetterEntry{.selected = 0,
-                                                                                        .index = 3,
-                                                                                        .name = "Tordo",
-                                                                                        .subject = "Asado",
-                                                                                        .date = "2026/11/13",
-                                                                                        .time = "21:30",
-                                                                                        .type = 1},
-                                                         body, &m_measure);
+        const auto set = Client::Ui::SetTheLetter(m_manager, read,
+                                                  Client::Ui::LetterEntry{.selected = 0,
+                                                                          .index = 3,
+                                                                          .name = "Tordo",
+                                                                          .subject = "Asado",
+                                                                          .date = "2026/11/13",
+                                                                          .time = "21:30",
+                                                                          .type = 1},
+                                                  body, &m_measure);
         EXPECT_TRUE(set.HasValue()) << set.Error();
         return read;
     }
@@ -434,8 +433,8 @@ TEST_F(LetterWindowsDrawTest, TheChatDrawsItsLinesItsBottomItsButtonAndItsEdit)
 // and the 0x50 one, and the send-invitation button after the EDIT.
 TEST_F(LetterWindowsDrawTest, TheInvitesShowTheMembersTheirSeparatorsAndTheSendButton)
 {
-    Client::Messenger::AddAFriend(m_manager.friendModel, "Zorzal", 0, 3);
-    Client::Messenger::AddAFriend(m_manager.friendModel, "Calandria", 0, 1);
+    Client::Ui::AddAFriend(m_manager.friendModel, "Zorzal", 0, 3);
+    Client::Ui::AddAFriend(m_manager.friendModel, "Calandria", 0, 1);
     OpenAChat({{"Tordo", 1}}, {});
     Client::Ui::PostToTheWindow(m_manager, m_chat, Client::Ui::CommandMessage, 1, 0);
     Step();
@@ -640,8 +639,7 @@ TEST_F(LetterWindowsDrawTest, TheThirdMemberNarrowsTheLinesAndWrapsThemAgain)
     constexpr std::string_view Said = "el asado del domingo se hace en la casa de la abuela con todos";
     OldWindow& chat = OpenAChat({{"Tordo", 1}}, {{1, std::string(Said), 3}, {0xff, "listo", 1}});
     ASSERT_EQ(chat.chat.wrappedRows.size(), 3u);
-    ASSERT_TRUE(
-        Client::Messenger::AddAChatMember(m_manager, chat, "Zorzal", 2, 0, m_texts, Hero, &m_measure).HasValue());
+    ASSERT_TRUE(Client::Ui::AddAChatMember(m_manager, chat, "Zorzal", 2, 0, m_texts, Hero, &m_measure).HasValue());
     const OldChatPart& part = chat.chat;
     EXPECT_EQ(part.lines.base.width, 160);
     std::deque<std::string> texts;
@@ -663,7 +661,7 @@ TEST_F(LetterWindowsDrawTest, AChatLineInMoreThanTenRowsKeepsTen)
     std::string said;
     while (said.size() < 0x120)
         said += "la ronda de mate sigue en la plaza hasta tarde ";
-    const auto added = Client::Messenger::AddAChatLine(m_manager, chat, 1, said, 3, 0, &m_measure);
+    const auto added = Client::Ui::AddAChatLine(m_manager, chat, 1, said, 3, 0, &m_measure);
     ASSERT_TRUE(added.HasValue()) << added.Error();
     ASSERT_EQ(chat.chat.lineRows.size(), 1u);
     EXPECT_EQ(chat.chat.lineRows[0].text.size(), 0x100u);
@@ -681,8 +679,8 @@ TEST_F(LetterWindowsDrawTest, TheDraggedChatPlacesItsChildrenBeforeTheDraw)
     chat.base.y += 20;
     chat.base.state = Client::Ui::DraggedWindow;
 
-    ASSERT_TRUE(Client::Messenger::DrawTheChatWindow(m_manager, chat, Context(), OldWindowDrawView{.texts = &m_texts})
-                    .HasValue());
+    ASSERT_TRUE(
+        Client::Ui::DrawTheChatWindow(m_manager, chat, Context(), OldWindowDrawView{.texts = &m_texts}).HasValue());
 
     const OldChatPart& part = chat.chat;
     EXPECT_EQ(part.lines.base.x, 115);
@@ -791,7 +789,7 @@ TEST_F(LetterWindowsDrawTest, WithoutThePortraitModeTheBarsAreWholeAndNothingIsC
     });
     ExpectBox(QuadOf(4, 0), 105.0f, 237.0f, 465.0f, 238.0f);
     ExpectBox(QuadOf(4, 1), 105.0f, 238.0f, 465.0f, 256.0f);
-    EXPECT_EQ(Client::Messenger::DrawTheLetterPortrait(read, OldWindowDrawView{}).HasValue(), true);
+    EXPECT_EQ(Client::Ui::DrawTheLetterPortrait(read, OldWindowDrawView{}).HasValue(), true);
 }
 
 // With the game, both windows' vtable + 0x54 passes their portrait (+0xb0 the read one, +0xb4 the write one) to the
@@ -835,8 +833,8 @@ TEST_F(LetterWindowsDrawTest, TheDraggedReadWindowPlacesItsChildren)
     read.base.height += 13;
     read.base.state = Client::Ui::ResizedWindow;
 
-    ASSERT_TRUE(Client::Messenger::DrawTheReadWindow(m_manager, read, Context(), OldWindowDrawView{.texts = &m_texts})
-                    .HasValue());
+    ASSERT_TRUE(
+        Client::Ui::DrawTheReadWindow(m_manager, read, Context(), OldWindowDrawView{.texts = &m_texts}).HasValue());
 
     const Client::Ui::OldLetterPart& letter = read.letter;
     EXPECT_EQ(letter.lines.base.x, 115);
@@ -1008,8 +1006,8 @@ TEST_F(LetterWindowsDrawTest, TheDraggedWriteWindowPlacesItsChildrenWithoutSizin
     write.base.height += 13;
     write.base.state = Client::Ui::ResizedWindow;
 
-    ASSERT_TRUE(Client::Messenger::DrawTheWriteWindow(m_manager, write, Context(), OldWindowDrawView{.texts = &m_texts})
-                    .HasValue());
+    ASSERT_TRUE(
+        Client::Ui::DrawTheWriteWindow(m_manager, write, Context(), OldWindowDrawView{.texts = &m_texts}).HasValue());
 
     EXPECT_EQ(letter.to.base.x, toX + 10);
     EXPECT_EQ(letter.subject.base.y, 80 + 20 + 0x15 + 0x12);
@@ -1085,7 +1083,7 @@ TEST_F(LetterWindowsDrawTest, TheWindowListDrawsTheChatsWithTheirBandsAndTheirMa
 TEST_F(LetterWindowsDrawTest, TheWindowListShowsTheClosedChatsAndTheEmptyOnes)
 {
     OldWindow& closed = OpenAChat({{"Tordo", 1}}, {});
-    Client::Messenger::CloseTheChat(closed, 1, m_texts);
+    Client::Ui::CloseTheChat(closed, 1, m_texts);
     ASSERT_EQ(closed.frame.title, std::optional<std::string>("t995t994Tordo"));
     OpenAChat({}, {});
     OldWindow& list = m_manager.windowList;
@@ -1124,9 +1122,9 @@ TEST_F(LetterWindowsDrawTest, TheBarIconsBlinkTheWaitingChatAndTheNewLetterUntil
     Client::Ui::OldWindowListPart& list = m_manager.windowList.list;
     list.waiting.push_back(7);
     list.newLetter = 1;
-    Client::Messenger::AddALetter(m_manager.letterModel, 3, "Tordo", "Asado", "2026/11/13", "21:30", 0);
+    Client::Ui::AddALetter(m_manager.letterModel, 3, "Tordo", "Asado", "2026/11/13", "21:30", 0);
 
-    Client::Messenger::DrawTheFriendBarIcons(m_manager, m_sprites);
+    Client::Ui::DrawTheFriendBarIcons(m_manager, m_sprites);
 
     ExpectCommands({{TextureSlot{0x64e}, BlendMode::Alpha, 1}, {TextureSlot{0x64d}, BlendMode::Alpha, 1}});
     EXPECT_EQ(m_sprites.Commands().size(), 2u);
@@ -1142,12 +1140,12 @@ TEST_F(LetterWindowsDrawTest, TheBarIconsBlinkTheWaitingChatAndTheNewLetterUntil
 
     // Draws 1..130: five blinks (at 11, 35, 59, 83 and 107), and the new letter stays.
     for (int draw = 1; draw < 131; ++draw)
-        Client::Messenger::DrawTheFriendBarIcons(m_manager, m_sprites);
+        Client::Ui::DrawTheFriendBarIcons(m_manager, m_sprites);
     EXPECT_EQ(list.barBlink, 131);
     EXPECT_EQ(list.letterBlinks, 5);
     EXPECT_EQ(list.newLetter, 1);
     // The 131 (131 % 24 = 11): the sixth turns it off and goes back to 0.
-    Client::Messenger::DrawTheFriendBarIcons(m_manager, m_sprites);
+    Client::Ui::DrawTheFriendBarIcons(m_manager, m_sprites);
     EXPECT_EQ(list.barBlink, 132);
     EXPECT_EQ(list.letterBlinks, 0);
     EXPECT_EQ(list.newLetter, 0);
@@ -1155,7 +1153,7 @@ TEST_F(LetterWindowsDrawTest, TheBarIconsBlinkTheWaitingChatAndTheNewLetterUntil
     // Off (the 12 of every 24): without the man, and the letter steady for the unread one.
     list.barBlink = 12;
     m_sprites.Begin(Screen640);
-    Client::Messenger::DrawTheFriendBarIcons(m_manager, m_sprites);
+    Client::Ui::DrawTheFriendBarIcons(m_manager, m_sprites);
     ExpectCommands({{TextureSlot{0x64d}, BlendMode::Alpha, 1}});
     EXPECT_EQ(m_sprites.Commands().size(), 1u);
     ExpectBox(QuadOf(0), 615.0f, 440.0f, 630.0f, 449.0f);
@@ -1164,9 +1162,9 @@ TEST_F(LetterWindowsDrawTest, TheBarIconsBlinkTheWaitingChatAndTheNewLetterUntil
     // Read, nothing; with the new letter and off, neither.
     m_manager.letterModel.letters.front().type = 1;
     m_sprites.Begin(Screen640);
-    Client::Messenger::DrawTheFriendBarIcons(m_manager, m_sprites);
+    Client::Ui::DrawTheFriendBarIcons(m_manager, m_sprites);
     list.newLetter = 1;
-    Client::Messenger::DrawTheFriendBarIcons(m_manager, m_sprites);
+    Client::Ui::DrawTheFriendBarIcons(m_manager, m_sprites);
     EXPECT_TRUE(m_sprites.Commands().empty());
     EXPECT_EQ(list.barBlink, 15);
     EXPECT_EQ(list.newLetter, 1);
@@ -1179,15 +1177,15 @@ TEST_F(LetterWindowsDrawTest, TheBarIconsBlinkTheWaitingChatAndTheNewLetterUntil
 // one.
 TEST_F(LetterWindowsDrawTest, WithTheFriendsWindowTheBarIconsGoOverThePushedButton)
 {
-    const auto opened = Client::Messenger::OpenTheFriendsWindow(
-        m_manager, Client::Messenger::FriendsWindowX, Client::Messenger::FriendsWindowY, Globals(), StepView());
+    const auto opened = Client::Ui::OpenTheFriendsWindow(m_manager, Client::Ui::FriendsWindowX,
+                                                         Client::Ui::FriendsWindowY, Globals(), StepView());
     ASSERT_TRUE(opened.HasValue()) << opened.Error();
     Client::Ui::OldWindowListPart& list = m_manager.windowList.list;
     list.waiting.push_back(7);
     list.newLetter = 1;
     m_sprites.Begin(Screen640);
 
-    Client::Messenger::DrawTheFriendBarIcons(m_manager, m_sprites);
+    Client::Ui::DrawTheFriendBarIcons(m_manager, m_sprites);
 
     ExpectCommands({{TextureSlot{0x64f}, BlendMode::Alpha, 1},
                     {TextureSlot{0x64e}, BlendMode::Alpha, 1},
@@ -1205,13 +1203,13 @@ TEST_F(LetterWindowsDrawTest, WithTheFriendsWindowTheBarIconsGoOverThePushedButt
 
     // Without a new letter: with none unread, only the button and the man; with one, also the letter.
     m_sprites.Begin(Screen640);
-    Client::Messenger::DrawTheFriendBarIcons(m_manager, m_sprites);
+    Client::Ui::DrawTheFriendBarIcons(m_manager, m_sprites);
     ExpectCommands({{TextureSlot{0x64f}, BlendMode::Alpha, 1}, {TextureSlot{0x64e}, BlendMode::Alpha, 1}});
     EXPECT_EQ(m_sprites.Commands().size(), 2u);
-    Client::Messenger::AddALetter(m_manager.letterModel, 4, "Zorzal", "Mate", "2026/11/13", "22:00", 0);
+    Client::Ui::AddALetter(m_manager.letterModel, 4, "Zorzal", "Mate", "2026/11/13", "22:00", 0);
     list.barBlink = 23;
     m_sprites.Begin(Screen640);
-    Client::Messenger::DrawTheFriendBarIcons(m_manager, m_sprites);
+    Client::Ui::DrawTheFriendBarIcons(m_manager, m_sprites);
     ExpectCommands({{TextureSlot{0x64f}, BlendMode::Alpha, 1}, {TextureSlot{0x64d}, BlendMode::Alpha, 1}});
     EXPECT_EQ(m_sprites.Commands().size(), 2u);
     ExpectBox(QuadOf(1), 618.0f, 442.0f, 633.0f, 451.0f);

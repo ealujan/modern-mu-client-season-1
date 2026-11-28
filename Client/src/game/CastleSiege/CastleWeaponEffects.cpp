@@ -40,8 +40,8 @@ Result Fire(std::uint8_t kind, const glm::vec3& origin, const glm::vec3& target,
     if (kind != 1 && kind != 2)
         return {};
     auto& hero = resources.world.Hero();
-    const Kernel::ModelEffectArguments arguments{.type = kind == 1 ? CastleSiege::SiegeStoneEffect
-                                                                   : CastleSiege::SiegeIceStoneEffect,
+    const Kernel::ModelEffectArguments arguments{.type = kind == 1 ? Effects::SiegeStoneEffect
+                                                                   : Effects::SiegeIceStoneEffect,
                                                  .position = origin,
                                                  .angles = target,
                                                  .light = light,
@@ -51,7 +51,7 @@ Result Fire(std::uint8_t kind, const glm::vec3& origin, const glm::vec3& target,
                                                  .byte89 = lo,
                                                  .byte88 = hi};
     const auto created =
-        CastleSiege::CreateSiegeStone(arguments, resources.world.Map().effects, hero.position, resources.cloth.random);
+        Effects::CreateSiegeStone(arguments, resources.world.Map().effects, hero.position, resources.cloth.random);
     if (!created.HasValue())
         return Core::Unexpected(created.Error());
     return {};
@@ -132,17 +132,17 @@ Core::Expected<void, std::string> ApplyTheSiegeWeaponImpact(std::uint8_t kind, s
     resources.world.Runtime().RequestSound(Audio::SoundId{0x1ea});
     return {};
 }
-CastleSiege::SiegeStoneStepServices SiegeStoneServicesOf(const Kernel::WorldEntryResources& resources)
+Effects::SiegeStoneStepServices SiegeStoneServicesOf(const Kernel::WorldEntryResources& resources)
 {
     auto& world = resources.world;
-    CastleSiege::SiegeStoneStepServices services{
+    Effects::SiegeStoneStepServices services{
         .effects = &world.Map().effects,
         .lighting = Kernel::DynamicLightingOf(resources),
         .hero = &world.Hero(),
         .cameraTarget = &resources.cameraInput.effectTarget,
         .cameraShake = &resources.cameraInput.shake,
         .collide = [&world](Effects::ModelEffect& projectile, float radius, float height, bool mark)
-        { return CastleSiege::CollideTheSiegeObject(projectile, world.Map().objects, radius, height, mark); },
+        { return Effects::CollideTheSiegeObject(projectile, world.Map().objects, radius, height, mark); },
         .heroAction = [&resources](const glm::vec3& point, float radius)
         { return KnockDownTheHero(point, radius, resources); },
         .actorsAction = [&resources](const glm::vec3& point, float radius)

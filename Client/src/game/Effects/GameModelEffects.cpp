@@ -2008,10 +2008,10 @@ Core::Expected<void, std::string> StepGameModelEffect(ModelEffect& effect, const
             effect.alive = false;
         return {};
     }
-    else if (CastleSiege::IsSiegeVertexEffect(effect.type))
+    else if (Effects::IsSiegeVertexEffect(effect.type))
     {
         wholeStep = true;
-        if (auto stepped = CastleSiege::StepSiegeVertexEffect(effect, particles, random, services, worldClock);
+        if (auto stepped = Effects::StepSiegeVertexEffect(effect, particles, random, services, worldClock);
             !stepped.HasValue())
             return stepped;
     }
@@ -2038,7 +2038,7 @@ Core::Expected<void, std::string> StepGameModelEffect(ModelEffect& effect, const
     // Tables 0x52cef4/0x52ce14: 3d..40 jump to 0x52cb98 without a case of their own and keep the common epilogue. The
     // 0x62c (the 0x41's, 0x51f25e) falls outside the table 0x52d17c (0x52b57e..0x52b586) and is born with life 0.
     else if (effect.type != DragonEffect && effect.type != ArrivalEffect && effect.type != IcarusCloudEffect &&
-             !CastleSiege::IsCastleGateEffect(effect.type) && effect.type != 0x62c)
+             !Effects::IsCastleGateEffect(effect.type) && effect.type != 0x62c)
         return Core::Unexpected(std::string("0x5208a0: el paso del tipo de efecto con modelo no está portado"));
     // 0x52cbf4..0x52cc04: only the BMDs in [0xad, 0x151) advance the common animation.
     constexpr std::int16_t FirstAnimatedModel = 0xad;

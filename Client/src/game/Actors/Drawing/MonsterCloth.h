@@ -2,6 +2,7 @@
 
 #include "Core/Expected.h"
 #include "Data/Models/Model.h"
+#include "GameApi.h"
 #include "Models/Cloth.h"
 #include "Models/Skinning.h"
 #include "Actors/Drawing/ClothCarry.h"
@@ -22,7 +23,7 @@ inline constexpr std::int32_t MeshClothMesh = 2;
 inline constexpr std::int32_t MeshClothBone = 0x12;
 inline constexpr std::uint32_t MeshClothFlags = 0x400;
 
-class MonsterMeshCloth
+class GAME_API MonsterMeshCloth
 {
 public:
     // One frame of the original: with +0x190 at 0, 0x6a0210 builds it on mesh 2 of `meshes` (what 0x4ebc80 left at

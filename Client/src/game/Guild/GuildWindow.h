@@ -2,6 +2,7 @@
 
 #include "Core/Expected.h"
 #include "Core/PixelSize.h"
+#include "GameApi.h"
 #include "Render/Text/FontSet.h"
 #include "Guild/GuildPanels.h"
 #include "Guild/GuildState.h"
@@ -74,32 +75,31 @@ struct GuildWindowStepContext
 // name with strncpy of 0xb), with more than 0x96 drops from the end (0x47b7e0), and chooses and scrolls: 0, one more
 // of scroll with more than the rows, clamps it, 1 if it is the only one, and at the end the last (the count) with the
 // scroll to the end (−10000).
-void AddTheGuildMember(Kernel::WorldState& world, const GuildMemberSlot& slot);
+GAME_API void AddTheGuildMember(Kernel::WorldState& world, const GuildMemberSlot& slot);
 
 // 0x6517d0 → 0x47a410, the vtable + 0x2c: empties it, sets +0 to 0 on all (0x47ab40, none left), chooses 0 and puts
 // the scroll back to 0.
-void ClearTheGuildMembers(GuildWindowState& window);
+GAME_API void ClearTheGuildMembers(GuildWindowState& window);
 
 // 0x651680(text), the guild notice of the 0D type 2 (0x4c665f): 0x459c70 cuts it into up to 5 rows 0x6e wide with the
 // DC's font (Ui::WrapByWidth), adds each non-empty row with the vtable + 0x94 of list +0x1c8 (0x46bca0: like
 // 0x46c930, at the front, without the hero) and scrolls it by the count minus the rows (+0x34 with +0x38): the last
 // one in stays visible.
-[[nodiscard]] Core::Expected<void, std::string> AddTheGuildNotice(GuildWindowState& window,
-                                                                  const Render::Text::ITextMeasure& measure,
-                                                                  Render::Text::FontKind font, Core::PixelSize screen,
-                                                                  std::string_view text);
+[[nodiscard]] GAME_API Core::Expected<void, std::string>
+AddTheGuildNotice(GuildWindowState& window, const Render::Text::ITextMeasure& measure, Render::Text::FontKind font,
+                  Core::PixelSize screen, std::string_view text);
 
 // 0x651790 → 0x480260, the notice list's vtable + 0x2c: like 0x47a410.
-void ClearTheGuildNotice(GuildWindowState& window);
+GAME_API void ClearTheGuildNotice(GuildWindowState& window);
 
 // 0x6517e0(mark, name, number) → 0x46d900, the union list's vtable + 0x94: without a name (or empty), nothing;
 // otherwise, the element of 0x5762e50 (+0 at 0, the mark, the name with strncpy of 8 and +0x4c at 0, the number at
 // +0x50) at the front, like 0x46c930 without the hero.
-void AddTheUnion(GuildWindowState& window, const std::array<std::uint8_t, GuildMarkNibbles>& mark,
-                 std::string_view name, std::uint8_t number);
+GAME_API void AddTheUnion(GuildWindowState& window, const std::array<std::uint8_t, GuildMarkNibbles>& mark,
+                          std::string_view name, std::uint8_t number);
 
 // 0x651830 → 0x4818b0, the union list's vtable + 0x2c: like 0x47a410.
-void ClearTheUnions(GuildWindowState& window);
+GAME_API void ClearTheUnions(GuildWindowState& window);
 
 // 0x45aa80(0) on a registry window, without a parent and outside the manager (the two guild ones, like the chat log):
 // with the mouse over it and another one under the mouse or grabbing it, it does not take its step. With the left
@@ -129,7 +129,7 @@ void ClearTheUnions(GuildWindowState& window);
 // union (+4 of its entry), +0x64c: the union master gets notice 1271; the other sends C1 07 E5 01 02 with its key and
 // gives notice 1387 (0x555190, type 1). Then +0x6d4 on the chosen row that is not its guild: its name to 0x7d535a8
 // and the dialog of 1423 with the name and 1369 (Confirm, 0x650830, the EB).
-[[nodiscard]] Core::Expected<void, std::string> StepTheGuildWindow(const GuildWindowStepContext& context);
+[[nodiscard]] GAME_API Core::Expected<void, std::string> StepTheGuildWindow(const GuildWindowStepContext& context);
 
 // 0x64e600, the positions window's step (+8 of the panels' dialog, after the mouse over its box): the mouse over
 // 0xd5 × 0xfa from the corner the draw left belongs to the UI; with the click's edge, the 0xaa × 0x14 boxes at
@@ -148,5 +148,5 @@ void LendTheGuildWindowStepTo(Ui::PanelContext& panels, const GuildWindowStepCon
 // a guild, "%s ( Score:%d )" (0xff64ffc8) or, without one, texts 185 to 187 (the normal font, 0xffe6e6e6); the close
 // button with its help (220); with a guild, the three tabs (0x621aa0's lines under the others, 0x646 and texts 946,
 // 1330 and 1352 centered in 52 · rx) and the tab's draw.
-[[nodiscard]] Core::Expected<void, std::string> DrawTheGuildWindow(Ui::GameHudContext& context);
+[[nodiscard]] GAME_API Core::Expected<void, std::string> DrawTheGuildWindow(Ui::GameHudContext& context);
 } // namespace Client::Guild

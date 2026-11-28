@@ -2,6 +2,7 @@
 
 #include "Actors/ViewportHooks.h"
 #include "Core/Expected.h"
+#include "GameApi.h"
 
 #include <glm/ext/vector_float3.hpp>
 
@@ -20,7 +21,7 @@ struct WorldEntryResources;
 // packet.
 namespace Client::Session
 {
-class ViewportHooks final : public Actors::IViewportHooks
+class GAME_API ViewportHooks final : public Actors::IViewportHooks
 {
 public:
     explicit ViewportHooks(const Kernel::WorldEntryResources& resources);
@@ -46,7 +47,7 @@ private:
     const Kernel::WorldEntryResources& m_resources;
 };
 
-class ViewportLeaveHooks final : public Actors::IViewportLeaveHooks
+class GAME_API ViewportLeaveHooks final : public Actors::IViewportLeaveHooks
 {
 public:
     explicit ViewportLeaveHooks(Kernel::WorldState& world);

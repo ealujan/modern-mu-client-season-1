@@ -1,5 +1,6 @@
 #pragma once
 
+#include "GameApi.h"
 #include "Protocol/Outgoing.h"
 
 #include <cstddef>
@@ -18,10 +19,10 @@ inline constexpr std::size_t ChatNameSize = 10;
 inline constexpr std::size_t ChatTextLimit = 0x3c;
 
 // The text's bytes the packet carries: `text` up to its '\0', and the '\0', cut at ChatTextLimit.
-[[nodiscard]] std::size_t ChatTextBytes(std::string_view text);
+[[nodiscard]] GAME_API std::size_t ChatTextBytes(std::string_view text);
 
 // C1 (0xd + n) 00, the name and the text.
-[[nodiscard]] Outgoing WriteChat(std::span<const std::byte, ChatNameSize> name, std::string_view text);
+[[nodiscard]] GAME_API Outgoing WriteChat(std::span<const std::byte, ChatNameSize> name, std::string_view text);
 // C1 (0xd + n) 02, the recipient and the text.
-[[nodiscard]] Outgoing WriteWhisper(std::span<const std::byte, ChatNameSize> target, std::string_view text);
+[[nodiscard]] GAME_API Outgoing WriteWhisper(std::span<const std::byte, ChatNameSize> target, std::string_view text);
 } // namespace Client::Protocol::Chat

@@ -1,6 +1,7 @@
 #pragma once
 
 #include "Core/Expected.h"
+#include "GameApi.h"
 #include "Tables/ItemTable.h"
 #include "Sound/MonsterSounds.h"
 
@@ -69,16 +70,16 @@ struct ActorCombatContext
     // The models a creation loads (Assets::AssetsState::fauna). nullptr: readers find no model, writers stop.
     Assets::FaunaModels* faunaModels = nullptr;
 };
-[[nodiscard]] ActorCombatContext CombatContextOf(const Kernel::WorldEntryResources& resources);
+[[nodiscard]] GAME_API ActorCombatContext CombatContextOf(const Kernel::WorldEntryResources& resources);
 
 // 0x4f4a10, SetPlayerAttack: the strike action by the model, the weapons and the mount, the sound with the frame at 0
 // (in WorldRuntime::lastSoundId) and +0x38f + 1. Called by the hero's attack on arrival (0x5650c0) and the 0x18's
 // actions 0x78/0x79 (0x4cb750). It cuts, with its address, at what belongs to another wave or milestone.
-[[nodiscard]] Core::Expected<void, std::string> SetActorAttack(Kernel::ActorState& actor,
-                                                               const ActorCombatContext& context);
+[[nodiscard]] GAME_API Core::Expected<void, std::string> SetActorAttack(Kernel::ActorState& actor,
+                                                                        const ActorCombatContext& context);
 
 // 0x4f5660, SetPlayerDie: the own life at 0 for the hero, the death action (0xc3 or 6) and, with the frame at 0, the
 // sound (lastSoundId) and the frame at 0.001.
-[[nodiscard]] Core::Expected<void, std::string> SetActorDie(Kernel::ActorState& actor,
-                                                            const ActorCombatContext& context);
+[[nodiscard]] GAME_API Core::Expected<void, std::string> SetActorDie(Kernel::ActorState& actor,
+                                                                     const ActorCombatContext& context);
 } // namespace Client::Combat

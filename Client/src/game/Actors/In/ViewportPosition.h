@@ -1,6 +1,7 @@
 #pragma once
 
 #include "Core/Expected.h"
+#include "GameApi.h"
 
 #include <string>
 
@@ -28,6 +29,6 @@ namespace Client::Actors::In
 // differences times 400 and sound 0x1b (WorldRuntime::lastSoundId); 0x51fe10(position, 0) tries twenty 0x5c5/2
 // particles at Z+80, with two draws per try even with the pool full and five more per creation. Otherwise, the
 // protected cell at pkt[5] and pkt[6], +0x39a/+0x39b and +0x399 at 1.
-[[nodiscard]] Core::Expected<void, std::string>
+[[nodiscard]] GAME_API Core::Expected<void, std::string>
 ApplyViewportPosition(const Protocol::Actors::Position& position, Kernel::WorldState& world, Crt::CrtRandom& random);
 } // namespace Client::Actors::In

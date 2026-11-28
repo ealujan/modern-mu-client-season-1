@@ -17,7 +17,7 @@ TEST(SiegeStoneCollisionTest, TheFirstInsertedObjectTakesTheImpactAndTheAirCutof
         object.field91 = 1;
         object.state.hiddenMesh = -1;
     }
-    const auto collided = Client::CastleSiege::CollideTheSiegeObject(projectile, objects, 200, 250, false);
+    const auto collided = Client::Effects::CollideTheSiegeObject(projectile, objects, 200, 250, false);
     ASSERT_TRUE(collided.HasValue());
     EXPECT_TRUE(collided.Value());
     EXPECT_EQ(objects[0].field84, 1);
@@ -37,11 +37,11 @@ TEST(SiegeStoneCollisionTest, AirRequiresStrictHeightButGroundOnlyMarksWithoutCh
     object.field91 = 1;
     object.state.hiddenMesh = -1;
     object.field84 = 4.8f;
-    const auto air = Client::CastleSiege::CollideTheSiegeObject(projectile, objects, 200, 250, false);
+    const auto air = Client::Effects::CollideTheSiegeObject(projectile, objects, 200, 250, false);
     ASSERT_TRUE(air.HasValue());
     EXPECT_FALSE(air.Value());
     EXPECT_EQ(projectile.life, 300);
-    const auto ground = Client::CastleSiege::CollideTheSiegeObject(projectile, objects, 200, 250, true);
+    const auto ground = Client::Effects::CollideTheSiegeObject(projectile, objects, 200, 250, true);
     ASSERT_TRUE(ground.HasValue());
     EXPECT_TRUE(ground.Value());
     EXPECT_EQ(object.field08, 99);

@@ -1,5 +1,7 @@
 #pragma once
 
+#include "GameApi.h"
+
 #include <cstdint>
 
 namespace Client::Crt
@@ -18,7 +20,7 @@ inline constexpr std::int32_t TorchFlameParticle = 0x6ac;
 // The 6ac/2 (0x53c042, in the step of joints 0x535840, from joint 0x632/6): drawn with GL_ADD (0x5489eb).
 inline constexpr std::int32_t BrightFlameSubtype = 2;
 inline constexpr std::int32_t TorchSmokeSubtype = 6;
-[[nodiscard]] bool IsBloodCastleParticle(std::int32_t type, std::int32_t subtype);
+[[nodiscard]] GAME_API bool IsBloodCastleParticle(std::int32_t type, std::int32_t subtype);
 
 // 0x5436fe (6ab): life rand() % 5 + 20 and turn 0; with subtype 0, the scale (rand() % 10) · 0.02f + 0.5 and the
 // speed ((rand() % 10 + 5) · 0.4f; (rand() % 10 − 5) · 0.4f; (rand() % 10 + 5) · 0.2f); with another, the scale
@@ -35,5 +37,5 @@ void CreateBloodCastleParticle(Particle& particle, Crt::CrtRandom& random);
 // 0x54793f (6ac) and 0x54748a (622/6): the z speed +0.6f, the position shifted (rand() & 3) − 2 in x and y and
 // ((rand() & 3) − 2) · 0.8f in z, the scale +0.05f, the light at life · 0.04f (6ac/0), life · 0.08f − 1 (6ac/2) or
 // life · 0.02f (622/6), and the turn + (rand() & 1) + 1.
-void StepBloodCastleParticle(Particle& particle, Crt::CrtRandom& random);
+GAME_API void StepBloodCastleParticle(Particle& particle, Crt::CrtRandom& random);
 } // namespace Client::Particles

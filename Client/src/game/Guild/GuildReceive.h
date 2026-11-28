@@ -2,6 +2,7 @@
 
 #include "Core/Expected.h"
 #include "Core/PixelSize.h"
+#include "GameApi.h"
 #include "Protocol/Guild/Guild.h"
 #include "Guild/GuildPanels.h"
 
@@ -68,8 +69,8 @@ struct GuildReceiveContext
 // (0x4d7ff0), 5D (0x4e42f0), 60 (0x4d8150), 61 (0x4e4382), 62 (0x4d8260), 63 (0x4d8870), 64 (0x4e4400), 65 (0x4d9260),
 // 66 (0x4e42c7 → 0x447b90), 67 (0x4e44aa), E1 (0x4d9810), E5 (0x6565e0), E6 (0x4d9940), E9 (0x4d9e50) and EB
 // (0x4d9b80).
-[[nodiscard]] Core::Expected<void, std::string> ApplyGuildPacket(const Protocol::Guild::GuildPacket& packet,
-                                                                 const GuildReceiveContext& context);
+[[nodiscard]] GAME_API Core::Expected<void, std::string> ApplyGuildPacket(const Protocol::Guild::GuildPacket& packet,
+                                                                          const GuildReceiveContext& context);
 
 // 0x4c1800: no war (0x576796c at 0), no rival (0x6c82f0 at −1 and the first byte of 0x5767804 at 0) and +0x374 of
 // each live character at 1 if it is of the hero's guild (with a guild) and at 0 if not. The 60 without a war and the

@@ -1,5 +1,7 @@
 #pragma once
 
+#include "GameApi.h"
+
 #include <array>
 #include <cstddef>
 #include <cstdint>
@@ -26,13 +28,13 @@ struct WhisperSenders
 };
 
 // The slot `slot` as strcmp reads it: up to its '\0', which can be in the next slot.
-[[nodiscard]] std::string_view WhisperSenderAt(const WhisperSenders& senders, std::size_t slot);
+[[nodiscard]] GAME_API std::string_view WhisperSenderAt(const WhisperSenders& senders, std::size_t slot);
 
 // 0x554f89..0x55501f, with the level already read: below 10, if no slot has the name (strcmp), it copies it with
 // strcpy into the next one and advances it from 0 to 9. `name` goes up to its '\0'; MuRet cuts it at the bytes left
 // from the slot (Q-C512).
-void RememberTheWhisperSender(WhisperSenders& senders, std::uint16_t level, std::string_view name);
+GAME_API void RememberTheWhisperSender(WhisperSenders& senders, std::uint16_t level, std::string_view name);
 
 // 0x555030: the 110 bytes at 0; the next slot stays.
-void ClearTheWhisperSenders(WhisperSenders& senders);
+GAME_API void ClearTheWhisperSenders(WhisperSenders& senders);
 } // namespace Client::Chat

@@ -1,5 +1,7 @@
 #pragma once
 
+#include "GameApi.h"
+
 #include <cstdint>
 
 namespace Client::Kernel
@@ -14,5 +16,5 @@ struct ActorState;
 namespace Client::Skills
 {
 
-[[nodiscard]] std::uint8_t ActionByTheHands(const Kernel::ActorState& by);
+[[nodiscard]] GAME_API std::uint8_t ActionByTheHands(const Kernel::ActorState& by);
 } // namespace Client::Skills

@@ -1,6 +1,7 @@
 #pragma once
 
 #include "Core/Expected.h"
+#include "GameApi.h"
 #include "Network/Connection.h"
 
 #include <filesystem>
@@ -24,6 +25,6 @@ inline constexpr std::string_view DecryptionKeyFileName = "Dec2.dat";
 // distinguir mayúsculas (Data::ResolveDataPath). Sin carpeta, o si alguna no está, no es un
 // archivo, no se lee o no carga, el error nombra los dos archivos y dice qué pasó con cada uno,
 // sin un byte de la clave.
-[[nodiscard]] Core::Expected<Network::ConnectionKeys, std::string>
+[[nodiscard]] GAME_API Core::Expected<Network::ConnectionKeys, std::string>
 LoadConnectionKeys(const std::optional<std::filesystem::path>& dataFolder);
 } // namespace Client::App

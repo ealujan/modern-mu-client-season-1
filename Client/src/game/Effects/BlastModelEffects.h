@@ -2,6 +2,7 @@
 
 #include "Core/Expected.h"
 #include "Audio/SoundId.h"
+#include "GameApi.h"
 
 #include <cstddef>
 #include <cstdint>
@@ -61,14 +62,14 @@ struct BlastEffectServices
 
 // The types CreateBlastModelEffect creates: 0xe4, 0xe5/0xe6 with subtype 5, 0xe7..0xe9, 0xec, 0xf2..0xf6, 0x105/1 (the
 // 0x106's child), 0x106..0x109, 0x10c, 0x10d, 0x10f, 0x112, 0x113 and 0x5de with subtypes 1 and 2.
-[[nodiscard]] bool IsBlastModelEffect(std::int16_t type, std::int32_t subtype);
+[[nodiscard]] GAME_API bool IsBlastModelEffect(std::int16_t type, std::int32_t subtype);
 
 // 0x518cf0 with `arguments` for one of IsBlastModelEffect's types: the ModelEffects::Begin prefix, `owner` (what the
 // step reads live from +0x108) and the type's case (0x518e66 the 0x106, which returns to 0x518d0a with the 0x105 of its
 // subtype; 0x5192ed the 0xf5; 0x5198cd the 0xf6; …). Returns the requested effect's slot (the 0x106's, not its
 // 0x105's), or nothing with the table full, without rand(). Another type, or what the case asks for and MuRet lacks,
 // stops.
-[[nodiscard]] Core::Expected<std::optional<std::size_t>, std::string>
+[[nodiscard]] GAME_API Core::Expected<std::optional<std::size_t>, std::string>
 CreateBlastModelEffect(ModelEffects& effects, const Kernel::ModelEffectArguments& arguments,
                        const ModelEffectOwner& owner, Crt::CrtRandom& random, const BlastEffectServices& services);
 

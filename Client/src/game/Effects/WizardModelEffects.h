@@ -2,6 +2,7 @@
 
 #include "Core/Expected.h"
 #include "Audio/SoundId.h"
+#include "GameApi.h"
 
 #include <glm/ext/vector_float3.hpp>
 
@@ -137,14 +138,14 @@ struct WizardEffectServices
 };
 
 // Whether 0x518cf0 has `type`'s case in this batch.
-[[nodiscard]] bool IsWizardModelEffect(std::int16_t type);
+[[nodiscard]] GAME_API bool IsWizardModelEffect(std::int16_t type);
 
 // 0x518cf0(arguments) with a type of the batch: the prefix (ModelEffects::Begin) and its case, with the rand(),
 // particles, light, joints and own record it asks for. With the table full, nothing and no rand(). The 0xc1/1 and /2
 // write (0.4f, 0.3f, 0.2f) into the caller's light (`callerLight`, the fourth argument, 0x51acd2). A subtype with no
 // case exits through 0x51db73 with the prefix and what the case wrote before checking it. Another type, or a branch
 // that asks for something MuRet does not have (CL11 of another batch), cuts with its address.
-[[nodiscard]] Core::Expected<std::optional<std::size_t>, std::string>
+[[nodiscard]] GAME_API Core::Expected<std::optional<std::size_t>, std::string>
 CreateWizardModelEffect(ModelEffects& effects, const Kernel::ModelEffectArguments& arguments, Crt::CrtRandom& random,
                         const WizardEffectServices& services, glm::vec3* callerLight = nullptr);
 
@@ -152,8 +153,8 @@ CreateWizardModelEffect(ModelEffects& effects, const Kernel::ModelEffectArgument
 // (0x52cb98): the animation, 0x51fc80 (unrotated with the 0xd4) and one life less; at 0 or less, it dies. The tail runs
 // even if the case turned it off. `skeleton` is the model's (or nullptr). Leaves the position before the step in
 // previousPosition.
-[[nodiscard]] Core::Expected<void, std::string> StepWizardModelEffect(ModelEffect& effect,
-                                                                      const Models::Skeleton* skeleton,
-                                                                      Crt::CrtRandom& random,
-                                                                      const WizardEffectServices& services);
+[[nodiscard]] GAME_API Core::Expected<void, std::string> StepWizardModelEffect(ModelEffect& effect,
+                                                                               const Models::Skeleton* skeleton,
+                                                                               Crt::CrtRandom& random,
+                                                                               const WizardEffectServices& services);
 } // namespace Client::Effects

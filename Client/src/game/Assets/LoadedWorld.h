@@ -2,6 +2,7 @@
 
 #include "Core/Expected.h"
 #include "Core/IClock.h"
+#include "GameApi.h"
 #include "Render/ITextureStore.h"
 #include "Render/ModelBatch.h"
 #include "Assets/TerrainTiles.h"
@@ -21,7 +22,7 @@
 // each frame (0x5fc260(0)'s terrain pass).
 namespace Client::Assets
 {
-class LoadedWorld
+class GAME_API LoadedWorld
 {
 public:
     // `store` must outlive this.

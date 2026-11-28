@@ -1,6 +1,7 @@
 #pragma once
 
 #include "Core/Expected.h"
+#include "GameApi.h"
 #include "Tables/SkillTable.h"
 #include "Protocol/Movement/Movement.h"
 #include "Protocol/Outgoing.h"
@@ -55,6 +56,6 @@ struct HeroArrivalContext
 // Out of range or in the safe zone, the path (0x4eac00) to the range (· 1.2 in the second group) and, with it, +0x378
 // to 1; +0x379 stays at 5. Other skills, nothing. Cases 1, 2 and 4 belong to other milestones and cut with their
 // address.
-[[nodiscard]] Core::Expected<void, std::string> InteractOnArrival(Kernel::ActorState& hero,
-                                                                  const HeroArrivalContext& context);
+[[nodiscard]] GAME_API Core::Expected<void, std::string> InteractOnArrival(Kernel::ActorState& hero,
+                                                                           const HeroArrivalContext& context);
 } // namespace Client::Hero

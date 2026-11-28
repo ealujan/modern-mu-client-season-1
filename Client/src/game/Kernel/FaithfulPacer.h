@@ -1,5 +1,6 @@
 #pragma once
 
+#include "GameApi.h"
 #include "Kernel/LoopTiming.h"
 #include "Core/IClock.h"
 
@@ -11,10 +12,10 @@
 namespace Client::Kernel
 {
 // The ms GetTickCount would read at `now`, in FaithfulTick steps: a DWORD, like the original.
-[[nodiscard]] std::uint32_t TickCountMs(Core::Duration now);
+[[nodiscard]] GAME_API std::uint32_t TickCountMs(Core::Duration now);
 
 // No cap and in whole ms. The accumulator starts at FaithfulInitialAccumulatorMs, like the original.
-class FaithfulPacer
+class GAME_API FaithfulPacer
 {
 public:
     // The steps due (while the accumulator is 40 or more), like 0x637791.

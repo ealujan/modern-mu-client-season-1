@@ -1,6 +1,7 @@
 #pragma once
 
 #include "Core/Expected.h"
+#include "GameApi.h"
 #include "Skills/HeroSkills.h"
 
 #include <cstdint>
@@ -32,6 +33,6 @@ namespace Client::Skills
 //   0); 0x4c, with 0x4e9920 and the magic key, like the Wizard's; the others, to 0x5808da.
 // The sends go through HeroSkillContext::send; the C3s draw their two rand() first. What belongs to another milestone
 // cuts with its address: the potion (0x57d837, milestone 5).
-[[nodiscard]] Core::Expected<void, std::string> UseTheElfSkill(Kernel::ActorState& hero, std::uint8_t skill,
-                                                               const HeroSkillContext& context);
+[[nodiscard]] GAME_API Core::Expected<void, std::string> UseTheElfSkill(Kernel::ActorState& hero, std::uint8_t skill,
+                                                                        const HeroSkillContext& context);
 } // namespace Client::Skills

@@ -1,6 +1,7 @@
 #pragma once
 
 #include "Core/Expected.h"
+#include "GameApi.h"
 
 #include <glm/ext/vector_float3.hpp>
 
@@ -49,12 +50,12 @@ void BeginTheSkull(Effects::ModelEffect& effect);
 // 0x52b795..0x52b829: the point of round `turn` (0 to 2) of the /5 with the effect's life `life` and T (`worldClock`,
 // 0x5767b88): the angle turn · 2π/3 + life · 0.17f + T · 0.003f, at 50 from the owner in x (FSIN) and in y (FCOS), with
 // the PC53 profile, and at (turn + 1) · its scale · 50 above its z. Its 0x5ac/5 is born there.
-[[nodiscard]] Core::Expected<glm::vec3, std::string> SkullStackPoint(int turn, std::int32_t life, float worldClock,
-                                                                     const Kernel::ActorState& owner);
+[[nodiscard]] GAME_API Core::Expected<glm::vec3, std::string>
+SkullStackPoint(int turn, std::int32_t life, float worldClock, const Kernel::ActorState& owner);
 
 // 0x518ac0(0x628, character, 0) and 0x518cf0(0x628, +0x10, +0x1c, (1, 1, 1), 0, character, −1, 0, 0, 0, 0): turns off
 // the character's 0x628/0 and creates another with it as owner (with the table full, none). No rand(). `address` is the
 // caller's 0x518cf0 one, for the error.
-[[nodiscard]] Core::Expected<void, std::string> PutTheSkullOn(Kernel::ActorState& actor, Kernel::WorldState& world,
-                                                              Crt::CrtRandom& random, std::uint32_t address);
+[[nodiscard]] GAME_API Core::Expected<void, std::string>
+PutTheSkullOn(Kernel::ActorState& actor, Kernel::WorldState& world, Crt::CrtRandom& random, std::uint32_t address);
 } // namespace Client::Effects

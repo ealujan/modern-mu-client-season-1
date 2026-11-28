@@ -1,6 +1,7 @@
 #pragma once
 
 #include "Data/Models/ModelFiles.h"
+#include "GameApi.h"
 
 #include <cstdint>
 #include <span>
@@ -27,5 +28,5 @@ struct WorldSpecialModelSet
     std::string_view textureFolder{};
 };
 
-[[nodiscard]] WorldSpecialModelSet SpecialWorldModelsOf(std::uint8_t map);
+[[nodiscard]] GAME_API WorldSpecialModelSet SpecialWorldModelsOf(std::uint8_t map);
 } // namespace Client::Assets

@@ -1,6 +1,7 @@
 #pragma once
 
 #include "Core/Expected.h"
+#include "GameApi.h"
 #include "Kernel/DrawTailState.h"
 
 #include <cstdint>
@@ -33,9 +34,10 @@ struct JointDrawResources
     float worldClock = 0; // 0x53c8ee: signed ftol, remainder 1000 and the UV scroll.
 };
 
-[[nodiscard]] Core::Expected<void, std::string> DrawJoints(Render::ModelBatch& batch,
-                                                           std::span<Kernel::JointState> joints, std::uint8_t mode);
-[[nodiscard]] Core::Expected<void, std::string> DrawJoints(Render::ModelBatch& batch,
-                                                           std::span<Kernel::JointState> joints, std::uint8_t mode,
-                                                           const JointDrawResources& resources);
+[[nodiscard]] GAME_API Core::Expected<void, std::string>
+DrawJoints(Render::ModelBatch& batch, std::span<Kernel::JointState> joints, std::uint8_t mode);
+[[nodiscard]] GAME_API Core::Expected<void, std::string> DrawJoints(Render::ModelBatch& batch,
+                                                                    std::span<Kernel::JointState> joints,
+                                                                    std::uint8_t mode,
+                                                                    const JointDrawResources& resources);
 } // namespace Client::Joints

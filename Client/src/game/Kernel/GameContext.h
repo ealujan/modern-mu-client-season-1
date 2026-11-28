@@ -1,5 +1,6 @@
 #pragma once
 
+#include "GameApi.h"
 #include "Kernel/ActorState.h"
 #include "Kernel/OwnCharacterRecord.h"
 #include "Kernel/OwnInventory.h"
@@ -17,7 +18,7 @@ namespace Client::Kernel
 {
 inline constexpr std::size_t ActorPoolSize = 401;
 
-class GameContext
+class GAME_API GameContext
 {
 public:
     GameContext() = default;

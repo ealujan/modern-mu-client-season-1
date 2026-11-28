@@ -1,5 +1,6 @@
 #pragma once
 
+#include "GameApi.h"
 #include "Render/Text/FontSet.h"
 #include "Render/Text/IGlyphRasterizer.h"
 #include "Render/Text/TextStyle.h"
@@ -158,8 +159,8 @@ void StepTheNoticeClock(MessageAreaState& area, const Render::Text::ITextMeasure
                         Render::Text::FontKind& dcFont);
 
 // 0x5554e0: 6 rows from firstShown at y = 0, 13, ..., 65 (x = 0), with the normal font.
-void DrawTheMessageArea(const MessageAreaState& area, MessageFrameState& frame, const MessageDrawContext& context,
-                        const MessageAreaView& view);
+GAME_API void DrawTheMessageArea(const MessageAreaState& area, MessageFrameState& frame,
+                                 const MessageDrawContext& context, const MessageAreaView& view);
 
 // 0x554810: the 6 notices, centered on 320, from y = 300 (or 20 with the chat log in its window, 0x6c7a88 at 1), with
 // the bold font and the normal blend.

@@ -1,6 +1,7 @@
 #pragma once
 
 #include "Core/Expected.h"
+#include "GameApi.h"
 
 #include <glm/ext/vector_float3.hpp>
 
@@ -42,7 +43,7 @@ struct CrywolfWaterContext
 // y · 100 + rand() % 100 + 1; hero's z + 10), with the hero's angles, light (0.3; 0.4; 0.2), scale 1 and no owner. It
 // goes before drawing the cell (x, y), which already passed bit 0x08: the draw takes no rand(). Cuts without the
 // random source or the pool when it reads them.
-[[nodiscard]] Core::Expected<void, std::string> StepCrywolfWaterCell(const Terrain::TerrainView& view, std::uint8_t x,
-                                                                     std::uint8_t y,
-                                                                     const CrywolfWaterContext& context);
+[[nodiscard]] GAME_API Core::Expected<void, std::string> StepCrywolfWaterCell(const Terrain::TerrainView& view,
+                                                                              std::uint8_t x, std::uint8_t y,
+                                                                              const CrywolfWaterContext& context);
 } // namespace Client::MapScripts::Crywolf

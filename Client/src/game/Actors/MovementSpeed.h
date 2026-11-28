@@ -1,5 +1,7 @@
 #pragma once
 
+#include "GameApi.h"
+
 #include <cstdint>
 
 // 06-render-escenas-y-ui § Caminar: the whole speed function 0x508940, value and persistent state.
@@ -29,6 +31,6 @@ struct MovementSpeedSharedState
 // Run is the actor's only mutable byte and accepts 0..255. Stable inputs, distinct memories and state with a single
 // owner during the call. Projects the return and the three states; does not replicate the original's ABI, argument
 // slot, x87 status, faults or arbitrary aliases.
-[[nodiscard]] float UpdateMovementSpeed(std::uint8_t& run, MovementSpeedSharedState& shared,
-                                        const MovementSpeedInput& input);
+[[nodiscard]] GAME_API float UpdateMovementSpeed(std::uint8_t& run, MovementSpeedSharedState& shared,
+                                                 const MovementSpeedInput& input);
 } // namespace Client::Actors

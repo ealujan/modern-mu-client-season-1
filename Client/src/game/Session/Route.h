@@ -3,6 +3,7 @@
 #include "Core/Expected.h"
 #include "Core/Log.h"
 #include "Crt/CrtRandom.h"
+#include "GameApi.h"
 #include "Kernel/IPacketSender.h"
 #include "Kernel/PlayerKey.h"
 #include "Models/Cloth.h"
@@ -169,7 +170,7 @@ template <> struct RoutedPart<Kernel::PlayerKey>
 };
 
 // The chat's context, with the session's chosen character, chat rooms and GameServer for the guild's window.
-template <> struct RoutedPart<const Chat::ChatReceiveContext&>
+template <> struct GAME_API RoutedPart<const Chat::ChatReceiveContext&>
 {
     static Chat::ChatReceiveContext Of(const Kernel::WorldEntryResources& world, App::ServerSession& session);
 };
@@ -186,19 +187,19 @@ template <> struct RoutedPart<const CastleSiege::CastleReceiveContext&>
     static CastleSiege::CastleReceiveContext Of(const Kernel::WorldEntryResources& world, App::ServerSession& session);
 };
 
-template <> struct RoutedPart<const Combat::ActorCombatContext&>
+template <> struct GAME_API RoutedPart<const Combat::ActorCombatContext&>
 {
     static Combat::ActorCombatContext Of(const Kernel::WorldEntryResources& world, App::ServerSession&);
 };
 
 // The C1 18 through the session's GameServer (App::ServerSession::SendAction).
-template <> struct RoutedPart<const Actors::ActionSender&>
+template <> struct GAME_API RoutedPart<const Actors::ActionSender&>
 {
     static Actors::ActionSender Of(const Kernel::WorldEntryResources&, App::ServerSession& session);
 };
 
 // A world packet through the session's GameServer (App::ServerSession::SendGamePacket).
-template <> struct RoutedPart<const Social::GamePacketSender&>
+template <> struct GAME_API RoutedPart<const Social::GamePacketSender&>
 {
     static Social::GamePacketSender Of(const Kernel::WorldEntryResources&, App::ServerSession& session);
 };

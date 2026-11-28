@@ -38,10 +38,10 @@
 
 namespace
 {
-using Client::App::CharacterCreated;
-using Client::App::CharacterDeleted;
-using Client::App::CharacterEvent;
-using Client::App::CharacterListReceived;
+using Client::FrontEnd::CharacterCreated;
+using Client::FrontEnd::CharacterDeleted;
+using Client::FrontEnd::CharacterEvent;
+using Client::FrontEnd::CharacterListReceived;
 using Client::FrontEnd::SelectionState;
 using Client::Kernel::WorldState;
 using Client::Protocol::FrontEnd::CharacterEntry;

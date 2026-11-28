@@ -22,14 +22,14 @@ namespace Client::Tests
 class RecordingSessionEventSink final : public App::ISessionEventSink
 {
 public:
-    Core::Expected<void, std::string> ApplyCharacter(const App::CharacterEvent& event,
+    Core::Expected<void, std::string> ApplyCharacter(const FrontEnd::CharacterEvent& event,
                                                      const App::ServerSession& session) override
     {
         characters.push_back(event);
         characterStates.push_back(session.State());
-        trace.push_back(std::holds_alternative<App::CharacterListReceived>(event) ? "list"
-                        : std::holds_alternative<App::CharacterCreated>(event)    ? "create"
-                                                                                  : "delete");
+        trace.push_back(std::holds_alternative<FrontEnd::CharacterListReceived>(event) ? "list"
+                        : std::holds_alternative<FrontEnd::CharacterCreated>(event)    ? "create"
+                                                                                       : "delete");
         return onCharacter ? onCharacter(event, session) : Core::Expected<void, std::string>{};
     }
 
@@ -69,7 +69,7 @@ public:
             onRoutedReception(session);
     }
 
-    std::vector<App::CharacterEvent> TakeCharacterEvents()
+    std::vector<FrontEnd::CharacterEvent> TakeCharacterEvents()
     {
         return std::exchange(characters, {});
     }
@@ -78,13 +78,14 @@ public:
         return std::exchange(world, {});
     }
 
-    std::vector<App::CharacterEvent> characters;
+    std::vector<FrontEnd::CharacterEvent> characters;
     std::vector<App::WorldEvent> world;
     std::vector<std::vector<std::byte>> packetCopies;
     std::vector<Session::SessionState> characterStates;
     std::vector<Session::SessionState> worldStates;
     std::vector<std::string> trace;
-    std::function<Core::Expected<void, std::string>(const App::CharacterEvent&, const App::ServerSession&)> onCharacter;
+    std::function<Core::Expected<void, std::string>(const FrontEnd::CharacterEvent&, const App::ServerSession&)>
+        onCharacter;
     std::function<Core::Expected<void, std::string>(const App::WorldEvent&, App::ServerSession&)> onWorld;
     std::function<void()> onLogoutResponse;
     // Without it, the routed rows' packets are read and dropped (Session/Route.h).

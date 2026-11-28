@@ -1,5 +1,7 @@
 #pragma once
 
+#include "GameApi.h"
+
 #include <string>
 
 #include "Ui/OldWindowBase.h"
@@ -96,43 +98,43 @@ struct OldList
 
 // 0x47a910, vtable + 0x34: with fewer than the rows (unsigned), nothing; otherwise, scrolls `lines` toward the start
 // (negative, toward the end) and clamps it to [0, count − rows].
-void ScrollTheList(OldList& list, std::size_t size, std::int32_t lines);
+GAME_API void ScrollTheList(OldList& list, std::size_t size, std::int32_t lines);
 
 // 0x461830 and 0x4625c0, vtable + 0x40: fewer rows than before and than the count sets them and scrolls one;
 // otherwise, more than the count resets the scroll to 0, and sets them.
-void SetTheListRows(OldList& list, std::size_t size, std::int32_t rows);
+GAME_API void SetTheListRows(OldList& list, std::size_t size, std::int32_t rows);
 
 // 0x47a9a0, vtable + 0x44: 3 rows per step, at least 3.
 void GrowTheListRows(OldList& list, std::int32_t steps);
 
 // 0x47aef0, vtable + 0x58: up to the count.
-void SelectInTheList(OldList& list, std::size_t size, std::int32_t selection);
+GAME_API void SelectInTheList(OldList& list, std::size_t size, std::int32_t selection);
 
 // 0x47af20 and 0x47af80, vtable + 0x5c and + 0x60: empty, the selection at 0; with one selected, `steps` more (up to
 // the count) or fewer (down to 1).
-void SelectTheNext(OldList& list, std::size_t size, std::int32_t steps);
-void SelectThePrevious(OldList& list, std::size_t size, std::int32_t steps);
+GAME_API void SelectTheNext(OldList& list, std::size_t size, std::int32_t steps);
+GAME_API void SelectThePrevious(OldList& list, std::size_t size, std::int32_t steps);
 
 // 0x47afd0, vtable + 0x64: the selected one's place in the deque, or none (the end) with no selection or one past the
 // end. Without elements, it also resets the selection to 0.
-[[nodiscard]] std::optional<std::size_t> SelectedInTheList(OldList& list, std::size_t size);
+[[nodiscard]] GAME_API std::optional<std::size_t> SelectedInTheList(OldList& list, std::size_t size);
 
 // 0x47bb00, vtable + 0x74: the scroll's one (with +0xc8 at 0, from the start).
 [[nodiscard]] std::size_t FirstShownInTheList(const OldList& list);
 
 // 0x461c70 and 0x462a00, vtable + 0x9c: the y of row `row` (from 0, the first shown), counted from the top edge: the
 // first ends at the bottom and the rest go up by 13.
-[[nodiscard]] std::int32_t ListRowY(const OldList& list, std::size_t size, std::int32_t row);
+[[nodiscard]] GAME_API std::int32_t ListRowY(const OldList& list, std::size_t size, std::int32_t row);
 
 // 0x47a9d0, vtable + 0x28: the 9 (with a parent) recounts the rows with the height before measuring (ftol(h · 1/13 −
 // 0.5); the chat rows and letter ones run their vtable + 0x90, which measures, before), the 0xe goes to the end (and
 // picks the last with +0xbc), and the 0xf and the 0x10 move the selection up or down (with +0xbc) and keep it in
 // view. Always returns 0: 0x45abc0 runs after.
-void HandleTheListMessage(OldList& list, std::size_t size);
+GAME_API void HandleTheListMessage(OldList& list, std::size_t size);
 
 // 0x47b9c0, vtable + 0x70: the track's edges and the size and place of the bar's thumb, like the chat log's 0x47a230
 // with the list's count.
-void PlaceTheListBar(OldList& list, std::size_t size);
+GAME_API void PlaceTheListBar(OldList& list, std::size_t size);
 
 // The globals a list's mouse step reads and writes.
 struct OldListGlobals
@@ -182,8 +184,8 @@ using OldListRowHover = std::function<std::int32_t(std::int32_t row, std::size_t
 // 0x47b0f0 (and its equals), vtable + 0x20: the arrow keys (with +0xbc and the list with the focus), the wheel, the
 // bar's arrows and track, grabbing the bar or the border, the drag, and with the modal box closed the mouse over each
 // row shown. Returns 1 if the mouse was over the list (0x47bb80).
-[[nodiscard]] bool StepTheListMouse(OldList& list, std::size_t size, const OldListGlobals& globals,
-                                    const OldListView& view, const OldListRowHover& hover);
+[[nodiscard]] GAME_API bool StepTheListMouse(OldList& list, std::size_t size, const OldListGlobals& globals,
+                                             const OldListView& view, const OldListRowHover& hover);
 
 // The old windows' EDIT, 0x4674c0 (vtable 0x6b9550): a Windows EDIT child of the game window, with its subclass
 // 0x467b10. The model keeps the caret and the selection in bytes and the preedit apart. The input conversion, the
@@ -249,12 +251,12 @@ inline constexpr std::int32_t UppercaseLettersAndDigitsEdit = 2;
 // never; with +0x4c & 1, digits only (and erase, 3 and 0x18; paste, 0x16, is checked by 0x467a90 and MuRet lacks
 // it); otherwise, with +0x4c & 2, digits and uppercase, and lowercase turned uppercase; without a filter, everything.
 // A byte of 0x80 or more is negative as a char and passes neither filter.
-[[nodiscard]] std::optional<char> FilteredByTheEdit(std::int32_t filter, char typed);
+[[nodiscard]] GAME_API std::optional<char> FilteredByTheEdit(std::int32_t filter, char typed);
 
 // WM_CHAR to the EDIT with the focus: +0x80 at 0 (0x467b9d) and each letter of `typed` through the +0x4c filter, and
 // what passes into the text, with its limit. In the multiline one, the caret stays in view (followCaret,
 // Ui/OldEditLines.h).
-void TypeInTheEdit(OldEdit& edit, std::string_view typed);
+GAME_API void TypeInTheEdit(OldEdit& edit, std::string_view typed);
 
 // The EDIT's vtable + 0x3c (0x467f30): EM_LIMITTEXT with SendMessageA, which goes through subclass 0x467b10; with an
 // arrow down (0x467b35..0x467b69) it leaves +0x80 at 0. The draws that call it each frame (the 0x7d at 0x630af0, the

@@ -1,6 +1,7 @@
 #pragma once
 
 #include "Core/Expected.h"
+#include "GameApi.h"
 
 #include <cstdint>
 #include <string>
@@ -52,7 +53,7 @@ inline constexpr std::int32_t OpenShopConfirm = 1000;
 // of [0x5763504]) and the field length (0x6c8e78) at 0x1c or 8. With 0x6c7b8c at 1 (the .data) it also builds that
 // EDIT (ChatInputState::dialogEdit): in view, +0x4c at 0xc or 9 (digits only), the background at 0, the cap of 0x1c or
 // 8, the size of 0x85 or 0x3c by 10 and the position at (0xfd or 0x125, 0x8a). With another mode, nothing. No rand().
-void OpenTheShopDialog(Kernel::WorldRuntime& runtime, std::int32_t mode);
+GAME_API void OpenTheShopDialog(Kernel::WorldRuntime& runtime, std::int32_t mode);
 
 // 0x6260f6..0x6262e8, the 0x91's step: the OK (x from 0xff to 0x133, y from 0xa0 to 0xb0, with the edges) with the
 // click spends it, reads the EDIT into the message buffer and, with the title, keeps it in 0x78aba64 if 0x5ebbd0
@@ -68,8 +69,8 @@ void OpenTheShopDialog(Kernel::WorldRuntime& runtime, std::int32_t mode);
 // the id, the type and the rows again: the text in pieces cut when they pass 24 bytes (those of 0x80 or more count 2,
 // without looking at the next one) or at the exact end; the piece that ends with a byte of 0x80 or more past the end
 // is lost (Q-C966). true.
-[[nodiscard]] bool OpenTheConfirmBox(Social::ConfirmBoxState& box, Ui::DialogState& dialogs, std::int32_t id,
-                                     std::string_view text, std::int32_t type);
+[[nodiscard]] GAME_API bool OpenTheConfirmBox(Social::ConfirmBoxState& box, Ui::DialogState& dialogs, std::int32_t id,
+                                              std::string_view text, std::int32_t type);
 
 // 0x471930, the 0x9c's step (0x6260d1): with the 0x9c open and the click, the buttons in y from h + 140 to h + 156 with
 // the edges (h: the rows times the letter step (0x7758568) + 2, compared in the x87). With two buttons, the one with x
@@ -116,6 +117,6 @@ void OpenTheShopDialog(Kernel::WorldRuntime& runtime, std::int32_t mode);
 // C1 09 3F 01 with the slot [0x78a6758] and the price in C3, the 24 from grid 0 to 4 (with the lock released) and the
 // price in the mode's map at 0x77f3cc8; without an item, the 3F 01 and the price in the map at [0x78a6758]. At the
 // end 0x77f3b6c at 0.
-[[nodiscard]] Core::Expected<bool, std::string> StepTheWarningAnswers(const Ui::GameUiContext& context,
-                                                                      const Items::InventoryMoveContext& moves);
+[[nodiscard]] GAME_API Core::Expected<bool, std::string>
+StepTheWarningAnswers(const Ui::GameUiContext& context, const Items::InventoryMoveContext& moves);
 } // namespace Client::PersonalShop

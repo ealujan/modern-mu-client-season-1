@@ -1,6 +1,7 @@
 #pragma once
 
 #include "Core/Expected.h"
+#include "GameApi.h"
 #include "Particles/Particles.h"
 
 #include <glm/ext/vector_float2.hpp>
@@ -64,7 +65,7 @@ inline constexpr std::int32_t KundunSplashLastSubtype = 4;
 // After the life/movement of 0x5446e0, even on the tick that turns alive off. `wind` is this step's wind
 // (0x7609bb8/bbc), already moved; only the 5ac/0 reads it. `ownerStates` is read by the fanta 6ec/1..4 with an owner:
 // without it, MissingOwner.
-[[nodiscard]] Core::Expected<void, ParticleError>
+[[nodiscard]] GAME_API Core::Expected<void, ParticleError>
 StepKalimaParticle(Particle& particle, Crt::CrtRandom& random, const float* clock, IParticleTrigonometry* trigonometry,
                    const glm::vec2& wind, const ParticleOwnerStates& ownerStates = {});
 } // namespace Client::Particles

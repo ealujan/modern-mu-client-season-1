@@ -1,6 +1,7 @@
 #pragma once
 
 #include "Core/Expected.h"
+#include "GameApi.h"
 #include "Kernel/CharacterClass.h"
 #include "Ui/Dialogs.h"
 #include "Ui/PanelDialog.h"
@@ -273,7 +274,7 @@ struct PanelContext
     std::function<Core::Expected<void, std::string>()> friendsClosed{};
 };
 
-class PanelRegistry
+class GAME_API PanelRegistry
 {
 public:
     PanelRegistry(PanelState& state, PanelContext& context) : m_state(state), m_context(context) {}

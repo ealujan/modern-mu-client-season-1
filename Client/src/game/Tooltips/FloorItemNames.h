@@ -1,6 +1,7 @@
 #pragma once
 
 #include "Core/Expected.h"
+#include "GameApi.h"
 
 #include <string>
 
@@ -28,6 +29,6 @@ namespace Client::Tooltips
 // and +0x5e). It ends with the colors at (0xffc8e6ff, 0xff000000). Two cases stop: 0x1a0a, which reads the monsters
 // (0x7681eb8, CL9 milestone 2), and the models and levels with which the original does not write the text and draws
 // what was left on its stack (07 Q-C1242).
-[[nodiscard]] Core::Expected<void, std::string>
+[[nodiscard]] GAME_API Core::Expected<void, std::string>
 DrawTheFloorItemName(Ui::GameHudContext& context, const Kernel::FloorItemState& item, bool atTheItem);
 } // namespace Client::Tooltips

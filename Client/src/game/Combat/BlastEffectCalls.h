@@ -2,6 +2,7 @@
 
 #include "Core/Expected.h"
 #include "Effects/ModelEffects.h"
+#include "GameApi.h"
 
 #include <cstddef>
 #include <optional>
@@ -38,14 +39,14 @@ namespace Client::Combat
 // world's hero, 0x517a20's targets (Actors/SkillHits, with context.send), the joints (context.joints, with the effect
 // as owner when the creation makes itself the owner) and the sound. The effect's slot, or nothing with the table full;
 // what the creation lacks cuts.
-[[nodiscard]] Core::Expected<std::optional<std::size_t>, std::string>
+[[nodiscard]] GAME_API Core::Expected<std::optional<std::size_t>, std::string>
 CreateBlastEffect(const Kernel::ModelEffectArguments& arguments, Kernel::ActorState* owner,
                   const Actors::CharacterStepContext& context);
 
 // 0x518cf0 outside the character step (the viewport packets, like the transformed one's 0xec arriving at 0x4c965c, and
 // the skill replies, like 0x3b's 0x112 at 0x4cddf5): the same owner and the global table's joints
 // (WorldState::DrawTail), without the own record, the targets or the sound; if the creation asks for them, it cuts.
-[[nodiscard]] Core::Expected<std::optional<std::size_t>, std::string>
+[[nodiscard]] GAME_API Core::Expected<std::optional<std::size_t>, std::string>
 CreateBlastEffectOutsideTheStep(const Kernel::ModelEffectArguments& arguments, Kernel::ActorState* owner,
                                 Kernel::WorldState& world, Crt::CrtRandom& random);
 } // namespace Client::Combat

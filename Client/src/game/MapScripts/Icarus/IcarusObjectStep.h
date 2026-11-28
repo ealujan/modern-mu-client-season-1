@@ -1,6 +1,7 @@
 #pragma once
 
 #include "Core/Expected.h"
+#include "GameApi.h"
 
 #include <glm/ext/vector_float3.hpp>
 
@@ -60,14 +61,15 @@ struct IcarusObjectServices
 // between), the effect 0xbb on the hero with that color, the selector rand() % count if count is not zero, and with
 // rand() % 5 == 0 two joints 0x615/0 on one of four sides (rand() & 3), of width rand() % 10 + 40. Returns the
 // selector (0 without the first gate).
-[[nodiscard]] Core::Expected<std::int32_t, std::string> StepIcarusObjectPrelude(std::int32_t count,
-                                                                                const IcarusObjectServices& services);
+[[nodiscard]] GAME_API Core::Expected<std::int32_t, std::string>
+StepIcarusObjectPrelude(std::int32_t count, const IcarusObjectServices& services);
 
 // 0x6063d0 on map 10: `count` (0x7d365a0) goes up by one; with the selector at zero, nothing else. Otherwise, with
 // rand() % 10 == 0 and the type from 0 to 5, a sprite 0x623 of scale 0.5 on the object with the light
 // ((rand() % 10) · 0.02f) per channel and two object joints 0x614/6, of width rand() % 20 + 10; if not, count goes
 // back down.
-[[nodiscard]] Core::Expected<void, std::string> StepIcarusSeenObject(Kernel::WorldObject& object, std::int32_t selector,
-                                                                     std::int32_t& count,
-                                                                     const IcarusObjectServices& services);
+[[nodiscard]] GAME_API Core::Expected<void, std::string> StepIcarusSeenObject(Kernel::WorldObject& object,
+                                                                              std::int32_t selector,
+                                                                              std::int32_t& count,
+                                                                              const IcarusObjectServices& services);
 } // namespace Client::MapScripts::Icarus

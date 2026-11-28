@@ -1,6 +1,7 @@
 #pragma once
 
 #include "Core/Expected.h"
+#include "GameApi.h"
 #include "Particles/ParticleOwner.h"
 #include "Audio/SoundId.h"
 
@@ -272,7 +273,7 @@ struct ParticleOwnerState
 };
 using ParticleOwnerStates = std::function<std::optional<ParticleOwnerState>(const ParticleOwner&)>;
 
-class Particles
+class GAME_API Particles
 {
 public:
     // 0x53fe70(type, position, angles, light, subtype, scale, owner) in the first free slot, with the world clock
@@ -363,16 +364,16 @@ private:
 // and the login mist's (0x5475b6: adds the velocity again without turning and decides growth, fade or death by the 3D
 // distance to the origin); 622/8 only updates +38/Z with positive life. Login compatibility: returns an error if a new
 // binding needing context appears; world callers use StepParticlesChecked and check its result.
-std::optional<ParticleError> StepParticles(Particles& particles, Crt::CrtRandom& random);
+GAME_API std::optional<ParticleError> StepParticles(Particles& particles, Crt::CrtRandom& random);
 // For 67 and 68, 0x4303c0 reads the raw32 map on each slot. Step keeps their subtype 1 (field +0x50 to scale) and !=1
 // continuations although Create only accepts /0; do not add a common /0 guard. An unsupported binding fails after the
 // wind and the current slot's life/movement. Without a map, 67/68 also fail after changing the scale and before RGB.
 // The error keeps every effect of the prefix and earlier slots and leaves later ones unvisited: it is not
 // transactional. Repeating the tick consumes wind and steps the earlier slots again. It neither copies nor owns
 // WorldState.
-[[nodiscard]] Core::Expected<void, ParticleError> StepParticlesChecked(Particles& particles, Crt::CrtRandom& random,
-                                                                       const std::int32_t* map = nullptr,
-                                                                       const ParticleTerrainHeight& terrainHeight = {});
+[[nodiscard]] GAME_API Core::Expected<void, ParticleError>
+StepParticlesChecked(Particles& particles, Crt::CrtRandom& random, const std::int32_t* map = nullptr,
+                     const ParticleTerrainHeight& terrainHeight = {});
 // Loads the clock per slot for 6 after the common movement, without a snapshot of the pass. `owners` resolves 622/1's
 // owner (0x5476f0), read and written in the step, and `actorActions` the action of orbit 60f/0's owner character
 // (0x54735c); without it a live 60f/0 fails with MissingOwner. 5f3 requests the terrain height and its texture's
@@ -380,7 +381,7 @@ std::optional<ParticleError> StepParticles(Particles& particles, Crt::CrtRandom&
 // (`lighting`, 0x7b4ccc4): without it, it cuts with MissingDynamicLight after its frame. 5fe requests its owner's bone
 // (`ownerBones`, 0x53fdb0): without it, it cuts with MissingOwner after its scale. 5fd requests its owner's hand
 // (`actorHands`, 0x53fdb0): without it, it cuts with MissingOwner after the scale and the rotation.
-[[nodiscard]] Core::Expected<void, ParticleError>
+[[nodiscard]] GAME_API Core::Expected<void, ParticleError>
 StepParticlesChecked(Particles& particles, Crt::CrtRandom& random, std::reference_wrapper<const float> worldClock,
                      const std::int32_t* map, IParticleTrigonometry& trigonometry,
                      const ParticleTerrainHeight& terrainHeight = {}, const ParticleObjectOwners& owners = {},
@@ -393,7 +394,7 @@ StepParticlesChecked(Particles& particles, Crt::CrtRandom& random, std::referenc
 // without that owner, they cut with MissingOwner in their case. `sprites` is the frame's table (0x5491e0) where 5fc/2
 // leaves its flash each step: without it, it cuts with MissingSprites after turning, taking its rand(), moving and
 // fading.
-[[nodiscard]] Core::Expected<void, ParticleError>
+[[nodiscard]] GAME_API Core::Expected<void, ParticleError>
 StepParticlesChecked(Particles& particles, Crt::CrtRandom& random, std::reference_wrapper<const float> worldClock,
                      const std::int32_t* map, IParticleTrigonometry& trigonometry,
                      const ParticleTerrainHeight& terrainHeight, const ParticleObjectOwners& owners,

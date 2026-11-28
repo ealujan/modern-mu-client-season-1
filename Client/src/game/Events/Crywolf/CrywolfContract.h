@@ -1,6 +1,7 @@
 #pragma once
 
 #include "Core/Expected.h"
+#include "GameApi.h"
 #include "Protocol/Outgoing.h"
 
 #include <cstdint>
@@ -51,20 +52,20 @@ struct ContractMessage
 };
 
 // 0x435a00 && 0x4303c0: the stage is the ready one or the started one, in Crywolf's map.
-[[nodiscard]] bool InTheCrywolfDefense(const Kernel::WorldRuntime& runtime);
+[[nodiscard]] GAME_API bool InTheCrywolfDefense(const Kernel::WorldRuntime& runtime);
 
 // 0x435b00: with the stage at 3 or 4 (0x435a00), in map 34 (0x4303c0) and without the requested exit (0x576793c). With
 // 0x38, wsprintfA(line, text 2006, altar & 0xf) and window 1; with another, strcpy(line, text 1950 + n) and window 2,
 // which 0x39 turns into 1. Line 0 empties line 1; at the end, 0x723be0 = value. Outside its guard it does nothing.
 // Stops without the text, with a line or an altar outside its tables, or with a text of 200 bytes or more, which would
 // overwrite what follows the line (the strcpy and wsprintfA have no bound).
-[[nodiscard]] Core::Expected<void, std::string>
+[[nodiscard]] GAME_API Core::Expected<void, std::string>
 ShowTheContractMessage(Kernel::WorldRuntime& runtime, const Tables::TextTable* texts, const ContractMessage& message);
 
 // 0x435ad0(altar, value): with the stage at 3 or 4 in map 34, the byte at 0x6c73cc + altar; ignores the requested exit.
 // The altar comes from the BD 03 key − 0x13c with no bound (Q-C1347): inside the guard and outside 0..4, the original
 // writes into the neighbouring .data; MuRet does not write and returns false, and BD 03 drops the rest.
-[[nodiscard]] bool SetTheAltar(Kernel::WorldRuntime& runtime, std::int32_t altar, std::uint8_t value);
+[[nodiscard]] GAME_API bool SetTheAltar(Kernel::WorldRuntime& runtime, std::int32_t altar, std::uint8_t value);
 
 struct ContractWindowContext
 {
@@ -86,7 +87,7 @@ struct ContractWindowContext
 //     the button down, anywhere, it clears it with the edge (0x7d366d4): it keeps every click;
 //   - window 2: the OK at (0x122, 0x158) × (0xfa, 0x118) clears the button and the edge and leaves 0x723bdc at 3.
 // No rand().
-[[nodiscard]] Core::Expected<void, std::string> StepTheContractWindow(const ContractWindowContext& context);
+[[nodiscard]] GAME_API Core::Expected<void, std::string> StepTheContractWindow(const ContractWindowContext& context);
 
 // Where 0x5650c0 goes after the click on an altar.
 enum class AltarClick : std::uint8_t
@@ -104,8 +105,8 @@ enum class AltarClick : std::uint8_t
 // 0x435b00(0x35); with contracts, 0x435b00(0x38, 0, key, altar) and 0x435b00(0x39, 1, key, −1), with the target's
 // signed key +0x1f4. Called by the arrival at an NPC with Crywolf active (0x5650c0 with +0x379 at 2,
 // Npc::TalkToTheNpc), before the C1 30.
-[[nodiscard]] Core::Expected<AltarClick, std::string> ClickTheCrywolfAltar(Kernel::WorldRuntime& runtime,
-                                                                           const Tables::TextTable* texts,
-                                                                           const Kernel::ActorState& hero,
-                                                                           const Kernel::ActorState& target);
+[[nodiscard]] GAME_API Core::Expected<AltarClick, std::string> ClickTheCrywolfAltar(Kernel::WorldRuntime& runtime,
+                                                                                    const Tables::TextTable* texts,
+                                                                                    const Kernel::ActorState& hero,
+                                                                                    const Kernel::ActorState& target);
 } // namespace Client::Events::Crywolf

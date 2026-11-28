@@ -1,6 +1,7 @@
 #pragma once
 
 #include "Core/Expected.h"
+#include "GameApi.h"
 #include "Input/InputState.h"
 #include "Scenes/IScene.h"
 #include "Render/Frame/SceneCanvas.h"
@@ -20,7 +21,7 @@
 // mundo", step 2.
 namespace Client::Scenes
 {
-class WorldLoadingScene final : public IScene
+class GAME_API WorldLoadingScene final : public IScene
 {
 public:
     // `context.world` and `context.cloth` (the rand() the counter's close spends) must be there.

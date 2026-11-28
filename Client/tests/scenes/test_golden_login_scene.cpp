@@ -743,8 +743,8 @@ TEST_F(GoldenLoginWorld, ArrivalReusesTheVisibilityLeftByTheLoginDragon)
     selection.BeginSelection();
     ASSERT_TRUE(selection.InitializeSelection(m_dataRoot, terrain, input).HasValue());
     EXPECT_TRUE(effects[0].alive) << "sin lista no corre la carga del mapa54";
-    const std::array<Client::App::CharacterEvent, 1> list{
-        Client::App::CharacterListReceived{.list = {.characters = {}}}};
+    const std::array<Client::FrontEnd::CharacterEvent, 1> list{
+        Client::FrontEnd::CharacterListReceived{.list = {.characters = {}}}};
     ASSERT_TRUE(selection.Apply(list, camera, input).HasValue());
     ASSERT_TRUE(selection.InitializeSelection(m_dataRoot, terrain, input).HasValue());
     EXPECT_FALSE(effects[0].alive);
@@ -2080,7 +2080,7 @@ TEST_F(GoldenLoginWorld, ARecreatedSlotZeroSuppliesTheFirstLoginEmbersWithoutAno
     camera.fixedHeight = 2000.0f;
     Client::Protocol::FrontEnd::CharacterEntry recreated;
     recreated.withoutEquipment = true;
-    const std::array<Client::App::CharacterEvent, 1> events{Client::App::CharacterCreated{recreated}};
+    const std::array<Client::FrontEnd::CharacterEvent, 1> events{Client::FrontEnd::CharacterCreated{recreated}};
     ASSERT_TRUE(state.Apply(events, camera, cameraInput).HasValue());
     EXPECT_EQ(cameraInput.hero.z, 2000.0f);
     selection.Leave();

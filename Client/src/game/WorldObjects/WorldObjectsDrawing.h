@@ -3,6 +3,7 @@
 #include "Core/Expected.h"
 #include "Core/IClock.h"
 #include "Crt/CrtRandom.h"
+#include "GameApi.h"
 #include "Kernel/ObjectPass.h"
 #include "Kernel/WorldObject.h"
 #include "Render/ModelBatch.h"
@@ -49,8 +50,8 @@ using SpecialObjectStep = std::function<bool(Kernel::WorldObject&)>;
 // 0x606560: WorldObjects::StepWorldObject on those seen in the last draw (+0x16c), with their type's skeleton, sector
 // by sector like the draw (WorldObjects::DrawOrder). Those not seen stay as they are (Q-C135). `special`, if set, goes
 // first with each one.
-void StepWorldObjects(std::span<Kernel::WorldObject> objects, std::uint8_t map, const Models::IModelLibrary& models,
-                      const SpecialObjectStep& special = {});
+GAME_API void StepWorldObjects(std::span<Kernel::WorldObject> objects, std::uint8_t map,
+                               const Models::IModelLibrary& models, const SpecialObjectStep& special = {});
 
 // 0x6063d0 with each object, after its 0x604ab0: what the map does with it (Icarus).
 using AfterObjectStep = std::function<Core::Expected<void, std::string>(Kernel::WorldObject&)>;
@@ -58,16 +59,16 @@ using AfterObjectStep = std::function<Core::Expected<void, std::string>(Kernel::
 // 0x606560's walk over the sectors, in WorldObjects::DrawOrder: in a sector that passed the last draw, `seenStep`
 // (0x604ab0 and 0x6063d0) and `collapse` (0x5ff960) with each live one that was seen; in one that did not pass,
 // `collapse` with each live one and +0x16c at 0. Cuts at the first one that cuts, with the earlier ones done.
-[[nodiscard]] Core::Expected<void, std::string> WalkTheObjectSectors(std::span<Kernel::WorldObject> objects,
-                                                                     const AfterObjectStep& seenStep,
-                                                                     const AfterObjectStep& collapse);
+[[nodiscard]] GAME_API Core::Expected<void, std::string> WalkTheObjectSectors(std::span<Kernel::WorldObject> objects,
+                                                                              const AfterObjectStep& seenStep,
+                                                                              const AfterObjectStep& collapse);
 
 // 0x606560 in the game (0x63706a): WorldObjects::StepWorldObjectChecked on the live ones seen in the last draw, in
 // WorldObjects::DrawOrder, with their type's skeleton and the CRT rand(), `after` (0x6063d0) with each one, if set,
 // and the collapse `collapse` (0x5ff960, Events/ObjectCollapse.h) also with the live ones of the sectors that did not
 // pass (WalkTheObjectSectors). 0x6061c0 at the start goes before, in the scene, and so does the final 0x6c9ddc--.
 // Cuts at the first object whose case MuRet does not have, with the earlier ones already advanced.
-[[nodiscard]] Core::Expected<void, std::string>
+[[nodiscard]] GAME_API Core::Expected<void, std::string>
 StepGameWorldObjects(std::span<Kernel::WorldObject> objects, std::uint8_t map, const Models::IModelLibrary& models,
                      Crt::CrtRandom& random, const Kernel::ObjectStepGlobals& globals,
                      const AfterObjectStep& after = {}, const AfterObjectStep& collapse = {});
@@ -115,10 +116,10 @@ struct ObjectFrameEffects
 // random draw and the bones 8 and 9 the buffer had when visiting it (LastPosedBonePoint): the earlier posed objects
 // or `posedBefore`; with none, (0, 0, 0). With zero frames it draws and repeats the light of the lanterns that have a
 // sample from the last original frame, without consuming RNG.
-void DrawWorldObjects(Render::ModelBatch& batch, const Models::IModelLibrary& models,
-                      std::span<Kernel::WorldObject> objects, const Terrain::TerrainPolygon& polygon,
-                      const Terrain::TerrainLighting* lighting, std::uint8_t map, Core::Duration frameClock,
-                      float alpha, const ObjectFrameEffects& effects = {});
+GAME_API void DrawWorldObjects(Render::ModelBatch& batch, const Models::IModelLibrary& models,
+                               std::span<Kernel::WorldObject> objects, const Terrain::TerrainPolygon& polygon,
+                               const Terrain::TerrainLighting* lighting, std::uint8_t map, Core::Duration frameClock,
+                               float alpha, const ObjectFrameEffects& effects = {});
 
 // 0x6046a0 in the game (0x6374ce), on maps 0 to 4, 6 to 23, 30, 31, 33, 34 and Kalima (06 § Los objetos del juego):
 // with an original frame, the count of `pass.objectDrawCounter` and, sector by sector, in WorldObjects::DrawOrder,
@@ -137,7 +138,7 @@ void DrawWorldObjects(Render::ModelBatch& batch, const Models::IModelLibrary& mo
 // of 0x602ed0 (the 2's 0x64 and 0x67) cut with their address. The earlier objects stay drawn. Kalima 24..29/36 reuses
 // the public pose and body of 0x43948d, its caustics from DAT_07d2d360, decal 0x22 and the sprite of type 12; the
 // producers of 0x438c10 still missing keep their address and prefix. The other maps cut before looking at an object.
-[[nodiscard]] Core::Expected<void, std::string>
+[[nodiscard]] GAME_API Core::Expected<void, std::string>
 DrawGameWorldObjects(Render::ModelBatch& batch, const Models::IModelLibrary& models,
                      std::span<Kernel::WorldObject> objects, const Terrain::TerrainPolygon& polygon,
                      const Terrain::TerrainLighting* lighting, Core::Duration frameClock,

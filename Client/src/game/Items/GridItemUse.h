@@ -1,6 +1,7 @@
 #pragma once
 
 #include "Core/Expected.h"
+#include "GameApi.h"
 
 #include <cstddef>
 #include <cstdint>
@@ -54,16 +55,16 @@ struct UsedGrid
 //   right to left and from bottom to top. With room, it takes out the source, keeps the cursor and leaves the
 //   temporary target for 0x5ca250; without room, or with 0x7d368a1 at 0, the cursor goes back to zeros.
 // With the trade grid, everything that reaches UseInventoryItem gives notice 474: the trade is open.
-[[nodiscard]] Core::Expected<void, std::string>
+[[nodiscard]] GAME_API Core::Expected<void, std::string>
 UseTheLaterGridItem(const InventoryMoveContext& context, Ui::PanelRegistry& panels, UsedGrid grid, std::size_t index);
 
 // Before the potions (0x5c67e9, 0x5c6c36 and 0x5c7010): 0x1a1d, 0x1c13 and 0x1a12.
-[[nodiscard]] bool IsAnEventTicket(std::int32_t type);
+[[nodiscard]] GAME_API bool IsAnEventTicket(std::int32_t type);
 
 // The 0x1a1d checks the NPC shop, the warehouse, the trade, 0x1000 and 0x4000 (0x5c67f3..0x5c685f), in that order and
 // up to the first open one, with the shop's and the trade's rand(); with one open it does nothing (0x5c9b0b).
 // Otherwise, and with the other two, it sends C1 04 91 with kind 4/1/2; only 0x1a1d keeps the cell + 12 and the
 // item's copy.
-[[nodiscard]] Core::Expected<void, std::string>
+[[nodiscard]] GAME_API Core::Expected<void, std::string>
 UseTheEventTicket(const InventoryMoveContext& context, Ui::PanelRegistry& panels, UsedGrid grid, std::size_t index);
 } // namespace Client::Items

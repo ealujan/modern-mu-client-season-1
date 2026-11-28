@@ -382,7 +382,7 @@ LoginScene::LoginScene(const SceneContext& context, const Tables::GameData& data
       m_localStates(context.states == nullptr ? std::make_unique<Session::ModuleStates>() : nullptr),
       m_localCloth{.random = Crt::CrtRandom(static_cast<std::uint32_t>(seed))}, m_models(models), m_session(session),
       m_texts(data.text ? &*data.text : nullptr), m_textures(context.textures, Assets::LoginTextureSet),
-      m_windowTextures(context.textures, Assets::WindowTextureSet), m_world(WorldOf(Kernel::SceneId::Login)),
+      m_windowTextures(context.textures, Assets::WindowTextureSet), m_world(FrontEnd::WorldOf(Kernel::SceneId::Login)),
       m_terrain(context.textures), m_gameSlots(gameSlots),
       m_serverList([this](Render::TextureSlot slot) { return BufferSize(slot); }, m_texts),
       m_menuBar([this](Render::TextureSlot slot) { return BufferSize(slot); }),

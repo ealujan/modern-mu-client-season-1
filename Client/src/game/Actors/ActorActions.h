@@ -1,6 +1,7 @@
 #pragma once
 
 #include "Core/Expected.h"
+#include "GameApi.h"
 #include "Tables/ItemTable.h"
 #include "Data/Terrain/TerrainGrid.h"
 #include "Actors/ActionSend.h"
@@ -70,6 +71,6 @@ struct ActorStopResult
 // action 0x82, or nothing if it already has it; then the suffix runs. Error if a dependency it consults is missing:
 // TerrainWall for the cases that read it, sendAction when sitting down, or the sound table when the suffix's gate
 // opens.
-[[nodiscard]] Core::Expected<ActorStopResult, std::string> SetActorStop(Kernel::ActorState& actor,
-                                                                        const ActorStopContext& context);
+[[nodiscard]] GAME_API Core::Expected<ActorStopResult, std::string> SetActorStop(Kernel::ActorState& actor,
+                                                                                 const ActorStopContext& context);
 } // namespace Client::Actors

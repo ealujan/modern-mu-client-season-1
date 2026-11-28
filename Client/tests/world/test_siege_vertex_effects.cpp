@@ -66,7 +66,7 @@ TEST(SiegeVertexEffectsTest, TheGolemStoneAndTheShowerTakeTheirSmallPush)
         SCOPED_TRACE(type);
         auto effects = std::make_unique<Client::Effects::ModelEffects>();
         CrtRandom random(5), expected(5);
-        const auto slot = Client::CastleSiege::CreateSiegeVertexEffect(
+        const auto slot = Client::Effects::CreateSiegeVertexEffect(
             {.type = type, .position = {2, 3, 4}, .angles = {7, 8, 9}, .subtype = subtype}, *effects, random);
         ASSERT_TRUE(slot.has_value());
         const auto& effect = effects->Effects()[*slot];
@@ -98,7 +98,7 @@ TEST(SiegeVertexEffectsTest, TheThrownStoneKeepsItsAnglesAndHeight)
 {
     auto effects = std::make_unique<Client::Effects::ModelEffects>();
     CrtRandom random(9), expected(9);
-    const auto slot = Client::CastleSiege::CreateSiegeVertexEffect(
+    const auto slot = Client::Effects::CreateSiegeVertexEffect(
         {.type = 0x12e, .position = {2, 3, 4}, .angles = {-55, 0, 90}, .subtype = 3}, *effects, random);
     ASSERT_TRUE(slot.has_value());
     const auto& effect = effects->Effects()[*slot];
@@ -267,7 +267,7 @@ TEST(SiegeVertexEffectsTest, TheGateConstructorConsumesEightDrawsInNativeOrder)
     auto effects = std::make_unique<Client::Effects::ModelEffects>();
     Client::Crt::CrtRandom random(1), expected(1);
     const auto slot =
-        Client::CastleSiege::CreateSiegeVertexEffect({.type = 0x12f, .position = {2, 3, 4}}, *effects, random);
+        Client::Effects::CreateSiegeVertexEffect({.type = 0x12f, .position = {2, 3, 4}}, *effects, random);
     ASSERT_TRUE(slot.has_value());
     const auto& effect = effects->Effects()[*slot];
     EXPECT_EQ(effect.life, 36);
@@ -283,14 +283,14 @@ TEST(SiegeVertexEffectsTest, TheStatueSubtypeAddsItsNinthDrawWhileAFullPoolConsu
 {
     auto effects = std::make_unique<Client::Effects::ModelEffects>();
     Client::Crt::CrtRandom random(1), expected(1);
-    const auto slot = Client::CastleSiege::CreateSiegeVertexEffect({.type = 0x131}, *effects, random);
+    const auto slot = Client::Effects::CreateSiegeVertexEffect({.type = 0x131}, *effects, random);
     ASSERT_TRUE(slot.has_value());
     EXPECT_EQ(effects->Effects()[*slot].subtype, 1);
     expected.Discard(9);
     EXPECT_EQ(random.State(), expected.State());
     for (auto& effect : effects->Effects())
         effect.alive = true;
-    EXPECT_FALSE(Client::CastleSiege::CreateSiegeVertexEffect({.type = 0x12f}, *effects, random).has_value());
+    EXPECT_FALSE(Client::Effects::CreateSiegeVertexEffect({.type = 0x12f}, *effects, random).has_value());
     EXPECT_EQ(random.State(), expected.State());
 }
 

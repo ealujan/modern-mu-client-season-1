@@ -2,6 +2,7 @@
 
 #include "Core/Expected.h"
 #include "Effects/ModelEffects.h"
+#include "GameApi.h"
 #include "Kernel/KalimaWater.h"
 
 #include <cstdint>
@@ -24,7 +25,7 @@ struct GroundEffectResources;
 // input, including the prefix before an error. Contract: 06 § El dibujo del juego and Los efectos del login.
 namespace Client::Effects
 {
-class GroundEffectFrame
+class GAME_API GroundEffectFrame
 {
 public:
     [[nodiscard]] Core::Expected<void, std::string> Draw(Render::ModelBatch& batch,

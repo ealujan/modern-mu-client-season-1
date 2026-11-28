@@ -1,6 +1,7 @@
 #pragma once
 
 #include "Core/Expected.h"
+#include "GameApi.h"
 
 #include <string>
 
@@ -20,6 +21,6 @@ namespace Client::MapScripts::Aida
 // creates effect 0xb3 (Effects::ModelEffects::CreateAidaWisp). The 0x29 and the 0x41/0x42 only draw
 // (DrawAidaMeshPass) and do nothing here. A missing pool or clock cuts where the ASM does, keeping what was already
 // created.
-[[nodiscard]] Core::Expected<void, std::string> StepAidaObjectFrame(Kernel::WorldObject& object,
-                                                                    const Kernel::GameObjectPass& pass);
+[[nodiscard]] GAME_API Core::Expected<void, std::string> StepAidaObjectFrame(Kernel::WorldObject& object,
+                                                                             const Kernel::GameObjectPass& pass);
 } // namespace Client::MapScripts::Aida

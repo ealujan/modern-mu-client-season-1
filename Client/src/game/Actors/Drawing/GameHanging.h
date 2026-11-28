@@ -2,6 +2,7 @@
 
 #include "Core/Expected.h"
 #include "Core/IClock.h"
+#include "GameApi.h"
 #include "Math/HalfLifeMath.h"
 #include "Kernel/DrawTailState.h"
 
@@ -105,7 +106,8 @@ struct GameHangingPass
 // like the original, and +0x3b4 must already have the light of what hangs (0x50db94). With a monster or an NPC
 // (0x50dcc2 jumps to 0x50e060), only the rand(), the back (which stops what follows) and the hands, without the effect
 // of +0x78 & 0x800, which belongs to the 0x20a; `body` is its own bones.
-[[nodiscard]] Core::Expected<void, std::string> DrawGameHanging(Kernel::ActorState& actor, const GameHangingPass& pass);
+[[nodiscard]] GAME_API Core::Expected<void, std::string> DrawGameHanging(Kernel::ActorState& actor,
+                                                                         const GameHangingPass& pass);
 
 // 0x509340 from what 0x50ba30 adds by a monster's +0x376 (0x50c79a, 0x50c803 and 0x50c8b8): the model of the wings'
 // slot (+0x2f8), which the caller already set up (the model, the bone, the two actions and the speed), without level or

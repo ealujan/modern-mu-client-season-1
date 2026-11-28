@@ -1,6 +1,7 @@
 #pragma once
 
 #include "Core/Expected.h"
+#include "GameApi.h"
 
 #include <string>
 
@@ -24,5 +25,5 @@ struct ItemTooltipContext;
 //     and 0x78abb34.
 // What it writes into the world (the pets table, the horse's option on the item, the noted request) goes to copies in
 // an intermediate drawing.
-[[nodiscard]] Core::Expected<bool, std::string> DrawThePetTooltip(const ItemTooltipContext& context);
+[[nodiscard]] GAME_API Core::Expected<bool, std::string> DrawThePetTooltip(const ItemTooltipContext& context);
 } // namespace Client::Tooltips

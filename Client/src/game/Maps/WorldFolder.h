@@ -1,5 +1,7 @@
 #pragma once
 
+#include "GameApi.h"
+
 #include <array>
 #include <cstdint>
 #include <string>
@@ -20,8 +22,8 @@ inline constexpr std::array<std::uint8_t, 39> OriginalMaps = {0,  1,  2,  3,  4,
 // (05 § La carpeta de cada mapa). Composes MapAtWorldLoadStart and WorldFolderAfterModels: 32 → World10 (Q-C58: the
 // guard changes the global map 0x6c9dd0); event aliases share a folder, not an identity. Returns more than a byte
 // because 255 gives 256.
-[[nodiscard]] std::uint16_t WorldFolderNumber(std::uint8_t map);
+[[nodiscard]] GAME_API std::uint16_t WorldFolderNumber(std::uint8_t map);
 
 // Like 0x6c7330's "World%d": "World56" for 55.
-[[nodiscard]] std::string WorldFolder(std::uint8_t map);
+[[nodiscard]] GAME_API std::string WorldFolder(std::uint8_t map);
 } // namespace Client::Maps

@@ -1,6 +1,7 @@
 #pragma once
 
 #include "Core/PixelSize.h"
+#include "GameApi.h"
 #include "Input/InputState.h"
 #include "Render/SpriteBatch.h"
 #include "Ui/Button.h"
@@ -33,7 +34,7 @@ struct MenuBarLayout
 // 0x65f300: the bar at (30, −11 − (int) (H · −0.945f) − 30), with the product at x87 precision and truncated toward
 // 0, and W − 60 wide. 0x6410c0: the menu at its corner, the credits at (x + width − 54, y) and the ornament with its
 // point at the credits' corner.
-[[nodiscard]] MenuBarLayout LayoutMenuBar(Core::PixelSize screen);
+[[nodiscard]] GAME_API MenuBarLayout LayoutMenuBar(Core::PixelSize screen);
 
 // +0xea or +0x1ca, 0x6411b0.
 enum class MenuBarClick : std::uint8_t
@@ -42,7 +43,7 @@ enum class MenuBarClick : std::uint8_t
     Credit,
 };
 
-class MenuBar final : public NewUiWindow
+class GAME_API MenuBar final : public NewUiWindow
 {
 public:
     explicit MenuBar(TextureSizes sizes);

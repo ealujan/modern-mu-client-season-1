@@ -1,6 +1,7 @@
 #pragma once
 
 #include "Core/Expected.h"
+#include "GameApi.h"
 #include "Network/Packet.h"
 #include "Protocol/Outgoing.h"
 #include "Network/ProtocolError.h"
@@ -21,11 +22,11 @@
 namespace Client::Protocol::Session
 {
 // F4 02: C1 04 F4 02, en claro.
-[[nodiscard]] Outgoing WriteServerListRequest();
+[[nodiscard]] GAME_API Outgoing WriteServerListRequest();
 
 // C1 04 F4 06, en claro, sin rand(): lo arman el botón de los créditos del login (0x641203) y su cierre
 // (0x63f9a0). Qué contesta el CS no está leído (08, P-C78).
-[[nodiscard]] Outgoing WriteCreditsNotice();
+[[nodiscard]] GAME_API Outgoing WriteCreditsNotice();
 
 // Una entrada de la lista.
 struct ServerEntry
@@ -38,12 +39,12 @@ struct ServerEntry
 // una entrada de 4 bytes por servidor: el código (u16 little-endian), la carga y un byte que no se
 // lee. TooShort si la cantidad dice más entradas que las que entran en el paquete; lo que sobra
 // detrás de la última no se lee.
-[[nodiscard]] Core::Expected<std::vector<ServerEntry>, Network::ProtocolError>
+[[nodiscard]] GAME_API Core::Expected<std::vector<ServerEntry>, Network::ProtocolError>
 ReadServerList(const Network::Packet& packet);
 
 // F4 03: C1 06 F4 03 y el código, u16 little-endian, en claro. main.exe manda el de la lista (400
 // para el 0 del laboratorio) y FoxAnti lo pasa de vuelta al del ConnectServer.
-[[nodiscard]] Outgoing WriteServerSelect(std::uint16_t code);
+[[nodiscard]] GAME_API Outgoing WriteServerSelect(std::uint16_t code);
 
 // Adónde conectarse: el GameServer elegido.
 struct ServerAddress
@@ -55,5 +56,6 @@ struct ServerAddress
 // La respuesta F4 03: C1 16 F4 03, el host en 16 bytes y el puerto, u16 little-endian. Del host se
 // leen los primeros 15 bytes, como el original (0x4e3341), hasta el primer \0, o los 15 si no hay
 // ninguno: el byte 16 no se lee nunca.
-[[nodiscard]] Core::Expected<ServerAddress, Network::ProtocolError> ReadServerAddress(const Network::Packet& packet);
+[[nodiscard]] GAME_API Core::Expected<ServerAddress, Network::ProtocolError>
+ReadServerAddress(const Network::Packet& packet);
 } // namespace Client::Protocol::Session

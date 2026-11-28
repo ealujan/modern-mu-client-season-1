@@ -2,6 +2,7 @@
 
 #include "Core/Expected.h"
 #include "Core/PixelSize.h"
+#include "GameApi.h"
 #include "Render/Text/FontSet.h"
 #include "Render/Text/IGlyphRasterizer.h"
 #include "Ui/Widget.h"
@@ -71,13 +72,13 @@ struct ShopTitleLines
 // 0x452f80(title, +0x20, +0x30): with 20 bytes or fewer, the whole title in the first and the second empty; with more,
 // the first up to the first cut from the middle (length >> 1) that does not split a two-byte letter (a byte of 0x80 or
 // more counts 2, with the one after it) and the second with the rest.
-[[nodiscard]] ShopTitleLines SplitTheShopTitle(std::string_view title);
+[[nodiscard]] GAME_API ShopTitleLines SplitTheShopTitle(std::string_view title);
 
 // 0x4518b0(character, output): without a sign, nothing (the output stays as it was: 0x556dd0's empty text). With one,
 // the whole title if it has 14 bytes or fewer; otherwise, the first 12, or 13 if the 12th is the second half of a
 // two-byte letter, and ".." (0x6c7970).
-[[nodiscard]] std::string ShortShopTitle(const Social::PersonalShopState& shops, std::size_t index);
-[[nodiscard]] std::string ShortShopTitle(std::string_view title);
+[[nodiscard]] GAME_API std::string ShortShopTitle(const Social::PersonalShopState& shops, std::size_t index);
+[[nodiscard]] GAME_API std::string ShortShopTitle(std::string_view title);
 
 // What 0x452540 leaves in the sign for the draw, with GetTextExtentPoint32A's measures.
 struct ShopSignLayout
@@ -94,8 +95,8 @@ struct ShopSignLayout
 // largest of text 1104 plus the name and of the lines there are, and the height, the letter step times the rows (the
 // name and one or two lines). The original measures it when placing the sign (0x4511f0); MuRet, on each draw: the fonts
 // do not change in the game (*inferred*), so it is the same.
-[[nodiscard]] ShopSignLayout MeasureTheShopSign(const Social::ShopTitle& sign, std::string_view header,
-                                                const Render::Text::ITextMeasure& measure, int fontStep);
+[[nodiscard]] GAME_API ShopSignLayout MeasureTheShopSign(const Social::ShopTitle& sign, std::string_view header,
+                                                         const Render::Text::ITextMeasure& measure, int fontStep);
 
 // +0x48..+0x54 of a sign, in pixels.
 struct ShopSignBox
@@ -118,12 +119,13 @@ struct ShopSignBox
 // edge if its bottom edge is before the other's middle, and otherwise goes down to its bottom edge; x does not change.
 // Then each against the edges, unsigned: x at 0 or, from W − width, at W − width − 4; y at 0 or, from H − height, at
 // H − height.
-void SpreadTheShopSigns(std::span<ShopSignBox> signs, Core::PixelSize screen);
+GAME_API void SpreadTheShopSigns(std::span<ShopSignBox> signs, Core::PixelSize screen);
 
 // 0x452e50(position, size): a row's quad, in pixels. x at 0 and, if x + width passes W (unsigned), at W − width; y at
 // 0 and, if y + height passes H − H · 47 / 480 (unsigned), at H − H · 47 / 480: without subtracting the height, and
 // with 480 where 0x554000 has 640 (07 Q-C976).
-[[nodiscard]] Ui::Point ShopSignRowAt(Ui::Point at, std::int32_t width, std::int32_t rows, Core::PixelSize screen);
+[[nodiscard]] GAME_API Ui::Point ShopSignRowAt(Ui::Point at, std::int32_t width, std::int32_t rows,
+                                               Core::PixelSize screen);
 
 // The colors of a sign (0x452a10, by the PK) and of a bubble's title (0x451af0, 0x451b50 and 0x451bb0, which also look
 // at +0x370): the name and title's, text 1104's and the background.
@@ -139,13 +141,13 @@ struct ShopSignColors
 // 0x452a10: with PK 4, 5 or 6, text 1104 and the name in 0xff00b4e6, 0xff006ee6 or 0xff0014f0 and the background in
 // 0x8029396c (0x80527ab6 with +0x60); with another, the name in 0xff00e6e6 (0xffffe6e6), text 1104 in 0xff0096fa
 // (0xff29396c) and the background in 0x8029396c (0x800096fa).
-[[nodiscard]] ShopSignColors ShopSignColorsOf(std::uint8_t pk, bool hovered);
+[[nodiscard]] GAME_API ShopSignColors ShopSignColorsOf(std::uint8_t pk, bool hovered);
 
 // 0x451af0, 0x451b50 and 0x451bb0: like the sign with +0x370 at 2 or 8 taken as PK 6.
-[[nodiscard]] ShopSignColors ShopBubbleColorsOf(const Kernel::ActorState& owner, bool hovered);
+[[nodiscard]] GAME_API ShopSignColors ShopBubbleColorsOf(const Kernel::ActorState& owner, bool hovered);
 
 // 0x4517c0: the character's sign's +0x60; without a sign, false.
-[[nodiscard]] bool ShopSignHovered(const Social::PersonalShopState& shops, std::size_t index);
+[[nodiscard]] GAME_API bool ShopSignHovered(const Social::PersonalShopState& shops, std::size_t index);
 
 struct ShopSignDrawContext
 {
@@ -171,5 +173,5 @@ struct ShopSignDrawContext
 // otherwise, +0x60 at 0. In view (+0x44) and with the map's +0x14 (which "/no ver puestos" turns off, 0x56d776),
 // 0x452a10 with its PK: text 1104 and the name in bold in the first row and the title's lines below, in white on
 // 0xc829396c with the normal font, each with its 0x452e50 quad.
-[[nodiscard]] Core::Expected<void, std::string> DrawTheShopSigns(ShopSignDrawContext& context);
+[[nodiscard]] GAME_API Core::Expected<void, std::string> DrawTheShopSigns(ShopSignDrawContext& context);
 } // namespace Client::PersonalShop

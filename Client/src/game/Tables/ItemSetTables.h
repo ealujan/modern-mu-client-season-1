@@ -2,6 +2,7 @@
 
 #include "Core/Expected.h"
 #include "Data/DataError.h"
+#include "GameApi.h"
 #include "Tables/ItemTable.h"
 #include "Data/Tables/RecordTable.h"
 
@@ -48,6 +49,6 @@ struct ItemSetTables
 // Like Skill.bmd: ChecksumMismatch and no table if the checksum does not match ("File corrupted."); FileTooShort if
 // `file` lacks the records and the checksum's 4 bytes (Q-C24: the original would read anyway, with uninitialized heap
 // in what is missing); a longer file's rest is ignored, like the original's fixed-size freads.
-Core::Expected<ItemSetTypeTable, Data::DataError> LoadItemSetTypeTable(std::span<const std::byte> file);
-Core::Expected<ItemSetOptionTable, Data::DataError> LoadItemSetOptionTable(std::span<const std::byte> file);
+GAME_API Core::Expected<ItemSetTypeTable, Data::DataError> LoadItemSetTypeTable(std::span<const std::byte> file);
+GAME_API Core::Expected<ItemSetOptionTable, Data::DataError> LoadItemSetOptionTable(std::span<const std::byte> file);
 } // namespace Client::Tables

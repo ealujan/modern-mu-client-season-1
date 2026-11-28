@@ -1,6 +1,7 @@
 #pragma once
 
 #include "Core/Expected.h"
+#include "GameApi.h"
 
 #include <bit>
 #include <cstdint>
@@ -27,9 +28,9 @@ enum class TerrainAttributeQueryError
 // host's RN, no fast-math and no contraction; it does not reproduce EDX, flags, status/traps or other x87 PC/RC. It
 // does not configure the process's FP environment. The error marks a final address outside the borrowed table; it is
 // not a native guard.
-[[nodiscard]] Core::Expected<std::uint32_t, TerrainAttributeQueryError>
+[[nodiscard]] GAME_API Core::Expected<std::uint32_t, TerrainAttributeQueryError>
 TerrainAttributeQueryAt(ITerrainAttributeQuerySource& source, float x, float y);
 // A query of the canonical world with the factor of 0x6ba110, without an external mutable provider.
-[[nodiscard]] Core::Expected<std::uint32_t, TerrainAttributeQueryError>
+[[nodiscard]] GAME_API Core::Expected<std::uint32_t, TerrainAttributeQueryError>
 TerrainAttributeQueryAt(const Data::Terrain::TerrainAttributes& attributes, float x, float y);
 } // namespace Client::Terrain

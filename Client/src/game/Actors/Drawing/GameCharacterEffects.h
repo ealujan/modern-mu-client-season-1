@@ -2,6 +2,7 @@
 
 #include "Core/Expected.h"
 #include "Core/IClock.h"
+#include "GameApi.h"
 #include "Math/HalfLifeMath.h"
 #include "Actors/FullSetScan.h"
 #include "Kernel/DrawTailState.h"
@@ -127,8 +128,8 @@ struct GameCharacterEffectsPass
 // end, only in scene 5 (0x510a80), 0x510ef0 with +0x369. There is no other scene gate: the game, the login and the
 // selection call it. Between frames, the sprites, the counter and the rand() calls that choose, on the copy of the
 // character and of the rand() the caller gives; what is born in the durable tables, only in an original frame.
-[[nodiscard]] Core::Expected<void, std::string> DrawGameCharacterEffects(Kernel::ActorState& actor,
-                                                                         const GameCharacterEffectsPass& pass);
+[[nodiscard]] GAME_API Core::Expected<void, std::string> DrawGameCharacterEffects(Kernel::ActorState& actor,
+                                                                                  const GameCharacterEffectsPass& pass);
 
 // What the game's raven reads (0x420df0 → 0x4182f0) outside its owner.
 struct GameRavenPass
@@ -165,8 +166,8 @@ struct GameRavenPass
 
 // 0x4182f0: whether the raven passes the trapezoid of 0x5fba90 at its (x, y) times 0.01f, with −20. If not, the draw
 // sets its speed to 3 and, except in state 4 (0x418375), its state to 0 (MissTheView).
-[[nodiscard]] bool DarkSpiritSeen(const Kernel::DarkSpirit& spirit, const Terrain::TerrainPolygon& polygon);
-void MissTheView(Kernel::DarkSpirit& spirit);
+[[nodiscard]] GAME_API bool DarkSpiritSeen(const Kernel::DarkSpirit& spirit, const Terrain::TerrainPolygon& polygon);
+GAME_API void MissTheView(Kernel::DarkSpirit& spirit);
 
 // What is drawn of the raven (DrawDarkSpirit) between two steps (`stepAlpha` of one more step, D-C4): the 0xc0 with its
 // scale, its angles and its position plus what it moved in the last step times `stepAlpha`, the interpolated animation,
@@ -185,5 +186,6 @@ void MissTheView(Kernel::DarkSpirit& spirit);
 // bones (DrawTheRavenAttack), and its end, the 0x613/0xd joints of the vertices of its mesh 1 (0x4ee770, EndTheShout).
 // It is drawn as the step left it, like the character. In an original frame it keeps the pose's bones for the step's
 // spark.
-[[nodiscard]] Core::Expected<void, std::string> DrawGameRaven(Kernel::ActorState& owner, const GameRavenPass& pass);
+[[nodiscard]] GAME_API Core::Expected<void, std::string> DrawGameRaven(Kernel::ActorState& owner,
+                                                                       const GameRavenPass& pass);
 } // namespace Client::Actors::Drawing

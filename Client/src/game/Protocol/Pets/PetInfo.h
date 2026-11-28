@@ -1,6 +1,7 @@
 #pragma once
 
 #include "Core/Expected.h"
+#include "GameApi.h"
 #include "Network/ProtocolError.h"
 #include "Protocol/Outgoing.h"
 
@@ -40,7 +41,7 @@ inline constexpr PetInfoRequest LoginScenePetInfoRequest{DarkRavenPet, Inventory
 
 // A9: C1 06 A9, the pet, the place and the slot, with the XOR32 and in the clear, as it goes to the ConnectServer
 // (Xor32C1).
-[[nodiscard]] Outgoing WritePetInfoRequest(const PetInfoRequest& request);
+[[nodiscard]] GAME_API Outgoing WritePetInfoRequest(const PetInfoRequest& request);
 
 // What 0x4e4ca1..0x4e4cb8 pass to 0x421db0: pkt[3] to pkt[6] and the DWORD at pkt[8], little-endian. Nobody reads
 // pkt[7].
@@ -55,5 +56,6 @@ struct PetInfoReply
 
 // The A9 that arrives, a C1; the original looks at neither the encryption nor the length: MuRet gives TooShort
 // without the 12 bytes.
-[[nodiscard]] Core::Expected<PetInfoReply, Network::ProtocolError> ReadPetInfoReply(const Network::Packet& packet);
+[[nodiscard]] GAME_API Core::Expected<PetInfoReply, Network::ProtocolError>
+ReadPetInfoReply(const Network::Packet& packet);
 } // namespace Client::Protocol::Pets

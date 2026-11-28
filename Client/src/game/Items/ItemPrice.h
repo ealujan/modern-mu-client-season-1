@@ -1,6 +1,7 @@
 #pragma once
 
 #include "Core/Expected.h"
+#include "GameApi.h"
 #include "Tables/ItemTable.h"
 #include "Kernel/ItemState.h"
 
@@ -35,9 +36,10 @@ struct PetPriceLevels
 // bolts of level 3 or more (0x54d283, they multiply by the item's address), an x87 operation on an integer of more
 // than 53 bits, the 0x1a04 and the 0x1a05 without `pets` (0x54db28) and an infinity in the _ftol of mode 1's
 // durability (0x54dc04).
-[[nodiscard]] Core::Expected<std::uint32_t, std::string> ItemPrice(const Kernel::ItemState& item,
-                                                                   const Tables::ItemTable& items, std::int32_t mode,
-                                                                   const std::optional<PetPriceLevels>& pets);
+[[nodiscard]] GAME_API Core::Expected<std::uint32_t, std::string> ItemPrice(const Kernel::ItemState& item,
+                                                                            const Tables::ItemTable& items,
+                                                                            std::int32_t mode,
+                                                                            const std::optional<PetPriceLevels>& pets);
 
 struct RepairPrice
 {
@@ -50,6 +52,6 @@ struct RepairPrice
 // 0x5b13e0(price, durability, maximum, type, buffer): the repair price, from 0x54d0f0's (capped at 400000000), the
 // missing durability and [0x78abb10] (WorldRuntime::field78abb10, 1 with the inventory's repair button), which adds
 // 0.05 for each unit of its low byte. It does not read the type.
-[[nodiscard]] RepairPrice RepairPriceOf(std::uint32_t price, std::int32_t durability, std::int32_t maxDurability,
-                                        std::int32_t field78abb10);
+[[nodiscard]] GAME_API RepairPrice RepairPriceOf(std::uint32_t price, std::int32_t durability,
+                                                 std::int32_t maxDurability, std::int32_t field78abb10);
 } // namespace Client::Items

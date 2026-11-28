@@ -1,6 +1,7 @@
 #pragma once
 
 #include "Core/PixelSize.h"
+#include "GameApi.h"
 #include "Tables/TextTable.h"
 #include "Input/InputState.h"
 #include "Render/SpriteBatch.h"
@@ -33,7 +34,7 @@ struct SelectionBarLayout
 
 // 0x65f4b0 with 0x63e9e0: x = 22 and y = −ftol(H · −0.945f) − 54, with the product on the x87; the
 // 54 × 30 buttons at (22, y), (77, y), (W − 131, y) and (W − 76, y).
-[[nodiscard]] SelectionBarLayout LayoutSelectionBar(Core::PixelSize screen);
+[[nodiscard]] GAME_API SelectionBarLayout LayoutSelectionBar(Core::PixelSize screen);
 
 // The click 0x63eb90 handles, one per step, in this order.
 enum class SelectionBarClick : std::uint8_t
@@ -44,7 +45,7 @@ enum class SelectionBarClick : std::uint8_t
     Delete,  // 0x63edf0, the delete checks
 };
 
-class SelectionBar final : public Ui::NewUiWindow
+class GAME_API SelectionBar final : public Ui::NewUiWindow
 {
 public:
     // `texts` can be nullptr and has to outlive the bar.

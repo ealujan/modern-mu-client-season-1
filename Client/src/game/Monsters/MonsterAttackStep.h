@@ -1,6 +1,7 @@
 #pragma once
 
 #include "Core/Expected.h"
+#include "GameApi.h"
 
 #include <cstddef>
 #include <string>
@@ -29,7 +30,7 @@ struct MonstersState;
 // at the arrow's cuts (0x4f816f, FireTheArrow) and at the 0x4ec110 with the unwritten offset of 0x432acc (Q-C1050).
 // Skill 3 without a case cuts at 0x4f8fef when a joint is free. `slot` is `actor`'s place in the pool. `monsters` holds
 // the phoenix's matrices (0x4f840e and 0x4f8b92); without it, those two cases stop.
-[[nodiscard]] Core::Expected<void, std::string> StepTheAttackCases(Kernel::ActorState& actor, std::size_t slot,
-                                                                   const Actors::CharacterStepContext& context,
-                                                                   const MonstersState* monsters);
+[[nodiscard]] GAME_API Core::Expected<void, std::string> StepTheAttackCases(Kernel::ActorState& actor, std::size_t slot,
+                                                                            const Actors::CharacterStepContext& context,
+                                                                            const MonstersState* monsters);
 } // namespace Client::Monsters

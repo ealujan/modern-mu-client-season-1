@@ -1,5 +1,7 @@
 #pragma once
 
+#include "GameApi.h"
+
 #include <array>
 #include <cstddef>
 #include <cstdint>
@@ -23,7 +25,7 @@
 // 0x4a8ba0 0x4aa0d0 0x4aa110 0x4aadf0 0x4aae20 0x4ab320); the tab's checked ones (0x4a11b0: 0x4a98c0 0x4a9bc0 0x4aace0
 // 0x4ab0d0 0x4ab3c0); and the two objects' destructors on exit (0x4aeda0 from WinMain, 0x4bec50 0x4bed30 0x4bfce0
 // 0x4bfdd0 0x4bfe00 0x4bfef0), which are C++'s.
-namespace Client::Messenger
+namespace Client::Ui
 {
 // 0x49f870: by type (0), sender (1), date and time (2) or subject (3); −1, the one it had.
 inline constexpr std::int32_t ByTypeLetters = 0;
@@ -67,11 +69,11 @@ struct LetterModel
 
 // 0x49c190: up to the shorter one's length, at the first different char (signed) it returns whether `a` is the
 // larger. With the same start it sets `same` to 1 (if given) and returns false.
-[[nodiscard]] bool TextComesAfter(std::string_view a, std::string_view b, bool* same = nullptr);
+[[nodiscard]] GAME_API bool TextComesAfter(std::string_view a, std::string_view b, bool* same = nullptr);
 
 // 0x49eb60: if there is already one with the number, nothing; otherwise, push_back with the texts cut.
-void AddALetter(LetterModel& model, std::uint16_t index, std::string_view name, std::string_view subject,
-                std::string_view date, std::string_view time, std::int32_t type);
+GAME_API void AddALetter(LetterModel& model, std::uint16_t index, std::string_view name, std::string_view subject,
+                         std::string_view date, std::string_view time, std::int32_t type);
 
 // 0x49ee20: the first with the number, if any.
 void RemoveALetter(LetterModel& model, std::uint16_t index);
@@ -80,16 +82,16 @@ void RemoveALetter(LetterModel& model, std::uint16_t index);
 [[nodiscard]] LetterEntry* FindALetter(LetterModel& model, std::uint16_t index);
 
 // 0x49f870: with a mode other than −1 it stores it, and sorts with the MSVC6 sort by the stored one.
-void SortTheLetters(LetterModel& model, std::int32_t mode);
+GAME_API void SortTheLetters(LetterModel& model, std::int32_t mode);
 
 // 0x4a03c0: stores the copy if there was none for the number (std::map::insert).
-void KeepTheLetter(LetterModel& model, std::uint16_t index, std::vector<std::byte> copy);
+GAME_API void KeepTheLetter(LetterModel& model, std::uint16_t index, std::vector<std::byte> copy);
 // 0x4a04a0: the stored copy, or none.
-[[nodiscard]] const std::vector<std::byte>* KeptLetter(const LetterModel& model, std::uint16_t index);
+[[nodiscard]] GAME_API const std::vector<std::byte>* KeptLetter(const LetterModel& model, std::uint16_t index);
 // 0x4a0500.
 void ForgetTheLetter(LetterModel& model, std::uint16_t index);
 // 0x49f260 (the game's first step): no letters (0x49f2c0..) and no copies (0x4a0560).
-void ClearTheLetters(LetterModel& model);
+GAME_API void ClearTheLetters(LetterModel& model);
 
 // [0x5763520], the rooms of the chat with a friend.
 inline constexpr std::size_t ChatSlots = 0x100;
@@ -134,13 +136,13 @@ struct ChatRooms
 
 // 0x49e280: from the cursor, the first free slot (moves the cursor, wrapping at 0xff); marks it and ties it to the
 // room. After 0x101 taken in a row, none: the caller writes "max chat count over".
-[[nodiscard]] std::optional<std::uint8_t> TakeAChatSlot(ChatRooms& rooms, std::uint32_t room);
+[[nodiscard]] GAME_API std::optional<std::uint8_t> TakeAChatSlot(ChatRooms& rooms, std::uint32_t room);
 
 // 0x49e420: the room's connection, or none.
-[[nodiscard]] const ChatRoom* FindTheChatRoom(const ChatRooms& rooms, std::uint32_t room);
+[[nodiscard]] GAME_API const ChatRoom* FindTheChatRoom(const ChatRooms& rooms, std::uint32_t room);
 
 // 0x49dfd0: without the room, nothing; with it, removes it and frees the slot that has it.
 void DropTheChatRoom(ChatRooms& rooms, std::uint32_t room);
 // 0x49de50 with the connect failing: the room is not noted and the slot that 0x49e280 took stays taken (Q-C1005).
 void ForgetTheChatRoom(ChatRooms& rooms, std::uint32_t room);
-} // namespace Client::Messenger
+} // namespace Client::Ui

@@ -1,6 +1,7 @@
 #pragma once
 
 #include "Core/Expected.h"
+#include "GameApi.h"
 #include "Kernel/ModelEffectArguments.h"
 #include "Protocol/Outgoing.h"
 #include "Effects/ModelEffects.h"
@@ -84,17 +85,17 @@ struct WizardSceneParts
     Assets::FaunaModels* faunaModels = nullptr;
 };
 
-[[nodiscard]] Effects::WizardEffectServices WizardEffectServicesOf(Kernel::WorldState& world, Crt::CrtRandom& random,
-                                                                   const WizardSceneParts& parts);
+[[nodiscard]] GAME_API Effects::WizardEffectServices
+WizardEffectServicesOf(Kernel::WorldState& world, Crt::CrtRandom& random, const WizardSceneParts& parts);
 
 // Those of a caller of the characters' step (0x4fd5f0, 0x4f97b0, 0x4e6380…): without the camera shake.
 [[nodiscard]] Effects::WizardEffectServices WizardEffectServicesOf(const Actors::CharacterStepContext& context);
 
 // 0x518cf0(type, position, angles, light, subtype, owner, key, 0, 0, 0, 0): a wizard effect's arguments.
-[[nodiscard]] Kernel::ModelEffectArguments WizardArguments(std::int16_t type, const glm::vec3& position,
-                                                           const glm::vec3& angles, const glm::vec3& light,
-                                                           std::int32_t subtype, void* owner = nullptr,
-                                                           std::uint16_t key = 0xffff);
+[[nodiscard]] GAME_API Kernel::ModelEffectArguments WizardArguments(std::int16_t type, const glm::vec3& position,
+                                                                    const glm::vec3& angles, const glm::vec3& light,
+                                                                    std::int32_t subtype, void* owner = nullptr,
+                                                                    std::uint16_t key = 0xffff);
 
 // A wizard effect's creation (Effects::CreateWizardModelEffect) from a caller of the characters' step, with its
 // services (WizardEffectServicesOf). With the table full, nothing and no rand(). `callerLight` is the caller's light

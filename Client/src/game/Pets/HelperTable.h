@@ -3,6 +3,7 @@
 #include "Actors/HelperHooks.h"
 #include "Core/Expected.h"
 #include "Core/IClock.h"
+#include "GameApi.h"
 #include "Render/ModelBatch.h"
 #include "Math/HalfLifeMath.h"
 #include "Kernel/HelperTable.h"
@@ -70,17 +71,16 @@ namespace Client::Pets
 // without the live byte; the action and the previous one stay from the slot's last use (Q-C221). The 0x1c12 draws
 // three position rand() and needs `random`. Returns the slot, or nullopt if none was created; other types cut before
 // 0x443d70.
-[[nodiscard]] Core::Expected<std::optional<std::size_t>, std::string>
+[[nodiscard]] GAME_API Core::Expected<std::optional<std::size_t>, std::string>
 CreateHelper(Kernel::WorldState& world, std::uint16_t type, const glm::vec3& position, std::size_t rider,
              Crt::CrtRandom* random = nullptr);
 
 // 0x443d70(type, position, rider, slot, 0, 0) on one slot: on maps 18 to 23 (`map`) or with the slot live, nothing
 // (false). Otherwise it builds it as CreateHelper says and returns true. `riderSlot` is the rider's pool slot, or
 // ActorPoolSize for an object outside the pool (the card portrait). Unported types cut before touching it.
-[[nodiscard]] Core::Expected<bool, std::string> ConstructHelper(Kernel::HelperState& helper, std::uint16_t type,
-                                                                const glm::vec3& position,
-                                                                const Kernel::ActorState& rider, std::size_t riderSlot,
-                                                                std::int32_t map, Crt::CrtRandom* random);
+[[nodiscard]] GAME_API Core::Expected<bool, std::string>
+ConstructHelper(Kernel::HelperState& helper, std::uint16_t type, const glm::vec3& position,
+                const Kernel::ActorState& rider, std::size_t riderSlot, std::int32_t map, Crt::CrtRandom* random);
 
 // From the world the step also uses the particles (0x743a198), the effects (0x7491fd8) and the previous draw's global
 // pose buffer (0x68b181c, WorldState::PoseCarry).
@@ -115,12 +115,12 @@ struct HelperStepContext
 // twelve 60f/0 at 0x44469d..0x44474c), the Uniria and the Dinorant (0x4447c4..0x444ac4), the Fenrir
 // (0x444af0..0x444f25) and the Guardian Angel (0x444f2a..0x444fff and 0x445052..0x445221). It cuts after the rand()
 // the original draws first; what it did before the cut stays.
-[[nodiscard]] Core::Expected<void, std::string> StepHelpers(const HelperStepContext& context);
+[[nodiscard]] GAME_API Core::Expected<void, std::string> StepHelpers(const HelperStepContext& context);
 
 // 0x444010(helper, 1) on a helper outside the table with its rider outside the pool: the card portrait's (0x495796,
 // which always calls it). Without the live byte, nothing (0x444021); otherwise StepHelpers for one slot, with `rider`
 // as rider and without the safe cell hiding it.
-[[nodiscard]] Core::Expected<void, std::string>
+[[nodiscard]] GAME_API Core::Expected<void, std::string>
 StepTheHelperOutsideTheTable(Kernel::HelperState& helper, Kernel::ActorState& rider, const HelperStepContext& context);
 
 struct HelperDrawContext
@@ -163,18 +163,18 @@ struct HelperDrawContext
 // +0x78 & 0x4000, 0x445310 passes 10 to 0x602e90 and 0x6002e0 takes the 0x60033c path (0x600343..0x600399): another
 // player's helper in the siege (0x4294b0) with +0x370 not 1 is not drawn; the rest is DrawChromeShell, without the
 // Fenrir's rand().
-[[nodiscard]] Core::Expected<void, std::string> DrawHelpers(const HelperDrawContext& context);
+[[nodiscard]] GAME_API Core::Expected<void, std::string> DrawHelpers(const HelperDrawContext& context);
 
 // 0x445260(helper, 1) on a helper outside the table with its rider outside the pool: the card portrait's (0x4959cc).
 // Without the live byte, nothing (0x44526b); otherwise DrawHelpers for one slot, with `rider` as rider, seen without
 // the trapezoid (0x4452a4) and with scale 0x3f3ae148 (0x4452d2, Q-C1010). Unlike DrawHelpers it makes no copy: the
 // caller draws a copy between frames.
-[[nodiscard]] Core::Expected<void, std::string> DrawTheHelperOutsideTheTable(Kernel::HelperState& helper,
-                                                                             const Kernel::ActorState& rider,
-                                                                             const HelperDrawContext& context);
+[[nodiscard]] GAME_API Core::Expected<void, std::string> DrawTheHelperOutsideTheTable(Kernel::HelperState& helper,
+                                                                                      const Kernel::ActorState& rider,
+                                                                                      const HelperDrawContext& context);
 
 // The helpers' table of `world` as a character's pets reach it: 0x443d40 and 0x443fa0 with `random` (CreateHelper).
-class TableHelpers final : public Actors::IHelperHooks
+class GAME_API TableHelpers final : public Actors::IHelperHooks
 {
 public:
     TableHelpers(Kernel::WorldState& world, Crt::CrtRandom* random);
@@ -191,7 +191,7 @@ private:
 // The one helper of `rider`, a character outside the pool (0x5139f0 with its fourth argument, the letters' portrait):
 // its live byte at 0 instead of 0x443d40 (0x513b39), and 0x443d70 on it instead of 0x443fa0 (ConstructHelper), on the
 // map of `world`.
-class OwnHelper final : public Actors::IHelperHooks
+class GAME_API OwnHelper final : public Actors::IHelperHooks
 {
 public:
     OwnHelper(Kernel::HelperState& helper, const Kernel::ActorState& rider, const Kernel::WorldState& world,

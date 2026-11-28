@@ -3,6 +3,7 @@
 #include "Core/Expected.h"
 #include "Data/DataError.h"
 #include "Data/Tables/RecordTable.h"
+#include "GameApi.h"
 
 #include <cstddef>
 #include <span>
@@ -26,5 +27,5 @@ using SkillTable = Data::Tables::RecordTable<SkillRecordSize>;
 // ChecksumMismatch and no table if the checksum does not match, as in the original ("File corrupted."); FileTooShort if
 // `file` lacks the records and the checksum's 4 bytes (Q-C24); a longer file's rest is ignored, like the original's
 // fixed-size freads.
-Core::Expected<SkillTable, Data::DataError> LoadSkillTable(std::span<const std::byte> file);
+GAME_API Core::Expected<SkillTable, Data::DataError> LoadSkillTable(std::span<const std::byte> file);
 } // namespace Client::Tables

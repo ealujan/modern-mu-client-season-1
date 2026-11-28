@@ -1,6 +1,7 @@
 #pragma once
 
 #include "Core/Expected.h"
+#include "GameApi.h"
 #include "Protocol/Items/InventoryList.h"
 #include "Actors/ActorActions.h"
 
@@ -43,7 +44,7 @@ inline constexpr std::uint8_t FirstSecondGridSlot = 0x4c;
 
 // 0x54b3a0: byte 0, bit 0x80 of byte 3 as bit 8 and the upper four of byte 5 as bits 9 to 12. Bytes 1, 2, 4 and 6
 // and the lower four of byte 5 do not count.
-[[nodiscard]] std::uint16_t InventoryItemType(InventoryItemBytes bytes);
+[[nodiscard]] GAME_API std::uint16_t InventoryItemType(InventoryItemBytes bytes);
 
 // 0x5bc740 with the slot and the seven bytes of an F3 10 entry. From 0 to 11, in the own record's equipment, open
 // (inline, 0x5bc77f..0x5bc93c): the durability, D+0x1c, the type, D+0x1b, occupied, 0x54bf40 and 0x512a30 on the
@@ -52,15 +53,15 @@ inline constexpr std::uint8_t FirstSecondGridSlot = 0x4c;
 // and then, with WorldRuntime::slot78a6758 under 12, the record open for 0x54fe10 if the WORDs +0x3e or +0x42 are not
 // 0. What MuRet does not have stops with an error after what the original does before, and the record is closed
 // anyway. Returns what 0x4f2250 asked for inside 0x512a30, if it ran.
-[[nodiscard]] Core::Expected<Actors::ActorStopResult, std::string>
+[[nodiscard]] GAME_API Core::Expected<Actors::ActorStopResult, std::string>
 PlaceInventoryItem(std::uint8_t slot, InventoryItemBytes bytes, const Kernel::WorldEntryResources& resources);
 
 // 0x5bc150(slot, data), from the 31 with a grid that is neither 3 nor 5 (0x4c6033): the item in the shop and
 // warehouse grid (0x78a7070), 8 per row from the slot, unbounded, and 0x54bf40 in each cell of its footprint. It does
 // not open the own record. With type 0x1fff, nothing.
-[[nodiscard]] Core::Expected<void, std::string> PlaceInTheNpcGrid(std::span<Kernel::ItemState> cells, std::uint8_t slot,
-                                                                  InventoryItemBytes bytes,
-                                                                  const Kernel::WorldEntryResources& resources);
+[[nodiscard]] GAME_API Core::Expected<void, std::string>
+PlaceInTheNpcGrid(std::span<Kernel::ItemState> cells, std::uint8_t slot, InventoryItemBytes bytes,
+                  const Kernel::WorldEntryResources& resources);
 
 // 0x5bc740(grid, columns, rows, slot, item, …) with a grid other than the inventory's (0x5bc766 jumps to
 // 0x5bd307..0x5bd3ec): the type's footprint from `origin`, row · `columns` + origin + column, with the origin's
@@ -97,7 +98,7 @@ InventoryPlacementPastTheGrid(std::uint8_t slot, InventoryItemBytes bytes,
 // record's agility / 20 + 2 · the horse's level (WorldRuntime::pets), in one byte, computed with the record open
 // (3848 rand() when closing it if left with no accesses). If it already has a 0x96 from the second option on, it
 // rewrites its value; otherwise, or if it is the first (Q-C415), it appends it at the end.
-void AddTheDarkHorseOption(Kernel::ItemState& item, const Kernel::WorldEntryResources& resources);
+GAME_API void AddTheDarkHorseOption(Kernel::ItemState& item, const Kernel::WorldEntryResources& resources);
 // The same with the own record's access count and the rand() given: the pets' tooltip (0x423b07) calls it with the
 // record open around it (0x5f7bc0), or with an intermediate draw's copies. It does not check the type: the caller
 // already knows it is the 0x1a04 (0x4225dc).

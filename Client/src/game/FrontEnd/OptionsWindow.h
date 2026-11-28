@@ -1,6 +1,7 @@
 #pragma once
 
 #include "Core/PixelSize.h"
+#include "GameApi.h"
 #include "Tables/TextTable.h"
 #include "Input/InputState.h"
 #include "Render/SpriteBatch.h"
@@ -61,7 +62,7 @@ struct OptionsEvent
 };
 
 // Aplica `event` a `settings`; Closed no cambia nada.
-void ApplyOption(OptionsSettings& settings, const OptionsEvent& event);
+GAME_API void ApplyOption(OptionsSettings& settings, const OptionsEvent& event);
 
 // The frame, the checkboxes, the button and the sliders, in pixels.
 struct OptionsWindowLayout
@@ -73,9 +74,9 @@ struct OptionsWindowLayout
 };
 
 // 0x644120 and 0x644520 with lines of `lineHeight` (the height of op1_back3's buffer).
-[[nodiscard]] OptionsWindowLayout LayoutOptionsWindow(Core::PixelSize screen, int lineHeight);
+[[nodiscard]] GAME_API OptionsWindowLayout LayoutOptionsWindow(Core::PixelSize screen, int lineHeight);
 
-class OptionsWindow final : public Ui::NewUiWindow
+class GAME_API OptionsWindow final : public Ui::NewUiWindow
 {
 public:
     OptionsWindow(Ui::TextureSizes sizes, const Tables::TextTable* texts);

@@ -20,7 +20,7 @@
 #include <cstdint>
 #include <string>
 
-namespace Client::CastleSiege
+namespace Client::Effects
 {
 namespace
 {
@@ -301,4 +301,4 @@ Core::Expected<void, std::string> StepSiegeStone(Effects::ModelEffect& effect, c
     effect.previousPosition = before;
     return {};
 }
-} // namespace Client::CastleSiege
+} // namespace Client::Effects

@@ -1,5 +1,7 @@
 #pragma once
 
+#include "GameApi.h"
+
 #include <cstdint>
 
 namespace Client::Crt
@@ -23,7 +25,7 @@ void CreateWeaponSpark(Particle& particle, Crt::CrtRandom& random);
 
 // 0x545368..0x54535a, after 0x5446e0's common life and movement: light times 0.952381f (0x6ba264), scale −0.04f and
 // +0x38 −0.001f. It dies when the difference, unrounded to float, is not above 0 (fst and fcomp, Q-C360).
-void StepWeaponSpark(Particle& particle);
+GAME_API void StepWeaponSpark(Particle& particle);
 
 // The spark 0x5c6/0xf (Spark03) released by the Fenrir in action 4 from bone 14 (0x6028c6), with the scale from the
 // clock's sine. It also goes to the common billboard.
@@ -37,5 +39,5 @@ void CreateFenrirSpark(Particle& particle, Crt::CrtRandom& random);
 
 // 0x5453d3..0x5453f7 and 0x545343..0x545363, after the common life and movement: light times 0.952381f (0x6ba264) and
 // +0x38 −0.001f, without the scale; it dies like the bow's.
-void StepFenrirSpark(Particle& particle);
+GAME_API void StepFenrirSpark(Particle& particle);
 } // namespace Client::Particles

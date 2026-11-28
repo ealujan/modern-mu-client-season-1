@@ -1,5 +1,7 @@
 #pragma once
 
+#include "GameApi.h"
+
 #include <cstdint>
 
 namespace Client::Movement
@@ -15,5 +17,5 @@ struct GameMovementState;
 namespace Client::Skills
 {
 
-std::uint8_t NextMagicKey(Movement::GameMovementState& state, std::uint8_t& key);
+GAME_API std::uint8_t NextMagicKey(Movement::GameMovementState& state, std::uint8_t& key);
 } // namespace Client::Skills

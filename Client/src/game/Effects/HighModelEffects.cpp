@@ -612,14 +612,14 @@ Core::Expected<void, std::string> StepTheSiegeSpearman(Effects::ModelEffect& eff
         point.x = F32(static_cast<double>(context.random.Next() % SideSpan) - SideCenter + D(point.x));
         point.y = F32(D(point.y) - (static_cast<double>(context.random.Next() % FallSpan) + FallBase));
         constexpr std::int32_t FragmentSubtype = 2;
-        const Kernel::ModelEffectArguments arguments{.type = CastleSiege::SiegeStoneEffect,
+        const Kernel::ModelEffectArguments arguments{.type = Effects::SiegeStoneEffect,
                                                      .position = point,
                                                      .angles = effect.transform.angles,
                                                      .light = effect.light,
                                                      .subtype = FragmentSubtype};
         const auto& hero = context.world.Hero();
         if (auto made =
-                CastleSiege::CreateSiegeStone(arguments, context.world.Map().effects, hero.position, context.random);
+                Effects::CreateSiegeStone(arguments, context.world.Map().effects, hero.position, context.random);
             !made.HasValue())
             return Core::Unexpected(made.Error());
     }

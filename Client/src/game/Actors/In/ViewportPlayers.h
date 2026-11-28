@@ -1,6 +1,7 @@
 #pragma once
 
 #include "Core/Expected.h"
+#include "GameApi.h"
 
 #include <string>
 
@@ -40,7 +41,7 @@ namespace Client::Actors::In
 // (ApplyCharacterSet with the slot from 0x5110d0), the name and +0x1e3 at 0, with state 1 +0x360 and +0x78 again,
 // Castle Siege (0x42ab40) and the panel (0x412140). Each cell written or read draws 4 rand() on closing; the creation,
 // the 28 of 0x511290 and those of its helpers. What other modules do, through `hooks`.
-[[nodiscard]] Core::Expected<void, std::string> ApplyViewportPlayers(const Protocol::Actors::Players& players,
-                                                                     const Kernel::WorldEntryResources& resources,
-                                                                     const IViewportHooks& hooks);
+[[nodiscard]] GAME_API Core::Expected<void, std::string>
+ApplyViewportPlayers(const Protocol::Actors::Players& players, const Kernel::WorldEntryResources& resources,
+                     const IViewportHooks& hooks);
 } // namespace Client::Actors::In

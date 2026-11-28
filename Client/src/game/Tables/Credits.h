@@ -2,6 +2,7 @@
 
 #include "Core/Expected.h"
 #include "Data/DataError.h"
+#include "GameApi.h"
 
 #include <cstddef>
 #include <cstdint>
@@ -40,9 +41,10 @@ struct CreditEntry
 
 // FileTooShort below 13,200 bytes: fread reads what there is and the rest keeps what the window had, which MuRet does
 // not have (the game's file has 13,200). The excess is ignored, like fread.
-[[nodiscard]] Core::Expected<std::vector<CreditEntry>, Data::DataError> LoadCredits(std::span<const std::byte> file);
+[[nodiscard]] GAME_API Core::Expected<std::vector<CreditEntry>, Data::DataError>
+LoadCredits(std::span<const std::byte> file);
 
 // As 0x63ffe0 reads it: after the last, End. In the original these are the window bytes after the table (+0x39a0, the
 // index itself), which the game's file does not reach.
-[[nodiscard]] std::uint8_t CreditKindAt(std::span<const CreditEntry> credits, std::size_t index);
+[[nodiscard]] GAME_API std::uint8_t CreditKindAt(std::span<const CreditEntry> credits, std::size_t index);
 } // namespace Client::Tables

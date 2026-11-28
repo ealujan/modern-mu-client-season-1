@@ -2,6 +2,7 @@
 
 #include "CastleSiege/CastleBattleState.h"
 #include "CastleSiege/CastleSeniorWindow.h"
+#include "GameApi.h"
 #include "Ui/OldControls.h"
 #include "Ui/OldWindowBase.h"
 #include "CastleSiege/SiegeBattleUiState.h"
@@ -88,7 +89,7 @@ inline constexpr std::uint32_t RecordLife = 0x14;
 // +0x1a: the NPC is there (0x6623e0 picks B2 05 with 0 and B2 06 with another value).
 inline constexpr std::uint32_t RecordAlive = 0x1a;
 
-struct CastleData
+struct GAME_API CastleData
 {
     std::array<std::uint8_t, CastleDataSize> bytes{};
 
@@ -116,14 +117,14 @@ inline constexpr std::uint32_t FirstStatueAt = 0x7d5c520;
 // 0x660da0: a record's life level by its max life (+0x10, signed). A gate: up to 500000 the 0, up to 800000 the 1,
 // exactly 1500000 the 2 and otherwise the 3. A statue: up to 400000 the 0, up to 750000 the 1, up to 1300000 the 2
 // and otherwise the 3. Another type, −1.
-[[nodiscard]] std::int32_t LifeLevelOf(std::uint32_t type, std::int32_t maxLife);
+[[nodiscard]] GAME_API std::int32_t LifeLevelOf(std::uint32_t type, std::int32_t maxLife);
 // 0x660d20: a level's max life. A gate: 500000, 800000, 1500000 with the 2 and 3000000 with any other; a statue:
 // 400000, 750000, 1300000 with the 2 and 2500000 with any other. Another type, −1.
-[[nodiscard]] std::int32_t MaxLifeOfLevel(std::uint32_t type, std::int32_t level);
+[[nodiscard]] GAME_API std::int32_t MaxLifeOfLevel(std::uint32_t type, std::int32_t level);
 // 0x66205d..0x6620ed: FILD/FIDIV of integers, FSTP of the quotient and of the red bar's product.
-[[nodiscard]] float NpcLifeBarWidth(std::int32_t life, std::int32_t maximum, float width);
+[[nodiscard]] GAME_API float NpcLifeBarWidth(std::int32_t life, std::int32_t maximum, float width);
 // 0x661050: recovery increase by type and level, also on aliased records of the flat zone.
-[[nodiscard]] std::int32_t NpcRecoveryIncrease(std::uint32_t type, std::int32_t recovery);
+[[nodiscard]] GAME_API std::int32_t NpcRecoveryIncrease(std::uint32_t type, std::int32_t recovery);
 
 // One of the three dates of +0xbc..+0xcd: the year in a word (the first one high in the packet) and four bytes.
 struct SiegeDate

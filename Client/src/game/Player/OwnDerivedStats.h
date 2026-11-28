@@ -1,6 +1,7 @@
 #pragma once
 
 #include "Core/Expected.h"
+#include "GameApi.h"
 #include "Tables/ItemTable.h"
 #include "Actors/FullSetScan.h"
 #include "Player/OwnStatHelpers.h"
@@ -73,11 +74,11 @@ struct OwnStatsContext
 // the eight helpers of 0x551287..0x5512ba (Player/OwnStatHelpers.h) in their order and the tail
 // (UpdateOwnDerivedStatsTail). A step's error stops there, with the earlier steps done and the accesses closed. Without
 // `scan505820` it stops at 0x550990, with the five helpers before it done.
-[[nodiscard]] Core::Expected<void, std::string> RecalculateOwnStats(Kernel::OwnCharacterRecord& own,
-                                                                    const OwnStatsContext& context);
+[[nodiscard]] GAME_API Core::Expected<void, std::string> RecalculateOwnStats(Kernel::OwnCharacterRecord& own,
+                                                                             const OwnStatsContext& context);
 
 // 0x54ef00 (0x550d44): the WORDs +0x2a, +0x2c, +0x2e, +0x30, +0x36, +0x32 and +0x34 at 0.
-void ClearOwnItemStatWords(Kernel::OwnCharacterRecord& own);
+GAME_API void ClearOwnItemStatWords(Kernel::OwnCharacterRecord& own);
 
 // What 0x40dc50 gives for an item.
 struct ItemStatBonus
@@ -93,32 +94,32 @@ struct ItemStatBonus
 
 // 0x40dc50. It indexes Item.bmd with the signed type: with one outside the table (−1 in an empty place), the original
 // reads memory that is not the table's; MuRet returns an error (Q-C184).
-[[nodiscard]] Core::Expected<ItemStatBonus, std::string> ItemStatBonusOf(const Kernel::ItemState& item,
-                                                                         const Tables::ItemTable& items);
+[[nodiscard]] GAME_API Core::Expected<ItemStatBonus, std::string> ItemStatBonusOf(const Kernel::ItemState& item,
+                                                                                  const Tables::ItemTable& items);
 
 // 0x550d49..0x550db1: for each of the twelve places with a durability other than 0, 0x40dc50, and with type 1, 2, 3 or
 // 4, 5 · value to +0x2a, +0x2c, +0x30 or +0x2e (16 bits, wraps). `items` is *[0x7758550], nullptr if not loaded. An
 // IDffff with value 0 does not depend on the selector: the four sums would be 0. If it stops at another place, the
 // earlier ones stay added.
-[[nodiscard]] Core::Expected<void, std::string> AddOwnItemStatBonuses(Kernel::OwnCharacterRecord& own,
-                                                                      const Tables::ItemTable* items);
+[[nodiscard]] GAME_API Core::Expected<void, std::string> AddOwnItemStatBonuses(Kernel::OwnCharacterRecord& own,
+                                                                               const Tables::ItemTable* items);
 
 // 0x550dc2..0x550e12: 0x40da20 (0x40d690's code) on `list` with +0x2a and 0x8c, +0x2c and 0x8d, +0x30 and 0x8e, +0x2e
 // and 0x8f, and +0x36 and 0x90, in that order. If it stops at one, the earlier ones stay added.
-[[nodiscard]] Core::Expected<void, std::string> AddOwnItemSetOptionValues(Kernel::OwnCharacterRecord& own,
-                                                                          ItemSetOptionList& list);
+[[nodiscard]] GAME_API Core::Expected<void, std::string> AddOwnItemSetOptionValues(Kernel::OwnCharacterRecord& own,
+                                                                                   ItemSetOptionList& list);
 
 // 0x550e17..0x551284: with Cape of Lord (0x1a1e, Item.bmd's 13 30) in the wings' place, opens the record, adds to
 // +0x36 the values of its 0x90 options (0x54e540, Player::AddOwnItemOptionValues) and closes it. The closing is
 // Models::LogicalAccess's on `ownRecordAccesses`, with the 3,848 rand() calls if it leaves the count at 0. With another
 // type it opens and touches nothing. With more than nine options the original reads the next place, which MuRet does
 // not project: an error, with the access closed.
-[[nodiscard]] Core::Expected<void, std::string>
+[[nodiscard]] GAME_API Core::Expected<void, std::string>
 AddCapeOfLordOptions(Kernel::OwnCharacterRecord& own, std::uint8_t& ownRecordAccesses, Crt::CrtRandom& random);
 
 // 0x5512bf..0x5513b1, the tail: 16-bit subtractions that wrap, a rand() in a range with IDIV, two caps of 100 and two
 // rand() % 100 that decide +0xf02 and +0xf03. With +0xee2 = +0xee4 + 1 the IDIV divides by 0 (Q-C185): an error, with
 // +0xef8, +0xefa and the first rand() already done, as in the original.
-[[nodiscard]] Core::Expected<void, std::string> UpdateOwnDerivedStatsTail(Kernel::OwnCharacterRecord& own,
-                                                                          Crt::CrtRandom& random);
+[[nodiscard]] GAME_API Core::Expected<void, std::string> UpdateOwnDerivedStatsTail(Kernel::OwnCharacterRecord& own,
+                                                                                   Crt::CrtRandom& random);
 } // namespace Client::Player

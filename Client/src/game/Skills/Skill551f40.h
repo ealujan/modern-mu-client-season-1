@@ -1,6 +1,7 @@
 #pragma once
 
 #include "Core/Expected.h"
+#include "GameApi.h"
 
 #include <cstdint>
 #include <string>
@@ -13,6 +14,6 @@ namespace Client::Skills
 {
 struct SkillDelayContext;
 
-[[nodiscard]] Core::Expected<std::int32_t, std::string> SkillEnergyRequirement(std::uint8_t skill,
-                                                                               const SkillDelayContext& context);
+[[nodiscard]] GAME_API Core::Expected<std::int32_t, std::string>
+SkillEnergyRequirement(std::uint8_t skill, const SkillDelayContext& context);
 } // namespace Client::Skills

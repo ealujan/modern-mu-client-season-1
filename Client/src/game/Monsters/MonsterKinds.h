@@ -1,6 +1,7 @@
 #pragma once
 
 #include "Core/Expected.h"
+#include "GameApi.h"
 
 #include <cstdint>
 #include <optional>
@@ -88,9 +89,9 @@ struct EventMonsterKind
 
 // The tables (MonsterKindTable.cpp): the switch types that do not go to the default, the default and the event
 // creators' types, in the order 0x5141e0 tries them.
-[[nodiscard]] std::span<const MonsterKind> MainMonsterKinds() noexcept;
-[[nodiscard]] const MonsterKind& DefaultMonsterKind() noexcept;
-[[nodiscard]] std::span<const EventMonsterKind> EventMonsterKinds() noexcept;
+[[nodiscard]] GAME_API std::span<const MonsterKind> MainMonsterKinds() noexcept;
+[[nodiscard]] GAME_API const MonsterKind& DefaultMonsterKind() noexcept;
+[[nodiscard]] GAME_API std::span<const EventMonsterKind> EventMonsterKinds() noexcept;
 
 // Who handles a type on a map: `creator` is 0x5141e0 with the switch or the event creator's address.
 struct MonsterCreation
@@ -99,7 +100,7 @@ struct MonsterCreation
     MonsterKind kind;
 };
 
-[[nodiscard]] MonsterCreation MonsterCreationOf(std::int32_t type, std::int32_t world) noexcept;
+[[nodiscard]] GAME_API MonsterCreation MonsterCreationOf(std::int32_t type, std::int32_t world) noexcept;
 
 // What step resolution reads: the map (0x6c9dd0), the cell's X and the siege byte (0x7239ec, Q-C330).
 struct MonsterCreationContext
@@ -128,7 +129,7 @@ private:
 // The steps that run with this context, in order, with each rand() drawn in its place: each Random draws one (and stays
 // in the list with its remainder in value) and the plusRandom steps already carry r. With the siege on it cuts at the
 // Siege step (0x4294b0, CL9.5).
-[[nodiscard]] Core::Expected<std::vector<MonsterStep>, std::string>
+[[nodiscard]] GAME_API Core::Expected<std::vector<MonsterStep>, std::string>
 ResolveMonsterSteps(const MonsterCreation& creation, const MonsterCreationContext& context, Crt::CrtRandom& random);
 
 // 0x5140c0, every creation's tail (MonsterCreation copies the name from the 0x7681eb8 table): on maps 10 to 17, types
@@ -142,8 +143,8 @@ struct MonsterTail
     std::uint8_t objectClass = 2;
 };
 
-[[nodiscard]] MonsterTail MonsterTailOf(std::int32_t type, std::int32_t world) noexcept;
+[[nodiscard]] GAME_API MonsterTail MonsterTailOf(std::int32_t type, std::int32_t world) noexcept;
 
 // 0x514103..0x51410f: FILD of the steps, FMUL by 0.05f (0x6b8a48), FADD of the scale and FSTP to float.
-[[nodiscard]] float AddTailScale(float scale, std::int32_t steps) noexcept;
+[[nodiscard]] GAME_API float AddTailScale(float scale, std::int32_t steps) noexcept;
 } // namespace Client::Monsters

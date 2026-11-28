@@ -341,7 +341,7 @@ public:
                        .obfuscation = Network::IdentityObfuscation::Shared(),
                        .keys = GameClientKeys(),
                        .settings = App::SessionSettings{.connectServer = Session::ServerAddress{"10.0.0.1", 44405}},
-                       .autoLogin = App::Credentials{"user0001", "pass0002"},
+                       .autoLogin = FrontEnd::Credentials{"user0001", "pass0002"},
                        .paddingSeed = PaddingSeed})
     {
     }

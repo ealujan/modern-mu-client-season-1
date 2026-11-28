@@ -2,6 +2,7 @@
 
 #include "Actors/Drawing/CharacterDrawHooks.h"
 #include "Core/Expected.h"
+#include "GameApi.h"
 
 #include <cstddef>
 #include <cstdint>
@@ -45,7 +46,7 @@ class WorldState;
 // keep only where the monsters' state is (ModuleStates::monsters): whoever builds a draw pass can own one.
 namespace Client::Session
 {
-class CharacterDrawHooks final : public Actors::Drawing::ICharacterDrawHooks
+class GAME_API CharacterDrawHooks final : public Actors::Drawing::ICharacterDrawHooks
 {
 public:
     // nullptr: the phoenix's matrices (0x50c177) stop the draw on an original frame.

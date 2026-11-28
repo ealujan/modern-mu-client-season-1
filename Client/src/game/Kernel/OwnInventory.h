@@ -1,5 +1,6 @@
 #pragma once
 
+#include "GameApi.h"
 #include "Kernel/ItemState.h"
 
 #include <array>
@@ -19,7 +20,7 @@ inline constexpr std::size_t InventoryCellCount = 64;
 // [0x78ab0b8], the one of places from 76 on: up to 0x78ab9f4 − 0x3c (0x4c56db).
 inline constexpr std::size_t SecondGridCellCount = 32;
 
-struct OwnInventory
+struct GAME_API OwnInventory
 {
     // The F3 10's common initialization (0x4c56a8..0x4c56e0), after the own record is closed: in the 96 cells, the type
     // at −1 and +0x3c (occupied) and +0x1b (flags1b) at 0, as in the equipment.

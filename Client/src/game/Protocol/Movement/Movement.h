@@ -1,6 +1,7 @@
 #pragma once
 
 #include "Core/Expected.h"
+#include "GameApi.h"
 #include "Network/Packet.h"
 #include "Network/ProtocolError.h"
 #include "Protocol/Outgoing.h"
@@ -22,7 +23,7 @@ inline constexpr std::uint8_t SittingAction = 0x82;
 // clear, the direction as it is. The turn (0x59b333..0x59b83a, FacingAction), sitting (0x4f2416..0x4f2bea,
 // SittingAction), the emote (0x576a60 and each case of 0x576eb0) and the BD 03 with result 1 (0x4e11e1..0x4e1467:
 // sitting on Crywolf's altar, SittingAction).
-[[nodiscard]] Outgoing WriteAction(std::uint8_t direction, std::uint8_t action);
+[[nodiscard]] GAME_API Outgoing WriteAction(std::uint8_t direction, std::uint8_t action);
 
 struct Cell
 {
@@ -66,17 +67,18 @@ struct Damage
 // input: the wire cannot rebuild it. Only one cell reads `angle`. The original's conversion truncates (0x69fd4b) with
 // FISTP m64int (0x69fd55, EDX:EAX) and SendMove keeps the low bits & 7. MuRet rejects non-finite angles and counts
 // outside [-2^63, 2^63): errors of its API, not a check of the original.
-[[nodiscard]] Core::Expected<Outgoing, WalkWriteError> WriteWalk(std::span<const Cell> path, Cell target, float angle);
+[[nodiscard]] GAME_API Core::Expected<Outgoing, WalkWriteError> WriteWalk(std::span<const Cell> path, Cell target,
+                                                                          float angle);
 
 // The heading 0 to 7 of `angle`, as 0x56b0b7..0x56b0cc (and 0x4e1260..0x4e128a, which adds an AND 0xff): ftol((angle +
 // 22.5) * 0x3cb60b61 + 1) & 7 on the x87, never stored as a float. SendMove's, and the D3's and D7's of the attack on
 // arrival (0x5656e6..0x565715, 0x5659b8..0x5659e2).
-[[nodiscard]] Core::Expected<std::uint8_t, WalkWriteError> DirectionFromAngle(float angle);
+[[nodiscard]] GAME_API Core::Expected<std::uint8_t, WalkWriteError> DirectionFromAngle(float angle);
 
 // 0x56ad1d..0x56ad4f: the ORIGINAL count (1 to 15), before the wire's limit of 14.
-[[nodiscard]] Core::Expected<std::uint32_t, WalkWriteError> WalkUpdateTimeMax(std::size_t pathNum);
+[[nodiscard]] GAME_API Core::Expected<std::uint32_t, WalkWriteError> WalkUpdateTimeMax(std::size_t pathNum);
 
-[[nodiscard]] Core::Expected<Walk, Network::ProtocolError> ReadWalk(const Network::Packet& packet);
-[[nodiscard]] Core::Expected<Damage, Network::ProtocolError> ReadDamage(const Network::Packet& packet);
-[[nodiscard]] Core::Expected<Action, Network::ProtocolError> ReadAction(const Network::Packet& packet);
+[[nodiscard]] GAME_API Core::Expected<Walk, Network::ProtocolError> ReadWalk(const Network::Packet& packet);
+[[nodiscard]] GAME_API Core::Expected<Damage, Network::ProtocolError> ReadDamage(const Network::Packet& packet);
+[[nodiscard]] GAME_API Core::Expected<Action, Network::ProtocolError> ReadAction(const Network::Packet& packet);
 } // namespace Client::Protocol::Movement

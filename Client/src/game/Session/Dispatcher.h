@@ -1,6 +1,7 @@
 #pragma once
 
 #include "Core/Log.h"
+#include "GameApi.h"
 #include "Network/Packet.h"
 
 #include <bitset>
@@ -40,7 +41,7 @@ enum class DispatchResult : std::uint8_t
                // aviso al log, lo anota quien llama
 };
 
-class Dispatcher
+class GAME_API Dispatcher
 {
 public:
     // `log` tiene que vivir más que el Dispatcher.

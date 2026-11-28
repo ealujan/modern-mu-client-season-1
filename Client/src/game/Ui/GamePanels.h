@@ -1,6 +1,7 @@
 #pragma once
 
 #include "Core/Expected.h"
+#include "GameApi.h"
 #include "Tables/ItemTable.h"
 #include "Tables/TextTable.h"
 #include "Protocol/Outgoing.h"
@@ -64,7 +65,7 @@ struct GamePanelTables
 // built: the map (0x6c9dd0), the cursor item (0x7879fbc), the hero's class (+0x1d4 & 7) and the requested exit
 // (0x576793c). The sounds (0x41ed10) stay in WorldRuntime::lastSoundId, the CL10 hook. It is short-lived: built where
 // the original calls a registry function.
-class GamePanels
+class GAME_API GamePanels
 {
 public:
     GamePanels(Kernel::WorldState& world, Crt::CrtRandom& random, GamePanelTables tables = {});

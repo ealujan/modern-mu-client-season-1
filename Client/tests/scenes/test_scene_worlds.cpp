@@ -13,11 +13,11 @@
 // in 0x633f20). The scene passes it to the 3D pass (IWorldView), which draws it with any map since CL7.
 namespace
 {
+using Client::FrontEnd::SceneWorlds;
+using Client::FrontEnd::WorldOf;
 using Client::Kernel::SceneId;
 using Client::Maps::OriginalMaps;
 using Client::Maps::WorldFolder;
-using Client::Scenes::SceneWorlds;
-using Client::Scenes::WorldOf;
 
 TEST(SceneWorldsTest, TheLoginIsTheMap55)
 {

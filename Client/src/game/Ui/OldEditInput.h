@@ -1,5 +1,7 @@
 #pragma once
 
+#include "GameApi.h"
+
 #include <cstdint>
 #include <functional>
 #include <string_view>
@@ -38,8 +40,9 @@ enum class OldEditKey : std::uint8_t
 };
 
 // Tab with a parent can ask for the focus in +0x98; EDITs without a parent forward it to the game from GameChat.
-void ApplyKeyToTheEdit(OldEdit& edit, OldEditKey key, bool shift, bool ctrl, Platform::IClipboard* clipboard = nullptr,
-                       const Render::Text::ITextMeasure* measure = nullptr,
-                       const std::function<void(std::int32_t)>& focusNext = {});
-void SetTheEditComposition(OldEdit& edit, std::string_view text, std::int32_t start, std::int32_t length);
+GAME_API void ApplyKeyToTheEdit(OldEdit& edit, OldEditKey key, bool shift, bool ctrl,
+                                Platform::IClipboard* clipboard = nullptr,
+                                const Render::Text::ITextMeasure* measure = nullptr,
+                                const std::function<void(std::int32_t)>& focusNext = {});
+GAME_API void SetTheEditComposition(OldEdit& edit, std::string_view text, std::int32_t start, std::int32_t length);
 } // namespace Client::Ui

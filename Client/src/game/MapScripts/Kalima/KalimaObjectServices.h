@@ -2,6 +2,7 @@
 
 #include "Core/Expected.h"
 #include "Core/IClock.h"
+#include "GameApi.h"
 
 #include <string>
 
@@ -33,6 +34,6 @@ DrawKalimaObjectTail(Render::ModelBatch& batch, const Models::IModelLibrary& mod
                      const Actors::Drawing::DrawnObject& drawn, Core::Duration frameClock,
                      const Kernel::GameObjectPass& pass);
 // 0x6044ed→0x438c10 after the common rand(). Failed prefixes stay visible to the caller.
-[[nodiscard]] Core::Expected<void, std::string> StepKalimaObjectFrame(Kernel::WorldObject& object,
-                                                                      const Kernel::GameObjectPass& pass);
+[[nodiscard]] GAME_API Core::Expected<void, std::string> StepKalimaObjectFrame(Kernel::WorldObject& object,
+                                                                               const Kernel::GameObjectPass& pass);
 } // namespace Client::MapScripts::Kalima

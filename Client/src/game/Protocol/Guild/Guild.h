@@ -1,6 +1,7 @@
 #pragma once
 
 #include "Core/Expected.h"
+#include "GameApi.h"
 #include "Network/Packet.h"
 #include "Network/ProtocolError.h"
 #include "Protocol/FrontEnd/CharacterName.h"
@@ -227,32 +228,33 @@ using GuildPacket =
 
 // The guild packet it is, by its opcode. 52, 65, 67 and E9 are C2s; the others, C1s. Another opcode or another type:
 // WrongPacket.
-[[nodiscard]] Core::Expected<GuildPacket, Network::ProtocolError> ReadGuildPacket(const Network::Packet& packet);
+[[nodiscard]] GAME_API Core::Expected<GuildPacket, Network::ProtocolError>
+ReadGuildPacket(const Network::Packet& packet);
 
 // 0x4d6b60 and 0x4d754d..: C1 06 51 [yes] [key high] [key low], with the XOR32 and in the clear. With 8 (Confirm) the
 // 1; with any other reason, and with the dialog busy when the 50 arrives, the 0.
-[[nodiscard]] Outgoing WriteJoinAnswer(bool accept, std::uint16_t key);
+[[nodiscard]] GAME_API Outgoing WriteJoinAnswer(bool accept, std::uint16_t key);
 
 // 0x4d7d95, 0x6599a0(0x10) and 0x655d70: C1 03 52 in the clear, the list request.
-[[nodiscard]] Outgoing WriteMemberListRequest();
+[[nodiscard]] GAME_API Outgoing WriteMemberListRequest();
 
 // 0x6570b0 and 0x655d70: C1 04 54 [answer], with the XOR32 and in the clear. Closing panel 0x40000 sends the 0.
-[[nodiscard]] Outgoing WriteMasterAnswer(std::uint8_t answer);
+[[nodiscard]] GAME_API Outgoing WriteMasterAnswer(std::uint8_t answer);
 
 // 0x6552b0: C1 2C 55, a byte at 0 (0x6553bf: the guild type of later versions, *inferred*), the guild's name (8 bytes)
 // and the mark (32), with the XOR32 and in the clear. The GS 0.97 reads the name at pkt[3] (C1 2B, Q-C1287).
-[[nodiscard]] Outgoing WriteCreate(const GuildName& name, const GuildMark& mark);
+[[nodiscard]] GAME_API Outgoing WriteCreate(const GuildName& name, const GuildMark& mark);
 
 // 0x6565e0 and 0x653c00: C1 08 E6 [relation] [request] [result] [key high] [key low], with the XOR32 and in the clear.
-[[nodiscard]] Outgoing WriteRelationshipAnswer(std::uint8_t relation, std::uint8_t request, std::uint8_t result,
-                                               std::uint8_t keyHigh, std::uint8_t keyLow);
+[[nodiscard]] GAME_API Outgoing WriteRelationshipAnswer(std::uint8_t relation, std::uint8_t request,
+                                                        std::uint8_t result, std::uint8_t keyHigh, std::uint8_t keyLow);
 
 // 0x4d9b80 and 0x651840: C1 03 E9 in the clear, the alliance list request.
-[[nodiscard]] Outgoing WriteUnionListRequest();
+[[nodiscard]] GAME_API Outgoing WriteUnionListRequest();
 
 // 0x4d930f..0x4d9690: C1 08 66 [0] [guild key, DWORD], with the XOR32 and in the clear: the 65 asks for the 66 of a
 // guild the table does not have. The 0 is the padding up to the DWORD, like the 66's pkt[3].
-[[nodiscard]] Outgoing WriteGuildInfoRequest(std::int32_t guildKey);
+[[nodiscard]] GAME_API Outgoing WriteGuildInfoRequest(std::int32_t guildKey);
 
 // 0x4085d1 (command 5 of the commands window): C1 05 50 [key high] [key low], with the XOR32 and in the clear, the
 // request to join the other's guild.
@@ -268,15 +270,15 @@ using GuildPacket =
 
 // 0x650830 (answer 8 of the alliance tab's dialog): C1 0C EB 01 [guild name, 8 bytes from 0x7d535a8], with the XOR32
 // and in the clear. The GS 0.97 has no EB: what the client says is the ASM.
-[[nodiscard]] Outgoing WriteUnionKick(const GuildName& name);
+[[nodiscard]] GAME_API Outgoing WriteUnionKick(const GuildName& name);
 
 // 0x62a878 (the yes of the game's dialog 0x7d): C1 17 53 [name, 10 bytes of place 0x6d5e2c of 0x787a5e8] [number, 10
 // bytes of 0x7798bf8], with the XOR32 and in the clear. The GS (0x420bf0, CGGuildDelUser) reads the name at +3 and the
 // number at +0xd: the master with their own name dissolves the guild, with another's kicks them; a non-master leaves.
-[[nodiscard]] Outgoing WriteLeave(const FrontEnd::NameBytes& name, const LeaveNumber& number);
+[[nodiscard]] GAME_API Outgoing WriteLeave(const FrontEnd::NameBytes& name, const LeaveNumber& number);
 
 // 0x62b39c (the yes of the game's dialog 0x7f, the 61's war request) and 0x62c5c2 (the no): C1 04 61 [1 or 0], with
 // the XOR32 and in the clear through the socket, without rand(). The GS (CGGuildWarRequestResultRecv, 0x422020) reads
 // the answer at pkt[3].
-[[nodiscard]] Outgoing WriteWarAnswer(bool accept);
+[[nodiscard]] GAME_API Outgoing WriteWarAnswer(bool accept);
 } // namespace Client::Protocol::Guild

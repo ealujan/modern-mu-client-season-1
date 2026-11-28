@@ -1,6 +1,7 @@
 #pragma once
 
 #include "Core/PixelSize.h"
+#include "GameApi.h"
 #include "Tables/Credits.h"
 #include "Input/InputState.h"
 #include "Render/SpriteBatch.h"
@@ -51,9 +52,9 @@ struct CreditsLayout
     Ui::Rect close;
 };
 
-[[nodiscard]] CreditsLayout LayoutCredits(Core::PixelSize screen);
+[[nodiscard]] GAME_API CreditsLayout LayoutCredits(Core::PixelSize screen);
 
-class CreditsWindow final : public Ui::NewUiWindow
+class GAME_API CreditsWindow final : public Ui::NewUiWindow
 {
 public:
     // `credits`: the credit.bmd table (GameData), which has to outlive the window.

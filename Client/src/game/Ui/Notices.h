@@ -1,5 +1,7 @@
 #pragma once
 
+#include "GameApi.h"
+
 #include <cstddef>
 #include <cstdint>
 #include <optional>
@@ -55,7 +57,7 @@ enum class NoticeKind : std::uint8_t
     Code,     // 4: like 3, with the code field
 };
 
-[[nodiscard]] NoticeKind KindOf(NoticeId notice);
+[[nodiscard]] GAME_API NoticeKind KindOf(NoticeId notice);
 
 // One text, or two lines.
 struct NoticeTexts
@@ -65,16 +67,16 @@ struct NoticeTexts
 };
 
 // 0x6431b0's for the login and selection notices; the rest, none.
-[[nodiscard]] std::optional<NoticeTexts> TextsOf(NoticeId notice);
+[[nodiscard]] GAME_API std::optional<NoticeTexts> TextsOf(NoticeId notice);
 
 // 0x4e5ebc and 0x4e5f04, or none with 1, the accepted one.
-[[nodiscard]] std::optional<NoticeId> NoticeOfLoginResult(std::uint8_t result);
+[[nodiscard]] GAME_API std::optional<NoticeId> NoticeOfLoginResult(std::uint8_t result);
 
 // 0x4c2290: 0x36 with 0 and 0x37 with 2; none with 1 (created) and with another.
-[[nodiscard]] std::optional<NoticeId> NoticeOfCreateResult(std::uint8_t result);
+[[nodiscard]] GAME_API std::optional<NoticeId> NoticeOfCreateResult(std::uint8_t result);
 
 // 0x4e2b10: 0x92 with 0, 0x60 with 1, 0x62 with 3 and 0x89 with another.
-[[nodiscard]] NoticeId NoticeOfDeleteResult(std::uint8_t result);
+[[nodiscard]] GAME_API NoticeId NoticeOfDeleteResult(std::uint8_t result);
 
 // What a notice's OK does (0x643560).
 enum class NoticeFollowUp : std::uint8_t
@@ -92,5 +94,5 @@ enum class NoticeFollowUp : std::uint8_t
     SendTheDeletion,
 };
 
-[[nodiscard]] NoticeFollowUp FollowUpOf(NoticeId notice);
+[[nodiscard]] GAME_API NoticeFollowUp FollowUpOf(NoticeId notice);
 } // namespace Client::Ui

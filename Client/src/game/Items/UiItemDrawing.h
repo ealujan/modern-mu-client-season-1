@@ -3,6 +3,7 @@
 #include "Core/Expected.h"
 #include "Core/IClock.h"
 #include "Core/PixelSize.h"
+#include "GameApi.h"
 #include "Tables/ItemTable.h"
 #include "Render/Pass3D.h"
 #include "Kernel/GameProjection.h"
@@ -76,17 +77,18 @@ struct UiItemCall
 // 0x5e1d6c..0x5e2267: the model and the level by the type and +4 (`level`, in 32 bits: the >> 3 signed and
 // unmasked, the & ~7 unsigned). Without a value, 0x5e1480 returns without calling 0x5e0720 (0x1a13 with the step
 // outside 0 to 2, 0x1c17 and 0x1c18 outside 0 to 1 and 0x1a14 outside 0 to 3).
-[[nodiscard]] std::optional<UiItemCall> UiItemCallOf(std::int32_t type, std::uint32_t level);
+[[nodiscard]] GAME_API std::optional<UiItemCall> UiItemCallOf(std::int32_t type, std::uint32_t level);
 
 // 0x5e1486..0x5e14e5: the item is under the mouse (the integers at 0x7d3682c and 0x7d36828, in 640 × 480) if nobody
 // has an item in the cursor (0x7879fbc at 0) or with `always`, and x ≤ mx < x + w and y ≤ my < y + h on the x87.
-[[nodiscard]] bool UiItemHovered(const UiItemBox& box, Ui::Point mouse, std::int32_t cursorItemCount, bool always);
+[[nodiscard]] GAME_API bool UiItemHovered(const UiItemBox& box, Ui::Point mouse, std::int32_t cursorItemCount,
+                                          bool always);
 
 // 0x5e14e9..0x5e1d69: the box point 0x5e1480 passes to 0x620480: x + w · kx and y + h · ky on the x87 with the
 // factors of the type's table (and the level's in some), truncated with _ftol. With a step the table does not have
 // (0x1a13, 0x1a14, 0x1a0b and 0x1c15), the corner.
-[[nodiscard]] Core::Expected<glm::ivec2, std::string> UiItemAnchor(std::int32_t type, std::uint32_t level,
-                                                                   const UiItemBox& box);
+[[nodiscard]] GAME_API Core::Expected<glm::ivec2, std::string> UiItemAnchor(std::int32_t type, std::uint32_t level,
+                                                                            const UiItemBox& box);
 
 // What 0x5e0720 builds before the pose.
 struct UiItemPlacement
@@ -111,7 +113,7 @@ struct UiItemPlacement
 // the world clock (0x5767b88, in ms). `angles` are the globals 0x78aadcc..0x78aadd4: 0x1e1e with a step other than
 // 0, 1 or 2 does not write them and keeps the previous item's. With the models from 0x212 to 0xe11 it reads the byte
 // +0x1e (two hands) of its Item.bmd record; without it, it stops.
-[[nodiscard]] Core::Expected<UiItemPlacement, std::string>
+[[nodiscard]] GAME_API Core::Expected<UiItemPlacement, std::string>
 PlaceUiItem(const UiItemCall& call, const Kernel::UnprojectedPoint& anchor, bool hovered, bool always, float worldClock,
             const Tables::ItemTable* items, glm::vec3& angles);
 
@@ -125,7 +127,8 @@ struct UiItemPass
     Kernel::GameProjection projection{};
 };
 
-[[nodiscard]] Core::Expected<UiItemPass, std::string> MakeUiItemPass(Core::PixelSize screen, float farPlane = 2000.0f);
+[[nodiscard]] GAME_API Core::Expected<UiItemPass, std::string> MakeUiItemPass(Core::PixelSize screen,
+                                                                              float farPlane = 2000.0f);
 
 // What the frame's owner lends the UI's 3D stretch to draw its items: the models' batch and the ends of the two
 // batches (SceneCanvas), the models, the pose's global buffer (0x68b181c), 0x60b3d0's contexts and the pass. The
@@ -149,36 +152,38 @@ struct UiItemResources
 // rand()) and draws it with 0x60cf70(object, model, 0, (1, 1, 1), 1, level, excellent, set, 1, 1, 1, 0, 2): the
 // global pose, with no owner and no per-vertex light. Opens the UI pass if it is not open. Without the model or the
 // posing one's skeleton, it stops.
-[[nodiscard]] Core::Expected<void, std::string> DrawUiItemModel(UiItemResources& resources, Crt::CrtRandom& random,
-                                                                const UiItemPlacement& placement,
-                                                                std::uint8_t excellent, std::uint8_t set);
+[[nodiscard]] GAME_API Core::Expected<void, std::string> DrawUiItemModel(UiItemResources& resources,
+                                                                         Crt::CrtRandom& random,
+                                                                         const UiItemPlacement& placement,
+                                                                         std::uint8_t excellent, std::uint8_t set);
 
 // 0x5ac2a2..0x5ac2bb: the end of 0x5ac120. If an item opened the pass, the models' batch is drawn.
-void CloseUiItemPass(UiItemResources& resources);
+GAME_API void CloseUiItemPass(UiItemResources& resources);
 
 // 0x5e0720's [ebp − 0x45c]: the local object 0x5e0720 builds on the stack for each UI item and passes to 0x607b60 and
 // 0x60cf70. 0x60b3d0 gives it as owner to the 0x1a18's joints (0x60c482..0x60c555): not null, so 0x530860 does not
 // write +0x58, but nobody dereferences it afterwards (07 Q-C1821). Its address is the same in each call; MuRet uses a
 // durable token that is not read either.
-[[nodiscard]] void* UiItemLocalObject();
+[[nodiscard]] GAME_API void* UiItemLocalObject();
 
 // Those joints are born in the UI draw, after the joints' draw (0x637516 and 0x637592), and die in the next frame's
 // first step (life at 0, 0x53c3ad..0x53c3bd), before the following draw: the original never draws them. MuRet's
 // intermediate draws (GameScene::PrepareDrawProjection) turn them off in their copy of the tail; the real table keeps
 // them for the step, with their rand().
-void HideUiItemJoints(Kernel::GameDrawTailState& tail);
+GAME_API void HideUiItemJoints(Kernel::GameDrawTailState& tail);
 
 // 0x5e1480(x, y, w, h, type, level, excellent, set, always): the item of `box` with the type and the level (+4, as
 // signed 32 bits). With the context's models (GameHudContext::uiItems), it places it in front of the UI camera and
 // draws it in its pass (below), with the rand() of 0x607b60, 0x609640 and 0x60b3d0's set pass; without
 // them, it takes the same rand() without drawing. With some types and levels it draws nothing and takes none. The
 // 0x1a18 stops before its joints (0x530860).
-[[nodiscard]] Core::Expected<void, std::string> DrawUiItem(Ui::GameHudContext& context, const UiItemBox& box,
-                                                           std::int32_t type, std::uint32_t level,
-                                                           std::uint8_t excellent, std::uint8_t set, bool always);
+[[nodiscard]] GAME_API Core::Expected<void, std::string> DrawUiItem(Ui::GameHudContext& context, const UiItemBox& box,
+                                                                    std::int32_t type, std::uint32_t level,
+                                                                    std::uint8_t excellent, std::uint8_t set,
+                                                                    bool always);
 
 // Item.bmd +0x24 and +0x25 of the type: the cells wide and tall, each times 20 (0x6b86d0) on the x87 with the fstp,
 // into the box's width and height (x and y at 0). Without Item.bmd or the type, the error with `where`.
-[[nodiscard]] Core::Expected<UiItemBox, std::string> ItemSizeOf(const Ui::GameHudContext& context, std::int32_t type,
-                                                                std::string_view where);
+[[nodiscard]] GAME_API Core::Expected<UiItemBox, std::string> ItemSizeOf(const Ui::GameHudContext& context,
+                                                                         std::int32_t type, std::string_view where);
 } // namespace Client::Items

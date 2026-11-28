@@ -1,6 +1,7 @@
 #pragma once
 
 #include "Core/Expected.h"
+#include "GameApi.h"
 #include "Network/Packet.h"
 #include "Network/ProtocolError.h"
 #include "Protocol/Opcodes.h"
@@ -111,20 +112,25 @@ struct SummonLife
     std::uint8_t life = 0;
 };
 
-[[nodiscard]] Core::Expected<MagicAttack, Network::ProtocolError> ReadMagicAttack(const Network::Packet& packet);
-[[nodiscard]] Core::Expected<DurationMagic, Network::ProtocolError> ReadDurationMagic(const Network::Packet& packet);
-[[nodiscard]] Core::Expected<MagicCancel, Network::ProtocolError> ReadMagicCancel(const Network::Packet& packet);
-[[nodiscard]] Core::Expected<ActorState, Network::ProtocolError> ReadActorState(const Network::Packet& packet);
-[[nodiscard]] Core::Expected<ActorEffect, Network::ProtocolError> ReadActorEffect(const Network::Packet& packet);
-[[nodiscard]] Core::Expected<SkillTarget, Network::ProtocolError> ReadSkillTarget(const Network::Packet& packet);
-[[nodiscard]] Core::Expected<SkillList, Network::ProtocolError> ReadSkillList(const Network::Packet& packet);
-[[nodiscard]] Core::Expected<LevelUp, Network::ProtocolError> ReadLevelUp(const Network::Packet& packet);
-[[nodiscard]] Core::Expected<SummonLife, Network::ProtocolError> ReadSummonLife(const Network::Packet& packet);
+[[nodiscard]] GAME_API Core::Expected<MagicAttack, Network::ProtocolError>
+ReadMagicAttack(const Network::Packet& packet);
+[[nodiscard]] GAME_API Core::Expected<DurationMagic, Network::ProtocolError>
+ReadDurationMagic(const Network::Packet& packet);
+[[nodiscard]] GAME_API Core::Expected<MagicCancel, Network::ProtocolError>
+ReadMagicCancel(const Network::Packet& packet);
+[[nodiscard]] GAME_API Core::Expected<ActorState, Network::ProtocolError> ReadActorState(const Network::Packet& packet);
+[[nodiscard]] GAME_API Core::Expected<ActorEffect, Network::ProtocolError>
+ReadActorEffect(const Network::Packet& packet);
+[[nodiscard]] GAME_API Core::Expected<SkillTarget, Network::ProtocolError>
+ReadSkillTarget(const Network::Packet& packet);
+[[nodiscard]] GAME_API Core::Expected<SkillList, Network::ProtocolError> ReadSkillList(const Network::Packet& packet);
+[[nodiscard]] GAME_API Core::Expected<LevelUp, Network::ProtocolError> ReadLevelUp(const Network::Packet& packet);
+[[nodiscard]] GAME_API Core::Expected<SummonLife, Network::ProtocolError> ReadSummonLife(const Network::Packet& packet);
 
 // The report of the ones that did not arrive encrypted: C1 06 F1 03 00 [head] with the XOR32 and as a C3, without
 // reading the packet. The head is the opcode's in the 19 (0x4cc562..0x4cce21) and in the 1E (0x4ce032..), and 0xf1 in
 // the 73 (0x4d5d8c).
-[[nodiscard]] Outgoing WriteClearSkillReport(Network::Opcode head);
+[[nodiscard]] GAME_API Outgoing WriteClearSkillReport(Network::Opcode head);
 
 inline constexpr Network::Opcode Report73Head = JoinOpcode;
 
@@ -138,16 +144,16 @@ inline constexpr std::uint16_t NoSkillTargetKey = 0xffff;
 
 // C1 06 1C 00 [x] [y] (0x593151..0x59350e): Teleport (skill 6) to a cell. The GS 0.97 (CGTeleportMagicRecv, 0x426450)
 // takes the 0 as skill 6.
-[[nodiscard]] Outgoing WriteTeleportMagic(std::uint8_t x, std::uint8_t y);
+[[nodiscard]] GAME_API Outgoing WriteTeleportMagic(std::uint8_t x, std::uint8_t y);
 
 // C1 07 B0 [key L H] [x] [y] (0x59293b..0x592d1b): Teleport Ally (0xf) of the chosen one to a cell, with the key
 // little-endian (the WORD of +0x1f4 as is), as the GS 0.97 reads it (CGTargetTeleportRecv, 0x426870).
-[[nodiscard]] Outgoing WriteTargetTeleport(std::uint16_t key, std::uint8_t x, std::uint8_t y);
+[[nodiscard]] GAME_API Outgoing WriteTargetTeleport(std::uint16_t key, std::uint8_t x, std::uint8_t y);
 
 // The 19 the client sends (0x55b6f0, 0x559890, 0x55cbc0, 0x55faa0 and the branches of 0x57cfc0): C1 06 19 [skill]
 // [key H] [key L], with the XOR32 over bytes 3 to 5 and as a C3 (its sender draws its two rand(), the padding and the
 // serial). The key is the target's whole +0x1f4. It is the GameServer's PMSG_MAGICATTACK (CGMagicAttack).
-[[nodiscard]] Outgoing WriteMagicAttack(std::uint8_t skill, std::uint16_t key);
+[[nodiscard]] GAME_API Outgoing WriteMagicAttack(std::uint8_t skill, std::uint16_t key);
 
 // The 10 of 0x517a20 (a skill's targets around a point; the skill arrows' hit calls it, 0x520497): C1 [8 + 3n] 10
 // [skill] [x] [y] [volley] [n] and, per target, [key H] [key L] [extra], with the XOR32 from pkt[3] and as a C3 like
@@ -169,7 +175,7 @@ struct SkillHitsSend
     // The sixth argument of 0x517a20, after each key (0 from the arrow).
     std::uint8_t extra = 0;
 };
-[[nodiscard]] Outgoing WriteSkillHits(const SkillHitsSend& send);
+[[nodiscard]] GAME_API Outgoing WriteSkillHits(const SkillHitsSend& send);
 
 // The 1E the client sends (the elf, 0x561f60 at 0x562b36 and 0x563f5a, the knight's branches, 0x582439..0x5896a3, and
 // the 0x43 of the tail of 0x57cfc0, 0x594137..0x594de1):
@@ -193,6 +199,6 @@ struct DurationMagicSend
     // with a null pointer: 0).
     std::uint8_t magicKey = 0;
 };
-[[nodiscard]] Outgoing WriteDurationMagic(const DurationMagicSend& send);
+[[nodiscard]] GAME_API Outgoing WriteDurationMagic(const DurationMagicSend& send);
 
 } // namespace Client::Protocol::Skills

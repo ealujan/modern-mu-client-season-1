@@ -1,6 +1,7 @@
 #pragma once
 
 #include "Core/Expected.h"
+#include "GameApi.h"
 
 #include <array>
 #include <cstddef>
@@ -25,8 +26,8 @@ using Macros = std::array<std::string, MacroCount>;
 // of the file, the missing ones stay as they were (empty: the read is the first). The CRT's text mode ends the file
 // at the first Ctrl-Z (0x1a). "%s" has no width: a word of MacroSlotBytes or more overwrites the next macro or what
 // follows 0x77f27b0 (Q-C531); MuRet does not load it and returns the error.
-[[nodiscard]] Core::Expected<Macros, std::string> ReadTheMacros(std::span<const std::byte> file);
+[[nodiscard]] GAME_API Core::Expected<Macros, std::string> ReadTheMacros(std::span<const std::byte> file);
 
 // 0x61c170: fopen("wt") and ten fprintf("%s\n"), with the text mode's "\r\n". It does not check whether it opened.
-[[nodiscard]] std::string WrittenMacros(const Macros& macros);
+[[nodiscard]] GAME_API std::string WrittenMacros(const Macros& macros);
 } // namespace Client::Tables

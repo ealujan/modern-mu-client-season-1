@@ -9,7 +9,7 @@
 #include <cstdint>
 #include <string>
 
-namespace Client::CastleSiege
+namespace Client::Actors
 {
 namespace
 {
@@ -49,4 +49,4 @@ Core::Expected<void, std::string> DrawTheCastleBlessing(const Kernel::ActorState
         return Core::Unexpected(std::string("0x42de7f: falla el alta de la bendición638"));
     return {};
 }
-} // namespace Client::CastleSiege
+} // namespace Client::Actors

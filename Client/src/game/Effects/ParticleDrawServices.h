@@ -1,4 +1,5 @@
 #pragma once
+#include "GameApi.h"
 #include "Particles/IParticleDrawingServices.h"
 #include "Core/Expected.h"
 #include "Particles/ParticleDrawing.h"
@@ -22,7 +23,7 @@ class IModelLibrary;
 namespace Client::Effects
 {
 // Borrows from the same CPU owner and the current context/view; owns no metadata or GL caches.
-class ParticleDrawServices final : public Particles::IParticleDrawingServices
+class GAME_API ParticleDrawServices final : public Particles::IParticleDrawingServices
 {
 public:
     ParticleDrawServices(std::reference_wrapper<const Models::IModelLibrary> models,
@@ -52,7 +53,7 @@ private:
 // binder from its TextureSlotOf; the square of 0x621400, from the view `view`. The mist's rotation changes with
 // `worldClock` in ms and the real pool index. A place that fails cuts the pass after its prefix, without rollback: the
 // earlier ones stay in the batch and the error says which one.
-[[nodiscard]] Core::Expected<void, Particles::ParticleDrawingFailure>
+[[nodiscard]] GAME_API Core::Expected<void, Particles::ParticleDrawingFailure>
 DrawParticles(Render::ModelBatch& batch, Particles::Particles& particles, const Models::IModelLibrary& textures,
               const Math::OriginalMatrix& view, float worldClock = 0.0f, std::uint8_t mode = 0);
 } // namespace Client::Effects

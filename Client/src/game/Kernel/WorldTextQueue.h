@@ -1,5 +1,7 @@
 #pragma once
 
+#include "GameApi.h"
+
 #include <glm/ext/vector_float3.hpp>
 
 #include <array>
@@ -23,5 +25,5 @@ using WorldTextQueue = std::deque<WorldText>;
 
 // 0x4381f0(text, position): it copies the text's first 64 bytes (the 0x10 dwords at 0x438209, even when the text is
 // shorter: MuRet fills with 0 what the original takes from the stack) and the position to the end of the queue.
-void QueueWorldText(WorldTextQueue& queue, std::string_view text, const glm::vec3& position);
+GAME_API void QueueWorldText(WorldTextQueue& queue, std::string_view text, const glm::vec3& position);
 } // namespace Client::Kernel

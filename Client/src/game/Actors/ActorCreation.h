@@ -1,6 +1,7 @@
 #pragma once
 
 #include "Core/Expected.h"
+#include "GameApi.h"
 #include "Kernel/ActorSearch.h"
 
 #include <cstddef>
@@ -37,25 +38,24 @@ inline constexpr std::size_t CreatedActorSearch = Kernel::SearchedActors;
 // the named bones out of the record (ForgetNamedBones); 0x4fb1a0 (the cloths) has nothing to free in MuRet's world:
 // the cloths of the game's characters live in the scene (GameScene), which the handler does not see (08, P-C161). It
 // returns the slot; an error of 0x511290 (another type) stops with what came before done.
-[[nodiscard]] Core::Expected<std::size_t, std::string> CreateActor(Kernel::WorldState& world, std::int32_t key,
-                                                                   std::uint16_t type, const ActorPlacement& placement,
-                                                                   const ActorConstructionContext& context,
-                                                                   Models::ClothWorld& cloth);
+[[nodiscard]] GAME_API Core::Expected<std::size_t, std::string>
+CreateActor(Kernel::WorldState& world, std::int32_t key, std::uint16_t type, const ActorPlacement& placement,
+            const ActorConstructionContext& context, Models::ClothWorld& cloth);
 
 // 0x510ff0(key): the first live one with the key (MOVSX) is left dead: +0 at 0, 0x401040, turns off the helpers that
 // carry it (0x511031..0x51104b, like 0x443d40), frees the raven (0x421d60), the cloths (0x4fb1a0, as above) and the
 // layer (0x414340). With none, nothing.
-void RemoveActor(Kernel::WorldState& world, std::int32_t key);
+GAME_API void RemoveActor(Kernel::WorldState& world, std::int32_t key);
 
 // 0x511070(c, o): removes the direct reference, without resolving the key or checking that it is still alive. It
 // uses `slot` only to clear the world's indexed resources; it keeps the other fields so the body finishes the current
 // step.
-void RemoveActorAtSlot(Kernel::WorldState& world, Kernel::ActorState& actor, std::size_t slot);
+GAME_API void RemoveActorAtSlot(Kernel::WorldState& world, Kernel::ActorState& actor, std::size_t slot);
 
 // 0x401040 → 0x401410: takes the named bones of character `actor` out of [0x6e5640].
 void ForgetNamedBones(Kernel::WorldRuntime& runtime, std::size_t actor);
 
 // 0x401000 → 0x4011c0: bone `bone` of the model of `actor` with the name `name`; first takes out the one with the
 // same character and name (0x4016c0 and 0x401350).
-void NameABone(Kernel::WorldRuntime& runtime, std::size_t actor, std::string_view name, std::uint32_t bone);
+GAME_API void NameABone(Kernel::WorldRuntime& runtime, std::size_t actor, std::string_view name, std::uint32_t bone);
 } // namespace Client::Actors

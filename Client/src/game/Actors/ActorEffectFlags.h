@@ -1,6 +1,7 @@
 #pragma once
 
 #include "Core/Expected.h"
+#include "GameApi.h"
 
 #include <cstdint>
 #include <string>
@@ -29,9 +30,9 @@ namespace Client::Actors
 // turn around it; 0x1000 sets its bit and creates the three 0x10f/8 (both, 0x530860 of AuraJoints).
 // With 0x2000000 and the published hero, 0x555190 adds Text[1828] with an empty name and type 1 before setting the
 // bit, even if it was already set. It needs Text.bmd and the measurer; without the bit it does not consult them.
-[[nodiscard]] Core::Expected<void, std::string> ApplyEffectFlags(Kernel::ActorState& actor, std::uint32_t flags,
-                                                                 bool publishedHero,
-                                                                 const Kernel::WorldEntryResources& resources);
+[[nodiscard]] GAME_API Core::Expected<void, std::string> ApplyEffectFlags(Kernel::ActorState& actor,
+                                                                          std::uint32_t flags, bool publishedHero,
+                                                                          const Kernel::WorldEntryResources& resources);
 
 // The two 0x518cf0 sites of an ice (for the error).
 struct IceCalls
@@ -43,7 +44,7 @@ struct IceCalls
 // A character's ice: 0x518ac0(0xc1, character, 1) and 0xc1/1 and /2 (z + 180) with it as owner, its position, its
 // angles and its +0xf4 light, which each creation overwrites (Effects::CreateWizardModelEffect). Flag 0x20 (0x4e67bc)
 // and the reply of 0x33 (0x4cd6bc) use it. With the table full, nothing and no rand().
-[[nodiscard]] Core::Expected<void, std::string>
+[[nodiscard]] GAME_API Core::Expected<void, std::string>
 WrapInIce(Kernel::ActorState& actor, const Kernel::WorldEntryResources& resources, const IceCalls& calls);
 
 // 0x42ab40(character, flags): only on map 30. With 0x80000, 0x400000 or 0x800000 (the first one present, in that

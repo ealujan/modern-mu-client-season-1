@@ -315,7 +315,7 @@ Core::Expected<void, std::string> StrikeTheTarget(Kernel::ActorState& actor, std
                             static_cast<void>(effects.CreateDebris(arguments.type, arguments.position, arguments.angles,
                                                                    arguments.light, context.random));
                         else
-                            static_cast<void>(CastleSiege::CreateSiegeVertexEffect(arguments, effects, context.random));
+                            static_cast<void>(Effects::CreateSiegeVertexEffect(arguments, effects, context.random));
                         return {};
                     });
                 !hit.HasValue())

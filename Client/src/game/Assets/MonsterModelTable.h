@@ -1,5 +1,7 @@
 #pragma once
 
+#include "GameApi.h"
+
 #include <array>
 #include <cstdint>
 #include <optional>
@@ -107,7 +109,7 @@ struct NpcModelCase
     std::span<const NpcModelOp> ops{};
 };
 // The model's case; without a case (the default 0x612b4f), no operation.
-[[nodiscard]] NpcModelCase NpcModelCaseOf(std::uint16_t model) noexcept;
+[[nodiscard]] GAME_API NpcModelCase NpcModelCaseOf(std::uint16_t model) noexcept;
 
 // 0x612b4f..0x612b8b: what follows any case: the speed of all the model's actions at 0.25 (0x3e800000) and, with
 // meshes, 0x60d5f0(model, "Npc\", …) again.

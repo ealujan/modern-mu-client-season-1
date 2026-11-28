@@ -1,6 +1,7 @@
 #pragma once
 
 #include "Core/Expected.h"
+#include "GameApi.h"
 #include "Kernel/DrawTailState.h"
 #include "Audio/SoundId.h"
 
@@ -112,7 +113,7 @@ struct KalimaSiegeHelperPass
 // 0x42dfe0, only in map 30: 0x19c, 0x1a1, 0x1a8 and 0x1fd, with their sprites, +0x68, +0x42c, +0x58 and the decals of
 // 0x42a1b0, which in mode 0x80 overwrite the light they receive (+0xf4 of 0x19c without the siege and of 0x1a1 with it,
 // Q-C876).
-[[nodiscard]] Core::Expected<bool, std::string> DrawKalimaSiegeHelpers(const KalimaSiegeHelperPass& pass);
+[[nodiscard]] GAME_API Core::Expected<bool, std::string> DrawKalimaSiegeHelpers(const KalimaSiegeHelperPass& pass);
 
 // 0x5108b6..0x510a1c, type 0x16e: for each bone that is not a dummy, outside 15..20 and 27..32, the 0x5fd at scale 2.5
 // additive (with +0x1d6 at 0) or the green 0x61e at 0.8, and rand() & 3 at 0 in actions 3 and 4 for particle 0x5ca with

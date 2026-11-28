@@ -5,6 +5,7 @@
 #include "Core/Log.h"
 #include "Data/Models/Model.h"
 #include "Data/Models/ModelFiles.h"
+#include "GameApi.h"
 #include "Render/ITextureStore.h"
 #include "Models/IModelLibrary.h"
 #include "Models/MeshTraits.h"
@@ -44,7 +45,7 @@ inline constexpr std::uint16_t DragonModel = 0xb4;
 inline constexpr std::uint16_t SpearmanModel = 0x19f;
 inline constexpr Render::TextureSlot WorldModelsFirstSlot{0x41c};
 
-class WorldModels final : public Models::IModelLibrary
+class GAME_API WorldModels final : public Models::IModelLibrary
 {
 public:
     // Reads those of `map` from `dataRoot` and gives them their textures following `gameSlots` (the load's table,

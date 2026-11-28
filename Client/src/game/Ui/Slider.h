@@ -1,5 +1,6 @@
 #pragma once
 
+#include "GameApi.h"
 #include "Input/InputState.h"
 #include "Render/TextureSlot.h"
 #include "Render/UiImage.h"
@@ -33,7 +34,7 @@ struct SliderParts
     Rect fillArea;
 };
 
-class Slider
+class GAME_API Slider
 {
 public:
     // 0x646640 with the horizontal one: the maximum at 1 (+0x1c), the value at 0 (+0x20), at (0, 0), and the thumb's

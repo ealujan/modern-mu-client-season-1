@@ -1,5 +1,6 @@
 #pragma once
 
+#include "GameApi.h"
 #include "Protocol/FrontEnd/CharacterName.h"
 #include "Kernel/ItemState.h"
 
@@ -36,7 +37,7 @@ inline constexpr std::uint16_t EmptyOwnItemId = 0xffff;
 inline constexpr std::size_t OwnSkillKeyPlaces = 5;
 inline constexpr std::size_t OwnSkillKeyBytes = 0x100;
 
-struct OwnCharacterRecord
+struct GAME_API OwnCharacterRecord
 {
     // The F3 03 reply's stats (0x4c3940), per 04's table; the PK and the CtlCode go to the hero, not here. It does not
     // touch the identity or the equipment: 0x512a30 dresses the hero afterwards with the old equipment (06, row 5).

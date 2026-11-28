@@ -2,6 +2,7 @@
 
 #include "Core/Expected.h"
 #include "Core/PixelSize.h"
+#include "GameApi.h"
 #include "Tables/TextTable.h"
 #include "Render/SpriteBatch.h"
 #include "Render/UiImage.h"
@@ -66,7 +67,7 @@ struct CharacterBalloon
     std::string classAndLevel;
 };
 
-class CharacterBalloons
+class GAME_API CharacterBalloons
 {
 public:
     // `texts` can be nullptr (empty texts) and has to outlive the balloons.

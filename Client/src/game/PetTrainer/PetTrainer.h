@@ -1,6 +1,7 @@
 #pragma once
 
 #include "Core/Expected.h"
+#include "GameApi.h"
 #include "Tables/ItemTable.h"
 #include "Npc/NpcWindows.h"
 
@@ -50,7 +51,7 @@ inline constexpr std::int32_t TrainerBoxMode = 3;
 void OpenTheTrainer(Kernel::WorldState& world, std::int32_t mode);
 
 // 0x449c10: whether any box cell has a type (other than 0xffff), without looking at +0x3c.
-[[nodiscard]] bool TrainerBoxHasItems(const Kernel::WorldState& world);
+[[nodiscard]] GAME_API bool TrainerBoxHasItems(const Kernel::WorldState& world);
 
 // 0x4499b0: with something in the box, error text 1211 (0x555190(0x6e57a4, .., 2)) and false; otherwise 0x724584 and
 // 0x724580 at 0 and the C1 03 31 in the clear through `send`, and true. Without `services` or its message, the
@@ -66,7 +67,7 @@ CloseTheTrainer(Kernel::WorldState& world, const Items::InventoryServices* servi
 void ScanTheTrainerBox(Kernel::WorldState& world, Crt::CrtRandom& random);
 
 // 0x6b8c68: the price of the box's mix `kind` (0, 1 or 2).
-[[nodiscard]] std::uint32_t TrainerMixPrice(std::uint8_t kind);
+[[nodiscard]] GAME_API std::uint32_t TrainerMixPrice(std::uint8_t kind);
 
 // 0x421d90 (from 0x44c633): zeroes the 0x48 bytes of 0x723918..0x72395f, the last thing the pets' tooltip asked for
 // (0x422990, P-C126): the type and D+4 of WorldRuntime::petTooltipQuery. Keeps its key 0x723914 and the pet stats
@@ -108,8 +109,8 @@ struct PetQuoteContext
                                                                                 std::size_t button);
 
 // 0x44b4e0: with 0x724580 at 0, at 4 or outside 1..3, nothing.
-[[nodiscard]] Core::Expected<void, std::string> StepTheTrainer(const Ui::GameUiContext& context,
-                                                               Ui::PanelRegistry& panels);
+[[nodiscard]] GAME_API Core::Expected<void, std::string> StepTheTrainer(const Ui::GameUiContext& context,
+                                                                        Ui::PanelRegistry& panels);
 
 // 0x44b540, mode 1. The mouse in [0xd5, 0x1aa) × [0x5a, 0x122) belongs to the UI. With the click, the three buttons
 // ([0x103, 0x17b) × [0xb4 + 0x1e · i, +0x16)) clear the click and the button: 0 goes to mode 2 (0x449960), 1 to 3 and

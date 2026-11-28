@@ -1,6 +1,7 @@
 #pragma once
 
 #include "Core/Expected.h"
+#include "GameApi.h"
 #include "Render/Text/FontSet.h"
 #include "Render/Text/IGlyphRasterizer.h"
 #include "Render/Text/TextStyle.h"
@@ -42,9 +43,10 @@ struct ChatBubble;
 // (+0x284), the font step (0x7758568) times the five measurements that return TRUE, which are all of them (Q-C520).
 // With a personal shop's short title (+0x54, 0x5559c2..0x555a62), the width is at least its own plus the text 1104's,
 // both in bold, and the height adds a line; without Text.bmd, it stops.
-[[nodiscard]] Core::Expected<void, std::string> MeasureTheChatBubble(ChatBubble& bubble,
-                                                                     const Render::Text::ITextMeasure& measure,
-                                                                     int fontStep, const Tables::TextTable* texts);
+[[nodiscard]] GAME_API Core::Expected<void, std::string> MeasureTheChatBubble(ChatBubble& bubble,
+                                                                              const Render::Text::ITextMeasure& measure,
+                                                                              int fontStep,
+                                                                              const Tables::TextTable* texts);
 
 struct ChatBubbleDrawContext
 {
@@ -78,5 +80,5 @@ struct ChatBubbleDrawContext
 // is drawn with 0x555b00: if the owner has a sign (0x451810), the text 1104 and the short title in bold with the colors
 // of 0x451af0, 0x451b50 and 0x451bb0 two lines up, and the other lines one higher (Q-C978). A bubble without an owner
 // (+0x288, which nobody writes: 0x557430 has no caller, *static*) stops.
-[[nodiscard]] Core::Expected<void, std::string> DrawTheChatBubbles(ChatBubbleDrawContext& context);
+[[nodiscard]] GAME_API Core::Expected<void, std::string> DrawTheChatBubbles(ChatBubbleDrawContext& context);
 } // namespace Client::Chat

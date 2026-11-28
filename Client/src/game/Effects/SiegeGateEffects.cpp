@@ -6,7 +6,7 @@
 #include <cstdint>
 #include <optional>
 #include <string>
-namespace Client::CastleSiege
+namespace Client::Effects
 {
 bool IsCastleGateEffect(std::int16_t type)
 {
@@ -22,4 +22,4 @@ CreateCastleGateEffect(const Kernel::ModelEffectArguments& arguments, Effects::M
         effects.Effects()[*slot].life = 2;
     return slot;
 }
-} // namespace Client::CastleSiege
+} // namespace Client::Effects

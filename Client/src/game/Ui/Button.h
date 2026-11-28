@@ -1,6 +1,7 @@
 #pragma once
 
 #include "Core/PixelSize.h"
+#include "GameApi.h"
 #include "Input/InputState.h"
 #include "Render/TextureSlot.h"
 #include "Render/UiImage.h"
@@ -37,7 +38,7 @@ struct ButtonColors
     std::uint32_t checkedDisabled = 0xffffffff;
 };
 
-class Button
+class GAME_API Button
 {
 public:
     // `checkedFrame`: the checked frame (+0xbc), or none if the button does not check. `disabledFrame`: the disabled

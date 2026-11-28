@@ -1,6 +1,7 @@
 #pragma once
 
 #include "Core/Expected.h"
+#include "GameApi.h"
 #include "Kernel/CharacterClass.h"
 #include "Tables/SkillTable.h"
 
@@ -45,9 +46,10 @@ struct OwnAttackDamage
 // right at −1 or from 0xa00 to 0xbff, the pair +0x54 and +0x56; otherwise +0x50 and +0x52. Classes 1 and 3 with both
 // hands from 0 to 0xbff add 55 % of each pair (+0x50 and +0x54, +0x52 and +0x56, unsigned and truncating); with bit
 // 0x02 of +0x3c, 15 more to both. `heroClass` is the hero's +0x1d4 & 7.
-[[nodiscard]] OwnAttackDamage AttackDamageOf(const Kernel::OwnCharacterRecord& own, Kernel::CharacterClass heroClass,
-                                             const OwnEquipmentOverride& held, std::uint8_t& ownRecordDepth,
-                                             Crt::CrtRandom& random);
+[[nodiscard]] GAME_API OwnAttackDamage AttackDamageOf(const Kernel::OwnCharacterRecord& own,
+                                                      Kernel::CharacterClass heroClass,
+                                                      const OwnEquipmentOverride& held, std::uint8_t& ownRecordDepth,
+                                                      Crt::CrtRandom& random);
 
 // What 0x5513d0 leaves in its two pointers.
 struct OwnMagicDamage
@@ -61,7 +63,7 @@ struct OwnMagicDamage
 // the 16 marks of [0x6eed3c]'s list (+0x937c), adds to a 32-bit p at 0 the entries of the skill's byte +0x30
 // (0x40d8c0) and to its low 16 bits those of selector 0x9f (0x40d690), and adds p to both. Without Skill.bmd or the
 // skill, an error before opening; with more than 16 entries in the list, 0x40d8c0's or 0x40d690's.
-[[nodiscard]] Core::Expected<OwnMagicDamage, std::string>
+[[nodiscard]] GAME_API Core::Expected<OwnMagicDamage, std::string>
 MagicDamageOf(const Kernel::OwnCharacterRecord& own, std::uint8_t skill, const Tables::SkillTable* skills,
               std::uint8_t& skillDepth, Crt::CrtRandom& random, ItemSetOptionList& setOptions);
 
@@ -76,7 +78,7 @@ struct OwnSkillDamage
 // words. It opens Skill.bmd's entry `skill` (60 rand() calls on closing it at 0, `skillDepth`) and, with s, its byte
 // +0x21, min = s and max = s + s / 2; it zeroes the 16 marks of +0x937c and adds the same sets' p to both (0x40d8c0 and
 // 0x40d690). Without Skill.bmd or the skill, an error before opening.
-[[nodiscard]] Core::Expected<OwnSkillDamage, std::string>
+[[nodiscard]] GAME_API Core::Expected<OwnSkillDamage, std::string>
 SkillDamageOf(std::uint8_t skill, const Tables::SkillTable* skills, std::uint8_t& skillDepth, Crt::CrtRandom& random,
               ItemSetOptionList& setOptions);
 } // namespace Client::Player

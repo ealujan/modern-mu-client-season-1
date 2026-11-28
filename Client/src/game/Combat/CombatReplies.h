@@ -1,6 +1,7 @@
 #pragma once
 
 #include "Core/Expected.h"
+#include "GameApi.h"
 
 #include <string>
 
@@ -24,13 +25,13 @@ struct ActorCombatContext;
 // number (0x548e40 with light 1, 0.6, 0 and scale 15), +0x389 at 1 and +0x378 at 0, the experience added to the own
 // record (+0x10, 3848 rand() when it closes) and, if not 0, Text.bmd's text 486 with it to the chat (0x555190 of type
 // 1, with the name of 0x576798c, or 0x5767990 for the 0x9C: empty, P-C252 d).
-[[nodiscard]] Core::Expected<void, std::string> ApplyKillExperience(const Protocol::Combat::KillExperience& reply,
-                                                                    const ActorCombatContext& combat,
-                                                                    const Chat::ChatReceiveContext& chat);
+[[nodiscard]] GAME_API Core::Expected<void, std::string>
+ApplyKillExperience(const Protocol::Combat::KillExperience& reply, const ActorCombatContext& combat,
+                    const Chat::ChatReceiveContext& chat);
 
 // 0x4d0a30 (0x17): the dying one (0x5110d0, unmasked) gets +0x389 at 1, +0x378 at 0 and the skill in +0x391. In Blood
 // Castle and Chaos Castle (maps 11 to 23), 0x4d07c0 with the TerrainWall cell; elsewhere, skill 0x28 or 0x3b pushes it
 // (two rand()) and turns it toward the killer.
-[[nodiscard]] Core::Expected<void, std::string> ApplyDeath(const Protocol::Combat::Death& reply,
-                                                           const ActorCombatContext& combat);
+[[nodiscard]] GAME_API Core::Expected<void, std::string> ApplyDeath(const Protocol::Combat::Death& reply,
+                                                                    const ActorCombatContext& combat);
 } // namespace Client::Combat

@@ -1,6 +1,7 @@
 #pragma once
 
 #include "Core/Expected.h"
+#include "GameApi.h"
 #include "Network/Packet.h"
 #include "Network/ProtocolError.h"
 #include "Protocol/Items/Inventory.h"
@@ -40,7 +41,7 @@ struct FloorItemsCreate
     std::vector<FloorItemEntry> items;
 };
 
-[[nodiscard]] Core::Expected<FloorItemsCreate, Network::ProtocolError>
+[[nodiscard]] GAME_API Core::Expected<FloorItemsCreate, Network::ProtocolError>
 ReadFloorItemsCreate(const Network::Packet& packet);
 
 // The 21, C2 (0x4e3849, in the dispatcher): the count at pkt[4] and the keys, 2 bytes each, high first.
@@ -49,7 +50,7 @@ struct FloorItemsDelete
     std::vector<std::uint16_t> keys;
 };
 
-[[nodiscard]] Core::Expected<FloorItemsDelete, Network::ProtocolError>
+[[nodiscard]] GAME_API Core::Expected<FloorItemsDelete, Network::ProtocolError>
 ReadFloorItemsDelete(const Network::Packet& packet);
 
 // The 22 that arrives, C1 (C3 on the wire; 0x4d0cc0): pkt[3] the result; with 0xfe, the zen at pkt[4..7] high byte
@@ -61,7 +62,8 @@ struct PickUpResult
     Items::ItemData item{};
 };
 
-[[nodiscard]] Core::Expected<PickUpResult, Network::ProtocolError> ReadPickUpResult(const Network::Packet& packet);
+[[nodiscard]] GAME_API Core::Expected<PickUpResult, Network::ProtocolError>
+ReadPickUpResult(const Network::Packet& packet);
 
 // The 23 that arrives, C1 (0x4d10d0): pkt[3] the result (0 rejected) and pkt[4] the place dropped. With 0 it does
 // not read pkt[4] (0x4d10de): the place stays 0 if it did not arrive.
@@ -71,7 +73,7 @@ struct DropResult
     std::uint8_t slot = 0;
 };
 
-[[nodiscard]] Core::Expected<DropResult, Network::ProtocolError> ReadDropResult(const Network::Packet& packet);
+[[nodiscard]] GAME_API Core::Expected<DropResult, Network::ProtocolError> ReadDropResult(const Network::Packet& packet);
 
 // The 2C, C1 (0x4de500): pkt[3] the result (0 to 5, 0x10, 0x21, 0x25 and 0x26), pkt[4] the points and pkt[5] the stat
 // (0 the energy, 1 the vitality, 2 the agility, 3 the strength and 4 the command).
@@ -82,7 +84,7 @@ struct StatFruit
     std::uint8_t stat = 0;
 };
 
-[[nodiscard]] Core::Expected<StatFruit, Network::ProtocolError> ReadStatFruit(const Network::Packet& packet);
+[[nodiscard]] GAME_API Core::Expected<StatFruit, Network::ProtocolError> ReadStatFruit(const Network::Packet& packet);
 
 // A 23 shorter than what the client reads (the GameServer 0.97, 07 Q-C1240): 0x4d10d0 leaves the dropped place
 // (0x6c82ec) at −1 on all its paths (0x4d13d1 and 0x4d13e5) and, with pkt[3] other than 0, the cursor empty (0x7879fbc
@@ -101,14 +103,15 @@ struct ShortZenPickUp
 };
 
 // WrongPacket if pkt[3] is not 0xfe, and TooShort without the zen's four bytes.
-[[nodiscard]] Core::Expected<ShortZenPickUp, Network::ProtocolError> ReadShortZenPickUp(const Network::Packet& packet);
+[[nodiscard]] GAME_API Core::Expected<ShortZenPickUp, Network::ProtocolError>
+ReadShortZenPickUp(const Network::Packet& packet);
 
 // The 23 that ReadDropResult rejects as short: only pkt[3], if it arrived.
-[[nodiscard]] Core::Expected<ShortDropResult, Network::ProtocolError>
+[[nodiscard]] GAME_API Core::Expected<ShortDropResult, Network::ProtocolError>
 ReadShortDropResult(const Network::Packet& packet);
 
 // The C1 05 22 (0x566755, case 1 of 0x5650c0): the floor item's index, high byte first.
-[[nodiscard]] Outgoing WritePickUp(std::uint16_t index);
+[[nodiscard]] GAME_API Outgoing WritePickUp(std::uint16_t index);
 
 // The C1 06 23 (0x5dfe34..0x5e06b5): the cell it is dropped on and the place the cursor's item came from.
 struct Drop
@@ -118,7 +121,7 @@ struct Drop
     std::uint8_t slot = 0;
 };
 
-[[nodiscard]] Outgoing WriteDrop(const Drop& drop);
+[[nodiscard]] GAME_API Outgoing WriteDrop(const Drop& drop);
 
 // The C1 06 26 (the quick slots of 0x59ff10, 0x5a2c01.. and 0x5a3623.., and the grid, 0x5c5937..): the item's place,
 // the target (0 from the slots and the grid) and [0x78abb26], which two dialogs of 0x623e70 set (0x628bdc and
@@ -130,5 +133,5 @@ struct UseItem
     std::uint8_t kind = 0;
 };
 
-[[nodiscard]] Outgoing WriteUseItem(const UseItem& use);
+[[nodiscard]] GAME_API Outgoing WriteUseItem(const UseItem& use);
 } // namespace Client::Protocol::Items

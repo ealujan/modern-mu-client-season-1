@@ -2,6 +2,7 @@
 
 #include "Core/Expected.h"
 #include "Core/PixelSize.h"
+#include "GameApi.h"
 #include "Tables/ItemTable.h"
 #include "Tables/GateTable.h"
 #include "Tables/SkillTable.h"
@@ -152,5 +153,5 @@ struct HeroMovementContext
     // What the step asks of other modules (Session::HeroMovementHooks). nullptr: the step does not start.
     const IHeroMovementHooks* hooks = nullptr;
 };
-[[nodiscard]] Core::Expected<void, std::string> StepHeroMovement(const HeroMovementContext& context);
+[[nodiscard]] GAME_API Core::Expected<void, std::string> StepHeroMovement(const HeroMovementContext& context);
 } // namespace Client::Movement

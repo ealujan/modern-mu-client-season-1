@@ -1,5 +1,7 @@
 #pragma once
 
+#include "GameApi.h"
+
 #include <cstddef>
 #include <cstdint>
 #include <span>
@@ -18,7 +20,8 @@ struct OwnItemOptionsView
 };
 // A borrowed little-endian word destination, even misaligned or overlapping the source.
 // Closed contracts 0x54e540 / 0x54e590: stable frame, no concurrent writers.
-void AddOwnItemOptionValues(std::span<std::byte, 2> destination, std::uint32_t selector, OwnItemOptionsView options);
-void ApplyOwnItemOptionPercent(std::span<std::byte, 2> destination, std::uint32_t selector, OwnItemOptionsView options,
-                               std::uint32_t factor);
+GAME_API void AddOwnItemOptionValues(std::span<std::byte, 2> destination, std::uint32_t selector,
+                                     OwnItemOptionsView options);
+GAME_API void ApplyOwnItemOptionPercent(std::span<std::byte, 2> destination, std::uint32_t selector,
+                                        OwnItemOptionsView options, std::uint32_t factor);
 } // namespace Client::Player

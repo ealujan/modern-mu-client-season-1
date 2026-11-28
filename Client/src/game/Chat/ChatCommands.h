@@ -1,6 +1,7 @@
 #pragma once
 
 #include "Core/Expected.h"
+#include "GameApi.h"
 #include "Tables/ItemSetTables.h"
 #include "Tables/ItemTable.h"
 #include "Tables/TextTable.h"
@@ -152,9 +153,9 @@ struct ChatCommandContext
 };
 
 // 0x56c440(text, from a macro).
-[[nodiscard]] Core::Expected<ChatCommandOutcome, std::string> RunTheChatCommand(const ChatCommandContext& context,
-                                                                                std::string_view text, bool fromMacro);
+[[nodiscard]] GAME_API Core::Expected<ChatCommandOutcome, std::string>
+RunTheChatCommand(const ChatCommandContext& context, std::string_view text, bool fromMacro);
 
 // 0x56c1f0: what follows "/N " is one of the commands a macro cannot store.
-[[nodiscard]] bool IsAForbiddenMacro(const Tables::TextTable& texts, std::string_view text);
+[[nodiscard]] GAME_API bool IsAForbiddenMacro(const Tables::TextTable& texts, std::string_view text);
 } // namespace Client::Chat

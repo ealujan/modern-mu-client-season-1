@@ -1,5 +1,6 @@
 #pragma once
 
+#include "GameApi.h"
 #include "Scenes/ILoopClient.h"
 #include "Input/InputState.h"
 
@@ -11,7 +12,7 @@
 // builds it passes how to paint the background and present (main, with the window's GL), and the tests, a recorder.
 namespace Client::Scenes
 {
-class TestScene final : public Scenes::ILoopClient
+class GAME_API TestScene final : public Scenes::ILoopClient
 {
 public:
     // 0 to 1 per channel.

@@ -1,6 +1,7 @@
 #pragma once
 
 #include "Core/Expected.h"
+#include "GameApi.h"
 #include "Network/Packet.h"
 #include "Network/ProtocolError.h"
 #include "Protocol/Outgoing.h"
@@ -89,25 +90,26 @@ struct LetterToSend
     friend bool operator==(const LetterToSend&, const LetterToSend&) = default;
 };
 
-[[nodiscard]] Core::Expected<LetterSendResult, Network::ProtocolError>
+[[nodiscard]] GAME_API Core::Expected<LetterSendResult, Network::ProtocolError>
 ReadLetterSendResult(const Network::Packet& packet);
-[[nodiscard]] Core::Expected<LetterRow, Network::ProtocolError> ReadLetterRow(const Network::Packet& packet);
-[[nodiscard]] Core::Expected<LetterRead, Network::ProtocolError> ReadLetterRead(const Network::Packet& packet);
+[[nodiscard]] GAME_API Core::Expected<LetterRow, Network::ProtocolError> ReadLetterRow(const Network::Packet& packet);
+[[nodiscard]] GAME_API Core::Expected<LetterRead, Network::ProtocolError> ReadLetterRead(const Network::Packet& packet);
 // The copy of 0x4a03c0 that 0x4a11b0 (10 and 2) gives back to 0x4dcb70: the same places over the bytes.
-[[nodiscard]] Core::Expected<LetterRead, Network::ProtocolError> ReadLetterCopy(std::span<const std::byte> bytes);
-[[nodiscard]] Core::Expected<LetterDeleteResult, Network::ProtocolError>
+[[nodiscard]] GAME_API Core::Expected<LetterRead, Network::ProtocolError>
+ReadLetterCopy(std::span<const std::byte> bytes);
+[[nodiscard]] GAME_API Core::Expected<LetterDeleteResult, Network::ProtocolError>
 ReadLetterDeleteResult(const Network::Packet& packet);
 
 // 0x498820 with 10 and 1: C2 C5, the window (u32), the name (10), the subject (0x20), the direction, the action, the
 // length (u16, up to 1000) and the body, with the XOR32 from byte 4, and it goes out encrypted as a C4
 // (0x4992fe..0x499416).
-[[nodiscard]] Outgoing WriteLetterSend(const LetterToSend& letter);
+[[nodiscard]] GAME_API Outgoing WriteLetterSend(const LetterToSend& letter);
 // 0x4a11b0 with 10 and 2 without the letter kept: C1 06 C7, a 0 and the number (u16), with the XOR32.
-[[nodiscard]] Outgoing WriteLetterReadRequest(std::uint16_t index);
+[[nodiscard]] GAME_API Outgoing WriteLetterReadRequest(std::uint16_t index);
 // 0x4a11b0 with 12 and 1: C1 06 C8, a 0 and the number of each marked letter, with the XOR32.
-[[nodiscard]] Outgoing WriteLetterDelete(std::uint16_t index);
+[[nodiscard]] GAME_API Outgoing WriteLetterDelete(std::uint16_t index);
 // 0x4a11b0 with 10 and 5: C1 03 C9 in the clear.
-[[nodiscard]] Outgoing WriteLetterListRequest();
+[[nodiscard]] GAME_API Outgoing WriteLetterListRequest();
 
 // The name or the subject in `size` bytes with zeros after, cut at the first '\0' (strncpy).
 [[nodiscard]] std::vector<std::byte> FixedText(std::string_view text, std::size_t size);

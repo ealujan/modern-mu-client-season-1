@@ -1,6 +1,7 @@
 #pragma once
 
 #include "Core/Expected.h"
+#include "GameApi.h"
 #include "Kernel/ModelEffectArguments.h"
 #include "Models/ObjectState.h"
 #include "Models/Pose.h"
@@ -215,14 +216,14 @@ struct ModelEffect
 };
 
 // The owner's WORD +0x2, read live, or nothing without an owner.
-[[nodiscard]] std::optional<std::uint16_t> OwnerTypeOf(const ModelEffectOwner& owner);
+[[nodiscard]] GAME_API std::optional<std::uint16_t> OwnerTypeOf(const ModelEffectOwner& owner);
 
 // ModelEffects::Begin on another table of the same format: the copy the floor pass repeats (0x52dc20) creates there
 // what the original creates in its own (the 0x61e/7 and /9 of 0x52e04c and 0x52e0a2).
 [[nodiscard]] std::optional<std::size_t> BeginModelEffect(std::span<ModelEffect> table,
                                                           const Kernel::ModelEffectArguments& arguments);
 
-class ModelEffects
+class GAME_API ModelEffects
 {
 public:
     // 0x51c754: the 0x145/2 whirlwind of the 0x1ae's trail, without RNG.
@@ -464,7 +465,7 @@ bool KillModelEffectsOf(ModelEffects& effects, std::int16_t type, const void* ow
 // 0x118/0x119 read it: y · 256 + x in 32 bits, without 0x5f82a0's mask. Without the table, with a coordinate that
 // 0x69fd3c's ftol cannot represent or with an index outside the 65536 cells (the original would read other memory), it
 // cuts with `address`.
-[[nodiscard]] Core::Expected<std::uint16_t, std::string>
+[[nodiscard]] GAME_API Core::Expected<std::uint16_t, std::string>
 UnmaskedCellAttribute(const Data::Terrain::TerrainAttributes* attributes, const glm::vec3& position,
                       std::string_view address);
 
@@ -472,5 +473,5 @@ UnmaskedCellAttribute(const Data::Terrain::TerrainAttributes* attributes, const 
 // 0x52096c..0x520b72) and the common tail (0x52cb98): the animation at +0xd8 (0x4ec200; if the action ends, the frame
 // at its keys and the action at 0xff), the position plus the speed rotated by the angles (0x51fc80 with 0x5fc8f0 and
 // 0x5fcbd0) and one life less; with life at 0, it dies.
-void StepModelEffect(ModelEffect& effect, const Models::Skeleton* skeleton);
+GAME_API void StepModelEffect(ModelEffect& effect, const Models::Skeleton* skeleton);
 } // namespace Client::Effects

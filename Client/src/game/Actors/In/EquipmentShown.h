@@ -1,6 +1,7 @@
 #pragma once
 
 #include "Core/Expected.h"
+#include "GameApi.h"
 
 #include <string>
 
@@ -31,7 +32,7 @@ namespace Client::Actors::In
 // empty, 0x443d40; otherwise, the helper by type (0x1a00, 0x1a02, 0x1a03, 0x1a04 and Fenrir 0x1a25 with +0x31b at the
 // excellent bits) with 0x443fa0. From 9 to 15, nothing. At the end, 0x4053f0 and 0x512930. What other modules do,
 // through `hooks`.
-[[nodiscard]] Core::Expected<void, std::string> ApplyEquipmentShown(const Protocol::Actors::EquipmentShown& shown,
-                                                                    Kernel::WorldState& world,
-                                                                    const IViewportHooks& hooks);
+[[nodiscard]] GAME_API Core::Expected<void, std::string>
+ApplyEquipmentShown(const Protocol::Actors::EquipmentShown& shown, Kernel::WorldState& world,
+                    const IViewportHooks& hooks);
 } // namespace Client::Actors::In

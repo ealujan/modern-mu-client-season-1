@@ -1,5 +1,7 @@
 #pragma once
 
+#include "GameApi.h"
+
 #include <cstddef>
 #include <cstdint>
 #include <string>
@@ -13,7 +15,7 @@
 // (tests/support/UiPrinters.h) writes the length.
 namespace Client::Ui
 {
-class TextField
+class GAME_API TextField
 {
 public:
     // Printable ASCII; Latin-1 U+00A0 to U+00FF as its byte; or the Windows XP CP1252 profile, best-fit and '?' for

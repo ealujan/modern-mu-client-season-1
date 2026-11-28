@@ -2,6 +2,7 @@
 
 #include "Core/Expected.h"
 #include "Data/DataError.h"
+#include "GameApi.h"
 
 #include <array>
 #include <cstddef>
@@ -49,5 +50,6 @@ struct NpcNameRecord
 // (0x54e925 never exits), a byte from 0x80 to 0xfe where the tokenizer asks isspace, isdigit or isalnum (signed char,
 // outside the CRT's table) and an ftol outside int64. The last number starts at 0 (the .bss; *inferred*: in the
 // release build no other tokenizer loader runs before). Bytes 0 to 0x7f are classified as in the "C" locale.
-[[nodiscard]] Core::Expected<std::vector<NpcNameRecord>, Data::DataError> LoadNpcNames(std::span<const std::byte> file);
+[[nodiscard]] GAME_API Core::Expected<std::vector<NpcNameRecord>, Data::DataError>
+LoadNpcNames(std::span<const std::byte> file);
 } // namespace Client::Tables

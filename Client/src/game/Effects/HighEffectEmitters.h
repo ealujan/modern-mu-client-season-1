@@ -1,6 +1,7 @@
 #pragma once
 
 #include "Core/Expected.h"
+#include "GameApi.h"
 #include "Particles/ParticleOwner.h"
 
 #include <glm/ext/vector_float3.hpp>
@@ -34,11 +35,10 @@ struct HighEffectStepContext;
 // 0x530860(type, point, point2, angles, subtype, owner, scale, key, 0, 0, −1): the joint, with the requester's address
 // before the error of a joint MuRet lacks (CL11's joint batch) and "(CL11)" after it. The key is −1 except in those
 // that pass another (the 0x125, 0x51ce91 and 0x52777f, with 0).
-[[nodiscard]] Core::Expected<void, std::string> CreateHighJoint(Kernel::WorldState& world, Crt::CrtRandom& random,
-                                                                std::int32_t type, glm::vec3 first, glm::vec3 second,
-                                                                glm::vec3 angles, std::int32_t subtype,
-                                                                Effects::ModelEffect* owner, float scale,
-                                                                std::uint32_t address, std::int32_t key = -1);
+[[nodiscard]] GAME_API Core::Expected<void, std::string>
+CreateHighJoint(Kernel::WorldState& world, Crt::CrtRandom& random, std::int32_t type, glm::vec3 first, glm::vec3 second,
+                glm::vec3 angles, std::int32_t subtype, Effects::ModelEffect* owner, float scale, std::uint32_t address,
+                std::int32_t key = -1);
 
 // 0x53fe70 for a particle, with the pool's error as text and the requester's address. With the pool full, nullopt and
 // without rand(). With `owner`, the owner (+0x40) that the requester pushes.

@@ -15,7 +15,7 @@ TEST(SiegeGateEffectsTest, EveryGateUsesTheTwoTickConstructorAndOnlyTheCommonSte
         auto effects = std::make_unique<Client::Effects::ModelEffects>();
         Client::Particles::Particles particles;
         Client::Crt::CrtRandom random(1);
-        const auto created = Client::CastleSiege::CreateCastleGateEffect({.type = type, .subtype = 1}, *effects);
+        const auto created = Client::Effects::CreateCastleGateEffect({.type = type, .subtype = 1}, *effects);
         ASSERT_TRUE(created.HasValue());
         ASSERT_TRUE(created.Value().has_value());
         auto& effect = effects->Effects()[*created.Value()];

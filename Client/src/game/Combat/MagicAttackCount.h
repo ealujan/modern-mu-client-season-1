@@ -1,6 +1,7 @@
 #pragma once
 
 #include "Core/Expected.h"
+#include "GameApi.h"
 #include "Kernel/PlayerKey.h"
 #include "Protocol/Actors/Viewport.h"
 
@@ -24,7 +25,7 @@ namespace Client::Combat
 // and, if the key is the player's (`player`, [0x57678bc]), the own record's life (+0x22) drops by +0x384 down to 0
 // (opened and closed through the table: 3848 rand() when it closes). Without the striker's model loaded or with a hit
 // that cuts, it cuts with the address.
-[[nodiscard]] Core::Expected<void, std::string> ApplyMagicAttackCount(const Protocol::Actors::MagicAttackCount& attack,
-                                                                      Kernel::PlayerKey player,
-                                                                      const Kernel::WorldEntryResources& resources);
+[[nodiscard]] GAME_API Core::Expected<void, std::string>
+ApplyMagicAttackCount(const Protocol::Actors::MagicAttackCount& attack, Kernel::PlayerKey player,
+                      const Kernel::WorldEntryResources& resources);
 } // namespace Client::Combat

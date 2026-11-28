@@ -28,7 +28,7 @@
 #include <string>
 #include <string_view>
 
-namespace Client::Messenger
+namespace Client::Ui
 {
 namespace
 {
@@ -507,4 +507,4 @@ Core::Expected<void, std::string> DrawTheAddFriendBox(Ui::OldWindowManager& mana
     context.sprites.SetBlend(Render::BlendMode::Opaque);
     return {};
 }
-} // namespace Client::Messenger
+} // namespace Client::Ui

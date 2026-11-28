@@ -1,6 +1,7 @@
 #pragma once
 
 #include "Core/Expected.h"
+#include "GameApi.h"
 #include "Skills/HeroSkills.h"
 
 #include <string>
@@ -26,6 +27,6 @@ namespace Client::Skills
 //   target's key through 0x558eb0 (the original's 0xffff with −1 never arrives: it already cut); 0x4f5290(p1) and the
 //   D3.
 // - The others, nothing.
-[[nodiscard]] Core::Expected<void, std::string>
+[[nodiscard]] GAME_API Core::Expected<void, std::string>
 UseTheSkillOnItsTarget(Kernel::ActorState& user, Kernel::ActorState& turned, const HeroSkillContext& context);
 } // namespace Client::Skills

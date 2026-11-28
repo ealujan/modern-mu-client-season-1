@@ -1,6 +1,7 @@
 #pragma once
 
 #include "Core/Expected.h"
+#include "GameApi.h"
 #include "Movement/HeroMovementHooks.h"
 #include "Ui/OldWindows.h"
 #include "Ui/PanelRegistry.h"
@@ -24,7 +25,7 @@ struct HeroMovementContext;
 // whoever builds a movement context can own one.
 namespace Client::Session
 {
-class HeroMovementHooks final : public Movement::IHeroMovementHooks
+class GAME_API HeroMovementHooks final : public Movement::IHeroMovementHooks
 {
 public:
     [[nodiscard]] bool CameraTourRunning(const Kernel::WorldRuntime& runtime) const override;

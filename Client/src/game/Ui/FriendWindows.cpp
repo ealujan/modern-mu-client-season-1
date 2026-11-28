@@ -26,7 +26,7 @@
 #include <string_view>
 #include <utility>
 
-namespace Client::Messenger
+namespace Client::Ui
 {
 namespace
 {
@@ -723,7 +723,7 @@ Core::Expected<void, std::string> PlaceTheTabForTheDraw(Ui::OldWindowManager& ma
 }
 } // namespace
 
-} // namespace Client::Messenger
+} // namespace Client::Ui
 
 namespace Client::Ui::Steps
 {
@@ -736,15 +736,14 @@ void FocusTheEdit(OldWindowManager& manager, OldEdit& edit, const OldWindowGloba
     globals.focusedList = edit.base.id;
 }
 
-std::int32_t HoverAFriendRow(OldWindowManager& manager, OldList& list, std::deque<Messenger::FriendEntry>& friends,
+std::int32_t HoverAFriendRow(OldWindowManager& manager, OldList& list, std::deque<Ui::FriendEntry>& friends,
                              std::int32_t row, std::size_t at, const OldWindowGlobals& globals,
                              const OldWindowStepView& view)
 {
     const std::size_t size = friends.size();
     const auto width =
         static_cast<std::int32_t>(static_cast<double>(list.base.width) - static_cast<double>(list.thumbWidth) + 1.0);
-    if (!MouseIn(view, list.base.x, ListRowY(list, size, row) - Messenger::RowLift, width, Messenger::RowHeight,
-                 Messenger::TopLeftRect))
+    if (!MouseIn(view, list.base.x, ListRowY(list, size, row) - Ui::RowLift, width, Ui::RowHeight, Ui::TopLeftRect))
         return 1;
     // [+0xb4] is the chosen one that the vtable + 0x58 left: inc, and 1.
     const auto toggle = [](std::int32_t& selected) { selected = (selected + 1) % 2; };
@@ -765,7 +764,7 @@ std::int32_t HoverAFriendRow(OldWindowManager& manager, OldList& list, std::dequ
         toggle(friends[at].selected);
         globals.rightClick = false;
         if (view.whisperTo)
-            view.whisperTo(Messenger::FriendName(friends[at].name));
+            view.whisperTo(Ui::FriendName(friends[at].name));
     }
     return 1;
 }
@@ -784,15 +783,15 @@ Core::Expected<void, std::string> HandleTheFriendsMessage(OldWindowManager& mana
     switch (window.kind)
     {
     case OldWindowKind::FriendsWindow:
-        return Messenger::HandleTheFriendsWindowMessage(manager, window, globals, view);
+        return Ui::HandleTheFriendsWindowMessage(manager, window, globals, view);
     case OldWindowKind::FriendTab:
-        return Messenger::HandleTheFriendTabMessage(manager, window, globals, view);
+        return Ui::HandleTheFriendTabMessage(manager, window, globals, view);
     case OldWindowKind::WindowsTab:
-        return Messenger::HandleTheWindowsTabMessage(manager, window, globals, view);
+        return Ui::HandleTheWindowsTabMessage(manager, window, globals, view);
     case OldWindowKind::LettersTab:
         return HandleTheLettersTabMessage(manager, window, globals, view);
     case OldWindowKind::AddFriendBox:
-        return Messenger::HandleTheAddBoxMessage(manager, window, globals);
+        return Ui::HandleTheAddBoxMessage(manager, window, globals);
     default:
         return {};
     }
@@ -808,15 +807,14 @@ Core::Expected<void, std::string> StepTheFriendsChildren(OldWindowManager& manag
         // 0x4a2f70: the tab on view, if it is not dragged or resized; then F closes it.
         const std::int32_t current = window.friends.currentTab;
         if (window.base.state != DraggedWindow && window.base.state != ResizedWindow && current >= 0 &&
-            current < static_cast<std::int32_t>(Messenger::FriendsTabCount))
+            current < static_cast<std::int32_t>(Ui::FriendsTabCount))
         {
             if (auto stepped =
                     StepTheWindow(manager, window.tabs[static_cast<std::size_t>(current)], arg, globals, view);
                 !stepped.HasValue())
                 return stepped;
         }
-        if (!view.chatOpen && LastOldWindow(manager) == window.base.id && view.keyEdge &&
-            view.keyEdge(Messenger::FriendsKey))
+        if (!view.chatOpen && LastOldWindow(manager) == window.base.id && view.keyEdge && view.keyEdge(Ui::FriendsKey))
         {
             const OldWindow* self = FindTheOldWindow(manager, window.base.id);
             if (self != nullptr && self->base.state == ShownWindow)
@@ -827,13 +825,13 @@ Core::Expected<void, std::string> StepTheFriendsChildren(OldWindowManager& manag
     case OldWindowKind::FriendTab:
     case OldWindowKind::WindowsTab:
         // 0x49dc90 and 0x49eb20.
-        Messenger::StepTheList(manager, window, arg, globals, view);
+        Ui::StepTheList(manager, window, arg, globals, view);
         for (OldButton& button : window.tab.buttons)
             StepTheButton(manager, button, arg, globals, view);
         return {};
     case OldWindowKind::LettersTab:
         // 0x4a2010.
-        Messenger::StepTheList(manager, window, arg, globals, view);
+        Ui::StepTheList(manager, window, arg, globals, view);
         for (OldButton& button : window.tab.buttons)
             StepTheButton(manager, button, arg, globals, view);
         return {};
@@ -852,10 +850,10 @@ Core::Expected<void, std::string> AfterTheFriendsMove(OldWindowManager& manager,
                                                       const OldWindowGlobals& globals, const OldWindowStepView& view)
 {
     if (window.kind == OldWindowKind::FriendsWindow)
-        return Messenger::AfterTheFriendsWindowMove(manager, window, globals, view);
+        return Ui::AfterTheFriendsWindowMove(manager, window, globals, view);
     // 0x49eb50 and 0x4a38e0 do nothing; 0x4a2070, in Messenger/LetterWindows.
     if (window.kind == OldWindowKind::FriendTab)
-        Messenger::AfterTheFriendTabMove(manager, window, globals, view);
+        Ui::AfterTheFriendTabMove(manager, window, globals, view);
     if (window.kind == OldWindowKind::LettersTab)
         AfterTheLettersTabMove(manager, window, globals, view);
     return {};
@@ -870,8 +868,8 @@ Core::Expected<void, std::string> SettleTheFriendsKinds(OldWindowManager& manage
     {
         // 0x4a23c0: the 8 and the 9 to the three (+0xb8, +0x4d0 and +0x738), their vtable + 0x30 and the friend list to
         // 0x5762ec0.
-        constexpr std::array<std::size_t, Messenger::FriendsTabCount> Order{
-            Messenger::FriendTabNumber, Messenger::WindowsTabNumber, Messenger::LettersTabNumber};
+        constexpr std::array<std::size_t, Ui::FriendsTabCount> Order{Ui::FriendTabNumber, Ui::WindowsTabNumber,
+                                                                     Ui::LettersTabNumber};
         for (const std::int32_t type : {PlaceMessage, SizeMessage})
         {
             for (const std::size_t at : Order)
@@ -885,19 +883,19 @@ Core::Expected<void, std::string> SettleTheFriendsKinds(OldWindowManager& manage
             if (auto settled = SettleTheFriendsKinds(manager, window.tabs[at], globals, view); !settled.HasValue())
                 return settled;
         }
-        globals.focusedList = window.tabs[Messenger::FriendTabNumber].tab.list.base.id;
+        globals.focusedList = window.tabs[Ui::FriendTabNumber].tab.list.base.id;
         return {};
     }
     case OldWindowKind::FriendTab:
     case OldWindowKind::WindowsTab:
     case OldWindowKind::LettersTab:
-        Messenger::SettleTheTab(manager, window);
+        Ui::SettleTheTab(manager, window);
         return {};
     case OldWindowKind::AddFriendBox:
         // 0x4a3700: the buttons and the EDIT, the focus to the EDIT and +0x9c at 1.
         for (OldButton& button : window.add.buttons)
             PostAndSettle(manager, button, PlaceMessage);
-        Messenger::PostToTheEdit(manager, window.add.edit, PlaceMessage);
+        Ui::PostToTheEdit(manager, window.add.edit, PlaceMessage);
         Steps::FocusTheEdit(manager, window.add.edit, globals);
         window.frame.editField = 1;
         return {};
@@ -912,68 +910,65 @@ Core::Expected<OldWindow, std::string> MakeTheFriendsWindow(OldWindowManager& ma
 {
     OldWindow window = MakeTheFrame(manager);
     window.kind = OldWindowKind::FriendsWindow;
-    window.tabs.resize(Messenger::FriendsTabCount);
+    window.tabs.resize(Ui::FriendsTabCount);
     // The fields in order: +0xb8 (friends, 0x48fa60), +0x4d0 (windows, 0x48fc80) and +0x738 (letters, 0x48fd90; its
     // list and its buttons are from milestone 10). Each over the frame (0x491ca0) with the tabs' vtable (0x6b9e80), its
     // list (0x460970, 0x462010 or 0x463190) and its buttons (0x45ad80).
-    window.tabs[Messenger::FriendTabNumber] = Messenger::MakeTheTab(manager, OldWindowKind::FriendTab, 4);
-    window.tabs[Messenger::WindowsTabNumber] = Messenger::MakeTheTab(manager, OldWindowKind::WindowsTab, 1);
-    window.tabs[Messenger::LettersTabNumber] = Messenger::MakeTheTab(manager, OldWindowKind::LettersTab, 4);
+    window.tabs[Ui::FriendTabNumber] = Ui::MakeTheTab(manager, OldWindowKind::FriendTab, 4);
+    window.tabs[Ui::WindowsTabNumber] = Ui::MakeTheTab(manager, OldWindowKind::WindowsTab, 1);
+    window.tabs[Ui::LettersTabNumber] = Ui::MakeTheTab(manager, OldWindowKind::LettersTab, 4);
     // 0x460970: the two column widths.
-    OldList& friendList = window.tabs[Messenger::FriendTabNumber].tab.list;
+    OldList& friendList = window.tabs[Ui::FriendTabNumber].tab.list;
     friendList.nameWidth =
-        Render::Text::DesignX(measure.measure.Measure(measure.dcFont, Messenger::WidestName).width, measure.screen) +
-        Messenger::ColumnMargin;
+        Render::Text::DesignX(measure.measure.Measure(measure.dcFont, Ui::WidestName).width, measure.screen) +
+        Ui::ColumnMargin;
     friendList.placeWidth =
-        Render::Text::DesignX(measure.measure.Measure(measure.dcFont, texts.At(Messenger::PlaceText)).width,
-                              measure.screen) +
-        Messenger::ColumnMargin;
+        Render::Text::DesignX(measure.measure.Measure(measure.dcFont, texts.At(Ui::PlaceText)).width, measure.screen) +
+        Ui::ColumnMargin;
     // 0x463190: +0x130 (the mark column's width) at 0x19 and +0x134..+0x13c, the widths of texts 1028, 1029 and 1030
     // like those of 0x460970.
-    OldList& letterList = window.tabs[Messenger::LettersTabNumber].tab.list;
-    letterList.headers = Messenger::LetterListHeaders;
-    for (const auto& [width, text] : {std::pair{&letterList.nameWidth, Messenger::SenderColumnText},
-                                      std::pair{&letterList.placeWidth, Messenger::DateColumnText},
-                                      std::pair{&letterList.subjectWidth, Messenger::SubjectColumnText}})
+    OldList& letterList = window.tabs[Ui::LettersTabNumber].tab.list;
+    letterList.headers = Ui::LetterListHeaders;
+    for (const auto& [width, text] :
+         {std::pair{&letterList.nameWidth, Ui::SenderColumnText}, std::pair{&letterList.placeWidth, Ui::DateColumnText},
+          std::pair{&letterList.subjectWidth, Ui::SubjectColumnText}})
         *width = Render::Text::DesignX(measure.measure.Measure(measure.dcFont, texts.At(text)).width, measure.screen) +
-                 Messenger::ColumnMargin;
+                 Ui::ColumnMargin;
     // 0x4a2280.
     OldWindowBase& base = window.base;
     window.frame.title = std::string(request.data);
     base.parent = request.aux;
-    base.x = Messenger::FriendsPlace;
-    base.y = Messenger::FriendsPlace;
-    base.width = Messenger::FriendsWidth;
-    base.height = Messenger::FriendsHeight;
+    base.x = Ui::FriendsPlace;
+    base.y = Ui::FriendsPlace;
+    base.width = Ui::FriendsWidth;
+    base.height = Ui::FriendsHeight;
     window.frame.maxWidth = 0;
     window.frame.maxHeight = 0;
-    window.frame.minWidth = Messenger::FriendsWidth;
-    window.frame.minHeight = Messenger::FriendsMinHeight;
-    Messenger::InitTheTab(
-        window.tabs[Messenger::FriendTabNumber], texts.At(Messenger::FriendTabText), base.id,
-        {Messenger::AddButtonText, Messenger::DeleteButtonText, Messenger::ChatButtonText, Messenger::WriteButtonText},
-        texts);
-    window.tabs[Messenger::FriendTabNumber].tab.list.headers = 1;
+    window.frame.minWidth = Ui::FriendsWidth;
+    window.frame.minHeight = Ui::FriendsMinHeight;
+    Ui::InitTheTab(window.tabs[Ui::FriendTabNumber], texts.At(Ui::FriendTabText), base.id,
+                   {Ui::AddButtonText, Ui::DeleteButtonText, Ui::ChatButtonText, Ui::WriteButtonText}, texts);
+    window.tabs[Ui::FriendTabNumber].tab.list.headers = 1;
     // 0x49ddd0 from 0x49c8b0: the list with the model.
-    Messenger::RefreshTheTab(manager, window.tabs[Messenger::FriendTabNumber]);
-    Messenger::InitTheTab(window.tabs[Messenger::WindowsTabNumber], texts.At(Messenger::WindowsTabText), base.id,
-                          {Messenger::WindowsButtonText, 0, 0, 0}, texts);
+    Ui::RefreshTheTab(manager, window.tabs[Ui::FriendTabNumber]);
+    Ui::InitTheTab(window.tabs[Ui::WindowsTabNumber], texts.At(Ui::WindowsTabText), base.id,
+                   {Ui::WindowsButtonText, 0, 0, 0}, texts);
     // 0x4a06b0: 0x4a0960 copies the model's letters. The buttons, like the friends tab's (*inferred*).
-    Messenger::InitTheTab(window.tabs[Messenger::LettersTabNumber], texts.At(Messenger::LettersTabText), base.id,
-                          {Messenger::WriteButtonText, Messenger::SecondLetterButtonText,
-                           Messenger::ThirdLetterButtonText, Messenger::FourthLetterButtonText},
-                          texts);
-    RefreshTheLetters(manager, window.tabs[Messenger::LettersTabNumber]);
+    Ui::InitTheTab(
+        window.tabs[Ui::LettersTabNumber], texts.At(Ui::LettersTabText), base.id,
+        {Ui::WriteButtonText, Ui::SecondLetterButtonText, Ui::ThirdLetterButtonText, Ui::FourthLetterButtonText},
+        texts);
+    RefreshTheLetters(manager, window.tabs[Ui::LettersTabNumber]);
     for (OldWindow& tab : window.tabs)
     {
         // 0x4908d0: to the second map.
         manager.tabs.try_emplace(tab.base.id, OldTabReference{base.id, window.allocationId});
         tab.base.placeMode = 0;
         tab.base.placeX = 0;
-        tab.base.placeY = Messenger::TabTop;
+        tab.base.placeY = Ui::TabTop;
         tab.base.sizeMode = 3;
         tab.base.sizeX = 0;
-        tab.base.sizeY = Messenger::TabHeightCut;
+        tab.base.sizeY = Ui::TabHeightCut;
     }
     return window;
 }
@@ -991,26 +986,26 @@ OldWindow MakeTheAddFriendBox(OldWindowManager& manager, const OldWindowRequest&
     box.frame.title = std::string(request.data);
     base.parent = 0;
     box.add.owner = request.aux;
-    base.x = Messenger::AddBoxPlace;
-    base.y = Messenger::AddBoxPlace;
-    base.width = Messenger::AddBoxWidth;
-    base.height = Messenger::AddBoxHeight;
-    box.frame.minWidth = Messenger::AddBoxWidth;
-    box.frame.minHeight = Messenger::AddBoxHeight;
+    base.x = Ui::AddBoxPlace;
+    base.y = Ui::AddBoxPlace;
+    base.width = Ui::AddBoxWidth;
+    base.height = Ui::AddBoxHeight;
+    box.frame.minWidth = Ui::AddBoxWidth;
+    box.frame.minHeight = Ui::AddBoxHeight;
     box.frame.maxWidth = 0;
     box.frame.maxHeight = 0;
-    base.flags = Messenger::AddBoxFlags;
+    base.flags = Ui::AddBoxFlags;
     OldEdit& edit = box.add.edit;
-    edit.base.width = Messenger::EditWidth;
-    edit.base.height = Messenger::EditHeight;
+    edit.base.width = Ui::EditWidth;
+    edit.base.height = Ui::EditHeight;
     edit.base.parent = base.id;
-    edit.filter = Messenger::AddNameFilter;
+    edit.filter = Ui::AddNameFilter;
     // 0x4a3645 and 0x4a365e: the normal font (+0x34 with 0x5763554) and the background at 0 (+0x44(0, 0, 0, 0)):
     // transparent.
     edit.backgroundColor = 0;
     edit.base.placeMode = 0;
-    edit.base.placeX = Messenger::EditX;
-    edit.base.placeY = Messenger::EditY;
+    edit.base.placeX = Ui::EditX;
+    edit.base.placeY = Ui::EditY;
     edit.base.state = ShownWindow;
     const auto setUp = [&base, &texts](OldButton& button, std::int32_t command, std::size_t label, std::int32_t x)
     {
@@ -1019,22 +1014,22 @@ OldWindow MakeTheAddFriendBox(OldWindowManager& manager, const OldWindowRequest&
         button.base.parent = base.id;
         button.base.placeMode = 0;
         button.base.placeX = x;
-        button.base.placeY = Messenger::AddBoxButtonY;
-        button.base.width = Messenger::AddBoxButtonWidth;
-        button.base.height = Messenger::AddBoxButtonHeight;
+        button.base.placeY = Ui::AddBoxButtonY;
+        button.base.width = Ui::AddBoxButtonWidth;
+        button.base.height = Ui::AddBoxButtonHeight;
     };
-    setUp(box.add.buttons[0], Messenger::FirstCommand, Messenger::ConfirmText, Messenger::ConfirmX);
-    setUp(box.add.buttons[1], Messenger::SecondCommand, Messenger::CancelText, Messenger::CancelX);
+    setUp(box.add.buttons[0], Ui::FirstCommand, Ui::ConfirmText, Ui::ConfirmX);
+    setUp(box.add.buttons[1], Ui::SecondCommand, Ui::CancelText, Ui::CancelX);
     return box;
 }
 
 void AddTheWindowRow(OldWindowManager& manager, std::int32_t id, std::string_view title)
 {
-    OldWindow* friends = Messenger::FriendsWindowOf(manager);
+    OldWindow* friends = Ui::FriendsWindowOf(manager);
     if (friends == nullptr)
         return;
     // 0x4624b0, the list's vtable + 0x94: at the front, with the title at 0x40.
-    OldWindow& tab = friends->tabs[Messenger::WindowsTabNumber];
+    OldWindow& tab = friends->tabs[Ui::WindowsTabNumber];
     OldList& list = tab.tab.list;
     std::deque<WindowRow>& rows = tab.tab.windows;
     const std::size_t end = title.find('\0');
@@ -1053,11 +1048,11 @@ void AddTheWindowRow(OldWindowManager& manager, std::int32_t id, std::string_vie
 
 void ForgetTheWindowRow(OldWindowManager& manager, std::int32_t id)
 {
-    OldWindow* friends = Messenger::FriendsWindowOf(manager);
+    OldWindow* friends = Ui::FriendsWindowOf(manager);
     if (friends == nullptr)
         return;
     // 0x462c70, the vtable + 0x98: the first with the id; then the vtable + 0x34 with 0.
-    OldWindow& tab = friends->tabs[Messenger::WindowsTabNumber];
+    OldWindow& tab = friends->tabs[Ui::WindowsTabNumber];
     std::deque<WindowRow>& rows = tab.tab.windows;
     if (const auto found = std::ranges::find(rows, id, &WindowRow::id); found != rows.end())
         rows.erase(found);
@@ -1066,12 +1061,12 @@ void ForgetTheWindowRow(OldWindowManager& manager, std::int32_t id)
 
 void FillTheWindowsTab(OldWindowManager& manager)
 {
-    OldWindow* friends = Messenger::FriendsWindowOf(manager);
+    OldWindow* friends = Ui::FriendsWindowOf(manager);
     if (friends == nullptr)
         return;
     // The list's vtable + 0x2c (0x47d320): empties it, marks every row at 0 (+0x48, 0x47da60: without rows, nothing),
     // chooses 0 (+0x58, 0x47de10, like 0x47aef0) and puts the scroll (+0x100) back to 0.
-    OldTabPart& tab = friends->tabs[Messenger::WindowsTabNumber].tab;
+    OldTabPart& tab = friends->tabs[Ui::WindowsTabNumber].tab;
     tab.windows.clear();
     SelectInTheList(tab.list, 0, 0);
     tab.list.scroll = 0;
@@ -1096,7 +1091,7 @@ void SaveTheFriendsPlace(OldWindowManager& manager, const OldWindow& window)
 }
 } // namespace Client::Ui::Steps
 
-namespace Client::Messenger
+namespace Client::Ui
 {
 
 Core::Expected<bool, std::string> OpenTheFriendsWindow(Ui::OldWindowManager& manager, std::int32_t x, std::int32_t y,
@@ -1245,4 +1240,4 @@ Core::Expected<void, std::string> SettleTheFriendsForTheDraw(Ui::OldWindowManage
         PostToTheList(manager, tab, Ui::SizeMessage);
     return {};
 }
-} // namespace Client::Messenger
+} // namespace Client::Ui

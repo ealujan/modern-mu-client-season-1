@@ -1,6 +1,7 @@
 #pragma once
 
 #include "Core/Expected.h"
+#include "GameApi.h"
 #include "Input/InputState.h"
 #include "Assets/GameModels.h"
 #include "Scenes/IScene.h"
@@ -20,7 +21,7 @@ namespace Client::Scenes
 // The total of 0x640580(actual, 10): the bar goes from 0 to 10.
 inline constexpr int LoadingAdvances = 10;
 
-class LoadingScene final : public IScene
+class GAME_API LoadingScene final : public IScene
 {
 public:
     // `models` must outlive the scene; with nullptr, the loading reads no models (the CL5 tests).

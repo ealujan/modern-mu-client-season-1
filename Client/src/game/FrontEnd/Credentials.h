@@ -1,6 +1,7 @@
 #pragma once
 
 #include "Core/Expected.h"
+#include "GameApi.h"
 #include "Protocol/Session/Login.h"
 
 #include <cstddef>
@@ -19,7 +20,7 @@
 // Sin operator<<: no se imprimen nunca, ni al log. El PrintTo de los tests
 // (tests/support/AppPrinters.h) escribe el largo de cada campo y no el texto; sin él, GoogleTest
 // vuelca los bytes del struct, y con SSO la clave va ahí.
-namespace Client::App
+namespace Client::FrontEnd
 {
 struct Credentials
 {
@@ -41,9 +42,9 @@ using EnvironmentLookup = std::function<std::optional<std::string>(std::string_v
 
 // La variable de entorno `name` del proceso, o std::nullopt si no está
 // (Core::ReadEnvironmentVariable).
-[[nodiscard]] std::optional<std::string> SystemEnvironment(std::string_view name);
+[[nodiscard]] GAME_API std::optional<std::string> SystemEnvironment(std::string_view name);
 
 // La cuenta y la clave de AccountVariable y PasswordVariable. El error nombra cada variable que
 // falta, que está vacía o que pasa de MaxCredentialBytes, y nunca trae su valor.
-[[nodiscard]] Core::Expected<Credentials, std::string> ReadCredentials(const EnvironmentLookup& lookup);
-} // namespace Client::App
+[[nodiscard]] GAME_API Core::Expected<Credentials, std::string> ReadCredentials(const EnvironmentLookup& lookup);
+} // namespace Client::FrontEnd

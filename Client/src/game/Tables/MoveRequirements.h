@@ -2,6 +2,7 @@
 
 #include "Core/Expected.h"
 #include "Data/DataError.h"
+#include "GameApi.h"
 
 #include <array>
 #include <cstddef>
@@ -45,6 +46,6 @@ struct MoveRequirement
 // int 0x448440 zeroed); with 0 or less, none. FileTooShort if a counted record is missing (the original would fill it
 // with what the new block had); InvalidData if a name does not end before its record's end (strlen would go past the
 // block). The excess is ignored.
-[[nodiscard]] Core::Expected<std::vector<MoveRequirement>, Data::DataError>
+[[nodiscard]] GAME_API Core::Expected<std::vector<MoveRequirement>, Data::DataError>
 LoadMoveRequirements(std::span<const std::byte> file);
 } // namespace Client::Tables

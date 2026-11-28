@@ -1,6 +1,7 @@
 #pragma once
 
 #include "Core/Expected.h"
+#include "GameApi.h"
 
 #include <glm/ext/vector_float3.hpp>
 
@@ -94,13 +95,13 @@ struct VertexEffectTables
 // - 0x607, with the light at 1: rand() % 30 and with 0 the 0x607/2 particle of scale 1.
 // Another type or subtype does nothing. All the additions without an owner and with the key at −1 (the effects); with
 // the table full, none, and without their rand() calls. The rand() calls of 0x4ee770 come out the same.
-[[nodiscard]] Core::Expected<void, std::string>
+[[nodiscard]] GAME_API Core::Expected<void, std::string>
 EmitVertexEffectsOf(const Data::Models::Model& model, float modelScale, std::span<const Models::SkinnedMesh> meshes,
                     const VertexEffectCall& call, const VertexEffectTables& tables, Crt::CrtRandom& random);
 
 // EmitVertexEffectsOf with the model of `object` (without it, nothing), its scale and only the model effects' table and
 // hooks.
-[[nodiscard]] Core::Expected<void, std::string>
+[[nodiscard]] GAME_API Core::Expected<void, std::string>
 EmitVertexEffects(const Models::IModelLibrary& models, const DrawnObject& object,
                   std::span<const Models::SkinnedMesh> meshes, std::int32_t mesh, std::int32_t type,
                   std::int32_t subtype, Effects::ModelEffects& effects, const IEffectHooks* effectHooks,

@@ -1,6 +1,7 @@
 #pragma once
 
 #include "Core/Expected.h"
+#include "GameApi.h"
 #include "Tables/GateTable.h"
 #include "Movement/GateDecision.h"
 
@@ -38,5 +39,6 @@ struct GameGateContext
 // Applies the counter, pending and targets; the result keeps warnings for the future message area. It does not
 // decrement the counter: MoveHero already did. Destination 30/31 saves options and macros after the send and the
 // wait, before pending/targets.
-[[nodiscard]] Core::Expected<Movement::GateDecision, std::string> CheckGameGates(const GameGateContext& context);
+[[nodiscard]] GAME_API Core::Expected<Movement::GateDecision, std::string>
+CheckGameGates(const GameGateContext& context);
 } // namespace Client::Movement

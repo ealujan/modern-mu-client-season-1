@@ -1,5 +1,6 @@
 #pragma once
 
+#include "GameApi.h"
 #include "Tables/GateTable.h"
 #include "Tables/GateRecord.h"
 
@@ -13,7 +14,7 @@ struct GateCheckState;
 struct GateDecision;
 
 // At most one request per step. Keeps all earlier warnings in Gate.bmd order.
-[[nodiscard]] GateDecision GateCheck(const Tables::GateTable& table, const GateCheckState& state);
+[[nodiscard]] GAME_API GateDecision GateCheck(const Tables::GateTable& table, const GateCheckState& state);
 
 // The same decision for one record: the integrator interleaves logical accesses and their effects between gates
 // without copying 0x599ef0's equipment, level or message rules.

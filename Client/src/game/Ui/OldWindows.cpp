@@ -1349,7 +1349,7 @@ CreateTheOldWindow(OldWindowManager& manager, const OldWindowRequest& request, c
         // 0x48f810..0x48f847: the chats to the window list's +0xb4 (0x4a4990), vtable + 0x30 and, in case 1, the focus
         // to the EDIT.
         if (request.kind == ChatCase || request.kind == CalledChatCase)
-            Messenger::AddTheChatToTheList(manager, id);
+            Ui::AddTheChatToTheList(manager, id);
         if (globals == nullptr || view == nullptr)
             return Core::Unexpected(std::string("0x48ee60: el chat o una carta sin el paso de las ventanas"));
         if (auto settled = SettleTheWindow(manager, placed, *globals, *view); !settled.HasValue())

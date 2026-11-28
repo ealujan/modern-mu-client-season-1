@@ -2,6 +2,7 @@
 
 #include "Core/Expected.h"
 #include "Data/Textures/TextureSet.h"
+#include "GameApi.h"
 #include "Render/ITextureStore.h"
 #include "Render/TextureSlot.h"
 #include "Models/TextureMetadata.h"
@@ -25,7 +26,7 @@ struct TextureBufferSize
     int height = 1;
 };
 
-class SceneTextures
+class GAME_API SceneTextures
 {
 public:
     // `set` must outlive this: the TextureSets.h tables are constexpr.

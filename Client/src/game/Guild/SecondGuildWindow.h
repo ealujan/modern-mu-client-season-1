@@ -2,6 +2,7 @@
 
 #include "Core/Expected.h"
 #include "Core/PixelSize.h"
+#include "GameApi.h"
 #include "Guild/GuildPanels.h"
 #include "Ui/PanelRegistry.h"
 
@@ -65,7 +66,8 @@ struct SecondGuildStepContext
 // with their parent's id with 0x490b40, and window 2 is not in the manager, *inferred*); with the mouse over it
 // (0xbe × 0x5a) and another window under the mouse or grabbing it, nothing. Otherwise, the mouse over the 0xbe × 0x1b1
 // window turns 0x775857c on and the page takes its step.
-[[nodiscard]] Core::Expected<void, std::string> StepTheSecondGuildWindow(const SecondGuildStepContext& context);
+[[nodiscard]] GAME_API Core::Expected<void, std::string>
+StepTheSecondGuildWindow(const SecondGuildStepContext& context);
 
 // 0x657930 (0x657959): the step above in the registry, with what the UI step gives it. `context` is copied; what it
 // looks at (the world, the measurer, Text.bmd and the filters) must outlive the registry's context.
@@ -74,5 +76,5 @@ void LendTheSecondGuildStepTo(Ui::PanelContext& panels, const SecondGuildStepCon
 // 0x656e70: glColor3f(1, 1, 1), the window's background (0x104 and 0x105) without blending, blending, the title in
 // bold (0x554180 at (x + 0x23, y + 0xc) with a box of 120 · W / 640, colors 0xffdcdcdc on 0xff141414: 180, 1303, 1304
 // or 228 depending on the page) and the page's draw.
-[[nodiscard]] Core::Expected<void, std::string> DrawTheSecondGuildWindow(Ui::GameHudContext& context);
+[[nodiscard]] GAME_API Core::Expected<void, std::string> DrawTheSecondGuildWindow(Ui::GameHudContext& context);
 } // namespace Client::Guild

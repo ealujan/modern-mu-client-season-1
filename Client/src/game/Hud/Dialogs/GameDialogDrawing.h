@@ -1,6 +1,7 @@
 #pragma once
 
 #include "Core/Expected.h"
+#include "GameApi.h"
 
 #include <string>
 
@@ -51,5 +52,5 @@ namespace Client::Hud::Dialogs
 //     ChaosMix/JewelBundleList) and its OK and its cancel.
 // The rest stop with the wave that brings them, like their step. In a MuRet intermediate drawing, the bar's corner and
 // the click are not written. Without Text.bmd, or without one of its texts, it stops.
-[[nodiscard]] Core::Expected<void, std::string> DrawTheGameDialogs(Ui::GameHudContext& context);
+[[nodiscard]] GAME_API Core::Expected<void, std::string> DrawTheGameDialogs(Ui::GameHudContext& context);
 } // namespace Client::Hud::Dialogs

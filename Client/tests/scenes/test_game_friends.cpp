@@ -279,7 +279,7 @@ TEST_F(GameFriendsTest, TheListFillsTheModelSortedAndSaysTheLetters)
     ASSERT_TRUE(Open().HasValue());
     Manager().listReceived = 0;
     Manager().titleText = 1066;
-    Client::Messenger::AddAFriend(Manager().friendModel, "Viejo", 0, 1);
+    Client::Ui::AddAFriend(Manager().friendModel, "Viejo", 0, 1);
     const FriendList list{.letters = 2,
                           .maxLetters = 50,
                           .friends = {FriendRow{"Benteveo", 0xff}, FriendRow{"Zorzal", 3}, FriendRow{"Hornero", 3},
@@ -287,7 +287,7 @@ TEST_F(GameFriendsTest, TheListFillsTheModelSortedAndSaysTheLetters)
     const auto applied = Client::Messenger::ApplyFriendList(list, Context());
     ASSERT_TRUE(applied.HasValue()) << applied.Error();
     EXPECT_EQ(ModelNames(), (std::vector<std::string>{"Calandria", "Benteveo", "Zorzal", "Hornero"}));
-    EXPECT_EQ(Manager().friendModel.sortMode, Client::Messenger::ByStateSort);
+    EXPECT_EQ(Manager().friendModel.sortMode, Client::Ui::ByStateSort);
     const auto& tab = Manager().windows.at(Manager().friends).tabs[0];
     ASSERT_EQ(tab.tab.friends.size(), 4u);
     EXPECT_EQ(tab.tab.friends[0].name, "Calandria");

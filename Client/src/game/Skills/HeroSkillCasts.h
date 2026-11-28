@@ -1,6 +1,7 @@
 #pragma once
 
 #include "Core/Expected.h"
+#include "GameApi.h"
 #include "Protocol/Outgoing.h"
 #include "Skills/HeroSkills.h"
 
@@ -33,15 +34,16 @@ struct SkillCost
 
 // 0x551c70 with mana and stamina: opens the skill's entry, reads and closes it (60 rand() if its count returns to 0).
 // Without Skill.bmd, cuts with `where`.
-[[nodiscard]] Core::Expected<SkillCost, std::string> SkillCostOf(std::uint8_t skill, const HeroSkillContext& context,
-                                                                 std::string_view where);
+[[nodiscard]] GAME_API Core::Expected<SkillCost, std::string>
+SkillCostOf(std::uint8_t skill, const HeroSkillContext& context, std::string_view where);
 
 // The skills' no-mana path (0x559b29, 0x55a398, 0x56205f, 0x57d821, 0x58093e, 0x581b86 and 0x589920): with the own
 // record's mana (+0x24) below the skill's, 0x558110(3) looks for a mana potion (0x1c04 to 0x1c06) in the inventory, no
 // rand(). Without one, nothing: the caller continues on its "no" path. With one, 0x5af520 checks the windows, the
 // delay and the C1 26 uses it through H5's inventory; it changes no mana and consumes no item before the GS reply.
 // Capability errors carry `where`, the caller's address.
-[[nodiscard]] Core::Expected<void, std::string> UseAManaPotion(const HeroSkillContext& context, std::string_view where);
+[[nodiscard]] GAME_API Core::Expected<void, std::string> UseAManaPotion(const HeroSkillContext& context,
+                                                                        std::string_view where);
 
 // 0x5526f0(skill, c): the reach (+0x26 of Skill.bmd, with the entry's access), 2 more with `caster` on the 0x1c16.
 [[nodiscard]] Core::Expected<float, std::string> SkillRangeOf(std::uint8_t skill, const Kernel::ActorState& caster,
@@ -78,7 +80,7 @@ void SendTheSkillPacket(const HeroSkillContext& context, Protocol::Outgoing pack
 // +0x78 or c on the 0x1c16, the target's cell (moved by the heading in Blood Castle, with 0x3c, 0x39 and 0x2c or with
 // monsters 0x115, 0x11b, 0x116 and 0x120) and, if it is not a wall (4 or 8 in the attribute) or one of the weapon's
 // skills, the DF with that cell.
-[[nodiscard]] Core::Expected<void, std::string>
+[[nodiscard]] GAME_API Core::Expected<void, std::string>
 CastTheSkillAtTheTarget(Kernel::ActorState& caster, Kernel::ActorState& hero, const HeroSkillContext& context);
 
 // 0x559afc..0x55a2e5: the skills of 0x559890's list (0x31, 0x3c, 0x3d, 0x2c, 0x4a, and 0x2b, 0x2f and 0x39 with their

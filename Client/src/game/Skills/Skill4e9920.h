@@ -1,5 +1,7 @@
 #pragma once
 
+#include "GameApi.h"
+
 #include <cstdint>
 #include <optional>
 
@@ -11,6 +13,6 @@
 // (Math::OriginalFtolLow).
 namespace Client::Skills
 {
-[[nodiscard]] std::optional<std::uint8_t> RelativeTargetCell(float x, float y, std::int32_t targetX,
-                                                             std::int32_t targetY);
+[[nodiscard]] GAME_API std::optional<std::uint8_t> RelativeTargetCell(float x, float y, std::int32_t targetX,
+                                                                      std::int32_t targetY);
 } // namespace Client::Skills

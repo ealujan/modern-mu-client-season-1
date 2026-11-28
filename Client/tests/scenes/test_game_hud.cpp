@@ -1527,7 +1527,7 @@ TEST_F(GameHudTest, TheMainBarDrawsTheFriendAndLetterIcons)
         Client::Ui::OldWindowManager& windows = world.Runtime().oldWindows;
         windows.windowList.list.waiting.push_back(7);
         windows.windowList.list.newLetter = 1;
-        Client::Messenger::AddALetter(windows.letterModel, 3, "Tordo", "Asado", "2026/11/13", "21:30", 0);
+        Client::Ui::AddALetter(windows.letterModel, 3, "Tordo", "Asado", "2026/11/13", "21:30", 0);
         sprites.Begin(Screen640);
         const CrtRandom expected = Advanced(random, HudBaseDraws);
 

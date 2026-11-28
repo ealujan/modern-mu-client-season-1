@@ -2,6 +2,7 @@
 
 #include "Core/Expected.h"
 #include "Core/IClock.h"
+#include "GameApi.h"
 #include "Math/OriginalRotation.h"
 #include "Math/HalfLifeMath.h"
 #include "Actors/Drawing/ModelPoseCallbacks.h"
@@ -86,24 +87,26 @@ struct FloorItemDrawContext
 };
 
 // 0x548f40: life/speed decrease; it does not consume RNG or clear the rest of the record on dying.
-void StepDamage(std::span<Kernel::DamageNumberState> damage);
+GAME_API void StepDamage(std::span<Kernel::DamageNumberState> damage);
 
-[[nodiscard]] Core::Expected<void, std::string> DrawFloorItems(std::span<Kernel::FloorItemState> items,
-                                                               const FloorItemDrawContext& context);
+[[nodiscard]] GAME_API Core::Expected<void, std::string> DrawFloorItems(std::span<Kernel::FloorItemState> items,
+                                                                        const FloorItemDrawContext& context);
 
 [[nodiscard]] Core::Expected<void, std::string> DrawFloorItems(std::span<Kernel::FloorItemState> items,
                                                                const Terrain::SphereFrustum& frustum);
-[[nodiscard]] Core::Expected<void, std::string> DrawRibbons(Render::ModelBatch& batch,
-                                                            std::span<const Kernel::RibbonState> ribbons);
-[[nodiscard]] Core::Expected<void, std::string>
+[[nodiscard]] GAME_API Core::Expected<void, std::string> DrawRibbons(Render::ModelBatch& batch,
+                                                                     std::span<const Kernel::RibbonState> ribbons);
+[[nodiscard]] GAME_API Core::Expected<void, std::string>
 DrawDamage(Render::ModelBatch& batch, std::span<const Kernel::DamageNumberState> damage, std::uint8_t mode);
-[[nodiscard]] Core::Expected<void, std::string> DrawDamage(Render::ModelBatch& batch,
-                                                           std::span<const Kernel::DamageNumberState> damage,
-                                                           std::uint8_t mode, const Math::OriginalMatrix& view);
-[[nodiscard]] Core::Expected<void, std::string> DrawGameLeaves(Render::ModelBatch& batch, const Weather::Leaves& leaves,
-                                                               std::int32_t map, const Math::OriginalMatrix& view,
-                                                               std::int32_t weatherState = 0);
-[[nodiscard]] Core::Expected<void, std::string>
+[[nodiscard]] GAME_API Core::Expected<void, std::string> DrawDamage(Render::ModelBatch& batch,
+                                                                    std::span<const Kernel::DamageNumberState> damage,
+                                                                    std::uint8_t mode,
+                                                                    const Math::OriginalMatrix& view);
+[[nodiscard]] GAME_API Core::Expected<void, std::string> DrawGameLeaves(Render::ModelBatch& batch,
+                                                                        const Weather::Leaves& leaves, std::int32_t map,
+                                                                        const Math::OriginalMatrix& view,
+                                                                        std::int32_t weatherState = 0);
+[[nodiscard]] GAME_API Core::Expected<void, std::string>
 DrawGameModelEffects(Render::ModelBatch& batch, const Models::IModelLibrary& models,
                      std::span<Effects::ModelEffect> effects, const Terrain::SphereFrustum& frustum,
                      const Terrain::TerrainLighting* lighting, Core::Duration frameClock, float alpha,
@@ -134,7 +137,7 @@ struct ModelEffectDrawResources
     Particles::Particles* particles = nullptr;
     std::function<std::span<const Math::BoneTransform>()> posedBones{};
 };
-[[nodiscard]] Core::Expected<void, std::string>
+[[nodiscard]] GAME_API Core::Expected<void, std::string>
 DrawGameModelEffects(Render::ModelBatch& batch, const Models::IModelLibrary& models,
                      std::span<Effects::ModelEffect> effects, const Terrain::SphereFrustum& frustum,
                      const Terrain::TerrainLighting* lighting, Core::Duration frameClock, float alpha,

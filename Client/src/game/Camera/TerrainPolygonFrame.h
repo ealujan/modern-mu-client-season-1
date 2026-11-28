@@ -3,6 +3,7 @@
 #include "Core/Expected.h"
 #include "Camera/CameraState.h"
 #include "Camera/GameCamera.h"
+#include "GameApi.h"
 #include "Terrain/TerrainCulling.h"
 
 #include <string>
@@ -17,11 +18,11 @@ namespace Client::Camera
 // 0x5fb570 in one original frame: the effective level's transition with the requested level (0x7d3a0ec), the D
 // (0x7d36ba4) and target (0x6d5ee0) that frame's camera left, and `input`'s trapezoid. Leaves the level and the
 // trapezoid in `state`. On error it leaves nothing (ADR 0009) and the text names 0x5fb570.
-[[nodiscard]] Core::Expected<Terrain::TerrainPolygon, std::string>
+[[nodiscard]] GAME_API Core::Expected<Terrain::TerrainPolygon, std::string>
 StepTheTerrainPolygon(CameraState& state, const Terrain::TerrainPolygonInput& input, const Camera::GameCamera& camera);
 
 // A MuRet draw in between, not an original frame: `input`'s trapezoid with the current effective level, without the
 // transition and writing nothing.
-[[nodiscard]] Core::Expected<Terrain::TerrainPolygon, std::string>
+[[nodiscard]] GAME_API Core::Expected<Terrain::TerrainPolygon, std::string>
 TerrainPolygonBetweenFrames(const CameraState& state, const Terrain::TerrainPolygonInput& input);
 } // namespace Client::Camera

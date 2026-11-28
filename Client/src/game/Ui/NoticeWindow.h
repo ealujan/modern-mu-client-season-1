@@ -1,6 +1,7 @@
 #pragma once
 
 #include "Core/PixelSize.h"
+#include "GameApi.h"
 #include "Tables/TextTable.h"
 #include "Input/InputState.h"
 #include "Render/SpriteBatch.h"
@@ -31,7 +32,7 @@ struct NoticeLayout
 };
 
 // 0x6429b0: the 352 × 113 box at ((W − 352) / 2, (H − 113) / 2), and the 54 × 30 OK at (+149, +72), kind 2's.
-[[nodiscard]] NoticeLayout LayoutNotice(Core::PixelSize screen);
+[[nodiscard]] GAME_API NoticeLayout LayoutNotice(Core::PixelSize screen);
 
 // What the open notice has by its kind (0x642bf0), in pixels: the box, the 54 × 30 OK and cancel, and the 171 × 23
 // code box (delete_secret_number, slot 0x728).
@@ -43,7 +44,7 @@ struct NoticeControls
     std::optional<Rect> codeBox;
 };
 
-class NoticeWindow final : public NewUiWindow
+class GAME_API NoticeWindow final : public NewUiWindow
 {
 public:
     // `texts` may be nullptr (the box without text) and must live as long as the window.

@@ -5,6 +5,7 @@
 #include "Core/PixelSize.h"
 #include "Data/Models/Model.h"
 #include "Data/Models/ModelFiles.h"
+#include "GameApi.h"
 #include "Render/ITextureStore.h"
 #include "Models/IModelLibrary.h"
 #include "Models/MeshTraits.h"
@@ -59,7 +60,7 @@ inline constexpr Render::TextureSlot SelectionModelsFirstSlot{0x6f8};
 
 // The six models with their skeleton and each mesh's slot. The speed of actions 0 and 1 of
 // the NewFace is 0.3 (0x3e99999a, at the end of 0x61ca30).
-class SelectionModels final : public Models::IModelLibrary
+class GAME_API SelectionModels final : public Models::IModelLibrary
 {
 public:
     // Reads the six from `dataRoot` and gives them their textures following `gameSlots` (the load's
@@ -102,25 +103,26 @@ using CreatePreview = Kernel::ActorState;
                                                                Models::ClothWorld& cloth);
 
 // Presentation adapter without terrain; main uses RebuildPreview with the full constructor.
-void ChoosePreviewClass(CreatePreview& preview, std::uint8_t characterClass, const Models::IModelLibrary& models);
+GAME_API void ChoosePreviewClass(CreatePreview& preview, std::uint8_t characterClass,
+                                 const Models::IModelLibrary& models);
 
 // One step of 0x63e430: 0x4f9580 advances it (the action speed times 2 with the NewFace) and, if the
 // action ended, action 0. It also runs besides 0x508ea0 from the scene logic: with the window up it
 // advances twice, and with a notice, only from the scene.
-void StepPreview(CreatePreview& preview, const Models::IModelLibrary& models);
+GAME_API void StepPreview(CreatePreview& preview, const Models::IModelLibrary& models);
 
 // 0x63e460: the class's offset stays on the actor for each original frame. The camera reads
 // the position before that offset; the intermediate draws keep the last frame's.
 // The color is 4.8 per vertex (0x6002e0).
-[[nodiscard]] Actors::Drawing::DrawnObject DrawnPreview(CreatePreview& preview, const Models::IModelLibrary& models,
-                                                        float stepAlpha, int originalFrames = 1);
+[[nodiscard]] GAME_API Actors::Drawing::DrawnObject
+DrawnPreview(CreatePreview& preview, const Models::IModelLibrary& models, float stepAlpha, int originalFrames = 1);
 
 // 0x6338a0(object, (10, −500, 48), (−90, 0, 0)) with the fov at 10 (0x63e460) and the near and far of
 // scene 4. The position is the object's before its class's offset.
-[[nodiscard]] Render::Camera3D PreviewCamera();
+[[nodiscard]] GAME_API Render::Camera3D PreviewCamera();
 [[nodiscard]] Render::Camera3D PreviewCamera(const CreatePreview& preview);
 
 // 0x620db0(ftol(x / rx), ftol(y / ry), ftol(410 / rx), ftol(335 / ry)), with (x, y) the window box's
 // corner in pixels.
-[[nodiscard]] Render::ViewportRect PreviewViewport(const Ui::Rect& box, Core::PixelSize screen);
+[[nodiscard]] GAME_API Render::ViewportRect PreviewViewport(const Ui::Rect& box, Core::PixelSize screen);
 } // namespace Client::FrontEnd

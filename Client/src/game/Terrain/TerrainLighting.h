@@ -4,6 +4,7 @@
 #include "Data/Terrain/TerrainGrid.h"
 #include "Data/Terrain/TerrainHeights.h"
 #include "Data/Terrain/TerrainLight.h"
+#include "GameApi.h"
 
 #include <glm/ext/vector_float3.hpp>
 
@@ -37,27 +38,27 @@ struct TerrainLighting
 // The ASM's PC53/nearest profile and no FMA, as in the picking: the shade stays in 53 bits up to each product, and
 // only the product is stored as float. It does not set the original's CW.
 // `map` is the map number (SceneWorld's), not its folder's.
-[[nodiscard]] std::unique_ptr<TerrainLighting> ShadeTerrainLight(const Data::Terrain::TerrainLight& light,
-                                                                 const Data::Terrain::TerrainHeights& heights,
-                                                                 std::uint8_t map);
+[[nodiscard]] GAME_API std::unique_ptr<TerrainLighting> ShadeTerrainLight(const Data::Terrain::TerrainLight& light,
+                                                                          const Data::Terrain::TerrainHeights& heights,
+                                                                          std::uint8_t map);
 
 // 0x5f8c10 → 0x5f8e40: an 8 × 8 window, the center clamped to 4..252, new normals and shade 0.5 even on map 30.
-void ReshadeTerrainLightWindow(TerrainLighting& lighting, const Data::Terrain::TerrainLight& raw,
-                               const Data::Terrain::TerrainHeights& heights, std::int32_t centerX,
-                               std::int32_t centerY);
+GAME_API void ReshadeTerrainLightWindow(TerrainLighting& lighting, const Data::Terrain::TerrainLight& raw,
+                                        const Data::Terrain::TerrainHeights& heights, std::int32_t centerX,
+                                        std::int32_t centerY);
 
 // 0x5f8f40 with the world of `map`: reads TerrainHeight.OZB and TerrainLight.OZJ from its folder (Maps::WorldFolder)
 // in `dataRoot` and shades them with ShadeTerrainLight. A file that is missing or unreadable is an error that names
 // it.
-[[nodiscard]] Core::Expected<std::unique_ptr<TerrainLighting>, std::string>
+[[nodiscard]] GAME_API Core::Expected<std::unique_ptr<TerrainLighting>, std::string>
 LoadTerrainLighting(const std::filesystem::path& dataRoot, std::uint8_t map);
 
 // The first RGB block of 0x5fbf60: copies by bits the inclusive window up to lastX/lastY + 3, with both coordinates
 // wrapped to a byte. The destination's other cells stay intact. Source and destination must be disjoint tables or the
 // same table (a stable self-copy). The + 3 limits and the increment after the last index must fit in int32. It does
 // not include the second, scalar block of waves, or set the initial state or the cadence.
-void CopyTerrainLightWindow(const TerrainLighting& source, TerrainLighting& destination, std::int32_t firstX,
-                            std::int32_t lastX, std::int32_t firstY, std::int32_t lastY);
+GAME_API void CopyTerrainLightWindow(const TerrainLighting& source, TerrainLighting& destination, std::int32_t firstX,
+                                     std::int32_t lastX, std::int32_t firstY, std::int32_t lastY);
 
 // 0x5f9780: a radial sum in row, column, channel order, wrapping on both axes with a floor at +0; there is no ceiling
 // at 1. color may reference a cell of destination: it is read again for each channel. The truncated center only bounds
@@ -66,8 +67,8 @@ void CopyTerrainLightWindow(const TerrainLighting& source, TerrainLighting& dest
 // contraction; it does not claim the effective CW of every run of the original. Requires a positive radius, finite
 // coordinates whose product stored as float times 0.01 truncates to int32, center ± radius limits and a later increment
 // representable in int32, and finite colors and updates.
-void AddTerrainLight(TerrainLighting& destination, float worldX, float worldY,
-                     const Data::Terrain::TerrainLightColor& color, std::int32_t radius);
+GAME_API void AddTerrainLight(TerrainLighting& destination, float worldX, float worldY,
+                              const Data::Terrain::TerrainLightColor& color, std::int32_t radius);
 
 // 0x5f99e0, the core over an explicit, stable table: scales x/y by 0.01f and stores F32; converts both to a truncated
 // signed64 and keeps the signed low32, in X/Y order. A low32 outside [0, 254] is rejected with RGB +0; in the ordinary
@@ -77,5 +78,5 @@ void AddTerrainLight(TerrainLighting& destination, float worldX, float worldY,
 // traps or NaN payloads, and promises no equivalence for other PC/RC or its nested stack. Returns a value: it does not
 // model out3 aliasing the table or stack, or interference between channels. The original's global guards belong to the
 // binding; this API does not receive those globals.
-[[nodiscard]] glm::vec3 LightAt(const TerrainLighting& lighting, float x, float y);
+[[nodiscard]] GAME_API glm::vec3 LightAt(const TerrainLighting& lighting, float x, float y);
 } // namespace Client::Terrain

@@ -3,6 +3,7 @@
 #include "Core/Expected.h"
 #include "Core/LocalTime.h"
 #include "Core/PixelSize.h"
+#include "GameApi.h"
 #include "Render/Frame/IScreenReader.h"
 
 #include <cstdint>
@@ -79,16 +80,16 @@ struct ScreenshotFrameContext
 
 // 0x6381c7..0x638211: sprintf("Screen(%02d_%02d-%02d_%02d)-%04d.jpg") with the month, the day, the hour, the minute
 // and the counter.
-[[nodiscard]] std::string ScreenshotFileName(const Core::LocalTime& time, std::int32_t counter);
+[[nodiscard]] GAME_API std::string ScreenshotFileName(const Core::LocalTime& time, std::int32_t counter);
 
 // 0x638219..0x6382f7: sprintf with text 459 as the format and the name, and after it, with strcat, the wsprintfA of
 // " [%s / %s]" with the group's name and the hero's.
-[[nodiscard]] std::string ScreenshotMessage(std::string_view format, std::string_view fileName, std::string_view group,
-                                            std::string_view hero);
+[[nodiscard]] GAME_API std::string ScreenshotMessage(std::string_view format, std::string_view fileName,
+                                                     std::string_view group, std::string_view hero);
 
 // The screenshot between the step and the frame: the request, what the frame builds before drawing for after, and
 // the cut of a held frame with the screenshot requested.
-class Screenshots
+class GAME_API Screenshots
 {
 public:
     // With the globals at zero, as in the .bss; the tests can start with others.

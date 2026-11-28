@@ -2,6 +2,7 @@
 
 #include "Core/Expected.h"
 #include "Data/Terrain/TerrainHeights.h"
+#include "GameApi.h"
 #include "Render/ModelBatch.h"
 
 #include <glm/ext/vector_float3.hpp>
@@ -40,6 +41,6 @@ struct TerrainDecal
 // decal turned around (0.5, 0.5). Cells with x or y outside 0..254 are not drawn (0x5faec0). The arithmetic goes as in
 // the x87: in 53 bits, stored as float where the binary stores it. Fails with a slot outside the table or with an ftol
 // that does not give a 64-bit integer.
-[[nodiscard]] Core::Expected<void, std::string>
+[[nodiscard]] GAME_API Core::Expected<void, std::string>
 DrawTerrainDecal(Render::ModelBatch& batch, const Data::Terrain::TerrainHeights& heights, const TerrainDecal& decal);
 } // namespace Client::Terrain

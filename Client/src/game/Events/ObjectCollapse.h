@@ -1,6 +1,7 @@
 #pragma once
 
 #include "Core/Expected.h"
+#include "GameApi.h"
 
 #include <string>
 
@@ -54,20 +55,20 @@ struct ObjectCollapseContext
 
 // 0x5ff966..0x5ff997: the request holds with the map, the type and the count at 0 or more and the requested map equal
 // to the current one.
-[[nodiscard]] bool ObjectCollapseActive(const Kernel::WorldRuntime& runtime);
+[[nodiscard]] GAME_API bool ObjectCollapseActive(const Kernel::WorldRuntime& runtime);
 
 // 0x5ff910: the request to −1, −1, −1 and −1.0f.
 void ResetTheObjectCollapse(ObjectCollapse& collapse);
 
 // 0x606610..0x606618: the collapse count drops by one at the end of each object step, also from −1 (a 32-bit DEC,
 // which wraps around).
-void CountDownTheObjectCollapse(Kernel::WorldRuntime& runtime);
+GAME_API void CountDownTheObjectCollapse(Kernel::WorldRuntime& runtime);
 
 // 0x5ff960(object): without an active request, nothing. In maps 18 to 23, 0x405630 (the Chaos Castle steps by the area
 // of 0x6c634c, never going on); otherwise objects 9 and 10 with the count at 0 and those of the requested type (the
 // Blood Castle gate: the turn of +0x1c with the delay, sound 0x89 with the count at 20, the dust with +0x1c at exactly
 // 80 and the end with the count at 0, which removes attribute 8 from (13..15, 70..75) and clears the request). Stops
 // where MuRet lacks what the branch asks for, with what came before done.
-[[nodiscard]] Core::Expected<void, std::string> CollapseTheObject(Kernel::WorldObject& object,
-                                                                  const ObjectCollapseContext& context);
+[[nodiscard]] GAME_API Core::Expected<void, std::string> CollapseTheObject(Kernel::WorldObject& object,
+                                                                           const ObjectCollapseContext& context);
 } // namespace Client::Events

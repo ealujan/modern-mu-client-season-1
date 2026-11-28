@@ -1,6 +1,7 @@
 #pragma once
 
 #include "Core/Expected.h"
+#include "GameApi.h"
 #include "Terrain/TerrainHeight.h"
 
 #include <glm/ext/vector_float3.hpp>
@@ -60,5 +61,5 @@ struct GameLeafContext
 };
 
 // Keeps the executed prefix if a binding is missing; never goes on with skipped effects.
-[[nodiscard]] Core::Expected<void, std::string> StepGameLeaves(GameLeafContext& context);
+[[nodiscard]] GAME_API Core::Expected<void, std::string> StepGameLeaves(GameLeafContext& context);
 } // namespace Client::Weather

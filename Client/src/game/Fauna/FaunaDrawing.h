@@ -2,6 +2,7 @@
 
 #include "Core/Expected.h"
 #include "Core/IClock.h"
+#include "GameApi.h"
 
 #include <cstdint>
 #include <string>
@@ -53,6 +54,8 @@ struct FaunaDrawContext
     float fixedHeight = 1200;
     bool projectedCarry = false;
 };
-[[nodiscard]] Core::Expected<void, std::string> DrawGameBirds(Render::ModelBatch& batch, FaunaDrawContext& context);
-[[nodiscard]] Core::Expected<void, std::string> DrawGameFish(Render::ModelBatch& batch, FaunaDrawContext& context);
+[[nodiscard]] GAME_API Core::Expected<void, std::string> DrawGameBirds(Render::ModelBatch& batch,
+                                                                       FaunaDrawContext& context);
+[[nodiscard]] GAME_API Core::Expected<void, std::string> DrawGameFish(Render::ModelBatch& batch,
+                                                                      FaunaDrawContext& context);
 } // namespace Client::Fauna

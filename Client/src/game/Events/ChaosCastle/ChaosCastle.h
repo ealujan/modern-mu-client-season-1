@@ -1,6 +1,7 @@
 #pragma once
 
 #include "Core/Expected.h"
+#include "GameApi.h"
 
 #include <glm/ext/vector_float3.hpp>
 
@@ -70,8 +71,8 @@ struct ChaosCastleCellContext
 // light 1, scale 1.5 and no owner, and with rand() % 5 at 0 the shake at (rand() % 3 − 3) · 0.1f. With another area
 // or outside the rectangles, nothing more. It stops without the random source, the pool or the camera when it reads
 // them.
-[[nodiscard]] Core::Expected<void, std::string> StepChaosCastleCell(std::uint8_t x, std::uint8_t y,
-                                                                    const ChaosCastleCellContext& context);
+[[nodiscard]] GAME_API Core::Expected<void, std::string> StepChaosCastleCell(std::uint8_t x, std::uint8_t y,
+                                                                             const ChaosCastleCellContext& context);
 
 // What 0x405490 looks at in the hero (0x743a170) and the joint 0x6ee/9 it asks for (0x530860).
 struct ChaosCastlePreludeContext
@@ -89,16 +90,16 @@ struct ChaosCastlePreludeContext
 // zone and another rand() % 10 at 0, the joint 0x6ee/9 at (x + rand() % 800 − 400, y + rand() % 800 − 400, z − 150)
 // of the hero, with its angles, no owner and the scale rand() % 10 + 50. It returns the selector, which without the
 // first case stays at 0. It stops without the random source or without whoever creates the joint.
-[[nodiscard]] Core::Expected<std::int32_t, std::string>
+[[nodiscard]] GAME_API Core::Expected<std::int32_t, std::string>
 StepChaosCastlePrelude(std::int32_t count, const ChaosCastlePreludeContext& context);
 
 // 0x4055b0 for each seen object, after 0x604ab0: only the 3, which adds 1 to the count. With the trap armed
 // (0x6c634d, 1 in the .data; only the packet of 0x404e20 arms it again) it turns on +0x8a, leaves +0x60 at 10 and
 // disarms it. Otherwise, with the selector nonzero it lowers it: +0x60 = 10 and +0x8a at 0, or at 1 if it reached 0.
-void StepChaosCastleSeenObject(Kernel::WorldObject& object, std::int32_t& selector, std::int32_t& count,
-                               std::uint8_t& trapArmed);
+GAME_API void StepChaosCastleSeenObject(Kernel::WorldObject& object, std::int32_t& selector, std::int32_t& count,
+                                        std::uint8_t& trapArmed);
 
 // 0x5ffdf0 (0x5ffdff..0x5ffe24): on maps 18 to 23, with the hero's +0x1a1 on, the object's alpha drops by 0.15f
 // (0x6b8ae8) with fsub and fstp, before comparing it with 0.01; it stays stored in the object. Otherwise, unchanged.
-[[nodiscard]] float ChaosCastlePoseAlpha(std::int32_t map, std::uint8_t heroByte1a1, float alpha);
+[[nodiscard]] GAME_API float ChaosCastlePoseAlpha(std::int32_t map, std::uint8_t heroByte1a1, float alpha);
 } // namespace Client::Events::ChaosCastle

@@ -100,8 +100,8 @@ TEST_F(InitialGameWaitTest, TheFirstGameStepKeepsSelectionTerrainAndStepsActorsE
     ASSERT_TRUE(loginTerrain.HasValue()) << loginTerrain.Error();
     selection.RetainTerrain(55, std::move(loginTerrain).Value());
     selection.BeginSelection();
-    const std::array<Client::App::CharacterEvent, 1> events{
-        Client::App::CharacterListReceived{*online.session.Characters()}};
+    const std::array<Client::FrontEnd::CharacterEvent, 1> events{
+        Client::FrontEnd::CharacterListReceived{*online.session.Characters()}};
     const auto applied = selection.Apply(events, camera, cameraInput, &cloth, player);
     ASSERT_TRUE(applied.HasValue()) << applied.Error();
     const auto initialized = selection.InitializeSelection(m_dataRoot, states.terrain, cameraInput);

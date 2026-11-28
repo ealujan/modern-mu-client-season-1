@@ -60,9 +60,9 @@ namespace Client::Scenes
 {
 namespace
 {
+using Kernel::TailDrawing::Blend;
+using Kernel::TailDrawing::Quad;
 using Math::F32;
-using TailDrawing::Blend;
-using TailDrawing::Quad;
 bool AdditiveLeaves(std::int32_t map)
 {
     return map == 2 || map == 7 || map == 10 || map == 30 || map == 55;

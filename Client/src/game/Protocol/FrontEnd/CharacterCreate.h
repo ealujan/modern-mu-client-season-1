@@ -1,6 +1,7 @@
 #pragma once
 
 #include "Core/Expected.h"
+#include "GameApi.h"
 #include "Network/Packet.h"
 #include "Network/ProtocolError.h"
 #include "Protocol/FrontEnd/CharacterName.h"
@@ -15,7 +16,8 @@ namespace Client::Protocol::FrontEnd
 {
 // 0x63d990: C1 0F F3 01, the name up to its end and the preview's class times 16 plus its skin (+0x1d5, which nobody
 // writes: 0), with the XOR32 and in clear.
-[[nodiscard]] Outgoing WriteCharacterCreate(std::span<const std::byte, NameSize> name, std::uint8_t characterClass);
+[[nodiscard]] GAME_API Outgoing WriteCharacterCreate(std::span<const std::byte, NameSize> name,
+                                                     std::uint8_t characterClass);
 
 // pkt[4] of the reply (0x4c2290). 0 opens notice 0x36 (text 1716) and 2 notice 0x37 (text 396), and both reopen the
 // create window; any other value does nothing.
@@ -34,6 +36,6 @@ struct CharacterCreateResult
 };
 
 // TooShort without pkt[4] or, for a new character, without its class at pkt[0x12]: 0x4c2290 does not check the size.
-[[nodiscard]] Core::Expected<CharacterCreateResult, Network::ProtocolError>
+[[nodiscard]] GAME_API Core::Expected<CharacterCreateResult, Network::ProtocolError>
 ReadCharacterCreateResult(const Network::Packet& packet);
 } // namespace Client::Protocol::FrontEnd

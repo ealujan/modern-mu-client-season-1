@@ -1,5 +1,6 @@
 #pragma once
 
+#include "GameApi.h"
 #include "Models/Animation.h"
 #include "Models/Cloth.h"
 #include "Models/IModelLibrary.h"
@@ -89,9 +90,9 @@ inline constexpr std::size_t LoginVersionText = 456;
 
 // The 456 with the version, like 0x635464's sprintf but without using the text as a format (Q-C61): the first "%s"
 // becomes `version` and the rest stays as is, other "%" too. Without "%s", the text as is.
-[[nodiscard]] std::string PlaceVersion(std::string_view text, std::string_view version);
+[[nodiscard]] GAME_API std::string PlaceVersion(std::string_view text, std::string_view version);
 
-class LoginScene final : public IScene
+class GAME_API LoginScene final : public IScene
 {
 public:
     // `data`, `models` and `session` must outlive the scene. `session` is nullptr without a server (Main without host):

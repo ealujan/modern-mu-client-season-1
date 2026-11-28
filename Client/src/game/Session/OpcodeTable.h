@@ -1,5 +1,6 @@
 #pragma once
 
+#include "GameApi.h"
 #include "Network/Packet.h"
 
 #include <cstddef>
@@ -44,8 +45,8 @@ struct OpcodeRow
 };
 
 // The rows in the order of the cases of 0x4e2b10, by opcode and then by subcode.
-[[nodiscard]] std::span<const OpcodeRow> GameServerOpcodes();
-[[nodiscard]] std::span<const OpcodeRow> ConnectServerOpcodes();
+[[nodiscard]] GAME_API std::span<const OpcodeRow> GameServerOpcodes();
+[[nodiscard]] GAME_API std::span<const OpcodeRow> ConnectServerOpcodes();
 
 inline constexpr bool CopiedToRing = true;
 

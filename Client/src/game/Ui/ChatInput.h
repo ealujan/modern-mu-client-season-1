@@ -1,5 +1,6 @@
 #pragma once
 
+#include "GameApi.h"
 #include "Tables/MacroFile.h"
 #include "Ui/OldControls.h"
 #include "Ui/OldWindowBase.h"
@@ -174,50 +175,50 @@ struct ChatInputState
 };
 
 // The focused EDIT of the chat or of its dialogs; the old manager's one is resolved in FriendWindows.
-[[nodiscard]] Ui::OldEdit* ChatEditWithFocus(ChatInputState& input);
+[[nodiscard]] GAME_API Ui::OldEdit* ChatEditWithFocus(ChatInputState& input);
 
 // A buffer's text up to its '\0'.
-[[nodiscard]] std::string_view CStringOf(const ChatBuffer& buffer);
+[[nodiscard]] GAME_API std::string_view CStringOf(const ChatBuffer& buffer);
 // strcpy: `text` (up to its '\0') and the '\0', without touching what is left behind. What does not fit is cut.
-void CopyIntoTheBuffer(ChatBuffer& buffer, std::string_view text);
+GAME_API void CopyIntoTheBuffer(ChatBuffer& buffer, std::string_view text);
 
 // 0x553570(second): the chosen field at 0, the buffers 0 and, with `second`, 1 zeroed and their lengths at 0, and with
 // 0x6c7b8c at 1 (the .data) SetText(0) in the dialogs' two EDITs (0x5535bd..0x5535db: `dialogEdit` and
 // `numberField`). MuRet does not have the other eight buffers, their lengths, or the marks of 0x77f31c0 and 0x6c8e74.
-void ResetTheTextBuffers(ChatInputState& input, bool second);
+GAME_API void ResetTheTextBuffers(ChatInputState& input, bool second);
 
 // 0x469420: SetText(0) in the two EDITs.
-void ClearTheChatFields(ChatInputState& input);
+GAME_API void ClearTheChatFields(ChatInputState& input);
 
 // 0x469370(field): with the EDITs in view, the focus to the whisper one (odd) or to the message one, with everything
 // selected (EM_SETSEL(0, −1)).
-void FocusTheChatField(ChatInputState& input, std::int32_t field, std::int32_t* focusedList = nullptr);
+GAME_API void FocusTheChatField(ChatInputState& input, std::int32_t field, std::int32_t* focusedList = nullptr);
 
 // 0x4682a0(1) on the EDIT of the field `field` (the click on it, 0x468d50): the focus and the cursor at the end, with
 // nothing selected (EM_SETSEL(−2, −1)). It also leaves the EDIT's id in 0x5762ec0 (`focusedList`).
-void ClickTheChatField(ChatInputState& input, std::int32_t field, std::int32_t* focusedList = nullptr);
+GAME_API void ClickTheChatField(ChatInputState& input, std::int32_t field, std::int32_t* focusedList = nullptr);
 
 // 0x469450(state): 3 hides them; another shows them, and 0 also gives the focus to the message one (0x4682a0 with 0:
 // without changing the selection). On hiding them, if one of the two had the focus, it goes back to the game window
 // (*inferred*: MuRet has no hidden EDIT that takes keys); another EDIT's (the dialog's, the number's, an old window's)
 // stays, because ShowWindow(SW_HIDE) only touches the chat's (0x469450..0x469485).
-void ShowTheChatFields(ChatInputState& input, std::int32_t state, std::int32_t* focusedList = nullptr);
+GAME_API void ShowTheChatFields(ChatInputState& input, std::int32_t state, std::int32_t* focusedList = nullptr);
 
 // 0x469320: the chosen field at 0, the focus to the message one (0x469370), both empty (0x469420) and the history
 // empty (0x469a80(1)).
-void ResetTheChatInput(ChatInputState& input, std::int32_t* focusedList = nullptr);
+GAME_API void ResetTheChatInput(ChatInputState& input, std::int32_t* focusedList = nullptr);
 
 // 0x4693e0(0x7798bf8, 0x7798cf8): GetText of the two EDITs into their buffers, up to 0xff bytes.
-void ReadTheChatFields(ChatInputState& input);
+GAME_API void ReadTheChatFields(ChatInputState& input);
 
 // 0x4694c0(a, text a, b, text b): SetText in the message one and in the whisper one, each if given. 0x467ee0 does not
 // set a text of 0x100 bytes or more.
-void SetTheChatFields(ChatInputState& input, std::optional<std::string_view> message,
-                      std::optional<std::string_view> whisper);
+GAME_API void SetTheChatFields(ChatInputState& input, std::optional<std::string_view> message,
+                               std::optional<std::string_view> whisper);
 
 // 0x469540 (the vtable + 8): what was said at the start of the history if not empty, the iterator at the start,
 // without the saved text, and 0x469a80(0).
-void RememberTheMessage(ChatInputState& input, std::string_view said);
+GAME_API void RememberTheMessage(ChatInputState& input, std::string_view said);
 
 // 0x469a80(all): with `all` it empties it; if not, it keeps the ChatHistoryLimit newest.
 void TrimTheHistory(ChatHistory& history, bool all);
@@ -227,30 +228,30 @@ void TrimTheHistory(ChatHistory& history, bool all);
 // text in the message EDIT with the cursor at the end. With the history empty it does nothing; the original also asks
 // for the IME context of the EDIT's window and its mode without the 0x40, which MuRet takes as good (08, P-C85). It
 // returns whether the 0x19 sounded.
-bool RecallFromTheHistory(ChatInputState& input, std::int32_t steps);
+GAME_API bool RecallFromTheHistory(ChatInputState& input, std::int32_t steps);
 
 // 0x4b4f12..0x4b4fb2: Tab in the game window (the WM_CHAR 9 the subclass 0x467b10 passes it). With the chat field
 // open and two or more fields, it moves to the next one (0x469370 in the chat; in the login EDIT, [0x57634fc], which in
 // the game is hidden, nothing); with one, if its length is 0, it flips 0x77f3b69. It returns whether the 0x19 sounded.
-bool PressTabInTheChat(ChatInputState& input, bool chatOpen, std::int32_t* focusedList = nullptr);
+GAME_API bool PressTabInTheChat(ChatInputState& input, bool chatOpen, std::int32_t* focusedList = nullptr);
 
 // 0x468260(state) on the dialogs' EDIT (the vtable + 4): 3 hides it, and the keyboard focus goes back to the game
 // window if it had it (*inferred*, like ShowTheChatFields); another shows it.
-void ShowTheDialogField(ChatInputState& input, std::int32_t state);
+GAME_API void ShowTheDialogField(ChatInputState& input, std::int32_t state);
 
 // 0x4682a0(0) on the dialogs' EDIT (the vtable + 0x30): the focus, without changing the selection. Hidden, nothing
 // (SetFocus on a hidden window does not take it, *inferred*).
-void FocusTheDialogField(ChatInputState& input);
+GAME_API void FocusTheDialogField(ChatInputState& input);
 
 // 0x467ec0(buffer, 0xff) on the dialogs' EDIT (the vtable + 0x50): GetText, up to 0xff bytes and the '\0'.
 void ReadTheDialogField(const ChatInputState& input, ChatBuffer& buffer);
 
 // The same on the dialogs' second EDIT ([0x5763508]): 0x468260 (+4), 0x4682a0(0) (+0x30) and 0x467ec0(buffer, 0xff)
 // (+0x50), and 0x467ee0(0) (+0x4c, SetText with nothing).
-void ShowTheNumberField(ChatInputState& input, std::int32_t state);
-void FocusTheNumberField(ChatInputState& input);
-void ReadTheNumberField(const ChatInputState& input, ChatBuffer& buffer);
-void ClearTheNumberField(ChatInputState& input);
+GAME_API void ShowTheNumberField(ChatInputState& input, std::int32_t state);
+GAME_API void FocusTheNumberField(ChatInputState& input);
+GAME_API void ReadTheNumberField(const ChatInputState& input, ChatBuffer& buffer);
+GAME_API void ClearTheNumberField(ChatInputState& input);
 
 // What is typed into the focused EDIT, as the WM_CHAR messages Windows gives it: the bytes go at the end (or replace
 // the selection) and BackspaceChar erases. Without a focused EDIT, the game window drops them (0x4b88ee). In the
@@ -258,15 +259,15 @@ void ClearTheNumberField(ChatInputState& input);
 // OldEdit::filter): with bit 0, only the digits; if not, with bit 1, the digits and the letters, lowercase to
 // uppercase. The rest it swallows (returns 0 without calling the EDIT's WndProc). The control ones filter 1 lets
 // through (3, 0x16 and 0x18: copy, paste with 0x467a90 and cut) do not reach MuRet as text.
-void TypeInTheChat(ChatInputState& input, std::string_view typed);
-void BackspaceInTheChat(ChatInputState& input);
+GAME_API void TypeInTheChat(ChatInputState& input, std::string_view typed);
+GAME_API void BackspaceInTheChat(ChatInputState& input);
 
 // 0x5a01ac..0x5a026f (up, −1) and 0x5a02f8..0x5a03bd (down, +1): the name in the whisper buffer stays in the current
 // slot, the buffer empties, the slot moves (from 0 to LastWhisperNameSlot), the whisper EDIT takes the new slot's name
 // (and the focus with everything selected if the field is the odd one) and the buffer too. Past the edges, nothing.
 // It returns whether the 0x19 sounded.
-bool StepTheWhisperName(ChatInputState& input, std::int32_t direction, std::int32_t* focusedList = nullptr);
+GAME_API bool StepTheWhisperName(ChatInputState& input, std::int32_t direction, std::int32_t* focusedList = nullptr);
 
 // 0x59ffe0..0x5a0083: strcpy of the name to the whisper buffer and its length; the EDIT does not change (Q-C530).
-void PutTheWhisperName(ChatInputState& input, std::string_view name);
+GAME_API void PutTheWhisperName(ChatInputState& input, std::string_view name);
 } // namespace Client::Ui

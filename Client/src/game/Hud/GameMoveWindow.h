@@ -1,6 +1,7 @@
 #pragma once
 
 #include "Core/Expected.h"
+#include "GameApi.h"
 
 #include <string>
 
@@ -21,7 +22,7 @@ namespace Client::Hud
 // (0x7d36874) over its row says text 260, a space and its name like the Enter chat (Chat::SayInTheChat, inline at
 // 0x4488d3..0x448ef8), closes the window and turns off the button and the edge (0x7d366d4). Then the bottom row, with
 // the button, closes it too. Without the chat input (`context.chat`), the click on a destination stops.
-[[nodiscard]] Core::Expected<void, std::string> StepTheMoveWindow(const Ui::GameUiContext& context);
+[[nodiscard]] GAME_API Core::Expected<void, std::string> StepTheMoveWindow(const Ui::GameUiContext& context);
 
 // 0x5b10e0 → 0x449860 → 0x448fa0, from the overlays (0x5b0550): the black background at 80 %, the red bottom row, the
 // title (933, bold) and the columns (934 to 936), and for each destination, with the own record opened and closed as

@@ -3,6 +3,7 @@
 #include "Fauna/FaunaObject.h"
 #include "Fauna/IBirdStepServices.h"
 #include "Fauna/IFishStepServices.h"
+#include "GameApi.h"
 
 #include <array>
 #include <cstddef>
@@ -19,7 +20,7 @@ struct FaunaSound
     const void* owner;
 };
 // The 50 physical slots survive the scenes; Clear only writes active (0x60712a..0x607150).
-class FaunaState
+class GAME_API FaunaState
 {
 public:
     FaunaState() = default;

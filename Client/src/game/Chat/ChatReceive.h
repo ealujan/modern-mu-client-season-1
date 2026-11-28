@@ -3,6 +3,7 @@
 #include "Chat/IChatRoomLinks.h"
 #include "Core/Expected.h"
 #include "Core/PixelSize.h"
+#include "GameApi.h"
 #include "Protocol/Chat/Messages.h"
 #include "Protocol/Player/OptionData.h"
 #include "Render/Text/IGlyphRasterizer.h"
@@ -67,36 +68,36 @@ struct ChatReceiveContext
 // guild notice (@@, type 6), to the guild's (@, type 5), only to a bubble that also goes to the log (#, 0x557560 with
 // 1) or to a bubble and the normal chat (0x557560 with 0 and type 3). Each branch copies 59, 58, 59, 59 or 60 bytes to
 // a zeroed 61-byte buffer.
-[[nodiscard]] Core::Expected<void, std::string> ApplyChat(const Protocol::Chat::Chat& chat,
-                                                          const ChatReceiveContext& context);
+[[nodiscard]] GAME_API Core::Expected<void, std::string> ApplyChat(const Protocol::Chat::Chat& chat,
+                                                                   const ChatReceiveContext& context);
 
 // 0x4e33fc: the key's character (0x5110d0, the 401st if there is none) and its bubble (0x557170 with 0 and without a
 // color). With the hero at +0x368 = 0x80 and that character named "길드 마스터" (0x6c8404), without a bubble, 0x4e3450:
 // opens the guild's window 2 (0x6599a0(0x40000, 0)), turns on the sign-up field (0x77f3b68), closes the chat's
 // (0x6c8e68), empties the buffers (0x553570(0)), leaves the Tab count (0x6c8e6c) at 0 and, to the hero without a
 // guild (+0x1f2 at −1), gives the 1999.
-[[nodiscard]] Core::Expected<void, std::string> ApplyKeyChat(const Protocol::Chat::KeyChat& chat,
-                                                             const ChatReceiveContext& context);
+[[nodiscard]] GAME_API Core::Expected<void, std::string> ApplyKeyChat(const Protocol::Chat::KeyChat& chat,
+                                                                      const ChatReceiveContext& context);
 
 // 0x4e34ea: with 0x77f3b98 at 0, the sender to 0x554d20's list (an access to the own record, 3848 rand() on closing
 // it), the sound 0x26 with 0x77f3b78 and the whisper (0x555190 with type 0) with 60 bytes from pkt[0xd].
-[[nodiscard]] Core::Expected<void, std::string> ApplyWhisper(const Protocol::Chat::Whisper& whisper,
-                                                             const ChatReceiveContext& context);
+[[nodiscard]] GAME_API Core::Expected<void, std::string> ApplyWhisper(const Protocol::Chat::Whisper& whisper,
+                                                                      const ChatReceiveContext& context);
 
 // 0x4e366f: with pkt[3] at 0, the whisper error (0x555190 with the last target, 0x57678c4, the text 482 and type 2).
-[[nodiscard]] Core::Expected<void, std::string> ApplyWhisperResult(const Protocol::Chat::WhisperResult& result,
-                                                                   const ChatReceiveContext& context);
+[[nodiscard]] GAME_API Core::Expected<void, std::string> ApplyWhisperResult(const Protocol::Chat::WhisperResult& result,
+                                                                            const ChatReceiveContext& context);
 
 // 0x4c65b0: 0, a centered notice (0x554610 without highlight); 1, outside the selection, a system message and, in it,
 // the first one goes to the bar's strip (0x63eda0) and the others to the chat; 2, the guild notice (the 483 with the
 // text, highlighted) and its window (0x651680, CL9.4: it stops); 10 to 15 with text, in scene 5, to the queues of the
 // Slide.bmd banner (0x46b720, Ui::QueueTheSlide).
-[[nodiscard]] Core::Expected<void, std::string> ApplyNotice(const Protocol::Chat::Notice& notice,
-                                                            const ChatReceiveContext& context);
+[[nodiscard]] GAME_API Core::Expected<void, std::string> ApplyNotice(const Protocol::Chat::Notice& notice,
+                                                                     const ChatReceiveContext& context);
 
 // 0x4dd570: with an access to the own record (3848 rand() on closing it), the selected one's skill keys; then, the
 // automatic attack, the notices' sound, the signs, Q, W and E, and the chat log's lines and transparency. Without a
 // selected one, it stops before opening the record (it would write in +0x16c).
-[[nodiscard]] Core::Expected<void, std::string> ApplyOptionData(const Protocol::Player::OptionData& data,
-                                                                const ChatReceiveContext& context);
+[[nodiscard]] GAME_API Core::Expected<void, std::string> ApplyOptionData(const Protocol::Player::OptionData& data,
+                                                                         const ChatReceiveContext& context);
 } // namespace Client::Chat

@@ -1,6 +1,7 @@
 #pragma once
 
 #include "Core/Expected.h"
+#include "GameApi.h"
 
 #include <cstdint>
 #include <string>
@@ -39,7 +40,7 @@ inline constexpr std::int32_t KeypadCancelKey = 12;
 // ((i % 5) · 40 + 0xdf, (i / 5) · 40 + 0x96), and the OK and cancel of 0x46 × 0x15 at (0x109 + 0x4e · j, 0xeb), with
 // the top and left edges inside. With none, −1. The key rows go every 40 from 0x96 and the drawing places them every
 // 38 from 0x9a (07, Q-C923).
-[[nodiscard]] std::int32_t KeypadKeyAt(std::int32_t mouseX, std::int32_t mouseY);
+[[nodiscard]] GAME_API std::int32_t KeypadKeyAt(std::int32_t mouseX, std::int32_t mouseY);
 
 // 0x5e7bf0, first in 0x5ee140: with the mode at 0, false and nothing else. Otherwise true: 0x5ee140 does not go on.
 // With the click and a key under the mouse, sound 0x19 and the key: a digit of 0x7879fc8 is appended to the typed ones
@@ -52,13 +53,13 @@ inline constexpr std::int32_t KeypadCancelKey = 12;
 // sends the C1 03 31 in the clear, closes everything (0x657a90) and sends the 99 with the typed digits (Q-C925). Then,
 // with the click the key stays pressed (0x78abb3a), the released button releases it, and the click and the button down
 // go to 0.
-[[nodiscard]] Core::Expected<bool, std::string> StepTheKeypad(const Ui::GameUiContext& context,
-                                                              Ui::PanelRegistry& panels);
+[[nodiscard]] GAME_API Core::Expected<bool, std::string> StepTheKeypad(const Ui::GameUiContext& context,
+                                                                       Ui::PanelRegistry& panels);
 
 // 0x5e9b10, HUD step 30: with the mode at 0, nothing. Otherwise the frame of 0xfc and 0xfb at (213, 100), the title
 // (text 690 plus the mode − 1 between 0 and 4; 6 is 691) and the prompt (697 with modes 2, 3 and 6, 696 with 5,
 // otherwise 695) centered on 0x140, the typed bar (0xfd, 52 wide, 13 more per digit after the fourth) with a "*" per
 // byte of 0x78ab9fc, the eleven keys (with their number from 0x7879fc8, or erase), the hovered one in yellow, pressed
 // with 0x78abb3a, and the OK and cancel. No rand(). Leaves white and the big bold font.
-[[nodiscard]] Core::Expected<void, std::string> DrawTheKeypad(Ui::GameHudContext& context);
+[[nodiscard]] GAME_API Core::Expected<void, std::string> DrawTheKeypad(Ui::GameHudContext& context);
 } // namespace Client::Warehouse

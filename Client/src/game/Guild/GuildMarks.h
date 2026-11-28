@@ -1,6 +1,7 @@
 #pragma once
 
 #include "Core/Expected.h"
+#include "GameApi.h"
 #include "Render/ITextureStore.h"
 #include "Render/TextureSlot.h"
 
@@ -29,8 +30,8 @@ using GuildMarkImage = std::array<std::uint8_t, GuildMarkBytes>;
 // black and alpha 0x80, or 0 with `clearBackground` (the second argument other than 0); the nibbles in order, row by
 // row. It stops with an index outside the table (0x787aa5e + index · 0x58 would read other memory) or with a nibble
 // above 15 (it would read past the palette); those the 66 writes (0x447b90) go from 0 to 15.
-[[nodiscard]] Core::Expected<GuildMarkImage, std::string> PaintTheGuildMark(const GuildState& guild, std::int32_t index,
-                                                                            bool clearBackground);
+[[nodiscard]] GAME_API Core::Expected<GuildMarkImage, std::string>
+PaintTheGuildMark(const GuildState& guild, std::int32_t index, bool clearBackground);
 
 // 0x5f1bb0(x, y, w, h, color), a color's square in the mark editor: fills the 0x22's buffer (the 8 × 8 it walks with
 // the texture's height and width) with the palette color (0x77f3d84, the one the last 0x5f16a0 left) or, with 0,
@@ -58,7 +59,7 @@ public:
 // The marks in the scene's table: the slot of (index, background) in Render::FirstGuildMarkTextureSlot, in GL_NEAREST
 // and GL_CLAMP like 0x22. It uploads only if the pixels changed since the last time (the original uploads the same
 // image on every call: what is seen is the same). It releases its slots when it dies. It lives as long as the table.
-class GuildMarkTextures final : public IGuildMarks
+class GAME_API GuildMarkTextures final : public IGuildMarks
 {
 public:
     explicit GuildMarkTextures(Render::ITextureStore& store);

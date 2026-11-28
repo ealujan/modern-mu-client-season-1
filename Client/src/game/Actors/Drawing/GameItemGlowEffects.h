@@ -2,6 +2,7 @@
 
 #include "Core/Expected.h"
 #include "Core/IClock.h"
+#include "GameApi.h"
 
 #include "Models/Shine.h"
 
@@ -31,15 +32,14 @@ struct ItemShineClock
 };
 
 // 0x4ecc30: the clock of pass `pass`, with the full float for the phases.
-[[nodiscard]] ItemShineClock ItemShineClockOf(Models::ShinePass pass, Core::Duration clock);
+[[nodiscard]] GAME_API ItemShineClock ItemShineClockOf(Models::ShinePass pass, Core::Duration clock);
 
 // 0x4ecc30: the UVs of a corner with the normal in the world and its pass's clock.
-[[nodiscard]] glm::vec2 ItemShineTexCoords(Models::ShinePass pass, const glm::vec3& normal,
-                                           const ItemShineClock& clock);
+[[nodiscard]] GAME_API glm::vec2 ItemShineTexCoords(Models::ShinePass pass, const glm::vec3& normal,
+                                                    const ItemShineClock& clock);
 
 // 0x60be05..0x60c5c3: the items' stores and emitters, on the caller's retained pose.
-[[nodiscard]] Core::Expected<void, std::string> PrepareItemGlowEffects(DrawnObject& object, Core::Duration clock,
-                                                                       std::uint8_t level,
-                                                                       const ItemDrawContext& context,
-                                                                       std::optional<float>& storedAlpha);
+[[nodiscard]] GAME_API Core::Expected<void, std::string>
+PrepareItemGlowEffects(DrawnObject& object, Core::Duration clock, std::uint8_t level, const ItemDrawContext& context,
+                       std::optional<float>& storedAlpha);
 } // namespace Client::Actors::Drawing

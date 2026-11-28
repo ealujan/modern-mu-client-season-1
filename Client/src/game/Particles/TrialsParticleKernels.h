@@ -1,6 +1,7 @@
 #pragma once
 
 #include "Core/Expected.h"
+#include "GameApi.h"
 
 #include <cstdint>
 
@@ -18,7 +19,7 @@ enum class ParticleError : std::uint8_t;
 // instructions in 0x53fe70 and 0x5446e0. Both go to the common billboard.
 inline constexpr std::int32_t TrialsSplashSubtype = 3;
 inline constexpr std::int32_t TrialsSmokeSubtype = 22;
-[[nodiscard]] bool IsTrialsParticle(std::int32_t type, std::int32_t subtype);
+[[nodiscard]] GAME_API bool IsTrialsParticle(std::int32_t type, std::int32_t subtype);
 
 // 0x544319 (6f2/3): life 60, z velocity −1, scale (rand() % 10 + 15) · scale · 0.02f, turn rand() % 360 and the x and
 // the z shifted rand() % 40 − 20 and rand() % 25 − 10. 0x5423e0 (5f2/22): life 60, scale ((rand() & 63) + 64) · scale ·
@@ -29,5 +30,5 @@ void CreateTrialsParticle(Particle& particle, Crt::CrtRandom& random);
 // 0x546706 (5f2/22): light (life · 0.02f) times (0.9; 0.5; 0.5), vertical speed −0.1f, x plus sin(clock) times that
 // unrounded speed times 0.05f, z plus the speed and scale +0.04f. Without the world clock (0x5767b88), or with a sine
 // outside the ported domain, 5f2/22 cuts before touching the x.
-[[nodiscard]] Core::Expected<void, ParticleError> StepTrialsParticle(Particle& particle, const float* clock);
+[[nodiscard]] GAME_API Core::Expected<void, ParticleError> StepTrialsParticle(Particle& particle, const float* clock);
 } // namespace Client::Particles

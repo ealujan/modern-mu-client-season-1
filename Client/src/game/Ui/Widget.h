@@ -1,6 +1,7 @@
 #pragma once
 
 #include "Core/PixelSize.h"
+#include "GameApi.h"
 #include "Input/InputState.h"
 #include "Render/TextureSlot.h"
 #include "Render/UiImage.h"
@@ -21,7 +22,7 @@ struct Point
     friend bool operator==(const Point&, const Point&) = default;
 };
 
-struct Rect
+struct GAME_API Rect
 {
     int x = 0;
     int y = 0;
@@ -37,11 +38,12 @@ struct Rect
 // The new UI's mouse (0x640940, question 12 of the CL5 plan): the last position of `input`, which already arrives in
 // framebuffer pixels, truncated to the pixel and clamped to [0, W − 1] × [0, H − 1]. One that is not a number goes
 // to 0.
-[[nodiscard]] Point MouseInPixels(const Input::InputState& input, Core::PixelSize screen);
+[[nodiscard]] GAME_API Point MouseInPixels(const Input::InputState& input, Core::PixelSize screen);
 
 // A slot's texture buffer, for the images' UVs: in the client, the scene's SceneTextures::BufferSize.
 using TextureSizes = std::function<Assets::TextureBufferSize(Render::TextureSlot)>;
 
 // A window image: in pixels (fx = fy = 1), with the texture of `slot` and its buffer.
-[[nodiscard]] Render::UiImage PixelImage(Render::TextureSlot slot, Rect area, Assets::TextureBufferSize buffer);
+[[nodiscard]] GAME_API Render::UiImage PixelImage(Render::TextureSlot slot, Rect area,
+                                                  Assets::TextureBufferSize buffer);
 } // namespace Client::Ui

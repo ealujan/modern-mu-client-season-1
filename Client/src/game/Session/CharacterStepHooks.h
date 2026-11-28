@@ -2,6 +2,7 @@
 
 #include "Actors/CharacterStepHooks.h"
 #include "Core/Expected.h"
+#include "GameApi.h"
 
 #include <glm/ext/vector_float3.hpp>
 
@@ -39,7 +40,7 @@ struct MonstersState;
 // where the monsters' state is (ModuleStates::monsters): whoever builds a step context can own one.
 namespace Client::Session
 {
-class CharacterStepHooks final : public Actors::ICharacterStepHooks
+class GAME_API CharacterStepHooks final : public Actors::ICharacterStepHooks
 {
 public:
     // nullptr: the name message's clock (0x4fcd65) and the phoenix's attack cases (0x4f840e, 0x4f8b92) stop.

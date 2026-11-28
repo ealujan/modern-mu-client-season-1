@@ -1,6 +1,7 @@
 #pragma once
 
 #include "Data/Terrain/TerrainGrid.h"
+#include "GameApi.h"
 #include "Pathfinding/Path.h"
 #include "Pathfinding/PathCell.h"
 
@@ -22,7 +23,7 @@ inline constexpr std::uint16_t LastCrywolfAltarType = 0x208;
 // (+2) of the character at 0x6c8e54 in 0x204..0x208 set 0x4ead70's +0x20 flag, so the A* zeroes the goal's WORD and
 // the path reaches the altar's cell. Every call reads 0x6c8e54, whoever walks (Q-C1351). With it at −1 the original
 // reads record −1, outside the table (Q-C1350): MuRet takes no altar.
-[[nodiscard]] bool CrywolfAltarGoal(const Kernel::WorldState& world);
+[[nodiscard]] GAME_API bool CrywolfAltarGoal(const Kernel::WorldState& world);
 
 // 0x4eac00, PathFinding2: the A* from `start` to `goal` with Crywolf's altar flag computed on entry, which a `distance`
 // other than 0 does not count (0x4eadd4).
