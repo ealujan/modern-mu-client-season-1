@@ -48,10 +48,10 @@ class WorldState;
 enum class CursorGrid : std::uint8_t;
 } // namespace Client::Kernel
 
-namespace Client::Scenes
+namespace Client::Kernel
 {
 struct WorldEntryResources;
-} // namespace Client::Scenes
+} // namespace Client::Kernel
 
 namespace Client::Items
 {
@@ -88,7 +88,7 @@ struct InventoryServices
 };
 
 // The services of `resources`, without the send: Item.bmd, 0x512a30 with Player.bmd, the raven and the messages.
-[[nodiscard]] InventoryServices InventoryServicesOf(const Scenes::WorldEntryResources& resources);
+[[nodiscard]] InventoryServices InventoryServicesOf(const Kernel::WorldEntryResources& resources);
 
 // The width (+0x24) and the height (+0x25) of `type`'s Item.bmd record.
 struct ItemFootprint
@@ -148,7 +148,7 @@ struct InventoryMoveContext
 [[nodiscard]] Core::Expected<void, std::string> PlaceMovedItemInOtherGrid(std::span<Kernel::ItemState> cells,
                                                                           std::int32_t columns, std::uint8_t slot,
                                                                           const Protocol::Items::ItemData& item,
-                                                                          const Scenes::WorldEntryResources& resources,
+                                                                          const Kernel::WorldEntryResources& resources,
                                                                           std::string_view where);
 
 // The client 24's pkt[3] and pkt[0xc]: the source and target grids, 0 the inventory and 1 the own trade grid
@@ -351,22 +351,22 @@ struct InventoryUse
 // the helpers without a pet, the raven without slot 1 and the cape without the level 3 ring. A type 0x1fff places
 // nothing.
 [[nodiscard]] Core::Expected<void, std::string> PlaceMovedItem(std::uint8_t slot, const Protocol::Items::ItemData& item,
-                                                               const Scenes::WorldEntryResources& resources);
+                                                               const Kernel::WorldEntryResources& resources);
 
 // 0x4d1400, the encrypted 24: releases the lock; with 0xff, 0x5be150; otherwise, the personal shops' prices
 // (0x4d1b76..0x4d1c7d), the count at 0 and, in the inventory (0) or in the own trade grid (1, CL9 milestone 7),
 // 0x5bc740 with the last argument at 0 and sound 0x1d. At the end, the 3D the lock kept (0x4d1d70).
 [[nodiscard]] Core::Expected<void, std::string> ApplyItemMoveResult(const Protocol::Items::ItemMoveResult& result,
-                                                                    const Scenes::WorldEntryResources& resources);
+                                                                    const Kernel::WorldEntryResources& resources);
 // 0x4c5ec0, the 28: 0x5bd750 with the slot and the end of the wait. From 0x4c (the personal shop), with 0x6c931c at 2
 // in the copy of the own grid (0x78a6768); otherwise, with the cursor item lifted from that cell of 0x78ab0b8,
 // 0x5be150 first.
 [[nodiscard]] Core::Expected<void, std::string> ApplyItemDelete(const Protocol::Items::ItemDelete& deleted,
-                                                                const Scenes::WorldEntryResources& resources);
+                                                                const Kernel::WorldEntryResources& resources);
 // 0x4d3cc0, the 2A: the durability of the equipment slot, with the record open, or of the whole footprint in the
 // grid, and the end of the wait.
 [[nodiscard]] Core::Expected<void, std::string> ApplyDurability(const Protocol::Items::Durability& durability,
-                                                                const Scenes::WorldEntryResources& resources);
+                                                                const Kernel::WorldEntryResources& resources);
 // 0x4d3510, the 26, with the own record open (3848 rand() when closing it if left with no accesses): 0xfd, the end of
 // the wait (0x5767954 at 0); 0xfe, the maximum life (+0x26); 0xff, the life (+0x22); another, the slot's potion: the
 // durability (+0x1a) of the grid's cell slot − 12 drops by 1 if it is not 0 and, at 0, the cell is emptied (type
@@ -380,18 +380,18 @@ struct InventoryUse
                                                                 Kernel::WorldState& world, Crt::CrtRandom& random);
 // 0x4e31a3, the F3 14: the cursor count at 0, 0x5bc740 with the last argument at 0 and sound 0x45.
 [[nodiscard]] Core::Expected<void, std::string> ApplyItemPut(const Protocol::Items::ItemPut& put,
-                                                             const Scenes::WorldEntryResources& resources);
+                                                             const Kernel::WorldEntryResources& resources);
 // 0x4d10d0, the 23 (CL9 milestone 5): with 0, 0x5be150; otherwise, with an equipment slot (under 12), with the own
 // record open (3848 rand() when closing it with no accesses), the raven (0x421d60) if it is slot 1's 0x1a05, the type
 // at 0xffff, +0x3c and +0x44 at 0, 0x512a30 and, in 8, the helpers (0x443d40); with another, 0x5bd750. Then the
 // cursor count at 0. Always, 0x6c82ec at −1.
 [[nodiscard]] Core::Expected<void, std::string> ApplyDropResult(const Protocol::Items::DropResult& result,
-                                                                const Scenes::WorldEntryResources& resources);
+                                                                const Kernel::WorldEntryResources& resources);
 // A short 23 (07 Q-C1240): of 0x4d10d0, the dropped slot (0x6c82ec) at −1, which it writes on every path, and with
 // pkt[3] other than 0 the cursor emptied (0x7879fbc at 0, 0x4d13c7), also on every path that reads pkt[4].
 void ApplyShortDropResult(const Protocol::Items::ShortDropResult& result, Kernel::WorldState& world);
 // 0x4e316e, the F3 13: the key's character (0x5110d0) and, if it is a player, its equipment (0x5139f0, CL9.2): stops.
 // If it is not, or with none, nothing.
 [[nodiscard]] Core::Expected<void, std::string> ApplyEquipmentChange(const Protocol::Items::EquipmentChange& change,
-                                                                     const Scenes::WorldEntryResources& resources);
+                                                                     const Kernel::WorldEntryResources& resources);
 } // namespace Client::Items

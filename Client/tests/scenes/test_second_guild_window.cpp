@@ -209,7 +209,7 @@ protected:
     // What the 54 does (0x4e4279): opens panel 0x40000.
     void OpenIt()
     {
-        Client::Hud::GamePanels panels(*m_world, m_random);
+        Client::Ui::GamePanels panels(*m_world, m_random);
         panels.LendTheGuild(*m_world, Sender());
         auto opened = panels.Registry().Open(Client::Ui::SecondGuildPanel);
         ASSERT_TRUE(opened.HasValue()) << opened.Error();

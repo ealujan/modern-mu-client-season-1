@@ -151,7 +151,7 @@ Core::Expected<void, std::string> TalkToTheGuildMaster(const ChatReceiveContext&
 {
     Kernel::WorldState& world = context.world;
     Kernel::WorldRuntime& runtime = world.Runtime();
-    Hud::GamePanels panels(world, context.random);
+    Ui::GamePanels panels(world, context.random);
     // 0x4e345c → 0x6599a0: opening the guild goes through the shared closes of NPC, castle and battle.
     CastleSiege::LendTheCastlePanelServices(
         panels, world, context.random, context.guildSend, context.worldEntry,

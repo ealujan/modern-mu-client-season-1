@@ -9,7 +9,6 @@
 #include "Models/IModelLibrary.h"
 #include "Models/LogicalAccess.h"
 #include "Actors/ActorActions.h"
-#include "Actors/ActorsState.h"
 #include "Actors/ActorConstruction.h"
 #include "Actors/ActorEquipment.h"
 #include "Kernel/ActorState.h"
@@ -18,17 +17,18 @@
 #include "Session/IWorldEntryPublisher.h"
 #include "Hud/MapBanner.h"
 #include "Session/MapLoad.h"
+#include "Session/ModuleStates.h"
 #include "Player/OwnStatHelpers.h"
 #include "Kernel/SceneId.h"
 #include "FrontEnd/SelectionState.h"
 #include "Kernel/WorldMap.h"
 #include "Kernel/WorldRuntime.h"
+#include "Kernel/WorldEntryResources.h"
 #include "Kernel/WorldState.h"
 #include "Session/WorldTransitionSupport.h"
 #include "Camera/GameCamera.h"
 #include "Effects/ModelEffects.h"
 #include "Terrain/TerrainCulling.h"
-#include "Terrain/TerrainLighting.h"
 #include "Terrain/WorldTerrain.h"
 #include "Terrain/TerrainState.h"
 #include "Sound/SoundIds.h"
@@ -60,25 +60,26 @@ constexpr Audio::SoundId OutsideBloodCastleSound = Sound::BloodCastleSound;
 constexpr Audio::SoundId FirstOutsideChaosCastleSound = Sound::ChaosCastleSound;
 constexpr Audio::SoundId SecondOutsideChaosCastleSound = Sound::ChaosSound;
 
-Kernel::ActorState& HeroOf(const WorldEntryResources& resources)
+Kernel::ActorState& HeroOf(const Kernel::WorldEntryResources& resources)
 {
     Kernel::WorldState& world = resources.world;
     return world.Actors()[static_cast<std::size_t>(world.Runtime().heroSlot)];
 }
 
-Actors::ActorStopContext StopContextOf(const WorldEntryResources& resources, const Models::Skeleton& player)
+Actors::ActorStopContext StopContextOf(const Kernel::WorldEntryResources& resources, const Models::Skeleton& player)
 {
-    return Actors::ActorStopContext{
-        .runtime = resources.world.Runtime(),
-        .scene = Kernel::SceneId::Game,
-        .playerSkeleton = player,
-        .items = resources.items,
-        .random = resources.cloth.random,
-        .terrainWalls = TerrainOf(resources).attributes ? &TerrainOf(resources).attributes->cells : nullptr};
+    return Actors::ActorStopContext{.runtime = resources.world.Runtime(),
+                                    .scene = Kernel::SceneId::Game,
+                                    .playerSkeleton = player,
+                                    .items = resources.items,
+                                    .random = resources.cloth.random,
+                                    .terrainWalls = Kernel::TerrainOf(resources).attributes
+                                                        ? &Kernel::TerrainOf(resources).attributes->cells
+                                                        : nullptr};
 }
 
 // 0x4c40cb..0x4c41c4: abre el registro propio, copia los stats y lo cierra (el primer cierre en línea).
-void ApplyTheStats(const Protocol::FrontEnd::CharacterSelectResult& reply, const WorldEntryResources& resources)
+void ApplyTheStats(const Protocol::FrontEnd::CharacterSelectResult& reply, const Kernel::WorldEntryResources& resources)
 {
     Kernel::WorldState& world = resources.world;
     const Models::LogicalAccess access(world.Runtime().ownRecordDepth, resources.cloth.random,
@@ -89,7 +90,7 @@ void ApplyTheStats(const Protocol::FrontEnd::CharacterSelectResult& reply, const
 // 0x4c41cf..0x4c44a8: el mundo en curso, 0x61a560 y 0x447d70. La respuesta llega en la escena 5. El
 // C1 04 BD 00 del mapa 34 (0x4c421a) no se alcanza: LoadMap corta antes en ese mapa.
 Core::Expected<void, std::string> LoadTheWorld(std::uint8_t map, std::uint16_t playerKey,
-                                               const WorldEntryResources& resources)
+                                               const Kernel::WorldEntryResources& resources)
 {
     Kernel::WorldState& world = resources.world;
     world.Runtime().map = map;
@@ -120,14 +121,14 @@ Core::Expected<void, std::string> LoadTheWorld(std::uint8_t map, std::uint16_t p
 // sortea otro lugar sin mirar el del héroe anterior, que tiene la misma clave y sobrevive a 0x510f70 en
 // el suyo (Q-C196); si cae en el mismo, 0x511290 lo reconstruye ahí.
 Core::Expected<void, std::string> BuildTheHero(const Protocol::FrontEnd::CharacterSelectResult& reply,
-                                               std::uint16_t playerKey, const WorldEntryResources& resources)
+                                               std::uint16_t playerKey, const Kernel::WorldEntryResources& resources)
 {
     Kernel::WorldState& world = resources.world;
     world.Runtime().heroSlot = resources.cloth.random.Next() % HeroSlots;
     const auto angle =
         static_cast<float>((static_cast<double>(reply.direction) - DirectionOffset) * DegreesPerDirection);
     Kernel::ActorState& hero = HeroOf(resources);
-    const Actors::ActorConstructionContext construction{.terrain = TerrainOf(resources),
+    const Actors::ActorConstructionContext construction{.terrain = Kernel::TerrainOf(resources),
                                                         .map = world.Runtime().map,
                                                         .scene = Terrain::CullingScene::Game,
                                                         .fixedHeight = resources.camera.fixedHeight};
@@ -143,7 +144,8 @@ Core::Expected<void, std::string> BuildTheHero(const Protocol::FrontEnd::Charact
 
 // 0x4c4522..0x4c470b: la clase del registro propio y la piel en 0 (el segundo cierre en línea), y
 // después el PK, el CtlCode y +0x88.
-void CopyTheIdentity(const Protocol::FrontEnd::CharacterSelectResult& reply, const WorldEntryResources& resources)
+void CopyTheIdentity(const Protocol::FrontEnd::CharacterSelectResult& reply,
+                     const Kernel::WorldEntryResources& resources)
 {
     Kernel::WorldState& world = resources.world;
     Kernel::ActorState& hero = HeroOf(resources);
@@ -163,8 +165,8 @@ void CopyTheIdentity(const Protocol::FrontEnd::CharacterSelectResult& reply, con
 // (0x40d010, Q-C197). Si el lugar del héroe es el del publicado, 0x505820 corre ahí; si no, 0x550990 lee
 // lo que dejó el último dibujo de los personajes: el de la selección o, después de un frame del juego, uno
 // que MuRet no tiene (corta en 0x550990, P-C40).
-Core::Expected<void, std::string> DressTheHero(const WorldEntryResources& resources, const Models::Skeleton& player,
-                                               WorldEntryResult& result)
+Core::Expected<void, std::string> DressTheHero(const Kernel::WorldEntryResources& resources,
+                                               const Models::Skeleton& player, WorldEntryResult& result)
 {
     Kernel::WorldState& world = resources.world;
     const Actors::ActorEquipmentContext equipment{.own = world.OwnCharacter(),
@@ -189,13 +191,13 @@ Core::Expected<void, std::string> DressTheHero(const WorldEntryResources& resour
 
 // 0x4c4725..0x4c481e: el héroe publicado, también para la cámara; el nombre y el equipo vaciado, con
 // el tercer cierre en línea.
-void PublishTheHero(const WorldEntryResources& resources)
+void PublishTheHero(const Kernel::WorldEntryResources& resources)
 {
     Kernel::WorldState& world = resources.world;
     world.Runtime().hero = static_cast<std::size_t>(world.Runtime().heroSlot);
     Kernel::ActorState& hero = HeroOf(resources);
     resources.cameraInput.hero = hero.position;
-    if (const auto& attributes = TerrainOf(resources).attributes)
+    if (const auto& attributes = Kernel::TerrainOf(resources).attributes)
     {
         const std::size_t cell = Data::Terrain::CellIndex(hero.cellX, hero.cellY);
         resources.cameraInput.cellAttribute = static_cast<std::uint8_t>(attributes->cells[cell]);
@@ -209,7 +211,7 @@ void PublishTheHero(const WorldEntryResources& resources)
 
 // 0x4c4823..0x4c484b y 0x4c4959..0x4c4971: 0x518cf0(0x61f, posición, ángulos, luz, 0, héroe, −1, …).
 // Con la tabla llena no crea nada, como el original.
-void CreateTheArrival(const WorldEntryResources& resources)
+void CreateTheArrival(const Kernel::WorldEntryResources& resources)
 {
     Kernel::ActorState& hero = HeroOf(resources);
     static_cast<void>(resources.world.Map().effects.Create({.type = Effects::ArrivalEffect,
@@ -221,7 +223,7 @@ void CreateTheArrival(const WorldEntryResources& resources)
 }
 
 // 0x4c486d..0x4c4935: abre el contador, lo pone en 30 y lo cierra (0x412890).
-void StartTheWait(const WorldEntryResources& resources)
+void StartTheWait(const Kernel::WorldEntryResources& resources)
 {
     Kernel::WorldRuntime& runtime = resources.world.Runtime();
     const Models::LogicalAccess access(runtime.warpDepth, resources.cloth.random, Models::SmallLogicalCloseRandoms);
@@ -230,9 +232,9 @@ void StartTheWait(const WorldEntryResources& resources)
 
 // 0x4c4987: 0x657a90 cierra los paneles abiertos y el diálogo de los paneles; con todo cerrado, los 2 rand() de las
 // consultas del comercio y de la tienda de NPC.
-Core::Expected<void, std::string> CloseTheWindows(const WorldEntryResources& resources)
+Core::Expected<void, std::string> CloseTheWindows(const Kernel::WorldEntryResources& resources)
 {
-    Hud::GamePanels panels(resources.world, resources.cloth.random);
+    Ui::GamePanels panels(resources.world, resources.cloth.random);
     CastleSiege::LendTheCastlePanelServices(panels, resources);
     return panels.Registry().CloseAll();
 }
@@ -255,8 +257,8 @@ void AskForTheSounds(std::int32_t map, Kernel::WorldRuntime& runtime, WorldEntry
 }
 
 // 0x4c4981..0x4c49c9: el alpha en 0, las ventanas, los elegidos, el Movement y la acción de parado.
-Core::Expected<void, std::string> StopTheHero(const WorldEntryResources& resources, const Models::Skeleton& player,
-                                              WorldEntryResult& result)
+Core::Expected<void, std::string> StopTheHero(const Kernel::WorldEntryResources& resources,
+                                              const Models::Skeleton& player, WorldEntryResult& result)
 {
     Kernel::ActorState& hero = HeroOf(resources);
     hero.alpha = 0.0f;
@@ -280,7 +282,7 @@ Core::Expected<void, std::string> StopTheHero(const WorldEntryResources& resourc
     return {};
 }
 
-Core::Expected<const Models::Skeleton*, std::string> PlayerSkeletonOf(const WorldEntryResources& resources)
+Core::Expected<const Models::Skeleton*, std::string> PlayerSkeletonOf(const Kernel::WorldEntryResources& resources)
 {
     const Models::Skeleton* player = resources.models.SkeletonOf(Tables::PlayerSkeletonModelId);
     if (player == nullptr)
@@ -291,39 +293,9 @@ Core::Expected<const Models::Skeleton*, std::string> PlayerSkeletonOf(const Worl
 }
 } // namespace
 
-Terrain::WorldTerrain* WritableTerrainOf(const WorldEntryResources& resources)
-{
-    return resources.states != nullptr ? &resources.states->terrain.current : nullptr;
-}
-
-const Terrain::WorldTerrain& TerrainOf(const WorldEntryResources& resources)
-{
-    return resources.states != nullptr ? resources.states->terrain.current : Terrain::EmptyTerrain();
-}
-
-Terrain::TerrainLighting* DynamicLightingOf(const WorldEntryResources& resources)
-{
-    return resources.states != nullptr ? &resources.states->terrain.dynamicLight.Lighting() : nullptr;
-}
-
-Assets::FaunaModels* FaunaModelsOf(const WorldEntryResources& resources)
-{
-    return resources.states != nullptr ? &resources.states->assets.fauna : nullptr;
-}
-
-Actors::ActorsState* ActorsOf(const WorldEntryResources& resources)
-{
-    return resources.states != nullptr ? &resources.states->actors : nullptr;
-}
-
-Monsters::MonstersState* MonstersOf(const WorldEntryResources& resources)
-{
-    return resources.states != nullptr ? &resources.states->monsters : nullptr;
-}
-
 Core::Expected<WorldEntryResult, std::string> ApplyWorldEntry(const Protocol::FrontEnd::CharacterSelectResult& reply,
                                                               std::uint16_t playerKey,
-                                                              const WorldEntryResources& resources,
+                                                              const Kernel::WorldEntryResources& resources,
                                                               IWorldEntryPublisher& publisher)
 {
     const auto player = PlayerSkeletonOf(resources);
@@ -352,7 +324,7 @@ Core::Expected<WorldEntryResult, std::string> ApplyWorldEntry(const Protocol::Fr
 }
 
 Core::Expected<WorldEntryResult, std::string>
-SettleWorldEntry(WorldEntryResult result, const WorldEntryResources& resources, IWorldEntryPublisher& publisher)
+SettleWorldEntry(WorldEntryResult result, const Kernel::WorldEntryResources& resources, IWorldEntryPublisher& publisher)
 {
     const auto player = PlayerSkeletonOf(resources);
     if (!player.HasValue())

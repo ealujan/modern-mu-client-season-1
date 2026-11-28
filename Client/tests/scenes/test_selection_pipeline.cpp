@@ -32,7 +32,7 @@
 #include "Kernel/SceneId.h"
 #include "Scenes/SceneManager.h"
 #include "Scenes/WorldLoadingScene.h"
-#include "Session/WorldEntry.h"
+#include "Kernel/WorldEntryResources.h"
 #include "Kernel/WorldRuntime.h"
 #include "Kernel/WorldState.h"
 #include "Ui/GameText.h"
@@ -205,7 +205,7 @@ protected:
     Client::FrontEnd::SelectionState m_state{m_world};
     Client::Tests::RecordingSink m_entrySink;
     Client::Core::Log m_entryLog{m_entrySink, Client::Core::LogLevel::Debug};
-    Client::Scenes::SessionEventApplier m_applier{Client::Scenes::WorldEntryResources{.world = m_world,
+    Client::Scenes::SessionEventApplier m_applier{Client::Kernel::WorldEntryResources{.world = m_world,
                                                                                       .selection = m_state,
                                                                                       .dataRoot = {},
                                                                                       .cloth = m_cloth,

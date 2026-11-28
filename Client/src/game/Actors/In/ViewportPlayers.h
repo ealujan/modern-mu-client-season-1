@@ -9,10 +9,10 @@ namespace Client::Protocol::Actors
 struct Players;
 } // namespace Client::Protocol::Actors
 
-namespace Client::Scenes
+namespace Client::Kernel
 {
 struct WorldEntryResources;
-} // namespace Client::Scenes
+} // namespace Client::Kernel
 
 namespace Client::Actors
 {
@@ -41,6 +41,6 @@ namespace Client::Actors::In
 // Castle Siege (0x42ab40) and the panel (0x412140). Each cell written or read draws 4 rand() on closing; the creation,
 // the 28 of 0x511290 and those of its helpers. What other modules do, through `hooks`.
 [[nodiscard]] Core::Expected<void, std::string> ApplyViewportPlayers(const Protocol::Actors::Players& players,
-                                                                     const Scenes::WorldEntryResources& resources,
+                                                                     const Kernel::WorldEntryResources& resources,
                                                                      const IViewportHooks& hooks);
 } // namespace Client::Actors::In

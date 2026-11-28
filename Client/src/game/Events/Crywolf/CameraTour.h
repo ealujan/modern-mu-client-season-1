@@ -26,10 +26,10 @@ namespace Client::Events
 struct CameraTour;
 } // namespace Client::Events
 
-namespace Client::Scenes
+namespace Client::Kernel
 {
 struct WorldEntryResources;
-} // namespace Client::Scenes
+} // namespace Client::Kernel
 
 namespace Client::Events::Crywolf
 {
@@ -42,7 +42,7 @@ struct CameraTourContext
     // timeGetTime, of 0x4033f0 and 0x404c90.
     std::uint32_t now = 0;
     // 0x5141e0 and 0x4ea030: the spawn of the script's characters and their actions. nullptr stops at the first spawn.
-    const Scenes::WorldEntryResources* resources = nullptr;
+    const Kernel::WorldEntryResources* resources = nullptr;
     // 0x508a80 from 0x403760: the terrain height (0x5f93c0). Empty, the first character that walks stops.
     std::function<double(float, float)> height{};
     // 0x403390, on each step with the tour running: 0x5be150 (the cursor item goes back to its slot) and 0x657880(0x1b)

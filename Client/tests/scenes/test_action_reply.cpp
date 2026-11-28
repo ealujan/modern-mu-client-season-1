@@ -17,7 +17,7 @@
 #include "Assets/FaunaModels.h"
 #include "Monsters/ModelBody.h"
 #include "FrontEnd/SelectionState.h"
-#include "Session/WorldEntry.h"
+#include "Kernel/WorldEntryResources.h"
 #include "Kernel/WorldRuntime.h"
 #include "Kernel/WorldState.h"
 #include "Actors/Emote.h"
@@ -137,7 +137,7 @@ protected:
         return m_world->Actors()[OtherSlot];
     }
 
-    Client::Scenes::WorldEntryResources Resources()
+    Client::Kernel::WorldEntryResources Resources()
     {
         return {.world = *m_world,
                 .selection = m_selection,

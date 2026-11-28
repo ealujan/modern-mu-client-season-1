@@ -32,6 +32,7 @@
 #include "Session/WorldEntry.h"
 #include "Kernel/WorldMap.h"
 #include "Kernel/WorldRuntime.h"
+#include "Kernel/BattleScores.h"
 #include "Kernel/GameContext.h"
 #include "Kernel/WorldState.h"
 #include "Camera/GameCamera.h"
@@ -67,8 +68,8 @@ namespace
 {
 using Client::Crt::CrtRandom;
 using Client::Kernel::ActorState;
+using Client::Kernel::WorldEntryResources;
 using Client::Scenes::ApplyReturnToSelection;
-using Client::Scenes::WorldEntryResources;
 
 constexpr std::uint32_t Seed = 0x1234;
 constexpr std::uint16_t PlayerKey = 5;
@@ -394,8 +395,7 @@ TEST(ReturnToSelectionWithoutDataTest, TheReturnEmptiesOnlyTheGuildNotice)
     guild.warType = 1;
     guild.warTeam = 2;
     guild.rival[0] = 'R';
-    guild.ourScore = 5;
-    guild.theirScore = 6;
+    tested->world.Runtime().battleScores = Client::Kernel::BattleScores{.ours = 5, .theirs = 6};
     guild.rivalIndex = 7;
     guild.heroGuildIndex = 8;
     guild.heroGuildStatus = 9;
@@ -421,8 +421,8 @@ TEST(ReturnToSelectionWithoutDataTest, TheReturnEmptiesOnlyTheGuildNotice)
     EXPECT_EQ(guild.warType, 1);
     EXPECT_EQ(guild.warTeam, 2);
     EXPECT_EQ(guild.rival[0], 'R');
-    EXPECT_EQ(guild.ourScore, 5);
-    EXPECT_EQ(guild.theirScore, 6);
+    EXPECT_EQ(tested->world.Runtime().battleScores.ours, 5);
+    EXPECT_EQ(tested->world.Runtime().battleScores.theirs, 6);
     EXPECT_EQ(guild.rivalIndex, 7);
     EXPECT_EQ(guild.heroGuildIndex, 8);
     EXPECT_EQ(guild.heroGuildStatus, 9);

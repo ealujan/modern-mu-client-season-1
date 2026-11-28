@@ -8,7 +8,7 @@
 #include "Kernel/WorldState.h"
 #include "Protocol/Actors/Viewport.h"
 #include "Session/ViewportHooks.h"
-#include "Session/WorldEntry.h"
+#include "Kernel/WorldEntryResources.h"
 
 #include <cstddef>
 #include <cstdint>
@@ -18,7 +18,7 @@
 namespace Client::Tests
 {
 inline Core::Expected<void, std::string> ApplyViewportPlayers(const Protocol::Actors::Players& players,
-                                                              const Scenes::WorldEntryResources& resources)
+                                                              const Kernel::WorldEntryResources& resources)
 {
     return Actors::In::ApplyViewportPlayers(players, resources, Session::ViewportHooks(resources));
 }
@@ -29,7 +29,7 @@ inline void ApplyViewportLeave(const Protocol::Actors::Leave& leave, Kernel::Wor
 }
 
 inline Core::Expected<void, std::string> ApplyTransformed(const Protocol::Actors::Transformed& transformed,
-                                                          const Scenes::WorldEntryResources& resources)
+                                                          const Kernel::WorldEntryResources& resources)
 {
     return Actors::In::ApplyTransformed(transformed, resources, Session::ViewportHooks(resources));
 }
@@ -37,13 +37,13 @@ inline Core::Expected<void, std::string> ApplyTransformed(const Protocol::Actors
 inline Core::Expected<void, std::string> FinishTheTransformed(std::size_t index,
                                                               const Protocol::Actors::TransformedRecord& record,
                                                               std::uint8_t heroClass,
-                                                              const Scenes::WorldEntryResources& resources)
+                                                              const Kernel::WorldEntryResources& resources)
 {
     return Actors::In::FinishTheTransformed(index, record, heroClass, resources, Session::ViewportHooks(resources));
 }
 
 inline Core::Expected<void, std::string> ApplyEquipmentShown(const Protocol::Actors::EquipmentShown& shown,
-                                                             const Scenes::WorldEntryResources& resources)
+                                                             const Kernel::WorldEntryResources& resources)
 {
     return Actors::In::ApplyEquipmentShown(shown, resources.world, Session::ViewportHooks(resources));
 }

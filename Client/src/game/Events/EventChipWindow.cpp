@@ -13,7 +13,6 @@
 #include "Events/EventNpcWindows.h"
 #include "Chat/GameChat.h"
 #include "Ui/GameHudContext.h"
-#include "Hud/GameInventoryHud.h"
 #include "Ui/GameUiContext.h"
 #include "Hud/GameWindowDrawing.h"
 #include "Monsters/NpcNames.h"
@@ -655,17 +654,17 @@ Core::Expected<void, std::string> DrawTheEventChipItems(Ui::GameHudContext& cont
         level = StoneModelLevel;
     else if (window == FifthWindow)
         type = 0;
-    auto box = Hud::ItemSizeOf(context, type, "0x5f70e7");
+    auto box = Items::ItemSizeOf(context, type, "0x5f70e7");
     if (!box.HasValue())
         return Core::Unexpected(std::move(box).Error());
     box.Value().x = ItemModelLeft;
     if (window != MutoNumberWindow)
     {
         box.Value().y = ChipModelTop;
-        if (auto drawn = Hud::DrawUiItem(context, box.Value(), type, level, 0, 0, false); !drawn.HasValue())
+        if (auto drawn = Items::DrawUiItem(context, box.Value(), type, level, 0, 0, false); !drawn.HasValue())
             return drawn;
     }
     box.Value().y = StoneModelTop;
-    return Hud::DrawUiItem(context, box.Value(), type, level, 0, 0, false);
+    return Items::DrawUiItem(context, box.Value(), type, level, 0, 0, false);
 }
 } // namespace Client::Events

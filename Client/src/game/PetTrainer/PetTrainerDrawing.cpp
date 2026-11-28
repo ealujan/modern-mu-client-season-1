@@ -10,13 +10,13 @@
 #include "Render/Text/TextStyle.h"
 #include "ChaosMix/ChaosMix.h"
 #include "Ui/GameHudContext.h"
-#include "Hud/GameInventoryHud.h"
 #include "Chat/GameMessages.h"
 #include "Hud/GameWindowDrawing.h"
 #include "Npc/NpcWindowState.h"
 #include "Kernel/OwnCharacterRecord.h"
 #include "PetTrainer/PetTrainer.h"
 #include "Kernel/WorldRuntime.h"
+#include "Kernel/CastleTaxes.h"
 #include "Kernel/WorldState.h"
 #include "Ui/GameText.h"
 #include "Ui/HudPrimitives.h"
@@ -455,7 +455,7 @@ Core::Expected<void, std::string> DrawTheBox(Ui::GameHudContext& context)
     sprites.SetColor(White);
     // 0x44d6ac: 0x5ee220(0x104, 0, 0) and the grid (0x5e3660).
     Ui::WindowDrawing::DrawTheWindowBack(sprites, BoxLeft, BoxTop);
-    Hud::DrawTheGridBoxes(sprites, GridLeft, GridTop, npc.trainerBox, GridColumns, GridRows);
+    Ui::WindowDrawing::DrawTheGridBoxes(sprites, GridLeft, GridTop, npc.trainerBox, GridColumns, GridRows);
     sprites.SetColor(White);
     Quad(sprites, BarSlot, BarLeft, FirstBarTop, BarWidth, BarHeight, BarDu, BarDv);
     Quad(sprites, BarSlot, BarLeft, SecondBarTop, BarWidth, BarHeight, BarDu, BarDv);
@@ -474,7 +474,7 @@ Core::Expected<void, std::string> DrawTheBox(Ui::GameHudContext& context)
     if (!mix.HasValue())
         return Core::Unexpected(mix.Error());
     DrawTitle(context, BoxTitleLeft, BoxTitleTop, title.Value());
-    auto tax = Fits(Crt::Sprintf(taxFormat.Value(), npc.chaosTaxRate), TaxRoom, "0x44d8b4");
+    auto tax = Fits(Crt::Sprintf(taxFormat.Value(), context.world.Runtime().castleTaxes.chaosBox), TaxRoom, "0x44d8b4");
     if (!tax.HasValue())
         return Core::Unexpected(tax.Error());
     DrawTitle(context, BoxTitleLeft, BoxTaxTop, tax.Value());
@@ -499,7 +499,7 @@ Core::Expected<void, std::string> DrawTheBox(Ui::GameHudContext& context)
         auto priceFormat = TextOf(context, PriceText, "0x44da80");
         if (!priceFormat.HasValue())
             return Core::Unexpected(priceFormat.Error());
-        const std::string taxed = ChaosMix::TaxedPriceText(price, npc.chaosTaxRate);
+        const std::string taxed = ChaosMix::TaxedPriceText(price, context.world.Runtime().castleTaxes.chaosBox);
         const std::string plain = ChaosMix::ThousandsText(price);
         auto line = Fits(Crt::Sprintf(priceFormat.Value(), std::string_view(taxed), std::string_view(plain)), LineRoom,
                          "0x44da80");

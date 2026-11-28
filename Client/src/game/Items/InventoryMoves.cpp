@@ -27,7 +27,7 @@
 #include "PersonalShop/PersonalShopWindow.h"
 #include "Social/SocialEvents.h"
 #include "Social/SocialState.h"
-#include "Session/WorldEntry.h"
+#include "Kernel/WorldEntryResources.h"
 #include "Kernel/WorldRuntime.h"
 #include "Kernel/WorldState.h"
 #include "Session/WorldTransitionSupport.h"
@@ -643,7 +643,7 @@ namespace
 {
 // The tail of 0x5bc740 with the last argument at 0 (0x5bd405.. with the other grids): with the own record open, the
 // helpers without a pet, the raven without slot 1 and the cape without the level 3 ring.
-void ReviewTheHeroAfterThePlacement(const Scenes::WorldEntryResources& resources)
+void ReviewTheHeroAfterThePlacement(const Kernel::WorldEntryResources& resources)
 {
     Kernel::WorldState& world = resources.world;
     Kernel::WorldRuntime& runtime = world.Runtime();
@@ -665,7 +665,7 @@ void ReviewTheHeroAfterThePlacement(const Scenes::WorldEntryResources& resources
 } // namespace
 
 Core::Expected<void, std::string> PlaceMovedItem(std::uint8_t slot, const Protocol::Items::ItemData& item,
-                                                 const Scenes::WorldEntryResources& resources)
+                                                 const Kernel::WorldEntryResources& resources)
 {
     const InventoryItemBytes bytes(item);
     if (InventoryItemType(bytes) == NoInventoryItem)
@@ -678,7 +678,7 @@ Core::Expected<void, std::string> PlaceMovedItem(std::uint8_t slot, const Protoc
 
 Core::Expected<void, std::string> PlaceMovedItemInOtherGrid(std::span<Kernel::ItemState> cells, std::int32_t columns,
                                                             std::uint8_t slot, const Protocol::Items::ItemData& item,
-                                                            const Scenes::WorldEntryResources& resources,
+                                                            const Kernel::WorldEntryResources& resources,
                                                             std::string_view where)
 {
     const InventoryItemBytes bytes(item);
@@ -977,7 +977,7 @@ Core::Expected<void, std::string> ThrowToTheGround(const InventoryMoveContext& c
 }
 } // namespace
 
-InventoryServices InventoryServicesOf(const Scenes::WorldEntryResources& resources)
+InventoryServices InventoryServicesOf(const Kernel::WorldEntryResources& resources)
 {
     return InventoryServices{
         .items = resources.items,
@@ -2044,7 +2044,7 @@ void MoveTheShopPrice(Social::PersonalShopState& shops, std::int32_t origin, std
 // 0x4d1ccc..0x4d1cf4: 0x5bc740(0x78a92a8, 8, 4, pkt[4], pkt + 5, 0): the item in the own trade grid and the tail of
 // the last argument at 0.
 Core::Expected<void, std::string> PlaceInTheTradeGrid(std::uint8_t slot, const Protocol::Items::ItemData& item,
-                                                      const Scenes::WorldEntryResources& resources)
+                                                      const Kernel::WorldEntryResources& resources)
 {
     const InventoryItemBytes bytes(item);
     if (InventoryItemType(bytes) == NoInventoryItem)
@@ -2058,7 +2058,7 @@ Core::Expected<void, std::string> PlaceInTheTradeGrid(std::uint8_t slot, const P
 }
 
 // 0x4d1d70..0x4d1d85: the 3D that arrived with the lock (0x5767968), with the lock now released.
-Core::Expected<void, std::string> ReplayTheTradeResult(const Scenes::WorldEntryResources& resources)
+Core::Expected<void, std::string> ReplayTheTradeResult(const Kernel::WorldEntryResources& resources)
 {
     Social::TradeState& trade = resources.world.Runtime().social.trade;
     if (trade.resultDeferred == 0)
@@ -2071,7 +2071,7 @@ Core::Expected<void, std::string> ReplayTheTradeResult(const Scenes::WorldEntryR
 }
 
 Core::Expected<void, std::string> PlaceTheMovedItem(const Protocol::Items::ItemMoveResult& result,
-                                                    const Scenes::WorldEntryResources& resources)
+                                                    const Kernel::WorldEntryResources& resources)
 {
     Kernel::WorldRuntime& runtime = resources.world.Runtime();
     if (result.result == Protocol::Items::ItemMoveRejected)
@@ -2123,7 +2123,7 @@ Core::Expected<void, std::string> PlaceTheMovedItem(const Protocol::Items::ItemM
 } // namespace
 
 Core::Expected<void, std::string> ApplyItemMoveResult(const Protocol::Items::ItemMoveResult& result,
-                                                      const Scenes::WorldEntryResources& resources)
+                                                      const Kernel::WorldEntryResources& resources)
 {
     const InventoryItemBytes bytes(result.item);
     if (result.result == InventoryMoveGrid && DiscardInventoryOverflow(result.slot, bytes, resources))
@@ -2144,7 +2144,7 @@ Core::Expected<void, std::string> ApplyItemMoveResult(const Protocol::Items::Ite
 }
 
 Core::Expected<void, std::string> ApplyItemDelete(const Protocol::Items::ItemDelete& deleted,
-                                                  const Scenes::WorldEntryResources& resources)
+                                                  const Kernel::WorldEntryResources& resources)
 {
     if (deleted.slot != Protocol::Items::NoItemToDelete)
     {
@@ -2182,7 +2182,7 @@ Core::Expected<void, std::string> ApplyItemDelete(const Protocol::Items::ItemDel
 }
 
 Core::Expected<void, std::string> ApplyDurability(const Protocol::Items::Durability& durability,
-                                                  const Scenes::WorldEntryResources& resources)
+                                                  const Kernel::WorldEntryResources& resources)
 {
     Kernel::WorldState& world = resources.world;
     Kernel::WorldRuntime& runtime = world.Runtime();
@@ -2261,7 +2261,7 @@ Core::Expected<void, std::string> ApplyManaRefill(const Protocol::Items::ManaRef
 }
 
 Core::Expected<void, std::string> ApplyItemPut(const Protocol::Items::ItemPut& put,
-                                               const Scenes::WorldEntryResources& resources)
+                                               const Kernel::WorldEntryResources& resources)
 {
     Kernel::WorldRuntime& runtime = resources.world.Runtime();
     runtime.cursorItemCount = 0;
@@ -2273,7 +2273,7 @@ Core::Expected<void, std::string> ApplyItemPut(const Protocol::Items::ItemPut& p
 }
 
 Core::Expected<void, std::string> ApplyDropResult(const Protocol::Items::DropResult& result,
-                                                  const Scenes::WorldEntryResources& resources)
+                                                  const Kernel::WorldEntryResources& resources)
 {
     Kernel::WorldState& world = resources.world;
     Kernel::WorldRuntime& runtime = world.Runtime();
@@ -2329,7 +2329,7 @@ void ApplyShortDropResult(const Protocol::Items::ShortDropResult& result, Kernel
 }
 
 Core::Expected<void, std::string> ApplyEquipmentChange(const Protocol::Items::EquipmentChange& change,
-                                                       const Scenes::WorldEntryResources& resources)
+                                                       const Kernel::WorldEntryResources& resources)
 {
     // 0x5139f0 with 0x5110d0's index (400 with none, which exists in the 401 array) checks the type (+2) and, if it is
     // not a player, returns without touching anything (0x513a12).

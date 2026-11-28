@@ -10,7 +10,7 @@
 #include "Pets/DarkSpirit.h"
 #include "FrontEnd/LoginModels.h"
 #include "FrontEnd/SelectionState.h"
-#include "Session/WorldEntry.h"
+#include "Kernel/WorldEntryResources.h"
 #include "Kernel/WorldRuntime.h"
 #include "Kernel/WorldState.h"
 #include "Camera/GameCamera.h"
@@ -59,7 +59,7 @@ struct Ravens
     {
         return *world.Actors()[LordIndex].darkSpirit;
     }
-    Client::Scenes::WorldEntryResources Resources()
+    Client::Kernel::WorldEntryResources Resources()
     {
         return {.world = world,
                 .selection = selection,

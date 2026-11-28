@@ -12,10 +12,10 @@ namespace Client::Protocol::Player
 struct LevelUpPointResult;
 }
 
-namespace Client::Scenes
+namespace Client::Kernel
 {
 struct WorldEntryResources;
-} // namespace Client::Scenes
+} // namespace Client::Kernel
 
 namespace Client::Player
 {
@@ -28,5 +28,5 @@ namespace Client::Player
 // (0x4d341a..0x4d34ed), it opens it, runs 0x550d10 (RecalculateOwnStats) and closes it.
 [[nodiscard]] Core::Expected<void, std::string>
 ApplyLevelUpPointResult(const Protocol::Player::LevelUpPointResult& reply,
-                        const Scenes::WorldEntryResources& resources);
+                        const Kernel::WorldEntryResources& resources);
 } // namespace Client::Player

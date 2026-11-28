@@ -15,7 +15,7 @@
 #include "Items/ItemNames.h"
 #include "Kernel/OwnCharacterRecord.h"
 #include "Items/OwnItemPlacement.h"
-#include "Session/WorldEntry.h"
+#include "Kernel/WorldEntryResources.h"
 #include "Kernel/WorldMap.h"
 #include "Kernel/WorldRuntime.h"
 #include "Kernel/WorldState.h"
@@ -171,7 +171,7 @@ Core::Expected<std::string_view, std::string> TextOf(const Tables::TextTable* te
 }
 
 // 0x555190(name, text, 1): the names the 22 passes (0x5767994 and 0x5767998) are buffers nobody writes.
-Core::Expected<void, std::string> SystemLine(const Scenes::WorldEntryResources& resources, std::string_view text,
+Core::Expected<void, std::string> SystemLine(const Kernel::WorldEntryResources& resources, std::string_view text,
                                              std::string_view where)
 {
     if (resources.textMeasure == nullptr)
@@ -181,7 +181,7 @@ Core::Expected<void, std::string> SystemLine(const Scenes::WorldEntryResources& 
 }
 
 Core::Expected<void, std::string> PickUpMessage(const Protocol::Items::PickUpResult& result,
-                                                const Scenes::WorldEntryResources& resources)
+                                                const Kernel::WorldEntryResources& resources)
 {
     const Kernel::WorldRuntime& runtime = resources.world.Runtime();
     if (runtime.floor.chosen < 0 || runtime.floor.chosen >= FloorItemCount)
@@ -374,10 +374,10 @@ Core::Expected<void, std::string> CreateFloorItem(Kernel::FloorItemState& item, 
 }
 
 Core::Expected<void, std::string> ApplyFloorItemsCreate(const Protocol::Items::FloorItemsCreate& create,
-                                                        const Scenes::WorldEntryResources& resources)
+                                                        const Kernel::WorldEntryResources& resources)
 {
     Kernel::WorldState& world = resources.world;
-    const Terrain::WorldTerrain& terrain = Scenes::TerrainOf(resources);
+    const Terrain::WorldTerrain& terrain = Kernel::TerrainOf(resources);
     const float fixedHeight = resources.camera.fixedHeight;
     const FloorItemCreation creation{
         .random = resources.cloth.random,
@@ -421,7 +421,7 @@ void ApplyFloorItemsDelete(const Protocol::Items::FloorItemsDelete& deleted, Ker
 }
 
 Core::Expected<void, std::string> ApplyPickUpResult(const Protocol::Items::PickUpResult& result,
-                                                    const Scenes::WorldEntryResources& resources)
+                                                    const Kernel::WorldEntryResources& resources)
 {
     Kernel::WorldState& world = resources.world;
     Kernel::WorldRuntime& runtime = world.Runtime();
@@ -452,7 +452,7 @@ Core::Expected<void, std::string> ApplyPickUpResult(const Protocol::Items::PickU
 }
 
 Core::Expected<void, std::string> ApplyShortZenPickUp(const Protocol::Items::ShortZenPickUp& result,
-                                                      const Scenes::WorldEntryResources& resources)
+                                                      const Kernel::WorldEntryResources& resources)
 {
     Kernel::WorldState& world = resources.world;
     Kernel::WorldRuntime& runtime = world.Runtime();

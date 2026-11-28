@@ -15,6 +15,7 @@
 #include "Guild/GuildMarks.h"
 #include "Guild/GuildState.h"
 #include "Kernel/WorldRuntime.h"
+#include "Kernel/BattleScores.h"
 #include "Kernel/WorldState.h"
 #include "Ui/OldWindowDraw.h"
 #include "Ui/PanelDialog.h"
@@ -154,8 +155,7 @@ protected:
         Fill(guild.table[RivalGuild].guildName, "Teros");
         guild.table[RivalGuild].mark.fill(12);
         Fill(guild.rival, "Teros");
-        guild.ourScore = 3;
-        guild.theirScore = 12;
+        Runtime().battleScores = Client::Kernel::BattleScores{.ours = 3, .theirs = 12};
         Hero().word1f2 = 0xffff;
     }
 
@@ -184,7 +184,7 @@ protected:
                                .sprites = m_sprites,
                                .text = m_text,
                                .guildMarks = withMarks ? &m_marks : nullptr};
-        Client::Hud::GamePanels panels(*m_world, m_random);
+        Client::Ui::GamePanels panels(*m_world, m_random);
         return Client::Guild::DrawTheWarScore(context, panels.Registry());
     }
 
@@ -424,8 +424,8 @@ TEST_P(GuildDrawingTest, SoccerDrawsTheReceivedTeamsWithoutTheHeroGuild)
     Fill(soccer.firstName, "Teros");
     Fill(soccer.secondName, "Ausente");
     Runtime().guild.tableCount = 0;
-    Runtime().guild.ourScore = 27;
-    Runtime().guild.theirScore = 4;
+    Runtime().battleScores.ours = 27;
+    Runtime().battleScores.theirs = 4;
     Runtime().panels.inventory = 1;
     ASSERT_TRUE(Score().HasValue());
     const auto quads = QuadsOf(m_sprites);

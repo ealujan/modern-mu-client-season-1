@@ -22,6 +22,7 @@
 #include "Kernel/OwnInventory.h"
 #include "Social/SocialState.h"
 #include "Kernel/WorldRuntime.h"
+#include "Npc/NpcWindowState.h"
 #include "Kernel/WorldState.h"
 #include "FrontEnd/SelectionInventory.h"
 #include "Chat/ChatInput.h"
@@ -221,7 +222,7 @@ protected:
                                     .mouseY = y,
                                     .chat = &chat,
                                     .texts = &texts};
-        Client::Hud::GamePanels panels(*world, random);
+        Client::Ui::GamePanels panels(*world, random);
         return Client::Events::StepTheEventChipWindow(context, panels.Registry());
     }
 
@@ -233,7 +234,7 @@ protected:
         other->Runtime().cursorItemCount = Runtime().cursorItemCount;
         other->Runtime().npcWindows.chaosBox = Runtime().npcWindows.chaosBox;
         CrtRandom expected = random;
-        Client::Hud::GamePanels panels(*other, expected);
+        Client::Ui::GamePanels panels(*other, expected);
         EXPECT_TRUE(panels.Registry().Close(Client::Ui::InventoryPanel).HasValue());
         return expected.State();
     }

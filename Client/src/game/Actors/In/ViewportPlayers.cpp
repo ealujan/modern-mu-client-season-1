@@ -18,7 +18,8 @@
 #include "Maps/MapId.h"
 #include "Models/Animation.h"
 #include "Protocol/Actors/Viewport.h"
-#include "Session/WorldEntry.h"
+#include "Kernel/WorldEntryResources.h"
+#include "Models/IModelLibrary.h"
 #include "Tables/PlayerModels.h"
 #include "Terrain/TerrainCulling.h"
 #include "Models/Cloth.h"
@@ -102,7 +103,7 @@ constexpr std::uint8_t TeleportState = 1;
 // 0x4c8a26..0x4c8c11: state 1's action and the packet to the queue again, or the action of states 2 to 4.
 Core::Expected<void, std::string> StartTheState(Kernel::ActorState& actor, std::uint8_t state,
                                                 std::span<const std::byte> packet,
-                                                const Scenes::WorldEntryResources& resources,
+                                                const Kernel::WorldEntryResources& resources,
                                                 const IViewportHooks& hooks)
 {
     if (state == TeleportState)
@@ -110,7 +111,7 @@ Core::Expected<void, std::string> StartTheState(Kernel::ActorState& actor, std::
         if (auto teleported = hooks.StartTheTeleportAction(actor); !teleported.HasValue())
             return teleported;
         // 0x4c8a43..0x4c8ad4: the whole packet to the queue again (Q-C801).
-        ActorsState* const actors = Scenes::ActorsOf(resources);
+        ActorsState* const actors = Kernel::ActorsOf(resources);
         if (actors == nullptr)
             return Core::Unexpected(std::string("0x4c8a43: no Actors state for the viewport's queue"));
         StoreViewportPacket(actors->viewportPackets, packet);
@@ -128,7 +129,7 @@ Core::Expected<void, std::string> StartTheState(Kernel::ActorState& actor, std::
 
 // Just arrived, at the center of its cell with effect 0x61f and the alpha at 0; otherwise, its path.
 Core::Expected<void, std::string> ArriveOrWalk(Kernel::ActorState& actor, const Protocol::Actors::PlayerRecord& record,
-                                               const Scenes::WorldEntryResources& resources,
+                                               const Kernel::WorldEntryResources& resources,
                                                const IViewportHooks& hooks)
 {
     if (!record.isNew)
@@ -141,7 +142,7 @@ Core::Expected<void, std::string> ArriveOrWalk(Kernel::ActorState& actor, const 
 
 Core::Expected<void, std::string> ApplyPlayerRecord(const Protocol::Actors::PlayerRecord& record,
                                                     std::span<const std::byte> packet,
-                                                    const Scenes::WorldEntryResources& resources,
+                                                    const Kernel::WorldEntryResources& resources,
                                                     const IViewportHooks& hooks)
 {
     Kernel::WorldState& world = resources.world;
@@ -157,7 +158,7 @@ Core::Expected<void, std::string> ApplyPlayerRecord(const Protocol::Actors::Play
             kept = KeepFrom(world.Actors()[previous]);
     }
     // 0x4c8968..0x4c8992.
-    const ActorConstructionContext construction{Scenes::TerrainOf(resources), runtime.map, Terrain::CullingScene::Game,
+    const ActorConstructionContext construction{Kernel::TerrainOf(resources), runtime.map, Terrain::CullingScene::Game,
                                                 resources.camera.fixedHeight};
     const auto created = CreateActor(world, record.key, Tables::PlayerSkeletonModel, {record.x, record.y, 0.0f},
                                      construction, resources.cloth);
@@ -208,7 +209,7 @@ Core::Expected<void, std::string> ApplyPlayerRecord(const Protocol::Actors::Play
 } // namespace
 
 Core::Expected<void, std::string> ApplyViewportPlayers(const Protocol::Actors::Players& players,
-                                                       const Scenes::WorldEntryResources& resources,
+                                                       const Kernel::WorldEntryResources& resources,
                                                        const IViewportHooks& hooks)
 {
     // The session already made the dispatcher's copy (0x4e372e..0x4e37b8), before the reader (CopyToPacketRing).

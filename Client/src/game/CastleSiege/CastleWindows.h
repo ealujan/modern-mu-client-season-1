@@ -29,14 +29,10 @@ class WorldState;
 
 namespace Client::Ui
 {
+class GamePanels;
 struct GameHudContext;
 struct GameUiContext;
 } // namespace Client::Ui
-
-namespace Client::Hud
-{
-class GamePanels;
-} // namespace Client::Hud
 
 // The three castle windows: 0x64d350, 0x6691c0 and 0x648a30, called by 0x657930, and their draws from 0x6579e0.
 // The open flags and Senior's tab stay in DelegatedPanels, without parallel copies.
@@ -57,12 +53,12 @@ void LendTheCastleLifecycleTo(Ui::PanelContext& panels, Kernel::WorldState& worl
                               const CastleSender& send, CastleWindowServices services = {});
 void LendTheCastleWindowStepsTo(Ui::PanelContext& panels, const Ui::GameUiContext& context);
 // The same lending for callers that get no Castle packet and have no log of their own.
-void LendTheCastlePanelServices(Hud::GamePanels& panels, Kernel::WorldState& world, Crt::CrtRandom& random,
-                                const CastleSender& send, const Scenes::WorldEntryResources* entryResources,
+void LendTheCastlePanelServices(Ui::GamePanels& panels, Kernel::WorldState& world, Crt::CrtRandom& random,
+                                const CastleSender& send, const Kernel::WorldEntryResources* entryResources,
                                 CastleWindowServices services = {});
-void LendTheCastlePanelServices(Hud::GamePanels& panels, const CastleReceiveContext& context);
+void LendTheCastlePanelServices(Ui::GamePanels& panels, const CastleReceiveContext& context);
 // For the closes of entry, teleport, quests, trade and shops: it also keeps their specific transports.
-void LendTheCastlePanelServices(Hud::GamePanels& panels, const Scenes::WorldEntryResources& resources,
+void LendTheCastlePanelServices(Ui::GamePanels& panels, const Kernel::WorldEntryResources& resources,
                                 const CastleSender& send = {});
 [[nodiscard]] Core::Expected<void, std::string> StepTheCastleWindow(const Ui::GameUiContext& context, Ui::PanelId id);
 [[nodiscard]] Core::Expected<void, std::string> DrawTheCastleWindows(Ui::GameHudContext& context);

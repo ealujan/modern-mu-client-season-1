@@ -34,7 +34,7 @@
 #include "Session/ReturnToSelection.h"
 #include "FrontEnd/SelectionState.h"
 #include "Session/ModuleStates.h"
-#include "Session/WorldEntry.h"
+#include "Kernel/WorldEntryResources.h"
 #include "Kernel/WorldMap.h"
 #include "Kernel/WorldRuntime.h"
 #include "Kernel/WorldState.h"
@@ -83,12 +83,12 @@ namespace
 using Client::Core::Expected;
 using Client::Crt::CrtRandom;
 using Client::Kernel::FloorItemState;
+using Client::Kernel::WorldEntryResources;
 using Client::Kernel::WorldState;
 using Client::Network::Xor32Decode;
 using Client::Protocol::Items::FloorItemEntry;
 using Client::Protocol::Items::FloorItemsCreate;
 using Client::Protocol::Items::ItemData;
-using Client::Scenes::WorldEntryResources;
 using Client::Tests::Bytes;
 using Client::Tests::SameBytes;
 namespace Scenes = Client::Scenes;

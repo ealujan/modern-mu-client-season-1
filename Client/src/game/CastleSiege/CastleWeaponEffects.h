@@ -11,10 +11,10 @@ namespace Client::CastleSiege
 {
 struct SiegeStoneStepServices;
 } // namespace Client::CastleSiege
-namespace Client::Scenes
+namespace Client::Kernel
 {
 struct WorldEntryResources;
-} // namespace Client::Scenes
+} // namespace Client::Kernel
 
 namespace Client::CastleSiege
 {
@@ -22,10 +22,10 @@ namespace Client::CastleSiege
 [[nodiscard]] Core::Expected<void, std::string> ApplyTheSiegeWeaponFire(std::uint16_t key, std::uint8_t kind,
                                                                         std::uint8_t mode, std::uint8_t x,
                                                                         std::uint8_t y,
-                                                                        const Scenes::WorldEntryResources& resources);
+                                                                        const Kernel::WorldEntryResources& resources);
 [[nodiscard]] Core::Expected<void, std::string> ApplyTheSiegeWeaponImpact(std::uint8_t kind, std::uint8_t x,
                                                                           std::uint8_t y,
-                                                                          const Scenes::WorldEntryResources& resources);
+                                                                          const Kernel::WorldEntryResources& resources);
 // The services for the whole pool step; the pointers belong to the WorldEntryResources.
-[[nodiscard]] CastleSiege::SiegeStoneStepServices SiegeStoneServicesOf(const Scenes::WorldEntryResources& resources);
+[[nodiscard]] CastleSiege::SiegeStoneStepServices SiegeStoneServicesOf(const Kernel::WorldEntryResources& resources);
 } // namespace Client::CastleSiege

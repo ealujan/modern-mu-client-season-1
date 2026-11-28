@@ -21,7 +21,7 @@
 #include "Items/OwnItemPlacement.h"
 #include "Player/OwnStatHelpers.h"
 #include "PetTrainer/PetTrainer.h"
-#include "Session/WorldEntry.h"
+#include "Kernel/WorldEntryResources.h"
 #include "Social/SocialState.h"
 #include "Kernel/WorldRuntime.h"
 #include "Kernel/WorldState.h"
@@ -153,7 +153,7 @@ Core::Expected<void, std::string> Message(const Items::InventoryServices& servic
     return services.systemMessage(text, type);
 }
 
-Core::Expected<void, std::string> OpenTheBox(const Scenes::WorldEntryResources& resources, std::size_t text)
+Core::Expected<void, std::string> OpenTheBox(const Kernel::WorldEntryResources& resources, std::size_t text)
 {
     const std::optional<std::string_view> found = Ui::TextAt(resources.texts, text);
     if (!found)
@@ -163,7 +163,7 @@ Core::Expected<void, std::string> OpenTheBox(const Scenes::WorldEntryResources& 
     return {};
 }
 
-Items::InventoryMoveContext MovesOf(const Scenes::WorldEntryResources& resources,
+Items::InventoryMoveContext MovesOf(const Kernel::WorldEntryResources& resources,
                                     const Items::InventoryServices& services)
 {
     return Items::InventoryMoveContext{
@@ -171,7 +171,7 @@ Items::InventoryMoveContext MovesOf(const Scenes::WorldEntryResources& resources
 }
 } // namespace
 
-void LendTheNpcWindows(Hud::GamePanels& panels, const Scenes::WorldEntryResources& resources)
+void LendTheNpcWindows(Ui::GamePanels& panels, const Kernel::WorldEntryResources& resources)
 {
     panels.LendTheNpcWindows(resources.world, resources.cloth.random, Items::InventoryServicesOf(resources),
                              resources.sendNpcWindowPacket);
@@ -279,11 +279,11 @@ CursorWarp NpcTalkCursorWarp(std::int32_t mouseX, std::int32_t mouseY, std::int3
 }
 
 Core::Expected<void, std::string> ApplyTalkResult(const Npc::TalkResult& talk,
-                                                  const Scenes::WorldEntryResources& resources)
+                                                  const Kernel::WorldEntryResources& resources)
 {
     Kernel::WorldRuntime& runtime = resources.world.Runtime();
-    Hud::GamePanels panels(resources.world, resources.cloth.random,
-                           Hud::GamePanelTables{.items = resources.items, .itemSetTables = resources.itemSetTables});
+    Ui::GamePanels panels(resources.world, resources.cloth.random,
+                          Ui::GamePanelTables{.items = resources.items, .itemSetTables = resources.itemSetTables});
     std::optional<std::string> sendError;
     CastleSiege::CastleSender sender;
     if (resources.sendNpcWindowPacket)
@@ -304,8 +304,8 @@ Core::Expected<void, std::string> ApplyTalkResult(const Npc::TalkResult& talk,
         .dataRoot = resources.dataRoot,
         .tick = resources.clock != nullptr ? Kernel::TickCountMs(resources.clock->Now()) : 0u,
         .entryResources = &resources,
-        .terrain = Scenes::WritableTerrainOf(resources),
-        .faunaModels = Scenes::FaunaModelsOf(resources)};
+        .terrain = Kernel::WritableTerrainOf(resources),
+        .faunaModels = Kernel::FaunaModelsOf(resources)};
     CastleSiege::LendTheCastlePanelServices(panels, castle);
     LendTheNpcWindows(panels, resources);
     Ui::PanelRegistry& registry = panels.Registry();
@@ -371,7 +371,7 @@ Core::Expected<void, std::string> ApplyTalkResult(const Npc::TalkResult& talk,
     return {};
 }
 
-Core::Expected<void, std::string> ApplyItemList(const Npc::ItemList& list, const Scenes::WorldEntryResources& resources)
+Core::Expected<void, std::string> ApplyItemList(const Npc::ItemList& list, const Kernel::WorldEntryResources& resources)
 {
     Kernel::WorldRuntime& runtime = resources.world.Runtime();
     NpcWindowState& npc = runtime.npcWindows;
@@ -419,7 +419,7 @@ Core::Expected<void, std::string> ApplyItemList(const Npc::ItemList& list, const
 }
 
 Core::Expected<void, std::string> ApplyBuyResult(const Npc::BuyResult& result,
-                                                 const Scenes::WorldEntryResources& resources)
+                                                 const Kernel::WorldEntryResources& resources)
 {
     if (result.slot != Npc::BuyRejected &&
         Items::DiscardInventoryOverflow(result.slot, Items::InventoryItemBytes(result.item), resources))
@@ -440,7 +440,7 @@ Core::Expected<void, std::string> ApplyBuyResult(const Npc::BuyResult& result,
 }
 
 Core::Expected<void, std::string> ApplySellResult(const Npc::SellResult& result,
-                                                  const Scenes::WorldEntryResources& resources)
+                                                  const Kernel::WorldEntryResources& resources)
 {
     Kernel::WorldRuntime& runtime = resources.world.Runtime();
     if (result.result == 0)
@@ -459,7 +459,7 @@ Core::Expected<void, std::string> ApplySellResult(const Npc::SellResult& result,
 }
 
 Core::Expected<void, std::string> ApplyRepairResult(const Npc::RepairResult& result,
-                                                    const Scenes::WorldEntryResources& resources)
+                                                    const Kernel::WorldEntryResources& resources)
 {
     if (result.money == 0)
         return {};
@@ -486,7 +486,7 @@ Core::Expected<void, std::string> ApplyRepairResult(const Npc::RepairResult& res
 }
 
 Core::Expected<void, std::string> ApplyWarehouseMoney(const Npc::WarehouseMoney& money,
-                                                      const Scenes::WorldEntryResources& resources)
+                                                      const Kernel::WorldEntryResources& resources)
 {
     if (money.result == 0)
         return {};
@@ -499,7 +499,7 @@ Core::Expected<void, std::string> ApplyWarehouseMoney(const Npc::WarehouseMoney&
 }
 
 Core::Expected<void, std::string> ApplyNpcWindowClosed(const Npc::NpcWindowClosed&,
-                                                       const Scenes::WorldEntryResources& resources)
+                                                       const Kernel::WorldEntryResources& resources)
 {
     Kernel::WorldRuntime& runtime = resources.world.Runtime();
     runtime.cursorItemCount = 0;
@@ -517,7 +517,7 @@ Core::Expected<void, std::string> ApplyNpcWindowClosed(const Npc::NpcWindowClose
 }
 
 Core::Expected<void, std::string> ApplyWarehouseState(const Npc::WarehouseState& state,
-                                                      const Scenes::WorldEntryResources& resources)
+                                                      const Kernel::WorldEntryResources& resources)
 {
     Kernel::WorldRuntime& runtime = resources.world.Runtime();
     NpcWindowState& npc = runtime.npcWindows;
@@ -576,7 +576,7 @@ Core::Expected<void, std::string> ApplyWarehouseState(const Npc::WarehouseState&
 }
 
 Core::Expected<void, std::string> ApplyChaosMixResult(const Npc::ChaosMixResult& result,
-                                                      const Scenes::WorldEntryResources& resources)
+                                                      const Kernel::WorldEntryResources& resources)
 {
     if ((result.result == Npc::ChaosMixSucceeded || result.result == Npc::TrainerMixResult) &&
         Items::DiscardGridOverflow(resources.world.Runtime().npcWindows.chaosBox.size(), NpcGridColumns, 0,

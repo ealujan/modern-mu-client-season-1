@@ -141,7 +141,7 @@ public:
     // The registry as the UI step builds it, with the NPC windows' wiring.
     template <typename Body> void WithThePanels(Body body)
     {
-        Client::Hud::GamePanels panels(*world, random);
+        Client::Ui::GamePanels panels(*world, random);
         panels.LendTheNpcWindows(*world, random, services, Sender());
         body(panels.Registry());
     }

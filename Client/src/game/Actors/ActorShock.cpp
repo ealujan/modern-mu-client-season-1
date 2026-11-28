@@ -10,7 +10,7 @@
 #include "Kernel/ActorState.h"
 #include "Actors/ActionReply.h"
 #include "Sound/MonsterSounds.h"
-#include "Session/WorldEntry.h"
+#include "Kernel/WorldEntryResources.h"
 #include "Kernel/WorldRuntime.h"
 #include "Kernel/WorldState.h"
 #include "Particles/Particles.h"
@@ -50,7 +50,7 @@ std::uint8_t FenrirAction(const Kernel::ActorState& actor)
         return 0x69;
     return 0x66;
 }
-void PlayerHitSound(const Kernel::ActorState& actor, const Scenes::WorldEntryResources& resources)
+void PlayerHitSound(const Kernel::ActorState& actor, const Kernel::WorldEntryResources& resources)
 {
     auto& random = resources.cloth.random;
     const auto requestSound = [&actor, &resources](Audio::SoundId id)
@@ -68,7 +68,7 @@ void PlayerHitSound(const Kernel::ActorState& actor, const Scenes::WorldEntryRes
     }
     requestSound(Audio::SoundId{0x69 + random.Next() % 3});
 }
-void HitSound(const Kernel::ActorState& actor, const Scenes::WorldEntryResources& resources)
+void HitSound(const Kernel::ActorState& actor, const Kernel::WorldEntryResources& resources)
 {
     // 0x4f5496 looks at C3: unordered also goes into the sound.
     if (actor.animation.frame < 0.0f || actor.animation.frame > 0.0f)
@@ -99,7 +99,7 @@ void HitSound(const Kernel::ActorState& actor, const Scenes::WorldEntryResources
 }
 // 0x4f55bb..0x4f5649: five attempts, even with the pool full, and the sound after all of them.
 Core::Expected<void, std::string> CreateShockDust(const Kernel::ActorState& actor,
-                                                  const Scenes::WorldEntryResources& resources)
+                                                  const Kernel::WorldEntryResources& resources)
 {
     constexpr int Attempts = 5;
     constexpr int GateSpan = 2;
@@ -133,7 +133,7 @@ std::uint8_t FenrirHitActionOf(const Kernel::ActorState& actor)
 }
 
 Core::Expected<void, std::string> SetActorShock(Kernel::ActorState& actor, std::uint16_t damage,
-                                                const Scenes::WorldEntryResources& resources)
+                                                const Kernel::WorldEntryResources& resources)
 {
     if (IgnoresShock(actor, damage))
         return {};

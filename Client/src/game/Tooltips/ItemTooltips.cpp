@@ -12,12 +12,12 @@
 #include "Render/Frame/ITextDrawer.h"
 #include "Items/ItemPrice.h"
 #include "Tooltips/ItemTooltipParts.h"
-#include "Npc/NpcWindowState.h"
 #include "Tooltips/PetTooltip.h"
 #include "Tooltips/TooltipLines.h"
 #include "Tooltips/TooltipWriter.h"
 #include "Kernel/WorldState.h"
 #include "Kernel/WorldRuntime.h"
+#include "Kernel/CastleTaxes.h"
 #include "Ui/ZenText.h"
 #include "Ui/PanelRegistry.h"
 #include "Math/Ftol.h"
@@ -140,7 +140,7 @@ Core::Expected<void, std::string> WriteTheShopPrice(Ui::GameHudContext& context,
     if (id == Scroll || (id >= FirstQuestScroll && id <= LastQuestScroll) ||
         (id == WarriorRing && level >= 1 && level <= 2))
         return {};
-    Hud::GamePanels panels(context.world, context.random);
+    Ui::GamePanels panels(context.world, context.random);
     Ui::PanelRegistry& registry = panels.Registry();
     if (registry.IsOpen(Ui::NpcShopPanel) && id != LuckyBox &&
         !(id == EventTicket && level >= 1 && level <= LastFreeTicketLevel))
@@ -152,7 +152,7 @@ Core::Expected<void, std::string> WriteTheShopPrice(Ui::GameHudContext& context,
             if (!price.HasValue())
                 return Core::Unexpected(std::move(price).Error());
             const std::string plain = Ui::FormatZen(price.Value());
-            const std::string taxed = PriceWithTax(price.Value(), context.world.Runtime().npcWindows.taxRate);
+            const std::string taxed = PriceWithTax(price.Value(), context.world.Runtime().castleTaxes.shop);
             lines.PrintText(BuyPriceText, std::string_view(taxed), std::string_view(plain));
         }
         else

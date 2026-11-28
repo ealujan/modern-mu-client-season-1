@@ -31,12 +31,8 @@ class ITextMeasure;
 namespace Client::Kernel
 {
 class WorldState;
-} // namespace Client::Kernel
-
-namespace Client::Scenes
-{
 struct WorldEntryResources;
-} // namespace Client::Scenes
+} // namespace Client::Kernel
 
 // The incoming guild, union and war packets (CL9 milestone 8; 04 § El gremio, la alianza y la guerra; 06 § El
 // gremio): what 0x4e2b10 and its functions do on WorldRuntime::guild, the characters, the panels and the chat. None
@@ -65,7 +61,7 @@ struct GuildReceiveContext
     // (Actors::PlayTheEmote, CL9 milestone 1) before their C1 18. Without them, they stop before the gesture.
     const Models::IModelLibrary* models = nullptr;
     // The 54 opens creation and closes the NPC/castle/battle windows through the world's canonical services.
-    const Scenes::WorldEntryResources* worldEntry = nullptr;
+    const Kernel::WorldEntryResources* worldEntry = nullptr;
 };
 
 // 0x4e2b10 with a guild packet: 50 (0x4d74b0), 51 (0x4d7a20), 52 (0x4d7b60), 53 (0x4d7c30), 54 (0x4e4279), 56

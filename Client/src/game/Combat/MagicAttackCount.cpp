@@ -14,7 +14,7 @@
 #include "Effects/HandShine.h"
 #include "Monsters/MonsterCreation.h"
 #include "Kernel/OwnCharacterRecord.h"
-#include "Session/WorldEntry.h"
+#include "Kernel/WorldEntryResources.h"
 #include "Kernel/WorldRuntime.h"
 #include "Kernel/WorldState.h"
 #include "Sound/SoundIds.h"
@@ -60,7 +60,7 @@ void HitTheHero(Kernel::WorldState& world, std::uint16_t damage, Crt::CrtRandom&
 
 Core::Expected<void, std::string> ApplyMagicAttackCount(const Protocol::Actors::MagicAttackCount& attack,
                                                         Kernel::PlayerKey player,
-                                                        const Scenes::WorldEntryResources& resources)
+                                                        const Kernel::WorldEntryResources& resources)
 {
     Kernel::WorldState& world = resources.world;
     Kernel::WorldRuntime& runtime = world.Runtime();

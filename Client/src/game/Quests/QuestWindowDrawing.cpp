@@ -10,7 +10,6 @@
 #include "Render/Text/TextStyle.h"
 #include "Render/TextureSlot.h"
 #include "Ui/GameHudContext.h"
-#include "Hud/GameInventoryHud.h"
 #include "Hud/GameWindowDrawing.h"
 #include "Items/ItemNames.h"
 #include "Monsters/NpcNames.h"
@@ -260,7 +259,8 @@ Core::Expected<bool, std::string> DrawTheAskedItems(Ui::GameHudContext& context,
         else
         {
             const Items::UiItemBox box{.x = ItemLeft, .y = y, .width = ItemSize, .height = ItemSize};
-            if (auto drawn = Hud::DrawUiItem(context, box, type, static_cast<std::uint32_t>(level) << 3u, 0, 0, false);
+            if (auto drawn =
+                    Items::DrawUiItem(context, box, type, static_cast<std::uint32_t>(level) << 3u, 0, 0, false);
                 !drawn.HasValue())
                 return Core::Unexpected(drawn.Error());
         }

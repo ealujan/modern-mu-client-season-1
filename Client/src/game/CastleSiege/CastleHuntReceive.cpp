@@ -49,7 +49,7 @@ Core::Expected<void, std::string> ApplyHuntInformation(std::uint8_t mode, std::u
     window.editedFee = std::bit_cast<std::int32_t>(fee);
     window.max = std::bit_cast<std::int32_t>(max);
     window.step = std::bit_cast<std::int32_t>(step);
-    Hud::GamePanels panels(context.world, context.random);
+    Ui::GamePanels panels(context.world, context.random);
     LendTheCastlePanelServices(panels, context);
     auto opened = panels.Registry().Open(Ui::SecondCastleSiegePanel);
     if (!opened.HasValue())

@@ -7,6 +7,7 @@
 #include "Tables/TextTable.h"
 #include "Input/TextInputEvent.h"
 #include "Protocol/Outgoing.h"
+#include "Chat/ChatCommands.h"
 #include "Chat/MacroFile.h"
 
 #include <array>
@@ -83,6 +84,11 @@ struct GameChatContext
     const Models::IModelLibrary* models = nullptr;
     // The models a creation loads (Assets::AssetsState::fauna); without them, only `models`.
     const Assets::FaunaModels* faunaModels = nullptr;
+    // /guild (0x573fbb) and /union, /rival and /rivaloff (0x570db4), which the HUD answers as its commands window does.
+    // Empty: the command stops with its error.
+    std::function<Core::Expected<ChatCommandOutcome, std::string>(const GameChatContext&)> requestAGuildJoin{};
+    std::function<Core::Expected<ChatCommandOutcome, std::string>(const GameChatContext&, GuildRelationCommand)>
+        requestAGuildRelation{};
 };
 
 // 0x6a0c01 (atoi) → 0x6a0b76 (the CRT's atol) with the "C" locale: the blanks (the space and 0x09 to 0x0d), a '-' or

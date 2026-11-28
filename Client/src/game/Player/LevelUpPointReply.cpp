@@ -7,7 +7,7 @@
 #include "Kernel/OwnCharacterRecord.h"
 #include "Player/OwnDerivedStats.h"
 #include "Player/OwnStatHelpers.h"
-#include "Session/WorldEntry.h"
+#include "Kernel/WorldEntryResources.h"
 #include "Kernel/WorldRuntime.h"
 #include "Kernel/WorldState.h"
 #include "Models/Cloth.h"
@@ -28,7 +28,7 @@ constexpr std::uint8_t StatBits = 0x0f;
 } // namespace
 
 Core::Expected<void, std::string> ApplyLevelUpPointResult(const Player::LevelUpPointResult& reply,
-                                                          const Scenes::WorldEntryResources& resources)
+                                                          const Kernel::WorldEntryResources& resources)
 {
     Kernel::WorldState& world = resources.world;
     Kernel::WorldRuntime& runtime = world.Runtime();

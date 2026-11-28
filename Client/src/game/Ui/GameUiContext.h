@@ -42,10 +42,10 @@ namespace Client::Render::Text
 class ITextMeasure;
 } // namespace Client::Render::Text
 
-namespace Client::Scenes
+namespace Client::Kernel
 {
 struct WorldEntryResources;
-} // namespace Client::Scenes
+} // namespace Client::Kernel
 
 namespace Client::Tables
 {
@@ -131,7 +131,7 @@ struct GameUiContext
     const Tables::SkillTable* skills = nullptr;
     // CL9 milestone 10: what of the game the letters' portrait character uses (Messenger/LetterPortrait), which
     // outlives the step. nullptr: the portrait stops (P-C212).
-    const Scenes::WorldEntryResources* worldEntry = nullptr;
+    const Kernel::WorldEntryResources* worldEntry = nullptr;
     // The send of the NPC windows' packets (App::ServerSession::SendNpcWindowPacket, CL9 milestone 6). Empty (the tests
     // that do not check them): whatever sends stops.
     std::function<Core::Expected<void, std::string>(Protocol::Outgoing)> sendNpcWindow{};

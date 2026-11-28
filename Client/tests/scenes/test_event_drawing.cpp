@@ -224,7 +224,7 @@ TEST_F(EventDrawingTest, TheEventTimeDrawsTwiceCenteredOnTheWorld)
             world->Runtime().events.timeValue = probe.time;
             world->Runtime().events.timeKind = 0;
             CrtRandom expected = random;
-            const std::int32_t width = Client::Hud::GamePanels(*world, expected).Registry().WorldWidth();
+            const std::int32_t width = Client::Ui::GamePanels(*world, expected).Registry().WorldWidth();
             const int half = width / 2;
 
             GameHudContext context = Context();

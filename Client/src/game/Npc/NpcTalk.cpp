@@ -193,7 +193,7 @@ Core::Expected<void, std::string> TalkToTheNpc(Kernel::ActorState& hero, const M
     runtime.panels.repairMode = 0;
     // 0x567672..0x567697: the quest window (panel 8) closes with 0x65cae0(8, 0), which sends the C1 03 31.
     {
-        Hud::GamePanels panels(context.world, context.random);
+        Ui::GamePanels panels(context.world, context.random);
         panels.LendTheWindowClose(context.sendWindowClose);
         if (panels.Registry().IsOpen(Ui::QuestPanel))
         {

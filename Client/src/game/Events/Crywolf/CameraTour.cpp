@@ -22,7 +22,7 @@
 #include "Events/EventGlobals.h"
 #include "Assets/FaunaModels.h"
 #include "Monsters/MonsterCreation.h"
-#include "Session/WorldEntry.h"
+#include "Kernel/WorldEntryResources.h"
 #include "Kernel/WorldRuntime.h"
 #include "Kernel/WorldState.h"
 #include "Math/Ftol.h"
@@ -306,7 +306,7 @@ private:
         actor.alpha = 0.0f;
         if (speed >= 0.0f)
         {
-            Assets::FaunaModels* models = Scenes::FaunaModelsOf(*m_context.resources);
+            Assets::FaunaModels* models = Kernel::FaunaModelsOf(*m_context.resources);
             if (models == nullptr)
                 return Core::Unexpected(std::string("0x403abe: no fauna models (0x5769ad8)"));
             auto set = models->SetActionSpeed(ScriptModelOf(type, sparks), WalkAction, speed, "0x403abe");

@@ -1,14 +1,9 @@
 #pragma once
 
 #include "Core/Expected.h"
-#include "Render/SpriteBatch.h"
-#include "Kernel/ItemState.h"
 
-#include <cstddef>
 #include <cstdint>
-#include <span>
 #include <string>
-#include <string_view>
 
 // The inventory in the game's HUD (06 § El inventario, CL8 milestone 4): the window (0x5f2340 with 0x5ee220,
 // 0x5e2460, 0x5e3660 and the set label 0x40e720), the grids' 3D items (0x5f7610 → 0x5e2fc0 and 0x5e3760), the numbers
@@ -34,24 +29,6 @@ struct GameHudContext;
 
 namespace Client::Hud
 {
-// 0x5e1480(x, y, w, h, type, level, excellent, set, always): the item of `box` with the type and the level (+4, as
-// signed 32 bits). With the context's models (GameHudContext::uiItems), it places it in front of the UI camera and
-// draws it in its pass (Items/UiItemDrawing.h), with the rand() of 0x607b60, 0x609640 and 0x60b3d0's set pass; without
-// them, it takes the same rand() without drawing. With some types and levels it draws nothing and takes none. The
-// 0x1a18 stops before its joints (0x530860).
-[[nodiscard]] Core::Expected<void, std::string> DrawUiItem(Ui::GameHudContext& context, const Items::UiItemBox& box,
-                                                           std::int32_t type, std::uint32_t level,
-                                                           std::uint8_t excellent, std::uint8_t set, bool always);
-
-// 0x5e3660(x, y, grid, columns, rows): a 20 × 20 box per slot, in the warning color of whatever is there (empty ones
-// too): Item_box (0x115) empty, InventoryBox2 (0x116) with a type. Used by the inventory and the NPC windows
-// (Npc/NpcWindowDrawing.h and ChaosMix/ChaosBoxDrawing.h).
-void DrawTheGridBoxes(Render::SpriteBatch& sprites, float x, float y, std::span<const Kernel::ItemState> cells,
-                      std::size_t columns, std::size_t rows);
-// Item.bmd +0x24 and +0x25 of the type: the cells wide and tall, each times 20 (0x6b86d0) on the x87 with the fstp,
-// into the box's width and height (x and y at 0). Without Item.bmd or the type, the error with `where`.
-[[nodiscard]] Core::Expected<Items::UiItemBox, std::string> ItemSizeOf(const Ui::GameHudContext& context,
-                                                                       std::int32_t type, std::string_view where);
 
 // 0x5f2340: with the inventory open, the window at (0x1c2, 0), or at (0x104, 0) with the character or the party open:
 // the background, the equipment slots in their warning color, the 8 × 8 grid, the title, the zen, the close, repair and

@@ -13,6 +13,7 @@
 #include "Render/Text/IGlyphRasterizer.h"
 #include "Chat/GameChat.h"
 #include "Hud/GameUi.h"
+#include "Ui/OldWindowRuntime.h"
 #include "CastleSiege/SiegeBattleUi.h"
 #include "Items/InventoryMoves.h"
 #include "Player/ItemSetState.h"
@@ -809,7 +810,7 @@ TEST(GameUiTest, TheSiegeTabWaitsForTheCanonicalTextInputGateWithoutConsumingIts
         }
         Press(tested->input, Key::Tab);
         GameUiContext context{.world = tested->world, .random = tested->random, .input = tested->input};
-        EXPECT_TRUE(Client::Hud::GameTextInputBusy(runtime));
+        EXPECT_TRUE(Client::Ui::GameTextInputBusy(runtime));
         ASSERT_TRUE(Client::CastleSiege::StepTheBattlePanel(context).HasValue());
         EXPECT_EQ(runtime.castleSiege.siegePanel.visible, 1);
         EXPECT_EQ(runtime.ui.keyLatches[9], 0);
@@ -818,7 +819,7 @@ TEST(GameUiTest, TheSiegeTabWaitsForTheCanonicalTextInputGateWithoutConsumingIts
         runtime.chatInput.dialogFieldOn = false;
         runtime.chatInput.focus = Client::Ui::ChatFocus::Game;
         field.opened = 0;
-        EXPECT_FALSE(Client::Hud::GameTextInputBusy(runtime));
+        EXPECT_FALSE(Client::Ui::GameTextInputBusy(runtime));
         ASSERT_TRUE(Client::CastleSiege::StepTheBattlePanel(context).HasValue());
         EXPECT_EQ(runtime.castleSiege.siegePanel.visible, 0);
         EXPECT_EQ(runtime.ui.keyLatches[9], 1);
@@ -835,7 +836,7 @@ TEST(GameUiTest, APanelDialogWithoutTextStillAllowsTheSiegeTab)
     runtime.panels.delegated.panelDialog.opened = 1;
     runtime.panels.delegated.panelDialog.flags = Client::Ui::PanelDialogTimed;
     Press(tested->input, Key::Tab);
-    EXPECT_FALSE(Client::Hud::GameTextInputBusy(runtime));
+    EXPECT_FALSE(Client::Ui::GameTextInputBusy(runtime));
     ASSERT_TRUE(Client::CastleSiege::StepTheBattlePanel(
                     {.world = tested->world, .random = tested->random, .input = tested->input})
                     .HasValue());
@@ -1277,7 +1278,7 @@ void OpenTheFriendsWindowIn(WorldState& world)
     const Client::Ui::OldWindowStepView view{.texts = &texts, .measure = &measure};
     const auto opened = Client::Messenger::OpenTheFriendsWindow(runtime.oldWindows, Client::Messenger::FriendsWindowX,
                                                                 Client::Messenger::FriendsWindowY,
-                                                                Client::Hud::OldWindowGlobalsOf(runtime), view);
+                                                                Client::Ui::OldWindowGlobalsOf(runtime), view);
     ASSERT_TRUE(opened.HasValue()) << opened.Error();
     EXPECT_TRUE(opened.Value());
 }

@@ -70,7 +70,7 @@ Core::Expected<void, std::string> CharacterName(GameHoverContext& context, std::
     // 0x5bbcbb..0x5bbcd4: GetTextExtentPointA of the name, which is not used.
     context.hud.textColors = MonsterNameColors;
     // 0x5bbcf1..0x5bbcf9: 0x5bb8d0, with its queries, and the half with CDQ and SAR, toward 0.
-    const std::int32_t worldWidth = GamePanels(context.world, context.random).Registry().WorldWidth();
+    const std::int32_t worldWidth = Ui::GamePanels(context.world, context.random).Registry().WorldWidth();
     Ui::DrawHudCentered(context.text, context.sprites.Screen(), context.hud, worldWidth / 2, MonsterNameTop,
                         Actors::ChatNameOf(actor));
     return {};

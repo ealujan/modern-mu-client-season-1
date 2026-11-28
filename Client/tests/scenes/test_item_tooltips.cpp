@@ -15,12 +15,12 @@
 #include "Items/ItemPrice.h"
 #include "Player/ItemSetState.h"
 #include "Monsters/NpcNames.h"
-#include "Npc/NpcWindowState.h"
 #include "Kernel/OwnCharacterRecord.h"
 #include "Kernel/OwnInventory.h"
 #include "Social/SocialState.h"
 #include "Tooltips/TooltipLines.h"
 #include "Kernel/WorldRuntime.h"
+#include "Kernel/CastleTaxes.h"
 #include "Kernel/WorldState.h"
 #include "Ui/ZenText.h"
 #include "Ui/GameUiState.h"
@@ -876,7 +876,7 @@ TEST_F(ItemTooltipsTest, TheNpcShopGridShowsTheBuyingPriceWithTheTax)
         SCOPED_TRACE(map);
         world.Runtime().map = map;
         world.Runtime().panels.npcShop = 1;
-        world.Runtime().npcWindows.taxRate = 3;
+        world.Runtime().castleTaxes.shop = 3;
         const ItemState item = ExcellentWeapon();
         const auto price = Client::Items::ItemPrice(item, items, Client::Items::ShopGridPrice, std::nullopt);
         ASSERT_TRUE(price.HasValue()) << price.Error();
@@ -905,7 +905,7 @@ TEST_F(ItemTooltipsTest, TheNpcShopGridShowsTheBuyingPriceWithTheTax)
 TEST_F(ItemTooltipsTest, TheInventoryShowsTheSellingPriceWithTheShopOpen)
 {
     world.Runtime().panels.npcShop = 1;
-    world.Runtime().npcWindows.taxRate = 50;
+    world.Runtime().castleTaxes.shop = 50;
     const ItemState item = ExcellentWeapon();
     const auto price = Client::Items::ItemPrice(item, items, Client::Items::InventoryPrice, std::nullopt);
     ASSERT_TRUE(price.HasValue()) << price.Error();

@@ -4,7 +4,7 @@
 #include "Session/ISessionEventSink.h"
 #include "Session/WorldEvent.h"
 #include "Core/Expected.h"
-#include "Session/WorldEntry.h"
+#include "Kernel/WorldEntryResources.h"
 
 #include <cstddef>
 #include <span>
@@ -26,7 +26,7 @@ namespace Client::Scenes
 class SessionEventApplier final : public App::ISessionEventSink
 {
 public:
-    explicit SessionEventApplier(const WorldEntryResources& resources);
+    explicit SessionEventApplier(const Kernel::WorldEntryResources& resources);
 
     Core::Expected<void, std::string> ApplyCharacter(const App::CharacterEvent& event,
                                                      const App::ServerSession& session) override;
@@ -34,13 +34,13 @@ public:
     // The dispatcher's copy to the queue (Actors::ActorsState::viewportPackets). Without the modules' states, an error.
     [[nodiscard]] Core::Expected<void, std::string> CopyToPacketRing(std::span<const std::byte> packet) override;
     void ClearLogoutRequest() override;
-    [[nodiscard]] const WorldEntryResources* RoutedWorld() const override;
+    [[nodiscard]] const Kernel::WorldEntryResources* RoutedWorld() const override;
     // The orders the chat windows left for their rooms (a chat that was let go leaves its own).
     void AfterWorldReception(App::ServerSession& session) override;
 
 private:
     Core::Expected<void, std::string> ApplyWorldEvent(const App::WorldEvent& event, App::ServerSession& session);
     Core::Expected<void, std::string> ApplyWorldContent(const App::WorldEvent& event, App::ServerSession& session);
-    WorldEntryResources m_resources;
+    Kernel::WorldEntryResources m_resources;
 };
 } // namespace Client::Scenes

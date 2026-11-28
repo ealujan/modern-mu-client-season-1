@@ -14,6 +14,7 @@
 #include "Npc/NpcWindowState.h"
 #include "Kernel/OwnCharacterRecord.h"
 #include "Kernel/WorldRuntime.h"
+#include "Kernel/CastleTaxes.h"
 #include "Kernel/WorldState.h"
 #include "Kernel/ItemState.h"
 #include "Audio/SoundId.h"
@@ -317,7 +318,7 @@ TEST_F(PetTrainerDrawingTest, TheBoxWithoutAMixShowsTheEmptyName)
         Restart();
         Runtime().map = map;
         Runtime().npcWindows.trainerBox[1] = ItemState{.id = 0x1c0d, .occupied = 1};
-        Runtime().npcWindows.chaosTaxRate = 4;
+        Runtime().castleTaxes.chaosBox = 4;
         Runtime().panels.delegated.field724584 = 0;
         ASSERT_TRUE(Draw(3).HasValue());
         EXPECT_EQ(m_random.State(), Seed);
@@ -348,7 +349,7 @@ TEST_F(PetTrainerDrawingTest, TheBoxWithoutAMixShowsTheEmptyName)
 // 1000000 at 4%) at 80. With another mix it fails.
 TEST_F(PetTrainerDrawingTest, TheBoxShowsTheMixOfTheLastStep)
 {
-    Runtime().npcWindows.chaosTaxRate = 4;
+    Runtime().castleTaxes.chaosBox = 4;
     Runtime().panels.delegated.field724584 = 1;
     ASSERT_TRUE(Draw(3).HasValue());
     ASSERT_EQ(m_text.texts.size(), 7u);

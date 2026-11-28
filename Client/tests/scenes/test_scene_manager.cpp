@@ -1316,7 +1316,7 @@ TEST(SceneManagerTest, GameSelectionGameHoldsAndReloadsAgain)
                                                .world = &world,
                                                .states = &states};
     const Client::Tests::LetterMeasure letters;
-    const Client::Scenes::WorldEntryResources resources{.world = world,
+    const Client::Kernel::WorldEntryResources resources{.world = world,
                                                         .selection = selection,
                                                         .dataRoot = gameResources.dataRoot,
                                                         .cloth = cloth,

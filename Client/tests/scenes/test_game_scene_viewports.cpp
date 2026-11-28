@@ -152,7 +152,7 @@ protected:
         reply.x = entry.x;
         reply.y = entry.y;
         reply.pk = 3;
-        const Client::Scenes::WorldEntryResources resources{.world = m_world,
+        const Client::Kernel::WorldEntryResources resources{.world = m_world,
                                                             .selection = m_selection,
                                                             .dataRoot = m_dataRoot,
                                                             .cloth = m_cloth,

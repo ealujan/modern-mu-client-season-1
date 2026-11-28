@@ -13,6 +13,7 @@
 #include "Hud/GamePanels.h"
 #include "Npc/NpcWindowState.h"
 #include "Kernel/WorldRuntime.h"
+#include "Kernel/CastleTaxes.h"
 #include "Kernel/WorldState.h"
 #include "Kernel/ItemState.h"
 #include "Audio/SoundId.h"
@@ -150,7 +151,7 @@ protected:
                                .texts = m_drawnTexts,
                                .mouse = {.x = x, .y = y},
                                .leftDown = leftDown};
-        Client::Hud::GamePanels panels(*m_world, m_random);
+        Client::Ui::GamePanels panels(*m_world, m_random);
         return Client::ChaosMix::DrawTheChaosBox(context, panels.Registry());
     }
 
@@ -208,7 +209,7 @@ TEST_F(ChaosBoxDrawingTest, TheUpgradeShowsItsNameRateAndTaxedPrice)
         Npc().mixKind = 3;
         Npc().mixLuck = 1;
         Npc().chaosMixMode = 0;
-        Npc().chaosTaxRate = 3;
+        Runtime().castleTaxes.chaosBox = 3;
 
         const auto drawn = Draw();
         ASSERT_TRUE(drawn.HasValue()) << drawn.Error();

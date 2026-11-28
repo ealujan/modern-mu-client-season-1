@@ -29,7 +29,7 @@
 #include "Social/SocialRequests.h"
 #include "Social/SocialState.h"
 #include "Session/ModuleStates.h"
-#include "Session/WorldEntry.h"
+#include "Kernel/WorldEntryResources.h"
 #include "Kernel/WorldRuntime.h"
 #include "Kernel/WorldState.h"
 #include "Ui/GameUiState.h"
@@ -169,7 +169,7 @@ struct Game
         world.Inventory().ClearForInventoryReply();
         Client::Social::ClearTheTradeForSelection(world.Runtime().social.trade);
     }
-    Client::Scenes::WorldEntryResources Resources()
+    Client::Kernel::WorldEntryResources Resources()
     {
         return {.world = world,
                 .selection = selection,
@@ -585,7 +585,7 @@ TEST_P(ItemMoveReplyTest, ThePriceFollowsTheItem)
 TEST_P(ItemMoveReplyTest, TheDeferredTradeResultIsReplayed)
 {
     Client::Kernel::WorldRuntime& runtime = game->world.Runtime();
-    Client::Hud::GamePanels panels(game->world, game->cloth.random);
+    Client::Ui::GamePanels panels(game->world, game->cloth.random);
     ASSERT_TRUE(panels.Registry().Open(Client::Ui::TradePanel).HasValue());
     runtime.ui.field78abb39 = 1;
     ASSERT_TRUE(Client::Social::ApplyTradeResult({1, {0xc1, 0x04, 0x3d, 0x01}}, game->Resources()).HasValue());

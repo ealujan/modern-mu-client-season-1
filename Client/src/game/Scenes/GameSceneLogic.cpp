@@ -457,8 +457,7 @@ Core::Expected<void, std::string> GameScene::StepTheEffects(float worldClock)
                 Items::InventoryMoveContext{.world = world, .random = m_context.cloth->random, .services = inventory});
             !returned.HasValue())
             return returned;
-        Hud::GamePanels panels(world, m_context.cloth->random,
-                               Hud::GamePanelTables{.items = m_items, .texts = m_texts});
+        Ui::GamePanels panels(world, m_context.cloth->random, Ui::GamePanelTables{.items = m_items, .texts = m_texts});
         CastleSiege::CastleSender send;
         if (m_session != nullptr)
             send = [this](Protocol::Outgoing outgoing) { m_session->SendGamePacket(std::move(outgoing)); };

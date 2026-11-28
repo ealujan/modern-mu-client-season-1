@@ -23,7 +23,7 @@
 #include "Scenes/SceneContext.h"
 #include "Kernel/SceneId.h"
 #include "FrontEnd/SelectionState.h"
-#include "Session/WorldEntry.h"
+#include "Kernel/WorldEntryResources.h"
 #include "Kernel/WorldRuntime.h"
 #include "Kernel/WorldState.h"
 #include "Camera/GameCamera.h"
@@ -159,7 +159,7 @@ protected:
         ASSERT_EQ(m_online.session.State(), Client::Session::SessionState::ChoosingCharacter);
     }
 
-    Client::Scenes::WorldEntryResources Resources()
+    Client::Kernel::WorldEntryResources Resources()
     {
         return {.world = *m_world,
                 .selection = m_selection,

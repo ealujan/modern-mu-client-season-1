@@ -199,7 +199,7 @@ TEST_P(CompleteWorldEntryTest, ARealWorldEntryRunsLogicBetweenCompleteFrames)
     world.OwnCharacter().ClearEquipmentForEntry();
     Publisher publisher;
     const Client::Tests::LetterMeasure letters;
-    Client::Scenes::WorldEntryResources resources{world,
+    Client::Kernel::WorldEntryResources resources{world,
                                                   selection,
                                                   m_dataRoot,
                                                   cloth,

@@ -11,6 +11,7 @@
 #include "CastleSiege/CastleWindowSupport.h"
 #include "CastleSiege/CastleWindows.h"
 #include "Kernel/WorldRuntime.h"
+#include "Kernel/CastleTaxes.h"
 #include "Kernel/WorldState.h"
 #include "CastleSiege/CastleSiegeState.h"
 #include "Ui/GameText.h"
@@ -153,7 +154,7 @@ Core::Expected<void, std::string> ApplyState(const Castle::CastleState& state, c
     case 2:
     {
         // 0x4e50f2: 0x6599a0(0x80000, 0) without checking what it returns, and 0x64b0f0.
-        Hud::GamePanels panels(context.world, context.random);
+        Ui::GamePanels panels(context.world, context.random);
         LendTheCastlePanelServices(panels, context);
         auto opened = panels.Registry().Open(Ui::CastleSiegePanel);
         if (!opened.HasValue())
@@ -438,11 +439,11 @@ void ApplySiegeFlags(const Castle::SiegeFlags& flags, Kernel::WorldRuntime& runt
 {
     if (flags.which == 1)
     {
-        runtime.npcWindows.chaosTaxRate = flags.value;
+        runtime.castleTaxes.chaosBox = flags.value;
     }
     else if (flags.which == 2)
     {
-        runtime.npcWindows.taxRate = flags.value;
+        runtime.castleTaxes.shop = flags.value;
     }
 }
 

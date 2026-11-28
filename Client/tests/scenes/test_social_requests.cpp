@@ -34,7 +34,7 @@
 #include "FrontEnd/SelectionState.h"
 #include "Social/SocialState.h"
 #include "Session/ModuleStates.h"
-#include "Session/WorldEntry.h"
+#include "Kernel/WorldEntryResources.h"
 #include "Kernel/WorldRuntime.h"
 #include "Kernel/WorldState.h"
 #include "Chat/ChatCommands.h"
@@ -121,7 +121,7 @@ struct Game
         world.Runtime().hero = 0;
         world.Runtime().drawingEnabled = true;
     }
-    Client::Scenes::WorldEntryResources Resources()
+    Client::Kernel::WorldEntryResources Resources()
     {
         return {.world = world,
                 .selection = selection,

@@ -24,6 +24,7 @@
 #include "Social/SocialState.h"
 #include "Tooltips/TooltipLines.h"
 #include "Kernel/WorldRuntime.h"
+#include "Npc/NpcWindowState.h"
 #include "Kernel/WorldState.h"
 #include "Ui/GameText.h"
 #include "Ui/GameUiState.h"
@@ -511,7 +512,7 @@ Core::Expected<void, std::string> DrawTheTooltips(Ui::GameHudContext& context)
             !drawn.HasValue())
             return drawn;
     }
-    Hud::GamePanels panels(world, context.random);
+    Ui::GamePanels panels(world, context.random);
     if (!panels.Registry().IsOpen(Ui::InventoryPanel))
         return {};
     return DrawTheSetWindow(context, context.hud.inventoryX, context.hud.inventoryY);

@@ -2,8 +2,10 @@
 
 #include "Core/Expected.h"
 #include "Protocol/CastleSiege/SiegeControls.h"
-#include "Hud/GameUi.h"
+#include "Ui/GameKeys.h"
+#include "Ui/OldWindowRuntime.h"
 #include "Kernel/WorldRuntime.h"
+#include "Ui/GameUiContext.h"
 #include "Kernel/WorldState.h"
 #include "Ui/GameUiState.h"
 #include "CastleSiege/SiegePanelState.h"
@@ -50,7 +52,7 @@ bool StepBase(const Ui::GameUiContext& context)
     Kernel::WorldRuntime& runtime = context.world.Runtime();
     CastleSiege::SiegePanelState& panel = runtime.castleSiege.siegePanel;
     // 0x40f6df..0x40f6f6: first 0x6578e0; only without another's field/focus does it check and consume Tab.
-    if (!Hud::GameTextInputBusy(runtime) && Hud::OldWindowKeyEdge(runtime.ui, context.input, 9))
+    if (!Ui::GameTextInputBusy(runtime) && Ui::OldWindowKeyEdge(runtime.ui, context.input, 9))
         panel.visible ^= 1;
     if (panel.visible == 0)
         return false;

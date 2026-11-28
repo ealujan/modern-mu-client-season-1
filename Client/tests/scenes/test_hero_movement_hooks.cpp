@@ -6,7 +6,7 @@
 #include "Data/Terrain/TerrainAttributes.h"
 #include "Data/Terrain/TerrainHeights.h"
 #include "Data/Terrain/TerrainMapping.h"
-#include "Hud/GameUi.h"
+#include "Ui/OldWindowRuntime.h"
 #include "Kernel/ActorState.h"
 #include "Kernel/WorldRuntime.h"
 #include "Kernel/WorldState.h"
@@ -74,7 +74,7 @@ public:
     Client::Ui::OldWindowGlobals OldWindowGlobalsOf(WorldRuntime& runtime) const override
     {
         static_cast<void>(Record("OldWindowGlobalsOf"));
-        return Client::Hud::OldWindowGlobalsOf(runtime);
+        return Client::Ui::OldWindowGlobalsOf(runtime);
     }
     std::int32_t WorldWidth(const HeroMovementContext&) const override
     {

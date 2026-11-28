@@ -2,7 +2,7 @@
 
 #include "Core/Expected.h"
 #include "Protocol/Player/PkLevel.h"
-#include "Session/WorldEntry.h"
+#include "Kernel/WorldEntryResources.h"
 
 #include <string>
 
@@ -16,5 +16,5 @@ namespace Client::Actors
 // 6, in type 2. That sprintf goes to a 0x20-byte stack buffer: if it does not fit, it stops. A text that is not there
 // stops.
 [[nodiscard]] Core::Expected<void, std::string> ApplyPkLevel(const Protocol::Player::PkLevel& packet,
-                                                             const Scenes::WorldEntryResources& resources);
+                                                             const Kernel::WorldEntryResources& resources);
 } // namespace Client::Actors

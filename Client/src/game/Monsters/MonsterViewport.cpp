@@ -24,7 +24,7 @@
 #include "Joints/FaunaJointCreation.h"
 #include "Monsters/MonsterCreation.h"
 #include "Actors/ViewportRecord.h"
-#include "Session/WorldEntry.h"
+#include "Kernel/WorldEntryResources.h"
 #include "Kernel/WorldRuntime.h"
 #include "Kernel/WorldState.h"
 #include "Camera/GameCamera.h"
@@ -60,7 +60,7 @@ constexpr std::size_t SummonNameBytes = 24;
 // 0x4c9790
 Core::Expected<void, std::string> RiseWithActionOne(Kernel::ActorState& actor, std::uint32_t address,
                                                     std::optional<std::int32_t> sound,
-                                                    const Scenes::WorldEntryResources& resources)
+                                                    const Kernel::WorldEntryResources& resources)
 {
     if (auto set = Actors::SetMonsterAction(actor, 1, address, resources); !set.HasValue())
         return set;
@@ -73,7 +73,7 @@ Core::Expected<void, std::string> RiseWithActionOne(Kernel::ActorState& actor, s
 
 // 0x4c9ed2..0x4c9f44 and 0x4e0b96..0x4e0c10: the Castle Siege gate.
 Core::Expected<void, std::string> CheckTheSiegeGate(Kernel::ActorState& actor,
-                                                    const Scenes::WorldEntryResources& resources)
+                                                    const Kernel::WorldEntryResources& resources)
 {
     if (resources.world.Runtime().map != CastleSiegeMap || actor.word376 != SiegeGateKind)
         return {};
@@ -102,7 +102,7 @@ float AngleStepOf(const Kernel::ActorState& actor)
 }
 
 Core::Expected<void, std::string> ApplyMonsterRecord(const Protocol::Actors::MonsterRecord& record,
-                                                     const Scenes::WorldEntryResources& resources)
+                                                     const Kernel::WorldEntryResources& resources)
 {
     Kernel::WorldState& world = resources.world;
     Kernel::WorldRuntime& runtime = world.Runtime();
@@ -177,7 +177,7 @@ Core::Expected<std::string, std::string> FormatTheSummonName(std::string_view fo
 
 // 0x517400(owner, key, type, X, Y, just arrived).
 Core::Expected<std::size_t, std::string> CreateSummon(const Protocol::Actors::SummonRecord& record,
-                                                      const Scenes::WorldEntryResources& resources)
+                                                      const Kernel::WorldEntryResources& resources)
 {
     const auto created = CreateMonster(record.type, record.x, record.y, record.key, resources);
     if (!created.HasValue())
@@ -241,7 +241,7 @@ Core::Expected<std::size_t, std::string> CreateSummon(const Protocol::Actors::Su
 // 0x4ca516..0x4ca5bf: the owner (ten bytes, with +0x1e3 at 0 first), Text 485 and the name it had.
 Core::Expected<void, std::string> NameAfterTheOwner(Kernel::ActorState& actor,
                                                     const Protocol::Actors::SummonRecord& record,
-                                                    const Scenes::WorldEntryResources& resources)
+                                                    const Kernel::WorldEntryResources& resources)
 {
     // 0x76e0a38
     constexpr std::size_t OwnerText = 485;
@@ -280,7 +280,7 @@ bool IsSummonType(std::uint16_t type)
 }
 
 Core::Expected<void, std::string> ApplySummonRecord(const Protocol::Actors::SummonRecord& record,
-                                                    const Scenes::WorldEntryResources& resources)
+                                                    const Kernel::WorldEntryResources& resources)
 {
     Kernel::WorldState& world = resources.world;
     Kernel::WorldRuntime& runtime = world.Runtime();
@@ -360,12 +360,12 @@ void TurnAtRandom(Kernel::ActorState& actor, Crt::CrtRandom& random)
 
 // 0x4e0c1d..0x4e0e52
 Core::Expected<void, std::string> ApplyObjectPlayer(const Protocol::Actors::ObjectRecord& record,
-                                                    const Scenes::WorldEntryResources& resources)
+                                                    const Kernel::WorldEntryResources& resources)
 {
     Kernel::WorldState& world = resources.world;
     Kernel::WorldRuntime& runtime = world.Runtime();
     auto& random = resources.cloth.random;
-    const Actors::ActorConstructionContext construction{Scenes::TerrainOf(resources), runtime.map,
+    const Actors::ActorConstructionContext construction{Kernel::TerrainOf(resources), runtime.map,
                                                         Terrain::CullingScene::Game, resources.camera.fixedHeight};
     const auto created = Actors::CreateActor(world, record.key, Tables::PlayerSkeletonModel, {record.x, record.y, 0.0f},
                                              construction, resources.cloth);
@@ -403,7 +403,7 @@ Core::Expected<void, std::string> ApplyObjectPlayer(const Protocol::Actors::Obje
 
 // 0x4e09ca..0x4e0c18 (a 0 from 0x5141e0 goes on to the next record, 0x4e0a06).
 Core::Expected<void, std::string> ApplyObjectMonster(const Protocol::Actors::ObjectRecord& record,
-                                                     const Scenes::WorldEntryResources& resources)
+                                                     const Kernel::WorldEntryResources& resources)
 {
     Kernel::WorldState& world = resources.world;
     Kernel::WorldRuntime& runtime = world.Runtime();
@@ -424,7 +424,7 @@ Core::Expected<void, std::string> ApplyObjectMonster(const Protocol::Actors::Obj
 }
 } // namespace
 
-Core::Expected<void, std::string> ArriveAsNew(Kernel::ActorState& actor, const Scenes::WorldEntryResources& resources)
+Core::Expected<void, std::string> ArriveAsNew(Kernel::ActorState& actor, const Kernel::WorldEntryResources& resources)
 {
     Kernel::WorldRuntime& runtime = resources.world.Runtime();
     switch (actor.word376)
@@ -482,7 +482,7 @@ Core::Expected<void, std::string> ArriveAsNew(Kernel::ActorState& actor, const S
 }
 
 Core::Expected<void, std::string> ApplyViewportMonsters(const Protocol::Actors::Monsters& monsters,
-                                                        const Scenes::WorldEntryResources& resources)
+                                                        const Kernel::WorldEntryResources& resources)
 {
     for (const Protocol::Actors::MonsterRecord& record : monsters.records)
     {
@@ -493,7 +493,7 @@ Core::Expected<void, std::string> ApplyViewportMonsters(const Protocol::Actors::
 }
 
 Core::Expected<void, std::string> ApplySummons(const Protocol::Actors::Summons& summons,
-                                               const Scenes::WorldEntryResources& resources)
+                                               const Kernel::WorldEntryResources& resources)
 {
     for (const Protocol::Actors::SummonRecord& record : summons.records)
     {
@@ -504,7 +504,7 @@ Core::Expected<void, std::string> ApplySummons(const Protocol::Actors::Summons& 
 }
 
 Core::Expected<void, std::string> ApplyViewportObjects(const Protocol::Actors::Objects& objects,
-                                                       const Scenes::WorldEntryResources& resources)
+                                                       const Kernel::WorldEntryResources& resources)
 {
     constexpr std::uint8_t PlayerKind = 1;
     constexpr std::uint8_t FirstMonsterKind = 2;

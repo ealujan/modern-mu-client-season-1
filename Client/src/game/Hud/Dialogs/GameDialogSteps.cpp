@@ -307,7 +307,7 @@ Core::Expected<void, std::string> SaveTheOptions(const Ui::GameUiContext& contex
 // 0x659290(0x100), without rand().
 bool ChaosBoxOpen(const Ui::GameUiContext& context)
 {
-    GamePanels panels(context.world, context.random);
+    Ui::GamePanels panels(context.world, context.random);
     return panels.Registry().IsOpen(Ui::ChaosBoxPanel);
 }
 
@@ -685,7 +685,7 @@ Core::Expected<void, std::string> StepTheMoneyOk(const Ui::GameUiContext& contex
     }
     else
     {
-        GamePanels panels(context.world, context.random);
+        Ui::GamePanels panels(context.world, context.random);
         if (panels.Registry().IsOpen(Ui::TradePanel))
         {
             if (auto offered = OfferTheTypedMoney(context); !offered.HasValue())
@@ -787,7 +787,7 @@ Core::Expected<void, std::string> UseTheDialogItem(const Ui::GameUiContext& cont
             return Core::Expected<void, std::string>(Core::Unexpected(std::format("{}: el 26 sin la sesión", where)));
         return context.sendNpcWindow(Protocol::Items::WriteUseItem(item));
     };
-    GamePanels panels(context.world, context.random, GamePanelTables{.texts = context.texts});
+    Ui::GamePanels panels(context.world, context.random, Ui::GamePanelTables{.texts = context.texts});
     const auto used = Items::UseInventoryItemOn(
         Items::InventoryMoveContext{.world = context.world, .random = context.random, .services = services},
         panels.Registry(), use);

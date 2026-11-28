@@ -114,7 +114,7 @@ protected:
     Client::Core::Expected<void, std::string> StepTheTrade(std::int32_t x, std::int32_t y, bool click = true)
     {
         Runtime().mouse.pendingClick = click;
-        Client::Hud::GamePanels panels(*m_world, m_random);
+        Client::Ui::GamePanels panels(*m_world, m_random);
         return Client::Social::StepTheTradeWindow(Context(x, y), panels.Registry());
     }
 
@@ -278,7 +278,7 @@ TEST_P(GameSocialStepsTest, ADarkLordOpeningTheInventoryAsksForBothPets)
 {
     Runtime().panels.trade = 0;
     m_world->Hero().characterClass = 4;
-    Client::Hud::GamePanels panels(*m_world, m_random);
+    Client::Ui::GamePanels panels(*m_world, m_random);
     panels.LendTheSession(*m_world, m_random, &m_requests);
     const auto opened = panels.Registry().Open(Client::Ui::InventoryPanel);
     ASSERT_TRUE(opened.HasValue()) << opened.Error();
@@ -298,7 +298,7 @@ TEST_P(GameSocialStepsTest, TheSessionClosesBothGuildWindows)
     Client::Ui::DelegatedPanels& delegated = Runtime().panels.delegated;
     delegated.guild = 1;
     delegated.secondGuild = 1;
-    Client::Hud::GamePanels panels(*m_world, m_random);
+    Client::Ui::GamePanels panels(*m_world, m_random);
     panels.LendTheSession(*m_world, m_random, &m_requests);
 
     const auto first = panels.Registry().Close(Client::Ui::GuildPanel);

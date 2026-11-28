@@ -7,17 +7,13 @@ class CrtRandom;
 namespace Client::Kernel
 {
 class WorldState;
-} // namespace Client::Kernel
-
-namespace Client::Scenes
-{
 struct WorldEntryResources;
-} // namespace Client::Scenes
+} // namespace Client::Kernel
 
 namespace Client::Combat
 {
 // 0x4f3f80: Player.bmd's shared speeds, from the protected own stats.
-void RefreshCombatActionSpeeds(const Scenes::WorldEntryResources& resources);
+void RefreshCombatActionSpeeds(const Kernel::WorldEntryResources& resources);
 // The same with the world and the CRT's rand(): 0x4f4a10 calls it when striking.
 void RefreshCombatActionSpeeds(Kernel::WorldState& world, Crt::CrtRandom& random);
 } // namespace Client::Combat

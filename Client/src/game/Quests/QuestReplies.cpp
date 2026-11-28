@@ -18,7 +18,7 @@
 #include "Kernel/OwnCharacterRecord.h"
 #include "Quests/QuestState.h"
 #include "Quests/Quests.h"
-#include "Session/WorldEntry.h"
+#include "Kernel/WorldEntryResources.h"
 #include "Kernel/WorldRuntime.h"
 #include "Kernel/WorldState.h"
 #include "Session/WorldTransitionSupport.h"
@@ -47,12 +47,12 @@ constexpr Audio::SoundId PointsPrizeSound{0x65};
 constexpr std::uint8_t ClassPrizeAction = 0xb8;
 
 // 0x4ddb00 and 0x4ddb40 from 0x418ee0: 0x657a90 and 0x4198b0(−1).
-Core::Expected<void, std::string> ShowTheNewState(const Scenes::WorldEntryResources& resources, std::uint8_t index,
+Core::Expected<void, std::string> ShowTheNewState(const Kernel::WorldEntryResources& resources, std::uint8_t index,
                                                   std::uint8_t state)
 {
     Kernel::WorldState& world = resources.world;
     SetTheQuestState(world, index, state);
-    Hud::GamePanels panels(world, resources.cloth.random, Hud::GamePanelTables{.texts = resources.texts});
+    Ui::GamePanels panels(world, resources.cloth.random, Ui::GamePanelTables{.texts = resources.texts});
     CastleSiege::LendTheCastlePanelServices(panels, resources);
     if (auto closed = panels.Registry().CloseAll(); !closed.HasValue())
         return closed;
@@ -74,7 +74,7 @@ Core::Expected<void, std::string> ShowTheNewState(const Scenes::WorldEntryResour
 // turn adds the 0x60f/0xa from the position copy with z plus 200 (0x6b8928), made once before the turns
 // (0x4de0ae..0x4de0d0). A full pool neither creates nor draws rand(), and the turns go on.
 Core::Expected<void, std::string> CreateThePrizeSparkles(Kernel::ActorState& actor,
-                                                         const Scenes::WorldEntryResources& resources, bool falling,
+                                                         const Kernel::WorldEntryResources& resources, bool falling,
                                                          std::uint32_t address)
 {
     constexpr int Rounds = 15;
@@ -127,7 +127,7 @@ Core::Expected<void, std::string> CreateThePrizeSparkles(Kernel::ActorState& act
 // 0x513100 (called at `address`: 0x4de140, 0x4de411 or 0x4de4c5), 0x4ea030(character, 0xb8) at 0x4de4d0 and the 0x66
 // of 0x4de4db. Each sound of 0x4f2250 is dispatched; the last one stays in lastSoundId.
 Core::Expected<void, std::string> DressTheNewClass(Kernel::ActorState& actor,
-                                                   const Scenes::WorldEntryResources& resources, std::uint32_t address)
+                                                   const Kernel::WorldEntryResources& resources, std::uint32_t address)
 {
     const auto stop = Scenes::TransitionStopContext(actor, resources);
     if (!stop.HasValue())
@@ -149,7 +149,7 @@ void ApplyQuestFlag(const Protocol::Quests::QuestFlag& flag, Kernel::WorldState&
         quest.flags[flag.index] = flag.value;
 }
 
-void ApplyQuestList(const Protocol::Quests::QuestList& list, const Scenes::WorldEntryResources& resources)
+void ApplyQuestList(const Protocol::Quests::QuestList& list, const Kernel::WorldEntryResources& resources)
 {
     // 0x418e20: what the copy would write past the object (+0x21398) is discarded with a warning (Q-C1126).
     if (const std::size_t outside = ApplyTheQuestList(resources.world, list.count, std::span(list.states));
@@ -159,13 +159,13 @@ void ApplyQuestList(const Protocol::Quests::QuestList& list, const Scenes::World
 }
 
 Core::Expected<void, std::string> ApplyQuestState(const Protocol::Quests::QuestStateChange& change,
-                                                  const Scenes::WorldEntryResources& resources)
+                                                  const Kernel::WorldEntryResources& resources)
 {
     return ShowTheNewState(resources, change.index, change.state);
 }
 
 Core::Expected<void, std::string> ApplySetQuestResult(const Protocol::Quests::SetQuestResult& result,
-                                                      const Scenes::WorldEntryResources& resources)
+                                                      const Kernel::WorldEntryResources& resources)
 {
     if (result.result != 0)
         return {};
@@ -173,7 +173,7 @@ Core::Expected<void, std::string> ApplySetQuestResult(const Protocol::Quests::Se
 }
 
 Core::Expected<void, std::string> ApplyQuestResult(const Protocol::Quests::QuestResult& result,
-                                                   const Scenes::WorldEntryResources& resources)
+                                                   const Kernel::WorldEntryResources& resources)
 {
     Kernel::WorldState& world = resources.world;
     Kernel::WorldRuntime& runtime = world.Runtime();

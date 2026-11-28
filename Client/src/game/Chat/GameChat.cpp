@@ -17,7 +17,6 @@
 #include "Kernel/ActorState.h"
 #include "Actors/Emote.h"
 #include "Assets/FaunaModels.h"
-#include "Hud/GameCommandsWindow.h"
 #include "Chat/GameMessages.h"
 #include "Hud/GamePanels.h"
 #include "Player/ItemSetState.h"
@@ -50,6 +49,7 @@
 #include <cstddef>
 #include <cstdint>
 #include <format>
+#include <functional>
 #include <optional>
 #include <span>
 #include <string>
@@ -258,7 +258,7 @@ Core::Expected<Chat::ChatCommandOutcome, std::string> RunTheCommand(const GameCh
     if (context.texts == nullptr)
         return Core::Unexpected(std::string("0x56c440: los comandos sin Text.bmd"));
     Kernel::WorldRuntime& runtime = context.world.Runtime();
-    Hud::GamePanels panels(context.world, context.random);
+    Ui::GamePanels panels(context.world, context.random);
     const Chat::ChatCommandContext commands{
         .texts = *context.texts,
         .items = context.items,
@@ -295,7 +295,7 @@ Core::Expected<Chat::ChatCommandOutcome, std::string> RunTheCommand(const GameCh
         .openThePersonalShop = [&context]() -> Core::Expected<void, std::string>
         {
             // 0x65ac3f: opening one's own closes the rest except the inventory, with the 3D and the 31.
-            Hud::GamePanels shops(context.world, context.random);
+            Ui::GamePanels shops(context.world, context.random);
             shops.LendTheSession(context.world, context.random, context.send, context.sendWindowClose);
             auto opened = shops.Registry().Open(Ui::PersonalShopPanel);
             if (!opened.HasValue())
@@ -304,9 +304,16 @@ Core::Expected<Chat::ChatCommandOutcome, std::string> RunTheCommand(const GameCh
         },
         .requestShopItems = [&context](std::optional<std::string_view> name)
         { return Social::RequestTheShopItems(SocialRequestsOf(context), name); },
-        .requestAGuildJoin = [&context]() { return Hud::RequestAGuildJoin(context); },
-        .requestAGuildRelation = [&context](Chat::GuildRelationCommand command)
-        { return Hud::RequestAGuildRelation(context, command); }};
+        .requestAGuildJoin = context.requestAGuildJoin
+                                 ? std::function<Core::Expected<Chat::ChatCommandOutcome, std::string>()>(
+                                       [&context]() { return context.requestAGuildJoin(context); })
+                                 : nullptr,
+        .requestAGuildRelation =
+            context.requestAGuildRelation
+                ? std::function<Core::Expected<Chat::ChatCommandOutcome, std::string>(Chat::GuildRelationCommand)>(
+                      [&context](Chat::GuildRelationCommand command)
+                      { return context.requestAGuildRelation(context, command); })
+                : nullptr};
     auto outcome = Chat::RunTheChatCommand(commands, text, fromMacro);
     if (!outcome.HasValue())
         return outcome;
@@ -644,7 +651,7 @@ Core::Expected<void, std::string> PressEnterInTheGame(const GameChatContext& con
     if (runtime.panels.field78abb00 == EnterBlockingField)
         return {};
     {
-        Hud::GamePanels panels(context.world, context.random);
+        Ui::GamePanels panels(context.world, context.random);
         panels.LendTheSession(context.world, context.random, context.send, context.sendWindowClose);
         auto taken = panels.Registry().PanelKey(EnterVirtualKey);
         if (!taken.HasValue())

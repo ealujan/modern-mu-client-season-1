@@ -22,7 +22,7 @@
 #include "Quests/QuestState.h"
 #include "FrontEnd/SelectionState.h"
 #include "Social/SocialState.h"
-#include "Session/WorldEntry.h"
+#include "Kernel/WorldEntryResources.h"
 #include "Kernel/WorldRuntime.h"
 #include "Kernel/WorldState.h"
 #include "Session/WorldTransitionSupport.h"
@@ -139,7 +139,7 @@ struct Stage
         world->Runtime().hero = 0;
         Client::Social::ClearTheTradeForSelection(world->Runtime().social.trade);
     }
-    Client::Scenes::WorldEntryResources Resources()
+    Client::Kernel::WorldEntryResources Resources()
     {
         return {.world = *world,
                 .selection = selection,
@@ -328,7 +328,7 @@ TEST_P(SocialEventsTest, TheAcceptedTradeClosesTheQuestsWithTheWindowClose)
     auto bound = MakeStage();
     bound->Runtime().panels.delegated.quest = Client::Quests::QuestListWindow;
     int windowCloses = 0;
-    Client::Scenes::WorldEntryResources resources = bound->Resources();
+    Client::Kernel::WorldEntryResources resources = bound->Resources();
     resources.sendWindowClose = [&windowCloses]() { ++windowCloses; };
     const auto opened = Client::Social::ApplyTradeResponse({1, NameOf<10>("Brezal"), 50, 7}, resources);
     ASSERT_TRUE(opened.HasValue()) << opened.Error();
@@ -345,7 +345,7 @@ TEST_P(SocialEventsTest, TheTransitionClosesTheTradeWithTheCancel)
     auto stage = MakeStage();
     OpenTheTrade(*stage);
     std::vector<Client::Protocol::Outgoing> sent;
-    Client::Scenes::WorldEntryResources resources = stage->Resources();
+    Client::Kernel::WorldEntryResources resources = stage->Resources();
     resources.sendGamePacket = [&sent](Client::Protocol::Outgoing outgoing) { sent.push_back(std::move(outgoing)); };
     const auto closed = Client::Scenes::CloseTransitionWindows(resources);
     ASSERT_TRUE(closed.HasValue()) << closed.Error();
@@ -697,7 +697,7 @@ TEST_P(SocialEventsTest, ClosingTheOpenTradeByHandWithoutTheCableCutsBeforeTheCa
     auto stage = MakeStage();
     OpenTheTrade(*stage);
     const CrtRandom before = stage->cloth.random;
-    Client::Hud::GamePanels panels(*stage->world, stage->cloth.random);
+    Client::Ui::GamePanels panels(*stage->world, stage->cloth.random);
     const auto cut = panels.Registry().Close(Client::Ui::TradePanel);
     ASSERT_FALSE(cut.HasValue());
     EXPECT_NE(cut.Error().find("0x657fe1"), std::string::npos);

@@ -8,7 +8,7 @@
 #include "Kernel/WorldRuntime.h"
 #include "Kernel/WorldState.h"
 #include "Protocol/Actors/Viewport.h"
-#include "Session/WorldEntry.h"
+#include "Kernel/WorldEntryResources.h"
 #include "Particles/ParticleOwner.h"
 #include "Particles/Particles.h"
 #include "Models/Cloth.h"
@@ -21,7 +21,7 @@
 namespace Client::Actors::In
 {
 Core::Expected<void, std::string> ApplyTransformed(const Protocol::Actors::Transformed& transformed,
-                                                   const Scenes::WorldEntryResources& resources,
+                                                   const Kernel::WorldEntryResources& resources,
                                                    const IViewportHooks& hooks)
 {
     for (const Protocol::Actors::TransformedRecord& record : transformed.records)
@@ -44,7 +44,7 @@ Core::Expected<void, std::string> ApplyTransformed(const Protocol::Actors::Trans
 
 Core::Expected<void, std::string>
 FinishTheTransformed(std::size_t index, const Protocol::Actors::TransformedRecord& record, std::uint8_t heroClass,
-                     const Scenes::WorldEntryResources& resources, const IViewportHooks& hooks)
+                     const Kernel::WorldEntryResources& resources, const IViewportHooks& hooks)
 {
     Kernel::WorldState& world = resources.world;
     Kernel::WorldRuntime& runtime = world.Runtime();

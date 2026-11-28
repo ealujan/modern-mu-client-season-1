@@ -146,7 +146,7 @@ protected:
     void Score()
     {
         GameHudContext context = Context();
-        Client::Hud::GamePanels panels(*m_world, m_random);
+        Client::Ui::GamePanels panels(*m_world, m_random);
         Client::Social::DrawTheDuelScore(context, panels.Registry());
     }
 

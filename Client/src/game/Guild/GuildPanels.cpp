@@ -9,7 +9,7 @@
 #include "Render/Text/IGlyphRasterizer.h"
 #include "Kernel/ActorState.h"
 #include "Chat/GameMessages.h"
-#include "Hud/GameUi.h"
+#include "Ui/OldWindowRuntime.h"
 #include "Guild/GuildState.h"
 #include "Guild/GuildWindow.h"
 #include "Kernel/WorldRuntime.h"
@@ -253,7 +253,7 @@ void LendThePanelDialogStepTo(Ui::PanelContext& context, Kernel::WorldState& wor
     context.panelDialogStep = [&world, &context, send, mouseX, mouseY, now]() -> Core::Expected<void, std::string>
     {
         Kernel::WorldRuntime& runtime = world.Runtime();
-        const Ui::OldWindowGlobals globals = Hud::OldWindowGlobalsOf(runtime);
+        const Ui::OldWindowGlobals globals = Ui::OldWindowGlobalsOf(runtime);
         Ui::PanelDialogState& dialog = runtime.panels.delegated.panelDialog;
         if (auto stepped = Ui::StepThePanelDialog(dialog, globals, mouseX, mouseY, now, context.panelDialogAnswer);
             !stepped.HasValue())

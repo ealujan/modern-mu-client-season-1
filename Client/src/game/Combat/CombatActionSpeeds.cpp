@@ -3,7 +3,7 @@
 #include "Crt/CrtRandom.h"
 #include "Models/LogicalAccess.h"
 #include "Actors/PlayerActionSpeeds.h"
-#include "Session/WorldEntry.h"
+#include "Kernel/WorldEntryResources.h"
 #include "Kernel/WorldState.h"
 #include "Models/Cloth.h"
 
@@ -61,7 +61,7 @@ void SetMagicSpeeds(Actors::PlayerActionSpeeds& speeds, float magic, float halfM
     SetOffsets(speeds, {0x5d4}, half + static_cast<double>(0.37f));
 }
 } // namespace
-void RefreshCombatActionSpeeds(const Scenes::WorldEntryResources& resources)
+void RefreshCombatActionSpeeds(const Kernel::WorldEntryResources& resources)
 {
     RefreshCombatActionSpeeds(resources.world, resources.cloth.random);
 }

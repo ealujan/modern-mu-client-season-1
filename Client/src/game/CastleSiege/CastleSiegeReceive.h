@@ -46,10 +46,10 @@ namespace Client::Terrain
 struct WorldTerrain;
 } // namespace Client::Terrain
 
-namespace Client::Scenes
+namespace Client::Kernel
 {
 struct WorldEntryResources;
-} // namespace Client::Scenes
+} // namespace Client::Kernel
 
 // The incoming castle packets outside the battle (CL9 milestone 12; 04 § Castle Siege, las ventanas del castillo):
 // what 0x4e2b10 and its functions do with B2 (0x00..0x10, 0x1A and 0x1F), B3, B4, B5, B6 and B8 on
@@ -75,7 +75,7 @@ struct CastleReceiveContext
     CastleSender send{};
     std::filesystem::path dataRoot{};
     std::uint32_t tick = 0;
-    const Scenes::WorldEntryResources* entryResources = nullptr;
+    const Kernel::WorldEntryResources* entryResources = nullptr;
     // The current map's terrain, whose .att and light the siege's B2 reloads (0x4294c0); without it, that stops.
     Terrain::WorldTerrain* terrain = nullptr;
     // The models a creation loads (Assets::AssetsState::fauna), whose texture table takes the B9 02's castle flag;

@@ -17,7 +17,7 @@
 #include "Kernel/WorldRuntime.h"
 #include "Kernel/WorldState.h"
 #include "FrontEnd/SelectionInventory.h"
-#include "Session/WorldEntry.h"
+#include "Kernel/WorldEntryResources.h"
 #include "FrontEnd/SelectionState.h"
 #include "FrontEnd/LoginModels.h"
 #include "Camera/GameCamera.h"
@@ -421,7 +421,7 @@ TEST_F(ChatReceiveTest, TheGuildMasterKeepsTheWarehouseWhenTheNativeGuardRefuses
     Client::FrontEnd::SingleModelLibrary models;
     Client::Tests::RecordingSink sink;
     Client::Core::Log log(sink, Client::Core::LogLevel::Debug);
-    Client::Scenes::WorldEntryResources resources{.world = *m_world,
+    Client::Kernel::WorldEntryResources resources{.world = *m_world,
                                                   .selection = selection,
                                                   .dataRoot = {},
                                                   .cloth = cloth,

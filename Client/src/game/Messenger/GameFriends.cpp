@@ -11,8 +11,9 @@
 #include "Models/LogicalAccess.h"
 #include "Chat/ChatReceive.h"
 #include "Chat/GameMessages.h"
-#include "Hud/GameUi.h"
+#include "Ui/OldWindowRuntime.h"
 #include "Kernel/WorldRuntime.h"
+#include "Ui/GameUiContext.h"
 #include "Kernel/WorldState.h"
 #include "Chat/ChatLog.h"
 #include "Messenger/FriendModel.h"
@@ -104,7 +105,7 @@ Core::Expected<std::int32_t, std::string> OpenABox(const Chat::ChatReceiveContex
     Kernel::WorldRuntime& runtime = context.world.Runtime();
     const Ui::OldWindowTexts texts = OldWindowTextsOf(context.texts);
     // 0x48f700 destroys the buttons if the cascade aborts: the received boxes also lend the real press.
-    const Ui::OldWindowGlobals globals = Hud::OldWindowGlobalsOf(runtime);
+    const Ui::OldWindowGlobals globals = Ui::OldWindowGlobalsOf(runtime);
     return Ui::CreateTheOldWindow(
         runtime.oldWindows, Ui::OldWindowRequest{.kind = kind, .x = -1, .y = -1, .data = text, .aux = aux, .flags = 0},
         texts,

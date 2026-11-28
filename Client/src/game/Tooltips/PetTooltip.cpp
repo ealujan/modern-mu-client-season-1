@@ -246,7 +246,7 @@ Core::Expected<bool, std::string> DrawThePetTooltip(const ItemTooltipContext& co
     std::int32_t next = 0;
     std::int32_t halves = 0;
     TooltipWriter lines(hud.hud.tooltip, hud.texts, next, halves);
-    Hud::GamePanels panels(world, hud.random);
+    Ui::GamePanels panels(world, hud.random);
     Ui::PanelRegistry& registry = panels.Registry();
     if (registry.IsOpen(Ui::NpcShopPanel))
     {

@@ -14,7 +14,7 @@
 #include "Kernel/JointRequest.h"
 #include "Tables/TextTable.h"
 #include "Kernel/IOnScreenMessages.h"
-#include "Session/WorldEntry.h"
+#include "Kernel/WorldEntryResources.h"
 #include "Kernel/WorldRuntime.h"
 #include "Kernel/WorldState.h"
 #include "Audio/SoundId.h"
@@ -76,7 +76,7 @@ Core::Expected<void, std::string> Cut(const char* text)
     return Core::Unexpected(std::string(text));
 }
 
-Core::Expected<void, std::string> ShowTheBlessingNotice(const Scenes::WorldEntryResources& resources)
+Core::Expected<void, std::string> ShowTheBlessingNotice(const Kernel::WorldEntryResources& resources)
 {
     if (resources.texts == nullptr)
         return Cut("0x4e68f5: falta Text.bmd para el aviso de la bandera 0x2000000");
@@ -100,7 +100,7 @@ constexpr std::int32_t GuardFlareSubtype = 2;
 // full, nothing.
 Core::Expected<void, std::string> CreateAura(Kernel::ActorState& actor, glm::vec3& from, glm::vec3& angles,
                                              std::int32_t subtype, float width,
-                                             const Scenes::WorldEntryResources& resources)
+                                             const Kernel::WorldEntryResources& resources)
 {
     const Kernel::JointRequest request{.type = AuraJoint,
                                        .firstPosition = from,
@@ -127,7 +127,7 @@ Core::Expected<void, std::string> CreateAura(Kernel::ActorState& actor, glm::vec
 // −1, …) create the ice with the character's angles and, in the second, the z 180 higher (fld, fadd and fstp). The
 // light is the character's (+0xf4), which each creation overwrites with (0.4f, 0.3f, 0.2f) (0x51acd2): the second
 // already reads it overwritten. Their 0x5f2/0 smokes do not read the world's clock.
-Core::Expected<void, std::string> WrapInIce(Kernel::ActorState& actor, const Scenes::WorldEntryResources& resources,
+Core::Expected<void, std::string> WrapInIce(Kernel::ActorState& actor, const Kernel::WorldEntryResources& resources,
                                             const IceCalls& calls)
 {
     constexpr std::int32_t FirstIce = 1;
@@ -137,10 +137,10 @@ Core::Expected<void, std::string> WrapInIce(Kernel::ActorState& actor, const Sce
     if (resources.effectHooks == nullptr)
         return Core::Unexpected(std::format("{:#x}: no effect hooks for the ice", calls.first));
     static_cast<void>(resources.effectHooks->KillTheEffectsOf(world.Map().effects, IceEffect, &actor, FirstIce));
-    const WizardEffectScene scene{.terrain = &Scenes::TerrainOf(resources),
+    const WizardEffectScene scene{.terrain = &Kernel::TerrainOf(resources),
                                   .fixedHeight = resources.camera.fixedHeight,
-                                  .dynamicLighting = Scenes::DynamicLightingOf(resources),
-                                  .faunaModels = Scenes::FaunaModelsOf(resources)};
+                                  .dynamicLighting = Kernel::DynamicLightingOf(resources),
+                                  .faunaModels = Kernel::FaunaModelsOf(resources)};
     glm::vec3 angles = actor.angles;
     for (const std::int32_t subtype : {FirstIce, SecondIce})
     {
@@ -164,7 +164,7 @@ Core::Expected<void, std::string> WrapInIce(Kernel::ActorState& actor, const Sce
 }
 
 Core::Expected<void, std::string> ApplyEffectFlags(Kernel::ActorState& actor, std::uint32_t flags, bool publishedHero,
-                                                   const Scenes::WorldEntryResources& resources)
+                                                   const Kernel::WorldEntryResources& resources)
 {
     const auto requestSound = [&resources](Audio::SoundId id) { resources.world.Runtime().RequestSound(id); };
     auto& effects = resources.world.Map().effects;

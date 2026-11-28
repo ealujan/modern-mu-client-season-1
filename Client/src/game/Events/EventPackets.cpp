@@ -35,6 +35,7 @@
 #include "Terrain/TerrainMarks.h"
 #include "Kernel/WorldMap.h"
 #include "Kernel/WorldRuntime.h"
+#include "Kernel/BattleScores.h"
 #include "Kernel/WorldState.h"
 #include "Chat/ChatInput.h"
 #include "Ui/Dialogs.h"
@@ -418,7 +419,7 @@ private:
     // 0x657a90 sobre [0x576352c].
     Applied CloseAllPanels()
     {
-        Hud::GamePanels panels(m_world, m_context.random);
+        Ui::GamePanels panels(m_world, m_context.random);
         panels.LendTheSession(m_world, m_context.random, m_context.send, m_context.sendWindowClose);
         panels.LendTheCastleRequests(m_world, m_context.send,
                                      CastleSiege::CastleWindowServices{.measure = m_context.measure,
@@ -677,7 +678,7 @@ private:
     Applied On(const Events::DevilSquareEntryResult& packet)
     {
         // 0x4e487d: 0x65cae0(0x1000, 0).
-        Hud::GamePanels panels(m_world, m_context.random);
+        Ui::GamePanels panels(m_world, m_context.random);
         panels.LendTheWindowClose(m_context.sendWindowClose);
         if (auto closed = panels.Registry().Close(Ui::EventNpcPanel); !closed.HasValue())
             return Core::Unexpected(std::move(closed).Error());
@@ -1492,8 +1493,8 @@ private:
             soccer.secondName[index] = packet.secondName[index];
         }
         soccer.active = packet.firstScore != NoSoccerScore;
-        m_runtime.guild.ourScore = packet.firstScore;
-        m_runtime.guild.theirScore = packet.secondScore;
+        m_runtime.battleScores.ours = packet.firstScore;
+        m_runtime.battleScores.theirs = packet.secondScore;
         const Kernel::ActorState& hero = m_world.Hero();
         // 0x4d9f78/94: FILD directly, without opening the two protected entries.
         return FireworkAt(std::bit_cast<std::int32_t>(hero.cellXLeft), std::bit_cast<std::int32_t>(hero.cellYLeft));

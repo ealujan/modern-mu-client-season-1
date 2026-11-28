@@ -25,7 +25,7 @@
 #include "Kernel/OwnCharacterRecord.h"
 #include "FrontEnd/SelectionState.h"
 #include "Session/CharacterDrawHooks.h"
-#include "Session/WorldEntry.h"
+#include "Kernel/WorldEntryResources.h"
 #include "Kernel/WorldMap.h"
 #include "Kernel/WorldRuntime.h"
 #include "Kernel/WorldState.h"
@@ -142,9 +142,9 @@ struct Replies
     {
         return world.Actors()[index];
     }
-    Client::Scenes::WorldEntryResources Resources()
+    Client::Kernel::WorldEntryResources Resources()
     {
-        Client::Scenes::WorldEntryResources resources{.world = world,
+        Client::Kernel::WorldEntryResources resources{.world = world,
                                                       .selection = selection,
                                                       .dataRoot = {},
                                                       .cloth = cloth,

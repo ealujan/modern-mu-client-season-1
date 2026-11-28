@@ -14,7 +14,8 @@
 #include "Combat/ActorCombat.h"
 #include "Kernel/ActorState.h"
 #include "Kernel/SceneId.h"
-#include "Session/WorldEntry.h"
+#include "Kernel/WorldEntryResources.h"
+#include "Terrain/WorldTerrain.h"
 #include "Kernel/WorldRuntime.h"
 #include "Kernel/WorldState.h"
 #include "Assets/FaunaModels.h"
@@ -109,7 +110,7 @@ std::uint8_t AnimationOf(const Kernel::ActorState& actor, std::uint8_t action)
     return TableAnimationOf(actor.characterClass, action);
 }
 
-Core::Expected<void, std::string> StopTheActor(Kernel::ActorState& actor, const Scenes::WorldEntryResources& resources,
+Core::Expected<void, std::string> StopTheActor(Kernel::ActorState& actor, const Kernel::WorldEntryResources& resources,
                                                const ActionSender& sendAction)
 {
     const auto* player = resources.models.SkeletonOf(Tables::PlayerSkeletonModelId);
@@ -126,10 +127,10 @@ Core::Expected<void, std::string> StopTheActor(Kernel::ActorState& actor, const 
         .items = resources.items,
         .random = resources.cloth.random,
         .terrainWalls =
-            Scenes::TerrainOf(resources).attributes ? &Scenes::TerrainOf(resources).attributes->cells : nullptr,
+            Kernel::TerrainOf(resources).attributes ? &Kernel::TerrainOf(resources).attributes->cells : nullptr,
         .sendAction = sendAction,
         .actorSkeleton = actorSkeleton,
-        .modelSounds = Assets::FaunaModelsOrEmpty(Scenes::FaunaModelsOf(resources)).SoundActions(actor.type)};
+        .modelSounds = Assets::FaunaModelsOrEmpty(Kernel::FaunaModelsOf(resources)).SoundActions(actor.type)};
     const auto stopped = SetActorStop(actor, context);
     if (!stopped.HasValue())
         return Core::Unexpected(stopped.Error());
@@ -139,7 +140,7 @@ Core::Expected<void, std::string> StopTheActor(Kernel::ActorState& actor, const 
 // (+0x114) at 0, the target (+0x3a4) with the low WORD of [0x57678b0] (the hero's slot, heroSlot) and [0x5767964]
 // with the index. A stop in 0x4f4a10 leaves what came before done and writes none of this.
 Core::Expected<void, std::string> Strike(Kernel::ActorState& actor, std::size_t index,
-                                         const Scenes::WorldEntryResources& resources)
+                                         const Kernel::WorldEntryResources& resources)
 {
     if (auto attacked = Combat::SetActorAttack(actor, Combat::CombatContextOf(resources)); !attacked.HasValue())
         return attacked;
@@ -161,7 +162,7 @@ std::uint8_t TableAnimationOf(std::uint8_t characterClass, std::uint8_t action)
 }
 
 Core::Expected<void, std::string> ApplyActionReply(const Protocol::Movement::Action& reply,
-                                                   const Scenes::WorldEntryResources& resources,
+                                                   const Kernel::WorldEntryResources& resources,
                                                    const ActionSender& sendAction)
 {
     // 0x4cb769: with nobody alive with the key, the original returns slot 400 and the C1 18 writes to it too (Q-C778).
@@ -200,17 +201,17 @@ Core::Expected<void, std::string> ApplyActionReply(const Protocol::Movement::Act
     return {};
 }
 
-const Models::Skeleton* MonsterSkeletonOf(const Scenes::WorldEntryResources& resources, std::uint16_t model)
+const Models::Skeleton* MonsterSkeletonOf(const Kernel::WorldEntryResources& resources, std::uint16_t model)
 {
     if (const auto* skeleton =
-            Assets::FaunaModelsOrEmpty(Scenes::FaunaModelsOf(resources)).SkeletonOf(Models::ModelId{model}))
+            Assets::FaunaModelsOrEmpty(Kernel::FaunaModelsOf(resources)).SkeletonOf(Models::ModelId{model}))
         return skeleton;
     return resources.models.SkeletonOf(Models::ModelId{model});
 }
 
 Core::Expected<void, std::string> SetMonsterAction(Kernel::ActorState& actor, std::uint8_t action,
                                                    [[maybe_unused]] std::uint32_t address,
-                                                   const Scenes::WorldEntryResources& resources)
+                                                   const Kernel::WorldEntryResources& resources)
 {
     // The record of 0x5769ad8 + type · 0xe0 always exists: that of a model that was not loaded (a .bmd missing from Npc
     // or Object35, which 0x60da30 skips) has +0x26 at 0, and 0x4ea030 leaves without setting anything (0x4ea056).

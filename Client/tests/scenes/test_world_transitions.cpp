@@ -29,7 +29,7 @@
 #include "FrontEnd/SelectionState.h"
 #include "Session/SessionEventApplier.h"
 #include "Session/ModuleStates.h"
-#include "Session/WorldEntry.h"
+#include "Kernel/WorldEntryResources.h"
 #include "Session/WorldTransitionSupport.h"
 #include "support/LetterMeasure.h"
 #include "support/SceneDataFiles.h"
@@ -99,7 +99,7 @@ struct Transition
     {
         return world.Hero();
     }
-    Client::Scenes::WorldEntryResources Resources()
+    Client::Kernel::WorldEntryResources Resources()
     {
         return {.world = world,
                 .selection = selection,

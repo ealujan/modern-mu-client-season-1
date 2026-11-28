@@ -30,7 +30,7 @@
 #include "Kernel/DrawTailState.h"
 #include "FrontEnd/SelectionState.h"
 #include "Skills/SkillReplies.h"
-#include "Session/WorldEntry.h"
+#include "Kernel/WorldEntryResources.h"
 #include "Kernel/WorldMap.h"
 #include "Kernel/WorldRuntime.h"
 #include "Kernel/WorldState.h"
@@ -1789,7 +1789,7 @@ TEST_F(MonsterDrawingTest, TheMagicCancelLeavesThe197sStonesOnItsNextDraw)
     Client::Camera::GameCameraInput input;
     Client::Tests::RecordingSink sink;
     Client::Core::Log log{sink, Client::Core::LogLevel::Debug};
-    const Client::Scenes::WorldEntryResources resources{.world = *m_world,
+    const Client::Kernel::WorldEntryResources resources{.world = *m_world,
                                                         .selection = *selection,
                                                         .dataRoot = {},
                                                         .cloth = m_clothWorld,

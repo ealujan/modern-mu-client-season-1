@@ -19,12 +19,8 @@ struct Skeleton;
 namespace Client::Kernel
 {
 struct ActorState;
-} // namespace Client::Kernel
-
-namespace Client::Scenes
-{
 struct WorldEntryResources;
-} // namespace Client::Scenes
+} // namespace Client::Kernel
 
 // A character's action arriving from the GameServer (04 § La acción, 18; 06 § El chat, "El emote"). The GameServer
 // forwards it to those in the viewport, not to whoever did it (CGActionRecv, 0x425cd0 of the GS): one's own emote
@@ -43,7 +39,7 @@ namespace Client::Actors
 // and those of its eight calls to _rand (0x69fd70) the branch reaches (with a player, 0x4f4db9 and 0x4f4e07/0x4f4e1c
 // for the weapons and 0x4f5192 for the sound).
 [[nodiscard]] Core::Expected<void, std::string> ApplyActionReply(const Protocol::Movement::Action& reply,
-                                                                 const Scenes::WorldEntryResources& resources,
+                                                                 const Kernel::WorldEntryResources& resources,
                                                                  const ActionSender& sendAction);
 
 // The table of 0x4cb871..0x4cbcc8: from 0x80 to 0x9b, the animation of each action, and another for the elf
@@ -53,12 +49,12 @@ namespace Client::Actors
 
 // The skeleton of model `model` as 0x4ea030 reads it (0x5769ad8 + model · 0xe0): first those 0x612d90 and 0x612270 load
 // (Assets::AssetsState::fauna, with the map's library behind it), then those of `resources.models`.
-[[nodiscard]] const Models::Skeleton* MonsterSkeletonOf(const Scenes::WorldEntryResources& resources,
+[[nodiscard]] const Models::Skeleton* MonsterSkeletonOf(const Kernel::WorldEntryResources& resources,
                                                         std::uint16_t model);
 
 // 0x4ea030(character, action) with the skeleton of MonsterSkeletonOf. A model that is not there is the original's
 // record at 0 (+0x26, no actions): it sets nothing and is not an error. `address` is for the caller.
 [[nodiscard]] Core::Expected<void, std::string> SetMonsterAction(Kernel::ActorState& actor, std::uint8_t action,
                                                                  std::uint32_t address,
-                                                                 const Scenes::WorldEntryResources& resources);
+                                                                 const Kernel::WorldEntryResources& resources);
 } // namespace Client::Actors

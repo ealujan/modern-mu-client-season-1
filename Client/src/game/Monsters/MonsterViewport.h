@@ -14,12 +14,8 @@ struct Objects;
 namespace Client::Kernel
 {
 struct ActorState;
-} // namespace Client::Kernel
-
-namespace Client::Scenes
-{
 struct WorldEntryResources;
-} // namespace Client::Scenes
+} // namespace Client::Kernel
 
 // The monsters and NPCs entering the viewport: the 0x13, the 0x1F and the 0x68 over CreateMonster (0x5141e0). Contract:
 // Client/docs/research/06-render-escenas-y-ui.md, "Los monstruos y los NPC en el viewport". *Static*. What MuRet lacks
@@ -34,7 +30,7 @@ namespace Client::Monsters
 // with model 0x20a, action 0xc1, +0x112 at 0xc1 and alpha at 1; otherwise alpha at 0. The sounds go to
 // WorldRuntime::lastSoundId (CL10).
 [[nodiscard]] Core::Expected<void, std::string> ArriveAsNew(Kernel::ActorState& actor,
-                                                            const Scenes::WorldEntryResources& resources);
+                                                            const Kernel::WorldEntryResources& resources);
 
 // 0x4c9c60, each record: CreateMonster(type, X, Y, key) (an error cuts the loop), the states (0x4e6380), the angle
 // (direction − 1) · 45 (with model 0x1b5, by 0 with its cell's Y at 0x5a, by −135 with X at 0x3e and by 90 with X at
@@ -43,7 +39,7 @@ namespace Client::Monsters
 // (30) the +0x376 0x115 cuts at 0x4c9f0f (0x4ea030 and 0x42a110, CL9.5) if +0x78 has 0x20000 or is 0. A newcomer goes
 // to ArriveAsNew; otherwise the walk (WalkToTheTarget).
 [[nodiscard]] Core::Expected<void, std::string> ApplyViewportMonsters(const Protocol::Actors::Monsters& monsters,
-                                                                      const Scenes::WorldEntryResources& resources);
+                                                                      const Kernel::WorldEntryResources& resources);
 
 // 0x4ca0b0, each record: types 0x98..0x9e through 0x517400 (CreateMonster, level at type − 0x97, the name by wsprintfA
 // with the owner's, +4 at 1 with level 7; a newcomer cuts at 0x51747c, the rand() and the CL11 0x615 joints) and the
@@ -52,7 +48,7 @@ namespace Client::Monsters
 // Text 485 and the monster's (strcat). A newcomer: ArriveAsNew, circle 0xec (0x518cf0) and particle 0x5d5/2 (0x53fe70)
 // owned by the character and, for the summon, frame at 0 and sound 0x61; otherwise the walk.
 [[nodiscard]] Core::Expected<void, std::string> ApplySummons(const Protocol::Actors::Summons& summons,
-                                                             const Scenes::WorldEntryResources& resources);
+                                                             const Kernel::WorldEntryResources& resources);
 
 // 0x4e0980, each record by its +0: with 1, a player's creation (CreateActor, 0x20a, angle 0) with the class from +1,
 // skin and PK at 0, +0x88 at 0x80, the states, the protected cell, +0x39a/+0x39b, +0x428 at 0x96, angle rand() % 360,
@@ -60,5 +56,5 @@ namespace Client::Monsters
 // +1 and +2, the states, the cell, +0x39a/+0x39b, +0x428 and the angle, and the Castle Siege 0x115 as in the 13; with
 // any other, nothing.
 [[nodiscard]] Core::Expected<void, std::string> ApplyViewportObjects(const Protocol::Actors::Objects& objects,
-                                                                     const Scenes::WorldEntryResources& resources);
+                                                                     const Kernel::WorldEntryResources& resources);
 } // namespace Client::Monsters

@@ -296,7 +296,7 @@ Core::Expected<void, std::string> DrawCommands(Ui::GameHudContext& context, Cast
 Core::Expected<void, std::string> DrawTheBattlePanel(Ui::GameHudContext& context)
 {
     Kernel::WorldRuntime& runtime = context.world.Runtime();
-    Hud::GamePanels panels(context.world, context.random);
+    Ui::GamePanels panels(context.world, context.random);
     if (panels.Registry().IsOpen(Ui::AnyPanel) || !runtime.castleSiege.siegePanelKind ||
         runtime.castleSiege.siegePanel.visible == 0)
         return {};

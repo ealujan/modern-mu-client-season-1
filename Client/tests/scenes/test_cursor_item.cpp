@@ -54,7 +54,6 @@ using Client::Protocol::Items::ItemMove;
 using Client::Tests::Bytes;
 using Client::Tests::ItemTableOf;
 using Client::Tests::SameBytes;
-namespace Scenes = Client::Scenes;
 
 constexpr int Own = Client::Models::OwnRecordCloseRandoms;
 // The C3 send's two rand(): the padding and 0x40b0a0's serial.
@@ -889,7 +888,7 @@ TEST_F(CursorItemTest, TheDropSendsTheCellAndTheSlotByteByByte)
         return Expected<void, std::string>{};
     };
     services.pickTheGround = [] { return Expected<std::optional<PathCell>, std::string>(PathCell{130, 121}); };
-    Client::Hud::GamePanels panels(world, random);
+    Client::Ui::GamePanels panels(world, random);
     // IsOpen(0x10000) and IsOpen(0x20) of the windows, the own record, IsOpen(0x20) again and the send.
     const CrtRandom expected = Advanced(random, 1 + 1 + Own + 1 + SendRandoms);
     world.Runtime().mouse.updateTime = 3;
@@ -924,7 +923,7 @@ TEST_F(CursorItemTest, WithoutGroundOrOverTheInventoryNothingIsDropped)
         return Expected<void, std::string>{};
     };
     services.pickTheGround = [] { return Expected<std::optional<PathCell>, std::string>(std::nullopt); };
-    Client::Hud::GamePanels panels(world, random);
+    Client::Ui::GamePanels panels(world, random);
     const CrtRandom expected = Advanced(random, 1 + 1 + Own + 1);
     ASSERT_TRUE(
         Client::Items::DropOnTheGround(Moves(), Client::Items::GroundDrop{.mouseX = 100, .panels = &panels.Registry()})
@@ -957,8 +956,8 @@ TEST_F(CursorItemTest, WithTheTradeOpenTheItemGoesBackWithOrWithoutTheWindow)
     services.pickTheGround = [] { return Expected<std::optional<PathCell>, std::string>(PathCell{130, 121}); };
     world.Runtime().panels.trade = 1;
     world.Runtime().hud.tradeX = 0x104;
-    Client::Hud::GamePanels panels(world, random);
-    const auto drawsOf = [this](std::int32_t mouseX, Client::Hud::GamePanels& registry)
+    Client::Ui::GamePanels panels(world, random);
+    const auto drawsOf = [this](std::int32_t mouseX, Client::Ui::GamePanels& registry)
     {
         Put(Potion, 0, 0);
         world.Runtime().mouse.pendingClick = true;
@@ -999,7 +998,7 @@ TEST_F(CursorItemTest, TheWizardsRingAsksForItsLevelBeforeBeingDropped)
         return Expected<void, std::string>{};
     };
     world.OwnCharacter().level = 50;
-    Client::Hud::GamePanels panels(world, random);
+    Client::Ui::GamePanels panels(world, random);
     for (const std::uint32_t level : {2u, 3u})
     {
         Put(WizardsRing, 0, 0);
@@ -1039,7 +1038,7 @@ TEST_F(CursorItemTest, NpcWindowsKeepTheDropOnlyOnTheirSideOfTheScreen)
                 return Expected<void, std::string>{};
             };
             services.pickTheGround = [] { return Expected<std::optional<PathCell>, std::string>(PathCell{130, 121}); };
-            Client::Hud::GamePanels panels(world, random);
+            Client::Ui::GamePanels panels(world, random);
             const auto dropped = Client::Items::DropOnTheGround(
                 Moves(), Client::Items::GroundDrop{.mouseX = mouseX, .panels = &panels.Registry()});
             ASSERT_TRUE(dropped.HasValue()) << dropped.Error();
@@ -1088,7 +1087,7 @@ TEST_F(CursorItemTest, TheSeniorCraftWindowKeepsTheDropWithItsNativeSignedGuildM
             return Expected<void, std::string>{};
         };
         services.pickTheGround = [] { return Expected<std::optional<PathCell>, std::string>(PathCell{130, 121}); };
-        Client::Hud::GamePanels panels(world, random);
+        Client::Ui::GamePanels panels(world, random);
         const auto dropped = Client::Items::DropOnTheGround(
             Moves(), Client::Items::GroundDrop{.mouseX = given.mouseX, .panels = &panels.Registry()});
         ASSERT_TRUE(dropped.HasValue()) << dropped.Error();
@@ -1146,7 +1145,7 @@ TEST_F(CursorItemTest, EntryTicketsRespectTheNativeThresholdMapAndSafeZone)
             return Expected<void, std::string>{};
         };
         services.pickTheGround = [] { return Expected<std::optional<PathCell>, std::string>(PathCell{130, 121}); };
-        Client::Hud::GamePanels panels(world, random);
+        Client::Ui::GamePanels panels(world, random);
         const auto before = random;
         outside.messages.clear();
         lines.clear();

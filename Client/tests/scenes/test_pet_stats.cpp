@@ -19,7 +19,7 @@
 #include "Player/OwnDerivedStats.h"
 #include "Player/OwnStatHelpers.h"
 #include "FrontEnd/SelectionState.h"
-#include "Session/WorldEntry.h"
+#include "Kernel/WorldEntryResources.h"
 #include "Kernel/WorldRuntime.h"
 #include "Kernel/WorldState.h"
 #include "Camera/GameCamera.h"
@@ -118,7 +118,7 @@ struct Pets
         own.word2a = 20;
         own.agility = 60;
     }
-    Client::Scenes::WorldEntryResources Resources()
+    Client::Kernel::WorldEntryResources Resources()
     {
         return {.world = world,
                 .selection = selection,

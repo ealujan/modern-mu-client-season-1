@@ -1,7 +1,6 @@
 #include "Core/Expected.h"
 #include "Models/LogicalAccess.h"
 #include "Ui/GameHudContext.h"
-#include "Hud/GameInventoryHud.h"
 #include "Tooltips/ItemTooltipParts.h"
 #include "Kernel/OwnCharacterRecord.h"
 #include "Social/SocialState.h"

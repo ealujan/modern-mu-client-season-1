@@ -5,7 +5,7 @@
 #include "Protocol/Pets/PetOrders.h"
 #include "Kernel/ActorState.h"
 #include "Pets/DarkSpirit.h"
-#include "Session/WorldEntry.h"
+#include "Kernel/WorldEntryResources.h"
 #include "Kernel/WorldRuntime.h"
 #include "Kernel/WorldState.h"
 #include "Audio/SoundId.h"
@@ -45,7 +45,7 @@ void ApplyPetOrder(const Protocol::Pets::PetOrder& order, Kernel::WorldState& wo
     spirit.target = Kernel::ActorWithKey(world, order.key);
 }
 
-void ApplyPetAttack(const Protocol::Pets::PetAttack& attack, const Scenes::WorldEntryResources& resources)
+void ApplyPetAttack(const Protocol::Pets::PetAttack& attack, const Kernel::WorldEntryResources& resources)
 {
     Kernel::WorldState& world = resources.world;
     Kernel::ActorState& owner = world.Actors()[Kernel::ActorWithKey(world, attack.owner)];

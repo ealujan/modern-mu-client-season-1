@@ -582,7 +582,7 @@ Core::Expected<void, std::string> AnswerTheConfirmBox(const Ui::GameUiContext& c
         if (auto sent = SendInC3(context, Shop::WriteOpenShop(TitleBytes(title)), "0x62378b"); !sent.HasValue())
             return sent;
         // 0x623daa: 0x657a90, with what closes sending its own (the 3D, the 3F 07 and the 31).
-        Hud::GamePanels panels(context.world, context.random);
+        Ui::GamePanels panels(context.world, context.random);
         panels.LendTheSession(context.world, context.random, context.requests);
         if (auto closed = panels.Registry().CloseAll(); !closed.HasValue())
             return closed;

@@ -181,7 +181,7 @@ protected:
                                .texts = &m_texts,
                                .skills = &m_skills,
                                .mouse = {.x = x, .y = y}};
-        Client::Hud::GamePanels panels(*m_world, m_random);
+        Client::Ui::GamePanels panels(*m_world, m_random);
         return Client::Pets::DrawThePetWindow(context, panels.Registry());
     }
 
@@ -643,7 +643,7 @@ TEST_P(GamePetWindowTest, MissingTablesCut)
                            .sprites = m_sprites,
                            .text = m_text,
                            .texts = &m_texts};
-    Client::Hud::GamePanels panels(*m_world, m_random);
+    Client::Ui::GamePanels panels(*m_world, m_random);
     const auto drawn = Client::Pets::DrawThePetWindow(context, panels.Registry());
     ASSERT_FALSE(drawn.HasValue());
     EXPECT_NE(drawn.Error().find("0x414fd6"), std::string::npos) << drawn.Error();

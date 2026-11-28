@@ -153,7 +153,7 @@ protected:
                                .text = text,
                                .texts = &texts,
                                .mouse = mouse};
-        Client::Hud::GamePanels panels(*world, random);
+        Client::Ui::GamePanels panels(*world, random);
         return Client::Events::DrawTheEventNpcWindow(context, panels.Registry());
     }
 
@@ -170,7 +170,7 @@ protected:
                                     .mouseY = y,
                                     .chat = &chat,
                                     .texts = &texts};
-        Client::Hud::GamePanels panels(*world, random);
+        Client::Ui::GamePanels panels(*world, random);
         panels.LendTheWindowClose([this]() { sent.push_back(Client::Protocol::Session::WriteWindowClose()); });
         return Client::Events::StepTheEventNpcWindow(context, panels.Registry());
     }

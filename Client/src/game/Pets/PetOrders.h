@@ -9,12 +9,8 @@ struct PetAttack;
 namespace Client::Kernel
 {
 class WorldState;
-} // namespace Client::Kernel
-
-namespace Client::Scenes
-{
 struct WorldEntryResources;
-} // namespace Client::Scenes
+} // namespace Client::Kernel
 
 // The incoming raven orders: the A7 and the A8 on the Dark Lord's raven object (+0x430, Pets/DarkSpirit.h). Contract:
 // Client/docs/research/06-render-escenas-y-ui.md, "Las órdenes del cuervo". What the raven step does with them (states
@@ -31,5 +27,5 @@ void ApplyPetOrder(const Protocol::Pets::PetOrder& order, Kernel::WorldState& wo
 // with 0x1000 in the owner's +0x78, nothing else; otherwise the target's slot at +0x3b0 and, with 0x4000, state type +
 // 5 (0x4164f0) and nothing else. Otherwise +0x38d to 0, state type + 5 and, in 5, +0x1ad to 1, +0xf0 to 0.5, the speed
 // (+0xe4) to rand() % 10 + 20 and sound 0x1d2; in 6, sound 0x1d0 (CL10, WorldRuntime::lastSoundId).
-void ApplyPetAttack(const Protocol::Pets::PetAttack& attack, const Scenes::WorldEntryResources& resources);
+void ApplyPetAttack(const Protocol::Pets::PetAttack& attack, const Kernel::WorldEntryResources& resources);
 } // namespace Client::Pets

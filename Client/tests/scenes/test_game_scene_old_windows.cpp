@@ -10,7 +10,7 @@
 #include "Render/Text/FontSet.h"
 #include "Render/Text/IGlyphRasterizer.h"
 #include "Assets/GameModels.h"
-#include "Hud/GameUi.h"
+#include "Ui/OldWindowRuntime.h"
 #include "Session/MapLoad.h"
 #include "Scenes/SceneContext.h"
 #include "Kernel/SceneId.h"
@@ -132,7 +132,7 @@ protected:
             .mouseX = 639, .mouseY = 479, .texts = &m_texts, .measure = &m_measure};
         const auto opened = Client::Messenger::OpenTheFriendsWindow(
             m_world->Runtime().oldWindows, Client::Messenger::FriendsWindowX, Client::Messenger::FriendsWindowY,
-            Client::Hud::OldWindowGlobalsOf(m_world->Runtime()), view);
+            Client::Ui::OldWindowGlobalsOf(m_world->Runtime()), view);
         ASSERT_TRUE(opened.HasValue()) << opened.Error();
         ASSERT_TRUE(opened.Value());
         Friends().base.state = Client::Ui::DraggedWindow;

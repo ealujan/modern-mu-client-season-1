@@ -35,7 +35,10 @@
 #include "Kernel/OwnCharacterRecord.h"
 #include "Kernel/SceneId.h"
 #include "Tooltips/TooltipLines.h"
-#include "Session/WorldEntry.h"
+#include "Kernel/WorldEntryResources.h"
+#include "Session/ModuleStates.h"
+#include "Terrain/WorldTerrain.h"
+#include "Models/IModelLibrary.h"
 #include "Kernel/WorldRuntime.h"
 #include "Kernel/GameContext.h"
 #include "Kernel/WorldState.h"
@@ -115,19 +118,19 @@ constexpr std::uint16_t DarkHorseHelper = 0xbf;
 constexpr std::uint16_t FirstFenrirHelper = 0x14a;
 constexpr std::uint16_t LastFenrirHelper = 0x14c;
 
-Kernel::ActorState& HeroOf(const Scenes::WorldEntryResources& resources)
+Kernel::ActorState& HeroOf(const Kernel::WorldEntryResources& resources)
 {
     return resources.world.Hero();
 }
 
-const Models::Skeleton* PlayerSkeleton(const Scenes::WorldEntryResources& resources)
+const Models::Skeleton* PlayerSkeleton(const Kernel::WorldEntryResources& resources)
 {
     return resources.models.SkeletonOf(Tables::PlayerSkeletonModelId);
 }
 
-Actors::ActorStopContext StopContextOf(const Scenes::WorldEntryResources& resources, const Models::Skeleton& player)
+Actors::ActorStopContext StopContextOf(const Kernel::WorldEntryResources& resources, const Models::Skeleton& player)
 {
-    const auto& terrain = Scenes::TerrainOf(resources);
+    const auto& terrain = Kernel::TerrainOf(resources);
     return Actors::ActorStopContext{.runtime = resources.world.Runtime(),
                                     .scene = Kernel::SceneId::Game,
                                     .playerSkeleton = player,
@@ -157,7 +160,7 @@ private:
 };
 
 Core::Expected<void, std::string> StopThePortrait(Kernel::ActorState& actor,
-                                                  const Scenes::WorldEntryResources& resources, std::string_view where)
+                                                  const Kernel::WorldEntryResources& resources, std::string_view where)
 {
     const auto* player = PlayerSkeleton(resources);
     if (player == nullptr)
@@ -170,7 +173,7 @@ Core::Expected<void, std::string> StopThePortrait(Kernel::ActorState& actor,
 
 // 0x513100 over the portrait's character (0x4977d0 and 0x496575).
 Core::Expected<void, std::string> ApplyTheClassParts(Kernel::ActorState& actor,
-                                                     const Scenes::WorldEntryResources& resources)
+                                                     const Kernel::WorldEntryResources& resources)
 {
     if (actor.type != Tables::PlayerSkeletonModel)
         return {};
@@ -266,7 +269,7 @@ Differences CompareWithTheHero(const Kernel::ActorState& actor, const Kernel::Ac
 
 // 0x49665d..0x496975: with the hero's +0x3e3 other than 0, against the own record, with its access open.
 Differences CompareWithTheRecord(const Kernel::ActorState& actor, std::uint8_t heroClass,
-                                 const Scenes::WorldEntryResources& resources)
+                                 const Kernel::WorldEntryResources& resources)
 {
     Kernel::WorldState& world = resources.world;
     const Models::LogicalAccess own(world.Runtime().ownRecordDepth, resources.cloth.random,
@@ -308,7 +311,7 @@ void CopyFromTheHero(LetterPortrait& portrait, const Kernel::ActorState& hero, c
 
 // 0x496a65..0x497636: from the own record, each group with its access (and the 3848 rand() of its close).
 void CopyFromTheRecord(LetterPortrait& portrait, std::uint8_t heroClass, const Differences& differ,
-                       const Scenes::WorldEntryResources& resources)
+                       const Kernel::WorldEntryResources& resources)
 {
     Kernel::ActorState& actor = portrait.actor;
     Kernel::WorldState& world = resources.world;
@@ -349,7 +352,7 @@ void CopyFromTheRecord(LetterPortrait& portrait, std::uint8_t heroClass, const D
 // 0x497676..0x49777c: the helper again by the pet (tables 0x4977a4 and 0x49778c), its alpha (+0x174) at 0 and +0x688
 // with the portrait character's scale.
 Core::Expected<void, std::string> RebuildTheHelper(LetterPortrait& portrait,
-                                                   const Scenes::WorldEntryResources& resources)
+                                                   const Kernel::WorldEntryResources& resources)
 {
     Kernel::ActorState& actor = portrait.actor;
     Kernel::HelperState& helper = portrait.helper;
@@ -391,7 +394,7 @@ Core::Expected<void, std::string> RebuildTheHelper(LetterPortrait& portrait,
     return {};
 }
 
-Actors::CharacterStepContext StepContextOf(const Scenes::WorldEntryResources& resources)
+Actors::CharacterStepContext StepContextOf(const Kernel::WorldEntryResources& resources)
 {
     Kernel::WorldState& world = resources.world;
     Kernel::WorldRuntime& runtime = world.Runtime();
@@ -405,7 +408,7 @@ Actors::CharacterStepContext StepContextOf(const Scenes::WorldEntryResources& re
         .scene = Kernel::SceneId::Game,
         .playerSkeleton = PlayerSkeleton(resources),
         .items = resources.items,
-        .terrain = &Scenes::TerrainOf(resources),
+        .terrain = &Kernel::TerrainOf(resources),
         .darkSpiritSkeleton = resources.models.SkeletonOf(Models::ModelId{Pets::DarkSpiritModel}),
         .particles = &world.Particles(),
         .worldClock = worldClock,
@@ -416,15 +419,15 @@ Actors::CharacterStepContext StepContextOf(const Scenes::WorldEntryResources& re
         .soundAt = [&runtime](Audio::SoundId sound, const glm::vec3& origin) { runtime.RequestSound(sound, origin); },
         .groundMarks = resources.states != nullptr ? &resources.states->terrain.groundMarks : nullptr,
         .trapezoid = resources.states != nullptr ? &resources.states->camera.trapezoid : nullptr,
-        .dynamicLighting = Scenes::DynamicLightingOf(resources),
-        .faunaModels = Scenes::FaunaModelsOf(resources),
+        .dynamicLighting = Kernel::DynamicLightingOf(resources),
+        .faunaModels = Kernel::FaunaModelsOf(resources),
         .reportedCell = resources.states != nullptr ? &resources.states->actors.reportedCell : nullptr,
         .hooks = resources.characterStepHooks,
         .effectHooks = resources.effectHooks};
 }
 
 // 0x495796: the helper's step with the world of `resources`.
-Pets::HelperStepContext HelperStepContextOf(const Scenes::WorldEntryResources& resources)
+Pets::HelperStepContext HelperStepContextOf(const Kernel::WorldEntryResources& resources)
 {
     const float worldClock =
         resources.clock != nullptr
@@ -435,7 +438,7 @@ Pets::HelperStepContext HelperStepContextOf(const Scenes::WorldEntryResources& r
                                    .random = resources.cloth.random,
                                    .worldClock = worldClock,
                                    .scene = Kernel::SceneId::Game,
-                                   .terrain = &Scenes::TerrainOf(resources),
+                                   .terrain = &Kernel::TerrainOf(resources),
                                    .logicSteps = resources.cloth.logicSteps,
                                    .cameraShake = &resources.cameraInput.shake};
 }
@@ -469,7 +472,7 @@ Core::Expected<std::int32_t, std::string> NextIn(const std::array<std::int32_t, 
 } // namespace
 
 Core::Expected<void, std::string> BuildThePortrait(LetterPortrait& portrait,
-                                                   const Scenes::WorldEntryResources& resources)
+                                                   const Kernel::WorldEntryResources& resources)
 {
     Crt::CrtRandom& random = resources.cloth.random;
     // 0x4961d9..0x4961ec: the helper zeroed (0x75 dwords).
@@ -497,7 +500,7 @@ Core::Expected<void, std::string> BuildThePortrait(LetterPortrait& portrait,
     // 0x496354..0x4963e0: the published hero's logical cell, Y and then X.
     const Actors::LogicalCell cell = Actors::ReadLogicalCell(HeroOf(resources), random);
     Kernel::WorldState& world = resources.world;
-    const Actors::ActorConstructionContext construction{Scenes::TerrainOf(resources), world.Runtime().map,
+    const Actors::ActorConstructionContext construction{Kernel::TerrainOf(resources), world.Runtime().map,
                                                         Terrain::CullingScene::Game, resources.camera.fixedHeight};
     if (auto built = Actors::ConstructActor(actor, Tables::PlayerSkeletonModel, {cell.x, cell.y, 0.0f}, construction,
                                             resources.cloth);
@@ -508,7 +511,7 @@ Core::Expected<void, std::string> BuildThePortrait(LetterPortrait& portrait,
 }
 
 Core::Expected<void, std::string> SetThePortraitClass(LetterPortrait& portrait, std::uint8_t characterClass,
-                                                      const Scenes::WorldEntryResources& resources)
+                                                      const Kernel::WorldEntryResources& resources)
 {
     // 0x4977de..0x497804: [0x743a16c] (the pool) points to the portrait's character meanwhile; 0x513100 does not read
     // it.
@@ -517,7 +520,7 @@ Core::Expected<void, std::string> SetThePortraitClass(LetterPortrait& portrait, 
 }
 
 Core::Expected<void, std::string> DressThePortrait(LetterPortrait& portrait, Kernel::Equipment equipment,
-                                                   std::int32_t action, const Scenes::WorldEntryResources& resources)
+                                                   std::int32_t action, const Kernel::WorldEntryResources& resources)
 {
     Kernel::ActorState& actor = portrait.actor;
     const Pets::OwnHelper helper(portrait.helper, actor, resources.world, &resources.cloth.random);
@@ -533,7 +536,7 @@ Core::Expected<void, std::string> DressThePortrait(LetterPortrait& portrait, Ker
 }
 
 Core::Expected<bool, std::string> CopyTheHeroToThePortrait(LetterPortrait& portrait, std::int32_t& action,
-                                                           const Scenes::WorldEntryResources& resources)
+                                                           const Kernel::WorldEntryResources& resources)
 {
     Kernel::ActorState& actor = portrait.actor;
     const Kernel::ActorState& hero = HeroOf(resources);
@@ -579,7 +582,7 @@ Core::Expected<bool, std::string> CopyTheHeroToThePortrait(LetterPortrait& portr
 
 Core::Expected<std::int32_t, std::string> ShowThePortraitAction(LetterPortrait& portrait, std::int32_t action,
                                                                 std::int32_t delta,
-                                                                const Scenes::WorldEntryResources& resources)
+                                                                const Kernel::WorldEntryResources& resources)
 {
     auto next = RidesTheHelper(portrait.helper) ? NextIn(RidingActions, RidingWrap, action, delta)
                                                 : NextIn(GestureActions, GestureWrap, action, delta);
@@ -707,7 +710,7 @@ Render::Pass3D PlaceThePortrait(LetterPortrait& portrait, const Ui::OldPortraitP
 
 Core::Expected<Render::Pass3D, std::string> PrepareThePortraitDraw(LetterPortrait& portrait, Ui::OldPortraitPart& part,
                                                                    Core::PixelSize screen,
-                                                                   const Scenes::WorldEntryResources& resources)
+                                                                   const Kernel::WorldEntryResources& resources)
 {
     Kernel::ActorState& actor = portrait.actor;
     // 0x497cac..0x497d3d: the frame against +0x6a8 (the x87: the int onto the x87 stack and the frame's float).
@@ -751,7 +754,7 @@ Core::Expected<Render::Pass3D, std::string> PrepareThePortraitDraw(LetterPortrai
 
 Core::Expected<void, std::string> DrawThePortraitModel(LetterPortrait& portrait, const Render::Pass3D& pass,
                                                        const LetterPortraitDraw& draw,
-                                                       const Scenes::WorldEntryResources& resources)
+                                                       const Kernel::WorldEntryResources& resources)
 {
     if (draw.characters.clothWorld == nullptr)
         return Core::Unexpected(std::string("0x4959cc: falta el flujo global de rand del dibujo del retrato"));
@@ -878,7 +881,7 @@ Core::Expected<void, std::string> DrawThePortraitHelp(const Ui::OldPortraitPart&
 } // namespace
 
 Core::Expected<void, std::string> DrawTheLetterPortrait(Ui::OldPortraitPart& part, const LetterPortraitDraw& draw,
-                                                        const Scenes::WorldEntryResources& resources)
+                                                        const Kernel::WorldEntryResources& resources)
 {
     // 0x497c1b.
     if (part.blank == 1)
@@ -909,7 +912,7 @@ Core::Expected<void, std::string> DrawTheLetterPortrait(Ui::OldPortraitPart& par
     return DrawThePortraitHelp(part, draw.hud);
 }
 
-Ui::OldPortraitHook LetterPortraitHook(const Scenes::WorldEntryResources& resources)
+Ui::OldPortraitHook LetterPortraitHook(const Kernel::WorldEntryResources& resources)
 {
     return [&resources](Ui::OldPortraitPart& part, Ui::PortraitCallKind call,
                         std::int32_t arg) -> Core::Expected<void, std::string>

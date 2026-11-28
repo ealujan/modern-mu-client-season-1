@@ -34,8 +34,9 @@
 #include "Items/OwnItemPlacement.h"
 #include "FrontEnd/SelectionState.h"
 #include "Items/UiItemDrawing.h"
-#include "Session/WorldEntry.h"
+#include "Kernel/WorldEntryResources.h"
 #include "Kernel/WorldRuntime.h"
+#include "Kernel/CastleTaxes.h"
 #include "Kernel/WorldState.h"
 #include "Ui/GameUiState.h"
 #include "Ui/Widget.h"
@@ -77,7 +78,7 @@ namespace
 {
 using Client::Crt::CrtRandom;
 using Client::Kernel::ItemState;
-using Client::Scenes::WorldEntryResources;
+using Client::Kernel::WorldEntryResources;
 using Client::Ui::GameHudContext;
 
 constexpr Client::Core::PixelSize Screen640{640, 480};
@@ -596,7 +597,7 @@ protected:
         own.level = 150;
         own.strength = 200;
         own.agility = 100;
-        m_world.Runtime().npcWindows.taxRate = LorenciaTax;
+        m_world.Runtime().castleTaxes.shop = LorenciaTax;
         m_sprites.Begin(Screen640);
     }
 
@@ -798,7 +799,7 @@ TEST_F(GoldenShopTooltipsTest, EveryShopItemDrawsItsModelInTheShopGrid)
             .batch = batch, .models = models, .poseCarry = poseCarry, .itemContext = itemContext, .pass = pass.Value()};
         GameHudContext context = Context();
         context.uiItems = &resources;
-        Client::Hud::GamePanels panels(m_world, m_random);
+        Client::Ui::GamePanels panels(m_world, m_random);
         const auto drawn = Client::Hud::DrawTheGridItems(context, panels.Registry());
         Client::Items::CloseUiItemPass(resources);
         if (!drawn.HasValue())

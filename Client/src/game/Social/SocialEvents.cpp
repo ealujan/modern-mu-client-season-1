@@ -20,7 +20,7 @@
 #include "Items/OwnItemPlacement.h"
 #include "PersonalShop/PersonalShopTitles.h"
 #include "Social/SocialState.h"
-#include "Session/WorldEntry.h"
+#include "Kernel/WorldEntryResources.h"
 #include "Kernel/WorldRuntime.h"
 #include "Kernel/WorldState.h"
 #include "Chat/ChatInput.h"
@@ -163,7 +163,7 @@ std::string NameText(std::span<const std::byte> name)
     return text;
 }
 
-Core::Expected<void, std::string> MessageText(const Scenes::WorldEntryResources& resources, std::string_view text,
+Core::Expected<void, std::string> MessageText(const Kernel::WorldEntryResources& resources, std::string_view text,
                                               std::int32_t type, std::string_view where)
 {
     if (resources.textMeasure == nullptr)
@@ -172,7 +172,7 @@ Core::Expected<void, std::string> MessageText(const Scenes::WorldEntryResources&
     return Chat::AddGameMessage(resources.world.Runtime(), *resources.textMeasure, screen, {}, text, type);
 }
 
-Core::Expected<std::string_view, std::string> TextOf(const Scenes::WorldEntryResources& resources, std::size_t index,
+Core::Expected<std::string_view, std::string> TextOf(const Kernel::WorldEntryResources& resources, std::size_t index,
                                                      std::string_view where)
 {
     const std::optional<std::string_view> text = Ui::TextAt(resources.texts, index);
@@ -183,7 +183,7 @@ Core::Expected<std::string_view, std::string> TextOf(const Scenes::WorldEntryRes
 
 // 0x555190("", text `index`, type): the names the original passes (0x576799c.., 0x57679c8..) are empty .bss buffers,
 // like InventoryServices::systemMessage's (*inferred*, 08 P-C72).
-Core::Expected<void, std::string> Message(const Scenes::WorldEntryResources& resources, std::size_t index,
+Core::Expected<void, std::string> Message(const Kernel::WorldEntryResources& resources, std::size_t index,
                                           std::int32_t type, std::string_view where)
 {
     auto text = TextOf(resources, index, where);
@@ -215,7 +215,7 @@ using Discarded = std::optional<std::string>;
 // 0x5bc260(slot, grid, value): +0x44 of each cell of `slot`'s item's footprint, from its column and its row, with 8
 // columns. A footprint that runs past the grid is written unbounded (Q-C200): the warning.
 Core::Expected<Discarded, std::string> MarkTheFootprint(std::span<ItemState> grid, std::size_t slot, std::uint8_t value,
-                                                        const Scenes::WorldEntryResources& resources)
+                                                        const Kernel::WorldEntryResources& resources)
 {
     const ItemState& item = grid[slot];
     const auto footprint = Items::ItemFootprintOf(resources.items, item.id, "0x5bc260");
@@ -243,7 +243,7 @@ Core::Expected<Discarded, std::string> MarkTheFootprint(std::span<ItemState> gri
 // and the count's 1 is compared in its place (Q-C961 b); the twelfth (0x5bc545) and a footprint that runs past the
 // grid (0x5bc260) give the warning: its caller does it on a copy of the trade and discards it.
 Core::Expected<Discarded, std::string> MarkTheChangedItems(TradeState& trade,
-                                                           const Scenes::WorldEntryResources& resources)
+                                                           const Kernel::WorldEntryResources& resources)
 {
     std::span<ItemState> grid = trade.otherGrid;
     trade.changed = 0;
@@ -368,7 +368,7 @@ std::int32_t KeepACopy(TradeState& trade, std::size_t slot)
 // type −1 and +0x3c at 0) and 0x5bc470 (0x5be134). A slot from 32 on (0x5bc5e0 and 0x5be08f read outside the grid) or
 // a footprint that runs past cell 31 (written unbounded, Q-C200) give the warning.
 Core::Expected<Discarded, std::string> RemoveFromTheOtherGrid(TradeState& trade, std::uint8_t slot,
-                                                              const Scenes::WorldEntryResources& resources)
+                                                              const Kernel::WorldEntryResources& resources)
 {
     if (slot >= trade.otherGrid.size())
         return Discarded{std::format("0x5bd750: el lugar {} lee fuera de las 32 casillas de 0x78a5a20", slot)};
@@ -445,11 +445,11 @@ std::int32_t CompareTradeItems(const ItemState& a, const ItemState& b)
 }
 
 Core::Expected<std::optional<Protocol::Outgoing>, std::string>
-ApplyTradeRequest(const Protocol::Social::TradeRequest& request, const Scenes::WorldEntryResources& resources)
+ApplyTradeRequest(const Protocol::Social::TradeRequest& request, const Kernel::WorldEntryResources& resources)
 {
     Kernel::WorldState& world = resources.world;
     Kernel::WorldRuntime& runtime = world.Runtime();
-    Hud::GamePanels panels(world, resources.cloth.random);
+    Ui::GamePanels panels(world, resources.cloth.random);
     if (panels.Registry().IsOpen(Ui::PersonalShopPanel) || panels.Registry().IsOpen(Ui::OtherShopPanel))
         return std::optional<Protocol::Outgoing>{Protocol::Social::WriteTradeResponse(0)};
     TradeState& trade = runtime.social.trade;
@@ -474,7 +474,7 @@ Protocol::Outgoing ApplyClearTradeRequest(Crt::CrtRandom& random)
 }
 
 Core::Expected<void, std::string> ApplyTradeResponse(const Protocol::Social::TradeResponse& response,
-                                                     const Scenes::WorldEntryResources& resources)
+                                                     const Kernel::WorldEntryResources& resources)
 {
     if (response.response == TradeRefused)
         return Message(resources, TradeRefusedText, Ui::ErrorMessage, "0x4d56d4");
@@ -483,7 +483,7 @@ Core::Expected<void, std::string> ApplyTradeResponse(const Protocol::Social::Tra
     if (response.response != TradeAccepted)
         return {};
     Kernel::WorldState& world = resources.world;
-    Hud::GamePanels panels(world, resources.cloth.random);
+    Ui::GamePanels panels(world, resources.cloth.random);
     // 0x4d55b8 → 0x6599a0(0x20): opening the trade closes the rest, the quests with the 31 and another's shop with the
     // 3F 07.
     CastleSiege::LendTheCastlePanelServices(panels, resources);
@@ -512,7 +512,7 @@ Core::Expected<void, std::string> ApplyTradeResponse(const Protocol::Social::Tra
 }
 
 Core::Expected<void, std::string> ApplyTradeItemRemoved(const Protocol::Social::TradeItemRemoved& removed,
-                                                        const Scenes::WorldEntryResources& resources)
+                                                        const Kernel::WorldEntryResources& resources)
 {
     constexpr std::uint8_t NoSlot = 0xff;
     Kernel::WorldRuntime& runtime = resources.world.Runtime();
@@ -535,7 +535,7 @@ Core::Expected<void, std::string> ApplyTradeItemRemoved(const Protocol::Social::
 }
 
 Core::Expected<void, std::string> ApplyTradeItemAdded(const Protocol::Social::TradeItemAdded& added,
-                                                      const Scenes::WorldEntryResources& resources)
+                                                      const Kernel::WorldEntryResources& resources)
 {
     Kernel::WorldRuntime& runtime = resources.world.Runtime();
     const Items::InventoryItemBytes bytes(added.item);
@@ -604,7 +604,7 @@ void ApplyTradeOkState(const Protocol::Social::TradeOkState& state, Kernel::Worl
 }
 
 Core::Expected<void, std::string> ApplyTradeResult(const Protocol::Social::TradeResult& result,
-                                                   const Scenes::WorldEntryResources& resources)
+                                                   const Kernel::WorldEntryResources& resources)
 {
     Kernel::WorldState& world = resources.world;
     Kernel::WorldRuntime& runtime = world.Runtime();
@@ -654,7 +654,7 @@ Core::Expected<void, std::string> ApplyTradeResult(const Protocol::Social::Trade
         runtime.social.moneyField = 0;
         runtime.ui.chatOpen = false;
     }
-    Hud::GamePanels panels(world, resources.cloth.random);
+    Ui::GamePanels panels(world, resources.cloth.random);
     auto closed = panels.Registry().Close(Ui::TradePanel, true);
     if (!closed.HasValue())
         return Core::Unexpected(std::move(closed).Error());
@@ -701,7 +701,7 @@ void ApplyPartyRequest(const Protocol::Party::PartyRequest& request, Kernel::Wor
 }
 
 Core::Expected<void, std::string> ApplyPartyRequestResult(const Protocol::Party::PartyRequestResult& result,
-                                                          const Scenes::WorldEntryResources& resources)
+                                                          const Kernel::WorldEntryResources& resources)
 {
     if (result.result < PartyResultTexts.size())
     {
@@ -741,7 +741,7 @@ void ApplyPartyList(const Protocol::Party::PartyList& list, Kernel::WorldState& 
 }
 
 Core::Expected<void, std::string> ApplyPartyLeft(const Protocol::Party::PartyLeft&,
-                                                 const Scenes::WorldEntryResources& resources)
+                                                 const Kernel::WorldEntryResources& resources)
 {
     Kernel::WorldRuntime& runtime = resources.world.Runtime();
     runtime.hud.partyCount = 0;
@@ -775,7 +775,7 @@ void ApplyPartyLife(const Protocol::Party::PartyLife& life, Kernel::WorldState& 
 }
 
 Core::Expected<void, std::string> ApplyDuelStart(const Protocol::Social::DuelStart& start,
-                                                 const Scenes::WorldEntryResources& resources)
+                                                 const Kernel::WorldEntryResources& resources)
 {
     Kernel::WorldRuntime& runtime = resources.world.Runtime();
     DuelState& duel = runtime.social.duel;
@@ -801,7 +801,7 @@ Core::Expected<void, std::string> ApplyDuelStart(const Protocol::Social::DuelSta
 }
 
 Core::Expected<void, std::string> ApplyDuelEnd(const Protocol::Social::DuelEnd& end,
-                                               const Scenes::WorldEntryResources& resources)
+                                               const Kernel::WorldEntryResources& resources)
 {
     Kernel::WorldRuntime& runtime = resources.world.Runtime();
     DuelState& duel = runtime.social.duel;
@@ -869,7 +869,7 @@ void ApplyShopClosed(const Protocol::PersonalShop::ShopClosed& closed, Kernel::W
 }
 
 Core::Expected<void, std::string> ApplyShopNotice(const Protocol::PersonalShop::ShopNotice& notice,
-                                                  const Scenes::WorldEntryResources& resources)
+                                                  const Kernel::WorldEntryResources& resources)
 {
     auto format = TextOf(resources, ShopNoticeText, "0x4e4f8d");
     if (!format.HasValue())
@@ -906,14 +906,14 @@ void ApplyOtherShopTitle(const Protocol::PersonalShop::ShopTitle& title, Kernel:
 }
 
 Core::Expected<void, std::string> ApplyShopOwnerLeft(const Protocol::PersonalShop::ShopOwnerLeft&,
-                                                     const Scenes::WorldEntryResources& resources,
+                                                     const Kernel::WorldEntryResources& resources,
                                                      const GamePacketSender& send)
 {
     Kernel::WorldState& world = resources.world;
     if (world.Runtime().social.personalShop.mode != ViewingAnotherShop)
         return {};
     // The close goes through 0x5eb020, which sends the 3F 07 with the owner's key.
-    Hud::GamePanels panels(world, resources.cloth.random);
+    Ui::GamePanels panels(world, resources.cloth.random);
     panels.LendThePersonalShops(world, resources.cloth.random, send);
     for (const Ui::PanelId id : {Ui::PersonalShopPanel, Ui::OtherShopPanel})
     {
@@ -924,7 +924,7 @@ Core::Expected<void, std::string> ApplyShopOwnerLeft(const Protocol::PersonalSho
     return Message(resources, ShopOwnerLeftText, Ui::ErrorMessage, "0x4e5009");
 }
 
-Core::Expected<void, std::string> AddSocialNotice(const Scenes::WorldEntryResources& resources, std::size_t text,
+Core::Expected<void, std::string> AddSocialNotice(const Kernel::WorldEntryResources& resources, std::size_t text,
                                                   std::int32_t type, std::string_view where)
 {
     return Message(resources, text, type, where);

@@ -12,10 +12,10 @@ struct Transformed;
 struct TransformedRecord;
 } // namespace Client::Protocol::Actors
 
-namespace Client::Scenes
+namespace Client::Kernel
 {
 struct WorldEntryResources;
-} // namespace Client::Scenes
+} // namespace Client::Kernel
 
 namespace Client::Actors
 {
@@ -30,7 +30,7 @@ namespace Client::Actors::In
 // creation of the transformed character or of the monster of type +4 (CreateMonster, 0x5141e0, without looking at
 // whether it returns 0) and FinishTheTransformed. What other modules do, through `hooks`.
 [[nodiscard]] Core::Expected<void, std::string> ApplyTransformed(const Protocol::Actors::Transformed& transformed,
-                                                                 const Scenes::WorldEntryResources& resources,
+                                                                 const Kernel::WorldEntryResources& resources,
                                                                  const IViewportHooks& hooks);
 
 // 0x4c9356..0x4c9762, what 0x4c92a0 does with the character `index` that 0x5141e0 returned: with +0x376 at 7 the scale
@@ -40,5 +40,5 @@ namespace Client::Actors::In
 // the path (0x4eac00) with the Y read before the X. Then the name, +0x1e3 at 0 and 0x512a30 on the published hero.
 [[nodiscard]] Core::Expected<void, std::string>
 FinishTheTransformed(std::size_t index, const Protocol::Actors::TransformedRecord& record, std::uint8_t heroClass,
-                     const Scenes::WorldEntryResources& resources, const IViewportHooks& hooks);
+                     const Kernel::WorldEntryResources& resources, const IViewportHooks& hooks);
 } // namespace Client::Actors::In

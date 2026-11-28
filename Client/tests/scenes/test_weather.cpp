@@ -9,7 +9,7 @@
 #include "Protocol/Weather/Weather.h"
 #include "Models/Cloth.h"
 #include "FrontEnd/SelectionState.h"
-#include "Session/WorldEntry.h"
+#include "Kernel/WorldEntryResources.h"
 #include "Kernel/WorldRuntime.h"
 #include "Kernel/WorldState.h"
 #include "Weather/LeafWeather.h"

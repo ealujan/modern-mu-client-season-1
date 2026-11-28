@@ -9,7 +9,7 @@
 #include "Kernel/ActorState.h"
 #include "Guild/GuildState.h"
 #include "Monsters/MonsterCreation.h"
-#include "Session/WorldEntry.h"
+#include "Kernel/WorldEntryResources.h"
 #include "Kernel/WorldRuntime.h"
 #include "Kernel/WorldState.h"
 #include "Pathfinding/TerrainWalls.h"
@@ -34,7 +34,7 @@ constexpr std::uint32_t OpenGate = 0x20000;
 constexpr Audio::SoundId GateSound{0x1ed};
 
 Core::Expected<void, std::string> ChangeTheGateWall(Kernel::ActorState& actor, bool open,
-                                                    const Scenes::WorldEntryResources& resources)
+                                                    const Kernel::WorldEntryResources& resources)
 {
     std::int32_t x = 0, y = 0;
     // The order of the 4-byte closes is Y, X; it is not shared with outer accesses.
@@ -52,7 +52,7 @@ Core::Expected<void, std::string> ChangeTheGateWall(Kernel::ActorState& actor, b
     {
         if (x != gate.x || y != gate.y)
             continue;
-        const auto& attributes = Scenes::TerrainOf(resources).attributes;
+        const auto& attributes = Kernel::TerrainOf(resources).attributes;
         if (!attributes)
             return Core::Unexpected(std::string("0x42a110: faltan los atributos de las puertas del castillo"));
         constexpr int GateWidth = 4;
@@ -70,7 +70,7 @@ Core::Expected<void, std::string> ChangeTheGateWall(Kernel::ActorState& actor, b
 } // namespace
 
 Core::Expected<void, std::string> SetTheCastleGateState(Kernel::ActorState& actor, bool open,
-                                                        const Scenes::WorldEntryResources& resources)
+                                                        const Kernel::WorldEntryResources& resources)
 {
     if (auto action = Actors::SetMonsterAction(actor, open ? 1 : 0, 0x4ea030, resources); !action.HasValue())
         return action;
@@ -78,7 +78,7 @@ Core::Expected<void, std::string> SetTheCastleGateState(Kernel::ActorState& acto
 }
 
 Core::Expected<void, std::string> SetTheCastleGate(Kernel::ActorState& cellsActor, Kernel::ActorState& gate, bool open,
-                                                   const Scenes::WorldEntryResources& resources)
+                                                   const Kernel::WorldEntryResources& resources)
 {
     if (auto action = Actors::SetMonsterAction(gate, open ? 1 : 0, 0x4ea030, resources); !action.HasValue())
         return action;

@@ -341,7 +341,7 @@ std::uint16_t ServerSession::PlayerIndex() const
     return m_playerIndex;
 }
 
-const Scenes::WorldEntryResources* ServerSession::RoutedWorld() const
+const Kernel::WorldEntryResources* ServerSession::RoutedWorld() const
 {
     return m_eventSink.RoutedWorld();
 }

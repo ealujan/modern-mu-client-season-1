@@ -20,6 +20,11 @@
 #include "Ui/Widget.h"
 #include "Math/Ftol.h"
 #include "Tables/PlayerModels.h"
+#include "Actors/Drawing/GameItemRenderState.h"
+#include "Models/PassColors.h"
+#include "Kernel/WorldState.h"
+#include "Kernel/WorldRuntime.h"
+#include "Ui/GameHudContext.h"
 
 #include <glm/ext/matrix_float4x4.hpp>
 #include <glm/ext/vector_float3.hpp>
@@ -33,6 +38,7 @@
 #include <format>
 #include <optional>
 #include <string>
+#include <string_view>
 
 namespace Client::Items
 {
@@ -776,5 +782,79 @@ void HideUiItemJoints(Kernel::GameDrawTailState& tail)
         if (joint.alive && joint.ownerContext == UiItemLocalObject())
             joint.alive = false;
     }
+}
+
+namespace
+{
+// Without the model library, the draw's rand() in their order: those of 0x607b60 (1 with 0x220 and 0xc19, 2 with
+// 0xc17 and 0xe20), those of 0x609640 (2 with 0xe21 and 0xe22) and the set pass's (0x60cc29: with the set at 1 or 2,
+// not excellent and the pulse off, rand() % 100 into the model's +0xc0; like DrawItemFromMeshes, only in a frame of
+// the original). The 0x1e1e changes model without changing the count.
+void SpendUiItemRandoms(Ui::GameHudContext& context, std::int32_t model, std::uint8_t excellent, std::uint8_t set)
+{
+    context.random.Discard(
+        static_cast<std::uint32_t>(Actors::Drawing::HangingRandomCount(static_cast<std::uint16_t>(model))));
+    constexpr std::int32_t ShieldWithUv = 0xe21;
+    constexpr std::int32_t SecondShieldWithUv = 0xe22;
+    if (model == ShieldWithUv || model == SecondShieldWithUv)
+        context.random.Discard(2);
+    const bool showsExcellent = (excellent & 0x3fu) != 0 && (model < 0x1a12 || model > 0x1a18) && model != 0x1c30;
+    if (showsExcellent || context.projecting)
+        return;
+    const std::uint32_t setKind = set & 3u;
+    // The set pass of 0x60b3d0 (0x60cbff..0x60cc29), with the x87 pulse not going through a float.
+    if ((setKind == 1 || setKind == 2) &&
+        Models::SetPulseIsOff(Models::SetPulseAt(static_cast<double>(context.worldClock))))
+        context.world.Runtime().itemRender.selections[static_cast<std::uint16_t>(model)] = context.random.Next() % 100;
+}
+} // namespace
+
+Core::Expected<UiItemBox, std::string> ItemSizeOf(const Ui::GameHudContext& context, std::int32_t type,
+                                                  std::string_view where)
+{
+    if (context.items == nullptr)
+        return Core::Unexpected(std::format("{}: sin Item.bmd", where));
+    const auto record = type < 0 ? std::nullopt : context.items->Record(static_cast<std::size_t>(type));
+    if (!record)
+        return Core::Unexpected(std::format("{}: Item.bmd no tiene el tipo {:#x}", where, type));
+    constexpr std::size_t Width = 0x24;
+    constexpr std::size_t Height = 0x25;
+    constexpr float CellPixels = 20.0f;
+    UiItemBox box;
+    box.width = F32(static_cast<double>(std::to_integer<std::uint8_t>((*record)[Width])) * CellPixels);
+    box.height = F32(static_cast<double>(std::to_integer<std::uint8_t>((*record)[Height])) * CellPixels);
+    return box;
+}
+
+Core::Expected<void, std::string> DrawUiItem(Ui::GameHudContext& context, const UiItemBox& box, std::int32_t type,
+                                             std::uint32_t level, std::uint8_t excellent, std::uint8_t set, bool always)
+{
+    // 0x5e1486..0x5e1d69: under the mouse, the box's point and 0x620480 with it (no effects outside 0x7d36834).
+    const bool hovered = UiItemHovered(box, context.mouse, context.world.Runtime().cursorItemCount, always);
+    const auto anchor = UiItemAnchor(type, level, box);
+    if (!anchor.HasValue())
+        return Core::Unexpected(anchor.Error());
+    const std::optional<UiItemCall> call = UiItemCallOf(type, level);
+    if (!call)
+        return {};
+    if (context.uiItems == nullptr)
+    {
+        // 0x60c3b6..0x60c598: with the models, the 0x1a18 hangs 20 joints from its pose's bones, which the next step
+        // uses with their rand() (Q-C1821). Without the models MuRet does not have those bones.
+        constexpr std::int32_t WingsWithJoints = 0x1a18;
+        if (call->model == WingsWithJoints)
+            return Core::Unexpected(std::string("0x60c3b6: las uniones 0x614 y 0x613 (0x530860) del 0x1a18 en la UI "
+                                                "salen de los huesos de su pose, que sin los modelos no hay"));
+        SpendUiItemRandoms(context, call->model, excellent, set);
+        return {};
+    }
+    UiItemResources& resources = *context.uiItems;
+    const Kernel::UnprojectedPoint point =
+        Kernel::UnprojectGamePoint(resources.pass.projection, anchor.Value().x, anchor.Value().y);
+    auto placement =
+        PlaceUiItem(*call, point, hovered, always, context.worldClock, context.items, context.hud.uiItemAngles);
+    if (!placement.HasValue())
+        return Core::Unexpected(placement.Error());
+    return DrawUiItemModel(resources, context.random, placement.Value(), excellent, set);
 }
 } // namespace Client::Items

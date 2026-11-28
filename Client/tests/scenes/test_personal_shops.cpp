@@ -17,7 +17,7 @@
 #include "PersonalShop/PersonalShopTitles.h"
 #include "FrontEnd/SelectionState.h"
 #include "Social/SocialState.h"
-#include "Session/WorldEntry.h"
+#include "Kernel/WorldEntryResources.h"
 #include "Kernel/WorldRuntime.h"
 #include "Kernel/WorldState.h"
 #include "Chat/ChatLog.h"
@@ -129,7 +129,7 @@ protected:
         return m_world->Runtime().social.personalShop;
     }
 
-    Client::Scenes::WorldEntryResources Resources()
+    Client::Kernel::WorldEntryResources Resources()
     {
         return {.world = *m_world,
                 .selection = m_selection,

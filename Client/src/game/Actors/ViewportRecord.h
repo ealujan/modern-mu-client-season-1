@@ -14,12 +14,8 @@ class CrtRandom;
 namespace Client::Kernel
 {
 struct ActorState;
-} // namespace Client::Kernel
-
-namespace Client::Scenes
-{
 struct WorldEntryResources;
-} // namespace Client::Scenes
+} // namespace Client::Kernel
 
 // What the viewport's creations share (the players, the 45, the DF and the monsters of MonsterViewport.h). Contract:
 // Client/docs/research/06-render-escenas-y-ui.md, "Los otros jugadores en el viewport".
@@ -40,7 +36,7 @@ void PutInTheCellCenter(Kernel::ActorState& actor, Crt::CrtRandom& random);
 // The Y, the X and 0x4eac00(X, Y, target, +0x3e8, 0); +0x378 at 1 only if there is a path.
 [[nodiscard]] Core::Expected<void, std::string> WalkToTheTarget(Kernel::ActorState& actor, std::uint8_t targetX,
                                                                 std::uint8_t targetY,
-                                                                const Scenes::WorldEntryResources& resources);
+                                                                const Kernel::WorldEntryResources& resources);
 // 0x4c88d2..0x4c88dc and 0x4c9307..0x4c9311: "webzen" (0x576960) in the ten bytes of the name, up to its 0.
 [[nodiscard]] bool IsHiddenName(const Protocol::FrontEnd::NameBytes& name);
 } // namespace Client::Actors

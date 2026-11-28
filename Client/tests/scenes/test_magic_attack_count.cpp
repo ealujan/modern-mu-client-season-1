@@ -20,7 +20,7 @@
 #include "Effects/HandShine.h"
 #include "Kernel/OwnCharacterRecord.h"
 #include "FrontEnd/SelectionState.h"
-#include "Session/WorldEntry.h"
+#include "Kernel/WorldEntryResources.h"
 #include "Kernel/WorldRuntime.h"
 #include "Kernel/WorldState.h"
 #include "Camera/GameCamera.h"
@@ -189,7 +189,7 @@ protected:
     Client::Core::Expected<void, std::string> Apply(std::vector<std::uint16_t> targets,
                                                     std::uint16_t caster = CasterKey)
     {
-        const Client::Scenes::WorldEntryResources resources{.world = *m_world,
+        const Client::Kernel::WorldEntryResources resources{.world = *m_world,
                                                             .selection = m_selection,
                                                             .dataRoot = {},
                                                             .cloth = m_cloth,

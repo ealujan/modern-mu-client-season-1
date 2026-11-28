@@ -289,7 +289,7 @@ Core::Expected<void, std::string> ApplySiegeWeaponOpen(const CastleReceiveContex
     runtime.panels.delegated.siegeWeapon = 0;
     runtime.castleSiege.siegeBattleUi.weaponChoice = 0;
     runtime.castleSiege.siegeBattleUi.weaponKey = key;
-    Hud::GamePanels panels(context.world, context.random);
+    Ui::GamePanels panels(context.world, context.random);
     LendTheCastlePanelServices(panels, context);
     if (auto closed = panels.Registry().CloseAll(); !closed.HasValue())
         return closed;

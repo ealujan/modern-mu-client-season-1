@@ -166,9 +166,7 @@ struct NpcWindowState
     std::int32_t buyLock = 0;
     // 0x78ababc: the repair-all cost. 0x5b1570 computes it in each shop step with 0x78abb09 and 0x5f4720 draws it.
     std::int32_t repairAllPrice = 0;
-    // 0x78aba30: the shop tax, in percent. The B2 1A with +4 at 2 writes it (0x4e5521, the byte at +5; CL9.5): until
-    // then, the .bss 0. The shop title (0x5f4813) and the tooltip price (0x5b1203) read it.
-    std::int32_t taxRate = 0;
+    // 0x78aba30, the shop tax, is Kernel::CastleTaxes::shop (WorldRuntime::castleTaxes).
     // 0x7879fc8: the warehouse keypad.
     std::array<std::uint16_t, WarehouseKeyCount> keypad{};
     // 0x78ab9fc..0x78aba06: what was typed, at 0 on shuffling (0x5cb43c..0x5cb44f and 0x5ea22d..). The password's 83
@@ -211,10 +209,7 @@ struct NpcWindowState
     std::uint8_t mixLuck = 0;
     // 0x7d2dca0: the mix price, which the drawing writes (0x5febf0) and the mix button reads (0x5fe982).
     std::uint32_t mixPrice = 0;
-    // 0x78aba34: the chaos box tax, in percent. The B2 1A with +4 at 1 writes it (0x4e5507 and 0x4dfbb0, the byte at
-    // +5; CL9.5): until then, the .bss 0. The box title (0x5fed3e), the price with tax (0x5b12f0) and the trainer
-    // (0x44d89e) read it.
-    std::int32_t chaosTaxRate = 0;
+    // 0x78aba34, the chaos box tax, is Kernel::CastleTaxes::chaosBox.
     // 0x6e5798: with 0, the 30 with 9 opens dialog 0xa1 (0x4d259d). It is the jewel mix sent (0x4029e0 sets it to 1
     // with the BC; 0x402e50 and 0x402e10 return it to 0): meanwhile, the 30 with 9 opens nothing.
     std::uint8_t field6e5798 = 0;

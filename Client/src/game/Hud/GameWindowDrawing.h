@@ -3,12 +3,19 @@
 #include "Render/SpriteBatch.h"
 #include "Render/Text/FontSet.h"
 
+#include <cstddef>
 #include <cstdint>
+#include <span>
 #include <string_view>
 
 // The primitives shared by the step's framed windows (CL8 milestone 6, 08 P-C92): the party (0x5f0be0) and the
 // commands (0x40a650). In 640 × 480, with the GL state they leave and the text globals (0x6c8e5c, 0x6c8e64, the DC's
 // font and 0x77f31b8/0x77f31bc) in HudState.
+namespace Client::Kernel
+{
+struct ItemState;
+} // namespace Client::Kernel
+
 namespace Client::Ui
 {
 struct GameHudContext;
@@ -74,4 +81,12 @@ void DrawCenteredText(Ui::GameHudContext& context, std::int32_t x, std::int32_t 
 // What follows with the mouse over the close button: the normal font, the colors −1 and 0xff000000 and the help
 // (0x554340) at (_ftol(x + 25), _ftol(y + 395) − 13), which leaves the normal font and the colors −1 and 0.
 void DrawTheCloseHelp(Ui::GameHudContext& context, std::int32_t x, std::int32_t y, std::string_view help);
+
+// 0x5e22d0(item): the item's warning color (+0x44, written by 0x5aac20). With another value, whatever is set.
+void SetWarningColor(Render::SpriteBatch& sprites, const Kernel::ItemState& item);
+
+// 0x5e3660(x, y, grid, columns, rows): a 20 × 20 box per slot, in the warning color of whatever is there (empty ones
+// too): Item_box (0x115) empty, InventoryBox2 (0x116) with a type. Used by the inventory and the NPC windows.
+void DrawTheGridBoxes(Render::SpriteBatch& sprites, float x, float y, std::span<const Kernel::ItemState> cells,
+                      std::size_t columns, std::size_t rows);
 } // namespace Client::Ui::WindowDrawing

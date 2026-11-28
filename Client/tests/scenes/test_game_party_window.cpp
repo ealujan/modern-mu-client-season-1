@@ -206,7 +206,7 @@ protected:
 
     Client::Core::Expected<void, std::string> Step(std::int32_t x, std::int32_t y)
     {
-        Client::Hud::GamePanels panels(*m_world, m_random);
+        Client::Ui::GamePanels panels(*m_world, m_random);
         return Client::Party::StepThePartyWindow(UiContext(x, y), panels.Registry());
     }
 
@@ -233,7 +233,7 @@ protected:
                                .texts = m_drawnTexts,
                                .mouse = {.x = x, .y = y},
                                .leftDown = m_leftDown};
-        Client::Hud::GamePanels panels(*m_world, m_random);
+        Client::Ui::GamePanels panels(*m_world, m_random);
         return Client::Party::DrawThePartyWindow(context, panels.Registry(), Left, Top);
     }
 
@@ -432,7 +432,7 @@ TEST_P(GamePartyWindowTest, WithMembersTheKickButtonsSendTheLeave)
     RecordingRequests requests;
     const auto step = [&](std::int32_t x, std::int32_t y)
     {
-        Client::Hud::GamePanels panels(*m_world, m_random);
+        Client::Ui::GamePanels panels(*m_world, m_random);
         return Client::Party::StepThePartyWindow(UiContext(x, y, &requests), panels.Registry());
     };
     // The leader kicks the second.

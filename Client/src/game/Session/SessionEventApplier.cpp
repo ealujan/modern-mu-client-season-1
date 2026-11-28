@@ -35,6 +35,7 @@
 #include "Actors/ActorsState.h"
 #include "Actors/ViewportPacketRing.h"
 #include "Session/WorldEntry.h"
+#include "Kernel/WorldEntryResources.h"
 #include "Kernel/WorldRuntime.h"
 #include "Kernel/WorldState.h"
 #include "Session/WorldTransitions.h"
@@ -57,7 +58,7 @@ using Session::SessionPublisher;
 using Session::WithTheSession;
 } // namespace
 
-SessionEventApplier::SessionEventApplier(const WorldEntryResources& resources) : m_resources(resources) {}
+SessionEventApplier::SessionEventApplier(const Kernel::WorldEntryResources& resources) : m_resources(resources) {}
 
 Core::Expected<void, std::string> SessionEventApplier::ApplyCharacter(const App::CharacterEvent& event,
                                                                       const App::ServerSession&)
@@ -75,7 +76,7 @@ Core::Expected<void, std::string> SessionEventApplier::ApplyWorld(const App::Wor
     return applied;
 }
 
-const WorldEntryResources* SessionEventApplier::RoutedWorld() const
+const Kernel::WorldEntryResources* SessionEventApplier::RoutedWorld() const
 {
     return &m_resources;
 }
@@ -102,7 +103,7 @@ Core::Expected<void, std::string> SessionEventApplier::ApplyWorldEvent(const App
 
 Core::Expected<void, std::string> SessionEventApplier::CopyToPacketRing(std::span<const std::byte> packet)
 {
-    Actors::ActorsState* const actors = ActorsOf(m_resources);
+    Actors::ActorsState* const actors = Kernel::ActorsOf(m_resources);
     if (actors == nullptr)
         return Core::Unexpected(std::string("0x4e2b10: no Actors state for the viewport's queue (0x77f27b4)"));
     Actors::StoreViewportPacket(actors->viewportPackets, packet);

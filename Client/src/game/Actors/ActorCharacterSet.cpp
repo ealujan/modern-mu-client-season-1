@@ -7,7 +7,7 @@
 #include "Kernel/ActorState.h"
 #include "Actors/HelperHooks.h"
 #include "Assets/ModelIds.h"
-#include "Session/WorldEntry.h"
+#include "Kernel/WorldEntryResources.h"
 #include "Kernel/WorldRuntime.h"
 #include "Kernel/GameContext.h"
 #include "Kernel/WorldState.h"
@@ -91,7 +91,7 @@ Core::Expected<void, std::string> CreatePet(const PetTarget& target, PetAndHelpe
 // 0x513a12..0x513b27: the hands and the wings.
 Core::Expected<void, std::string> PutHandsAndWings(Kernel::ActorState& actor,
                                                    const Kernel::CharacterAppearance& appearance,
-                                                   const Scenes::WorldEntryResources& resources)
+                                                   const Kernel::WorldEntryResources& resources)
 {
     actor.hands[0].model = appearance.rightHand ? appearance.rightHand->model : Kernel::NoItemModel;
     actor.hands[1].model = appearance.leftHand ? appearance.leftHand->model : Kernel::NoItemModel;
@@ -173,7 +173,7 @@ Core::Expected<void, std::string> CreatePets(const PetTarget& target, Kernel::Eq
 
 // 0x5139f0 from 0x513a12, on the character of `target`.
 Core::Expected<void, std::string> ApplyTheSet(const PetTarget& target, Kernel::Equipment equipment,
-                                              const Scenes::WorldEntryResources& resources)
+                                              const Kernel::WorldEntryResources& resources)
 {
     Kernel::WorldState& world = resources.world;
     Kernel::ActorState& actor = target.actor;
@@ -217,7 +217,7 @@ Core::Expected<void, std::string> CreateCharacterSetPets(Kernel::WorldState& wor
 }
 
 Core::Expected<void, std::string> ApplyCharacterSet(std::size_t index, Kernel::Equipment equipment,
-                                                    const Scenes::WorldEntryResources& resources,
+                                                    const Kernel::WorldEntryResources& resources,
                                                     const IHelperHooks& helpers)
 {
     Kernel::WorldState& world = resources.world;
@@ -227,7 +227,7 @@ Core::Expected<void, std::string> ApplyCharacterSet(std::size_t index, Kernel::E
 
 Core::Expected<void, std::string> ApplyCharacterSetTo(Kernel::ActorState& actor, const IHelperHooks& helper,
                                                       Kernel::Equipment equipment,
-                                                      const Scenes::WorldEntryResources& resources)
+                                                      const Kernel::WorldEntryResources& resources)
 {
     return ApplyTheSet({.world = resources.world, .actor = actor, .slot = Kernel::ActorPoolSize, .helpers = helper},
                        equipment, resources);

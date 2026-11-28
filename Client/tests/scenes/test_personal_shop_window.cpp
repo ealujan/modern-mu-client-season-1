@@ -275,7 +275,7 @@ protected:
     // Open(0x800) or Open(0x20000), like the foot button or the 3F 05.
     void OpenTheShop(Client::Ui::PanelId id)
     {
-        Client::Hud::GamePanels panels(shop->world, random);
+        Client::Ui::GamePanels panels(shop->world, random);
         panels.LendThePersonalShops(shop->world, random,
                                     [this](Client::Protocol::Outgoing packet) { sent.push_back(PlainOf(packet)); });
         const auto opened = panels.Registry().Open(id);

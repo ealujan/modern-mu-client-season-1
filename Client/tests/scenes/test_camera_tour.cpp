@@ -15,7 +15,7 @@
 #include "Monsters/MonsterCreation.h"
 #include "FrontEnd/SelectionState.h"
 #include "Session/ModuleStates.h"
-#include "Session/WorldEntry.h"
+#include "Kernel/WorldEntryResources.h"
 #include "Kernel/WorldRuntime.h"
 #include "Kernel/WorldState.h"
 #include "Camera/GameCamera.h"
@@ -107,7 +107,7 @@ struct Tour
         return actor;
     }
 
-    [[nodiscard]] Client::Scenes::WorldEntryResources Resources()
+    [[nodiscard]] Client::Kernel::WorldEntryResources Resources()
     {
         return {.world = world,
                 .selection = selection,
@@ -149,7 +149,7 @@ struct Tour
     Client::FrontEnd::SingleModelLibrary models;
     Client::Tests::RecordingSink sink;
     Client::Core::Log log{sink, Client::Core::LogLevel::Debug};
-    std::optional<Client::Scenes::WorldEntryResources> resources;
+    std::optional<Client::Kernel::WorldEntryResources> resources;
     bool withResources = true;
     int released = 0;
 };

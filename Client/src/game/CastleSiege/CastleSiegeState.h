@@ -17,7 +17,7 @@
 // What the castle packets keep outside the battle (CL9 milestone 12; 04 § Castle Siege, las ventanas del castillo):
 // the .bss zone 0x7d5c504..0x7d5c658 that B3 and B2 05..10 fill, the packet fields of the registration window
 // ([0x7d536f8], 0x80000) and of the hunting zone guard's window ([0x7d53700], 0x200000).
-// The two globals of B2 1A live in NpcWindowState (chaosTaxRate/taxRate). The open byte lives in
+// The two globals of B2 1A are Kernel::CastleTaxes. The open byte lives in
 // DelegatedPanels (castleSiege at +4 and secondCastleSiege at +0x14); the widgets are kept here between frames.
 namespace Client::CastleSiege
 {

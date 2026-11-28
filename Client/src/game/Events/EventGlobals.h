@@ -31,7 +31,7 @@ struct SoccerScoreGlobals
     // 0x57678d9: same (0x4d9f7e).
     std::array<char, 9> secondName{};
     // 0x57678b4 and 0x57678b8, from pkt[0xc] and pkt[0x15].
-    // The scoreboards 0x57678b4/8 are GuildState::ourScore/theirScore, shared with the war.
+    // The scoreboards 0x57678b4/8 are Kernel::BattleScores, shared with the war.
     // 0x576796f: pkt[0xc] other than 0xff.
     bool active = false;
 };

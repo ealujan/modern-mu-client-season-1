@@ -36,10 +36,10 @@ struct TerrainLighting;
 struct WorldTerrain;
 } // namespace Client::Terrain
 
-namespace Client::Scenes
+namespace Client::Kernel
 {
 struct WorldEntryResources;
-} // namespace Client::Scenes
+} // namespace Client::Kernel
 
 namespace Client::Combat
 {
@@ -69,7 +69,7 @@ struct ActorCombatContext
     // The models a creation loads (Assets::AssetsState::fauna). nullptr: readers find no model, writers stop.
     Assets::FaunaModels* faunaModels = nullptr;
 };
-[[nodiscard]] ActorCombatContext CombatContextOf(const Scenes::WorldEntryResources& resources);
+[[nodiscard]] ActorCombatContext CombatContextOf(const Kernel::WorldEntryResources& resources);
 
 // 0x4f4a10, SetPlayerAttack: the strike action by the model, the weapons and the mount, the sound with the frame at 0
 // (in WorldRuntime::lastSoundId) and +0x38f + 1. Called by the hero's attack on arrival (0x5650c0) and the 0x18's

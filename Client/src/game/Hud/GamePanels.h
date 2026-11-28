@@ -2,14 +2,8 @@
 
 #include "Core/Expected.h"
 #include "Tables/ItemTable.h"
-#include "Guild/GuildPanels.h"
-#include "CastleSiege/CastleWindows.h"
-#include "Guild/GuildWindow.h"
-#include "Guild/SecondGuildWindow.h"
 #include "Tables/TextTable.h"
 #include "Protocol/Outgoing.h"
-#include "Items/InventoryMoves.h"
-#include "Npc/NpcWindows.h"
 #include "Ui/PanelRegistry.h"
 
 #include <cstdint>
@@ -31,14 +25,29 @@ namespace Client::Kernel
 class WorldState;
 } // namespace Client::Kernel
 
+namespace Client::CastleSiege
+{
+struct CastleWindowServices;
+} // namespace Client::CastleSiege
+
+namespace Client::Guild
+{
+struct GuildWindowStepContext;
+struct SecondGuildStepContext;
+} // namespace Client::Guild
+
+namespace Client::Items
+{
+struct InventoryServices;
+} // namespace Client::Items
+
+// The panel registry over the world, declared here so that every module's windows reach it from below. Its
+// definitions, which wire each panel to its module, are in Hud/GamePanels.cpp, above them.
 namespace Client::Ui
 {
 class IGameUiRequests;
 struct GameUiContext;
-} // namespace Client::Ui
 
-namespace Client::Hud
-{
 // What 0x550d10 reads from the load when opening the character calls it (0x65ca1e): Item.bmd (*[0x7758550]) and
 // ItemSetType.bmd with ItemSetOption.bmd (0x40c600). Only the UI step lends them, the only one that opens the
 // character; with one at nullptr, 0x550d10 stops with an error at the first thing that reads it.
@@ -71,8 +80,9 @@ public:
     }
 
     // 0x64ae10: the B2 03 of opening the castle registration, over the same world wire.
+    void LendTheCastleRequests(Kernel::WorldState& world, std::function<void(Protocol::Outgoing)> send);
     void LendTheCastleRequests(Kernel::WorldState& world, std::function<void(Protocol::Outgoing)> send,
-                               CastleSiege::CastleWindowServices services = {});
+                               CastleSiege::CastleWindowServices services);
     void LendTheCastleWindowSteps(const Ui::GameUiContext& context);
     // The siege's weapon and gate controls.
     void LendTheSiegeControls(Kernel::WorldState& world, std::function<void(Protocol::Outgoing)> send);
@@ -91,16 +101,16 @@ public:
     // The NPC windows' wires (Ui::PanelContext::npcWindowOpened and npcWindowClosing): Npc/NpcWindows.h with the world,
     // the rand(), the inventory services and the send.
     void LendTheNpcWindows(Kernel::WorldState& world, Crt::CrtRandom& random, Items::InventoryServices services,
-                           Npc::NpcWindowSender send);
+                           std::function<Core::Expected<void, std::string>(Protocol::Outgoing)> send);
 
     // CL9 milestone 8: opening the guild asks for the list (C1 03 52), closing its two windows (0x6522f0 and 0x6570b0)
     // and answering the panels' dialog (0x4d6b60 and 0x653c00), with `send`. Without it, whatever uses it stops.
-    void LendTheGuild(Kernel::WorldState& world, const Guild::GuildSender& send);
+    void LendTheGuild(Kernel::WorldState& world, const std::function<void(Protocol::Outgoing)>& send);
 
     // 0x6605b0 in the UI step, with the mouse in 640 × 480 and the step's clock; what the positions window sends goes
     // through `send`.
-    void LendThePanelDialogStep(Kernel::WorldState& world, const Guild::GuildSender& send, std::int32_t mouseX,
-                                std::int32_t mouseY, std::uint32_t now);
+    void LendThePanelDialogStep(Kernel::WorldState& world, const std::function<void(Protocol::Outgoing)>& send,
+                                std::int32_t mouseX, std::int32_t mouseY, std::uint32_t now);
 
     // 0x657959: the step of guild window 2 ([0x7d536f4]) with the mouse, the clock, Text.bmd and the filters.
     void LendTheSecondGuildStep(const Guild::SecondGuildStepContext& context);
@@ -137,4 +147,4 @@ private:
     Ui::PanelContext m_context;
     Ui::PanelRegistry m_registry;
 };
-} // namespace Client::Hud
+} // namespace Client::Ui

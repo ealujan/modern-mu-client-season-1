@@ -14,7 +14,7 @@
 #include "Chat/GameMessages.h"
 #include "FrontEnd/LoginModels.h"
 #include "FrontEnd/SelectionState.h"
-#include "Session/WorldEntry.h"
+#include "Kernel/WorldEntryResources.h"
 #include "Kernel/WorldRuntime.h"
 #include "Kernel/WorldState.h"
 #include "Ui/MessageArea.h"
@@ -43,8 +43,8 @@
 namespace
 {
 using Client::Crt::CrtRandom;
+using Client::Kernel::WorldEntryResources;
 using Client::Protocol::Player::PkLevel;
-using Client::Scenes::WorldEntryResources;
 
 constexpr std::size_t ChosenSlot = 9;
 constexpr std::uint16_t ChosenKey = 0x0123;

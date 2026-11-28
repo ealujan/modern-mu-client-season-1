@@ -24,7 +24,8 @@
 #include "Joints/FaunaJointCreation.h"
 #include "Kernel/OwnCharacterRecord.h"
 #include "Effects/SkullEffects.h"
-#include "Session/WorldEntry.h"
+#include "Kernel/WorldEntryResources.h"
+#include "Models/IModelLibrary.h"
 #include "Kernel/WorldMap.h"
 #include "Kernel/WorldRuntime.h"
 #include "Kernel/WorldState.h"
@@ -86,7 +87,7 @@ bool IsPlayer(const Kernel::ActorState& actor)
 
 // 0x4ea030 with the model of the character's type (+2): without it in MuRet, cuts.
 Core::Expected<void, std::string> Act(Kernel::ActorState& actor, std::uint8_t action,
-                                      const Scenes::WorldEntryResources& resources)
+                                      const Kernel::WorldEntryResources& resources)
 {
     const Models::Skeleton* skeleton = resources.models.SkeletonOf(Models::ModelId{actor.type});
     if (skeleton == nullptr)
@@ -96,14 +97,14 @@ Core::Expected<void, std::string> Act(Kernel::ActorState& actor, std::uint8_t ac
 }
 
 // 0x4f4a10 (Combat::SetActorAttack).
-Core::Expected<void, std::string> AttackAction(Kernel::ActorState& actor, const Scenes::WorldEntryResources& resources)
+Core::Expected<void, std::string> AttackAction(Kernel::ActorState& actor, const Kernel::WorldEntryResources& resources)
 {
     return Combat::SetActorAttack(actor, Combat::CombatContextOf(resources));
 }
 
 // 0x4cd68e and 0x4cdd2e: 0x4f4a10, the frame at 0 and +0x381 at 1 (0x4cde62).
 Core::Expected<void, std::string> AttackAndSettle(Kernel::ActorState& actor,
-                                                  const Scenes::WorldEntryResources& resources)
+                                                  const Kernel::WorldEntryResources& resources)
 {
     if (auto attacked = AttackAction(actor, resources); !attacked.HasValue())
         return attacked;
@@ -113,14 +114,14 @@ Core::Expected<void, std::string> AttackAndSettle(Kernel::ActorState& actor,
 }
 
 // 0x41ed10(id, …): the caller dispatches the sound after checking the optional.
-void Sound(const Scenes::WorldEntryResources& resources, Audio::SoundId id)
+void Sound(const Kernel::WorldEntryResources& resources, Audio::SoundId id)
 {
     resources.world.Runtime().RequestSound(id);
 }
 
 // 0x4f5290: on a player, the speeds (0x4f3f80) and the hit action by mount, class or a rand(); on another, 3 and 4
 // alternating every three with +0x38f, which goes up.
-Core::Expected<void, std::string> HitAction(Kernel::ActorState& actor, const Scenes::WorldEntryResources& resources)
+Core::Expected<void, std::string> HitAction(Kernel::ActorState& actor, const Kernel::WorldEntryResources& resources)
 {
     if (!IsPlayer(actor))
     {
@@ -154,7 +155,7 @@ constexpr HandActions StaffHands{0x2e, 0x30, 0x2f, 0x31};  // 0x4cc110
 constexpr HandActions RepeatHands{0x7e, 0x80, 0x7f, 0x81}; // 0x4cc1d0
 
 Core::Expected<void, std::string> ActByTheHands(Kernel::ActorState& actor, const HandActions& actions,
-                                                const Scenes::WorldEntryResources& resources)
+                                                const Kernel::WorldEntryResources& resources)
 {
     // The signed WORD CMPs: the 0xffff with no item is −1.
     const auto left = static_cast<std::int16_t>(actor.hands[1].model);
@@ -170,7 +171,7 @@ Core::Expected<void, std::string> ActByTheHands(Kernel::ActorState& actor, const
 
 // 0x4e9c50(by, on): the action of `on` by the hands of `by`: both 0x63, the right 0x64, the left 0x65 and none 0x62.
 Core::Expected<void, std::string> ActByBothHands(const Kernel::ActorState& by, Kernel::ActorState& on,
-                                                 const Scenes::WorldEntryResources& resources)
+                                                 const Kernel::WorldEntryResources& resources)
 {
     const bool right = by.hands[0].model != Kernel::NoItemModel;
     const bool left = by.hands[1].model != Kernel::NoItemModel;
@@ -186,7 +187,7 @@ Core::Expected<void, std::string> ActByBothHands(const Kernel::ActorState& by, K
 // 0x53d8d0 and 0x53d930: the one leaving (alpha to 0, +0x80 at 1) and the one arriving (frame 5, +0x80 at 3, alpha to
 // 1), with the speeds, action 0x93, the 0x5c6 flash and sound 0x76.
 Core::Expected<void, std::string> Vanish(Kernel::ActorState& actor, bool arriving,
-                                         const Scenes::WorldEntryResources& resources)
+                                         const Kernel::WorldEntryResources& resources)
 {
     Combat::RefreshCombatActionSpeeds(resources);
     if (auto acted = Act(actor, 0x93, resources); !acted.HasValue())
@@ -209,7 +210,7 @@ Core::Expected<void, std::string> Vanish(Kernel::ActorState& actor, bool arrivin
 }
 
 // 0x4f2250 on `actor`, with the Fenrir sound it requests.
-Core::Expected<void, std::string> Stop(Kernel::ActorState& actor, const Scenes::WorldEntryResources& resources)
+Core::Expected<void, std::string> Stop(Kernel::ActorState& actor, const Kernel::WorldEntryResources& resources)
 {
     const auto context = Scenes::TransitionStopContext(actor, resources);
     if (!context.HasValue())
@@ -264,7 +265,7 @@ struct Cast
     Kernel::ActorState& source;
     Kernel::ActorState& target;
     bool sourceIsHero;
-    const Scenes::WorldEntryResources& resources;
+    const Kernel::WorldEntryResources& resources;
 };
 
 // 0x4cde62: +0x381 at 1 and returns.
@@ -321,7 +322,7 @@ Core::Expected<void, std::string> CastTheSkill(const Cast& cast)
 {
     Kernel::ActorState& source = cast.source;
     Kernel::ActorState& target = cast.target;
-    const Scenes::WorldEntryResources& resources = cast.resources;
+    const Kernel::WorldEntryResources& resources = cast.resources;
     Kernel::WorldState& world = resources.world;
     const std::uint8_t skill = cast.attack.skill;
     const bool succeeded = source.skillSucceeded != 0;
@@ -650,7 +651,7 @@ Core::Expected<void, std::string> CastTheSkill(const Cast& cast)
 
 // 0x4ce000: another player's action by the duration skill (the table of 0x4ced44).
 Core::Expected<void, std::string> DurationAction(Kernel::ActorState& actor, std::uint8_t skill,
-                                                 const Scenes::WorldEntryResources& resources)
+                                                 const Kernel::WorldEntryResources& resources)
 {
     switch (skill)
     {
@@ -695,7 +696,7 @@ Core::Expected<void, std::string> DurationAction(Kernel::ActorState& actor, std:
     }
 }
 
-Core::Expected<void, std::string> LevelUpEffect(Kernel::ActorState& actor, const Scenes::WorldEntryResources& resources)
+Core::Expected<void, std::string> LevelUpEffect(Kernel::ActorState& actor, const Kernel::WorldEntryResources& resources)
 {
     // 0x4dbfad..0x4dc004 and 0x4d319d..0x4d31f4: fifteen tries, the /0 decal and the sound even with the pools full.
     constexpr int Sparkles = 15;
@@ -716,7 +717,7 @@ Core::Expected<void, std::string> LevelUpEffect(Kernel::ActorState& actor, const
 } // namespace
 
 Core::Expected<void, std::string> ApplyMagicAttack(const MagicAttack& attack,
-                                                   const Scenes::WorldEntryResources& resources)
+                                                   const Kernel::WorldEntryResources& resources)
 {
     Kernel::WorldState& world = resources.world;
     Kernel::WorldRuntime& runtime = world.Runtime();
@@ -756,7 +757,7 @@ Core::Expected<void, std::string> ApplyMagicAttack(const MagicAttack& attack,
 }
 
 Core::Expected<void, std::string> ApplyDurationMagic(const DurationMagic& magic,
-                                                     const Scenes::WorldEntryResources& resources)
+                                                     const Kernel::WorldEntryResources& resources)
 {
     Kernel::WorldState& world = resources.world;
     const std::size_t index = Kernel::ActorWithKey(world, magic.key);
@@ -799,7 +800,7 @@ Core::Expected<void, std::string> ApplyDurationMagic(const DurationMagic& magic,
 }
 
 Core::Expected<void, std::string> ApplyMagicCancel(const MagicCancel& cancel,
-                                                   const Scenes::WorldEntryResources& resources)
+                                                   const Kernel::WorldEntryResources& resources)
 {
     Kernel::WorldState& world = resources.world;
     Kernel::ActorState& actor = world.Actors()[Kernel::ActorWithKey(world, cancel.key)];
@@ -866,7 +867,7 @@ Core::Expected<void, std::string> ApplyMagicCancel(const MagicCancel& cancel,
 }
 
 Core::Expected<void, std::string> ApplyActorState(const Protocol::Skills::ActorState& state,
-                                                  const Scenes::WorldEntryResources& resources)
+                                                  const Kernel::WorldEntryResources& resources)
 {
     Kernel::WorldState& world = resources.world;
     Kernel::ActorState& actor = world.Actors()[Kernel::ActorWithKey(world, state.key)];
@@ -887,7 +888,7 @@ Core::Expected<void, std::string> ApplyActorState(const Protocol::Skills::ActorS
 }
 
 Core::Expected<void, std::string> ApplySkillTarget(const SkillTarget& target,
-                                                   const Scenes::WorldEntryResources& resources)
+                                                   const Kernel::WorldEntryResources& resources)
 {
     Kernel::WorldState& world = resources.world;
     const std::size_t sourceIndex = Kernel::ActorWithKey(world, target.source);
@@ -920,7 +921,7 @@ Core::Expected<void, std::string> ApplySkillTarget(const SkillTarget& target,
 }
 
 Core::Expected<void, std::string> ApplyActorEffect(const ActorEffect& effect,
-                                                   const Scenes::WorldEntryResources& resources)
+                                                   const Kernel::WorldEntryResources& resources)
 {
     const std::size_t index = Kernel::ActorWithKey(resources.world, effect.key);
     if (index >= NoActor)
@@ -933,7 +934,7 @@ Core::Expected<void, std::string> ApplyActorEffect(const ActorEffect& effect,
 }
 
 Core::Expected<void, std::string> ApplyLevelUp(const Protocol::Skills::LevelUp& reply,
-                                               const Scenes::WorldEntryResources& resources)
+                                               const Kernel::WorldEntryResources& resources)
 {
     Kernel::WorldState& world = resources.world;
     Kernel::WorldRuntime& runtime = world.Runtime();
@@ -964,7 +965,7 @@ Core::Expected<void, std::string> ApplyLevelUp(const Protocol::Skills::LevelUp& 
     return LevelUpEffect(world.Hero(), resources);
 }
 
-Core::Expected<void, std::string> ApplySkillList(const SkillList& list, const Scenes::WorldEntryResources& resources)
+Core::Expected<void, std::string> ApplySkillList(const SkillList& list, const Kernel::WorldEntryResources& resources)
 {
     Kernel::WorldState& world = resources.world;
     Kernel::WorldRuntime& runtime = world.Runtime();
@@ -1045,7 +1046,7 @@ Core::Expected<void, std::string> ApplySkillList(const SkillList& list, const Sc
     return {};
 }
 
-void ApplySummonLife(const SummonLife& summon, const Scenes::WorldEntryResources& resources)
+void ApplySummonLife(const SummonLife& summon, const Kernel::WorldEntryResources& resources)
 {
     resources.world.Runtime().hud.summonLife = summon.life;
 }

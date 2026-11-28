@@ -22,8 +22,9 @@
 #include "Guild/GuildPanels.h"
 #include "Guild/GuildState.h"
 #include "Kernel/WorldRuntime.h"
+#include "Kernel/BattleScores.h"
 #include "Kernel/WorldState.h"
-#include "Session/WorldEntry.h"
+#include "Kernel/WorldEntryResources.h"
 #include "FrontEnd/SelectionState.h"
 #include "Camera/GameCamera.h"
 #include "Core/Log.h"
@@ -304,7 +305,7 @@ TEST_F(GuildReceiveTest, TheMasterQuestionBorrowsBothCastleAndTrainerClosersFrom
         Client::Camera::GameCameraInput cameraInput;
         Client::Tests::RecordingSink sink;
         Client::Core::Log log(sink, Client::Core::LogLevel::Debug);
-        Client::Scenes::WorldEntryResources resources{.world = *m_world,
+        Client::Kernel::WorldEntryResources resources{.world = *m_world,
                                                       .selection = selection,
                                                       .dataRoot = {},
                                                       .cloth = cloth,
@@ -418,7 +419,7 @@ TEST_F(GuildReceiveTest, AJoinRequestAsksAndTheAnswerCarriesTheKey)
         m_sent.clear();
 
         // Esc through the registry (0x657880 → 0x660410): 0x50, the no, and the dialog closed.
-        Client::Hud::GamePanels panels(*m_world, m_random);
+        Client::Ui::GamePanels panels(*m_world, m_random);
         panels.LendTheGuild(*m_world, Context().send);
         const auto key = panels.Registry().PanelKey(0x1b);
         ASSERT_TRUE(key.HasValue()) << key.Error();
@@ -568,7 +569,7 @@ TEST_F(GuildReceiveTest, OpeningTheGuildAsksForTheList)
     {
         SCOPED_TRACE(map);
         Reset(map);
-        Client::Hud::GamePanels panels(*m_world, m_random);
+        Client::Ui::GamePanels panels(*m_world, m_random);
         panels.LendTheGuild(*m_world, Context().send);
         const auto opened = panels.Registry().Open(Client::Ui::GuildPanel);
         ASSERT_TRUE(opened.HasValue()) << opened.Error();
@@ -968,8 +969,8 @@ TEST_F(GuildReceiveTest, AWarStartsScoresAndEndsWithTwoActions)
         EXPECT_EQ(m_sent, (std::vector<std::vector<std::uint8_t>>{started, started}));
 
         ASSERT_TRUE(Apply(Guild::WarScore{.ours = 3, .theirs = 1}).HasValue());
-        EXPECT_EQ(GuildOf().ourScore, 3);
-        EXPECT_EQ(GuildOf().theirScore, 1);
+        EXPECT_EQ(Runtime().battleScores.ours, 3);
+        EXPECT_EQ(Runtime().battleScores.theirs, 1);
 
         // The gesture's animation ended: the hero is standing again. 0x4d8958 sets the WORD 0x5767816 to 0, the F3 22's
         // time that the duel's AB also clears (0x4e4d60).

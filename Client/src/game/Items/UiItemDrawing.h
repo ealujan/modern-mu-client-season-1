@@ -15,6 +15,7 @@
 #include <functional>
 #include <optional>
 #include <string>
+#include <string_view>
 
 // The UI's 3D item (06 § El inventario, "El ítem de la UI"; CL8 milestone 4): 0x5e1480 picks a point of the item's
 // box, takes it in front of the UI camera (0x620480) and picks the model; 0x5e0720 brings it close to the camera,
@@ -46,6 +47,11 @@ namespace Client::Actors::Drawing
 {
 struct ItemDrawContext;
 } // namespace Client::Actors::Drawing
+
+namespace Client::Ui
+{
+struct GameHudContext;
+} // namespace Client::Ui
 
 namespace Client::Items
 {
@@ -161,4 +167,18 @@ void CloseUiItemPass(UiItemResources& resources);
 // intermediate draws (GameScene::PrepareDrawProjection) turn them off in their copy of the tail; the real table keeps
 // them for the step, with their rand().
 void HideUiItemJoints(Kernel::GameDrawTailState& tail);
+
+// 0x5e1480(x, y, w, h, type, level, excellent, set, always): the item of `box` with the type and the level (+4, as
+// signed 32 bits). With the context's models (GameHudContext::uiItems), it places it in front of the UI camera and
+// draws it in its pass (below), with the rand() of 0x607b60, 0x609640 and 0x60b3d0's set pass; without
+// them, it takes the same rand() without drawing. With some types and levels it draws nothing and takes none. The
+// 0x1a18 stops before its joints (0x530860).
+[[nodiscard]] Core::Expected<void, std::string> DrawUiItem(Ui::GameHudContext& context, const UiItemBox& box,
+                                                           std::int32_t type, std::uint32_t level,
+                                                           std::uint8_t excellent, std::uint8_t set, bool always);
+
+// Item.bmd +0x24 and +0x25 of the type: the cells wide and tall, each times 20 (0x6b86d0) on the x87 with the fstp,
+// into the box's width and height (x and y at 0). Without Item.bmd or the type, the error with `where`.
+[[nodiscard]] Core::Expected<UiItemBox, std::string> ItemSizeOf(const Ui::GameHudContext& context, std::int32_t type,
+                                                                std::string_view where);
 } // namespace Client::Items

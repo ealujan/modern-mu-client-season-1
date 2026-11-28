@@ -14,7 +14,7 @@
 #include "Kernel/OwnCharacterRecord.h"
 #include "Quests/QuestState.h"
 #include "FrontEnd/SelectionState.h"
-#include "Session/WorldEntry.h"
+#include "Kernel/WorldEntryResources.h"
 #include "Kernel/WorldRuntime.h"
 #include "Kernel/WorldState.h"
 #include "Ui/GameDialogs.h"
@@ -81,7 +81,7 @@ struct Replies
     {
         return world.Actors()[12];
     }
-    Client::Scenes::WorldEntryResources Resources()
+    Client::Kernel::WorldEntryResources Resources()
     {
         return {.world = world,
                 .selection = selection,

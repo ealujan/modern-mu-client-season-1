@@ -8,10 +8,10 @@
 #include <span>
 #include <string>
 
-namespace Client::Scenes
+namespace Client::Kernel
 {
 struct WorldEntryResources;
-}
+} // namespace Client::Kernel
 
 namespace Client::App
 {
@@ -44,7 +44,7 @@ public:
     // Los consumidores sin UI no conservan ese global.
     virtual void ClearLogoutRequest() {}
     // The world a routed row's handler takes its parts from (Session/Route.h). A sink without one drops those packets.
-    [[nodiscard]] virtual const Scenes::WorldEntryResources* RoutedWorld() const
+    [[nodiscard]] virtual const Kernel::WorldEntryResources* RoutedWorld() const
     {
         return nullptr;
     }

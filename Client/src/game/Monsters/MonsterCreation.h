@@ -17,12 +17,8 @@ struct Skeleton;
 namespace Client::Kernel
 {
 struct ActorState;
-} // namespace Client::Kernel
-
-namespace Client::Scenes
-{
 struct WorldEntryResources;
-} // namespace Client::Scenes
+} // namespace Client::Kernel
 
 namespace Client::Monsters
 {
@@ -65,5 +61,5 @@ inline constexpr std::size_t ActorTextReach = 0x218 - 0x1d9;
 // there is one (PutActorText, Q-C847). Returns the pool slot: with all 400 alive, 400, which the original writes too.
 [[nodiscard]] Core::Expected<std::size_t, std::string> CreateMonster(std::int32_t type, std::uint8_t x, std::uint8_t y,
                                                                      std::int32_t key,
-                                                                     const Scenes::WorldEntryResources& resources);
+                                                                     const Kernel::WorldEntryResources& resources);
 } // namespace Client::Monsters

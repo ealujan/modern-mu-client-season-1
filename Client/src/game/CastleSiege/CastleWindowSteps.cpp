@@ -9,9 +9,11 @@
 #include "CastleSiege/CastleWindowSupport.h"
 #include "Chat/GameMessages.h"
 #include "Hud/GamePanels.h"
-#include "Hud/GameUi.h"
+#include "Ui/GameKeys.h"
+#include "Ui/OldWindowRuntime.h"
 #include "Guild/GuildWindow.h"
 #include "Kernel/WorldRuntime.h"
+#include "Ui/GameUiContext.h"
 #include "Kernel/WorldState.h"
 #include "CastleSiege/CastleSiegeState.h"
 #include "Chat/ChatLogWindow.h"
@@ -57,7 +59,7 @@ void Cover(const Ui::GameUiContext& context, std::int32_t x, std::int32_t y)
 
 bool Click(const Ui::GameUiContext& context, Ui::OldButton& button)
 {
-    return Ui::ClickTheButton(button, Hud::OldWindowGlobalsOf(context.world.Runtime()), context.mouseX, context.mouseY);
+    return Ui::ClickTheButton(button, Ui::OldWindowGlobalsOf(context.world.Runtime()), context.mouseX, context.mouseY);
 }
 
 Core::Expected<void, std::string> Close(const Ui::GameUiContext& context, Ui::PanelId id, std::int32_t x)
@@ -67,7 +69,7 @@ Core::Expected<void, std::string> Close(const Ui::GameUiContext& context, Ui::Pa
         return {};
     ConsumeClick(runtime);
     runtime.RequestSound(ClickSound);
-    Hud::GamePanels panels(context.world, context.random);
+    Ui::GamePanels panels(context.world, context.random);
     panels.LendTheSession(context.world, context.random, context.requests);
     panels.LendTheCastleWindowSteps(context);
     // The button calls the window's logical destructor, not the wrapper that also closes its companions.
@@ -142,9 +144,9 @@ void StepList(const Ui::GameUiContext& context, Ui::OldList& list, std::deque<Ca
                 return 1;
             }));
     ui.capture = 0;
-    if (Hud::OldWindowKeyEdge(ui, context.input, 0x21))
+    if (Ui::OldWindowKeyEdge(ui, context.input, 0x21))
         Ui::ScrollTheList(list, rows.size(), -list.rows);
-    if (Hud::OldWindowKeyEdge(ui, context.input, 0x22))
+    if (Ui::OldWindowKeyEdge(ui, context.input, 0x22))
         Ui::ScrollTheList(list, rows.size(), list.rows);
 }
 
@@ -209,7 +211,7 @@ Core::Expected<void, std::string> EnterHunt(const Ui::GameUiContext& context)
     {
         if (auto sent = Send(context, Castle::WriteHuntZoneEntry(window.fee)); !sent.HasValue())
             return sent;
-        Hud::GamePanels panels(world, context.random);
+        Ui::GamePanels panels(world, context.random);
         panels.LendTheCastleRequests(world, CastleUi::SenderOf(context));
         auto closed = panels.Registry().CloseByMask(Ui::SecondCastleSiegePanel);
         if (!closed.HasValue())
@@ -313,7 +315,7 @@ Core::Expected<void, std::string> SeniorTabs(const Ui::GameUiContext& context)
                 return cancelled;
             window.dialogId = 0;
         }
-        Hud::GamePanels panels(context.world, context.random);
+        Ui::GamePanels panels(context.world, context.random);
         panels.LendTheSession(context.world, context.random, context.requests);
         panels.LendTheCastleWindowSteps(context);
         if (next != 3)

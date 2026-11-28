@@ -6,10 +6,10 @@
 
 #include <string>
 
-namespace Client::Scenes
+namespace Client::Kernel
 {
 struct WorldEntryResources;
-} // namespace Client::Scenes
+} // namespace Client::Kernel
 
 // The 1A, 0x4cedd0: Client/docs/research/06-render-escenas-y-ui.md, "La skill que pega a varios".
 namespace Client::Combat
@@ -26,5 +26,5 @@ namespace Client::Combat
 // that cuts, it cuts with the address.
 [[nodiscard]] Core::Expected<void, std::string> ApplyMagicAttackCount(const Protocol::Actors::MagicAttackCount& attack,
                                                                       Kernel::PlayerKey player,
-                                                                      const Scenes::WorldEntryResources& resources);
+                                                                      const Kernel::WorldEntryResources& resources);
 } // namespace Client::Combat

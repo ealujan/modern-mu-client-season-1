@@ -11,7 +11,7 @@
 #include "Messenger/LetterPortrait.h"
 #include "Messenger/GameFriends.h"
 #include "Chat/GameMessages.h"
-#include "Hud/GameUi.h"
+#include "Ui/OldWindowRuntime.h"
 #include "Kernel/WorldRuntime.h"
 #include "Kernel/WorldState.h"
 #include "Messenger/FriendModel.h"
@@ -130,7 +130,7 @@ class OldWindowsFromAPacket
 public:
     explicit OldWindowsFromAPacket(const Chat::ChatReceiveContext& context)
         : m_texts(OldWindowTextsOf(context.texts)), m_measure(OldWindowMeasureOf(context)),
-          m_globals(Hud::OldWindowGlobalsOf(context.world.Runtime()))
+          m_globals(Ui::OldWindowGlobalsOf(context.world.Runtime()))
     {
         Kernel::WorldRuntime& runtime = context.world.Runtime();
         m_view.texts = &m_texts;

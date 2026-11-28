@@ -23,7 +23,7 @@
 #include "Kernel/SceneId.h"
 #include "CastleSiege/SiegeBattleUi.h"
 #include "FrontEnd/SelectionState.h"
-#include "Session/WorldEntry.h"
+#include "Kernel/WorldEntryResources.h"
 #include "Kernel/WorldRuntime.h"
 #include "Kernel/WorldState.h"
 #include "Chat/WhisperSenders.h"
@@ -47,14 +47,14 @@ constexpr std::int32_t NoKey = -1;
 constexpr std::int32_t NoMap = -1;
 
 // 0x61eef0: objetos, pools, ítems del piso y personajes; conserva terreno y héroe publicado.
-Core::Expected<void, std::string> ReleaseTheGame(const WorldEntryResources& resources)
+Core::Expected<void, std::string> ReleaseTheGame(const Kernel::WorldEntryResources& resources)
 {
     Kernel::WorldState& world = resources.world;
     ReleaseTheMapObjects(world.Map());
     if (world.Runtime().audio != nullptr)
     {
         world.Runtime().audio->ReleaseWorldSounds();
-        Assets::FaunaModels* models = FaunaModelsOf(resources);
+        Assets::FaunaModels* models = Kernel::FaunaModelsOf(resources);
         if (models == nullptr)
             return Core::Unexpected(std::string("0x61eef0: no fauna models (0x5769ad8)"));
         models->ResetSoundRegistrationStamps();
@@ -75,7 +75,7 @@ void ResetTheInterface(Kernel::WorldRuntime& runtime)
 }
 
 // 0x4c2480: los callbacks de red observan el estado en sus dos sitios nativos.
-Core::Expected<void, std::string> ResetAfterLogout(const WorldEntryResources& resources)
+Core::Expected<void, std::string> ResetAfterLogout(const Kernel::WorldEntryResources& resources)
 {
     Kernel::WorldState& world = resources.world;
     Kernel::WorldRuntime& runtime = world.Runtime();
@@ -131,7 +131,7 @@ Core::Expected<void, std::string> ResetAfterLogout(const WorldEntryResources& re
     return {};
 }
 
-Core::Expected<void, std::string> RestoreTheCursor(const WorldEntryResources& resources)
+Core::Expected<void, std::string> RestoreTheCursor(const Kernel::WorldEntryResources& resources)
 {
     const Items::InventoryServices services = Items::InventoryServicesOf(resources);
     return Items::ReturnTheCursorItem(
@@ -148,7 +148,7 @@ void StopAudioForSceneReturn(Kernel::WorldRuntime& runtime)
 }
 } // namespace
 
-Core::Expected<void, std::string> PrepareReturnToSelection(const WorldEntryResources& resources)
+Core::Expected<void, std::string> PrepareReturnToSelection(const Kernel::WorldEntryResources& resources)
 {
     // 0x4c3626..0x4c363a: sonidos, cursor vacío, 0x61eef0 y 0x42fdc0.
     StopAudioForSceneReturn(resources.world.Runtime());
@@ -161,7 +161,7 @@ Core::Expected<void, std::string> PrepareReturnToSelection(const WorldEntryResou
     return {};
 }
 
-Core::Expected<void, std::string> CompleteReturnToSelection(const WorldEntryResources& resources)
+Core::Expected<void, std::string> CompleteReturnToSelection(const Kernel::WorldEntryResources& resources)
 {
     // 0x4c38eb y0x4c38f9: después delF3 00, antes de4c2480.
     resources.selection.BeginSelection();
@@ -169,7 +169,7 @@ Core::Expected<void, std::string> CompleteReturnToSelection(const WorldEntryReso
     return ResetAfterLogout(resources);
 }
 
-Core::Expected<void, std::string> ApplyReturnToSelection(const WorldEntryResources& resources)
+Core::Expected<void, std::string> ApplyReturnToSelection(const Kernel::WorldEntryResources& resources)
 {
     auto prepared = PrepareReturnToSelection(resources);
     if (!prepared.HasValue())
@@ -177,7 +177,7 @@ Core::Expected<void, std::string> ApplyReturnToSelection(const WorldEntryResourc
     return CompleteReturnToSelection(resources);
 }
 
-Core::Expected<void, std::string> PrepareReturnToServerList(const WorldEntryResources& resources)
+Core::Expected<void, std::string> PrepareReturnToServerList(const Kernel::WorldEntryResources& resources)
 {
     // 0x4c275c..0x4c2779: sólo en escena 5, pero ANTES de comprobar el cifrado.
     if (!resources.scene || resources.scene() != Kernel::SceneId::Game)
@@ -189,7 +189,7 @@ Core::Expected<void, std::string> PrepareReturnToServerList(const WorldEntryReso
     return ReleaseTheGame(resources);
 }
 
-Core::Expected<void, std::string> ApplyReturnToServerList(const WorldEntryResources& resources)
+Core::Expected<void, std::string> ApplyReturnToServerList(const Kernel::WorldEntryResources& resources)
 {
     // 0x4c2f0f -> 0x61cc50: también desde selección. No llama 0x607b40 (ítems del piso).
     ReleaseTheMapObjects(resources.world.Map());
@@ -202,7 +202,7 @@ Core::Expected<void, std::string> ApplyReturnToServerList(const WorldEntryResour
     resources.world.Runtime().drawingEnabled = false;
     return ResetAfterLogout(resources);
 }
-Core::Expected<void, std::string> ResetForTheSelection(const WorldEntryResources& resources)
+Core::Expected<void, std::string> ResetForTheSelection(const Kernel::WorldEntryResources& resources)
 {
     return ResetAfterLogout(resources);
 }

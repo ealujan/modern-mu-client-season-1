@@ -239,7 +239,7 @@ Core::Expected<void, std::string> ApplyCastleBattleCommand(const Battle::CastleB
             {
                 if (received.result != 1)
                     return {};
-                Hud::GamePanels panels(world, context.random);
+                Ui::GamePanels panels(world, context.random);
                 LendTheCastlePanelServices(panels, context);
                 auto opened = panels.Registry().Open(Ui::SiegeGatePanel, received.key);
                 if (!opened.HasValue())

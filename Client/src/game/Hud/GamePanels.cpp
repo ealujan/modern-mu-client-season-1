@@ -40,7 +40,7 @@
 #include <string>
 #include <utility>
 
-namespace Client::Hud
+namespace Client::Ui
 {
 namespace
 {
@@ -146,6 +146,11 @@ void GamePanels::LendTheSiegeControls(Kernel::WorldState& world, std::function<v
         }
         return {};
     };
+}
+
+void GamePanels::LendTheCastleRequests(Kernel::WorldState& world, std::function<void(Protocol::Outgoing)> send)
+{
+    LendTheCastleRequests(world, std::move(send), {});
 }
 
 void GamePanels::LendTheCastleRequests(Kernel::WorldState& world, std::function<void(Protocol::Outgoing)> send,
@@ -309,4 +314,4 @@ void GamePanels::LendTheFriends(std::function<Core::Expected<void, std::string>(
 {
     m_context.friendsOpened = std::move(opened);
 }
-} // namespace Client::Hud
+} // namespace Client::Ui

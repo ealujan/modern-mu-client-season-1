@@ -466,7 +466,7 @@ Result DrawTheEventTime(Ui::GameHudContext& context)
     if (!text.HasValue())
         return Core::Unexpected(std::move(text).Error());
     // 0x5a7fa3: 0x5bb8d0, with its queries; FILD · 0.5f stored as a float.
-    const std::int32_t worldWidth = Hud::GamePanels(context.world, context.random).Registry().WorldWidth();
+    const std::int32_t worldWidth = Ui::GamePanels(context.world, context.random).Registry().WorldWidth();
     const auto half = static_cast<float>(static_cast<double>(worldWidth) * 0.5);
     DrawCentered(context, static_cast<int>(half), EventTimeTop, text.Value());
     hud.textColors.text = WhiteText;

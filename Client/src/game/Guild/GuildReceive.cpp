@@ -18,6 +18,7 @@
 #include "Guild/GuildState.h"
 #include "Guild/GuildWindow.h"
 #include "Kernel/WorldRuntime.h"
+#include "Kernel/BattleScores.h"
 #include "Kernel/WorldState.h"
 #include "Ui/Dialogs.h"
 #include "Ui/GameText.h"
@@ -226,7 +227,7 @@ Core::Expected<GuildTableEntry*, std::string> EntryOf(GuildState& guild, std::in
 // The panels' registry with the guild hooks, to open and close like the original.
 Core::Expected<bool, std::string> OpenThePanel(const GuildReceiveContext& context, Ui::PanelId id)
 {
-    Hud::GamePanels panels(context.world, context.random);
+    Ui::GamePanels panels(context.world, context.random);
     if (context.worldEntry != nullptr)
         CastleSiege::LendTheCastlePanelServices(panels, *context.worldEntry, context.send);
     else
@@ -239,7 +240,7 @@ Core::Expected<bool, std::string> OpenThePanel(const GuildReceiveContext& contex
 
 Core::Expected<bool, std::string> CloseThePanel(const GuildReceiveContext& context, Ui::PanelId id)
 {
-    Hud::GamePanels panels(context.world, context.random);
+    Ui::GamePanels panels(context.world, context.random);
     panels.LendTheGuild(context.world, context.send);
     return panels.Registry().Close(id);
 }
@@ -564,8 +565,7 @@ Core::Expected<void, std::string> ApplyWarScore(const WarScore& score, const Gui
 {
     GuildState& guild = context.world.Runtime().guild;
     guild.warOn = 1;
-    guild.ourScore = score.ours;
-    guild.theirScore = score.theirs;
+    context.world.Runtime().battleScores = Kernel::BattleScores{.ours = score.ours, .theirs = score.theirs};
     return {};
 }
 

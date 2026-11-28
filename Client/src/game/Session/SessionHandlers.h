@@ -5,7 +5,7 @@
 #include "Network/ProtocolError.h"
 #include "Protocol/Events/Events.h"
 #include "Session/SessionContexts.h"
-#include "Session/WorldEntry.h"
+#include "Kernel/WorldEntryResources.h"
 
 #include <string>
 #include <string_view>
@@ -37,26 +37,26 @@ namespace Client::Session
 {
 [[nodiscard]] Core::Expected<void, std::string> ReceiveTeleport(const Protocol::Movement::Teleport& teleport,
                                                                 App::ServerSession& session,
-                                                                const Scenes::WorldEntryResources& resources);
+                                                                const Kernel::WorldEntryResources& resources);
 
 [[nodiscard]] Core::Expected<void, std::string> ReceiveRegen(const Protocol::Movement::Regen& regen,
                                                              App::ServerSession& session,
-                                                             const Scenes::WorldEntryResources& resources);
+                                                             const Kernel::WorldEntryResources& resources);
 
 // 0x4d52bc..0x4d5553: with a personal shop open, the C1 04 37 00 that Social::ApplyTradeRequest returns goes out in
 // clear, with the XOR32.
 [[nodiscard]] Core::Expected<void, std::string> ReceiveTradeRequest(const Protocol::Social::TradeRequest& request,
                                                                     App::ServerSession& session,
-                                                                    const Scenes::WorldEntryResources& resources);
+                                                                    const Kernel::WorldEntryResources& resources);
 
 [[nodiscard]] Core::Expected<void, std::string> ReceiveShopItemList(const Protocol::PersonalShop::ShopItemList& list,
                                                                     App::ServerSession& session,
-                                                                    const Scenes::WorldEntryResources& resources);
+                                                                    const Kernel::WorldEntryResources& resources);
 
 // What the original does outside its tables is discarded with a warning, and the session goes on (Q-C174, Q-C778).
 [[nodiscard]] Core::Expected<void, std::string> ReceiveEventPacket(const Protocol::Events::EventPacket& packet,
                                                                    App::ServerSession& session,
-                                                                   const Scenes::WorldEntryResources& resources);
+                                                                   const Kernel::WorldEntryResources& resources);
 
 // A 22, 23 or 2C shorter than what the client reads (the GameServer 0.97, 07 Q-C1240): the original reads what was
 // left in its receive buffer, which MuRet does not make up, but some writes happen on all its paths. The row warns
@@ -87,9 +87,9 @@ struct StatFruitWhenShort
 
 // `Apply` with the bag bound to the session's senders (WithTheSession): the NPC windows and the trade's answer.
 template <typename Received,
-          Core::Expected<void, std::string> (*Apply)(const Received&, const Scenes::WorldEntryResources&)>
+          Core::Expected<void, std::string> (*Apply)(const Received&, const Kernel::WorldEntryResources&)>
 [[nodiscard]] Core::Expected<void, std::string> BoundToTheSession(const Received& received, App::ServerSession& session,
-                                                                  const Scenes::WorldEntryResources& resources)
+                                                                  const Kernel::WorldEntryResources& resources)
 {
     return Apply(received, WithTheSession(resources, session));
 }

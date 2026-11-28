@@ -190,7 +190,7 @@ protected:
 
     std::unique_ptr<WorldState> m_world = std::make_unique<WorldState>();
     CrtRandom m_random{Seed};
-    Client::Hud::GamePanels m_panels{*m_world, m_random};
+    Client::Ui::GamePanels m_panels{*m_world, m_random};
     SpriteBatch m_sprites;
     RecordingTextDrawer m_text;
     GameProjection m_projection{};

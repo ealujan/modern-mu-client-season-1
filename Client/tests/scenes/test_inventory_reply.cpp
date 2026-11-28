@@ -33,7 +33,7 @@
 #include "FrontEnd/SelectionState.h"
 #include "Session/SessionEventApplier.h"
 #include "Session/ModuleStates.h"
-#include "Session/WorldEntry.h"
+#include "Kernel/WorldEntryResources.h"
 #include "Kernel/WorldMap.h"
 #include "Kernel/WorldRuntime.h"
 #include "Kernel/WorldState.h"
@@ -83,9 +83,9 @@ using Client::Kernel::ActorState;
 using Client::Kernel::EmptyOwnItemId;
 using Client::Kernel::HelperState;
 using Client::Kernel::ItemState;
+using Client::Kernel::WorldEntryResources;
 using Client::Protocol::Items::InventoryEntry;
 using Client::Protocol::Items::InventoryList;
-using Client::Scenes::WorldEntryResources;
 using Client::Tests::AfterDraws;
 
 constexpr std::uint32_t Seed = 0x1234;

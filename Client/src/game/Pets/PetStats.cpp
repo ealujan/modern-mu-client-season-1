@@ -15,7 +15,7 @@
 #include "Player/OwnDerivedStats.h"
 #include "Items/OwnItemPlacement.h"
 #include "Player/OwnStatHelpers.h"
-#include "Session/WorldEntry.h"
+#include "Kernel/WorldEntryResources.h"
 #include "Kernel/WorldRuntime.h"
 #include "Kernel/WorldState.h"
 #include "Ui/PanelRegistry.h"
@@ -86,12 +86,12 @@ bool WritesTheTable(const Protocol::Pets::PetInfoReply& reply, Kernel::WorldStat
         return false;
     if (reply.slot >= EquipmentSlots)
         return true;
-    Hud::GamePanels panels(world, random);
+    Ui::GamePanels panels(world, random);
     return !panels.Registry().IsOpen(Ui::TrainerPanel);
 }
 
 // 0x4e4cbd..0x4e4ce7: with the own record open (0x4e79a0 and 0x40f370), 0x550d10.
-Core::Expected<void, std::string> RecalculateTheStats(const Scenes::WorldEntryResources& resources)
+Core::Expected<void, std::string> RecalculateTheStats(const Kernel::WorldEntryResources& resources)
 {
     Kernel::WorldState& world = resources.world;
     Kernel::WorldRuntime& runtime = world.Runtime();
@@ -110,7 +110,7 @@ Core::Expected<void, std::string> RecalculateTheStats(const Scenes::WorldEntryRe
 
 // 0x421db0 with the pet window open (0x421dc7..0x421ead).
 Core::Expected<void, std::string> WithTheWindowOpen(const Protocol::Pets::PetInfoReply& reply,
-                                                    const Scenes::WorldEntryResources& resources)
+                                                    const Kernel::WorldEntryResources& resources)
 {
     Kernel::WorldState& world = resources.world;
     Kernel::WorldRuntime& runtime = world.Runtime();
@@ -128,7 +128,7 @@ Core::Expected<void, std::string> WithTheWindowOpen(const Protocol::Pets::PetInf
 }
 
 // 0x421fb6..0x422196
-void TheHorse(const Protocol::Pets::PetInfoReply& reply, const Scenes::WorldEntryResources& resources)
+void TheHorse(const Protocol::Pets::PetInfoReply& reply, const Kernel::WorldEntryResources& resources)
 {
     Kernel::WorldState& world = resources.world;
     Kernel::WorldRuntime& runtime = world.Runtime();
@@ -151,7 +151,7 @@ void TheHorse(const Protocol::Pets::PetInfoReply& reply, const Scenes::WorldEntr
 // with width 40 its step does not read its action); with the joint table full, none, and it goes on. No rand() of their
 // own.
 Core::Expected<void, std::string> SparkTheRaven(Kernel::DarkSpirit& raven, int joints, bool turned,
-                                                const Scenes::WorldEntryResources& resources)
+                                                const Kernel::WorldEntryResources& resources)
 {
     constexpr std::int32_t SparkleJoint = 0x60f, SparkleSubtype = 0, OrderKey = 2, NoTarget = -1;
     constexpr float OrderWidth = 40.0f; // 0x42200000
@@ -172,7 +172,7 @@ Core::Expected<void, std::string> SparkTheRaven(Kernel::DarkSpirit& raven, int j
 
 // 0x421db0 with the window closed (0x421ef2..0x422196).
 Core::Expected<void, std::string> WithTheWindowClosed(const Protocol::Pets::PetInfoReply& reply,
-                                                      const Scenes::WorldEntryResources& resources)
+                                                      const Kernel::WorldEntryResources& resources)
 {
     Kernel::WorldState& world = resources.world;
     Kernel::WorldRuntime& runtime = world.Runtime();
@@ -274,7 +274,7 @@ void ApplyRavenInfo(Kernel::DarkSpirit& raven, std::uint8_t level, std::uint32_t
 }
 
 Core::Expected<void, std::string> ApplyPetInfo(const Protocol::Pets::PetInfoReply& reply,
-                                               const Scenes::WorldEntryResources& resources)
+                                               const Kernel::WorldEntryResources& resources)
 {
     Kernel::WorldRuntime& runtime = resources.world.Runtime();
     const bool windowOpen = runtime.panels.delegated.pet == PetWindowOpen;

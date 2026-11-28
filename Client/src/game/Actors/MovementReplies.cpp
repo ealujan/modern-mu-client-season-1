@@ -18,7 +18,8 @@
 #include "Combat/DamageNumbers.h"
 #include "Actors/ActionReply.h"
 #include "Kernel/SceneId.h"
-#include "Session/WorldEntry.h"
+#include "Kernel/WorldEntryResources.h"
+#include "Terrain/WorldTerrain.h"
 #include "Kernel/WorldRuntime.h"
 #include "Kernel/WorldState.h"
 #include "Assets/FaunaModels.h"
@@ -63,7 +64,7 @@ void WriteCell(std::uint8_t value, std::uint8_t& cell, std::uint8_t& depth, Crt:
     cell = value;
 }
 Core::Expected<ActorStopContext, std::string> StopContext(const Kernel::ActorState& actor,
-                                                          const Scenes::WorldEntryResources& resources)
+                                                          const Kernel::WorldEntryResources& resources)
 {
     const auto* skeleton = resources.models.SkeletonOf(Tables::PlayerSkeletonModelId);
     if (skeleton == nullptr && actor.type == Tables::PlayerSkeletonModel)
@@ -79,12 +80,12 @@ Core::Expected<ActorStopContext, std::string> StopContext(const Kernel::ActorSta
         .items = resources.items,
         .random = resources.cloth.random,
         .terrainWalls =
-            Scenes::TerrainOf(resources).attributes ? &Scenes::TerrainOf(resources).attributes->cells : nullptr,
+            Kernel::TerrainOf(resources).attributes ? &Kernel::TerrainOf(resources).attributes->cells : nullptr,
         .actorSkeleton = actorSkeleton,
-        .modelSounds = Assets::FaunaModelsOrEmpty(Scenes::FaunaModelsOf(resources)).SoundActions(actor.type)};
+        .modelSounds = Assets::FaunaModelsOrEmpty(Kernel::FaunaModelsOf(resources)).SoundActions(actor.type)};
 }
 Core::Expected<void, std::string> ApplyOtherWalk(Kernel::ActorState& actor,
-                                                 const Scenes::WorldEntryResources& resources)
+                                                 const Kernel::WorldEntryResources& resources)
 {
     if (actor.movementCooldown != 0)
         return {};
@@ -95,7 +96,7 @@ Core::Expected<void, std::string> ApplyOtherWalk(Kernel::ActorState& actor,
     {
         const Models::LogicalAccess x(actor.cellXAccesses, random, Models::SmallLogicalCloseRandoms);
     }
-    const auto& attributes = Scenes::TerrainOf(resources).attributes;
+    const auto& attributes = Kernel::TerrainOf(resources).attributes;
     if (!attributes)
         return Core::Unexpected(std::string("0x4eac00: faltan las paredes vigentes para el D3 recibido"));
     // 0x4eac0a..0x4eac41: with a Crywolf altar in 0x6c8e54, the A* flag also in another's D3.
@@ -116,7 +117,7 @@ Core::Expected<void, std::string> ApplyOtherWalk(Kernel::ActorState& actor,
     return {};
 }
 Core::Expected<void, std::string> ApplyJumpingWalk(Kernel::ActorState& actor,
-                                                   const Scenes::WorldEntryResources& resources)
+                                                   const Kernel::WorldEntryResources& resources)
 {
     auto& random = resources.cloth.random;
     {
@@ -145,7 +146,7 @@ void CreateRisingDamage(Kernel::WorldState& world, const glm::vec3& position, st
 {
     Combat::CreateDamageNumber(world, position, amount, light, scale, true);
 }
-void SubtractHeroLife(std::uint16_t amount, const Scenes::WorldEntryResources& resources)
+void SubtractHeroLife(std::uint16_t amount, const Kernel::WorldEntryResources& resources)
 {
     const Models::LogicalAccess access(resources.world.Runtime().ownRecordDepth, resources.cloth.random,
                                        Models::OwnRecordCloseRandoms);
@@ -179,7 +180,7 @@ glm::vec3 DamageLight(std::uint8_t type, bool hero)
 // own (+0x24) by less than 10 (0x6b8d30, a double; also unordered, with NaN), 0x518cf0(0x109, the hero's +0x10,
 // (0, 0, heading + 180), +0xf4, 0, hero, −1, 0, 0, 0, 0): the shield, facing the striker. The original does not check
 // whether that slot is alive: it reads whatever is there. No rand(); with the table full, nothing.
-Core::Expected<void, std::string> RaiseTheShield(Kernel::ActorState& hero, const Scenes::WorldEntryResources& resources)
+Core::Expected<void, std::string> RaiseTheShield(Kernel::ActorState& hero, const Kernel::WorldEntryResources& resources)
 {
     constexpr std::int16_t ShieldEffect = 0x109;
     constexpr double FacingSpan = 10.0; // 0x6b8d30
@@ -207,7 +208,7 @@ Core::Expected<void, std::string> RaiseTheShield(Kernel::ActorState& hero, const
     return {};
 }
 void CreateOrdinaryDamage(const Protocol::Movement::Damage& reply, Kernel::ActorState& actor, bool hero,
-                          const Scenes::WorldEntryResources& resources)
+                          const Kernel::WorldEntryResources& resources)
 {
     if (reply.amount == 0)
     {
@@ -232,7 +233,7 @@ void CreateOrdinaryDamage(const Protocol::Movement::Damage& reply, Kernel::Actor
 }
 } // namespace
 Core::Expected<void, std::string> ApplyWalkReply(const Protocol::Movement::Walk& reply, Kernel::PlayerKey player,
-                                                 const Scenes::WorldEntryResources& resources)
+                                                 const Kernel::WorldEntryResources& resources)
 {
     Kernel::ActorState* actor = FindActor(resources.world, reply.characterId);
     if (actor == nullptr || actor->dying != 0)
@@ -251,7 +252,7 @@ Core::Expected<void, std::string> ApplyWalkReply(const Protocol::Movement::Walk&
     return actor->type == JumpingActor ? ApplyJumpingWalk(*actor, resources) : ApplyOtherWalk(*actor, resources);
 }
 Core::Expected<void, std::string> ApplyDamageReply(const Protocol::Movement::Damage& reply, Kernel::PlayerKey player,
-                                                   const Scenes::WorldEntryResources& resources)
+                                                   const Kernel::WorldEntryResources& resources)
 {
     Kernel::ActorState* actor = FindActor(resources.world, reply.characterId);
     if (actor == nullptr)

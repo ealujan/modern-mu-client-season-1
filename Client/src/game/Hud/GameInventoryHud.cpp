@@ -8,7 +8,6 @@
 #include "Core/PixelSize.h"
 #include "Math/FloatConstants.h"
 #include "Models/LogicalAccess.h"
-#include "Models/PassColors.h"
 #include "Render/OriginalQuad.h"
 #include "Render/SpriteBatch.h"
 #include "Render/SpriteVertex.h"
@@ -18,10 +17,8 @@
 #include "Render/Text/TextStyle.h"
 #include "Render/TextureSlot.h"
 #include "Kernel/ActorState.h"
-#include "Actors/Drawing/CharacterDrawing.h"
 #include "Ui/GameHudContext.h"
 #include "Chat/GameMessages.h"
-#include "Scenes/GameProjection.h"
 #include "Hud/GameWindowDrawing.h"
 #include "Guild/GuildMarks.h"
 #include "Guild/GuildState.h"
@@ -40,7 +37,6 @@
 #include "Ui/PanelRegistry.h"
 #include "Crt/SprintfFormat.h"
 #include "Kernel/ItemState.h"
-#include "Actors/Drawing/GameItemRenderState.h"
 #include "Ui/GameUiState.h"
 
 #include <algorithm>
@@ -59,8 +55,12 @@ namespace Client::Hud
 {
 namespace
 {
+using Items::DrawUiItem;
+using Items::ItemSizeOf;
 using Render::BlendMode;
 using Render::Color;
+using Ui::WindowDrawing::DrawTheGridBoxes;
+using Ui::WindowDrawing::SetWarningColor;
 
 constexpr Color White{1.0f, 1.0f, 1.0f, 1.0f};
 // glColor3f(1, 0.9, 0.7) of 0x5e3760's numbers.
@@ -178,120 +178,7 @@ void DrawHelp(Ui::GameHudContext& context, int x, int y, std::string_view help)
     context.hud.textColors = Render::Text::TextColors{.text = 0xffffffffu, .background = 0};
 }
 
-// 0x5e22d0(item): the item's warning color (+0x44, written by 0x5aac20). With another value, whatever is set.
-void SetWarningColor(Render::SpriteBatch& sprites, const Kernel::ItemState& item)
-{
-    switch (item.warning)
-    {
-    case 0:
-        sprites.SetColor(White);
-        return;
-    case 1:
-        sprites.SetColor(Color{0.8f, 0.8f, 0.8f, 1.0f});
-        return;
-    case 2:
-        sprites.SetColor(Color{0.6f, 0.7f, 1.0f, 1.0f});
-        return;
-    case 3:
-    case 99:
-        sprites.SetColor(Color{1.0f, 0.2f, 0.1f, 1.0f});
-        return;
-    case 4:
-        sprites.SetColor(Color{0.5f, 1.0f, 0.6f, 1.0f});
-        return;
-    case 5:
-        sprites.SetColor(Color{0.8f, 0.7f, 0.0f, 1.0f});
-        return;
-    case 6:
-        sprites.SetColor(Color{0.8f, 0.5f, 0.0f, 1.0f});
-        return;
-    case 7:
-        sprites.SetColor(Color{0.8f, 0.3f, 0.3f, 1.0f});
-        return;
-    case 8:
-        sprites.SetColor(Color{1.0f, 0.0f, 0.0f, 1.0f});
-        return;
-    default:
-        return;
-    }
-}
-
-// ---------------------------------------------------------------------------------------------------------------
-// The UI 3D item (0x5e1480 → 0x5e0720, Items/UiItemDrawing).
-
-// Without the model library, the draw's rand() in their order: those of 0x607b60 (1 with 0x220 and 0xc19, 2 with
-// 0xc17 and 0xe20), those of 0x609640 (2 with 0xe21 and 0xe22) and the set pass's (0x60cc29: with the set at 1 or 2,
-// not excellent and the pulse off, rand() % 100 into the model's +0xc0; like DrawItemFromMeshes, only in a frame of
-// the original). The 0x1e1e changes model without changing the count.
-void SpendUiItemRandoms(Ui::GameHudContext& context, std::int32_t model, std::uint8_t excellent, std::uint8_t set)
-{
-    context.random.Discard(
-        static_cast<std::uint32_t>(Actors::Drawing::HangingRandomCount(static_cast<std::uint16_t>(model))));
-    constexpr std::int32_t ShieldWithUv = 0xe21;
-    constexpr std::int32_t SecondShieldWithUv = 0xe22;
-    if (model == ShieldWithUv || model == SecondShieldWithUv)
-        context.random.Discard(2);
-    const bool showsExcellent = (excellent & 0x3fu) != 0 && (model < 0x1a12 || model > 0x1a18) && model != 0x1c30;
-    if (showsExcellent || context.projecting)
-        return;
-    const std::uint32_t setKind = set & 3u;
-    // The set pass of 0x60b3d0 (0x60cbff..0x60cc29), with the x87 pulse not going through a float.
-    if ((setKind == 1 || setKind == 2) &&
-        Models::SetPulseIsOff(Models::SetPulseAt(static_cast<double>(context.worldClock))))
-        context.world.Runtime().itemRender.selections[static_cast<std::uint16_t>(model)] = context.random.Next() % 100;
-}
-
 } // namespace
-
-Core::Expected<Items::UiItemBox, std::string> ItemSizeOf(const Ui::GameHudContext& context, std::int32_t type,
-                                                         std::string_view where)
-{
-    if (context.items == nullptr)
-        return Core::Unexpected(std::format("{}: sin Item.bmd", where));
-    const auto record = type < 0 ? std::nullopt : context.items->Record(static_cast<std::size_t>(type));
-    if (!record)
-        return Core::Unexpected(std::format("{}: Item.bmd no tiene el tipo {:#x}", where, type));
-    constexpr std::size_t Width = 0x24;
-    constexpr std::size_t Height = 0x25;
-    constexpr float CellPixels = 20.0f;
-    Items::UiItemBox box;
-    box.width = F32(static_cast<double>(std::to_integer<std::uint8_t>((*record)[Width])) * CellPixels);
-    box.height = F32(static_cast<double>(std::to_integer<std::uint8_t>((*record)[Height])) * CellPixels);
-    return box;
-}
-
-Core::Expected<void, std::string> DrawUiItem(Ui::GameHudContext& context, const Items::UiItemBox& box,
-                                             std::int32_t type, std::uint32_t level, std::uint8_t excellent,
-                                             std::uint8_t set, bool always)
-{
-    // 0x5e1486..0x5e1d69: under the mouse, the box's point and 0x620480 with it (no effects outside 0x7d36834).
-    const bool hovered = Items::UiItemHovered(box, context.mouse, context.world.Runtime().cursorItemCount, always);
-    const auto anchor = Items::UiItemAnchor(type, level, box);
-    if (!anchor.HasValue())
-        return Core::Unexpected(anchor.Error());
-    const std::optional<Items::UiItemCall> call = Items::UiItemCallOf(type, level);
-    if (!call)
-        return {};
-    if (context.uiItems == nullptr)
-    {
-        // 0x60c3b6..0x60c598: with the models, the 0x1a18 hangs 20 joints from its pose's bones, which the next step
-        // uses with their rand() (Q-C1821). Without the models MuRet does not have those bones.
-        constexpr std::int32_t WingsWithJoints = 0x1a18;
-        if (call->model == WingsWithJoints)
-            return Core::Unexpected(std::string("0x60c3b6: las uniones 0x614 y 0x613 (0x530860) del 0x1a18 en la UI "
-                                                "salen de los huesos de su pose, que sin los modelos no hay"));
-        SpendUiItemRandoms(context, call->model, excellent, set);
-        return {};
-    }
-    Items::UiItemResources& resources = *context.uiItems;
-    const Kernel::UnprojectedPoint point =
-        Kernel::UnprojectGamePoint(resources.pass.projection, anchor.Value().x, anchor.Value().y);
-    auto placement =
-        Items::PlaceUiItem(*call, point, hovered, always, context.worldClock, context.items, context.hud.uiItemAngles);
-    if (!placement.HasValue())
-        return Core::Unexpected(placement.Error());
-    return Items::DrawUiItemModel(resources, context.random, placement.Value(), excellent, set);
-}
 
 namespace
 {
@@ -361,27 +248,6 @@ void DrawTheEquipmentSlots(Ui::GameHudContext& context, std::int32_t x, std::int
     Quad(sprites, 0x10e, column115, row152, 20.0f, 20.0f, 0.625f, 0.625f);
 }
 } // namespace
-
-// 0x5e3660(x, y, grid, columns, rows): a 20 × 20 box per slot, in the warning color of whatever is there (empty ones
-// too): Item_box (0x115) empty, InventoryBox2 (0x116) with a type.
-void DrawTheGridBoxes(Render::SpriteBatch& sprites, float x, float y, std::span<const Kernel::ItemState> cells,
-                      std::size_t columns, std::size_t rows)
-{
-    for (std::size_t row = 0; row < rows; ++row)
-    {
-        const float top = F32(static_cast<double>(static_cast<float>(row * 20)) + static_cast<double>(y));
-        for (std::size_t column = 0; column < columns; ++column)
-        {
-            const float left = F32(static_cast<double>(static_cast<float>(column * 20)) + static_cast<double>(x));
-            const Kernel::ItemState& item = cells[row * columns + column];
-            SetWarningColor(sprites, item);
-            if (item.id == Kernel::EmptyOwnItemId)
-                Quad(sprites, 0x115, left, top, 20.0f, 20.0f, 1.0f, 1.0f);
-            else
-                Quad(sprites, 0x116, left, top, 20.0f, 20.0f, 0.625f, 0.6666667f);
-        }
-    }
-}
 
 namespace
 {

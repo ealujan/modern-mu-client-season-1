@@ -10,7 +10,7 @@
 #include "FrontEnd/SelectionState.h"
 #include "Kernel/WorldState.h"
 #include "Session/ModuleStates.h"
-#include "Session/WorldEntry.h"
+#include "Kernel/WorldEntryResources.h"
 #include "Tables/ItemSetTables.h"
 #include "Tables/ItemTable.h"
 #include "Tables/PlayerModels.h"
@@ -64,7 +64,7 @@ struct BareWorld
     RecordingSink sink;
     Core::Log log{sink, Core::LogLevel::Debug};
     Effects::ActorEffectHooks effectHooks;
-    Scenes::WorldEntryResources resources{.world = world,
+    Kernel::WorldEntryResources resources{.world = world,
                                           .selection = selection,
                                           .dataRoot = {},
                                           .cloth = cloth,

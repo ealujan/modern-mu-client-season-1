@@ -12,7 +12,7 @@
 #include "Events/EventPackets.h"
 #include "Guild/GuildReceive.h"
 #include "Session/ServerSession.h"
-#include "Session/WorldEntry.h"
+#include "Kernel/WorldEntryResources.h"
 #include "Tables/PlayerModels.h"
 
 #include <chrono>
@@ -28,9 +28,9 @@ namespace
 constexpr Core::PixelSize ScreenWithoutAWindow{640, 480};
 } // namespace
 
-Scenes::WorldEntryResources WithTheSession(const Scenes::WorldEntryResources& resources, App::ServerSession& session)
+Kernel::WorldEntryResources WithTheSession(const Kernel::WorldEntryResources& resources, App::ServerSession& session)
 {
-    Scenes::WorldEntryResources bound = resources;
+    Kernel::WorldEntryResources bound = resources;
     bound.requestCastleSiegeState = [&session] { session.RequestCastleSiegeState(); };
     bound.sendNpcWindowPacket = [&session](Protocol::Outgoing packet)
     { return session.SendNpcWindowPacket(std::move(packet)); };
@@ -39,7 +39,7 @@ Scenes::WorldEntryResources WithTheSession(const Scenes::WorldEntryResources& re
     return bound;
 }
 
-Chat::ChatReceiveContext ChatContextOf(const Scenes::WorldEntryResources& resources, App::ServerSession& session)
+Chat::ChatReceiveContext ChatContextOf(const Kernel::WorldEntryResources& resources, App::ServerSession& session)
 {
     const Protocol::FrontEnd::CharacterEntry* chosen = session.ChosenCharacter();
     return Chat::ChatReceiveContext{
@@ -56,7 +56,7 @@ Chat::ChatReceiveContext ChatContextOf(const Scenes::WorldEntryResources& resour
         .worldEntry = &resources};
 }
 
-Guild::GuildReceiveContext GuildContextOf(const Scenes::WorldEntryResources& resources, App::ServerSession& session)
+Guild::GuildReceiveContext GuildContextOf(const Kernel::WorldEntryResources& resources, App::ServerSession& session)
 {
     const std::uint32_t now =
         resources.clock != nullptr
@@ -76,7 +76,7 @@ Guild::GuildReceiveContext GuildContextOf(const Scenes::WorldEntryResources& res
                                       .worldEntry = &resources};
 }
 
-CastleSiege::CastleReceiveContext CastleContextOf(const Scenes::WorldEntryResources& resources,
+CastleSiege::CastleReceiveContext CastleContextOf(const Kernel::WorldEntryResources& resources,
                                                   App::ServerSession& session)
 {
     return CastleSiege::CastleReceiveContext{
@@ -90,11 +90,11 @@ CastleSiege::CastleReceiveContext CastleContextOf(const Scenes::WorldEntryResour
         .dataRoot = resources.dataRoot,
         .tick = resources.clock != nullptr ? Kernel::TickCountMs(resources.clock->Now()) : 0U,
         .entryResources = &resources,
-        .terrain = Scenes::WritableTerrainOf(resources),
-        .faunaModels = Scenes::FaunaModelsOf(resources)};
+        .terrain = Kernel::WritableTerrainOf(resources),
+        .faunaModels = Kernel::FaunaModelsOf(resources)};
 }
 
-Events::EventPacketContext EventContextOf(const Scenes::WorldEntryResources& resources, App::ServerSession& session,
+Events::EventPacketContext EventContextOf(const Kernel::WorldEntryResources& resources, App::ServerSession& session,
                                           const Items::InventoryServices& inventory)
 {
     return Events::EventPacketContext{
@@ -114,7 +114,7 @@ Events::EventPacketContext EventContextOf(const Scenes::WorldEntryResources& res
         .sendNpcWindow = [&session](Protocol::Outgoing outgoing)
         { return session.SendNpcWindowPacket(std::move(outgoing)); },
         .inventory = &inventory,
-        .terrain = Scenes::WritableTerrainOf(resources)};
+        .terrain = Kernel::WritableTerrainOf(resources)};
 }
 
 SessionPublisher::SessionPublisher(App::ServerSession& session) : m_session(session) {}

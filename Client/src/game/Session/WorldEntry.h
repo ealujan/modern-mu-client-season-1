@@ -1,19 +1,10 @@
 #pragma once
 
 #include "Core/Expected.h"
-#include "Core/PixelSize.h"
-#include "Tables/ItemTable.h"
-#include "Tables/SkillTable.h"
-#include "Protocol/Outgoing.h"
-#include "Kernel/SceneId.h"
-#include "Session/ModuleStates.h"
-#include "Terrain/WorldTerrain.h"
+#include "Kernel/WorldEntryResources.h"
 #include "Audio/SoundId.h"
 
 #include <cstdint>
-#include <filesystem>
-#include <functional>
-#include <optional>
 #include <string>
 #include <vector>
 
@@ -96,82 +87,6 @@ namespace Client::Scenes
 {
 class IWorldEntryPublisher;
 
-// Lo que la entrada usa y dura toda la sesión. main lo arma una vez; los tests, con lo suyo.
-struct WorldEntryResources
-{
-    // El pool, el registro propio, los globales y el mapa cargado.
-    Kernel::WorldState& world;
-    // Quien presta el terreno vigente a la cámara: después de la carga, el del mapa nuevo.
-    FrontEnd::SelectionState& selection;
-    std::filesystem::path dataRoot;
-    // El rand() de la CRT y el contador de pasos (0x7d3a0f0) con su cuenta de accesos.
-    Models::ClothWorld& cloth;
-    // La altura fija (0x6c9d5c) para 0x5f93c0; la selección también la mueve.
-    Camera::GameCamera& camera;
-    // El mundo en curso, el héroe publicado y el atributo de su celda, como los lee la cámara.
-    Camera::GameCameraInput& cameraInput;
-    // Player.bmd (SkeletonOf(0x20a)), que 0x4f2250 necesita para elegir la acción.
-    const Models::IModelLibrary& models;
-    // Item.bmd, para la matriz de armas de 0x4f2250 y para 0x550d10; nullptr si no se cargó.
-    const Tables::ItemTable* items = nullptr;
-    // ItemSetType.bmd e ItemSetOption.bmd (0x40c600), para 0x40e1b0 desde 0x550d10; nullptr si no se
-    // cargaron: 0x550d10 corta en 0x40e1b0.
-    const Tables::ItemSetTables* itemSetTables = nullptr;
-    // Q-C144 avisa acá.
-    Core::Log& log;
-    Core::IClock* clock = nullptr;
-    // El B9 02 que 0x42a760 manda al cargar el 30 con el socket del GS abierto: SessionEventApplier lo ata a la
-    // sesión que aplica la respuesta. Vacío, como el socket en −1, no sale nada.
-    std::function<void()> requestCastleSiegeState{};
-    // Los paquetes de las ventanas de los NPC (CL9 hito 6, Scenes/NpcWindows.h): SessionEventApplier y la escena lo
-    // atan a la sesión (App::ServerSession::SendNpcWindowPacket). Vacío, lo que manda corta con error.
-    std::function<Core::Expected<void, std::string>(Protocol::Outgoing)> sendNpcWindowPacket{};
-    // 0x419900, el C1 03 31 en claro que manda cerrar las misiones (0x657a90 desde el A1, el A2 y los cambios de mapa),
-    // y el que 0x657a90 manda al cerrar un NPC de evento (0x1000 o 0x4000, 0x658a18 y 0x658c0e; CL9 hito 11) en la
-    // entrada, el teleport y el regen. Lo presta el sink con la sesión; sin él, cerrarlos corta.
-    std::function<void()> sendWindowClose{};
-    // Lo que miden los mensajes que llegan (00, 01, 02, 0C, 0D) al entrar al chat (0x555190, 0x554610, 0x45bb20): el
-    // medidor del frame y el tamaño de la ventana. Sin medidor, un mensaje corta con error.
-    const Render::Text::ITextMeasure* textMeasure = nullptr;
-    std::function<Core::PixelSize()> screen{};
-    // 0x6d5dc8, la escena en curso, que miran el 00 (la 2) y el 0D (la 4 y la 5). Vacía, ninguna.
-    std::function<std::optional<Kernel::SceneId>()> scene{};
-    // Text.bmd: el 482 del 0C y el 483 del 0D con 2. nullptr si no se cargó: esos mensajes cortan con error.
-    const Tables::TextTable* texts = nullptr;
-    // Skill.bmd (0x76bd1d8): el +0x31 de cada skill de la lista que llega (F3 11, 0x4c5070). nullptr si no se cargó:
-    // el F3 11 corta con error. Al final, para no correr los que se inicializan por posición.
-    const Tables::SkillTable* skills = nullptr;
-    // Lo que los cierres de 0x657a90 y 0x657ab0 mandan además del C1 03 31: el C1 03 3D del comercio (0x657fe1) y el
-    // 3F 07 de la tienda de otro (0x5eb17f), en la entrada, el teleport, el regen, el 37, el 3F 05 y las misiones. Lo
-    // presta el sink con la sesión; sin él, cerrar esas ventanas corta. Al final, como `skills`.
-    std::function<void(Protocol::Outgoing)> sendGamePacket{};
-    // App::GameClient's, beside `world`. Last, like `skills`.
-    Session::ModuleStates* states = nullptr;
-    // What the letters' portraits ask of other modules when they step (App::GameClient's). nullptr: that step stops.
-    const Actors::ICharacterStepHooks* characterStepHooks = nullptr;
-    // Where a module writes on the screen (0x555190, App::GameClient's). nullptr: a message stops.
-    Kernel::IOnScreenMessages* onScreenMessages = nullptr;
-    // Who creates the joints of the characters' flags (0x530860, App::GameClient's). nullptr: an aura stops.
-    const Actors::IJointHooks* jointHooks = nullptr;
-    // Who creates and kills the model effects of the characters' flags (0x518cf0 and 0x518ac0, App::GameClient's).
-    // nullptr: a flag with an effect stops.
-    const Actors::IEffectHooks* effectHooks = nullptr;
-};
-
-// The current map's terrain (Terrain::TerrainState::current), which the load replaces. nullptr without `states`.
-[[nodiscard]] Terrain::WorldTerrain* WritableTerrainOf(const WorldEntryResources& resources);
-// The same, to read. Without `states`, Terrain::EmptyTerrain().
-[[nodiscard]] const Terrain::WorldTerrain& TerrainOf(const WorldEntryResources& resources);
-// The dynamic light (0x7b4ccc4, Terrain::TerrainState::dynamicLight). nullptr without `states`: adding a light stops.
-[[nodiscard]] Terrain::TerrainLighting* DynamicLightingOf(const WorldEntryResources& resources);
-// The models a creation loads (0x5769ad8, Assets::AssetsState::fauna). nullptr without `states`.
-[[nodiscard]] Assets::FaunaModels* FaunaModelsOf(const WorldEntryResources& resources);
-// The viewport's queue and the reported cell (Actors::ActorsState). nullptr without `states`.
-[[nodiscard]] Actors::ActorsState* ActorsOf(const WorldEntryResources& resources);
-// The phoenix's matrices, the name message's clock and the model table's patches (Monsters::MonstersState). nullptr
-// without `states`.
-[[nodiscard]] Monsters::MonstersState* MonstersOf(const WorldEntryResources& resources);
-
 // Los IDs de reproducción y de las pistas que la entrada detiene, en el orden nativo; el vector se conserva para
 // diagnóstico y fixtures.
 struct WorldEntryResult
@@ -191,7 +106,7 @@ struct WorldEntryResult
 // héroe y el anterior vivo si no cae en el suyo (06, "Una segunda respuesta").
 [[nodiscard]] Core::Expected<WorldEntryResult, std::string>
 ApplyWorldEntry(const Protocol::FrontEnd::CharacterSelectResult& reply, std::uint16_t playerKey,
-                const WorldEntryResources& resources, IWorldEntryPublisher& publisher);
+                const Kernel::WorldEntryResources& resources, IWorldEntryPublisher& publisher);
 
 // Lo que sigue a 0x512a30 (0x4c4725..0x4c4b60) sobre el héroe de WorldRuntime::heroSlot, ya vestido:
 // lo publica (0x743a170) y le copia el nombre, vacía el equipo del registro, crea el primer efecto de
@@ -201,5 +116,6 @@ ApplyWorldEntry(const Protocol::FrontEnd::CharacterSelectResult& reply, std::uin
 // aparte para probarlo sin 0x512a30 (que sin las tablas de los conjuntos corta en 0x550d10, en
 // 0x40e1b0); recibe lo que ya se pidió.
 [[nodiscard]] Core::Expected<WorldEntryResult, std::string>
-SettleWorldEntry(WorldEntryResult result, const WorldEntryResources& resources, IWorldEntryPublisher& publisher);
+SettleWorldEntry(WorldEntryResult result, const Kernel::WorldEntryResources& resources,
+                 IWorldEntryPublisher& publisher);
 } // namespace Client::Scenes

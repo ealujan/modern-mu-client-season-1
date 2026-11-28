@@ -19,7 +19,7 @@
 #include "Social/SocialEvents.h"
 #include "Kernel/WorldState.h"
 #include "Session/ServerSession.h"
-#include "Session/WorldEntry.h"
+#include "Kernel/WorldEntryResources.h"
 #include "Tables/PlayerModels.h"
 
 #include "test_server_session_support.h"
@@ -51,7 +51,7 @@ struct Handled
     Walk walk;
     std::optional<Client::Kernel::PlayerKey> player;
     const Client::Kernel::WorldState* world = nullptr;
-    const Client::Scenes::WorldEntryResources* resources = nullptr;
+    const Client::Kernel::WorldEntryResources* resources = nullptr;
 };
 
 // What the handlers below were given, and the error the next one returns.
@@ -60,7 +60,7 @@ std::optional<std::string> nextFailure;
 
 Client::Core::Expected<void, std::string> HandleWithEveryPart(const Walk& walk, Client::Kernel::PlayerKey player,
                                                               Client::Kernel::WorldState& world,
-                                                              const Client::Scenes::WorldEntryResources& resources)
+                                                              const Client::Kernel::WorldEntryResources& resources)
 {
     handled.push_back({walk, player, &world, &resources});
     if (nextFailure)
@@ -80,7 +80,7 @@ struct ChatParts
     std::optional<std::uint8_t> chosenSlot;
     bool sendsToTheGuild = false;
     const Client::Chat::IChatRoomLinks* rooms = nullptr;
-    const Client::Scenes::WorldEntryResources* worldEntry = nullptr;
+    const Client::Kernel::WorldEntryResources* worldEntry = nullptr;
 };
 std::optional<ChatParts> chatParts;
 

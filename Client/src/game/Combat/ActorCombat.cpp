@@ -16,7 +16,7 @@
 #include "Sound/MonsterSounds.h"
 #include "Effects/SkillBurstEffects.h"
 #include "Effects/WizardEffects.h"
-#include "Session/WorldEntry.h"
+#include "Kernel/WorldEntryResources.h"
 #include "Kernel/WorldRuntime.h"
 #include "Kernel/WorldState.h"
 #include "Effects/ModelEffects.h"
@@ -493,16 +493,16 @@ Core::Expected<void, std::string> ScatterTheBones(Kernel::ActorState& actor, con
 }
 } // namespace
 
-ActorCombatContext CombatContextOf(const Scenes::WorldEntryResources& resources)
+ActorCombatContext CombatContextOf(const Kernel::WorldEntryResources& resources)
 {
     return ActorCombatContext{.world = resources.world,
                               .random = resources.cloth.random,
                               .playerSkeleton = resources.models.SkeletonOf(Tables::PlayerSkeletonModelId),
                               .models = &resources.models,
                               .items = resources.items,
-                              .terrain = &Scenes::TerrainOf(resources),
-                              .dynamicLighting = Scenes::DynamicLightingOf(resources),
-                              .faunaModels = Scenes::FaunaModelsOf(resources)};
+                              .terrain = &Kernel::TerrainOf(resources),
+                              .dynamicLighting = Kernel::DynamicLightingOf(resources),
+                              .faunaModels = Kernel::FaunaModelsOf(resources)};
 }
 
 Core::Expected<void, std::string> SetActorAttack(Kernel::ActorState& actor, const ActorCombatContext& context)

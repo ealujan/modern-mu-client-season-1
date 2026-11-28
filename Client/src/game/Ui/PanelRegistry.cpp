@@ -659,7 +659,7 @@ Core::Expected<bool, std::string> PanelRegistry::CloseByMask(PanelId mask, bool 
         case SecondGuildPanel:
         {
             // 0x657b50 and 0x657b73: vtable + 0x2c of [0x7d536f0] (0x6522f0) and of [0x7d536f4] (0x6570b0), without
-            // checking anything. MuRet bails out without the lent close (Hud::GamePanels::LendTheGuild or
+            // checking anything. MuRet bails out without the lent close (Ui::GamePanels::LendTheGuild or
             // LendTheSession).
             const auto& closer = id == GuildPanel ? m_context.guildClosed : m_context.secondGuildClosed;
             if (!closer)

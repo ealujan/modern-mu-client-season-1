@@ -26,7 +26,7 @@
 #include "FrontEnd/SelectionState.h"
 #include "Actors/ActorsState.h"
 #include "Actors/ViewportPacketRing.h"
-#include "Session/WorldEntry.h"
+#include "Kernel/WorldEntryResources.h"
 #include "Kernel/WorldRuntime.h"
 #include "Kernel/WorldState.h"
 #include "Messenger/LetterModel.h"
@@ -72,7 +72,7 @@ namespace
 struct Applier
 {
     explicit Applier(std::filesystem::path dataRoot = {})
-        : applier(Client::Scenes::WorldEntryResources{.world = world,
+        : applier(Client::Kernel::WorldEntryResources{.world = world,
                                                       .selection = selection,
                                                       .dataRoot = std::move(dataRoot),
                                                       .cloth = cloth,
@@ -348,7 +348,7 @@ TEST(SessionEventApplierTest, The00InTheLoginAsksForTheListThroughTheGameServer)
 {
     auto owned = std::make_unique<Applier>();
     Applier& tested = *owned;
-    Client::Scenes::SessionEventApplier inTheLogin{Client::Scenes::WorldEntryResources{
+    Client::Scenes::SessionEventApplier inTheLogin{Client::Kernel::WorldEntryResources{
         .world = tested.world,
         .selection = tested.selection,
         .dataRoot = {},
@@ -425,7 +425,7 @@ TEST(SessionEventApplierTest, ATeleportTakesOneSlotOfThePacketRing)
 TEST(SessionEventApplierTest, ThePacketRingNeedsTheModulesStates)
 {
     const auto tested = std::make_unique<Applier>();
-    Client::Scenes::WorldEntryResources resources = *tested->applier.RoutedWorld();
+    Client::Kernel::WorldEntryResources resources = *tested->applier.RoutedWorld();
     resources.states = nullptr;
     Client::Scenes::SessionEventApplier stateless(resources);
     const auto copied = stateless.CopyToPacketRing(Client::Tests::Bytes({0xc1, 8, 0x1c, 23, 0, 30, 31, 0}));

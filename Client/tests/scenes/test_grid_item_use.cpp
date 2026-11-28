@@ -50,7 +50,6 @@ using Client::Network::Xor32Decode;
 using Client::Protocol::Items::UseItem;
 using Client::Tests::Bytes;
 using Client::Tests::SameBytes;
-namespace Scenes = Client::Scenes;
 
 constexpr int Own = Client::Models::OwnRecordCloseRandoms;
 // The two rand() of the C3 send: the padding and the serial.
@@ -168,7 +167,7 @@ protected:
 
     Expected<void, std::string> RightClick(std::int32_t column, std::int32_t row)
     {
-        Client::Hud::GamePanels panels(world, random);
+        Client::Ui::GamePanels panels(world, random);
         return Client::Items::UseTheLaterGridItem(Moves(), panels.Registry(), InventoryGrid(), Index(column, row));
     }
 
@@ -312,7 +311,7 @@ TEST_F(GridItemUseTest, AnyOtherItemLeavesTheCursorEmptyWithoutTheWarehouse)
         world.Runtime().cursorGrid = Client::Kernel::CursorGrid::None;
         world.Runtime().ui.field78abb28 = 0;
         const CrtRandom expected = random;
-        Client::Hud::GamePanels panels(world, random);
+        Client::Ui::GamePanels panels(world, random);
         const auto used = Client::Items::UseTheLaterGridItem(Moves(), panels.Registry(), InventoryGrid(), index);
         ASSERT_TRUE(used.HasValue()) << used.Error();
         EXPECT_EQ(random.State(), expected.State());
@@ -413,7 +412,7 @@ TEST_F(GridItemUseTest, ARightClickFromTheWarehouseWithdrawsOrWaitsForItsPasswor
         runtime.npcWindows.typedNumber[0] = '9';
         moves.clear();
         const auto before = random;
-        Client::Hud::GamePanels panels(world, random);
+        Client::Ui::GamePanels panels(world, random);
         const auto used = Client::Items::UseTheLaterGridItem(
             Moves(), panels.Registry(), {.cells = runtime.npcWindows.grid, .grid = Client::Kernel::CursorGrid::NpcGrid},
             17);
@@ -547,7 +546,7 @@ TEST_F(GridItemUseTest, The1a0bOfLevelZeroOrOneIsUsed)
 // and the 0x1a12, the 91 stops (milestone 11).
 TEST_F(GridItemUseTest, TheTicket1a1dLooksAtTheShopFirst)
 {
-    Client::Hud::GamePanels panels(world, random);
+    Client::Ui::GamePanels panels(world, random);
     Cell(0, 0).id = 0x1a1d;
     std::vector<Client::Protocol::Outgoing> requests;
     services.sendGamePacket = [&requests](Client::Protocol::Outgoing packet) { requests.push_back(std::move(packet)); };
@@ -607,7 +606,7 @@ TEST_F(GridItemUseTest, AUseFromOutsideTheGridSendsWithoutTheSound)
         sent.clear();
         world.Runtime().ui.field5767954 = 0;
         world.Runtime().lastSoundId.reset();
-        Client::Hud::GamePanels panels(world, random);
+        Client::Ui::GamePanels panels(world, random);
         const CrtRandom expected = Advanced(random, 1 + SendRandoms);
         const auto used = Client::Items::UseInventoryItemOn(
             Moves(), panels.Registry(), Client::Items::InventoryUse{.slot = slot, .target = 20, .where = "test"});
@@ -640,7 +639,7 @@ protected:
         world.Runtime().mouse.pendingClick = true;
         world.Runtime().ui.field5767954 = 0;
         sent.clear();
-        Client::Hud::GamePanels panels(world, random);
+        Client::Ui::GamePanels panels(world, random);
         return Client::Items::DropOnTheInventoryGrid(Moves(), Client::Items::GridDrop{.mouseX = Left + column * 20 + 10,
                                                                                       .mouseY = Top + row * 20 + 10,
                                                                                       .left = Left,

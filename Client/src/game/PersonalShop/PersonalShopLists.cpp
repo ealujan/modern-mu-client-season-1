@@ -14,7 +14,7 @@
 #include "PersonalShop/PersonalShopTitles.h"
 #include "Social/SocialEvents.h"
 #include "Social/SocialState.h"
-#include "Session/WorldEntry.h"
+#include "Kernel/WorldEntryResources.h"
 #include "Kernel/WorldRuntime.h"
 #include "Kernel/WorldState.h"
 #include "Ui/Dialogs.h"
@@ -60,7 +60,7 @@ constexpr std::uint8_t PurchaseEight = 8;
 constexpr std::size_t KeysSearched = 400;
 
 // 0x5be150 with what the original reads from the world.
-Core::Expected<void, std::string> ReturnTheCursor(const Scenes::WorldEntryResources& resources)
+Core::Expected<void, std::string> ReturnTheCursor(const Kernel::WorldEntryResources& resources)
 {
     const Items::InventoryServices services = Items::InventoryServicesOf(resources);
     return Items::ReturnTheCursorItem(
@@ -81,7 +81,7 @@ void ClearTheShopGrid(Kernel::WorldState& world)
 // 0x4db9e2..0x4dba5a and 0x4dbc01..0x4dbc6e: 0x5bc740(0x78a9bb0, 8, 8, slot, item, 0) and, with the map, the price in
 // its slot (find, erase and 0x4e7440's insert: the last stays).
 Core::Expected<void, std::string> PlaceTheEntry(const Shop::ShopListEntry& entry,
-                                                const Scenes::WorldEntryResources& resources)
+                                                const Kernel::WorldEntryResources& resources)
 {
     if (auto placed = Items::PlaceMovedItem(entry.slot, entry.item, resources); !placed.HasValue())
         return placed;
@@ -95,7 +95,7 @@ Core::Expected<void, std::string> PlaceTheEntry(const Shop::ShopListEntry& entry
 // overrun its grid, checked before writing anything. Without the Item.bmd record there is no warning: the placement
 // stops in its place, after what the original does before.
 std::optional<std::string> AnEntryPastTheGrid(std::span<const Shop::ShopListEntry> entries,
-                                              const Scenes::WorldEntryResources& resources)
+                                              const Kernel::WorldEntryResources& resources)
 {
     for (const Shop::ShopListEntry& entry : entries)
     {
@@ -109,10 +109,10 @@ std::optional<std::string> AnEntryPastTheGrid(std::span<const Shop::ShopListEntr
 }
 
 // Close(0x800, 0) and Close(0x20000, 0), like 0x4dbad2..0x4dbaf4 and 0x4dbdfe..0x4dbe20.
-Core::Expected<void, std::string> CloseBothShops(const Scenes::WorldEntryResources& resources,
+Core::Expected<void, std::string> CloseBothShops(const Kernel::WorldEntryResources& resources,
                                                  const Social::GamePacketSender& send)
 {
-    Hud::GamePanels panels(resources.world, resources.cloth.random);
+    Ui::GamePanels panels(resources.world, resources.cloth.random);
     panels.LendThePersonalShops(resources.world, resources.cloth.random, send);
     for (const Ui::PanelId id : {Ui::PersonalShopPanel, Ui::OtherShopPanel})
     {
@@ -206,7 +206,7 @@ Core::Expected<void, std::string> CloseThePersonalShop(Kernel::WorldState& world
 }
 
 Core::Expected<void, std::string> ApplyPriceResult(const Shop::PriceResult& result,
-                                                   const Scenes::WorldEntryResources& resources,
+                                                   const Kernel::WorldEntryResources& resources,
                                                    const Social::GamePacketSender& send)
 {
     Kernel::WorldRuntime& runtime = resources.world.Runtime();
@@ -229,7 +229,7 @@ Core::Expected<void, std::string> ApplyPriceResult(const Shop::PriceResult& resu
 }
 
 Core::Expected<void, std::string> ApplyShopItemList(const Shop::ShopItemList& list,
-                                                    const Scenes::WorldEntryResources& resources,
+                                                    const Kernel::WorldEntryResources& resources,
                                                     const Social::GamePacketSender& send)
 {
     if (list.result == ListRefused)
@@ -247,7 +247,7 @@ Core::Expected<void, std::string> ApplyShopItemList(const Shop::ShopItemList& li
     }
     Kernel::WorldState& world = resources.world;
     Social::PersonalShopState& shops = world.Runtime().social.personalShop;
-    Hud::GamePanels panels(world, resources.cloth.random);
+    Ui::GamePanels panels(world, resources.cloth.random);
     // Opening someone else's shop (0x65b319) closes the rest: the trade with the 3D and the quests with the 31.
     CastleSiege::LendTheCastlePanelServices(panels, resources, send);
     Ui::PanelRegistry& registry = panels.Registry();
@@ -292,7 +292,7 @@ Core::Expected<void, std::string> ApplyShopItemList(const Shop::ShopItemList& li
 }
 
 Core::Expected<void, std::string> ApplyShopPurchase(const Shop::ShopPurchase& purchase,
-                                                    const Scenes::WorldEntryResources& resources,
+                                                    const Kernel::WorldEntryResources& resources,
                                                     const Social::GamePacketSender& send)
 {
     Kernel::WorldState& world = resources.world;
@@ -344,7 +344,7 @@ Core::Expected<void, std::string> ApplyShopPurchase(const Shop::ShopPurchase& pu
 }
 
 Core::Expected<void, std::string> ApplyShopRefresh(const Shop::ShopRefresh& refresh,
-                                                   const Scenes::WorldEntryResources& resources)
+                                                   const Kernel::WorldEntryResources& resources)
 {
     Kernel::WorldState& world = resources.world;
     Social::PersonalShopState& shops = world.Runtime().social.personalShop;

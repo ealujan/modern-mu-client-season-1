@@ -31,6 +31,7 @@
 #include "Npc/NpcWindowState.h"
 #include "Kernel/OwnCharacterRecord.h"
 #include "Kernel/WorldRuntime.h"
+#include "Kernel/BattleScores.h"
 #include "Kernel/WorldState.h"
 #include "Ui/Dialogs.h"
 #include "Ui/GameDialogs.h"
@@ -309,7 +310,7 @@ protected:
     {
         auto other = std::make_unique<WorldState>();
         CrtRandom expected = random;
-        Client::Hud::GamePanels panels(*other, expected);
+        Client::Ui::GamePanels panels(*other, expected);
         EXPECT_TRUE(panels.Registry().CloseAll().HasValue());
         return expected.State();
     }
@@ -1646,8 +1647,8 @@ TEST_F(EventPacketsTest, TheSoccerScoreSharesTheWarPointsAndEmitsOnTheRawHeroCel
     EXPECT_EQ(std::string(soccer.firstName.data()), "Azulesxy");
     EXPECT_EQ(std::string(soccer.secondName.data()), "Rojo");
     EXPECT_TRUE(soccer.active);
-    EXPECT_EQ(Runtime().guild.ourScore, 2);
-    EXPECT_EQ(Runtime().guild.theirScore, 1);
+    EXPECT_EQ(Runtime().battleScores.ours, 2);
+    EXPECT_EQ(Runtime().battleScores.theirs, 1);
     Events::SoccerScore none = score;
     none.firstScore = 0xff;
     Applied(none);

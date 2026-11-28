@@ -22,12 +22,8 @@ class CrtRandom;
 namespace Client::Kernel
 {
 class WorldState;
-} // namespace Client::Kernel
-
-namespace Client::Scenes
-{
 struct WorldEntryResources;
-} // namespace Client::Scenes
+} // namespace Client::Kernel
 
 namespace Client::PersonalShop
 {
@@ -57,7 +53,7 @@ void ResetThePersonalShops(Social::PersonalShopState& shops);
 // 0x4db120 (3F 01): with a result other than 1 and 0x6c931c at 1, 0x5be150 with an item on the cursor, the slot leaves
 // the own shop's map (0x7245e4) and the C1 04 F3 10 in C3. Otherwise, nothing (the log 0x6c84a0 always).
 [[nodiscard]] Core::Expected<void, std::string> ApplyPriceResult(const Protocol::PersonalShop::PriceResult& result,
-                                                                 const Scenes::WorldEntryResources& resources,
+                                                                 const Kernel::WorldEntryResources& resources,
                                                                  const Social::GamePacketSender& send);
 
 // 0x4db890 (3F 05): with 1, Close(0x40) and Close(0x4000000) if open, the owner's copy zeroed, the own grid to its copy
@@ -67,7 +63,7 @@ void ResetThePersonalShops(Social::PersonalShopState& shops);
 // viewport (0x5110d0). With 3, text 1120 with type 2; with another, the log. A placed entry whose footprint overruns
 // its grid (Q-C200) drops the whole packet, before closing anything, with a warning in the log.
 [[nodiscard]] Core::Expected<void, std::string> ApplyShopItemList(const Protocol::PersonalShop::ShopItemList& list,
-                                                                  const Scenes::WorldEntryResources& resources,
+                                                                  const Kernel::WorldEntryResources& resources,
                                                                   const Social::GamePacketSender& send);
 
 // 0x4dbcb0 (3F 06): with 1 and 0x6c931c at 2, 0x78a6758's slot leaves the other's map and the grid (0x5bd750); with 1
@@ -76,12 +72,12 @@ void ResetThePersonalShops(Social::PersonalShopState& shops);
 // another, 0x5be150. With 1 and a footprint that overruns its grid (Q-C200), the whole packet is dropped with a
 // warning.
 [[nodiscard]] Core::Expected<void, std::string> ApplyShopPurchase(const Protocol::PersonalShop::ShopPurchase& purchase,
-                                                                  const Scenes::WorldEntryResources& resources,
+                                                                  const Kernel::WorldEntryResources& resources,
                                                                   const Social::GamePacketSender& send);
 
 // 0x4dbb40 (3F 0x13): with 1 and 0x6c931c at 2, the shop's grid emptied, the other's map emptied and each entry in its
 // slot with its price, without looking at the price. Otherwise, the log. An entry whose footprint overruns its grid
 // (Q-C200) drops the whole packet, with a warning in the log.
 [[nodiscard]] Core::Expected<void, std::string> ApplyShopRefresh(const Protocol::PersonalShop::ShopRefresh& refresh,
-                                                                 const Scenes::WorldEntryResources& resources);
+                                                                 const Kernel::WorldEntryResources& resources);
 } // namespace Client::PersonalShop

@@ -21,7 +21,7 @@
 #include "Monsters/MonsterCreation.h"
 #include "FrontEnd/SelectionState.h"
 #include "Session/ModuleStates.h"
-#include "Session/WorldEntry.h"
+#include "Kernel/WorldEntryResources.h"
 #include "Kernel/WorldRuntime.h"
 #include "Kernel/WorldState.h"
 #include "Camera/GameCamera.h"
@@ -148,7 +148,7 @@ struct Game
         states.assets.fauna.TextureTable().Bind(store);
         Client::Tests::LendTheWorldPorts(world);
     }
-    Client::Scenes::WorldEntryResources Resources()
+    Client::Kernel::WorldEntryResources Resources()
     {
         return {.world = world,
                 .selection = selection,

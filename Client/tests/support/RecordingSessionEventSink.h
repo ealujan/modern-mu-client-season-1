@@ -56,7 +56,7 @@ public:
             onLogoutResponse();
     }
 
-    const Scenes::WorldEntryResources* RoutedWorld() const override
+    const Kernel::WorldEntryResources* RoutedWorld() const override
     {
         return routedWorld;
     }
@@ -88,7 +88,7 @@ public:
     std::function<Core::Expected<void, std::string>(const App::WorldEvent&, App::ServerSession&)> onWorld;
     std::function<void()> onLogoutResponse;
     // Without it, the routed rows' packets are read and dropped (Session/Route.h).
-    const Scenes::WorldEntryResources* routedWorld = nullptr;
+    const Kernel::WorldEntryResources* routedWorld = nullptr;
     std::vector<std::size_t> routedAfter;
     std::function<void(App::ServerSession&)> onRoutedReception;
 };

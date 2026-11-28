@@ -66,11 +66,12 @@
 #include "Chat/ChatLogWindow.h"
 #include "Ui/Dialogs.h"
 #include "Ui/GameDialogs.h"
+#include "Ui/GameKeys.h"
 #include "Ui/GameUiState.h"
+#include "Ui/OldWindowRuntime.h"
 #include "Ui/MessageArea.h"
 #include "FrontEnd/NameChecks.h"
 #include "Ui/OldWindows.h"
-#include "Ui/PanelDialog.h"
 #include "Ui/PanelRegistry.h"
 #include "Ui/SlideBanner.h"
 #include "Kernel/ItemState.h"
@@ -100,38 +101,24 @@ namespace
 {
 using Input::Key;
 
-// A MuRet key and its Windows virtual key, the one the original passes to GetAsyncKeyState and that indexes the
-// latches at 0x77f36d4.
-struct GameKey
-{
-    Key key;
-    std::uint8_t virtualKey;
-};
-
-constexpr GameKey TabKey{Key::Tab, 0x09};
-constexpr GameKey EscapeKey{Key::Escape, 0x1b};
-constexpr GameKey PageUpKey{Key::PageUp, 0x21};
-constexpr GameKey PageDownKey{Key::PageDown, 0x22};
-constexpr GameKey UpKey{Key::Up, 0x26};
-constexpr GameKey DownKey{Key::Down, 0x28};
-constexpr GameKey SpaceKey{Key::Space, 0x20};
-constexpr GameKey F1Key{Key::F1, 0x70};
-constexpr GameKey F2Key{Key::F2, 0x71};
-constexpr GameKey F3Key{Key::F3, 0x72};
-constexpr GameKey F4Key{Key::F4, 0x73};
-constexpr GameKey F5Key{Key::F5, 0x74};
-constexpr GameKey F6Key{Key::F6, 0x75};
-constexpr GameKey EnterKey{Key::Enter, 0x0d};
-
-constexpr GameKey Letter(char letter)
-{
-    return {static_cast<Key>(static_cast<int>(Key::A) + (letter - 'A')), static_cast<std::uint8_t>(letter)};
-}
-
-constexpr GameKey Digit(int digit)
-{
-    return {static_cast<Key>(static_cast<int>(Key::Digit0) + digit), static_cast<std::uint8_t>('0' + digit)};
-}
+using Ui::Digit;
+using Ui::DownKey;
+using Ui::EnterKey;
+using Ui::EscapeKey;
+using Ui::F1Key;
+using Ui::F2Key;
+using Ui::F3Key;
+using Ui::F4Key;
+using Ui::F5Key;
+using Ui::F6Key;
+using Ui::GameKey;
+using Ui::KeyEdge;
+using Ui::Letter;
+using Ui::PageDownKey;
+using Ui::PageUpKey;
+using Ui::SpaceKey;
+using Ui::TabKey;
+using Ui::UpKey;
 
 // 0x41ed10(0x19, 0, 0): the sound of the buttons and of Esc.
 constexpr Audio::SoundId ButtonSound = Sound::ButtonClickSound;
@@ -158,7 +145,7 @@ Guild::GuildSender GuildSenderOf(Ui::IGameUiRequests* requests)
 }
 
 // The dialogs step and the windows step have different registries; both need the full closes.
-void LendTheUiPanelCloses(GamePanels& panels, const Ui::GameUiContext& context)
+void LendTheUiPanelCloses(Ui::GamePanels& panels, const Ui::GameUiContext& context)
 {
     CastleSiege::CastleSender send;
     if (context.requests != nullptr)
@@ -225,27 +212,6 @@ constexpr std::int32_t WhisperModeLeft = 0x1b2;
 constexpr std::int32_t WhisperModeTop = 0x19f;
 constexpr std::int32_t WhisperModeRight = 0x1c6;
 constexpr std::int32_t WhisperModeBottom = 0x1bc;
-
-// 0x553520(vk).
-bool KeyEdge(Ui::GameUiState& ui, const Input::InputState& input, GameKey key)
-{
-    return Ui::LatchTheKey(ui.keyLatches[key.virtualKey], input.IsDown(key.key));
-}
-
-// 0x6578e0: a text field has the focus (the chat 0x6c8e68, 0x77f3b68, the panels' dialog's) or the game window does
-// not have it (GetFocus() other than [0x5763544]). MuRet has the chat's (milestone 3), the guild sign-up's (0x77f3b68,
-// CL9 milestone 8) and, with the Windows focus, the old windows' EDIT (CL9 milestone 9) and the dialogs' two: that of
-// [0x5763504] (the serial number entry, milestone 11, and the guild sign-up, CL9 milestone 8) and the 0x7d's number one
-// (CL9 milestone 8); the guild ones keep the focus when closing (Q-C1291 and Q-C1295). The panels' dialog's is CL9.5
-// (P-C285), and its window is the game's.
-bool TextInputBusy(const Kernel::WorldRuntime& runtime)
-{
-    const Ui::ChatFocus focus = runtime.chatInput.focus;
-    const auto& panelDialog = runtime.panels.delegated.panelDialog;
-    const bool panelField =
-        Ui::PanelDialogHandle(panelDialog) != 0 && (panelDialog.flags & Ui::PanelDialogTextField) != 0;
-    return runtime.ui.chatOpen || runtime.chatInput.dialogFieldOn || panelField || focus != Ui::ChatFocus::Game;
-}
 
 // 0x636e51..0x636e5a: the chat log, 0x45aa80(0) through the vtable + 0x18 of 0x576350c.
 Core::Expected<void, std::string> StepTheChat(const Ui::GameUiContext& context)
@@ -384,10 +350,7 @@ Core::Expected<void, std::string> Toggle(Ui::PanelRegistry& panels, Ui::PanelId 
     return {};
 }
 
-// The five keys the old windows read with 0x553520 (Esc, F5, F6, Enter and the F of the friends one, 0x4a2f70) and
-// the two they read down with GetAsyncKeyState (the lists' arrows, 0x47b0f0).
-// The siege panel also queries 0x553520(9) at 0x40f6e8; it shares the latch with the rest of the UI.
-constexpr std::array<GameKey, 6> OldWindowEdgeKeys{EscapeKey, F5Key, F6Key, EnterKey, Letter('F'), TabKey};
+// The two keys the old windows read down with GetAsyncKeyState (the lists' arrows, 0x47b0f0).
 constexpr std::array<GameKey, 2> OldWindowDownKeys{UpKey, DownKey};
 
 // 0x650387 and 0x6503a4: 0x553520 of PgUp and PgDn, which the guild members list reads.
@@ -443,7 +406,7 @@ public:
         Ui::OldWindowStepView view{.mouseX = m_context.mouseX,
                                    .mouseY = m_context.mouseY,
                                    .keyEdge = [&ui, &input](std::uint8_t virtualKey)
-                                   { return OldWindowKeyEdge(ui, input, virtualKey); },
+                                   { return Ui::OldWindowKeyEdge(ui, input, virtualKey); },
                                    .chatOpen = ui.chatOpen,
                                    .texts = &m_texts,
                                    .measure = m_measure ? &*m_measure : nullptr,
@@ -459,7 +422,7 @@ public:
     // 0x491080(0x186, 0x106) with the current globals.
     [[nodiscard]] Core::Expected<void, std::string> OpenTheFriendsWindow() const
     {
-        const Ui::OldWindowGlobals globals = OldWindowGlobalsOf(m_context.world.Runtime());
+        const Ui::OldWindowGlobals globals = Ui::OldWindowGlobalsOf(m_context.world.Runtime());
         const Ui::OldWindowStepView view = View();
         return Messenger::OpenTheFriends(Messenger::FriendsOpenContext{.world = m_context.world,
                                                                        .random = m_context.random,
@@ -481,7 +444,7 @@ Core::Expected<void, std::string> StepTheOldWindows(const Ui::GameUiContext& con
 {
     Kernel::WorldRuntime& runtime = context.world.Runtime();
     const Ui::OldWindowStepView view = sight.View();
-    const Ui::OldWindowGlobals globals = OldWindowGlobalsOf(runtime);
+    const Ui::OldWindowGlobals globals = Ui::OldWindowGlobalsOf(runtime);
     if (auto list = Ui::StepTheWindowList(runtime.oldWindows, globals, view); !list.HasValue())
         return list;
     return Ui::StepTheOldWindows(runtime.oldWindows, globals, view);
@@ -2183,12 +2146,12 @@ Core::Expected<void, std::string> StepTheKeysAndButtons(const Ui::GameUiContext&
             }
         }
     }
-    if (TextInputBusy(runtime))
+    if (Ui::GameTextInputBusy(runtime))
         StepTheChatButtons(context);
     // 0x5a343e..0x5a359a: Q, W and E only without a text field, with all this closed and the hero alive. The trade and
     // NPC shop queries take one rand() each on every step. 0x77f3b68, between 0x40000 and the dialog (0x5a34c3), was
     // already checked by 0x6578e0, the first.
-    if (!TextInputBusy(runtime) && !panels.IsOpen(Ui::TradePanel) && !panels.IsOpen(Ui::WarehousePanel) &&
+    if (!Ui::GameTextInputBusy(runtime) && !panels.IsOpen(Ui::TradePanel) && !panels.IsOpen(Ui::WarehousePanel) &&
         !panels.IsOpen(Ui::NpcShopPanel) && !panels.IsOpen(Ui::ChaosBoxPanel) && !panels.IsOpen(Ui::SecondGuildPanel) &&
         runtime.dialogs.current == 0 && runtime.panels.field78abb00 == 0 && !panels.IsOpen(Ui::QuestPanel) &&
         !panels.IsOpen(Ui::EventNpcPanel) && !panels.IsOpen(Ui::SecondEventNpcPanel) && !panels.IsOpen(Ui::Panel2000) &&
@@ -2218,7 +2181,8 @@ Core::Expected<void, std::string> StepTheKeysAndButtons(const Ui::GameUiContext&
     }
     // 0x5a4c6e..0x5a5504: the panel letters, B and R, without a text field, without a dialog and with the CS list
     // closed. The first one pressed does its thing and the following ones are not read on this step.
-    if (!TextInputBusy(runtime) && runtime.dialogs.current == 0 && runtime.panels.delegated.castleSiegeList == 0)
+    if (!Ui::GameTextInputBusy(runtime) && runtime.dialogs.current == 0 &&
+        runtime.panels.delegated.castleSiegeList == 0)
     {
         struct PanelLetter
         {
@@ -2300,21 +2264,6 @@ Core::Expected<void, std::string> StepTheKeysAndButtons(const Ui::GameUiContext&
 
 } // namespace
 
-bool GameTextInputBusy(const Kernel::WorldRuntime& runtime)
-{
-    return TextInputBusy(runtime);
-}
-
-bool OldWindowKeyEdge(Ui::GameUiState& ui, const Input::InputState& input, std::uint8_t virtualKey)
-{
-    for (const GameKey& key : OldWindowEdgeKeys)
-    {
-        if (key.virtualKey == virtualKey)
-            return KeyEdge(ui, input, key);
-    }
-    return false;
-}
-
 // 0x4b3961: a new DOWN re-arms held even if the UI had consumed it and UP+DOWN arrive in the same pump.
 void LendTheGameHooks(Ui::OldWindowStepView& view, const Ui::GameUiContext& context, bool effects)
 {
@@ -2362,34 +2311,12 @@ void LendTheGameHooks(Ui::OldWindowStepView& view, const Ui::GameUiContext& cont
         view.portrait = Messenger::LetterPortraitHook(*context.worldEntry);
 }
 
-Ui::OldWindowGlobals OldWindowGlobalsOf(Kernel::WorldRuntime& runtime)
-{
-    Ui::GameUiState& ui = runtime.ui;
-    Kernel::MouseState& mouse = runtime.mouse;
-    return Ui::OldWindowGlobals{.leftHeld = mouse.leftHeld,
-                                .leftClick = mouse.pendingClick,
-                                .releasedClick = mouse.releasedClick,
-                                .mouseOnUi = ui.mouseOnUi,
-                                .hovered = ui.hovered,
-                                .capture = ui.capture,
-                                .pressedButton = ui.pressedButton,
-                                .keyboardFocus = runtime.chatInput.focus,
-                                .sound = runtime.lastSoundId,
-                                .focusedList = ui.focusedList,
-                                .wheel = ui.wheel,
-                                .rightClick = ui.rightClick,
-                                .doubleClick = ui.doubleClick,
-                                .mouseUpdateTime = &mouse.updateTime,
-                                .mouseUpdateTimeMax = &mouse.updateTimeMax,
-                                .soundRequest = [&runtime](Audio::SoundId sound) { runtime.RequestSound(sound); }};
-}
-
 Core::Expected<void, std::string> StepTheGameDialogs(const Ui::GameUiContext& context)
 {
     Kernel::WorldRuntime& runtime = context.world.Runtime();
     Ui::GameUiState& ui = runtime.ui;
     Ui::DialogState& dialogs = runtime.dialogs;
-    GamePanels panels(context.world, context.random, GamePanelTables{.texts = context.texts});
+    Ui::GamePanels panels(context.world, context.random, Ui::GamePanelTables{.texts = context.texts});
     // Esc (0x623f17 → 0x657880) closes the lowest open window: the trade sends the 3D, another's shop the 3F 07 and the
     // quests the 31, through the session.
     LendTheUiPanelCloses(panels, context);
@@ -2446,10 +2373,11 @@ Core::Expected<void, std::string> StepTheGameUi(const Ui::GameUiContext& context
     if (context.mouseY >= HudTop)
         ui.mouseOnUi = 1;
     const OldWindowSight sight(context);
-    GamePanels gamePanels(context.world, context.random,
-                          GamePanelTables{.items = context.inventory != nullptr ? context.inventory->items : nullptr,
-                                          .itemSetTables = context.itemSetTables,
-                                          .texts = context.texts});
+    Ui::GamePanels gamePanels(
+        context.world, context.random,
+        Ui::GamePanelTables{.items = context.inventory != nullptr ? context.inventory->items : nullptr,
+                            .itemSetTables = context.itemSetTables,
+                            .texts = context.texts});
     gamePanels.LendThePartyList(context.world, context.requests);
     LendTheUiPanelCloses(gamePanels, context);
     if (context.chat != nullptr && context.chat->send)
@@ -2568,7 +2496,7 @@ Core::Expected<void, std::string> StepTheFunctionKeys(const Ui::GameUiContext& c
         Ui::ChatLogFrame& frame = runtime.hud.chatFrame;
         if (ui.chatModes.placement == 1)
         {
-            GamePanels gamePanels(context.world, context.random);
+            Ui::GamePanels gamePanels(context.world, context.random);
             Ui::PanelRegistry& panels = gamePanels.Registry();
             const bool left = panels.IsOpen(Ui::InventoryPanel) &&
                               (panels.IsOpen(Ui::CharacterPanel) || panels.IsOpen(Ui::TradePanel) ||
@@ -2709,8 +2637,13 @@ Core::Expected<void, std::string> PickInTheFrame(const FramePickingContext& cont
     }
     const std::array<std::uint8_t, 2> order = CharacterSearchOrder(context);
     // 0x59f48d → 0x5e4140: with the party closed, the list on the right; if it chooses, 0x59e3b0 (0x59f494 → 0x59f52a).
-    GamePanels panels(context.world, context.random);
-    if (Party::PickFromThePartyList(context, panels.Registry()))
+    Ui::GamePanels panels(context.world, context.random);
+    if (Party::PickFromThePartyList({.world = context.world,
+                                     .random = context.random,
+                                     .ownRecordDepth = context.ownRecordDepth,
+                                     .targets = context.targets,
+                                     .mouse = context.mouse},
+                                    panels.Registry()))
     {
         Party::FindThePartyInTheViewport(context.world);
         ForgetTheOther(targets);

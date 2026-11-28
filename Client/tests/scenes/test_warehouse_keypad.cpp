@@ -188,7 +188,7 @@ protected:
     // 0x5e7bf0 with the mouse at (x, y), with the NPC windows' wiring as the UI step lends it.
     Client::Core::Expected<bool, std::string> Step(std::int32_t x, std::int32_t y)
     {
-        Client::Hud::GamePanels panels(*m_world, m_random);
+        Client::Ui::GamePanels panels(*m_world, m_random);
         const auto send = [this](Client::Protocol::Outgoing packet)
         {
             m_sent.push_back(std::move(packet));

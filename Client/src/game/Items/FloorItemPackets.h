@@ -35,12 +35,8 @@ namespace Client::Kernel
 {
 class WorldState;
 struct FloorItemState;
-} // namespace Client::Kernel
-
-namespace Client::Scenes
-{
 struct WorldEntryResources;
-} // namespace Client::Scenes
+} // namespace Client::Kernel
 
 namespace Client::Items
 {
@@ -80,7 +76,7 @@ struct FloorItemCreation
 
 // 0x4d0ba0: each entry at (x + 0.5, y + 0.5) · 100, in order; the 0x54b3a0 that follows leaves nothing.
 [[nodiscard]] Core::Expected<void, std::string> ApplyFloorItemsCreate(const Protocol::Items::FloorItemsCreate& create,
-                                                                      const Scenes::WorldEntryResources& resources);
+                                                                      const Kernel::WorldEntryResources& resources);
 
 // 0x4e3849: turns off (+0x4c at 0) each key's entry, with those of 1000 or more at 0.
 void ApplyFloorItemsDelete(const Protocol::Items::FloorItemsDelete& deleted, Kernel::WorldState& world);
@@ -90,13 +86,13 @@ void ApplyFloorItemsDelete(const Protocol::Items::FloorItemsDelete& deleted, Ker
 // and the notice "%s %s" with the picked one's name (0x5b1c70) and 918. Then the sound by the type in pkt[4..] (0x45
 // or 0x1d, CL10) and, also with 0xff, the request (0x6c82e8) at −1.
 [[nodiscard]] Core::Expected<void, std::string> ApplyPickUpResult(const Protocol::Items::PickUpResult& result,
-                                                                  const Scenes::WorldEntryResources& resources);
+                                                                  const Kernel::WorldEntryResources& resources);
 
 // The short 22 with 0xfe (07 Q-C1240, the GameServer 0.97's GCMoneySend): of 0x4d0cc0, what does not read past
 // pkt[7], in its order: zen with the own record open (0x4d0d9b), the notice with the picked one alive (0x4d0f5f) and
 // the request at −1 (0x4d10b9). The sound (0x4d1051) does not play: its type falls in pkt[8..10], outside the packet.
 [[nodiscard]] Core::Expected<void, std::string> ApplyShortZenPickUp(const Protocol::Items::ShortZenPickUp& result,
-                                                                    const Scenes::WorldEntryResources& resources);
+                                                                    const Kernel::WorldEntryResources& resources);
 
 // A short 22 (07 Q-C1240): of 0x4d0cc0, only the request (0x6c82e8) at −1, which 0x4d10b9 writes on every path.
 // Without it, RequestThePickUp (0x5667d7, 0x566e90) never requests again.

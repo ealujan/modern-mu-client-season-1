@@ -37,11 +37,15 @@ namespace Client::FrontEnd
 class SelectionState;
 } // namespace Client::FrontEnd
 
+namespace Client::Kernel
+{
+struct WorldEntryResources;
+} // namespace Client::Kernel
+
 // What the scenes share. main.cpp builds it and it outlives the SceneManager; the tests, with a FakeTextureStore
 // (support/). What was read before the first scene goes apart, in GameData.h.
 namespace Client::Scenes
 {
-struct WorldEntryResources;
 
 // Where they read from (the client's Data\), where they upload their textures (Render::ITextureStore), the log and
 // the loop's clock.
@@ -81,7 +85,7 @@ struct SceneContext
     // Those of the world replies (SessionEventApplier), which main builds once: the game uses them to pick up, drop and
     // equip (InventoryServicesOf). nullptr in the tests that do not look at it: what needs to dress the hero, the raven
     // or the messages stops.
-    const WorldEntryResources* worldEntry = nullptr;
+    const Kernel::WorldEntryResources* worldEntry = nullptr;
     // The main thread's clipboard for the EDITs; nullptr in tests that do not edit text.
     Platform::IClipboard* clipboard = nullptr;
     // What each module owns of the original's globals, beside `world` (ADR 0029). nullptr in the tests that do not

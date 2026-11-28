@@ -7,7 +7,6 @@
 #include "CastleSiege/CastleWindowSupport.h"
 #include "CastleSiege/CastleWindows.h"
 #include "Ui/GameHudContext.h"
-#include "Hud/GameInventoryHud.h"
 #include "Hud/GameWindowDrawing.h"
 #include "Kernel/WorldRuntime.h"
 #include "Kernel/WorldState.h"
@@ -314,8 +313,8 @@ Core::Expected<void, std::string> Craft(Ui::GameHudContext& context, CastleSiege
         if (auto line = Text(context, x, Top + 7 + 12 * i, 0x7736550 + static_cast<std::uint32_t>(i) * 300);
             !line.HasValue())
             return line;
-    Hud::DrawTheGridBoxes(context.sprites, static_cast<float>(x + 15), Top + 47,
-                          context.world.Runtime().npcWindows.chaosBox, 8, 4);
+    Ui::WindowDrawing::DrawTheGridBoxes(context.sprites, static_cast<float>(x + 15), Top + 47,
+                                        context.world.Runtime().npcWindows.chaosBox, 8, 4);
     context.sprites.SetBlend(Render::BlendMode::Alpha);
     for (std::int32_t i = 0; i < 6; ++i)
         if (auto line = Text(context, x, Top + 137 + 12 * i, 0x773586c + static_cast<std::uint32_t>(i) * 300);

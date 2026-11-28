@@ -25,7 +25,7 @@
 #include "Kernel/OwnCharacterRecord.h"
 #include "Kernel/OwnInventory.h"
 #include "FrontEnd/SelectionState.h"
-#include "Session/WorldEntry.h"
+#include "Kernel/WorldEntryResources.h"
 #include "Kernel/WorldRuntime.h"
 #include "Kernel/WorldState.h"
 #include "Ui/Dialogs.h"
@@ -68,10 +68,10 @@
 namespace
 {
 using Client::Crt::CrtRandom;
+using Client::Kernel::WorldEntryResources;
 using Client::Network::Delivery;
 using Client::Network::Xor32Decode;
 using Client::Npc::NpcWindowState;
-using Client::Scenes::WorldEntryResources;
 using Client::Tests::Bytes;
 using Client::Tests::SameBytes;
 namespace Npc = Client::Protocol::Npc;
@@ -208,7 +208,7 @@ protected:
     template <typename Body> void WithThePanels(Body body)
     {
         const WorldEntryResources resources = stage->Resources();
-        Client::Hud::GamePanels panels(stage->world, stage->cloth.random);
+        Client::Ui::GamePanels panels(stage->world, stage->cloth.random);
         Client::Npc::LendTheNpcWindows(panels, resources);
         body(panels.Registry());
     }

@@ -22,18 +22,14 @@ class CrtRandom;
 // 3848 rand() when it closes at 0.
 namespace Client::Kernel
 {
+class WorldState;
 struct DarkSpirit;
 } // namespace Client::Kernel
 
 namespace Client::Kernel
 {
-class WorldState;
-} // namespace Client::Kernel
-
-namespace Client::Scenes
-{
 struct WorldEntryResources;
-} // namespace Client::Scenes
+} // namespace Client::Kernel
 
 namespace Client::Pets
 {
@@ -65,5 +61,5 @@ void ApplyRavenInfo(Kernel::DarkSpirit& raven, std::uint8_t level, std::uint32_t
 // access. It cuts with the original's address at the raven's joints with 0xfe and 0xff (0x418390 and 0x418400, CL11)
 // and where 0x550d10 cuts.
 [[nodiscard]] Core::Expected<void, std::string> ApplyPetInfo(const Protocol::Pets::PetInfoReply& reply,
-                                                             const Scenes::WorldEntryResources& resources);
+                                                             const Kernel::WorldEntryResources& resources);
 } // namespace Client::Pets

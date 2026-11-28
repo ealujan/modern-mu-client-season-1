@@ -15,6 +15,7 @@
 #include "Guild/GuildState.h"
 #include "Render/Frame/ITextDrawer.h"
 #include "Kernel/WorldRuntime.h"
+#include "Kernel/BattleScores.h"
 #include "Kernel/WorldState.h"
 #include "Ui/GameText.h"
 #include "Chat/ChatInput.h"
@@ -226,6 +227,7 @@ Core::Expected<void, std::string> DrawTheGuildWarScore(Ui::GameHudContext& conte
     Render::SpriteBatch& sprites = context.sprites;
     Kernel::WorldState& world = context.world;
     const GuildState& guild = world.Runtime().guild;
+    const Kernel::BattleScores& scores = world.Runtime().battleScores;
     const auto heroGuild = static_cast<std::int16_t>(world.Hero().word1f2);
     if (guild.warOn == 0 || heroGuild == NoGuildIndex)
         return {};
@@ -241,13 +243,13 @@ Core::Expected<void, std::string> DrawTheGuildWarScore(Ui::GameHudContext& conte
     if (auto drawn = DrawTheMark(context, guild, heroGuild, x, OursTop); !drawn.HasValue())
         return drawn;
     const auto left = static_cast<std::int32_t>(x);
-    DrawText(context, left + ScoreOffset, OursTextTop, std::format("{}", guild.ourScore));
+    DrawText(context, left + ScoreOffset, OursTextTop, std::format("{}", scores.ours));
     DrawText(context, left + NameOffset, OursTextTop,
              NameOf(guild.table[static_cast<std::size_t>(heroGuild)].guildName));
     context.hud.textColors.text = team ? RedText : OrangeText;
     if (auto drawn = DrawTheMark(context, guild, MarkOf(guild, NameOf(guild.rival)), x, TheirsTop); !drawn.HasValue())
         return drawn;
-    DrawText(context, left + ScoreOffset, TheirsTextTop, std::format("{}", guild.theirScore));
+    DrawText(context, left + ScoreOffset, TheirsTextTop, std::format("{}", scores.theirs));
     // 0x5a79b0: 0x5542f0(…, 0, 1, 0) is 0x554180's mode 1 and measures the same as the 0x5a79ba measure that follows.
     DrawText(context, left + NameOffset, TheirsTextTop, NameOf(guild.rival));
     return {};
@@ -262,6 +264,7 @@ Core::Expected<void, std::string> DrawTheSoccerScore(Ui::GameHudContext& context
     if (context.guildMarks == nullptr)
         return Core::Unexpected(std::string("0x5a7a81: la marca de Soccer sin la tabla de las marcas"));
     const GuildState& guild = context.world.Runtime().guild;
+    const Kernel::BattleScores& scores = context.world.Runtime().battleScores;
     context.sprites.SetBlend(BlendMode::Alpha);
     const auto x = static_cast<float>(static_cast<double>(panels.WorldWidth()) * HalfOfTheWorld - ScoreLeft);
     const auto left = static_cast<std::int32_t>(x);
@@ -269,13 +272,13 @@ Core::Expected<void, std::string> DrawTheSoccerScore(Ui::GameHudContext& context
     context.hud.textColors.text = RedText;
     if (auto mark = DrawTheMark(context, guild, MarkOf(guild, NameOf(soccer.firstName)), x, OursTop); !mark.HasValue())
         return mark;
-    DrawText(context, left + ScoreOffset, OursTextTop, std::format("{}", guild.ourScore));
+    DrawText(context, left + ScoreOffset, OursTextTop, std::format("{}", scores.ours));
     DrawText(context, left + NameOffset, OursTextTop, NameOf(soccer.firstName));
     context.hud.textColors.text = OrangeText;
     if (auto mark = DrawTheMark(context, guild, MarkOf(guild, NameOf(soccer.secondName)), x, TheirsTop);
         !mark.HasValue())
         return mark;
-    DrawText(context, left + ScoreOffset, TheirsTextTop, std::format("{}", guild.theirScore));
+    DrawText(context, left + ScoreOffset, TheirsTextTop, std::format("{}", scores.theirs));
     DrawText(context, left + NameOffset, TheirsTextTop, NameOf(soccer.secondName));
     return {};
 }
@@ -309,7 +312,7 @@ Core::Expected<void, std::string> DrawTheEventTimeAndOutcome(Ui::GameHudContext&
                                      : Crt::Sprintf(format.Value(), events.timeValue / 60, events.timeValue % 60);
         if (events.timeKind == 3 || events.timeValue < 60)
             hud.textColors.text = 0xff0affffu;
-        Hud::GamePanels panels(context.world, context.random);
+        Ui::GamePanels panels(context.world, context.random);
         const auto center = panels.Registry().WorldWidth() / 2;
         Ui::WindowDrawing::DrawCenteredText(context, center, 350, text);
         hud.textColors.text = 0xffffffffu;

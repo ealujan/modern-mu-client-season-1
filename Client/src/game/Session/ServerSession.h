@@ -145,10 +145,10 @@
 // Send que falla) deja el resto del lote sin recorrer: es de una conexión que ya no está, y lo que
 // quedaba del CS no llega nunca al dispatcher del GS. Si la cerró el otro lado, lo que llegó antes
 // del cierre se despacha, y después el Closed.
-namespace Client::Scenes
+namespace Client::Kernel
 {
 struct WorldEntryResources;
-}
+} // namespace Client::Kernel
 
 namespace Client::App
 {
@@ -244,7 +244,7 @@ public:
     // none; the session's log; the warning when its packet cannot be read; the warning and the F1 03 when a packet that
     // must arrive encrypted arrives in clear; and the end of its reception, the sink's AfterWorldReception and then the
     // result, as after ApplyWorld.
-    [[nodiscard]] const Scenes::WorldEntryResources* RoutedWorld() const;
+    [[nodiscard]] const Kernel::WorldEntryResources* RoutedWorld() const;
     [[nodiscard]] Core::Log& Log() const;
     void IgnoreUnreadable(std::string_view ignored);
     void ReportInClear(std::string_view warning, Protocol::Outgoing report);

@@ -15,8 +15,12 @@
 #include "Kernel/WorldRuntime.h"
 #include "Ui/HudPrimitives.h"
 #include "Ui/Widget.h"
+#include "Kernel/ItemState.h"
+#include "Kernel/OwnCharacterRecord.h"
 
+#include <cstddef>
 #include <cstdint>
+#include <span>
 #include <string_view>
 
 namespace Client::Ui::WindowDrawing
@@ -49,6 +53,7 @@ constexpr std::uint32_t DesignWidth = 640;
 
 using Math::F32;
 using Math::Truncate;
+using Render::Color;
 
 // What 0x554180 and 0x5542f0 measure after drawing: GetTextExtentPoint32 with the DC's font, the width clipped to
 // `limit` if positive and smaller, and both scaled to 640 × 480 (fdiv by rx and ry and _ftol).
@@ -239,5 +244,61 @@ void DrawTheCloseHelp(Ui::GameHudContext& context, std::int32_t x, std::int32_t 
     // 0x554340 selects the normal font, which stays in the DC, and leaves the text white on a transparent background.
     SelectFont(context, Render::Text::FontKind::Normal);
     context.hud.textColors = Render::Text::TextColors{.text = 0xffffffffu, .background = 0};
+}
+
+void SetWarningColor(Render::SpriteBatch& sprites, const Kernel::ItemState& item)
+{
+    switch (item.warning)
+    {
+    case 0:
+        sprites.SetColor(White);
+        return;
+    case 1:
+        sprites.SetColor(Color{0.8f, 0.8f, 0.8f, 1.0f});
+        return;
+    case 2:
+        sprites.SetColor(Color{0.6f, 0.7f, 1.0f, 1.0f});
+        return;
+    case 3:
+    case 99:
+        sprites.SetColor(Color{1.0f, 0.2f, 0.1f, 1.0f});
+        return;
+    case 4:
+        sprites.SetColor(Color{0.5f, 1.0f, 0.6f, 1.0f});
+        return;
+    case 5:
+        sprites.SetColor(Color{0.8f, 0.7f, 0.0f, 1.0f});
+        return;
+    case 6:
+        sprites.SetColor(Color{0.8f, 0.5f, 0.0f, 1.0f});
+        return;
+    case 7:
+        sprites.SetColor(Color{0.8f, 0.3f, 0.3f, 1.0f});
+        return;
+    case 8:
+        sprites.SetColor(Color{1.0f, 0.0f, 0.0f, 1.0f});
+        return;
+    default:
+        return;
+    }
+}
+
+void DrawTheGridBoxes(Render::SpriteBatch& sprites, float x, float y, std::span<const Kernel::ItemState> cells,
+                      std::size_t columns, std::size_t rows)
+{
+    for (std::size_t row = 0; row < rows; ++row)
+    {
+        const float top = F32(static_cast<double>(static_cast<float>(row * 20)) + static_cast<double>(y));
+        for (std::size_t column = 0; column < columns; ++column)
+        {
+            const float left = F32(static_cast<double>(static_cast<float>(column * 20)) + static_cast<double>(x));
+            const Kernel::ItemState& item = cells[row * columns + column];
+            SetWarningColor(sprites, item);
+            if (item.id == Kernel::EmptyOwnItemId)
+                Quad(sprites, 0x115, left, top, 20.0f, 20.0f, 1.0f, 1.0f);
+            else
+                Quad(sprites, 0x116, left, top, 20.0f, 20.0f, 0.625f, 0.6666667f);
+        }
+    }
 }
 } // namespace Client::Ui::WindowDrawing

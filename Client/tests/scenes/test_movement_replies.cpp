@@ -24,7 +24,7 @@
 #include "FrontEnd/LoginModels.h"
 #include "FrontEnd/SelectionState.h"
 #include "Session/ModuleStates.h"
-#include "Session/WorldEntry.h"
+#include "Kernel/WorldEntryResources.h"
 #include "Kernel/WorldRuntime.h"
 #include "Kernel/WorldState.h"
 #include "Camera/GameCamera.h"
@@ -90,7 +90,7 @@ struct Replies
     {
         return world.Hero();
     }
-    Client::Scenes::WorldEntryResources Resources()
+    Client::Kernel::WorldEntryResources Resources()
     {
         return {.world = world,
                 .selection = selection,
@@ -492,7 +492,7 @@ TEST(MovementRepliesTest, JumpingActorAimsAtTheCellCornerWithoutMovingItsVisible
             return (random.Next() & 15) != 0;
         });
     tested.cloth.random = Client::Crt::CrtRandom(seed);
-    const Client::Scenes::WorldEntryResources resources{tested.world,  tested.selection, {},     tested.cloth,
+    const Client::Kernel::WorldEntryResources resources{tested.world,  tested.selection, {},     tested.cloth,
                                                         tested.camera, tested.input,     models, nullptr,
                                                         nullptr,       tested.log};
     const auto result = Client::Actors::ApplyWalkReply(Client::Protocol::Movement::Walk{44, {30, 31}, 15},

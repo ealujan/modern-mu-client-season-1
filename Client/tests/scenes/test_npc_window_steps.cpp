@@ -805,7 +805,7 @@ TEST_F(NpcWindowStepsTest, ThePanel2000CheckboxAndConfirmationReachTheKeypad)
     auto& runtime = world.Runtime();
     runtime.panels.panel2000 = 1;
     runtime.hud.inventoryX = 450;
-    Client::Hud::GamePanels ownedPanels(world, random);
+    Client::Ui::GamePanels ownedPanels(world, random);
     auto& panels = ownedPanels.Registry();
     Click();
     auto context = Context(475, 240);
@@ -857,7 +857,7 @@ TEST_F(NpcWindowStepsTest, BothPanel2000ExitButtonsSend31BeforeClosing)
         runtime.panels.inventory = 0;
         runtime.hud.inventoryX = 450;
         Click();
-        Client::Hud::GamePanels ownedPanels(world, random);
+        Client::Ui::GamePanels ownedPanels(world, random);
         auto context = Context(cross ? 475 : 485, cross ? 395 : 350);
         const auto before = random;
         const auto stepped = Client::Npc::StepThePanel2000(context, ownedPanels.Registry());

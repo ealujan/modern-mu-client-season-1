@@ -14,7 +14,7 @@
 #include "Render/TextureSlot.h"
 #include "Kernel/ActorState.h"
 #include "Ui/GameHudContext.h"
-#include "Hud/GameUi.h"
+#include "Ui/OldWindowRuntime.h"
 #include "Hud/GameWindowDrawing.h"
 #include "Guild/GuildMarks.h"
 #include "Guild/GuildPanels.h"
@@ -777,7 +777,7 @@ Core::Expected<void, std::string> StepTheSecondGuildWindow(const SecondGuildStep
         return {};
     if (Ui::MouseInRect(context.mouseX, context.mouseY, base.x, base.y, base.width, MouseHeight, TopLeftRect))
         runtime.ui.mouseOnUi = 1;
-    const Ui::OldWindowGlobals globals = Hud::OldWindowGlobalsOf(runtime);
+    const Ui::OldWindowGlobals globals = Ui::OldWindowGlobalsOf(runtime);
     switch (guild.createStep)
     {
     case QuestionPage:

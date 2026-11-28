@@ -19,7 +19,7 @@
 #include "Kernel/OwnInventory.h"
 #include "Player/OwnStatHelpers.h"
 #include "Kernel/SceneId.h"
-#include "Session/WorldEntry.h"
+#include "Kernel/WorldEntryResources.h"
 #include "Kernel/WorldMap.h"
 #include "Kernel/WorldRuntime.h"
 #include "Kernel/WorldState.h"
@@ -100,7 +100,7 @@ std::uint32_t Byte(InventoryItemBytes bytes, std::size_t index)
 }
 
 Core::Expected<std::span<const std::byte, Tables::ItemRecordSize>, std::string>
-ItemRecordOf(std::uint16_t type, const Scenes::WorldEntryResources& resources, std::string_view where)
+ItemRecordOf(std::uint16_t type, const Kernel::WorldEntryResources& resources, std::string_view where)
 {
     if (resources.items == nullptr)
     {
@@ -126,7 +126,7 @@ std::uint8_t DarkHorseOptionPlace(const ItemState& item)
     return item.optionCount;
 }
 
-void AddTheDarkHorseOption(ItemState& item, const Scenes::WorldEntryResources& resources)
+void AddTheDarkHorseOption(ItemState& item, const Kernel::WorldEntryResources& resources)
 {
     AddTheDarkHorseOption(item, resources.world, resources.world.Runtime().ownRecordDepth, resources.cloth.random);
 }
@@ -163,7 +163,7 @@ namespace
 // valid with the record open: closed, the last close left rand() & 0xff in each byte (Q-C125), and MuRet does not
 // have it (Q-C202).
 Core::Expected<void, std::string> InitializeInventoryItem(ItemState& item, Kernel::ItemInitializationScalars scalars,
-                                                          const Scenes::WorldEntryResources& resources,
+                                                          const Kernel::WorldEntryResources& resources,
                                                           std::string_view where)
 {
     const auto record = ItemRecordOf(item.id, resources, std::format("{}, 0x54bf40", where));
@@ -220,7 +220,7 @@ std::optional<std::uint16_t> HelperOfThePet(const ItemState& item)
 
 // 0x5bc88b..0x5bcaa7, with the hero it rereads from 0x743a170: what it creates or releases after dressing it.
 Core::Expected<void, std::string> AfterTheDressing(std::uint8_t slot, const ItemState& item,
-                                                   const Scenes::WorldEntryResources& resources)
+                                                   const Kernel::WorldEntryResources& resources)
 {
     Kernel::WorldState& world = resources.world;
     const Kernel::WorldRuntime& runtime = world.Runtime();
@@ -280,7 +280,7 @@ Core::Expected<void, std::string> AfterTheDressing(std::uint8_t slot, const Item
 // (0x40b4d0's loop, with its rand() at 0x5bcbd5).
 Core::Expected<Actors::ActorStopResult, std::string> PlaceInEquipment(std::uint8_t slot, std::uint16_t type,
                                                                       InventoryItemBytes bytes,
-                                                                      const Scenes::WorldEntryResources& resources)
+                                                                      const Kernel::WorldEntryResources& resources)
 {
     Kernel::WorldState& world = resources.world;
     Kernel::WorldRuntime& runtime = world.Runtime();
@@ -319,7 +319,7 @@ Core::Expected<Actors::ActorStopResult, std::string> PlaceInEquipment(std::uint8
                 .items = resources.items,
                 .random = resources.cloth.random,
                 .actorSkeleton = actorSkeleton,
-                .modelSounds = Assets::FaunaModelsOrEmpty(Scenes::FaunaModelsOf(resources)).SoundActions(hero.type)},
+                .modelSounds = Assets::FaunaModelsOrEmpty(Kernel::FaunaModelsOf(resources)).SoundActions(hero.type)},
         .itemSetTables = resources.itemSetTables,
         .itemSets = &world.ItemSets(),
         .held = Player::HeldItemOf(runtime)};
@@ -372,7 +372,7 @@ Kernel::ItemInitializationScalars ScalarsOf(GridScalars kind, std::int32_t rowBa
 // continues on the row below (Q-C201), and one that goes past the last cell writes outside the grid (Q-C200).
 Core::Expected<void, std::string> PlaceInGrid(std::span<ItemState> cells, std::int32_t columns, std::int32_t origin,
                                               std::uint16_t type, InventoryItemBytes bytes, GridScalars kind,
-                                              const Scenes::WorldEntryResources& resources, std::string_view where)
+                                              const Kernel::WorldEntryResources& resources, std::string_view where)
 {
     const auto record = ItemRecordOf(type, resources, where);
     if (!record.HasValue())
@@ -418,7 +418,7 @@ Core::Expected<void, std::string> PlaceInGrid(std::span<ItemState> cells, std::i
 // 0x5bcd0b..0x5bcf94 and 0x5bd08b..0x5bd302: with [0x78a6758] under 12, it opens the own record inline, calls
 // 0x54fe10 once for each WORD, +0x3e and +0x42, that is not 0 (0x5bcdd9 and 0x5bcdf0), and closes it with 0x40b4d0
 // (0x5bcf8f). 0x54fe10 reads the cursor item with its globals (HeldItemOf).
-Core::Expected<void, std::string> UpdateTheSpeedsAfterTheGrid(const Scenes::WorldEntryResources& resources)
+Core::Expected<void, std::string> UpdateTheSpeedsAfterTheGrid(const Kernel::WorldEntryResources& resources)
 {
     Kernel::WorldRuntime& runtime = resources.world.Runtime();
     if (runtime.slot78a6758 >= static_cast<std::int32_t>(FirstInventoryGridSlot))
@@ -446,7 +446,7 @@ Core::Expected<void, std::string> UpdateTheSpeedsAfterTheGrid(const Scenes::Worl
 
 Core::Expected<void, std::string> PlaceItemInOtherGrid(std::span<ItemState> cells, std::int32_t columns,
                                                        std::int32_t origin, InventoryItemBytes bytes,
-                                                       const Scenes::WorldEntryResources& resources,
+                                                       const Kernel::WorldEntryResources& resources,
                                                        std::string_view where)
 {
     const std::uint16_t type = InventoryItemType(bytes);
@@ -494,7 +494,7 @@ Core::Expected<void, std::string> PlaceItemInOtherGrid(std::span<ItemState> cell
 
 Core::Expected<std::optional<std::int32_t>, std::string>
 FirstCellPastTheGrid(std::size_t cells, std::int32_t columns, std::int32_t origin, InventoryItemBytes bytes,
-                     const Scenes::WorldEntryResources& resources, std::string_view where)
+                     const Kernel::WorldEntryResources& resources, std::string_view where)
 {
     const std::uint16_t type = InventoryItemType(bytes);
     if (type == NoInventoryItem)
@@ -517,7 +517,7 @@ FirstCellPastTheGrid(std::size_t cells, std::int32_t columns, std::int32_t origi
 }
 
 Core::Expected<std::optional<std::string>, std::string>
-InventoryPlacementPastTheGrid(std::uint8_t slot, InventoryItemBytes bytes, const Scenes::WorldEntryResources& resources)
+InventoryPlacementPastTheGrid(std::uint8_t slot, InventoryItemBytes bytes, const Kernel::WorldEntryResources& resources)
 {
     if (slot < FirstInventoryGridSlot)
         return std::optional<std::string>{};
@@ -546,7 +546,7 @@ std::uint16_t InventoryItemType(InventoryItemBytes bytes)
 }
 
 Core::Expected<Actors::ActorStopResult, std::string> PlaceInventoryItem(std::uint8_t slot, InventoryItemBytes bytes,
-                                                                        const Scenes::WorldEntryResources& resources)
+                                                                        const Kernel::WorldEntryResources& resources)
 {
     const std::uint16_t type = InventoryItemType(bytes);
     if (type == NoInventoryItem)
@@ -578,7 +578,7 @@ Core::Expected<Actors::ActorStopResult, std::string> PlaceInventoryItem(std::uin
 
 Core::Expected<void, std::string> PlaceInTheNpcGrid(std::span<Kernel::ItemState> cells, std::uint8_t slot,
                                                     InventoryItemBytes bytes,
-                                                    const Scenes::WorldEntryResources& resources)
+                                                    const Kernel::WorldEntryResources& resources)
 {
     const std::uint16_t type = InventoryItemType(bytes);
     if (type == NoInventoryItem)
@@ -587,7 +587,7 @@ Core::Expected<void, std::string> PlaceInTheNpcGrid(std::span<Kernel::ItemState>
                        GridScalars::NpcGrid, resources, "0x5bc150, la grilla de 0x78a7070");
 }
 bool DiscardGridOverflow(std::size_t cells, std::int32_t columns, std::int32_t origin, InventoryItemBytes bytes,
-                         const Scenes::WorldEntryResources& resources, std::string_view where)
+                         const Kernel::WorldEntryResources& resources, std::string_view where)
 {
     const auto past = FirstCellPastTheGrid(cells, columns, origin, bytes, resources, where);
     if (!past.HasValue() || !past.Value())
@@ -597,7 +597,7 @@ bool DiscardGridOverflow(std::size_t cells, std::int32_t columns, std::int32_t o
     return true;
 }
 
-bool DiscardInventoryOverflow(std::uint8_t slot, InventoryItemBytes bytes, const Scenes::WorldEntryResources& resources)
+bool DiscardInventoryOverflow(std::uint8_t slot, InventoryItemBytes bytes, const Kernel::WorldEntryResources& resources)
 {
     const auto past = InventoryPlacementPastTheGrid(slot, bytes, resources);
     if (!past.HasValue() || !past.Value())

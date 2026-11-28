@@ -39,7 +39,7 @@
 #include "FrontEnd/SelectionState.h"
 #include "Actors/ActorsState.h"
 #include "Actors/ViewportPacketRing.h"
-#include "Session/WorldEntry.h"
+#include "Kernel/WorldEntryResources.h"
 #include "Kernel/WorldRuntime.h"
 #include "Kernel/WorldState.h"
 #include "Session/WorldTransitionSupport.h"
@@ -117,7 +117,7 @@ struct Game
         hero.key = HeroKey;
         world.Runtime().hero = 0;
     }
-    Client::Scenes::WorldEntryResources Resources()
+    Client::Kernel::WorldEntryResources Resources()
     {
         return {.world = world,
                 .selection = selection,
@@ -1199,7 +1199,7 @@ TEST_F(ViewportPlayersTest, ACreatedPlayerStrikesWithTheEighteen)
 class RecordingViewportHooks final : public Client::Actors::IViewportHooks
 {
 public:
-    explicit RecordingViewportHooks(const Client::Scenes::WorldEntryResources& resources) : m_real(resources) {}
+    explicit RecordingViewportHooks(const Client::Kernel::WorldEntryResources& resources) : m_real(resources) {}
     [[nodiscard]] Client::Core::Expected<void, std::string> StartTheTeleportAction(ActorState& actor) const override
     {
         m_calls.emplace_back("StartTheTeleportAction");

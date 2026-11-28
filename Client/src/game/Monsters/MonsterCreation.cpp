@@ -17,7 +17,7 @@
 #include "Kernel/JointRequest.h"
 #include "Monsters/MonsterKinds.h"
 #include "Monsters/NpcNames.h"
-#include "Session/WorldEntry.h"
+#include "Kernel/WorldEntryResources.h"
 #include "Kernel/WorldRuntime.h"
 #include "Kernel/WorldState.h"
 #include "Camera/GameCamera.h"
@@ -290,9 +290,9 @@ void PutOnTheBoxArmour(Kernel::ActorState& actor)
 
 // 0x612d90(n) and 0x612270(model) on the game models that are never released (Assets::AssetsState::fauna), with the
 // current map and the texture table the game binds.
-Core::Expected<void, std::string> LoadTheModel(const MonsterStep& step, const Scenes::WorldEntryResources& resources)
+Core::Expected<void, std::string> LoadTheModel(const MonsterStep& step, const Kernel::WorldEntryResources& resources)
 {
-    Assets::FaunaModels* models = Scenes::FaunaModelsOf(resources);
+    Assets::FaunaModels* models = Kernel::FaunaModelsOf(resources);
     if (models == nullptr)
         return Core::Unexpected(std::format("{:#x}: no fauna models (0x5769ad8)", step.address));
     auto context = models->LoadContextOf(resources.dataRoot, resources.log);
@@ -320,9 +320,9 @@ Core::Expected<void, std::string> LoadTheModel(const MonsterStep& step, const Sc
 
 // 0x5f93c0 in the game scene.
 Core::Expected<double, std::string> GroundAt(const Kernel::ActorState& actor,
-                                             const Scenes::WorldEntryResources& resources, std::uint32_t address)
+                                             const Kernel::WorldEntryResources& resources, std::uint32_t address)
 {
-    const Terrain::WorldTerrain& terrain = Scenes::TerrainOf(resources);
+    const Terrain::WorldTerrain& terrain = Kernel::TerrainOf(resources);
     if (!terrain.heights || !terrain.attributes)
         return Core::Unexpected(std::format("{:#x}: 0x5f93c0 sin las alturas del mundo cargado", address));
     return Terrain::TerrainHeightAt(*terrain.heights, *terrain.attributes, actor.position.x, actor.position.y,
@@ -333,7 +333,7 @@ class MonsterBuilder
 {
 public:
     MonsterBuilder(std::int32_t type, std::uint8_t x, std::uint8_t y, std::int32_t key,
-                   const Scenes::WorldEntryResources& resources)
+                   const Kernel::WorldEntryResources& resources)
         : m_type(type), m_x(x), m_y(y), m_key(key), m_resources(resources)
     {
     }
@@ -436,7 +436,7 @@ private:
     Core::Expected<void, std::string> Create(const MonsterStep& step)
     {
         Kernel::WorldState& world = m_resources.world;
-        const Actors::ActorConstructionContext construction{Scenes::TerrainOf(m_resources), world.Runtime().map,
+        const Actors::ActorConstructionContext construction{Kernel::TerrainOf(m_resources), world.Runtime().map,
                                                             Terrain::CullingScene::Game,
                                                             m_resources.camera.fixedHeight};
         const Actors::ActorPlacement placement{m_x, m_y, std::bit_cast<float>(step.extra)};
@@ -495,7 +495,7 @@ private:
         }
         case MonsterStepKind::MeshFlag:
         {
-            MonstersState* monsters = Scenes::MonstersOf(m_resources);
+            MonstersState* monsters = Kernel::MonstersOf(m_resources);
             if (monsters == nullptr)
                 return NoModelTable(step);
             monsters->modelPatches.push_back({.model = actor.type,
@@ -506,7 +506,7 @@ private:
         }
         case MonsterStepKind::ModelByte:
         {
-            MonstersState* monsters = Scenes::MonstersOf(m_resources);
+            MonstersState* monsters = Kernel::MonstersOf(m_resources);
             if (monsters == nullptr)
                 return NoModelTable(step);
             monsters->modelPatches.push_back({.model = static_cast<std::uint16_t>(step.extra),
@@ -563,7 +563,7 @@ private:
     std::uint8_t m_x;
     std::uint8_t m_y;
     std::int32_t m_key;
-    const Scenes::WorldEntryResources& m_resources;
+    const Kernel::WorldEntryResources& m_resources;
     std::optional<std::size_t> m_index;
 };
 } // namespace
@@ -604,7 +604,7 @@ Core::Expected<std::string, std::string> ActorCString(const Kernel::ActorState& 
 }
 
 Core::Expected<std::size_t, std::string> CreateMonster(std::int32_t type, std::uint8_t x, std::uint8_t y,
-                                                       std::int32_t key, const Scenes::WorldEntryResources& resources)
+                                                       std::int32_t key, const Kernel::WorldEntryResources& resources)
 {
     return MonsterBuilder(type, x, y, key, resources).Run();
 }

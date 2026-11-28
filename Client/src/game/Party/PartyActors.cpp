@@ -4,7 +4,6 @@
 #include "Math/X87.h"
 #include "Models/LogicalAccess.h"
 #include "Kernel/ActorState.h"
-#include "Hud/GameUi.h"
 #include "Kernel/OwnCharacterRecord.h"
 #include "Social/SocialState.h"
 #include "Kernel/WorldRuntime.h"
@@ -133,7 +132,7 @@ void FindThePartyInTheViewport(Kernel::WorldState& world)
     MarkTheMissingMembers(world);
 }
 
-bool PickFromThePartyList(const Hud::FramePickingContext& context, Ui::PanelRegistry& panels)
+bool PickFromThePartyList(const PartyListPick& context, Ui::PanelRegistry& panels)
 {
     if (panels.IsOpen(Ui::PartyPanel))
         return false;

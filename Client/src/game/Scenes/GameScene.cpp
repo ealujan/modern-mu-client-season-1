@@ -822,7 +822,7 @@ Core::Expected<void, std::string> GameScene::DrawTheFrame(Render::Frame::SceneCa
                                  : Camera::FollowedPointOf(cameraInput);
     // 0x63733e: 0x5bb8d0, the world width, with the frame's rand() calls (the trade and shop queries with the inventory
     // open): 640 without windows, 450 with one and 260 with two.
-    const std::int32_t worldWidth = Hud::GamePanels(*m_context.world, FrameCloth().random).Registry().WorldWidth();
+    const std::int32_t worldWidth = Ui::GamePanels(*m_context.world, FrameCloth().random).Registry().WorldWidth();
     // 0x63734d: the 0x620db0(0, 0, w, 48) pass does not draw; its modelview is the world pass's.
     const glm::mat4 view = Render::MakePass3D(canvas.screen, GameWorldViewport, camera).view;
     // 0x637352..0x637366: 0x5fbb00(w · 0.0015625f, &p), the five planes, the block range and the trapezoid; with w at
@@ -838,7 +838,7 @@ Core::Expected<void, std::string> GameScene::DrawTheFrame(Render::Frame::SceneCa
         return Core::Unexpected(polygon.Error());
     }
     // 0x63738a: 0x5bb8d0 again, with its rand() calls, for the world pass width.
-    const std::int32_t passWidth = Hud::GamePanels(*m_context.world, FrameCloth().random).Registry().WorldWidth();
+    const std::int32_t passWidth = Ui::GamePanels(*m_context.world, FrameCloth().random).Registry().WorldWidth();
     // 0x637391..0x637404: the map's glClearColor, which nobody uses (Q-C143). 0x637410: the world pass,
     // 0x620db0(0, 0, w, 432), with its viewport's aspect.
     const Render::Pass3D pass =

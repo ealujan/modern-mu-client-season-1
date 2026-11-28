@@ -10,7 +10,7 @@
 #include "Render/Text/FontSet.h"
 #include "Render/Text/IGlyphRasterizer.h"
 #include "Chat/ChatReceive.h"
-#include "Hud/GameUi.h"
+#include "Ui/OldWindowRuntime.h"
 #include "Kernel/SceneId.h"
 #include "Kernel/WorldRuntime.h"
 #include "Kernel/WorldState.h"
@@ -141,12 +141,12 @@ protected:
                                                                     .measure = &m_letters,
                                                                     .screen = Client::Core::PixelSize{640, 480},
                                                                     .texts = &m_texts},
-                                                 Client::Hud::OldWindowGlobalsOf(Runtime()), View());
+                                                 Client::Ui::OldWindowGlobalsOf(Runtime()), View());
     }
 
     Client::Core::Expected<void, std::string> StepTheWindows()
     {
-        return Client::Ui::StepTheOldWindows(Manager(), Client::Hud::OldWindowGlobalsOf(Runtime()), View());
+        return Client::Ui::StepTheOldWindows(Manager(), Client::Ui::OldWindowGlobalsOf(Runtime()), View());
     }
 
     [[nodiscard]] Client::Kernel::WorldRuntime& Runtime()

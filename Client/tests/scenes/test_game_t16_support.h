@@ -24,7 +24,7 @@
 #include "Scenes/SceneContext.h"
 #include "FrontEnd/SelectionState.h"
 #include "Session/SessionEventApplier.h"
-#include "Session/WorldEntry.h"
+#include "Kernel/WorldEntryResources.h"
 #include "Kernel/WorldRuntime.h"
 #include "Kernel/WorldState.h"
 #include "Camera/GameCamera.h"
@@ -104,9 +104,9 @@ protected:
         m_online->socket.sent.clear();
     }
 
-    Scenes::WorldEntryResources Resources()
+    Kernel::WorldEntryResources Resources()
     {
-        Scenes::WorldEntryResources resources{*m_world,           *m_selection,  m_dataRoot, *m_cloth,
+        Kernel::WorldEntryResources resources{*m_world,           *m_selection,  m_dataRoot, *m_cloth,
                                               m_camera,           m_cameraInput, *m_models,  &m_data->items->table,
                                               &*m_data->itemSets, m_log,         &m_clock};
         // The welcome line of the F3 03 and of the map-changing 1C (0x4c4b60 and 0x4c7c4e).

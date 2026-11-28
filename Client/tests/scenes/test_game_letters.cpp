@@ -21,6 +21,7 @@
 #include "Chat/ChatReceive.h"
 #include "Messenger/GameFriends.h"
 #include "Hud/GameUi.h"
+#include "Ui/OldWindowRuntime.h"
 #include "Kernel/SceneId.h"
 #include "Kernel/WorldRuntime.h"
 #include "Kernel/WorldState.h"
@@ -280,7 +281,7 @@ protected:
 
     [[nodiscard]] Client::Ui::OldWindowGlobals Globals()
     {
-        return Client::Hud::OldWindowGlobalsOf(Runtime());
+        return Client::Ui::OldWindowGlobalsOf(Runtime());
     }
 
     Client::Core::Expected<void, std::string> Step(std::int32_t x = 639, std::int32_t y = 479)

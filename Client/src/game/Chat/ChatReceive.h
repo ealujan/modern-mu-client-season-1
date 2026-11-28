@@ -27,12 +27,8 @@ class CrtRandom;
 namespace Client::Kernel
 {
 class WorldState;
-} // namespace Client::Kernel
-
-namespace Client::Scenes
-{
 struct WorldEntryResources;
-} // namespace Client::Scenes
+} // namespace Client::Kernel
 
 // The incoming chat (CL8 milestone 3; 04 § El chat que llega and 06 § El chat): what 0x4e2b10 and its functions do
 // with the 00, the 01, the 02, the 0C, the 0D and the F3 30, on WorldRuntime. None of them looks at the session's
@@ -63,7 +59,7 @@ struct ChatReceiveContext
     Chat::IChatRoomLinks* rooms = nullptr;
     // CL9 milestone 10: the game parts the letters' portrait character uses (Messenger/LetterPortrait), which outlive
     // the packet. nullptr: the C7 stops at 0x4dcd0e (P-C212).
-    const Scenes::WorldEntryResources* worldEntry = nullptr;
+    const Kernel::WorldEntryResources* worldEntry = nullptr;
 };
 
 // 0x4c6098: at the login scene (2), requestServerList and nothing else.

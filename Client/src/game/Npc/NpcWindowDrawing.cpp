@@ -8,11 +8,11 @@
 #include "Render/Text/FontSet.h"
 #include "Render/Text/TextStyle.h"
 #include "Ui/GameHudContext.h"
-#include "Hud/GameInventoryHud.h"
 #include "Hud/GameWindowDrawing.h"
 #include "Npc/NpcWindowState.h"
 #include "Kernel/OwnCharacterRecord.h"
 #include "Kernel/WorldRuntime.h"
+#include "Kernel/CastleTaxes.h"
 #include "Kernel/WorldState.h"
 #include "Ui/ZenText.h"
 #include "Ui/GameText.h"
@@ -255,8 +255,8 @@ Core::Expected<void, std::string> DrawTheNpcShop(Ui::GameHudContext& context, Ui
     const std::int32_t x = runtime.ui.npcWindowX;
     const std::int32_t y = runtime.ui.npcWindowY;
     Ui::WindowDrawing::DrawTheWindowBack(sprites, x, y);
-    Hud::DrawTheGridBoxes(sprites, Offset(x, GridLeft), Offset(y, GridTop), runtime.npcWindows.grid, GridColumns,
-                          GridRows);
+    Ui::WindowDrawing::DrawTheGridBoxes(sprites, Offset(x, GridLeft), Offset(y, GridTop), runtime.npcWindows.grid,
+                                        GridColumns, GridRows);
     sprites.SetColor(White);
 
     // 0x5f47b0..0x5f4865: the title and the tax (sprintf of text 1623 with 0x78aba30), in boxes of 120 · W / 640.
@@ -269,7 +269,7 @@ Core::Expected<void, std::string> DrawTheNpcShop(Ui::GameHudContext& context, Ui
     auto taxFormat = TextOf(context, ShopTaxText, "0x5f4823");
     if (!taxFormat.HasValue())
         return Core::Unexpected(taxFormat.Error());
-    const std::string tax = Crt::Sprintf(taxFormat.Value(), runtime.npcWindows.taxRate);
+    const std::string tax = Crt::Sprintf(taxFormat.Value(), runtime.castleTaxes.shop);
     DrawTitle(context, x + TitleLeft, y + TaxTop, tax);
 
     // 0x5f486a..0x5f4a37: buy and sell, pressed with the shop mode (0x78abb27) at 0 and at 1.
@@ -343,7 +343,8 @@ Core::Expected<void, std::string> DrawTheWarehouse(Ui::GameHudContext& context, 
     const std::int32_t x = runtime.ui.npcWindowX;
     const std::int32_t y = runtime.ui.npcWindowY;
     Ui::WindowDrawing::DrawTheWindowBack(sprites, x, y);
-    Hud::DrawTheGridBoxes(sprites, Offset(x, GridLeft), Offset(y, GridTop), npc.grid, GridColumns, GridRows);
+    Ui::WindowDrawing::DrawTheGridBoxes(sprites, Offset(x, GridLeft), Offset(y, GridTop), npc.grid, GridColumns,
+                                        GridRows);
     sprites.SetColor(White);
 
     // 0x5f4eba..0x5f4f6b: the title with the bold font, wsprintfA("%s (%s)") of text 234 and 240 or 241, in yellow when

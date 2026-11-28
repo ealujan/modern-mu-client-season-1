@@ -16,7 +16,7 @@
 #include "PersonalShop/PersonalShopTitles.h"
 #include "CastleSiege/SiegeBattleUi.h"
 #include "Social/SocialState.h"
-#include "Session/WorldEntry.h"
+#include "Kernel/WorldEntryResources.h"
 #include "Session/WorldTransitionSupport.h"
 #include "Effects/ModelEffects.h"
 #include "Models/Cloth.h"
@@ -36,7 +36,7 @@ namespace
 constexpr std::uint16_t NoEffectKey = 0xffff;
 } // namespace
 
-ViewportHooks::ViewportHooks(const Scenes::WorldEntryResources& resources) : m_resources(resources) {}
+ViewportHooks::ViewportHooks(const Kernel::WorldEntryResources& resources) : m_resources(resources) {}
 
 Core::Expected<void, std::string> ViewportHooks::StartTheTeleportAction(Kernel::ActorState& actor) const
 {

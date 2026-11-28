@@ -16,7 +16,7 @@
 #include "Kernel/OwnInventory.h"
 #include "Player/OwnStatHelpers.h"
 #include "FrontEnd/SelectionState.h"
-#include "Session/WorldEntry.h"
+#include "Kernel/WorldEntryResources.h"
 #include "Kernel/WorldRuntime.h"
 #include "Kernel/WorldState.h"
 #include "Camera/GameCamera.h"
@@ -40,8 +40,8 @@ namespace
 {
 using Client::Crt::CrtRandom;
 using Client::Kernel::OwnCharacterRecord;
+using Client::Kernel::WorldEntryResources;
 using Client::Protocol::Player::LevelUpPointResult;
-using Client::Scenes::WorldEntryResources;
 
 constexpr std::uint32_t Seed = 0x2468;
 constexpr int Own = Client::Models::OwnRecordCloseRandoms;

@@ -18,7 +18,7 @@
 #include "Kernel/ActorState.h"
 #include "Ui/GameHudContext.h"
 #include "Chat/GameMessages.h"
-#include "Hud/GameUi.h"
+#include "Ui/OldWindowRuntime.h"
 #include "Hud/GameWindowDrawing.h"
 #include "Guild/GuildPanels.h"
 #include "Guild/GuildState.h"
@@ -243,7 +243,7 @@ void StepTheGuildList(const GuildWindowStepContext& context, Ui::OldList& list, 
     runtime.ui.capture = list.base.id;
     if (PassesTheGuildWindowGate(list.base, runtime.ui, context.mouseX, context.mouseY))
     {
-        const Ui::OldWindowGlobals globals = Hud::OldWindowGlobalsOf(runtime);
+        const Ui::OldWindowGlobals globals = Ui::OldWindowGlobalsOf(runtime);
         const Ui::OldListGlobals listGlobals{.leftClick = globals.leftClick,
                                              .wheel = globals.wheel,
                                              .capture = globals.capture,
@@ -371,7 +371,7 @@ Core::Expected<void, std::string> StepTheMasterButtons(const GuildWindowStepCont
     Kernel::WorldRuntime& runtime = context.world.Runtime();
     GuildState& guild = runtime.guild;
     GuildWindowState& window = guild.window;
-    const Ui::OldWindowGlobals globals = Hud::OldWindowGlobalsOf(runtime);
+    const Ui::OldWindowGlobals globals = Ui::OldWindowGlobalsOf(runtime);
     const auto chosen = [&]() -> std::optional<GuildMemberSlot>
     {
         const auto at = Ui::SelectedInTheList(window.memberList, window.members.size());
@@ -507,7 +507,7 @@ Core::Expected<void, std::string> StepTheNoticeTab(const GuildWindowStepContext&
     GuildState& guild = runtime.guild;
     GuildWindowState& window = guild.window;
     StepTheGuildList(context, window.noticeList, window.notice);
-    const Ui::OldWindowGlobals globals = Hud::OldWindowGlobalsOf(runtime);
+    const Ui::OldWindowGlobals globals = Ui::OldWindowGlobalsOf(runtime);
     if (!Ui::ClickTheButton(window.tabButtons[GuildLeaveButton], globals, context.mouseX, context.mouseY))
         return {};
     const Kernel::ActorState& hero = context.world.Hero();
@@ -548,7 +548,7 @@ Core::Expected<void, std::string> StepTheUnionTab(const GuildWindowStepContext& 
         return Core::Unexpected(std::move(names).Error());
     if (names.Value().alliance.empty())
         return {};
-    const Ui::OldWindowGlobals globals = Hud::OldWindowGlobalsOf(runtime);
+    const Ui::OldWindowGlobals globals = Ui::OldWindowGlobalsOf(runtime);
     if (Ui::ClickTheButton(window.tabButtons[GuildUnionLeaveButton], globals, context.mouseX, context.mouseY))
     {
         if (names.Value().guild == names.Value().alliance)
@@ -811,7 +811,7 @@ Core::Expected<void, std::string> StepTheGuildPositions(Kernel::WorldState& worl
     Kernel::WorldRuntime& runtime = world.Runtime();
     GuildState& guild = runtime.guild;
     GuildPositionsState& positions = guild.positions;
-    const Ui::OldWindowGlobals globals = Hud::OldWindowGlobalsOf(runtime);
+    const Ui::OldWindowGlobals globals = Ui::OldWindowGlobalsOf(runtime);
     if (Ui::MouseInRect(mouseX, mouseY, positions.x, positions.y, PositionsMouseWidth, PositionsMouseHeight,
                         TopLeftRect))
         runtime.ui.mouseOnUi = 1;

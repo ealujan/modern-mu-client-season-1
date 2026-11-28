@@ -34,7 +34,7 @@
 #include "Session/SessionEventApplier.h"
 #include "Scenes/WinMainLoop.h"
 #include "Session/ModuleStates.h"
-#include "Session/WorldEntry.h"
+#include "Kernel/WorldEntryResources.h"
 #include "Sound/SoundRequests.h"
 #include "Kernel/WorldState.h"
 #include "Camera/GameCamera.h"
@@ -184,7 +184,7 @@ private:
     Session::CharacterDrawHooks m_characterDrawHooks{&m_states.monsters};
     Effects::ActorEffectHooks m_effectHooks;
     Chat::ChatMessages m_onScreenMessages;
-    Scenes::WorldEntryResources m_worldEntry;
+    Kernel::WorldEntryResources m_worldEntry;
     Scenes::SessionEventApplier m_eventApplier;
     std::unique_ptr<Online> m_online;
     Scenes::SceneContext m_context;

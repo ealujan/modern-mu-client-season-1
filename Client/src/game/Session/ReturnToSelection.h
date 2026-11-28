@@ -4,13 +4,17 @@
 
 #include <string>
 
+namespace Client::Kernel
+{
+struct WorldEntryResources;
+} // namespace Client::Kernel
+
 // La vuelta del juego a la selección: el F1 02 con 1 que llega cifrado, 0x4c2710 (0x4c3626..0x4c390f) y
 // 0x4c2480, en lo que MuRet tiene del mundo. Los paquetes que manda (el F3 00 y los dos C1 03 31) son
 // de la sesión, prestados al reset mediante WorldEntryResources. Contrato:
 // Client/docs/research/06-render-escenas-y-ui.md, "La vuelta a la selección", y Q-C211 a Q-C215 en 07-quirks-y-bugs.md.
 namespace Client::Scenes
 {
-struct WorldEntryResources;
 
 // En el orden del original, todo estático: suelta los objetos y los efectos del mapa sin el terreno
 // (0x6070a0), mata a los personajes de los 400 (0x510f70(−1)), deja la orden de la escena 4 (0x4c363f),
@@ -20,17 +24,17 @@ struct WorldEntryResources;
 // globales que MuRet no tiene (06, la tabla de "La vuelta a la selección"). Antes devuelve el ítem del
 // cursor (0x5be150); una dependencia ausente conserva el prefijo y devuelve su error. El terreno,
 // el pasto, el héroe publicado (0x743a170) y su lugar quedan.
-[[nodiscard]] Core::Expected<void, std::string> ApplyReturnToSelection(const WorldEntryResources& resources);
+[[nodiscard]] Core::Expected<void, std::string> ApplyReturnToSelection(const Kernel::WorldEntryResources& resources);
 
 // Las dos fases alrededor del F3 00: el sink aplica el prefijo y, después del envío, la terminación.
-[[nodiscard]] Core::Expected<void, std::string> PrepareReturnToSelection(const WorldEntryResources& resources);
-[[nodiscard]] Core::Expected<void, std::string> CompleteReturnToSelection(const WorldEntryResources& resources);
+[[nodiscard]] Core::Expected<void, std::string> PrepareReturnToSelection(const Kernel::WorldEntryResources& resources);
+[[nodiscard]] Core::Expected<void, std::string> CompleteReturnToSelection(const Kernel::WorldEntryResources& resources);
 
 // 0x4c275c..0x4c2779: con motivo 2 limpia sólo si la escena es el juego, incluso sin cifrado.
-[[nodiscard]] Core::Expected<void, std::string> PrepareReturnToServerList(const WorldEntryResources& resources);
+[[nodiscard]] Core::Expected<void, std::string> PrepareReturnToServerList(const Kernel::WorldEntryResources& resources);
 // 0x4c2ef3..0x4c2f51: después del cierre del GS, deja la orden de login y reinicia su estado.
-[[nodiscard]] Core::Expected<void, std::string> ApplyReturnToServerList(const WorldEntryResources& resources);
+[[nodiscard]] Core::Expected<void, std::string> ApplyReturnToServerList(const Kernel::WorldEntryResources& resources);
 
 // 0x4c2480, compartido con el cambio de servidor.
-[[nodiscard]] Core::Expected<void, std::string> ResetForTheSelection(const WorldEntryResources& resources);
+[[nodiscard]] Core::Expected<void, std::string> ResetForTheSelection(const Kernel::WorldEntryResources& resources);
 } // namespace Client::Scenes

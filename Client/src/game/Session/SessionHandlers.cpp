@@ -19,7 +19,7 @@
 #include "Session/Route.h"
 #include "Session/ServerSession.h"
 #include "Session/SessionContexts.h"
-#include "Session/WorldEntry.h"
+#include "Kernel/WorldEntryResources.h"
 #include "Session/WorldTransitions.h"
 
 #include <optional>
@@ -33,7 +33,7 @@ namespace
 {
 template <void (*Release)(Kernel::WorldState&)> void Released(App::ServerSession& session)
 {
-    const Scenes::WorldEntryResources* const world = session.RoutedWorld();
+    const Kernel::WorldEntryResources* const world = session.RoutedWorld();
     if (world == nullptr)
         return;
     Release(world->world);
@@ -43,21 +43,21 @@ template <void (*Release)(Kernel::WorldState&)> void Released(App::ServerSession
 
 Core::Expected<void, std::string> ReceiveTeleport(const Protocol::Movement::Teleport& teleport,
                                                   App::ServerSession& session,
-                                                  const Scenes::WorldEntryResources& resources)
+                                                  const Kernel::WorldEntryResources& resources)
 {
     SessionPublisher publisher(session);
     return Scenes::ApplyTeleport(teleport, session.PlayerIndex(), WithTheSession(resources, session), publisher);
 }
 
 Core::Expected<void, std::string> ReceiveRegen(const Protocol::Movement::Regen& regen, App::ServerSession& session,
-                                               const Scenes::WorldEntryResources& resources)
+                                               const Kernel::WorldEntryResources& resources)
 {
     return Scenes::ApplyRegen(regen, session.PlayerIndex(), WithTheSession(resources, session));
 }
 
 Core::Expected<void, std::string> ReceiveTradeRequest(const Protocol::Social::TradeRequest& request,
                                                       App::ServerSession& session,
-                                                      const Scenes::WorldEntryResources& resources)
+                                                      const Kernel::WorldEntryResources& resources)
 {
     auto reply = Social::ApplyTradeRequest(request, resources);
     if (!reply.HasValue())
@@ -69,7 +69,7 @@ Core::Expected<void, std::string> ReceiveTradeRequest(const Protocol::Social::Tr
 
 Core::Expected<void, std::string> ReceiveEventPacket(const Protocol::Events::EventPacket& packet,
                                                      App::ServerSession& session,
-                                                     const Scenes::WorldEntryResources& resources)
+                                                     const Kernel::WorldEntryResources& resources)
 {
     const Items::InventoryServices inventory = Items::InventoryServicesOf(resources);
     auto applied = Events::ApplyEventPacket(packet, EventContextOf(resources, session, inventory));
@@ -117,7 +117,7 @@ void StatFruitWhenShort::Unreadable(App::ServerSession& session, const Network::
 
 Core::Expected<void, std::string> ReceiveShopItemList(const Protocol::PersonalShop::ShopItemList& list,
                                                       App::ServerSession& session,
-                                                      const Scenes::WorldEntryResources& resources)
+                                                      const Kernel::WorldEntryResources& resources)
 {
     return PersonalShop::ApplyShopItemList(list, WithTheSession(resources, session),
                                            [&session](Protocol::Outgoing outgoing)

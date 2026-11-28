@@ -48,7 +48,7 @@
 #include "Kernel/WorldRuntime.h"
 #include "Kernel/WorldState.h"
 #include "Session/ModuleStates.h"
-#include "Session/WorldEntry.h"
+#include "Kernel/WorldEntryResources.h"
 #include "Protocol/Outgoing.h"
 #include "Models/TextureMetadata.h"
 #include "Models/ModelId.h"
@@ -285,7 +285,7 @@ struct Harness
                      Client::FrontEnd::SelectionState* selectionState = nullptr,
                      Client::Kernel::WorldState* worldState = nullptr,
                      Client::Models::ClothWorld* sharedCloth = nullptr, bool withItemTable = true,
-                     const Client::Scenes::WorldEntryResources* worldEntry = nullptr)
+                     const Client::Kernel::WorldEntryResources* worldEntry = nullptr)
         : log(sink, Client::Core::LogLevel::Debug), models(withWings), selection(selectionState),
           sharedRandom(sharedCloth)
     {
@@ -1300,7 +1300,7 @@ TEST(CharacterSelectSceneTest, TheFirstStepClosesEitherSiegeWeaponBetweenInvento
         Client::Camera::GameCameraInput cameraInput;
         Client::Tests::RecordingSink sink;
         Client::Core::Log log(sink, Client::Core::LogLevel::Debug);
-        Client::Scenes::WorldEntryResources resources{.world = *world,
+        Client::Kernel::WorldEntryResources resources{.world = *world,
                                                       .selection = selection,
                                                       .dataRoot = {},
                                                       .cloth = cloth,

@@ -20,7 +20,7 @@
 #include "Session/ServerSession.h"
 #include "Session/SessionPacketSender.h"
 #include "Session/ViewportHooks.h"
-#include "Session/WorldEntry.h"
+#include "Kernel/WorldEntryResources.h"
 #include "Weather/LeafWeather.h"
 
 #include <algorithm>
@@ -82,7 +82,7 @@ template <Ignored Warning, auto Answer> struct AnsweredInClear
     {
         if (packet.WasDecrypted())
             return false;
-        const Scenes::WorldEntryResources* const world = session.RoutedWorld();
+        const Kernel::WorldEntryResources* const world = session.RoutedWorld();
         if (world == nullptr)
             return true;
         session.ReportInClear(Warning.View(), Answer(world->cloth.random));
@@ -112,9 +112,9 @@ namespace Detail
 template <typename Part> struct RoutedPart;
 
 // The whole bag, until AR4 splits it into the modules' states.
-template <> struct RoutedPart<const Scenes::WorldEntryResources&>
+template <> struct RoutedPart<const Kernel::WorldEntryResources&>
 {
-    static const Scenes::WorldEntryResources& Of(const Scenes::WorldEntryResources& world, App::ServerSession&)
+    static const Kernel::WorldEntryResources& Of(const Kernel::WorldEntryResources& world, App::ServerSession&)
     {
         return world;
     }
@@ -122,7 +122,7 @@ template <> struct RoutedPart<const Scenes::WorldEntryResources&>
 
 template <> struct RoutedPart<Kernel::WorldState&>
 {
-    static Kernel::WorldState& Of(const Scenes::WorldEntryResources& world, App::ServerSession&)
+    static Kernel::WorldState& Of(const Kernel::WorldEntryResources& world, App::ServerSession&)
     {
         return world.world;
     }
@@ -130,7 +130,7 @@ template <> struct RoutedPart<Kernel::WorldState&>
 
 template <> struct RoutedPart<Core::Log&>
 {
-    static Core::Log& Of(const Scenes::WorldEntryResources& world, App::ServerSession&)
+    static Core::Log& Of(const Kernel::WorldEntryResources& world, App::ServerSession&)
     {
         return world.log;
     }
@@ -138,7 +138,7 @@ template <> struct RoutedPart<Core::Log&>
 
 template <> struct RoutedPart<Crt::CrtRandom&>
 {
-    static Crt::CrtRandom& Of(const Scenes::WorldEntryResources& world, App::ServerSession&)
+    static Crt::CrtRandom& Of(const Kernel::WorldEntryResources& world, App::ServerSession&)
     {
         return world.cloth.random;
     }
@@ -146,7 +146,7 @@ template <> struct RoutedPart<Crt::CrtRandom&>
 
 template <> struct RoutedPart<const Tables::TextTable*>
 {
-    static const Tables::TextTable* Of(const Scenes::WorldEntryResources& world, App::ServerSession&)
+    static const Tables::TextTable* Of(const Kernel::WorldEntryResources& world, App::ServerSession&)
     {
         return world.texts;
     }
@@ -154,7 +154,7 @@ template <> struct RoutedPart<const Tables::TextTable*>
 
 template <> struct RoutedPart<Weather::LeafWeather&>
 {
-    static Weather::LeafWeather& Of(const Scenes::WorldEntryResources& world, App::ServerSession&)
+    static Weather::LeafWeather& Of(const Kernel::WorldEntryResources& world, App::ServerSession&)
     {
         return world.world.Runtime().leafWeather;
     }
@@ -162,7 +162,7 @@ template <> struct RoutedPart<Weather::LeafWeather&>
 
 template <> struct RoutedPart<Kernel::PlayerKey>
 {
-    static Kernel::PlayerKey Of(const Scenes::WorldEntryResources&, const App::ServerSession& session)
+    static Kernel::PlayerKey Of(const Kernel::WorldEntryResources&, const App::ServerSession& session)
     {
         return Kernel::PlayerKey{session.PlayerIndex()};
     }
@@ -171,42 +171,42 @@ template <> struct RoutedPart<Kernel::PlayerKey>
 // The chat's context, with the session's chosen character, chat rooms and GameServer for the guild's window.
 template <> struct RoutedPart<const Chat::ChatReceiveContext&>
 {
-    static Chat::ChatReceiveContext Of(const Scenes::WorldEntryResources& world, App::ServerSession& session);
+    static Chat::ChatReceiveContext Of(const Kernel::WorldEntryResources& world, App::ServerSession& session);
 };
 
 // The guild's context, with the session's player and GameServer.
 template <> struct RoutedPart<const Guild::GuildReceiveContext&>
 {
-    static Guild::GuildReceiveContext Of(const Scenes::WorldEntryResources& world, App::ServerSession& session);
+    static Guild::GuildReceiveContext Of(const Kernel::WorldEntryResources& world, App::ServerSession& session);
 };
 
 // The castle's context, with the session's GameServer.
 template <> struct RoutedPart<const CastleSiege::CastleReceiveContext&>
 {
-    static CastleSiege::CastleReceiveContext Of(const Scenes::WorldEntryResources& world, App::ServerSession& session);
+    static CastleSiege::CastleReceiveContext Of(const Kernel::WorldEntryResources& world, App::ServerSession& session);
 };
 
 template <> struct RoutedPart<const Combat::ActorCombatContext&>
 {
-    static Combat::ActorCombatContext Of(const Scenes::WorldEntryResources& world, App::ServerSession&);
+    static Combat::ActorCombatContext Of(const Kernel::WorldEntryResources& world, App::ServerSession&);
 };
 
 // The C1 18 through the session's GameServer (App::ServerSession::SendAction).
 template <> struct RoutedPart<const Actors::ActionSender&>
 {
-    static Actors::ActionSender Of(const Scenes::WorldEntryResources&, App::ServerSession& session);
+    static Actors::ActionSender Of(const Kernel::WorldEntryResources&, App::ServerSession& session);
 };
 
 // A world packet through the session's GameServer (App::ServerSession::SendGamePacket).
 template <> struct RoutedPart<const Social::GamePacketSender&>
 {
-    static Social::GamePacketSender Of(const Scenes::WorldEntryResources&, App::ServerSession& session);
+    static Social::GamePacketSender Of(const Kernel::WorldEntryResources&, App::ServerSession& session);
 };
 
 // The kernel's port over the session's GameServer.
 template <> struct RoutedPart<const Kernel::IPacketSender&>
 {
-    static SessionPacketSender Of(const Scenes::WorldEntryResources&, App::ServerSession& session)
+    static SessionPacketSender Of(const Kernel::WorldEntryResources&, App::ServerSession& session)
     {
         return SessionPacketSender(session);
     }
@@ -215,7 +215,7 @@ template <> struct RoutedPart<const Kernel::IPacketSender&>
 // The viewport's slots over the world (Session/ViewportHooks.h).
 template <> struct RoutedPart<const Actors::IViewportHooks&>
 {
-    static ViewportHooks Of(const Scenes::WorldEntryResources& world, App::ServerSession&)
+    static ViewportHooks Of(const Kernel::WorldEntryResources& world, App::ServerSession&)
     {
         return ViewportHooks(world);
     }
@@ -223,7 +223,7 @@ template <> struct RoutedPart<const Actors::IViewportHooks&>
 
 template <> struct RoutedPart<const Actors::IViewportLeaveHooks&>
 {
-    static ViewportLeaveHooks Of(const Scenes::WorldEntryResources& world, App::ServerSession&)
+    static ViewportLeaveHooks Of(const Kernel::WorldEntryResources& world, App::ServerSession&)
     {
         return ViewportLeaveHooks(world.world);
     }
@@ -232,7 +232,7 @@ template <> struct RoutedPart<const Actors::IViewportLeaveHooks&>
 // Only the session's own handlers name it.
 template <> struct RoutedPart<App::ServerSession&>
 {
-    static App::ServerSession& Of(const Scenes::WorldEntryResources&, App::ServerSession& session)
+    static App::ServerSession& Of(const Kernel::WorldEntryResources&, App::ServerSession& session)
     {
         return session;
     }
@@ -247,7 +247,7 @@ struct RoutedHandler<Result (*)(const Received&, Parts...)>
                   "a routed handler returns nothing or Core::Expected<void, std::string>");
 
     template <auto Handle>
-    static Core::Expected<void, std::string> Call(const Received& received, const Scenes::WorldEntryResources& world,
+    static Core::Expected<void, std::string> Call(const Received& received, const Kernel::WorldEntryResources& world,
                                                   App::ServerSession& session)
     {
         if constexpr (std::is_void_v<Result>)
@@ -267,7 +267,7 @@ struct RoutedHandler<Result (*)(const Received&, Parts...)>
 // session whose sink applies nothing), nothing.
 template <auto Handle, typename Received> void Deliver(App::ServerSession& session, const Received& received)
 {
-    const Scenes::WorldEntryResources* const world = session.RoutedWorld();
+    const Kernel::WorldEntryResources* const world = session.RoutedWorld();
     if (world == nullptr)
         return;
     session.FinishRoutedReception(

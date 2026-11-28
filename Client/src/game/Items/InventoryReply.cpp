@@ -9,7 +9,7 @@
 #include "Kernel/OwnCharacterRecord.h"
 #include "Kernel/OwnInventory.h"
 #include "Items/OwnItemPlacement.h"
-#include "Session/WorldEntry.h"
+#include "Kernel/WorldEntryResources.h"
 #include "Kernel/WorldRuntime.h"
 #include "Kernel/WorldState.h"
 
@@ -19,7 +19,7 @@
 
 namespace Client::Items
 {
-void ClearForInventoryReply(const Scenes::WorldEntryResources& resources)
+void ClearForInventoryReply(const Kernel::WorldEntryResources& resources)
 {
     Kernel::WorldState& world = resources.world;
     {
@@ -33,7 +33,7 @@ void ClearForInventoryReply(const Scenes::WorldEntryResources& resources)
 }
 
 Core::Expected<InventoryReplyResult, std::string> ApplyInventory(const Protocol::Items::InventoryList& list,
-                                                                 const Scenes::WorldEntryResources& resources)
+                                                                 const Kernel::WorldEntryResources& resources)
 {
     ClearForInventoryReply(resources);
     // 0x4c5e4f..0x4c5e61: 0x443d40 turns off the live entries of 0x7d335d0's table whose rider (+0x108) is the

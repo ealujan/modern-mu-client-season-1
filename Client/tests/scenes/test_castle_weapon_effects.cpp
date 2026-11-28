@@ -16,7 +16,7 @@
 #include "CastleSiege/CastleBattleReceive.h"
 #include "CastleSiege/CastleSiegeReceive.h"
 #include "FrontEnd/SelectionState.h"
-#include "Session/WorldEntry.h"
+#include "Kernel/WorldEntryResources.h"
 #include "Kernel/WorldRuntime.h"
 #include "Kernel/WorldState.h"
 #include "Camera/GameCamera.h"
@@ -67,7 +67,7 @@ protected:
     WeaponModels models;
     Client::Tests::RecordingSink sink;
     Client::Core::Log log{sink, Client::Core::LogLevel::Debug};
-    Client::Scenes::WorldEntryResources Resources()
+    Client::Kernel::WorldEntryResources Resources()
     {
         return {.world = *world,
                 .selection = selection,

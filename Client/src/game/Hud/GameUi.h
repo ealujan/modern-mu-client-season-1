@@ -49,16 +49,6 @@ struct WorldRuntime;
 
 namespace Client::Hud
 {
-// 0x553520 for the old windows' keys: the same latch in the step and when handling messages during the draw.
-[[nodiscard]] bool OldWindowKeyEdge(Ui::GameUiState& ui, const Input::InputState& input, std::uint8_t virtualKey);
-
-// 0x6578e0: chat/guild/panel fields and GetFocus other than the game window.
-[[nodiscard]] bool GameTextInputBusy(const Kernel::WorldRuntime& runtime);
-
-// The old windows' globals over the game's: the mouse's, the UI's, the keyboard focus (the chat input's) and the last
-// sound.
-[[nodiscard]] Ui::OldWindowGlobals OldWindowGlobalsOf(Kernel::WorldRuntime& runtime);
-
 // What the old windows' step reads from the game, besides the mouse, the keys, the texts and the wire: the arrows
 // (GetAsyncKeyState, 0x47b0f0), the whisper (0x4694c0), the bad words (0x622b40 with 0), the hero's name, the saved
 // letter (0x4dcb70 from 0x4a11b0), the portrait character (Messenger/LetterPortrait) and 0x78abaac. Used by the UI

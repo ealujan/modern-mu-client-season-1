@@ -1,0 +1,108 @@
+#include "Audio/SoundId.h"
+#include "Chat/ChatInput.h"
+#include "Kernel/MouseState.h"
+#include "Kernel/WorldRuntime.h"
+#include "Kernel/WorldState.h"
+#include "Ui/GameUiState.h"
+#include "Ui/OldWindowRuntime.h"
+#include "Ui/OldWindows.h"
+#include "Ui/PanelDialog.h"
+#include "Ui/PanelRegistry.h"
+
+#include <gtest/gtest.h>
+
+#include <memory>
+#include <optional>
+
+// Client::Ui::GameTextInputBusy (0x6578e0) and Client::Ui::OldWindowGlobalsOf: what the old windows read from the
+// game's runtime.
+namespace
+{
+using Client::Ui::ChatFocus;
+
+class OldWindowRuntimeTest : public ::testing::Test
+{
+protected:
+    Client::Kernel::WorldRuntime& Runtime()
+    {
+        return m_world->Runtime();
+    }
+
+private:
+    std::unique_ptr<Client::Kernel::WorldState> m_world = std::make_unique<Client::Kernel::WorldState>();
+};
+
+TEST_F(OldWindowRuntimeTest, NoTextFieldIsBusyAtFirst)
+{
+    EXPECT_FALSE(Client::Ui::GameTextInputBusy(Runtime()));
+}
+
+TEST_F(OldWindowRuntimeTest, TheOpenChatIsBusy)
+{
+    Runtime().ui.chatOpen = true;
+
+    EXPECT_TRUE(Client::Ui::GameTextInputBusy(Runtime()));
+}
+
+TEST_F(OldWindowRuntimeTest, AFocusOtherThanTheGameIsBusy)
+{
+    Runtime().chatInput.focus = ChatFocus::OldWindow;
+
+    EXPECT_TRUE(Client::Ui::GameTextInputBusy(Runtime()));
+}
+
+TEST_F(OldWindowRuntimeTest, TheDialogsFieldIsBusy)
+{
+    Runtime().chatInput.dialogFieldOn = true;
+
+    EXPECT_TRUE(Client::Ui::GameTextInputBusy(Runtime()));
+}
+
+// The panels' dialog is busy only open and with its text field.
+TEST_F(OldWindowRuntimeTest, ThePanelDialogIsBusyOnlyOpenWithItsTextField)
+{
+    Client::Ui::PanelDialogState& dialog = Runtime().panels.delegated.panelDialog;
+    dialog.flags = Client::Ui::PanelDialogTextField;
+    EXPECT_FALSE(Client::Ui::GameTextInputBusy(Runtime()));
+
+    dialog.opened = 1;
+    EXPECT_TRUE(Client::Ui::GameTextInputBusy(Runtime()));
+
+    dialog.flags = 0;
+    EXPECT_FALSE(Client::Ui::GameTextInputBusy(Runtime()));
+}
+
+TEST_F(OldWindowRuntimeTest, TheGlobalsAreTheRuntimes)
+{
+    Client::Kernel::WorldRuntime& runtime = Runtime();
+    const Client::Ui::OldWindowGlobals globals = Client::Ui::OldWindowGlobalsOf(runtime);
+
+    EXPECT_EQ(&globals.leftHeld, &runtime.mouse.leftHeld);
+    EXPECT_EQ(&globals.leftClick, &runtime.mouse.pendingClick);
+    EXPECT_EQ(&globals.releasedClick, &runtime.mouse.releasedClick);
+    EXPECT_EQ(&globals.mouseOnUi, &runtime.ui.mouseOnUi);
+    EXPECT_EQ(&globals.hovered, &runtime.ui.hovered);
+    EXPECT_EQ(&globals.capture, &runtime.ui.capture);
+    EXPECT_EQ(&globals.pressedButton, &runtime.ui.pressedButton);
+    EXPECT_EQ(&globals.keyboardFocus, &runtime.chatInput.focus);
+    EXPECT_EQ(&globals.sound, &runtime.lastSoundId);
+    EXPECT_EQ(&globals.focusedList, &runtime.ui.focusedList);
+    EXPECT_EQ(&globals.wheel, &runtime.ui.wheel);
+    EXPECT_EQ(&globals.rightClick, &runtime.ui.rightClick);
+    EXPECT_EQ(&globals.doubleClick, &runtime.ui.doubleClick);
+    EXPECT_EQ(globals.mouseUpdateTime, &runtime.mouse.updateTime);
+    EXPECT_EQ(globals.mouseUpdateTimeMax, &runtime.mouse.updateTimeMax);
+}
+
+// A sound the windows ask for is the game's request, which keeps it as the last one.
+TEST_F(OldWindowRuntimeTest, AWindowsSoundGoesToTheGame)
+{
+    Client::Kernel::WorldRuntime& runtime = Runtime();
+    const Client::Ui::OldWindowGlobals globals = Client::Ui::OldWindowGlobalsOf(runtime);
+    constexpr Client::Audio::SoundId Click{0x19};
+
+    globals.soundRequest(Click);
+
+    EXPECT_EQ(runtime.lastSoundId, std::optional<Client::Audio::SoundId>(Click));
+}
+} // namespace

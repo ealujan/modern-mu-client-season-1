@@ -1,8 +1,11 @@
 #pragma once
 
 #include "Social/SocialState.h"
+#include "Ui/Widget.h"
 
+#include <array>
 #include <cstddef>
+#include <cstdint>
 #include <span>
 
 // The party members in the viewport (CL9 milestone 7, phase 2): the +0x1c and +0x20 of each slot of 0x77f3cd0,
@@ -20,10 +23,10 @@ struct ActorState;
 struct WorldRuntime;
 } // namespace Client::Kernel
 
-namespace Client::Hud
+namespace Client::Crt
 {
-struct FramePickingContext;
-} // namespace Client::Hud
+class CrtRandom;
+} // namespace Client::Crt
 
 namespace Client::Party
 {
@@ -52,11 +55,24 @@ void MarkTheMissingMembers(Kernel::WorldState& world);
 // above 0 and not dying (+0x389), each with MatchThePartyMembers; then MarkTheMissingMembers. No rand().
 void FindThePartyInTheViewport(Kernel::WorldState& world);
 
+// What the right-hand list reads from the frame's picking (0x59ec80).
+struct PartyListPick
+{
+    Kernel::WorldState& world;
+    // The frame's rand(): the real one in a frame of the original, the copy in a projected one.
+    Crt::CrtRandom& random;
+    std::uint8_t& ownRecordDepth;
+    // 0x6c8e28, 0x6c8e2c, 0x6c8e30, 0x6c8e34 and 0x6c8e38.
+    std::array<std::int32_t, 5>& targets;
+    // 0x7d3682c and 0x7d36828, in 640 × 480.
+    Ui::Point mouse{};
+};
+
 // 0x5e4140, from 0x59f48d: with the party closed (IsOpen(4)), the world's right-hand list. The world's width
 // (0x5bb8d0, with its queries) minus 50 is its x and each row is 19 high from y 5. A slot with a character (+0x1c at 0
 // or more) takes its row and, with the Dark Wizard or the Elf (+0x1d4 & 7 at 0 or 2), opens the own record to read its
 // slot's skill (+0x425; the close spends 0x40b4d0's 3848 rand() if it leaves the count at 0): with 0xf, 0x10 or 0x1a
 // to 0x1c and the mouse in [x − 3, x + 50] × [y, y + 19], the chosen one (0x6c8e30) is that character and it returns
 // true. One at −1 also takes its row; −2 and −3 do not. All end at −2. The last one that hits wins.
-[[nodiscard]] bool PickFromThePartyList(const Hud::FramePickingContext& context, Ui::PanelRegistry& panels);
+[[nodiscard]] bool PickFromThePartyList(const PartyListPick& context, Ui::PanelRegistry& panels);
 } // namespace Client::Party
