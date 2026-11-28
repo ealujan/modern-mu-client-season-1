@@ -33,6 +33,7 @@
 #include "FrontEnd/SelectionState.h"
 #include "Movement/GameMovement.h"
 #include "Session/HeroMovementHooks.h"
+#include "Session/ViewportHooks.h"
 #include "Hud/GameUi.h"
 #include "Kernel/WorldEntryResources.h"
 #include "Kernel/WorldRuntime.h"
@@ -281,7 +282,8 @@ protected:
 
     [[nodiscard]] Client::Core::Expected<void, std::string> Objects(std::span<const ObjectRecordBytes> records)
     {
-        return Client::Monsters::ApplyViewportObjects(ReadObjects(records), game->Resources());
+        return Client::Monsters::ApplyViewportObjects(ReadObjects(records), game->Resources(),
+                                                      Client::Session::ViewportHooks(game->Resources()));
     }
 
     std::unique_ptr<Game> game;

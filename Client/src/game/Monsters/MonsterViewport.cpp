@@ -1,5 +1,4 @@
 #include "Monsters/MonsterViewport.h"
-#include "Pets/HelperTable.h"
 
 #include "Actors/ActionReply.h"
 #include "Core/Expected.h"
@@ -360,7 +359,8 @@ void TurnAtRandom(Kernel::ActorState& actor, Crt::CrtRandom& random)
 
 // 0x4e0c1d..0x4e0e52
 Core::Expected<void, std::string> ApplyObjectPlayer(const Protocol::Actors::ObjectRecord& record,
-                                                    const Kernel::WorldEntryResources& resources)
+                                                    const Kernel::WorldEntryResources& resources,
+                                                    const Actors::IHelperHooks& helpers)
 {
     Kernel::WorldState& world = resources.world;
     Kernel::WorldRuntime& runtime = world.Runtime();
@@ -389,8 +389,8 @@ Core::Expected<void, std::string> ApplyObjectPlayer(const Protocol::Actors::Obje
     Actors::WriteTheCells(actor, record.x, record.y, random);
     TurnAtRandom(actor, random);
     // 0x4e0e16..0x4e0e1f: 0x5139f0 with the slot from 0x5110d0 and the equipment at +7.
-    if (auto set = Actors::ApplyCharacterSet(Kernel::ActorWithKey(world, record.key), record.equipment, resources,
-                                             Pets::TableHelpers(world, &resources.cloth.random));
+    if (auto set =
+            Actors::ApplyCharacterSet(Kernel::ActorWithKey(world, record.key), record.equipment, resources, helpers);
         !set.HasValue())
         return set;
     // 0x4e0e24..0x4e0e52: "   " (0x6c8648).
@@ -504,7 +504,8 @@ Core::Expected<void, std::string> ApplySummons(const Protocol::Actors::Summons& 
 }
 
 Core::Expected<void, std::string> ApplyViewportObjects(const Protocol::Actors::Objects& objects,
-                                                       const Kernel::WorldEntryResources& resources)
+                                                       const Kernel::WorldEntryResources& resources,
+                                                       const Actors::IHelperHooks& helpers)
 {
     constexpr std::uint8_t PlayerKind = 1;
     constexpr std::uint8_t FirstMonsterKind = 2;
@@ -513,7 +514,7 @@ Core::Expected<void, std::string> ApplyViewportObjects(const Protocol::Actors::O
     {
         Core::Expected<void, std::string> applied{};
         if (record.kind == PlayerKind)
-            applied = ApplyObjectPlayer(record, resources);
+            applied = ApplyObjectPlayer(record, resources, helpers);
         else if (record.kind >= FirstMonsterKind && record.kind <= LastMonsterKind)
             applied = ApplyObjectMonster(record, resources);
         if (!applied.HasValue())

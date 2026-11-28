@@ -18,6 +18,11 @@ struct ActorState;
 struct WorldEntryResources;
 } // namespace Client::Kernel
 
+namespace Client::Actors
+{
+class IHelperHooks;
+} // namespace Client::Actors
+
 // The monsters and NPCs entering the viewport: the 0x13, the 0x1F and the 0x68 over CreateMonster (0x5141e0). Contract:
 // Client/docs/research/06-render-escenas-y-ui.md, "Los monstruos y los NPC en el viewport". *Static*. What MuRet lacks
 // cuts with an error and its address, after what the original does before it.
@@ -57,5 +62,6 @@ ApplyViewportMonsters(const Protocol::Actors::Monsters& monsters, const Kernel::
 // +1 and +2, the states, the cell, +0x39a/+0x39b, +0x428 and the angle, and the Castle Siege 0x115 as in the 13; with
 // any other, nothing.
 [[nodiscard]] GAME_API Core::Expected<void, std::string>
-ApplyViewportObjects(const Protocol::Actors::Objects& objects, const Kernel::WorldEntryResources& resources);
+ApplyViewportObjects(const Protocol::Actors::Objects& objects, const Kernel::WorldEntryResources& resources,
+                     const Actors::IHelperHooks& helpers);
 } // namespace Client::Monsters

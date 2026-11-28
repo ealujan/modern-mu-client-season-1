@@ -192,15 +192,46 @@ class CheckLayersTest(unittest.TestCase):
                          module('game/B', 9, 'B/**', may_use='*layer<10')]
         self.assertEqual(self.declared(), [['game/A', 'game/B']])
 
-    def test_declared_cycle_does_not_fail_the_check(self):
+    def test_declared_cycle_fails_the_check(self):
         self.modules += [module('game/A', 9, 'A/**', may_use='*layer<9;game/B'),
                          module('game/B', 9, 'B/**', may_use='*layer<9;game/A')]
-        self.source('A/x.h')
+        self.source('A/x.h', 'B/y.h')
+        self.source('B/y.h')
+        code, output = self.run_check()
+        self.assertEqual(code, 1)
+        self.assertIn('declared cycle of 2 modules: game/A, game/B\n', output)
+        self.assertNotIn('\ncycle of', '\n' + output)
+
+    def test_write_baseline_refuses_a_declared_cycle(self):
+        self.modules += [module('game/A', 9, 'A/**', may_use='*layer<9;game/B'),
+                         module('game/B', 9, 'B/**', may_use='*layer<9;game/A')]
+        self.source('A/x.h', 'B/y.h', 'Scenes/s.h')
+        self.source('B/y.h', 'A/x.h')
+        self.source('Scenes/s.h')
+        code, output = self.run_check('--write-baseline')
+        self.assertEqual(code, 1)
+        self.assertIn('declared cycle of 2 modules: game/A, game/B\n', output)
+        self.assertNotIn('A/x.h', (self.dir / 'baseline.tsv').read_text(encoding='utf-8'))
+
+    def test_unused_may_use_is_printed_and_passes(self):
+        self.modules += [module('game/A', 9, 'A/**', may_use='*layer<9;game/B'),
+                         module('game/B', 9, 'B/**')]
+        self.source('A/x.h', 'Core/c.h')
+        self.source('B/y.h')
+        self.source('Core/c.h')
+        code, output = self.run_check()
+        self.assertEqual(code, 0)
+        self.assertIn('unused may_use: game/A -> game/B\n', output)
+        self.assertNotIn('*layer', output)
+
+    def test_used_may_use_is_not_printed(self):
+        self.modules += [module('game/A', 9, 'A/**', may_use='*layer<9;game/B'),
+                         module('game/B', 9, 'B/**')]
+        self.source('A/x.h', 'B/y.h')
         self.source('B/y.h')
         code, output = self.run_check()
         self.assertEqual(code, 0)
-        self.assertIn('declared cycle of 2 modules: game/A, game/B\n', output)
-        self.assertNotIn('\ncycle of', '\n' + output)
+        self.assertNotIn('unused may_use', output)
 
     def test_unmapped_file_fails(self):
         self.source('Stray/z.cpp')

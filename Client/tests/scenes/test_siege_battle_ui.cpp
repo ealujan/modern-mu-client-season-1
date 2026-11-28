@@ -20,6 +20,7 @@
 #include "Ui/PanelRegistry.h"
 #include "Ui/HudPrimitives.h"
 #include "CastleSiege/SiegePanelState.h"
+#include "Tooltips/SkillTooltip.h"
 
 #include "support/Bytes.h"
 #include "support/RecordingTextDrawer.h"
@@ -76,6 +77,25 @@ public:
     void Log(std::string_view) override {}
     std::vector<Outgoing> packets{};
 };
+
+struct LentTooltip
+{
+    std::int32_t x = 0;
+    std::int32_t y = 0;
+    std::int32_t slot = 0;
+    std::int32_t skill = 0;
+    std::uint32_t random = 0;
+    std::size_t vertices = 0;
+};
+
+std::vector<LentTooltip> lentTooltips{};
+
+Expected<void, std::string> RecordTheTooltip(GameHudContext& context, std::int32_t x, std::int32_t y, std::int32_t slot,
+                                             std::int32_t skill)
+{
+    lentTooltips.push_back({x, y, slot, skill, context.random.State(), context.sprites.Vertices().size()});
+    return {};
+}
 
 class SiegeUiTest : public testing::Test
 {
@@ -344,7 +364,7 @@ TEST_F(SiegeUiTest, WarAloneDoesNotReadTheSkillTableOrChangeTheWheel)
     ASSERT_TRUE(Client::CastleSiege::StepTheBattleSkillChoice(step).HasValue());
     auto draw = DrawContext();
     draw.skills = nullptr;
-    ASSERT_TRUE(Client::CastleSiege::DrawTheBattleSkill(draw).HasValue());
+    ASSERT_TRUE(Client::CastleSiege::DrawTheBattleSkill(draw, Client::Tooltips::DrawTheSkillTooltip).HasValue());
     EXPECT_EQ(runtime.ui.wheel, 120);
     EXPECT_EQ(random.State(), before);
     EXPECT_TRUE(sprites.Vertices().empty());
@@ -397,15 +417,54 @@ TEST_F(SiegeUiTest, TheSkillDrawConsumesSixtyRandomsAndResetsThePressedArrowOnly
     runtime.castleSiege.siegeBattleUi.skillPressed = 1;
     auto context = DrawContext(true);
     const CrtRandom expected = After(random, 60);
-    ASSERT_TRUE(Client::CastleSiege::DrawTheBattleSkill(context).HasValue());
+    ASSERT_TRUE(Client::CastleSiege::DrawTheBattleSkill(context, Client::Tooltips::DrawTheSkillTooltip).HasValue());
     EXPECT_EQ(random.State(), expected.State());
     EXPECT_EQ(runtime.castleSiege.siegeBattleUi.skillPressed, 1);
     ASSERT_FALSE(sprites.Commands().empty());
     EXPECT_EQ(sprites.Commands()[0].texture->value, 0x65f);
     EXPECT_EQ(sprites.Vertices()[0].color.green, 0.0f);
     auto actual = DrawContext();
-    ASSERT_TRUE(Client::CastleSiege::DrawTheBattleSkill(actual).HasValue());
+    ASSERT_TRUE(Client::CastleSiege::DrawTheBattleSkill(actual, Client::Tooltips::DrawTheSkillTooltip).HasValue());
     EXPECT_EQ(runtime.castleSiege.siegeBattleUi.skillPressed, 0);
+}
+
+TEST_F(SiegeUiTest, TheSkillIconUnderTheCursorDrawsTheSkillTooltipAfterTheSlotLookup)
+{
+    BattleRole();
+    Cost(10);
+    world->OwnCharacter().SetSkillAt(7, 0x46);
+    world->Hero().byte372 = 10;
+    auto context = DrawContext();
+    context.mouse = {30, 10};
+    const CrtRandom expected = After(random, 7936);
+    const auto drawn = Client::CastleSiege::DrawTheBattleSkill(context, Client::Tooltips::DrawTheSkillTooltip);
+    ASSERT_FALSE(drawn.HasValue());
+    EXPECT_EQ(drawn.Error(), "0x5b956a: sin el texto 170 de Text.bmd");
+    EXPECT_EQ(random.State(), expected.State());
+    EXPECT_EQ(sprites.Vertices().size(), 48U);
+}
+
+TEST_F(SiegeUiTest, TheSkillTooltipGetsItsPlaceTheSlotAndTheSkillAfterTheSlotLookupOnlyUnderTheCursor)
+{
+    BattleRole();
+    Cost(10);
+    world->OwnCharacter().SetSkillAt(7, 0x46);
+    world->Hero().byte372 = 10;
+    lentTooltips.clear();
+    auto away = DrawContext();
+    ASSERT_TRUE(Client::CastleSiege::DrawTheBattleSkill(away, RecordTheTooltip).HasValue());
+    EXPECT_TRUE(lentTooltips.empty());
+    auto context = DrawContext();
+    context.mouse = {30, 5};
+    const CrtRandom expected = After(random, 60 + 3848);
+    ASSERT_TRUE(Client::CastleSiege::DrawTheBattleSkill(context, RecordTheTooltip).HasValue());
+    ASSERT_EQ(lentTooltips.size(), 1U);
+    EXPECT_EQ(lentTooltips[0].x, 55);
+    EXPECT_EQ(lentTooltips[0].y, 69);
+    EXPECT_EQ(lentTooltips[0].slot, 7);
+    EXPECT_EQ(lentTooltips[0].skill, 0x46);
+    EXPECT_EQ(lentTooltips[0].random, expected.State());
+    EXPECT_EQ(lentTooltips[0].vertices, 48U);
 }
 
 TEST_F(SiegeUiTest, TheClockUsesOneMinuteBorrowAndTheOriginalTickWrap)

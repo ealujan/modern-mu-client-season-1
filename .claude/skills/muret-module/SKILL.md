@@ -78,6 +78,12 @@ python3 -I Client/tools/architecture/check_layers.py --src Client/src --modules 
 - **A new include reaches a module of the same layer:** if the use is one-way and makes sense, add the module to the
   includer's `may_use` in `modules.tsv` and say why in the PR. If the other module already includes this one, that is a
   cycle: move what both share down to `Kernel` or merge them (spec, criterion 6).
+- **A declared cycle:** two modules may use each other through `may_use`, by name or by layer bound, and the check
+  fails whether an include uses it yet or not. The new entry goes against the order of layer 9
+  ([AR4.6 plan](../../../docs/superpowers/plans/2026-11-28-ar4.6-what-ar4-left.md), Decision 1): the include goes the
+  other way, or through a port or a function the caller lends.
+- **`unused may_use: A -> B`:** no include of A uses B. It does not fail; drop the entry when it is not about to be
+  used, since an unused entry can still close a declared cycle.
 - **A violation from the engine:** CI runs with `--clean-root engine`, so an include from `engine/` that breaks a
   layer fails even if the baseline lists it, and `--write-baseline` refuses to record it. Invert it with a port in the
   engine (AR1.1 did it for the sound catalog, the frame contracts and the model library).

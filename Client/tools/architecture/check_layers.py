@@ -4,8 +4,9 @@ A file's module comes from its row in the module map or, for a file the map does
 matching glob in folders_today. An include may stay inside its module or go to a module that the includer's may_use
 names, directly or as *layer<N. Violations listed in the baseline do not fail the check; new ones do. A root given
 with --clean-root may have none: its violations fail even when the baseline lists them, and are never written to it.
-The cycles between modules are printed and do not fail the check: those the includes make and those may_use allows
-(declared), whether an include uses them yet or not.
+The cycles the includes make are printed and do not fail the check. A cycle that may_use allows (declared), by name or
+by layer bound, fails the check and --write-baseline alike, whether an include uses it yet or not. A named may_use
+entry that no include uses is printed and does not fail.
 
     python3 -I Client/tools/architecture/check_layers.py --src Client/src --modules Client/modules.tsv \\
         --map <module-map.tsv> --baseline Client/tools/architecture/layers-baseline.tsv [--clean-root engine] [--write-baseline]
@@ -173,6 +174,13 @@ def declared_cycles(modules: dict[str, Module]) -> list[list[str]]:
                        for name, module in modules.items()})
 
 
+def unused_may_use(graph: dict[str, set[str]], module_map: ModuleMap) -> list[tuple[str, str]]:
+    """The named may_use entries, not the layer bounds, that no include of the module uses."""
+    edges = _module_edges(graph, module_map)
+    return [(name, other) for name, module in sorted(module_map.modules.items()) for other in module.may_use
+            if not LAYER_BOUND.fullmatch(other) and other not in edges.get(name, set())]
+
+
 def load_baseline(path: pathlib.Path) -> set[tuple[str, str, str, str]]:
     if not path.exists():
         return set()
@@ -232,6 +240,13 @@ def main(argv: list[str] | None = None) -> int:
         print(f'{len(unclean)} violations from a clean root ({", ".join(args.clean_root)}), baseline or not:')
         _print_violations(unclean)
         return 1
+    declared = declared_cycles(modules)
+    if declared:
+        print(f'{len(declared)} declared cycles: two modules of each may use each other; drop the may_use entry that '
+              'goes against the order of its layer:')
+        for component in declared:
+            print(f'declared cycle of {len(component)} modules: {", ".join(component)}')
+        return 1
     if args.write_baseline:
         write_baseline(args.baseline, found)
         print(f'wrote {len(found)} violations to {args.baseline}')
@@ -239,8 +254,8 @@ def main(argv: list[str] | None = None) -> int:
 
     for component in cycles(graph, module_map):
         print(f'cycle of {len(component)} modules: {", ".join(component)}')
-    for component in declared_cycles(modules):
-        print(f'declared cycle of {len(component)} modules: {", ".join(component)}')
+    for name, other in unused_may_use(graph, module_map):
+        print(f'unused may_use: {name} -> {other}')
     known = load_baseline(args.baseline)
     new = [violation for violation in found if violation not in known]
     stale = sorted(known.difference(found))

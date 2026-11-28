@@ -12,7 +12,6 @@
 #include "Ui/GameHudContext.h"
 #include "Ui/GameWindowDrawing.h"
 #include "Kernel/OwnCharacterRecord.h"
-#include "Tooltips/SkillTooltip.h"
 #include "Kernel/WorldRuntime.h"
 #include "Kernel/WorldState.h"
 #include "Ui/GameText.h"
@@ -263,7 +262,7 @@ void DrawTheBattleClock(Ui::GameHudContext& context)
     Ui::DrawNumber(sprites, static_cast<float>(clock.x + 89), static_cast<float>(clock.y + 14), minutes, 14.0f, 14.0f);
 }
 
-Core::Expected<void, std::string> DrawTheBattleSkill(Ui::GameHudContext& context)
+Core::Expected<void, std::string> DrawTheBattleSkill(Ui::GameHudContext& context, SkillTooltipDrawer& drawTooltip)
 {
     Kernel::WorldRuntime& runtime = context.world.Runtime();
     Kernel::ActorState& hero = context.world.Hero();
@@ -318,7 +317,7 @@ Core::Expected<void, std::string> DrawTheBattleSkill(Ui::GameHudContext& context
                     break;
                 }
         }
-        if (auto tooltip = Tooltips::DrawTheSkillTooltip(context, 55, 69, index, hero.byte371); !tooltip.HasValue())
+        if (auto tooltip = drawTooltip(context, 55, 69, index, hero.byte371); !tooltip.HasValue())
             return tooltip;
     }
     if (Inside(context, 0.0f, 10.0f, 128.0f, 32.0f, false))

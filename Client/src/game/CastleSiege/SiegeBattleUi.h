@@ -52,7 +52,11 @@ GAME_API void OpenTheSiegeGate(Kernel::WorldState& world, std::uint16_t key);
 GAME_API void InitializeTheBattleSkill(Kernel::WorldState& world, Crt::CrtRandom& random);
 [[nodiscard]] GAME_API Core::Expected<void, std::string> StepTheBattlePanel(const Ui::GameUiContext& context);
 [[nodiscard]] Core::Expected<void, std::string> DrawTheSiegeControls(Ui::GameHudContext& context);
-[[nodiscard]] GAME_API Core::Expected<void, std::string> DrawTheBattleSkill(Ui::GameHudContext& context);
+// The skill tooltip at x, y with the slot and the skill: Tooltips::DrawTheSkillTooltip, which the HUD lends.
+using SkillTooltipDrawer = Core::Expected<void, std::string>(Ui::GameHudContext& context, std::int32_t x,
+                                                             std::int32_t y, std::int32_t slot, std::int32_t skill);
+[[nodiscard]] GAME_API Core::Expected<void, std::string> DrawTheBattleSkill(Ui::GameHudContext& context,
+                                                                            SkillTooltipDrawer& drawTooltip);
 [[nodiscard]] GAME_API Core::Expected<void, std::string> DrawTheBattlePanel(Ui::GameHudContext& context);
 GAME_API void DrawTheBattleClock(Ui::GameHudContext& context);
 } // namespace Client::CastleSiege

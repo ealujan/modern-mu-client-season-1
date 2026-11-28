@@ -27,7 +27,6 @@ game/CastleSiege/CastleBattleCommands.cpp	game/Chat/GameMessages.h	game/CastleSi
 game/CastleSiege/CastleBattleCommands.cpp	game/Guild/GuildPanels.h	game/CastleSiege	game/Guild
 game/CastleSiege/CastleHuntReceive.cpp	game/Guild/GuildPanels.h	game/CastleSiege	game/Guild
 game/CastleSiege/CastleSeniorDrawing.cpp	game/Npc/NpcWindowState.h	game/CastleSiege	game/Npc
-game/MapScripts/CastleSiege/CastleSiegeObjectStep.cpp	game/WorldObjects/WorldObjectMapCreation.h	game/MapScripts/CastleSiege	game/WorldObjects
 game/CastleSiege/CastleSiegeReceive.cpp	game/Chat/GameMessages.h	game/CastleSiege	game/Chat
 game/CastleSiege/CastleWeaponEffects.cpp	game/Monsters/MonsterCreation.h	game/CastleSiege	game/Monsters
 game/CastleSiege/CastleWindowLifecycle.cpp	game/Chat/GameMessages.h	game/CastleSiege	game/Chat
@@ -45,12 +44,12 @@ game/ChaosMix/ChaosMix.cpp	game/Npc/NpcWindowState.h	game/ChaosMix	game/Npc
 game/ChaosMix/JewelBundleList.cpp	game/Npc/NpcWindowState.h	game/ChaosMix	game/Npc
 game/ChaosMix/JewelBundleList.h	game/Npc/NpcWindowState.h	game/ChaosMix	game/Npc
 game/ChaosMix/JewelMix.cpp	game/Npc/NpcWindowState.h	game/ChaosMix	game/Npc
-game/Chat/ChatBubbleDraw.cpp	game/Social/PersonalShopTitles.h	game/Chat	game/Social
 game/Chat/ChatBubbleDraw.cpp	game/PersonalShop/ShopSigns.h	game/Chat	game/PersonalShop
+game/Chat/ChatBubbleDraw.cpp	game/Social/PersonalShopTitles.h	game/Chat	game/Social
 game/Chat/ChatBubbleDraw.cpp	game/Social/SocialState.h	game/Chat	game/Social
 game/Chat/ChatBubbles.cpp	game/Guild/GuildState.h	game/Chat	game/Guild
-game/Chat/ChatBubbles.cpp	game/Social/PersonalShopTitles.h	game/Chat	game/Social
 game/Chat/ChatBubbles.cpp	game/PersonalShop/ShopSigns.h	game/Chat	game/PersonalShop
+game/Chat/ChatBubbles.cpp	game/Social/PersonalShopTitles.h	game/Chat	game/Social
 game/Chat/ChatBubbles.cpp	game/Social/SocialState.h	game/Chat	game/Social
 game/Chat/ChatReceive.cpp	game/CastleSiege/CastleWindows.h	game/Chat	game/CastleSiege
 game/Chat/ChatReceive.cpp	game/Guild/GuildState.h	game/Chat	game/Guild
@@ -63,7 +62,6 @@ game/Chat/GameChat.cpp	game/Social/SocialState.h	game/Chat	game/Social
 game/Combat/MagicAttackCount.cpp	game/Monsters/MonsterCreation.h	game/Combat	game/Monsters
 game/Events/EventChipWindow.cpp	game/Monsters/NpcNames.h	game/Events	game/Monsters
 game/Events/EventPackets.cpp	game/Events/Crywolf/CrywolfContract.h	game/Events	game/Events/Crywolf
-game/FrontEnd/SelectionState.cpp	game/Guild/GuildReceive.h	game/FrontEnd	game/Guild
 game/FrontEnd/SelectionState.cpp	game/Session/MapLoad.h	game/FrontEnd	game/Session
 game/FrontEnd/SelectionWorld.cpp	game/Scenes/GameDrawTail.h	game/FrontEnd	game/Scenes
 game/Guild/GuildPanels.cpp	game/CastleSiege/CastleWindows.h	game/Guild	game/CastleSiege
@@ -86,6 +84,7 @@ game/Items/InventoryReply.cpp	game/Pets/HelperTable.h	game/Items	game/Pets
 game/Items/OwnItemPlacement.cpp	game/Pets/DarkHorse.h	game/Items	game/Pets
 game/Items/OwnItemPlacement.cpp	game/Pets/HelperTable.h	game/Items	game/Pets
 game/Items/OwnItemPlacement.cpp	game/Session/WorldTransitionSupport.h	game/Items	game/Session
+game/MapScripts/CastleSiege/CastleSiegeObjectStep.cpp	game/WorldObjects/WorldObjectMapCreation.h	game/MapScripts/CastleSiege	game/WorldObjects
 game/Messenger/GameLetters.cpp	game/Session/WorldEvent.h	game/Messenger	game/Session
 game/Messenger/GameLetters.h	game/Session/WorldEvent.h	game/Messenger	game/Session
 game/Messenger/LetterPortrait.cpp	game/Session/ModuleStates.h	game/Messenger	game/Session
@@ -107,7 +106,6 @@ game/Npc/NpcWindows.cpp	game/PetTrainer/PetTrainer.h	game/Npc	game/PetTrainer
 game/Npc/NpcWindows.h	game/Items/InventoryMoves.h	game/Npc	game/Items
 game/PersonalShop/PersonalShopLists.cpp	game/Items/InventoryMoves.h	game/PersonalShop	game/Items
 game/PersonalShop/PersonalShopLists.cpp	game/Items/OwnItemPlacement.h	game/PersonalShop	game/Items
-game/Social/PersonalShopTitles.cpp	game/Chat/ChatBubbles.h	game/Social	game/Chat
 game/PersonalShop/PersonalShopWindow.cpp	game/Chat/GameChat.h	game/PersonalShop	game/Chat
 game/PersonalShop/PersonalShopWindow.cpp	game/Chat/GameMessages.h	game/PersonalShop	game/Chat
 game/PersonalShop/PersonalShopWindow.cpp	game/Items/InventoryMoves.h	game/PersonalShop	game/Items
@@ -123,6 +121,7 @@ game/Player/OwnDerivedStats.h	game/Actors/FullSetScan.h	game/Player	game/Actors
 game/Player/OwnStatHelpers.cpp	game/Actors/FullSetScan.h	game/Player	game/Actors
 game/Quests/QuestReplies.cpp	game/Session/WorldTransitionSupport.h	game/Quests	game/Session
 game/Skills/SkillReplies.cpp	game/Session/WorldTransitionSupport.h	game/Skills	game/Session
+game/Social/PersonalShopTitles.cpp	game/Chat/ChatBubbles.h	game/Social	game/Chat
 game/Social/SocialEvents.cpp	game/Chat/GameMessages.h	game/Social	game/Chat
 game/Social/SocialEvents.cpp	game/Events/EventGlobals.h	game/Social	game/Events
 game/Social/SocialEvents.cpp	game/Items/InventoryMoves.h	game/Social	game/Items

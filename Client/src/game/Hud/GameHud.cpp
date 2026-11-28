@@ -42,6 +42,7 @@
 #include "Pets/GamePetWindow.h"
 #include "Social/GameSocialDrawing.h"
 #include "Tooltips/GameTooltips.h"
+#include "Tooltips/SkillTooltip.h"
 #include "Hud/HealthBars.h"
 #include "Items/HudItems.h"
 #include "Npc/NpcWindowDrawing.h"
@@ -1816,7 +1817,7 @@ Core::Expected<void, std::string> DrawTheHud(Ui::GameHudContext& context)
     if (auto ag = DrawTheAg(frame); !ag.HasValue())
         return ag;
     // 25. 0x652c90.
-    if (auto siege = CastleSiege::DrawTheBattleSkill(context); !siege.HasValue())
+    if (auto siege = CastleSiege::DrawTheBattleSkill(context, Tooltips::DrawTheSkillTooltip); !siege.HasValue())
         return siege;
     // 26. 0x436240: the text color and the window of the Crywolf contract (Events/Crywolf/CrywolfInterfaceDrawing).
     if (auto contract = Events::Crywolf::DrawTheCrywolfContract(context); !contract.HasValue())

@@ -10,6 +10,7 @@
 #include "Network/Packet.h"
 #include "Protocol/Outgoing.h"
 #include "Actors/ActionSend.h"
+#include "Actors/HelperHooks.h"
 #include "Actors/ViewportHooks.h"
 #include "Combat/ActorCombat.h"
 #include "CastleSiege/CastleSiegeReceive.h"
@@ -215,6 +216,15 @@ template <> struct RoutedPart<const Kernel::IPacketSender&>
 
 // The viewport's slots over the world (Session/ViewportHooks.h).
 template <> struct RoutedPart<const Actors::IViewportHooks&>
+{
+    static ViewportHooks Of(const Kernel::WorldEntryResources& world, App::ServerSession&)
+    {
+        return ViewportHooks(world);
+    }
+};
+
+// The helpers' table (0x7d335d0) behind the viewport's slots.
+template <> struct RoutedPart<const Actors::IHelperHooks&>
 {
     static ViewportHooks Of(const Kernel::WorldEntryResources& world, App::ServerSession&)
     {
