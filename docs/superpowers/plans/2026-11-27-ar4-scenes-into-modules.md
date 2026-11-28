@@ -541,7 +541,8 @@ PR `refactor(AR4): the game as one library`. Skill: `cpp-pro`; AR1 Task 8 is the
 ## What AR4 leaves (2026-11-28)
 
 Emanuel chose on 2026-11-28 that the designs of AR4.3 to AR4.5 only cut the layer baseline's rows. Task 41 closes AR4
-with these criteria of the list above still open, for a later milestone or AR6:
+with these criteria of the list above still open. AR4.6 takes them before AR5
+([plan](2026-11-28-ar4.6-what-ar4-left.md)):
 
 - **131 baseline rows and a declared cycle of 17 modules.** Most are modules of one layer that include each other:
   CastleSiege with Guild, Chat and Npc (the castle's windows, Task 35), Chat with Social and Guild (Task 31), Npc with
