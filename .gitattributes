@@ -41,5 +41,7 @@ CMakePresets.json text
 
 # La Data\ del original, tal cual: ningún archivo es texto para git, ni los .txt (Macro.txt) ni los
 # .bmd sin un byte 0. Va al final para pisar las reglas de arriba; el ** es porque un patrón que
-# nombra la carpeta no alcanza a los archivos de adentro.
+# nombra la carpeta no alcanza a los archivos de adentro. The server's map files likewise: their .txt keep
+# their CRLF.
 Client/assets/Data/** -text
+Client/assets/ServerData/** -text

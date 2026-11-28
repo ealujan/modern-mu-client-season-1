@@ -80,12 +80,14 @@ target_link_libraries(EngineTestSupport PUBLIC Engine GTest::gtest)
 # los tests los leen de acá. La Data del original también (Client/assets/Data): es la carpeta
 # golden cuando MU_CLIENT_GOLDEN_DIR no está.
 cmake_path(SET mu_repo_data_dir NORMALIZE "${CMAKE_CURRENT_SOURCE_DIR}/../assets/Data")
+cmake_path(SET mu_repo_server_data_dir NORMALIZE "${CMAKE_CURRENT_SOURCE_DIR}/../assets/ServerData")
 target_compile_definitions(EngineTestSupport PUBLIC
     MU_CLIENT_JPEG_VECTORS_DIR="${CMAKE_CURRENT_SOURCE_DIR}/vectors/jpeg"
     MU_CLIENT_NET_VECTORS_DIR="${CMAKE_CURRENT_SOURCE_DIR}/vectors/net"
     MU_CLIENT_CLOTH_VECTORS_DIR="${CMAKE_CURRENT_SOURCE_DIR}/vectors/cloth"
     MU_CLIENT_WORLD55_VECTORS_DIR="${CMAKE_CURRENT_SOURCE_DIR}/vectors/world55"
-    MU_CLIENT_REPO_DATA_DIR="${mu_repo_data_dir}")
+    MU_CLIENT_REPO_DATA_DIR="${mu_repo_data_dir}"
+    MU_CLIENT_REPO_SERVER_DATA_DIR="${mu_repo_server_data_dir}")
 mu_set_warnings(EngineTestSupport)
 mu_precompile_headers(EngineTestSupport <gtest/gtest.h>)
 
@@ -214,6 +216,7 @@ add_subdirectory(audio)
 add_subdirectory(characterization)
 add_subdirectory(core)
 add_subdirectory(data)
+add_subdirectory(editor)
 add_subdirectory(gamelogic)
 add_subdirectory(input)
 add_subdirectory(kernel)

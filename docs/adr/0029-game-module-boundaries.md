@@ -176,4 +176,5 @@ wrong layer.
 - A violation in an event or a map names it, and Crywolf or a map can leave the baseline alone.
 - The `may_use` lists become part of what a design cuts, not only the includes.
 - The game ships as `Game.dll` and `libGame.so` from Task 41; until then `ClientLib` keeps the game and the app.
-- When AR4 ends, `Client/src` holds `engine/`, `game/` and `app/` and nothing else.
+- When AR4 ends, `Client/src` holds `engine/`, `game/` and `app/` and nothing else, and later the world editor's
+  `editor/` (its stage 2, 2026-11-28), at layer 12 beside `app/`.

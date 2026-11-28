@@ -117,13 +117,17 @@ is what the original reads.
 **The server's side.** The target is the server Emanuel runs, the repack's GameServer 1.02 with MyDll ("1.02I MX",
 `C:\RE\MuServer\data` on the VM2003). The research repo has its reconstruction
 (`mydll-gameserver/decompilacion-completa/reconstruction`, `gameserver/src/reconstructed/win32-vc6`) and a sample of
-its files (`client-research/mu-golden/servidor-en-uso-vm2003/`: `Terrain1.att`, `MonsterSetBase.txt`, `gate.txt`).
+its files (`client-research/mu-golden/servidor-en-uso-vm2003/`: `Terrain1.att` and `MonsterSetBase.txt`; it has no
+`gate.txt` or `Monster.txt`, measured in stage 2).
 
 - `Terrain<N>.att`: the server's copy of the attributes, 65,539 bytes, unencrypted: the header `00 FF FF` and one
   byte per cell (the sample's `Terrain1.att`). The stock GameServer 1.02 loads a fixed table of 17 maps
   (`GameMain.cpp`, `0x48a309`); MyDll's hook loads maps 0 to 34 (`mydll_gshook.cpp`: `Terrain1.att` to
   `Terrain11.att` for maps 0 to 10, `Terrain12.att` for 11 to 17, `Terrain19.att` for 18 to 23, and `Terrain25`, `31`,
-  `32`, `34` and `35` for maps 24, 30, 31, 33 and 34). Those are the maps stage A edits on both sides.
+  `32`, `34` and `35` for maps 24, 30, 31, 33 and 34). Those are the maps stage A edits on both sides. The
+  GameServer reads bits `0x01` (the safe zone), `0x02` (a character, set at run time), `0x04` and `0x08` (both
+  blocked), and its path finder blocks on any value above 1 (`PATH.h`), so the client's `0x10`, `0x20` and `0x40`
+  would block a server cell (stage 2).
 - `MonsterSetBase.txt`: one file for every map, in numbered sections; the fixed NPCs' rows are
   `monster map radius x y direction`, and the monsters' sections spread a count over an area. The original client's
   editor mode wrote a `MonsterSetBase2.txt` (`0x517570`).
@@ -133,7 +137,7 @@ its files (`client-research/mu-golden/servidor-en-uso-vm2003/`: `Terrain1.att`, 
 Two copies of the server's folder are known: the research sample above, from the server in use on the VM2003, and a
 clean copy of the repack's `data` folder Emanuel sent on 2026-11-27, which has every server `.att` of maps 0 to 34,
 `Monster.txt`, `MonsterSetBase.txt` (made with a third-party tool, "MonsterFacil", with a comment after many rows)
-and `gate.txt`. They differ from each other (319 bytes of `Terrain1.att`, and the other two files in size).
+and `gate.txt`. They differ from each other (319 bytes of `Terrain1.att`, and `MonsterSetBase.txt` in size).
 
 **The client and the server already disagree, on purpose.** The research measured it
 (`client-research/analysis/mainexe/evidence/s31-assets/divergencias-cliente-servidor.md`): the server's
@@ -150,7 +154,7 @@ the client has two):
 | 31, 32, 35 | 43,182, 50,263, 17,464: bit for bit, not by area (World31: the client's `0x0C` is the server's `0x08` in 37,523 cells) |
 
 So the server does not keep the client's bits as they are in every world. The editor keeps both copies as they are
-(see "Two copies"), and stage 2 measures which bits the GameServer reads in each world before a stroke writes both.
+(see "Two copies"), and a stroke writes to the server's copy only the bits both sides read the same way (stage 2).
 
 **What this means for stage A:**
 
@@ -263,8 +267,10 @@ The attributes and the gates live twice, and the copies differ today on purpose 
 `Document` holds both:
 
 - A cell nobody painted keeps each copy's own value, so the server's customizations survive an export.
-- A stroke of the attribute brush writes the client's and the server's copies by default, each in its own bits (the
-  mapping stage 2 measures); the brush can be set to one side only.
+- A stroke of the attribute brush writes the client's and the server's copies by default; the brush can be set to
+  one side only. The server's copy gets only `0x01`, `0x04` and `0x08` (`ServerData::SharedAttributeBits`, decision 6
+  of the stage 2 plan): the client's `0x10`, `0x20` and `0x40` stay in the client's copy, and `0x02` and `0x80` are
+  never painted.
 - The attribute overlay can show the client's copy, the server's, or where they differ.
 - Gates are listed by number with both rows side by side. Editing a gate changes the rows it has; a gate that exists
   on one side only is marked so, and a new gate goes to both.
@@ -449,7 +455,11 @@ One PR or a milestone block each, each with its plan in `docs/superpowers/plans/
    the `Gate.bmd` writer, the map of the client's attribute bits to the server's, and their round trip. The clean
    copy's map files (those four kinds, nothing else of the folder: it also holds addresses and configuration) go into
    the repo as `Client/assets/ServerData/` with a SHA-256 manifest, as `Client/assets/Data` did in #112 (my call:
-   Emanuel sent it "clean" for this). Tests also run on the research sample when it is there.
+   Emanuel sent it "clean" for this). Tests also run on the research sample when it is there. Done
+   (`docs/superpowers/plans/2026-11-28-world-editor-stage-2.md`): the root `editor/` and its static `EditorLib`; the
+   18 `Terrain<N>.att` MyDll loads, `MonsterSetBase.txt`, `gate.txt` and `Monster.txt` in `Client/assets/ServerData`;
+   the text files read by the GameServer's own tokenizer and written keeping every byte they do not change; and
+   `Gate.bmd` as `game/Tables/GateTableFile`, each record under its own XOR3.
 3. **The editing core and `muworld`:** `Project`, `Document`, commands and undo, `Tools`, `Checks`, the CLI and its
    skill.
 4. **The Qt window:** the vcpkg feature, `MU_BUILD_EDITOR`, the CI workflow, the main window with its docks, the
@@ -463,7 +473,6 @@ One PR or a milestone block each, each with its plan in `docs/superpowers/plans/
 
 - Where exactly the GL table and its loader go if they leave `Platform/Sdl` (its own PR, with Emanuel's yes).
 - The extraction of "draw a world without a session" from `GameScene`, agreed with the AR4/AR5 plans.
-- `MonsterSetBase.txt`'s sections and their row shapes, keeping every comment and blank line of the file.
 - The exact Qt features per platform, once vcpkg builds them on both CI runners.
 - The checks' codes and messages, the brushes' falloff curves, the keyboard shortcuts.
 

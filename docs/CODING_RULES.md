@@ -69,11 +69,13 @@ namespace:
 
 ### The client's layers (2026-11-21)
 
-The client is split into 59 modules in three roots, `engine/`, `game/` and `app/`
+The client is split into 60 modules in four roots, `engine/`, `game/`, `app/` and `editor/`
 ([spec](superpowers/specs/2026-11-20-client-architecture-design.md),
 [ADR 0023](adr/0023-client-module-architecture.md)). A module uses only modules of a lower layer;
 inside a layer, only the ones its `may_use` names in [`Client/modules.tsv`](../Client/modules.tsv).
-No cycles between modules.
+No cycles between modules. `editor/` is the world editor's
+([spec](superpowers/specs/2026-11-27-world-editor-design.md)): it sits at layer 12 beside `app/`, never includes it
+and is never included by it.
 
 | Layer | Modules | Does | Does not |
 | ---: | --- | --- | --- |
@@ -90,6 +92,7 @@ No cycles between modules.
 | 10 | `game/Session` | the connection, keepalive, the opcode table and routing | hold game logic |
 | 11 | `game/Scenes` | the frame scripts (login, selection, loading, game) and the `SceneManager` | do the work: they call the modules in the original's order |
 | 12 | `app` | `main.cpp`, config, command line, the loop, the composition root | |
+| 12 | `editor` | the world editor's models of the server's files (`editor/ServerData`) | include `app/` or Qt |
 
 - **Checked in CI.** `Client/tools/architecture/check_layers.py` reads the includes, takes each
   file's module from [`module-map.tsv`](../Client/docs/research/coverage/module-map.tsv) and fails
@@ -116,7 +119,8 @@ The engine builds as four shared libraries, cut by what the code sees
 (`engine/Platform/Sdl/`) sees SDL, `OpenGL` (`engine/Render/Gl/`) sees OpenGL and `Audio`
 (`engine/Audio/Sdl/`) sees SDL3_mixer. An engine module is a folder of its library, and a new file
 joins by its folder. The game is a fifth library, `Game` (`game/`), which links only `Engine`
-(2026-11-28), and the app is `ClientLib`, static. The client's binaries go to `build/<preset>/bin/`.
+(2026-11-28), and the app is `ClientLib`, static, like the editor's `EditorLib` (`editor/`, which links `Game` and
+`Engine`). The client's binaries go to `build/<preset>/bin/`.
 
 - **The macro.** A class or a free function that a library declares in a header, defines in a
   `.cpp` and another binary uses (the game, the app, another library, a test) carries its library's
@@ -274,8 +278,8 @@ piecemeal", porque es mucho; acá son dos archivos, y alinearlos al tocarlos no 
   not see their folders. Cada `TEST` tiene un tope de tiempo (`MU_TEST_CASE_TIMEOUT`), como el `TIMEOUT` de
   `mu_add_test` en MuMain. Cada módulo de `tests/` tiene su `CMakeLists.txt`.
 - Los fuentes se juntan con un glob y `CONFIGURE_DEPENDS`: each engine library takes its folders of
-  `src/engine/` with `file(GLOB_RECURSE)`, `Game` takes `src/game/`, `ClientLib` `src/app/` except `main.cpp`
-  (`list(FILTER ... EXCLUDE REGEX)`, como hace MuMain), y cada módulo de tests sus `test_*.cpp` con
+  `src/engine/` with `file(GLOB_RECURSE)`, `Game` takes `src/game/`, `EditorLib` `src/editor/`, `ClientLib`
+  `src/app/` except `main.cpp` (`list(FILTER ... EXCLUDE REGEX)`, como hace MuMain), y cada módulo de tests sus `test_*.cpp` con
   `file(GLOB)`. Un archivo nuevo entra al reconfigurar, sin tocar el
   CMake. Es una diferencia elegida: MuMain lista cada `mu_add_test` a mano. El glob de un módulo
   no entra en subcarpetas, y una carpeta de tests nueva necesita su `CMakeLists.txt` y su
@@ -292,8 +296,9 @@ piecemeal", porque es mucho; acá son dos archivos, y alinearlos al tocarlos no 
    `DataServer::Handlers::Guild`, lo arme quien lo arme.
 2. Los helpers privados de un archivo van en un namespace anónimo.
 3. Nada de `using namespace` en un header.
-4. In the client's `engine/` and `game/` roots the namespace is the folder: a file under `engine/Render/Frame/` declares
-   `Client::Render::Frame`, and one under `engine/Platform/Sdl/`, `Client::Platform::Sdl`. Two exceptions: a folder that
+4. In the client's `engine/`, `game/` and `editor/` roots the namespace is the folder: a file under
+   `engine/Render/Frame/` declares `Client::Render::Frame`, one under `engine/Platform/Sdl/`, `Client::Platform::Sdl`,
+   and one under `editor/ServerData/`, `Client::ServerData`. Two exceptions: a folder that
    exists only for its build flags keeps its parent's namespace (`engine/Math/RoundedMath/` is `Client::Math`), and a
    `.cpp` that defines the members of another module's class stays in that class's namespace.
 

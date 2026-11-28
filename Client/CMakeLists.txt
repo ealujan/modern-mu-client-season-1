@@ -135,6 +135,17 @@ if(MSVC)
     target_compile_options(ClientLib PRIVATE /bigobj)
 endif()
 
+# EditorLib: the world editor's modules, src/editor/ (docs/superpowers/specs/2026-11-27-world-editor-design.md), static
+# and without Qt; the editor's executables (stage 4) link it.
+file(GLOB_RECURSE editor_sources CONFIGURE_DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/src/editor/*.cpp")
+add_library(EditorLib STATIC ${editor_sources})
+target_include_directories(EditorLib PUBLIC src/editor)
+target_compile_features(EditorLib PUBLIC cxx_std_20)
+target_link_libraries(EditorLib PUBLIC Game Engine)
+mu_set_warnings(EditorLib)
+mu_set_fidelity_flags(EditorLib)
+mu_precompile_headers(EditorLib)
+
 # The XOR and remap layer is not a library of its own (ADR 0028): a static target that only Main,
 # test_make_obfuscation and the layer's tests link. MU_MAKE_OBFUSCATION_SOURCE defines App/MakeObfuscation.h for
 # the first two.

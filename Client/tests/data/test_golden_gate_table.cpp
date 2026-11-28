@@ -1,11 +1,15 @@
 #include "Tables/GateTable.h"
+#include "Tables/GateTableFile.h"
 
 #include "support/FileBytes.h"
 #include "support/GoldenDir.h"
+#include "support/SameBytes.h"
 #include "support/TableFiles.h"
 
 #include <gtest/gtest.h>
 
+#include <array>
+#include <cstddef>
 #include <optional>
 #include <span>
 #include <string_view>
@@ -18,9 +22,12 @@ namespace
 using Client::Tables::GateCount;
 using Client::Tables::GateTableSize;
 using Client::Tables::LoadGateTable;
+using Client::Tables::ReadGateTableFile;
+using Client::Tables::WriteGateTableFile;
 using Client::Tests::DeviasCapture;
 using Client::Tests::FirstRecordThatDiffers;
 using Client::Tests::ReadFileBytes;
+using Client::Tests::SameBytes;
 
 using GoldenGateTable = Client::Tests::GoldenDataTest;
 using MemoryGateTable = Client::Tests::MemoryDumpTest;
@@ -40,6 +47,23 @@ TEST_F(GoldenGateTable, LoadsTheRealFile)
 
     ASSERT_TRUE(loaded.HasValue());
     EXPECT_EQ(loaded.Value().Count(), GateCount);
+}
+
+TEST_F(GoldenGateTable, EveryGateTableIsWrittenBackTheSame)
+{
+    for (const std::string_view name : std::array<std::string_view, 2>{GateFile, "Gatetest.bmd"})
+    {
+        const auto path = DataFile(name);
+        ASSERT_TRUE(path.has_value()) << name;
+        const std::optional<std::vector<char>> file = ReadFileBytes(*path);
+        ASSERT_TRUE(file.has_value()) << name;
+        const std::span<const std::byte> bytes = std::as_bytes(std::span(*file));
+
+        const auto read = ReadGateTableFile(bytes);
+
+        ASSERT_TRUE(read.HasValue()) << name;
+        EXPECT_TRUE(SameBytes(WriteGateTableFile(read.Value()), bytes)) << name;
+    }
 }
 
 // Cada registro es el que tenía en memoria el main.exe original (la tabla de 0x07688AB8) después

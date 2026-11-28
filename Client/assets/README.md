@@ -38,3 +38,16 @@ Solo si cambia la `Data\` que usa el proyecto, y en el mismo PR que lo explique:
 ```bash
 cd Client/assets/Data && LC_ALL=C find . -type f -print0 | LC_ALL=C sort -z | xargs -0 sha256sum > ../Data.sha256
 ```
+
+## ServerData
+
+`Client/assets/ServerData/` holds the map files of the server MuRet plays against (the repack's GameServer 1.02 with
+MyDll), from the clean copy of its `data` folder Emanuel sent on 2026-11-27: the 18 `Terrain<N>.att` MyDll loads
+(1 to 12, 19, 25, 31, 32, 34 and 35), `MonsterSetBase.txt`, `gate.txt` and `Monster.txt`, as they came. The rest of
+that folder (addresses, configuration, shops) stays out. The world editor's tests read them; nothing writes them.
+`ServerData.sha256` has each file's hash, checked and regenerated as above:
+
+```bash
+cd Client/assets/ServerData && sha256sum -c --quiet ../ServerData.sha256
+cd Client/assets/ServerData && LC_ALL=C find . -type f -print0 | LC_ALL=C sort -z | xargs -0 sha256sum > ../ServerData.sha256
+```

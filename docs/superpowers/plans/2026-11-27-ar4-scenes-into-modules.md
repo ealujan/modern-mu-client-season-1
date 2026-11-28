@@ -443,7 +443,8 @@ and `app` (15,567 lines, Decision 7). 287 baseline rows (247 mutual), 124 named-
 Task 32 runs `move.py --modules game/Ui,game/Hud,game/Events,game/CastleSiege,game/FrontEnd,game/Scenes --root app`.
 Its Step 0 retargets the six `App/` headers the game still includes (`SessionState.h`, `LoopTiming.h`,
 `FaithfulPacer.h`, `ServerAddress.h`, `PacingMode.h`, `ILoopClient.h`; Task 31 took `IChatRoomLinks.h`) to the
-modules that own what they hold. After this move, `Client/src` holds only `engine/`, `game/` and `app/`.
+modules that own what they hold. After this move, `Client/src` holds only `engine/`, `game/` and `app/` (and, since
+the world editor's stage 2, its `editor/`).
 
 ### Task 35: the panels
 
@@ -527,8 +528,8 @@ PR `refactor(AR4): the game as one library`. Skill: `cpp-pro`; AR1 Task 8 is the
 
 ## AR4 is done when
 
-- `Client/src` holds `engine/`, `game/` and `app/` and nothing else, and every game file declares its folder's
-  namespace.
+- `Client/src` holds `engine/`, `game/` and `app/` and nothing else (the world editor's `editor/` joins in its stage
+  2), and every game file declares its folder's namespace.
 - `layers-baseline.tsv` has no row of a game module, and `check_layers.py` prints no cycle that contains one.
 - `WorldRuntime.h`, `WorldEvent.h`, `CharacterEvent.h`, `ISessionEventSink.h` and `SessionEventApplier.{h,cpp}` do
   not exist.
