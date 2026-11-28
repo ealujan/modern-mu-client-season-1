@@ -39,7 +39,7 @@ void StepTheGameMusic(Kernel::WorldState& world, Crt::CrtRandom& random)
     Kernel::WorldRuntime& runtime = world.Runtime();
     StepWorldAmbience(runtime, random);
     Kernel::ActorState& hero = world.Hero();
-    runtime.music.StepWorld(runtime.audio, runtime.map, hero.safeZone != 0, runtime.heroCellLayer,
+    runtime.music.StepWorld(runtime.map, hero.safeZone != 0, runtime.heroCellLayer,
                             [&hero, &random] { return InTheDeviasChurch(hero, random); });
     Events::Crywolf::StepTheCrywolfMusic(runtime);
 }
