@@ -6,6 +6,9 @@
 #include "Models/LogicalAccess.h"
 #include "Effects/ModelEffects.h"
 #include "Audio/SoundId.h"
+#include "Audio/MusicPlayer.h"
+#include "Music/Tracks.h"
+#include "support/RecordingMusicStream.h"
 
 #include <glm/ext/vector_float3.hpp>
 
@@ -27,6 +30,11 @@ using Client::Kernel::ModelEffectArguments;
 class CastleSiegePreludeTest : public ::testing::Test
 {
 protected:
+    CastleSiegePreludeTest()
+    {
+        m_player.Attach(&m_stream);
+    }
+
     Client::MapScripts::CastleSiege::CastleSiegePrelude Prelude(std::int32_t frame)
     {
         return {.siegeActive = true,
@@ -48,10 +56,13 @@ protected:
                 {
                     m_emitted.push_back(args);
                     return {};
-                }};
+                },
+                .music = &m_player};
     }
 
     float m_music = 0.0f;
+    Client::Tests::RecordingMusicStream m_stream;
+    Client::Audio::MusicPlayer m_player;
     CrtRandom m_random{1};
     std::uint8_t m_depth = 0;
     std::int32_t m_y = 0;
@@ -59,6 +70,20 @@ protected:
     std::vector<std::int32_t> m_sounds;
     std::vector<ModelEffectArguments> m_emitted;
 };
+
+// 0x42b5a6: on the music's turn, the siege stops castle.mp3 and plays charge.mp3; until the next turn, 1800 s later,
+// the player hears nothing more.
+TEST_F(CastleSiegePreludeTest, TheSiegeTurnsToTheChargeMusicOnlyOnItsTurn)
+{
+    using Client::Music::Track;
+    Client::Music::Play(m_player, Track::Castle);
+    ASSERT_TRUE(Client::MapScripts::CastleSiege::StepCastleSiegePrelude(Prelude(1)).HasValue());
+    ASSERT_TRUE(Client::MapScripts::CastleSiege::StepCastleSiegePrelude(Prelude(2)).HasValue());
+    EXPECT_EQ(m_music, 7000.0f);
+    EXPECT_EQ(m_stream.events,
+              (std::vector<std::string>{"play:" + std::string(Client::Music::PathOf(Track::Castle)), "stop",
+                                        "play:" + std::string(Client::Music::PathOf(Track::Charge))}));
+}
 
 // Frame 1: rand%10 (41), a 4-byte close of Y; without ranges, there are no emissions.
 TEST_F(CastleSiegePreludeTest, WarContinuesAfterTheSoundAndReadsTheProtectedHeroY)

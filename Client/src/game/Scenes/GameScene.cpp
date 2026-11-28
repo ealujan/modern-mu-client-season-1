@@ -8,7 +8,6 @@
 #include "Sound/MonsterSounds.h"
 #include "Assets/MonsterModelTable.h"
 #include "Audio/Playback.h"
-#include "Music/Tracks.h"
 #include "Effects/ArrowEffects.h"
 #include "Effects/SiegeStoneEffects.h"
 #include "Effects/SiegeGateEffects.h"
@@ -601,13 +600,7 @@ Core::Expected<void, std::string> GameScene::StepTheObjects()
                 }
                 return Effects::CreateTheArrowEffect(args, world, m_context.cloth->random);
             },
-            .updateMusic =
-                [&world](bool siegeActive)
-            {
-                auto& music = world.Runtime().music;
-                Music::Stop(music, siegeActive ? Music::Track::Castle : Music::Track::Charge);
-                Music::Play(music, siegeActive ? Music::Track::Charge : Music::Track::Castle);
-            }};
+            .music = &world.Runtime().music};
         if (m_context.clock != nullptr)
             prelude.systemTime = [clock = m_context.clock]() {
                 return static_cast<std::uint32_t>(

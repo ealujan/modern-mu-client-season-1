@@ -9,6 +9,7 @@
 #include "Terrain/DynamicWorldLight.h"
 #include "Kernel/WorldObject.h"
 #include "Audio/SoundId.h"
+#include "Music/Tracks.h"
 
 #include <glm/ext/vector_float3.hpp>
 
@@ -21,6 +22,16 @@ namespace Client::MapScripts::CastleSiege
 {
 namespace
 {
+constexpr Music::Track PeaceTrack = Music::Track::Castle;
+constexpr Music::Track SiegeTrack = Music::Track::Charge;
+
+// 0x42b5a6 (with the siege) and 0x42b5c3 (without it): 0x4acf60 stops one track and 0x4acfd0 plays the other.
+void TurnTheMusic(Audio::MusicPlayer& music, bool siegeActive)
+{
+    Music::Stop(music, siegeActive ? PeaceTrack : SiegeTrack);
+    Music::Play(music, siegeActive ? SiegeTrack : PeaceTrack);
+}
+
 // 0x42c8d4..0x42c904: ((rand() & 3) + 3) · 0.1f (0x6b87b8) stays on the x87; red is stored with fst, green is that
 // value times 0.6f (0x6b8a20) and blue times 0.2f (0x6b8854), each with its fstp. Radius 3.
 Core::Expected<void, std::string> AddTheTorchLight(const Kernel::WorldObject& object, int draw,
@@ -63,11 +74,10 @@ Core::Expected<void, std::string> StepCastleSiegePrelude(const CastleSiegePrelud
     if (elapsed > Period || last == 0.0f || std::isnan(last))
     {
         *prelude.musicTime = static_cast<float>(now);
-        // 0x42b5c3 (without siege) and 0x42b5a6 (with it): 0x4acf60 drops one music and 0x4acfd0 plays the other.
-        if (prelude.updateMusic)
-        {
-            prelude.updateMusic(prelude.siegeActive);
-        }
+        if (prelude.music == nullptr)
+            return Core::Unexpected(std::string(prelude.siegeActive ? "0x42b5ac" : "0x42b5ca") +
+                                    ": missing the music player (0x4acf60) of map 30");
+        TurnTheMusic(*prelude.music, prelude.siegeActive);
     }
     if (!prelude.sound)
         return Core::Unexpected(std::string("0x42b5e9: falta el emisor sonoro 0x41ed10 del 0x1e2"));

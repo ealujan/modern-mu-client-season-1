@@ -489,9 +489,13 @@ Skills: `refactoring` (Inline Function, Remove Parameter).
   `Client/src/Scenes/GameScene.cpp` (the lambda goes), `Client/tests/world/test_castle_siege_objects.cpp`,
   `Client/tests/world/test_castle_siege_prelude.cpp`
 
-- [ ] **Step 1:** the tests of the prelude record the player's stream: on the clock's turn, with the siege, `castle`
+- [x] **Step 1:** the tests of the prelude record the player's stream: on the clock's turn, with the siege, `castle`
   stopped and `charge` played, and the reverse without it; nothing between turns.
-- [ ] **Step 2:** move the choice; `siegeMusicTime` stays in `WorldRuntime` until AR3.1.
+- [x] **Step 2:** move the choice; `siegeMusicTime` stays in `WorldRuntime` until AR3.1.
+
+After AR4 the files are `Client/src/game/MapScripts/CastleSiege/CastleSiegeObjectStep.{h,cpp}` and
+`Client/src/game/Scenes/GameScene.cpp`, and the branch is the thread's. Like the prelude's other bindings, a missing
+player stops with an error where the ASM calls it (`0x42b5ac` with the siege, `0x42b5ca` without it).
 
 ### Task 8: the checks see the tracks and the event loops
 

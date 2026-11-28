@@ -11,6 +11,9 @@
 #include "Terrain/DynamicWorldLight.h"
 #include "WorldObjects/WorldObjects.h"
 #include "Audio/SoundId.h"
+#include "Audio/MusicPlayer.h"
+#include "Music/Tracks.h"
+#include "support/RecordingMusicStream.h"
 
 #include <glm/ext/vector_float3.hpp>
 
@@ -31,6 +34,7 @@ using Client::Crt::CrtRandom;
 using Client::Kernel::ObjectStepGlobals;
 using Client::Kernel::WorldObject;
 using Client::MapScripts::CastleSiege::CastleSiegePrelude;
+using Client::Music::Track;
 using Client::Terrain::TerrainLighting;
 
 constexpr std::uint8_t CastleSiegeMap = 30;
@@ -96,9 +100,9 @@ TEST(CastleSiegeObjectsTest, TheBlackFogCoversOnlyTheRectangleWithItsEdges)
     EXPECT_FALSE(InTheCastleSiegeFog({std::numeric_limits<float>::quiet_NaN(), 20000.0f, 0.0f}));
 }
 
-// 0x42b540: with the music time at 0 or more than 1800 s back, it stores timeGetTime() as a float; always, sound
-// 0x1e2. No rand().
-TEST(CastleSiegeObjectsTest, ThePreludeRefreshesTheMusicTimeAndAlwaysAsksForTheAmbientSound)
+// 0x42b540: with the music time at 0 or more than 1800 s back, it stores timeGetTime() as a float and, without the
+// siege, stops charge.mp3 and plays castle.mp3 (0x42b5c3); always, sound 0x1e2. No rand().
+TEST(CastleSiegeObjectsTest, ThePreludeTurnsToTheCastleMusicOnItsTurnAndAlwaysAsksForTheAmbientSound)
 {
     struct Case
     {
@@ -106,25 +110,27 @@ TEST(CastleSiegeObjectsTest, ThePreludeRefreshesTheMusicTimeAndAlwaysAsksForTheA
         std::uint32_t now;
         bool refreshes;
     };
+    const std::string charge = "play:" + std::string(Client::Music::PathOf(Track::Charge));
+    const std::string castle = "play:" + std::string(Client::Music::PathOf(Track::Castle));
     for (const Case c : {Case{0.0f, 5000u, true}, Case{1000.0f, 1801001u, true}, Case{1000.0f, 1801000u, false},
                          Case{1000.0f, 2000u, false}})
     {
         SCOPED_TRACE(c.now);
         float music = c.last;
-        std::vector<std::int32_t> sounds;
+        Client::Tests::RecordingMusicStream stream;
+        Client::Audio::MusicPlayer player;
+        player.Attach(&stream);
+        Client::Music::Play(player, Track::Charge);
         const CastleSiegePrelude prelude{.musicTime = &music,
                                          .systemTime = [&c] { return c.now; },
-                                         .sound = [&sounds](Client::Audio::SoundId sound)
-                                         { sounds.push_back(sound.Value()); },
-                                         .updateMusic =
-                                             [&sounds](bool siege)
-                                         {
-                                             EXPECT_FALSE(siege);
-                                             sounds.push_back(-1);
-                                         }};
+                                         .sound = [&stream](Client::Audio::SoundId sound)
+                                         { stream.events.push_back("sound:" + std::to_string(sound.Value())); },
+                                         .music = &player};
         ASSERT_TRUE(Client::MapScripts::CastleSiege::StepCastleSiegePrelude(prelude).HasValue());
         EXPECT_EQ(music, c.refreshes ? static_cast<float>(c.now) : c.last);
-        EXPECT_EQ(sounds, c.refreshes ? (std::vector<std::int32_t>{-1, 0x1e2}) : std::vector<std::int32_t>{0x1e2});
+        const std::string ambient = "sound:" + std::to_string(0x1e2);
+        EXPECT_EQ(stream.events, c.refreshes ? (std::vector<std::string>{charge, "stop", castle, ambient})
+                                             : (std::vector<std::string>{charge, ambient}));
     }
 }
 
@@ -133,16 +139,26 @@ TEST(CastleSiegeObjectsTest, ThePreludeStopsWithTheSiegeOnOrAMissingBinding)
 {
     float music = 0.0f;
     std::vector<std::int32_t> sounds;
+    Client::Audio::MusicPlayer player;
     CastleSiegePrelude prelude{.siegeActive = true,
                                .musicTime = &music,
                                .systemTime = [] { return 7000u; },
-                               .sound = [&sounds](Client::Audio::SoundId sound) { sounds.push_back(sound.Value()); }};
+                               .sound = [&sounds](Client::Audio::SoundId sound) { sounds.push_back(sound.Value()); },
+                               .music = &player};
     const auto siege = Client::MapScripts::CastleSiege::StepCastleSiegePrelude(prelude);
     ASSERT_FALSE(siege.HasValue());
     EXPECT_NE(siege.Error().find("0x42b5fe"), std::string::npos) << siege.Error();
     EXPECT_EQ(sounds, std::vector<std::int32_t>{0x1e2});
 
     prelude.siegeActive = false;
+    prelude.music = nullptr;
+    music = 0.0f;
+    const auto playerless = Client::MapScripts::CastleSiege::StepCastleSiegePrelude(prelude);
+    ASSERT_FALSE(playerless.HasValue());
+    EXPECT_NE(playerless.Error().find("0x42b5ca"), std::string::npos) << playerless.Error();
+    EXPECT_EQ(music, 7000.0f);
+    EXPECT_EQ(sounds, std::vector<std::int32_t>{0x1e2});
+
     prelude.sound = {};
     const auto mute = Client::MapScripts::CastleSiege::StepCastleSiegePrelude(prelude);
     ASSERT_FALSE(mute.HasValue());

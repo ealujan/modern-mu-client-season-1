@@ -21,6 +21,11 @@ namespace Client::Crt
 {
 class CrtRandom;
 }
+
+namespace Client::Audio
+{
+class MusicPlayer;
+}
 // The Castle Siege objects (map 30) in the step, outside the draw (06 § Los objetos de Castle Siege). What depends
 // on the siege reads byte 0x7239ec through 0x4294b0, updated by the packets of 0x4294c0. The services keep the shared
 // CRT, the protected accesses and the emissions in order.
@@ -32,8 +37,8 @@ namespace Client::MapScripts::CastleSiege
 // of 0x42b0a0; outside, glDisable(GL_FOG).
 [[nodiscard]] GAME_API bool InTheCastleSiegeFog(const glm::vec3& hero);
 
-// What 0x42b540 reads outside: the siege byte, the music time (0x7239f0), timeGetTime() (0x6b8544) and the sound
-// request 0x41ed10(id, 0, 0).
+// What 0x42b540 reads outside: the siege byte, the music time (0x7239f0), timeGetTime() (0x6b8544), the sound
+// request 0x41ed10(id, 0, 0) and the music player (0x4acf60, 0x4acfd0).
 struct CastleSiegePrelude
 {
     bool siegeActive = false;
@@ -46,15 +51,16 @@ struct CastleSiegePrelude
     // Each call opens and closes the protected +0x420; two native reads keep two closes.
     std::function<std::int32_t()> heroY{};
     std::function<Core::Expected<void, std::string>(const Kernel::ModelEffectArguments&)> emit{};
-    std::function<void(bool)> updateMusic{};
+    Audio::MusicPlayer* music = nullptr;
 };
 
 // 0x42b540, the third link of 0x6061c0, once per step in the 30, before checking for seen objects.
 // With timeGetTime() at T, if (T − 0x7239f0) · 0.001 passes 1800 (more than half an hour) or 0x7239f0 is 0, it stores
-// T as a float in 0x7239f0 and picks the music: without siege it drops charge.mp3 and plays castle.mp3 (0x42b5c3).
-// Then, always, sound 0x1e2. Without siege it ends there, without rand(), and 0x6061c0 does not go on. With the
-// siege (the rand() of sounds 0x1e3 to 0x1e7, rocks 0x12b/0x12c and the 0xdb over the hero), it emits in order with
-// the hero's protected accesses interleaved. A missing binding stops where the ASM asks for it.
+// T as a float in 0x7239f0 and picks the music: with the siege it drops castle.mp3 and plays charge.mp3 (0x42b5a6),
+// without it the reverse (0x42b5c3). Then, always, sound 0x1e2. Without siege it ends there, without rand(), and
+// 0x6061c0 does not go on. With the siege (the rand() of sounds 0x1e3 to 0x1e7, rocks 0x12b/0x12c and the 0xdb over the
+// hero), it emits in order with the hero's protected accesses interleaved. A missing binding stops where the ASM asks
+// for it.
 [[nodiscard]] GAME_API Core::Expected<void, std::string> StepCastleSiegePrelude(const CastleSiegePrelude& prelude);
 
 // 0x42c850 (0x605a62, after 0x438a90, which does nothing in the 30), with a seen object of the 30 that passed the
