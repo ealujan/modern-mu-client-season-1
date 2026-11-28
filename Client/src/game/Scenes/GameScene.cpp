@@ -8,6 +8,7 @@
 #include "Sound/MonsterSounds.h"
 #include "Assets/MonsterModelTable.h"
 #include "Audio/Playback.h"
+#include "Music/Tracks.h"
 #include "Effects/ArrowEffects.h"
 #include "Effects/SiegeStoneEffects.h"
 #include "Effects/SiegeGateEffects.h"
@@ -603,11 +604,9 @@ Core::Expected<void, std::string> GameScene::StepTheObjects()
             .updateMusic =
                 [&world](bool siegeActive)
             {
-                auto& runtime = world.Runtime();
-                constexpr std::string_view castle = "Music\\castle.mp3";
-                constexpr std::string_view charge = "Music\\charge.mp3";
-                runtime.music.Stop(siegeActive ? castle : charge);
-                runtime.music.Play(siegeActive ? charge : castle);
+                auto& music = world.Runtime().music;
+                Music::Stop(music, siegeActive ? Music::Track::Castle : Music::Track::Charge);
+                Music::Play(music, siegeActive ? Music::Track::Charge : Music::Track::Castle);
             }};
         if (m_context.clock != nullptr)
             prelude.systemTime = [clock = m_context.clock]() {

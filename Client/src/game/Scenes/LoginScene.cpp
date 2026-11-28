@@ -10,7 +10,7 @@
 #include "Assets/FaunaModels.h"
 
 #include "Kernel/LoopTiming.h"
-#include "Audio/MusicPlayer.h"
+#include "Music/Tracks.h"
 #include "Audio/Playback.h"
 #include "Session/ServerAddress.h"
 #include "Kernel/ModelEffectArguments.h"
@@ -535,11 +535,9 @@ Core::Expected<void, std::string> LoginScene::Enter()
         RetainTheTerrain();
         return placed;
     }
+    // 0x634c31: 0x4acfd0, the login's music.
     if (m_context.world != nullptr)
-    {
-        auto& runtime = m_context.world->Runtime();
-        runtime.music.Play("Music\\main_theme.mp3");
-    }
+        Music::Play(m_context.world->Runtime().music, Music::Track::MainTheme);
     return {};
 }
 
@@ -1344,16 +1342,17 @@ void LoginScene::OnMenuBarClick(Ui::MenuBarClick click)
 void LoginScene::OpenTheCredits()
 {
     // 0x641203: the C1 04 F4 06 to the socket (without rand()), the credits with 0x65f690 (0x63f5a0 with 1, which
-    // starts them with 0x63fbf0) and the music: 0x4acf60 stops main_theme.mp3 and 0x4acfd0 plays Mutheme.mp3 (P-C79).
+    // starts them with 0x63fbf0) and the music: 0x4acf60 stops main_theme.mp3 at 0x64140d and 0x4acfd0 plays
+    // Mutheme.mp3 at 0x64141b (P-C79).
     m_session->SendCreditsNotice();
     // 0x65f690: first opens them (and with the table empty, or a 0 at the start, 0x63ffe0 already closed them with
     // 0x65f6c0) and then 0x65f610, which raises them only if they are still open.
     FollowTheCredits(m_credits.Open());
     if (m_context.world != nullptr)
     {
-        auto& runtime = m_context.world->Runtime();
-        runtime.music.Stop("Music\\main_theme.mp3");
-        runtime.music.Play("Music\\Mutheme.mp3");
+        auto& music = m_context.world->Runtime().music;
+        Music::Stop(music, Music::Track::MainTheme);
+        Music::Play(music, Music::Track::MuTheme);
     }
     m_ui.Raise(m_credits);
 }
@@ -1371,9 +1370,9 @@ void LoginScene::FollowTheCredits(const FrontEnd::CreditsStep& step)
             m_failure = loaded.Error();
         }
     }
-    // 0x63f9a0, each time: 0x65f6c0, the C1 04 F4 06 and the music (0x4acf60 stops Mutheme.mp3 and 0x4acfd0 plays
-    // main_theme.mp3, P-C79). Nothing visible happens between the load and the F4 06: the step's order (the closes
-    // before the illustration) does not change the output.
+    // 0x63f9a0, each time: 0x65f6c0, the C1 04 F4 06 and the music (0x4acf60 stops Mutheme.mp3 at 0x63fbbd and
+    // 0x4acfd0 plays main_theme.mp3 at 0x63fbca, P-C79). Nothing visible happens between the load and the F4 06: the
+    // step's order (the closes before the illustration) does not change the output.
     for (int close = 0; close < step.closes; ++close)
     {
         if (step.buttonClickSound && close == step.closes - 1)
@@ -1384,9 +1383,9 @@ void LoginScene::FollowTheCredits(const FrontEnd::CreditsStep& step)
         m_session->SendCreditsNotice();
         if (m_context.world != nullptr)
         {
-            auto& runtime = m_context.world->Runtime();
-            runtime.music.Stop("Music\\Mutheme.mp3");
-            runtime.music.Play("Music\\main_theme.mp3");
+            auto& music = m_context.world->Runtime().music;
+            Music::Stop(music, Music::Track::MuTheme);
+            Music::Play(music, Music::Track::MainTheme);
         }
     }
 }

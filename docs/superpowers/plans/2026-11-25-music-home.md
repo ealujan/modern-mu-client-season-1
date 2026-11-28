@@ -470,9 +470,13 @@ Title: `refactor(music): name every track from its home`, branch `refactor/music
   `Client/src/Scenes/LoginScene.cpp` (`0x634c31`, `0x64140d`, `0x64141b`, `0x63fbbd`, `0x63fbca`),
   `Client/src/Scenes/GameScene.cpp` (`castle`, `charge`)
 
-- [ ] **Step 1:** replace each literal by the track, keeping order and citations; add the citations the login and
+- [x] **Step 1:** replace each literal by the track, keeping order and citations; add the citations the login and
   credits sites lack.
-- [ ] **Step 2:** `grep -rn '"Music\\\\' Client/src` finds only `Music/Tracks.h`; tests and goldens unchanged.
+- [x] **Step 2:** `grep -rn '"Music\\\\' Client/src` finds only `Music/Tracks.h`; tests and goldens unchanged.
+
+After AR4 the three files are `Client/src/game/Events/Crywolf/CrywolfMusic.cpp`,
+`Client/src/game/Scenes/LoginScene.cpp` and `Client/src/game/Scenes/GameScene.cpp`, and the branch is the thread's.
+The tests keep their literals: they pin the bytes `0x4acfd0` compares.
 
 ### Task 7: the siege chooses its music in its own step
 

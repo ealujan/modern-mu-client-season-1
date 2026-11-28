@@ -2,12 +2,12 @@
 
 #include "Audio/MusicPlayer.h"
 #include "Maps/MapId.h"
+#include "Music/Tracks.h"
 #include "Protocol/Events/Events.h"
 #include "Kernel/WorldRuntime.h"
 #include "Audio/SoundId.h"
 
 #include <cstdint>
-#include <string_view>
 
 namespace Client::Events::Crywolf
 {
@@ -18,20 +18,20 @@ namespace Events = Protocol::Events;
 // 0x430250: the map it tests, the four tracks it plays and stops, the failure banner it looks for in 0x6c73dc and
 // the two sounds of the result (CW_win.wav and CW_lose.wav).
 using Maps::CrywolfMap;
-constexpr std::string_view MapTrack = "Music\\crywolf1st.mp3";
-constexpr std::string_view SecondNoticeTrack = "Music\\crywolf_before-01.ogg";
-constexpr std::string_view ReadyTrack = "Music\\crywolf_ready-02.ogg";
-constexpr std::string_view StartTrack = "Music\\crywolf_back-03.ogg";
+constexpr Music::Track MapTrack = Music::Track::Crywolf1st;
+constexpr Music::Track SecondNoticeTrack = Music::Track::CrywolfBefore;
+constexpr Music::Track ReadyTrack = Music::Track::CrywolfReady;
+constexpr Music::Track StartTrack = Music::Track::CrywolfBack;
 constexpr std::int32_t FailureBanner = 0xa;
 constexpr std::int32_t WinSound = 0x244;
 constexpr std::int32_t LoseSound = 0x245;
 
 // The progress is read after the play, as the original's frame does.
-void PlayToItsEnd(Audio::MusicPlayer& music, std::string_view track)
+void PlayToItsEnd(Audio::MusicPlayer& music, Music::Track track)
 {
-    music.Play(track);
+    Music::Play(music, track);
     if (music.ReachedTheEnd())
-        music.Stop(track);
+        Music::Stop(music, track);
 }
 
 // A stage with a track of its own stops only the track of the stage before it.
@@ -40,20 +40,20 @@ void StepTheStageTrack(Audio::MusicPlayer& music, std::uint8_t stage)
     switch (stage)
     {
     case Events::CrywolfSecondNoticeStage:
-        music.Stop(MapTrack);
+        Music::Stop(music, MapTrack);
         PlayToItsEnd(music, SecondNoticeTrack);
         break;
     case Events::CrywolfReadyStage:
-        music.Stop(SecondNoticeTrack);
+        Music::Stop(music, SecondNoticeTrack);
         PlayToItsEnd(music, ReadyTrack);
         break;
     case Events::CrywolfStartStage:
-        music.Stop(ReadyTrack);
+        Music::Stop(music, ReadyTrack);
         PlayToItsEnd(music, StartTrack);
         break;
     case Events::CrywolfEndStage:
-        music.Stop(ReadyTrack);
-        music.Stop(StartTrack);
+        Music::Stop(music, ReadyTrack);
+        Music::Stop(music, StartTrack);
         break;
     default:
         PlayToItsEnd(music, MapTrack);
@@ -73,7 +73,7 @@ void StepTheCrywolfMusic(Kernel::WorldRuntime& runtime)
     }
     else
     {
-        runtime.music.Stop(MapTrack);
+        Music::Stop(runtime.music, MapTrack);
     }
 }
 } // namespace Client::Events::Crywolf
