@@ -142,4 +142,16 @@ TEST(GateFileTest, EndsLinesWithCrlfInAFileWithNoLineFeed)
 
     EXPECT_EQ(Text(file.Write()), "1 1 0 1 1 2 2 0 0 0\r\n3 0 2 10 20 11 21 4 1 5\r\n");
 }
+
+TEST(GateFileTest, RestoresAnErasedGate)
+{
+    GateFile file = ReadFile(GatesFile());
+    const std::vector<ServerGate> gates = file.Gates();
+
+    auto row = file.EraseGate(0);
+    file.RestoreGate(0, std::move(row));
+
+    EXPECT_EQ(Text(file.Write()), GatesFile());
+    EXPECT_EQ(file.Gates(), gates);
+}
 } // namespace

@@ -182,6 +182,8 @@ jobs:
             build=false
             while IFS= read -r path; do
               case "$path" in
+                # The muret-world skill's recipes run as the world editor's tests.
+                .claude/skills/muret-world/*) build=true; echo "Builds because of $path"; break ;;
                 *.md | docs/* | Client/docs/* | Client/tools/* | .claude/* | .git-blame-ignore-revs) ;;
                 .github/workflows/referencia.yml | .github/workflows/bmd-tool.yml) ;;
                 *) build=true; echo "Builds because of $path"; break ;;

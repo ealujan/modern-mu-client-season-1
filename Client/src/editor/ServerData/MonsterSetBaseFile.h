@@ -40,6 +40,8 @@ struct MonsterSetBaseSection
 {
     int arrangement = 0;
     std::vector<MonsterSpawn> spawns;
+
+    friend bool operator==(const MonsterSetBaseSection&, const MonsterSetBaseSection&) = default;
 };
 
 class MonsterSetBaseFile
@@ -55,7 +57,9 @@ public:
     // An index out of range is a programming error. x2, y2 and count are dropped where the arrangement has no area.
     void SetSpawn(std::size_t section, std::size_t index, const MonsterSpawn& spawn);
     void InsertSpawn(std::size_t section, std::size_t index, const MonsterSpawn& spawn);
-    void EraseSpawn(std::size_t section, std::size_t index);
+    ScriptRow EraseSpawn(std::size_t section, std::size_t index);
+    // Puts back a row EraseSpawn gave, with its line.
+    void RestoreSpawn(std::size_t section, std::size_t index, ScriptRow row);
 
     [[nodiscard]] std::vector<std::byte> Write() const;
 

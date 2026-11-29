@@ -9,6 +9,7 @@
 #include <cstddef>
 #include <span>
 #include <string_view>
+#include <utility>
 #include <vector>
 
 namespace Client::ServerData
@@ -127,12 +128,21 @@ void MonsterSetBaseFile::InsertSpawn(std::size_t section, std::size_t index, con
     m_rows.Insert(section, index, values);
 }
 
-void MonsterSetBaseFile::EraseSpawn(std::size_t section, std::size_t index)
+ScriptRow MonsterSetBaseFile::EraseSpawn(std::size_t section, std::size_t index)
 {
     assert(section < m_sections.size() && index < m_sections[section].spawns.size());
     std::vector<MonsterSpawn>& spawns = m_sections[section].spawns;
     spawns.erase(spawns.begin() + static_cast<std::ptrdiff_t>(index));
-    m_rows.Erase(section, index);
+    return m_rows.Erase(section, index);
+}
+
+void MonsterSetBaseFile::RestoreSpawn(std::size_t section, std::size_t index, ScriptRow row)
+{
+    assert(section < m_sections.size() && index <= m_sections[section].spawns.size());
+    std::vector<MonsterSpawn>& spawns = m_sections[section].spawns;
+    spawns.insert(spawns.begin() + static_cast<std::ptrdiff_t>(index),
+                  Spawn(row.values, m_sections[section].arrangement));
+    m_rows.Restore(section, index, std::move(row));
 }
 
 std::vector<std::byte> MonsterSetBaseFile::Write() const

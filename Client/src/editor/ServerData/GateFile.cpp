@@ -9,6 +9,7 @@
 #include <cassert>
 #include <cstddef>
 #include <span>
+#include <utility>
 #include <vector>
 
 namespace Client::ServerData
@@ -97,11 +98,18 @@ void GateFile::InsertGate(std::size_t index, const ServerGate& gate)
     m_rows.Insert(Rows, index, Values(gate));
 }
 
-void GateFile::EraseGate(std::size_t index)
+ScriptRow GateFile::EraseGate(std::size_t index)
 {
     assert(index < m_gates.size());
     m_gates.erase(m_gates.begin() + static_cast<std::ptrdiff_t>(index));
-    m_rows.Erase(Rows, index);
+    return m_rows.Erase(Rows, index);
+}
+
+void GateFile::RestoreGate(std::size_t index, ScriptRow row)
+{
+    assert(index <= m_gates.size());
+    m_gates.insert(m_gates.begin() + static_cast<std::ptrdiff_t>(index), Gate(row.values));
+    m_rows.Restore(Rows, index, std::move(row));
 }
 
 std::vector<std::byte> GateFile::Write() const

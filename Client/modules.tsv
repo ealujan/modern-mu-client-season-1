@@ -71,4 +71,10 @@ game/FrontEnd	game	9		*layer<9;game/Actors;game/ChaosMix;game/Effects;game/Event
 game/Session	game	10		*layer<10	connection to the servers, keepalive, the opcode table and routing
 game/Scenes	game	11		*layer<11	the frame scripts: Login, Selection, Loading, Game; SceneManager
 app	app	12	app/**	*layer<12	main.cpp and App: config, command line, loop, the composition root
+editor/Document	editor	12	editor/Document/**	*layer<12;editor/ServerData	the install being edited: worlds, spawns, gates; commands and undo
+editor/Tools	editor	12	editor/Tools/**	*layer<12;editor/Document;editor/ServerData	brushes and placement as commands, without input or drawing
+editor/App	editor	12	editor/App/**	*layer<12;editor/Cli	the composition roots: muworld's main
+editor/Checks	editor	12	editor/Checks/**	*layer<12;editor/Document;editor/ServerData	the rules that find problems before export
+editor/Cli	editor	12	editor/Cli/**	*layer<12;editor/Checks;editor/Document;editor/Project;editor/ServerData	muworld's adapter: CLI11 and JSON
+editor/Project	editor	12	editor/Project/**	*layer<12;editor/Checks;editor/Document;editor/ServerData	the working copy: create, open, save, export; the only module that reads and writes files
 editor/ServerData	editor	12	editor/ServerData/**	*layer<12	the server's map files: Terrain<N>.att, MonsterSetBase.txt, gate.txt, Monster.txt

@@ -69,13 +69,13 @@ namespace:
 
 ### The client's layers (2026-11-21)
 
-The client is split into 60 modules in four roots, `engine/`, `game/`, `app/` and `editor/`
+The client is split into 79 modules in four roots, `engine/`, `game/`, `app/` and `editor/`
 ([spec](superpowers/specs/2026-11-20-client-architecture-design.md),
 [ADR 0023](adr/0023-client-module-architecture.md)). A module uses only modules of a lower layer;
 inside a layer, only the ones its `may_use` names in [`Client/modules.tsv`](../Client/modules.tsv).
 No cycles between modules. `editor/` is the world editor's
 ([spec](superpowers/specs/2026-11-27-world-editor-design.md)): it sits at layer 12 beside `app/`, never includes it
-and is never included by it.
+or Qt (Qt comes with stage 4's window) and is never included by it.
 
 | Layer | Modules | Does | Does not |
 | ---: | --- | --- | --- |
@@ -92,7 +92,13 @@ and is never included by it.
 | 10 | `game/Session` | the connection, keepalive, the opcode table and routing | hold game logic |
 | 11 | `game/Scenes` | the frame scripts (login, selection, loading, game) and the `SceneManager` | do the work: they call the modules in the original's order |
 | 12 | `app` | `main.cpp`, config, command line, the loop, the composition root | |
-| 12 | `editor` | the world editor's models of the server's files (`editor/ServerData`) | include `app/` or Qt |
+| 12 | `editor/ServerData` | the server's map files: `Terrain<N>.att`, `MonsterSetBase.txt`, `gate.txt`, `Monster.txt` | read files or know the document |
+| 12 | `editor/Document` | the install being edited, every file as its model; the commands and their undo | read or write files, or know the rules |
+| 12 | `editor/Tools` | brushes and placement as the document's commands | take input or draw |
+| 12 | `editor/Checks` | the rules that find problems before export, and which findings the originals do not have | change the document |
+| 12 | `editor/Project` | the working copy: create, open, save, export; the only module that reads and writes files | know the command line |
+| 12 | `editor/Cli` | `muworld`'s adapter: CLI11, the envelope, the JSON view and its patches | touch a file but through `Project` |
+| 12 | `editor/App` | the composition roots: `muworld`'s main | hold logic |
 
 - **Checked in CI.** `Client/tools/architecture/check_layers.py` reads the includes, takes each
   file's module from [`module-map.tsv`](../Client/docs/research/coverage/module-map.tsv) and fails

@@ -13,6 +13,8 @@
     "glm",
     "gtest",
     "libjpeg-turbo",
+    "nlohmann-json",
+    "picosha2",
     {
       "name": "sdl3-mixer",
       "features": [
@@ -47,6 +49,14 @@
     {
       "name": "libjpeg-turbo",
       "version": "3.2.0#1"
+    },
+    {
+      "name": "nlohmann-json",
+      "version": "3.12.0#2"
+    },
+    {
+      "name": "picosha2",
+      "version": "1.0.1"
     },
     {
       "name": "sdl3-mixer",

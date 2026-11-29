@@ -24,6 +24,15 @@ namespace Client::ServerData
 // Just after the line ending of the line that holds `offset`, or the end of the file.
 [[nodiscard]] std::size_t LineEnd(std::span<const std::byte> file, std::size_t offset);
 
+// A row as ScriptRows keeps it: an erased row, given back to Restore.
+struct ScriptRow
+{
+    std::vector<int> values;
+    // Read from the file: its line and its number tokens. A new row has none.
+    std::pair<std::size_t, std::size_t> line{};
+    std::vector<ScriptToken> numbers;
+};
+
 class ScriptRows
 {
 public:
@@ -37,23 +46,17 @@ public:
     [[nodiscard]] const std::vector<int>& Values(std::size_t group, std::size_t index) const;
     void SetValues(std::size_t group, std::size_t index, std::vector<int> values);
     void Insert(std::size_t group, std::size_t index, std::vector<int> values);
-    void Erase(std::size_t group, std::size_t index);
+    ScriptRow Erase(std::size_t group, std::size_t index);
+    // Puts an erased row back at `index`; a row read from the file gets its line back.
+    void Restore(std::size_t group, std::size_t index, ScriptRow row);
 
     [[nodiscard]] std::vector<std::byte> Write() const;
 
 private:
-    struct Row
-    {
-        std::vector<int> values;
-        // Read from the file: its line and its number tokens. A new row has none.
-        std::pair<std::size_t, std::size_t> line{};
-        std::vector<ScriptToken> numbers;
-    };
-
     struct Group
     {
         std::size_t anchor = 0;
-        std::vector<Row> rows;
+        std::vector<ScriptRow> rows;
     };
 
     struct Edit;

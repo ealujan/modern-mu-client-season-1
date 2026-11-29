@@ -461,7 +461,15 @@ One PR or a milestone block each, each with its plan in `docs/superpowers/plans/
    the text files read by the GameServer's own tokenizer and written keeping every byte they do not change; and
    `Gate.bmd` as `game/Tables/GateTableFile`, each record under its own XOR3.
 3. **The editing core and `muworld`:** `Project`, `Document`, commands and undo, `Tools`, `Checks`, the CLI and its
-   skill.
+   skill. Done (`docs/superpowers/plans/2026-11-28-world-editor-stage-3.md`), with what the plan moved: the document
+   is the whole install, the 18 world folders the server loads and its four files, `Monster.txt` read only, and a file
+   the originals lack is an absent layer (decision 2); a finding is new when the originals have none with its code
+   and identity, and only new errors stop export (decision 4); fixed spawns are not checked for walkability, areas and
+   the random spot are read as `GetPosition` (`0x40cbb0`) reads a cell, and a gate's target on the map where the
+   player lands (decision 5); export writes `<out>/client/` and `<out>/server/` at the originals' own paths, with
+   `muworld-export.json` (decision 7); and the free-slot check, the spawn and gate tools by click and what the views
+   need to redraw wait for stage 4 (decision 9). `muworld` and its skill, `.claude/skills/muret-world`, are the
+   agents' way in, the skill's recipes run as tests.
 4. **The Qt window:** the vcpkg feature, `MU_BUILD_EDITOR`, the CI workflow, the main window with its docks, the
    minimap, the browser, the inspector, problems and history, and editing end to end on the minimap.
 5. **The 3D view:** the GL table fed by Qt, the terrain and the objects drawn by the engine, the camera, picking, the

@@ -170,7 +170,7 @@ StepTheWaterspoutFrame(Kernel::WorldObject& object, Crt::CrtRandom& random, floa
 [[nodiscard]] GAME_API int SectorY(const Kernel::WorldObject& object);
 // A coordinate's sector, as 0x606660 computes it (0 to 15, or −1): for an object that does not come from a .obj, like
 // the logo.
-[[nodiscard]] int SectorOf(float coordinate);
+[[nodiscard]] GAME_API int SectorOf(float coordinate);
 
 // 0x6046a0's draw order: the sectors by x and then by y (0x7d325d0 + (x · 16 + y) · 0x10) and, in each one, the order
 // in which they were created. Returns indices into `objects`.

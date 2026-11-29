@@ -21,7 +21,8 @@ Requisitos: CMake 3.25+, Ninja + GCC/Clang en Linux o Visual Studio 2022 en Wind
 dependencias (SDL3, libjpeg-turbo, GoogleTest) están en [`vcpkg.json`](vcpkg.json) y vcpkg las baja y compila al
 configurar, en las versiones de su `builtin-baseline`. libjpeg-turbo además va fija en `overrides`,
 porque otra versión puede decodificar distinto (`Client/tests/vectors/jpeg/README.md`). CLI11 is pinned too, because
-the text of its help and of its errors reaches the tests (AR1.3).
+the text of its help and of its errors reaches the tests (AR1.3). nlohmann-json and picosha2 (the world editor's JSON
+and SHA-256) are pinned as well, so `muworld`'s output does not change with the baseline.
 
 ```bash
 git clone https://github.com/microsoft/vcpkg ~/vcpkg && ~/vcpkg/bootstrap-vcpkg.sh

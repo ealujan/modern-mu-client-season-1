@@ -266,4 +266,16 @@ TEST(MonsterSetBaseFileTest, KeepsATypeAbove255)
     EXPECT_EQ(file.Sections()[0].spawns[0].type, 300);
     EXPECT_EQ(Text(file.Write()), original);
 }
+
+TEST(MonsterSetBaseFileTest, RestoresAnErasedSpawn)
+{
+    MonsterSetBaseFile file = ReadFile(SpawnsFile());
+    const auto sections = file.Sections();
+
+    auto row = file.EraseSpawn(0, 0);
+    file.RestoreSpawn(0, 0, std::move(row));
+
+    EXPECT_EQ(Text(file.Write()), SpawnsFile());
+    EXPECT_EQ(file.Sections(), sections);
+}
 } // namespace

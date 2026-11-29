@@ -71,10 +71,11 @@ Emanuel reads these before any code.
    back would lose its comment. `Erase` now returns the row (`ScriptRow`) and `Restore` puts it back with its line,
    so reverting an erase gives the file's bytes back. A set reverted to the file's value gets the file's text back
    already (the writer compares with the token).
-4. **Checks compare with the originals.** The originals already break several rules (see Findings: 58 objects outside
-   World31's grid, two spawn areas with y 881 and 884, a gate to map 36). Export would never run if those blocked
+4. **Checks compare with the originals.** The originals already break several rules (see Findings: 45 objects of
+   World9 with no model, 40,057 cells of World31 whose two copies differ, a gate to map 36). Export would never run if those blocked
    it, so `Checks` runs on the project and on the originals and a finding is new when the originals have none with
-   the same code and identity (what it is about, by value, never by row number). Only new errors stop export; `muworld
+   the same code and identity (the values its rule reads, never the row number, so an edit to another field of a row
+   that breaks a rule in the originals adds nothing). Only new errors stop export; `muworld
    check` lists the new ones, and `--all` adds the old ones marked `"original": true`. This also covers the spec's
    "a cell the editor changed where the copies now differ": untouched cells differ in the originals already.
 5. **What the checks read from the server.** Fixed spawns (arrangements 0 and 4) are not checked for walkability:
@@ -86,6 +87,8 @@ Emanuel reads these before any code.
    square. A gate's target is checked on the target's map, where the player lands, with `0x04` and `0x08`; the GameServer's
    `GetGate` (`0x491500`) tests the map the player leaves, a bug the check does not copy. The monster table is the
    repack's: `0x2000` records of 10 bytes, type a WORD, the rest bytes, stopping at `0x1fff` (`CARGA_MYDLL_EN_GS.md`).
+   `CGateC` keeps every `gate.txt` field in a BYTE (`gs_classes.h`), so the gate checks read the low bytes and a
+   value over 255 is `GATE_VALUE_TRUNCATED` (gate 87's level 280 in the originals).
 6. **The brushes' formulas** (the spec leaves the falloff to the builder). Positions are world units, 100 per cell.
    Heights and the alpha are per vertex, at `(100x, 100y)`; tiles and attributes per cell, at its center
    `(100x + 50, 100y + 50)`. A dab at point `p` weighs a vertex `w = (1 − d²/r²)²` when `d² < r²`, else 0, and takes
@@ -112,15 +115,16 @@ Emanuel reads these before any code.
   and 32 have no attributes on the server. Each of those files' number is the client's world folder of its maps.
 - `MonsterSetBase.txt`: 3,390 rows (277, 85, 2,311, 31 and 686 by arrangement), 5,651 monsters once counts expand
   (the table holds 8,191). Fixed rows on cells with `0x04` or `0x08`: 40 of arrangement 0 and 168 of arrangement 4.
-  Two rows of arrangement 1 have y 881 and 884 (the server keeps the low byte, 113 and 116) and no free cell; 3 rows
+  Two rows of arrangement 1 have y 881 and 884: the server keeps the low byte, 113 and 116, and with `GetPosition`'s
+  clamp of a width or height below 1 each area has one free cell, (222, 113) and (225, 116) of `Terrain3.att`; 3 rows
   of arrangement 2 have no free cell in their 7 × 7 square (2 in the 13 × 13 the two random shifts can reach); 16 rows
   have direction −2. Every type is in `Monster.txt`, every map is loaded.
 - Gates: 122 on the server, 125 in `Gate.bmd` (a record of nine zeros is no gate). Gate 116 targets map 36 on both
   sides. No target is missing or fully blocked; 26 server and 19 client targets are partly blocked.
 - Objects: 57,191 in the 18 worlds. Types with no model file: World2 60 (9 objects), World4 43, World5 40, World7
-  −515, World9 35 (38), 38 (6) and 3, World12 37 (9), World31 35, World35 79 and 80. Outside the grid (no sector for
-  `0x606660`, which does not create them): World1 1, World2 1, World31 58, World34 5, World35 4. World3's two NaN
-  positions get sector 0 and are created (Q-C186).
+  −515, World9 35 (38), 38 (6) and 3, World12 37 (9), World31 35, World35 79 and 80. None is outside the grid: the 69
+  with x or y between −508 and 0 (World1 1, World2 1, World31 58, World34 5, World35 4) get sector 0, because
+  `0x606660` truncates toward 0, and are created, as World3's two NaN positions are (Q-C186).
 - The cell the original checks in worlds 1 to 5 (Q-C26, `0x5f863c`), as a WORD: map 0 cell (135, 123) = 5, map 1
   (227, 120) = 4, map 2 (208, 55) = 5, map 3 (186, 119) = 5, map 4 (193, 75) = 5; the repo's files pass.
 - Cells whose `0x01`, `0x04` or `0x08` differ between the client's and the server's copy: World1 247, World3 44,
@@ -555,7 +559,8 @@ the final word.
     each world its `/worlds/<N>` view with `"world": N`.
   - `get <project> <pointer> [--limit N] [--offset K]` → `{"pointer", "value"}`, and for an array also `"total",
     "offset", "limit"` (limit 100 by default, at most 1,000).
-  - `check <project> [--all]` → `{"findings": [{"code", "severity", "pointer", "message", "original"}], "errors", "warnings"}`;
+  - `check <project> [--all] [--limit N] [--offset K]` → `{"findings": [{"code", "severity", "pointer", "message",
+    "original"}], "total", "offset", "limit", "errors", "warnings"}`, paged as `get` (added by the final review);
     exit 1 when there is a new finding. A `Place` becomes the view's pointer (`/worlds/1/objects/17`,
     `/spawns/2/spawns/40`, `/gates/18/server`, `/worlds/31/cells/120/45`, `/files/gate.txt`).
   - `export <project> <out> [--dry-run]` → `{"out", "written": [{"side", "path"}], "dry_run"}`, the new warnings in

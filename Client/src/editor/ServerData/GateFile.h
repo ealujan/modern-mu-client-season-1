@@ -42,7 +42,9 @@ public:
     // An index out of range is a programming error. A new first gate goes on the line before the first one.
     void SetGate(std::size_t index, const ServerGate& gate);
     void InsertGate(std::size_t index, const ServerGate& gate);
-    void EraseGate(std::size_t index);
+    ScriptRow EraseGate(std::size_t index);
+    // Puts back a row EraseGate gave, with its line.
+    void RestoreGate(std::size_t index, ScriptRow row);
 
     [[nodiscard]] std::vector<std::byte> Write() const;
 

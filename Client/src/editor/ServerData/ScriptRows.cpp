@@ -104,7 +104,7 @@ std::size_t ScriptRows::AddGroup(std::size_t anchor)
 void ScriptRows::AddFileRow(std::size_t group, std::span<const ScriptToken> numbers)
 {
     assert(group < m_groups.size() && !numbers.empty());
-    Row row;
+    ScriptRow row;
     for (const ScriptToken& number : numbers)
     {
         row.values.push_back(number.number);
@@ -123,7 +123,7 @@ const std::vector<int>& ScriptRows::Values(std::size_t group, std::size_t index)
 void ScriptRows::SetValues(std::size_t group, std::size_t index, std::vector<int> values)
 {
     assert(group < m_groups.size() && index < m_groups[group].rows.size());
-    Row& row = m_groups[group].rows[index];
+    ScriptRow& row = m_groups[group].rows[index];
     assert(row.numbers.empty() || values.size() == row.numbers.size());
     row.values = std::move(values);
 }
@@ -131,19 +131,34 @@ void ScriptRows::SetValues(std::size_t group, std::size_t index, std::vector<int
 void ScriptRows::Insert(std::size_t group, std::size_t index, std::vector<int> values)
 {
     assert(group < m_groups.size() && index <= m_groups[group].rows.size());
-    std::vector<Row>& rows = m_groups[group].rows;
-    rows.insert(rows.begin() + static_cast<std::ptrdiff_t>(index), Row{std::move(values), {}, {}});
+    std::vector<ScriptRow>& rows = m_groups[group].rows;
+    rows.insert(rows.begin() + static_cast<std::ptrdiff_t>(index), ScriptRow{std::move(values), {}, {}});
 }
 
-void ScriptRows::Erase(std::size_t group, std::size_t index)
+ScriptRow ScriptRows::Erase(std::size_t group, std::size_t index)
 {
     assert(group < m_groups.size() && index < m_groups[group].rows.size());
-    std::vector<Row>& rows = m_groups[group].rows;
-    if (!rows[index].numbers.empty())
+    std::vector<ScriptRow>& rows = m_groups[group].rows;
+    ScriptRow erased = std::move(rows[index]);
+    if (!erased.numbers.empty())
     {
-        m_erasedLines.push_back(rows[index].line);
+        m_erasedLines.push_back(erased.line);
     }
     rows.erase(rows.begin() + static_cast<std::ptrdiff_t>(index));
+    return erased;
+}
+
+void ScriptRows::Restore(std::size_t group, std::size_t index, ScriptRow row)
+{
+    assert(group < m_groups.size() && index <= m_groups[group].rows.size());
+    if (!row.numbers.empty())
+    {
+        const auto erased = std::ranges::find(m_erasedLines, row.line);
+        assert(erased != m_erasedLines.end());
+        m_erasedLines.erase(erased);
+    }
+    std::vector<ScriptRow>& rows = m_groups[group].rows;
+    rows.insert(rows.begin() + static_cast<std::ptrdiff_t>(index), std::move(row));
 }
 
 struct ScriptRows::Edit
@@ -180,7 +195,7 @@ std::vector<std::byte> ScriptRows::NewLine(const Group& group, std::size_t index
     {
         if (laidOut)
         {
-            const Row& like = group.rows[*model];
+            const ScriptRow& like = group.rows[*model];
             const std::size_t from = value == 0 ? like.line.first : End(like.numbers[value - 1]);
             Append(line, file.subspan(from, like.numbers[value].offset - from));
         }
@@ -206,7 +221,7 @@ std::vector<std::byte> ScriptRows::Write() const
         std::size_t at = group.anchor;
         for (std::size_t index = 0; index < group.rows.size(); ++index)
         {
-            const Row& row = group.rows[index];
+            const ScriptRow& row = group.rows[index];
             if (row.numbers.empty())
             {
                 edits.push_back({at, at, NewLine(group, index), true});
