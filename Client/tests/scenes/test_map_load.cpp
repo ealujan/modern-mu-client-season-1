@@ -34,6 +34,7 @@
 #include "support/TemporaryFolder.h"
 #include "support/ClothVectors.h"
 #include "Effects/ModelEffects.h"
+#include "Events/EventsState.h"
 
 #include <glm/ext/vector_float3.hpp>
 
@@ -258,16 +259,16 @@ TEST(MapLoadEventTest, AnEventMapArmsItsObjectAndTheOthersKeepThePreviousOne)
         SCOPED_TRACE(map);
         WorldRuntime runtime;
         runtime.map = map;
-        runtime.chaosCastleArea = 3;
+        runtime.events.chaosCastleArea = 3;
         ArmEventMapObject(map, runtime);
         const bool devilSquare = map == 9;
         const bool bloodCastle = map >= 11 && map <= 17;
         const bool chaosCastle = map >= 18 && map <= 23;
-        ASSERT_EQ(runtime.eventObject.has_value(), devilSquare || bloodCastle || chaosCastle);
-        EXPECT_EQ(runtime.chaosCastleArea, chaosCastle ? 0xff : 3);
-        if (!runtime.eventObject)
+        ASSERT_EQ(runtime.events.eventObject.has_value(), devilSquare || bloodCastle || chaosCastle);
+        EXPECT_EQ(runtime.events.chaosCastleArea, chaosCastle ? 0xff : 3);
+        if (!runtime.events.eventObject)
             continue;
-        const EventMapObject& armed = *runtime.eventObject;
+        const EventMapObject& armed = *runtime.events.eventObject;
         EXPECT_EQ(armed.kind, devilSquare   ? EventMapKind::DevilSquare
                               : bloodCastle ? EventMapKind::BloodCastle
                                             : EventMapKind::ChaosCastle);
@@ -282,12 +283,12 @@ TEST(MapLoadEventTest, AnEventMapArmsItsObjectAndTheOthersKeepThePreviousOne)
     WorldRuntime leaving;
     leaving.map = 11;
     ArmEventMapObject(11, leaving);
-    leaving.eventObject->field0c = 7;
+    leaving.events.eventObject->field0c = 7;
     leaving.map = 0;
     ArmEventMapObject(0, leaving);
-    ASSERT_TRUE(leaving.eventObject.has_value());
-    EXPECT_EQ(leaving.eventObject->kind, EventMapKind::BloodCastle);
-    EXPECT_EQ(leaving.eventObject->field0c, 7);
+    ASSERT_TRUE(leaving.events.eventObject.has_value());
+    EXPECT_EQ(leaving.events.eventObject->kind, EventMapKind::BloodCastle);
+    EXPECT_EQ(leaving.events.eventObject->field0c, 7);
 }
 
 // 0x447de7: Chaos Castle looks at the current world (0x6c9dd0), not the argument; Blood Castle and Devil Square, at
@@ -297,16 +298,16 @@ TEST(MapLoadEventTest, ChaosCastleReadsTheCurrentWorldInsteadOfTheArgument)
     WorldRuntime runtime;
     runtime.map = 20;
     ArmEventMapObject(9, runtime);
-    ASSERT_TRUE(runtime.eventObject.has_value());
-    EXPECT_EQ(runtime.eventObject->kind, EventMapKind::ChaosCastle);
+    ASSERT_TRUE(runtime.events.eventObject.has_value());
+    EXPECT_EQ(runtime.events.eventObject->kind, EventMapKind::ChaosCastle);
     ArmEventMapObject(12, runtime);
-    EXPECT_EQ(runtime.eventObject->kind, EventMapKind::BloodCastle);
+    EXPECT_EQ(runtime.events.eventObject->kind, EventMapKind::BloodCastle);
 
     WorldRuntime elsewhere;
     elsewhere.map = 0;
     ArmEventMapObject(20, elsewhere);
-    EXPECT_FALSE(elsewhere.eventObject.has_value());
-    EXPECT_EQ(elsewhere.chaosCastleArea, 0xff);
+    EXPECT_FALSE(elsewhere.events.eventObject.has_value());
+    EXPECT_EQ(elsewhere.events.chaosCastleArea, 0xff);
 }
 
 // Q-C228: the map load does not empty the ground marks (0x6070a0 clears the neighboring tables, not this one): the

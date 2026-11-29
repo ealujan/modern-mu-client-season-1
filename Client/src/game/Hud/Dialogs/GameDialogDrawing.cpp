@@ -37,6 +37,7 @@
 #include "Ui/Widget.h"
 #include "Kernel/ItemState.h"
 #include "Chat/ChatRuntime.h"
+#include "Events/EventsState.h"
 // The optional eventObject is read through, which needs the whole type.
 #include "Events/EventMapObject.h" // IWYU pragma: keep
 
@@ -1873,8 +1874,8 @@ Core::Expected<void, std::string> DrawTheGameDialogs(Ui::GameHudContext& context
     {
         // 0x632a2b: [0x723c60] + 0x10, the event object's box text (0x40bdd0, 0x40c440 or 0x405220), by its kind (CL9
         // milestone 11, Events/EventDrawing). Without the object, nothing.
-        if (frame.runtime.eventObject)
-            return Events::DrawTheEventBoxText(frame.context, *frame.runtime.eventObject);
+        if (frame.runtime.events.eventObject)
+            return Events::DrawTheEventBoxText(frame.context, *frame.runtime.events.eventObject);
     }
     else if (id == PartyInviteDialog || id == TradeInviteDialog)
         return DrawTheInvitation(frame, id);

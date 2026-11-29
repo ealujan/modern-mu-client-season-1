@@ -19,7 +19,8 @@
 #include "Math/HalfLifeMath.h"
 #include "Models/Pose.h"
 #include "Terrain/DynamicWorldLight.h"
-#include "Events/EventGlobals.h"
+#include "Kernel/CameraTour.h"
+#include "Events/EventsState.h"
 #include "Events/EventPackets.h"
 #include "Events/ObjectCollapse.h"
 #include "Actors/Drawing/PosePublishing.h"
@@ -685,7 +686,7 @@ Core::Expected<void, std::string> GameScene::StepTheObjects()
         {
             Events::ChaosCastle::StepChaosCastleSeenObject(object, chaosCastleSelector,
                                                            world.Runtime().objectSelectionCount,
-                                                           world.Runtime().chaosCastleTrapArmed);
+                                                           world.Runtime().events.chaosCastleTrapArmed);
             return {};
         };
     // 0x6063d0 → 0x42c500 on 30, with the step's clock.
@@ -941,7 +942,7 @@ Render::Camera3D GameScene::CameraOfTheFrame(Render::Frame::SceneCanvas& canvas,
         static_cast<float>(std::chrono::duration_cast<std::chrono::milliseconds>(canvas.frameClock).count());
     // 0x635ead and 0x637324: 0x4033d0 on [0x6e5904] and, if true, 0x4034b0. Nothing between the camera and the world
     // center touches the tour: both read it the same.
-    const Events::CameraTour& tour = runtime.events.cameraTour;
+    const Kernel::CameraTour& tour = runtime.cameraTour;
     input.tour = Events::Crywolf::CameraTourRunning(tour)
                      ? std::optional(Camera::GameCameraTour{tour.position, tour.level})
                      : std::nullopt;
@@ -1031,7 +1032,7 @@ Core::Expected<void, std::string> GameScene::DrawTheWorldPass(Render::Frame::Sce
             const float frameClock =
                 static_cast<float>(std::chrono::duration_cast<std::chrono::milliseconds>(canvas.frameClock).count());
             const Events::ChaosCastle::ChaosCastleCellContext cellContext{
-                .area = m_context.world->Runtime().chaosCastleArea,
+                .area = m_context.world->Runtime().events.chaosCastleArea,
                 .heroZ = m_context.world->Hero().position.z,
                 .random = &FrameCloth().random,
                 .particles = &FrameParticles(),
@@ -1226,7 +1227,7 @@ Core::Expected<void, std::string> GameScene::DrawTheWorldPass(Render::Frame::Sce
                                                                                      },
                                                                                      .chaosCastleArea =
                                                                                          world.Runtime()
-                                                                                             .chaosCastleArea,
+                                                                                             .events.chaosCastleArea,
                                                                                      .siegeActive =
                                                                                          world.Runtime()
                                                                                              .castleFlags.siegeActive,

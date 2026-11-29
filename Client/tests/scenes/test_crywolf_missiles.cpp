@@ -1,4 +1,5 @@
 #include "Crt/CrtRandom.h"
+#include "Events/Crywolf/In/CrywolfPackets.h"
 #include "Events/EventPackets.h"
 #include "Protocol/Events/Events.h"
 #include "Kernel/WorldState.h"
@@ -30,9 +31,10 @@ TEST(CrywolfMissilesTest, TheEffectPacketCreatesAllThreeNativeDirections)
         Client::Crt::CrtRandom random(7);
         const auto wire =
             Client::Tests::PacketOf(Client::Tests::Bytes({0xc1, 0x0a, 0xbd, 0x0c, 0, 0, direction, 0xff, 12, 34}));
-        const auto read = Client::Protocol::Events::ReadEventPacket(wire);
+        const auto read = Client::Protocol::Events::ReadCrywolfPacket(wire);
         ASSERT_TRUE(read.HasValue());
-        const auto applied = Client::Events::ApplyEventPacket(read.Value(), {.world = *world, .random = random});
+        const auto applied =
+            Client::Events::Crywolf::In::ApplyCrywolfPacket(read.Value(), {.world = *world, .random = random});
         ASSERT_TRUE(applied.HasValue()) << applied.Error();
         const auto& effect = world->Map().effects.Effects()[0];
         EXPECT_EQ(effect.type, 0xee);

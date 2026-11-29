@@ -9,7 +9,8 @@
 #include "Render/Text/TextStyle.h"
 #include "Kernel/ActorState.h"
 #include "Chat/ChatBubbles.h"
-#include "Events/EventGlobals.h"
+#include "Kernel/GuildBattle.h"
+#include "Events/EventsState.h"
 #include "Events/EventMapObject.h"
 #include "Ui/GameHudContext.h"
 #include "Ui/GamePanels.h"
@@ -435,8 +436,8 @@ Result DrawTheCastleResult(Ui::GameHudContext& context, const EventMapObject& ev
 
 Result DrawTheEventTime(Ui::GameHudContext& context)
 {
-    const EventGlobals& events = context.world.Runtime().events;
-    const std::uint16_t time = events.timeValue;
+    const Kernel::GuildBattle& battle = context.world.Runtime().guildBattle;
+    const std::uint16_t time = battle.timeValue;
     if (time == 0)
         return {};
     const std::int32_t seconds = time % SecondsPerMinute;
@@ -449,7 +450,7 @@ Result DrawTheEventTime(Ui::GameHudContext& context)
     hud.textColors = Render::Text::TextColors{.text = EventTimeColor, .background = 0};
     constexpr auto Sprintf = Crt::FormatFunction::Sprintf;
     Core::Expected<std::string, std::string> text = std::string{};
-    if (events.timeKind == EventTimeStartKind)
+    if (battle.timeKind == EventTimeStartKind)
     {
         hud.textColors.text = EventTimeLastMinuteColor;
         const std::array<Crt::FormatArgument, 1> arguments{seconds};
@@ -536,7 +537,7 @@ Result DrawTheCastleTimeAndPoints(Ui::GameHudContext& context, EventMapObject& e
     {
         if (kills > trap.above && kills <= trap.upTo)
         {
-            runtime.chaosCastleArea = trap.area;
+            runtime.events.chaosCastleArea = trap.area;
             break;
         }
     }

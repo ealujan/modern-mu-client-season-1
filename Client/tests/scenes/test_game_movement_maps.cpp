@@ -38,6 +38,7 @@
 #include "support/FileBytes.h"
 #include "support/GoldenDir.h"
 #include "support/PlayerActors.h"
+#include "Events/EventsState.h"
 
 #include <glm/ext/vector_float3.hpp>
 
@@ -470,8 +471,8 @@ TEST_F(GameMovementMapEvidenceTest, TheAliasOfDevilSquareArmsItsEventObject)
     ASSERT_TRUE(loaded.HasValue()) << loaded.Error();
     EXPECT_EQ(world.Runtime().map, 9);
     Client::Scenes::ArmEventMapObject(world.Runtime().map, world.Runtime());
-    ASSERT_TRUE(world.Runtime().eventObject.has_value());
-    EXPECT_EQ(world.Runtime().eventObject->kind, Client::Events::EventMapKind::DevilSquare);
+    ASSERT_TRUE(world.Runtime().events.eventObject.has_value());
+    EXPECT_EQ(world.Runtime().events.eventObject->kind, Client::Events::EventMapKind::DevilSquare);
 }
 
 TEST_F(GameMovementMapEvidenceTest, TheTwoSceneMapsExposeTerrainHeightsWithoutClaimingHeroMovement)

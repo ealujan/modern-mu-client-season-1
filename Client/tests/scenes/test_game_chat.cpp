@@ -17,7 +17,6 @@
 #include "Render/Text/FontSet.h"
 #include "Render/Text/IGlyphRasterizer.h"
 #include "Kernel/ActorState.h"
-#include "Events/EventGlobals.h"
 #include "Assets/FaunaModels.h"
 #include "FrontEnd/LoginModels.h"
 #include "Kernel/WorldRuntime.h"
@@ -1300,7 +1299,7 @@ TEST_F(GameChat, ChaosCastleAndSomeDialogsBlockEnter)
 TEST_F(GameChat, TheSerialEditFiltersWhatIsTyped)
 {
     world.Runtime().panels.field78abb00 = 3;
-    world.Runtime().events.serialEntry = true;
+    world.Runtime().serialEntry = true;
     Input().focus = Client::Ui::ChatFocus::Dialog;
     Input().dialogEdit.filter = Client::Ui::UppercaseLettersAndDigitsEdit;
     Input().dialogEdit.text.SetLimit(12);
@@ -1331,7 +1330,7 @@ TEST_F(GameChat, WithTheFieldClosedEnterSaysTheSerialEdit)
 TEST_F(GameChat, AStuckSerialEntrySwallowsEnter)
 {
     world.Runtime().panels.field78abb00 = 1;
-    world.Runtime().events.serialEntry = true;
+    world.Runtime().serialEntry = true;
     ASSERT_TRUE(Type("\rhola").HasValue());
     ASSERT_TRUE(world.Runtime().ui.chatOpen);
     Input().field = 1;

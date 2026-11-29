@@ -114,9 +114,4 @@ ApplyEventPacket(const Protocol::Events::EventPacket& packet, const EventPacketC
 // text with the seconds left (wsprintfA). Stops without Text.bmd.
 [[nodiscard]] GAME_API Core::Expected<std::optional<std::string>, std::string>
 EventCountdownText(EventMapObject& event, std::uint32_t tickCount, const Tables::TextTable* texts, bool write);
-
-// 0x42fdc0: the Crywolf interface globals to their initial value, the state and the stage at 0, the arrival's chosen
-// NPC (0x6c8e54, Kernel::ChosenNpc) and the second of the chosen targets (0x6c8e2c) at −1. Called by the
-// return to the selection (0x4c363a) and BD 00 with stage 6.
-GAME_API void ResetTheCrywolfInterface(Kernel::WorldRuntime& runtime);
 } // namespace Client::Events

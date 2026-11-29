@@ -37,7 +37,7 @@
 #include "support/RecordingSink.h"
 #include "support/SceneDataFiles.h"
 #include "Chat/ChatRuntime.h"
-#include "Events/EventGlobals.h"
+#include "Kernel/GuildBattle.h"
 #include "Ui/GameUiState.h"
 
 #include <gtest/gtest.h>
@@ -823,11 +823,11 @@ TEST_P(SocialEventsTest, ADuelFromRequestToEnd)
     Client::Social::ApplyDuelScore({0x0044, 0x0055, 9, 9}, *stage->world);
     EXPECT_EQ(duel.rivalScore, 3);
 
-    stage->Runtime().events.timeKind = 2;
-    stage->Runtime().events.timeValue = 7;
+    stage->Runtime().guildBattle.timeKind = 2;
+    stage->Runtime().guildBattle.timeValue = 7;
     ASSERT_TRUE(Client::Social::ApplyDuelEnd({0x0102, NameOf<10>("Brezal")}, stage->Resources()).HasValue());
     EXPECT_EQ(duel.active, 0);
-    EXPECT_EQ(stage->Runtime().events.timeValue, 0);
+    EXPECT_EQ(stage->Runtime().guildBattle.timeValue, 0);
     EXPECT_EQ(stage->LastMessage().text, "fin del duelo");
     EXPECT_EQ(DrawsSince(stage->cloth.random), 0);
 }

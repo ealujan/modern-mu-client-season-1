@@ -19,16 +19,8 @@ class CrtRandom;
 
 namespace Client::Kernel
 {
-class WorldState;
-} // namespace Client::Kernel
-
-namespace Client::Events
-{
 struct CameraTour;
-} // namespace Client::Events
-
-namespace Client::Kernel
-{
+class WorldState;
 struct WorldEntryResources;
 } // namespace Client::Kernel
 
@@ -52,13 +44,13 @@ struct CameraTourContext
 };
 
 // 0x4033d0: +0x158 and +0x6a at 0 and the stage at 2.
-[[nodiscard]] GAME_API bool CameraTourRunning(const CameraTour& tour);
+[[nodiscard]] GAME_API bool CameraTourRunning(const Kernel::CameraTour& tour);
 
 // 0x403300: the constructor's values.
-void ResetTheCameraTour(CameraTour& tour);
+void ResetTheCameraTour(Kernel::CameraTour& tour);
 
 // 0x403d60: removes the script's characters, from 10000 to +0x14c − 1, with 0x510ff0.
-void RemoveTheCameraTourActors(Kernel::WorldState& world, const CameraTour& tour);
+void RemoveTheCameraTourActors(Kernel::WorldState& world, const Kernel::CameraTour& tour);
 
 // 0x403590, from the game step (0x637138):
 //   - 0x4033f0: with stage 2 and the wait, 0x404c90(5000) turns it off; with stage 3, 0x403d60 and 0x403300;

@@ -28,7 +28,7 @@
 #include "Network/Delivery.h"
 #include "Protocol/Outgoing.h"
 #include "Protocol/Items/Inventory.h"
-#include "Events/EventGlobals.h"
+#include "Kernel/CameraTour.h"
 #include "Npc/NpcWindowState.h"
 #include "Ui/PanelRegistry.h"
 #include "Audio/SoundId.h"
@@ -293,7 +293,7 @@ TEST(GameMovementTest, AWalkWithTheEventWindowOpenLeavesItAndAsksForTheCursor)
             input.messageBuffer[0] = 'm';
             input.messageLength = 1;
             input.whisperBuffer[0] = 'w';
-            out.tested->world.Runtime().events.serialEntry = true;
+            out.tested->world.Runtime().serialEntry = true;
         }
         auto context = out.tested->Context();
         context.input.leftPressed = true;
@@ -348,7 +348,7 @@ TEST(GameMovementTest, AWalkWithTheEventWindowOpenLeavesItAndAsksForTheCursor)
         EXPECT_EQ(runtime.chatInput.messageLength, 0);
         EXPECT_EQ(runtime.chatInput.focus, Client::Ui::ChatFocus::Dialog);
         EXPECT_FALSE(runtime.ui.chatOpen);
-        EXPECT_FALSE(runtime.events.serialEntry);
+        EXPECT_FALSE(runtime.serialEntry);
     }
 }
 
@@ -625,8 +625,8 @@ TEST(GameMovementTest, ACameraTourStopsBeforeTouchingTheWaitCounter)
 {
     MovingHero tested;
     tested.world.Runtime().warpCounter = 50;
-    tested.world.Runtime().events.cameraTour.stage = 2;
-    tested.world.Runtime().events.cameraTour.waiting = false;
+    tested.world.Runtime().cameraTour.stage = 2;
+    tested.world.Runtime().cameraTour.waiting = false;
     tested.world.Actors()[0].run = 20;
     const auto result = StepHeroMovement(tested.Context());
     ASSERT_TRUE(result.HasValue()) << result.Error();

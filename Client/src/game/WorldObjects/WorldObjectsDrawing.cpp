@@ -37,7 +37,7 @@
 #include "Actors/Drawing/ModelPoseCallbacks.h"
 #include "Effects/ParticleDrawServices.h"
 #include "Weather/Leaves.h"
-#include "Events/ChaosCastle/ChaosCastle.h"
+#include "Kernel/ChaosCastleAlpha.h"
 #include "Kernel/KalimaWater.h"
 #include "Math/Ftol.h"
 #include "Effects/ModelEffects.h"
@@ -626,7 +626,7 @@ Core::Expected<void, std::string> DrawGameWorldObjects(Render::ModelBatch& batch
         // 0x5ffdff..0x5ffe24: on maps 18 to 23, with the hero's +0x1a1 (only packets write it), the object's alpha
         // drops 0.15f and stays stored, once per original frame.
         if (pass.originalFrame && pass.hero != nullptr)
-            object.alpha = Events::ChaosCastle::ChaosCastlePoseAlpha(pass.map, pass.hero->byte1a1, object.alpha);
+            object.alpha = Kernel::ChaosCastlePoseAlpha(pass.map, pass.hero->byte1a1, object.alpha);
         // 0x602e90: 0x5ffdf0 and, if it posed it, 0x6002e0 (on the 0, the 0x69 with its four 0x4ecc30).
         Kernel::ObjectDraw draw = ObjectDrawAt(object, lighting, pass.map);
         const auto poseObject =

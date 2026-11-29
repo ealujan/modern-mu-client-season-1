@@ -10,7 +10,7 @@
 #include "Render/Text/FontSet.h"
 #include "Render/Text/TextStyle.h"
 #include "Kernel/ActorState.h"
-#include "Events/EventGlobals.h"
+#include "Events/EventsState.h"
 #include "Chat/GameChat.h"
 #include "Ui/GameHudContext.h"
 #include "Ui/GameUiContext.h"

@@ -16,7 +16,6 @@
 #include "Skills/HeroSkills.h"
 #include "Ui/OldWindows.h"
 #include "Ui/PanelRegistry.h"
-#include "Events/EventGlobals.h"
 
 #include <cstdint>
 #include <string>
@@ -50,7 +49,7 @@ Hero::HeroArrivalContext ArrivalContextOf(const Movement::HeroMovementContext& c
 
 bool HeroMovementHooks::CameraTourRunning(const Kernel::WorldRuntime& runtime) const
 {
-    return Events::Crywolf::CameraTourRunning(runtime.events.cameraTour);
+    return Events::Crywolf::CameraTourRunning(runtime.cameraTour);
 }
 
 Ui::OldWindowGlobals HeroMovementHooks::OldWindowGlobalsOf(Kernel::WorldRuntime& runtime) const

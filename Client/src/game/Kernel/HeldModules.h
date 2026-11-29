@@ -33,8 +33,7 @@ class ModelEffects;
 
 namespace Client::Events
 {
-struct EventGlobals;
-struct EventMapObject;
+struct EventsState;
 } // namespace Client::Events
 
 namespace Client::Guild
@@ -183,11 +182,8 @@ public:
     Movement::GameMovementState& movement;
     // [0x710148]: the quests' object (CL9 milestone 2). main.cpp copies quest.bmd's records (GameData::quests).
     Quests::QuestState& quest;
-    // DAT_00723c60, the event object 0x447d70 builds. Empty like the .bss; only 0x447d70 frees it (0x447eb0), and only
-    // to build another: leaving the event for a common map, it stays alive (Q-C320).
-    std::optional<Events::EventMapObject>& eventObject;
-    // The rest the events' packets write (CL9 milestone 11).
-    Events::EventGlobals& events;
+    // Devil Square's, Blood Castle's and Chaos Castle's (CL9 milestone 11).
+    Events::EventsState& events;
     // 0x7d3a0d0 and 0x7d3a0d4, Fenrir's: one for all characters (06, "Caminar", the speed). 0x4f2250 zeroes the first
     // (0x4f22a4). The DTO's zeros do not claim the original's initial value.
     Actors::MovementSpeedSharedState& movementSpeed;

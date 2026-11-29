@@ -76,6 +76,9 @@ namespace
 template <Ignored What>
 constexpr auto RoutedEvent = &Route<What, &Protocol::Events::ReadEventPacket, &ReceiveEventPacket>;
 
+constexpr auto RoutedCrywolf =
+    &Route<"se ignora el paquete de evento BD", &Protocol::Events::ReadCrywolfPacket, &ReceiveCrywolfPacket>;
+
 constexpr auto RoutedGuild =
     &Route<"se ignora el paquete del gremio", &Protocol::Guild::ReadGuildPacket, &Guild::ApplyGuildPacket>;
 
@@ -456,24 +459,15 @@ std::span<const OpcodeRow> GameServerOpcodes()
             RoutedEvent<"se ignora el paquete de evento BC">),
         Row(JewelMixOpcode, JewelMix::UnmixSubcode, 0x4e4547, "JewelMix Unmix",
             RoutedEvent<"se ignora el paquete de evento BC">),
-        Row(CrywolfOpcode, Crywolf::StateSubcode, 0x4e5941, "Crywolf State",
-            RoutedEvent<"se ignora el paquete de evento BD">),
-        Row(CrywolfOpcode, Crywolf::AltarsSubcode, 0x4e5941, "Crywolf Altars",
-            RoutedEvent<"se ignora el paquete de evento BD">),
-        Row(CrywolfOpcode, Crywolf::ContractSubcode, 0x4e5941, "Crywolf Contract",
-            RoutedEvent<"se ignora el paquete de evento BD">),
-        Row(CrywolfOpcode, Crywolf::TimerSubcode, 0x4e5941, "Crywolf Timer",
-            RoutedEvent<"se ignora el paquete de evento BD">),
-        Row(CrywolfOpcode, Crywolf::BossSubcode, 0x4e5941, "Crywolf Boss",
-            RoutedEvent<"se ignora el paquete de evento BD">),
-        Row(CrywolfOpcode, Crywolf::RankSubcode, 0x4e5941, "Crywolf Rank",
-            RoutedEvent<"se ignora el paquete de evento BD">),
-        Row(CrywolfOpcode, Crywolf::RankingSubcode, 0x4e5941, "Crywolf Ranking",
-            RoutedEvent<"se ignora el paquete de evento BD">),
-        Row(CrywolfOpcode, Crywolf::ChaosBoxSubcode, 0x4e5941, "Crywolf ChaosBox",
-            RoutedEvent<"se ignora el paquete de evento BD">),
-        Row(CrywolfOpcode, Crywolf::EffectSubcode, 0x4e5941, "Crywolf Effect",
-            RoutedEvent<"se ignora el paquete de evento BD">),
+        Row(CrywolfOpcode, Crywolf::StateSubcode, 0x4e5941, "Crywolf State", RoutedCrywolf),
+        Row(CrywolfOpcode, Crywolf::AltarsSubcode, 0x4e5941, "Crywolf Altars", RoutedCrywolf),
+        Row(CrywolfOpcode, Crywolf::ContractSubcode, 0x4e5941, "Crywolf Contract", RoutedCrywolf),
+        Row(CrywolfOpcode, Crywolf::TimerSubcode, 0x4e5941, "Crywolf Timer", RoutedCrywolf),
+        Row(CrywolfOpcode, Crywolf::BossSubcode, 0x4e5941, "Crywolf Boss", RoutedCrywolf),
+        Row(CrywolfOpcode, Crywolf::RankSubcode, 0x4e5941, "Crywolf Rank", RoutedCrywolf),
+        Row(CrywolfOpcode, Crywolf::RankingSubcode, 0x4e5941, "Crywolf Ranking", RoutedCrywolf),
+        Row(CrywolfOpcode, Crywolf::ChaosBoxSubcode, 0x4e5941, "Crywolf ChaosBox", RoutedCrywolf),
+        Row(CrywolfOpcode, Crywolf::EffectSubcode, 0x4e5941, "Crywolf Effect", RoutedCrywolf),
         // 0x4e5a4e..0x4e5b42: the friends (C0 to C4), the letters (C5 to C8) and the chat with a friend (CA and CB),
         // with no scene guard and no encryption check.
         Row(FriendListOpcode, std::nullopt, 0x4e5a4e, "FriendList",

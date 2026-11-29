@@ -46,7 +46,7 @@
 #include "support/TemporaryFolder.h"
 #include "support/TestGameServer.h"
 #include "CastleSiege/CastleSiegeState.h"
-#include "Events/EventGlobals.h"
+#include "Kernel/GuildBattle.h"
 #include "Guild/GuildState.h"
 #include "Ui/GameUiState.h"
 #include "Ui/OldWindows.h"
@@ -601,7 +601,7 @@ TEST(SessionEventApplierTest, TheMapJoinResetsTheWorldBeforeTheAuthenticationRan
     Client::Tests::LoggedInSession online;
     auto& runtime = tested.world.Runtime();
     runtime.map = 30;
-    runtime.events.soccer.active = true;
+    runtime.guildBattle.soccer.active = true;
     runtime.castleSiege.siegeBattleUi.clock.hours = 3;
     runtime.castleSiege.siegeBattleUi.clock.minutes = 7;
     runtime.castleSiege.siegeBattleUi.clock.tick = 99;
@@ -614,7 +614,7 @@ TEST(SessionEventApplierTest, TheMapJoinResetsTheWorldBeforeTheAuthenticationRan
     EXPECT_FALSE(tested.world.Actors()[1].alive);
     EXPECT_TRUE(tested.world.Actors()[2].alive);
     EXPECT_EQ(runtime.map, -1);
-    EXPECT_FALSE(runtime.events.soccer.active);
+    EXPECT_FALSE(runtime.guildBattle.soccer.active);
     EXPECT_EQ(runtime.castleSiege.siegeBattleUi.clock.blink, 1);
     EXPECT_EQ(runtime.castleSiege.siegeBattleUi.clock.hours, 3u);
     EXPECT_EQ(runtime.castleSiege.siegeBattleUi.clock.minutes, 7u);

@@ -300,14 +300,21 @@ struct ServerCommand
 using EventPacket =
     std::variant<EventState, MapAttributes, ItemAcquired, DevilSquareEntryResult, EventOpenTime, EventCountdown,
                  EventResult, EventChipInfo, EventChipCount, MutoNumbers, EventDialog, BloodCastleEntryResult,
-                 EventPlayState, SerialResult, EventSound, ChaosCastleEntryResult, JewelMixResult, CrywolfState,
-                 CrywolfAltars, CrywolfContract, CrywolfTimer, CrywolfBoss, CrywolfRank, CrywolfRanking,
-                 CrywolfChaosBox, CrywolfUnported, EventTime, SoccerScore, GuildWarOutcome, ServerCommand>;
+                 EventPlayState, SerialResult, EventSound, ChaosCastleEntryResult, JewelMixResult, EventTime,
+                 SoccerScore, GuildWarOutcome, ServerCommand>;
 
-// One of the packets above by its opcode (and its subcode in AF, BC, BD and F3). A type other than C1, another opcode
-// or another subcode → WrongPacket; without the bytes the original always reads → TooShort. Extra bytes are ignored.
+using CrywolfPacket = std::variant<CrywolfState, CrywolfAltars, CrywolfContract, CrywolfTimer, CrywolfBoss, CrywolfRank,
+                                   CrywolfRanking, CrywolfChaosBox, CrywolfUnported>;
+
+// One of the packets of EventPacket by its opcode (and its subcode in AF, BC and F3). A type other than C1, another
+// opcode or another subcode → WrongPacket; without the bytes the original always reads → TooShort. Extra bytes are
+// ignored.
 [[nodiscard]] GAME_API Core::Expected<EventPacket, Network::ProtocolError>
 ReadEventPacket(const Network::Packet& packet);
+
+// One of the BD of CrywolfPacket by its subcode, with the same errors.
+[[nodiscard]] GAME_API Core::Expected<CrywolfPacket, Network::ProtocolError>
+ReadCrywolfPacket(const Network::Packet& packet);
 
 // 0x56b4e8..0x56b5a0: C1 03 97 in the clear, without XOR32 or encryption, with a direct send.
 [[nodiscard]] GAME_API Outgoing WriteEventWindowLeave();

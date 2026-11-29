@@ -43,7 +43,6 @@
 #include "Ui/PanelRegistry.h"
 #include "Chat/WhisperSenders.h"
 #include "Chat/ChatRuntime.h"
-#include "Events/EventGlobals.h"
 
 #include <algorithm>
 #include <array>
@@ -149,7 +148,7 @@ void HideTheDialogEdit(Ui::ChatInputState& input)
 // closed; with the serial number input (0x77f3b6b), nothing (0x4b888f).
 void ForgetWhatWasTyped(const Kernel::WorldRuntime& runtime, Ui::ChatInputState& input, Ui::GameUiState& ui)
 {
-    if (runtime.events.serialEntry)
+    if (runtime.serialEntry)
         return;
     input.messageBuffer.fill('\0');
     input.messageLength = 0;
@@ -741,7 +740,7 @@ Core::Expected<void, std::string> PressEnterInTheGame(const GameChatContext& con
     }
     // 0x4b5614..0x4b561e and 0x4b8888: with the serial number input (0x77f3b6b), nothing more: it is not said, the
     // buffer is not emptied and the field is not closed.
-    if (runtime.events.serialEntry)
+    if (runtime.serialEntry)
         return {};
     auto said = SayWhatWasTyped(context);
     if (!said.HasValue())

@@ -59,6 +59,11 @@ namespace Client::Session
 ReceiveEventPacket(const Protocol::Events::EventPacket& packet, App::ServerSession& session,
                    const Kernel::WorldEntryResources& resources);
 
+// Crywolf's BD, with the same context and warning.
+[[nodiscard]] GAME_API Core::Expected<void, std::string>
+ReceiveCrywolfPacket(const Protocol::Events::CrywolfPacket& packet, App::ServerSession& session,
+                     const Kernel::WorldEntryResources& resources);
+
 // A 22, 23 or 2C shorter than what the client reads (the GameServer 0.97, 07 Q-C1240): the original reads what was
 // left in its receive buffer, which MuRet does not make up, but some writes happen on all its paths. The row warns
 // that it cannot read it, as for any other, and then makes those writes.

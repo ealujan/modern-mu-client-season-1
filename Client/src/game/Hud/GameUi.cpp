@@ -79,7 +79,7 @@
 #include "Audio/SoundId.h"
 #include "Sound/SoundIds.h"
 #include "Chat/ChatRuntime.h"
-#include "Events/EventGlobals.h"
+#include "Kernel/CameraTour.h"
 
 #include <algorithm>
 #include <array>
@@ -2064,7 +2064,7 @@ Core::Expected<void, std::string> StepTheKeysAndButtons(const Ui::GameUiContext&
     const Input::InputState& input = context.input;
     const Kernel::ActorState& hero = context.world.Hero();
     // 0x59ff32..0x59ff3f: with the camera tour (0x4033d0), nothing.
-    if (Events::Crywolf::CameraTourRunning(runtime.events.cameraTour))
+    if (Events::Crywolf::CameraTourRunning(runtime.cameraTour))
         return {};
     StepTheOldAreaRows(context);
     // 0x5a00a1..0x5a0124: PgUp and PgDn scroll the chat log as many rows as it shows (the vtable + 0x38 gives them and
@@ -2326,10 +2326,10 @@ Core::Expected<void, std::string> StepTheGameDialogs(const Ui::GameUiContext& co
     if (escape)
     {
         // 0x623ec8..0x623ee9: with the camera tour (0x4033d0), Esc cuts it (+0x158 = 1 and 0x403d60) and returns.
-        if (Events::Crywolf::CameraTourRunning(runtime.events.cameraTour))
+        if (Events::Crywolf::CameraTourRunning(runtime.cameraTour))
         {
-            runtime.events.cameraTour.skipped = true;
-            Events::Crywolf::RemoveTheCameraTourActors(context.world, runtime.events.cameraTour);
+            runtime.cameraTour.skipped = true;
+            Events::Crywolf::RemoveTheCameraTourActors(context.world, runtime.cameraTour);
             return {};
         }
         if (ui.field78abb39 == 0)

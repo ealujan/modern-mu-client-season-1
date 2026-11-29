@@ -46,11 +46,11 @@ constexpr Network::PacketLayout Layout(Network::Opcode opcode, Network::Subcode 
     return {{Network::PacketType::C1, opcode, subcode}, minimumSize, address};
 }
 
-template <typename ReadFields>
-Result ReadAs(const Network::Packet& packet, const Network::PacketLayout& layout, ReadFields read)
+template <typename Read = EventPacket, typename ReadFields>
+Core::Expected<Read, Network::ProtocolError> ReadAs(const Network::Packet& packet, const Network::PacketLayout& layout,
+                                                    ReadFields read)
 {
-    return Network::ReadPacket(packet, layout,
-                               [&read](Network::LayoutReader& reader) { return EventPacket{read(reader)}; });
+    return Network::ReadPacket(packet, layout, [&read](Network::LayoutReader& reader) { return Read{read(reader)}; });
 }
 
 template <std::size_t Size> std::array<char, Size> CharsAt(Network::LayoutReader& reader, std::size_t at)
@@ -285,52 +285,56 @@ CrywolfRankingEntry RankingEntryOf(std::span<const std::byte, RankingEntryBytes>
 }
 
 // 0x4e5941: the BD by pkt[3] with the table of 0x4e620c; 1, 6, 0xa, 0xb and the ones over 0xc do nothing.
-Result ReadCrywolf(const Network::Packet& packet, Network::Subcode subcode)
+Core::Expected<CrywolfPacket, Network::ProtocolError> ReadCrywolf(const Network::Packet& packet,
+                                                                  Network::Subcode subcode)
 {
     switch (Network::ByteOf(subcode))
     {
     case Network::ByteOf(Crywolf::StateSubcode):
-        return ReadAs(packet, Layout(CrywolfOpcode, subcode, Byte<5>::End, 0x4e5941), [](Network::LayoutReader& reader)
-                      { return CrywolfState{reader.Read<Byte<4>>(), reader.Read<Byte<5>>()}; });
+        return ReadAs<CrywolfPacket>(packet, Layout(CrywolfOpcode, subcode, Byte<5>::End, 0x4e5941),
+                                     [](Network::LayoutReader& reader)
+                                     { return CrywolfState{reader.Read<Byte<4>>(), reader.Read<Byte<5>>()}; });
     case Network::ByteOf(Crywolf::AltarsSubcode):
-        return ReadAs(packet, Layout(CrywolfOpcode, subcode, Byte<0xc>::End, 0x4e5990),
-                      [](Network::LayoutReader& reader)
-                      {
-                          return CrywolfAltars{static_cast<std::int32_t>(reader.Read<Dword<4>>()),
-                                               {reader.Read<Byte<8>>(), reader.Read<Byte<9>>(),
-                                                reader.Read<Byte<0xa>>(), reader.Read<Byte<0xb>>(),
-                                                reader.Read<Byte<0xc>>()}};
-                      });
+        return ReadAs<CrywolfPacket>(packet, Layout(CrywolfOpcode, subcode, Byte<0xc>::End, 0x4e5990),
+                                     [](Network::LayoutReader& reader)
+                                     {
+                                         return CrywolfAltars{static_cast<std::int32_t>(reader.Read<Dword<4>>()),
+                                                              {reader.Read<Byte<8>>(), reader.Read<Byte<9>>(),
+                                                               reader.Read<Byte<0xa>>(), reader.Read<Byte<0xb>>(),
+                                                               reader.Read<Byte<0xc>>()}};
+                                     });
     case Network::ByteOf(Crywolf::TimerSubcode):
-        return ReadAs(packet, Layout(CrywolfOpcode, subcode, Byte<5>::End, 0x4e59ba), [](Network::LayoutReader& reader)
-                      { return CrywolfTimer{reader.Read<Byte<4>>(), reader.Read<Byte<5>>()}; });
+        return ReadAs<CrywolfPacket>(packet, Layout(CrywolfOpcode, subcode, Byte<5>::End, 0x4e59ba),
+                                     [](Network::LayoutReader& reader)
+                                     { return CrywolfTimer{reader.Read<Byte<4>>(), reader.Read<Byte<5>>()}; });
     case Network::ByteOf(Crywolf::BossSubcode):
-        return ReadAs(
+        return ReadAs<CrywolfPacket>(
             packet, Layout(CrywolfOpcode, subcode, Byte<8>::End, 0x4e59eb), [](Network::LayoutReader& reader)
             { return CrywolfBoss{static_cast<std::int32_t>(reader.Read<Dword<4>>()), reader.Read<Byte<8>>()}; });
     case Network::ByteOf(Crywolf::RankSubcode):
-        return ReadAs(
+        return ReadAs<CrywolfPacket>(
             packet, Layout(CrywolfOpcode, subcode, Dword<8>::End, 0x4e5a09), [](Network::LayoutReader& reader)
             { return CrywolfRank{reader.Read<Byte<4>>(), static_cast<std::int32_t>(reader.Read<Dword<8>>())}; });
     case Network::ByteOf(Crywolf::RankingSubcode):
-        return ReadAs(packet, Layout(CrywolfOpcode, subcode, RankingFirstAt, 0x4e1680),
-                      [](Network::LayoutReader& reader)
-                      {
-                          return CrywolfRanking{Network::ReadList<RankingEntryBytes>(
-                              reader, RankingFirstAt, reader.Read<Byte<4>>(), RankingEntryOf)};
-                      });
+        return ReadAs<CrywolfPacket>(packet, Layout(CrywolfOpcode, subcode, RankingFirstAt, 0x4e1680),
+                                     [](Network::LayoutReader& reader)
+                                     {
+                                         return CrywolfRanking{Network::ReadList<RankingEntryBytes>(
+                                             reader, RankingFirstAt, reader.Read<Byte<4>>(), RankingEntryOf)};
+                                     });
     case Network::ByteOf(Crywolf::ChaosBoxSubcode):
-        return ReadAs(packet, Layout(CrywolfOpcode, subcode, Byte<4>::End, 0x4e5a25),
-                      [](Network::LayoutReader& reader) { return CrywolfChaosBox{reader.Read<Byte<4>>()}; });
+        return ReadAs<CrywolfPacket>(packet, Layout(CrywolfOpcode, subcode, Byte<4>::End, 0x4e5a25),
+                                     [](Network::LayoutReader& reader)
+                                     { return CrywolfChaosBox{reader.Read<Byte<4>>()}; });
     case Network::ByteOf(Crywolf::ContractSubcode):
-        return ReadAs(
+        return ReadAs<CrywolfPacket>(
             packet, Layout(CrywolfOpcode, subcode, BigWord<6>::End, 0x4e1010), [](Network::LayoutReader& reader)
             { return CrywolfContract{reader.Read<Byte<4>>(), reader.Read<Byte<5>>(), reader.Read<BigWord<6>>()}; });
     case Network::ByteOf(Crywolf::EffectSubcode):
         // 0x4e15fa reads pkt[9]; without that byte a coordinate of the effect is missing.
-        return ReadAs(packet, Layout(CrywolfOpcode, subcode, Byte<9>::End, 0x4e15f0),
-                      [subcode](Network::LayoutReader& reader)
-                      { return CrywolfUnported{Network::ByteOf(subcode), RestFrom(reader, 0)}; });
+        return ReadAs<CrywolfPacket>(packet, Layout(CrywolfOpcode, subcode, Byte<9>::End, 0x4e15f0),
+                                     [subcode](Network::LayoutReader& reader)
+                                     { return CrywolfUnported{Network::ByteOf(subcode), RestFrom(reader, 0)}; });
     default:
         return Core::Unexpected(Network::ProtocolError::WrongPacket);
     }
@@ -345,8 +349,7 @@ Core::Expected<EventPacket, Network::ProtocolError> ReadEventPacket(const Networ
     if (!read)
         return Core::Unexpected(Network::ProtocolError::TooShort);
     const Network::Opcode opcode = *read;
-    const bool withSubcode =
-        opcode == ChaosCastleOpcode || opcode == JewelMixOpcode || opcode == CrywolfOpcode || opcode == CharacterOpcode;
+    const bool withSubcode = opcode == ChaosCastleOpcode || opcode == JewelMixOpcode || opcode == CharacterOpcode;
     if (!withSubcode)
         return ReadByOpcode(packet, opcode);
     const std::span<const std::byte> bytes = packet.Bytes();
@@ -355,8 +358,6 @@ Core::Expected<EventPacket, Network::ProtocolError> ReadEventPacket(const Networ
     const Network::Subcode subcode{std::to_integer<std::uint8_t>(bytes[3])};
     if (opcode == CharacterOpcode)
         return ReadWorld(packet, subcode);
-    if (opcode == CrywolfOpcode)
-        return ReadCrywolf(packet, subcode);
     if (opcode == ChaosCastleOpcode && subcode == ChaosCastle::EntrySubcode)
     {
         return ReadAs(packet, Layout(opcode, subcode, Byte<4>::End, 0x4daa90),
@@ -369,6 +370,21 @@ Core::Expected<EventPacket, Network::ProtocolError> ReadEventPacket(const Networ
             [subcode](Network::LayoutReader& reader) { return JewelMixResult{subcode, reader.Read<Byte<4>>()}; });
     }
     return Core::Unexpected(Network::ProtocolError::WrongPacket);
+}
+
+Core::Expected<CrywolfPacket, Network::ProtocolError> ReadCrywolfPacket(const Network::Packet& packet)
+{
+    if (packet.Type() != Network::PacketType::C1)
+        return Core::Unexpected(Network::ProtocolError::WrongPacket);
+    const std::optional<Network::Opcode> opcode = packet.Opcode();
+    if (!opcode)
+        return Core::Unexpected(Network::ProtocolError::TooShort);
+    if (*opcode != CrywolfOpcode)
+        return Core::Unexpected(Network::ProtocolError::WrongPacket);
+    const std::span<const std::byte> bytes = packet.Bytes();
+    if (bytes.size() < SubcodeEnd)
+        return Core::Unexpected(Network::ProtocolError::TooShort);
+    return ReadCrywolf(packet, Network::Subcode{std::to_integer<std::uint8_t>(bytes[3])});
 }
 
 Outgoing WriteEventWindowLeave()

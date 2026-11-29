@@ -20,7 +20,7 @@
 #include "Actors/Drawing/CharacterCloth.h"
 #include "Actors/Drawing/CharacterDrawing.h"
 #include "Pets/DarkSpirit.h"
-#include "Events/EventGlobals.h"
+#include "Kernel/GuildBattle.h"
 #include "Kernel/PoseBuffer.h"
 #include "Actors/FullSetScan.h"
 #include "Guild/GuildMarks.h"
@@ -879,7 +879,7 @@ TEST_F(GameCharacterRenderTest, SoccerDressesTheCurrentGuildNamesAndTheSecondTea
     player.characterClass = 1;
     player.word1f2 = 3;
     runtime.guild.table[3].guildName = {'T', 'a', 'l', 'a', 's'};
-    auto& soccer = runtime.events.soccer;
+    auto& soccer = runtime.guildBattle.soccer;
     soccer.active = true;
     soccer.firstName = {'T', 'a', 'l', 'a', 's'};
     soccer.secondName = {'O', 'm', 'b', 'u'};

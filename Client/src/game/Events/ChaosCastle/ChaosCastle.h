@@ -16,7 +16,7 @@ class CrtRandom;
 }
 
 // The part of the Chaos Castle maps (18 to 23) that does not depend on their packets: what each drawn cell spawns
-// (0x405e00) and the alpha of 0x5ffdf0. Contract:
+// (0x405e00). The alpha of 0x5ffdf0 is Kernel/ChaosCastleAlpha.h. Contract:
 // Client/docs/research/06-render-escenas-y-ui.md, "Los objetos de Chaos Castle".
 namespace Client::Kernel
 {
@@ -98,8 +98,4 @@ StepChaosCastlePrelude(std::int32_t count, const ChaosCastlePreludeContext& cont
 // disarms it. Otherwise, with the selector nonzero it lowers it: +0x60 = 10 and +0x8a at 0, or at 1 if it reached 0.
 GAME_API void StepChaosCastleSeenObject(Kernel::WorldObject& object, std::int32_t& selector, std::int32_t& count,
                                         std::uint8_t& trapArmed);
-
-// 0x5ffdf0 (0x5ffdff..0x5ffe24): on maps 18 to 23, with the hero's +0x1a1 on, the object's alpha drops by 0.15f
-// (0x6b8ae8) with fsub and fstp, before comparing it with 0.01; it stays stored in the object. Otherwise, unchanged.
-[[nodiscard]] GAME_API float ChaosCastlePoseAlpha(std::int32_t map, std::uint8_t heroByte1a1, float alpha);
 } // namespace Client::Events::ChaosCastle

@@ -6,7 +6,7 @@
 #include "Models/Cloth.h"
 #include "Models/LogicalAccess.h"
 #include "Events/Crywolf/CameraTour.h"
-#include "Events/EventPackets.h"
+#include "Events/Crywolf/In/CrywolfPackets.h"
 #include "Kernel/DrawTailState.h"
 #include "Guild/GuildState.h"
 #include "Guild/GuildWindow.h"
@@ -31,7 +31,7 @@
 #include "Camera/GameCamera.h"
 #include "Audio/SoundId.h"
 #include "Chat/ChatRuntime.h"
-#include "Events/EventGlobals.h"
+#include "Kernel/GuildBattle.h"
 #include "Movement/GameMovementState.h"
 #include "Ui/GameUiState.h"
 
@@ -72,7 +72,7 @@ void ResetTheInterface(Kernel::WorldRuntime& runtime)
 {
     // Los globales de la interfaz de Crywolf a su valor inicial, el estado (0x42fe32), la etapa (0x723c05) y
     // 0x723c08 en 0 y el NPC elegido de la llegada (0x6c8e54, 0x42fdf8) en −1 (CL9 hito 11).
-    Events::ResetTheCrywolfInterface(runtime);
+    Events::Crywolf::In::ResetTheCrywolfInterface(runtime);
 }
 
 // 0x4c2480: los callbacks de red observan el estado en sus dos sitios nativos.
@@ -80,8 +80,8 @@ Core::Expected<void, std::string> ResetAfterLogout(const Kernel::WorldEntryResou
 {
     Kernel::WorldState& world = resources.world;
     Kernel::WorldRuntime& runtime = world.Runtime();
-    CastleSiege::ResetSiegeClock(runtime); // 0x4c2480..0x4c249c: conserva hora, minuto y tick.
-    runtime.events.soccer.active = false;  // 0x4c24e1.
+    CastleSiege::ResetSiegeClock(runtime);     // 0x4c2480..0x4c249c: conserva hora, minuto y tick.
+    runtime.guildBattle.soccer.active = false; // 0x4c24e1.
     runtime.ui.field5767954 = 0;
     runtime.floor.pendingPickUp = -1;
     resources.camera.level = 0;
@@ -126,7 +126,7 @@ Core::Expected<void, std::string> ResetAfterLogout(const Kernel::WorldEntryResou
     PersonalShop::ResetThePersonalShops(runtime.social.personalShop);
     // 0x4c26ec..0x4c26fd: el recorrido de la cámara, 0x403300 y después 0x403d60 (que con +0x14c recién en 10000 no
     // borra a nadie).
-    Events::Crywolf::ResetTheCameraTour(runtime.events.cameraTour);
+    Events::Crywolf::ResetTheCameraTour(runtime.cameraTour);
     // MuRet: la cámara copia la posición del héroe publicado, que la selección lee desde acá (Q-C213).
     resources.cameraInput.hero = world.Hero().position;
     return {};

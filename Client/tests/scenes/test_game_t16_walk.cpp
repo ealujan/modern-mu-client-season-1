@@ -21,6 +21,7 @@
 #include "support/UiInput.h"
 #include "support/RecordingFrameTarget.h"
 #include "Movement/GameMovementState.h"
+#include "Events/EventsState.h"
 
 #include <glm/ext/vector_float3.hpp>
 
@@ -554,7 +555,7 @@ TEST_P(GameT16ChaosCastleWalk, RegenWalksInsideTheCastleAndTheArmedTrapFires)
     ASSERT_NO_FATAL_FAILURE(ClickCell(X + 3, Y + 3));
     ASSERT_NO_FATAL_FAILURE(ExpectWalkPacket());
     ASSERT_NO_FATAL_FAILURE(FinishWalk(X + 3, Y + 3));
-    EXPECT_EQ(m_world->Runtime().chaosCastleTrapArmed, 0);
+    EXPECT_EQ(m_world->Runtime().events.chaosCastleTrapArmed, 0);
     // A 3 that fired lowers +0x60 from 10 each frame; the prelude picks one of the seen ones again.
     EXPECT_TRUE(std::ranges::any_of(
         m_world->Map().objects, [](const auto& object)

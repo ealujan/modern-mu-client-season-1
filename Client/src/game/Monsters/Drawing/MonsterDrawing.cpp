@@ -44,7 +44,6 @@
 #include "Kernel/WorldRuntime.h"
 #include "Actors/Drawing/VertexEffects.h"
 #include "Kernel/WorldState.h"
-#include "Events/ChaosCastle/ChaosCastle.h"
 #include "Math/Ftol.h"
 #include "Kernel/JointRequest.h"
 #include "Particles/Particles.h"

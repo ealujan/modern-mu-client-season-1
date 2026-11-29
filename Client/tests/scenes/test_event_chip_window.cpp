@@ -13,7 +13,7 @@
 #include "Render/SpriteVertex.h"
 #include "Render/Text/FontSet.h"
 #include "Kernel/ActorState.h"
-#include "Events/EventGlobals.h"
+#include "Events/EventsState.h"
 #include "Chat/GameChat.h"
 #include "Ui/GameHudContext.h"
 #include "Ui/GamePanels.h"
@@ -429,7 +429,7 @@ TEST_F(EventChipWindowTest, TheCloseButtonLeavesTheWindow)
             Runtime().panels.field78abb04 = 9;
             Runtime().hud.inventoryX = 0x1c2;
             Runtime().hud.inventoryY = 0;
-            Runtime().events.serialEntry = window == Client::Events::SerialNumberWindow;
+            Runtime().serialEntry = window == Client::Events::SerialNumberWindow;
             Client::Ui::ChatInputState& chat = Runtime().chatInput;
             chat.focus = Client::Ui::ChatFocus::Dialog;
             chat.dialogEdit.text.SetText("AB12");
@@ -456,7 +456,7 @@ TEST_F(EventChipWindowTest, TheCloseButtonLeavesTheWindow)
             EXPECT_EQ(Runtime().mouse.updateTime, 0);
             EXPECT_EQ(Runtime().mouse.updateTimeMax, 6);
             EXPECT_FALSE(Runtime().ui.chatOpen);
-            EXPECT_FALSE(Runtime().events.serialEntry);
+            EXPECT_FALSE(Runtime().serialEntry);
             EXPECT_EQ(Runtime().social.moneyField, 0);
             EXPECT_EQ(Runtime().social.typedMoney, 0);
             EXPECT_EQ(Runtime().social.trade.field78abacc, 0);
@@ -509,7 +509,7 @@ TEST_F(EventChipWindowTest, TheSerialEntryOpensAndCloses)
     EXPECT_EQ(social.typedMoney, 0);
     EXPECT_EQ(social.trade.field78abacc, 0);
     EXPECT_EQ(social.dialogFieldLimit, 0xc);
-    EXPECT_TRUE(Runtime().events.serialEntry);
+    EXPECT_TRUE(Runtime().serialEntry);
 
     chat.dialogEdit.text.SetText("AB12");
     chat.numberField.text.SetText("1234");
@@ -532,7 +532,7 @@ TEST_F(EventChipWindowTest, TheSerialEntryOpensAndCloses)
     EXPECT_EQ(social.moneyField, 0);
     EXPECT_EQ(social.typedMoney, 0);
     EXPECT_EQ(social.trade.field78abacc, 0);
-    EXPECT_FALSE(Runtime().events.serialEntry);
+    EXPECT_FALSE(Runtime().serialEntry);
 }
 
 // Subclass 0x467b10 with +0x4c at 2: digits and letters, lowercase to uppercase; nothing else.

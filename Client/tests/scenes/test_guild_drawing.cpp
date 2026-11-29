@@ -9,7 +9,7 @@
 #include "Render/Text/FontSet.h"
 #include "Render/TextureSlot.h"
 #include "Kernel/ActorState.h"
-#include "Events/EventGlobals.h"
+#include "Kernel/GuildBattle.h"
 #include "Ui/GameHudContext.h"
 #include "Ui/GamePanels.h"
 #include "Guild/GuildMarks.h"
@@ -258,8 +258,8 @@ protected:
 
 TEST_P(GuildDrawingTest, TheEventClockKeepsItsNativeWindowAndShadow)
 {
-    Runtime().events.timeValue = 61;
-    Runtime().events.timeKind = 1;
+    Runtime().guildBattle.timeValue = 61;
+    Runtime().guildBattle.timeKind = 1;
     Runtime().panels.inventory = 1;
     ASSERT_TRUE(EventSummary().HasValue());
     ASSERT_EQ(m_text.texts.size(), 2u);
@@ -274,7 +274,7 @@ TEST_P(GuildDrawingTest, TheEventClockKeepsItsNativeWindowAndShadow)
     EXPECT_EQ(Runtime().hud.dcFont, Client::Render::Text::FontKind::Normal);
     EXPECT_EQ(Draws(m_random), 2);
     m_text.texts.clear();
-    Runtime().events.timeValue = 660;
+    Runtime().guildBattle.timeValue = 660;
     ASSERT_TRUE(EventSummary().HasValue());
     EXPECT_TRUE(m_text.texts.empty());
     EXPECT_EQ(Draws(m_random), 2);
@@ -282,7 +282,7 @@ TEST_P(GuildDrawingTest, TheEventClockKeepsItsNativeWindowAndShadow)
 
 TEST_P(GuildDrawingTest, TheOutcomeReadsTenBytesAndTheAdjacentSecondScore)
 {
-    auto& outcome = Runtime().events.guildWarOutcome;
+    auto& outcome = Runtime().guildBattle.guildWarOutcome;
     outcome.present = 0;
     outcome.firstName = {'A', 'B', 'C', 'D', 'E', 'F', 'G', 'H', 'I', 'J'};
     outcome.secondName = {'0', '1', '2', '3', '4', '5', '6', '7', '8', '9'};
@@ -419,7 +419,7 @@ TEST_P(GuildDrawingTest, WithoutTheMarksTheWarIsCut)
 // even if tableCount is lower; the second name that does not exist uses mark 0.
 TEST_P(GuildDrawingTest, SoccerDrawsTheReceivedTeamsWithoutTheHeroGuild)
 {
-    auto& soccer = Runtime().events.soccer;
+    auto& soccer = Runtime().guildBattle.soccer;
     soccer.active = true;
     Fill(soccer.firstName, "Teros");
     Fill(soccer.secondName, "Ausente");
@@ -449,7 +449,7 @@ TEST_P(GuildDrawingTest, SoccerFollowsTheWarAndDoesNotSearchTheLastGuild)
 {
     Runtime().guild.warOn = 1;
     Hero().word1f2 = HeroGuild;
-    auto& soccer = Runtime().events.soccer;
+    auto& soccer = Runtime().guildBattle.soccer;
     soccer.active = true;
     Fill(soccer.firstName, "Ultimo");
     Fill(soccer.secondName, "Horneros");

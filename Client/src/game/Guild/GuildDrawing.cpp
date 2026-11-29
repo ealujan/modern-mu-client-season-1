@@ -28,7 +28,7 @@
 #include "Ui/PanelTimerFrame.h"
 #include "Crt/SprintfFormat.h"
 #include "Ui/Widget.h"
-#include "Events/EventGlobals.h"
+#include "Kernel/GuildBattle.h"
 #include "Ui/GameUiState.h"
 
 #include <algorithm>
@@ -258,7 +258,7 @@ Core::Expected<void, std::string> DrawTheGuildWarScore(Ui::GameHudContext& conte
 // 0x5a7a01..0x5a7cbd: the received names look up their marks in the current table, even without a war.
 Core::Expected<void, std::string> DrawTheSoccerScore(Ui::GameHudContext& context, Ui::PanelRegistry& panels)
 {
-    const auto& soccer = context.world.Runtime().events.soccer;
+    const auto& soccer = context.world.Runtime().guildBattle.soccer;
     if (!soccer.active)
         return {};
     if (context.guildMarks == nullptr)
@@ -295,22 +295,22 @@ Core::Expected<void, std::string> DrawTheWarScore(Ui::GameHudContext& context, U
 
 Core::Expected<void, std::string> DrawTheEventTimeAndOutcome(Ui::GameHudContext& context)
 {
-    auto& events = context.world.Runtime().events;
+    auto& battle = context.world.Runtime().guildBattle;
     auto& hud = context.hud;
     // 0x5a7f1c..0x5a8006: both texts use the same world width and the big font; the second is the shadow.
-    if (events.timeValue != 0 && events.timeValue / 60 <= 10)
+    if (battle.timeValue != 0 && battle.timeValue / 60 <= 10)
     {
         SelectFont(context, FontKind::BigBold);
         hud.textColors.text = 0xff0a0affu;
         hud.textColors.background = 0;
-        const std::size_t index = events.timeKind == 3 ? 1392 : events.timeValue % 60 < 10 ? 1390 : 1391;
+        const std::size_t index = battle.timeKind == 3 ? 1392 : battle.timeValue % 60 < 10 ? 1390 : 1391;
         auto format = PositionsTextOf(context, index, "0x5a7f9b");
         if (!format.HasValue())
             return Core::Unexpected(std::move(format).Error());
-        const std::string text = events.timeKind == 3
-                                     ? Crt::Sprintf(format.Value(), events.timeValue % 60)
-                                     : Crt::Sprintf(format.Value(), events.timeValue / 60, events.timeValue % 60);
-        if (events.timeKind == 3 || events.timeValue < 60)
+        const std::string text = battle.timeKind == 3
+                                     ? Crt::Sprintf(format.Value(), battle.timeValue % 60)
+                                     : Crt::Sprintf(format.Value(), battle.timeValue / 60, battle.timeValue % 60);
+        if (battle.timeKind == 3 || battle.timeValue < 60)
             hud.textColors.text = 0xff0affffu;
         Ui::GamePanels panels(context.world, context.random);
         const auto center = panels.Registry().WorldWidth() / 2;
@@ -319,7 +319,7 @@ Core::Expected<void, std::string> DrawTheEventTimeAndOutcome(Ui::GameHudContext&
         Ui::WindowDrawing::DrawCenteredText(context, center + 1, 351, text);
         SelectFont(context, FontKind::Normal);
     }
-    const auto& outcome = events.guildWarOutcome;
+    const auto& outcome = battle.guildWarOutcome;
     // 0x5a801e: the strcmp compares only one byte with the empty string, without checking present.
     if (outcome.firstName[0] == '\0')
         return {};

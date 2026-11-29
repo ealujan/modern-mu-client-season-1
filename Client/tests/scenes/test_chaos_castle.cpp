@@ -1,4 +1,5 @@
 #include "Events/ChaosCastle/ChaosCastle.h"
+#include "Kernel/ChaosCastleAlpha.h"
 
 #include "Core/Expected.h"
 #include "Crt/CrtRandom.h"
@@ -424,11 +425,11 @@ TEST(ChaosCastleTest, TheSeenTrapsCountAndOnlyTheSelectedOneFires)
 TEST(ChaosCastleTest, TheHerosFlagFadesTheObjectsOnlyInChaosCastle)
 {
     const float fade = std::bit_cast<float>(0x3e19999au);
-    EXPECT_EQ(Client::Events::ChaosCastle::ChaosCastlePoseAlpha(18, 1, 1.0f), F32(1.0 - D(fade)));
-    EXPECT_EQ(Client::Events::ChaosCastle::ChaosCastlePoseAlpha(23, 1, 0.5f), F32(0.5 - D(fade)));
-    EXPECT_EQ(Client::Events::ChaosCastle::ChaosCastlePoseAlpha(18, 0, 1.0f), 1.0f);
-    EXPECT_EQ(Client::Events::ChaosCastle::ChaosCastlePoseAlpha(17, 1, 1.0f), 1.0f);
-    EXPECT_EQ(Client::Events::ChaosCastle::ChaosCastlePoseAlpha(24, 1, 1.0f), 1.0f);
+    EXPECT_EQ(Client::Kernel::ChaosCastlePoseAlpha(18, 1, 1.0f), F32(1.0 - D(fade)));
+    EXPECT_EQ(Client::Kernel::ChaosCastlePoseAlpha(23, 1, 0.5f), F32(0.5 - D(fade)));
+    EXPECT_EQ(Client::Kernel::ChaosCastlePoseAlpha(18, 0, 1.0f), 1.0f);
+    EXPECT_EQ(Client::Kernel::ChaosCastlePoseAlpha(17, 1, 1.0f), 1.0f);
+    EXPECT_EQ(Client::Kernel::ChaosCastlePoseAlpha(24, 1, 1.0f), 1.0f);
 }
 
 // 0x405abb..0x405c5c: the clouds from 6 to 0xc the first time, with the object as owner, and then +0x58 = −2.

@@ -34,6 +34,7 @@
 #include "support/PlayerActors.h"
 #include "support/SceneDataFiles.h"
 #include "Chat/ChatRuntime.h"
+#include "Events/EventsState.h"
 
 #include <glm/ext/vector_float3.hpp>
 #include <gtest/gtest.h>
@@ -874,16 +875,16 @@ TEST_F(CombatRepliesTest, TheHeroDyingInACastleResetsTheEventObject)
     Client::Events::EventMapObject object;
     object.field10 = 5;
     object.field14 = {1, 2, 3, 4};
-    Runtime().eventObject = object;
+    Runtime().events.eventObject = object;
     ASSERT_TRUE(Client::Combat::ApplyDeath({.key = HeroKey, .skill = 0, .killer = 0}, Combat()).HasValue());
-    EXPECT_EQ(Runtime().eventObject->field10, 0);
-    EXPECT_EQ(Runtime().eventObject->field14, (std::array<std::int32_t, 4>{-1, -1, -1, -1}));
+    EXPECT_EQ(Runtime().events.eventObject->field10, 0);
+    EXPECT_EQ(Runtime().events.eventObject->field14, (std::array<std::int32_t, 4>{-1, -1, -1, -1}));
     EXPECT_EQ(Hero().dying, 1);
 
-    Runtime().eventObject = object;
+    Runtime().events.eventObject = object;
     MonsterAt(12, 0x123);
     ASSERT_TRUE(Client::Combat::ApplyDeath({.key = 0x123, .skill = 0, .killer = 0}, Combat()).HasValue());
-    EXPECT_EQ(Runtime().eventObject->field10, 5);
+    EXPECT_EQ(Runtime().events.eventObject->field10, 5);
 }
 
 // Without the loaded world's attributes, 0x4d07c0 has no TerrainWall to read.

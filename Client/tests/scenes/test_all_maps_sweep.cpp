@@ -28,6 +28,7 @@
 #include "support/FileBytes.h"
 #include "support/GoldenDir.h"
 #include "support/MapSweepCases.h"
+#include "Events/EventsState.h"
 // The optional eventObject is read through, which needs the whole type.
 #include "Events/EventMapObject.h" // IWYU pragma: keep
 
@@ -443,7 +444,7 @@ TEST_P(MapSweep, LoadsTheNominalIdentityOrStopsAtTheDeclaredBoundary)
     if (loaded.HasValue())
     {
         Client::Scenes::ArmEventMapObject(m_world.Runtime().map, m_world.Runtime());
-        EXPECT_EQ(m_world.Runtime().eventObject.has_value(), probe.eventObject);
+        EXPECT_EQ(m_world.Runtime().events.eventObject.has_value(), probe.eventObject);
     }
 }
 

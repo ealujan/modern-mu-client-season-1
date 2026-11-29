@@ -9,7 +9,7 @@
 #include "MapScripts/Kalima/KalimaObjectServices.h"
 #include "Kernel/KalimaWater.h"
 #include "Kernel/WorldObject.h"
-#include "Events/ChaosCastle/ChaosCastle.h"
+#include "Kernel/ChaosCastleAlpha.h"
 
 #include "Core/IClock.h"
 #include "Models/ObjectState.h"
@@ -600,8 +600,7 @@ DrawPlainModelEffect(Render::ModelBatch& batch, Effects::ModelEffect& effect, co
     // it returns al = 0 without posing, and 0x602eb0 skips 0x6002e0: neither the pose, nor the body, nor the own case
     // (0x438fe0 of 0x125, its sprites, nor 0x11b's rand() calls).
     if (resources != nullptr && resources->originalFrame && resources->kalimaPass != nullptr)
-        effect.alpha =
-            Events::ChaosCastle::ChaosCastlePoseAlpha(resources->kalimaPass->map, resources->heroByte1a1, effect.alpha);
+        effect.alpha = Kernel::ChaosCastlePoseAlpha(resources->kalimaPass->map, resources->heroByte1a1, effect.alpha);
     constexpr float VisibleAlpha = 0.01f; // 0x6b88d4
     if (!(effect.alpha >= VisibleAlpha))
         return {};

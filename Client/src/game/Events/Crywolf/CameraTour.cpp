@@ -19,7 +19,7 @@
 #include "Kernel/JointRequest.h"
 #include "Effects/ModelEffects.h"
 #include "Particles/Particles.h"
-#include "Events/EventGlobals.h"
+#include "Kernel/CameraTour.h"
 #include "Assets/FaunaModels.h"
 #include "Monsters/MonsterCreation.h"
 #include "Kernel/WorldEntryResources.h"
@@ -90,7 +90,7 @@ float CellCenterOf(std::int32_t cell)
 
 // 0x404c90(period): with +0x37, +0x148 at now; it fires with +0x148 + period <= now (signed), and then +0x37 at 1 and
 // +0x140 one more.
-bool TourTimerFires(CameraTour& tour, std::uint32_t now, std::int32_t period)
+bool TourTimerFires(Kernel::CameraTour& tour, std::uint32_t now, std::int32_t period)
 {
     if (tour.timerRestart)
     {
@@ -120,7 +120,7 @@ void Normalize(glm::vec3& vector)
 }
 
 // 0x403d90(x, y, z, speed): the next leg, to the cell's center; +0x140 at 0 and the script stage one more.
-void HeadTo(CameraTour& tour, std::int32_t x, std::int32_t y, std::int32_t z, float speed)
+void HeadTo(Kernel::CameraTour& tour, std::int32_t x, std::int32_t y, std::int32_t z, float speed)
 {
     tour.step = 0;
     tour.moving = true;
@@ -132,7 +132,7 @@ void HeadTo(CameraTour& tour, std::int32_t x, std::int32_t y, std::int32_t z, fl
 
 // 0x403430: with +0x34, at script stage 0 it leaves from the hero ([0x743a170] + 0x10) and goes to stage 1; the
 // heading is target − start (in float) and the length its norm ((x² + y²) + z², on the x87).
-void MeasureTheLeg(CameraTour& tour, const Kernel::ActorState& hero)
+void MeasureTheLeg(Kernel::CameraTour& tour, const Kernel::ActorState& hero)
 {
     if (!tour.begin)
         return;
@@ -154,7 +154,7 @@ void MeasureTheLeg(CameraTour& tour, const Kernel::ActorState& hero)
 // start; travelled adds +0x74. With the norm of travelled (from before) at the length or more, it arrives: the
 // position and the start at the target, +0x36 at 1, +0x35 and travelled at 0. It returns whether the camera was on
 // its way (the script waits).
-bool MoveTheCamera(CameraTour& tour, const Kernel::ActorState& hero)
+bool MoveTheCamera(Kernel::CameraTour& tour, const Kernel::ActorState& hero)
 {
     if (!tour.moving)
         return false;
@@ -230,7 +230,7 @@ std::uint16_t ScriptModelOf(std::int32_t type, bool sparks)
 class TourScript
 {
 public:
-    TourScript(const CameraTourContext& context, CameraTour& tour) : m_context(context), m_tour(tour) {}
+    TourScript(const CameraTourContext& context, Kernel::CameraTour& tour) : m_context(context), m_tour(tour) {}
 
     // 0x4035f0: with the camera on its way (0x4034e0) nothing more; otherwise, the script's stage (+0x144, the table
     // 0x403644).
@@ -737,7 +737,7 @@ private:
     }
 
     const CameraTourContext& m_context;
-    CameraTour& m_tour;
+    Kernel::CameraTour& m_tour;
 };
 } // namespace
 
@@ -788,17 +788,17 @@ Core::Expected<void, std::string> CreateArrivalSparks(Kernel::ActorState& actor,
 namespace Client::Events::Crywolf
 {
 
-bool CameraTourRunning(const CameraTour& tour)
+bool CameraTourRunning(const Kernel::CameraTour& tour)
 {
     return !tour.skipped && !tour.waiting && tour.stage == TourStage;
 }
 
-void ResetTheCameraTour(CameraTour& tour)
+void ResetTheCameraTour(Kernel::CameraTour& tour)
 {
-    tour = CameraTour{};
+    tour = Kernel::CameraTour{};
 }
 
-void RemoveTheCameraTourActors(Kernel::WorldState& world, const CameraTour& tour)
+void RemoveTheCameraTourActors(Kernel::WorldState& world, const Kernel::CameraTour& tour)
 {
     for (std::int32_t key = FirstTourActor; key < tour.nextActorKey; ++key)
         Actors::RemoveActor(world, key);
@@ -806,7 +806,7 @@ void RemoveTheCameraTourActors(Kernel::WorldState& world, const CameraTour& tour
 
 Core::Expected<void, std::string> StepTheCameraTour(const CameraTourContext& context)
 {
-    CameraTour& tour = context.world.Runtime().events.cameraTour;
+    Kernel::CameraTour& tour = context.world.Runtime().cameraTour;
     // 0x4033f0.
     if (tour.stage == TourStage && tour.waiting && TourTimerFires(tour, context.now, TourDelay))
         tour.waiting = false;

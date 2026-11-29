@@ -19,7 +19,7 @@
 #include "Audio/SoundId.h"
 #include "support/RecordingTextDrawer.h"
 #include "support/SceneDataFiles.h"
-#include "Events/EventGlobals.h"
+#include "Kernel/ObjectCollapse.h"
 #include "Ui/GameUiState.h"
 
 #include <gtest/gtest.h>
@@ -425,7 +425,7 @@ TEST_F(ChaosBoxDrawingTest, HighInvitationsReadTheLiveGlowMapAndCollapseGlobals)
 {
     Runtime().ui.glowDetail = 2;
     Runtime().map = 3;
-    Runtime().events.objectCollapse = {.map = 18, .type = 77, .counter = 99, .delay = 1.25f};
+    Runtime().objectCollapse = {.map = 18, .type = 77, .counter = 99, .delay = 1.25f};
     Npc().mixKind = 2;
     const std::array<std::string_view, 6> expected{"mezcla: 2%",  "mezcla: 3%",  "mezcla: 77%",
                                                    "mezcla: 18%", "mezcla: 99%", "mezcla: 1067450368%"};

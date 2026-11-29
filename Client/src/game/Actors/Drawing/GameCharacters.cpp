@@ -48,7 +48,7 @@
 #include "Terrain/TerrainLighting.h"
 #include "Pathfinding/TerrainWalls.h"
 #include "Terrain/WorldTerrain.h"
-#include "Events/EventGlobals.h"
+#include "Kernel/GuildBattle.h"
 
 #include <glm/ext/vector_float2.hpp>
 #include <glm/ext/vector_float3.hpp>
@@ -259,7 +259,7 @@ Core::Expected<void, std::string> DressForTheWar(const Kernel::WorldState& world
 Core::Expected<void, std::string> DressForSoccer(const Kernel::WorldState& world, const Kernel::ActorState& actor,
                                                  ClothLook& look)
 {
-    const auto& soccer = world.Runtime().events.soccer;
+    const auto& soccer = world.Runtime().guildBattle.soccer;
     if (!soccer.active)
         return {};
     const auto index = static_cast<std::int16_t>(actor.word1f2);

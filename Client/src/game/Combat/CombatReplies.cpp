@@ -23,6 +23,7 @@
 #include "Math/Ftol.h"
 #include "Audio/SoundId.h"
 #include "Tables/SkillId.h"
+#include "Events/EventsState.h"
 
 #include <glm/ext/vector_float3.hpp>
 
@@ -168,10 +169,10 @@ Core::Expected<void, std::string> DieInTheCastle(Kernel::ActorState& actor, cons
         PushOffTheBridge(actor, cell, attributes->cells, random);
     }
     // 0x4d0a0c..0x4d0a25: the hero with the event object returns it to 0x40ba20.
-    if (&actor == &combat.world.Hero() && runtime.eventObject)
+    if (&actor == &combat.world.Hero() && runtime.events.eventObject)
     {
-        runtime.eventObject->field10 = 0;
-        runtime.eventObject->field14 = {-1, -1, -1, -1};
+        runtime.events.eventObject->field10 = 0;
+        runtime.events.eventObject->field14 = {-1, -1, -1, -1};
     }
     return {};
 }

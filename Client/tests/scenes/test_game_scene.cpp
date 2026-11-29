@@ -39,7 +39,8 @@
 #include "Kernel/ActorState.h"
 #include "Chat/ChatBubbles.h"
 #include "Pets/DarkHorse.h"
-#include "Events/EventGlobals.h"
+#include "Kernel/GuildBattle.h"
+#include "Kernel/CameraTour.h"
 #include "Actors/FullSetScan.h"
 #include "Fauna/FaunaStep.h"
 #include "Fauna/FaunaState.h"
@@ -1259,8 +1260,8 @@ TEST_F(GameSceneDrawTest, TheCameraFollowsTheTourWhileItRunsAndThenTheHeroAgain)
         // The tour running with `level`, in a scene that draws one frame of the original per draw.
         const auto startTheTour = [&](std::int32_t level)
         {
-            Client::Events::CameraTour& tour = world.Runtime().events.cameraTour;
-            tour = Client::Events::CameraTour{};
+            Client::Kernel::CameraTour& tour = world.Runtime().cameraTour;
+            tour = Client::Kernel::CameraTour{};
             tour.stage = 2;
             tour.waiting = false;
             tour.position = tourPoint;
@@ -1268,7 +1269,7 @@ TEST_F(GameSceneDrawTest, TheCameraFollowsTheTourWhileItRunsAndThenTheHeroAgain)
         };
         const auto stopTheTour = [&]
         {
-            Client::Events::CameraTour& tour = world.Runtime().events.cameraTour;
+            Client::Kernel::CameraTour& tour = world.Runtime().cameraTour;
             if (probe.otherStage)
                 tour.stage = 3;
             else
@@ -1554,7 +1555,7 @@ TEST_F(GameSceneDrawTest, TheEventTimeOfTheF322DrawsUpToTenMinutes)
         for (const std::uint16_t time : {std::uint16_t{0}, std::uint16_t{1}, std::uint16_t{659}, std::uint16_t{660}})
         {
             SCOPED_TRACE(time);
-            world.Runtime().events.timeValue = time;
+            world.Runtime().guildBattle.timeValue = time;
             GameScene scene = Scene(&*data.text);
             ASSERT_TRUE(scene.Enter().HasValue());
             Client::Tests::RecordingFrameTarget target;
@@ -1566,7 +1567,7 @@ TEST_F(GameSceneDrawTest, TheEventTimeOfTheF322DrawsUpToTenMinutes)
             scene.Leave();
         }
     }
-    world.Runtime().events.timeValue = 0;
+    world.Runtime().guildBattle.timeValue = 0;
 }
 
 // 0x5fc365 with a blood mark on (as 0x52e810 and 0x505de0 leave it): 0x549130 reads byte +0x28 of slot 0x5e3,

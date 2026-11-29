@@ -81,6 +81,7 @@
 #include "Chat/ChatRuntime.h"
 #include "Ui/GameUiState.h"
 #include "Movement/GameMovementState.h"
+#include "Events/EventsState.h"
 
 #include <algorithm>
 #include <array>
@@ -856,9 +857,9 @@ constexpr int EventCountdownTop = 0x174;
 
 Core::Expected<void, std::string> DrawTheEventObject(Frame& frame)
 {
-    if (!frame.runtime.eventObject)
+    if (!frame.runtime.events.eventObject)
         return {};
-    Events::EventMapObject& event = *frame.runtime.eventObject;
+    Events::EventMapObject& event = *frame.runtime.events.eventObject;
     // 0x40bab0: the 30-second countdown with +8 from 1 to 14 (GetTickCount against +0xc and the entry's texts). An
     // intermediate drawing does not turn off the expired countdown: the original's next frame does it again.
     auto countdown =

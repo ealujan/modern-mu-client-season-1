@@ -30,7 +30,7 @@
 #include "Actors/Drawing/VertexEffects.h"
 #include "Kernel/WorldMap.h"
 #include "Kernel/WorldState.h"
-#include "Events/ChaosCastle/ChaosCastle.h"
+#include "Kernel/ChaosCastleAlpha.h"
 #include "Math/Ftol.h"
 #include "Kernel/JointRequest.h"
 #include "Particles/ParticleOwner.h"
@@ -1001,7 +1001,7 @@ Core::Expected<void, std::string> DrawGameRaven(Kernel::ActorState& owner, const
     }
     // 0x5ffdff..0x5ffe3b: in maps 18 to 23, with the hero's +0x1a1, the alpha drops by 0.15f and stays stored.
     if (pass.originalFrame)
-        spirit.alpha = Events::ChaosCastle::ChaosCastlePoseAlpha(pass.map, pass.heroByte1a1, spirit.alpha);
+        spirit.alpha = Kernel::ChaosCastlePoseAlpha(pass.map, pass.heroByte1a1, spirit.alpha);
     // If 0x602e90 posed the raven in this draw: its scratch (0x5786f9c) is the pose buffer's.
     bool ravenPosed = false;
     if (spirit.alpha >= DrawnAlpha)

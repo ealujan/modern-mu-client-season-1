@@ -20,6 +20,9 @@
 #include "Kernel/HeldModules.h"
 #include "Kernel/ModelSounds.h"
 #include "Kernel/BattleScores.h"
+#include "Kernel/CameraTour.h"
+#include "Kernel/GuildBattle.h"
+#include "Kernel/ObjectCollapse.h"
 #include "Kernel/CastleSiegeFlags.h"
 #include "Kernel/CastleTaxes.h"
 
@@ -346,14 +349,16 @@ struct WorldRuntime : RuntimeModules
     std::int32_t objectSelectionCount = 0;
     // 0x723c4c, .bss 0: the system time (timeGetTime) of Land of Trials' last 0x1ef ambience (0x44016b).
     std::uint32_t trialsAmbientTime = 0;
-    // 0x6c634c (.data 0xff): the Chaos Castle area that 0x404e20 and 0x405e00 read (Q-C229); 0x404d60 sets it back to
-    // 0xff.
-    std::uint8_t chaosCastleArea = 0xff;
-    // 0x6c634d (.data 1): the Chaos Castle trap armed. 0x4055b0 spends it on the first 3 seen; only Chaos Castle's 9B
-    // (0x404e45, CL9 milestone 11) arms it again.
-    std::uint8_t chaosCastleTrapArmed = 1;
     // Crywolf's part that the load, its objects and its leaves read and write.
     CrywolfGlobals crywolf{};
+    // The camera tour ([0x6e5904], Events/Crywolf/CameraTour.h).
+    CameraTour cameraTour{};
+    // The object collapse that the events' packets request (Events/ObjectCollapse.h).
+    ObjectCollapse objectCollapse{};
+    // 0x77f3b6b (.bss 0): the serial number entry, set by 94 with type 2 (0x4dd919) and cleared by SendMove (0x56b72a)
+    // and its window's close button (0x5e74b6); 94 with another type leaves it as it is. Read by the WndProc's Enter
+    // (0x4b5616 and 0x4b8888) and, with 0x6c7b8c at 0, its keys (Events/EventChipWindow.h).
+    bool serialEntry = false;
     // 0x5763538 (.bss 0): 0x6046a0's counter, which wraps from 1 to 41 at the start of each objects' drawing, in the
     // login, the selection and the game (0x6046be..0x6046ce). Only Crywolf's 0x29 reads it.
     std::int32_t objectDrawCounter = 0;
@@ -367,6 +372,7 @@ struct WorldRuntime : RuntimeModules
     CastleSiegeFlags castleFlags{};
     CastleTaxes castleTaxes{};
     BattleScores battleScores{};
+    GuildBattle guildBattle{};
 
     // DAT_07d3a101, the world loaded: at 0, the game step leaves at 0x636db5 and its drawing returns 0 at 0x6371a6,
     // without reading the counter. The selection's load of 54 (0x633f30, inside 0x633f20) and the game step with state

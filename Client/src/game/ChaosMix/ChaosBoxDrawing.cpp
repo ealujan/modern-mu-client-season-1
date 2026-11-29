@@ -17,7 +17,7 @@
 #include "Ui/HudPrimitives.h"
 #include "Ui/PanelRegistry.h"
 #include "Crt/SprintfFormat.h"
-#include "Events/EventGlobals.h"
+#include "Kernel/ObjectCollapse.h"
 #include "Ui/GameUiState.h"
 
 #include <array>
@@ -419,7 +419,7 @@ Core::Expected<void, std::string> DrawTheChaosBox(Ui::GameHudContext& context, U
     npc.mixPrice = 0;
     if (npc.chaosMixState >= 2)
         return {};
-    const auto& collapse = runtime.events.objectCollapse;
+    const auto& collapse = runtime.objectCollapse;
     auto quote = MixQuoteOf(npc, {.glowDetail = runtime.ui.glowDetail,
                                   .map = runtime.map,
                                   .collapseType = collapse.type,

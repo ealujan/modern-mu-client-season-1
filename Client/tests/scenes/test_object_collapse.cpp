@@ -4,7 +4,8 @@
 #include "Crt/CrtRandom.h"
 #include "Data/Terrain/TerrainAttributes.h"
 #include "Models/ObjectState.h"
-#include "Events/EventGlobals.h"
+#include "Kernel/ObjectCollapse.h"
+#include "Events/EventsState.h"
 #include "WorldObjects/WorldObjectsDrawing.h"
 #include "Kernel/WorldRuntime.h"
 #include "Particles/Particles.h"
@@ -29,8 +30,8 @@
 namespace
 {
 using Client::Crt::CrtRandom;
-using Client::Events::ObjectCollapse;
 using Client::Events::ObjectCollapseContext;
+using Client::Kernel::ObjectCollapse;
 using Client::Kernel::WorldObject;
 
 constexpr std::int32_t Lorencia = 0;
@@ -76,7 +77,7 @@ protected:
 
     ObjectCollapse& Request()
     {
-        return m_runtime->events.objectCollapse;
+        return m_runtime->objectCollapse;
     }
 
     std::uint16_t& Cell(std::int32_t x, std::int32_t y)
@@ -342,20 +343,20 @@ TEST_F(ObjectCollapseTest, TheChaosCastleStepsSinkWithTheirArea)
         for (const Case step : {Case{0, 1}, Case{17, 1}, Case{24, 7}, Case{29, 7}, Case{30, 4}, Case{35, 4}})
         {
             SCOPED_TRACE(step.type);
-            Runtime().chaosCastleArea = step.area;
+            Runtime().events.chaosCastleArea = step.area;
             Request() = {.map = map, .type = 0x10, .counter = 10, .delay = 2.0f};
             WorldObject object = Object(step.type);
             ASSERT_TRUE(Collapse(object).HasValue());
             EXPECT_EQ(object.transform.position.z, 250.0f - (20.0f * 2.0f));
             EXPECT_EQ(Request().delay, static_cast<float>(2.0 + static_cast<double>(0.4f)));
-            EXPECT_EQ(Runtime().chaosCastleArea, step.area);
+            EXPECT_EQ(Runtime().events.chaosCastleArea, step.area);
 
-            Runtime().chaosCastleArea = static_cast<std::uint8_t>(step.area + 1);
+            Runtime().events.chaosCastleArea = static_cast<std::uint8_t>(step.area + 1);
             WorldObject still = Object(step.type);
             ASSERT_TRUE(Collapse(still).HasValue());
             EXPECT_EQ(still.transform.position.z, 300.0f);
         }
-        Runtime().chaosCastleArea = 1;
+        Runtime().events.chaosCastleArea = 1;
         Request() = {.map = map, .type = Gate, .counter = 0, .delay = 2.0f};
         for (const std::int16_t type :
              {std::int16_t{6}, std::int16_t{9}, std::int16_t{10}, std::int16_t{18}, Gate, std::int16_t{-1}})
@@ -387,13 +388,13 @@ TEST_F(ObjectCollapseTest, TheChaosCastleStepEndsInTheNextArea)
     for (const Case step : {Case{13, 1, 2}, Case{26, 7, 8}, Case{33, 4, 5}})
     {
         SCOPED_TRACE(step.type);
-        Runtime().chaosCastleArea = step.area;
+        Runtime().events.chaosCastleArea = step.area;
         Request() = {.map = 20, .type = 0x10, .counter = 0, .delay = 2.0f};
         WorldObject object = Object(step.type);
         ASSERT_TRUE(Collapse(object).HasValue());
         EXPECT_EQ(object.state.hiddenMesh, Client::Kernel::HiddenObject);
         EXPECT_EQ(object.transform.position.z, 300.0f);
-        EXPECT_EQ(Runtime().chaosCastleArea, step.next);
+        EXPECT_EQ(Runtime().events.chaosCastleArea, step.next);
         EXPECT_EQ(Request().map, -1);
         EXPECT_EQ(Request().counter, -1);
     }
@@ -424,7 +425,7 @@ TEST_F(ObjectCollapseTest, TheChaosCastleStoneFallsWithItsShake)
                 for (auto& particle : twin->All())
                     particle.alive = true;
             }
-            Runtime().chaosCastleArea = step.area;
+            Runtime().events.chaosCastleArea = step.area;
             Request() = {.map = FirstChaosCastle, .type = 0x10, .counter = 40, .delay = 2.0f};
             CrtRandom mirror{m_random.State()};
             WorldObject object = Object(step.type);
@@ -455,7 +456,7 @@ TEST_F(ObjectCollapseTest, TheChaosCastleStoneFallsWithItsShake)
             }
             EXPECT_EQ(object.transform.position.z, 300.0f);
             EXPECT_EQ(Request().delay, 2.0f);
-            EXPECT_EQ(Runtime().chaosCastleArea, step.area);
+            EXPECT_EQ(Runtime().events.chaosCastleArea, step.area);
         }
 }
 

@@ -35,6 +35,7 @@
 #include "Assets/FaunaModels.h"
 #include "Effects/ModelEffects.h"
 #include "Actors/Drawing/CharacterCloth.h"
+#include "Events/EventsState.h"
 
 #include <array>
 #include <cstddef>
@@ -371,18 +372,18 @@ void ArmEventMapObject(std::int32_t map, Kernel::WorldRuntime& runtime)
     // 0x447d84..0x447de2: el argumento entre 11 y 17, la vtable 0x6b8c30.
     if (map >= FirstBloodCastleMap && map <= LastBloodCastleMap)
     {
-        runtime.eventObject = Events::EventMapObject{.kind = Events::EventMapKind::BloodCastle};
+        runtime.events.eventObject = Events::EventMapObject{.kind = Events::EventMapKind::BloodCastle};
         return;
     }
     // 0x447de7..0x447e1b: el mundo en curso (no el argumento) entre 18 y 23; 0x404d60 pone 0x6c634c en 0xff.
     if (runtime.map >= FirstChaosCastleMap && runtime.map <= LastChaosCastleMap)
     {
-        runtime.eventObject = Events::EventMapObject{.kind = Events::EventMapKind::ChaosCastle};
-        runtime.chaosCastleArea = ChaosCastleAreaReset;
+        runtime.events.eventObject = Events::EventMapObject{.kind = Events::EventMapKind::ChaosCastle};
+        runtime.events.chaosCastleArea = ChaosCastleAreaReset;
         return;
     }
     // 0x447e47..0x447e8d: el argumento en 9, la vtable 0x6b8c1c.
     if (map == DevilSquareMap)
-        runtime.eventObject = Events::EventMapObject{.kind = Events::EventMapKind::DevilSquare};
+        runtime.events.eventObject = Events::EventMapObject{.kind = Events::EventMapKind::DevilSquare};
 }
 } // namespace Client::Scenes

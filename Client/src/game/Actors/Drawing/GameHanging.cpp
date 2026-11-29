@@ -23,7 +23,7 @@
 #include "Actors/JointHooks.h"
 #include "Actors/Drawing/GameItemSpecialDrawing.h"
 #include "Guild/GuildState.h"
-#include "Events/ChaosCastle/ChaosCastle.h"
+#include "Kernel/ChaosCastleAlpha.h"
 #include "Kernel/JointRequest.h"
 #include "Particles/Particles.h"
 #include "Actors/Drawing/ScepterGlow.h"
@@ -1220,7 +1220,7 @@ Result DrawMuSign(const Frame& frame, Kernel::GameMasterLayer& layer)
     // 0x5ffdff..0x5ffe3b: in maps 18 to 23, with the hero's +0x1a1, the alpha drops by 0.15f and stays stored (once per
     // original frame); below 0.01, 0x5ffdf0 returns without posing and 0x602e90 does not call 0x6002e0.
     if (pass.originalFrame)
-        layer.alpha = Events::ChaosCastle::ChaosCastlePoseAlpha(pass.map, pass.heroByte1a1, layer.alpha);
+        layer.alpha = Kernel::ChaosCastlePoseAlpha(pass.map, pass.heroByte1a1, layer.alpha);
     if (!(layer.alpha >= DrawnLayerAlpha))
         return {};
     object.alpha = layer.alpha;

@@ -10,8 +10,7 @@
 #include "Ui/ChatLog.h"
 #include "Chat/ChatRuntime.h"
 #include "Effects/ModelEffects.h"
-#include "Events/EventGlobals.h"
-#include "Events/EventMapObject.h"
+#include "Events/EventsState.h"
 #include "Fauna/FaunaState.h"
 #include "Guild/GuildState.h"
 #include "Hud/MapBanner.h"
@@ -73,8 +72,7 @@ struct RuntimeStates
     Chat::ChatRuntime chat{};
     Movement::GameMovementState movement{};
     Quests::QuestState quest{};
-    std::optional<Events::EventMapObject> eventObject{};
-    Events::EventGlobals events{};
+    Events::EventsState events{};
     Actors::MovementSpeedSharedState movementSpeed;
     std::optional<Actors::Scan505820> fullSetScan = Actors::Scan505820{};
     Social::SocialState social{};
@@ -162,9 +160,9 @@ RuntimeModules::RuntimeModules(std::unique_ptr<Session::RuntimeStates> states)
       dialogs(m_states->dialogs), castleSiege(m_states->castleSiege), guild(m_states->guild),
       dialogBox(m_states->dialogBox), ui(m_states->ui), npcWindows(m_states->npcWindows),
       oldWindows(m_states->oldWindows), chatInput(m_states->chatInput), chat(m_states->chat),
-      movement(m_states->movement), quest(m_states->quest), eventObject(m_states->eventObject),
-      events(m_states->events), movementSpeed(m_states->movementSpeed), fullSetScan(m_states->fullSetScan),
-      social(m_states->social), leafWeather(m_states->leafWeather)
+      movement(m_states->movement), quest(m_states->quest), events(m_states->events),
+      movementSpeed(m_states->movementSpeed), fullSetScan(m_states->fullSetScan), social(m_states->social),
+      leafWeather(m_states->leafWeather)
 {
 }
 

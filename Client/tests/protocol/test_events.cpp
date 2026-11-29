@@ -45,15 +45,20 @@ static_assert(Events::CrywolfNoStage == 0 && Events::CrywolfFirstNoticeStage == 
               Events::CrywolfStartStage == 4 && Events::CrywolfEndStage == 5 && Events::CrywolfEndCycleStage == 6);
 static_assert(Events::CrywolfPeaceState == 0 && Events::CrywolfOccupiedState == 1 && Events::CrywolfWarState == 2);
 
-template <typename T> T Read(std::vector<std::byte> bytes)
+template <typename T, auto Reader = &Events::ReadEventPacket> T Read(std::vector<std::byte> bytes)
 {
-    const auto read = Events::ReadEventPacket(PacketOf(std::move(bytes)));
+    const auto read = Reader(PacketOf(std::move(bytes)));
     EXPECT_TRUE(read.HasValue());
     if (!read.HasValue())
         return T{};
     const T* packet = std::get_if<T>(&read.Value());
     EXPECT_NE(packet, nullptr);
     return packet != nullptr ? *packet : T{};
+}
+
+template <typename T> T ReadCrywolf(std::vector<std::byte> bytes)
+{
+    return Read<T, &Events::ReadCrywolfPacket>(std::move(bytes));
 }
 
 TEST(EventsProtocolTest, TheGuildOutcomeKeepsTenByteNamesAndWordScores)
@@ -227,13 +232,25 @@ TEST(EventsProtocolTest, ReadsTheSubcodedOnes)
     const auto mix = Read<Events::JewelMixResult>(Bytes({0xC1, 0x05, 0xBC, 0x01, 0x08}));
     EXPECT_EQ(mix.subcode, Client::Protocol::JewelMix::UnmixSubcode);
     EXPECT_EQ(mix.result, 8);
-    const auto crywolf = Read<Events::CrywolfState>(Bytes({0xC1, 0x06, 0xBD, 0x00, 0x02, 0x05}));
+    const auto crywolf = ReadCrywolf<Events::CrywolfState>(Bytes({0xC1, 0x06, 0xBD, 0x00, 0x02, 0x05}));
     EXPECT_EQ(crywolf.state, 2);
     EXPECT_EQ(crywolf.stage, 5);
     EXPECT_EQ(ErrorOf(Events::ReadEventPacket(PacketOf(Bytes({0xC1, 0x05, 0xAF, 0x02, 0x07})))),
               ProtocolError::WrongPacket);
-    EXPECT_EQ(ErrorOf(Events::ReadEventPacket(PacketOf(Bytes({0xC1, 0x06, 0xBD, 0x01, 0x02, 0x05})))),
+    EXPECT_EQ(ErrorOf(Events::ReadCrywolfPacket(PacketOf(Bytes({0xC1, 0x06, 0xBD, 0x01, 0x02, 0x05})))),
               ProtocolError::WrongPacket);
+}
+
+// The BD are Crywolf's, with their own reader and row; each reader leaves the other's opcodes.
+TEST(EventsProtocolTest, TheCrywolfPacketsHaveTheirOwnReader)
+{
+    EXPECT_EQ(ErrorOf(Events::ReadEventPacket(PacketOf(Bytes({0xC1, 0x06, 0xBD, 0x00, 0x02, 0x05})))),
+              ProtocolError::WrongPacket);
+    EXPECT_EQ(ErrorOf(Events::ReadCrywolfPacket(PacketOf(Bytes({0xC1, 0x05, 0x0B, 0x01, 0x02})))),
+              ProtocolError::WrongPacket);
+    EXPECT_EQ(ErrorOf(Events::ReadCrywolfPacket(PacketOf(Bytes({0xC3, 0x06, 0xBD, 0x00, 0x02, 0x05})))),
+              ProtocolError::WrongPacket);
+    EXPECT_EQ(ErrorOf(Events::ReadCrywolfPacket(PacketOf(Bytes({0xC1, 0x03, 0xBD})))), ProtocolError::TooShort);
 }
 
 // 0x435a00: 0x723c05 is 3 or 4.
@@ -248,18 +265,18 @@ TEST(EventsProtocolTest, OnlyTheReadyAndTheStartedStagesAreTheDefense)
 // original; el 03 y el 0C enteros, para cortar al aplicarlos; el 06 y el 0A no hacen nada. GS 0.97 no manda ninguno.
 TEST(EventsProtocolTest, ReadsTheCrywolfInterfaceOnes)
 {
-    const auto altars = Read<Events::CrywolfAltars>(
+    const auto altars = ReadCrywolf<Events::CrywolfAltars>(
         Bytes({0xC1, 0x0D, 0xBD, 0x02, 0x40, 0x00, 0x00, 0x00, 0x11, 0x02, 0x01, 0x12, 0x00}));
     EXPECT_EQ(altars.light, 0x40);
     EXPECT_EQ(altars.altars, (std::array<std::uint8_t, 5>{0x11, 2, 1, 0x12, 0}));
-    const auto timer = Read<Events::CrywolfTimer>(Bytes({0xC1, 0x06, 0xBD, 0x04, 0x03, 0x0a}));
+    const auto timer = ReadCrywolf<Events::CrywolfTimer>(Bytes({0xC1, 0x06, 0xBD, 0x04, 0x03, 0x0a}));
     EXPECT_EQ(timer.value4, 3);
     EXPECT_EQ(timer.minutes, 10);
-    const auto boss = Read<Events::CrywolfBoss>(Bytes({0xC1, 0x09, 0xBD, 0x05, 0x50, 0x00, 0x00, 0x00, 0x04}));
+    const auto boss = ReadCrywolf<Events::CrywolfBoss>(Bytes({0xC1, 0x09, 0xBD, 0x05, 0x50, 0x00, 0x00, 0x00, 0x04}));
     EXPECT_EQ(boss.life, 0x50);
     EXPECT_EQ(boss.count, 4);
-    const auto rank =
-        Read<Events::CrywolfRank>(Bytes({0xC1, 0x0C, 0xBD, 0x07, 0x03, 0x00, 0x00, 0x00, 0x39, 0x30, 0x00, 0x00}));
+    const auto rank = ReadCrywolf<Events::CrywolfRank>(
+        Bytes({0xC1, 0x0C, 0xBD, 0x07, 0x03, 0x00, 0x00, 0x00, 0x39, 0x30, 0x00, 0x00}));
     EXPECT_EQ(rank.rank, 3);
     EXPECT_EQ(rank.experience, 12345);
     std::vector<std::byte> ranking = Bytes({0xC1, 0x00, 0xBD, 0x08, 0x02});
@@ -270,7 +287,7 @@ TEST(EventsProtocolTest, ReadsTheCrywolfInterfaceOnes)
         ranking.insert(ranking.end(), entry.begin(), entry.end());
     }
     ranking[1] = static_cast<std::byte>(ranking.size());
-    const auto read = Read<Events::CrywolfRanking>(ranking);
+    const auto read = ReadCrywolf<Events::CrywolfRanking>(ranking);
     ASSERT_EQ(read.entries.size(), 2u);
     EXPECT_EQ(read.entries[1].place, 4);
     EXPECT_EQ(std::string(read.entries[1].name.data(), read.entries[1].name.size()), "LoboGris01");
@@ -278,19 +295,19 @@ TEST(EventsProtocolTest, ReadsTheCrywolfInterfaceOnes)
     EXPECT_EQ(read.entries[1].classByte, 8);
     ranking.pop_back();
     ranking[1] = static_cast<std::byte>(ranking.size());
-    EXPECT_EQ(ErrorOf(Events::ReadEventPacket(PacketOf(ranking))), ProtocolError::TooShort);
-    EXPECT_EQ(Read<Events::CrywolfChaosBox>(Bytes({0xC1, 0x05, 0xBD, 0x09, 0x01})).value, 1);
+    EXPECT_EQ(ErrorOf(Events::ReadCrywolfPacket(PacketOf(ranking))), ProtocolError::TooShort);
+    EXPECT_EQ(ReadCrywolf<Events::CrywolfChaosBox>(Bytes({0xC1, 0x05, 0xBD, 0x09, 0x01})).value, 1);
     // BD 03 (0x4e1034..0x4e1046): pkt[4], pkt[5] y la clave big-endian de pkt[6] y pkt[7], que lee siempre.
-    const auto contract = Read<Events::CrywolfContract>(Bytes({0xC1, 0x08, 0xBD, 0x03, 0x01, 0x12, 0x01, 0x3e}));
+    const auto contract = ReadCrywolf<Events::CrywolfContract>(Bytes({0xC1, 0x08, 0xBD, 0x03, 0x01, 0x12, 0x01, 0x3e}));
     EXPECT_EQ(contract.result, 1);
     EXPECT_EQ(contract.value, 0x12);
     EXPECT_EQ(contract.key, 0x013e);
-    EXPECT_EQ(ErrorOf(Events::ReadEventPacket(PacketOf(Bytes({0xC1, 0x07, 0xBD, 0x03, 0x00, 0x00, 0x01})))),
+    EXPECT_EQ(ErrorOf(Events::ReadCrywolfPacket(PacketOf(Bytes({0xC1, 0x07, 0xBD, 0x03, 0x00, 0x00, 0x01})))),
               ProtocolError::TooShort);
     for (const std::uint8_t nothing : {std::uint8_t{6}, std::uint8_t{0xa}, std::uint8_t{0xd}})
-        EXPECT_EQ(ErrorOf(Events::ReadEventPacket(PacketOf(Bytes({0xC1, 0x06, 0xBD, nothing, 0x02, 0x05})))),
+        EXPECT_EQ(ErrorOf(Events::ReadCrywolfPacket(PacketOf(Bytes({0xC1, 0x06, 0xBD, nothing, 0x02, 0x05})))),
                   ProtocolError::WrongPacket);
-    EXPECT_EQ(ErrorOf(Events::ReadEventPacket(PacketOf(Bytes({0xC1, 0x08, 0xBD, 0x05, 0, 0, 0, 0})))),
+    EXPECT_EQ(ErrorOf(Events::ReadCrywolfPacket(PacketOf(Bytes({0xC1, 0x08, 0xBD, 0x05, 0, 0, 0, 0})))),
               ProtocolError::TooShort);
 }
 
@@ -298,12 +315,12 @@ TEST(EventsProtocolTest, TheCrywolfEffectRequiresTheFullPayload)
 {
     // 0x4e15f0 pasa al efecto los bytes 6..9, incluido el último byte de coordenada.
     const auto bytes = Bytes({0xc1, 0x0a, 0xbd, 0x0c, 0, 0, 0xb7, 0xff, 12, 34});
-    const auto effects = Read<Events::CrywolfUnported>(bytes);
+    const auto effects = ReadCrywolf<Events::CrywolfUnported>(bytes);
     EXPECT_EQ(effects.subcode, 0xc);
     EXPECT_EQ(effects.bytes, bytes);
 
     const auto shortPacket = Bytes({0xc1, 9, 0xbd, 0x0c, 0, 0, 0xb7, 0xff, 12});
-    EXPECT_EQ(ErrorOf(Events::ReadEventPacket(PacketOf(shortPacket))), ProtocolError::TooShort);
+    EXPECT_EQ(ErrorOf(Events::ReadCrywolfPacket(PacketOf(shortPacket))), ProtocolError::TooShort);
 }
 
 // F3 22 (0x4e31f8: el byte de pkt[4] y el word de pkt[6], no el de pkt[4] del PMSG_F3_22 del GS), F3 23 (0x4d9f00)
@@ -455,17 +472,18 @@ TEST(EventsProtocolTest, ReadsEachMinimumSizeAndNotOneByteLess)
     Client::Tests::ExpectMinimumSize(Events::ReadEventPacket, Bytes({0xc1, 0x05, 0xaf, 0x01, 0x00}));
     Client::Tests::ExpectMinimumSize(Events::ReadEventPacket, Bytes({0xc1, 0x05, 0xbc, 0x00, 0x01}));
     Client::Tests::ExpectMinimumSize(Events::ReadEventPacket, Bytes({0xc1, 0x05, 0xbc, 0x01, 0x01}));
-    Client::Tests::ExpectMinimumSize(Events::ReadEventPacket, Bytes({0xc1, 0x06, 0xbd, 0x00, 0x01, 0x02}));
-    Client::Tests::ExpectMinimumSize(Events::ReadEventPacket, altars);
-    Client::Tests::ExpectMinimumSize(Events::ReadEventPacket, Bytes({0xc1, 0x08, 0xbd, 0x03, 0x01, 0x02, 0x00, 0x01}));
-    Client::Tests::ExpectMinimumSize(Events::ReadEventPacket, Bytes({0xc1, 0x06, 0xbd, 0x04, 0x01, 0x02}));
-    Client::Tests::ExpectMinimumSize(Events::ReadEventPacket,
+    Client::Tests::ExpectMinimumSize(Events::ReadCrywolfPacket, Bytes({0xc1, 0x06, 0xbd, 0x00, 0x01, 0x02}));
+    Client::Tests::ExpectMinimumSize(Events::ReadCrywolfPacket, altars);
+    Client::Tests::ExpectMinimumSize(Events::ReadCrywolfPacket,
+                                     Bytes({0xc1, 0x08, 0xbd, 0x03, 0x01, 0x02, 0x00, 0x01}));
+    Client::Tests::ExpectMinimumSize(Events::ReadCrywolfPacket, Bytes({0xc1, 0x06, 0xbd, 0x04, 0x01, 0x02}));
+    Client::Tests::ExpectMinimumSize(Events::ReadCrywolfPacket,
                                      Bytes({0xc1, 0x09, 0xbd, 0x05, 0x00, 0x00, 0x00, 0x00, 0x01}));
-    Client::Tests::ExpectMinimumSize(Events::ReadEventPacket, rank);
-    Client::Tests::ExpectMinimumSize(Events::ReadEventPacket, Bytes({0xc1, 0x05, 0xbd, 0x08, 0x00}));
-    Client::Tests::ExpectMinimumSize(Events::ReadEventPacket, ranking);
-    Client::Tests::ExpectMinimumSize(Events::ReadEventPacket, Bytes({0xc1, 0x05, 0xbd, 0x09, 0x01}));
-    Client::Tests::ExpectMinimumSize(Events::ReadEventPacket, effect);
+    Client::Tests::ExpectMinimumSize(Events::ReadCrywolfPacket, rank);
+    Client::Tests::ExpectMinimumSize(Events::ReadCrywolfPacket, Bytes({0xc1, 0x05, 0xbd, 0x08, 0x00}));
+    Client::Tests::ExpectMinimumSize(Events::ReadCrywolfPacket, ranking);
+    Client::Tests::ExpectMinimumSize(Events::ReadCrywolfPacket, Bytes({0xc1, 0x05, 0xbd, 0x09, 0x01}));
+    Client::Tests::ExpectMinimumSize(Events::ReadCrywolfPacket, effect);
     Client::Tests::ExpectMinimumSize(Events::ReadEventPacket, Bytes({0xc1, 0x08, 0xf3, 0x22, 0x01, 0x00, 0x02, 0x00}));
     Client::Tests::ExpectMinimumSize(Events::ReadEventPacket, soccer);
     Client::Tests::ExpectMinimumSize(Events::ReadEventPacket, Bytes({0xc1, 0x05, 0xf3, 0x24, 0x03}));

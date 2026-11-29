@@ -58,7 +58,7 @@
 #include "support/SceneDataFiles.h"
 #include "support/ViewportPackets.h"
 #include "CastleSiege/CastleSiegeState.h"
-#include "Events/EventGlobals.h"
+#include "Kernel/CameraTour.h"
 #include "Quests/QuestState.h"
 
 #include <glm/ext/vector_float3.hpp>
@@ -1085,13 +1085,13 @@ TEST_F(MonsterViewportTest, CrywolfArrivalsUseTheTourStageAndPreserveTheJointWid
         ActorState& actor = Actor(1);
         actor.word376 = type;
         actor.position = {100, 200, 300};
-        game->world.Runtime().events.cameraTour.stage = 3;
+        game->world.Runtime().cameraTour.stage = 3;
         ASSERT_TRUE(Client::Monsters::ArriveAsNew(actor, game->Resources()).HasValue());
         EXPECT_EQ(actor.alpha, 1.0f);
         EXPECT_FALSE(game->world.DrawTail().joints[0].alive);
         EXPECT_FALSE(game->world.Particles().Any());
         EXPECT_EQ(game->cloth.random.State(), Seed);
-        game->world.Runtime().events.cameraTour.stage = 2;
+        game->world.Runtime().cameraTour.stage = 2;
         ASSERT_TRUE(Client::Monsters::ArriveAsNew(actor, game->Resources()).HasValue());
         EXPECT_EQ(actor.alpha, 0.0f);
         const auto& joints = game->world.DrawTail().joints;

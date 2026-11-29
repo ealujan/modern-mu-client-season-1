@@ -10,6 +10,7 @@
 #include "Protocol/Outgoing.h"
 #include "Protocol/PersonalShop/PersonalShop.h"
 #include "Protocol/Social/Trade.h"
+#include "Events/Crywolf/In/CrywolfPackets.h"
 #include "Events/EventPackets.h"
 #include "Items/FloorItemPackets.h"
 #include "Items/InventoryMoves.h"
@@ -67,17 +68,34 @@ Core::Expected<void, std::string> ReceiveTradeRequest(const Protocol::Social::Tr
     return {};
 }
 
-Core::Expected<void, std::string> ReceiveEventPacket(const Protocol::Events::EventPacket& packet,
-                                                     App::ServerSession& session,
-                                                     const Kernel::WorldEntryResources& resources)
+namespace
+{
+template <auto Apply, typename Packet>
+Core::Expected<void, std::string> ReceiveByEvent(const Packet& packet, App::ServerSession& session,
+                                                 const Kernel::WorldEntryResources& resources)
 {
     const Items::InventoryServices inventory = Items::InventoryServicesOf(resources);
-    auto applied = Events::ApplyEventPacket(packet, EventContextOf(resources, session, inventory));
+    auto applied = Apply(packet, EventContextOf(resources, session, inventory));
     if (!applied.HasValue())
         return Core::Unexpected(std::move(applied).Error());
     if (const std::optional<std::string>& discarded = applied.Value().discarded)
         resources.log.Warning("se descarta el resto del paquete de evento: {}", *discarded);
     return {};
+}
+} // namespace
+
+Core::Expected<void, std::string> ReceiveEventPacket(const Protocol::Events::EventPacket& packet,
+                                                     App::ServerSession& session,
+                                                     const Kernel::WorldEntryResources& resources)
+{
+    return ReceiveByEvent<&Events::ApplyEventPacket>(packet, session, resources);
+}
+
+Core::Expected<void, std::string> ReceiveCrywolfPacket(const Protocol::Events::CrywolfPacket& packet,
+                                                       App::ServerSession& session,
+                                                       const Kernel::WorldEntryResources& resources)
+{
+    return ReceiveByEvent<&Events::Crywolf::In::ApplyCrywolfPacket>(packet, session, resources);
 }
 
 void PickUpWhenShort::Unreadable(App::ServerSession& session, const Network::Packet& packet,

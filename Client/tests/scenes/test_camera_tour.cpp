@@ -8,7 +8,7 @@
 #include "Models/Cloth.h"
 #include "Actors/ActorMotion.h"
 #include "Kernel/ActorState.h"
-#include "Events/EventGlobals.h"
+#include "Kernel/CameraTour.h"
 #include "Assets/FaunaModels.h"
 #include "Kernel/DrawTailState.h"
 #include "FrontEnd/LoginModels.h"
@@ -53,9 +53,9 @@
 namespace
 {
 using Client::Crt::CrtRandom;
-using Client::Events::CameraTour;
 using Client::Events::Crywolf::CameraTourContext;
 using Client::Kernel::ActorState;
+using Client::Kernel::CameraTour;
 
 constexpr std::uint32_t Seed = 0x7015;
 constexpr std::array<std::int32_t, 3> Maps{0, 2, 34};
@@ -81,7 +81,7 @@ struct Tour
 
     [[nodiscard]] CameraTour& State()
     {
-        return world.Runtime().events.cameraTour;
+        return world.Runtime().cameraTour;
     }
 
     // The tour running from script stage `scriptStage`, with the camera still.

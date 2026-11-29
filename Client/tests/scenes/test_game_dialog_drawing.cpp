@@ -30,6 +30,7 @@
 #include "support/RecordingTextDrawer.h"
 #include "support/SceneDataFiles.h"
 #include "Chat/ChatRuntime.h"
+#include "Events/EventsState.h"
 
 #include <algorithm>
 #include <array>
@@ -385,7 +386,7 @@ TEST(GameDialogDrawingTest, TheEventBoxesDrawTheTextOfTheEventObject)
         EXPECT_EQ(QuadsOf(tested.sprites).size(), 9u);
         EXPECT_TRUE(tested.text.texts.empty());
 
-        runtime.eventObject = Client::Events::EventMapObject{.kind = Client::Events::EventMapKind::BloodCastle};
+        runtime.events.eventObject = Client::Events::EventMapObject{.kind = Client::Events::EventMapKind::BloodCastle};
         tested.sprites.Begin(Screen640);
         const auto drawn = tested.Draw();
         ASSERT_TRUE(drawn.HasValue()) << drawn.Error();

@@ -33,7 +33,7 @@
 #include "Terrain/TerrainCulling.h"
 #include "Sound/SoundIds.h"
 #include "Audio/SoundId.h"
-#include "Events/EventGlobals.h"
+#include "Kernel/CameraTour.h"
 
 #include <algorithm>
 #include <array>
@@ -455,7 +455,7 @@ Core::Expected<void, std::string> ArriveAsNew(Kernel::ActorState& actor, const K
     case 0x158:
     case 0x159:
         // 0x4c9883: stage 3 reaches no constructor and does not touch the RNG.
-        if (runtime.events.cameraTour.stage == Protocol::Events::CrywolfReadyStage)
+        if (runtime.cameraTour.stage == Protocol::Events::CrywolfReadyStage)
         {
             actor.alpha = 1.0f;
             return {};

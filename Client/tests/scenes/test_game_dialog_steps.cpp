@@ -19,7 +19,7 @@
 #include "Render/Text/FontSet.h"
 #include "Render/Text/IGlyphRasterizer.h"
 #include "Kernel/ActorState.h"
-#include "Events/EventGlobals.h"
+#include "Kernel/GuildBattle.h"
 #include "Hud/GameUi.h"
 #include "Guild/GuildState.h"
 #include "Kernel/OwnCharacterRecord.h"
@@ -1392,12 +1392,12 @@ TEST(GameDialogStepsTest, TheA7ClosesOnlyInsideItsInclusiveButtonWithoutConsumin
     auto& runtime = tested->world.Runtime();
     runtime.dialogs.current = 0xa7;
     runtime.dialogs.pending = 0x70;
-    runtime.events.guildWarOutcome.present = 2;
-    runtime.events.guildWarOutcome.firstName.fill('A');
-    runtime.events.guildWarOutcome.secondName.fill('B');
-    runtime.events.guildWarOutcome.firstScore = 4;
-    runtime.events.guildWarOutcome.secondScore = 7;
-    runtime.events.timeValue = 300;
+    runtime.guildBattle.guildWarOutcome.present = 2;
+    runtime.guildBattle.guildWarOutcome.firstName.fill('A');
+    runtime.guildBattle.guildWarOutcome.secondName.fill('B');
+    runtime.guildBattle.guildWarOutcome.firstScore = 4;
+    runtime.guildBattle.guildWarOutcome.secondScore = 7;
+    runtime.guildBattle.timeValue = 300;
     runtime.lastSoundId = Client::Audio::SoundId{55};
     const auto before = tested->random;
     const auto outside = tested->Click(0x11c, 0x106);
@@ -1406,12 +1406,12 @@ TEST(GameDialogStepsTest, TheA7ClosesOnlyInsideItsInclusiveButtonWithoutConsumin
     const auto inside = tested->Click(0x163, 0x11a);
     ASSERT_TRUE(inside.HasValue()) << inside.Error();
     EXPECT_EQ(runtime.dialogs.current, 0x70);
-    EXPECT_EQ(runtime.events.guildWarOutcome.present, 0);
-    EXPECT_EQ(runtime.events.guildWarOutcome.firstName.back(), 0);
-    EXPECT_EQ(runtime.events.guildWarOutcome.secondName.back(), 0);
-    EXPECT_EQ(runtime.events.guildWarOutcome.firstScore, 0);
-    EXPECT_EQ(runtime.events.guildWarOutcome.secondScore, 0);
-    EXPECT_EQ(runtime.events.timeValue, 0);
+    EXPECT_EQ(runtime.guildBattle.guildWarOutcome.present, 0);
+    EXPECT_EQ(runtime.guildBattle.guildWarOutcome.firstName.back(), 0);
+    EXPECT_EQ(runtime.guildBattle.guildWarOutcome.secondName.back(), 0);
+    EXPECT_EQ(runtime.guildBattle.guildWarOutcome.firstScore, 0);
+    EXPECT_EQ(runtime.guildBattle.guildWarOutcome.secondScore, 0);
+    EXPECT_EQ(runtime.guildBattle.timeValue, 0);
     EXPECT_EQ(runtime.dialogs.pending, 0);
     EXPECT_TRUE(runtime.mouse.pendingClick);
     EXPECT_EQ(tested->random.State(), before.State());

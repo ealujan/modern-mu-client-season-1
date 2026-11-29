@@ -43,6 +43,7 @@
 #include "Ui/GameUiState.h"
 #include "Ui/PanelRegistry.h"
 #include "Ui/GameHudContext.h"
+#include "Events/EventsState.h"
 
 #include <gtest/gtest.h>
 
@@ -1188,7 +1189,7 @@ TEST_F(GameHudTest, TheEventObjectsWithoutTheirPacketsDrawNothing)
     {
         SCOPED_TRACE(map);
         world.Runtime().map = map;
-        world.Runtime().eventObject = Client::Events::EventMapObject{.kind = kind};
+        world.Runtime().events.eventObject = Client::Events::EventMapObject{.kind = kind};
         const auto drawn = Hud();
         EXPECT_TRUE(drawn.HasValue()) << drawn.Error();
     }
@@ -1223,7 +1224,7 @@ TEST_F(GameHudTest, TheCastleObjectsDrawTheirPointsAndTime)
             SCOPED_TRACE(projecting);
             world.Runtime() = Client::Kernel::WorldRuntime{};
             world.Runtime().map = probe.map;
-            world.Runtime().eventObject = Client::Events::EventMapObject{
+            world.Runtime().events.eventObject = Client::Events::EventMapObject{
                 .kind = probe.kind, .field10 = probe.state, .field14 = {900, 1000, 70, 42}};
             text.texts.clear();
             const auto drawn = Hud(projecting);
@@ -1235,7 +1236,7 @@ TEST_F(GameHudTest, TheCastleObjectsDrawTheirPointsAndTime)
             {
                 EXPECT_EQ(line, text.texts.end());
                 EXPECT_EQ(time, text.texts.end());
-                EXPECT_EQ(world.Runtime().chaosCastleArea, 0xff);
+                EXPECT_EQ(world.Runtime().events.chaosCastleArea, 0xff);
                 continue;
             }
             ASSERT_NE(line, text.texts.end());
@@ -1243,7 +1244,7 @@ TEST_F(GameHudTest, TheCastleObjectsDrawTheirPointsAndTime)
             ASSERT_NE(time, text.texts.end());
             EXPECT_EQ(time->y, 367);
             const bool writes = probe.kind == Client::Events::EventMapKind::ChaosCastle && !projecting;
-            EXPECT_EQ(world.Runtime().chaosCastleArea, writes ? 0 : 0xff);
+            EXPECT_EQ(world.Runtime().events.chaosCastleArea, writes ? 0 : 0xff);
         }
     }
 }
@@ -1266,7 +1267,7 @@ TEST_F(GameHudTest, TheEventCountdownDrawsTheSecondsLeftAndExpires)
         SCOPED_TRACE(map);
         world.Runtime() = Client::Kernel::WorldRuntime{};
         world.Runtime().map = map;
-        world.Runtime().eventObject = Client::Events::EventMapObject{.field08 = 12, .field0c = 1000};
+        world.Runtime().events.eventObject = Client::Events::EventMapObject{.field08 = 12, .field0c = 1000};
         tickCount = 1000 + 12345;
         text.texts.clear();
         ASSERT_TRUE(Hud().HasValue());
@@ -1279,9 +1280,9 @@ TEST_F(GameHudTest, TheEventCountdownDrawsTheSecondsLeftAndExpires)
 
         tickCount = 1000 + 30001;
         ASSERT_TRUE(Hud(true).HasValue());
-        EXPECT_EQ(world.Runtime().eventObject->field08, 12);
+        EXPECT_EQ(world.Runtime().events.eventObject->field08, 12);
         ASSERT_TRUE(Hud().HasValue());
-        EXPECT_EQ(world.Runtime().eventObject->field08, 0);
+        EXPECT_EQ(world.Runtime().events.eventObject->field08, 0);
     }
 }
 

@@ -16,7 +16,7 @@
 #include "Models/LogicalAccess.h"
 #include "Math/RoundedMath.h"
 #include "Chat/GameMessages.h"
-#include "Events/EventGlobals.h"
+#include "Kernel/GuildBattle.h"
 #include "Chat/GameChat.h"
 #include "Ui/GamePanels.h"
 #include "Ui/GameUiContext.h"
@@ -1104,8 +1104,8 @@ void StepTheWarOutcome(const Ui::GameUiContext& context)
     if (!runtime.mouse.pendingClick || context.mouseX < Left || context.mouseX > Right || context.mouseY < Top ||
         context.mouseY > Bottom)
         return;
-    runtime.events.guildWarOutcome = {};
-    runtime.events.timeValue = 0;
+    runtime.guildBattle.guildWarOutcome = {};
+    runtime.guildBattle.timeValue = 0;
     Ui::PushDialog(runtime.dialogs, 0);
 }
 } // namespace

@@ -33,7 +33,7 @@
 #include "Kernel/ItemState.h"
 #include "Sound/SoundIds.h"
 #include "Audio/SoundId.h"
-#include "Events/EventGlobals.h"
+#include "Kernel/GuildBattle.h"
 #include "Models/Cloth.h"
 
 #include <algorithm>
@@ -811,8 +811,8 @@ Core::Expected<void, std::string> ApplyDuelEnd(const Protocol::Social::DuelEnd& 
     duel.rivalName.back() = std::byte{0};
     if (auto shown = Message(resources, DuelEndedText, Ui::ErrorMessage, "0x4e4d4b"); !shown.HasValue())
         return shown;
-    if (runtime.events.timeKind == DuelEndClearsTime)
-        runtime.events.timeValue = 0;
+    if (runtime.guildBattle.timeKind == DuelEndClearsTime)
+        runtime.guildBattle.timeValue = 0;
     return {};
 }
 

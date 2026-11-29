@@ -9,7 +9,7 @@
 #include "Render/SpriteVertex.h"
 #include "Render/Text/FontSet.h"
 #include "Render/Text/TextStyle.h"
-#include "Events/EventGlobals.h"
+#include "Events/EventsState.h"
 #include "Events/EventNpcWindows.h"
 #include "Chat/GameChat.h"
 #include "Ui/GameHudContext.h"
@@ -277,7 +277,7 @@ Result StepTheCloseButton(const Ui::GameUiContext& context, Ui::PanelRegistry& p
     // 0x5e749c..0x5e74b6.
     runtime.ui.chatOpen = false;
     ForgetTheMoneyField(runtime.social);
-    runtime.events.serialEntry = false;
+    runtime.serialEntry = false;
     // 0x5e74bf: SetFocus([0x5763544]), with 0x6c7b8c at 1. 0x553570 (0x5535bd) already emptied the EDIT's text.
     runtime.chatInput.focus = Ui::ChatFocus::Game;
     return {};
@@ -521,7 +521,7 @@ void OpenTheSerialEntry(Kernel::WorldRuntime& runtime)
     ForgetTheMoneyField(runtime.social);
     runtime.social.dialogFieldLimit = SerialFieldLimit;
     runtime.chatInput.fieldCount = 1;
-    runtime.events.serialEntry = true;
+    runtime.serialEntry = true;
 }
 
 void CloseTheSerialEntry(Kernel::WorldRuntime& runtime)
@@ -535,7 +535,7 @@ void CloseTheSerialEntry(Kernel::WorldRuntime& runtime)
     input.numberField.text.SetText({});
     runtime.ui.chatOpen = false;
     ForgetTheMoneyField(runtime.social);
-    runtime.events.serialEntry = false;
+    runtime.serialEntry = false;
 }
 
 Core::Expected<void, std::string> StepTheEventChipWindow(const Ui::GameUiContext& context, Ui::PanelRegistry& panels)

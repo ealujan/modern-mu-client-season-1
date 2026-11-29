@@ -27,7 +27,7 @@
 #include "Kernel/SceneId.h"
 #include "Kernel/WorldRuntime.h"
 #include "Kernel/WorldState.h"
-#include "Events/ChaosCastle/ChaosCastle.h"
+#include "Kernel/ChaosCastleAlpha.h"
 #include "Kernel/JointRequest.h"
 #include "Effects/ModelEffects.h"
 #include "Particles/Particles.h"
@@ -776,8 +776,7 @@ Core::Expected<void, std::string> DrawHelper(Kernel::HelperState& helper, const 
     // 0x602e90 → 0x5ffdf0: on maps 18 to 23, with the hero's +0x1a1, alpha drops 0.15f and is stored, once per original
     // frame.
     if (context.originalFrame)
-        helper.horse.alpha =
-            Events::ChaosCastle::ChaosCastlePoseAlpha(runtime.map, world.Hero().byte1a1, helper.horse.alpha);
+        helper.horse.alpha = Kernel::ChaosCastlePoseAlpha(runtime.map, world.Hero().byte1a1, helper.horse.alpha);
     // 0x5ffe2a..0x5ffe3b: below 0.01 (or unordered) it is not drawn.
     if (helper.horse.alpha >= DrawnAlpha)
     {

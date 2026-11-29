@@ -22,17 +22,16 @@ class Particles;
 
 namespace Client::Kernel
 {
+struct ObjectCollapse;
 struct WorldObject;
 struct WorldRuntime;
 } // namespace Client::Kernel
 
 // The collapse of the Blood Castle and Chaos Castle objects (CL9 milestone 11, phase 3; 06 § El derrumbe de los
-// objetos): 0x5ff930 requests it from the event packets (EventGlobals::objectCollapse) and 0x5ff960 performs it on
+// objetos): 0x5ff930 requests it from the event packets (WorldRuntime::objectCollapse) and 0x5ff960 performs it on
 // each object the object step walks (0x606560).
 namespace Client::Events
 {
-struct ObjectCollapse;
-
 // What 0x5ff960 and 0x405630 read and write outside the object.
 struct ObjectCollapseContext
 {
@@ -58,7 +57,7 @@ struct ObjectCollapseContext
 [[nodiscard]] GAME_API bool ObjectCollapseActive(const Kernel::WorldRuntime& runtime);
 
 // 0x5ff910: the request to −1, −1, −1 and −1.0f.
-void ResetTheObjectCollapse(ObjectCollapse& collapse);
+void ResetTheObjectCollapse(Kernel::ObjectCollapse& collapse);
 
 // 0x606610..0x606618: the collapse count drops by one at the end of each object step, also from −1 (a 32-bit DEC,
 // which wraps around).
