@@ -41,6 +41,29 @@
       ]
     }
   ],
+  "features": {
+    "editor": {
+      "description": "Build the world editor's Qt window",
+      "dependencies": [
+        {
+          "name": "qtbase",
+          "default-features": false,
+          "features": [
+            "gui",
+            "widgets",
+            "opengl",
+            "png",
+            "freetype",
+            "testlib",
+            { "name": "xcb", "platform": "linux" },
+            { "name": "xkb", "platform": "linux" },
+            { "name": "wayland", "platform": "linux" },
+            { "name": "fontconfig", "platform": "linux" }
+          ]
+        }
+      ]
+    }
+  },
   "overrides": [
     {
       "name": "cli11",

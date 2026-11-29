@@ -69,13 +69,13 @@ namespace:
 
 ### The client's layers (2026-11-21)
 
-The client is split into 79 modules in four roots, `engine/`, `game/`, `app/` and `editor/`
+The client is split into 82 modules in four roots, `engine/`, `game/`, `app/` and `editor/`
 ([spec](superpowers/specs/2026-11-20-client-architecture-design.md),
 [ADR 0023](adr/0023-client-module-architecture.md)). A module uses only modules of a lower layer;
 inside a layer, only the ones its `may_use` names in [`Client/modules.tsv`](../Client/modules.tsv).
 No cycles between modules. `editor/` is the world editor's
-([spec](superpowers/specs/2026-11-27-world-editor-design.md)): it sits at layer 12 beside `app/`, never includes it
-or Qt (Qt comes with stage 4's window) and is never included by it.
+([spec](superpowers/specs/2026-11-27-world-editor-design.md)). It sits at layer 12 beside `app/`.
+Only the `editor/Ui` module and the window's composition root use Qt.
 
 | Layer | Modules | Does | Does not |
 | ---: | --- | --- | --- |
@@ -98,7 +98,10 @@ or Qt (Qt comes with stage 4's window) and is never included by it.
 | 12 | `editor/Checks` | the rules that find problems before export, and which findings the originals do not have | change the document |
 | 12 | `editor/Project` | the working copy: create, open, save, export; the only module that reads and writes files | know the command line |
 | 12 | `editor/Cli` | `muworld`'s adapter: CLI11, the envelope, the JSON view and its patches | touch a file but through `Project` |
-| 12 | `editor/App` | the composition roots: `muworld`'s main | hold logic |
+| 12 | `editor/Session` | the open project, selection, tools' input, problems, save and export | depend on Qt |
+| 12 | `editor/TopView` | pixels, markers, the brush preview and the viewport's arithmetic | own the session or depend on Qt |
+| 12 | `editor/Ui` | Qt widgets over the session and the top view | read project files or implement editing tools |
+| 12 | `editor/App` | the composition roots for `muworld` and `muworldeditor` | hold logic |
 
 - **Checked in CI.** `Client/tools/architecture/check_layers.py` reads the includes, takes each
   file's module from [`module-map.tsv`](../Client/docs/research/coverage/module-map.tsv) and fails

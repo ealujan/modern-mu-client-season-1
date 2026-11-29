@@ -404,8 +404,8 @@ like `muret-bmd` teaches an agent to use it, with its recipes run as tests.
 ### Build, dependencies and CI
 
 - **vcpkg:** a manifest feature `editor` adds `qtbase` (6.11.2 at the current baseline) with
-  `default-features: false` and only what the editor needs (`gui`, `widgets`, `opengl`, `png`, `freetype`; on Linux
-  `xcb`, `xkb` and `wayland`). The client's build never asks for it, so its CI does not build Qt.
+  `default-features: false` and the features `gui`, `widgets`, `opengl`, `png`, `freetype` and `testlib`. Linux
+  also enables `xcb`, `xkb`, `wayland` and `fontconfig`. The client's CI builds the Qt-free targets.
 - **CMake:** `MU_BUILD_EDITOR` (off by default) and presets that turn it on with `VCPKG_MANIFEST_FEATURES=editor`.
   Targets named as the repo names them (`mu_` functions, no `MuRet` prefix); executables `muworldeditor` and
   `muworld` in `build/<preset>/bin/` beside the engine's libraries.
@@ -470,8 +470,12 @@ One PR or a milestone block each, each with its plan in `docs/superpowers/plans/
    `muworld-export.json` (decision 7); and the free-slot check, the spawn and gate tools by click and what the views
    need to redraw wait for stage 4 (decision 9). `muworld` and its skill, `.claude/skills/muret-world`, are the
    agents' way in, the skill's recipes run as tests.
-4. **The Qt window:** the vcpkg feature, `MU_BUILD_EDITOR`, the CI workflow, the main window with its docks, the
-   minimap, the browser, the inspector, problems and history, and editing end to end on the minimap.
+4. **The Qt window** is implemented. [Stage 4 plan](../plans/2026-11-29-world-editor-stage-4.md).
+   `MU_BUILD_EDITOR` enables `muworldeditor`, with its own vcpkg feature and CI workflow. The window and its tests
+   find Qt's plugins beside the build's executables through `qt.conf` when using vcpkg. `Session` and `TopView`
+   keep editing, undo and the top view independent of Qt. The top view supports every tool, including placing
+   spawns and gates by click or drag. Its tools, inspector, browser, problems and history are docks. Stage 5
+   reuses the top view as the minimap.
 5. **The 3D view:** the GL table fed by Qt, the terrain and the objects drawn by the engine, the camera, picking, the
    brush on the ground and the overlays; every tool in 3D.
 6. **The world alive and the details:** the per-map behavior (after AR4.3), the light brush and the light's encoder,

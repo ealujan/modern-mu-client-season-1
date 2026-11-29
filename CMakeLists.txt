@@ -15,6 +15,7 @@ set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
 
 option(MU_WARNINGS_AS_ERRORS "Tratar los warnings como errores" OFF)
 option(MU_BUILD_TESTS "Compilar los tests de GoogleTest" ON)
+option(MU_BUILD_EDITOR "Build the world editor's window (Qt 6)" OFF)
 
 # Los fuentes están en UTF-8 (comentarios y mensajes en castellano). Sin /utf-8, MSVC los lee con
 # la página de códigos de Windows: los acentos de los mensajes salen rotos y algunos bytes dan

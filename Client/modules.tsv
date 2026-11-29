@@ -73,8 +73,11 @@ game/Scenes	game	11		*layer<11	the frame scripts: Login, Selection, Loading, Gam
 app	app	12	app/**	*layer<12	main.cpp and App: config, command line, loop, the composition root
 editor/Document	editor	12	editor/Document/**	*layer<12;editor/ServerData	the install being edited: worlds, spawns, gates; commands and undo
 editor/Tools	editor	12	editor/Tools/**	*layer<12;editor/Document;editor/ServerData	brushes and placement as commands, without input or drawing
-editor/App	editor	12	editor/App/**	*layer<12;editor/Cli	the composition roots: muworld's main
+editor/App	editor	12	editor/App/**	*layer<12;editor/Cli;editor/Ui	the composition roots: muworld and muworldeditor
 editor/Checks	editor	12	editor/Checks/**	*layer<12;editor/Document;editor/ServerData	the rules that find problems before export
 editor/Cli	editor	12	editor/Cli/**	*layer<12;editor/Checks;editor/Document;editor/Project;editor/ServerData	muworld's adapter: CLI11 and JSON
 editor/Project	editor	12	editor/Project/**	*layer<12;editor/Checks;editor/Document;editor/ServerData	the working copy: create, open, save, export; the only module that reads and writes files
 editor/ServerData	editor	12	editor/ServerData/**	*layer<12	the server's map files: Terrain<N>.att, MonsterSetBase.txt, gate.txt, Monster.txt
+editor/Session	editor	12	editor/Session/**	*layer<12;editor/Checks;editor/Document;editor/Project;editor/ServerData;editor/Tools	the open project, selection, tool input, problems, save and export; no Qt
+editor/TopView	editor	12	editor/TopView/**	*layer<12;editor/Document;editor/ServerData;editor/Tools	a world seen from above and the viewport; no Qt
+editor/Ui	editor	12	editor/Ui/**	*layer<12;editor/Checks;editor/Document;editor/Project;editor/ServerData;editor/Session;editor/Tools;editor/TopView	Qt widgets over the session

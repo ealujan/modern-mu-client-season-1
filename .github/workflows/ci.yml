@@ -664,14 +664,15 @@ jobs:
           python3 -I "$CTCACHE_TOOL/clang_tidy_cache.py" --zero-stats
           run-clang-tidy-18 -clang-tidy-binary "$CTCACHE_TOOL/clang-tidy" -p "$build" -quiet \
             -checks='-*,misc-include-cleaner' 'Client/(src|tests)/'
-          git ls-files -z -- 'Client/src/*.h' \
+          # The editor workflow checks the Qt headers with the editor's compile database.
+          git ls-files -z -- 'Client/src/*.h' ':(exclude)Client/src/editor/Ui/**' \
             | xargs -0 -P "$(nproc)" -n 8 clang-tidy-18 -p "$build" -quiet -checks='-*,misc-include-cleaner'
           # A header of tests/ borrows the command of a neighbor, which may see less than the header does: a test
           # that links only the engine has no include folder of the game (tests/CMakeLists.txt, mu_reaches), one
           # that does not link Platform lacks its definition, and a file of src/app has no tests/ folder (the
           # neighbor of tests/app/test_server_session_support.h is App/AutoLogin.cpp). Which neighbor it is depends
           # on the paths, so the folders and the definition go by hand.
-          git ls-files -z -- 'Client/tests/*.h' \
+          git ls-files -z -- 'Client/tests/*.h' ':(exclude)Client/tests/editor/ui/**' \
             | xargs -0 -P "$(nproc)" -n 8 clang-tidy-18 -p "$build" -quiet -checks='-*,misc-include-cleaner' \
                 --extra-arg="-I$PWD/Client/src" --extra-arg="-I$PWD/Client/src/game" \
                 --extra-arg="-I$PWD/Client/src/app" --extra-arg="-I$PWD/Client/tests" \

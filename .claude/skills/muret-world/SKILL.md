@@ -24,6 +24,8 @@ window (stage 4) paints them. The tool is in `Client/src/editor/` and its contra
 
 ## Setup, once
 
+The window executable is `muworldeditor`, built with the editor presets. Agents use `muworld`.
+
 ```bash
 cmake --build --preset linux-x64-debug --target muworld      # build/linux-x64-debug/bin/muworld
 muworld project create --data ~/mu/Data --server ~/mu/server/Data ~/mu/lorencia-edit

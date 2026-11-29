@@ -19,6 +19,9 @@ enum class ToolError : std::uint8_t
     LayerMissing,
     InvalidBrush,
     IndexOutOfRange,
+    OutsideTheGrid,
+    NoFreeNumber,
+    InvalidValue,
 };
 
 // A null command: the intent changes nothing.

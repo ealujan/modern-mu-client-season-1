@@ -139,9 +139,9 @@ if(MSVC)
 endif()
 
 # EditorLib: the world editor's modules, src/editor/ (docs/superpowers/specs/2026-11-27-world-editor-design.md), static
-# and without Qt; the editor's executables link it. src/editor/App/ holds their mains.
+# and without Qt; the editor's executables link it.
 file(GLOB_RECURSE editor_sources CONFIGURE_DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/src/editor/*.cpp")
-list(FILTER editor_sources EXCLUDE REGEX "/src/editor/App/")
+list(FILTER editor_sources EXCLUDE REGEX "/src/editor/(App|Ui)/")
 add_library(EditorLib STATIC ${editor_sources})
 target_include_directories(EditorLib PUBLIC src/editor)
 target_compile_features(EditorLib PUBLIC cxx_std_20)
@@ -156,6 +156,30 @@ target_link_libraries(EditorLib PRIVATE CLI11::CLI11)
 add_executable(muworld src/editor/App/MuWorldMain.cpp)
 target_link_libraries(muworld PRIVATE EditorLib CLI11::CLI11)
 mu_set_warnings(muworld)
+
+if(MU_BUILD_EDITOR)
+    find_package(Qt6 6.4 REQUIRED COMPONENTS Widgets Test)
+
+    file(GLOB ui_sources CONFIGURE_DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/src/editor/Ui/*.cpp")
+    add_library(EditorUi STATIC ${ui_sources})
+    set_target_properties(EditorUi PROPERTIES AUTOMOC ON)
+    target_link_libraries(EditorUi PUBLIC EditorLib Qt6::Widgets)
+    mu_set_warnings(EditorUi)
+
+    add_executable(muworldeditor src/editor/App/MuWorldEditorMain.cpp)
+    target_link_libraries(muworldeditor PRIVATE EditorUi)
+    target_compile_definitions(muworldeditor PRIVATE MU_VERSION="${PROJECT_VERSION}")
+    mu_set_warnings(muworldeditor)
+
+    if(VCPKG_INSTALLED_DIR)
+        cmake_path(IS_PREFIX VCPKG_INSTALLED_DIR "${Qt6_DIR}" NORMALIZE qt_from_vcpkg)
+        if(qt_from_vcpkg)
+            set(qt_plugins_dir "${VCPKG_INSTALLED_DIR}/${VCPKG_TARGET_TRIPLET}/$<$<CONFIG:Debug>:debug/>Qt6/plugins")
+            file(GENERATE OUTPUT "$<TARGET_FILE_DIR:muworldeditor>/qt.conf"
+                CONTENT "[Paths]\nPlugins = \"${qt_plugins_dir}\"\n")
+        endif()
+    endif()
+endif()
 
 # The XOR and remap layer is not a library of its own (ADR 0028): a static target that only Main,
 # test_make_obfuscation and the layer's tests link. MU_MAKE_OBFUSCATION_SOURCE defines App/MakeObfuscation.h for

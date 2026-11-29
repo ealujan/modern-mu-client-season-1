@@ -26,6 +26,7 @@ public:
     // std::nullopt when there is nothing to undo or redo.
     std::optional<DocumentChange> Undo();
     std::optional<DocumentChange> Redo();
+    void DropRedo();
 
     // Every command's description, oldest first, the undone ones too; Position counts the applied ones.
     [[nodiscard]] std::vector<std::string> History() const;

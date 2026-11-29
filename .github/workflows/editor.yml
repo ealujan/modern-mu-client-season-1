@@ -1,0 +1,174 @@
+name: World editor
+
+on:
+  pull_request:
+    paths:
+      - 'Client/src/editor/**'
+      - 'Client/src/engine/**'
+      - 'Client/src/game/**'
+      - 'Client/tests/editor/**'
+      - 'Client/CMakeLists.txt'
+      - 'Client/tests/CMakeLists.txt'
+      - 'CMakeLists.txt'
+      - 'CMakePresets.json'
+      - 'cmake/**'
+      - 'vcpkg.json'
+      - '.github/workflows/editor.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'Client/src/editor/**'
+      - 'Client/src/engine/**'
+      - 'Client/src/game/**'
+      - 'Client/tests/editor/**'
+      - 'Client/CMakeLists.txt'
+      - 'Client/tests/CMakeLists.txt'
+      - 'CMakeLists.txt'
+      - 'CMakePresets.json'
+      - 'cmake/**'
+      - 'vcpkg.json'
+      - '.github/workflows/editor.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: editor-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  editor:
+    name: ${{ matrix.name }}
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: Editor (Linux GCC, Debug)
+            os: ubuntu-24.04
+            preset: linux-x64-editor-debug
+            jobs: 4
+            debug-flags: -DCMAKE_CXX_FLAGS_DEBUG=
+          - name: Editor (Windows MSVC, Debug)
+            os: windows-2022
+            preset: windows-x64-ninja-editor-debug
+            jobs: 2
+            debug-flags: -DCMAKE_MSVC_DEBUG_INFORMATION_FORMAT= -DCMAKE_EXE_LINKER_FLAGS_DEBUG=/INCREMENTAL:NO
+    env:
+      VCPKG_DISABLE_METRICS: 1
+      CMAKE_BUILD_PARALLEL_LEVEL: ${{ matrix.jobs }}
+      QT_QPA_PLATFORM: offscreen
+
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Linux dependencies
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get -o Acquire::Retries=5 update
+          sudo apt-get -o Acquire::Retries=5 install -y ninja-build ccache clang-tidy-18 pkg-config nasm \
+            autoconf autoconf-archive automake libtool libltdl-dev \
+            libx11-dev libxext-dev libwayland-dev libfontconfig-dev \
+            '^libxcb.*-dev' libx11-xcb-dev libglu1-mesa-dev libxrender-dev libxi-dev \
+            libxkbcommon-dev libxkbcommon-x11-dev libgl-dev libegl1-mesa-dev
+
+      - name: Set up vcpkg
+        shell: bash
+        run: |
+          set -euo pipefail
+          temp="$(cygpath -m "$RUNNER_TEMP" 2>/dev/null || echo "$RUNNER_TEMP")"
+          baseline="$(sed -n 's/.*"builtin-baseline": *"\([0-9a-f]*\)".*/\1/p' vcpkg.json)"
+          git clone https://github.com/microsoft/vcpkg "$temp/vcpkg"
+          git -C "$temp/vcpkg" checkout --quiet "$baseline"
+          mkdir -p "$temp/vcpkg-editor-cache"
+          echo "VCPKG_ROOT=$temp/vcpkg" >> "$GITHUB_ENV"
+          echo "VCPKG_DEFAULT_BINARY_CACHE=$temp/vcpkg-editor-cache" >> "$GITHUB_ENV"
+          echo "RUNNER_IMAGE=${ImageOS:-unknown}-${ImageVersion:-unknown}" >> "$GITHUB_ENV"
+
+      - name: Bootstrap vcpkg on Linux
+        if: runner.os == 'Linux'
+        run: '"$VCPKG_ROOT/bootstrap-vcpkg.sh" -disableMetrics'
+
+      - name: Bootstrap vcpkg on Windows
+        if: runner.os == 'Windows'
+        run: '& (Join-Path $env:VCPKG_ROOT "bootstrap-vcpkg.bat") -disableMetrics'
+
+      - name: Restore vcpkg's binary cache
+        id: vcpkg-cache
+        uses: actions/cache/restore@v6
+        with:
+          path: ${{ runner.temp }}/vcpkg-editor-cache
+          key: vcpkg-editor-${{ env.RUNNER_IMAGE }}-${{ hashFiles('vcpkg.json', 'cmake/triplets/*.cmake') }}
+          restore-keys: vcpkg-editor-${{ env.RUNNER_IMAGE }}-
+
+      - name: MSVC environment
+        if: runner.os == 'Windows'
+        run: |
+          $vswhere = Join-Path ${env:ProgramFiles(x86)} 'Microsoft Visual Studio\Installer\vswhere.exe'
+          $msvc = & $vswhere -latest -products * -requires Microsoft.VisualStudio.Component.VC.Tools.x86.x64 -property installationPath
+          $vcvars = Join-Path $msvc 'VC\Auxiliary\Build\vcvars64.bat'
+          $script = Join-Path $env:RUNNER_TEMP 'editor-vcvars64.cmd'
+          Set-Content -Path $script -Encoding ascii -Value "call `"$vcvars`" >nul || exit /b 1", '@set'
+          $old = @{}
+          Get-ChildItem env: | ForEach-Object { $old[$_.Name] = $_.Value }
+          $paths = [System.Collections.Generic.List[string]]::new()
+          cmd /c $script | ForEach-Object {
+            $name, $value = $_ -split '=', 2
+            if ($name -eq 'PATH') {
+              $paths.AddRange([string[]]($value.Split(';') | Where-Object { $_ -and $_ -notin $old['PATH'].Split(';') }))
+            } elseif ($name -and $name -ne 'VCPKG_ROOT' -and $old[$name] -ne $value) {
+              "$name=$value" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
+            }
+          }
+          if ($LASTEXITCODE -ne 0) { throw 'vcvars64 failed' }
+          $paths.Reverse()
+          $paths | Out-File -FilePath $env:GITHUB_PATH -Append -Encoding utf8
+          $version = '4.13.5'
+          $zip = Join-Path $env:RUNNER_TEMP 'editor-ccache.zip'
+          Invoke-WebRequest "https://github.com/ccache/ccache/releases/download/v$version/ccache-$version-windows-x86_64.zip" -OutFile $zip
+          if ((Get-FileHash $zip -Algorithm SHA256).Hash -ne '6685aa505f0a95a3a6d8b6c1b6fab1deff29628e44ded4a5760e4efe1742a736') {
+            throw 'Unexpected ccache checksum'
+          }
+          $ccacheDirectory = Join-Path $env:RUNNER_TEMP 'editor-ccache-tools'
+          Expand-Archive $zip -DestinationPath $ccacheDirectory
+          (Join-Path $ccacheDirectory "ccache-$version-windows-x86_64") | Out-File -FilePath $env:GITHUB_PATH -Append -Encoding utf8
+
+      - uses: actions/cache@v6
+        with:
+          path: ${{ runner.temp }}/editor-ccache
+          key: editor-ccache-${{ env.RUNNER_IMAGE }}-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: editor-ccache-${{ env.RUNNER_IMAGE }}-
+
+      - name: Configure
+        shell: bash
+        run: |
+          dir="$(cygpath -m "$RUNNER_TEMP" 2>/dev/null || echo "$RUNNER_TEMP")/editor-ccache"
+          {
+            echo "CCACHE_DIR=$dir"
+            echo 'CCACHE_MAXSIZE=2G'
+            echo 'CCACHE_DEPEND=true'
+          } >> "$GITHUB_ENV"
+          cmake --preset ${{ matrix.preset }} -DMU_WARNINGS_AS_ERRORS=ON -DMU_PRECOMPILED_HEADERS=OFF \
+            -DCMAKE_CXX_COMPILER_LAUNCHER=ccache ${{ matrix.debug-flags }}
+
+      - name: Save vcpkg's binary cache
+        if: steps.vcpkg-cache.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v6
+        with:
+          path: ${{ runner.temp }}/vcpkg-editor-cache
+          key: ${{ steps.vcpkg-cache.outputs.cache-primary-key }}
+
+      - name: Build and test the editor
+        shell: bash
+        run: |
+          cmake --build --preset ${{ matrix.preset }} --target muworldeditor muworld Client/tests/editor/all
+          ctest --test-dir "build/${{ matrix.preset }}/Client/tests/editor" --output-on-failure
+
+      - name: Check Qt includes
+        if: runner.os == 'Linux'
+        run: |
+          git ls-files -z -- 'Client/src/editor/Ui/*.cpp' 'Client/src/editor/Ui/*.h' \
+            'Client/src/editor/App/MuWorldEditorMain.cpp' 'Client/tests/editor/ui/*.cpp' 'Client/tests/editor/ui/*.h' \
+            | xargs -0 -P "$(nproc)" -n 8 clang-tidy-18 -p "build/${{ matrix.preset }}" -quiet \
+                -checks='-*,misc-include-cleaner'

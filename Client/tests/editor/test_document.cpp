@@ -83,6 +83,18 @@ TEST(DocumentTest, ExecuteDropsTheRedoTail)
     EXPECT_EQ(FirstX(document), 99.0f);
 }
 
+TEST(DocumentTest, DropRedoForgetsWhatAnUndoLeft)
+{
+    Document document(SmallInstall());
+    document.Execute(std::make_unique<SetObject>(std::uint8_t{1}, 0, Moved(document, 1234.0f)));
+    ASSERT_TRUE(document.Undo().has_value());
+
+    document.DropRedo();
+
+    EXPECT_FALSE(document.Redo().has_value());
+    EXPECT_TRUE(document.History().empty());
+}
+
 TEST(DocumentTest, UndoWithNothingToUndoIsEmpty)
 {
     Document document(SmallInstall());

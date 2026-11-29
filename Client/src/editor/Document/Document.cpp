@@ -29,7 +29,7 @@ DocumentChange Document::Record(DocumentChange change)
 
 DocumentChange Document::Execute(std::unique_ptr<Command> command)
 {
-    m_commands.resize(m_position);
+    DropRedo();
     DocumentChange change = command->Apply(m_state);
     m_commands.push_back(std::move(command));
     ++m_position;
@@ -55,6 +55,11 @@ std::optional<DocumentChange> Document::Redo()
     DocumentChange change = m_commands[m_position]->Apply(m_state);
     ++m_position;
     return Record(std::move(change));
+}
+
+void Document::DropRedo()
+{
+    m_commands.resize(m_position);
 }
 
 std::vector<std::string> Document::History() const
