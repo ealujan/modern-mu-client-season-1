@@ -22,7 +22,7 @@
 #include "Kernel/OwnInventory.h"
 #include "Social/SocialState.h"
 #include "Kernel/WorldRuntime.h"
-#include "Npc/NpcWindowState.h"
+#include "Kernel/NpcGrids.h"
 #include "Kernel/WorldState.h"
 #include "FrontEnd/SelectionInventory.h"
 #include "Ui/ChatInput.h"
@@ -232,7 +232,7 @@ protected:
         auto other = std::make_unique<WorldState>();
         other->Runtime().panels = Runtime().panels;
         other->Runtime().cursorItemCount = Runtime().cursorItemCount;
-        other->Runtime().npcWindows.chaosBox = Runtime().npcWindows.chaosBox;
+        other->Runtime().npcGrids.chaosBox = Runtime().npcGrids.chaosBox;
         CrtRandom expected = random;
         Client::Ui::GamePanels panels(*other, expected);
         EXPECT_TRUE(panels.Registry().Close(Client::Ui::InventoryPanel).HasValue());

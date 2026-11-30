@@ -32,7 +32,8 @@
 #include "Events/EventsState.h"
 #include "Events/EventMapObject.h"
 #include "Ui/GamePanels.h"
-#include "Npc/NpcWindowState.h"
+#include "Kernel/NpcGrids.h"
+#include "ChaosMix/ChaosMixState.h"
 #include "Kernel/OwnCharacterRecord.h"
 #include "Kernel/WorldRuntime.h"
 #include "Kernel/BattleScores.h"
@@ -400,7 +401,7 @@ TEST_F(EventPacketsTest, ClosingForAnEventKeepsTheSeniorBusyWarningAsALocalConti
 {
     texts = Client::Tests::MakeTextTable({{1641, "la caja sigue ocupada"}});
     Runtime().panels.delegated.castleSiegeList = 1;
-    Runtime().npcWindows.chaosBox[0].id = 1;
+    Runtime().npcGrids.chaosBox[0].id = 1;
 
     auto result = Apply(Events::BloodCastleEntryResult{0});
 
@@ -650,8 +651,8 @@ TEST_F(EventPacketsTest, TheBloodCastleEntryClosesAnOpenNpcWindow)
 
         Runtime().panels.*window.open = 1;
         Runtime().panels.inventory = 1;
-        Runtime().npcWindows.grid[5].id = 0x0c01;
-        Runtime().npcWindows.grid[5].occupied = 1;
+        Runtime().npcGrids.grid[5].id = 0x0c01;
+        Runtime().npcGrids.grid[5].occupied = 1;
         std::vector<std::vector<std::byte>> sent;
         auto context = Context();
         context.sendNpcWindow =
@@ -669,8 +670,8 @@ TEST_F(EventPacketsTest, TheBloodCastleEntryClosesAnOpenNpcWindow)
         EXPECT_EQ(Runtime().panels.inventory, 0);
         if (window.open != &PanelState::chaosBox)
         {
-            EXPECT_EQ(Runtime().npcWindows.grid[5].id, 0xffff);
-            EXPECT_EQ(Runtime().npcWindows.grid[5].occupied, 0u);
+            EXPECT_EQ(Runtime().npcGrids.grid[5].id, 0xffff);
+            EXPECT_EQ(Runtime().npcGrids.grid[5].occupied, 0u);
         }
         EXPECT_TRUE(worldPackets.empty());
     }
@@ -1293,7 +1294,7 @@ TEST_F(EventPacketsTest, TheJewelResultsSayTheirMessageAndReturnToTheChoice)
     EXPECT_EQ(Runtime().dialogs.current, 0xa2);
     Applied(Events::JewelMixResult{.subcode = Client::Protocol::JewelMix::MixSubcode, .result = 4});
     EXPECT_EQ(Runtime().chat.log.entries.front().text, "faltan");
-    Runtime().npcWindows.jewels.mode = 1;
+    Runtime().chaosMix.jewels.mode = 1;
     Applied(Events::JewelMixResult{.subcode = Client::Protocol::JewelMix::UnmixSubcode, .result = 5});
     EXPECT_EQ(Runtime().chat.log.entries.front().text, "deshacepara permitida% d veces");
     EXPECT_EQ(Runtime().dialogs.current, 0xa4);

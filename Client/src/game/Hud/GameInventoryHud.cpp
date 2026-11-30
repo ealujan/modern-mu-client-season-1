@@ -24,7 +24,7 @@
 #include "Guild/GuildState.h"
 #include "Player/ItemSetOptionList.h"
 #include "Player/ItemSetState.h"
-#include "Npc/NpcWindowState.h"
+#include "Kernel/NpcGrids.h"
 #include "Kernel/OwnCharacterRecord.h"
 #include "Kernel/OwnInventory.h"
 #include "Social/SocialState.h"
@@ -563,7 +563,7 @@ Core::Expected<void, std::string> DrawTheGridItems(Ui::GameHudContext& context, 
     // 0) from the corner their draw left (0x78aba28 and 0x78aba2c).
     if (panels.IsOpen(Ui::NpcShopPanel))
     {
-        if (auto shop = DrawTheGridModels(context, NpcGridLeft(context), NpcGridTop(context), runtime.npcWindows.grid,
+        if (auto shop = DrawTheGridModels(context, NpcGridLeft(context), NpcGridTop(context), runtime.npcGrids.grid,
                                           NpcWindowGridColumns, NpcWindowGridRows);
             !shop.HasValue())
             return shop;
@@ -586,7 +586,7 @@ Core::Expected<void, std::string> DrawTheGridItems(Ui::GameHudContext& context, 
     if (panels.IsOpen(Ui::WarehousePanel))
     {
         if (auto warehouse = DrawTheGridModels(context, NpcGridLeft(context), NpcGridTop(context),
-                                               runtime.npcWindows.grid, NpcWindowGridColumns, NpcWindowGridRows);
+                                               runtime.npcGrids.grid, NpcWindowGridColumns, NpcWindowGridRows);
             !warehouse.HasValue())
             return warehouse;
     }
@@ -596,7 +596,7 @@ Core::Expected<void, std::string> DrawTheGridItems(Ui::GameHudContext& context, 
          CastleSiege::HeroCanCraftAtTheCastle(context.world)))
     {
         if (auto chaos = DrawTheGridModels(context, ChaosBoxGridLeft(context), ChaosBoxGridTop(context),
-                                           runtime.npcWindows.chaosBox, ChaosBoxGridColumns, ChaosBoxGridRows);
+                                           runtime.npcGrids.chaosBox, ChaosBoxGridColumns, ChaosBoxGridRows);
             !chaos.HasValue())
             return chaos;
     }
@@ -614,7 +614,7 @@ Core::Expected<void, std::string> DrawTheGridItems(Ui::GameHudContext& context, 
     }
     // 0x5f782b: 0x44ad40(0).
     if (delegated.trainer == TrainerWithBox)
-        return DrawTheGridModels(context, TrainerBoxGridLeft, TrainerBoxGridTop, runtime.npcWindows.trainerBox,
+        return DrawTheGridModels(context, TrainerBoxGridLeft, TrainerBoxGridTop, runtime.npcGrids.trainerBox,
                                  ChaosBoxGridColumns, ChaosBoxGridRows);
     return {};
 }
@@ -639,7 +639,7 @@ Core::Expected<void, std::string> DrawTheGridNumbers(Ui::GameHudContext& context
                           Kernel::InventoryColumns, Kernel::InventoryColumns);
     // 0x5f7973 and 0x5f7a2e: the shop and the warehouse, 0x5e3760(x + 15, y + 50, 0x78a7070, 8, 15, 1).
     if (panels.IsOpen(Ui::NpcShopPanel))
-        DrawTheGridCounts(context.sprites, NpcGridLeft(context), NpcGridTop(context), world.Runtime().npcWindows.grid,
+        DrawTheGridCounts(context.sprites, NpcGridLeft(context), NpcGridTop(context), world.Runtime().npcGrids.grid,
                           NpcWindowGridColumns, NpcWindowGridRows);
     if (panels.IsOpen(Ui::TradePanel))
     {
@@ -652,14 +652,14 @@ Core::Expected<void, std::string> DrawTheGridNumbers(Ui::GameHudContext& context
                           trade.ownGrid, TradeColumns, TradeRows);
     }
     if (panels.IsOpen(Ui::WarehousePanel))
-        DrawTheGridCounts(context.sprites, NpcGridLeft(context), NpcGridTop(context), world.Runtime().npcWindows.grid,
+        DrawTheGridCounts(context.sprites, NpcGridLeft(context), NpcGridTop(context), world.Runtime().npcGrids.grid,
                           NpcWindowGridColumns, NpcWindowGridRows);
     // 0x5f7a9e: the chaos box, 0x5e3760(x + 15, y + 110, 0x7d2d380, 8, 4, 1).
     if (panels.IsOpen(Ui::ChaosBoxPanel) ||
         (panels.IsOpen(Ui::CastleSiegeListPanel) && delegated.castleSiegeListMode == SiegeListWithInventory &&
          CastleSiege::HeroCanCraftAtTheCastle(context.world)))
         DrawTheGridCounts(context.sprites, ChaosBoxGridLeft(context), ChaosBoxGridTop(context),
-                          world.Runtime().npcWindows.chaosBox, ChaosBoxGridColumns, ChaosBoxGridRows);
+                          world.Runtime().npcGrids.chaosBox, ChaosBoxGridColumns, ChaosBoxGridRows);
     if (panels.IsOpen(Ui::PersonalShopPanel) || panels.IsOpen(Ui::OtherShopPanel))
     {
         // 0x5f7ace..0x5f7af9: the personal shops' grid, like its items.
@@ -670,7 +670,7 @@ Core::Expected<void, std::string> DrawTheGridNumbers(Ui::GameHudContext& context
     }
     // 0x5f7b03: 0x44ad40(1).
     if (delegated.trainer == TrainerWithBox)
-        DrawTheGridCounts(context.sprites, TrainerBoxGridLeft, TrainerBoxGridTop, world.Runtime().npcWindows.trainerBox,
+        DrawTheGridCounts(context.sprites, TrainerBoxGridLeft, TrainerBoxGridTop, world.Runtime().npcGrids.trainerBox,
                           ChaosBoxGridColumns, ChaosBoxGridRows);
     return {};
 }

@@ -14,7 +14,7 @@
 #include "Items/HudItems.h"
 #include "Items/InventoryMoves.h"
 #include "Items/ItemPrice.h"
-#include "Npc/NpcWindowState.h"
+#include "Kernel/NpcGrids.h"
 #include "Npc/NpcWindows.h"
 #include "Kernel/MouseState.h"
 #include "Kernel/OwnCharacterRecord.h"
@@ -170,7 +170,7 @@ public:
     // The box with `count` items of `type` (level `level`) from cell `first`; returns the next free one.
     std::size_t Put(std::size_t first, std::uint16_t type, int count, std::uint32_t level = 0)
     {
-        auto& box = world->Runtime().npcWindows.trainerBox;
+        auto& box = world->Runtime().npcGrids.trainerBox;
         for (int i = 0; i < count; ++i, ++first)
             box.at(first) = ItemState{.id = type, .scalar1Low = level << 3, .occupied = 1};
         return first;
@@ -490,7 +490,7 @@ TEST(PetTrainerTest, TheMenuCloseButtonClosesUnlessTheBoxHasItems)
         EXPECT_EQ(trainer.Runtime().panels.delegated.trainer, Client::PetTrainer::TrainerMenuMode);
         EXPECT_FALSE(trainer.Runtime().mouse.pendingClick);
 
-        trainer.Runtime().npcWindows.trainerBox = Client::Npc::EmptyTrainerBox();
+        trainer.Runtime().npcGrids.trainerBox = Client::Kernel::EmptyTrainerBox();
         const CrtRandom expected = trainer.random;
         ASSERT_TRUE(trainer.Step(CloseX + 0x17, CloseY + 0x17).HasValue());
         EXPECT_EQ(trainer.random.State(), expected.State()) << map;
@@ -516,14 +516,14 @@ TEST(PetTrainerTest, TheBoxScanFindsTheHorseMixAndComparesTheZen)
         EXPECT_EQ(trainer.random.State(), expected.State()) << map;
         auto& runtime = trainer.Runtime();
         EXPECT_EQ(runtime.panels.delegated.field724584, 1);
-        EXPECT_EQ(runtime.npcWindows.trainerZenShort, 0);
+        EXPECT_EQ(runtime.panels.delegated.trainerZenShort, 0);
         EXPECT_EQ(runtime.ownRecordDepth, 0);
         EXPECT_EQ(runtime.ui.mouseOnUi, 0);
 
         trainer.world->OwnCharacter().zen = 4'999'999;
         ASSERT_TRUE(trainer.Step(0x104, 0, false).HasValue());
         EXPECT_EQ(runtime.panels.delegated.field724584, 1);
-        EXPECT_EQ(runtime.npcWindows.trainerZenShort, 1);
+        EXPECT_EQ(runtime.panels.delegated.trainerZenShort, 1);
         EXPECT_EQ(runtime.ui.mouseOnUi, 1);
         EXPECT_EQ(Client::PetTrainer::TrainerMixPrice(1), 5'000'000u);
     }
@@ -541,11 +541,11 @@ TEST(PetTrainerTest, TheBoxScanFindsTheRavenMix)
         ASSERT_TRUE(trainer.Step(0, 0, false).HasValue());
         EXPECT_EQ(trainer.random.State(), expected.State()) << map;
         EXPECT_EQ(trainer.Runtime().panels.delegated.field724584, 2);
-        EXPECT_EQ(trainer.Runtime().npcWindows.trainerZenShort, 1);
+        EXPECT_EQ(trainer.Runtime().panels.delegated.trainerZenShort, 1);
 
         trainer.world->OwnCharacter().zen = 0x80000000u;
         ASSERT_TRUE(trainer.Step(0, 0, false).HasValue());
-        EXPECT_EQ(trainer.Runtime().npcWindows.trainerZenShort, 0);
+        EXPECT_EQ(trainer.Runtime().panels.delegated.trainerZenShort, 0);
         EXPECT_EQ(Client::PetTrainer::TrainerMixPrice(2), 1'000'000u);
         EXPECT_EQ(Client::PetTrainer::TrainerMixPrice(0), 0u);
     }
@@ -562,25 +562,25 @@ TEST(PetTrainerTest, TheBoxScanNeedsTheExactJewels)
     trainer.FillTheHorseMix();
     trainer.Put(20, Soul, 1);
     runtime.panels.delegated.field724584 = 9;
-    runtime.npcWindows.trainerZenShort = 1;
+    runtime.panels.delegated.trainerZenShort = 1;
     ASSERT_TRUE(trainer.Step(0, 0, false).HasValue());
     EXPECT_EQ(runtime.panels.delegated.field724584, 0);
-    EXPECT_EQ(runtime.npcWindows.trainerZenShort, 0);
+    EXPECT_EQ(runtime.panels.delegated.trainerZenShort, 0);
     // The level-2 spirit.
-    runtime.npcWindows.trainerBox = Client::Npc::EmptyTrainerBox();
+    runtime.npcGrids.trainerBox = Client::Kernel::EmptyTrainerBox();
     trainer.FillTheHorseMix();
-    runtime.npcWindows.trainerBox[0].scalar1Low = 2u << 3;
+    runtime.npcGrids.trainerBox[0].scalar1Low = 2u << 3;
     ASSERT_TRUE(trainer.Step(0, 0, false).HasValue());
     EXPECT_EQ(runtime.panels.delegated.field724584, 0);
     // The chaos jewel with +0x3c at 0.
-    runtime.npcWindows.trainerBox = Client::Npc::EmptyTrainerBox();
+    runtime.npcGrids.trainerBox = Client::Kernel::EmptyTrainerBox();
     trainer.FillTheHorseMix();
-    runtime.npcWindows.trainerBox[12].occupied = 0;
+    runtime.npcGrids.trainerBox[12].occupied = 0;
     ASSERT_TRUE(trainer.Step(0, 0, false).HasValue());
     EXPECT_EQ(runtime.panels.delegated.field724584, 0);
     EXPECT_EQ(trainer.random.State(), unchanged.State());
     // The life jewel and a sword change nothing: the horse's stays.
-    runtime.npcWindows.trainerBox = Client::Npc::EmptyTrainerBox();
+    runtime.npcGrids.trainerBox = Client::Kernel::EmptyTrainerBox();
     trainer.FillTheHorseMix();
     trainer.Put(20, Life, 3);
     trainer.Put(25, 0x0001, 1);
@@ -599,7 +599,7 @@ TEST(PetTrainerTest, TheMixButtonSendsTheMixOfThePreviousStep)
             PetTrainer trainer(map, Client::PetTrainer::TrainerBoxMode);
             trainer.world->OwnCharacter().zen = 0;
             trainer.Runtime().panels.delegated.field724584 = static_cast<std::uint8_t>(kind);
-            trainer.Runtime().npcWindows.trainerZenShort = 1;
+            trainer.Runtime().panels.delegated.trainerZenShort = 1;
             const CrtRandom expected = trainer.random;
             const auto stepped = trainer.Step(MixX + 0x2b, MixY + 0x1f);
             ASSERT_TRUE(stepped.HasValue()) << stepped.Error();
@@ -647,7 +647,7 @@ TEST(PetTrainerTest, TheBoxCloseButtonClosesThePanelAndTheInventory)
         EXPECT_EQ(runtime.panels.inventory, 1);
         EXPECT_FALSE(runtime.mouse.pendingClick);
 
-        runtime.npcWindows.trainerBox = Client::Npc::EmptyTrainerBox();
+        runtime.npcGrids.trainerBox = Client::Kernel::EmptyTrainerBox();
         runtime.lastSoundId = Client::Audio::SoundId{0};
         const auto closed = trainer.Step(BoxCloseX + 0x17, BoxCloseY + 0x17);
         ASSERT_TRUE(closed.HasValue()) << closed.Error();
@@ -703,7 +703,7 @@ TEST(PetTrainerTest, ClosingAllPanelsKeepsTheTrainerWithItemsInTheBox)
         EXPECT_EQ(trainer.messages[0].first, BoxNotEmptyText);
         EXPECT_TRUE(trainer.sent.empty());
 
-        trainer.Runtime().npcWindows.trainerBox = Client::Npc::EmptyTrainerBox();
+        trainer.Runtime().npcGrids.trainerBox = Client::Kernel::EmptyTrainerBox();
         trainer.WithThePanels([](Client::Ui::PanelRegistry& panels) { ASSERT_TRUE(panels.CloseAll().HasValue()); });
         EXPECT_EQ(trainer.Runtime().panels.delegated.trainer, 0);
         ASSERT_EQ(trainer.sent.size(), 1u);

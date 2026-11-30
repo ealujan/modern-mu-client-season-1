@@ -3,10 +3,8 @@
 #include "CastleSiege/CastleWindows.h"
 
 #include "Core/Expected.h"
-#include "Core/PixelSize.h"
 #include "Protocol/Guild/Guild.h"
 #include "Protocol/Outgoing.h"
-#include "Render/Text/IGlyphRasterizer.h"
 #include "Kernel/ActorState.h"
 #include "Chat/GameMessages.h"
 #include "Ui/OldWindowRuntime.h"
@@ -62,35 +60,6 @@ Ui::PanelDialogAnswer AnswerOf(Kernel::WorldState& world, const GuildSender& sen
     { return AnswerThePanelDialog(world, send, owner, reason); };
 }
 } // namespace
-
-Core::Expected<std::uint32_t, std::string> PopUpThePanelDialog(Kernel::WorldRuntime& runtime,
-                                                               const Ui::PanelDialogRequest& request,
-                                                               const Render::Text::ITextMeasure& measure,
-                                                               Core::PixelSize screen, std::uint32_t now)
-{
-    Ui::PanelDialogState& dialog = runtime.panels.delegated.panelDialog;
-    switch (Ui::OpenThePanelDialog(dialog, request, measure, runtime.hud.dcFont, now))
-    {
-    case Ui::PanelDialogOpening::Opened:
-        return Ui::PanelDialogHandle(dialog);
-    case Ui::PanelDialogOpening::TooManyLines:
-        return 0U;
-    case Ui::PanelDialogOpening::Busy:
-    {
-        // 0x660109..0x660115: 0x555190(0x6e57a4, 0x6d69a8, 1); OutputDebugStringA (0x660103) no deja nada.
-        auto added = Chat::AddGameMessage(runtime, measure, screen, {}, Ui::PanelDialogBusyNotice,
-                                          Ui::PanelDialogBusyNoticeType);
-        if (!added.HasValue())
-            return Core::Unexpected(std::move(added).Error());
-        return 0U;
-    }
-    case Ui::PanelDialogOpening::LineTooLong:
-        break;
-    }
-    return Core::Unexpected(
-        std::string("0x660163: un renglón de 0x100 bytes o más, que strcpy derrama sobre el lugar de "
-                    "al lado del diálogo de los paneles (Q-C1305)"));
-}
 
 Core::Expected<bool, std::string> AnswerThePanelDialog(Kernel::WorldState& world, const GuildSender& send,
                                                        Ui::PanelDialogOwner owner, std::uint32_t reason)

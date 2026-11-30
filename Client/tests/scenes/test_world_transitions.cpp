@@ -57,7 +57,7 @@
 #include "support/SessionHarness.h"
 #include "support/TestGameServer.h"
 #include "Chat/ChatRuntime.h"
-#include "Npc/NpcWindowState.h"
+#include "Kernel/NpcGrids.h"
 #include "Ui/PanelRegistry.h"
 #include "Movement/GameMovementState.h"
 
@@ -683,8 +683,8 @@ TEST(WorldTransitionsTest, TransitionClosersKeepSeniorBusyAsALocalWarningWithout
     Client::FrontEnd::ClearSelectionInventory(tested->world, setupRandom);
     auto& runtime = tested->world.Runtime();
     runtime.panels.delegated.castleSiegeList = 1;
-    runtime.npcWindows.chaosBox[0].id = 1;
-    runtime.npcWindows.chaosBox[0].occupied = 0; // 661b90 mira type, no occupied.
+    runtime.npcGrids.chaosBox[0].id = 1;
+    runtime.npcGrids.chaosBox[0].occupied = 0; // 661b90 mira type, no occupied.
 
     auto result = Client::Scenes::CloseTransitionWindows(resources);
 
@@ -702,7 +702,7 @@ TEST(WorldTransitionsTest, TransitionClosersPreserveTheNpcTransportsFailureBefor
     auto resources = tested->Resources();
     auto& runtime = tested->world.Runtime();
     runtime.panels.warehouse = 1;
-    runtime.npcWindows.grid[0].id = 1;
+    runtime.npcGrids.grid[0].id = 1;
     int npcPackets = 0;
     int genericPackets = 0;
     resources.sendGamePacket = [&](Client::Protocol::Outgoing) { ++genericPackets; };
@@ -718,7 +718,7 @@ TEST(WorldTransitionsTest, TransitionClosersPreserveTheNpcTransportsFailureBefor
     EXPECT_NE(result.Error().find("falló el transporte del NPC"), std::string::npos) << result.Error();
     EXPECT_EQ(npcPackets, 1);
     EXPECT_EQ(genericPackets, 0);
-    EXPECT_EQ(runtime.npcWindows.grid[0].id, 0xffff);
+    EXPECT_EQ(runtime.npcGrids.grid[0].id, 0xffff);
     EXPECT_EQ(runtime.panels.warehouse, 1);
     EXPECT_EQ(tested->cloth.random.State(), Client::Tests::AfterDraws(1, 1).State());
 }

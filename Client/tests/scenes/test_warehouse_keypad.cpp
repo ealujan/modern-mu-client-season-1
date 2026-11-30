@@ -20,6 +20,7 @@
 #include "Ui/GameUiContext.h"
 #include "Items/InventoryMoves.h"
 #include "Npc/NpcWindowState.h"
+#include "Kernel/WarehouseLock.h"
 #include "Kernel/WorldRuntime.h"
 #include "Kernel/WorldState.h"
 #include "Ui/GameUiState.h"
@@ -149,7 +150,7 @@ protected:
         m_sprites.Begin(Screen640);
         m_world->Runtime().map = GetParam();
         // A made-up shuffled keypad.
-        Runtime().npcWindows.keypad = {7, 3, 9, 0, 5, 1, 8, 2, 6, 4};
+        Runtime().warehouseLock.keypad = {7, 3, 9, 0, 5, 1, 8, 2, 6, 4};
     }
 
     Client::Kernel::WorldRuntime& Runtime()
@@ -180,9 +181,9 @@ protected:
 
     void Type(std::string_view digits)
     {
-        Runtime().npcWindows.typedNumber.fill(0);
+        Runtime().warehouseLock.typedNumber.fill(0);
         for (std::size_t i = 0; i < digits.size(); ++i)
-            Runtime().npcWindows.typedNumber[i] = static_cast<std::uint8_t>(digits[i]);
+            Runtime().warehouseLock.typedNumber[i] = static_cast<std::uint8_t>(digits[i]);
     }
 
     // 0x5e7bf0 with the mouse at (x, y), with the NPC windows' wiring as the UI step lends it.
@@ -214,7 +215,7 @@ protected:
     {
         for (const char digit : digits)
         {
-            const auto& keys = Runtime().npcWindows.keypad;
+            const auto& keys = Runtime().warehouseLock.keypad;
             const auto found = std::ranges::find(keys, static_cast<std::uint16_t>(digit - '0'));
             ASSERT_NE(found, keys.end()) << digit;
             const auto pressed = Press(static_cast<int>(std::distance(keys.begin(), found)));
@@ -225,7 +226,7 @@ protected:
 
     [[nodiscard]] std::string Typed()
     {
-        const auto& typed = Runtime().npcWindows.typedNumber;
+        const auto& typed = Runtime().warehouseLock.typedNumber;
         return {typed.begin(), std::ranges::find(typed, std::uint8_t{0})};
     }
 
@@ -555,12 +556,12 @@ TEST_P(WarehouseKeypadTest, SettingAPasswordSends83WithOne)
     Runtime().ui.field78abb20 = 4;
     PressDigits("2580");
     CrtRandom keys = m_random;
-    std::array<std::uint16_t, Client::Npc::WarehouseKeyCount> keypad{};
+    std::array<std::uint16_t, Client::Kernel::WarehouseKeyCount> keypad{};
     Client::Items::ShuffleTheKeypad(keys, keypad);
 
     ASSERT_TRUE(Press(OkKey).HasValue());
     EXPECT_EQ(m_random.State(), keys.State());
-    EXPECT_EQ(Runtime().npcWindows.keypad, keypad);
+    EXPECT_EQ(Runtime().warehouseLock.keypad, keypad);
     EXPECT_EQ(Runtime().ui.field78abb20, 5);
     EXPECT_EQ(Typed(), "");
     EXPECT_EQ(Runtime().npcWindows.newPassword, (std::array<std::uint8_t, 4>{'2', '5', '8', '0'}));
@@ -568,7 +569,7 @@ TEST_P(WarehouseKeypadTest, SettingAPasswordSends83WithOne)
     PressDigits("2580");
     ASSERT_TRUE(Press(OkKey).HasValue());
     EXPECT_EQ(m_random.State(), keys.State());
-    EXPECT_EQ(Runtime().npcWindows.keypad, keypad);
+    EXPECT_EQ(Runtime().warehouseLock.keypad, keypad);
     EXPECT_EQ(Runtime().ui.field78abb20, 2);
     EXPECT_EQ(Runtime().npcWindows.warehousePassword, 2580);
     EXPECT_EQ(Typed(), "");

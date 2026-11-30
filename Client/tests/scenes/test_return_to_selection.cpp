@@ -23,7 +23,9 @@
 #include "Session/IWorldEntryPublisher.h"
 #include "Session/ModuleStates.h"
 #include "FrontEnd/LoginModels.h"
-#include "Npc/NpcWindowState.h"
+#include "Kernel/NpcGrids.h"
+#include "Kernel/WarehouseLock.h"
+#include "ChaosMix/ChaosMixState.h"
 #include "Kernel/OwnCharacterRecord.h"
 #include "Quests/QuestState.h"
 #include "Kernel/SceneId.h"
@@ -520,20 +522,19 @@ TEST(ReturnToSelectionWithoutDataTest, TheReturnKeepsTheTradeThePartyAndTheDuel)
 TEST(ReturnToSelectionWithoutDataTest, TheReturnKeepsTheNpcWindows)
 {
     const auto tested = std::make_unique<Returning>(std::filesystem::path{}, Seed);
-    Client::Npc::NpcWindowState& npc = tested->world.Runtime().npcWindows;
-    npc.chaosRates[0] = 1;
-    npc.chaosMixState = 2;
-    npc.field7d2dc9d = 3;
-    npc.warehouseLocked = 1;
-    npc.field78abb1c = 4;
+    tested->world.Runtime().chaosMix.chaosRates[0] = 1;
+    tested->world.Runtime().npcGrids.chaosMixState = 2;
+    tested->world.Runtime().chaosMix.field7d2dc9d = 3;
+    tested->world.Runtime().warehouseLock.locked = 1;
+    tested->world.Runtime().warehouseLock.field78abb1c = 4;
 
     ASSERT_TRUE(ApplyReturnToSelection(tested->Resources()).HasValue());
 
-    EXPECT_EQ(npc.chaosRates[0], 1);
-    EXPECT_EQ(npc.chaosMixState, 2);
-    EXPECT_EQ(npc.field7d2dc9d, 3);
-    EXPECT_EQ(npc.warehouseLocked, 1);
-    EXPECT_EQ(npc.field78abb1c, 4);
+    EXPECT_EQ(tested->world.Runtime().chaosMix.chaosRates[0], 1);
+    EXPECT_EQ(tested->world.Runtime().npcGrids.chaosMixState, 2);
+    EXPECT_EQ(tested->world.Runtime().chaosMix.field7d2dc9d, 3);
+    EXPECT_EQ(tested->world.Runtime().warehouseLock.locked, 1);
+    EXPECT_EQ(tested->world.Runtime().warehouseLock.field78abb1c, 4);
 }
 
 // 0x4c2515..0x4c252d: the return leaves the five picking ones at −1, also the chosen character and 0x6c8e38; and
@@ -661,8 +662,8 @@ TEST(ReturnToSelectionWithoutDataTest, AnOccupiedTrainerWarnsSkipsTheSecondClose
 {
     const auto tested = std::make_unique<Returning>(std::filesystem::path{}, Seed);
     auto& runtime = tested->world.Runtime();
-    runtime.npcWindows.trainerBox[31].id = 1;
-    runtime.npcWindows.trainerBox[31].occupied = 0; // 449c10 mira eltipo, no occupied.
+    runtime.npcGrids.trainerBox[31].id = 1;
+    runtime.npcGrids.trainerBox[31].occupied = 0; // 449c10 mira eltipo, no occupied.
     runtime.panels.delegated.trainer = 3;
     runtime.panels.delegated.field724584 = 9;
     runtime.pets[1].level = 30;

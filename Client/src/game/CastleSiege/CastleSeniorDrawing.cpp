@@ -16,7 +16,7 @@
 #include "Ui/OldWindowDrawParts.h"
 #include "Crt/SprintfFormat.h"
 #include "Ui/Widget.h"
-#include "Npc/NpcWindowState.h"
+#include "Kernel/NpcGrids.h"
 
 #include <array>
 #include <bit>
@@ -314,7 +314,7 @@ Core::Expected<void, std::string> Craft(Ui::GameHudContext& context, CastleSiege
             !line.HasValue())
             return line;
     Ui::WindowDrawing::DrawTheGridBoxes(context.sprites, static_cast<float>(x + 15), Top + 47,
-                                        context.world.Runtime().npcWindows.chaosBox, 8, 4);
+                                        context.world.Runtime().npcGrids.chaosBox, 8, 4);
     context.sprites.SetBlend(Render::BlendMode::Alpha);
     for (std::int32_t i = 0; i < 6; ++i)
         if (auto line = Text(context, x, Top + 137 + 12 * i, 0x773586c + static_cast<std::uint32_t>(i) * 300);

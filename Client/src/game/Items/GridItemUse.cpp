@@ -180,7 +180,7 @@ Core::Expected<void, std::string> AimTheAutomaticMove(const InventoryMoveContext
     constexpr std::int32_t WarehouseTop = 50;
     constexpr std::int32_t InventoryTop = 200;
     const std::span<const ItemState> destination = inventory
-                                                       ? std::span<const ItemState>(runtime.npcWindows.grid)
+                                                       ? std::span<const ItemState>(runtime.npcGrids.grid)
                                                        : std::span<const ItemState>(context.world.Inventory().cells);
     const auto free =
         FindFreeGridCell(destination, Columns, inventory ? WarehouseRows : InventoryRows, footprint.Value());

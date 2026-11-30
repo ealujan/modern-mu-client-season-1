@@ -176,7 +176,7 @@ TEST_F(InventoryStepTest, TheCloseButtonWaitsForTheChaosBoxTypesToBeClearedBySel
     {
         SCOPED_TRACE(cell);
         world.Runtime().panels.inventory = 1;
-        auto& item = world.Runtime().npcWindows.chaosBox[cell];
+        auto& item = world.Runtime().npcGrids.chaosBox[cell];
         item.id = 7;
         item.occupied = 0;
         item.scalar1Low = 0x1234;

@@ -6,7 +6,8 @@
 #include "Models/LogicalAccess.h"
 #include "Items/InventoryMoves.h"
 #include "Items/ItemPrice.h"
-#include "Npc/NpcWindowState.h"
+#include "Kernel/NpcGrids.h"
+#include "ChaosMix/ChaosMixState.h"
 #include "Kernel/OwnCharacterRecord.h"
 #include "Kernel/WorldRuntime.h"
 #include "Kernel/WorldState.h"
@@ -183,7 +184,7 @@ Core::Expected<bool, std::string> WithTheFirstExcellent(const Kernel::ItemState&
 }
 
 // 0x5fd9c3..0x5fda7b: what has no case of its own.
-Core::Expected<void, std::string> CountTheRest(Tally& tally, Npc::NpcWindowState& npc, const Kernel::ItemState& item,
+Core::Expected<void, std::string> CountTheRest(Tally& tally, ChaosMixState& mix, const Kernel::ItemState& item,
                                                std::int32_t level, bool& checksLuck, const Tables::ItemTable* items,
                                                const Kernel::WorldRuntime& runtime)
 {
@@ -191,7 +192,7 @@ Core::Expected<void, std::string> CountTheRest(Tally& tally, Npc::NpcWindowState
     bool found = false;
     if (type < FirstWings && level >= ExcellentFromLevel)
     {
-        npc.mixLuck = 0;
+        mix.mixLuck = 0;
         checksLuck = true;
         auto excellent = WithTheFirstExcellent(item, "0x5fd9eb",
                                                [&]() -> Core::Expected<void, std::string>
@@ -225,11 +226,11 @@ Core::Expected<void, std::string> CountTheRest(Tally& tally, Npc::NpcWindowState
 
 // 0x5fd7f7..0x5fda99: the first-level wings, with their price and the wings' option. Then it checks luck without
 // looking at [EBP − 8], in the local variable [EBP − 0x11] (and in 0x7d2dc9c if the level turned it on).
-Core::Expected<void, std::string> CountTheWings(Tally& tally, Npc::NpcWindowState& npc, const Kernel::ItemState& item,
+Core::Expected<void, std::string> CountTheWings(Tally& tally, ChaosMixState& mix, const Kernel::ItemState& item,
                                                 const Tables::ItemTable* items, const Kernel::WorldRuntime& runtime)
 {
     ++tally.wings;
-    npc.mixWingOption = 0;
+    mix.mixWingOption = 0;
     auto price = PriceOf(item, items, Items::ShopGridPrice, runtime, "0x5fd814");
     if (!price.HasValue())
         return Core::Unexpected(price.Error());
@@ -246,7 +247,7 @@ Core::Expected<void, std::string> CountTheWings(Tally& tally, Npc::NpcWindowStat
         auto value = OptionByte(item, Kernel::ItemOptionValueOffset + i, "0x5fd84d");
         if (!value.HasValue())
             return Core::Unexpected(value.Error());
-        npc.mixWingOption =
+        mix.mixWingOption =
             tag.Value() == WingTimesFourOption ? std::int32_t{value.Value()} << 2 : std::int32_t{value.Value()};
     }
     return {};
@@ -331,7 +332,7 @@ bool CountByType(Tally& tally, const Kernel::ItemState& item, std::int32_t level
 }
 
 // A cell with a type and +0x3c (0x5fd5bd..0x5fd7b7).
-Core::Expected<void, std::string> CountTheItem(Tally& tally, Npc::NpcWindowState& npc, const Kernel::ItemState& item,
+Core::Expected<void, std::string> CountTheItem(Tally& tally, ChaosMixState& mix, const Kernel::ItemState& item,
                                                const Tables::ItemTable* items, const Kernel::WorldRuntime& runtime)
 {
     ++tally.total;
@@ -339,10 +340,10 @@ Core::Expected<void, std::string> CountTheItem(Tally& tally, Npc::NpcWindowState
     auto footprint = Items::ItemFootprintOf(items, item.id, "0x5fd5ef");
     if (!footprint.HasValue())
         return Core::Unexpected(footprint.Error());
-    if (npc.mixWidth <= footprint.Value().width)
-        npc.mixWidth = footprint.Value().width;
-    if (npc.mixHeight <= footprint.Value().height)
-        npc.mixHeight = footprint.Value().height;
+    if (mix.mixWidth <= footprint.Value().width)
+        mix.mixWidth = footprint.Value().width;
+    if (mix.mixHeight <= footprint.Value().height)
+        mix.mixHeight = footprint.Value().height;
     const std::int32_t level = LevelOf(item);
     const std::int32_t type = Signed(item.id);
     // [EBP − 8], [EBP − 0x10] and [EBP − 0xb8]: whether it checks luck, whether it also writes it in 0x7d2dc9c by the
@@ -364,10 +365,10 @@ Core::Expected<void, std::string> CountTheItem(Tally& tally, Npc::NpcWindowState
                                       auto price = PriceOf(item, items, Items::InventoryPrice, runtime, "0x5fd671");
                                       if (!price.HasValue())
                                           return Core::Unexpected(price.Error());
-                                      npc.mixExcellentValue = static_cast<std::int32_t>(
-                                          static_cast<std::uint32_t>(npc.mixExcellentValue) + price.Value());
-                                      if (npc.mixExcellentValue > MaxExcellentValue)
-                                          npc.mixExcellentValue = MaxExcellentValue;
+                                      mix.mixExcellentValue = static_cast<std::int32_t>(
+                                          static_cast<std::uint32_t>(mix.mixExcellentValue) + price.Value());
+                                      if (mix.mixExcellentValue > MaxExcellentValue)
+                                          mix.mixExcellentValue = MaxExcellentValue;
                                       return {};
                                   });
         if (!excellent.HasValue())
@@ -384,20 +385,20 @@ Core::Expected<void, std::string> CountTheItem(Tally& tally, Npc::NpcWindowState
     if ((type < 0x1807 || type == Item1a1e) && InRange(level, FirstCountedLevel, LastCountedLevel))
     {
         ++tally.byLevel[static_cast<std::size_t>(level - FirstCountedLevel)];
-        npc.mixLuck = 0;
+        mix.mixLuck = 0;
         checksLuck = true;
         luckByLevel = true;
     }
     if (InRange(type, FirstWings, LastFirstWings))
     {
-        if (auto wings = CountTheWings(tally, npc, item, items, runtime); !wings.HasValue())
+        if (auto wings = CountTheWings(tally, mix, item, items, runtime); !wings.HasValue())
             return wings;
         checksLuck = true;
         luckIsGlobal = false;
     }
     else if (!CountByType(tally, item, level))
     {
-        if (auto rest = CountTheRest(tally, npc, item, level, checksLuck, items, runtime); !rest.HasValue())
+        if (auto rest = CountTheRest(tally, mix, item, level, checksLuck, items, runtime); !rest.HasValue())
             return rest;
     }
     // 0x5fd785..0x5fd7b7: luck.
@@ -411,13 +412,13 @@ Core::Expected<void, std::string> CountTheItem(Tally& tally, Npc::NpcWindowState
         if (tag.Value() != LuckOption)
             continue;
         if (luckIsGlobal || luckByLevel)
-            npc.mixLuck = 1;
+            mix.mixLuck = 1;
     }
     return {};
 }
 
 // 0x5fdac0..0x5fdc30: those decided by the total count.
-std::optional<std::int32_t> KindByTotal(const Tally& t, Npc::NpcWindowState& npc)
+std::optional<std::int32_t> KindByTotal(const Tally& t, ChaosMixState& mix)
 {
     if (t.total == 3)
     {
@@ -427,14 +428,14 @@ std::optional<std::int32_t> KindByTotal(const Tally& t, Npc::NpcWindowState& npc
             {
                 if (t.eyeLevel != t.keyLevel)
                     return -2;
-                npc.mixLevel = std::int32_t{t.eyeLevel} + 1;
+                mix.mixLevel = std::int32_t{t.eyeLevel} + 1;
                 return 2;
             }
             if (t.scroll == 1 && t.bone == 1)
             {
                 if (t.scrollLevel != t.boneLevel)
                     return -8;
-                npc.mixLevel = std::int32_t{t.scrollLevel} + 1;
+                mix.mixLevel = std::int32_t{t.scrollLevel} + 1;
                 return 8;
             }
         }
@@ -455,12 +456,12 @@ std::optional<std::int32_t> KindByTotal(const Tally& t, Npc::NpcWindowState& npc
     {
         if (t.life == 5 && t.chaos == 1 && t.excellentWeapons >= 1 && t.excellentArmors == 0 && t.notExcellent == 0)
         {
-            npc.mixCapeKind = 3;
+            mix.mixCapeKind = 3;
             return 0x1c;
         }
         if (t.life == 5 && t.chaos == 1 && t.excellentWeapons == 0 && t.excellentArmors >= 1 && t.notExcellent == 0)
         {
-            npc.mixCapeKind = 4;
+            mix.mixCapeKind = 4;
             return 0x1c;
         }
     }
@@ -468,11 +469,11 @@ std::optional<std::int32_t> KindByTotal(const Tally& t, Npc::NpcWindowState& npc
 }
 
 // 0x5fe30d..0x5fe33a and 0x5fe386..0x5fe3b1.
-void RateTheWings(const Tally& t, Npc::NpcWindowState& npc)
+void RateTheWings(const Tally& t, ChaosMixState& mix)
 {
     const std::uint32_t rate = t.excellentPrices / ExcellentRateDivisor + t.wingsPrice / WingsRateDivisor;
     const auto signedRate = static_cast<std::int32_t>(rate);
-    npc.mixWingRate = signedRate < MaxWingRate ? signedRate : MaxWingRate;
+    mix.mixWingRate = signedRate < MaxWingRate ? signedRate : MaxWingRate;
 }
 
 // 0x5fe3c7..0x5fe5be: the jewels, the fruit, Uniria and the tail.
@@ -573,20 +574,20 @@ Core::Expected<std::int32_t, std::string> ChaosMixKind(Kernel::WorldState& world
                                                        const Tables::ItemTable* items)
 {
     Kernel::WorldRuntime& runtime = world.Runtime();
-    Npc::NpcWindowState& npc = runtime.npcWindows;
+    ChaosMixState& mix = runtime.chaosMix;
     // 0x5fd4fc..0x5fd552.
-    npc.mixExcellentValue = 0;
-    npc.mixHeight = 1;
-    npc.mixWidth = 1;
+    mix.mixExcellentValue = 0;
+    mix.mixHeight = 1;
+    mix.mixWidth = 1;
     Tally tally;
-    for (const Kernel::ItemState& item : npc.chaosBox)
+    for (const Kernel::ItemState& item : runtime.npcGrids.chaosBox)
     {
         if (item.id == NoItem || static_cast<std::int32_t>(item.occupied) <= 0)
             continue;
-        if (auto counted = CountTheItem(tally, npc, item, items, runtime); !counted.HasValue())
+        if (auto counted = CountTheItem(tally, mix, item, items, runtime); !counted.HasValue())
             return Core::Unexpected(counted.Error());
     }
-    if (const std::optional<std::int32_t> kind = KindByTotal(tally, npc))
+    if (const std::optional<std::int32_t> kind = KindByTotal(tally, mix))
         return *kind;
     // 0x5fdc31..0x5fe3c6: the second-level wings (0x1a0e of level 0) and the cape (0x1a0e of level 1).
     const bool wingsAndFeather = tally.wings == 1 && tally.excellentSpecial == 0 && tally.feather == 1;
@@ -603,13 +604,13 @@ Core::Expected<std::int32_t, std::string> ChaosMixKind(Kernel::WorldState& world
             }
             if (level < CapeHeroLevel)
                 return -0x18;
-            RateTheWings(tally, npc);
+            RateTheWings(tally, mix);
             return 0x18;
         }
     }
     else if (wingsAndFeather && tally.featherLevel == 0 && everythingElseExcellent)
     {
-        RateTheWings(tally, npc);
+        RateTheWings(tally, mix);
         return 7;
     }
     return KindOfTheRest(tally);
@@ -628,17 +629,16 @@ Core::Expected<void, std::string> ScanTheChaosBox(Kernel::WorldState& world, Crt
                                                   const Tables::ItemTable* items)
 {
     Kernel::WorldRuntime& runtime = world.Runtime();
-    Npc::NpcWindowState& npc = runtime.npcWindows;
     const Items::PetPriceLevels pets{.raven = runtime.pets[Kernel::RavenPetStats].level,
                                      .horse = runtime.pets[Kernel::DarkHorsePetStats].level};
-    auto value = ChaosBoxValue(npc.chaosBox, items, pets);
+    auto value = ChaosBoxValue(runtime.npcGrids.chaosBox, items, pets);
     if (!value.HasValue())
         return Core::Unexpected(value.Error());
-    npc.chaosBoxValue = value.Value();
+    runtime.chaosMix.chaosBoxValue = value.Value();
     auto kind = ChaosMixKind(world, random, items);
     if (!kind.HasValue())
         return Core::Unexpected(kind.Error());
-    npc.mixKind = ChaosMixKindForMode(kind.Value(), npc.chaosMixMode);
+    runtime.chaosMix.mixKind = ChaosMixKindForMode(kind.Value(), runtime.chaosMix.chaosMixMode);
     return {};
 }
 
@@ -668,7 +668,7 @@ bool HasRoomFor(std::span<const Kernel::ItemState> grid, std::int32_t columns, s
     return false;
 }
 
-MixRoom MixRoomFor(const Npc::NpcWindowState& npc, std::int32_t kind)
+MixRoom MixRoomFor(const ChaosMixState& mix, std::int32_t kind)
 {
     // The table at 0x5febd4 with kind − 1 (0..0x1b) and its cases at 0x5febc0.
     switch (kind)
@@ -690,7 +690,7 @@ MixRoom MixRoomFor(const Npc::NpcWindowState& npc, std::int32_t kind)
     case 24:
         return MixRoom{.width = 3, .height = 3};
     default:
-        return MixRoom{.width = npc.mixWidth, .height = npc.mixHeight};
+        return MixRoom{.width = mix.mixWidth, .height = mix.mixHeight};
     }
 }
 
@@ -756,17 +756,17 @@ std::string TaxedPriceText(std::uint32_t price, std::int32_t taxRate)
     return ThousandsText(price + tax);
 }
 
-Core::Expected<MixQuote, std::string> MixQuoteOf(const Npc::NpcWindowState& npc, const MixQuoteData& data)
+Core::Expected<MixQuote, std::string> MixQuoteOf(const ChaosMixState& mix, const MixQuoteData& data)
 {
     // 0x5fedac..0x5fede8: the chance from what the box is worth (/ 20000 signed, capped at 100) and its price.
-    std::int32_t rate = npc.chaosBoxValue / 20'000;
+    std::int32_t rate = mix.chaosBoxValue / 20'000;
     if (rate > 100)
         rate = 100;
     auto quote = [](std::int32_t chance, std::uint32_t price)
     { return MixQuote{.rate = chance, .price = price, .priceText = ThousandsText(price)}; };
     MixQuote result = quote(rate, static_cast<std::uint32_t>(rate * 10'000));
-    const auto luckRate = [&npc](std::int32_t base) { return base + (npc.mixLuck != 0 ? 25 : 0); };
-    switch (npc.mixKind)
+    const auto luckRate = [&mix](std::int32_t base) { return base + (mix.mixLuck != 0 ? 25 : 0); };
+    switch (mix.mixKind)
     {
     case -0x18:
         // 0x5ff0a0: the chance at 0 and the previous price text.
@@ -779,14 +779,14 @@ Core::Expected<MixQuote, std::string> MixQuoteOf(const Npc::NpcWindowState& npc,
     case 2:
     {
         // 0x5fee23..0x5fee88: the chance of the level's rate (0x6c9da0 + 4 · level) and the table's price.
-        if (npc.mixLevel <= 0)
+        if (mix.mixLevel <= 0)
             return result;
         std::int32_t chance = 60;
-        if (npc.mixLevel != 1)
+        if (mix.mixLevel != 1)
         {
-            const std::int32_t at = npc.mixLevel - 2;
-            if (at < static_cast<std::int32_t>(npc.chaosRates.size()))
-                chance = npc.chaosRates[static_cast<std::size_t>(at)];
+            const std::int32_t at = mix.mixLevel - 2;
+            if (at < static_cast<std::int32_t>(mix.chaosRates.size()))
+                chance = mix.chaosRates[static_cast<std::size_t>(at)];
             else
             {
                 // 0x6c9dc0..0x6c9de0: three DWORDs of the format and six live globals, loaded signed. LevelOf has four
@@ -800,17 +800,17 @@ Core::Expected<MixQuote, std::string> MixQuoteOf(const Npc::NpcWindowState& npc,
                                                                     data.collapseMap,
                                                                     data.collapseCounter,
                                                                     std::bit_cast<std::int32_t>(data.collapseDelay)};
-                const auto past = static_cast<std::size_t>(at) - npc.chaosRates.size();
+                const auto past = static_cast<std::size_t>(at) - mix.chaosRates.size();
                 if (past >= ratesPastTheTable.size())
                     return Core::Unexpected(std::format("0x5fee3a: nivel de mezcla {} fuera de los cuatro bits del "
                                                         "ítem que llegan a 0x6c9de0",
-                                                        npc.mixLevel));
+                                                        mix.mixLevel));
                 chance = ratesPastTheTable[past];
             }
         }
         constexpr std::array<std::uint32_t, 7> Prices{100'000, 100'000,   200'000,  400'000,
                                                       700'000, 1'100'000, 1'600'000};
-        const std::int32_t at = npc.mixLevel - 1 < 6 ? npc.mixLevel - 1 : 6;
+        const std::int32_t at = mix.mixLevel - 1 < 6 ? mix.mixLevel - 1 : 6;
         return quote(chance, Prices[static_cast<std::size_t>(at)]);
     }
     case 3:
@@ -823,14 +823,14 @@ Core::Expected<MixQuote, std::string> MixQuoteOf(const Npc::NpcWindowState& npc,
         return quote(90, 3'000'000);
     case 7:
     case 0x18:
-        return quote(npc.mixWingRate, 5'000'000);
+        return quote(mix.mixWingRate, 5'000'000);
     case 8:
     {
-        if (npc.mixLevel <= 0)
+        if (mix.mixLevel <= 0)
             return result;
         constexpr std::array<std::uint32_t, 8> Prices{50'000,  50'000,  80'000,  150'000,
                                                       250'000, 400'000, 600'000, 850'000};
-        const std::int32_t at = npc.mixLevel - 1 < 7 ? npc.mixLevel - 1 : 7;
+        const std::int32_t at = mix.mixLevel - 1 < 7 ? mix.mixLevel - 1 : 7;
         return quote(80, Prices[static_cast<std::size_t>(at)]);
     }
     case 0xf:
@@ -852,7 +852,7 @@ Core::Expected<MixQuote, std::string> MixQuoteOf(const Npc::NpcWindowState& npc,
     case 0x1c:
     {
         // 0x5fef82..0x5fefa8: what the excellents are worth · 100 / 1000000, signed, capped at 79.
-        const auto scaled = static_cast<std::int32_t>(static_cast<std::uint32_t>(npc.mixExcellentValue) * 100u);
+        const auto scaled = static_cast<std::int32_t>(static_cast<std::uint32_t>(mix.mixExcellentValue) * 100u);
         const std::int32_t chance = scaled / 1'000'000;
         return quote(chance > 79 ? 79 : chance, 10'000'000);
     }

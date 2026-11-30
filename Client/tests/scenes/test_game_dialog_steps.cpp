@@ -39,7 +39,7 @@
 
 #include "support/SceneDataFiles.h"
 #include "Chat/ChatRuntime.h"
-#include "Npc/NpcWindowState.h"
+#include "Kernel/WarehouseLock.h"
 #include "Items/HudItems.h"
 #include "Ui/GameUiContext.h"
 
@@ -1361,7 +1361,7 @@ TEST(GameDialogStepsTest, TheWarehouseConfirmationSendsItsPasswordRequestAndBoth
         runtime.chatInput.messageBuffer[0] = '1';
         runtime.chatInput.messageBuffer[1] = '2';
         runtime.chatInput.messageLength = 2;
-        runtime.npcWindows.typedNumber = {'4', '3', '2', '1'};
+        runtime.warehouseLock.typedNumber = {'4', '3', '2', '1'};
         const auto before = tested->random;
         const auto stepped = tested->Click(accept ? 0x143 : 0x175, 0x62);
         ASSERT_TRUE(stepped.HasValue()) << stepped.Error();

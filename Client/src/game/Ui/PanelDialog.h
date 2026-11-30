@@ -20,6 +20,11 @@ namespace Client::Render::Text
 class ITextMeasure;
 }
 
+namespace Client::Kernel
+{
+class IOnScreenMessages;
+} // namespace Client::Kernel
+
 // The panel dialog, [0x7d53704] (0x65feb0, 0x1064 bytes; CL9 milestone 8, 06 § El diálogo de los paneles): a question
 // of up to ten lines with one or two buttons, which the packets (the 50 and the E5) open with 0x6600d0 and which
 // answers whoever opened it with a reason. The panel registry handles it (the key first, 0x657880; the step, 0x657930;
@@ -168,6 +173,15 @@ struct PanelDialogRequest
                                                              const PanelDialogRequest& request,
                                                              const Render::Text::ITextMeasure& measure,
                                                              Render::Text::FontKind dcFont, std::uint32_t now);
+
+// 0x6600d0 (CUIPopup::SetPopup, from its OutputDebugStringA of 0x6d69c4 and 0x6d69f4) from the game: opens the panels'
+// dialog and returns what it gives, the GetTickCount() of the opening (+0x10), or 0 without opening it. With more than
+// ten rows, 0. With another one open (0x6600f7..0x66011d), the notice of 0x6d69a8 to the chat (0x555190("", notice,
+// 1), through `messages`) and 0, without touching the open one. A row of 0x100 bytes or more stops (Q-C1305).
+[[nodiscard]] GAME_API Core::Expected<std::uint32_t, std::string>
+PopUpThePanelDialog(PanelDialogState& dialog, const PanelDialogRequest& request,
+                    const Render::Text::ITextMeasure& measure, Render::Text::FontKind dcFont,
+                    Kernel::IOnScreenMessages& messages, std::uint32_t now);
 
 // 0x660340: the GetTickCount() it opened with, 0 when closed.
 [[nodiscard]] inline std::uint32_t PanelDialogHandle(const PanelDialogState& dialog)

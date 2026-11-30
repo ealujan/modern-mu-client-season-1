@@ -1,5 +1,6 @@
 #include "CastleSiege/CastleSiegeReceive.h"
 #include "Protocol/Outgoing.h"
+#include "CastleSiege/CastleWindowSupport.h"
 #include "CastleSiege/CastleWindows.h"
 
 #include "Core/Expected.h"
@@ -14,9 +15,7 @@
 #include "Chat/GameMessages.h"
 #include "Ui/GamePanels.h"
 #include "Ui/GameUiContext.h"
-#include "Guild/GuildPanels.h"
 #include "Items/InventoryMoves.h"
-#include "Npc/NpcWindows.h"
 #include "Kernel/WorldRuntime.h"
 #include "Kernel/WorldState.h"
 #include "CastleSiege/CastleSiegeState.h"
@@ -30,6 +29,7 @@
 #include <algorithm>
 #include <cstddef>
 #include <cstdint>
+#include <functional>
 #include <string>
 #include <utility>
 
@@ -50,13 +50,11 @@ Core::Expected<void, std::string> Warn(Kernel::WorldRuntime& runtime, CastleWind
 }
 
 Core::Expected<void, std::string> CancelOwnedDialog(Kernel::WorldState& world, const CastleSender& send,
-                                                    std::uint32_t& owned)
+                                                    PanelDialogAnswerer answer, std::uint32_t& owned)
 {
-    auto& dialog = world.Runtime().panels.delegated.panelDialog;
-    if (Ui::PanelDialogHandle(dialog) != owned)
+    if (Ui::PanelDialogHandle(world.Runtime().panels.delegated.panelDialog) != owned)
         return {};
-    auto cancelled = Ui::CancelThePanelDialog(dialog, [&world, &send](Ui::PanelDialogOwner owner, std::uint32_t reason)
-                                              { return Guild::AnswerThePanelDialog(world, send, owner, reason); });
+    auto cancelled = CastleUi::CancelPopup(world, send, answer);
     if (!cancelled.HasValue())
         return cancelled;
     owned = 0;
@@ -64,7 +62,8 @@ Core::Expected<void, std::string> CancelOwnedDialog(Kernel::WorldState& world, c
 }
 
 Core::Expected<bool, std::string> CloseSenior(Ui::PanelContext& panels, Kernel::WorldState& world,
-                                              const CastleSender& send, CastleWindowServices services)
+                                              const CastleSender& send, PanelDialogAnswerer answer,
+                                              CastleWindowServices services)
 {
     auto& runtime = world.Runtime();
     auto& delegated = runtime.panels.delegated;
@@ -89,12 +88,13 @@ Core::Expected<bool, std::string> CloseSenior(Ui::PanelContext& panels, Kernel::
     auto& window = runtime.castleSiege.senior;
     send(window.closeWith87 ? Protocol::Npc::WriteChaosBoxClose() : Protocol::Session::WriteWindowClose());
     runtime.RequestSound(WindowCloseSound);
-    if (auto cancelled = CancelOwnedDialog(world, send, window.dialogId); !cancelled.HasValue())
+    if (auto cancelled = CancelOwnedDialog(world, send, answer, window.dialogId); !cancelled.HasValue())
         return Core::Unexpected(std::move(cancelled).Error());
     return true;
 }
 
-Core::Expected<bool, std::string> CloseHunt(Kernel::WorldState& world, const CastleSender& send)
+Core::Expected<bool, std::string> CloseHunt(Kernel::WorldState& world, const CastleSender& send,
+                                            PanelDialogAnswerer answer)
 {
     auto& runtime = world.Runtime();
     if (runtime.panels.delegated.secondCastleSiege == 0)
@@ -103,7 +103,8 @@ Core::Expected<bool, std::string> CloseHunt(Kernel::WorldState& world, const Cas
         return Core::Unexpected(std::string("0x6487d0: cerrar HuntZone sin el cable"));
     send(Protocol::Session::WriteWindowClose());
     runtime.panels.delegated.secondCastleSiege = 0;
-    if (auto cancelled = CancelOwnedDialog(world, send, runtime.castleSiege.huntZone.dialogId); !cancelled.HasValue())
+    if (auto cancelled = CancelOwnedDialog(world, send, answer, runtime.castleSiege.huntZone.dialogId);
+        !cancelled.HasValue())
         return Core::Unexpected(std::move(cancelled).Error());
     return true;
 }
@@ -113,7 +114,7 @@ bool CastleSeniorBusy(const Kernel::WorldState& world)
 {
     // 0x661b90: exactly the 32 slots of 0x7d2d380..0x7d2dc80, by the type WORD, not by occupied.
     return world.Runtime().cursorItemCount > 0 ||
-           std::ranges::any_of(world.Runtime().npcWindows.chaosBox, [](const auto& item) { return item.id != 0xffff; });
+           std::ranges::any_of(world.Runtime().npcGrids.chaosBox, [](const auto& item) { return item.id != 0xffff; });
 }
 
 bool HeroCanCraftAtTheCastle(const Kernel::WorldState& world)
@@ -123,7 +124,7 @@ bool HeroCanCraftAtTheCastle(const Kernel::WorldState& world)
 }
 
 void LendTheCastleLifecycleTo(Ui::PanelContext& panels, Kernel::WorldState& world, Crt::CrtRandom& /*random*/,
-                              const CastleSender& send, CastleWindowServices services)
+                              const CastleSender& send, PanelDialogAnswerer answer, CastleWindowServices services)
 {
     panels.castleWindowOpened = [&world, send](Ui::PanelId id) -> Core::Expected<void, std::string>
     {
@@ -145,8 +146,11 @@ void LendTheCastleLifecycleTo(Ui::PanelContext& panels, Kernel::WorldState& worl
         send(Protocol::CastleSiege::WriteTaxInfoRequest());
         return {};
     };
-    panels.castleWindowClosing = [&panels, &world, send, services](Ui::PanelId id)
-    { return id == Ui::SecondCastleSiegePanel ? CloseHunt(world, send) : CloseSenior(panels, world, send, services); };
+    panels.castleWindowClosing = [&panels, &world, send, answer, services](Ui::PanelId id)
+    {
+        return id == Ui::SecondCastleSiegePanel ? CloseHunt(world, send, answer)
+                                                : CloseSenior(panels, world, send, answer, services);
+    };
     panels.castleSeniorBlocked = [&world, services]() { return Warn(world.Runtime(), services, BusySeniorText); };
 }
 
@@ -160,7 +164,8 @@ void LendTheCastlePanelServices(Ui::GamePanels& panels, Kernel::WorldState& worl
     panels.LendTheCastleRequests(world, send, services);
     if (entryResources == nullptr)
         return;
-    Npc::NpcWindowSender sender = [send](Protocol::Outgoing packet) -> Core::Expected<void, std::string>
+    std::function<Core::Expected<void, std::string>(Protocol::Outgoing)> sender =
+        [send](Protocol::Outgoing packet) -> Core::Expected<void, std::string>
     {
         if (!send)
             return Core::Unexpected(std::string("la ventana del NPC se cierra sin el cable"));
@@ -188,18 +193,22 @@ void LendTheCastlePanelServices(Ui::GamePanels& panels, const Kernel::WorldEntry
                                 .now = resources.clock != nullptr ? Kernel::TickCountMs(resources.clock->Now()) : 0u});
     // The session can lend these two channels separately; the NPC one keeps its Expected if send fails.
     if (resources.sendNpcWindowPacket)
-        Npc::LendTheNpcWindows(panels, resources);
+        panels.LendTheNpcWindows(resources.world, resources.cloth.random, Items::InventoryServicesOf(resources),
+                                 resources.sendNpcWindowPacket);
     if (resources.sendWindowClose)
         panels.LendTheWindowClose(resources.sendWindowClose);
 }
 
-void LendTheCastleWindowStepsTo(Ui::PanelContext& panels, const Ui::GameUiContext& context)
+void LendTheCastleWindowStepsTo(Ui::PanelContext& panels, const Ui::GameUiContext& context, PanelDialogAnswerer answer)
 {
     if (context.requests != nullptr)
+    {
+        const CastleSender send = [requests = context.requests](Protocol::Outgoing packet)
+        { requests->SendGamePacket(std::move(packet)); };
         LendTheCastleLifecycleTo(
-            panels, context.world, context.random,
-            [requests = context.requests](Protocol::Outgoing packet) { requests->SendGamePacket(std::move(packet)); },
+            panels, context.world, context.random, send, answer,
             {.measure = context.measure, .texts = context.texts, .screen = context.screen, .now = context.systemTime});
-    panels.castleWindowStep = [context](Ui::PanelId id) { return StepTheCastleWindow(context, id); };
+    }
+    panels.castleWindowStep = [context, answer](Ui::PanelId id) { return StepTheCastleWindow(context, id, answer); };
 }
 } // namespace Client::CastleSiege

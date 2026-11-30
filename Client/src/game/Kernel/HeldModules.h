@@ -21,6 +21,11 @@ namespace Client::CastleSiege
 struct CastleSiegeState;
 } // namespace Client::CastleSiege
 
+namespace Client::ChaosMix
+{
+struct ChaosMixState;
+} // namespace Client::ChaosMix
+
 namespace Client::Chat
 {
 struct ChatRuntime;
@@ -170,8 +175,10 @@ public:
     // 0x7d36a98, 0x7d368e4, 0x7d368b8 and 0x7d3a0f4..0x7d3a0f9: the old boxes' text and buttons (milestone 6).
     Ui::DialogBoxState& dialogBox;
     Ui::GameUiState& ui;
-    // The NPC windows' grids and globals (CL9 milestone 6).
+    // The NPC windows' globals (CL9 milestone 6); their grids are WorldRuntime::npcGrids.
     Npc::NpcWindowState& npcWindows;
+    // The chaos box's mix and the jewel mix (CL9 milestone 6).
+    ChaosMix::ChaosMixState& chaosMix;
     // *(0x5763514), the old windows' manager, and [0x5763524]'s window list (milestone 7): WinMain builds them and
     // they last the whole game.
     Ui::OldWindowManager& oldWindows;

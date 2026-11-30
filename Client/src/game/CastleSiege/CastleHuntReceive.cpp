@@ -4,7 +4,7 @@
 #include "Core/Expected.h"
 #include "CastleSiege/CastleWindowSupport.h"
 #include "Ui/GamePanels.h"
-#include "Guild/GuildPanels.h"
+#include "Chat/GameMessages.h"
 #include "Kernel/WorldRuntime.h"
 #include "Kernel/WorldState.h"
 #include "Ui/PanelDialog.h"
@@ -21,7 +21,8 @@ namespace Client::CastleSiege
 {
 Core::Expected<void, std::string> CastleUi::FailurePopup(const CastleReceiveContext& context, std::uint32_t address)
 {
-    if (auto cancelled = CastleUi::CancelPopup(context.world, context.send); !cancelled.HasValue())
+    if (auto cancelled = CastleUi::CancelPopup(context.world, context.send, context.answerThePanelDialog);
+        !cancelled.HasValue())
         return cancelled;
     auto text = CastleUi::Text(context.texts, address);
     if (!text.HasValue())
@@ -29,8 +30,11 @@ Core::Expected<void, std::string> CastleUi::FailurePopup(const CastleReceiveCont
     if (context.measure == nullptr)
         return Core::Unexpected(std::string("0x6600d0: la respuesta de HuntZone sin medidor"));
     const std::array<std::string, 1> lines{std::move(text).Value()};
-    auto popup = Guild::PopUpThePanelDialog(context.world.Runtime(), {.lines = lines, .flags = Ui::PanelDialogOk},
-                                            *context.measure, context.screen, context.tick);
+    Kernel::WorldRuntime& runtime = context.world.Runtime();
+    Chat::ChatMessages messages(runtime, *context.measure, [screen = context.screen] { return screen; });
+    auto popup =
+        Ui::PopUpThePanelDialog(runtime.panels.delegated.panelDialog, {.lines = lines, .flags = Ui::PanelDialogOk},
+                                *context.measure, runtime.hud.dcFont, messages, context.tick);
     if (!popup.HasValue())
         return Core::Unexpected(std::move(popup).Error());
     return {};

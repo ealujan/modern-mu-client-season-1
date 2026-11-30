@@ -10,6 +10,8 @@
 #include "Ui/GameHudContext.h"
 #include "Ui/GameWindowDrawing.h"
 #include "Npc/NpcWindowState.h"
+#include "Kernel/NpcGrids.h"
+#include "Kernel/WarehouseLock.h"
 #include "Kernel/OwnCharacterRecord.h"
 #include "Kernel/WorldRuntime.h"
 #include "Kernel/CastleTaxes.h"
@@ -255,7 +257,7 @@ Core::Expected<void, std::string> DrawTheNpcShop(Ui::GameHudContext& context, Ui
     const std::int32_t x = runtime.ui.npcWindowX;
     const std::int32_t y = runtime.ui.npcWindowY;
     Ui::WindowDrawing::DrawTheWindowBack(sprites, x, y);
-    Ui::WindowDrawing::DrawTheGridBoxes(sprites, Offset(x, GridLeft), Offset(y, GridTop), runtime.npcWindows.grid,
+    Ui::WindowDrawing::DrawTheGridBoxes(sprites, Offset(x, GridLeft), Offset(y, GridTop), runtime.npcGrids.grid,
                                         GridColumns, GridRows);
     sprites.SetColor(White);
 
@@ -337,21 +339,20 @@ Core::Expected<void, std::string> DrawTheWarehouse(Ui::GameHudContext& context, 
     Kernel::HudState& hud = context.hud;
     Kernel::WorldState& world = context.world;
     Kernel::WorldRuntime& runtime = world.Runtime();
-    const NpcWindowState& npc = runtime.npcWindows;
     runtime.ui.npcWindowX = ShopLeft;
     runtime.ui.npcWindowY = ShopTop;
     const std::int32_t x = runtime.ui.npcWindowX;
     const std::int32_t y = runtime.ui.npcWindowY;
     Ui::WindowDrawing::DrawTheWindowBack(sprites, x, y);
-    Ui::WindowDrawing::DrawTheGridBoxes(sprites, Offset(x, GridLeft), Offset(y, GridTop), npc.grid, GridColumns,
-                                        GridRows);
+    Ui::WindowDrawing::DrawTheGridBoxes(sprites, Offset(x, GridLeft), Offset(y, GridTop), runtime.npcGrids.grid,
+                                        GridColumns, GridRows);
     sprites.SetColor(White);
 
     // 0x5f4eba..0x5f4f6b: the title with the bold font, wsprintfA("%s (%s)") of text 234 and 240 or 241, in yellow when
     // locked.
     SelectFont(context, FontKind::Bold);
     hud.textColors = TitleColors;
-    const bool locked = npc.warehouseLocked != 0;
+    const bool locked = runtime.warehouseLock.locked != 0;
     if (locked)
         sprites.SetColor(LockedTitleColor);
     auto name = TextOf(context, WarehouseTitleText, "0x5f4f22");

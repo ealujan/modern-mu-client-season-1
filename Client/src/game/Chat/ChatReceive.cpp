@@ -9,19 +9,13 @@
 #include "Render/Text/IGlyphRasterizer.h"
 #include "Kernel/ActorState.h"
 #include "Chat/ChatBubbles.h"
-#include "Ui/GamePanels.h"
-#include "CastleSiege/CastleWindows.h"
-#include "Guild/GuildState.h"
-#include "Guild/GuildWindow.h"
 #include "Chat/GameMessages.h"
 #include "Kernel/OwnCharacterRecord.h"
 #include "Kernel/SceneId.h"
 #include "Kernel/WorldRuntime.h"
 #include "Kernel/WorldState.h"
-#include "Ui/ChatInput.h"
 #include "Ui/GameText.h"
 #include "Ui/MessageArea.h"
-#include "Ui/PanelRegistry.h"
 #include "Ui/SlideBanner.h"
 #include "Chat/WhisperSenders.h"
 #include "Sound/SoundIds.h"
@@ -38,7 +32,6 @@
 #include <span>
 #include <string>
 #include <string_view>
-#include <utility>
 
 namespace Client::Chat
 {
@@ -144,32 +137,6 @@ bool IsTheGuildMaster(const Kernel::ActorState& actor)
     return actor.byte1e3 == GuildMasterName[actor.name.size()];
 }
 
-// 0x4e3450..0x4e34b4: 0x6599a0(0x40000, 0) without looking at what it returns; 0x77f3b68 at 1 and 0x6c8e68 at 0;
-// 0x553570(0); 0x6c8e78 at 8 (the limit of the input without an EDIT, which MuRet does not keep) and 0x6c8e6c at 0;
-// the hero with +0x1f2 at −1 goes to the new guild (0x7cf).
-Core::Expected<void, std::string> TalkToTheGuildMaster(const ChatReceiveContext& context)
-{
-    Kernel::WorldState& world = context.world;
-    Kernel::WorldRuntime& runtime = world.Runtime();
-    Ui::GamePanels panels(world, context.random);
-    // 0x4e345c → 0x6599a0: opening the guild goes through the shared closes of NPC, castle and battle.
-    CastleSiege::LendTheCastlePanelServices(
-        panels, world, context.random, context.guildSend, context.worldEntry,
-        {.measure = context.measure, .texts = context.texts, .screen = context.screen});
-    // It keeps the guild's local close also without a socket (LendTheSession only lends non-empty wires).
-    panels.LendTheGuild(world, context.guildSend);
-    if (auto opened = panels.Registry().Open(Ui::SecondGuildPanel); !opened.HasValue())
-        return Core::Unexpected(std::move(opened).Error());
-    Ui::ChatInputState& input = runtime.chatInput;
-    input.dialogFieldOn = true;
-    runtime.ui.chatOpen = false;
-    Ui::ResetTheTextBuffers(input, false);
-    input.fieldCount = 0;
-    Kernel::ActorState& hero = world.Hero();
-    if (static_cast<std::int16_t>(hero.word1f2) == Guild::NoGuildIndex)
-        hero.word1f2 = static_cast<std::uint16_t>(Guild::CreatingGuildIndex);
-    return {};
-}
 } // namespace
 
 Core::Expected<void, std::string> ApplyChat(const Protocol::Chat::Chat& chat, const ChatReceiveContext& context)
@@ -213,7 +180,11 @@ Core::Expected<void, std::string> ApplyKeyChat(const Protocol::Chat::KeyChat& ch
     const auto actors = world.Actors();
     const Kernel::ActorState& speaker = actors[index];
     if (world.Hero().guildStatus == GuildMasterStatus && IsTheGuildMaster(speaker))
-        return TalkToTheGuildMaster(context);
+    {
+        if (context.talkToTheGuildMaster == nullptr)
+            return Core::Unexpected(std::string("0x4e3450: el 01 del Guild Master sin el gremio"));
+        return context.talkToTheGuildMaster(context);
+    }
     auto measure = MeasureOf(context, "0x4e34d6");
     if (!measure.HasValue())
         return Core::Unexpected(measure.Error());
@@ -291,8 +262,9 @@ Core::Expected<void, std::string> ApplyNotice(const Protocol::Chat::Notice& noti
         const std::string line = Ui::PlaceArguments(format.Value(), arguments);
         Ui::AddNotice(runtime.chat.area, *measure.Value(), runtime.hud.dcFont, line, 1);
         // 0x4c665f: 0x651680 with the packet's text, to the list of the guild window's notice.
-        return Guild::AddTheGuildNotice(runtime.guild.window, *measure.Value(), runtime.hud.dcFont, context.screen,
-                                        text);
+        if (context.addTheGuildNotice == nullptr)
+            return Core::Unexpected(std::string("0x4c665f: el aviso del gremio sin su ventana"));
+        return context.addTheGuildNotice(runtime, *measure.Value(), context.screen, text);
     }
     if (notice.type < FirstSlideNotice || notice.type > LastSlideNotice || text.empty())
         return {};

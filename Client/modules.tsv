@@ -35,8 +35,8 @@ game/Movement	game	9		*layer<9;game/Actors;game/Chat;game/Items	the player's pat
 game/Skills	game	9		*layer<9;game/Actors;game/CastleSiege;game/Combat;game/Effects;game/Items;game/Joints;game/Monsters;game/Movement;game/Particles;game/Party	the hero's skills and their replies
 game/Combat	game	9		*layer<9;game/Actors;game/Chat;game/Effects;game/Events;game/Guild;game/Joints;game/Social	combat
 game/Items	game	9		*layer<9;game/Actors;game/Chat;game/Effects;game/Monsters;game/Particles;game/Player	items and the inventory
-game/Tooltips	game	9		*layer<9;game/Items;game/Monsters;game/Npc;game/Pets;game/Player;game/Social	item, skill and pet tooltips
-game/Npc	game	9		*layer<9;game/Actors;game/Chat;game/Events/Crywolf;game/Movement;game/Player;game/Quests;game/Social	NPC talk and the generic NPC windows
+game/Tooltips	game	9		*layer<9;game/Items;game/Monsters;game/Pets;game/Player;game/Social	item, skill and pet tooltips
+game/Npc	game	9		*layer<9;game/Actors;game/CastleSiege;game/ChaosMix;game/Chat;game/Events/Crywolf;game/Movement;game/PetTrainer;game/Player;game/Quests;game/Social	NPC talk and the generic NPC windows
 game/Quests	game	9		*layer<9;game/Actors;game/CastleSiege;game/Effects;game/Items;game/Joints;game/Monsters	quests
 game/ChaosMix	game	9		*layer<9;game/Chat;game/Items;game/Social	the Chaos Goblin machine and jewel mixes
 game/Warehouse	game	9		*layer<9;game/Npc	the warehouse
@@ -46,10 +46,10 @@ game/Social	game	9		*layer<9;game/Actors;game/CastleSiege;game/Movement	trade an
 game/Messenger	game	9		*layer<9;game/Actors;game/Chat;game/Combat;game/Pets;game/Tooltips	friends and letters
 game/PersonalShop	game	9		*layer<9;game/CastleSiege;game/Npc;game/Social	the personal shop
 game/Chat	game	9		*layer<9;game/Actors;game/Player	chat
-game/Guild	game	9		*layer<9;game/Actors	guild, alliance and war
+game/Guild	game	9		*layer<9;game/Actors;game/CastleSiege;game/Chat	guild, alliance and war
 game/Events	game	9		*layer<9;game/Actors;game/CastleSiege;game/ChaosMix;game/Chat;game/Effects;game/Fauna;game/Items;game/Monsters;game/Particles;game/Social	Blood Castle, Devil Square and Chaos Castle around the object and windows they share, and what the events share; Kalima waits for AR4.3 (ADR 0029)
 game/Events/Crywolf	game	9		*layer<9;game/Actors;game/Effects;game/Events;game/Joints;game/Monsters;game/Particles	the Crywolf event: its packets, contract, interface, music and camera tour (ADR 0029)
-game/CastleSiege	game	9		*layer<9;game/Actors;game/Effects;game/Items	Castle Siege
+game/CastleSiege	game	9		*layer<9;game/Actors;game/Chat;game/Effects;game/Items	Castle Siege
 game/WorldObjects	game	9		*layer<9;game/Actors;game/Effects;game/Events;game/MapScripts/Aida;game/MapScripts/Atlans;game/MapScripts/CastleSiege;game/MapScripts/Crywolf;game/MapScripts/Dungeon;game/MapScripts/Icarus;game/MapScripts/Kalima;game/MapScripts/LandOfTrials;game/MapScripts/Noria;game/MapScripts/Tarkan;game/Particles;game/Weather	world objects
 game/MapScripts/Aida	game	9		*layer<9;game/Effects;game/Particles	what Aida does with the map as its gate: its object steps and services (ADR 0029)
 game/MapScripts/Atlans	game	9		*layer<9;game/Particles	what Atlans does with the map as its gate: its object steps and services (ADR 0029)
@@ -67,7 +67,7 @@ game/Particles	game	9		*layer<9	particles
 game/Joints	game	9		*layer<9;game/Actors;game/Effects;game/Fauna;game/Particles	joints
 game/Effects	game	9		*layer<9;game/Actors;game/Particles	model effects
 game/Hud	game	9		*layer<9;game/Actors;game/CastleSiege;game/ChaosMix;game/Chat;game/Combat;game/Events;game/Events/Crywolf;game/FrontEnd;game/Guild;game/Items;game/Messenger;game/Movement;game/Npc;game/Party;game/PersonalShop;game/Pets;game/PetTrainer;game/Player;game/Quests;game/Social;game/Tooltips;game/Warehouse	the HUD and its dialogs
-game/FrontEnd	game	9		*layer<9;game/Actors;game/ChaosMix;game/Effects;game/Events;game/Guild;game/Joints;game/Npc;game/Particles;game/Pets;game/WorldObjects	login, server list, character selection and creation
+game/FrontEnd	game	9		*layer<9;game/Actors;game/ChaosMix;game/Effects;game/Events;game/Guild;game/Joints;game/Particles;game/Pets;game/WorldObjects	login, server list, character selection and creation
 game/Session	game	10		*layer<10	connection to the servers, keepalive, the opcode table and routing
 game/Scenes	game	11		*layer<11	the frame scripts: Login, Selection, Loading, Game; SceneManager
 app	app	12	app/**	*layer<12	main.cpp and App: config, command line, loop, the composition root

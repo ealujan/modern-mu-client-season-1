@@ -16,6 +16,9 @@
 #include "CastleSiege/CastleSiegeReceive.h"
 #include "Items/InventoryMoves.h"
 #include "Npc/NpcWindowState.h"
+#include "Kernel/NpcGrids.h"
+#include "Kernel/WarehouseLock.h"
+#include "ChaosMix/ChaosMixState.h"
 #include "Kernel/OwnCharacterRecord.h"
 #include "Player/OwnDerivedStats.h"
 #include "Items/OwnItemPlacement.h"
@@ -179,10 +182,9 @@ void LendTheNpcWindows(Ui::GamePanels& panels, const Kernel::WorldEntryResources
 
 Core::Expected<void, std::string> NpcWindowOpened(const NpcWindowContext& context, Ui::PanelId id)
 {
-    NpcWindowState& npc = context.world.Runtime().npcWindows;
     if (id == Ui::WarehousePanel)
     {
-        npc.warehouseLocked = 0;
+        context.world.Runtime().warehouseLock.locked = 0;
         context.world.Runtime().ui.field78abb20 = 0;
         return {};
     }
@@ -194,24 +196,23 @@ Core::Expected<void, std::string> NpcWindowOpened(const NpcWindowContext& contex
     }
     if (id != Ui::ChaosBoxPanel)
         return Core::Unexpected(std::format("0x6599a0({:#x}) no es una ventana de NPC", id));
-    npc.field7d2dc9d = 0;
+    context.world.Runtime().chaosMix.field7d2dc9d = 0;
     if (auto sent = Send(context.send, Npc::WriteChaosRateRequest(), "0x65a956: el C1 04 BD 09"); !sent.HasValue())
         return sent;
-    npc.chaosMixState = MixIdle;
+    context.world.Runtime().npcGrids.chaosMixState = MixIdle;
     return {};
 }
 
 Core::Expected<bool, std::string> NpcWindowClosing(const NpcWindowContext& context, Ui::PanelId id)
 {
     Kernel::WorldRuntime& runtime = context.world.Runtime();
-    NpcWindowState& npc = runtime.npcWindows;
     switch (id)
     {
     case Ui::WarehousePanel:
     {
         if (runtime.ui.field78abb39 != 0)
             return false;
-        EmptyTheGrid(npc.grid);
+        EmptyTheGrid(runtime.npcGrids.grid);
         if (runtime.cursorItemCount > 0)
         {
             const Items::InventoryMoveContext moves{
@@ -221,12 +222,12 @@ Core::Expected<bool, std::string> NpcWindowClosing(const NpcWindowContext& conte
         }
         if (auto sent = Send(context.send, Npc::WriteWarehouseClose(), "0x658567: el C1 03 82"); !sent.HasValue())
             return Core::Unexpected(sent.Error());
-        npc.warehouseLocked = 0;
+        runtime.warehouseLock.locked = 0;
         return true;
     }
     case Ui::ChaosBoxPanel:
     {
-        if (!GridIsEmpty(npc.chaosBox) || runtime.cursorItemCount > 0)
+        if (!GridIsEmpty(runtime.npcGrids.chaosBox) || runtime.cursorItemCount > 0)
         {
             if (auto shown = Message(context.services, ChaosBoxNotEmptyText, ErrorMessage, "0x658959");
                 !shown.HasValue())
@@ -235,7 +236,7 @@ Core::Expected<bool, std::string> NpcWindowClosing(const NpcWindowContext& conte
         }
         if (auto sent = Send(context.send, Npc::WriteChaosBoxClose(), "0x658767: el C1 03 87"); !sent.HasValue())
             return Core::Unexpected(sent.Error());
-        EmptyTheGrid(npc.chaosBox);
+        EmptyTheGrid(runtime.npcGrids.chaosBox);
         return true;
     }
     case Ui::TrainerPanel:
@@ -259,7 +260,7 @@ Core::Expected<bool, std::string> NpcWindowClosing(const NpcWindowContext& conte
         if (auto sent = Send(context.send, Protocol::Session::WriteWindowClose(), "0x659063: el C1 03 31");
             !sent.HasValue())
             return Core::Unexpected(sent.Error());
-        EmptyTheGrid(npc.grid);
+        EmptyTheGrid(runtime.npcGrids.grid);
         return true;
     }
     default:
@@ -328,7 +329,7 @@ Core::Expected<void, std::string> ApplyTalkResult(const Npc::TalkResult& talk,
         // 0x4d253b..0x4d2566: opens the box and copies pkt[4..9] to 0x6c9da8, each byte into an int.
         done = open(Ui::ChaosBoxPanel);
         if (done.HasValue())
-            std::ranges::copy(talk.rates, runtime.npcWindows.chaosRates.begin());
+            std::ranges::copy(talk.rates, runtime.chaosMix.chaosRates.begin());
         break;
     case TalkEventNpc:
         done = open(Ui::EventNpcPanel);
@@ -344,7 +345,7 @@ Core::Expected<void, std::string> ApplyTalkResult(const Npc::TalkResult& talk,
         break;
     case TalkBloodCastle:
         // 0x4d259d..0x4d25b4: without opening anything.
-        if (runtime.npcWindows.field6e5798 == 0)
+        if (runtime.chaosMix.field6e5798 == 0)
             Ui::PushDialog(runtime.dialogs, BloodCastleDialog);
         break;
     case TalkCastleSiegeList:
@@ -374,13 +375,13 @@ Core::Expected<void, std::string> ApplyTalkResult(const Npc::TalkResult& talk,
 Core::Expected<void, std::string> ApplyItemList(const Npc::ItemList& list, const Kernel::WorldEntryResources& resources)
 {
     Kernel::WorldRuntime& runtime = resources.world.Runtime();
-    NpcWindowState& npc = runtime.npcWindows;
+    Kernel::NpcGrids& grids = runtime.npcGrids;
     if (list.grid == ChaosBoxGrid)
     {
-        npc.chaosMixState = MixReady;
+        grids.chaosMixState = MixReady;
         runtime.RequestSound(FirstChaosSound);
         runtime.RequestSound(ChaosListSound);
-        EmptyTheGrid(npc.chaosBox);
+        EmptyTheGrid(grids.chaosBox);
     }
     else if (list.grid == TrainerGrid)
     {
@@ -391,27 +392,27 @@ Core::Expected<void, std::string> ApplyItemList(const Npc::ItemList& list, const
             return shown;
         runtime.RequestSound(FirstChaosSound);
         runtime.RequestSound(ChaosListSound);
-        EmptyTheGrid(npc.trainerBox);
+        EmptyTheGrid(grids.trainerBox);
     }
     else
-        EmptyTheGrid(npc.grid);
+        EmptyTheGrid(grids.grid);
     for (const Npc::ListedItem& entry : list.items)
     {
         const Items::InventoryItemBytes bytes(entry.item);
         const std::size_t cells =
-            list.grid == ChaosBoxGrid || list.grid == TrainerGrid ? npc.chaosBox.size() : npc.grid.size();
-        if (Items::DiscardGridOverflow(cells, NpcGridColumns, entry.slot, bytes, resources, "31"))
+            list.grid == ChaosBoxGrid || list.grid == TrainerGrid ? grids.chaosBox.size() : grids.grid.size();
+        if (Items::DiscardGridOverflow(cells, Kernel::NpcGridColumns, entry.slot, bytes, resources, "31"))
             continue;
         Core::Expected<void, std::string> placed{};
         if (list.grid == ChaosBoxGrid)
-            placed = Items::PlaceItemInOtherGrid(npc.chaosBox, NpcGridColumns, entry.slot, bytes, resources,
+            placed = Items::PlaceItemInOtherGrid(grids.chaosBox, Kernel::NpcGridColumns, entry.slot, bytes, resources,
                                                  "0x4c6029, 0x5bc740(0x7d2d380)");
         // 0x4c6042: 0x44ad70(slot, data, 0), 0x5bc740(0x723c80, 8, 4, slot, data, 0) with its tail.
         else if (list.grid == TrainerGrid)
-            placed = Items::PlaceMovedItemInOtherGrid(npc.trainerBox, NpcGridColumns, entry.slot, entry.item, resources,
-                                                      "0x4c6042, 0x5bc740(0x723c80)");
+            placed = Items::PlaceMovedItemInOtherGrid(grids.trainerBox, Kernel::NpcGridColumns, entry.slot, entry.item,
+                                                      resources, "0x4c6042, 0x5bc740(0x723c80)");
         else
-            placed = Items::PlaceInTheNpcGrid(npc.grid, entry.slot, bytes, resources);
+            placed = Items::PlaceInTheNpcGrid(grids.grid, entry.slot, bytes, resources);
         if (!placed.HasValue())
             return placed;
     }
@@ -520,13 +521,13 @@ Core::Expected<void, std::string> ApplyWarehouseState(const Npc::WarehouseState&
                                                       const Kernel::WorldEntryResources& resources)
 {
     Kernel::WorldRuntime& runtime = resources.world.Runtime();
-    NpcWindowState& npc = runtime.npcWindows;
+    Kernel::WarehouseLock& lock = runtime.warehouseLock;
     switch (state.state)
     {
     case WarehouseUnlocked:
     case WarehouseLockedState:
-        npc.warehouseLocked = state.state;
-        npc.field78abb1c = 0;
+        lock.locked = state.state;
+        lock.field78abb1c = 0;
         return {};
     case WarehouseFirstDialog:
         Ui::PushDialog(runtime.dialogs, FirstWarehouseDialog);
@@ -543,9 +544,9 @@ Core::Expected<void, std::string> ApplyWarehouseState(const Npc::WarehouseState&
         return {};
     }
     // 0x4e4765..0x4e47d5: with the lock and without 0x78abb1c, what was waiting; always, both at 1.
-    if (npc.warehouseLocked != 0 && npc.field78abb1c == 0)
+    if (lock.locked != 0 && lock.field78abb1c == 0)
     {
-        const PendingWarehouseMove pending = npc.pendingMove;
+        const Kernel::PendingWarehouseMove pending = lock.pendingMove;
         if (pending.slot != PendingMoney)
         {
             // 0x4e47b0..0x4e47c6: 0x449d80(source, slot, target, slot) with the four, the cursor item's 24 in C3
@@ -570,8 +571,8 @@ Core::Expected<void, std::string> ApplyWarehouseState(const Npc::WarehouseState&
                  !sent.HasValue())
             return sent;
     }
-    npc.warehouseLocked = 1;
-    npc.field78abb1c = 1;
+    lock.locked = 1;
+    lock.field78abb1c = 1;
     return {};
 }
 
@@ -579,25 +580,25 @@ Core::Expected<void, std::string> ApplyChaosMixResult(const Npc::ChaosMixResult&
                                                       const Kernel::WorldEntryResources& resources)
 {
     if ((result.result == Npc::ChaosMixSucceeded || result.result == Npc::TrainerMixResult) &&
-        Items::DiscardGridOverflow(resources.world.Runtime().npcWindows.chaosBox.size(), NpcGridColumns, 0,
+        Items::DiscardGridOverflow(resources.world.Runtime().npcGrids.chaosBox.size(), Kernel::NpcGridColumns, 0,
                                    Items::InventoryItemBytes(result.item), resources, "86"))
         return {};
     Kernel::WorldRuntime& runtime = resources.world.Runtime();
-    NpcWindowState& npc = runtime.npcWindows;
+    Kernel::NpcGrids& grids = runtime.npcGrids;
     const Items::InventoryServices services = Items::InventoryServicesOf(resources);
     switch (result.result)
     {
     case MixFailed:
-        npc.chaosMixState = MixReady;
+        grids.chaosMixState = MixReady;
         return Message(services, MixFailedText, ErrorMessage, "0x4da2ba");
     case Npc::ChaosMixSucceeded:
     {
-        npc.chaosMixState = MixReady;
+        grids.chaosMixState = MixReady;
         if (auto shown = Message(services, MixSucceededText, SystemMessage, "0x4da2db"); !shown.HasValue())
             return shown;
-        EmptyTheGrid(npc.chaosBox);
+        EmptyTheGrid(grids.chaosBox);
         const Items::InventoryItemBytes bytes(result.item);
-        if (auto placed = Items::PlaceItemInOtherGrid(npc.chaosBox, NpcGridColumns, 0, bytes, resources,
+        if (auto placed = Items::PlaceItemInOtherGrid(grids.chaosBox, Kernel::NpcGridColumns, 0, bytes, resources,
                                                       "0x4da310, 0x5bc740(0x7d2d380)");
             !placed.HasValue())
             return placed;
@@ -607,26 +608,26 @@ Core::Expected<void, std::string> ApplyChaosMixResult(const Npc::ChaosMixResult&
     }
     case MixRefused:
     case SecondMixRefused:
-        npc.chaosMixState = MixIdle;
+        grids.chaosMixState = MixIdle;
         return Message(services, MixRefusedText, ErrorMessage, "0x4da347");
     case MixNotice:
     case SecondMixNotice:
     {
         auto opened = OpenTheBox(resources, result.result == MixNotice ? MixNoticeText : SecondMixNoticeText);
-        npc.chaosMixState = MixReady;
+        grids.chaosMixState = MixReady;
         return opened;
     }
     case Npc::TrainerMixResult:
     {
         // 0x4da373..0x4da385: the trainer box empty (0x449c40) and the item in its slot 0 with 0x44ad70(0, data, 1),
         // without 0x5bc740's tail, without sound and without touching 0x7d2dc80.
-        EmptyTheGrid(npc.trainerBox);
+        EmptyTheGrid(grids.trainerBox);
         const Items::InventoryItemBytes bytes(result.item);
-        return Items::PlaceItemInOtherGrid(npc.trainerBox, NpcGridColumns, 0, bytes, resources,
+        return Items::PlaceItemInOtherGrid(grids.trainerBox, Kernel::NpcGridColumns, 0, bytes, resources,
                                            "0x4da380, 0x5bc740(0x723c80)");
     }
     default:
-        npc.chaosMixState = MixReady;
+        grids.chaosMixState = MixReady;
         return {};
     }
 }

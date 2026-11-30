@@ -6,13 +6,14 @@
 #include "Models/LogicalAccess.h"
 #include "CastleSiege/CastleSiegeReceive.h"
 #include "Ui/GameUiContext.h"
-#include "Guild/GuildPanels.h"
+#include "Chat/GameMessages.h"
 #include "Guild/GuildState.h"
 #include "Kernel/WorldRuntime.h"
 #include "Kernel/WorldState.h"
 #include "Ui/GameText.h"
 #include "CastleSiege/CastleSiegeState.h"
 #include "Ui/PanelDialog.h"
+#include "Ui/PanelRegistry.h"
 
 #include <cstddef>
 #include <bit>
@@ -54,9 +55,11 @@ Core::Expected<std::uint32_t, std::string> Popup(const Ui::GameUiContext& contex
 {
     if (context.measure == nullptr)
         return Core::Unexpected(std::string("0x6600d0: el diálogo del castillo sin medidor"));
-    return Guild::PopUpThePanelDialog(context.world.Runtime(),
-                                      {.lines = lines, .flags = flags, .owner = owner, .placed = placed},
-                                      *context.measure, context.screen, context.systemTime);
+    Kernel::WorldRuntime& runtime = context.world.Runtime();
+    Chat::ChatMessages messages(runtime, *context.measure, [screen = context.screen] { return screen; });
+    return Ui::PopUpThePanelDialog(runtime.panels.delegated.panelDialog,
+                                   {.lines = lines, .flags = flags, .owner = owner, .placed = placed}, *context.measure,
+                                   runtime.hud.dcFont, messages, context.systemTime);
 }
 
 Core::Expected<std::uint32_t, std::string> PopupAt(const Ui::GameUiContext& context,
@@ -74,11 +77,14 @@ Core::Expected<std::uint32_t, std::string> PopupAt(const Ui::GameUiContext& cont
     return Popup(context, lines, owner, flags, placed);
 }
 
-Core::Expected<void, std::string> CancelPopup(Kernel::WorldState& world, const CastleSender& send)
+Core::Expected<void, std::string> CancelPopup(Kernel::WorldState& world, const CastleSender& send,
+                                              PanelDialogAnswerer answer)
 {
-    return Ui::CancelThePanelDialog(world.Runtime().panels.delegated.panelDialog,
-                                    [&world, &send](Ui::PanelDialogOwner owner, std::uint32_t reason)
-                                    { return Guild::AnswerThePanelDialog(world, send, owner, reason); });
+    Ui::PanelDialogAnswer answerer{};
+    if (answer != nullptr)
+        answerer = [&world, &send, answer](Ui::PanelDialogOwner owner, std::uint32_t reason)
+        { return answer(world, send, owner, reason); };
+    return Ui::CancelThePanelDialog(world.Runtime().panels.delegated.panelDialog, answerer);
 }
 
 void ConsumeClick(Kernel::WorldRuntime& runtime)

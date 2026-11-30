@@ -12,7 +12,7 @@
 #include "Ui/GameHudContext.h"
 #include "Chat/GameMessages.h"
 #include "Ui/GameWindowDrawing.h"
-#include "Npc/NpcWindowState.h"
+#include "Kernel/NpcGrids.h"
 #include "Kernel/OwnCharacterRecord.h"
 #include "PetTrainer/PetTrainer.h"
 #include "Kernel/WorldRuntime.h"
@@ -20,6 +20,7 @@
 #include "Kernel/WorldState.h"
 #include "Ui/GameText.h"
 #include "Ui/HudPrimitives.h"
+#include "Ui/PanelRegistry.h"
 #include "Crt/SprintfFormat.h"
 
 #include <array>
@@ -446,7 +447,7 @@ Core::Expected<void, std::string> DrawTheBox(Ui::GameHudContext& context)
 {
     Render::SpriteBatch& sprites = context.sprites;
     Kernel::HudState& hud = context.hud;
-    const Npc::NpcWindowState& npc = context.world.Runtime().npcWindows;
+    const Kernel::NpcGrids& grids = context.world.Runtime().npcGrids;
     const std::uint8_t kind = context.world.Runtime().panels.delegated.field724584;
     // 0x44d913: with another mix there is no name, and the price reads past 0x6b8c68 and [EBP − 0x88] unwritten.
     if (kind > 2)
@@ -455,7 +456,7 @@ Core::Expected<void, std::string> DrawTheBox(Ui::GameHudContext& context)
     sprites.SetColor(White);
     // 0x44d6ac: 0x5ee220(0x104, 0, 0) and the grid (0x5e3660).
     Ui::WindowDrawing::DrawTheWindowBack(sprites, BoxLeft, BoxTop);
-    Ui::WindowDrawing::DrawTheGridBoxes(sprites, GridLeft, GridTop, npc.trainerBox, GridColumns, GridRows);
+    Ui::WindowDrawing::DrawTheGridBoxes(sprites, GridLeft, GridTop, grids.trainerBox, GridColumns, GridRows);
     sprites.SetColor(White);
     Quad(sprites, BarSlot, BarLeft, FirstBarTop, BarWidth, BarHeight, BarDu, BarDv);
     Quad(sprites, BarSlot, BarLeft, SecondBarTop, BarWidth, BarHeight, BarDu, BarDv);

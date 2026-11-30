@@ -52,6 +52,11 @@ namespace Client::Kernel
 struct WorldEntryResources;
 } // namespace Client::Kernel
 
+namespace Client::Ui
+{
+enum class PanelDialogOwner : std::uint8_t;
+} // namespace Client::Ui
+
 // The incoming castle packets outside the battle (CL9 milestone 12; 04 § Castle Siege, las ventanas del castillo):
 // what 0x4e2b10 and its functions do with B2 (0x00..0x10, 0x1A and 0x1F), B3, B4, B5, B6 and B8 on
 // WorldRuntime::castleSiege, the hero, the panels and the chat. None looks at the scene or the encryption flag.
@@ -60,6 +65,10 @@ namespace Client::CastleSiege
 
 // The GameServer: the C1 that B2 02 with 1 sends (0x4df1a0).
 using CastleSender = std::function<void(Protocol::Outgoing)>;
+// What answers the panel dialog by its owner (Guild::AnswerThePanelDialog, which hands the castle's owners back to
+// AnswerTheCastleWindowDialog): the castle's cancels (0x660340) call it, and the guild lends it.
+using PanelDialogAnswerer = Core::Expected<bool, std::string> (*)(Kernel::WorldState& world, const CastleSender& send,
+                                                                  Ui::PanelDialogOwner owner, std::uint32_t reason);
 
 struct CastleReceiveContext
 {
@@ -74,6 +83,8 @@ struct CastleReceiveContext
     // Text.bmd: 860, 1386, 1500..1527, 1609 and 1616.
     const Tables::TextTable* texts = nullptr;
     CastleSender send{};
+    // Without it, a cancel of a dialog with an owner stops (0x6603c0).
+    PanelDialogAnswerer answerThePanelDialog = nullptr;
     std::filesystem::path dataRoot{};
     std::uint32_t tick = 0;
     const Kernel::WorldEntryResources* entryResources = nullptr;

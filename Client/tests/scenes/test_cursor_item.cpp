@@ -8,7 +8,8 @@
 #include "Models/LogicalAccess.h"
 #include "Ui/GamePanels.h"
 #include "Items/InventoryMoves.h"
-#include "Npc/NpcWindowState.h"
+#include "Kernel/NpcGrids.h"
+#include "Kernel/WarehouseLock.h"
 #include "Kernel/OwnCharacterRecord.h"
 #include "Kernel/OwnInventory.h"
 #include "Kernel/WorldRuntime.h"
@@ -319,7 +320,7 @@ TEST_F(CursorItemTest, TheTrainerBoxTakesOnlyItsJewels)
         runtime.map = map;
         runtime.ui.field78abb39 = 0;
         runtime.panels.delegated.trainer = 3;
-        runtime.npcWindows.trainerBox = Client::Npc::EmptyTrainerBox();
+        runtime.npcGrids.trainerBox = Client::Kernel::EmptyTrainerBox();
         const auto drop = [&](std::int32_t column, std::int32_t row)
         {
             return Client::Items::DropOnOtherGrid(
@@ -339,7 +340,7 @@ TEST_F(CursorItemTest, TheTrainerBoxTakesOnlyItsJewels)
         ASSERT_TRUE(dropped.HasValue()) << dropped.Error();
         EXPECT_TRUE(dropped.Value());
         EXPECT_EQ(random.State(), sent.State());
-        EXPECT_EQ(runtime.npcWindows.trainerBox[11].warning, 2);
+        EXPECT_EQ(runtime.npcGrids.trainerBox[11].warning, 2);
         EXPECT_EQ(runtime.itemMoveTarget, 11);
         ASSERT_EQ(outside.sent.size(), 1u);
         EXPECT_EQ(outside.sent[0].sourceFlag, 0);
@@ -360,7 +361,7 @@ TEST_F(CursorItemTest, TheTrainerBoxTakesOnlyItsJewels)
         EXPECT_EQ(random.State(), refused.State());
         EXPECT_EQ(outside.sent.size(), 1u);
         for (const std::size_t cell : {5u, 13u, 21u})
-            EXPECT_EQ(runtime.npcWindows.trainerBox[cell].warning, 3) << cell;
+            EXPECT_EQ(runtime.npcGrids.trainerBox[cell].warning, 3) << cell;
     }
 }
 
@@ -379,8 +380,8 @@ TEST_F(CursorItemTest, TheTrainerBoxItemGoesBackOrToTheInventory)
         runtime.ui.field78abb39 = 0;
         runtime.cursorItemCount = 0;
         runtime.panels.delegated.trainer = 3;
-        auto& box = runtime.npcWindows.trainerBox;
-        box = Client::Npc::EmptyTrainerBox();
+        auto& box = runtime.npcGrids.trainerBox;
+        box = Client::Kernel::EmptyTrainerBox();
         for (const std::size_t cell : {10u, 18u, 26u})
         {
             box[cell] = Invented(Sword);
@@ -513,7 +514,6 @@ TEST_F(CursorItemTest, TheItemOfAnotherGridGoesToTheEquipment)
         runtime.cursorItemCount = 0;
         runtime.panels.delegated.trainer = 3;
         world.Actors()[0].characterClass = DarkKnight;
-        Client::Npc::NpcWindowState& npc = runtime.npcWindows;
         const auto place = [](std::span<ItemState> cells, std::uint16_t type, std::initializer_list<std::size_t> at)
         {
             for (const std::size_t cell : at)
@@ -534,7 +534,7 @@ TEST_F(CursorItemTest, TheItemOfAnotherGridGoesToTheEquipment)
             runtime.mouse.pendingClick = true;
         };
 
-        place(npc.grid, Helm, {9, 10, 17, 18});
+        place(runtime.npcGrids.grid, Helm, {9, 10, 17, 18});
         pickUp(Client::Kernel::CursorGrid::NpcGrid, 9);
         CrtRandom sent = Advanced(random, SendRandoms);
         auto dropped = Client::Items::DropOnTheEquipment(Moves(), HeadSlot);
@@ -551,29 +551,29 @@ TEST_F(CursorItemTest, TheItemOfAnotherGridGoesToTheEquipment)
         EXPECT_EQ(outside.sent[0].targetSlot, HeadSlot);
 
         // With the warehouse lock, the password: it does not check the send's lock or send.
-        npc.warehouseLocked = 1;
-        npc.field78abb1c = 0;
-        npc.typedNumber.fill(0x37);
+        runtime.warehouseLock.locked = 1;
+        runtime.warehouseLock.field78abb1c = 0;
+        runtime.warehouseLock.typedNumber.fill(0x37);
         runtime.mouse.pendingClick = true;
         CrtRandom shuffled = random;
-        std::array<std::uint16_t, Client::Npc::WarehouseKeyCount> keys{};
+        std::array<std::uint16_t, Client::Kernel::WarehouseKeyCount> keys{};
         Client::Items::ShuffleTheKeypad(shuffled, keys);
         dropped = Client::Items::DropOnTheEquipment(Moves(), HeadSlot);
         ASSERT_TRUE(dropped.HasValue()) << dropped.Error();
         EXPECT_EQ(random.State(), shuffled.State());
         EXPECT_EQ(random.State(), Advanced(sent, 40).State());
-        EXPECT_EQ(npc.keypad, keys);
-        EXPECT_EQ(npc.pendingMove.slot, 2);
-        EXPECT_EQ(npc.pendingMove.second, 9);
-        EXPECT_EQ(npc.pendingMove.third, 0);
-        EXPECT_EQ(npc.pendingMove.fourth, HeadSlot);
+        EXPECT_EQ(runtime.warehouseLock.keypad, keys);
+        EXPECT_EQ(runtime.warehouseLock.pendingMove.slot, 2);
+        EXPECT_EQ(runtime.warehouseLock.pendingMove.second, 9);
+        EXPECT_EQ(runtime.warehouseLock.pendingMove.third, 0);
+        EXPECT_EQ(runtime.warehouseLock.pendingMove.fourth, HeadSlot);
         EXPECT_EQ(runtime.ui.field78abb20, 1);
-        EXPECT_EQ(npc.typedNumber, (std::array<std::uint8_t, 11>{}));
+        EXPECT_EQ(runtime.warehouseLock.typedNumber, (std::array<std::uint8_t, 11>{}));
         EXPECT_EQ(outside.sent.size(), 1u);
-        npc.warehouseLocked = 0;
+        runtime.warehouseLock.locked = 0;
         runtime.ui.field78abb20 = 0;
 
-        place(npc.chaosBox, Sword, {3, 11, 19});
+        place(runtime.npcGrids.chaosBox, Sword, {3, 11, 19});
         pickUp(Client::Kernel::CursorGrid::ChaosBox, 11);
         sent = Advanced(random, SendRandoms);
         dropped = Client::Items::DropOnTheEquipment(Moves(), 0);
@@ -585,8 +585,8 @@ TEST_F(CursorItemTest, TheItemOfAnotherGridGoesToTheEquipment)
         EXPECT_EQ(outside.sent[1].targetFlag, 0);
         EXPECT_EQ(outside.sent[1].targetSlot, 0);
 
-        runtime.npcWindows.trainerBox = Client::Npc::EmptyTrainerBox();
-        place(runtime.npcWindows.trainerBox, Shield, {0, 1, 8, 9});
+        runtime.npcGrids.trainerBox = Client::Kernel::EmptyTrainerBox();
+        place(runtime.npcGrids.trainerBox, Shield, {0, 1, 8, 9});
         pickUp(Client::Kernel::CursorGrid::TrainerBox, 8);
         sent = Advanced(random, SendRandoms);
         dropped = Client::Items::DropOnTheEquipment(Moves(), 1);

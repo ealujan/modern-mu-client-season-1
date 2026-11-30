@@ -60,7 +60,8 @@ inline constexpr std::uint32_t TextBase = 0x76bd1dc;
                                                                  std::initializer_list<std::uint32_t> addresses,
                                                                  Ui::PanelDialogOwner owner, std::uint32_t flags,
                                                                  std::int32_t placed = 0);
-[[nodiscard]] Core::Expected<void, std::string> CancelPopup(Kernel::WorldState& world, const CastleSender& send);
+[[nodiscard]] Core::Expected<void, std::string> CancelPopup(Kernel::WorldState& world, const CastleSender& send,
+                                                            PanelDialogAnswerer answer);
 [[nodiscard]] Core::Expected<void, std::string> FailurePopup(const CastleReceiveContext& context,
                                                              std::uint32_t address);
 [[nodiscard]] CastleSender SenderOf(const Ui::GameUiContext& context);

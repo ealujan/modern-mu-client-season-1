@@ -15,6 +15,7 @@
 #include "Ui/GameUiContext.h"
 #include "Ui/GameWindowDrawing.h"
 #include "Npc/NpcWindowState.h"
+#include "Kernel/WarehouseLock.h"
 #include "Npc/NpcWindowSteps.h"
 #include "Kernel/MouseState.h"
 #include "Kernel/WorldRuntime.h"
@@ -248,7 +249,7 @@ Core::Expected<void, std::string> Confirm(const Ui::GameUiContext& context, Ui::
 {
     Kernel::WorldRuntime& runtime = context.world.Runtime();
     Client::Npc::NpcWindowState& npc = runtime.npcWindows;
-    const auto typed = NumberOf(npc.typedNumber);
+    const auto typed = NumberOf(runtime.warehouseLock.typedNumber);
     switch (mode)
     {
     case 2:
@@ -260,20 +261,21 @@ Core::Expected<void, std::string> Confirm(const Ui::GameUiContext& context, Ui::
         return SendInC3(context, Npc::WriteWarehousePassword(RemovePasswordType, 0, typed), "0x5e8c02: el C1 10 83 02");
     case 4:
         // 0x5e7d80..0x5e7e1e: the typed digits to 0x78aba07, the keypad shuffled as in 0x5e7aa0 and the mode at 5.
-        std::ranges::copy_n(npc.typedNumber.begin(), static_cast<std::ptrdiff_t>(npc.newPassword.size()),
-                            npc.newPassword.begin());
+        std::ranges::copy_n(runtime.warehouseLock.typedNumber.begin(),
+                            static_cast<std::ptrdiff_t>(npc.newPassword.size()), npc.newPassword.begin());
         Client::Npc::OpenTheKeypad(runtime, context.random, RepeatPasswordMode);
         return {};
     case 5:
         // 0x5e7e23..0x5e7e8b: a four-byte memcmp; when equal, its atoi in 0x78abb24, the typed digits at 0 and the mode
         // at 2, without shuffling.
-        if (!std::ranges::equal(std::span(npc.typedNumber).first(npc.newPassword.size()), npc.newPassword))
+        if (!std::ranges::equal(std::span(runtime.warehouseLock.typedNumber).first(npc.newPassword.size()),
+                                npc.newPassword))
         {
             Ui::PushDialog(runtime.dialogs, WrongRepeatDialog);
             return {};
         }
-        npc.warehousePassword = static_cast<std::uint16_t>(TypedValue(npc.typedNumber) & 0xffff);
-        npc.typedNumber.fill(0);
+        npc.warehousePassword = static_cast<std::uint16_t>(TypedValue(runtime.warehouseLock.typedNumber) & 0xffff);
+        runtime.warehouseLock.typedNumber.fill(0);
         runtime.ui.field78abb20 = SetPasswordMode;
         return {};
     case 6:
@@ -294,7 +296,7 @@ Core::Expected<void, std::string> Confirm(const Ui::GameUiContext& context, Ui::
         Protocol::Npc::WarehouseNumber number{};
         std::ranges::copy_n(chat.begin(), static_cast<std::ptrdiff_t>(number.size()), number.begin());
         const auto type = static_cast<std::uint8_t>((mode - 1) & 0xff);
-        const auto password = static_cast<std::uint16_t>(TypedValue(npc.typedNumber) & 0xffff);
+        const auto password = static_cast<std::uint16_t>(TypedValue(runtime.warehouseLock.typedNumber) & 0xffff);
         return SendInC3(context, Npc::WriteWarehousePassword(type, password, number), "0x5e931c: el C1 10 83");
     }
     }
@@ -305,8 +307,8 @@ Core::Expected<void, std::string> PressTheKey(const Ui::GameUiContext& context, 
                                               std::int32_t key)
 {
     Kernel::WorldRuntime& runtime = context.world.Runtime();
-    Client::Npc::NpcWindowState& npc = runtime.npcWindows;
-    auto& typed = npc.typedNumber;
+    Kernel::WarehouseLock& lock = runtime.warehouseLock;
+    auto& typed = lock.typedNumber;
     const std::int32_t mode = runtime.ui.field78abb20;
     const auto digits = static_cast<std::size_t>(DigitsOf(mode));
     // 0x41ed10(0x19, 0, 0) (CL10).
@@ -345,7 +347,7 @@ Core::Expected<void, std::string> PressTheKey(const Ui::GameUiContext& context, 
     // 0x5e7c88..0x5e7ce5: with fewer digits than the mode's, wsprintfA("%d") of the signed word and strcat.
     if (length >= digits)
         return {};
-    const std::string number = std::format("{}", static_cast<std::int16_t>(npc.keypad[static_cast<std::size_t>(key)]));
+    const std::string number = std::format("{}", static_cast<std::int16_t>(lock.keypad[static_cast<std::size_t>(key)]));
     // The error leaves out the digit: it is part of the password.
     if (length + number.size() >= typed.size())
         return Core::Unexpected(std::format("0x5e7cdc: el strcat de {} bytes después de {} pasa los {} de 0x78ab9fc",
@@ -441,7 +443,7 @@ Core::Expected<void, std::string> DrawTheKeypad(Ui::GameHudContext& context)
     SelectFont(context, FontKind::Normal);
     hud.textColors = TypedColors;
     SelectFont(context, FontKind::BigBold);
-    const std::string typed(TypedLength(npc.typedNumber), '*');
+    const std::string typed(TypedLength(runtime.warehouseLock.typedNumber), '*');
     DrawText(context, digits - Truncate(static_cast<double>(half) - BarCenter), TypedTop, typed);
 
     for (std::int32_t key = 0; key < KeyCount; ++key)
@@ -475,7 +477,7 @@ Core::Expected<void, std::string> DrawTheKeypad(Ui::GameHudContext& context)
         Quad(sprites, hovered == key && pressed ? PressedKeySlot : KeySlot, x, y, KeyQuadSize, KeyQuadSize, 1.0f, 1.0f);
         // wsprintfA("%d") of the signed word (movsx).
         const std::string number =
-            std::format("{}", static_cast<std::int16_t>(npc.keypad[static_cast<std::size_t>(key)]));
+            std::format("{}", static_cast<std::int16_t>(runtime.warehouseLock.keypad[static_cast<std::size_t>(key)]));
         hud.textColors.background = 0;
         DrawText(context, left + DigitLeft, top + DigitTop - (pressed ? 1 : 0), number);
     }

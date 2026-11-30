@@ -10,7 +10,7 @@
 #include "Render/Text/IGlyphRasterizer.h"
 #include "Tables/TextTable.h"
 #include "Hud/GameUi.h"
-#include "Npc/NpcWindowState.h"
+#include "ChaosMix/ChaosMixState.h"
 #include "Kernel/OwnInventory.h"
 #include "Kernel/WorldRuntime.h"
 #include "Kernel/WorldState.h"
@@ -42,11 +42,11 @@
 // world in Lorencia (0), Devias (2) and Noria (3).
 namespace
 {
+using Client::ChaosMix::JewelBundleList;
+using Client::ChaosMix::JewelMixState;
 using Client::Crt::CrtRandom;
 using Client::Kernel::ItemState;
 using Client::Kernel::WorldState;
-using Client::Npc::JewelBundleList;
-using Client::Npc::JewelMixState;
 using Client::Tests::Bytes;
 using Client::Tests::SameBytes;
 using Client::Ui::GameUiContext;
@@ -83,7 +83,7 @@ public:
         auto& runtime = world->Runtime();
         runtime.map = map;
         runtime.dialogs.current = UnmixDialog;
-        runtime.npcWindows.jewels.mode = 1;
+        runtime.chaosMix.jewels.mode = 1;
         for (ItemState& cell : world->Inventory().cells)
             cell.id = EmptyItem;
     }
@@ -134,7 +134,7 @@ public:
     }
     [[nodiscard]] JewelMixState& Jewels() const
     {
-        return world->Runtime().npcWindows.jewels;
+        return world->Runtime().chaosMix.jewels;
     }
 
     std::unique_ptr<WorldState> world = std::make_unique<WorldState>();

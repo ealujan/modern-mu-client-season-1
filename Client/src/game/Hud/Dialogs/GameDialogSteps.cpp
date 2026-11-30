@@ -24,7 +24,8 @@
 #include "Guild/GuildState.h"
 #include "Items/InventoryMoves.h"
 #include "ChaosMix/JewelMix.h"
-#include "Npc/NpcWindowState.h"
+#include "Kernel/WarehouseLock.h"
+#include "ChaosMix/ChaosMixState.h"
 #include "Npc/NpcWindowSteps.h"
 #include "Kernel/OwnCharacterRecord.h"
 #include "Items/OwnItemPlacement.h"
@@ -628,7 +629,7 @@ Core::Expected<void, std::string> StepTheChaosMixMode(const Ui::GameUiContext& c
         if (context.mouseY < top || context.mouseY > top + MixModeHeight || context.mouseX < MixModeLeft ||
             context.mouseX > MixModeRight)
             continue;
-        runtime.npcWindows.chaosMixMode = mode;
+        runtime.chaosMix.chaosMixMode = mode;
         runtime.dialogs.current = runtime.dialogs.pending;
         runtime.dialogs.pending = 0;
         return {};
@@ -1022,7 +1023,7 @@ Core::Expected<void, std::string> SendTheWarehouseConfirmation(const Ui::GameUiC
     if (!requests.HasValue())
         return Core::Unexpected(requests.Error());
     const auto& runtime = context.world.Runtime();
-    const auto& typed = runtime.npcWindows.typedNumber;
+    const auto& typed = runtime.warehouseLock.typedNumber;
     const auto password = static_cast<std::uint16_t>(static_cast<std::uint32_t>(Chat::AtoiLikeTheCrt(std::string_view(
                                                          reinterpret_cast<const char*>(typed.data()), typed.size()))) &
                                                      0xffff);

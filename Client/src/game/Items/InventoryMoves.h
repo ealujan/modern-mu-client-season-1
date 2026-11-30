@@ -7,7 +7,7 @@
 #include "Protocol/Items/FloorItems.h"
 #include "Protocol/Items/Inventory.h"
 #include "Protocol/Outgoing.h"
-#include "Npc/NpcWindowState.h"
+#include "Kernel/WarehouseLock.h"
 
 #include <array>
 #include <cstddef>
@@ -183,7 +183,7 @@ inline constexpr std::uint8_t TrainerBoxMoveGrid = 5;
 
 // 0x5cb3af..0x5cb455 and 0x5ea1ad..0x5ea227: the warehouse keypad (0x7879fc8, ten words) with 0 to 9 and twenty swaps
 // of two random keys (rand() % 10 twice, no swap if they are the same).
-GAME_API void ShuffleTheKeypad(Crt::CrtRandom& random, std::array<std::uint16_t, Npc::WarehouseKeyCount>& keys);
+GAME_API void ShuffleTheKeypad(Crt::CrtRandom& random, std::array<std::uint16_t, Kernel::WarehouseKeyCount>& keys);
 
 // 0x5c52b1..0x5c5320, from 0x5c4110: picks up the item of the grid's cell `cell` (the one at its column and its row):
 // the click consumed, the copy to the cursor from the top left one, the source grid, the slot, 0x5bd750 and the item

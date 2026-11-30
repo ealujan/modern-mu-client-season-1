@@ -334,7 +334,7 @@ TEST_F(GridItemUseTest, ARightClickWithTheWarehouseMovesToTheLastFreeFootprintWi
     runtime.panels.warehouse = 1;
     runtime.ui.npcWindowX = 260;
     runtime.ui.npcWindowY = 0;
-    for (auto& item : runtime.npcWindows.grid)
+    for (auto& item : runtime.npcGrids.grid)
         item.id = Client::Kernel::EmptyOwnItemId;
     Put(Sword, 1, 1, 3u << 3);
     std::vector<Client::Protocol::Items::ItemMove> moves;
@@ -368,7 +368,7 @@ TEST_F(GridItemUseTest, ARightClickWithTheWarehouseMovesToTheLastFreeFootprintWi
 TEST_F(GridItemUseTest, AFullWarehouseKeepsTheRightClickedItemInTheInventory)
 {
     world.Runtime().panels.warehouse = 1;
-    for (auto& item : world.Runtime().npcWindows.grid)
+    for (auto& item : world.Runtime().npcGrids.grid)
         item.id = Potion;
     Put(Sword, 1, 1);
     const auto used = RightClick(1, 1);
@@ -395,11 +395,11 @@ TEST_F(GridItemUseTest, ARightClickFromTheWarehouseWithdrawsOrWaitsForItsPasswor
     for (const bool locked : {false, true})
     {
         world.Inventory().ClearForInventoryReply();
-        for (auto& item : runtime.npcWindows.grid)
+        for (auto& item : runtime.npcGrids.grid)
             item.id = Client::Kernel::EmptyOwnItemId;
         for (const std::size_t index : {9u, 17u, 25u})
         {
-            auto& cell = runtime.npcWindows.grid[index];
+            auto& cell = runtime.npcGrids.grid[index];
             cell.id = Sword;
             cell.gridColumn = 1;
             cell.gridRow = 1;
@@ -407,17 +407,17 @@ TEST_F(GridItemUseTest, ARightClickFromTheWarehouseWithdrawsOrWaitsForItsPasswor
         }
         runtime.ui.field78abb39 = 0;
         runtime.ui.field78abb20 = 0;
-        runtime.npcWindows.warehouseLocked = locked ? 1 : 0;
-        runtime.npcWindows.field78abb1c = 0;
-        runtime.npcWindows.typedNumber[0] = '9';
+        runtime.warehouseLock.locked = locked ? 1 : 0;
+        runtime.warehouseLock.field78abb1c = 0;
+        runtime.warehouseLock.typedNumber[0] = '9';
         moves.clear();
         const auto before = random;
         Client::Ui::GamePanels panels(world, random);
         const auto used = Client::Items::UseTheLaterGridItem(
-            Moves(), panels.Registry(), {.cells = runtime.npcWindows.grid, .grid = Client::Kernel::CursorGrid::NpcGrid},
+            Moves(), panels.Registry(), {.cells = runtime.npcGrids.grid, .grid = Client::Kernel::CursorGrid::NpcGrid},
             17);
         ASSERT_TRUE(used.HasValue()) << used.Error();
-        EXPECT_EQ(runtime.npcWindows.grid[9].id, Client::Kernel::EmptyOwnItemId);
+        EXPECT_EQ(runtime.npcGrids.grid[9].id, Client::Kernel::EmptyOwnItemId);
         const auto dropped = Client::Items::DropOnTheInventoryGrid(
             Moves(), {.mouseX = 0, .mouseY = 0, .left = 465, .top = 200, .inventoryOpen = true});
         ASSERT_TRUE(dropped.HasValue()) << dropped.Error();
@@ -429,11 +429,11 @@ TEST_F(GridItemUseTest, ARightClickFromTheWarehouseWithdrawsOrWaitsForItsPasswor
         {
             EXPECT_TRUE(moves.empty());
             EXPECT_EQ(runtime.ui.field78abb20, 1);
-            EXPECT_EQ(runtime.npcWindows.pendingMove.slot, 2);
-            EXPECT_EQ(runtime.npcWindows.pendingMove.second, 9);
-            EXPECT_EQ(runtime.npcWindows.pendingMove.third, 0);
-            EXPECT_EQ(runtime.npcWindows.pendingMove.fourth, 59);
-            EXPECT_EQ(runtime.npcWindows.typedNumber[0], 0);
+            EXPECT_EQ(runtime.warehouseLock.pendingMove.slot, 2);
+            EXPECT_EQ(runtime.warehouseLock.pendingMove.second, 9);
+            EXPECT_EQ(runtime.warehouseLock.pendingMove.third, 0);
+            EXPECT_EQ(runtime.warehouseLock.pendingMove.fourth, 59);
+            EXPECT_EQ(runtime.warehouseLock.typedNumber[0], 0);
         }
         else
         {

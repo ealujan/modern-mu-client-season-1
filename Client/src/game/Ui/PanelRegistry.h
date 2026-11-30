@@ -114,6 +114,9 @@ struct DelegatedPanels
     // 0x724584 (byte): the mix 0x44ae10 found in the trainer's box (1 or 2), which its mode 3 (0x44d010) and its
     // drawing (0x44d680) read; closing the trainer (0x4499b0) sets it to 0.
     std::uint8_t field724584 = 0;
+    // 0x724585: 0x44ae10 sets it to 1 if the zen is not enough for the mix it found in the box. Nobody reads it
+    // (Q-C956).
+    std::uint8_t trainerZenShort = 0;
     // 0x40000: 0x6570a0, guild 2's +0x7c ([0x7d536f4], CL9 milestone 8). 0x657090 opens it and 0x6570b0 closes it.
     std::uint8_t secondGuild = 0;
     // 0x80000, 0x100000 and 0x200000: [0x7d536f8]+4, [0x7d536fc]+4 and [0x7d53700]+0x14 (Castle Siege, CL9.5).

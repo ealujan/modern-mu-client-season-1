@@ -11,6 +11,7 @@
 #include "Kernel/ActorState.h"
 #include "Actors/Emote.h"
 #include "Kernel/GuildBattle.h"
+#include "Chat/ChatReceive.h"
 #include "Chat/GameMessages.h"
 #include "Ui/GamePanels.h"
 #include "CastleSiege/CastleWindows.h"
@@ -27,6 +28,7 @@
 #include "Ui/PanelRegistry.h"
 #include "Chat/ChatRuntime.h"
 #include "Ui/ChatInput.h"
+#include "Ui/GameUiState.h"
 
 #include <algorithm>
 #include <array>
@@ -303,10 +305,12 @@ Core::Expected<std::uint32_t, std::string> OpenTheDialog(const GuildReceiveConte
     auto measure = MeasureOf(context, "0x6600d0");
     if (!measure.HasValue())
         return Core::Unexpected(measure.Error());
-    return PopUpThePanelDialog(
-        context.world.Runtime(),
+    Kernel::WorldRuntime& runtime = context.world.Runtime();
+    Chat::ChatMessages messages(runtime, *measure.Value(), [screen = context.screen] { return screen; });
+    return Ui::PopUpThePanelDialog(
+        runtime.panels.delegated.panelDialog,
         Ui::PanelDialogRequest{.lines = lines, .flags = Ui::PanelDialogConfirm, .owner = owner, .placed = 0},
-        *measure.Value(), context.screen, context.now);
+        *measure.Value(), runtime.hud.dcFont, messages, context.now);
 }
 
 Core::Expected<void, std::string> ApplyJoinRequest(const JoinRequest& request, const GuildReceiveContext& context)
@@ -959,5 +963,36 @@ Core::Expected<void, std::string> ApplyGuildPacket(const GuildPacket& packet, co
                 return ApplyUnionListRefresh(received, context);
         },
         packet);
+}
+
+Core::Expected<void, std::string> TalkToTheGuildMaster(const Chat::ChatReceiveContext& context)
+{
+    Kernel::WorldState& world = context.world;
+    Kernel::WorldRuntime& runtime = world.Runtime();
+    Ui::GamePanels panels(world, context.random);
+    // 0x4e345c → 0x6599a0: opening the guild goes through the shared closes of NPC, castle and battle.
+    CastleSiege::LendTheCastlePanelServices(
+        panels, world, context.random, context.guildSend, context.worldEntry,
+        {.measure = context.measure, .texts = context.texts, .screen = context.screen});
+    // It keeps the guild's local close also without a socket (LendTheSession only lends non-empty wires).
+    panels.LendTheGuild(world, context.guildSend);
+    if (auto opened = panels.Registry().Open(Ui::SecondGuildPanel); !opened.HasValue())
+        return Core::Unexpected(std::move(opened).Error());
+    Ui::ChatInputState& input = runtime.chatInput;
+    input.dialogFieldOn = true;
+    runtime.ui.chatOpen = false;
+    Ui::ResetTheTextBuffers(input, false);
+    input.fieldCount = 0;
+    Kernel::ActorState& hero = world.Hero();
+    if (static_cast<std::int16_t>(hero.word1f2) == NoGuildIndex)
+        hero.word1f2 = static_cast<std::uint16_t>(CreatingGuildIndex);
+    return {};
+}
+
+Core::Expected<void, std::string> AddTheNoticeToTheGuildWindow(Kernel::WorldRuntime& runtime,
+                                                               const Render::Text::ITextMeasure& measure,
+                                                               Core::PixelSize screen, std::string_view text)
+{
+    return AddTheGuildNotice(runtime.guild.window, measure, runtime.hud.dcFont, screen, text);
 }
 } // namespace Client::Guild

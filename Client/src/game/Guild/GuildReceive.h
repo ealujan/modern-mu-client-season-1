@@ -8,6 +8,7 @@
 
 #include <cstdint>
 #include <string>
+#include <string_view>
 
 namespace Client::Tables
 {
@@ -33,7 +34,13 @@ namespace Client::Kernel
 {
 class WorldState;
 struct WorldEntryResources;
+struct WorldRuntime;
 } // namespace Client::Kernel
+
+namespace Client::Chat
+{
+struct ChatReceiveContext;
+} // namespace Client::Chat
 
 // The incoming guild, union and war packets (CL9 milestone 8; 04 § El gremio, la alianza y la guerra; 06 § El
 // gremio): what 0x4e2b10 and its functions do on WorldRuntime::guild, the characters, the panels and the chat. None
@@ -76,4 +83,14 @@ struct GuildReceiveContext
 // each live character at 1 if it is of the hero's guild (with a guild) and at 0 if not. The 60 without a war and the
 // no of dialog 0x7f call it (0x62c854 and 0x62c86a, twice).
 void ClearTheWar(Kernel::WorldState& world);
+
+// 0x4e3450..0x4e34b4, the chat's 01 from the Guild Master: 0x6599a0(0x40000, 0) without looking at what it returns;
+// 0x77f3b68 at 1 and 0x6c8e68 at 0; 0x553570(0); 0x6c8e78 at 8 (the limit of the input without an EDIT, which MuRet
+// does not keep) and 0x6c8e6c at 0; the hero with +0x1f2 at −1 goes to the new guild (0x7cf).
+[[nodiscard]] GAME_API Core::Expected<void, std::string> TalkToTheGuildMaster(const Chat::ChatReceiveContext& context);
+
+// 0x4c665f: 0x651680 with the text of the chat's 0D with 2, to the list of the guild window's notice.
+[[nodiscard]] GAME_API Core::Expected<void, std::string>
+AddTheNoticeToTheGuildWindow(Kernel::WorldRuntime& runtime, const Render::Text::ITextMeasure& measure,
+                             Core::PixelSize screen, std::string_view text);
 } // namespace Client::Guild

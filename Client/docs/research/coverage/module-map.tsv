@@ -633,6 +633,7 @@ game/ChaosMix/ChaosBoxDrawing.cpp	456	game/ChaosMix	game/ChaosMix	high	the Chaos
 game/ChaosMix/ChaosBoxDrawing.h	26	game/ChaosMix	game/ChaosMix	high	the Chaos Goblin machine and jewel mixes (2026-11-21 review)
 game/ChaosMix/ChaosMix.cpp	864	game/ChaosMix	game/ChaosMix	high	the Chaos Goblin machine and jewel mixes (2026-11-21 review)
 game/ChaosMix/ChaosMix.h	105	game/ChaosMix	game/ChaosMix	high	the Chaos Goblin machine and jewel mixes (2026-11-21 review)
+game/ChaosMix/ChaosMixState.h	140	game/ChaosMix	game/ChaosMix	high	the chaos box's mix and the jewel mix, split from the NPC windows' state (AR4.6)
 game/Actors/CharacterAnimation.cpp	78	game/Actors	game/Actors	medium	actor record/pool, creation, equipment, flags, per-actor step, viewport packets 0x12/0x14/...; include graph pulls to Fr
 game/Actors/CharacterAnimation.h	39	game/Actors	game/Actors	medium	actor record/pool, creation, equipment, flags, per-actor step, viewport packets 0x12/0x14/...; include graph pulls to Fr
 game/Actors/Drawing/CharacterCloth.cpp	482	game/Actors/Drawing	game/Actors/Drawing	high	(addr.) player draw: body, cloth, hanging items, item glows, weapon trails
@@ -1033,7 +1034,7 @@ game/Npc/NpcTalk.cpp	254	game/Npc	game/Npc	medium	NPC talk, shop/warehouse/chaos
 game/Npc/NpcTalk.h	29	game/Npc	game/Npc	medium	NPC talk, shop/warehouse/chaos box/jewel mix/pet trainer windows (CL9 hito 6); include graph pulls to Hero (3 vs 1 own)
 game/Npc/NpcWindowDrawing.cpp	466	game/Npc	game/Npc	medium	NPC talk, shop/warehouse/chaos box/jewel mix/pet trainer windows (CL9 hito 6); include graph pulls to Hud (2 vs 1 own)
 game/Npc/NpcWindowDrawing.h	39	game/Npc	game/Npc	medium	NPC talk, shop/warehouse/chaos box/jewel mix/pet trainer windows (CL9 hito 6); include graph pulls to Hud (2 vs 1 own)
-game/Npc/NpcWindowState.h	229	game/Npc	game/Npc	high	NPC talk, shop/warehouse/chaos box/jewel mix/pet trainer windows (CL9 hito 6)
+game/Npc/NpcWindowState.h	40	game/Npc	game/Npc	high	the NPC windows' own state: the shop's lock, the repair price and the warehouse's passwords (AR4.6)
 game/Npc/NpcWindowSteps.cpp	733	game/Npc	game/Npc	high	NPC talk, shop/warehouse/chaos box/jewel mix/pet trainer windows (CL9 hito 6)
 game/Npc/NpcWindowSteps.h	81	game/Npc	game/Npc	high	NPC talk, shop/warehouse/chaos box/jewel mix/pet trainer windows (CL9 hito 6)
 game/Npc/NpcWindows.cpp	640	game/Npc	game/Npc	high	NPC talk, shop/warehouse/chaos box/jewel mix/pet trainer windows (CL9 hito 6)

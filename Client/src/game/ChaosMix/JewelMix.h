@@ -16,11 +16,6 @@ namespace Client::Ui
 struct GameUiContext;
 } // namespace Client::Ui
 
-namespace Client::Npc
-{
-struct NpcWindowState;
-} // namespace Client::Npc
-
 // The jewel mix (CL9 milestone 6, phase 3b; 06 § Los diálogos del juego, "La mezcla de joyas"): the dialogs the 30
 // opens with 9 (0x4d25aa) from 0xa1 and what they do in 0x623e70's step, with the functions of 0x402a10..0x402eb0 and
 // the BC (Protocol::ChaosMix). None takes rand(): the inventory (0x78a9bb0) is not in the protection table and the BC
@@ -28,13 +23,14 @@ struct NpcWindowState;
 // ChaosMix/JewelBundleList.
 namespace Client::ChaosMix
 {
+struct ChaosMixState;
 
 // Sends the mix packets (0x402eb0's C1 03 31): GameUiContext::sendNpcWindow in the step and
 // WorldEntryResources::sendNpcWindowPacket on receive.
 using JewelMixSender = std::function<Core::Expected<void, std::string>(Protocol::Outgoing)>;
 
 // 0x402e10: resets the mix's globals, keeping the bundle list.
-void ResetTheJewelMix(Npc::NpcWindowState& windows);
+void ResetTheJewelMix(ChaosMixState& mix);
 
 // 0x402e50: back to choosing: 0x6e5798 to 0 if it was 1, the dialog closed (0x6236f0(0)), 0x6e5799 to 0, the jewel
 // unchosen (0x6c62e0 at 0xff) and the 0xa2 (mix, 0x6e5794 at 0) or the 0xa4 (unmix, at 1); with another mode,

@@ -6,7 +6,6 @@
 #include "Render/Text/FontSet.h"
 #include "Guild/GuildPanels.h"
 #include "Guild/GuildState.h"
-#include "Ui/OldWindowBase.h"
 #include "Ui/PanelDialog.h"
 #include "Ui/PanelRegistry.h"
 
@@ -100,12 +99,6 @@ GAME_API void AddTheUnion(GuildWindowState& window, const std::array<std::uint8_
 
 // 0x651830 → 0x4818b0, the union list's vtable + 0x2c: like 0x47a410.
 GAME_API void ClearTheUnions(GuildWindowState& window);
-
-// 0x45aa80(0) on a registry window, without a parent and outside the manager (the two guild ones, like the chat log):
-// with the mouse over it and another one under the mouse or grabbing it, it does not take its step. With the left
-// button down, 0x490aa0 does not find it to bring it to the front (*inferred*).
-[[nodiscard]] bool PassesTheGuildWindowGate(const Ui::OldWindowBase& base, Ui::GameUiState& ui, std::int32_t mouseX,
-                                            std::int32_t mouseY);
 
 // 0x651840: the mouse over 0xbe × 0x1b1 turns 0x775857c on; the click on the close button (0x18 × 0x18 at (0x19,
 // 0x18b)) turns it off, leaves 0x77f3b10 at 0 and 0x6c8dcc at 6, plays 0x19 and closes the window (0x6522f0). With the

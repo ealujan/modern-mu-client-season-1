@@ -1,7 +1,10 @@
 #pragma once
 
 #include "GameApi.h"
+#include "Ui/OldWindowBase.h"
 #include "Ui/OldWindows.h"
+
+#include <cstdint>
 
 namespace Client::Kernel
 {
@@ -10,6 +13,8 @@ struct WorldRuntime;
 
 namespace Client::Ui
 {
+struct GameUiState;
+
 // 0x6578e0: a text field has the focus (the chat 0x6c8e68, 0x77f3b68, the panels' dialog's) or the game window does
 // not have it (GetFocus() other than [0x5763544]). MuRet has the chat's (milestone 3), the guild sign-up's (0x77f3b68,
 // CL9 milestone 8) and, with the Windows focus, the old windows' EDIT (CL9 milestone 9) and the dialogs' two: that of
@@ -21,4 +26,10 @@ namespace Client::Ui
 // The old windows' globals over the game's: the mouse's, the UI's, the keyboard focus (the chat input's) and the last
 // sound.
 [[nodiscard]] GAME_API OldWindowGlobals OldWindowGlobalsOf(Kernel::WorldRuntime& runtime);
+
+// 0x45aa80(0) on a registry window, without a parent and outside the manager (the two guild ones, like the chat log):
+// with the mouse over it and another one under the mouse or grabbing it, it does not take its step. With the left
+// button down, 0x490aa0 does not find it to bring it to the front (*inferred*).
+[[nodiscard]] bool PassesTheRegistryWindowGate(const OldWindowBase& base, GameUiState& ui, std::int32_t mouseX,
+                                               std::int32_t mouseY);
 } // namespace Client::Ui

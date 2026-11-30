@@ -14,7 +14,7 @@
 #include "Ui/GameHudContext.h"
 #include "Guild/GuildState.h"
 #include "ChaosMix/JewelBundleList.h"
-#include "Npc/NpcWindowState.h"
+#include "ChaosMix/ChaosMixState.h"
 #include "Social/SocialState.h"
 #include "Kernel/WorldRuntime.h"
 #include "Kernel/WorldState.h"
@@ -1466,8 +1466,8 @@ TEST(GameDialogDrawingTest, TheMixTitleGoesBeforeTheRows)
                 Client::Kernel::WorldRuntime& runtime = tested->world.Runtime();
                 OpenYesNo(runtime, id);
                 runtime.social.trade.warningKind = 2;
-                runtime.npcWindows.mixKind = expected.kind;
-                runtime.npcWindows.mixCapeKind = expected.cape;
+                runtime.chaosMix.mixKind = expected.kind;
+                runtime.chaosMix.mixCapeKind = expected.cape;
                 SetRows(runtime.dialogBox, {"mezclar", "seguro"});
                 const std::uint32_t before = tested->random.State();
 
@@ -1505,8 +1505,8 @@ TEST(GameDialogDrawingTest, TheMixTitleCutsWhatTheOriginalCannotWrite)
         Client::Kernel::WorldRuntime& runtime = tested->world.Runtime();
         OpenYesNo(runtime, 0x98);
         runtime.social.trade.warningKind = 2;
-        runtime.npcWindows.mixKind = kind;
-        runtime.npcWindows.mixCapeKind = cape;
+        runtime.chaosMix.mixKind = kind;
+        runtime.chaosMix.mixCapeKind = cape;
         SetRows(runtime.dialogBox, {"mezclar"});
         const auto drawn = tested->Draw();
         ASSERT_FALSE(drawn.HasValue());
@@ -1848,7 +1848,7 @@ TEST(GameDialogDrawingTest, TheJewelChoiceMarksTheChosenKindAndItsBundles)
         auto tested = std::make_unique<DrawingDialogs>(map);
         tested->texts = JewelTexts();
         tested->world.Runtime().dialogs.current = 0xa2;
-        tested->world.Runtime().npcWindows.jewels.kind = 0;
+        tested->world.Runtime().chaosMix.jewels.kind = 0;
         tested->mouse = {405, 210};
         ASSERT_TRUE(tested->Draw().HasValue());
         std::vector<DrawnQuad> quads = QuadsOf(tested->sprites);
@@ -1956,10 +1956,10 @@ TEST(GameDialogDrawingTest, TheJewelUnmixWithAKindDrawsTheListAndItsButtons)
         tested->texts = JewelTexts();
         auto& runtime = tested->world.Runtime();
         runtime.dialogs.current = 0xa4;
-        runtime.npcWindows.jewels.kind = 1;
+        runtime.chaosMix.jewels.kind = 1;
         for (const std::size_t cell : {3u, 9u, 63u})
             tested->world.Inventory().cells[cell].id = 0xffff;
-        Client::Npc::JewelBundleList& list = runtime.npcWindows.jewels.bundles;
+        Client::ChaosMix::JewelBundleList& list = runtime.chaosMix.jewels.bundles;
         Client::ChaosMix::AddTheBundle(list, 8, 0);
         Client::ChaosMix::AddTheBundle(list, 5, 2);
         list.selection = 1;
@@ -2018,7 +2018,7 @@ TEST(GameDialogDrawingTest, TheJewelUnmixOkIsGreyWithoutAChoice)
         tested->texts = JewelTexts();
         auto& runtime = tested->world.Runtime();
         runtime.dialogs.current = 0xa4;
-        runtime.npcWindows.jewels.kind = 0;
+        runtime.chaosMix.jewels.kind = 0;
         ASSERT_TRUE(tested->Draw().HasValue());
         const std::vector<DrawnQuad> quads = QuadsOf(tested->sprites);
         ASSERT_EQ(quads.size(), 21u);
@@ -2058,7 +2058,7 @@ TEST(GameDialogDrawingTest, TheJewelWaitAndResultDrawTheirTexts)
             auto result = std::make_unique<DrawingDialogs>(map);
             result->texts = JewelTexts();
             result->world.Runtime().dialogs.current = 0xa6;
-            result->world.Runtime().npcWindows.jewels.mode = mode;
+            result->world.Runtime().chaosMix.jewels.mode = mode;
             result->mouse = mode == 0 ? Client::Ui::Point{352, 195} : Client::Ui::Point{353, 195};
             ASSERT_TRUE(result->Draw().HasValue());
             const std::vector<DrawnQuad> quads = QuadsOf(result->sprites);

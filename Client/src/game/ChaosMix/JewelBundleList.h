@@ -2,7 +2,7 @@
 
 #include "Core/Expected.h"
 #include "GameApi.h"
-#include "Npc/NpcWindowState.h"
+#include "ChaosMix/ChaosMixState.h"
 
 #include <cstdint>
 #include <optional>
@@ -24,23 +24,23 @@ namespace Client::ChaosMix
 
 // 0x402a10 → 0x482f80, vtable + 0x2c: empties the rows, sets their flags to 0 (+0x48, 0x483610, over none), the chosen
 // one to 0 (+0x58) and the first visible one to 0.
-GAME_API void ClearTheBundles(Npc::JewelBundleList& list);
+GAME_API void ClearTheBundles(ChaosMix::JewelBundleList& list);
 
 // 0x46e940, vtable + 0x94 (from 0x402a20): appends {0, cell, level} if the cell is in [0, 0x40] and not there yet; the
 // level rejects nothing (07 Q-C954). Then the chosen one at 0, the first visible one shifted so the last row is in
 // view, and the rows sorted by cell (0x46e4c0 with 0x46e4a0).
-GAME_API void AddTheBundle(Npc::JewelBundleList& list, std::int32_t cell, std::uint8_t level);
+GAME_API void AddTheBundle(ChaosMix::JewelBundleList& list, std::int32_t cell, std::uint8_t level);
 
 // 0x483aa0, vtable + 0x64: the chosen row, or none (the deque's end) without rows or without a chosen one. Without
 // rows, sets the chosen one to 0.
-[[nodiscard]] GAME_API std::optional<Npc::JewelBundleList::Row> ChosenBundle(Npc::JewelBundleList& list);
+[[nodiscard]] GAME_API std::optional<ChaosMix::JewelBundleList::Row> ChosenBundle(ChaosMix::JewelBundleList& list);
 
 struct BundleListStep
 {
     // 0x46f297: the left double click's row that passes the checks of 0x46f27e..0x46f290, for 0x402a90(cell, level).
     // The original does it in the middle of the loop over the rows; the rest of the loop reads nothing 0x402a90 writes
     // (the dialog, the mix and the message area), so the caller asks for it on return.
-    std::optional<Npc::JewelBundleList::Row> asked{};
+    std::optional<ChaosMix::JewelBundleList::Row> asked{};
 };
 
 // 0x402af0: 0x5762eb4 at the list's id, its step (0x45aa80(0): the queue with vtable + 0x28, 0x4834a0, the mouse over

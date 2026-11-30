@@ -29,7 +29,7 @@
 #include "Protocol/Outgoing.h"
 #include "Protocol/Items/Inventory.h"
 #include "Kernel/CameraTour.h"
-#include "Npc/NpcWindowState.h"
+#include "Kernel/NpcGrids.h"
 #include "Ui/PanelRegistry.h"
 #include "Audio/SoundId.h"
 #include "Ui/GameUiState.h"
@@ -456,8 +456,8 @@ TEST(GameMovementTest, AWalkWithAnNpcWindowOpenClosesItAfterTheD3)
             runtime.mouse.updateTime = 6;
             runtime.panels.*window.open = 1;
             runtime.panels.inventory = 1;
-            runtime.npcWindows.grid[5].id = 0x0c01;
-            runtime.npcWindows.grid[5].occupied = 1;
+            runtime.npcGrids.grid[5].id = 0x0c01;
+            runtime.npcGrids.grid[5].occupied = 1;
             std::vector<std::vector<std::byte>> sent;
             auto context = tested->Context();
             context.input.leftPressed = true;
@@ -486,8 +486,8 @@ TEST(GameMovementTest, AWalkWithAnNpcWindowOpenClosesItAfterTheD3)
             EXPECT_EQ(runtime.panels.inventory, 0);
             if (window.open != &PanelState::chaosBox)
             {
-                EXPECT_EQ(runtime.npcWindows.grid[5].id, 0xffff);
-                EXPECT_EQ(runtime.npcWindows.grid[5].occupied, 0u);
+                EXPECT_EQ(runtime.npcGrids.grid[5].id, 0xffff);
+                EXPECT_EQ(runtime.npcGrids.grid[5].occupied, 0u);
             }
         }
     }

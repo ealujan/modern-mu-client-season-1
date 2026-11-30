@@ -2,7 +2,8 @@
 
 #include "Crt/CrtRandom.h"
 #include "Models/LogicalAccess.h"
-#include "Npc/NpcWindowState.h"
+#include "Kernel/NpcGrids.h"
+#include "ChaosMix/ChaosMixState.h"
 #include "Kernel/OwnCharacterRecord.h"
 #include "Kernel/WorldRuntime.h"
 #include "Kernel/WorldState.h"
@@ -16,7 +17,6 @@
 TEST(SelectionInventoryTest, TheNpcGridsClearOnlyTheirTypeAndOccupation)
 {
     auto world = std::make_unique<Client::Kernel::WorldState>();
-    auto& npc = world->Runtime().npcWindows;
     const auto prepare = [](std::span<Client::Kernel::ItemState> cells)
     {
         for (auto& cell : cells)
@@ -26,14 +26,14 @@ TEST(SelectionInventoryTest, TheNpcGridsClearOnlyTheirTypeAndOccupation)
             cell.scalar1Low = 0x1234;
         }
     };
-    prepare(npc.grid);
-    prepare(npc.chaosBox);
-    prepare(npc.trainerBox);
-    npc.jewels.mode = 1;
-    npc.jewels.kind = 0;
-    npc.jewels.count = 10;
-    npc.field6e5798 = 1;
-    npc.jewels.bundles.rows.push_back({1, 9, 2});
+    prepare(world->Runtime().npcGrids.grid);
+    prepare(world->Runtime().npcGrids.chaosBox);
+    prepare(world->Runtime().npcGrids.trainerBox);
+    world->Runtime().chaosMix.jewels.mode = 1;
+    world->Runtime().chaosMix.jewels.kind = 0;
+    world->Runtime().chaosMix.jewels.count = 10;
+    world->Runtime().chaosMix.field6e5798 = 1;
+    world->Runtime().chaosMix.jewels.bundles.rows.push_back({1, 9, 2});
     Client::Crt::CrtRandom random(42);
     auto expected = random;
     expected.Discard(Client::Models::OwnRecordCloseRandoms);
@@ -47,14 +47,14 @@ TEST(SelectionInventoryTest, TheNpcGridsClearOnlyTheirTypeAndOccupation)
             EXPECT_EQ(cell.scalar1Low, 0x1234u);
         }
     };
-    check(npc.grid);
-    check(npc.chaosBox);
-    check(npc.trainerBox);
-    EXPECT_EQ(npc.jewels.mode, 0);
-    EXPECT_EQ(npc.jewels.kind, 0xff);
-    EXPECT_EQ(npc.jewels.count, 0xff);
-    EXPECT_EQ(npc.field6e5798, 0);
-    ASSERT_EQ(npc.jewels.bundles.rows.size(), 1u);
-    EXPECT_EQ(npc.jewels.bundles.rows[0].cell, 9);
+    check(world->Runtime().npcGrids.grid);
+    check(world->Runtime().npcGrids.chaosBox);
+    check(world->Runtime().npcGrids.trainerBox);
+    EXPECT_EQ(world->Runtime().chaosMix.jewels.mode, 0);
+    EXPECT_EQ(world->Runtime().chaosMix.jewels.kind, 0xff);
+    EXPECT_EQ(world->Runtime().chaosMix.jewels.count, 0xff);
+    EXPECT_EQ(world->Runtime().chaosMix.field6e5798, 0);
+    ASSERT_EQ(world->Runtime().chaosMix.jewels.bundles.rows.size(), 1u);
+    EXPECT_EQ(world->Runtime().chaosMix.jewels.bundles.rows[0].cell, 9);
     EXPECT_EQ(random.State(), expected.State());
 }

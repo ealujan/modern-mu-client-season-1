@@ -108,7 +108,7 @@ Ui::PanelContext ContextOf(Kernel::WorldState& world, Crt::CrtRandom& random, Ga
 GamePanels::GamePanels(Kernel::WorldState& world, Crt::CrtRandom& random, GamePanelTables tables)
     : m_context(ContextOf(world, random, tables)), m_registry(world.Runtime().panels, m_context)
 {
-    CastleSiege::LendTheCastleLifecycleTo(m_context, world, random, {});
+    CastleSiege::LendTheCastleLifecycleTo(m_context, world, random, {}, &Guild::AnswerThePanelDialog);
 }
 
 void GamePanels::LendTheSiegeControls(Kernel::WorldState& world, std::function<void(Protocol::Outgoing)> send)
@@ -157,7 +157,8 @@ void GamePanels::LendTheCastleRequests(Kernel::WorldState& world, std::function<
                                        CastleSiege::CastleWindowServices services)
 {
     // The local Senior-busy notice needs the services even with no send available.
-    CastleSiege::LendTheCastleLifecycleTo(m_context, world, m_context.random, send, services);
+    CastleSiege::LendTheCastleLifecycleTo(m_context, world, m_context.random, send, &Guild::AnswerThePanelDialog,
+                                          services);
     if (!send)
         return;
     m_context.castleRegistrationOpened = [&world, send]() -> Core::Expected<void, std::string>
@@ -187,7 +188,7 @@ void GamePanels::LendTheCastleRequests(Kernel::WorldState& world, std::function<
 
 void GamePanels::LendTheCastleWindowSteps(const Ui::GameUiContext& context)
 {
-    CastleSiege::LendTheCastleWindowStepsTo(m_context, context);
+    CastleSiege::LendTheCastleWindowStepsTo(m_context, context, &Guild::AnswerThePanelDialog);
 }
 
 void GamePanels::LendTheNpcWindows(Kernel::WorldState& world, Crt::CrtRandom& random, Items::InventoryServices services,

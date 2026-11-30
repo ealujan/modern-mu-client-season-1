@@ -12,8 +12,7 @@
 #include "Items/HudItems.h"
 #include "Items/InventoryMoves.h"
 #include "Items/ItemPrice.h"
-#include "Npc/NpcWindowState.h"
-#include "Npc/NpcWindows.h"
+#include "Kernel/NpcGrids.h"
 #include "Kernel/MouseState.h"
 #include "Kernel/OwnCharacterRecord.h"
 #include "Kernel/WorldRuntime.h"
@@ -140,8 +139,7 @@ std::optional<std::size_t> PressedButton(const Ui::GameUiContext& context, std::
     return std::nullopt;
 }
 
-Core::Expected<void, std::string> Send(const Npc::NpcWindowSender& send, Protocol::Outgoing packet,
-                                       std::string_view what)
+Core::Expected<void, std::string> Send(const TrainerSender& send, Protocol::Outgoing packet, std::string_view what)
 {
     if (!send)
         return Core::Unexpected(std::format("{} sin la sesión", what));
@@ -190,17 +188,17 @@ void OpenTheTrainer(Kernel::WorldState& world, std::int32_t mode)
 {
     Kernel::WorldRuntime& runtime = world.Runtime();
     runtime.panels.delegated.trainer = mode;
-    runtime.npcWindows.trainerBox = Npc::EmptyTrainerBox();
+    runtime.npcGrids.trainerBox = Kernel::EmptyTrainerBox();
 }
 
 bool TrainerBoxHasItems(const Kernel::WorldState& world)
 {
-    return std::ranges::any_of(world.Runtime().npcWindows.trainerBox,
+    return std::ranges::any_of(world.Runtime().npcGrids.trainerBox,
                                [](const Kernel::ItemState& cell) { return cell.id != EmptyCell; });
 }
 
 Core::Expected<bool, std::string> CloseTheTrainer(Kernel::WorldState& world, const Items::InventoryServices* services,
-                                                  const Npc::NpcWindowSender& send)
+                                                  const TrainerSender& send)
 {
     if (TrainerBoxHasItems(world))
     {
@@ -224,16 +222,15 @@ std::uint32_t TrainerMixPrice(std::uint8_t kind)
 void ScanTheTrainerBox(Kernel::WorldState& world, Crt::CrtRandom& random)
 {
     Kernel::WorldRuntime& runtime = world.Runtime();
-    Npc::NpcWindowState& npc = runtime.npcWindows;
     runtime.panels.delegated.field724584 = 0;
-    npc.trainerZenShort = 0;
+    runtime.panels.delegated.trainerZenShort = 0;
     std::int32_t bless = 0;
     std::int32_t soul = 0;
     std::int32_t creation = 0;
     std::int32_t chaos = 0;
     std::int32_t horse = 0;
     std::int32_t raven = 0;
-    for (const Kernel::ItemState& cell : npc.trainerBox)
+    for (const Kernel::ItemState& cell : runtime.npcGrids.trainerBox)
     {
         if (cell.id == EmptyCell || cell.occupied == 0)
             continue;
@@ -266,7 +263,7 @@ void ScanTheTrainerBox(Kernel::WorldState& world, Crt::CrtRandom& random)
     // 0x44af07..0x44b185: the own record opened to read the zen.
     const Models::LogicalAccess own(runtime.ownRecordDepth, random, Models::OwnRecordCloseRandoms);
     if (world.OwnCharacter().zen < MixPrices[kind])
-        npc.trainerZenShort = 1;
+        runtime.panels.delegated.trainerZenShort = 1;
 }
 
 void ForgetThePetTooltipQuery(Kernel::WorldState& world)

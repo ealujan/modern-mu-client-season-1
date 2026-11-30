@@ -28,7 +28,7 @@
 #include "Tooltips/GameTooltips.h"
 #include "FrontEnd/LoginModels.h"
 #include "Monsters/NpcNames.h"
-#include "Npc/NpcWindowState.h"
+#include "Kernel/NpcGrids.h"
 #include "Kernel/OwnCharacterRecord.h"
 #include "Kernel/OwnInventory.h"
 #include "Items/OwnItemPlacement.h"
@@ -644,7 +644,7 @@ protected:
     // The item in cell 0 of the shop's empty grid, as the 31 leaves it.
     Client::Core::Expected<ItemState, std::string> Placed(const ShopItem& entry)
     {
-        auto& grid = m_world.Runtime().npcWindows.grid;
+        auto& grid = m_world.Runtime().npcGrids.grid;
         for (ItemState& cell : grid)
         {
             cell.id = Client::Kernel::EmptyOwnItemId;

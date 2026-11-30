@@ -9,10 +9,10 @@
 #include "CastleSiege/CastleBattleActors.h"
 #include "CastleSiege/CastleSiegeMap.h"
 #include "CastleSiege/CastleWeaponEffects.h"
+#include "CastleSiege/CastleWindowSupport.h"
 #include "CastleSiege/CastleWindows.h"
 #include "Chat/GameMessages.h"
 #include "Ui/GamePanels.h"
-#include "Guild/GuildPanels.h"
 #include "CastleSiege/SiegeBattleUi.h"
 #include "Kernel/WorldRuntime.h"
 #include "Kernel/WorldState.h"
@@ -60,10 +60,7 @@ Core::Expected<std::string, std::string> Formatted(const CastleReceiveContext& c
 
 Core::Expected<void, std::string> CancelPopup(const CastleReceiveContext& context)
 {
-    return Ui::CancelThePanelDialog(context.world.Runtime().panels.delegated.panelDialog,
-                                    [&context](Ui::PanelDialogOwner owner, std::uint32_t reason) {
-                                        return Guild::AnswerThePanelDialog(context.world, context.send, owner, reason);
-                                    });
+    return CastleUi::CancelPopup(context.world, context.send, context.answerThePanelDialog);
 }
 
 Core::Expected<void, std::string> Popup(const CastleReceiveContext& context, std::span<const std::string> lines,
@@ -74,9 +71,11 @@ Core::Expected<void, std::string> Popup(const CastleReceiveContext& context, std
     runtime.panels.delegated.panelDialog.timerMs = duration;
     if (context.measure == nullptr)
         return Core::Unexpected(std::string("0x6600d0: falta el medidor del diálogo de la batalla"));
-    auto opened = Guild::PopUpThePanelDialog(
-        runtime, {.lines = lines, .flags = Ui::PanelDialogTimed, .owner = owner, .placed = placed}, *context.measure,
-        context.screen, context.tick);
+    Chat::ChatMessages messages(runtime, *context.measure, [screen = context.screen] { return screen; });
+    auto opened =
+        Ui::PopUpThePanelDialog(runtime.panels.delegated.panelDialog,
+                                {.lines = lines, .flags = Ui::PanelDialogTimed, .owner = owner, .placed = placed},
+                                *context.measure, runtime.hud.dcFont, messages, context.tick);
     if (!opened.HasValue())
         return Core::Unexpected(std::move(opened).Error());
     return {};

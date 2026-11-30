@@ -20,7 +20,8 @@
 #include "Actors/ActorCharacterSet.h"
 #include "Chat/GameMessages.h"
 #include "Pets/HelperTable.h"
-#include "Npc/NpcWindowState.h"
+#include "Kernel/NpcGrids.h"
+#include "Kernel/WarehouseLock.h"
 #include "Kernel/OwnCharacterRecord.h"
 #include "Kernel/OwnInventory.h"
 #include "Items/OwnItemPlacement.h"
@@ -521,13 +522,13 @@ bool IsLevelThreeWizardsRing(const ItemState& item)
 
 // The 8-column grids other than the inventory: the shop's and the warehouse's (0x78a7070), the chaos box (0x7d2d380)
 // or the trainer's (0x723c80).
-std::span<ItemState> OtherGridCells(Npc::NpcWindowState& npc, Kernel::CursorGrid grid)
+std::span<ItemState> OtherGridCells(Kernel::NpcGrids& grids, Kernel::CursorGrid grid)
 {
     if (grid == Kernel::CursorGrid::ChaosBox)
-        return npc.chaosBox;
+        return grids.chaosBox;
     if (grid == Kernel::CursorGrid::TrainerBox)
-        return npc.trainerBox;
-    return npc.grid;
+        return grids.trainerBox;
+    return grids.grid;
 }
 
 // 0x5be1a1..0x5be258, 0x5be3f6..0x5be4af and 0x5beb16..0x5bebd7: the source's column (origin % 8) and row (origin /
@@ -1152,7 +1153,7 @@ Core::Expected<void, std::string> ReturnTheCursorItem(const InventoryMoveContext
         case Kernel::CursorGrid::NpcGrid:
         case Kernel::CursorGrid::ChaosBox:
         case Kernel::CursorGrid::TrainerBox:
-            return ReturnToAGrid(OtherGridCells(runtime.npcWindows, runtime.cursorGrid), runtime.slot78a6758,
+            return ReturnToAGrid(OtherGridCells(runtime.npcGrids, runtime.cursorGrid), runtime.slot78a6758,
                                  runtime.cursorItem, footprint.Value(), "0x5be150 (0x5be2d9)");
         default:
             return ReturnToTheSlot(context, footprint.Value());
@@ -1200,7 +1201,7 @@ Core::Expected<void, std::string> SendTheCursorItemBetween(const InventoryMoveCo
     return context.services.sendItemMove(move);
 }
 
-void ShuffleTheKeypad(Crt::CrtRandom& random, std::array<std::uint16_t, Npc::WarehouseKeyCount>& keys)
+void ShuffleTheKeypad(Crt::CrtRandom& random, std::array<std::uint16_t, Kernel::WarehouseKeyCount>& keys)
 {
     for (std::size_t key = 0; key < keys.size(); ++key)
         keys[key] = static_cast<std::uint16_t>(key);
@@ -1234,7 +1235,7 @@ Core::Expected<void, std::string> PickUpFromOtherGrid(const InventoryMoveContext
                                                       std::size_t cell)
 {
     Kernel::WorldRuntime& runtime = context.world.Runtime();
-    const std::span<ItemState> cells = OtherGridCells(runtime.npcWindows, grid);
+    const std::span<ItemState> cells = OtherGridCells(runtime.npcGrids, grid);
     runtime.mouse.pendingClick = false;
     const ItemState& hovered = cells[cell];
     const std::int32_t topLeft = hovered.gridRow * Columns + hovered.gridColumn;
@@ -1447,16 +1448,16 @@ Core::Expected<void, std::string> DropFromOtherGridOnTheEquipment(const Inventor
     {
     case Kernel::CursorGrid::NpcGrid:
     {
-        Npc::NpcWindowState& npc = runtime.npcWindows;
-        if (npc.warehouseLocked != 0 && npc.field78abb1c == 0)
+        Kernel::WarehouseLock& lock = runtime.warehouseLock;
+        if (lock.locked != 0 && lock.field78abb1c == 0)
         {
-            npc.pendingMove = Npc::PendingWarehouseMove{.slot = WarehouseMoveGrid,
-                                                        .second = runtime.slot78a6758,
-                                                        .third = InventoryMoveGrid,
-                                                        .fourth = runtime.itemMoveTarget};
-            ShuffleTheKeypad(context.random, npc.keypad);
+            lock.pendingMove = Kernel::PendingWarehouseMove{.slot = WarehouseMoveGrid,
+                                                            .second = runtime.slot78a6758,
+                                                            .third = InventoryMoveGrid,
+                                                            .fourth = runtime.itemMoveTarget};
+            ShuffleTheKeypad(context.random, lock.keypad);
             runtime.ui.field78abb20 = 1;
-            npc.typedNumber = {};
+            lock.typedNumber = {};
             return {};
         }
         return SendTheCursorItemBetween(context, WarehouseMoveGrid, source, InventoryMoveGrid, target);
@@ -1707,14 +1708,14 @@ Core::Expected<bool, std::string> DropOnTheInventoryGrid(const InventoryMoveCont
     {
         // 0x5cb386..0x5cb455: with the warehouse lock (0x6c932f) and without 0x78abb1c, the move waits for the password
         // (2, [0x78a6758], 0 and the target), the keypad is shuffled, 0x78abb20 at 1 and what was typed at 0.
-        Npc::NpcWindowState& npc = runtime.npcWindows;
-        if (npc.warehouseLocked != 0 && npc.field78abb1c == 0)
+        Kernel::WarehouseLock& lock = runtime.warehouseLock;
+        if (lock.locked != 0 && lock.field78abb1c == 0)
         {
-            npc.pendingMove = Npc::PendingWarehouseMove{
+            lock.pendingMove = Kernel::PendingWarehouseMove{
                 .slot = WarehouseMoveGrid, .second = runtime.slot78a6758, .third = InventoryMoveGrid, .fourth = target};
-            ShuffleTheKeypad(context.random, npc.keypad);
+            ShuffleTheKeypad(context.random, lock.keypad);
             runtime.ui.field78abb20 = 1;
-            npc.typedNumber = {};
+            lock.typedNumber = {};
             return true;
         }
         // 0x5cb45a..0x5cc2ca: the 24 from the warehouse to the inventory.
@@ -1785,13 +1786,13 @@ Core::Expected<bool, std::string> DropOnOtherGrid(const InventoryMoveContext& co
 {
     Kernel::WorldState& world = context.world;
     Kernel::WorldRuntime& runtime = world.Runtime();
-    Npc::NpcWindowState& npc = runtime.npcWindows;
+    Kernel::NpcGrids& grids = runtime.npcGrids;
     const bool chaosBox = drop.grid == Kernel::CursorGrid::ChaosBox;
     const bool trainerBox = drop.grid == Kernel::CursorGrid::TrainerBox;
-    const std::span<ItemState> cells = OtherGridCells(npc, drop.grid);
+    const std::span<ItemState> cells = OtherGridCells(grids, drop.grid);
     const std::int32_t rows = chaosBox || trainerBox
-                                  ? Npc::ChaosBoxRows
-                                  : static_cast<std::int32_t>(Npc::NpcGridCellCount) / Npc::NpcGridColumns;
+                                  ? Kernel::ChaosBoxRows
+                                  : static_cast<std::int32_t>(Kernel::NpcGridCellCount) / Kernel::NpcGridColumns;
     const std::uint8_t kind = chaosBox ? ChaosBoxMoveGrid : (trainerBox ? TrainerBoxMoveGrid : WarehouseMoveGrid);
     const ItemState& cursor = runtime.cursorItem;
     const auto footprint = ItemFootprintOf(context.services.items, cursor.id, "0x5ca250 (0x5ca295)");
@@ -1810,12 +1811,13 @@ Core::Expected<bool, std::string> DropOnOtherGrid(const InventoryMoveContext& co
     {
         // 0x5ca31d..0x5ca337: with the mix not at 0 and the Castle Siege list closed, [ebp − 0x2d] at 0 without
         // 0x5c9b40: it does not fit and the footprint stays marked (Q-C921).
-        if (npc.chaosMixState != 0 && runtime.panels.delegated.castleSiegeList == 0)
+        if (grids.chaosMixState != 0 && runtime.panels.delegated.castleSiegeList == 0)
             allowed = false;
     }
     else if (runtime.panels.delegated.trainer == TrainerWithBox && trainerBox)
         allowed = std::ranges::find(TrainerBoxItems, cursor.id) != TrainerBoxItems.end();
-    const bool fits = allowed && ItemFitsInTheGrid(cursor, cells, Npc::NpcGridColumns, rows, cell, footprint.Value());
+    const bool fits =
+        allowed && ItemFitsInTheGrid(cursor, cells, Kernel::NpcGridColumns, rows, cell, footprint.Value());
     // 0x5ca385..0x5ca453: the footprint marks inside the grid.
     const bool jewel = cursor.id == JewelOfBless || cursor.id == JewelOfSoul || cursor.id == JewelOfLife ||
                        cursor.id == JewelOfCreation;
@@ -1823,9 +1825,9 @@ Core::Expected<bool, std::string> DropOnOtherGrid(const InventoryMoveContext& co
     {
         for (std::int32_t column = cell.column; column < cell.column + footprint.Value().width; ++column)
         {
-            if (row >= rows || column >= Npc::NpcGridColumns)
+            if (row >= rows || column >= Kernel::NpcGridColumns)
                 continue;
-            ItemState& marked = cells[static_cast<std::size_t>(row * Npc::NpcGridColumns + column)];
+            ItemState& marked = cells[static_cast<std::size_t>(row * Kernel::NpcGridColumns + column)];
             marked.warning = fits ? FitsMark : (jewel ? JewelMark : RefusedMark);
         }
     }
@@ -1841,7 +1843,7 @@ Core::Expected<bool, std::string> DropOnOtherGrid(const InventoryMoveContext& co
         (cursor.id == UnmovedAtThirteen && (cursor.scalar1Low & LevelBits) == ThirteenBits))
         return true;
     // 0x5d1665..0x5d167c and 0x5d3342..0x5d3359: the target without the 12.
-    const std::int32_t target = cell.row * Npc::NpcGridColumns + cell.column;
+    const std::int32_t target = cell.row * Kernel::NpcGridColumns + cell.column;
     runtime.itemMoveTarget = target;
     const std::uint8_t source = runtime.cursorGrid == Kernel::CursorGrid::Inventory ? InventoryMoveGrid : kind;
     if (auto sent = SendTheCursorItemBetween(context, source, static_cast<std::uint8_t>(runtime.slot78a6758 & 0xff),
@@ -2095,21 +2097,21 @@ Core::Expected<void, std::string> PlaceTheMovedItem(const Protocol::Items::ItemM
         break;
     case 2:
         // 0x4d1cf6..0x4d1d0a: 0x5bc740(0x78a7070, 8, 15, slot, data, 0), the warehouse grid.
-        if (auto placed = PlaceMovedItemInOtherGrid(runtime.npcWindows.grid, Npc::NpcGridColumns, result.slot,
+        if (auto placed = PlaceMovedItemInOtherGrid(runtime.npcGrids.grid, Kernel::NpcGridColumns, result.slot,
                                                     result.item, resources, "0x4d1d0a, 0x5bc740(0x78a7070)");
             !placed.HasValue())
             return placed;
         break;
     case 3:
         // 0x4d1d20..0x4d1d34: 0x5bc740(0x7d2d380, 8, 4, slot, data, 0), the chaos box.
-        if (auto placed = PlaceMovedItemInOtherGrid(runtime.npcWindows.chaosBox, Npc::NpcGridColumns, result.slot,
+        if (auto placed = PlaceMovedItemInOtherGrid(runtime.npcGrids.chaosBox, Kernel::NpcGridColumns, result.slot,
                                                     result.item, resources, "0x4d1d34, 0x5bc740(0x7d2d380)");
             !placed.HasValue())
             return placed;
         break;
     case 5:
         // 0x4d1d4a..0x4d1d55: 0x44ad70(slot, data, 0), 0x5bc740(0x723c80, 8, 4, slot, data, 0), the trainer box.
-        if (auto placed = PlaceMovedItemInOtherGrid(runtime.npcWindows.trainerBox, Npc::NpcGridColumns, result.slot,
+        if (auto placed = PlaceMovedItemInOtherGrid(runtime.npcGrids.trainerBox, Kernel::NpcGridColumns, result.slot,
                                                     result.item, resources, "0x4d1d55, 0x5bc740(0x723c80)");
             !placed.HasValue())
             return placed;

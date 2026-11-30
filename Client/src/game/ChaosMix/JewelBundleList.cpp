@@ -13,7 +13,7 @@
 #include "Ui/GameHudContext.h"
 #include "Ui/GameUiContext.h"
 #include "Render/Frame/ITextDrawer.h"
-#include "Npc/NpcWindowState.h"
+#include "ChaosMix/ChaosMixState.h"
 #include "Kernel/WorldRuntime.h"
 #include "Kernel/WorldState.h"
 #include "Ui/ChatLogWindow.h"
@@ -114,13 +114,13 @@ float F32(std::int32_t value)
     return static_cast<float>(value);
 }
 
-std::int32_t Count(const Npc::JewelBundleList& list)
+std::int32_t Count(const ChaosMix::JewelBundleList& list)
 {
     return static_cast<std::int32_t>(list.rows.size());
 }
 
 // 0x4839c0, vtable + 0x58: chooses `row`, without going past the count.
-void Select(Npc::JewelBundleList& list, std::int32_t row)
+void Select(ChaosMix::JewelBundleList& list, std::int32_t row)
 {
     list.selection = row;
     if (Count(list) < list.selection)
@@ -128,7 +128,7 @@ void Select(Npc::JewelBundleList& list, std::int32_t row)
 }
 
 // 0x4839f0, vtable + 0x5c: with a chosen one, `step` higher, without going past the count. Without rows, none.
-void SelectNext(Npc::JewelBundleList& list, std::int32_t step)
+void SelectNext(ChaosMix::JewelBundleList& list, std::int32_t step)
 {
     if (list.rows.empty())
     {
@@ -143,7 +143,7 @@ void SelectNext(Npc::JewelBundleList& list, std::int32_t step)
 }
 
 // 0x483a50, vtable + 0x60: with a chosen one, `step` lower, down to 1. Without rows, none.
-void SelectPrevious(Npc::JewelBundleList& list, std::int32_t step)
+void SelectPrevious(ChaosMix::JewelBundleList& list, std::int32_t step)
 {
     if (list.rows.empty())
     {
@@ -159,7 +159,7 @@ void SelectPrevious(Npc::JewelBundleList& list, std::int32_t step)
 
 // 0x4833e0, vtable + 0x34: the first visible row moves down `rows` (up when negative), between 0 and the count minus
 // the visible ones. With fewer rows than the visible ones (unsigned), nothing.
-void Scroll(Npc::JewelBundleList& list, std::int32_t rows)
+void Scroll(ChaosMix::JewelBundleList& list, std::int32_t rows)
 {
     if (static_cast<std::uint32_t>(Count(list)) < static_cast<std::uint32_t>(list.shownRows))
         return;
@@ -174,20 +174,20 @@ void Scroll(Npc::JewelBundleList& list, std::int32_t rows)
 }
 
 // 0x46f2c0, vtable + 0x98: the y of row `row` from the first visible one, from bottom to top.
-std::int32_t RowY(const Npc::JewelBundleList& list, std::int32_t row)
+std::int32_t RowY(const ChaosMix::JewelBundleList& list, std::int32_t row)
 {
     const std::int32_t shown = list.shownRows < Count(list) ? list.shownRows : Count(list);
     return (shown - row) * RowHeight - list.height - RowsBottom + list.y;
 }
 
 // 0x46f1a0 and 0x46f020: a row's width, ftol(width − thumb width + 1).
-double RowWidth(const Npc::JewelBundleList& list)
+double RowWidth(const ChaosMix::JewelBundleList& list)
 {
     return static_cast<double>(list.width) - static_cast<double>(list.thumbWidth) + 1.0;
 }
 
 // 0x4834a0, vtable + 0x28: one message from the queue. 9 and 0xe never reach this list.
-void HandleTheMessage(Npc::JewelBundleList& list, std::int32_t message)
+void HandleTheMessage(ChaosMix::JewelBundleList& list, std::int32_t message)
 {
     // +0xbc is 1 (the constructor).
     if ((message != NextMessage && message != PreviousMessage) || list.rows.empty())
@@ -215,7 +215,7 @@ bool ReadTheKey(const Input::InputState& input, Key key)
 
 // 0x483bc0: a keyboard arrow down. At 0 it sends the message and starts the count, up to 5 it increments it and from
 // 6 it sends on every step.
-void RepeatTheKey(Npc::JewelBundleList& list, std::int32_t message)
+void RepeatTheKey(ChaosMix::JewelBundleList& list, std::int32_t message)
 {
     if (list.keyRepeat == 0)
     {
@@ -230,7 +230,7 @@ void RepeatTheKey(Npc::JewelBundleList& list, std::int32_t message)
 
 // 0x483bc0: an arrow or the track with the button held. At 0 it scrolls (the arrows, with the sound) and starts the
 // count, up to 15 it increments it (the list has no parent, +0x44 at 0) and from 16 it scrolls on every step.
-void Repeat(Npc::JewelBundleList& list, Kernel::WorldRuntime& runtime, std::int32_t& counter, std::int32_t rows,
+void Repeat(ChaosMix::JewelBundleList& list, Kernel::WorldRuntime& runtime, std::int32_t& counter, std::int32_t rows,
             bool sound)
 {
     if (counter == 0)
@@ -248,7 +248,7 @@ void Repeat(Npc::JewelBundleList& list, Kernel::WorldRuntime& runtime, std::int3
 
 // 0x483bc0 with the click over the list: the bar's arrows and, with more rows than visible (or as many), the thumb
 // and the track. The thumb is not grabbed: 0x402af0 left the mouse grabbed by the list (07 Q-C1151).
-void PressTheBar(const Ui::GameUiContext& context, Npc::JewelBundleList& list, Kernel::WorldRuntime& runtime)
+void PressTheBar(const Ui::GameUiContext& context, ChaosMix::JewelBundleList& list, Kernel::WorldRuntime& runtime)
 {
     const auto in = [&](std::int32_t x, std::int32_t y, std::int32_t width, std::int32_t height)
     { return Ui::MouseInRect(context.mouseX, context.mouseY, x, y, width, height, TopLeftRect); };
@@ -277,10 +277,10 @@ void PressTheBar(const Ui::GameUiContext& context, Npc::JewelBundleList& list, K
 // 0x4845d0 (vtable + 0x74) and 0x483bc0's row with 0x46f1a0 (vtable + 0x88), from the first visible one up to
 // `shownRows` rows or the end (0x5762ebc is always 0). The click chooses and flips +0; the left double click chooses
 // and returns the row for 0x402a90 if its level is not 0xff and its cell is in [1, 0x3f].
-std::optional<Npc::JewelBundleList::Row> HoverTheRows(const Ui::GameUiContext& context, Npc::JewelBundleList& list,
-                                                      bool& click, bool& rightReleased)
+std::optional<ChaosMix::JewelBundleList::Row>
+HoverTheRows(const Ui::GameUiContext& context, ChaosMix::JewelBundleList& list, bool& click, bool& rightReleased)
 {
-    std::optional<Npc::JewelBundleList::Row> asked{};
+    std::optional<ChaosMix::JewelBundleList::Row> asked{};
     const std::int32_t width = Truncate(RowWidth(list));
     auto at = static_cast<std::size_t>(list.scroll);
     for (std::int32_t row = 0; row < list.shownRows && at < list.rows.size(); ++row, ++at)
@@ -299,7 +299,7 @@ std::optional<Npc::JewelBundleList::Row> HoverTheRows(const Ui::GameUiContext& c
         {
             Select(list, list.scroll + 1 + row);
             // The chosen one has just landed on a row: 0x46f27e does not read the end.
-            const std::optional<Npc::JewelBundleList::Row> chosen = ChosenBundle(list);
+            const std::optional<ChaosMix::JewelBundleList::Row> chosen = ChosenBundle(list);
             if (chosen && chosen->level != 0xff && chosen->cell > 0 && chosen->cell < AskedCells)
                 asked = chosen;
             rightReleased = false;
@@ -342,7 +342,7 @@ void WhiteWithTexture(Render::SpriteBatch& sprites)
 
 // 0x46ebe0, vtable + 0x7c: the background, the bar (0x484490, which it saves for the step), the arrows (flipped while
 // clicked, 0x7d366d4) and the track with the thumb; with fewer rows than visible, the thumb fills the track.
-void DrawTheFrame(Render::SpriteBatch& sprites, Npc::JewelBundleList& list, bool click, Ui::Point mouse)
+void DrawTheFrame(Render::SpriteBatch& sprites, ChaosMix::JewelBundleList& list, bool click, Ui::Point mouse)
 {
     const auto in = [&](std::int32_t x, std::int32_t y)
     { return Ui::MouseInRect(mouse.x, mouse.y, x, y, ArrowSize, ArrowSize, TopLeftRect); };
@@ -395,8 +395,8 @@ void DrawTheFrame(Render::SpriteBatch& sprites, Npc::JewelBundleList& list, bool
 
 // 0x46f020, vtable + 0x80: row `row` from the first visible one, with the chosen one's veil, and its text with
 // 0x465950 in the DC's font. Leaves blending off (0x620980).
-Core::Expected<void, std::string> DrawTheRow(Ui::GameHudContext& context, const Npc::JewelBundleList& list,
-                                             std::int32_t row, const Npc::JewelBundleList::Row& entry,
+Core::Expected<void, std::string> DrawTheRow(Ui::GameHudContext& context, const ChaosMix::JewelBundleList& list,
+                                             std::int32_t row, const ChaosMix::JewelBundleList::Row& entry,
                                              std::uint8_t kind)
 {
     Render::SpriteBatch& sprites = context.sprites;
@@ -428,7 +428,7 @@ Core::Expected<void, std::string> DrawTheRow(Ui::GameHudContext& context, const 
 }
 } // namespace
 
-void ClearTheBundles(Npc::JewelBundleList& list)
+void ClearTheBundles(ChaosMix::JewelBundleList& list)
 {
     list.rows.clear();
     // 0x483610 (+0x48) with 0, over no row.
@@ -436,13 +436,13 @@ void ClearTheBundles(Npc::JewelBundleList& list)
     list.scroll = 0;
 }
 
-void AddTheBundle(Npc::JewelBundleList& list, std::int32_t cell, std::uint8_t level)
+void AddTheBundle(ChaosMix::JewelBundleList& list, std::int32_t cell, std::uint8_t level)
 {
     if (cell < 0 || cell > LastCell)
         return;
-    if (std::ranges::any_of(list.rows, [cell](const Npc::JewelBundleList::Row& row) { return row.cell == cell; }))
+    if (std::ranges::any_of(list.rows, [cell](const ChaosMix::JewelBundleList::Row& row) { return row.cell == cell; }))
         return;
-    list.rows.push_back(Npc::JewelBundleList::Row{.flag = 0, .cell = cell, .level = level});
+    list.rows.push_back(ChaosMix::JewelBundleList::Row{.flag = 0, .cell = cell, .level = level});
     // 0x4842b0 (+0x6c) clips to 150 rows (+0xfc): with the cells of [0, 0x40] unrepeated, it never goes past 65.
     Select(list, 0);
     if (list.shownRows < Count(list))
@@ -450,10 +450,10 @@ void AddTheBundle(Npc::JewelBundleList& list, std::int32_t cell, std::uint8_t le
     if (list.shownRows <= Count(list) && Count(list) - list.scroll < list.shownRows)
         list.scroll = Count(list) - list.shownRows;
     // 0x46e4c0: the STL sort with 0x46e4a0 (by cell, less); the cells do not repeat.
-    std::ranges::sort(list.rows, {}, &Npc::JewelBundleList::Row::cell);
+    std::ranges::sort(list.rows, {}, &ChaosMix::JewelBundleList::Row::cell);
 }
 
-std::optional<Npc::JewelBundleList::Row> ChosenBundle(Npc::JewelBundleList& list)
+std::optional<ChaosMix::JewelBundleList::Row> ChosenBundle(ChaosMix::JewelBundleList& list)
 {
     if (list.rows.empty())
     {
@@ -469,7 +469,7 @@ BundleListStep StepTheBundleList(const Ui::GameUiContext& context)
 {
     Kernel::WorldRuntime& runtime = context.world.Runtime();
     Ui::GameUiState& ui = runtime.ui;
-    Npc::JewelBundleList& list = runtime.npcWindows.jewels.bundles;
+    ChaosMix::JewelBundleList& list = runtime.chaosMix.jewels.bundles;
     bool& click = runtime.mouse.pendingClick;
     ui.capture = list.id;
     // 0x45aa8c..0x45aab1: the queue, in order. vtable + 0x24 (0x45abc0) only handles 8, and + 0x1c (0x403160) does
@@ -531,10 +531,10 @@ Core::Expected<void, std::string> DrawTheBundleList(Ui::GameHudContext& context,
 {
     Kernel::WorldRuntime& runtime = context.world.Runtime();
     // A MuRet intermediate draw writes neither the corner nor the bar the step reads: it draws a copy.
-    Npc::JewelBundleList projected{};
+    ChaosMix::JewelBundleList projected{};
     if (context.projecting)
-        projected = runtime.npcWindows.jewels.bundles;
-    Npc::JewelBundleList& list = context.projecting ? projected : runtime.npcWindows.jewels.bundles;
+        projected = runtime.chaosMix.jewels.bundles;
+    ChaosMix::JewelBundleList& list = context.projecting ? projected : runtime.chaosMix.jewels.bundles;
     // 0x45a9d0(x, y).
     list.x = x;
     list.y = y;
@@ -546,8 +546,7 @@ Core::Expected<void, std::string> DrawTheBundleList(Ui::GameHudContext& context,
     auto at = static_cast<std::size_t>(list.scroll);
     for (std::int32_t row = 0; row < list.shownRows && at < list.rows.size(); ++row, ++at)
     {
-        if (auto drawn = DrawTheRow(context, list, row, list.rows[at], runtime.npcWindows.jewels.kind);
-            !drawn.HasValue())
+        if (auto drawn = DrawTheRow(context, list, row, list.rows[at], runtime.chaosMix.jewels.kind); !drawn.HasValue())
             return drawn;
     }
     return {};

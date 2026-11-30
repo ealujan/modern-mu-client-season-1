@@ -4,7 +4,7 @@
 #include "Models/LogicalAccess.h"
 #include "Kernel/OwnCharacterRecord.h"
 #include "Kernel/OwnInventory.h"
-#include "Npc/NpcWindowState.h"
+#include "Kernel/NpcGrids.h"
 #include "ChaosMix/JewelMix.h"
 #include "Kernel/WorldRuntime.h"
 #include "Kernel/WorldState.h"
@@ -35,10 +35,10 @@ void ClearSelectionInventory(Kernel::WorldState& world, Crt::CrtRandom& random)
         Clear(world.OwnCharacter().equipment);
     }
     Clear(world.Inventory().cells);
-    Clear(world.Runtime().npcWindows.grid);
-    Clear(world.Runtime().npcWindows.chaosBox);
-    Clear(world.Runtime().npcWindows.trainerBox);
-    ChaosMix::ResetTheJewelMix(world.Runtime().npcWindows);
+    Clear(world.Runtime().npcGrids.grid);
+    Clear(world.Runtime().npcGrids.chaosBox);
+    Clear(world.Runtime().npcGrids.trainerBox);
+    ChaosMix::ResetTheJewelMix(world.Runtime().chaosMix);
     // 0x78ab0b8 does exist, but it is not one of the grids this function of the original empties.
 }
 } // namespace Client::FrontEnd

@@ -51,8 +51,8 @@ struct CastleWindowServices
 [[nodiscard]] bool CastleSeniorBusy(const Kernel::WorldState& world);
 [[nodiscard]] bool HeroCanCraftAtTheCastle(const Kernel::WorldState& world);
 void LendTheCastleLifecycleTo(Ui::PanelContext& panels, Kernel::WorldState& world, Crt::CrtRandom& random,
-                              const CastleSender& send, CastleWindowServices services = {});
-void LendTheCastleWindowStepsTo(Ui::PanelContext& panels, const Ui::GameUiContext& context);
+                              const CastleSender& send, PanelDialogAnswerer answer, CastleWindowServices services = {});
+void LendTheCastleWindowStepsTo(Ui::PanelContext& panels, const Ui::GameUiContext& context, PanelDialogAnswerer answer);
 // The same lending for callers that get no Castle packet and have no log of their own.
 void LendTheCastlePanelServices(Ui::GamePanels& panels, Kernel::WorldState& world, Crt::CrtRandom& random,
                                 const CastleSender& send, const Kernel::WorldEntryResources* entryResources,
@@ -61,8 +61,8 @@ GAME_API void LendTheCastlePanelServices(Ui::GamePanels& panels, const CastleRec
 // For the closes of entry, teleport, quests, trade and shops: it also keeps their specific transports.
 void LendTheCastlePanelServices(Ui::GamePanels& panels, const Kernel::WorldEntryResources& resources,
                                 const CastleSender& send = {});
-[[nodiscard]] GAME_API Core::Expected<void, std::string> StepTheCastleWindow(const Ui::GameUiContext& context,
-                                                                             Ui::PanelId id);
+[[nodiscard]] GAME_API Core::Expected<void, std::string>
+StepTheCastleWindow(const Ui::GameUiContext& context, Ui::PanelId id, PanelDialogAnswerer answer);
 [[nodiscard]] GAME_API Core::Expected<void, std::string> DrawTheCastleWindows(Ui::GameHudContext& context);
 [[nodiscard]] Core::Expected<bool, std::string> AnswerTheCastleWindowDialog(Kernel::WorldState& world,
                                                                             const CastleSender& send,

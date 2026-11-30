@@ -25,6 +25,8 @@
 #include "Kernel/ObjectCollapse.h"
 #include "Kernel/CastleSiegeFlags.h"
 #include "Kernel/CastleTaxes.h"
+#include "Kernel/NpcGrids.h"
+#include "Kernel/WarehouseLock.h"
 
 #include <glm/ext/vector_float3.hpp>
 
@@ -373,6 +375,11 @@ struct WorldRuntime : RuntimeModules
     CastleTaxes castleTaxes{};
     BattleScores battleScores{};
     GuildBattle guildBattle{};
+    // The NPC windows' grids (the shop's and the warehouse's, the chaos box and the trainer's box) and the chaos box's
+    // mix state, which the inventory's moves, the tooltips and the windows read.
+    NpcGrids npcGrids{};
+    // The warehouse's lock and the move waiting for its password.
+    WarehouseLock warehouseLock{};
 
     // DAT_07d3a101, the world loaded: at 0, the game step leaves at 0x636db5 and its drawing returns 0 at 0x6371a6,
     // without reading the counter. The selection's load of 54 (0x633f30, inside 0x633f20) and the game step with state

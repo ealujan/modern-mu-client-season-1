@@ -12,7 +12,7 @@
 #include "Render/Text/IGlyphRasterizer.h"
 #include "Tables/TextTable.h"
 #include "Hud/GameUi.h"
-#include "Npc/NpcWindowState.h"
+#include "ChaosMix/ChaosMixState.h"
 #include "Kernel/OwnInventory.h"
 #include "Kernel/WorldRuntime.h"
 #include "Kernel/WorldState.h"
@@ -133,9 +133,9 @@ public:
     {
         return world->Runtime();
     }
-    [[nodiscard]] Client::Npc::JewelMixState& Jewels()
+    [[nodiscard]] Client::ChaosMix::JewelMixState& Jewels()
     {
-        return world->Runtime().npcWindows.jewels;
+        return world->Runtime().chaosMix.jewels;
     }
 
     std::unique_ptr<WorldState> world = std::make_unique<WorldState>();
@@ -167,14 +167,14 @@ TEST(JewelMixDialogsTest, TheChaosMixModeButtonsLeaveTheModeAndClose)
         ASSERT_TRUE(tested.Click(MixButtonX, 240).HasValue());
         EXPECT_EQ(runtime.dialogs.current, 0x8e);
         ASSERT_TRUE(tested.Click(MixButtonX, 180 + 85).HasValue());
-        EXPECT_EQ(runtime.npcWindows.chaosMixMode, 1);
+        EXPECT_EQ(runtime.chaosMix.chaosMixMode, 1);
         EXPECT_EQ(runtime.dialogs.current, 0);
         EXPECT_TRUE(runtime.mouse.pendingClick);
         EXPECT_FALSE(runtime.lastSoundId.has_value());
         runtime.dialogs.current = 0x8e;
         runtime.dialogs.pending = 0x94;
         ASSERT_TRUE(tested.Click(395, 180).HasValue());
-        EXPECT_EQ(runtime.npcWindows.chaosMixMode, 0);
+        EXPECT_EQ(runtime.chaosMix.chaosMixMode, 0);
         EXPECT_EQ(runtime.dialogs.current, 0x94);
         EXPECT_EQ(runtime.dialogs.pending, 0);
         EXPECT_EQ(tested.random.State(), before.State()) << map;
@@ -208,7 +208,7 @@ TEST(JewelMixDialogsTest, TheMenuChoosesMixingOrUnmixingAndTheCloseSends31)
         runtime.dialogs.current = 0xa1;
         tested.Jewels().kind = 1;
         tested.Jewels().cell = 7;
-        runtime.npcWindows.field6e5798 = 1;
+        runtime.chaosMix.field6e5798 = 1;
         ASSERT_TRUE(tested.Click(MenuCloseX, MenuCloseY).HasValue());
         EXPECT_EQ(runtime.dialogs.current, 0);
         EXPECT_EQ(tested.Jewels().mode, 0);
@@ -216,7 +216,7 @@ TEST(JewelMixDialogsTest, TheMenuChoosesMixingOrUnmixingAndTheCloseSends31)
         EXPECT_EQ(tested.Jewels().count, 0xff);
         EXPECT_EQ(tested.Jewels().cell, -1);
         EXPECT_EQ(tested.Jewels().price, -1);
-        EXPECT_EQ(runtime.npcWindows.field6e5798, 0);
+        EXPECT_EQ(runtime.chaosMix.field6e5798, 0);
         ASSERT_EQ(tested.sent.size(), 1u);
         EXPECT_TRUE(SameBytes(tested.sent[0].packet.Bytes(), Bytes({0xc1, 0x03, 0x31})));
         EXPECT_EQ(tested.random.State(), before.State()) << map;
@@ -255,7 +255,7 @@ TEST(JewelMixDialogsTest, ChoosingTheSoulAndTwentyAsksAndTheYesSendsBc00)
         ASSERT_TRUE(tested.Click(YesX, AnswerY).HasValue());
         EXPECT_EQ(runtime.dialogs.current, 0xa5);
         EXPECT_EQ(runtime.social.trade.warningByte, 1);
-        EXPECT_EQ(runtime.npcWindows.field6e5798, 1);
+        EXPECT_EQ(runtime.chaosMix.field6e5798, 1);
         EXPECT_EQ(runtime.lastSoundId, Client::Audio::SoundId{0x19});
         ASSERT_EQ(tested.sent.size(), 1u);
         EXPECT_EQ(tested.sent[0].delivery, Client::Network::Delivery::Clear);
@@ -334,7 +334,7 @@ TEST(JewelMixDialogsTest, UnmixingSendsBc01WithTheSlotAndTheResultReturns)
         runtime.dialogs.current = 0xa6;
         ASSERT_TRUE(tested.Click(300, 180).HasValue());
         EXPECT_EQ(runtime.dialogs.current, 0xa4);
-        EXPECT_EQ(runtime.npcWindows.field6e5798, 0);
+        EXPECT_EQ(runtime.chaosMix.field6e5798, 0);
         EXPECT_EQ(jewels.kind, 0xff);
     }
 }

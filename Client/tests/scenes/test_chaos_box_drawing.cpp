@@ -11,7 +11,8 @@
 #include "Kernel/ActorState.h"
 #include "Ui/GameHudContext.h"
 #include "Ui/GamePanels.h"
-#include "Npc/NpcWindowState.h"
+#include "ChaosMix/ChaosMixState.h"
+#include "Kernel/NpcGrids.h"
 #include "Kernel/WorldRuntime.h"
 #include "Kernel/CastleTaxes.h"
 #include "Kernel/WorldState.h"
@@ -43,7 +44,6 @@ namespace
 using Client::Crt::CrtRandom;
 using Client::Kernel::ItemState;
 using Client::Kernel::WorldState;
-using Client::Npc::NpcWindowState;
 using Client::Render::SpriteBatch;
 using Client::Render::Text::FontKind;
 using Client::Tests::RecordedText;
@@ -120,7 +120,7 @@ protected:
     {
         m_sprites.Begin(Screen640);
         Runtime().panels.chaosBox = 1;
-        for (ItemState& cell : Npc().chaosBox)
+        for (ItemState& cell : Grids().chaosBox)
             cell = ItemState{.id = 0xffff};
     }
 
@@ -129,9 +129,14 @@ protected:
         return m_world->Runtime();
     }
 
-    NpcWindowState& Npc()
+    Client::Kernel::NpcGrids& Grids()
     {
-        return Runtime().npcWindows;
+        return Runtime().npcGrids;
+    }
+
+    Client::ChaosMix::ChaosMixState& Mix()
+    {
+        return Runtime().chaosMix;
     }
 
     Client::Core::Expected<void, std::string> Draw(std::int32_t x = 0, std::int32_t y = 0, bool leftDown = false)
@@ -204,11 +209,11 @@ TEST_F(ChaosBoxDrawingTest, TheUpgradeShowsItsNameRateAndTaxedPrice)
         Restart();
         Runtime().map = map;
         Runtime().ui.npcWindowX = 0;
-        Npc().chaosBox[0] = ItemState{.id = 0x0001, .occupied = 1};
-        Npc().chaosBox[8] = ItemState{.id = 0x0001};
-        Npc().mixKind = 3;
-        Npc().mixLuck = 1;
-        Npc().chaosMixMode = 0;
+        Grids().chaosBox[0] = ItemState{.id = 0x0001, .occupied = 1};
+        Grids().chaosBox[8] = ItemState{.id = 0x0001};
+        Mix().mixKind = 3;
+        Mix().mixLuck = 1;
+        Mix().chaosMixMode = 0;
         Runtime().castleTaxes.chaosBox = 3;
 
         const auto drawn = Draw();
@@ -217,7 +222,7 @@ TEST_F(ChaosBoxDrawingTest, TheUpgradeShowsItsNameRateAndTaxedPrice)
         EXPECT_EQ(m_random.State(), Seed);
         EXPECT_EQ(Runtime().ui.npcWindowX, Left);
         EXPECT_EQ(Runtime().ui.npcWindowY, 0);
-        EXPECT_EQ(Npc().mixPrice, 2'000'000u);
+        EXPECT_EQ(Mix().mixPrice, 2'000'000u);
         const std::vector<int> slots = SlotsOf(m_sprites);
         ASSERT_GE(slots.size(), 34u);
         EXPECT_EQ(slots[0], 0x104);
@@ -265,7 +270,7 @@ TEST_F(ChaosBoxDrawingTest, TheUpgradeShowsItsNameRateAndTaxedPrice)
 // the left is down, and help 591 in the normal font at (x, y − 13). Outside, nothing more.
 TEST_F(ChaosBoxDrawingTest, TheMixButtonPressesAndShowsItsHelp)
 {
-    Npc().mixKind = 0;
+    Mix().mixKind = 0;
     ASSERT_TRUE(Draw(ButtonX + 43, ButtonY + 31, true).HasValue());
     EXPECT_EQ(SlotsOf(m_sprites).back(), Marker);
     EXPECT_TRUE(CornerOf(m_sprites, 0x125).has_value());
@@ -299,8 +304,8 @@ TEST_F(ChaosBoxDrawingTest, TheMixButtonPressesAndShowsItsHelp)
 // 0x7d2dc9d appends "+ n%" in light blue to the same buffer.
 TEST_F(ChaosBoxDrawingTest, TheNameAndRateFollowTheKind)
 {
-    Npc().mixKind = 0;
-    Npc().chaosMixMode = 1;
+    Mix().mixKind = 0;
+    Mix().chaosMixMode = 1;
     ASSERT_TRUE(Draw().HasValue());
     EXPECT_EQ(m_text.texts[0].text, "Arma");
     std::vector<RecordedText> lines = Lines();
@@ -311,20 +316,20 @@ TEST_F(ChaosBoxDrawingTest, TheNameAndRateFollowTheKind)
     ExpectLine(lines[5], 0xf0, "ojo con mezcla", 0xff1432ffu);
     ExpectLine(lines[6], 0xff, "puede fallar", 0xff1432ffu);
     ExpectLine(lines[7], 0x10e, "o romperse", 0xff1432ffu);
-    EXPECT_EQ(Npc().mixPrice, 0u);
+    EXPECT_EQ(Mix().mixPrice, 0u);
 
     Restart();
-    Npc().mixKind = 0xb;
-    Npc().chaosMixMode = 0;
+    Mix().mixKind = 0xb;
+    Mix().chaosMixMode = 0;
     ASSERT_TRUE(Draw().HasValue());
     lines = Lines();
     ASSERT_EQ(lines.size(), 5u);
     ExpectLine(lines[0], 0x32, "alas", 0xff30ffffu);
 
     Restart();
-    Npc().mixKind = 2;
-    Npc().mixLevel = 2;
-    Npc().field7d2dc9d = 5;
+    Mix().mixKind = 2;
+    Mix().mixLevel = 2;
+    Mix().field7d2dc9d = 5;
     ASSERT_TRUE(Draw().HasValue());
     lines = Lines();
     ExpectLine(lines[0], 0x32, "boleto", 0xff30ffffu);
@@ -337,19 +342,19 @@ TEST_F(ChaosBoxDrawingTest, TheNameAndRateFollowTheKind)
 // and 611.
 TEST_F(ChaosBoxDrawingTest, TheBuiltNamesAndThePotionPrice)
 {
-    Npc().mixKind = 0x18;
-    Npc().mixWingRate = 40;
+    Mix().mixKind = 0x18;
+    Mix().mixWingRate = 40;
     ASSERT_TRUE(Draw().HasValue());
     EXPECT_EQ(Lines()[0].text, "capa");
     EXPECT_EQ(Lines()[1].text, "mezcla: 40%");
 
     Restart();
-    Npc().mixKind = 0x16;
+    Mix().mixKind = 0x16;
     ASSERT_TRUE(Draw().HasValue());
     EXPECT_EQ(Lines()[0].text, "+ 12 creativo");
 
     Restart();
-    Npc().mixKind = 0xf;
+    Mix().mixKind = 0xf;
     ASSERT_TRUE(Draw().HasValue());
     std::vector<RecordedText> lines = Lines();
     ASSERT_EQ(lines.size(), 6u);
@@ -358,18 +363,18 @@ TEST_F(ChaosBoxDrawingTest, TheBuiltNamesAndThePotionPrice)
     ExpectLine(lines[3], 0x5a, "pocion 100,000 (100,000)", 0xffffe6d2u);
 
     Restart();
-    Npc().mixKind = 0x1c;
-    Npc().mixCapeKind = 3;
+    Mix().mixKind = 0x1c;
+    Mix().mixCapeKind = 3;
     ASSERT_TRUE(Draw().HasValue());
     EXPECT_EQ(Lines()[0].text, "fenrir lobo crear");
 
     Restart();
-    Npc().mixKind = 0x19;
+    Mix().mixKind = 0x19;
     ASSERT_TRUE(Draw().HasValue());
     EXPECT_EQ(Lines()[0].text, "cuerno crear");
 
     Restart();
-    Npc().mixKind = 5;
+    Mix().mixKind = 5;
     ASSERT_TRUE(Draw().HasValue());
     lines = Lines();
     ASSERT_EQ(lines.size(), 7u);
@@ -381,14 +386,14 @@ TEST_F(ChaosBoxDrawingTest, TheBuiltNamesAndThePotionPrice)
 // (0x7d2dc80 at 2), the price at 0 and nothing but the window, the grid and the title. Closed, nothing.
 TEST_F(ChaosBoxDrawingTest, TheOtherModesAndTheRequestedMix)
 {
-    Npc().chaosMixMode = 2;
-    Npc().chaosMixState = 2;
-    Npc().mixPrice = 77;
+    Mix().chaosMixMode = 2;
+    Grids().chaosMixState = 2;
+    Mix().mixPrice = 77;
     ASSERT_TRUE(Draw().HasValue());
     ASSERT_EQ(m_text.texts.size(), 1u);
     EXPECT_EQ(m_text.texts[0].text, "Caos");
     EXPECT_EQ(m_text.texts[0].y, 0xc);
-    EXPECT_EQ(Npc().mixPrice, 0u);
+    EXPECT_EQ(Mix().mixPrice, 0u);
     EXPECT_EQ(SlotsOf(m_sprites).size(), 2u + 32u + 1u);
 
     Restart();
@@ -403,11 +408,11 @@ TEST_F(ChaosBoxDrawingTest, TheOtherModesAndTheRequestedMix)
 // keeps the title's address.
 TEST_F(ChaosBoxDrawingTest, TheNativeDataPastTheRatesStillDrawsItsQuote)
 {
-    Npc().mixKind = 2;
-    Npc().mixLevel = 8;
+    Mix().mixKind = 2;
+    Mix().mixLevel = 8;
     const auto past = Draw();
     ASSERT_TRUE(past.HasValue()) << past.Error();
-    EXPECT_EQ(Npc().mixPrice, 1'600'000u);
+    EXPECT_EQ(Mix().mixPrice, 1'600'000u);
     bool rateDrawn = false;
     for (const auto& text : m_text.texts)
         rateDrawn = rateDrawn || text.text == "mezcla: 723546917%";
@@ -426,13 +431,13 @@ TEST_F(ChaosBoxDrawingTest, HighInvitationsReadTheLiveGlowMapAndCollapseGlobals)
     Runtime().ui.glowDetail = 2;
     Runtime().map = 3;
     Runtime().objectCollapse = {.map = 18, .type = 77, .counter = 99, .delay = 1.25f};
-    Npc().mixKind = 2;
+    Mix().mixKind = 2;
     const std::array<std::string_view, 6> expected{"mezcla: 2%",  "mezcla: 3%",  "mezcla: 77%",
                                                    "mezcla: 18%", "mezcla: 99%", "mezcla: 1067450368%"};
     for (std::size_t index = 0; index < expected.size(); ++index)
     {
         Restart();
-        Npc().mixLevel = 11 + static_cast<std::int32_t>(index);
+        Mix().mixLevel = 11 + static_cast<std::int32_t>(index);
         const auto drawn = Draw();
         ASSERT_TRUE(drawn.HasValue()) << drawn.Error();
         ASSERT_GE(Lines().size(), 2u);

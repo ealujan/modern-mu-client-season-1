@@ -11,7 +11,7 @@
 #include "Render/Text/TextStyle.h"
 #include "Kernel/ActorState.h"
 #include "Ui/GameHudContext.h"
-#include "Npc/NpcWindowState.h"
+#include "Kernel/NpcGrids.h"
 #include "Kernel/OwnCharacterRecord.h"
 #include "Kernel/WorldRuntime.h"
 #include "Kernel/CastleTaxes.h"
@@ -317,7 +317,7 @@ TEST_F(PetTrainerDrawingTest, TheBoxWithoutAMixShowsTheEmptyName)
         SCOPED_TRACE(map);
         Restart();
         Runtime().map = map;
-        Runtime().npcWindows.trainerBox[1] = ItemState{.id = 0x1c0d, .occupied = 1};
+        Runtime().npcGrids.trainerBox[1] = ItemState{.id = 0x1c0d, .occupied = 1};
         Runtime().castleTaxes.chaosBox = 4;
         Runtime().panels.delegated.field724584 = 0;
         ASSERT_TRUE(Draw(3).HasValue());

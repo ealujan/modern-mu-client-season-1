@@ -3,14 +3,15 @@
 #include "Core/Expected.h"
 #include "GameApi.h"
 #include "Tables/ItemTable.h"
-#include "Npc/NpcWindows.h"
+#include "Protocol/Outgoing.h"
 
 #include <cstddef>
 #include <cstdint>
+#include <functional>
 #include <string>
 
 // The Dark Lord's pet trainer (CL9 milestone 6; 06 § HUD y ventanas, "El entrenador"): panel 0x8000, its mode
-// (0x724580, Ui::DelegatedPanels::trainer) and its box (0x723c80, NpcWindowState::trainerBox). 0x44b4e0's step
+// (0x724580, Ui::DelegatedPanels::trainer) and its box (0x723c80, Kernel::NpcGrids::trainerBox). 0x44b4e0's step
 // dispatches by mode: 1 the menu (0x44b540), 2 recovering the life of the dark horse (0x1a04, equipment slot 8) or the
 // raven (0x1a05, slot 1) with the 34 (0x44b910), and 3 the box, which mixes the spirit of one of the two with jewels
 // (0x44d010, with 0x44ae10). The drawing of the three modes is PetTrainer/PetTrainerDrawing.h.
@@ -41,6 +42,8 @@ struct InventoryServices;
 
 namespace Client::PetTrainer
 {
+// The NPC windows' wire (Npc::NpcWindowSender), which sends the trainer's packets in the clear.
+using TrainerSender = std::function<Core::Expected<void, std::string>(Protocol::Outgoing)>;
 
 // 0x724580
 inline constexpr std::int32_t TrainerMenuMode = 1;
@@ -57,7 +60,7 @@ void OpenTheTrainer(Kernel::WorldState& world, std::int32_t mode);
 // 0x724580 at 0 and the C1 03 31 in the clear through `send`, and true. Without `services` or its message, the
 // warning fails.
 [[nodiscard]] Core::Expected<bool, std::string>
-CloseTheTrainer(Kernel::WorldState& world, const Items::InventoryServices* services, const Npc::NpcWindowSender& send);
+CloseTheTrainer(Kernel::WorldState& world, const Items::InventoryServices* services, const TrainerSender& send);
 
 // 0x44ae10: 0x724584 and 0x724585 at 0 and the box's mix (the cells with a type and +0x3c other than 0): the horse's
 // spirit (0x1a1f of level 0) with 5 bless jewels (0x1c0d), 5 soul (0x1c0e), one creation (0x1c16) and one chaos

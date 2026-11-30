@@ -15,6 +15,9 @@
 #include "Items/InventoryMoves.h"
 #include "Items/ItemPrice.h"
 #include "Npc/NpcWindowState.h"
+#include "Kernel/NpcGrids.h"
+#include "Kernel/WarehouseLock.h"
+#include "ChaosMix/ChaosMixState.h"
 #include "Kernel/OwnCharacterRecord.h"
 #include "Kernel/OwnInventory.h"
 #include "Social/SocialState.h"
@@ -304,13 +307,13 @@ Core::Expected<void, std::string> TextMessage(const Ui::GameUiContext& context, 
 Core::Expected<void, std::string> PressTheMixButton(const Ui::GameUiContext& context)
 {
     Kernel::WorldRuntime& runtime = context.world.Runtime();
-    NpcWindowState& npc = runtime.npcWindows;
+    ChaosMix::ChaosMixState& mix = runtime.chaosMix;
     std::uint32_t zen = 0;
     {
         const Models::LogicalAccess own(runtime.ownRecordDepth, context.random, Models::OwnRecordCloseRandoms);
         zen = context.world.OwnCharacter().zen;
     }
-    if (npc.mixPrice >= zen)
+    if (mix.mixPrice >= zen)
     {
         // 0x5feafa..0x5feb0e.
         if (auto shown = TextMessage(context, NotEnoughZenText, "0x5feb06"); !shown.HasValue())
@@ -319,7 +322,7 @@ Core::Expected<void, std::string> PressTheMixButton(const Ui::GameUiContext& con
         return {};
     }
     runtime.mouse.pendingClick = false;
-    switch (ChaosMix::MixButtonActionFor(npc.mixKind))
+    switch (ChaosMix::MixButtonActionFor(mix.mixKind))
     {
     case ChaosMix::MixButtonAction::LevelTooLow:
     {
@@ -354,9 +357,9 @@ Core::Expected<void, std::string> PressTheMixButton(const Ui::GameUiContext& con
     case ChaosMix::MixButtonAction::Mix:
     {
         // 0x5fe9bd..0x5fea82.
-        const ChaosMix::MixRoom room = ChaosMix::MixRoomFor(npc, npc.mixKind);
-        if (!ChaosMix::HasRoomFor(context.world.Inventory().cells, NpcGridColumns, NpcGridColumns, room.width,
-                                  room.height))
+        const ChaosMix::MixRoom room = ChaosMix::MixRoomFor(mix, mix.mixKind);
+        if (!ChaosMix::HasRoomFor(context.world.Inventory().cells, Kernel::NpcGridColumns, Kernel::NpcGridColumns,
+                                  room.width, room.height))
         {
             if (auto shown = TextMessage(context, NoRoomText, "0x5fea27"); !shown.HasValue())
                 return shown;
@@ -383,9 +386,9 @@ Core::Expected<void, std::string> PressTheMixButton(const Ui::GameUiContext& con
 
 void OpenTheKeypad(Kernel::WorldRuntime& runtime, Crt::CrtRandom& random, std::int32_t mode)
 {
-    NpcWindowState& npc = runtime.npcWindows;
-    Items::ShuffleTheKeypad(random, npc.keypad);
-    npc.typedNumber.fill(0);
+    Kernel::WarehouseLock& lock = runtime.warehouseLock;
+    Items::ShuffleTheKeypad(random, lock.keypad);
+    lock.typedNumber.fill(0);
     runtime.ui.field78abb20 = mode;
 }
 
@@ -496,7 +499,7 @@ Core::Expected<void, std::string> StepTheWarehouse(const Ui::GameUiContext& cont
         return {};
     mouse.pendingClick = false;
     runtime.RequestSound(ButtonSound);
-    NpcWindowState& npc = runtime.npcWindows;
+    Kernel::WarehouseLock& lock = runtime.warehouseLock;
     Social::SocialState& social = runtime.social;
     switch (*pressed)
     {
@@ -514,7 +517,7 @@ Core::Expected<void, std::string> StepTheWarehouse(const Ui::GameUiContext& cont
         return {};
     case KeypadButton:
         // 0x5ea1aa..0x5ea24c: the keypad at 4, or at 3 with the lock.
-        OpenTheKeypad(runtime, context.random, UnlockedKeypadMode - (npc.warehouseLocked != 0 ? 1 : 0));
+        OpenTheKeypad(runtime, context.random, UnlockedKeypadMode - (lock.locked != 0 ? 1 : 0));
         return {};
     case CloseWarehouseButton:
         // 0x5ea24d..0x5ea261.
@@ -537,7 +540,7 @@ Core::Expected<void, std::string> StepTheChaosBox(const Ui::GameUiContext& conte
     // 0x5fe62e..0x5fe68a.
     const std::int32_t left = runtime.ui.npcWindowX + MixButtonX;
     const std::int32_t top = runtime.ui.npcWindowY + MixButtonY;
-    if (runtime.npcWindows.chaosMixState == 0 &&
+    if (runtime.npcGrids.chaosMixState == 0 &&
         InRect(context, left, top, left + MixButtonWidth, top + MixButtonHeight) && mouse.pendingClick)
     {
         if (auto mixed = PressTheMixButton(context); !mixed.HasValue())
@@ -557,7 +560,6 @@ Core::Expected<void, std::string> StepTheChaosBox(const Ui::GameUiContext& conte
 Core::Expected<void, std::string> AnswerTheNpcWarning(const Ui::GameUiContext& context, std::int32_t kind)
 {
     Kernel::WorldRuntime& runtime = context.world.Runtime();
-    NpcWindowState& npc = runtime.npcWindows;
     Social::TradeState& trade = runtime.social.trade;
     const bool yes = trade.warningByte == YesAnswer;
     trade.warningKind = 0;
@@ -582,8 +584,8 @@ Core::Expected<void, std::string> AnswerTheNpcWarning(const Ui::GameUiContext& c
         // (0x5d9634..0x5d9659), nothing.
         if (!yes)
             return {};
-        npc.chaosMixState = MixRequested;
-        return Send(context, Npc::WriteChaosMix(static_cast<std::uint8_t>(npc.mixKind & 0xff)),
+        runtime.npcGrids.chaosMixState = MixRequested;
+        return Send(context, Npc::WriteChaosMix(static_cast<std::uint8_t>(runtime.chaosMix.mixKind & 0xff)),
                     "0x5d9362: el C1 04 86");
     }
     if (kind == KeypadChoice)
@@ -638,7 +640,7 @@ Core::Expected<void, std::string> MoveTheWarehouseMoney(const Ui::GameUiContext&
 {
     Kernel::WorldState& world = context.world;
     Kernel::WorldRuntime& runtime = world.Runtime();
-    NpcWindowState& npc = runtime.npcWindows;
+    Kernel::WarehouseLock& lock = runtime.warehouseLock;
     Ui::DialogState& dialogs = runtime.dialogs;
     const std::int32_t money = runtime.social.typedMoney;
     // 0x6270ed..0x62820a: with the own record open, which closes at the end (3848 rand()).
@@ -665,10 +667,10 @@ Core::Expected<void, std::string> MoveTheWarehouseMoney(const Ui::GameUiContext&
         if (sum <= MaxZen)
             Ui::PushDialog(dialogs, NotEnoughMoneyDialog);
     }
-    else if (npc.warehouseLocked != 0 && npc.field78abb1c == 0)
+    else if (lock.locked != 0 && lock.field78abb1c == 0)
     {
         // 0x627bf7..0x627c33: waits for the password.
-        npc.pendingMove = PendingWarehouseMove{
+        lock.pendingMove = Kernel::PendingWarehouseMove{
             .slot = PendingMoney, .second = WithdrawType, .third = money, .fourth = runtime.itemMoveTarget};
         OpenTheKeypad(runtime, context.random, PendingKeypadMode);
     }

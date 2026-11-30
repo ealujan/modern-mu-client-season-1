@@ -19,7 +19,7 @@
 #include "Guild/GuildState.h"
 #include "Render/Frame/ITextDrawer.h"
 #include "ChaosMix/JewelBundleList.h"
-#include "Npc/NpcWindowState.h"
+#include "ChaosMix/ChaosMixState.h"
 #include "Social/SocialState.h"
 #include "Kernel/WorldRuntime.h"
 #include "Kernel/WorldState.h"
@@ -1058,7 +1058,7 @@ Core::Expected<void, std::string> DrawTheJewelMenu(Frame& frame)
 void PaintTheJewelKind(Frame& frame, int kind, bool hovered)
 {
     Kernel::HudState& hud = frame.context.hud;
-    if (frame.runtime.npcWindows.jewels.kind == kind)
+    if (frame.runtime.chaosMix.jewels.kind == kind)
     {
         hud.dcFont = Render::Text::FontKind::Bold;
         frame.context.sprites.SetColor(JewelChosen);
@@ -1079,7 +1079,7 @@ Core::Expected<void, std::string> DrawTheJewelChoice(Frame& frame)
 {
     Render::SpriteBatch& sprites = frame.context.sprites;
     Kernel::HudState& hud = frame.context.hud;
-    const std::uint8_t chosen = frame.runtime.npcWindows.jewels.kind;
+    const std::uint8_t chosen = frame.runtime.chaosMix.jewels.kind;
     sprites.SetColor(White);
     DrawTheFrame(frame, MixModeTop, JewelChoiceRows);
     float y = JewelChoiceTop;
@@ -1152,7 +1152,7 @@ Core::Expected<void, std::string> DrawTheJewelUnmix(Frame& frame)
 {
     Render::SpriteBatch& sprites = frame.context.sprites;
     Kernel::HudState& hud = frame.context.hud;
-    const std::uint8_t chosen = frame.runtime.npcWindows.jewels.kind;
+    const std::uint8_t chosen = frame.runtime.chaosMix.jewels.kind;
     sprites.SetColor(White);
     DrawTheFrame(frame, MixModeTop, chosen == NoDialogItem ? JewelUnmixShortRows : JewelUnmixRows);
     float x = JewelUnmixKindLeft;
@@ -1198,7 +1198,7 @@ Core::Expected<void, std::string> DrawTheJewelUnmix(Frame& frame)
         return Core::Unexpected(std::move(list).Error());
     DrawText(frame, UnmixNotesX, UnmixListTextY, list.Value());
     // 0x62f71a..0x62f739: the list's corner (0x45a9d0) and its drawing (0x402b20 → 0x4832e0).
-    Npc::JewelBundleList& bundles = frame.runtime.npcWindows.jewels.bundles;
+    ChaosMix::JewelBundleList& bundles = frame.runtime.chaosMix.jewels.bundles;
     if (auto drawn = ChaosMix::DrawTheBundleList(frame.context, UnmixListX, bundles.height + UnmixListBottom);
         !drawn.HasValue())
         return drawn;
@@ -1256,7 +1256,7 @@ Core::Expected<void, std::string> DrawTheJewelResult(Frame& frame)
     Kernel::HudState& hud = frame.context.hud;
     sprites.SetColor(White);
     DrawTheFrame(frame, MixModeTop, JewelNoteRows);
-    auto title = TextOf(frame, frame.runtime.npcWindows.jewels.mode == 0 ? MixText : UnmixText);
+    auto title = TextOf(frame, frame.runtime.chaosMix.jewels.mode == 0 ? MixText : UnmixText);
     if (!title.HasValue())
         return Core::Unexpected(std::move(title).Error());
     auto result = TextOf(frame, JewelResultText);
@@ -1368,8 +1368,8 @@ Core::Expected<void, std::string> DrawTheWarningBox(Frame& frame, std::int32_t i
 // it stops.
 Core::Expected<std::string, std::string> TheMixTitle(const Frame& frame)
 {
-    const Npc::NpcWindowState& npc = frame.runtime.npcWindows;
-    const std::int32_t kind = npc.mixKind;
+    const ChaosMix::ChaosMixState& mix = frame.runtime.chaosMix;
+    const std::int32_t kind = mix.mixKind;
     const auto format = [&frame](std::size_t index) { return TextOf(frame, index); };
     std::size_t index = 0;
     switch (kind)
@@ -1406,12 +1406,12 @@ Core::Expected<std::string, std::string> TheMixTitle(const Frame& frame)
     case 0x1c:
     {
         // 0x6327bb..0x63280f: "%s(%s)" (0x6d6344 and 0x6d634c) with 1923 and 1924 (cape 3) or 1925 (cape 4).
-        if (npc.mixCapeKind != 3 && npc.mixCapeKind != 4)
+        if (mix.mixCapeKind != 3 && mix.mixCapeKind != 4)
             return Core::Unexpected(std::format("0x6327eb: el título del 0x1c con la capa {} deja el buffer de la pila "
                                                 "sin escribir",
-                                                npc.mixCapeKind));
+                                                mix.mixCapeKind));
         auto first = format(1923);
-        auto cape = format(npc.mixCapeKind == 3 ? 1924 : 1925);
+        auto cape = format(mix.mixCapeKind == 3 ? 1924 : 1925);
         if (!first.HasValue())
             return Core::Unexpected(std::move(first).Error());
         if (!cape.HasValue())

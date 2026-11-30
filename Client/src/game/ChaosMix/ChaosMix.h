@@ -13,7 +13,7 @@
 // The chaos box (CL9 milestone 6, phase 3; 06 § La caja del caos): what it is worth (0x5fd120), the mix kind
 // (0x5fd4f0 and the mode of 0x5fd4b0), the inventory room the mix asks for (0x5fd200) and the chance and price its
 // drawing computes (0x5febf0). Called by 0x5d8d50 with the box open (0x5d8db6..0x5d8dda), the mix button (0x5fe690)
-// and the drawing. The globals stay in NpcWindowState.
+// and the drawing. The globals are ChaosMixState and Kernel::NpcGrids.
 namespace Client::Crt
 {
 class CrtRandom;
@@ -24,13 +24,9 @@ namespace Client::Kernel
 class WorldState;
 } // namespace Client::Kernel
 
-namespace Client::Npc
-{
-struct NpcWindowState;
-} // namespace Client::Npc
-
 namespace Client::ChaosMix
 {
+struct ChaosMixState;
 
 // 0x5fd120(grid, columns, rows): the sum of what each item with a type and +0x3c is worth (0x54d0f0 in mode 0, with
 // the jewels' fixed prices: 100000 for Bless 0x1c0d, 70000 for Soul 0x1c0e, 40000 for Chaos 0x180f and 450000 for
@@ -41,7 +37,7 @@ namespace Client::ChaosMix
                                                                                const Items::PetPriceLevels& pets);
 
 // 0x5fd4f0(0x7d2d380, 8, 4): counts what is in the box and returns the mix kind (0 with none; negative the error that
-// the mix button warns about). Leaves in `npc` the largest widths and heights (0x6c9da0, 0x6c9da4), the excellents'
+// the mix button warns about). Leaves in `mix` the largest widths and heights (0x6c9da0, 0x6c9da4), the excellents'
 // value (0x7d2dc88), luck (0x7d2dc9c), the wings' option (0x7d2dc90) and, by kind, the level (0x7d2dc8c), the cape
 // (0x7d2dc84) and the wings' chance (0x7d2dc94). The second-level wings (and the 0x18 cape) open the own record to
 // read the level (+0xe): 3848 rand() on closing it without other accesses.
@@ -70,7 +66,7 @@ struct MixRoom
     std::int32_t width = 0;
     std::int32_t height = 0;
 };
-[[nodiscard]] GAME_API MixRoom MixRoomFor(const Npc::NpcWindowState& npc, std::int32_t kind);
+[[nodiscard]] GAME_API MixRoom MixRoomFor(const ChaosMixState& mix, std::int32_t kind);
 
 // What the mix button does with kind `kind` (0x5fe9a2..0x5fe9b6, the table at 0x5feb88).
 enum class MixButtonAction
@@ -103,7 +99,7 @@ struct MixQuoteData
     std::int32_t collapseCounter = -1;
     float collapseDelay = -1.0f;
 };
-[[nodiscard]] GAME_API Core::Expected<MixQuote, std::string> MixQuoteOf(const Npc::NpcWindowState& npc,
+[[nodiscard]] GAME_API Core::Expected<MixQuote, std::string> MixQuoteOf(const ChaosMixState& mix,
                                                                         const MixQuoteData& data = {});
 
 // 0x5b1130(n, buffer): n unsigned with the thousands separated by commas ("%d,%03d" and its siblings).

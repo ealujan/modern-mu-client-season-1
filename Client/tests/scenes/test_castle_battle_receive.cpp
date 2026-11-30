@@ -15,6 +15,7 @@
 #include "Protocol/Outgoing.h"
 #include "Kernel/ActorState.h"
 #include "CastleSiege/CastleSiegeReceive.h"
+#include "Guild/GuildPanels.h"
 #include "Kernel/WorldRuntime.h"
 #include "Kernel/WorldState.h"
 #include "CastleSiege/CastleBattleState.h"
@@ -89,6 +90,7 @@ protected:
                                     .texts = &m_texts,
                                     .send = [this](Client::Protocol::Outgoing packet)
                                     { m_sent.push_back(std::move(packet)); },
+                                    .answerThePanelDialog = &Client::Guild::AnswerThePanelDialog,
                                     .tick = 77,
                                     .faunaModels = &m_faunaModels};
     }

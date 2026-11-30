@@ -2,6 +2,7 @@
 #include "CastleSiege/CastleSiegeReceive.h"
 #include "Ui/GamePanels.h"
 #include "CastleSiege/CastleWindows.h"
+#include "Guild/GuildPanels.h"
 
 #include "Core/ILogSink.h"
 #include "Core/Log.h"
@@ -14,7 +15,7 @@
 #include "Render/Text/IGlyphRasterizer.h"
 #include "Kernel/ActorState.h"
 #include "Kernel/WorldRuntime.h"
-#include "Npc/NpcWindowState.h"
+#include "Kernel/NpcGrids.h"
 #include "Kernel/CastleTaxes.h"
 #include "Kernel/WorldState.h"
 #include "CastleSiege/CastleSiegeState.h"
@@ -101,6 +102,7 @@ protected:
                                      .measure = &m_letters,
                                      .screen = Client::Core::PixelSize{640, 480},
                                      .texts = &m_texts};
+        context.answerThePanelDialog = &Client::Guild::AnswerThePanelDialog;
         context.tick = 1234;
         if (withSender)
             context.send = [this](Client::Protocol::Outgoing packet) { m_sent.push_back(std::move(packet)); };
@@ -731,9 +733,9 @@ TEST_P(CastleSiegeReceiveTest, HuntInformationNormalizesAccessAndCopiesTheSigned
 
 TEST_P(CastleSiegeReceiveTest, BusySeniorCloseReturnsTrueButKeepsTheWindowAndUsesTheSharedBusyWarning)
 {
-    for (auto& item : Runtime().npcWindows.chaosBox)
+    for (auto& item : Runtime().npcGrids.chaosBox)
         item.id = 0xffff;
-    Runtime().npcWindows.chaosBox[31].id = 0;
+    Runtime().npcGrids.chaosBox[31].id = 0;
     Runtime().panels.delegated.castleSiegeList = 1;
     Runtime().panels.delegated.castleSiegeListMode = 3;
     Client::Ui::GamePanels panels(*m_world, m_random);
@@ -754,7 +756,7 @@ TEST_P(CastleSiegeReceiveTest, BusySeniorCloseReturnsTrueButKeepsTheWindowAndUse
 
 TEST_P(CastleSiegeReceiveTest, SeniorCloseChooses87Or31AndPreservesTheTabAndAnUnrelatedDialog)
 {
-    for (auto& item : Runtime().npcWindows.chaosBox)
+    for (auto& item : Runtime().npcGrids.chaosBox)
         item.id = 0xffff;
     for (const bool close87 : {false, true})
     {

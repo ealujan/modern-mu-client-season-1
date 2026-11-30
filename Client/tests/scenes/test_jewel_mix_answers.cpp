@@ -9,7 +9,7 @@
 #include "Protocol/Outgoing.h"
 #include "Render/Text/FontSet.h"
 #include "Render/Text/IGlyphRasterizer.h"
-#include "Npc/NpcWindowState.h"
+#include "ChaosMix/ChaosMixState.h"
 #include "Kernel/WorldRuntime.h"
 #include "Kernel/WorldState.h"
 #include "Ui/MessageArea.h"
@@ -68,12 +68,12 @@ struct Stage
         auto& runtime = world.Runtime();
         runtime.map = map;
         runtime.dialogs.current = WaitingDialog;
-        auto& npc = runtime.npcWindows;
-        npc.field6e5798 = 1;
-        npc.jewels.mode = mode;
-        npc.jewels.refusal = 5;
-        npc.jewels.kind = 1;
-        npc.jewels.count = 20;
+        Client::ChaosMix::ChaosMixState& mix = runtime.chaosMix;
+        mix.field6e5798 = 1;
+        mix.jewels.mode = mode;
+        mix.jewels.refusal = 5;
+        mix.jewels.kind = 1;
+        mix.jewels.count = 20;
     }
 
     [[nodiscard]] Client::Core::Expected<void, std::string> Answer(Client::Network::Subcode subcode, int result)
@@ -103,9 +103,9 @@ struct Stage
         return messages;
     }
 
-    [[nodiscard]] Client::Npc::NpcWindowState& Npc()
+    [[nodiscard]] Client::ChaosMix::ChaosMixState& Mix()
     {
-        return world.Runtime().npcWindows;
+        return world.Runtime().chaosMix;
     }
 
     Client::Kernel::WorldState world;
@@ -131,11 +131,11 @@ std::unique_ptr<Stage> StageIn(std::int32_t map, std::int32_t mode = 0)
 // What 0x402e50 leaves with mode 0 or 1: 0x6e5798 and 0x6e5799 at 0, the jewel unchosen and the choice dialog.
 void ExpectTheChoice(Stage& stage, std::int32_t dialog)
 {
-    auto& npc = stage.Npc();
-    EXPECT_EQ(npc.field6e5798, 0);
-    EXPECT_EQ(npc.jewels.refusal, 0);
-    EXPECT_EQ(npc.jewels.kind, 0xff);
-    EXPECT_EQ(npc.jewels.count, 20);
+    auto& mix = stage.Mix();
+    EXPECT_EQ(mix.field6e5798, 0);
+    EXPECT_EQ(mix.jewels.refusal, 0);
+    EXPECT_EQ(mix.jewels.kind, 0xff);
+    EXPECT_EQ(mix.jewels.count, 20);
     EXPECT_EQ(stage.world.Runtime().dialogs.current, dialog);
     EXPECT_EQ(stage.world.Runtime().dialogs.pending, 0);
     EXPECT_TRUE(stage.sent.empty());
@@ -187,9 +187,9 @@ TEST(JewelMixAnswersTest, TheSuccessOpensTheResultDialog)
             ASSERT_TRUE(stage->Answer(subcode, 1).HasValue());
             EXPECT_EQ(stage->world.Runtime().dialogs.current, ResultDialog);
             EXPECT_TRUE(stage->Messages().empty());
-            EXPECT_EQ(stage->Npc().field6e5798, 1);
-            EXPECT_EQ(stage->Npc().jewels.refusal, 5);
-            EXPECT_EQ(stage->Npc().jewels.kind, 1);
+            EXPECT_EQ(stage->Mix().field6e5798, 1);
+            EXPECT_EQ(stage->Mix().jewels.refusal, 5);
+            EXPECT_EQ(stage->Mix().jewels.kind, 1);
         }
     }
 }
@@ -232,7 +232,7 @@ TEST(JewelMixAnswersTest, OutOfTheTablesNothingHappens)
         ASSERT_TRUE(stage->Answer(subcode, result).HasValue());
         EXPECT_TRUE(stage->Messages().empty());
         EXPECT_EQ(stage->world.Runtime().dialogs.current, WaitingDialog);
-        EXPECT_EQ(stage->Npc().field6e5798, 1);
+        EXPECT_EQ(stage->Mix().field6e5798, 1);
         EXPECT_TRUE(stage->sent.empty());
     }
 }
@@ -246,9 +246,9 @@ TEST(JewelMixAnswersTest, WithAnotherModeTheReturnClosesTheMix)
     ASSERT_EQ(stage->sent.size(), 1u);
     EXPECT_EQ(stage->sent[0].delivery, Delivery::Clear);
     EXPECT_TRUE(SameBytes(stage->sent[0].packet.Bytes(), Bytes({0xc1, 0x03, 0x31})));
-    EXPECT_EQ(stage->Npc().jewels.mode, 0);
-    EXPECT_EQ(stage->Npc().jewels.count, 0xff);
-    EXPECT_EQ(stage->Npc().jewels.price, -1);
+    EXPECT_EQ(stage->Mix().jewels.mode, 0);
+    EXPECT_EQ(stage->Mix().jewels.count, 0xff);
+    EXPECT_EQ(stage->Mix().jewels.price, -1);
     EXPECT_EQ(stage->world.Runtime().dialogs.current, 0);
 }
 

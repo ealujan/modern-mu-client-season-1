@@ -24,7 +24,7 @@
 #include "Social/SocialState.h"
 #include "Tooltips/TooltipLines.h"
 #include "Kernel/WorldRuntime.h"
-#include "Npc/NpcWindowState.h"
+#include "Kernel/NpcGrids.h"
 #include "Kernel/WorldState.h"
 #include "Ui/GameText.h"
 #include "Ui/GameUiState.h"
@@ -334,15 +334,15 @@ Kernel::ItemState* HoveredItemOf(Kernel::WorldState& world)
         return hovered.index < world.Inventory().secondCells.size() ? &world.Inventory().secondCells[hovered.index]
                                                                     : nullptr;
     case Ui::HoveredItem::Place::NpcGridCell:
-        return hovered.index < world.Runtime().npcWindows.grid.size() ? &world.Runtime().npcWindows.grid[hovered.index]
-                                                                      : nullptr;
+        return hovered.index < world.Runtime().npcGrids.grid.size() ? &world.Runtime().npcGrids.grid[hovered.index]
+                                                                    : nullptr;
     case Ui::HoveredItem::Place::ChaosBoxCell:
-        return hovered.index < world.Runtime().npcWindows.chaosBox.size()
-                   ? &world.Runtime().npcWindows.chaosBox[hovered.index]
+        return hovered.index < world.Runtime().npcGrids.chaosBox.size()
+                   ? &world.Runtime().npcGrids.chaosBox[hovered.index]
                    : nullptr;
     case Ui::HoveredItem::Place::TrainerBoxCell:
-        return hovered.index < world.Runtime().npcWindows.trainerBox.size()
-                   ? &world.Runtime().npcWindows.trainerBox[hovered.index]
+        return hovered.index < world.Runtime().npcGrids.trainerBox.size()
+                   ? &world.Runtime().npcGrids.trainerBox[hovered.index]
                    : nullptr;
     case Ui::HoveredItem::Place::None:
         return nullptr;

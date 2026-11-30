@@ -65,6 +65,12 @@
 #include "test_server_session_support.h"
 #include "Protocol/Opcodes.h"
 #include "Kernel/GuildBattle.h"
+#include "Guild/GuildState.h"
+#include "Kernel/ActorState.h"
+#include "Kernel/WorldRuntime.h"
+#include "Tables/TextTable.h"
+#include "Ui/PanelDialog.h"
+#include "Ui/PanelRegistry.h"
 #include "Quests/QuestState.h"
 #include "Social/SocialState.h"
 #include "Ui/GameUiState.h"
@@ -758,6 +764,77 @@ TEST(ServerSessionTest, TheCrywolfPacketsAreReadByTheirRows)
     EXPECT_EQ(ui.byte723bed, 3);
     EXPECT_EQ(ui.dword723bf0, 1000000);
     EXPECT_EQ(ui.byte7d2dc9d, 0x21);
+}
+
+// 0x4c665f: the session's chat reaches the guild window's notice (0x651680) with the 0D of 2.
+TEST(ServerSessionTest, TheGuildNoticeReachesTheGuildWindow)
+{
+    Harness tested(IdentityObfuscation::Shared());
+    ASSERT_NO_FATAL_FAILURE(tested.ReachLoggedIn());
+    const auto world = std::make_unique<BareWorld>();
+    auto texts = Client::Tables::LoadTextTable(Client::Tests::TextTableBytes({{483, "Gremio: %s"}}));
+    ASSERT_TRUE(texts.HasValue());
+    world->resources.texts = &texts.Value();
+    tested.eventSink.routedWorld = &world->resources;
+    tested.socket.reads = {
+        Bytes({0xC1, 0x10, 0x0D, 0x02, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 'h', 'o', 'y'})};
+    const auto polled = tested.session.Poll();
+    ASSERT_TRUE(polled.HasValue()) << polled.Error();
+    EXPECT_EQ(tested.eventSink.routedAfter.size(), 1u);
+    const auto& notice = world->world.Runtime().guild.window.notice;
+    ASSERT_EQ(notice.size(), 1u);
+    EXPECT_EQ(notice[0].text, "hoy");
+}
+
+// 0x4e341d and 0x4e3450: the session's key chat from the Guild Master opens the guild's window 2.
+TEST(ServerSessionTest, TheGuildMastersKeyChatOpensTheSecondGuildWindow)
+{
+    Harness tested(IdentityObfuscation::Shared());
+    ASSERT_NO_FATAL_FAILURE(tested.ReachLoggedIn());
+    const auto world = std::make_unique<BareWorld>();
+    tested.eventSink.routedWorld = &world->resources;
+    Client::Kernel::ActorState& master = world->world.Actors()[20];
+    master.alive = true;
+    master.seen = true;
+    master.byte88 = 1;
+    master.key = 0x0042;
+    constexpr std::array<std::uint8_t, 10> GuildMaster{0xb1, 0xe6, 0xb5, 0xe5, 0x20, 0xb8, 0xb6, 0xbd, 0xba, 0xc5};
+    for (std::size_t i = 0; i < GuildMaster.size(); ++i)
+        master.name[i] = static_cast<std::byte>(GuildMaster[i]);
+    master.byte1e3 = 0xcd;
+    Client::Kernel::ActorState& hero = world->world.Hero();
+    hero.guildStatus = 0x80;
+    hero.word1f2 = 0xffff;
+    tested.socket.reads = {Bytes({0xC1, 0x09, 0x01, 0x00, 0x42, 'h', 'o', 'l', 'a'})};
+    const auto polled = tested.session.Poll();
+    ASSERT_TRUE(polled.HasValue()) << polled.Error();
+    EXPECT_EQ(tested.eventSink.routedAfter.size(), 1u);
+    EXPECT_EQ(world->world.Runtime().panels.delegated.secondGuild, 1);
+    EXPECT_EQ(hero.word1f2, 1999);
+}
+
+// 0x4e00c0 → 0x6603c0: the session's B2 15 cancels the panels' dialog with the guild's answer, here the join's no.
+TEST(ServerSessionTest, TheCrownRegistrationRefusesAnOpenGuildJoin)
+{
+    Harness tested(IdentityObfuscation::Shared());
+    ASSERT_NO_FATAL_FAILURE(tested.ReachLoggedIn());
+    const auto world = std::make_unique<BareWorld>();
+    tested.eventSink.routedWorld = &world->resources;
+    Client::Kernel::WorldRuntime& runtime = world->world.Runtime();
+    runtime.guild.requester = 0x0456;
+    Client::Ui::PanelDialogState& dialog = runtime.panels.delegated.panelDialog;
+    dialog.opened = 1;
+    dialog.owner = Client::Ui::PanelDialogOwner::GuildJoin;
+    dialog.flags = Client::Ui::PanelDialogConfirm;
+    const auto before = tested.GameServerReads().packets.size();
+    tested.socket.reads = {Bytes({0xC1, 0x05, 0xB2, 0x15, 0xFF})};
+    const auto polled = tested.session.Poll();
+    ASSERT_TRUE(polled.HasValue()) << polled.Error();
+    EXPECT_EQ(tested.eventSink.routedAfter.size(), 1u);
+    EXPECT_EQ(dialog.opened, 0u);
+    const auto sent = tested.GameServerReads();
+    ASSERT_EQ(sent.packets.size(), before + 1);
+    EXPECT_TRUE(SameBytes(Xor32Decode(sent.packets.back()).Bytes(), Bytes({0xC1, 0x06, 0x51, 0x00, 0x04, 0x56})));
 }
 
 // 0x4e4ca1: the pets' A9 arrives without looking at the encryption (CL9 milestone 4).

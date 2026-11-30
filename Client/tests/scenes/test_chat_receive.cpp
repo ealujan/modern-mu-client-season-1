@@ -1,4 +1,5 @@
 #include "Chat/ChatReceive.h"
+#include "Guild/GuildReceive.h"
 
 #include "Core/PixelSize.h"
 #include "Crt/CrtRandom.h"
@@ -37,7 +38,8 @@
 #include "Chat/ChatRuntime.h"
 #include "Items/HudItems.h"
 #include "Ui/GameUiState.h"
-#include "Npc/NpcWindowState.h"
+#include "Kernel/NpcGrids.h"
+#include "Kernel/WarehouseLock.h"
 #include "CastleSiege/CastleSiegeState.h"
 #include "Ui/SlideBanner.h"
 
@@ -116,7 +118,9 @@ protected:
                                   .measure = &m_letters,
                                   .screen = Client::Core::PixelSize{640, 480},
                                   .scene = scene,
-                                  .chosenSlot = std::uint8_t{1}};
+                                  .chosenSlot = std::uint8_t{1},
+                                  .talkToTheGuildMaster = &Client::Guild::TalkToTheGuildMaster,
+                                  .addTheGuildNotice = &Client::Guild::AddTheNoticeToTheGuildWindow};
     }
 
     // A live player in view at `index`.
@@ -386,7 +390,7 @@ TEST_F(ChatReceiveTest, TheGuildMasterUsesTheSharedCastleAndBattleClosers)
     auto& delegated = Runtime().panels.delegated;
     delegated = {};
     delegated.castleSiegeList = 1;
-    auto& ghost = Runtime().npcWindows.chaosBox[31];
+    auto& ghost = Runtime().npcGrids.chaosBox[31];
     ghost.id = 7;
     ghost.occupied = 0;
     std::vector<Client::Protocol::Outgoing> sent;
@@ -430,9 +434,9 @@ TEST_F(ChatReceiveTest, TheGuildMasterKeepsTheWarehouseWhenTheNativeGuardRefuses
                                                   .models = models,
                                                   .log = log};
     Runtime().panels.warehouse = 1;
-    Runtime().npcWindows.warehouseLocked = 1;
-    Runtime().npcWindows.grid[0].id = 3;
-    Runtime().npcWindows.grid[0].occupied = 1;
+    Runtime().warehouseLock.locked = 1;
+    Runtime().npcGrids.grid[0].id = 3;
+    Runtime().npcGrids.grid[0].occupied = 1;
     std::vector<Client::Protocol::Outgoing> sent;
     auto context = Context();
     context.worldEntry = &resources;
@@ -445,9 +449,9 @@ TEST_F(ChatReceiveTest, TheGuildMasterKeepsTheWarehouseWhenTheNativeGuardRefuses
     ASSERT_TRUE(result.HasValue()) << result.Error();
     EXPECT_TRUE(sent.empty());
     EXPECT_EQ(Runtime().panels.warehouse, 1);
-    EXPECT_EQ(Runtime().npcWindows.warehouseLocked, 1);
-    EXPECT_EQ(Runtime().npcWindows.grid[0].id, 3);
-    EXPECT_EQ(Runtime().npcWindows.grid[0].occupied, 1u);
+    EXPECT_EQ(Runtime().warehouseLock.locked, 1);
+    EXPECT_EQ(Runtime().npcGrids.grid[0].id, 3);
+    EXPECT_EQ(Runtime().npcGrids.grid[0].occupied, 1u);
     EXPECT_EQ(Runtime().panels.delegated.secondGuild, 0);
     EXPECT_TRUE(Runtime().chatInput.dialogFieldOn);
     EXPECT_FALSE(Runtime().ui.chatOpen);

@@ -7,7 +7,7 @@
 #include "Chat/GameMessages.h"
 #include "Ui/GameUiContext.h"
 #include "ChaosMix/JewelBundleList.h"
-#include "Npc/NpcWindowState.h"
+#include "ChaosMix/ChaosMixState.h"
 #include "Kernel/OwnInventory.h"
 #include "Social/SocialState.h"
 #include "Kernel/WorldRuntime.h"
@@ -175,7 +175,7 @@ Core::Expected<void, std::string> Send(const Ui::GameUiContext& context, Protoco
 Core::Expected<void, std::string> CloseTheJewelMix(Kernel::WorldState& world, const JewelMixSender& send)
 {
     Kernel::WorldRuntime& runtime = world.Runtime();
-    ResetTheJewelMix(runtime.npcWindows);
+    ResetTheJewelMix(runtime.chaosMix);
     Ui::PushDialog(runtime.dialogs, 0);
     return Send(send, Protocol::Session::WriteWindowClose(), "0x402f91: el C1 03 31");
 }
@@ -191,7 +191,7 @@ Core::Expected<void, std::string> ReturnToTheChoice(const Ui::GameUiContext& con
 }
 
 // 0x402cf0
-void PriceTheMix(Npc::JewelMixState& jewels)
+void PriceTheMix(ChaosMix::JewelMixState& jewels)
 {
     if (jewels.mode != MixMode)
         jewels.price = UnmixPrice;
@@ -203,7 +203,7 @@ void PriceTheMix(Npc::JewelMixState& jewels)
 // it is enough once the count (a byte) reaches 0x6c62e1, signed; to unmix it checks the bundle in cell 0x6c62d8.
 Core::Expected<bool, std::string> CheckTheJewels(Kernel::WorldState& world)
 {
-    Npc::JewelMixState& jewels = world.Runtime().npcWindows.jewels;
+    ChaosMix::JewelMixState& jewels = world.Runtime().chaosMix.jewels;
     const auto& cells = world.Inventory().cells;
     jewels.field6e57a0 = 0;
     jewels.counted = 0;
@@ -262,7 +262,7 @@ Core::Expected<bool, std::string> AskForTheJewels(const Ui::GameUiContext& conte
     if (!enough.HasValue() || enough.Value())
         return enough;
     Kernel::WorldRuntime& runtime = context.world.Runtime();
-    const std::uint8_t refusal = runtime.npcWindows.jewels.refusal;
+    const std::uint8_t refusal = runtime.chaosMix.jewels.refusal;
     if (refusal == MissingJewels || refusal == NoBundle)
     {
         const std::size_t index = refusal == MissingJewels ? MissingJewelsText : NoBundleText;
@@ -284,11 +284,11 @@ Core::Expected<bool, std::string> AskForTheJewels(const Ui::GameUiContext& conte
 // 0x4029e0: the BC, once and without a pending "no".
 Core::Expected<void, std::string> SendTheJewelMix(const Ui::GameUiContext& context)
 {
-    Npc::NpcWindowState& windows = context.world.Runtime().npcWindows;
-    Npc::JewelMixState& jewels = windows.jewels;
-    if (windows.field6e5798 == 1 || jewels.refusal != 0)
+    ChaosMix::ChaosMixState& mix = context.world.Runtime().chaosMix;
+    ChaosMix::JewelMixState& jewels = mix.jewels;
+    if (mix.field6e5798 == 1 || jewels.refusal != 0)
         return {};
-    windows.field6e5798 = 1;
+    mix.field6e5798 = 1;
     if (jewels.mode == MixMode)
     {
         // 0x40276b..0x402794: the signed bundle / 10, toward zero, minus 1, in a byte.
@@ -307,7 +307,7 @@ Core::Expected<void, std::string> SendTheJewelMix(const Ui::GameUiContext& conte
 Core::Expected<void, std::string> AskTheQuestion(const Ui::GameUiContext& context)
 {
     Kernel::WorldRuntime& runtime = context.world.Runtime();
-    const Npc::JewelMixState& jewels = runtime.npcWindows.jewels;
+    const ChaosMix::JewelMixState& jewels = runtime.chaosMix.jewels;
     CloseTheDialog(runtime.dialogs);
     const Ui::DialogTextArguments arguments{.jewelMode = jewels.mode,
                                             .jewelKind = jewels.kind,
@@ -326,7 +326,7 @@ Core::Expected<void, std::string> AskTheQuestion(const Ui::GameUiContext& contex
 // bundles (0x181e with 0, 0x181f with 1) and their level (0x46e940).
 void FillTheBundles(Kernel::WorldState& world)
 {
-    Npc::JewelMixState& jewels = world.Runtime().npcWindows.jewels;
+    ChaosMix::JewelMixState& jewels = world.Runtime().chaosMix.jewels;
     ClearTheBundles(jewels.bundles);
     const auto& cells = world.Inventory().cells;
     for (std::size_t cell = 0; cell < cells.size(); ++cell)
@@ -344,7 +344,7 @@ void FillTheBundles(Kernel::WorldState& world)
 Core::Expected<void, std::string> AskForTheBundle(const Ui::GameUiContext& context, std::int32_t cell,
                                                   std::int32_t level)
 {
-    Npc::JewelMixState& jewels = context.world.Runtime().npcWindows.jewels;
+    ChaosMix::JewelMixState& jewels = context.world.Runtime().chaosMix.jewels;
     jewels.cell = cell;
     jewels.level = level;
     auto enough = AskForTheJewels(context);
@@ -357,11 +357,11 @@ Core::Expected<void, std::string> AskForTheBundle(const Ui::GameUiContext& conte
 } // namespace
 
 // 0x402e10: everything to its startup value.
-void ResetTheJewelMix(Npc::NpcWindowState& windows)
+void ResetTheJewelMix(ChaosMixState& mix)
 {
-    Npc::JewelMixState& jewels = windows.jewels;
+    ChaosMix::JewelMixState& jewels = mix.jewels;
     jewels.mode = MixMode;
-    windows.field6e5798 = 0;
+    mix.field6e5798 = 0;
     jewels.refusal = 0;
     jewels.kind = Unchosen;
     jewels.count = Unchosen;
@@ -375,15 +375,15 @@ void ResetTheJewelMix(Npc::NpcWindowState& windows)
 Core::Expected<void, std::string> ReturnToTheJewelChoice(Kernel::WorldState& world, const JewelMixSender& send)
 {
     Kernel::WorldRuntime& runtime = world.Runtime();
-    Npc::NpcWindowState& windows = runtime.npcWindows;
-    if (windows.field6e5798 == 1)
-        windows.field6e5798 = 0;
+    ChaosMix::ChaosMixState& mix = runtime.chaosMix;
+    if (mix.field6e5798 == 1)
+        mix.field6e5798 = 0;
     Ui::PushDialog(runtime.dialogs, 0);
-    windows.jewels.refusal = 0;
-    windows.jewels.kind = Unchosen;
-    if (windows.jewels.mode == MixMode)
+    mix.jewels.refusal = 0;
+    mix.jewels.kind = Unchosen;
+    if (mix.jewels.mode == MixMode)
         Ui::PushDialog(runtime.dialogs, ChoiceDialog);
-    else if (windows.jewels.mode == UnmixMode)
+    else if (mix.jewels.mode == UnmixMode)
         Ui::PushDialog(runtime.dialogs, UnmixDialog);
     else
         return CloseTheJewelMix(world, send);
@@ -405,7 +405,7 @@ Core::Expected<void, std::string> StepTheJewelMenu(const Ui::GameUiContext& cont
         // 0x625a49..0x625ab1.
         CloseTheDialog(runtime.dialogs);
         OpenAfter(runtime.dialogs, button == 0 ? ChoiceDialog : UnmixDialog);
-        runtime.npcWindows.jewels.mode = button == 0 ? MixMode : UnmixMode;
+        runtime.chaosMix.jewels.mode = button == 0 ? MixMode : UnmixMode;
         LeaveTheMouseTime(runtime);
         break;
     }
@@ -418,7 +418,7 @@ Core::Expected<void, std::string> StepTheJewelMenu(const Ui::GameUiContext& cont
 Core::Expected<void, std::string> StepTheJewelChoice(const Ui::GameUiContext& context)
 {
     Kernel::WorldRuntime& runtime = context.world.Runtime();
-    Npc::JewelMixState& jewels = runtime.npcWindows.jewels;
+    ChaosMix::JewelMixState& jewels = runtime.chaosMix.jewels;
     bool& click = runtime.mouse.pendingClick;
     if (!click)
         return {};
@@ -470,7 +470,7 @@ Core::Expected<void, std::string> StepTheJewelChoice(const Ui::GameUiContext& co
 Core::Expected<void, std::string> StepTheJewelUnmix(const Ui::GameUiContext& context)
 {
     Kernel::WorldRuntime& runtime = context.world.Runtime();
-    Npc::JewelMixState& jewels = runtime.npcWindows.jewels;
+    ChaosMix::JewelMixState& jewels = runtime.chaosMix.jewels;
     bool& click = runtime.mouse.pendingClick;
     // 0x625d0c: the click, read before the jewels (DL).
     const bool clicked = click;
@@ -520,7 +520,7 @@ Core::Expected<void, std::string> StepTheJewelUnmix(const Ui::GameUiContext& con
     if (WithinFloat(context, UnmixOkLeft, UnmixOkRight, top, top + UnmixButtonHeight) && click)
     {
         click = false;
-        if (const std::optional<Npc::JewelBundleList::Row> chosen = ChosenBundle(jewels.bundles))
+        if (const std::optional<ChaosMix::JewelBundleList::Row> chosen = ChosenBundle(jewels.bundles))
         {
             if (auto asked = AskForTheBundle(context, chosen->cell, static_cast<std::int8_t>(chosen->level));
                 !asked.HasValue())

@@ -16,6 +16,7 @@
 #include "Ui/GameHudContext.h"
 #include "Ui/OldWindowRuntime.h"
 #include "Ui/GameWindowDrawing.h"
+#include "Chat/GameMessages.h"
 #include "Guild/GuildMarks.h"
 #include "Guild/GuildPanels.h"
 #include "Guild/GuildState.h"
@@ -351,11 +352,12 @@ Core::Expected<void, std::string> StepTheQuestion(const SecondGuildStepContext& 
         // 0x6560b3: what it gives, to +0x2a0; with another one open (the same one, with a second click: 0x657930 gives
         // the dialog's step and then the window's), the notice of 0x6d69a8 and 0.
         const std::array<std::string, 1> lines{std::string(text.Value())};
-        auto opened = PopUpThePanelDialog(
-            runtime,
+        Chat::ChatMessages messages(runtime, *context.measure, [screen = context.screen] { return screen; });
+        auto opened = Ui::PopUpThePanelDialog(
+            runtime.panels.delegated.panelDialog,
             Ui::PanelDialogRequest{
                 .lines = lines, .flags = Ui::PanelDialogOk, .owner = Ui::PanelDialogOwner::None, .placed = 0},
-            *context.measure, context.screen, context.now);
+            *context.measure, runtime.hud.dcFont, messages, context.now);
         if (!opened.HasValue())
             return Core::Unexpected(std::move(opened).Error());
         window.dialog2a0 = opened.Value();
@@ -773,7 +775,7 @@ Core::Expected<void, std::string> StepTheSecondGuildWindow(const SecondGuildStep
     Kernel::WorldRuntime& runtime = context.world.Runtime();
     GuildState& guild = runtime.guild;
     const Ui::OldWindowBase& base = guild.secondWindow.base;
-    if (!PassesTheGuildWindowGate(base, runtime.ui, context.mouseX, context.mouseY))
+    if (!Ui::PassesTheRegistryWindowGate(base, runtime.ui, context.mouseX, context.mouseY))
         return {};
     if (Ui::MouseInRect(context.mouseX, context.mouseY, base.x, base.y, base.width, MouseHeight, TopLeftRect))
         runtime.ui.mouseOnUi = 1;

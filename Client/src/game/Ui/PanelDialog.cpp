@@ -1,6 +1,7 @@
 #include "Ui/PanelDialog.h"
 
 #include "Core/Expected.h"
+#include "Kernel/IOnScreenMessages.h"
 #include "Render/Text/FontSet.h"
 #include "Render/Text/IGlyphRasterizer.h"
 #include "Ui/ChatLogWindow.h"
@@ -184,6 +185,34 @@ PanelDialogOpening OpenThePanelDialog(PanelDialogState& dialog, const PanelDialo
     dialog.opened = now;
     dialog.timerEnd = dialog.timerMs + now;
     return PanelDialogOpening::Opened;
+}
+
+Core::Expected<std::uint32_t, std::string> PopUpThePanelDialog(PanelDialogState& dialog,
+                                                               const PanelDialogRequest& request,
+                                                               const Render::Text::ITextMeasure& measure,
+                                                               Render::Text::FontKind dcFont,
+                                                               Kernel::IOnScreenMessages& messages, std::uint32_t now)
+{
+    switch (OpenThePanelDialog(dialog, request, measure, dcFont, now))
+    {
+    case PanelDialogOpening::Opened:
+        return PanelDialogHandle(dialog);
+    case PanelDialogOpening::TooManyLines:
+        return 0U;
+    case PanelDialogOpening::Busy:
+    {
+        // 0x660109..0x660115: 0x555190(0x6e57a4, 0x6d69a8, 1); OutputDebugStringA (0x660103) no deja nada.
+        auto added = messages.Add({}, PanelDialogBusyNotice, PanelDialogBusyNoticeType);
+        if (!added.HasValue())
+            return Core::Unexpected(std::move(added).Error());
+        return 0U;
+    }
+    case PanelDialogOpening::LineTooLong:
+        break;
+    }
+    return Core::Unexpected(
+        std::string("0x660163: un renglón de 0x100 bytes o más, que strcpy derrama sobre el lugar de "
+                    "al lado del diálogo de los paneles (Q-C1305)"));
 }
 
 Core::Expected<void, std::string> CloseThePanelDialog(PanelDialogState& dialog)

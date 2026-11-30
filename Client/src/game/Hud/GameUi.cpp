@@ -46,6 +46,7 @@
 #include "Items/ItemPrice.h"
 #include "Player/ItemSetState.h"
 #include "Npc/NpcWindowState.h"
+#include "Kernel/NpcGrids.h"
 #include "Npc/NpcWindowSteps.h"
 #include "Npc/NpcWindows.h"
 #include "Kernel/OwnCharacterRecord.h"
@@ -651,7 +652,7 @@ constexpr std::int32_t WarehouseHelpPlace = 1;
 constexpr std::int32_t ChaosBoxHelpPlace = 4;
 // 0x5c4b6e: with the shop, 0x78abb28 at 6.
 constexpr std::int32_t ShopHelpPlace = 6;
-static_assert(Npc::NpcGridColumns == static_cast<std::int32_t>(Kernel::InventoryColumns));
+static_assert(Kernel::NpcGridColumns == static_cast<std::int32_t>(Kernel::InventoryColumns));
 
 // 0x5c4b64..0x5c510f: the item under the mouse in the shop grid. 0x78abb28 at 6 and 0x78abb2c at the cell; with the
 // click, not in repair mode and with no other purchase waiting (0x5767950), the click spent, 0x54d0f0's price in mode
@@ -669,7 +670,7 @@ Core::Expected<GridHover, std::string> BuyTheGridItem(const Ui::GameUiContext& c
     runtime.mouse.pendingClick = false;
     if (npc.buyLock != 0)
         return GridHover::Stayed;
-    const std::int32_t topLeft = hovered.gridRow * Npc::NpcGridColumns + hovered.gridColumn;
+    const std::int32_t topLeft = hovered.gridRow * Kernel::NpcGridColumns + hovered.gridColumn;
     if (topLeft >= static_cast<std::int32_t>(grid.cells.size()))
         return Core::Unexpected(std::format("0x5c4bc4: el ítem de arriba a la izquierda ({}) cae fuera de la grilla de "
                                             "la tienda",
@@ -862,7 +863,7 @@ Core::Expected<GridHover, std::string> HoverTheGridItem(const Ui::GameUiContext&
     const std::int32_t column = hovered.gridColumn;
     const std::int32_t row = hovered.gridRow;
     constexpr auto Columns = static_cast<std::int32_t>(Kernel::InventoryColumns);
-    static_assert(Columns == Social::TradeGridColumns && Columns == Npc::NpcGridColumns);
+    static_assert(Columns == Social::TradeGridColumns && Columns == Kernel::NpcGridColumns);
     for (std::int32_t y = row; y < row + footprint.Value().height; ++y)
     {
         for (std::int32_t x = column; x < column + footprint.Value().width; ++x)
@@ -1011,10 +1012,10 @@ Core::Expected<void, std::string> StepTheGrid(const Ui::GameUiContext& context, 
     for (std::int32_t row = 0; row < grid.rows; ++row)
     {
         const std::int32_t cellTop = top + row * CellSize;
-        for (std::int32_t column = 0; column < Npc::NpcGridColumns; ++column)
+        for (std::int32_t column = 0; column < Kernel::NpcGridColumns; ++column)
         {
             const std::int32_t cellLeft = left + column * CellSize;
-            const auto index = static_cast<std::size_t>(row * Npc::NpcGridColumns + column);
+            const auto index = static_cast<std::size_t>(row * Kernel::NpcGridColumns + column);
             if (context.mouseX < cellLeft || context.mouseX >= cellLeft + CellSize || context.mouseY < cellTop ||
                 context.mouseY >= cellTop + CellSize || grid.cells[index].id == Kernel::EmptyOwnItemId)
                 continue;
@@ -1351,11 +1352,11 @@ Core::Expected<void, std::string> StepTheOtherGrids(const Ui::GameUiContext& con
     }
     // 0x5e577d..0x5e589c: 0x5c4110 from the NPC window's corner, the shop grid with kind 1 and the warehouse's with 0,
     // 8 × 15 at (x + 0xf, y + 0x32), and the 8 × 4 chaos box at (x + 0xf, y + 0x6e) with the mix other than 1.
-    Npc::NpcWindowState& npc = runtime.npcWindows;
+    Kernel::NpcGrids& grids = runtime.npcGrids;
     const std::int32_t npcLeft = runtime.ui.npcWindowX + 0xf;
-    const HoverGrid npcGrid{.cells = npc.grid,
+    const HoverGrid npcGrid{.cells = grids.grid,
                             .place = Ui::HoveredItem::Place::NpcGridCell,
-                            .rows = static_cast<std::int32_t>(Npc::NpcGridCellCount) / Npc::NpcGridColumns,
+                            .rows = static_cast<std::int32_t>(Kernel::NpcGridCellCount) / Kernel::NpcGridColumns,
                             .kind = 0,
                             .grid = Kernel::CursorGrid::NpcGrid};
     if (panels.IsOpen(Ui::NpcShopPanel))
@@ -1372,13 +1373,13 @@ Core::Expected<void, std::string> StepTheOtherGrids(const Ui::GameUiContext& con
             !hovered.HasValue())
             return hovered;
     }
-    if ((panels.IsOpen(Ui::ChaosBoxPanel) && npc.chaosMixState != 1) ||
+    if ((panels.IsOpen(Ui::ChaosBoxPanel) && grids.chaosMixState != 1) ||
         (panels.IsOpen(Ui::CastleSiegeListPanel) && state.delegated.castleSiegeListMode == SiegeListWithInventory &&
          CastleSiege::HeroCanCraftAtTheCastle(context.world)))
     {
-        const HoverGrid chaos{.cells = npc.chaosBox,
+        const HoverGrid chaos{.cells = grids.chaosBox,
                               .place = Ui::HoveredItem::Place::ChaosBoxCell,
-                              .rows = Npc::ChaosBoxRows,
+                              .rows = Kernel::ChaosBoxRows,
                               .kind = 0,
                               .grid = Kernel::CursorGrid::ChaosBox};
         if (auto hovered = StepTheGrid(context, panels, chaos, npcLeft, runtime.ui.npcWindowY + 0x6e);
@@ -1393,9 +1394,9 @@ Core::Expected<void, std::string> StepTheOtherGrids(const Ui::GameUiContext& con
     // 0x5e58f2: 0x44ad10, with 0x724580 at 3, 0x5c4110(0x113, 0x6e, 0x723c80, 8, 4, 0).
     if (state.delegated.trainer == TrainerWithBox)
     {
-        const HoverGrid trainer{.cells = npc.trainerBox,
+        const HoverGrid trainer{.cells = grids.trainerBox,
                                 .place = Ui::HoveredItem::Place::TrainerBoxCell,
-                                .rows = Npc::ChaosBoxRows,
+                                .rows = Kernel::ChaosBoxRows,
                                 .kind = 0,
                                 .grid = Kernel::CursorGrid::TrainerBox};
         if (auto hovered = StepTheGrid(context, panels, trainer, TrainerBoxLeft, TrainerBoxTop); !hovered.HasValue())
@@ -1480,10 +1481,10 @@ Core::Expected<void, std::string> StepTheInventoryWindow(const Ui::GameUiContext
             cell.warning = 1;
     }
     warn(trade.ownGrid);
-    warn(runtime.npcWindows.grid);
-    warn(runtime.npcWindows.chaosBox);
+    warn(runtime.npcGrids.grid);
+    warn(runtime.npcGrids.chaosBox);
     warn(world.Inventory().secondCells);
-    warn(runtime.npcWindows.trainerBox);
+    warn(runtime.npcGrids.trainerBox);
     runtime.ui.field78abaac = 0;
     // 0x5e520c..0x5e5256: above y + 200 (_ftol of y + 200f), the equipment; otherwise, the grid.
     if (context.mouseY < y + 200)
@@ -1595,7 +1596,7 @@ Core::Expected<void, std::string> StepTheCursorItem(const Ui::GameUiContext& con
             return Core::Unexpected(dropped.Error());
         inAGrid = inAGrid || dropped.Value();
     }
-    if ((panels.IsOpen(Ui::ChaosBoxPanel) && runtime.npcWindows.chaosMixState != 1) ||
+    if ((panels.IsOpen(Ui::ChaosBoxPanel) && runtime.npcGrids.chaosMixState != 1) ||
         (panels.IsOpen(Ui::CastleSiegeListPanel) && state.delegated.castleSiegeListMode == SiegeListWithInventory &&
          CastleSiege::HeroCanCraftAtTheCastle(context.world)))
     {

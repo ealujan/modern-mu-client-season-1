@@ -21,6 +21,9 @@
 #include "Items/InventoryMoves.h"
 #include "Items/ItemPrice.h"
 #include "Npc/NpcWindowState.h"
+#include "ChaosMix/ChaosMixState.h"
+#include "Kernel/NpcGrids.h"
+#include "Kernel/WarehouseLock.h"
 #include "Npc/NpcWindowSteps.h"
 #include "Kernel/OwnCharacterRecord.h"
 #include "Kernel/OwnInventory.h"
@@ -209,9 +212,9 @@ protected:
         // step's one, it covers the NPC window and takes the mouse (0x5ee15a).
         runtime.hud.chatFrame.x = -10;
         runtime.hud.chatFrame.y = 0x65;
-        for (ItemState& cell : runtime.npcWindows.grid)
+        for (ItemState& cell : runtime.npcGrids.grid)
             cell.id = EmptyOwnItemId;
-        for (ItemState& cell : runtime.npcWindows.chaosBox)
+        for (ItemState& cell : runtime.npcGrids.chaosBox)
             cell.id = EmptyOwnItemId;
         services.items = &items;
         services.dressTheHero = [] { return Client::Core::Expected<void, std::string>{}; };
@@ -270,6 +273,21 @@ protected:
         return world.Runtime().npcWindows;
     }
 
+    [[nodiscard]] Client::Kernel::NpcGrids& Grids()
+    {
+        return world.Runtime().npcGrids;
+    }
+
+    [[nodiscard]] Client::Kernel::WarehouseLock& Lock()
+    {
+        return world.Runtime().warehouseLock;
+    }
+
+    [[nodiscard]] Client::ChaosMix::ChaosMixState& Mix()
+    {
+        return world.Runtime().chaosMix;
+    }
+
     // 0x78abb14 and 0x6c932e, the cursor item's warning and its answer.
     [[nodiscard]] Client::Social::TradeState& Trade()
     {
@@ -300,10 +318,10 @@ protected:
     {
         ItemState sword{.id = Sword, .scalar1Low = 9u << 3, .optionCount = 1};
         sword.optionBytes[0] = 0x54;
-        Place(Npc().chaosBox, sword, 0, 0, 1, 3);
-        Place(Npc().chaosBox, ItemState{.id = Jewel}, 2, 0, 1, 1);
-        Place(Npc().chaosBox, ItemState{.id = Soul}, 3, 0, 1, 1);
-        Place(Npc().chaosBox, ItemState{.id = ChaosJewel}, 4, 0, 1, 1);
+        Place(Grids().chaosBox, sword, 0, 0, 1, 3);
+        Place(Grids().chaosBox, ItemState{.id = Jewel}, 2, 0, 1, 1);
+        Place(Grids().chaosBox, ItemState{.id = Soul}, 3, 0, 1, 1);
+        Place(Grids().chaosBox, ItemState{.id = ChaosJewel}, 4, 0, 1, 1);
     }
 
     WorldState world;
@@ -349,7 +367,7 @@ TEST_F(NpcWindowStepsTest, TheShopBuysTheItemUnderTheMouseByteByByte)
         world.Runtime().map = map;
         world.Runtime().panels.npcShop = 1;
         Npc().buyLock = 0;
-        Place(Npc().grid, ItemState{.id = Sword}, 2, 10, 1, 3);
+        Place(Grids().grid, ItemState{.id = Sword}, 2, 10, 1, 3);
         const std::int32_t x = NpcGridLeft + 2 * 20 + 5;
         const std::int32_t y = NpcGridTop + 11 * 20 + 5;
         const CrtRandom expected = Advanced(random, QuietStepRandoms + C3);
@@ -363,7 +381,7 @@ TEST_F(NpcWindowStepsTest, TheShopBuysTheItemUnderTheMouseByteByByte)
         EXPECT_EQ(Npc().buyLock, static_cast<std::int32_t>(SwordPrice));
         EXPECT_FALSE(world.Runtime().mouse.pendingClick);
         for (const std::size_t cell : {82u, 90u, 98u})
-            EXPECT_EQ(Npc().grid[cell].warning, 2) << cell;
+            EXPECT_EQ(Grids().grid[cell].warning, 2) << cell;
         const auto& ui = world.Runtime().ui;
         EXPECT_EQ(ui.hoveredItem.place, Client::Ui::HoveredItem::Place::NpcGridCell);
         EXPECT_EQ(ui.hoveredItem.index, 90u);
@@ -598,9 +616,9 @@ TEST_F(NpcWindowStepsTest, TakingAnItemFromTheWarehouseSendsTheMoveOrWaitsForThe
         runtime.ui.field78abb20 = 0;
         runtime.cursorItemCount = 0;
         runtime.panels.warehouse = 1;
-        Npc().warehouseLocked = locked ? 1 : 0;
-        Npc().field78abb1c = 0;
-        Place(Npc().grid, ItemState{.id = Sword, .durability = 7}, 1, 9, 1, 3);
+        Lock().locked = locked ? 1 : 0;
+        Lock().field78abb1c = 0;
+        Place(Grids().grid, ItemState{.id = Sword, .durability = 7}, 1, 9, 1, 3);
         const CrtRandom picked = Advanced(random, WarehouseStepRandoms + TradeQuery + CursorTradeQuery);
         Click();
         ASSERT_TRUE(Step(NpcGridLeft + 20 + 5, NpcGridTop + 10 * 20 + 5).HasValue());
@@ -609,12 +627,12 @@ TEST_F(NpcWindowStepsTest, TakingAnItemFromTheWarehouseSendsTheMoveOrWaitsForThe
         EXPECT_EQ(runtime.cursorGrid, Client::Kernel::CursorGrid::NpcGrid);
         EXPECT_EQ(runtime.slot78a6758, 73);
         for (const std::size_t cell : {73u, 81u, 89u})
-            EXPECT_EQ(Npc().grid[cell].id, EmptyOwnItemId) << cell;
+            EXPECT_EQ(Grids().grid[cell].id, EmptyOwnItemId) << cell;
         EXPECT_EQ(runtime.lastSoundId, Client::Audio::SoundId{0x1d});
 
         const CrtRandom beforeTheDrop = random;
         CrtRandom keys = Advanced(random, InventoryWindowRandoms);
-        std::array<std::uint16_t, Client::Npc::WarehouseKeyCount> keypad{};
+        std::array<std::uint16_t, Client::Kernel::WarehouseKeyCount> keypad{};
         Client::Items::ShuffleTheKeypad(keys, keypad);
         Click();
         const auto dropped = Step(InventoryX + 15 + 4 * 20 + 5, 200 + 3 * 20 + 5);
@@ -631,19 +649,19 @@ TEST_F(NpcWindowStepsTest, TakingAnItemFromTheWarehouseSendsTheMoveOrWaitsForThe
         EXPECT_TRUE(sent.empty());
         EXPECT_EQ(random.State(),
                   Advanced(beforeTheDrop, WarehouseStepRandoms + KeypadRandoms + CursorTradeQuery).State());
-        EXPECT_EQ(Npc().keypad, keypad);
+        EXPECT_EQ(Lock().keypad, keypad);
         EXPECT_EQ(runtime.ui.field78abb20, 1);
-        EXPECT_EQ(Npc().pendingMove.slot, 2);
-        EXPECT_EQ(Npc().pendingMove.second, 73);
-        EXPECT_EQ(Npc().pendingMove.third, 0);
-        EXPECT_EQ(Npc().pendingMove.fourth, 32);
+        EXPECT_EQ(Lock().pendingMove.slot, 2);
+        EXPECT_EQ(Lock().pendingMove.second, 73);
+        EXPECT_EQ(Lock().pendingMove.third, 0);
+        EXPECT_EQ(Lock().pendingMove.fourth, 32);
         // 0x5e7bf0: the password box keeps the click (0x5ee140 does not go on): the bottom left key (0x5e7b50) adds its
         // digit and the warehouse does not see the click.
         Click();
         const auto keypadStep = Step(0xdf + 5, 0x96 + 5);
         ASSERT_TRUE(keypadStep.HasValue()) << keypadStep.Error();
-        EXPECT_EQ(Npc().typedNumber[0], '0' + keypad[0]);
-        EXPECT_EQ(Npc().typedNumber[1], 0);
+        EXPECT_EQ(Lock().typedNumber[0], '0' + keypad[0]);
+        EXPECT_EQ(Lock().typedNumber[1], 0);
         EXPECT_EQ(Npc().keypadPressed, 1);
         EXPECT_EQ(runtime.ui.field78abb20, 1);
         EXPECT_FALSE(runtime.mouse.pendingClick);
@@ -669,8 +687,8 @@ TEST_F(NpcWindowStepsTest, TheTrainerBoxGridLiftsAndSendsToTheInventory)
         runtime.ui.field78abb39 = 0;
         runtime.cursorItemCount = 0;
         runtime.panels.delegated.trainer = 3;
-        Npc().trainerBox = Client::Npc::EmptyTrainerBox();
-        Place(Npc().trainerBox, ItemState{.id = Jewel, .durability = 7}, 1, 2, 1, 1);
+        Grids().trainerBox = Client::Kernel::EmptyTrainerBox();
+        Place(Grids().trainerBox, ItemState{.id = Jewel, .durability = 7}, 1, 2, 1, 1);
         const std::int32_t x = TrainerLeft + 20 + 5;
         const std::int32_t y = TrainerTop + 2 * 20 + 5;
         const auto hovered = Step(x, y);
@@ -686,7 +704,7 @@ TEST_F(NpcWindowStepsTest, TheTrainerBoxGridLiftsAndSendsToTheInventory)
         ASSERT_EQ(runtime.cursorItemCount, 1);
         EXPECT_EQ(runtime.cursorGrid, Client::Kernel::CursorGrid::TrainerBox);
         EXPECT_EQ(runtime.slot78a6758, 17);
-        EXPECT_EQ(Npc().trainerBox[17].id, EmptyOwnItemId);
+        EXPECT_EQ(Grids().trainerBox[17].id, EmptyOwnItemId);
         EXPECT_EQ(runtime.lastSoundId, Client::Audio::SoundId{0x1d});
 
         Click();
@@ -717,8 +735,8 @@ TEST_F(NpcWindowStepsTest, TheMixResultLeavesTheChaosBoxForTheInventory)
         runtime.cursorItemCount = 0;
         runtime.panels.chaosBox = 1;
         runtime.dialogs.current = 0;
-        Npc().chaosMixState = 2;
-        Place(Npc().chaosBox, ItemState{.id = Sword, .durability = 7}, 0, 0, 1, 3);
+        Grids().chaosMixState = 2;
+        Place(Grids().chaosBox, ItemState{.id = Sword, .durability = 7}, 0, 0, 1, 3);
         Click();
         const auto picked = Step(NpcGridLeft + 5, ChaosBoxTop + 5);
         ASSERT_TRUE(picked.HasValue()) << picked.Error();
@@ -726,7 +744,7 @@ TEST_F(NpcWindowStepsTest, TheMixResultLeavesTheChaosBoxForTheInventory)
         EXPECT_EQ(runtime.cursorGrid, Client::Kernel::CursorGrid::ChaosBox);
         EXPECT_EQ(runtime.slot78a6758, 0);
         for (const std::size_t cell : {0u, 8u, 16u})
-            EXPECT_EQ(Npc().chaosBox[cell].id, EmptyOwnItemId) << cell;
+            EXPECT_EQ(Grids().chaosBox[cell].id, EmptyOwnItemId) << cell;
 
         // Over the box and without the click: the footprint stays refused (0x5ca385..0x5ca453), without the 24.
         const auto refused = Step(NpcGridLeft + 2 * 20 + 10, ChaosBoxTop + 30);
@@ -734,8 +752,8 @@ TEST_F(NpcWindowStepsTest, TheMixResultLeavesTheChaosBoxForTheInventory)
         EXPECT_TRUE(sent.empty());
         EXPECT_EQ(runtime.cursorItemCount, 1);
         for (const std::size_t cell : {2u, 10u, 18u})
-            EXPECT_EQ(Npc().chaosBox[cell].warning, 3) << cell;
-        EXPECT_EQ(Npc().chaosMixState, 2);
+            EXPECT_EQ(Grids().chaosBox[cell].warning, 3) << cell;
+        EXPECT_EQ(Grids().chaosMixState, 2);
 
         const CrtRandom beforeTheDrop = random;
         Click();
@@ -900,22 +918,22 @@ TEST_F(NpcWindowStepsTest, WithdrawingZenSends81OrWaitsForThePassword)
 
     runtime.dialogs.current = 0x73;
     world.Runtime().social.typedMoney = 2000;
-    Npc().warehouseLocked = 1;
+    Lock().locked = 1;
     runtime.itemMoveTarget = 9;
     runtime.ui.enterPressed = true;
     CrtRandom keys = Advanced(random, TradeQuery);
-    std::array<std::uint16_t, Client::Npc::WarehouseKeyCount> keypad{};
+    std::array<std::uint16_t, Client::Kernel::WarehouseKeyCount> keypad{};
     Client::Items::ShuffleTheKeypad(keys, keypad);
     const CrtRandom expected = Advanced(random, TradeQuery + KeypadRandoms + Own);
     ASSERT_TRUE(Dialogs(0, 0).HasValue());
     EXPECT_EQ(random.State(), expected.State());
     EXPECT_EQ(sent.size(), 1u);
-    EXPECT_EQ(Npc().keypad, keypad);
+    EXPECT_EQ(Lock().keypad, keypad);
     EXPECT_EQ(runtime.ui.field78abb20, 1);
-    EXPECT_EQ(Npc().pendingMove.slot, -1);
-    EXPECT_EQ(Npc().pendingMove.second, 1);
-    EXPECT_EQ(Npc().pendingMove.third, 2000);
-    EXPECT_EQ(Npc().pendingMove.fourth, 9);
+    EXPECT_EQ(Lock().pendingMove.slot, -1);
+    EXPECT_EQ(Lock().pendingMove.second, 1);
+    EXPECT_EQ(Lock().pendingMove.third, 2000);
+    EXPECT_EQ(Lock().pendingMove.fourth, 9);
     EXPECT_EQ(runtime.dialogs.current, 0);
 }
 
@@ -925,7 +943,7 @@ TEST_F(NpcWindowStepsTest, TheWarehouseButtonsOpenTheKeypadAndClose)
 {
     auto& runtime = world.Runtime();
     runtime.panels.warehouse = 1;
-    Npc().warehouseLocked = 1;
+    Lock().locked = 1;
     const CrtRandom expected = Advanced(random, WarehouseStepRandoms + KeypadRandoms);
     Click();
     ASSERT_TRUE(Step(NpcX + 0x7e + 5, 0x186 + 5).HasValue());
@@ -958,7 +976,7 @@ TEST_F(NpcWindowStepsTest, TheMixConfirmationSends86)
     auto& runtime = world.Runtime();
     Trade().warningKind = 2;
     Trade().warningByte = 1;
-    Npc().mixKind = 3;
+    Mix().mixKind = 3;
     const CrtRandom expected = random;
     const auto chose = AnswerTheWarnings();
     ASSERT_TRUE(chose.HasValue()) << chose.Error();
@@ -967,7 +985,7 @@ TEST_F(NpcWindowStepsTest, TheMixConfirmationSends86)
     ASSERT_EQ(sent.size(), 1u);
     EXPECT_EQ(sent[0].delivery, Delivery::Clear);
     EXPECT_TRUE(SameBytes(Plain(0).Bytes(), Bytes({0xc1, 0x04, 0x86, 0x03})));
-    EXPECT_EQ(Npc().chaosMixState, 1);
+    EXPECT_EQ(Grids().chaosMixState, 1);
     EXPECT_EQ(Trade().warningKind, 0);
     EXPECT_EQ(Trade().warningByte, 0xff);
 
@@ -997,8 +1015,8 @@ TEST_F(NpcWindowStepsTest, TheKeypadChoiceShufflesTheWarehouseKeypadInSix)
         EXPECT_EQ(random.State(), unchanged.State());
 
         Trade().warningByte = 1;
-        Npc().typedNumber.fill(7);
-        Npc().keypad.fill(9);
+        Lock().typedNumber.fill(7);
+        Lock().keypad.fill(9);
         CrtRandom expectedRandom = random;
         std::array<std::uint16_t, 10> expectedKeys{0, 1, 2, 3, 4, 5, 6, 7, 8, 9};
         for (int swap = 0; swap < 20; ++swap)
@@ -1011,8 +1029,8 @@ TEST_F(NpcWindowStepsTest, TheKeypadChoiceShufflesTheWarehouseKeypadInSix)
         ASSERT_TRUE(chose.HasValue()) << chose.Error();
         EXPECT_FALSE(chose.Value());
         EXPECT_EQ(random.State(), expectedRandom.State());
-        EXPECT_EQ(Npc().keypad, expectedKeys);
-        EXPECT_EQ(Npc().typedNumber, (std::array<std::uint8_t, 11>{}));
+        EXPECT_EQ(Lock().keypad, expectedKeys);
+        EXPECT_EQ(Lock().typedNumber, (std::array<std::uint8_t, 11>{}));
         EXPECT_EQ(runtime.ui.field78abb20, 6);
         EXPECT_EQ(Trade().warningKind, 0);
         EXPECT_EQ(Trade().warningByte, 0xff);
@@ -1050,9 +1068,9 @@ TEST_F(NpcWindowStepsTest, TheMixButtonAsksAndTheYesSends86WithTheKind)
         runtime.panels.chaosBox = 1;
         runtime.dialogs.current = 0;
         runtime.lastSoundId = Client::Audio::SoundId{0};
-        Npc().chaosMixMode = 0;
-        Npc().chaosMixState = 0;
-        Npc().mixLuck = 0;
+        Mix().chaosMixMode = 0;
+        Grids().chaosMixState = 0;
+        Mix().mixLuck = 0;
         FillTheUpgrade();
         world.OwnCharacter().zen = UpgradePrice + 1;
 
@@ -1060,14 +1078,14 @@ TEST_F(NpcWindowStepsTest, TheMixButtonAsksAndTheYesSends86WithTheKind)
         const auto quiet = Step(NpcX + 0x20, 300);
         ASSERT_TRUE(quiet.HasValue()) << quiet.Error();
         EXPECT_EQ(random.State(), scanned.State());
-        EXPECT_EQ(Npc().chaosBoxValue, 15'000 + 100'000 + 70'000 + 40'000);
-        EXPECT_EQ(Npc().mixKind, 3);
-        EXPECT_EQ(Npc().mixLuck, 1);
-        EXPECT_EQ(Npc().mixWidth, 1);
-        EXPECT_EQ(Npc().mixHeight, 3);
+        EXPECT_EQ(Mix().chaosBoxValue, 15'000 + 100'000 + 70'000 + 40'000);
+        EXPECT_EQ(Mix().mixKind, 3);
+        EXPECT_EQ(Mix().mixLuck, 1);
+        EXPECT_EQ(Mix().mixWidth, 1);
+        EXPECT_EQ(Mix().mixHeight, 3);
 
         // The price the drawing of the 3 leaves (0x5feec8).
-        Npc().mixPrice = UpgradePrice;
+        Mix().mixPrice = UpgradePrice;
         const CrtRandom asked = Advanced(random, ChaosBoxStepRandoms + Own);
         Click();
         const auto pressed = Step(MixButtonX, MixButtonY);
@@ -1091,7 +1109,7 @@ TEST_F(NpcWindowStepsTest, TheMixButtonAsksAndTheYesSends86WithTheKind)
         ASSERT_EQ(sent.size(), 1u);
         EXPECT_EQ(sent[0].delivery, Delivery::Clear);
         EXPECT_TRUE(SameBytes(Plain(0).Bytes(), Bytes({0xc1, 0x04, 0x86, 0x03})));
-        EXPECT_EQ(Npc().chaosMixState, 1);
+        EXPECT_EQ(Grids().chaosMixState, 1);
 
         // With the mix requested, the button does nothing and the click stays.
         Click();
@@ -1113,8 +1131,8 @@ TEST_F(NpcWindowStepsTest, TheMixButtonWarnsWithoutZenRoomOrAMix)
     world.OwnCharacter().zen = UpgradePrice;
     FillTheUpgrade();
     ASSERT_TRUE(Step(NpcX + 0x20, 300).HasValue());
-    ASSERT_EQ(Npc().mixKind, 3);
-    Npc().mixPrice = UpgradePrice;
+    ASSERT_EQ(Mix().mixKind, 3);
+    Mix().mixPrice = UpgradePrice;
     runtime.lastSoundId = Client::Audio::SoundId{0};
     const CrtRandom poor = Advanced(random, ChaosBoxStepRandoms + Own);
     Click();
@@ -1126,41 +1144,41 @@ TEST_F(NpcWindowStepsTest, TheMixButtonWarnsWithoutZenRoomOrAMix)
     EXPECT_EQ(runtime.dialogs.current, 0);
 
     // The +1 eye and the +2 key with the chaos jewel.
-    for (ItemState& cell : Npc().chaosBox)
+    for (ItemState& cell : Grids().chaosBox)
         cell = ItemState{.id = EmptyOwnItemId};
-    Place(Npc().chaosBox, ItemState{.id = Eye, .scalar1Low = 1u << 3}, 0, 0, 1, 1);
-    Place(Npc().chaosBox, ItemState{.id = Key, .scalar1Low = 2u << 3}, 1, 0, 1, 1);
-    Place(Npc().chaosBox, ItemState{.id = ChaosJewel}, 2, 0, 1, 1);
+    Place(Grids().chaosBox, ItemState{.id = Eye, .scalar1Low = 1u << 3}, 0, 0, 1, 1);
+    Place(Grids().chaosBox, ItemState{.id = Key, .scalar1Low = 2u << 3}, 1, 0, 1, 1);
+    Place(Grids().chaosBox, ItemState{.id = ChaosJewel}, 2, 0, 1, 1);
     ASSERT_TRUE(Step(NpcX + 0x20, 300).HasValue());
-    ASSERT_EQ(Npc().mixKind, -2);
-    Npc().mixPrice = 0;
+    ASSERT_EQ(Mix().mixKind, -2);
+    Mix().mixPrice = 0;
     Click();
     ASSERT_TRUE(Step(MixButtonX, MixButtonY).HasValue());
     EXPECT_EQ(Errors().back(), "no son iguales");
     EXPECT_EQ(runtime.lastSoundId, Client::Audio::SoundId{0x19});
 
-    for (ItemState& cell : Npc().chaosBox)
+    for (ItemState& cell : Grids().chaosBox)
         cell = ItemState{.id = EmptyOwnItemId};
     ASSERT_TRUE(Step(NpcX + 0x20, 300).HasValue());
-    ASSERT_EQ(Npc().mixKind, 0);
+    ASSERT_EQ(Mix().mixKind, 0);
     Click();
     ASSERT_TRUE(Step(MixButtonX, MixButtonY).HasValue());
     EXPECT_EQ(Errors().back(), "no hay mezcla");
 
     // The −0x18 is left by 0x5fd4f0 with the wings and the +1 feather without level 10. The button (0x5ee1b1) runs
     // before 0x5d8d50 (0x5ee1de) and reads the previous step's type.
-    Npc().mixKind = -0x18;
+    Mix().mixKind = -0x18;
     Click();
     ASSERT_TRUE(Step(MixButtonX, MixButtonY).HasValue());
     EXPECT_EQ(Errors().back(), "desde el nivel 10");
-    EXPECT_EQ(Npc().mixKind, 0);
+    EXPECT_EQ(Mix().mixKind, 0);
 
     // The 0xf (Bless only) asks for 1 × 1, and the inventory is full.
     for (ItemState& cell : world.Inventory().cells)
         cell = ItemState{.id = Jewel};
-    Place(Npc().chaosBox, ItemState{.id = Jewel}, 0, 0, 1, 1);
+    Place(Grids().chaosBox, ItemState{.id = Jewel}, 0, 0, 1, 1);
     ASSERT_TRUE(Step(NpcX + 0x20, 300).HasValue());
-    ASSERT_EQ(Npc().mixKind, 0xf);
+    ASSERT_EQ(Mix().mixKind, 0xf);
     Click();
     ASSERT_TRUE(Step(MixButtonX, MixButtonY).HasValue());
     EXPECT_EQ(Errors().back(), "sin lugar");

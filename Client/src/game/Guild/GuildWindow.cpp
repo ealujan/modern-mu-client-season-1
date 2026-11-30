@@ -241,7 +241,7 @@ void StepTheGuildList(const GuildWindowStepContext& context, Ui::OldList& list, 
 {
     Kernel::WorldRuntime& runtime = context.world.Runtime();
     runtime.ui.capture = list.base.id;
-    if (PassesTheGuildWindowGate(list.base, runtime.ui, context.mouseX, context.mouseY))
+    if (Ui::PassesTheRegistryWindowGate(list.base, runtime.ui, context.mouseX, context.mouseY))
     {
         const Ui::OldWindowGlobals globals = Ui::OldWindowGlobalsOf(runtime);
         const Ui::OldListGlobals listGlobals{.leftClick = globals.leftClick,
@@ -328,9 +328,11 @@ Core::Expected<void, std::string> OpenTheGuildDialog(const GuildWindowStepContex
     if (context.measure == nullptr)
         return Core::Unexpected(std::format("{}: el diálogo de los paneles (0x6600d0) sin medidor", where));
     Kernel::WorldRuntime& runtime = context.world.Runtime();
-    auto opened = PopUpThePanelDialog(
-        runtime, Ui::PanelDialogRequest{.lines = lines, .flags = flags, .owner = owner, .placed = 0}, *context.measure,
-        context.screen, context.now);
+    Chat::ChatMessages messages(runtime, *context.measure, [screen = context.screen] { return screen; });
+    auto opened =
+        Ui::PopUpThePanelDialog(runtime.panels.delegated.panelDialog,
+                                Ui::PanelDialogRequest{.lines = lines, .flags = flags, .owner = owner, .placed = 0},
+                                *context.measure, runtime.hud.dcFont, messages, context.now);
     if (!opened.HasValue())
         return Core::Unexpected(std::move(opened).Error());
     runtime.guild.window.dialog = opened.Value();
@@ -657,26 +659,12 @@ Core::Expected<void, std::string> DrawTheTabs(Ui::GameHudContext& context, std::
 }
 } // namespace
 
-bool PassesTheGuildWindowGate(const Ui::OldWindowBase& base, Ui::GameUiState& ui, std::int32_t mouseX,
-                              std::int32_t mouseY)
-{
-    if (!Ui::MouseInRect(mouseX, mouseY, base.x, base.y, base.width, base.height, base.rectMode))
-        return true;
-    if (ui.hovered == 0)
-    {
-        if (ui.capture != 0 && ui.capture != base.id)
-            return false;
-        ui.hovered = base.id;
-    }
-    return base.state != Ui::ShownWindow || ui.hovered == base.id || ui.capture == base.id;
-}
-
 Core::Expected<void, std::string> StepTheGuildWindow(const GuildWindowStepContext& context)
 {
     Kernel::WorldRuntime& runtime = context.world.Runtime();
     GuildWindowState& window = runtime.guild.window;
     const Ui::OldWindowBase& base = window.base;
-    if (!PassesTheGuildWindowGate(base, runtime.ui, context.mouseX, context.mouseY))
+    if (!Ui::PassesTheRegistryWindowGate(base, runtime.ui, context.mouseX, context.mouseY))
         return {};
     if (Ui::MouseInRect(context.mouseX, context.mouseY, base.x, base.y, base.width, MouseHeight, TopLeftRect))
         runtime.ui.mouseOnUi = 1;

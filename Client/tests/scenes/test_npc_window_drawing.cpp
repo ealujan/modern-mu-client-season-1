@@ -13,6 +13,8 @@
 #include "Ui/GameHudContext.h"
 #include "Ui/GamePanels.h"
 #include "Npc/NpcWindowState.h"
+#include "Kernel/NpcGrids.h"
+#include "Kernel/WarehouseLock.h"
 #include "Kernel/OwnCharacterRecord.h"
 #include "Kernel/WorldRuntime.h"
 #include "Kernel/CastleTaxes.h"
@@ -193,7 +195,7 @@ protected:
     void Open()
     {
         Runtime().panels.npcShop = 1;
-        for (Client::Kernel::ItemState& cell : Runtime().npcWindows.grid)
+        for (Client::Kernel::ItemState& cell : Runtime().npcGrids.grid)
             cell.id = Client::Kernel::EmptyOwnItemId;
     }
 
@@ -201,7 +203,7 @@ protected:
     void OpenTheWarehouse(std::uint16_t level, std::uint32_t zen)
     {
         Runtime().panels.warehouse = 1;
-        for (Client::Kernel::ItemState& cell : Runtime().npcWindows.grid)
+        for (Client::Kernel::ItemState& cell : Runtime().npcGrids.grid)
             cell.id = Client::Kernel::EmptyOwnItemId;
         m_world->OwnCharacter().level = level;
         m_world->OwnCharacter().warehouseZen = zen;
@@ -287,7 +289,7 @@ TEST_P(NpcWindowDrawingTest, TheShopDrawsItsBackGridTitleTaxAndTwoButtons)
 {
     Open();
     Runtime().castleTaxes.shop = 3;
-    Runtime().npcWindows.grid[8 + 3].id = 0x0c0e;
+    Runtime().npcGrids.grid[8 + 3].id = 0x0c0e;
     const CrtRandom expected = Advanced(m_random, 1);
 
     const auto drawn = DrawTheShop(0, 0);
@@ -545,7 +547,7 @@ TEST_P(NpcWindowDrawingTest, TheWarehouseFeeRoundsByItsSize)
     {
         SCOPED_TRACE(testing::Message() << level << (locked ? " trabado" : ""));
         OpenTheWarehouse(level, 0);
-        Runtime().npcWindows.warehouseLocked = locked ? 1 : 0;
+        Runtime().warehouseLock.locked = locked ? 1 : 0;
         m_text.texts.clear();
         m_sprites.Begin(Screen640);
 
@@ -561,7 +563,7 @@ TEST_P(NpcWindowDrawingTest, TheWarehouseFeeRoundsByItsSize)
 TEST_P(NpcWindowDrawingTest, TheLockedWarehouseTintsItsTitleAndShowsTheLock)
 {
     OpenTheWarehouse(60, 5);
-    Runtime().npcWindows.warehouseLocked = 1;
+    Runtime().warehouseLock.locked = 1;
 
     ASSERT_TRUE(DrawTheWarehouse(0, 0).HasValue());
 
@@ -607,7 +609,7 @@ TEST_P(NpcWindowDrawingTest, TheWarehouseButtonsPressAndShowTheirHelp)
     EXPECT_EQ(m_text.texts.size(), 5U);
 
     // With the keypad open and the lock, lock_04 (0x129) over lock_03.
-    Runtime().npcWindows.warehouseLocked = 1;
+    Runtime().warehouseLock.locked = 1;
     Runtime().ui.field78abb20 = 1;
     m_text.texts.clear();
     m_sprites.Begin(Screen640);

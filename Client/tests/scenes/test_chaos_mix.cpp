@@ -4,7 +4,8 @@
 #include "Tables/ItemTable.h"
 #include "Models/LogicalAccess.h"
 #include "Items/ItemPrice.h"
-#include "Npc/NpcWindowState.h"
+#include "ChaosMix/ChaosMixState.h"
+#include "Kernel/NpcGrids.h"
 #include "Kernel/OwnCharacterRecord.h"
 #include "Kernel/OwnInventory.h"
 #include "Kernel/WorldRuntime.h"
@@ -30,10 +31,10 @@
 // price (+0x40) so that 0x54d0f0 is easy to follow.
 namespace
 {
+using Client::ChaosMix::ChaosMixState;
 using Client::Crt::CrtRandom;
 using Client::Kernel::ItemState;
 using Client::Kernel::WorldState;
-using Client::Npc::NpcWindowState;
 
 constexpr int Own = Client::Models::OwnRecordCloseRandoms;
 constexpr std::uint32_t Seed = 0x13572468u;
@@ -139,7 +140,7 @@ protected:
 
     void Clear()
     {
-        for (ItemState& cell : Npc().chaosBox)
+        for (ItemState& cell : Grids().chaosBox)
             cell = ItemState{.id = 0xffff};
         m_next = 0;
     }
@@ -148,7 +149,7 @@ protected:
     void Put(std::initializer_list<ItemState> items)
     {
         for (const ItemState& item : items)
-            Npc().chaosBox.at(m_next++) = item;
+            Grids().chaosBox.at(m_next++) = item;
     }
 
     void PutTimes(const ItemState& item, int count)
@@ -164,9 +165,14 @@ protected:
         return kind.HasValue() ? kind.Value() : 0x7fff;
     }
 
-    NpcWindowState& Npc()
+    Client::Kernel::NpcGrids& Grids()
     {
-        return m_world->Runtime().npcWindows;
+        return m_world->Runtime().npcGrids;
+    }
+
+    Client::ChaosMix::ChaosMixState& Mix()
+    {
+        return m_world->Runtime().chaosMix;
     }
 
     std::unique_ptr<WorldState> m_world;
@@ -187,19 +193,19 @@ TEST_F(ChaosMixTest, TheBoxIsWorthItsItemsOnlyWithAChaosJewel)
 {
     Put({Item(Sword), Item(Bless), Item(Soul), Item(Life), Item(Creation)});
     const Client::Items::PetPriceLevels pets{};
-    auto none = Client::ChaosMix::ChaosBoxValue(Npc().chaosBox, &m_items, pets);
+    auto none = Client::ChaosMix::ChaosBoxValue(Grids().chaosBox, &m_items, pets);
     ASSERT_TRUE(none.HasValue()) << none.Error();
     EXPECT_EQ(none.Value(), 0);
     Put({Item(Chaos)});
-    auto value = Client::ChaosMix::ChaosBoxValue(Npc().chaosBox, &m_items, pets);
+    auto value = Client::ChaosMix::ChaosBoxValue(Grids().chaosBox, &m_items, pets);
     ASSERT_TRUE(value.HasValue()) << value.Error();
     EXPECT_EQ(value.Value(), 300'000 + 100'000 + 70'000 + 450'000 + 450'000 + 40'000);
     // +0x3c at 0 (an item's footprint) does not count.
     ItemState footprint = Item(Sword);
     footprint.occupied = 0;
     Put({footprint});
-    EXPECT_EQ(Client::ChaosMix::ChaosBoxValue(Npc().chaosBox, &m_items, pets).Value(), value.Value());
-    EXPECT_FALSE(Client::ChaosMix::ChaosBoxValue(Npc().chaosBox, nullptr, pets).HasValue());
+    EXPECT_EQ(Client::ChaosMix::ChaosBoxValue(Grids().chaosBox, &m_items, pets).Value(), value.Value());
+    EXPECT_FALSE(Client::ChaosMix::ChaosBoxValue(Grids().chaosBox, nullptr, pets).HasValue());
 }
 
 // 0x5fdac0..0x5fdb8a: the eye and the key of the same level with the chaos jewel are the 2 with level + 1; different,
@@ -208,16 +214,16 @@ TEST_F(ChaosMixTest, TheTicketsNeedTheSameLevel)
 {
     Put({Item(Eye, 3), Item(Key, 3), Item(Chaos)});
     EXPECT_EQ(Kind(), 2);
-    EXPECT_EQ(Npc().mixLevel, 4);
-    EXPECT_EQ(Npc().mixWidth, 1);
-    EXPECT_EQ(Npc().mixHeight, 1);
+    EXPECT_EQ(Mix().mixLevel, 4);
+    EXPECT_EQ(Mix().mixWidth, 1);
+    EXPECT_EQ(Mix().mixHeight, 1);
     Clear();
     Put({Item(Eye, 3), Item(Key, 4), Item(Chaos)});
     EXPECT_EQ(Kind(), -2);
     Clear();
     Put({Item(Scroll, 2), Item(Bone, 2), Item(Chaos)});
     EXPECT_EQ(Kind(), 8);
-    EXPECT_EQ(Npc().mixLevel, 3);
+    EXPECT_EQ(Mix().mixLevel, 3);
     Clear();
     Put({Item(Scroll, 2), Item(Bone, 1), Item(Chaos)});
     EXPECT_EQ(Kind(), -8);
@@ -234,17 +240,17 @@ TEST_F(ChaosMixTest, TheUpgradesNeedTheirJewels)
 {
     Put({WithOptions(Item(Sword, 9), {{0x54, 0}}), Item(Bless), Item(Soul), Item(Chaos)});
     EXPECT_EQ(Kind(), 3);
-    EXPECT_EQ(Npc().mixLuck, 1);
-    EXPECT_EQ(Npc().mixWidth, 1);
-    EXPECT_EQ(Npc().mixHeight, 3);
+    EXPECT_EQ(Mix().mixLuck, 1);
+    EXPECT_EQ(Mix().mixWidth, 1);
+    EXPECT_EQ(Mix().mixHeight, 3);
     Clear();
     Put({Item(Armor, 10), Item(Chaos)});
     PutTimes(Item(Bless), 2);
     PutTimes(Item(Soul), 2);
     EXPECT_EQ(Kind(), 4);
-    EXPECT_EQ(Npc().mixLuck, 0);
-    EXPECT_EQ(Npc().mixWidth, 2);
-    EXPECT_EQ(Npc().mixHeight, 3);
+    EXPECT_EQ(Mix().mixLuck, 0);
+    EXPECT_EQ(Mix().mixWidth, 2);
+    EXPECT_EQ(Mix().mixHeight, 3);
     Clear();
     Put({Item(Sword, 11), Item(Chaos)});
     PutTimes(Item(Bless), 3);
@@ -286,7 +292,7 @@ TEST_F(ChaosMixTest, TheChaosWeaponNeedsAnOptionAndAChaosJewel)
 {
     Put({WithOptions(Item(Sword, 4), {{0x51, 1}}), Item(Chaos), Item(Bless)});
     EXPECT_EQ(Kind(), 1);
-    EXPECT_EQ(Npc().mixExcellentValue, static_cast<std::int32_t>(SwordPrice / 3));
+    EXPECT_EQ(Mix().mixExcellentValue, static_cast<std::int32_t>(SwordPrice / 3));
     Clear();
     Put({WithOptions(Item(Staff, 5), {{0x50, 1}}), Item(Chaos)});
     EXPECT_EQ(Kind(), 11);
@@ -302,10 +308,10 @@ TEST_F(ChaosMixTest, TheWingsRateComesFromThePrices)
 {
     Put({WithOptions(Item(Wings), {{0x55, 3}}), Item(Feather), Item(Chaos), Excellent(Item(Sword, 4))});
     EXPECT_EQ(Kind(), 7);
-    EXPECT_EQ(Npc().mixWingRate, 9);
-    EXPECT_EQ(Npc().mixWingOption, 12);
-    EXPECT_EQ(Npc().mixWidth, 3);
-    EXPECT_EQ(Npc().mixHeight, 3);
+    EXPECT_EQ(Mix().mixWingRate, 9);
+    EXPECT_EQ(Mix().mixWingOption, 12);
+    EXPECT_EQ(Mix().mixWidth, 3);
+    EXPECT_EQ(Mix().mixHeight, 3);
     EXPECT_EQ(m_random.State(), Seed);
     // Without the excellent, no.
     Clear();
@@ -326,7 +332,7 @@ TEST_F(ChaosMixTest, TheCapeAsksForTheHeroLevel)
         const CrtRandom expected = Advanced(m_random, Own);
         EXPECT_EQ(Kind(), level < 10 ? -0x18 : 0x18);
         EXPECT_EQ(m_random.State(), expected.State());
-        EXPECT_EQ(Npc().mixWingRate, level < 10 ? 0 : 9);
+        EXPECT_EQ(Mix().mixWingRate, level < 10 ? 0 : 9);
     }
 }
 
@@ -374,13 +380,13 @@ TEST_F(ChaosMixTest, TheFenrirMixes)
     Put({Item(Fenrir), Item(Chaos), WithOptions(Item(Sword, 4), {{0x52, 1}})});
     PutTimes(Item(Life), 5);
     EXPECT_EQ(Kind(), 0x1c);
-    EXPECT_EQ(Npc().mixCapeKind, 3);
-    EXPECT_EQ(Npc().mixExcellentValue, static_cast<std::int32_t>(SwordPrice / 3));
+    EXPECT_EQ(Mix().mixCapeKind, 3);
+    EXPECT_EQ(Mix().mixExcellentValue, static_cast<std::int32_t>(SwordPrice / 3));
     Clear();
     Put({Item(Fenrir), Item(Chaos), WithOptions(Item(Armor, 4), {{0x53, 1}})});
     PutTimes(Item(Life), 5);
     EXPECT_EQ(Kind(), 0x1c);
-    EXPECT_EQ(Npc().mixCapeKind, 4);
+    EXPECT_EQ(Mix().mixCapeKind, 4);
 }
 
 // 0x5fd4b0: mode 0 does not allow the 1, mode 1 only allows the 1 and the others allow everything.
@@ -400,84 +406,84 @@ TEST(ChaosMixKindForModeTest, TheModeFiltersTheChaosWeapon)
 // (60 for 1, 0x6c9da8's from 2 to 7) and its price table; from level 8 it reads the dwords of the adjacent .data.
 TEST(MixQuoteTest, TheQuoteFollowsTheKind)
 {
-    auto npc = std::make_unique<NpcWindowState>();
-    npc->chaosBoxValue = 250'000;
-    npc->mixKind = 1;
-    auto quote = Client::ChaosMix::MixQuoteOf(*npc);
+    auto mix = std::make_unique<ChaosMixState>();
+    mix->chaosBoxValue = 250'000;
+    mix->mixKind = 1;
+    auto quote = Client::ChaosMix::MixQuoteOf(*mix);
     ASSERT_TRUE(quote.HasValue()) << quote.Error();
     EXPECT_EQ(quote.Value().rate, 12);
     EXPECT_EQ(quote.Value().price, 120'000u);
     EXPECT_EQ(quote.Value().priceText, "120,000");
-    npc->chaosBoxValue = 3'000'000;
-    EXPECT_EQ(Client::ChaosMix::MixQuoteOf(*npc).Value().rate, 100);
-    EXPECT_EQ(Client::ChaosMix::MixQuoteOf(*npc).Value().priceText, "1,000,000");
+    mix->chaosBoxValue = 3'000'000;
+    EXPECT_EQ(Client::ChaosMix::MixQuoteOf(*mix).Value().rate, 100);
+    EXPECT_EQ(Client::ChaosMix::MixQuoteOf(*mix).Value().priceText, "1,000,000");
 
     // The −0x18 leaves the price from the worth with the rate at 0.
-    npc->mixKind = -0x18;
-    EXPECT_EQ(Client::ChaosMix::MixQuoteOf(*npc).Value().rate, 0);
-    EXPECT_EQ(Client::ChaosMix::MixQuoteOf(*npc).Value().price, 1'000'000u);
-    npc->mixKind = -2;
-    EXPECT_EQ(Client::ChaosMix::MixQuoteOf(*npc).Value().priceText, "0");
+    mix->mixKind = -0x18;
+    EXPECT_EQ(Client::ChaosMix::MixQuoteOf(*mix).Value().rate, 0);
+    EXPECT_EQ(Client::ChaosMix::MixQuoteOf(*mix).Value().price, 1'000'000u);
+    mix->mixKind = -2;
+    EXPECT_EQ(Client::ChaosMix::MixQuoteOf(*mix).Value().priceText, "0");
 
-    npc->mixKind = 2;
+    mix->mixKind = 2;
     constexpr std::array<std::int32_t, 7> Rates{60, 75, 70, 65, 60, 55, 50};
     constexpr std::array<std::uint32_t, 7> Prices{100'000, 100'000, 200'000, 400'000, 700'000, 1'100'000, 1'600'000};
     for (std::int32_t level = 1; level <= 7; ++level)
     {
         SCOPED_TRACE(level);
-        npc->mixLevel = level;
-        auto ticket = Client::ChaosMix::MixQuoteOf(*npc);
+        mix->mixLevel = level;
+        auto ticket = Client::ChaosMix::MixQuoteOf(*mix);
         ASSERT_TRUE(ticket.HasValue()) << ticket.Error();
         EXPECT_EQ(ticket.Value().rate, Rates[static_cast<std::size_t>(level - 1)]);
         EXPECT_EQ(ticket.Value().price, Prices[static_cast<std::size_t>(level - 1)]);
     }
     // The rates the 30 sends with result 3 override the .data ones.
-    npc->chaosRates = {10, 20, 30, 40, 50, 60};
-    npc->mixLevel = 3;
-    EXPECT_EQ(Client::ChaosMix::MixQuoteOf(*npc).Value().rate, 20);
+    mix->chaosRates = {10, 20, 30, 40, 50, 60};
+    mix->mixLevel = 3;
+    EXPECT_EQ(Client::ChaosMix::MixQuoteOf(*mix).Value().rate, 20);
 
-    npc->mixKind = 8;
-    npc->mixLevel = 9;
-    EXPECT_EQ(Client::ChaosMix::MixQuoteOf(*npc).Value().rate, 80);
-    EXPECT_EQ(Client::ChaosMix::MixQuoteOf(*npc).Value().price, 850'000u);
+    mix->mixKind = 8;
+    mix->mixLevel = 9;
+    EXPECT_EQ(Client::ChaosMix::MixQuoteOf(*mix).Value().rate, 80);
+    EXPECT_EQ(Client::ChaosMix::MixQuoteOf(*mix).Value().price, 850'000u);
 
-    npc->mixKind = 4;
-    npc->mixLuck = 1;
-    EXPECT_EQ(Client::ChaosMix::MixQuoteOf(*npc).Value().rate, 70);
-    EXPECT_EQ(Client::ChaosMix::MixQuoteOf(*npc).Value().priceText, "4,000,000");
-    npc->mixKind = 0x17;
-    npc->mixLuck = 0;
-    EXPECT_EQ(Client::ChaosMix::MixQuoteOf(*npc).Value().rate, 45);
-    EXPECT_EQ(Client::ChaosMix::MixQuoteOf(*npc).Value().price, 8'000'000u);
+    mix->mixKind = 4;
+    mix->mixLuck = 1;
+    EXPECT_EQ(Client::ChaosMix::MixQuoteOf(*mix).Value().rate, 70);
+    EXPECT_EQ(Client::ChaosMix::MixQuoteOf(*mix).Value().priceText, "4,000,000");
+    mix->mixKind = 0x17;
+    mix->mixLuck = 0;
+    EXPECT_EQ(Client::ChaosMix::MixQuoteOf(*mix).Value().rate, 45);
+    EXPECT_EQ(Client::ChaosMix::MixQuoteOf(*mix).Value().price, 8'000'000u);
 
-    npc->mixKind = 0x1c;
-    npc->mixExcellentValue = 300'000;
-    EXPECT_EQ(Client::ChaosMix::MixQuoteOf(*npc).Value().rate, 30);
-    npc->mixExcellentValue = 1'000'000;
-    EXPECT_EQ(Client::ChaosMix::MixQuoteOf(*npc).Value().rate, 79);
-    EXPECT_EQ(Client::ChaosMix::MixQuoteOf(*npc).Value().price, 10'000'000u);
+    mix->mixKind = 0x1c;
+    mix->mixExcellentValue = 300'000;
+    EXPECT_EQ(Client::ChaosMix::MixQuoteOf(*mix).Value().rate, 30);
+    mix->mixExcellentValue = 1'000'000;
+    EXPECT_EQ(Client::ChaosMix::MixQuoteOf(*mix).Value().rate, 79);
+    EXPECT_EQ(Client::ChaosMix::MixQuoteOf(*mix).Value().price, 10'000'000u);
 
-    npc->mixKind = 0x18;
-    npc->mixWingRate = 33;
-    EXPECT_EQ(Client::ChaosMix::MixQuoteOf(*npc).Value().rate, 33);
-    EXPECT_EQ(Client::ChaosMix::MixQuoteOf(*npc).Value().price, 5'000'000u);
+    mix->mixKind = 0x18;
+    mix->mixWingRate = 33;
+    EXPECT_EQ(Client::ChaosMix::MixQuoteOf(*mix).Value().rate, 33);
+    EXPECT_EQ(Client::ChaosMix::MixQuoteOf(*mix).Value().price, 5'000'000u);
 }
 
 // 0x5fd200 and 0x5febd4's table: the room each kind asks for in the 8 × 8 inventory; 0x5feb88: what the button does.
 TEST(MixRoomTest, TheRoomAndTheButton)
 {
-    auto npc = std::make_unique<NpcWindowState>();
-    npc->mixWidth = 2;
-    npc->mixHeight = 3;
+    auto mix = std::make_unique<ChaosMixState>();
+    mix->mixWidth = 2;
+    mix->mixHeight = 3;
     using Client::ChaosMix::MixButtonAction;
     using Client::ChaosMix::MixRoomFor;
-    EXPECT_EQ(MixRoomFor(*npc, 1).width, 5);
-    EXPECT_EQ(MixRoomFor(*npc, 7).height, 4);
-    EXPECT_EQ(MixRoomFor(*npc, 8).width, 2);
-    EXPECT_EQ(MixRoomFor(*npc, 0xf).width, 1);
-    EXPECT_EQ(MixRoomFor(*npc, 0x18).height, 3);
-    EXPECT_EQ(MixRoomFor(*npc, 3).width, 2);
-    EXPECT_EQ(MixRoomFor(*npc, 3).height, 3);
+    EXPECT_EQ(MixRoomFor(*mix, 1).width, 5);
+    EXPECT_EQ(MixRoomFor(*mix, 7).height, 4);
+    EXPECT_EQ(MixRoomFor(*mix, 8).width, 2);
+    EXPECT_EQ(MixRoomFor(*mix, 0xf).width, 1);
+    EXPECT_EQ(MixRoomFor(*mix, 0x18).height, 3);
+    EXPECT_EQ(MixRoomFor(*mix, 3).width, 2);
+    EXPECT_EQ(MixRoomFor(*mix, 3).height, 3);
 
     std::array<ItemState, Client::Kernel::InventoryCellCount> cells{};
     for (ItemState& cell : cells)
@@ -509,14 +515,14 @@ TEST(MixRoomTest, TheRoomAndTheButton)
 // 0x5fee3a reads dwords after the rates. The eye's level has four bits: mixLevel reaches 16.
 TEST(MixQuoteTest, HighInvitationsReadTheNativeDataAfterTheRates)
 {
-    auto npc = std::make_unique<NpcWindowState>();
-    npc->mixKind = 2;
+    auto mix = std::make_unique<ChaosMixState>();
+    mix->mixKind = 2;
     constexpr std::array<std::int32_t, 9> Rates{0x2b207325, 0x25642520, 0x25, 4, -1, -1, -1, -1, -1082130432};
     for (std::size_t i = 0; i < Rates.size(); ++i)
     {
-        npc->mixLevel = 8 + static_cast<std::int32_t>(i);
-        SCOPED_TRACE(npc->mixLevel);
-        const auto quote = Client::ChaosMix::MixQuoteOf(*npc);
+        mix->mixLevel = 8 + static_cast<std::int32_t>(i);
+        SCOPED_TRACE(mix->mixLevel);
+        const auto quote = Client::ChaosMix::MixQuoteOf(*mix);
         ASSERT_TRUE(quote.HasValue()) << quote.Error();
         EXPECT_EQ(quote.Value().rate, Rates[i]);
         EXPECT_EQ(quote.Value().price, 1'600'000u);

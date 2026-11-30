@@ -10,6 +10,7 @@
 #include "CastleSiege/CastleSiegeReceive.h"
 #include "Chat/ChatReceive.h"
 #include "Events/EventPackets.h"
+#include "Guild/GuildPanels.h"
 #include "Guild/GuildReceive.h"
 #include "Session/ServerSession.h"
 #include "Kernel/WorldEntryResources.h"
@@ -51,6 +52,8 @@ Chat::ChatReceiveContext ChatContextOf(const Kernel::WorldEntryResources& resour
         .texts = resources.texts,
         .chosenSlot = chosen != nullptr ? std::optional<std::uint8_t>(chosen->slot) : std::nullopt,
         .guildSend = [&session](Protocol::Outgoing packet) { session.SendGuildPacket(std::move(packet)); },
+        .talkToTheGuildMaster = &Guild::TalkToTheGuildMaster,
+        .addTheGuildNotice = &Guild::AddTheNoticeToTheGuildWindow,
         .requestServerList = [&session] { session.ResendServerListRequest(); },
         .rooms = &session,
         .worldEntry = &resources};
@@ -87,6 +90,7 @@ CastleSiege::CastleReceiveContext CastleContextOf(const Kernel::WorldEntryResour
         .screen = resources.screen ? resources.screen() : ScreenWithoutAWindow,
         .texts = resources.texts,
         .send = [&session](Protocol::Outgoing packet) { session.SendCastlePacket(std::move(packet)); },
+        .answerThePanelDialog = &Guild::AnswerThePanelDialog,
         .dataRoot = resources.dataRoot,
         .tick = resources.clock != nullptr ? Kernel::TickCountMs(resources.clock->Now()) : 0U,
         .entryResources = &resources,

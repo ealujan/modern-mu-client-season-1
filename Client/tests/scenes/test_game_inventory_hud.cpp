@@ -29,7 +29,7 @@
 #include "Kernel/OwnInventory.h"
 #include "Items/UiItemDrawing.h"
 #include "Kernel/WorldRuntime.h"
-#include "Npc/NpcWindowState.h"
+#include "Kernel/NpcGrids.h"
 #include "Kernel/WorldState.h"
 #include "Ui/GameText.h"
 #include "Ui/Widget.h"
@@ -652,12 +652,12 @@ TEST_F(GameInventoryHudTest, TheShopAndWarehouseGridsSpendTheRandomsOfTheirItems
         SCOPED_TRACE(shop ? "la tienda" : "el almacén");
         world.Runtime().panels.npcShop = shop ? 1 : 0;
         world.Runtime().panels.warehouse = shop ? 0 : 1;
-        world.Runtime().npcWindows.grid = {};
+        world.Runtime().npcGrids.grid = {};
         const CrtRandom before = random;
         ASSERT_TRUE(GridItems().HasValue());
         const CrtRandom empty = random;
 
-        ItemState& item = world.Runtime().npcWindows.grid[2 * 8 + 1];
+        ItemState& item = world.Runtime().npcGrids.grid[2 * 8 + 1];
         item.id = 0x0c0e;
         item.occupied = 1;
         random = before;
@@ -675,7 +675,7 @@ TEST_F(GameInventoryHudTest, TheShopAndWarehouseNumbersStartAtTheNpcCorner)
     world.Runtime().panels.inventory = 0;
     world.Runtime().ui.npcWindowX = 0x104;
     world.Runtime().ui.npcWindowY = 0;
-    ItemState& potion = world.Runtime().npcWindows.grid[3 * 8 + 2];
+    ItemState& potion = world.Runtime().npcGrids.grid[3 * 8 + 2];
     potion.id = 0x1c00;
     potion.durability = 3;
     potion.occupied = 1;
@@ -734,7 +734,7 @@ TEST_F(GameInventoryHudTest, TheChaosBoxGridDrawsFromTheNpcWindowCorner)
         runtime.panels.chaosBox = 1;
         runtime.ui.npcWindowX = 0x104;
         runtime.ui.npcWindowY = 0;
-        auto& box = runtime.npcWindows.chaosBox;
+        auto& box = runtime.npcGrids.chaosBox;
         for (ItemState& cell : box)
             cell = ItemState{.id = 0xffff};
         box[0] = ItemState{.id = 0x000e, .occupied = 1};
@@ -769,7 +769,7 @@ TEST_F(GameInventoryHudTest, TheTrainerBoxGridDrawsAtItsFixedCorner)
         runtime.panels.delegated.trainer = 3;
         runtime.ui.npcWindowX = 0x40;
         runtime.ui.npcWindowY = 0x20;
-        auto& box = runtime.npcWindows.trainerBox;
+        auto& box = runtime.npcGrids.trainerBox;
         for (ItemState& cell : box)
             cell = ItemState{.id = 0xffff};
         box[0] = ItemState{.id = 0x000e, .occupied = 1};

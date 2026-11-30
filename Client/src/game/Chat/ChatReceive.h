@@ -5,15 +5,16 @@
 #include "Core/PixelSize.h"
 #include "GameApi.h"
 #include "Protocol/Chat/Messages.h"
+#include "Protocol/Outgoing.h"
 #include "Protocol/Player/OptionData.h"
 #include "Render/Text/IGlyphRasterizer.h"
-#include "Guild/GuildPanels.h"
 #include "Kernel/SceneId.h"
 
 #include <cstdint>
 #include <functional>
 #include <optional>
 #include <string>
+#include <string_view>
 
 namespace Client::Tables
 {
@@ -29,6 +30,7 @@ namespace Client::Kernel
 {
 class WorldState;
 struct WorldEntryResources;
+struct WorldRuntime;
 } // namespace Client::Kernel
 
 // The incoming chat (CL8 milestone 3; 04 § El chat que llega and 06 § El chat): what 0x4e2b10 and its functions do
@@ -53,7 +55,14 @@ struct ChatReceiveContext
     std::optional<std::uint8_t> chosenSlot{};
     // The session's GameServer, for what opening the guild's window 2 closes (0x4e345c, CL9 milestone 8). Without it,
     // the Guild Master's 01 stops if there is something to close with a wire.
-    Guild::GuildSender guildSend{};
+    std::function<void(Protocol::Outgoing)> guildSend{};
+    // 0x4e3450, the Guild Master's 01 (Guild::TalkToTheGuildMaster), which the guild lends. Without it, that 01 stops.
+    Core::Expected<void, std::string> (*talkToTheGuildMaster)(const ChatReceiveContext& context) = nullptr;
+    // 0x4c665f, the 0D with 2 to the guild window's notice (Guild::AddTheNoticeToTheGuildWindow), which the guild
+    // lends. Without it, that 0D stops after its notice.
+    Core::Expected<void, std::string> (*addTheGuildNotice)(Kernel::WorldRuntime& runtime,
+                                                           const Render::Text::ITextMeasure& measure,
+                                                           Core::PixelSize screen, std::string_view text) = nullptr;
     // 0x4c6098: at the login scene the 00 asks the ConnectServer for the list again through the open socket.
     std::function<void()> requestServerList{};
     // The connections of the rooms of the chat with a friend (the session); without them, the CA that enters one stops.
