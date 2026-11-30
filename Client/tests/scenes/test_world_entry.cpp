@@ -64,6 +64,7 @@
 #include "support/SceneDataFiles.h"
 #include "support/SessionHarness.h"
 #include "support/TestGameServer.h"
+#include "support/WindowPanels.h"
 #include "Chat/ChatRuntime.h"
 
 #include <glm/ext/vector_float3.hpp>
@@ -289,6 +290,7 @@ public:
     Client::Camera::GameCamera camera;
     Client::Camera::GameCameraInput cameraInput;
     Client::Models::ClothWorld cloth;
+    Client::Tests::WindowPanels windowPanels{world, cloth.random};
     Client::FrontEnd::SingleModelLibrary models;
     Client::Tables::ItemTable items = Client::Tests::ItemsMarking({});
     Client::Tests::RecordingSink sink;

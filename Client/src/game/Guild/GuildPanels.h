@@ -53,6 +53,7 @@ class GAME_API GuildPanels final : public Ui::IPanel, public Ui::IPanelDialog
 {
 public:
     static constexpr Ui::PanelId Ids = Ui::GuildPanel | Ui::SecondGuildPanel;
+    static constexpr Ui::PanelId Windows = Ids;
 
     GuildPanels(Kernel::WorldState& world, GuildSender send);
 
@@ -60,8 +61,11 @@ public:
                                                            const Ui::GameUiContext* frame) override;
     [[nodiscard]] Core::Expected<bool, std::string> Closing(Ui::PanelId id, bool aux) override;
     [[nodiscard]] Core::Expected<void, std::string> Step(Ui::PanelId id, const Ui::GameUiContext& frame) override;
+    [[nodiscard]] Core::Expected<void, std::string> Draw(Ui::PanelId window, Ui::GameHudContext& context,
+                                                         Ui::PanelRegistry& panels) override;
     [[nodiscard]] Core::Expected<bool, std::string> Answer(Ui::PanelDialogOwner owner, std::uint32_t reason) override;
     [[nodiscard]] Core::Expected<void, std::string> StepTheDialog(const Ui::GameUiContext& frame) override;
+    [[nodiscard]] Core::Expected<void, std::string> DrawTheDialog(Ui::GameHudContext& context) override;
 
 private:
     Kernel::WorldState& m_world;

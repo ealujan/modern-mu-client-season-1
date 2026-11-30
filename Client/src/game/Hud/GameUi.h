@@ -70,17 +70,22 @@ void LendTheGameHooks(Ui::OldWindowStepView& view, const Ui::GameUiContext& cont
 [[nodiscard]] GAME_API Core::Expected<void, std::string> OpenTheFriendsWindow(const Ui::GameUiContext& context);
 
 // 0x2000000 and 1 in the session's registry: opening the character (0x65c966) with Item.bmd and the sets' tables, and
-// the friends (0x659f3d) with the UI step's view; outside the UI step, opening the friends stops.
+// the friends (0x659f3d) with the UI step's view; outside the UI step, opening the friends stops. The HUD's own
+// windows, the trade's and the personal shop's among them, which share the inventory's drawing.
 class GAME_API HudPanels final : public Ui::IPanel
 {
 public:
     static constexpr Ui::PanelId Ids = Ui::CharacterPanel | Ui::FriendsPanel;
+    static constexpr Ui::PanelId Windows =
+        Ui::CharacterPanel | Ui::InventoryPanel | Ui::TradePanel | Ui::PersonalShopPanel | Ui::CommandsPanel;
 
     HudPanels(Kernel::WorldState& world, Crt::CrtRandom& random, const Tables::ItemTable* items,
               const Tables::ItemSetTables* itemSetTables);
 
     [[nodiscard]] Core::Expected<void, std::string> Opened(Ui::PanelId id, std::uint32_t auxiliary,
                                                            const Ui::GameUiContext* frame) override;
+    [[nodiscard]] Core::Expected<void, std::string> Draw(Ui::PanelId window, Ui::GameHudContext& context,
+                                                         Ui::PanelRegistry& panels) override;
 
 private:
     Kernel::WorldState& m_world;

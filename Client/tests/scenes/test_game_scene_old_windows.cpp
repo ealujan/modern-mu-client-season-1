@@ -33,6 +33,7 @@
 #include "support/RecordingFrameTarget.h"
 #include "support/SameBytes.h"
 #include "support/SessionHarness.h"
+#include "support/WindowPanels.h"
 
 #include <gtest/gtest.h>
 
@@ -86,6 +87,7 @@ protected:
         ASSERT_FALSE(HasFatalFailure());
         ASSERT_NO_FATAL_FAILURE(m_online.LogIn());
         m_world = std::make_unique<Client::Kernel::WorldState>();
+        m_windowPanels = std::make_unique<Client::Tests::WindowPanels>(*m_world, m_cloth.random);
         m_states = std::make_unique<Client::Session::ModuleStates>();
         m_models = std::make_unique<Client::Assets::GameModels>();
         const auto models = m_models->Load(m_dataRoot, m_textures, m_online.log);
@@ -176,6 +178,7 @@ protected:
         .measure = m_letters, .dcFont = Client::Render::Text::FontKind::Normal, .screen = {640, 480}};
     Client::Tables::SkillTable m_skills{std::vector<std::byte>(Client::Tables::SkillTableSize)};
     std::unique_ptr<Client::Kernel::WorldState> m_world;
+    std::unique_ptr<Client::Tests::WindowPanels> m_windowPanels;
     std::unique_ptr<Client::Session::ModuleStates> m_states;
     std::unique_ptr<Client::Assets::GameModels> m_models;
     Client::Tests::RecordingFrameTarget m_target;

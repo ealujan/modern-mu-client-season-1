@@ -26,6 +26,7 @@
 #include "support/GoldenDir.h"
 #include "support/RecordingTextDrawer.h"
 #include "support/TableFiles.h"
+#include "support/WindowPanels.h"
 #include "Ui/PanelRegistry.h"
 
 #include <gtest/gtest.h>
@@ -250,6 +251,7 @@ protected:
 
     WorldState world;
     CrtRandom random{Seed};
+    Client::Tests::WindowPanels windowPanels{world, random};
     std::optional<Client::Audio::SoundId> sound;
     SpriteBatch sprites;
     Client::Tests::RecordingTextDrawer text{sprites};

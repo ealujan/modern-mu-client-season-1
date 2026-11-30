@@ -23,6 +23,7 @@
 #include "Ui/MessageArea.h"
 #include "Ui/OldWindows.h"
 #include "Ui/SlideBanner.h"
+#include "Ui/KitColors.h"
 #include "Crt/SprintfFormat.h"
 #include "Audio/SoundId.h"
 #include "Chat/ChatRuntime.h"
@@ -64,7 +65,7 @@ constexpr std::int32_t HelpRepeats = 1;
 constexpr std::uint16_t HelpGap = 0;
 constexpr std::int32_t HelpKind = 2;
 constexpr float HelpSpeed = 2.5f;
-constexpr std::uint32_t HelpColor = 0xffc8dce6;
+constexpr std::uint32_t HelpColor = Ui::KitColors::Pearl;
 // The message box's texts.
 constexpr std::size_t NoticeTitle = 228;
 constexpr std::size_t QuestionTitle = 991;

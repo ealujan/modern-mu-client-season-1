@@ -18,6 +18,7 @@
 #include "Ui/HudPrimitives.h"
 #include "Crt/OriginalFormat.h"
 #include "Ui/Widget.h"
+#include "Ui/KitColors.h"
 #include "Math/Ftol.h"
 
 #include <array>
@@ -47,7 +48,7 @@ constexpr std::size_t TextBuffer = 300;
 constexpr std::uint16_t RankingBoard = 0x6e2;
 // 0x436734, 0x4367ed and 0x436a32: the titles in 0xff1594ff, the rows in white and the notice in 0xffff00ff, over 0.
 constexpr std::uint32_t TitleColor = 0xff1594ffu;
-constexpr std::uint32_t WhiteText = 0xffffffffu;
+constexpr std::uint32_t WhiteText = Ui::KitColors::White;
 constexpr std::uint32_t NoticeColor = 0xffff00ffu;
 // 0x436723..0x4367db: "%s" (0x6c7084) with 680, 681, 1973 and 1977 centered at y 0xa0.
 struct Header
@@ -225,7 +226,7 @@ constexpr double LightUv = static_cast<double>(0.88f);    // 0x6b8afc
 // 1957 + 4 · tip at (0xbe, 0x3f + 13 · row), the first in 0xffffc864 and the others in 0xffff9664.
 constexpr std::uint32_t TipBackground = 0xaa000000u;
 constexpr std::uint32_t TipTitleColor = 0xffffc864u;
-constexpr std::uint32_t TipColor = 0xffff9664u;
+constexpr std::uint32_t TipColor = Ui::KitColors::Cornflower;
 constexpr std::uint32_t TipPeriod = 10000;
 constexpr std::int32_t TipCount = 4;
 constexpr std::int64_t FirstTipText = 1957;

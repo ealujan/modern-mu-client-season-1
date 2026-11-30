@@ -21,6 +21,7 @@
 #include "Chat/ChatRuntime.h"
 #include "Social/SocialState.h"
 #include "Ui/GameUiState.h"
+#include "Ui/KitColors.h"
 
 #include <glm/ext/vector_float3.hpp>
 
@@ -62,7 +63,7 @@ constexpr std::int32_t DibColumns = 5 * 256;
 // 0x556600..0x556650: by +0x64.
 constexpr std::array<std::uint32_t, 6> NameColors{0xfff0ff96u, 0xffff7864u, 0xffffb48cu,
                                                   0xffffdcc8u, 0xff3c96ffu, 0xff1e50ffu};
-constexpr std::uint32_t OtherNameColor = 0xff0000ffu;
+constexpr std::uint32_t OtherNameColor = Ui::KitColors::Red;
 // 0x55666a and 0x556674
 constexpr std::uint32_t OwnBackground = 0x9600643cu;
 constexpr std::uint32_t OwnPrefix = 0xff00ffc8u;
@@ -73,7 +74,7 @@ constexpr std::uint32_t NoGuildBackground = 0x96321e0au;
 constexpr std::uint32_t GuildBackground = 0x9600321eu;
 constexpr std::uint32_t OtherGuildBackground = 0x96000032u;
 constexpr std::uint8_t GuildByteOne = 1;
-constexpr std::uint32_t LineColor = 0xffc8dce6u;
+constexpr std::uint32_t LineColor = Ui::KitColors::Pearl;
 constexpr std::uint32_t FadingLineColor = 0x80c8dce6u;
 constexpr std::int32_t FadingSteps = 10;
 // 0x5567d1..0x5567e1: under the mouse, the text and the background swap 3 of every 6 draws of the area.

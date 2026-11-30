@@ -45,6 +45,14 @@ GamePanelSet::GamePanelSet(const Kernel::WorldEntryResources& resources, GamePan
     table.Register(Party::PartyPanels::Ids, m_party);
     table.Register(Events::EventNpcPanels::Ids, m_eventNpcs);
     table.Register(Hud::HudPanels::Ids, m_hud);
+    table.RegisterTheWindows(Party::PartyPanels::Windows, m_party);
+    table.RegisterTheWindows(Hud::HudPanels::Windows, m_hud);
+    table.RegisterTheWindows(Npc::NpcPanels::Windows, m_npc);
+    table.RegisterTheWindows(CastleSiege::CastlePanels::Windows, m_castle);
+    table.RegisterTheWindows(Events::EventNpcPanels::Windows, m_eventNpcs);
+    table.RegisterTheWindows(Quests::QuestPanels::Windows, m_quests);
+    table.RegisterTheWindows(Pets::PetPanels::Windows, m_pets);
+    table.RegisterTheWindows(Guild::GuildPanels::Windows, m_guild);
     table.RegisterTheDialog(&m_guild);
 }
 

@@ -38,6 +38,7 @@
 #include "Crt/SprintfFormat.h"
 #include "Kernel/ItemState.h"
 #include "Ui/GameUiState.h"
+#include "Ui/KitColors.h"
 
 #include <algorithm>
 #include <array>
@@ -1075,7 +1076,7 @@ constexpr std::uint32_t DesignWidth = 640;
 constexpr Color OpenStatusColor{0.1f, 0.8f, 0.1f, 0.6f};
 constexpr Color ClosedStatusColor{0.6f, 0.0f, 0.0f, 0.8f};
 constexpr std::uint32_t OpenStatusText = 0xbe000000u;
-constexpr std::uint32_t ClosedStatusText = 0xffffffffu;
+constexpr std::uint32_t ClosedStatusText = Ui::KitColors::White;
 // 0x554180's boxes: 150 · W / 640 the strip and the title, 52 · W / 640 the buttons.
 constexpr std::uint32_t StatusBox = 150;
 constexpr std::uint32_t ButtonBox = 52;
@@ -1098,13 +1099,13 @@ constexpr std::int32_t CloseButtonLeft = 0x69;
 constexpr std::int32_t ButtonTop = 0x18c;
 constexpr std::int32_t ButtonTextRight = 2;
 constexpr std::int32_t ButtonTextDown = 7;
-constexpr std::uint32_t ButtonTextColor = 0xff19ccffu;
+constexpr std::uint32_t ButtonTextColor = Ui::KitColors::GoldenYellow;
 constexpr std::uint32_t DisabledButtonColor = 0xffaaaaaau;
 // 0x5f34fe..0x5f37df: the pulsing warning at (x + 0x1e, y + 0xe6), on 0xff141414, and the lines at x + 0x1e, in
 // 0xff96dcff: five of the own shop or another's and the last two pulsing.
 constexpr std::int32_t LinesLeft = 0x1e;
 constexpr std::int32_t WarningTop = 0xe6;
-constexpr std::uint32_t LinesBackground = 0xff141414u;
+constexpr std::uint32_t LinesBackground = Ui::KitColors::NearBlack;
 constexpr std::uint32_t LinesColor = 0xff96dcffu;
 
 struct ShopLine

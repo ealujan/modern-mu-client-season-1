@@ -40,6 +40,7 @@
 #include "support/RecordingFrameTarget.h"
 #include "support/RecordingSink.h"
 #include "support/ScenePrinters.h"
+#include "support/WindowPanels.h"
 
 #include <gtest/gtest.h>
 
@@ -1099,6 +1100,7 @@ TEST(SceneManagerTest, TheMosaicStaysUntilTheCounterIsThirty)
     FakeClock clock;
     Client::Models::ClothWorld cloth;
     Client::Kernel::WorldState world;
+    Client::Tests::WindowPanels windowPanels{world, cloth.random};
     Client::Session::ModuleStates states;
     ManagerGameResources gameResources;
     const auto loaded = gameResources.Load(world, states.terrain, cloth, textures, log);
@@ -1296,6 +1298,7 @@ TEST(SceneManagerTest, GameSelectionGameHoldsAndReloadsAgain)
     FakeClock clock;
     Client::Models::ClothWorld cloth;
     Client::Kernel::WorldState world;
+    Client::Tests::WindowPanels windowPanels{world, cloth.random};
     Client::Session::ModuleStates states;
     Client::FrontEnd::SelectionState selection(world);
     Client::Camera::GameCamera camera;

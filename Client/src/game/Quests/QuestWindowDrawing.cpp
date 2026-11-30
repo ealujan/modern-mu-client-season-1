@@ -24,6 +24,7 @@
 #include "Ui/GameText.h"
 #include "Ui/HudPrimitives.h"
 #include "Ui/PanelRegistry.h"
+#include "Ui/KitColors.h"
 
 #include <array>
 #include <cstddef>
@@ -70,8 +71,8 @@ constexpr std::string_view QuestTitle = "Quest";
 
 // 0x6c8e5c and 0x6c8e64.
 constexpr std::uint32_t BodyText = 0xffd2e6ffu;
-constexpr std::uint32_t AnswerText = 0xff67bfdfu;
-constexpr std::uint32_t HoveredAnswerText = 0xff0000ffu;
+constexpr std::uint32_t AnswerText = Ui::KitColors::PaleGold;
+constexpr std::uint32_t HoveredAnswerText = Ui::KitColors::Red;
 constexpr std::uint32_t MissingItemText = 0xff1e1effu;
 constexpr std::uint32_t QuestNameText = 0xffffdcc8u;
 constexpr std::uint32_t NpcNameText = 0xfff0ff96u;

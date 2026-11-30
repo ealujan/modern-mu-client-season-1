@@ -2,6 +2,9 @@
 
 #include "Core/Expected.h"
 #include "Crt/CrtRandom.h"
+#include "Hud/GameCharacterHud.h"
+#include "Hud/GameCommandsWindow.h"
+#include "Hud/GameInventoryHud.h"
 #include "Kernel/ItemState.h"
 #include "Kernel/OwnCharacterRecord.h"
 #include "Kernel/WorldRuntime.h"
@@ -66,5 +69,32 @@ Core::Expected<void, std::string> HudPanels::Opened(Ui::PanelId id, std::uint32_
     if (frame == nullptr)
         return Core::Unexpected(std::string("0x659f3d: abrir los amigos fuera del paso de la UI"));
     return OpenTheFriendsWindow(*frame);
+}
+
+Core::Expected<void, std::string> HudPanels::Draw(Ui::PanelId window, Ui::GameHudContext& context,
+                                                  Ui::PanelRegistry& panels)
+{
+    switch (window)
+    {
+    case Ui::CharacterPanel:
+        // 0x5f7487: 0x5ee2e0 and the close button, with the character window open.
+        if (!panels.IsOpen(Ui::CharacterPanel))
+            return {};
+        return DrawTheCharacterWindow(context);
+    case Ui::InventoryPanel:
+        // 0x5f2340, which starts with its IsOpen.
+        return DrawTheInventory(context, panels);
+    case Ui::TradePanel:
+        // 0x5f3b40, which starts with its IsOpen.
+        return DrawTheTradeWindow(context, panels);
+    case Ui::PersonalShopPanel:
+        // 0x5f3030, which starts with its IsOpen (CL9 milestone 7).
+        return DrawThePersonalShopWindow(context, panels);
+    case Ui::CommandsPanel:
+        // 0x5f75fa: 0x40a650, which starts with +4 of [0x6e592c].
+        return DrawTheCommandsWindow(context);
+    default:
+        return IPanel::Draw(window, context, panels);
+    }
 }
 } // namespace Client::Hud

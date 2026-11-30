@@ -21,6 +21,7 @@
 #include "Ui/GameUiState.h"
 #include "Ui/OldWindowDraw.h"
 #include "Ui/Widget.h"
+#include "Ui/KitColors.h"
 #include "Sound/SoundIds.h"
 #include "Audio/SoundId.h"
 
@@ -92,8 +93,8 @@ constexpr float ThumbBottomV = 0.0625f;
 // 0x46f020: the chosen one with a white veil of 0.5 and the text in black; the others in 0xffc8dce6.
 constexpr Color White{1.0f, 1.0f, 1.0f, 1.0f};
 constexpr Color ChosenVeil{1.0f, 1.0f, 1.0f, 0.5f};
-constexpr std::uint32_t ChosenTextColor = 0xff000000u;
-constexpr std::uint32_t RowTextColor = 0xffc8dce6u;
+constexpr std::uint32_t ChosenTextColor = Ui::KitColors::Black;
+constexpr std::uint32_t RowTextColor = Ui::KitColors::Pearl;
 // 0x46f119..0x46f141: the jewel's name (0x7741644 and 0x7741770 in Text.bmd), "%s,  %d" (0x6c7afc) with (level + 1)
 // · 10, in a 300-byte buffer (0x46f10d).
 constexpr std::size_t BlessName = 1806;

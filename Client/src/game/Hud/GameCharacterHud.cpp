@@ -25,6 +25,7 @@
 #include "Ui/GameText.h"
 #include "Ui/GameWindowDrawing.h"
 #include "Ui/HudPrimitives.h"
+#include "Ui/KitColors.h"
 #include "FrontEnd/ServerListModel.h"
 #include "Crt/SprintfFormat.h"
 #include "Kernel/CharacterClass.h"
@@ -85,15 +86,15 @@ constexpr std::size_t LettersText = 1907;
 
 // The colors of 0x6c8e5c (the text) and 0x6c8e64 (the background).
 // (−(word != 0) & 0x97d685) − 0x984021: orange with something added, light blue with nothing.
-constexpr std::uint32_t AddedStatColor = 0xffff9664u;
-constexpr std::uint32_t BaseStatColor = 0xff67bfdfu;
-constexpr std::uint32_t NameBackground = 0xff141414u;
-constexpr std::uint32_t LineBackground = 0x80000000u;
-constexpr std::uint32_t LevelColor = 0xffe6e6e6u;
-constexpr std::uint32_t LineColor = 0xffffffffu;
-constexpr std::uint32_t PointsLineColor = 0xffff9664u;
+constexpr std::uint32_t AddedStatColor = Ui::KitColors::Cornflower;
+constexpr std::uint32_t BaseStatColor = Ui::KitColors::PaleGold;
+constexpr std::uint32_t NameBackground = Ui::KitColors::NearBlack;
+constexpr std::uint32_t LineBackground = Ui::KitColors::HalfBlack;
+constexpr std::uint32_t LevelColor = Ui::KitColors::Platinum;
+constexpr std::uint32_t LineColor = Ui::KitColors::White;
+constexpr std::uint32_t PointsLineColor = Ui::KitColors::Cornflower;
 constexpr std::uint32_t LevelUpBackground = 0xffc86e1eu;
-constexpr std::uint32_t LevelUpColor = 0xff000000u;
+constexpr std::uint32_t LevelUpColor = Ui::KitColors::Black;
 
 // The hero's +0x78 bits that add to attack and defense (*inferred*: a buff).
 constexpr std::uint32_t AgilityBonusFlag = 0x400;

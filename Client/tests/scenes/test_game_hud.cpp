@@ -34,13 +34,16 @@
 #include "Ui/Widget.h"
 #include "Kernel/ItemState.h"
 #include "Audio/SoundId.h"
+#include "support/Fnv1a.h"
 #include "support/GoldenDir.h"
 #include "support/RecordingTextDrawer.h"
 #include "support/TableFiles.h"
+#include "support/WindowPanels.h"
 #include "CastleSiege/CastleSiegeState.h"
 #include "Chat/ChatRuntime.h"
 #include "Ui/Dialogs.h"
 #include "Ui/GameUiState.h"
+#include "Ui/PanelDialog.h"
 #include "Ui/PanelRegistry.h"
 #include "Ui/GameHudContext.h"
 #include "Events/EventsState.h"
@@ -564,6 +567,7 @@ protected:
 
     WorldState world;
     CrtRandom random{Seed};
+    Client::Tests::WindowPanels windowPanels{world, random};
     std::optional<Client::Audio::SoundId> sound;
     SpriteBatch sprites;
     Client::Tests::RecordingTextDrawer text{sprites};
@@ -1684,6 +1688,175 @@ TEST_F(GameHudTest, TheSwitchHoldersAreFreedOutsideTheZone)
         EXPECT_FALSE(world.Runtime().castleSiege.castleSiegeInfo.has_value());
         EXPECT_TRUE(text.texts.empty());
     }
+}
+
+// A panel that draws every window and the panels' dialog by writing down which one it was asked for.
+class RecordingWindows final : public Client::Ui::IPanel, public Client::Ui::IPanelDialog
+{
+public:
+    [[nodiscard]] Client::Core::Expected<void, std::string>
+    Draw(Client::Ui::PanelId window, GameHudContext& /*context*/, Client::Ui::PanelRegistry& /*panels*/) override
+    {
+        drawn.push_back(window);
+        return {};
+    }
+    [[nodiscard]] Client::Core::Expected<bool, std::string> Answer(Client::Ui::PanelDialogOwner /*owner*/,
+                                                                   std::uint32_t /*reason*/) override
+    {
+        return false;
+    }
+    [[nodiscard]] Client::Core::Expected<void, std::string>
+    StepTheDialog(const Client::Ui::GameUiContext& /*frame*/) override
+    {
+        return {};
+    }
+    [[nodiscard]] Client::Core::Expected<void, std::string> DrawTheDialog(GameHudContext& /*context*/) override
+    {
+        drawn.push_back(DialogMark);
+        return {};
+    }
+
+    static constexpr Client::Ui::PanelId DialogMark = 0;
+    std::vector<Client::Ui::PanelId> drawn;
+};
+
+// 18. 0x5f7440 and 0x6579e0 ask each window's panel in their order, closed or open (each one checks its own), and the
+// panels' dialog last.
+TEST_F(GameHudTest, TheEighteenthChildAsksTheWindowsInTheirOrderAndTheDialogLast)
+{
+    using namespace Client::Ui;
+    RecordingWindows recorder;
+    PanelTable& table = world.Runtime().panelTable;
+    table.RegisterTheWindows(AllPanels, recorder);
+    table.RegisterTheDialog(&recorder);
+    const auto drawn = Hud();
+    table.Unregister(recorder);
+    table.RegisterTheDialog(nullptr);
+    ASSERT_TRUE(drawn.HasValue()) << drawn.Error();
+    EXPECT_EQ(recorder.drawn,
+              (std::vector<PanelId>{PartyPanel, CharacterPanel, InventoryPanel, TradePanel, PersonalShopPanel,
+                                    NpcShopPanel, ChaosBoxPanel, TrainerPanel, SiegeWeaponPanel, WarehousePanel,
+                                    EventNpcPanel, QuestPanel, PetPanel, Panel2000, CommandsPanel, SecondGuildPanel,
+                                    GuildPanel, CastleSiegePanel, RecordingWindows::DialogMark}));
+}
+
+// 18. A window without the panel that draws it stops the drawing, before the windows after it.
+TEST_F(GameHudTest, AWindowWithoutItsPanelStopsTheWindows)
+{
+    using namespace Client::Ui;
+    RecordingWindows recorder;
+    PanelTable& table = world.Runtime().panelTable;
+    RecordingWindows gone;
+    table.RegisterTheWindows(AllPanels, recorder);
+    table.RegisterTheWindows(QuestPanel, gone);
+    table.Unregister(gone);
+    const auto drawn = Hud();
+    table.Unregister(recorder);
+    ASSERT_FALSE(drawn.HasValue());
+    EXPECT_EQ(drawn.Error(), "0x5f7440(0x8): la ventana sin el panel que la dibuja");
+    EXPECT_EQ(recorder.drawn, (std::vector<PanelId>{PartyPanel, CharacterPanel, InventoryPanel, TradePanel,
+                                                    PersonalShopPanel, NpcShopPanel, ChaosBoxPanel, TrainerPanel,
+                                                    SiegeWeaponPanel, WarehousePanel, EventNpcPanel}));
+}
+
+// What the batch and the text drawer recorded, in order, and the rand() state, as the bytes of an FNV-1a.
+class DrawnBytes
+{
+public:
+    void Add(std::uint64_t value)
+    {
+        for (int shift = 0; shift < 64; shift += 8)
+            m_bytes.push_back(static_cast<std::byte>((value >> shift) & 0xffu));
+    }
+
+    void Add(float value)
+    {
+        Add(std::uint64_t{std::bit_cast<std::uint32_t>(value)});
+    }
+
+    void Add(std::string_view text)
+    {
+        Add(std::uint64_t{text.size()});
+        for (const char letter : text)
+            Add(std::uint64_t{static_cast<unsigned char>(letter)});
+    }
+
+    [[nodiscard]] std::uint64_t Digest() const
+    {
+        return Client::Tests::Fnv1a64(m_bytes);
+    }
+
+private:
+    std::vector<std::byte> m_bytes;
+};
+
+std::uint64_t DigestOf(const SpriteBatch& sprites, const Client::Tests::RecordingTextDrawer& text,
+                       const CrtRandom& random)
+{
+    DrawnBytes digest;
+    const auto vertices = sprites.Vertices();
+    for (const Client::Render::DrawCommand& command : sprites.Commands())
+    {
+        digest.Add(std::uint64_t{command.texture ? command.texture->value : 0x10000u});
+        digest.Add(static_cast<std::uint64_t>(command.blend));
+        digest.Add(std::uint64_t{command.alphaTest});
+        digest.Add(std::uint64_t{command.vertexCount});
+        for (std::size_t at = command.firstVertex; at < command.firstVertex + command.vertexCount; ++at)
+        {
+            const SpriteVertex& vertex = vertices[at];
+            for (const float value : {vertex.x, vertex.y, vertex.u, vertex.v, vertex.color.red, vertex.color.green,
+                                      vertex.color.blue, vertex.color.alpha})
+                digest.Add(value);
+        }
+    }
+    for (const Client::Tests::RecordedText& line : text.texts)
+    {
+        digest.Add(static_cast<std::uint64_t>(line.x));
+        digest.Add(static_cast<std::uint64_t>(line.y));
+        digest.Add(line.text);
+        digest.Add(static_cast<std::uint64_t>(line.style.font));
+        digest.Add(std::uint64_t{line.style.colors.text});
+        digest.Add(std::uint64_t{line.style.colors.background});
+    }
+    digest.Add(std::uint64_t{random.State()});
+    return digest.Digest();
+}
+
+// 18. 0x5f7440 and 0x6579e0 with every window open at once, even those that close each other: what they draw, in
+// their order, and the rand() of their checks.
+TEST_F(GameHudTest, TheEighteenthChildDrawsTheWindowsInItsOrder)
+{
+    Client::Ui::PanelState& panels = world.Runtime().panels;
+    panels.party = 1;
+    panels.character = 1;
+    panels.inventory = 1;
+    panels.trade = 1;
+    panels.personalShop = 1;
+    panels.npcShop = 1;
+    panels.chaosBox = 1;
+    panels.warehouse = 1;
+    panels.eventNpc = 1;
+    panels.panel2000 = 1;
+    panels.delegated.trainer = 1;
+    panels.delegated.quest = 1;
+    panels.delegated.pet = 2;
+    panels.delegated.commands = 1;
+    panels.delegated.secondGuild = 1;
+    panels.delegated.guild = 1;
+    panels.delegated.castleSiege = 1;
+    panels.delegated.siegeWeapon = 1;
+    panels.delegated.siegeGate = 1;
+    panels.field78abb00 = 1;
+    panels.delegated.panelDialog.opened = 1;
+    panels.delegated.panelDialog.lineCount = 1;
+    panels.delegated.panelDialog.lines[0] = "?";
+    GameHudContext context = Context();
+    context.chosenServer = std::uint16_t{1};
+    const auto drawn = Client::Hud::DrawTheHud(context);
+    ASSERT_TRUE(drawn.HasValue()) << drawn.Error();
+    EXPECT_EQ(QuadsOf(sprites).size(), 654u);
+    EXPECT_EQ(text.texts.size(), 152u);
+    EXPECT_EQ(DigestOf(sprites, text, random), 0x386997383cd04133ull);
 }
 
 // A %s without a 0 before the end of the 0x36 bytes would keep reading the heap (Q-C1403): it stops with the address.

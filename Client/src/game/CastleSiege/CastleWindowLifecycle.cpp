@@ -253,4 +253,18 @@ Core::Expected<void, std::string> CastlePanels::Step(Ui::PanelId id, const Ui::G
 {
     return StepTheCastleWindow(frame, id, m_answer);
 }
+
+Core::Expected<void, std::string> CastlePanels::Draw(Ui::PanelId window, Ui::GameHudContext& context,
+                                                     Ui::PanelRegistry& panels)
+{
+    switch (window)
+    {
+    case Ui::SiegeWeaponPanel:
+        return DrawTheSiegeControls(context);
+    case Ui::CastleSiegePanel:
+        return DrawTheCastleWindows(context);
+    default:
+        return IPanel::Draw(window, context, panels);
+    }
+}
 } // namespace Client::CastleSiege

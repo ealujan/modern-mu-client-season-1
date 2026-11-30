@@ -6,6 +6,7 @@
 #include "Kernel/WorldRuntime.h"
 #include "Kernel/WorldState.h"
 #include "Ui/SlideBanner.h"
+#include "Ui/KitColors.h"
 #include "Chat/ChatRuntime.h"
 
 #include <cstdint>
@@ -20,7 +21,7 @@ namespace
 constexpr std::int32_t TimedRepeats = 1;
 constexpr std::uint16_t TimedGap = 0;
 constexpr std::int32_t TimedKind = 1;
-constexpr std::uint32_t TimedColor = 0xffc8dce6U;
+constexpr std::uint32_t TimedColor = Ui::KitColors::Pearl;
 // 0x46b05e..0x46b067: the period times 1000, in 32 bits.
 constexpr std::uint32_t MillisecondsPerSecond = 1000;
 // SetTimer: USER_TIMER_MINIMUM and USER_TIMER_MAXIMUM.

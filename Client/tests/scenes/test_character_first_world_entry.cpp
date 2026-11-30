@@ -40,6 +40,7 @@
 #include "support/SessionHarness.h"
 #include "support/TestGameServer.h"
 #include "support/UiInput.h"
+#include "support/WindowPanels.h"
 #include "Ui/GameUiState.h"
 
 #include <gtest/gtest.h>
@@ -224,6 +225,7 @@ protected:
     Client::Session::ModuleStates m_states;
     Client::FrontEnd::SelectionState m_selection{*m_world};
     Client::Models::ClothWorld m_cloth;
+    Client::Tests::WindowPanels m_windowPanels{*m_world, m_cloth.random};
     Client::Camera::GameCamera m_camera;
     Client::Camera::GameCameraInput m_cameraInput;
     Client::Input::InputState m_input;

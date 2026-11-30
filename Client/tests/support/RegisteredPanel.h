@@ -10,7 +10,8 @@
 namespace Client::Tests
 {
 // One module's panel over `world`, in its table while it lives, registered as Session::GamePanelSet registers it: by
-// its ids, and as the panels' dialog if it answers it. The panel gets `world` first when it takes it.
+// its ids, by the windows it draws if it draws some, and as the panels' dialog if it answers it. The panel gets `world`
+// first when it takes it.
 template <typename Panel> class RegisteredPanel
 {
 public:
@@ -19,6 +20,8 @@ public:
         : m_world(world), m_panel(Make(world, std::forward<Arguments>(arguments)...))
     {
         m_world.Runtime().panelTable.Register(Panel::Ids, m_panel);
+        if constexpr (requires { Panel::Windows; })
+            m_world.Runtime().panelTable.RegisterTheWindows(Panel::Windows, m_panel);
         if constexpr (std::is_base_of_v<Ui::IPanelDialog, Panel>)
             m_world.Runtime().panelTable.RegisterTheDialog(&m_panel);
     }

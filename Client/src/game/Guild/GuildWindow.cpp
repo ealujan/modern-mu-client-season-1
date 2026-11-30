@@ -37,6 +37,7 @@
 #include "Ui/GameUiState.h"
 #include "Ui/OldWindowBase.h"
 #include "Ui/PanelRegistry.h"
+#include "Ui/KitColors.h"
 #include "Crt/SprintfFormat.h"
 #include "Sound/SoundIds.h"
 #include "Audio/SoundId.h"
@@ -117,7 +118,7 @@ constexpr std::array<std::size_t, 3> NoGuildTexts{185, 186, 187};
 constexpr std::int32_t NoGuildLeft = 0x14;
 constexpr std::int32_t NoGuildTop = 0x32;
 constexpr std::int32_t NoGuildStep = 0xf;
-constexpr std::uint32_t NoGuildColor = 0xffe6e6e6u;
+constexpr std::uint32_t NoGuildColor = Ui::KitColors::Platinum;
 // 0x651ee6: the close button's help.
 constexpr std::size_t CloseHelpText = 220;
 // 0x650350: PgUp and PgDn (0x553520) and the master (+0x368 at 0x80) with its two positions, 0x40 and 0x20.

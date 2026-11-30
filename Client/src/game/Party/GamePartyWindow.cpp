@@ -48,6 +48,8 @@ using Render::Text::FontKind;
 
 constexpr Render::Color White{1.0f, 1.0f, 1.0f, 1.0f};
 
+// 0x5f7465: where the HUD puts the window.
+constexpr std::int32_t PartyWindowLeft = 0x1c2;
 // 0x5e3cb5..0x5e3ce8: the mouse over the window, 0xbe × 0x1b1 from the corner.
 constexpr std::int32_t WindowWidth = 0xbe;
 constexpr std::int32_t WindowHeight = 0x1b1;
@@ -529,6 +531,13 @@ Core::Expected<void, std::string> PartyPanels::Opened(Ui::PanelId /*id*/, std::u
     m_world.Runtime().hud.partyCount = 0;
     m_send(Protocol::Party::WritePartyListRequest());
     return {};
+}
+
+Core::Expected<void, std::string> PartyPanels::Draw(Ui::PanelId /*window*/, Ui::GameHudContext& context,
+                                                    Ui::PanelRegistry& panels)
+{
+    // 0x5f7474: 0x5f0be0(0x1c2, 0), which starts with its IsOpen.
+    return DrawThePartyWindow(context, panels, PartyWindowLeft, 0);
 }
 
 } // namespace Client::Party

@@ -17,6 +17,7 @@
 #include "Ui/OldWindowDrawParts.h"
 #include "Ui/OldWindowSteps.h"
 #include "Ui/OldWindows.h"
+#include "Ui/KitColors.h"
 #include "Crt/SprintfFormat.h"
 
 #include <algorithm>
@@ -70,7 +71,7 @@ constexpr float SeparatorMiddleWidth = 3.0f;
 
 // 0x465770: the body line at x + 10, in 0xffc8dce6 without background.
 constexpr std::int32_t BodyTextX = 10;
-constexpr std::uint32_t BodyTextColor = 0xffc8dce6u;
+constexpr std::uint32_t BodyTextColor = Ui::KitColors::Pearl;
 // 0x499e44..0x49a0f4: the portrait takes the right 0x78 (0x6b86c8, 120); at the bottom, the palette 2 line 20
 // (0x6b86d0) from the edge and the black of 18 (0x41900000) from 19 (0x6b8870), and the side line of 19 (0x41980000);
 // at the top, the palette 2 line at y + 0xe and the black of 14 (0x41600000).
@@ -97,7 +98,7 @@ constexpr double WriteBottomRise = 19.0;
 constexpr float WriteBottomHeight = 19.0f;
 // 0x4986f5..0x49876d: the 1000 and the 1005 at x + 3 and at y + 3 and y + 0x12, in 0xffc8dce6, in the box of the
 // 1000's width.
-constexpr std::uint32_t WriteTextColor = 0xffc8dce6u;
+constexpr std::uint32_t WriteTextColor = Ui::KitColors::Pearl;
 constexpr std::size_t ToText = 1000;
 constexpr std::size_t SubjectText = 1005;
 constexpr std::int32_t WriteLabelX = 3;

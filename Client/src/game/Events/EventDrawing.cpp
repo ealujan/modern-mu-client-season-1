@@ -18,6 +18,7 @@
 #include "Kernel/WorldRuntime.h"
 #include "Kernel/WorldState.h"
 #include "Ui/GameText.h"
+#include "Ui/KitColors.h"
 #include "Crt/OriginalFormat.h"
 #include "Math/Ftol.h"
 
@@ -57,10 +58,10 @@ constexpr std::size_t EventTimeBuffer = 0x1c;
 // 0x6b87d4).
 constexpr int EventTimeTop = 0x15e;
 constexpr int EventTimeShadowTop = 0x15f;
-constexpr std::uint32_t WhiteText = 0xffffffffu;
+constexpr std::uint32_t WhiteText = Ui::KitColors::White;
 
 // 0x40c322..0x40c339 and 0x4050e2..0x4050f9: the points in 0xff0096ff over 0, from y = 345f.
-constexpr std::uint32_t CastlePointsColor = 0xff0096ffu;
+constexpr std::uint32_t CastlePointsColor = Ui::KitColors::Orange;
 constexpr float CastleFirstRow = 345.0f;
 constexpr float CastleSecondRow = 357.0f;
 constexpr float CastleTimeGap = 10.0f; // 0x6b87a8

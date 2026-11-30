@@ -14,6 +14,7 @@
 #include "Assets/SceneTextures.h"
 #include "Ui/GameText.h"
 #include "Ui/Widget.h"
+#include "Ui/KitColors.h"
 #include "Math/Ftol.h"
 
 #include <array>
@@ -45,8 +46,8 @@ constexpr double AnchorY = 0x36;
 // 0x63cc60: the name color (+0xac) by the CtlCode, in the order of its tests, in 0xAABBGGRR.
 constexpr std::uint32_t CyanName = 0xffffff00u;
 constexpr std::uint32_t GoldName = 0xff27d9ffu;
-constexpr std::uint32_t RedName = 0xff0000ffu;
-constexpr std::uint32_t WhiteName = 0xffffffffu;
+constexpr std::uint32_t RedName = Ui::KitColors::Red;
+constexpr std::uint32_t WhiteName = Ui::KitColors::White;
 
 std::uint32_t NameColorOf(std::uint8_t controlCode)
 {
@@ -97,7 +98,7 @@ constexpr std::size_t ClassBytes = 0x20;
 constexpr int NameTop = 0x07;
 constexpr int GuildTop = 0x17;
 constexpr int ClassTop = 0x27;
-constexpr std::uint32_t GuildColor = 0xffffffffu;
+constexpr std::uint32_t GuildColor = Ui::KitColors::White;
 constexpr std::uint32_t ClassColor = 0xff27d9ffu;
 
 // 0x63cbbc..0x63cc50: with +0x1d8 & 0x80, which it reads on each draw, texts 1241 to 1243 in 0xffb4c8ff, above the

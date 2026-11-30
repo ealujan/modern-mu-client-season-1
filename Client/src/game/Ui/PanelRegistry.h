@@ -29,7 +29,9 @@ class WorldState;
 // plan).
 namespace Client::Ui
 {
+struct GameHudContext;
 struct GameUiContext;
+class PanelRegistry;
 
 using PanelId = std::uint32_t;
 
@@ -194,6 +196,9 @@ public:
     [[nodiscard]] virtual Core::Expected<void, std::string> Refused(PanelId id);
     // 0x657930 with `id` open.
     [[nodiscard]] virtual Core::Expected<void, std::string> Step(PanelId id, const GameUiContext& frame);
+    // 0x5f7440 and 0x6579e0: what the HUD draws in `window`'s turn, with the drawing's registry.
+    [[nodiscard]] virtual Core::Expected<void, std::string> Draw(PanelId window, GameHudContext& context,
+                                                                 PanelRegistry& panels);
 };
 
 // The panels' dialog ([0x7d53704]): the function of whoever opened it (0x4d6b60, 0x653c00 or the castle's), which
@@ -210,6 +215,8 @@ public:
 
     [[nodiscard]] virtual Core::Expected<bool, std::string> Answer(PanelDialogOwner owner, std::uint32_t reason) = 0;
     [[nodiscard]] virtual Core::Expected<void, std::string> StepTheDialog(const GameUiContext& frame) = 0;
+    // 0x660830, last in 0x6579e0.
+    [[nodiscard]] virtual Core::Expected<void, std::string> DrawTheDialog(GameHudContext& context) = 0;
 };
 
 // Which module's panel answers each id, and the dialog's: [0x576352c]'s owners in the session. They belong to the
@@ -226,13 +233,17 @@ public:
 
     // `panel` answers every id of the mask `ids`.
     void Register(PanelId ids, IPanel& panel);
+    // `panel` draws the window of every id of the mask `windows`, which another module's panel may answer.
+    void RegisterTheWindows(PanelId windows, IPanel& panel);
     void Unregister(const IPanel& panel);
     void RegisterTheDialog(IPanelDialog* dialog);
     [[nodiscard]] IPanel* PanelOf(PanelId id) const;
+    [[nodiscard]] IPanel* WindowOf(PanelId window) const;
     [[nodiscard]] IPanelDialog* Dialog() const;
 
 private:
     std::array<IPanel*, 32> m_panels{};
+    std::array<IPanel*, 32> m_windows{};
     IPanelDialog* m_dialog = nullptr;
 };
 
@@ -271,6 +282,9 @@ public:
     [[nodiscard]] Core::Expected<void, std::string> CloseAll();
     // 0x657930: the panel dialog, the two guilds and Castle Siege.
     [[nodiscard]] Core::Expected<void, std::string> StepTheObjectPanels();
+    // 0x5f7440's windows in its order, then 0x6579e0's and the panels' dialog: each one through the panel that draws
+    // it, which checks whether it is open.
+    [[nodiscard]] Core::Expected<void, std::string> DrawTheWindows(GameHudContext& context);
     // 0x5bb8d0: in 640-wide pixels: 640 without panels, 450 with one on the right and 260 with two.
     [[nodiscard]] std::int32_t WorldWidth();
     // The function of whoever opened the panels' dialog; empty without one, and then answering it bails out.

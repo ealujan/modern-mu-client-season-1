@@ -38,6 +38,7 @@
 #include "Audio/SoundId.h"
 #include "support/GoldenDir.h"
 #include "support/RecordingTextDrawer.h"
+#include "support/WindowPanels.h"
 #include "Kernel/JointRequest.h"
 #include "Social/SocialState.h"
 #include "Ui/GameUiState.h"
@@ -313,6 +314,7 @@ protected:
 
     WorldState world;
     CrtRandom random{Seed};
+    Client::Tests::WindowPanels windowPanels{world, random};
     std::optional<Client::Audio::SoundId> sound;
     SpriteBatch sprites;
     Client::Tests::RecordingTextDrawer text{sprites};

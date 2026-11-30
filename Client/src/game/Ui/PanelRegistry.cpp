@@ -81,6 +81,15 @@ constexpr std::array<PanelId, 8> RightPanelsBeforeTheChips{
     InventoryPanel, CharacterPanel,   PartyPanel,           SecondGuildPanel,
     GuildPanel,     CastleSiegePanel, CastleSiegeListPanel, SecondCastleSiegePanel};
 constexpr std::array<PanelId, 3> RightPanelsAfterTheChips{QuestPanel, Panel2000, CommandsPanel};
+// 0x5f7440's windows in the order it draws them, then 0x6579e0's (the panels' dialog goes last): the party at
+// 0x5f7474, the character at 0x5f7487, the inventory (0x5f2340), the trade (0x5f3b40), the personal shop (0x5f3030),
+// the NPC shop (0x5f4720), the chaos box at 0x5f75b2, the trainer at 0x5f75b7, the siege's controls, the warehouse
+// (0x5f4e30), the event NPCs with the chips at 0x5f75cb, the quests at 0x5f75db, the pet at 0x5f75e7, panel 0x2000,
+// the commands at 0x5f75fa, the two guilds through their vtables (0x6579e0 and 0x657a18) and the castle's windows.
+constexpr std::array<PanelId, 18> WindowsInDrawOrder{
+    PartyPanel,    CharacterPanel, InventoryPanel,   TradePanel,       PersonalShopPanel, NpcShopPanel,
+    ChaosBoxPanel, TrainerPanel,   SiegeWeaponPanel, WarehousePanel,   EventNpcPanel,     QuestPanel,
+    PetPanel,      Panel2000,      CommandsPanel,    SecondGuildPanel, GuildPanel,        CastleSiegePanel};
 
 PanelId KeptBy(PanelId id)
 {
@@ -242,6 +251,11 @@ Core::Expected<void, std::string> IPanel::Step(PanelId id, const GameUiContext& 
     return Core::Unexpected(std::format("0x657930({:#x}): este panel no tiene paso", id));
 }
 
+Core::Expected<void, std::string> IPanel::Draw(PanelId window, GameHudContext& /*context*/, PanelRegistry& /*panels*/)
+{
+    return Core::Unexpected(std::format("0x5f7440({:#x}): este panel no dibuja esa ventana", window));
+}
+
 PanelTable::PanelTable(const PanelTable& /*other*/) noexcept {}
 
 PanelTable& PanelTable::operator=(const PanelTable& /*other*/) noexcept
@@ -262,9 +276,16 @@ void PanelTable::Register(PanelId ids, IPanel& panel)
         m_panels[BitOf(rest)] = &panel;
 }
 
+void PanelTable::RegisterTheWindows(PanelId windows, IPanel& panel)
+{
+    for (PanelId rest = windows; rest != 0; rest &= rest - 1)
+        m_windows[BitOf(rest)] = &panel;
+}
+
 void PanelTable::Unregister(const IPanel& panel)
 {
     std::ranges::replace(m_panels, &panel, nullptr);
+    std::ranges::replace(m_windows, &panel, nullptr);
 }
 
 void PanelTable::RegisterTheDialog(IPanelDialog* dialog)
@@ -277,6 +298,13 @@ IPanel* PanelTable::PanelOf(PanelId id) const
     if (!std::has_single_bit(id))
         return nullptr;
     return m_panels[BitOf(id)];
+}
+
+IPanel* PanelTable::WindowOf(PanelId window) const
+{
+    if (!std::has_single_bit(window))
+        return nullptr;
+    return m_windows[BitOf(window)];
 }
 
 IPanelDialog* PanelTable::Dialog() const
@@ -980,6 +1008,24 @@ Core::Expected<void, std::string> PanelRegistry::StepTheObjectPanels()
             return stepped;
     }
     return {};
+}
+
+Core::Expected<void, std::string> PanelRegistry::DrawTheWindows(GameHudContext& context)
+{
+    const PanelTable& table = m_world.Runtime().panelTable;
+    for (const PanelId window : WindowsInDrawOrder)
+    {
+        IPanel* panel = table.WindowOf(window);
+        if (panel == nullptr)
+            return Core::Unexpected(std::format("0x5f7440({:#x}): la ventana sin el panel que la dibuja", window));
+        if (auto drawn = panel->Draw(window, context, *this); !drawn.HasValue())
+            return drawn;
+    }
+    // 0x6579e0: 0x660830, the panels' dialog, which draws nothing while it is closed.
+    IPanelDialog* dialog = table.Dialog();
+    if (dialog == nullptr)
+        return Core::Unexpected(std::string("0x660830: el diálogo de los paneles sin quien lo dibuje"));
+    return dialog->DrawTheDialog(context);
 }
 
 void ResetTheCommands(DelegatedPanels& delegated)

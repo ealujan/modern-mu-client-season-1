@@ -56,10 +56,14 @@ class GAME_API EventNpcPanels final : public Ui::IPanel
 {
 public:
     static constexpr Ui::PanelId Ids = Ui::EventNpcPanel | Ui::SecondEventNpcPanel;
+    // Both kinds and the chips (0x78abb00) draw in the first one's turn.
+    static constexpr Ui::PanelId Windows = Ui::EventNpcPanel;
 
     explicit EventNpcPanels(std::function<void(Protocol::Outgoing)> send);
 
     [[nodiscard]] Core::Expected<bool, std::string> Closing(Ui::PanelId id, bool aux) override;
+    [[nodiscard]] Core::Expected<void, std::string> Draw(Ui::PanelId window, Ui::GameHudContext& context,
+                                                         Ui::PanelRegistry& panels) override;
 
 private:
     std::function<void(Protocol::Outgoing)> m_send;

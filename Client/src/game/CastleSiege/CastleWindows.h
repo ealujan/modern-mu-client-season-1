@@ -50,6 +50,8 @@ class GAME_API CastlePanels final : public Ui::IPanel
 public:
     static constexpr Ui::PanelId Ids = Ui::CastleSiegePanel | Ui::CastleSiegeListPanel | Ui::SecondCastleSiegePanel |
                                        Ui::SiegeWeaponPanel | Ui::SecondSiegeWeaponPanel | Ui::SiegeGatePanel;
+    // The siege's controls draw in the weapon's turn and the castle's three windows in the registration's.
+    static constexpr Ui::PanelId Windows = Ui::SiegeWeaponPanel | Ui::CastleSiegePanel;
 
     CastlePanels(Kernel::WorldState& world, Crt::CrtRandom& random, CastleSender send, PanelDialogAnswerer answer,
                  const Render::Text::ITextMeasure* measure, const Tables::TextTable* texts,
@@ -60,6 +62,8 @@ public:
     [[nodiscard]] Core::Expected<bool, std::string> Closing(Ui::PanelId id, bool aux) override;
     [[nodiscard]] Core::Expected<void, std::string> Refused(Ui::PanelId id) override;
     [[nodiscard]] Core::Expected<void, std::string> Step(Ui::PanelId id, const Ui::GameUiContext& frame) override;
+    [[nodiscard]] Core::Expected<void, std::string> Draw(Ui::PanelId window, Ui::GameHudContext& context,
+                                                         Ui::PanelRegistry& panels) override;
 
 private:
     Kernel::WorldState& m_world;

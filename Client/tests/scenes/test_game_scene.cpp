@@ -87,6 +87,7 @@
 #include "support/SameBytes.h"
 #include "support/SessionHarness.h"
 #include "support/TestGameServer.h"
+#include "support/WindowPanels.h"
 #include "Chat/ChatRuntime.h"
 #include "Movement/GameMovementState.h"
 #include "Ui/GameUiState.h"
@@ -937,6 +938,7 @@ protected:
     ClothWorld cloth{.random = CrtRandom(Seed)};
     WorldState world;
     ModuleStates states;
+    Client::Tests::WindowPanels windowPanels{world, cloth.random};
     Client::Camera::GameCamera camera;
     Client::Camera::GameCameraInput cameraInput;
     Client::Assets::GameModels playerModels;

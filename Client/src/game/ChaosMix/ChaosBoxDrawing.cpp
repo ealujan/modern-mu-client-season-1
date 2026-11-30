@@ -20,6 +20,7 @@
 #include "Crt/SprintfFormat.h"
 #include "Kernel/ObjectCollapse.h"
 #include "Ui/GameUiState.h"
+#include "Ui/KitColors.h"
 
 #include <array>
 #include <cstddef>
@@ -112,7 +113,7 @@ constexpr std::int32_t CapeOfTheFenrirKind = 0x1c;
 constexpr Render::Text::TextColors TitleColors{.text = 0xffdcdcdcu, .background = 0xff141414u};
 constexpr std::uint32_t LineBackground = 0x80282828u;
 constexpr std::uint32_t MixableColor = 0xff30ffffu;
-constexpr std::uint32_t NothingColor = 0xff3030ffu;
+constexpr std::uint32_t NothingColor = Ui::KitColors::SoftRed;
 constexpr std::uint32_t LineColor = 0xffffe6d2u;
 constexpr std::uint32_t JewelColor = 0xff1432ffu;
 constexpr Render::Text::TextColors HelpColors{.text = 0xffffffffu, .background = LineBackground};

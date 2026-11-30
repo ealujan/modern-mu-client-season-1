@@ -21,6 +21,7 @@
 #include "Ui/GameText.h"
 #include "Ui/HudPrimitives.h"
 #include "Ui/PanelRegistry.h"
+#include "Ui/KitColors.h"
 #include "Crt/SprintfFormat.h"
 
 #include <array>
@@ -180,12 +181,12 @@ constexpr std::int32_t MixRate = 0x3c;
 constexpr TextColors TitleColors{.text = 0, .background = 0xc8c8c8c8u};
 constexpr TextColors MenuTextColors{.text = 0xc8c8c8c8u, .background = 0};
 constexpr TextColors RecoveryTextColors{.text = 0xffc8c8c8u, .background = 0};
-constexpr std::uint32_t LabelColor = 0xff67bfdfu;
+constexpr std::uint32_t LabelColor = Ui::KitColors::PaleGold;
 constexpr std::uint32_t NoPetColor = 0xff1933ffu;
 constexpr TextColors ShortColors{.text = 0xffffffffu, .background = 0xc80000ffu};
 constexpr TextColors BoxTitleColors{.text = 0xffdcdcdcu, .background = 0};
-constexpr std::uint32_t KindColor = 0xff19ccffu;
-constexpr std::uint32_t NoKindColor = 0xff3030ffu;
+constexpr std::uint32_t KindColor = Ui::KitColors::GoldenYellow;
+constexpr std::uint32_t NoKindColor = Ui::KitColors::SoftRed;
 
 using Math::Truncate;
 

@@ -38,6 +38,7 @@
 #include "support/RecordingSink.h"
 #include "support/SessionHarness.h"
 #include "support/TestGameServer.h"
+#include "support/WindowPanels.h"
 #include "CastleSiege/CastleSiegeState.h"
 
 #include <gtest/gtest.h>
@@ -306,6 +307,7 @@ protected:
     FakeClock m_clock;
     std::unique_ptr<Models::ClothWorld> m_cloth = std::make_unique<Models::ClothWorld>();
     std::unique_ptr<Kernel::WorldState> m_world = Client::Tests::LentWorld();
+    WindowPanels m_windowPanels{*m_world, m_cloth->random};
     std::unique_ptr<Session::ModuleStates> m_states = std::make_unique<Session::ModuleStates>();
     std::unique_ptr<FrontEnd::SelectionState> m_selection = std::make_unique<FrontEnd::SelectionState>(*m_world);
     std::unique_ptr<Assets::GameModels> m_models = std::make_unique<Assets::GameModels>();

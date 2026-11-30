@@ -29,6 +29,7 @@
 #include "Ui/Widget.h"
 #include "Kernel/GuildBattle.h"
 #include "Ui/GameUiState.h"
+#include "Ui/KitColors.h"
 
 #include <algorithm>
 #include <array>
@@ -51,12 +52,12 @@ using Ui::WindowDrawing::Quad;
 using Ui::WindowDrawing::SelectFont;
 
 // 0x5a764e..0x5a7653.
-constexpr std::uint32_t ScoreBackground = 0x80000000u;
+constexpr std::uint32_t ScoreBackground = Ui::KitColors::HalfBlack;
 // 0x5a768a..0x5a76a7: world width · 0.5 (0x6b882c) − 20 (0x6b86d0), in float.
 constexpr double HalfOfTheWorld = 0.5;
 constexpr double ScoreLeft = 20.0;
 // 0x5a76b0..0x5a76d3 and 0x5a7843..0x5a786a: NEG and SBB with the team (0x576796e).
-constexpr std::uint32_t OrangeText = 0xffff9600u;
+constexpr std::uint32_t BlueText = Ui::KitColors::Azure;
 constexpr std::uint32_t RedText = 0xff003cffu;
 // 0x5a76dd..0x5a7706 and 0x5a78c4..0x5a78ed: 0x621b60(0x22, x, y, 8, 8, 0, 0, 1, 1, 1, 1, 0).
 constexpr float MarkSize = 8.0f;
@@ -238,14 +239,14 @@ Core::Expected<void, std::string> DrawTheGuildWarScore(Ui::GameHudContext& conte
     const auto x = static_cast<float>(static_cast<double>(panels.WorldWidth()) * HalfOfTheWorld - ScoreLeft);
     SelectFont(context, FontKind::Bold);
     const bool team = guild.warTeam != 0;
-    context.hud.textColors.text = team ? OrangeText : RedText;
+    context.hud.textColors.text = team ? BlueText : RedText;
     if (auto drawn = DrawTheMark(context, guild, heroGuild, x, OursTop); !drawn.HasValue())
         return drawn;
     const auto left = static_cast<std::int32_t>(x);
     DrawText(context, left + ScoreOffset, OursTextTop, std::format("{}", scores.ours));
     DrawText(context, left + NameOffset, OursTextTop,
              NameOf(guild.table[static_cast<std::size_t>(heroGuild)].guildName));
-    context.hud.textColors.text = team ? RedText : OrangeText;
+    context.hud.textColors.text = team ? RedText : BlueText;
     if (auto drawn = DrawTheMark(context, guild, MarkOf(guild, NameOf(guild.rival)), x, TheirsTop); !drawn.HasValue())
         return drawn;
     DrawText(context, left + ScoreOffset, TheirsTextTop, std::format("{}", scores.theirs));
@@ -273,7 +274,7 @@ Core::Expected<void, std::string> DrawTheSoccerScore(Ui::GameHudContext& context
         return mark;
     DrawText(context, left + ScoreOffset, OursTextTop, std::format("{}", scores.ours));
     DrawText(context, left + NameOffset, OursTextTop, NameOf(soccer.firstName));
-    context.hud.textColors.text = OrangeText;
+    context.hud.textColors.text = BlueText;
     if (auto mark = DrawTheMark(context, guild, MarkOf(guild, NameOf(soccer.secondName)), x, TheirsTop);
         !mark.HasValue())
         return mark;

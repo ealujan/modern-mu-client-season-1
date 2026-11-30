@@ -33,11 +33,14 @@ class GAME_API PetPanels final : public Ui::IPanel
 {
 public:
     static constexpr Ui::PanelId Ids = Ui::PetPanel;
+    static constexpr Ui::PanelId Windows = Ui::PetPanel;
 
     explicit PetPanels(std::function<void(Protocol::Outgoing)> send);
 
     [[nodiscard]] Core::Expected<void, std::string> Opened(Ui::PanelId id, std::uint32_t auxiliary,
                                                            const Ui::GameUiContext* frame) override;
+    [[nodiscard]] Core::Expected<void, std::string> Draw(Ui::PanelId window, Ui::GameHudContext& context,
+                                                         Ui::PanelRegistry& panels) override;
 
 private:
     std::function<void(Protocol::Outgoing)> m_send;

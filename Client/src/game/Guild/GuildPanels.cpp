@@ -8,11 +8,13 @@
 #include "Kernel/ActorState.h"
 #include "Chat/GameMessages.h"
 #include "Ui/OldWindowRuntime.h"
+#include "Guild/GuildDrawing.h"
 #include "Guild/GuildState.h"
 #include "Guild/GuildWindow.h"
 #include "Guild/SecondGuildWindow.h"
 #include "Chat/GameChat.h"
 #include "Ui/GameKeys.h"
+#include "Ui/GameHudContext.h"
 #include "Ui/GameUiContext.h"
 #include "Kernel/WorldRuntime.h"
 #include "Kernel/WorldState.h"
@@ -278,5 +280,21 @@ Core::Expected<void, std::string> GuildPanels::StepTheDialog(const Ui::GameUiCon
     if (Ui::PanelDialogHandle(dialog) == 0 || dialog.hooks != Ui::PanelDialogHooks::GuildPositions)
         return {};
     return StepTheGuildPositions(m_world, m_send, frame.mouseX, frame.mouseY, answer);
+}
+
+Core::Expected<void, std::string> GuildPanels::Draw(Ui::PanelId window, Ui::GameHudContext& context,
+                                                    Ui::PanelRegistry& panels)
+{
+    // 0x6579e0: [0x7d536f4] through its vtable + 0x14 (0x656e70) first, then [0x7d536f0] (0x657a18, 0x651c20).
+    if (!panels.IsOpen(window))
+        return {};
+    if (window == Ui::SecondGuildPanel)
+        return DrawTheSecondGuildWindow(context);
+    return DrawTheGuildWindow(context);
+}
+
+Core::Expected<void, std::string> GuildPanels::DrawTheDialog(Ui::GameHudContext& context)
+{
+    return DrawThePanelDialog(context, context.world.Runtime().panels.delegated.panelDialog);
 }
 } // namespace Client::Guild

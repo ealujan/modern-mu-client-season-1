@@ -22,6 +22,7 @@
 #include "Ui/GameText.h"
 #include "Ui/GameUiState.h"
 #include "Ui/PanelRegistry.h"
+#include "Ui/KitColors.h"
 
 #include <cstddef>
 #include <cstdint>
@@ -57,7 +58,7 @@ constexpr Kernel::CharacterClass SecondScaledClass = Kernel::CharacterClass::Dar
 // 0x6c8e5c's colors.
 constexpr std::uint32_t TitleColor = 0xff1accffu;
 constexpr std::uint32_t ColumnColor = 0xffffb27fu;
-constexpr std::uint32_t AllowedColor = 0xffffffffu;
+constexpr std::uint32_t AllowedColor = Ui::KitColors::White;
 constexpr std::uint32_t DeniedColor = 0xff1127a4u;
 constexpr std::uint32_t MissingColor = 0xff1a33ffu;
 constexpr Render::Color Shade{0.0f, 0.0f, 0.0f, 0.8f};

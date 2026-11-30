@@ -40,6 +40,7 @@
 #include "Ui/GameUiState.h"
 #include "Ui/PanelRegistry.h"
 #include "Ui/Widget.h"
+#include "Ui/KitColors.h"
 #include "Sound/SoundIds.h"
 #include "Audio/SoundId.h"
 
@@ -72,7 +73,7 @@ constexpr double NameCardOffset = 5.0;
 constexpr float NameCardWidth = 128.0f;
 constexpr float NameCardHeight = 32.0f;
 // 0x40ab2e..0x40ab6b and 0x40abab..0x40abd3: the colors and the places of the two names.
-constexpr std::uint32_t ChosenNameColor = 0xff67bfdfu;
+constexpr std::uint32_t ChosenNameColor = Ui::KitColors::PaleGold;
 constexpr std::uint32_t NameCardBack = 0x00141414u;
 constexpr std::int32_t ChosenNameTop = 0x2d;
 constexpr std::int32_t NameNextToMouseX = 0x45;

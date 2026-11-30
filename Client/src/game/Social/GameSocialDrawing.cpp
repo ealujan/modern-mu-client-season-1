@@ -15,6 +15,7 @@
 #include "Ui/GameUiState.h"
 #include "Ui/PanelRegistry.h"
 #include "Ui/Widget.h"
+#include "Ui/KitColors.h"
 
 #include <algorithm>
 #include <cstddef>
@@ -50,9 +51,9 @@ constexpr float ScoreHeight = 40.0f;
 constexpr float ScoreLine = 1.0f;
 // 0x5a6e25..0x5a6fa8: the text colors (0x6c8e5c) and the x's from half the world's width (· 0.5, 0x6b882c): 79
 // (0x6ba450), 80 (0x6b9ffc) and 81 (0x6ba44c).
-constexpr std::uint32_t ShadowColor = 0xff000000u;
-constexpr std::uint32_t HeroColor = 0xffff9600u;
-constexpr std::uint32_t VersusColor = 0xff0096ffu;
+constexpr std::uint32_t ShadowColor = Ui::KitColors::Black;
+constexpr std::uint32_t HeroColor = Ui::KitColors::Azure;
+constexpr std::uint32_t VersusColor = Ui::KitColors::Orange;
 constexpr std::uint32_t RivalColor = 0xff1919ffu;
 constexpr double ShadowNear = 79.0;
 constexpr double NameOffset = 80.0;

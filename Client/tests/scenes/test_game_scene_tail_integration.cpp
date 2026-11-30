@@ -37,6 +37,7 @@
 #include "support/KalimaWaves.h"
 #include "support/RecordingFrameTarget.h"
 #include "support/RecordingSink.h"
+#include "support/WindowPanels.h"
 #include <gtest/gtest.h>
 #include <array>
 #include <bit>
@@ -83,6 +84,7 @@ struct FrameFixture
     Client::Models::ClothWorld cloth;
     Client::Models::OriginalFrameCarry itemFrames;
     Client::Kernel::WorldState world;
+    Client::Tests::WindowPanels windowPanels{world, cloth.random};
     Client::Session::ModuleStates states;
     Client::Assets::GameModels models;
     // The hero's step reads its skill from Skill.bmd (0x5526f0); these tests do not look at skills.

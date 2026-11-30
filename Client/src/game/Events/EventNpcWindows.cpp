@@ -10,6 +10,7 @@
 #include "Render/Text/FontSet.h"
 #include "Render/Text/TextStyle.h"
 #include "Kernel/ActorState.h"
+#include "Events/EventChipWindow.h"
 #include "Events/EventsState.h"
 #include "Chat/GameChat.h"
 #include "Ui/GameHudContext.h"
@@ -499,6 +500,18 @@ Core::Expected<bool, std::string> EventNpcPanels::Closing(Ui::PanelId id, bool /
             std::format("0x657ab0({:#x}): cerrar el NPC de evento manda el C1 03 31 sin el cable", id));
     m_send(Protocol::Session::WriteWindowClose());
     return true;
+}
+
+Core::Expected<void, std::string> EventNpcPanels::Draw(Ui::PanelId /*window*/, Ui::GameHudContext& context,
+                                                       Ui::PanelRegistry& panels)
+{
+    // 0x5f75cb: 0x5f58f0, the event NPCs (CL9 milestone 11), which starts with their IsOpen.
+    if (auto events = DrawTheEventNpcWindow(context, panels); !events.HasValue())
+        return events;
+    // 0x5f75d0: 0x5f6550, with 0x78abb00 other than 0.
+    if (context.world.Runtime().panels.field78abb00 == 0)
+        return {};
+    return DrawTheEventChipWindow(context);
 }
 
 } // namespace Client::Events

@@ -40,6 +40,7 @@
 #include "support/PlayerActors.h"
 #include "support/RecordingFrameTarget.h"
 #include "support/RecordingSink.h"
+#include "support/WindowPanels.h"
 
 #include <glm/ext/matrix_float4x4.hpp>
 #include <glm/ext/vector_float3.hpp>
@@ -263,6 +264,7 @@ protected:
     Client::Input::InputState m_input;
     Client::Models::ClothWorld m_cloth{.random = Client::Crt::CrtRandom(0x1234)};
     Client::Kernel::WorldState m_world;
+    Client::Tests::WindowPanels m_windowPanels{m_world, m_cloth.random};
     Client::Session::ModuleStates m_states;
     Client::FrontEnd::SelectionState m_selection{m_world};
     Client::Camera::GameCamera m_camera;

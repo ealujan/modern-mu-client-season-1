@@ -26,6 +26,7 @@
 #include "Crt/SprintfFormat.h"
 #include "Kernel/CharacterClass.h"
 #include "Ui/GameUiState.h"
+#include "Ui/KitColors.h"
 
 #include <array>
 #include <cstddef>
@@ -83,7 +84,7 @@ constexpr std::size_t UnionKickButtonText = 1422;
 constexpr std::size_t FirstNoUnionText = 1257;
 constexpr std::array<std::int32_t, 11> NoUnionSteps{8, 0xf, 0xf, 0xf, 0xf, 0x19, 0xf, 0xf, 0x14, 0xf, 0xf};
 constexpr std::size_t FirstColoredText = 5;
-constexpr std::uint32_t NoUnionColor = 0xffffffffu;
+constexpr std::uint32_t NoUnionColor = Ui::KitColors::White;
 constexpr std::uint32_t NoUnionBackground = 0xff0000ccu;
 constexpr std::int32_t UnionListWidth = 0xa0;
 constexpr std::size_t UnionMasterButtonText = 1324;
@@ -101,8 +102,8 @@ constexpr std::array<std::int32_t, 2> UnionHeaderLefts{0xf, 0x71};
 constexpr std::int32_t RowAbove = 3;
 constexpr float RowHeight = 13.0f;
 constexpr float ChosenAlpha = 0.5f;
-constexpr std::uint32_t ChosenTextColor = 0xff000000u;
-constexpr std::uint32_t RowTextColor = 0xffc8dce6u;
+constexpr std::uint32_t ChosenTextColor = Ui::KitColors::Black;
+constexpr std::uint32_t RowTextColor = Ui::KitColors::Pearl;
 // 0x46d07e..0x46d131: the rank's color (glColor4ub, alpha 0x7f) and its text (1300 to 1302) centered in 0x46 from
 // x + 8 + 0x2d; the server + 1 in 0xff00c4ff at x + width − 0x1e.
 struct StatusLook

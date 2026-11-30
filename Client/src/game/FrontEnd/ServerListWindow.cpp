@@ -17,6 +17,7 @@
 #include "Ui/NewUi.h"
 #include "FrontEnd/ServerListModel.h"
 #include "Ui/Widget.h"
+#include "Ui/KitColors.h"
 
 #include <algorithm>
 #include <array>
@@ -72,7 +73,7 @@ constexpr unsigned MaxBarLoad = 100;
 // The label colors (0x645860), 0xAABBGGRR: light gray, white with the mouse over it; the server without PvP, light
 // yellow in all.
 constexpr std::uint32_t LabelGray = 0xffe2e2e2;
-constexpr std::uint32_t LabelWhite = 0xffffffff;
+constexpr std::uint32_t LabelWhite = Ui::KitColors::White;
 constexpr std::uint32_t NonPvpYellow = 0xff79ffff;
 constexpr Ui::ButtonColors GroupColors{.normal = LabelGray,
                                        .pressed = LabelGray,
@@ -117,7 +118,7 @@ constexpr int DescriptionLeft = 11;
 constexpr int DescriptionTop = 12;
 constexpr int DescriptionLineStep = 20;
 constexpr Render::Text::FontKind ListFont = Render::Text::FontKind::OtherFace12;
-constexpr std::uint32_t DescriptionColor = 0xffffffff;
+constexpr std::uint32_t DescriptionColor = Ui::KitColors::White;
 constexpr int GroupTwentyLeft = 90;
 constexpr int GroupTwentyTop = 104;
 constexpr int GroupTwentyStep = 15;

@@ -52,11 +52,14 @@ class GAME_API PartyPanels final : public Ui::IPanel
 {
 public:
     static constexpr Ui::PanelId Ids = Ui::PartyPanel;
+    static constexpr Ui::PanelId Windows = Ui::PartyPanel;
 
     PartyPanels(Kernel::WorldState& world, std::function<void(Protocol::Outgoing)> send);
 
     [[nodiscard]] Core::Expected<void, std::string> Opened(Ui::PanelId id, std::uint32_t auxiliary,
                                                            const Ui::GameUiContext* frame) override;
+    [[nodiscard]] Core::Expected<void, std::string> Draw(Ui::PanelId window, Ui::GameHudContext& context,
+                                                         Ui::PanelRegistry& panels) override;
 
 private:
     Kernel::WorldState& m_world;

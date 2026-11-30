@@ -35,6 +35,7 @@
 #include "Ui/OldWindowDrawParts.h"
 #include "Crt/SprintfFormat.h"
 #include "Ui/Widget.h"
+#include "Ui/KitColors.h"
 #include "Kernel/ItemState.h"
 #include "Chat/ChatRuntime.h"
 #include "Events/EventsState.h"
@@ -227,7 +228,7 @@ constexpr std::uint16_t LuckButtonSlot = 0x646;
 constexpr float LuckButtonDu = 0.765625f;
 constexpr int LuckButtonTextX = 0xed;
 constexpr int LuckButtonTextDrop = 4;
-constexpr std::uint32_t LuckButtonTextColor = 0xff000000u;
+constexpr std::uint32_t LuckButtonTextColor = Ui::KitColors::Black;
 constexpr std::uint32_t LuckButtonBackground = 0xffu;
 constexpr std::array<std::size_t, 2> LuckButtonTexts{1412, 1903};
 constexpr std::size_t LuckThirdButtonText = 229;
@@ -590,7 +591,7 @@ constexpr int NarrowNoLeft = 0x175;
 constexpr int NarrowNoRight = 0x19c;
 // 0x631f36..0x631fbd: the text in red (0x6c8e5c = 0xff0000ff, which stays so) and 427 and 428 centered at 0x4b − 6
 // and 0x4b + 6.
-constexpr std::uint32_t NumberTextColor = 0xff0000ffu;
+constexpr std::uint32_t NumberTextColor = Ui::KitColors::Red;
 constexpr std::size_t NumberFirstText = 427;
 constexpr std::size_t NumberSecondText = 428;
 constexpr int NumberRowStep = 6;

@@ -17,6 +17,7 @@
 #include "Kernel/WorldState.h"
 #include "Ui/PanelRegistry.h"
 #include "Ui/Widget.h"
+#include "Ui/KitColors.h"
 
 #include <glm/ext/vector_float3.hpp>
 
@@ -75,7 +76,7 @@ constexpr std::uint8_t PkSix = 6;
 constexpr std::uint8_t RelationTwo = 2;
 constexpr std::uint8_t RelationEight = 8;
 // 0x452c0d: the title's lines, in white on this background.
-constexpr std::uint32_t LineText = 0xffffffffu;
+constexpr std::uint32_t LineText = Ui::KitColors::White;
 constexpr std::uint32_t LineBackground = 0xc829396cu;
 
 std::int32_t Wrapped(std::uint32_t value)

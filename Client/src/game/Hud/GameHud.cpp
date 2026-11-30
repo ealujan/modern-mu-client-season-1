@@ -79,6 +79,7 @@
 #include "CastleSiege/CastleSiegeState.h"
 #include "Chat/ChatRuntime.h"
 #include "Ui/GameUiState.h"
+#include "Ui/KitColors.h"
 #include "Movement/GameMovementState.h"
 #include "Events/EventsState.h"
 
@@ -850,7 +851,7 @@ Core::Expected<void, std::string> DrawTheDurability(Frame& frame, std::int32_t t
 
 // 0x40bafe and 0x40bb08: the countdown's colors (0x6c8e5c and 0x6c8e64), and 0x40bbd1: where 0x554180 writes it.
 constexpr std::uint32_t EventCountdownTextColor = 0xffff8080u;
-constexpr std::uint32_t EventCountdownBackground = 0x80000000u;
+constexpr std::uint32_t EventCountdownBackground = Ui::KitColors::HalfBlack;
 constexpr int EventCountdownLeft = 10;
 constexpr int EventCountdownTop = 0x174;
 
@@ -882,85 +883,13 @@ Core::Expected<void, std::string> DrawTheEventObject(Frame& frame)
 // ---------------------------------------------------------------------------------------------------------------
 // 18. The windows (0x5f7440).
 
-// 0x5f7465
-constexpr std::int32_t PartyWindowLeft = 0x1c2;
-
 Core::Expected<void, std::string> DrawTheWindows(Frame& frame)
 {
     Render::SpriteBatch& sprites = frame.context.sprites;
-    Ui::PanelRegistry& panels = frame.panels;
-    const Ui::PanelState& state = frame.runtime.panels;
     sprites.SetColor(White);
     sprites.SetBlend(BlendMode::Opaque);
     frame.context.hud.textColors.text = 0xffff8080u;
-    // 0x5f7474: 0x5f0be0(0x1c2, 0), which starts with its IsOpen.
-    if (auto party = Party::DrawThePartyWindow(frame.context, panels, PartyWindowLeft, 0); !party.HasValue())
-        return party;
-    // 0x5f7487: 0x5ee2e0 and the close button, with the character window open.
-    if (panels.IsOpen(Ui::CharacterPanel))
-    {
-        if (auto character = DrawTheCharacterWindow(frame.context); !character.HasValue())
-            return character;
-    }
-    // 0x5f2340, which starts with its IsOpen.
-    if (auto inventory = DrawTheInventory(frame.context, panels); !inventory.HasValue())
-        return inventory;
-    // 0x5f3b40, which starts with its IsOpen.
-    if (auto trade = DrawTheTradeWindow(frame.context, panels); !trade.HasValue())
-        return trade;
-    // 0x5f3030, which starts with its IsOpen (CL9 milestone 7).
-    if (auto shop = DrawThePersonalShopWindow(frame.context, panels); !shop.HasValue())
-        return shop;
-    // 0x5f4720, which starts with its IsOpen (the protected byte, 1 rand()).
-    if (auto shop = Npc::DrawTheNpcShop(frame.context, panels); !shop.HasValue())
-        return shop;
-    // 0x5f75b2: 0x5febf0, which starts with its IsOpen.
-    if (auto chaos = ChaosMix::DrawTheChaosBox(frame.context, panels); !chaos.HasValue())
-        return chaos;
-    // 0x5f75b7: 0x44b510, which checks the mode.
-    if (auto trainer = PetTrainer::DrawTheTrainer(frame.context); !trainer.HasValue())
-        return trainer;
-    if (auto siege = CastleSiege::DrawTheSiegeControls(frame.context); !siege.HasValue())
-        return siege;
-    // 0x5f4e30, which starts with its IsOpen (no rand()).
-    if (auto warehouse = Npc::DrawTheWarehouse(frame.context, panels); !warehouse.HasValue())
-        return warehouse;
-    // 0x5f75cb: 0x5f58f0, the event NPCs (CL9 milestone 11), which starts with their IsOpen.
-    if (auto events = Events::DrawTheEventNpcWindow(frame.context, panels); !events.HasValue())
-        return events;
-    // 0x5f75d0: 0x5f6550, with 0x78abb00 other than 0.
-    if (state.field78abb00 != 0)
-    {
-        if (auto chips = Events::DrawTheEventChipWindow(frame.context); !chips.HasValue())
-            return chips;
-    }
-    // 0x5f75db (CL9 milestone 2): 0x41ca40, the quest window and the character window's button.
-    if (auto quest = Quests::DrawTheQuestWindow(frame.context, panels); !quest.HasValue())
-        return quest;
-    // 0x5f75e7: 0x424160 with the hero, always: the pet's button and window and the raven's sign.
-    if (auto pet = Pets::DrawThePetWindow(frame.context, panels); !pet.HasValue())
-        return pet;
-    if (auto drawn = Npc::DrawThePanel2000(frame.context, panels); !drawn.HasValue())
-        return drawn;
-    // 0x5f75fa: 0x40a650, which starts with +4 of [0x6e592c].
-    if (auto commands = DrawTheCommandsWindow(frame.context); !commands.HasValue())
-        return commands;
-    // 0x6579e0: [0x7d536f4] through its vtable + 0x14 (0x656e70) first.
-    if (panels.IsOpen(Ui::SecondGuildPanel))
-    {
-        if (auto second = Guild::DrawTheSecondGuildWindow(frame.context); !second.HasValue())
-            return second;
-    }
-    // 0x657a18: [0x7d536f0] through its vtable + 0x14 (0x651c20).
-    if (panels.IsOpen(Ui::GuildPanel))
-    {
-        if (auto guild = Guild::DrawTheGuildWindow(frame.context); !guild.HasValue())
-            return guild;
-    }
-    if (auto castle = CastleSiege::DrawTheCastleWindows(frame.context); !castle.HasValue())
-        return castle;
-    // 0x6579e0: 0x660830, the panels' dialog, if it is open.
-    return Guild::DrawThePanelDialog(frame.context, frame.runtime.panels.delegated.panelDialog);
+    return frame.panels.DrawTheWindows(frame.context);
 }
 
 // ---------------------------------------------------------------------------------------------------------------

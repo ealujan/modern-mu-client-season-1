@@ -12,7 +12,10 @@
 #include "Npc/NpcWindowState.h"
 #include "Kernel/NpcGrids.h"
 #include "Kernel/WarehouseLock.h"
+#include "ChaosMix/ChaosBoxDrawing.h"
 #include "ChaosMix/ChaosMixState.h"
+#include "Npc/NpcWindowDrawing.h"
+#include "PetTrainer/PetTrainerDrawing.h"
 #include "Kernel/OwnCharacterRecord.h"
 #include "Player/OwnDerivedStats.h"
 #include "Items/OwnItemPlacement.h"
@@ -185,6 +188,30 @@ Core::Expected<bool, std::string> NpcPanels::Closing(Ui::PanelId id, bool /*aux*
 {
     return NpcWindowClosing(
         NpcWindowContext{.world = m_world, .random = m_random, .services = m_services, .send = m_send}, id);
+}
+
+Core::Expected<void, std::string> NpcPanels::Draw(Ui::PanelId window, Ui::GameHudContext& context,
+                                                  Ui::PanelRegistry& panels)
+{
+    switch (window)
+    {
+    case Ui::NpcShopPanel:
+        // 0x5f4720, which starts with its IsOpen (the protected byte, 1 rand()).
+        return DrawTheNpcShop(context, panels);
+    case Ui::ChaosBoxPanel:
+        // 0x5f75b2: 0x5febf0, which starts with its IsOpen.
+        return ChaosMix::DrawTheChaosBox(context, panels);
+    case Ui::TrainerPanel:
+        // 0x5f75b7: 0x44b510, which checks the mode.
+        return PetTrainer::DrawTheTrainer(context);
+    case Ui::WarehousePanel:
+        // 0x5f4e30, which starts with its IsOpen (no rand()).
+        return DrawTheWarehouse(context, panels);
+    case Ui::Panel2000:
+        return DrawThePanel2000(context, panels);
+    default:
+        return IPanel::Draw(window, context, panels);
+    }
 }
 
 Core::Expected<void, std::string> NpcWindowOpened(const NpcWindowContext& context, Ui::PanelId id)

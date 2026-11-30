@@ -28,6 +28,7 @@
 #include "support/LetterMeasure.h"
 #include "support/RecordingFrameTarget.h"
 #include "support/RecordingSink.h"
+#include "support/WindowPanels.h"
 #include "Fauna/FaunaState.h"
 #include <gtest/gtest.h>
 #include <chrono>
@@ -78,6 +79,7 @@ TEST_F(CompleteGameFrameTest, EmptyTailPoolsAllowTheWholeWorldPassInBothReferenc
         Client::Tests::FakeClock clock;
         Client::Models::ClothWorld cloth;
         Client::Kernel::WorldState world;
+        Client::Tests::WindowPanels windowPanels{world, cloth.random};
         Client::Session::ModuleStates states;
         Client::Camera::GameCamera camera;
         Client::Camera::GameCameraInput cameraInput;
@@ -182,6 +184,7 @@ TEST_P(CompleteWorldEntryTest, ARealWorldEntryRunsLogicBetweenCompleteFrames)
     Client::Tests::FakeClock clock;
     Client::Models::ClothWorld cloth;
     Client::Kernel::WorldState world;
+    Client::Tests::WindowPanels windowPanels{world, cloth.random};
     Client::Session::ModuleStates states;
     Client::FrontEnd::SelectionState selection(world);
     Client::Camera::GameCamera camera;

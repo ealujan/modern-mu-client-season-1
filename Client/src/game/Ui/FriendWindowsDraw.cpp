@@ -18,6 +18,7 @@
 #include "Ui/OldWindowDrawParts.h"
 #include "Ui/OldWindowSteps.h"
 #include "Ui/OldWindows.h"
+#include "Ui/KitColors.h"
 #include "Crt/SprintfFormat.h"
 
 #include <array>
@@ -55,8 +56,8 @@ constexpr std::uint8_t FdState = 0xfd;
 constexpr std::uint8_t FeState = 0xfe;
 constexpr std::uint8_t FfState = 0xff;
 // 0x6c8e5c's colors: the white of the header on view or under the mouse and that of the others.
-constexpr std::uint32_t LitColor = 0xffffffffu;
-constexpr std::uint32_t DimColor = 0xffc8dce6u;
+constexpr std::uint32_t LitColor = Ui::KitColors::White;
+constexpr std::uint32_t DimColor = Ui::KitColors::Pearl;
 // 0x491960's indices.
 constexpr std::int32_t BlackIndex = 7;
 constexpr std::int32_t LineIndex = 2;

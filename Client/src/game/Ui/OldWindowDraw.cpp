@@ -24,6 +24,7 @@
 #include "Ui/OldWindowDrawParts.h"
 #include "Ui/OldWindows.h"
 #include "Ui/TextField.h"
+#include "Ui/KitColors.h"
 
 #include <algorithm>
 #include <array>
@@ -108,7 +109,7 @@ constexpr std::int32_t TitleTextX = 9;
 constexpr std::int32_t TitleTextY = 8;
 constexpr int TitleWrapCut = 0x32;
 // The title colors (0x6c8e5c): the top window's and, for the rest, the sum at 0x492838 (0xff9b918d + 0xffc8dce6).
-constexpr std::uint32_t TitleColor = 0xffc8dce6u;
+constexpr std::uint32_t TitleColor = Ui::KitColors::Pearl;
 constexpr std::uint32_t DimTitleColor = 0xff646e73u;
 // The bar's buttons: 9 × 9 at y + 8, with 0.28125 of the texture per side. Minimize is at x + w − 0x1b or, with
 // stretch, at x + w − 0x26; stretch at x + w − 27, and the cross at x + w − 16.
@@ -140,10 +141,10 @@ constexpr float PressedButtonDu = 0.75f;
 constexpr float PressedButtonDv = 0.9375f;
 // 0x45b2e0: the button's text, centered with ((side − text) + 0.5) · 0.5 (0x6b882c).
 constexpr double Half = Math::HalfAsDouble;
-constexpr std::uint32_t ButtonTextColor = 0xffc8dce6u;
+constexpr std::uint32_t ButtonTextColor = Ui::KitColors::Pearl;
 // 0x4a3a90: the box's text, in white, at (5, 8) of the inner area; the second row 8 below the first's height
 // (0x6b86c4).
-constexpr std::uint32_t BoxTextColor = 0xffffffffu;
+constexpr std::uint32_t BoxTextColor = Ui::KitColors::White;
 constexpr std::int32_t BoxTextX = 5;
 constexpr std::int32_t BoxTextY = 8;
 constexpr double BoxLineGap = 8.0;
@@ -195,8 +196,8 @@ constexpr std::int32_t ChosenBandRise = 3;
 constexpr float ChosenBandHeight = 13.0f;
 constexpr float FocusedBandAlpha = 0.7f;
 constexpr float BandAlpha = 0.3f;
-constexpr std::uint32_t ChosenRowTextColor = 0xff000000u;
-constexpr std::uint32_t RowTextColor = 0xffc8dce6u;
+constexpr std::uint32_t ChosenRowTextColor = Ui::KitColors::Black;
+constexpr std::uint32_t RowTextColor = Ui::KitColors::Pearl;
 // 0x468320: the caret 1.5 wide without IME (+0xa8, 0x3fc00000) and the bitmap box 1.5 wider than the text and the
 // caret (0x6b8b94); the caret's height, that of "Q" (0x6c7af4); on with the remainder mod 24 below 12, and its
 // pixels in 0xffc8c8c8.

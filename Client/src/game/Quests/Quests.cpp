@@ -7,6 +7,7 @@
 #include "Kernel/OwnCharacterRecord.h"
 #include "Kernel/OwnInventory.h"
 #include "Quests/QuestState.h"
+#include "Quests/QuestWindow.h"
 #include "Kernel/WorldRuntime.h"
 #include "Kernel/WorldState.h"
 #include "Ui/GameDialogs.h"
@@ -659,5 +660,12 @@ Core::Expected<bool, std::string> QuestPanels::Closing(Ui::PanelId /*id*/, bool 
         return Core::Unexpected(std::string("0x419900: cerrar las misiones manda el C1 03 31 sin el cable"));
     m_send(Protocol::Session::WriteWindowClose());
     return true;
+}
+
+Core::Expected<void, std::string> QuestPanels::Draw(Ui::PanelId /*window*/, Ui::GameHudContext& context,
+                                                    Ui::PanelRegistry& panels)
+{
+    // 0x5f75db (CL9 milestone 2): 0x41ca40, the quest window and the character window's button.
+    return DrawTheQuestWindow(context, panels);
 }
 } // namespace Client::Quests

@@ -122,6 +122,8 @@ class GAME_API NpcPanels final : public Ui::IPanel
 {
 public:
     static constexpr Ui::PanelId Ids = Ui::WarehousePanel | Ui::ChaosBoxPanel | Ui::TrainerPanel | Ui::NpcShopPanel;
+    static constexpr Ui::PanelId Windows =
+        Ui::NpcShopPanel | Ui::ChaosBoxPanel | Ui::TrainerPanel | Ui::WarehousePanel | Ui::Panel2000;
 
     NpcPanels(Kernel::WorldState& world, Crt::CrtRandom& random, Items::InventoryServices services,
               NpcWindowSender send);
@@ -129,6 +131,8 @@ public:
     [[nodiscard]] Core::Expected<void, std::string> Opened(Ui::PanelId id, std::uint32_t auxiliary,
                                                            const Ui::GameUiContext* frame) override;
     [[nodiscard]] Core::Expected<bool, std::string> Closing(Ui::PanelId id, bool aux) override;
+    [[nodiscard]] Core::Expected<void, std::string> Draw(Ui::PanelId window, Ui::GameHudContext& context,
+                                                         Ui::PanelRegistry& panels) override;
 
 private:
     Kernel::WorldState& m_world;
