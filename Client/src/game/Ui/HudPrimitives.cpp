@@ -3,6 +3,7 @@
 #include "Math/FloatConstants.h"
 #include "Math/X87.h"
 #include "Render/OriginalQuad.h"
+#include "Render/PackedColor.h"
 #include "Render/ScreenScale.h"
 #include "Render/SpriteBatch.h"
 #include "Render/SpriteVertex.h"
@@ -141,7 +142,7 @@ void DrawHelp(Render::SpriteBatch& sprites, Render::Frame::ITextDrawer& text, in
     // 0x55450f..0x554523: background 0 and white text, and 0x465950(x, y, text, 0, 0, 1, 0, 0x280).
     text.Draw(x, y, help,
               Render::Text::TextStyle{.font = Render::Text::FontKind::Normal,
-                                      .colors = Render::Text::TextColors{.text = 0xffffffffu, .background = 0}});
+                                      .colors = Render::Text::TextColors{.text = Render::PackedColor{0xffffffffu}}});
     // 0x55452d..0x554576: the previous blend, by its number (0x620980 with 0, 0x620a00(1) with 2 and 0x620a90 with 3).
     sprites.SetBlend(before);
 }

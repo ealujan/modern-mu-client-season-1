@@ -1,5 +1,6 @@
 #include "Render/Text/InlineColors.h"
 
+#include "Render/PackedColor.h"
 #include "Render/Text/TextStyle.h"
 
 #include <cstddef>
@@ -15,25 +16,26 @@ TextColors InlineColor(std::uint8_t code, const InlineColorContext& context)
     {
     case 0x01:
     case 0xf4:
-        return {0xff0000ff, 0};
+        return {.text = PackedColor{0xff0000ff}};
     case 0xf0:
         return context.scene;
     case 0xf1:
         return {context.scene.background, context.scene.text};
     case 0xf2:
-        return {0xffffc8dc, 0};
+        return {.text = PackedColor{0xffffc8dc}};
     case 0xf3:
-        return {0xff00ffc8, 0};
+        return {.text = PackedColor{0xff00ffc8}};
     case 0xf5:
-        return {0xff503214, 0};
+        return {.text = PackedColor{0xff503214}};
     case 0xf6:
-        return {0xff00643c, 0};
+        return {.text = PackedColor{0xff00643c}};
     case 0xf7:
-        return {0xff000064, 0};
+        return {.text = PackedColor{0xff000064}};
     case 0xf8:
-        return {0xffc8dce6, context.f8WithoutBackground ? 0u : 0x96000000u};
+        return {.text = PackedColor{0xffc8dce6},
+                .background = PackedColor{context.f8WithoutBackground ? 0u : 0x96000000u}};
     default:
-        return {0xffffffff, 0};
+        return {.text = PackedColor{0xffffffff}};
     }
 }
 

@@ -9,6 +9,7 @@
 #include "Render/Text/FontSet.h"
 #include "Render/Text/TextLayout.h"
 #include "Render/Text/TextStyle.h"
+#include "Render/PackedColor.h"
 #include "Kernel/ActorState.h"
 #include "Ui/GameHudContext.h"
 #include "Kernel/WorldRuntime.h"
@@ -31,6 +32,8 @@
 #include <string>
 #include <string_view>
 #include <vector>
+
+using Client::Render::PackedColor;
 
 // CL9 milestone 11, phase 3 (06 § La interfaz de Crywolf): 0x4365c0 and 0x430180 against the ASM of c32bbd5f, with no
 // GL trace (*static*; what the VM has to confirm is in 08, P-C298). GS 0.97 has no Crywolf. Text.bmd is made up.
@@ -242,7 +245,7 @@ TEST_F(CrywolfInterfaceTest, TheWarningStageDrawsTheStateInCrywolf)
     EXPECT_EQ(text.texts[0].x, Centered(0x39, "lobos 0"));
     EXPECT_EQ(text.texts[0].y, 0x55);
     EXPECT_EQ(text.texts[0].style.font, FontKind::Normal);
-    EXPECT_EQ(text.texts[0].style.colors.text, 0xff1594ffu);
+    EXPECT_EQ(text.texts[0].style.colors.text, PackedColor{0xff1594ffu});
     EXPECT_EQ(BlendNow(), BlendMode::Opaque);
     EXPECT_EQ(Ui().byte723bf8, 1);
 }
@@ -349,8 +352,8 @@ TEST_F(CrywolfInterfaceTest, TheDefenseStageRotatesTheTips)
         EXPECT_EQ(line.x, 0xbe);
         EXPECT_EQ(line.y, 0x3f + 13 * static_cast<int>(row));
         EXPECT_EQ(line.style.font, FontKind::Bold);
-        EXPECT_EQ(line.style.colors.text, row == 0 ? 0xffffc864u : 0xffff9664u);
-        EXPECT_EQ(line.style.colors.background, 0xaa000000u);
+        EXPECT_EQ(line.style.colors.text, row == 0 ? PackedColor{0xffffc864u} : PackedColor{0xffff9664u});
+        EXPECT_EQ(line.style.colors.background, PackedColor{0xaa000000u});
     }
     tickCount = 25000;
     Frame();
@@ -455,20 +458,20 @@ TEST_F(CrywolfInterfaceTest, TheResultsListTheFivePlaces)
             int x;
             int y;
             std::string text;
-            std::uint32_t color;
+            PackedColor color;
         };
         const std::vector<Line> expected{
-            {0xf0, 0xa0, "puesto", 0xff1594ffu},     {0x11d, 0xa0, "quien", 0xff1594ffu},
-            {0x14d, 0xa0, "clase", 0xff1594ffu},     {0x183, 0xa0, "puntos", 0xff1594ffu},
-            {0xf0, 0xaf, "1", 0xffffffffu},          {0x11d, 0xaf, "LoboGris01", 0xffffffffu},
-            {0x14f, 0xaf, "maestro", 0xffffffffu},   {0x181, 0xaf, "500", 0xffffffffu},
-            {0xf0, 0xcd, "3", 0xffffffffu},          {0x11d, 0xcd, "Aullido", 0xffffffffu},
-            {0x14f, 0xcd, "gladiador", 0xffffffffu}, {0x181, 0xcd, "300", 0xffffffffu},
-            {0xf0, 0xdc, "4", 0xffffffffu},          {0x11d, 0xdc, "Luna", 0xffffffffu},
-            {0x14f, 0xdc, "gladiador", 0xffffffffu}, {0x181, 0xdc, "200", 0xffffffffu},
-            {0xf0, 0xeb, "5", 0xffffffffu},          {0x11d, 0xeb, "Colmillo", 0xffffffffu},
-            {0x14f, 0xeb, "Colmillo", 0xffffffffu},  {0x181, 0xeb, "100", 0xffffffffu},
-            {0x14a, 260, "se perdio", 0xffff00ffu},  {0x148, 277, "la aldea", 0xffff00ffu}};
+            {0xf0, 0xa0, "puesto", PackedColor{0xff1594ffu}},     {0x11d, 0xa0, "quien", PackedColor{0xff1594ffu}},
+            {0x14d, 0xa0, "clase", PackedColor{0xff1594ffu}},     {0x183, 0xa0, "puntos", PackedColor{0xff1594ffu}},
+            {0xf0, 0xaf, "1", PackedColor{0xffffffffu}},          {0x11d, 0xaf, "LoboGris01", PackedColor{0xffffffffu}},
+            {0x14f, 0xaf, "maestro", PackedColor{0xffffffffu}},   {0x181, 0xaf, "500", PackedColor{0xffffffffu}},
+            {0xf0, 0xcd, "3", PackedColor{0xffffffffu}},          {0x11d, 0xcd, "Aullido", PackedColor{0xffffffffu}},
+            {0x14f, 0xcd, "gladiador", PackedColor{0xffffffffu}}, {0x181, 0xcd, "300", PackedColor{0xffffffffu}},
+            {0xf0, 0xdc, "4", PackedColor{0xffffffffu}},          {0x11d, 0xdc, "Luna", PackedColor{0xffffffffu}},
+            {0x14f, 0xdc, "gladiador", PackedColor{0xffffffffu}}, {0x181, 0xdc, "200", PackedColor{0xffffffffu}},
+            {0xf0, 0xeb, "5", PackedColor{0xffffffffu}},          {0x11d, 0xeb, "Colmillo", PackedColor{0xffffffffu}},
+            {0x14f, 0xeb, "Colmillo", PackedColor{0xffffffffu}},  {0x181, 0xeb, "100", PackedColor{0xffffffffu}},
+            {0x14a, 260, "se perdio", PackedColor{0xffff00ffu}},  {0x148, 277, "la aldea", PackedColor{0xffff00ffu}}};
         ASSERT_EQ(text.texts.size(), expected.size());
         for (std::size_t line = 0; line < expected.size(); ++line)
         {
@@ -529,7 +532,8 @@ TEST_F(CrywolfInterfaceTest, AProjectionWritesItsCopy)
 // Lorencia, in Devias or with another stage it does not touch the color or draw the contract window.
 TEST_F(CrywolfInterfaceTest, TheContractStepOnlyLeavesTheTitleColorInTheDefense)
 {
-    const Client::Render::Text::TextColors before{.text = 0xff102030u, .background = 0xff405060u};
+    const Client::Render::Text::TextColors before{.text = PackedColor{0xff102030u},
+                                                  .background = PackedColor{0xff405060u}};
     for (const std::int32_t map : {0, 2, CrywolfMap})
     {
         for (const std::uint8_t stage : {std::uint8_t{2}, std::uint8_t{3}, std::uint8_t{4}})
@@ -543,8 +547,8 @@ TEST_F(CrywolfInterfaceTest, TheContractStepOnlyLeavesTheTitleColorInTheDefense)
             ASSERT_TRUE(Client::Events::Crywolf::DrawTheCrywolfContract(context).HasValue());
             EXPECT_TRUE(QuadsOf(sprites).empty());
             const bool defense = map == CrywolfMap && stage != 2;
-            EXPECT_EQ(world->Runtime().hud.textColors.text, defense ? 0xff1594ffu : before.text);
-            EXPECT_EQ(world->Runtime().hud.textColors.background, defense ? 0u : before.background);
+            EXPECT_EQ(world->Runtime().hud.textColors.text, defense ? PackedColor{0xff1594ffu} : before.text);
+            EXPECT_EQ(world->Runtime().hud.textColors.background, defense ? PackedColor{} : before.background);
         }
     }
     for (const std::int32_t map : {0, 2})
@@ -595,7 +599,7 @@ TEST_F(CrywolfInterfaceTest, TheQuestionDrawsBothButtonsAndCloses)
     EXPECT_EQ(text.texts[0].y, 0xe3);
     EXPECT_EQ(text.texts[1].text, "firmas?");
     EXPECT_EQ(text.texts[1].y, 0xee);
-    EXPECT_EQ(world->Runtime().hud.textColors.text, 0xff1594ffu);
+    EXPECT_EQ(world->Runtime().hud.textColors.text, PackedColor{0xff1594ffu});
 
     mouse = {0x14b, 0xfb};
     draw();

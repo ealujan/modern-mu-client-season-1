@@ -4,6 +4,7 @@
 #include "Math/X87.h"
 #include "Models/LogicalAccess.h"
 #include "Render/OriginalQuad.h"
+#include "Render/PackedColor.h"
 #include "Render/SpriteBatch.h"
 #include "Render/SpriteVertex.h"
 #include "Render/Text/FontSet.h"
@@ -233,15 +234,19 @@ constexpr std::size_t LeadershipText = 698;
 constexpr std::size_t ScepterText = 1234;
 
 // 0x6c8e5c and 0x6c8e64.
-constexpr Render::Text::TextColors HelpColors{.text = 0xffffffffu, .background = 0xff000000u};
-constexpr Render::Text::TextColors NameColors{.text = 0xffdcdcdcu, .background = 0};
-constexpr Render::Text::TextColors MissingShadowColors{.text = 0xff000000u, .background = 0};
-constexpr std::uint32_t MissingColor = 0xff3c3cdcu;
-constexpr std::uint32_t LevelColor = Ui::KitColors::PaleGold;
-constexpr Render::Text::TextColors LineColors{.text = 0xffe6e6e6u, .background = 0x80000000u};
-constexpr std::uint32_t LackingColor = 0xff3c3cdcu;
-constexpr Render::Text::TextColors CommandsTitleColors{.text = 0xff67bfdfu, .background = 0x0000000fu};
-constexpr Render::Text::TextColors RavenHudColors{.text = 0xffdcdcdcu, .background = 0x80000000u};
+constexpr Render::Text::TextColors HelpColors{.text = Render::PackedColor{0xffffffffu},
+                                              .background = Render::PackedColor{0xff000000u}};
+constexpr Render::Text::TextColors NameColors{.text = Render::PackedColor{0xffdcdcdcu}};
+constexpr Render::Text::TextColors MissingShadowColors{.text = Render::PackedColor{0xff000000u}};
+constexpr Render::PackedColor MissingColor{0xff3c3cdcu};
+constexpr Render::PackedColor LevelColor = Ui::KitColors::PaleGold;
+constexpr Render::Text::TextColors LineColors{.text = Render::PackedColor{0xffe6e6e6u},
+                                              .background = Render::PackedColor{0x80000000u}};
+constexpr Render::PackedColor LackingColor{0xff3c3cdcu};
+constexpr Render::Text::TextColors CommandsTitleColors{.text = Render::PackedColor{0xff67bfdfu},
+                                                       .background = Render::PackedColor{0x0000000fu}};
+constexpr Render::Text::TextColors RavenHudColors{.text = Render::PackedColor{0xffdcdcdcu},
+                                                  .background = Render::PackedColor{0x80000000u}};
 
 using Math::F32;
 using Math::Truncate;
@@ -289,7 +294,7 @@ void DrawHelp(Ui::GameHudContext& context, std::int32_t x, std::int32_t y, std::
 {
     Ui::DrawHelp(context.sprites, context.text, x, y, help);
     Ui::WindowDrawing::SelectFont(context, FontKind::Normal);
-    SetColors(context, Render::Text::TextColors{.text = 0xffffffffu, .background = 0});
+    SetColors(context, Render::Text::TextColors{.text = Render::PackedColor{0xffffffffu}});
 }
 
 // 0x2000000 (the character panel) draws no rand().

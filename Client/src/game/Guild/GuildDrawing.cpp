@@ -2,6 +2,7 @@
 
 #include "Core/Expected.h"
 #include "Math/X87.h"
+#include "Render/PackedColor.h"
 #include "Render/ScreenScale.h"
 #include "Render/SpriteBatch.h"
 #include "Render/SpriteVertex.h"
@@ -52,13 +53,13 @@ using Ui::WindowDrawing::Quad;
 using Ui::WindowDrawing::SelectFont;
 
 // 0x5a764e..0x5a7653.
-constexpr std::uint32_t ScoreBackground = Ui::KitColors::HalfBlack;
+constexpr Render::PackedColor ScoreBackground = Ui::KitColors::HalfBlack;
 // 0x5a768a..0x5a76a7: world width · 0.5 (0x6b882c) − 20 (0x6b86d0), in float.
 constexpr double HalfOfTheWorld = 0.5;
 constexpr double ScoreLeft = 20.0;
 // 0x5a76b0..0x5a76d3 and 0x5a7843..0x5a786a: NEG and SBB with the team (0x576796e).
-constexpr std::uint32_t BlueText = Ui::KitColors::Azure;
-constexpr std::uint32_t RedText = 0xff003cffu;
+constexpr Render::PackedColor BlueText = Ui::KitColors::Azure;
+constexpr Render::PackedColor RedText{0xff003cffu};
 // 0x5a76dd..0x5a7706 and 0x5a78c4..0x5a78ed: 0x621b60(0x22, x, y, 8, 8, 0, 0, 1, 1, 1, 1, 0).
 constexpr float MarkSize = 8.0f;
 constexpr float OursTop = 4.0f;
@@ -88,7 +89,7 @@ constexpr float BoxRestScale = 0.025f;
 constexpr Render::Color BoxColor{.red = 1.0f, .green = 1.0f, .blue = 1.0f, .alpha = 0.8f};
 constexpr Render::Color White{.red = 1.0f, .green = 1.0f, .blue = 1.0f, .alpha = 1.0f};
 // 0x6608c6..0x660968: colors −1 and 0, the rows centered on 0x140 from y + 0x14, 15 (0x6b87bc) apart.
-constexpr Render::Text::TextColors DialogColors{.text = 0xffffffffu, .background = 0u};
+constexpr Render::Text::TextColors DialogColors{.text = Render::PackedColor{0xffffffffu}};
 constexpr std::int32_t DialogCenterX = 0x140;
 constexpr std::int32_t FirstLineOffset = 0x14;
 constexpr float LineStep = 15.0f;
@@ -301,8 +302,8 @@ Core::Expected<void, std::string> DrawTheEventTimeAndOutcome(Ui::GameHudContext&
     if (battle.timeValue != 0 && battle.timeValue / 60 <= 10)
     {
         SelectFont(context, FontKind::BigBold);
-        hud.textColors.text = 0xff0a0affu;
-        hud.textColors.background = 0;
+        hud.textColors.text = Render::PackedColor{0xff0a0affu};
+        hud.textColors.background = Render::PackedColor{};
         const std::size_t index = battle.timeKind == 3 ? 1392 : battle.timeValue % 60 < 10 ? 1390 : 1391;
         auto format = PositionsTextOf(context, index, "0x5a7f9b");
         if (!format.HasValue())
@@ -311,11 +312,11 @@ Core::Expected<void, std::string> DrawTheEventTimeAndOutcome(Ui::GameHudContext&
                                      ? Crt::Sprintf(format.Value(), battle.timeValue % 60)
                                      : Crt::Sprintf(format.Value(), battle.timeValue / 60, battle.timeValue % 60);
         if (battle.timeKind == 3 || battle.timeValue < 60)
-            hud.textColors.text = 0xff0affffu;
+            hud.textColors.text = Render::PackedColor{0xff0affffu};
         Ui::PanelRegistry panels(context.world, context.random);
         const auto center = panels.WorldWidth() / 2;
         Ui::WindowDrawing::DrawCenteredText(context, center, 350, text);
-        hud.textColors.text = 0xffffffffu;
+        hud.textColors.text = Render::PackedColor{0xffffffffu};
         Ui::WindowDrawing::DrawCenteredText(context, center + 1, 351, text);
         SelectFont(context, FontKind::Normal);
     }
@@ -339,13 +340,13 @@ Core::Expected<void, std::string> DrawTheEventTimeAndOutcome(Ui::GameHudContext&
         DrawText(context, x, y, Crt::Sprintf(text.Value()));
         return {};
     };
-    hud.textColors.text = 0xfffff0c8u;
+    hud.textColors.text = Render::PackedColor{0xfffff0c8u};
     if (auto drawn = line(270, 140, 1393); !drawn.HasValue())
         return drawn;
-    hud.textColors.text = 0xff0affffu;
+    hud.textColors.text = Render::PackedColor{0xff0affffu};
     if (auto drawn = line(307, 170, 1394); !drawn.HasValue())
         return drawn;
-    hud.textColors.text = 0xffffffffu;
+    hud.textColors.text = Render::PackedColor{0xffffffffu};
     const std::string first(NameOf(outcome.firstName));
     // 0x5767904 follows right after the second name: the sprintf reads its bytes if the zero is missing in the ten.
     std::array<char, 13> secondBytes{};
@@ -359,19 +360,19 @@ Core::Expected<void, std::string> DrawTheEventTimeAndOutcome(Ui::GameHudContext&
     DrawText(context, 385, 195, std::format("({})", outcome.secondScore));
     if (outcome.firstScore == outcome.secondScore)
     {
-        hud.textColors.text = 0xff0affffu;
+        hud.textColors.text = Render::PackedColor{0xff0affffu};
         if (auto drawn = line(285, 235, 1395); !drawn.HasValue())
             return drawn;
         SelectFont(context, FontKind::Normal);
-        hud.textColors.text = 0xffffffffu;
+        hud.textColors.text = Render::PackedColor{0xffffffffu};
     }
     else
     {
         const bool firstWon = outcome.firstScore > outcome.secondScore;
-        hud.textColors.text = 0x0a0affffu;
+        hud.textColors.text = Render::PackedColor{0x0a0affffu};
         if (auto drawn = line(217, 235, firstWon ? 1396 : 1397); !drawn.HasValue())
             return drawn;
-        hud.textColors.text = 0xff0a0affu;
+        hud.textColors.text = Render::PackedColor{0xff0a0affu};
         if (auto drawn = line(388, 235, firstWon ? 1397 : 1396); !drawn.HasValue())
             return drawn;
     }
@@ -493,7 +494,7 @@ Core::Expected<void, std::string> DrawThePanelDialog(Ui::GameHudContext& context
         auto& edit = context.projecting ? projected : runtime.chatInput.dialogEdit;
         edit.base.state = Ui::ShownWindow;
         edit.filter = dialog.inputFilter;
-        edit.backgroundColor = 0;
+        edit.backgroundColor = Render::PackedColor{};
         edit.text.SetLimit(dialog.inputMaxChars);
         edit.base.width = width;
         edit.base.height = 14;

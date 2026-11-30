@@ -4,6 +4,7 @@
 #include "Tables/TextTable.h"
 #include "Input/InputState.h"
 #include "Protocol/Session/ServerList.h"
+#include "Render/PackedColor.h"
 #include "Render/SpriteBatch.h"
 #include "Render/Text/FontSet.h"
 #include "Render/Text/TextLayout.h"
@@ -72,9 +73,9 @@ constexpr unsigned MaxBarLoad = 100;
 
 // The label colors (0x645860), 0xAABBGGRR: light gray, white with the mouse over it; the server without PvP, light
 // yellow in all.
-constexpr std::uint32_t LabelGray = 0xffe2e2e2;
-constexpr std::uint32_t LabelWhite = Ui::KitColors::White;
-constexpr std::uint32_t NonPvpYellow = 0xff79ffff;
+constexpr Render::PackedColor LabelGray{0xffe2e2e2};
+constexpr Render::PackedColor LabelWhite = Ui::KitColors::White;
+constexpr Render::PackedColor NonPvpYellow{0xff79ffff};
 constexpr Ui::ButtonColors GroupColors{.normal = LabelGray,
                                        .pressed = LabelGray,
                                        .hover = LabelWhite,
@@ -118,7 +119,7 @@ constexpr int DescriptionLeft = 11;
 constexpr int DescriptionTop = 12;
 constexpr int DescriptionLineStep = 20;
 constexpr Render::Text::FontKind ListFont = Render::Text::FontKind::OtherFace12;
-constexpr std::uint32_t DescriptionColor = Ui::KitColors::White;
+constexpr Render::PackedColor DescriptionColor = Ui::KitColors::White;
 constexpr int GroupTwentyLeft = 90;
 constexpr int GroupTwentyTop = 104;
 constexpr int GroupTwentyStep = 15;
@@ -396,7 +397,7 @@ void ServerListWindow::Draw(Render::SpriteBatch& sprites, Render::Frame::ITextDr
     sprites.SetBlend(Render::BlendMode::Alpha);
     DrawBoxAndDescription(sprites, text, screen);
     // The text color stays white, the description's, up to the first label (Q-C83).
-    const std::uint32_t lastLabel = DrawButtons(sprites, text, screen, DescriptionColor);
+    const Render::PackedColor lastLabel = DrawButtons(sprites, text, screen, DescriptionColor);
     DrawGroupTwentyTexts(text, lastLabel);
 }
 
@@ -433,19 +434,19 @@ void ServerListWindow::DrawBoxAndDescription(Render::SpriteBatch& sprites, Rende
             const int y = box.y + DescriptionTop + static_cast<int>(line) * DescriptionLineStep;
             text.Draw(Render::Text::DesignX(box.x + DescriptionLeft, screen), Render::Text::DesignY(y, screen),
                       m_description[line],
-                      Render::Text::TextStyle{ListFont, Render::Text::TextColors{DescriptionColor, 0}});
+                      Render::Text::TextStyle{ListFont, Render::Text::TextColors{.text = DescriptionColor}});
         }
     }
 }
 
-std::uint32_t ServerListWindow::DrawButtons(Render::SpriteBatch& sprites, Render::Frame::ITextDrawer& text,
-                                            Core::PixelSize screen, std::uint32_t textColor) const
+Render::PackedColor ServerListWindow::DrawButtons(Render::SpriteBatch& sprites, Render::Frame::ITextDrawer& text,
+                                                  Core::PixelSize screen, Render::PackedColor textColor) const
 {
     // 3: the buttons with their labels (0x66a090), first the group ones, then the bars.
     const auto drawButton = [&](const Ui::Button& button)
     {
         sprites.Image(button.Image(m_sizes));
-        if (const std::optional<std::uint32_t> color = button.DrawLabel(text, screen))
+        if (const std::optional<Render::PackedColor> color = button.DrawLabel(text, screen))
         {
             textColor = *color;
         }
@@ -471,7 +472,7 @@ std::uint32_t ServerListWindow::DrawButtons(Render::SpriteBatch& sprites, Render
     return textColor;
 }
 
-void ServerListWindow::DrawGroupTwentyTexts(Render::Frame::ITextDrawer& text, std::uint32_t color) const
+void ServerListWindow::DrawGroupTwentyTexts(Render::Frame::ITextDrawer& text, Render::PackedColor color) const
 {
     // 4: with group 20, its three texts, in the last label's color (Q-C83). An empty one leaves nothing on screen, as
     // in the other windows.
@@ -484,7 +485,7 @@ void ServerListWindow::DrawGroupTwentyTexts(Render::Frame::ITextDrawer& text, st
         if (const auto line = Ui::TextAt(m_texts, FirstGroupTwentyText + k); line && !line->empty())
         {
             text.Draw(GroupTwentyLeft, GroupTwentyTop + static_cast<int>(k) * GroupTwentyStep, *line,
-                      Render::Text::TextStyle{ListFont, Render::Text::TextColors{color, 0}});
+                      Render::Text::TextStyle{ListFont, Render::Text::TextColors{.text = color}});
         }
     }
 }

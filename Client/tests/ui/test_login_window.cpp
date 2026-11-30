@@ -7,6 +7,7 @@
 #include "Render/SpriteBatch.h"
 #include "Render/Text/FontSet.h"
 #include "Render/TextureSlot.h"
+#include "Render/PackedColor.h"
 #include "Ui/Widget.h"
 #include "support/AppPrinters.h"
 #include "support/RecordingTextDrawer.h"
@@ -20,6 +21,8 @@
 #include <string>
 #include <string_view>
 #include <vector>
+
+using Client::Render::PackedColor;
 
 // Client::FrontEnd::LoginWindow: the account window (0x6415c0, 0x641700, 0x641990 and 0x6418b0, in the step; the
 // sender 0x641bf0; CL5.5). Two 10-byte fields, the password with asterisks, OK and cancel; Enter or OK sends, Esc or
@@ -429,12 +432,12 @@ TEST(LoginWindowTest, ThePasswordIsDrawnAsStars)
     ASSERT_EQ(drawn, (std::vector<std::string>{"user0001", "********", "Account", "Password", "Title"}));
     EXPECT_EQ(text.texts[0].x, 270);
     EXPECT_EQ(text.texts[0].y, 268);
-    EXPECT_EQ(text.texts[0].style.colors.text, 0xffd2e6ffu);
+    EXPECT_EQ(text.texts[0].style.colors.text, PackedColor{0xffd2e6ffu});
     EXPECT_EQ(text.texts[1].y, 293);
     EXPECT_EQ(text.texts[2].x, 185);
     EXPECT_EQ(text.texts[2].y, 269);
     EXPECT_EQ(text.texts[2].style.font, Client::Render::Text::FontKind::OtherFace12);
-    EXPECT_EQ(text.texts[2].style.colors.text, 0xffffffffu);
+    EXPECT_EQ(text.texts[2].style.colors.text, PackedColor{0xffffffffu});
     EXPECT_EQ(text.texts[3].y, 295);
     EXPECT_EQ(text.texts[4].x, 266);
     EXPECT_EQ(text.texts[4].y, 236);

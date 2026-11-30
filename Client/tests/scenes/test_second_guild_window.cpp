@@ -11,6 +11,7 @@
 #include "Render/SpriteVertex.h"
 #include "Render/Text/FontSet.h"
 #include "Render/TextureSlot.h"
+#include "Render/PackedColor.h"
 #include "Kernel/MouseState.h"
 #include "Kernel/ActorState.h"
 #include "Chat/GameChat.h"
@@ -50,6 +51,8 @@
 #include <string_view>
 #include <utility>
 #include <vector>
+
+using Client::Render::PackedColor;
 
 // Guild window 2 (CL9 milestone 8, phase 3): 0x654900 with its step (0x45aa80(0) and 0x656df0), its draw (0x656e70),
 // the four pages (0x655d70, 0x654f80, 0x655c10 and 0x6552b0, and their draws), the mark editor (0x6535c0 and
@@ -350,12 +353,12 @@ TEST_P(SecondGuildWindowTest, TheQuestionPageDrawsTheQuestionAndPlacesTheButtons
     ASSERT_EQ(texts.size(), 4u);
     EXPECT_EQ(texts[0].text, "Gremio");
     EXPECT_EQ(texts[0].style.font, Client::Render::Text::FontKind::Bold);
-    EXPECT_EQ(texts[0].style.colors.text, 0xffdcdcdcu);
-    EXPECT_EQ(texts[0].style.colors.background, 0xff141414u);
+    EXPECT_EQ(texts[0].style.colors.text, PackedColor{0xffdcdcdcu});
+    EXPECT_EQ(texts[0].style.colors.background, PackedColor{0xff141414u});
     EXPECT_EQ(texts[1].text, "Armas uno?");
     EXPECT_EQ(texts[1].x, WindowX + 0x19);
     EXPECT_EQ(texts[1].y, 0x3c);
-    EXPECT_EQ(texts[1].style.colors.text, 0xffe6e6e6u);
+    EXPECT_EQ(texts[1].style.colors.text, PackedColor{0xffe6e6e6u});
     EXPECT_EQ(texts[2].text, "Armar gremio");
     EXPECT_EQ(texts[3].text, "Otra marca");
     const Client::Guild::SecondGuildWindowState& window = Guild().secondWindow;
@@ -562,8 +565,8 @@ TEST_P(SecondGuildWindowTest, TheNamePageDrawsTheFieldAndTheEditor)
     EXPECT_EQ(texts[2].x, WindowX + 0x3f + 3);
     EXPECT_EQ(texts[2].y, 0x3c);
     EXPECT_EQ(texts[2].style.font, Client::Render::Text::FontKind::Normal);
-    EXPECT_EQ(texts[2].style.colors.text, 0xffffffffu);
-    EXPECT_EQ(texts[2].style.colors.background, 0u);
+    EXPECT_EQ(texts[2].style.colors.text, PackedColor{0xffffffffu});
+    EXPECT_EQ(texts[2].style.colors.background, PackedColor{});
     EXPECT_EQ(texts[3].text, "Elegi un color");
     EXPECT_EQ(texts[3].x, WindowX + 0x32);
     EXPECT_EQ(texts[3].y, 0xe6);
@@ -679,7 +682,7 @@ TEST_P(SecondGuildWindowTest, TheConfirmationDrawsTheNameAndTheMark)
     EXPECT_EQ(texts[1].y, 0x47);
     EXPECT_EQ(texts[1].columns, 140);
     EXPECT_EQ(texts[1].style.font, Client::Render::Text::FontKind::Normal);
-    EXPECT_EQ(texts[1].style.colors.background, 0u);
+    EXPECT_EQ(texts[1].style.colors.background, PackedColor{});
 }
 
 // Without the marks table, the name page stops; without Text.bmd, the title.

@@ -5,6 +5,7 @@
 #include "Input/InputState.h"
 #include "Input/Key.h"
 #include "Render/SpriteBatch.h"
+#include "Render/PackedColor.h"
 #include "Ui/NewUi.h"
 #include "Ui/Widget.h"
 
@@ -19,6 +20,8 @@
 #include <string>
 #include <utility>
 #include <vector>
+
+using Client::Render::PackedColor;
 
 // Client::FrontEnd::CreditsWindow: the login's credits (+0x4578: 0x63f020, 0x63f3a0, 0x63f5a0, 0x63fbf0, 0x63f630,
 // 0x63ffe0, 0x6400b0, 0x63fe20 and 0x63f6b0; CL8, milestone 8). The tables are made up.
@@ -316,13 +319,13 @@ TEST(CreditsWindowTest, TheTextsGoInColumns)
     EXPECT_EQ(text.texts[0].text, "Parte");
     EXPECT_EQ(text.texts[0].x, 305);
     EXPECT_EQ(text.texts[0].y, 20);
-    EXPECT_EQ(text.texts[0].style.colors.text, 0xffe2e2e2U);
+    EXPECT_EQ(text.texts[0].style.colors.text, PackedColor{0xffe2e2e2U});
     EXPECT_EQ(text.texts[1].text, "Rol");
     EXPECT_EQ(text.texts[1].y, 46);
     EXPECT_EQ(text.texts[2].text, "Uno");
     EXPECT_EQ(text.texts[2].x, 231);
     EXPECT_EQ(text.texts[2].y, 72);
-    EXPECT_EQ(text.texts[2].style.colors.text, 0xffc1eeffU);
+    EXPECT_EQ(text.texts[2].style.colors.text, PackedColor{0xffc1eeffU});
     EXPECT_EQ(text.texts[3].text, "Dos");
     EXPECT_EQ(text.texts[3].x, 391);
 

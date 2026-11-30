@@ -3,6 +3,7 @@
 #include "Core/Expected.h"
 #include "Math/X87.h"
 #include "Models/LogicalAccess.h"
+#include "Render/PackedColor.h"
 #include "Render/SpriteBatch.h"
 #include "Render/SpriteVertex.h"
 #include "Render/Text/FontSet.h"
@@ -66,7 +67,8 @@ constexpr double GridTop = 50.0;
 constexpr std::int32_t TitleLeft = 0x23;
 constexpr std::int32_t TitleTop = 8;
 constexpr std::int32_t TaxTop = 0x14;
-constexpr Render::Text::TextColors TitleColors{.text = 0xffdcdcdcu, .background = 0xff141414u};
+constexpr Render::Text::TextColors TitleColors{.text = Render::PackedColor{0xffdcdcdcu},
+                                               .background = Render::PackedColor{0xff141414u}};
 // The foot buttons: 24 × 24 (0x6b8800) at y + 365 (0x6ba67c) and x + 25, 55, 85 and 115 (0x6b8808, 0x6b8990,
 // 0x6ba104 and 0x6ba630), with du = dv = 0.75; the help 12 higher.
 constexpr double FootTop = 365.0;
@@ -96,7 +98,8 @@ constexpr float PriceBackHeight = 18.0f;
 constexpr float PriceBackDu = 0.8828125f;
 constexpr float PriceBackDv = 0.5625f;
 // 0x5f4cd2..0x5f4ce6 and 0x5f4d9e..0x5f4e0e: the price, with the text at x − 0x23 and the amount at x + 10, 3 lower.
-constexpr Render::Text::TextColors PriceColors{.text = 0xff96dcffu, .background = 0xff282828u};
+constexpr Render::Text::TextColors PriceColors{.text = Render::PackedColor{0xff96dcffu},
+                                               .background = Render::PackedColor{0xff282828u}};
 constexpr std::int32_t PriceLabelLeft = 0x23;
 constexpr std::int32_t PriceAmountLeft = 10;
 constexpr std::int32_t PriceTextDown = 3;
@@ -118,7 +121,8 @@ constexpr std::int32_t ZenLabelLeft = 0x1e;
 constexpr std::size_t FeeText = 266;
 constexpr double FeeLeft = 50.0;
 constexpr double FeeTop = 374.0;
-constexpr Render::Text::TextColors FeeLabelColors{.text = 0xff0000ffu, .background = 0xff282828u};
+constexpr Render::Text::TextColors FeeLabelColors{.text = Render::PackedColor{0xff0000ffu},
+                                                  .background = Render::PackedColor{0xff282828u}};
 // 0x5f546d and 0x5f56cb: the level² times the float at 0x6ba680 and the cost, 0x46 right of the text. The float is
 // 0x3d23d70b (0.0400000028…), one more than C++'s 0.04f (0x3d23d70a): with C++'s, 30² would give 35 and not 36.
 constexpr float FeePerSquaredLevel = std::bit_cast<float>(0x3d23d70bu);
@@ -134,7 +138,8 @@ constexpr std::array<std::size_t, 3> WarehouseHelpTexts{235, 236, 242};
 constexpr std::size_t LockButton = 2;
 constexpr std::size_t LockedLockButton = 3;
 constexpr std::int32_t WarehouseHelpAbove = 13;
-constexpr Render::Text::TextColors WarehouseHelpColors{.text = 0xffffffffu, .background = 0xff000000u};
+constexpr Render::Text::TextColors WarehouseHelpColors{.text = Render::PackedColor{0xffffffffu},
+                                                       .background = Render::PackedColor{0xff000000u}};
 
 using Math::F32;
 using Math::Truncate;
@@ -197,7 +202,7 @@ Core::Expected<void, std::string> DrawTheButtonHelp(Ui::GameHudContext& context,
         return Core::Unexpected(text.Error());
     Ui::DrawHelp(context.sprites, context.text, Truncate(static_cast<double>(left)),
                  Truncate(static_cast<double>(top)) - HelpAbove, text.Value());
-    context.hud.textColors = Render::Text::TextColors{.text = 0xffffffffu, .background = 0};
+    context.hud.textColors = Render::Text::TextColors{.text = Render::PackedColor{0xffffffffu}};
     return {};
 }
 
@@ -229,7 +234,7 @@ Core::Expected<void, std::string> DrawPanel2000Buttons(Ui::GameHudContext& conte
     auto& sprites = context.sprites;
     auto& hud = context.hud;
     SelectFont(context, FontKind::Normal);
-    hud.textColors.text = 0xffd2e6ffu;
+    hud.textColors.text = Render::PackedColor{0xffd2e6ffu};
     for (const bool acceptButton : {false, true})
     {
         const std::int32_t top = acceptButton ? 320 : 350;
@@ -424,7 +429,7 @@ Core::Expected<void, std::string> DrawTheWarehouse(Ui::GameHudContext& context, 
                 return Core::Unexpected(help.Error());
             Ui::DrawHelp(sprites, context.text, Truncate(static_cast<double>(left)),
                          Truncate(static_cast<double>(buttonTop)) - WarehouseHelpAbove, help.Value());
-            hud.textColors = Render::Text::TextColors{.text = 0xffffffffu, .background = 0};
+            hud.textColors = Render::Text::TextColors{.text = Render::PackedColor{0xffffffffu}};
         }
         // 0x5f5889..0x5f58c4: the lock, also pressed with the password keypad open (0x78abb20).
         if (button == LockButton && runtime.ui.field78abb20 != 0)
@@ -448,13 +453,13 @@ Core::Expected<void, std::string> DrawThePanel2000(Ui::GameHudContext& context, 
     sprites.EnableTexture();
     Ui::WindowDrawing::DrawTheWindowBack(sprites, Left, 0);
     Quad(sprites, 0x117, Left, 225, 190, 10, 0.7421875f, 0.625f);
-    hud.textColors = {.text = 0xffd2e6ffu, .background = 0};
+    hud.textColors = {.text = Render::PackedColor{0xffd2e6ffu}};
     SelectFont(context, FontKind::Bold);
     if (auto written = DrawPanel2000Instructions(context); !written.HasValue())
         return written;
     const bool accepted = context.world.Runtime().panels.field78abb08 != 0;
     Quad(sprites, accepted ? 0x123 : 0x122, Left + 25, 240, 16, 16, 0.75f, 0.75f);
-    hud.textColors.text = accepted ? 0xff0096d4u : 0xff67bfdfu;
+    hud.textColors.text = Render::PackedColor{accepted ? 0xff0096d4u : 0xff67bfdfu};
     auto label = TextOf(context, 447, "0x5f7379");
     if (!label.HasValue())
         return Core::Unexpected(label.Error());

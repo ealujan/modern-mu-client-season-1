@@ -10,6 +10,7 @@
 #include "Render/SpriteBatch.h"
 #include "Render/SpriteVertex.h"
 #include "Render/Text/FontSet.h"
+#include "Render/PackedColor.h"
 #include "Ui/GameHudContext.h"
 #include "Ui/GameUiContext.h"
 #include "ChaosMix/ChaosMixState.h"
@@ -33,6 +34,8 @@
 #include <vector>
 
 #include <gtest/gtest.h>
+
+using Client::Render::PackedColor;
 
 // 0x6e5660's list (CL9 milestone 6, phase 5): adding (0x46e940), emptying (0x482f80) and the chosen one (0x483aa0); its
 // step (0x402af0 → 0x45aa80 → 0x483bc0) with the keyboard arrows and its queue, the wheel, the bar's arrows and track,
@@ -513,12 +516,12 @@ TEST(JewelBundleListTest, TheListDrawsItsFrameBarAndRows)
         EXPECT_EQ(drawn[0].text, "alma,  10");
         EXPECT_EQ(drawn[0].x, 0xe4 + 6);
         EXPECT_EQ(drawn[0].y, 269);
-        EXPECT_EQ(drawn[0].style.colors.text, 0xffc8dce6u);
-        EXPECT_EQ(drawn[0].style.colors.background, 0u);
+        EXPECT_EQ(drawn[0].style.colors.text, PackedColor{0xffc8dce6u});
+        EXPECT_EQ(drawn[0].style.colors.background, PackedColor{});
         EXPECT_EQ(drawn[0].style.font, Client::Render::Text::FontKind::Normal);
         EXPECT_EQ(drawn[1].text, "alma,  30");
         EXPECT_EQ(drawn[1].y, 256);
-        EXPECT_EQ(drawn[1].style.colors.text, 0xff000000u);
+        EXPECT_EQ(drawn[1].style.colors.text, PackedColor{0xff000000u});
         EXPECT_EQ(drawn[2].text, "alma,  160");
         EXPECT_EQ(drawn[2].y, 243);
         EXPECT_EQ(tested.sprites.Blend(), Client::Render::BlendMode::Opaque);

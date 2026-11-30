@@ -22,6 +22,7 @@
 #include "Render/SpriteVertex.h"
 #include "Render/Text/FontSet.h"
 #include "Render/Text/TextStyle.h"
+#include "Render/PackedColor.h"
 #include "Kernel/ActorState.h"
 #include "Ui/GameHudContext.h"
 #include "Ui/PanelRegistry.h"
@@ -66,6 +67,8 @@
 #include <string_view>
 #include <utility>
 #include <vector>
+
+using Client::Render::PackedColor;
 
 // The trade window (0x5f3b40) and its grids (0x5f7610 and 0x5f7840; CL9 milestone 7, phase 2) with the other one that
 // the 0x12 (milestone 1) brings next to the hero: the /trade, the 37 that opens the window, the 39 with an item and the
@@ -436,22 +439,22 @@ TEST_P(GameTradeWindowTest, TheOpenTradeDrawsTheWindowOfTheOther)
         int x;
         int y;
         FontKind font;
-        std::uint32_t color;
+        PackedColor color;
     };
     // Level 150 falls in the floor of 100, in green; the warning, with sin(0), at 275 clamped to 255.
-    const std::vector<Expected> texts{{"Comercio", 260 + 0x23, 0xc, FontKind::Bold, 0xffdcdcdcu},
-                                      {"Zen", 260 + 50 - 30, 162, FontKind::Bold, 0xff96dcffu},
-                                      {"2,500", 260 + 50 + 10, 162, FontKind::Bold, 0xff96dcffu},
-                                      {"Zen", 260 + 50 - 30, 362, FontKind::Bold, 0xff96dcffu},
-                                      {"1,000", 260 + 50 + 10, 362, FontKind::Bold, 0xff96dcffu},
-                                      {"Brezal", 260 + 0x14, 0x2d, FontKind::BigBold, 0xffffe6d2u},
-                                      {"Nivel", 260 + 0x8c, 0x2d, FontKind::Bold, 0xff18c900u},
-                                      {"100 o mas", 260 + 0x8c, 0x37, FontKind::Bold, 0xff18c900u},
-                                      {"Tejon", 260 + 0x14, 0xfa, FontKind::Bold, 0xffffe6d2u},
-                                      {"ojo", 260 + 0x14, 0xb9, FontKind::Bold, 0xff0000d2u},
-                                      {"mira bien", 260 + 0x2d, 0xb9, FontKind::Bold, 0xff96dcffu},
-                                      {"antes de", 260 + 0x14, 200, FontKind::Bold, 0xff96dcffu},
-                                      {"aceptar", 260 + 0x14, 0xd7, FontKind::Bold, 0xff96dcffu}};
+    const std::vector<Expected> texts{{"Comercio", 260 + 0x23, 0xc, FontKind::Bold, PackedColor{0xffdcdcdcu}},
+                                      {"Zen", 260 + 50 - 30, 162, FontKind::Bold, PackedColor{0xff96dcffu}},
+                                      {"2,500", 260 + 50 + 10, 162, FontKind::Bold, PackedColor{0xff96dcffu}},
+                                      {"Zen", 260 + 50 - 30, 362, FontKind::Bold, PackedColor{0xff96dcffu}},
+                                      {"1,000", 260 + 50 + 10, 362, FontKind::Bold, PackedColor{0xff96dcffu}},
+                                      {"Brezal", 260 + 0x14, 0x2d, FontKind::BigBold, PackedColor{0xffffe6d2u}},
+                                      {"Nivel", 260 + 0x8c, 0x2d, FontKind::Bold, PackedColor{0xff18c900u}},
+                                      {"100 o mas", 260 + 0x8c, 0x37, FontKind::Bold, PackedColor{0xff18c900u}},
+                                      {"Tejon", 260 + 0x14, 0xfa, FontKind::Bold, PackedColor{0xffffe6d2u}},
+                                      {"ojo", 260 + 0x14, 0xb9, FontKind::Bold, PackedColor{0xff0000d2u}},
+                                      {"mira bien", 260 + 0x2d, 0xb9, FontKind::Bold, PackedColor{0xff96dcffu}},
+                                      {"antes de", 260 + 0x14, 200, FontKind::Bold, PackedColor{0xff96dcffu}},
+                                      {"aceptar", 260 + 0x14, 0xd7, FontKind::Bold, PackedColor{0xff96dcffu}}};
     ASSERT_EQ(text.texts.size(), texts.size());
     for (std::size_t at = 0; at < texts.size(); ++at)
     {
@@ -463,8 +466,8 @@ TEST_P(GameTradeWindowTest, TheOpenTradeDrawsTheWindowOfTheOther)
         EXPECT_EQ(text.texts[at].style.colors.text, texts[at].color);
     }
     EXPECT_TRUE(text.texts[0].windowed);
-    EXPECT_EQ(text.texts[0].style.colors.background, 0xff141414u);
-    EXPECT_EQ(text.texts[1].style.colors.background, 0x80282828u);
+    EXPECT_EQ(text.texts[0].style.colors.background, PackedColor{0xff141414u});
+    EXPECT_EQ(text.texts[1].style.colors.background, PackedColor{0x80282828u});
     EXPECT_EQ(random.State(), Client::Tests::AfterDraws(Seed, TradeQueryRandoms).State());
 }
 
@@ -535,13 +538,13 @@ TEST_P(GameTradeWindowTest, TheButtonsLightAndTheArrowMoves)
     EXPECT_EQ(text.texts[1].x, 260 + 26);
     EXPECT_EQ(text.texts[1].y, 390 - 13);
     EXPECT_EQ(text.texts[1].style.font, FontKind::Normal);
-    EXPECT_EQ(text.texts[1].style.colors.text, 0xffffffffu);
-    EXPECT_EQ(text.texts[1].style.colors.background, 0xff000000u);
+    EXPECT_EQ(text.texts[1].style.colors.text, PackedColor{0xffffffffu});
+    EXPECT_EQ(text.texts[1].style.colors.background, PackedColor{0xff000000u});
 
     const auto bob = static_cast<float>(RoundedSin(1000.0 * static_cast<double>(0.01f)) + 28.0);
     ExpectQuad(sprites, Arrow, 0, Left + 140.0f, bob, 15.0f, 24.0f);
     const double alpha = RoundedSin(1000.0 * static_cast<double>(0.005f)) * 200.0 + 275.0;
-    const auto pulse = (static_cast<std::uint32_t>(static_cast<std::int32_t>(alpha)) << 24u) + 0xd2u;
+    const PackedColor pulse{(static_cast<std::uint32_t>(static_cast<std::int32_t>(alpha)) << 24u) + 0xd2u};
     ASSERT_EQ(text.texts.size(), 14U);
     EXPECT_EQ(text.texts[10].text, "ojo");
     EXPECT_EQ(text.texts[10].style.colors.text, pulse);

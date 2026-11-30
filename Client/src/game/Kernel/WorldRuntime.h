@@ -9,6 +9,7 @@
 #include "Tables/DialogTable.h"
 #include "Tables/MoveRequirements.h"
 #include "Tables/NpcNames.h"
+#include "Render/PackedColor.h"
 #include "Render/Text/FontSet.h"
 #include "Render/Text/TextStyle.h"
 #include "Kernel/SceneId.h"
@@ -174,7 +175,8 @@ struct HudState : HudModules
     std::int32_t macroTime = 0;
     // 0x6c8e5c (.data −1) and 0x6c8e64 (.data 0x80000000): the text color and the background color 0x465950 reads.
     // Each HUD text leaves its own, and the next one that sets none comes out with them, also in the next frame.
-    Render::Text::TextColors textColors{.text = 0xffffffffu, .background = 0x80000000u};
+    Render::Text::TextColors textColors{.text = Render::PackedColor{0xffffffffu},
+                                        .background = Render::PackedColor{0x80000000u}};
     // 0x77f3b66: a durability warning (0x5aac20) and a bubble (0x555b00) set it, and the bar (0x5a9290) clears it.
     // 0x554000 reads it to shift the texts' y (MuRet, only in the bubbles: 08, P-C83), and so does the inventory
     // (milestone 4).

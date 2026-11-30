@@ -15,6 +15,7 @@
 #include "Protocol/PersonalShop/PersonalShop.h"
 #include "Render/Text/FontSet.h"
 #include "Render/Text/IGlyphRasterizer.h"
+#include "Render/PackedColor.h"
 #include "Hud/GameUi.h"
 #include "Items/InventoryMoves.h"
 #include "Items/ItemPrice.h"
@@ -58,6 +59,8 @@
 #include <tuple>
 #include <utility>
 #include <vector>
+
+using Client::Render::PackedColor;
 
 // The personal shop's window (CL9 milestone 7, phase 5, 08 P-C208 b) in Lorencia (0) and Devias (2), against the
 // ASM: the buttons of 0x5ea290 (the 3F 02, the 3F 03, warning 1119, the 0x9c box and the title dialog), the 0x9c box
@@ -540,7 +543,7 @@ TEST_P(PersonalShopWindowTest, TheShopDialogSetsUpItsEdit)
     EXPECT_EQ(Runtime().dialogs.current, 0x91);
     EXPECT_EQ(edit.base.state, Client::Ui::ShownWindow);
     EXPECT_EQ(edit.filter, 0xc);
-    EXPECT_EQ(edit.backgroundColor, 0u);
+    EXPECT_EQ(edit.backgroundColor, PackedColor{});
     EXPECT_EQ(edit.base.width, 0x85);
     EXPECT_EQ(edit.base.height, 0xa);
     EXPECT_EQ(edit.base.x, 0xfd);

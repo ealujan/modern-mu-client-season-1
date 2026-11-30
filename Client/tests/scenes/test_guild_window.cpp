@@ -12,6 +12,7 @@
 #include "Render/SpriteVertex.h"
 #include "Render/TextureSlot.h"
 #include "Render/Text/FontSet.h"
+#include "Render/PackedColor.h"
 #include "Kernel/MouseState.h"
 #include "Kernel/ActorState.h"
 #include "Ui/GameHudContext.h"
@@ -56,6 +57,8 @@
 #include <utility>
 #include <vector>
 
+using Client::Render::PackedColor;
+
 // The guild window (CL9 milestone 8, phases 4 and 5): 0x64f3e0 with its step (0x45aa80(0) and 0x651840) and its draw
 // (0x651c20): the frame, the title, the guild with the score or the texts without a guild, the close button, the tabs
 // and the union request (E9); and the three tabs with their steps (0x64fc00, 0x650350 and 0x650c10), their draws
@@ -84,8 +87,8 @@ constexpr std::uint8_t BattleMasterStatus = 0x20;
 constexpr std::uint32_t Now = 5000;
 constexpr std::uint8_t PageUp = 0x21;
 constexpr std::uint8_t PageDown = 0x22;
-constexpr std::uint32_t ChosenText = 0xff000000u;
-constexpr std::uint32_t RowText = 0xffc8dce6u;
+constexpr PackedColor ChosenText{0xff000000u};
+constexpr PackedColor RowText{0xffc8dce6u};
 
 std::vector<std::byte> BytesOf(std::initializer_list<int> values)
 {
@@ -495,8 +498,8 @@ TEST_P(GuildWindowTest, WithoutAGuildItShowsTheThreeTextsAndNoTabs)
     EXPECT_EQ(m_text.texts[0].text, "Gremio");
     EXPECT_EQ(m_text.texts[0].x, WindowX + 0x23);
     EXPECT_EQ(m_text.texts[0].y, 0xc);
-    EXPECT_EQ(m_text.texts[0].style.colors.text, 0xffdcdcdcu);
-    EXPECT_EQ(m_text.texts[0].style.colors.background, 0U);
+    EXPECT_EQ(m_text.texts[0].style.colors.text, PackedColor{0xffdcdcdcu});
+    EXPECT_EQ(m_text.texts[0].style.colors.background, PackedColor{});
     EXPECT_EQ(m_text.texts[0].style.font, Client::Render::Text::FontKind::Bold);
     const std::array<std::string_view, 3> lines{"Sin gremio", "busca uno", "o arma otro"};
     for (std::size_t line = 0; line < lines.size(); ++line)
@@ -506,7 +509,7 @@ TEST_P(GuildWindowTest, WithoutAGuildItShowsTheThreeTextsAndNoTabs)
         EXPECT_EQ(text.text, lines[line]);
         EXPECT_EQ(text.x, WindowX + 0x14);
         EXPECT_EQ(text.y, 0x32 + 0xf * static_cast<int>(line));
-        EXPECT_EQ(text.style.colors.text, 0xffe6e6e6u);
+        EXPECT_EQ(text.style.colors.text, PackedColor{0xffe6e6e6u});
         EXPECT_EQ(text.style.font, Client::Render::Text::FontKind::Normal);
     }
     EXPECT_TRUE(m_sent.empty());
@@ -536,7 +539,7 @@ TEST_P(GuildWindowTest, WithAGuildItDrawsTheScoreAndTheTabs)
     EXPECT_EQ(m_text.texts[1].text, "Talas ( Score:17 )");
     EXPECT_EQ(m_text.texts[1].x, WindowX + 0x23);
     EXPECT_EQ(m_text.texts[1].y, 0x35);
-    EXPECT_EQ(m_text.texts[1].style.colors.text, 0xff64ffc8u);
+    EXPECT_EQ(m_text.texts[1].style.colors.text, PackedColor{0xff64ffc8u});
     EXPECT_EQ(m_text.texts[2].text, "Aviso");
     EXPECT_EQ(m_text.texts[2].y, 0x4b + 4);
     EXPECT_EQ(m_text.texts[3].text, "Miembros");
@@ -889,7 +892,7 @@ TEST_P(GuildWindowTest, TheAssignButtonHooksThePositionsOntoTheOpenDialog)
 TEST_P(GuildWindowTest, ThePositionsWindowDrawsItsBoxesAndTexts)
 {
     OpenThePositionsFor("Sauce", MemberStatus);
-    Runtime().hud.textColors = Client::Render::Text::TextColors{.text = RowText, .background = 0};
+    Runtime().hud.textColors = Client::Render::Text::TextColors{.text = RowText, .background = PackedColor{}};
     const auto drawn = DrawTheDialog();
     ASSERT_TRUE(drawn.HasValue()) << drawn.Error();
     EXPECT_EQ(Guild().positions.x, 0xd6);
@@ -1122,7 +1125,7 @@ TEST_P(GuildWindowTest, TheMembersTabDrawsTheRowsAndTheMasterButtons)
     EXPECT_EQ(texts[sauce + 1].columns, 70);
     EXPECT_EQ(texts[sauce + 2].text, "1");
     EXPECT_EQ(texts[sauce + 2].x, 0x1d2 + 0x9d - 0x1e);
-    EXPECT_EQ(texts[sauce + 2].style.colors.text, 0xff00c4ffu);
+    EXPECT_EQ(texts[sauce + 2].style.colors.text, PackedColor{0xff00c4ffu});
 
     const std::size_t ombu = FindText(texts, "Ombu");
     ASSERT_LT(ombu + 1, texts.size());
@@ -1168,12 +1171,12 @@ TEST_P(GuildWindowTest, WithoutAnAllianceTheUnionTabExplainsIt)
         EXPECT_EQ(text.y, tops[line]);
         if (line >= 5)
         {
-            EXPECT_EQ(text.style.colors.text, 0xffffffffu);
-            EXPECT_EQ(text.style.colors.background, 0xff0000ccu);
+            EXPECT_EQ(text.style.colors.text, PackedColor{0xffffffffu});
+            EXPECT_EQ(text.style.colors.background, PackedColor{0xff0000ccu});
         }
     }
-    EXPECT_NE(m_text.texts[9].style.colors.background, 0xff0000ccu);
-    EXPECT_EQ(Runtime().hud.textColors.background, 0xff0000ccu);
+    EXPECT_NE(m_text.texts[9].style.colors.background, PackedColor{0xff0000ccu});
+    EXPECT_EQ(Runtime().hud.textColors.background, PackedColor{0xff0000ccu});
     EXPECT_EQ(Draws(m_random), 0);
 }
 

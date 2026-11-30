@@ -5,6 +5,7 @@
 #include "Input/InputEvent.h"
 #include "Input/InputState.h"
 #include "Input/Key.h"
+#include "Render/PackedColor.h"
 #include "Render/SpriteBatch.h"
 #include "Render/SpriteVertex.h"
 #include "Render/Text/FontSet.h"
@@ -69,7 +70,7 @@ constexpr int SecondLineTop = 51;
 constexpr std::size_t LineBytes = 52;
 constexpr std::size_t MaxLines = 2;
 constexpr Render::Text::TextStyle NoticeStyle{Render::Text::FontKind::OtherFace12,
-                                              Render::Text::TextColors{0xffffffff, 0}};
+                                              Render::Text::TextColors{.text = Render::PackedColor{0xffffffff}}};
 
 Rect ButtonAt(const Rect& box, int left)
 {

@@ -5,6 +5,7 @@
 #include "Math/FloatConstants.h"
 #include "Math/X87.h"
 #include "Render/OriginalQuad.h"
+#include "Render/PackedColor.h"
 #include "Render/ScreenScale.h"
 #include "Render/SpriteBatch.h"
 #include "Render/SpriteVertex.h"
@@ -109,8 +110,8 @@ constexpr std::int32_t TitleTextX = 9;
 constexpr std::int32_t TitleTextY = 8;
 constexpr int TitleWrapCut = 0x32;
 // The title colors (0x6c8e5c): the top window's and, for the rest, the sum at 0x492838 (0xff9b918d + 0xffc8dce6).
-constexpr std::uint32_t TitleColor = Ui::KitColors::Pearl;
-constexpr std::uint32_t DimTitleColor = 0xff646e73u;
+constexpr Render::PackedColor TitleColor = Ui::KitColors::Pearl;
+constexpr Render::PackedColor DimTitleColor{0xff646e73u};
 // The bar's buttons: 9 × 9 at y + 8, with 0.28125 of the texture per side. Minimize is at x + w − 0x1b or, with
 // stretch, at x + w − 0x26; stretch at x + w − 27, and the cross at x + w − 16.
 constexpr float TitleButtonSize = 9.0f;
@@ -141,10 +142,10 @@ constexpr float PressedButtonDu = 0.75f;
 constexpr float PressedButtonDv = 0.9375f;
 // 0x45b2e0: the button's text, centered with ((side − text) + 0.5) · 0.5 (0x6b882c).
 constexpr double Half = Math::HalfAsDouble;
-constexpr std::uint32_t ButtonTextColor = Ui::KitColors::Pearl;
+constexpr Render::PackedColor ButtonTextColor = Ui::KitColors::Pearl;
 // 0x4a3a90: the box's text, in white, at (5, 8) of the inner area; the second row 8 below the first's height
 // (0x6b86c4).
-constexpr std::uint32_t BoxTextColor = Ui::KitColors::White;
+constexpr Render::PackedColor BoxTextColor = Ui::KitColors::White;
 constexpr std::int32_t BoxTextX = 5;
 constexpr std::int32_t BoxTextY = 8;
 constexpr double BoxLineGap = 8.0;
@@ -196,18 +197,18 @@ constexpr std::int32_t ChosenBandRise = 3;
 constexpr float ChosenBandHeight = 13.0f;
 constexpr float FocusedBandAlpha = 0.7f;
 constexpr float BandAlpha = 0.3f;
-constexpr std::uint32_t ChosenRowTextColor = Ui::KitColors::Black;
-constexpr std::uint32_t RowTextColor = Ui::KitColors::Pearl;
+constexpr Render::PackedColor ChosenRowTextColor = Ui::KitColors::Black;
+constexpr Render::PackedColor RowTextColor = Ui::KitColors::Pearl;
 // 0x468320: the caret 1.5 wide without IME (+0xa8, 0x3fc00000) and the bitmap box 1.5 wider than the text and the
 // caret (0x6b8b94); the caret's height, that of "Q" (0x6c7af4); on with the remainder mod 24 below 12, and its
 // pixels in 0xffc8c8c8.
 constexpr double CaretWidth = 1.5;
 constexpr double BoxSlack = 1.5;
-constexpr std::uint32_t FocusedSelectionBackground = 0xff969696u;
+constexpr Render::PackedColor FocusedSelectionBackground{0xff969696u};
 constexpr std::string_view CaretSample = "Q";
 constexpr std::int32_t BlinkPeriod = 0x18;
 constexpr std::int32_t BlinkOn = 0xc;
-constexpr std::uint32_t CaretColor = 0xffc8c8c8u;
+constexpr Render::PackedColor CaretColor{0xffc8c8c8u};
 // The EDIT's +0x4c & 8 (the subclass's filter, which with 8 does not filter): the black before (glColor3f(0, 0, 0)).
 constexpr std::int32_t EditBlackFlag = 0x8;
 // 0x468970: the multiline EDIT's bar, 13 wide (+0xd4, 0x41500000), with the track from y + 9 to y + h − 9, the
@@ -259,12 +260,11 @@ void DrawOldEditSelection(const OldWindowDrawContext& context, const OldEdit& ed
     const std::int32_t end = context.text.Measure(context.dcFont, text.substr(0, lastByte)).width;
     const std::int32_t selectionBegin = std::clamp(start, 0, layout.visibleColumns);
     const std::int32_t selectionEnd = std::clamp(end, selectionBegin, layout.visibleColumns);
-    DrawOldEditTextSpan(context, text, layout, 0, selectionBegin,
-                        Render::Text::TextColors{.text = edit.textColor, .background = 0});
+    DrawOldEditTextSpan(context, text, layout, 0, selectionBegin, Render::Text::TextColors{.text = edit.textColor});
     DrawOldEditTextSpan(context, text, layout, selectionBegin, selectionEnd - selectionBegin,
                         Render::Text::TextColors{.text = edit.textColor, .background = FocusedSelectionBackground});
     DrawOldEditTextSpan(context, text, layout, selectionEnd, layout.visibleColumns - selectionEnd,
-                        Render::Text::TextColors{.text = edit.textColor, .background = 0});
+                        Render::Text::TextColors{.text = edit.textColor});
 }
 
 void DrawOldEditText(const OldWindowDrawContext& context, const OldEdit& edit, std::string_view text,
@@ -277,7 +277,7 @@ void DrawOldEditText(const OldWindowDrawContext& context, const OldEdit& edit, s
         return;
     }
     DrawOldEditTextSpan(context, text, layout, 0, layout.visibleColumns,
-                        Render::Text::TextColors{.text = edit.textColor, .background = 0});
+                        Render::Text::TextColors{.text = edit.textColor});
 }
 
 void DrawOldEditCaret(const OldWindowDrawContext& context, const OldEdit& edit, std::string_view text,
@@ -291,9 +291,10 @@ void DrawOldEditCaret(const OldWindowDrawContext& context, const OldEdit& edit, 
 
 using Math::F32;
 
-// A 0xAABBGGRR color (Render/Text/TextStyle.h) as glColor.
-Render::Color ColorOf(std::uint32_t abgr)
+// A packed color as glColor.
+Render::Color ColorOf(Render::PackedColor color)
 {
+    const std::uint32_t abgr = Render::BitsOf(color);
     const auto channel = [abgr](std::uint32_t shift) { return static_cast<float>((abgr >> shift) & 0xffu) / 255.0f; };
     return Render::Color{.red = channel(0), .green = channel(8), .blue = channel(16), .alpha = channel(24)};
 }
@@ -363,7 +364,7 @@ void DrawTheBox(OldWindowManager& manager, OldWindow& window, const OldWindowDra
 {
     if (window.base.state == DraggedWindow || window.base.state == ResizedWindow)
         SettleTheButtons(manager, window);
-    context.textColors = Render::Text::TextColors{.text = BoxTextColor, .background = 0};
+    context.textColors = Render::Text::TextColors{.text = BoxTextColor};
     const OldWindowBase& base = window.base;
     const std::int32_t x = base.x + BoxTextX + ClientLeft;
     const double height = DrawText(context, x, base.y + BoxTextY + ClientTop, window.box.lines[0]);
@@ -493,7 +494,7 @@ Core::Expected<void, std::string> DrawTheFrame(OldWindowManager& manager, OldWin
         sprites.ColorQuad(x + TitleLineX, y + TitleLineY, w - TitleLineCut, 1.0f);
         WhiteWithTexture(sprites);
         context.dcFont = Render::Text::FontKind::Bold;
-        context.textColors = Render::Text::TextColors{.text = dim ? DimTitleColor : TitleColor, .background = 0};
+        context.textColors = Render::Text::TextColors{.text = dim ? DimTitleColor : TitleColor};
         // 0x459c70(title, row, w − 0x32, 1, 0x100, 0, 0), with the DC's font.
         auto wrapped = Ui::WrapByWidth(window.frame.title.value_or(std::string()), context.text, context.dcFont,
                                        sprites.Screen(), base.width - TitleWrapCut, 1, 0);
@@ -642,7 +643,7 @@ void DrawTheButton(const OldWindowDrawContext& context, const OldButton& button,
     if (button.label)
     {
         const Render::Text::TextExtent extent = context.text.Measure(context.dcFont, *button.label);
-        context.textColors = Render::Text::TextColors{.text = ButtonTextColor, .background = 0};
+        context.textColors = Render::Text::TextColors{.text = ButtonTextColor};
         const Core::PixelSize screen = sprites.Screen();
         const std::int32_t top = base.y + (pressed ? 2 : 1);
         const std::int32_t left = base.x + (pressed ? 1 : 0);
@@ -781,7 +782,7 @@ void DrawTheChosenRow(const OldWindowDrawContext& context, const OldList& list, 
         WhiteWithTexture(sprites);
         context.textColors.text = ChosenRowTextColor;
     }
-    context.textColors.background = 0;
+    context.textColors.background = Render::PackedColor{};
 }
 
 void DrawTheEditBar(const OldWindowDrawContext& context, OldEdit& edit, std::int32_t lineCount,

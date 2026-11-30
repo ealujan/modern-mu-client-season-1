@@ -3,6 +3,7 @@
 #include "Core/Expected.h"
 #include "Core/PixelSize.h"
 #include "GameApi.h"
+#include "Render/PackedColor.h"
 #include "Render/Text/FontSet.h"
 #include "Render/Text/TextStyle.h"
 
@@ -57,8 +58,8 @@ struct SlideEntry
     // +0x14. 0x46abf0 makes one copy per call and the last repeat frees it (+0x20); MuRet keeps one per entry, because
     // the repeats always come out in order and the last one is the one furthest back.
     std::string text;
-    // +0x18: 0xAABBGGRR, like 0x6c8e5c.
-    std::uint32_t color = 0;
+    // +0x18, like 0x6c8e5c.
+    Render::PackedColor color{};
     // +0x1c (0x46abc0).
     float speed = 0.0f;
 };
@@ -94,7 +95,7 @@ struct SlideQueue
     // +0x8c8: the letter height in 640 × 480 (that of "Z"), 0 until the first drawing with text.
     std::int32_t lineHeight = 0;
     // +0x8cc: the color of the scrolling text.
-    std::uint32_t color = 0;
+    Render::PackedColor color{};
     // +0x8d0: with 1, the text's alpha drops to half 5 of every 10 draws. 0x46b010 passes 0 and nobody else writes it.
     std::int32_t blink = 0;
 };
@@ -137,7 +138,7 @@ GAME_API void ResetTheSlideQueues(SlideBanner& banner, std::uint32_t now);
 // 0x46abf0 queues `repeats` entries in the normal queue (0 to 2) or the bold one (3 to 5), with the kind minus 1 or
 // minus 4: with 0, all with key 0, and otherwise the i-th at the queue's second plus i · `gap`.
 GAME_API void QueueTheSlide(SlideBanner& banner, std::int32_t repeats, std::uint16_t gap, std::string_view text,
-                            std::int32_t kind, float speed, std::uint32_t color);
+                            std::int32_t kind, float speed, Render::PackedColor color);
 
 // What the queues' step measures and leaves: GetTextExtentPointA, 0x46a9c0's SelectObject and rx.
 struct SlideStepContext

@@ -4,6 +4,7 @@
 #include "Core/PixelSize.h"
 #include "Math/FloatConstants.h"
 #include "Math/X87.h"
+#include "Render/PackedColor.h"
 #include "Render/SpriteBatch.h"
 #include "Render/Text/IGlyphRasterizer.h"
 #include "Render/Text/TextLayout.h"
@@ -56,8 +57,8 @@ constexpr std::uint8_t FdState = 0xfd;
 constexpr std::uint8_t FeState = 0xfe;
 constexpr std::uint8_t FfState = 0xff;
 // 0x6c8e5c's colors: the white of the header on view or under the mouse and that of the others.
-constexpr std::uint32_t LitColor = Ui::KitColors::White;
-constexpr std::uint32_t DimColor = Ui::KitColors::Pearl;
+constexpr Render::PackedColor LitColor = Ui::KitColors::White;
+constexpr Render::PackedColor DimColor = Ui::KitColors::Pearl;
 // 0x491960's indices.
 constexpr std::int32_t BlackIndex = 7;
 constexpr std::int32_t LineIndex = 2;
@@ -318,7 +319,7 @@ void DrawTheLettersTab(const Ui::OldWindowManager& manager, Ui::OldWindow& tab, 
     for (const std::int32_t end : ends)
         sprites.ColorQuad(ToFloat(left + end), ToFloat(Ui::Steps::ClientY(tab, TickY)), 1.0f, TickHeight);
     WhiteWithTexture(sprites);
-    context.textColors = Render::Text::TextColors{.text = DimColor, .background = 0};
+    context.textColors = Render::Text::TextColors{.text = DimColor};
     Ui::OldDraw::DrawTheCheckbox(sprites, Ui::Steps::ClientX(tab, LetterCheckboxX), Ui::Steps::ClientY(tab, TickY),
                                  tab.tab.allChecked == 1);
     Ui::OldDraw::Quad(sprites, MailSlot, ToFloat(Ui::Steps::ClientX(tab, MailX)),
@@ -357,7 +358,7 @@ void DrawTheFriendTab(const Ui::OldWindowManager& manager, Ui::OldWindow& tab, c
     SetThePalette(sprites, ColumnTickIndex, 1.0f);
     sprites.ColorQuad(separatorX, ToFloat(Ui::Steps::ClientY(tab, TickY)), 1.0f, TickHeight);
     WhiteWithTexture(sprites);
-    context.textColors.background = 0;
+    context.textColors.background = Render::PackedColor{};
     const std::int32_t top = Ui::Steps::ClientY(tab, 0);
     const std::int32_t textY = Ui::Steps::ClientY(tab, ColumnTextY);
     const std::int32_t sort = manager.friendModel.sortMode;
@@ -377,7 +378,7 @@ void DrawTheWindowsTab(Ui::OldWindow& tab, const Ui::OldWindowDrawContext& conte
     DrawTheColumnBar(sprites, tab);
     WhiteWithTexture(sprites);
     sprites.SetBlend(Render::BlendMode::Alpha);
-    context.textColors = Render::Text::TextColors{.text = DimColor, .background = 0};
+    context.textColors = Render::Text::TextColors{.text = DimColor};
     static_cast<void>(DrawText(context, Ui::Steps::ClientX(tab, WindowColumnTextX),
                                Ui::Steps::ClientY(tab, ColumnTextY), TextAt(view, WindowColumnText)));
     sprites.SetBlend(Render::BlendMode::Opaque);
@@ -486,7 +487,7 @@ Core::Expected<void, std::string> DrawTheFriendsWindow(Ui::OldWindowManager& man
                       ToFloat(Ui::Steps::ClientY(window, HeaderY) + HeaderLineBelow), ToFloat(width - HeaderLineX),
                       1.0f);
     WhiteWithTexture(sprites);
-    context.textColors.background = 0;
+    context.textColors.background = Render::PackedColor{};
     DrawTheHeaderTitles(window, context);
     DrawTheStateButton(manager, window, context, view);
     return {};

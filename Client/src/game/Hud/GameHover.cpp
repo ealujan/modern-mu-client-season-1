@@ -2,6 +2,7 @@
 
 #include "Core/Expected.h"
 #include "Maps/MapId.h"
+#include "Render/PackedColor.h"
 #include "Render/SpriteBatch.h"
 #include "Render/SpriteVertex.h"
 #include "Render/Text/TextStyle.h"
@@ -37,7 +38,8 @@ constexpr std::string_view WebzenWord = "webzen";
 // A monster's +0x88.
 constexpr std::uint8_t MonsterKind = 2;
 // 0x5bbcdd..0x5bbce7
-constexpr Render::Text::TextColors MonsterNameColors{.text = 0xffc8e6ffu, .background = 0xff000064u};
+constexpr Render::Text::TextColors MonsterNameColors{.text = Render::PackedColor{0xffc8e6ffu},
+                                                     .background = Render::PackedColor{0xff000064u}};
 // 0x5bbcdb
 constexpr std::int32_t MonsterNameTop = 10;
 constexpr Render::Color White{1.0f, 1.0f, 1.0f, 1.0f};

@@ -7,6 +7,8 @@
 #include "Ui/OldWindowBase.h"
 #include "Ui/TextField.h"
 #include "Audio/SoundId.h"
+#include "Render/PackedColor.h"
+#include "Ui/KitColors.h"
 
 #include <cstddef>
 #include <cstdint>
@@ -207,8 +209,8 @@ struct OldEdit
     // +0x9c and +0xa0 (0x4674c0; vtable + 0x40 and + 0x44): the text and background colors of the EDIT's bitmap
     // (0x468320), as CL8 reads them (Hud/GameHud, 0x4691e0). The middle pixels (+0xa4, 0xff969696) are set by MuRet's
     // text draw.
-    std::uint32_t textColor = 0xffffffffu;
-    std::uint32_t backgroundColor = 0xff000000u;
+    Render::PackedColor textColor = KitColors::White;
+    Render::PackedColor backgroundColor = KitColors::Black;
     // +0xac: the height of "Q" in pixels (0x6c7af4), which 0x468320 measures the first time (0 until then).
     float caretHeight = 0.0f;
     // +0xb4 (vtable + 0x58, 0x4676c0, and + 0x5c, 0x4676d0; 0 in the constructor, 0x46755f): 1 with the chat with a

@@ -6,6 +6,7 @@
 #include "Input/InputState.h"
 #include "Input/Key.h"
 #include "Kernel/CharacterClass.h"
+#include "Render/PackedColor.h"
 #include "Render/SpriteBatch.h"
 #include "Render/SpriteVertex.h"
 #include "Render/Text/FontSet.h"
@@ -73,20 +74,20 @@ constexpr int CheckedFrame = 3;
 constexpr int DisabledFrame = 0;
 // The class labels, texts 20 to 24, with the table of 0x63d360.
 constexpr std::size_t FirstClassText = 20;
-constexpr Ui::ButtonColors ClassColors{.normal = 0xffe2e2e2,
-                                       .pressed = 0xffe2e2e2,
-                                       .hover = 0xffffffff,
-                                       .checkedNormal = 0xffe2e2e2,
-                                       .checkedPressed = 0xffe2e2e2,
-                                       .checkedHover = 0xffffffff,
-                                       .disabled = 0xff777777,
-                                       .checkedDisabled = 0xff777777};
+constexpr Ui::ButtonColors ClassColors{.normal = Render::PackedColor{0xffe2e2e2},
+                                       .pressed = Render::PackedColor{0xffe2e2e2},
+                                       .hover = Render::PackedColor{0xffffffff},
+                                       .checkedNormal = Render::PackedColor{0xffe2e2e2},
+                                       .checkedPressed = Render::PackedColor{0xffe2e2e2},
+                                       .checkedHover = Render::PackedColor{0xffffffff},
+                                       .disabled = Render::PackedColor{0xff777777},
+                                       .checkedDisabled = Render::PackedColor{0xff777777}};
 // 0x63e0a0: with DAT_05763560, no background; the values in 0xff00b4ff and the labels (1701 + i) in
 // white, at (ax + 76) and (ax + 22), every 17 from ay + 10; the Dark Lord's command at ay + 78.
 constexpr Render::Text::TextStyle ValueStyle{Render::Text::FontKind::OtherFace12,
-                                             Render::Text::TextColors{0xff00b4ff, 0}};
+                                             Render::Text::TextColors{.text = Render::PackedColor{0xff00b4ff}}};
 constexpr Render::Text::TextStyle LabelStyle{Render::Text::FontKind::OtherFace12,
-                                             Render::Text::TextColors{0xffffffff, 0}};
+                                             Render::Text::TextColors{.text = Render::PackedColor{0xffffffff}}};
 constexpr int ValueLeft = 76;
 constexpr int LabelLeft = 22;
 constexpr int FirstAttributeTop = 10;
@@ -113,7 +114,8 @@ constexpr int DescriptionTop = StripTop + 12;
 constexpr int DescriptionStep = 19;
 // The name EDIT: the text in white (+0x9c) with DAT_05763554, and the caret of the login fields
 // (0x468320 was not read in full).
-constexpr Render::Text::TextStyle NameStyle{Render::Text::FontKind::Normal, Render::Text::TextColors{0xffffffff, 0}};
+constexpr Render::Text::TextStyle NameStyle{Render::Text::FontKind::Normal,
+                                            Render::Text::TextColors{.text = Render::PackedColor{0xffffffff}}};
 constexpr std::string_view Caret = "_";
 
 Ui::Rect Area(int x, int y, int width, int height)

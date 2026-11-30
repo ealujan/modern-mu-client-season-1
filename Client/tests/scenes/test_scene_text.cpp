@@ -8,6 +8,7 @@
 #include "Render/Text/FontSet.h"
 #include "Render/Text/IGlyphRasterizer.h"
 #include "Render/Text/TextStyle.h"
+#include "Render/PackedColor.h"
 #include "support/FakeGlyphRasterizer.h"
 #include "support/FakeTextureStore.h"
 #include "support/RecordingSink.h"
@@ -18,6 +19,8 @@
 #include <string>
 #include <utility>
 #include <vector>
+
+using Client::Render::PackedColor;
 
 namespace
 {
@@ -35,7 +38,7 @@ using Client::Tests::FakeGlyphRasterizer;
 using Client::Tests::FakeTextureStore;
 using Client::Tests::RecordingSink;
 
-constexpr TextStyle Login{FontKind::Normal, TextColors{0xffffffff, 0x80000000}};
+constexpr TextStyle Login{FontKind::Normal, TextColors{PackedColor{0xffffffff}, PackedColor{0x80000000}}};
 constexpr const char* Synthetic = "abc";
 
 // A fake rasterizer whose letter measures the screen width divided by 100, so a test sees which width it was opened

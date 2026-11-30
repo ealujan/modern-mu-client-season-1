@@ -2,6 +2,7 @@
 #include "Maps/MapId.h"
 #include "Math/X87.h"
 #include "Math/RoundedMath.h"
+#include "Render/PackedColor.h"
 #include "Render/ScreenScale.h"
 #include "Hud/MapBanner.h"
 #include "CastleSiege/SiegeBattleUi.h"
@@ -162,7 +163,8 @@ constexpr int WhisperNamesLeft = 0x178;
 constexpr int WhisperNamesTop = 0x1a6;
 constexpr int WhisperNamesStep = 0xf;
 // 0x5aaa77 and 0x5aaa7f: the colors it leaves for the names.
-constexpr Render::Text::TextColors WhisperNamesColors{.text = 0xffc8c8c8u, .background = 0x64000000u};
+constexpr Render::Text::TextColors WhisperNamesColors{.text = Render::PackedColor{0xffc8c8c8u},
+                                                      .background = Render::PackedColor{0x64000000u}};
 // 0x4691e0: the EDITs' text color (the vtable + 0x40) and the whisper one's background (+ 0x44), with the bytes in
 // TextColors' order. The two EDITs' corner (0x45a9d0 in 0x4691e0).
 
@@ -252,7 +254,7 @@ void DrawHudText(Frame& frame, int x, int y, std::string_view text, bool endingA
 void DrawHelp(Frame& frame, int x, int y, std::string_view help)
 {
     Ui::DrawHelp(frame.context.sprites, frame.context.text, x, y, help);
-    frame.context.hud.textColors = Render::Text::TextColors{.text = 0xffffffffu, .background = 0};
+    frame.context.hud.textColors = Render::Text::TextColors{.text = Render::PackedColor{0xffffffffu}};
 }
 
 bool MouseIn(const Frame& frame, int left, int top, int right, int bottom)
@@ -777,7 +779,7 @@ Core::Expected<void, std::string> DrawTheDurability(Frame& frame, std::int32_t t
     float offset = 0.0f;
     for (std::size_t slot = 0; slot < Kernel::OwnEquipmentSlotCount; ++slot)
     {
-        hud.textColors.background = 0x80000000u;
+        hud.textColors.background = Render::PackedColor{0x80000000u};
         const auto own = OwnAccess(frame);
         Kernel::ItemState& item = frame.own.equipment[slot];
         if (item.id == Kernel::EmptyOwnItemId)
@@ -798,7 +800,8 @@ Core::Expected<void, std::string> DrawTheDurability(Frame& frame, std::int32_t t
             if (durability == 0)
             {
                 warning = std::uint8_t{8};
-                hud.textColors = Render::Text::TextColors{.text = 0xffffffffu, .background = 0x800a0affu};
+                hud.textColors = Render::Text::TextColors{.text = Render::PackedColor{0xffffffffu},
+                                                          .background = Render::PackedColor{0x800a0affu}};
             }
             else
             {
@@ -809,17 +812,17 @@ Core::Expected<void, std::string> DrawTheDurability(Frame& frame, std::int32_t t
                 if (current <= limit * static_cast<double>(0.2f))
                 {
                     warning = std::uint8_t{7};
-                    hud.textColors.text = 0xff0a0affu;
+                    hud.textColors.text = Render::PackedColor{0xff0a0affu};
                 }
                 else if (current <= limit * static_cast<double>(0.3f))
                 {
                     warning = std::uint8_t{6};
-                    hud.textColors.text = 0xff009cffu;
+                    hud.textColors.text = Render::PackedColor{0xff009cffu};
                 }
                 else if (current <= limit * static_cast<double>(0.5f))
                 {
                     warning = std::uint8_t{5};
-                    hud.textColors.text = 0xff00e4ffu;
+                    hud.textColors.text = Render::PackedColor{0xff00e4ffu};
                 }
                 else
                     shown = false;
@@ -842,7 +845,7 @@ Core::Expected<void, std::string> DrawTheDurability(Frame& frame, std::int32_t t
         if (warning && !frame.context.projecting)
             item.warning = *warning;
     }
-    hud.textColors.background = 0x80000000u;
+    hud.textColors.background = Render::PackedColor{0x80000000u};
     return {};
 }
 
@@ -850,8 +853,8 @@ Core::Expected<void, std::string> DrawTheDurability(Frame& frame, std::int32_t t
 // 11. The event object ([0x723c60]): 0x40bab0 and its method +4.
 
 // 0x40bafe and 0x40bb08: the countdown's colors (0x6c8e5c and 0x6c8e64), and 0x40bbd1: where 0x554180 writes it.
-constexpr std::uint32_t EventCountdownTextColor = 0xffff8080u;
-constexpr std::uint32_t EventCountdownBackground = Ui::KitColors::HalfBlack;
+constexpr Render::PackedColor EventCountdownTextColor{0xffff8080u};
+constexpr Render::PackedColor EventCountdownBackground = Ui::KitColors::HalfBlack;
 constexpr int EventCountdownLeft = 10;
 constexpr int EventCountdownTop = 0x174;
 
@@ -888,7 +891,7 @@ Core::Expected<void, std::string> DrawTheWindows(Frame& frame)
     Render::SpriteBatch& sprites = frame.context.sprites;
     sprites.SetColor(White);
     sprites.SetBlend(BlendMode::Opaque);
-    frame.context.hud.textColors.text = 0xffff8080u;
+    frame.context.hud.textColors.text = Render::PackedColor{0xffff8080u};
     return frame.panels.DrawTheWindows(frame.context);
 }
 
@@ -900,7 +903,8 @@ void DrawTheBottomBar(Frame& frame)
     Render::SpriteBatch& sprites = frame.context.sprites;
     sprites.SetBlend(BlendMode::Alpha);
     frame.context.hud.durabilityWarning = 0;
-    frame.context.hud.textColors = Render::Text::TextColors{.text = 0xffffffffu, .background = 0xff000000u};
+    frame.context.hud.textColors = Render::Text::TextColors{.text = Render::PackedColor{0xffffffffu},
+                                                            .background = Render::PackedColor{0xff000000u}};
     Quad(sprites, 0xe9, 0.0f, 387.0f, 108.0f, 45.0f, 0.0f, 0.0f, 0.84375f, 0.703125f);
     Quad(sprites, 0xe9, 532.0f, 387.0f, 108.0f, 45.0f, 0.84375f, 0.0f, -0.84375f, 0.703125f);
     sprites.SetBlend(BlendMode::Opaque);
@@ -1629,7 +1633,7 @@ Core::Expected<void, std::string> DrawTheHud(Ui::GameHudContext& context)
     Frame frame{
         .context = context, .runtime = runtime, .own = world.OwnCharacter(), .hero = world.Hero(), .panels = panels};
     Kernel::HudState& hud = context.hud;
-    hud.textColors.text = 0xffffffffu;
+    hud.textColors.text = Render::PackedColor{0xffffffffu};
     // 1. 0x5a7520.
     DrawTheSands(frame);
     // 2. 0x5a7640..0x5a7cbd: the war and Battle Soccer scoreboards.

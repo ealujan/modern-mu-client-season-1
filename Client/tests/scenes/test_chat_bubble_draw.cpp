@@ -7,6 +7,7 @@
 #include "Render/Text/FontSet.h"
 #include "Render/Text/TextBox.h"
 #include "Render/Text/TextStyle.h"
+#include "Render/PackedColor.h"
 #include "Kernel/ActorState.h"
 #include "Chat/ChatBubbles.h"
 #include "Kernel/GameProjection.h"
@@ -33,6 +34,8 @@
 #include <string_view>
 #include <utility>
 #include <vector>
+
+using Client::Render::PackedColor;
 
 // The bubbles' drawing (CL8 milestone 3; 06 § El chat, "Los globos"): 0x5a9050, 0x555840 and 0x555b00 with TextOut
 // other than 1. The tests' projection leaves the screen x at the center minus the owner's x and the y at the center
@@ -330,50 +333,50 @@ TEST_F(ChatBubbleDrawTest, TheColorsComeFromTheOwner)
         std::uint8_t color = 0;
         std::uint16_t guild = 0;
         std::uint8_t relation = 0;
-        std::uint32_t name = 0;
-        std::uint32_t prefix = 0;
-        std::uint32_t background = 0;
+        PackedColor name{};
+        PackedColor prefix{};
+        PackedColor background{};
     };
     const std::vector<Case> cases{
         {.owner = 4,
          .color = 2,
          .guild = 0,
          .relation = 0,
-         .name = 0xffffb48cu,
-         .prefix = 0xff00ffc8u,
-         .background = 0x96503214u},
+         .name = PackedColor{0xffffb48cu},
+         .prefix = PackedColor{0xff00ffc8u},
+         .background = PackedColor{0x96503214u}},
         {.owner = 4,
          .color = 9,
          .guild = 3,
          .relation = 0,
-         .name = 0xff0000ffu,
-         .prefix = 0xffffe6e6u,
-         .background = 0x96321e0au},
+         .name = PackedColor{0xff0000ffu},
+         .prefix = PackedColor{0xffffe6e6u},
+         .background = PackedColor{0x96321e0au}},
         {.owner = 4,
          .color = 0,
          .guild = 3,
          .relation = 8,
-         .name = 0xfff0ff96u,
-         .prefix = 0xff001effu,
-         .background = 0x96000000u},
+         .name = PackedColor{0xfff0ff96u},
+         .prefix = PackedColor{0xff001effu},
+         .background = PackedColor{0x96000000u}},
         {.owner = 4,
          .color = 5,
          .guild = 3,
          .relation = 4,
-         .name = 0xff1e50ffu,
-         .prefix = 0xff00ffc8u,
-         .background = 0x96503214u},
+         .name = PackedColor{0xff1e50ffu},
+         .prefix = PackedColor{0xff00ffc8u},
+         .background = PackedColor{0x96503214u}},
         {.owner = 0,
          .color = 1,
          .guild = 3,
          .relation = 0,
-         .name = 0xffff7864u,
-         .prefix = 0xff00ffc8u,
-         .background = 0x9600643cu},
+         .name = PackedColor{0xffff7864u},
+         .prefix = PackedColor{0xff00ffc8u},
+         .background = PackedColor{0x9600643cu}},
     };
     for (const Case& c : cases)
     {
-        SCOPED_TRACE(c.name);
+        SCOPED_TRACE(Client::Render::BitsOf(c.name));
         bubble.owner = c.owner;
         bubble.color = c.color;
         m_world->Actors()[4].word1f2 = c.guild;
@@ -411,9 +414,11 @@ TEST_F(ChatBubbleDrawTest, TheLinesComeInTheirOrderAndColors)
     EXPECT_EQ(Texts()[0].box.value().prefixColumns, 36);
     EXPECT_EQ(Texts()[1].box.value().prefixColumns, 24);
     EXPECT_EQ(Texts()[2].box.value().prefixColumns, 0);
-    EXPECT_EQ(Texts()[3].style.colors, (TextColors{.text = 0x80c8dce6u, .background = 0x9600321eu}));
-    EXPECT_EQ(Texts()[4].style.colors, (TextColors{.text = 0xffc8dce6u, .background = 0x9600321eu}));
-    EXPECT_EQ(m_textColors, (TextColors{.text = 0xffc8dce6u, .background = 0x9600321eu}));
+    EXPECT_EQ(Texts()[3].style.colors,
+              (TextColors{.text = PackedColor{0x80c8dce6u}, .background = PackedColor{0x9600321eu}}));
+    EXPECT_EQ(Texts()[4].style.colors,
+              (TextColors{.text = PackedColor{0xffc8dce6u}, .background = PackedColor{0x9600321eu}}));
+    EXPECT_EQ(m_textColors, (TextColors{.text = PackedColor{0xffc8dce6u}, .background = PackedColor{0x9600321eu}}));
 
     // Without the upper one, only the lower one; with +0x65 at another value, the third background.
     m_text.texts.clear();
@@ -423,7 +428,8 @@ TEST_F(ChatBubbleDrawTest, TheLinesComeInTheirOrderAndColors)
     ASSERT_TRUE(Draw().HasValue());
     ASSERT_EQ(Texts().size(), 4u);
     EXPECT_EQ(Texts()[3].text, "abajo");
-    EXPECT_EQ(Texts()[3].style.colors, (TextColors{.text = 0x80c8dce6u, .background = 0x96000032u}));
+    EXPECT_EQ(Texts()[3].style.colors,
+              (TextColors{.text = PackedColor{0x80c8dce6u}, .background = PackedColor{0x96000032u}}));
 }
 
 // 0x5566d7..0x5567f4: with the mouse over it, the chat field open, the hero in the safe zone and another name, the
@@ -438,8 +444,9 @@ TEST_F(ChatBubbleDrawTest, TheMouseSwapsTheColorsOfAnotherName)
 
     ASSERT_TRUE(Draw(false, inside, 2).HasValue());
     ASSERT_EQ(Texts().size(), 2u);
-    EXPECT_EQ(Texts()[0].style.colors, (TextColors{.text = 0x96503214u, .background = 0xfff0ff96u}));
-    EXPECT_EQ(Texts()[1].style.colors.text, 0xffc8dce6u);
+    EXPECT_EQ(Texts()[0].style.colors,
+              (TextColors{.text = PackedColor{0x96503214u}, .background = PackedColor{0xfff0ff96u}}));
+    EXPECT_EQ(Texts()[1].style.colors.text, PackedColor{0xffc8dce6u});
 
     const auto nameColors = [&](Client::Ui::Point mouse, int blink)
     {
@@ -448,7 +455,7 @@ TEST_F(ChatBubbleDrawTest, TheMouseSwapsTheColorsOfAnotherName)
         EXPECT_TRUE(drawn.HasValue());
         return Texts().empty() ? TextColors{} : Texts()[0].style.colors;
     };
-    const TextColors plain{.text = 0xfff0ff96u, .background = 0x96503214u};
+    const TextColors plain{.text = PackedColor{0xfff0ff96u}, .background = PackedColor{0x96503214u}};
     EXPECT_EQ(nameColors(inside, 3), plain);
     EXPECT_EQ(nameColors(Client::Ui::Point{207 + 27, 100}, 0), plain);
     m_world->Runtime().ui.chatOpen = false;
@@ -562,16 +569,16 @@ TEST_F(ChatBubbleDrawTest, ABubbleOfAShopOwnerHasItsTitleAbove)
     EXPECT_EQ(Bubbles(0).width, 114);
     EXPECT_EQ(Bubbles(0).height, 72);
     ASSERT_EQ(Texts().size(), 4u);
-    const TextColors plain{.text = 0xff00e6e6u, .background = 0x8029396cu};
+    const TextColors plain{.text = PackedColor{0xff00e6e6u}, .background = PackedColor{0x8029396cu}};
     EXPECT_EQ(Texts()[0].text, ShopHeader);
     EXPECT_EQ(Texts()[0].x, 163);
     EXPECT_EQ(Texts()[0].y, 94 - 2 * Step640);
     EXPECT_EQ(Texts()[0].style.font, FontKind::Bold);
     EXPECT_EQ(Texts()[0].style.colors, plain);
-    EXPECT_EQ(
-        Texts()[0].box.value(),
-        (Client::Render::Text::BoxShape{
-            .width = ShopHeaderWidth, .rows = Step640, .prefixColumns = ShopHeaderWidth, .prefixColor = 0xff0096fau}));
+    EXPECT_EQ(Texts()[0].box.value(), (Client::Render::Text::BoxShape{.width = ShopHeaderWidth,
+                                                                      .rows = Step640,
+                                                                      .prefixColumns = ShopHeaderWidth,
+                                                                      .prefixColor = PackedColor{0xff0096fau}}));
     EXPECT_TRUE(Texts()[0].clampY);
     EXPECT_EQ(Texts()[1].text, "Vendo cosas");
     EXPECT_EQ(Texts()[1].x, 163 + ShopHeaderWidth);
@@ -601,57 +608,57 @@ TEST_F(ChatBubbleDrawTest, TheShopTitleColorsComeFromTheSignAndTheOwner)
         bool hovered = false;
         std::uint8_t pk = 0;
         std::uint8_t relation = 0;
-        std::uint32_t text = 0;
-        std::uint32_t header = 0;
-        std::uint32_t background = 0;
+        PackedColor text{};
+        PackedColor header{};
+        PackedColor background{};
     };
     const std::vector<Case> cases{
         {.hovered = true,
          .pk = 0,
          .relation = 0,
-         .text = 0xffffe6e6u,
-         .header = 0xff29396cu,
-         .background = 0x800096fau},
+         .text = PackedColor{0xffffe6e6u},
+         .header = PackedColor{0xff29396cu},
+         .background = PackedColor{0x800096fau}},
         {.hovered = false,
          .pk = 3,
          .relation = 1,
-         .text = 0xff00e6e6u,
-         .header = 0xff0096fau,
-         .background = 0x8029396cu},
+         .text = PackedColor{0xff00e6e6u},
+         .header = PackedColor{0xff0096fau},
+         .background = PackedColor{0x8029396cu}},
         {.hovered = false,
          .pk = 4,
          .relation = 0,
-         .text = 0xff00b4e6u,
-         .header = 0xff00b4e6u,
-         .background = 0x8029396cu},
+         .text = PackedColor{0xff00b4e6u},
+         .header = PackedColor{0xff00b4e6u},
+         .background = PackedColor{0x8029396cu}},
         {.hovered = true,
          .pk = 5,
          .relation = 0,
-         .text = 0xff006ee6u,
-         .header = 0xff006ee6u,
-         .background = 0x80527ab6u},
+         .text = PackedColor{0xff006ee6u},
+         .header = PackedColor{0xff006ee6u},
+         .background = PackedColor{0x80527ab6u}},
         {.hovered = true,
          .pk = 6,
          .relation = 0,
-         .text = 0xff0014f0u,
-         .header = 0xff0014f0u,
-         .background = 0x80527ab6u},
+         .text = PackedColor{0xff0014f0u},
+         .header = PackedColor{0xff0014f0u},
+         .background = PackedColor{0x80527ab6u}},
         {.hovered = false,
          .pk = 0,
          .relation = 2,
-         .text = 0xff0014f0u,
-         .header = 0xff0014f0u,
-         .background = 0x8029396cu},
+         .text = PackedColor{0xff0014f0u},
+         .header = PackedColor{0xff0014f0u},
+         .background = PackedColor{0x8029396cu}},
         {.hovered = true,
          .pk = 4,
          .relation = 8,
-         .text = 0xff0014f0u,
-         .header = 0xff0014f0u,
-         .background = 0x80527ab6u},
+         .text = PackedColor{0xff0014f0u},
+         .header = PackedColor{0xff0014f0u},
+         .background = PackedColor{0x80527ab6u}},
     };
     for (const Case& c : cases)
     {
-        SCOPED_TRACE(c.text);
+        SCOPED_TRACE(Client::Render::BitsOf(c.text));
         shops.titles[4].hovered = c.hovered ? 1 : 0;
         owner.pk = c.pk;
         owner.byte370 = c.relation;

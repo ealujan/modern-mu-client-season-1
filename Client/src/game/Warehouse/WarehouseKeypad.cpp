@@ -7,6 +7,7 @@
 #include "Protocol/Session/Logout.h"
 #include "Protocol/Npc/NpcWindows.h"
 #include "Protocol/Outgoing.h"
+#include "Render/PackedColor.h"
 #include "Render/SpriteBatch.h"
 #include "Render/SpriteVertex.h"
 #include "Render/Text/FontSet.h"
@@ -100,7 +101,7 @@ constexpr float FrameDv = 0.625f;
 
 // 0x5e9bfd..0x5e9cb3: the two lines centered on 0x140, at y = 0x6e and 0x7a, in the bold font in 0xffffc4c4 on a
 // transparent background. The titles are 690 to 694 (0x76efa74 − 0x76bd1dc, over 300) and the prompts 695 to 697.
-constexpr Render::Text::TextColors HeadingColors{.text = 0xffffc4c4u, .background = 0};
+constexpr Render::Text::TextColors HeadingColors{.text = Render::PackedColor{0xffffc4c4u}};
 constexpr std::int32_t CenterX = 0x140;
 constexpr std::int32_t TitleTop = 0x6e;
 constexpr std::int32_t PromptTop = 0x7a;
@@ -128,7 +129,7 @@ constexpr float BarDv = 0.5625f;
 // 0x5e9d7b..0x5e9e12: the typed digits as asterisks ("*", 0x6c9cdc) after the byte at 0x78abb78, which nobody writes
 // (the .bss 0: the string starts empty), in the big bold font in 0xffc48080 on transparent, at
 // (digits − _ftol(half − 320), 0x84).
-constexpr Render::Text::TextColors TypedColors{.text = 0xffc48080u, .background = 0};
+constexpr Render::Text::TextColors TypedColors{.text = Render::PackedColor{0xffc48080u}};
 constexpr std::int32_t TypedTop = 0x84;
 
 // 0x5e9e1c..0x5e9fb8: the keys at ((i % 5) · 40 + 0xdf, (i / 5) · 38 + 0x9a), 32 × 32 with du = dv = 1: Item_box
@@ -143,8 +144,8 @@ constexpr std::uint16_t PressedKeySlot = 0x116;
 constexpr std::uint16_t EraseSlot = 0xfe;
 constexpr Render::Color HoveredKeyColor{1.0f, 1.0f, 0.8f, 1.0f};
 constexpr Render::Color KeyColor{0.85f, 0.85f, 0.65f, 1.0f};
-constexpr std::uint32_t HoveredDigitColor = 0xff00c4c4u;
-constexpr std::uint32_t DigitColor = 0xffc48080u;
+constexpr Render::PackedColor HoveredDigitColor{0xff00c4c4u};
+constexpr Render::PackedColor DigitColor{0xffc48080u};
 constexpr std::int32_t DigitLeft = 0xc;
 constexpr std::int32_t DigitTop = 6;
 // 0x5e9fbe..0x5ea042: the OK (ok 0xf1, ok2 0xf2 hovered) and cancel (cancel 0xf3, cancel2 0xf4) of 70 × 21 at
@@ -478,7 +479,7 @@ Core::Expected<void, std::string> DrawTheKeypad(Ui::GameHudContext& context)
         // wsprintfA("%d") of the signed word (movsx).
         const std::string number =
             std::format("{}", static_cast<std::int16_t>(runtime.warehouseLock.keypad[static_cast<std::size_t>(key)]));
-        hud.textColors.background = 0;
+        hud.textColors.background = Render::PackedColor{};
         DrawText(context, left + DigitLeft, top + DigitTop - (pressed ? 1 : 0), number);
     }
 

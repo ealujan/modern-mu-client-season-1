@@ -4,6 +4,7 @@
 #include "Core/PixelSize.h"
 #include "GameApi.h"
 #include "Tables/TextTable.h"
+#include "Render/PackedColor.h"
 #include "Render/SpriteBatch.h"
 #include "Render/UiImage.h"
 #include "Render/Frame/ITextDrawer.h"
@@ -58,7 +59,7 @@ struct CharacterBalloon
     // +0xa0: 0x63cc60 sets it with a live record and clears it with a dead one; 0x647050 leaves it at 0.
     bool shown = false;
     // +0xac, by the CtlCode.
-    std::uint32_t nameColor = 0;
+    Render::PackedColor nameColor{};
     // +0xb0, +0xc0 and +0xd0, as 0x5542f0 reads them (up to the first 0): the name, "(%s)" with the guild rank and
     // "%s %d" with the class and the level. The one at +0xc0 has 16 bytes: if it does not fit, it goes on into the one
     // at +0xd0 (Q-C1503).

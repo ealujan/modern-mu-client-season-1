@@ -8,6 +8,7 @@
 #include "Render/Text/IGlyphRasterizer.h"
 #include "Render/Text/TextStyle.h"
 #include "Render/TextureSlot.h"
+#include "Render/PackedColor.h"
 #include "Ui/ChatInput.h"
 #include "Ui/FriendModel.h"
 #include "Ui/FriendWindows.h"
@@ -33,6 +34,8 @@
 #include <string_view>
 #include <tuple>
 #include <vector>
+
+using Client::Render::PackedColor;
 
 // The drawing of the chat with a friend and of a letter's windows (CL9 milestone 10; 06 § HUD y ventanas, "Las cartas
 // y el chat con un amigo"): 0x493fc0 with its rows (0x45f9c0, 0x460550), the members and the invitees (0x47a810 with
@@ -72,7 +75,7 @@ using Client::Ui::PortraitCallKind;
 constexpr PixelSize Screen640{640, 480};
 constexpr TextureSlot ScrollbarSlot{0x649};
 constexpr TextureSlot ButtonSlot{Client::Ui::WindowButtonSlot};
-constexpr std::uint32_t Dim = 0xffc8dce6u;
+constexpr PackedColor Dim{0xffc8dce6u};
 constexpr std::string_view Hero = "Heroico";
 constexpr std::int32_t ChatX = 100;
 constexpr std::int32_t ChatY = 80;
@@ -420,11 +423,12 @@ TEST_F(LetterWindowsDrawTest, TheChatDrawsItsLinesItsBottomItsButtonAndItsEdit)
     // 0x460550: row 0 at y − 0x10 and row 1, 13 higher; the name at x + 8 with ": " and the text after its width (7
     // letters of 6); the system (1) in 0xff46a5d2, a member's name (3) in 0xffefdccd and their text in 0xffc8dce6, all
     // without background.
-    ExpectTexts(0, {
-                       {"se sumo alguien", 113, 213, TextColors{.text = 0xff46a5d2u, .background = 0}},
-                       {"Tordo: ", 113, 200, TextColors{.text = 0xffefdccdu, .background = 0}},
-                       {"hola che", 155, 200, TextColors{.text = Dim, .background = 0}},
-                   });
+    ExpectTexts(
+        0, {
+               {"se sumo alguien", 113, 213, TextColors{.text = PackedColor{0xff46a5d2u}, .background = PackedColor{}}},
+               {"Tordo: ", 113, 200, TextColors{.text = PackedColor{0xffefdccdu}, .background = PackedColor{}}},
+               {"hola che", 155, 200, TextColors{.text = Dim, .background = PackedColor{}}},
+           });
     EXPECT_EQ(m_dcFont, FontKind::Normal);
 }
 
@@ -487,12 +491,13 @@ TEST_F(LetterWindowsDrawTest, TheInvitesShowTheMembersTheirSeparatorsAndTheSendB
     // The send button at x + w − 0x4a, 0xe above the bottom edge.
     ExpectBox(QuadOf(19), 351.0f, 231.0f, 424.0f, 244.0f);
     // 0x461cd0: the members from x + 3, the deque's first at the bottom; without +0x130, without the location.
-    ExpectTexts(0, {
-                       {"Tordo", 273, 117, TextColors{.text = Dim, .background = 0}},
-                       {"Heroico", 273, 104, TextColors{.text = 0xff000000u, .background = 0}},
-                       {"Zorzal", 353, 117, TextColors{.text = Dim, .background = 0}},
-                       {"Calandria", 353, 104, TextColors{.text = 0xff000000u, .background = 0}},
-                   });
+    ExpectTexts(0,
+                {
+                    {"Tordo", 273, 117, TextColors{.text = Dim, .background = PackedColor{}}},
+                    {"Heroico", 273, 104, TextColors{.text = PackedColor{0xff000000u}, .background = PackedColor{}}},
+                    {"Zorzal", 353, 117, TextColors{.text = Dim, .background = PackedColor{}}},
+                    {"Calandria", 353, 104, TextColors{.text = PackedColor{0xff000000u}, .background = PackedColor{}}},
+                });
 }
 
 // With three members the rows get 0x50 narrower and the members show with the 0x50 line; without the invite list,
@@ -528,34 +533,37 @@ TEST_F(LetterWindowsDrawTest, ThreeMembersShowTheMembersWithoutTheInvites)
 TEST_F(LetterWindowsDrawTest, TheChatRowColorsGoByTheKind)
 {
     OpenAChat({{"Tordo", 1}}, {{1, "a", 7}, {1, "b", 5}, {1, "c", 4}, {1, "d", 2}, {1, "e", 0}});
-    m_colors = TextColors{.text = 0xff123456u, .background = 0xff000000u};
+    m_colors = TextColors{.text = PackedColor{0xff123456u}, .background = PackedColor{0xff000000u}};
     m_placement = 1;
 
     ASSERT_TRUE(Draw().HasValue());
 
-    ExpectTexts(0, {
-                       {"Tordo: ", 113, 213, TextColors{.text = 0xff000000u, .background = 0x32c8ffu}},
-                       {"e", 155, 213, TextColors{.text = 0xff000000u, .background = 0x32c8ffu}},
-                       {"Tordo: ", 113, 200, TextColors{.text = 0xff001effu, .background = 0}},
-                       {"d", 155, 200, TextColors{.text = 0xff001effu, .background = 0}},
-                       {"Tordo: ", 113, 187, TextColors{.text = 0xff000000u, .background = 0xffc800u}},
-                       {"c", 155, 187, TextColors{.text = 0xff000000u, .background = 0xffc800u}},
-                       {"Tordo: ", 113, 174, TextColors{.text = 0xff000000u, .background = 0x96ff00u}},
-                       {"b", 155, 174, TextColors{.text = 0xff000000u, .background = 0x96ff00u}},
-                   });
+    ExpectTexts(
+        0,
+        {
+            {"Tordo: ", 113, 213, TextColors{.text = PackedColor{0xff000000u}, .background = PackedColor{0x32c8ffu}}},
+            {"e", 155, 213, TextColors{.text = PackedColor{0xff000000u}, .background = PackedColor{0x32c8ffu}}},
+            {"Tordo: ", 113, 200, TextColors{.text = PackedColor{0xff001effu}, .background = PackedColor{}}},
+            {"d", 155, 200, TextColors{.text = PackedColor{0xff001effu}, .background = PackedColor{}}},
+            {"Tordo: ", 113, 187, TextColors{.text = PackedColor{0xff000000u}, .background = PackedColor{0xffc800u}}},
+            {"c", 155, 187, TextColors{.text = PackedColor{0xff000000u}, .background = PackedColor{0xffc800u}}},
+            {"Tordo: ", 113, 174, TextColors{.text = PackedColor{0xff000000u}, .background = PackedColor{0x96ff00u}}},
+            {"b", 155, 174, TextColors{.text = PackedColor{0xff000000u}, .background = PackedColor{0x96ff00u}}},
+        });
 
     // The 7 first (the last row): its colors are whatever there are.
     m_sprites.Begin(Screen640);
     m_text.texts.clear();
-    m_colors = TextColors{.text = 0xff123456u, .background = 0xff000000u};
+    m_colors = TextColors{.text = PackedColor{0xff123456u}, .background = PackedColor{0xff000000u}};
     // Only the first that arrived, which is the second deque's last.
     std::deque<Client::Ui::ChatLine>& wrapped = Chat().chat.wrappedRows;
     wrapped.erase(wrapped.begin(), wrapped.end() - 1);
     Chat().chat.lines.fixedCountValue = 1;
     ASSERT_TRUE(Draw().HasValue());
     ExpectTexts(0, {
-                       {"Tordo: ", 113, 213, TextColors{.text = 0xff123456u, .background = 0xff000000u}},
-                       {"a", 155, 213, TextColors{.text = 0xff123456u, .background = 0}},
+                       {"Tordo: ", 113, 213,
+                        TextColors{.text = PackedColor{0xff123456u}, .background = PackedColor{0xff000000u}}},
+                       {"a", 155, 213, TextColors{.text = PackedColor{0xff123456u}, .background = PackedColor{}}},
                    });
 }
 
@@ -568,8 +576,8 @@ TEST_F(LetterWindowsDrawTest, TheNameWidthIsIn640)
     ASSERT_TRUE(Draw().HasValue());
 
     ExpectTexts(0, {
-                       {"Tordo: ", 113, 213, TextColors{.text = 0xffefdccdu, .background = 0}},
-                       {"hola", 113 + 33, 213, TextColors{.text = Dim, .background = 0}},
+                       {"Tordo: ", 113, 213, TextColors{.text = PackedColor{0xffefdccdu}, .background = PackedColor{}}},
+                       {"hola", 113 + 33, 213, TextColors{.text = Dim, .background = PackedColor{}}},
                    });
 }
 
@@ -613,11 +621,12 @@ TEST_F(LetterWindowsDrawTest, ALongChatLineIsWrappedWithTheIndentOfTheName)
     EXPECT_EQ(part.lines.fixedCountValue, 2);
 
     ASSERT_TRUE(Draw().HasValue());
-    ExpectTexts(0, {
-                       {std::string(Said.substr(29)), 113, 213, TextColors{.text = Dim, .background = 0}},
-                       {"Tordo: ", 113, 200, TextColors{.text = 0xffefdccdu, .background = 0}},
-                       {std::string(Said.substr(0, 29)), 155, 200, TextColors{.text = Dim, .background = 0}},
-                   });
+    ExpectTexts(0,
+                {
+                    {std::string(Said.substr(29)), 113, 213, TextColors{.text = Dim, .background = PackedColor{}}},
+                    {"Tordo: ", 113, 200, TextColors{.text = PackedColor{0xffefdccdu}, .background = PackedColor{}}},
+                    {std::string(Said.substr(0, 29)), 155, 200, TextColors{.text = Dim, .background = PackedColor{}}},
+                });
 }
 
 // At 800 × 600 (rx = 1.25) the indent is ftol(35 / 1.25) = 28 and 0x459c70 measures in 640: the first takes 38
@@ -760,7 +769,7 @@ TEST_F(LetterWindowsDrawTest, TheReadWindowDrawsItsBodyItsBarsAndItsButtonsUntil
     ExpectBox(QuadOf(15), 250.0f, 241.0f, 290.0f, 255.0f);
 
     // 0x465710 (= 0x461c70): (3 − row) · 13 − 120 − 10 + 237.
-    const TextColors dim{.text = Dim, .background = 0};
+    const TextColors dim{.text = Dim, .background = PackedColor{}};
     ExpectTexts(0, {
                        {"linea tres", 115, 146, dim},
                        {"linea dos", 115, 133, dim},
@@ -860,7 +869,7 @@ TEST_F(LetterWindowsDrawTest, TheWriteWindowDrawsItsBarsItsLabelsItsEditsAndItsB
     ASSERT_EQ(write.base.width, 370);
     ASSERT_EQ(write.base.height, 216);
     ASSERT_EQ(letter.buttons.size(), 4u);
-    m_colors = TextColors{.text = 0xff123456u, .background = 0x00abcdefu};
+    m_colors = TextColors{.text = PackedColor{0xff123456u}, .background = PackedColor{0x00abcdefu}};
 
     const auto drawn = Draw();
     ASSERT_FALSE(drawn.HasValue());
@@ -902,7 +911,7 @@ TEST_F(LetterWindowsDrawTest, TheWriteWindowDrawsItsBarsItsLabelsItsEditsAndItsB
     ExpectBox(QuadOf(12), 406.0f, 275.0f, 456.0f, 289.0f);
 
     // 0x467060 with mode 3: the box is the 1000's (12 letters), and the 1005 starts 8 letters before its column 0.
-    const TextColors labels{.text = Dim, .background = 0x00abcdefu};
+    const TextColors labels{.text = Dim, .background = PackedColor{0x00abcdefu}};
     ExpectTexts(0, {
                        {"Destinatario", 108, 104, labels},
                        {"Tema", 108, 119, labels},
@@ -989,7 +998,8 @@ TEST_F(LetterWindowsDrawTest, TheWriteWindowEditsShowTheirTextAndTheFocusedCaret
     ASSERT_NE(caret, m_text.texts.end());
     EXPECT_EQ(caret->x, letter.subject.base.x + 3 + 13);
     EXPECT_EQ(caret->firstColumn, 13);
-    EXPECT_EQ(caret->style.colors, (TextColors{.text = letter.subject.backgroundColor, .background = 0xffc8c8c8u}));
+    EXPECT_EQ(caret->style.colors,
+              (TextColors{.text = letter.subject.backgroundColor, .background = PackedColor{0xffc8c8c8u}}));
 }
 
 // Dragged and resizing, 0x498480 places the buttons, the EDITs and the portrait again (the 8), but does not measure
@@ -1073,7 +1083,7 @@ TEST_F(LetterWindowsDrawTest, TheWindowListDrawsTheChatsWithTheirBandsAndTheirMa
 
     // strtok(",") of the title: "t994" and the friends from back to front (0x460e70 adds them at the front: the first
     // one in, Zorzal); what follows the 994, at x + 2 and 3 lower.
-    const TextColors black{.text = 0xff000000u, .background = 0};
+    const TextColors black{.text = PackedColor{0xff000000u}, .background = PackedColor{}};
     ExpectTexts(0, {{"Tordo", 584, 421, black}, {"Zorzal", 584, 404, black}});
     EXPECT_EQ(m_text.texts.size(), 2u);
 }
@@ -1093,7 +1103,7 @@ TEST_F(LetterWindowsDrawTest, TheWindowListShowsTheClosedChatsAndTheEmptyOnes)
 
     ASSERT_TRUE(Client::Ui::DrawTheWindowList(m_manager, Context(), OldWindowDrawView{.texts = &m_texts}).HasValue());
 
-    const TextColors faded{.text = 0x7fc8dce6u, .background = 0};
+    const TextColors faded{.text = PackedColor{0x7fc8dce6u}, .background = PackedColor{}};
     ExpectTexts(0, {{"Tordo", 584, 421, faded}, {"t995", 584, 404, faded}});
     // The background and the border with the blink's alpha.
     EXPECT_EQ(VertexOf(0, 1).color, *Client::Ui::OldWindowPalette(15, 0.5f));

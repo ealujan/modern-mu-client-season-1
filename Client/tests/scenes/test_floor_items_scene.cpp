@@ -18,6 +18,7 @@
 #include "Render/SpriteVertex.h"
 #include "Render/Text/FontSet.h"
 #include "Render/Text/TextStyle.h"
+#include "Render/PackedColor.h"
 #include "Kernel/ActorState.h"
 #include "Actors/Drawing/CharacterDrawing.h"
 #include "Items/FloorItemActions.h"
@@ -74,6 +75,8 @@
 #include <string_view>
 #include <utility>
 #include <vector>
+
+using Client::Render::PackedColor;
 
 // The floor items (CL9 milestone 5; 06 § Los ítems del piso): the incoming 20, 21, 22, 23 and 2C, picking up
 // (0x5650c0, the space bar), the picking search (0x59e2e0), the room in the grid (0x5c9d20) and the name (0x5ba790).
@@ -825,10 +828,10 @@ TEST_F(FloorItemNameTest, TheZenGoesWithItsValueAtTheMouse)
     EXPECT_EQ(Last().x, 300 - 9 * 6 / 2);
     EXPECT_EQ(Last().y, 200 - 15);
     EXPECT_EQ(Last().style.font, Client::Render::Text::FontKind::Normal);
-    EXPECT_EQ(Last().style.colors.text, 0xffffffffu);
-    EXPECT_EQ(Last().style.colors.background, 0xff000000u);
+    EXPECT_EQ(Last().style.colors.text, PackedColor{0xffffffffu});
+    EXPECT_EQ(Last().style.colors.background, PackedColor{0xff000000u});
     ExpectColor(LastColor(), 1.0f, 0.8f, 0.1f);
-    EXPECT_EQ(m_hud.textColors.text, 0xffc8e6ffu);
+    EXPECT_EQ(m_hud.textColors.text, PackedColor{0xffc8e6ffu});
 }
 
 // 0x5bb7bc: the jewels in bold and gold; with Alt, at the item's projection.

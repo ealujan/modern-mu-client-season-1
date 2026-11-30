@@ -27,6 +27,7 @@
 #include "Render/TextureSlot.h"
 #include "Tables/GameData.h"
 #include "Render/Frame/SceneCanvas.h"
+#include "Render/PackedColor.h"
 #include "Scenes/SceneContext.h"
 #include "Kernel/SceneId.h"
 #include "FrontEnd/SceneWorlds.h"
@@ -69,6 +70,8 @@
 #include <string_view>
 #include <utility>
 #include <vector>
+
+using Client::Render::PackedColor;
 
 // Client::Scenes::LoginScene: scene 2 without the session asking for a window. It enters like 0x6349a0 (its
 // textures, the windows' and the ConnectServer) and draws like 0x6350b0. With a synthetic Data\, the fake texture
@@ -140,7 +143,7 @@ constexpr std::string_view VersionPlaced = "prueba 9.8.7 fin";
 
 // The style of the three texts: font DAT_05763554, the text in white (DAT_006c8e5c) and the background at 0x80000000
 // (DAT_006c8e64).
-constexpr TextStyle LoginTextStyle{FontKind::Normal, TextColors{0xffffffff, 0x80000000}};
+constexpr TextStyle LoginTextStyle{FontKind::Normal, TextColors{PackedColor{0xffffffff}, PackedColor{0x80000000}}};
 
 // The colors of 0x6350b0: the backgrounds' white, glColor3f(0.25, 0.1, 0.1) of the sand and glColor3f(0.8, 0.7, 0.6)
 // of the texts.

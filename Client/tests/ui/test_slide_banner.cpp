@@ -6,6 +6,7 @@
 #include "Render/SpriteBatch.h"
 #include "Render/Text/FontSet.h"
 #include "Render/Text/TextStyle.h"
+#include "Render/PackedColor.h"
 #include "support/RecordingTextDrawer.h"
 
 #include <gtest/gtest.h>
@@ -16,6 +17,8 @@
 #include <optional>
 #include <string>
 #include <vector>
+
+using Client::Render::PackedColor;
 
 // The Slide.bmd banner (CL8 milestone 3): the queues of [0x5763528] (0x46b720, 0x46abf0, 0x46add0, 0x46a9c0), the
 // pick of 0x46b680 and the drawing (0x46b090, 0x46a540, 0x46a850, 0x46a910). The texts are invented; the
@@ -90,9 +93,9 @@ TEST_F(SlideBannerTest, TheQueuesStartEmptyAtTheBottom)
 // and 5) enters with key 0; the others, at the second plus each repetition's gap.
 TEST_F(SlideBannerTest, KindsChooseTheQueueAndTheKey)
 {
-    Client::Ui::QueueTheSlide(m_banner, 3, 4, "tres veces", 1, 2.0f, 0xff0000ffu);
-    Client::Ui::QueueTheSlide(m_banner, 1, 0, "de una", 2, 0.0f, 0xff00ff00u);
-    Client::Ui::QueueTheSlide(m_banner, 1, 0, "grueso", 3, 0.0f, 0xff00ff00u);
+    Client::Ui::QueueTheSlide(m_banner, 3, 4, "tres veces", 1, 2.0f, PackedColor{0xff0000ffu});
+    Client::Ui::QueueTheSlide(m_banner, 1, 0, "de una", 2, 0.0f, PackedColor{0xff00ff00u});
+    Client::Ui::QueueTheSlide(m_banner, 1, 0, "grueso", 3, 0.0f, PackedColor{0xff00ff00u});
 
     ASSERT_EQ(m_banner.normal.entries.size(), 4U);
     auto entry = m_banner.normal.entries.begin();
@@ -111,10 +114,10 @@ TEST_F(SlideBannerTest, KindsChooseTheQueueAndTheKey)
 // 0x46b72f..0x46b749: without text, with more than 30 repetitions or with a kind outside 0..5, nothing.
 TEST_F(SlideBannerTest, OutOfRangeRequestsQueueNothing)
 {
-    Client::Ui::QueueTheSlide(m_banner, 1, 0, "", 1, 0.0f, 0);
-    Client::Ui::QueueTheSlide(m_banner, 31, 0, "texto", 1, 0.0f, 0);
-    Client::Ui::QueueTheSlide(m_banner, 1, 0, "texto", 6, 0.0f, 0);
-    Client::Ui::QueueTheSlide(m_banner, 0, 0, "texto", 1, 0.0f, 0);
+    Client::Ui::QueueTheSlide(m_banner, 1, 0, "", 1, 0.0f, PackedColor{});
+    Client::Ui::QueueTheSlide(m_banner, 31, 0, "texto", 1, 0.0f, PackedColor{});
+    Client::Ui::QueueTheSlide(m_banner, 1, 0, "texto", 6, 0.0f, PackedColor{});
+    Client::Ui::QueueTheSlide(m_banner, 0, 0, "texto", 1, 0.0f, PackedColor{});
 
     EXPECT_TRUE(m_banner.normal.entries.empty());
     EXPECT_TRUE(m_banner.bold.entries.empty());
@@ -124,12 +127,12 @@ TEST_F(SlideBannerTest, OutOfRangeRequestsQueueNothing)
 // and the color; while it passes, it takes no other.
 TEST_F(SlideBannerTest, AnIdleQueueTakesItsFirstEntry)
 {
-    Client::Ui::QueueTheSlide(m_banner, 2, 0, "pasa", 1, 3.0f, 0xff112233u);
+    Client::Ui::QueueTheSlide(m_banner, 2, 0, "pasa", 1, 3.0f, PackedColor{0xff112233u});
 
     ASSERT_TRUE(Step(100));
 
     EXPECT_EQ(m_banner.normal.text, std::string(SpacesAt640, ' ') + "pasa");
-    EXPECT_EQ(m_banner.normal.color, 0xff112233u);
+    EXPECT_EQ(m_banner.normal.color, PackedColor{0xff112233u});
     EXPECT_EQ(m_banner.normal.maxSpeed, 3.0f);
     EXPECT_EQ(m_banner.normal.entries.size(), 1U);
     // 0x46a510: with text and the chunk at 0 it is not free.
@@ -140,7 +143,7 @@ TEST_F(SlideBannerTest, AnIdleQueueTakesItsFirstEntry)
 // 0x46ada0: the seconds go up one per step with more than 1000 ms since the last; the entry waits for its second.
 TEST_F(SlideBannerTest, AnEntryWaitsForItsSecond)
 {
-    Client::Ui::QueueTheSlide(m_banner, 2, 2, "espera", 1, 0.0f, 0);
+    Client::Ui::QueueTheSlide(m_banner, 2, 2, "espera", 1, 0.0f, PackedColor{});
     ASSERT_TRUE(Step(100));
     m_banner.normal.text.clear();
 
@@ -157,7 +160,7 @@ TEST_F(SlideBannerTest, AnEntryWaitsForItsSecond)
 // 0x46ae07: a kind −1 entry with more than 60 seconds leaves without being added.
 TEST_F(SlideBannerTest, AnOldExpiringEntryIsDropped)
 {
-    Client::Ui::QueueTheSlide(m_banner, 1, 0, "vieja", 0, 4.0f, 0);
+    Client::Ui::QueueTheSlide(m_banner, 1, 0, "vieja", 0, 4.0f, PackedColor{});
     m_banner.normal.seconds = 71;
 
     ASSERT_TRUE(Step(0));
@@ -170,7 +173,7 @@ TEST_F(SlideBannerTest, AnOldExpiringEntryIsDropped)
 // 0x46a9c0: what does not fit in 0x400 bytes waits.
 TEST_F(SlideBannerTest, ATextThatDoesNotFitWaits)
 {
-    Client::Ui::QueueTheSlide(m_banner, 1, 0, std::string(1024 - SpacesAt640, 'x'), 2, 0.0f, 0);
+    Client::Ui::QueueTheSlide(m_banner, 1, 0, std::string(1024 - SpacesAt640, 'x'), 2, 0.0f, PackedColor{});
 
     ASSERT_TRUE(Step(0));
 
@@ -181,7 +184,7 @@ TEST_F(SlideBannerTest, ATextThatDoesNotFitWaits)
 // The bold one goes first (0x46b7b0); without a measure, the one that has to add stops.
 TEST_F(SlideBannerTest, WithoutAMeasureAddingIsCut)
 {
-    Client::Ui::QueueTheSlide(m_banner, 1, 0, "texto", 5, 0.0f, 0);
+    Client::Ui::QueueTheSlide(m_banner, 1, 0, "texto", 5, 0.0f, PackedColor{});
 
     EXPECT_FALSE(
         Client::Ui::StepTheSlides(m_banner, SlideStepContext{.measure = nullptr, .dcFont = m_dcFont}).HasValue());
@@ -221,7 +224,7 @@ TEST_F(SlideBannerTest, PickingDrawsOneRandomFromTheLevelGroup)
 // (0x46a910). The height of "Z" raises the y once.
 TEST_F(SlideBannerTest, DrawingFadesInAndScrolls)
 {
-    Client::Ui::QueueTheSlide(m_banner, 1, 0, "hola", 2, 2.0f, 0xff112233u);
+    Client::Ui::QueueTheSlide(m_banner, 1, 0, "hola", 2, 2.0f, PackedColor{0xff112233u});
     ASSERT_TRUE(Step(0));
 
     ASSERT_TRUE(Draw());
@@ -234,8 +237,8 @@ TEST_F(SlideBannerTest, DrawingFadesInAndScrolls)
     EXPECT_EQ(m_text.texts[0].x, 0);
     EXPECT_EQ(m_text.texts[0].style.font, FontKind::Normal);
     // (max(30 − 25, 0) + 50) · 0xff / 255 = 55.
-    EXPECT_EQ(m_colors.text, 0x37112233u);
-    EXPECT_EQ(m_colors.background, 0U);
+    EXPECT_EQ(m_colors.text, PackedColor{0x37112233u});
+    EXPECT_EQ(m_colors.background, PackedColor{});
     EXPECT_EQ(m_banner.normal.velocity, 1.0f);
     EXPECT_EQ(m_banner.normal.scroll, -1.0f);
     EXPECT_EQ(m_banner.drawn, 1);
@@ -252,7 +255,7 @@ TEST_F(SlideBannerTest, DrawingFadesInAndScrolls)
 // 0x46a850: with the scroll past the chunk, it drops it and adds its width.
 TEST_F(SlideBannerTest, ThePassedChunkIsDropped)
 {
-    Client::Ui::QueueTheSlide(m_banner, 1, 0, "hola", 2, 2.0f, 0xffffffffu);
+    Client::Ui::QueueTheSlide(m_banner, 1, 0, "hola", 2, 2.0f, PackedColor{0xffffffffu});
     ASSERT_TRUE(Step(0));
     ASSERT_TRUE(Draw());
     m_banner.normal.scroll = -25.0f;
@@ -266,7 +269,7 @@ TEST_F(SlideBannerTest, ThePassedChunkIsDropped)
 // 0x46a910: with the mouse over the band it slows by 1.
 TEST_F(SlideBannerTest, TheMouseOverTheBandSlowsIt)
 {
-    Client::Ui::QueueTheSlide(m_banner, 1, 0, "hola", 2, 2.0f, 0xffffffffu);
+    Client::Ui::QueueTheSlide(m_banner, 1, 0, "hola", 2, 2.0f, PackedColor{0xffffffffu});
     ASSERT_TRUE(Step(0));
     ASSERT_TRUE(Draw());
     ASSERT_TRUE(Draw());
@@ -284,12 +287,12 @@ TEST_F(SlideBannerTest, TheMouseOverTheBandSlowsIt)
 // to reach 0.
 TEST_F(SlideBannerTest, TheBoldQueueWaitsForTheNormalToFade)
 {
-    Client::Ui::QueueTheSlide(m_banner, 1, 0, "normal", 2, 2.0f, 0xffffffffu);
+    Client::Ui::QueueTheSlide(m_banner, 1, 0, "normal", 2, 2.0f, PackedColor{0xffffffffu});
     ASSERT_TRUE(Step(0));
     ASSERT_TRUE(Draw());
     ASSERT_TRUE(Draw());
     ASSERT_EQ(m_banner.normal.alpha, 60);
-    Client::Ui::QueueTheSlide(m_banner, 1, 0, "grueso", 5, 2.0f, 0xffffffffu);
+    Client::Ui::QueueTheSlide(m_banner, 1, 0, "grueso", 5, 2.0f, PackedColor{0xffffffffu});
     ASSERT_TRUE(Step(0));
     ASSERT_FALSE(m_banner.bold.text.empty());
 
@@ -306,7 +309,7 @@ TEST_F(SlideBannerTest, TheBoldQueueWaitsForTheNormalToFade)
 // 0x46a540: with 0x6c7a8c off it neither draws nor touches anything.
 TEST_F(SlideBannerTest, SlidesOffDrawNothing)
 {
-    Client::Ui::QueueTheSlide(m_banner, 1, 0, "hola", 2, 2.0f, 0xffffffffu);
+    Client::Ui::QueueTheSlide(m_banner, 1, 0, "hola", 2, 2.0f, PackedColor{0xffffffffu});
     ASSERT_TRUE(Step(0));
 
     ASSERT_TRUE(Draw(false));
@@ -325,7 +328,7 @@ TEST_F(SlideBannerTest, DroppingMoreThanIsLeftIsCut)
     normal.chunkBytes = 3;
     normal.chunkWidth = 0;
     normal.scroll = -1.0f;
-    Client::Ui::QueueTheSlide(m_banner, 1, 0, "grueso", 5, 2.0f, 0xffffffffu);
+    Client::Ui::QueueTheSlide(m_banner, 1, 0, "grueso", 5, 2.0f, PackedColor{0xffffffffu});
     ASSERT_TRUE(Step(0));
 
     EXPECT_FALSE(Draw());

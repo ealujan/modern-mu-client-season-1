@@ -1,6 +1,7 @@
 #include "Ui/FriendWindows.h"
 
 #include "Core/Expected.h"
+#include "Render/PackedColor.h"
 #include "Render/Text/IGlyphRasterizer.h"
 #include "Render/Text/TextLayout.h"
 #include "Ui/ChatInput.h"
@@ -1002,7 +1003,7 @@ OldWindow MakeTheAddFriendBox(OldWindowManager& manager, const OldWindowRequest&
     edit.filter = Ui::AddNameFilter;
     // 0x4a3645 and 0x4a365e: the normal font (+0x34 with 0x5763554) and the background at 0 (+0x44(0, 0, 0, 0)):
     // transparent.
-    edit.backgroundColor = 0;
+    edit.backgroundColor = Render::PackedColor{};
     edit.base.placeMode = 0;
     edit.base.placeX = Ui::EditX;
     edit.base.placeY = Ui::EditY;

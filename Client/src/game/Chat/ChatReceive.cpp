@@ -7,6 +7,7 @@
 #include "Protocol/Player/OptionData.h"
 #include "Models/LogicalAccess.h"
 #include "Render/Text/IGlyphRasterizer.h"
+#include "Render/PackedColor.h"
 #include "Kernel/ActorState.h"
 #include "Chat/ChatBubbles.h"
 #include "Chat/GameMessages.h"
@@ -275,7 +276,7 @@ Core::Expected<void, std::string> ApplyNotice(const Protocol::Chat::Notice& noti
         return {};
     const auto speed = static_cast<float>(static_cast<double>(notice.speed) * static_cast<double>(SlideSpeedStep));
     Ui::QueueTheSlide(runtime.hud.slides, notice.byte4, notice.word6, text, notice.type - FirstSlideNotice, speed,
-                      notice.color);
+                      Render::PackedColor{notice.color});
     return {};
 }
 

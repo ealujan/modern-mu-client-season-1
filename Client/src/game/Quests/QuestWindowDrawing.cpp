@@ -4,6 +4,7 @@
 #include "Tables/QuestTable.h"
 #include "Math/X87.h"
 #include "Render/OriginalQuad.h"
+#include "Render/PackedColor.h"
 #include "Render/SpriteBatch.h"
 #include "Render/SpriteVertex.h"
 #include "Render/Text/FontSet.h"
@@ -70,16 +71,19 @@ constexpr std::string_view QuestKey = "T";
 constexpr std::string_view QuestTitle = "Quest";
 
 // 0x6c8e5c and 0x6c8e64.
-constexpr std::uint32_t BodyText = 0xffd2e6ffu;
-constexpr std::uint32_t AnswerText = Ui::KitColors::PaleGold;
-constexpr std::uint32_t HoveredAnswerText = Ui::KitColors::Red;
-constexpr std::uint32_t MissingItemText = 0xff1e1effu;
-constexpr std::uint32_t QuestNameText = 0xffffdcc8u;
-constexpr std::uint32_t NpcNameText = 0xfff0ff96u;
-constexpr TextColors ZenColors{.text = 0xff96dcffu, .background = 0xff282828u};
-constexpr TextColors TabTitleColors{.text = 0xffe6e6e6u, .background = 0xff141414u};
-constexpr TextColors HelpColors{.text = 0xffffffffu, .background = 0xff000000u};
-constexpr TextColors AfterHelpColors{.text = 0xffffffffu, .background = 0};
+constexpr Render::PackedColor BodyText{0xffd2e6ffu};
+constexpr Render::PackedColor AnswerText = Ui::KitColors::PaleGold;
+constexpr Render::PackedColor HoveredAnswerText = Ui::KitColors::Red;
+constexpr Render::PackedColor MissingItemText{0xff1e1effu};
+constexpr Render::PackedColor QuestNameText{0xffffdcc8u};
+constexpr Render::PackedColor NpcNameText{0xfff0ff96u};
+constexpr TextColors ZenColors{.text = Render::PackedColor{0xff96dcffu},
+                               .background = Render::PackedColor{0xff282828u}};
+constexpr TextColors TabTitleColors{.text = Render::PackedColor{0xffe6e6e6u},
+                                    .background = Render::PackedColor{0xff141414u}};
+constexpr TextColors HelpColors{.text = Render::PackedColor{0xffffffffu},
+                                .background = Render::PackedColor{0xff000000u}};
+constexpr TextColors AfterHelpColors{.text = Render::PackedColor{0xffffffffu}};
 
 // Interface\ (0x61ae60): the window background, the line, the finish button, the zen background, the tabs and the two
 // quest buttons of the character window.
@@ -223,7 +227,7 @@ Core::Expected<bool, std::string> DrawTheAskedItems(Ui::GameHudContext& context,
     {
         y = NamedItemsTop;
         Ui::WindowDrawing::SelectFont(context, FontKind::Bold);
-        context.hud.textColors.background = 0;
+        context.hud.textColors.background = Render::PackedColor{};
     }
     const auto read = RecordOf(quest, quest.current, "0x41b88e");
     if (!read.HasValue())
@@ -279,7 +283,7 @@ void DrawTheQuestText(Ui::GameHudContext& context, bool withAnswers)
     const QuestState& quest = runtime.quest;
     const Ui::DialogBoxState& box = runtime.dialogBox;
     Render::SpriteBatch& sprites = context.sprites;
-    context.hud.textColors = TextColors{.text = BodyText, .background = 0};
+    context.hud.textColors = TextColors{.text = BodyText};
     sprites.SetBlend(BlendMode::Alpha);
     const std::int32_t left = quest.x + TextCenter;
     std::int32_t top =
@@ -324,7 +328,7 @@ Core::Expected<void, std::string> DrawTheQuestDialog(Ui::GameHudContext& context
     sprites.SetColor(White);
     sprites.SetBlend(BlendMode::Alpha);
     DrawTheWindowBackWithTheLine(sprites, x, y);
-    hud.textColors = TextColors{.text = BodyText, .background = 0};
+    hud.textColors = TextColors{.text = BodyText};
     if (quest.currentState == QuestInProgress)
     {
         const auto left = static_cast<float>(x);
@@ -386,7 +390,7 @@ Core::Expected<void, std::string> DrawTheQuestDialog(Ui::GameHudContext& context
         Ui::WindowDrawing::DrawTheCloseHelp(context, x, y, help.Value());
     }
     Ui::WindowDrawing::SelectFont(context, FontKind::Normal);
-    hud.textColors = TextColors{.text = NpcNameText, .background = 0};
+    hud.textColors = TextColors{.text = NpcNameText};
     // 0x41bde0..0x41be04: the hero's whole class (+0x1d4), without the & 7.
     const std::uint8_t heroClass = context.world.Hero().characterClass;
     const bool special = (heroClass == 4 || heroClass == 3) && runtime.byte6eeda8 != 0;
@@ -430,7 +434,7 @@ Core::Expected<void, std::string> DrawTheFirstTab(Ui::GameHudContext& context)
                                  Tables::NameOf(*reached.Value()), QuestNameBox);
     DrawTheQuestText(context, false);
     Ui::WindowDrawing::SelectFont(context, FontKind::BigBold);
-    hud.textColors = TextColors{.text = AnswerText, .background = 0};
+    hud.textColors = TextColors{.text = AnswerText};
     std::size_t state = 0;
     switch (quest.currentState)
     {
@@ -477,7 +481,7 @@ Core::Expected<void, std::string> DrawTheThirdTab(Ui::GameHudContext& context)
     Kernel::HudState& hud = context.hud;
     if (auto title = DrawTheTabTitle(context, ThirdTabTitleText, "0x41c502"); !title.HasValue())
         return title;
-    hud.textColors = TextColors{.text = AnswerText, .background = 0};
+    hud.textColors = TextColors{.text = AnswerText};
     const std::array<std::size_t, 5> indices{ThirdTabHeaderText, ThirdTabTitleText, FirstTabText, ThirdTabFirstLineText,
                                              ThirdTabSecondLineText};
     std::array<std::string_view, 5> texts{};
@@ -517,7 +521,7 @@ Core::Expected<void, std::string> DrawTheQuestList(Ui::GameHudContext& context)
     sprites.SetColor(White);
     sprites.SetBlend(BlendMode::Alpha);
     DrawTheWindowBackWithTheLine(sprites, x, y);
-    hud.textColors = TextColors{.text = BodyText, .background = 0};
+    hud.textColors = TextColors{.text = BodyText};
     Ui::WindowDrawing::SelectFont(context, FontKind::Normal);
     // 0x41c670..0x41c7af: the line at y + 250 (0x6b8920) and the list's frame, in absolute y.
     Quad(sprites, LineSlot, static_cast<float>(x), F32(static_cast<double>(y) + 250.0), 190.0f, 10.0f, 0.0f, 0.0f,
@@ -531,10 +535,10 @@ Core::Expected<void, std::string> DrawTheQuestList(Ui::GameHudContext& context)
     // 0x41c7b4..0x41c8d1: the three tabs, 49 wide every 51 from x + 20.
     const float tabsLeft = F32(static_cast<double>(x) + 20.0);
     Ui::WindowDrawing::SelectFont(context, FontKind::Normal);
-    hud.textColors.background = 0;
+    hud.textColors.background = Render::PackedColor{};
     for (std::int32_t tab = 0; tab < 3; ++tab)
     {
-        hud.textColors.text = 0xffffffffu;
+        hud.textColors.text = Render::PackedColor{0xffffffffu};
         float height = 14.0f;
         float top = 237.0f;
         if (tab == static_cast<std::int32_t>(quest.tab))

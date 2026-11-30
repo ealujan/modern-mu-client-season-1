@@ -6,6 +6,7 @@
 #include "Models/LogicalAccess.h"
 #include "Math/RoundedMath.h"
 #include "Render/OriginalQuad.h"
+#include "Render/PackedColor.h"
 #include "Render/SpriteBatch.h"
 #include "Render/SpriteVertex.h"
 #include "Render/Text/FontSet.h"
@@ -86,15 +87,15 @@ constexpr std::size_t LettersText = 1907;
 
 // The colors of 0x6c8e5c (the text) and 0x6c8e64 (the background).
 // (−(word != 0) & 0x97d685) − 0x984021: orange with something added, light blue with nothing.
-constexpr std::uint32_t AddedStatColor = Ui::KitColors::Cornflower;
-constexpr std::uint32_t BaseStatColor = Ui::KitColors::PaleGold;
-constexpr std::uint32_t NameBackground = Ui::KitColors::NearBlack;
-constexpr std::uint32_t LineBackground = Ui::KitColors::HalfBlack;
-constexpr std::uint32_t LevelColor = Ui::KitColors::Platinum;
-constexpr std::uint32_t LineColor = Ui::KitColors::White;
-constexpr std::uint32_t PointsLineColor = Ui::KitColors::Cornflower;
-constexpr std::uint32_t LevelUpBackground = 0xffc86e1eu;
-constexpr std::uint32_t LevelUpColor = Ui::KitColors::Black;
+constexpr Render::PackedColor AddedStatColor = Ui::KitColors::Cornflower;
+constexpr Render::PackedColor BaseStatColor = Ui::KitColors::PaleGold;
+constexpr Render::PackedColor NameBackground = Ui::KitColors::NearBlack;
+constexpr Render::PackedColor LineBackground = Ui::KitColors::HalfBlack;
+constexpr Render::PackedColor LevelColor = Ui::KitColors::Platinum;
+constexpr Render::PackedColor LineColor = Ui::KitColors::White;
+constexpr Render::PackedColor PointsLineColor = Ui::KitColors::Cornflower;
+constexpr Render::PackedColor LevelUpBackground{0xffc86e1eu};
+constexpr Render::PackedColor LevelUpColor = Ui::KitColors::Black;
 
 // The hero's +0x78 bits that add to attack and defense (*inferred*: a buff).
 constexpr std::uint32_t AgilityBonusFlag = 0x400;
@@ -155,7 +156,7 @@ void SelectFont(Ui::GameHudContext& context, FontKind font)
     context.hud.dcFont = font;
 }
 
-void SetColors(Ui::GameHudContext& context, std::uint32_t text, std::uint32_t background)
+void SetColors(Ui::GameHudContext& context, Render::PackedColor text, Render::PackedColor background)
 {
     context.hud.textColors = Render::Text::TextColors{.text = text, .background = background};
 }
@@ -193,7 +194,7 @@ void DrawFromLeft(Ui::GameHudContext& context, int x, int y, std::string_view te
     context.text.DrawColumns(x, y, text, CurrentStyle(context), width < measured ? measured - width : 0, width);
 }
 
-std::uint32_t StatColor(std::uint16_t added)
+Render::PackedColor StatColor(std::uint16_t added)
 {
     return added != 0 ? AddedStatColor : BaseStatColor;
 }
@@ -334,7 +335,7 @@ Core::Expected<void, std::string> DrawTheLevel(Window& window)
         const auto access = OwnAccess(context);
         text = Sprintf(levelFormat.Value(), static_cast<std::uint32_t>(own.level));
     }
-    SetColors(context, LevelColor, 0);
+    SetColors(context, LevelColor, Render::PackedColor{});
     DrawCentered(context, x + 0xe, y + 0x3c, text, Ui::WindowDrawing::BoxWidth(context, 82));
     SelectFont(context, FontKind::Normal);
     {
@@ -393,7 +394,7 @@ Core::Expected<bool, std::string> DrawTheStrength(Window& window)
         context.hud.textColors.text = StatColor(own.word2a);
         text = Sprintf(strengthFormat.Value(), StatPlus(own.strength, own.word2a));
     }
-    context.hud.textColors.background = 0;
+    context.hud.textColors.background = Render::PackedColor{};
     DrawCentered(context, x + 0xe, y + 0x78, text, Ui::WindowDrawing::BoxWidth(context, 70));
     SelectFont(context, FontKind::Normal);
     {
@@ -504,7 +505,7 @@ Core::Expected<void, std::string> DrawTheAgility(Window& window, bool fullSet)
         context.hud.textColors.text = StatColor(own.word2c);
         text = Sprintf(agilityFormat.Value(), StatPlus(own.agility, own.word2c));
     }
-    context.hud.textColors.background = 0;
+    context.hud.textColors.background = Render::PackedColor{};
     DrawCentered(context, x + 0xe, y + 0xb4, text, Ui::WindowDrawing::BoxWidth(context, 70));
     SelectFont(context, FontKind::Normal);
     // Access 11, with both lines inside.
@@ -625,7 +626,7 @@ Core::Expected<void, std::string> DrawTheVitality(Window& window)
     const auto access = OwnAccess(context);
     context.hud.textColors.text = StatColor(own.word2e);
     std::string text = Sprintf(vitalityFormat.Value(), StatPlus(own.vitality, own.word2e));
-    context.hud.textColors.background = 0;
+    context.hud.textColors.background = Render::PackedColor{};
     DrawCentered(context, x + 0xe, y + 0xf0, text, Ui::WindowDrawing::BoxWidth(context, 70));
     SelectFont(context, FontKind::Normal);
     text = Sprintf(lifeFormat.Value(), static_cast<std::uint32_t>(own.life), static_cast<std::uint32_t>(own.maxLife));
@@ -635,7 +636,7 @@ Core::Expected<void, std::string> DrawTheVitality(Window& window)
     const std::uint32_t energy = StatPlus(own.energy, own.word30);
     context.hud.textColors.text = StatColor(own.word30);
     text = Sprintf(energyFormat.Value(), energy);
-    context.hud.textColors.background = 0;
+    context.hud.textColors.background = Render::PackedColor{};
     DrawCentered(context, x + 0xe, y + 300, text, Ui::WindowDrawing::BoxWidth(context, 70));
     SelectFont(context, FontKind::Normal);
     text = Sprintf(manaFormat.Value(), static_cast<std::uint32_t>(own.mana), static_cast<std::uint32_t>(own.maxMana));
@@ -718,7 +719,7 @@ Core::Expected<void, std::string> DrawTheCommand(Window& window)
     if (!format.HasValue())
         return Core::Unexpected(format.Error());
     SelectFont(context, FontKind::Bold);
-    context.hud.textColors.background = 0;
+    context.hud.textColors.background = Render::PackedColor{};
     std::uint32_t command = 0;
     {
         const auto access = OwnAccess(context);
@@ -740,35 +741,35 @@ Core::Expected<void, std::string> DrawTheCloseButton(Ui::GameHudContext& context
     if (!MouseInSquare(context, left, top, 24.0f))
         return {};
     SelectFont(context, FontKind::Normal);
-    SetColors(context, 0xffffffffu, 0xff000000u);
+    SetColors(context, Render::PackedColor{0xffffffffu}, Render::PackedColor{0xff000000u});
     auto help = TextOf(context, CloseHelpText, "0x5f757b");
     if (!help.HasValue())
         return Core::Unexpected(help.Error());
     // 0x554340 leaves the text white over a transparent background.
     Ui::DrawHelp(context.sprites, context.text, Truncate(left), Truncate(top) - 13, help.Value());
-    SetColors(context, 0xffffffffu, 0);
+    SetColors(context, Render::PackedColor{0xffffffffu}, Render::PackedColor{});
     return {};
 }
 } // namespace
 
-std::uint32_t PkNameColor(std::uint8_t pk)
+Render::PackedColor PkNameColor(std::uint8_t pk)
 {
     switch (pk)
     {
     case 0:
-        return 0xfff0ff96u;
+        return Render::PackedColor{0xfff0ff96u};
     case 1:
-        return 0xffff7864u;
+        return Render::PackedColor{0xffff7864u};
     case 2:
-        return 0xffffb48cu;
+        return Render::PackedColor{0xffffb48cu};
     case 3:
-        return 0xffffdcc8u;
+        return Render::PackedColor{0xffffdcc8u};
     case 4:
-        return 0xff3c96ffu;
+        return Render::PackedColor{0xff3c96ffu};
     case 5:
-        return 0xff1e50ffu;
+        return Render::PackedColor{0xff1e50ffu};
     default:
-        return 0xff0000ffu;
+        return Render::PackedColor{0xff0000ffu};
     }
 }
 

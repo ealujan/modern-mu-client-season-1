@@ -7,6 +7,7 @@
 #include "Render/SpriteBatch.h"
 #include "Render/SpriteVertex.h"
 #include "Render/Text/FontSet.h"
+#include "Render/PackedColor.h"
 #include "Kernel/ActorState.h"
 #include "Ui/GameHudContext.h"
 #include "Social/SocialState.h"
@@ -28,6 +29,8 @@
 #include <string>
 #include <string_view>
 #include <vector>
+
+using Client::Render::PackedColor;
 
 // Social/GameSocialDrawing (CL9 milestone 7, phase 2): the duel scoreboard (0x5a6cc0) and the request box (0x5f37f0),
 // against their ASM, in Lorencia (0) and in Devias (2). The names and texts are made up.
@@ -195,8 +198,9 @@ TEST_P(GameSocialDrawingTest, TheScoreDrawsTheBandTheNamesAndThePoints)
     const std::vector<std::string> expected{"Tejon", "Tejon", "vs", "Brezal", "Brezal", "3", "12"};
     const std::vector<int> xs{241 - 15, 240 - 15, 320 - 6, 401 - 18, 400 - 18, 240 - 3, 400 - 6};
     const std::vector<int> ys{0x1f, 0x1e, 0x1e, 0x1f, 0x1e, 0x30, 0x30};
-    const std::vector<std::uint32_t> colors{0xff000000u, 0xffff9600u, 0xff0096ffu, 0xff000000u,
-                                            0xff1919ffu, 0xffff9600u, 0xff1919ffu};
+    const std::vector<PackedColor> colors{PackedColor{0xff000000u}, PackedColor{0xffff9600u}, PackedColor{0xff0096ffu},
+                                          PackedColor{0xff000000u}, PackedColor{0xff1919ffu}, PackedColor{0xffff9600u},
+                                          PackedColor{0xff1919ffu}};
     for (std::size_t at = 0; at < texts.size(); ++at)
     {
         SCOPED_TRACE(at);
@@ -204,12 +208,12 @@ TEST_P(GameSocialDrawingTest, TheScoreDrawsTheBandTheNamesAndThePoints)
         EXPECT_EQ(texts[at].x, xs[at]);
         EXPECT_EQ(texts[at].y, ys[at]);
         EXPECT_EQ(texts[at].style.colors.text, colors[at]);
-        EXPECT_EQ(texts[at].style.colors.background, 0u);
+        EXPECT_EQ(texts[at].style.colors.background, PackedColor{});
         EXPECT_EQ(texts[at].style.font,
                   at < 5 ? Client::Render::Text::FontKind::BigBold : Client::Render::Text::FontKind::Normal);
     }
     EXPECT_EQ(Runtime().hud.dcFont, Client::Render::Text::FontKind::Normal);
-    EXPECT_EQ(Runtime().hud.textColors.text, 0xff1919ffu);
+    EXPECT_EQ(Runtime().hud.textColors.text, PackedColor{0xff1919ffu});
     EXPECT_EQ(m_sprites.Blend(), BlendMode::Opaque);
     EXPECT_EQ(Draws(m_random), 0);
 }
@@ -251,12 +255,12 @@ TEST_P(GameSocialDrawingTest, TheRequestDrawsTheBoxTheImageAndTheButtons)
     ASSERT_EQ(texts.size(), 6u);
     EXPECT_EQ(texts[0].text, "[Brezal]");
     EXPECT_EQ(texts[0].y, 0x8d);
-    EXPECT_EQ(texts[1].style.colors.text, 0xff18cfffu);
+    EXPECT_EQ(texts[1].style.colors.text, PackedColor{0xff18cfffu});
     EXPECT_EQ(texts[1].style.font, Client::Render::Text::FontKind::BigBold);
     EXPECT_EQ(texts[2].text, "quiere un duelo");
     EXPECT_EQ(texts[3].text, "acepta o no");
     EXPECT_EQ(texts[3].y, 0xc9);
-    EXPECT_EQ(texts[4].style.colors.text, 0xffdcdcdcu);
+    EXPECT_EQ(texts[4].style.colors.text, PackedColor{0xffdcdcdcu});
     EXPECT_EQ(texts[5].y, 0xc8);
     EXPECT_EQ(texts[5].style.font, Client::Render::Text::FontKind::Bold);
     EXPECT_EQ(Runtime().hud.dcFont, Client::Render::Text::FontKind::Bold);

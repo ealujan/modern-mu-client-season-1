@@ -4,6 +4,7 @@
 #include "Tables/TextTable.h"
 #include "Input/InputState.h"
 #include "Input/Key.h"
+#include "Render/PackedColor.h"
 #include "Render/SpriteBatch.h"
 #include "Render/SpriteVertex.h"
 #include "Render/Text/FontSet.h"
@@ -78,16 +79,16 @@ constexpr std::array<std::size_t, 2> SliderTexts{389, 1840};
 constexpr std::size_t CloseText = 388;
 // 0x644860 with the font of DAT_05763560, white on 0.
 constexpr Render::Text::TextStyle TextLook{Render::Text::FontKind::OtherFace12,
-                                           Render::Text::TextColors{0xffffffff, 0}};
+                                           Render::Text::TextColors{.text = Render::PackedColor{0xffffffff}}};
 // The button's label, with the colors of 0x644378 (those of the Esc window).
-constexpr Ui::ButtonColors CloseColors{.normal = 0xffe2e2e2,
-                                       .pressed = 0xffe2e2e2,
-                                       .hover = 0xffffffff,
-                                       .checkedNormal = 0xffe2e2e2,
-                                       .checkedPressed = 0xffe2e2e2,
-                                       .checkedHover = 0xffffffff,
-                                       .disabled = 0,
-                                       .checkedDisabled = 0};
+constexpr Ui::ButtonColors CloseColors{.normal = Render::PackedColor{0xffe2e2e2},
+                                       .pressed = Render::PackedColor{0xffe2e2e2},
+                                       .hover = Render::PackedColor{0xffffffff},
+                                       .checkedNormal = Render::PackedColor{0xffe2e2e2},
+                                       .checkedPressed = Render::PackedColor{0xffe2e2e2},
+                                       .checkedHover = Render::PackedColor{0xffffffff},
+                                       .disabled = Render::PackedColor{},
+                                       .checkedDisabled = Render::PackedColor{}};
 // The base of 0x669c70 with slot −1: black with alpha 0x80.
 constexpr float BaseAlpha = 128.0f / 255.0f;
 

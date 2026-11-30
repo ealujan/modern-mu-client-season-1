@@ -21,6 +21,7 @@
 #include "Render/TextureEnvMode.h"
 #include "Render/Frame/SceneCanvas.h"
 #include "Render/Frame/SceneText.h"
+#include "Render/PackedColor.h"
 #include "support/FakeGlyphRasterizer.h"
 #include "support/GlDrawTest.h"
 #include "support/RecordingSink.h"
@@ -34,6 +35,8 @@
 #include <string>
 #include <utility>
 #include <vector>
+
+using Client::Render::PackedColor;
 
 namespace
 {
@@ -67,7 +70,7 @@ constexpr TextureSlot WhiteSlot{0x1};
 constexpr auto Side = static_cast<float>(FramebufferSide);
 constexpr auto Half = Side / 2.0f;
 
-constexpr TextStyle WhiteText{FontKind::Normal, TextColors{0xffffffff, 0x00000000}};
+constexpr TextStyle WhiteText{FontKind::Normal, TextColors{PackedColor{0xffffffff}, PackedColor{}}};
 
 // A pixel quad without flags: [left, right) × [bottom, top) with y up.
 OriginalQuad PixelQuad(float left, float bottom, float right, float top)

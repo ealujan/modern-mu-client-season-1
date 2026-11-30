@@ -7,6 +7,7 @@
 #include "Render/SpriteBatch.h"
 #include "Render/SpriteVertex.h"
 #include "Render/Text/FontSet.h"
+#include "Render/PackedColor.h"
 #include "Kernel/ActorState.h"
 #include "Hud/GameHud.h"
 #include "Tooltips/GameTooltips.h"
@@ -27,6 +28,8 @@
 #include <optional>
 #include <string>
 #include <vector>
+
+using Client::Render::PackedColor;
 
 // The overlay helps (CL8 milestone 6; 06 § HUD y ventanas, "Las ayudas de F1"): modes 1, 2 and 3 of 0x5b0550, which
 // draw with the tooltip box (0x5af090, Tooltips::DrawTheTooltipBox). The text measures like the fake rasterizer: 6
@@ -204,8 +207,8 @@ TEST_F(GameHelpsTest, TheFirstHelpDrawsItsBox)
     EXPECT_EQ(texts[0].columns, 146);
     EXPECT_EQ(texts[0].y, 8);
     EXPECT_EQ(texts[0].style.font, Client::Render::Text::FontKind::Bold);
-    EXPECT_EQ(texts[0].style.colors.text, 0xffffffffu);
-    EXPECT_EQ(texts[0].style.colors.background, 0u);
+    EXPECT_EQ(texts[0].style.colors.text, PackedColor{0xffffffffu});
+    EXPECT_EQ(texts[0].style.colors.background, PackedColor{});
     EXPECT_EQ(texts[1].text, "linea 121");
     EXPECT_EQ(texts[1].x, 1);
     EXPECT_EQ(texts[1].firstColumn, -(146 - 54) / 2);

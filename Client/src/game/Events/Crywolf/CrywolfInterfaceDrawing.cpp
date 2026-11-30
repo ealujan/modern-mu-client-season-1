@@ -4,6 +4,7 @@
 #include "Math/X87.h"
 #include "Protocol/Events/Events.h"
 #include "Render/OriginalQuad.h"
+#include "Render/PackedColor.h"
 #include "Render/SpriteBatch.h"
 #include "Render/SpriteVertex.h"
 #include "Render/Text/FontSet.h"
@@ -47,9 +48,9 @@ constexpr std::size_t TextBuffer = 300;
 // 0x4366de..0x436708: the results frame.
 constexpr std::uint16_t RankingBoard = 0x6e2;
 // 0x436734, 0x4367ed and 0x436a32: the titles in 0xff1594ff, the rows in white and the notice in 0xffff00ff, over 0.
-constexpr std::uint32_t TitleColor = 0xff1594ffu;
-constexpr std::uint32_t WhiteText = Ui::KitColors::White;
-constexpr std::uint32_t NoticeColor = 0xffff00ffu;
+constexpr Render::PackedColor TitleColor{0xff1594ffu};
+constexpr Render::PackedColor WhiteText = Ui::KitColors::White;
+constexpr Render::PackedColor NoticeColor{0xffff00ffu};
 // 0x436723..0x4367db: "%s" (0x6c7084) with 680, 681, 1973 and 1977 centered at y 0xa0.
 struct Header
 {
@@ -224,9 +225,9 @@ constexpr double LightUv = static_cast<double>(0.88f);    // 0x6b8afc
 
 // 0x430180: with font 0x5763558, glColor3f(1, 1, 1), background 0xaa000000 and 0x63b0e3(10000), the four lines of
 // 1957 + 4 · tip at (0xbe, 0x3f + 13 · row), the first in 0xffffc864 and the others in 0xffff9664.
-constexpr std::uint32_t TipBackground = 0xaa000000u;
-constexpr std::uint32_t TipTitleColor = 0xffffc864u;
-constexpr std::uint32_t TipColor = Ui::KitColors::Cornflower;
+constexpr Render::PackedColor TipBackground{0xaa000000u};
+constexpr Render::PackedColor TipTitleColor{0xffffc864u};
+constexpr Render::PackedColor TipColor = Ui::KitColors::Cornflower;
 constexpr std::uint32_t TipPeriod = 10000;
 constexpr std::int32_t TipCount = 4;
 constexpr std::int64_t FirstTipText = 1957;
@@ -320,7 +321,7 @@ Result DrawTheResults(Ui::GameHudContext& context, Kernel::CrywolfInterface& ui)
     sprites.Quad(QuadOf(RankingBoard, 200.0f, 110.0f, 252.0f, 240.0f, 0.984375f, 0.630859375f));
     Kernel::HudState& hud = context.hud;
     hud.dcFont = FontKind::Normal;
-    hud.textColors = Render::Text::TextColors{.text = TitleColor, .background = 0};
+    hud.textColors = Render::Text::TextColors{.text = TitleColor};
     for (const Header& header : Headers)
     {
         auto text = TextInBuffer(context, header.text, "0x436744");
@@ -328,7 +329,7 @@ Result DrawTheResults(Ui::GameHudContext& context, Kernel::CrywolfInterface& ui)
             return Core::Unexpected(std::move(text).Error());
         DrawCentered(context, header.x, HeaderTop, text.Value());
     }
-    hud.textColors = Render::Text::TextColors{.text = WhiteText, .background = 0};
+    hud.textColors = Render::Text::TextColors{.text = WhiteText};
     int y = FirstRow;
     for (std::size_t place = 0; place < ui.rankingNames.size(); ++place, y += RowStep)
     {
@@ -361,7 +362,7 @@ Result DrawTheResults(Ui::GameHudContext& context, Kernel::CrywolfInterface& ui)
             return Core::Unexpected(std::move(scoreText).Error());
         DrawCentered(context, ScoreColumn, y, scoreText.Value());
     }
-    hud.textColors = Render::Text::TextColors{.text = NoticeColor, .background = 0};
+    hud.textColors = Render::Text::TextColors{.text = NoticeColor};
     const bool won = ui.message == 1;
     struct Line
     {
@@ -591,7 +592,7 @@ Result DrawTheState(Ui::GameHudContext& context, Kernel::CrywolfInterface& ui, s
     sprites.SetColor(StateColor);
     Kernel::HudState& hud = context.hud;
     hud.dcFont = FontKind::Normal;
-    hud.textColors = Render::Text::TextColors{.text = TitleColor, .background = 0};
+    hud.textColors = Render::Text::TextColors{.text = TitleColor};
     auto countFormat = TextOf(context, CountText, "0x4372ba");
     if (!countFormat.HasValue())
         return Core::Unexpected(std::move(countFormat).Error());
@@ -665,7 +666,7 @@ Core::Expected<void, std::string> DrawTheCrywolfContract(Ui::GameHudContext& con
     if (!InTheCrywolfDefense(runtime))
         return {};
     // 0x436264..0x43626e: before looking at the window.
-    context.hud.textColors = Render::Text::TextColors{.text = TitleColor, .background = 0};
+    context.hud.textColors = Render::Text::TextColors{.text = TitleColor};
     Kernel::CrywolfInterface& ui = context.crywolfInterface != nullptr ? *context.crywolfInterface : runtime.crywolf.ui;
     if (ui.byte723a44 != QuestionWindow && ui.byte723a44 != NoticeWindow)
         return {};

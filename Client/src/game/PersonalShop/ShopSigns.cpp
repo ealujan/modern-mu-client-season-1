@@ -3,6 +3,7 @@
 #include "Core/Expected.h"
 #include "Core/PixelSize.h"
 #include "Tables/TextTable.h"
+#include "Render/PackedColor.h"
 #include "Render/SpriteBatch.h"
 #include "Render/Text/FontSet.h"
 #include "Render/Text/IGlyphRasterizer.h"
@@ -76,8 +77,8 @@ constexpr std::uint8_t PkSix = 6;
 constexpr std::uint8_t RelationTwo = 2;
 constexpr std::uint8_t RelationEight = 8;
 // 0x452c0d: the title's lines, in white on this background.
-constexpr std::uint32_t LineText = Ui::KitColors::White;
-constexpr std::uint32_t LineBackground = 0xc829396cu;
+constexpr Render::PackedColor LineText = Ui::KitColors::White;
+constexpr Render::PackedColor LineBackground{0xc829396cu};
 
 std::int32_t Wrapped(std::uint32_t value)
 {
@@ -140,9 +141,10 @@ void DrawTheRow(ShopSignDrawContext& context, Ui::Point at, std::int32_t width, 
                 const Render::Text::TextStyle& style, Core::PixelSize screen)
 {
     const Ui::Point row = ShopSignRowAt(at, width, rows, screen);
-    context.text.DrawBoxed(row.x, row.y, text, style,
-                           Render::Text::BoxShape{.width = width, .rows = rows, .prefixColumns = 0, .prefixColor = 0},
-                           false);
+    context.text.DrawBoxed(
+        row.x, row.y, text, style,
+        Render::Text::BoxShape{.width = width, .rows = rows, .prefixColumns = 0, .prefixColor = Render::PackedColor{}},
+        false);
     context.dcFont = style.font;
 }
 
@@ -331,9 +333,9 @@ Ui::Point ShopSignRowAt(Ui::Point at, std::int32_t width, std::int32_t rows, Cor
 ShopSignColors ShopSignColorsOf(std::uint8_t pk, bool hovered)
 {
     // 0x452a2f..0x452a8a: neg, sbb, and, add with +0x60.
-    const std::uint32_t background = hovered ? 0x800096fau : 0x8029396cu;
-    ShopSignColors colors{.name = hovered ? 0xffffe6e6u : 0xff00e6e6u,
-                          .header = hovered ? 0xff29396cu : 0xff0096fau,
+    const Render::PackedColor background{hovered ? 0x800096fau : 0x8029396cu};
+    ShopSignColors colors{.name = Render::PackedColor{hovered ? 0xffffe6e6u : 0xff00e6e6u},
+                          .header = Render::PackedColor{hovered ? 0xff29396cu : 0xff0096fau},
                           .background = background};
     std::uint32_t text = 0;
     switch (pk)
@@ -351,7 +353,9 @@ ShopSignColors ShopSignColorsOf(std::uint8_t pk, bool hovered)
         return colors;
     }
     // 0x452a9b..0x452b02: both texts in the same color and the background of the three cases.
-    return ShopSignColors{.name = text, .header = text, .background = hovered ? 0x80527ab6u : 0x8029396cu};
+    return ShopSignColors{.name = Render::PackedColor{text},
+                          .header = Render::PackedColor{text},
+                          .background = Render::PackedColor{hovered ? 0x80527ab6u : 0x8029396cu}};
 }
 
 ShopSignColors ShopBubbleColorsOf(const Kernel::ActorState& owner, bool hovered)

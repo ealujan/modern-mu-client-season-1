@@ -3,6 +3,7 @@
 #include "Core/PixelSize.h"
 #include "Math/X87.h"
 #include "Render/OriginalQuad.h"
+#include "Render/PackedColor.h"
 #include "Render/SpriteBatch.h"
 #include "Render/SpriteVertex.h"
 #include "Render/Text/FontSet.h"
@@ -46,7 +47,8 @@ constexpr float CloseSize = 24.0f;
 constexpr float CloseUv = 0.75f;
 constexpr std::int32_t HelpAbove = 0xd;
 // 0x6c8e5c and 0x6c8e64 of the close button's help (0x5f1296, 0x40a861).
-constexpr Render::Text::TextColors CloseHelpColors{.text = 0xffffffffu, .background = 0xff000000u};
+constexpr Render::Text::TextColors CloseHelpColors{.text = Render::PackedColor{0xffffffffu},
+                                                   .background = Render::PackedColor{0xff000000u}};
 // 0x5f0cd6..0x5f0cef: the title box's width, 120 · W / 640 unsigned.
 constexpr std::uint32_t TitleBoxDesignWidth = 120;
 constexpr std::uint32_t DesignWidth = 640;
@@ -243,7 +245,7 @@ void DrawTheCloseHelp(Ui::GameHudContext& context, std::int32_t x, std::int32_t 
                  Truncate(static_cast<double>(top)) - HelpAbove, help);
     // 0x554340 selects the normal font, which stays in the DC, and leaves the text white on a transparent background.
     SelectFont(context, Render::Text::FontKind::Normal);
-    context.hud.textColors = Render::Text::TextColors{.text = 0xffffffffu, .background = 0};
+    context.hud.textColors = Render::Text::TextColors{.text = Render::PackedColor{0xffffffffu}};
 }
 
 void SetWarningColor(Render::SpriteBatch& sprites, const Kernel::ItemState& item)

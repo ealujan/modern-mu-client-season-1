@@ -1,3 +1,4 @@
+#include "Render/PackedColor.h"
 #include "Render/SpriteVertex.h"
 #include "CastleSiege/CastleWindowDrawing.h"
 
@@ -170,7 +171,7 @@ Core::Expected<void, std::string> NpcDetails(Ui::GameHudContext& context, Castle
         if (auto button = Button(context, buttons[3], x + 115, Top + 316, 0x772ea44, recovery == 3 ? 6 : 0);
             !button.HasValue())
             return button;
-    context.hud.textColors = {.text = 0xffffffffu, .background = 0};
+    context.hud.textColors = {.text = Render::PackedColor{0xffffffffu}};
     context.sprites.SetBlend(Render::BlendMode::Alpha);
     if (auto line = Formatted(context, x, Top + 188, 0x772f5fc, life, maximum); !line.HasValue())
         return line;
@@ -239,7 +240,7 @@ void TaxArrow(Ui::GameHudContext& context, CastleSiege::CastleData& data, std::u
 Core::Expected<void, std::string> Taxes(Ui::GameHudContext& context, CastleSiege::CastleSeniorWindow& window,
                                         CastleSiege::CastleData& data, std::int32_t x)
 {
-    context.hud.textColors = {.text = 0xffffffffu, .background = 0};
+    context.hud.textColors = {.text = Render::PackedColor{0xffffffffu}};
     context.sprites.SetBlend(Render::BlendMode::Alpha);
     Ui::WindowDrawing::SelectFont(context, Render::Text::FontKind::Bold);
     if (auto title = Text(context, x + 30, Top + 7, 0x773040c); !title.HasValue())
@@ -277,13 +278,13 @@ Core::Expected<void, std::string> Taxes(Ui::GameHudContext& context, CastleSiege
         return button;
     context.sprites.SetBlend(Render::BlendMode::Alpha); // 0x66875f/0x66893b, after each button.
     Ui::WindowDrawing::SelectFont(context, Render::Text::FontKind::Bold);
-    context.hud.textColors.text = 0xff947bbbu;
+    context.hud.textColors.text = Render::PackedColor{0xff947bbbu};
     for (std::int32_t i = 0; i < 6; ++i)
         if (auto line = Text(context, x + 15, Top + 136 + 12 * i, 0x7730b14 + static_cast<std::uint32_t>(i) * 300, 160);
             !line.HasValue())
             return line;
     Ui::WindowDrawing::Quad(context.sprites, 0x117, static_cast<float>(x), Top + 216, 190, 10, 0.7421875f, 0.625f);
-    context.hud.textColors.text = 0xffffffffu;
+    context.hud.textColors.text = Render::PackedColor{0xffffffffu};
     const auto money = data.U64(CastleSiege::CastleMoneyAt);
     if (auto line = Formatted(context, x, Top + 236, 0x773121c, static_cast<std::uint32_t>(money),
                               static_cast<std::uint32_t>(money >> 32u));
@@ -295,7 +296,7 @@ Core::Expected<void, std::string> Taxes(Ui::GameHudContext& context, CastleSiege
         return button;
     context.sprites.SetBlend(Render::BlendMode::Alpha); // 0x66875f/0x66893b, after each button.
     Ui::WindowDrawing::SelectFont(context, Render::Text::FontKind::Bold);
-    context.hud.textColors.text = 0xff947bbbu;
+    context.hud.textColors.text = Render::PackedColor{0xff947bbbu};
     for (std::int32_t i = 0; i < 3; ++i)
         if (auto line = Text(context, x + 15, Top + 282 + 12 * i, 0x7731348 + static_cast<std::uint32_t>(i) * 300, 160);
             !line.HasValue())
@@ -307,7 +308,7 @@ Core::Expected<void, std::string> Craft(Ui::GameHudContext& context, CastleSiege
                                         std::int32_t x)
 {
     Ui::WindowDrawing::SelectFont(context, Render::Text::FontKind::Bold);
-    context.hud.textColors = {.text = 0xff947bbbu, .background = 0};
+    context.hud.textColors = {.text = Render::PackedColor{0xff947bbbu}};
     if (!Ui::HeroCanCraftAtTheCastle(context.world))
         return Text(context, x, Top + 7, 0x7735614);
     for (std::int32_t i = 0; i < 3; ++i)

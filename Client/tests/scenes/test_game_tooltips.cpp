@@ -9,6 +9,7 @@
 #include "Render/SpriteVertex.h"
 #include "Render/Text/FontSet.h"
 #include "Render/Text/TextStyle.h"
+#include "Render/PackedColor.h"
 #include "Kernel/ActorState.h"
 #include "Ui/GameHudContext.h"
 #include "Player/ItemSetState.h"
@@ -30,6 +31,8 @@
 #include <string>
 #include <string_view>
 #include <vector>
+
+using Client::Render::PackedColor;
 
 // The tooltips (0x5f7bc0), their box (0x5af090), the set window (0x40e850) and a set's label (0x40eca0), CL8
 // milestone 5, with invented texts and sets and the fake text of RecordingTextDrawer (6 columns per letter, 13 high) at
@@ -248,8 +251,8 @@ TEST(GameTooltipsTest, TheBoxMeasuresFramesAndCentersEachLine)
     EXPECT_EQ(texts[1].firstColumn, -1);
     EXPECT_EQ(texts[1].columns, 20);
     EXPECT_EQ(texts[1].style.font, Client::Render::Text::FontKind::Normal);
-    EXPECT_EQ(texts[1].style.colors.text, 0xffffffffu);
-    EXPECT_EQ(texts[1].style.colors.background, 0u);
+    EXPECT_EQ(texts[1].style.colors.text, PackedColor{0xffffffffu});
+    EXPECT_EQ(texts[1].style.colors.background, PackedColor{});
     const std::vector<Color> colors = TextColorsOf(tested.sprites);
     ASSERT_EQ(colors.size(), 2u);
     ExpectColor(colors[0], 1.0f, 0.8f, 0.1f);
@@ -271,9 +274,9 @@ TEST(GameTooltipsTest, AnEmptyLineEndsTheBoxAndSomeColorsCarryABackground)
     ASSERT_TRUE(Client::Tooltips::DrawTheTooltipBox(context, 0, 0, 5, 0, 2, 0).HasValue());
     const auto& texts = tested.text.texts;
     ASSERT_EQ(texts.size(), 2u);
-    EXPECT_EQ(texts[0].style.colors.text, 0xff00ff00u);
-    EXPECT_EQ(texts[0].style.colors.background, 0xffc83c3cu);
-    EXPECT_EQ(texts[1].style.colors.background, 0xff0000a0u);
+    EXPECT_EQ(texts[0].style.colors.text, PackedColor{0xff00ff00u});
+    EXPECT_EQ(texts[0].style.colors.background, PackedColor{0xffc83c3cu});
+    EXPECT_EQ(texts[1].style.colors.background, PackedColor{0xff0000a0u});
     // Without a frame, no untextured quad; against the left edge, the box starts at 0 and the text at 1. The background
     // fills the box's 26 columns, also those beside the text (P-C145).
     EXPECT_TRUE(ColorQuadsOf(tested.sprites).empty());
@@ -304,12 +307,12 @@ TEST(GameTooltipsTest, TheModeThreePutsEachLineAgainstTheRightEdge)
     EXPECT_EQ(texts[0].y, 50);
     EXPECT_EQ(texts[0].firstColumn, 6 - 20);
     EXPECT_EQ(texts[0].columns, 20);
-    EXPECT_EQ(texts[0].style.colors.background, 0u);
+    EXPECT_EQ(texts[0].style.colors.background, PackedColor{});
     EXPECT_EQ(texts[1].x, 90);
     EXPECT_EQ(texts[1].y, 64);
     EXPECT_EQ(texts[1].firstColumn, 18 - 20);
     EXPECT_EQ(texts[1].columns, 20);
-    EXPECT_EQ(texts[1].style.colors.background, 0xffa00000u);
+    EXPECT_EQ(texts[1].style.colors.background, PackedColor{0xffa00000u});
     EXPECT_TRUE(ColorQuadsOf(tested.sprites).empty());
     const std::vector<Color> colors = TextColorsOf(tested.sprites);
     ASSERT_EQ(colors.size(), 2u);
@@ -340,7 +343,7 @@ TEST(GameTooltipsTest, TheModeOnePutsEachLineAgainstTheLeftEdge)
     EXPECT_EQ(texts[1].y, 64);
     EXPECT_EQ(texts[1].firstColumn, 0);
     EXPECT_EQ(texts[1].columns, 20);
-    EXPECT_EQ(texts[1].style.colors.background, 0xffa00000u);
+    EXPECT_EQ(texts[1].style.colors.background, PackedColor{0xffa00000u});
     const std::vector<Quad> quads = ColorQuadsOf(tested.sprites);
     ASSERT_EQ(quads.size(), 5u);
     ExpectQuad(quads[4], 89.0f, 50.0f, 22.0f, quads[4].bottom - 50.0f);
@@ -369,7 +372,7 @@ TEST(GameTooltipsTest, TheTextBoxIsInPixelsAtAnotherResolution)
         EXPECT_EQ(texts[0].y, 100) << mode;
         EXPECT_EQ(texts[0].firstColumn, mode == 2 ? -1 : -2) << mode;
         EXPECT_EQ(texts[0].columns, 20) << mode;
-        EXPECT_EQ(texts[0].style.colors.background, 0xffc83c3cu) << mode;
+        EXPECT_EQ(texts[0].style.colors.background, PackedColor{0xffc83c3cu}) << mode;
     }
 }
 

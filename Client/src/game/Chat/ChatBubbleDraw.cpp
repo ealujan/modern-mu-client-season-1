@@ -3,6 +3,7 @@
 #include "Actors/ActorName.h"
 #include "Core/Expected.h"
 #include "Core/PixelSize.h"
+#include "Render/PackedColor.h"
 #include "Render/SpriteBatch.h"
 #include "Render/SpriteVertex.h"
 #include "Render/Text/FontSet.h"
@@ -61,21 +62,22 @@ constexpr int LargestFontStep = 0x20;
 // 0x55635x: the DIB's columns, five boxes of 256 (0x6c7a84).
 constexpr std::int32_t DibColumns = 5 * 256;
 // 0x556600..0x556650: by +0x64.
-constexpr std::array<std::uint32_t, 6> NameColors{0xfff0ff96u, 0xffff7864u, 0xffffb48cu,
-                                                  0xffffdcc8u, 0xff3c96ffu, 0xff1e50ffu};
-constexpr std::uint32_t OtherNameColor = Ui::KitColors::Red;
+constexpr std::array<Render::PackedColor, 6> NameColors{
+    Render::PackedColor{0xfff0ff96u}, Render::PackedColor{0xffff7864u}, Render::PackedColor{0xffffb48cu},
+    Render::PackedColor{0xffffdcc8u}, Render::PackedColor{0xff3c96ffu}, Render::PackedColor{0xff1e50ffu}};
+constexpr Render::PackedColor OtherNameColor = Ui::KitColors::Red;
 // 0x55666a and 0x556674
-constexpr std::uint32_t OwnBackground = 0x9600643cu;
-constexpr std::uint32_t OwnPrefix = 0xff00ffc8u;
+constexpr Render::PackedColor OwnBackground{0x9600643cu};
+constexpr Render::PackedColor OwnPrefix{0xff00ffc8u};
 // 0x556690: the same guild passes the 1 to 0x513270 and to 0x5132a0.
 constexpr std::uint8_t SameGuildRelation = 1;
 // 0x5569ec..0x556a1f: the lines' background by +0x65.
-constexpr std::uint32_t NoGuildBackground = 0x96321e0au;
-constexpr std::uint32_t GuildBackground = 0x9600321eu;
-constexpr std::uint32_t OtherGuildBackground = 0x96000032u;
+constexpr Render::PackedColor NoGuildBackground{0x96321e0au};
+constexpr Render::PackedColor GuildBackground{0x9600321eu};
+constexpr Render::PackedColor OtherGuildBackground{0x96000032u};
 constexpr std::uint8_t GuildByteOne = 1;
-constexpr std::uint32_t LineColor = Ui::KitColors::Pearl;
-constexpr std::uint32_t FadingLineColor = 0x80c8dce6u;
+constexpr Render::PackedColor LineColor = Ui::KitColors::Pearl;
+constexpr Render::PackedColor FadingLineColor{0x80c8dce6u};
 constexpr std::int32_t FadingSteps = 10;
 // 0x5567d1..0x5567e1: under the mouse, the text and the background swap 3 of every 6 draws of the area.
 constexpr std::int32_t BlinkCycle = 6;
@@ -122,23 +124,23 @@ bool Alive(const ChatBubble& bubble)
 }
 
 // 0x513270: the prefix color (the guild and the post) by the owner's +0x370.
-std::uint32_t PrefixColorOf(std::uint8_t relation)
+Render::PackedColor PrefixColorOf(std::uint8_t relation)
 {
     if (relation == 0)
-        return 0xffffe6e6u;
+        return Render::PackedColor{0xffffe6e6u};
     if (relation == 2 || relation == 8)
-        return 0xff001effu;
-    return 0xff00ffc8u;
+        return Render::PackedColor{0xff001effu};
+    return Render::PackedColor{0xff00ffc8u};
 }
 
 // 0x5132a0
-std::uint32_t BackgroundOf(std::uint8_t relation)
+Render::PackedColor BackgroundOf(std::uint8_t relation)
 {
     if (relation == 0)
-        return 0x96321e0au;
+        return Render::PackedColor{0x96321e0au};
     if (relation == 2 || relation == 8)
-        return 0x96000000u;
-    return 0x96503214u;
+        return Render::PackedColor{0x96000000u};
+    return Render::PackedColor{0x96503214u};
 }
 
 // 0x555b5e..0x555bda: with the hero on a side, an owner on another has no bubble.
@@ -227,9 +229,9 @@ Core::Expected<void, std::string> DrawTheBubble(ChatBubbleDrawContext& context, 
         context.dcFont = FontKind::Normal;
         y = Add(y, rows);
     }
-    std::uint32_t text = bubble.color < NameColors.size() ? NameColors[bubble.color] : OtherNameColor;
-    std::uint32_t background = 0;
-    std::uint32_t prefix = 0;
+    Render::PackedColor text = bubble.color < NameColors.size() ? NameColors[bubble.color] : OtherNameColor;
+    Render::PackedColor background{};
+    Render::PackedColor prefix{};
     if (ownerSlot == runtime.hero)
     {
         background = OwnBackground;

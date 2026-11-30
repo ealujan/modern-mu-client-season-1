@@ -6,6 +6,7 @@
 #include "Render/SpriteBatch.h"
 #include "Render/Text/FontSet.h"
 #include "Render/TextureSlot.h"
+#include "Render/PackedColor.h"
 #include "Ui/Notices.h"
 #include "Ui/Widget.h"
 #include "support/RecordingTextDrawer.h"
@@ -15,6 +16,8 @@
 #include <gtest/gtest.h>
 
 #include <optional>
+
+using Client::Render::PackedColor;
 
 // Client::Ui::NoticeWindow: the new UI's type 2 notice, with an OK (0x6429b0, 0x642bf0, 0x642f00 and 0x642e30, in the
 // step; CL5.5). It darkens the screen, shows its box with the text by index and closes with OK, Enter or Esc. The
@@ -154,8 +157,8 @@ TEST(NoticeWindowTest, OneLineIsCentered)
     EXPECT_EQ(text.texts[0].firstColumn, -149);
     EXPECT_EQ(text.texts[0].columns, 352);
     EXPECT_EQ(text.texts[0].style.font, Client::Render::Text::FontKind::OtherFace12);
-    EXPECT_EQ(text.texts[0].style.colors.text, 0xffffffffu);
-    EXPECT_EQ(text.texts[0].style.colors.background, 0u);
+    EXPECT_EQ(text.texts[0].style.colors.text, PackedColor{0xffffffffu});
+    EXPECT_EQ(text.texts[0].style.colors.background, PackedColor{});
 }
 
 // The 0x6f, the version: 405 and 406, at (+25, +32) and (+25, +51).

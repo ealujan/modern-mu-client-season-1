@@ -5,6 +5,7 @@
 #include "Protocol/Guild/Guild.h"
 #include "Protocol/Outgoing.h"
 #include "Render/OriginalQuad.h"
+#include "Render/PackedColor.h"
 #include "Render/ScreenScale.h"
 #include "Render/SpriteBatch.h"
 #include "Render/SpriteVertex.h"
@@ -156,8 +157,9 @@ constexpr std::int32_t TitleTop = 0xc;
 // 0x6563e0, 0x655c70 and 0x655ac0: 0x5542f0(…, _ftol(rx · 140), 2, 0), the text centered in a 140 · rx box.
 constexpr double TextBox = 140.0;
 // The colors of 0x6c8e5c and 0x6c8e64 for the title (0x656f2e) and the pages (0x6563f6).
-constexpr Render::Text::TextColors TitleColors{.text = 0xffdcdcdcu, .background = 0xff141414u};
-constexpr Render::Text::TextColors PageColors{.text = 0xffe6e6e6u, .background = 0};
+constexpr Render::Text::TextColors TitleColors{.text = Render::PackedColor{0xffdcdcdcu},
+                                               .background = Render::PackedColor{0xff141414u}};
+constexpr Render::Text::TextColors PageColors{.text = Render::PackedColor{0xffe6e6e6u}};
 // 0x6551e8..0x655223: the EDIT without a filter (+0x4c at 0), the background at 0 (+0x44(0, 0, 0, 0)), 0x46 × 0xe at
 // (x + 0x3f, y + 0x3c).
 constexpr std::int32_t FieldWidth = 0x46;
@@ -689,7 +691,7 @@ Core::Expected<void, std::string> DrawTheName(Ui::GameHudContext& context, Guild
     Ui::OldEdit& field = input.dialogEdit;
     Ui::ShowTheDialogField(input, ShownField);
     field.filter = 0;
-    field.backgroundColor = 0;
+    field.backgroundColor = Render::PackedColor{};
     Ui::LimitTheEdit(field, GuildNameLimit, context.arrowHeld);
     field.base.width = FieldWidth;
     field.base.height = FieldHeight;
@@ -747,7 +749,7 @@ Core::Expected<void, std::string> DrawTheConfirmation(Ui::GameHudContext& contex
 {
     Render::SpriteBatch& sprites = context.sprites;
     SelectFont(context, FontKind::Normal);
-    context.hud.textColors.background = 0;
+    context.hud.textColors.background = Render::PackedColor{};
     Ui::WindowDrawing::DrawTheFrame(sprites, static_cast<float>(x + PageLeft), static_cast<float>(y + 0x41),
                                     NameBoxWidth, NameBoxHeight, false);
     auto name = TextOf(context.texts, NameText, "0x655b2a");

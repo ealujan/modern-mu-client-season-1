@@ -4,6 +4,7 @@
 #include "Core/Expected.h"
 #include "Core/PixelSize.h"
 #include "Render/OriginalQuad.h"
+#include "Render/PackedColor.h"
 #include "Render/SpriteBatch.h"
 #include "Render/SpriteVertex.h"
 #include "Render/Text/FontSet.h"
@@ -73,7 +74,7 @@ constexpr Color ArrowHover{0.7f, 0.7f, 0.7f, 1.0f};
 constexpr Color ArrowPressed{0.5f, 0.5f, 0.5f, 1.0f};
 
 // 0x62dba1 and 0x62db9b: the text colors (0x6c8e5c at −1 and 0x6c8e64 at 0).
-constexpr Render::Text::TextColors DialogTextColors{.text = 0xffffffffu, .background = 0};
+constexpr Render::Text::TextColors DialogTextColors{.text = Render::PackedColor{0xffffffffu}};
 
 // 0x61ccb0's slots: Message_box (0xf0), ok, ok2 (0xf1 and 0xf2), Message_box1 (0xfb), Message_box2 (0xfc) and
 // CursorSitDown (9), the page arrow.
@@ -228,8 +229,8 @@ constexpr std::uint16_t LuckButtonSlot = 0x646;
 constexpr float LuckButtonDu = 0.765625f;
 constexpr int LuckButtonTextX = 0xed;
 constexpr int LuckButtonTextDrop = 4;
-constexpr std::uint32_t LuckButtonTextColor = Ui::KitColors::Black;
-constexpr std::uint32_t LuckButtonBackground = 0xffu;
+constexpr Render::PackedColor LuckButtonTextColor = Ui::KitColors::Black;
+constexpr Render::PackedColor LuckButtonBackground{0xffu};
 constexpr std::array<std::size_t, 2> LuckButtonTexts{1412, 1903};
 constexpr std::size_t LuckThirdButtonText = 229;
 constexpr std::size_t LuckButtonRoom = 100;
@@ -291,7 +292,7 @@ constexpr float MixModeButtonWidth = 150.0f;
 constexpr int MixModeButtonHeight = 35;
 constexpr int MixModeTitleDrop = 12;
 constexpr Color MixModeIdle{0.7f, 0.7f, 0.7f, 1.0f};
-constexpr std::uint32_t MixModeTitleColor = 0xfffff0c8u;
+constexpr Render::PackedColor MixModeTitleColor{0xfffff0c8u};
 constexpr std::size_t FirstMixModeTitle = 735;
 constexpr int MixModeNotesX = 0xf8;
 struct MixModeNote
@@ -303,7 +304,7 @@ constexpr std::array<MixModeNote, 3> RegularMixNotes{{{0x96, 872}, {0xa0, 873}, 
 constexpr std::array<MixModeNote, 2> ChaosWeaponNotes{{{0xf0, 870}, {0xfa, 871}}};
 // 0x632323..0x63236d: the title, 734 in bold with 0xff0080ff, centered at y = 120 + 0xf.
 constexpr std::size_t MixModeTitle = 734;
-constexpr std::uint32_t MixModeHeadColor = 0xff0080ffu;
+constexpr Render::PackedColor MixModeHeadColor{0xff0080ffu};
 constexpr int MixModeTitleY = MixModeTop + 0xf;
 // 0x62db60's tail (0x632323, 0x632372, ..) has the titles of the CL9.3 dialogs; those not from this phase stop in
 // their drawing.
@@ -328,7 +329,7 @@ constexpr Color JewelIdle = MixModeIdle;
 constexpr Color JewelLightIdle{0.8f, 0.8f, 0.8f, 1.0f};
 constexpr Color JewelChosen{1.0f, 1.0f, 0.2f, 1.0f};
 constexpr Color JewelDisabled{0.5f, 0.5f, 0.5f, 1.0f};
-constexpr std::uint32_t JewelButtonTextColor = MixModeTitleColor;
+constexpr Render::PackedColor JewelButtonTextColor = MixModeTitleColor;
 constexpr int JewelCancelCenterX = 0x13f;
 constexpr std::size_t JewelCancelText = 1002;
 constexpr float JewelButtonHeight = 25.0f;
@@ -395,7 +396,7 @@ constexpr std::size_t UnmixListText = 1822;
 constexpr int UnmixNotesX = 0xe4;
 constexpr int FreeCellsY = 0xc5;
 constexpr int UnmixListTextY = 0xd4;
-constexpr std::uint32_t UnmixNotesColor = 0xc8c8c8c8u;
+constexpr Render::PackedColor UnmixNotesColor{0xc8c8c8c8u};
 // 0x62f71a..0x62f9b7: 0x6e5660's list with its bottom corner at (0xe4, height + 0xf0); 10 lower, the OK (188,
 // centered at x = 0x112) and the cancel (1002, at 0x16c), 80 × 25 from x = 234.5 and 324.5, with the text 8 lower.
 constexpr std::int32_t UnmixListX = 0xe4;
@@ -591,7 +592,7 @@ constexpr int NarrowNoLeft = 0x175;
 constexpr int NarrowNoRight = 0x19c;
 // 0x631f36..0x631fbd: the text in red (0x6c8e5c = 0xff0000ff, which stays so) and 427 and 428 centered at 0x4b − 6
 // and 0x4b + 6.
-constexpr std::uint32_t NumberTextColor = Ui::KitColors::Red;
+constexpr Render::PackedColor NumberTextColor = Ui::KitColors::Red;
 constexpr std::size_t NumberFirstText = 427;
 constexpr std::size_t NumberSecondText = 428;
 constexpr int NumberRowStep = 6;
@@ -1308,7 +1309,7 @@ void DrawTheLuckButton(Frame& frame, const Ui::DialogButton& button, int top, st
     hud.dcFont = Render::Text::FontKind::Bold;
     Quad(frame, LuckButtonSlot, static_cast<float>(button.x) + BoxLeft, static_cast<float>(button.y + top),
          static_cast<float>(button.width), static_cast<float>(button.height), LuckButtonDu, 1.0f);
-    const std::uint32_t saved = hud.textColors.text;
+    const Render::PackedColor saved = hud.textColors.text;
     hud.textColors.text = LuckButtonTextColor;
     hud.textColors.background = LuckButtonBackground;
     DrawCenteredAt(frame, button.x + LuckButtonTextX, top + button.y + LuckButtonTextDrop, text);
@@ -1639,7 +1640,7 @@ void DrawTheNumberBox(Frame& frame)
     Ui::OldEdit& field = input.numberField;
     Ui::ShowTheNumberField(input, ShownField);
     field.filter = NumberFieldFilter;
-    field.backgroundColor = 0;
+    field.backgroundColor = Render::PackedColor{};
     Ui::LimitTheEdit(field, NumberFieldLimit, frame.context.arrowHeld);
     field.base.width = NumberFieldWidth;
     field.base.height = NumberFieldHeight;

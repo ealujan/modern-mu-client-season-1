@@ -5,6 +5,7 @@
 #include "Render/Text/IGlyphRasterizer.h"
 #include "Render/Text/TextBox.h"
 #include "Render/Text/TextStyle.h"
+#include "Render/PackedColor.h"
 
 #include "support/GoldenDir.h"
 #include "support/TemporaryFolder.h"
@@ -26,6 +27,8 @@
 #include <string_view>
 #include <utility>
 #include <vector>
+
+using Client::Render::PackedColor;
 
 // WinMain's fonts with FreeType at one bit (question 7 of the CL5 plan). The tests with a font read
 // MU_CLIENT_FONT_FILE (in CI, a font of the runner) and are skipped without the variable; they are compared with
@@ -86,7 +89,7 @@ TEST_F(FreeTypeRasterizerTest, RendersWithoutAntialiasing)
         EXPECT_TRUE(std::ranges::all_of(ink, [](std::uint8_t value) { return value == 0 || value == 0xff; }));
     }
 
-    const TextStyle style{FontKind::Normal, TextColors{0xff0000ff, 0x80000000}};
+    const TextStyle style{FontKind::Normal, TextColors{PackedColor{0xff0000ff}, PackedColor{0x80000000}}};
     const auto extent = rasterizer->Measure(style.font, "Agua sin sal");
     std::vector<std::uint8_t> box(TextBoxBytes, 0);
     PaintTextBox(*rasterizer, style, "Agua sin sal", 0, extent.width, extent.height,

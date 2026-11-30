@@ -7,6 +7,7 @@
 #include "Render/Text/FontSet.h"
 #include "Render/Text/TextStyle.h"
 #include "Render/TextureSlot.h"
+#include "Render/PackedColor.h"
 #include "Ui/ChatInput.h"
 #include "Ui/ChatLog.h"
 #include "Ui/OldWindowBase.h"
@@ -26,6 +27,8 @@
 #include <string>
 #include <string_view>
 #include <vector>
+
+using Client::Render::PackedColor;
 
 // The old windows (CL8 milestone 7; 06 § HUD y ventanas, "Las ventanas viejas"): the factory 0x48ee60, the step
 // 0x490490 with the buttons (0x45b200) and the frame (0x492ac0), the messages of 0x490b70 and the drawing of 0x492500.
@@ -752,19 +755,22 @@ TEST_F(OldWindowsTest, TheBoxIsDrawnLikeTheOriginal)
     EXPECT_EQ(m_text.texts[0].x, 10);
     EXPECT_EQ(m_text.texts[0].y, BoxY + 0x1d);
     EXPECT_EQ(m_text.texts[0].style.font, FontKind::Normal);
-    EXPECT_EQ(m_text.texts[0].style.colors, (TextColors{.text = 0xffffffffu, .background = 0}));
+    EXPECT_EQ(m_text.texts[0].style.colors,
+              (TextColors{.text = PackedColor{0xffffffffu}, .background = PackedColor{}}));
     // ((0x32 − 12) + 0.5) · 0.5 + x and ((0x14 − 13) + 0.5) · 0.5 + y + 1.
     EXPECT_EQ(m_text.texts[1].text, "Si");
     EXPECT_EQ(m_text.texts[1].x, 42);
     EXPECT_EQ(m_text.texts[1].y, 397);
-    EXPECT_EQ(m_text.texts[1].style.colors, (TextColors{.text = 0xffc8dce6u, .background = 0}));
+    EXPECT_EQ(m_text.texts[1].style.colors,
+              (TextColors{.text = PackedColor{0xffc8dce6u}, .background = PackedColor{}}));
     EXPECT_EQ(m_text.texts[2].text, "No");
     EXPECT_EQ(m_text.texts[2].x, 97);
     EXPECT_EQ(m_text.texts[3].text, "Pregunta");
     EXPECT_EQ(m_text.texts[3].x, 9);
     EXPECT_EQ(m_text.texts[3].y, BoxY + 8);
     EXPECT_EQ(m_text.texts[3].style.font, FontKind::Bold);
-    EXPECT_EQ(m_text.texts[3].style.colors, (TextColors{.text = 0xff646e73u, .background = 0}));
+    EXPECT_EQ(m_text.texts[3].style.colors,
+              (TextColors{.text = PackedColor{0xff646e73u}, .background = PackedColor{}}));
     EXPECT_EQ(m_dcFont, FontKind::Normal);
     EXPECT_EQ(m_sprites.Blend(), BlendMode::Opaque);
     EXPECT_EQ(m_manager.drawn, 1);
@@ -804,7 +810,7 @@ TEST_F(OldWindowsTest, TheTopWindowWithTheFriendsWindowOpenIsNotDimmed)
     ASSERT_EQ(commands.size(), 11u);
     EXPECT_FLOAT_EQ(m_sprites.Vertices()[commands[6].firstVertex].color.red, 1.0f);
     EXPECT_FLOAT_EQ(m_sprites.Vertices()[commands[7].firstVertex].color.red, 153.0f / 255.0f);
-    EXPECT_EQ(m_text.texts[3].style.colors.text, 0xffc8dce6u);
+    EXPECT_EQ(m_text.texts[3].style.colors.text, PackedColor{0xffc8dce6u});
 }
 // P-C215: F5 with two chats (two boxes as chats): 0x4a5be0 shows the list and chooses the one not on top, then the
 // next with wraparound; Enter raises the chosen one (0x4a4e20); the mouse over the rows (0x4a4eb0) chooses them bottom

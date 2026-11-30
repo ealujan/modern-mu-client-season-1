@@ -3,6 +3,7 @@
 #include "Core/PixelSize.h"
 #include "Input/InputState.h"
 #include "Input/Key.h"
+#include "Render/PackedColor.h"
 #include "Render/ScreenScale.h"
 #include "Render/Text/FontSet.h"
 #include "Render/Text/IGlyphRasterizer.h"
@@ -13,7 +14,6 @@
 #include "Render/Frame/ITextDrawer.h"
 #include "Ui/Widget.h"
 
-#include <cstdint>
 #include <functional>
 #include <optional>
 #include <string>
@@ -146,7 +146,7 @@ void Button::SetLabel(std::string label, ButtonColors colors)
     m_colors = colors;
 }
 
-std::optional<std::uint32_t> Button::DrawLabel(Render::Frame::ITextDrawer& text, Core::PixelSize screen) const
+std::optional<Render::PackedColor> Button::DrawLabel(Render::Frame::ITextDrawer& text, Core::PixelSize screen) const
 {
     // Without a screen there is no ratio to divide the y by.
     if (m_label.empty() || screen.width <= 0 || screen.height <= 0)
@@ -164,15 +164,15 @@ std::optional<std::uint32_t> Button::DrawLabel(Render::Frame::ITextDrawer& text,
     const double ratioY = Render::ScaleY(1.0f, screen);
     const double offset = Pressed() ? PressedLabelOffset : LabelOffset;
     const int y = static_cast<int>(middle / ratioY + offset);
-    const std::uint32_t color = LabelColor();
+    const Render::PackedColor color = LabelColor();
     // 0x63c812..0x63c82c: the button's x goes to 640 × 480 (_ftol, fdiv by rx and _ftol), and the box starts there.
     text.DrawColumns(Render::Text::DesignX(m_area.x, screen), y, m_label,
-                     Render::Text::TextStyle{Font, Render::Text::TextColors{color, 0}}, -placed.textColumn,
+                     Render::Text::TextStyle{Font, Render::Text::TextColors{.text = color}}, -placed.textColumn,
                      placed.width);
     return color;
 }
 
-std::uint32_t Button::LabelColor() const
+Render::PackedColor Button::LabelColor() const
 {
     // 0x63c490 picks the color from the same state as the frame.
     if (!m_enabled)

@@ -3,6 +3,7 @@
 #include "Actors/ActorName.h"
 #include "Core/Expected.h"
 #include "Maps/MapId.h"
+#include "Render/PackedColor.h"
 #include "Render/SpriteBatch.h"
 #include "Render/SpriteVertex.h"
 #include "Render/Text/FontSet.h"
@@ -43,8 +44,8 @@ using Result = Core::Expected<void, std::string>;
 constexpr std::int32_t SecondsPerMinute = 60;
 constexpr std::int32_t MaxEventTimeMinutes = 10;
 // 0x5a7f36..0x5a7f76: the text in 0xff0a0aff, or 0xff0affff with type 3 or under a minute, over 0.
-constexpr std::uint32_t EventTimeColor = 0xff0a0affu;
-constexpr std::uint32_t EventTimeLastMinuteColor = 0xff0affffu;
+constexpr Render::PackedColor EventTimeColor{0xff0a0affu};
+constexpr Render::PackedColor EventTimeLastMinuteColor{0xff0affffu};
 constexpr std::uint8_t EventTimeStartKind = 3;
 // 0x5a7f52, 0x5a7f8a and 0x5a7f95: 1392 "…%d segundos" with type 3; 1390 "…%d:0%d" under 10 seconds and 1391 "…%d:%d"
 // with 10 or more.
@@ -58,10 +59,10 @@ constexpr std::size_t EventTimeBuffer = 0x1c;
 // 0x6b87d4).
 constexpr int EventTimeTop = 0x15e;
 constexpr int EventTimeShadowTop = 0x15f;
-constexpr std::uint32_t WhiteText = Ui::KitColors::White;
+constexpr Render::PackedColor WhiteText = Ui::KitColors::White;
 
 // 0x40c322..0x40c339 and 0x4050e2..0x4050f9: the points in 0xff0096ff over 0, from y = 345f.
-constexpr std::uint32_t CastlePointsColor = Ui::KitColors::Orange;
+constexpr Render::PackedColor CastlePointsColor = Ui::KitColors::Orange;
 constexpr float CastleFirstRow = 345.0f;
 constexpr float CastleSecondRow = 357.0f;
 constexpr float CastleTimeGap = 10.0f; // 0x6b87a8
@@ -101,7 +102,7 @@ constexpr std::string_view SecondsFormat = " %.2d";     // 0x6c63a4
 constexpr std::string_view HundredthsFormat = ": %.2d"; // 0x6c639c
 constexpr std::int32_t RedMinutes = 5;
 constexpr std::int32_t HundredthsMinutes = 15;
-constexpr std::uint32_t LastMinutesColor = 0xff2020ffu;
+constexpr Render::PackedColor LastMinutesColor{0xff2020ffu};
 // [ebp-0xc]: 12 bytes for the seconds and the hundredths.
 constexpr std::size_t TimePartBuffer = 0xc;
 
@@ -112,9 +113,9 @@ constexpr Render::Color ResultTitleColor{0.5f, 1.0f, 0.5f, 1.0f};   // 0x40bdfe,
 constexpr Render::Color RankingHeaderColor{0.5f, 0.5f, 1.0f, 1.0f}; // 0x40be76
 constexpr Render::Color OwnRowColor{0.9f, 0.9f, 0.0f, 1.0f};        // 0x40bf26
 constexpr int BoxCenter = 0x140;
-constexpr std::uint32_t ExperienceColor = 0xffd2ffd2u;
-constexpr std::uint32_t ZenColor = 0xffd2d2ffu;
-constexpr std::uint32_t PointsColor = 0xffffd2d2u;
+constexpr Render::PackedColor ExperienceColor{0xffd2ffd2u};
+constexpr Render::PackedColor ZenColor{0xffd2d2ffu};
+constexpr Render::PackedColor PointsColor{0xffffd2d2u};
 // 0x40c46c..0x40c495: 857 and 858 with +0x24, 859 and 860 without it; 861, 862 (only with +0x24) and 863 with dwords
 // +0x3c, +0x40 and +0x38.
 constexpr std::size_t BloodCastleWonText = 857;
@@ -323,7 +324,7 @@ Result DrawTheDevilSquareRanking(Ui::GameHudContext& context, const EventMapObje
         DrawLine(context, RankingColumns[1], y, ResultName(event, record));
         struct Cell
         {
-            std::uint32_t color;
+            Render::PackedColor color;
             std::string_view format;
             std::size_t offset;
             std::string_view where;
@@ -448,7 +449,7 @@ Result DrawTheEventTime(Ui::GameHudContext& context)
     // 0x5a7f1c..0x5a7fa0: font 0x576355c, the colors and the sprintf.
     Kernel::HudState& hud = context.hud;
     hud.dcFont = FontKind::BigBold;
-    hud.textColors = Render::Text::TextColors{.text = EventTimeColor, .background = 0};
+    hud.textColors = Render::Text::TextColors{.text = EventTimeColor};
     constexpr auto Sprintf = Crt::FormatFunction::Sprintf;
     Core::Expected<std::string, std::string> text = std::string{};
     if (battle.timeKind == EventTimeStartKind)
@@ -496,7 +497,7 @@ Result DrawTheCastleTimeAndPoints(Ui::GameHudContext& context, EventMapObject& e
     context.sprites.SetBlend(Render::BlendMode::Alpha);
     context.sprites.SetColor(White);
     Kernel::HudState& hud = context.hud;
-    hud.textColors = Render::Text::TextColors{.text = CastlePointsColor, .background = 0};
+    hud.textColors = Render::Text::TextColors{.text = CastlePointsColor};
     float y = CastleFirstRow;
     const std::uint8_t state = event.field10;
     const bool playing = bloodCastle ? state <= BloodCastleLastPlay || state == BloodCastleSoccerPlay

@@ -9,6 +9,7 @@
 #include "Render/SpriteVertex.h"
 #include "Render/Text/FontSet.h"
 #include "Render/Text/TextStyle.h"
+#include "Render/PackedColor.h"
 #include "Kernel/ActorState.h"
 #include "Events/EventMapObject.h"
 #include "Ui/GameHudContext.h"
@@ -47,6 +48,8 @@
 #include <vector>
 
 #include <gtest/gtest.h>
+
+using Client::Render::PackedColor;
 
 // The game's dialogs in the drawing (0x62db60, CL8 milestone 6): the Esc menu, the options with the volume bar and the
 // glow, the boxes with their buttons, their lines and the arrows of 0x8c, the generic OK and the stops. In 640 × 480,
@@ -210,14 +213,14 @@ public:
 TEST(GameDialogDrawingTest, WithoutADialogItOnlyLeavesTheState)
 {
     DrawingDialogs tested(Lorencia);
-    tested.world.Runtime().hud.textColors = {.text = 0xff00ff00u, .background = 0x80000000u};
+    tested.world.Runtime().hud.textColors = {.text = PackedColor{0xff00ff00u}, .background = PackedColor{0x80000000u}};
     tested.sprites.SetColor({0.5f, 0.5f, 0.5f, 1.0f});
 
     ASSERT_TRUE(tested.Draw().HasValue());
     EXPECT_TRUE(tested.sprites.Vertices().empty());
     EXPECT_EQ(tested.sprites.Blend(), BlendMode::Alpha);
-    EXPECT_EQ(tested.world.Runtime().hud.textColors.text, 0xffffffffu);
-    EXPECT_EQ(tested.world.Runtime().hud.textColors.background, 0u);
+    EXPECT_EQ(tested.world.Runtime().hud.textColors.text, PackedColor{0xffffffffu});
+    EXPECT_EQ(tested.world.Runtime().hud.textColors.background, PackedColor{});
     EXPECT_EQ(tested.world.Runtime().hud.dcFont, Client::Render::Text::FontKind::Normal);
 }
 
@@ -581,7 +584,7 @@ TEST(GameDialogDrawingTest, ThePartyInvitationNamesWhoInvites)
         EXPECT_EQ(tested->text.texts[0].y, 75 - 6);
         EXPECT_EQ(tested->text.texts[0].style.font, Client::Render::Text::FontKind::Normal);
         EXPECT_EQ(tested->text.texts[1].y, 75 + 6);
-        EXPECT_EQ(tested->text.texts[1].style.colors.text, 0xffffffffu);
+        EXPECT_EQ(tested->text.texts[1].style.colors.text, PackedColor{0xffffffffu});
         EXPECT_EQ(tested->sprites.Blend(), BlendMode::Alpha);
 
         // The unsigned key of the 40 (0x8456) is nobody's: the 400, no name.
@@ -694,7 +697,7 @@ TEST(GameDialogDrawingTest, TheLeaveNumberDrawsItsEditAndTheNarrowButtons)
         const Client::Ui::OldEdit& field = input.numberField;
         EXPECT_EQ(field.base.state, 0);
         EXPECT_EQ(field.filter, 9);
-        EXPECT_EQ(field.backgroundColor, 0u);
+        EXPECT_EQ(field.backgroundColor, PackedColor{});
         EXPECT_EQ(field.base.x, 0xf3);
         EXPECT_EQ(field.base.y, 0x62);
         EXPECT_EQ(field.base.width, 0x46);
@@ -728,10 +731,10 @@ TEST(GameDialogDrawingTest, TheLeaveNumberDrawsItsEditAndTheNarrowButtons)
         EXPECT_EQ(tested->text.texts[0].x, 0xf3 + 3);
         EXPECT_EQ(tested->text.texts[1].x, CenteredX("nro"));
         EXPECT_EQ(tested->text.texts[1].y, 75 - 6);
-        EXPECT_EQ(tested->text.texts[1].style.colors.text, 0xff0000ffu);
+        EXPECT_EQ(tested->text.texts[1].style.colors.text, PackedColor{0xff0000ffu});
         EXPECT_EQ(tested->text.texts[2].x, CenteredX("seguro?"));
         EXPECT_EQ(tested->text.texts[2].y, 75 + 6);
-        EXPECT_EQ(runtime.hud.textColors.text, 0xff0000ffu);
+        EXPECT_EQ(runtime.hud.textColors.text, PackedColor{0xff0000ffu});
         EXPECT_EQ(tested->sprites.Blend(), BlendMode::Alpha);
 
         // Limit 7 (EM_LIMITTEXT) stops what is typed from now on. Each WM_CHAR goes through the subclass (0x467b10),
@@ -777,8 +780,9 @@ TEST(GameDialogDrawingTest, AHeldArrowLightsTheDialogCaretAtOnce)
 
         ASSERT_TRUE(tested->Draw().HasValue());
         EXPECT_EQ(edit.draws, 1);
-        EXPECT_TRUE(std::ranges::any_of(tested->text.texts, [](const Client::Tests::RecordedText& text)
-                                        { return text.columns == 1 && text.style.colors.background == 0xffc8c8c8u; }));
+        EXPECT_TRUE(std::ranges::any_of(
+            tested->text.texts, [](const Client::Tests::RecordedText& text)
+            { return text.columns == 1 && text.style.colors.background == PackedColor{0xffc8c8c8u}; }));
 
         tested->sprites.Begin(Screen640);
         tested->text.texts.clear();
@@ -786,8 +790,9 @@ TEST(GameDialogDrawingTest, AHeldArrowLightsTheDialogCaretAtOnce)
         tested->arrowHeld = false;
         ASSERT_TRUE(tested->Draw().HasValue());
         EXPECT_EQ(edit.draws, 14);
-        EXPECT_FALSE(std::ranges::any_of(tested->text.texts, [](const Client::Tests::RecordedText& text)
-                                         { return text.columns == 1 && text.style.colors.background == 0xffc8c8c8u; }));
+        EXPECT_FALSE(std::ranges::any_of(
+            tested->text.texts, [](const Client::Tests::RecordedText& text)
+            { return text.columns == 1 && text.style.colors.background == PackedColor{0xffc8c8c8u}; }));
     }
 }
 // 0x6304e1 → 0x471ae0 (CL9 milestone 7): the confirm box 0x9c with two lines, (12 + 2) high in 640: the frame (0xfc at
@@ -831,7 +836,7 @@ TEST(GameDialogDrawingTest, TheConfirmBoxDrawsItsTwoButtonsAndItsRows)
         EXPECT_EQ(tested->text.texts[1].x, CenteredX("estos precios"));
         EXPECT_EQ(tested->text.texts[1].y, 0x87 + 14);
         EXPECT_EQ(tested->text.texts[1].style.font, Client::Render::Text::FontKind::Normal);
-        EXPECT_EQ(tested->text.texts[1].style.colors.text, 0xffffffffu);
+        EXPECT_EQ(tested->text.texts[1].style.colors.text, PackedColor{0xffffffffu});
         EXPECT_EQ(tested->sprites.Blend(), BlendMode::Alpha);
         EXPECT_EQ(runtime.dialogs.current, 0x9c);
     }
@@ -1008,7 +1013,7 @@ TEST(GameDialogDrawingTest, TheShopDialogDrawsItsBoxItsEditAndItsButtons)
             Client::Ui::OldEdit& edit = runtime.chatInput.dialogEdit;
             edit.base.state = Client::Ui::ShownWindow;
             edit.filter = 0xc;
-            edit.backgroundColor = 0;
+            edit.backgroundColor = PackedColor{};
             edit.base.x = 0xfd;
             edit.base.y = 0x8a;
             edit.base.width = 0x85;
@@ -1625,11 +1630,11 @@ TEST(GameDialogDrawingTest, TheLuckQuestionDrawsItsThreeButtons)
         for (std::size_t at = 0; at < 3; ++at)
         {
             EXPECT_EQ(drawn[at].style.font, Client::Render::Text::FontKind::Bold);
-            EXPECT_EQ(drawn[at].style.colors.text, 0xff000000u);
-            EXPECT_EQ(drawn[at].style.colors.background, 0xffu);
+            EXPECT_EQ(drawn[at].style.colors.text, PackedColor{0xff000000u});
+            EXPECT_EQ(drawn[at].style.colors.background, PackedColor{0xffu});
         }
-        EXPECT_EQ(drawn[3].style.colors.text, 0xffffffffu);
-        EXPECT_EQ(drawn[3].style.colors.background, 0xffu);
+        EXPECT_EQ(drawn[3].style.colors.text, PackedColor{0xffffffffu});
+        EXPECT_EQ(drawn[3].style.colors.background, PackedColor{0xffu});
         EXPECT_EQ(drawn[3].x, CenteredXAt(0x15e, "el item"));
     }
 }
@@ -1739,17 +1744,17 @@ TEST(GameDialogDrawingTest, TheChaosMixModesDrawTheirButtonsAndNotes)
         EXPECT_EQ(drawn[0].x, CenteredX("normal"));
         EXPECT_EQ(drawn[0].y, 202);
         EXPECT_EQ(drawn[0].style.font, Client::Render::Text::FontKind::Bold);
-        EXPECT_EQ(drawn[0].style.colors.text, 0xfffff0c8u);
+        EXPECT_EQ(drawn[0].style.colors.text, PackedColor{0xfffff0c8u});
         EXPECT_EQ(drawn[1].x, 0xf8);
         EXPECT_EQ(drawn[1].y, 150);
         EXPECT_EQ(drawn[1].style.font, Client::Render::Text::FontKind::Normal);
-        EXPECT_EQ(drawn[1].style.colors.text, 0xffffffffu);
+        EXPECT_EQ(drawn[1].style.colors.text, PackedColor{0xffffffffu});
         EXPECT_EQ(drawn[4].y, 287);
         EXPECT_EQ(drawn[5].y, 240);
         EXPECT_EQ(drawn[6].y, 250);
         EXPECT_EQ(drawn[7].x, CenteredX("elegir"));
         EXPECT_EQ(drawn[7].y, 135);
-        EXPECT_EQ(drawn[7].style.colors.text, 0xff0080ffu);
+        EXPECT_EQ(drawn[7].style.colors.text, PackedColor{0xff0080ffu});
         EXPECT_EQ(tested->world.Runtime().hud.dcFont, Client::Render::Text::FontKind::Bold);
     }
 }
@@ -1824,14 +1829,14 @@ TEST(GameDialogDrawingTest, TheJewelMenuDrawsItsTwoButtonsAndTheCancel)
         EXPECT_EQ(drawn[2].x, CenteredX("juntar"));
         EXPECT_EQ(drawn[2].y, 202);
         EXPECT_EQ(drawn[2].style.font, Client::Render::Text::FontKind::Bold);
-        EXPECT_EQ(drawn[2].style.colors.text, 0xfffff0c8u);
+        EXPECT_EQ(drawn[2].style.colors.text, PackedColor{0xfffff0c8u});
         EXPECT_EQ(drawn[3].y, 267);
         EXPECT_EQ(drawn[4].x, CenteredAt(0x13f, "cancelar"));
         EXPECT_EQ(drawn[4].y, 0x148);
         EXPECT_EQ(drawn[4].style.font, Client::Render::Text::FontKind::Bold);
-        EXPECT_EQ(drawn[4].style.colors.text, 0xfffff0c8u);
+        EXPECT_EQ(drawn[4].style.colors.text, PackedColor{0xfffff0c8u});
         EXPECT_EQ(drawn[5].y, 135);
-        EXPECT_EQ(drawn[5].style.colors.text, 0xff0080ffu);
+        EXPECT_EQ(drawn[5].style.colors.text, PackedColor{0xff0080ffu});
         EXPECT_EQ(tested->sprites.Blend(), BlendMode::Alpha);
     }
 }
@@ -1878,7 +1883,7 @@ TEST(GameDialogDrawingTest, TheJewelChoiceMarksTheChosenKindAndItsBundles)
         EXPECT_EQ(drawn[2].style.font, Client::Render::Text::FontKind::Bold);
         EXPECT_EQ(drawn[3].x, CenteredAt(365, "alma"));
         EXPECT_EQ(drawn[3].style.font, Client::Render::Text::FontKind::Bold);
-        EXPECT_EQ(drawn[3].style.colors.text, 0xfffff0c8u);
+        EXPECT_EQ(drawn[3].style.colors.text, PackedColor{0xfffff0c8u});
         EXPECT_EQ(drawn[4].x, CenteredX("10 por 500000"));
         EXPECT_EQ(drawn[4].y, 237);
         EXPECT_EQ(drawn[4].style.font, Client::Render::Text::FontKind::Bold);
@@ -1898,7 +1903,7 @@ TEST(GameDialogDrawingTest, TheJewelChoiceMarksTheChosenKindAndItsBundles)
         EXPECT_FLOAT_EQ(quads[11].color.red, 0.5f);
         EXPECT_EQ(unchosen->text.texts[2].style.font, Client::Render::Text::FontKind::Normal);
         EXPECT_EQ(unchosen->text.texts[4].style.font, Client::Render::Text::FontKind::Normal);
-        EXPECT_EQ(unchosen->text.texts[4].style.colors.text, 0xffffffffu);
+        EXPECT_EQ(unchosen->text.texts[4].style.colors.text, PackedColor{0xffffffffu});
     }
 }
 
@@ -1989,12 +1994,12 @@ TEST(GameDialogDrawingTest, TheJewelUnmixWithAKindDrawsTheListAndItsButtons)
         const auto& drawn = tested->text.texts;
         EXPECT_EQ(drawn[4].x, 0xe4 + 6);
         EXPECT_EQ(drawn[4].y, 256);
-        EXPECT_EQ(drawn[4].style.colors.text, 0xff000000u);
+        EXPECT_EQ(drawn[4].style.colors.text, PackedColor{0xff000000u});
         EXPECT_EQ(drawn[4].style.font, Client::Render::Text::FontKind::Normal);
-        EXPECT_EQ(drawn[5].style.colors.text, 0xffc8dce6u);
+        EXPECT_EQ(drawn[5].style.colors.text, PackedColor{0xffc8dce6u});
         EXPECT_EQ(drawn[6].x, CenteredAt(0x112, "ok"));
         EXPECT_EQ(drawn[6].y, 367);
-        EXPECT_EQ(drawn[6].style.colors.text, 0xfffff0c8u);
+        EXPECT_EQ(drawn[6].style.colors.text, PackedColor{0xfffff0c8u});
         EXPECT_EQ(drawn[6].style.font, Client::Render::Text::FontKind::Bold);
         EXPECT_FLOAT_EQ(TextColorsOf(tested->sprites)[6].blue, 0.2f);
         EXPECT_EQ(drawn[7].x, CenteredAt(0x16c, "cancelar"));
@@ -2027,7 +2032,7 @@ TEST(GameDialogDrawingTest, TheJewelUnmixOkIsGreyWithoutAChoice)
         const auto& drawn = tested->text.texts;
         ASSERT_EQ(drawn.size(), 7u);
         EXPECT_EQ(drawn[4].text, "ok");
-        EXPECT_EQ(drawn[4].style.colors.text, 0xc8c8c8c8u);
+        EXPECT_EQ(drawn[4].style.colors.text, PackedColor{0xc8c8c8c8u});
         EXPECT_FLOAT_EQ(TextColorsOf(tested->sprites)[4].red, 0.5f);
         EXPECT_EQ(drawn[6].text, "deshacer");
         EXPECT_EQ(TextColorsOf(tested->sprites)[6], White);
@@ -2071,9 +2076,9 @@ TEST(GameDialogDrawingTest, TheJewelWaitAndResultDrawTheirTexts)
             EXPECT_EQ(result->text.texts[0].x, CenteredAt(0x13f, written));
             EXPECT_EQ(result->text.texts[0].y, 0x91);
             EXPECT_EQ(result->text.texts[0].style.font, Client::Render::Text::FontKind::Bold);
-            EXPECT_EQ(result->text.texts[0].style.colors.text, 0xffffffffu);
+            EXPECT_EQ(result->text.texts[0].style.colors.text, PackedColor{0xffffffffu});
             EXPECT_EQ(result->text.texts[1].y, 0xb2);
-            EXPECT_EQ(result->text.texts[1].style.colors.text, 0xfffff0c8u);
+            EXPECT_EQ(result->text.texts[1].style.colors.text, PackedColor{0xfffff0c8u});
             EXPECT_EQ(result->world.Runtime().hud.dcFont, Client::Render::Text::FontKind::Normal);
         }
     }
@@ -2232,7 +2237,7 @@ TEST(GameDialogDrawingTest, TheWarehouseConfirmationDrawsItsNumberEditAndBothIns
         EXPECT_EQ(tested->Texts(), (std::vector<std::string>{"**", "clave", "confirmo"}));
         EXPECT_EQ(tested->text.texts[1].y, 69);
         EXPECT_EQ(tested->text.texts[2].y, 81);
-        EXPECT_EQ(tested->text.texts[1].style.colors.text, 0xff0000ffu);
+        EXPECT_EQ(tested->text.texts[1].style.colors.text, PackedColor{0xff0000ffu});
         EXPECT_EQ(runtime.chatInput.numberField.base.x, 243);
         EXPECT_EQ(runtime.chatInput.numberField.base.y, 98);
         EXPECT_EQ(runtime.chatInput.numberField.draws, 1);

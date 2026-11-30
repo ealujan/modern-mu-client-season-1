@@ -9,6 +9,7 @@
 #include "Render/SpriteBatch.h"
 #include "Render/Text/FontSet.h"
 #include "Render/Text/TextStyle.h"
+#include "Render/PackedColor.h"
 #include "Kernel/ActorState.h"
 #include "Ui/GameHudContext.h"
 #include "Kernel/NpcGrids.h"
@@ -37,6 +38,8 @@
 #include <string_view>
 #include <utility>
 #include <vector>
+
+using Client::Render::PackedColor;
 
 // The trainer's drawing (0x44b510, CL9 milestone 6, phase 4b): the menu (0x44b610), recovery (0x44c850, with the
 // rand() of 0x44b190's own record and its own) and the box (0x44d680), in 640 × 480. The texts and the name are made
@@ -180,7 +183,7 @@ protected:
 };
 
 void ExpectCentered(const RecordedText& text, std::int32_t x, std::int32_t y, const std::string& expected,
-                    std::uint32_t color, FontKind font)
+                    PackedColor color, FontKind font)
 {
     EXPECT_EQ(text.text, expected);
     EXPECT_EQ(text.x, Centered(x, expected)) << expected;
@@ -222,13 +225,13 @@ TEST_F(PetTrainerDrawingTest, TheMenuDrawsItsTitleLinesAndLabels)
         EXPECT_EQ(title.y, 0x64);
         // cx + 2 · ((203 − cx) / 2): with an even-width text, the odd box loses a column.
         EXPECT_EQ(title.columns, 202);
-        EXPECT_EQ(title.style.colors.text, 0u);
-        EXPECT_EQ(title.style.colors.background, 0xc8c8c8c8u);
+        EXPECT_EQ(title.style.colors.text, PackedColor{});
+        EXPECT_EQ(title.style.colors.background, PackedColor{0xc8c8c8c8u});
         EXPECT_EQ(title.style.font, FontKind::Bold);
-        ExpectCentered(m_text.texts[1], 0x13f, 0x78, "elegi", 0xc8c8c8c8u, FontKind::Normal);
-        ExpectCentered(m_text.texts[2], 0x13f, 0x8c, "hola Domador", 0xc8c8c8c8u, FontKind::Normal);
-        ExpectCentered(m_text.texts[3], 0x13f, 0xb9, "recuperar", 0xff67bfdfu, FontKind::Bold);
-        ExpectCentered(m_text.texts[4], 0x13f, 0xd7, "mezclar", 0xff67bfdfu, FontKind::Normal);
+        ExpectCentered(m_text.texts[1], 0x13f, 0x78, "elegi", PackedColor{0xc8c8c8c8u}, FontKind::Normal);
+        ExpectCentered(m_text.texts[2], 0x13f, 0x8c, "hola Domador", PackedColor{0xc8c8c8c8u}, FontKind::Normal);
+        ExpectCentered(m_text.texts[3], 0x13f, 0xb9, "recuperar", PackedColor{0xff67bfdfu}, FontKind::Bold);
+        ExpectCentered(m_text.texts[4], 0x13f, 0xd7, "mezclar", PackedColor{0xff67bfdfu}, FontKind::Normal);
     }
 }
 
@@ -242,8 +245,8 @@ TEST_F(PetTrainerDrawingTest, TheMenuCloseHelpIsOneColumnRightOfTheStep)
     EXPECT_EQ(help.x, 0x18a);
     EXPECT_EQ(help.y, 0xfc);
     // 0x44b8ec writes a 0xff000000 background, which 0x554340 overwrites at 0x55450f.
-    EXPECT_EQ(help.style.colors.background, 0u);
-    EXPECT_EQ(Runtime().hud.textColors.background, 0u);
+    EXPECT_EQ(help.style.colors.background, PackedColor{});
+    EXPECT_EQ(Runtime().hud.textColors.background, PackedColor{});
     EXPECT_EQ(Runtime().hud.dcFont, FontKind::Normal);
 
     for (const auto& [x, y] : {std::pair{0x189, 0x109}, std::pair{0x1a2, 0x109}, std::pair{0x18a, 0x121}})
@@ -276,13 +279,13 @@ TEST_F(PetTrainerDrawingTest, TheRecoveryQuotesEachPetWithItsRecordCloses)
         EXPECT_EQ(QuadsOf(m_sprites), (std::vector<int>{0xfb, 0xfb, 0xfb, 0xfb, 0xfb, 0xfc, 0xfc, 0xf0, 0xf0, 0x118}));
         ASSERT_EQ(m_text.texts.size(), 6u);
         EXPECT_EQ(m_text.texts[0].text, "Entrenador");
-        ExpectCentered(m_text.texts[1], 0x13f, 0x78, "a quien", 0xffc8c8c8u, FontKind::Normal);
-        ExpectCentered(m_text.texts[2], 0x13f, 0x9b, "caballo", 0xff67bfdfu, FontKind::Bold);
-        ExpectCentered(m_text.texts[3], 0x13f, 0xb4, "faltan 221,000", 0xffffffffu, FontKind::Bold);
-        EXPECT_EQ(m_text.texts[3].style.colors.background, 0xc80000ffu);
-        ExpectCentered(m_text.texts[4], 0x13f, 0xd7, "cuervo", 0xff1933ffu, FontKind::Normal);
-        ExpectCentered(m_text.texts[5], 0x13f, 0xf0, "no esta", 0xffffffffu, FontKind::Normal);
-        EXPECT_EQ(Runtime().hud.textColors.background, 0u);
+        ExpectCentered(m_text.texts[1], 0x13f, 0x78, "a quien", PackedColor{0xffc8c8c8u}, FontKind::Normal);
+        ExpectCentered(m_text.texts[2], 0x13f, 0x9b, "caballo", PackedColor{0xff67bfdfu}, FontKind::Bold);
+        ExpectCentered(m_text.texts[3], 0x13f, 0xb4, "faltan 221,000", PackedColor{0xffffffffu}, FontKind::Bold);
+        EXPECT_EQ(m_text.texts[3].style.colors.background, PackedColor{0xc80000ffu});
+        ExpectCentered(m_text.texts[4], 0x13f, 0xd7, "cuervo", PackedColor{0xff1933ffu}, FontKind::Normal);
+        ExpectCentered(m_text.texts[5], 0x13f, 0xf0, "no esta", PackedColor{0xffffffffu}, FontKind::Normal);
+        EXPECT_EQ(Runtime().hud.textColors.background, PackedColor{});
     }
 }
 
@@ -296,8 +299,8 @@ TEST_F(PetTrainerDrawingTest, TheRecoveryWithZenShowsTheCost)
     ASSERT_TRUE(Draw(2, 0, 0, false, true).HasValue());
     EXPECT_EQ(m_random.State(), expected.State());
     EXPECT_EQ(Runtime().field78abb10, 1);
-    ExpectCentered(m_text.texts[3], 0x13f, 0xb4, "cuesta 221,000", 0xff67bfdfu, FontKind::Normal);
-    EXPECT_EQ(m_text.texts[3].style.colors.background, 0u);
+    ExpectCentered(m_text.texts[3], 0x13f, 0xb4, "cuesta 221,000", PackedColor{0xff67bfdfu}, FontKind::Normal);
+    EXPECT_EQ(m_text.texts[3].style.colors.background, PackedColor{});
 
     Restart();
     m_world->OwnCharacter().equipment[HorseSlot].durability = PetDurability;
@@ -338,10 +341,10 @@ TEST_F(PetTrainerDrawingTest, TheBoxWithoutAMixShowsTheEmptyName)
         EXPECT_EQ(m_text.texts[0].columns, 120);
         EXPECT_EQ(m_text.texts[1].text, "tasa 4%");
         EXPECT_EQ(m_text.texts[1].y, 0x14);
-        ExpectCentered(m_text.texts[2], 0x163, 0x32, "sin mezcla", 0xff3030ffu, FontKind::Bold);
-        ExpectCentered(m_text.texts[3], 0x163, 65, "mezcla: 0%", 0xffdcdcdcu, FontKind::Bold);
-        ExpectCentered(m_text.texts[4], 0x163, 215, "joya para mezcla", 0xffdcdcdcu, FontKind::Bold);
-        ExpectCentered(m_text.texts[5], 0x163, 230, "y nada mas", 0xffdcdcdcu, FontKind::Bold);
+        ExpectCentered(m_text.texts[2], 0x163, 0x32, "sin mezcla", PackedColor{0xff3030ffu}, FontKind::Bold);
+        ExpectCentered(m_text.texts[3], 0x163, 65, "mezcla: 0%", PackedColor{0xffdcdcdcu}, FontKind::Bold);
+        ExpectCentered(m_text.texts[4], 0x163, 215, "joya para mezcla", PackedColor{0xffdcdcdcu}, FontKind::Bold);
+        ExpectCentered(m_text.texts[5], 0x163, 230, "y nada mas", PackedColor{0xffdcdcdcu}, FontKind::Bold);
     }
 }
 
@@ -353,16 +356,16 @@ TEST_F(PetTrainerDrawingTest, TheBoxShowsTheMixOfTheLastStep)
     Runtime().panels.delegated.field724584 = 1;
     ASSERT_TRUE(Draw(3).HasValue());
     ASSERT_EQ(m_text.texts.size(), 7u);
-    ExpectCentered(m_text.texts[2], 0x163, 0x32, "caballo mezcla", 0xff19ccffu, FontKind::Bold);
-    ExpectCentered(m_text.texts[3], 0x163, 65, "mezcla: 60%", 0xffdcdcdcu, FontKind::Bold);
-    ExpectCentered(m_text.texts[4], 0x163, 80, "zen 5,200,000 (5,000,000)", 0xffdcdcdcu, FontKind::Bold);
+    ExpectCentered(m_text.texts[2], 0x163, 0x32, "caballo mezcla", PackedColor{0xff19ccffu}, FontKind::Bold);
+    ExpectCentered(m_text.texts[3], 0x163, 65, "mezcla: 60%", PackedColor{0xffdcdcdcu}, FontKind::Bold);
+    ExpectCentered(m_text.texts[4], 0x163, 80, "zen 5,200,000 (5,000,000)", PackedColor{0xffdcdcdcu}, FontKind::Bold);
     EXPECT_EQ(m_text.texts[5].y, 215);
 
     Restart();
     Runtime().panels.delegated.field724584 = 2;
     ASSERT_TRUE(Draw(3).HasValue());
-    ExpectCentered(m_text.texts[2], 0x163, 0x32, "cuervo mezcla", 0xff19ccffu, FontKind::Bold);
-    ExpectCentered(m_text.texts[4], 0x163, 80, "zen 1,040,000 (1,000,000)", 0xffdcdcdcu, FontKind::Bold);
+    ExpectCentered(m_text.texts[2], 0x163, 0x32, "cuervo mezcla", PackedColor{0xff19ccffu}, FontKind::Bold);
+    ExpectCentered(m_text.texts[4], 0x163, 80, "zen 1,040,000 (1,000,000)", PackedColor{0xffdcdcdcu}, FontKind::Bold);
 
     Restart();
     Runtime().panels.delegated.field724584 = 3;
@@ -382,7 +385,7 @@ TEST_F(PetTrainerDrawingTest, TheBoxButtonsShowTheirHelp)
     EXPECT_EQ(m_text.texts[0].text, "mezcla");
     EXPECT_EQ(m_text.texts[0].x, 0x14f);
     EXPECT_EQ(m_text.texts[0].y, 0x11f);
-    EXPECT_EQ(m_text.texts[0].style.colors.background, 0u);
+    EXPECT_EQ(m_text.texts[0].style.colors.background, PackedColor{});
     EXPECT_EQ(m_text.texts[1].text, "mezclar");
 
     Restart();

@@ -15,6 +15,7 @@
 #include "Render/SpriteVertex.h"
 #include "Render/Text/FontSet.h"
 #include "Render/Text/TextStyle.h"
+#include "Render/PackedColor.h"
 #include "Kernel/ActorState.h"
 #include "Ui/GameHudContext.h"
 #include "Ui/GameUiContext.h"
@@ -48,6 +49,8 @@
 #include <tuple>
 #include <utility>
 #include <vector>
+
+using Client::Render::PackedColor;
 
 // The empty party window (CL8 milestone 6, 08 P-C92; 06 § HUD y ventanas, "La party y los comandos"): step 0x5e3c80
 // and drawing 0x5f0be0, at (0x1c2, 0) in 640 × 480. The texts are made up and measure 6 columns per letter. Each test
@@ -474,11 +477,11 @@ TEST_P(GamePartyWindowTest, WithMembersTheKickButtonsSendTheLeave)
 // members it draws nothing.
 TEST_P(GamePartyWindowTest, TheClosedPartyOnlyAsksTheWorldWidth)
 {
-    Runtime().hud.textColors = {.text = 0xffff8080u, .background = 0x12345678u};
+    Runtime().hud.textColors = {.text = PackedColor{0xffff8080u}, .background = PackedColor{0x12345678u}};
     ASSERT_TRUE(Draw(0, 0).HasValue());
     EXPECT_TRUE(QuadsOf(m_sprites).empty());
-    EXPECT_EQ(Runtime().hud.textColors.text, 0xffffffffu);
-    EXPECT_EQ(Runtime().hud.textColors.background, 0U);
+    EXPECT_EQ(Runtime().hud.textColors.text, PackedColor{0xffffffffu});
+    EXPECT_EQ(Runtime().hud.textColors.background, PackedColor{});
     EXPECT_EQ(m_random.State(), Seed);
 
     Runtime().panels.inventory = 1;
@@ -531,7 +534,7 @@ TEST_P(GamePartyWindowTest, TheClosedPartyListsItsMembersOnTheRight)
     EXPECT_EQ(texts[1].y, 26);
     EXPECT_EQ(texts[2].text, "Zorzal");
     EXPECT_EQ(texts[2].style.font, FontKind::Normal);
-    EXPECT_EQ(texts[2].style.colors.text, 0xffffffffu);
+    EXPECT_EQ(texts[2].style.colors.text, PackedColor{0xffffffffu});
     EXPECT_EQ(m_random.State(), Seed);
 }
 
@@ -599,8 +602,8 @@ TEST_P(GamePartyWindowTest, TheEmptyPartyDrawsItsFrameTitleAndLines)
     EXPECT_EQ(texts[0].columns, 120);
     EXPECT_EQ(texts[0].y, 12);
     EXPECT_EQ(texts[0].style.font, FontKind::Bold);
-    EXPECT_EQ(texts[0].style.colors.text, 0xffdcdcdcu);
-    EXPECT_EQ(texts[0].style.colors.background, 0xff141414u);
+    EXPECT_EQ(texts[0].style.colors.text, PackedColor{0xffdcdcdcu});
+    EXPECT_EQ(texts[0].style.colors.background, PackedColor{0xff141414u});
     const std::vector<std::pair<std::string, int>> lines{{"linea uno", 50},   {"linea dos", 65},
                                                          {"linea tres", 80},  {"linea cinco", 115},
                                                          {"linea seis", 130}, {"linea siete", 145}};
@@ -611,8 +614,8 @@ TEST_P(GamePartyWindowTest, TheEmptyPartyDrawsItsFrameTitleAndLines)
         EXPECT_EQ(texts[line + 1].x, 470);
         EXPECT_EQ(texts[line + 1].y, lines[line].second);
         EXPECT_EQ(texts[line + 1].style.font, FontKind::Normal);
-        EXPECT_EQ(texts[line + 1].style.colors.text, 0xffe6e6e6u);
-        EXPECT_EQ(texts[line + 1].style.colors.background, 0U);
+        EXPECT_EQ(texts[line + 1].style.colors.text, PackedColor{0xffe6e6e6u});
+        EXPECT_EQ(texts[line + 1].style.colors.background, PackedColor{});
     }
     // The last line's size, in 640 × 480.
     EXPECT_EQ(Runtime().hud.arrowsTextWidth, 66);
@@ -644,10 +647,10 @@ TEST_P(GamePartyWindowTest, TheCloseButtonShowsItsHelpUnderTheMouse)
     EXPECT_EQ(help.x, CloseX);
     EXPECT_EQ(help.y, CloseY - 13);
     EXPECT_EQ(help.style.font, FontKind::Normal);
-    EXPECT_EQ(help.style.colors.text, 0xffffffffu);
-    EXPECT_EQ(help.style.colors.background, 0U);
-    EXPECT_EQ(Runtime().hud.textColors.text, 0xffffffffu);
-    EXPECT_EQ(Runtime().hud.textColors.background, 0U);
+    EXPECT_EQ(help.style.colors.text, PackedColor{0xffffffffu});
+    EXPECT_EQ(help.style.colors.background, PackedColor{});
+    EXPECT_EQ(Runtime().hud.textColors.text, PackedColor{0xffffffffu});
+    EXPECT_EQ(Runtime().hud.textColors.background, PackedColor{});
     // The help's frame and background, after the button, and the previous blend.
     const std::vector<DrawnQuad> quads = QuadsOf(m_sprites);
     ASSERT_EQ(quads.size(), 16U);
@@ -671,10 +674,10 @@ TEST_P(GamePartyWindowTest, TheOpenPartyDrawsItsMembers)
     EXPECT_EQ(texts[1].x, Left + 0x14);
     EXPECT_EQ(texts[1].y, 0x34);
     EXPECT_EQ(texts[1].style.font, FontKind::Bold);
-    EXPECT_EQ(texts[1].style.colors.background, 0xff962828u);
+    EXPECT_EQ(texts[1].style.colors.background, PackedColor{0xff962828u});
     EXPECT_EQ(texts[2].text, "Lorencia");
     EXPECT_EQ(texts[2].style.font, FontKind::Normal);
-    EXPECT_EQ(texts[2].style.colors.text, 0xffd2e6ffu);
+    EXPECT_EQ(texts[2].style.colors.text, PackedColor{0xffd2e6ffu});
     EXPECT_EQ(texts[3].text, "130,120");
     EXPECT_EQ(texts[3].x, Left + 0x5a);
     EXPECT_EQ(texts[3].y, 0x3c);
@@ -683,8 +686,8 @@ TEST_P(GamePartyWindowTest, TheOpenPartyDrawsItsMembers)
     EXPECT_EQ(texts[4].y, 0x4b);
     EXPECT_EQ(texts[5].text, "Brezal");
     EXPECT_EQ(texts[5].y, 0x34 + 0x23);
-    EXPECT_EQ(texts[5].style.colors.text, 0xffffe6d2u);
-    EXPECT_EQ(texts[5].style.colors.background, 0U);
+    EXPECT_EQ(texts[5].style.colors.text, PackedColor{0xffffe6d2u});
+    EXPECT_EQ(texts[5].style.colors.background, PackedColor{});
     EXPECT_EQ(texts[6].text, "Devias");
     EXPECT_EQ(texts[8].text, "( 300 / 200 )");
     EXPECT_EQ(texts[10].text, "Tierra");
@@ -726,7 +729,7 @@ TEST_P(GamePartyWindowTest, TheKickButtonPressesAndShowsItsHelp)
     ASSERT_NE(help, m_text.texts.end());
     EXPECT_EQ(help->x, Left + 140);
     EXPECT_EQ(help->y, 55 + 0x23 - 13);
-    EXPECT_EQ(help->style.colors.background, 0xff000000u);
+    EXPECT_EQ(help->style.colors.background, PackedColor{0xff000000u});
 
     m_sprites.Begin(Screen640);
     m_text.texts.clear();

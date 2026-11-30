@@ -9,6 +9,7 @@
 #include "Render/Text/FontSet.h"
 #include "Render/Text/TextLayout.h"
 #include "Render/Text/TextStyle.h"
+#include "Render/PackedColor.h"
 #include "Kernel/ActorState.h"
 #include "Events/EventMapObject.h"
 #include "Ui/GameHudContext.h"
@@ -35,6 +36,8 @@
 #include <string_view>
 #include <vector>
 
+using Client::Render::PackedColor;
+
 // CL9 milestone 11, phase 2 (06 § Los eventos): the event drawings in the 2D pass, against the ASM of c32bbd5f with no
 // GL trace (*static*; what the VM has to confirm is in 08, P-C294). Text.bmd is made up, with the specifiers of the
 // original's texts.
@@ -55,7 +58,7 @@ using Client::Ui::GameHudContext;
 constexpr std::uint32_t Seed = 0x13579bdfu;
 constexpr Client::Core::PixelSize Screen640{640, 480};
 constexpr Color White{1.0f, 1.0f, 1.0f, 1.0f};
-constexpr std::uint32_t WhiteText = 0xffffffffu;
+constexpr PackedColor WhiteText{0xffffffffu};
 
 std::map<std::size_t, std::string> EventTexts()
 {
@@ -204,15 +207,15 @@ TEST_F(EventDrawingTest, TheEventTimeDrawsTwiceCenteredOnTheWorld)
     {
         std::uint16_t time;
         std::string_view line;
-        std::uint32_t color;
+        PackedColor color;
     };
-    const std::array<Case, 7> cases{{{1, "faltan 0:01", 0xff0affffu},
-                                     {59, "faltan 0:59", 0xff0affffu},
-                                     {60, "faltan 1:00", 0xff0a0affu},
-                                     {70, "faltan 1:10", 0xff0a0affu},
-                                     {125, "faltan 2:05", 0xff0a0affu},
-                                     {600, "faltan 10:00", 0xff0a0affu},
-                                     {659, "faltan 10:59", 0xff0a0affu}}};
+    const std::array<Case, 7> cases{{{1, "faltan 0:01", PackedColor{0xff0affffu}},
+                                     {59, "faltan 0:59", PackedColor{0xff0affffu}},
+                                     {60, "faltan 1:00", PackedColor{0xff0a0affu}},
+                                     {70, "faltan 1:10", PackedColor{0xff0a0affu}},
+                                     {125, "faltan 2:05", PackedColor{0xff0a0affu}},
+                                     {600, "faltan 10:00", PackedColor{0xff0a0affu}},
+                                     {659, "faltan 10:59", PackedColor{0xff0a0affu}}}};
     for (const std::int32_t map : {0, 2, 11})
     {
         SCOPED_TRACE(map);
@@ -238,7 +241,7 @@ TEST_F(EventDrawingTest, TheEventTimeDrawsTwiceCenteredOnTheWorld)
             EXPECT_EQ(first.y, 350);
             EXPECT_EQ(first.style.font, FontKind::BigBold);
             EXPECT_EQ(first.style.colors.text, probe.color);
-            EXPECT_EQ(first.style.colors.background, 0u);
+            EXPECT_EQ(first.style.colors.background, PackedColor{});
             const RecordedText& second = text.texts[1];
             EXPECT_EQ(second.text, probe.line);
             EXPECT_EQ(second.x, Centered(half + 1, probe.line));
@@ -267,7 +270,7 @@ TEST_F(EventDrawingTest, TheStartKindDrawsTheSecondsInTheLastMinuteColor)
         ASSERT_TRUE(drawn.HasValue()) << drawn.Error();
         ASSERT_EQ(text.texts.size(), 2u);
         EXPECT_EQ(text.texts[0].text, time == 30 ? "arranca en 30" : "arranca en 5");
-        EXPECT_EQ(text.texts[0].style.colors.text, 0xff0affffu);
+        EXPECT_EQ(text.texts[0].style.colors.text, PackedColor{0xff0affffu});
         EXPECT_EQ(text.texts[1].style.colors.text, WhiteText);
     }
 }
@@ -350,7 +353,7 @@ TEST_F(EventDrawingTest, TheCastleColorsAreSetBeforeTheStateIsRead)
         SCOPED_TRACE(static_cast<int>(probe.state));
         Restart();
         world->Runtime().map = probe.map;
-        world->Runtime().hud.textColors = {.text = WhiteText, .background = 0x80000000u};
+        world->Runtime().hud.textColors = {.text = WhiteText, .background = PackedColor{0x80000000u}};
         sprites.SetColor(Color{0.25f, 0.5f, 0.75f, 1.0f});
         sprites.SetBlend(BlendMode::Opaque);
         EventMapObject event = Castle(probe.kind, probe.state, probe.remaining, 10, 41);
@@ -360,8 +363,8 @@ TEST_F(EventDrawingTest, TheCastleColorsAreSetBeforeTheStateIsRead)
         EXPECT_TRUE(text.texts.empty());
         EXPECT_EQ(sprites.Blend(), BlendMode::Alpha);
         ExpectColor(ColorNow(sprites), White);
-        EXPECT_EQ(world->Runtime().hud.textColors.text, 0xff0096ffu);
-        EXPECT_EQ(world->Runtime().hud.textColors.background, 0u);
+        EXPECT_EQ(world->Runtime().hud.textColors.text, PackedColor{0xff0096ffu});
+        EXPECT_EQ(world->Runtime().hud.textColors.background, PackedColor{});
         EXPECT_EQ(world->Runtime().events.chaosCastleArea, 0xff);
     }
 }
@@ -391,17 +394,17 @@ TEST_F(EventDrawingTest, BloodCastleDrawsThePointsTheTitleAndTheTime)
             EXPECT_EQ(text.texts[0].x, Centered(570, points));
             EXPECT_EQ(text.texts[0].y, 345);
             EXPECT_EQ(text.texts[0].style.font, FontKind::Bold);
-            EXPECT_EQ(text.texts[0].style.colors.text, 0xff0096ffu);
+            EXPECT_EQ(text.texts[0].style.colors.text, PackedColor{0xff0096ffu});
             EXPECT_EQ(text.texts[1].text, "queda");
             EXPECT_EQ(text.texts[1].x, Centered(570, "queda"));
             EXPECT_EQ(text.texts[1].y, 357);
             EXPECT_EQ(text.texts[1].style.font, FontKind::Bold);
-            EXPECT_EQ(text.texts[1].style.colors.text, 0xff0096ffu);
+            EXPECT_EQ(text.texts[1].style.colors.text, PackedColor{0xff0096ffu});
             EXPECT_EQ(text.texts[2].text, " 02 : 05: 34");
             EXPECT_EQ(text.texts[2].x, Centered(570, " 02 : 05: 34"));
             EXPECT_EQ(text.texts[2].y, 367);
             EXPECT_EQ(text.texts[2].style.font, FontKind::BigBold);
-            EXPECT_EQ(text.texts[2].style.colors.text, 0xff2020ffu);
+            EXPECT_EQ(text.texts[2].style.colors.text, PackedColor{0xff2020ffu});
             for (const Color& color : MarkerColors(sprites))
                 ExpectColor(color, White);
             EXPECT_EQ(world->Runtime().events.chaosCastleArea, 0xff);
@@ -418,11 +421,12 @@ TEST_F(EventDrawingTest, TheCastleTimeWithoutATargetAndItsMinutes)
     {
         std::int32_t remaining;
         std::string_view line;
-        std::uint32_t color;
+        PackedColor color;
     };
-    for (const Case& probe : {Case{299, " 04 : 59: 59", 0xff2020ffu}, Case{300, " 05 : 00: 59", 0xff0096ffu},
-                              Case{899, " 14 : 59: 59", 0xff0096ffu}, Case{900, " 15 : 00", 0xff0096ffu},
-                              Case{3725, " 62 : 05", 0xff0096ffu}})
+    for (const Case& probe :
+         {Case{299, " 04 : 59: 59", PackedColor{0xff2020ffu}}, Case{300, " 05 : 00: 59", PackedColor{0xff0096ffu}},
+          Case{899, " 14 : 59: 59", PackedColor{0xff0096ffu}}, Case{900, " 15 : 00", PackedColor{0xff0096ffu}},
+          Case{3725, " 62 : 05", PackedColor{0xff0096ffu}}})
     {
         SCOPED_TRACE(probe.remaining);
         Restart();
@@ -542,7 +546,7 @@ TEST_F(EventDrawingTest, TheDevilSquareRankingDrawsTheTitlesAndTheRows)
         int x;
         int y;
         std::string_view text;
-        std::uint32_t color;
+        PackedColor color;
     };
     // The title text colors are the ones there were (white); the rows use their own.
     const std::vector<Expected> expected{
@@ -554,20 +558,20 @@ TEST_F(EventDrawingTest, TheDevilSquareRankingDrawsTheTitlesAndTheRows)
         {0x17f, 0x6e, "premio", WhiteText},
         {0xdb, 0x7e, " 1", WhiteText},
         {0xeb, 0x7e, "Primerito", WhiteText},
-        {0x11f, 0x7e, "       900", 0xffffd2d2u},
-        {0x159, 0x7e, "    80", 0xffd2ffd2u},
-        {0x17f, 0x7e, "     9", 0xffd2d2ffu},
+        {0x11f, 0x7e, "       900", PackedColor{0xffffd2d2u}},
+        {0x159, 0x7e, "    80", PackedColor{0xffd2ffd2u}},
+        {0x17f, 0x7e, "     9", PackedColor{0xffd2d2ffu}},
         {0xdb, 0x8e, " 2", WhiteText},
         {0xeb, 0x8e, "Segundon01", WhiteText},
-        {0x11f, 0x8e, "       700", 0xffffd2d2u},
-        {0x159, 0x8e, "    70", 0xffd2ffd2u},
-        {0x17f, 0x8e, "     8", 0xffd2d2ffu},
-        {0xdb, 0x11e, "lo mio", 0xffd2d2ffu},
+        {0x11f, 0x8e, "       700", PackedColor{0xffffd2d2u}},
+        {0x159, 0x8e, "    70", PackedColor{0xffd2ffd2u}},
+        {0x17f, 0x8e, "     8", PackedColor{0xffd2d2ffu}},
+        {0xdb, 0x11e, "lo mio", PackedColor{0xffd2d2ffu}},
         {0xdb, 0x12e, "17", WhiteText},
         {0xeb, 0x12e, "Heroe", WhiteText},
-        {0x11f, 0x12e, "       500", 0xffffd2d2u},
-        {0x159, 0x12e, "    60", 0xffd2ffd2u},
-        {0x17f, 0x12e, "     7", 0xffd2d2ffu},
+        {0x11f, 0x12e, "       500", PackedColor{0xffffd2d2u}},
+        {0x159, 0x12e, "    60", PackedColor{0xffd2ffd2u}},
+        {0x17f, 0x12e, "     7", PackedColor{0xffd2d2ffu}},
     };
     ASSERT_EQ(text.texts.size(), expected.size());
     for (std::size_t at = 0; at < expected.size(); ++at)
@@ -626,15 +630,15 @@ TEST_F(EventDrawingTest, TheBloodCastleResultDrawsWonAndLost)
             int y;
             std::string_view text;
             FontKind font;
-            std::uint32_t color;
+            PackedColor color;
         };
         std::vector<Expected> expected{
             {0x46, won ? "ganaste" : "perdiste", FontKind::Normal, WhiteText},
             {0x56, won ? "mision cumplida" : "mision sin cumplir", FontKind::Normal, WhiteText},
-            {0x6a, "exp 4500", FontKind::Bold, 0xffd2ffd2u}};
+            {0x6a, "exp 4500", FontKind::Bold, PackedColor{0xffd2ffd2u}}};
         if (won)
-            expected.push_back({0x82, "zen 20000", FontKind::Bold, 0xffd2d2ffu});
-        expected.push_back({won ? 0x9a : 0x82, "puntos 321", FontKind::Bold, 0xffffd2d2u});
+            expected.push_back({0x82, "zen 20000", FontKind::Bold, PackedColor{0xffd2d2ffu}});
+        expected.push_back({won ? 0x9a : 0x82, "puntos 321", FontKind::Bold, PackedColor{0xffffd2d2u}});
         ASSERT_EQ(text.texts.size(), expected.size());
         const std::vector<Color> colors = MarkerColors(sprites);
         ASSERT_EQ(colors.size(), expected.size());
@@ -683,7 +687,7 @@ TEST_F(EventDrawingTest, TheChaosCastleResultDrawsWonAndLost)
             EXPECT_EQ(text.texts[at].x, Centered(0x140, lines[at]));
             EXPECT_EQ(text.texts[at].y, rows[at]);
             EXPECT_EQ(text.texts[at].style.font, at < 2 ? FontKind::Normal : FontKind::Bold);
-            EXPECT_EQ(text.texts[at].style.colors.text, at < 2 ? WhiteText : 0xffd2ffd2u);
+            EXPECT_EQ(text.texts[at].style.colors.text, at < 2 ? WhiteText : PackedColor{0xffd2ffd2u});
         }
     }
 }

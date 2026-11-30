@@ -8,6 +8,7 @@
 #include "Render/Text/FontSet.h"
 #include "Render/Text/TextBox.h"
 #include "Render/Text/TextStyle.h"
+#include "Render/PackedColor.h"
 #include "Kernel/ActorState.h"
 #include "Ui/PanelRegistry.h"
 #include "Kernel/GameProjection.h"
@@ -31,6 +32,8 @@
 #include <string_view>
 #include <utility>
 #include <vector>
+
+using Client::Render::PackedColor;
 
 // The personal shops' signs (CL9 milestone 7, phase 6b; 06 § Lo social en pantalla, "Los carteles"): 0x451c20 with
 // 0x451d60, 0x452110, 0x451e40, 0x452a10 and 0x452e50, the measure (0x452540, 0x452f80 and 0x4531b0), the bubble's
@@ -69,9 +72,11 @@ constexpr std::size_t Buyer = 9;
 constexpr std::string_view Header = "[Puesto]";
 constexpr int HeaderWidth = 48;
 // 0x452a10: the colors without PK 4, 5 or 6, still and chosen, and the lines'.
-constexpr ShopSignColors Plain{.name = 0xff00e6e6u, .header = 0xff0096fau, .background = 0x8029396cu};
-constexpr ShopSignColors Hovered{.name = 0xffffe6e6u, .header = 0xff29396cu, .background = 0x800096fau};
-constexpr TextColors LineColors{.text = 0xffffffffu, .background = 0xc829396cu};
+constexpr ShopSignColors Plain{
+    .name = PackedColor{0xff00e6e6u}, .header = PackedColor{0xff0096fau}, .background = PackedColor{0x8029396cu}};
+constexpr ShopSignColors Hovered{
+    .name = PackedColor{0xffffe6e6u}, .header = PackedColor{0xff29396cu}, .background = PackedColor{0x800096fau}};
+constexpr TextColors LineColors{.text = PackedColor{0xffffffffu}, .background = PackedColor{0xc829396cu}};
 
 GameProjection FlatProjection(PixelSize screen)
 {
@@ -108,7 +113,7 @@ void ExpectRow(const RecordedText& row, std::string_view text, int x, int y, Fon
     EXPECT_EQ(row.style.font, font);
     EXPECT_EQ(row.style.colors, colors);
     ASSERT_TRUE(row.box.has_value());
-    EXPECT_EQ(*row.box, (BoxShape{.width = width, .rows = rows, .prefixColumns = 0, .prefixColor = 0}));
+    EXPECT_EQ(*row.box, (BoxShape{.width = width, .rows = rows, .prefixColumns = 0, .prefixColor = PackedColor{}}));
     EXPECT_FALSE(row.clampY);
 }
 
@@ -461,19 +466,24 @@ TEST_P(ShopSignsTest, ThePkColorsTheSign)
     using Client::PersonalShop::ShopSignColorsOf;
     EXPECT_EQ(ShopSignColorsOf(3, false), Plain);
     EXPECT_EQ(ShopSignColorsOf(0, true), Hovered);
-    EXPECT_EQ(ShopSignColorsOf(4, false),
-              (ShopSignColors{.name = 0xff00b4e6u, .header = 0xff00b4e6u, .background = 0x8029396cu}));
-    EXPECT_EQ(ShopSignColorsOf(5, true),
-              (ShopSignColors{.name = 0xff006ee6u, .header = 0xff006ee6u, .background = 0x80527ab6u}));
-    EXPECT_EQ(ShopSignColorsOf(6, false),
-              (ShopSignColors{.name = 0xff0014f0u, .header = 0xff0014f0u, .background = 0x8029396cu}));
+    EXPECT_EQ(ShopSignColorsOf(4, false), (ShopSignColors{.name = PackedColor{0xff00b4e6u},
+                                                          .header = PackedColor{0xff00b4e6u},
+                                                          .background = PackedColor{0x8029396cu}}));
+    EXPECT_EQ(ShopSignColorsOf(5, true), (ShopSignColors{.name = PackedColor{0xff006ee6u},
+                                                         .header = PackedColor{0xff006ee6u},
+                                                         .background = PackedColor{0x80527ab6u}}));
+    EXPECT_EQ(ShopSignColorsOf(6, false), (ShopSignColors{.name = PackedColor{0xff0014f0u},
+                                                          .header = PackedColor{0xff0014f0u},
+                                                          .background = PackedColor{0x8029396cu}}));
 
     Sign(Seller, "Brezal", "Arcos");
     m_world->Actors()[Seller].pk = 6;
     ASSERT_TRUE(Draw().HasValue());
     ASSERT_EQ(Texts().size(), 3u);
-    EXPECT_EQ(Texts()[0].style.colors, (TextColors{.text = 0xff0014f0u, .background = 0x8029396cu}));
-    EXPECT_EQ(Texts()[1].style.colors, (TextColors{.text = 0xff0014f0u, .background = 0x8029396cu}));
+    EXPECT_EQ(Texts()[0].style.colors,
+              (TextColors{.text = PackedColor{0xff0014f0u}, .background = PackedColor{0x8029396cu}}));
+    EXPECT_EQ(Texts()[1].style.colors,
+              (TextColors{.text = PackedColor{0xff0014f0u}, .background = PackedColor{0x8029396cu}}));
     EXPECT_EQ(Texts()[2].style.colors, LineColors);
 }
 
@@ -489,13 +499,14 @@ TEST_P(ShopSignsTest, TheBubbleColorsFollowTheSign)
     Client::Kernel::ActorState& owner = m_world->Actors()[Seller];
     EXPECT_EQ(ShopBubbleColorsOf(owner, false), Plain);
     owner.byte370 = 2;
-    EXPECT_EQ(ShopBubbleColorsOf(owner, true),
-              (ShopSignColors{.name = 0xff0014f0u, .header = 0xff0014f0u, .background = 0x80527ab6u}));
+    EXPECT_EQ(ShopBubbleColorsOf(owner, true), (ShopSignColors{.name = PackedColor{0xff0014f0u},
+                                                               .header = PackedColor{0xff0014f0u},
+                                                               .background = PackedColor{0x80527ab6u}}));
     owner.byte370 = 8;
     owner.pk = 4;
-    EXPECT_EQ(ShopBubbleColorsOf(owner, false).name, 0xff0014f0u);
+    EXPECT_EQ(ShopBubbleColorsOf(owner, false).name, PackedColor{0xff0014f0u});
     owner.byte370 = 1;
-    EXPECT_EQ(ShopBubbleColorsOf(owner, false).name, 0xff00b4e6u);
+    EXPECT_EQ(ShopBubbleColorsOf(owner, false).name, PackedColor{0xff00b4e6u});
 }
 
 // A MuRet intermediate draw draws the same, but does not write +0x10, the +0x60 or the positions.

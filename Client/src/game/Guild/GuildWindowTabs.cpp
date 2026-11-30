@@ -3,6 +3,7 @@
 #include "Core/Expected.h"
 #include "Math/X87.h"
 #include "Models/LogicalAccess.h"
+#include "Render/PackedColor.h"
 #include "Render/ScreenScale.h"
 #include "Render/SpriteBatch.h"
 #include "Render/SpriteVertex.h"
@@ -84,8 +85,8 @@ constexpr std::size_t UnionKickButtonText = 1422;
 constexpr std::size_t FirstNoUnionText = 1257;
 constexpr std::array<std::int32_t, 11> NoUnionSteps{8, 0xf, 0xf, 0xf, 0xf, 0x19, 0xf, 0xf, 0x14, 0xf, 0xf};
 constexpr std::size_t FirstColoredText = 5;
-constexpr std::uint32_t NoUnionColor = Ui::KitColors::White;
-constexpr std::uint32_t NoUnionBackground = 0xff0000ccu;
+constexpr Render::PackedColor NoUnionColor = Ui::KitColors::White;
+constexpr Render::PackedColor NoUnionBackground{0xff0000ccu};
 constexpr std::int32_t UnionListWidth = 0xa0;
 constexpr std::size_t UnionMasterButtonText = 1324;
 constexpr std::size_t UnionButtonText = 1325;
@@ -102,8 +103,8 @@ constexpr std::array<std::int32_t, 2> UnionHeaderLefts{0xf, 0x71};
 constexpr std::int32_t RowAbove = 3;
 constexpr float RowHeight = 13.0f;
 constexpr float ChosenAlpha = 0.5f;
-constexpr std::uint32_t ChosenTextColor = Ui::KitColors::Black;
-constexpr std::uint32_t RowTextColor = Ui::KitColors::Pearl;
+constexpr Render::PackedColor ChosenTextColor = Ui::KitColors::Black;
+constexpr Render::PackedColor RowTextColor = Ui::KitColors::Pearl;
 // 0x46d07e..0x46d131: the rank's color (glColor4ub, alpha 0x7f) and its text (1300 to 1302) centered in 0x46 from
 // x + 8 + 0x2d; the server + 1 in 0xff00c4ff at x + width − 0x1e.
 struct StatusLook
@@ -121,7 +122,7 @@ constexpr std::int32_t StatusLeft = 0x2d;
 constexpr std::int32_t StatusBox = 0x46;
 constexpr std::int32_t ServerRight = 0x1e;
 constexpr std::uint8_t NoServer = 0xff;
-constexpr std::uint32_t ServerColor = 0xff00c4ffu;
+constexpr Render::PackedColor ServerColor{0xff00c4ffu};
 // 0x46c386 and 0x46e06c: the notice text and the union mark at x + 4; the 8 × 8 mark with table entry 1999
 // (0x78a5986), the name 0xc further right and the number with mode 4 (right of x + 4 + 0x8a).
 constexpr std::int32_t RowLeft = 4;
@@ -254,7 +255,7 @@ void DrawTheRowBand(Ui::GameHudContext& context, const Ui::OldList& list, std::s
     else
         context.hud.textColors.text = RowTextColor;
     sprites.EnableTexture();
-    context.hud.textColors.background = 0;
+    context.hud.textColors.background = Render::PackedColor{};
 }
 
 // 0x46c2c0, the notice row.
@@ -318,7 +319,7 @@ Core::Expected<std::int32_t, std::string> DrawTheMemberRow(Ui::GameHudContext& c
     }
     if (member.server != NoServer)
     {
-        context.hud.textColors.background = 0;
+        context.hud.textColors.background = Render::PackedColor{};
         context.hud.textColors.text = ServerColor;
         static_cast<void>(Ui::OldDraw::DrawText(old, list.base.x + list.base.width - ServerRight, rowY,
                                                 Crt::Sprintf("%d", static_cast<std::int32_t>(member.server) + 1)));

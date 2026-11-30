@@ -1,4 +1,5 @@
 #include "Ui/ZenText.h"
+#include "Render/PackedColor.h"
 
 #include <cstdint>
 #include <format>
@@ -20,14 +21,14 @@ std::string FormatZen(std::uint32_t zen)
     return std::format("{}", units);
 }
 
-std::uint32_t ZenColor(std::uint32_t zen)
+Render::PackedColor ZenColor(std::uint32_t zen)
 {
     if (zen >= 10000000u)
-        return 0xff0000ffu;
+        return Render::PackedColor{0xff0000ffu};
     if (zen >= 1000000u)
-        return 0xff0096ffu;
+        return Render::PackedColor{0xff0096ffu};
     if (zen >= 100000u)
-        return 0xff18c900u;
-    return 0xff96dcffu;
+        return Render::PackedColor{0xff18c900u};
+    return Render::PackedColor{0xff96dcffu};
 }
 } // namespace Client::Ui

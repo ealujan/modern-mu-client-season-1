@@ -5,6 +5,7 @@
 #include "Protocol/Events/Events.h"
 #include "Protocol/Outgoing.h"
 #include "Models/LogicalAccess.h"
+#include "Render/PackedColor.h"
 #include "Render/SpriteBatch.h"
 #include "Render/SpriteVertex.h"
 #include "Render/Text/FontSet.h"
@@ -114,10 +115,13 @@ constexpr std::size_t RowBuffer = 0x40;
 constexpr std::size_t StoryLines = 7;
 constexpr std::size_t StoryLineBytes = 0x1a;
 
-constexpr Render::Text::TextColors DevilSquareColors{.text = 0xc41432ffu, .background = 0x101000u};
-constexpr Render::Text::TextColors BloodCastleColors{.text = 0xdcffdcbeu, .background = 0x101000u};
-constexpr Render::Text::TextColors TitleColors{.text = 0xffdcdcdcu, .background = 0xff141414u};
-constexpr Render::Text::TextColors WhiteText{.text = 0xffffffffu, .background = 0};
+constexpr Render::Text::TextColors DevilSquareColors{.text = Render::PackedColor{0xc41432ffu},
+                                                     .background = Render::PackedColor{0x101000u}};
+constexpr Render::Text::TextColors BloodCastleColors{.text = Render::PackedColor{0xdcffdcbeu},
+                                                     .background = Render::PackedColor{0x101000u}};
+constexpr Render::Text::TextColors TitleColors{.text = Render::PackedColor{0xffdcdcdcu},
+                                               .background = Render::PackedColor{0xff141414u}};
+constexpr Render::Text::TextColors WhiteText{.text = Render::PackedColor{0xffffffffu}};
 
 constexpr Render::Color White{1.0f, 1.0f, 1.0f, 1.0f};
 constexpr Render::Color SquareColor{0.9f, 0.8f, 0.7f, 1.0f};

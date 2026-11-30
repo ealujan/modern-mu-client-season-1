@@ -3,6 +3,7 @@
 #include "Actors/ActorName.h"
 #include "Core/Expected.h"
 #include "Math/X87.h"
+#include "Render/PackedColor.h"
 #include "Render/SpriteBatch.h"
 #include "Render/SpriteVertex.h"
 #include "Render/Text/FontSet.h"
@@ -73,8 +74,8 @@ constexpr double NameCardOffset = 5.0;
 constexpr float NameCardWidth = 128.0f;
 constexpr float NameCardHeight = 32.0f;
 // 0x40ab2e..0x40ab6b and 0x40abab..0x40abd3: the colors and the places of the two names.
-constexpr std::uint32_t ChosenNameColor = Ui::KitColors::PaleGold;
-constexpr std::uint32_t NameCardBack = 0x00141414u;
+constexpr Render::PackedColor ChosenNameColor = Ui::KitColors::PaleGold;
+constexpr Render::PackedColor NameCardBack{0x00141414u};
 constexpr std::int32_t ChosenNameTop = 0x2d;
 constexpr std::int32_t NameNextToMouseX = 0x45;
 constexpr std::int32_t NameNextToMouseY = 0xc;
@@ -147,8 +148,10 @@ constexpr std::int32_t NoticeCenter = 0x5f;
 constexpr std::int32_t NoticeTop = 0x44;
 
 // 0x6c8e5c and 0x6c8e64 of the title (0x40a6b5) and of the names (0x40a89f).
-constexpr Render::Text::TextColors TitleColors{.text = 0xffffffffu, .background = 0xff141414u};
-constexpr Render::Text::TextColors NameColors{.text = 0xffffffffu, .background = 0x00141414u};
+constexpr Render::Text::TextColors TitleColors{.text = Render::PackedColor{0xffffffffu},
+                                               .background = Render::PackedColor{0xff141414u}};
+constexpr Render::Text::TextColors NameColors{.text = Render::PackedColor{0xffffffffu},
+                                              .background = Render::PackedColor{0x00141414u}};
 
 // 0x40abdb..0x40ac2e's notice: with the chosen one's state at 0, the text of command 5, 6, 10 or 3; with 0xff or
 // 0xfe, those of these states.
@@ -810,7 +813,8 @@ Core::Expected<void, std::string> DrawTheCommandsWindow(Ui::GameHudContext& cont
                 ready = window.states[static_cast<std::size_t>(window.chosen)] == Ui::CommandReady;
             }
             sprites.SetColor(ready ? White : NotReady);
-            hud.textColors = Render::Text::TextColors{.text = 0xffffffffu, .background = NameCardBack};
+            hud.textColors =
+                Render::Text::TextColors{.text = Render::PackedColor{0xffffffffu}, .background = NameCardBack};
             Ui::WindowDrawing::DrawCenteredText(context, mouse.x + NameNextToMouseX, mouse.y + NameNextToMouseY, name);
         }
     }
@@ -829,7 +833,7 @@ Core::Expected<void, std::string> DrawTheCommandsWindow(Ui::GameHudContext& cont
         if (!text.HasValue())
             return Core::Unexpected(std::move(text).Error());
         Ui::WindowDrawing::SelectFont(context, FontKind::Bold);
-        hud.textColors.background = 0;
+        hud.textColors.background = Render::PackedColor{};
         Ui::WindowDrawing::DrawCenteredText(context, x + NoticeCenter, y + NoticeTop, text.Value());
     }
     sprites.SetColor(White);

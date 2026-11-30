@@ -27,6 +27,7 @@
 #include "Crt/SprintfFormat.h"
 #include "Audio/SoundId.h"
 #include "Chat/ChatRuntime.h"
+#include "Render/PackedColor.h"
 
 #include <cstddef>
 #include <cstdint>
@@ -65,7 +66,7 @@ constexpr std::int32_t HelpRepeats = 1;
 constexpr std::uint16_t HelpGap = 0;
 constexpr std::int32_t HelpKind = 2;
 constexpr float HelpSpeed = 2.5f;
-constexpr std::uint32_t HelpColor = Ui::KitColors::Pearl;
+constexpr Render::PackedColor HelpColor = Ui::KitColors::Pearl;
 // The message box's texts.
 constexpr std::size_t NoticeTitle = 228;
 constexpr std::size_t QuestionTitle = 991;

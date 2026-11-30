@@ -6,6 +6,7 @@
 #include "Tables/TextTable.h"
 #include "Math/X87.h"
 #include "Models/LogicalAccess.h"
+#include "Render/PackedColor.h"
 #include "Render/ScreenScale.h"
 #include "Render/SpriteBatch.h"
 #include "Render/SpriteVertex.h"
@@ -64,7 +65,7 @@ constexpr std::int32_t RightAlignedMode = 3;
 constexpr std::int32_t SetWindowWidth = 0x78;
 constexpr std::int32_t SetWindowDx = 0x5f;
 constexpr std::int32_t SetWindowDy = 0x28;
-constexpr std::uint32_t SetWindowBackground = 0x64;
+constexpr Render::PackedColor SetWindowBackground{0x64};
 // 0x40eb2b: an option of 0xa5 or more without the class mark goes in red.
 constexpr std::uint8_t RedSetOption = 0xa5;
 // The Text.bmd texts (the address − 0x76bd1dc, over 300): the set's "%s %s" and "%s %s %s" carry them after the name
@@ -184,15 +185,15 @@ Render::Text::TextColors LineColors(std::int32_t color)
     switch (color)
     {
     case TooltipWhiteOnBlue:
-        return {.text = 0xffffffffu, .background = 0xff0000a0u};
+        return {.text = Render::PackedColor{0xffffffffu}, .background = Render::PackedColor{0xff0000a0u}};
     case TooltipWhiteOnRed:
-        return {.text = 0xffffffffu, .background = 0xffa00000u};
+        return {.text = Render::PackedColor{0xffffffffu}, .background = Render::PackedColor{0xffa00000u}};
     case TooltipWhiteOnTeal:
-        return {.text = 0xffffffffu, .background = 0xff0066a0u};
+        return {.text = Render::PackedColor{0xffffffffu}, .background = Render::PackedColor{0xff0066a0u}};
     case TooltipGreenOnRed:
-        return {.text = 0xff00ff00u, .background = 0xffc83c3cu};
+        return {.text = Render::PackedColor{0xff00ff00u}, .background = Render::PackedColor{0xffc83c3cu}};
     default:
-        return {.text = 0xffffffffu, .background = 0};
+        return {.text = Render::PackedColor{0xffffffffu}};
     }
 }
 
@@ -254,7 +255,8 @@ Core::Expected<void, std::string> DrawTheSetWindow(Ui::GameHudContext& context, 
     if (!title.HasValue())
         return Core::Unexpected(title.Error());
     TooltipLines& lines = context.hud.tooltip;
-    context.hud.textColors = Render::Text::TextColors{.text = 0xffffffffu, .background = SetWindowBackground};
+    context.hud.textColors =
+        Render::Text::TextColors{.text = Render::PackedColor{0xffffffffu}, .background = SetWindowBackground};
     std::size_t next = 0;
     for (std::size_t i = 0; i < SetWindowFirstLine; ++i)
         WriteNewLine(lines, next);

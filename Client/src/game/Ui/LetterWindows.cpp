@@ -1,6 +1,7 @@
 #include "Ui/LetterWindows.h"
 
 #include "Core/Expected.h"
+#include "Render/PackedColor.h"
 #include "Render/Text/IGlyphRasterizer.h"
 #include "Ui/ChatLog.h"
 #include "Ui/FriendModel.h"
@@ -584,7 +585,7 @@ Ui::OldEdit MakeTheEdit(Ui::OldWindowManager& manager, std::size_t limit)
     Ui::OldEdit edit;
     edit.base = Ui::Steps::MakeTheBase(manager);
     edit.text = Ui::TextField(limit, false, Ui::TextField::Charset::Windows1252Xp);
-    edit.backgroundColor = 0;
+    edit.backgroundColor = Render::PackedColor{};
     return edit;
 }
 

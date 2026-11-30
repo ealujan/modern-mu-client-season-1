@@ -1,6 +1,7 @@
 #pragma once
 
 #include "EngineApi.h"
+#include "Render/PackedColor.h"
 #include "Render/Text/TextStyle.h"
 
 #include <cstddef>
@@ -29,9 +30,9 @@ using InkMask = std::span<std::uint8_t, TextBoxPixelCount>;
 // A box's RGBA, as 0x554000 uploads it.
 using TextBoxPixels = std::span<std::uint8_t, TextBoxBytes>;
 
-// A 0xAABBGGRR color into an RGBA pixel: red, green, blue and alpha, like the dword 0x465a00 writes read by
-// glTexImage2D with GL_RGBA and GL_UNSIGNED_BYTE.
-ENGINE_API void StoreColor(std::uint32_t color, std::span<std::uint8_t, 4> pixel);
+// A packed color into an RGBA pixel: red, green, blue and alpha, like the dword 0x465a00 writes read by glTexImage2D
+// with GL_RGBA and GL_UNSIGNED_BYTE.
+ENGINE_API void StoreColor(PackedColor color, std::span<std::uint8_t, 4> pixel);
 
 // 0x467060 and 0x465a00 for one box: the text drawn from column `firstColumn` (box k of a wide text starts at 256 k; a
 // negative one leaves −firstColumn background columns before the text, mode 2), and of it the top-left `width` columns
@@ -49,7 +50,7 @@ struct BoxShape
     int width = 0;
     int rows = 0;
     int prefixColumns = 0;
-    std::uint32_t prefixColor = 0;
+    PackedColor prefixColor{};
 
     friend bool operator==(const BoxShape&, const BoxShape&) = default;
 };

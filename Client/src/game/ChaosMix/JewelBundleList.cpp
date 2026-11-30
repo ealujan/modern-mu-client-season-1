@@ -5,6 +5,7 @@
 #include "Input/Key.h"
 #include "Math/X87.h"
 #include "Render/OriginalQuad.h"
+#include "Render/PackedColor.h"
 #include "Render/SpriteBatch.h"
 #include "Render/SpriteVertex.h"
 #include "Render/Text/FontSet.h"
@@ -93,8 +94,8 @@ constexpr float ThumbBottomV = 0.0625f;
 // 0x46f020: the chosen one with a white veil of 0.5 and the text in black; the others in 0xffc8dce6.
 constexpr Color White{1.0f, 1.0f, 1.0f, 1.0f};
 constexpr Color ChosenVeil{1.0f, 1.0f, 1.0f, 0.5f};
-constexpr std::uint32_t ChosenTextColor = Ui::KitColors::Black;
-constexpr std::uint32_t RowTextColor = Ui::KitColors::Pearl;
+constexpr Render::PackedColor ChosenTextColor = Ui::KitColors::Black;
+constexpr Render::PackedColor RowTextColor = Ui::KitColors::Pearl;
 // 0x46f119..0x46f141: the jewel's name (0x7741644 and 0x7741770 in Text.bmd), "%s,  %d" (0x6c7afc) with (level + 1)
 // · 10, in a 300-byte buffer (0x46f10d).
 constexpr std::size_t BlessName = 1806;
@@ -413,7 +414,7 @@ Core::Expected<void, std::string> DrawTheRow(Ui::GameHudContext& context, const 
     else
         hud.textColors.text = RowTextColor;
     sprites.EnableTexture();
-    hud.textColors.background = 0;
+    hud.textColors.background = Render::PackedColor{};
     const std::size_t index = kind == 0 ? BlessName : SoulName;
     const std::optional<std::string_view> name = Ui::TextAt(context.texts, index);
     if (!name)

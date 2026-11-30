@@ -12,6 +12,7 @@
 #include "Render/SpriteBatch.h"
 #include "Render/SpriteVertex.h"
 #include "Render/Text/FontSet.h"
+#include "Render/PackedColor.h"
 #include "Kernel/ActorState.h"
 #include "Chat/GameChat.h"
 #include "Ui/GameHudContext.h"
@@ -46,6 +47,8 @@
 #include <string_view>
 #include <utility>
 #include <vector>
+
+using Client::Render::PackedColor;
 
 // CL9 milestone 11, phase 2: the event NPC windows (0x5f58f0 and its step 0x5e5920) against the ASM of c32bbd5f, with
 // no GL trace (*static*). Text.bmd is made up, with the specifiers of the original's texts.
@@ -275,15 +278,15 @@ TEST_F(EventNpcWindowTest, TheDevilSquareWindowDrawsItsSquares)
             EXPECT_EQ(line.y, 199 + 40 * static_cast<int>(row));
             EXPECT_TRUE(line.windowed);
             EXPECT_EQ(line.style.font, FontKind::Bold);
-            EXPECT_EQ(line.style.colors.text, 0xc41432ffu);
-            EXPECT_EQ(line.style.colors.background, 0x101000u);
+            EXPECT_EQ(line.style.colors.text, PackedColor{0xc41432ffu});
+            EXPECT_EQ(line.style.colors.background, PackedColor{0x101000u});
         }
         EXPECT_EQ(text.texts[6].text, "el cuadrado");
         EXPECT_EQ(text.texts[6].x, 0x104 + 0x23);
         EXPECT_EQ(text.texts[6].y, 0xc);
         EXPECT_EQ(text.texts[6].style.font, FontKind::Bold);
-        EXPECT_EQ(text.texts[6].style.colors.text, 0xffdcdcdcu);
-        EXPECT_EQ(text.texts[6].style.colors.background, 0xff141414u);
+        EXPECT_EQ(text.texts[6].style.colors.text, PackedColor{0xffdcdcdcu});
+        EXPECT_EQ(text.texts[6].style.colors.background, PackedColor{0xff141414u});
         for (std::size_t line = 0; line < 6; ++line)
         {
             SCOPED_TRACE(line);
@@ -291,7 +294,7 @@ TEST_F(EventNpcWindowTest, TheDevilSquareWindowDrawsItsSquares)
             EXPECT_EQ(text.texts[7 + line].x, 0x104 + 0x1e);
             EXPECT_EQ(text.texts[7 + line].y, 0x41 + 20 * static_cast<int>(line));
             EXPECT_EQ(text.texts[7 + line].style.font, FontKind::Normal);
-            EXPECT_EQ(text.texts[7 + line].style.colors.text, 0xffffffffu);
+            EXPECT_EQ(text.texts[7 + line].style.colors.text, PackedColor{0xffffffffu});
         }
         EXPECT_EQ(random.State(), expected.State());
         EXPECT_EQ(Runtime().ui.npcWindowX, 0x104);
@@ -350,7 +353,7 @@ TEST_F(EventNpcWindowTest, TheBloodCastleWindowDrawsItsBridges)
         EXPECT_EQ(text.texts[0].text, characterClass == 0 ? "puente 1 (15-80)" : "puente 1 (10-60)");
         EXPECT_EQ(text.texts[0].x, 295);
         EXPECT_EQ(text.texts[0].y, 182);
-        EXPECT_EQ(text.texts[0].style.colors.text, 0xdcffdcbeu);
+        EXPECT_EQ(text.texts[0].style.colors.text, PackedColor{0xdcffdcbeu});
         EXPECT_EQ(text.texts[6].text, characterClass == 0 ? "puente 7 (331-400)" : "puente 7 (311-400)");
         EXPECT_EQ(text.texts[7].text, "el castillo");
         const std::vector<std::string> story = Client::Ui::SplitIntoLines(NpcTexts()[832], 7, 0x1a);

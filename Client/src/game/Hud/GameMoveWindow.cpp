@@ -6,6 +6,7 @@
 #include "Kernel/CharacterClass.h"
 #include "Tables/MoveRequirements.h"
 #include "Models/LogicalAccess.h"
+#include "Render/PackedColor.h"
 #include "Render/SpriteBatch.h"
 #include "Render/SpriteVertex.h"
 #include "Render/Text/FontSet.h"
@@ -56,11 +57,11 @@ constexpr float LevelFactor = 0.6666666865348816f;
 constexpr Kernel::CharacterClass FirstScaledClass = Kernel::CharacterClass::MagicGladiator;
 constexpr Kernel::CharacterClass SecondScaledClass = Kernel::CharacterClass::DarkLord;
 // 0x6c8e5c's colors.
-constexpr std::uint32_t TitleColor = 0xff1accffu;
-constexpr std::uint32_t ColumnColor = 0xffffb27fu;
-constexpr std::uint32_t AllowedColor = Ui::KitColors::White;
-constexpr std::uint32_t DeniedColor = 0xff1127a4u;
-constexpr std::uint32_t MissingColor = 0xff1a33ffu;
+constexpr Render::PackedColor TitleColor{0xff1accffu};
+constexpr Render::PackedColor ColumnColor{0xffffb27fu};
+constexpr Render::PackedColor AllowedColor = Ui::KitColors::White;
+constexpr Render::PackedColor DeniedColor{0xff1127a4u};
+constexpr Render::PackedColor MissingColor{0xff1a33ffu};
 constexpr Render::Color Shade{0.0f, 0.0f, 0.0f, 0.8f};
 constexpr Render::Color CloseBar{0.6f, 0.0f, 0.0f, 1.0f};
 constexpr Render::Color Highlight{0.8f, 0.8f, 0.1f, 0.6f};
@@ -244,14 +245,14 @@ Core::Expected<void, std::string> DrawTheMoveWindow(Ui::GameHudContext& context)
     // 0x449126..0x4491bc: the title in bold and the columns in the normal font, with no background.
     const std::int32_t middle = columns.width / 2;
     hud.dcFont = Render::Text::FontKind::Bold;
-    hud.textColors = Render::Text::TextColors{.text = TitleColor, .background = 0};
+    hud.textColors = Render::Text::TextColors{.text = TitleColor};
     Ui::DrawHudCentered(context.text, screen, hud, middle, TitleY, title.Value());
     hud.dcFont = Render::Text::FontKind::Normal;
     hud.textColors.text = ColumnColor;
     Ui::DrawHudCentered(context.text, screen, hud, columns.name, ColumnY, nameColumn.Value());
     Ui::DrawHudCentered(context.text, screen, hud, columns.level, ColumnY, levelColumn.Value());
     Ui::DrawHudCentered(context.text, screen, hud, columns.zen, ColumnY, zenColumn.Value());
-    hud.textColors.background = 0;
+    hud.textColors.background = Render::PackedColor{};
     const std::int32_t mouseX = context.mouse.x;
     const std::int32_t mouseY = context.mouse.y;
     std::int32_t y = rowHeight + FirstRowText;
@@ -268,7 +269,7 @@ Core::Expected<void, std::string> DrawTheMoveWindow(Ui::GameHudContext& context)
             sprites.SetBlend(Render::BlendMode::Alpha);
         }
         // 0x4495f2..0x4496c6: the name, the level and the zen, each in its color.
-        const std::uint32_t allowedColor = check.allowed ? AllowedColor : DeniedColor;
+        const Render::PackedColor allowedColor = check.allowed ? AllowedColor : DeniedColor;
         hud.textColors.text = allowedColor;
         Ui::DrawHudCentered(context.text, screen, hud, columns.name, y, move.name);
         hud.textColors.text = check.levelOk ? allowedColor : MissingColor;

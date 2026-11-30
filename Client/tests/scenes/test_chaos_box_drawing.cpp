@@ -8,6 +8,7 @@
 #include "Render/SpriteVertex.h"
 #include "Render/Text/FontSet.h"
 #include "Render/Text/TextStyle.h"
+#include "Render/PackedColor.h"
 #include "Kernel/ActorState.h"
 #include "Ui/GameHudContext.h"
 #include "Ui/PanelRegistry.h"
@@ -35,6 +36,8 @@
 #include <string_view>
 #include <utility>
 #include <vector>
+
+using Client::Render::PackedColor;
 
 // The chaos box drawing (0x5febf0, CL9 milestone 6, phase 3; 06 § La caja del caos), at (0x104, 0) in 640 × 480: the
 // window, the grid, the mode's title with the tax, the mix's name, rate and price, the warnings and the mix button.
@@ -187,13 +190,13 @@ protected:
     const Client::Tables::TextTable* m_drawnTexts = &m_texts;
 };
 
-void ExpectLine(const RecordedText& line, std::int32_t y, const std::string& text, std::uint32_t color)
+void ExpectLine(const RecordedText& line, std::int32_t y, const std::string& text, PackedColor color)
 {
     EXPECT_EQ(line.x, Left + 0x14) << text;
     EXPECT_EQ(line.y, y) << text;
     EXPECT_EQ(line.text, text);
     EXPECT_EQ(line.style.colors.text, color) << text;
-    EXPECT_EQ(line.style.colors.background, 0x80282828u) << text;
+    EXPECT_EQ(line.style.colors.background, PackedColor{0x80282828u}) << text;
     EXPECT_EQ(line.style.font, FontKind::Bold) << text;
 }
 
@@ -248,21 +251,21 @@ TEST_F(ChaosBoxDrawingTest, TheUpgradeShowsItsNameRateAndTaxedPrice)
         EXPECT_EQ(title.x, Left + 0x23);
         EXPECT_EQ(title.y, 8);
         EXPECT_EQ(title.columns, 120);
-        EXPECT_EQ(title.style.colors.text, 0xffdcdcdcu);
-        EXPECT_EQ(title.style.colors.background, 0xff141414u);
+        EXPECT_EQ(title.style.colors.text, PackedColor{0xffdcdcdcu});
+        EXPECT_EQ(title.style.colors.background, PackedColor{0xff141414u});
         EXPECT_EQ(m_text.texts[1].text, "tasa 3%");
         EXPECT_EQ(m_text.texts[1].y, 0x14);
 
         const std::vector<RecordedText> lines = Lines();
         ASSERT_EQ(lines.size(), 8u);
-        ExpectLine(lines[0], 0x32, "mas diez", 0xff30ffffu);
-        ExpectLine(lines[1], 0x46, "mezcla: 75%", 0xffffe6d2u);
-        ExpectLine(lines[2], 0x5a, "zen 2,060,000 (2,000,000)", 0xffffe6d2u);
-        ExpectLine(lines[3], 0xd2, "joya para mezcla", 0xff1432ffu);
-        ExpectLine(lines[4], 0xe1, "y nada mas", 0xff1432ffu);
-        ExpectLine(lines[5], 0xf0, "aviso uno", 0xff1432ffu);
-        ExpectLine(lines[6], 0xff, "aviso dos", 0xff1432ffu);
-        ExpectLine(lines[7], 0x10e, "aviso tres", 0xff1432ffu);
+        ExpectLine(lines[0], 0x32, "mas diez", PackedColor{0xff30ffffu});
+        ExpectLine(lines[1], 0x46, "mezcla: 75%", PackedColor{0xffffe6d2u});
+        ExpectLine(lines[2], 0x5a, "zen 2,060,000 (2,000,000)", PackedColor{0xffffe6d2u});
+        ExpectLine(lines[3], 0xd2, "joya para mezcla", PackedColor{0xff1432ffu});
+        ExpectLine(lines[4], 0xe1, "y nada mas", PackedColor{0xff1432ffu});
+        ExpectLine(lines[5], 0xf0, "aviso uno", PackedColor{0xff1432ffu});
+        ExpectLine(lines[6], 0xff, "aviso dos", PackedColor{0xff1432ffu});
+        ExpectLine(lines[7], 0x10e, "aviso tres", PackedColor{0xff1432ffu});
     }
 }
 
@@ -280,8 +283,8 @@ TEST_F(ChaosBoxDrawingTest, TheMixButtonPressesAndShowsItsHelp)
     EXPECT_EQ(help.y, ButtonY - 13);
     EXPECT_EQ(help.style.font, FontKind::Normal);
     EXPECT_EQ(Runtime().hud.dcFont, FontKind::Normal);
-    EXPECT_EQ(Runtime().hud.textColors.text, 0xffffffffu);
-    EXPECT_EQ(Runtime().hud.textColors.background, 0u);
+    EXPECT_EQ(Runtime().hud.textColors.text, PackedColor{0xffffffffu});
+    EXPECT_EQ(Runtime().hud.textColors.background, PackedColor{});
 
     Restart();
     ASSERT_TRUE(Draw(ButtonX + 10, ButtonY + 10, false).HasValue());
@@ -310,12 +313,12 @@ TEST_F(ChaosBoxDrawingTest, TheNameAndRateFollowTheKind)
     EXPECT_EQ(m_text.texts[0].text, "Arma");
     std::vector<RecordedText> lines = Lines();
     ASSERT_EQ(lines.size(), 8u);
-    ExpectLine(lines[0], 0x32, "nada", 0xff3030ffu);
-    ExpectLine(lines[1], 0x46, "mezcla: 0%", 0xffffe6d2u);
-    ExpectLine(lines[2], 0x5a, "zen 0 (0)", 0xffffe6d2u);
-    ExpectLine(lines[5], 0xf0, "ojo con mezcla", 0xff1432ffu);
-    ExpectLine(lines[6], 0xff, "puede fallar", 0xff1432ffu);
-    ExpectLine(lines[7], 0x10e, "o romperse", 0xff1432ffu);
+    ExpectLine(lines[0], 0x32, "nada", PackedColor{0xff3030ffu});
+    ExpectLine(lines[1], 0x46, "mezcla: 0%", PackedColor{0xffffe6d2u});
+    ExpectLine(lines[2], 0x5a, "zen 0 (0)", PackedColor{0xffffe6d2u});
+    ExpectLine(lines[5], 0xf0, "ojo con mezcla", PackedColor{0xff1432ffu});
+    ExpectLine(lines[6], 0xff, "puede fallar", PackedColor{0xff1432ffu});
+    ExpectLine(lines[7], 0x10e, "o romperse", PackedColor{0xff1432ffu});
     EXPECT_EQ(Mix().mixPrice, 0u);
 
     Restart();
@@ -324,7 +327,7 @@ TEST_F(ChaosBoxDrawingTest, TheNameAndRateFollowTheKind)
     ASSERT_TRUE(Draw().HasValue());
     lines = Lines();
     ASSERT_EQ(lines.size(), 5u);
-    ExpectLine(lines[0], 0x32, "alas", 0xff30ffffu);
+    ExpectLine(lines[0], 0x32, "alas", PackedColor{0xff30ffffu});
 
     Restart();
     Mix().mixKind = 2;
@@ -332,9 +335,9 @@ TEST_F(ChaosBoxDrawingTest, TheNameAndRateFollowTheKind)
     Mix().field7d2dc9d = 5;
     ASSERT_TRUE(Draw().HasValue());
     lines = Lines();
-    ExpectLine(lines[0], 0x32, "boleto", 0xff30ffffu);
-    ExpectLine(lines[1], 0x46, "mezcla: 75% + 5%", 0xff30ffffu);
-    ExpectLine(lines[2], 0x5a, "zen 100,000 (100,000)", 0xffffe6d2u);
+    ExpectLine(lines[0], 0x32, "boleto", PackedColor{0xff30ffffu});
+    ExpectLine(lines[1], 0x46, "mezcla: 75% + 5%", PackedColor{0xff30ffffu});
+    ExpectLine(lines[2], 0x5a, "zen 100,000 (100,000)", PackedColor{0xffffe6d2u});
 }
 
 // 0x5ff109..0x5ff280: the built names (0x18 with 1172, 0x16 with 664 and the type − 10, 0xf with "%s %s" and 1412,
@@ -359,8 +362,8 @@ TEST_F(ChaosBoxDrawingTest, TheBuiltNamesAndThePotionPrice)
     std::vector<RecordedText> lines = Lines();
     ASSERT_EQ(lines.size(), 6u);
     EXPECT_EQ(lines[0].text, "bendicion crear");
-    ExpectLine(lines[2], 0x10e, "o romperse", 0xffffe6d2u);
-    ExpectLine(lines[3], 0x5a, "pocion 100,000 (100,000)", 0xffffe6d2u);
+    ExpectLine(lines[2], 0x10e, "o romperse", PackedColor{0xffffe6d2u});
+    ExpectLine(lines[3], 0x5a, "pocion 100,000 (100,000)", PackedColor{0xffffe6d2u});
 
     Restart();
     Mix().mixKind = 0x1c;

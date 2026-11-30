@@ -4,6 +4,7 @@
 #include "Tables/SkillTable.h"
 #include "Models/LogicalAccess.h"
 #include "Render/OriginalQuad.h"
+#include "Render/PackedColor.h"
 #include "Render/SpriteBatch.h"
 #include "Render/SpriteVertex.h"
 #include "Render/Text/FontSet.h"
@@ -36,7 +37,7 @@ namespace
 constexpr Render::Color White{};
 constexpr Render::Color ButtonHighlight{1.0f, 0.8f, 0.6f, 1.0f};
 constexpr std::uint32_t OpenGateFlag = 0x20000;
-constexpr std::uint32_t LightGray = 0xffdcdcdc;
+constexpr Render::PackedColor LightGray{0xffdcdcdc};
 
 void Quad(Render::SpriteBatch& sprites, std::uint16_t slot, float x, float y, float width, float height, float u = 0.0f,
           float v = 0.0f, float du = 1.0f, float dv = 1.0f)
@@ -75,7 +76,7 @@ Core::Expected<void, std::string> Title(Ui::GameHudContext& context, std::size_t
         return Core::Unexpected(std::move(text).Error());
     Ui::WindowDrawing::SelectFont(context, Render::Text::FontKind::Bold);
     context.hud.textColors.text = LightGray;
-    context.hud.textColors.background = 0;
+    context.hud.textColors.background = Render::PackedColor{};
     Ui::WindowDrawing::DrawTitle(context, 485, 12, text.Value());
     return {};
 }
@@ -95,10 +96,10 @@ Core::Expected<void, std::string> CloseHelp(Ui::GameHudContext& context)
     if (!text.HasValue())
         return Core::Unexpected(std::move(text).Error());
     Ui::WindowDrawing::SelectFont(context, Render::Text::FontKind::Normal);
-    context.hud.textColors.text = 0xffffffffu;
-    context.hud.textColors.background = 0xff000000u;
+    context.hud.textColors.text = Render::PackedColor{0xffffffffu};
+    context.hud.textColors.background = Render::PackedColor{0xff000000u};
     Ui::DrawHelp(context.sprites, context.text, 470, 382, text.Value());
-    context.hud.textColors.background = 0;
+    context.hud.textColors.background = Render::PackedColor{};
     return {};
 }
 void DrawBack(Ui::GameHudContext& context)
@@ -162,7 +163,7 @@ Core::Expected<void, std::string> DrawWeapon(Ui::GameHudContext& context)
     else
     {
         context.sprites.SetColor(White);
-        context.hud.textColors.text = 0xffffffffu;
+        context.hud.textColors.text = Render::PackedColor{0xffffffffu};
     }
     Quad(context.sprites, 0xf0, 470.0f, 325.0f, 150.0f, 48.0f, 0.0f, 0.0f, 0.83203125f, 1.0f);
     if (auto action = Center(context, 545, 340, 1499); !action.HasValue())
@@ -184,10 +185,10 @@ Core::Expected<void, std::string> DrawGate(Ui::GameHudContext& context)
         return label;
     if (auto label = Center(context, 545, 67, 1477); !label.HasValue())
         return label;
-    context.hud.textColors.background = 0xff0000a0u;
+    context.hud.textColors.background = Render::PackedColor{0xff0000a0u};
     if (auto label = Center(context, 545, 84, 1478); !label.HasValue())
         return label;
-    context.hud.textColors.background = 0;
+    context.hud.textColors.background = Render::PackedColor{};
     const bool opened = runtime.castleSiege.siegeBattleUi.gateState == OpenGateFlag;
     Quad(context.sprites, opened ? 0x666 : 0x665, 467.0f, 120.0f, 155.0f, 168.0f, 0.0f, 0.0f, 155.0f / 256.0f,
          168.0f / 256.0f);
@@ -201,7 +202,7 @@ Core::Expected<void, std::string> DrawGate(Ui::GameHudContext& context)
         context.sprites.SetColor(White);
         context.sprites.SetBlend(Render::BlendMode::Opaque);
         context.sprites.SetBlend(Render::BlendMode::Alpha);
-        context.hud.textColors.text = 0xffffffffu;
+        context.hud.textColors.text = Render::PackedColor{0xffffffffu};
     }
     Ui::WindowDrawing::SelectFont(context, Render::Text::FontKind::BigBold);
     if (auto label = Center(context, 545, 335, opened ? 1002 : 1479); !label.HasValue())
@@ -326,8 +327,8 @@ Core::Expected<void, std::string> DrawTheBattleSkill(Ui::GameHudContext& context
         if (!text.HasValue())
             return Core::Unexpected(std::move(text).Error());
         Ui::DrawHelp(sprites, context.text, 3, 77, text.Value());
-        context.hud.textColors.text = 0xffffffffu;
-        context.hud.textColors.background = 0;
+        context.hud.textColors.text = Render::PackedColor{0xffffffffu};
+        context.hud.textColors.background = Render::PackedColor{};
         context.hud.dcFont = Render::Text::FontKind::Normal;
     }
     return {};

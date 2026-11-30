@@ -2,6 +2,7 @@
 
 #include "Core/Expected.h"
 #include "Math/X87.h"
+#include "Render/PackedColor.h"
 #include "Render/SpriteBatch.h"
 #include "Render/SpriteVertex.h"
 #include "Render/Text/FontSet.h"
@@ -51,10 +52,10 @@ constexpr float ScoreHeight = 40.0f;
 constexpr float ScoreLine = 1.0f;
 // 0x5a6e25..0x5a6fa8: the text colors (0x6c8e5c) and the x's from half the world's width (· 0.5, 0x6b882c): 79
 // (0x6ba450), 80 (0x6b9ffc) and 81 (0x6ba44c).
-constexpr std::uint32_t ShadowColor = Ui::KitColors::Black;
-constexpr std::uint32_t HeroColor = Ui::KitColors::Azure;
-constexpr std::uint32_t VersusColor = Ui::KitColors::Orange;
-constexpr std::uint32_t RivalColor = 0xff1919ffu;
+constexpr Render::PackedColor ShadowColor = Ui::KitColors::Black;
+constexpr Render::PackedColor HeroColor = Ui::KitColors::Azure;
+constexpr Render::PackedColor VersusColor = Ui::KitColors::Orange;
+constexpr Render::PackedColor RivalColor{0xff1919ffu};
 constexpr double ShadowNear = 79.0;
 constexpr double NameOffset = 80.0;
 constexpr double ShadowFar = 81.0;
@@ -102,8 +103,8 @@ constexpr std::int32_t NoRight = 0x192;
 constexpr std::int32_t ButtonTop = 0xfa;
 constexpr std::int32_t ButtonBottom = 0x10f;
 // 0x5f3a55..0x5f3b26: the texts, with their shadow one point down and right.
-constexpr std::uint32_t RequestNameColor = 0xff18cfffu;
-constexpr std::uint32_t RequestTextColor = 0xffdcdcdcu;
+constexpr Render::PackedColor RequestNameColor{0xff18cfffu};
+constexpr Render::PackedColor RequestTextColor{0xffdcdcdcu};
 constexpr std::int32_t ShadowX = 0x140;
 constexpr std::int32_t TextX = 0x13f;
 constexpr std::int32_t RequestNameTop = 0x8c;
@@ -127,7 +128,7 @@ std::int32_t FromTheMiddle(Ui::PanelRegistry& panels, double offset)
     return static_cast<std::int32_t>(static_cast<double>(panels.WorldWidth()) * 0.5 + offset);
 }
 
-void SetTextColor(Ui::GameHudContext& context, std::uint32_t color)
+void SetTextColor(Ui::GameHudContext& context, Render::PackedColor color)
 {
     context.hud.textColors.text = color;
 }
@@ -167,7 +168,7 @@ void DrawTheDuelScore(Ui::GameHudContext& context, Ui::PanelRegistry& panels)
     const std::string_view hero = NameView(context.world.Hero().name);
     const std::string_view rival = NameView(duel.rivalName);
     SelectFont(context, FontKind::BigBold);
-    context.hud.textColors.background = 0;
+    context.hud.textColors.background = Render::PackedColor{};
     SetTextColor(context, ShadowColor);
     DrawCenteredText(context, FromTheMiddle(panels, -ShadowNear), NameShadowTop, hero);
     SetTextColor(context, HeroColor);
@@ -222,7 +223,7 @@ Core::Expected<void, std::string> DrawTheDuelRequest(Ui::GameHudContext& context
     // 0x5f3a3d..0x5f3ab0: sprintf("[%s]") with the rival's name (0x78abae0).
     const std::string name = std::format("[{}]", NameView(runtime.social.duel.rivalName));
     SelectFont(context, FontKind::BigBold);
-    context.hud.textColors.background = 0;
+    context.hud.textColors.background = Render::PackedColor{};
     SetTextColor(context, ShadowColor);
     DrawCenteredText(context, ShadowX, RequestNameTop + 1, name);
     SetTextColor(context, RequestNameColor);

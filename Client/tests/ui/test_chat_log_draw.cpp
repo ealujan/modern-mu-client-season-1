@@ -5,6 +5,7 @@
 #include "Render/SpriteVertex.h"
 #include "Render/Text/FontSet.h"
 #include "Render/Text/TextStyle.h"
+#include "Render/PackedColor.h"
 #include "Ui/ChatLog.h"
 #include "support/RecordingTextDrawer.h"
 #include "support/SceneDataFiles.h"
@@ -17,6 +18,8 @@
 #include <string>
 #include <utility>
 #include <vector>
+
+using Client::Render::PackedColor;
 
 // The chat log's draw (CL8 milestone 3; 06 § El chat): 0x479080 with the frame (0x45c460), the rows (0x45cbb0) and the
 // buttons (0x45d420). The texts are invented.
@@ -89,14 +92,16 @@ TEST_F(ChatLogDrawTest, RowsGoUpFromTheBottomWithTheNameBeforeTheText)
     EXPECT_EQ(m_text.texts[0].text, "Ana: ");
     EXPECT_EQ(m_text.texts[0].x, 0);
     EXPECT_EQ(m_text.texts[0].y, 85);
-    EXPECT_EQ(m_text.texts[0].style.colors, (TextColors{.text = 0xff000000u, .background = 0x9632c8ffu}));
+    EXPECT_EQ(m_text.texts[0].style.colors,
+              (TextColors{.text = PackedColor{0xff000000u}, .background = PackedColor{0x9632c8ffu}}));
     EXPECT_EQ(m_text.texts[1].text, "hola");
     EXPECT_EQ(m_text.texts[1].x, 30);
     EXPECT_EQ(m_text.texts[1].y, 85);
     EXPECT_EQ(m_text.texts[2].text, "suelto");
     EXPECT_EQ(m_text.texts[2].x, 0);
     EXPECT_EQ(m_text.texts[2].y, 72);
-    EXPECT_EQ(m_text.texts[2].style.colors, (TextColors{.text = 0xffff9664u, .background = 0x96000000u}));
+    EXPECT_EQ(m_text.texts[2].style.colors,
+              (TextColors{.text = PackedColor{0xffff9664u}, .background = PackedColor{0x96000000u}}));
     EXPECT_EQ(m_dcFont, FontKind::Normal);
     EXPECT_EQ(m_frame.blink, 1);
 }
@@ -110,8 +115,8 @@ TEST_F(ChatLogDrawTest, NormalChatHasALighterName)
     Draw();
 
     ASSERT_EQ(m_text.texts.size(), 2u);
-    EXPECT_EQ(m_text.texts[0].style.colors.text, 0xffefdccdu);
-    EXPECT_EQ(m_text.texts[1].style.colors.text, 0xffc8dce6u);
+    EXPECT_EQ(m_text.texts[0].style.colors.text, PackedColor{0xffefdccdu});
+    EXPECT_EQ(m_text.texts[1].style.colors.text, PackedColor{0xffc8dce6u});
 }
 
 // Outside its window and not scrolled, the age lifts the row; with more age than room, it ends the draw.
@@ -156,8 +161,10 @@ TEST_F(ChatLogDrawTest, TheSelectedNameBlinks)
 
     Draw();
 
-    EXPECT_EQ(m_text.texts[0].style.colors, (TextColors{.text = 0x9632c8ffu, .background = 0xff000000u}));
-    EXPECT_EQ(m_text.texts[1].style.colors, (TextColors{.text = 0xff000000u, .background = 0x9632c8ffu}));
+    EXPECT_EQ(m_text.texts[0].style.colors,
+              (TextColors{.text = PackedColor{0x9632c8ffu}, .background = PackedColor{0xff000000u}}));
+    EXPECT_EQ(m_text.texts[1].style.colors,
+              (TextColors{.text = PackedColor{0xff000000u}, .background = PackedColor{0x9632c8ffu}}));
 }
 
 // 0x45c460 in its window: a height of 40 every 3 rows plus 10 and a black background with alpha 1 − 0.4, without a
@@ -197,7 +204,8 @@ TEST_F(ChatLogDrawTest, TheFilterTitleIsDrawnInBold)
     EXPECT_EQ(m_text.texts[0].x, 0);
     EXPECT_EQ(m_text.texts[0].y, 0x65);
     EXPECT_EQ(m_text.texts[0].style.font, FontKind::Bold);
-    EXPECT_EQ(m_text.texts[0].style.colors, (TextColors{.text = 0xffc8dce6u, .background = 0x96000000u}));
+    EXPECT_EQ(m_text.texts[0].style.colors,
+              (TextColors{.text = PackedColor{0xffc8dce6u}, .background = PackedColor{0x96000000u}}));
     EXPECT_EQ(m_dcFont, FontKind::Normal);
 }
 

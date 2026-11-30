@@ -7,12 +7,15 @@
 #include "Kernel/WorldState.h"
 #include "Ui/SlideBanner.h"
 #include "Chat/ChatRuntime.h"
+#include "Render/PackedColor.h"
 
 #include <gtest/gtest.h>
 
 #include <cstdint>
 #include <memory>
 #include <optional>
+
+using Client::Render::PackedColor;
 
 // The Slide.bmd banner on the game side (CL8 milestone 3): 0x46b010 in the first step, 0x46b0e0 with the own record and
 // the WM_TIMER 0x3eb between two WinMain loops, with their rand(). The texts are made up.
@@ -64,7 +67,7 @@ TEST_F(SlidesTest, TheFirstGameStepArmsTheTimerAndQueuesOne)
     const auto& entry = Banner().normal.entries.begin()->second;
     EXPECT_EQ(entry.text, "un consejo inventado");
     EXPECT_EQ(entry.kind, 0);
-    EXPECT_EQ(entry.color, 0xffc8dce6u);
+    EXPECT_EQ(entry.color, PackedColor{0xffc8dce6u});
     EXPECT_EQ(entry.speed, 2.5f);
 }
 

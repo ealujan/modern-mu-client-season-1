@@ -5,6 +5,7 @@
 #include "Render/SpriteBatch.h"
 #include "Render/SpriteVertex.h"
 #include "Render/Text/FontSet.h"
+#include "Render/PackedColor.h"
 #include "Ui/Widget.h"
 
 #include "support/ExpectedError.h"
@@ -23,6 +24,8 @@
 #include <string>
 #include <utility>
 #include <vector>
+
+using Client::Render::PackedColor;
 
 // Client::FrontEnd::CharacterBalloons: the selection's balloons (+0x8dc8 of the new UI: 0x63ce70, 0x63cfb0 → 0x63cc60
 // and 0x63cf80 → 0x63ca20). The texts are made up: only their indices and lengths matter.
@@ -141,7 +144,7 @@ TEST(CharacterBalloonsTest, BuildingLeavesFiveHiddenBoxesAtTheOrigin)
         EXPECT_EQ(balloon.image.height, 54);
         EXPECT_FLOAT_EQ(balloon.image.textureWidth, 128.0f);
         EXPECT_FLOAT_EQ(balloon.image.textureHeight, 64.0f);
-        EXPECT_EQ(balloon.nameColor, 0u);
+        EXPECT_EQ(balloon.nameColor, PackedColor{});
         EXPECT_TRUE(balloon.name.empty());
     }
     const Frame hidden = DrawOnce(balloons, Screen640, Heads{});
@@ -169,17 +172,19 @@ TEST(CharacterBalloonsTest, TheNameColorFollowsTheControlCode)
         for (std::size_t index = 0; index < BalloonCount; ++index)
             records[index] = Alive("uno", codes[index]);
         EXPECT_FALSE(Client::Tests::ErrorOf(balloons.Update(records)));
-        std::array<std::uint32_t, BalloonCount> colors{};
+        std::array<PackedColor, BalloonCount> colors{};
         for (std::size_t index = 0; index < BalloonCount; ++index)
             colors[index] = balloons.Balloons()[index].nameColor;
         return colors;
     };
-    EXPECT_EQ(
-        colorsOf({0x01, 0x02, 0x10, 0x04, 0x00}),
-        (std::array<std::uint32_t, BalloonCount>{0xffffff00u, 0xff27d9ffu, 0xff27d9ffu, 0xffffffffu, 0xffffffffu}));
-    EXPECT_EQ(
-        colorsOf({0x08, 0x20, 0x0c, 0x13, 0x80}),
-        (std::array<std::uint32_t, BalloonCount>{0xff0000ffu, 0xff0000ffu, 0xffffffffu, 0xffffff00u, 0xffffffffu}));
+    EXPECT_EQ(colorsOf({0x01, 0x02, 0x10, 0x04, 0x00}),
+              (std::array<PackedColor, BalloonCount>{PackedColor{0xffffff00u}, PackedColor{0xff27d9ffu},
+                                                     PackedColor{0xff27d9ffu}, PackedColor{0xffffffffu},
+                                                     PackedColor{0xffffffffu}}));
+    EXPECT_EQ(colorsOf({0x08, 0x20, 0x0c, 0x13, 0x80}),
+              (std::array<PackedColor, BalloonCount>{PackedColor{0xff0000ffu}, PackedColor{0xff0000ffu},
+                                                     PackedColor{0xffffffffu}, PackedColor{0xffffff00u},
+                                                     PackedColor{0xffffffffu}}));
 }
 
 // 0x63cd0d..0x63cdba: "(%s)" with the guild rank and "%s %d" with the class (20 + (c >> 3) · 5 + (c & 7)) and the
@@ -284,7 +289,7 @@ TEST(CharacterBalloonsTest, ADeadRecordOnlyHidesItsBalloon)
     ASSERT_FALSE(Client::Tests::ErrorOf(balloons.Update(records)));
     EXPECT_FALSE(balloons.IsShown(3));
     EXPECT_EQ(balloons.Balloons()[3].name, "cuatro");
-    EXPECT_EQ(balloons.Balloons()[3].nameColor, 0xffffff00u);
+    EXPECT_EQ(balloons.Balloons()[3].nameColor, PackedColor{0xffffff00u});
     EXPECT_EQ(balloons.Balloons()[3].classAndLevel, "Mago 1");
 }
 
@@ -311,7 +316,8 @@ TEST(CharacterBalloonsTest, TheBoxLagsOneFrameAndTheLinesFollowTheHead)
     ASSERT_EQ(first.texts.size(), 3u);
     const std::array<std::string, 3> lines{"dos", "(Sin gremio)", "Mago 1"};
     const std::array<int, 3> rows{153, 169, 185};
-    const std::array<std::uint32_t, 3> colors{0xff0000ffu, 0xffffffffu, 0xff27d9ffu};
+    const std::array<PackedColor, 3> colors{PackedColor{0xff0000ffu}, PackedColor{0xffffffffu},
+                                            PackedColor{0xff27d9ffu}};
     for (std::size_t line = 0; line < 3; ++line)
     {
         const auto& drawn = first.texts[line];
@@ -320,7 +326,7 @@ TEST(CharacterBalloonsTest, TheBoxLagsOneFrameAndTheLinesFollowTheHead)
         EXPECT_EQ(drawn.y, rows[line]);
         EXPECT_EQ(drawn.style.font, FontKind::OtherFace12);
         EXPECT_EQ(drawn.style.colors.text, colors[line]);
-        EXPECT_EQ(drawn.style.colors.background, 0u);
+        EXPECT_EQ(drawn.style.colors.background, PackedColor{});
         EXPECT_TRUE(drawn.windowed);
         // (118 − 6 · letters) / 2 with C division.
         const int column = (118 - 6 * static_cast<int>(lines[line].size())) / 2;
@@ -405,8 +411,8 @@ TEST(CharacterBalloonsTest, TheLiveControlCodeAddsThreeLinesAbove)
         EXPECT_EQ(drawn.x, 261);
         EXPECT_EQ(drawn.y, rows[line]);
         EXPECT_EQ(drawn.style.font, fonts[line]);
-        EXPECT_EQ(drawn.style.colors.text, 0xffb4c8ffu);
-        EXPECT_EQ(drawn.style.colors.background, 0u);
+        EXPECT_EQ(drawn.style.colors.text, PackedColor{0xffb4c8ffu});
+        EXPECT_EQ(drawn.style.colors.background, PackedColor{});
     }
 }
 

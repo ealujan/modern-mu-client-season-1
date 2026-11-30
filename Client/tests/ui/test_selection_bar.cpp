@@ -3,6 +3,7 @@
 #include "Core/PixelSize.h"
 #include "Input/InputState.h"
 #include "Render/SpriteBatch.h"
+#include "Render/PackedColor.h"
 #include "Ui/NewUi.h"
 #include "Ui/Widget.h"
 
@@ -16,6 +17,8 @@
 #include <cstdint>
 #include <optional>
 #include <vector>
+
+using Client::Render::PackedColor;
 
 // Client::FrontEnd::SelectionBar: the selection's bar (+0x7f50: 0x63e820, 0x63eb40, 0x63eb90 and 0x63ec00).
 namespace
@@ -142,8 +145,8 @@ TEST(SelectionBarTest, TheDrawGoesDecoStripTextAndButtons)
     EXPECT_EQ(text.texts[0].text, "Synthetic");
     EXPECT_EQ(text.texts[0].x, 640 - 464);
     EXPECT_EQ(text.texts[0].y, 399 + 40);
-    EXPECT_EQ(text.texts[0].style.colors.text, 0xff27d9ffu);
-    EXPECT_EQ(text.texts[0].style.colors.background, 0u);
+    EXPECT_EQ(text.texts[0].style.colors.text, PackedColor{0xff27d9ffu});
+    EXPECT_EQ(text.texts[0].style.colors.background, PackedColor{});
     EXPECT_EQ(QuadSlots(batch), (std::vector<std::uint16_t>{0xe, NoTexture, Marker, 0xf, 0x10, 0x11, 0x12}));
     // The strip: black with alpha 0x8f. The text, with the texture and the white that 0x620a00(1) and glColor4f set
     // again.
@@ -177,8 +180,8 @@ TEST(SelectionBarTest, TheServerNoticeGoesBeforeTheText)
     EXPECT_EQ(text.texts[0].text, "Aviso de prueba");
     EXPECT_EQ(text.texts[0].x, strip.x + 7);
     EXPECT_EQ(text.texts[0].y, strip.y + 40);
-    EXPECT_EQ(text.texts[0].style.colors.text, 0xffffffffu);
-    EXPECT_EQ(text.texts[0].style.colors.background, 0u);
+    EXPECT_EQ(text.texts[0].style.colors.text, PackedColor{0xffffffffu});
+    EXPECT_EQ(text.texts[0].style.colors.background, PackedColor{});
     EXPECT_EQ(text.texts[1].text, "Synthetic");
 }
 
@@ -203,8 +206,8 @@ TEST(SelectionBarTest, ABlockedAccountShowsTheTwoTexts)
     EXPECT_EQ(text.texts[1].text, "Site");
     EXPECT_EQ(text.texts[1].x, 320 - 4 * 6 / 2);
     EXPECT_EQ(text.texts[1].y, 348);
-    EXPECT_EQ(text.texts[0].style.colors.text, 0xff000000u);
-    EXPECT_EQ(text.texts[0].style.colors.background, 0x8000ffffu);
+    EXPECT_EQ(text.texts[0].style.colors.text, PackedColor{0xff000000u});
+    EXPECT_EQ(text.texts[0].style.colors.background, PackedColor{0x8000ffffu});
     EXPECT_EQ(QuadSlots(batch), (std::vector<std::uint16_t>{0xe, NoTexture, Marker, Marker, 0xf, 0x10, 0x11, 0x12}));
 }
 } // namespace

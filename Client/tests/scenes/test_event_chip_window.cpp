@@ -12,6 +12,7 @@
 #include "Render/SpriteBatch.h"
 #include "Render/SpriteVertex.h"
 #include "Render/Text/FontSet.h"
+#include "Render/PackedColor.h"
 #include "Kernel/ActorState.h"
 #include "Events/EventsState.h"
 #include "Chat/GameChat.h"
@@ -51,6 +52,8 @@
 #include <string_view>
 #include <utility>
 #include <vector>
+
+using Client::Render::PackedColor;
 
 // CL9 milestone 11, phase 4: the window of 0x78abb00 (0x5f6550, its step 0x5e6520 and the serial number entry) against
 // the ASM of c32bbd5f, with no GL trace (*static*). Text.bmd is made up; so is the name of NPC 236.
@@ -621,7 +624,7 @@ TEST_F(EventChipWindowTest, TheRenaWindowDrawsItsCounts)
         EXPECT_EQ(lines[1].x, Centered(0x221, "registrar rena"));
         EXPECT_EQ(lines[1].y, 0xec);
         EXPECT_EQ(lines[1].style.font, FontKind::Bold);
-        EXPECT_EQ(lines[1].style.colors.text, 0xffd2e6ffu);
+        EXPECT_EQ(lines[1].style.colors.text, PackedColor{0xffd2e6ffu});
         for (std::size_t line = 0; line < 4; ++line)
         {
             SCOPED_TRACE(line);
@@ -639,10 +642,10 @@ TEST_F(EventChipWindowTest, TheRenaWindowDrawsItsCounts)
         EXPECT_EQ(lines[7].x, 0x230);
         EXPECT_EQ(lines[7].y, 300);
         EXPECT_EQ(lines[7].style.font, FontKind::BigBold);
-        EXPECT_EQ(lines[7].style.colors.text, 0xff0096d4u);
+        EXPECT_EQ(lines[7].style.colors.text, PackedColor{0xff0096d4u});
         EXPECT_EQ(lines[8].text, "registradas");
         EXPECT_EQ(lines[8].y, 0x145);
-        EXPECT_EQ(lines[8].style.colors.text, 0xffd2e6ffu);
+        EXPECT_EQ(lines[8].style.colors.text, PackedColor{0xffd2e6ffu});
         EXPECT_EQ(lines[9].text, "x7");
         EXPECT_EQ(lines[9].y, 335);
     }
@@ -710,7 +713,7 @@ TEST_F(EventChipWindowTest, TheSerialWindowDrawsTheEntry)
     EXPECT_EQ(Runtime().chatInput.focus, Client::Ui::ChatFocus::Dialog);
     EXPECT_EQ(Runtime().ui.focusedList, Client::Ui::DialogFieldId);
     EXPECT_EQ(edit.filter, Client::Ui::UppercaseLettersAndDigitsEdit);
-    EXPECT_EQ(edit.backgroundColor, 0u);
+    EXPECT_EQ(edit.backgroundColor, PackedColor{});
     EXPECT_EQ(edit.base.x, 495);
     EXPECT_EQ(edit.base.y, 265);
     EXPECT_EQ(edit.base.width, 150);
@@ -736,7 +739,7 @@ TEST_F(EventChipWindowTest, TheSerialWindowDrawsTheEntry)
     EXPECT_EQ(lines[1].x, Centered(541, "serie a"));
     EXPECT_EQ(lines[1].y, 250 - 0x28);
     EXPECT_EQ(lines[2].y, 250 - 0xf);
-    EXPECT_EQ(lines[2].style.colors.text, 0xff67bfdfu);
+    EXPECT_EQ(lines[2].style.colors.text, PackedColor{0xff67bfdfu});
     EXPECT_EQ(lines[3].y, 250 - 5);
     EXPECT_EQ(lines[4].y, 250 - 0x19);
     EXPECT_EQ(lines[4].style.font, FontKind::Bold);
@@ -749,7 +752,7 @@ TEST_F(EventChipWindowTest, TheSerialWindowDrawsTheEntry)
     EXPECT_EQ(lines[10].y, 70 + 0x104 + 1);
     EXPECT_EQ(lines[10].style.font, FontKind::Bold);
     EXPECT_EQ(lines[11].y, 70 + 0x104);
-    EXPECT_EQ(lines[11].style.colors.text, 0xff67d2ffu);
+    EXPECT_EQ(lines[11].style.colors.text, PackedColor{0xff67d2ffu});
 
     bool frame = false;
     for (const DrawnQuad& quad : QuadsOf(sprites))

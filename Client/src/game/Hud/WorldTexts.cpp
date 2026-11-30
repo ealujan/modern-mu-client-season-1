@@ -1,6 +1,7 @@
 #include "Hud/WorldTexts.h"
 
 #include "Core/Expected.h"
+#include "Render/PackedColor.h"
 #include "Render/SpriteBatch.h"
 #include "Render/SpriteVertex.h"
 #include "Render/Text/FontSet.h"
@@ -23,7 +24,8 @@ namespace
 // 0x438434: the entry's z plus 370 (0x6b8b88).
 constexpr double AboveThePosition = 370.0;
 // 0x4384a3..0x4384b0: the background and the text.
-constexpr Render::Text::TextColors WorldTextColors{.text = 0xffc8e6ffu, .background = 0xff000064u};
+constexpr Render::Text::TextColors WorldTextColors{.text = Render::PackedColor{0xffc8e6ffu},
+                                                   .background = Render::PackedColor{0xff000064u}};
 constexpr Render::Color White{1.0f, 1.0f, 1.0f, 1.0f};
 
 // strlen over the entry's 64 bytes: 0x4381f0 copies the 64 it is passed, with its '\0' inside.

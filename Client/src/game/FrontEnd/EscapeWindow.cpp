@@ -4,6 +4,7 @@
 #include "Tables/TextTable.h"
 #include "Input/InputState.h"
 #include "Input/Key.h"
+#include "Render/PackedColor.h"
 #include "Render/SpriteBatch.h"
 #include "Render/SpriteVertex.h"
 #include "Render/TextureSlot.h"
@@ -59,14 +60,14 @@ constexpr double SecondMs = 1000.0;
 // The label with 0x63c880 and the colors of 0x6478c0: normal and pressed in 0xffe2e2e2, hovered in
 // white, disabled in 0.
 constexpr std::array<std::size_t, 4> LabelTexts{381, 382, 385, 388};
-constexpr Ui::ButtonColors LabelColors{.normal = 0xffe2e2e2,
-                                       .pressed = 0xffe2e2e2,
-                                       .hover = 0xffffffff,
-                                       .checkedNormal = 0xffe2e2e2,
-                                       .checkedPressed = 0xffe2e2e2,
-                                       .checkedHover = 0xffffffff,
-                                       .disabled = 0,
-                                       .checkedDisabled = 0};
+constexpr Ui::ButtonColors LabelColors{.normal = Render::PackedColor{0xffe2e2e2},
+                                       .pressed = Render::PackedColor{0xffe2e2e2},
+                                       .hover = Render::PackedColor{0xffffffff},
+                                       .checkedNormal = Render::PackedColor{0xffe2e2e2},
+                                       .checkedPressed = Render::PackedColor{0xffe2e2e2},
+                                       .checkedHover = Render::PackedColor{0xffffffff},
+                                       .disabled = Render::PackedColor{},
+                                       .checkedDisabled = Render::PackedColor{}};
 constexpr std::size_t ExitButton = 0;
 constexpr std::size_t ServerButton = 1;
 constexpr std::size_t OptionsButton = 2;

@@ -2,6 +2,7 @@
 
 #include "Core/Expected.h"
 #include "Math/X87.h"
+#include "Render/PackedColor.h"
 #include "Render/SpriteBatch.h"
 #include "Render/SpriteVertex.h"
 #include "Render/Text/IGlyphRasterizer.h"
@@ -71,7 +72,7 @@ constexpr float SeparatorMiddleWidth = 3.0f;
 
 // 0x465770: the body line at x + 10, in 0xffc8dce6 without background.
 constexpr std::int32_t BodyTextX = 10;
-constexpr std::uint32_t BodyTextColor = Ui::KitColors::Pearl;
+constexpr Render::PackedColor BodyTextColor = Ui::KitColors::Pearl;
 // 0x499e44..0x49a0f4: the portrait takes the right 0x78 (0x6b86c8, 120); at the bottom, the palette 2 line 20
 // (0x6b86d0) from the edge and the black of 18 (0x41900000) from 19 (0x6b8870), and the side line of 19 (0x41980000);
 // at the top, the palette 2 line at y + 0xe and the black of 14 (0x41600000).
@@ -98,7 +99,7 @@ constexpr double WriteBottomRise = 19.0;
 constexpr float WriteBottomHeight = 19.0f;
 // 0x4986f5..0x49876d: the 1000 and the 1005 at x + 3 and at y + 3 and y + 0x12, in 0xffc8dce6, in the box of the
 // 1000's width.
-constexpr std::uint32_t WriteTextColor = Ui::KitColors::Pearl;
+constexpr Render::PackedColor WriteTextColor = Ui::KitColors::Pearl;
 constexpr std::size_t ToText = 1000;
 constexpr std::size_t SubjectText = 1005;
 constexpr std::int32_t WriteLabelX = 3;
@@ -174,22 +175,22 @@ void ChatNameColors(std::int32_t kind, Render::Text::TextColors& colors)
     switch (kind)
     {
     case 0:
-        colors = {.text = 0xff000000u, .background = 0x32c8ffu};
+        colors = {.text = Render::PackedColor{0xff000000u}, .background = Render::PackedColor{0x32c8ffu}};
         break;
     case 1:
-        colors = {.text = 0xffff9664u, .background = 0};
+        colors = {.text = Render::PackedColor{0xffff9664u}};
         break;
     case 2:
-        colors = {.text = 0xff001effu, .background = 0};
+        colors = {.text = Render::PackedColor{0xff001effu}};
         break;
     case 3:
-        colors = {.text = 0xffefdccdu, .background = 0};
+        colors = {.text = Render::PackedColor{0xffefdccdu}};
         break;
     case 4:
-        colors = {.text = 0xff000000u, .background = 0xffc800u};
+        colors = {.text = Render::PackedColor{0xff000000u}, .background = Render::PackedColor{0xffc800u}};
         break;
     case 5:
-        colors = {.text = 0xff000000u, .background = 0x96ff00u};
+        colors = {.text = Render::PackedColor{0xff000000u}, .background = Render::PackedColor{0x96ff00u}};
         break;
     default:
         break;
@@ -200,9 +201,9 @@ void ChatNameColors(std::int32_t kind, Render::Text::TextColors& colors)
 void ChatTextColors(std::int32_t kind, Render::Text::TextColors& colors)
 {
     if (kind == 1)
-        colors = {.text = 0xff46a5d2u, .background = 0};
+        colors = {.text = Render::PackedColor{0xff46a5d2u}};
     else if (kind == 3)
-        colors = {.text = 0xffc8dce6u, .background = 0};
+        colors = {.text = Render::PackedColor{0xffc8dce6u}};
     else
         ChatNameColors(kind, colors);
 }
@@ -226,8 +227,8 @@ std::int32_t DrawTheChatRow(const Ui::OldWindowDrawContext& context, const Ui::O
             Truncate(static_cast<double>(context.text.Measure(context.dcFont, name).width) / RatioX(sprites.Screen()));
     }
     ChatTextColors(line.kind, context.textColors);
-    if (view.chatPlacement == 1 && (context.textColors.background & BackgroundColorMask) == 0)
-        context.textColors.background = 0;
+    if (view.chatPlacement == 1 && (Render::BitsOf(context.textColors.background) & BackgroundColorMask) == 0)
+        context.textColors.background = Render::PackedColor{};
     static_cast<void>(DrawText(context, list.base.x + nameWidth + ChatNameX, y, line.text));
     sprites.SetBlend(Render::BlendMode::Opaque);
     return 1;
@@ -341,7 +342,7 @@ Core::Expected<void, std::string> DrawTheChatRowsOfTheList(Ui::OldWindowManager&
                 waiting = true;
         const bool chosen = list.cursor == at;
         const double rows = static_cast<double>(row);
-        std::uint32_t color = (alpha << AlphaShift) + ChatRowColor;
+        Render::PackedColor color{(alpha << AlphaShift) + ChatRowColor};
         if (chosen || waiting)
         {
             sprites.SetBlend(Render::BlendMode::Alpha);
@@ -350,9 +351,9 @@ Core::Expected<void, std::string> DrawTheChatRowsOfTheList(Ui::OldWindowManager&
                               ToFloat(base.width - ChatBandCut),
                               F32(static_cast<double>(list.rowHeight) + ChatBandExtra));
             WhiteWithTexture(sprites);
-            color = alpha << AlphaShift;
+            color = Render::PackedColor{alpha << AlphaShift};
         }
-        context.textColors = Render::Text::TextColors{.text = color, .background = 0};
+        context.textColors = Render::Text::TextColors{.text = color};
         const Ui::OldWindow* chat = Ui::FindTheOldWindow(manager, id);
         auto text = TextOfTheChatRow(chat, window, context, view);
         if (!text.HasValue())
@@ -392,7 +393,7 @@ std::int32_t DrawTheBodyRow(const Ui::OldWindowDrawContext& context, const Ui::O
 {
     Render::SpriteBatch& sprites = context.sprites;
     sprites.SetBlend(Render::BlendMode::Alpha);
-    context.textColors = Render::Text::TextColors{.text = BodyTextColor, .background = 0};
+    context.textColors = Render::Text::TextColors{.text = BodyTextColor};
     static_cast<void>(DrawText(context, list.base.x + BodyTextX, Ui::ListRowY(list, size, row), line));
     sprites.SetBlend(Render::BlendMode::Opaque);
     return 1;

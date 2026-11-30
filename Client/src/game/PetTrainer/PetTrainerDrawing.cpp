@@ -4,6 +4,7 @@
 #include "Core/Expected.h"
 #include "Math/X87.h"
 #include "Models/LogicalAccess.h"
+#include "Render/PackedColor.h"
 #include "Render/SpriteBatch.h"
 #include "Render/SpriteVertex.h"
 #include "Render/Text/FontSet.h"
@@ -178,15 +179,16 @@ constexpr float WarningsGap = 120.0f;
 constexpr std::int32_t MixRate = 0x3c;
 
 // 0x6c8e5c and 0x6c8e64 (the text and the background).
-constexpr TextColors TitleColors{.text = 0, .background = 0xc8c8c8c8u};
-constexpr TextColors MenuTextColors{.text = 0xc8c8c8c8u, .background = 0};
-constexpr TextColors RecoveryTextColors{.text = 0xffc8c8c8u, .background = 0};
-constexpr std::uint32_t LabelColor = Ui::KitColors::PaleGold;
-constexpr std::uint32_t NoPetColor = 0xff1933ffu;
-constexpr TextColors ShortColors{.text = 0xffffffffu, .background = 0xc80000ffu};
-constexpr TextColors BoxTitleColors{.text = 0xffdcdcdcu, .background = 0};
-constexpr std::uint32_t KindColor = Ui::KitColors::GoldenYellow;
-constexpr std::uint32_t NoKindColor = Ui::KitColors::SoftRed;
+constexpr TextColors TitleColors{.text = Render::PackedColor{}, .background = Render::PackedColor{0xc8c8c8c8u}};
+constexpr TextColors MenuTextColors{.text = Render::PackedColor{0xc8c8c8c8u}};
+constexpr TextColors RecoveryTextColors{.text = Render::PackedColor{0xffc8c8c8u}};
+constexpr Render::PackedColor LabelColor = Ui::KitColors::PaleGold;
+constexpr Render::PackedColor NoPetColor{0xff1933ffu};
+constexpr TextColors ShortColors{.text = Render::PackedColor{0xffffffffu},
+                                 .background = Render::PackedColor{0xc80000ffu}};
+constexpr TextColors BoxTitleColors{.text = Render::PackedColor{0xffdcdcdcu}};
+constexpr Render::PackedColor KindColor = Ui::KitColors::GoldenYellow;
+constexpr Render::PackedColor NoKindColor = Ui::KitColors::SoftRed;
 
 using Math::Truncate;
 
@@ -231,7 +233,7 @@ void DrawTheHelp(Ui::GameHudContext& context, std::int32_t x, std::int32_t y, st
 {
     SelectFont(context, FontKind::Normal);
     Ui::DrawHelp(context.sprites, context.text, x, y, help);
-    context.hud.textColors = TextColors{.text = 0xffffffffu, .background = 0};
+    context.hud.textColors = TextColors{.text = Render::PackedColor{0xffffffffu}};
 }
 
 // 0x44b619..0x44b72f and 0x44c85c..0x44c96e: without blending, white, five strips of 0xfb, the two lines of 0xfc and
@@ -395,7 +397,7 @@ Core::Expected<void, std::string> DrawTheRecovery(Ui::GameHudContext& context)
                 context.hud.textColors = ShortColors;
         }
         DrawCenteredText(context, CenterX, top + PriceBelow, line.Value());
-        context.hud.textColors.background = 0;
+        context.hud.textColors.background = Render::PackedColor{};
     }
     return DrawTheSmallClose(context, "0x44cfe8");
 }

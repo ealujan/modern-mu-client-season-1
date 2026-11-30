@@ -5,6 +5,7 @@
 #include "Crt/CrtRandom.h"
 #include "Tables/SlideTable.h"
 #include "Math/X87.h"
+#include "Render/PackedColor.h"
 #include "Render/ScreenScale.h"
 #include "Render/SpriteBatch.h"
 #include "Render/SpriteVertex.h"
@@ -95,7 +96,7 @@ void ResetTheQueue(SlideQueue& queue, FontKind font, std::uint32_t now)
 
 // 0x46abf0(repeats, gap, text, kind, speed, color), with the scene and the text already checked.
 void Enqueue(SlideQueue& queue, std::int32_t repeats, std::uint16_t gap, std::string_view text, std::int32_t kind,
-             float speed, std::uint32_t color)
+             float speed, Render::PackedColor color)
 {
     std::uint32_t offset = 0;
     for (std::int32_t i = 0; i < repeats; ++i)
@@ -284,14 +285,14 @@ Core::Expected<void, std::string> DrawTheQueue(SlideBanner& banner, SlideQueue& 
         queue.y -= queue.lineHeight;
     }
     // 0x46a775..0x46a80a: the color's alpha times the opacity (plus 50) over 255, on the x87, and the _ftol byte.
-    const std::uint32_t colorAlpha = queue.color >> 24U;
+    const std::uint32_t colorAlpha = Render::AlphaOf(queue.color);
     const double lifted = static_cast<double>(Faded(queue.alpha) + TextLift) * static_cast<double>(colorAlpha);
     auto textAlpha = static_cast<std::uint32_t>(
         static_cast<std::uint8_t>(static_cast<std::int32_t>(lifted * static_cast<double>(InverseByte)) & 0xff));
     if (queue.blink == 1 && banner.drawn % BlinkCycle < BlinkDim)
         textAlpha >>= 1U;
-    context.textColors =
-        Render::Text::TextColors{.text = (queue.color & 0xffffffU) + (textAlpha << 24U), .background = 0};
+    context.textColors = Render::Text::TextColors{
+        .text = Render::PackedColor{(Render::BitsOf(queue.color) & 0xffffffU) + (textAlpha << 24U)}};
     // 0x46a816..0x46a82b: 0x5542f0(_ftol(x + scroll), y, text, 0, 6, 0).
     const auto x = static_cast<std::int32_t>(static_cast<double>(queue.x) + static_cast<double>(queue.scroll));
     context.text.DrawClippedAtLeft(x, queue.y, queue.text,
@@ -349,7 +350,7 @@ std::optional<std::string> PickASlide(SlideBanner& banner, std::uint16_t level, 
 }
 
 void QueueTheSlide(SlideBanner& banner, std::int32_t repeats, std::uint16_t gap, std::string_view text,
-                   std::int32_t kind, float speed, std::uint32_t color)
+                   std::int32_t kind, float speed, Render::PackedColor color)
 {
     // 0x46b72f..0x46b749: the text, the signed repeats and the unsigned kind.
     if (text.empty() || repeats > MaxRepeats || kind < 0 || kind > LastKind)

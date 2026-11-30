@@ -4,6 +4,7 @@
 #include "GameApi.h"
 #include "Tables/TextTable.h"
 #include "Input/InputState.h"
+#include "Render/PackedColor.h"
 #include "Render/SpriteBatch.h"
 #include "Render/UiImage.h"
 #include "Render/Frame/ITextDrawer.h"
@@ -148,9 +149,9 @@ private:
     // give the last label's color, or `textColor` without any; and group 20's texts in that color.
     void DrawBoxAndDescription(Render::SpriteBatch& sprites, Render::Frame::ITextDrawer& text,
                                Core::PixelSize screen) const;
-    [[nodiscard]] std::uint32_t DrawButtons(Render::SpriteBatch& sprites, Render::Frame::ITextDrawer& text,
-                                            Core::PixelSize screen, std::uint32_t textColor) const;
-    void DrawGroupTwentyTexts(Render::Frame::ITextDrawer& text, std::uint32_t color) const;
+    [[nodiscard]] Render::PackedColor DrawButtons(Render::SpriteBatch& sprites, Render::Frame::ITextDrawer& text,
+                                                  Core::PixelSize screen, Render::PackedColor textColor) const;
+    void DrawGroupTwentyTexts(Render::Frame::ITextDrawer& text, Render::PackedColor color) const;
 
     Ui::TextureSizes m_sizes;
     const Tables::TextTable* m_texts;

@@ -3,6 +3,7 @@
 #include "Render/Text/FontSet.h"
 #include "Render/Text/IGlyphRasterizer.h"
 #include "Render/Text/TextStyle.h"
+#include "Render/PackedColor.h"
 
 #include "support/FakeGlyphRasterizer.h"
 
@@ -15,6 +16,8 @@
 #include <string>
 #include <string_view>
 #include <vector>
+
+using Client::Render::PackedColor;
 
 // 0x465a00, which copies the DIB's ink into the 256 × 32 RGBA box with the text and background colors (06 § Texto).
 // The fake rasterizer puts the ink: a 3 × 4 block at the top left of each 6-column letter.
@@ -31,7 +34,7 @@ using Client::Render::Text::TextColors;
 using Client::Render::Text::TextStyle;
 using Client::Tests::FakeGlyphRasterizer;
 
-constexpr TextStyle Style{FontKind::Normal, TextColors{0xff3322aa, 0x80000000}};
+constexpr TextStyle Style{FontKind::Normal, TextColors{PackedColor{0xff3322aa}, PackedColor{0x80000000}}};
 
 using Rgba = std::array<std::uint8_t, 4>;
 
@@ -54,7 +57,7 @@ TEST(TextBoxTest, AColorIsRedGreenBlueAlpha)
 {
     std::array<std::uint8_t, 4> pixel{};
 
-    StoreColor(0xff3322aa, pixel);
+    StoreColor(PackedColor{0xff3322aa}, pixel);
 
     EXPECT_EQ(pixel, (Rgba{0xaa, 0x22, 0x33, 0xff}));
 }
@@ -152,7 +155,7 @@ TEST(TextBoxTest, ABubbleBoxHasItsPrefixColumns)
     std::vector<std::uint8_t> box(TextBoxBytes, 0x5a);
 
     PaintBoxedText(rasterizer, Style, "ab",
-                   BoxShape{.width = 20, .rows = 12, .prefixColumns = 6, .prefixColor = 0xff00ffc8},
+                   BoxShape{.width = 20, .rows = 12, .prefixColumns = 6, .prefixColor = PackedColor{0xff00ffc8}},
                    std::span<std::uint8_t, TextBoxBytes>(box));
 
     constexpr Rgba Prefix{0xc8, 0xff, 0x00, 0xff};
@@ -173,7 +176,8 @@ TEST(TextBoxTest, AnEmptyOrWideBubbleBoxIsItsBackground)
     const FakeGlyphRasterizer rasterizer;
     std::vector<std::uint8_t> box(TextBoxBytes, 0x5a);
 
-    PaintBoxedText(rasterizer, Style, "", BoxShape{.width = 300, .rows = 40, .prefixColumns = 0, .prefixColor = 0},
+    PaintBoxedText(rasterizer, Style, "",
+                   BoxShape{.width = 300, .rows = 40, .prefixColumns = 0, .prefixColor = PackedColor{}},
                    std::span<std::uint8_t, TextBoxBytes>(box));
 
     constexpr Rgba Background{0, 0, 0, 0x80};

@@ -2,6 +2,7 @@
 #include "CastleSiege/CastleWindows.h"
 
 #include "Core/Expected.h"
+#include "Render/PackedColor.h"
 #include "Render/SpriteBatch.h"
 #include "Render/ScreenScale.h"
 #include "Render/Text/FontSet.h"
@@ -71,7 +72,7 @@ Core::Expected<void, std::string> CastleDraw::Back(Ui::GameHudContext& context, 
     context.sprites.SetBlend(Render::BlendMode::Opaque);
     Ui::WindowDrawing::DrawTheWindowBack(context.sprites, x, 0);
     context.sprites.SetBlend(Render::BlendMode::Alpha);
-    context.hud.textColors = {.text = 0xffffffffu, .background = 0};
+    context.hud.textColors = {.text = Render::PackedColor{0xffffffffu}};
     Ui::WindowDrawing::SelectFont(context, Render::Text::FontKind::Bold);
     return CastleSiege::CastleDraw::Text(context, x, 15, title);
 }

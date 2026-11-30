@@ -15,6 +15,7 @@
 #include "Render/SpriteVertex.h"
 #include "Render/Text/FontSet.h"
 #include "Render/Text/TextStyle.h"
+#include "Render/PackedColor.h"
 #include "Kernel/ActorState.h"
 #include "Ui/GameHudContext.h"
 #include "Movement/GameMovementState.h"
@@ -56,6 +57,8 @@
 #include <tuple>
 #include <utility>
 #include <vector>
+
+using Client::Render::PackedColor;
 
 // The quest window (CL9 milestone 2; 06 § Las misiones, "La ventana"): the step 0x41b5a0 (0x41a9e0, 0x419bd0 and
 // 0x41b170), the drawing 0x41ca40 (0x41ba20, 0x41b680, 0x41b810 and 0x41c600) and the 3D 0x41b9e0, in 640 × 480. The
@@ -680,7 +683,7 @@ TEST_P(QuestWindowTest, TheDialogInProgressDrawsTheItemsAndTheFinishButton)
     EXPECT_EQ(item->x, 0x1fe);
     EXPECT_EQ(item->y, 240);
     EXPECT_EQ(item->style.font, FontKind::Bold);
-    EXPECT_EQ(item->style.colors, (TextColors{.text = 0xff67bfdfu, .background = 0}));
+    EXPECT_EQ(item->style.colors, (TextColors{.text = PackedColor{0xff67bfdfu}, .background = PackedColor{}}));
     const RecordedText* label = FindText(texts, "Terminar");
     ASSERT_NE(label, nullptr);
     EXPECT_EQ(label->x, Alone + 35 + 60 - 24);
@@ -692,7 +695,7 @@ TEST_P(QuestWindowTest, TheDialogInProgressDrawsTheItemsAndTheFinishButton)
     EXPECT_EQ(name->x, Alone + 0x16);
     EXPECT_EQ(name->y, 0x16);
     EXPECT_EQ(name->columns, 150);
-    EXPECT_EQ(name->style.colors.text, 0xffffdcc8u);
+    EXPECT_EQ(name->style.colors.text, PackedColor{0xffffdcc8u});
     const RecordedText* row = FindText(texts, "Un texto inventado");
     ASSERT_NE(row, nullptr);
     EXPECT_EQ(row->y, TextRowTop);
@@ -705,7 +708,7 @@ TEST_P(QuestWindowTest, TheDialogInProgressDrawsTheItemsAndTheFinishButton)
         ASSERT_NE(drawn, nullptr);
         EXPECT_EQ(drawn->y, y);
         EXPECT_EQ(drawn->style.font, FontKind::Bold);
-        EXPECT_EQ(drawn->style.colors.text, 0xff67bfdfu);
+        EXPECT_EQ(drawn->style.colors.text, PackedColor{0xff67bfdfu});
     }
     // Without the table at 0x7681eb8 (P-C174), the NPC has no name: there is no title.
     EXPECT_EQ(std::ranges::count_if(texts, [](const RecordedText& drawn) { return drawn.y == 0xc; }), 0);
@@ -769,7 +772,7 @@ TEST_P(QuestWindowTest, WithoutTheItemsTheFinishButtonIsGrey)
     EXPECT_EQ(finish->color, (Color{0.3f, 0.3f, 0.3f, 1.0f}));
     const RecordedText* item = FindText(m_text.texts, "Pergamino x 1");
     ASSERT_NE(item, nullptr);
-    EXPECT_EQ(item->style.colors.text, 0xff1e1effu);
+    EXPECT_EQ(item->style.colors.text, PackedColor{0xff1e1effu});
 }
 
 // 0x41bb03..0x41bb84: with the click over the finish button, darker; on release, the click and the button down are
@@ -814,7 +817,8 @@ TEST_P(QuestWindowTest, TheAvailableQuestShowsItsZen)
     ASSERT_NE(label, nullptr);
     EXPECT_EQ(label->x, Alone + 50 - 30);
     EXPECT_EQ(label->y, 370);
-    EXPECT_EQ(label->style.colors, (TextColors{.text = 0xff96dcffu, .background = 0xff282828u}));
+    EXPECT_EQ(label->style.colors,
+              (TextColors{.text = PackedColor{0xff96dcffu}, .background = PackedColor{0xff282828u}}));
     const RecordedText* amount = FindText(m_text.texts, "1,234,567");
     ASSERT_NE(amount, nullptr);
     EXPECT_EQ(amount->x, Alone + 60);
@@ -832,12 +836,12 @@ TEST_P(QuestWindowTest, TheAnswerUnderTheMouseIsRed)
 {
     OpenTheDialog(Client::Quests::QuestInProgress);
     ASSERT_TRUE(Draw(Alone + 0xd4, AnswersTopInProgress - 17).HasValue());
-    EXPECT_EQ(FindText(m_text.texts, "1) Acepto")->style.colors.text, 0xff0000ffu);
-    EXPECT_EQ(FindText(m_text.texts, "2) Me voy")->style.colors.text, 0xff67bfdfu);
+    EXPECT_EQ(FindText(m_text.texts, "1) Acepto")->style.colors.text, PackedColor{0xff0000ffu});
+    EXPECT_EQ(FindText(m_text.texts, "2) Me voy")->style.colors.text, PackedColor{0xff67bfdfu});
 
     m_text.texts.clear();
     ASSERT_TRUE(Draw(Alone + 0xd5, AnswersTopInProgress + 18).HasValue());
-    EXPECT_EQ(FindText(m_text.texts, "2) Me voy")->style.colors.text, 0xff67bfdfu);
+    EXPECT_EQ(FindText(m_text.texts, "2) Me voy")->style.colors.text, PackedColor{0xff67bfdfu});
 }
 
 // 0x41bde0..0x41be9e: the title is the name of the quest's NPC in the table at 0x7681eb8; with a class 3 or 4 hero and
@@ -856,7 +860,7 @@ TEST_P(QuestWindowTest, TheTitleIsTheNameOfTheNpc)
     EXPECT_EQ(npc->x, Alone + 0x23);
     EXPECT_EQ(npc->y, 0xc);
     EXPECT_EQ(npc->columns, 120);
-    EXPECT_EQ(npc->style.colors, (TextColors{.text = 0xfff0ff96u, .background = 0}));
+    EXPECT_EQ(npc->style.colors, (TextColors{.text = PackedColor{0xfff0ff96u}, .background = PackedColor{}}));
     EXPECT_NE(FindText(m_text.texts, "La primera"), nullptr);
 
     m_text.texts.clear();
@@ -906,12 +910,13 @@ TEST_P(QuestWindowTest, TheListDrawsItsTabsAndTheState)
     ASSERT_NE(first, nullptr);
     EXPECT_EQ(first->x, Alone + 20 + 24 - 24);
     EXPECT_EQ(first->y, 240);
-    EXPECT_EQ(first->style.colors.text, 0xff67bfdfu);
-    EXPECT_EQ(FindText(texts, "Pestana dos")->style.colors.text, 0xffffffffu);
+    EXPECT_EQ(first->style.colors.text, PackedColor{0xff67bfdfu});
+    EXPECT_EQ(FindText(texts, "Pestana dos")->style.colors.text, PackedColor{0xffffffffu});
     const RecordedText* title = FindText(texts, "Quest");
     ASSERT_NE(title, nullptr);
     EXPECT_EQ(title->style.font, FontKind::Bold);
-    EXPECT_EQ(title->style.colors, (TextColors{.text = 0xffe6e6e6u, .background = 0xff141414u}));
+    EXPECT_EQ(title->style.colors,
+              (TextColors{.text = PackedColor{0xffe6e6e6u}, .background = PackedColor{0xff141414u}}));
     EXPECT_NE(FindText(texts, "La segunda"), nullptr);
     EXPECT_EQ(FindText(texts, "Un texto inventado")->style.font, FontKind::Bold);
     EXPECT_EQ(FindText(texts, "1) Acepto"), nullptr);
@@ -944,7 +949,7 @@ TEST_P(QuestWindowTest, TheCharacterWindowHasTheQuestButton)
     ASSERT_NE(FindQuad(QuadsOf(m_sprites), 0x103, 505.0f, 395.0f), nullptr);
     const RecordedText* help = FindText(m_text.texts, "Misiones(T)");
     ASSERT_NE(help, nullptr);
-    EXPECT_EQ(Runtime().hud.textColors, (TextColors{.text = 0xffffffffu, .background = 0}));
+    EXPECT_EQ(Runtime().hud.textColors, (TextColors{.text = PackedColor{0xffffffffu}, .background = PackedColor{}}));
 }
 
 // 0x41b9e0: with the dialog and the quest in progress, each requested item with 0x5e1480 at (480, 235), with its

@@ -10,6 +10,7 @@
 #include "Render/SpriteVertex.h"
 #include "Render/Text/FontSet.h"
 #include "Render/Text/TextStyle.h"
+#include "Render/PackedColor.h"
 #include "Kernel/ActorState.h"
 #include "Ui/GameHudContext.h"
 #include "Ui/PanelRegistry.h"
@@ -33,6 +34,8 @@
 #include <optional>
 #include <string>
 #include <vector>
+
+using Client::Render::PackedColor;
 
 // The personal shops' window (0x5f3030) and its grid in the items' and numbers' passes (0x5f7821 and 0x5f7af9; CL9
 // milestone 7, phase 6a) in Lorencia (0) and Devias (2), against the ASM: the own one closed and open, another's and
@@ -147,16 +150,16 @@ struct Expected
     std::string text;
     int x;
     int y;
-    std::uint32_t color;
-    std::uint32_t background;
+    PackedColor color;
+    PackedColor background;
     // The columns of 0x467060's box, or 0 without a box.
     int columns;
 };
 
 // sin(0) = 0: the pulsing warning's alpha, 275 clamped to 255.
-constexpr std::uint32_t Pulse = 0xff0000d2u;
-constexpr std::uint32_t Lines = 0xff96dcffu;
-constexpr std::uint32_t LinesBack = 0xff141414u;
+constexpr PackedColor Pulse{0xff0000d2u};
+constexpr PackedColor Lines{0xff96dcffu};
+constexpr PackedColor LinesBack{0xff141414u};
 
 // The game's world, on the heap.
 struct ShopWorld
@@ -326,11 +329,11 @@ TEST_P(GamePersonalShopWindowTest, TheClosedOwnShopDrawsItsStatusAndItsButtons)
     ExpectQuad(sprites, TextButton, 1, LeftF + 105.0f, 396.0f, 56.0f, 24.0f);
     EXPECT_EQ(NthQuadOf(sprites, TextButton)->first.color, (Color{1.0f, 1.0f, 1.0f, 1.0f}));
 
-    ExpectTexts({{"Tienda", Left + 0x23, 0xc, 0xffdcdcdcu, 0xff141414u, 120},
-                 {"cerrada", Left + 0x14, 0x32, 0xffffffffu, 0, 150},
-                 {"sin titulo", Left + 0x14, 0x48, 0xff0de90du, 0, 150},
-                 {"abrir", Left + 0x20, 0x193, 0xff19ccffu, 0, 52},
-                 {"cerrar", Left + 0x6b, 0x193, 0xffaaaaaau, 0, 52},
+    ExpectTexts({{"Tienda", Left + 0x23, 0xc, PackedColor{0xffdcdcdcu}, PackedColor{0xff141414u}, 120},
+                 {"cerrada", Left + 0x14, 0x32, PackedColor{0xffffffffu}, PackedColor{}, 150},
+                 {"sin titulo", Left + 0x14, 0x48, PackedColor{0xff0de90du}, PackedColor{}, 150},
+                 {"abrir", Left + 0x20, 0x193, PackedColor{0xff19ccffu}, PackedColor{}, 52},
+                 {"cerrar", Left + 0x6b, 0x193, PackedColor{0xffaaaaaau}, PackedColor{}, 52},
                  {"ojo", Left + 0x1e, 0xe6, Pulse, LinesBack, 0},
                  {"propia uno", Left + 0x1e, 0xf5, Lines, LinesBack, 0},
                  {"dos", Left + 0x1e, 0x104, Lines, LinesBack, 0},
@@ -359,12 +362,12 @@ TEST_P(GamePersonalShopWindowTest, TheOpenOwnShopShowsItsTitle)
 
     EXPECT_EQ(NthQuadOf(sprites, std::nullopt)->first.color, (Color{0.1f, 0.8f, 0.1f, 0.6f}));
     const double alpha = RoundedSin(1000.0 * static_cast<double>(0.005f)) * 200.0 + 275.0;
-    const auto pulse = (static_cast<std::uint32_t>(static_cast<std::int32_t>(alpha)) << 24u) + 0xd2u;
-    ExpectTexts({{"Tienda", Left + 0x23, 0xc, 0xffdcdcdcu, 0xff141414u, 120},
-                 {"abierta", Left + 0x14, 0x32, 0xbe000000u, 0, 150},
-                 {"Ofertas del dia", Left + 0x14, 0x48, 0xff0de90du, 0, 150},
-                 {"aplicar", Left + 0x20, 0x193, 0xff19ccffu, 0, 52},
-                 {"cerrar", Left + 0x6b, 0x193, 0xff19ccffu, 0, 52},
+    const PackedColor pulse{(static_cast<std::uint32_t>(static_cast<std::int32_t>(alpha)) << 24u) + 0xd2u};
+    ExpectTexts({{"Tienda", Left + 0x23, 0xc, PackedColor{0xffdcdcdcu}, PackedColor{0xff141414u}, 120},
+                 {"abierta", Left + 0x14, 0x32, PackedColor{0xbe000000u}, PackedColor{}, 150},
+                 {"Ofertas del dia", Left + 0x14, 0x48, PackedColor{0xff0de90du}, PackedColor{}, 150},
+                 {"aplicar", Left + 0x20, 0x193, PackedColor{0xff19ccffu}, PackedColor{}, 52},
+                 {"cerrar", Left + 0x6b, 0x193, PackedColor{0xff19ccffu}, PackedColor{}, 52},
                  {"ojo", Left + 0x1e, 0xe6, pulse, LinesBack, 0},
                  {"propia uno", Left + 0x1e, 0xf5, Lines, LinesBack, 0},
                  {"dos", Left + 0x1e, 0x104, Lines, LinesBack, 0},
@@ -390,8 +393,8 @@ TEST_P(GamePersonalShopWindowTest, TheOtherShopShowsItsNameAndItsLines)
         expected.push_back(box);
     EXPECT_EQ(SlotsOf(sprites), expected);
     EXPECT_FALSE(NthQuadOf(sprites, std::nullopt).has_value());
-    ExpectTexts({{"Tienda", Left + 0x23, 0xc, 0xffdcdcdcu, 0xff141414u, 120},
-                 {"", Left + 0x14, 0x48, 0xff0de90du, 0, 150},
+    ExpectTexts({{"Tienda", Left + 0x23, 0xc, PackedColor{0xffdcdcdcu}, PackedColor{0xff141414u}, 120},
+                 {"", Left + 0x14, 0x48, PackedColor{0xff0de90du}, PackedColor{}, 150},
                  {"ojo", Left + 0x1e, 0xe6, Pulse, LinesBack, 0},
                  {"ajena uno", Left + 0x1e, 0xf5, Lines, LinesBack, 0},
                  {"dos", Left + 0x1e, 0x104, Lines, LinesBack, 0},
@@ -409,8 +412,8 @@ TEST_P(GamePersonalShopWindowTest, WithoutAModeOnlyTheWarningIsWritten)
     OpenTheShop(Client::Social::NoShopView);
     ASSERT_TRUE(Window().HasValue());
 
-    ExpectTexts({{"Tienda", Left + 0x23, 0xc, 0xffdcdcdcu, 0xff141414u, 120},
-                 {"sin titulo", Left + 0x14, 0x48, 0xff0de90du, 0, 150},
+    ExpectTexts({{"Tienda", Left + 0x23, 0xc, PackedColor{0xffdcdcdcu}, PackedColor{0xff141414u}, 120},
+                 {"sin titulo", Left + 0x14, 0x48, PackedColor{0xff0de90du}, PackedColor{}, 150},
                  {"ojo", Left + 0x1e, 0xe6, Pulse, LinesBack, 0}});
 }
 

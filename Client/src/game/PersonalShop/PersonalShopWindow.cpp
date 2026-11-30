@@ -6,6 +6,7 @@
 #include "Protocol/Outgoing.h"
 #include "Protocol/PersonalShop/PersonalShop.h"
 #include "Protocol/Social/Trade.h"
+#include "Render/PackedColor.h"
 #include "Render/Text/FontSet.h"
 #include "Chat/GameChat.h"
 #include "Chat/GameMessages.h"
@@ -416,7 +417,7 @@ void OpenTheShopDialog(Kernel::WorldRuntime& runtime, std::int32_t mode)
     Ui::OldEdit& edit = runtime.chatInput.dialogEdit;
     edit.base.state = Ui::ShownWindow;
     edit.filter = price ? PriceEditFilter : TitleEditFilter;
-    edit.backgroundColor = 0;
+    edit.backgroundColor = Render::PackedColor{};
     edit.text.SetLimit(price ? PriceEditLimit : TitleEditLimit);
     edit.base.width = price ? PriceEditWidth : TitleEditWidth;
     edit.base.height = ShopEditHeight;

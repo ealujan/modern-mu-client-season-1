@@ -4,6 +4,7 @@
 #include "Tables/Credits.h"
 #include "Input/InputState.h"
 #include "Input/Key.h"
+#include "Render/PackedColor.h"
 #include "Render/ScreenScale.h"
 #include "Render/SpriteBatch.h"
 #include "Render/SpriteVertex.h"
@@ -77,8 +78,10 @@ constexpr int Opaque = 0xff;
 constexpr int TitleTop = 0x14;
 constexpr int RoleTop = 0x2e;
 constexpr int NamesTop = 0x48;
-constexpr Render::Text::TextStyle TitleStyle{Render::Text::FontKind::Credits, Render::Text::TextColors{0xffe2e2e2, 0}};
-constexpr Render::Text::TextStyle NameStyle{Render::Text::FontKind::Credits, Render::Text::TextColors{0xffc1eeff, 0}};
+constexpr Render::Text::TextStyle TitleStyle{Render::Text::FontKind::Credits,
+                                             Render::Text::TextColors{.text = Render::PackedColor{0xffe2e2e2}}};
+constexpr Render::Text::TextStyle NameStyle{Render::Text::FontKind::Credits,
+                                            Render::Text::TextColors{.text = Render::PackedColor{0xffc1eeff}}};
 
 float ScaleOf(int side, float per)
 {

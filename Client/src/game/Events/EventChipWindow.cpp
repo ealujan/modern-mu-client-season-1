@@ -5,6 +5,7 @@
 #include "Protocol/Events/Events.h"
 #include "Protocol/Outgoing.h"
 #include "Math/RoundedMath.h"
+#include "Render/PackedColor.h"
 #include "Render/SpriteBatch.h"
 #include "Render/SpriteVertex.h"
 #include "Render/Text/FontSet.h"
@@ -151,12 +152,12 @@ constexpr std::size_t StoneItemLabel = 819;
 constexpr std::size_t RenaCountLabel = 246;
 constexpr std::size_t StoneCountLabel = 820;
 
-constexpr Render::Text::TextColors TitleColors{.text = 0xfff0ff96u, .background = 0};
-constexpr Render::Text::TextColors BodyColors{.text = 0xffd2e6ffu, .background = 0};
-constexpr Render::Text::TextColors SerialNoteColors{.text = 0xff67bfdfu, .background = 0};
-constexpr Render::Text::TextColors HoveredConfirmColors{.text = 0xff697370u, .background = 0};
-constexpr Render::Text::TextColors SerialResultColors{.text = 0xff67d2ffu, .background = 0};
-constexpr Render::Text::TextColors CountColors{.text = 0xff0096d4u, .background = 0};
+constexpr Render::Text::TextColors TitleColors{.text = Render::PackedColor{0xfff0ff96u}};
+constexpr Render::Text::TextColors BodyColors{.text = Render::PackedColor{0xffd2e6ffu}};
+constexpr Render::Text::TextColors SerialNoteColors{.text = Render::PackedColor{0xff67bfdfu}};
+constexpr Render::Text::TextColors HoveredConfirmColors{.text = Render::PackedColor{0xff697370u}};
+constexpr Render::Text::TextColors SerialResultColors{.text = Render::PackedColor{0xff67d2ffu}};
+constexpr Render::Text::TextColors CountColors{.text = Render::PackedColor{0xff0096d4u}};
 
 constexpr Render::Color White{1.0f, 1.0f, 1.0f, 1.0f};
 constexpr Render::Color Black{0.0f, 0.0f, 0.0f, 1.0f};
@@ -305,7 +306,7 @@ void DrawTheSerialField(Ui::GameHudContext& context, std::int32_t left, std::int
     Ui::OldEdit& edit = context.projecting ? copy : input.dialogEdit;
     edit.base.state = Ui::ShownWindow;
     edit.filter = Ui::UppercaseLettersAndDigitsEdit;
-    edit.backgroundColor = 0;
+    edit.backgroundColor = Render::PackedColor{};
     Ui::LimitTheEdit(edit, SerialLimit, context.arrowHeld);
     // 0x467f50: the width up to 0xee.
     edit.base.width = SerialEditWidth;

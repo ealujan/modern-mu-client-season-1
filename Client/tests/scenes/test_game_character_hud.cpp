@@ -11,6 +11,7 @@
 #include "Render/SpriteVertex.h"
 #include "Render/Text/FontSet.h"
 #include "Render/Text/TextStyle.h"
+#include "Render/PackedColor.h"
 #include "Kernel/ActorState.h"
 #include "Tables/GameData.h"
 #include "Hud/GameHud.h"
@@ -42,6 +43,8 @@
 #include <string_view>
 #include <utility>
 #include <vector>
+
+using Client::Render::PackedColor;
 
 // The character window in the HUD (CL8 milestone 5; 06 § La ventana del personaje): the drawing of 0x5ee2e0 and the
 // close button of 0x5f7440, with the lab's Text.bmd and RecordingTextDrawer's fake text (6 columns per letter). The
@@ -232,8 +235,8 @@ protected:
         return nullptr;
     }
 
-    void ExpectText(std::size_t index, std::string_view shown, int x, int y, FontKind font, std::uint32_t color,
-                    std::uint32_t background, Columns columns) const
+    void ExpectText(std::size_t index, std::string_view shown, int x, int y, FontKind font, PackedColor color,
+                    PackedColor background, Columns columns) const
     {
         SCOPED_TRACE(shown);
         ASSERT_LT(index, text.texts.size());
@@ -304,25 +307,27 @@ TEST_F(GameCharacterHudTest, TheKnightWindowDrawsItsQuadsTextsAndRandomsInLorenc
         const std::string mana = Sprintf(TextAt(213), 20, 30);
         const std::string skill = Sprintf(TextAt(582), 201);
         const std::string letters = Sprintf(TextAt(1907), 100, 100);
-        constexpr std::uint32_t Orange = 0xffff9664u;
-        constexpr std::uint32_t Blue = 0xff67bfdfu;
-        constexpr std::uint32_t White = 0xffffffffu;
-        constexpr std::uint32_t Shade = 0x80000000u;
-        constexpr std::uint32_t PkThree = 0xffffdcc8u;
-        ExpectText(0, Name, Left + 0x23, 0xc, FontKind::Bold, PkThree, 0xff141414u, Centered(Name, 120));
-        ExpectText(1, className, Left + 0x16, 0x16, FontKind::Bold, PkThree, 0xff141414u, Centered(className, 150));
-        ExpectText(2, server, Left + 0x16, 0x16, FontKind::Bold, PkThree, 0xff141414u, Centered(server, 150));
-        ExpectText(3, level, StatX, 0x3c, FontKind::Bold, 0xffe6e6e6u, 0, Centered(level, 82));
+        constexpr PackedColor Orange{0xffff9664u};
+        constexpr PackedColor Blue{0xff67bfdfu};
+        constexpr PackedColor White{0xffffffffu};
+        constexpr PackedColor Shade{0x80000000u};
+        constexpr PackedColor PkThree{0xffffdcc8u};
+        ExpectText(0, Name, Left + 0x23, 0xc, FontKind::Bold, PkThree, PackedColor{0xff141414u}, Centered(Name, 120));
+        ExpectText(1, className, Left + 0x16, 0x16, FontKind::Bold, PkThree, PackedColor{0xff141414u},
+                   Centered(className, 150));
+        ExpectText(2, server, Left + 0x16, 0x16, FontKind::Bold, PkThree, PackedColor{0xff141414u},
+                   Centered(server, 150));
+        ExpectText(3, level, StatX, 0x3c, FontKind::Bold, PackedColor{0xffe6e6e6u}, PackedColor{}, Centered(level, 82));
         ExpectText(4, experience, LineX, 0x50, FontKind::Normal, White, Shade, FromLeft(experience, 145));
         ExpectText(5, points, LineX, 0x5f, FontKind::Bold, Orange, Shade, FromLeft(points, 130));
-        ExpectText(6, strength, StatX, 0x78, FontKind::Bold, Blue, 0, Centered(strength, 70));
+        ExpectText(6, strength, StatX, 0x78, FontKind::Bold, Blue, PackedColor{}, Centered(strength, 70));
         ExpectText(7, damage, LineX, 0x8c, FontKind::Normal, White, Shade, FromLeft(damage, 130));
-        ExpectText(8, agility, StatX, 0xb4, FontKind::Bold, Blue, 0, Centered(agility, 70));
+        ExpectText(8, agility, StatX, 0xb4, FontKind::Bold, Blue, PackedColor{}, Centered(agility, 70));
         ExpectText(9, defense, LineX, 200, FontKind::Normal, White, Shade, FromLeft(defense, 130));
         ExpectText(10, speed, LineX, 0xd7, FontKind::Normal, White, Shade, FromLeft(speed, 130));
-        ExpectText(11, vitality, StatX, 0xf0, FontKind::Bold, Blue, 0, Centered(vitality, 70));
+        ExpectText(11, vitality, StatX, 0xf0, FontKind::Bold, Blue, PackedColor{}, Centered(vitality, 70));
         ExpectText(12, life, LineX, 0x104, FontKind::Normal, White, Shade, FromLeft(life, 130));
-        ExpectText(13, energy, StatX, 300, FontKind::Bold, Blue, 0, Centered(energy, 70));
+        ExpectText(13, energy, StatX, 300, FontKind::Bold, Blue, PackedColor{}, Centered(energy, 70));
         ExpectText(14, mana, LineX, 0x140, FontKind::Normal, White, Shade, FromLeft(mana, 130));
         ExpectText(15, skill, LineX, 0x14f, FontKind::Normal, White, Shade, FromLeft(skill, 130));
         ExpectText(16, letters, Left + 0x5b, 0x41, FontKind::Normal, Orange, Shade, Centered(letters, 84));
@@ -381,11 +386,14 @@ TEST_F(GameCharacterHudTest, TheDarkLordAddsTheCommandAndItsButtonsInLorenciaAnd
         ASSERT_EQ(text.texts.size(), 19u);
         EXPECT_EQ(text.texts[1].text, "(" + TextAt(24) + ")");
         const std::string skill = Sprintf(TextAt(582), 85 / 20 + 200);
-        ExpectText(15, skill, LineX, 0x14f, FontKind::Normal, 0xffffffffu, 0x80000000u, FromLeft(skill, 130));
+        ExpectText(15, skill, LineX, 0x14f, FontKind::Normal, PackedColor{0xffffffffu}, PackedColor{0x80000000u},
+                   FromLeft(skill, 130));
         const std::string points = Sprintf(TextAt(217), 7);
-        ExpectText(16, points, Left + 0x5f, 0x32, FontKind::Bold, 0xff000000u, 0xffc86e1eu, Centered(points, 80));
+        ExpectText(16, points, Left + 0x5f, 0x32, FontKind::Bold, PackedColor{0xff000000u}, PackedColor{0xffc86e1eu},
+                   Centered(points, 80));
         const std::string command = Sprintf(TextAt(1170), 30);
-        ExpectText(18, command, StatX, 0x168, FontKind::Bold, 0xffff9664u, 0, Centered(command, 70));
+        ExpectText(18, command, StatX, 0x168, FontKind::Bold, PackedColor{0xffff9664u}, PackedColor{},
+                   Centered(command, 70));
     }
     // The buttons at (0x1c2 + 125, 115 + 60 · i).
     const auto second = NthQuadOf(sprites, 0x121);
@@ -448,7 +456,8 @@ TEST_F(GameCharacterHudTest, TheWizardShowsTheMagicOfItsSkill)
     ASSERT_EQ(text.texts.size(), 17u);
     // min = 12 + 20 and max = 30 + 20 + 10, plus 10 each; the bonus, (0.5 − 0 · 0.5) · 60.
     const std::string magic = Sprintf(TextAt(215), 42, 70, 30);
-    ExpectText(15, magic, LineX, 0x14f, FontKind::Normal, 0xffffffffu, 0x80000000u, FromLeft(magic, 130));
+    ExpectText(15, magic, LineX, 0x14f, FontKind::Normal, PackedColor{0xffffffffu}, PackedColor{0x80000000u},
+               FromLeft(magic, 130));
     EXPECT_EQ(text.texts[10].text, Sprintf(TextAt(64), 9));
 
     staff.id = 0x0001;
@@ -485,7 +494,8 @@ TEST_F(GameCharacterHudTest, TheGladiatorSetComparesTheArmorTypes)
     EXPECT_EQ(text.texts[9].text, Sprintf(TextAt(207), 123, 12));
     EXPECT_EQ(text.texts[15].text, Sprintf(TextAt(216), 20, 30));
     const std::string skill = Sprintf(TextAt(582), 200);
-    ExpectText(16, skill, LineX, 0x15e, FontKind::Normal, 0xffffffffu, 0x80000000u, FromLeft(skill, 130));
+    ExpectText(16, skill, LineX, 0x15e, FontKind::Normal, PackedColor{0xffffffffu}, PackedColor{0x80000000u},
+               FromLeft(skill, 130));
 
     own.equipment[3].id = 0x1010;
     own.equipment[4].id = 0x1210;
@@ -548,10 +558,11 @@ TEST_F(GameCharacterHudTest, TheDamageLineTakesItsRateAndItsColor)
     ASSERT_TRUE(Window().HasValue());
 
     const std::string damage = Sprintf(TextAt(203), 22, 33, 3 + 18);
-    ExpectText(7, damage, LineX, 0x8c, FontKind::Normal, 0xffff9664u, 0x80000000u, FromLeft(damage, 130));
+    ExpectText(7, damage, LineX, 0x8c, FontKind::Normal, PackedColor{0xffff9664u}, PackedColor{0x80000000u},
+               FromLeft(damage, 130));
     // The agility with what the items add, in 16 bits: 20 + 0xfffe = 18, in orange.
     EXPECT_EQ(text.texts[8].text, Sprintf(TextAt(205), 18));
-    EXPECT_EQ(text.texts[8].style.colors.text, 0xffff9664u);
+    EXPECT_EQ(text.texts[8].style.colors.text, PackedColor{0xffff9664u});
 }
 
 // The points line: before level 10, at 0; from 10, +0x44 and +0x46 signed and +0x48 and +0x4a negated. The letters:

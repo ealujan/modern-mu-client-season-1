@@ -7,6 +7,7 @@
 #include "Render/Text/IGlyphRasterizer.h"
 #include "Render/Text/TextStyle.h"
 #include "Render/TextureSlot.h"
+#include "Render/PackedColor.h"
 #include "Ui/ChatInput.h"
 #include "Ui/OldControls.h"
 #include "Ui/OldWindowDraw.h"
@@ -26,6 +27,8 @@
 #include <string>
 #include <string_view>
 #include <vector>
+
+using Client::Render::PackedColor;
 
 // The multi-line EDIT (CL9 milestone 10; 06 § HUD y ventanas, "Las cartas y el chat con un amigo"): 0x467fe0's +0xc4
 // and +0xd0, the Windows EDIT's lines (*inferred*, P-C217), its drawing (0x468320 with +0xc4 and the 0x468970 bar),
@@ -375,7 +378,7 @@ TEST_F(OldEditTest, AMultilineEditDrawsItsLinesItsCaretAndItsBar)
     EXPECT_EQ(m_text.texts[3].y, 126);
     EXPECT_EQ(m_text.texts[3].firstColumn, 25);
     EXPECT_EQ(m_text.texts[3].columns, 1);
-    EXPECT_EQ(m_text.texts[3].style.colors.background, 0xffc8c8c8u);
+    EXPECT_EQ(m_text.texts[3].style.colors.background, PackedColor{0xffc8c8c8u});
     // The arrows.
     EXPECT_EQ(commands[2].texture, ScrollbarSlot);
     EXPECT_EQ(commands[2].vertexCount, 12u);

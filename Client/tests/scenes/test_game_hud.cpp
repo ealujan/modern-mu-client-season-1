@@ -11,6 +11,7 @@
 #include "Render/SpriteVertex.h"
 #include "Render/Text/TextStyle.h"
 #include "Render/TextureSlot.h"
+#include "Render/PackedColor.h"
 #include "Kernel/ActorState.h"
 #include "Chat/ChatBubbles.h"
 #include "Events/EventMapObject.h"
@@ -64,6 +65,8 @@
 #include <tuple>
 #include <utility>
 #include <vector>
+
+using Client::Render::PackedColor;
 
 // The game's HUD (0x5a7320), its overlays (0x5b0550) and the cursor (0x5ac2d0), CL8 milestone 2. The big test is frame
 // 1 of Lorencia's GL trace (GLIntercept, 1024 × 768, lines 124230..126903, outside the repo): every 2D quad, with its
@@ -624,8 +627,8 @@ TEST_F(GameHudTest, TheBaseStateSpendsTheRandomsOfItsAccessesAndLeavesTheTextCol
     EXPECT_FALSE(sound.has_value());
     // The bottom bar leaves white on black (0x5a92a6) and turns off the durability warning.
     const Client::Kernel::HudState& hud = world.Runtime().hud;
-    EXPECT_EQ(hud.textColors.text, 0xffffffffu);
-    EXPECT_EQ(hud.textColors.background, 0xff000000u);
+    EXPECT_EQ(hud.textColors.text, PackedColor{0xffffffffu});
+    EXPECT_EQ(hud.textColors.background, PackedColor{0xff000000u});
     EXPECT_EQ(hud.durabilityWarning, 0);
 }
 
@@ -717,8 +720,8 @@ TEST_F(GameHudTest, AWornItemShowsItsWarningAndMarksIt)
     EXPECT_EQ(sword.warning, 0) << "el dibujo intermedio no escribe los avisos";
     ASSERT_EQ(text.texts.size(), 1u);
     EXPECT_EQ(text.texts[0].text, Client::Items::ItemRecordName(*record) + " (1/" + std::to_string(maximum) + ")");
-    EXPECT_EQ(text.texts[0].style.colors.text, 0xff0a0affu);
-    EXPECT_EQ(text.texts[0].style.colors.background, 0x80000000u);
+    EXPECT_EQ(text.texts[0].style.colors.text, PackedColor{0xff0a0affu});
+    EXPECT_EQ(text.texts[0].style.colors.background, PackedColor{0x80000000u});
     EXPECT_EQ(text.texts[0].y, 15);
     // Mode 4: it ends at the world's width.
     EXPECT_EQ(text.texts[0].x +
@@ -735,7 +738,7 @@ TEST_F(GameHudTest, AWornItemShowsItsWarningAndMarksIt)
     ASSERT_TRUE(Hud().HasValue());
     EXPECT_EQ(sword.warning, 8);
     ASSERT_EQ(text.texts.size(), 1u);
-    EXPECT_EQ(text.texts[0].style.colors.background, 0x800a0affu);
+    EXPECT_EQ(text.texts[0].style.colors.background, PackedColor{0x800a0affu});
 
     // Without the strength it asks for (D+0x1e against +0x2a + the strength), the 3, even if the durability is enough.
     sword.durability = static_cast<std::uint8_t>(maximum);
@@ -1279,8 +1282,8 @@ TEST_F(GameHudTest, TheEventCountdownDrawsTheSecondsLeftAndExpires)
         ASSERT_NE(countdown, text.texts.end());
         EXPECT_EQ(countdown->x, 10);
         EXPECT_EQ(countdown->y, 0x174);
-        EXPECT_EQ(countdown->style.colors.text, 0xffff8080u);
-        EXPECT_EQ(countdown->style.colors.background, 0x80000000u);
+        EXPECT_EQ(countdown->style.colors.text, PackedColor{0xffff8080u});
+        EXPECT_EQ(countdown->style.colors.background, PackedColor{0x80000000u});
 
         tickCount = 1000 + 30001;
         ASSERT_TRUE(Hud(true).HasValue());
@@ -1815,8 +1818,8 @@ std::uint64_t DigestOf(const SpriteBatch& sprites, const Client::Tests::Recordin
         digest.Add(static_cast<std::uint64_t>(line.y));
         digest.Add(line.text);
         digest.Add(static_cast<std::uint64_t>(line.style.font));
-        digest.Add(std::uint64_t{line.style.colors.text});
-        digest.Add(std::uint64_t{line.style.colors.background});
+        digest.Add(std::uint64_t{Client::Render::BitsOf(line.style.colors.text)});
+        digest.Add(std::uint64_t{Client::Render::BitsOf(line.style.colors.background)});
     }
     digest.Add(std::uint64_t{random.State()});
     return digest.Digest();

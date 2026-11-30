@@ -1,6 +1,7 @@
 #include "CastleSiege/CastleWindowDrawing.h"
 
 #include "Core/Expected.h"
+#include "Render/PackedColor.h"
 #include "Render/SpriteBatch.h"
 #include "Render/Text/TextLayout.h"
 #include "CastleSiege/CastleWindowSupport.h"
@@ -89,11 +90,11 @@ Core::Expected<std::int32_t, std::string> Row(Ui::GameHudContext& context, Castl
                                   static_cast<float>(list.base.width) - list.thumbWidth + 1, 13);
         Ui::OldDraw::WhiteWithTexture(context.sprites);
         if (!registered)
-            context.hud.textColors.text = 0xff000000u;
+            context.hud.textColors.text = Render::PackedColor{0xff000000u};
     }
     else
-        context.hud.textColors.text = 0xffc8dce6u;
-    context.hud.textColors.background = 0;
+        context.hud.textColors.text = Render::PackedColor{0xffc8dce6u};
+    context.hud.textColors.background = Render::PackedColor{};
     static_cast<void>(Ui::OldDraw::DrawText(Drawing(context), list.base.x + 6, y, name));
     // 0x47057f/0x4705de/0x470627 and 0x471404/0x471465: mode 4 of 0x465950, width 0.
     // The previous name uses mode 1; the other columns end at the anchor, even with a fractional rx.

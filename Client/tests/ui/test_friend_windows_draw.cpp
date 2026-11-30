@@ -24,6 +24,7 @@
 #include "Ui/OldWindowDrawParts.h"
 #include "Ui/OldWindows.h"
 #include "Render/Frame/TextCacheDrawer.h"
+#include "Render/PackedColor.h"
 #include "Audio/SoundId.h"
 #include "support/FakeTextureStore.h"
 #include "support/RecordingSink.h"
@@ -40,6 +41,8 @@
 #include <string_view>
 #include <tuple>
 #include <vector>
+
+using Client::Render::PackedColor;
 
 // The friends window's draw (CL9 milestone 9; 06 § HUD y ventanas, "Los amigos"): 0x4a2620 with the headers
 // (0x4a2460), the state button (0x463090), the friends tab (0x49cc20), the letters tab (0x4a0a30, CL9 milestone 10)
@@ -78,9 +81,9 @@ using Client::Ui::OldWindowTexts;
 constexpr PixelSize Screen640{640, 480};
 constexpr TextureSlot ScrollbarSlot{0x649};
 constexpr TextureSlot CheckSlot{0x64a};
-constexpr std::uint32_t Dim = 0xffc8dce6u;
-constexpr std::uint32_t White = 0xffffffffu;
-constexpr std::uint32_t Black = 0xff000000u;
+constexpr PackedColor Dim{0xffc8dce6u};
+constexpr PackedColor White{0xffffffffu};
+constexpr PackedColor Black{0xff000000u};
 constexpr std::uint8_t EnterKey = 0x0d;
 
 class LetterMeasure final : public ITextMeasure
@@ -179,7 +182,7 @@ struct NewFriend
 };
 
 // A text: what it says, where and in which color.
-using ExpectedText = std::tuple<std::string, int, int, std::uint32_t>;
+using ExpectedText = std::tuple<std::string, int, int, PackedColor>;
 
 class FriendWindowsDrawTest : public ::testing::Test
 {
@@ -314,7 +317,7 @@ protected:
             EXPECT_EQ(text.text, std::get<0>(expected[i]));
             EXPECT_EQ(text.x, std::get<1>(expected[i]));
             EXPECT_EQ(text.y, std::get<2>(expected[i]));
-            EXPECT_EQ(text.style.colors, (TextColors{.text = std::get<3>(expected[i]), .background = 0}));
+            EXPECT_EQ(text.style.colors, (TextColors{.text = std::get<3>(expected[i]), .background = PackedColor{}}));
             EXPECT_EQ(text.style.font, FontKind::Normal);
         }
     }
@@ -877,7 +880,7 @@ TEST_F(FriendWindowsDrawTest, TheAddBoxDrawsItsEditWithTheCaret)
     EXPECT_EQ(tero->x, 38);
     EXPECT_EQ(tero->y, 367);
     EXPECT_TRUE(tero->pixelPosition);
-    EXPECT_EQ(tero->style.colors, (TextColors{.text = White, .background = 0}));
+    EXPECT_EQ(tero->style.colors, (TextColors{.text = White, .background = PackedColor{}}));
     EXPECT_EQ(std::ranges::count_if(m_text.texts, [](const auto& text) { return text.text == "Tero"; }), 3);
     EXPECT_EQ(tero->firstColumn, 0);
     EXPECT_EQ(tero->columns, 13);
@@ -891,7 +894,7 @@ TEST_F(FriendWindowsDrawTest, TheAddBoxDrawsItsEditWithTheCaret)
     ASSERT_NE(caret, m_text.texts.end());
     EXPECT_EQ(caret->x, 51);
     EXPECT_EQ(caret->firstColumn, 13);
-    EXPECT_EQ(caret->style.colors, (TextColors{.text = edit.backgroundColor, .background = 0xffc8c8c8u}));
+    EXPECT_EQ(caret->style.colors, (TextColors{.text = edit.backgroundColor, .background = PackedColor{0xffc8c8c8u}}));
 }
 
 TEST(OldEditBitmapIntegrationTest, PixelCaretInvertsTheRasterizedGlyphColumn)
@@ -922,8 +925,8 @@ TEST(OldEditBitmapIntegrationTest, PixelCaretInvertsTheRasterizedGlyphColumn)
     edit.base.height = 14;
     edit.text.SetText("abcd");
     edit.text.Select(0, 2);
-    edit.textColor = 0xff123456u;
-    edit.backgroundColor = 0x00000000u;
+    edit.textColor = PackedColor{0xff123456u};
+    edit.backgroundColor = PackedColor{};
     FontKind dcFont = FontKind::Normal;
     TextColors textColors{};
     const OldWindowDrawContext context{.sprites = sprites, .text = text, .dcFont = dcFont, .textColors = textColors};
@@ -943,7 +946,7 @@ TEST(OldEditBitmapIntegrationTest, PixelCaretInvertsTheRasterizedGlyphColumn)
     EXPECT_EQ(selectedPixels[selectedBackground + 1], 0x96);
     EXPECT_EQ(selectedPixels[selectedBackground + 2], 0x96);
     EXPECT_EQ(selectedPixels[selectedBackground + 3], 0xff);
-    EXPECT_EQ(edit.textColor, 0xff123456u);
+    EXPECT_EQ(edit.textColor, PackedColor{0xff123456u});
 
     const TextureSlot caretSlot{static_cast<std::uint16_t>(Client::Render::FirstTextTextureSlot.value + 3)};
     const auto caret = textures.Find(caretSlot);
@@ -1038,7 +1041,7 @@ TEST_F(FriendWindowsDrawTest, TheEditDrawsTextAtItsPixelMarginAndCaretAtTheByteC
     EXPECT_EQ(m_text.texts[2].x, 36);
     EXPECT_EQ(m_text.texts[2].firstColumn, 13);
     EXPECT_EQ(m_text.texts[2].columns, 1);
-    EXPECT_EQ(m_text.texts[2].style.colors, (TextColors{.text = Black, .background = 0xffc8c8c8u}));
+    EXPECT_EQ(m_text.texts[2].style.colors, (TextColors{.text = Black, .background = PackedColor{0xffc8c8c8u}}));
     ASSERT_EQ(m_sprites.Commands().size(), 2u);
     ASSERT_EQ(m_sprites.Vertices().size(), 24u);
     ExpectBox(QuadOf(1, 2), 36.0f, 40.0f, 37.0f, 53.0f);
@@ -1090,21 +1093,21 @@ TEST_F(FriendWindowsDrawTest, TheEditDrawsSelectionAndCaretFromFullTextColumns)
     EXPECT_EQ(m_text.texts[0].x, 23);
     EXPECT_EQ(m_text.texts[0].firstColumn, 0);
     EXPECT_EQ(m_text.texts[0].columns, 6);
-    EXPECT_EQ(m_text.texts[0].style.colors, (TextColors{.text = White, .background = 0}));
+    EXPECT_EQ(m_text.texts[0].style.colors, (TextColors{.text = White, .background = PackedColor{}}));
     EXPECT_EQ(m_text.texts[1].text, "abcd");
     EXPECT_EQ(m_text.texts[1].x, 29);
     EXPECT_EQ(m_text.texts[1].firstColumn, 6);
     EXPECT_EQ(m_text.texts[1].columns, 12);
-    EXPECT_EQ(m_text.texts[1].style.colors, (TextColors{.text = White, .background = 0xff969696u}));
+    EXPECT_EQ(m_text.texts[1].style.colors, (TextColors{.text = White, .background = PackedColor{0xff969696u}}));
     EXPECT_EQ(m_text.texts[2].text, "abcd");
     EXPECT_EQ(m_text.texts[2].x, 41);
     EXPECT_EQ(m_text.texts[2].firstColumn, 18);
     EXPECT_EQ(m_text.texts[2].columns, 1);
-    EXPECT_EQ(m_text.texts[2].style.colors, (TextColors{.text = White, .background = 0}));
+    EXPECT_EQ(m_text.texts[2].style.colors, (TextColors{.text = White, .background = PackedColor{}}));
     EXPECT_EQ(m_text.texts[3].x, 43);
     EXPECT_EQ(m_text.texts[3].firstColumn, 20);
     EXPECT_EQ(m_text.texts[3].columns, 4);
-    EXPECT_EQ(m_text.texts[3].style.colors, (TextColors{.text = White, .background = 0}));
+    EXPECT_EQ(m_text.texts[3].style.colors, (TextColors{.text = White, .background = PackedColor{}}));
     EXPECT_TRUE(m_text.texts[0].pixelPosition);
     EXPECT_TRUE(m_text.texts[1].pixelPosition);
     EXPECT_TRUE(m_text.texts[2].pixelPosition);
@@ -1112,7 +1115,7 @@ TEST_F(FriendWindowsDrawTest, TheEditDrawsSelectionAndCaretFromFullTextColumns)
     EXPECT_EQ(m_text.texts[4].x, 42);
     EXPECT_EQ(m_text.texts[4].firstColumn, 19);
     EXPECT_EQ(m_text.texts[4].columns, 1);
-    EXPECT_EQ(m_text.texts[4].style.colors, (TextColors{.text = Black, .background = 0xffc8c8c8u}));
+    EXPECT_EQ(m_text.texts[4].style.colors, (TextColors{.text = Black, .background = PackedColor{0xffc8c8c8u}}));
     EXPECT_TRUE(m_text.texts[4].pixelPosition);
     ASSERT_EQ(m_sprites.Vertices().size(), 36u);
     ExpectBox(QuadOf(1, 4), 42.0f, 40.0f, 43.0f, 53.0f);
@@ -1125,18 +1128,18 @@ TEST_F(FriendWindowsDrawTest, TheEditSelectionUsesTheEditTextColor)
     edit.base.y = 40;
     edit.base.width = 80;
     edit.base.height = 14;
-    edit.textColor = 0xff123456u;
+    edit.textColor = PackedColor{0xff123456u};
     edit.text.SetText("abcd");
     edit.text.Select(1, 3);
 
     Client::Ui::OldDraw::DrawTheOldEdit(Context(), edit, true);
 
     ASSERT_EQ(m_text.texts.size(), 5u);
-    EXPECT_EQ(m_text.texts[0].style.colors.text, 0xff123456u);
-    EXPECT_EQ(m_text.texts[1].style.colors.text, 0xff123456u);
-    EXPECT_EQ(m_text.texts[1].style.colors.background, 0xff969696u);
-    EXPECT_EQ(m_text.texts[2].style.colors.text, 0xff123456u);
-    EXPECT_EQ(m_text.texts[3].style.colors.text, 0xff123456u);
+    EXPECT_EQ(m_text.texts[0].style.colors.text, PackedColor{0xff123456u});
+    EXPECT_EQ(m_text.texts[1].style.colors.text, PackedColor{0xff123456u});
+    EXPECT_EQ(m_text.texts[1].style.colors.background, PackedColor{0xff969696u});
+    EXPECT_EQ(m_text.texts[2].style.colors.text, PackedColor{0xff123456u});
+    EXPECT_EQ(m_text.texts[3].style.colors.text, PackedColor{0xff123456u});
     EXPECT_EQ(m_text.texts[4].style.colors.text, edit.backgroundColor);
 }
 
@@ -1156,7 +1159,7 @@ TEST_F(FriendWindowsDrawTest, TheEditUsesTheActiveCaretForReverseSelection)
     EXPECT_EQ(m_text.texts[4].x, 30);
     EXPECT_EQ(m_text.texts[4].firstColumn, 7);
     EXPECT_EQ(m_text.texts[4].columns, 1);
-    EXPECT_EQ(m_text.texts[4].style.colors, (TextColors{.text = Black, .background = 0xffc8c8c8u}));
+    EXPECT_EQ(m_text.texts[4].style.colors, (TextColors{.text = Black, .background = PackedColor{0xffc8c8c8u}}));
     ExpectBox(QuadOf(1, 4), 30.0f, 40.0f, 31.0f, 53.0f);
 }
 
@@ -1175,7 +1178,7 @@ TEST_F(FriendWindowsDrawTest, TheEditHidesSelectionWhenUnfocusedButKeepsItInTheM
     ASSERT_EQ(m_text.texts.size(), 1u);
     EXPECT_TRUE(edit.text.HasSelection());
     EXPECT_EQ(m_text.texts[0].text, "abcd");
-    EXPECT_EQ(m_text.texts[0].style.colors, (TextColors{.text = White, .background = 0}));
+    EXPECT_EQ(m_text.texts[0].style.colors, (TextColors{.text = White, .background = PackedColor{}}));
     EXPECT_EQ(m_sprites.Vertices().size(), 12u);
 }
 
@@ -1230,8 +1233,9 @@ TEST_F(FriendWindowsDrawTest, AHeldArrowKeepsTheEditCaretOn)
     edit.text.SetCursor(0);
     const auto caretDrawn = [this]
     {
-        return std::ranges::any_of(m_text.texts, [](const auto& text)
-                                   { return text.columns == 1 && text.style.colors.background == 0xffc8c8c8u; });
+        return std::ranges::any_of(
+            m_text.texts, [](const auto& text)
+            { return text.columns == 1 && text.style.colors.background == PackedColor{0xffc8c8c8u}; });
     };
     OldWindowDrawContext held = Context();
     held.arrowHeld = true;

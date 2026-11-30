@@ -9,6 +9,7 @@
 #include "Render/Text/TextStyle.h"
 #include "Render/TextureSlot.h"
 #include "Render/UiImage.h"
+#include "Render/PackedColor.h"
 #include "Assets/SceneTextures.h"
 #include "FrontEnd/ServerListModel.h"
 #include "Ui/Widget.h"
@@ -24,6 +25,8 @@
 #include <optional>
 #include <string>
 #include <vector>
+
+using Client::Render::PackedColor;
 
 // Client::FrontEnd::ServerListWindow: the list window (0x6451d0, 0x645520, 0x6456c0, 0x645860, 0x645e10, in the
 // step, and 0x6463b0; CL5.5). 21 group buttons in two columns of 10 and one centered below, and the chosen group's
@@ -135,9 +138,9 @@ DrawnList DrawList(ServerListWindow& window, PixelSize screen = Screen640)
 
 // 380 is number 1 of group 19, at slot 10: non-PvP, in light yellow. 400 and 401 are in group 20, at slot 4, where
 // all have PvP.
-constexpr std::uint32_t Gray = 0xffe2e2e2;
-constexpr std::uint32_t White = 0xffffffff;
-constexpr std::uint32_t Yellow = 0xff79ffff;
+constexpr PackedColor Gray{0xffe2e2e2};
+constexpr PackedColor White{0xffffffff};
+constexpr PackedColor Yellow{0xff79ffff};
 
 // 0x6451d0: the box height is 10 times the buffer height of slot 0x19 plus 12.
 TEST(ServerListWindowTest, TheDescriptionIsTenLinesOfItsTexture)
@@ -470,7 +473,7 @@ TEST(ServerListWindowTest, ItDrawsTheDescriptionOfTheChosenGroup)
     ClickOn(window, MiddleX(small.groupButtons[0]), MiddleY(small.groupButtons[0]));
     EXPECT_EQ(window.Description(), (std::vector<std::string>{first, second}));
 
-    const TextStyle style{FontKind::OtherFace12, TextColors{White, 0}};
+    const TextStyle style{FontKind::OtherFace12, TextColors{White, PackedColor{}}};
     const DrawnList at640 = DrawList(window);
     ASSERT_EQ(at640.texts.size(), 4u);
     EXPECT_EQ(at640.texts[0].text, first);
@@ -545,7 +548,7 @@ TEST(ServerListWindowTest, TheGroupTwentyTextsTakeTheLastLabelColor)
         EXPECT_EQ(drawn.text, lines[k]);
         EXPECT_EQ(drawn.x, 90);
         EXPECT_EQ(drawn.y, 104 + 15 * static_cast<int>(k));
-        EXPECT_EQ(drawn.style, (TextStyle{FontKind::OtherFace12, TextColors{Gray, 0}}));
+        EXPECT_EQ(drawn.style, (TextStyle{FontKind::OtherFace12, TextColors{Gray, PackedColor{}}}));
     }
 
     // With the mouse over the last one, its label and the three texts go white.

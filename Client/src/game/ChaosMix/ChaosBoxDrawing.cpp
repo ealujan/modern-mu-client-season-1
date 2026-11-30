@@ -2,6 +2,7 @@
 
 #include "Core/Expected.h"
 #include "Math/X87.h"
+#include "Render/PackedColor.h"
 #include "Render/SpriteBatch.h"
 #include "Render/SpriteVertex.h"
 #include "Render/Text/FontSet.h"
@@ -110,13 +111,14 @@ constexpr std::int32_t CapeKind = 0x18;
 constexpr std::int32_t CapeOfTheFenrirKind = 0x1c;
 
 // 0x6c8e5c and 0x6c8e64 of each line.
-constexpr Render::Text::TextColors TitleColors{.text = 0xffdcdcdcu, .background = 0xff141414u};
-constexpr std::uint32_t LineBackground = 0x80282828u;
-constexpr std::uint32_t MixableColor = 0xff30ffffu;
-constexpr std::uint32_t NothingColor = Ui::KitColors::SoftRed;
-constexpr std::uint32_t LineColor = 0xffffe6d2u;
-constexpr std::uint32_t JewelColor = 0xff1432ffu;
-constexpr Render::Text::TextColors HelpColors{.text = 0xffffffffu, .background = LineBackground};
+constexpr Render::Text::TextColors TitleColors{.text = Render::PackedColor{0xffdcdcdcu},
+                                               .background = Render::PackedColor{0xff141414u}};
+constexpr Render::PackedColor LineBackground{0x80282828u};
+constexpr Render::PackedColor MixableColor{0xff30ffffu};
+constexpr Render::PackedColor NothingColor = Ui::KitColors::SoftRed;
+constexpr Render::PackedColor LineColor{0xffffe6d2u};
+constexpr Render::PackedColor JewelColor{0xff1432ffu};
+constexpr Render::Text::TextColors HelpColors{.text = Render::PackedColor{0xffffffffu}, .background = LineBackground};
 
 using Math::F32;
 using Math::Truncate;
@@ -391,7 +393,7 @@ Core::Expected<void, std::string> DrawTheMixButton(Ui::GameHudContext& context, 
                  Truncate(static_cast<double>(top)) - HelpAbove, help.Value());
     // 0x554340 selects the normal font, which stays in the DC, and leaves the text white on a transparent background.
     Ui::WindowDrawing::SelectFont(context, FontKind::Normal);
-    context.hud.textColors = Render::Text::TextColors{.text = 0xffffffffu, .background = 0};
+    context.hud.textColors = Render::Text::TextColors{.text = Render::PackedColor{0xffffffffu}};
     return {};
 }
 } // namespace
@@ -434,7 +436,7 @@ Core::Expected<void, std::string> DrawTheChaosBox(Ui::GameHudContext& context, U
     mix.mixPrice = quote.Value().price;
     // 0x5ff0c5..0x5ff107: EDI and the name's color.
     std::int32_t shown = mix.mixKind < 0 ? 0 : mix.mixKind;
-    std::uint32_t nameColor = shown != 0 ? MixableColor : NothingColor;
+    Render::PackedColor nameColor = shown != 0 ? MixableColor : NothingColor;
     if (mix.mixKind == SecondWingsKind)
     {
         shown = WingsKind;

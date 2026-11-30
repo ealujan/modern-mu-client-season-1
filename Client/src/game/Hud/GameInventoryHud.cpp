@@ -9,6 +9,7 @@
 #include "Math/FloatConstants.h"
 #include "Models/LogicalAccess.h"
 #include "Render/OriginalQuad.h"
+#include "Render/PackedColor.h"
 #include "Render/SpriteBatch.h"
 #include "Render/SpriteVertex.h"
 #include "Render/Text/FontSet.h"
@@ -176,7 +177,7 @@ void DrawTextCenteredAt(Ui::GameHudContext& context, int x, int y, std::string_v
 void DrawHelp(Ui::GameHudContext& context, int x, int y, std::string_view help)
 {
     Ui::DrawHelp(context.sprites, context.text, x, y, help);
-    context.hud.textColors = Render::Text::TextColors{.text = 0xffffffffu, .background = 0};
+    context.hud.textColors = Render::Text::TextColors{.text = Render::PackedColor{0xffffffffu}};
 }
 
 } // namespace
@@ -260,7 +261,8 @@ Core::Expected<void, std::string> DrawFootButton(Ui::GameHudContext& context, st
     if (!MouseInSquare(context, x, y, 24.0f))
         return {};
     SelectFont(context, Render::Text::FontKind::Normal);
-    context.hud.textColors = Render::Text::TextColors{.text = 0xffffffffu, .background = 0xff000000u};
+    context.hud.textColors = Render::Text::TextColors{.text = Render::PackedColor{0xffffffffu},
+                                                      .background = Render::PackedColor{0xff000000u}};
     auto text = TextOf(context, help, where);
     if (!text.HasValue())
         return Core::Unexpected(text.Error());
@@ -276,13 +278,14 @@ Core::Expected<void, std::string> DrawTheSetLabel(Ui::GameHudContext& context, s
     const float top = F32(static_cast<double>(y) + 22.0);
     Quad(sprites, 0x652, F32(static_cast<double>(x) + 14.0), top, 162.0f, 20.0f, 0.6328125f, 0.625f);
     SelectFont(context, Render::Text::FontKind::Bold);
-    context.hud.textColors = Render::Text::TextColors{.text = 0xff000000u, .background = 0x64u};
+    context.hud.textColors =
+        Render::Text::TextColors{.text = Render::PackedColor{0xff000000u}, .background = Render::PackedColor{0x64u}};
     auto set = TextOf(context, SetText, "0x40e786");
     if (!set.HasValue())
         return Core::Unexpected(set.Error());
     const std::string label = std::format("[{}]", set.Value());
     DrawTextCenteredAt(context, x + 0x60, Truncate(static_cast<double>(top) + 3.0), label);
-    context.hud.textColors.text = 0xffffffffu;
+    context.hud.textColors.text = Render::PackedColor{0xffffffffu};
     const Player::ItemSetOptionList& list = context.world.ItemSets().list;
     if (list.count9348 == 0 && list.count9349 == 0)
         sprites.SetColor(Color{0.5f, 0.5f, 0.5f, 1.0f});
@@ -315,7 +318,8 @@ Core::Expected<void, std::string> DrawTheInventory(Ui::GameHudContext& context, 
     sprites.SetColor(White);
     // 0x5f23e1..0x5f2441: the title in the bold font, white on dark grey, centered in 120 of 640.
     SelectFont(context, Render::Text::FontKind::Bold);
-    hud.textColors = Render::Text::TextColors{.text = 0xffffffffu, .background = 0xff141414u};
+    hud.textColors = Render::Text::TextColors{.text = Render::PackedColor{0xffffffffu},
+                                              .background = Render::PackedColor{0xff141414u}};
     auto title = TextOf(context, InventoryTitleText, "0x5f241c");
     if (!title.HasValue())
         return Core::Unexpected(title.Error());
@@ -334,7 +338,8 @@ Core::Expected<void, std::string> DrawTheInventory(Ui::GameHudContext& context, 
     }
     // 0x5f26a7..0x5f2751 and 0x5f2771..0x5f27ef: the same computation as 0x5b1130 and 0x5b10f0, copied.
     const std::string amount = Ui::FormatZen(zen);
-    hud.textColors = Render::Text::TextColors{.text = 0xff96dcffu, .background = 0xff282828u};
+    hud.textColors = Render::Text::TextColors{.text = Render::PackedColor{0xff96dcffu},
+                                              .background = Render::PackedColor{0xff282828u}};
     const std::int32_t textY = Truncate(zenY) + 3;
     const std::int32_t textX = Truncate(zenX);
     auto zenLabel = TextOf(context, ZenText, "0x5f2795");
@@ -383,7 +388,8 @@ Core::Expected<void, std::string> DrawTheInventory(Ui::GameHudContext& context, 
         if (MouseInSquare(context, shopX, footY, 24.0f))
         {
             SelectFont(context, Render::Text::FontKind::Normal);
-            hud.textColors = Render::Text::TextColors{.text = 0xffffffffu, .background = 0xff000000u};
+            hud.textColors = Render::Text::TextColors{.text = Render::PackedColor{0xffffffffu},
+                                                      .background = Render::PackedColor{0xff000000u}};
             const bool open = panels.IsOpen(Ui::PersonalShopPanel) || panels.IsOpen(Ui::OtherShopPanel);
             auto help = TextOf(context, open ? ShopOpenHelpText : OpenShopHelpText, "0x5f2fc4");
             if (!help.HasValue())
@@ -809,14 +815,14 @@ using Render::Text::TextColors;
 
 // The pulsing warning's color (0x5f4623..0x5f465c and 0x5f34fe..0x5f3543): the clock's sine times 0.005 on the x87,
 // times 200 plus 275, clamped to 255, with _ftol into the alpha and 0xd2 of red.
-std::uint32_t WarningPulseColor(float worldClock)
+Render::PackedColor WarningPulseColor(float worldClock)
 {
     double alpha =
         Math::RoundedSin(static_cast<double>(worldClock) * static_cast<double>(WarningPulse)) * WarningSwing +
         WarningBase;
     if (WarningMost < alpha)
         alpha = WarningMost;
-    return (static_cast<std::uint32_t>(Truncate(alpha)) << 24u) + WarningRed;
+    return Render::PackedColor{(static_cast<std::uint32_t>(Truncate(alpha)) << 24u) + WarningRed};
 }
 
 void TradeQuad(Render::SpriteBatch& sprites, std::uint16_t slot, float x, float y)
@@ -858,17 +864,17 @@ Core::Expected<void, std::string> DrawTradeMoney(Ui::GameHudContext& context, fl
 }
 
 // 0x5f4507..0x5f4573: the floor of the other's level and its color.
-std::pair<std::int32_t, std::uint32_t> LevelBracket(std::int32_t level)
+std::pair<std::int32_t, Render::PackedColor> LevelBracket(std::int32_t level)
 {
     if (level >= 300)
-        return {300, 0xffff99ffu};
+        return {300, Render::PackedColor{0xffff99ffu}};
     if (level >= 200)
-        return {200, 0xffffe6d2u};
+        return {200, Render::PackedColor{0xffffe6d2u}};
     if (level >= 100)
-        return {100, 0xff18c900u};
+        return {100, Render::PackedColor{0xff18c900u}};
     if (level >= 50)
-        return {50, 0xff0096ffu};
-    return {10, 0xff0000ffu};
+        return {50, Render::PackedColor{0xff0096ffu}};
+    return {10, Render::PackedColor{0xff0000ffu}};
 }
 
 // 0x5f3bf9..0x5f3c8a (CL9 milestone 8): the 2000 entries of the guild table (0x787aa48, 0x58 bytes each) whose key is
@@ -936,7 +942,8 @@ Core::Expected<void, std::string> DrawTheTradeWindow(Ui::GameHudContext& context
     sprites.SetColor(White);
     // 0x5f3ca1..0x5f3cff: the title in bold, centered at 120 · W / 640.
     SelectFont(context, FontKind::Bold);
-    hud.textColors = TextColors{.text = 0xffdcdcdcu, .background = 0xff141414u};
+    hud.textColors =
+        TextColors{.text = Render::PackedColor{0xffdcdcdcu}, .background = Render::PackedColor{0xff141414u}};
     auto title = TextOf(context, TradeTitleText, "0x5f3cf8");
     if (!title.HasValue())
         return Core::Unexpected(title.Error());
@@ -948,7 +955,8 @@ Core::Expected<void, std::string> DrawTheTradeWindow(Ui::GameHudContext& context
               TradePlace(y, OtherOkTop));
     sprites.SetColor(White);
     // 0x5f3da9..0x5f3ecf: zen, Money_02 with the left button down, and its help.
-    hud.textColors = TextColors{.text = 0xffffffffu, .background = 0xff000000u};
+    hud.textColors =
+        TextColors{.text = Render::PackedColor{0xffffffffu}, .background = Render::PackedColor{0xff000000u}};
     const float footY = TradePlace(y, FootTop);
     const float moneyX = TradePlace(x, MoneyButtonLeft);
     TradeQuad(sprites, MoneySlot, moneyX, footY);
@@ -978,17 +986,19 @@ Core::Expected<void, std::string> DrawTheTradeWindow(Ui::GameHudContext& context
             return help;
     }
     // 0x5f40cd..0x5f442b: the other's zen (0x78abab4) and the own (0x78abab8), in bold.
-    hud.textColors = TextColors{.text = 0xff96dcffu, .background = 0x80282828u};
+    hud.textColors =
+        TextColors{.text = Render::PackedColor{0xff96dcffu}, .background = Render::PackedColor{0x80282828u}};
     const float moneyBoxX = TradePlace(x, MoneyBoxLeft);
     SelectFont(context, FontKind::Bold);
     if (auto other = DrawTradeMoney(context, moneyBoxX, TradePlace(y, OtherMoneyTop), trade.otherMoney);
         !other.HasValue())
         return other;
-    hud.textColors.text = 0xff96dcffu;
+    hud.textColors.text = Render::PackedColor{0xff96dcffu};
     if (auto own = DrawTradeMoney(context, moneyBoxX, TradePlace(y, OwnMoneyTop), trade.ownMoney); !own.HasValue())
         return own;
     // 0x5f4430..0x5f447b: the other's name (0x78aba1c), in the big font.
-    hud.textColors = TextColors{.text = 0xffffe6d2u, .background = 0x80282828u};
+    hud.textColors =
+        TextColors{.text = Render::PackedColor{0xffffe6d2u}, .background = Render::PackedColor{0x80282828u}};
     SelectFont(context, FontKind::BigBold);
     DrawText(context, x + 0x14, y + 0x2d, NameUntilZero(trade.otherName));
     // 0x5f4489..0x5f4505: the arrow that bobs next to the other's OK.
@@ -1021,7 +1031,7 @@ Core::Expected<void, std::string> DrawTheTradeWindow(Ui::GameHudContext& context
     DrawText(context, x + 0x8c, y + 0x2d, levelLabel.Value());
     DrawText(context, x + 0x8c, y + 0x37, level);
     // 0x5f45dd..0x5f461e: the hero's published name.
-    hud.textColors.text = 0xffffe6d2u;
+    hud.textColors.text = Render::PackedColor{0xffffe6d2u};
     SelectFont(context, FontKind::Bold);
     const Kernel::ActorState& hero = context.world.Hero();
     DrawText(context, x + 0x14, y + 0xfa, Actors::HeroNameOf(hero));
@@ -1036,7 +1046,7 @@ Core::Expected<void, std::string> DrawTheTradeWindow(Ui::GameHudContext& context
         if (!line.HasValue())
             return Core::Unexpected(line.Error());
         DrawText(context, x + left, y + top, line.Value());
-        hud.textColors.text = 0xff96dcffu;
+        hud.textColors.text = Render::PackedColor{0xff96dcffu};
     }
     return {};
 }
@@ -1062,8 +1072,9 @@ constexpr std::size_t ShopZenOnlyText = 1135;
 constexpr std::int32_t ShopWindowX = 0x104;
 constexpr std::int32_t ShopWindowY = 0;
 // 0x5f30c5..0x5f30cf: the title, greyish white on almost black; 0x5f32be, the shop title's.
-constexpr TextColors ShopTitleColors{.text = 0xffdcdcdcu, .background = 0xff141414u};
-constexpr std::uint32_t ShopNameColor = 0xff0de90du;
+constexpr TextColors ShopTitleColors{.text = Render::PackedColor{0xffdcdcdcu},
+                                     .background = Render::PackedColor{0xff141414u}};
+constexpr Render::PackedColor ShopNameColor{0xff0de90du};
 // 0x5f310f..0x5f318a: the own shop's strip, untextured (0x621aa0), 150 (0x43160000) wide at (x + 0x14, y + 0x30) and
 // the font's step in 640 × 480 plus 2 tall: glColor4f(0.1, 0.8, 0.1, 0.6) with the shop open and (0.6, 0, 0, 0.8)
 // otherwise. Its text goes 2 lower, in 0xbe000000 or in white.
@@ -1075,8 +1086,8 @@ constexpr std::int32_t StatusGap = 2;
 constexpr std::uint32_t DesignWidth = 640;
 constexpr Color OpenStatusColor{0.1f, 0.8f, 0.1f, 0.6f};
 constexpr Color ClosedStatusColor{0.6f, 0.0f, 0.0f, 0.8f};
-constexpr std::uint32_t OpenStatusText = 0xbe000000u;
-constexpr std::uint32_t ClosedStatusText = Ui::KitColors::White;
+constexpr Render::PackedColor OpenStatusText{0xbe000000u};
+constexpr Render::PackedColor ClosedStatusText = Ui::KitColors::White;
 // 0x554180's boxes: 150 · W / 640 the strip and the title, 52 · W / 640 the buttons.
 constexpr std::uint32_t StatusBox = 150;
 constexpr std::uint32_t ButtonBox = 52;
@@ -1099,14 +1110,14 @@ constexpr std::int32_t CloseButtonLeft = 0x69;
 constexpr std::int32_t ButtonTop = 0x18c;
 constexpr std::int32_t ButtonTextRight = 2;
 constexpr std::int32_t ButtonTextDown = 7;
-constexpr std::uint32_t ButtonTextColor = Ui::KitColors::GoldenYellow;
-constexpr std::uint32_t DisabledButtonColor = 0xffaaaaaau;
+constexpr Render::PackedColor ButtonTextColor = Ui::KitColors::GoldenYellow;
+constexpr Render::PackedColor DisabledButtonColor{0xffaaaaaau};
 // 0x5f34fe..0x5f37df: the pulsing warning at (x + 0x1e, y + 0xe6), on 0xff141414, and the lines at x + 0x1e, in
 // 0xff96dcff: five of the own shop or another's and the last two pulsing.
 constexpr std::int32_t LinesLeft = 0x1e;
 constexpr std::int32_t WarningTop = 0xe6;
-constexpr std::uint32_t LinesBackground = Ui::KitColors::NearBlack;
-constexpr std::uint32_t LinesColor = 0xff96dcffu;
+constexpr Render::PackedColor LinesBackground = Ui::KitColors::NearBlack;
+constexpr Render::PackedColor LinesColor{0xff96dcffu};
 
 struct ShopLine
 {
@@ -1165,7 +1176,7 @@ Core::Expected<void, std::string> DrawTheShopStatus(Ui::GameHudContext& context,
                       static_cast<float>(height));
     sprites.SetColor(White);
     sprites.SetBlend(BlendMode::Alpha);
-    context.hud.textColors = TextColors{.text = open ? OpenStatusText : ClosedStatusText, .background = 0};
+    context.hud.textColors = TextColors{.text = open ? OpenStatusText : ClosedStatusText};
     if (auto status = DrawShopBoxText(context, x + StatusLeft, y + StatusTextTop, open ? ShopOpenText : ShopClosedText,
                                       StatusBox, "0x5f322b");
         !status.HasValue())
@@ -1185,7 +1196,7 @@ Core::Expected<void, std::string> DrawTheShopName(Ui::GameHudContext& context, s
     Quad(sprites, MoneyBoxSlot, F32(static_cast<double>(x) + ShopNameBoxLeft),
          F32(static_cast<double>(y) + ShopNameBoxTop), 150.0f, 24.0f, 0.8828125f, 0.5625f);
     sprites.SetBlend(BlendMode::Alpha);
-    context.hud.textColors = TextColors{.text = ShopNameColor, .background = 0};
+    context.hud.textColors = TextColors{.text = ShopNameColor};
     auto placeholder = TextOf(context, ShopNoTitleText, "0x5f329f");
     if (!placeholder.HasValue())
         return Core::Unexpected(placeholder.Error());
@@ -1203,7 +1214,7 @@ Core::Expected<void, std::string> DrawTheShopButtons(Ui::GameHudContext& context
                                                      bool open)
 {
     Render::SpriteBatch& sprites = context.sprites;
-    context.hud.textColors = TextColors{.text = ButtonTextColor, .background = 0};
+    context.hud.textColors = TextColors{.text = ButtonTextColor};
     const auto top = static_cast<float>(y + ButtonTop);
     Quad(sprites, TextButtonSlot, static_cast<float>(x + OpenButtonLeft), top, TextButtonWidth, TextButtonHeight,
          TextButtonDu, TextButtonDv);
@@ -1225,7 +1236,7 @@ Core::Expected<void, std::string> DrawTheShopLines(Ui::GameHudContext& context, 
                                                    std::int32_t mode)
 {
     Kernel::HudState& hud = context.hud;
-    const std::uint32_t pulse = WarningPulseColor(context.worldClock);
+    const Render::PackedColor pulse = WarningPulseColor(context.worldClock);
     hud.textColors = TextColors{.text = pulse, .background = LinesBackground};
     if (auto warning = DrawShopText(context, x + LinesLeft, y + WarningTop, TradeWarningText, "0x5f356f");
         !warning.HasValue())

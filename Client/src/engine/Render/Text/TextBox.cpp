@@ -1,5 +1,6 @@
 #include "Render/Text/TextBox.h"
 
+#include "Render/PackedColor.h"
 #include "Render/Text/IGlyphRasterizer.h"
 #include "Render/Text/TextStyle.h"
 
@@ -18,12 +19,12 @@ namespace
 constexpr char NewLine = '\n';
 } // namespace
 
-void StoreColor(std::uint32_t color, std::span<std::uint8_t, 4> pixel)
+void StoreColor(PackedColor color, std::span<std::uint8_t, 4> pixel)
 {
-    pixel[0] = static_cast<std::uint8_t>(color & 0xff);
-    pixel[1] = static_cast<std::uint8_t>((color >> 8) & 0xff);
-    pixel[2] = static_cast<std::uint8_t>((color >> 16) & 0xff);
-    pixel[3] = static_cast<std::uint8_t>((color >> 24) & 0xff);
+    pixel[0] = RedOf(color);
+    pixel[1] = GreenOf(color);
+    pixel[2] = BlueOf(color);
+    pixel[3] = AlphaOf(color);
 }
 
 void PaintTextBox(const IGlyphRasterizer& rasterizer, const TextStyle& style, std::string_view text, int firstColumn,
@@ -44,7 +45,7 @@ void PaintTextBox(const IGlyphRasterizer& rasterizer, const TextStyle& style, st
         {
             const auto index = static_cast<std::size_t>(row * TextBoxWidth + column);
             // 0x465a00 (and 0x4668e0, the cached text's): cmp byte, 0xff.
-            const std::uint32_t color = ink[index] == 0xff ? style.colors.text : style.colors.background;
+            const PackedColor color = ink[index] == 0xff ? style.colors.text : style.colors.background;
             StoreColor(color, rgba.subspan(index * 4).first<4>());
         }
     }
@@ -70,7 +71,7 @@ void PaintBoxedText(const IGlyphRasterizer& rasterizer, const TextStyle& style, 
             const auto index = static_cast<std::size_t>(row * TextBoxWidth + column);
             // 0x553f9c..0x553fc9: cmp byte, 0; the background, in the columns before the cap (the width: 0x555b00
             // passes 0).
-            std::uint32_t color = style.colors.background;
+            PackedColor color = style.colors.background;
             if (ink[index] != 0)
                 color = column < box.prefixColumns ? box.prefixColor : style.colors.text;
             StoreColor(color, rgba.subspan(index * 4).first<4>());

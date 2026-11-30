@@ -2,6 +2,7 @@
 
 #include "Core/Expected.h"
 #include "Models/LogicalAccess.h"
+#include "Render/PackedColor.h"
 #include "Render/SpriteBatch.h"
 #include "Render/Text/FontSet.h"
 #include "Render/Text/TextLayout.h"
@@ -26,8 +27,8 @@ namespace Client::CastleSiege::CastleDraw
 namespace
 {
 constexpr std::int32_t Left = 450;
-constexpr std::uint32_t SufficientMoney = 0xff64ffffu;
-constexpr std::uint32_t InsufficientMoney = 0xff3264ffu;
+constexpr Render::PackedColor SufficientMoney{0xff64ffffu};
+constexpr Render::PackedColor InsufficientMoney{0xff3264ffu};
 
 Core::Expected<void, std::string> MoneyText(Ui::GameHudContext& context, std::int32_t x, std::int32_t y,
                                             std::uint32_t text, std::uint32_t value)
@@ -85,7 +86,7 @@ Core::Expected<void, std::string> Admin(Ui::GameHudContext& context, CastleSiege
     if (auto commit = Button(context, window.commit, 520, 228, 0x7733b20, window.commit.base.state); !commit.HasValue())
         return commit;
     context.sprites.SetBlend(Render::BlendMode::Alpha); // 0x64a43a, after applying the price.
-    context.hud.textColors = {.text = 0xffffffffu, .background = 0};
+    context.hud.textColors = {.text = Render::PackedColor{0xffffffffu}};
     if (auto line = MoneyText(context, Left, 253, 0x77324dc, static_cast<std::uint32_t>(window.max)); !line.HasValue())
         return line;
     if (auto line = Text(context, Left, 266, 0x7732608); !line.HasValue())
@@ -115,7 +116,7 @@ Core::Expected<void, std::string> Visitor(Ui::GameHudContext& context, CastleSie
     }
     if (auto line = Formatted(context, Left, 55, 0x7734a5c, std::string_view(amount)); !line.HasValue())
         return line;
-    context.hud.textColors = {.text = 0xffffffffu, .background = 0};
+    context.hud.textColors = {.text = Render::PackedColor{0xffffffffu}};
     if (auto line = Text(context, Left, 65, 0x7734b88); !line.HasValue())
         return line;
     if (auto line = Text(context, Left, 75, 0x7734cb4); !line.HasValue())

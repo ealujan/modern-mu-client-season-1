@@ -3,6 +3,7 @@
 #include "Core/PixelSize.h"
 #include "Tables/TextTable.h"
 #include "Input/InputState.h"
+#include "Render/PackedColor.h"
 #include "Render/SpriteBatch.h"
 #include "Render/SpriteVertex.h"
 #include "Render/Text/FontSet.h"
@@ -53,12 +54,12 @@ constexpr std::size_t RightText = 1710;
 constexpr int RightTextFromRight = 464;
 constexpr int TextTop = 40;
 constexpr Render::Text::TextStyle RightStyle{Render::Text::FontKind::OtherFace12,
-                                             Render::Text::TextColors{0xff27d9ff, 0}};
+                                             Render::Text::TextColors{.text = Render::PackedColor{0xff27d9ff}}};
 // 0x63ec45..0x63ecbf: the server notice (+0x511), at (x + 7, y + 40) with the same font, white on 0, before
 // 1710. 0x5542f0 does not draw an empty text.
 constexpr int NoticeLeft = 7;
 constexpr Render::Text::TextStyle NoticeStyle{Render::Text::FontKind::OtherFace12,
-                                              Render::Text::TextColors{0xffffffff, 0}};
+                                              Render::Text::TextColors{.text = Render::PackedColor{0xffffffff}}};
 // With +0x543, texts 436 and 437 centered at (320, 330) and (320, 348) of 640 × 480
 // (0x623690), in black on 0x8000ffff.
 constexpr std::size_t BlockedText = 436;
@@ -66,8 +67,9 @@ constexpr std::size_t BlockedSiteText = 437;
 constexpr int BlockedCenter = 320;
 constexpr int BlockedTop = 330;
 constexpr int BlockedSiteTop = 348;
-constexpr Render::Text::TextStyle BlockedStyle{Render::Text::FontKind::OtherFace12,
-                                               Render::Text::TextColors{0xff000000, 0x8000ffff}};
+constexpr Render::Text::TextStyle BlockedStyle{
+    Render::Text::FontKind::OtherFace12,
+    Render::Text::TextColors{Render::PackedColor{0xff000000}, Render::PackedColor{0x8000ffff}}};
 // The y of 0x65f4b0, with the float 0xbf71eb85 (0x6baae0), like the login bar (MenuBar.cpp).
 constexpr float HeightFactor = -0.945f;
 static_assert(std::bit_cast<std::uint32_t>(HeightFactor) == 0xbf71eb85U, "el float de 0x6baae0");

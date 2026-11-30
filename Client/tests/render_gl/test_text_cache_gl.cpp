@@ -13,6 +13,7 @@
 #include "Render/Text/FontSet.h"
 #include "Render/Text/TextStyle.h"
 #include "Render/TextureSlot.h"
+#include "Render/PackedColor.h"
 #include "support/FakeGlyphRasterizer.h"
 #include "support/GlDrawTest.h"
 #include "support/RecordingSink.h"
@@ -24,6 +25,8 @@
 #include <string>
 #include <utility>
 #include <vector>
+
+using Client::Render::PackedColor;
 
 // The boxes go to the real TextureTable in the text slots, like the 256 × 32 RGBA box 0x554000 uploads to slot 0, and
 // GlSpriteRenderer draws them with row 0 at the top.
@@ -48,7 +51,7 @@ constexpr Rgba8 Transparent{0, 0, 0, 0};
 constexpr Rgba8 Red{255, 0, 0, 255};
 constexpr Rgba8 Green{0, 255, 0, 255};
 // In the original's 0xAABBGGRR format: red text on a green background, both opaque.
-constexpr TextStyle RedOnGreen{FontKind::Normal, TextColors{0xff0000ff, 0xff00ff00}};
+constexpr TextStyle RedOnGreen{FontKind::Normal, TextColors{PackedColor{0xff0000ff}, PackedColor{0xff00ff00}}};
 
 class TextCacheGlTest : public Client::Tests::GlDrawTest
 {

@@ -5,6 +5,7 @@
 #include "Render/SpriteVertex.h"
 #include "Render/Text/FontSet.h"
 #include "Render/Text/TextStyle.h"
+#include "Render/PackedColor.h"
 #include "support/RecordingTextDrawer.h"
 
 #include <gtest/gtest.h>
@@ -14,6 +15,8 @@
 #include <optional>
 #include <span>
 #include <vector>
+
+using Client::Render::PackedColor;
 
 // The game HUD's primitives (CL8 milestone 2): FontTest's digits (0x6218f0), the small gauges (0x5a6af0) and the
 // framed help (0x554340). The digits and the gauge are those of Lorencia's frame 1 in 1024 × 768 (GLIntercept,
@@ -216,8 +219,8 @@ TEST(HudPrimitivesTest, TheHelpHasItsFrameAndGivesTheBlendBack)
     EXPECT_EQ(text.texts[0].x, 100);
     EXPECT_EQ(text.texts[0].y, 200);
     EXPECT_EQ(text.texts[0].style.font, Client::Render::Text::FontKind::Normal);
-    EXPECT_EQ(text.texts[0].style.colors.text, 0xffffffffu);
-    EXPECT_EQ(text.texts[0].style.colors.background, 0u);
+    EXPECT_EQ(text.texts[0].style.colors.text, PackedColor{0xffffffffu});
+    EXPECT_EQ(text.texts[0].style.colors.background, PackedColor{});
     EXPECT_EQ(sprites.Vertices()[5 * 6].color, Color{});
     const auto marker = CommandOf(sprites, 5);
     ASSERT_TRUE(marker.has_value());

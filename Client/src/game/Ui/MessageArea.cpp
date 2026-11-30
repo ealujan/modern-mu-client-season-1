@@ -2,6 +2,7 @@
 
 #include "Core/PixelSize.h"
 #include "Protocol/Events/Events.h"
+#include "Render/PackedColor.h"
 #include "Render/SpriteBatch.h"
 #include "Render/SpriteVertex.h"
 #include "Render/Text/FontSet.h"
@@ -82,22 +83,22 @@ void ColorsOf(std::int32_t type, Render::Text::TextColors& colors)
     switch (type)
     {
     case WhisperMessage:
-        colors = {.text = 0xff000000u, .background = 0x9632c8ffu};
+        colors = {.text = Render::PackedColor{0xff000000u}, .background = Render::PackedColor{0x9632c8ffu}};
         break;
     case SystemMessage:
-        colors = {.text = 0xffff9664u, .background = 0x96000000u};
+        colors = {.text = Render::PackedColor{0xffff9664u}, .background = Render::PackedColor{0x96000000u}};
         break;
     case ErrorMessage:
-        colors = {.text = 0xff001effu, .background = 0x96000000u};
+        colors = {.text = Render::PackedColor{0xff001effu}, .background = Render::PackedColor{0x96000000u}};
         break;
     case ChatMessage:
-        colors = {.text = 0xffc8dce6u, .background = 0x96000000u};
+        colors = {.text = Render::PackedColor{0xffc8dce6u}, .background = Render::PackedColor{0x96000000u}};
         break;
     case PartyMessage:
-        colors = {.text = 0xff000000u, .background = 0x96ffc800u};
+        colors = {.text = Render::PackedColor{0xff000000u}, .background = Render::PackedColor{0x96ffc800u}};
         break;
     case GuildMessage:
-        colors = {.text = 0xff000000u, .background = 0xc896ff00u};
+        colors = {.text = Render::PackedColor{0xff000000u}, .background = Render::PackedColor{0xc896ff00u}};
         break;
     default:
         break;
@@ -246,7 +247,7 @@ void DrawTheMessageArea(const MessageAreaState& area, MessageFrameState& frame, 
             view.mouseY < y + RowHeight && view.chatOpen && view.heroSafeZone && row.name != view.heroName &&
             frame.areaBlink % 6 < 3)
         {
-            const std::uint32_t background = context.textColors.background;
+            const Render::PackedColor background = context.textColors.background;
             context.textColors.background = context.textColors.text;
             context.textColors.text = background;
         }
@@ -271,11 +272,11 @@ void DrawTheNotices(const MessageAreaState& area, MessageFrameState& frame, cons
     int y = FirstNoticeY;
     for (const NoticeRow& notice : area.notices)
     {
-        context.textColors.background = 0x80000000u;
+        context.textColors.background = Render::PackedColor{0x80000000u};
         if (notice.highlighted != 0)
-            context.textColors.text = 0xffc8ff64u;
+            context.textColors.text = Render::PackedColor{0xffc8ff64u};
         else
-            context.textColors.text = frame.noticeBlink % 10 > 4 ? 0xff50c8ffu : 0x8050c8ffu;
+            context.textColors.text = Render::PackedColor{frame.noticeBlink % 10 > 4 ? 0xff50c8ffu : 0x8050c8ffu};
         const Render::Text::TextExtent extent = context.text.Measure(context.dcFont, notice.text);
         if (!notice.text.empty())
         {

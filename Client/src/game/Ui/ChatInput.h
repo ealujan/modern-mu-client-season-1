@@ -1,6 +1,7 @@
 #pragma once
 
 #include "GameApi.h"
+#include "Render/PackedColor.h"
 #include "Tables/MacroFile.h"
 #include "Ui/OldControls.h"
 #include "Ui/OldWindowBase.h"
@@ -124,8 +125,8 @@ struct ChatHistory
     edit.base.width = whisper ? 50 : 180;
     edit.base.height = 14;
     edit.base.state = Ui::HiddenWindow;
-    edit.textColor = whisper ? 0xffc8c8c8u : 0xffd2e6ffu;
-    edit.backgroundColor = whisper ? 0x00191919u : 0xff000000u;
+    edit.textColor = Render::PackedColor{whisper ? 0xffc8c8c8u : 0xffd2e6ffu};
+    edit.backgroundColor = Render::PackedColor{whisper ? 0x00191919u : 0xff000000u};
     return edit;
 }
 

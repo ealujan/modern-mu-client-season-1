@@ -2,6 +2,7 @@
 
 #include "Core/Expected.h"
 #include "GameApi.h"
+#include "Render/PackedColor.h"
 
 #include <cstdint>
 #include <string>
@@ -23,7 +24,7 @@ struct GameHudContext;
 namespace Client::Hud
 {
 // 0x555a70(pk): the name's color (0x6c8e5c) by the hero's +0x375.
-[[nodiscard]] std::uint32_t PkNameColor(std::uint8_t pk);
+[[nodiscard]] Render::PackedColor PkNameColor(std::uint8_t pk);
 
 // 0x5ee2e0(0x1c2, 0) and 0x5f7440's button (0x5f74a3..0x5f759a), with the character window open. It stops with its
 // address without the chosen server (`chosenServer`, 0x5ee629), without Text.bmd, Item.bmd or Skill.bmd where it reads

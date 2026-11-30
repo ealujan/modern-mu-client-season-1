@@ -5,6 +5,7 @@
 #include "Crt/CrtRandom.h"
 #include "Render/SpriteBatch.h"
 #include "Render/Text/TextStyle.h"
+#include "Render/PackedColor.h"
 #include "Kernel/ActorState.h"
 #include "Chat/ChatBubbles.h"
 #include "Kernel/DrawTailState.h"
@@ -21,6 +22,8 @@
 #include <memory>
 #include <string>
 #include <string_view>
+
+using Client::Render::PackedColor;
 
 // The game's hover and Alt (CL8 milestone 6; 06 § HUD y ventanas, "La pasada 2D del juego"): 0x5bbbc0. The text
 // measures like the fake rasterizer: 6 columns per letter and 13 rows. The names are made up.
@@ -176,10 +179,10 @@ TEST_F(GameHoverTest, AMonsterGetsItsNameAtTheTop)
     EXPECT_EQ(m_text.texts[0].text, "Arana");
     EXPECT_EQ(m_text.texts[0].x, 320 - 15);
     EXPECT_EQ(m_text.texts[0].y, 10);
-    EXPECT_EQ(m_text.texts[0].style.colors.text, 0xffc8e6ffu);
-    EXPECT_EQ(m_text.texts[0].style.colors.background, 0xff000064u);
+    EXPECT_EQ(m_text.texts[0].style.colors.text, PackedColor{0xffc8e6ffu});
+    EXPECT_EQ(m_text.texts[0].style.colors.background, PackedColor{0xff000064u});
     EXPECT_EQ(m_text.texts[0].style.font, m_hud.dcFont);
-    EXPECT_EQ(m_hud.textColors.text, 0xffc8e6ffu);
+    EXPECT_EQ(m_hud.textColors.text, PackedColor{0xffc8e6ffu});
     EXPECT_EQ(m_hud.arrowsTextWidth, 30);
     EXPECT_EQ(m_hud.arrowsTextHeight, 13);
     EXPECT_FALSE(Bubbles()[0].owner.has_value());

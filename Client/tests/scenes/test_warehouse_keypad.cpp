@@ -14,6 +14,7 @@
 #include "Render/SpriteVertex.h"
 #include "Render/Text/FontSet.h"
 #include "Render/Text/TextStyle.h"
+#include "Render/PackedColor.h"
 #include "Kernel/ActorState.h"
 #include "Ui/GameHudContext.h"
 #include "Ui/GameUiContext.h"
@@ -48,6 +49,8 @@
 #include <tuple>
 #include <utility>
 #include <vector>
+
+using Client::Render::PackedColor;
 
 // The warehouse password box (CL9 milestone 6, phase 3; 06 § Los dibujos de las ventanas de los NPC and 04 § Las
 // ventanas de los NPC): what is under the mouse (0x5e7b50), the step (0x5e7bf0, with the 83 and the 99 byte by byte
@@ -312,15 +315,15 @@ TEST_P(WarehouseKeypadTest, ThePasswordModeDrawsTheFrameTheBarAndTheKeys)
     EXPECT_EQ(texts[0].text, "Clave");
     EXPECT_EQ(std::tuple(texts[0].x, texts[0].y), std::tuple(320 - 15, 0x6e));
     EXPECT_EQ(texts[0].style.font, FontKind::Bold);
-    EXPECT_EQ(texts[0].style.colors.text, 0xffffc4c4u);
-    EXPECT_EQ(texts[0].style.colors.background, 0u);
+    EXPECT_EQ(texts[0].style.colors.text, PackedColor{0xffffc4c4u});
+    EXPECT_EQ(texts[0].style.colors.background, PackedColor{});
     EXPECT_EQ(texts[1].text, "Cuatro");
     EXPECT_EQ(std::tuple(texts[1].x, texts[1].y), std::tuple(320 - 18, 0x7a));
     // The "*" of the empty typed digits is not drawn; the numbers, in the big bold font.
     EXPECT_EQ(texts[2].text, "7");
     EXPECT_EQ(std::tuple(texts[2].x, texts[2].y), std::tuple(0xdf + 0xc, 0x9a + 6));
     EXPECT_EQ(texts[2].style.font, FontKind::BigBold);
-    EXPECT_EQ(texts[2].style.colors.text, 0xffc48080u);
+    EXPECT_EQ(texts[2].style.colors.text, PackedColor{0xffc48080u});
     EXPECT_EQ(texts[11].text, "4");
     EXPECT_EQ(std::tuple(texts[11].x, texts[11].y), std::tuple(0xdf + 160 + 0xc, 0x9a + 38 + 6));
 }
@@ -336,7 +339,7 @@ TEST_P(WarehouseKeypadTest, TheTypedDigitsAreStars)
     EXPECT_EQ(m_text.texts[2].text, "****");
     EXPECT_EQ(std::tuple(m_text.texts[2].x, m_text.texts[2].y), std::tuple(298, 0x84));
     EXPECT_EQ(m_text.texts[2].style.font, FontKind::BigBold);
-    EXPECT_EQ(m_text.texts[2].style.colors.text, 0xffc48080u);
+    EXPECT_EQ(m_text.texts[2].style.colors.text, PackedColor{0xffc48080u});
 
     Runtime().ui.field78abb20 = 2;
     Type("98765");
@@ -388,7 +391,7 @@ TEST_P(WarehouseKeypadTest, TheKeyUnderTheMouseLightsUpAndPresses)
     ASSERT_EQ(m_text.texts.size(), 12U);
     EXPECT_EQ(m_text.texts[2 + key].text, "6");
     EXPECT_EQ(m_text.texts[2 + key].y, 192 + 6);
-    EXPECT_EQ(m_text.texts[2 + key].style.colors.text, 0xff00c4c4u);
+    EXPECT_EQ(m_text.texts[2 + key].style.colors.text, PackedColor{0xff00c4c4u});
 
     Runtime().npcWindows.keypadPressed = 1;
     ASSERT_TRUE(Draw(mouseX, mouseY).HasValue());

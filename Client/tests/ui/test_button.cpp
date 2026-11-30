@@ -5,14 +5,16 @@
 #include "Render/SpriteBatch.h"
 #include "Render/Text/FontSet.h"
 #include "Render/TextureSlot.h"
+#include "Render/PackedColor.h"
 #include "Ui/Widget.h"
 #include "support/RecordingTextDrawer.h"
 #include "support/UiInput.h"
 
 #include <gtest/gtest.h>
 
-#include <cstdint>
 #include <optional>
+
+using Client::Render::PackedColor;
 
 // Client::Ui::Button: the new UI button (0x63c330, 0x63c490 and 0x63c710), in the step (CL5.5). It captures on a
 // press over it and clicks on a release over it; its frames, one below the other: 0 normal, 1 hovered, 2 pressed, and
@@ -239,15 +241,16 @@ TEST(ButtonTest, ADisabledButtonHasNoClickAndShowsItsFrame)
 TEST(ButtonTest, ADisabledLabelHasItsColor)
 {
     Button button = GroupButton();
-    button.SetLabel("abc", ButtonColors{.disabled = 0xff777777, .checkedDisabled = 0xff666666});
+    button.SetLabel("abc",
+                    ButtonColors{.disabled = PackedColor{0xff777777}, .checkedDisabled = PackedColor{0xff666666}});
     button.SetEnabled(false);
     Client::Render::SpriteBatch batch;
     batch.Begin(Screen640);
     Client::Tests::RecordingTextDrawer text(batch);
 
-    EXPECT_EQ(button.DrawLabel(text, Screen640), std::optional<std::uint32_t>{0xff777777});
+    EXPECT_EQ(button.DrawLabel(text, Screen640), std::optional<PackedColor>{PackedColor{0xff777777}});
     button.SetChecked(true);
-    EXPECT_EQ(button.DrawLabel(text, Screen640), std::optional<std::uint32_t>{0xff666666});
+    EXPECT_EQ(button.DrawLabel(text, Screen640), std::optional<PackedColor>{PackedColor{0xff666666}});
 }
 
 // 0x63c710: the label goes with font DAT_05763560, the state's color and background 0, centered in the button's width
@@ -257,7 +260,9 @@ TEST(ButtonTest, ADisabledLabelHasItsColor)
 TEST(ButtonTest, TheLabelIsCenteredWithTheColorOfItsState)
 {
     Button button = GroupButton();
-    button.SetLabel("abc", ButtonColors{.normal = 0xffe2e2e2, .pressed = 0xffe2e2e2, .hover = 0xffffffff});
+    button.SetLabel("abc", ButtonColors{.normal = PackedColor{0xffe2e2e2},
+                                        .pressed = PackedColor{0xffe2e2e2},
+                                        .hover = PackedColor{0xffffffff}});
     Client::Render::SpriteBatch batch;
     batch.Begin(Screen640);
     Client::Tests::RecordingTextDrawer text(batch);
@@ -269,7 +274,7 @@ TEST(ButtonTest, TheLabelIsCenteredWithTheColorOfItsState)
     MoveMouse(input, 120, 60);
     StepOnce(button, input);
     // Returns the color it drew with (Q-C83).
-    EXPECT_EQ(button.DrawLabel(text, Screen640), std::optional<std::uint32_t>{0xffffffff});
+    EXPECT_EQ(button.DrawLabel(text, Screen640), std::optional<PackedColor>{PackedColor{0xffffffff}});
 
     PressLeft(input);
     StepOnce(button, input);
@@ -283,11 +288,11 @@ TEST(ButtonTest, TheLabelIsCenteredWithTheColorOfItsState)
     EXPECT_EQ(text.texts[0].firstColumn, -45);
     EXPECT_EQ(text.texts[0].columns, 108);
     EXPECT_EQ(text.texts[0].style.font, Client::Render::Text::FontKind::OtherFace12);
-    EXPECT_EQ(text.texts[0].style.colors.text, 0xffe2e2e2u);
-    EXPECT_EQ(text.texts[0].style.colors.background, 0u);
-    EXPECT_EQ(text.texts[1].style.colors.text, 0xffffffffu);
+    EXPECT_EQ(text.texts[0].style.colors.text, PackedColor{0xffe2e2e2u});
+    EXPECT_EQ(text.texts[0].style.colors.background, PackedColor{});
+    EXPECT_EQ(text.texts[1].style.colors.text, PackedColor{0xffffffffu});
     EXPECT_EQ(text.texts[2].y, 58);
-    EXPECT_EQ(text.texts[2].style.colors.text, 0xffe2e2e2u);
+    EXPECT_EQ(text.texts[2].style.colors.text, PackedColor{0xffe2e2e2u});
 }
 
 // In 1024 × 768, the button's x goes to 640 × 480 with DesignX (100 / 1.6000001 gives 62) and the box starts there,

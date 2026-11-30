@@ -3,6 +3,7 @@
 #include "Ui/OldWindowBase.h"
 #include "Ui/OldEditInput.h"
 #include "Platform/IClipboard.h"
+#include "Render/PackedColor.h"
 
 #include <gtest/gtest.h>
 
@@ -10,6 +11,8 @@
 #include <optional>
 #include <string>
 #include <string_view>
+
+using Client::Render::PackedColor;
 
 // The game chat's input (CL8 milestone 3; 06 § El chat): the two EDITs, their buffers, the history and the whisper
 // names. The texts and the names are invented.
@@ -398,8 +401,8 @@ TEST(ChatInputTest, TheChatFieldsAreTheSameSingleLineEditAsTheDialogs)
     EXPECT_EQ(input.whisper.base.width, 50);
     EXPECT_EQ(input.message.multiline, 0);
     EXPECT_EQ(input.message.filter, 0);
-    EXPECT_EQ(input.message.textColor, 0xffd2e6ffu);
-    EXPECT_EQ(input.message.backgroundColor, 0xff000000u);
+    EXPECT_EQ(input.message.textColor, PackedColor{0xffd2e6ffu});
+    EXPECT_EQ(input.message.backgroundColor, PackedColor{0xff000000u});
     ShowTheChatFields(input, 0);
     EXPECT_EQ(input.message.base.state, ShownWindow);
     EXPECT_EQ(input.whisper.base.state, ShownWindow);

@@ -8,6 +8,7 @@
 #include "Math/X87.h"
 #include "Protocol/Guild/Guild.h"
 #include "Render/OriginalQuad.h"
+#include "Render/PackedColor.h"
 #include "Render/ScreenScale.h"
 #include "Render/SpriteBatch.h"
 #include "Render/SpriteVertex.h"
@@ -111,14 +112,14 @@ constexpr std::size_t TitleText = 180;
 constexpr std::int32_t TitleLeft = 0x23;
 constexpr std::int32_t TitleTop = 0xc;
 constexpr std::int32_t ScoreTop = 0x35;
-constexpr Render::Text::TextColors TitleColors{.text = 0xffdcdcdcu, .background = 0};
-constexpr std::uint32_t ScoreColor = 0xff64ffc8u;
+constexpr Render::Text::TextColors TitleColors{.text = Render::PackedColor{0xffdcdcdcu}};
+constexpr Render::PackedColor ScoreColor{0xff64ffc8u};
 // 0x651dfa..0x651e4f: without a guild, texts 185, 186 and 187 in the normal font, every 0xf from (x + 0x14, y + 0x32).
 constexpr std::array<std::size_t, 3> NoGuildTexts{185, 186, 187};
 constexpr std::int32_t NoGuildLeft = 0x14;
 constexpr std::int32_t NoGuildTop = 0x32;
 constexpr std::int32_t NoGuildStep = 0xf;
-constexpr std::uint32_t NoGuildColor = Ui::KitColors::Platinum;
+constexpr Render::PackedColor NoGuildColor = Ui::KitColors::Platinum;
 // 0x651ee6: the close button's help.
 constexpr std::size_t CloseHelpText = 220;
 // 0x650350: PgUp and PgDn (0x553520) and the master (+0x368 at 0x80) with its two positions, 0x40 and 0x20.
@@ -630,7 +631,7 @@ Core::Expected<void, std::string> DrawTheTabs(Ui::GameHudContext& context, std::
     sprites.SetColor(White);
     sprites.EnableTexture();
     SelectFont(context, FontKind::Bold);
-    context.hud.textColors = Render::Text::TextColors{.text = 0xffffffffu, .background = 0};
+    context.hud.textColors = Render::Text::TextColors{.text = Render::PackedColor{0xffffffffu}};
     for (std::int32_t index = 0; index < TabCount; ++index)
     {
         const bool chosen = index == tab;

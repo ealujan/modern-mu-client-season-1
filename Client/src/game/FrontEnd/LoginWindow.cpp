@@ -6,6 +6,7 @@
 #include "Input/InputEvent.h"
 #include "Input/InputState.h"
 #include "Input/Key.h"
+#include "Render/PackedColor.h"
 #include "Render/SpriteBatch.h"
 #include "Render/Text/FontSet.h"
 #include "Render/Text/TextLayout.h"
@@ -60,8 +61,9 @@ constexpr int TitleTop = 80;
 // MuRet's previous presentation: its effective colors and font still have to be checked against the
 // configuration of the active EDIT, 0x468320 (06 § La cuenta y la clave).
 constexpr Render::Text::TextStyle LabelStyle{Render::Text::FontKind::OtherFace12,
-                                             Render::Text::TextColors{0xffffffff, 0}};
-constexpr Render::Text::TextStyle FieldStyle{Render::Text::FontKind::Normal, Render::Text::TextColors{0xffd2e6ff, 0}};
+                                             Render::Text::TextColors{.text = Render::PackedColor{0xffffffff}}};
+constexpr Render::Text::TextStyle FieldStyle{Render::Text::FontKind::Normal,
+                                             Render::Text::TextColors{.text = Render::PackedColor{0xffd2e6ff}}};
 } // namespace
 
 LoginLayout LayoutLogin(Core::PixelSize screen)

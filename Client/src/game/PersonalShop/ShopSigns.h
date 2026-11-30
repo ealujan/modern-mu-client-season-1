@@ -3,6 +3,7 @@
 #include "Core/Expected.h"
 #include "Core/PixelSize.h"
 #include "GameApi.h"
+#include "Render/PackedColor.h"
 #include "Render/Text/FontSet.h"
 #include "Render/Text/IGlyphRasterizer.h"
 #include "Ui/Widget.h"
@@ -131,9 +132,9 @@ GAME_API void SpreadTheShopSigns(std::span<ShopSignBox> signs, Core::PixelSize s
 // at +0x370): the name and title's, text 1104's and the background.
 struct ShopSignColors
 {
-    std::uint32_t name = 0;
-    std::uint32_t header = 0;
-    std::uint32_t background = 0;
+    Render::PackedColor name{};
+    Render::PackedColor header{};
+    Render::PackedColor background{};
 
     friend bool operator==(const ShopSignColors&, const ShopSignColors&) = default;
 };

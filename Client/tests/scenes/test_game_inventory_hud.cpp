@@ -16,6 +16,7 @@
 #include "Render/TextureSlot.h"
 #include "Render/Text/FontSet.h"
 #include "Render/Text/TextStyle.h"
+#include "Render/PackedColor.h"
 #include "Kernel/ActorState.h"
 #include "Actors/Drawing/CharacterDrawing.h"
 #include "Events/EventChipWindow.h"
@@ -59,6 +60,8 @@
 #include <string_view>
 #include <utility>
 #include <vector>
+
+using Client::Render::PackedColor;
 
 // The inventory in the HUD (CL8 milestone 4): the window of 0x5f2340, the UI items (0x5e1480: without the models,
 // their rand(); with made-up ones, the pass of 0x5ac120), the numbers of 0x5f7840 and the cursor item of 0x5f7b10. The
@@ -383,22 +386,22 @@ TEST_F(GameInventoryHudTest, TheWindowDrawsItsQuadsAndSpendsItsRandomsInLorencia
     EXPECT_EQ(text.texts[0].firstColumn, -((120 - titleWidth) / 2));
     EXPECT_EQ(text.texts[0].columns, titleWidth + 2 * ((120 - titleWidth) / 2));
     EXPECT_EQ(text.texts[0].style.font, Client::Render::Text::FontKind::Bold);
-    EXPECT_EQ(text.texts[0].style.colors.background, 0xff141414u);
+    EXPECT_EQ(text.texts[0].style.colors.background, PackedColor{0xff141414u});
     EXPECT_EQ(text.texts[1].text, TextAt(224));
     EXPECT_EQ(text.texts[1].x, 470);
     EXPECT_EQ(text.texts[1].y, 370);
-    EXPECT_EQ(text.texts[1].style.colors.text, 0xff96dcffu);
-    EXPECT_EQ(text.texts[1].style.colors.background, 0xff282828u);
+    EXPECT_EQ(text.texts[1].style.colors.text, PackedColor{0xff96dcffu});
+    EXPECT_EQ(text.texts[1].style.colors.background, PackedColor{0xff282828u});
     EXPECT_EQ(text.texts[2].text, "0");
     EXPECT_EQ(text.texts[2].x, 510);
     const std::string set = "[" + TextAt(989) + "]";
     EXPECT_EQ(text.texts[3].text, set);
     EXPECT_EQ(text.texts[3].x, 0x1c2 + 0x60 - static_cast<int>(set.size()) * 6 / 2);
     EXPECT_EQ(text.texts[3].y, 25);
-    EXPECT_EQ(text.texts[3].style.colors.text, 0xff000000u);
+    EXPECT_EQ(text.texts[3].style.colors.text, PackedColor{0xff000000u});
     EXPECT_EQ(text.texts[4].x, 0x1c2 + 0x5f - static_cast<int>(set.size()) * 6 / 2);
     EXPECT_EQ(text.texts[4].y, 24);
-    EXPECT_EQ(text.texts[4].style.colors.text, 0xffffffffu);
+    EXPECT_EQ(text.texts[4].style.colors.text, PackedColor{0xffffffffu});
 }
 
 // 0x5f240b..0x5f2459: the title goes in mode 2 in a box of W · 120 / 640 pixels from x + 0x23, with the text in column
@@ -464,15 +467,15 @@ TEST_F(GameInventoryHudTest, TheZenGetsItsCommasAndItsColor)
     {
         std::uint32_t zen;
         std::string_view shown;
-        std::uint32_t color;
+        PackedColor color;
     };
     const std::array<Case, 6> cases{{
-        {999, "999", 0xff96dcffu},
-        {1000, "1,000", 0xff96dcffu},
-        {123456, "123,456", 0xff18c900u},
-        {1234567, "1,234,567", 0xff0096ffu},
-        {12345678, "12,345,678", 0xff0000ffu},
-        {1234567890, "1,234,567,890", 0xff0000ffu},
+        {999, "999", PackedColor{0xff96dcffu}},
+        {1000, "1,000", PackedColor{0xff96dcffu}},
+        {123456, "123,456", PackedColor{0xff18c900u}},
+        {1234567, "1,234,567", PackedColor{0xff0096ffu}},
+        {12345678, "12,345,678", PackedColor{0xff0000ffu}},
+        {1234567890, "1,234,567,890", PackedColor{0xff0000ffu}},
     }};
     for (const Case& probe : cases)
     {

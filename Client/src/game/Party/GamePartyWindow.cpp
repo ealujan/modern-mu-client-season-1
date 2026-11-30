@@ -3,6 +3,7 @@
 #include "Core/Expected.h"
 #include "Math/X87.h"
 #include "Protocol/Party/Party.h"
+#include "Render/PackedColor.h"
 #include "Render/SpriteBatch.h"
 #include "Render/SpriteVertex.h"
 #include "Render/Text/FontSet.h"
@@ -80,9 +81,10 @@ constexpr std::int32_t TitleLeft = 0x23;
 constexpr std::int32_t TitleTop = 0xc;
 
 // 0x6c8e5c and 0x6c8e64 of the title (0x5f0cbe), of the lines (0x5f0d14) and of the closed party (0x5f12eb).
-constexpr Render::Text::TextColors TitleColors{.text = 0xffdcdcdcu, .background = 0xff141414u};
-constexpr Render::Text::TextColors LineColors{.text = 0xffe6e6e6u, .background = 0};
-constexpr Render::Text::TextColors ClosedColors{.text = 0xffffffffu, .background = 0};
+constexpr Render::Text::TextColors TitleColors{.text = Render::PackedColor{0xffdcdcdcu},
+                                               .background = Render::PackedColor{0xff141414u}};
+constexpr Render::Text::TextColors LineColors{.text = Render::PackedColor{0xffe6e6e6u}};
+constexpr Render::Text::TextColors ClosedColors{.text = Render::PackedColor{0xffffffffu}};
 
 // The party's GL colors, with the PUSHes' bits.
 constexpr float Bits(std::uint32_t bits)
@@ -163,9 +165,10 @@ constexpr std::int32_t MemberNumbersLeft = 0x38;
 constexpr std::int32_t MemberNumbersTop = 0x4b;
 constexpr Render::Color MemberBarColor{0.2f, 0.0f, 0.0f, 1.0f};
 constexpr Render::Color MemberLifeColor{Bits(0x3f61e1e2u), Bits(0x3d70f0f1u), 0.0f, 1.0f};
-constexpr Render::Text::TextColors LeaderColors{.text = 0xffffffffu, .background = 0xff962828u};
-constexpr Render::Text::TextColors MemberColors{.text = 0xffffe6d2u, .background = 0};
-constexpr Render::Text::TextColors MemberDataColors{.text = 0xffd2e6ffu, .background = 0};
+constexpr Render::Text::TextColors LeaderColors{.text = Render::PackedColor{0xffffffffu},
+                                                .background = Render::PackedColor{0xff962828u}};
+constexpr Render::Text::TextColors MemberColors{.text = Render::PackedColor{0xffffe6d2u}};
+constexpr Render::Text::TextColors MemberDataColors{.text = Render::PackedColor{0xffd2e6ffu}};
 // 0x5f108f..0x5f11a1: the kick button, exit_01.jpg (0x118) or exit_02.jpg (0x119) with the left button down, 24 × 24
 // at (x + 140, y + 55 + 0x23 · slot), with its help (text 189, 0x76caf58) 13 higher.
 constexpr std::uint16_t KickSlot = 0x118;
@@ -176,7 +179,8 @@ constexpr float KickDrawnSize = 24.0f;
 constexpr float KickUv = 0.75f;
 constexpr std::int32_t KickHelpAbove = 0xd;
 constexpr std::size_t KickHelpText = 189;
-constexpr Render::Text::TextColors KickHelpColors{.text = 0xffffffffu, .background = 0xff000000u};
+constexpr Render::Text::TextColors KickHelpColors{.text = Render::PackedColor{0xffffffffu},
+                                                  .background = Render::PackedColor{0xff000000u}};
 
 Core::Expected<std::string_view, std::string> TextOf(const Ui::GameHudContext& context, std::size_t index,
                                                      std::string_view where)

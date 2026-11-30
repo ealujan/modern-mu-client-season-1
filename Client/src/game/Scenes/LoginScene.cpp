@@ -38,6 +38,7 @@
 #include "Render/OriginalQuad.h"
 #include "Render/OriginalSkewedQuad.h"
 #include "Render/Billboard.h"
+#include "Render/PackedColor.h"
 #include "Render/Pass3D.h"
 #include "Render/SpriteBatch.h"
 #include "Render/SpriteVertex.h"
@@ -224,8 +225,9 @@ Render::OriginalSkewedQuad SandQuad(const Sand& sand, Core::Duration frameClock)
 }
 
 // The font DAT_05763554, the text in white (DAT_006c8e5c) and the background at 0x80000000 (DAT_006c8e64).
-constexpr Render::Text::TextStyle LoginTextStyle{Render::Text::FontKind::Normal,
-                                                 Render::Text::TextColors{0xffffffff, 0x80000000}};
+constexpr Render::Text::TextStyle LoginTextStyle{
+    Render::Text::FontKind::Normal,
+    Render::Text::TextColors{Render::PackedColor{0xffffffff}, Render::PackedColor{0x80000000}}};
 // Where they rest: the bottom y, and the x where the 454 ends and the 455 starts (0x14f).
 constexpr int TextBottom = 479;
 constexpr int TextSplit = 335;

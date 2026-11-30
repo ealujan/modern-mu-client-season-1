@@ -1,6 +1,7 @@
 #include "Render/Text/InlineColors.h"
 
 #include "Render/Text/TextStyle.h"
+#include "Render/PackedColor.h"
 
 #include <gtest/gtest.h>
 
@@ -10,6 +11,8 @@
 #include <string>
 #include <string_view>
 #include <vector>
+
+using Client::Render::PackedColor;
 
 using namespace std::string_view_literals;
 
@@ -25,11 +28,11 @@ using Client::Render::Text::ParseInlineColors;
 using Client::Render::Text::TextColors;
 
 // The login colors (0x6350b0): white text and black background with alpha 0x80.
-constexpr TextColors Scene{0xffffffff, 0x80000000};
+constexpr TextColors Scene{PackedColor{0xffffffff}, PackedColor{0x80000000}};
 constexpr InlineColorContext Context{Scene};
 
-constexpr TextColors Red{0xff0000ff, 0};
-constexpr TextColors White{0xffffffff, 0};
+constexpr TextColors Red{PackedColor{0xff0000ff}, PackedColor{}};
+constexpr TextColors White{PackedColor{0xffffffff}, PackedColor{}};
 
 // A 0x02 with its code, so that a following letter from a to f does not enter the code's \x.
 std::string Pair(std::uint8_t code)
@@ -76,12 +79,12 @@ TEST(InlineColorsTest, TheCodeIsAColorOfTheTable)
 {
     EXPECT_EQ(InlineColor(0x01, Context), Red);
     EXPECT_EQ(InlineColor(0xf4, Context), Red);
-    EXPECT_EQ(InlineColor(0xf2, Context), (TextColors{0xffffc8dc, 0}));
-    EXPECT_EQ(InlineColor(0xf3, Context), (TextColors{0xff00ffc8, 0}));
-    EXPECT_EQ(InlineColor(0xf5, Context), (TextColors{0xff503214, 0}));
-    EXPECT_EQ(InlineColor(0xf6, Context), (TextColors{0xff00643c, 0}));
-    EXPECT_EQ(InlineColor(0xf7, Context), (TextColors{0xff000064, 0}));
-    EXPECT_EQ(InlineColor(0xf8, Context), (TextColors{0xffc8dce6, 0}));
+    EXPECT_EQ(InlineColor(0xf2, Context), (TextColors{PackedColor{0xffffc8dc}, PackedColor{}}));
+    EXPECT_EQ(InlineColor(0xf3, Context), (TextColors{PackedColor{0xff00ffc8}, PackedColor{}}));
+    EXPECT_EQ(InlineColor(0xf5, Context), (TextColors{PackedColor{0xff503214}, PackedColor{}}));
+    EXPECT_EQ(InlineColor(0xf6, Context), (TextColors{PackedColor{0xff00643c}, PackedColor{}}));
+    EXPECT_EQ(InlineColor(0xf7, Context), (TextColors{PackedColor{0xff000064}, PackedColor{}}));
+    EXPECT_EQ(InlineColor(0xf8, Context), (TextColors{PackedColor{0xffc8dce6}, PackedColor{}}));
 
     constexpr std::array<std::uint8_t, 9> Others = {0x00, 0x02, 0x03, 0x41, 0x80, 0xef, 0xf9, 0xfe, 0xff};
     for (const std::uint8_t other : Others)
@@ -94,10 +97,10 @@ TEST(InlineColorsTest, TheCodeIsAColorOfTheTable)
 // color and the background with the text's.
 TEST(InlineColorsTest, F0AndF1SwapTheSceneColors)
 {
-    const InlineColorContext context{TextColors{0x11223344, 0x55667788}};
+    const InlineColorContext context{TextColors{PackedColor{0x11223344}, PackedColor{0x55667788}}};
 
-    EXPECT_EQ(InlineColor(0xf0, context), (TextColors{0x11223344, 0x55667788}));
-    EXPECT_EQ(InlineColor(0xf1, context), (TextColors{0x55667788, 0x11223344}));
+    EXPECT_EQ(InlineColor(0xf0, context), (TextColors{PackedColor{0x11223344}, PackedColor{0x55667788}}));
+    EXPECT_EQ(InlineColor(0xf1, context), (TextColors{PackedColor{0x55667788}, PackedColor{0x11223344}}));
 }
 
 // With DAT_006c7a88 at 0, 0xf8 has a background: black with alpha 0x96.
@@ -105,7 +108,7 @@ TEST(InlineColorsTest, F8HasABackgroundWhenTheFlagIsOff)
 {
     const InlineColorContext withBackground{Scene, false};
 
-    EXPECT_EQ(InlineColor(0xf8, withBackground), (TextColors{0xffc8dce6, 0x96000000}));
+    EXPECT_EQ(InlineColor(0xf8, withBackground), (TextColors{PackedColor{0xffc8dce6}, PackedColor{0x96000000}}));
     EXPECT_EQ(InlineColor(0xf4, withBackground), Red);
 }
 

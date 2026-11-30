@@ -3,6 +3,7 @@
 #include "Math/X87.h"
 #include "Protocol/Events/Events.h"
 #include "Render/OriginalQuad.h"
+#include "Render/PackedColor.h"
 #include "Render/SpriteBatch.h"
 #include "Render/SpriteVertex.h"
 #include "Render/Text/FontSet.h"
@@ -274,7 +275,8 @@ void DrawTheFrame(const Ui::ChatLogState& log, Ui::ChatLogFrame& frame, Ui::Chat
         // sprintf("%s: %s", Text.bmd 754, the words).
         const std::string title = std::string(Ui::TextAt(view.texts, Ui::FilterTitleText).value_or("")) + ": " + joined;
         context.textColors =
-            Render::Text::TextColors{.text = 0xffc8dce6u, .background = modes.placement != 1 ? 0x96000000u : 0u};
+            Render::Text::TextColors{.text = Render::PackedColor{0xffc8dce6u},
+                                     .background = Render::PackedColor{modes.placement != 1 ? 0x96000000u : 0u}};
         context.dcFont = Render::Text::FontKind::Bold;
         sprites.SetBlend(Render::BlendMode::Alpha);
         sprites.SetColor(Render::Color{});
@@ -292,25 +294,25 @@ void NameColors(std::int32_t type, Render::Text::TextColors& colors)
     switch (type)
     {
     case 0:
-        colors = {.text = 0xff000000u, .background = 0x9632c8ffu};
+        colors = {.text = Render::PackedColor{0xff000000u}, .background = Render::PackedColor{0x9632c8ffu}};
         break;
     case 1:
-        colors = {.text = 0xffff9664u, .background = 0x96000000u};
+        colors = {.text = Render::PackedColor{0xffff9664u}, .background = Render::PackedColor{0x96000000u}};
         break;
     case 2:
-        colors = {.text = 0xff001effu, .background = 0x96000000u};
+        colors = {.text = Render::PackedColor{0xff001effu}, .background = Render::PackedColor{0x96000000u}};
         break;
     case 3:
-        colors = {.text = 0xffefdccdu, .background = 0x96000000u};
+        colors = {.text = Render::PackedColor{0xffefdccdu}, .background = Render::PackedColor{0x96000000u}};
         break;
     case 4:
-        colors = {.text = 0xff000000u, .background = 0x96ffc800u};
+        colors = {.text = Render::PackedColor{0xff000000u}, .background = Render::PackedColor{0x96ffc800u}};
         break;
     case 5:
-        colors = {.text = 0xff000000u, .background = 0xc896ff00u};
+        colors = {.text = Render::PackedColor{0xff000000u}, .background = Render::PackedColor{0xc896ff00u}};
         break;
     case 6:
-        colors = {.text = 0xff000000u, .background = 0xc800c8c8u};
+        colors = {.text = Render::PackedColor{0xff000000u}, .background = Render::PackedColor{0xc800c8c8u}};
         break;
     default:
         break;
@@ -321,7 +323,7 @@ void NameColors(std::int32_t type, Render::Text::TextColors& colors)
 void TextColors(std::int32_t type, Render::Text::TextColors& colors)
 {
     if (type == 3)
-        colors = {.text = 0xffc8dce6u, .background = 0x96000000u};
+        colors = {.text = Render::PackedColor{0xffc8dce6u}, .background = Render::PackedColor{0x96000000u}};
     else if (type != 6)
         NameColors(type, colors);
 }
@@ -329,8 +331,8 @@ void TextColors(std::int32_t type, Render::Text::TextColors& colors)
 // With the log in its window, a black background is not drawn.
 void ClearBlackBackground(Ui::ChatModes modes, Render::Text::TextColors& colors)
 {
-    if (modes.placement == 1 && (colors.background & 0xffffffu) == 0)
-        colors.background = 0;
+    if (modes.placement == 1 && (Render::BitsOf(colors.background) & 0xffffffu) == 0)
+        colors.background = Render::PackedColor{};
 }
 
 // 0x45cbb0, the vtable + 0x80: the line `row` (the mode of 0x5763510 + 8 is 0 in this main.exe: without the color
@@ -379,7 +381,7 @@ std::int32_t DrawTheRow(const Ui::ChatLogState& log, Ui::ChatLogFrame& frame, Ui
         ClearBlackBackground(modes, context.textColors);
         if (log.selection == log.scroll + 1 + row && frame.blink % 6 < 3)
         {
-            const std::uint32_t background = context.textColors.background;
+            const Render::PackedColor background = context.textColors.background;
             context.textColors.background = context.textColors.text;
             context.textColors.text = background;
         }
@@ -415,7 +417,8 @@ void DrawTheButtons(const Ui::ChatLogState& log, Ui::ChatLogFrame& frame, Ui::Ch
     const float alpha = frame.buttonsAlpha;
     sprites.SetBlend(Render::BlendMode::Alpha);
     White(sprites, alpha);
-    context.textColors = Render::Text::TextColors{.text = 0xffffffffu, .background = 0xff000000u};
+    context.textColors = Render::Text::TextColors{.text = Render::PackedColor{0xffffffffu},
+                                                  .background = Render::PackedColor{0xff000000u}};
     const float second = F32(static_cast<double>(ButtonsStep) + static_cast<double>(ButtonsX));
     const float third =
         F32(static_cast<double>(ButtonsStep) + static_cast<double>(ButtonsStep) + static_cast<double>(ButtonsX));
@@ -449,7 +452,7 @@ void DrawTheButtons(const Ui::ChatLogState& log, Ui::ChatLogFrame& frame, Ui::Ch
         // 0x554340 leaves the text white on a transparent background.
         Ui::DrawHelp(sprites, context.text, Truncate(static_cast<double>(xs[index]) - static_cast<double>(HelpLeft)),
                      Truncate(static_cast<double>(ButtonsY) - static_cast<double>(HelpRise)), help);
-        context.textColors = Render::Text::TextColors{.text = 0xffffffffu, .background = 0};
+        context.textColors = Render::Text::TextColors{.text = Render::PackedColor{0xffffffffu}};
     }
     sprites.SetColor(Render::Color{});
     sprites.SetBlend(Render::BlendMode::Opaque);

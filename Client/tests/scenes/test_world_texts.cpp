@@ -4,6 +4,7 @@
 #include "Core/PixelSize.h"
 #include "Render/SpriteBatch.h"
 #include "Render/Text/FontSet.h"
+#include "Render/PackedColor.h"
 #include "Kernel/GameProjection.h"
 #include "Kernel/WorldRuntime.h"
 #include "Kernel/WorldTextQueue.h"
@@ -16,6 +17,8 @@
 #include <algorithm>
 #include <string>
 #include <string_view>
+
+using Client::Render::PackedColor;
 
 // The game's 3D texts (CL8 milestone 6; 06 § HUD y ventanas, "La pasada 2D del juego"): 0x4383f0. The tests'
 // projection leaves the screen x at the center minus x and the y at the center plus z minus 300, with the eye always
@@ -96,8 +99,8 @@ TEST_F(WorldTextsTest, EachEntryIsDrawnAboveItsPositionAndTheQueueEmpties)
     EXPECT_EQ(m_text.texts[0].x, 220 - 18);
     EXPECT_EQ(m_text.texts[0].y, 210);
     EXPECT_EQ(m_text.texts[0].style.font, FontKind::Bold);
-    EXPECT_EQ(m_text.texts[0].style.colors.text, 0xffc8e6ffu);
-    EXPECT_EQ(m_text.texts[0].style.colors.background, 0xff000064u);
+    EXPECT_EQ(m_text.texts[0].style.colors.text, PackedColor{0xffc8e6ffu});
+    EXPECT_EQ(m_text.texts[0].style.colors.background, PackedColor{0xff000064u});
     EXPECT_EQ(m_text.texts[1].text, "Paso");
     EXPECT_EQ(m_text.texts[1].x, 340 - 12);
     EXPECT_EQ(m_text.texts[1].y, 110);
@@ -105,7 +108,7 @@ TEST_F(WorldTextsTest, EachEntryIsDrawnAboveItsPositionAndTheQueueEmpties)
     EXPECT_EQ(m_hud.arrowsTextWidth, 24);
     EXPECT_EQ(m_hud.arrowsTextHeight, 13);
     EXPECT_EQ(m_hud.dcFont, FontKind::Bold);
-    EXPECT_EQ(m_hud.textColors.text, 0xffc8e6ffu);
+    EXPECT_EQ(m_hud.textColors.text, PackedColor{0xffc8e6ffu});
 }
 
 // 0x438460..0x438469: with the screen x or y negative it is not drawn, but it leaves the queue.

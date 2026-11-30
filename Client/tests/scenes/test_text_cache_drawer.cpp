@@ -8,6 +8,7 @@
 #include "Render/Text/TextCache.h"
 #include "Render/Text/TextStyle.h"
 #include "Render/TextureSlot.h"
+#include "Render/PackedColor.h"
 #include "support/FakeGlyphRasterizer.h"
 #include "support/FakeTextureStore.h"
 #include "support/RecordingSink.h"
@@ -15,6 +16,8 @@
 #include <gtest/gtest.h>
 
 #include <string>
+
+using Client::Render::PackedColor;
 
 namespace
 {
@@ -33,7 +36,7 @@ using Client::Tests::FakeTextureStore;
 using Client::Tests::RecordingSink;
 
 constexpr PixelSize Screen{640, 480};
-constexpr TextStyle Login{FontKind::Normal, TextColors{0xffffffff, 0x80000000}};
+constexpr TextStyle Login{FontKind::Normal, TextColors{PackedColor{0xffffffff}, PackedColor{0x80000000}}};
 // Synthetic: Text.bmd texts do not go in the tests.
 constexpr const char* Synthetic = "texto de prueba";
 

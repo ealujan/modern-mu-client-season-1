@@ -3,6 +3,7 @@
 #include "Core/Expected.h"
 #include "Core/PixelSize.h"
 #include "Tables/ItemTable.h"
+#include "Render/PackedColor.h"
 #include "Render/SpriteBatch.h"
 #include "Render/SpriteVertex.h"
 #include "Render/Text/FontSet.h"
@@ -49,9 +50,12 @@ constexpr Color MiddleLevel{1.0f, 0.5f, 0.2f, 1.0f};
 constexpr Color HighLevel{0.4f, 0.7f, 1.0f, 1.0f};
 constexpr Color White{1.0f, 1.0f, 1.0f, 1.0f};
 // 0x5ba7bd..0x5ba7c7, 0x5bb585..0x5bb58f and 0x5bb89c..0x5bb8a6: 0x6c8e5c (text) and 0x6c8e64 (background).
-constexpr TextColors StartColors{.text = 0xffffffffu, .background = 0xff000000u};
-constexpr TextColors SetColors{.text = 0xff00ff00u, .background = 0xffc83c3cu};
-constexpr TextColors EndColors{.text = 0xffc8e6ffu, .background = 0xff000000u};
+constexpr TextColors StartColors{.text = Render::PackedColor{0xffffffffu},
+                                 .background = Render::PackedColor{0xff000000u}};
+constexpr TextColors SetColors{.text = Render::PackedColor{0xff00ff00u},
+                               .background = Render::PackedColor{0xffc83c3cu}};
+constexpr TextColors EndColors{.text = Render::PackedColor{0xffc8e6ffu},
+                               .background = Render::PackedColor{0xff000000u}};
 // A type's model (0x212, as in 0x608350) and the text's y, 15 higher (0x5bb850 and 0x5bb873).
 constexpr std::int32_t ModelBase = 0x212;
 constexpr std::int32_t NameRise = 15;

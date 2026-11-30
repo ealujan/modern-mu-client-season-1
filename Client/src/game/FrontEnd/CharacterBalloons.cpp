@@ -3,6 +3,7 @@
 #include "Core/Expected.h"
 #include "Core/PixelSize.h"
 #include "Tables/TextTable.h"
+#include "Render/PackedColor.h"
 #include "Render/ScreenScale.h"
 #include "Render/SpriteBatch.h"
 #include "Render/Text/FontSet.h"
@@ -44,12 +45,12 @@ constexpr double AnchorX = 0x3b;
 constexpr double AnchorY = 0x36;
 
 // 0x63cc60: the name color (+0xac) by the CtlCode, in the order of its tests, in 0xAABBGGRR.
-constexpr std::uint32_t CyanName = 0xffffff00u;
-constexpr std::uint32_t GoldName = 0xff27d9ffu;
-constexpr std::uint32_t RedName = Ui::KitColors::Red;
-constexpr std::uint32_t WhiteName = Ui::KitColors::White;
+constexpr Render::PackedColor CyanName{0xffffff00u};
+constexpr Render::PackedColor GoldName{0xff27d9ffu};
+constexpr Render::PackedColor RedName = Ui::KitColors::Red;
+constexpr Render::PackedColor WhiteName = Ui::KitColors::White;
 
-std::uint32_t NameColorOf(std::uint8_t controlCode)
+Render::PackedColor NameColorOf(std::uint8_t controlCode)
 {
     if ((controlCode & 0x01) != 0)
         return CyanName;
@@ -98,8 +99,8 @@ constexpr std::size_t ClassBytes = 0x20;
 constexpr int NameTop = 0x07;
 constexpr int GuildTop = 0x17;
 constexpr int ClassTop = 0x27;
-constexpr std::uint32_t GuildColor = Ui::KitColors::White;
-constexpr std::uint32_t ClassColor = 0xff27d9ffu;
+constexpr Render::PackedColor GuildColor = Ui::KitColors::White;
+constexpr Render::PackedColor ClassColor{0xff27d9ffu};
 
 // 0x63cbbc..0x63cc50: with +0x1d8 & 0x80, which it reads on each draw, texts 1241 to 1243 in 0xffb4c8ff, above the
 // box (y − 46 + 16 · i): the first with the bold font (DAT_05763558) and the others with the normal one
@@ -109,7 +110,7 @@ constexpr std::size_t FirstExtraText = 1241;
 constexpr int ExtraLines = 3;
 constexpr int ExtraTop = -0x2e;
 constexpr int ExtraStep = 0x10;
-constexpr std::uint32_t ExtraColor = 0xffb4c8ffu;
+constexpr Render::PackedColor ExtraColor{0xffb4c8ffu};
 
 std::int32_t WrappedAdd(std::int32_t a, std::int32_t b)
 {
@@ -124,9 +125,9 @@ std::string TextOf(const Tables::TextTable* texts, std::size_t index)
 // 0x5542f0(x, y, text, 118, 2, 0) → 0x465950 → 0x467060 in mode 2: the 118-column box from x, with the text at
 // (118 − cx) / 2. The box is drawn even if the text is empty.
 void DrawLine(Render::Frame::ITextDrawer& text, int x, int y, const std::string& line, FontKind font,
-              std::uint32_t color)
+              Render::PackedColor color)
 {
-    const Render::Text::TextStyle style{font, Render::Text::TextColors{color, 0}};
+    const Render::Text::TextStyle style{font, Render::Text::TextColors{.text = color}};
     const Render::Text::CenteredInBox placed = Render::Text::CenterInBox(text, font, line, BalloonWidth);
     text.DrawColumns(x, y, line, style, -placed.textColumn, placed.width);
 }

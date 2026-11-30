@@ -18,6 +18,7 @@
 #include "Models/Cloth.h"
 #include "Render/Text/FontSet.h"
 #include "Render/TextureSlot.h"
+#include "Render/PackedColor.h"
 #include "Kernel/ActorState.h"
 #include "Scenes/CharacterSelectScene.h"
 #include "FrontEnd/CharacterSlots.h"
@@ -70,6 +71,8 @@
 #include <string>
 #include <utility>
 #include <vector>
+
+using Client::Render::PackedColor;
 
 // CL7.3 B: the fake wire goes through the session, main's Poll callback and the real scenes. Without a Step or a
 // Render between receptions, the UI snapshot does not replace the constructors.
@@ -724,7 +727,7 @@ TEST_F(SelectionPipelineTest, EachListedCharacterGetsItsBalloonBeforeTheWindows)
         const Client::Tests::RecordedText& drawn = events[line].text;
         EXPECT_TRUE(drawn.windowed);
         EXPECT_EQ(drawn.style.font, Client::Render::Text::FontKind::OtherFace12);
-        EXPECT_EQ(drawn.style.colors.text, 0xffffffffu);
+        EXPECT_EQ(drawn.style.colors.text, PackedColor{0xffffffffu});
         EXPECT_EQ(events[line + 1].text.text, guild);
         EXPECT_EQ(events[line + 2].text.text, wizard + " " + std::to_string(level));
         EXPECT_EQ(events[line + 1].text.x, drawn.x);

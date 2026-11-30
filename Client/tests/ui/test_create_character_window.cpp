@@ -5,6 +5,7 @@
 #include "Input/Key.h"
 #include "Render/SpriteBatch.h"
 #include "Render/TextureSlot.h"
+#include "Render/PackedColor.h"
 #include "Ui/NewUi.h"
 #include "Ui/NameChecks.h"
 #include "Ui/Widget.h"
@@ -23,6 +24,8 @@
 #include <string_view>
 #include <utility>
 #include <vector>
+
+using Client::Render::PackedColor;
 
 // Client::FrontEnd::CreateCharacterWindow: the selection's create window (+0x8498: 0x63d1a0, 0x63d4e0, 0x63d7c0,
 // 0x63d880 and 0x63e0a0), without the preview. The names are synthetic.
@@ -270,9 +273,9 @@ TEST(CreateCharacterWindowTest, TheDrawGoesBaseBacksButtonsAndTexts)
     // The values at (ax + 76, ay + 10 + 17 i) of 640 × 480, in 0xff00b4ff; the labels at ax + 22.
     EXPECT_EQ(text.texts[5].x, 439 + 76);
     EXPECT_EQ(text.texts[5].y, 87 + 10);
-    EXPECT_EQ(text.texts[5].style.colors.text, 0xff00b4ffu);
+    EXPECT_EQ(text.texts[5].style.colors.text, PackedColor{0xff00b4ffu});
     EXPECT_EQ(text.texts[6].x, 439 + 22);
-    EXPECT_EQ(text.texts[6].style.colors.text, 0xffffffffu);
+    EXPECT_EQ(text.texts[6].style.colors.text, PackedColor{0xffffffffu});
     EXPECT_EQ(text.texts[11].y, 87 + 10 + 17 * 3);
     // The description at (x + 10, y + 355 + 12), and the name in the field.
     EXPECT_EQ(text.texts[13].x, 93 + 10);

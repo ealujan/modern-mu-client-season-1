@@ -505,6 +505,7 @@ engine/Render/OriginalQuad.cpp	29	engine/Render	engine/Render	high	engine or pro
 engine/Render/OriginalQuad.h	40	engine/Render	engine/Render	high	engine or protocol layer, no game state
 engine/Render/OriginalSkewedQuad.cpp	44	engine/Render	engine/Render	high	engine or protocol layer, no game state
 engine/Render/OriginalSkewedQuad.h	31	engine/Render	engine/Render	high	engine or protocol layer, no game state
+engine/Render/PackedColor.h	37	engine/Render	engine/Render	high	the packed color strong type the text and the windows share, no game state (AR4.6)
 engine/Render/ParticleBillboardRequest.h	21	engine/Render	engine/Render	high	engine or protocol layer, no game state
 engine/Render/Pass3D.cpp	105	engine/Render	engine/Render	high	engine or protocol layer, no game state
 engine/Render/Pass3D.h	67	engine/Render	engine/Render	high	engine or protocol layer, no game state

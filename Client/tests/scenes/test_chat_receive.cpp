@@ -15,6 +15,7 @@
 #include "Models/LogicalAccess.h"
 #include "Render/Text/FontSet.h"
 #include "Render/Text/IGlyphRasterizer.h"
+#include "Render/PackedColor.h"
 #include "Kernel/ActorState.h"
 #include "Chat/ChatBubbles.h"
 #include "Guild/GuildState.h"
@@ -64,6 +65,8 @@
 #include <string_view>
 #include <utility>
 #include <vector>
+
+using Client::Render::PackedColor;
 
 // The incoming chat (CL8 milestone 3; 04 § El chat que llega): 0x4c6070, 0x4e33fc, 0x4e34ea, 0x4e366f, 0x4c65b0 and
 // 0x4dd570 on the world. The names and the texts are made up.
@@ -574,7 +577,7 @@ TEST_F(ChatReceiveTest, TheSlideNoticeQueuesOnlyInTheGame)
     EXPECT_EQ(entry->first, 0U);
     EXPECT_EQ(entry->second.kind, 0);
     EXPECT_EQ(entry->second.text, "evento");
-    EXPECT_EQ(entry->second.color, 0xff112233u);
+    EXPECT_EQ(entry->second.color, PackedColor{0xff112233u});
     EXPECT_EQ(entry->second.speed, static_cast<float>(30.0 * static_cast<double>(0.1f)));
     EXPECT_EQ(std::next(entry)->first, 5U);
     ASSERT_EQ(slides.bold.entries.size(), 1U);

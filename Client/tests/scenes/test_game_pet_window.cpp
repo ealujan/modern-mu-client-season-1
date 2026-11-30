@@ -10,6 +10,7 @@
 #include "Render/SpriteVertex.h"
 #include "Render/Text/FontSet.h"
 #include "Render/Text/TextStyle.h"
+#include "Render/PackedColor.h"
 #include "Kernel/ActorState.h"
 #include "Pets/DarkSpirit.h"
 #include "Ui/GameHudContext.h"
@@ -34,6 +35,8 @@
 #include <tuple>
 #include <utility>
 #include <vector>
+
+using Client::Render::PackedColor;
 
 // The pet window draw and the raven HUD (CL9 milestone 4; 06 § El A9 de las mascotas, "La ventana de la mascota"):
 // 0x424160 with 0x4249a0, 0x424e40, 0x416670, 0x4149b0 and the raven's vtable + 0xc (0x418460), at 640 × 480. The
@@ -287,8 +290,8 @@ TEST_P(GamePetWindowTest, TheButtonAndItsHelp)
     EXPECT_EQ(m_text.texts[0].x, 0x217);
     EXPECT_EQ(m_text.texts[0].y, 0x17e);
     EXPECT_EQ(Runtime().hud.dcFont, FontKind::Normal);
-    EXPECT_EQ(Runtime().hud.textColors.text, 0xffffffffu);
-    EXPECT_EQ(Runtime().hud.textColors.background, 0U);
+    EXPECT_EQ(Runtime().hud.textColors.text, PackedColor{0xffffffffu});
+    EXPECT_EQ(Runtime().hud.textColors.background, PackedColor{});
     EXPECT_EQ(Runtime().panels.delegated.pet, 1);
     EXPECT_EQ(m_random.State(), Seed);
 }
@@ -344,7 +347,7 @@ TEST_P(GamePetWindowTest, TheHorseTabWithTheHorse)
     EXPECT_EQ(texts[0].x, 0x104 + 0x23);
     EXPECT_EQ(texts[0].columns, 120);
     EXPECT_EQ(texts[0].style.font, FontKind::Bold);
-    EXPECT_EQ(texts[0].style.colors.text, 0xffdcdcdcu);
+    EXPECT_EQ(texts[0].style.colors.text, PackedColor{0xffdcdcdcu});
     EXPECT_EQ(texts[1].text, "Corcel");
     EXPECT_EQ(texts[1].x, 0x104 + 0x28 - 18);
     EXPECT_EQ(texts[1].y, 0x46);
@@ -359,8 +362,8 @@ TEST_P(GamePetWindowTest, TheHorseTabWithTheHorse)
     EXPECT_EQ(texts[4].x, 0x104 + 0xe);
     EXPECT_EQ(texts[4].y, 100);
     EXPECT_EQ(texts[4].columns, 70);
-    EXPECT_EQ(texts[4].style.colors.text, 0xff67bfdfu);
-    EXPECT_EQ(texts[4].style.colors.background, 0U);
+    EXPECT_EQ(texts[4].style.colors.text, PackedColor{0xff67bfdfu});
+    EXPECT_EQ(texts[4].style.colors.background, PackedColor{});
     const std::vector<std::pair<std::string, int>> lines{{"Vida 37/255", 120},
                                                          {"Exp 1234/5678", 150},
                                                          {"Golpe 120~180 (9)", 165},
@@ -375,12 +378,12 @@ TEST_P(GamePetWindowTest, TheHorseTabWithTheHorse)
         EXPECT_TRUE(texts[line + 5].windowed);
         EXPECT_EQ(texts[line + 5].columns, 145);
         EXPECT_EQ(texts[line + 5].firstColumn, 0);
-        EXPECT_EQ(texts[line + 5].style.colors.background, 0x80000000u);
+        EXPECT_EQ(texts[line + 5].style.colors.background, PackedColor{0x80000000u});
     }
     // Without the leadership it asks for (3 · 15 + 185), in red.
-    EXPECT_EQ(texts[9].style.colors.text, 0xff3c3cdcu);
-    EXPECT_EQ(texts[8].style.colors.text, 0xffe6e6e6u);
-    EXPECT_EQ(Runtime().hud.textColors.text, 0xffe6e6e6u);
+    EXPECT_EQ(texts[9].style.colors.text, PackedColor{0xff3c3cdcu});
+    EXPECT_EQ(texts[8].style.colors.text, PackedColor{0xffe6e6e6u});
+    EXPECT_EQ(Runtime().hud.textColors.text, PackedColor{0xffe6e6e6u});
     ExpectRandoms(3 * OwnRecordCloseRandoms + SkillCloseRandoms);
 }
 
@@ -404,7 +407,7 @@ TEST_P(GamePetWindowTest, TheScepterLineAndEnoughLeadership)
     const auto* leadership = TextNamed("Mando 230");
     ASSERT_NE(leadership, nullptr);
     EXPECT_EQ(leadership->y, 210);
-    EXPECT_EQ(leadership->style.colors.text, 0xffe6e6e6u);
+    EXPECT_EQ(leadership->style.colors.text, PackedColor{0xffe6e6e6u});
     ExpectRandoms(3 * OwnRecordCloseRandoms + SkillCloseRandoms);
 }
 
@@ -421,14 +424,14 @@ TEST_P(GamePetWindowTest, TheHorseTabWithoutTheHorse)
     {
         EXPECT_EQ(texts[text].text, "Sin Corcel");
         EXPECT_EQ(texts[text].style.font, FontKind::BigBold);
-        EXPECT_EQ(texts[text].style.colors.background, 0U);
+        EXPECT_EQ(texts[text].style.colors.background, PackedColor{});
     }
     EXPECT_EQ(texts[3].x, 0x104 + 0x5f - 30);
     EXPECT_EQ(texts[3].y, 0xdc);
-    EXPECT_EQ(texts[3].style.colors.text, 0xff000000u);
+    EXPECT_EQ(texts[3].style.colors.text, PackedColor{0xff000000u});
     EXPECT_EQ(texts[4].x, 0x104 + 0x5e - 30);
     EXPECT_EQ(texts[4].y, 0xdb);
-    EXPECT_EQ(texts[4].style.colors.text, 0xff3c3cdcu);
+    EXPECT_EQ(texts[4].style.colors.text, PackedColor{0xff3c3cdcu});
     EXPECT_TRUE(QuadsWith(QuadsOf(m_sprites), 0xf5).empty());
     EXPECT_EQ(m_random.State(), Seed);
 }
@@ -479,14 +482,14 @@ TEST_P(GamePetWindowTest, TheRavenTabWithTheRaven)
     const auto* leadership = TextNamed("Mando 215");
     ASSERT_NE(leadership, nullptr);
     EXPECT_EQ(leadership->y, 195);
-    EXPECT_EQ(leadership->style.colors.text, 0xff3c3cdcu);
+    EXPECT_EQ(leadership->style.colors.text, PackedColor{0xff3c3cdcu});
     const auto* orders = TextNamed("Ordenes");
     ASSERT_NE(orders, nullptr);
     EXPECT_EQ(orders->x, 0x104 + 0xe);
     EXPECT_EQ(orders->y, 0xf0);
     EXPECT_EQ(orders->columns, 70);
-    EXPECT_EQ(orders->style.colors.text, 0xff67bfdfu);
-    EXPECT_EQ(orders->style.colors.background, 0x0000000fu);
+    EXPECT_EQ(orders->style.colors.text, PackedColor{0xff67bfdfu});
+    EXPECT_EQ(orders->style.colors.background, PackedColor{0x0000000fu});
     const std::vector<std::string> names{"Libre", "Junto", "Ataca", "Ayuda"};
     for (std::size_t command = 0; command < names.size(); ++command)
     {
@@ -495,7 +498,7 @@ TEST_P(GamePetWindowTest, TheRavenTabWithTheRaven)
         EXPECT_EQ(name->x, 0x104 + 24 + 30);
         EXPECT_EQ(name->y, 270 + 28 * static_cast<int>(command));
         EXPECT_FALSE(name->windowed);
-        EXPECT_EQ(name->style.colors.text, 0xffe6e6e6u);
+        EXPECT_EQ(name->style.colors.text, PackedColor{0xffe6e6e6u});
     }
     EXPECT_EQ(TextNamed("Sin cuervo"), nullptr);
     ExpectRandoms(2 * OwnRecordCloseRandoms);
@@ -539,10 +542,10 @@ TEST_P(GamePetWindowTest, TheRavenTabWithoutTheRaven)
     ASSERT_EQ(texts.size(), 5U);
     EXPECT_EQ(texts[3].text, "Sin cuervo");
     EXPECT_EQ(texts[3].x, 0x104 + 0x5f - 30);
-    EXPECT_EQ(texts[3].style.colors.text, 0xff000000u);
+    EXPECT_EQ(texts[3].style.colors.text, PackedColor{0xff000000u});
     EXPECT_EQ(texts[4].text, "Sin cuervo");
     EXPECT_EQ(texts[4].y, 0xdb);
-    EXPECT_EQ(texts[4].style.colors.text, 0xff3c3cdcu);
+    EXPECT_EQ(texts[4].style.colors.text, PackedColor{0xff3c3cdcu});
     EXPECT_EQ(texts[4].style.font, FontKind::BigBold);
     EXPECT_EQ(m_random.State(), Seed);
 }
@@ -560,8 +563,8 @@ TEST_P(GamePetWindowTest, TheRavenHudWithoutTheWindow)
     EXPECT_EQ(m_text.texts[0].x, 575 + 50 - 18);
     EXPECT_EQ(m_text.texts[0].y, 4);
     EXPECT_EQ(m_text.texts[0].style.font, FontKind::Bold);
-    EXPECT_EQ(m_text.texts[0].style.colors.text, 0xffdcdcdcu);
-    EXPECT_EQ(m_text.texts[0].style.colors.background, 0x80000000u);
+    EXPECT_EQ(m_text.texts[0].style.colors.text, PackedColor{0xffdcdcdcu});
+    EXPECT_EQ(m_text.texts[0].style.colors.background, PackedColor{0x80000000u});
     const std::vector<DrawnQuad> quads = QuadsOf(m_sprites);
     const std::vector<DrawnQuad> icons = QuadsWith(quads, 0x12c);
     ASSERT_EQ(icons.size(), 1U);

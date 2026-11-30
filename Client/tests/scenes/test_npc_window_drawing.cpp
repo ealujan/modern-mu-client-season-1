@@ -9,6 +9,7 @@
 #include "Render/SpriteVertex.h"
 #include "Render/Text/FontSet.h"
 #include "Render/Text/TextStyle.h"
+#include "Render/PackedColor.h"
 #include "Kernel/ActorState.h"
 #include "Ui/GameHudContext.h"
 #include "Npc/NpcWindowState.h"
@@ -36,6 +37,8 @@
 #include <string>
 #include <tuple>
 #include <vector>
+
+using Client::Render::PackedColor;
 
 // The NPC windows' drawing (CL9 milestone 6, phase 3; 06 § Los dibujos de las ventanas de los NPC): the shop
 // (0x5f4720) and the warehouse (0x5f4e30), in 640 × 480. The texts and prices are made up and the texts measure 6
@@ -262,7 +265,7 @@ TEST_P(NpcWindowDrawingTest, ThePanel2000DrawsTheAcceptanceAndBothButtons)
         EXPECT_EQ(m_text.texts[8].text, "Acepto");
         EXPECT_EQ(m_text.texts[8].x, 494);
         EXPECT_EQ(m_text.texts[8].y, 245);
-        EXPECT_EQ(m_text.texts[8].style.colors.text, accepted ? 0xff0096d4u : 0xff67bfdfu);
+        EXPECT_EQ(m_text.texts[8].style.colors.text, accepted ? PackedColor{0xff0096d4u} : PackedColor{0xff67bfdfu});
         EXPECT_EQ(m_text.texts[10].text, "Continuar");
         EXPECT_EQ(m_random.State(), Seed);
     }
@@ -314,8 +317,8 @@ TEST_P(NpcWindowDrawingTest, TheShopDrawsItsBackGridTitleTaxAndTwoButtons)
     EXPECT_EQ(std::tuple(texts[0].x, texts[0].y), std::tuple(0x104 + 0x23, 8));
     EXPECT_TRUE(texts[0].windowed);
     EXPECT_EQ(texts[0].style.font, FontKind::Bold);
-    EXPECT_EQ(texts[0].style.colors.text, 0xffdcdcdcu);
-    EXPECT_EQ(texts[0].style.colors.background, 0xff141414u);
+    EXPECT_EQ(texts[0].style.colors.text, PackedColor{0xffdcdcdcu});
+    EXPECT_EQ(texts[0].style.colors.background, PackedColor{0xff141414u});
     EXPECT_EQ(texts[1].text, "Impuesto 3%");
     EXPECT_EQ(std::tuple(texts[1].x, texts[1].y), std::tuple(0x104 + 0x23, 0x14));
     EXPECT_TRUE(texts[1].windowed);
@@ -366,12 +369,12 @@ TEST_P(NpcWindowDrawingTest, TheRepairingShopDrawsRepairAndItsPrice)
     EXPECT_EQ(std::tuple(texts[2].x, texts[2].y), std::tuple(315 - 0x23, 398));
     EXPECT_FALSE(texts[2].windowed);
     EXPECT_EQ(texts[2].style.font, FontKind::Bold);
-    EXPECT_EQ(texts[2].style.colors.text, 0xff96dcffu);
-    EXPECT_EQ(texts[2].style.colors.background, 0xff282828u);
+    EXPECT_EQ(texts[2].style.colors.text, PackedColor{0xff96dcffu});
+    EXPECT_EQ(texts[2].style.colors.background, PackedColor{0xff282828u});
     EXPECT_EQ(texts[3].text, "1,234,567");
     EXPECT_EQ(std::tuple(texts[3].x, texts[3].y), std::tuple(325, 398));
-    EXPECT_EQ(texts[3].style.colors.text, 0xff0096ffu);
-    EXPECT_EQ(texts[3].style.colors.background, 0xff282828u);
+    EXPECT_EQ(texts[3].style.colors.text, PackedColor{0xff0096ffu});
+    EXPECT_EQ(texts[3].style.colors.background, PackedColor{0xff282828u});
 }
 
 // 0x5f4882 and 0x5f4a4c: repair with 0x78abb0c on, pressed; the price over 10 million, in red, and unsigned (the DIV
@@ -391,7 +394,7 @@ TEST_P(NpcWindowDrawingTest, TheRepairModePressesRepairAndBigPricesAreRed)
     const auto& texts = m_text.texts;
     ASSERT_EQ(texts.size(), 4U);
     EXPECT_EQ(texts[3].text, "4,294,967,295");
-    EXPECT_EQ(texts[3].style.colors.text, 0xff0000ffu);
+    EXPECT_EQ(texts[3].style.colors.text, PackedColor{0xff0000ffu});
 }
 
 // 0x5f48d3..0x5f494f: the mouse in [x, x + 24) × [y, y + 24) of a button draws its help with the normal font at
@@ -427,8 +430,8 @@ TEST_P(NpcWindowDrawingTest, AButtonUnderTheMouseShowsItsHelp)
         const auto& drawn = m_text.texts[2];
         EXPECT_EQ(drawn.text, help);
         EXPECT_EQ(drawn.y, 365 - 12);
-        EXPECT_EQ(drawn.style.colors.text, 0xffffffffu);
-        EXPECT_EQ(drawn.style.colors.background, 0u);
+        EXPECT_EQ(drawn.style.colors.text, PackedColor{0xffffffffu});
+        EXPECT_EQ(drawn.style.colors.background, PackedColor{});
     }
 }
 
@@ -519,18 +522,18 @@ TEST_P(NpcWindowDrawingTest, TheWarehouseDrawsItsZenItsFeeAndItsButtons)
     const auto& texts = m_text.texts;
     EXPECT_EQ(std::tuple(texts[0].x, texts[0].y), std::tuple(0x104 + 0x23, 0xc));
     EXPECT_TRUE(texts[0].windowed);
-    EXPECT_EQ(texts[0].style.colors.text, 0xffdcdcdcu);
+    EXPECT_EQ(texts[0].style.colors.text, PackedColor{0xffdcdcdcu});
     EXPECT_EQ(std::tuple(texts[1].x, texts[1].y), std::tuple(310 - 0x1e, 355));
-    EXPECT_EQ(texts[1].style.colors.text, 0xff96dcffu);
-    EXPECT_EQ(texts[1].style.colors.background, 0xff282828u);
+    EXPECT_EQ(texts[1].style.colors.text, PackedColor{0xff96dcffu});
+    EXPECT_EQ(texts[1].style.colors.background, PackedColor{0xff282828u});
     EXPECT_EQ(std::tuple(texts[2].x, texts[2].y), std::tuple(320, 355));
-    EXPECT_EQ(texts[2].style.colors.text, 0xff0096ffu);
+    EXPECT_EQ(texts[2].style.colors.text, PackedColor{0xff0096ffu});
     EXPECT_EQ(std::tuple(texts[3].x, texts[3].y), std::tuple(310, 374));
-    EXPECT_EQ(texts[3].style.colors.text, 0xff0000ffu);
-    EXPECT_EQ(texts[3].style.colors.background, 0xff282828u);
+    EXPECT_EQ(texts[3].style.colors.text, PackedColor{0xff0000ffu});
+    EXPECT_EQ(texts[3].style.colors.background, PackedColor{0xff282828u});
     EXPECT_EQ(texts[3].style.font, FontKind::Bold);
     EXPECT_EQ(std::tuple(texts[4].x, texts[4].y), std::tuple(310 + 0x46, 374));
-    EXPECT_EQ(texts[4].style.colors.text, 0xff96dcffu);
+    EXPECT_EQ(texts[4].style.colors.text, PackedColor{0xff96dcffu});
 }
 
 // 0x5f5457..0x5f55fc: _ftol(level² · 0.04f) plus 2 · level when locked; below 1 is 1, from 1000 it drops to the

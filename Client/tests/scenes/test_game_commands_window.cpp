@@ -12,6 +12,7 @@
 #include "Render/SpriteVertex.h"
 #include "Render/Text/FontSet.h"
 #include "Render/Text/TextStyle.h"
+#include "Render/PackedColor.h"
 #include "Kernel/ActorState.h"
 #include "Ui/GameHudContext.h"
 #include "Hud/GameUi.h"
@@ -36,6 +37,8 @@
 #include <tuple>
 #include <utility>
 #include <vector>
+
+using Client::Render::PackedColor;
 
 // The commands window, the D (CL8 milestone 6, 08 P-C92; 06 § HUD y ventanas, "La party y los comandos"): the step
 // 0x40a450 and the drawing 0x40a650, at (0x1c2, 0) of 640 × 480. The buttons go at x 495 (0x1c2 + 95 − 50) and y 53 +
@@ -418,13 +421,13 @@ TEST_P(GameCommandsWindowTest, TheWindowDrawsItsButtonsAndNames)
     EXPECT_EQ(texts[0].columns, 120);
     EXPECT_EQ(texts[0].y, 12);
     EXPECT_EQ(texts[0].style.font, FontKind::Bold);
-    EXPECT_EQ(texts[0].style.colors.text, 0xffffffffu);
-    EXPECT_EQ(texts[0].style.colors.background, 0xff141414u);
+    EXPECT_EQ(texts[0].style.colors.text, PackedColor{0xffffffffu});
+    EXPECT_EQ(texts[0].style.colors.background, PackedColor{0xff141414u});
     EXPECT_EQ(texts[1].text, "Orden 1");
     EXPECT_EQ(texts[1].x, 545 - 21);
     EXPECT_EQ(texts[1].y, RowTop(1) + 8);
     EXPECT_EQ(texts[1].style.font, FontKind::Normal);
-    EXPECT_EQ(texts[1].style.colors.background, 0x00141414u);
+    EXPECT_EQ(texts[1].style.colors.background, PackedColor{0x00141414u});
     EXPECT_EQ(texts[11].text, "Orden 11");
     EXPECT_EQ(texts[11].x, 545 - 24);
     EXPECT_EQ(texts[11].y, RowTop(11) + 8);
@@ -497,7 +500,7 @@ TEST_P(GameCommandsWindowTest, TheChosenStateGivesItsNotice)
         EXPECT_EQ(drawn.x, 545 - static_cast<int>(expected.size()) * 3);
         EXPECT_EQ(drawn.y, 0x44);
         EXPECT_EQ(drawn.style.font, FontKind::Bold);
-        EXPECT_EQ(drawn.style.colors.background, 0U);
+        EXPECT_EQ(drawn.style.colors.background, PackedColor{});
         EXPECT_EQ(QuadsOf(m_sprites).back().color, Black);
         EXPECT_EQ(Runtime().hud.dcFont, FontKind::Bold);
     }
@@ -568,15 +571,15 @@ TEST_P(GameCommandsWindowTest, TheChosenPlayerGoesNextToTheMouse)
     EXPECT_TRUE(title.windowed);
     EXPECT_EQ(title.columns, 120);
     EXPECT_EQ(title.style.font, FontKind::BigBold);
-    EXPECT_EQ(title.style.colors.text, 0xff67bfdfu);
-    EXPECT_EQ(title.style.colors.background, 0x00141414u);
+    EXPECT_EQ(title.style.colors.text, PackedColor{0xff67bfdfu});
+    EXPECT_EQ(title.style.colors.background, PackedColor{0x00141414u});
     const auto& nextToTheMouse = m_text.texts[13];
     EXPECT_EQ(nextToTheMouse.text, Name);
     EXPECT_EQ(nextToTheMouse.x, MouseX + 0x45 - 18);
     EXPECT_EQ(nextToTheMouse.y, MouseY + 0xc);
     EXPECT_EQ(nextToTheMouse.style.font, FontKind::BigBold);
-    EXPECT_EQ(nextToTheMouse.style.colors.text, 0xffffffffu);
-    EXPECT_EQ(nextToTheMouse.style.colors.background, 0x00141414u);
+    EXPECT_EQ(nextToTheMouse.style.colors.text, PackedColor{0xffffffffu});
+    EXPECT_EQ(nextToTheMouse.style.colors.background, PackedColor{0x00141414u});
 
     // Command 3 for them and ready: white. With the state at 0 (and its notice) or for another one, red.
     Window().chosen = 3;

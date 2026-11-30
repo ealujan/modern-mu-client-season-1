@@ -12,6 +12,7 @@
 #include "Render/Text/TextLayout.h"
 #include "Render/Text/TextStyle.h"
 #include "Render/TextureSlot.h"
+#include "Render/PackedColor.h"
 
 #include "support/FakeGlyphRasterizer.h"
 #include "support/FakeTextureStore.h"
@@ -26,6 +27,8 @@
 #include <string_view>
 #include <tuple>
 #include <vector>
+
+using Client::Render::PackedColor;
 
 // Texts rasterized once and reused (CL5.3), with a cap in slots and the rule of evicting the one drawn longest ago.
 // Runs without GL: the table is the fake one, which records what is uploaded and what is released, and the rasterizer
@@ -58,7 +61,7 @@ constexpr PixelSize Screen1024{1024, 768};
 // The slots of these tests' caches: four from the first text slot.
 constexpr TextureSlot First{0x735};
 constexpr std::size_t FourSlots = 4;
-constexpr TextStyle Login{FontKind::Normal, TextColors{0xffffffff, 0x80000000}};
+constexpr TextStyle Login{FontKind::Normal, TextColors{PackedColor{0xffffffff}, PackedColor{0x80000000}}};
 
 std::vector<std::uint16_t> SlotsOf(const SpriteBatch& batch)
 {
@@ -128,8 +131,8 @@ TEST_F(TextCacheTest, ADifferentColorIsAnotherEntry)
     TextCache cache(m_rasterizer, m_store, First, FourSlots);
 
     Draw(cache, "abc");
-    Draw(cache, "abc", TextStyle{FontKind::Normal, TextColors{0xff0000ff, 0x80000000}});
-    Draw(cache, "abc", TextStyle{FontKind::Normal, TextColors{0xffffffff, 0}});
+    Draw(cache, "abc", TextStyle{FontKind::Normal, TextColors{PackedColor{0xff0000ff}, PackedColor{0x80000000}}});
+    Draw(cache, "abc", TextStyle{FontKind::Normal, TextColors{PackedColor{0xffffffff}, PackedColor{}}});
     Draw(cache, "abc", TextStyle{FontKind::Bold, Login.colors});
 
     EXPECT_EQ(m_rasterizer.drawCalls, 4);
@@ -288,7 +291,7 @@ TEST_F(TextCacheTest, TheBoxIsTheTextOnItsColors)
 {
     TextCache cache(m_rasterizer, m_store, First, FourSlots);
 
-    Draw(cache, "ab", TextStyle{FontKind::Normal, TextColors{0xff3322aa, 0x80000000}});
+    Draw(cache, "ab", TextStyle{FontKind::Normal, TextColors{PackedColor{0xff3322aa}, PackedColor{0x80000000}}});
 
     const auto box = m_store.Find(First);
     ASSERT_TRUE(box.has_value());
@@ -400,7 +403,7 @@ TEST_F(TextCacheTest, ItReleasesItsSlots)
 TEST_F(TextCacheTest, ABubbleLineIsOneBoxWithItsShape)
 {
     TextCache cache(m_rasterizer, m_store, First, FourSlots);
-    const BoxShape shape{.width = 40, .rows = 12, .prefixColumns = 6, .prefixColor = 0xff00ffc8};
+    const BoxShape shape{.width = 40, .rows = 12, .prefixColumns = 6, .prefixColor = PackedColor{0xff00ffc8}};
 
     ASSERT_TRUE(cache.DrawBoxed(m_batch, 620, 470, "ab", Login, shape, true).HasValue());
     ASSERT_TRUE(cache.DrawBoxed(m_batch, 620, 470, "ab", Login, shape, true).HasValue());
@@ -425,10 +428,12 @@ TEST_F(TextCacheTest, ABubbleLineIsOneBoxWithItsShape)
         EXPECT_TRUE(SameVertex(m_batch.Vertices()[i], expected.Vertices()[i])) << i;
     }
 
-    ASSERT_TRUE(cache
-                    .DrawBoxed(m_batch, 0, 0, "ab", Login,
-                               BoxShape{.width = 40, .rows = 12, .prefixColumns = 0, .prefixColor = 0xff00ffc8}, true)
-                    .HasValue());
+    ASSERT_TRUE(
+        cache
+            .DrawBoxed(m_batch, 0, 0, "ab", Login,
+                       BoxShape{.width = 40, .rows = 12, .prefixColumns = 0, .prefixColor = PackedColor{0xff00ffc8}},
+                       true)
+            .HasValue());
     ASSERT_TRUE(cache.DrawBoxed(m_batch, 0, 0, "", Login, shape, true).HasValue());
     EXPECT_EQ(cache.Size(), 3u);
     ASSERT_TRUE(cache.DrawBoxed(m_batch, 0, 0, "ab", Login, BoxShape{}, true).HasValue());

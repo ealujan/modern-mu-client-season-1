@@ -11,6 +11,7 @@
 #include "Render/SpriteBatch.h"
 #include "Render/SpriteVertex.h"
 #include "Render/Text/FontSet.h"
+#include "Render/PackedColor.h"
 #include "Kernel/ActorState.h"
 #include "Chat/GameChat.h"
 #include "Hud/GameHud.h"
@@ -39,6 +40,8 @@
 #include <utility>
 #include <vector>
 
+using Client::Render::PackedColor;
+
 // The /move window (CL8 milestone 6; 06 § HUD y ventanas, "La ventana /move"): the step 0x448580 and the drawing
 // 0x448fa0. With a width of 640: a 190 window, the letter step 12, lines of 14 from y 40 and the text one pixel lower.
 // The destinations and the texts are made up; the text measures 6 columns per letter.
@@ -57,9 +60,9 @@ constexpr Client::Core::PixelSize Screen640{640, 480};
 constexpr std::uint32_t Seed = 0x5eed1234u;
 // 0x40b4d0: the own record, on closing, for each destination it looks at.
 constexpr std::uint32_t OwnRecordRandoms = 3848;
-constexpr std::uint32_t Allowed = 0xffffffffu;
-constexpr std::uint32_t Denied = 0xff1127a4u;
-constexpr std::uint32_t Missing = 0xff1a33ffu;
+constexpr PackedColor Allowed{0xffffffffu};
+constexpr PackedColor Denied{0xff1127a4u};
+constexpr PackedColor Missing{0xff1a33ffu};
 
 Client::Tables::MoveRequirement Destination(std::int32_t index, std::string name, std::int32_t level, std::uint32_t zen)
 {
@@ -307,17 +310,17 @@ TEST_F(GameMoveWindowTest, TheWindowDrawsItsDestinations)
     EXPECT_EQ(texts[0].x, 95 - 15);
     EXPECT_EQ(texts[0].y, 5);
     EXPECT_EQ(texts[0].style.font, Client::Render::Text::FontKind::Bold);
-    EXPECT_EQ(texts[0].style.colors.text, 0xff1accffu);
+    EXPECT_EQ(texts[0].style.colors.text, PackedColor{0xff1accffu});
     EXPECT_EQ(texts[1].text, "Lugar");
     EXPECT_EQ(texts[1].x, 45 - 15);
     EXPECT_EQ(texts[1].y, 25);
     EXPECT_EQ(texts[1].style.font, Client::Render::Text::FontKind::Normal);
-    EXPECT_EQ(texts[1].style.colors.text, 0xffffb27fu);
+    EXPECT_EQ(texts[1].style.colors.text, PackedColor{0xffffb27fu});
     EXPECT_EQ(texts[3].text, "Zen");
     EXPECT_EQ(texts[3].x, 155 - 9);
 
     const auto row = [&](std::size_t first, std::string_view name, std::string_view level, std::string_view zen, int y,
-                         std::uint32_t nameColor, std::uint32_t levelColor, std::uint32_t zenColor)
+                         PackedColor nameColor, PackedColor levelColor, PackedColor zenColor)
     {
         EXPECT_EQ(texts[first].text, name);
         EXPECT_EQ(texts[first].y, y);
@@ -326,7 +329,7 @@ TEST_F(GameMoveWindowTest, TheWindowDrawsItsDestinations)
         EXPECT_EQ(texts[first + 1].style.colors.text, levelColor) << name;
         EXPECT_EQ(texts[first + 2].text, zen);
         EXPECT_EQ(texts[first + 2].style.colors.text, zenColor) << name;
-        EXPECT_EQ(texts[first].style.colors.background, 0U);
+        EXPECT_EQ(texts[first].style.colors.background, PackedColor{});
     };
     row(4, "Campo", "10", "100", 41, Allowed, Allowed, Allowed);
     row(7, "Bosque", "50", "100", 55, Denied, Missing, Denied);
