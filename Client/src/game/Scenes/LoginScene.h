@@ -231,6 +231,9 @@ private:
     // illustration (0x63fc50) is uploaded.
     void FollowTheCredits(const FrontEnd::CreditsStep& step);
     void ReleaseTheIllustrations();
+    // 0x634c31: main_theme.mp3, once per entry. The original asks after its blocking connect to the CS (0x6349eb), so
+    // here the first step with that connect over asks, and the held loading frame stays silent.
+    void RequestTheMusic();
     // 0x65fc30 at the start of the step, like 0x637700 before 0x634c60: each window in its turn.
     void StepTheWindows(const Input::InputState& input);
     // 0x65f690: opens the window with its own and raises it with the focus.
@@ -301,6 +304,7 @@ private:
     bool m_drawnSinceEntering = false;
     // Whether a step ran since entering: before, 0x6350b0 does not draw (0x7d3a13d, which the step sets).
     bool m_steppedSinceEntering = false;
+    bool m_musicRequested = false;
     bool m_particleFailureReported = false;
     // The sprites of what hangs and of the character's effects (the scepter's glow, 0x509340): those of the original's
     // last frame, which an intermediate draw repeats, like the game and the selection with the whole table.

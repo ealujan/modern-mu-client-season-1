@@ -1,7 +1,7 @@
 frame	event	value
 start	volume	5
 10	release	
-10	play-music	Music\main_theme.mp3
+11	play-music	Music\main_theme.mp3
 22	release	
 23	play-sound	0x246
 23	play-sound	0x246

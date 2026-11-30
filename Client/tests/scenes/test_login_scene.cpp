@@ -14,6 +14,7 @@
 #include "Input/InputState.h"
 #include "Network/Connection.h"
 #include "Network/IdentityObfuscation.h"
+#include "Network/SocketError.h"
 #include "Render/OriginalQuad.h"
 #include "Render/OriginalSkewedQuad.h"
 #include "Render/QuadCorner.h"
@@ -88,6 +89,7 @@ using Client::Input::InputState;
 using Client::Kernel::SceneId;
 using Client::Network::Connection;
 using Client::Network::IdentityObfuscation;
+using Client::Network::SocketError;
 using Client::Render::BlendMode;
 using Client::Render::Color;
 using Client::Render::FanCorners;
@@ -249,11 +251,11 @@ struct Harness
         return scene.emplace(SceneContext{folder.Path(), store, log}, data, models, session, Version, FixedSeed);
     }
 
-    LoginScene& MakeWithWorld(Client::Kernel::WorldState& world)
+    LoginScene& MakeWithWorld(Client::Kernel::WorldState& world, ServerSession* session = nullptr)
     {
         return scene.emplace(
             SceneContext{.dataRoot = Client::Tests::GoldenDir(), .textures = store, .log = log, .world = &world}, data,
-            models, nullptr, Version, FixedSeed);
+            models, session, Version, FixedSeed);
     }
 
     // With `input`'s mouse in the context, which the cursor reads in the draw.
@@ -559,23 +561,73 @@ TEST(LoginSceneTest, StartsTheSessionOnEnter)
     EXPECT_FALSE(scene.WantsTextInput());
 }
 
-TEST(LoginSceneTest, EnterRequestsTheLoginThemeOnce)
+TEST(LoginSceneTest, TheFirstStepRequestsTheLoginThemeOnce)
 {
-    Harness tested;
-    Client::Kernel::WorldState world;
     RecordingPlayback playback;
+    Client::Kernel::WorldState world;
+    Harness tested;
     world.Runtime().audio = &playback;
     world.Runtime().music.Attach(&playback);
     LoginScene& scene = tested.MakeWithWorld(world);
 
     const auto first = scene.Enter();
     ASSERT_TRUE(first.HasValue()) << first.Error();
+    EXPECT_TRUE(playback.music.empty());
+    scene.Step(tested.input);
+    scene.Step(tested.input);
     const auto second = scene.Enter();
     ASSERT_TRUE(second.HasValue()) << second.Error();
+    scene.Step(tested.input);
 
     ASSERT_EQ(playback.music.size(), 1u);
     EXPECT_EQ(playback.music.front(), "Music\\main_theme.mp3");
     EXPECT_EQ(playback.worldSoundReleases, 2);
+}
+
+// 0x6349a0 connects to the CS blocking (0x6349eb) before the music (0x634c31): no theme while the connect holds the
+// loading frame.
+TEST(LoginSceneTest, TheLoginThemeWaitsForTheConnect)
+{
+    RecordingPlayback playback;
+    Client::Kernel::WorldState world;
+    Session online;
+    Harness tested;
+    world.Runtime().audio = &playback;
+    world.Runtime().music.Attach(&playback);
+    online.socket.pollsUntilConnected = 1;
+    LoginScene& scene = tested.MakeWithWorld(world, &online.session);
+    ASSERT_TRUE(scene.Enter().HasValue());
+    static_cast<void>(online.session.Poll());
+    ASSERT_EQ(online.session.State(), SessionState::ConnectingConnectServer);
+
+    scene.Step(tested.input);
+    EXPECT_TRUE(playback.music.empty());
+    static_cast<void>(online.session.Poll());
+    scene.Step(tested.input);
+
+    ASSERT_EQ(playback.music.size(), 1u);
+    EXPECT_EQ(playback.music.front(), "Music\\main_theme.mp3");
+}
+
+// 0x4c1340 returns even when the connect fails, and 0x6349a0 goes on to the music.
+TEST(LoginSceneTest, AFailedConnectStillStartsTheLoginTheme)
+{
+    RecordingPlayback playback;
+    Client::Kernel::WorldState world;
+    Session online;
+    Harness tested;
+    world.Runtime().audio = &playback;
+    world.Runtime().music.Attach(&playback);
+    online.socket.connectResult = SocketError::Refused;
+    LoginScene& scene = tested.MakeWithWorld(world, &online.session);
+    ASSERT_TRUE(scene.Enter().HasValue());
+    static_cast<void>(online.session.Poll());
+    ASSERT_NE(online.session.State(), SessionState::ConnectingConnectServer);
+
+    scene.Step(tested.input);
+
+    ASSERT_EQ(playback.music.size(), 1u);
+    EXPECT_EQ(playback.music.front(), "Music\\main_theme.mp3");
 }
 
 // Without a server (Main without a host), the scene draws anyway and does not ask for the selection.

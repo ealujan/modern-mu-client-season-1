@@ -466,6 +466,7 @@ Models::ClothWorld& LoginScene::CharacterRandomWorld()
 Core::Expected<void, std::string> LoginScene::Enter()
 {
     m_failure.reset();
+    m_musicRequested = false;
     m_cameraFrames = {};
     m_objectEffectFrames = {};
     m_fullSetScanFrames = {};
@@ -535,10 +536,15 @@ Core::Expected<void, std::string> LoginScene::Enter()
         RetainTheTerrain();
         return placed;
     }
-    // 0x634c31: 0x4acfd0, the login's music.
-    if (m_context.world != nullptr)
-        Music::Play(m_context.world->Runtime().music, Music::Track::MainTheme);
     return {};
+}
+
+void LoginScene::RequestTheMusic()
+{
+    if (m_musicRequested || m_context.world == nullptr)
+        return;
+    m_musicRequested = true;
+    Music::Play(m_context.world->Runtime().music, Music::Track::MainTheme);
 }
 
 void LoginScene::LoadTheWorld()
@@ -803,6 +809,8 @@ void LoginScene::Step(const Input::InputState& input)
     // neither the cloth nor the world advances: the first frame after the connect goes on where the last one stopped.
     const bool connecting = m_session != nullptr && IsConnecting(m_session->State());
     m_steppedSinceEntering = true;
+    if (!connecting)
+        RequestTheMusic();
     StepTheScene(input, connecting);
     if (m_failure || connecting)
     {
