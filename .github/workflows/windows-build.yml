@@ -1,0 +1,56 @@
+# The Windows client of a branch, built by Client/tools/windows/build.ps1 and left as the run's artifact (a zip without
+# Data). Actions > Windows build > Run workflow builds the branch it is given, main by default; a PR that changes the
+# script or this file builds it too. A re-run of an old run builds that run's commit again, not main.
+name: Windows build
+
+on:
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - 'Client/tools/windows/**'
+      - '.github/workflows/windows-build.yml'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: windows-build-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  package:
+    name: build.ps1 -Package -NoData (windows-2022)
+    runs-on: windows-2022
+    timeout-minutes: 150
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: vcpkg binary cache folder
+        shell: bash
+        run: |
+          temp="$(cygpath -m "$RUNNER_TEMP")"
+          mkdir -p "$temp/vcpkg-cache"
+          echo "VCPKG_DEFAULT_BINARY_CACHE=$temp/vcpkg-cache" >> "$GITHUB_ENV"
+          echo "RUNNER_IMAGE=${ImageOS:-unknown}-${ImageVersion:-unknown}" >> "$GITHUB_ENV"
+
+      # ci.yml's key: the ports main already built come from its cache.
+      - name: Restore the vcpkg binary cache
+        uses: actions/cache/restore@v6
+        with:
+          path: ${{ runner.temp }}/vcpkg-cache
+          key: vcpkg-${{ env.RUNNER_IMAGE }}-${{ hashFiles('vcpkg.json', 'cmake/triplets/*.cmake') }}
+          restore-keys: vcpkg-${{ env.RUNNER_IMAGE }}-
+
+      - name: Build and package
+        shell: pwsh
+        run: ./Client/tools/windows/build.ps1 -Package -NoData -Jobs 2
+
+      - name: What the package holds
+        shell: pwsh
+        run: Get-ChildItem build/package -File | Format-Table -AutoSize Name, Length
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: muret-client-windows-x64-no-data
+          path: build/package/*-no-data.zip
+          retention-days: 14

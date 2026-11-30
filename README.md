@@ -55,6 +55,39 @@ ctest --preset windows-x64-debug
 Los binarios quedan en `build/<preset>/`. El CI ([`.github/workflows/ci.yml`](.github/workflows/ci.yml))
 hace lo mismo en Linux y Windows, con warnings como errores, en cada PR.
 
+### Windows in one command
+
+[`Client\tools\windows\build.cmd`](Client/tools/windows/build.ps1) does every step: it finds Visual Studio 2022 or
+newer, enters its developer shell, keeps its own vcpkg clone at the `builtin-baseline` of `vcpkg.json` in
+`%LOCALAPPDATA%\MuRet\vcpkg` (as CI does), and builds `main.exe` in Release with Ninja. It needs only Git and Visual
+Studio with "Desktop development with C++" and "C++ CMake tools for Windows"; `VCPKG_ROOT` is not used.
+
+```bat
+Client\tools\windows\build.cmd
+Client\tools\windows\build.cmd -Package
+Client\tools\windows\build.cmd -Config Debug -Tests
+```
+
+| Option | What it does |
+| --- | --- |
+| `-Config Debug` | Debug instead of Release |
+| `-Tests` | builds every target and runs CTest; CI runs them in Debug |
+| `-Package` | `main.exe` and the DLLs it imports (in Release, the Visual C++ runtime's too), a `muret-client.ini` and `Client\assets\Data` in `build\package\<name>\`, and its zip |
+| `-NoData` | with `-Package`, no `Data`: `main.exe` then reads a `Data` folder beside it |
+| `-Clean` | deletes the build folder first |
+| `-Jobs <N>` | N compilations at once, if `cl` runs out of memory (C1060) |
+| `-Define <NAME=VALUE>` | a CMake cache variable, for example `MU_XOR_REMAP=OFF` |
+| `-VcpkgRoot <path>` | your own vcpkg clone, used as it is |
+
+The first run is the long one: it clones vcpkg and builds its ports, which vcpkg then keeps in its binary cache. At
+the end the script prints how to run `main.exe` with the repo's `Data`, through a `muret-client.ini` it leaves in
+`build\<preset>\` with the data path and a font (`[Video] FontFile`, Arial). From PowerShell,
+`.\Client\tools\windows\build.ps1` takes the same options when the execution policy lets scripts run.
+
+Without a Windows toolchain, Actions > Windows build > Run workflow
+([`windows-build.yml`](.github/workflows/windows-build.yml)) builds the chosen branch, `main` by default, and leaves
+the zip without `Data` as the run's artifact. Re-running an old run builds that run's commit again, not `main`.
+
 ## Documentación
 
 - Entrada para agentes y personas: [`AGENTS.md`](AGENTS.md); reglas de código: [`docs/CODING_RULES.md`](docs/CODING_RULES.md)

@@ -185,7 +185,7 @@ jobs:
                 # The muret-world skill's recipes run as the world editor's tests.
                 .claude/skills/muret-world/*) build=true; echo "Builds because of $path"; break ;;
                 *.md | docs/* | Client/docs/* | Client/tools/* | .claude/* | .git-blame-ignore-revs) ;;
-                .github/workflows/referencia.yml | .github/workflows/bmd-tool.yml) ;;
+                .github/workflows/referencia.yml | .github/workflows/bmd-tool.yml | .github/workflows/windows-build.yml) ;;
                 *) build=true; echo "Builds because of $path"; break ;;
               esac
             done < <(git diff --name-only HEAD^1 HEAD)
