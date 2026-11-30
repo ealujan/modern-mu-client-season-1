@@ -83,12 +83,9 @@
 #include "Kernel/WorldRuntime.h"
 #include "Kernel/WorldState.h"
 #include "Terrain/DynamicWorldLight.h"
-#include "Kernel/WorldMap.h"
 #include "Data/Terrain/TerrainLight.h"
 #include "Kernel/CharacterClass.h"
-#include "Effects/GameParticles.h"
 #include "Particles/Particles.h"
-#include "Particles/PortableParticleTrigonometry.h"
 #include "Particles/SelectionParticleKernels.h"
 #include "Terrain/TerrainHeight.h"
 #include "Terrain/TerrainLighting.h"
@@ -617,16 +614,13 @@ void CharacterSelectScene::StepCharacters()
                 return;
             }
         }
-        // 0x634315 → 0x5446e0, after the preview: it also draws the wind with the empty table. The 0x622/1 mist reads
-        // its owner among the 54's objects and the world clock.
-        Particles::PortableParticleTrigonometry trigonometry;
-        if (auto particles = Particles::StepParticlesChecked(
-                m_context.world->Particles(), context.random, std::cref(worldClock), &m_context.world->Runtime().map,
-                trigonometry, height, Effects::ParticleOwnersAmong(m_context.world->Map().objects));
+        // 0x634315 → 0x5446e0, after the preview: it also draws the wind with the empty table.
+        Terrain::TerrainLighting* lighting =
+            m_context.states != nullptr ? &m_context.states->terrain.dynamicLight.Lighting() : nullptr;
+        if (auto particles = m_world.StepParticles(*m_context.world, lighting, context.random, worldClock, height);
             !particles.HasValue())
         {
-            m_failure = std::format("0x634315 → 0x5446e0: el paso de las partículas falla con error {}",
-                                    static_cast<unsigned>(particles.Error()));
+            m_failure = particles.Error();
             return;
         }
         m_previewAdvanced = true;

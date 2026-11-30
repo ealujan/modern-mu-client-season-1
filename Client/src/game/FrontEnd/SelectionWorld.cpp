@@ -26,6 +26,7 @@
 #include "Joints/JointDrawing.h"
 #include "Actors/Drawing/GameItemRenderState.h"
 #include "Effects/GameParticles.h"
+#include "Effects/HandShine.h"
 #include "Assets/SceneTextures.h"
 #include "Assets/TerrainTiles.h"
 #include "Models/TextureMetadata.h"
@@ -41,6 +42,7 @@
 #include "Effects/ModelEffects.h"
 #include "Kernel/WorldObject.h"
 #include "Particles/Particles.h"
+#include "Particles/PortableParticleTrigonometry.h"
 #include "Terrain/SphereFrustum.h"
 #include "Particles/Sprites.h"
 #include "Terrain/TerrainCells.h"
@@ -58,6 +60,7 @@
 #include <cstddef>
 #include <cstdint>
 #include <filesystem>
+#include <format>
 #include <functional>
 #include <memory>
 #include <optional>
@@ -305,6 +308,26 @@ Core::Expected<void, std::string> SelectionWorld::StepEffects(Kernel::WorldState
     {
         return Core::Unexpected(stepped.Error() + ", en la selección (0x53c670)");
     }
+    return {};
+}
+
+Core::Expected<void, std::string> SelectionWorld::StepParticles(Kernel::WorldState& world,
+                                                                Terrain::TerrainLighting* dynamicLighting,
+                                                                Crt::CrtRandom& random, float worldClock,
+                                                                const std::function<double(float, float)>& height)
+{
+    const auto actors = world.Actors();
+    Particles::PortableParticleTrigonometry trigonometry;
+    const auto stepped = Particles::StepParticlesChecked(
+        world.Particles(), random, std::cref(worldClock), &world.Runtime().map, trigonometry, height,
+        Effects::ParticleOwnersAmong(world.Map().objects), Effects::ParticleActorActionsAmong(actors),
+        Effects::ParticleTextureHeightsOf(m_models), dynamicLighting,
+        Effects::ParticleActorHandsAmong(actors, world.Runtime().hero), Effects::ParticleOwnerBonesOf(world),
+        [&world](Audio::SoundId id) { world.Runtime().RequestSound(id); }, Effects::ParticleOwnerStatesOf(world),
+        &m_sprites);
+    if (!stepped.HasValue())
+        return Core::Unexpected(std::format("0x634315 → 0x5446e0: el paso de las partículas falla con error {}",
+                                            static_cast<unsigned>(stepped.Error())));
     return {};
 }
 

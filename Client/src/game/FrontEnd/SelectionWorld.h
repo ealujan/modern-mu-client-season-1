@@ -133,6 +133,12 @@ public:
     [[nodiscard]] Core::Expected<void, std::string>
     StepEffects(Kernel::WorldState& world, Terrain::TerrainLighting& dynamicLighting, Models::ClothWorld& cloth,
                 float worldClock, const std::function<double(float, float)>& height, std::uint32_t systemTime);
+    // 0x634315 → 0x5446e0, after the effects: the game's particle step (0x637128) with the same globals, so the
+    // characters' particles (the full set's orbit, 0x510339, reads its owner's action) find their owners here too.
+    [[nodiscard]] Core::Expected<void, std::string> StepParticles(Kernel::WorldState& world,
+                                                                  Terrain::TerrainLighting* dynamicLighting,
+                                                                  Crt::CrtRandom& random, float worldClock,
+                                                                  const std::function<double(float, float)>& height);
 
     // At the start of a draw: with zero frames it copies what the draw changes (the dynamic light, the rand(), the
     // particles, the effects, the objects, the tail, the items' globals and the unlit meshes); with frames,

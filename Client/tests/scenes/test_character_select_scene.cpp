@@ -34,6 +34,7 @@
 #include "Particles/Particles.h"
 #include "Data/Terrain/TerrainGrid.h"
 #include "Particles/ParticleOwner.h"
+#include "Particles/PortableParticleTrigonometry.h"
 #include "Particles/SelectionParticleKernels.h"
 #include "Render/Text/FontSet.h"
 #include "Render/Text/IGlyphRasterizer.h"
@@ -104,6 +105,7 @@
 #include <cstddef>
 #include <cstdint>
 #include <fstream>
+#include <functional>
 #include <ios>
 #include <iterator>
 #include <limits>
@@ -1671,6 +1673,40 @@ TEST(CharacterSelectSceneTest, AParticleBindingFailureKeepsItsPrefixAndSkipsClot
     EXPECT_EQ(cloth.logicSteps, 41);
     ASSERT_TRUE(tested.scene->Failure());
     EXPECT_NE(tested.scene->Failure()->find("0x634315"), std::string::npos);
+}
+
+// 0x634315 calls the game's 0x5446e0: a full set's orbit (0x510339, the 0x60f/0 with the character as owner) reads its
+// owner's action (0x547354) in the selection too, and in [0xd, 0x21] it falls.
+TEST(CharacterSelectSceneTest, TheSetOrbitReadsItsOwnersActionInTheSelection)
+{
+    Client::Kernel::WorldState world;
+    Client::FrontEnd::SelectionState selection(world);
+    Client::Models::ClothWorld cloth;
+    ASSERT_NO_FATAL_FAILURE(RetainLoginTerrain(selection));
+    Harness tested(true, false, false, &selection, &world, &cloth);
+    ASSERT_NO_FATAL_FAILURE(tested.ReachTheChoiceWith({}));
+    ASSERT_FALSE(tested.scene->Failure().has_value());
+    constexpr std::size_t OwnerSlot = 7;
+    constexpr std::uint8_t FallingAction = 0xd;
+    auto& owner = world.Actors()[OwnerSlot];
+    owner.alive = true;
+    owner.type = 0xf1;
+    owner.animation.action = FallingAction;
+    const float clock = 1000.0f;
+    Client::Crt::CrtRandom random(1);
+    Client::Particles::PortableParticleTrigonometry trigonometry;
+    const auto created = world.Particles().CreateChecked(
+        Client::Particles::OrbitParticle, owner.position, owner.angles, glm::vec3(1.0f), 0,
+        std::bit_cast<float>(0x3e428f5cu), std::cref(clock), random, 0, trigonometry,
+        Client::Particles::ParticleOwner{Client::Particles::ParticleOwnerKind::Actor, OwnerSlot});
+    ASSERT_TRUE(created.HasValue());
+    ASSERT_TRUE(created.Value());
+
+    tested.Step();
+
+    ASSERT_FALSE(tested.scene->Failure().has_value()) << *tested.scene->Failure();
+    ASSERT_EQ(owner.animation.action, FallingAction);
+    EXPECT_EQ(world.Particles().All()[*created.Value()].subtype, 1);
 }
 
 // ADR 0009: if 0x5fb570 cannot handle the camera's D (it does not fit in an int64), the frame is cut before the world
