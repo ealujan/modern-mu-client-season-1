@@ -9,7 +9,7 @@
 #include "Render/Text/TextBox.h"
 #include "Render/Text/TextStyle.h"
 #include "Kernel/ActorState.h"
-#include "Ui/GamePanels.h"
+#include "Ui/PanelRegistry.h"
 #include "Kernel/GameProjection.h"
 #include "Social/SocialState.h"
 #include "Kernel/WorldRuntime.h"
@@ -173,7 +173,7 @@ protected:
                                                    bool withTexts = true)
     {
         Client::PersonalShop::ShopSignDrawContext context{.world = *m_world,
-                                                          .panels = m_panels.Registry(),
+                                                          .panels = m_panels,
                                                           .projection = withProjection ? &m_projection : nullptr,
                                                           .sprites = m_sprites,
                                                           .text = m_text,
@@ -190,7 +190,7 @@ protected:
 
     std::unique_ptr<WorldState> m_world = std::make_unique<WorldState>();
     CrtRandom m_random{Seed};
-    Client::Ui::GamePanels m_panels{*m_world, m_random};
+    Client::Ui::PanelRegistry m_panels{*m_world, m_random};
     SpriteBatch m_sprites;
     RecordingTextDrawer m_text;
     GameProjection m_projection{};

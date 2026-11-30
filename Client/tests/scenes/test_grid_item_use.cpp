@@ -6,7 +6,7 @@
 #include "Protocol/Items/FloorItems.h"
 #include "Protocol/Items/Inventory.h"
 #include "Models/LogicalAccess.h"
-#include "Ui/GamePanels.h"
+#include "Ui/PanelRegistry.h"
 #include "Items/GridItemUse.h"
 #include "Items/InventoryMoves.h"
 #include "Kernel/OwnCharacterRecord.h"
@@ -167,8 +167,8 @@ protected:
 
     Expected<void, std::string> RightClick(std::int32_t column, std::int32_t row)
     {
-        Client::Ui::GamePanels panels(world, random);
-        return Client::Items::UseTheLaterGridItem(Moves(), panels.Registry(), InventoryGrid(), Index(column, row));
+        Client::Ui::PanelRegistry panels(world, random);
+        return Client::Items::UseTheLaterGridItem(Moves(), panels, InventoryGrid(), Index(column, row));
     }
 
     // The C1 06 26 that went out, decrypted.
@@ -311,8 +311,8 @@ TEST_F(GridItemUseTest, AnyOtherItemLeavesTheCursorEmptyWithoutTheWarehouse)
         world.Runtime().cursorGrid = Client::Kernel::CursorGrid::None;
         world.Runtime().ui.field78abb28 = 0;
         const CrtRandom expected = random;
-        Client::Ui::GamePanels panels(world, random);
-        const auto used = Client::Items::UseTheLaterGridItem(Moves(), panels.Registry(), InventoryGrid(), index);
+        Client::Ui::PanelRegistry panels(world, random);
+        const auto used = Client::Items::UseTheLaterGridItem(Moves(), panels, InventoryGrid(), index);
         ASSERT_TRUE(used.HasValue()) << used.Error();
         EXPECT_EQ(random.State(), expected.State());
         EXPECT_EQ(world.Runtime().cursorItem.id, 0);
@@ -412,10 +412,9 @@ TEST_F(GridItemUseTest, ARightClickFromTheWarehouseWithdrawsOrWaitsForItsPasswor
         runtime.warehouseLock.typedNumber[0] = '9';
         moves.clear();
         const auto before = random;
-        Client::Ui::GamePanels panels(world, random);
+        Client::Ui::PanelRegistry panels(world, random);
         const auto used = Client::Items::UseTheLaterGridItem(
-            Moves(), panels.Registry(), {.cells = runtime.npcGrids.grid, .grid = Client::Kernel::CursorGrid::NpcGrid},
-            17);
+            Moves(), panels, {.cells = runtime.npcGrids.grid, .grid = Client::Kernel::CursorGrid::NpcGrid}, 17);
         ASSERT_TRUE(used.HasValue()) << used.Error();
         EXPECT_EQ(runtime.npcGrids.grid[9].id, Client::Kernel::EmptyOwnItemId);
         const auto dropped = Client::Items::DropOnTheInventoryGrid(
@@ -546,7 +545,7 @@ TEST_F(GridItemUseTest, The1a0bOfLevelZeroOrOneIsUsed)
 // and the 0x1a12, the 91 stops (milestone 11).
 TEST_F(GridItemUseTest, TheTicket1a1dLooksAtTheShopFirst)
 {
-    Client::Ui::GamePanels panels(world, random);
+    Client::Ui::PanelRegistry panels(world, random);
     Cell(0, 0).id = 0x1a1d;
     std::vector<Client::Protocol::Outgoing> requests;
     services.sendGamePacket = [&requests](Client::Protocol::Outgoing packet) { requests.push_back(std::move(packet)); };
@@ -555,7 +554,7 @@ TEST_F(GridItemUseTest, TheTicket1a1dLooksAtTheShopFirst)
     {
         open = 1;
         const CrtRandom expected = Advanced(random, randoms);
-        const auto used = Client::Items::UseTheEventTicket(Moves(), panels.Registry(), InventoryGrid(), 0);
+        const auto used = Client::Items::UseTheEventTicket(Moves(), panels, InventoryGrid(), 0);
         ASSERT_TRUE(used.HasValue()) << used.Error();
         EXPECT_EQ(random.State(), expected.State());
         open = 0;
@@ -573,7 +572,7 @@ TEST_F(GridItemUseTest, TheTicket1a1dLooksAtTheShopFirst)
         look(state.trade, 2);
     }
     const CrtRandom expected = Advanced(random, 2);
-    const auto used = Client::Items::UseTheEventTicket(Moves(), panels.Registry(), InventoryGrid(), 0);
+    const auto used = Client::Items::UseTheEventTicket(Moves(), panels, InventoryGrid(), 0);
     ASSERT_TRUE(used.HasValue()) << used.Error();
     ASSERT_EQ(requests.size(), 1u);
     EXPECT_TRUE(SameBytes(Xor32Decode(requests.back().packet).Bytes(), Bytes({0xc1, 4, 0x91, 4})));
@@ -585,7 +584,7 @@ TEST_F(GridItemUseTest, TheTicket1a1dLooksAtTheShopFirst)
     {
         const CrtRandom unchanged = random;
         Cell(0, 0).id = static_cast<std::uint16_t>(type);
-        const auto other = Client::Items::UseTheEventTicket(Moves(), panels.Registry(), InventoryGrid(), 0);
+        const auto other = Client::Items::UseTheEventTicket(Moves(), panels, InventoryGrid(), 0);
         ASSERT_TRUE(other.HasValue()) << other.Error();
         EXPECT_TRUE(SameBytes(Xor32Decode(requests.back().packet).Bytes(),
                               Bytes({0xc1, 4, 0x91, static_cast<std::uint8_t>(kind)})));
@@ -606,10 +605,10 @@ TEST_F(GridItemUseTest, AUseFromOutsideTheGridSendsWithoutTheSound)
         sent.clear();
         world.Runtime().ui.field5767954 = 0;
         world.Runtime().lastSoundId.reset();
-        Client::Ui::GamePanels panels(world, random);
+        Client::Ui::PanelRegistry panels(world, random);
         const CrtRandom expected = Advanced(random, 1 + SendRandoms);
         const auto used = Client::Items::UseInventoryItemOn(
-            Moves(), panels.Registry(), Client::Items::InventoryUse{.slot = slot, .target = 20, .where = "test"});
+            Moves(), panels, Client::Items::InventoryUse{.slot = slot, .target = 20, .where = "test"});
         ASSERT_TRUE(used.HasValue()) << used.Error();
         EXPECT_EQ(random.State(), expected.State());
         ASSERT_EQ(sent.size(), 1u);
@@ -639,13 +638,13 @@ protected:
         world.Runtime().mouse.pendingClick = true;
         world.Runtime().ui.field5767954 = 0;
         sent.clear();
-        Client::Ui::GamePanels panels(world, random);
+        Client::Ui::PanelRegistry panels(world, random);
         return Client::Items::DropOnTheInventoryGrid(Moves(), Client::Items::GridDrop{.mouseX = Left + column * 20 + 10,
                                                                                       .mouseY = Top + row * 20 + 10,
                                                                                       .left = Left,
                                                                                       .top = Top,
                                                                                       .inventoryOpen = inventoryOpen,
-                                                                                      .panels = &panels.Registry()});
+                                                                                      .panels = &panels});
     }
 
     static constexpr std::int32_t JewelCell = 5;

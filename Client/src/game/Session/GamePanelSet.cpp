@@ -1,0 +1,61 @@
+#include "Session/GamePanelSet.h"
+
+#include "Guild/GuildPanels.h"
+#include "Items/InventoryMoves.h"
+#include "Kernel/WorldEntryResources.h"
+#include "Kernel/WorldRuntime.h"
+#include "Kernel/WorldState.h"
+#include "Models/Cloth.h"
+#include "Protocol/Outgoing.h"
+#include "Session/ServerSession.h"
+#include "Ui/PanelRegistry.h"
+
+#include <initializer_list>
+#include <utility>
+
+namespace Client::Session
+{
+GamePanelWires WiresOf(App::ServerSession& session)
+{
+    return GamePanelWires{.send = [&session](Protocol::Outgoing packet) { session.SendGamePacket(std::move(packet)); },
+                          .sendNpcWindow = [&session](Protocol::Outgoing packet)
+                          { return session.SendNpcWindowPacket(std::move(packet)); }};
+}
+
+GamePanelSet::GamePanelSet(const Kernel::WorldEntryResources& resources, GamePanelWires wires)
+    : m_world(resources.world), m_guild(resources.world, wires.send),
+      m_castle(resources.world, resources.cloth.random, wires.send, &Guild::AnswerThePanelDialog, resources.textMeasure,
+               resources.texts, resources.screen),
+      m_npc(resources.world, resources.cloth.random, Items::InventoryServicesOf(resources),
+            std::move(wires.sendNpcWindow)),
+      m_personalShops(resources.world, resources.cloth.random, wires.send),
+      m_trade(resources.world, resources.cloth.random, wires.send),
+      m_quests(resources.world, resources.cloth.random, resources.texts, wires.send), m_pets(wires.send),
+      m_party(resources.world, wires.send), m_eventNpcs(wires.send),
+      m_hud(resources.world, resources.cloth.random, resources.items, resources.itemSetTables)
+{
+    Ui::PanelTable& table = m_world.Runtime().panelTable;
+    table.Register(Guild::GuildPanels::Ids, m_guild);
+    table.Register(CastleSiege::CastlePanels::Ids, m_castle);
+    table.Register(Npc::NpcPanels::Ids, m_npc);
+    table.Register(PersonalShop::PersonalShopPanels::Ids, m_personalShops);
+    table.Register(Social::TradePanels::Ids, m_trade);
+    table.Register(Quests::QuestPanels::Ids, m_quests);
+    table.Register(Pets::PetPanels::Ids, m_pets);
+    table.Register(Party::PartyPanels::Ids, m_party);
+    table.Register(Events::EventNpcPanels::Ids, m_eventNpcs);
+    table.Register(Hud::HudPanels::Ids, m_hud);
+    table.RegisterTheDialog(&m_guild);
+}
+
+GamePanelSet::~GamePanelSet()
+{
+    Ui::PanelTable& table = m_world.Runtime().panelTable;
+    if (table.Dialog() == &m_guild)
+        table.RegisterTheDialog(nullptr);
+    for (const Ui::IPanel* panel :
+         std::initializer_list<const Ui::IPanel*>{&m_guild, &m_castle, &m_npc, &m_personalShops, &m_trade, &m_quests,
+                                                  &m_pets, &m_party, &m_eventNpcs, &m_hud})
+        table.Unregister(*panel);
+}
+} // namespace Client::Session

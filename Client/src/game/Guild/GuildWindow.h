@@ -134,9 +134,6 @@ GAME_API void ClearTheUnions(GuildWindowState& window);
                                                                       std::int32_t mouseY,
                                                                       const Ui::PanelDialogAnswer& answer);
 
-// 0x657977: the step above in the registry. `context` is copied; the world must outlive the registry's context.
-void LendTheGuildWindowStepTo(Ui::PanelContext& panels, const GuildWindowStepContext& context);
-
 // 0x651c20: the windows' background without blending, the title (180, in bold, 0xffdcdcdc on 0) and, with the hero in
 // a guild, "%s ( Score:%d )" (0xff64ffc8) or, without one, texts 185 to 187 (the normal font, 0xffe6e6e6); the close
 // button with its help (220); with a guild, the three tabs (0x621aa0's lines under the others, 0x646 and texts 946,

@@ -24,7 +24,7 @@
 #include "Hud/GameHud.h"
 #include "Actors/Drawing/GameItemSpecialDrawing.h"
 #include "Kernel/GameProjection.h"
-#include "Ui/GamePanels.h"
+#include "Ui/PanelRegistry.h"
 #include "Kernel/OwnCharacterRecord.h"
 #include "Kernel/OwnInventory.h"
 #include "Items/UiItemDrawing.h"
@@ -211,23 +211,23 @@ protected:
 
     Client::Core::Expected<void, std::string> Window()
     {
-        Client::Ui::GamePanels panels(world, random);
+        Client::Ui::PanelRegistry panels(world, random);
         GameHudContext context = Context();
-        return Client::Hud::DrawTheInventory(context, panels.Registry());
+        return Client::Hud::DrawTheInventory(context, panels);
     }
 
     Client::Core::Expected<void, std::string> GridItems()
     {
-        Client::Ui::GamePanels panels(world, random);
+        Client::Ui::PanelRegistry panels(world, random);
         GameHudContext context = Context();
-        return Client::Hud::DrawTheGridItems(context, panels.Registry());
+        return Client::Hud::DrawTheGridItems(context, panels);
     }
 
     Client::Core::Expected<void, std::string> GridNumbers()
     {
-        Client::Ui::GamePanels panels(world, random);
+        Client::Ui::PanelRegistry panels(world, random);
         GameHudContext context = Context();
-        return Client::Hud::DrawTheGridNumbers(context, panels.Registry());
+        return Client::Hud::DrawTheGridNumbers(context, panels);
     }
 
     Client::Core::Expected<void, std::string> UiItem(std::int32_t type, std::uint32_t level, std::uint8_t excellent,
@@ -988,10 +988,10 @@ TEST_F(GameInventoryHudTest, TheGridItemsDrawInTheUiPassInTwoMapsAndTwoResolutio
             events.clear();
             Client::Items::UiItemResources resources = UiItems(screen);
             {
-                Client::Ui::GamePanels panels(world, random);
+                Client::Ui::PanelRegistry panels(world, random);
                 GameHudContext context = Context();
                 context.uiItems = &resources;
-                const auto drawn = Client::Hud::DrawTheGridItems(context, panels.Registry());
+                const auto drawn = Client::Hud::DrawTheGridItems(context, panels);
                 ASSERT_TRUE(drawn.HasValue()) << drawn.Error();
             }
             Client::Items::CloseUiItemPass(resources);

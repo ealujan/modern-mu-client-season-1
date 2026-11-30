@@ -62,6 +62,7 @@ struct RuntimeStates
 {
     Actors::Drawing::GameItemRenderState itemRender{};
     Ui::PanelState panels{};
+    Ui::PanelTable panelTable{};
     Ui::DialogState dialogs{};
     CastleSiege::CastleSiegeState castleSiege{};
     Guild::GuildState guild{};
@@ -159,10 +160,10 @@ RuntimeModules::~RuntimeModules() = default;
 
 RuntimeModules::RuntimeModules(std::unique_ptr<Session::RuntimeStates> states)
     : m_states(std::move(states)), itemRender(m_states->itemRender), panels(m_states->panels),
-      dialogs(m_states->dialogs), castleSiege(m_states->castleSiege), guild(m_states->guild),
-      dialogBox(m_states->dialogBox), ui(m_states->ui), npcWindows(m_states->npcWindows), chaosMix(m_states->chaosMix),
-      oldWindows(m_states->oldWindows), chatInput(m_states->chatInput), chat(m_states->chat),
-      movement(m_states->movement), quest(m_states->quest), events(m_states->events),
+      panelTable(m_states->panelTable), dialogs(m_states->dialogs), castleSiege(m_states->castleSiege),
+      guild(m_states->guild), dialogBox(m_states->dialogBox), ui(m_states->ui), npcWindows(m_states->npcWindows),
+      chaosMix(m_states->chaosMix), oldWindows(m_states->oldWindows), chatInput(m_states->chatInput),
+      chat(m_states->chat), movement(m_states->movement), quest(m_states->quest), events(m_states->events),
       movementSpeed(m_states->movementSpeed), fullSetScan(m_states->fullSetScan), social(m_states->social),
       leafWeather(m_states->leafWeather)
 {

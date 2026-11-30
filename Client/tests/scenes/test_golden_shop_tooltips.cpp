@@ -24,7 +24,7 @@
 #include "Actors/Drawing/CharacterDrawing.h"
 #include "Actors/Drawing/GameItemSpecialDrawing.h"
 #include "Assets/GameModels.h"
-#include "Ui/GamePanels.h"
+#include "Ui/PanelRegistry.h"
 #include "Tooltips/GameTooltips.h"
 #include "FrontEnd/LoginModels.h"
 #include "Monsters/NpcNames.h"
@@ -799,8 +799,8 @@ TEST_F(GoldenShopTooltipsTest, EveryShopItemDrawsItsModelInTheShopGrid)
             .batch = batch, .models = models, .poseCarry = poseCarry, .itemContext = itemContext, .pass = pass.Value()};
         GameHudContext context = Context();
         context.uiItems = &resources;
-        Client::Ui::GamePanels panels(m_world, m_random);
-        const auto drawn = Client::Hud::DrawTheGridItems(context, panels.Registry());
+        Client::Ui::PanelRegistry panels(m_world, m_random);
+        const auto drawn = Client::Hud::DrawTheGridItems(context, panels);
         Client::Items::CloseUiItemPass(resources);
         if (!drawn.HasValue())
         {

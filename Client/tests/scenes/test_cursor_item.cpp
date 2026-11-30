@@ -6,7 +6,7 @@
 #include "Protocol/Items/FloorItems.h"
 #include "Protocol/Items/Inventory.h"
 #include "Models/LogicalAccess.h"
-#include "Ui/GamePanels.h"
+#include "Ui/PanelRegistry.h"
 #include "Items/InventoryMoves.h"
 #include "Kernel/NpcGrids.h"
 #include "Kernel/WarehouseLock.h"
@@ -888,13 +888,13 @@ TEST_F(CursorItemTest, TheDropSendsTheCellAndTheSlotByteByByte)
         return Expected<void, std::string>{};
     };
     services.pickTheGround = [] { return Expected<std::optional<PathCell>, std::string>(PathCell{130, 121}); };
-    Client::Ui::GamePanels panels(world, random);
+    Client::Ui::PanelRegistry panels(world, random);
     // IsOpen(0x10000) and IsOpen(0x20) of the windows, the own record, IsOpen(0x20) again and the send.
     const CrtRandom expected = Advanced(random, 1 + 1 + Own + 1 + SendRandoms);
     world.Runtime().mouse.updateTime = 3;
 
     const auto dropped = Client::Items::DropOnTheGround(
-        Moves(), Client::Items::GroundDrop{.mouseX = 100, .inventoryOpen = false, .panels = &panels.Registry()});
+        Moves(), Client::Items::GroundDrop{.mouseX = 100, .inventoryOpen = false, .panels = &panels});
 
     ASSERT_TRUE(dropped.HasValue()) << dropped.Error();
     EXPECT_EQ(random.State(), expected.State());
@@ -923,19 +923,17 @@ TEST_F(CursorItemTest, WithoutGroundOrOverTheInventoryNothingIsDropped)
         return Expected<void, std::string>{};
     };
     services.pickTheGround = [] { return Expected<std::optional<PathCell>, std::string>(std::nullopt); };
-    Client::Ui::GamePanels panels(world, random);
+    Client::Ui::PanelRegistry panels(world, random);
     const CrtRandom expected = Advanced(random, 1 + 1 + Own + 1);
-    ASSERT_TRUE(
-        Client::Items::DropOnTheGround(Moves(), Client::Items::GroundDrop{.mouseX = 100, .panels = &panels.Registry()})
-            .HasValue());
+    ASSERT_TRUE(Client::Items::DropOnTheGround(Moves(), Client::Items::GroundDrop{.mouseX = 100, .panels = &panels})
+                    .HasValue());
     EXPECT_EQ(random.State(), expected.State());
     EXPECT_EQ(sent, 0);
     EXPECT_EQ(world.Runtime().cursorItemCount, 1);
     EXPECT_EQ(world.Runtime().floor.pendingDrop, -1);
 
     ASSERT_TRUE(Client::Items::DropOnTheGround(
-                    Moves(),
-                    Client::Items::GroundDrop{.mouseX = Left - 15, .inventoryOpen = true, .panels = &panels.Registry()})
+                    Moves(), Client::Items::GroundDrop{.mouseX = Left - 15, .inventoryOpen = true, .panels = &panels})
                     .HasValue());
     EXPECT_EQ(sent, 0);
     EXPECT_EQ(world.Runtime().cursorItemCount, 0);
@@ -956,15 +954,15 @@ TEST_F(CursorItemTest, WithTheTradeOpenTheItemGoesBackWithOrWithoutTheWindow)
     services.pickTheGround = [] { return Expected<std::optional<PathCell>, std::string>(PathCell{130, 121}); };
     world.Runtime().panels.trade = 1;
     world.Runtime().hud.tradeX = 0x104;
-    Client::Ui::GamePanels panels(world, random);
-    const auto drawsOf = [this](std::int32_t mouseX, Client::Ui::GamePanels& registry)
+    Client::Ui::PanelRegistry panels(world, random);
+    const auto drawsOf = [this](std::int32_t mouseX, Client::Ui::PanelRegistry& registry)
     {
         Put(Potion, 0, 0);
         world.Runtime().mouse.pendingClick = true;
         EXPECT_TRUE(Client::Items::PickUpFromTheGrid(Moves(), 0).HasValue());
         const CrtRandom start = random;
-        const auto dropped = Client::Items::DropOnTheGround(
-            Moves(), Client::Items::GroundDrop{.mouseX = mouseX, .panels = &registry.Registry()});
+        const auto dropped =
+            Client::Items::DropOnTheGround(Moves(), Client::Items::GroundDrop{.mouseX = mouseX, .panels = &registry});
         EXPECT_TRUE(dropped.HasValue()) << dropped.Error();
         EXPECT_EQ(world.Runtime().cursorItemCount, 0);
         EXPECT_EQ(Cell(0, 0).id, Potion);
@@ -998,15 +996,14 @@ TEST_F(CursorItemTest, TheWizardsRingAsksForItsLevelBeforeBeingDropped)
         return Expected<void, std::string>{};
     };
     world.OwnCharacter().level = 50;
-    Client::Ui::GamePanels panels(world, random);
+    Client::Ui::PanelRegistry panels(world, random);
     for (const std::uint32_t level : {2u, 3u})
     {
         Put(WizardsRing, 0, 0);
         Cell(0, 0).scalar1Low = level << 3u;
         world.Runtime().mouse.pendingClick = true;
         ASSERT_TRUE(Client::Items::PickUpFromTheGrid(Moves(), 0).HasValue());
-        ASSERT_TRUE(Client::Items::DropOnTheGround(
-                        Moves(), Client::Items::GroundDrop{.mouseX = 100, .panels = &panels.Registry()})
+        ASSERT_TRUE(Client::Items::DropOnTheGround(Moves(), Client::Items::GroundDrop{.mouseX = 100, .panels = &panels})
                         .HasValue());
         EXPECT_EQ(world.Runtime().cursorItemCount, 0);
         EXPECT_EQ(Cell(0, 0).id, WizardsRing);
@@ -1038,9 +1035,9 @@ TEST_F(CursorItemTest, NpcWindowsKeepTheDropOnlyOnTheirSideOfTheScreen)
                 return Expected<void, std::string>{};
             };
             services.pickTheGround = [] { return Expected<std::optional<PathCell>, std::string>(PathCell{130, 121}); };
-            Client::Ui::GamePanels panels(world, random);
-            const auto dropped = Client::Items::DropOnTheGround(
-                Moves(), Client::Items::GroundDrop{.mouseX = mouseX, .panels = &panels.Registry()});
+            Client::Ui::PanelRegistry panels(world, random);
+            const auto dropped =
+                Client::Items::DropOnTheGround(Moves(), Client::Items::GroundDrop{.mouseX = mouseX, .panels = &panels});
             ASSERT_TRUE(dropped.HasValue()) << dropped.Error();
             EXPECT_EQ(sent.size(), mouseX < 260 ? 1u : 0u);
             EXPECT_EQ(runtime.cursorItemCount, mouseX < 260 ? 1 : 0);
@@ -1087,9 +1084,9 @@ TEST_F(CursorItemTest, TheSeniorCraftWindowKeepsTheDropWithItsNativeSignedGuildM
             return Expected<void, std::string>{};
         };
         services.pickTheGround = [] { return Expected<std::optional<PathCell>, std::string>(PathCell{130, 121}); };
-        Client::Ui::GamePanels panels(world, random);
+        Client::Ui::PanelRegistry panels(world, random);
         const auto dropped = Client::Items::DropOnTheGround(
-            Moves(), Client::Items::GroundDrop{.mouseX = given.mouseX, .panels = &panels.Registry()});
+            Moves(), Client::Items::GroundDrop{.mouseX = given.mouseX, .panels = &panels});
         ASSERT_TRUE(dropped.HasValue()) << dropped.Error();
         EXPECT_EQ(sent.size(), given.kept ? 0u : 1u);
         EXPECT_EQ(runtime.cursorItemCount, given.kept ? 0 : 1);
@@ -1145,12 +1142,12 @@ TEST_F(CursorItemTest, EntryTicketsRespectTheNativeThresholdMapAndSafeZone)
             return Expected<void, std::string>{};
         };
         services.pickTheGround = [] { return Expected<std::optional<PathCell>, std::string>(PathCell{130, 121}); };
-        Client::Ui::GamePanels panels(world, random);
+        Client::Ui::PanelRegistry panels(world, random);
         const auto before = random;
         outside.messages.clear();
         lines.clear();
-        const auto dropped = Client::Items::DropOnTheGround(
-            Moves(), Client::Items::GroundDrop{.mouseX = 100, .panels = &panels.Registry()});
+        const auto dropped =
+            Client::Items::DropOnTheGround(Moves(), Client::Items::GroundDrop{.mouseX = 100, .panels = &panels});
         ASSERT_TRUE(dropped.HasValue()) << dropped.Error();
         EXPECT_EQ(sent.size(), entry.sends ? 1u : 0u);
         EXPECT_EQ(runtime.cursorItemCount, entry.sends ? 1 : 0);

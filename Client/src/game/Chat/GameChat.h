@@ -77,8 +77,6 @@ struct GameChatContext
     const Render::Text::ITextMeasure* measure = nullptr;
     Core::PixelSize screen{640, 480};
     ChatSender send{};
-    // The C1 03 31 that /personalshop sends when closing the quests or an event NPC (0x419900, 0x657a90).
-    std::function<void()> sendWindowClose{};
     Platform::IClipboard* clipboard = nullptr;
     // Base library: the emote checks `faunaModels` first, where the viewport loads the transformed ones, and then this
     // one. 0x4ea030 looks at the actions of the hero's type; if none offers the model, it stops.

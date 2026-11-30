@@ -24,7 +24,7 @@
 #include "Combat/CombatActionSpeeds.h"
 #include "Effects/GameParticles.h"
 #include "Movement/GameMovementState.h"
-#include "Ui/GamePanels.h"
+#include "Ui/PanelRegistry.h"
 #include "Combat/Attackable.h"
 #include "Skills/HeroSkills.h"
 #include "Items/HudItems.h"
@@ -373,8 +373,8 @@ Core::Expected<void, std::string> UseAManaPotion(const HeroSkillContext& context
             return {};
         };
     }
-    Ui::GamePanels panels(context.world, context.random);
-    const auto used = Items::UseInventoryItem({context.world, context.random, inventory}, panels.Registry(),
+    Ui::PanelRegistry panels(context.world, context.random);
+    const auto used = Items::UseInventoryItem({context.world, context.random, inventory}, panels,
                                               static_cast<std::int32_t>(*found.Value()));
     if (!used.HasValue())
         return Core::Unexpected(std::format("{}: {}", where, used.Error()));

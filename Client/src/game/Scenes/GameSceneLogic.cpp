@@ -32,7 +32,6 @@
 #include "Actors/Drawing/CharacterDrawing.h"
 #include "Actors/ActorsState.h"
 #include "Actors/CharacterStep.h"
-#include "Ui/GamePanels.h"
 #include "CastleSiege/CastleWindows.h"
 #include "CastleSiege/CastleSiegeReceive.h"
 #include "Npc/NpcWindows.h"
@@ -457,18 +456,8 @@ Core::Expected<void, std::string> GameScene::StepTheEffects(float worldClock)
                 Items::InventoryMoveContext{.world = world, .random = m_context.cloth->random, .services = inventory});
             !returned.HasValue())
             return returned;
-        Ui::GamePanels panels(world, m_context.cloth->random, Ui::GamePanelTables{.items = m_items, .texts = m_texts});
-        CastleSiege::CastleSender send;
-        if (m_session != nullptr)
-            send = [this](Protocol::Outgoing outgoing) { m_session->SendGamePacket(std::move(outgoing)); };
-        CastleSiege::LendTheCastlePanelServices(
-            panels, world, m_context.cloth->random, send, m_context.worldEntry,
-            {.measure = m_context.textMeasure, .texts = m_texts, .screen = m_screen, .now = now});
-        Npc::NpcWindowSender npcSend;
-        if (m_session != nullptr)
-            npcSend = [this](Protocol::Outgoing packet) { return m_session->SendNpcWindowPacket(std::move(packet)); };
-        panels.LendTheNpcWindows(world, m_context.cloth->random, inventory, std::move(npcSend));
-        auto closed = panels.Registry().PanelKey(0x1b);
+        Ui::PanelRegistry panels(world, m_context.cloth->random);
+        auto closed = panels.PanelKey(0x1b);
         if (!closed.HasValue())
             return Core::Unexpected(std::move(closed).Error());
         return {};

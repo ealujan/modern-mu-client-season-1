@@ -1,9 +1,6 @@
 #include "Npc/NpcWindows.h"
 
 #include "Core/Expected.h"
-#include "Core/IClock.h"
-#include "Kernel/FaithfulPacer.h"
-#include "Core/PixelSize.h"
 #include "Crt/CrtRandom.h"
 #include "Protocol/Session/Logout.h"
 #include "Protocol/Items/Inventory.h"
@@ -11,9 +8,6 @@
 #include "Protocol/Npc/NpcWindows.h"
 #include "Protocol/Outgoing.h"
 #include "Models/LogicalAccess.h"
-#include "Ui/GamePanels.h"
-#include "CastleSiege/CastleWindows.h"
-#include "CastleSiege/CastleSiegeReceive.h"
 #include "Items/InventoryMoves.h"
 #include "Npc/NpcWindowState.h"
 #include "Kernel/NpcGrids.h"
@@ -174,10 +168,23 @@ Items::InventoryMoveContext MovesOf(const Kernel::WorldEntryResources& resources
 }
 } // namespace
 
-void LendTheNpcWindows(Ui::GamePanels& panels, const Kernel::WorldEntryResources& resources)
+NpcPanels::NpcPanels(Kernel::WorldState& world, Crt::CrtRandom& random, Items::InventoryServices services,
+                     NpcWindowSender send)
+    : m_world(world), m_random(random), m_services(std::move(services)), m_send(std::move(send))
 {
-    panels.LendTheNpcWindows(resources.world, resources.cloth.random, Items::InventoryServicesOf(resources),
-                             resources.sendNpcWindowPacket);
+}
+
+Core::Expected<void, std::string> NpcPanels::Opened(Ui::PanelId id, std::uint32_t /*auxiliary*/,
+                                                    const Ui::GameUiContext* /*frame*/)
+{
+    return NpcWindowOpened(
+        NpcWindowContext{.world = m_world, .random = m_random, .services = m_services, .send = m_send}, id);
+}
+
+Core::Expected<bool, std::string> NpcPanels::Closing(Ui::PanelId id, bool /*aux*/)
+{
+    return NpcWindowClosing(
+        NpcWindowContext{.world = m_world, .random = m_random, .services = m_services, .send = m_send}, id);
 }
 
 Core::Expected<void, std::string> NpcWindowOpened(const NpcWindowContext& context, Ui::PanelId id)
@@ -283,33 +290,7 @@ Core::Expected<void, std::string> ApplyTalkResult(const Npc::TalkResult& talk,
                                                   const Kernel::WorldEntryResources& resources)
 {
     Kernel::WorldRuntime& runtime = resources.world.Runtime();
-    Ui::GamePanels panels(resources.world, resources.cloth.random,
-                          Ui::GamePanelTables{.items = resources.items, .itemSetTables = resources.itemSetTables});
-    std::optional<std::string> sendError;
-    CastleSiege::CastleSender sender;
-    if (resources.sendNpcWindowPacket)
-        sender = [&resources, &sendError](Protocol::Outgoing packet)
-        {
-            const auto sent = resources.sendNpcWindowPacket(std::move(packet));
-            if (!sent.HasValue() && !sendError)
-                sendError = sent.Error();
-        };
-    const CastleSiege::CastleReceiveContext castle{
-        .world = resources.world,
-        .random = resources.cloth.random,
-        .log = resources.log,
-        .measure = resources.textMeasure,
-        .screen = resources.screen ? resources.screen() : Core::PixelSize{640, 480},
-        .texts = resources.texts,
-        .send = sender,
-        .dataRoot = resources.dataRoot,
-        .tick = resources.clock != nullptr ? Kernel::TickCountMs(resources.clock->Now()) : 0u,
-        .entryResources = &resources,
-        .terrain = Kernel::WritableTerrainOf(resources),
-        .faunaModels = Kernel::FaunaModelsOf(resources)};
-    CastleSiege::LendTheCastlePanelServices(panels, castle);
-    LendTheNpcWindows(panels, resources);
-    Ui::PanelRegistry& registry = panels.Registry();
+    Ui::PanelRegistry registry(resources.world, resources.cloth.random);
     // 0x4d250c..0x4d2512: 0x657a90.
     if (auto closed = registry.CloseAll(); !closed.HasValue())
         return closed;
@@ -363,8 +344,6 @@ Core::Expected<void, std::string> ApplyTalkResult(const Npc::TalkResult& talk,
     }
     if (!done.HasValue())
         return done;
-    if (sendError)
-        return Core::Unexpected(std::move(*sendError));
     // 0x4d2893..0x4d28f6: the two sounds and the SetCursorPos.
     runtime.RequestSound(FirstTalkSound);
     runtime.RequestSound(SecondTalkSound);

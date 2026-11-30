@@ -16,10 +16,10 @@
 #include "Render/Text/TextStyle.h"
 #include "Kernel/ActorState.h"
 #include "Ui/GameHudContext.h"
-#include "Ui/GamePanels.h"
 #include "Ui/GameUiContext.h"
 #include "Items/InventoryMoves.h"
 #include "Npc/NpcWindowState.h"
+#include "Npc/NpcWindows.h"
 #include "Kernel/WarehouseLock.h"
 #include "Kernel/WorldRuntime.h"
 #include "Kernel/WorldState.h"
@@ -28,6 +28,7 @@
 #include "Audio/SoundId.h"
 #include "support/Bytes.h"
 #include "support/RecordingTextDrawer.h"
+#include "support/RegisteredPanel.h"
 #include "support/SameBytes.h"
 #include "support/SceneDataFiles.h"
 #include "Ui/ChatInput.h"
@@ -189,16 +190,17 @@ protected:
     // 0x5e7bf0 with the mouse at (x, y), with the NPC windows' wiring as the UI step lends it.
     Client::Core::Expected<bool, std::string> Step(std::int32_t x, std::int32_t y)
     {
-        Client::Ui::GamePanels panels(*m_world, m_random);
         const auto send = [this](Client::Protocol::Outgoing packet)
         {
             m_sent.push_back(std::move(packet));
             return Client::Core::Expected<void, std::string>{};
         };
-        panels.LendTheNpcWindows(*m_world, m_random, Client::Items::InventoryServices{}, send);
+        Client::Tests::RegisteredPanel<Client::Npc::NpcPanels> npcs(*m_world, m_random,
+                                                                    Client::Items::InventoryServices{}, send);
+        Client::Ui::PanelRegistry panels(*m_world, m_random);
         const Client::Ui::GameUiContext context{
             .world = *m_world, .random = m_random, .input = m_input, .mouseX = x, .mouseY = y, .sendNpcWindow = send};
-        return Client::Warehouse::StepTheKeypad(context, panels.Registry());
+        return Client::Warehouse::StepTheKeypad(context, panels);
     }
 
     // The click on key `key` (0 to 12), inside what 0x5e7b50 hits.

@@ -36,7 +36,6 @@
 #include "Chat/GameMessages.h"
 #include "Hud/GameMoveWindow.h"
 #include "Movement/GameMovementState.h"
-#include "Ui/GamePanels.h"
 #include "Guild/GuildPanels.h"
 #include "Party/GamePartyWindow.h"
 #include "Social/GameSocialSteps.h"
@@ -69,6 +68,7 @@
 #include "Ui/GameDialogs.h"
 #include "Ui/GameKeys.h"
 #include "Ui/GameUiState.h"
+#include "Ui/KitMetrics.h"
 #include "Ui/OldWindowRuntime.h"
 #include "Ui/MessageArea.h"
 #include "Ui/NameChecks.h"
@@ -136,30 +136,6 @@ constexpr std::int32_t PetButtonTop = 0x18b;
 constexpr std::int32_t PetButtonBottom = 0x1a3;
 // 0x42474c: 0x723911 at 2, the pet window.
 constexpr std::uint8_t PetWindowOpen = 2;
-
-// The guild packets the UI sends (CL9 milestone 8) go through the scene's requests; without them, nothing.
-Guild::GuildSender GuildSenderOf(Ui::IGameUiRequests* requests)
-{
-    if (requests == nullptr)
-        return {};
-    return [requests](Protocol::Outgoing packet) { requests->SendGuildPacket(std::move(packet)); };
-}
-
-// The dialogs step and the windows step have different registries; both need the full closes.
-void LendTheUiPanelCloses(Ui::GamePanels& panels, const Ui::GameUiContext& context)
-{
-    CastleSiege::CastleSender send;
-    if (context.requests != nullptr)
-        send = [requests = context.requests](Protocol::Outgoing packet)
-        { requests->SendGamePacket(std::move(packet)); };
-    CastleSiege::LendTheCastlePanelServices(
-        panels, context.world, context.random, send, context.worldEntry,
-        {.measure = context.measure, .texts = context.texts, .screen = context.screen, .now = context.systemTime});
-    panels.LendTheNpcWindows(context.world, context.random,
-                             context.inventory != nullptr ? *context.inventory : Items::InventoryServices{},
-                             context.sendNpcWindow);
-    panels.LendTheGuild(context.world, GuildSenderOf(context.requests));
-}
 
 // 0x42475f..0x424990: the pet window and its buttons (0x6b8a08, 0x6b8a04, 0x6b87bc, 0x6b8874, 0x6b8a00, 0x6b89f8,
 // 0x6b89fc, 0x6b86d0, 0x6b8800, 0x6b8804 and 0x6b89f4).
@@ -351,36 +327,6 @@ Core::Expected<void, std::string> Toggle(Ui::PanelRegistry& panels, Ui::PanelId 
     return {};
 }
 
-// The two keys the old windows read down with GetAsyncKeyState (the lists' arrows, 0x47b0f0).
-constexpr std::array<GameKey, 2> OldWindowDownKeys{UpKey, DownKey};
-
-// 0x650387 and 0x6503a4: 0x553520 of PgUp and PgDn, which the guild members list reads.
-std::function<bool(std::uint8_t)> PageKeyEdges(Ui::GameUiState& ui, const Input::InputState& input)
-{
-    return [ui = &ui, input = &input](std::uint8_t virtualKey)
-    {
-        if (virtualKey == PageUpKey.virtualKey)
-            return KeyEdge(*ui, *input, PageUpKey);
-        if (virtualKey == PageDownKey.virtualKey)
-            return KeyEdge(*ui, *input, PageDownKey);
-        return false;
-    };
-}
-
-// GetAsyncKeyState of an old list's arrows (0x47b0f0).
-std::function<bool(std::uint8_t)> ArrowKeysDown(const Input::InputState& input)
-{
-    return [input = &input](std::uint8_t virtualKey)
-    {
-        for (const GameKey& key : OldWindowDownKeys)
-        {
-            if (key.virtualKey == virtualKey)
-                return input->IsDown(key.key);
-        }
-        return false;
-    };
-}
-
 // What the old windows read from the game in the UI step (CL9 milestone 9): 0x490490's view (the mouse, the keys, the
 // open chat, Text.bmd, the DC measure, the wire and the whisper EDIT) and 0x491080, which uses it too (panel 1 and
 // 0x4906a0). It lives as long as the step.
@@ -484,7 +430,6 @@ constexpr std::array<char, 3> CtrlQuickSlotLetters{'Q', 'W', 'E'};
 constexpr GameKey CtrlKey{Key::Ctrl, 0x11};
 constexpr std::uint32_t LevelShift = 3;
 constexpr std::uint32_t LevelMask = 0xf;
-constexpr std::int32_t CellSize = 20;
 // 0x5e58f0..0x5e58fe: the personal shops' 8 × 4 grid (0x78ab0b8), from (x + 15, y + 0x6e).
 constexpr std::int32_t ShopGridLeft = 15;
 constexpr std::int32_t ShopGridTop = 0x6e;
@@ -886,8 +831,8 @@ Core::Expected<GridHover, std::string> HoverTheGridItem(const Ui::GameUiContext&
     ui.hoveredItem = Ui::HoveredItem{.place = grid.place, .index = index};
     runtime.hoveredItemCopy = hovered;
     ui.field78abb2c = cell + FirstGridSlot;
-    ui.skillTooltipX = left + footprint.Value().width * CellSize / 2 + column * CellSize;
-    ui.skillTooltipY = top + row * CellSize;
+    ui.skillTooltipX = left + footprint.Value().width * Ui::ItemCellPixels / 2 + column * Ui::ItemCellPixels;
+    ui.skillTooltipY = top + row * Ui::ItemCellPixels;
     // 0x5c42fd..0x5c4308 → 0x5c4b2b: the trade's other grid, 0x5aed40 with 3 and the cell, and the next cell.
     if (otherTrade)
     {
@@ -1011,13 +956,14 @@ Core::Expected<void, std::string> StepTheGrid(const Ui::GameUiContext& context, 
     runtime.ui.shopGridHovered = 0;
     for (std::int32_t row = 0; row < grid.rows; ++row)
     {
-        const std::int32_t cellTop = top + row * CellSize;
+        const std::int32_t cellTop = top + row * Ui::ItemCellPixels;
         for (std::int32_t column = 0; column < Kernel::NpcGridColumns; ++column)
         {
-            const std::int32_t cellLeft = left + column * CellSize;
+            const std::int32_t cellLeft = left + column * Ui::ItemCellPixels;
             const auto index = static_cast<std::size_t>(row * Kernel::NpcGridColumns + column);
-            if (context.mouseX < cellLeft || context.mouseX >= cellLeft + CellSize || context.mouseY < cellTop ||
-                context.mouseY >= cellTop + CellSize || grid.cells[index].id == Kernel::EmptyOwnItemId)
+            if (context.mouseX < cellLeft || context.mouseX >= cellLeft + Ui::ItemCellPixels ||
+                context.mouseY < cellTop || context.mouseY >= cellTop + Ui::ItemCellPixels ||
+                grid.cells[index].id == Kernel::EmptyOwnItemId)
                 continue;
             const auto hovered = HoverTheGridItem(context, panels, grid, index, left, top);
             if (!hovered.HasValue())
@@ -1042,13 +988,13 @@ Core::Expected<void, std::string> StepTheInventoryGrid(const Ui::GameUiContext& 
     const std::int32_t top = runtime.hud.inventoryY + 200;
     for (std::size_t row = 0; row < Kernel::InventoryColumns; ++row)
     {
-        const std::int32_t cellTop = top + static_cast<std::int32_t>(row) * CellSize;
+        const std::int32_t cellTop = top + static_cast<std::int32_t>(row) * Ui::ItemCellPixels;
         for (std::size_t column = 0; column < Kernel::InventoryColumns; ++column)
         {
-            const std::int32_t cellLeft = left + static_cast<std::int32_t>(column) * CellSize;
+            const std::int32_t cellLeft = left + static_cast<std::int32_t>(column) * Ui::ItemCellPixels;
             const std::size_t index = row * Kernel::InventoryColumns + column;
-            if (context.mouseX < cellLeft || context.mouseX >= cellLeft + CellSize || context.mouseY < cellTop ||
-                context.mouseY >= cellTop + CellSize ||
+            if (context.mouseX < cellLeft || context.mouseX >= cellLeft + Ui::ItemCellPixels ||
+                context.mouseY < cellTop || context.mouseY >= cellTop + Ui::ItemCellPixels ||
                 context.world.Inventory().cells[index].id == Kernel::EmptyOwnItemId)
                 continue;
             const auto hovered = HoverTheGridItem(
@@ -1282,11 +1228,12 @@ Core::Expected<void, std::string> StepTheTradeGrids(const Ui::GameUiContext& con
         {
             for (std::int32_t column = 0; column < Social::TradeGridColumns; ++column)
             {
-                const std::int32_t cellLeft = left + column * CellSize;
-                const std::int32_t cellTop = top + row * CellSize;
+                const std::int32_t cellLeft = left + column * Ui::ItemCellPixels;
+                const std::int32_t cellTop = top + row * Ui::ItemCellPixels;
                 const auto index = static_cast<std::size_t>(row * Social::TradeGridColumns + column);
-                if (context.mouseX < cellLeft || context.mouseX >= cellLeft + CellSize || context.mouseY < cellTop ||
-                    context.mouseY >= cellTop + CellSize || grid.cells[index].id == Kernel::EmptyOwnItemId)
+                if (context.mouseX < cellLeft || context.mouseX >= cellLeft + Ui::ItemCellPixels ||
+                    context.mouseY < cellTop || context.mouseY >= cellTop + Ui::ItemCellPixels ||
+                    grid.cells[index].id == Kernel::EmptyOwnItemId)
                     continue;
                 const auto hovered = HoverTheGridItem(context, panels, grid, index, left, top);
                 if (!hovered.HasValue())
@@ -1322,11 +1269,12 @@ Core::Expected<void, std::string> StepTheShopGrid(const Ui::GameUiContext& conte
     {
         for (std::int32_t column = 0; column < ShopGridColumns; ++column)
         {
-            const std::int32_t cellLeft = left + column * CellSize;
-            const std::int32_t cellTop = top + row * CellSize;
+            const std::int32_t cellLeft = left + column * Ui::ItemCellPixels;
+            const std::int32_t cellTop = top + row * Ui::ItemCellPixels;
             const auto index = static_cast<std::size_t>(row * ShopGridColumns + column);
-            if (context.mouseX < cellLeft || context.mouseX >= cellLeft + CellSize || context.mouseY < cellTop ||
-                context.mouseY >= cellTop + CellSize || cells[index].id == Kernel::EmptyOwnItemId)
+            if (context.mouseX < cellLeft || context.mouseX >= cellLeft + Ui::ItemCellPixels ||
+                context.mouseY < cellTop || context.mouseY >= cellTop + Ui::ItemCellPixels ||
+                cells[index].id == Kernel::EmptyOwnItemId)
                 continue;
             const auto hovered =
                 HoverTheGridItem(context, panels, HoverGrid{.cells = cells, .place = Ui::HoveredItem::Place::ShopCell},
@@ -1375,7 +1323,7 @@ Core::Expected<void, std::string> StepTheOtherGrids(const Ui::GameUiContext& con
     }
     if ((panels.IsOpen(Ui::ChaosBoxPanel) && grids.chaosMixState != 1) ||
         (panels.IsOpen(Ui::CastleSiegeListPanel) && state.delegated.castleSiegeListMode == SiegeListWithInventory &&
-         CastleSiege::HeroCanCraftAtTheCastle(context.world)))
+         Ui::HeroCanCraftAtTheCastle(context.world)))
     {
         const HoverGrid chaos{.cells = grids.chaosBox,
                               .place = Ui::HoveredItem::Place::ChaosBoxCell,
@@ -1441,7 +1389,7 @@ Core::Expected<void, std::string> StepTheInventoryWindow(const Ui::GameUiContext
         overTheNpcWindow();
     if (panels.IsOpen(Ui::ChaosBoxPanel) ||
         (panels.IsOpen(Ui::CastleSiegeListPanel) && state.delegated.castleSiegeListMode == SiegeListWithInventory &&
-         CastleSiege::HeroCanCraftAtTheCastle(context.world)))
+         Ui::HeroCanCraftAtTheCastle(context.world)))
         overTheNpcWindow();
     // 0x5e4e34..0x5e4e7b: the mouse over the trade window (0xbe × 0x1b1 from 0x78a5a1c and 0x78a5a18).
     if (panels.IsOpen(Ui::TradePanel) &&
@@ -1539,7 +1487,7 @@ Core::Expected<void, std::string> StepTheCursorItem(const Ui::GameUiContext& con
     // 0x5d8d72..0x5d8ddf.
     if (panels.IsOpen(Ui::ChaosBoxPanel) ||
         (panels.IsOpen(Ui::CastleSiegeListPanel) && state.delegated.castleSiegeListMode == SiegeListWithInventory &&
-         CastleSiege::HeroCanCraftAtTheCastle(context.world)))
+         Ui::HeroCanCraftAtTheCastle(context.world)))
     {
         if (auto scanned = ChaosMix::ScanTheChaosBox(context.world, context.random, ServicesOf(context).items);
             !scanned.HasValue())
@@ -1598,7 +1546,7 @@ Core::Expected<void, std::string> StepTheCursorItem(const Ui::GameUiContext& con
     }
     if ((panels.IsOpen(Ui::ChaosBoxPanel) && runtime.npcGrids.chaosMixState != 1) ||
         (panels.IsOpen(Ui::CastleSiegeListPanel) && state.delegated.castleSiegeListMode == SiegeListWithInventory &&
-         CastleSiege::HeroCanCraftAtTheCastle(context.world)))
+         Ui::HeroCanCraftAtTheCastle(context.world)))
     {
         // 0x5debe4: 0x5ca250(x + 0xf, y + 0x6e, 0x7d2d380, 8, 4, 3).
         const auto dropped = Items::DropOnOtherGrid(moves, Items::OtherGridDrop{.mouseX = context.mouseX,
@@ -2270,7 +2218,7 @@ void LendTheGameHooks(Ui::OldWindowStepView& view, const Ui::GameUiContext& cont
 {
     Kernel::WorldState& world = context.world;
     Kernel::WorldRuntime& runtime = world.Runtime();
-    view.keyDown = ArrowKeysDown(context.input);
+    view.keyDown = Ui::ArrowKeysDown(context.input);
     // CL9 milestone 10: the bad words filter of the letters and of the chat with a friend (0x622b40 with 0).
     if (const Chat::GameChatContext* chatContext = context.chat; chatContext != nullptr)
         view.badWord = [filter = chatContext->filter](std::string_view text)
@@ -2312,18 +2260,22 @@ void LendTheGameHooks(Ui::OldWindowStepView& view, const Ui::GameUiContext& cont
         view.portrait = Messenger::LetterPortraitHook(*context.worldEntry);
 }
 
+Core::Expected<void, std::string> OpenTheFriendsWindow(const Ui::GameUiContext& context)
+{
+    return OldWindowSight(context).OpenTheFriendsWindow();
+}
+
 Core::Expected<void, std::string> StepTheGameDialogs(const Ui::GameUiContext& context)
 {
     Kernel::WorldRuntime& runtime = context.world.Runtime();
     Ui::GameUiState& ui = runtime.ui;
     Ui::DialogState& dialogs = runtime.dialogs;
-    Ui::GamePanels panels(context.world, context.random, Ui::GamePanelTables{.texts = context.texts});
     // Esc (0x623f17 → 0x657880) closes the lowest open window: the trade sends the 3D, another's shop the 3F 07 and the
     // quests the 31, through the session.
-    LendTheUiPanelCloses(panels, context);
+    Ui::PanelRegistry panels(context);
     // 0x623e9b..0x623ec2: with the friends one open, Esc belongs to the old windows (0x490490). What was read stays at
     // [EBP−0x7d], which 0x62c50e's No checks.
-    const bool escape = !panels.Registry().IsOpen(Ui::FriendsPanel) && KeyEdge(ui, context.input, EscapeKey);
+    const bool escape = !panels.IsOpen(Ui::FriendsPanel) && KeyEdge(ui, context.input, EscapeKey);
     if (escape)
     {
         // 0x623ec8..0x623ee9: with the camera tour (0x4033d0), Esc cuts it (+0x158 = 1 and 0x403d60) and returns.
@@ -2337,7 +2289,7 @@ Core::Expected<void, std::string> StepTheGameDialogs(const Ui::GameUiContext& co
         {
             if (dialogs.current == 0)
             {
-                auto closed = panels.Registry().PanelKey(0x1b);
+                auto closed = panels.PanelKey(0x1b);
                 if (!closed.HasValue())
                     return Core::Unexpected(std::move(closed).Error());
                 if (!closed.Value())
@@ -2374,41 +2326,7 @@ Core::Expected<void, std::string> StepTheGameUi(const Ui::GameUiContext& context
     if (context.mouseY >= HudTop)
         ui.mouseOnUi = 1;
     const OldWindowSight sight(context);
-    Ui::GamePanels gamePanels(
-        context.world, context.random,
-        Ui::GamePanelTables{.items = context.inventory != nullptr ? context.inventory->items : nullptr,
-                            .itemSetTables = context.itemSetTables,
-                            .texts = context.texts});
-    gamePanels.LendThePartyList(context.world, context.requests);
-    LendTheUiPanelCloses(gamePanels, context);
-    if (context.chat != nullptr && context.chat->send)
-        gamePanels.LendThePetRequests(context.chat->send);
-    gamePanels.LendTheCastleWindowSteps(context);
-    gamePanels.LendThePanelDialogStep(context.world, GuildSenderOf(context.requests), context.mouseX, context.mouseY,
-                                      context.systemTime);
-    gamePanels.LendTheSecondGuildStep(Guild::SecondGuildStepContext{
-        .world = context.world,
-        .mouseX = context.mouseX,
-        .mouseY = context.mouseY,
-        .now = context.systemTime,
-        .screen = context.screen,
-        .measure = context.measure,
-        .texts = context.texts,
-        .filterName = context.chat != nullptr ? context.chat->filterName : std::span<const std::string>{},
-        .filter = context.chat != nullptr ? context.chat->filter : std::span<const std::string>{},
-        .send = GuildSenderOf(context.requests)});
-    gamePanels.LendTheGuildWindowStep(Guild::GuildWindowStepContext{.world = context.world,
-                                                                    .mouseX = context.mouseX,
-                                                                    .mouseY = context.mouseY,
-                                                                    .screen = context.screen,
-                                                                    .send = GuildSenderOf(context.requests),
-                                                                    .keyEdge = PageKeyEdges(runtime.ui, context.input),
-                                                                    .keyDown = ArrowKeysDown(context.input),
-                                                                    .now = context.systemTime,
-                                                                    .measure = context.measure,
-                                                                    .texts = context.texts});
-    gamePanels.LendTheFriends([&sight]() { return sight.OpenTheFriendsWindow(); });
-    Ui::PanelRegistry& panels = gamePanels.Registry();
+    Ui::PanelRegistry panels(context);
     // 0x636e24: 0x5ecdc0, the /move window, with nobody holding the mouse (0x5ecdd1).
     if (panels.IsOpen(Ui::MovePanel) && ui.capture == 0)
     {
@@ -2497,8 +2415,7 @@ Core::Expected<void, std::string> StepTheFunctionKeys(const Ui::GameUiContext& c
         Ui::ChatLogFrame& frame = runtime.hud.chatFrame;
         if (ui.chatModes.placement == 1)
         {
-            Ui::GamePanels gamePanels(context.world, context.random);
-            Ui::PanelRegistry& panels = gamePanels.Registry();
+            Ui::PanelRegistry panels(context.world, context.random);
             const bool left = panels.IsOpen(Ui::InventoryPanel) &&
                               (panels.IsOpen(Ui::CharacterPanel) || panels.IsOpen(Ui::TradePanel) ||
                                panels.IsOpen(Ui::WarehousePanel) || panels.IsOpen(Ui::ChaosBoxPanel) ||
@@ -2638,13 +2555,13 @@ Core::Expected<void, std::string> PickInTheFrame(const FramePickingContext& cont
     }
     const std::array<std::uint8_t, 2> order = CharacterSearchOrder(context);
     // 0x59f48d → 0x5e4140: with the party closed, the list on the right; if it chooses, 0x59e3b0 (0x59f494 → 0x59f52a).
-    Ui::GamePanels panels(context.world, context.random);
+    Ui::PanelRegistry panels(context.world, context.random);
     if (Party::PickFromThePartyList({.world = context.world,
                                      .random = context.random,
                                      .ownRecordDepth = context.ownRecordDepth,
                                      .targets = context.targets,
                                      .mouse = context.mouse},
-                                    panels.Registry()))
+                                    panels))
     {
         Party::FindThePartyInTheViewport(context.world);
         ForgetTheOther(targets);

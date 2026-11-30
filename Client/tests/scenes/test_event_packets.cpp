@@ -1,6 +1,11 @@
 #include "Models/IModelLibrary.h"
 #include "Events/Crywolf/In/CrywolfPackets.h"
 #include "Events/EventPackets.h"
+#include "CastleSiege/CastleWindows.h"
+#include "Events/EventNpcWindows.h"
+#include "Guild/GuildPanels.h"
+#include "Items/InventoryMoves.h"
+#include "Npc/NpcWindows.h"
 
 #include "Core/Expected.h"
 #include "Crt/CrtRandom.h"
@@ -31,7 +36,6 @@
 #include "Kernel/CameraTour.h"
 #include "Events/EventsState.h"
 #include "Events/EventMapObject.h"
-#include "Ui/GamePanels.h"
 #include "Kernel/NpcGrids.h"
 #include "ChaosMix/ChaosMixState.h"
 #include "Kernel/OwnCharacterRecord.h"
@@ -48,6 +52,7 @@
 #include "Audio/SoundId.h"
 #include "support/Bytes.h"
 #include "support/FileBytes.h"
+#include "support/RegisteredPanel.h"
 #include "support/SameBytes.h"
 #include "support/TableFiles.h"
 
@@ -341,8 +346,8 @@ protected:
     {
         auto other = std::make_unique<WorldState>();
         CrtRandom expected = random;
-        Client::Ui::GamePanels panels(*other, expected);
-        EXPECT_TRUE(panels.Registry().CloseAll().HasValue());
+        Client::Ui::PanelRegistry panels(*other, expected);
+        EXPECT_TRUE(panels.CloseAll().HasValue());
         return expected.State();
     }
 
@@ -402,6 +407,9 @@ TEST_F(EventPacketsTest, ClosingForAnEventKeepsTheSeniorBusyWarningAsALocalConti
     texts = Client::Tests::MakeTextTable({{1641, "la caja sigue ocupada"}});
     Runtime().panels.delegated.castleSiegeList = 1;
     Runtime().npcGrids.chaosBox[0].id = 1;
+    const Client::Tests::RegisteredPanel<Client::CastleSiege::CastlePanels> castlePanels(
+        world, random, [this](Client::Protocol::Outgoing packet) { worldPackets.push_back(std::move(packet)); },
+        &Client::Guild::AnswerThePanelDialog, &letters, &texts, nullptr);
 
     auto result = Apply(Events::BloodCastleEntryResult{0});
 
@@ -613,13 +621,16 @@ TEST_F(EventPacketsTest, TheDevilSquareEntryClosesTheOpenWindow)
 {
     Runtime().panels.eventNpc = 1;
     Runtime().panels.inventory = 1;
-    const std::string cut = Cut(Events::DevilSquareEntryResult{3});
-    EXPECT_NE(cut.find("0x657ab0(0x1000)"), std::string::npos) << cut;
+    {
+        Client::Tests::RegisteredPanel<Client::Events::EventNpcPanels> unwired(world, nullptr);
+        const std::string cut = Cut(Events::DevilSquareEntryResult{3});
+        EXPECT_NE(cut.find("0x657ab0(0x1000)"), std::string::npos) << cut;
+    }
 
     int sent = 0;
-    auto context = Context();
-    context.sendWindowClose = [&sent]() { ++sent; };
-    const auto applied = Client::Events::ApplyEventPacket(Events::DevilSquareEntryResult{3}, context);
+    Client::Tests::RegisteredPanel<Client::Events::EventNpcPanels> eventNpcs(
+        world, [&sent](Client::Protocol::Outgoing /*packet*/) { ++sent; });
+    const auto applied = Client::Events::ApplyEventPacket(Events::DevilSquareEntryResult{3}, Context());
     ASSERT_TRUE(applied.HasValue()) << applied.Error();
     EXPECT_EQ(sent, 1);
     EXPECT_EQ(Runtime().panels.eventNpc, 0);
@@ -646,23 +657,27 @@ TEST_F(EventPacketsTest, TheBloodCastleEntryClosesAnOpenNpcWindow)
         SCOPED_TRACE(std::to_integer<int>(window.closeCode));
         Runtime().panels.*window.open = 1;
         Runtime().panels.inventory = 1;
-        const std::string cut = Cut(Events::BloodCastleEntryResult{0});
-        EXPECT_NE(cut.find("sin la sesión"), std::string::npos) << cut;
+        {
+            Client::Tests::RegisteredPanel<Client::Npc::NpcPanels> unwired(world, random,
+                                                                           Client::Items::InventoryServices{}, nullptr);
+            const std::string cut = Cut(Events::BloodCastleEntryResult{0});
+            EXPECT_NE(cut.find("sin la sesión"), std::string::npos) << cut;
+        }
 
         Runtime().panels.*window.open = 1;
         Runtime().panels.inventory = 1;
         Runtime().npcGrids.grid[5].id = 0x0c01;
         Runtime().npcGrids.grid[5].occupied = 1;
         std::vector<std::vector<std::byte>> sent;
-        auto context = Context();
-        context.sendNpcWindow =
+        Client::Tests::RegisteredPanel<Client::Npc::NpcPanels> npcs(
+            world, random, Client::Items::InventoryServices{},
             [&sent](Client::Protocol::Outgoing outgoing) -> Client::Core::Expected<void, std::string>
-        {
-            EXPECT_EQ(outgoing.delivery, Client::Network::Delivery::Clear);
-            sent.emplace_back(outgoing.packet.Bytes().begin(), outgoing.packet.Bytes().end());
-            return {};
-        };
-        const auto applied = Client::Events::ApplyEventPacket(Events::BloodCastleEntryResult{0}, context);
+            {
+                EXPECT_EQ(outgoing.delivery, Client::Network::Delivery::Clear);
+                sent.emplace_back(outgoing.packet.Bytes().begin(), outgoing.packet.Bytes().end());
+                return {};
+            });
+        const auto applied = Client::Events::ApplyEventPacket(Events::BloodCastleEntryResult{0}, Context());
         ASSERT_TRUE(applied.HasValue()) << applied.Error();
         ASSERT_EQ(sent.size(), 1u);
         EXPECT_EQ(sent[0], (std::vector<std::byte>{std::byte{0xc1}, std::byte{0x03}, window.closeCode}));

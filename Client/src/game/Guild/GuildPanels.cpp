@@ -10,6 +10,10 @@
 #include "Ui/OldWindowRuntime.h"
 #include "Guild/GuildState.h"
 #include "Guild/GuildWindow.h"
+#include "Guild/SecondGuildWindow.h"
+#include "Chat/GameChat.h"
+#include "Ui/GameKeys.h"
+#include "Ui/GameUiContext.h"
 #include "Kernel/WorldRuntime.h"
 #include "Kernel/WorldState.h"
 #include "Ui/ChatInput.h"
@@ -23,6 +27,7 @@
 
 #include <cstddef>
 #include <cstdint>
+#include <span>
 #include <string>
 #include <utility>
 
@@ -206,31 +211,72 @@ Core::Expected<void, std::string> CloseTheSecondGuildWindow(Kernel::WorldState& 
     return Send(send, Protocol::Guild::WriteMasterAnswer(ClosedMasterAnswer), "0x6570b0");
 }
 
-void LendTheGuildTo(Ui::PanelContext& context, Kernel::WorldState& world, const GuildSender& send)
+GuildPanels::GuildPanels(Kernel::WorldState& world, GuildSender send) : m_world(world), m_send(std::move(send)) {}
+
+Core::Expected<void, std::string> GuildPanels::Opened(Ui::PanelId id, std::uint32_t /*auxiliary*/,
+                                                      const Ui::GameUiContext* /*frame*/)
 {
-    if (!send)
-        return;
-    context.guildOpened = [send]() { send(Protocol::Guild::WriteMemberListRequest()); };
-    context.guildClosed = [&world, send]() { return CloseTheGuildWindow(world, send); };
-    context.secondGuildClosed = [&world, send]() { return CloseTheSecondGuildWindow(world, send); };
-    context.panelDialogAnswer = AnswerOf(world, send);
+    // 0x657090 only turns guild window 2 on, which the registry does.
+    if (id != Ui::GuildPanel)
+        return {};
+    return Send(m_send, Protocol::Guild::WriteMemberListRequest(), "0x6599a0(0x10)");
 }
 
-void LendThePanelDialogStepTo(Ui::PanelContext& context, Kernel::WorldState& world, const GuildSender& send,
-                              std::int32_t mouseX, std::int32_t mouseY, std::uint32_t now)
+Core::Expected<bool, std::string> GuildPanels::Closing(Ui::PanelId id, bool /*aux*/)
 {
-    context.panelDialogStep = [&world, &context, send, mouseX, mouseY, now]() -> Core::Expected<void, std::string>
-    {
-        Kernel::WorldRuntime& runtime = world.Runtime();
-        const Ui::OldWindowGlobals globals = Ui::OldWindowGlobalsOf(runtime);
-        Ui::PanelDialogState& dialog = runtime.panels.delegated.panelDialog;
-        if (auto stepped = Ui::StepThePanelDialog(dialog, globals, mouseX, mouseY, now, context.panelDialogAnswer);
-            !stepped.HasValue())
-            return stepped;
-        // 0x660623: open and with +8, its own step after the mouse over the box (StepThePanelDialog did nothing more).
-        if (Ui::PanelDialogHandle(dialog) == 0 || dialog.hooks != Ui::PanelDialogHooks::GuildPositions)
-            return {};
-        return StepTheGuildPositions(world, send, mouseX, mouseY, context.panelDialogAnswer);
-    };
+    auto closed =
+        id == Ui::GuildPanel ? CloseTheGuildWindow(m_world, m_send) : CloseTheSecondGuildWindow(m_world, m_send);
+    if (!closed.HasValue())
+        return Core::Unexpected(std::move(closed).Error());
+    return true;
+}
+
+Core::Expected<void, std::string> GuildPanels::Step(Ui::PanelId id, const Ui::GameUiContext& frame)
+{
+    if (id == Ui::GuildPanel)
+        return StepTheGuildWindow(GuildWindowStepContext{.world = m_world,
+                                                         .mouseX = frame.mouseX,
+                                                         .mouseY = frame.mouseY,
+                                                         .screen = frame.screen,
+                                                         .send = m_send,
+                                                         .keyEdge = Ui::PageKeyEdges(m_world.Runtime().ui, frame.input),
+                                                         .keyDown = Ui::ArrowKeysDown(frame.input),
+                                                         .now = frame.systemTime,
+                                                         .measure = frame.measure,
+                                                         .texts = frame.texts});
+    return StepTheSecondGuildWindow(SecondGuildStepContext{
+        .world = m_world,
+        .mouseX = frame.mouseX,
+        .mouseY = frame.mouseY,
+        .now = frame.systemTime,
+        .screen = frame.screen,
+        .measure = frame.measure,
+        .texts = frame.texts,
+        .filterName = frame.chat != nullptr ? frame.chat->filterName : std::span<const std::string>{},
+        .filter = frame.chat != nullptr ? frame.chat->filter : std::span<const std::string>{},
+        .send = m_send});
+}
+
+Core::Expected<bool, std::string> GuildPanels::Answer(Ui::PanelDialogOwner owner, std::uint32_t reason)
+{
+    if (!m_send)
+        return Core::Unexpected(std::string("0x6603c0: el diálogo de los paneles responde sin el cable"));
+    return AnswerThePanelDialog(m_world, m_send, owner, reason);
+}
+
+Core::Expected<void, std::string> GuildPanels::StepTheDialog(const Ui::GameUiContext& frame)
+{
+    Kernel::WorldRuntime& runtime = m_world.Runtime();
+    const Ui::OldWindowGlobals globals = Ui::OldWindowGlobalsOf(runtime);
+    Ui::PanelDialogState& dialog = runtime.panels.delegated.panelDialog;
+    const Ui::PanelDialogAnswer answer = [this](Ui::PanelDialogOwner owner, std::uint32_t reason)
+    { return Answer(owner, reason); };
+    if (auto stepped = Ui::StepThePanelDialog(dialog, globals, frame.mouseX, frame.mouseY, frame.systemTime, answer);
+        !stepped.HasValue())
+        return stepped;
+    // 0x660623: open and with +8, its own step after the mouse over the box (StepThePanelDialog did nothing more).
+    if (Ui::PanelDialogHandle(dialog) == 0 || dialog.hooks != Ui::PanelDialogHooks::GuildPositions)
+        return {};
+    return StepTheGuildPositions(m_world, m_send, frame.mouseX, frame.mouseY, answer);
 }
 } // namespace Client::Guild

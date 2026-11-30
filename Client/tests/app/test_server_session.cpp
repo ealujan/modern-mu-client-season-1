@@ -5,6 +5,7 @@
 #include "Kernel/FaithfulPacer.h"
 #include "App/GameLoop.h"
 #include "Kernel/PacingMode.h"
+#include "Session/GamePanelSet.h"
 #include "Session/ServerAddress.h"
 #include "Session/SessionState.h"
 #include "Platform/WindowState.h"
@@ -4554,6 +4555,7 @@ TEST(ServerSessionTest, TheQuestPacketsAreReadByTheirRows)
     world->world.Runtime().dialogTable.assign(Client::Tables::DialogCount, {});
     const auto texts = Client::Tests::MakeTextTable({{609, "Cerrar"}});
     world->resources.texts = &texts;
+    const Client::Session::GamePanelSet panels(world->resources, Client::Session::WiresOf(tested.session));
     tested.socket.reads = {Join({Bytes({0xc1, 5, 0x9f, 1, 0x22}), Bytes({0xc1, 4, 0xa0, 3}),
                                  Bytes({0xc1, 5, 0xa1, 2, 0x10}), Bytes({0xc1, 6, 0xa2, 2, 0, 0x20}),
                                  Bytes({0xc1, 7, 0xa3, 0x80, 0x21, 0xc8, 5}), Bytes({0xc1, 4, 0xa1, 2})})};

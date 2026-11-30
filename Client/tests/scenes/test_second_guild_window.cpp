@@ -15,7 +15,6 @@
 #include "Kernel/ActorState.h"
 #include "Chat/GameChat.h"
 #include "Ui/GameHudContext.h"
-#include "Ui/GamePanels.h"
 #include "Guild/GuildMarks.h"
 #include "Guild/GuildPanels.h"
 #include "Guild/GuildReceive.h"
@@ -33,6 +32,7 @@
 
 #include "support/FakeTextureStore.h"
 #include "support/RecordingTextDrawer.h"
+#include "support/RegisteredPanel.h"
 #include "support/SceneDataFiles.h"
 #include "Ui/GameUiState.h"
 #include "Chat/ChatRuntime.h"
@@ -209,9 +209,9 @@ protected:
     // What the 54 does (0x4e4279): opens panel 0x40000.
     void OpenIt()
     {
-        Client::Ui::GamePanels panels(*m_world, m_random);
-        panels.LendTheGuild(*m_world, Sender());
-        auto opened = panels.Registry().Open(Client::Ui::SecondGuildPanel);
+        Client::Tests::RegisteredPanel<Client::Guild::GuildPanels> guild(*m_world, Sender());
+        Client::Ui::PanelRegistry panels(*m_world, m_random);
+        auto opened = panels.Open(Client::Ui::SecondGuildPanel);
         ASSERT_TRUE(opened.HasValue()) << opened.Error();
         ASSERT_TRUE(opened.Value());
     }

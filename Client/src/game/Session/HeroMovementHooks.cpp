@@ -5,7 +5,6 @@
 #include "Events/EventChipWindow.h"
 #include "Combat/Attackable.h"
 #include "Hero/HeroAttack.h"
-#include "Ui/GamePanels.h"
 #include "Ui/OldWindowRuntime.h"
 #include "Items/InventoryMoves.h"
 #include "Kernel/ActorState.h"
@@ -59,27 +58,23 @@ Ui::OldWindowGlobals HeroMovementHooks::OldWindowGlobalsOf(Kernel::WorldRuntime&
 
 std::int32_t HeroMovementHooks::WorldWidth(const Movement::HeroMovementContext& context) const
 {
-    Ui::GamePanels panels(context.world, context.random);
-    return panels.Registry().WorldWidth();
+    Ui::PanelRegistry panels(context.world, context.random);
+    return panels.WorldWidth();
 }
 
 bool HeroMovementHooks::IsPanelOpen(const Movement::HeroMovementContext& context, Ui::PanelId panel) const
 {
-    Ui::GamePanels panels(context.world, context.random);
-    return panels.Registry().IsOpen(panel);
+    Ui::PanelRegistry panels(context.world, context.random);
+    return panels.IsOpen(panel);
 }
 
 Core::Expected<void, std::string> HeroMovementHooks::ClosePanel(const Movement::HeroMovementContext& context,
                                                                 Ui::PanelId panel) const
 {
-    Ui::GamePanels panels(context.world, context.random);
-    panels.LendTheSession(context.world, context.random, context.sendGamePacket, context.sendWindowClose);
     // 0x56b3d2, 0x56b41e and 0x56b48a: the warehouse, the chaos box and the NPC shop close through 0x657ab0, which
-    // empties their grids and sends their packet (Ui::PanelContext::npcWindowClosing).
-    panels.LendTheNpcWindows(context.world, context.random,
-                             context.inventory != nullptr ? *context.inventory : Items::InventoryServices{},
-                             context.sendNpcWindow);
-    if (auto closed = panels.Registry().Close(panel); !closed.HasValue())
+    // empties their grids and sends their packet.
+    Ui::PanelRegistry panels(context.world, context.random);
+    if (auto closed = panels.Close(panel); !closed.HasValue())
         return Core::Unexpected(std::move(closed).Error());
     return {};
 }

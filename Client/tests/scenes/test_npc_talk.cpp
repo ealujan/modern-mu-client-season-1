@@ -14,6 +14,7 @@
 #include "Pathfinding/Path.h"
 #include "Pathfinding/PathCell.h"
 #include "Protocol/Movement/Movement.h"
+#include "Protocol/Outgoing.h"
 #include "Models/Skeleton.h"
 #include "Render/Text/FontSet.h"
 #include "Render/Text/IGlyphRasterizer.h"
@@ -31,9 +32,11 @@
 #include "Terrain/WorldTerrain.h"
 
 #include "support/GoldenDir.h"
+#include "support/RegisteredPanel.h"
 #include "support/SceneDataFiles.h"
 #include "Chat/ChatRuntime.h"
 #include "Quests/QuestState.h"
+#include "Quests/Quests.h"
 
 #include <algorithm>
 #include <array>
@@ -153,7 +156,6 @@ public:
         context.sendTalk = [this](std::int16_t key)
         { events.push_back(std::format("30 {:04x}", static_cast<std::uint16_t>(key))); };
         context.requestQuestList = [this]() { events.push_back("A0"); };
-        context.sendWindowClose = [this]() { events.push_back("31"); };
         context.texts = &texts;
         context.measure = &letters;
         return context;
@@ -200,6 +202,8 @@ public:
     Client::Tables::TextTable texts =
         Client::Tests::MakeTextTable({{LevelText, "hace falta el nivel %d"}, {FlagText, "no con eso puesto"}});
     std::vector<std::string> events;
+    Client::Tests::RegisteredPanel<Client::Quests::QuestPanels> quests{
+        world, random, &texts, [this](Client::Protocol::Outgoing /*packet*/) { events.emplace_back("31"); }};
 };
 
 // What 0x4f2250 draws when stopping the fixture's hero, from `start`, on a twin.

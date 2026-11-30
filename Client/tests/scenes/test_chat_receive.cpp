@@ -1,6 +1,11 @@
 #include "Chat/ChatReceive.h"
 #include "Guild/GuildReceive.h"
 
+#include "CastleSiege/CastleWindows.h"
+#include "Core/Expected.h"
+#include "Guild/GuildPanels.h"
+#include "Items/InventoryMoves.h"
+#include "Npc/NpcWindows.h"
 #include "Core/PixelSize.h"
 #include "Crt/CrtRandom.h"
 #include "Tables/TextTable.h"
@@ -27,6 +32,7 @@
 #include "Protocol/Outgoing.h"
 #include "Ui/PanelRegistry.h"
 #include "support/RecordingSink.h"
+#include "support/RegisteredPanel.h"
 #include "support/Bytes.h"
 #include "support/SameBytes.h"
 #include "Ui/ChatInput.h"
@@ -49,6 +55,7 @@
 #include <array>
 #include <cstddef>
 #include <cstdint>
+#include <functional>
 #include <memory>
 #include <iterator>
 #include <map>
@@ -76,6 +83,7 @@ using Client::Protocol::Player::OptionData;
 using Client::Render::Text::FontKind;
 using Client::Render::Text::ITextMeasure;
 using Client::Render::Text::TextExtent;
+using RegisteredCastle = std::unique_ptr<Client::Tests::RegisteredPanel<Client::CastleSiege::CastlePanels>>;
 
 class LetterMeasure final : public ITextMeasure
 {
@@ -147,6 +155,13 @@ protected:
         CrtRandom expected(Seed);
         expected.Discard(count);
         return expected.State();
+    }
+
+    // The session's castle panels, whose closes send through `send`.
+    [[nodiscard]] RegisteredCastle CastlePanels(std::function<void(Client::Protocol::Outgoing)> send)
+    {
+        return std::make_unique<Client::Tests::RegisteredPanel<Client::CastleSiege::CastlePanels>>(
+            *m_world, m_random, std::move(send), &Client::Guild::AnswerThePanelDialog, &m_letters, nullptr, nullptr);
     }
 
     std::unique_ptr<WorldState> m_world;
@@ -352,24 +367,25 @@ TEST_F(ChatReceiveTest, TheGuildMasterUsesTheSharedCastleAndBattleClosers)
         Runtime().castleSiege.siegeBattleUi.gateKey = 0x1234;
         Runtime().castleSiege.senior.closeWith87 = false;
         std::vector<Client::Protocol::Outgoing> sent;
-        auto context = Context();
-        context.guildSend = [&](Client::Protocol::Outgoing packet)
-        {
-            // Senior lowers the flag before the 31; Hunt and the weapons after; the gate also clears its key before.
-            EXPECT_EQ(delegated.castleSiegeList, 0);
-            EXPECT_EQ(delegated.secondCastleSiege, kind == 1 ? 1 : 0);
-            EXPECT_EQ(delegated.siegeWeapon, kind == 2 ? 1 : kind == 3 ? 2 : 0);
-            EXPECT_EQ(delegated.siegeGate, 0);
-            if (kind == 4)
+        const RegisteredCastle castle = CastlePanels(
+            [&](Client::Protocol::Outgoing packet)
             {
-                EXPECT_EQ(Runtime().castleSiege.siegeBattleUi.gateKey, 0);
-            }
-            sent.push_back(std::move(packet));
-        };
+                // Senior lowers the flag before the 31; Hunt and the weapons after; the gate also clears its key
+                // before.
+                EXPECT_EQ(delegated.castleSiegeList, 0);
+                EXPECT_EQ(delegated.secondCastleSiege, kind == 1 ? 1 : 0);
+                EXPECT_EQ(delegated.siegeWeapon, kind == 2 ? 1 : kind == 3 ? 2 : 0);
+                EXPECT_EQ(delegated.siegeGate, 0);
+                if (kind == 4)
+                {
+                    EXPECT_EQ(Runtime().castleSiege.siegeBattleUi.gateKey, 0);
+                }
+                sent.push_back(std::move(packet));
+            });
         auto expected = m_random;
         expected.Discard(4); // The same protected accesses as opening the guild without another window.
 
-        auto result = Client::Chat::ApplyKeyChat(KeyChat{.key = 0x0042, .text = "hola"}, context);
+        auto result = Client::Chat::ApplyKeyChat(KeyChat{.key = 0x0042, .text = "hola"}, Context());
 
         ASSERT_TRUE(result.HasValue()) << result.Error();
         ASSERT_EQ(sent.size(), 1u);
@@ -394,11 +410,11 @@ TEST_F(ChatReceiveTest, TheGuildMasterUsesTheSharedCastleAndBattleClosers)
     ghost.id = 7;
     ghost.occupied = 0;
     std::vector<Client::Protocol::Outgoing> sent;
-    auto context = Context();
-    context.guildSend = [&](Client::Protocol::Outgoing packet) { sent.push_back(std::move(packet)); };
+    const RegisteredCastle castle =
+        CastlePanels([&](Client::Protocol::Outgoing packet) { sent.push_back(std::move(packet)); });
     auto expected = m_random;
     expected.Discard(2); // CanOpen consulta tienda/comercio antes de rechazar; no entra a CloseByMask.
-    const auto result = Client::Chat::ApplyKeyChat(KeyChat{.key = 0x0042, .text = "hola"}, context);
+    const auto result = Client::Chat::ApplyKeyChat(KeyChat{.key = 0x0042, .text = "hola"}, Context());
     ASSERT_TRUE(result.HasValue()) << result.Error();
     EXPECT_TRUE(sent.empty());
     EXPECT_EQ(delegated.castleSiegeList, 1);
@@ -438,9 +454,17 @@ TEST_F(ChatReceiveTest, TheGuildMasterKeepsTheWarehouseWhenTheNativeGuardRefuses
     Runtime().npcGrids.grid[0].id = 3;
     Runtime().npcGrids.grid[0].occupied = 1;
     std::vector<Client::Protocol::Outgoing> sent;
+    const RegisteredCastle castle =
+        CastlePanels([&](Client::Protocol::Outgoing packet) { sent.push_back(std::move(packet)); });
+    const Client::Tests::RegisteredPanel<Client::Npc::NpcPanels> npcs(
+        *m_world, m_random, Client::Items::InventoryServicesOf(resources),
+        [&](Client::Protocol::Outgoing packet)
+        {
+            sent.push_back(std::move(packet));
+            return Client::Core::Expected<void, std::string>{};
+        });
     auto context = Context();
     context.worldEntry = &resources;
-    context.guildSend = [&](Client::Protocol::Outgoing packet) { sent.push_back(std::move(packet)); };
     auto expected = m_random;
     expected.Discard(2); // Only the protected queries of the NPC shop and the trade.
 

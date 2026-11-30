@@ -43,20 +43,19 @@ Kernel::WorldEntryResources WithTheSession(const Kernel::WorldEntryResources& re
 Chat::ChatReceiveContext ChatContextOf(const Kernel::WorldEntryResources& resources, App::ServerSession& session)
 {
     const Protocol::FrontEnd::CharacterEntry* chosen = session.ChosenCharacter();
-    return Chat::ChatReceiveContext{
-        .world = resources.world,
-        .random = resources.cloth.random,
-        .measure = resources.textMeasure,
-        .screen = resources.screen ? resources.screen() : ScreenWithoutAWindow,
-        .scene = resources.scene ? resources.scene() : std::nullopt,
-        .texts = resources.texts,
-        .chosenSlot = chosen != nullptr ? std::optional<std::uint8_t>(chosen->slot) : std::nullopt,
-        .guildSend = [&session](Protocol::Outgoing packet) { session.SendGuildPacket(std::move(packet)); },
-        .talkToTheGuildMaster = &Guild::TalkToTheGuildMaster,
-        .addTheGuildNotice = &Guild::AddTheNoticeToTheGuildWindow,
-        .requestServerList = [&session] { session.ResendServerListRequest(); },
-        .rooms = &session,
-        .worldEntry = &resources};
+    return Chat::ChatReceiveContext{.world = resources.world,
+                                    .random = resources.cloth.random,
+                                    .measure = resources.textMeasure,
+                                    .screen = resources.screen ? resources.screen() : ScreenWithoutAWindow,
+                                    .scene = resources.scene ? resources.scene() : std::nullopt,
+                                    .texts = resources.texts,
+                                    .chosenSlot =
+                                        chosen != nullptr ? std::optional<std::uint8_t>(chosen->slot) : std::nullopt,
+                                    .talkToTheGuildMaster = &Guild::TalkToTheGuildMaster,
+                                    .addTheGuildNotice = &Guild::AddTheNoticeToTheGuildWindow,
+                                    .requestServerList = [&session] { session.ResendServerListRequest(); },
+                                    .rooms = &session,
+                                    .worldEntry = &resources};
 }
 
 Guild::GuildReceiveContext GuildContextOf(const Kernel::WorldEntryResources& resources, App::ServerSession& session)
@@ -98,8 +97,7 @@ CastleSiege::CastleReceiveContext CastleContextOf(const Kernel::WorldEntryResour
         .faunaModels = Kernel::FaunaModelsOf(resources)};
 }
 
-Events::EventPacketContext EventContextOf(const Kernel::WorldEntryResources& resources, App::ServerSession& session,
-                                          const Items::InventoryServices& inventory)
+Events::EventPacketContext EventContextOf(const Kernel::WorldEntryResources& resources, App::ServerSession& session)
 {
     return Events::EventPacketContext{
         .world = resources.world,
@@ -111,13 +109,9 @@ Events::EventPacketContext EventContextOf(const Kernel::WorldEntryResources& res
         .tickCount = resources.clock != nullptr ? Kernel::TickCountMs(resources.clock->Now()) : 0U,
         .playerSkeleton = resources.models.SkeletonOf(Tables::PlayerSkeletonModelId),
         .models = &resources.models,
-        .sendWindowClose = [&session] { session.SendWindowClose(); },
         // SendChat sends any world packet.
         .send = [&session](Protocol::Outgoing outgoing) { session.SendChat(std::move(outgoing)); },
         .dataRoot = resources.dataRoot,
-        .sendNpcWindow = [&session](Protocol::Outgoing outgoing)
-        { return session.SendNpcWindowPacket(std::move(outgoing)); },
-        .inventory = &inventory,
         .terrain = Kernel::WritableTerrainOf(resources)};
 }
 

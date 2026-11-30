@@ -20,6 +20,7 @@
 #include "Render/Text/IGlyphRasterizer.h"
 #include "Kernel/ActorState.h"
 #include "Kernel/DrawTailState.h"
+#include "Session/GamePanelSet.h"
 #include "Session/IWorldTransitionPublisher.h"
 #include "FrontEnd/LoginModels.h"
 #include "Hud/MapBanner.h"
@@ -685,6 +686,7 @@ TEST(WorldTransitionsTest, TransitionClosersKeepSeniorBusyAsALocalWarningWithout
     runtime.panels.delegated.castleSiegeList = 1;
     runtime.npcGrids.chaosBox[0].id = 1;
     runtime.npcGrids.chaosBox[0].occupied = 0; // 661b90 mira type, no occupied.
+    const Client::Session::GamePanelSet panels(resources, {});
 
     auto result = Client::Scenes::CloseTransitionWindows(resources);
 
@@ -705,12 +707,13 @@ TEST(WorldTransitionsTest, TransitionClosersPreserveTheNpcTransportsFailureBefor
     runtime.npcGrids.grid[0].id = 1;
     int npcPackets = 0;
     int genericPackets = 0;
-    resources.sendGamePacket = [&](Client::Protocol::Outgoing) { ++genericPackets; };
-    resources.sendNpcWindowPacket = [&](Client::Protocol::Outgoing) -> Client::Core::Expected<void, std::string>
-    {
-        ++npcPackets;
-        return Client::Core::Unexpected(std::string("falló el transporte del NPC"));
-    };
+    const Client::Session::GamePanelSet panels(
+        resources, {.send = [&](Client::Protocol::Outgoing) { ++genericPackets; },
+                    .sendNpcWindow = [&](Client::Protocol::Outgoing) -> Client::Core::Expected<void, std::string>
+                    {
+                        ++npcPackets;
+                        return Client::Core::Unexpected(std::string("falló el transporte del NPC"));
+                    }});
 
     auto result = Client::Scenes::CloseTransitionWindows(resources);
 

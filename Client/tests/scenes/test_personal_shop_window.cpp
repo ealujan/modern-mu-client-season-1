@@ -1,6 +1,7 @@
 #include "Network/Xor32Packet.h"
 #include "Kernel/MouseState.h"
 #include "PersonalShop/PersonalShopWindow.h"
+#include "PersonalShop/PersonalShopLists.h"
 
 #include "Core/Expected.h"
 #include "Crt/CrtRandom.h"
@@ -14,7 +15,6 @@
 #include "Protocol/PersonalShop/PersonalShop.h"
 #include "Render/Text/FontSet.h"
 #include "Render/Text/IGlyphRasterizer.h"
-#include "Ui/GamePanels.h"
 #include "Hud/GameUi.h"
 #include "Items/InventoryMoves.h"
 #include "Items/ItemPrice.h"
@@ -29,6 +29,7 @@
 #include "Ui/ChatLog.h"
 #include "Ui/Dialogs.h"
 #include "Ui/GameDialogs.h"
+#include "Ui/GameUiContext.h"
 #include "Ui/GameUiState.h"
 #include "Ui/MessageArea.h"
 #include "Ui/OldControls.h"
@@ -38,6 +39,7 @@
 #include "Audio/SoundId.h"
 
 #include "support/ItemFiles.h"
+#include "support/RegisteredPanel.h"
 #include "support/SceneDataFiles.h"
 #include "Chat/ChatRuntime.h"
 
@@ -164,7 +166,6 @@ public:
     explicit RecordingRequests(std::vector<Sent>& sent) : m_sent(sent) {}
     void SendOptionData(const Client::Protocol::Player::OptionBody& /*body*/) override {}
     void RequestLogout(std::uint8_t /*kind*/) override {}
-    void RequestPartyList() override {}
     void SendGamePacket(Client::Protocol::Outgoing outgoing) override
     {
         m_sent.push_back(PlainOf(outgoing));
@@ -221,6 +222,8 @@ protected:
     void SetUp() override
     {
         shop = std::make_unique<ShopWorld>();
+        shopPanels = std::make_unique<Client::Tests::RegisteredPanel<Client::PersonalShop::PersonalShopPanels>>(
+            shop->world, random, [this](Client::Protocol::Outgoing packet) { sent.push_back(PlainOf(packet)); });
         Client::Kernel::WorldState& world = shop->world;
         Client::FrontEnd::ClearSelectionInventory(world, random);
         Client::Kernel::WorldRuntime& runtime = world.Runtime();
@@ -275,10 +278,8 @@ protected:
     // Open(0x800) or Open(0x20000), like the foot button or the 3F 05.
     void OpenTheShop(Client::Ui::PanelId id)
     {
-        Client::Ui::GamePanels panels(shop->world, random);
-        panels.LendThePersonalShops(shop->world, random,
-                                    [this](Client::Protocol::Outgoing packet) { sent.push_back(PlainOf(packet)); });
-        const auto opened = panels.Registry().Open(id);
+        Client::Ui::PanelRegistry panels(shop->world, random);
+        const auto opened = panels.Open(id);
         ASSERT_TRUE(opened.HasValue()) << opened.Error();
         sent.clear();
     }
@@ -374,6 +375,8 @@ protected:
     RecordingRequests requests{sent};
     Client::Items::InventoryServices services;
     std::vector<std::pair<std::size_t, std::int32_t>> messages;
+    // The session's shop panels, sending to `sent`.
+    std::unique_ptr<Client::Tests::RegisteredPanel<Client::PersonalShop::PersonalShopPanels>> shopPanels;
 };
 
 std::vector<std::uint8_t> OpenShopBytes(std::string_view title)

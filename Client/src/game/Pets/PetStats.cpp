@@ -10,7 +10,6 @@
 #include "Pets/DarkSpirit.h"
 #include "Joints/FaunaJointCreation.h"
 #include "Kernel/DrawTailState.h"
-#include "Ui/GamePanels.h"
 #include "Kernel/OwnCharacterRecord.h"
 #include "Player/OwnDerivedStats.h"
 #include "Items/OwnItemPlacement.h"
@@ -86,8 +85,8 @@ bool WritesTheTable(const Protocol::Pets::PetInfoReply& reply, Kernel::WorldStat
         return false;
     if (reply.slot >= EquipmentSlots)
         return true;
-    Ui::GamePanels panels(world, random);
-    return !panels.Registry().IsOpen(Ui::TrainerPanel);
+    Ui::PanelRegistry panels(world, random);
+    return !panels.IsOpen(Ui::TrainerPanel);
 }
 
 // 0x4e4cbd..0x4e4ce7: with the own record open (0x4e79a0 and 0x40f370), 0x550d10.

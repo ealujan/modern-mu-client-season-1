@@ -78,7 +78,6 @@ struct ChatParts
     const Client::Kernel::WorldState* world = nullptr;
     const Client::Crt::CrtRandom* random = nullptr;
     std::optional<std::uint8_t> chosenSlot;
-    bool sendsToTheGuild = false;
     const Client::Chat::IChatRoomLinks* rooms = nullptr;
     const Client::Kernel::WorldEntryResources* worldEntry = nullptr;
 };
@@ -89,7 +88,6 @@ void HandleWithTheChat(const Walk&, const Client::Chat::ChatReceiveContext& chat
     chatParts = ChatParts{.world = &chat.world,
                           .random = &chat.random,
                           .chosenSlot = chat.chosenSlot,
-                          .sendsToTheGuild = static_cast<bool>(chat.guildSend),
                           .rooms = chat.rooms,
                           .worldEntry = chat.worldEntry};
 }
@@ -228,8 +226,7 @@ TEST_F(RouteTest, AHandlerThatReturnsNothingEndsItsReceptionToo)
     EXPECT_NE(online.session.State(), SessionState::Failed);
 }
 
-// The chat's context is the world's with the session's: its chosen character, its chat rooms and its GameServer for
-// what the guild's window sends.
+// The chat's context is the world's with the session's: its chosen character and its chat rooms.
 TEST_F(RouteTest, AChatHandlerGetsTheChatContextOfTheWorldAndTheSession)
 {
     Client::Session::Route<"se ignora el movimiento de prueba", &Client::Protocol::Movement::ReadWalk,
@@ -239,7 +236,6 @@ TEST_F(RouteTest, AChatHandlerGetsTheChatContextOfTheWorldAndTheSession)
     EXPECT_EQ(chatParts->world, &world->world);
     EXPECT_EQ(chatParts->random, &world->cloth.random);
     EXPECT_FALSE(chatParts->chosenSlot.has_value());
-    EXPECT_TRUE(chatParts->sendsToTheGuild);
     EXPECT_EQ(chatParts->rooms, static_cast<const Client::Chat::IChatRoomLinks*>(&online.session));
     EXPECT_EQ(chatParts->worldEntry, &world->resources);
 }

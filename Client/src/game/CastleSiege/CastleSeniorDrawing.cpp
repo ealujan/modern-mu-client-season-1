@@ -14,6 +14,7 @@
 #include "CastleSiege/CastleSiegeState.h"
 #include "Ui/ChatLogWindow.h"
 #include "Ui/OldWindowDrawParts.h"
+#include "Ui/PanelRegistry.h"
 #include "Crt/SprintfFormat.h"
 #include "Ui/Widget.h"
 #include "Kernel/NpcGrids.h"
@@ -307,7 +308,7 @@ Core::Expected<void, std::string> Craft(Ui::GameHudContext& context, CastleSiege
 {
     Ui::WindowDrawing::SelectFont(context, Render::Text::FontKind::Bold);
     context.hud.textColors = {.text = 0xff947bbbu, .background = 0};
-    if (!HeroCanCraftAtTheCastle(context.world))
+    if (!Ui::HeroCanCraftAtTheCastle(context.world))
         return Text(context, x, Top + 7, 0x7735614);
     for (std::int32_t i = 0; i < 3; ++i)
         if (auto line = Text(context, x, Top + 7 + 12 * i, 0x7736550 + static_cast<std::uint32_t>(i) * 300);

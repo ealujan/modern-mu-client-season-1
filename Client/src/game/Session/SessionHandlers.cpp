@@ -74,8 +74,7 @@ template <auto Apply, typename Packet>
 Core::Expected<void, std::string> ReceiveByEvent(const Packet& packet, App::ServerSession& session,
                                                  const Kernel::WorldEntryResources& resources)
 {
-    const Items::InventoryServices inventory = Items::InventoryServicesOf(resources);
-    auto applied = Apply(packet, EventContextOf(resources, session, inventory));
+    auto applied = Apply(packet, EventContextOf(resources, session));
     if (!applied.HasValue())
         return Core::Unexpected(std::move(applied).Error());
     if (const std::optional<std::string>& discarded = applied.Value().discarded)
@@ -137,8 +136,6 @@ Core::Expected<void, std::string> ReceiveShopItemList(const Protocol::PersonalSh
                                                       App::ServerSession& session,
                                                       const Kernel::WorldEntryResources& resources)
 {
-    return PersonalShop::ApplyShopItemList(list, WithTheSession(resources, session),
-                                           [&session](Protocol::Outgoing outgoing)
-                                           { session.SendGamePacket(std::move(outgoing)); });
+    return PersonalShop::ApplyShopItemList(list, WithTheSession(resources, session));
 }
 } // namespace Client::Session

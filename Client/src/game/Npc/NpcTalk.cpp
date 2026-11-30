@@ -13,7 +13,6 @@
 #include "Events/Crywolf/CrywolfContract.h"
 #include "Chat/GameMessages.h"
 #include "Movement/GameMovement.h"
-#include "Ui/GamePanels.h"
 #include "Kernel/OwnCharacterRecord.h"
 #include "Quests/QuestState.h"
 #include "Kernel/SceneId.h"
@@ -193,11 +192,10 @@ Core::Expected<void, std::string> TalkToTheNpc(Kernel::ActorState& hero, const M
     runtime.panels.repairMode = 0;
     // 0x567672..0x567697: the quest window (panel 8) closes with 0x65cae0(8, 0), which sends the C1 03 31.
     {
-        Ui::GamePanels panels(context.world, context.random);
-        panels.LendTheWindowClose(context.sendWindowClose);
-        if (panels.Registry().IsOpen(Ui::QuestPanel))
+        Ui::PanelRegistry panels(context.world, context.random);
+        if (panels.IsOpen(Ui::QuestPanel))
         {
-            if (auto closed = panels.Registry().Close(Ui::QuestPanel); !closed.HasValue())
+            if (auto closed = panels.Close(Ui::QuestPanel); !closed.HasValue())
                 return Core::Unexpected(std::move(closed).Error());
         }
     }

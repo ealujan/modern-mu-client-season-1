@@ -8,7 +8,7 @@
 #include "CastleSiege/CastleBattleCommands.h"
 #include "CastleSiege/CastleWindows.h"
 #include "CastleSiege/SiegeBattleUi.h"
-#include "Ui/GamePanels.h"
+#include "Ui/PanelRegistry.h"
 #include "Kernel/WorldRuntime.h"
 #include "Kernel/WorldState.h"
 #include "CastleSiege/CastleBattleState.h"

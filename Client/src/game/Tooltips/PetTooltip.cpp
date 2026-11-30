@@ -6,7 +6,6 @@
 #include "Render/ScreenScale.h"
 #include "Render/SpriteBatch.h"
 #include "Ui/GameHudContext.h"
-#include "Ui/GamePanels.h"
 #include "Tooltips/GameTooltips.h"
 #include "Render/Frame/ITextDrawer.h"
 #include "Tooltips/ItemTooltipParts.h"
@@ -246,8 +245,7 @@ Core::Expected<bool, std::string> DrawThePetTooltip(const ItemTooltipContext& co
     std::int32_t next = 0;
     std::int32_t halves = 0;
     TooltipWriter lines(hud.hud.tooltip, hud.texts, next, halves);
-    Ui::GamePanels panels(world, hud.random);
-    Ui::PanelRegistry& registry = panels.Registry();
+    Ui::PanelRegistry registry(world, hud.random);
     if (registry.IsOpen(Ui::NpcShopPanel))
     {
         constexpr std::uint32_t SaleDivisor = 3;

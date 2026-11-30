@@ -16,7 +16,6 @@
 #include "Events/EventsState.h"
 #include "Chat/GameChat.h"
 #include "Ui/GameHudContext.h"
-#include "Ui/GamePanels.h"
 #include "Ui/GameUiContext.h"
 #include "Monsters/NpcNames.h"
 #include "Kernel/OwnInventory.h"
@@ -222,8 +221,8 @@ protected:
                                     .mouseY = y,
                                     .chat = &chat,
                                     .texts = &texts};
-        Client::Ui::GamePanels panels(*world, random);
-        return Client::Events::StepTheEventChipWindow(context, panels.Registry());
+        Client::Ui::PanelRegistry panels(*world, random);
+        return Client::Events::StepTheEventChipWindow(context, panels);
     }
 
     // The rand() state after 0x65cae0(0x4000000, 0) with the current panels.
@@ -234,8 +233,8 @@ protected:
         other->Runtime().cursorItemCount = Runtime().cursorItemCount;
         other->Runtime().npcGrids.chaosBox = Runtime().npcGrids.chaosBox;
         CrtRandom expected = random;
-        Client::Ui::GamePanels panels(*other, expected);
-        EXPECT_TRUE(panels.Registry().Close(Client::Ui::InventoryPanel).HasValue());
+        Client::Ui::PanelRegistry panels(*other, expected);
+        EXPECT_TRUE(panels.Close(Client::Ui::InventoryPanel).HasValue());
         return expected.State();
     }
 

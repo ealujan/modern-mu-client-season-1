@@ -8,6 +8,7 @@
 #include "Ui/PanelRegistry.h"
 
 #include <cstdint>
+#include <functional>
 #include <string>
 
 namespace Client::Tables
@@ -30,7 +31,6 @@ class WorldState;
 
 namespace Client::Ui
 {
-class GamePanels;
 struct GameHudContext;
 struct GameUiContext;
 } // namespace Client::Ui
@@ -40,27 +40,37 @@ struct GameUiContext;
 namespace Client::CastleSiege
 {
 
-struct CastleWindowServices
+// The castle's panels in the session's registry: the registration (0x80000: 0x64ae10 and 0x64b200), Senior and the
+// hunting zone (0x100000 and 0x200000: 0x661310/0x6487c0 and 0x661bc0/0x6487d0, their steps and Senior's lock) and
+// the siege's controls (0x400000, 0x800000 and 0x1000000: 0x44dcf0 and 0x44f770). What they send goes through `send`;
+// without it, whatever sends stops. `answer` answers the dialogs their closes cancel (the guild lends it). Senior's
+// notice measures with `measure` in `screen()` and reads `texts`.
+class GAME_API CastlePanels final : public Ui::IPanel
 {
-    const Render::Text::ITextMeasure* measure = nullptr;
-    const Tables::TextTable* texts = nullptr;
-    Core::PixelSize screen{640, 480};
-    std::uint32_t now = 0;
+public:
+    static constexpr Ui::PanelId Ids = Ui::CastleSiegePanel | Ui::CastleSiegeListPanel | Ui::SecondCastleSiegePanel |
+                                       Ui::SiegeWeaponPanel | Ui::SecondSiegeWeaponPanel | Ui::SiegeGatePanel;
+
+    CastlePanels(Kernel::WorldState& world, Crt::CrtRandom& random, CastleSender send, PanelDialogAnswerer answer,
+                 const Render::Text::ITextMeasure* measure, const Tables::TextTable* texts,
+                 std::function<Core::PixelSize()> screen);
+
+    [[nodiscard]] Core::Expected<void, std::string> Opened(Ui::PanelId id, std::uint32_t auxiliary,
+                                                           const Ui::GameUiContext* frame) override;
+    [[nodiscard]] Core::Expected<bool, std::string> Closing(Ui::PanelId id, bool aux) override;
+    [[nodiscard]] Core::Expected<void, std::string> Refused(Ui::PanelId id) override;
+    [[nodiscard]] Core::Expected<void, std::string> Step(Ui::PanelId id, const Ui::GameUiContext& frame) override;
+
+private:
+    Kernel::WorldState& m_world;
+    Crt::CrtRandom& m_random;
+    CastleSender m_send;
+    PanelDialogAnswerer m_answer;
+    const Render::Text::ITextMeasure* m_measure;
+    const Tables::TextTable* m_texts;
+    std::function<Core::PixelSize()> m_screen;
 };
 
-[[nodiscard]] bool CastleSeniorBusy(const Kernel::WorldState& world);
-[[nodiscard]] bool HeroCanCraftAtTheCastle(const Kernel::WorldState& world);
-void LendTheCastleLifecycleTo(Ui::PanelContext& panels, Kernel::WorldState& world, Crt::CrtRandom& random,
-                              const CastleSender& send, PanelDialogAnswerer answer, CastleWindowServices services = {});
-void LendTheCastleWindowStepsTo(Ui::PanelContext& panels, const Ui::GameUiContext& context, PanelDialogAnswerer answer);
-// The same lending for callers that get no Castle packet and have no log of their own.
-void LendTheCastlePanelServices(Ui::GamePanels& panels, Kernel::WorldState& world, Crt::CrtRandom& random,
-                                const CastleSender& send, const Kernel::WorldEntryResources* entryResources,
-                                CastleWindowServices services = {});
-GAME_API void LendTheCastlePanelServices(Ui::GamePanels& panels, const CastleReceiveContext& context);
-// For the closes of entry, teleport, quests, trade and shops: it also keeps their specific transports.
-void LendTheCastlePanelServices(Ui::GamePanels& panels, const Kernel::WorldEntryResources& resources,
-                                const CastleSender& send = {});
 [[nodiscard]] GAME_API Core::Expected<void, std::string>
 StepTheCastleWindow(const Ui::GameUiContext& context, Ui::PanelId id, PanelDialogAnswerer answer);
 [[nodiscard]] GAME_API Core::Expected<void, std::string> DrawTheCastleWindows(Ui::GameHudContext& context);

@@ -23,6 +23,8 @@
 #include "Kernel/ActorSearch.h"
 #include "Kernel/ActorState.h"
 #include "CastleSiege/CastleBattleReceive.h"
+#include "CastleSiege/CastleWindows.h"
+#include "Guild/GuildPanels.h"
 #include "Assets/FaunaModels.h"
 #include "Kernel/DrawTailState.h"
 #include "Particles/Particles.h"
@@ -55,6 +57,7 @@
 #include "support/Packets.h"
 #include "support/PlayerActors.h"
 #include "support/RecordingSink.h"
+#include "support/RegisteredPanel.h"
 #include "support/SceneDataFiles.h"
 #include "support/ViewportPackets.h"
 #include "CastleSiege/CastleSiegeState.h"
@@ -644,6 +647,9 @@ TEST_F(MonsterViewportTest, TheSiegeSwitchAndBothCatapultsCanBePickedForTalkAndO
         const auto reply = Client::Protocol::CastleSiege::ReadCastleBattlePacket(Client::Tests::PacketOf(wire));
         ASSERT_TRUE(reply.HasValue());
         std::size_t extraSends = 0;
+        const Client::Tests::RegisteredPanel<Client::CastleSiege::CastlePanels> castlePanels(
+            game->world, game->cloth.random, [&](Client::Protocol::Outgoing) { ++extraSends; },
+            &Client::Guild::AnswerThePanelDialog, nullptr, nullptr, nullptr);
         const auto opened = Client::CastleSiege::ApplyCastleBattlePacket(
             reply.Value(), {.world = game->world,
                             .random = game->cloth.random,

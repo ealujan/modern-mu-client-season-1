@@ -202,7 +202,6 @@ class FakeRequests final : public Client::Ui::IGameUiRequests
 public:
     void SendOptionData(const Client::Protocol::Player::OptionBody& /*body*/) override {}
     void RequestLogout(std::uint8_t /*kind*/) override {}
-    void RequestPartyList() override {}
     void SendGuildPacket(Outgoing /*packet*/) override {}
     void SendGamePacket(Outgoing /*outgoing*/) override {}
     void SendWindowClose() override {}

@@ -7,6 +7,7 @@
 #include "Social/SocialState.h"
 #include "Ui/PanelRegistry.h"
 
+#include <cstdint>
 #include <string>
 
 // The personal shops' item lists (CL9 milestone 7, phase 4; 04 § Las tiendas personales and 06 § Lo social en
@@ -44,6 +45,24 @@ namespace Client::PersonalShop
 [[nodiscard]] Core::Expected<void, std::string> CloseThePersonalShop(Kernel::WorldState& world, Crt::CrtRandom& random,
                                                                      const Social::GamePacketSender& send);
 
+// 0x800 and 0x20000 in the session's registry: OpenThePersonalShop and CloseThePersonalShop with `send`.
+class GAME_API PersonalShopPanels final : public Ui::IPanel
+{
+public:
+    static constexpr Ui::PanelId Ids = Ui::PersonalShopPanel | Ui::OtherShopPanel;
+
+    PersonalShopPanels(Kernel::WorldState& world, Crt::CrtRandom& random, Social::GamePacketSender send);
+
+    [[nodiscard]] Core::Expected<void, std::string> Opened(Ui::PanelId id, std::uint32_t auxiliary,
+                                                           const Ui::GameUiContext* frame) override;
+    [[nodiscard]] Core::Expected<bool, std::string> Closing(Ui::PanelId id, bool aux) override;
+
+private:
+    Kernel::WorldState& m_world;
+    Crt::CrtRandom& m_random;
+    Social::GamePacketSender m_send;
+};
+
 // 0x5eb960, through 0x657690's jmp at the end of 0x657670 (the return to the selection, 0x4c26e7): 0x78aba50 at 0,
 // 0x6c931c at −1, 0x78aba60 at 0 and the title (0x78aba64) empty; the signs (0x4514a0 on 0x7245c8, which touches
 // neither the draw count nor whether they are drawn) and the two price maps (0x4c0340 and the delete of 0x7245e4 and
@@ -64,8 +83,7 @@ ApplyPriceResult(const Protocol::PersonalShop::PriceResult& result, const Kernel
 // viewport (0x5110d0). With 3, text 1120 with type 2; with another, the log. A placed entry whose footprint overruns
 // its grid (Q-C200) drops the whole packet, before closing anything, with a warning in the log.
 [[nodiscard]] GAME_API Core::Expected<void, std::string>
-ApplyShopItemList(const Protocol::PersonalShop::ShopItemList& list, const Kernel::WorldEntryResources& resources,
-                  const Social::GamePacketSender& send);
+ApplyShopItemList(const Protocol::PersonalShop::ShopItemList& list, const Kernel::WorldEntryResources& resources);
 
 // 0x4dbcb0 (3F 06): with 1 and 0x6c931c at 2, 0x78a6758's slot leaves the other's map and the grid (0x5bd750); with 1
 // and another mode, that map emptied; with 1, the bought item in its slot (0x5bc740 with the last argument at 0). With
@@ -73,8 +91,7 @@ ApplyShopItemList(const Protocol::PersonalShop::ShopItemList& list, const Kernel
 // another, 0x5be150. With 1 and a footprint that overruns its grid (Q-C200), the whole packet is dropped with a
 // warning.
 [[nodiscard]] GAME_API Core::Expected<void, std::string>
-ApplyShopPurchase(const Protocol::PersonalShop::ShopPurchase& purchase, const Kernel::WorldEntryResources& resources,
-                  const Social::GamePacketSender& send);
+ApplyShopPurchase(const Protocol::PersonalShop::ShopPurchase& purchase, const Kernel::WorldEntryResources& resources);
 
 // 0x4dbb40 (3F 0x13): with 1 and 0x6c931c at 2, the shop's grid emptied, the other's map emptied and each entry in its
 // slot with its price, without looking at the price. Otherwise, the log. An entry whose footprint overruns its grid

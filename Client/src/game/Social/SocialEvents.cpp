@@ -13,8 +13,6 @@
 #include "Kernel/ActorState.h"
 #include "Chat/GameMessages.h"
 #include "Movement/GameMovementState.h"
-#include "Ui/GamePanels.h"
-#include "CastleSiege/CastleWindows.h"
 #include "Items/InventoryMoves.h"
 #include "Kernel/OwnCharacterRecord.h"
 #include "Items/OwnItemPlacement.h"
@@ -449,8 +447,8 @@ ApplyTradeRequest(const Protocol::Social::TradeRequest& request, const Kernel::W
 {
     Kernel::WorldState& world = resources.world;
     Kernel::WorldRuntime& runtime = world.Runtime();
-    Ui::GamePanels panels(world, resources.cloth.random);
-    if (panels.Registry().IsOpen(Ui::PersonalShopPanel) || panels.Registry().IsOpen(Ui::OtherShopPanel))
+    Ui::PanelRegistry panels(world, resources.cloth.random);
+    if (panels.IsOpen(Ui::PersonalShopPanel) || panels.IsOpen(Ui::OtherShopPanel))
         return std::optional<Protocol::Outgoing>{Protocol::Social::WriteTradeResponse(0)};
     TradeState& trade = runtime.social.trade;
     trade.otherName.back() = std::byte{0};
@@ -483,11 +481,10 @@ Core::Expected<void, std::string> ApplyTradeResponse(const Protocol::Social::Tra
     if (response.response != TradeAccepted)
         return {};
     Kernel::WorldState& world = resources.world;
-    Ui::GamePanels panels(world, resources.cloth.random);
     // 0x4d55b8 → 0x6599a0(0x20): opening the trade closes the rest, the quests with the 31 and another's shop with the
     // 3F 07.
-    CastleSiege::LendTheCastlePanelServices(panels, resources);
-    if (auto opened = panels.Registry().Open(Ui::TradePanel); !opened.HasValue())
+    Ui::PanelRegistry panels(world, resources.cloth.random);
+    if (auto opened = panels.Open(Ui::TradePanel); !opened.HasValue())
         return Core::Unexpected(std::move(opened).Error());
     TradeState& trade = world.Runtime().social.trade;
     // 0x4d55bd..0x4d562b: SetCursorPos with the mouse and the screen of the moment (08 P-C202).
@@ -654,8 +651,8 @@ Core::Expected<void, std::string> ApplyTradeResult(const Protocol::Social::Trade
         runtime.social.moneyField = 0;
         runtime.ui.chatOpen = false;
     }
-    Ui::GamePanels panels(world, resources.cloth.random);
-    auto closed = panels.Registry().Close(Ui::TradePanel, true);
+    Ui::PanelRegistry panels(world, resources.cloth.random);
+    auto closed = panels.Close(Ui::TradePanel, true);
     if (!closed.HasValue())
         return Core::Unexpected(std::move(closed).Error());
     return {};
@@ -691,6 +688,18 @@ Core::Expected<void, std::string> CloseTheTradeGrids(Kernel::WorldState& world, 
             ClearTheBackup(trade);
     }
     return {};
+}
+
+TradePanels::TradePanels(Kernel::WorldState& world, Crt::CrtRandom& random, GamePacketSender send)
+    : m_world(world), m_random(random), m_send(std::move(send))
+{
+}
+
+Core::Expected<bool, std::string> TradePanels::Closing(Ui::PanelId /*id*/, bool aux)
+{
+    if (auto closed = CloseTheTradeGrids(m_world, m_random, aux, m_send); !closed.HasValue())
+        return Core::Unexpected(std::move(closed).Error());
+    return true;
 }
 
 void ApplyPartyRequest(const Protocol::Party::PartyRequest& request, Kernel::WorldState& world)
@@ -906,18 +915,16 @@ void ApplyOtherShopTitle(const Protocol::PersonalShop::ShopTitle& title, Kernel:
 }
 
 Core::Expected<void, std::string> ApplyShopOwnerLeft(const Protocol::PersonalShop::ShopOwnerLeft&,
-                                                     const Kernel::WorldEntryResources& resources,
-                                                     const GamePacketSender& send)
+                                                     const Kernel::WorldEntryResources& resources)
 {
     Kernel::WorldState& world = resources.world;
     if (world.Runtime().social.personalShop.mode != ViewingAnotherShop)
         return {};
     // The close goes through 0x5eb020, which sends the 3F 07 with the owner's key.
-    Ui::GamePanels panels(world, resources.cloth.random);
-    panels.LendThePersonalShops(world, resources.cloth.random, send);
+    Ui::PanelRegistry panels(world, resources.cloth.random);
     for (const Ui::PanelId id : {Ui::PersonalShopPanel, Ui::OtherShopPanel})
     {
-        auto closed = panels.Registry().Close(id);
+        auto closed = panels.Close(id);
         if (!closed.HasValue())
             return Core::Unexpected(std::move(closed).Error());
     }

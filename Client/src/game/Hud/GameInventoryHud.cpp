@@ -593,7 +593,7 @@ Core::Expected<void, std::string> DrawTheGridItems(Ui::GameHudContext& context, 
     // 0x5f77c6: the chaos box, 0x5e3760(x + 15, y + 110, 0x7d2d380, 8, 4, 0) from the corner its draw left.
     if (panels.IsOpen(Ui::ChaosBoxPanel) ||
         (panels.IsOpen(Ui::CastleSiegeListPanel) && delegated.castleSiegeListMode == SiegeListWithInventory &&
-         CastleSiege::HeroCanCraftAtTheCastle(context.world)))
+         Ui::HeroCanCraftAtTheCastle(context.world)))
     {
         if (auto chaos = DrawTheGridModels(context, ChaosBoxGridLeft(context), ChaosBoxGridTop(context),
                                            runtime.npcGrids.chaosBox, ChaosBoxGridColumns, ChaosBoxGridRows);
@@ -627,7 +627,7 @@ Core::Expected<void, std::string> DrawTheGridNumbers(Ui::GameHudContext& context
     bool any = panels.IsOpen(Ui::InventoryPanel) || panels.IsOpen(Ui::NpcShopPanel) ||
                panels.IsOpen(Ui::WarehousePanel) || panels.IsOpen(Ui::ChaosBoxPanel) || panels.IsOpen(Ui::TradePanel);
     if (!any && panels.IsOpen(Ui::CastleSiegeListPanel) && delegated.castleSiegeListMode == SiegeListWithInventory)
-        any = CastleSiege::HeroCanCraftAtTheCastle(context.world);
+        any = Ui::HeroCanCraftAtTheCastle(context.world);
     if (!any)
         any = panels.IsOpen(Ui::TrainerPanel);
     if (!any)
@@ -657,7 +657,7 @@ Core::Expected<void, std::string> DrawTheGridNumbers(Ui::GameHudContext& context
     // 0x5f7a9e: the chaos box, 0x5e3760(x + 15, y + 110, 0x7d2d380, 8, 4, 1).
     if (panels.IsOpen(Ui::ChaosBoxPanel) ||
         (panels.IsOpen(Ui::CastleSiegeListPanel) && delegated.castleSiegeListMode == SiegeListWithInventory &&
-         CastleSiege::HeroCanCraftAtTheCastle(context.world)))
+         Ui::HeroCanCraftAtTheCastle(context.world)))
         DrawTheGridCounts(context.sprites, ChaosBoxGridLeft(context), ChaosBoxGridTop(context),
                           world.Runtime().npcGrids.chaosBox, ChaosBoxGridColumns, ChaosBoxGridRows);
     if (panels.IsOpen(Ui::PersonalShopPanel) || panels.IsOpen(Ui::OtherShopPanel))

@@ -30,7 +30,6 @@
 #include "Actors/Drawing/GameItemSpecialDrawing.h"
 #include "Chat/GameMessages.h"
 #include "Kernel/MouseState.h"
-#include "Ui/GamePanels.h"
 #include "Kernel/GameProjection.h"
 #include "Scenes/GameSceneFrameProjection.h"
 #include "Social/GameSocialDrawing.h"
@@ -167,16 +166,6 @@ public:
             return;
         }
         m_session->RequestLogout(kind);
-    }
-
-    void RequestPartyList() override
-    {
-        if (m_session == nullptr)
-        {
-            m_log.Warning("no se pide la lista de la party (C1 03 42): no hay servidor");
-            return;
-        }
-        m_session->RequestPartyList();
     }
 
     void SendGuildPacket(Protocol::Outgoing packet) override
@@ -355,8 +344,6 @@ Chat::GameChatContext GameScene::ChatContext()
         .send = session != nullptr
                     ? Chat::ChatSender([session](Protocol::Outgoing packet) { session->SendChat(std::move(packet)); })
                     : Chat::ChatSender{},
-        .sendWindowClose = session != nullptr ? std::function<void()>([session] { session->SendWindowClose(); })
-                                              : std::function<void()>{},
         .clipboard = m_context.clipboard,
         .models = m_models,
         .faunaModels = &LoadedFaunaModels(),
@@ -525,7 +512,7 @@ Core::Expected<void, std::string> GameScene::DrawTheInterface(Render::Frame::Sce
                                                  .textColors = hud.hud.textColors,
                                                  .arrowHeld = hud.arrowHeld};
     // 0x659290(1) takes no rand(): it can be checked before the window that asks for it.
-    Ui::GamePanels panels(*m_context.world, FrameCloth().random);
+    Ui::PanelRegistry panels(*m_context.world, FrameCloth().random);
     // The friends window's texts, the list with the keyboard arrows (0x5762ec0), the EDIT with the Windows focus
     // (GetFocus() of 0x468320: the old windows' one, with ChatFocus::OldWindow) and where the chat record goes
     // (0x6c7a88).
@@ -666,7 +653,7 @@ Core::Expected<void, std::string> GameScene::DrawTheInterface(Render::Frame::Sce
     const Ui::OldWindowDrawView windowView{.mouseX = hud.mouse.x,
                                            .mouseY = hud.mouse.y,
                                            .leftClick = runtime.mouse.pendingClick,
-                                           .friendsOpen = panels.Registry().IsOpen(Ui::FriendsPanel),
+                                           .friendsOpen = panels.IsOpen(Ui::FriendsPanel),
                                            .texts = &friendTexts,
                                            .focusedList = runtime.ui.focusedList,
                                            .focusedEdit = editFocused ? oldWindows.focusedEdit : 0,

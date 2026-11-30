@@ -4,6 +4,7 @@
 #include "Input/Key.h"
 
 #include <cstdint>
+#include <functional>
 
 namespace Client::Input
 {
@@ -54,4 +55,10 @@ GAME_API bool KeyEdge(GameUiState& ui, const Input::InputState& input, GameKey k
 
 // 0x553520 for the old windows' keys: the same latch in the step and when handling messages during the draw.
 [[nodiscard]] GAME_API bool OldWindowKeyEdge(GameUiState& ui, const Input::InputState& input, std::uint8_t virtualKey);
+
+// 0x650387 and 0x6503a4: 0x553520 of PgUp and PgDn, which the guild members list reads.
+[[nodiscard]] GAME_API std::function<bool(std::uint8_t)> PageKeyEdges(GameUiState& ui, const Input::InputState& input);
+
+// GetAsyncKeyState of an old list's arrows (0x47b0f0).
+[[nodiscard]] GAME_API std::function<bool(std::uint8_t)> ArrowKeysDown(const Input::InputState& input);
 } // namespace Client::Ui

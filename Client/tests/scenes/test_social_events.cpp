@@ -16,10 +16,10 @@
 #include "Render/Text/FontSet.h"
 #include "Render/Text/IGlyphRasterizer.h"
 #include "Movement/GameMovementState.h"
-#include "Ui/GamePanels.h"
 #include "FrontEnd/LoginModels.h"
 #include "Kernel/OwnCharacterRecord.h"
 #include "Quests/QuestState.h"
+#include "Quests/Quests.h"
 #include "FrontEnd/SelectionState.h"
 #include "Social/SocialState.h"
 #include "Kernel/WorldEntryResources.h"
@@ -35,6 +35,7 @@
 
 #include "support/ItemFiles.h"
 #include "support/RecordingSink.h"
+#include "support/RegisteredPanel.h"
 #include "support/SceneDataFiles.h"
 #include "Chat/ChatRuntime.h"
 #include "Kernel/GuildBattle.h"
@@ -315,8 +316,8 @@ TEST_P(SocialEventsTest, TheAcceptedTradeOpensTheWindowAndTheInventory)
 }
 
 // 0x4d55b8 → 0x6599a0(0x20): opening the trade closes the open quest list (the 2 of +0x21383; with the dialog, the 1,
-// CanOpen opens nothing), with the C1 03 31 (0x419900) through the session. Without the cable, the close cuts before
-// opening.
+// CanOpen opens nothing), with the C1 03 31 (0x419900) through the session. Without the quests' panel, the close cuts
+// before opening.
 TEST_P(SocialEventsTest, TheAcceptedTradeClosesTheQuestsWithTheWindowClose)
 {
     auto stage = MakeStage();
@@ -327,12 +328,14 @@ TEST_P(SocialEventsTest, TheAcceptedTradeClosesTheQuestsWithTheWindowClose)
 
     auto bound = MakeStage();
     bound->Runtime().panels.delegated.quest = Client::Quests::QuestListWindow;
-    int windowCloses = 0;
-    Client::Kernel::WorldEntryResources resources = bound->Resources();
-    resources.sendWindowClose = [&windowCloses]() { ++windowCloses; };
-    const auto opened = Client::Social::ApplyTradeResponse({1, NameOf<10>("Brezal"), 50, 7}, resources);
+    std::vector<Client::Protocol::Outgoing> sent;
+    const Client::Tests::RegisteredPanel<Client::Quests::QuestPanels> quests(
+        *bound->world, bound->cloth.random, &bound->texts,
+        [&sent](Client::Protocol::Outgoing outgoing) { sent.push_back(std::move(outgoing)); });
+    const auto opened = Client::Social::ApplyTradeResponse({1, NameOf<10>("Brezal"), 50, 7}, bound->Resources());
     ASSERT_TRUE(opened.HasValue()) << opened.Error();
-    EXPECT_EQ(windowCloses, 1);
+    ASSERT_EQ(sent.size(), 1u);
+    EXPECT_EQ(PlainBytes(sent[0]), (std::vector<std::uint8_t>{0xc1, 0x03, 0x31}));
     EXPECT_EQ(bound->Runtime().panels.delegated.quest, 0);
     EXPECT_EQ(bound->Runtime().panels.trade, 1);
     EXPECT_EQ(bound->Runtime().panels.inventory, 1);
@@ -345,9 +348,10 @@ TEST_P(SocialEventsTest, TheTransitionClosesTheTradeWithTheCancel)
     auto stage = MakeStage();
     OpenTheTrade(*stage);
     std::vector<Client::Protocol::Outgoing> sent;
-    Client::Kernel::WorldEntryResources resources = stage->Resources();
-    resources.sendGamePacket = [&sent](Client::Protocol::Outgoing outgoing) { sent.push_back(std::move(outgoing)); };
-    const auto closed = Client::Scenes::CloseTransitionWindows(resources);
+    const Client::Tests::RegisteredPanel<Client::Social::TradePanels> tradePanels(
+        *stage->world, stage->cloth.random,
+        [&sent](Client::Protocol::Outgoing outgoing) { sent.push_back(std::move(outgoing)); });
+    const auto closed = Client::Scenes::CloseTransitionWindows(stage->Resources());
     ASSERT_TRUE(closed.HasValue()) << closed.Error();
     ASSERT_EQ(sent.size(), 1u);
     EXPECT_EQ(sent[0].delivery, Client::Network::Delivery::Encrypted);
@@ -371,6 +375,10 @@ TEST_P(SocialEventsTest, RefusedAndBusyTradesOnlySayIt)
 TEST_P(SocialEventsTest, AWholeTradeRound)
 {
     auto stage = MakeStage();
+    std::vector<Client::Protocol::Outgoing> sent;
+    const Client::Tests::RegisteredPanel<Client::Social::TradePanels> tradePanels(
+        *stage->world, stage->cloth.random,
+        [&sent](Client::Protocol::Outgoing outgoing) { sent.push_back(std::move(outgoing)); });
     OpenTheTrade(*stage);
     ASSERT_EQ(stage->Runtime().panels.trade, 1);
 
@@ -408,6 +416,7 @@ TEST_P(SocialEventsTest, AWholeTradeRound)
     CrtRandom expected = before;
     expected.Discard(3);
     EXPECT_EQ(stage->cloth.random.State(), expected.State());
+    EXPECT_TRUE(sent.empty());
     EXPECT_EQ(stage->Runtime().panels.trade, 0);
     EXPECT_EQ(stage->Runtime().panels.inventory, 0);
     EXPECT_EQ(trade.otherGrid[9].id, Client::Kernel::EmptyOwnItemId);
@@ -621,6 +630,8 @@ TEST_P(SocialEventsTest, TheSelectionEntryEmptiesTheTrade)
 TEST_P(SocialEventsTest, TheTradeResultsSayWhatHappened)
 {
     auto stage = MakeStage();
+    const Client::Tests::RegisteredPanel<Client::Social::TradePanels> tradePanels(*stage->world, stage->cloth.random,
+                                                                                  Client::Social::GamePacketSender{});
     OpenTheAskedTrade(*stage);
     ASSERT_TRUE(Client::Social::ApplyTradeItemAdded({0, ItemBytes(TallType, 6)}, stage->Resources()).HasValue());
     stage->Runtime().dialogs.current = 0x73;
@@ -690,15 +701,17 @@ TEST_P(SocialEventsTest, ClosingTheGridsSendsTheCancelOnlyByHand)
     EXPECT_NE(cut.Error().find("0x657fe1"), std::string::npos);
 }
 
-// Close(0x20) by hand with the trade open and without the cable (GamePanels without LendTheSession): its two queries
-// and the cut before the 3D, with the protected byte still at 1.
+// Close(0x20) by hand with the trade open and its panel without the cable: its two queries and the cut before the 3D,
+// with the protected byte still at 1.
 TEST_P(SocialEventsTest, ClosingTheOpenTradeByHandWithoutTheCableCutsBeforeTheCancel)
 {
     auto stage = MakeStage();
+    const Client::Tests::RegisteredPanel<Client::Social::TradePanels> tradePanels(*stage->world, stage->cloth.random,
+                                                                                  Client::Social::GamePacketSender{});
     OpenTheTrade(*stage);
     const CrtRandom before = stage->cloth.random;
-    Client::Ui::GamePanels panels(*stage->world, stage->cloth.random);
-    const auto cut = panels.Registry().Close(Client::Ui::TradePanel);
+    Client::Ui::PanelRegistry panels(*stage->world, stage->cloth.random);
+    const auto cut = panels.Close(Client::Ui::TradePanel);
     ASSERT_FALSE(cut.HasValue());
     EXPECT_NE(cut.Error().find("0x657fe1"), std::string::npos);
     CrtRandom expected = before;

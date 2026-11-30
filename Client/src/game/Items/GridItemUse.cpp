@@ -12,6 +12,7 @@
 #include "Kernel/WorldState.h"
 #include "Ui/GameDialogs.h"
 #include "Ui/GameText.h"
+#include "Ui/KitMetrics.h"
 #include "Ui/PanelRegistry.h"
 #include "Kernel/ItemState.h"
 #include "Math/Ftol.h"
@@ -175,7 +176,6 @@ Core::Expected<void, std::string> AimTheAutomaticMove(const InventoryMoveContext
         return Core::Unexpected(footprint.Error());
     constexpr std::int32_t WarehouseRows = 15;
     constexpr std::int32_t InventoryRows = 8;
-    constexpr std::int32_t CellSize = 20;
     constexpr std::int32_t GridLeft = 15;
     constexpr std::int32_t WarehouseTop = 50;
     constexpr std::int32_t InventoryTop = 200;
@@ -191,8 +191,9 @@ Core::Expected<void, std::string> AimTheAutomaticMove(const InventoryMoveContext
         const std::int32_t top =
             inventory ? runtime.ui.npcWindowY + WarehouseTop : runtime.hud.inventoryY + InventoryTop;
         runtime.ui.automaticMouseX =
-            Math::FtolLow(left + CellSize * (free->column + (footprint.Value().width - 1) * 0.5));
-        runtime.ui.automaticMouseY = Math::FtolLow(top + CellSize * (free->row + (footprint.Value().height - 1) * 0.5));
+            Math::FtolLow(left + Ui::ItemCellPixels * (free->column + (footprint.Value().width - 1) * 0.5));
+        runtime.ui.automaticMouseY =
+            Math::FtolLow(top + Ui::ItemCellPixels * (free->row + (footprint.Value().height - 1) * 0.5));
     }
     return {};
 }

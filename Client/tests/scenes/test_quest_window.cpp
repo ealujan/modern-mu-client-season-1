@@ -18,22 +18,24 @@
 #include "Kernel/ActorState.h"
 #include "Ui/GameHudContext.h"
 #include "Movement/GameMovementState.h"
-#include "Ui/GamePanels.h"
 #include "Hud/GameUi.h"
 #include "Items/ItemNames.h"
 #include "Kernel/OwnCharacterRecord.h"
 #include "Kernel/OwnInventory.h"
 #include "Quests/QuestState.h"
+#include "Quests/Quests.h"
 #include "Items/UiItemDrawing.h"
 #include "Kernel/WorldRuntime.h"
 #include "Kernel/WorldState.h"
 #include "Ui/ZenText.h"
 #include "Ui/GameDialogs.h"
+#include "Ui/GameUiContext.h"
 #include "Ui/GameUiState.h"
 #include "Ui/PanelRegistry.h"
 #include "Kernel/ItemState.h"
 #include "Audio/SoundId.h"
 #include "support/RecordingTextDrawer.h"
+#include "support/RegisteredPanel.h"
 #include "support/SceneDataFiles.h"
 #include "support/TableFiles.h"
 
@@ -44,6 +46,7 @@
 #include <cstddef>
 #include <cstdint>
 #include <format>
+#include <functional>
 #include <map>
 #include <memory>
 #include <optional>
@@ -141,10 +144,6 @@ public:
     void RequestLogout(std::uint8_t /*kind*/) override
     {
         requests.emplace_back("F1 02");
-    }
-    void RequestPartyList() override
-    {
-        requests.emplace_back("42");
     }
     void SendGamePacket(Client::Protocol::Outgoing /*outgoing*/) override
     {
@@ -346,9 +345,13 @@ protected:
 
     Client::Core::Expected<void, std::string> Step(std::int32_t x, std::int32_t y, RecordingRequests* requests)
     {
-        Client::Ui::GamePanels panels(*m_world, m_random, Client::Ui::GamePanelTables{.texts = &m_texts});
-        panels.LendTheWindowClose(requests);
-        return Client::Quests::StepTheQuestWindow(UiContext(x, y, requests), panels.Registry());
+        std::function<void(Client::Protocol::Outgoing)> send{};
+        if (requests != nullptr)
+            send = [requests](Client::Protocol::Outgoing /*packet*/) { requests->SendWindowClose(); };
+        Client::Tests::RegisteredPanel<Client::Quests::QuestPanels> quests(*m_world, m_random, &m_texts,
+                                                                           std::move(send));
+        Client::Ui::PanelRegistry panels(*m_world, m_random);
+        return Client::Quests::StepTheQuestWindow(UiContext(x, y, requests), panels);
     }
 
     GameHudContext HudContext(std::int32_t x, std::int32_t y, CrtRandom& random)
@@ -372,8 +375,8 @@ protected:
     Client::Core::Expected<void, std::string> Draw(std::int32_t x, std::int32_t y)
     {
         GameHudContext context = HudContext(x, y, m_random);
-        Client::Ui::GamePanels panels(*m_world, m_random);
-        return Client::Quests::DrawTheQuestWindow(context, panels.Registry());
+        Client::Ui::PanelRegistry panels(*m_world, m_random);
+        return Client::Quests::DrawTheQuestWindow(context, panels);
     }
 
     std::unique_ptr<WorldState> m_world;
@@ -642,6 +645,9 @@ TEST_P(QuestWindowTest, TheGameUiStepsTheWindow)
     // 0x424230: the dark horse request already went out.
     Runtime().panels.delegated.pet = 1;
     Quest().states[0] = Client::Quests::QuestAvailable;
+    const Client::Tests::RegisteredPanel<Client::Quests::QuestPanels> quests(
+        *m_world, m_random, &m_texts,
+        [&requests](Client::Protocol::Outgoing /*packet*/) { requests.SendWindowClose(); });
     Click();
     const auto stepped = Client::Hud::StepTheGameUi(UiContext(0x1f9, 0x18b, &requests));
     ASSERT_TRUE(stepped.HasValue()) << stepped.Error();
@@ -784,8 +790,8 @@ TEST_P(QuestWindowTest, ThePressedFinishButtonSpendsTheReleasedClick)
     {
         GameHudContext context = HudContext(Alone + 154, 378, m_random);
         context.projecting = true;
-        Client::Ui::GamePanels panels(*m_world, m_random);
-        ASSERT_TRUE(Client::Quests::DrawTheQuestWindow(context, panels.Registry()).HasValue());
+        Client::Ui::PanelRegistry panels(*m_world, m_random);
+        ASSERT_TRUE(Client::Quests::DrawTheQuestWindow(context, panels).HasValue());
         EXPECT_TRUE(Mouse().pendingClick) << "proyectado";
     }
     ASSERT_TRUE(Draw(Alone + 154, 378).HasValue());

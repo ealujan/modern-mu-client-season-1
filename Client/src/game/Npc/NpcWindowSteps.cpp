@@ -9,7 +9,6 @@
 #include "Models/LogicalAccess.h"
 #include "ChaosMix/ChaosMix.h"
 #include "Chat/GameMessages.h"
-#include "Ui/GamePanels.h"
 #include "Ui/GameUiContext.h"
 #include "Items/HudItems.h"
 #include "Items/InventoryMoves.h"

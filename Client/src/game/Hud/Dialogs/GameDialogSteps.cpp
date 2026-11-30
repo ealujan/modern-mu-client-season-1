@@ -18,7 +18,6 @@
 #include "Chat/GameMessages.h"
 #include "Kernel/GuildBattle.h"
 #include "Chat/GameChat.h"
-#include "Ui/GamePanels.h"
 #include "Ui/GameUiContext.h"
 #include "Guild/GuildReceive.h"
 #include "Guild/GuildState.h"
@@ -308,8 +307,8 @@ Core::Expected<void, std::string> SaveTheOptions(const Ui::GameUiContext& contex
 // 0x659290(0x100), without rand().
 bool ChaosBoxOpen(const Ui::GameUiContext& context)
 {
-    Ui::GamePanels panels(context.world, context.random);
-    return panels.Registry().IsOpen(Ui::ChaosBoxPanel);
+    Ui::PanelRegistry panels(context.world, context.random);
+    return panels.IsOpen(Ui::ChaosBoxPanel);
 }
 
 // 0x555190(0x7d3a14c, Text[592], 2): the name is an empty .bss string.
@@ -686,8 +685,8 @@ Core::Expected<void, std::string> StepTheMoneyOk(const Ui::GameUiContext& contex
     }
     else
     {
-        Ui::GamePanels panels(context.world, context.random);
-        if (panels.Registry().IsOpen(Ui::TradePanel))
+        Ui::PanelRegistry panels(context.world, context.random);
+        if (panels.IsOpen(Ui::TradePanel))
         {
             if (auto offered = OfferTheTypedMoney(context); !offered.HasValue())
                 return offered;
@@ -788,10 +787,10 @@ Core::Expected<void, std::string> UseTheDialogItem(const Ui::GameUiContext& cont
             return Core::Expected<void, std::string>(Core::Unexpected(std::format("{}: el 26 sin la sesión", where)));
         return context.sendNpcWindow(Protocol::Items::WriteUseItem(item));
     };
-    Ui::GamePanels panels(context.world, context.random, Ui::GamePanelTables{.texts = context.texts});
+    Ui::PanelRegistry panels(context);
     const auto used = Items::UseInventoryItemOn(
-        Items::InventoryMoveContext{.world = context.world, .random = context.random, .services = services},
-        panels.Registry(), use);
+        Items::InventoryMoveContext{.world = context.world, .random = context.random, .services = services}, panels,
+        use);
     if (!used.HasValue())
         return used;
     CloseTheDialog(context.world.Runtime());

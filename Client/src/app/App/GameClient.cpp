@@ -3,10 +3,12 @@
 #include "App/AutoLogin.h"
 #include "Scenes/ILoopClient.h"
 #include "Session/ISessionEventSink.h"
+#include "Session/GamePanelSet.h"
 #include "Session/ServerSession.h"
 #include "Session/SessionState.h"
 #include "Core/Expected.h"
 #include "Core/IClock.h"
+#include "Core/Log.h"
 #include "Crt/CrtRandom.h"
 #include "Input/Key.h"
 #include "Render/Frame/SceneCanvas.h"
@@ -27,6 +29,7 @@
 #include "Scenes/WinMainLoop.h"
 #include "Scenes/WorldLoadingScene.h"
 #include "Kernel/WorldRuntime.h"
+#include "Protocol/Outgoing.h"
 #include "Tables/GameData.h"
 #include "Ui/SlideBanner.h"
 #include "Ui/ChatInput.h"
@@ -73,6 +76,18 @@ std::optional<GameExit> GameExitOf(const std::optional<std::string>& fatalDataMe
     }
     return std::nullopt;
 }
+
+namespace
+{
+// The panels' wires: the session's, or without a server, a warning to the log and nothing for the NPC windows.
+Session::GamePanelWires PanelWiresOf(ServerSession* session, Core::Log& log)
+{
+    if (session != nullptr)
+        return Session::WiresOf(*session);
+    return Session::GamePanelWires{.send = [&log](const Protocol::Outgoing& /*packet*/)
+                                   { log.Warning("no sale el paquete de las ventanas: no hay servidor"); }};
+}
+} // namespace
 
 struct GameClient::Online
 {
@@ -125,6 +140,7 @@ GameClient::GameClient(const Tables::GameData& data, const GameClientDevices& de
                    .effectHooks = &m_effectHooks},
       m_eventApplier(m_worldEntry),
       m_online(server ? std::make_unique<Online>(*server, devices.clock, devices.log, m_eventApplier) : nullptr),
+      m_panels(m_worldEntry, PanelWiresOf(m_online ? &m_online->session : nullptr, devices.log)),
       m_context{.dataRoot = m_options.dataRoot,
                 .textures = devices.textures,
                 .log = devices.log,

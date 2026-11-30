@@ -2,18 +2,16 @@
 
 #include "Core/Expected.h"
 #include "GameApi.h"
+#include "Ui/PanelRegistry.h"
+#include "Protocol/Outgoing.h"
 
 #include <cstdint>
+#include <functional>
 #include <string>
 
 // The party window (P): its step (0x5e3c80) and its drawing (0x5f0be0), empty since CL8 (milestone 6, 08 P-C92) and
 // with members since CL9 (milestone 7: the list arrives with the C1 42, 0x4d67e0), and the party bars over the heads
 // (0x5a89b0). Contract: 06 § Lo social en pantalla.
-namespace Client::Ui
-{
-class PanelRegistry;
-}
-
 namespace Client::Ui
 {
 struct GameHudContext;
@@ -48,4 +46,21 @@ DrawThePartyWindow(Ui::GameHudContext& context, Ui::PanelRegistry& panels, std::
 // background and the 3 × 2 tenths (+0x18, up to 10). It ends opaque and in white. No rand(). Without the world pass's
 // projection, it fails.
 [[nodiscard]] GAME_API Core::Expected<void, std::string> DrawThePartyLife(Ui::GameHudContext& context);
+// 4 in the session's registry: opening it (0x659aa0..0x659c3d) sets the count to 0 and asks for the list (C1 03 42)
+// with `send`.
+class GAME_API PartyPanels final : public Ui::IPanel
+{
+public:
+    static constexpr Ui::PanelId Ids = Ui::PartyPanel;
+
+    PartyPanels(Kernel::WorldState& world, std::function<void(Protocol::Outgoing)> send);
+
+    [[nodiscard]] Core::Expected<void, std::string> Opened(Ui::PanelId id, std::uint32_t auxiliary,
+                                                           const Ui::GameUiContext* frame) override;
+
+private:
+    Kernel::WorldState& m_world;
+    std::function<void(Protocol::Outgoing)> m_send;
+};
+
 } // namespace Client::Party

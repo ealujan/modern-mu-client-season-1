@@ -18,8 +18,7 @@
 #include "Pets/TransitionRaven.h"
 #include "Kernel/DrawTailState.h"
 #include "Chat/GameMessages.h"
-#include "Ui/GamePanels.h"
-#include "CastleSiege/CastleWindows.h"
+#include "Ui/PanelRegistry.h"
 #include "Session/MapLoad.h"
 #include "Maps/MapNames.h"
 #include "Monsters/MonsterCreation.h"
@@ -216,8 +215,7 @@ Core::Expected<void, std::string> AddTheWelcomeLine(const Kernel::WorldEntryReso
 
 Core::Expected<void, std::string> CloseTransitionWindows(const Kernel::WorldEntryResources& resources)
 {
-    Ui::GamePanels panels(resources.world, resources.cloth.random);
-    CastleSiege::LendTheCastlePanelServices(panels, resources);
-    return panels.Registry().CloseAll();
+    Ui::PanelRegistry panels(resources.world, resources.cloth.random);
+    return panels.CloseAll();
 }
 } // namespace Client::Scenes

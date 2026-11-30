@@ -13,8 +13,6 @@
 #include "Kernel/GuildBattle.h"
 #include "Chat/ChatReceive.h"
 #include "Chat/GameMessages.h"
-#include "Ui/GamePanels.h"
-#include "CastleSiege/CastleWindows.h"
 #include "Guild/GuildPanels.h"
 #include "Guild/GuildState.h"
 #include "Guild/GuildWindow.h"
@@ -226,25 +224,16 @@ Core::Expected<GuildTableEntry*, std::string> EntryOf(GuildState& guild, std::in
     return &guild.table[static_cast<std::size_t>(index)];
 }
 
-// The panels' registry with the guild hooks, to open and close like the original.
 Core::Expected<bool, std::string> OpenThePanel(const GuildReceiveContext& context, Ui::PanelId id)
 {
-    Ui::GamePanels panels(context.world, context.random);
-    if (context.worldEntry != nullptr)
-        CastleSiege::LendTheCastlePanelServices(panels, *context.worldEntry, context.send);
-    else
-        CastleSiege::LendTheCastlePanelServices(
-            panels, context.world, context.random, context.send, nullptr,
-            {.measure = context.measure, .texts = context.texts, .screen = context.screen, .now = context.now});
-    panels.LendTheGuild(context.world, context.send);
-    return panels.Registry().Open(id);
+    Ui::PanelRegistry panels(context.world, context.random);
+    return panels.Open(id);
 }
 
 Core::Expected<bool, std::string> CloseThePanel(const GuildReceiveContext& context, Ui::PanelId id)
 {
-    Ui::GamePanels panels(context.world, context.random);
-    panels.LendTheGuild(context.world, context.send);
-    return panels.Registry().Close(id);
+    Ui::PanelRegistry panels(context.world, context.random);
+    return panels.Close(id);
 }
 
 Core::Expected<void, std::string> Send(const GuildReceiveContext& context, Protocol::Outgoing packet,
@@ -969,14 +958,9 @@ Core::Expected<void, std::string> TalkToTheGuildMaster(const Chat::ChatReceiveCo
 {
     Kernel::WorldState& world = context.world;
     Kernel::WorldRuntime& runtime = world.Runtime();
-    Ui::GamePanels panels(world, context.random);
     // 0x4e345c → 0x6599a0: opening the guild goes through the shared closes of NPC, castle and battle.
-    CastleSiege::LendTheCastlePanelServices(
-        panels, world, context.random, context.guildSend, context.worldEntry,
-        {.measure = context.measure, .texts = context.texts, .screen = context.screen});
-    // It keeps the guild's local close also without a socket (LendTheSession only lends non-empty wires).
-    panels.LendTheGuild(world, context.guildSend);
-    if (auto opened = panels.Registry().Open(Ui::SecondGuildPanel); !opened.HasValue())
+    Ui::PanelRegistry panels(world, context.random);
+    if (auto opened = panels.Open(Ui::SecondGuildPanel); !opened.HasValue())
         return Core::Unexpected(std::move(opened).Error());
     Ui::ChatInputState& input = runtime.chatInput;
     input.dialogFieldOn = true;

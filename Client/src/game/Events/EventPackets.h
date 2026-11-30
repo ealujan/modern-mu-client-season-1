@@ -43,11 +43,6 @@ namespace Client::Terrain
 struct WorldTerrain;
 } // namespace Client::Terrain
 
-namespace Client::Items
-{
-struct InventoryServices;
-} // namespace Client::Items
-
 // CL9 milestone 11: what the event packets (Protocol::Events, 04 § Los eventos) do on arrival, like dispatcher 0x4e2b10
 // and its handlers, on WorldRuntime's globals: the notices (0x632e30, 0x633300), the messages (0x555190), the .att
 // (0x7d0d348), the event object of [0x723c60], the chips (0x78abb00), Crywolf and the characters. What belongs to
@@ -76,19 +71,11 @@ struct EventPacketContext
     // The models by type: 0x4ea030 reads the actions of the model of the character's type (+2), like the hero's 0xca in
     // BD 03, which with a transformation ring is not Player.bmd. Without them, that case stops.
     const Models::IModelLibrary* models = nullptr;
-    // The C1 03 31 that closes the event NPC (0x658a18 and 0x658c0e) from 90 and the closes of all panels. Empty,
-    // closing it stops.
-    std::function<void()> sendWindowClose{};
     // The world packets' send(): the C1 05 18 of BD 03 with result 1 (0x4e11e1). Empty, that send stops.
     std::function<void(Protocol::Outgoing)> send{};
     // The Data folder, from which BD 00 reloads the light and the .att with another Crywolf state (0x42ff81 and
     // 0x42ffe8). Empty, that change stops.
     std::filesystem::path dataRoot{};
-    // What 0x657a90 sends and uses when closing the NPC windows (0x657ab0 with 0x40, 0x100, 0x8000 and 0x10000): C1 03
-    // 82, C1 03 87 and C1 03 31 in the clear through the session (App::ServerSession::SendNpcWindowPacket) and the
-    // inventory services (the cursor item and the notices). Empty, closing one of them stops where it sends.
-    std::function<Core::Expected<void, std::string>(Protocol::Outgoing)> sendNpcWindow{};
-    const Items::InventoryServices* inventory = nullptr;
     // The current map's terrain, whose .att the events mark and Crywolf reloads. Without it, those stop.
     Terrain::WorldTerrain* terrain = nullptr;
 };

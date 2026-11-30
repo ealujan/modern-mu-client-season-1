@@ -69,10 +69,6 @@ struct SecondGuildStepContext
 [[nodiscard]] GAME_API Core::Expected<void, std::string>
 StepTheSecondGuildWindow(const SecondGuildStepContext& context);
 
-// 0x657930 (0x657959): the step above in the registry, with what the UI step gives it. `context` is copied; what it
-// looks at (the world, the measurer, Text.bmd and the filters) must outlive the registry's context.
-void LendTheSecondGuildStepTo(Ui::PanelContext& panels, const SecondGuildStepContext& context);
-
 // 0x656e70: glColor3f(1, 1, 1), the window's background (0x104 and 0x105) without blending, blending, the title in
 // bold (0x554180 at (x + 0x23, y + 0xc) with a box of 120 · W / 640, colors 0xffdcdcdc on 0xff141414: 180, 1303, 1304
 // or 228 depending on the page) and the page's draw.

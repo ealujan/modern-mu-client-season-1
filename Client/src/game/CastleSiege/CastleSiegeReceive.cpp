@@ -6,7 +6,6 @@
 #include "Protocol/CastleSiege/CastleSiege.h"
 #include "Kernel/ActorState.h"
 #include "Chat/GameMessages.h"
-#include "Ui/GamePanels.h"
 #include "CastleSiege/SiegeBattleUi.h"
 #include "CastleSiege/CastleWindowSupport.h"
 #include "CastleSiege/CastleWindows.h"
@@ -154,9 +153,8 @@ Core::Expected<void, std::string> ApplyState(const Castle::CastleState& state, c
     case 2:
     {
         // 0x4e50f2: 0x6599a0(0x80000, 0) without checking what it returns, and 0x64b0f0.
-        Ui::GamePanels panels(context.world, context.random);
-        LendTheCastlePanelServices(panels, context);
-        auto opened = panels.Registry().Open(Ui::CastleSiegePanel);
+        Ui::PanelRegistry panels(context.world, context.random);
+        auto opened = panels.Open(Ui::CastleSiegePanel);
         if (!opened.HasValue())
         {
             return Core::Unexpected(std::move(opened).Error());

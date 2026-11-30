@@ -92,6 +92,7 @@ struct GameUiState;
 struct MessageFrameState;
 struct OldWindowManager;
 struct PanelState;
+class PanelTable;
 struct SlideBanner;
 } // namespace Client::Ui
 
@@ -165,6 +166,8 @@ public:
     // The panels' bytes (0x7d53708..0x7d53718 and the globals their functions write), the dialogs (0x7d3a10c,
     // 0x7d3a110) and the rest of the game UI (CL8 milestone 1): the .bss, which nobody clears on a scene change.
     Ui::PanelState& panels;
+    // The session's panel owners (Session::GamePanelSet registers them): which module answers each panel id.
+    Ui::PanelTable& panelTable;
     Ui::DialogState& dialogs;
     // What the castle packets keep outside the battle (CL9 milestone 12): the .bss 0x7d5c504..0x7d5c658, the fields of
     // [0x7d536f8] and [0x7d53700] they write, and 0x78aba30/0x78aba34.

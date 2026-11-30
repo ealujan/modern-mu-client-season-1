@@ -48,6 +48,7 @@
 #include "Kernel/OwnCharacterRecord.h"
 #include "Kernel/WorldRuntime.h"
 #include "Kernel/WorldState.h"
+#include "Session/GamePanelSet.h"
 #include "Session/ModuleStates.h"
 #include "Kernel/WorldEntryResources.h"
 #include "Protocol/Outgoing.h"
@@ -1331,6 +1332,7 @@ TEST(CharacterSelectSceneTest, TheFirstStepClosesEitherSiegeWeaponBetweenInvento
             EXPECT_EQ(world->OwnCharacter().equipment[0].scalar1Low, 31u); // The own reset comes after.
             sent.push_back(std::move(packet));
         };
+        const Client::Session::GamePanelSet panels(resources, {.send = resources.sendGamePacket});
         Harness tested(true, false, false, &selection, world.get(), &cloth, true, &resources);
 
         ASSERT_NO_FATAL_FAILURE(tested.ReachTheChoiceWith({}));

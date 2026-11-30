@@ -22,6 +22,7 @@
 #include "Ui/Widget.h"
 #include "Sound/SoundIds.h"
 #include "Audio/SoundId.h"
+#include "Protocol/Outgoing.h"
 
 #include <glm/ext/vector_float3.hpp>
 
@@ -31,6 +32,7 @@
 #include <cstddef>
 #include <cstdint>
 #include <format>
+#include <functional>
 #include <optional>
 #include <span>
 #include <string>
@@ -514,4 +516,19 @@ Core::Expected<void, std::string> DrawThePartyLife(Ui::GameHudContext& context)
     sprites.SetColor(White);
     return {};
 }
+PartyPanels::PartyPanels(Kernel::WorldState& world, std::function<void(Protocol::Outgoing)> send)
+    : m_world(world), m_send(std::move(send))
+{
+}
+
+Core::Expected<void, std::string> PartyPanels::Opened(Ui::PanelId /*id*/, std::uint32_t /*auxiliary*/,
+                                                      const Ui::GameUiContext* /*frame*/)
+{
+    if (!m_send)
+        return Core::Unexpected(std::string("0x659aa0: abrir la party pide la lista (C1 03 42) sin el cable"));
+    m_world.Runtime().hud.partyCount = 0;
+    m_send(Protocol::Party::WritePartyListRequest());
+    return {};
+}
+
 } // namespace Client::Party

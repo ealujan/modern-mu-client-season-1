@@ -6,6 +6,7 @@
 #include "Tables/PlayerModels.h"
 #include "Tables/DialogTable.h"
 #include "Tables/TextTable.h"
+#include "Protocol/Outgoing.h"
 #include "Protocol/Quests/Quest.h"
 #include "Models/Cloth.h"
 #include "Kernel/ActorState.h"
@@ -13,6 +14,7 @@
 #include "FrontEnd/LoginModels.h"
 #include "Kernel/OwnCharacterRecord.h"
 #include "Quests/QuestState.h"
+#include "Quests/Quests.h"
 #include "FrontEnd/SelectionState.h"
 #include "Kernel/WorldEntryResources.h"
 #include "Kernel/WorldRuntime.h"
@@ -24,6 +26,7 @@
 
 #include "support/PlayerActors.h"
 #include "support/RecordingSink.h"
+#include "support/RegisteredPanel.h"
 #include "support/SceneDataFiles.h"
 #include "Ui/PanelRegistry.h"
 
@@ -91,7 +94,6 @@ struct Replies
                 .cameraInput = input,
                 .models = models,
                 .log = log,
-                .sendWindowClose = [this] { ++windowCloses; },
                 .texts = &texts};
     }
     static constexpr std::uint16_t HeroKey = 0x21;
@@ -106,6 +108,8 @@ struct Replies
     Client::Core::Log log{sink, Client::Core::LogLevel::Debug};
     Client::Tables::TextTable texts = Client::Tests::MakeTextTable({{609, "Cerrar"}});
     int windowCloses = 0;
+    Client::Tests::RegisteredPanel<Client::Quests::QuestPanels> quests{
+        world, cloth.random, &texts, [this](Client::Protocol::Outgoing /*packet*/) { ++windowCloses; }};
 };
 
 std::unique_ptr<Replies> MakeReplies()

@@ -15,7 +15,6 @@
 #include "Render/Text/FontSet.h"
 #include "Render/Text/IGlyphRasterizer.h"
 #include "Hud/Dialogs/GameDialogSteps.h"
-#include "Ui/GamePanels.h"
 #include "Hud/GameUi.h"
 #include "Items/HudItems.h"
 #include "Items/InventoryMoves.h"
@@ -25,6 +24,7 @@
 #include "Kernel/NpcGrids.h"
 #include "Kernel/WarehouseLock.h"
 #include "Npc/NpcWindowSteps.h"
+#include "Npc/NpcWindows.h"
 #include "Kernel/OwnCharacterRecord.h"
 #include "Kernel/OwnInventory.h"
 #include "PersonalShop/PersonalShopWindow.h"
@@ -41,6 +41,7 @@
 #include "support/Bytes.h"
 #include "support/SameBytes.h"
 #include "support/SceneDataFiles.h"
+#include "support/RegisteredPanel.h"
 #include "support/TableFiles.h"
 #include "Chat/ChatRuntime.h"
 #include "Ui/ChatInput.h"
@@ -50,6 +51,7 @@
 #include <array>
 #include <cstddef>
 #include <cstdint>
+#include <memory>
 #include <optional>
 #include <span>
 #include <string>
@@ -228,6 +230,13 @@ protected:
             sent.push_back(Client::Protocol::Items::WriteItemMove(move));
             return Client::Core::Expected<void, std::string>{};
         };
+        npcPanels = std::make_unique<Client::Tests::RegisteredPanel<Client::Npc::NpcPanels>>(
+            world, random, services,
+            [this](Client::Protocol::Outgoing packet)
+            {
+                sent.push_back(std::move(packet));
+                return Client::Core::Expected<void, std::string>{};
+            });
     }
 
     GameUiContext Context(std::int32_t x, std::int32_t y)
@@ -351,6 +360,8 @@ protected:
     Client::Items::InventoryServices services;
     std::vector<Client::Protocol::Outgoing> sent;
     std::vector<std::size_t> messages;
+    // The session's NPC panels with these services, sending to `sent`.
+    std::unique_ptr<Client::Tests::RegisteredPanel<Client::Npc::NpcPanels>> npcPanels;
 };
 
 // 0x5c4b64..0x5c510f, in Lorencia, Devias and Noria: the click on the third cell of a shop weapon buys it from its
@@ -823,8 +834,8 @@ TEST_F(NpcWindowStepsTest, ThePanel2000CheckboxAndConfirmationReachTheKeypad)
     auto& runtime = world.Runtime();
     runtime.panels.panel2000 = 1;
     runtime.hud.inventoryX = 450;
-    Client::Ui::GamePanels ownedPanels(world, random);
-    auto& panels = ownedPanels.Registry();
+    Client::Ui::PanelRegistry ownedPanels(world, random);
+    auto& panels = ownedPanels;
     Click();
     auto context = Context(475, 240);
     auto stepped = Client::Npc::StepThePanel2000(context, panels);
@@ -875,10 +886,10 @@ TEST_F(NpcWindowStepsTest, BothPanel2000ExitButtonsSend31BeforeClosing)
         runtime.panels.inventory = 0;
         runtime.hud.inventoryX = 450;
         Click();
-        Client::Ui::GamePanels ownedPanels(world, random);
+        Client::Ui::PanelRegistry ownedPanels(world, random);
         auto context = Context(cross ? 475 : 485, cross ? 395 : 350);
         const auto before = random;
-        const auto stepped = Client::Npc::StepThePanel2000(context, ownedPanels.Registry());
+        const auto stepped = Client::Npc::StepThePanel2000(context, ownedPanels);
         ASSERT_TRUE(stepped.HasValue()) << stepped.Error();
         EXPECT_EQ(runtime.panels.panel2000, 0);
         EXPECT_EQ(runtime.panels.field78abb08, 0);

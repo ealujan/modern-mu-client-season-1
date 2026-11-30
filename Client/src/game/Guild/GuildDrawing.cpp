@@ -9,7 +9,6 @@
 #include "Render/Text/TextLayout.h"
 #include "Render/Text/TextStyle.h"
 #include "Ui/GameHudContext.h"
-#include "Ui/GamePanels.h"
 #include "Ui/GameWindowDrawing.h"
 #include "Guild/GuildMarks.h"
 #include "Guild/GuildState.h"
@@ -312,8 +311,8 @@ Core::Expected<void, std::string> DrawTheEventTimeAndOutcome(Ui::GameHudContext&
                                      : Crt::Sprintf(format.Value(), battle.timeValue / 60, battle.timeValue % 60);
         if (battle.timeKind == 3 || battle.timeValue < 60)
             hud.textColors.text = 0xff0affffu;
-        Ui::GamePanels panels(context.world, context.random);
-        const auto center = panels.Registry().WorldWidth() / 2;
+        Ui::PanelRegistry panels(context.world, context.random);
+        const auto center = panels.WorldWidth() / 2;
         Ui::WindowDrawing::DrawCenteredText(context, center, 350, text);
         hud.textColors.text = 0xffffffffu;
         Ui::WindowDrawing::DrawCenteredText(context, center + 1, 351, text);

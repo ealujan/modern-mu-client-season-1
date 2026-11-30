@@ -22,7 +22,6 @@
 #include "Fauna/FaunaObject.h"
 #include "Fauna/FaunaState.h"
 #include "Chat/GameMessages.h"
-#include "Ui/GamePanels.h"
 #include "Items/InventoryMoves.h"
 #include "CastleSiege/CastleWindows.h"
 #include "Items/ItemNames.h"
@@ -395,18 +394,9 @@ private:
     // 0x657a90 sobre [0x576352c].
     Applied CloseAllPanels()
     {
-        Ui::GamePanels panels(m_world, m_context.random);
-        panels.LendTheSession(m_world, m_context.random, m_context.send, m_context.sendWindowClose);
-        panels.LendTheCastleRequests(m_world, m_context.send,
-                                     CastleSiege::CastleWindowServices{.measure = m_context.measure,
-                                                                       .texts = m_context.texts,
-                                                                       .screen = m_context.screen,
-                                                                       .now = m_context.tickCount});
         // 0x657a90 also reaches the warehouse, the chaos box, the trainer and the NPC shop (0x657ab0).
-        panels.LendTheNpcWindows(m_world, m_context.random,
-                                 m_context.inventory != nullptr ? *m_context.inventory : Items::InventoryServices{},
-                                 m_context.sendNpcWindow);
-        return panels.Registry().CloseAll();
+        Ui::PanelRegistry panels(m_world, m_context.random);
+        return panels.CloseAll();
     }
 
     // 0x41ed10: the native call's third argument asks for the loop.
@@ -654,9 +644,8 @@ private:
     Applied On(const Events::DevilSquareEntryResult& packet)
     {
         // 0x4e487d: 0x65cae0(0x1000, 0).
-        Ui::GamePanels panels(m_world, m_context.random);
-        panels.LendTheWindowClose(m_context.sendWindowClose);
-        if (auto closed = panels.Registry().Close(Ui::EventNpcPanel); !closed.HasValue())
+        Ui::PanelRegistry panels(m_world, m_context.random);
+        if (auto closed = panels.Close(Ui::EventNpcPanel); !closed.HasValue())
             return Core::Unexpected(std::move(closed).Error());
         if (packet.result < 1 || packet.result > DevilSquareEntryTexts.size())
             return {};

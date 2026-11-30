@@ -12,14 +12,19 @@
 #include "Ui/GameDialogs.h"
 #include "Kernel/ItemState.h"
 #include "Ui/PanelRegistry.h"
+#include "Protocol/Outgoing.h"
+#include "Protocol/Session/Logout.h"
+#include "Tables/TextTable.h"
 
 #include <algorithm>
 #include <cstddef>
 #include <cstdint>
 #include <format>
+#include <functional>
 #include <span>
 #include <string>
 #include <string_view>
+#include <utility>
 
 namespace Client::Quests
 {
@@ -635,5 +640,24 @@ void ResetTheQuests(QuestState& quest, std::uint8_t& window)
     quest.flags[0] = 0;
     quest.flags[1] = 0;
     quest.flags[2] = 0;
+}
+QuestPanels::QuestPanels(Kernel::WorldState& world, Crt::CrtRandom& random, const Tables::TextTable* texts,
+                         std::function<void(Protocol::Outgoing)> send)
+    : m_world(world), m_random(random), m_texts(texts), m_send(std::move(send))
+{
+}
+
+Core::Expected<void, std::string> QuestPanels::Opened(Ui::PanelId /*id*/, std::uint32_t /*auxiliary*/,
+                                                      const Ui::GameUiContext* /*frame*/)
+{
+    return OpenTheQuestList(QuestContext{.world = m_world, .random = m_random, .texts = m_texts}, -1);
+}
+
+Core::Expected<bool, std::string> QuestPanels::Closing(Ui::PanelId /*id*/, bool /*aux*/)
+{
+    if (!m_send)
+        return Core::Unexpected(std::string("0x419900: cerrar las misiones manda el C1 03 31 sin el cable"));
+    m_send(Protocol::Session::WriteWindowClose());
+    return true;
 }
 } // namespace Client::Quests

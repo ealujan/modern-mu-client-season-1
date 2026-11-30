@@ -26,11 +26,13 @@
 #include "Ui/PanelRegistry.h"
 #include "Kernel/ItemState.h"
 #include "Ui/GameUiState.h"
+#include "Protocol/Session/Logout.h"
 
 #include <array>
 #include <cstddef>
 #include <cstdint>
 #include <format>
+#include <functional>
 #include <optional>
 #include <span>
 #include <string>
@@ -488,4 +490,15 @@ Result StepTheEventNpcWindow(const Ui::GameUiContext& context, Ui::PanelRegistry
     runtime.ui.npcWindowY = WindowTop;
     return StepTheBloodCastleWindow(context);
 }
+EventNpcPanels::EventNpcPanels(std::function<void(Protocol::Outgoing)> send) : m_send(std::move(send)) {}
+
+Core::Expected<bool, std::string> EventNpcPanels::Closing(Ui::PanelId id, bool /*aux*/)
+{
+    if (!m_send)
+        return Core::Unexpected(
+            std::format("0x657ab0({:#x}): cerrar el NPC de evento manda el C1 03 31 sin el cable", id));
+    m_send(Protocol::Session::WriteWindowClose());
+    return true;
+}
+
 } // namespace Client::Events

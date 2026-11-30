@@ -9,7 +9,6 @@
 #include "CastleSiege/CastleSiegeReceive.h"
 #include "CastleSiege/CastleWindowSupport.h"
 #include "Chat/GameMessages.h"
-#include "Ui/GamePanels.h"
 #include "Ui/GameKeys.h"
 #include "Ui/OldWindowRuntime.h"
 #include "Kernel/WorldRuntime.h"
@@ -69,11 +68,9 @@ Core::Expected<void, std::string> Close(const Ui::GameUiContext& context, Ui::Pa
         return {};
     ConsumeClick(runtime);
     runtime.RequestSound(ClickSound);
-    Ui::GamePanels panels(context.world, context.random);
-    panels.LendTheSession(context.world, context.random, context.requests);
-    panels.LendTheCastleWindowSteps(context);
     // The button calls the window's logical destructor, not the wrapper that also closes its companions.
-    auto closed = panels.Registry().CloseByMask(id);
+    Ui::PanelRegistry panels(context);
+    auto closed = panels.CloseByMask(id);
     if (!closed.HasValue())
         return Core::Unexpected(std::move(closed).Error());
     return {};
@@ -211,9 +208,8 @@ Core::Expected<void, std::string> EnterHunt(const Ui::GameUiContext& context, Pa
     {
         if (auto sent = Send(context, Castle::WriteHuntZoneEntry(window.fee)); !sent.HasValue())
             return sent;
-        Ui::GamePanels panels(world, context.random);
-        panels.LendTheCastleRequests(world, CastleUi::SenderOf(context));
-        auto closed = panels.Registry().CloseByMask(Ui::SecondCastleSiegePanel);
+        Ui::PanelRegistry panels(context);
+        auto closed = panels.CloseByMask(Ui::SecondCastleSiegePanel);
         if (!closed.HasValue())
             return Core::Unexpected(std::move(closed).Error());
     }
@@ -292,7 +288,7 @@ Core::Expected<void, std::string> SeniorTabs(const Ui::GameUiContext& context, P
     auto& runtime = context.world.Runtime();
     auto& window = runtime.castleSiege.senior;
     auto& tab = runtime.panels.delegated.castleSiegeListMode;
-    const bool busy = CastleSeniorBusy(context.world);
+    const bool busy = Ui::CastleSeniorBusy(context.world);
     for (std::int32_t next = 0; next < 4; ++next)
     {
         if (tab == next || (busy && next != 3) || !Hit(context, window.x + 15 + 40 * next, window.y + 50, 40, 16))
@@ -316,22 +312,20 @@ Core::Expected<void, std::string> SeniorTabs(const Ui::GameUiContext& context, P
                 return cancelled;
             window.dialogId = 0;
         }
-        Ui::GamePanels panels(context.world, context.random);
-        panels.LendTheSession(context.world, context.random, context.requests);
-        panels.LendTheCastleWindowSteps(context);
+        Ui::PanelRegistry panels(context);
         if (next != 3)
         {
-            if (auto closed = panels.Registry().Close(Ui::InventoryPanel); !closed.HasValue())
+            if (auto closed = panels.Close(Ui::InventoryPanel); !closed.HasValue())
                 return Core::Unexpected(std::move(closed).Error());
         }
         else
         {
             runtime.mouse.pendingClick = false;
-            if (HeroCanCraftAtTheCastle(context.world))
+            if (Ui::HeroCanCraftAtTheCastle(context.world))
             {
                 runtime.ui.npcWindowX = 0x104;
                 runtime.ui.npcWindowY = 0;
-                if (auto opened = panels.Registry().Open(Ui::InventoryPanel); !opened.HasValue())
+                if (auto opened = panels.Open(Ui::InventoryPanel); !opened.HasValue())
                     return Core::Unexpected(std::move(opened).Error());
             }
         }
@@ -496,7 +490,7 @@ bool HasCraftSpace(const Kernel::WorldState& world)
 
 Core::Expected<void, std::string> SeniorCraft(const Ui::GameUiContext& context)
 {
-    if (!HeroCanCraftAtTheCastle(context.world) ||
+    if (!Ui::HeroCanCraftAtTheCastle(context.world) ||
         !Click(context, context.world.Runtime().castleSiege.senior.buttons[6]))
         return {};
     if (HasCraftSpace(context.world))

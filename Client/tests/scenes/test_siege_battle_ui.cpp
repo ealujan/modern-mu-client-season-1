@@ -61,7 +61,6 @@ class Requests final : public Client::Ui::IGameUiRequests
 public:
     void SendOptionData(const Client::Protocol::Player::OptionBody&) override {}
     void RequestLogout(std::uint8_t) override {}
-    void RequestPartyList() override {}
     void SendGuildPacket(Outgoing) override {}
     void SendGamePacket(Outgoing packet) override
     {

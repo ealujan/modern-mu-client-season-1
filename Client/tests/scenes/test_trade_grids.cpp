@@ -20,7 +20,6 @@
 #include "Protocol/Actors/Viewport.h"
 #include "Models/Cloth.h"
 #include "Kernel/ActorState.h"
-#include "Ui/GamePanels.h"
 #include "Items/InventoryMoves.h"
 #include "FrontEnd/LoginModels.h"
 #include "Kernel/OwnCharacterRecord.h"
@@ -45,6 +44,7 @@
 #include "support/ItemSetFiles.h"
 #include "support/PlayerActors.h"
 #include "support/RecordingSink.h"
+#include "support/RegisteredPanel.h"
 #include "support/SceneDataFiles.h"
 #include "support/ViewportHandlers.h"
 #include "support/ViewportPackets.h"
@@ -585,8 +585,10 @@ TEST_P(ItemMoveReplyTest, ThePriceFollowsTheItem)
 TEST_P(ItemMoveReplyTest, TheDeferredTradeResultIsReplayed)
 {
     Client::Kernel::WorldRuntime& runtime = game->world.Runtime();
-    Client::Ui::GamePanels panels(game->world, game->cloth.random);
-    ASSERT_TRUE(panels.Registry().Open(Client::Ui::TradePanel).HasValue());
+    const Client::Tests::RegisteredPanel<Client::Social::TradePanels> tradePanels(game->world, game->cloth.random,
+                                                                                  Client::Social::GamePacketSender{});
+    Client::Ui::PanelRegistry panels(game->world, game->cloth.random);
+    ASSERT_TRUE(panels.Open(Client::Ui::TradePanel).HasValue());
     runtime.ui.field78abb39 = 1;
     ASSERT_TRUE(Client::Social::ApplyTradeResult({1, {0xc1, 0x04, 0x3d, 0x01}}, game->Resources()).HasValue());
     EXPECT_EQ(runtime.social.trade.resultDeferred, 1);

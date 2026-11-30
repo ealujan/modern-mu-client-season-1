@@ -15,7 +15,6 @@
 #include "Render/Text/FontSet.h"
 #include "Render/Text/IGlyphRasterizer.h"
 #include "Kernel/ActorState.h"
-#include "Ui/GamePanels.h"
 #include "Items/InventoryMoves.h"
 #include "FrontEnd/LoginModels.h"
 #include "Kernel/OwnCharacterRecord.h"
@@ -37,6 +36,7 @@
 #include "support/ItemFiles.h"
 #include "support/PlayerActors.h"
 #include "support/RecordingSink.h"
+#include "support/RegisteredPanel.h"
 #include "support/SceneDataFiles.h"
 #include "Chat/ChatRuntime.h"
 
@@ -179,17 +179,15 @@ protected:
     // Open or Close of a panel as the original calls it (0x6599a0 and 0x65cae0), with the wire.
     void OpenPanel(Client::Ui::PanelId id)
     {
-        Client::Ui::GamePanels panels(*m_world, m_cloth.random);
-        panels.LendThePersonalShops(*m_world, m_cloth.random, Sender());
-        const auto opened = panels.Registry().Open(id);
+        Client::Ui::PanelRegistry panels(*m_world, m_cloth.random);
+        const auto opened = panels.Open(id);
         ASSERT_TRUE(opened.HasValue()) << opened.Error();
         EXPECT_TRUE(opened.Value());
     }
     void ClosePanel(Client::Ui::PanelId id)
     {
-        Client::Ui::GamePanels panels(*m_world, m_cloth.random);
-        panels.LendThePersonalShops(*m_world, m_cloth.random, Sender());
-        const auto closed = panels.Registry().Close(id);
+        Client::Ui::PanelRegistry panels(*m_world, m_cloth.random);
+        const auto closed = panels.Close(id);
         ASSERT_TRUE(closed.HasValue()) << closed.Error();
     }
 
@@ -215,6 +213,8 @@ protected:
                                                                       {1166, "la tienda ya no esta"}});
     LetterMeasure m_letters;
     std::vector<Client::Protocol::Outgoing> m_sent;
+    Client::Tests::RegisteredPanel<Client::PersonalShop::PersonalShopPanels> m_shopPanels{*m_world, m_cloth.random,
+                                                                                          Sender()};
 };
 
 TEST_P(PersonalShopListsTest, OpenTheOwnShopAndViewAnother)
@@ -270,7 +270,7 @@ TEST_P(PersonalShopListsTest, OpenTheOwnShopAndViewAnother)
     list.entries = {{.slot = FirstShopSlot + 9, .item = ItemBytes(TallType, 2), .price = 1500},
                     {.slot = FirstShopSlot + 3, .item = ItemBytes(SmallType), .price = 200}};
     before = m_cloth.random;
-    const auto viewed = Client::PersonalShop::ApplyShopItemList(list, Resources(), Sender());
+    const auto viewed = Client::PersonalShop::ApplyShopItemList(list, Resources());
     ASSERT_TRUE(viewed.HasValue()) << viewed.Error();
     ExpectDraws(before, 10);
     EXPECT_EQ(m_sent.size(), 1u);
@@ -298,7 +298,7 @@ TEST_P(PersonalShopListsTest, OpenTheOwnShopAndViewAnother)
     runtime.slot78a6758 = FirstShopSlot + 3;
     before = m_cloth.random;
     const auto bought = Client::PersonalShop::ApplyShopPurchase(
-        {.result = 1, .item = ItemBytes(SmallType), .slot = 12 + 5}, Resources(), Sender());
+        {.result = 1, .item = ItemBytes(SmallType), .slot = 12 + 5}, Resources());
     ASSERT_TRUE(bought.HasValue()) << bought.Error();
     ExpectDraws(before, 0);
     EXPECT_EQ(grid[3].id, Client::Kernel::EmptyOwnItemId);
@@ -341,7 +341,7 @@ TEST_P(PersonalShopListsTest, ABadListClosesTheShopOrSaysIt)
     list.entries = {{.slot = FirstShopSlot, .item = ItemBytes(SmallType), .price = 100},
                     {.slot = FirstShopSlot + 2, .item = ItemBytes(SmallType), .price = 0},
                     {.slot = FirstShopSlot + 4, .item = ItemBytes(SmallType), .price = 300}};
-    const auto closed = Client::PersonalShop::ApplyShopItemList(list, Resources(), Sender());
+    const auto closed = Client::PersonalShop::ApplyShopItemList(list, Resources());
     ASSERT_TRUE(closed.HasValue()) << closed.Error();
     // What was placed before the price at 0 goes away with the copy's grid.
     const auto& grid = m_world->Inventory().secondCells;
@@ -354,7 +354,7 @@ TEST_P(PersonalShopListsTest, ABadListClosesTheShopOrSaysIt)
     EXPECT_TRUE(m_sent.empty());
 
     list.result = 3;
-    ASSERT_TRUE(Client::PersonalShop::ApplyShopItemList(list, Resources(), Sender()).HasValue());
+    ASSERT_TRUE(Client::PersonalShop::ApplyShopItemList(list, Resources()).HasValue());
     const auto& entries = m_world->Runtime().chat.log.entries;
     ASSERT_FALSE(entries.empty());
     EXPECT_EQ(entries.front().text, "la tienda no se puede ver");
@@ -370,7 +370,7 @@ TEST_P(PersonalShopListsTest, AFullTitleKeepsItsThirtySixBytes)
     list.key = SellerKey;
     list.title.fill(std::byte{'x'});
     list.entries = {{.slot = FirstShopSlot, .item = ItemBytes(SmallType), .price = 100}};
-    const auto viewed = Client::PersonalShop::ApplyShopItemList(list, Resources(), Sender());
+    const auto viewed = Client::PersonalShop::ApplyShopItemList(list, Resources());
     ASSERT_TRUE(viewed.HasValue()) << viewed.Error();
     EXPECT_EQ(Shops().ownTitle, std::string(Shop::TitleSize, 'x'));
 }
@@ -379,14 +379,14 @@ TEST_P(PersonalShopListsTest, AFullTitleKeepsItsThirtySixBytes)
 TEST_P(PersonalShopListsTest, TheFailedPurchasesSayWhy)
 {
     const auto& entries = m_world->Runtime().chat.log.entries;
-    ASSERT_TRUE(Client::PersonalShop::ApplyShopPurchase({.result = 7}, Resources(), Sender()).HasValue());
+    ASSERT_TRUE(Client::PersonalShop::ApplyShopPurchase({.result = 7}, Resources()).HasValue());
     EXPECT_EQ(entries.front().text, "no hay lugar");
-    ASSERT_TRUE(Client::PersonalShop::ApplyShopPurchase({.result = 8}, Resources(), Sender()).HasValue());
+    ASSERT_TRUE(Client::PersonalShop::ApplyShopPurchase({.result = 8}, Resources()).HasValue());
     EXPECT_EQ(entries.front().text, "no alcanza el zen");
     const std::size_t said = entries.size();
-    ASSERT_TRUE(Client::PersonalShop::ApplyShopPurchase({.result = 2}, Resources(), Sender()).HasValue());
+    ASSERT_TRUE(Client::PersonalShop::ApplyShopPurchase({.result = 2}, Resources()).HasValue());
     EXPECT_EQ(entries.size(), said);
-    ASSERT_TRUE(Client::PersonalShop::ApplyShopPurchase({.result = 6}, Resources(), Sender()).HasValue());
+    ASSERT_TRUE(Client::PersonalShop::ApplyShopPurchase({.result = 6}, Resources()).HasValue());
     EXPECT_EQ(entries.front().text, "la tienda ya no esta");
     EXPECT_EQ(entries.front().type, Client::Ui::ErrorMessage);
 }
@@ -409,7 +409,7 @@ TEST_P(PersonalShopListsTest, WithoutTheMapsThePricesAreLost)
     list.entries = {{.slot = FirstShopSlot + 6, .item = ItemBytes(SmallType), .price = 70}};
     // With the trade open (and the inventory closed), CanOpen does not let 0x20000 open.
     m_world->Runtime().panels.inventory = 0;
-    const auto listed = Client::PersonalShop::ApplyShopItemList(list, Resources(), Sender());
+    const auto listed = Client::PersonalShop::ApplyShopItemList(list, Resources());
     ASSERT_TRUE(listed.HasValue()) << listed.Error();
     EXPECT_EQ(m_world->Inventory().secondCells[6].id, SmallType);
     EXPECT_FALSE(Shops().pricesBuilt);
@@ -503,7 +503,7 @@ TEST_P(PersonalShopListsTest, AnEntryPastItsGridDiscardsThePacket)
     list.entries = {{.slot = FirstShopSlot, .item = ItemBytes(SmallType), .price = 100},
                     {.slot = FirstShopSlot + 28, .item = ItemBytes(TallType), .price = 100}};
     CrtRandom before = m_cloth.random;
-    const auto listed = Client::PersonalShop::ApplyShopItemList(list, Resources(), Sender());
+    const auto listed = Client::PersonalShop::ApplyShopItemList(list, Resources());
     ASSERT_TRUE(listed.HasValue()) << listed.Error();
     ExpectDraws(before, 0);
     EXPECT_EQ(world.Runtime().panels.personalShop, 0);
@@ -521,7 +521,7 @@ TEST_P(PersonalShopListsTest, AnEntryPastItsGridDiscardsThePacket)
     std::size_t warnings = m_sink.lines.size();
     list.entries[0].price = 0;
     before = m_cloth.random;
-    ASSERT_TRUE(Client::PersonalShop::ApplyShopItemList(list, Resources(), Sender()).HasValue());
+    ASSERT_TRUE(Client::PersonalShop::ApplyShopItemList(list, Resources()).HasValue());
     EXPECT_EQ(m_sink.lines.size(), warnings);
     EXPECT_NE(m_cloth.random.State(), before.State());
     EXPECT_EQ(Shops().mode, Client::Social::NoShopView);
@@ -531,7 +531,7 @@ TEST_P(PersonalShopListsTest, AnEntryPastItsGridDiscardsThePacket)
     Shops().otherPrices = {{FirstShopSlot + 3, 5}};
     before = m_cloth.random;
     const auto bought = Client::PersonalShop::ApplyShopPurchase(
-        {.result = 1, .item = ItemBytes(TallType), .slot = 12 + 60}, Resources(), Sender());
+        {.result = 1, .item = ItemBytes(TallType), .slot = 12 + 60}, Resources());
     ASSERT_TRUE(bought.HasValue()) << bought.Error();
     ExpectDraws(before, 0);
     EXPECT_EQ(world.Inventory().cells[60].id, Client::Kernel::EmptyOwnItemId);

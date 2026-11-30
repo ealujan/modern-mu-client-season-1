@@ -12,8 +12,7 @@
 #include "Actors/ActorConstruction.h"
 #include "Actors/ActorEquipment.h"
 #include "Kernel/ActorState.h"
-#include "Ui/GamePanels.h"
-#include "CastleSiege/CastleWindows.h"
+#include "Ui/PanelRegistry.h"
 #include "Session/IWorldEntryPublisher.h"
 #include "Hud/MapBanner.h"
 #include "Session/MapLoad.h"
@@ -234,9 +233,8 @@ void StartTheWait(const Kernel::WorldEntryResources& resources)
 // consultas del comercio y de la tienda de NPC.
 Core::Expected<void, std::string> CloseTheWindows(const Kernel::WorldEntryResources& resources)
 {
-    Ui::GamePanels panels(resources.world, resources.cloth.random);
-    CastleSiege::LendTheCastlePanelServices(panels, resources);
-    return panels.Registry().CloseAll();
+    Ui::PanelRegistry panels(resources.world, resources.cloth.random);
+    return panels.CloseAll();
 }
 
 // 0x4c49e7..0x4c4a16: detener con rewind las pistas fuera de los mapas de evento.

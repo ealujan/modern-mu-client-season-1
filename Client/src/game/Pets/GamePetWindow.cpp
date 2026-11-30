@@ -27,11 +27,14 @@
 #include "Ui/Widget.h"
 #include "Kernel/ItemState.h"
 #include "Tables/SkillId.h"
+#include "Protocol/Outgoing.h"
+#include "Protocol/Pets/PetInfo.h"
 
 #include <array>
 #include <cstddef>
 #include <cstdint>
 #include <format>
+#include <functional>
 #include <optional>
 #include <string>
 #include <string_view>
@@ -707,4 +710,18 @@ Core::Expected<void, std::string> DrawThePetWindow(Ui::GameHudContext& context, 
         return DrawTheRavenHud(context, panels, hero, *hero.darkSpirit);
     return {};
 }
+PetPanels::PetPanels(std::function<void(Protocol::Outgoing)> send) : m_send(std::move(send)) {}
+
+Core::Expected<void, std::string> PetPanels::Opened(Ui::PanelId /*id*/, std::uint32_t /*auxiliary*/,
+                                                    const Ui::GameUiContext* /*frame*/)
+{
+    if (!m_send)
+        return Core::Unexpected(
+            std::string("0x659ff6: abrir la mascota pide el cuervo y el caballo (C1 A9) sin el cable"));
+    m_send(Protocol::Pets::WritePetInfoRequest(Protocol::Pets::LoginScenePetInfoRequest));
+    m_send(Protocol::Pets::WritePetInfoRequest(
+        {Protocol::Pets::DarkHorsePet, Protocol::Pets::InventoryPlace, Protocol::Pets::PetSlot}));
+    return {};
+}
+
 } // namespace Client::Pets

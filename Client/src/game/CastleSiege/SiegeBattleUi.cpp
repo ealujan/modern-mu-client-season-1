@@ -13,7 +13,6 @@
 #include "Models/LogicalAccess.h"
 #include "Kernel/ActorState.h"
 #include "CastleSiege/CastleSiegeReceive.h"
-#include "Ui/GamePanels.h"
 #include "Ui/GameUiContext.h"
 #include "Guild/GuildState.h"
 #include "Kernel/OwnCharacterRecord.h"
@@ -289,9 +288,8 @@ Core::Expected<void, std::string> ApplySiegeWeaponOpen(const CastleReceiveContex
     runtime.panels.delegated.siegeWeapon = 0;
     runtime.castleSiege.siegeBattleUi.weaponChoice = 0;
     runtime.castleSiege.siegeBattleUi.weaponKey = key;
-    Ui::GamePanels panels(context.world, context.random);
-    LendTheCastlePanelServices(panels, context);
-    if (auto closed = panels.Registry().CloseAll(); !closed.HasValue())
+    Ui::PanelRegistry panels(context.world, context.random);
+    if (auto closed = panels.CloseAll(); !closed.HasValue())
         return closed;
     runtime.panels.delegated.siegeWeapon = mode;
     runtime.castleSiege.siegeBattleUi.weaponChoice = 0;

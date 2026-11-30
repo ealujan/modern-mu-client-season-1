@@ -5,9 +5,12 @@
 #include "Tables/QuestTable.h"
 #include "Tables/TextTable.h"
 #include "Quests/QuestState.h"
+#include "Protocol/Outgoing.h"
+#include "Ui/PanelRegistry.h"
 
 #include <cstddef>
 #include <cstdint>
+#include <functional>
 #include <span>
 #include <string>
 #include <string_view>
@@ -117,6 +120,27 @@ GAME_API void SetTheQuestState(Kernel::WorldState& world, std::uint8_t index, st
 // 0x419710 with the highest (+0x2137f) in +0x2137e, which then returns to the previous one.
 [[nodiscard]] GAME_API Core::Expected<void, std::string> OpenTheQuestList(const QuestContext& context,
                                                                           std::int32_t quest);
+
+// 8 in the session's registry: opening it is 0x419840(−1) with `texts`; closing it (0x419900) sends the C1 03 31 with
+// `send`.
+class GAME_API QuestPanels final : public Ui::IPanel
+{
+public:
+    static constexpr Ui::PanelId Ids = Ui::QuestPanel;
+
+    QuestPanels(Kernel::WorldState& world, Crt::CrtRandom& random, const Tables::TextTable* texts,
+                std::function<void(Protocol::Outgoing)> send);
+
+    [[nodiscard]] Core::Expected<void, std::string> Opened(Ui::PanelId id, std::uint32_t auxiliary,
+                                                           const Ui::GameUiContext* frame) override;
+    [[nodiscard]] Core::Expected<bool, std::string> Closing(Ui::PanelId id, bool aux) override;
+
+private:
+    Kernel::WorldState& m_world;
+    Crt::CrtRandom& m_random;
+    const Tables::TextTable* m_texts;
+    std::function<void(Protocol::Outgoing)> m_send;
+};
 
 // 0x4c2480 (0x4c268a..0x4c26d2), the return to selection: +4 at 0xff (the A0 is requested again, Q-C215), +0x21381,
 // +0x21384, the window, +0x21382, +0x2137e and +0x2137f at 0, the 50 state bytes and +6..+8 at 0 (+9 stays).

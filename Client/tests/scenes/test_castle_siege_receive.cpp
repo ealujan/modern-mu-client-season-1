@@ -1,6 +1,5 @@
 #include "Network/Xor32Packet.h"
 #include "CastleSiege/CastleSiegeReceive.h"
-#include "Ui/GamePanels.h"
 #include "CastleSiege/CastleWindows.h"
 #include "Guild/GuildPanels.h"
 
@@ -24,6 +23,7 @@
 
 #include "support/Bytes.h"
 #include "support/RecordingSink.h"
+#include "support/RegisteredPanel.h"
 #include "support/SameBytes.h"
 #include "support/SceneDataFiles.h"
 #include "Chat/ChatRuntime.h"
@@ -168,6 +168,14 @@ protected:
     LetterMeasure m_letters;
     Client::Tables::TextTable m_texts = Client::Tests::MakeTextTable(CastleTexts());
     std::vector<Client::Protocol::Outgoing> m_sent;
+    Client::Tests::RegisteredPanel<Client::CastleSiege::CastlePanels> m_castlePanels{
+        *m_world,
+        m_random,
+        [this](Client::Protocol::Outgoing packet) { m_sent.push_back(std::move(packet)); },
+        &Client::Guild::AnswerThePanelDialog,
+        &m_letters,
+        &m_texts,
+        [] { return Client::Core::PixelSize{640, 480}; }};
 };
 
 INSTANTIATE_TEST_SUITE_P(Maps, CastleSiegeReceiveTest, ::testing::Values(0, 2, 30));
@@ -239,16 +247,15 @@ TEST_P(CastleSiegeReceiveTest, ClosingTheRegistrationSendsTheWindowCloseOnlyOnce
 {
     Runtime().panels.delegated.castleSiege = 1;
     Castle().registration.tab = 2;
-    Client::Ui::GamePanels panels(*m_world, m_random);
-    panels.LendTheCastleRequests(*m_world, Context().send);
-    const auto closed = panels.Registry().CloseByMask(Client::Ui::CastleSiegePanel);
+    Client::Ui::PanelRegistry panels(*m_world, m_random);
+    const auto closed = panels.CloseByMask(Client::Ui::CastleSiegePanel);
     ASSERT_TRUE(closed.HasValue()) << closed.Error();
     EXPECT_EQ(Runtime().panels.delegated.castleSiege, 0);
     EXPECT_EQ(Castle().registration.tab, 0);
     ASSERT_EQ(m_sent.size(), 1u);
     EXPECT_TRUE(SameBytes(m_sent[0].packet.Bytes(), Bytes({0xc1, 3, 0x31})));
     Castle().registration.tab = 3;
-    const auto repeated = panels.Registry().CloseByMask(Client::Ui::CastleSiegePanel);
+    const auto repeated = panels.CloseByMask(Client::Ui::CastleSiegePanel);
     ASSERT_TRUE(repeated.HasValue()) << repeated.Error();
     EXPECT_EQ(m_sent.size(), 1u);
     EXPECT_EQ(Castle().registration.tab, 3);
@@ -257,9 +264,8 @@ TEST_P(CastleSiegeReceiveTest, ClosingTheRegistrationSendsTheWindowCloseOnlyOnce
 
 TEST_P(CastleSiegeReceiveTest, OpeningTheSeniorRequestsBothNpcListsAndTaxesInOrder)
 {
-    Client::Ui::GamePanels panels(*m_world, m_random);
-    panels.LendTheCastleRequests(*m_world, Context().send);
-    const auto opened = panels.Registry().Open(Client::Ui::CastleSiegeListPanel);
+    Client::Ui::PanelRegistry panels(*m_world, m_random);
+    const auto opened = panels.Open(Client::Ui::CastleSiegeListPanel);
     ASSERT_TRUE(opened.HasValue()) << opened.Error();
     EXPECT_EQ(Runtime().panels.delegated.castleSiegeList, 1);
     EXPECT_EQ(Runtime().panels.delegated.castleSiegeListMode, 0);
@@ -267,20 +273,19 @@ TEST_P(CastleSiegeReceiveTest, OpeningTheSeniorRequestsBothNpcListsAndTaxesInOrd
     EXPECT_TRUE(SameBytes(Xor32Decode(m_sent[0].packet).Bytes(), Bytes({0xc1, 4, 0xb3, 1})));
     EXPECT_TRUE(SameBytes(Xor32Decode(m_sent[1].packet).Bytes(), Bytes({0xc1, 4, 0xb3, 2})));
     EXPECT_TRUE(SameBytes(Xor32Decode(m_sent[2].packet).Bytes(), Bytes({0xc1, 4, 0xb2, 8})));
-    const auto repeated = panels.Registry().Open(Client::Ui::CastleSiegeListPanel);
+    const auto repeated = panels.Open(Client::Ui::CastleSiegeListPanel);
     ASSERT_TRUE(repeated.HasValue()) << repeated.Error();
     EXPECT_EQ(m_sent.size(), 3u);
 }
 
 TEST_P(CastleSiegeReceiveTest, TheHuntWindowOpensWithoutARequestAndClosesWith31)
 {
-    Client::Ui::GamePanels panels(*m_world, m_random);
-    panels.LendTheCastleRequests(*m_world, Context().send);
-    const auto opened = panels.Registry().Open(Client::Ui::SecondCastleSiegePanel);
+    Client::Ui::PanelRegistry panels(*m_world, m_random);
+    const auto opened = panels.Open(Client::Ui::SecondCastleSiegePanel);
     ASSERT_TRUE(opened.HasValue()) << opened.Error();
     EXPECT_EQ(Runtime().panels.delegated.secondCastleSiege, 1);
     EXPECT_TRUE(m_sent.empty());
-    const auto closed = panels.Registry().CloseByMask(Client::Ui::SecondCastleSiegePanel);
+    const auto closed = panels.CloseByMask(Client::Ui::SecondCastleSiegePanel);
     ASSERT_TRUE(closed.HasValue()) << closed.Error();
     EXPECT_EQ(Runtime().panels.delegated.secondCastleSiege, 0);
     ASSERT_EQ(m_sent.size(), 1u);
@@ -738,16 +743,15 @@ TEST_P(CastleSiegeReceiveTest, BusySeniorCloseReturnsTrueButKeepsTheWindowAndUse
     Runtime().npcGrids.chaosBox[31].id = 0;
     Runtime().panels.delegated.castleSiegeList = 1;
     Runtime().panels.delegated.castleSiegeListMode = 3;
-    Client::Ui::GamePanels panels(*m_world, m_random);
-    Client::CastleSiege::LendTheCastlePanelServices(panels, Context());
-    auto closed = panels.Registry().Close(Client::Ui::CastleSiegeListPanel);
+    Client::Ui::PanelRegistry panels(*m_world, m_random);
+    auto closed = panels.Close(Client::Ui::CastleSiegeListPanel);
     ASSERT_TRUE(closed.HasValue()) << closed.Error();
     EXPECT_TRUE(closed.Value());
     EXPECT_EQ(Runtime().panels.delegated.castleSiegeList, 1);
     EXPECT_EQ(Runtime().panels.delegated.castleSiegeListMode, 3);
     EXPECT_EQ(Messages(Client::Ui::ErrorMessage), (std::vector<std::string>{Text(1641)}));
     EXPECT_TRUE(m_sent.empty());
-    closed = panels.Registry().CloseByMask(Client::Ui::CastleSiegeListPanel);
+    closed = panels.CloseByMask(Client::Ui::CastleSiegeListPanel);
     ASSERT_TRUE(closed.HasValue()) << closed.Error();
     EXPECT_TRUE(closed.Value());
     EXPECT_EQ(Runtime().panels.delegated.castleSiegeList, 1);
@@ -766,9 +770,8 @@ TEST_P(CastleSiegeReceiveTest, SeniorCloseChooses87Or31AndPreservesTheTabAndAnUn
         auto& dialog = Runtime().panels.delegated.panelDialog;
         dialog.opened = 18;
         Castle().senior.dialogId = 17;
-        Client::Ui::GamePanels panels(*m_world, m_random);
-        Client::CastleSiege::LendTheCastlePanelServices(panels, Context());
-        const auto closed = panels.Registry().CloseByMask(Client::Ui::CastleSiegeListPanel);
+        Client::Ui::PanelRegistry panels(*m_world, m_random);
+        const auto closed = panels.CloseByMask(Client::Ui::CastleSiegeListPanel);
         ASSERT_TRUE(closed.HasValue()) << closed.Error();
         EXPECT_EQ(Runtime().panels.delegated.castleSiegeList, 0);
         EXPECT_EQ(Runtime().panels.delegated.castleSiegeListMode, 2);

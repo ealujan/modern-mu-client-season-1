@@ -12,7 +12,6 @@
 #include "CastleSiege/CastleWindowSupport.h"
 #include "CastleSiege/CastleWindows.h"
 #include "Chat/GameMessages.h"
-#include "Ui/GamePanels.h"
 #include "CastleSiege/SiegeBattleUi.h"
 #include "Kernel/WorldRuntime.h"
 #include "Kernel/WorldState.h"
@@ -238,9 +237,8 @@ Core::Expected<void, std::string> ApplyCastleBattleCommand(const Battle::CastleB
             {
                 if (received.result != 1)
                     return {};
-                Ui::GamePanels panels(world, context.random);
-                LendTheCastlePanelServices(panels, context);
-                auto opened = panels.Registry().Open(Ui::SiegeGatePanel, received.key);
+                Ui::PanelRegistry panels(world, context.random);
+                auto opened = panels.Open(Ui::SiegeGatePanel, received.key);
                 if (!opened.HasValue())
                     return Core::Unexpected(std::move(opened).Error());
                 return {};

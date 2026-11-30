@@ -3,7 +3,6 @@
 
 #include "Core/Expected.h"
 #include "CastleSiege/CastleWindowSupport.h"
-#include "Ui/GamePanels.h"
 #include "Chat/GameMessages.h"
 #include "Kernel/WorldRuntime.h"
 #include "Kernel/WorldState.h"
@@ -53,9 +52,8 @@ Core::Expected<void, std::string> ApplyHuntInformation(std::uint8_t mode, std::u
     window.editedFee = std::bit_cast<std::int32_t>(fee);
     window.max = std::bit_cast<std::int32_t>(max);
     window.step = std::bit_cast<std::int32_t>(step);
-    Ui::GamePanels panels(context.world, context.random);
-    LendTheCastlePanelServices(panels, context);
-    auto opened = panels.Registry().Open(Ui::SecondCastleSiegePanel);
+    Ui::PanelRegistry panels(context.world, context.random);
+    auto opened = panels.Open(Ui::SecondCastleSiegePanel);
     if (!opened.HasValue())
         return Core::Unexpected(std::move(opened).Error());
     return {};

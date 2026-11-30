@@ -1,21 +1,16 @@
 #include "CastleSiege/CastleSiegeReceive.h"
-#include "Protocol/Outgoing.h"
 #include "CastleSiege/CastleWindowSupport.h"
 #include "CastleSiege/CastleWindows.h"
 
 #include "Core/Expected.h"
-#include "Core/IClock.h"
-#include "Kernel/FaithfulPacer.h"
 #include "Core/PixelSize.h"
 #include "Crt/CrtRandom.h"
-#include "Kernel/WorldEntryResources.h"
 #include "Protocol/CastleSiege/CastleSiege.h"
 #include "Protocol/Session/Logout.h"
 #include "Protocol/Npc/NpcWindows.h"
 #include "Chat/GameMessages.h"
-#include "Ui/GamePanels.h"
 #include "Ui/GameUiContext.h"
-#include "Items/InventoryMoves.h"
+#include "CastleSiege/SiegeBattleUi.h"
 #include "Kernel/WorldRuntime.h"
 #include "Kernel/WorldState.h"
 #include "CastleSiege/CastleSiegeState.h"
@@ -24,11 +19,10 @@
 #include "Ui/PanelRegistry.h"
 #include "Sound/SoundIds.h"
 #include "Audio/SoundId.h"
-#include "Models/Cloth.h"
 
-#include <algorithm>
 #include <cstddef>
 #include <cstdint>
+#include <format>
 #include <functional>
 #include <string>
 #include <utility>
@@ -37,9 +31,22 @@ namespace Client::CastleSiege
 {
 namespace
 {
-constexpr std::uint8_t GuildMaster = 0x80;
 constexpr Audio::SoundId WindowCloseSound = Sound::CreateWindowSound;
 constexpr std::size_t BusySeniorText = (0x77354e8 - 0x76bd1dc) / 300;
+
+// What Senior's busy notice (0x555190) measures and reads.
+struct CastleWindowServices
+{
+    const Render::Text::ITextMeasure* measure = nullptr;
+    const Tables::TextTable* texts = nullptr;
+    Core::PixelSize screen{640, 480};
+};
+
+CastleWindowServices ServicesOf(const Render::Text::ITextMeasure* measure, const Tables::TextTable* texts,
+                                const std::function<Core::PixelSize()>& screen)
+{
+    return {.measure = measure, .texts = texts, .screen = screen ? screen() : Core::PixelSize{640, 480}};
+}
 
 Core::Expected<void, std::string> Warn(Kernel::WorldRuntime& runtime, CastleWindowServices services, std::size_t id)
 {
@@ -61,7 +68,7 @@ Core::Expected<void, std::string> CancelOwnedDialog(Kernel::WorldState& world, c
     return {};
 }
 
-Core::Expected<bool, std::string> CloseSenior(Ui::PanelContext& panels, Kernel::WorldState& world,
+Core::Expected<bool, std::string> CloseSenior(Kernel::WorldState& world, Crt::CrtRandom& random,
                                               const CastleSender& send, PanelDialogAnswerer answer,
                                               CastleWindowServices services)
 {
@@ -69,7 +76,7 @@ Core::Expected<bool, std::string> CloseSenior(Ui::PanelContext& panels, Kernel::
     auto& delegated = runtime.panels.delegated;
     if (delegated.castleSiegeList == 0)
         return true;
-    if (CastleSeniorBusy(world))
+    if (Ui::CastleSeniorBusy(world))
     {
         if (auto warning = Warn(runtime, services, BusySeniorText); !warning.HasValue())
             return Core::Unexpected(std::move(warning).Error());
@@ -79,7 +86,7 @@ Core::Expected<bool, std::string> CloseSenior(Ui::PanelContext& panels, Kernel::
         return Core::Unexpected(std::string("0x661bc0: cerrar Senior sin el cable"));
     // 0x661bc0: turn Senior off before closing its helper; the tab's mode is not reset.
     delegated.castleSiegeList = 0;
-    Ui::PanelRegistry registry(runtime.panels, panels);
+    Ui::PanelRegistry registry(world, random);
     if (registry.IsOpen(Ui::InventoryPanel))
     {
         if (auto inventory = registry.Close(Ui::InventoryPanel); !inventory.HasValue())
@@ -108,107 +115,142 @@ Core::Expected<bool, std::string> CloseHunt(Kernel::WorldState& world, const Cas
         return Core::Unexpected(std::move(cancelled).Error());
     return true;
 }
+
+Core::Expected<void, std::string> OpenTheCastleWindow(Kernel::WorldState& world, const CastleSender& send,
+                                                      Ui::PanelId id)
+{
+    auto& delegated = world.Runtime().panels.delegated;
+    if (id == Ui::SecondCastleSiegePanel)
+    {
+        delegated.secondCastleSiege = 1; // 0x6487c0: without a query or a reset of the mode.
+        return {};
+    }
+    if (delegated.castleSiegeList != 0)
+        return {};
+    if (!send)
+        return Core::Unexpected(std::string("0x661310: abrir Senior sin el cable"));
+    // 0x661310: these two fields are written BEFORE the three sends.
+    delegated.castleSiegeList = 1;
+    delegated.castleSiegeListMode = 0;
+    send(Protocol::CastleSiege::WriteNpcListRequest(1));
+    send(Protocol::CastleSiege::WriteNpcListRequest(2));
+    send(Protocol::CastleSiege::WriteTaxInfoRequest());
+    return {};
+}
+
+// 0x64ae10..0x64b0d9: first the C1 04 B2 03; byte +4 stays at 1 after the send.
+void OpenTheRegistration(Kernel::WorldState& world, const CastleSender& send)
+{
+    auto& opened = world.Runtime().panels.delegated.castleSiege;
+    if (opened != 0)
+        return;
+    send(Protocol::CastleSiege::WriteRegistrationRequest());
+    opened = 1;
+}
+
+// 0x64b200..0x64b3db: the state changes after the send is attempted.
+void CloseTheRegistration(Kernel::WorldState& world, const CastleSender& send)
+{
+    auto& opened = world.Runtime().panels.delegated.castleSiege;
+    if (opened == 0)
+        return;
+    send(Protocol::Session::WriteWindowClose());
+    opened = 0;
+    world.Runtime().castleSiege.registration.tab = 0;
+}
+
+void OpenTheSiegeControl(Kernel::WorldState& world, Ui::PanelId id, std::uint32_t auxiliary)
+{
+    if (id == Ui::SiegeGatePanel)
+    {
+        OpenTheSiegeGate(world, static_cast<std::uint16_t>(auxiliary));
+        return;
+    }
+    world.Runtime().panels.delegated.siegeWeapon = id == Ui::SiegeWeaponPanel ? 1 : 2;
+    world.Runtime().castleSiege.siegeBattleUi.weaponChoice = 0;
+}
+
+void CloseTheSiegeControl(Kernel::WorldState& world, const CastleSender& send, Ui::PanelId id)
+{
+    Kernel::WorldRuntime& runtime = world.Runtime();
+    if (id == Ui::SiegeGatePanel)
+    {
+        // 0x44f120: first it clears the fields, then the 31 goes out.
+        runtime.panels.delegated.siegeGate = 0;
+        runtime.castleSiege.siegeBattleUi.gateKey = 0;
+        send(Protocol::Session::WriteWindowClose());
+        return;
+    }
+    // 0x657ba7..0x657daf and 0x657dc1..0x657f8e: the registry sends the 31 before 0x44dcf0.
+    send(Protocol::Session::WriteWindowClose());
+    runtime.panels.delegated.siegeWeapon = 0;
+    runtime.castleSiege.siegeBattleUi.weaponChoice = 0;
+}
+
+std::string WithoutTheWire(Ui::PanelId id)
+{
+    return std::format("0x657ab0({:#x}): el castillo sin el cable", id);
+}
 } // namespace
 
-bool CastleSeniorBusy(const Kernel::WorldState& world)
+CastlePanels::CastlePanels(Kernel::WorldState& world, Crt::CrtRandom& random, CastleSender send,
+                           PanelDialogAnswerer answer, const Render::Text::ITextMeasure* measure,
+                           const Tables::TextTable* texts, std::function<Core::PixelSize()> screen)
+    : m_world(world), m_random(random), m_send(std::move(send)), m_answer(answer), m_measure(measure), m_texts(texts),
+      m_screen(std::move(screen))
 {
-    // 0x661b90: exactly the 32 slots of 0x7d2d380..0x7d2dc80, by the type WORD, not by occupied.
-    return world.Runtime().cursorItemCount > 0 ||
-           std::ranges::any_of(world.Runtime().npcGrids.chaosBox, [](const auto& item) { return item.id != 0xffff; });
 }
 
-bool HeroCanCraftAtTheCastle(const Kernel::WorldState& world)
+Core::Expected<void, std::string> CastlePanels::Opened(Ui::PanelId id, std::uint32_t auxiliary,
+                                                       const Ui::GameUiContext* /*frame*/)
 {
-    const auto& hero = world.Hero();
-    return static_cast<std::int16_t>(hero.word1f2) >= 0 && hero.guildStatus == GuildMaster;
-}
-
-void LendTheCastleLifecycleTo(Ui::PanelContext& panels, Kernel::WorldState& world, Crt::CrtRandom& /*random*/,
-                              const CastleSender& send, PanelDialogAnswerer answer, CastleWindowServices services)
-{
-    panels.castleWindowOpened = [&world, send](Ui::PanelId id) -> Core::Expected<void, std::string>
+    switch (id)
     {
-        auto& delegated = world.Runtime().panels.delegated;
-        if (id == Ui::SecondCastleSiegePanel)
-        {
-            delegated.secondCastleSiege = 1; // 0x6487c0: without a query or a reset of the mode.
-            return {};
-        }
-        if (delegated.castleSiegeList != 0)
-            return {};
-        if (!send)
-            return Core::Unexpected(std::string("0x661310: abrir Senior sin el cable"));
-        // 0x661310: these two fields are written BEFORE the three sends.
-        delegated.castleSiegeList = 1;
-        delegated.castleSiegeListMode = 0;
-        send(Protocol::CastleSiege::WriteNpcListRequest(1));
-        send(Protocol::CastleSiege::WriteNpcListRequest(2));
-        send(Protocol::CastleSiege::WriteTaxInfoRequest());
+    case Ui::CastleSiegePanel:
+        if (!m_send)
+            return Core::Unexpected(std::format("0x6599a0({:#x}): abrir el registro del castillo sin el cable", id));
+        OpenTheRegistration(m_world, m_send);
         return {};
-    };
-    panels.castleWindowClosing = [&panels, &world, send, answer, services](Ui::PanelId id)
-    {
-        return id == Ui::SecondCastleSiegePanel ? CloseHunt(world, send, answer)
-                                                : CloseSenior(panels, world, send, answer, services);
-    };
-    panels.castleSeniorBlocked = [&world, services]() { return Warn(world.Runtime(), services, BusySeniorText); };
-}
-
-void LendTheCastlePanelServices(Ui::GamePanels& panels, Kernel::WorldState& world, Crt::CrtRandom& random,
-                                const CastleSender& send, const Kernel::WorldEntryResources* entryResources,
-                                CastleWindowServices services)
-{
-    panels.LendTheSession(world, random, send, {});
-    if (send)
-        panels.LendTheWindowClose([send]() { send(Protocol::Session::WriteWindowClose()); });
-    panels.LendTheCastleRequests(world, send, services);
-    if (entryResources == nullptr)
-        return;
-    std::function<Core::Expected<void, std::string>(Protocol::Outgoing)> sender =
-        [send](Protocol::Outgoing packet) -> Core::Expected<void, std::string>
-    {
-        if (!send)
-            return Core::Unexpected(std::string("la ventana del NPC se cierra sin el cable"));
-        send(std::move(packet));
+    case Ui::SiegeWeaponPanel:
+    case Ui::SecondSiegeWeaponPanel:
+    case Ui::SiegeGatePanel:
+        OpenTheSiegeControl(m_world, id, auxiliary);
         return {};
-    };
-    panels.LendTheNpcWindows(world, random, Items::InventoryServicesOf(*entryResources), std::move(sender));
-}
-
-void LendTheCastlePanelServices(Ui::GamePanels& panels, const CastleReceiveContext& context)
-{
-    LendTheCastlePanelServices(
-        panels, context.world, context.random, context.send, context.entryResources,
-        {.measure = context.measure, .texts = context.texts, .screen = context.screen, .now = context.tick});
-}
-
-void LendTheCastlePanelServices(Ui::GamePanels& panels, const Kernel::WorldEntryResources& resources,
-                                const CastleSender& send)
-{
-    LendTheCastlePanelServices(panels, resources.world, resources.cloth.random, send ? send : resources.sendGamePacket,
-                               &resources,
-                               {.measure = resources.textMeasure,
-                                .texts = resources.texts,
-                                .screen = resources.screen ? resources.screen() : Core::PixelSize{640, 480},
-                                .now = resources.clock != nullptr ? Kernel::TickCountMs(resources.clock->Now()) : 0u});
-    // The session can lend these two channels separately; the NPC one keeps its Expected if send fails.
-    if (resources.sendNpcWindowPacket)
-        panels.LendTheNpcWindows(resources.world, resources.cloth.random, Items::InventoryServicesOf(resources),
-                                 resources.sendNpcWindowPacket);
-    if (resources.sendWindowClose)
-        panels.LendTheWindowClose(resources.sendWindowClose);
-}
-
-void LendTheCastleWindowStepsTo(Ui::PanelContext& panels, const Ui::GameUiContext& context, PanelDialogAnswerer answer)
-{
-    if (context.requests != nullptr)
-    {
-        const CastleSender send = [requests = context.requests](Protocol::Outgoing packet)
-        { requests->SendGamePacket(std::move(packet)); };
-        LendTheCastleLifecycleTo(
-            panels, context.world, context.random, send, answer,
-            {.measure = context.measure, .texts = context.texts, .screen = context.screen, .now = context.systemTime});
+    default:
+        return OpenTheCastleWindow(m_world, m_send, id);
     }
-    panels.castleWindowStep = [context, answer](Ui::PanelId id) { return StepTheCastleWindow(context, id, answer); };
+}
+
+Core::Expected<bool, std::string> CastlePanels::Closing(Ui::PanelId id, bool /*aux*/)
+{
+    switch (id)
+    {
+    case Ui::CastleSiegePanel:
+        if (!m_send)
+            return Core::Unexpected(WithoutTheWire(id));
+        CloseTheRegistration(m_world, m_send);
+        return true;
+    case Ui::SiegeWeaponPanel:
+    case Ui::SecondSiegeWeaponPanel:
+    case Ui::SiegeGatePanel:
+        if (!m_send)
+            return Core::Unexpected(WithoutTheWire(id));
+        CloseTheSiegeControl(m_world, m_send, id);
+        return true;
+    case Ui::SecondCastleSiegePanel:
+        return CloseHunt(m_world, m_send, m_answer);
+    default:
+        return CloseSenior(m_world, m_random, m_send, m_answer, ServicesOf(m_measure, m_texts, m_screen));
+    }
+}
+
+Core::Expected<void, std::string> CastlePanels::Refused(Ui::PanelId /*id*/)
+{
+    return Warn(m_world.Runtime(), ServicesOf(m_measure, m_texts, m_screen), BusySeniorText);
+}
+
+Core::Expected<void, std::string> CastlePanels::Step(Ui::PanelId id, const Ui::GameUiContext& frame)
+{
+    return StepTheCastleWindow(frame, id, m_answer);
 }
 } // namespace Client::CastleSiege

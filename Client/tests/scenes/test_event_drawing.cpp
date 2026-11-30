@@ -12,7 +12,6 @@
 #include "Kernel/ActorState.h"
 #include "Events/EventMapObject.h"
 #include "Ui/GameHudContext.h"
-#include "Ui/GamePanels.h"
 #include "Kernel/WorldRuntime.h"
 #include "Kernel/WorldState.h"
 #include "Ui/PanelRegistry.h"
@@ -225,7 +224,7 @@ TEST_F(EventDrawingTest, TheEventTimeDrawsTwiceCenteredOnTheWorld)
             world->Runtime().guildBattle.timeValue = probe.time;
             world->Runtime().guildBattle.timeKind = 0;
             CrtRandom expected = random;
-            const std::int32_t width = Client::Ui::GamePanels(*world, expected).Registry().WorldWidth();
+            const std::int32_t width = Client::Ui::PanelRegistry(*world, expected).WorldWidth();
             const int half = width / 2;
 
             GameHudContext context = Context();

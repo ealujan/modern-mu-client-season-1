@@ -14,7 +14,6 @@
 #include "Render/Text/TextLayout.h"
 #include "Render/Text/TextStyle.h"
 #include "Ui/GameHudContext.h"
-#include "Ui/GamePanels.h"
 #include "Player/ItemSetOptionList.h"
 #include "Player/ItemSetState.h"
 #include "Tooltips/ItemTooltips.h"
@@ -512,8 +511,8 @@ Core::Expected<void, std::string> DrawTheTooltips(Ui::GameHudContext& context)
             !drawn.HasValue())
             return drawn;
     }
-    Ui::GamePanels panels(world, context.random);
-    if (!panels.Registry().IsOpen(Ui::InventoryPanel))
+    Ui::PanelRegistry panels(world, context.random);
+    if (!panels.IsOpen(Ui::InventoryPanel))
         return {};
     return DrawTheSetWindow(context, context.hud.inventoryX, context.hud.inventoryY);
 }

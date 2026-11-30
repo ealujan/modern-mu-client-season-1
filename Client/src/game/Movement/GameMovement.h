@@ -111,16 +111,6 @@ struct HeroMovementContext
     // Dressing the hero and sending the 24, to move the left weapon to the right (0x59bd3e). nullptr: it stops where it
     // asks for them.
     const Items::InventoryServices* inventory = nullptr;
-    // 0x419900: the C1 03 31 on closing the quests, which walking closes (0x56b397..), and the one for closing the
-    // event NPC (0x56b4d6 → 0x65cae0(0x1000), 0x658a18; CL9 milestone 11). Without it, closing them stops.
-    std::function<void()> sendWindowClose{};
-    // The C1 03 3D that walking sends on closing the trade (0x56b3b2 → 0x65cae0(0x20) with 0, 0x657fe1). Without it,
-    // walking with the trade open stops.
-    std::function<void(Protocol::Outgoing)> sendGamePacket{};
-    // What walking sends on closing the NPC windows (0x56b3d2, 0x56b41e and 0x56b48a → 0x65cae0 → 0x657ab0): the
-    // warehouse's C1 03 82, the chaos box's C1 03 87 and the shop's C1 03 31, in clear through the session
-    // (App::ServerSession::SendNpcWindowPacket). Empty, the close stops where it sends.
-    std::function<Core::Expected<void, std::string>(Protocol::Outgoing)> sendNpcWindow{};
     // The arrival at an NPC (0x5674c8, Npc/NpcTalk.h): the C3 A0 without the quest class (0x5676a6) and the C3 30
     // (0x567c2d..). The step draws the two rand() of each C3. Without them, the arrival stops where it sends them.
     std::function<void()> requestQuestList{};

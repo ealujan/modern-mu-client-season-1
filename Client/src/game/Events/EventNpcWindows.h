@@ -2,18 +2,16 @@
 
 #include "Core/Expected.h"
 #include "GameApi.h"
+#include "Ui/PanelRegistry.h"
+#include "Protocol/Outgoing.h"
 
 #include <cstdint>
+#include <functional>
 #include <string>
 
 // CL9 milestone 11, phase 2: the event NPC windows (06 § Las ventanas de los NPC de evento), Devil Square's (panel
 // 0x1000) and Blood Castle's (0x4000), with the corner at (0x104, 0) to the right of the inventory. The drawing is
 // *static*, with no GL trace (what the VM has to confirm is in 08, P-C294).
-namespace Client::Ui
-{
-class PanelRegistry;
-}
-
 namespace Client::Kernel
 {
 struct OwnInventory;
@@ -53,4 +51,18 @@ namespace Client::Events
 // and the level, or any with −1. With (−1, −1) it counts the free ones.
 [[nodiscard]] std::int32_t CountInventoryItems(const Kernel::OwnInventory& inventory, std::int32_t type,
                                                std::int32_t level);
+// 0x1000 and 0x4000 in the session's registry: closing them (0x658a18 and 0x658c0e) sends the C1 03 31 with `send`.
+class GAME_API EventNpcPanels final : public Ui::IPanel
+{
+public:
+    static constexpr Ui::PanelId Ids = Ui::EventNpcPanel | Ui::SecondEventNpcPanel;
+
+    explicit EventNpcPanels(std::function<void(Protocol::Outgoing)> send);
+
+    [[nodiscard]] Core::Expected<bool, std::string> Closing(Ui::PanelId id, bool aux) override;
+
+private:
+    std::function<void(Protocol::Outgoing)> m_send;
+};
+
 } // namespace Client::Events

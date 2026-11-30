@@ -835,11 +835,6 @@ Core::Expected<void, std::string> StepTheGuildPositions(Kernel::WorldState& worl
     return {};
 }
 
-void LendTheGuildWindowStepTo(Ui::PanelContext& panels, const GuildWindowStepContext& context)
-{
-    panels.guildStep = [context]() { return StepTheGuildWindow(context); };
-}
-
 Core::Expected<void, std::string> DrawTheGuildWindow(Ui::GameHudContext& context)
 {
     Kernel::WorldRuntime& runtime = context.world.Runtime();

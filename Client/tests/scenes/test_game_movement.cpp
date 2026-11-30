@@ -6,6 +6,9 @@
 #include "Movement/GameMovement.h"
 #include "Session/HeroMovementHooks.h"
 #include "Items/InventoryMoves.h"
+#include "Npc/NpcWindows.h"
+#include "Guild/GuildPanels.h"
+#include "Social/SocialEvents.h"
 #include "Kernel/ActorState.h"
 #include "Kernel/WorldRuntime.h"
 #include "Kernel/WorldState.h"
@@ -34,6 +37,7 @@
 #include "Audio/SoundId.h"
 #include "Ui/GameUiState.h"
 #include "Actors/PlayerActionSpeeds.h"
+#include "support/RegisteredPanel.h"
 #include <glm/ext/vector_float2.hpp>
 #include <algorithm>
 #include <array>
@@ -375,12 +379,14 @@ TEST(GameMovementTest, AWalkWithTheTradeOpenCancelsItAfterTheD3)
             sent.push_back({std::byte{0xd3}});
             return {};
         };
-        context.sendGamePacket = [&sent](Client::Protocol::Outgoing outgoing)
-        {
-            const auto decoded = Client::Network::Xor32Decode(outgoing.packet);
-            EXPECT_EQ(outgoing.delivery, Client::Network::Delivery::Encrypted);
-            sent.emplace_back(decoded.Bytes().begin(), decoded.Bytes().end());
-        };
+        Client::Tests::RegisteredPanel<Client::Social::TradePanels> trade(
+            tested->world, tested->random,
+            [&sent](Client::Protocol::Outgoing outgoing)
+            {
+                const auto decoded = Client::Network::Xor32Decode(outgoing.packet);
+                EXPECT_EQ(outgoing.delivery, Client::Network::Delivery::Encrypted);
+                sent.emplace_back(decoded.Bytes().begin(), decoded.Bytes().end());
+            });
         const auto result = StepHeroMovement(context);
         ASSERT_TRUE(result.HasValue()) << result.Error();
         ASSERT_EQ(sent.size(), 2u);
@@ -413,12 +419,14 @@ TEST(GameMovementTest, AWalkWithTheSecondGuildWindowOpenClosesItAfterTheD3)
             sent.push_back({std::byte{0xd3}});
             return {};
         };
-        context.sendGamePacket = [&sent](Client::Protocol::Outgoing outgoing)
-        {
-            const auto decoded = Client::Network::Xor32Decode(outgoing.packet);
-            EXPECT_EQ(outgoing.delivery, Client::Network::Delivery::Clear);
-            sent.emplace_back(decoded.Bytes().begin(), decoded.Bytes().end());
-        };
+        Client::Tests::RegisteredPanel<Client::Guild::GuildPanels> guild(
+            tested->world,
+            [&sent](Client::Protocol::Outgoing outgoing)
+            {
+                const auto decoded = Client::Network::Xor32Decode(outgoing.packet);
+                EXPECT_EQ(outgoing.delivery, Client::Network::Delivery::Clear);
+                sent.emplace_back(decoded.Bytes().begin(), decoded.Bytes().end());
+            });
         const auto result = StepHeroMovement(context);
         ASSERT_TRUE(result.HasValue()) << result.Error();
         ASSERT_EQ(sent.size(), 2u);
@@ -470,13 +478,14 @@ TEST(GameMovementTest, AWalkWithAnNpcWindowOpenClosesItAfterTheD3)
                 sent.push_back({std::byte{0xd3}});
                 return {};
             };
-            context.sendNpcWindow =
+            Client::Tests::RegisteredPanel<Client::Npc::NpcPanels> npcs(
+                tested->world, tested->random, Client::Items::InventoryServices{},
                 [&sent](Client::Protocol::Outgoing outgoing) -> Client::Core::Expected<void, std::string>
-            {
-                EXPECT_EQ(outgoing.delivery, Client::Network::Delivery::Clear);
-                sent.emplace_back(outgoing.packet.Bytes().begin(), outgoing.packet.Bytes().end());
-                return {};
-            };
+                {
+                    EXPECT_EQ(outgoing.delivery, Client::Network::Delivery::Clear);
+                    sent.emplace_back(outgoing.packet.Bytes().begin(), outgoing.packet.Bytes().end());
+                    return {};
+                });
             const auto result = StepHeroMovement(context);
             ASSERT_TRUE(result.HasValue()) << result.Error();
             ASSERT_EQ(sent.size(), 2u);

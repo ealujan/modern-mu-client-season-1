@@ -49,6 +49,9 @@
 #include "Kernel/DrawTailState.h"
 #include "Assets/GameModels.h"
 #include "Pets/HelperTable.h"
+#include "Items/InventoryMoves.h"
+#include "Npc/NpcWindows.h"
+#include "Session/GamePanelSet.h"
 #include "Session/MapLoad.h"
 #include "Session/ModuleStates.h"
 #include "Camera/SceneCameras.h"
@@ -79,6 +82,7 @@
 #include "support/RecordingFrameTarget.h"
 #include "support/RecordingSink.h"
 #include "support/RecordingTextDrawer.h"
+#include "support/RegisteredPanel.h"
 #include "support/ScenePrinters.h"
 #include "support/SameBytes.h"
 #include "support/SessionHarness.h"
@@ -319,13 +323,16 @@ class GameSceneNpcDialogCloseTest : public ::testing::TestWithParam<std::uint8_t
 {
 };
 
-// 0x623f17→0x657880→0x65cae0: Esc is handled before the world step, with the scene's transport. The helper gets no
-// sender, so the GameUiContext that GameScene builds is tested too.
+// 0x623f17→0x657880→0x65cae0: Esc is handled before the world step, and the NPC panels close through the session's
+// wire, as Session::GamePanelSet registers them.
 TEST_P(GameSceneNpcDialogCloseTest, EscapeSendsTheNpcCloseThroughTheSceneSession)
 {
     const auto online = std::make_unique<LoggedInSession>();
     ASSERT_NO_FATAL_FAILURE(ChooseSlotThree(*online));
     const auto tested = std::make_unique<Harness>(online->log, &online->session);
+    const Client::Tests::RegisteredPanel<Client::Npc::NpcPanels> npcPanels(
+        tested->world, tested->cloth.random, Client::Items::InventoryServices{},
+        Client::Session::WiresOf(online->session).sendNpcWindow);
     ASSERT_TRUE(tested->scene.Enter().HasValue());
     tested->scene.Step(tested->input);
     ASSERT_EQ(tested->scene.Failure(), std::nullopt);

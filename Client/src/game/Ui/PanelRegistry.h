@@ -2,21 +2,23 @@
 
 #include "Core/Expected.h"
 #include "GameApi.h"
-#include "Kernel/CharacterClass.h"
 #include "Ui/Dialogs.h"
 #include "Ui/PanelDialog.h"
-#include "Audio/SoundId.h"
 
 #include <array>
 #include <cstddef>
 #include <cstdint>
-#include <functional>
 #include <string>
 
 namespace Client::Crt
 {
 class CrtRandom;
-}
+} // namespace Client::Crt
+
+namespace Client::Kernel
+{
+class WorldState;
+} // namespace Client::Kernel
 
 // The game's panels (06 § HUD y ventanas, "Los paneles"): bits of [0x576352c] in immediate mode, not classes. The
 // step handles them in 0x5ee140 and the HUD draws them with free functions. The registry reproduces their functions
@@ -27,6 +29,8 @@ class CrtRandom;
 // plan).
 namespace Client::Ui
 {
+struct GameUiContext;
+
 using PanelId = std::uint32_t;
 
 inline constexpr PanelId FriendsPanel = 0x1; // the old UI: 0x490a00(old+0x48)
@@ -95,9 +99,6 @@ struct CommandsWindowState
 // wave.
 struct DelegatedPanels
 {
-    // 1: 0x490a00(*(0x5763514)+0x48), the old manager's friends window. In the game PanelContext::friendsShown checks
-    // it (CL9 milestone 9); without it, this byte.
-    std::uint8_t friends = 0;
     // 8: *(0x710148)+0x21383. IsOpen checks it non-zero and CanOpen opens nothing with 1.
     std::uint8_t quest = 0;
     // 0x10: 0x6522e0, the guild's +0x7c ([0x7d536f0], CL9 milestone 8). 0x6522d0 opens it and 0x6522f0 closes it.
@@ -129,8 +130,6 @@ struct DelegatedPanels
     std::uint8_t siegeWeapon = 0;
     // 0x1000000: 0x44f0f0, 0x7245a0; non-zero, the world width is 450 (0x44f100).
     std::uint8_t siegeGate = 0;
-    // 0x661b90 without an item on the cursor: some slot of the chaos box grid (0x7d2d380) taken (CL9.3).
-    bool chaosBoxHasItem = false;
     // [0x7d53704] (0x65feb0; 0x6600d0 opens it from the packets, CL9 milestone 8). 0x657880 gives it the key first.
     PanelDialogState panelDialog{};
 };
@@ -173,114 +172,85 @@ struct PanelState
     DelegatedPanels delegated{};
 };
 
-// What the registry's functions read from outside.
-struct PanelContext
+// What a module does with the panels it owns besides the registry's bytes: the registry keeps the original's order,
+// its checks and their rand(), and calls the panel where the original calls the owner's function. Session::GamePanelSet
+// registers one per module, once per session.
+class GAME_API IPanel
 {
-    Crt::CrtRandom& random;
-    DialogState& dialogs;
-    // 0x6c9dd0: CanOpen opens neither the friends nor the commands in Chaos Castle (18 to 23).
-    std::int32_t map = -1;
-    // 0x7879fbc: with an item on the cursor the inventory does not close (0x661b90).
-    std::int32_t cursorItemCount = 0;
-    // The hero's +0x1d4 & 7: with 4 (Dark Lord), opening the inventory requests the raven and the horse (petRequests,
-    // 0x65c039).
-    Kernel::CharacterClass heroClass = Kernel::CharacterClass::DarkWizard;
-    // 0x576793c: the exit asked for from the Esc menu (milestone 6). With 1, Open does not open.
-    bool logoutRequested = false;
-    // 0x6689d0, the hero with +0x1f2 ≥ 0 and +0x368 at 0x80: only the world width reads it with the CS list open.
-    bool heroSiegeMark = false;
-    // 0x661b90, when the world is lent: a live check of the 32 WORD types and the cursor.
-    std::function<bool()> inventoryBusy{};
-    // 0x659aa0..0x659c3d: what opening the party does if it closed the rest, before turning it on: 0x78aba48 (the party
-    // count) to 0 and the list request, C1 03 42. Without it, opening the party bails out.
-    std::function<void()> partyOpened{};
-    // 0x658a18..0x658bc7 and 0x658c0e..0x658dbe: closing an event NPC (0x1000 or 0x4000) sends the C1 03 31 in the
-    // clear before setting 0x7d53712 to 0. Without it, closing them bails out.
-    std::function<void()> eventNpcClosed{};
-    // 0x41ed10(id, 0, 0): the sound, CL10's hook.
-    std::function<void(Audio::SoundId)> sound{};
-    // 0x659c8c..0x659e3c: what opening the guild does if it closed the rest, before opening it: the list request, C1 03
-    // 52 (Protocol::Guild::WriteMemberListRequest). Without it, opening the guild bails out.
-    std::function<void()> guildOpened{};
-    // 0x6522f0 and 0x6570b0, vtable + 0x2c of the two guild windows, which CloseByMask calls with their panel open
-    // (Guild/GuildPanels): the sound, their dialogs and, window 2, the C1 04 54 00. Without them, closing them bails
-    // out.
-    std::function<Core::Expected<void, std::string>()> guildClosed{};
-    std::function<Core::Expected<void, std::string>()> secondGuildClosed{};
-    // The function of whoever opened the panel dialog (0x4d6b60 or 0x653c00), which 0x6603c0, 0x660410 and 0x6605b0
-    // call. Without it, answering bails out.
-    PanelDialogAnswer panelDialogAnswer{};
-    // 0x6605b0 with the mouse, the old UI's globals and the step's clock (Guild/GuildPanels). Without it, the step with
-    // the dialog open bails out.
-    std::function<Core::Expected<void, std::string>()> panelDialogStep{};
-    // 0x657930 with [0x7d536f4] open: its vtable + 0x18 (0x45aa80(0), which calls 0x656df0) with the mouse, the clock
-    // and the step's filters (Guild/SecondGuildWindow). Without it, the step with guild window 2 open bails out.
-    std::function<Core::Expected<void, std::string>()> secondGuildStep{};
-    // 0x657977: the guild window's step (0x45aa80(0) and 0x651840, Guild::StepTheGuildWindow), with the mouse and the
-    // step's wiring. Without it, with the panel open, the step bails out.
-    std::function<Core::Expected<void, std::string>()> guildStep{};
-    // 0x65bef0..0x65bf0d: with the other panels closed, 0x64ae10 requests B2 03 and opens the castle registration.
-    std::function<Core::Expected<void, std::string>()> castleRegistrationOpened{};
-    // 0x44dcf0/0x44f770: the weapon and gate controls; aux is the gate's key.
-    std::function<Core::Expected<void, std::string>(PanelId, std::uint32_t)> siegeControlOpened{};
-    std::function<Core::Expected<void, std::string>(PanelId)> siegeControlClosed{};
-    // 0x657b94: 0x64b200 sends C1 03 31 and then closes the registration and goes back to its first tab.
-    std::function<Core::Expected<void, std::string>()> castleRegistrationClosed{};
-    // 0x661310/0x6487c0 and 0x661bc0/0x6487d0. false reports Senior's lock; CloseByMask does not look at that return (a
-    // native void call) nor clears its success flag for this panel.
-    std::function<Core::Expected<void, std::string>(PanelId)> castleWindowOpened{};
-    std::function<Core::Expected<bool, std::string>(PanelId)> castleWindowClosing{};
-    std::function<Core::Expected<void, std::string>()> castleSeniorBlocked{};
-    // 0x657930's order: registration, Senior and hunting zone, after the two guild windows.
-    std::function<Core::Expected<void, std::string>(PanelId)> castleWindowStep{};
-    // 0x65c966..0x65ca6d: what opening the character does outside the panels, whether or not it closes the rest:
-    // [0x6eed3c] from +0x9304 to +0x9327 to 0, and with the own record open, 0x550d10 if an equipment slot has
-    // durability 0 (0x550cf0). Without it, opening the character bails out.
-    std::function<Core::Expected<void, std::string>()> characterOpened{};
-    // 0x657fb5..0x6584a4: what closing the trade does between the check and the write of the protected byte: with aux
-    // at 0 the C1 03 3D in C3 (two rand()), and the two grids (0x78a92a8 and 0x78a5a20) emptied, with 0x5bbdf0 on each
-    // pass if 0x78abaa5 is 1 (Social::CloseTheTradeGrids). Without it, closing the trade bails out.
-    std::function<Core::Expected<void, std::string>(bool aux)> tradeClosed{};
-    // 0x65ac65..0x65b21d and 0x65b33a..0x65ba37: what opening a personal shop (0x800 or 0x20000) does if it closed the
-    // rest, after the inventory and before setting 0x7d5370f: with 0x6c931c other than −1 the C1 04 F3 10 in C3 (two
-    // rand()), the two price maps (0x7245e4 and 0x7245e0) if they were missing and 0x6c931c to 1 or 2
-    // (PersonalShop::OpenThePersonalShop). Without it, opening a shop bails out.
-    std::function<Core::Expected<void, std::string>(PanelId id)> personalShopOpened{};
-    // 0x6589cb and 0x6589ef: 0x5eb020 on closing either one, before clearing 0x7d5370f
-    // (PersonalShop::CloseThePersonalShop). Without it, closing a shop bails out.
-    std::function<Core::Expected<void, std::string>()> personalShopClosed{};
-    // The raven and horse requests, C1 06 A9 00 00 01 and A9 01 00 08, with the XOR32 and through send() (CL9 milestone
-    // 4): what opening the pet does if it closed the rest, after 0x420cb0 (0x659ff6..0x65a8a3), and opening a Dark
-    // Lord's inventory after turning it on (0x65c039..0x65c946, the same code repeated). Without it, both bail out.
-    std::function<void()> petRequests{};
-    // What opening and closing the warehouse (0x40), the chaos box (0x100), the trainer (0x8000) and the NPC shop
-    // (0x10000) do outside the panels (CL9 milestone 6): the grids, the cursor item, the sends and the messages
-    // (Npc/NpcWindows.h). Without them, opening and closing them bails out.
-    // Opening, with the rest closed and before opening the inventory: 0x40's part (0x659f8d..0x659f94) and 0x100's
-    // (0x65a94f..0x65ac07 and 0x65ac28), which 0x6599a0(0x4000000) does not read; 0x8000 does not open the inventory
-    // (0x449940(1), 0x65be8b).
-    std::function<Core::Expected<void, std::string>(PanelId)> npcWindowOpened{};
-    // Closing, from 0x657ab0 with the panel open: false if it does not close (the 24 lock in 0x40, the chaos box with
-    // something in 0x100, the trainer's with something in 0x8000), and the registry leaves the byte as it was.
-    std::function<Core::Expected<bool, std::string>(PanelId)> npcWindowClosing{};
-    // 0x659c68..0x659c70: opening the quests, if it closed the rest, is 0x419840(−1) on [0x710148] (the list, with its
-    // dialog). Without it, opening the quests bails out.
-    std::function<Core::Expected<void, std::string>()> questOpened{};
-    // 0x657b2b..0x657b31: closing the quests is 0x419900, which sets the window to 0 (the registry does that) and sends
-    // the C1 03 31 in the clear. Without it, closing the quests bails out.
-    std::function<void()> questClosed{};
-    // Panel 1, the old manager's friends window: 0x490a00(+0x48) to know whether it is there (without it,
-    // DelegatedPanels::friends), 0x491080(0x186, 0x106) on opening it (0x659f3d; without it, opening bails out) and
-    // 0x4914e0 on closing it (0x6584e5; without it, closing bails out).
-    std::function<bool()> friendsShown{};
-    std::function<Core::Expected<void, std::string>()> friendsOpened{};
-    std::function<Core::Expected<void, std::string>()> friendsClosed{};
+public:
+    IPanel() = default;
+    IPanel(const IPanel&) = delete;
+    IPanel& operator=(const IPanel&) = delete;
+    IPanel(IPanel&&) = delete;
+    IPanel& operator=(IPanel&&) = delete;
+    virtual ~IPanel() = default;
+
+    // The case of 0x6599a0 once the mask closed the rest. `frame` is the UI step's, nullptr outside it.
+    [[nodiscard]] virtual Core::Expected<void, std::string> Opened(PanelId id, std::uint32_t auxiliary,
+                                                                   const GameUiContext* frame);
+    // The case of 0x657ab0 with `id` open: false if it stays open.
+    [[nodiscard]] virtual Core::Expected<bool, std::string> Closing(PanelId id, bool aux);
+    // 0x65cb7a..0x65cb9d: what closing a panel that does not close shows.
+    [[nodiscard]] virtual Core::Expected<void, std::string> Refused(PanelId id);
+    // 0x657930 with `id` open.
+    [[nodiscard]] virtual Core::Expected<void, std::string> Step(PanelId id, const GameUiContext& frame);
 };
 
+// The panels' dialog ([0x7d53704]): the function of whoever opened it (0x4d6b60, 0x653c00 or the castle's), which
+// 0x6603c0, 0x660410 and 0x6605b0 call, and its step in the UI step (0x6605b0).
+class GAME_API IPanelDialog
+{
+public:
+    IPanelDialog() = default;
+    IPanelDialog(const IPanelDialog&) = delete;
+    IPanelDialog& operator=(const IPanelDialog&) = delete;
+    IPanelDialog(IPanelDialog&&) = delete;
+    IPanelDialog& operator=(IPanelDialog&&) = delete;
+    virtual ~IPanelDialog() = default;
+
+    [[nodiscard]] virtual Core::Expected<bool, std::string> Answer(PanelDialogOwner owner, std::uint32_t reason) = 0;
+    [[nodiscard]] virtual Core::Expected<void, std::string> StepTheDialog(const GameUiContext& frame) = 0;
+};
+
+// Which module's panel answers each id, and the dialog's: [0x576352c]'s owners in the session. They belong to the
+// session that registered them, so a copy of the world starts without them and an assignment keeps its own.
+class GAME_API PanelTable
+{
+public:
+    PanelTable() = default;
+    PanelTable(const PanelTable& other) noexcept;
+    PanelTable& operator=(const PanelTable& other) noexcept;
+    PanelTable(PanelTable&& other) noexcept;
+    PanelTable& operator=(PanelTable&& other) noexcept;
+    ~PanelTable() = default;
+
+    // `panel` answers every id of the mask `ids`.
+    void Register(PanelId ids, IPanel& panel);
+    void Unregister(const IPanel& panel);
+    void RegisterTheDialog(IPanelDialog* dialog);
+    [[nodiscard]] IPanel* PanelOf(PanelId id) const;
+    [[nodiscard]] IPanelDialog* Dialog() const;
+
+private:
+    std::array<IPanel*, 32> m_panels{};
+    IPanelDialog* m_dialog = nullptr;
+};
+
+// 0x661b90: an item on the cursor (0x7879fbc) or in one of the 32 slots of the chaos box (0x7d2d380..0x7d2dc80), by
+// the type WORD and not by occupied.
+[[nodiscard]] GAME_API bool CastleSeniorBusy(const Kernel::WorldState& world);
+// 0x6689d0: the hero with +0x1f2 ≥ 0 and the guild master's status (+0x368 at 0x80).
+[[nodiscard]] GAME_API bool HeroCanCraftAtTheCastle(const Kernel::WorldState& world);
+
+// The registry's functions over the world: its bytes (Kernel::RuntimeModules::panels), the session's panels
+// (Kernel::RuntimeModules::panelTable) and what they read live, as the original reads its globals: the map (0x6c9dd0),
+// the cursor item (0x7879fbc), the hero (+0x1d4 & 7 and 0x6689d0) and the requested exit (0x576793c). `frame` is the UI
+// step's: opening the friends and the object panels' step need it.
 class GAME_API PanelRegistry
 {
 public:
-    PanelRegistry(PanelState& state, PanelContext& context) : m_state(state), m_context(context) {}
+    PanelRegistry(Kernel::WorldState& world, Crt::CrtRandom& random, const GameUiContext* frame = nullptr);
+    explicit PanelRegistry(const GameUiContext& frame);
 
     // 0x659290. Only 0x20 and 0x10000 draw a rand(); with 0 it walks the bits.
     [[nodiscard]] bool IsOpen(PanelId id);
@@ -303,17 +273,27 @@ public:
     [[nodiscard]] Core::Expected<void, std::string> StepTheObjectPanels();
     // 0x5bb8d0: in 640-wide pixels: 640 without panels, 450 with one on the right and 260 with two.
     [[nodiscard]] std::int32_t WorldWidth();
+    // The function of whoever opened the panels' dialog; empty without one, and then answering it bails out.
+    [[nodiscard]] PanelDialogAnswer DialogAnswer() const;
 
 private:
     void PlayTheSounds() const;
+    [[nodiscard]] IPanel* PanelOf(PanelId id) const;
+    // 0x6599a0's case of a panel whose owner does the rest once the mask closed the others.
+    [[nodiscard]] Core::Expected<void, std::string> OpenedByItsOwner(PanelId id, std::uint32_t auxiliary);
+    // 0x657ab0's case of a panel whose owner closes it.
+    [[nodiscard]] Core::Expected<bool, std::string> ClosedByItsOwner(PanelId id, bool aux);
     // 0x6599a0 with 0x40, 0x100 and 0x10000: with the rest closed, the outside part, the inventory and the panel's
     // byte.
     [[nodiscard]] Core::Expected<void, std::string> OpenTheNpcWindow(PanelId id, PanelId mask);
     // 0x657ab0 with 0x40, 0x100, 0x8000 and 0x10000 open: false if it did not close.
     [[nodiscard]] Core::Expected<bool, std::string> CloseTheNpcWindow(PanelId id);
 
+    Kernel::WorldState& m_world;
+    Crt::CrtRandom& m_random;
+    const GameUiContext* m_frame;
     PanelState& m_state;
-    PanelContext& m_context;
+    DialogState& m_dialogs;
 };
 
 // What the original repeats in five places on [0x6e592c]: +4 to 0, +8 and +0x20 to −1 and the twelve states to 1.

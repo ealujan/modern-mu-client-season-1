@@ -17,7 +17,7 @@
 #include "Render/Text/TextStyle.h"
 #include "Kernel/ActorState.h"
 #include "Ui/GameHudContext.h"
-#include "Ui/GamePanels.h"
+#include "Ui/GameUiContext.h"
 #include "Hud/GameUi.h"
 #include "Social/SocialState.h"
 #include "Kernel/WorldRuntime.h"
@@ -25,6 +25,7 @@
 #include "Ui/GameUiState.h"
 #include "Ui/PanelRegistry.h"
 #include "support/RecordingTextDrawer.h"
+#include "support/RegisteredPanel.h"
 #include "support/SceneDataFiles.h"
 
 #include "Network/Packet.h"
@@ -34,6 +35,7 @@
 #include <gtest/gtest.h>
 
 #include <format>
+#include <functional>
 
 #include <algorithm>
 #include <cstddef>
@@ -130,7 +132,7 @@ void ExpectQuadAt(const DrawnQuad& quad, int slot, float x, float y, float width
     EXPECT_NEAR(quad.third.y, 480.0f - y - height, Tolerance);
 }
 
-// What the UI asks for: only the party list.
+// What the UI asks for; the party panel sends through SendGamePacket.
 class RecordingRequests final : public Client::Ui::IGameUiRequests
 {
 public:
@@ -141,10 +143,6 @@ public:
     void RequestLogout(std::uint8_t /*kind*/) override
     {
         requests.emplace_back("F1 02");
-    }
-    void RequestPartyList() override
-    {
-        requests.emplace_back("42");
     }
     void SendGuildPacket(Client::Protocol::Outgoing /*packet*/) override
     {
@@ -206,13 +204,18 @@ protected:
 
     Client::Core::Expected<void, std::string> Step(std::int32_t x, std::int32_t y)
     {
-        Client::Ui::GamePanels panels(*m_world, m_random);
-        return Client::Party::StepThePartyWindow(UiContext(x, y), panels.Registry());
+        Client::Ui::PanelRegistry panels(*m_world, m_random);
+        return Client::Party::StepThePartyWindow(UiContext(x, y), panels);
     }
 
+    // The UI step with the session's party panel, which sends through `requests` (without them, without the wire).
     Client::Core::Expected<void, std::string> StepTheUi(std::int32_t x, std::int32_t y,
                                                         Client::Ui::IGameUiRequests* requests)
     {
+        std::function<void(Client::Protocol::Outgoing)> send{};
+        if (requests != nullptr)
+            send = [requests](Client::Protocol::Outgoing packet) { requests->SendGamePacket(std::move(packet)); };
+        const Client::Tests::RegisteredPanel<Client::Party::PartyPanels> party(*m_world, std::move(send));
         return Client::Hud::StepTheGameUi(UiContext(x, y, requests));
     }
 
@@ -233,8 +236,8 @@ protected:
                                .texts = m_drawnTexts,
                                .mouse = {.x = x, .y = y},
                                .leftDown = m_leftDown};
-        Client::Ui::GamePanels panels(*m_world, m_random);
-        return Client::Party::DrawThePartyWindow(context, panels.Registry(), Left, Top);
+        Client::Ui::PanelRegistry panels(*m_world, m_random);
+        return Client::Party::DrawThePartyWindow(context, panels, Left, Top);
     }
 
     // Three members with made-up names: the hero as leader, one outside the viewport and one with +0x78 & 8.
@@ -319,7 +322,7 @@ TEST_P(GamePartyWindowTest, ThePLetterOpensThePartyAndAsksForItsList)
     ASSERT_TRUE(stepped.HasValue()) << stepped.Error();
     EXPECT_EQ(Runtime().panels.party, 1);
     EXPECT_EQ(Runtime().hud.partyCount, 0);
-    EXPECT_EQ(requests.requests, (std::vector<std::string>{"42"}));
+    EXPECT_EQ(requests.requests, (std::vector<std::string>{"C1 03 42 "}));
     EXPECT_EQ(Runtime().lastSoundId, Client::Audio::SoundId{0x1c});
     EXPECT_EQ(Runtime().ui.mouseOnUi, 0);
 
@@ -338,7 +341,7 @@ TEST_P(GamePartyWindowTest, TheHudButtonOpensThePartyAndWithoutTheWireItCuts)
     Click();
     ASSERT_TRUE(StepTheUi(0x15d, 0x1c5, &requests).HasValue());
     EXPECT_EQ(Runtime().panels.party, 1);
-    EXPECT_EQ(requests.requests, (std::vector<std::string>{"42"}));
+    EXPECT_EQ(requests.requests, (std::vector<std::string>{"C1 03 42 "}));
 
     Runtime().panels.party = 0;
     Press(Client::Input::Key::P);
@@ -432,8 +435,8 @@ TEST_P(GamePartyWindowTest, WithMembersTheKickButtonsSendTheLeave)
     RecordingRequests requests;
     const auto step = [&](std::int32_t x, std::int32_t y)
     {
-        Client::Ui::GamePanels panels(*m_world, m_random);
-        return Client::Party::StepThePartyWindow(UiContext(x, y, &requests), panels.Registry());
+        Client::Ui::PanelRegistry panels(*m_world, m_random);
+        return Client::Party::StepThePartyWindow(UiContext(x, y, &requests), panels);
     };
     // The leader kicks the second.
     Click();

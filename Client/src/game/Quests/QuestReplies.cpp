@@ -12,8 +12,7 @@
 #include "Actors/ClassParts.h"
 #include "Joints/FaunaJointCreation.h"
 #include "Kernel/DrawTailState.h"
-#include "Ui/GamePanels.h"
-#include "CastleSiege/CastleWindows.h"
+#include "Ui/PanelRegistry.h"
 #include "Monsters/MonsterCreation.h"
 #include "Kernel/OwnCharacterRecord.h"
 #include "Quests/QuestState.h"
@@ -52,9 +51,8 @@ Core::Expected<void, std::string> ShowTheNewState(const Kernel::WorldEntryResour
 {
     Kernel::WorldState& world = resources.world;
     SetTheQuestState(world, index, state);
-    Ui::GamePanels panels(world, resources.cloth.random, Ui::GamePanelTables{.texts = resources.texts});
-    CastleSiege::LendTheCastlePanelServices(panels, resources);
-    if (auto closed = panels.Registry().CloseAll(); !closed.HasValue())
+    Ui::PanelRegistry panels(world, resources.cloth.random);
+    if (auto closed = panels.CloseAll(); !closed.HasValue())
         return closed;
     auto opened = OpenTheQuestDialog(
         QuestContext{.world = world, .random = resources.cloth.random, .texts = resources.texts}, -1);

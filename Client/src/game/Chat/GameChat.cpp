@@ -18,7 +18,6 @@
 #include "Actors/Emote.h"
 #include "Assets/FaunaModels.h"
 #include "Chat/GameMessages.h"
-#include "Ui/GamePanels.h"
 #include "Player/ItemSetState.h"
 #include "Kernel/OwnCharacterRecord.h"
 #include "Social/SocialRequests.h"
@@ -261,14 +260,14 @@ Core::Expected<Chat::ChatCommandOutcome, std::string> RunTheCommand(const GameCh
     if (context.texts == nullptr)
         return Core::Unexpected(std::string("0x56c440: los comandos sin Text.bmd"));
     Kernel::WorldRuntime& runtime = context.world.Runtime();
-    Ui::GamePanels panels(context.world, context.random);
+    Ui::PanelRegistry panels(context.world, context.random);
     const Chat::ChatCommandContext commands{
         .texts = *context.texts,
         .items = context.items,
         .setOptions = context.setOptions,
         .map = runtime.map,
         .logoutRequested = runtime.ui.logoutRequested,
-        .warehouseOpen = panels.Registry().IsOpen(Ui::WarehousePanel),
+        .warehouseOpen = panels.IsOpen(Ui::WarehousePanel),
         .log = runtime.chat.log,
         .macros = runtime.chatInput.macros,
         .overlayMode = runtime.panels.overlayMode,
@@ -294,13 +293,12 @@ Core::Expected<Chat::ChatCommandOutcome, std::string> RunTheCommand(const GameCh
         .requestATrade = [&context]() { return Social::RequestATrade(SocialRequestsOf(context)); },
         .requestAParty = [&context]() { return Social::RequestAParty(SocialRequestsOf(context)); },
         .requestADuel = [&context]() { return Social::RequestADuel(SocialRequestsOf(context)); },
-        .trainerOpen = panels.Registry().IsOpen(Ui::TrainerPanel),
+        .trainerOpen = panels.IsOpen(Ui::TrainerPanel),
         .openThePersonalShop = [&context]() -> Core::Expected<void, std::string>
         {
             // 0x65ac3f: opening one's own closes the rest except the inventory, with the 3D and the 31.
-            Ui::GamePanels shops(context.world, context.random);
-            shops.LendTheSession(context.world, context.random, context.send, context.sendWindowClose);
-            auto opened = shops.Registry().Open(Ui::PersonalShopPanel);
+            Ui::PanelRegistry shops(context.world, context.random);
+            auto opened = shops.Open(Ui::PersonalShopPanel);
             if (!opened.HasValue())
                 return Core::Unexpected(std::move(opened).Error());
             return {};
@@ -654,9 +652,8 @@ Core::Expected<void, std::string> PressEnterInTheGame(const GameChatContext& con
     if (runtime.panels.field78abb00 == EnterBlockingField)
         return {};
     {
-        Ui::GamePanels panels(context.world, context.random);
-        panels.LendTheSession(context.world, context.random, context.send, context.sendWindowClose);
-        auto taken = panels.Registry().PanelKey(EnterVirtualKey);
+        Ui::PanelRegistry panels(context.world, context.random);
+        auto taken = panels.PanelKey(EnterVirtualKey);
         if (!taken.HasValue())
             return Core::Unexpected(taken.Error());
         if (taken.Value())

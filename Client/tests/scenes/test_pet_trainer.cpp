@@ -9,7 +9,6 @@
 #include "Network/Packet.h"
 #include "Protocol/Outgoing.h"
 #include "Models/LogicalAccess.h"
-#include "Ui/GamePanels.h"
 #include "Ui/GameUiContext.h"
 #include "Items/HudItems.h"
 #include "Items/InventoryMoves.h"
@@ -26,6 +25,7 @@
 #include "Audio/SoundId.h"
 
 #include "support/Bytes.h"
+#include "support/RegisteredPanel.h"
 #include "support/SameBytes.h"
 #include "support/TableFiles.h"
 
@@ -141,9 +141,9 @@ public:
     // The registry as the UI step builds it, with the NPC windows' wiring.
     template <typename Body> void WithThePanels(Body body)
     {
-        Client::Ui::GamePanels panels(*world, random);
-        panels.LendTheNpcWindows(*world, random, services, Sender());
-        body(panels.Registry());
+        Client::Tests::RegisteredPanel<Client::Npc::NpcPanels> npcs(*world, random, services, Sender());
+        Client::Ui::PanelRegistry panels(*world, random);
+        body(panels);
     }
 
     Client::Core::Expected<void, std::string> Step(std::int32_t x, std::int32_t y, bool click = true)

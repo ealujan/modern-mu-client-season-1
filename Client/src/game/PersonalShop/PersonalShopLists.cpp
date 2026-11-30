@@ -6,8 +6,6 @@
 #include "Crt/CrtRandom.h"
 #include "Protocol/PersonalShop/PersonalShop.h"
 #include "Kernel/ActorState.h"
-#include "Ui/GamePanels.h"
-#include "CastleSiege/CastleWindows.h"
 #include "Items/InventoryMoves.h"
 #include "Kernel/OwnCharacterRecord.h"
 #include "Items/OwnItemPlacement.h"
@@ -109,14 +107,12 @@ std::optional<std::string> AnEntryPastTheGrid(std::span<const Shop::ShopListEntr
 }
 
 // Close(0x800, 0) and Close(0x20000, 0), like 0x4dbad2..0x4dbaf4 and 0x4dbdfe..0x4dbe20.
-Core::Expected<void, std::string> CloseBothShops(const Kernel::WorldEntryResources& resources,
-                                                 const Social::GamePacketSender& send)
+Core::Expected<void, std::string> CloseBothShops(const Kernel::WorldEntryResources& resources)
 {
-    Ui::GamePanels panels(resources.world, resources.cloth.random);
-    panels.LendThePersonalShops(resources.world, resources.cloth.random, send);
+    Ui::PanelRegistry panels(resources.world, resources.cloth.random);
     for (const Ui::PanelId id : {Ui::PersonalShopPanel, Ui::OtherShopPanel})
     {
-        auto closed = panels.Registry().Close(id);
+        auto closed = panels.Close(id);
         if (!closed.HasValue())
             return Core::Unexpected(std::move(closed).Error());
     }
@@ -205,6 +201,24 @@ Core::Expected<void, std::string> CloseThePersonalShop(Kernel::WorldState& world
     return {};
 }
 
+PersonalShopPanels::PersonalShopPanels(Kernel::WorldState& world, Crt::CrtRandom& random, Social::GamePacketSender send)
+    : m_world(world), m_random(random), m_send(std::move(send))
+{
+}
+
+Core::Expected<void, std::string> PersonalShopPanels::Opened(Ui::PanelId id, std::uint32_t /*auxiliary*/,
+                                                             const Ui::GameUiContext* /*frame*/)
+{
+    return OpenThePersonalShop(m_world, m_random, id, m_send);
+}
+
+Core::Expected<bool, std::string> PersonalShopPanels::Closing(Ui::PanelId /*id*/, bool /*aux*/)
+{
+    if (auto closed = CloseThePersonalShop(m_world, m_random, m_send); !closed.HasValue())
+        return Core::Unexpected(std::move(closed).Error());
+    return true;
+}
+
 Core::Expected<void, std::string> ApplyPriceResult(const Shop::PriceResult& result,
                                                    const Kernel::WorldEntryResources& resources,
                                                    const Social::GamePacketSender& send)
@@ -229,8 +243,7 @@ Core::Expected<void, std::string> ApplyPriceResult(const Shop::PriceResult& resu
 }
 
 Core::Expected<void, std::string> ApplyShopItemList(const Shop::ShopItemList& list,
-                                                    const Kernel::WorldEntryResources& resources,
-                                                    const Social::GamePacketSender& send)
+                                                    const Kernel::WorldEntryResources& resources)
 {
     if (list.result == ListRefused)
         return Social::AddSocialNotice(resources, ShopListRefusedText, Ui::ErrorMessage, "0x4dbb2f");
@@ -247,10 +260,8 @@ Core::Expected<void, std::string> ApplyShopItemList(const Shop::ShopItemList& li
     }
     Kernel::WorldState& world = resources.world;
     Social::PersonalShopState& shops = world.Runtime().social.personalShop;
-    Ui::GamePanels panels(world, resources.cloth.random);
     // Opening someone else's shop (0x65b319) closes the rest: the trade with the 3D and the quests with the 31.
-    CastleSiege::LendTheCastlePanelServices(panels, resources, send);
-    Ui::PanelRegistry& registry = panels.Registry();
+    Ui::PanelRegistry registry(world, resources.cloth.random);
     // 0x4db8a7..0x4db8e8: the warehouse and the inventory, if they are open (IsOpen of both without rand()).
     for (const Ui::PanelId id : {Ui::WarehousePanel, Ui::InventoryPanel})
     {
@@ -277,7 +288,7 @@ Core::Expected<void, std::string> ApplyShopItemList(const Shop::ShopItemList& li
         // 0x4db9e2..0x4db9e7 and 0x4dbabf..0x4dbaf4: a price of 0 or less closes both and leaves, without the owner's
         // copy.
         if (entry.price <= 0)
-            return CloseBothShops(resources, send);
+            return CloseBothShops(resources);
         if (auto placed = PlaceTheEntry(entry, resources); !placed.HasValue())
             return placed;
     }
@@ -292,8 +303,7 @@ Core::Expected<void, std::string> ApplyShopItemList(const Shop::ShopItemList& li
 }
 
 Core::Expected<void, std::string> ApplyShopPurchase(const Shop::ShopPurchase& purchase,
-                                                    const Kernel::WorldEntryResources& resources,
-                                                    const Social::GamePacketSender& send)
+                                                    const Kernel::WorldEntryResources& resources)
 {
     Kernel::WorldState& world = resources.world;
     Kernel::WorldRuntime& runtime = world.Runtime();
@@ -331,7 +341,7 @@ Core::Expected<void, std::string> ApplyShopPurchase(const Shop::ShopPurchase& pu
         if (auto shown = Social::AddSocialNotice(resources, ShopGoneText, Ui::ErrorMessage, "0x4dbdf9");
             !shown.HasValue())
             return shown;
-        return CloseBothShops(resources, send);
+        return CloseBothShops(resources);
     }
     // 0x4dbe2b..0x4dbe8b: 7 and 8 with their text; another, the log 0x6c85e0. All three, 0x5be150.
     if (purchase.result == PurchaseSeven || purchase.result == PurchaseEight)

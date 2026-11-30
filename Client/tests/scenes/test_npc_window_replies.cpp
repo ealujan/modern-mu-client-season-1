@@ -18,7 +18,8 @@
 #include "Models/LogicalAccess.h"
 #include "Render/Text/FontSet.h"
 #include "Render/Text/IGlyphRasterizer.h"
-#include "Ui/GamePanels.h"
+#include "CastleSiege/CastleWindows.h"
+#include "Guild/GuildPanels.h"
 #include "Items/InventoryMoves.h"
 #include "FrontEnd/LoginModels.h"
 #include "Npc/NpcWindowState.h"
@@ -43,6 +44,7 @@
 #include "support/ItemSetFiles.h"
 #include "support/PlayerActors.h"
 #include "support/RecordingSink.h"
+#include "support/RegisteredPanel.h"
 #include "support/SameBytes.h"
 #include "support/SceneDataFiles.h"
 #include "Chat/ChatRuntime.h"
@@ -194,6 +196,10 @@ struct Stage
     Client::Tests::RecordingSink sink;
     Client::Core::Log log{sink, Client::Core::LogLevel::Debug};
     std::vector<Client::Protocol::Outgoing> sent;
+    // The session's NPC panels over these resources.
+    WorldEntryResources entry = Resources();
+    Client::Tests::RegisteredPanel<Client::Npc::NpcPanels> npcPanels{
+        world, cloth.random, Client::Items::InventoryServicesOf(entry), entry.sendNpcWindowPacket};
 };
 
 class NpcWindowRepliesTest : public ::testing::Test
@@ -205,13 +211,11 @@ protected:
                                             stage->Resources());
     }
 
-    // The registry as the UI step builds it, with the windows' wiring.
+    // The registry as the UI step builds it.
     template <typename Body> void WithThePanels(Body body)
     {
-        const WorldEntryResources resources = stage->Resources();
-        Client::Ui::GamePanels panels(stage->world, stage->cloth.random);
-        Client::Npc::LendTheNpcWindows(panels, resources);
-        body(panels.Registry());
+        Client::Ui::PanelRegistry panels(stage->world, stage->cloth.random);
+        body(panels);
     }
 
     [[nodiscard]] NpcWindowState& Npc()
@@ -268,16 +272,18 @@ TEST_F(NpcWindowRepliesTest, SeniorTalkWritesTheCloseModeBeforeOpeningAndRequest
     {
         stage = std::make_unique<Stage>();
         bool checkedBeforeSend = false;
-        auto resources = stage->Resources();
-        resources.sendNpcWindowPacket = [&](Client::Protocol::Outgoing packet)
-        {
-            EXPECT_EQ(stage->world.Runtime().castleSiege.senior.closeWith87, mode == 1);
-            EXPECT_EQ(stage->world.Runtime().panels.delegated.castleSiegeList, 1);
-            checkedBeforeSend = true;
-            stage->sent.push_back(std::move(packet));
-            return Client::Core::Expected<void, std::string>{};
-        };
-        const auto result = Client::Npc::ApplyTalkResult(Npc::TalkResult{.result = 12, .rates = {mode}}, resources);
+        const Client::Tests::RegisteredPanel<Client::CastleSiege::CastlePanels> castlePanels(
+            stage->world, stage->cloth.random,
+            [&](Client::Protocol::Outgoing packet)
+            {
+                EXPECT_EQ(stage->world.Runtime().castleSiege.senior.closeWith87, mode == 1);
+                EXPECT_EQ(stage->world.Runtime().panels.delegated.castleSiegeList, 1);
+                checkedBeforeSend = true;
+                stage->sent.push_back(std::move(packet));
+            },
+            &Client::Guild::AnswerThePanelDialog, &stage->measure, &stage->texts, nullptr);
+        const auto result =
+            Client::Npc::ApplyTalkResult(Npc::TalkResult{.result = 12, .rates = {mode}}, stage->Resources());
         ASSERT_TRUE(result.HasValue()) << result.Error();
         EXPECT_TRUE(checkedBeforeSend);
         ASSERT_EQ(stage->sent.size(), 3u);

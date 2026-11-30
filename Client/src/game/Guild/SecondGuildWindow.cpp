@@ -796,11 +796,6 @@ Core::Expected<void, std::string> StepTheSecondGuildWindow(const SecondGuildStep
     }
 }
 
-void LendTheSecondGuildStepTo(Ui::PanelContext& panels, const SecondGuildStepContext& context)
-{
-    panels.secondGuildStep = [context]() { return StepTheSecondGuildWindow(context); };
-}
-
 Core::Expected<void, std::string> DrawTheSecondGuildWindow(Ui::GameHudContext& context)
 {
     Kernel::WorldRuntime& runtime = context.world.Runtime();

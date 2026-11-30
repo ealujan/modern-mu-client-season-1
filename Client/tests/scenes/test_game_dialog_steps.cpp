@@ -23,7 +23,10 @@
 #include "Hud/GameUi.h"
 #include "Guild/GuildState.h"
 #include "Kernel/OwnCharacterRecord.h"
+#include "PersonalShop/PersonalShopLists.h"
 #include "Quests/QuestState.h"
+#include "Quests/Quests.h"
+#include "Social/SocialEvents.h"
 #include "Social/SocialState.h"
 #include "Kernel/WorldRuntime.h"
 #include "Kernel/WorldState.h"
@@ -37,6 +40,7 @@
 #include "Audio/SoundId.h"
 #include "Sound/SoundRequests.h"
 
+#include "support/RegisteredPanel.h"
 #include "support/SceneDataFiles.h"
 #include "Chat/ChatRuntime.h"
 #include "Kernel/WarehouseLock.h"
@@ -133,10 +137,6 @@ public:
     void RequestLogout(std::uint8_t kind) override
     {
         requests.push_back({"F1 02", {kind}, {}});
-    }
-    void RequestPartyList() override
-    {
-        requests.push_back({"42", {}, {}});
     }
     void SendGuildPacket(Client::Protocol::Outgoing packet) override
     {
@@ -239,6 +239,16 @@ public:
     TypedLetters letters;
     Client::Tables::TextTable texts = Client::Tests::MakeTextTable({{ChaosBoxText, "caja abierta"}});
     RecordingRequests requests;
+    // The session's panels that Esc closes, sending as the UI's requests.
+    Client::Tests::RegisteredPanel<Client::Quests::QuestPanels> quests{world, random, &texts, Sender()};
+    Client::Tests::RegisteredPanel<Client::Social::TradePanels> trade{world, random, Sender()};
+    Client::Tests::RegisteredPanel<Client::PersonalShop::PersonalShopPanels> shops{world, random, Sender()};
+
+private:
+    std::function<void(Client::Protocol::Outgoing)> Sender()
+    {
+        return [this](Client::Protocol::Outgoing packet) { requests.SendGamePacket(std::move(packet)); };
+    }
 };
 
 // 0x61c210: [key] the skill byte of its slot, [10] the flags, [11..13] Q, W and E, [14] the chat log.

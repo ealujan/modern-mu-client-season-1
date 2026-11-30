@@ -58,9 +58,7 @@
 #include "Actors/Drawing/GameItemSpecialDrawing.h"
 #include "Chat/GameMessages.h"
 #include "Ui/ChatInput.h"
-#include "Ui/GamePanels.h"
 #include "Kernel/WorldEntryResources.h"
-#include "Protocol/Outgoing.h"
 #include "Ui/PanelRegistry.h"
 #include "Actors/Drawing/ItemDrawResources.h"
 #include "Session/ItemCreators.h"
@@ -441,16 +439,10 @@ bool CharacterSelectScene::PrepareTheCharacters()
     FrontEnd::ClearSelectionInventory(*m_context.world, m_context.cloth->random);
     // 0x5bc0e5..0x5bc102: first it closes 0x400000, then 0x800000, with aux0; the trade is emptied only afterwards.
     // Both windows share mode 1/2 and their close sends the 31 before lowering that mode (0x657ba7/0x657dc1).
-    std::function<void(Protocol::Outgoing)> send;
-    if (m_context.worldEntry != nullptr)
-        send = m_context.worldEntry->sendGamePacket;
-    if (!send && m_session != nullptr)
-        send = [session = m_session](Protocol::Outgoing packet) { session->SendGamePacket(std::move(packet)); };
-    Ui::GamePanels panels(*m_context.world, m_context.cloth->random);
-    panels.LendTheSiegeControls(*m_context.world, std::move(send));
+    Ui::PanelRegistry panels(*m_context.world, m_context.cloth->random);
     for (const auto id : {Ui::SiegeWeaponPanel, Ui::SecondSiegeWeaponPanel})
     {
-        auto closed = panels.Registry().Close(id, false);
+        auto closed = panels.Close(id, false);
         if (!closed.HasValue())
         {
             m_failure = std::move(closed).Error();

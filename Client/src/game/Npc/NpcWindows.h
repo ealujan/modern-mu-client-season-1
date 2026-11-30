@@ -26,11 +26,6 @@ namespace Client::Kernel
 class WorldState;
 } // namespace Client::Kernel
 
-namespace Client::Ui
-{
-class GamePanels;
-} // namespace Client::Ui
-
 namespace Client::Kernel
 {
 struct WorldEntryResources;
@@ -53,12 +48,12 @@ struct NpcWindowContext
     const NpcWindowSender& send;
 };
 
-// Ui::PanelContext::npcWindowOpened. 0x40: 0x6c932f and 0x78abb20 at 0 (0x659f8d..0x659f94). 0x100: 0x7d2dc9d at 0,
+// NpcPanels::Opened. 0x40: 0x6c932f and 0x78abb20 at 0 (0x659f8d..0x659f94). 0x100: 0x7d2dc9d at 0,
 // the C1 04 BD 09 with the XOR32 in the clear (0x65a94f..0x65ac07) and 0x7d2dc80 at 0 (0x65ac28). 0x8000: 0x449940(1)
 // (0x65be8b), the trainer's mode 1 and its box empty.
 [[nodiscard]] Core::Expected<void, std::string> NpcWindowOpened(const NpcWindowContext& context, Ui::PanelId id);
 
-// Ui::PanelContext::npcWindowClosing. 0x40 (0x65852b..0x65871d): with the 24's lock (0x78abb39), false; otherwise, the
+// NpcPanels::Closing. 0x40 (0x65852b..0x65871d): with the 24's lock (0x78abb39), false; otherwise, the
 // grid at 0x78a7070 empty, 0x5be150 with an item on the cursor, the C1 03 82 in the clear and 0x6c932f at 0. 0x100
 // (0x658741..0x658961): with something in the box (0x5e3c20) or on the cursor, error text 593 and false; otherwise, the
 // C1 03 87 in the clear and the grid at 0x7d2d380 empty. 0x8000 (0x658dda..0x658dfd): with something in the trainer
@@ -120,7 +115,25 @@ ApplyChaosMixResult(const Protocol::Npc::ChaosMixResult& result, const Kernel::W
 // with the slot (row · columns + column + 12) and 0x78abb10.
 [[nodiscard]] Core::Expected<void, std::string> SendRepair(Crt::CrtRandom& random, const NpcWindowSender& send,
                                                            std::uint8_t position, std::uint8_t requestPosition);
-// The wiring of 0x6599a0 and 0x657ab0 from `resources` into `panels`: the world, the cloth's rand(), the inventory
-// services and the send.
-GAME_API void LendTheNpcWindows(Ui::GamePanels& panels, const Kernel::WorldEntryResources& resources);
+// The NPC windows in the session's registry: the warehouse (0x40), the chaos box (0x100), the trainer (0x8000) and the
+// NPC shop (0x10000), opened and closed with NpcWindowOpened and NpcWindowClosing over the world, the rand(), the
+// inventory services and `send`.
+class GAME_API NpcPanels final : public Ui::IPanel
+{
+public:
+    static constexpr Ui::PanelId Ids = Ui::WarehousePanel | Ui::ChaosBoxPanel | Ui::TrainerPanel | Ui::NpcShopPanel;
+
+    NpcPanels(Kernel::WorldState& world, Crt::CrtRandom& random, Items::InventoryServices services,
+              NpcWindowSender send);
+
+    [[nodiscard]] Core::Expected<void, std::string> Opened(Ui::PanelId id, std::uint32_t auxiliary,
+                                                           const Ui::GameUiContext* frame) override;
+    [[nodiscard]] Core::Expected<bool, std::string> Closing(Ui::PanelId id, bool aux) override;
+
+private:
+    Kernel::WorldState& m_world;
+    Crt::CrtRandom& m_random;
+    Items::InventoryServices m_services;
+    NpcWindowSender m_send;
+};
 } // namespace Client::Npc

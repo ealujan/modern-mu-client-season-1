@@ -18,13 +18,15 @@
 #include "Render/Text/IGlyphRasterizer.h"
 #include "Kernel/ActorState.h"
 #include "Kernel/GuildBattle.h"
-#include "Ui/GamePanels.h"
+#include "CastleSiege/CastleWindows.h"
 #include "Guild/GuildPanels.h"
 #include "Guild/GuildState.h"
 #include "Kernel/WorldRuntime.h"
 #include "Kernel/BattleScores.h"
 #include "Kernel/WorldState.h"
 #include "Kernel/WorldEntryResources.h"
+#include "Items/InventoryMoves.h"
+#include "Npc/NpcWindows.h"
 #include "FrontEnd/SelectionState.h"
 #include "Camera/GameCamera.h"
 #include "Core/Log.h"
@@ -36,6 +38,7 @@
 #include "Audio/SoundId.h"
 
 #include "support/PlayerActors.h"
+#include "support/RegisteredPanel.h"
 #include "support/SceneDataFiles.h"
 #include "Chat/ChatRuntime.h"
 #include "Ui/ChatInput.h"
@@ -316,13 +319,16 @@ TEST_F(GuildReceiveTest, TheMasterQuestionBorrowsBothCastleAndTrainerClosersFrom
         resources.textMeasure = &m_letters;
         resources.texts = &m_texts;
         int npcPackets = 0;
-        resources.sendNpcWindowPacket =
+        const Client::Tests::RegisteredPanel<Client::Npc::NpcPanels> npcPanels(
+            *m_world, m_random, Client::Items::InventoryServicesOf(resources),
             [&](Client::Protocol::Outgoing packet) -> Client::Core::Expected<void, std::string>
-        {
-            ++npcPackets;
-            m_sent.push_back(Plain(packet));
-            return {};
-        };
+            {
+                ++npcPackets;
+                m_sent.push_back(Plain(packet));
+                return {};
+            });
+        const Client::Tests::RegisteredPanel<Client::CastleSiege::CastlePanels> castlePanels(
+            *m_world, m_random, Context().send, &Client::Guild::AnswerThePanelDialog, &m_letters, &m_texts, nullptr);
         if (trainer)
             Runtime().panels.delegated.trainer = 1;
         else
@@ -351,6 +357,7 @@ TEST_F(GuildReceiveTest, CreatingAGuildOpensTheSecondWindowAndTheResultClosesIt)
     {
         SCOPED_TRACE(map);
         Reset(map);
+        const Client::Tests::RegisteredPanel<Client::Guild::GuildPanels> guild(*m_world, Context().send);
         ASSERT_TRUE(Apply(Guild::MasterQuestion{}).HasValue());
         EXPECT_EQ(Runtime().panels.delegated.secondGuild, 1);
         EXPECT_EQ(DrawsSince(), 4);
@@ -419,9 +426,9 @@ TEST_F(GuildReceiveTest, AJoinRequestAsksAndTheAnswerCarriesTheKey)
         m_sent.clear();
 
         // Esc through the registry (0x657880 → 0x660410): 0x50, the no, and the dialog closed.
-        Client::Ui::GamePanels panels(*m_world, m_random);
-        panels.LendTheGuild(*m_world, Context().send);
-        const auto key = panels.Registry().PanelKey(0x1b);
+        Client::Tests::RegisteredPanel<Client::Guild::GuildPanels> guild(*m_world, Context().send);
+        Client::Ui::PanelRegistry panels(*m_world, m_random);
+        const auto key = panels.PanelKey(0x1b);
         ASSERT_TRUE(key.HasValue()) << key.Error();
         EXPECT_TRUE(key.Value());
         EXPECT_EQ(Dialog().opened, 0u);
@@ -538,6 +545,7 @@ TEST_F(GuildReceiveTest, LeavingTheGuildClosesTheWindow)
         GuildOf().warOn = 1;
         GuildOf().window.tab = 3;
         Runtime().panels.delegated.guild = 1;
+        const Client::Tests::RegisteredPanel<Client::Guild::GuildPanels> guild(*m_world, Context().send);
 
         ASSERT_TRUE(Apply(Guild::LeaveResult{4}).HasValue());
         EXPECT_EQ(hero.word1f2, 0xffff);
@@ -569,9 +577,9 @@ TEST_F(GuildReceiveTest, OpeningTheGuildAsksForTheList)
     {
         SCOPED_TRACE(map);
         Reset(map);
-        Client::Ui::GamePanels panels(*m_world, m_random);
-        panels.LendTheGuild(*m_world, Context().send);
-        const auto opened = panels.Registry().Open(Client::Ui::GuildPanel);
+        Client::Tests::RegisteredPanel<Client::Guild::GuildPanels> guild(*m_world, Context().send);
+        Client::Ui::PanelRegistry panels(*m_world, m_random);
+        const auto opened = panels.Open(Client::Ui::GuildPanel);
         ASSERT_TRUE(opened.HasValue()) << opened.Error();
         EXPECT_TRUE(opened.Value());
         EXPECT_EQ(Runtime().panels.delegated.guild, 1);
@@ -579,10 +587,10 @@ TEST_F(GuildReceiveTest, OpeningTheGuildAsksForTheList)
         EXPECT_EQ(DrawsSince(), 4);
 
         // With window 2 open, CanOpen lets nothing open.
-        const auto closed = panels.Registry().Close(Client::Ui::GuildPanel);
+        const auto closed = panels.Close(Client::Ui::GuildPanel);
         ASSERT_TRUE(closed.HasValue()) << closed.Error();
         Runtime().panels.delegated.secondGuild = 1;
-        const auto refused = panels.Registry().Open(Client::Ui::GuildPanel);
+        const auto refused = panels.Open(Client::Ui::GuildPanel);
         ASSERT_TRUE(refused.HasValue());
         EXPECT_FALSE(refused.Value());
     }

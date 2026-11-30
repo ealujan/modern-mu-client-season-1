@@ -25,6 +25,7 @@
 #include "Kernel/WorldState.h"
 #include "Kernel/WorldRuntime.h"
 #include "Ui/GameHudContext.h"
+#include "Ui/KitMetrics.h"
 
 #include <glm/ext/matrix_float4x4.hpp>
 #include <glm/ext/vector_float3.hpp>
@@ -819,7 +820,7 @@ Core::Expected<UiItemBox, std::string> ItemSizeOf(const Ui::GameHudContext& cont
         return Core::Unexpected(std::format("{}: Item.bmd no tiene el tipo {:#x}", where, type));
     constexpr std::size_t Width = 0x24;
     constexpr std::size_t Height = 0x25;
-    constexpr float CellPixels = 20.0f;
+    constexpr auto CellPixels = static_cast<float>(Ui::ItemCellPixels);
     UiItemBox box;
     box.width = F32(static_cast<double>(std::to_integer<std::uint8_t>((*record)[Width])) * CellPixels);
     box.height = F32(static_cast<double>(std::to_integer<std::uint8_t>((*record)[Height])) * CellPixels);

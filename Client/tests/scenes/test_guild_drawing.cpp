@@ -11,7 +11,6 @@
 #include "Kernel/ActorState.h"
 #include "Kernel/GuildBattle.h"
 #include "Ui/GameHudContext.h"
-#include "Ui/GamePanels.h"
 #include "Guild/GuildMarks.h"
 #include "Guild/GuildState.h"
 #include "Kernel/WorldRuntime.h"
@@ -184,8 +183,8 @@ protected:
                                .sprites = m_sprites,
                                .text = m_text,
                                .guildMarks = withMarks ? &m_marks : nullptr};
-        Client::Ui::GamePanels panels(*m_world, m_random);
-        return Client::Guild::DrawTheWarScore(context, panels.Registry());
+        Client::Ui::PanelRegistry panels(*m_world, m_random);
+        return Client::Guild::DrawTheWarScore(context, panels);
     }
 
     Client::Core::Expected<void, std::string> EventSummary()

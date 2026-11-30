@@ -15,6 +15,7 @@
 #include "Player/ItemSetState.h"
 #include "Kernel/OwnCharacterRecord.h"
 #include "Kernel/OwnInventory.h"
+#include "PersonalShop/PersonalShopLists.h"
 #include "Social/SocialEvents.h"
 #include "Social/SocialState.h"
 #include "Kernel/WorldRuntime.h"
@@ -27,6 +28,7 @@
 
 #include "support/Bytes.h"
 #include "support/ItemFiles.h"
+#include "support/RegisteredPanel.h"
 #include "support/SameBytes.h"
 #include "Items/HudItems.h"
 #include "Ui/GameUiContext.h"
@@ -102,6 +104,8 @@ protected:
     WorldState world;
     CrtRandom random{0x2468aceu};
     InputState input;
+    // The session's personal shops, without a wire: opening the own one sends nothing.
+    Client::Tests::RegisteredPanel<Client::PersonalShop::PersonalShopPanels> shops{world, random, nullptr};
 };
 
 // With nothing under the mouse: below, the grid draws nothing; above, the twelve equipment slots close their record.

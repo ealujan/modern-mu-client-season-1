@@ -12,7 +12,6 @@
 #include "Actors/ActionSend.h"
 #include "Kernel/ActorState.h"
 #include "Chat/ChatBubbles.h"
-#include "Ui/GamePanels.h"
 #include "Social/PersonalShopTitles.h"
 #include "Social/SocialState.h"
 #include "Kernel/WorldRuntime.h"
@@ -76,8 +75,8 @@ bool HasAPersonalShop(const Kernel::WorldState& world, std::size_t index)
 // 0x5af560: neither the own personal shop (0x800) nor another's (0x20000) open, without rand().
 bool NoShopOpen(const SocialRequestContext& context)
 {
-    Ui::GamePanels panels(context.world, context.random);
-    return !panels.Registry().IsOpen(Ui::PersonalShopPanel) && !panels.Registry().IsOpen(Ui::OtherShopPanel);
+    Ui::PanelRegistry panels(context.world, context.random);
+    return !panels.IsOpen(Ui::PersonalShopPanel) && !panels.IsOpen(Ui::OtherShopPanel);
 }
 
 // 0x5110d0 with a key's MOVSX: the first of the 400 alive with the same one (both with MOVSX), or 400.
@@ -363,8 +362,7 @@ Core::Expected<Chat::ChatCommandOutcome, std::string> RequestTheShopItems(const 
                                                                           std::optional<std::string_view> name)
 {
     // 0x574c0c..0x574c78.
-    Ui::GamePanels panels(context.world, context.random);
-    Ui::PanelRegistry& registry = panels.Registry();
+    Ui::PanelRegistry registry(context.world, context.random);
     if (registry.IsOpen(Ui::NpcShopPanel) || registry.IsOpen(Ui::WarehousePanel) || registry.IsOpen(Ui::TradePanel) ||
         registry.IsOpen(Ui::ChaosBoxPanel) || registry.IsOpen(Ui::TrainerPanel))
         return Chat::ChatCommandOutcome{.handled = false,

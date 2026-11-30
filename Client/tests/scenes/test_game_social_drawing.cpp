@@ -9,7 +9,6 @@
 #include "Render/Text/FontSet.h"
 #include "Kernel/ActorState.h"
 #include "Ui/GameHudContext.h"
-#include "Ui/GamePanels.h"
 #include "Social/SocialState.h"
 #include "Kernel/WorldRuntime.h"
 #include "Kernel/WorldState.h"
@@ -146,8 +145,8 @@ protected:
     void Score()
     {
         GameHudContext context = Context();
-        Client::Ui::GamePanels panels(*m_world, m_random);
-        Client::Social::DrawTheDuelScore(context, panels.Registry());
+        Client::Ui::PanelRegistry panels(*m_world, m_random);
+        Client::Social::DrawTheDuelScore(context, panels);
     }
 
     Client::Core::Expected<void, std::string> Request(std::int32_t x, std::int32_t y)

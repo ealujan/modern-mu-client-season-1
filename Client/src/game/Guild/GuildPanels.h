@@ -46,12 +46,25 @@ using GuildSender = std::function<void(Protocol::Outgoing)>;
 [[nodiscard]] Core::Expected<void, std::string> CloseTheSecondGuildWindow(Kernel::WorldState& world,
                                                                           const GuildSender& send);
 
-// The guild hooks in the registry's context: opening the guild asks for the list, closing both windows and answering
-// the dialog. Without `send`, it sets none and whatever uses them stops.
-GAME_API void LendTheGuildTo(Ui::PanelContext& context, Kernel::WorldState& world, const GuildSender& send);
+// The two guild windows (0x10 and 0x40000) and the panels' dialog in the session's registry: opening the guild asks
+// for the list (C1 03 52), closing them is 0x6522f0 and 0x6570b0, their steps are 0x657977 and 0x657959, and the
+// dialog's answer and step are AnswerThePanelDialog and 0x6605b0. Without `send`, whatever sends stops.
+class GAME_API GuildPanels final : public Ui::IPanel, public Ui::IPanelDialog
+{
+public:
+    static constexpr Ui::PanelId Ids = Ui::GuildPanel | Ui::SecondGuildPanel;
 
-// 0x6605b0 in the UI step: the dialog with the mouse (640 × 480), the old UI's globals and the clock (the step's
-// GetTickCount()). With the positions window's hooks (+8), its step (0x64e600, which sends through `send`).
-GAME_API void LendThePanelDialogStepTo(Ui::PanelContext& context, Kernel::WorldState& world, const GuildSender& send,
-                                       std::int32_t mouseX, std::int32_t mouseY, std::uint32_t now);
+    GuildPanels(Kernel::WorldState& world, GuildSender send);
+
+    [[nodiscard]] Core::Expected<void, std::string> Opened(Ui::PanelId id, std::uint32_t auxiliary,
+                                                           const Ui::GameUiContext* frame) override;
+    [[nodiscard]] Core::Expected<bool, std::string> Closing(Ui::PanelId id, bool aux) override;
+    [[nodiscard]] Core::Expected<void, std::string> Step(Ui::PanelId id, const Ui::GameUiContext& frame) override;
+    [[nodiscard]] Core::Expected<bool, std::string> Answer(Ui::PanelDialogOwner owner, std::uint32_t reason) override;
+    [[nodiscard]] Core::Expected<void, std::string> StepTheDialog(const Ui::GameUiContext& frame) override;
+
+private:
+    Kernel::WorldState& m_world;
+    GuildSender m_send;
+};
 } // namespace Client::Guild

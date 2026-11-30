@@ -36,7 +36,6 @@
 #include "ChaosMix/ChaosBoxDrawing.h"
 #include "Hud/GameInventoryHud.h"
 #include "Hud/GameMoveWindow.h"
-#include "Ui/GamePanels.h"
 #include "Combat/Attackable.h"
 #include "Party/GamePartyWindow.h"
 #include "Pets/GamePetWindow.h"
@@ -1697,12 +1696,9 @@ Core::Expected<void, std::string> DrawTheHud(Ui::GameHudContext& context)
 {
     Kernel::WorldState& world = context.world;
     Kernel::WorldRuntime& runtime = world.Runtime();
-    Ui::GamePanels panels(world, context.random);
-    Frame frame{.context = context,
-                .runtime = runtime,
-                .own = world.OwnCharacter(),
-                .hero = world.Hero(),
-                .panels = panels.Registry()};
+    Ui::PanelRegistry panels(world, context.random);
+    Frame frame{
+        .context = context, .runtime = runtime, .own = world.OwnCharacter(), .hero = world.Hero(), .panels = panels};
     Kernel::HudState& hud = context.hud;
     hud.textColors.text = 0xffffffffu;
     // 1. 0x5a7520.
@@ -1853,8 +1849,8 @@ Core::Expected<void, std::string> DrawTheOverlays(Ui::GameHudContext& context)
     if (mode == Ui::ItemHelpMode)
         return Tooltips::DrawTheItemHelp(context);
     // 0x5b10cf..0x5b10e0: IsOpen(2), the /move window.
-    Ui::GamePanels panels(world, context.random);
-    if (panels.Registry().IsOpen(Ui::MovePanel))
+    Ui::PanelRegistry panels(world, context.random);
+    if (panels.IsOpen(Ui::MovePanel))
         return DrawTheMoveWindow(context);
     return {};
 }
@@ -1892,7 +1888,7 @@ Core::Expected<void, std::string> DrawTheGameCursor(Ui::GameHudContext& context)
     if (targets[3] != -1)
         return Core::Unexpected(
             std::string("0x5ac3d8: el cursor de los objetos lee su tabla (0x7d34820), de la CL9.1"));
-    Ui::GamePanels panels(world, context.random);
+    Ui::PanelRegistry panels(world, context.random);
     const Kernel::ActorState& hero = world.Hero();
     if (hero.safeZone == 0 && targets[2] != -1)
     {
@@ -1906,10 +1902,10 @@ Core::Expected<void, std::string> DrawTheGameCursor(Ui::GameHudContext& context)
             cursor(runtime.map == CastleSiegeMap ? 0x68d : 4);
             return {};
         }
-        cursor(panels.Registry().IsOpen(Ui::CommandsPanel) ? 0x65a : 2);
+        cursor(panels.IsOpen(Ui::CommandsPanel) ? 0x65a : 2);
         return {};
     }
-    if (panels.Registry().IsOpen(Ui::CommandsPanel))
+    if (panels.IsOpen(Ui::CommandsPanel))
     {
         cursor(0x65a);
         return {};

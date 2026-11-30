@@ -1,6 +1,4 @@
 space	file	name	value
-cell-size	game/Hud/GameUi.cpp	CellSize	0x14
-cell-size	game/Items/GridItemUse.cpp	CellSize	0x14
 character-class	game/Joints/LightningJoints.cpp	MonsterClass	0x2
 character-class	game/Monsters/Drawing/MonsterHelpers.cpp	PlayerClass	0x1
 item-code	game/Actors/CharacterPosition.cpp	FloatingItem	0x1c15

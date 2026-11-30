@@ -5,6 +5,8 @@
 #include "GameApi.h"
 #include "Ui/GameUiContext.h"
 #include "Ui/OldWindows.h"
+#include "Ui/PanelRegistry.h"
+#include "Tables/ItemTable.h"
 #include "Ui/Widget.h"
 #include "Terrain/TerrainPickingSegment.h"
 
@@ -20,6 +22,11 @@ namespace Client::Crt
 {
 class CrtRandom;
 } // namespace Client::Crt
+
+namespace Client::Tables
+{
+struct ItemSetTables;
+} // namespace Client::Tables
 
 namespace Client::Input
 {
@@ -58,6 +65,29 @@ namespace Client::Hud
 // windows' copy), the whisper, the saved letter and the portrait do nothing. The hooks keep what of `context` they
 // use, not `context`.
 void LendTheGameHooks(Ui::OldWindowStepView& view, const Ui::GameUiContext& context, bool effects);
+
+// 0x491080(0x186, 0x106) with the UI step's view and the old windows' globals.
+[[nodiscard]] GAME_API Core::Expected<void, std::string> OpenTheFriendsWindow(const Ui::GameUiContext& context);
+
+// 0x2000000 and 1 in the session's registry: opening the character (0x65c966) with Item.bmd and the sets' tables, and
+// the friends (0x659f3d) with the UI step's view; outside the UI step, opening the friends stops.
+class GAME_API HudPanels final : public Ui::IPanel
+{
+public:
+    static constexpr Ui::PanelId Ids = Ui::CharacterPanel | Ui::FriendsPanel;
+
+    HudPanels(Kernel::WorldState& world, Crt::CrtRandom& random, const Tables::ItemTable* items,
+              const Tables::ItemSetTables* itemSetTables);
+
+    [[nodiscard]] Core::Expected<void, std::string> Opened(Ui::PanelId id, std::uint32_t auxiliary,
+                                                           const Ui::GameUiContext* frame) override;
+
+private:
+    Kernel::WorldState& m_world;
+    Crt::CrtRandom& m_random;
+    const Tables::ItemTable* m_items;
+    const Tables::ItemSetTables* m_itemSetTables;
+};
 
 // 0x637c4a..0x637c5c → 0x623e70: Esc and the open dialog, on every step of scene 5 before its logic.
 [[nodiscard]] GAME_API Core::Expected<void, std::string> StepTheGameDialogs(const Ui::GameUiContext& context);

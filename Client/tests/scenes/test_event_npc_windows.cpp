@@ -15,7 +15,7 @@
 #include "Kernel/ActorState.h"
 #include "Chat/GameChat.h"
 #include "Ui/GameHudContext.h"
-#include "Ui/GamePanels.h"
+#include "Ui/PanelRegistry.h"
 #include "Ui/GameUiContext.h"
 #include "Kernel/OwnInventory.h"
 #include "Kernel/WorldRuntime.h"
@@ -28,6 +28,7 @@
 #include "Audio/SoundId.h"
 
 #include "support/RecordingTextDrawer.h"
+#include "support/RegisteredPanel.h"
 #include "support/SameBytes.h"
 #include "support/SceneDataFiles.h"
 #include "Events/EventsState.h"
@@ -153,8 +154,8 @@ protected:
                                .text = text,
                                .texts = &texts,
                                .mouse = mouse};
-        Client::Ui::GamePanels panels(*world, random);
-        return Client::Events::DrawTheEventNpcWindow(context, panels.Registry());
+        Client::Ui::PanelRegistry panels(*world, random);
+        return Client::Events::DrawTheEventNpcWindow(context, panels);
     }
 
     Client::Core::Expected<void, std::string> Step(std::int32_t x, std::int32_t y)
@@ -170,9 +171,10 @@ protected:
                                     .mouseY = y,
                                     .chat = &chat,
                                     .texts = &texts};
-        Client::Ui::GamePanels panels(*world, random);
-        panels.LendTheWindowClose([this]() { sent.push_back(Client::Protocol::Session::WriteWindowClose()); });
-        return Client::Events::StepTheEventNpcWindow(context, panels.Registry());
+        Client::Tests::RegisteredPanel<Client::Events::EventNpcPanels> eventNpcs(
+            *world, [this](Client::Protocol::Outgoing packet) { sent.push_back(std::move(packet)); });
+        Client::Ui::PanelRegistry panels(*world, random);
+        return Client::Events::StepTheEventNpcWindow(context, panels);
     }
 
     void Open(std::uint8_t kind)

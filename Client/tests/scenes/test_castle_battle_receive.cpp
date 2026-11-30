@@ -1,6 +1,7 @@
 #include "CastleSiege/CastleBattleReceive.h"
 
 #include "Core/ILogSink.h"
+#include "Core/PixelSize.h"
 #include "Core/Log.h"
 #include "Crt/CrtRandom.h"
 #include "Tables/TextTable.h"
@@ -15,6 +16,7 @@
 #include "Protocol/Outgoing.h"
 #include "Kernel/ActorState.h"
 #include "CastleSiege/CastleSiegeReceive.h"
+#include "CastleSiege/CastleWindows.h"
 #include "Guild/GuildPanels.h"
 #include "Kernel/WorldRuntime.h"
 #include "Kernel/WorldState.h"
@@ -22,6 +24,7 @@
 #include "CastleSiege/CastleSiegeState.h"
 
 #include "support/RecordingSink.h"
+#include "support/RegisteredPanel.h"
 #include "support/FakeTextureStore.h"
 #include "support/SceneDataFiles.h"
 #include "support/ViewportHandlers.h"
@@ -132,6 +135,14 @@ protected:
     std::vector<Client::Protocol::Outgoing> m_sent;
     Client::Tests::RecordingSink m_sink;
     Client::Core::Log m_log{m_sink, Client::Core::LogLevel::Debug};
+    Client::Tests::RegisteredPanel<Client::CastleSiege::CastlePanels> m_castlePanels{
+        *m_world,
+        m_random,
+        [this](Client::Protocol::Outgoing packet) { m_sent.push_back(std::move(packet)); },
+        &Client::Guild::AnswerThePanelDialog,
+        &m_measure,
+        &m_texts,
+        [] { return Client::Core::PixelSize{640, 480}; }};
 };
 
 INSTANTIATE_TEST_SUITE_P(Maps, CastleBattleReceiveTest, ::testing::Values(0, 2, 30));

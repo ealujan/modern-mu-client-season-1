@@ -5,7 +5,6 @@
 #include "Core/PixelSize.h"
 #include "GameApi.h"
 #include "Protocol/Chat/Messages.h"
-#include "Protocol/Outgoing.h"
 #include "Protocol/Player/OptionData.h"
 #include "Render/Text/IGlyphRasterizer.h"
 #include "Kernel/SceneId.h"
@@ -53,9 +52,6 @@ struct ChatReceiveContext
     const Tables::TextTable* texts = nullptr;
     // 0x6d5edc: the selected one's slot in the selection, from 0 to 4. Empty, the −1.
     std::optional<std::uint8_t> chosenSlot{};
-    // The session's GameServer, for what opening the guild's window 2 closes (0x4e345c, CL9 milestone 8). Without it,
-    // the Guild Master's 01 stops if there is something to close with a wire.
-    std::function<void(Protocol::Outgoing)> guildSend{};
     // 0x4e3450, the Guild Master's 01 (Guild::TalkToTheGuildMaster), which the guild lends. Without it, that 01 stops.
     Core::Expected<void, std::string> (*talkToTheGuildMaster)(const ChatReceiveContext& context) = nullptr;
     // 0x4c665f, the 0D with 2 to the guild window's notice (Guild::AddTheNoticeToTheGuildWindow), which the guild

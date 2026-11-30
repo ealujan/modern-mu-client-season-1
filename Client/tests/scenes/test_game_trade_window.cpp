@@ -24,7 +24,7 @@
 #include "Render/Text/TextStyle.h"
 #include "Kernel/ActorState.h"
 #include "Ui/GameHudContext.h"
-#include "Ui/GamePanels.h"
+#include "Ui/PanelRegistry.h"
 #include "Guild/GuildMarks.h"
 #include "Guild/GuildState.h"
 #include "FrontEnd/LoginModels.h"
@@ -342,23 +342,23 @@ protected:
 
     Client::Core::Expected<void, std::string> Window()
     {
-        Client::Ui::GamePanels panels(game->world, random);
+        Client::Ui::PanelRegistry panels(game->world, random);
         GameHudContext context = Context();
-        return Client::Hud::DrawTheTradeWindow(context, panels.Registry());
+        return Client::Hud::DrawTheTradeWindow(context, panels);
     }
 
     Client::Core::Expected<void, std::string> GridItems()
     {
-        Client::Ui::GamePanels panels(game->world, random);
+        Client::Ui::PanelRegistry panels(game->world, random);
         GameHudContext context = Context();
-        return Client::Hud::DrawTheGridItems(context, panels.Registry());
+        return Client::Hud::DrawTheGridItems(context, panels);
     }
 
     Client::Core::Expected<void, std::string> GridNumbers()
     {
-        Client::Ui::GamePanels panels(game->world, random);
+        Client::Ui::PanelRegistry panels(game->world, random);
         GameHudContext context = Context();
-        return Client::Hud::DrawTheGridNumbers(context, panels.Registry());
+        return Client::Hud::DrawTheGridNumbers(context, panels);
     }
 
     std::unique_ptr<Game> game;

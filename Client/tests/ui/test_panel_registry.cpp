@@ -1,14 +1,25 @@
 #include "Core/Expected.h"
 #include "Crt/CrtRandom.h"
+#include "Input/InputState.h"
+#include "Kernel/ActorState.h"
 #include "Kernel/CharacterClass.h"
+#include "Kernel/ISoundRequests.h"
+#include "Kernel/WorldRuntime.h"
+#include "Kernel/WorldState.h"
 #include "Ui/Dialogs.h"
+#include "Ui/GameUiContext.h"
+#include "Ui/GameUiState.h"
 #include "Ui/PanelRegistry.h"
 #include "Audio/SoundId.h"
 
+#include <glm/ext/vector_float3.hpp>
 #include <gtest/gtest.h>
 
 #include <cstdint>
+#include <functional>
 #include <ios>
+#include <memory>
+#include <optional>
 #include <string>
 #include <vector>
 
@@ -34,16 +45,65 @@ int DrawsSince(const CrtRandom& random)
     return -1;
 }
 
+class RecordingSounds final : public Client::Kernel::ISoundRequests
+{
+public:
+    void Request(Client::Audio::SoundId id, std::optional<glm::vec3> /*origin*/, bool /*loop*/) override
+    {
+        ids.push_back(id.Value());
+    }
+    void Stop(Client::Audio::SoundId /*id*/, bool /*rewind*/) override {}
+    void SetEffectsVolume(std::uint8_t /*level*/) override {}
+
+    std::vector<std::int32_t> ids;
+};
+
+// A module's panel whose answers are the test's; without one, IPanel's.
+class HookedPanel final : public IPanel
+{
+public:
+    [[nodiscard]] Client::Core::Expected<void, std::string> Opened(PanelId id, std::uint32_t auxiliary,
+                                                                   const GameUiContext* frame) override
+    {
+        return opened ? opened(id) : IPanel::Opened(id, auxiliary, frame);
+    }
+    [[nodiscard]] Client::Core::Expected<bool, std::string> Closing(PanelId id, bool aux) override
+    {
+        return closing ? closing(id, aux) : IPanel::Closing(id, aux);
+    }
+    [[nodiscard]] Client::Core::Expected<void, std::string> Step(PanelId id, const GameUiContext& frame) override
+    {
+        return step ? step(id) : IPanel::Step(id, frame);
+    }
+
+    std::function<Client::Core::Expected<void, std::string>(PanelId)> opened;
+    std::function<Client::Core::Expected<bool, std::string>(PanelId, bool)> closing;
+    std::function<Client::Core::Expected<void, std::string>(PanelId)> step;
+};
+
+// The registry over a world with its chaos box empty and the sounds recorded.
 struct Tested
 {
+    Tested()
+    {
+        world->Runtime().sounds = &recorder;
+        for (auto& item : world->Runtime().npcGrids.chaosBox)
+            item.id = 0xffff;
+    }
+
+    void Register(PanelId ids, IPanel& panel) const
+    {
+        world->Runtime().panelTable.Register(ids, panel);
+    }
+
+    std::unique_ptr<Client::Kernel::WorldState> world = std::make_unique<Client::Kernel::WorldState>();
+    Client::Kernel::WorldRuntime& runtime = world->Runtime();
     CrtRandom random{Seed};
-    DialogState dialogs{};
-    PanelState state{};
-    std::vector<std::int32_t> sounds{};
-    PanelContext context{.random = random, .dialogs = dialogs, .map = 0, .sound = [this](Client::Audio::SoundId id) {
-                             sounds.push_back(id.Value());
-                         }};
-    PanelRegistry panels{state, context};
+    PanelState& state = runtime.panels;
+    DialogState& dialogs = runtime.dialogs;
+    RecordingSounds recorder;
+    std::vector<std::int32_t>& sounds = recorder.ids;
+    PanelRegistry panels{*world, random};
 };
 
 TEST(PanelRegistryTest, OnlyTheTradeAndTheNpcShopQueriesDrawOneRandomEach)
@@ -153,7 +213,7 @@ TEST(PanelRegistryTest, AnItemOnTheCursorKeepsTheInventoryOpen)
 {
     Tested tested;
     tested.state.inventory = 1;
-    tested.context.cursorItemCount = 1;
+    tested.runtime.cursorItemCount = 1;
     const auto closed = tested.panels.Close(InventoryPanel);
     ASSERT_TRUE(closed.HasValue());
     EXPECT_TRUE(closed.Value());
@@ -219,14 +279,14 @@ TEST(PanelRegistryTest, CanOpenKeepsItsPerIdRules)
     EXPECT_TRUE(tested.panels.CanOpen(PersonalShopPanel));
     for (const std::int32_t map : {18, 23})
     {
-        tested.context.map = map;
+        tested.runtime.map = map;
         EXPECT_FALSE(tested.panels.CanOpen(FriendsPanel)) << map;
         EXPECT_FALSE(tested.panels.CanOpen(CommandsPanel)) << map;
         EXPECT_TRUE(tested.panels.CanOpen(PartyPanel)) << map;
     }
-    tested.context.map = 17;
+    tested.runtime.map = 17;
     EXPECT_TRUE(tested.panels.CanOpen(FriendsPanel));
-    tested.context.map = 24;
+    tested.runtime.map = 24;
     EXPECT_TRUE(tested.panels.CanOpen(CommandsPanel));
 }
 
@@ -235,7 +295,7 @@ TEST(PanelRegistryTest, TheCastleSiegeListBlocksWithABusyCursor)
     Tested tested;
     tested.state.delegated.castleSiegeList = 1;
     EXPECT_TRUE(tested.panels.CanOpen(InventoryPanel));
-    tested.state.delegated.chaosBoxHasItem = true;
+    tested.runtime.npcGrids.chaosBox[31].id = 7;
     EXPECT_FALSE(tested.panels.CanOpen(InventoryPanel));
 }
 
@@ -271,7 +331,7 @@ TEST(PanelRegistryTest, TheMoveWindowOpensWithoutClosingTheOthers)
 TEST(PanelRegistryTest, ALogoutOrderKeepsThePanelsShut)
 {
     Tested tested;
-    tested.context.logoutRequested = true;
+    tested.runtime.ui.logoutRequested = true;
     const auto opened = tested.panels.Open(InventoryPanel);
     ASSERT_TRUE(opened.HasValue());
     EXPECT_FALSE(opened.Value());
@@ -292,28 +352,40 @@ TEST(PanelRegistryTest, TheInventoryKeepsTheCharacterOpen)
 }
 
 // 0x65c020..0x65c946 (CL9 milestone 7): with a Dark Lord (+0x1d4 & 7 at 4), opening the inventory turns it on and
-// then asks for the raven and the horse, the same A9 as the pet (the hook). Without the hook it stops, with the
-// inventory already on. The other classes ask for nothing.
+// then asks for the raven and the horse, the same A9 as the pet (its panel, with the inventory's id). Without the pet's
+// panel it stops, with the inventory already on. The other classes ask for nothing.
 TEST(PanelRegistryTest, TheDarkLordsInventoryAsksForBothPets)
 {
     Tested tested;
-    tested.context.heroClass = Client::Kernel::CharacterClass::DarkLord;
+    tested.world->Hero().characterClass = Client::Kernel::ClassNumberOf(Client::Kernel::CharacterClass::DarkLord);
     std::vector<std::uint8_t> inventoryWhenAsked;
-    tested.context.petRequests = [&tested, &inventoryWhenAsked]()
-    { inventoryWhenAsked.push_back(tested.state.inventory); };
+    HookedPanel pets;
+    pets.opened = [&tested, &inventoryWhenAsked](PanelId id) -> Client::Core::Expected<void, std::string>
+    {
+        EXPECT_EQ(id, InventoryPanel);
+        inventoryWhenAsked.push_back(tested.state.inventory);
+        return {};
+    };
+    tested.Register(PetPanel, pets);
     const auto opened = tested.panels.Open(InventoryPanel);
     ASSERT_TRUE(opened.HasValue()) << opened.Error();
     EXPECT_TRUE(opened.Value());
     EXPECT_EQ(inventoryWhenAsked, (std::vector<std::uint8_t>{1}));
 
     Tested knight;
-    knight.context.heroClass = Client::Kernel::CharacterClass::DarkKnight;
-    knight.context.petRequests = [&inventoryWhenAsked]() { inventoryWhenAsked.push_back(0xff); };
+    knight.world->Hero().characterClass = Client::Kernel::ClassNumberOf(Client::Kernel::CharacterClass::DarkKnight);
+    HookedPanel knightPets;
+    knightPets.opened = [&inventoryWhenAsked](PanelId /*id*/) -> Client::Core::Expected<void, std::string>
+    {
+        inventoryWhenAsked.push_back(0xff);
+        return {};
+    };
+    knight.Register(PetPanel, knightPets);
     ASSERT_TRUE(knight.panels.Open(InventoryPanel).HasValue());
     EXPECT_EQ(inventoryWhenAsked, (std::vector<std::uint8_t>{1}));
 
     Tested unhooked;
-    unhooked.context.heroClass = Client::Kernel::CharacterClass::DarkLord;
+    unhooked.world->Hero().characterClass = Client::Kernel::ClassNumberOf(Client::Kernel::CharacterClass::DarkLord);
     const auto cut = unhooked.panels.Open(InventoryPanel);
     ASSERT_FALSE(cut.HasValue());
     EXPECT_NE(cut.Error().find("0x65c039"), std::string::npos);
@@ -332,17 +404,19 @@ TEST(PanelRegistryTest, PanelsOfOtherWavesCutWhenTheyOpen)
 }
 
 // 0x659c50..0x659c70 (CL9 milestone 2): the quests close everything but the character and open the list with
-// 0x419840(−1).
+// 0x419840(−1), their panel's opening.
 TEST(PanelRegistryTest, TheQuestsKeepTheCharacterOpenAndRunTheirHook)
 {
     Tested tested;
     int hooks = 0;
-    tested.context.questOpened = [&hooks, &tested]() -> Client::Core::Expected<void, std::string>
+    HookedPanel quests;
+    quests.opened = [&hooks, &tested](PanelId /*id*/) -> Client::Core::Expected<void, std::string>
     {
         ++hooks;
         tested.state.delegated.quest = 2;
         return {};
     };
+    tested.Register(QuestPanel, quests);
     tested.state.character = 1;
     tested.state.party = 1;
     const auto opened = tested.panels.Open(QuestPanel);
@@ -367,7 +441,14 @@ TEST(PanelRegistryTest, ClosingTheQuestsSendsTheWindowClose)
 {
     Tested tested;
     int sent = 0;
-    tested.context.questClosed = [&sent]() { ++sent; };
+    HookedPanel quests;
+    quests.closing = [&sent, &tested](PanelId /*id*/, bool /*aux*/) -> Client::Core::Expected<bool, std::string>
+    {
+        EXPECT_EQ(tested.state.delegated.quest, 0) << "0x419900 pone la ventana en 0 antes del C1 03 31";
+        ++sent;
+        return true;
+    };
+    tested.Register(QuestPanel, quests);
     tested.state.delegated.quest = 1;
     const auto closed = tested.panels.CloseByMask(QuestPanel);
     ASSERT_TRUE(closed.HasValue()) << closed.Error();
@@ -392,11 +473,13 @@ TEST(PanelRegistryTest, TheCharacterKeepsTheInventoryOpenAndRunsItsHook)
 {
     Tested tested;
     int hooks = 0;
-    tested.context.characterOpened = [&hooks]() -> Client::Core::Expected<void, std::string>
+    HookedPanel character;
+    character.opened = [&hooks](PanelId /*id*/) -> Client::Core::Expected<void, std::string>
     {
         ++hooks;
         return {};
     };
+    tested.Register(CharacterPanel, character);
     tested.state.inventory = 1;
     tested.state.overlayMode = MoveOverlayMode;
     const auto opened = tested.panels.Open(CharacterPanel);
@@ -417,11 +500,13 @@ TEST(PanelRegistryTest, TheFriendsRunTheirHookWithoutClosingAnything)
 {
     Tested tested;
     int hooks = 0;
-    tested.context.friendsOpened = [&hooks]() -> Client::Core::Expected<void, std::string>
+    HookedPanel friends;
+    friends.opened = [&hooks](PanelId /*id*/) -> Client::Core::Expected<void, std::string>
     {
         ++hooks;
         return {};
     };
+    tested.Register(FriendsPanel, friends);
     tested.state.inventory = 1;
     const auto opened = tested.panels.Open(FriendsPanel);
     ASSERT_TRUE(opened.HasValue()) << opened.Error();
@@ -443,8 +528,10 @@ TEST(PanelRegistryTest, TheCharacterWithoutItsHookIsACut)
 TEST(PanelRegistryTest, AnErrorOfTheCharacterHookStopsBeforeTheSounds)
 {
     Tested tested;
-    tested.context.characterOpened = []() -> Client::Core::Expected<void, std::string>
+    HookedPanel character;
+    character.opened = [](PanelId /*id*/) -> Client::Core::Expected<void, std::string>
     { return Client::Core::Unexpected(std::string("gancho")); };
+    tested.Register(CharacterPanel, character);
     const auto opened = tested.panels.Open(CharacterPanel);
     ASSERT_FALSE(opened.HasValue());
     EXPECT_EQ(opened.Error(), "gancho");
@@ -460,7 +547,13 @@ TEST(PanelRegistryTest, ThePetOpensBesideTheCharacterAndAsksForBothPets)
     tested.state.character = 1;
     tested.state.overlayMode = MoveOverlayMode;
     std::vector<std::uint8_t> petWhenAsked;
-    tested.context.petRequests = [&tested, &petWhenAsked]() { petWhenAsked.push_back(tested.state.delegated.pet); };
+    HookedPanel pets;
+    pets.opened = [&tested, &petWhenAsked](PanelId /*id*/) -> Client::Core::Expected<void, std::string>
+    {
+        petWhenAsked.push_back(tested.state.delegated.pet);
+        return {};
+    };
+    tested.Register(PetPanel, pets);
     const auto opened = tested.panels.Open(PetPanel);
     ASSERT_TRUE(opened.HasValue()) << opened.Error();
     EXPECT_TRUE(opened.Value());
@@ -495,7 +588,7 @@ TEST(PanelRegistryTest, OpeningPanel2000ClosesItsMaskAndResetsAcceptance)
     for (const std::int32_t map : {0, 2, 3})
     {
         Tested tested;
-        tested.context.map = map;
+        tested.runtime.map = map;
         tested.state.inventory = 1;
         tested.state.party = 1;
         tested.state.field78abb08 = 1;
@@ -530,7 +623,13 @@ TEST(PanelRegistryTest, OpeningThePartyAsksForTheListBeforeItsByte)
     Tested tested;
     tested.state.overlayMode = MoveOverlayMode;
     std::vector<std::uint8_t> partyWhenAsked;
-    tested.context.partyOpened = [&tested, &partyWhenAsked]() { partyWhenAsked.push_back(tested.state.party); };
+    HookedPanel party;
+    party.opened = [&tested, &partyWhenAsked](PanelId /*id*/) -> Client::Core::Expected<void, std::string>
+    {
+        partyWhenAsked.push_back(tested.state.party);
+        return {};
+    };
+    tested.Register(PartyPanel, party);
     const auto opened = tested.panels.Open(PartyPanel);
     ASSERT_TRUE(opened.HasValue()) << opened.Error();
     EXPECT_TRUE(opened.Value());
@@ -575,15 +674,20 @@ TEST(PanelRegistryTest, TheGuildWindowsOpenWithTheirHooksAndCloseThroughThem)
 {
     Tested tested;
     std::vector<std::uint8_t> guildWhenAsked;
-    tested.context.guildOpened = [&tested, &guildWhenAsked]()
-    { guildWhenAsked.push_back(tested.state.delegated.guild); };
+    HookedPanel guild;
+    guild.opened = [&tested, &guildWhenAsked](PanelId /*id*/) -> Client::Core::Expected<void, std::string>
+    {
+        guildWhenAsked.push_back(tested.state.delegated.guild);
+        return {};
+    };
     int closings = 0;
-    tested.context.guildClosed = [&tested, &closings]() -> Client::Core::Expected<void, std::string>
+    guild.closing = [&tested, &closings](PanelId /*id*/, bool /*aux*/) -> Client::Core::Expected<bool, std::string>
     {
         ++closings;
         tested.state.delegated.guild = 0;
-        return {};
+        return true;
     };
+    tested.Register(GuildPanel, guild);
     const auto opened = tested.panels.Open(GuildPanel);
     ASSERT_TRUE(opened.HasValue()) << opened.Error();
     EXPECT_TRUE(opened.Value());
@@ -599,7 +703,7 @@ TEST(PanelRegistryTest, TheGuildWindowsOpenWithTheirHooksAndCloseThroughThem)
     EXPECT_EQ(tested.state.delegated.secondGuild, 1);
     EXPECT_EQ(DrawsSince(tested.random), 8);
 
-    // Without window 2's hook, closing it stops.
+    // Without window 2's panel, closing it stops.
     EXPECT_FALSE(tested.panels.Close(SecondGuildPanel).HasValue());
 }
 
@@ -617,7 +721,7 @@ TEST(PanelRegistryTest, OpeningTheCommandsSetsTheirByte)
     EXPECT_EQ(tested.sounds, (std::vector<std::int32_t>{0x19, 0x1c}));
 
     Tested chaosCastle;
-    chaosCastle.context.map = 20;
+    chaosCastle.runtime.map = 20;
     const auto refused = chaosCastle.panels.Open(CommandsPanel);
     ASSERT_TRUE(refused.HasValue());
     EXPECT_FALSE(refused.Value());
@@ -709,11 +813,14 @@ TEST(PanelRegistryTest, ClosingAnEventNpcSendsTheWindowClose)
         SCOPED_TRACE(kind);
         Tested tested;
         int sent = 0;
-        tested.context.eventNpcClosed = [&sent, &tested]()
+        HookedPanel eventNpcs;
+        eventNpcs.closing = [&sent, &tested](PanelId /*id*/, bool /*aux*/) -> Client::Core::Expected<bool, std::string>
         {
             EXPECT_EQ(tested.state.eventNpc, 1) << "el C1 03 31 sale antes de cerrarlo";
             ++sent;
+            return true;
         };
+        tested.Register(EventNpcPanel | SecondEventNpcPanel, eventNpcs);
         tested.state.eventNpc = 1;
         tested.state.eventNpcKind = kind;
         tested.state.inventory = 1;
@@ -773,14 +880,16 @@ TEST(PanelRegistryTest, ClosingTheTradeRunsItsHookBetweenTheQueryAndTheWrite)
     {
         Tested tested;
         std::vector<bool> hooked;
-        tested.context.tradeClosed = [&tested, &hooked](bool closedAux) -> Client::Core::Expected<void, std::string>
+        HookedPanel trade;
+        trade.closing = [&tested, &hooked](PanelId /*id*/, bool closedAux) -> Client::Core::Expected<bool, std::string>
         {
             hooked.push_back(closedAux);
             EXPECT_EQ(DrawsSince(tested.random), 2);
             if (!closedAux)
                 tested.random.Discard(2);
-            return {};
+            return true;
         };
+        tested.Register(TradePanel, trade);
         tested.state.trade = 1;
         tested.state.inventory = 1;
         const auto closed = tested.panels.Close(TradePanel, aux);
@@ -861,38 +970,42 @@ TEST(PanelRegistryTest, TheObjectPanelsStepDoesNotDraw)
     EXPECT_FALSE(tested.panels.StepTheObjectPanels().HasValue());
 }
 
-// 0x657930: with [0x7d536f4] open, its step (0x657959) before looking at the guild; without the hook, it stops.
+// 0x657930: with [0x7d536f4] open, its step (0x657959) before looking at the guild; without the guild's panel, it
+// stops. The steps read the UI step's frame.
 TEST(PanelRegistryTest, TheObjectPanelsStepTheSecondGuildWindowFirst)
 {
     Tested tested;
+    const Client::Input::InputState input;
+    const GameUiContext frame{.world = *tested.world, .random = tested.random, .input = input};
+    PanelRegistry stepped(frame);
     tested.state.delegated.secondGuild = 1;
-    EXPECT_FALSE(tested.panels.StepTheObjectPanels().HasValue());
+    EXPECT_FALSE(stepped.StepTheObjectPanels().HasValue());
     int steps = 0;
-    tested.context.secondGuildStep = [&steps]() -> Client::Core::Expected<void, std::string>
+    HookedPanel secondGuild;
+    secondGuild.step = [&steps](PanelId /*id*/) -> Client::Core::Expected<void, std::string>
     {
         ++steps;
         return {};
     };
-    ASSERT_TRUE(tested.panels.StepTheObjectPanels().HasValue());
+    tested.Register(SecondGuildPanel, secondGuild);
+    ASSERT_TRUE(stepped.StepTheObjectPanels().HasValue());
     EXPECT_EQ(steps, 1);
     tested.state.delegated.guild = 1;
-    const auto cut = tested.panels.StepTheObjectPanels();
+    const auto cut = stepped.StepTheObjectPanels();
     ASSERT_FALSE(cut.HasValue());
-    EXPECT_NE(cut.Error().find("0x657977"), std::string::npos) << cut.Error();
+    EXPECT_NE(cut.Error().find("0x657930(0x10)"), std::string::npos) << cut.Error();
     EXPECT_EQ(steps, 2);
     // 0x657959 and then 0x657977: window 2 and the guild's.
     std::string order;
-    tested.context.secondGuildStep = [&order]() -> Client::Core::Expected<void, std::string>
+    HookedPanel guilds;
+    guilds.step = [&order](PanelId id) -> Client::Core::Expected<void, std::string>
     {
-        order += "2";
+        order += id == SecondGuildPanel ? "2" : "1";
         return {};
     };
-    tested.context.guildStep = [&order]() -> Client::Core::Expected<void, std::string>
-    {
-        order += "1";
-        return {};
-    };
-    ASSERT_TRUE(tested.panels.StepTheObjectPanels().HasValue());
+    tested.world->Runtime().panelTable.Unregister(secondGuild);
+    tested.Register(GuildPanel | SecondGuildPanel, guilds);
+    ASSERT_TRUE(stepped.StepTheObjectPanels().HasValue());
     EXPECT_EQ(order, "21");
 }
 
@@ -937,7 +1050,8 @@ TEST(PanelRegistryTest, ThePairsThatTakeTwoPanels)
     list.state.delegated.castleSiegeList = 1;
     list.state.delegated.castleSiegeListMode = 3;
     EXPECT_EQ(list.panels.WorldWidth(), OnePanelWorldWidth);
-    list.context.heroSiegeMark = true;
+    list.world->Hero().word1f2 = 0;
+    list.world->Hero().guildStatus = 0x80;
     EXPECT_EQ(list.panels.WorldWidth(), TwoPanelWorldWidth);
 }
 
@@ -995,12 +1109,15 @@ TEST(PanelRegistryTest, SwitchingTheEventNpcClosesTheOldKindBeforeOpeningTheInve
     tested.state.eventNpcKind = 0;
     tested.state.inventory = 1;
     int sent = 0;
-    tested.context.eventNpcClosed = [&]()
+    HookedPanel eventNpcs;
+    eventNpcs.closing = [&](PanelId /*id*/, bool /*aux*/) -> Client::Core::Expected<bool, std::string>
     {
         EXPECT_EQ(tested.state.eventNpcKind, 0);
         EXPECT_EQ(tested.state.inventory, 1);
         ++sent;
+        return true;
     };
+    tested.Register(EventNpcPanel | SecondEventNpcPanel, eventNpcs);
     const auto opened = tested.panels.Open(SecondEventNpcPanel);
     ASSERT_TRUE(opened.HasValue()) << opened.Error();
     EXPECT_EQ(sent, 1);

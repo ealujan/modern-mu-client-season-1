@@ -217,7 +217,7 @@ ThePanelDialogKey(PanelDialogState& dialog, std::int32_t virtualKey, const Panel
 
 // 0x6605b0: open, the mouse over the box (0x140 − width / 2, 0x82 − height / 2) belongs to the UI; then the buttons
 // (0x45b200) or the timer, and the answer. With the own step (+8), nothing else: whoever set it calls it
-// (Guild::LendThePanelDialogStepTo).
+// (Guild::GuildPanels::StepTheDialog).
 [[nodiscard]] GAME_API Core::Expected<void, std::string>
 StepThePanelDialog(PanelDialogState& dialog, const OldWindowGlobals& globals, std::int32_t mouseX, std::int32_t mouseY,
                    std::uint32_t now, const PanelDialogAnswer& answer);

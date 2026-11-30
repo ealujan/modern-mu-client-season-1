@@ -36,6 +36,7 @@
 #include "support/SameBytes.h"
 #include "support/SceneDataFiles.h"
 #include "support/RecordingTextDrawer.h"
+#include "support/RegisteredPanel.h"
 #include "Chat/ChatRuntime.h"
 #include "Ui/GameUiState.h"
 
@@ -60,7 +61,6 @@ class Requests final : public Client::Ui::IGameUiRequests
 public:
     void SendOptionData(const Client::Protocol::Player::OptionBody&) override {}
     void RequestLogout(std::uint8_t) override {}
-    void RequestPartyList() override {}
     void SendGuildPacket(Client::Protocol::Outgoing packet) override
     {
         sent.push_back(std::move(packet));
@@ -194,6 +194,17 @@ protected:
     Client::Tables::TextTable m_texts = Texts();
     Client::Render::SpriteBatch m_sprites;
     Client::Tests::RecordingTextDrawer m_text{m_sprites};
+    // The session's castle panels and the panels' dialog (the guild's), sending as the UI's requests.
+    Client::Tests::RegisteredPanel<Client::CastleSiege::CastlePanels> m_castlePanels{
+        *m_world,
+        m_random,
+        [this](Client::Protocol::Outgoing packet) { m_requests.SendGamePacket(std::move(packet)); },
+        &Client::Guild::AnswerThePanelDialog,
+        &m_measure,
+        &m_texts,
+        nullptr};
+    Client::Tests::RegisteredPanel<Client::Guild::GuildPanels> m_guildPanels{
+        *m_world, [this](Client::Protocol::Outgoing packet) { m_requests.SendGuildPacket(std::move(packet)); }};
 };
 
 TEST_F(CastleWindowsTest, RegistrationTabTwoRequestsOnlyTheNativeStates)

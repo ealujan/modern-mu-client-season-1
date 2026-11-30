@@ -31,6 +31,7 @@
 #include "Scenes/SceneManager.h"
 #include "Scenes/Screenshots.h"
 #include "FrontEnd/SelectionState.h"
+#include "Session/GamePanelSet.h"
 #include "Session/SessionEventApplier.h"
 #include "Scenes/WinMainLoop.h"
 #include "Session/ModuleStates.h"
@@ -189,6 +190,8 @@ private:
     Kernel::WorldEntryResources m_worldEntry;
     Scenes::SessionEventApplier m_eventApplier;
     std::unique_ptr<Online> m_online;
+    // [0x576352c]'s owners, with the session's wires.
+    Session::GamePanelSet m_panels;
     Scenes::SceneContext m_context;
     Models::OriginalFrameCarry m_itemFrameCarry;
     Scenes::WinMainLoopState m_winMainLoop;

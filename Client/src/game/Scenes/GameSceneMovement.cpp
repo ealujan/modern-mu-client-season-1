@@ -102,9 +102,6 @@ Core::Expected<void, std::string> GameScene::StepTheHero(const Input::InputState
     {
         // The C1 03 97 goes through the session; SetCursorPos stays requested in GameMovementState::cursorWarpRequest.
         context.sendEventWindowLeave = [&]() { return m_session->SendEventWindowLeave(); };
-        context.sendWindowClose = [&]() { m_session->SendWindowClose(); };
-        context.sendGamePacket = [&](Protocol::Outgoing outgoing) { m_session->SendGamePacket(std::move(outgoing)); };
-        context.sendNpcWindow = NpcWindowSenderOf(m_session);
         context.requestQuestList = [&]() { m_session->RequestQuestList(); };
         context.sendTalk = [&](std::int16_t key) { m_session->SendTalk(key); };
         context.sendAction = [&](std::uint8_t direction, std::uint8_t action)

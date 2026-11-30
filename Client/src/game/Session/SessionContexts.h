@@ -28,11 +28,6 @@ namespace Client::Guild
 struct GuildReceiveContext;
 } // namespace Client::Guild
 
-namespace Client::Items
-{
-struct InventoryServices;
-} // namespace Client::Items
-
 namespace Client::Kernel
 {
 struct WorldEntryResources;
@@ -64,8 +59,7 @@ namespace Client::Session
 // GetTickCount is the session's clock in ms (Kernel::TickCountMs), 0 without a clock. What the events send goes through
 // the session's GameServer.
 [[nodiscard]] Events::EventPacketContext EventContextOf(const Kernel::WorldEntryResources& resources,
-                                                        App::ServerSession& session,
-                                                        const Items::InventoryServices& inventory);
+                                                        App::ServerSession& session);
 
 // The 0x3d of a reply, and what a map change asks for, go to the session that applies it.
 class SessionPublisher final : public Scenes::IWorldEntryPublisher, public Scenes::IWorldTransitionPublisher

@@ -71,8 +71,6 @@ public:
     virtual void SendOptionData(const Protocol::Player::OptionBody& body) = 0;
     // 0x62411c..: the C3 F1 02 with `kind`. The step takes the C3's two rand() (the padding and the serial).
     virtual void RequestLogout(std::uint8_t kind) = 0;
-    // 0x6599a0(4): the C1 03 42 in the clear, the party list request when opening its window.
-    virtual void RequestPartyList() = 0;
     // CL9 milestone 8: the guild packets the UI sends (Protocol::Guild: the 51, 52, 54 and E6), in the clear.
     virtual void SendGuildPacket(Protocol::Outgoing packet) = 0;
     // A world packet Protocol builds (the trade, the party and the duel of CL9 milestone 7: 37, 3A, 3C, 3D, 41, 43 and

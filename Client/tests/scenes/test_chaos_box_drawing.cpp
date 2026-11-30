@@ -10,7 +10,7 @@
 #include "Render/Text/TextStyle.h"
 #include "Kernel/ActorState.h"
 #include "Ui/GameHudContext.h"
-#include "Ui/GamePanels.h"
+#include "Ui/PanelRegistry.h"
 #include "ChaosMix/ChaosMixState.h"
 #include "Kernel/NpcGrids.h"
 #include "Kernel/WorldRuntime.h"
@@ -156,8 +156,8 @@ protected:
                                .texts = m_drawnTexts,
                                .mouse = {.x = x, .y = y},
                                .leftDown = leftDown};
-        Client::Ui::GamePanels panels(*m_world, m_random);
-        return Client::ChaosMix::DrawTheChaosBox(context, panels.Registry());
+        Client::Ui::PanelRegistry panels(*m_world, m_random);
+        return Client::ChaosMix::DrawTheChaosBox(context, panels);
     }
 
     // What was drawn from the name's row on, without the title.

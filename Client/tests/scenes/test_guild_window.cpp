@@ -5,6 +5,7 @@
 #include "Core/PixelSize.h"
 #include "Crt/CrtRandom.h"
 #include "Tables/TextTable.h"
+#include "Input/InputState.h"
 #include "Protocol/Outgoing.h"
 #include "Render/SpriteBatch.h"
 #include "Models/LogicalAccess.h"
@@ -14,6 +15,7 @@
 #include "Kernel/MouseState.h"
 #include "Kernel/ActorState.h"
 #include "Ui/GameHudContext.h"
+#include "Ui/GameUiContext.h"
 #include "Guild/GuildDrawing.h"
 #include "Guild/GuildMarks.h"
 #include "Guild/GuildPanels.h"
@@ -386,13 +388,17 @@ protected:
         return Client::Guild::DrawTheGuildWindow(context);
     }
 
-    // 0x6605b0 through the registry (LendThePanelDialogStepTo), with LendTheGuildTo's answer.
+    // 0x6605b0 with the guild panel's answer, as the UI step runs it.
     Client::Core::Expected<void, std::string> StepTheDialog()
     {
-        Client::Ui::PanelContext panels{.random = m_random, .dialogs = Runtime().dialogs};
-        Client::Guild::LendTheGuildTo(panels, *m_world, Sender());
-        Client::Guild::LendThePanelDialogStepTo(panels, *m_world, Sender(), m_mouseX, m_mouseY, Now);
-        return panels.panelDialogStep();
+        Client::Guild::GuildPanels guild(*m_world, Sender());
+        const Client::Ui::GameUiContext frame{.world = *m_world,
+                                              .random = m_random,
+                                              .input = m_input,
+                                              .mouseX = m_mouseX,
+                                              .mouseY = m_mouseY,
+                                              .systemTime = Now};
+        return guild.StepTheDialog(frame);
     }
 
     // A click at (x, y) of the dialog's step: the edge and the release in two frames.
@@ -460,6 +466,7 @@ protected:
 
     std::unique_ptr<WorldState> m_world = std::make_unique<WorldState>();
     CrtRandom m_random{Seed};
+    Client::Input::InputState m_input;
     Client::Tables::TextTable m_texts = WindowTexts();
     std::optional<Client::Audio::SoundId> m_sound{};
     SpriteBatch m_sprites;

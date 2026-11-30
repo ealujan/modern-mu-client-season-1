@@ -9,14 +9,16 @@
 #include "Network/Packet.h"
 #include "Protocol/Player/OptionData.h"
 #include "Protocol/Outgoing.h"
-#include "Ui/GamePanels.h"
 #include "Ui/GameUiContext.h"
 #include "Social/SocialState.h"
 #include "Kernel/WorldRuntime.h"
 #include "Kernel/WorldState.h"
 #include "Ui/ChatInput.h"
 #include "Ui/PanelRegistry.h"
+#include "Guild/GuildPanels.h"
+#include "Pets/GamePetWindow.h"
 #include "Audio/SoundId.h"
+#include "support/RegisteredPanel.h"
 #include "support/SceneDataFiles.h"
 #include "Ui/GameUiState.h"
 
@@ -27,6 +29,7 @@
 #include <memory>
 #include <string>
 #include <string_view>
+#include <utility>
 #include <vector>
 
 // Social/GameSocialSteps (CL9 milestone 7): the trade window's buttons (0x5ecde0) and the duel request (0x5ebca0),
@@ -50,7 +53,6 @@ class RecordingRequests final : public Client::Ui::IGameUiRequests
 public:
     void SendOptionData(const Client::Protocol::Player::OptionBody& /*body*/) override {}
     void RequestLogout(std::uint8_t /*kind*/) override {}
-    void RequestPartyList() override {}
     void SendGuildPacket(Client::Protocol::Outgoing packet) override
     {
         guild.push_back(Plain(packet));
@@ -114,8 +116,8 @@ protected:
     Client::Core::Expected<void, std::string> StepTheTrade(std::int32_t x, std::int32_t y, bool click = true)
     {
         Runtime().mouse.pendingClick = click;
-        Client::Ui::GamePanels panels(*m_world, m_random);
-        return Client::Social::StepTheTradeWindow(Context(x, y), panels.Registry());
+        Client::Ui::PanelRegistry panels(*m_world, m_random);
+        return Client::Social::StepTheTradeWindow(Context(x, y), panels);
     }
 
     Client::Core::Expected<void, std::string> StepTheDuel(std::int32_t x, std::int32_t y, bool click = true)
@@ -272,15 +274,16 @@ TEST_P(GameSocialStepsTest, TheDuelRequestAnswersYesOrNo)
     EXPECT_EQ(Draws(), 4);
 }
 
-// 0x65c039..0x65c946 (CL9 milestone 7): with the lent session (LendTheSession), a Dark Lord opening the inventory, as
-// the trade and the shops open it, sends the two pet A9 in clear: the left hand's raven and the horse from its slot.
+// 0x65c039..0x65c946 (CL9 milestone 7): with the session's pet panel, a Dark Lord opening the inventory, as the trade
+// and the shops open it, sends the two pet A9 in clear: the left hand's raven and the horse from its slot.
 TEST_P(GameSocialStepsTest, ADarkLordOpeningTheInventoryAsksForBothPets)
 {
     Runtime().panels.trade = 0;
     m_world->Hero().characterClass = 4;
-    Client::Ui::GamePanels panels(*m_world, m_random);
-    panels.LendTheSession(*m_world, m_random, &m_requests);
-    const auto opened = panels.Registry().Open(Client::Ui::InventoryPanel);
+    Client::Tests::RegisteredPanel<Client::Pets::PetPanels> pets(*m_world, [this](Client::Protocol::Outgoing packet)
+                                                                 { m_requests.SendGamePacket(std::move(packet)); });
+    Client::Ui::PanelRegistry panels(*m_world, m_random);
+    const auto opened = panels.Open(Client::Ui::InventoryPanel);
     ASSERT_TRUE(opened.HasValue()) << opened.Error();
     EXPECT_TRUE(opened.Value());
     ASSERT_EQ(m_requests.sent.size(), 2u);
@@ -290,22 +293,23 @@ TEST_P(GameSocialStepsTest, ADarkLordOpeningTheInventoryAsksForBothPets)
     EXPECT_EQ(m_requests.sent[1].bytes, (std::vector<std::uint8_t>{0xc1, 0x06, 0xa9, 0x01, 0x00, 0x08}));
 }
 
-// 0x657b50 and 0x657b73 (CL9 milestone 8): with the lent session (LendTheSession), closing the two guild windows calls
-// their closes: the first (0x6522f0) without sends and the second (0x6570b0) with the C1 04 54 00 in clear through
-// SendGuildPacket, and sound 0x1c.
+// 0x657b50 and 0x657b73 (CL9 milestone 8): with the session's guild panel, closing the two guild windows calls their
+// closes: the first (0x6522f0) without sends and the second (0x6570b0) with the C1 04 54 00 in clear through the
+// panel's wire, and sound 0x1c.
 TEST_P(GameSocialStepsTest, TheSessionClosesBothGuildWindows)
 {
     Client::Ui::DelegatedPanels& delegated = Runtime().panels.delegated;
     delegated.guild = 1;
     delegated.secondGuild = 1;
-    Client::Ui::GamePanels panels(*m_world, m_random);
-    panels.LendTheSession(*m_world, m_random, &m_requests);
+    Client::Tests::RegisteredPanel<Client::Guild::GuildPanels> guild(
+        *m_world, [this](Client::Protocol::Outgoing packet) { m_requests.SendGuildPacket(std::move(packet)); });
+    Client::Ui::PanelRegistry panels(*m_world, m_random);
 
-    const auto first = panels.Registry().Close(Client::Ui::GuildPanel);
+    const auto first = panels.Close(Client::Ui::GuildPanel);
     ASSERT_TRUE(first.HasValue()) << first.Error();
     EXPECT_EQ(delegated.guild, 0);
     EXPECT_TRUE(m_requests.guild.empty());
-    const auto second = panels.Registry().Close(Client::Ui::SecondGuildPanel);
+    const auto second = panels.Close(Client::Ui::SecondGuildPanel);
     ASSERT_TRUE(second.HasValue()) << second.Error();
     EXPECT_EQ(delegated.secondGuild, 0);
     EXPECT_EQ(Runtime().lastSoundId, Client::Audio::SoundId{0x1c});

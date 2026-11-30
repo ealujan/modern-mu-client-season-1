@@ -9,7 +9,6 @@
 #include "Render/Text/FontSet.h"
 #include "Chat/GameChat.h"
 #include "Chat/GameMessages.h"
-#include "Ui/GamePanels.h"
 #include "Ui/GameUiContext.h"
 #include "Items/InventoryMoves.h"
 #include "Items/ItemPrice.h"
@@ -582,9 +581,8 @@ Core::Expected<void, std::string> AnswerTheConfirmBox(const Ui::GameUiContext& c
         if (auto sent = SendInC3(context, Shop::WriteOpenShop(TitleBytes(title)), "0x62378b"); !sent.HasValue())
             return sent;
         // 0x623daa: 0x657a90, with what closes sending its own (the 3D, the 3F 07 and the 31).
-        Ui::GamePanels panels(context.world, context.random);
-        panels.LendTheSession(context.world, context.random, context.requests);
-        if (auto closed = panels.Registry().CloseAll(); !closed.HasValue())
+        Ui::PanelRegistry panels(context.world, context.random);
+        if (auto closed = panels.CloseAll(); !closed.HasValue())
             return closed;
     }
     // 0x623daf..0x623dc7 and 0x623ddd..0x623ded.

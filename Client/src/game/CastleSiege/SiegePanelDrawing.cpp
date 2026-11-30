@@ -10,7 +10,6 @@
 #include "Render/TextureSlot.h"
 #include "Kernel/ActorState.h"
 #include "Ui/GameHudContext.h"
-#include "Ui/GamePanels.h"
 #include "Kernel/WorldRuntime.h"
 #include "Kernel/GameContext.h"
 #include "Kernel/WorldState.h"
@@ -296,8 +295,8 @@ Core::Expected<void, std::string> DrawCommands(Ui::GameHudContext& context, Cast
 Core::Expected<void, std::string> DrawTheBattlePanel(Ui::GameHudContext& context)
 {
     Kernel::WorldRuntime& runtime = context.world.Runtime();
-    Ui::GamePanels panels(context.world, context.random);
-    if (panels.Registry().IsOpen(Ui::AnyPanel) || !runtime.castleSiege.siegePanelKind ||
+    Ui::PanelRegistry panels(context.world, context.random);
+    if (panels.IsOpen(Ui::AnyPanel) || !runtime.castleSiege.siegePanelKind ||
         runtime.castleSiege.siegePanel.visible == 0)
         return {};
     // The changes the original makes while drawing last until the next frame; a projected frame uses its copy.

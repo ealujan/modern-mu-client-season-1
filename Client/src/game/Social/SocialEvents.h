@@ -7,6 +7,7 @@
 #include "Protocol/Party/Party.h"
 #include "Protocol/PersonalShop/PersonalShop.h"
 #include "Protocol/Social/Trade.h"
+#include "Ui/PanelRegistry.h"
 
 #include <cstddef>
 #include <cstdint>
@@ -101,6 +102,22 @@ GAME_API void ClearTheTradeForSelection(TradeState& trade);
 [[nodiscard]] GAME_API Core::Expected<void, std::string>
 CloseTheTradeGrids(Kernel::WorldState& world, Crt::CrtRandom& random, bool aux, const GamePacketSender& send);
 
+// 0x20 in the session's registry: closing it is CloseTheTradeGrids with `send`.
+class GAME_API TradePanels final : public Ui::IPanel
+{
+public:
+    static constexpr Ui::PanelId Ids = Ui::TradePanel;
+
+    TradePanels(Kernel::WorldState& world, Crt::CrtRandom& random, GamePacketSender send);
+
+    [[nodiscard]] Core::Expected<bool, std::string> Closing(Ui::PanelId id, bool aux) override;
+
+private:
+    Kernel::WorldState& m_world;
+    Crt::CrtRandom& m_random;
+    GamePacketSender m_send;
+};
+
 // 0x5bc300(a, b): 2 with another type; 0 with another +9; otherwise the level ((+4 >> 3) & 0xf), bit 7 of +4, the
 // excellents (+0x1b & 0x3f), the option count (+0x2a), the option from 0x50 to 0x53 (+0x2b, the value at +0x33) and
 // the durability (+0x1a), in that order: −1 if `a` has less, 1 if more, 0 if all equal.
@@ -165,8 +182,7 @@ GAME_API void ApplyOtherShopTitle(const Protocol::PersonalShop::ShopTitle& title
 
 // 0x4e4fcc (3F 12): with 0x6c931c at 2, Close(0x800, 0), Close(0x20000, 0) and text 1126 with type 2.
 [[nodiscard]] GAME_API Core::Expected<void, std::string>
-ApplyShopOwnerLeft(const Protocol::PersonalShop::ShopOwnerLeft&, const Kernel::WorldEntryResources& resources,
-                   const GamePacketSender& send);
+ApplyShopOwnerLeft(const Protocol::PersonalShop::ShopOwnerLeft&, const Kernel::WorldEntryResources& resources);
 
 // 0x555190("", Text.bmd text `text`, `type`): the social packets' notices, with the empty .bss buffer as the name
 // (08 P-C72).
