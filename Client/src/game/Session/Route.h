@@ -226,13 +226,13 @@ template <> struct GAME_API RoutedPart<const Combat::ActorCombatContext&>
     static Combat::ActorCombatContext Of(const Kernel::WorldEntryResources& world, App::ServerSession&);
 };
 
-// The C1 18 through the session's GameServer (App::ServerSession::SendAction).
+// The C1 18 through the session's GameServer (Movement::Out::SendAction).
 template <> struct GAME_API RoutedPart<const Actors::ActionSender&>
 {
     static Actors::ActionSender Of(const Kernel::WorldEntryResources&, App::ServerSession& session);
 };
 
-// A world packet through the session's GameServer (App::ServerSession::SendGamePacket).
+// A world packet through the session's GameServer (App::ServerSession::WorldSender).
 template <> struct GAME_API RoutedPart<const Social::GamePacketSender&>
 {
     static Social::GamePacketSender Of(const Kernel::WorldEntryResources&, App::ServerSession& session);

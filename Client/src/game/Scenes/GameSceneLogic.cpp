@@ -29,6 +29,7 @@
 #include "Protocol/Outgoing.h"
 #include "Models/Skeleton.h"
 #include "Events/Crywolf/CameraTour.h"
+#include "Events/Out/EventRequests.h"
 #include "Actors/Drawing/CharacterDrawing.h"
 #include "Actors/ActorsState.h"
 #include "Actors/CharacterStep.h"
@@ -121,10 +122,10 @@ Core::Expected<void, std::string> GameScene::StepTheCharacters(float worldClock,
             .fixedHeight = CameraState().fixedHeight,
             .soundRequest = [&](Audio::SoundId sound) { runtime.RequestSound(sound); },
             .soundAt = [&](Audio::SoundId sound, const glm::vec3& origin) { runtime.RequestSound(sound, origin); },
-            .send = m_session != nullptr
-                        ? std::function<void(Protocol::Outgoing)>([session = m_session](Protocol::Outgoing packet)
-                                                                  { session->SendChat(std::move(packet)); })
-                        : std::function<void(Protocol::Outgoing)>{},
+            .send = m_session != nullptr ? std::function<void(Protocol::Outgoing)>(
+                                               [session = m_session](Protocol::Outgoing packet)
+                                               { static_cast<void>(session->WorldSender().Send(std::move(packet))); })
+                                         : std::function<void(Protocol::Outgoing)>{},
             .controlDown = controlDown,
             .texts = m_texts,
             .textMeasure = m_context.textMeasure,
@@ -135,7 +136,7 @@ Core::Expected<void, std::string> GameScene::StepTheCharacters(float worldClock,
             {
                 if (m_session == nullptr)
                     return Core::Unexpected(std::string("0x4fbee8: no hay sesión para el AF 02"));
-                return m_session->SendChaosCastleReposition(x, y);
+                return Events::Out::SendChaosCastleReposition(m_session->WorldSender(), x, y);
             },
             .groundMarks = &m_context.states->terrain.groundMarks,
             .trapezoid = &m_context.states->camera.trapezoid,
@@ -204,10 +205,11 @@ GameScene::StepTheModelEffects(float worldClock, const std::function<double(floa
                                                    .volley = static_cast<std::uint8_t>(flame.word8c & 0xff),
                                                    .key = flame.disturbanceState,
                                                    .extra = 0};
-            const auto send = m_session != nullptr ? std::function<void(Protocol::Outgoing)>(
-                                                         [session = m_session](Protocol::Outgoing packet)
-                                                         { session->SendChat(std::move(packet)); })
-                                                   : std::function<void(Protocol::Outgoing)>{};
+            const auto send = m_session != nullptr
+                                  ? std::function<void(Protocol::Outgoing)>(
+                                        [session = m_session](Protocol::Outgoing packet)
+                                        { static_cast<void>(session->WorldSender().Send(std::move(packet))); })
+                                  : std::function<void(Protocol::Outgoing)>{};
             const auto hit =
                 Actors::HitTheTargetsAround(request, *m_context.world, MapTerrain(), m_context.cloth->random, send);
             if (!hit.HasValue())
@@ -220,20 +222,21 @@ GameScene::StepTheModelEffects(float worldClock, const std::function<double(floa
     // The same for the spell effects, with the owner read from the character pool.
     const Effects::WizardEffectServices wizard = Effects::WizardEffectServicesOf(
         *m_context.world, m_context.cloth->random,
-        Effects::WizardSceneParts{.particles = &m_context.world->Particles(),
-                                  .worldClock = worldClock,
-                                  .sprites = &m_sprites,
-                                  .terrain = &StepTerrain(),
-                                  .fixedHeight = CameraState().fixedHeight,
-                                  .cameraShake = &CameraInputState().shake,
-                                  .sound = [this](Audio::SoundId id) { m_context.world->Runtime().RequestSound(id); },
-                                  .send = m_session != nullptr ? std::function<void(Protocol::Outgoing)>(
-                                                                     [session = m_session](Protocol::Outgoing packet)
-                                                                     { session->SendChat(std::move(packet)); })
-                                                               : std::function<void(Protocol::Outgoing)>{},
-                                  .models = m_models,
-                                  .dynamicLighting = &DynamicLight().Lighting(),
-                                  .faunaModels = &LoadedFaunaModels()});
+        Effects::WizardSceneParts{
+            .particles = &m_context.world->Particles(),
+            .worldClock = worldClock,
+            .sprites = &m_sprites,
+            .terrain = &StepTerrain(),
+            .fixedHeight = CameraState().fixedHeight,
+            .cameraShake = &CameraInputState().shake,
+            .sound = [this](Audio::SoundId id) { m_context.world->Runtime().RequestSound(id); },
+            .send = m_session != nullptr ? std::function<void(Protocol::Outgoing)>(
+                                               [session = m_session](Protocol::Outgoing packet)
+                                               { static_cast<void>(session->WorldSender().Send(std::move(packet))); })
+                                         : std::function<void(Protocol::Outgoing)>{},
+            .models = m_models,
+            .dynamicLighting = &DynamicLight().Lighting(),
+            .faunaModels = &LoadedFaunaModels()});
     // 0x52d220: resets 0x44dc40 before the first active one; the last followed projectile writes it again.
     CameraInputState().effectTarget = glm::vec3(0.0f);
     auto effects = m_context.world->Map().effects.Effects();
@@ -379,10 +382,10 @@ Effects::ArrowStepContext GameScene::ArrowContext(float worldClock,
         .terrain = &StepTerrain(),
         .terrainHeight = terrainHeight,
         .soundRequest = [this](Audio::SoundId id) { m_context.world->Runtime().RequestSound(id); },
-        .send = m_session != nullptr
-                    ? std::function<void(Protocol::Outgoing)>([session = m_session](Protocol::Outgoing packet)
-                                                              { session->SendChat(std::move(packet)); })
-                    : std::function<void(Protocol::Outgoing)>{}};
+        .send = m_session != nullptr ? std::function<void(Protocol::Outgoing)>(
+                                           [session = m_session](Protocol::Outgoing packet)
+                                           { static_cast<void>(session->WorldSender().Send(std::move(packet))); })
+                                     : std::function<void(Protocol::Outgoing)>{}};
 }
 
 Core::Expected<void, std::string> GameScene::StepTheEffects(float worldClock)
@@ -409,10 +412,11 @@ Core::Expected<void, std::string> GameScene::StepTheEffects(float worldClock)
         .attributes = terrain.attributes.get(),
         .skillHits = [this](const Actors::SkillHitsRequest& request) -> Core::Expected<void, std::string>
         {
-            const auto send = m_session != nullptr ? std::function<void(Protocol::Outgoing)>(
-                                                         [session = m_session](Protocol::Outgoing packet)
-                                                         { session->SendChat(std::move(packet)); })
-                                                   : std::function<void(Protocol::Outgoing)>{};
+            const auto send = m_session != nullptr
+                                  ? std::function<void(Protocol::Outgoing)>(
+                                        [session = m_session](Protocol::Outgoing packet)
+                                        { static_cast<void>(session->WorldSender().Send(std::move(packet))); })
+                                  : std::function<void(Protocol::Outgoing)>{};
             const auto hit =
                 Actors::HitTheTargetsAround(request, *m_context.world, MapTerrain(), m_context.cloth->random, send);
             if (!hit.HasValue())

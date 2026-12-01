@@ -14,7 +14,7 @@
 // character's +0x24 angle with the same arithmetic. *Static*.
 namespace Client::Actors
 {
-// Whoever sends a C1 18 over the GameServer socket (App::ServerSession::SendAction), with the direction and the action.
+// Whoever sends a C1 18 over the GameServer socket (Movement::Out::SendAction), with the direction and the action.
 using ActionSender = std::function<void(std::uint8_t direction, std::uint8_t action)>;
 
 // ftol((angle + 22.5f) · 0.0222f + 1) & 0xff and then the signed remainder by 8 (0x576b44..0x576b6e,

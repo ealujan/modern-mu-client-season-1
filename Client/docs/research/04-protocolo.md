@@ -695,7 +695,7 @@ el cliente con ellos, en [06](06-render-escenas-y-ui.md#pegar-al-llegar). Lo que
   de `0x59d3de` ([06](06-render-escenas-y-ui.md#pegar-al-llegar), "El clic de ataque"). FoxAnti no lo cambia (solo
   el `D3` y el `D7`). La GS reconstruida no tiene caso para el `DF` que llega: su posición es el `C1 11`
   (`CGPositionRecv`, `0x4250d0`), así que lo descarta (Q-C1163). MuRet: `Protocol::Combat::WriteElfCell` y
-  `ServerSession::SendElfCell`.
+  `Combat::Out::SendElfCell`.
 - **El `15` de la GS** (`GCDamageSend`, `0x425880`): `C1 07 15 idH|f idL dañoH|tipo dañoL`. El
   cliente 1.02 **no tiene caso** para el `15`: el despacho cae en el default `0x4e5b4a`, que no
   hace nada. El daño que lee es el `D7` de 8 bytes (`0x4caae0`, arriba), el que manda la GS del
@@ -904,7 +904,7 @@ el flag de FoxAnti, y ninguno mira el largo del paquete: leen a desplazamientos 
 **MuRet** (CL8 hito 3): `Protocol::Messages` y `Protocol::OptionData` leen solo los bytes que llegaron, con lo que
 falta en `\0` (Q-C510): el `00` y el `02` no fallan por cortos, y el `01`, el `0C`, el `0D` y el `F3 30` sin sus
 campos fijos son `TooShort`. Otro tipo u opcode, `WrongPacket`. La sesión los pasa al aplicador sin mirar su
-estado (`SessionEventApplier`): el `00` en el login pide la lista por el GS (`ServerSession::ResendServerListRequest`),
+estado: el `00` en el login pide la lista por el GS (`FrontEnd::Out::ResendServerListRequest`),
 y lo demás va a `Scenes/ChatReceive`, que corta con la dirección donde el original abre otra ola: el Guild Master del
 `01` (`0x4e3450`), la ventana del aviso del gremio (`0x4c665f`, después del aviso centrado) y el `F3 30` sin
 elegido (`0x4dd645`, antes de abrir el registro). El `0D` de 10 a 15 encola en el cartel (`UI::QueueTheSlide`, con la
@@ -924,7 +924,7 @@ El texto va con su `'\0'` si tiene menos de `0x3c` bytes; si no, sus primeros `0
 `+0xd`, de hasta 60 bytes (`CGChatRecv` y `CGChatWhisperRecv`). El camino cifrado de `0x4b6989` no se toma con estos
 dos. El chat no saca `rand()`; el susurro, los 3.848 del registro propio de `0x554a40`
 ([06](06-render-escenas-y-ui.md#el-chat), "La entrada del chat"). **MuRet**: `Protocol::Chat::WriteChat` y
-`WriteWhisper`, que manda `App::ServerSession::SendChat`; lo que llevan lo escribió el jugador y no va al log.
+`WriteWhisper`, que manda el `WorldSender` de `App::ServerSession`; lo que llevan lo escribió el jugador y no va al log.
 
 ### Mover y equipar ítems: `24`, `28`, `2A`, `F3 13` y `F3 14`
 
@@ -968,7 +968,7 @@ personal. Los siete bytes de un ítem son los del `F3 10`.
   y el sonido `0x45`.
 
 **MuRet** (CL8 hito 4): `Protocol::Inventory` escribe el `24` y el aviso del `24` en claro y lee los otros cinco;
-`App::ServerSession` manda el `24` (`SendItemMove`), contesta el `24` en claro sin leerlo y sin sacar sus 2
+`Items::Out::SendItemMove` manda el `24`; `App::ServerSession` contesta el `24` en claro sin leerlo y sin sacar sus 2
 `rand()` (P-C72) y pasa los demás al mundo (`Scenes::ApplyItemMoveResult`, `ApplyItemDelete`, `ApplyDurability`,
 `ApplyItemPut` y `ApplyEquipmentChange`). El hito 7 de la CL9 suma la grilla 1 (los tres `24` del comercio, el `3C`
 por `InventoryServices::sendGamePacket`, la respuesta con 1, el precio que sigue al ítem y el `3D` diferido; tests
@@ -1455,7 +1455,7 @@ del piso es la de `0x220` bytes de `0x77f46c8` (1000), con el objeto en `+0x4c`.
   el cliente lee lo que quedó en su buffer (07 Q-C1240).
 
 **MuRet** (CL9 hito 5): `Protocol::FloorItems` lee los cinco que llegan y escribe los tres que salen;
-`App::ServerSession` los registra en un bloque y manda el `22`, el `23` y el `26` (`SendPickUp`, `SendDrop` y
+`App::ServerSession` los registra en un bloque y `Items::Out` manda el `22`, el `23` y el `26` (`SendPickUp`, `SendDrop` y
 `SendUseItem`). Un `22`, un `23` o un `2C` más cortos de lo que lee el cliente no llegan al mundo, salvo lo que el
 original escribe en todos sus caminos (`ShortPickUpResult`, `ShortDropResult` con `pkt[3]` si llegó, y
 `ShortStatFruit`; 07 Q-C1240). Del `22` con `0xfe` corto llegan el zen y el aviso (`ShortZenPickUp`,

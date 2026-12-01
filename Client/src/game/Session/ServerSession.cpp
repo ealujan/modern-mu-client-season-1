@@ -15,6 +15,7 @@
 #include "Actors/ViewportPacketRing.h"
 #include "Items/InventoryReply.h"
 #include "Kernel/GuildDirectory.h"
+#include "Kernel/IPacketSender.h"
 #include "Kernel/WorldEntryResources.h"
 #include "Kernel/WorldRuntime.h"
 #include "Kernel/WorldState.h"
@@ -37,22 +38,12 @@
 #include "Protocol/FrontEnd/CharacterList.h"
 #include "Protocol/FrontEnd/CharacterSelect.h"
 #include "Protocol/Items/InventoryList.h"
-#include "Protocol/Combat/Combat.h"
-#include "Protocol/Session/Logout.h"
 #include "Protocol/Session/ServerList.h"
 #include "Session/Dispatcher.h"
 #include "Session/OpcodeTable.h"
-#include "Protocol/Events/Events.h"
-#include "Protocol/Items/FloorItems.h"
 #include "Protocol/Messenger/FriendChat.h"
-#include "Protocol/Items/Inventory.h"
-#include "Protocol/Player/OptionData.h"
 #include "Protocol/Outgoing.h"
-#include "Protocol/Party/Party.h"
 #include "Protocol/Pets/PetInfo.h"
-#include "Protocol/Quests/Quest.h"
-#include "Protocol/Movement/World.h"
-#include "Protocol/Movement/Movement.h"
 
 #include <cassert>
 #include <cstddef>
@@ -139,11 +130,6 @@ void ServerSession::RegisterTheRows(Protocol::Dispatcher& dispatcher, std::span<
                                                              : dispatcher.On(row.opcode, std::move(call));
         assert(registered && "cada fila se registra una vez");
     }
-}
-
-void ServerSession::SendGamePacket(Protocol::Outgoing packet)
-{
-    static_cast<void>(SendWorldPacket(std::move(packet)));
 }
 
 void ServerSession::Start()
@@ -358,32 +344,6 @@ void ServerSession::OnPacket(const Network::Packet& packet)
     }
 }
 
-Core::Expected<void, std::string> ServerSession::SendItemMove(const Protocol::Items::ItemMove& move)
-{
-    return SendWorldPacket(Protocol::Items::WriteItemMove(move));
-}
-
-Core::Expected<void, std::string> ServerSession::SendPickUp(std::uint16_t index)
-{
-    return SendWorldPacket(Protocol::Items::WritePickUp(index));
-}
-
-Core::Expected<void, std::string> ServerSession::SendDrop(const Protocol::Items::Drop& drop)
-{
-    return SendWorldPacket(Protocol::Items::WriteDrop(drop));
-}
-
-Core::Expected<void, std::string> ServerSession::SendUseItem(const Protocol::Items::UseItem& use)
-{
-    return SendWorldPacket(Protocol::Items::WriteUseItem(use));
-}
-
-void ServerSession::ResendServerListRequest()
-{
-    m_log.Info("el 00 llegó en el login: se pide la lista de servidores por el GameServer");
-    static_cast<void>(SendWorldPacket(Protocol::Session::WriteServerListRequest()));
-}
-
 void ServerSession::SendCreditsNotice()
 {
     if (!m_link.IsOpen())
@@ -406,121 +366,9 @@ Core::Expected<void, std::string> ServerSession::SendWorldPacket(Protocol::Outgo
     return {};
 }
 
-Core::Expected<void, std::string> ServerSession::SendWalk(std::span<const Protocol::Movement::Cell> path,
-                                                          Protocol::Movement::Cell target, float angle)
+const Kernel::IPacketSender& ServerSession::WorldSender()
 {
-    auto walk = Protocol::Movement::WriteWalk(path, target, angle);
-    if (!walk.HasValue())
-    {
-        return Core::Unexpected(std::string("el camino o el ángulo del D3 no se puede escribir"));
-    }
-    return SendWorldPacket(std::move(walk).Value());
-}
-
-Core::Expected<void, std::string> ServerSession::SendFacing(std::uint8_t direction)
-{
-    return SendWorldPacket(Protocol::Movement::WriteAction(direction, Protocol::Movement::FacingAction));
-}
-
-void ServerSession::SendAction(std::uint8_t direction, std::uint8_t action)
-{
-    static_cast<void>(SendWorldPacket(Protocol::Movement::WriteAction(direction, action)));
-}
-
-Core::Expected<void, std::string> ServerSession::SendAttack(std::uint16_t key, std::uint8_t action,
-                                                            std::uint8_t direction)
-{
-    return SendWorldPacket(Protocol::Combat::WriteAttack(key, action, direction));
-}
-
-Core::Expected<void, std::string> ServerSession::SendElfCell(std::uint8_t x, std::uint8_t y)
-{
-    return SendWorldPacket(Protocol::Combat::WriteElfCell(x, y));
-}
-
-Core::Expected<void, std::string> ServerSession::SendOptionData(const Protocol::Player::OptionBody& body)
-{
-    return SendWorldPacket(Protocol::Player::WriteOptionData(body));
-}
-
-void ServerSession::RequestGate(std::uint8_t gate)
-{
-    static_cast<void>(SendWorldPacket(Protocol::Movement::WriteGateRequest(gate)));
-}
-
-void ServerSession::ConfirmTeleport()
-{
-    static_cast<void>(SendWorldPacket(Protocol::Movement::WriteTeleportDone()));
-}
-
-void ServerSession::RequestCrywolfState()
-{
-    static_cast<void>(SendWorldPacket(Protocol::Movement::WriteCrywolfState()));
-}
-
-void ServerSession::SendChat(Protocol::Outgoing packet)
-{
-    static_cast<void>(SendWorldPacket(std::move(packet)));
-}
-
-void ServerSession::RequestCastleSiegeState()
-{
-    static_cast<void>(SendWorldPacket(Protocol::Movement::WriteCastleSiegeState()));
-}
-
-Core::Expected<void, std::string> ServerSession::SendNpcWindowPacket(Protocol::Outgoing packet)
-{
-    return SendWorldPacket(std::move(packet));
-}
-
-void ServerSession::RequestPartyList()
-{
-    static_cast<void>(SendWorldPacket(Protocol::Party::WritePartyListRequest()));
-}
-
-void ServerSession::SendCastlePacket(Protocol::Outgoing packet)
-{
-    static_cast<void>(SendWorldPacket(std::move(packet)));
-}
-
-void ServerSession::SendGuildPacket(Protocol::Outgoing packet)
-{
-    static_cast<void>(SendWorldPacket(std::move(packet)));
-}
-
-void ServerSession::RequestQuestList()
-{
-    static_cast<void>(SendWorldPacket(Protocol::Quests::WriteQuestListRequest()));
-}
-
-void ServerSession::SendSetQuest(std::uint8_t quest, std::uint8_t state)
-{
-    static_cast<void>(SendWorldPacket(Protocol::Quests::WriteSetQuest(quest, state)));
-}
-
-void ServerSession::SendTalk(std::int16_t key)
-{
-    static_cast<void>(SendWorldPacket(Protocol::Quests::WriteTalk(key)));
-}
-
-void ServerSession::SendWindowClose()
-{
-    static_cast<void>(SendWorldPacket(Protocol::Session::WriteWindowClose()));
-}
-
-Core::Expected<void, std::string> ServerSession::SendEventWindowLeave()
-{
-    return SendWorldPacket(Protocol::Events::WriteEventWindowLeave());
-}
-
-Core::Expected<void, std::string> ServerSession::SendChaosCastleReposition(std::uint8_t x, std::uint8_t y)
-{
-    return SendWorldPacket(Protocol::Events::WriteChaosCastleReposition(x, y));
-}
-
-void ServerSession::SendFriendPacket(Protocol::Outgoing packet)
-{
-    static_cast<void>(SendWorldPacket(std::move(packet)));
+    return m_worldSender;
 }
 
 void ServerSession::EnableChatRooms(ChatRoomSockets sockets)

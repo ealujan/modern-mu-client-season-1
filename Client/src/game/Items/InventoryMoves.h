@@ -81,7 +81,7 @@ struct InventoryServices
     // (Ui::SystemMessage, the arrows being equipped). The names the original passes (0x77f3bdc to 0x77f3be4, 0x78abb44,
     // 0x78abb60 to 0x78abb6c) are buffers nobody writes: they go empty (*inferred*, 08 P-C72).
     std::function<Core::Expected<void, std::string>(std::size_t index, std::int32_t type)> systemMessage{};
-    // The C1 0E 24 in C3 through the session (ServerSession::SendItemMove), after the send's two rand().
+    // The C1 0E 24 in C3 through the session (Items::Out::SendItemMove), after the send's two rand().
     std::function<Core::Expected<void, std::string>(const Protocol::Items::ItemMove&)> sendItemMove{};
     // CL9 milestone 5. For the texts built with sprintf.
     const Tables::TextTable* texts = nullptr;

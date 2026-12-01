@@ -39,6 +39,10 @@
 #include "Ui/GameKeys.h"
 #include "Guild/GuildDrawing.h"
 #include "Items/InventoryMoves.h"
+#include "Items/Out/ItemRequests.h"
+#include "Npc/Out/NpcRequests.h"
+#include "Player/Out/PlayerRequests.h"
+#include "Quests/Out/QuestRequests.h"
 #include "Hud/MapBanner.h"
 #include "Npc/NpcWindows.h"
 #include "Messenger/LetterPortrait.h"
@@ -155,7 +159,7 @@ public:
             m_log.Warning("no se manda el F3 30: no hay servidor");
             return;
         }
-        if (auto sent = m_session->SendOptionData(body); !sent.HasValue())
+        if (auto sent = Player::Out::SendOptionData(m_session->WorldSender(), body); !sent.HasValue())
             m_log.Warning("no se manda el F3 30: {}", sent.Error());
     }
 
@@ -176,7 +180,7 @@ public:
             m_log.Warning("no se manda el paquete del gremio: no hay servidor");
             return;
         }
-        m_session->SendGuildPacket(std::move(packet));
+        static_cast<void>(m_session->WorldSender().Send(std::move(packet)));
     }
 
     void SendGamePacket(Protocol::Outgoing outgoing) override
@@ -186,7 +190,7 @@ public:
             m_log.Warning("no sale el paquete del comercio, la party o el duelo: no hay servidor");
             return;
         }
-        m_session->SendGamePacket(std::move(outgoing));
+        static_cast<void>(m_session->WorldSender().Send(std::move(outgoing)));
     }
 
     void SendWindowClose() override
@@ -196,7 +200,7 @@ public:
             m_log.Warning("no se cierra la ventana (C1 03 31): no hay servidor");
             return;
         }
-        m_session->SendWindowClose();
+        Npc::Out::SendWindowClose(m_session->WorldSender());
     }
 
     void SendSetQuest(std::uint8_t quest, std::uint8_t state) override
@@ -206,7 +210,7 @@ public:
             m_log.Warning("no se manda el A2 de la misión {}: no hay servidor", quest);
             return;
         }
-        m_session->SendSetQuest(quest, state);
+        Quests::Out::SendSetQuest(m_session->WorldSender(), quest, state);
     }
 
     void SendFriendPacket(Protocol::Outgoing packet) override
@@ -216,7 +220,7 @@ public:
             m_log.Warning("no se manda el paquete de los amigos: no hay servidor");
             return;
         }
-        m_session->SendFriendPacket(std::move(packet));
+        static_cast<void>(m_session->WorldSender().Send(std::move(packet)));
     }
 
     // 0x61c170: fopen("wt") creates the file or empties it. What the macros save does not go to the log.
@@ -326,7 +330,7 @@ Npc::NpcWindowSender GameScene::NpcWindowSenderOf(App::ServerSession* session)
 {
     if (session == nullptr)
         return {};
-    return [session](Protocol::Outgoing packet) { return session->SendNpcWindowPacket(std::move(packet)); };
+    return [session](Protocol::Outgoing packet) { return session->WorldSender().Send(std::move(packet)); };
 }
 
 Chat::GameChatContext GameScene::ChatContext()
@@ -343,7 +347,8 @@ Chat::GameChatContext GameScene::ChatContext()
         .measure = m_context.textMeasure,
         .screen = m_screen,
         .send = session != nullptr
-                    ? Chat::ChatSender([session](Protocol::Outgoing packet) { session->SendChat(std::move(packet)); })
+                    ? Chat::ChatSender([session](Protocol::Outgoing packet)
+                                       { static_cast<void>(session->WorldSender().Send(std::move(packet))); })
                     : Chat::ChatSender{},
         .clipboard = m_context.clipboard,
         .models = m_models,
@@ -369,13 +374,17 @@ Items::InventoryServices GameScene::InventoryContext()
     if (App::ServerSession* session = m_session; session != nullptr)
     {
         services.sendItemMove = [session](const Protocol::Items::ItemMove& move)
-        { return session->SendItemMove(move); };
+        { return Items::Out::SendItemMove(session->WorldSender(), move); };
         // The 23, the 22 and the 26.
-        services.sendDrop = [session](const Protocol::Items::Drop& drop) { return session->SendDrop(drop); };
-        services.sendPickUp = [session](std::uint16_t index) { return session->SendPickUp(index); };
-        services.sendUseItem = [session](const Protocol::Items::UseItem& use) { return session->SendUseItem(use); };
+        services.sendDrop = [session](const Protocol::Items::Drop& drop)
+        { return Items::Out::SendDrop(session->WorldSender(), drop); };
+        services.sendPickUp = [session](std::uint16_t index)
+        { return Items::Out::SendPickUp(session->WorldSender(), index); };
+        services.sendUseItem = [session](const Protocol::Items::UseItem& use)
+        { return Items::Out::SendUseItem(session->WorldSender(), use); };
         // The trade's 3C, sent by picking up and dropping in its grid.
-        services.sendGamePacket = [session](Protocol::Outgoing packet) { session->SendGamePacket(std::move(packet)); };
+        services.sendGamePacket = [session](Protocol::Outgoing packet)
+        { static_cast<void>(session->WorldSender().Send(std::move(packet))); };
     }
     services.pickTheGround = [this] { return GroundUnderTheMouse(); };
     return services;
@@ -474,7 +483,8 @@ Core::Expected<void, std::string> GameScene::DrawTheInterface(Render::Frame::Sce
     }
     // 0x42403d: the pet tooltip's A9 goes through the game session, like the pet button's.
     if (App::ServerSession* session = m_session; session != nullptr && !m_projectingFrame)
-        hud.send = [session](Protocol::Outgoing packet) { session->SendChat(std::move(packet)); };
+        hud.send = [session](Protocol::Outgoing packet)
+        { static_cast<void>(session->WorldSender().Send(std::move(packet))); };
     // 0x637646: 0x6219b0 starts the 2D (gluOrtho2D and identity MODELVIEW, with push): SceneCanvas's batch.
     // 0x63764b: 0x4383f0, the 3D texts.
     Hud::WorldTextDrawContext worldTexts{.queue = runtime.worldTexts,

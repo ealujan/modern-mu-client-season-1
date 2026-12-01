@@ -1,4 +1,5 @@
 
+#include "FrontEnd/Out/SessionRequests.h"
 #include "Session/ServerAddress.h"
 #include "Session/SessionState.h"
 #include "Core/ILogSink.h"
@@ -284,7 +285,7 @@ TEST(ServerSessionTest, WithTheGameServerThe00IsTheChat)
     EXPECT_EQ(tested.Warnings(), Lines{});
     EXPECT_EQ(tested.RoutedReceptions(), 1u);
 
-    tested.session.ResendServerListRequest();
+    Client::FrontEnd::Out::ResendServerListRequest(tested.session.WorldSender(), tested.log);
     EXPECT_TRUE(SameBytes(tested.socket.sent, Join({sentToTheConnectServer, ListRequest()})));
 }
 

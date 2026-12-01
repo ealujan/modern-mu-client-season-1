@@ -6,7 +6,9 @@
 #include "Chat/IChatRoomLinks.h"
 #include "GameApi.h"
 #include "Session/Connection.h"
+#include "Kernel/IPacketSender.h"
 #include "Session/ServerAddress.h"
+#include "Session/SessionPacketSender.h"
 #include "Session/SessionState.h"
 #include "Core/Expected.h"
 #include "Core/IClock.h"
@@ -23,10 +25,6 @@
 #include "Protocol/Session/ServerList.h"
 #include "Session/Dispatcher.h"
 #include "Session/OpcodeTable.h"
-#include "Protocol/Items/FloorItems.h"
-#include "Protocol/Items/Inventory.h"
-#include "Protocol/Movement/Movement.h"
-#include "Protocol/Player/OptionData.h"
 #include "Protocol/Outgoing.h"
 
 #include <chrono>
@@ -246,72 +244,9 @@ public:
     void ReportInClear(std::string_view warning, Protocol::Outgoing report);
     void FinishRoutedReception(Core::Expected<void, std::string> applied);
 
-    // 04 § Caminar y pegar y § Los cambios de mapa. El caller decide cuándo corresponde;
-    // la sesión sólo exige un GameServer abierto, nunca manda estos paquetes al ConnectServer.
-    [[nodiscard]] Core::Expected<void, std::string> SendWalk(std::span<const Protocol::Movement::Cell> path,
-                                                             Protocol::Movement::Cell target, float angle);
-    [[nodiscard]] Core::Expected<void, std::string> SendFacing(std::uint8_t direction);
-    // CL9 hito 3: el D7 de pegar (0x5650c0, Protocol::Combat::WriteAttack), XOR32, que FoxAnti saca como A4.
-    [[nodiscard]] Core::Expected<void, std::string> SendAttack(std::uint16_t key, std::uint8_t action,
-                                                               std::uint8_t direction);
-    // CL9 hito 3: el DF de la celda del elfo que camina antes de pegar (0x59cf88, Protocol::Combat::WriteElfCell).
-    [[nodiscard]] Core::Expected<void, std::string> SendElfCell(std::uint8_t x, std::uint8_t y);
-    // El C1 18 de sentarse (0x4f2416..0x4f2bea) y del emote (0x576a60 y los casos de 0x576eb0), con
-    // Protocol::Movement::WriteAction: como el original con el socket en −1, sin un GameServer abierto un aviso y nada.
-    void SendAction(std::uint8_t direction, std::uint8_t action);
-    // 0x61c210: el C1 1C F3 30 con las opciones (Protocol::Player::WriteOptionData), en claro. Lo piden el menú
-    // de Esc (0x624036, 0x6247ee y 0x624eec) y la entrada a los mapas 30 y 31.
-    [[nodiscard]] Core::Expected<void, std::string> SendOptionData(const Protocol::Player::OptionBody& body);
-    void RequestGate(std::uint8_t gate);
-    void ConfirmTeleport();
-    void RequestCrywolfState();
-    // El chat (C1 00) y el susurro (C1 02) que arma la entrada del chat (Protocol::Chat), como los demás de mundo: sin
-    // un GameServer abierto, un aviso y nada. Lo que lleva no va al log.
-    void SendChat(Protocol::Outgoing packet);
-    // El B9 02 de 0x42a760 al cargar el 30 (Protocol::Movement::WriteCastleSiegeState).
-    void RequestCastleSiegeState();
-    // El 24 del ítem del cursor (Protocol::Items::WriteItemMove), en C3. Los dos rand() del envío los saca la
-    // escena antes.
-    [[nodiscard]] Core::Expected<void, std::string> SendItemMove(const Protocol::Items::ItemMove& move);
-    // CL9 hito 5: el C1 05 22 (0x5650c0), el C1 06 23 (0x5dfe27) y el C1 06 26 (0x59ff10 y 0x5c4110), en C3. Los dos
-    // rand() del envío los saca la escena antes.
-    [[nodiscard]] Core::Expected<void, std::string> SendPickUp(std::uint16_t index);
-    [[nodiscard]] Core::Expected<void, std::string> SendDrop(const Protocol::Items::Drop& drop);
-    [[nodiscard]] Core::Expected<void, std::string> SendUseItem(const Protocol::Items::UseItem& use);
-    // El C1 03 42 de 0x6599a0(4), al abrir la ventana de la party (Protocol::Party::WritePartyListRequest), en claro.
-    void RequestPartyList();
-    // Los C1 del castillo (Protocol::CastleSiege; CL9 hito 12), como los demás de mundo: sin un GameServer abierto, un
-    // aviso y nada.
-    void SendCastlePacket(Protocol::Outgoing packet);
-    // Los C1 del gremio, de la alianza y de la guerra (Protocol::Guild; CL9 hito 8), como los demás de mundo: sin un
-    // GameServer abierto, un aviso y nada.
-    void SendGuildPacket(Protocol::Outgoing packet);
-    // Los paquetes de las ventanas de los NPC (Protocol::Npc, CL9 hito 6), como los demás de mundo. Los rand()
-    // del C3 los saca la escena antes.
-    [[nodiscard]] Core::Expected<void, std::string> SendNpcWindowPacket(Protocol::Outgoing packet);
-    // Las misiones y los NPC (CL9 hito 2), por el GS en el mundo. Los rand() del relleno y del serial de los C3 los
-    // saca la escena antes. El C3 A0 de 0x63693a y 0x5676a6 (Protocol::Quests::WriteQuestListRequest).
-    void RequestQuestList();
-    // El C3 A2 de 0x419bd0 y 0x41a9e0 (Protocol::Quests::WriteSetQuest).
-    void SendSetQuest(std::uint8_t quest, std::uint8_t state);
-    // El C3 30 de la llegada a un NPC (0x5650c0, Protocol::Quests::WriteTalk).
-    void SendTalk(std::int16_t key);
-    // El C1 03 31 en claro de 0x419900, al cerrar la ventana de las misiones, y de cerrar un NPC de evento (0x658a18
-    // y 0x658c0e, CL9 hito 11) (Protocol::Session::WriteWindowClose).
-    void SendWindowClose();
-    // CL9 hito 11: el C1 03 97 de SendMove con 0x78abb00 en 1 o 2 (Protocol::Events::WriteEventWindowLeave), en claro,
-    // y el C1 06 AF 02 x y de 0x4fbee8 en Chaos Castle (Protocol::Events::WriteChaosCastleReposition), con el XOR
-    // de 32.
-    [[nodiscard]] Core::Expected<void, std::string> SendEventWindowLeave();
-    [[nodiscard]] Core::Expected<void, std::string> SendChaosCastleReposition(std::uint8_t x, std::uint8_t y);
-    // El C0 y los C1..C4 que mandan la ventana de amigos y sus cajas (Protocol::Messenger), como los demás de mundo.
-    void SendFriendPacket(Protocol::Outgoing packet);
-    // Los paquetes de mundo que arman los pasos de la UI para el comercio, la party y el duelo (CL9 hito 7), como los
-    // demás de mundo: sin un GameServer abierto, un aviso y nada.
-    void SendGamePacket(Protocol::Outgoing packet);
-    // 0x4c609f: el 00 con la escena 2 (el login) pide la lista de servidores, C1 04 F4 02, por el socket que esté
-    // abierto, sin mirar cuál es. En el CS es el saludo (OnConnectHello); acá, el que llega por el GS (Q-C511).
-    void ResendServerListRequest();
+    // The modules' requests (their Out/) send through it: never through the ConnectServer's socket nor a closed one,
+    // where a world packet leaves a warning and the error.
+    [[nodiscard]] const Kernel::IPacketSender& WorldSender();
     // 0x641203 y 0x63f9a0, al abrir y al cerrar los créditos: C1 04 F4 06 en claro por el socket que esté
     // abierto (0x6c82a0, el del ConnectServer mientras se ve la lista), sin mirar cuál es. Cerrado, nada:
     // el original no manda con el socket en −1.
@@ -460,12 +395,14 @@ private:
     [[nodiscard]] const Models::Skeleton* PlayerSkeleton() const;
     // No encola mensajes de juego en el socket del ConnectServer ni en una conexión cerrada.
     [[nodiscard]] Core::Expected<void, std::string> SendWorldPacket(Protocol::Outgoing outgoing);
+    friend class Session::SessionPacketSender;
 
     Core::IClock& m_clock;
     Core::Log& m_log;
     const Kernel::WorldEntryResources* m_world;
     SessionSettings m_settings;
     Session::Connection m_link;
+    Session::SessionPacketSender m_worldSender{*this};
     FrontEnd::LoginFlow m_flow;
     Protocol::Dispatcher m_connectServer;
     Protocol::Dispatcher m_gameServer;

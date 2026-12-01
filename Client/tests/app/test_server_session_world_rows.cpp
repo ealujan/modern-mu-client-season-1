@@ -1,4 +1,10 @@
 #include "Items/ItemsState.h"
+#include "Items/Out/ItemRequests.h"
+#include "Movement/Out/MovementRequests.h"
+#include "Npc/Out/NpcRequests.h"
+#include "Party/Out/PartyRequests.h"
+#include "Player/Out/PlayerRequests.h"
+#include "Quests/Out/QuestRequests.h"
 #include "Session/ServerSession.h"
 #include "Tables/TablesState.h"
 
@@ -448,15 +454,15 @@ TEST(ServerSessionTest, TheItemMovesAreReadAndTheClearOneIsReported)
     // The unencrypted 24 is copied too, before the flag.
     EXPECT_EQ(RingCopies(world->resources).size(), 3u);
 
-    ASSERT_TRUE(
-        tested.session
-            .SendItemMove(Inventory::ItemMove{.sourceFlag = 0,
-                                              .sourceSlot = 0x15,
-                                              .item = {std::byte{0x21}, std::byte{0x0b}, std::byte{0x2c}, std::byte{0},
-                                                       std::byte{0}, std::byte{0x70}, std::byte{0}},
-                                              .targetFlag = 0,
-                                              .targetSlot = 0x16})
-            .HasValue());
+    ASSERT_TRUE(Client::Items::Out::SendItemMove(
+                    tested.session.WorldSender(),
+                    Inventory::ItemMove{.sourceFlag = 0,
+                                        .sourceSlot = 0x15,
+                                        .item = {std::byte{0x21}, std::byte{0x0b}, std::byte{0x2c}, std::byte{0},
+                                                 std::byte{0}, std::byte{0x70}, std::byte{0}},
+                                        .targetFlag = 0,
+                                        .targetSlot = 0x16})
+                    .HasValue());
     const auto sent = tested.GameServerReads();
     ASSERT_EQ(sent.packets.size(), before + 2);
     EXPECT_TRUE(SameBytes(Xor32Decode(sent.packets.back()).Bytes(),
@@ -634,10 +640,10 @@ TEST(ServerSessionTest, GateRequestAndTeleportDoneUseTheirDelivery)
     const auto before = tested.GameServerReads().packets.size();
     constexpr std::array<Client::Protocol::Movement::Cell, 4> Path{
         {{0xb6, 0x73}, {0xb5, 0x73}, {0xb4, 0x74}, {0xb3, 0x74}}};
-    ASSERT_TRUE(tested.session.SendWalk(Path, {0, 0}, 0.0f).HasValue());
-    tested.session.RequestGate(23);
-    tested.session.ConfirmTeleport();
-    tested.session.RequestCrywolfState();
+    ASSERT_TRUE(Client::Movement::Out::SendWalk(tested.session.WorldSender(), Path, {0, 0}, 0.0f).HasValue());
+    Client::Movement::Out::RequestGate(tested.session.WorldSender(), 23);
+    Client::Movement::Out::ConfirmTeleport(tested.session.WorldSender());
+    Client::Movement::Out::RequestCrywolfState(tested.session.WorldSender());
     const auto received = tested.GameServerReads();
     ASSERT_EQ(received.packets.size(), before + 4);
     EXPECT_TRUE(
@@ -656,7 +662,7 @@ TEST(ServerSessionTest, InvalidWalkDoesNotSendOrDisturbTheSession)
     Harness tested(IdentityObfuscation::Shared());
     ASSERT_NO_FATAL_FAILURE(tested.ReachLoggedIn());
     const auto before = tested.socket.sent.size();
-    EXPECT_FALSE(tested.session.SendWalk({}, {1, 2}, 0.0f).HasValue());
+    EXPECT_FALSE(Client::Movement::Out::SendWalk(tested.session.WorldSender(), {}, {1, 2}, 0.0f).HasValue());
     EXPECT_EQ(tested.socket.sent.size(), before);
     EXPECT_EQ(tested.session.State(), SessionState::LoggedIn);
 }
@@ -666,11 +672,11 @@ TEST(ServerSessionTest, WorldRequestsNeverGoToTheConnectServer)
     Harness tested(IdentityObfuscation::Shared());
     ASSERT_NO_FATAL_FAILURE(tested.ReachChoosingServer());
     const auto before = tested.socket.sent.size();
-    tested.session.RequestGate(23);
-    tested.session.ConfirmTeleport();
-    tested.session.RequestCrywolfState();
+    Client::Movement::Out::RequestGate(tested.session.WorldSender(), 23);
+    Client::Movement::Out::ConfirmTeleport(tested.session.WorldSender());
+    Client::Movement::Out::RequestCrywolfState(tested.session.WorldSender());
     constexpr std::array<Client::Protocol::Movement::Cell, 1> Path{{{1, 2}}};
-    EXPECT_FALSE(tested.session.SendWalk(Path, {1, 2}, 0.0f).HasValue());
+    EXPECT_FALSE(Client::Movement::Out::SendWalk(tested.session.WorldSender(), Path, {1, 2}, 0.0f).HasValue());
     EXPECT_EQ(tested.socket.sent.size(), before);
     EXPECT_EQ(tested.session.State(), SessionState::ChoosingServer);
 }
@@ -787,11 +793,11 @@ TEST(ServerSessionTest, AClosedGameServerDoesNotQueueWorldRequests)
     ASSERT_NO_FATAL_FAILURE(tested.ReachLoggedIn());
     tested.connection.Close();
     const auto before = tested.socket.sent.size();
-    tested.session.RequestGate(23);
-    tested.session.ConfirmTeleport();
-    tested.session.RequestCrywolfState();
+    Client::Movement::Out::RequestGate(tested.session.WorldSender(), 23);
+    Client::Movement::Out::ConfirmTeleport(tested.session.WorldSender());
+    Client::Movement::Out::RequestCrywolfState(tested.session.WorldSender());
     constexpr std::array<Client::Protocol::Movement::Cell, 1> Path{{{1, 2}}};
-    EXPECT_FALSE(tested.session.SendWalk(Path, {1, 2}, 0.0f).HasValue());
+    EXPECT_FALSE(Client::Movement::Out::SendWalk(tested.session.WorldSender(), Path, {1, 2}, 0.0f).HasValue());
     EXPECT_EQ(tested.socket.sent.size(), before);
 }
 
@@ -800,7 +806,7 @@ TEST(ServerSessionTest, FacingUsesTheWorldConnectionAndXorDelivery)
     Harness tested(IdentityObfuscation::Shared());
     ASSERT_NO_FATAL_FAILURE(tested.ReachLoggedIn());
     const auto before = tested.GameServerReads().packets.size();
-    ASSERT_TRUE(tested.session.SendFacing(0xf7).HasValue());
+    ASSERT_TRUE(Client::Movement::Out::SendFacing(tested.session.WorldSender(), 0xf7).HasValue());
     const auto received = tested.GameServerReads();
     ASSERT_EQ(received.packets.size(), before + 1);
     EXPECT_TRUE(SameBytes(Xor32Decode(received.packets.back()).Bytes(), Bytes({0xc1, 5, 0x18, 0xf7, 0x7a})));
@@ -870,10 +876,10 @@ TEST(ServerSessionTest, TheQuestRequestsGoToTheGameServer)
     Harness tested(IdentityObfuscation::Shared());
     ASSERT_NO_FATAL_FAILURE(tested.ReachLoggedIn());
     const auto before = tested.GameServerReads().packets.size();
-    tested.session.RequestQuestList();
-    tested.session.SendSetQuest(1, 1);
-    tested.session.SendTalk(0x0145);
-    tested.session.SendWindowClose();
+    Client::Quests::Out::RequestQuestList(tested.session.WorldSender());
+    Client::Quests::Out::SendSetQuest(tested.session.WorldSender(), 1, 1);
+    Client::Npc::Out::SendTalk(tested.session.WorldSender(), 0x0145);
+    Client::Npc::Out::SendWindowClose(tested.session.WorldSender());
     const auto received = tested.GameServerReads();
     ASSERT_EQ(received.packets.size(), before + 4);
     const auto& packets = received.packets;
@@ -894,13 +900,13 @@ TEST(ServerSessionTest, TheActionUsesTheWorldConnectionAndXorDelivery)
     Harness tested(IdentityObfuscation::Shared());
     ASSERT_NO_FATAL_FAILURE(tested.ReachChoosingServer());
     const auto beforeChoosing = tested.socket.sent.size();
-    tested.session.SendAction(3, 0x82);
+    Client::Movement::Out::SendAction(tested.session.WorldSender(), 3, 0x82);
     EXPECT_EQ(tested.socket.sent.size(), beforeChoosing);
 
     Harness inWorld(IdentityObfuscation::Shared());
     ASSERT_NO_FATAL_FAILURE(inWorld.ReachLoggedIn());
     const auto before = inWorld.GameServerReads().packets.size();
-    inWorld.session.SendAction(0xf7, 0x82);
+    Client::Movement::Out::SendAction(inWorld.session.WorldSender(), 0xf7, 0x82);
     const auto received = inWorld.GameServerReads();
     ASSERT_EQ(received.packets.size(), before + 1);
     EXPECT_TRUE(SameBytes(Xor32Decode(received.packets.back()).Bytes(), Bytes({0xc1, 5, 0x18, 0xf7, 0x82})));
@@ -929,7 +935,7 @@ TEST(ServerSessionTest, OptionDataUsesTheWorldConnectionAndXorDelivery)
     body[0] = 0x21;
     body[10] = 0x0a;
     body[0x17] = 0x5c;
-    ASSERT_TRUE(tested.session.SendOptionData(body).HasValue());
+    ASSERT_TRUE(Client::Player::Out::SendOptionData(tested.session.WorldSender(), body).HasValue());
     const auto received = tested.GameServerReads();
     ASSERT_EQ(received.packets.size(), before + 1);
     const auto decoded = Xor32Decode(received.packets.back());
@@ -948,13 +954,13 @@ TEST(ServerSessionTest, PartyListRequestGoesClearToTheGameServerOnly)
     Harness tested(IdentityObfuscation::Shared());
     ASSERT_NO_FATAL_FAILURE(tested.ReachChoosingServer());
     const auto beforeChoosing = tested.socket.sent.size();
-    tested.session.RequestPartyList();
+    Client::Party::Out::RequestPartyList(tested.session.WorldSender());
     EXPECT_EQ(tested.socket.sent.size(), beforeChoosing);
 
     Harness inWorld(IdentityObfuscation::Shared());
     ASSERT_NO_FATAL_FAILURE(inWorld.ReachLoggedIn());
     const auto before = inWorld.GameServerReads().packets.size();
-    inWorld.session.RequestPartyList();
+    Client::Party::Out::RequestPartyList(inWorld.session.WorldSender());
     const auto received = inWorld.GameServerReads();
     ASSERT_EQ(received.packets.size(), before + 1);
     EXPECT_TRUE(SameBytes(received.packets.back().Bytes(), Bytes({0xc1, 3, 0x42})));
@@ -1015,13 +1021,13 @@ TEST(ServerSessionTest, CastlePacketsGoToTheGameServerOnly)
     Harness tested(IdentityObfuscation::Shared());
     ASSERT_NO_FATAL_FAILURE(tested.ReachChoosingServer());
     const auto beforeChoosing = tested.socket.sent.size();
-    tested.session.SendCastlePacket(Castle::WriteRegister());
+    static_cast<void>(tested.session.WorldSender().Send(Castle::WriteRegister()));
     EXPECT_EQ(tested.socket.sent.size(), beforeChoosing);
 
     Harness inWorld(IdentityObfuscation::Shared());
     ASSERT_NO_FATAL_FAILURE(inWorld.ReachLoggedIn());
     const auto before = inWorld.GameServerReads().packets.size();
-    inWorld.session.SendCastlePacket(Castle::WriteTaxRate(3, 100000));
+    static_cast<void>(inWorld.session.WorldSender().Send(Castle::WriteTaxRate(3, 100000)));
     const auto received = inWorld.GameServerReads();
     ASSERT_EQ(received.packets.size(), before + 1);
     EXPECT_TRUE(
@@ -1058,8 +1064,8 @@ TEST(ServerSessionTest, GuildPacketsGoToTheGameServer)
     Harness tested(IdentityObfuscation::Shared());
     ASSERT_NO_FATAL_FAILURE(tested.ReachLoggedIn());
     const auto before = tested.GameServerReads().packets.size();
-    tested.session.SendGuildPacket(Client::Protocol::Guild::WriteMemberListRequest());
-    tested.session.SendGuildPacket(Client::Protocol::Guild::WriteJoinAnswer(true, 0x0123));
+    static_cast<void>(tested.session.WorldSender().Send(Client::Protocol::Guild::WriteMemberListRequest()));
+    static_cast<void>(tested.session.WorldSender().Send(Client::Protocol::Guild::WriteJoinAnswer(true, 0x0123)));
     const auto received = tested.GameServerReads();
     ASSERT_EQ(received.packets.size(), before + 2);
     EXPECT_TRUE(SameBytes(received.packets[before].Bytes(), Bytes({0xc1, 3, 0x52})));
@@ -1069,10 +1075,10 @@ TEST(ServerSessionTest, GuildPacketsGoToTheGameServer)
 TEST(ServerSessionTest, FacingCannotGoToTheConnectServerOrAClosedConnection)
 {
     Harness tested(IdentityObfuscation::Shared());
-    EXPECT_FALSE(tested.session.SendFacing(3).HasValue());
+    EXPECT_FALSE(Client::Movement::Out::SendFacing(tested.session.WorldSender(), 3).HasValue());
     ASSERT_NO_FATAL_FAILURE(tested.ReachChoosingServer());
     const auto before = tested.socket.sent.size();
-    EXPECT_FALSE(tested.session.SendFacing(3).HasValue());
+    EXPECT_FALSE(Client::Movement::Out::SendFacing(tested.session.WorldSender(), 3).HasValue());
     EXPECT_EQ(tested.socket.sent.size(), before);
 }
 

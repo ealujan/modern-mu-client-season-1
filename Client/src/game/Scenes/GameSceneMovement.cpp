@@ -11,6 +11,12 @@
 #include "Fauna/FaunaEffects.h"
 #include "Assets/FaunaModels.h"
 #include "Movement/GameMovement.h"
+#include "Movement/Out/MovementRequests.h"
+#include "Combat/Out/CombatRequests.h"
+#include "Events/Out/EventRequests.h"
+#include "Npc/Out/NpcRequests.h"
+#include "Player/Out/PlayerRequests.h"
+#include "Quests/Out/QuestRequests.h"
 #include "Hud/Dialogs/GameDialogSteps.h"
 #include "Tables/GameData.h"
 #include "Protocol/FrontEnd/CharacterList.h"
@@ -78,7 +84,7 @@ Core::Expected<void, std::string> GameScene::StepTheHero(const Input::InputState
         // 0x61c210 ignores send's return: even if it fails, 0x59ad45 goes on with Macro.txt.
         if (m_session == nullptr)
             m_context.log.Warning("no se manda el F3 30: no hay servidor");
-        else if (auto sent = m_session->SendOptionData(body.Value()); !sent.HasValue())
+        else if (auto sent = Player::Out::SendOptionData(m_session->WorldSender(), body.Value()); !sent.HasValue())
             m_context.log.Warning("no se manda el F3 30: {}", sent.Error());
         return Tables::WriteMacroFile(m_context.dataRoot, Tables::WrittenMacros(world.Runtime().chatInput.macros));
     };
@@ -87,26 +93,28 @@ Core::Expected<void, std::string> GameScene::StepTheHero(const Input::InputState
     {
         if (!m_session)
             return Core::Unexpected(std::string("0x56acd0: no hay sesión para enviar D3"));
-        return m_session->SendWalk(cells, target, angle);
+        return Movement::Out::SendWalk(m_session->WorldSender(), cells, target, angle);
     };
     if (m_session)
-        context.requestGate = [&](std::uint8_t gate) { m_session->RequestGate(gate); };
+        context.requestGate = [&](std::uint8_t gate) { Movement::Out::RequestGate(m_session->WorldSender(), gate); };
     if (m_session)
-        context.sendFacing = [&](std::uint8_t direction) { return m_session->SendFacing(direction); };
+        context.sendFacing = [&](std::uint8_t direction)
+        { return Movement::Out::SendFacing(m_session->WorldSender(), direction); };
     // The D7 to attack on arrival (0x5650c0).
     if (m_session)
         context.sendAttack = [&](std::uint16_t key, std::uint8_t action, std::uint8_t direction)
-        { return m_session->SendAttack(key, action, direction); };
+        { return Combat::Out::SendAttack(m_session->WorldSender(), key, action, direction); };
     if (m_session)
-        context.sendElfCell = [&](std::uint8_t x, std::uint8_t y) { return m_session->SendElfCell(x, y); };
+        context.sendElfCell = [&](std::uint8_t x, std::uint8_t y)
+        { return Combat::Out::SendElfCell(m_session->WorldSender(), x, y); };
     if (m_session)
     {
         // The C1 03 97 goes through the session; SetCursorPos stays requested in GameMovementState::cursorWarpRequest.
-        context.sendEventWindowLeave = [&]() { return m_session->SendEventWindowLeave(); };
-        context.requestQuestList = [&]() { m_session->RequestQuestList(); };
-        context.sendTalk = [&](std::int16_t key) { m_session->SendTalk(key); };
+        context.sendEventWindowLeave = [&]() { return Events::Out::SendEventWindowLeave(m_session->WorldSender()); };
+        context.requestQuestList = [&]() { Quests::Out::RequestQuestList(m_session->WorldSender()); };
+        context.sendTalk = [&](std::int16_t key) { Npc::Out::SendTalk(m_session->WorldSender(), key); };
         context.sendAction = [&](std::uint8_t direction, std::uint8_t action)
-        { m_session->SendAction(direction, action); };
+        { Movement::Out::SendAction(m_session->WorldSender(), direction, action); };
     }
     // 0x57ceea: the skill without a chosen target aims at the terrain under the mouse: 0x5fc260(1), the sweep, and
     // 0x5fac90, the retry on the chosen cell; the point is the one the sweep leaves (0x7d366e0..0x7d366e8). *Inferred*:
@@ -138,7 +146,8 @@ Core::Expected<void, std::string> GameScene::StepTheHero(const Input::InputState
     };
     if (m_session)
     {
-        context.sendSkill = [session = m_session](Protocol::Outgoing packet) { session->SendChat(std::move(packet)); };
+        context.sendSkill = [session = m_session](Protocol::Outgoing packet)
+        { static_cast<void>(session->WorldSender().Send(std::move(packet))); };
         context.playerKey = m_session->PlayerIndex();
     }
     context.texts = m_texts;

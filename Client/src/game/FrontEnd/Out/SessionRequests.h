@@ -1,8 +1,11 @@
 #pragma once
 
+#include "Core/Log.h"
 #include "FrontEnd/Credentials.h"
 #include "FrontEnd/ISessionLink.h"
 #include "FrontEnd/LoginFlow.h"
+#include "GameApi.h"
+#include "Kernel/IPacketSender.h"
 #include "Protocol/FrontEnd/CharacterDelete.h"
 
 #include <cstddef>
@@ -24,4 +27,7 @@ void CreateCharacter(std::string_view name, std::uint8_t characterClass, LoginFl
 void DeleteCharacter(std::span<const std::byte, Protocol::FrontEnd::DeleteCodeSize> code, LoginFlow& flow,
                      ISessionLink& session);
 void RequestLogout(std::uint8_t kind, ISessionLink& session);
+// 0x4c609f: the 00 in scene 2 (the login) asks for the server list, C1 04 F4 02, through whichever socket is open. On
+// the ConnectServer it is the hello's (OnConnectHello); this one goes through the GameServer (Q-C511).
+GAME_API void ResendServerListRequest(const Kernel::IPacketSender& gameServer, Core::Log& log);
 } // namespace Client::FrontEnd::Out

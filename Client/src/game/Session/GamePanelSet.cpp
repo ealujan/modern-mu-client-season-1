@@ -17,9 +17,10 @@ namespace Client::Session
 {
 GamePanelWires WiresOf(App::ServerSession& session)
 {
-    return GamePanelWires{.send = [&session](Protocol::Outgoing packet) { session.SendGamePacket(std::move(packet)); },
+    return GamePanelWires{.send = [&session](Protocol::Outgoing packet)
+                          { static_cast<void>(session.WorldSender().Send(std::move(packet))); },
                           .sendNpcWindow = [&session](Protocol::Outgoing packet)
-                          { return session.SendNpcWindowPacket(std::move(packet)); }};
+                          { return session.WorldSender().Send(std::move(packet)); }};
 }
 
 GamePanelSet::GamePanelSet(const Kernel::WorldEntryResources& resources, GamePanelWires wires)

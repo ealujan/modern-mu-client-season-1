@@ -32,8 +32,8 @@ TEST(KernelPortsTest, AFakePacketSenderKeepsEachPacketInOrder)
     FakePacketSender fake;
     const Client::Kernel::IPacketSender& send = fake;
 
-    send.Send(Client::Protocol::Movement::WriteAction(3, 0x7a));
-    send.Send(Client::Protocol::Movement::WriteAction(5, 0x80));
+    ASSERT_TRUE(send.Send(Client::Protocol::Movement::WriteAction(3, 0x7a)).HasValue());
+    ASSERT_TRUE(send.Send(Client::Protocol::Movement::WriteAction(5, 0x80)).HasValue());
 
     ASSERT_EQ(fake.Sent().size(), std::size_t{2});
     EXPECT_TRUE(Client::Tests::SameBytes(fake.Sent()[0].packet.Bytes(),

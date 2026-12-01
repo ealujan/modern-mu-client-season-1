@@ -10105,7 +10105,7 @@ solo con el asedio (`0x42b00b`). Las capas del 6 al 13 de lo que cuelga (`0x4142
 (`0x414330`).
 
 **En MuRet.** La carga: `Scenes::LoadMap` (`PrepareTheCastleSiege`) con `MapLoadContext::requestCastleSiegeState`,
-que `WorldEntry`, `WorldTransitionSupport` y `SessionEventApplier` atan a `App::ServerSession::RequestCastleSiegeState`
+que la sesión ata a `Movement::Out::RequestCastleSiegeState`
 (`Protocol::WriteCastleSiegeState`); `WorldModels::LoadTheSpearman`; `GameTailTextureSet` y `GameModels`
 (`TowerGatePlane`). El paso: `World::StepCastleSiegePrelude`, `World::StepCastleSiegeObject` y
 `World::StepCastleSiegeSeenObject` (`CastleSiegeObjectStep`), con `World::ApplyCastleSiegeObjectState`. El frame:
@@ -11463,7 +11463,7 @@ de publicar **C1 05 18 dir 7A**, con XOR32 y Delivery::Clear; acción 39 sólo e
 pero manda igualmente. Sector igual no cambia cuerpo ni manda. byte381 se retiene por 511290.
 
 `GameHeroFacing` implementa ese kernel mediante un callback independiente del D3;
-`Protocol::Movement::WriteAction(dir, 0x7a)`/`ServerSession::SendFacing` publican los bytes crudos sin
+`Protocol::Movement::WriteAction(dir, 0x7a)`/`Movement::Out::SendFacing` publican los bytes crudos sin
 normalizar direction. Sus 12 tests cubren 39→40, guardas, sector/borde 112,5, modo/ventana, orden de
 campos antes del envío, wrap y errores con prefijo conservado. Las pruebas wire son de sesión y
 protocolo; el llamador conserva cabeza→rama quieta/movimiento→gates→clic→57cfc0. Desde el hito 1 de la

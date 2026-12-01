@@ -111,7 +111,7 @@ struct WorldEntryResources
     // The B9 02 that 0x42a760 sends when loading map 30 with the GS socket open. Empty, like the socket at −1: nothing
     // goes out.
     std::function<void()> requestCastleSiegeState{};
-    // The NPC windows' packets (CL9 milestone 6, Npc/NpcWindows.h), bound to App::ServerSession::SendNpcWindowPacket.
+    // The NPC windows' packets (CL9 milestone 6, Npc/NpcWindows.h), bound to App::ServerSession::WorldSender.
     // Empty: what they send stops with an error.
     std::function<Core::Expected<void, std::string>(Protocol::Outgoing)> sendNpcWindowPacket{};
     // 0x419900: the plain C1 03 31 that closes the quests (0x657a90 from the A1, the A2 and the map changes), and the

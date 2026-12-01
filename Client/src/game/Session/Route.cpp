@@ -6,6 +6,7 @@
 #include "CastleSiege/CastleSiegeReceive.h"
 #include "Chat/ChatReceive.h"
 #include "Guild/GuildReceive.h"
+#include "Movement/Out/MovementRequests.h"
 #include "Social/SocialEvents.h"
 #include "Session/ServerSession.h"
 #include "Session/SessionContexts.h"
@@ -44,12 +45,13 @@ Combat::ActorCombatContext RoutedPart<const Combat::ActorCombatContext&>::Of(con
 Actors::ActionSender RoutedPart<const Actors::ActionSender&>::Of(const Kernel::WorldEntryResources&,
                                                                  App::ServerSession& session)
 {
-    return [&session](std::uint8_t direction, std::uint8_t action) { session.SendAction(direction, action); };
+    return [&session](std::uint8_t direction, std::uint8_t action)
+    { Movement::Out::SendAction(session.WorldSender(), direction, action); };
 }
 
 Social::GamePacketSender RoutedPart<const Social::GamePacketSender&>::Of(const Kernel::WorldEntryResources&,
                                                                          App::ServerSession& session)
 {
-    return [&session](Protocol::Outgoing packet) { session.SendGamePacket(std::move(packet)); };
+    return [&session](Protocol::Outgoing packet) { static_cast<void>(session.WorldSender().Send(std::move(packet))); };
 }
 } // namespace Client::Session::Detail

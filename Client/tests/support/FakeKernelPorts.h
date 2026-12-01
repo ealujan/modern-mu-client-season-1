@@ -22,9 +22,10 @@ namespace Client::Tests
 class FakePacketSender final : public Kernel::IPacketSender
 {
 public:
-    void Send(Protocol::Outgoing packet) const override
+    [[nodiscard]] Core::Expected<void, std::string> Send(Protocol::Outgoing packet) const override
     {
         m_sent.push_back(std::move(packet));
+        return {};
     }
 
     [[nodiscard]] const std::vector<Protocol::Outgoing>& Sent() const

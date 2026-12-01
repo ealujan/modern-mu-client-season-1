@@ -64,7 +64,7 @@ Core::Expected<void, std::string> ReceiveTradeRequest(const Protocol::Social::Tr
     if (!reply.HasValue())
         return Core::Unexpected(std::move(reply).Error());
     if (std::optional<Protocol::Outgoing>& answer = reply.Value())
-        session.SendGamePacket(std::move(*answer));
+        static_cast<void>(session.WorldSender().Send(std::move(*answer)));
     return {};
 }
 

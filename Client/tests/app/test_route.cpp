@@ -135,7 +135,7 @@ void HandleBySendingTheAction(const Walk& walk, const Client::Social::GamePacket
 
 void HandleBySendingThroughThePort(const Walk& walk, const Client::Kernel::IPacketSender& send)
 {
-    send.Send(Client::Protocol::Movement::WriteAction(walk.direction, 0x7a));
+    static_cast<void>(send.Send(Client::Protocol::Movement::WriteAction(walk.direction, 0x7a)));
 }
 
 const Client::Crt::CrtRandom* answeredFrom = nullptr;

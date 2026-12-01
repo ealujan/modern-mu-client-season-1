@@ -1,16 +1,18 @@
 #include "Session/SessionPacketSender.h"
 
+#include "Core/Expected.h"
 #include "Protocol/Outgoing.h"
 #include "Session/ServerSession.h"
 
+#include <string>
 #include <utility>
 
 namespace Client::Session
 {
 SessionPacketSender::SessionPacketSender(App::ServerSession& session) : m_session(session) {}
 
-void SessionPacketSender::Send(Protocol::Outgoing packet) const
+Core::Expected<void, std::string> SessionPacketSender::Send(Protocol::Outgoing packet) const
 {
-    m_session.SendGamePacket(std::move(packet));
+    return m_session.SendWorldPacket(std::move(packet));
 }
 } // namespace Client::Session

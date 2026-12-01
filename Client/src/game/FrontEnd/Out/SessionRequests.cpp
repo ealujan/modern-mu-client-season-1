@@ -1,10 +1,12 @@
 #include "FrontEnd/Out/SessionRequests.h"
 
+#include "Core/Log.h"
 #include "FrontEnd/Credentials.h"
 #include "FrontEnd/ISessionLink.h"
 #include "FrontEnd/LoginFlow.h"
 #include "FrontEnd/SessionWarnings.h"
 #include "Kernel/FaithfulPacer.h"
+#include "Kernel/IPacketSender.h"
 #include "Protocol/FrontEnd/CharacterCreate.h"
 #include "Protocol/FrontEnd/CharacterDelete.h"
 #include "Protocol/FrontEnd/CharacterList.h"
@@ -177,5 +179,11 @@ void RequestLogout(std::uint8_t kind, ISessionLink& session)
     }
     session.Log().Info("se pide la salida al GameServer (F1 02 con {})", kind);
     session.Send(Protocol::Session::WriteLogoutRequest(kind));
+}
+
+void ResendServerListRequest(const Kernel::IPacketSender& gameServer, Core::Log& log)
+{
+    log.Info("el 00 llegó en el login: se pide la lista de servidores por el GameServer");
+    static_cast<void>(gameServer.Send(Protocol::Session::WriteServerListRequest()));
 }
 } // namespace Client::FrontEnd::Out

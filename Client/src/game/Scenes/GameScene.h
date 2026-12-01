@@ -180,15 +180,15 @@ private:
     [[nodiscard]] Core::Expected<void, std::string> StepTheDialogs(const Input::InputState& input);
     // 0x636ded..0x63705b: the step's UI block.
     [[nodiscard]] Core::Expected<void, std::string> StepTheUi(const Input::InputState& input);
-    // What the chat input reads and where it sends through (App::ServerSession::SendChat).
+    // What the chat input reads and where it sends through (App::ServerSession::WorldSender).
     [[nodiscard]] Chat::GameChatContext ChatContext();
     // What picking up, dropping and equipping ask for outside: those of SceneContext::worldEntry and sending the 24
-    // (App::ServerSession::SendItemMove).
+    // (Items::Out::SendItemMove).
     [[nodiscard]] Items::InventoryServices InventoryContext();
     // 0x5fc260(1) and 0x5fac90 with the mouse ray (MoveHero and the C1 23): the terrain cell under the mouse or
     // nothing.
     [[nodiscard]] Core::Expected<std::optional<Pathfinding::PathCell>, std::string> GroundUnderTheMouse();
-    // Sending the NPC windows through the session (App::ServerSession::SendNpcWindowPacket); without it, empty.
+    // Sending the NPC windows through the session (App::ServerSession::WorldSender); without it, empty.
     [[nodiscard]] static Npc::NpcWindowSender NpcWindowSenderOf(App::ServerSession* session);
     // 0x636da3..0x63717f: the step with the world loaded, up to its first cut.
     [[nodiscard]] Core::Expected<void, std::string> StepWorld(const Input::InputState& input);
