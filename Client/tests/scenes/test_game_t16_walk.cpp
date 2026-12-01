@@ -51,7 +51,7 @@ protected:
             Step();
             ASSERT_FALSE(m_scene->Failure().has_value()) << *m_scene->Failure();
         }
-        ASSERT_LE(m_world->Runtime().warpCounter, 0);
+        ASSERT_LE(m_world->Runtime().movement.warpCounter, 0);
         static_cast<void>(Sent());
         HideTheSiegePanel();
     }
@@ -220,7 +220,7 @@ protected:
         }
         ASSERT_TRUE(requested);
         EXPECT_NE(Hero().position, start);
-        EXPECT_GT(m_world->Runtime().warpCounter, 30);
+        EXPECT_GT(m_world->Runtime().movement.warpCounter, 30);
         m_scene->PrepareFrame();
         EXPECT_TRUE(m_scene->HoldsTheLastFrame());
     }

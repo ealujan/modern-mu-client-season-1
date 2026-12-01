@@ -1,5 +1,6 @@
 #include "Actors/ActionReply.h"
 #include "Kernel/ActorSearch.h"
+#include "Tables/TablesState.h"
 
 #include "Core/Expected.h"
 #include "Kernel/CharacterClass.h"
@@ -193,7 +194,7 @@ Core::Expected<void, std::string> ApplyActionReply(const Protocol::Movement::Act
     // 0x4ea030 reads the actions of the character's model (0x5769ad8 + type · 0xe0): for a monster or an NPC, the one
     // its creation loaded; a model that is not there is the record without actions and sets nothing (0x4ea056).
     // Without Player.bmd, the player is a contract guard.
-    const std::vector<Tables::AddedEmote>& addedEmotes = resources.world.Runtime().addedEmotes;
+    const std::vector<Tables::AddedEmote>& addedEmotes = resources.world.Runtime().tables.addedEmotes;
     if (actor.type == Tables::PlayerSkeletonModel)
     {
         const auto* player = resources.models.SkeletonOf(Tables::PlayerSkeletonModelId);

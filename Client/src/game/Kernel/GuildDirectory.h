@@ -67,7 +67,7 @@ struct GuildDirectory
     // 0x5767804..0x576780c: the rival's name (8 bytes and its zero).
     std::array<char, 9> rival{};
     // 0x5767816 (the WORD the 63 sets to 0, 0x4d8958) is EventGlobals::timeValue, the F3 22's time (08 P-C201).
-    // 0x57678b4 and 0x57678b8, the 64's scores, are Kernel::BattleScores (WorldRuntime::battleScores).
+    // 0x57678b4 and 0x57678b8, the 64's scores, are Kernel::BattleScores (Events::EventsState::battleScores).
     // 0x6c82f0 (.data −1): the rival's index in the table.
     std::int32_t rivalIndex = -1;
     // 0x6c6498 (WORD, .data −1) and 0x6c649a (.data 0xff): the hero's guild index and rank, which the 65 copies from

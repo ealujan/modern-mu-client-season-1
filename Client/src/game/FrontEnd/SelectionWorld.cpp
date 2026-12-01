@@ -51,6 +51,7 @@
 #include "Kernel/ObjectPass.h"
 #include "Terrain/WorldTerrain.h"
 #include "Audio/SoundId.h"
+#include "WorldObjects/WorldObjectsState.h"
 
 #include <glm/ext/matrix_float4x4.hpp>
 #include <glm/ext/vector_float2.hpp>
@@ -240,7 +241,7 @@ Core::Expected<void, std::string> SelectionWorld::StepObjects(Kernel::WorldState
                                             .dynamicLighting = &dynamicLighting,
                                             .particles = &world.Particles(),
                                             .sound = [&world](Audio::SoundId id) { world.Runtime().RequestSound(id); },
-                                            .modelState = &world.Runtime().objectModelState};
+                                            .modelState = &world.Runtime().worldObjects.modelState};
     if (auto stepped = WorldObjects::StepGameWorldObjects(objects, map, m_models, random, globals, {}, collapse);
         !stepped.HasValue())
     {
@@ -353,7 +354,7 @@ void SelectionWorld::BeginFrame(Kernel::WorldState& world, Terrain::TerrainLight
     m_projection->objects = world.Map().objects;
     m_projection->tail = world.DrawTail();
     m_projection->items = world.Runtime().itemRender;
-    m_projection->modelState = world.Runtime().objectModelState;
+    m_projection->modelState = world.Runtime().worldObjects.modelState;
     // The intermediate draw's sprites come from the last original frame's sample (0x549510).
     m_projectedSprites.Clear();
 }
@@ -380,7 +381,7 @@ Actors::Drawing::GameItemRenderState& SelectionWorld::FrameItemRender()
 
 Kernel::ObjectModelStepState& SelectionWorld::FrameModelState()
 {
-    return m_projecting ? m_projection->modelState : m_world->Runtime().objectModelState;
+    return m_projecting ? m_projection->modelState : m_world->Runtime().worldObjects.modelState;
 }
 
 Particles::Particles& SelectionWorld::FrameParticles()
@@ -468,13 +469,13 @@ SelectionWorld::DrawObjects(Kernel::WorldState& world, const SelectionWorldFrame
                                       { return Actors::Drawing::PublishPose(poseCarry, m_models, drawn, true); },
                                       .sprites = &FrameSprites(),
                                       .retainedPose = &poseCarry,
-                                      .modelState = &world.Runtime().objectModelState,
+                                      .modelState = &world.Runtime().worldObjects.modelState,
                                       .publishProjectedPose = true,
                                       .effects = &FrameEffects(),
                                       // Q-C304: timeGetTime (0x6b8544) is the system clock; MuRet lends it the draw's.
                                       .systemTime = [systemTime]() { return systemTime; },
                                       .scene = SelectionScene,
-                                      .objectDrawCounter = &world.Runtime().objectDrawCounter,
+                                      .objectDrawCounter = &world.Runtime().worldObjects.drawCounter,
                                       .crywolf = &world.Runtime().crywolf};
     if (auto drawn = WorldObjects::DrawGameWorldObjects(frame.batch, m_models, FrameObjects(), frame.polygon,
                                                         &FrameLighting(), frame.frameClock, pass);

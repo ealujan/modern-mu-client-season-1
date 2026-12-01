@@ -1,4 +1,5 @@
 #include "Core/Expected.h"
+#include "Items/ItemsState.h"
 #include "Kernel/MouseState.h"
 #include "Crt/CrtRandom.h"
 #include "Tables/ItemTable.h"
@@ -540,7 +541,7 @@ TEST_F(NpcWindowStepsTest, RepairModeRepairsAnEquipmentPlace)
     auto& runtime = world.Runtime();
     world.OwnCharacter().equipment[0] = ItemState{.id = Sword};
     runtime.panels.repairMode = 1;
-    runtime.field78abb10 = 1;
+    runtime.items.field78abb10 = 1;
     const CrtRandom expected = Advanced(random, QuietStepRandoms + EquipmentStepRandoms + C3);
     Click();
     const auto stepped = Step(InventoryX + 15 + 5, 89 + 5);
@@ -566,7 +567,7 @@ TEST_F(NpcWindowStepsTest, StoringAnItemInTheWarehouseSendsTheMove)
         runtime.map = map;
         runtime.cursorItemCount = 0;
         runtime.ui.field78abb39 = 0;
-        runtime.itemMoveTarget = 0;
+        runtime.items.moveTarget = 0;
         runtime.panels.warehouse = 1;
         Place(world.Inventory().cells, ItemState{.id = Sword, .scalar1Low = 3u << 3, .durability = 25, .flags1b = 0x10},
               0, 0, 1, 3);
@@ -584,7 +585,7 @@ TEST_F(NpcWindowStepsTest, StoringAnItemInTheWarehouseSendsTheMove)
         EXPECT_EQ(sent[0].delivery, Delivery::Encrypted);
         EXPECT_TRUE(SameBytes(Plain(0).Bytes(),
                               Bytes({0xc1, 0x0e, 0x24, 0x00, 12, 0x01, 0x18, 25, 0x10, 0x00, 0x00, 0x00, 0x02, 67})));
-        EXPECT_EQ(runtime.itemMoveTarget, 67);
+        EXPECT_EQ(runtime.items.moveTarget, 67);
         EXPECT_EQ(runtime.ui.field78abb39, 1);
         EXPECT_FALSE(runtime.mouse.pendingClick);
     }
@@ -608,7 +609,7 @@ TEST_F(NpcWindowStepsTest, TheWarehouseRightClickMovesThroughTheWholeUiStep)
     EXPECT_EQ(runtime.cursorItemCount, 1);
     EXPECT_EQ(runtime.ui.field78abb39, 1);
     EXPECT_FALSE(runtime.mouse.pendingClick);
-    EXPECT_EQ(runtime.itemMoveTarget, 103);
+    EXPECT_EQ(runtime.items.moveTarget, 103);
 }
 
 // Take out: the click on the warehouse weapon picks it up from its corner (slot 73, without the 12) with the
@@ -930,7 +931,7 @@ TEST_F(NpcWindowStepsTest, WithdrawingZenSends81OrWaitsForThePassword)
     runtime.dialogs.current = 0x73;
     world.Runtime().chatInput.typedMoney = 2000;
     Lock().locked = 1;
-    runtime.itemMoveTarget = 9;
+    runtime.items.moveTarget = 9;
     runtime.ui.enterPressed = true;
     CrtRandom keys = Advanced(random, TradeQuery);
     std::array<std::uint16_t, Client::Kernel::WarehouseKeyCount> keypad{};
@@ -1202,10 +1203,10 @@ TEST_F(NpcWindowStepsTest, TheMixButtonWarnsWithoutZenRoomOrAMix)
 TEST_F(NpcWindowStepsTest, TheFruitDialogsNameTheItem)
 {
     auto& runtime = world.Runtime();
-    runtime.dialogItem = ItemState{.id = Fruit, .scalar1Low = 2u << 3};
-    ASSERT_TRUE(
-        Client::Ui::OpenTextDialog(runtime.dialogBox, runtime.dialogs, &texts, 1, 0x178, 0x96, &runtime.dialogItem)
-            .HasValue());
+    runtime.items.dialogItem = ItemState{.id = Fruit, .scalar1Low = 2u << 3};
+    ASSERT_TRUE(Client::Ui::OpenTextDialog(runtime.dialogBox, runtime.dialogs, &texts, 1, 0x178, 0x96,
+                                           &runtime.items.dialogItem)
+                    .HasValue());
     EXPECT_EQ(runtime.dialogs.current, 0x96);
     EXPECT_EQ(Client::Ui::DialogRow(runtime.dialogBox, 0), "( sol )");
     EXPECT_EQ(Client::Ui::DialogRow(runtime.dialogBox, 1), "comer la fruta?");
@@ -1222,10 +1223,10 @@ TEST_F(NpcWindowStepsTest, TheFruitDialogsNameTheItem)
     EXPECT_EQ(runtime.dialogBox.thirdButton.x, 0x8e);
 
     runtime.dialogs.current = 0;
-    runtime.dialogItem.id = Sword;
-    ASSERT_TRUE(
-        Client::Ui::OpenTextDialog(runtime.dialogBox, runtime.dialogs, &texts, 1, 0x178, 0x96, &runtime.dialogItem)
-            .HasValue());
+    runtime.items.dialogItem.id = Sword;
+    ASSERT_TRUE(Client::Ui::OpenTextDialog(runtime.dialogBox, runtime.dialogs, &texts, 1, 0x178, 0x96,
+                                           &runtime.items.dialogItem)
+                    .HasValue());
     EXPECT_EQ(Client::Ui::DialogRow(runtime.dialogBox, 0), "(  )");
     const auto unnamed = Client::Ui::OpenTextDialog(runtime.dialogBox, runtime.dialogs, &texts, 1, 0x178, 0x96);
     ASSERT_FALSE(unnamed.HasValue());
@@ -1286,8 +1287,8 @@ TEST_F(NpcWindowStepsTest, ARightClickedFruitOpensBothNamedConfirmations)
     ASSERT_TRUE(used.HasValue()) << used.Error();
     EXPECT_EQ(runtime.dialogs.current, 0x96);
     EXPECT_EQ(Client::Ui::DialogRow(runtime.dialogBox, 0), "( sol )");
-    EXPECT_EQ(runtime.dialogItemCell, 9);
-    EXPECT_EQ(runtime.dialogItem.id, Fruit);
+    EXPECT_EQ(runtime.items.dialogItemCell, 9);
+    EXPECT_EQ(runtime.items.dialogItem.id, Fruit);
     Click();
     ASSERT_TRUE(Dialogs(234, 190).HasValue());
     EXPECT_EQ(runtime.dialogs.current, 0xa8);
@@ -1300,15 +1301,15 @@ TEST_F(NpcWindowStepsTest, TheFruitAndJewelConfirmationsSendTheOriginal26)
     for (const std::int32_t choice : {0, 1, 2})
     {
         runtime.dialogs = {};
-        runtime.dialogItem = ItemState{.id = Fruit, .scalar1Low = 2u << 3};
-        runtime.dialogItemCell = 5;
+        runtime.items.dialogItem = ItemState{.id = Fruit, .scalar1Low = 2u << 3};
+        runtime.items.dialogItemCell = 5;
         runtime.dialogBox.jewelCell = 4;
         runtime.dialogBox.jewelTarget = 25;
         runtime.ui.field5767954 = 0;
         runtime.ui.field78abb26 = 9;
         const std::int32_t id = choice == 2 ? 0xa9 : 0xa8;
         ASSERT_TRUE(
-            Client::Ui::OpenTextDialog(runtime.dialogBox, runtime.dialogs, &texts, 0, 0, id, &runtime.dialogItem)
+            Client::Ui::OpenTextDialog(runtime.dialogBox, runtime.dialogs, &texts, 0, 0, id, &runtime.items.dialogItem)
                 .HasValue());
         sent.clear();
         const auto before = random;

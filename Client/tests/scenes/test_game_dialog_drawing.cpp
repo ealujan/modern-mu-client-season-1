@@ -1,4 +1,5 @@
 #include "Hud/Dialogs/GameDialogDrawing.h"
+#include "Items/ItemsState.h"
 
 #include "Core/Expected.h"
 #include "Core/PixelSize.h"
@@ -1571,7 +1572,7 @@ TEST(GameDialogDrawingTest, TheChaosCastleQuestionShowsTheMissingItem)
             const auto tested = std::make_unique<DrawingDialogs>(map);
             Client::Kernel::WorldRuntime& runtime = tested->world.Runtime();
             OpenYesNo(runtime, 0x9a);
-            runtime.dialogItem.scalar1Low = item;
+            runtime.items.dialogItem.scalar1Low = item;
             runtime.trade.warningKind = 3;
             SetRows(runtime.dialogBox, {"entrar", "al castillo"});
 

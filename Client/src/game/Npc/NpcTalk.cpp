@@ -245,7 +245,7 @@ Core::Expected<void, std::string> TalkToTheNpc(Kernel::ActorState& hero, const M
     else if (auto sent = SendTheTalk(context, npc, "0x568f54"); !sent.HasValue())
         return sent;
     // 0x569573..0x56959b.
-    runtime.byte6eeda8 = npc.word376 == QuestDialogNpc ? 1 : 0;
+    runtime.quest.byte6eeda8 = npc.word376 == QuestDialogNpc ? 1 : 0;
     runtime.chosenNpc.index = -1;
     return {};
 }

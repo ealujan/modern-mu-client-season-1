@@ -1,4 +1,5 @@
 #include "Quests/QuestWindow.h"
+#include "Tables/TablesState.h"
 
 #include "Core/Expected.h"
 #include "Tables/QuestTable.h"
@@ -200,7 +201,7 @@ Core::Expected<std::string, std::string> QuestItemNameOf(const Ui::GameHudContex
     if (type < 0 || type > LastType)
         return Core::Unexpected(std::format("0x5b1c76: el tipo {:#x} lee fuera de Item.bmd", type));
     const auto item = static_cast<std::uint16_t>(type);
-    const Monsters::NpcNameTable* names = &context.world.Runtime().npcNames;
+    const Monsters::NpcNameTable* names = &context.world.Runtime().tables.npcNames;
     if (!Items::ItemNameIsWritten(item, level, names))
     {
         const char* where = type == FirstQuestItem ? "0x5b1cb1" : type == SecondQuestItem ? "0x5b1cf3" : "0x41b924";
@@ -393,12 +394,12 @@ Core::Expected<void, std::string> DrawTheQuestDialog(Ui::GameHudContext& context
     hud.textColors = TextColors{.text = NpcNameText};
     // 0x41bde0..0x41be04: the hero's whole class (+0x1d4), without the & 7.
     const std::uint8_t heroClass = context.world.Hero().characterClass;
-    const bool special = (heroClass == 4 || heroClass == 3) && runtime.byte6eeda8 != 0;
+    const bool special = (heroClass == 4 || heroClass == 3) && runtime.quest.byte6eeda8 != 0;
     const auto npcRecord = RecordOf(quest, special ? SpecialNpcQuest : quest.current, "0x41be7c");
     if (!npcRecord.HasValue())
         return Core::Unexpected(npcRecord.Error());
     // 0x41be9e: 0x554180 with the NULL of 0x54ebb0 does not draw and measures lstrlen(NULL), 0 characters.
-    const std::optional<std::string> npc = Monsters::NpcNameOf(runtime.npcNames, npcRecord.Value()->npcType);
+    const std::optional<std::string> npc = Monsters::NpcNameOf(runtime.tables.npcNames, npcRecord.Value()->npcType);
     if (npc)
         Ui::WindowDrawing::DrawTitle(context, x + TitleLeft, y + TitleTop, *npc);
     else

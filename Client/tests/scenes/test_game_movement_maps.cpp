@@ -295,7 +295,7 @@ TEST_P(GameMovementMapMatrix, StraightClickPublishesD3BeforeMovingAndRetainsTheS
     EXPECT_GT(m_world.Runtime().movement.heldSince, 73.0f);
     EXPECT_EQ(m_world.Runtime().movement.arrivalYaw, 90);
     EXPECT_EQ(m_world.Runtime().ownRecordDepth, 0);
-    EXPECT_EQ(m_world.Runtime().warpDepth, 0);
+    EXPECT_EQ(m_world.Runtime().movement.warpDepth, 0);
     EXPECT_EQ(Hero().cellXAccesses, 0);
     EXPECT_EQ(Hero().cellYAccesses, 0);
     const auto skill = m_skills->Record(0);

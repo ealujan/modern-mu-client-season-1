@@ -1,5 +1,6 @@
 #include "Hud/GameInventoryHud.h"
 #include "Actors/ActorName.h"
+#include "Items/ItemsState.h"
 #include "Math/X87.h"
 #include "Math/RoundedMath.h"
 #include "CastleSiege/CastleWindows.h"
@@ -733,7 +734,7 @@ Core::Expected<void, std::string> DrawTheDialogItem(Ui::GameHudContext& context,
         return {};
     // 0x633222..0x633247 the cursor's and 0x633249..0x63326e the dialogs': the signed WORD, the DWORD +4, the byte
     // +0x1b and the DWORD +0x1c & 0xff.
-    const Kernel::ItemState& item = source == DialogItemSource::Cursor ? runtime.cursorItem : runtime.dialogItem;
+    const Kernel::ItemState& item = source == DialogItemSource::Cursor ? runtime.cursorItem : runtime.items.dialogItem;
     const auto type = static_cast<std::int32_t>(static_cast<std::int16_t>(item.id));
     // 0x63326f..0x633283.
     constexpr Items::UiItemBox Box{.x = 245.0f, .y = 115.0f, .width = 40.0f, .height = 60.0f};

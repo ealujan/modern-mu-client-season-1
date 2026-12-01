@@ -1,3 +1,4 @@
+#include "Events/EventsState.h"
 #include "Pathfinding/PathCell.h"
 #include "Scenes/GameScene.h"
 #include "Core/Expected.h"
@@ -183,7 +184,7 @@ Core::Expected<void, std::string> GameScene::StepTheFauna()
                         : 0;
     Fauna::FaunaStepContext context{world.Fauna(),
                                     world.Runtime().map,
-                                    world.Runtime().storm,
+                                    world.Runtime().events.storm,
                                     hero.position,
                                     hero.animation.action,
                                     hero.safeZone,

@@ -1,6 +1,7 @@
 #include "Session/ReturnToSelection.h"
 
 #include "Core/Expected.h"
+#include "Items/ItemsState.h"
 
 #include "Assets/FaunaModels.h"
 #include "Models/Cloth.h"
@@ -83,7 +84,7 @@ Core::Expected<void, std::string> ResetAfterLogout(const Kernel::WorldEntryResou
     CastleSiege::ResetSiegeClock(runtime);     // 0x4c2480..0x4c249c: conserva hora, minuto y tick.
     runtime.guildBattle.soccer.active = false; // 0x4c24e1.
     runtime.ui.field5767954 = 0;
-    runtime.floor.pendingPickUp = -1;
+    runtime.items.floor.pendingPickUp = -1;
     resources.camera.level = 0;
     runtime.selectedTargets.fill(-1);
     runtime.ui.autoAttack = true;

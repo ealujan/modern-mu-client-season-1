@@ -10,6 +10,7 @@
 #include "Render/Text/IGlyphRasterizer.h"
 #include "Render/Text/TextStyle.h"
 #include "Kernel/DrawTailState.h"
+#include "Tables/TablesState.h"
 #include "Ui/GameHudContext.h"
 #include "Items/HudItems.h"
 #include "Ui/HudText.h"
@@ -262,7 +263,7 @@ Name TransformationRingName(const NameFrame& frame)
                                             "lo que MuRet tiene de la .data",
                                             frame.level));
     const std::optional<std::string> name =
-        Monsters::NpcNameOf(frame.context.world.Runtime().npcNames, static_cast<std::int32_t>(*monster));
+        Monsters::NpcNameOf(frame.context.world.Runtime().tables.npcNames, static_cast<std::int32_t>(*monster));
     if (!name)
         return Unwritten(frame, 0x5bb30f);
     constexpr std::size_t TransformationRingText = 103;

@@ -1,3 +1,4 @@
+#include "Items/ItemsState.h"
 #include "Network/Xor32Packet.h"
 #include "Kernel/MouseState.h"
 #include "Protocol/FrontEnd/CharacterName.h"
@@ -368,7 +369,7 @@ TEST_P(TradeGridsTest, PutAnItemInTheTradeAndTakeItOut)
     EXPECT_TRUE(sent[1].encrypted);
     EXPECT_EQ(trade.ownOk, 0);
     EXPECT_EQ(runtime.ui.field78abb39, 1);
-    EXPECT_EQ(runtime.itemMoveTarget, 2);
+    EXPECT_EQ(runtime.items.moveTarget, 2);
     EXPECT_FALSE(runtime.mouse.pendingClick);
 
     // The answer: 0x5bc740 in the own grid, without rand() with the record open.
@@ -433,7 +434,7 @@ TEST_P(TradeGridsTest, PutAnItemInTheTradeAndTakeItOut)
     EXPECT_EQ(sent[0].bytes, (std::vector<std::uint8_t>{0xc1, 0x0e, 0x24, 0x01, 0x02, 0x05, 2 << 3, 30, 0x00, 0x00,
                                                         0x50, 0x00, 0x00, 12 + 8 + 3}));
     EXPECT_EQ(trade.okWait, Client::Kernel::TradeOkWait);
-    EXPECT_EQ(runtime.itemMoveTarget, 12 + 8 + 3);
+    EXPECT_EQ(runtime.items.moveTarget, 12 + 8 + 3);
 
     // The answer, in the inventory.
     applied = Client::Items::ApplyItemMoveResult({0, 12 + 8 + 3, ItemBytes(StaffType, 2)}, game->Resources(),

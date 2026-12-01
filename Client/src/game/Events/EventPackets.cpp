@@ -1,6 +1,7 @@
 #include "Events/EventPackets.h"
 #include "Actors/ActorName.h"
 #include "Kernel/ActorSearch.h"
+#include "Tables/TablesState.h"
 
 #include "Core/Expected.h"
 #include "Core/PixelSize.h"
@@ -533,9 +534,9 @@ private:
     Applied On(const Events::EventState& packet)
     {
         if (packet.event == StormEvent)
-            m_runtime.storm = packet.state != 0 ? Storm : 0;
+            m_runtime.events.storm = packet.state != 0 ? Storm : 0;
         else if (packet.event == StrongStormEvent)
-            m_runtime.storm = packet.state != 0 ? StrongStorm : 0;
+            m_runtime.events.storm = packet.state != 0 ? StrongStorm : 0;
         for (Fauna::FaunaObject& bird : m_world.Fauna().Birds())
             bird.active = 0;
         return {};
@@ -602,7 +603,7 @@ private:
             line = std::move(formatted).Value();
         }
         // 0x4d6a54: 0x5b1c70(type, pkt[0xc]) into the second buffer, zeroed; where it writes nothing it stays empty.
-        auto name = Items::ItemNameOf(m_context.items, m_context.texts, &m_context.world.Runtime().npcNames,
+        auto name = Items::ItemNameOf(m_context.items, m_context.texts, &m_context.world.Runtime().tables.npcNames,
                                       static_cast<std::uint16_t>(packet.item & ItemTypeMask), packet.level);
         if (!name.HasValue())
             return Core::Unexpected(std::format("0x4d6a54: {}", name.Error()));
@@ -1204,8 +1205,8 @@ private:
             soccer.secondName[index] = packet.secondName[index];
         }
         soccer.active = packet.firstScore != NoSoccerScore;
-        m_runtime.battleScores.ours = packet.firstScore;
-        m_runtime.battleScores.theirs = packet.secondScore;
+        m_runtime.events.battleScores.ours = packet.firstScore;
+        m_runtime.events.battleScores.theirs = packet.secondScore;
         const Kernel::ActorState& hero = m_world.Hero();
         // 0x4d9f78/94: FILD directly, without opening the two protected entries.
         return FireworkAt(std::bit_cast<std::int32_t>(hero.cellXLeft), std::bit_cast<std::int32_t>(hero.cellYLeft));
@@ -1250,7 +1251,7 @@ private:
                 return Discard(std::format("0x4da195: el diálogo {} de 0x632f70 cae fuera de los 200 de 0x7688ac0 "
                                            "(Q-C1325)",
                                            static_cast<int>(packet.value5)));
-            return Ui::OpenTheAnswersDialog(m_runtime.dialogBox, m_runtime.dialogs, &m_runtime.dialogTable,
+            return Ui::OpenTheAnswersDialog(m_runtime.dialogBox, m_runtime.dialogs, &m_runtime.tables.dialogs,
                                             m_context.texts, packet.value5);
         case CommandFixedNotice:
             return MessageBoxOf(FixedNoticeText, "0x4da1a6");

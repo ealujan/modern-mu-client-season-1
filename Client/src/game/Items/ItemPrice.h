@@ -50,8 +50,8 @@ struct RepairPrice
 };
 
 // 0x5b13e0(price, durability, maximum, type, buffer): the repair price, from 0x54d0f0's (capped at 400000000), the
-// missing durability and [0x78abb10] (WorldRuntime::field78abb10, 1 with the inventory's repair button), which adds
-// 0.05 for each unit of its low byte. It does not read the type.
+// missing durability and [0x78abb10] (Items::ItemsState::field78abb10, 1 with the inventory's repair button), which
+// adds 0.05 for each unit of its low byte. It does not read the type.
 [[nodiscard]] GAME_API RepairPrice RepairPriceOf(std::uint32_t price, std::int32_t durability,
                                                  std::int32_t maxDurability, std::int32_t field78abb10);
 } // namespace Client::Items

@@ -62,5 +62,8 @@ struct QuestState
     // +0x21390 and +0x21394: the window's corner (0x41cb60: 0x1c2 and 0; 0x41b5a0 sets them every step).
     std::int32_t x = 0x1c2;
     std::int32_t y = 0;
+    // 0x6eeda8, outside the object: the A0 sets it to 0 and reaching an NPC (0x569593) to 1 if it is 0xe5. The quests'
+    // dialog drawing (0x41ba20) reads it with class 3 or 4.
+    std::uint8_t byte6eeda8 = 0;
 };
 } // namespace Client::Quests

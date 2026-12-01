@@ -2,6 +2,7 @@
 
 #include "Core/Expected.h"
 #include "Crt/CrtRandom.h"
+#include "Items/ItemsState.h"
 #include "Tables/TextTable.h"
 #include "Protocol/Outgoing.h"
 #include "Protocol/PersonalShop/PersonalShop.h"
@@ -270,12 +271,12 @@ Core::Expected<void, std::string> SetThePrice(const Ui::GameUiContext& context,
             return sent;
         if (runtime.ui.field78abb39 == 0)
         {
-            if (auto moved = Items::SendTheCursorItem(moves, static_cast<std::uint8_t>(runtime.itemMoveTarget & 0xff),
+            if (auto moved = Items::SendTheCursorItem(moves, static_cast<std::uint8_t>(runtime.items.moveTarget & 0xff),
                                                       Items::InventoryGridFlag, Items::ShopGridFlag);
                 !moved.HasValue())
                 return moved;
         }
-        place = runtime.itemMoveTarget;
+        place = runtime.items.moveTarget;
     }
     else if (auto sent = SendInC3(context, Shop::WriteSetPrice(slot, price), "0x5de30d"); !sent.HasValue())
         return sent;
@@ -300,7 +301,7 @@ Core::Expected<bool, std::string> AnswerThePriceDialog(const Ui::GameUiContext& 
         if (moves.services.items == nullptr)
             return Core::Unexpected(std::string("0x5dc7c3: 0x54d0f0 sin Item.bmd"));
         // 0x5dc7c3: the value of 0x78a59c8's item; the raven and the horse, without 0x723968's levels, stop.
-        auto value = Items::ItemPrice(runtime.dialogItem, *moves.services.items, PriceValueMode, std::nullopt);
+        auto value = Items::ItemPrice(runtime.items.dialogItem, *moves.services.items, PriceValueMode, std::nullopt);
         if (!value.HasValue())
             return Core::Unexpected(std::move(value).Error());
         if (static_cast<std::uint32_t>(runtime.chatInput.typedMoney) < value.Value())

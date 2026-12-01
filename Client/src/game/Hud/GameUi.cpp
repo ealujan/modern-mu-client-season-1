@@ -1,9 +1,11 @@
 #include "Hud/GameUi.h"
 #include "Actors/ActorName.h"
+#include "Items/ItemsState.h"
 #include "Maps/MapId.h"
 #include "CastleSiege/SiegeBattleUi.h"
 #include "CastleSiege/CastleWindows.h"
 #include "CastleSiege/CastleSiegeReceive.h"
+#include "Pets/PetWindowState.h"
 
 #include "Core/Expected.h"
 #include "Tables/ItemTable.h"
@@ -517,7 +519,7 @@ Core::Expected<void, std::string> StepAnEquipmentSlot(const Ui::GameUiContext& c
                 return {};
             runtime.mouse.pendingClick = false;
             return Npc::SendRepair(context.random, context.sendNpcWindow, static_cast<std::uint8_t>(slot & 0xff),
-                                   static_cast<std::uint8_t>(runtime.field78abb10 & 0xff));
+                                   static_cast<std::uint8_t>(runtime.items.field78abb10 & 0xff));
         }
         if (runtime.movement.gateRequestBlocked != 0)
             return {};
@@ -745,7 +747,7 @@ Core::Expected<void, std::string> ClickWithTheShopOpen(const Ui::GameUiContext& 
         runtime.slot78a6758 = cell + FirstPersonalShopSlot;
         if (static_cast<std::size_t>(cell) >= grid.cells.size())
             return Core::Unexpected(std::format("0x5c515f: la casilla {} está fuera de la grilla de la tienda", cell));
-        runtime.dialogItem = grid.cells[static_cast<std::size_t>(cell)];
+        runtime.items.dialogItem = grid.cells[static_cast<std::size_t>(cell)];
         if (auto opened = Ui::OpenTextDialog(runtime.dialogBox, runtime.dialogs, context.texts, BuyDialogLines,
                                              BuyDialogText, BuyDialog);
             !opened.HasValue())
@@ -781,7 +783,7 @@ Core::Expected<void, std::string> RightClickWithTheShopOpen(const Ui::GameUiCont
     const std::int32_t cell = hovered.gridRow * Columns + hovered.gridColumn;
     if (static_cast<std::size_t>(cell) >= grid.cells.size())
         return Core::Unexpected(std::format("0x5c526d: la casilla {} está fuera de la grilla", cell));
-    runtime.dialogItem = grid.cells[static_cast<std::size_t>(cell)];
+    runtime.items.dialogItem = grid.cells[static_cast<std::size_t>(cell)];
     runtime.slot78a6758 = cell + FirstPersonalShopSlot;
     if (runtime.personalShop.mode == Kernel::OwnShopView && from == Kernel::CursorGrid::PersonalShop)
         PersonalShop::OpenTheShopDialog(runtime, PersonalShop::ShopPriceMode);
@@ -832,7 +834,7 @@ Core::Expected<GridHover, std::string> HoverTheGridItem(const Ui::GameUiContext&
     const auto cell = static_cast<std::int32_t>(index);
     ui.field78aba27 = grid.kind;
     ui.hoveredItem = Ui::HoveredItem{.place = grid.place, .index = index};
-    runtime.hoveredItemCopy = hovered;
+    runtime.items.hoveredCopy = hovered;
     ui.field78abb2c = cell + FirstGridSlot;
     ui.skillTooltipX = left + footprint.Value().width * Ui::ItemCellPixels / 2 + column * Ui::ItemCellPixels;
     ui.skillTooltipY = top + row * Ui::ItemCellPixels;
@@ -878,7 +880,7 @@ Core::Expected<GridHover, std::string> HoverTheGridItem(const Ui::GameUiContext&
         runtime.mouse.pendingClick = false;
         const auto position = static_cast<std::uint8_t>((row * Columns + column + FirstGridSlot) & 0xff);
         if (auto sent = Npc::SendRepair(context.random, context.sendNpcWindow, position,
-                                        static_cast<std::uint8_t>(runtime.field78abb10 & 0xff));
+                                        static_cast<std::uint8_t>(runtime.items.field78abb10 & 0xff));
             !sent.HasValue())
             return Core::Unexpected(sent.Error());
         return GridHover::Stayed;
@@ -1047,7 +1049,7 @@ Core::Expected<void, std::string> StepTheFootButtons(const Ui::GameUiContext& co
         return {};
     if (level >= RepairButtonLevel)
     {
-        runtime.field78abb10 = 1;
+        runtime.items.field78abb10 = 1;
         if (inFoot(0x30, 0x48) && mouse.pendingClick)
         {
             mouse.pendingClick = false;
@@ -1158,14 +1160,14 @@ Core::Expected<void, std::string> StepThePetWindow(const Ui::GameUiContext& cont
         {
             mouse.leftHeld = false;
             mouse.pendingClick = false;
-            runtime.petTab = tab;
+            runtime.petWindow.tab = tab;
         }
     };
     for (std::uint8_t tab = 0; tab < PetTabCount; ++tab)
-        if (runtime.petTab != tab)
+        if (runtime.petWindow.tab != tab)
             clickTab(tab, PetOtherTabTop);
     for (std::uint8_t tab = 0; tab < PetTabCount; ++tab)
-        if (runtime.petTab == tab)
+        if (runtime.petWindow.tab == tab)
             clickTab(tab, PetChosenTabTop);
     const float closeLeft = base + PetCloseLeft;
     if (closeLeft <= mouseX && mouseX < closeLeft + PetCloseSize && PetCloseTop <= mouseY &&
@@ -1445,7 +1447,7 @@ Core::Expected<void, std::string> StepTheInventoryWindow(const Ui::GameUiContext
     }
     else if (auto grid = StepTheInventoryGrid(context, panels); !grid.HasValue())
         return grid;
-    runtime.field78abb10 = 0;
+    runtime.items.field78abb10 = 0;
     std::uint16_t level = 0;
     {
         const Models::LogicalAccess own(runtime.ownRecordDepth, context.random, Models::OwnRecordCloseRandoms);

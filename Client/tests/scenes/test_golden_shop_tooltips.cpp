@@ -1,3 +1,4 @@
+#include "CastleSiege/CastleSiegeState.h"
 #include "Core/Expected.h"
 #include "Core/ILogSink.h"
 #include "Core/Log.h"
@@ -8,6 +9,7 @@
 #include "Tables/ItemTable.h"
 #include "Tables/SkillTable.h"
 #include "Tables/NpcNames.h"
+#include "Tables/TablesState.h"
 #include "Tables/TextTable.h"
 #include "Render/ModelBatch.h"
 #include "Models/Cloth.h"
@@ -584,7 +586,7 @@ protected:
         const std::vector<char> npcFile = read("Local\\NpcName(Eng).txt");
         auto npcs = Client::Tables::LoadNpcNames(std::as_bytes(std::span(npcFile)));
         ASSERT_TRUE(npcs.HasValue());
-        m_world.Runtime().npcNames = Client::Monsters::NpcNameTableOf(npcs.Value());
+        m_world.Runtime().tables.npcNames = Client::Monsters::NpcNameTableOf(npcs.Value());
 
         m_models.Set(Client::Tables::PlayerSkeletonModel, {}, Client::Tests::PlayerActionsSkeleton(), {});
         m_world.OwnCharacter().ClearEquipmentForEntry();
@@ -597,7 +599,7 @@ protected:
         own.level = 150;
         own.strength = 200;
         own.agility = 100;
-        m_world.Runtime().castleTaxes.shop = LorenciaTax;
+        m_world.Runtime().castleSiege.taxes.shop = LorenciaTax;
         m_sprites.Begin(Screen640);
     }
 

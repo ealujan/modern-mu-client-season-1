@@ -133,13 +133,13 @@ TEST(GameMovementTest, AStunnedHeroDoesNotTouchTheWaitCounter)
 {
     WorldState world;
     CrtRandom random;
-    world.Runtime().warpCounter = 50;
+    world.Runtime().movement.warpCounter = 50;
     world.Actors()[0].flags78 = 0x1000;
     const auto before = random.State();
     const auto result =
         StepHeroMovement(HeroMovementContext{.world = world, .random = random, .hooks = &MovementHooks});
     ASSERT_TRUE(result.HasValue()) << result.Error();
-    EXPECT_EQ(world.Runtime().warpCounter, 50);
+    EXPECT_EQ(world.Runtime().movement.warpCounter, 50);
     EXPECT_EQ(random.State(), before);
 }
 
@@ -147,13 +147,13 @@ TEST(GameMovementTest, ADyingHeroDoesNotTouchTheWaitCounter)
 {
     WorldState world;
     CrtRandom random;
-    world.Runtime().warpCounter = 50;
+    world.Runtime().movement.warpCounter = 50;
     world.Actors()[0].dying = 1;
     const auto before = random.State();
     const auto result =
         StepHeroMovement(HeroMovementContext{.world = world, .random = random, .hooks = &MovementHooks});
     ASSERT_TRUE(result.HasValue()) << result.Error();
-    EXPECT_EQ(world.Runtime().warpCounter, 50);
+    EXPECT_EQ(world.Runtime().movement.warpCounter, 50);
     EXPECT_EQ(random.State(), before);
 }
 
@@ -161,16 +161,16 @@ TEST(GameMovementTest, TheWaitCounterUsesTwoIndependentCloses)
 {
     WorldState world;
     CrtRandom random;
-    world.Runtime().warpCounter = 50;
+    world.Runtime().movement.warpCounter = 50;
     CrtRandom expected = random;
     for (int i = 0; i < 8; ++i)
         static_cast<void>(expected.Next());
     const auto result =
         StepHeroMovement(HeroMovementContext{.world = world, .random = random, .hooks = &MovementHooks});
     ASSERT_TRUE(result.HasValue()) << result.Error();
-    EXPECT_EQ(world.Runtime().warpCounter, 49);
+    EXPECT_EQ(world.Runtime().movement.warpCounter, 49);
     EXPECT_EQ(random.State(), expected.State());
-    EXPECT_EQ(world.Runtime().warpDepth, 0);
+    EXPECT_EQ(world.Runtime().movement.warpDepth, 0);
 }
 
 TEST(GameMovementTest, AnOrdinaryIdleStepClosesTheOwnRecord)
@@ -610,7 +610,7 @@ TEST(GameMovementTest, AWalkingHeroMovesByTwelveAndKeepsTheLogicalCellAhead)
 TEST(GameMovementTest, AClickDuringTheWarpWaitRemainsPending)
 {
     MovingHero tested;
-    tested.world.Runtime().warpCounter = 50;
+    tested.world.Runtime().movement.warpCounter = 50;
     auto context = tested.Context();
     context.input.leftPressed = true;
     context.input.leftDown = true;
@@ -633,25 +633,25 @@ TEST(GameMovementTest, TheHeroLooksAtTheMouseBeforeMoving)
 TEST(GameMovementTest, ACameraTourStopsBeforeTouchingTheWaitCounter)
 {
     MovingHero tested;
-    tested.world.Runtime().warpCounter = 50;
+    tested.world.Runtime().movement.warpCounter = 50;
     tested.world.Runtime().cameraTour.stage = 2;
     tested.world.Runtime().cameraTour.waiting = false;
     tested.world.Actors()[0].run = 20;
     const auto result = StepHeroMovement(tested.Context());
     ASSERT_TRUE(result.HasValue()) << result.Error();
-    EXPECT_EQ(tested.world.Runtime().warpCounter, 50);
+    EXPECT_EQ(tested.world.Runtime().movement.warpCounter, 50);
     EXPECT_EQ(tested.world.Actors()[0].run, 0);
 }
 
 TEST(GameMovementTest, ASittingHeroWithACharacterUnderTheMouseSkipsTheWaitCounter)
 {
     MovingHero tested;
-    tested.world.Runtime().warpCounter = 50;
+    tested.world.Runtime().movement.warpCounter = 50;
     tested.world.Runtime().selectedTargets[2] = 7;
     tested.world.Actors()[0].flags7c = 0x200000;
     const auto result = StepHeroMovement(tested.Context());
     ASSERT_TRUE(result.HasValue()) << result.Error();
-    EXPECT_EQ(tested.world.Runtime().warpCounter, 50);
+    EXPECT_EQ(tested.world.Runtime().movement.warpCounter, 50);
 }
 
 // An invented name for the chosen character and another for the history slot.

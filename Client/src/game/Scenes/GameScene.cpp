@@ -5,6 +5,7 @@
 #include "Models/IModelLibrary.h"
 #include "Hud/MapBanner.h"
 #include "CastleSiege/SiegeBattleUi.h"
+#include "Movement/GameMovementState.h"
 #include "Sound/MonsterSounds.h"
 #include "Assets/MonsterModelTable.h"
 #include "Audio/Playback.h"
@@ -43,6 +44,7 @@
 #include "MapScripts/Icarus/IcarusObjectStep.h"
 #include "MapScripts/Kalima/KalimaObjectStep.h"
 #include "Effects/GameModelEffects.h"
+#include "WorldObjects/WorldObjectsState.h"
 
 #include "Kernel/ModelEffectArguments.h"
 #include "Session/ModuleStates.h"
@@ -657,7 +659,7 @@ Core::Expected<void, std::string> GameScene::StepTheObjects()
         .sound = [&](Audio::SoundId id) { world.Runtime().RequestSound(id); },
         // The 9's ambience sounds in a loop (0x41ed10(1, 0, 1)).
         .loopedSound = [&](Audio::SoundId id) { world.Runtime().RequestSound(id, std::nullopt, true); },
-        .modelState = &world.Runtime().objectModelState,
+        .modelState = &world.Runtime().worldObjects.modelState,
         .effects = &world.Map().effects,
         .ownRecordDepth = &world.Runtime().ownRecordDepth,
         .heroAction = &hero.animation.action,
@@ -670,7 +672,7 @@ Core::Expected<void, std::string> GameScene::StepTheObjects()
                              std::chrono::duration_cast<std::chrono::milliseconds>(m_context.clock->Now()).count())
                        : 0U;
         },
-        .trialsAmbientTime = &world.Runtime().trialsAmbientTime,
+        .trialsAmbientTime = &world.Runtime().worldObjects.trialsAmbientTime,
         .siegeActive = &world.Runtime().castleFlags.siegeActive,
         .siegeCrownFlags = &world.Runtime().castleFlags.castleFlags7239e4};
     WorldObjects::AfterObjectStep after;
@@ -732,9 +734,9 @@ void GameScene::PrepareFrame()
     std::int32_t counter = 0;
     {
         // 0x6371b7..0x637229: it reads it with an access that closes (0x40b800) even if it then does not draw.
-        const Models::LogicalAccess access(runtime.warpDepth, m_context.cloth->random,
+        const Models::LogicalAccess access(runtime.movement.warpDepth, m_context.cloth->random,
                                            Models::SmallLogicalCloseRandoms);
-        counter = runtime.warpCounter;
+        counter = runtime.movement.warpCounter;
     }
     // 0x63722e: cmp esi, 0x1e and jle, signed.
     m_holdFrame = counter > Kernel::WaitDrawThreshold;
@@ -857,7 +859,7 @@ void GameScene::ObserveMapLoad()
     m_tiles.Release();
     m_worldModels.Release();
     m_worldModelsMap.reset();
-    m_context.world->Runtime().objectModelState.unlitMeshes.clear();
+    m_context.world->Runtime().worldObjects.modelState.unlitMeshes.clear();
     m_projection.reset();
     m_projectingFrame = false;
     m_framePoseCarry = nullptr;
@@ -894,7 +896,7 @@ Core::Expected<void, std::string> GameScene::LoadTheObjectModels(std::int32_t ma
     m_worldModels.Release();
     m_worldModelsMap.reset();
     // The load recreates durable BMDs, even if a projected draw asked for it.
-    m_context.world->Runtime().objectModelState.unlitMeshes.clear();
+    m_context.world->Runtime().worldObjects.modelState.unlitMeshes.clear();
     if (m_projectingFrame)
         FrameModelState().unlitMeshes.clear();
     if (auto loaded = m_worldModels.Load(m_context.dataRoot, static_cast<std::uint8_t>(map), m_context.textures,
@@ -917,7 +919,7 @@ Core::Expected<void, std::string> GameScene::LoadTheObjectModels(std::int32_t ma
     }
     m_worldModelsMap = map;
     MapScripts::Tarkan::SeedTarkanModelState(static_cast<std::uint8_t>(map),
-                                             m_context.world->Runtime().objectModelState);
+                                             m_context.world->Runtime().worldObjects.modelState);
     if (m_projectingFrame)
         MapScripts::Tarkan::SeedTarkanModelState(static_cast<std::uint8_t>(map), FrameModelState());
     LoadedFaunaModels().Bind(&m_worldModels);
@@ -1232,7 +1234,7 @@ Core::Expected<void, std::string> GameScene::DrawTheWorldPass(Render::Frame::Sce
                                                                                              .castleFlags.siegeActive,
                                                                                      .objectDrawCounter =
                                                                                          &world.Runtime()
-                                                                                              .objectDrawCounter,
+                                                                                              .worldObjects.drawCounter,
                                                                                      .crywolf =
                                                                                          &world.Runtime().crywolf});
             !objects.HasValue())

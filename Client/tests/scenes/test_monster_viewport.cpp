@@ -1,4 +1,5 @@
 #include "Monsters/MonsterViewport.h"
+#include "Tables/TablesState.h"
 
 #include "Core/Expected.h"
 #include "Core/ILogSink.h"
@@ -426,7 +427,7 @@ TEST_F(MonsterViewportTest, TheTailCopiesTheNameOfTheTable)
     {
         SCOPED_TRACE(tested.map);
         Load(tested.map);
-        auto& names = game->world.Runtime().npcNames;
+        auto& names = game->world.Runtime().tables.npcNames;
         // The tail's 0x54ebb0 compares the unsigned word with the type's dword: the first one wins.
         put(names[4], tested.type, "Bicho");
         put(names[9], tested.type, "Otro bicho");
@@ -495,7 +496,7 @@ TEST_F(MonsterViewportTest, TheLongNamesOfTheTableSpillIntoTheKey)
     {
         SCOPED_TRACE(map);
         Load(map);
-        game->world.Runtime().npcNames = Client::Monsters::NpcNameTableOf(names.Value());
+        game->world.Runtime().tables.npcNames = Client::Monsters::NpcNameTableOf(names.Value());
         const Cell cell = FreeRow();
         const auto monster = [&cell](std::uint16_t key, std::uint8_t type)
         {
@@ -1376,7 +1377,7 @@ TEST_F(MonsterViewportTest, TheMagicStonesFormatTheOwnersName)
     {
         SCOPED_TRACE(map);
         Load(map);
-        game->world.Runtime().npcNames = Client::Monsters::NpcNameTableOf(names.Value());
+        game->world.Runtime().tables.npcNames = Client::Monsters::NpcNameTableOf(names.Value());
         const Cell cell = FreeRow();
         const auto summon = [&cell](std::uint16_t key, std::uint8_t type, std::string_view owner)
         {
@@ -1416,7 +1417,7 @@ TEST_F(MonsterViewportTest, TheSummonFormatsThatReadMoreCut)
     {
         SCOPED_TRACE(map);
         Load(map);
-        auto& names = game->world.Runtime().npcNames;
+        auto& names = game->world.Runtime().tables.npcNames;
         const auto put = [&names](std::size_t at, std::uint16_t type, std::string_view name)
         {
             names[at].type = type;

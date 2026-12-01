@@ -1,3 +1,5 @@
+#include "CastleSiege/CastleSiegeState.h"
+#include "Items/ItemsState.h"
 #include "PetTrainer/PetTrainerDrawing.h"
 
 #include "Core/Expected.h"
@@ -131,7 +133,7 @@ protected:
         m_sprites.Begin(Screen640);
         m_world->OwnCharacter().ClearEquipmentForEntry();
         Runtime().pets[Client::Kernel::DarkHorsePetStats].level = 3;
-        Runtime().field78abb10 = 1;
+        Runtime().items.field78abb10 = 1;
         auto& name = m_world->Hero().name;
         const std::string_view hero = "Domador";
         for (std::size_t i = 0; i < hero.size(); ++i)
@@ -267,7 +269,7 @@ TEST_F(PetTrainerDrawingTest, TheRecoveryQuotesEachPetWithItsRecordCloses)
         SCOPED_TRACE(map);
         Restart();
         Runtime().map = map;
-        Runtime().field78abb10 = 1;
+        Runtime().items.field78abb10 = 1;
         m_world->OwnCharacter().equipment[HorseSlot] = ItemState{.id = Horse, .durability = 100, .occupied = 1};
         m_world->OwnCharacter().zen = 0;
         const CrtRandom expected = Advanced(m_random, 5 * Own);
@@ -275,7 +277,7 @@ TEST_F(PetTrainerDrawingTest, TheRecoveryQuotesEachPetWithItsRecordCloses)
         ASSERT_TRUE(drawn.HasValue()) << drawn.Error();
         EXPECT_EQ(m_random.State(), expected.State());
         EXPECT_EQ(Runtime().ownRecordDepth, 0);
-        EXPECT_EQ(Runtime().field78abb10, 0);
+        EXPECT_EQ(Runtime().items.field78abb10, 0);
         EXPECT_EQ(QuadsOf(m_sprites), (std::vector<int>{0xfb, 0xfb, 0xfb, 0xfb, 0xfb, 0xfc, 0xfc, 0xf0, 0xf0, 0x118}));
         ASSERT_EQ(m_text.texts.size(), 6u);
         EXPECT_EQ(m_text.texts[0].text, "Entrenador");
@@ -298,7 +300,7 @@ TEST_F(PetTrainerDrawingTest, TheRecoveryWithZenShowsTheCost)
     const CrtRandom expected = Advanced(m_random, 5 * Own);
     ASSERT_TRUE(Draw(2, 0, 0, false, true).HasValue());
     EXPECT_EQ(m_random.State(), expected.State());
-    EXPECT_EQ(Runtime().field78abb10, 1);
+    EXPECT_EQ(Runtime().items.field78abb10, 1);
     ExpectCentered(m_text.texts[3], 0x13f, 0xb4, "cuesta 221,000", PackedColor{0xff67bfdfu}, FontKind::Normal);
     EXPECT_EQ(m_text.texts[3].style.colors.background, PackedColor{});
 
@@ -321,7 +323,7 @@ TEST_F(PetTrainerDrawingTest, TheBoxWithoutAMixShowsTheEmptyName)
         Restart();
         Runtime().map = map;
         Runtime().npcGrids.trainerBox[1] = ItemState{.id = 0x1c0d, .occupied = 1};
-        Runtime().castleTaxes.chaosBox = 4;
+        Runtime().castleSiege.taxes.chaosBox = 4;
         Runtime().panels.delegated.field724584 = 0;
         ASSERT_TRUE(Draw(3).HasValue());
         EXPECT_EQ(m_random.State(), Seed);
@@ -352,7 +354,7 @@ TEST_F(PetTrainerDrawingTest, TheBoxWithoutAMixShowsTheEmptyName)
 // 1000000 at 4%) at 80. With another mix it fails.
 TEST_F(PetTrainerDrawingTest, TheBoxShowsTheMixOfTheLastStep)
 {
-    Runtime().castleTaxes.chaosBox = 4;
+    Runtime().castleSiege.taxes.chaosBox = 4;
     Runtime().panels.delegated.field724584 = 1;
     ASSERT_TRUE(Draw(3).HasValue());
     ASSERT_EQ(m_text.texts.size(), 7u);

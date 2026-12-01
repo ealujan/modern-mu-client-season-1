@@ -35,18 +35,18 @@ game/Movement	game	9		*layer<9;game/Actors;game/Chat;game/Items	the player's pat
 game/Skills	game	9		*layer<9;game/Actors;game/CastleSiege;game/Combat;game/Effects;game/Items;game/Joints;game/Monsters;game/Movement;game/Particles;game/Party	the hero's skills and their replies
 game/Combat	game	9		*layer<9;game/Actors;game/Chat;game/Effects;game/Events;game/Guild;game/Joints;game/Monsters	combat
 game/Items	game	9		*layer<9;game/Actors;game/Chat;game/Effects;game/Monsters;game/Particles;game/Player	items and the inventory
-game/Tooltips	game	9		*layer<9;game/Items;game/Monsters;game/Pets;game/Player	item, skill and pet tooltips
+game/Tooltips	game	9		*layer<9;game/CastleSiege;game/Items;game/Monsters;game/Pets;game/Player	item, skill and pet tooltips
 game/Npc	game	9		*layer<9;game/Actors;game/CastleSiege;game/ChaosMix;game/Chat;game/Events/Crywolf;game/Items;game/Movement;game/PetTrainer;game/Player;game/Quests	NPC talk and the generic NPC windows
 game/Quests	game	9		*layer<9;game/Actors;game/Effects;game/Items;game/Joints;game/Monsters	quests
-game/ChaosMix	game	9		*layer<9;game/Chat;game/Items	the Chaos Goblin machine and jewel mixes
+game/ChaosMix	game	9		*layer<9;game/CastleSiege;game/Chat;game/Items	the Chaos Goblin machine and jewel mixes
 game/Warehouse	game	9		*layer<9;game/Npc	the warehouse
-game/PetTrainer	game	9		*layer<9;game/Actors;game/ChaosMix;game/Chat;game/Items	the pet trainer
+game/PetTrainer	game	9		*layer<9;game/Actors;game/CastleSiege;game/ChaosMix;game/Chat;game/Items	the pet trainer
 game/Party	game	9		*layer<9	the party
 game/Social	game	9		*layer<9;game/Actors;game/Chat;game/Items;game/Movement	trade and duel
 game/Messenger	game	9		*layer<9;game/Actors;game/Chat;game/Combat;game/Pets;game/Tooltips	friends and letters
 game/PersonalShop	game	9		*layer<9;game/Chat;game/Items;game/Npc;game/Social	the personal shop
 game/Chat	game	9		*layer<9;game/Actors;game/Player	chat
-game/Guild	game	9		*layer<9;game/Actors;game/CastleSiege;game/Chat	guild, alliance and war
+game/Guild	game	9		*layer<9;game/Actors;game/CastleSiege;game/Chat;game/Events	guild, alliance and war
 game/Events	game	9		*layer<9;game/Actors;game/CastleSiege;game/ChaosMix;game/Chat;game/Effects;game/Fauna;game/Items;game/Monsters;game/Particles	Blood Castle, Devil Square and Chaos Castle around the object and windows they share, and what the events share; Kalima waits for AR4.3 (ADR 0029)
 game/Events/Crywolf	game	9		*layer<9;game/Actors;game/Effects;game/Events;game/Joints;game/Monsters;game/Particles	the Crywolf event: its packets, contract, interface, music and camera tour (ADR 0029)
 game/CastleSiege	game	9		*layer<9;game/Actors;game/Chat;game/Effects;game/Monsters	Castle Siege

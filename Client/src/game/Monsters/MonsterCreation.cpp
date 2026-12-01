@@ -22,6 +22,7 @@
 #include "Kernel/WorldState.h"
 #include "Camera/GameCamera.h"
 #include "Effects/ModelEffects.h"
+#include "Tables/TablesState.h"
 #include "Terrain/TerrainCulling.h"
 #include "Terrain/TerrainHeight.h"
 #include "Terrain/WorldTerrain.h"
@@ -543,7 +544,7 @@ private:
         // 0x51411f..0x51416b: strcpy to +0x1d9 of the name of the first record in 0x7681eb8 with the type (the word
         // against the dword), if there is one. One longer than 24 letters (three in the lab's NpcName(%s).txt) runs
         // into the WORD at +0x1f2, the key, +0x1f6, the head and what follows, as in the original (Q-C847, P-C352).
-        if (const std::optional<std::string> name = NpcNameOf(runtime.npcNames, m_type))
+        if (const std::optional<std::string> name = NpcNameOf(runtime.tables.npcNames, m_type))
         {
             std::vector<std::byte> bytes(std::as_bytes(std::span(*name)).begin(),
                                          std::as_bytes(std::span(*name)).end());

@@ -55,5 +55,11 @@ struct GameMovementState
     WeaponSkillRequest weaponSkill{};
     // 0x77f3bad (.bss 0): the magic key counter (0x57cf90, Skill57cf90.h), from 1 to 0x32.
     std::uint8_t magicKeyCounter = 0;
+    // DAT_077f3b04, the counter of the wait and of the gates, which lives in the protection table (06, "La tabla de
+    // protección"): 9,999,999 in scene 3 and in a gate request, 30 in the F3 03 reply, and it drops by 1 in MoveHero
+    // (0x59af01). Above 30 the game's drawing does not present (0x63722e).
+    std::int32_t warpCounter = 0;
+    // How many accesses hold the counter open: the byte after its encrypted copy.
+    std::uint8_t warpDepth = 0;
 };
 } // namespace Client::Movement

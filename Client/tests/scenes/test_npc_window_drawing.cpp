@@ -1,3 +1,4 @@
+#include "CastleSiege/CastleSiegeState.h"
 #include "Npc/NpcWindowDrawing.h"
 
 #include "Core/Expected.h"
@@ -290,7 +291,7 @@ TEST_P(NpcWindowDrawingTest, TheClosedShopOnlySpendsItsQuery)
 TEST_P(NpcWindowDrawingTest, TheShopDrawsItsBackGridTitleTaxAndTwoButtons)
 {
     Open();
-    Runtime().castleTaxes.shop = 3;
+    Runtime().castleSiege.taxes.shop = 3;
     Runtime().npcGrids.grid[8 + 3].id = 0x0c0e;
     const CrtRandom expected = Advanced(m_random, 1);
 

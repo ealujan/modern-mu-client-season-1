@@ -507,14 +507,14 @@ TEST_P(CastleSiegeReceiveTest, MoneyOutWritesTheMoney)
 // B2 1A (0x4e54f6): pkt[4] at 1 to 0x78aba34, at 2 to 0x78aba30.
 TEST_P(CastleSiegeReceiveTest, SiegeFlagsUpdateTheCanonicalNpcTaxesWithoutChangingTheOtherRate)
 {
-    Runtime().castleTaxes.shop = 0x1234;
-    Runtime().castleTaxes.chaosBox = 0x5678;
+    Runtime().castleSiege.taxes.shop = 0x1234;
+    Runtime().castleSiege.taxes.chaosBox = 0x5678;
     Apply(Castle::SiegeFlags{.which = 1, .value = 0x81});
-    EXPECT_EQ(Runtime().castleTaxes.shop, 0x1234);
+    EXPECT_EQ(Runtime().castleSiege.taxes.shop, 0x1234);
     Apply(Castle::SiegeFlags{.which = 2, .value = 4});
     Apply(Castle::SiegeFlags{.which = 3, .value = 9});
-    EXPECT_EQ(Runtime().castleTaxes.chaosBox, 0x81);
-    EXPECT_EQ(Runtime().castleTaxes.shop, 4);
+    EXPECT_EQ(Runtime().castleSiege.taxes.chaosBox, 0x81);
+    EXPECT_EQ(Runtime().castleSiege.taxes.shop, 4);
     ExpectNoRandom();
 }
 

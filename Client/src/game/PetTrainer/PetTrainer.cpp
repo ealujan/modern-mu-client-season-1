@@ -2,6 +2,7 @@
 
 #include "Core/Expected.h"
 #include "Crt/CrtRandom.h"
+#include "Items/ItemsState.h"
 #include "Tables/ItemTable.h"
 #include "Protocol/Session/Logout.h"
 #include "Protocol/Npc/NpcWindows.h"
@@ -280,7 +281,7 @@ Core::Expected<PetRecoveryQuote, std::string> QuoteThePetRecovery(const PetQuote
         return Core::Unexpected(std::format("0x44b306: 0x44b190 con {} lee la mascota del buffer", button + 1));
     const Pet& pet = Pets[button];
     if (context.writesGlobals)
-        context.world.Runtime().field78abb10 = 0;
+        context.world.Runtime().items.field78abb10 = 0;
     bool found = false;
     auto repair = PriceThePet(context, pet, found);
     if (!repair.HasValue())

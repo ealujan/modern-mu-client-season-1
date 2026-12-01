@@ -1,3 +1,5 @@
+#include "Events/EventsState.h"
+#include "Pets/PetWindowState.h"
 #include "Session/ReturnToSelection.h"
 #include "Kernel/HelperTable.h"
 
@@ -288,7 +290,7 @@ TEST(ReturnToSelectionWithoutDataTest, TheReturnForgetsThePets)
 {
     const auto tested = std::make_unique<Returning>(std::filesystem::path{}, Seed);
     Client::Kernel::WorldRuntime& runtime = tested->world.Runtime();
-    runtime.petTab = 1;
+    runtime.petWindow.tab = 1;
     runtime.panels.delegated.pet = 2;
     runtime.pets[1].level = 30;
     runtime.pets[0].experience = 12;
@@ -296,7 +298,7 @@ TEST(ReturnToSelectionWithoutDataTest, TheReturnForgetsThePets)
     const auto returned = ApplyReturnToSelection(tested->Resources());
     ASSERT_TRUE(returned.HasValue()) << returned.Error();
 
-    EXPECT_EQ(runtime.petTab, 0);
+    EXPECT_EQ(runtime.petWindow.tab, 0);
     EXPECT_EQ(runtime.panels.delegated.pet, 0);
     EXPECT_EQ(runtime.pets[1].level, 0);
     EXPECT_EQ(runtime.pets[0].experience, 0u);
@@ -401,7 +403,7 @@ TEST(ReturnToSelectionWithoutDataTest, TheReturnEmptiesOnlyTheGuildNotice)
     guild.warType = 1;
     guild.warTeam = 2;
     guild.rival[0] = 'R';
-    tested->world.Runtime().battleScores = Client::Kernel::BattleScores{.ours = 5, .theirs = 6};
+    tested->world.Runtime().events.battleScores = Client::Kernel::BattleScores{.ours = 5, .theirs = 6};
     guild.rivalIndex = 7;
     guild.heroGuildIndex = 8;
     guild.heroGuildStatus = 9;
@@ -427,8 +429,8 @@ TEST(ReturnToSelectionWithoutDataTest, TheReturnEmptiesOnlyTheGuildNotice)
     EXPECT_EQ(guild.warType, 1);
     EXPECT_EQ(guild.warTeam, 2);
     EXPECT_EQ(guild.rival[0], 'R');
-    EXPECT_EQ(tested->world.Runtime().battleScores.ours, 5);
-    EXPECT_EQ(tested->world.Runtime().battleScores.theirs, 6);
+    EXPECT_EQ(tested->world.Runtime().events.battleScores.ours, 5);
+    EXPECT_EQ(tested->world.Runtime().events.battleScores.theirs, 6);
     EXPECT_EQ(guild.rivalIndex, 7);
     EXPECT_EQ(guild.heroGuildIndex, 8);
     EXPECT_EQ(guild.heroGuildStatus, 9);

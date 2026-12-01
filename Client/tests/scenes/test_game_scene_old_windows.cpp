@@ -1,3 +1,4 @@
+#include "Movement/GameMovementState.h"
 #include "Scenes/GameScene.h"
 
 #include "Session/ServerSession.h"
@@ -115,7 +116,7 @@ protected:
         m_scene->Step(m_input);
         ASSERT_FALSE(m_scene->Failure().has_value()) << *m_scene->Failure();
         m_world->Runtime().drawingEnabled = true;
-        m_world->Runtime().warpCounter = 0;
+        m_world->Runtime().movement.warpCounter = 0;
         ASSERT_TRUE(m_online.session.Poll().HasValue());
         m_online.socket.sent.clear();
     }

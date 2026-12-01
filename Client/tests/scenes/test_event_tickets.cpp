@@ -1,3 +1,4 @@
+#include "Items/ItemsState.h"
 #include "Network/Xor32Packet.h"
 #include "Hud/GameUi.h"
 
@@ -44,7 +45,7 @@ TEST(EventTicketsTest, TheRightClickRequestsEachEventAndKeepsOnlyTheChaosTicket)
         runtime.panels.inventory = 1;
         runtime.ui.rightClick = true;
         runtime.slot78a6758 = 99;
-        runtime.dialogItem.id = 0x4321;
+        runtime.items.dialogItem.id = 0x4321;
         auto& item = world->Inventory().cells[9];
         item.id = type;
         item.occupied = 1;
@@ -70,10 +71,10 @@ TEST(EventTicketsTest, TheRightClickRequestsEachEventAndKeepsOnlyTheChaosTicket)
         EXPECT_FALSE(runtime.ui.rightClick);
         EXPECT_EQ(item.id, type);
         EXPECT_EQ(runtime.slot78a6758, kind == 4 ? 21 : 99);
-        EXPECT_EQ(runtime.dialogItem.id, kind == 4 ? 0x1a1d : 0x4321);
+        EXPECT_EQ(runtime.items.dialogItem.id, kind == 4 ? 0x1a1d : 0x4321);
         if (kind == 4)
         {
-            EXPECT_EQ(runtime.dialogItem.scalar1Low, 0x12345678u);
+            EXPECT_EQ(runtime.items.dialogItem.scalar1Low, 0x12345678u);
         }
     }
 }

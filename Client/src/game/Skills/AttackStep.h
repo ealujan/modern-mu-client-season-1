@@ -30,7 +30,7 @@ namespace Client::Skills
 
 // 0x4fdb9a..0x50539e, the skill of the body step. With +0x381 nonzero, 0x4f97b0 (the attack frames, with +0x38e and
 // the own record), 0x4f5b70 (the rand() and the monster helpers) and +0x381 += 1. From [0x6c88ac]
-// (WorldRuntime::skillThreshold): +0x381 at 0, o+0x8a with 0x558eb0 (ChosenKeyOf), +0x38e through the protection
+// (Skills::SkillsState::threshold): +0x381 at 0, o+0x8a with 0x558eb0 (ChosenKeyOf), +0x38e through the protection
 // table, what follows the switch with and without the target of +0x3a4, the write of +0x38e to 0 and +0x382 and
 // +0x380 at 0. The arrow (0x53e2b0, after 0x59fb80) is FireTheArrow (ArrowEffects.h). It cuts, with what it did before
 // and its rand(), at the skill cases, the monsters and the transformed, the arrow's cuts and the unported effects.

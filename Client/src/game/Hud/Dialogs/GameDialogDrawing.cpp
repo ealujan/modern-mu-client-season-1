@@ -3,6 +3,7 @@
 #include "Actors/ActorName.h"
 #include "Core/Expected.h"
 #include "Core/PixelSize.h"
+#include "Items/ItemsState.h"
 #include "Render/OriginalQuad.h"
 #include "Render/PackedColor.h"
 #include "Render/SpriteBatch.h"
@@ -1337,7 +1338,7 @@ Core::Expected<void, std::string> DrawTheWarningBox(Frame& frame, std::int32_t i
     {
         if (id == Ui::ChaosCastleDialog)
         {
-            const bool noItem = frame.runtime.dialogItem.scalar1Low == NoDialogItem && index == 0;
+            const bool noItem = frame.runtime.items.dialogItem.scalar1Low == NoDialogItem && index == 0;
             sprites.SetColor(noItem ? NoItemYesColor : White);
         }
         const Ui::DialogButton& button = box.buttons[index];

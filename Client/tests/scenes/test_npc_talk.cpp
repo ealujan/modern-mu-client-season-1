@@ -1,3 +1,4 @@
+#include "Items/ItemsState.h"
 #include "Npc/NpcTalk.h"
 
 #include "Models/LogicalAccess.h"
@@ -435,7 +436,7 @@ TEST(NpcTalkTest, TheWalkToAFloorItemWithAChosenAltarAlsoClearsItsCell)
         const auto stepped = Client::Movement::StepHeroMovement(context);
         ASSERT_TRUE(stepped.HasValue()) << stepped.Error();
         EXPECT_EQ(tested->events, (std::vector<std::string>{"D3 186 115"}));
-        EXPECT_EQ(runtime.floor.chosen, FloorItem);
+        EXPECT_EQ(runtime.items.floor.chosen, FloorItem);
         const auto& path = tested->Hero().path;
         ASSERT_GE(path.count, 2);
         const Client::Pathfinding::PathCell last = path.cells[path.count - 1U];
@@ -463,7 +464,7 @@ TEST(NpcTalkTest, TheArrivalStopsTheHeroAndSendsTheTalk)
         auto& runtime = tested->world.Runtime();
         runtime.panels.repairMode = 2;
         runtime.panels.field78abb09 = 1;
-        runtime.byte6eeda8 = 1;
+        runtime.quest.byte6eeda8 = 1;
         const CrtRandom expected = Advanced(AfterTheStop(tested->random), OwnRecordRandoms + C3Randoms);
         const auto arrived = tested->Arrive();
         ASSERT_TRUE(arrived.HasValue()) << arrived.Error();
@@ -474,7 +475,7 @@ TEST(NpcTalkTest, TheArrivalStopsTheHeroAndSendsTheTalk)
         EXPECT_EQ(runtime.chosenNpc.index, -1);
         EXPECT_EQ(runtime.panels.repairMode, 0);
         EXPECT_EQ(runtime.panels.field78abb09, 0);
-        EXPECT_EQ(runtime.byte6eeda8, 0);
+        EXPECT_EQ(runtime.quest.byte6eeda8, 0);
     }
 }
 
@@ -506,13 +507,13 @@ TEST(NpcTalkTest, WithoutANpcOrWithAnotherWordTheArrivalOnlyStops)
     {
         const auto tested = std::make_unique<TalkingHero>();
         tested->Npc().word376 = 0xcc;
-        tested->world.Runtime().byte6eeda8 = 1;
+        tested->world.Runtime().quest.byte6eeda8 = 1;
         const CrtRandom expected = AfterTheStop(tested->random);
         ASSERT_TRUE(tested->Arrive().HasValue());
         EXPECT_TRUE(tested->events.empty());
         EXPECT_EQ(tested->random.State(), expected.State());
         EXPECT_EQ(tested->world.Runtime().chosenNpc.index, -1);
-        EXPECT_EQ(tested->world.Runtime().byte6eeda8, 1);
+        EXPECT_EQ(tested->world.Runtime().quest.byte6eeda8, 1);
     }
 }
 
@@ -547,12 +548,12 @@ TEST(NpcTalkTest, TheFlagLimitedNpcRefusesTheFlaggedHero)
     const auto tested = std::make_unique<TalkingHero>();
     tested->Npc().word376 = 0x101;
     tested->Hero().flags78 = 0x2000000;
-    tested->world.Runtime().byte6eeda8 = 1;
+    tested->world.Runtime().quest.byte6eeda8 = 1;
     ASSERT_TRUE(tested->Arrive().HasValue());
     EXPECT_TRUE(tested->events.empty());
     EXPECT_TRUE(tested->Said("no con eso puesto", Client::Ui::ErrorMessage));
     EXPECT_EQ(tested->world.Runtime().chosenNpc.index, -1);
-    EXPECT_EQ(tested->world.Runtime().byte6eeda8, 1);
+    EXPECT_EQ(tested->world.Runtime().quest.byte6eeda8, 1);
 }
 
 // 0x567652..0x56766b and 0x569586: 0x78abb09 with 0xf3, 0xf6 and 0xfb; 0x6eeda8 with 0xe5.
@@ -566,7 +567,7 @@ TEST(NpcTalkTest, SomeWordsLeaveTheirFlags)
         ASSERT_TRUE(tested->Arrive().HasValue());
         const auto& runtime = tested->world.Runtime();
         EXPECT_EQ(runtime.panels.field78abb09, word == 0xf3 || word == 0xf6 || word == 0xfb ? 1 : 0);
-        EXPECT_EQ(runtime.byte6eeda8, word == 0xe5 ? 1 : 0);
+        EXPECT_EQ(runtime.quest.byte6eeda8, word == 0xe5 ? 1 : 0);
         EXPECT_EQ(tested->events, (std::vector<std::string>{"30 8123"}));
     }
 }
@@ -673,7 +674,7 @@ TEST(NpcTalkTest, AnElfAtACrywolfAltarSeesItsStateInsteadOfTalking)
             EXPECT_EQ(ui.byte723a44, tested.window);
             EXPECT_EQ(ui.dwords723bdc[1], tested.value);
             EXPECT_EQ(runtime.chosenNpc.index, -1);
-            EXPECT_EQ(runtime.byte6eeda8, 1);
+            EXPECT_EQ(runtime.quest.byte6eeda8, 1);
             EXPECT_EQ(hero->Hero().movement, 1);
             EXPECT_EQ(hero->random.State(), Advanced(start, OwnRecordRandoms).State());
         }

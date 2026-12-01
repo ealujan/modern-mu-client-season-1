@@ -1,4 +1,5 @@
 #include "Core/Expected.h"
+#include "Items/ItemsState.h"
 #include "Kernel/MouseState.h"
 #include "Crt/CrtRandom.h"
 #include "Tables/ItemTable.h"
@@ -212,13 +213,13 @@ TEST_F(InventoryStepTest, TheRepairButtonWorksFromLevelFifty)
     Click();
     ASSERT_TRUE(Step(WindowX + 0x30, 0x18b).HasValue());
     EXPECT_EQ(world.Runtime().panels.repairMode, 0);
-    EXPECT_EQ(world.Runtime().field78abb10, 0);
+    EXPECT_EQ(world.Runtime().items.field78abb10, 0);
     EXPECT_TRUE(world.Runtime().mouse.pendingClick);
 
     world.OwnCharacter().level = 50;
     ASSERT_TRUE(Step(WindowX + 0x30, 0x18b).HasValue());
     EXPECT_EQ(world.Runtime().panels.repairMode, 1);
-    EXPECT_EQ(world.Runtime().field78abb10, 1);
+    EXPECT_EQ(world.Runtime().items.field78abb10, 1);
     EXPECT_FALSE(world.Runtime().mouse.pendingClick);
 }
 
@@ -341,7 +342,7 @@ TEST_F(InventoryMovesStepTest, AGridItemUnderTheMouseIsMarkedAndCtrlPutsItInAQui
     ASSERT_TRUE(Step(PotionX, PotionY, &services).HasValue());
     EXPECT_EQ(world.Inventory().cells[PotionCell].warning, 2);
     EXPECT_EQ(world.Runtime().ui.hoveredItem.index, PotionCell);
-    EXPECT_EQ(world.Runtime().hoveredItemCopy.id, Potion);
+    EXPECT_EQ(world.Runtime().items.hoveredCopy.id, Potion);
     EXPECT_EQ(world.Runtime().ui.field78abb2c, static_cast<std::int32_t>(PotionCell) + 12);
     EXPECT_EQ(world.Runtime().ui.skillTooltipX, WindowX + 15 + 10 + 20);
     EXPECT_EQ(world.Runtime().ui.skillTooltipY, 200 + 40);
@@ -444,7 +445,7 @@ TEST_F(InventoryMovesStepTest, TheRightClickOnThe1a1dRequestsTheEventAndKeepsThe
     ticket.id = EventTicket;
     ticket.scalar1Low = 0x12345678u;
     auto& runtime = world.Runtime();
-    runtime.dialogItem.id = 0x4321;
+    runtime.items.dialogItem.id = 0x4321;
     runtime.slot78a6758 = 99;
     runtime.lastSoundId = Client::Audio::SoundId{-1};
     runtime.ui.rightClick = true;
@@ -460,10 +461,10 @@ TEST_F(InventoryMovesStepTest, TheRightClickOnThe1a1dRequestsTheEventAndKeepsThe
     EXPECT_EQ(random.State(), expected.State());
     EXPECT_FALSE(runtime.ui.rightClick);
     EXPECT_EQ(runtime.slot78a6758, static_cast<std::int32_t>(PotionCell) + 12);
-    EXPECT_EQ(runtime.dialogItem.id, EventTicket);
-    EXPECT_EQ(runtime.dialogItem.scalar1Low, ticket.scalar1Low);
-    EXPECT_EQ(runtime.dialogItem.gridColumn, 1);
-    EXPECT_EQ(runtime.dialogItem.gridRow, 2);
+    EXPECT_EQ(runtime.items.dialogItem.id, EventTicket);
+    EXPECT_EQ(runtime.items.dialogItem.scalar1Low, ticket.scalar1Low);
+    EXPECT_EQ(runtime.items.dialogItem.gridColumn, 1);
+    EXPECT_EQ(runtime.items.dialogItem.gridRow, 2);
     EXPECT_EQ(ticket.id, EventTicket);
     EXPECT_EQ(ticket.occupied, 1u);
     EXPECT_EQ(runtime.cursorItemCount, 0);
@@ -478,7 +479,7 @@ TEST_F(InventoryMovesStepTest, TheRightClickOnThe1a1dRequestsTheEventAndKeepsThe
     sent.clear();
     runtime.ui.field5767954 = 4;
     runtime.ui.rightClick = true;
-    runtime.dialogItem.id = 0x4321;
+    runtime.items.dialogItem.id = 0x4321;
     runtime.slot78a6758 = 99;
     const CrtRandom waiting = Advanced(random, BaseStepRandoms + InventoryStepRandoms);
     ASSERT_TRUE(Step(PotionX, PotionY, &services).HasValue());
@@ -486,7 +487,7 @@ TEST_F(InventoryMovesStepTest, TheRightClickOnThe1a1dRequestsTheEventAndKeepsThe
     EXPECT_TRUE(sent.empty());
     EXPECT_TRUE(runtime.ui.rightClick);
     EXPECT_EQ(runtime.ui.field5767954, 4);
-    EXPECT_EQ(runtime.dialogItem.id, 0x4321);
+    EXPECT_EQ(runtime.items.dialogItem.id, 0x4321);
     EXPECT_EQ(runtime.slot78a6758, 99);
 }
 
@@ -544,7 +545,7 @@ TEST_F(InventoryMovesStepTest, RepairModeSendsTheItemsPlaceByteByByte)
     EXPECT_TRUE(sent.empty());
 
     world.Inventory().cells[PotionCell].id = 0x0001;
-    world.Runtime().field78abb10 = 1;
+    world.Runtime().items.field78abb10 = 1;
     world.Runtime().mouse.pendingClick = true;
     const CrtRandom expected = Advanced(random, BaseStepRandoms + InventoryStepRandoms + 2);
     const auto stepped = step();

@@ -1,3 +1,4 @@
+#include "Movement/GameMovementState.h"
 #include "Terrain/TerrainCells.h"
 #include "Camera/GameCamera.h"
 #include "Terrain/TerrainCulling.h"
@@ -422,7 +423,7 @@ TEST_F(GoldenTerrainTrace, TheGameSceneDrawsTheCellsOfLorencia)
     world.Runtime().map = Lorencia;
     world.Runtime().hero = HeroSlot;
     world.Runtime().drawingEnabled = true;
-    world.Runtime().warpCounter = Client::Kernel::WaitDrawThreshold;
+    world.Runtime().movement.warpCounter = Client::Kernel::WaitDrawThreshold;
     Client::Models::ClothWorld cloth;
     Client::Camera::GameCamera cameraState;
     Client::Camera::GameCameraInput cameraInput;

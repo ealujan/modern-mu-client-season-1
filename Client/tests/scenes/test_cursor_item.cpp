@@ -1,5 +1,6 @@
 #include "Core/Expected.h"
 #include "Crt/CrtRandom.h"
+#include "Items/ItemsState.h"
 #include "Tables/ItemTable.h"
 #include "Pathfinding/PathCell.h"
 #include "Network/Xor32Packet.h"
@@ -280,7 +281,7 @@ TEST_F(CursorItemTest, PickingUpFromTheGridAndReturningItRestoresTheFootprint)
     EXPECT_EQ(runtime.cursorGrid, Client::Kernel::CursorGrid::Inventory);
     EXPECT_FALSE(runtime.mouse.pendingClick);
     EXPECT_EQ(runtime.ui.hoveredItem.place, Client::Ui::HoveredItem::Place::None);
-    EXPECT_EQ(runtime.hoveredItemCopy.id, EmptyOwnItemId);
+    EXPECT_EQ(runtime.items.hoveredCopy.id, EmptyOwnItemId);
     for (const std::int32_t row : {1, 2, 3})
     {
         EXPECT_EQ(Cell(2, row).id, EmptyOwnItemId) << row;
@@ -341,7 +342,7 @@ TEST_F(CursorItemTest, TheTrainerBoxTakesOnlyItsJewels)
         EXPECT_TRUE(dropped.Value());
         EXPECT_EQ(random.State(), sent.State());
         EXPECT_EQ(runtime.npcGrids.trainerBox[11].warning, 2);
-        EXPECT_EQ(runtime.itemMoveTarget, 11);
+        EXPECT_EQ(runtime.items.moveTarget, 11);
         ASSERT_EQ(outside.sent.size(), 1u);
         EXPECT_EQ(outside.sent[0].sourceFlag, 0);
         EXPECT_EQ(outside.sent[0].sourceSlot, 12);
@@ -443,7 +444,7 @@ TEST_F(CursorItemTest, DroppingOnAFreePlaceOfTheGridSendsTheMove)
     ASSERT_TRUE(dropped.HasValue()) << dropped.Error();
     EXPECT_TRUE(dropped.Value());
     EXPECT_EQ(world.Runtime().ui.field78abb39, 1);
-    EXPECT_EQ(world.Runtime().itemMoveTarget, 12 + 4 * 8 + 6);
+    EXPECT_EQ(world.Runtime().items.moveTarget, 12 + 4 * 8 + 6);
     EXPECT_EQ(random.State(), expected.State());
     ASSERT_EQ(outside.sent.size(), 1u);
     const ItemMove& move = outside.sent.front();
@@ -680,7 +681,7 @@ TEST_F(CursorItemTest, TheEquipmentTakesWhatGoesThere)
     ASSERT_TRUE(Client::Items::DropOnTheEquipment(Moves(), HeadSlot).HasValue());
     EXPECT_FALSE(world.Runtime().mouse.pendingClick);
     EXPECT_EQ(world.Runtime().ui.field78abaac, 1);
-    EXPECT_EQ(world.Runtime().itemMoveTarget, HeadSlot);
+    EXPECT_EQ(world.Runtime().items.moveTarget, HeadSlot);
     EXPECT_EQ(random.State(), expected.State());
     ASSERT_EQ(outside.sent.size(), 1u);
     EXPECT_EQ(outside.sent.front().sourceSlot, 12);
@@ -698,7 +699,7 @@ TEST_F(CursorItemTest, TheEquipmentTakesWhatGoesThere)
     ASSERT_TRUE(Client::Items::PickUpFromTheGrid(Moves(), 4).HasValue());
     world.Runtime().mouse.pendingClick = true;
     ASSERT_TRUE(Client::Items::DropOnTheEquipment(Moves(), 1).HasValue());
-    EXPECT_EQ(world.Runtime().itemMoveTarget, 0);
+    EXPECT_EQ(world.Runtime().items.moveTarget, 0);
     ASSERT_EQ(outside.sent.size(), 2u);
     EXPECT_EQ(outside.sent.back().targetSlot, 0);
 }
@@ -822,7 +823,7 @@ TEST_F(CursorItemTest, HoveringTheEquipmentMarksWhatTheHeroCannotUse)
     EXPECT_EQ(helm.warning, 3);
     EXPECT_EQ(world.Runtime().ui.hoveredItem.place, Client::Ui::HoveredItem::Place::Equipment);
     EXPECT_EQ(world.Runtime().ui.hoveredItem.index, HeadSlot);
-    EXPECT_EQ(world.Runtime().hoveredItemCopy.id, Helm);
+    EXPECT_EQ(world.Runtime().items.hoveredCopy.id, Helm);
     EXPECT_EQ(world.Runtime().ui.skillTooltipX, 320);
     EXPECT_EQ(world.Runtime().ui.skillTooltipY, 46);
 
@@ -901,7 +902,7 @@ TEST_F(CursorItemTest, TheDropSendsTheCellAndTheSlotByteByByte)
     ASSERT_EQ(sent.size(), 1u);
     const auto packet = Client::Protocol::Items::WriteDrop(sent.front());
     EXPECT_TRUE(SameBytes(Xor32Decode(packet.packet).Bytes(), Bytes({0xc1, 0x06, 0x23, 130, 121, 22})));
-    EXPECT_EQ(world.Runtime().floor.pendingDrop, 22);
+    EXPECT_EQ(world.Runtime().items.floor.pendingDrop, 22);
     EXPECT_EQ(world.Runtime().mouse.updateTime, 0);
     EXPECT_EQ(world.Runtime().mouse.updateTimeMax, 6);
     // The item stays on the cursor until the 23.
@@ -930,7 +931,7 @@ TEST_F(CursorItemTest, WithoutGroundOrOverTheInventoryNothingIsDropped)
     EXPECT_EQ(random.State(), expected.State());
     EXPECT_EQ(sent, 0);
     EXPECT_EQ(world.Runtime().cursorItemCount, 1);
-    EXPECT_EQ(world.Runtime().floor.pendingDrop, -1);
+    EXPECT_EQ(world.Runtime().items.floor.pendingDrop, -1);
 
     ASSERT_TRUE(Client::Items::DropOnTheGround(
                     Moves(), Client::Items::GroundDrop{.mouseX = Left - 15, .inventoryOpen = true, .panels = &panels})
@@ -1183,7 +1184,7 @@ TEST_F(CursorItemTest, MoveHeroSendsTheLeftWeaponToTheRight)
     EXPECT_EQ(outside.dressed, 1);
     EXPECT_EQ(runtime.cursorGrid, Client::Kernel::CursorGrid::Inventory);
     EXPECT_EQ(runtime.slot78a6758, 1);
-    EXPECT_EQ(runtime.itemMoveTarget, 0);
+    EXPECT_EQ(runtime.items.moveTarget, 0);
     EXPECT_EQ(runtime.ui.field78abb39, 1);
     EXPECT_EQ(random.State(), expected.State());
     ASSERT_EQ(outside.sent.size(), 1u);
@@ -1234,7 +1235,7 @@ TEST_F(CursorItemTest, AnElfWithABowTakesTheArrowsOfTheLastColumnIntoTheRightHan
     EXPECT_EQ(runtime.cursorItem.id, Arrows);
     EXPECT_EQ(runtime.cursorItemCount, 1);
     EXPECT_EQ(runtime.slot78a6758, 12 + 2 * 8 + 6);
-    EXPECT_EQ(runtime.itemMoveTarget, 0);
+    EXPECT_EQ(runtime.items.moveTarget, 0);
     EXPECT_EQ(runtime.ui.field78abb39, 1);
     EXPECT_EQ(Cell(6, 2).id, EmptyOwnItemId);
     EXPECT_EQ(Cell(3, 5).id, Arrows);
@@ -1265,7 +1266,7 @@ TEST_F(CursorItemTest, AnElfWithACrossbowTakesTheBoltsIntoTheLeftHand)
     EXPECT_EQ(random.State(), expected.State());
     EXPECT_EQ(runtime.cursorItem.id, Bolts);
     EXPECT_EQ(runtime.slot78a6758, 12 + 4 * 8 + 1);
-    EXPECT_EQ(runtime.itemMoveTarget, 1);
+    EXPECT_EQ(runtime.items.moveTarget, 1);
     EXPECT_EQ(Cell(1, 4).id, EmptyOwnItemId);
     EXPECT_TRUE(outside.sent.empty());
     EXPECT_EQ(outside.messages, std::vector<std::size_t>{EquippedArrowsText});

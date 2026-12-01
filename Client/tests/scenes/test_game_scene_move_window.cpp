@@ -1,5 +1,6 @@
 #include "Network/Xor32Packet.h"
 #include "Scenes/GameScene.h"
+#include "Tables/TablesState.h"
 
 #include "Tables/PlayerModels.h"
 #include "Tables/MoveRequirements.h"
@@ -102,7 +103,7 @@ TEST(GameSceneMoveWindowTest, AClickOnADestinationSaysTheMoveTextOfTheScene)
     Client::Kernel::WorldRuntime& runtime = world->Runtime();
     runtime.drawingEnabled = true;
     runtime.panels.overlayMode = Client::Ui::MoveOverlayMode;
-    runtime.moves = {Client::Tables::MoveRequirement{
+    runtime.tables.moves = {Client::Tables::MoveRequirement{
         .index = 1, .name = "Campo", .searchName = {}, .level = 10, .zen = 100, .gate = 0}};
     world->OwnCharacter().level = 20;
     world->OwnCharacter().zen = 500;

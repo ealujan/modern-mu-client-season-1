@@ -2,6 +2,7 @@
 #include "Kernel/MouseState.h"
 #include "Kernel/FullSetScanGlobals.h"
 #include "Crt/CrtRandom.h"
+#include "Pets/PetWindowState.h"
 #include "Tables/ItemSetTables.h"
 #include "Tables/ItemTable.h"
 #include "Input/InputEvent.h"
@@ -392,17 +393,17 @@ TEST(GameCharacterWindowTest, ThePetWindowOpensChoosesItsTabAndCloses)
         // IsOpen(0) (0x5a5511) stops at the pet (0x400) before the NPC shop (0x10000): one rand() fewer.
         const CrtRandom expected = Advanced(tested.random, BaseStepRandoms - 1 + OwnRecordCloseRandoms);
         ASSERT_TRUE(tested.Step(Left + 15 + 45, 67).HasValue());
-        EXPECT_EQ(runtime.petTab, 1);
+        EXPECT_EQ(runtime.petWindow.tab, 1);
         EXPECT_FALSE(runtime.mouse.pendingClick);
         EXPECT_EQ(runtime.ui.mouseOnUi, 1);
         EXPECT_EQ(tested.random.State(), expected.State()) << map;
 
         tested.Click();
         ASSERT_TRUE(tested.Step(Left + 15 + 49, 66).HasValue());
-        EXPECT_EQ(runtime.petTab, 1) << "la otra pestaña empieza en 67";
+        EXPECT_EQ(runtime.petWindow.tab, 1) << "la otra pestaña empieza en 67";
         tested.Click();
         ASSERT_TRUE(tested.Step(Left + 15 + 45 + 49, 63).HasValue());
-        EXPECT_EQ(runtime.petTab, 1);
+        EXPECT_EQ(runtime.petWindow.tab, 1);
         EXPECT_FALSE(runtime.mouse.pendingClick) << "la elegida se come el clic desde 63";
 
         tested.Click();

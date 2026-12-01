@@ -1,6 +1,7 @@
 #pragma once
 
 #include "Events/EventMapObject.h"
+#include "Kernel/BattleScores.h"
 
 #include <array>
 #include <cstddef>
@@ -31,5 +32,7 @@ struct EventsState
     // (0x5f5a3f, with the Magic Gladiator and Dark Lord table by the own record's class) and read by its step when one
     // is chosen (0x5e5a8b, Q-C1336).
     std::array<std::array<std::int32_t, 2>, 6> devilSquareLevels{};
+    std::int32_t storm = 0;
+    Kernel::BattleScores battleScores{};
 };
 } // namespace Client::Events

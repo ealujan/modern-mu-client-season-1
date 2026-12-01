@@ -12,7 +12,7 @@ struct GameUiContext;
 } // namespace Client::Ui
 
 // The /move window (CL8 milestone 6; 06 § HUD y ventanas, "La ventana /move"): mode 4 of 0x77f3b08 (Ui::MovePanel),
-// with the destinations of movereq.bmd (WorldRuntime::moves, the list at 0x723c68). *Static*.
+// with the destinations of movereq.bmd (Tables::TablesState::moves, the list at 0x723c68). *Static*.
 namespace Client::Hud
 {
 // 0x5ecdc0 → 0x449850 → 0x448580, in the UI step (0x636e24) with the window open and nobody holding the mouse. The

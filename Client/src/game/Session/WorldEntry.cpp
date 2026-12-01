@@ -2,6 +2,8 @@
 
 #include "Core/Expected.h"
 #include "Crt/CrtRandom.h"
+#include "Items/ItemsState.h"
+#include "Movement/GameMovementState.h"
 #include "Tables/PlayerModels.h"
 #include "Data/Terrain/TerrainGrid.h"
 #include "Maps/MapId.h"
@@ -225,8 +227,9 @@ void CreateTheArrival(const Kernel::WorldEntryResources& resources)
 void StartTheWait(const Kernel::WorldEntryResources& resources)
 {
     Kernel::WorldRuntime& runtime = resources.world.Runtime();
-    const Models::LogicalAccess access(runtime.warpDepth, resources.cloth.random, Models::SmallLogicalCloseRandoms);
-    runtime.warpCounter = EntryWait;
+    const Models::LogicalAccess access(runtime.movement.warpDepth, resources.cloth.random,
+                                       Models::SmallLogicalCloseRandoms);
+    runtime.movement.warpCounter = EntryWait;
 }
 
 // 0x4c4987: 0x657a90 cierra los paneles abiertos y el diálogo de los paneles; con todo cerrado, los 2 rand() de las
@@ -266,7 +269,7 @@ Core::Expected<void, std::string> StopTheHero(const Kernel::WorldEntryResources&
     runtime.byte6c8e4d = 0xff;
     runtime.selectedTargets.fill(-1);
     runtime.panels.repairMode = 0;
-    runtime.field78abb10 = 0;
+    runtime.items.field78abb10 = 0;
     hero.movement = 0;
     const auto stopped = Actors::SetActorStop(hero, StopContextOf(resources, player));
     if (!stopped.HasValue())

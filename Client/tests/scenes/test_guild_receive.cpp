@@ -1,3 +1,4 @@
+#include "Events/EventsState.h"
 #include "Network/Xor32Packet.h"
 #include "Models/IModelLibrary.h"
 #include "Guild/GuildReceive.h"
@@ -978,8 +979,8 @@ TEST_F(GuildReceiveTest, AWarStartsScoresAndEndsWithTwoActions)
         EXPECT_EQ(m_sent, (std::vector<std::vector<std::uint8_t>>{started, started}));
 
         ASSERT_TRUE(Apply(Guild::WarScore{.ours = 3, .theirs = 1}).HasValue());
-        EXPECT_EQ(Runtime().battleScores.ours, 3);
-        EXPECT_EQ(Runtime().battleScores.theirs, 1);
+        EXPECT_EQ(Runtime().events.battleScores.ours, 3);
+        EXPECT_EQ(Runtime().events.battleScores.theirs, 1);
 
         // The gesture's animation ended: the hero is standing again. 0x4d8958 sets the WORD 0x5767816 to 0, the F3 22's
         // time that the duel's AB also clears (0x4e4d60).

@@ -1,4 +1,6 @@
 #include "Session/WorldTransitions.h"
+#include "Events/EventsState.h"
+#include "Items/ItemsState.h"
 #include "Kernel/HelperTable.h"
 
 #include "Core/Expected.h"
@@ -118,8 +120,9 @@ Core::Expected<void, std::string> FinishTeleport(const Kernel::WorldEntryResourc
             std::chrono::duration_cast<std::chrono::milliseconds>(resources.clock->Now()).count());
     runtime.movement.warpPending = false;
     {
-        const Models::LogicalAccess wait(runtime.warpDepth, resources.cloth.random, Models::SmallLogicalCloseRandoms);
-        runtime.warpCounter = Kernel::WaitDrawThreshold;
+        const Models::LogicalAccess wait(runtime.movement.warpDepth, resources.cloth.random,
+                                         Models::SmallLogicalCloseRandoms);
+        runtime.movement.warpCounter = Kernel::WaitDrawThreshold;
     }
     runtime.mouse.updateTime = 0;
     runtime.mouse.updateTimeMax = 6;
@@ -130,9 +133,9 @@ Core::Expected<void, std::string> FinishTeleport(const Kernel::WorldEntryResourc
         return raven;
     CreateTransitionArrival(hero, resources);
     hero.alpha = 0.0f;
-    runtime.storm = 0;
+    runtime.events.storm = 0;
     runtime.panels.repairMode = 0;
-    runtime.field78abb10 = 0;
+    runtime.items.field78abb10 = 0;
     runtime.selectedTargets.fill(-1);
     runtime.byte6c8e4d = 0xff;
     return StopTransitionHero(hero, resources);

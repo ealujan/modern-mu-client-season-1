@@ -89,8 +89,8 @@ struct GameObjectPass
     std::uint8_t chaosCastleArea = 0xff;
     // 0x4294b0, the siege byte (0x7239ec): off until a packet turns it on (CL9.5).
     bool siegeActive = false;
-    // 0x5763538 (WorldRuntime::objectDrawCounter): with an original frame, 0x6046a0 sets it to 1 after 41 and adds 1
-    // before looking at an object (0x6046be..0x6046ce). Without it nothing is counted.
+    // 0x5763538 (WorldObjects::WorldObjectsState::drawCounter): with an original frame, 0x6046a0 sets it to 1 after 41
+    // and adds 1 before looking at an object (0x6046be..0x6046ce). Without it nothing is counted.
     std::int32_t* objectDrawCounter = nullptr;
     // Crywolf's globals (WorldRuntime::crywolf), which 0x430510 and 0x4306a0 read and write on the 34.
     CrywolfGlobals* crywolf = nullptr;

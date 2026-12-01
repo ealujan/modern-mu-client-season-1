@@ -4,6 +4,7 @@
 #include "Input/InputState.h"
 #include "Models/Cloth.h"
 #include "Models/LogicalAccess.h"
+#include "Movement/GameMovementState.h"
 #include "Render/SpriteBatch.h"
 #include "Render/TextureSlot.h"
 #include "Render/UiImage.h"
@@ -70,9 +71,9 @@ Core::Expected<void, std::string> WorldLoadingScene::Enter()
     }
     {
         // 0x635723..0x635963: opens the counter, writes 0x98967f and closes it (0x412890).
-        const Models::LogicalAccess access(runtime.warpDepth, m_context.cloth->random,
+        const Models::LogicalAccess access(runtime.movement.warpDepth, m_context.cloth->random,
                                            Models::SmallLogicalCloseRandoms);
-        runtime.warpCounter = Kernel::WorldLoadingWait;
+        runtime.movement.warpCounter = Kernel::WorldLoadingWait;
     }
     // 0x635980, before the textures.
     runtime.loadingOnceFlag = 1;

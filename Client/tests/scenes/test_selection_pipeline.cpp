@@ -1,4 +1,5 @@
 #include "FrontEnd/SelectionState.h"
+#include "Movement/GameMovementState.h"
 #include "Session/SessionEventApplier.h"
 
 #include "Session/ServerSession.h"
@@ -574,7 +575,7 @@ TEST_F(SelectionPipelineTest, TheLiveMapIsFiftyFourOnTheSelectionAndStaysForTheW
     EXPECT_EQ(m_world.Actors()[0].revision, 1u);
     EXPECT_EQ(m_world.Actors()[0].position, constructed);
     EXPECT_TRUE(m_world.Runtime().drawingEnabled);
-    EXPECT_EQ(m_world.Runtime().warpCounter, Client::Kernel::WorldLoadingWait);
+    EXPECT_EQ(m_world.Runtime().movement.warpCounter, Client::Kernel::WorldLoadingWait);
     EXPECT_EQ(m_world.Runtime().loadingOnceFlag, 1);
     EXPECT_EQ(m_world.OwnCharacter().level, m_online.session.ChosenCharacter()->level);
 }

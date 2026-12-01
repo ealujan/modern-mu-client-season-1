@@ -1,4 +1,5 @@
 #include "Hud/GameMoveWindow.h"
+#include "Tables/TablesState.h"
 
 #include "Core/Expected.h"
 #include "Core/PixelSize.h"
@@ -123,8 +124,8 @@ protected:
         Client::Kernel::WorldRuntime& runtime = m_world->Runtime();
         runtime.panels.overlayMode = Client::Ui::MoveOverlayMode;
         // Three destinations: the first passes; the second asks for more level; the third, more zen.
-        runtime.moves = {Destination(1, "Campo", 10, 100), Destination(2, "Bosque", 50, 100),
-                         Destination(3, "Lago", 10, 1000)};
+        runtime.tables.moves = {Destination(1, "Campo", 10, 100), Destination(2, "Bosque", 50, 100),
+                                Destination(3, "Lago", 10, 1000)};
         Client::Kernel::OwnCharacterRecord& own = m_world->OwnCharacter();
         own.level = 20;
         own.zen = 500;
@@ -347,7 +348,7 @@ TEST_F(GameMoveWindowTest, TheWindowDrawsItsDestinations)
 // signed (_itoa).
 TEST_F(GameMoveWindowTest, TheHighlightNeedsAnAllowedRowAndAFreeMouse)
 {
-    m_world->Runtime().moves[1].zen = 0x80000000u;
+    m_world->Runtime().tables.moves[1].zen = 0x80000000u;
     ASSERT_TRUE(Draw(50, 60).HasValue());
     EXPECT_EQ(ColorQuadsOf(m_sprites).size(), 2U);
     EXPECT_EQ(m_text.texts[9].text, "-2147483648");
@@ -361,7 +362,7 @@ TEST_F(GameMoveWindowTest, TheHighlightNeedsAnAllowedRowAndAFreeMouse)
 // With no destinations, the background 60 high and the 1002 at 60 − 14 − 5; without Text.bmd, it stops.
 TEST_F(GameMoveWindowTest, AnEmptyListDrawsTheFrameAndTheClose)
 {
-    m_world->Runtime().moves.clear();
+    m_world->Runtime().tables.moves.clear();
     ASSERT_TRUE(Draw(0, 0).HasValue());
     ASSERT_EQ(m_text.texts.size(), 5U);
     EXPECT_EQ(m_text.texts[4].text, "Salir");

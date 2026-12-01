@@ -1,3 +1,4 @@
+#include "Movement/GameMovementState.h"
 #include "Scenes/GameScene.h"
 #include "Tables/GameData.h"
 #include "Assets/GameModels.h"
@@ -255,10 +256,10 @@ TEST_P(CompleteWorldEntryTest, ARealWorldEntryRunsLogicBetweenCompleteFrames)
     auto& arrival = world.Map().effects.Effects()[0];
     ASSERT_TRUE(arrival.alive);
     const auto life = arrival.life;
-    world.Runtime().warpCounter = 100;
+    world.Runtime().movement.warpCounter = 100;
     scene.Step(input);
     ASSERT_FALSE(scene.Failure().has_value()) << *scene.Failure();
-    EXPECT_EQ(world.Runtime().warpCounter, 99);
+    EXPECT_EQ(world.Runtime().movement.warpCounter, 99);
     EXPECT_EQ(arrival.life, life - 1);
     EXPECT_EQ(cloth.logicSteps, 5);
     scene.PrepareFrame();
@@ -274,7 +275,7 @@ TEST_P(CompleteWorldEntryTest, ARealWorldEntryRunsLogicBetweenCompleteFrames)
             ASSERT_TRUE(changed.HasValue()) << changed.Error();
             EXPECT_EQ(world.Runtime().hero, hero);
             EXPECT_EQ(world.Runtime().map, destination);
-            EXPECT_EQ(world.Runtime().warpCounter, 30);
+            EXPECT_EQ(world.Runtime().movement.warpCounter, 30);
             clock.Advance(std::chrono::milliseconds(47));
             scene.Step(input);
             ASSERT_FALSE(scene.Failure().has_value()) << *scene.Failure();

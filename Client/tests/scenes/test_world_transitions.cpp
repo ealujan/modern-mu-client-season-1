@@ -1,3 +1,4 @@
+#include "Events/EventsState.h"
 #include "Session/WorldTransitions.h"
 
 #include "Session/SessionState.h"
@@ -179,8 +180,8 @@ TEST(WorldTransitionsTest, SameMapGateClearsOthersAndItemsButPreservesTheHeroAnd
     tested.world.Actors()[400].alive = true;
     tested.world.Actors()[400].key = 44;
     tested.world.DrawTail().floorItems[3].alive = true;
-    tested.world.Runtime().warpCounter = 9999999;
-    tested.world.Runtime().storm = 3;
+    tested.world.Runtime().movement.warpCounter = 9999999;
+    tested.world.Runtime().events.storm = 3;
     tested.world.Runtime().selectedTargets.fill(42);
     tested.camera.level = 9;
     tested.Hero().alpha = 1.0f;
@@ -188,7 +189,7 @@ TEST(WorldTransitionsTest, SameMapGateClearsOthersAndItemsButPreservesTheHeroAnd
     {
         EXPECT_FALSE(tested.world.Actors()[8].alive);
         EXPECT_EQ(tested.Hero().cellX, 30);
-        EXPECT_EQ(tested.world.Runtime().warpCounter, 9999999);
+        EXPECT_EQ(tested.world.Runtime().movement.warpCounter, 9999999);
         EXPECT_EQ(tested.Hero().alpha, 1.0f);
     };
     const auto result = Client::Scenes::ApplyTeleport(Client::Protocol::Movement::Teleport{23, 0, 30, 31, 0},
@@ -203,10 +204,10 @@ TEST(WorldTransitionsTest, SameMapGateClearsOthersAndItemsButPreservesTheHeroAnd
     EXPECT_EQ(tested.Hero().position.x, 3050.0f);
     EXPECT_EQ(tested.Hero().angles.z, -45.0f);
     EXPECT_EQ(tested.Hero().alpha, 0.0f);
-    EXPECT_EQ(tested.world.Runtime().warpCounter, 30);
+    EXPECT_EQ(tested.world.Runtime().movement.warpCounter, 30);
     EXPECT_EQ(tested.camera.level, 9);
     EXPECT_EQ(tested.world.Runtime().mouse.updateTimeMax, 6);
-    EXPECT_EQ(tested.world.Runtime().storm, 0);
+    EXPECT_EQ(tested.world.Runtime().events.storm, 0);
     EXPECT_EQ(tested.world.Runtime().selectedTargets[0], -1);
 }
 // 0x4c830c..0x4c831c: the 1C with a gate (pkt[3]) triggers 0x65dc30 after 0x4f2250, with the map of 0x6c9dd0;
@@ -316,7 +317,7 @@ TEST(WorldTransitionsTest, AnotherMapFailureRetainsThePrefixBeforeConfirmation)
     Publisher publisher;
     tested.world.Actors()[8].alive = true;
     tested.world.Actors()[8].key = 44;
-    tested.world.Runtime().warpCounter = 9999999;
+    tested.world.Runtime().movement.warpCounter = 9999999;
     const auto result = Client::Scenes::ApplyTeleport(Client::Protocol::Movement::Teleport{23, 3, 30, 31, 2},
                                                       Transition::PlayerKey, tested.Resources(), publisher);
     ASSERT_FALSE(result.HasValue());
@@ -324,7 +325,7 @@ TEST(WorldTransitionsTest, AnotherMapFailureRetainsThePrefixBeforeConfirmation)
     EXPECT_EQ(tested.world.Runtime().map, 3);
     EXPECT_FALSE(tested.world.Actors()[8].alive);
     EXPECT_EQ(tested.Hero().position.x, 3050.0f);
-    EXPECT_EQ(tested.world.Runtime().warpCounter, 9999999);
+    EXPECT_EQ(tested.world.Runtime().movement.warpCounter, 9999999);
     EXPECT_EQ(publisher.confirmations, 0);
 }
 TEST(WorldTransitionsTest, RegenKeepsItsOwnFieldsAndSlotWithoutTouchingTheWarpCounter)
@@ -336,7 +337,7 @@ TEST(WorldTransitionsTest, RegenKeepsItsOwnFieldsAndSlotWithoutTouchingTheWarpCo
     hero.byte370 = 7;
     hero.pk = 8;
     hero.word1f2 = 0x1234;
-    tested.world.Runtime().warpCounter = 9999999;
+    tested.world.Runtime().movement.warpCounter = 9999999;
     tested.world.OwnCharacter().strength = 123;
     const auto result =
         Client::Scenes::ApplyRegen(Client::Protocol::Movement::Regen{30, 31, 0, 0, 70, 80, 90, 100, 110},
@@ -351,7 +352,7 @@ TEST(WorldTransitionsTest, RegenKeepsItsOwnFieldsAndSlotWithoutTouchingTheWarpCo
     EXPECT_EQ(hero.cellX, 30);
     EXPECT_EQ(hero.cellY, 31);
     EXPECT_EQ(hero.angles.z, -45.0f);
-    EXPECT_EQ(tested.world.Runtime().warpCounter, 9999999);
+    EXPECT_EQ(tested.world.Runtime().movement.warpCounter, 9999999);
     EXPECT_EQ(tested.world.Runtime().heroSlot, 7);
     EXPECT_EQ(tested.world.OwnCharacter().life, 70);
     EXPECT_EQ(tested.world.OwnCharacter().mana, 80);
@@ -385,7 +386,7 @@ TEST(WorldTransitionsTest, MagicTeleportRetainsTheCounterAndOtherActorsWithoutAc
 {
     Transition tested;
     Publisher publisher;
-    tested.world.Runtime().warpCounter = 42;
+    tested.world.Runtime().movement.warpCounter = 42;
     tested.world.Runtime().movement.gateRequestBlocked = 1;
     tested.world.OwnCharacter().attackSpeed = 100;
     tested.world.OwnCharacter().magicSpeed = 200;
@@ -397,7 +398,7 @@ TEST(WorldTransitionsTest, MagicTeleportRetainsTheCounterAndOtherActorsWithoutAc
     ASSERT_TRUE(result.HasValue()) << result.Error();
     EXPECT_EQ(publisher.confirmations, 0);
     EXPECT_EQ(tested.world.Runtime().map, 0);
-    EXPECT_EQ(tested.world.Runtime().warpCounter, 42);
+    EXPECT_EQ(tested.world.Runtime().movement.warpCounter, 42);
     EXPECT_EQ(tested.world.Runtime().movement.gateRequestBlocked, 0);
     EXPECT_TRUE(tested.world.Actors()[8].alive);
     EXPECT_TRUE(tested.world.DrawTail().floorItems[0].alive);
@@ -546,14 +547,14 @@ TEST(WorldTransitionsTest, TeleportTickCountWrapsAndRetainsLogicalAccessDepths)
     resources.clock = &clock;
     tested.Hero().cellXAccesses = 1;
     tested.Hero().cellYAccesses = 1;
-    tested.world.Runtime().warpDepth = 1;
+    tested.world.Runtime().movement.warpDepth = 1;
     const auto result = Client::Scenes::ApplyTeleport(Client::Protocol::Movement::Teleport{23, 0, 30, 31, 2},
                                                       Transition::PlayerKey, resources, publisher);
     ASSERT_TRUE(result.HasValue()) << result.Error();
     EXPECT_EQ(tested.world.Runtime().movement.lastTeleportMs, 123u);
     EXPECT_EQ(tested.Hero().cellXAccesses, 1);
     EXPECT_EQ(tested.Hero().cellYAccesses, 1);
-    EXPECT_EQ(tested.world.Runtime().warpDepth, 1);
+    EXPECT_EQ(tested.world.Runtime().movement.warpDepth, 1);
     EXPECT_EQ(tested.cloth.random.State(), Client::Tests::AfterDraws(1, 3).State());
 }
 TEST_F(WorldTransitionsMapsTest, RegenChangesMapsWithoutAcknowledgingOrResettingTheWait)
@@ -567,7 +568,7 @@ TEST_F(WorldTransitionsMapsTest, RegenChangesMapsWithoutAcknowledgingOrResetting
     online.socket.reads = {EntryPacket(serials)};
     static_cast<void>(online.session.Poll());
     ASSERT_EQ(online.session.State(), Client::Session::SessionState::InWorld);
-    tested.world.Runtime().warpCounter = 42;
+    tested.world.Runtime().movement.warpCounter = 42;
     online.socket.sent.clear();
     const auto slot = tested.world.Runtime().hero;
     auto& hero = tested.Hero();
@@ -594,7 +595,7 @@ TEST_F(WorldTransitionsMapsTest, RegenChangesMapsWithoutAcknowledgingOrResetting
         static_cast<void>(online.session.Poll());
         ASSERT_EQ(online.session.State(), Client::Session::SessionState::InWorld);
         EXPECT_EQ(tested.world.Runtime().hero, slot);
-        EXPECT_EQ(tested.world.Runtime().warpCounter, 42);
+        EXPECT_EQ(tested.world.Runtime().movement.warpCounter, 42);
         EXPECT_EQ(tested.world.Runtime().map, map);
         EXPECT_EQ(tested.Hero().guildStatus, 5);
         EXPECT_EQ(tested.Hero().word1f2, 0x1234);
@@ -608,14 +609,14 @@ TEST(WorldTransitionsTest, UnportedOpenWindowsKeepTheConfirmedWaitPrefixAndStopB
     Publisher publisher;
     // The event NPC (0x1000), which CL9.5 closes.
     tested.world.Runtime().panels.eventNpc = 1;
-    tested.world.Runtime().warpCounter = 9999999;
+    tested.world.Runtime().movement.warpCounter = 9999999;
     tested.Hero().alpha = 1.0f;
     const auto result = Client::Scenes::ApplyTeleport(Client::Protocol::Movement::Teleport{23, 0, 30, 31, 0},
                                                       Transition::PlayerKey, tested.Resources(), publisher);
     ASSERT_FALSE(result.HasValue());
     EXPECT_NE(result.Error().find("0x657ab0(0x1000)"), std::string::npos) << result.Error();
     EXPECT_EQ(publisher.confirmations, 1);
-    EXPECT_EQ(tested.world.Runtime().warpCounter, 30);
+    EXPECT_EQ(tested.world.Runtime().movement.warpCounter, 30);
     EXPECT_EQ(tested.Hero().alpha, 1.0f);
     EXPECT_FALSE(tested.world.Map().effects.Effects()[0].alive);
     // The prefix's 20 and the trade query (0x20, 0x657fc1), which 0x657ab0 makes before the one for 0x1000.
@@ -627,7 +628,7 @@ TEST_F(WorldTransitionsMapsTest, LeavingChaosCastleResetsTheCommandsAndContinues
     Publisher publisher;
     tested.dataRoot = m_dataRoot;
     tested.world.Runtime().map = 18;
-    tested.world.Runtime().warpCounter = 9999999;
+    tested.world.Runtime().movement.warpCounter = 9999999;
     auto& commands = tested.world.Runtime().panels.delegated;
     commands.commands = 1;
     commands.commandsWindow.target = 23;
@@ -643,7 +644,7 @@ TEST_F(WorldTransitionsMapsTest, LeavingChaosCastleResetsTheCommandsAndContinues
     EXPECT_EQ(commands.commandsWindow.states, (std::array<std::uint8_t, 12>{1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1}));
     EXPECT_EQ(tested.world.Runtime().map, 0);
     EXPECT_EQ(publisher.confirmations, 1);
-    EXPECT_EQ(tested.world.Runtime().warpCounter, 30);
+    EXPECT_EQ(tested.world.Runtime().movement.warpCounter, 30);
 }
 TEST_F(WorldTransitionsMapsTest, LeavingChaosCastleKeepsTheUiPrefixBeforeAnyEquipmentFailure)
 {
@@ -651,7 +652,7 @@ TEST_F(WorldTransitionsMapsTest, LeavingChaosCastleKeepsTheUiPrefixBeforeAnyEqui
     Publisher publisher;
     tested.dataRoot = m_dataRoot;
     tested.world.Runtime().map = 18;
-    tested.world.Runtime().warpCounter = 9999999;
+    tested.world.Runtime().movement.warpCounter = 9999999;
     auto resources = tested.Resources();
     resources.itemSetTables = nullptr;
     const auto result = Client::Scenes::ApplyTeleport(Client::Protocol::Movement::Teleport{23, 0, 133, 127, 0},
@@ -661,7 +662,7 @@ TEST_F(WorldTransitionsMapsTest, LeavingChaosCastleKeepsTheUiPrefixBeforeAnyEqui
     EXPECT_EQ(tested.world.Runtime().lastSoundId, Client::Audio::SoundId{0x9e});
     EXPECT_EQ(tested.world.Runtime().map, 0);
     EXPECT_EQ(publisher.confirmations, 0);
-    EXPECT_EQ(tested.world.Runtime().warpCounter, 9999999);
+    EXPECT_EQ(tested.world.Runtime().movement.warpCounter, 9999999);
 }
 class Letters final : public Client::Render::Text::ITextMeasure
 {
@@ -748,7 +749,7 @@ TEST_F(WorldTransitionsMapsTest, TheChaosCastlePrefixHidesTheOldWindowsWithoutNo
         Client::Sound::SoundRequests playbackRequests(&playback);
         runtime.sounds = &playbackRequests;
         runtime.map = pass.from;
-        runtime.warpCounter = 9999999;
+        runtime.movement.warpCounter = 9999999;
         const Letters letters;
         const auto box = Client::Ui::CreateTheOldWindow(
             runtime.oldWindows,

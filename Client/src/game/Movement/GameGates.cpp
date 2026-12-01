@@ -46,15 +46,15 @@ bool ContainsWithAccesses(const Tables::GateRecord& gate, Kernel::ActorState& he
 std::int32_t ReadWait(const GameGateContext& context)
 {
     Kernel::WorldRuntime& runtime = context.world.Runtime();
-    const Models::LogicalAccess access(runtime.warpDepth, context.random, Models::SmallLogicalCloseRandoms);
-    return runtime.warpCounter;
+    const Models::LogicalAccess access(runtime.movement.warpDepth, context.random, Models::SmallLogicalCloseRandoms);
+    return runtime.movement.warpCounter;
 }
 
 void WriteWait(std::int32_t value, const GameGateContext& context)
 {
     Kernel::WorldRuntime& runtime = context.world.Runtime();
-    const Models::LogicalAccess access(runtime.warpDepth, context.random, Models::SmallLogicalCloseRandoms);
-    runtime.warpCounter = value;
+    const Models::LogicalAccess access(runtime.movement.warpDepth, context.random, Models::SmallLogicalCloseRandoms);
+    runtime.movement.warpCounter = value;
 }
 
 Movement::GateDecision DecideGate(std::size_t index, const Tables::GateRecord& gate, const GameGateContext& context)
@@ -71,7 +71,7 @@ Movement::GateDecision DecideGate(std::size_t index, const Tables::GateRecord& g
                                          .wings = static_cast<std::int16_t>(own.equipment[WingsSlot].id),
                                          .alternateMount = context.alternateMount,
                                          .alternateMountActive = runtime.cursorItemCount > 0,
-                                         .warpCounter = runtime.warpCounter,
+                                         .warpCounter = runtime.movement.warpCounter,
                                          .elapsedMs = context.ticksMs - runtime.movement.lastTeleportMs,
                                          .heroGateBlocked = hero.byte399 != 0,
                                          .requestBlocked = runtime.movement.gateRequestBlocked != 0,

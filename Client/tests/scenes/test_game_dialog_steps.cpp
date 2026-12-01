@@ -2,6 +2,7 @@
 #include "Kernel/MouseState.h"
 #include "Protocol/FrontEnd/CharacterName.h"
 #include "Hud/Dialogs/GameDialogSteps.h"
+#include "Tables/TablesState.h"
 
 #include "Audio/Playback.h"
 #include "Core/Expected.h"
@@ -1193,11 +1194,11 @@ TEST(GameDialogStepsTest, TheAnswersLeadToTheirNextDialog)
 {
     const auto tested = std::make_unique<SteppingDialogs>(Lorencia);
     auto& runtime = tested->world.Runtime();
-    runtime.dialogTable = AnswersTable();
+    runtime.tables.dialogs = AnswersTable();
     tested->texts = Client::Tests::MakeTextTable({{Client::Ui::NoAnswersText, "nada mas"}});
     runtime.dialogs.current = 0;
     ASSERT_TRUE(
-        Client::Ui::OpenTheAnswersDialog(runtime.dialogBox, runtime.dialogs, &runtime.dialogTable, &tested->texts, 3)
+        Client::Ui::OpenTheAnswersDialog(runtime.dialogBox, runtime.dialogs, &runtime.tables.dialogs, &tested->texts, 3)
             .HasValue());
     ASSERT_EQ(runtime.dialogs.current, Client::Ui::AnswersDialog);
     ASSERT_EQ(runtime.dialogBox.lineCount, 1);

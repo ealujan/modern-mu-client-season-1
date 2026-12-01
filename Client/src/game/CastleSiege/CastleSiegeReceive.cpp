@@ -437,11 +437,11 @@ void ApplySiegeFlags(const Castle::SiegeFlags& flags, Kernel::WorldRuntime& runt
 {
     if (flags.which == 1)
     {
-        runtime.castleTaxes.chaosBox = flags.value;
+        runtime.castleSiege.taxes.chaosBox = flags.value;
     }
     else if (flags.which == 2)
     {
-        runtime.castleTaxes.shop = flags.value;
+        runtime.castleSiege.taxes.shop = flags.value;
     }
 }
 

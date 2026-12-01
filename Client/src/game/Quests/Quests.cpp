@@ -10,6 +10,7 @@
 #include "Quests/QuestWindow.h"
 #include "Kernel/WorldRuntime.h"
 #include "Kernel/WorldState.h"
+#include "Tables/TablesState.h"
 #include "Ui/GameDialogs.h"
 #include "Kernel/ItemState.h"
 #include "Ui/PanelRegistry.h"
@@ -276,7 +277,7 @@ Core::Expected<std::size_t, std::string> EntryCountOf(const Tables::QuestRecord&
 Core::Expected<void, std::string> ShowTheDialog(const QuestContext& context, std::int32_t dialog)
 {
     Kernel::WorldRuntime& runtime = context.world.Runtime();
-    return Ui::ShowTheQuestDialog(runtime.dialogBox, runtime.dialogs, &runtime.dialogTable, context.texts, dialog);
+    return Ui::ShowTheQuestDialog(runtime.dialogBox, runtime.dialogs, &runtime.tables.dialogs, context.texts, dialog);
 }
 } // namespace
 
@@ -343,7 +344,7 @@ std::size_t ApplyTheQuestList(Kernel::WorldState& world, std::uint8_t count, std
     // 0x418e2e..0x418e47: the hero's class, unsigned.
     const std::uint8_t heroClass = HeroOf(world).characterClass;
     quest.refreshClass = 1;
-    runtime.byte6eeda8 = 0;
+    runtime.quest.byte6eeda8 = 0;
     quest.characterClass = static_cast<std::uint8_t>(heroClass & 7u);
     quest.evolution = static_cast<std::uint8_t>(heroClass >> 3);
     // 0x418e4b..0x418e75: the 50 at 0 and the packet's `count` on top, which from the 51st overwrite the fields that

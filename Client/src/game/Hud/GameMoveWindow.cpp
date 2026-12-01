@@ -13,6 +13,7 @@
 #include "Render/Text/TextStyle.h"
 #include "Kernel/ActorState.h"
 #include "Chat/GameChat.h"
+#include "Tables/TablesState.h"
 #include "Ui/GameHudContext.h"
 #include "Ui/GameUiContext.h"
 #include "Ui/HudText.h"
@@ -166,7 +167,7 @@ Core::Expected<void, std::string> StepTheMoveWindow(const Ui::GameUiContext& con
     const MoveColumns columns = ColumnsOf(context.screen.width);
     const std::int32_t row = RowOf(context.screen);
     const std::int32_t rowHeight = row + 2;
-    const auto count = static_cast<std::int32_t>(runtime.moves.size());
+    const auto count = static_cast<std::int32_t>(runtime.tables.moves.size());
     const std::int32_t bottom = count * rowHeight + ExtraHeight;
     const std::int32_t x = context.mouseX;
     const std::int32_t y = context.mouseY;
@@ -174,7 +175,7 @@ Core::Expected<void, std::string> StepTheMoveWindow(const Ui::GameUiContext& con
     if (x >= 1 && x < columns.width + 1 && y >= 1 && y < bottom + 1)
         runtime.ui.mouseOnUi = 1;
     std::int32_t rowTop = rowHeight + FirstRowTop;
-    for (const Tables::MoveRequirement& move : runtime.moves)
+    for (const Tables::MoveRequirement& move : runtime.tables.moves)
     {
         const MoveCheck check = CheckTheMove(world, runtime.ownRecordDepth, context.random, move);
         // 0x44876c..0x4487a9.
@@ -230,7 +231,7 @@ Core::Expected<void, std::string> DrawTheMoveWindow(Ui::GameHudContext& context)
     const MoveColumns columns = ColumnsOf(screen.width);
     const std::int32_t row = RowOf(screen);
     const std::int32_t rowHeight = row + 2;
-    const auto count = static_cast<std::int32_t>(runtime.moves.size());
+    const auto count = static_cast<std::int32_t>(runtime.tables.moves.size());
     const std::int32_t height = count * rowHeight + ExtraHeight;
     const std::int32_t closeTop = height - rowHeight;
     const auto barWidth = static_cast<float>(columns.width - 5);
@@ -256,7 +257,7 @@ Core::Expected<void, std::string> DrawTheMoveWindow(Ui::GameHudContext& context)
     const std::int32_t mouseX = context.mouse.x;
     const std::int32_t mouseY = context.mouse.y;
     std::int32_t y = rowHeight + FirstRowText;
-    for (const Tables::MoveRequirement& move : runtime.moves)
+    for (const Tables::MoveRequirement& move : runtime.tables.moves)
     {
         const MoveCheck check = CheckTheMove(world, context.ownRecordDepth, context.random, move);
         // 0x44955b..0x4495ef: the highlight under the mouse, if it passes and nobody grabbed the mouse (0x5762eb4).

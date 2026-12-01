@@ -1,5 +1,6 @@
 #include "Network/Xor32Packet.h"
 #include "Events/EventChipWindow.h"
+#include "Tables/TablesState.h"
 
 #include "Core/Expected.h"
 #include "Core/PixelSize.h"
@@ -201,7 +202,7 @@ protected:
                                .worldClock = worldClock,
                                .mouse = mouse};
         // 0x7681eb8 (CL9 milestone 2): NPC 236 in record 7 of the table, with a made-up name.
-        Client::Monsters::NpcName& record = runtime.npcNames[7];
+        Client::Monsters::NpcName& record = runtime.tables.npcNames[7];
         record = {};
         if (withNames)
         {

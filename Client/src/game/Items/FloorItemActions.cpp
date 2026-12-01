@@ -2,6 +2,7 @@
 
 #include "Core/Expected.h"
 #include "Crt/CrtRandom.h"
+#include "Items/ItemsState.h"
 #include "Tables/ItemTable.h"
 #include "Models/RayPicking.h"
 #include "Items/FloorItemPackets.h"
@@ -56,7 +57,7 @@ constexpr std::uint8_t PickUpMovement = 1;
 // 0x5667d7..0x566b40 and 0x566e90..: the request and the C1 05 22, if there is no other one.
 Core::Expected<void, std::string> RequestThePickUp(const InventoryMoveContext& context)
 {
-    Kernel::FloorItemGlobals& floor = context.world.Runtime().floor;
+    FloorItemGlobals& floor = context.world.Runtime().items.floor;
     if (floor.pendingPickUp != -1)
         return {};
     floor.pendingPickUp = floor.chosen;
@@ -123,7 +124,7 @@ Core::Expected<void, std::string> PickUpTheFloorItem(const InventoryMoveContext&
 {
     Kernel::WorldState& world = context.world;
     Kernel::WorldRuntime& runtime = world.Runtime();
-    Kernel::FloorItemGlobals& floor = runtime.floor;
+    FloorItemGlobals& floor = runtime.items.floor;
     if (floor.fromSpace == 0)
     {
         // 0x56675e..0x5667ac: on the x87, with the target as a signed integer (FILD); with NaN it goes on.
@@ -186,11 +187,11 @@ Core::Expected<void, std::string> PickUpTheNearestFloorItem(const InventoryMoveC
             continue;
         // 0x5ac996..0x5ac9c2.
         world.Hero().movementType = PickUpMovement;
-        runtime.floor.chosen = static_cast<std::int32_t>(index);
-        runtime.floor.fromSpace = 1;
+        runtime.items.floor.chosen = static_cast<std::int32_t>(index);
+        runtime.items.floor.fromSpace = 1;
         // With the space bar 0x5650c0 does not read the walk target.
         auto picked = PickUpTheFloorItem(context, item.position, WalkTarget{}, terrain, fixedHeight);
-        runtime.floor.fromSpace = 0;
+        runtime.items.floor.fromSpace = 0;
         world.Hero().movementType = 0;
         return picked;
     }

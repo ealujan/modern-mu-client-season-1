@@ -50,6 +50,11 @@ namespace Client::Hud
 struct MapBanner;
 } // namespace Client::Hud
 
+namespace Client::Items
+{
+struct ItemsState;
+} // namespace Client::Items
+
 namespace Client::Movement
 {
 struct GameMovementState;
@@ -60,15 +65,30 @@ namespace Client::Npc
 struct NpcWindowState;
 } // namespace Client::Npc
 
+namespace Client::Pets
+{
+struct PetWindowState;
+} // namespace Client::Pets
+
 namespace Client::Quests
 {
 struct QuestState;
 } // namespace Client::Quests
 
+namespace Client::Skills
+{
+struct SkillsState;
+} // namespace Client::Skills
+
 namespace Client::Social
 {
 struct SocialState;
 } // namespace Client::Social
+
+namespace Client::Tables
+{
+struct TablesState;
+} // namespace Client::Tables
 
 namespace Client::Tooltips
 {
@@ -94,6 +114,11 @@ namespace Client::Weather
 {
 struct LeafWeather;
 } // namespace Client::Weather
+
+namespace Client::WorldObjects
+{
+struct WorldObjectsState;
+} // namespace Client::WorldObjects
 
 namespace Client::Session
 {
@@ -158,9 +183,13 @@ public:
     RuntimeModules& operator=(RuntimeModules&& other);
     ~RuntimeModules();
 
-private:
+protected:
     explicit RuntimeModules(std::unique_ptr<Session::RuntimeStates> states);
+    // WorldRuntime binds its own values to the same states.
+    [[nodiscard]] Session::RuntimeStates& States();
+    [[nodiscard]] const Session::RuntimeStates& States() const;
 
+private:
     std::unique_ptr<Session::RuntimeStates> m_states;
 
 public:
@@ -218,6 +247,15 @@ public:
     // 0x75fdc38: the 0F's target. 0x75fdc3c is the current count, which that packet does not change. 0x530490's
     // durable state for the future leaves binder; receiving a 0F does not create rain.
     Weather::LeafWeather& leafWeather;
+    // The inventory's globals outside the grids: the floor items', the dialogs' item, the move's target, the label's
+    // copy and the repair's flag.
+    Items::ItemsState& items;
+    // The tables main.cpp copies from GameData.
+    Tables::TablesState& tables;
+    Pets::PetWindowState& petWindow;
+    Skills::SkillsState& skills;
+    // The objects' model state, draw counter and Land of Trials' ambience time.
+    WorldObjects::WorldObjectsState& worldObjects;
 };
 
 // WorldMap is neither copied nor moved: one per world, like its globals.

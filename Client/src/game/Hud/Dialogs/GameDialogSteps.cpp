@@ -2,6 +2,7 @@
 
 #include "Core/Expected.h"
 #include "Crt/CrtRandom.h"
+#include "Items/ItemsState.h"
 #include "Protocol/FrontEnd/CharacterName.h"
 #include "Tables/DialogTable.h"
 #include "Protocol/Session/Logout.h"
@@ -18,6 +19,7 @@
 #include "Chat/GameMessages.h"
 #include "Kernel/GuildBattle.h"
 #include "Chat/GameChat.h"
+#include "Tables/TablesState.h"
 #include "Ui/GameUiContext.h"
 #include "Guild/GuildReceive.h"
 #include "Guild/GuildState.h"
@@ -571,7 +573,7 @@ Core::Expected<void, std::string> StepTheAnswers(const Ui::GameUiContext& contex
     if (offset < 0 || answer < 0)
         return {};
     // 0x62d9af..0x62d9ca: the count of 0x6d5e28's record in Dialog.bmd (+0x12c), with 1 as the minimum.
-    const Tables::DialogTable& table = runtime.dialogTable;
+    const Tables::DialogTable& table = runtime.tables.dialogs;
     if (box.dialogIndex < 0 || static_cast<std::size_t>(box.dialogIndex) >= table.size())
         return Core::Unexpected(std::format("0x62d9b8: el diálogo {} no está en Dialog.bmd", box.dialogIndex));
     const Tables::DialogRecord& dialog = table[static_cast<std::size_t>(box.dialogIndex)];
@@ -815,7 +817,7 @@ Core::Expected<void, std::string> AnswerTheChaosCastle(const Ui::GameUiContext& 
         CloseTheDialog(runtime);
         return {};
     }
-    const std::uint32_t item = runtime.dialogItem.scalar1Low;
+    const std::uint32_t item = runtime.items.dialogItem.scalar1Low;
     if (item == NoDialogItem)
         return {};
     const auto level = static_cast<std::uint8_t>((item >> ItemLevelShift) & ItemLevelMask);
@@ -842,7 +844,7 @@ Core::Expected<void, std::string> AnswerTheLuck(const Ui::GameUiContext& context
         return {};
     }
     runtime.ui.field78abb26 = static_cast<std::uint8_t>(entry);
-    return UseTheDialogItem(context, {.slot = runtime.dialogItemCell + Items::FirstInventoryGridSlot,
+    return UseTheDialogItem(context, {.slot = runtime.items.dialogItemCell + Items::FirstInventoryGridSlot,
                                       .where = entry == 0 ? "0x6293ea" : "0x628c11"});
 }
 
@@ -908,7 +910,7 @@ Core::Expected<void, std::string> StepTheWarning(const Ui::GameUiContext& contex
             runtime.dialogs.current = runtime.dialogs.pending;
             runtime.dialogs.pending = 0;
             if (auto opened = Ui::OpenTextDialog(runtime.dialogBox, runtime.dialogs, context.texts, LuckDialogLines,
-                                                 LuckDialogText, Ui::ItemNameWithLuckDialog, &runtime.dialogItem);
+                                                 LuckDialogText, Ui::ItemNameWithLuckDialog, &runtime.items.dialogItem);
                 !opened.HasValue())
                 return opened;
             PressTheButton(runtime);

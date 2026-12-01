@@ -3,7 +3,9 @@
 #include "Core/Expected.h"
 #include "Core/Log.h"
 #include "Crt/CrtRandom.h"
+#include "Items/ItemsState.h"
 #include "Kernel/JointRequest.h"
+#include "Pets/PetWindowState.h"
 #include "Protocol/Pets/PetInfo.h"
 #include "Models/LogicalAccess.h"
 #include "Kernel/ActorState.h"
@@ -81,7 +83,7 @@ bool WritesTheTable(const Protocol::Pets::PetInfoReply& reply, Kernel::WorldStat
 {
     if (windowOpen)
         return true;
-    if (world.Runtime().hoveredItemCopy.id == NoHoveredItem)
+    if (world.Runtime().items.hoveredCopy.id == NoHoveredItem)
         return false;
     if (reply.slot >= EquipmentSlots)
         return true;
@@ -181,7 +183,7 @@ Core::Expected<void, std::string> WithTheWindowClosed(const Protocol::Pets::PetI
     {
         Kernel::PetStats& entry = runtime.pets[reply.pet];
         entry.level = reply.level;
-        entry.durability = runtime.hoveredItemCopy.durability;
+        entry.durability = runtime.items.hoveredCopy.durability;
         entry.experience = reply.experience;
     }
     UpdatePetStats(reply.pet, world, random);
@@ -209,7 +211,7 @@ Core::Expected<void, std::string> WithTheWindowClosed(const Protocol::Pets::PetI
 
 void ResetThePets(Kernel::WorldRuntime& runtime)
 {
-    runtime.petTab = 0;
+    runtime.petWindow.tab = 0;
     runtime.panels.delegated.pet = 0;
     runtime.pets = {};
 }

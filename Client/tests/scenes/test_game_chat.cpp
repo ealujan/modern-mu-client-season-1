@@ -1,5 +1,6 @@
 #include "Network/Xor32Packet.h"
 #include "Chat/GameChat.h"
+#include "Tables/TablesState.h"
 
 #include "Input/Key.h"
 
@@ -1074,7 +1075,7 @@ TEST_F(GameChat, AnAddedEmoteSendsItsActionBeforeTheChat)
     Client::Models::Skeleton player = Client::Tests::PlayerActionsSkeleton();
     player.actions.resize(210);
     models.Set(Client::Tables::PlayerSkeletonModel, {}, player, {});
-    world.Runtime().addedEmotes = {
+    world.Runtime().tables.addedEmotes = {
         {.action = 205, .elfAction = 205, .keysPerStep = 0.32f, .repeats = true, .triggers = {"wave"}}};
     auto& hero = world.Hero();
     hero.animation.action = 1;
@@ -1094,7 +1095,7 @@ TEST_F(GameChat, AnAddedEmoteSendsItsActionBeforeTheChat)
 // The original's 95 come first: an added emote with one of their triggers is not reached.
 TEST_F(GameChat, TheOriginalEmotesComeBeforeTheAddedOnes)
 {
-    world.Runtime().addedEmotes = {
+    world.Runtime().tables.addedEmotes = {
         {.action = 205, .elfAction = 205, .keysPerStep = 0.32f, .repeats = true, .triggers = {"^^"}}};
     world.Hero().animation.action = 1;
     world.Hero().angles.z = 100.0f;

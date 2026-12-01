@@ -1,6 +1,7 @@
 #include "Guild/GuildDrawing.h"
 
 #include "Core/Expected.h"
+#include "Events/EventsState.h"
 #include "Math/X87.h"
 #include "Render/PackedColor.h"
 #include "Render/ScreenScale.h"
@@ -229,7 +230,7 @@ Core::Expected<void, std::string> DrawTheGuildWarScore(Ui::GameHudContext& conte
     Render::SpriteBatch& sprites = context.sprites;
     Kernel::WorldState& world = context.world;
     const GuildState& guild = world.Runtime().guild;
-    const Kernel::BattleScores& scores = world.Runtime().battleScores;
+    const Kernel::BattleScores& scores = world.Runtime().events.battleScores;
     const auto heroGuild = static_cast<std::int16_t>(world.Hero().word1f2);
     if (guild.warOn == 0 || heroGuild == Kernel::NoGuildIndex)
         return {};
@@ -266,7 +267,7 @@ Core::Expected<void, std::string> DrawTheSoccerScore(Ui::GameHudContext& context
     if (context.guildMarks == nullptr)
         return Core::Unexpected(std::string("0x5a7a81: la marca de Soccer sin la tabla de las marcas"));
     const GuildState& guild = context.world.Runtime().guild;
-    const Kernel::BattleScores& scores = context.world.Runtime().battleScores;
+    const Kernel::BattleScores& scores = context.world.Runtime().events.battleScores;
     context.sprites.SetBlend(BlendMode::Alpha);
     const auto x = static_cast<float>(static_cast<double>(panels.WorldWidth()) * HalfOfTheWorld - ScoreLeft);
     const auto left = static_cast<std::int32_t>(x);

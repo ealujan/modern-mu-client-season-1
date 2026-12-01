@@ -1,3 +1,4 @@
+#include "Movement/GameMovementState.h"
 #include "Scenes/GameScene.h"
 #include "App/GameLoop.h"
 #include "Kernel/PacingMode.h"
@@ -31,6 +32,7 @@
 #include "Effects/ModelEffects.h"
 #include "Kernel/KalimaWater.h"
 #include "Session/ModuleStates.h"
+#include "WorldObjects/WorldObjectsState.h"
 #include "support/FakeClock.h"
 #include "support/FakeTextureStore.h"
 #include "support/GoldenDir.h"
@@ -369,7 +371,7 @@ TEST_F(GameSceneTailIntegrationTest, ReloadInvalidatesDurableNoriaMaterialsBefor
         ASSERT_TRUE(Client::Scenes::LoadMap(3, {m_dataRoot, frame.world, frame.states.terrain,
                                                 Client::Kernel::SceneId::Game, 0, frame.cloth.random})
                         .HasValue());
-        auto& state = frame.world.Runtime().objectModelState;
+        auto& state = frame.world.Runtime().worldObjects.modelState;
         for (const std::int16_t type : std::array<std::int16_t, 2>{0x2a, 0x2b})
         {
             Client::Kernel::WorldObject object;
@@ -396,7 +398,7 @@ TEST_F(GameSceneTailIntegrationTest, HeldGameLoopFramePublishesThePulseBeforeThe
     Render();
     const auto frames = frame.target.frames.size();
     ASSERT_GT(frames, 0u);
-    frame.world.Runtime().warpCounter = 31;
+    frame.world.Runtime().movement.warpCounter = 31;
     auto manager = MakeManager(Client::Kernel::SceneId::Game);
     frame.clock.Advance(std::chrono::milliseconds{1000});
     Client::Input::InputState input;
@@ -414,7 +416,7 @@ TEST_F(GameSceneTailIntegrationTest, ADisabledWorldPublishesWithoutReadingTheWar
     Render();
     const auto frames = frame.target.frames.size();
     frame.world.Runtime().drawingEnabled = false;
-    frame.world.Runtime().warpCounter = 123;
+    frame.world.Runtime().movement.warpCounter = 123;
     auto manager = MakeManager(Client::Kernel::SceneId::Game);
     frame.clock.Advance(std::chrono::milliseconds{1000});
     const auto random = frame.cloth.random.State();
@@ -424,7 +426,7 @@ TEST_F(GameSceneTailIntegrationTest, ADisabledWorldPublishesWithoutReadingTheWar
     EXPECT_TRUE(manager->HoldsTheLastFrame());
     EXPECT_EQ(frame.target.frames.size(), frames);
     EXPECT_EQ(frame.cloth.random.State(), random);
-    EXPECT_EQ(frame.world.Runtime().warpCounter, 123);
+    EXPECT_EQ(frame.world.Runtime().movement.warpCounter, 123);
     EXPECT_EQ(std::bit_cast<std::uint32_t>(frame.world.Runtime().itemRender.glowPulse), 0x3ef913dcu);
 }
 
@@ -489,7 +491,7 @@ TEST_F(GameSceneTailIntegrationTest, FreshProjectedMovingLightSurvivesTheSecondK
 TEST_F(GameSceneTailIntegrationTest, TheGlobalPrefixKeepsTheDurablePulseDuringAHeldIntermediateFrame)
 {
     auto& frame = *m_frame;
-    frame.world.Runtime().warpCounter = 31;
+    frame.world.Runtime().movement.warpCounter = 31;
     auto manager = MakeManager(Client::Kernel::SceneId::Game);
     ASSERT_TRUE(manager->HoldsTheLastFrame());
     EXPECT_FLOAT_EQ(frame.world.Runtime().itemRender.glowPulse, 0.6f);

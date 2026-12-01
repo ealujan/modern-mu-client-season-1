@@ -1,3 +1,4 @@
+#include "CastleSiege/CastleSiegeState.h"
 #include "ChaosMix/ChaosBoxDrawing.h"
 
 #include "Core/Expected.h"
@@ -217,7 +218,7 @@ TEST_F(ChaosBoxDrawingTest, TheUpgradeShowsItsNameRateAndTaxedPrice)
         Mix().mixKind = 3;
         Mix().mixLuck = 1;
         Mix().chaosMixMode = 0;
-        Runtime().castleTaxes.chaosBox = 3;
+        Runtime().castleSiege.taxes.chaosBox = 3;
 
         const auto drawn = Draw();
         ASSERT_TRUE(drawn.HasValue()) << drawn.Error();

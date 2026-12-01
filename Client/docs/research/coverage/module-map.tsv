@@ -192,6 +192,7 @@ game/Tables/NpcNames.cpp	305	game/Tables	game/Tables	high	a MU text table; the g
 game/Tables/NpcNames.h	57	game/Tables	game/Tables	high	a MU text table; the generic reader stays in engine/Data (2026-11-21 review)
 game/Tables/SlideTable.cpp	66	game/Tables	game/Tables	high	a MU text table; the generic reader stays in engine/Data (2026-11-21 review)
 game/Tables/SlideTable.h	54	game/Tables	game/Tables	high	a MU text table; the generic reader stays in engine/Data (2026-11-21 review)
+game/Tables/TablesState.h	31	game/Tables	game/Tables	high	the tables the client copies from its data at start, held by the session (AR4.6)
 game/Tables/TextTable.cpp	44	game/Tables	game/Tables	high	a MU text table; the generic reader stays in engine/Data (2026-11-21 review)
 game/Tables/TextTable.h	74	game/Tables	game/Tables	high	a MU text table; the generic reader stays in engine/Data (2026-11-21 review)
 engine/Data/Textures/JpegErrors.cpp	16	engine/Data/Textures	engine/Data/Textures	high	engine or protocol layer, no game state
@@ -1058,6 +1059,7 @@ game/Kernel/OwnInventory.cpp	29	game/Kernel	game/Kernel	high	shared core every m
 game/Kernel/OwnInventory.h	32	game/Kernel	game/Kernel	high	shared core every module reads: actor, player, inventory, item (AR3.1)
 game/Player/OwnItemOptions.cpp	58	game/Player	game/Player	high	the own items' options the character's stats add (addr.), which only Player reads
 game/Player/OwnItemOptions.h	24	game/Player	game/Player	high	the own items' options the character's stats add (addr.), which only Player reads
+game/Items/ItemsState.h	42	game/Items	game/Items	high	the inventory's own globals outside its grids, held by the session: the floor items, the dialogs' item, the move's target, the label's copy (AR4.6)
 game/Items/OwnItemPlacement.cpp	608	game/Items	game/Items	high	inventory grids, cursor item, floor items, item names/prices, UI item 3D
 game/Items/OwnItemPlacement.h	108	game/Items	game/Items	high	inventory grids, cursor item, floor items, item names/prices, UI item 3D
 game/Player/OwnItemSets.cpp	669	game/Player	game/Player	high	own record [0x7681eb0], derived stats (addr.), set options, damages, F3 06/F3 10
@@ -1082,6 +1084,7 @@ game/Pets/PetOrders.cpp	83	game/Pets	game/Pets	high	Dark Lord raven/horse, helpe
 game/Pets/PetOrders.h	31	game/Pets	game/Pets	high	Dark Lord raven/horse, helper table (addr.), A7/A8/A9, pet window
 game/Pets/PetStats.cpp	294	game/Pets	game/Pets	medium	Dark Lord raven/horse, helper table (addr.), A7/A8/A9, pet window; include graph pulls to SessionApply (2 vs 1 own)
 game/Pets/PetStats.h	65	game/Pets	game/Pets	medium	Dark Lord raven/horse, helper table (addr.), A7/A8/A9, pet window; include graph pulls to SessionApply (2 vs 1 own)
+game/Pets/PetWindowState.h	13	game/Pets	game/Pets	high	the pet window's tab, held by the session (AR4.6)
 game/Pets/TransitionRaven.cpp	58	game/Pets	game/Pets	high	the raven a transition or the F3 10 creates again, out of the session (AR4.2)
 game/Pets/TransitionRaven.h	44	game/Pets	game/Pets	high	the raven a transition or the F3 10 creates again, out of the session (AR4.2)
 game/Tooltips/PetTooltip.cpp	361	game/Tooltips	game/Tooltips	high	item, skill and pet tooltips, above Items, Skills and Pets (2026-11-21 review)
@@ -1165,6 +1168,7 @@ game/Actors/SkillHits.cpp	131	game/Actors	game/Actors	high	the characters around
 game/Actors/SkillHits.h	50	game/Actors	game/Actors	high	the characters around a point that a skill hits and their C1 10, which effects, joints and blasts send (AR4.2)
 game/Skills/SkillReplies.cpp	1053	game/Skills	game/Skills	medium	skills, a module of their own; review in AR4.2 (2026-11-21 review)
 game/Skills/SkillReplies.h	82	game/Skills	game/Skills	medium	skills, a module of their own; review in AR4.2 (2026-11-21 review)
+game/Skills/SkillsState.h	13	game/Skills	game/Skills	high	the skills' own global, the threshold of the skill step, held by the session (AR4.6)
 game/Tooltips/SkillTooltip.cpp	643	game/Tooltips	game/Tooltips	high	item, skill and pet tooltips, above Items, Skills and Pets (2026-11-21 review)
 game/Tooltips/SkillTooltip.h	32	game/Tooltips	game/Tooltips	high	item, skill and pet tooltips, above Items, Skills and Pets (2026-11-21 review)
 game/Effects/SkinShells.cpp	126	game/Effects	game/Effects	medium	the shell model effect a joint drops; its World side is in Effects too (AR0.1 review)
@@ -1544,6 +1548,7 @@ game/WorldObjects/WorldObjectStepServices.cpp	366	game/WorldObjects	game/WorldOb
 game/WorldObjects/WorldObjectStepServices.h	55	game/WorldObjects	game/WorldObjects	medium	rule ^(Birds|Fish|IBird|IFish|Leaf|Leaves|ILe
 game/WorldObjects/WorldObjects.cpp	973	game/WorldObjects	game/WorldObjects	medium	rule ^(Birds|Fish|IBird|IFish|Leaf|Leaves|ILe
 game/WorldObjects/WorldObjects.h	178	game/WorldObjects	game/WorldObjects	medium	rule ^(Birds|Fish|IBird|IFish|Leaf|Leaves|ILe
+game/WorldObjects/WorldObjectsState.h	18	game/WorldObjects	game/WorldObjects	high	the objects' model state, draw counter and Land of Trials' ambience time, held by the session (AR4.6)
 game/Terrain/WorldTerrain.cpp	422	game/Terrain	game/Terrain	medium	the terrain, out of Kernel (2026-11-21 review)
 game/Terrain/WorldTerrain.h	143	game/Terrain	game/Terrain	medium	the terrain, out of Kernel (2026-11-21 review)
 app/main.cpp	974	app	app	high	composition root

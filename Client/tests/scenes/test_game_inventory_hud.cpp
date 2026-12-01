@@ -1,3 +1,4 @@
+#include "Items/ItemsState.h"
 #include "Models/IModelLibrary.h"
 #include "Hud/GameInventoryHud.h"
 
@@ -870,7 +871,7 @@ TEST_F(GameInventoryHudTest, TheDialogItemSpendsTheRandomsOfTheItemItShows)
     EXPECT_EQ(random.State(), sold.State());
 
     runtime.cursorItem.id = 0xffff;
-    runtime.dialogItem.id = 0x0c0e;
+    runtime.items.dialogItem.id = 0x0c0e;
     runtime.dialogs.current = 0x99;
     runtime.trade.warningKind = 0;
     const CrtRandom priced = Advanced(random, 2);

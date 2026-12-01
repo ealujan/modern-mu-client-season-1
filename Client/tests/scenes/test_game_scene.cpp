@@ -1,3 +1,4 @@
+#include "Events/EventsState.h"
 #include "Network/Xor32Packet.h"
 #include "Models/IModelLibrary.h"
 #include "Scenes/GameScene.h"
@@ -235,7 +236,7 @@ AdvanceEnvironmentPrefix(Client::Kernel::WorldState& world, Client::Session::Mod
         return stepped;
     Client::Fauna::FaunaStepContext faunaContext{fauna,
                                                  world.Runtime().map,
-                                                 world.Runtime().storm,
+                                                 world.Runtime().events.storm,
                                                  hero.position,
                                                  hero.animation.action,
                                                  hero.safeZone,
@@ -476,7 +477,7 @@ TEST(GameSceneTest, HoldsTheFrameUntilTheWorldArrives)
     Client::Core::Log log(sink, Client::Core::LogLevel::Debug);
     Harness tested(log);
     tested.Runtime().drawingEnabled = true;
-    tested.Runtime().warpCounter = WorldLoadingWait;
+    tested.Runtime().movement.warpCounter = WorldLoadingWait;
     ASSERT_TRUE(tested.scene.Enter().HasValue());
     EXPECT_TRUE(tested.scene.HoldsTheLastFrame()) << "antes del primer PrepareFrame retiene";
 
@@ -486,9 +487,9 @@ TEST(GameSceneTest, HoldsTheFrameUntilTheWorldArrives)
         tested.scene.PrepareFrame();
         EXPECT_TRUE(tested.scene.HoldsTheLastFrame());
     }
-    EXPECT_GT(tested.Runtime().warpCounter, WaitDrawThreshold);
+    EXPECT_GT(tested.Runtime().movement.warpCounter, WaitDrawThreshold);
 
-    tested.Runtime().warpCounter = WaitDrawThreshold;
+    tested.Runtime().movement.warpCounter = WaitDrawThreshold;
     tested.scene.PrepareFrame();
 
     EXPECT_FALSE(tested.scene.HoldsTheLastFrame());
@@ -509,12 +510,12 @@ TEST(GameSceneTest, AFrameThatReachesTheCharactersForgetsTheLastScan)
     EXPECT_TRUE(tested.Runtime().fullSetScan.has_value());
 
     tested.Runtime().drawingEnabled = true;
-    tested.Runtime().warpCounter = WaitDrawThreshold + 1;
+    tested.Runtime().movement.warpCounter = WaitDrawThreshold + 1;
     tested.scene.PrepareFrame();
     ASSERT_TRUE(tested.scene.HoldsTheLastFrame());
     EXPECT_TRUE(tested.Runtime().fullSetScan.has_value());
 
-    tested.Runtime().warpCounter = WaitDrawThreshold;
+    tested.Runtime().movement.warpCounter = WaitDrawThreshold;
     tested.scene.PrepareFrame();
     ASSERT_FALSE(tested.scene.HoldsTheLastFrame());
     EXPECT_FALSE(tested.Runtime().fullSetScan.has_value());
@@ -540,8 +541,8 @@ TEST(GameSceneTest, WarpGateReadsAndClosesOnceEvenWhenItRetainsTheFrame)
         Client::Core::Log log(sink, Client::Core::LogLevel::Debug);
         Harness tested(log);
         tested.Runtime().drawingEnabled = true;
-        tested.Runtime().warpCounter = probe.counter;
-        tested.Runtime().warpDepth = probe.depth;
+        tested.Runtime().movement.warpCounter = probe.counter;
+        tested.Runtime().movement.warpDepth = probe.depth;
         ASSERT_TRUE(tested.scene.Enter().HasValue());
 
         tested.scene.PrepareFrame();
@@ -550,8 +551,8 @@ TEST(GameSceneTest, WarpGateReadsAndClosesOnceEvenWhenItRetainsTheFrame)
 
         EXPECT_EQ(holds, probe.holds);
         EXPECT_EQ(again, probe.holds);
-        EXPECT_EQ(tested.Runtime().warpCounter, probe.counter);
-        EXPECT_EQ(tested.Runtime().warpDepth, probe.depth);
+        EXPECT_EQ(tested.Runtime().movement.warpCounter, probe.counter);
+        EXPECT_EQ(tested.Runtime().movement.warpDepth, probe.depth);
         EXPECT_EQ(tested.cloth.random.State(), RandomAfter(probe.draws).State());
     }
 }
@@ -578,14 +579,14 @@ TEST(GameSceneTest, AStepLowersTheCounterWithTwoAccesses)
         Harness tested(log);
         tested.Runtime().drawingEnabled = true;
         tested.Runtime().movement.inputBlocked = true;
-        tested.Runtime().warpCounter = probe.counter;
-        tested.Runtime().warpDepth = probe.depth;
+        tested.Runtime().movement.warpCounter = probe.counter;
+        tested.Runtime().movement.warpDepth = probe.depth;
         ASSERT_TRUE(tested.scene.Enter().HasValue());
 
         tested.scene.Step(tested.input);
 
-        EXPECT_EQ(tested.Runtime().warpCounter, probe.after);
-        EXPECT_EQ(tested.Runtime().warpDepth, probe.depth);
+        EXPECT_EQ(tested.Runtime().movement.warpCounter, probe.after);
+        EXPECT_EQ(tested.Runtime().movement.warpDepth, probe.depth);
         ASSERT_EQ(tested.scene.Failure(), std::nullopt);
         const int wind = ParticleWindDraws; // The caller goes on with particles during the wait too.
         EXPECT_EQ(tested.cloth.random.State(),
@@ -601,7 +602,7 @@ TEST(GameSceneTest, TheWorldWaitAgesItsRibbonOnce)
     Harness tested(log);
     tested.Runtime().drawingEnabled = true;
     tested.Runtime().movement.inputBlocked = true;
-    tested.Runtime().warpCounter = WorldLoadingWait;
+    tested.Runtime().movement.warpCounter = WorldLoadingWait;
     ASSERT_TRUE(tested.scene.Enter().HasValue());
     auto& ribbon = tested.world.DrawTail().ribbons[0];
     ribbon.alive = true;
@@ -684,7 +685,7 @@ TEST(GameSceneTest, TheHorseStepsBeforeMoveHeroAlsoInTheWait)
                                      .states = &states},
                         nullptr, &models);
         world.Runtime().drawingEnabled = true;
-        world.Runtime().warpCounter = WorldLoadingWait;
+        world.Runtime().movement.warpCounter = WorldLoadingWait;
         states.terrain.current.attributes = std::make_unique<Client::Data::Terrain::TerrainAttributes>();
         Client::Kernel::ActorState& rider = world.Actors()[RiderSlot];
         rider = Client::Tests::UnarmedPlayer(1);
@@ -705,13 +706,13 @@ TEST(GameSceneTest, TheHorseStepsBeforeMoveHeroAlsoInTheWait)
             EXPECT_TRUE(world.Helpers()[0].alive);
             EXPECT_TRUE(world.Particles().All()[0].alive);
             EXPECT_EQ(world.Particles().All()[0].type, Client::Particles::BreathParticle);
-            EXPECT_EQ(world.Runtime().warpCounter, WorldLoadingWait - 1);
+            EXPECT_EQ(world.Runtime().movement.warpCounter, WorldLoadingWait - 1);
         }
         else
         {
             EXPECT_EQ(scene.Failure(), std::nullopt);
             EXPECT_FALSE(world.Helpers()[0].alive);
-            EXPECT_EQ(world.Runtime().warpCounter, WorldLoadingWait - 1);
+            EXPECT_EQ(world.Runtime().movement.warpCounter, WorldLoadingWait - 1);
             EXPECT_EQ(cloth.random.State(),
                       StateAfterAStep(Skipped + FirstStepDraws + InertFishCandidateRandoms + 8 + ParticleWindDraws));
         }
@@ -726,7 +727,7 @@ TEST(GameSceneTest, WithoutTheLoadedWorldNeitherTheStepNorTheDrawReadTheCounter)
     Client::Tests::RecordingSink sink;
     Client::Core::Log log(sink, Client::Core::LogLevel::Debug);
     Harness tested(log);
-    tested.Runtime().warpCounter = 30;
+    tested.Runtime().movement.warpCounter = 30;
     ASSERT_TRUE(tested.scene.Enter().HasValue());
 
     tested.scene.Step(tested.input);
@@ -734,7 +735,7 @@ TEST(GameSceneTest, WithoutTheLoadedWorldNeitherTheStepNorTheDrawReadTheCounter)
 
     EXPECT_TRUE(tested.scene.HoldsTheLastFrame());
     EXPECT_FALSE(tested.Runtime().drawingEnabled);
-    EXPECT_EQ(tested.Runtime().warpCounter, 30);
+    EXPECT_EQ(tested.Runtime().movement.warpCounter, 30);
     EXPECT_EQ(tested.cloth.random.State(), StateAfterAStep(FrameStartDraws + SlideStartDraws));
 }
 
@@ -766,13 +767,13 @@ TEST(GameSceneTest, TheWorldStateTurnsTheDrawingOn)
     ASSERT_EQ(online.session.State(), SessionState::InWorld);
     tested.Runtime().drawingEnabled = false;
     tested.Runtime().movement.inputBlocked = true;
-    tested.Runtime().warpCounter = 31;
+    tested.Runtime().movement.warpCounter = 31;
 
     tested.scene.Step(tested.input);
     tested.scene.PrepareFrame();
 
     EXPECT_TRUE(tested.Runtime().drawingEnabled);
-    EXPECT_EQ(tested.Runtime().warpCounter, 30);
+    EXPECT_EQ(tested.Runtime().movement.warpCounter, 30);
     EXPECT_FALSE(tested.scene.HoldsTheLastFrame());
     ASSERT_EQ(tested.scene.Failure(), std::nullopt);
 }
@@ -803,7 +804,7 @@ TEST(GameSceneTest, AStepWithTheWorldLeavesAFifthOfTheShake)
     EXPECT_EQ(cameraInput.shake, 3.0f) << "sin el mundo cargado, 0x636dbc sale antes";
 
     world.Runtime().drawingEnabled = true;
-    world.Runtime().warpCounter = WorldLoadingWait;
+    world.Runtime().movement.warpCounter = WorldLoadingWait;
     const auto decay = static_cast<double>(std::bit_cast<float>(0x3e4ccccdu));
     scene.Step(Client::Input::InputState{});
     const auto once = static_cast<float>(3.0 * decay);
@@ -819,7 +820,7 @@ TEST(GameSceneTest, AHeldFrameDrawsNothing)
     Client::Core::Log log(sink, Client::Core::LogLevel::Debug);
     Harness tested(log);
     tested.Runtime().drawingEnabled = true;
-    tested.Runtime().warpCounter = WaitDrawThreshold + 1;
+    tested.Runtime().movement.warpCounter = WaitDrawThreshold + 1;
     ASSERT_TRUE(tested.scene.Enter().HasValue());
     Client::Tests::RecordingFrameTarget target;
 
@@ -868,7 +869,7 @@ protected:
         world.Runtime().heroSlot = static_cast<std::int32_t>(HeroSlot);
         world.Runtime().hero = HeroSlot;
         world.Runtime().drawingEnabled = true;
-        world.Runtime().warpCounter = WaitDrawThreshold;
+        world.Runtime().movement.warpCounter = WaitDrawThreshold;
         camera = Client::Camera::GameCamera{};
         cameraInput = Client::Camera::GameCameraInput{};
         cloth.random = CrtRandom(Seed);
@@ -1450,7 +1451,7 @@ TEST_F(GameSceneDrawTest, TheStepAfterADrawStepsTheSeenObjects)
             EXPECT_EQ(objects[probe.flickers[k]].state.light, lights[k]) << probe.flickers[k];
         }
         EXPECT_TRUE(world.Actors()[HeroSlot].seen);
-        EXPECT_EQ(world.Runtime().warpCounter, WaitDrawThreshold - 1);
+        EXPECT_EQ(world.Runtime().movement.warpCounter, WaitDrawThreshold - 1);
         EXPECT_EQ(cloth.random.State(), reference.random.State());
         scene.Leave();
         EXPECT_FALSE(store.Find(Client::Render::TextureSlot{Client::Terrain::FirstTileSlot}).has_value());
@@ -1655,7 +1656,7 @@ TEST_F(GameSceneDrawTest, ChaosCastleDrawsRandomForEachShownCellAndNoGrass)
     world.Runtime().heroSlot = static_cast<std::int32_t>(HeroSlot);
     world.Runtime().hero = HeroSlot;
     world.Runtime().drawingEnabled = true;
-    world.Runtime().warpCounter = WaitDrawThreshold;
+    world.Runtime().movement.warpCounter = WaitDrawThreshold;
     GameScene scene = Scene();
     ASSERT_TRUE(scene.Enter().HasValue());
     Client::Tests::RecordingFrameTarget target;
@@ -1727,7 +1728,7 @@ TEST_F(GameSceneDrawTest, TheFirstStepAfterTheWaitReadsTheTrapezoidOfTheSelectio
             Advanced(reference.random, probe.draws + HeroActionPrefixRandoms + ParticleWindDraws +
                                            GateProbeRandoms(*data.gates, world.Runtime().map, heroBefore));
         Client::Models::StepTheClothWorld(reference);
-        EXPECT_EQ(world.Runtime().warpCounter, WaitDrawThreshold - 1);
+        EXPECT_EQ(world.Runtime().movement.warpCounter, WaitDrawThreshold - 1);
         EXPECT_EQ(Cell(221, 11), before & ~0x02);
         if (probe.map == 0)
         {
@@ -2042,7 +2043,7 @@ TEST_F(GameSceneDrawTest, AStepAfterACutDrawDoesNothing)
     scene.Step(Client::Input::InputState{});
 
     EXPECT_EQ(scene.Failure(), cut);
-    EXPECT_EQ(world.Runtime().warpCounter, WaitDrawThreshold);
+    EXPECT_EQ(world.Runtime().movement.warpCounter, WaitDrawThreshold);
     EXPECT_EQ(cloth.random.State(), random);
     scene.Leave();
 }

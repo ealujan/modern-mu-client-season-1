@@ -1,4 +1,5 @@
 #include "Quests/QuestWindow.h"
+#include "Tables/TablesState.h"
 
 #include "Core/Expected.h"
 #include "Tables/DialogTable.h"
@@ -111,7 +112,7 @@ Core::Expected<void, std::string> CloseTheQuestWindow(const Ui::GameUiContext& c
 Core::Expected<const Tables::DialogRecord*, std::string>
 DialogRecordOf(const Kernel::WorldRuntime& runtime, std::int32_t index, std::int32_t answer, std::string_view where)
 {
-    const Tables::DialogTable& table = runtime.dialogTable;
+    const Tables::DialogTable& table = runtime.tables.dialogs;
     if (index < 0 || static_cast<std::size_t>(index) >= table.size() ||
         static_cast<std::size_t>(answer) >= Tables::DialogAnswerCount)
     {
@@ -172,7 +173,7 @@ Core::Expected<void, std::string> StepTheQuestAnswers(const Ui::GameUiContext& c
         {
             failed = true;
             if (auto shown =
-                    Ui::ShowTheQuestDialog(box, runtime.dialogs, &runtime.dialogTable, context.texts, quest.dialog);
+                    Ui::ShowTheQuestDialog(box, runtime.dialogs, &runtime.tables.dialogs, context.texts, quest.dialog);
                 !shown.HasValue())
                 return shown;
             break;
@@ -204,7 +205,7 @@ Core::Expected<void, std::string> StepTheQuestAnswers(const Ui::GameUiContext& c
     const std::int32_t next = now.Value()->next[static_cast<std::size_t>(row)];
     if (next <= 0 || failed)
         return {};
-    return Ui::ShowTheQuestDialog(box, runtime.dialogs, &runtime.dialogTable, context.texts, next);
+    return Ui::ShowTheQuestDialog(box, runtime.dialogs, &runtime.tables.dialogs, context.texts, next);
 }
 
 // 0x41a9e0.

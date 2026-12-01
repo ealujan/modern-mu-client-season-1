@@ -1,5 +1,6 @@
 #include "Models/IModelLibrary.h"
 #include "Combat/CombatReplies.h"
+#include "Tables/TablesState.h"
 
 #include "Core/Expected.h"
 #include "Crt/CrtRandom.h"
@@ -1176,7 +1177,7 @@ TEST_F(CombatRepliesTest, TheSkillMonstersLookTheirSkillUpInTheTable)
 {
     Client::Tables::MonsterSkills crywolf;
     crywolf.skills = {6, 7, 8, 0xc8, -1};
-    Runtime().monsterSkills.records[0x154] = crywolf;
+    Runtime().tables.monsterSkills.records[0x154] = crywolf;
     Runtime().map = 0x22;
     struct Case
     {

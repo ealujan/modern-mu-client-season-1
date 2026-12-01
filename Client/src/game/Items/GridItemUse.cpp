@@ -1,6 +1,7 @@
 #include "Items/GridItemUse.h"
 
 #include "Core/Expected.h"
+#include "Items/ItemsState.h"
 #include "Kernel/CharacterClass.h"
 #include "Tables/ItemTable.h"
 #include "Models/LogicalAccess.h"
@@ -143,8 +144,8 @@ Core::Expected<void, std::string> UseTheFruit(const InventoryMoveContext& contex
         return Notice(context, FruitLevelText, "0x5c842f");
     // 0x5c806b..0x5c8099: the fruit of the top left cell in 0x78a59c8, with the cell at +9.
     const ItemState& fruit = world.Inventory().cells[static_cast<std::size_t>(cell)];
-    runtime.dialogItem = fruit;
-    runtime.dialogItemCell = static_cast<std::uint8_t>(cell & 0xff);
+    runtime.items.dialogItem = fruit;
+    runtime.items.dialogItemCell = static_cast<std::uint8_t>(cell & 0xff);
     bool unequipped = true;
     std::uint8_t heroClass = 0;
     {
@@ -164,7 +165,7 @@ Core::Expected<void, std::string> UseTheFruit(const InventoryMoveContext& contex
         return Notice(context, FruitClassText, "0x5c83be");
     // 0x5c83e7..0x5c83f3: dialog 0x96 names the item copied from 0x78a59c8.
     return Ui::OpenTextDialog(runtime.dialogBox, runtime.dialogs, context.services.texts, FruitDialogLines,
-                              FruitDialogText, Ui::ItemNameDialog, &runtime.dialogItem);
+                              FruitDialogText, Ui::ItemNameDialog, &runtime.items.dialogItem);
 }
 
 // 0x5c9e10: keeps the temporary mouse target until 0x5ca250 consumes it.
@@ -271,7 +272,7 @@ Core::Expected<void, std::string> UseTheEventTicket(const InventoryMoveContext& 
             return Core::Unexpected(std::string("0x5c6c20: el origen de la entrada está fuera de la grilla"));
         Kernel::WorldRuntime& runtime = context.world.Runtime();
         runtime.slot78a6758 = static_cast<std::int32_t>(cell) + FirstGridSlot;
-        runtime.dialogItem = grid.cells[cell];
+        runtime.items.dialogItem = grid.cells[cell];
     }
     return {};
 }

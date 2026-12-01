@@ -1,6 +1,7 @@
 #include "Models/IModelLibrary.h"
 #include "Actors/ActionReply.h"
 #include "Combat/ActorCombat.h"
+#include "Tables/TablesState.h"
 
 #include "Core/Expected.h"
 #include "Core/ILogSink.h"
@@ -675,7 +676,7 @@ TEST_F(ActionReplyTest, AnElfTakesTheElfActionOfAnAddedEmote)
         std::uint8_t action;
     };
     m_models.player.actions.resize(210);
-    m_world->Runtime().addedEmotes = {
+    m_world->Runtime().tables.addedEmotes = {
         {.action = 205, .elfAction = 207, .keysPerStep = 0.32f, .repeats = true, .triggers = {"wave"}}};
     const std::vector<Played> cases = {{0, 205}, {ElfClass, 207}};
     for (const auto& [characterClass, played] : cases)

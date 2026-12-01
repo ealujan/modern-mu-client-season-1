@@ -23,7 +23,7 @@ struct NpcWindowState
     std::int32_t buyLock = 0;
     // 0x78ababc: the repair-all cost. 0x5b1570 computes it in each shop step with 0x78abb09 and 0x5f4720 draws it.
     std::int32_t repairAllPrice = 0;
-    // 0x78aba30, the shop tax, is Kernel::CastleTaxes::shop (WorldRuntime::castleTaxes).
+    // 0x78aba30, the shop tax, is Kernel::CastleTaxes::shop (CastleSiege::CastleSiegeState::taxes).
     // 0x78aba07..0x78aba0a: the new password of mode 4, which the OK copies (a dword of what was typed, 0x5e7d8b) to
     // compare it in mode 5 (0x5e7e34). Nobody else reads or writes it.
     std::array<std::uint8_t, 4> newPassword{};

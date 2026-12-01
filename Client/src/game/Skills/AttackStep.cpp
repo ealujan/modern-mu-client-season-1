@@ -1,6 +1,7 @@
 #include "Skills/AttackStep.h"
 #include "CastleSiege/CastleSiegeAttack.h"
 #include "Effects/SiegeVertexEffects.h"
+#include "Skills/SkillsState.h"
 
 #include "Core/Expected.h"
 #include "Crt/CrtRandom.h"
@@ -83,7 +84,7 @@ Core::Expected<void, std::string> StepTheAttackFrames(Kernel::ActorState& actor,
     // 0x4f97cf..0x4f987a: +0x38e, opened and closed inline.
     const std::uint8_t skill = Skills::ReadTheSkill(actor, context.random);
     // 0x4f987d.
-    runtime.skillThreshold = AttackDone;
+    runtime.skills.threshold = AttackDone;
     // 0x4f9899: the skill cases (the table at 0x4fb10c), which return; the rest go on at 0x4fab5d.
     auto handled = Skills::StepTheFrameSkill(actor, skill, slot, context);
     if (!handled.HasValue())
@@ -389,7 +390,7 @@ Core::Expected<void, std::string> StepTheAttack(Kernel::ActorState& actor, std::
         ++actor.byte381;
     }
     // 0x4fdbda..0x4fdbeb: JL, signed.
-    if (static_cast<std::int32_t>(actor.byte381) < runtime.skillThreshold)
+    if (static_cast<std::int32_t>(actor.byte381) < runtime.skills.threshold)
         return {};
     // 0x4fdbf1..0x4fdc10.
     actor.byte381 = 0;

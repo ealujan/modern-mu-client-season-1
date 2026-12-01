@@ -85,7 +85,7 @@ TEST(GameGatesTest, RectangleTestsConsumeOnlyTheShortCircuitPrefix)
         Harness tested;
         tested.world->Actors()[0].cellX = test.x;
         tested.world->Actors()[0].cellY = test.y;
-        tested.world->Runtime().warpCounter = 1;
+        tested.world->Runtime().movement.warpCounter = 1;
         ASSERT_TRUE(CheckGameGates(tested.context).HasValue());
         EXPECT_TRUE(tested.sent.empty());
         EXPECT_EQ(tested.random.State(), AfterDraws(1, test.draws).State());
@@ -122,7 +122,7 @@ TEST(GameGatesTest, ARequestedGatePreservesSendCounterAndOwnRecordOrderAndKeepsS
     tested.context.requestGate = [&](std::uint8_t gate)
     {
         tested.sent.push_back(gate);
-        EXPECT_EQ(tested.world->Runtime().warpCounter, 0);
+        EXPECT_EQ(tested.world->Runtime().movement.warpCounter, 0);
         EXPECT_EQ(tested.world->Runtime().ownRecordDepth, 1);
         EXPECT_FALSE(tested.world->Runtime().movement.warpPending);
         EXPECT_EQ(tested.world->Runtime().selectedTargets[0], 9);
@@ -133,7 +133,7 @@ TEST(GameGatesTest, ARequestedGatePreservesSendCounterAndOwnRecordOrderAndKeepsS
     ASSERT_TRUE(result.HasValue()) << result.Error();
     EXPECT_EQ(tested.sent, (std::vector<std::uint8_t>{23}));
     EXPECT_EQ(result.Value().request, 23);
-    EXPECT_EQ(tested.world->Runtime().warpCounter, 9'999'999);
+    EXPECT_EQ(tested.world->Runtime().movement.warpCounter, 9'999'999);
     EXPECT_TRUE(tested.world->Runtime().movement.warpPending);
     EXPECT_EQ(tested.world->Runtime().movement.movementTarget, 0);
     EXPECT_EQ(tested.world->Runtime().selectedTargets, (std::array<std::int32_t, 5>{-1, -1, -1, -1, -1}));
@@ -150,7 +150,7 @@ TEST(GameGatesTest, ALevelFailureSetsFiftyAndKeepsScanningWithNoSecondOwnAccess)
     EXPECT_TRUE(tested.sent.empty());
     EXPECT_EQ(result.Value().warnings, (std::vector<GateWarning>{{350, std::uint16_t{10}}}));
     EXPECT_EQ(result.Value().waitSteps, 50);
-    EXPECT_EQ(tested.world->Runtime().warpCounter, 50);
+    EXPECT_EQ(tested.world->Runtime().movement.warpCounter, 50);
     EXPECT_EQ(tested.random.State(), AfterDraws(1, 3892).State());
 }
 
@@ -162,7 +162,7 @@ TEST(GameGatesTest, GateTwentyEightHasItsOwnSilentLevelAccessBeforeTheOrdinaryAc
     ASSERT_TRUE(failed.HasValue());
     EXPECT_TRUE(failed.Value().warnings.empty());
     EXPECT_TRUE(low.sent.empty());
-    EXPECT_EQ(low.world->Runtime().warpCounter, 0);
+    EXPECT_EQ(low.world->Runtime().movement.warpCounter, 0);
     EXPECT_EQ(low.random.State(), AfterDraws(1, 3868).State());
     Harness high({{28, Entry}});
     const auto accepted = CheckGameGates(high.context);
@@ -189,7 +189,7 @@ TEST(GameGatesTest, GateZeroSetsItsRequestBlockBeforeSending)
     {
         tested.sent.push_back(gate);
         EXPECT_EQ(tested.world->Runtime().movement.gateRequestBlocked, 1);
-        EXPECT_EQ(tested.world->Runtime().warpCounter, 0);
+        EXPECT_EQ(tested.world->Runtime().movement.warpCounter, 0);
     };
     ASSERT_TRUE(CheckGameGates(tested.context).HasValue());
     EXPECT_EQ(tested.sent, (std::vector<std::uint8_t>{0}));
@@ -219,14 +219,14 @@ TEST(GameGatesTest, EquipmentWarningsUseOwnItemTypesAndDoNotSetTheWait)
     ASSERT_TRUE(blocked.HasValue());
     EXPECT_EQ(blocked.Value().warnings, (std::vector<GateWarning>{{261, std::nullopt}}));
     EXPECT_TRUE(atlans.sent.empty());
-    EXPECT_EQ(atlans.world->Runtime().warpCounter, 0);
+    EXPECT_EQ(atlans.world->Runtime().movement.warpCounter, 0);
     EXPECT_EQ(atlans.random.State(), AfterDraws(1, 3868).State());
     Harness icarus({{62, Entry}});
     icarus.world->OwnCharacter().level = 9;
     const auto grounded = CheckGameGates(icarus.context);
     ASSERT_TRUE(grounded.HasValue());
     EXPECT_EQ(grounded.Value().warnings, (std::vector<GateWarning>{{263, std::nullopt}, {350, std::uint16_t{10}}}));
-    EXPECT_EQ(icarus.world->Runtime().warpCounter, 0);
+    EXPECT_EQ(icarus.world->Runtime().movement.warpCounter, 0);
 }
 
 TEST(GameGatesTest, TheLevelDiscountUsesThePublishedActorsClass)
@@ -244,7 +244,7 @@ TEST(GameGatesTest, ExistingAccessesSuppressAllLogicalClosures)
     Harness tested;
     tested.world->Actors()[0].cellXAccesses = 1;
     tested.world->Actors()[0].cellYAccesses = 1;
-    tested.world->Runtime().warpDepth = 1;
+    tested.world->Runtime().movement.warpDepth = 1;
     tested.world->Runtime().ownRecordDepth = 1;
     ASSERT_TRUE(CheckGameGates(tested.context).HasValue());
     EXPECT_EQ(tested.sent, (std::vector<std::uint8_t>{23}));
@@ -263,7 +263,7 @@ TEST(GameGatesTest, SiegeMacroBoundaryOccursAfterSendAndWaitBeforePendingAndTarg
     ASSERT_FALSE(result.HasValue());
     EXPECT_NE(result.Error().find("0x61c210"), std::string::npos);
     EXPECT_EQ(tested.sent, (std::vector<std::uint8_t>{23}));
-    EXPECT_EQ(tested.world->Runtime().warpCounter, 9'999'999);
+    EXPECT_EQ(tested.world->Runtime().movement.warpCounter, 9'999'999);
     EXPECT_FALSE(tested.world->Runtime().movement.warpPending);
     EXPECT_EQ(tested.world->Runtime().selectedTargets[0], 9);
     EXPECT_EQ(tested.world->Runtime().movement.movementTarget, 8);
@@ -296,7 +296,7 @@ TEST(GameGatesTest, SiegeDestinationsSaveOptionsAndMacrosBeforeCleaningTheTarget
         tested.context.saveOptionsAndMacros = [&]() -> Client::Core::Expected<void, std::string>
         {
             EXPECT_EQ(tested.sent, (std::vector<std::uint8_t>{23}));
-            EXPECT_EQ(runtime.warpCounter, 9'999'999);
+            EXPECT_EQ(runtime.movement.warpCounter, 9'999'999);
             EXPECT_EQ(runtime.ownRecordDepth, 1);
             EXPECT_FALSE(runtime.movement.warpPending);
             EXPECT_EQ(runtime.selectedTargets[0], 9);
@@ -346,7 +346,7 @@ TEST(GameGatesTest, AFailedMacroWritePreservesTheNativePrefixBeforeTheTargetClea
     ASSERT_FALSE(result.HasValue());
     EXPECT_EQ(result.Error(), "Macro.txt no abre");
     EXPECT_EQ(tested.sent, (std::vector<std::uint8_t>{23}));
-    EXPECT_EQ(runtime.warpCounter, 9'999'999);
+    EXPECT_EQ(runtime.movement.warpCounter, 9'999'999);
     EXPECT_FALSE(runtime.movement.warpPending);
     EXPECT_EQ(runtime.selectedTargets[0], 9);
     EXPECT_EQ(runtime.movement.movementTarget, 8);
@@ -386,7 +386,7 @@ TEST(GameGatesTest, ARequestWithoutTheSendServiceStopsBeforeTheWait)
     const auto result = CheckGameGates(tested.context);
     EXPECT_FALSE(result.HasValue());
     EXPECT_TRUE(tested.sent.empty());
-    EXPECT_EQ(tested.world->Runtime().warpCounter, 0);
+    EXPECT_EQ(tested.world->Runtime().movement.warpCounter, 0);
     EXPECT_FALSE(tested.world->Runtime().movement.warpPending);
 }
 
@@ -413,12 +413,12 @@ TEST_F(GoldenGameGates, GateTwentyThreeUsesTheRealLorenciaRectangleAndLevel)
         {
             EXPECT_TRUE(tested.sent.empty());
             EXPECT_EQ(result.Value().warnings, (std::vector<GateWarning>{{350, std::uint16_t{10}}}));
-            EXPECT_EQ(tested.world->Runtime().warpCounter, 50);
+            EXPECT_EQ(tested.world->Runtime().movement.warpCounter, 50);
         }
         else
         {
             EXPECT_EQ(tested.sent, (std::vector<std::uint8_t>{23}));
-            EXPECT_EQ(tested.world->Runtime().warpCounter, 9'999'999);
+            EXPECT_EQ(tested.world->Runtime().movement.warpCounter, 9'999'999);
             EXPECT_TRUE(tested.world->Runtime().movement.warpPending);
         }
     }
@@ -440,7 +440,7 @@ TEST_F(GoldenGameGates, TheRealGate102ReportsTheMacroBoundaryAfterSendingItsOwnI
     ASSERT_FALSE(result.HasValue());
     EXPECT_NE(result.Error().find("0x61c210"), std::string::npos);
     EXPECT_EQ(tested.sent, (std::vector<std::uint8_t>{102}));
-    EXPECT_EQ(tested.world->Runtime().warpCounter, 9'999'999);
+    EXPECT_EQ(tested.world->Runtime().movement.warpCounter, 9'999'999);
     EXPECT_FALSE(tested.world->Runtime().movement.warpPending);
 }
 

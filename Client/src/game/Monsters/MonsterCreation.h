@@ -58,8 +58,9 @@ inline constexpr std::size_t ActorTextReach = 0x218 - 0x1d9;
 //   WorldRuntime::namedBones (0x401000), Sound to WorldRuntime::lastSoundId (CL10).
 // - The siege-dependent writes use 0x4294b0. Joint618/2,3 use ActorState as owner in every native case; the other Joint
 //   families and Arrival still cut with their address. Action (0x4ea030) uses the loaded model's actions.
-// Then the tail (MonsterTailOf), which copies the type's name from WorldRuntime::npcNames (0x7681eb8) to +0x1d9 if
-// there is one (PutActorText, Q-C847). Returns the pool slot: with all 400 alive, 400, which the original writes too.
+// Then the tail (MonsterTailOf), which copies the type's name from Tables::TablesState::npcNames (0x7681eb8) to +0x1d9
+// if there is one (PutActorText, Q-C847). Returns the pool slot: with all 400 alive, 400, which the original writes
+// too.
 [[nodiscard]] GAME_API Core::Expected<std::size_t, std::string>
 CreateMonster(std::int32_t type, std::uint8_t x, std::uint8_t y, std::int32_t key,
               const Kernel::WorldEntryResources& resources);

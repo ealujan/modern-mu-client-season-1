@@ -1,3 +1,4 @@
+#include "Items/ItemsState.h"
 #include "Network/Xor32Packet.h"
 #include "PetTrainer/PetTrainer.h"
 
@@ -116,7 +117,7 @@ public:
         runtime.map = map;
         runtime.panels.delegated.trainer = mode;
         runtime.panels.delegated.field724584 = 7;
-        runtime.field78abb10 = 1;
+        runtime.items.field78abb10 = 1;
         runtime.pets[Client::Kernel::DarkHorsePetStats].level = 3;
         runtime.pets[Client::Kernel::RavenPetStats].level = 2;
         world->OwnCharacter().ClearEquipmentForEntry();
@@ -259,7 +260,7 @@ TEST(PetTrainerTest, TheHorseButtonSendsTheRepairOfThePetSlotAndClosesTheTrainer
         auto& runtime = trainer.Runtime();
         EXPECT_EQ(runtime.panels.delegated.trainer, 0);
         EXPECT_EQ(runtime.panels.delegated.field724584, 0);
-        EXPECT_EQ(runtime.field78abb10, 0);
+        EXPECT_EQ(runtime.items.field78abb10, 0);
         EXPECT_EQ(runtime.petTooltipQuery.key, 0x12345678u);
         EXPECT_EQ(runtime.petTooltipQuery.type, 0);
         EXPECT_EQ(runtime.petTooltipQuery.scalar, 0u);

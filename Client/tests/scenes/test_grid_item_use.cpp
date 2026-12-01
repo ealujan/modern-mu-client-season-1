@@ -1,5 +1,6 @@
 #include "Core/Expected.h"
 #include "Crt/CrtRandom.h"
+#include "Items/ItemsState.h"
 #include "Tables/ItemTable.h"
 #include "Tables/TextTable.h"
 #include "Network/Xor32Packet.h"
@@ -457,7 +458,7 @@ TEST_F(GridItemUseTest, TheFruitAsksTheLevelAndThenTheEmptyEquipment)
     EXPECT_EQ(random.State(), expected.State());
     EXPECT_EQ(Client::Ui::DialogRow(world.Runtime().dialogBox, 0), "desde el nivel diez");
     EXPECT_EQ(world.Runtime().dialogs.current, Client::Ui::MessageBoxDialog);
-    EXPECT_EQ(world.Runtime().dialogItem.id, 0);
+    EXPECT_EQ(world.Runtime().items.dialogItem.id, 0);
 
     world.Runtime().dialogs.current = 0;
     world.OwnCharacter().level = 10;
@@ -466,9 +467,9 @@ TEST_F(GridItemUseTest, TheFruitAsksTheLevelAndThenTheEmptyEquipment)
     ASSERT_TRUE(RightClick(6, 3).HasValue());
     EXPECT_EQ(random.State(), expected.State());
     EXPECT_EQ(Client::Ui::DialogRow(world.Runtime().dialogBox, 0), "sin equipo");
-    EXPECT_EQ(world.Runtime().dialogItem.id, Fruit);
-    EXPECT_EQ(world.Runtime().dialogItem.occupied, 1u);
-    EXPECT_EQ(world.Runtime().dialogItemCell, 3 * 8 + 6);
+    EXPECT_EQ(world.Runtime().items.dialogItem.id, Fruit);
+    EXPECT_EQ(world.Runtime().items.dialogItem.occupied, 1u);
+    EXPECT_EQ(world.Runtime().items.dialogItemCell, 3 * 8 + 6);
     EXPECT_EQ(world.Runtime().ownRecordDepth, 0);
     EXPECT_TRUE(sent.empty());
 }
@@ -663,7 +664,7 @@ TEST_F(JewelTest, TheBlessOnASwordSendsItsPlaceAndTheSwordsByteByByte)
     EXPECT_EQ(random.State(), expected.State());
     ASSERT_EQ(sent.size(), 1u);
     EXPECT_TRUE(SameBytes(SentBytes(0), Bytes({0xc1, 0x06, 0x26, JewelCell + 12, 1 * 8 + 2 + 12, Kind})));
-    EXPECT_EQ(world.Runtime().itemMoveTarget, 1 * 8 + 2 + 12);
+    EXPECT_EQ(world.Runtime().items.moveTarget, 1 * 8 + 2 + 12);
     EXPECT_EQ(world.Runtime().ui.field5767954, 10);
     EXPECT_EQ(world.Runtime().cursorItemCount, 1);
     EXPECT_FALSE(world.Runtime().lastSoundId.has_value());
@@ -733,7 +734,7 @@ TEST_F(JewelTest, TheWarehouseWarnsAndCreationOrAClosedInventoryDoNotEnter)
     ASSERT_TRUE(warned.HasValue()) << warned.Error();
     EXPECT_TRUE(warned.Value());
     EXPECT_EQ(messages, std::vector<std::size_t>{474});
-    EXPECT_EQ(world.Runtime().itemMoveTarget, 12);
+    EXPECT_EQ(world.Runtime().items.moveTarget, 12);
     EXPECT_TRUE(sent.empty());
 
     world.Runtime().panels.warehouse = 0;

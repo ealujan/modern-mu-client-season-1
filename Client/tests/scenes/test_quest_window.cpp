@@ -1,5 +1,6 @@
 #include "Quests/QuestWindow.h"
 #include "Kernel/MouseState.h"
+#include "Tables/TablesState.h"
 
 #include "Core/Expected.h"
 #include "Core/PixelSize.h"
@@ -271,10 +272,10 @@ protected:
         quest.records[2].npcType = 0xe5;
         PutText(quest.records[2].name, "La tercera");
         // Dialog.bmd: dialog 10 with three answers (check and accept → 11, close, accept → 12).
-        runtime.dialogTable.assign(Client::Tables::DialogCount, {});
+        runtime.tables.dialogs.assign(Client::Tables::DialogCount, {});
         for (const std::size_t index : {10U, 11U, 12U, 20U})
-            PutText(runtime.dialogTable[index].text, "Un texto inventado");
-        auto& dialog = runtime.dialogTable[10];
+            PutText(runtime.tables.dialogs[index].text, "Un texto inventado");
+        auto& dialog = runtime.tables.dialogs[10];
         dialog.answerCount = 3;
         PutText(dialog.answers[0], "Acepto");
         PutText(dialog.answers[1], "Me voy");
@@ -317,9 +318,9 @@ protected:
         Window() = Client::Quests::QuestDialogWindow;
         Quest().current = 0;
         Quest().currentState = state;
-        ASSERT_TRUE(
-            Client::Ui::ShowTheQuestDialog(Runtime().dialogBox, Runtime().dialogs, &Runtime().dialogTable, &m_texts, 10)
-                .HasValue());
+        ASSERT_TRUE(Client::Ui::ShowTheQuestDialog(Runtime().dialogBox, Runtime().dialogs, &Runtime().tables.dialogs,
+                                                   &m_texts, 10)
+                        .HasValue());
         Runtime().dialogs = {};
     }
 
@@ -849,10 +850,10 @@ TEST_P(QuestWindowTest, TheAnswerUnderTheMouseIsRed)
 TEST_P(QuestWindowTest, TheTitleIsTheNameOfTheNpc)
 {
     OpenTheDialog(Client::Quests::QuestAvailable);
-    Runtime().npcNames[7].type = NpcType;
-    PutText(Runtime().npcNames[7].name, "Guardia inventado");
-    Runtime().npcNames[9].type = 0xe5;
-    PutText(Runtime().npcNames[9].name, "Elfa inventada");
+    Runtime().tables.npcNames[7].type = NpcType;
+    PutText(Runtime().tables.npcNames[7].name, "Guardia inventado");
+    Runtime().tables.npcNames[9].type = 0xe5;
+    PutText(Runtime().tables.npcNames[9].name, "Elfa inventada");
     ASSERT_TRUE(Draw(0, 0).HasValue());
     const RecordedText* npc = FindText(m_text.texts, "Guardia inventado");
     ASSERT_NE(npc, nullptr);
@@ -865,7 +866,7 @@ TEST_P(QuestWindowTest, TheTitleIsTheNameOfTheNpc)
 
     m_text.texts.clear();
     Hero().characterClass = 4;
-    Runtime().byte6eeda8 = 1;
+    Runtime().quest.byte6eeda8 = 1;
     ASSERT_TRUE(Draw(0, 0).HasValue());
     EXPECT_NE(FindText(m_text.texts, "Elfa inventada"), nullptr);
     EXPECT_EQ(FindText(m_text.texts, "La primera"), nullptr);
@@ -886,7 +887,7 @@ TEST_P(QuestWindowTest, TheListDrawsItsTabsAndTheState)
     Quest().reached = 1;
     Quest().currentState = Client::Quests::QuestInProgress;
     ASSERT_TRUE(
-        Client::Ui::ShowTheQuestDialog(Runtime().dialogBox, Runtime().dialogs, &Runtime().dialogTable, &m_texts, 10)
+        Client::Ui::ShowTheQuestDialog(Runtime().dialogBox, Runtime().dialogs, &Runtime().tables.dialogs, &m_texts, 10)
             .HasValue());
     ASSERT_TRUE(Draw(Alone + 25, 395).HasValue());
     const auto quads = QuadsOf(m_sprites);

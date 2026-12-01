@@ -1,3 +1,4 @@
+#include "Movement/GameMovementState.h"
 #include "Scenes/GameScene.h"
 
 #include "Core/IClock.h"
@@ -177,7 +178,7 @@ protected:
         ASSERT_TRUE(Hero().alive);
         EXPECT_EQ(Hero().position.x, static_cast<float>(entry.x) * 100.0f + 50.0f);
         EXPECT_EQ(Hero().position.y, static_cast<float>(entry.y) * 100.0f + 50.0f);
-        EXPECT_EQ(m_world.Runtime().warpCounter, 30);
+        EXPECT_EQ(m_world.Runtime().movement.warpCounter, 30);
         ExpectSelectedPolygon();
         // The selection already left 0x7d3a101 at 1; F3 03 does not write it.
         m_world.Runtime().drawingEnabled = true;
@@ -285,7 +286,7 @@ TEST_P(GameSceneViewportTest, TheFirstGameDrawKeepsTheNativeViewportCameraRayAnd
     ASSERT_NO_FATAL_FAILURE(StartGame());
     ASSERT_NO_FATAL_FAILURE(RunSteps(steps));
     EXPECT_EQ(m_cloth.logicSteps, steps);
-    EXPECT_EQ(m_world.Runtime().warpCounter, 30 - steps);
+    EXPECT_EQ(m_world.Runtime().movement.warpCounter, 30 - steps);
     EXPECT_EQ(Hero().seen, steps > 0 && entry.selectedSeen);
     EXPECT_FLOAT_EQ(m_camera.farPlane, SelectionFar);
     ExpectSelectedPolygon();
@@ -439,13 +440,13 @@ TEST_P(GameSceneViewportTest, TheWaitRetainsThePresentedFrameUntilTheCounterReac
     static_cast<void>(viewport);
     static_cast<void>(entry);
     ASSERT_NO_FATAL_FAILURE(EnterWorld());
-    m_world.Runtime().warpCounter = 31 + steps;
+    m_world.Runtime().movement.warpCounter = 31 + steps;
     ASSERT_NO_FATAL_FAILURE(StartGame());
     // The image already presented belongs to the previous frame; the held game does not start another.
     static_cast<void>(m_target.BeginFrame(m_clock.Now()));
     m_target.Present();
     ASSERT_NO_FATAL_FAILURE(RunSteps(steps));
-    EXPECT_EQ(m_world.Runtime().warpCounter, 31);
+    EXPECT_EQ(m_world.Runtime().movement.warpCounter, 31);
     EXPECT_EQ(m_cloth.logicSteps, steps);
     EXPECT_TRUE(m_manager->HoldsTheLastFrame());
     const std::uint32_t random = m_cloth.random.State();
@@ -458,7 +459,7 @@ TEST_P(GameSceneViewportTest, TheWaitRetainsThePresentedFrameUntilTheCounterReac
     ExpectSelectedPolygon();
 
     ASSERT_NO_FATAL_FAILURE(RunSteps(1));
-    EXPECT_EQ(m_world.Runtime().warpCounter, 30);
+    EXPECT_EQ(m_world.Runtime().movement.warpCounter, 30);
     EXPECT_EQ(m_cloth.logicSteps, steps + 1);
     ASSERT_FALSE(m_manager->HoldsTheLastFrame());
     m_manager->Render(0.0f);

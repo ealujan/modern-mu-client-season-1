@@ -1,3 +1,4 @@
+#include "Events/EventsState.h"
 #include "Guild/GuildDrawing.h"
 
 #include "Core/Expected.h"
@@ -157,7 +158,7 @@ protected:
         Fill(guild.table[RivalGuild].guildName, "Teros");
         guild.table[RivalGuild].mark.fill(12);
         Fill(guild.rival, "Teros");
-        Runtime().battleScores = Client::Kernel::BattleScores{.ours = 3, .theirs = 12};
+        Runtime().events.battleScores = Client::Kernel::BattleScores{.ours = 3, .theirs = 12};
         Hero().word1f2 = 0xffff;
     }
 
@@ -427,8 +428,8 @@ TEST_P(GuildDrawingTest, SoccerDrawsTheReceivedTeamsWithoutTheHeroGuild)
     Fill(soccer.firstName, "Teros");
     Fill(soccer.secondName, "Ausente");
     Runtime().guild.tableCount = 0;
-    Runtime().battleScores.ours = 27;
-    Runtime().battleScores.theirs = 4;
+    Runtime().events.battleScores.ours = 27;
+    Runtime().events.battleScores.theirs = 4;
     Runtime().panels.inventory = 1;
     ASSERT_TRUE(Score().HasValue());
     const auto quads = QuadsOf(m_sprites);

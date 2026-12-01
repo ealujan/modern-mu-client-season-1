@@ -1,3 +1,4 @@
+#include "Events/EventsState.h"
 #include "Scenes/GameScene.h"
 #include "Actors/Drawing/CharacterDrawing.h"
 #include "Kernel/ObjectPass.h"
@@ -70,10 +71,21 @@ Core::Expected<void, std::string> GameScene::DrawTheBirds(Render::Frame::SceneCa
                                                           const Terrain::TerrainPolygon& polygon, int frames)
 {
     Kernel::WorldState& world = *m_context.world;
-    Fauna::FaunaDrawContext context{
-        world.Fauna(),     LoadedFaunaModels(),   MapTerrain(),     FrameLighting(),           polygon,
-        FrameCloth(),      FrameSpritesForDraw(), FramePoseCarry(), world.Runtime().map,       world.Runtime().storm,
-        canvas.frameClock, &FrameParticles(),     frames > 0,       CameraState().fixedHeight, true};
+    Fauna::FaunaDrawContext context{world.Fauna(),
+                                    LoadedFaunaModels(),
+                                    MapTerrain(),
+                                    FrameLighting(),
+                                    polygon,
+                                    FrameCloth(),
+                                    FrameSpritesForDraw(),
+                                    FramePoseCarry(),
+                                    world.Runtime().map,
+                                    world.Runtime().events.storm,
+                                    canvas.frameClock,
+                                    &FrameParticles(),
+                                    frames > 0,
+                                    CameraState().fixedHeight,
+                                    true};
     return Fauna::DrawGameBirds(canvas.models, context);
 }
 
@@ -149,7 +161,7 @@ Core::Expected<void, std::string> GameScene::DrawTheTail(Render::Frame::SceneCan
                                   FrameSpritesForDraw(),
                                   FramePoseCarry(),
                                   runtime.map,
-                                  runtime.storm,
+                                  runtime.events.storm,
                                   canvas.frameClock,
                                   &FrameParticles(),
                                   frames > 0,

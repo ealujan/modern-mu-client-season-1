@@ -1,3 +1,4 @@
+#include "Items/ItemsState.h"
 #include "Network/Xor32Packet.h"
 #include "Kernel/MouseState.h"
 #include "PersonalShop/PersonalShopWindow.h"
@@ -702,7 +703,7 @@ TEST_P(PersonalShopWindowTest, TheClickPicksUpFromBothGridsWithTheOwnShop)
     for (const std::size_t cell : {StaffCell, StaffCell + 8, StaffCell + 16})
         EXPECT_EQ(InventoryCells()[cell].id, EmptyOwnItemId);
     EXPECT_EQ(Runtime().ui.hoveredItem.place, Client::Ui::HoveredItem::Place::None);
-    EXPECT_EQ(Runtime().hoveredItemCopy.id, StaffType);
+    EXPECT_EQ(Runtime().items.hoveredCopy.id, StaffType);
     EXPECT_EQ(Runtime().lastSoundId, Client::Audio::SoundId{0});
     EXPECT_FALSE(Runtime().mouse.pendingClick);
     EXPECT_TRUE(sent.empty());
@@ -733,7 +734,7 @@ TEST_P(PersonalShopWindowTest, TheOtherShopAsksBeforeBuying)
     EXPECT_EQ(DrawnByTheStep(), QuietStepRandoms);
     EXPECT_EQ(Runtime().dialogs.current, 0x94);
     EXPECT_EQ(std::string_view(Runtime().dialogBox.rows.data()), "aviso compra");
-    EXPECT_EQ(Runtime().dialogItem.id, PotionType);
+    EXPECT_EQ(Runtime().items.dialogItem.id, PotionType);
     EXPECT_EQ(Runtime().slot78a6758, 0x4c + static_cast<std::int32_t>(PotionCell) + 2);
     EXPECT_EQ(Runtime().trade.warningKind, 5);
     EXPECT_EQ(Runtime().trade.warningByte, 0xff);
@@ -802,7 +803,7 @@ TEST_P(PersonalShopWindowTest, TheRightClickOpensThePriceDialog)
     EXPECT_EQ(Shops().dialogMode, Client::PersonalShop::ShopPriceMode);
     EXPECT_EQ(Runtime().chatInput.dialogFieldLimit, 8);
     EXPECT_EQ(Runtime().chatInput.moneyField, 1);
-    EXPECT_EQ(Runtime().dialogItem.id, PotionType);
+    EXPECT_EQ(Runtime().items.dialogItem.id, PotionType);
     EXPECT_EQ(Runtime().slot78a6758, 0x4c + static_cast<std::int32_t>(PotionCell));
     EXPECT_EQ(Runtime().cursorGrid, Client::Kernel::CursorGrid::PersonalShop);
     EXPECT_EQ(Runtime().ui.hoveredItem.place, Client::Ui::HoveredItem::Place::ShopCell);
@@ -814,7 +815,7 @@ TEST_P(PersonalShopWindowTest, TheRightClickOpensThePriceDialog)
     stepped = Step(CenterOf(InventoryGridLeft, 1), CenterOf(InventoryGridTop, 3), false, true);
     ASSERT_TRUE(stepped.HasValue()) << stepped.Error();
     EXPECT_EQ(Runtime().dialogs.current, 0);
-    EXPECT_EQ(Runtime().dialogItem.id, StaffType);
+    EXPECT_EQ(Runtime().items.dialogItem.id, StaffType);
     EXPECT_EQ(Runtime().slot78a6758, 0x4c + static_cast<std::int32_t>(StaffCell));
     EXPECT_EQ(Runtime().cursorGrid, Client::Kernel::CursorGrid::Inventory);
     EXPECT_EQ(InventoryCells()[StaffCell].id, StaffType);
@@ -847,14 +848,14 @@ TEST_P(PersonalShopWindowTest, DroppingOnTheShopAsksForThePrice)
     EXPECT_EQ(DrawnByTheStep(), QuietStepRandoms + CursorQueryRandoms);
     EXPECT_EQ(Runtime().dialogs.current, 0x91);
     EXPECT_EQ(Shops().dialogMode, Client::PersonalShop::ShopPriceMode);
-    EXPECT_EQ(Runtime().dialogItem.id, StaffType);
-    EXPECT_EQ(Runtime().itemMoveTarget, 0x4c + 2);
+    EXPECT_EQ(Runtime().items.dialogItem.id, StaffType);
+    EXPECT_EQ(Runtime().items.moveTarget, 0x4c + 2);
     EXPECT_EQ(Runtime().cursorItemCount, 1);
     EXPECT_TRUE(sent.empty());
 
     // The price, below the value: warning 0x99 (0x5dc7d5) with the price written by 0x5b1130 in the first row and the
     // 1133 in the second, and warning 6 waiting for the answer.
-    const std::uint32_t value = ValueOf(Runtime().dialogItem);
+    const std::uint32_t value = ValueOf(Runtime().items.dialogItem);
     ASSERT_GT(value, 0U);
     ThePriceIsTyped(static_cast<std::int32_t>(value - 1));
     stepped = Step(NowhereX, NowhereY, false);
@@ -973,7 +974,7 @@ TEST_P(PersonalShopWindowTest, MovingOutOfTheShopGridClosesTheShop)
     EXPECT_EQ(sent[0].bytes, CloseShopBytes);
     EXPECT_EQ(sent[1].bytes, (std::vector<std::uint8_t>{0xc1, 0x0e, 0x24, 0x04, U8(0x4c + PotionCell), 0x00, 0x00, 30,
                                                         0x00, 0x00, 0xe0, 0x00, 0x04, U8(0x4c + 14)}));
-    EXPECT_EQ(Runtime().itemMoveTarget, 0x4c + 14);
+    EXPECT_EQ(Runtime().items.moveTarget, 0x4c + 14);
 
     // To the inventory, to cell (0, 0).
     sent.clear();
@@ -985,7 +986,7 @@ TEST_P(PersonalShopWindowTest, MovingOutOfTheShopGridClosesTheShop)
     EXPECT_EQ(sent[0].bytes, CloseShopBytes);
     EXPECT_EQ(sent[1].bytes, (std::vector<std::uint8_t>{0xc1, 0x0e, 0x24, 0x04, U8(0x4c + PotionCell), 0x00, 0x00, 30,
                                                         0x00, 0x00, 0xe0, 0x00, 0x00, 12}));
-    EXPECT_EQ(Runtime().itemMoveTarget, 12);
+    EXPECT_EQ(Runtime().items.moveTarget, 12);
 }
 
 // Dropping on the shop's grid what cannot be traded (0x5cf3c9) or while looking at another's (0x5d506b) does nothing
@@ -1009,7 +1010,7 @@ TEST_P(PersonalShopWindowTest, SomeDropsOnTheShopDoNothing)
     stepped = Step(CenterOf(ShopGridLeft, 0), CenterOf(ShopGridTop, 0), true);
     ASSERT_TRUE(stepped.HasValue()) << stepped.Error();
     EXPECT_EQ(Runtime().dialogs.current, 0);
-    EXPECT_EQ(Runtime().itemMoveTarget, 0x4c);
+    EXPECT_EQ(Runtime().items.moveTarget, 0x4c);
     EXPECT_TRUE(sent.empty());
 }
 

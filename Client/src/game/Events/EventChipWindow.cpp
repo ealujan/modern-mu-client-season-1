@@ -13,6 +13,7 @@
 #include "Events/EventsState.h"
 #include "Events/EventNpcWindows.h"
 #include "Chat/GameChat.h"
+#include "Tables/TablesState.h"
 #include "Ui/GameHudContext.h"
 #include "Ui/GameUiContext.h"
 #include "Ui/GameWindowDrawing.h"
@@ -605,7 +606,7 @@ Core::Expected<void, std::string> DrawTheEventChipWindow(Ui::GameHudContext& con
     // 0x5f65df: 0x554180 with 0x54ebb0(0xec), the name of NPC 236 in the NpcName(%s).txt table (0x7681eb8, loaded by
     // 0x54e7f0, CL9 milestone 2). Without a record of that type, 0x54ebb0 gives NULL and 0x554180 draws nothing: it
     // measures lstrlen(NULL), 0 characters, like the quests' title (0x41be9e).
-    const std::optional<std::string> title = Monsters::NpcNameOf(runtime.npcNames, TitleNpc);
+    const std::optional<std::string> title = Monsters::NpcNameOf(runtime.tables.npcNames, TitleNpc);
     if (title)
         Ui::WindowDrawing::DrawTitle(context, WindowLeft + 0x23, WindowTop + 0xc, *title);
     else

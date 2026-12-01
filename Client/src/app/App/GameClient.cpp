@@ -31,6 +31,7 @@
 #include "Kernel/WorldRuntime.h"
 #include "Protocol/Outgoing.h"
 #include "Tables/GameData.h"
+#include "Tables/TablesState.h"
 #include "Ui/SlideBanner.h"
 #include "Ui/ChatInput.h"
 #include "Quests/QuestState.h"
@@ -176,15 +177,15 @@ GameClient::GameClient(const Tables::GameData& data, const GameClientDevices& de
     // 0x61ee30 → 0x61c1c0: Data\Macro.txt in 0x77f1db0.
     runtime.chatInput.macros = data.macros;
     // 0x61ec8f: 0x448440 keeps movereq.bmd in the list of 0x723c68.
-    runtime.moves = data.moves;
+    runtime.tables.moves = data.moves;
     // 0x61eb69 and 0x61eb7c: Dialog.bmd in 0x7688ac0, quest.bmd in the records of [0x710148].
-    runtime.dialogTable = data.dialogs;
+    runtime.tables.dialogs = data.dialogs;
     runtime.quest.records = data.quests;
     // 0x61ecdf: 0x54a440 keeps MonsterSkill.bmd in [0x7437670].
-    runtime.monsterSkills = data.monsterSkills;
+    runtime.tables.monsterSkills = data.monsterSkills;
     // 0x61ed05: 0x54e7f0 keeps NpcName(%s).txt in the records of 0x7681eb8.
-    runtime.npcNames = Monsters::NpcNameTableOf(data.npcNames);
-    runtime.addedEmotes = data.addedEmotes;
+    runtime.tables.npcNames = Monsters::NpcNameTableOf(data.npcNames);
+    runtime.tables.addedEmotes = data.addedEmotes;
     m_models.UseAddedEmotes(data.addedEmotes);
     // 0x61ed18: 0x46b3b0 keeps Slide.bmd in the banner of [0x5763528].
     if (data.slides)

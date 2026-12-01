@@ -3,12 +3,8 @@
 #include "Audio/MusicPlayer.h"
 #include "Audio/Playback.h"
 #include "Audio/SoundId.h"
+#include "GameApi.h"
 #include "Kernel/ISoundRequests.h"
-#include "Tables/AddedEmotes.h"
-#include "Tables/MonsterSkillTable.h"
-#include "Tables/DialogTable.h"
-#include "Tables/MoveRequirements.h"
-#include "Tables/NpcNames.h"
 #include "Render/PackedColor.h"
 #include "Render/Text/FontSet.h"
 #include "Render/Text/TextStyle.h"
@@ -17,15 +13,12 @@
 #include "Kernel/ItemState.h"
 #include "Kernel/ChosenNpc.h"
 #include "Kernel/MouseState.h"
-#include "Kernel/WorldObject.h"
 #include "Kernel/HeldModules.h"
 #include "Kernel/ModelSounds.h"
-#include "Kernel/BattleScores.h"
 #include "Kernel/CameraTour.h"
 #include "Kernel/GuildBattle.h"
 #include "Kernel/ObjectCollapse.h"
 #include "Kernel/CastleSiegeFlags.h"
-#include "Kernel/CastleTaxes.h"
 #include "Kernel/NpcGrids.h"
 #include "Kernel/WarehouseLock.h"
 
@@ -35,14 +28,15 @@
 #include <array>
 #include <cstdint>
 #include <deque>
+#include <memory>
 #include <optional>
 #include <string>
 #include <vector>
 
-// The plain globals that survive scene changes: the current world, the shared speed state and what the wait of the
-// world entry needs (06, "La entrada al mundo", steps 1 to 4 and 6). They start at 0, like the original's .bss; the
-// access counts of the protection table, which the original keeps beside each entry, MuRet sets to 0 without having
-// read them (CL7.P, P-C22 c).
+// The globals that survive scene changes, which Session holds (Session/HeldModules.cpp): the current world, the shared
+// speed state and what the wait of the world entry needs (06, "La entrada al mundo", steps 1 to 4 and 6). They start at
+// 0, like the original's .bss; the access counts of the protection table, which the original keeps beside each entry,
+// MuRet sets to 0 without having read them (CL7.P, P-C22 c).
 namespace Client::Kernel
 {
 // An entry of the health bars' queue (0x7239a8, 0x10 bytes): the character's position with z over the top of its box
@@ -265,25 +259,15 @@ struct NamedBone
     std::uint32_t bone = 0;
 };
 
-// The floor items' globals (CL9 milestone 5; 06 § Los ítems del piso).
-struct FloorItemGlobals
+struct GAME_API WorldRuntime : RuntimeModules
 {
-    // 0x77f27b0 (.bss 0): the floor item about to be picked up. The bar (0x5ac9a1) and MoveHero (0x59dc8e) write it;
-    // 0x5650c0 (its case 1) and the 22's notice (0x4d0f5f) read it.
-    std::int32_t chosen = 0;
-    // 0x77f3b40 (.bss 0): at 1 only while the bar calls 0x5650c0 (0x5ac9a7..0x5ac9bc), which then skips the distance
-    // to the target.
-    std::uint8_t fromSpace = 0;
-    // 0x6c82e8 (.data −1): the item asked for with the C1 22. While it is not −1, 0x5650c0 asks for no other; the 22
-    // (0x4d10b9) and 0x4c2480 (0x4c24cf) set it back to −1.
-    std::int32_t pendingPickUp = -1;
-    // 0x6c82ec (.data −1): the place of the item dropped with the C1 23 (0x5e068d). The 23 sets it back to −1
-    // (0x4d13d1, 0x4d13e5) and nobody reads it.
-    std::int32_t pendingDrop = -1;
-};
+    WorldRuntime();
+    WorldRuntime(const WorldRuntime& other);
+    WorldRuntime(WorldRuntime&& other);
+    WorldRuntime& operator=(const WorldRuntime& other);
+    WorldRuntime& operator=(WorldRuntime&& other);
+    ~WorldRuntime();
 
-struct WorldRuntime : RuntimeModules
-{
     // 0x41ed10: the request goes to Sound through the port, and lastSoundId keeps it (CL10).
     void RequestSound(Audio::SoundId id, std::optional<glm::vec3> origin = std::nullopt, bool loop = false)
     {
@@ -303,166 +287,119 @@ struct WorldRuntime : RuntimeModules
     }
     // Q-C180/Q-C27: the first data notice that asked for WM_DESTROY. It lasts even if Poll fails; main shows the modal
     // before closing. Unsupported-map and errors without a notice do not write it.
-    std::optional<std::string> fatalDataMessage{};
-    HudState hud{};
-    MouseState mouse{};
+    std::optional<std::string>& fatalDataMessage;
+    HudState& hud;
+    MouseState& mouse;
     // The five mouse selectors start at -1 in the .data.
-    std::array<std::int32_t, 5> selectedTargets{-1, -1, -1, -1, -1};
-    ChosenNpc chosenNpc{};
+    std::array<std::int32_t, 5>& selectedTargets;
+    ChosenNpc& chosenNpc;
     // 0x723c18: the 3D texts' queue (WorldTexts.h). 0x4381f0 fills it from the characters' body (0x4fd603, the 0xc5)
     // and its drawing (0x4383f0) empties it each game frame.
-    WorldTextQueue worldTexts{};
-    // 0x723c68 (+8, the list; +0xc, the count): movereq.bmd's destinations, which 0x448440 reads at load (0x61ccb0)
-    // and the /move window walks in its step (0x448580) and drawing (0x448fa0). main.cpp copies them from GameData.
-    std::vector<Tables::MoveRequirement> moves{};
-    // 0x7688ac0: Dialog.bmd's 200 dialogs, which main.cpp copies from GameData::dialogs. Empty, showing one aborts.
-    Tables::DialogTable dialogTable{};
-    // 0x7681eb8 (CL9 milestone 2): NpcName(%s).txt's 512 names, which 0x54ebb0 looks up (the quest window's title,
-    // 0x41be2c) and the creation's tail (0x5140c0) copies to the name. main.cpp copies GameData::npcNames into them
-    // (0x61ed05); without the file they stay at 0.
-    std::vector<Tables::NpcNameRecord> npcNames = std::vector<Tables::NpcNameRecord>(Tables::NpcNameCount);
-    // MuRet's own emotes (GameData::addedEmotes): the chat looks for their triggers and an action reply for the elf's.
-    std::vector<Tables::AddedEmote> addedEmotes{};
-    // 0x6eeda8: the A0 sets it to 0 and reaching an NPC (0x569593) to 1 if it is 0xe5. The quests' dialog drawing
-    // (0x41ba20) reads it with class 3 or 4.
-    std::uint8_t byte6eeda8 = 0;
+    WorldTextQueue& worldTexts;
     // 0x7879f80: the cursor item, a 0x48-byte ItemState in the .bss. 0x5f7b10 draws it (CL8 milestone 4).
-    Kernel::ItemState cursorItem{};
+    Kernel::ItemState& cursorItem;
     // 0x7879fbc, cursorItem's +0x3c (occupied): above 0 with an item on the cursor. MuRet keeps it apart, and whoever
     // picks up or drops the item writes both.
-    std::int32_t cursorItemCount = 0;
-    FloorItemGlobals floor{};
+    std::int32_t& cursorItemCount;
     // 0x78ab9b8: the grid the cursor item came from (CL8 milestone 4).
-    CursorGrid cursorGrid = CursorGrid::None;
-    // 0x78a59c8: the dialogs' item (0x633110 draws it, 0x63330f names it, 0x623e70 uses it), with the grid cell in
-    // byte +9 (0x78a59d1), padding in the ItemState. The fruit writes it (0x5c8083, CL9 milestone 5).
-    Kernel::ItemState dialogItem{};
-    std::uint8_t dialogItemCell = 0;
-    // 0x77f3cc8: the place the outgoing C1 .. 24 goes to (0x5ca4b0, 0x5bf209, 0x59bf46).
-    std::int32_t itemMoveTarget = 0;
-    // 0x787a518: the copy of the item under the mouse that the label reads (0x5c42a7 and 0x5c3aba). Picking up an
-    // item sets its type to 0xffff (0x5c5358, 0x5c2d74).
-    Kernel::ItemState hoveredItemCopy{};
-    std::int32_t storm = 0;
-    std::int32_t field78abb10 = 0;
-    std::uint8_t byte6c8e4d = 0xff;
-    std::optional<Audio::SoundId> lastSoundId{};
-    Kernel::ObjectModelStepState objectModelState{};
+    CursorGrid& cursorGrid;
+    std::uint8_t& byte6c8e4d;
+    std::optional<Audio::SoundId>& lastSoundId;
     // 0x7d365a0, .bss 0. 0x6061c0 reads the retained count before 0x60657a; 0x6063d0 produces it only for Icarus,
     // Chaos Castle and the siege. Kalima keeps 0 after the successful pass's reset.
-    std::int32_t objectSelectionCount = 0;
-    // 0x723c4c, .bss 0: the system time (timeGetTime) of Land of Trials' last 0x1ef ambience (0x44016b).
-    std::uint32_t trialsAmbientTime = 0;
+    std::int32_t& objectSelectionCount;
     // Crywolf's part that the load, its objects and its leaves read and write.
-    CrywolfGlobals crywolf{};
+    CrywolfGlobals& crywolf;
     // The camera tour ([0x6e5904], Events/Crywolf/CameraTour.h).
-    CameraTour cameraTour{};
+    CameraTour& cameraTour;
     // The object collapse that the events' packets request (Events/ObjectCollapse.h).
-    ObjectCollapse objectCollapse{};
+    ObjectCollapse& objectCollapse;
     // 0x77f3b6b (.bss 0): the serial number entry, set by 94 with type 2 (0x4dd919) and cleared by SendMove (0x56b72a)
     // and its window's close button (0x5e74b6); 94 with another type leaves it as it is. Read by the WndProc's Enter
     // (0x4b5616 and 0x4b8888) and, with 0x6c7b8c at 0, its keys (Events/EventChipWindow.h).
-    bool serialEntry = false;
-    // 0x5763538 (.bss 0): 0x6046a0's counter, which wraps from 1 to 41 at the start of each objects' drawing, in the
-    // login, the selection and the game (0x6046be..0x6046ce). Only Crywolf's 0x29 reads it.
-    std::int32_t objectDrawCounter = 0;
+    bool& serialEntry;
     // DAT_006c9dd0, the current world. Whoever calls 0x61a560 writes it just before (05, "La carpeta de cada mapa"):
     // the login with 55 (06, "El login, al entrar") and the selection with 54 in 0x633f20 (06, "Al entrar"). That 54
     // stays in the world's load and in scene 5's wait, which runs with what the selection left until the F3 03 reply
     // writes the game's (06, "La entrada al mundo", step 1 and row 1).
     // The −1 before the first write is the one MuRet already used; the original's initial value is unread. With −1,
     // 0x511290 does not add the pet's shift (06, CL7.3 B).
-    std::int32_t map = -1;
-    CastleSiegeFlags castleFlags{};
-    CastleTaxes castleTaxes{};
-    BattleScores battleScores{};
-    GuildBattle guildBattle{};
+    std::int32_t& map;
+    CastleSiegeFlags& castleFlags;
+    GuildBattle& guildBattle;
     // The NPC windows' grids (the shop's and the warehouse's, the chaos box and the trainer's box) and the chaos box's
     // mix state, which the inventory's moves, the tooltips and the windows read.
-    NpcGrids npcGrids{};
+    NpcGrids& npcGrids;
     // The warehouse's lock and the move waiting for its password.
-    WarehouseLock warehouseLock{};
-
+    WarehouseLock& warehouseLock;
     // DAT_07d3a101, the world loaded: at 0, the game step leaves at 0x636db5 and its drawing returns 0 at 0x6371a6,
     // without reading the counter. The selection's load of 54 (0x633f30, inside 0x633f20) and the game step with state
     // 0x3d (0x636dac) set it to 1, and only the F1 02 to 0 (0x4c2f39 with 2 and 0x4c38f9 with 1, which MuRet follows:
     // ApplyReturnToSelection). The login also sets it to 1 when it loads 55 (0x6349ab); MuRet does not write it there
     // because the game, its only ported reader, always comes after 0x633f20.
-    bool drawingEnabled = false;
+    bool& drawingEnabled;
     // DAT_006d5dc8 written by a packet: the F1 02 with 1 sets 4 (0x4c363f) while the network is read, and the
     // original's next step is already the selection's. MuRet leaves it here and the SceneManager takes it after the
     // Poll (main.cpp) and enters it on its next step. Empty, nobody asked for it.
-    std::optional<Kernel::SceneId> orderedScene{};
+    std::optional<Kernel::SceneId>& orderedScene;
     // DAT_07d3a13e: whether the world's load (0x6356f0) already set up the counter and uploaded its textures. The
     // selection clears it just before going to scene 3 (0x633efe, 0x634469, 0x634631) and 0x6356f0 sets it
     // (0x635980). Nothing else writes it.
-    std::uint8_t loadingOnceFlag = 0;
-    // DAT_077f3b04, the counter of the wait and of the gates, which lives in the protection table (06, "La tabla de
-    // protección"): 9,999,999 in scene 3 and in a gate request, 30 in the F3 03 reply, and it drops by 1 in MoveHero
-    // (0x59af01). Above 30 the game's drawing does not present (0x63722e).
-    std::int32_t warpCounter = 0;
-    // How many accesses hold the counter open: the byte after its encrypted copy.
-    std::uint8_t warpDepth = 0;
+    std::uint8_t& loadingOnceFlag;
     // How many accesses hold the own record open ([0x7681eb4], 0xf08 bytes).
-    std::uint8_t ownRecordDepth = 0;
+    std::uint8_t& ownRecordDepth;
     // How many accesses hold each Skill.bmd entry open, by skill.
-    std::array<std::uint8_t, 256> skillDepths{};
+    std::array<std::uint8_t, 256>& skillDepths;
     // 0x723960: what the A9 writes for each pet (0x421db0 and 0x4221d0, Protocol/Pets/PetInfo.h), by type: 0 the
     // raven and 1 the horse. 0x420cd0 zeroes the three. The horse's level ([0x72397c]) is read by 0x4225d0 (the low
     // byte) and 0x422930; the raven's ([0x723968]) by the leadership requirement of 0x1a5 (0x5bf027) and 0x422930.
-    std::array<PetStats, PetStatsCount> pets{};
-    // 0x723910: the pet window's tab (0 the horse, which 0x424e40 draws, and 1 the raven, 0x416670), which
-    // 0x424759's two buttons choose. The 0x723911 next to it is Ui::DelegatedPanels::pet.
-    std::uint8_t petTab = 0;
+    std::array<PetStats, PetStatsCount>& pets;
     // 0x723914, 0x723918 and 0x72391c: which item the pets' tooltip (0x422990) asked the A9 for.
-    PetTooltipQuery petTooltipQuery{};
+    PetTooltipQuery& petTooltipQuery;
     // DAT_057678b0: the pool place the F3 03 reply picks for the hero, rand() % 400 (0x4c44d4, the only write; 06,
     // "La entrada al mundo", row 3). Each reply draws it again.
-    std::int32_t heroSlot = 0;
+    std::int32_t& heroSlot;
     // DAT_0743a170, the published hero, as a pool place: WinMain leaves it at 0 (0x4bafdf) and the F3 03 reply moves
     // it to heroSlot's only after dressing it with 0x512a30 (0x4c4725). Nothing else writes it: on a second reply,
     // until then it is the previous hero, and after the return to the selection it stays on the game's place (Q-C213).
-    std::size_t hero = 0;
+    std::size_t& hero;
     // [0x78a6758], in the .bss: 0 at start. 0x5bc740, after putting an item in one of the inventory grids, compares it
     // signed with 12 (0x5bcd0b and 0x5bd08b) and, if lower, opens the own record for the speeds (0x54fe10). Fifteen
     // places of the inventory and game interface write it (0x44add8, 0x561b6d, 0x561bf7, 0x59bf3c, 0x5c2d5c, 0x5c5131,
     // 0x5c5154, 0x5c51c3, 0x5c51f8, 0x5c5277, 0x5c5301, 0x5c5330, 0x5c6c15, 0x5c8edd and 0x5c8f53; *static*). MuRet has
     // the inventory's: picking up from the grid (0x5c5301) and from the equipment (0x5c2d5c) and MoveHero (0x59bf3c),
     // the place the cursor item came from.
-    std::int32_t slot78a6758 = 0;
+    std::int32_t& slot78a6758;
     // 0x77f36d0, layer 1 of the hero's cell, in the .bss: 0 at start. MoveHero writes it (0x59e2ba), after the
     // counter. The objects' step (the roofs of 0x604ab0, 0x604bc4 and 0x604c06) and the leaves' (0x637082..0x6370e5)
     // read it, among others.
-    std::int32_t heroCellLayer = 0;
+    std::int32_t& heroCellLayer;
     // [0x5767964] (.bss, 0): the place of the last one that hit. The 18 with actions 0x78 and 0x79 (0x4cb849), the
     // 0x19 (0x4cce7d) and the 0x69 (0x4cc2e1) write it with the source, but only if they find the target (0x4cce68,
     // 0x4cc2c0), and the 0x1A (0x4cedf7) always; the place they write is 400 if they do not find whom they look for.
     // Only the D7 that hits the hero with the shield reads it (0x4cb32f, Actors::RaiseTheShield).
-    std::int32_t lastAttacker = 0;
-    // [0x6c88ac] (.data, 15): after how many steps of +0x381 0x4fd5f0's skill runs (0x4fdbe5, signed). Only 0x4f97b0
-    // writes it: 15 at 0x4f987d, before its switch, and 5 at 0x4f9ee2, a skill case (milestone 4).
-    std::int32_t skillThreshold = 15;
+    std::int32_t& lastAttacker;
     // [0x5767948]: one state for H3's shot and H4's skills.
-    std::uint32_t lastShotSkill = 0;
+    std::uint32_t& lastShotSkill;
     // +0xaa..+0xbc of [0x5769ad8]'s models: what 0x612c80 wrote from each monster's creation (0x612d90,
     // MonsterSounds.h), which 0x4f4a10 and 0x4f5660 read (CL9 milestone 3, phase 2c). Never cleared: nothing else
     // writes those WORDs, and a model that is freed keeps its own.
-    ModelSoundTable modelSounds{};
-    // [0x7437670]: the monsters' skills from MonsterSkill.bmd (0x54a440), which main.cpp copies from
-    // GameData::monsterSkills and 0x4f92f0 reads (CL9 milestone 3, phase 2c). Without the file, the .bss.
-    Tables::MonsterSkillTable monsterSkills{};
+    ModelSoundTable& modelSounds;
     // 0x7239a8: the health bars' queue, a std::deque of 0x1000-byte blocks that 0x42a2b0 fills from the characters'
     // step (the 0x1a8 with +0x93 below 5) and 0x42a4d0 empties half at a time in the HUD (Scenes/HealthBars.h). Only
     // those two and its static constructor (0x4293d0) touch it: a map change does not clear it.
-    std::deque<QueuedHealthBar> healthBars{};
+    std::deque<QueuedHealthBar>& healthBars;
     // [0x6e5640]: the characters' named bones (0x401000). 0x4011c0 removes the one of the same character and name
     // before adding the new one; 0x401410 (from 0x401040, at 0x512870, 0x510ff0 and 0x510f70) removes all of a
     // character's. In what order their reader walks them, unread (CL11).
-    std::vector<NamedBone> namedBones{};
+    std::vector<NamedBone>& namedBones;
     // The music and the WAVs a map or a model registers; the requests go through `sounds`.
-    Audio::IPlayback* audio = nullptr;
-    Kernel::ISoundRequests* sounds = nullptr;
-    Audio::MusicPlayer music{};
+    Audio::IPlayback*& audio;
+    Kernel::ISoundRequests*& sounds;
+    Audio::MusicPlayer& music;
+
+private:
+    explicit WorldRuntime(std::unique_ptr<Session::RuntimeStates> states);
 };
 
 // 0x63722e and 0x59afd6: with the counter above this, the game neither draws nor moves the hero.

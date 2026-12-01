@@ -21,6 +21,7 @@
 #include "Kernel/WorldState.h"
 #include "Effects/ModelEffects.h"
 #include "Effects/WizardModelEffects.h"
+#include "Tables/TablesState.h"
 #include "Terrain/WorldTerrain.h"
 #include "Assets/FaunaModels.h"
 #include "Audio/SoundId.h"
@@ -315,7 +316,7 @@ Core::Expected<bool, std::string> AttackFromTheSkillTable(Kernel::ActorState& ac
     constexpr std::array<std::uint8_t, Tables::MonsterSkillCount> SkillActions{3, 4, 8, 9, 0xb};
     constexpr std::uint8_t UsedSkill = 0xff;
     const Models::LogicalAccess access(actor.byte42eAccesses, context.random, ByteCloseRandoms);
-    const Tables::MonsterSkills listed = context.world.Runtime().monsterSkills.Of(actor.word376);
+    const Tables::MonsterSkills listed = context.world.Runtime().tables.monsterSkills.Of(actor.word376);
     const auto found = std::ranges::find(listed.skills, static_cast<std::int32_t>(actor.byte42e));
     const bool matched = found != listed.skills.end();
     if (matched)

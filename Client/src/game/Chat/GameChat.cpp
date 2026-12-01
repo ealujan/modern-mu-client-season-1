@@ -3,6 +3,7 @@
 #include "Actors/ActorName.h"
 #include "Input/Key.h"
 #include "Input/TextInputEvent.h"
+#include "Tables/TablesState.h"
 
 #include "Core/Expected.h"
 #include "Crt/CrtRandom.h"
@@ -226,7 +227,7 @@ Core::Expected<void, std::string> DoTheEmotes(const GameChatContext& context, st
         return Core::Unexpected(std::string("0x576eb0: los emotes sin Text.bmd"));
     const std::optional<Actors::EmoteCase> emote = Chat::FindTheEmote(*context.texts, said);
     const Tables::AddedEmote* added =
-        emote ? nullptr : Chat::FindTheAddedEmote(context.world.Runtime().addedEmotes, said);
+        emote ? nullptr : Chat::FindTheAddedEmote(context.world.Runtime().tables.addedEmotes, said);
     if (!emote && added == nullptr)
         return {};
     // 0x576abf→0x4ea030 reads the global array: the models loaded by the viewport are also available. Fauna keeps those

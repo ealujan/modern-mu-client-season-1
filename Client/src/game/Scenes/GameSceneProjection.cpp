@@ -1,4 +1,5 @@
 #include "Scenes/GameScene.h"
+#include "WorldObjects/WorldObjectsState.h"
 
 #include "Actors/ActorPickingBox.h"
 #include "Scenes/GameSceneFrameProjection.h"
@@ -30,7 +31,7 @@ void GameScene::PrepareDrawProjection(int frames)
     // The joints of the UI's local object (0x1a18) die before the original's next draw (Q-C1821).
     Items::HideUiItemJoints(m_projection->tail);
     m_projection->lighting = DynamicLight().Lighting();
-    m_projection->modelState = world.Runtime().objectModelState;
+    m_projection->modelState = world.Runtime().worldObjects.modelState;
     m_projection->items = world.Runtime().itemRender;
     m_projection->cloth = *m_context.cloth;
     m_projection->effects = world.Map().effects;
@@ -68,7 +69,7 @@ Models::ClothWorld& GameScene::FrameCloth()
 }
 Kernel::ObjectModelStepState& GameScene::FrameModelState()
 {
-    return m_projectingFrame ? m_projection->modelState : m_context.world->Runtime().objectModelState;
+    return m_projectingFrame ? m_projection->modelState : m_context.world->Runtime().worldObjects.modelState;
 }
 Actors::Drawing::GameItemRenderState& GameScene::FrameItemRender()
 {

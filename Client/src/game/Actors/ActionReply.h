@@ -43,7 +43,7 @@ using AttackStarter = Core::Expected<void, std::string> (*)(Kernel::ActorState& 
 // except in 0x4f2250 (the suffix) and in 0x4f4a10: the speeds of the own record (0x4f3f80, 3,848 when it closes)
 // and those of its eight calls to _rand (0x69fd70) the branch reaches (with a player, 0x4f4db9 and 0x4f4e07/0x4f4e1c
 // for the weapons and 0x4f5192 for the sound). In MuRet, an elf doing one of the added emotes
-// (WorldRuntime::addedEmotes) takes its elfAction.
+// (Tables::TablesState::addedEmotes) takes its elfAction.
 [[nodiscard]] GAME_API Core::Expected<void, std::string> ApplyActionReply(const Protocol::Movement::Action& reply,
                                                                           const Kernel::WorldEntryResources& resources,
                                                                           const ActionSender& sendAction,

@@ -1,4 +1,6 @@
+#include "Items/ItemsState.h"
 #include "Session/ServerSession.h"
+#include "Tables/TablesState.h"
 
 #include "FrontEnd/CharacterEvent.h"
 #include "FrontEnd/Credentials.h"
@@ -4275,8 +4277,8 @@ TEST(ServerSessionTest, TheShortFloorItemRepliesStillReleaseTheirWaits)
     const auto world = std::make_unique<BareWorld>();
     tested.eventSink.routedWorld = &world->resources;
     Client::Kernel::WorldRuntime& runtime = world->world.Runtime();
-    runtime.floor.pendingPickUp = 5;
-    runtime.floor.pendingDrop = 22;
+    runtime.items.floor.pendingPickUp = 5;
+    runtime.items.floor.pendingDrop = 22;
     runtime.ui.field5767954 = 10;
     runtime.cursorItemCount = 1;
     runtime.cursorItem.occupied = 1;
@@ -4291,8 +4293,8 @@ TEST(ServerSessionTest, TheShortFloorItemRepliesStillReleaseTheirWaits)
     EXPECT_EQ(tested.CountLogged(LogLevel::Warning, "se ignora lo tirado al piso (23): no se puede leer"), 2u);
     EXPECT_EQ(tested.CountLogged(LogLevel::Warning, "se ignora la fruta de stats (2C): no se puede leer"), 1u);
     EXPECT_EQ(tested.CountLogged(LogLevel::Warning, "se ignoran los ítems del piso (20): no se puede leer"), 1u);
-    EXPECT_EQ(runtime.floor.pendingPickUp, -1);
-    EXPECT_EQ(runtime.floor.pendingDrop, -1);
+    EXPECT_EQ(runtime.items.floor.pendingPickUp, -1);
+    EXPECT_EQ(runtime.items.floor.pendingDrop, -1);
     EXPECT_EQ(runtime.cursorItemCount, 0);
     EXPECT_EQ(runtime.cursorItem.occupied, 0u);
     EXPECT_EQ(runtime.ui.field5767954, 0);
@@ -4310,7 +4312,7 @@ TEST(ServerSessionTest, TheShortZenOfThe22ReachesTheWorld)
     const auto texts = Client::Tests::MakeTextTable({{918, "levantado"}});
     world->resources.texts = &texts;
     tested.eventSink.routedWorld = &world->resources;
-    world->world.Runtime().floor.pendingPickUp = 5;
+    world->world.Runtime().items.floor.pendingPickUp = 5;
     tested.socket.reads = {
         FromTheGameServer(Bytes({0xc1, 0x08, 0x22, 0xfe, 0x00, 0x01, 0x86, 0xa0}), tested.gameServerSends)};
     const auto polled = tested.session.Poll();
@@ -4319,7 +4321,7 @@ TEST(ServerSessionTest, TheShortZenOfThe22ReachesTheWorld)
     EXPECT_EQ(tested.CountLogged(LogLevel::Warning, "no se puede leer"), 0u);
     EXPECT_EQ(tested.CountLogged(LogLevel::Debug, "el 22 con el zen llegó corto"), 1u);
     EXPECT_EQ(world->world.OwnCharacter().zen, 100000u);
-    EXPECT_EQ(world->world.Runtime().floor.pendingPickUp, -1);
+    EXPECT_EQ(world->world.Runtime().items.floor.pendingPickUp, -1);
 }
 
 // The F3 06's reply (0x4d3200, 0x4e30cd in the F3 sub-dispatcher) is read by its row; a short one, a warning.
@@ -4552,7 +4554,7 @@ TEST(ServerSessionTest, TheQuestPacketsAreReadByTheirRows)
     const auto world = std::make_unique<BareWorld>();
     tested.eventSink.routedWorld = &world->resources;
     // The A1 and the A2 open the quest's dialog (0x419710): Dialog.bmd and, with no answers, the text 609.
-    world->world.Runtime().dialogTable.assign(Client::Tables::DialogCount, {});
+    world->world.Runtime().tables.dialogs.assign(Client::Tables::DialogCount, {});
     const auto texts = Client::Tests::MakeTextTable({{609, "Cerrar"}});
     world->resources.texts = &texts;
     const Client::Session::GamePanelSet panels(world->resources, Client::Session::WiresOf(tested.session));

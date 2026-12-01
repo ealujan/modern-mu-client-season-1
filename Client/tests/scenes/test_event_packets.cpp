@@ -6,6 +6,7 @@
 #include "Guild/GuildPanels.h"
 #include "Items/InventoryMoves.h"
 #include "Npc/NpcWindows.h"
+#include "Tables/TablesState.h"
 
 #include "Core/Expected.h"
 #include "Crt/CrtRandom.h"
@@ -433,19 +434,19 @@ TEST_F(EventPacketsTest, TheEventStateSetsTheStormAndPutsTheBirdsAway)
     {
         SCOPED_TRACE(map);
         Runtime().map = map;
-        Runtime().storm = 7;
+        Runtime().events.storm = 7;
         world.Fauna().Birds()[3].active = 1;
         world.Fauna().Birds()[39].active = 1;
         Applied(Events::EventState{.state = 1, .event = 2});
-        EXPECT_EQ(Runtime().storm, 7);
+        EXPECT_EQ(Runtime().events.storm, 7);
         EXPECT_EQ(world.Fauna().Birds()[3].active, 0);
         EXPECT_EQ(world.Fauna().Birds()[39].active, 0);
         Applied(Events::EventState{.state = 1, .event = 1});
-        EXPECT_EQ(Runtime().storm, 1);
+        EXPECT_EQ(Runtime().events.storm, 1);
         Applied(Events::EventState{.state = 5, .event = 3});
-        EXPECT_EQ(Runtime().storm, 3);
+        EXPECT_EQ(Runtime().events.storm, 3);
         Applied(Events::EventState{.state = 0, .event = 3});
-        EXPECT_EQ(Runtime().storm, 0);
+        EXPECT_EQ(Runtime().events.storm, 0);
     }
 }
 
@@ -1693,8 +1694,8 @@ TEST_F(EventPacketsTest, TheSoccerScoreSharesTheWarPointsAndEmitsOnTheRawHeroCel
     EXPECT_EQ(std::string(soccer.firstName.data()), "Azulesxy");
     EXPECT_EQ(std::string(soccer.secondName.data()), "Rojo");
     EXPECT_TRUE(soccer.active);
-    EXPECT_EQ(Runtime().battleScores.ours, 2);
-    EXPECT_EQ(Runtime().battleScores.theirs, 1);
+    EXPECT_EQ(Runtime().events.battleScores.ours, 2);
+    EXPECT_EQ(Runtime().events.battleScores.theirs, 1);
     Events::SoccerScore none = score;
     none.firstScore = 0xff;
     Applied(none);
@@ -1778,7 +1779,7 @@ TEST_F(EventPacketsTest, TheServerCommandFiveOpensTheAnswersDialog)
         SCOPED_TRACE(map);
         Runtime() = WorldRuntime{};
         Runtime().map = map;
-        Runtime().dialogTable = table;
+        Runtime().tables.dialogs = table;
         for (const std::uint8_t index : {std::uint8_t{0xc7}, std::uint8_t{3}})
         {
             SCOPED_TRACE(int{index});
@@ -1807,7 +1808,7 @@ TEST_F(EventPacketsTest, TheServerCommandFiveOpensTheAnswersDialog)
         EXPECT_EQ(Runtime().dialogs.current, 0);
         EXPECT_EQ(Runtime().dialogBox.dialogIndex, -1);
     }
-    Runtime().dialogTable.clear();
+    Runtime().tables.dialogs.clear();
     EXPECT_NE(Cut(Events::ServerCommand{.command = 5, .value5 = 3}).find("Dialog.bmd"), std::string::npos);
 }
 } // namespace

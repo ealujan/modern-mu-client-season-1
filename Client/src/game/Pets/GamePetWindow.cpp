@@ -3,6 +3,7 @@
 #include "Core/Expected.h"
 #include "Math/X87.h"
 #include "Models/LogicalAccess.h"
+#include "Pets/PetWindowState.h"
 #include "Render/OriginalQuad.h"
 #include "Render/PackedColor.h"
 #include "Render/SpriteBatch.h"
@@ -347,14 +348,14 @@ Core::Expected<std::uint8_t, std::string> DrawTheButtonAndFrame(Ui::GameHudConte
     const auto tabX = [left](std::uint8_t tab) { return F32(static_cast<double>(tab * TabStep + left) + TabLeft); };
     for (std::uint8_t tab = 0; tab < TabCount; ++tab)
     {
-        if (runtime.petTab == tab)
+        if (runtime.petWindow.tab == tab)
             continue;
         sprites.SetColor(OtherTabColor);
         Quad(sprites, TabSlot, tabX(tab), OtherTabTop, TabWidth, OtherTabHeight, 0.0f, 0.0f, TabDu, 1.0f);
     }
     for (std::uint8_t tab = 0; tab < TabCount; ++tab)
     {
-        if (runtime.petTab != tab)
+        if (runtime.petWindow.tab != tab)
             continue;
         sprites.SetColor(White);
         Quad(sprites, TabSlot, tabX(tab), ChosenTabTop, TabWidth, ChosenTabHeight, 0.0f, 0.0f, TabDu, 1.0f);
@@ -572,7 +573,7 @@ Core::Expected<void, std::string> DrawTheHorseTab(Ui::GameHudContext& context, U
                                                   const Kernel::ActorState& hero)
 {
     Kernel::WorldRuntime& runtime = context.world.Runtime();
-    if (runtime.petTab != HorseTab)
+    if (runtime.petWindow.tab != HorseTab)
         return {};
     const std::int32_t left = WindowLeftOf(panels);
     auto horse = TextOf(context, DarkHorseText, "0x424eff");
@@ -697,13 +698,13 @@ Core::Expected<void, std::string> DrawThePetWindow(Ui::GameHudContext& context, 
             return horse;
         if (hero.darkSpirit)
         {
-            if (runtime.petTab == RavenTab)
+            if (runtime.petWindow.tab == RavenTab)
             {
                 if (auto raven = DrawTheRavenTab(context, panels, *hero.darkSpirit); !raven.HasValue())
                     return raven;
             }
         }
-        else if (runtime.petTab == RavenTab)
+        else if (runtime.petWindow.tab == RavenTab)
         {
             const std::int32_t left = WindowLeftOf(panels);
             auto noPet = TextOf(context, NoPetText, "0x4241d6");

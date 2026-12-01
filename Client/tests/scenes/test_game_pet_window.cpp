@@ -1,4 +1,5 @@
 #include "Pets/GamePetWindow.h"
+#include "Pets/PetWindowState.h"
 
 #include "Core/Expected.h"
 #include "Core/PixelSize.h"
@@ -193,7 +194,7 @@ protected:
     {
         Runtime().panels.character = 1;
         Runtime().panels.delegated.pet = 2;
-        Runtime().petTab = tab;
+        Runtime().petWindow.tab = tab;
     }
 
     void GiveTheHorse()

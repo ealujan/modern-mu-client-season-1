@@ -2,6 +2,7 @@
 
 #include "Core/Expected.h"
 #include "Kernel/ModelEffectArguments.h"
+#include "Skills/SkillsState.h"
 #include "Tables/PlayerModels.h"
 #include "Tables/PlayerActions.h"
 #include "Math/Angles.h"
@@ -270,7 +271,7 @@ Core::Expected<void, std::string> StepTheSkill2b(Kernel::ActorState& actor, std:
     }
     // 0x4f9ba9..0x4f9bc1: from 12, +0x381 at the byte of [0x6c88ac].
     if (step >= LastSparkStep)
-        actor.byte381 = static_cast<std::uint8_t>(context.world.Runtime().skillThreshold);
+        actor.byte381 = static_cast<std::uint8_t>(context.world.Runtime().skills.threshold);
     return {};
 }
 
@@ -464,7 +465,7 @@ Core::Expected<void, std::string> StepTheSkill34(Kernel::ActorState& actor, std:
             RequestTheSound(context, Audio::SoundId{0x81});
     }
     // 0x4f9ee2.
-    context.world.Runtime().skillThreshold = ShortThreshold;
+    context.world.Runtime().skills.threshold = ShortThreshold;
     return {};
 }
 
@@ -477,7 +478,7 @@ Core::Expected<void, std::string> StepTheSkill37(Kernel::ActorState& actor, std:
     if (!IsPlayer(actor) || ActionOf(actor) != ThrowAction)
     {
         // 0x4fa47e.
-        runtime.skillThreshold = FullThreshold;
+        runtime.skills.threshold = FullThreshold;
         return {};
     }
     // 0x4f9f0c..0x4f9f3e: at 1 and 2, 0x518cf0(0x621, o+0x10, o+0x1c, o+0xf4, 1, o, −1, 0, 0, 0, 0).
@@ -498,7 +499,7 @@ Core::Expected<void, std::string> StepTheSkill37(Kernel::ActorState& actor, std:
     // 0x4f9f46..0x4f9f57: before frame 3, or with NaN, it leaves.
     if (!(FrameOf(actor) >= ThirdFrame))
     {
-        runtime.skillThreshold = FullThreshold;
+        runtime.skills.threshold = FullThreshold;
         return {};
     }
     // 0x4f9f5d..0x4f9f6f: o+0x8a = 0x558eb0(c, [0x6c8e30]).
@@ -536,7 +537,7 @@ Core::Expected<void, std::string> StepTheSkill37(Kernel::ActorState& actor, std:
     context.world.ActionSpeeds().Set(ThrowAction,
                                      static_cast<float>(static_cast<double>(product) + static_cast<double>(0.54f)));
     actor.byte381 = AttackDone;
-    runtime.skillThreshold = FullThreshold;
+    runtime.skills.threshold = FullThreshold;
     return {};
 }
 
@@ -576,7 +577,7 @@ Core::Expected<void, std::string> StepTheSkill38(Kernel::ActorState& actor, std:
         actor.byte381 = AttackDone;
     }
     // 0x4fa5c3.
-    context.world.Runtime().skillThreshold = FullThreshold;
+    context.world.Runtime().skills.threshold = FullThreshold;
     return {};
 }
 
@@ -619,7 +620,7 @@ Core::Expected<void, std::string> StepTheSkill39(Kernel::ActorState& actor, cons
         RequestTheSound(context, BoltSound);
     }
     // 0x4faaba.
-    context.world.Runtime().skillThreshold = FullThreshold;
+    context.world.Runtime().skills.threshold = FullThreshold;
     return {};
 }
 

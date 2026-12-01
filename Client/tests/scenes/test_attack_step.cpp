@@ -1,5 +1,6 @@
 #include "Skills/AttackStep.h"
 #include "Skills/AttackSkillCases.h"
+#include "Skills/SkillsState.h"
 
 #include "Core/Expected.h"
 #include "Crt/CrtRandom.h"
@@ -248,7 +249,7 @@ TEST(AttackStepTest, TheCounterRunsFourteenStepsAndThenTheSkill)
     EXPECT_EQ(hero.word8a, -1);
     EXPECT_EQ(hero.word382, 0);
     EXPECT_EQ(hero.byte380, 0);
-    EXPECT_EQ(tested.world.Runtime().skillThreshold, 15);
+    EXPECT_EQ(tested.world.Runtime().skills.threshold, 15);
     expected.Discard(CountingStep + SkillRead + SkillRead + SkillRead);
     const int drawn = expected.Next() & 3;
     expected.Discard(OwnRecord + SkillRead);

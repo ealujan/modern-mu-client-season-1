@@ -1,5 +1,6 @@
 #include "ChaosMix/ChaosBoxDrawing.h"
 
+#include "CastleSiege/CastleSiegeState.h"
 #include "Core/Expected.h"
 #include "Math/X87.h"
 #include "Render/PackedColor.h"
@@ -162,8 +163,8 @@ Core::Expected<void, std::string> DrawTheTitle(Ui::GameHudContext& context, cons
     auto format = TextOf(context, TaxText, "0x5fed54");
     if (!format.HasValue())
         return Core::Unexpected(format.Error());
-    auto tax =
-        Fits(Crt::Sprintf(format.Value(), context.world.Runtime().castleTaxes.chaosBox), RoomOfTheFrame, "0x5fed54");
+    auto tax = Fits(Crt::Sprintf(format.Value(), context.world.Runtime().castleSiege.taxes.chaosBox), RoomOfTheFrame,
+                    "0x5fed54");
     if (!tax.HasValue())
         return Core::Unexpected(tax.Error());
     DrawTitle(context, x + TitleLeft, y + TaxTop, tax.Value());
@@ -287,7 +288,7 @@ Core::Expected<void, std::string> DrawTheRate(Ui::GameHudContext& context, const
 Core::Expected<void, std::string> DrawThePrice(Ui::GameHudContext& context, const ChaosMixState& mix,
                                                std::string_view priceText, std::int32_t x, std::int32_t y)
 {
-    const std::string taxed = TaxedPriceText(mix.mixPrice, context.world.Runtime().castleTaxes.chaosBox);
+    const std::string taxed = TaxedPriceText(mix.mixPrice, context.world.Runtime().castleSiege.taxes.chaosBox);
     const bool potion = mix.mixKind == 0xf || mix.mixKind == 0x10;
     auto format = TextOf(context, potion ? PotionPriceText : PriceText, potion ? "0x5ff444" : "0x5ff423");
     if (!format.HasValue())

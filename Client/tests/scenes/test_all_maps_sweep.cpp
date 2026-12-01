@@ -1,3 +1,4 @@
+#include "Movement/GameMovementState.h"
 #include "Session/MapLoad.h"
 
 #include "Diagnostics/Crc32.h"
@@ -142,7 +143,7 @@ void SeedTheEffectPools(WorldState& world)
     }
     world.Particles().Wind().wind = glm::vec2(1.0f, -0.5f);
     world.Particles().Wind().change = glm::vec2(-0.25f, 0.125f);
-    world.Runtime().warpCounter = 123;
+    world.Runtime().movement.warpCounter = 123;
     world.Runtime().drawingEnabled = true;
 }
 
@@ -303,7 +304,7 @@ void ExpectEffectCleanup(const WorldState& world, const MapSweepCase& probe)
     }
     EXPECT_EQ(world.Particles().Wind().wind, glm::vec2(1.0f, -0.5f));
     EXPECT_EQ(world.Particles().Wind().change, glm::vec2(-0.25f, 0.125f));
-    EXPECT_EQ(world.Runtime().warpCounter, 123);
+    EXPECT_EQ(world.Runtime().movement.warpCounter, 123);
     EXPECT_TRUE(world.Runtime().drawingEnabled);
 }
 

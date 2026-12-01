@@ -79,22 +79,22 @@ struct GameData
     Tables::Macros macros{};
     // [0x5763528]'s banner period, speed and texts. Empty if missing.
     std::optional<SlideTable> slides;
-    // main.cpp copies them to WorldRuntime::moves (0x723c68's list). Empty if missing, like when fopen fails in
+    // main.cpp copies them to Tables::TablesState::moves (0x723c68's list). Empty if missing, like when fopen fails in
     // 0x448440.
     std::vector<MoveRequirement> moves;
-    // 0x7688ac0's 200 dialogs, which main.cpp copies to WorldRuntime::dialogTable. Without the file, 200 empty ones
+    // 0x7688ac0's 200 dialogs, which main.cpp copies to Tables::TablesState::dialogs. Without the file, 200 empty ones
     // (the original warns and closes the window, P-C170).
     DialogTable dialogs;
     // The 200 records of [0x710148] + 0xc, which main.cpp copies to WorldRuntime::quest. Without the file, 200 zeros,
     // as 0x418d10 leaves the .bss ones.
     QuestTable quests;
-    // [0x7437670]'s skills, which main.cpp copies to WorldRuntime::monsterSkills. Without the file, the .bss (the
-    // original warns and closes the window, 0x54a500..0x54a549).
+    // [0x7437670]'s skills, which main.cpp copies to Tables::TablesState::monsterSkills. Without the file, the .bss
+    // (the original warns and closes the window, 0x54a500..0x54a549).
     MonsterSkillTable monsterSkills;
     // NpcName(%s).txt: the records 0x54e7f0 leaves at 0x7681eb8, which main.cpp copies to the start of
-    // WorldRuntime::npcNames. Empty if missing, like when fopen fails.
+    // Tables::TablesState::npcNames. Empty if missing, like when fopen fails.
     std::vector<NpcNameRecord> npcNames;
-    // MuRet's Data\MuRet\Emotes.txt, which GameClient copies to WorldRuntime::addedEmotes. Empty if missing.
+    // MuRet's Data\MuRet\Emotes.txt, which GameClient copies to Tables::TablesState::addedEmotes. Empty if missing.
     std::vector<AddedEmote> addedEmotes;
 };
 

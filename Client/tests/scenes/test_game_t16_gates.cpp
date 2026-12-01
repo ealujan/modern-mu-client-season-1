@@ -38,7 +38,7 @@ TEST_P(GameT16GateTransport, EveryArchivedEntrySendsItsOwnEncryptedRequestBefore
     const auto destination = Client::Tables::ReadGateRecord(*m_data->gates, record->target);
     ASSERT_TRUE(destination.has_value());
     m_world->Runtime().map = record->map;
-    m_world->Runtime().warpCounter = 0;
+    m_world->Runtime().movement.warpCounter = 0;
     Hero().cellX = record->x1;
     Hero().cellY = record->y1;
     m_world->OwnCharacter().level = 400;
@@ -58,7 +58,7 @@ TEST_P(GameT16GateTransport, EveryArchivedEntrySendsItsOwnEncryptedRequestBefore
     EXPECT_EQ(sent.packets[0].Opcode(), Client::Network::Opcode{0x1c});
     ASSERT_EQ(sent.packets[0].Bytes().size(), 6u);
     EXPECT_EQ(sent.packets[0].Bytes()[3], std::byte{index});
-    EXPECT_EQ(m_world->Runtime().warpCounter, 9'999'999);
+    EXPECT_EQ(m_world->Runtime().movement.warpCounter, 9'999'999);
     EXPECT_EQ(m_world->Runtime().movement.warpPending, !macro);
     RecordProperty("scope", "real Gate.bmd consumer plus session transport; scene boundaries in GameT16SceneMatrix");
 }

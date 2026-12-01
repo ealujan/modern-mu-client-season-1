@@ -8,6 +8,7 @@
 #include "Kernel/PoseBuffer.h"
 #include "Joints/FaunaJointCreation.h"
 #include "Assets/FaunaModels.h"
+#include "WorldObjects/WorldObjectsState.h"
 
 #include "Kernel/LoopTiming.h"
 #include "Music/Tracks.h"
@@ -1896,7 +1897,7 @@ void LoginScene::DrawTheModels(Render::Frame::SceneCanvas& canvas, float alpha)
                                          },
                                          .retainedPose = &carry,
                                          .publishProjectedPose = true,
-                                         .objectDrawCounter = &CharacterWorld().Runtime().objectDrawCounter,
+                                         .objectDrawCounter = &CharacterWorld().Runtime().worldObjects.drawCounter,
                                          .modelEffects = &CharacterWorld().Map().effects,
                                          .onFailure = [&](const std::string& error) { m_failure = error; }});
     // 0x53c6a0(0) (0x635217), after the objects (0x6046a0) and before the model effects: the world's joints. Only a
@@ -1962,8 +1963,9 @@ void LoginScene::DrawTheTail(Render::Frame::SceneCanvas& canvas, Kernel::ActorSt
     std::optional<Crt::CrtRandom> projectedRandom;
     Actors::Drawing::GameItemRenderState& items =
         originalFrame ? world.Runtime().itemRender : projectedItems.emplace(world.Runtime().itemRender);
-    Kernel::ObjectModelStepState& modelState =
-        originalFrame ? world.Runtime().objectModelState : projectedModels.emplace(world.Runtime().objectModelState);
+    Kernel::ObjectModelStepState& modelState = originalFrame
+                                                   ? world.Runtime().worldObjects.modelState
+                                                   : projectedModels.emplace(world.Runtime().worldObjects.modelState);
     Crt::CrtRandom& itemRandom = originalFrame ? cloth.random : projectedRandom.emplace(cloth.random);
     const int runs = std::max(frames, 1);
     for (int run = 0; run < runs; ++run)

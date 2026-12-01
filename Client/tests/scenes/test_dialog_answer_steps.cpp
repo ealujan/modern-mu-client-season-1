@@ -1,3 +1,4 @@
+#include "Items/ItemsState.h"
 #include "Network/Xor32Packet.h"
 #include "Kernel/MouseState.h"
 #include "Hud/Dialogs/GameDialogSteps.h"
@@ -202,7 +203,7 @@ TEST(DialogAnswerStepsTest, TheChaosCastleYesSendsTheEntryWithTheItemLevelAndSlo
         SCOPED_TRACE(map);
         AnsweringDialogs tested(map, Client::Ui::ChaosCastleDialog);
         tested.OpenWithTheButtons();
-        tested.Runtime().dialogItem.scalar1Low = (5u << 3) | 2u;
+        tested.Runtime().items.dialogItem.scalar1Low = (5u << 3) | 2u;
         tested.Runtime().slot78a6758 = 0x114;
         const CrtRandom quiet = tested.QuietStep();
 
@@ -224,7 +225,7 @@ TEST(DialogAnswerStepsTest, TheChaosCastleWithoutItemStaysAndItsNoCloses)
         SCOPED_TRACE(map);
         AnsweringDialogs tested(map, Client::Ui::ChaosCastleDialog);
         tested.OpenWithTheButtons();
-        tested.Runtime().dialogItem.scalar1Low = 0xff;
+        tested.Runtime().items.dialogItem.scalar1Low = 0xff;
         ASSERT_TRUE(tested.Click(YesX, ChaosCastleY).HasValue());
         EXPECT_TRUE(tested.sent.empty());
         EXPECT_EQ(tested.Runtime().dialogs.current, Client::Ui::ChaosCastleDialog);
@@ -335,7 +336,7 @@ TEST(DialogAnswerStepsTest, TheLuckAnswersUseTheItemOrSayWhyNot)
 
             AnsweringDialogs used(map, Client::Ui::ItemNameWithLuckDialog);
             used.OpenWithTheButtons();
-            used.Runtime().dialogItemCell = LuckItemCell;
+            used.Runtime().items.dialogItemCell = LuckItemCell;
             used.Runtime().slot78a6758 = 0x73;
             used.Runtime().ui.field78abb26 = 7;
             const CrtRandom usedQuiet = used.QuietStep();

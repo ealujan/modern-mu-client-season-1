@@ -267,8 +267,8 @@ TEST(GameDataTest, AMalformedAddedEmotesFileIsNamed)
 }
 
 // 0x61ed05 → 0x54e7f0: NpcName(Eng).txt case-insensitive; without it, the empty table and no error. main.cpp copies
-// the records to the start of WorldRuntime::npcNames' 512 (NpcNameTableOf), where 0x54ebb0 looks for them. One the
-// original would not finish reading is named. The names are made up.
+// the records to the start of Tables::TablesState::npcNames' 512 (NpcNameTableOf), where 0x54ebb0 looks for them. One
+// the original would not finish reading is named. The names are made up.
 TEST(GameDataTest, ReadsTheNpcNames)
 {
     const TemporaryFolder folder("game-data");

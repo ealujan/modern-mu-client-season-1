@@ -1,6 +1,8 @@
 #include "Tooltips/ItemTooltips.h"
 
+#include "CastleSiege/CastleSiegeState.h"
 #include "Core/Expected.h"
+#include "Items/ItemsState.h"
 #include "Tables/ItemTable.h"
 #include "Render/ScreenScale.h"
 #include "Render/SpriteBatch.h"
@@ -150,7 +152,7 @@ Core::Expected<void, std::string> WriteTheShopPrice(Ui::GameHudContext& context,
             if (!price.HasValue())
                 return Core::Unexpected(std::move(price).Error());
             const std::string plain = Ui::FormatZen(price.Value());
-            const std::string taxed = PriceWithTax(price.Value(), context.world.Runtime().castleTaxes.shop);
+            const std::string taxed = PriceWithTax(price.Value(), context.world.Runtime().castleSiege.taxes.shop);
             lines.PrintText(BuyPriceText, std::string_view(taxed), std::string_view(plain));
         }
         else
@@ -219,7 +221,7 @@ Core::Expected<Items::RepairPrice, std::string> RepairTheWornItem(Ui::GameHudCon
     auto price = Items::ItemPrice(item, *hud.items, Items::RepairPriceMode, pets);
     if (!price.HasValue())
         return Core::Unexpected(std::move(price).Error());
-    return Items::RepairPriceOf(price.Value(), item.durability, maximum, runtime.field78abb10);
+    return Items::RepairPriceOf(price.Value(), item.durability, maximum, runtime.items.field78abb10);
 }
 
 // 0x5b8ae1..0x5b8b6d: the repair box, with the height in unsigned integers: ((N − M) · cy + M · cy / 2) · 480 / H.

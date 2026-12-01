@@ -2,6 +2,7 @@
 
 #include "Core/Expected.h"
 #include "Crt/CrtRandom.h"
+#include "Items/ItemsState.h"
 #include "Tables/ItemTable.h"
 #include "Protocol/Npc/NpcWindows.h"
 #include "Protocol/Session/Logout.h"
@@ -239,7 +240,7 @@ Core::Expected<void, std::string> AddTheRepairOf(Kernel::WorldState& world, cons
     if (!price.HasValue())
         return Core::Unexpected(std::move(price).Error());
     const Items::RepairPrice repair =
-        Items::RepairPriceOf(price.Value(), item.durability, maximum, runtime.field78abb10);
+        Items::RepairPriceOf(price.Value(), item.durability, maximum, runtime.items.field78abb10);
     // 0x5b1879..0x5b1884: the sum in the int at 0x78ababc, which wraps around.
     NpcWindowState& npc = runtime.npcWindows;
     npc.repairAllPrice = static_cast<std::int32_t>(static_cast<std::uint32_t>(npc.repairAllPrice) +
@@ -669,7 +670,7 @@ Core::Expected<void, std::string> MoveTheWarehouseMoney(const Ui::GameUiContext&
     {
         // 0x627bf7..0x627c33: waits for the password.
         lock.pendingMove = Kernel::PendingWarehouseMove{
-            .slot = PendingMoney, .second = WithdrawType, .third = money, .fourth = runtime.itemMoveTarget};
+            .slot = PendingMoney, .second = WithdrawType, .third = money, .fourth = runtime.items.moveTarget};
         OpenTheKeypad(runtime, context.random, PendingKeypadMode);
     }
     else if (auto sent = Send(context, Npc::WriteWarehouseMoney(WithdrawType, amount), "0x627c46: el C1 08 81");

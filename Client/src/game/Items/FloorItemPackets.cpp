@@ -3,6 +3,7 @@
 #include "Core/Expected.h"
 #include "Core/PixelSize.h"
 #include "Crt/CrtRandom.h"
+#include "Items/ItemsState.h"
 #include "Protocol/Items/FloorItems.h"
 #include "Protocol/Items/Inventory.h"
 #include "Protocol/Items/InventoryList.h"
@@ -20,6 +21,7 @@
 #include "Kernel/WorldMap.h"
 #include "Kernel/WorldRuntime.h"
 #include "Kernel/WorldState.h"
+#include "Tables/TablesState.h"
 #include "Ui/GameDialogs.h"
 #include "Ui/GameText.h"
 #include "Ui/MessageArea.h"
@@ -185,11 +187,11 @@ Core::Expected<void, std::string> PickUpMessage(const Protocol::Items::PickUpRes
                                                 const Kernel::WorldEntryResources& resources)
 {
     const Kernel::WorldRuntime& runtime = resources.world.Runtime();
-    if (runtime.floor.chosen < 0 || runtime.floor.chosen >= FloorItemCount)
+    if (runtime.items.floor.chosen < 0 || runtime.items.floor.chosen >= FloorItemCount)
         return Core::Unexpected(
-            std::format("0x4d0f5f: el elegido {} está fuera de la tabla 0x77f46c8", runtime.floor.chosen));
+            std::format("0x4d0f5f: el elegido {} está fuera de la tabla 0x77f46c8", runtime.items.floor.chosen));
     const Kernel::FloorItemState& chosen =
-        resources.world.DrawTail().floorItems[static_cast<std::size_t>(runtime.floor.chosen)];
+        resources.world.DrawTail().floorItems[static_cast<std::size_t>(runtime.items.floor.chosen)];
     const auto picked = TextOf(resources.texts, PickedUpText, "0x4d0f85");
     if (!picked.HasValue())
         return Core::Unexpected(picked.Error());
@@ -204,7 +206,7 @@ Core::Expected<void, std::string> PickUpMessage(const Protocol::Items::PickUpRes
         return SystemLine(resources, Crt::Sprintf("%d %s %s", chosen.value, zen.Value(), picked.Value()), "0x4d0faf");
     }
     // 0x4d0fdd..0x4d1049: the picked one's name by its type and level, alive or not.
-    const auto name = ItemNameOf(resources.items, resources.texts, &resources.world.Runtime().npcNames,
+    const auto name = ItemNameOf(resources.items, resources.texts, &resources.world.Runtime().tables.npcNames,
                                  static_cast<std::uint16_t>(chosen.itemType), (chosen.value >> 3) & 15);
     if (!name.HasValue())
         return Core::Unexpected(std::format("0x4d1019: {}", name.Error()));
@@ -448,7 +450,7 @@ Core::Expected<void, std::string> ApplyPickUpResult(const Protocol::Items::PickU
         runtime.RequestSound(IsAJewel(type, true) ? JewelSound : ItemPickUpSound);
     }
     // 0x4d10b9.
-    runtime.floor.pendingPickUp = -1;
+    runtime.items.floor.pendingPickUp = -1;
     return {};
 }
 
@@ -466,14 +468,14 @@ Core::Expected<void, std::string> ApplyShortZenPickUp(const Protocol::Items::Sho
     if (auto said = PickUpMessage(zen, resources); !said.HasValue())
         return said;
     // 0x4d10b9.
-    runtime.floor.pendingPickUp = -1;
+    runtime.items.floor.pendingPickUp = -1;
     return {};
 }
 
 void ApplyShortPickUpResult(Kernel::WorldState& world)
 {
     // 0x4d10b9.
-    world.Runtime().floor.pendingPickUp = -1;
+    world.Runtime().items.floor.pendingPickUp = -1;
 }
 
 Core::Expected<void, std::string> ApplyStatFruit(const Protocol::Items::StatFruit& fruit, Kernel::WorldState& world,

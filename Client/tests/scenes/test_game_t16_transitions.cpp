@@ -1,3 +1,4 @@
+#include "Movement/GameMovementState.h"
 #include "test_game_t16_support.h"
 #include "Session/SessionState.h"
 #include "Diagnostics/Crc32.h"
@@ -121,7 +122,7 @@ TEST_P(GameT16Transitions, EncryptedTeleportEntersAndReturnsOrNamesItsExactBound
     EXPECT_EQ(sent.packets.back().Bytes().size(), 4u);
     EXPECT_EQ(sent.packets.back().Opcode(), Client::Network::Opcode{0xf3});
     EXPECT_EQ(sent.packets.back().Bytes()[3], std::byte{0x12});
-    EXPECT_EQ(m_world->Runtime().warpCounter, 30);
+    EXPECT_EQ(m_world->Runtime().movement.warpCounter, 30);
     EXPECT_EQ(Hero().cellX, Client::Tests::T16::HomeX);
     EXPECT_EQ(Hero().cellY, Client::Tests::T16::HomeY);
     ASSERT_NE(m_states->terrain.current.heights, nullptr);
@@ -140,7 +141,7 @@ TEST_P(GameT16Transitions, EncryptedTeleportEntersAndReturnsOrNamesItsExactBound
 TEST_P(GameT16Transitions, RegenUsesRealMapDataWithoutSendingTeleportDone)
 {
     const auto map = static_cast<std::uint8_t>(GetParam());
-    m_world->Runtime().warpCounter = 42;
+    m_world->Runtime().movement.warpCounter = 42;
     const auto slot = m_world->Runtime().hero;
     Hero().guildStatus = 5;
     Hero().byte369 = 6;
@@ -150,7 +151,7 @@ TEST_P(GameT16Transitions, RegenUsesRealMapDataWithoutSendingTeleportDone)
     Regen(map);
     EXPECT_EQ(m_world->Runtime().map, map == 32 ? 9 : map);
     EXPECT_EQ(m_world->Runtime().hero, slot);
-    EXPECT_EQ(m_world->Runtime().warpCounter, 42);
+    EXPECT_EQ(m_world->Runtime().movement.warpCounter, 42);
     // The regen confirms nothing; in 30, the load asks for the siege state (B9 02, 0x42a981). 34's BD 00 belongs to the
     // 1C (0x4c785d), not to the load.
     const auto regenSent = Sent();
@@ -188,7 +189,7 @@ TEST_P(GameT16Transitions, RegenUsesRealMapDataWithoutSendingTeleportDone)
     ASSERT_EQ(m_online->session.State(), Client::Session::SessionState::InWorld);
     EXPECT_EQ(m_world->Runtime().map, 0);
     ASSERT_NO_FATAL_FAILURE(ExpectKalimaResources(0));
-    EXPECT_EQ(m_world->Runtime().warpCounter, 42);
+    EXPECT_EQ(m_world->Runtime().movement.warpCounter, 42);
     EXPECT_TRUE(Sent().packets.empty());
 }
 

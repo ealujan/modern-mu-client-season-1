@@ -5,6 +5,9 @@
 #include "Actors/FullSetScan.h"
 #include "Actors/MovementSpeed.h"
 #include "Actors/PlayerActionSpeeds.h"
+#include "Audio/MusicPlayer.h"
+#include "Audio/Playback.h"
+#include "Audio/SoundId.h"
 #include "CastleSiege/CastleSiegeState.h"
 #include "ChaosMix/ChaosMixState.h"
 #include "Ui/ChatInput.h"
@@ -15,20 +18,37 @@
 #include "Fauna/FaunaState.h"
 #include "Guild/GuildState.h"
 #include "Hud/MapBanner.h"
+#include "Items/ItemsState.h"
+#include "Kernel/CameraTour.h"
+#include "Kernel/CastleSiegeFlags.h"
+#include "Kernel/ChosenNpc.h"
 #include "Kernel/DuelState.h"
 #include "Kernel/GameContext.h"
+#include "Kernel/GuildBattle.h"
+#include "Kernel/ISoundRequests.h"
+#include "Kernel/ItemState.h"
+#include "Kernel/ModelSounds.h"
+#include "Kernel/MouseState.h"
+#include "Kernel/NpcGrids.h"
+#include "Kernel/ObjectCollapse.h"
 #include "Kernel/PersonalShopState.h"
 #include "Kernel/QuickSlots.h"
+#include "Kernel/SceneId.h"
 #include "Kernel/TradeState.h"
 #include "Kernel/PartyMembers.h"
+#include "Kernel/WarehouseLock.h"
 #include "Kernel/WorldRuntime.h"
 #include "Kernel/WorldState.h"
+#include "Kernel/WorldTextQueue.h"
 #include "Movement/GameMovementState.h"
 #include "Npc/NpcWindowState.h"
 #include "Particles/Particles.h"
+#include "Pets/PetWindowState.h"
 #include "Player/ItemSetState.h"
 #include "Quests/QuestState.h"
+#include "Skills/SkillsState.h"
 #include "Social/SocialState.h"
+#include "Tables/TablesState.h"
 #include "Tooltips/ItemHelpLevels.h"
 #include "Tooltips/TooltipLines.h"
 #include "Ui/Dialogs.h"
@@ -40,12 +60,18 @@
 #include "Ui/SlideBanner.h"
 #include "Weather/LeafWeather.h"
 #include "Weather/Leaves.h"
+#include "WorldObjects/WorldObjectsState.h"
 
 #include <array>
+#include <cstddef>
+#include <cstdint>
+#include <deque>
 #include <memory>
 #include <optional>
 #include <span>
+#include <string>
 #include <utility>
+#include <vector>
 
 // The states Kernel/HeldModules.h and Kernel/WorldState.h hold without including them, with the initial values the
 // Kernel structs gave their fields.
@@ -88,6 +114,51 @@ struct RuntimeStates
     Kernel::DuelState duel{};
     Kernel::PersonalShopState personalShop{};
     Weather::LeafWeather leafWeather{.firstWave = Kernel::InitialLeafCount};
+    Items::ItemsState items{};
+    Tables::TablesState tables{};
+    Pets::PetWindowState petWindow{};
+    Skills::SkillsState skills{};
+    WorldObjects::WorldObjectsState worldObjects{};
+    std::optional<std::string> fatalDataMessage{};
+    Kernel::HudState hud{};
+    Kernel::MouseState mouse{};
+    std::array<std::int32_t, 5> selectedTargets{-1, -1, -1, -1, -1};
+    Kernel::ChosenNpc chosenNpc{};
+    Kernel::WorldTextQueue worldTexts{};
+    Kernel::ItemState cursorItem{};
+    std::int32_t cursorItemCount = 0;
+    Kernel::CursorGrid cursorGrid = Kernel::CursorGrid::None;
+    std::uint8_t byte6c8e4d = 0xff;
+    std::optional<Audio::SoundId> lastSoundId{};
+    std::int32_t objectSelectionCount = 0;
+    Kernel::CrywolfGlobals crywolf{};
+    Kernel::CameraTour cameraTour{};
+    Kernel::ObjectCollapse objectCollapse{};
+    bool serialEntry = false;
+    std::int32_t map = -1;
+    Kernel::CastleSiegeFlags castleFlags{};
+    Kernel::GuildBattle guildBattle{};
+    Kernel::NpcGrids npcGrids{};
+    Kernel::WarehouseLock warehouseLock{};
+    bool drawingEnabled = false;
+    std::optional<Kernel::SceneId> orderedScene{};
+    std::uint8_t loadingOnceFlag = 0;
+    std::uint8_t ownRecordDepth = 0;
+    std::array<std::uint8_t, 256> skillDepths{};
+    std::array<Kernel::PetStats, Kernel::PetStatsCount> pets{};
+    Kernel::PetTooltipQuery petTooltipQuery{};
+    std::int32_t heroSlot = 0;
+    std::size_t hero = 0;
+    std::int32_t slot78a6758 = 0;
+    std::int32_t heroCellLayer = 0;
+    std::int32_t lastAttacker = 0;
+    std::uint32_t lastShotSkill = 0;
+    Kernel::ModelSoundTable modelSounds{};
+    std::deque<Kernel::QueuedHealthBar> healthBars{};
+    std::vector<Kernel::NamedBone> namedBones{};
+    Audio::IPlayback* audio = nullptr;
+    Kernel::ISoundRequests* sounds = nullptr;
+    Audio::MusicPlayer music{};
 };
 
 struct MapStates
@@ -174,7 +245,63 @@ RuntimeModules::RuntimeModules(std::unique_ptr<Session::RuntimeStates> states)
       chatInput(m_states->chatInput), chat(m_states->chat), movement(m_states->movement), quest(m_states->quest),
       events(m_states->events), movementSpeed(m_states->movementSpeed), fullSetScan(m_states->fullSetScan),
       social(m_states->social), party(m_states->party), trade(m_states->trade), duel(m_states->duel),
-      personalShop(m_states->personalShop), leafWeather(m_states->leafWeather)
+      personalShop(m_states->personalShop), leafWeather(m_states->leafWeather), items(m_states->items),
+      tables(m_states->tables), petWindow(m_states->petWindow), skills(m_states->skills),
+      worldObjects(m_states->worldObjects)
+{
+}
+
+Session::RuntimeStates& RuntimeModules::States()
+{
+    return *m_states;
+}
+
+const Session::RuntimeStates& RuntimeModules::States() const
+{
+    return *m_states;
+}
+
+WorldRuntime::WorldRuntime() : WorldRuntime(std::make_unique<Session::RuntimeStates>()) {}
+
+WorldRuntime::WorldRuntime(const WorldRuntime& other)
+    : WorldRuntime(std::make_unique<Session::RuntimeStates>(other.States()))
+{
+}
+
+WorldRuntime::WorldRuntime(WorldRuntime&& other)
+    : WorldRuntime(std::make_unique<Session::RuntimeStates>(std::move(other.States())))
+{
+}
+
+WorldRuntime& WorldRuntime::operator=(const WorldRuntime& other)
+{
+    RuntimeModules::operator=(other);
+    return *this;
+}
+
+WorldRuntime& WorldRuntime::operator=(WorldRuntime&& other)
+{
+    RuntimeModules::operator=(std::move(other));
+    return *this;
+}
+
+WorldRuntime::~WorldRuntime() = default;
+
+WorldRuntime::WorldRuntime(std::unique_ptr<Session::RuntimeStates> states)
+    : RuntimeModules(std::move(states)), fatalDataMessage(States().fatalDataMessage), hud(States().hud),
+      mouse(States().mouse), selectedTargets(States().selectedTargets), chosenNpc(States().chosenNpc),
+      worldTexts(States().worldTexts), cursorItem(States().cursorItem), cursorItemCount(States().cursorItemCount),
+      cursorGrid(States().cursorGrid), byte6c8e4d(States().byte6c8e4d), lastSoundId(States().lastSoundId),
+      objectSelectionCount(States().objectSelectionCount), crywolf(States().crywolf), cameraTour(States().cameraTour),
+      objectCollapse(States().objectCollapse), serialEntry(States().serialEntry), map(States().map),
+      castleFlags(States().castleFlags), guildBattle(States().guildBattle), npcGrids(States().npcGrids),
+      warehouseLock(States().warehouseLock), drawingEnabled(States().drawingEnabled),
+      orderedScene(States().orderedScene), loadingOnceFlag(States().loadingOnceFlag),
+      ownRecordDepth(States().ownRecordDepth), skillDepths(States().skillDepths), pets(States().pets),
+      petTooltipQuery(States().petTooltipQuery), heroSlot(States().heroSlot), hero(States().hero),
+      slot78a6758(States().slot78a6758), heroCellLayer(States().heroCellLayer), lastAttacker(States().lastAttacker),
+      lastShotSkill(States().lastShotSkill), modelSounds(States().modelSounds), healthBars(States().healthBars),
+      namedBones(States().namedBones), audio(States().audio), sounds(States().sounds), music(States().music)
 {
 }
 

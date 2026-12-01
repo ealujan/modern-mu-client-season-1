@@ -1,4 +1,5 @@
 #include "Quests/QuestReplies.h"
+#include "Tables/TablesState.h"
 
 #include "Core/ILogSink.h"
 #include "Core/Log.h"
@@ -73,8 +74,8 @@ struct Replies
         record.entries[0].classes = {1, 0, 0, 0, 0};
         record.entries[0].dialogs = {40, 41, 42, 43};
         world.Runtime().quest.characterClass = 0;
-        world.Runtime().dialogTable.assign(Client::Tables::DialogCount, {});
-        std::ranges::copy(std::string_view("Una misión inventada"), world.Runtime().dialogTable[41].text.begin());
+        world.Runtime().tables.dialogs.assign(Client::Tables::DialogCount, {});
+        std::ranges::copy(std::string_view("Una misión inventada"), world.Runtime().tables.dialogs[41].text.begin());
     }
     Client::Kernel::ActorState& Hero()
     {

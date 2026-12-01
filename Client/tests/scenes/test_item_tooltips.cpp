@@ -1,3 +1,6 @@
+#include "CastleSiege/CastleSiegeState.h"
+#include "Items/ItemsState.h"
+#include "Tables/TablesState.h"
 #include "Tooltips/ItemTooltips.h"
 
 #include "Core/Expected.h"
@@ -773,7 +776,7 @@ TEST_F(ItemTooltipsTest, TheTicketOfLevelTwoNamesThePrizeOfItsDurability)
 // it jumps to 0x5b459d without writing the line, which 0x5b2aa0 emptied at the start.
 TEST_F(ItemTooltipsTest, TheTransformationRingNamesItsFirstMonster)
 {
-    Client::Monsters::NpcNameTable& names = world.Runtime().npcNames;
+    Client::Monsters::NpcNameTable& names = world.Runtime().tables.npcNames;
     names[3].type = 7;
     std::ranges::copy(std::string_view("Gigante A"), names[3].name.begin());
     names[10].type = 7;
@@ -876,7 +879,7 @@ TEST_F(ItemTooltipsTest, TheNpcShopGridShowsTheBuyingPriceWithTheTax)
         SCOPED_TRACE(map);
         world.Runtime().map = map;
         world.Runtime().panels.npcShop = 1;
-        world.Runtime().castleTaxes.shop = 3;
+        world.Runtime().castleSiege.taxes.shop = 3;
         const ItemState item = ExcellentWeapon();
         const auto price = Client::Items::ItemPrice(item, items, Client::Items::ShopGridPrice, std::nullopt);
         ASSERT_TRUE(price.HasValue()) << price.Error();
@@ -905,7 +908,7 @@ TEST_F(ItemTooltipsTest, TheNpcShopGridShowsTheBuyingPriceWithTheTax)
 TEST_F(ItemTooltipsTest, TheInventoryShowsTheSellingPriceWithTheShopOpen)
 {
     world.Runtime().panels.npcShop = 1;
-    world.Runtime().castleTaxes.shop = 50;
+    world.Runtime().castleSiege.taxes.shop = 50;
     const ItemState item = ExcellentWeapon();
     const auto price = Client::Items::ItemPrice(item, items, Client::Items::InventoryPrice, std::nullopt);
     ASSERT_TRUE(price.HasValue()) << price.Error();
@@ -1221,7 +1224,7 @@ TEST_F(ItemTooltipsTest, TheRepairTooltipOfADamagedWeaponHasItsPrice)
 TEST_F(ItemTooltipsTest, TheRepairPriceOfADamagedWeaponReadsTheSelfRepairFlag)
 {
     // With the low byte of [0x78abb10] at 1, 0x5b13e0 adds 0.05f · 16055.
-    world.Runtime().field78abb10 = 0x101;
+    world.Runtime().items.field78abb10 = 0x101;
 
     ASSERT_TRUE(Repair(ExcellentWeapon()).HasValue());
 

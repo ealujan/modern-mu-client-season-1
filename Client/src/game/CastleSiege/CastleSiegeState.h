@@ -3,6 +3,7 @@
 #include "CastleSiege/CastleBattleState.h"
 #include "CastleSiege/CastleSeniorWindow.h"
 #include "GameApi.h"
+#include "Kernel/CastleTaxes.h"
 #include "Ui/OldControls.h"
 #include "Ui/OldWindowBase.h"
 #include "CastleSiege/SiegeBattleUiState.h"
@@ -203,5 +204,6 @@ struct CastleSiegeState
     // [0x5767924]: the 0x36 bytes of the Castle Siege info, two halves of 0x1b. The B2 20 creates and fills it
     // (0x4e04e0) and 0x4e05f0 releases it; the 0x14 clears +4..+6 or +0x1f..+0x21 (0x4ca799..0x4ca7cd).
     std::optional<std::array<std::uint8_t, 0x36>> castleSiegeInfo{};
+    Kernel::CastleTaxes taxes{};
 };
 } // namespace Client::CastleSiege

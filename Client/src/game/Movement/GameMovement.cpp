@@ -3,6 +3,7 @@
 #include "Actors/ActorName.h"
 #include "Core/Expected.h"
 #include "Crt/CrtRandom.h"
+#include "Items/ItemsState.h"
 #include "Tables/PlayerModels.h"
 #include "Data/Terrain/TerrainGrid.h"
 #include "Data/Terrain/TerrainAttributes.h"
@@ -519,7 +520,7 @@ Core::Expected<void, std::string> WalkToTheFloorItem(Kernel::ActorState& hero, c
     if (index < 0 || index >= Items::FloorItemCount)
         return Core::Unexpected(std::format("0x59dc82: el ítem del piso {} está fuera de la tabla 0x77f46c8", index));
     hero.movementType = PickUpMovement;
-    runtime.floor.chosen = index;
+    runtime.items.floor.chosen = index;
     const glm::vec3& position = context.world.DrawTail().floorItems[static_cast<std::size_t>(index)].position;
     const auto x = Math::OriginalFtolLow(static_cast<double>(position.x) * CellReciprocal);
     const auto y = Math::OriginalFtolLow(static_cast<double>(position.y) * CellReciprocal);
@@ -662,12 +663,12 @@ void PublishHeroLayer(const Kernel::ActorState& hero, Kernel::WorldRuntime& runt
 std::int32_t StepTheCounter(Kernel::WorldRuntime& runtime, Crt::CrtRandom& random)
 {
     {
-        const Models::LogicalAccess access(runtime.warpDepth, random, Models::SmallLogicalCloseRandoms);
-        if (runtime.warpCounter > 0)
-            --runtime.warpCounter;
+        const Models::LogicalAccess access(runtime.movement.warpDepth, random, Models::SmallLogicalCloseRandoms);
+        if (runtime.movement.warpCounter > 0)
+            --runtime.movement.warpCounter;
     }
-    const Models::LogicalAccess access(runtime.warpDepth, random, Models::SmallLogicalCloseRandoms);
-    return runtime.warpCounter;
+    const Models::LogicalAccess access(runtime.movement.warpDepth, random, Models::SmallLogicalCloseRandoms);
+    return runtime.movement.warpCounter;
 }
 Core::Expected<void, std::string> MoveTheHero(Kernel::ActorState& hero, const HeroMovementContext& context)
 {

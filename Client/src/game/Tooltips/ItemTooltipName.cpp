@@ -1,4 +1,5 @@
 #include "Core/Expected.h"
+#include "Tables/TablesState.h"
 #include "Ui/GameHudContext.h"
 #include "Items/HudItems.h"
 #include "Items/ItemNames.h"
@@ -305,7 +306,7 @@ Core::Expected<void, std::string> WriteTheTransformationRingName(Frame& frame)
                                             "lo que MuRet tiene de la .data",
                                             frame.level));
     const std::optional<std::string> name =
-        Monsters::NpcNameOf(frame.context.world.Runtime().npcNames, static_cast<std::int32_t>(*monster));
+        Monsters::NpcNameOf(frame.context.world.Runtime().tables.npcNames, static_cast<std::int32_t>(*monster));
     if (!name)
         return {};
     TooltipWriter& lines = frame.lines;

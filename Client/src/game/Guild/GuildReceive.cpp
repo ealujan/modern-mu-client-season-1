@@ -1,5 +1,6 @@
 #include "Guild/GuildReceive.h"
 #include "Actors/ActorName.h"
+#include "Events/EventsState.h"
 #include "Kernel/ActorSearch.h"
 
 #include "Core/Expected.h"
@@ -560,7 +561,7 @@ Core::Expected<void, std::string> ApplyWarScore(const WarScore& score, const Gui
 {
     GuildState& guild = context.world.Runtime().guild;
     guild.warOn = 1;
-    context.world.Runtime().battleScores = Kernel::BattleScores{.ours = score.ours, .theirs = score.theirs};
+    context.world.Runtime().events.battleScores = Kernel::BattleScores{.ours = score.ours, .theirs = score.theirs};
     return {};
 }
 

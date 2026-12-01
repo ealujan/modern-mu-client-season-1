@@ -96,7 +96,8 @@ struct ObjectFrameEffects
     std::function<Core::Expected<void, std::string>(const Actors::Drawing::DrawnObject&)> onPose{};
     const Kernel::PoseBuffer* retainedPose = nullptr;
     bool publishProjectedPose = false;
-    // 0x5763538 (WorldRuntime::objectDrawCounter): 0x6046a0 counts it once per original frame, as in the game.
+    // 0x5763538 (WorldObjects::WorldObjectsState::drawCounter): 0x6046a0 counts it once per original frame, as in the
+    // game.
     std::int32_t* objectDrawCounter = nullptr;
     // The model effects table (0x7491fd8) where map 55's object 0x59 drops its 0xc2/9 meteors (0x6044b2). Without it,
     // the meteor cuts at 0x604427, before its three rand().

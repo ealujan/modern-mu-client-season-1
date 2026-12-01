@@ -3,6 +3,7 @@
 #include "Core/Log.h"
 #include "Core/PixelSize.h"
 #include "Crt/CrtRandom.h"
+#include "Items/ItemsState.h"
 #include "Tables/PlayerModels.h"
 #include "Tables/ItemSetTables.h"
 #include "Tables/ItemTable.h"
@@ -22,6 +23,7 @@
 #include "Kernel/ActorState.h"
 #include "Actors/Drawing/CharacterDrawing.h"
 #include "Items/FloorItemActions.h"
+#include "Tables/TablesState.h"
 #include "Tooltips/FloorItemNames.h"
 #include "Items/FloorItemPackets.h"
 #include "Kernel/DrawTailState.h"
@@ -487,7 +489,7 @@ TEST(FloorItemsSceneTest, ArrivingPicksUpTheChosenItemByteByByte)
         };
         stage->services.items = &stage->items;
         Client::Kernel::WorldRuntime& runtime = stage->world.Runtime();
-        runtime.floor.chosen = 7;
+        runtime.items.floor.chosen = 7;
         const Client::Items::WalkTarget target{.x = 10, .y = 20};
 
         ASSERT_TRUE(Client::Items::PickUpTheFloorItem(stage->Moves(), {1300.0f, 2050.0f, 0.0f}, target,
@@ -503,10 +505,10 @@ TEST(FloorItemsSceneTest, ArrivingPicksUpTheChosenItemByteByByte)
         ASSERT_EQ(sent.size(), 1u);
         const auto packet = Client::Protocol::Items::WritePickUp(sent.front());
         EXPECT_TRUE(SameBytes(Xor32Decode(packet.packet).Bytes(), Bytes({0xc1, 0x05, 0x22, 0x00, 0x07})));
-        EXPECT_EQ(runtime.floor.pendingPickUp, 7);
+        EXPECT_EQ(runtime.items.floor.pendingPickUp, 7);
         EXPECT_EQ(runtime.mouse.updateTimeMax, 6);
 
-        runtime.floor.chosen = 5;
+        runtime.items.floor.chosen = 5;
         ASSERT_TRUE(Client::Items::PickUpTheFloorItem(stage->Moves(), {1100.0f, 2100.0f, 0.0f}, target,
                                                       stage->states.terrain.current, 1200.0f)
                         .HasValue());
@@ -531,8 +533,8 @@ TEST(FloorItemsSceneTest, WithoutRoomTheItemJumpsAndWarns)
         return Expected<void, std::string>{};
     };
     Client::Kernel::WorldRuntime& runtime = stage->world.Runtime();
-    runtime.floor.chosen = 0;
-    runtime.floor.fromSpace = 1;
+    runtime.items.floor.chosen = 0;
+    runtime.items.floor.fromSpace = 1;
     const auto before = stage->cloth.random.State();
     ASSERT_TRUE(
         Client::Items::PickUpTheFloorItem(stage->Moves(), {}, {}, stage->states.terrain.current, 1200.0f).HasValue());
@@ -540,7 +542,7 @@ TEST(FloorItemsSceneTest, WithoutRoomTheItemJumpsAndWarns)
     EXPECT_EQ(lines, std::vector<std::string>{"no hay lugar"});
     EXPECT_FLOAT_EQ(stage->Item(0).position.z, Ground + 3.0f);
     EXPECT_FLOAT_EQ(stage->Item(0).dropSpeed, 50.0f);
-    EXPECT_EQ(runtime.floor.pendingPickUp, -1);
+    EXPECT_EQ(runtime.items.floor.pendingPickUp, -1);
 }
 
 // 0x5ac928..0x5ac9c2: the space bar picks the first live item in view within 300 of the hero and requests it without
@@ -567,11 +569,11 @@ TEST(FloorItemsSceneTest, TheSpaceBarPicksUpTheNearestSeenItem)
     ASSERT_TRUE(
         Client::Items::PickUpTheNearestFloorItem(stage->Moves(), stage->states.terrain.current, 1200.0f).HasValue());
     EXPECT_EQ(sent, std::vector<std::uint16_t>{7});
-    EXPECT_EQ(stage->world.Runtime().floor.chosen, 7);
-    EXPECT_EQ(stage->world.Runtime().floor.fromSpace, 0);
+    EXPECT_EQ(stage->world.Runtime().items.floor.chosen, 7);
+    EXPECT_EQ(stage->world.Runtime().items.floor.fromSpace, 0);
     EXPECT_EQ(hero.movementType, 0);
 
-    stage->world.Runtime().floor.pendingPickUp = -1;
+    stage->world.Runtime().items.floor.pendingPickUp = -1;
     hero.position.y = 2050.0f + 300.0f;
     ASSERT_TRUE(
         Client::Items::PickUpTheNearestFloorItem(stage->Moves(), stage->states.terrain.current, 1200.0f).HasValue());
@@ -585,8 +587,8 @@ TEST(FloorItemsSceneTest, ThePickUpResultTakesTheZenOrNamesTheItem)
     auto stage = StageIn(0);
     ASSERT_TRUE(Client::Items::ApplyFloorItemsCreate(ThreeItems(), stage->Resources()).HasValue());
     Client::Kernel::WorldRuntime& runtime = stage->world.Runtime();
-    runtime.floor.pendingPickUp = 5;
-    runtime.floor.chosen = 5;
+    runtime.items.floor.pendingPickUp = 5;
+    runtime.items.floor.chosen = 5;
     const CrtRandom expected = Advanced(stage->cloth.random, Own);
     ASSERT_TRUE(Client::Items::ApplyPickUpResult({.result = 0xfe, .zen = 123456}, stage->Resources()).HasValue());
     EXPECT_EQ(stage->cloth.random.State(), expected.State());
@@ -594,14 +596,14 @@ TEST(FloorItemsSceneTest, ThePickUpResultTakesTheZenOrNamesTheItem)
     ASSERT_EQ(runtime.chat.log.entries.size(), 1u);
     EXPECT_EQ(runtime.chat.log.entries[0].text, "66053 zen levantado");
     EXPECT_EQ(runtime.lastSoundId, Client::Audio::SoundId{0x1d});
-    EXPECT_EQ(runtime.floor.pendingPickUp, -1);
+    EXPECT_EQ(runtime.items.floor.pendingPickUp, -1);
 
-    runtime.floor.pendingPickUp = 5;
+    runtime.items.floor.pendingPickUp = 5;
     ASSERT_TRUE(Client::Items::ApplyPickUpResult({.result = 0xff}, stage->Resources()).HasValue());
-    EXPECT_EQ(runtime.floor.pendingPickUp, -1);
+    EXPECT_EQ(runtime.items.floor.pendingPickUp, -1);
     EXPECT_EQ(runtime.chat.log.entries.size(), 1u);
 
-    runtime.floor.chosen = 0;
+    runtime.items.floor.chosen = 0;
     ASSERT_TRUE(
         Client::Items::ApplyPickUpResult({.result = 0xfd, .item = ItemBytes(Jewel)}, stage->Resources()).HasValue());
     ASSERT_EQ(runtime.chat.log.entries.size(), 2u);
@@ -624,13 +626,13 @@ TEST(FloorItemsSceneTest, TheDropResultReturnsOrRemovesTheCursorItem)
     cell.occupied = 1;
     stage->world.Runtime().mouse.pendingClick = true;
     ASSERT_TRUE(Client::Items::PickUpFromTheGrid(stage->Moves(), 10).HasValue());
-    stage->world.Runtime().floor.pendingDrop = 22;
+    stage->world.Runtime().items.floor.pendingDrop = 22;
 
     const auto rejected = Client::Items::ApplyDropResult({.result = 0, .slot = 22}, stage->Resources());
     ASSERT_TRUE(rejected.HasValue()) << rejected.Error();
     EXPECT_EQ(stage->world.Runtime().cursorItemCount, 0);
     EXPECT_EQ(cell.id, Potion);
-    EXPECT_EQ(stage->world.Runtime().floor.pendingDrop, -1);
+    EXPECT_EQ(stage->world.Runtime().items.floor.pendingDrop, -1);
 
     stage->world.Runtime().mouse.pendingClick = true;
     ASSERT_TRUE(Client::Items::PickUpFromTheGrid(stage->Moves(), 10).HasValue());
@@ -677,10 +679,10 @@ TEST(FloorItemsSceneTest, TheShortRepliesReleaseOnlyTheirWaits)
 {
     auto stage = StageIn(0);
     Client::Kernel::WorldRuntime& runtime = stage->world.Runtime();
-    runtime.floor.pendingPickUp = 5;
+    runtime.items.floor.pendingPickUp = 5;
     runtime.ui.field5767954 = 10;
     Client::Items::ApplyShortPickUpResult(stage->world);
-    EXPECT_EQ(runtime.floor.pendingPickUp, -1);
+    EXPECT_EQ(runtime.items.floor.pendingPickUp, -1);
     EXPECT_EQ(runtime.ui.field5767954, 10);
     Client::Items::ApplyShortStatFruit(stage->world);
     EXPECT_EQ(runtime.ui.field5767954, 0);
@@ -690,15 +692,15 @@ TEST(FloorItemsSceneTest, TheShortRepliesReleaseOnlyTheirWaits)
     {
         runtime.cursorItemCount = 1;
         runtime.cursorItem.occupied = 1;
-        runtime.floor.pendingDrop = 22;
+        runtime.items.floor.pendingDrop = 22;
         Client::Items::ApplyShortDropResult({.result = result}, stage->world);
-        EXPECT_EQ(runtime.floor.pendingDrop, -1);
+        EXPECT_EQ(runtime.items.floor.pendingDrop, -1);
         EXPECT_EQ(runtime.cursorItemCount, 1);
         EXPECT_EQ(runtime.cursorItem.occupied, 1u);
     }
-    runtime.floor.pendingDrop = 22;
+    runtime.items.floor.pendingDrop = 22;
     Client::Items::ApplyShortDropResult({.result = std::uint8_t{1}}, stage->world);
-    EXPECT_EQ(runtime.floor.pendingDrop, -1);
+    EXPECT_EQ(runtime.items.floor.pendingDrop, -1);
     EXPECT_EQ(runtime.cursorItemCount, 0);
     EXPECT_EQ(runtime.cursorItem.occupied, 0u);
 }
@@ -712,8 +714,8 @@ TEST(FloorItemsSceneTest, TheShortZenOfThe22WritesTheZenWithoutTheSound)
     auto stage = StageIn(0);
     ASSERT_TRUE(Client::Items::ApplyFloorItemsCreate(ThreeItems(), stage->Resources()).HasValue());
     Client::Kernel::WorldRuntime& runtime = stage->world.Runtime();
-    runtime.floor.pendingPickUp = 5;
-    runtime.floor.chosen = 5;
+    runtime.items.floor.pendingPickUp = 5;
+    runtime.items.floor.chosen = 5;
     // The just dropped items' sound.
     runtime.lastSoundId.reset();
     const CrtRandom expected = Advanced(stage->cloth.random, Own);
@@ -723,25 +725,25 @@ TEST(FloorItemsSceneTest, TheShortZenOfThe22WritesTheZenWithoutTheSound)
     ASSERT_EQ(runtime.chat.log.entries.size(), 1u);
     EXPECT_EQ(runtime.chat.log.entries[0].text, "66053 zen levantado");
     EXPECT_FALSE(runtime.lastSoundId.has_value());
-    EXPECT_EQ(runtime.floor.pendingPickUp, -1);
+    EXPECT_EQ(runtime.items.floor.pendingPickUp, -1);
 
     // With the picked one without an item (0x77f4714 at 0), the zen without the notice.
-    runtime.floor.chosen = 3;
-    runtime.floor.pendingPickUp = 5;
+    runtime.items.floor.chosen = 3;
+    runtime.items.floor.pendingPickUp = 5;
     ASSERT_TRUE(Client::Items::ApplyShortZenPickUp({.zen = 1000}, stage->Resources()).HasValue());
     EXPECT_EQ(stage->world.OwnCharacter().zen, 1000u);
     EXPECT_EQ(runtime.chat.log.entries.size(), 1u);
-    EXPECT_EQ(runtime.floor.pendingPickUp, -1);
+    EXPECT_EQ(runtime.items.floor.pendingPickUp, -1);
 }
 
 // 0x4c24cf: the return to selection releases the C1 22 request and 0x4c24c9 the use wait.
 TEST(FloorItemsSceneTest, TheReturnToSelectionClearsThePickUpRequest)
 {
     auto stage = StageIn(0);
-    stage->world.Runtime().floor.pendingPickUp = 7;
+    stage->world.Runtime().items.floor.pendingPickUp = 7;
     stage->world.Runtime().ui.field5767954 = 10;
     ASSERT_TRUE(Scenes::ApplyReturnToSelection(stage->Resources()).HasValue());
-    EXPECT_EQ(stage->world.Runtime().floor.pendingPickUp, -1);
+    EXPECT_EQ(stage->world.Runtime().items.floor.pendingPickUp, -1);
     EXPECT_EQ(stage->world.Runtime().ui.field5767954, 0);
 }
 
@@ -896,7 +898,7 @@ TEST_F(FloorItemNameTest, TheBoxesGoWithTheirTexts)
 // (0x5bb30f, Q-C1242).
 TEST_F(FloorItemNameTest, TheTransformationRingNamesItsFirstMonster)
 {
-    Client::Monsters::NpcNameTable& names = m_stage->world.Runtime().npcNames;
+    Client::Monsters::NpcNameTable& names = m_stage->world.Runtime().tables.npcNames;
     names[3].type = 7;
     std::ranges::copy(std::string_view("Gigante A"), names[3].name.begin());
     names[10].type = 7;

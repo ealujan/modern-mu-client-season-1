@@ -1,3 +1,4 @@
+#include "Movement/GameMovementState.h"
 #include "Scenes/GameScene.h"
 
 #include "FrontEnd/CharacterEvent.h"
@@ -173,7 +174,7 @@ TEST_F(InitialGameWaitTest, TheFirstGameStepKeepsSelectionTerrainAndStepsActorsE
     manager.Step(input); // Scene 3's step goes to 5 after presenting the mosaic.
     ASSERT_EQ(manager.Current(), Client::Kernel::SceneId::Game);
     ASSERT_NE(game, nullptr);
-    ASSERT_EQ(world.Runtime().warpCounter, Client::Kernel::WorldLoadingWait);
+    ASSERT_EQ(world.Runtime().movement.warpCounter, Client::Kernel::WorldLoadingWait);
     const auto before = cloth;
     Client::Models::ClothWorld expected = before;
     // 0x447108..0x4471b2: 54 admits the fallback of 0x425070 only with attribute 0/2. The earlier CRT decides the
@@ -216,8 +217,8 @@ TEST_F(InitialGameWaitTest, TheFirstGameStepKeepsSelectionTerrainAndStepsActorsE
     ASSERT_FALSE(manager.Failure().has_value()) << *manager.Failure();
     ASSERT_EQ(game->Failure(), std::nullopt);
     EXPECT_EQ(online.session.State(), Client::Session::SessionState::EnteringWorld);
-    EXPECT_EQ(world.Runtime().warpCounter, Client::Kernel::WorldLoadingWait - 1);
-    EXPECT_EQ(world.Runtime().warpDepth, 0);
+    EXPECT_EQ(world.Runtime().movement.warpCounter, Client::Kernel::WorldLoadingWait - 1);
+    EXPECT_EQ(world.Runtime().movement.warpDepth, 0);
     EXPECT_EQ(world.Runtime().ownRecordDepth, 0);
     EXPECT_EQ(cloth.logicSteps, before.logicSteps + 1);
     EXPECT_EQ(cloth.windBase, expected.windBase);
