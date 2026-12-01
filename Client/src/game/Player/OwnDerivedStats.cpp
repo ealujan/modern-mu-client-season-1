@@ -4,7 +4,6 @@
 #include "Crt/CrtRandom.h"
 #include "Tables/ItemTable.h"
 #include "Models/LogicalAccess.h"
-#include "Actors/FullSetScan.h"
 #include "Player/ItemSetOptionList.h"
 #include "Player/ItemSetState.h"
 #include "Kernel/OwnCharacterRecord.h"

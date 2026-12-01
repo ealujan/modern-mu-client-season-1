@@ -2,13 +2,12 @@
 
 #include "Crt/CrtRandom.h"
 #include "Kernel/WorldObject.h"
+#include "MapScripts/CastleSiege/CastleSiegeObjectState.h"
 #include "Maps/MapId.h"
 #include "WorldObjects/IWorldObjectCreationServices.h"
 #include "WorldObjects/WorldObjectRegistrations.h"
 #include "WorldObjects/WorldObjects.h"
 
-#include <algorithm>
-#include <array>
 #include <cstdint>
 #include <optional>
 
@@ -43,38 +42,6 @@ std::uint8_t CreateMapObject438A80(Kernel::WorldObject&)
     return 0;
 }
 
-enum class CastleStateGroup : std::uint8_t
-{
-    None,
-    VisibleWhenNonzero,
-    HiddenWhenNonzero,
-};
-
-CastleStateGroup CastleStateGroupOf(std::int16_t type)
-{
-    // 0x42b480: the signed16 selection comes before the getter and is not re-evaluated after it.
-    constexpr std::array<std::int16_t, 20> VisibleWhenNonzero{4,  11, 37, 41, 43, 44, 45, 46, 47, 48,
-                                                              67, 68, 69, 71, 72, 73, 74, 75, 76, 88};
-    constexpr std::array<std::int16_t, 16> HiddenWhenNonzero{16, 38, 39, 40, 50, 58, 59, 78,
-                                                             80, 81, 82, 83, 84, 85, 86, 87};
-    if (std::find(VisibleWhenNonzero.begin(), VisibleWhenNonzero.end(), type) != VisibleWhenNonzero.end())
-    {
-        return CastleStateGroup::VisibleWhenNonzero;
-    }
-    if (std::find(HiddenWhenNonzero.begin(), HiddenWhenNonzero.end(), type) != HiddenWhenNonzero.end())
-    {
-        return CastleStateGroup::HiddenWhenNonzero;
-    }
-    return CastleStateGroup::None;
-}
-
-void ApplyCastlePredicate(Kernel::WorldObject& object, std::uint8_t state, bool hideWhenNonzero)
-{
-    const bool hidden = hideWhenNonzero ? state != 0 : state == 0;
-    constexpr std::int16_t NoHiddenMesh = -1;
-    object.state.hiddenMesh = hidden ? Kernel::HiddenObject : NoHiddenMesh;
-}
-
 std::optional<WorldObjectCreationError>
 ApplyCastlePredicateState(Kernel::WorldObject& object, const WorldObjectCreationContext& context, bool hideWhenNonzero)
 {
@@ -83,14 +50,14 @@ ApplyCastlePredicateState(Kernel::WorldObject& object, const WorldObjectCreation
         return WorldObjectCreationError::UnsupportedMapHandler;
     }
     // 0x4294b0: one live BYTE per call, without normalization or an invented initial value.
-    ApplyCastlePredicate(object, *context.state7239Ec, hideWhenNonzero);
+    MapScripts::CastleSiege::ApplyCastlePredicate(object, *context.state7239Ec, hideWhenNonzero);
     return std::nullopt;
 }
 
 std::optional<WorldObjectCreationError> ApplyCastleObjectState(Kernel::WorldObject& object,
                                                                const WorldObjectCreationContext& context)
 {
-    if (CastleStateGroupOf(object.type) == CastleStateGroup::None)
+    if (MapScripts::CastleSiege::CastleStateGroupOf(object.type) == MapScripts::CastleSiege::CastleStateGroup::None)
     {
         return std::nullopt;
     }
@@ -98,7 +65,7 @@ std::optional<WorldObjectCreationError> ApplyCastleObjectState(Kernel::WorldObje
     {
         return WorldObjectCreationError::UnsupportedMapHandler;
     }
-    ApplyCastleSiegeObjectState(object, *context.state7239Ec);
+    MapScripts::CastleSiege::ApplyCastleSiegeObjectState(object, *context.state7239Ec);
     return std::nullopt;
 }
 
@@ -217,17 +184,6 @@ std::uint8_t CreateMapObject4303D0(const WorldObjectCreationContext& context)
     return static_cast<std::uint8_t>(context.map == Map34);
 }
 } // namespace
-
-void ApplyCastleSiegeObjectState(Kernel::WorldObject& object, std::uint8_t siegeState)
-{
-    const CastleStateGroup group = CastleStateGroupOf(object.type);
-    if (group == CastleStateGroup::None)
-    {
-        return;
-    }
-    // 0x42b480's native DWORD store happens AFTER the getter and overwrites the previous value.
-    ApplyCastlePredicate(object, siegeState, group == CastleStateGroup::HiddenWhenNonzero);
-}
 
 std::optional<WorldObjectCreationError> ApplyDefaultWorldObjectCreation(Kernel::WorldObject& object,
                                                                         WorldObjectCreationContext& context)

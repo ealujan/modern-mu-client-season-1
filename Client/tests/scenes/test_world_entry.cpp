@@ -585,7 +585,7 @@ TEST_F(WorldEntryTest, AZeroStepFrameAfterTheEntryDrawsTheTerrainUpToTheObjects)
 TEST_F(WorldEntryTest, TheEntryReadsWhatTheSelectionDrawingLeft)
 {
     Entry tested(m_dataRoot, Seed);
-    tested.world.Runtime().fullSetScan = Client::Actors::Scan505820{.dword743a178 = 12, .byte743a17c = 1};
+    tested.world.Runtime().fullSetScan = Client::Kernel::Scan505820{.dword743a178 = 12, .byte743a17c = 1};
     const Client::Tables::ItemSetTables sets = NoSets();
     WorldEntryResources resources = tested.Resources();
     resources.itemSetTables = &sets;

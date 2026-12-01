@@ -24,7 +24,7 @@
 #include "Actors/JointHooks.h"
 #include "Actors/FullSetScan.h"
 #include "Kernel/DrawTailState.h"
-#include "Party/PartyActors.h"
+#include "Kernel/PartyMembers.h"
 #include "Kernel/SceneId.h"
 #include "Actors/Drawing/VertexEffects.h"
 #include "Kernel/WorldMap.h"
@@ -339,7 +339,7 @@ Core::Expected<AfterTheActions, std::string> Actions(Tail& tail)
     // (0x50fa1c..0x50faba).
     if (!(frame >= PartyFrameLimit) && !tail.pass.party.empty())
     {
-        if (!Party::IsInTheParty(tail.pass.party, actor))
+        if (!Kernel::IsInTheParty(tail.pass.party, actor))
             return GuildMark;
         for (const Kernel::PartySlot& member : tail.pass.party)
         {

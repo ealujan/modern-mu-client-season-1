@@ -17,7 +17,7 @@
 #include "Skills/HeroSkills.h"
 #include "Kernel/OwnCharacterRecord.h"
 #include "Skills/Skill55cbc0.h"
-#include "Social/SocialState.h"
+#include "Kernel/PartyMembers.h"
 #include "Kernel/WorldRuntime.h"
 #include "Kernel/WorldState.h"
 #include "Ui/GameUiState.h"
@@ -184,7 +184,7 @@ struct WizardHero
                 bytes[at] = static_cast<std::byte>(text[at]);
         };
         write(Chosen().name, name);
-        auto& party = world.Runtime().social.party;
+        auto& party = world.Runtime().party;
         std::size_t at = 0;
         for (const std::string_view member : members)
             write(party.slots[at++].name, member);

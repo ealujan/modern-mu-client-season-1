@@ -17,11 +17,10 @@
 #include "Kernel/ActorSearch.h"
 #include "Kernel/ActorState.h"
 #include "Effects/ArrivalSparks.h"
-#include "Combat/BlastEffectCalls.h"
-#include "CastleSiege/CastleBattleActors.h"
 #include "Actors/Drawing/CharacterDrawing.h"
 #include "Joints/FaunaJointCreation.h"
 #include "Monsters/MonsterCreation.h"
+#include "Actors/ViewportHooks.h"
 #include "Actors/ViewportRecord.h"
 #include "Kernel/WorldEntryResources.h"
 #include "Kernel/WorldRuntime.h"
@@ -72,14 +71,15 @@ Core::Expected<void, std::string> RiseWithActionOne(Kernel::ActorState& actor, s
 
 // 0x4c9ed2..0x4c9f44 and 0x4e0b96..0x4e0c10: the Castle Siege gate.
 Core::Expected<void, std::string> CheckTheSiegeGate(Kernel::ActorState& actor,
-                                                    const Kernel::WorldEntryResources& resources)
+                                                    const Kernel::WorldEntryResources& resources,
+                                                    const Actors::IViewportHooks& hooks)
 {
     if (resources.world.Runtime().map != CastleSiegeMap || actor.word376 != SiegeGateKind)
         return {};
     if ((actor.flags78 & GateOpenFlag) == GateOpenFlag)
-        return CastleSiege::SetTheCastleGateState(actor, true, resources);
+        return hooks.SetTheCastleGateState(actor, true);
     if (actor.flags78 == 0)
-        return CastleSiege::SetTheCastleGateState(actor, false, resources);
+        return hooks.SetTheCastleGateState(actor, false);
     return {};
 }
 
@@ -101,7 +101,8 @@ float AngleStepOf(const Kernel::ActorState& actor)
 }
 
 Core::Expected<void, std::string> ApplyMonsterRecord(const Protocol::Actors::MonsterRecord& record,
-                                                     const Kernel::WorldEntryResources& resources)
+                                                     const Kernel::WorldEntryResources& resources,
+                                                     const Actors::IViewportHooks& hooks)
 {
     Kernel::WorldState& world = resources.world;
     Kernel::WorldRuntime& runtime = world.Runtime();
@@ -124,7 +125,7 @@ Core::Expected<void, std::string> ApplyMonsterRecord(const Protocol::Actors::Mon
     constexpr std::uint8_t StanceMask = 7;
     actor.byte42d = record.typeHigh & HighBit;
     actor.byte93 = (record.typeHigh >> DirectionShift) & StanceMask;
-    if (auto gate = CheckTheSiegeGate(actor, resources); !gate.HasValue())
+    if (auto gate = CheckTheSiegeGate(actor, resources, hooks); !gate.HasValue())
         return gate;
     // 0x4c9f4c..0x4ca07a.
     if (record.isNew)
@@ -279,7 +280,8 @@ bool IsSummonType(std::uint16_t type)
 }
 
 Core::Expected<void, std::string> ApplySummonRecord(const Protocol::Actors::SummonRecord& record,
-                                                    const Kernel::WorldEntryResources& resources)
+                                                    const Kernel::WorldEntryResources& resources,
+                                                    const Actors::IViewportHooks& hooks)
 {
     Kernel::WorldState& world = resources.world;
     Kernel::WorldRuntime& runtime = world.Runtime();
@@ -317,15 +319,7 @@ Core::Expected<void, std::string> ApplySummonRecord(const Protocol::Actors::Summ
         // 0x4ca5d5..0x4ca611: the magic circle 0xec (0x518cf0, Effects/BlastModelEffects) and the 0x5d5 bolt (0x53fe70)
         // that follows the character in its step, like the transformed one of 0x4c965c; neither draws rand(). With the
         // table full, nothing.
-        constexpr std::int16_t MagicCircle = 0xec;
-        if (auto circle = Combat::CreateBlastEffectOutsideTheStep({.type = MagicCircle,
-                                                                   .position = actor.position,
-                                                                   .angles = actor.angles,
-                                                                   .light = actor.light,
-                                                                   .subtype = 0,
-                                                                   .key = 0xffff},
-                                                                  &actor, world, random);
-            !circle.HasValue())
+        if (auto circle = hooks.CreateTheMagicCircle(actor); !circle.HasValue())
             return Core::Unexpected(std::format("0x4ca5f6: {}", circle.Error()));
         const Particles::ParticleOwner owner{Particles::ParticleOwnerKind::Actor, index};
         if (auto bolt = world.Particles().CreateOwnedChecked(Particles::LightningParticle, actor.position, actor.angles,
@@ -403,7 +397,8 @@ Core::Expected<void, std::string> ApplyObjectPlayer(const Protocol::Actors::Obje
 
 // 0x4e09ca..0x4e0c18 (a 0 from 0x5141e0 goes on to the next record, 0x4e0a06).
 Core::Expected<void, std::string> ApplyObjectMonster(const Protocol::Actors::ObjectRecord& record,
-                                                     const Kernel::WorldEntryResources& resources)
+                                                     const Kernel::WorldEntryResources& resources,
+                                                     const Actors::IViewportHooks& hooks)
 {
     Kernel::WorldState& world = resources.world;
     Kernel::WorldRuntime& runtime = world.Runtime();
@@ -420,7 +415,7 @@ Core::Expected<void, std::string> ApplyObjectMonster(const Protocol::Actors::Obj
         return flagged;
     Actors::WriteTheCells(actor, record.x, record.y, random);
     TurnAtRandom(actor, random);
-    return CheckTheSiegeGate(actor, resources);
+    return CheckTheSiegeGate(actor, resources, hooks);
 }
 } // namespace
 
@@ -482,22 +477,24 @@ Core::Expected<void, std::string> ArriveAsNew(Kernel::ActorState& actor, const K
 }
 
 Core::Expected<void, std::string> ApplyViewportMonsters(const Protocol::Actors::Monsters& monsters,
-                                                        const Kernel::WorldEntryResources& resources)
+                                                        const Kernel::WorldEntryResources& resources,
+                                                        const Actors::IViewportHooks& hooks)
 {
     for (const Protocol::Actors::MonsterRecord& record : monsters.records)
     {
-        if (auto applied = ApplyMonsterRecord(record, resources); !applied.HasValue())
+        if (auto applied = ApplyMonsterRecord(record, resources, hooks); !applied.HasValue())
             return applied;
     }
     return {};
 }
 
 Core::Expected<void, std::string> ApplySummons(const Protocol::Actors::Summons& summons,
-                                               const Kernel::WorldEntryResources& resources)
+                                               const Kernel::WorldEntryResources& resources,
+                                               const Actors::IViewportHooks& hooks)
 {
     for (const Protocol::Actors::SummonRecord& record : summons.records)
     {
-        if (auto applied = ApplySummonRecord(record, resources); !applied.HasValue())
+        if (auto applied = ApplySummonRecord(record, resources, hooks); !applied.HasValue())
             return applied;
     }
     return {};
@@ -505,7 +502,7 @@ Core::Expected<void, std::string> ApplySummons(const Protocol::Actors::Summons& 
 
 Core::Expected<void, std::string> ApplyViewportObjects(const Protocol::Actors::Objects& objects,
                                                        const Kernel::WorldEntryResources& resources,
-                                                       const Actors::IHelperHooks& helpers)
+                                                       const Actors::IViewportHooks& hooks)
 {
     constexpr std::uint8_t PlayerKind = 1;
     constexpr std::uint8_t FirstMonsterKind = 2;
@@ -514,9 +511,9 @@ Core::Expected<void, std::string> ApplyViewportObjects(const Protocol::Actors::O
     {
         Core::Expected<void, std::string> applied{};
         if (record.kind == PlayerKind)
-            applied = ApplyObjectPlayer(record, resources, helpers);
+            applied = ApplyObjectPlayer(record, resources, hooks);
         else if (record.kind >= FirstMonsterKind && record.kind <= LastMonsterKind)
-            applied = ApplyObjectMonster(record, resources);
+            applied = ApplyObjectMonster(record, resources, hooks);
         if (!applied.HasValue())
             return applied;
     }

@@ -20,7 +20,7 @@
 #include "Ui/GameHudContext.h"
 #include "Ui/GameUiContext.h"
 #include "Hud/GameUi.h"
-#include "Social/SocialState.h"
+#include "Kernel/PartyMembers.h"
 #include "Kernel/WorldRuntime.h"
 #include "Kernel/WorldState.h"
 #include "Ui/GameUiState.h"
@@ -252,7 +252,7 @@ protected:
             for (std::size_t at = 0; at < text.size(); ++at)
                 name[at] = static_cast<std::byte>(text[at]);
         };
-        Client::Social::PartyState& party = Runtime().social.party;
+        Client::Kernel::PartyState& party = Runtime().party;
         setName(m_world->Hero().name, "Tejon");
         setName(party.slots[0].name, "Tejon");
         party.slots[0] = {.name = party.slots[0].name,
@@ -428,7 +428,7 @@ TEST_P(GamePartyWindowTest, WithMembersTheKickButtonsSendTheLeave)
         for (std::size_t at = 0; at < text.size(); ++at)
             name[at] = static_cast<std::byte>(text[at]);
     };
-    Client::Social::PartyState& party = Runtime().social.party;
+    Client::Kernel::PartyState& party = Runtime().party;
     setName(party.slots[0].name, "Arbusto");
     party.slots[0].number = 4;
     setName(party.slots[1].name, "Brezal");
@@ -733,7 +733,7 @@ TEST_P(GamePartyWindowTest, TheKickButtonPressesAndShowsItsHelp)
 
     m_sprites.Begin(Screen640);
     m_text.texts.clear();
-    Client::Social::PartyState& party = Runtime().social.party;
+    Client::Kernel::PartyState& party = Runtime().party;
     auto& heroName = m_world->Hero().name;
     std::copy_n(party.slots[1].name.begin(), heroName.size(), heroName.begin());
     ASSERT_TRUE(Draw(0, 0).HasValue());

@@ -18,7 +18,7 @@
 #include "Kernel/OwnCharacterRecord.h"
 #include "Items/OwnItemPlacement.h"
 #include "Social/PersonalShopTitles.h"
-#include "Social/SocialState.h"
+#include "Kernel/PartyMembers.h"
 #include "Kernel/WorldEntryResources.h"
 #include "Kernel/WorldRuntime.h"
 #include "Kernel/WorldState.h"
@@ -710,7 +710,7 @@ Core::Expected<bool, std::string> TradePanels::Closing(Ui::PanelId /*id*/, bool 
 void ApplyPartyRequest(const Protocol::Party::PartyRequest& request, Kernel::WorldState& world)
 {
     Kernel::WorldRuntime& runtime = world.Runtime();
-    runtime.social.party.requestKey = request.key;
+    runtime.party.requestKey = request.key;
     Ui::PushDialog(runtime.dialogs, PartyRequestDialog);
 }
 
@@ -742,7 +742,7 @@ void ApplyPartyList(const Protocol::Party::PartyList& list, Kernel::WorldState& 
     for (std::size_t at = 0; at < list.members.size(); ++at)
     {
         const Protocol::Party::PartyMember& member = list.members[at];
-        Kernel::PartySlot& slot = runtime.social.party.slots[at];
+        Kernel::PartySlot& slot = runtime.party.slots[at];
         Copy(slot.name, member.name);
         slot.name.back() = std::byte{0};
         slot.number = member.number;
@@ -769,7 +769,7 @@ Core::Expected<void, std::string> ApplyPartyLeft(const Protocol::Party::PartyLef
 
 void ApplyPartyLife(const Protocol::Party::PartyLife& life, Kernel::WorldState& world, Core::Log& log)
 {
-    PartyState& party = world.Runtime().social.party;
+    Kernel::PartyState& party = world.Runtime().party;
     // 0x4e418e..0x4e41c3: the high nibble is the slot, 0 to 15, unbounded (Q-C960); the whole packet is checked before
     // writing.
     const auto outside = std::ranges::find_if(life.entries, [&party](const std::uint8_t entry)

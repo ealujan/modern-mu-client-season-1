@@ -36,6 +36,8 @@ public:
     CreateMonster(std::int32_t type, std::uint8_t x, std::uint8_t y, std::int32_t key) const override;
     [[nodiscard]] Core::Expected<void, std::string> CreateTheMagicCircle(Kernel::ActorState& actor) const override;
     [[nodiscard]] Core::Expected<void, std::string> DressThePublishedHero() const override;
+    [[nodiscard]] Core::Expected<void, std::string> SetTheCastleGateState(Kernel::ActorState& actor,
+                                                                          bool open) const override;
 
     void ReleaseThePublishedHerosRaven() const override;
     [[nodiscard]] Core::Expected<void, std::string> RecreateTheRaven(Kernel::ActorState& actor) const override;

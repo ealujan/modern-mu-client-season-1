@@ -29,7 +29,7 @@
 #include "Kernel/OwnCharacterRecord.h"
 #include "Items/OwnItemPlacement.h"
 #include "PersonalShop/PersonalShopWindow.h"
-#include "Social/SocialState.h"
+#include "Kernel/PartyMembers.h"
 #include "Kernel/WorldRuntime.h"
 #include "Kernel/WorldState.h"
 #include "Ui/ChatInput.h"
@@ -958,7 +958,7 @@ Core::Expected<void, std::string> Answer(const Ui::GameUiContext& context, std::
     if (id == PartyRequestDialog)
     {
         context.random.Discard(C3Randoms);
-        const auto key = static_cast<std::uint16_t>(runtime.social.party.requestKey & 0xffff);
+        const auto key = static_cast<std::uint16_t>(runtime.party.requestKey & 0xffff);
         requests.Value()->SendGamePacket(Protocol::Party::WritePartyRequestResult(accepted, key));
         return {};
     }

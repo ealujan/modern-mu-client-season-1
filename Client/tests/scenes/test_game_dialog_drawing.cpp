@@ -16,6 +16,7 @@
 #include "Guild/GuildState.h"
 #include "ChaosMix/JewelBundleList.h"
 #include "ChaosMix/ChaosMixState.h"
+#include "Kernel/PartyMembers.h"
 #include "Social/SocialState.h"
 #include "Kernel/WorldRuntime.h"
 #include "Kernel/WorldState.h"
@@ -566,7 +567,7 @@ TEST(GameDialogDrawingTest, ThePartyInvitationNamesWhoInvites)
         inviter.alive = true;
         inviter.key = 0x8456;
         Name(inviter.name, "Brezal");
-        runtime.social.party.requestKey = static_cast<std::int16_t>(0x8456);
+        runtime.party.requestKey = static_cast<std::int16_t>(0x8456);
         tested->mouse = {0x12f, 0x76};
 
         ASSERT_TRUE(tested->Draw().HasValue());
@@ -590,7 +591,7 @@ TEST(GameDialogDrawingTest, ThePartyInvitationNamesWhoInvites)
         EXPECT_EQ(tested->sprites.Blend(), BlendMode::Alpha);
 
         // The unsigned key of the 40 (0x8456) is nobody's: the 400, no name.
-        runtime.social.party.requestKey = 0x8456;
+        runtime.party.requestKey = 0x8456;
         tested->sprites.Begin(Screen640);
         tested->text.texts.clear();
         tested->mouse = {0x130, 0x76};

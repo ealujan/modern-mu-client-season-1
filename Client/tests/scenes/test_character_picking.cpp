@@ -9,8 +9,8 @@
 #include "Actors/ActorPickingBox.h"
 #include "Kernel/DrawTailState.h"
 #include "Hud/GameUi.h"
+#include "Kernel/PartyMembers.h"
 #include "Party/PartyActors.h"
-#include "Social/SocialState.h"
 #include "Kernel/WorldRuntime.h"
 #include "Kernel/WorldState.h"
 #include "Ui/Widget.h"
@@ -319,7 +319,7 @@ void Name(std::span<std::byte> name, std::string_view text)
 // The party at 0x77f3cd0 with these names, each with +0x1c at `index`.
 void Party(WorldState& world, std::initializer_list<std::string_view> names, std::int32_t index)
 {
-    Client::Social::PartyState& party = world.Runtime().social.party;
+    Client::Kernel::PartyState& party = world.Runtime().party;
     std::size_t at = 0;
     for (const std::string_view name : names)
     {
@@ -333,7 +333,7 @@ void Party(WorldState& world, std::initializer_list<std::string_view> names, std
 
 std::array<std::int32_t, 4> Indices(const WorldState& world)
 {
-    const auto& slots = world.Runtime().social.party.slots;
+    const auto& slots = world.Runtime().party.slots;
     return {slots[0].actorIndex, slots[1].actorIndex, slots[2].actorIndex, slots[3].actorIndex};
 }
 
@@ -357,7 +357,7 @@ TEST(CharacterPickingTest, ThePlayersFindTheirPartySlotsWhilePicking)
         Party(world, {"Brezal", "Tejon", "Zorzal", "Mirlo"}, -2);
         EXPECT_EQ(PickTheCharacter(world, tested.terrain, Npcs, Ray.origin, std::nullopt), NoPick);
         EXPECT_EQ(Indices(world), (std::array<std::int32_t, 4>{3, 0, -1, -1}));
-        const auto& slots = world.Runtime().social.party.slots;
+        const auto& slots = world.Runtime().party.slots;
         EXPECT_EQ(slots[0].actorFlags, 0x48U);
         EXPECT_EQ(slots[2].actorFlags, 0U);
         // What was found stays: only −2 is searched.
@@ -493,7 +493,7 @@ TEST(CharacterPickingTest, TheListOnTheRightPicksAMember)
             {world.Actors()[3].boundsMaxX, world.Actors()[3].boundsMaxY, world.Actors()[3].boundsTop});
         Name(world.Actors()[3].name, "Brezal");
         Party(world, {"Mirlo", "Tejon", "Zorzal", "Brezal"}, -1);
-        auto& slots = world.Runtime().social.party.slots;
+        auto& slots = world.Runtime().party.slots;
         slots[0].actorIndex = -3;
         slots[1].actorIndex = 0;
         slots[3].actorIndex = 3;

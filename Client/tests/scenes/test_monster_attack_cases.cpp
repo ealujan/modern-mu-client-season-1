@@ -20,6 +20,7 @@
 #include "Monsters/MonsterAttackStep.h"
 #include "Monsters/MonsterCreation.h"
 #include "FrontEnd/SelectionState.h"
+#include "Session/CharacterStepHooks.h"
 #include "Session/ModuleStates.h"
 #include "Kernel/WorldEntryResources.h"
 #include "Kernel/WorldRuntime.h"
@@ -268,11 +269,13 @@ protected:
                                                            .terrain = &game->states.terrain.current,
                                                            .particles = withParticles ? &game->particles : nullptr,
                                                            .joints = game->joints,
-                                                           .soundRequest = [this](Client::Audio::SoundId sound)
+                                                           .soundRequest =
+                                                               [this](Client::Audio::SoundId sound)
                                                            {
                                                                sounds.push_back(sound.Value());
                                                                soundDraws.push_back(Draws());
-                                                           }};
+                                                           },
+                                                           .hooks = &stepHooks};
         return Client::Monsters::StepTheAttackCases(monster, slot, context,
                                                     withMonsters ? &game->states.monsters : nullptr);
     }
@@ -404,6 +407,7 @@ protected:
     std::vector<int> soundDraws;
     bool withParticles = true;
     bool withMonsters = true;
+    Client::Session::CharacterStepHooks stepHooks;
 };
 
 // 0x43a7a0 in Kalima (24 to 29 and 36): all its cases leave without the tail; particle 0x600/1 is born at 14

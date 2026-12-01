@@ -20,7 +20,7 @@ struct WorldEntryResources;
 
 namespace Client::Actors
 {
-class IHelperHooks;
+class IViewportHooks;
 } // namespace Client::Actors
 
 // The monsters and NPCs entering the viewport: the 0x13, the 0x1F and the 0x68 over CreateMonster (0x5141e0). Contract:
@@ -42,19 +42,21 @@ namespace Client::Monsters
 // (direction − 1) · 45 (with model 0x1b5, by 0 with its cell's Y at 0x5a, by −135 with X at 0x3e and by 90 with X at
 // 0xb7, read without opening: what the close left, ActorState::cellXLeft; with the closes at 0 it never hits, Q-C849),
 // the protected cell, +0x39a/+0x39b, +0x42d with bit 7 of the high type and +0x93 with its bits 4..6. In Castle Siege
-// (30) the +0x376 0x115 cuts at 0x4c9f0f (0x4ea030 and 0x42a110, CL9.5) if +0x78 has 0x20000 or is 0. A newcomer goes
-// to ArriveAsNew; otherwise the walk (WalkToTheTarget).
+// (30) the +0x376 0x115 goes to `hooks` at 0x4c9f0f (0x4ea030 and 0x42a110) if +0x78 has 0x20000 or is 0. A newcomer
+// goes to ArriveAsNew; otherwise the walk (WalkToTheTarget).
 [[nodiscard]] GAME_API Core::Expected<void, std::string>
-ApplyViewportMonsters(const Protocol::Actors::Monsters& monsters, const Kernel::WorldEntryResources& resources);
+ApplyViewportMonsters(const Protocol::Actors::Monsters& monsters, const Kernel::WorldEntryResources& resources,
+                      const Actors::IViewportHooks& hooks);
 
 // 0x4ca0b0, each record: types 0x98..0x9e through 0x517400 (CreateMonster, level at type − 0x97, the name by wsprintfA
 // with the owner's, +4 at 1 with level 7; a newcomer cuts at 0x51747c, the rand() and the CL11 0x615 joints) and the
 // rest through CreateMonster; the states, the angle, the protected cell, +0x39a/+0x39b, +0x88 at 1, the PK (direction
 // & 0xf) and, with 6 or more, level at 1. Outside 0x98..0x9e, the name is the owner's (ten bytes, with +0x1e3 at 0),
-// Text 485 and the monster's (strcat). A newcomer: ArriveAsNew, circle 0xec (0x518cf0) and particle 0x5d5/2 (0x53fe70)
-// owned by the character and, for the summon, frame at 0 and sound 0x61; otherwise the walk.
+// Text 485 and the monster's (strcat). A newcomer: ArriveAsNew, circle 0xec (0x518cf0, `hooks`) and particle 0x5d5/2
+// (0x53fe70) owned by the character and, for the summon, frame at 0 and sound 0x61; otherwise the walk.
 [[nodiscard]] GAME_API Core::Expected<void, std::string> ApplySummons(const Protocol::Actors::Summons& summons,
-                                                                      const Kernel::WorldEntryResources& resources);
+                                                                      const Kernel::WorldEntryResources& resources,
+                                                                      const Actors::IViewportHooks& hooks);
 
 // 0x4e0980, each record by its +0: with 1, a player's creation (CreateActor, 0x20a, angle 0) with the class from +1,
 // skin and PK at 0, +0x88 at 0x80, the states, the protected cell, +0x39a/+0x39b, +0x428 at 0x96, angle rand() % 360,
@@ -63,5 +65,5 @@ ApplyViewportMonsters(const Protocol::Actors::Monsters& monsters, const Kernel::
 // any other, nothing.
 [[nodiscard]] GAME_API Core::Expected<void, std::string>
 ApplyViewportObjects(const Protocol::Actors::Objects& objects, const Kernel::WorldEntryResources& resources,
-                     const Actors::IHelperHooks& helpers);
+                     const Actors::IViewportHooks& hooks);
 } // namespace Client::Monsters

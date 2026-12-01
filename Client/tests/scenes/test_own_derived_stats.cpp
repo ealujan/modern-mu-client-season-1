@@ -196,7 +196,7 @@ TEST_F(OwnStatsFixture, WithTheScanOf0x505820TheRecalculationRunsTheHelpersAndTh
     own.wordef8 = 0x3456;
     own.wordefa = 0x4567;
     Client::Player::OwnStatsContext context = Context(&tables, &items);
-    context.scan505820 = Client::Actors::Scan505820{};
+    context.scan505820 = Client::Kernel::Scan505820{};
 
     const auto recalculated = Client::Player::RecalculateOwnStats(own, context);
 

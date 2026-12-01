@@ -21,6 +21,7 @@
 #include "Render/Frame/ITextDrawer.h"
 #include "ChaosMix/JewelBundleList.h"
 #include "ChaosMix/ChaosMixState.h"
+#include "Kernel/PartyMembers.h"
 #include "Social/SocialState.h"
 #include "Kernel/WorldRuntime.h"
 #include "Kernel/WorldState.h"
@@ -1742,7 +1743,7 @@ Core::Expected<void, std::string> DrawTheInvitation(Frame& frame, std::int32_t i
     if (id == PartyInviteDialog)
     {
         const Kernel::WorldState& world = frame.context.world;
-        const Kernel::ActorState& inviter = world.Actors()[InviterOf(world, frame.runtime.social.party.requestKey)];
+        const Kernel::ActorState& inviter = world.Actors()[InviterOf(world, frame.runtime.party.requestKey)];
         DrawCentered(frame, InvitationRowY - PartyRowStep, Crt::Sprintf(format.Value(), Actors::ChatNameOf(inviter)));
         auto question = TextOf(frame, PartyQuestionText);
         if (!question.HasValue())

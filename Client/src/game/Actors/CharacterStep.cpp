@@ -20,6 +20,7 @@
 #include "Models/Skeleton.h"
 #include "Actors/ActorActions.h"
 #include "Actors/ActorCooldownServices.h"
+#include "Actors/EffectHooks.h"
 #include "Actors/ActorCreation.h"
 #include "Actors/ActorMotion.h"
 #include "Actors/ActorRemains.h"
@@ -45,7 +46,6 @@
 #include "Pathfinding/TerrainWalls.h"
 #include "Terrain/WorldTerrain.h"
 #include "Audio/SoundId.h"
-#include "Effects/ModelEffects.h"
 
 #include <glm/ext/vector_float3.hpp>
 
@@ -1254,8 +1254,8 @@ Core::Expected<void, std::string> StepCharacters(const CharacterStepContext& con
 // 0x5069ae..0x506ac6: the creators of the +0x3e5 brake with the step's context. The 0x5f3/1 goes to the particle
 // pool at the drawn position, with the character's angles (+0x1c) and light (+0xf4, already at 1), scale 1 and no
 // owner (0x506a57..0x506a73); the 0xc8 or 0xc9 pebble, to the world's effect table at the character's position
-// (+0x10), with its angles and its light, subtype 0, no owner and key −1 (0x506a8c..0x506ab7). Both with the step's
-// CRT. Without the pool, the particle stops there.
+// (+0x10), with its angles and its light, subtype 0, no owner and key −1 (0x506a8c..0x506ab7), through the effect
+// hooks. Both with the step's CRT. Without the pool, the particle stops there; without the hooks, the pebble.
 ActorCooldownServices CharacterCooldownServices(const CharacterStepContext& context)
 {
     return {
@@ -1275,8 +1275,12 @@ ActorCooldownServices CharacterCooldownServices(const CharacterStepContext& cont
         },
         .effect = [&context](std::int32_t type, const Kernel::ActorState& actor) -> Core::Expected<void, std::string>
         {
-            static_cast<void>(context.world.Map().effects.CreateStoneChip(
-                static_cast<std::int16_t>(type), actor.position, actor.angles, actor.light, context.random));
+            if (context.effectHooks == nullptr)
+                return Core::Unexpected(
+                    std::string("0x506ab7: faltan los ganchos de efectos del guijarro 0xc8 o 0xc9"));
+            static_cast<void>(context.effectHooks->CreateTheStoneChip(context.world.Map().effects,
+                                                                      static_cast<std::int16_t>(type), actor.position,
+                                                                      actor.angles, actor.light, context.random));
             return {};
         }};
 }

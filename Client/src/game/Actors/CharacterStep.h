@@ -161,8 +161,8 @@ struct CharacterStepContext
     ReportedCell* reportedCell = nullptr;
     // What the step asks of other modules (Session::CharacterStepHooks). nullptr: the step does not start.
     const ICharacterStepHooks* hooks = nullptr;
-    // Who creates the model effects of the remains (0x518cf0, Effects::ActorEffectHooks). nullptr: the ice monster's
-    // shards stop.
+    // Who creates the model effects of the remains (0x518cf0) and the brake's pebble (Effects::ActorEffectHooks).
+    // nullptr: the ice monster's shards and the pebble stop.
     const IEffectHooks* effectHooks = nullptr;
 };
 

@@ -27,10 +27,10 @@
 // tests' Item.bmd is synthetic (the real one, in test_golden_own_stat_helpers.cpp).
 namespace
 {
-using Client::Actors::Scan505820;
 using Client::Crt::CrtRandom;
 using Client::Kernel::ItemState;
 using Client::Kernel::OwnCharacterRecord;
+using Client::Kernel::Scan505820;
 using Client::Models::OwnRecordCloseRandoms;
 using Client::Player::ItemDurabilityFactor;
 using Client::Player::ItemSetOptionList;

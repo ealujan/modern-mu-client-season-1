@@ -21,6 +21,7 @@ namespace Client::Kernel
 struct WorldRuntime;
 class WorldState;
 struct ActorState;
+struct ModelEffectArguments;
 struct QueuedHealthBar;
 } // namespace Client::Kernel
 
@@ -113,6 +114,11 @@ public:
     [[nodiscard]] virtual Core::Expected<void, std::string>
     StepTheAttack(Kernel::ActorState& actor, std::size_t slot, const CharacterStepContext& context,
                   const std::optional<glm::vec3>& flareLight) const = 0;
+    // 0x518cf0 from the monsters' attack cases (Monsters/MonsterAttackStep.h), inside StepTheAttack: the effect's slot,
+    // or nothing with the table full (Combat::CreateBlastEffect).
+    [[nodiscard]] virtual Core::Expected<std::optional<std::size_t>, std::string>
+    CreateTheBlastEffect(const Kernel::ModelEffectArguments& arguments, Kernel::ActorState* owner,
+                         const CharacterStepContext& context) const = 0;
     // 0x5053fc: 0x42a2b0, the health bar.
     virtual void QueueTheHealthBar(const Kernel::ActorState& actor,
                                    std::deque<Kernel::QueuedHealthBar>& queue) const = 0;

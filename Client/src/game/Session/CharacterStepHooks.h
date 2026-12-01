@@ -23,6 +23,7 @@ namespace Client::Kernel
 struct WorldRuntime;
 class WorldState;
 struct ActorState;
+struct ModelEffectArguments;
 struct QueuedHealthBar;
 } // namespace Client::Kernel
 
@@ -79,6 +80,9 @@ public:
     [[nodiscard]] Core::Expected<void, std::string>
     StepTheAttack(Kernel::ActorState& actor, std::size_t slot, const Actors::CharacterStepContext& context,
                   const std::optional<glm::vec3>& flareLight) const override;
+    [[nodiscard]] Core::Expected<std::optional<std::size_t>, std::string>
+    CreateTheBlastEffect(const Kernel::ModelEffectArguments& arguments, Kernel::ActorState* owner,
+                         const Actors::CharacterStepContext& context) const override;
     void QueueTheHealthBar(const Kernel::ActorState& actor, std::deque<Kernel::QueuedHealthBar>& queue) const override;
 
     [[nodiscard]] Core::Expected<void, std::string>

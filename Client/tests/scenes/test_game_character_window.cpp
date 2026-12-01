@@ -1,5 +1,6 @@
 #include "Core/Expected.h"
 #include "Kernel/MouseState.h"
+#include "Kernel/FullSetScanGlobals.h"
 #include "Crt/CrtRandom.h"
 #include "Tables/ItemSetTables.h"
 #include "Tables/ItemTable.h"
@@ -106,7 +107,7 @@ public:
     {
         Client::Kernel::WorldRuntime& runtime = world.Runtime();
         runtime.map = map;
-        runtime.fullSetScan = Client::Actors::Scan505820{};
+        runtime.fullSetScan = Client::Kernel::Scan505820{};
         runtime.hud.characterX = WindowX;
         runtime.hud.characterY = WindowY;
         Client::Kernel::ItemState empty;

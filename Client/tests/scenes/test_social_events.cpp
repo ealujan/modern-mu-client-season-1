@@ -21,7 +21,7 @@
 #include "Quests/QuestState.h"
 #include "Quests/Quests.h"
 #include "FrontEnd/SelectionState.h"
-#include "Social/SocialState.h"
+#include "Kernel/PartyMembers.h"
 #include "Kernel/WorldEntryResources.h"
 #include "Kernel/WorldRuntime.h"
 #include "Kernel/WorldState.h"
@@ -761,7 +761,7 @@ TEST_P(SocialEventsTest, APartyFormsAndBreaks)
 {
     auto stage = MakeStage();
     Client::Social::ApplyPartyRequest({0x1234}, *stage->world);
-    EXPECT_EQ(stage->Runtime().social.party.requestKey, 0x1234);
+    EXPECT_EQ(stage->Runtime().party.requestKey, 0x1234);
     EXPECT_EQ(stage->Runtime().dialogs.current, 0x77);
 
     stage->Runtime().dialogs.pending = 0;
@@ -778,7 +778,7 @@ TEST_P(SocialEventsTest, APartyFormsAndBreaks)
     list.members.push_back({NameOf<10>("Arbusto"), 0, 3, 120, 130, 900, 1000});
     list.members.push_back({NameOf<10>("Brezal"), 1, 3, 121, 131, 50, 600});
     Client::Social::ApplyPartyList(list, *stage->world, stage->log);
-    const Client::Social::PartyState& party = stage->Runtime().social.party;
+    const Client::Kernel::PartyState& party = stage->Runtime().party;
     EXPECT_EQ(stage->Runtime().hud.partyCount, 2);
     EXPECT_EQ(TextOf(party.slots[1].name), "Brezal");
     EXPECT_EQ(party.slots[1].number, 1);
@@ -810,7 +810,7 @@ TEST_P(SocialEventsTest, SixPartyMembersAreDiscarded)
         list.members.push_back({NameOf<10>("Arbusto"), at, 0, 0, 0, 1, 1});
     Client::Social::ApplyPartyList(list, *stage->world, stage->log);
     EXPECT_EQ(stage->Runtime().hud.partyCount, 0);
-    EXPECT_TRUE(TextOf(stage->Runtime().social.party.slots[0].name).empty());
+    EXPECT_TRUE(TextOf(stage->Runtime().party.slots[0].name).empty());
     EXPECT_TRUE(WarnedWith(*stage, "Q-C960"));
 }
 

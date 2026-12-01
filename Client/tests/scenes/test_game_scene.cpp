@@ -37,6 +37,7 @@
 #include "Render/Text/IGlyphRasterizer.h"
 #include "Render/TextureSlot.h"
 #include "Kernel/ActorState.h"
+#include "Kernel/FullSetScanGlobals.h"
 #include "Chat/ChatBubbles.h"
 #include "Pets/DarkHorse.h"
 #include "Kernel/GuildBattle.h"
@@ -501,7 +502,7 @@ TEST(GameSceneTest, AFrameThatReachesTheCharactersForgetsTheLastScan)
     Client::Tests::RecordingSink sink;
     Client::Core::Log log(sink, Client::Core::LogLevel::Debug);
     Harness tested(log);
-    tested.Runtime().fullSetScan = Client::Actors::Scan505820{.dword743a178 = 12, .byte743a17c = 1};
+    tested.Runtime().fullSetScan = Client::Kernel::Scan505820{.dword743a178 = 12, .byte743a17c = 1};
     ASSERT_TRUE(tested.scene.Enter().HasValue());
 
     tested.scene.PrepareFrame();
@@ -1786,10 +1787,10 @@ TEST_F(GameSceneDrawTest, AnIntermediateDrawKeepsTheScanOfTheLastFrame)
     ASSERT_EQ(scene.Failure(), std::nullopt);
     target.Present();
     ASSERT_TRUE(world.Runtime().fullSetScan.has_value()) << "el frame del original publica el scan del héroe";
-    const Client::Actors::Scan505820 heroScan = *world.Runtime().fullSetScan;
+    const Client::Kernel::Scan505820 heroScan = *world.Runtime().fullSetScan;
 
     // What another player drawn after the hero in that frame left.
-    const Client::Actors::Scan505820 other{.dword743a178 = 123, .byte743a17c = 42};
+    const Client::Kernel::Scan505820 other{.dword743a178 = 123, .byte743a17c = 42};
     world.Runtime().fullSetScan = other;
     scene.PrepareFrame();
     ASSERT_FALSE(scene.HoldsTheLastFrame());

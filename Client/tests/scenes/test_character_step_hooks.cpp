@@ -126,6 +126,14 @@ public:
     {
         return Record("StepTheAttack");
     }
+    Expected<std::optional<std::size_t>, std::string> CreateTheBlastEffect(const Client::Kernel::ModelEffectArguments&,
+                                                                           ActorState*,
+                                                                           const CharacterStepContext&) const override
+    {
+        if (auto recorded = Record("CreateTheBlastEffect"); !recorded.HasValue())
+            return Client::Core::Unexpected(recorded.Error());
+        return std::optional<std::size_t>{};
+    }
     void QueueTheHealthBar(const ActorState&, std::deque<Client::Kernel::QueuedHealthBar>&) const override
     {
         static_cast<void>(Record("QueueTheHealthBar"));

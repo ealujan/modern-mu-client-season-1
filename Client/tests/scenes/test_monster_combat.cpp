@@ -33,7 +33,9 @@
 #include "Actors/MovementReplies.h"
 #include "Kernel/SceneId.h"
 #include "FrontEnd/SelectionState.h"
+#include "Session/CharacterStepHooks.h"
 #include "Session/ModuleStates.h"
+#include "Session/ViewportHooks.h"
 #include "Kernel/WorldEntryResources.h"
 #include "Kernel/WorldRuntime.h"
 #include "Kernel/WorldState.h"
@@ -43,6 +45,7 @@
 #include "Audio/SoundId.h"
 
 #include "support/Bytes.h"
+#include "support/DamageCreators.h"
 #include "support/FakeTextureStore.h"
 #include "support/GoldenDir.h"
 #include "support/ItemSetFiles.h"
@@ -169,12 +172,14 @@ struct Game
                 .random = cloth.random,
                 .playerSkeleton = &models.skeleton,
                 .models = &models,
-                .terrain = &states.terrain.current};
+                .terrain = &states.terrain.current,
+                .hooks = &stepHooks};
     }
     // Before the world: FaunaModels releases its textures when destroyed.
     Client::Tests::FakeTextureStore store;
     Client::Kernel::WorldState world;
     Client::Session::ModuleStates states;
+    Client::Session::CharacterStepHooks stepHooks;
     std::filesystem::path dataRoot;
     Client::FrontEnd::SelectionState selection{world};
     Client::Camera::GameCamera camera;
@@ -214,7 +219,8 @@ protected:
             {{.key = MonsterKey, .typeHigh = 0x00, .typeLow = type, .x = x, .y = y, .targetX = x, .targetY = y}}};
         auto read = Client::Protocol::Actors::ReadMonsters(Client::Tests::MonstersPacket(records));
         EXPECT_TRUE(read.HasValue());
-        const auto applied = Client::Monsters::ApplyViewportMonsters(read.Value(), game->Resources());
+        const auto applied = Client::Monsters::ApplyViewportMonsters(read.Value(), game->Resources(),
+                                                                     Client::Session::ViewportHooks(game->Resources()));
         EXPECT_TRUE(applied.HasValue()) << (applied.HasValue() ? "" : applied.Error());
         for (std::size_t slot = 0; slot < game->world.Actors().size(); ++slot)
         {
@@ -264,7 +270,8 @@ TEST_F(MonsterCombatTest, AMonsterAttacksAndStepsItsAttack)
     const std::uint32_t created = game->cloth.random.State();
 
     const Client::Protocol::Movement::Action attack{.key = MonsterKey, .direction = 0, .action = 0x78};
-    const auto attacked = Client::Actors::ApplyActionReply(attack, game->Resources(), {});
+    const auto attacked =
+        Client::Actors::ApplyActionReply(attack, game->Resources(), {}, &Client::Combat::StartTheAttack);
     ASSERT_TRUE(attacked.HasValue()) << attacked.Error();
     EXPECT_EQ(monster.animation.action, 3);
     EXPECT_EQ(monster.attackCount, 2);
@@ -308,7 +315,8 @@ TEST_F(MonsterCombatTest, AMonsterIsHurtKilledAndDies)
     const Client::Protocol::Movement::Damage hurt{
         .characterId = MonsterKey, .shock = false, .amount = 12, .type = 0, .flag = false};
     const std::uint32_t created = game->cloth.random.State();
-    const auto damaged = Client::Actors::ApplyDamageReply(hurt, Client::Kernel::PlayerKey{HeroKey}, game->Resources());
+    const auto damaged = Client::Actors::ApplyDamageReply(hurt, Client::Kernel::PlayerKey{HeroKey}, game->Resources(),
+                                                          Client::Tests::DamageCreators());
     ASSERT_TRUE(damaged.HasValue()) << damaged.Error();
     // 0x4f53a0: action 5 and, with the frame at 0, the hit of WORD 2 or 3 of its table (0x4f553d..0x4f55ac).
     EXPECT_EQ(monster.animation.action, 5);
@@ -353,8 +361,8 @@ TEST_F(MonsterCombatTest, APlainDeathThenKillExperienceReplyFinishesTheMonster)
     const auto hit = Client::Protocol::Movement::ReadDamage(
         Client::Tests::PacketOf(Client::Tests::Bytes({0xc1, 8, 0xd7, 0x01, 0x23, 0x00, 0x0c, 0x00})));
     ASSERT_TRUE(hit.HasValue());
-    const auto appliedHit =
-        Client::Actors::ApplyDamageReply(hit.Value(), Client::Kernel::PlayerKey{HeroKey}, game->Resources());
+    const auto appliedHit = Client::Actors::ApplyDamageReply(hit.Value(), Client::Kernel::PlayerKey{HeroKey},
+                                                             game->Resources(), Client::Tests::DamageCreators());
     ASSERT_TRUE(appliedHit.HasValue()) << appliedHit.Error();
 
     const auto death =

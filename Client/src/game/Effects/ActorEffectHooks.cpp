@@ -12,6 +12,7 @@
 #include "Effects/BlastModelEffects.h"
 #include "Effects/ModelEffects.h"
 #include "Effects/SkinShellEffects.h"
+#include "Effects/SiegeVertexEffects.h"
 #include "Effects/WizardModelEffects.h"
 
 #include <glm/ext/vector_float3.hpp>
@@ -59,11 +60,25 @@ std::optional<std::size_t> ActorEffectHooks::CreateTheDebris(Effects::ModelEffec
     return effects.CreateDebris(type, position, angles, light, random, subtype);
 }
 
+std::optional<std::size_t> ActorEffectHooks::CreateTheStoneChip(Effects::ModelEffects& effects, std::int16_t type,
+                                                                const glm::vec3& position, const glm::vec3& angles,
+                                                                const glm::vec3& light, Crt::CrtRandom& random) const
+{
+    return effects.CreateStoneChip(type, position, angles, light, random);
+}
+
 std::optional<std::size_t> ActorEffectHooks::CreateTheSkinShell(Effects::ModelEffects& effects,
                                                                 const Kernel::ModelEffectArguments& arguments,
                                                                 Crt::CrtRandom& random) const
 {
     return Effects::CreateSkinShell(arguments, effects, random);
+}
+
+std::optional<std::size_t> ActorEffectHooks::CreateTheSiegeEffect(Effects::ModelEffects& effects,
+                                                                  const Kernel::ModelEffectArguments& arguments,
+                                                                  Crt::CrtRandom& random) const
+{
+    return Effects::CreateSiegeVertexEffect(arguments, effects, random);
 }
 
 Core::Expected<std::optional<std::size_t>, std::string>

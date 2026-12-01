@@ -505,6 +505,12 @@ ActorCombatContext CombatContextOf(const Kernel::WorldEntryResources& resources)
                               .faunaModels = Kernel::FaunaModelsOf(resources)};
 }
 
+Core::Expected<void, std::string> StartTheAttack(Kernel::ActorState& actor,
+                                                 const Kernel::WorldEntryResources& resources)
+{
+    return SetActorAttack(actor, CombatContextOf(resources));
+}
+
 Core::Expected<void, std::string> SetActorAttack(Kernel::ActorState& actor, const ActorCombatContext& context)
 {
     switch (actor.type)

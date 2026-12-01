@@ -38,7 +38,7 @@
 #include "Kernel/IGuildMarks.h"
 #include "Kernel/GuildDirectory.h"
 #include "Kernel/OwnCharacterRecord.h"
-#include "Party/PartyActors.h"
+#include "Kernel/PartyMembers.h"
 #include "Kernel/WorldRuntime.h"
 #include "Kernel/GameContext.h"
 #include "Kernel/WorldState.h"
@@ -560,7 +560,7 @@ Core::Expected<void, std::string> DrawTheTail(Render::ModelBatch& batch, const M
                                                .world = &world,
                                                .slot = slot,
                                                .scan = scan,
-                                               .party = Party::PartyMembers(world.Runtime()),
+                                               .party = Kernel::PartyMembers(world.Runtime()),
                                                .actors = world.Actors(),
                                                .worldClock = worldClock,
                                                .map = map,

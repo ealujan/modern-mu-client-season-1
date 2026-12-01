@@ -98,7 +98,7 @@ struct Pets
     {
         Client::Kernel::WorldRuntime& runtime = world.Runtime();
         runtime.hero = HeroIndex;
-        runtime.fullSetScan = Client::Actors::Scan505820{};
+        runtime.fullSetScan = Client::Kernel::Scan505820{};
         runtime.hoveredItemCopy.id = 0xffff;
         ActorState lord = Client::Tests::UnarmedPlayer(4);
         lord.alive = true;

@@ -1,5 +1,6 @@
 #include "Models/IModelLibrary.h"
 #include "Actors/ActionReply.h"
+#include "Combat/ActorCombat.h"
 
 #include "Core/Expected.h"
 #include "Core/ILogSink.h"
@@ -157,8 +158,8 @@ protected:
         if (m_withSender)
             send = Client::Tests::RecordingActions(m_sent);
         return Client::Actors::ApplyActionReply(
-            Client::Protocol::Movement::Action{.key = key, .direction = direction, .action = action}, Resources(),
-            send);
+            Client::Protocol::Movement::Action{.key = key, .direction = direction, .action = action}, Resources(), send,
+            m_startTheAttack);
     }
 
     std::unique_ptr<Client::Kernel::WorldState> m_world = std::make_unique<Client::Kernel::WorldState>();
@@ -172,6 +173,7 @@ protected:
     Client::Core::Log m_log{m_sink, Client::Core::LogLevel::Debug};
     bool m_withSender = true;
     std::vector<Client::Tests::SentAction> m_sent;
+    Client::Actors::AttackStarter m_startTheAttack = &Client::Combat::StartTheAttack;
 };
 
 // 0x4cb7fd..0x4cbcdb: every action that goes to neither 0x4f2250 nor 0x4f4a10, with every class: its block's animation
@@ -432,6 +434,21 @@ TEST_F(ActionReplyTest, AStrikeThatCutsLeavesTheAttackerAlone)
     EXPECT_EQ(Other().movement, 0);
     EXPECT_EQ(Other().byte381, 0);
     EXPECT_EQ(m_world->Runtime().lastAttacker, 0);
+}
+
+// Without the strike Combat lends through the route, the 0x78 stops at 0x4cb820 after the common stores, with no rand()
+// and none of the strike's stores.
+TEST_F(ActionReplyTest, AStrikeWithoutTheAttackStarterStops)
+{
+    m_startTheAttack = nullptr;
+    const std::uint32_t before = m_cloth.random.State();
+    const auto applied = Apply(3, 0x78);
+    ASSERT_FALSE(applied.HasValue());
+    EXPECT_NE(applied.Error().find("0x4cb820"), std::string::npos) << applied.Error();
+    EXPECT_EQ(Other().movement, 0);
+    EXPECT_EQ(Other().byte381, 0);
+    EXPECT_EQ(m_world->Runtime().lastAttacker, 0);
+    EXPECT_EQ(m_cloth.random.State(), before);
 }
 
 // 0x4cb781 is the only exit before the common stores, also when the lookup fell on 400.

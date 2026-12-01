@@ -78,6 +78,10 @@ struct ActorCombatContext
 [[nodiscard]] GAME_API Core::Expected<void, std::string> SetActorAttack(Kernel::ActorState& actor,
                                                                         const ActorCombatContext& context);
 
+// SetActorAttack with the context of `resources` (CombatContextOf): the strike of the 0x18 (Actors::AttackStarter).
+[[nodiscard]] GAME_API Core::Expected<void, std::string> StartTheAttack(Kernel::ActorState& actor,
+                                                                        const Kernel::WorldEntryResources& resources);
+
 // 0x4f5660, SetPlayerDie: the own life at 0 for the hero, the death action (0xc3 or 6) and, with the frame at 0, the
 // sound (lastSoundId) and the frame at 0.001.
 [[nodiscard]] GAME_API Core::Expected<void, std::string> SetActorDie(Kernel::ActorState& actor,

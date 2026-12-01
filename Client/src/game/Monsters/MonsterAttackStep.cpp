@@ -12,9 +12,9 @@
 #include "Models/Skeleton.h"
 #include "Kernel/ActorState.h"
 #include "Effects/ArrowEffects.h"
-#include "Combat/BlastEffectCalls.h"
 #include "Actors/Drawing/CharacterDrawing.h"
 #include "Actors/CharacterStep.h"
+#include "Actors/CharacterStepHooks.h"
 #include "Joints/FaunaJointCreation.h"
 #include "Kernel/DrawTailState.h"
 #include "Effects/HighModelEffects.h"
@@ -228,7 +228,9 @@ Core::Expected<void, std::string> CreateTheBlastEffect(std::int16_t type, std::i
                                                  .byte88 = 0,
                                                  .byte1bd = 0,
                                                  .scale = 0.0f};
-    const auto made = Combat::CreateBlastEffect(arguments, owner, context);
+    if (context.hooks == nullptr)
+        return Core::Unexpected(std::format("0x518cf0: faltan los ganchos del paso para el efecto {:#x}", type));
+    const auto made = context.hooks->CreateTheBlastEffect(arguments, owner, context);
     if (!made.HasValue())
         return Core::Unexpected(made.Error());
     return {};

@@ -37,10 +37,14 @@ public:
     // 0x5141e0(type, X, Y, key).
     [[nodiscard]] virtual Core::Expected<std::size_t, std::string>
     CreateMonster(std::int32_t type, std::uint8_t x, std::uint8_t y, std::int32_t key) const = 0;
-    // 0x4c965c: the magic circle 0xec with the character as owner.
+    // 0x4c965c (and the 0x1F's newcomer, 0x4ca5f6): the magic circle 0xec with the character as owner.
     [[nodiscard]] virtual Core::Expected<void, std::string> CreateTheMagicCircle(Kernel::ActorState& actor) const = 0;
     // 0x512a30 on the published hero.
     [[nodiscard]] virtual Core::Expected<void, std::string> DressThePublishedHero() const = 0;
+    // The 0x13 (0x4c9c60) and the 0x68 (0x4e0980).
+    // 0x4c9ed2..0x4c9f44 and 0x4e0b96..0x4e0c10: the Castle Siege gate, open or closed (0x42a110).
+    [[nodiscard]] virtual Core::Expected<void, std::string> SetTheCastleGateState(Kernel::ActorState& actor,
+                                                                                  bool open) const = 0;
 
     // The 0x25 (0x4c8380).
     // 0x4c8438: emptying the left hand releases the published hero's raven.

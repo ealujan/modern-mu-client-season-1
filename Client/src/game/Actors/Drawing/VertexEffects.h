@@ -60,9 +60,9 @@ struct VertexEffectCall
     Kernel::ActorState* target = nullptr;
 };
 
-// The tables it releases into: 0x518cf0 (the model effects, born through `effectHooks` except the siege's), 0x53fe70
-// (the particles, with their clock), 0x5491e0 (the sprites) and 0x530860 (the joints, born through `jointHooks`). Only
-// the one the type asks for is needed; without it, it stops at its address.
+// The tables it releases into: 0x518cf0 (the model effects, born through `effectHooks`), 0x53fe70 (the particles, with
+// their clock), 0x5491e0 (the sprites) and 0x530860 (the joints, born through `jointHooks`). Only the one the type asks
+// for is needed; without it, it stops at its address.
 struct VertexEffectTables
 {
     Effects::ModelEffects* effects = nullptr;

@@ -9,10 +9,14 @@
 #include "Models/Cloth.h"
 #include "Network/Packet.h"
 #include "Protocol/Outgoing.h"
+#include "Actors/ActionReply.h"
 #include "Actors/ActionSend.h"
 #include "Actors/HelperHooks.h"
+#include "Actors/MovementReplies.h"
 #include "Actors/ViewportHooks.h"
 #include "Combat/ActorCombat.h"
+#include "Combat/BlastEffectCalls.h"
+#include "Combat/DamageNumbers.h"
 #include "CastleSiege/CastleSiegeReceive.h"
 #include "Chat/ChatReceive.h"
 #include "Guild/GuildReceive.h"
@@ -177,6 +181,24 @@ template <> struct RoutedPart<Items::TradeResultApplier>
     static Items::TradeResultApplier Of(const Kernel::WorldEntryResources&, App::ServerSession&)
     {
         return &Social::ApplyTradeResult;
+    }
+};
+
+// The strike of the 18's actions 0x78 and 0x79.
+template <> struct RoutedPart<Actors::AttackStarter>
+{
+    static Actors::AttackStarter Of(const Kernel::WorldEntryResources&, App::ServerSession&)
+    {
+        return &Combat::StartTheAttack;
+    }
+};
+
+// The D7's numbers and shield.
+template <> struct RoutedPart<const Actors::DamageReplyCreators&>
+{
+    static Actors::DamageReplyCreators Of(const Kernel::WorldEntryResources&, App::ServerSession&)
+    {
+        return {.number = &Combat::CreateDamageNumber, .shield = &Combat::CreateBlastEffectOutsideTheStep};
     }
 };
 

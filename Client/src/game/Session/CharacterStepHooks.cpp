@@ -11,6 +11,7 @@
 #include "Player/OwnTimers.h"
 #include "Protocol/Pets/PetOrders.h"
 #include "Combat/ActorCombat.h"
+#include "Combat/BlastEffectCalls.h"
 #include "Skills/AttackSkillCases.h"
 #include "Skills/AttackStep.h"
 #include "Pets/DarkSpirit.h"
@@ -205,6 +206,13 @@ Core::Expected<void, std::string> CharacterStepHooks::StepTheAttack(Kernel::Acto
                                                                     const std::optional<glm::vec3>& flareLight) const
 {
     return Skills::StepTheAttack(actor, slot, context, flareLight.value_or(Skills::BodyLight), m_monsters);
+}
+
+Core::Expected<std::optional<std::size_t>, std::string>
+CharacterStepHooks::CreateTheBlastEffect(const Kernel::ModelEffectArguments& arguments, Kernel::ActorState* owner,
+                                         const Actors::CharacterStepContext& context) const
+{
+    return Combat::CreateBlastEffect(arguments, owner, context);
 }
 
 void CharacterStepHooks::QueueTheHealthBar(const Kernel::ActorState& actor,

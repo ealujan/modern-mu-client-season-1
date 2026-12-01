@@ -30,6 +30,7 @@
 #include "Camera/GameCamera.h"
 #include "Effects/ModelEffects.h"
 
+#include "support/DamageCreators.h"
 #include "support/PlayerActors.h"
 #include "support/RecordingSink.h"
 
@@ -171,10 +172,10 @@ TEST(MovementRepliesTest, ShockStopsTheHeroBeforeLifeClosesTheOwnRecord)
     hero.cellX = 31;
     hero.animation.action = 13;
     tested.world.OwnCharacter().life = 40;
-    ASSERT_TRUE(
-        Client::Actors::ApplyDamageReply(Client::Protocol::Movement::Damage{Replies::PlayerKey, true, 50, 0, false},
-                                         Client::Kernel::PlayerKey{Replies::PlayerKey}, tested.Resources())
-            .HasValue());
+    ASSERT_TRUE(Client::Actors::ApplyDamageReply(
+                    Client::Protocol::Movement::Damage{Replies::PlayerKey, true, 50, 0, false},
+                    Client::Kernel::PlayerKey{Replies::PlayerKey}, tested.Resources(), Client::Tests::DamageCreators())
+                    .HasValue());
     EXPECT_EQ(hero.movement, 0);
     EXPECT_EQ(hero.animation.action, 0xc2);
     EXPECT_EQ(hero.cellX, 31);
@@ -280,10 +281,10 @@ TEST(MovementRepliesTest, OrdinaryHeroDamageNeverShocksAndItsNumberDoesNotReques
     tested.Hero().movement = 1;
     tested.Hero().animation.action = 13;
     tested.world.OwnCharacter().life = 40;
-    ASSERT_TRUE(
-        Client::Actors::ApplyDamageReply(Client::Protocol::Movement::Damage{Replies::PlayerKey, false, 30, 0, false},
-                                         Client::Kernel::PlayerKey{Replies::PlayerKey}, tested.Resources())
-            .HasValue());
+    ASSERT_TRUE(Client::Actors::ApplyDamageReply(
+                    Client::Protocol::Movement::Damage{Replies::PlayerKey, false, 30, 0, false},
+                    Client::Kernel::PlayerKey{Replies::PlayerKey}, tested.Resources(), Client::Tests::DamageCreators())
+                    .HasValue());
     EXPECT_EQ(tested.Hero().movement, 1);
     EXPECT_EQ(tested.Hero().animation.action, 13);
     EXPECT_EQ(tested.world.OwnCharacter().life, 10);
@@ -306,13 +307,15 @@ TEST(MovementRepliesTest, OtherDamageConsumesTheCoinEvenWhenShockIsBlockedByTheM
     other.movement = 1;
     other.pet.model = 0x1c15;
     ASSERT_TRUE(Client::Actors::ApplyDamageReply(Client::Protocol::Movement::Damage{44, false, 30, 0, false},
-                                                 Client::Kernel::PlayerKey{Replies::PlayerKey}, tested.Resources())
+                                                 Client::Kernel::PlayerKey{Replies::PlayerKey}, tested.Resources(),
+                                                 Client::Tests::DamageCreators())
                     .HasValue());
     EXPECT_EQ(other.movement, 1);
     EXPECT_EQ(tested.cloth.random.State(), Client::Tests::AfterDraws(1, 1).State());
     other.word376 = 0x113;
     ASSERT_TRUE(Client::Actors::ApplyDamageReply(Client::Protocol::Movement::Damage{44, false, 30, 0, false},
-                                                 Client::Kernel::PlayerKey{Replies::PlayerKey}, tested.Resources())
+                                                 Client::Kernel::PlayerKey{Replies::PlayerKey}, tested.Resources(),
+                                                 Client::Tests::DamageCreators())
                     .HasValue());
     EXPECT_EQ(tested.cloth.random.State(), Client::Tests::AfterDraws(1, 1).State());
 }
@@ -322,7 +325,7 @@ TEST(MovementRepliesTest, DamageFlagsCreateCopiesInPhysicalSlotsWithoutAdditiona
     tested.world.Runtime().ownRecordDepth = 1;
     ASSERT_TRUE(Client::Actors::ApplyDamageReply(
                     Client::Protocol::Movement::Damage{Replies::PlayerKey, false, 30, 2, true, true},
-                    Client::Kernel::PlayerKey{Replies::PlayerKey}, tested.Resources())
+                    Client::Kernel::PlayerKey{Replies::PlayerKey}, tested.Resources(), Client::Tests::DamageCreators())
                     .HasValue());
     const auto& numbers = tested.world.DrawTail().damage;
     ASSERT_TRUE(numbers[0].alive);
@@ -354,7 +357,8 @@ TEST(MovementRepliesTest, ShockSoundClassesPreserveTheirDistinctRandomCounts)
         tested.cloth.random = Client::Crt::CrtRandom(seed);
         ASSERT_TRUE(
             Client::Actors::ApplyDamageReply(Client::Protocol::Movement::Damage{Replies::PlayerKey, true, 10, 0, false},
-                                             Client::Kernel::PlayerKey{Replies::PlayerKey}, tested.Resources())
+                                             Client::Kernel::PlayerKey{Replies::PlayerKey}, tested.Resources(),
+                                             Client::Tests::DamageCreators())
                 .HasValue());
         EXPECT_EQ(tested.cloth.random.State(), Client::Tests::AfterDraws(seed, characterClass == 4 ? 2 : 1).State());
     }
@@ -387,7 +391,7 @@ struct ShieldReplies
     {
         return Client::Actors::ApplyDamageReply(
             Client::Protocol::Movement::Damage{Replies::PlayerKey, false, 30, 0, false},
-            Client::Kernel::PlayerKey{Replies::PlayerKey}, tested.Resources());
+            Client::Kernel::PlayerKey{Replies::PlayerKey}, tested.Resources(), Client::Tests::DamageCreators());
     }
     std::ptrdiff_t Shields() const
     {
@@ -591,13 +595,29 @@ TEST(MovementRepliesTest, AFailedTransformedPathStopsWithItsLoadedModel)
     EXPECT_EQ(tested.cloth.random.State(),
               Client::Tests::AfterDraws(1, 4 * Client::Models::SmallLogicalCloseRandoms + 1).State());
 }
+// Without the numbers and the shield Combat lends through the route, the D7 stops before touching anything.
+TEST(MovementRepliesTest, TheDamageStopsWithoutTheCombatCreators)
+{
+    Replies tested;
+    tested.world.Runtime().ownRecordDepth = 1;
+    tested.world.OwnCharacter().life = 40;
+    const std::uint32_t before = tested.cloth.random.State();
+    const auto result =
+        Client::Actors::ApplyDamageReply(Client::Protocol::Movement::Damage{Replies::PlayerKey, false, 30, 0, false},
+                                         Client::Kernel::PlayerKey{Replies::PlayerKey}, tested.Resources(), {});
+    ASSERT_FALSE(result.HasValue());
+    EXPECT_NE(result.Error().find("0x4caae0"), std::string::npos) << result.Error();
+    EXPECT_EQ(tested.cloth.random.State(), before);
+    EXPECT_EQ(tested.world.OwnCharacter().life, 40);
+    EXPECT_FALSE(tested.world.DrawTail().damage[0].alive);
+}
 TEST(MovementRepliesTest, BitSixProducesTwoDimCopiesBeforeTheNormalNumberAtTheOriginalHeight)
 {
     Replies tested;
     tested.world.Runtime().ownRecordDepth = 1;
     const auto result = Client::Actors::ApplyDamageReply(
         Client::Protocol::Movement::Damage{Replies::PlayerKey, false, 30, 0, false, true},
-        Client::Kernel::PlayerKey{Replies::PlayerKey}, tested.Resources());
+        Client::Kernel::PlayerKey{Replies::PlayerKey}, tested.Resources(), Client::Tests::DamageCreators());
     ASSERT_TRUE(result.HasValue()) << result.Error();
     const auto& numbers = tested.world.DrawTail().damage;
     EXPECT_TRUE(numbers[0].alive);
@@ -618,7 +638,7 @@ TEST(MovementRepliesTest, BitSevenFallsThroughFromItsThirdNumberToTheFourthNorma
     tested.world.Runtime().ownRecordDepth = 1;
     const auto result = Client::Actors::ApplyDamageReply(
         Client::Protocol::Movement::Damage{Replies::PlayerKey, false, 30, 5, true, false},
-        Client::Kernel::PlayerKey{Replies::PlayerKey}, tested.Resources());
+        Client::Kernel::PlayerKey{Replies::PlayerKey}, tested.Resources(), Client::Tests::DamageCreators());
     ASSERT_TRUE(result.HasValue()) << result.Error();
     const auto& numbers = tested.world.DrawTail().damage;
     EXPECT_TRUE(numbers[3].alive);
@@ -637,9 +657,9 @@ TEST(MovementRepliesTest, ShockTreatsAnUnorderedExistingFrameAsEqualForTheHitSou
     tested.world.Runtime().ownRecordDepth = 1;
     tested.Hero().animation.action = 0xc2;
     tested.Hero().animation.frame = std::numeric_limits<float>::quiet_NaN();
-    const auto result =
-        Client::Actors::ApplyDamageReply(Client::Protocol::Movement::Damage{Replies::PlayerKey, true, 30, 0, false},
-                                         Client::Kernel::PlayerKey{Replies::PlayerKey}, tested.Resources());
+    const auto result = Client::Actors::ApplyDamageReply(
+        Client::Protocol::Movement::Damage{Replies::PlayerKey, true, 30, 0, false},
+        Client::Kernel::PlayerKey{Replies::PlayerKey}, tested.Resources(), Client::Tests::DamageCreators());
     ASSERT_TRUE(result.HasValue()) << result.Error();
     EXPECT_TRUE(tested.world.Runtime().lastSoundId.has_value());
     EXPECT_EQ(tested.cloth.random.State(), Client::Tests::AfterDraws(1, 1).State());

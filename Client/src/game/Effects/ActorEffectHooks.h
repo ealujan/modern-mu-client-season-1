@@ -57,9 +57,16 @@ public:
                                                              const glm::vec3& position, const glm::vec3& angles,
                                                              const glm::vec3& light, Crt::CrtRandom& random,
                                                              std::int32_t subtype) const override;
+    [[nodiscard]] std::optional<std::size_t> CreateTheStoneChip(Effects::ModelEffects& effects, std::int16_t type,
+                                                                const glm::vec3& position, const glm::vec3& angles,
+                                                                const glm::vec3& light,
+                                                                Crt::CrtRandom& random) const override;
     [[nodiscard]] std::optional<std::size_t> CreateTheSkinShell(Effects::ModelEffects& effects,
                                                                 const Kernel::ModelEffectArguments& arguments,
                                                                 Crt::CrtRandom& random) const override;
+    [[nodiscard]] std::optional<std::size_t> CreateTheSiegeEffect(Effects::ModelEffects& effects,
+                                                                  const Kernel::ModelEffectArguments& arguments,
+                                                                  Crt::CrtRandom& random) const override;
     [[nodiscard]] Core::Expected<std::optional<std::size_t>, std::string>
     CreateTheBlastEffect(Effects::ModelEffects& effects, const Kernel::ModelEffectArguments& arguments,
                          Crt::CrtRandom& random) const override;

@@ -27,7 +27,7 @@
 #include "Quests/QuestState.h"
 #include "Quests/Quests.h"
 #include "Social/SocialEvents.h"
-#include "Social/SocialState.h"
+#include "Kernel/PartyMembers.h"
 #include "Kernel/WorldRuntime.h"
 #include "Kernel/WorldState.h"
 #include "Ui/ChatInput.h"
@@ -597,7 +597,7 @@ TEST(GameDialogStepsTest, YesToThePartyInvitationSendsTheAnswerInC3)
     SteppingDialogs tested(Lorencia);
     auto& runtime = tested.world.Runtime();
     runtime.dialogs.current = 0x77;
-    runtime.social.party.requestKey = 0x1234;
+    runtime.party.requestKey = 0x1234;
     const CrtRandom expected = Advanced(tested.random, 2);
     ASSERT_TRUE(tested.Click(0xea, 0x62).HasValue());
     ASSERT_EQ(tested.requests.requests.size(), 1u);

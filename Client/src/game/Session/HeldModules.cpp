@@ -20,6 +20,7 @@
 #include "Kernel/PersonalShopState.h"
 #include "Kernel/QuickSlots.h"
 #include "Kernel/TradeState.h"
+#include "Kernel/PartyMembers.h"
 #include "Kernel/WorldRuntime.h"
 #include "Kernel/WorldState.h"
 #include "Movement/GameMovementState.h"
@@ -80,8 +81,9 @@ struct RuntimeStates
     Quests::QuestState quest{};
     Events::EventsState events{};
     Actors::MovementSpeedSharedState movementSpeed;
-    std::optional<Actors::Scan505820> fullSetScan = Actors::Scan505820{};
+    std::optional<Kernel::Scan505820> fullSetScan = Kernel::Scan505820{};
     Social::SocialState social{};
+    Kernel::PartyState party{};
     Kernel::TradeState trade{};
     Kernel::DuelState duel{};
     Kernel::PersonalShopState personalShop{};
@@ -171,8 +173,8 @@ RuntimeModules::RuntimeModules(std::unique_ptr<Session::RuntimeStates> states)
       npcWindows(m_states->npcWindows), chaosMix(m_states->chaosMix), oldWindows(m_states->oldWindows),
       chatInput(m_states->chatInput), chat(m_states->chat), movement(m_states->movement), quest(m_states->quest),
       events(m_states->events), movementSpeed(m_states->movementSpeed), fullSetScan(m_states->fullSetScan),
-      social(m_states->social), trade(m_states->trade), duel(m_states->duel), personalShop(m_states->personalShop),
-      leafWeather(m_states->leafWeather)
+      social(m_states->social), party(m_states->party), trade(m_states->trade), duel(m_states->duel),
+      personalShop(m_states->personalShop), leafWeather(m_states->leafWeather)
 {
 }
 

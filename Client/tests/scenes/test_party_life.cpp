@@ -22,7 +22,7 @@
 #include "FrontEnd/LoginModels.h"
 #include "FrontEnd/SelectionState.h"
 #include "Social/SocialEvents.h"
-#include "Social/SocialState.h"
+#include "Kernel/PartyMembers.h"
 #include "Session/ModuleStates.h"
 #include "Kernel/WorldEntryResources.h"
 #include "Kernel/WorldRuntime.h"
@@ -300,7 +300,7 @@ TEST_P(PartyLifeTest, TheMembersInTheViewportShowTheirLifeOverTheirHeads)
     TwoPlayersArrive();
     ThePartyArrives();
     Pick();
-    const auto& slots = game->world.Runtime().social.party.slots;
+    const auto& slots = game->world.Runtime().party.slots;
     EXPECT_EQ(slots[0].actorIndex, 2);
     EXPECT_EQ(slots[1].actorIndex, -3) << "el héroe de UnarmedPlayer no está a la vista";
     EXPECT_EQ(slots[2].actorIndex, 1);

@@ -234,7 +234,8 @@ protected:
 
     [[nodiscard]] Client::Core::Expected<void, std::string> Monsters(std::span<const MonsterRecordBytes> records)
     {
-        return Client::Monsters::ApplyViewportMonsters(ReadMonsters(records), game->Resources());
+        return Client::Monsters::ApplyViewportMonsters(ReadMonsters(records), game->Resources(),
+                                                       Client::Session::ViewportHooks(game->Resources()));
     }
 
     void ClickVisibleSiegeNpc(const Client::Tables::SkillTable& skills, std::int16_t key)
@@ -280,7 +281,8 @@ protected:
 
     [[nodiscard]] Client::Core::Expected<void, std::string> Summons(std::span<const SummonRecordBytes> records)
     {
-        return Client::Monsters::ApplySummons(ReadSummons(records), game->Resources());
+        return Client::Monsters::ApplySummons(ReadSummons(records), game->Resources(),
+                                              Client::Session::ViewportHooks(game->Resources()));
     }
 
     [[nodiscard]] Client::Core::Expected<void, std::string> Objects(std::span<const ObjectRecordBytes> records)

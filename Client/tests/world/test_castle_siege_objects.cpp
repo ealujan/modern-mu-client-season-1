@@ -2,12 +2,12 @@
 #include "Kernel/WorldObject.h"
 #include "Models/ObjectState.h"
 #include "Math/OriginalRetainedMath.h"
+#include "MapScripts/CastleSiege/CastleSiegeObjectState.h"
 #include "MapScripts/CastleSiege/CastleSiegeObjectStep.h"
 #include "Effects/GameModelEffects.h"
 #include "Effects/ModelEffects.h"
 #include "Particles/Particles.h"
 #include "Terrain/TerrainLighting.h"
-#include "WorldObjects/WorldObjectMapCreation.h"
 #include "Terrain/DynamicWorldLight.h"
 #include "WorldObjects/WorldObjects.h"
 #include "Audio/SoundId.h"
@@ -270,7 +270,7 @@ TEST(CastleSiegeObjectsTest, TheSeenFlowsScrollTheirVAndTheGatesStopWithTheSiege
                   static_cast<float>(static_cast<double>(Clock) * static_cast<double>(std::bit_cast<float>(bits))));
         auto applied = Object(type);
         applied.state = object.state;
-        Client::WorldObjects::ApplyCastleSiegeObjectState(applied, 0);
+        Client::MapScripts::CastleSiege::ApplyCastleSiegeObjectState(applied, 0);
         EXPECT_EQ(object.state, applied.state);
     }
     for (std::int16_t gate = 0x3d; gate <= 0x40; ++gate)

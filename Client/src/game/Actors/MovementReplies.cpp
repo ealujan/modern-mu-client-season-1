@@ -13,9 +13,7 @@
 #include "Actors/ActorShock.h"
 #include "Kernel/ActorState.h"
 #include "Actors/ActorWalk.h"
-#include "Combat/BlastEffectCalls.h"
 #include "Actors/WalkPath.h"
-#include "Combat/DamageNumbers.h"
 #include "Actors/ActionReply.h"
 #include "Kernel/SceneId.h"
 #include "Kernel/WorldEntryResources.h"
@@ -141,10 +139,10 @@ Core::Expected<void, std::string> ApplyJumpingWalk(Kernel::ActorState& actor,
     actor.byte399 = 1;
     return {};
 }
-void CreateRisingDamage(Kernel::WorldState& world, const glm::vec3& position, std::int32_t amount,
-                        const glm::vec3& light, float scale)
+void CreateRisingDamage(const DamageReplyCreators& creators, Kernel::WorldState& world, const glm::vec3& position,
+                        std::int32_t amount, const glm::vec3& light, float scale)
 {
-    Combat::CreateDamageNumber(world, position, amount, light, scale, true);
+    creators.number(world, position, amount, light, scale, true);
 }
 void SubtractHeroLife(std::uint16_t amount, const Kernel::WorldEntryResources& resources)
 {
@@ -180,7 +178,8 @@ glm::vec3 DamageLight(std::uint8_t type, bool hero)
 // own (+0x24) by less than 10 (0x6b8d30, a double; also unordered, with NaN), 0x518cf0(0x109, the hero's +0x10,
 // (0, 0, heading + 180), +0xf4, 0, hero, −1, 0, 0, 0, 0): the shield, facing the striker. The original does not check
 // whether that slot is alive: it reads whatever is there. No rand(); with the table full, nothing.
-Core::Expected<void, std::string> RaiseTheShield(Kernel::ActorState& hero, const Kernel::WorldEntryResources& resources)
+Core::Expected<void, std::string> RaiseTheShield(Kernel::ActorState& hero, const Kernel::WorldEntryResources& resources,
+                                                 const DamageReplyCreators& creators)
 {
     constexpr std::int16_t ShieldEffect = 0x109;
     constexpr double FacingSpan = 10.0; // 0x6b8d30
@@ -202,17 +201,17 @@ Core::Expected<void, std::string> RaiseTheShield(Kernel::ActorState& hero, const
                                               .light = hero.light,
                                               .subtype = 0,
                                               .key = 0xffff};
-    if (auto made = Combat::CreateBlastEffectOutsideTheStep(shield, &hero, world, resources.cloth.random);
-        !made.HasValue())
+    if (auto made = creators.shield(shield, &hero, world, resources.cloth.random); !made.HasValue())
         return Core::Unexpected(std::format("0x4cb3b0: {}", made.Error()));
     return {};
 }
 void CreateOrdinaryDamage(const Protocol::Movement::Damage& reply, Kernel::ActorState& actor, bool hero,
-                          const Kernel::WorldEntryResources& resources)
+                          const Kernel::WorldEntryResources& resources, const DamageReplyCreators& creators)
 {
     if (reply.amount == 0)
     {
-        CreateRisingDamage(resources.world, actor.position, -1, glm::vec3(hero ? 1.0f : 0.5f), NormalDamageScale);
+        CreateRisingDamage(creators, resources.world, actor.position, -1, glm::vec3(hero ? 1.0f : 0.5f),
+                           NormalDamageScale);
         return;
     }
     const glm::vec3 light = DamageLight(reply.type, hero);
@@ -223,13 +222,13 @@ void CreateOrdinaryDamage(const Protocol::Movement::Damage& reply, Kernel::Actor
     {
         const float dim = index == 0 ? FirstDuplicateLight : SecondDuplicateLight;
         const float enlarged = index == 0 ? scale : scale + DuplicateScale;
-        CreateRisingDamage(resources.world, position, reply.amount, light - glm::vec3(dim), enlarged);
+        CreateRisingDamage(creators, resources.world, position, reply.amount, light - glm::vec3(dim), enlarged);
         position.z = static_cast<float>(static_cast<double>(position.z) + DuplicateHeight);
     }
     // 0x4cb614 jumps to 0x4cb6c1 and then falls into 0x4cb6c9: bit 7 also emits the final normal one.
     if (reply.flag)
-        CreateRisingDamage(resources.world, position, reply.amount, light, scale + DuplicateHeight);
-    CreateRisingDamage(resources.world, actor.position, reply.amount, light, scale);
+        CreateRisingDamage(creators, resources.world, position, reply.amount, light, scale + DuplicateHeight);
+    CreateRisingDamage(creators, resources.world, actor.position, reply.amount, light, scale);
 }
 } // namespace
 Core::Expected<void, std::string> ApplyWalkReply(const Protocol::Movement::Walk& reply, Kernel::PlayerKey player,
@@ -252,8 +251,11 @@ Core::Expected<void, std::string> ApplyWalkReply(const Protocol::Movement::Walk&
     return actor->type == JumpingActor ? ApplyJumpingWalk(*actor, resources) : ApplyOtherWalk(*actor, resources);
 }
 Core::Expected<void, std::string> ApplyDamageReply(const Protocol::Movement::Damage& reply, Kernel::PlayerKey player,
-                                                   const Kernel::WorldEntryResources& resources)
+                                                   const Kernel::WorldEntryResources& resources,
+                                                   const DamageReplyCreators& creators)
 {
+    if (creators.number == nullptr || creators.shield == nullptr)
+        return Core::Unexpected(std::string("0x4caae0: faltan los creadores de los números de daño y del escudo"));
     Kernel::ActorState* actor = FindActor(resources.world, reply.characterId);
     if (actor == nullptr)
         return {};
@@ -262,7 +264,8 @@ Core::Expected<void, std::string> ApplyDamageReply(const Protocol::Movement::Dam
     {
         if (auto shocked = SetActorShock(*actor, reply.amount, resources); !shocked.HasValue())
             return shocked;
-        CreateRisingDamage(resources.world, actor->position, reply.amount, {1.0f, 0.0f, 0.0f}, NormalDamageScale);
+        CreateRisingDamage(creators, resources.world, actor->position, reply.amount, {1.0f, 0.0f, 0.0f},
+                           NormalDamageScale);
         if (hero)
             SubtractHeroLife(reply.amount, resources);
     }
@@ -273,7 +276,7 @@ Core::Expected<void, std::string> ApplyDamageReply(const Protocol::Movement::Dam
             SubtractHeroLife(reply.amount, resources);
             constexpr std::uint32_t DefensiveEffectFlag = 0x100;
             if ((actor->flags78 & DefensiveEffectFlag) != 0 && actor->type == Tables::PlayerSkeletonModel)
-                if (auto shielded = RaiseTheShield(*actor, resources); !shielded.HasValue())
+                if (auto shielded = RaiseTheShield(*actor, resources, creators); !shielded.HasValue())
                     return shielded;
         }
         else if (actor->word376 != NoRandomShock && (resources.cloth.random.Next() & 1) == 0)
@@ -281,7 +284,7 @@ Core::Expected<void, std::string> ApplyDamageReply(const Protocol::Movement::Dam
             if (auto shocked = SetActorShock(*actor, reply.amount, resources); !shocked.HasValue())
                 return shocked;
         }
-        CreateOrdinaryDamage(reply, *actor, hero, resources);
+        CreateOrdinaryDamage(reply, *actor, hero, resources, creators);
     }
     actor->damage = reply.amount;
     return {};

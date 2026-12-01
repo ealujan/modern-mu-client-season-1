@@ -32,7 +32,7 @@
 #include "Social/PersonalShopTitles.h"
 #include "FrontEnd/LoginModels.h"
 #include "FrontEnd/SelectionState.h"
-#include "Social/SocialState.h"
+#include "Kernel/PartyMembers.h"
 #include "Session/ModuleStates.h"
 #include "Kernel/WorldEntryResources.h"
 #include "Kernel/WorldRuntime.h"
@@ -330,7 +330,7 @@ TEST_P(SocialRequestsTest, PartyInvitesTheChosenAndKeepsItsKey)
     ASSERT_EQ(outcome.Value().notices.size(), 1U);
     EXPECT_EQ(outcome.Value().notices[0].formatted, "invitaste a Brezal");
     ExpectSent(0, {0xc1, 5, 0x40, 0x04, 0x56});
-    EXPECT_EQ(game->world.Runtime().social.party.requestKey, NearKey);
+    EXPECT_EQ(game->world.Runtime().party.requestKey, NearKey);
     EXPECT_EQ(m_random.State(), Client::Tests::AfterDraws(Seed, 4 * CellRandoms + C3Randoms).State());
 }
 
@@ -340,8 +340,8 @@ TEST_P(SocialRequestsTest, OnlyTheLeaderInvites)
     Choose(1);
     auto& runtime = game->world.Runtime();
     runtime.hud.partyCount = 2;
-    Name(runtime.social.party.slots[0].name, "Zorzal");
-    Name(runtime.social.party.slots[1].name, "Tejon");
+    Name(runtime.party.slots[0].name, "Zorzal");
+    Name(runtime.party.slots[1].name, "Tejon");
     auto outcome = Client::Social::RequestAParty(Context());
     ASSERT_TRUE(outcome.HasValue()) << outcome.Error();
     EXPECT_EQ(outcome.Value().notices,
@@ -350,7 +350,7 @@ TEST_P(SocialRequestsTest, OnlyTheLeaderInvites)
     EXPECT_TRUE(m_sent.empty());
     EXPECT_EQ(m_random.State(), CrtRandom(Seed).State());
 
-    Name(runtime.social.party.slots[0].name, "Tejon");
+    Name(runtime.party.slots[0].name, "Tejon");
     outcome = Client::Social::RequestAParty(Context());
     ASSERT_TRUE(outcome.HasValue()) << outcome.Error();
     EXPECT_EQ(m_sent.size(), 1U);
@@ -625,8 +625,8 @@ TEST_P(CommandsWindowTest, ThePartyCommandsInviteOrFollow)
 
     Client::Kernel::WorldRuntime& runtime = game->world.Runtime();
     runtime.hud.partyCount = 2;
-    Name(runtime.social.party.slots[0].name, "Tejon");
-    Name(runtime.social.party.slots[1].name, "Brezal");
+    Name(runtime.party.slots[0].name, "Tejon");
+    Name(runtime.party.slots[1].name, "Brezal");
     ASSERT_TRUE(RightClick(3, 1).HasValue());
     EXPECT_EQ(Window().states[3], 0);
     EXPECT_EQ(m_sent.size(), 1U);

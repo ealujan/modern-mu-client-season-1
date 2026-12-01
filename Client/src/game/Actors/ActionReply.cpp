@@ -12,7 +12,6 @@
 #include "Models/Skeleton.h"
 #include "Actors/ActionSend.h"
 #include "Actors/ActorActions.h"
-#include "Combat/ActorCombat.h"
 #include "Kernel/ActorState.h"
 #include "Kernel/SceneId.h"
 #include "Kernel/WorldEntryResources.h"
@@ -144,13 +143,15 @@ Core::Expected<void, std::string> StopTheActor(Kernel::ActorState& actor, const 
         return Core::Unexpected(stopped.Error());
     return {};
 }
-// 0x4cb820..0x4cb852: 0x4f4a10 (SetActorAttack, with its rand() calls and its sound) and then +0x381 at 1, the frame
+// 0x4cb820..0x4cb852: 0x4f4a10 (`startTheAttack`, with its rand() calls and its sound) and then +0x381 at 1, the frame
 // (+0x114) at 0, the target (+0x3a4) with the low WORD of [0x57678b0] (the hero's slot, heroSlot) and [0x5767964]
 // with the index. A stop in 0x4f4a10 leaves what came before done and writes none of this.
 Core::Expected<void, std::string> Strike(Kernel::ActorState& actor, std::size_t index,
-                                         const Kernel::WorldEntryResources& resources)
+                                         const Kernel::WorldEntryResources& resources, AttackStarter startTheAttack)
 {
-    if (auto attacked = Combat::SetActorAttack(actor, Combat::CombatContextOf(resources)); !attacked.HasValue())
+    if (startTheAttack == nullptr)
+        return Core::Unexpected(std::string("0x4cb820: falta quien empiece el ataque de 0x4f4a10"));
+    if (auto attacked = startTheAttack(actor, resources); !attacked.HasValue())
         return attacked;
     Kernel::WorldRuntime& runtime = resources.world.Runtime();
     actor.byte381 = 1;
@@ -171,7 +172,7 @@ std::uint8_t TableAnimationOf(std::uint8_t characterClass, std::uint8_t action)
 
 Core::Expected<void, std::string> ApplyActionReply(const Protocol::Movement::Action& reply,
                                                    const Kernel::WorldEntryResources& resources,
-                                                   const ActionSender& sendAction)
+                                                   const ActionSender& sendAction, AttackStarter startTheAttack)
 {
     // 0x4cb769: with nobody alive with the key, the original returns slot 400 and the C1 18 writes to it too (Q-C778).
     const std::size_t index = Kernel::ActorWithKey(resources.world, reply.key);
@@ -188,7 +189,7 @@ Core::Expected<void, std::string> ApplyActionReply(const Protocol::Movement::Act
     if (action >= FirstStopAction && action <= LastStopAction)
         return StopTheActor(actor, resources, sendAction);
     if (action >= FirstStrikeAction && action <= LastStrikeAction)
-        return Strike(actor, index, resources);
+        return Strike(actor, index, resources, startTheAttack);
     // 0x4ea030 reads the actions of the character's model (0x5769ad8 + type · 0xe0): for a monster or an NPC, the one
     // its creation loaded; a model that is not there is the record without actions and sets nothing (0x4ea056).
     // Without Player.bmd, the player is a contract guard.

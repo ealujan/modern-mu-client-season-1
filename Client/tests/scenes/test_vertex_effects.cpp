@@ -472,13 +472,13 @@ TEST(VertexEffectsTest, TheFadingParticlesComeOneInThirty)
     }
 }
 
-// 0x4ee770 creates the stones, the gates' stones and the shells through the hooks: without them those stop before
-// their rand() calls; the siege's fragments do not need them.
-TEST(VertexEffectsTest, TheStonesAndTheShellsStopWithoutTheEffectHooks)
+// 0x4ee770 creates its model effects through the hooks: the stones, the gates' stones, the siege's fragments and the
+// shells. Without them those stop before their rand() calls.
+TEST(VertexEffectsTest, TheModelEffectsStopWithoutTheEffectHooks)
 {
     const auto model = OneCornerModel(1);
     const std::array meshes{SkinnedMesh{{glm::vec3{11, 22, 33}}, {}}};
-    for (const std::int32_t type : {0x10a, 0x10c, 0x137})
+    for (const std::int32_t type : {0x10a, 0x10c, 0x12d, 0x12e, 0x12f, 0x131, 0x137, 0x13c})
     {
         SCOPED_TRACE(type);
         auto effects = std::make_unique<Client::Effects::ModelEffects>();
@@ -490,9 +490,5 @@ TEST(VertexEffectsTest, TheStonesAndTheShellsStopWithoutTheEffectHooks)
         EXPECT_EQ(random.State(), 5u);
         EXPECT_EQ(Alive(*effects), 0u);
     }
-    auto effects = std::make_unique<Client::Effects::ModelEffects>();
-    CrtRandom random(5);
-    ASSERT_TRUE(
-        EmitVertexEffectsOf(model, 1.0f, meshes, {.type = 0x131}, {.effects = effects.get()}, random).HasValue());
 }
 } // namespace

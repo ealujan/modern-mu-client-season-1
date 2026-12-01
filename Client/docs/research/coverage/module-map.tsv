@@ -1610,3 +1610,8 @@ game/Effects/CharacterEffectSteps.h	66	game/Effects	game/Effects	high	the steps 
 game/Effects/CharacterEffectSteps.cpp	249	game/Effects	game/Effects	high	the steps of the model effects the characters create: the full set's and the skills' flares and the summon (AR4.1)
 game/Effects/CastleWeaponBodies.h	46	game/Effects	game/Effects	high	the draw of the siege weapons' model effects and the fragments of their impact (AR4.1)
 game/Effects/CastleWeaponBodies.cpp	126	game/Effects	game/Effects	high	the draw of the siege weapons' model effects and the fragments of their impact (AR4.1)
+game/Kernel/FullSetScanGlobals.h	15	game/Kernel	game/Kernel	high	what the full-set scan leaves for the own stats and the characters' drawing, below Actors and Player (AR4.6)
+game/Kernel/PartyMembers.h	56	game/Kernel	game/Kernel	high	the party's slots and their match with the characters in view, which the picking and the drawing read below Party and Social (AR4.6)
+game/Kernel/PartyMembers.cpp	80	game/Kernel	game/Kernel	high	the party's slots and their match with the characters in view, which the picking and the drawing read below Party and Social (AR4.6)
+game/MapScripts/CastleSiege/CastleSiegeObjectState.h	32	game/MapScripts/CastleSiege	game/MapScripts/CastleSiege	high	which map 30 objects the siege's byte shows or hides, at their creation and on each step (AR4.6)
+game/MapScripts/CastleSiege/CastleSiegeObjectState.cpp	46	game/MapScripts/CastleSiege	game/MapScripts/CastleSiege	high	which map 30 objects the siege's byte shows or hides, at their creation and on each step (AR4.6)

@@ -20,6 +20,7 @@
 #include "MapScripts/LandOfTrials/LandOfTrialsObjectServices.h"
 #include "Kernel/WorldObject.h"
 #include "Effects/GameParticles.h"
+#include "Effects/ActorEffectHooks.h"
 
 #include "Core/Expected.h"
 #include "Core/IClock.h"
@@ -690,8 +691,9 @@ Core::Expected<void, std::string> DrawGameWorldObjects(Render::ModelBatch& batch
                     {
                         if (pass.effects == nullptr || pass.random == nullptr)
                             return Core::Unexpected(std::string("0x42cfcb: falta el pool o CRT para los vértices12f"));
+                        const Effects::ActorEffectHooks hooks;
                         return Actors::Drawing::EmitVertexEffects(models, gate, meshes, 0, 0x12f, 0, *pass.effects,
-                                                                  nullptr, *pass.random);
+                                                                  &hooks, *pass.random);
                     }},
                 frameClock);
             if (!drew.HasValue())

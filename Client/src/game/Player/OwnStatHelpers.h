@@ -13,14 +13,10 @@ namespace Client::Crt
 class CrtRandom;
 }
 
-namespace Client::Actors
-{
-struct Scan505820;
-} // namespace Client::Actors
-
 namespace Client::Kernel
 {
 struct OwnCharacterRecord;
+struct Scan505820;
 struct WorldRuntime;
 } // namespace Client::Kernel
 
@@ -94,13 +90,13 @@ struct OwnEquipmentOverride
 [[nodiscard]] GAME_API Core::Expected<void, std::string> UpdateOwnWord60(Kernel::OwnCharacterRecord& own,
                                                                          const Tables::ItemTable* items);
 
-// 0x550990 (0x5512ac): +0x62 by the class and the agility, places 1 to 7, what 0x505820 left (Actors/FullSetScan.h),
-// the list (0x40d690, 0x40d7f0 twice and, with a type from 0xc00 to 0xdff in place 1, 0x40d730) and the 0x96 options
-// of place 8 and of Cape of Lord. With a place with durability and type −1 it reads outside Item.bmd, as Q-C184: an
-// error.
+// 0x550990 (0x5512ac): +0x62 by the class and the agility, places 1 to 7, what 0x505820 left
+// (Kernel/FullSetScanGlobals.h), the list (0x40d690, 0x40d7f0 twice and, with a type from 0xc00 to 0xdff in place 1,
+// 0x40d730) and the 0x96 options of place 8 and of Cape of Lord. With a place with durability and type −1 it reads
+// outside Item.bmd, as Q-C184: an error.
 [[nodiscard]] GAME_API Core::Expected<void, std::string> UpdateOwnWord62(Kernel::OwnCharacterRecord& own,
                                                                          const Tables::ItemTable* items,
-                                                                         const Actors::Scan505820& scan,
+                                                                         const Kernel::Scan505820& scan,
                                                                          ItemSetOptionList* setOptions);
 
 // 0x550c30 (0x5512b3): +0x64 is the D+0x14 of the last of places 2 to 7 with durability (0 if its type is −1;

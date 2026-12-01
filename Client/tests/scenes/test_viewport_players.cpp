@@ -24,6 +24,7 @@
 #include "Actors/In/ViewportPosition.h"
 #include "Actors/ViewportHooks.h"
 #include "Actors/ActionReply.h"
+#include "Combat/ActorCombat.h"
 #include "Actors/ActorConstruction.h"
 #include "Actors/ActorCreation.h"
 #include "Kernel/ActorState.h"
@@ -55,6 +56,7 @@
 #include "Session/ViewportHooks.h"
 #include "Audio/SoundId.h"
 
+#include "support/DamageCreators.h"
 #include "support/FakeTextureStore.h"
 #include "support/GoldenDir.h"
 #include "support/ItemSetFiles.h"
@@ -1122,7 +1124,8 @@ TEST_F(ViewportPlayersTest, TheWalkAndTheHitOfTheOthersFindTheCreatedPlayer)
         EXPECT_EQ(actor.movement, 1);
 
         applied = Client::Actors::ApplyDamageReply(Client::Protocol::Movement::Damage{0x0456, true, 25, 0, false},
-                                                   Client::Kernel::PlayerKey{HeroKey}, game->Resources());
+                                                   Client::Kernel::PlayerKey{HeroKey}, game->Resources(),
+                                                   Client::Tests::DamageCreators());
         ASSERT_TRUE(applied.HasValue()) << applied.Error();
         EXPECT_EQ(actor.damage, 25);
         EXPECT_EQ(actor.movement, 0);
@@ -1152,7 +1155,8 @@ TEST_F(ViewportPlayersTest, ACreatedPlayerStrikesWithTheEighteen)
         const std::uint32_t created = game->cloth.random.State();
 
         applied = Client::Actors::ApplyActionReply(
-            Client::Protocol::Movement::Action{.key = 0x0456, .direction = 5, .action = 0x78}, game->Resources(), {});
+            Client::Protocol::Movement::Action{.key = 0x0456, .direction = 5, .action = 0x78}, game->Resources(), {},
+            &Client::Combat::StartTheAttack);
         ASSERT_TRUE(applied.HasValue()) << applied.Error();
         EXPECT_EQ(actor.animation.action, 0x22);
         EXPECT_EQ(actor.animation.frame, 0.0f);
@@ -1174,7 +1178,8 @@ TEST_F(ViewportPlayersTest, ACreatedPlayerStrikesWithTheEighteen)
         game->world.Runtime().lastSoundId.reset();
         const auto unarmed = AfterDraws(encoded.State(), OwnRecordDraws);
         applied = Client::Actors::ApplyActionReply(
-            Client::Protocol::Movement::Action{.key = 0x0456, .direction = 5, .action = 0x78}, game->Resources(), {});
+            Client::Protocol::Movement::Action{.key = 0x0456, .direction = 5, .action = 0x78}, game->Resources(), {},
+            &Client::Combat::StartTheAttack);
         ASSERT_TRUE(applied.HasValue()) << applied.Error();
         EXPECT_EQ(actor.animation.action, 0x22);
         EXPECT_FALSE(game->world.Runtime().lastSoundId.has_value());
@@ -1185,7 +1190,8 @@ TEST_F(ViewportPlayersTest, ACreatedPlayerStrikesWithTheEighteen)
         auto expected = AfterDraws(game->cloth.random.State(), OwnRecordDraws);
         const std::int32_t sound = (expected.Next() & 1) + 0x3c;
         applied = Client::Actors::ApplyActionReply(
-            Client::Protocol::Movement::Action{.key = 0x0456, .direction = 1, .action = 0x79}, game->Resources(), {});
+            Client::Protocol::Movement::Action{.key = 0x0456, .direction = 1, .action = 0x79}, game->Resources(), {},
+            &Client::Combat::StartTheAttack);
         ASSERT_TRUE(applied.HasValue()) << applied.Error();
         // +0x38f at 2 after the two attacks: (2 & 1) + 0x23.
         EXPECT_EQ(actor.animation.action, 0x23);
@@ -1240,6 +1246,12 @@ public:
     {
         m_calls.emplace_back("DressThePublishedHero");
         return m_real.DressThePublishedHero();
+    }
+    [[nodiscard]] Client::Core::Expected<void, std::string> SetTheCastleGateState(ActorState& actor,
+                                                                                  bool open) const override
+    {
+        m_calls.emplace_back("SetTheCastleGateState");
+        return m_real.SetTheCastleGateState(actor, open);
     }
     void ReleaseThePublishedHerosRaven() const override
     {

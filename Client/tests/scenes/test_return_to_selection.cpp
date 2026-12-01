@@ -30,6 +30,7 @@
 #include "Quests/QuestState.h"
 #include "Kernel/SceneId.h"
 #include "FrontEnd/SelectionState.h"
+#include "Kernel/PartyMembers.h"
 #include "Social/SocialState.h"
 #include "Session/WorldEntry.h"
 #include "Kernel/WorldMap.h"
@@ -497,7 +498,7 @@ TEST(ReturnToSelectionWithoutDataTest, TheReturnKeepsTheTradeThePartyAndTheDuel)
     runtime.trade.otherLevel = 1;
     runtime.trade.ownMoney = 2;
     runtime.trade.ownOk = 1;
-    runtime.social.party.requestKey = 3;
+    runtime.party.requestKey = 3;
     runtime.duel.active = 1;
     runtime.duel.rivalScore = 4;
     runtime.social.confirmBox.id = 5;
@@ -511,7 +512,7 @@ TEST(ReturnToSelectionWithoutDataTest, TheReturnKeepsTheTradeThePartyAndTheDuel)
     EXPECT_EQ(runtime.trade.otherLevel, 1u);
     EXPECT_EQ(runtime.trade.ownMoney, 2u);
     EXPECT_EQ(runtime.trade.ownOk, 1);
-    EXPECT_EQ(runtime.social.party.requestKey, 3);
+    EXPECT_EQ(runtime.party.requestKey, 3);
     EXPECT_EQ(runtime.duel.active, 1);
     EXPECT_EQ(runtime.duel.rivalScore, 4);
     EXPECT_EQ(runtime.social.confirmBox.id, 5);

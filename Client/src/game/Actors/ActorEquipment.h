@@ -18,6 +18,7 @@ namespace Client::Kernel
 {
 struct ActorState;
 struct OwnCharacterRecord;
+struct Scan505820;
 } // namespace Client::Kernel
 
 namespace Client::Player
@@ -30,8 +31,6 @@ struct ItemSetState;
 // de 0x505820" and "Los stats del registro propio", and 04, "El F3 10".
 namespace Client::Actors
 {
-struct Scan505820;
-
 // What 0x512a30 reads and writes outside the character. The caller lends it for the call.
 struct ActorEquipmentContext
 {
@@ -46,7 +45,7 @@ struct ActorEquipmentContext
     Kernel::ActorState& publishedHero;
     // [0x743a178] and [0x743a17c] (WorldRuntime::fullSetScan): 0x505820 writes them with the published hero, and
     // 0x550d10 reads them in 0x550990 with whatever is there.
-    std::optional<Scan505820>& fullSetScan;
+    std::optional<Kernel::Scan505820>& fullSetScan;
     // That of 0x4f2250, which 0x512a30 calls in the middle (0x512bd4). Its random is the table's, and its
     // items, the Item.bmd that 0x550d10 also reads.
     ActorStopContext stop;

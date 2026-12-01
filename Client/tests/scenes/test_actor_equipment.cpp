@@ -416,7 +416,7 @@ TEST_F(ActorEquipmentTest, AnotherCharacterReadsWhatTheLastScanLeft)
     }
     ActorState someone = DressedInUntouched(3);
 
-    m_runtime.fullSetScan = Client::Actors::Scan505820{.dword743a178 = 12, .byte743a17c = 1};
+    m_runtime.fullSetScan = Client::Kernel::Scan505820{.dword743a178 = 12, .byte743a17c = 1};
     ASSERT_TRUE(Apply(someone).HasValue());
     ExpectScan(12, 1);
     EXPECT_EQ(m_own.word62, 80 + 12); // _ftol(80 · 0.15f)

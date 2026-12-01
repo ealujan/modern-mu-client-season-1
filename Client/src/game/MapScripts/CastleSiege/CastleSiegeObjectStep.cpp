@@ -4,8 +4,8 @@
 #include "Crt/CrtRandom.h"
 #include "Kernel/ModelEffectArguments.h"
 #include "MapScripts/CastleSiege/CastleSiegeEmission.h"
+#include "MapScripts/CastleSiege/CastleSiegeObjectState.h"
 #include "Effects/ModelEffects.h"
-#include "WorldObjects/WorldObjectMapCreation.h"
 #include "Terrain/DynamicWorldLight.h"
 #include "Kernel/WorldObject.h"
 #include "Audio/SoundId.h"
@@ -171,7 +171,7 @@ Core::Expected<void, std::string> StepCastleSiegeSeenObject(Kernel::WorldObject&
         if (object.field08 == 0)
         {
             object.state.hiddenMesh = -1;
-            WorldObjects::ApplyCastleSiegeObjectState(object, 1);
+            ApplyCastleSiegeObjectState(object, 1);
             return {};
         }
         if (object.field08 == 99 && object.seen)
@@ -194,7 +194,7 @@ Core::Expected<void, std::string> StepCastleSiegeSeenObject(Kernel::WorldObject&
             object.state.hiddenMesh = 0;
         }
     }
-    WorldObjects::ApplyCastleSiegeObjectState(object, siegeActive ? 1 : 0);
+    ApplyCastleSiegeObjectState(object, siegeActive ? 1 : 0);
     return {};
 }
 } // namespace Client::MapScripts::CastleSiege

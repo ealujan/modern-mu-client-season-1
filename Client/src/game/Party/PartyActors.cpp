@@ -5,29 +5,24 @@
 #include "Models/LogicalAccess.h"
 #include "Kernel/ActorState.h"
 #include "Kernel/OwnCharacterRecord.h"
-#include "Social/SocialState.h"
 #include "Kernel/WorldRuntime.h"
 #include "Kernel/WorldState.h"
 #include "Ui/PanelRegistry.h"
 #include "Ui/Widget.h"
 #include "Tables/PlayerModels.h"
 #include "Kernel/PartySlot.h"
+#include "Kernel/PartyMembers.h"
 
 #include <algorithm>
 #include <array>
 #include <cstddef>
 #include <cstdint>
 #include <span>
-#include <string_view>
 
 namespace Client::Party
 {
 namespace
 {
-// A slot's +0x1c: −1 not in the viewport, −2 not searched and −3 the published hero.
-constexpr std::int32_t NotInView = -1;
-constexpr std::int32_t NotSearched = -2;
-constexpr std::int32_t TheHero = -3;
 // 0x59e3cb: the players' type; 0x59e3d7: +0x88 at 1.
 constexpr std::uint16_t PlayerType = Tables::PlayerSkeletonModel;
 constexpr std::uint8_t PlayerKind = 1;
@@ -47,75 +42,11 @@ constexpr std::array<std::uint8_t, 5> ListSkills{0x1a, 0x1b, 0x1c, 0x0f, 0x10};
 constexpr std::size_t ChosenTarget = 2;
 
 using Math::F32;
-
-// A name up to its first 0: ten bytes at +0x1d9 (with +0x1e3 at 0, set by the 0x12 and the F3 03; *inferred*) or the
-// slot's eleven, with the 0 at +0xa.
-std::string_view NameView(std::span<const std::byte> name)
-{
-    const auto end = std::ranges::find(name, std::byte{0});
-    return {reinterpret_cast<const char*>(name.data()), static_cast<std::size_t>(end - name.begin())};
-}
-
-// 0x78aba48. More than five never arrives: the 42 that brings them is discarded (0x4d67e0, Q-C960); negative, the
-// loops do not run.
-std::size_t Members(const Kernel::WorldRuntime& runtime)
-{
-    return static_cast<std::size_t>(std::clamp<std::int32_t>(runtime.hud.partyCount, 0, Kernel::PartySlots));
-}
 } // namespace
-
-std::span<const Kernel::PartySlot> PartyMembers(const Kernel::WorldRuntime& runtime)
-{
-    return std::span<const Kernel::PartySlot>(runtime.social.party.slots).first(Members(runtime));
-}
 
 bool IsInTheParty(const Kernel::WorldState& world, const Kernel::ActorState& actor)
 {
-    return IsInTheParty(PartyMembers(world.Runtime()), actor);
-}
-
-bool IsInTheParty(std::span<const Kernel::PartySlot> members, const Kernel::ActorState& actor)
-{
-    const std::string_view name = NameView(actor.name);
-    return std::ranges::any_of(members,
-                               [name](const Kernel::PartySlot& slot)
-                               {
-                                   const std::string_view member = NameView(slot.name);
-                                   return name.empty() ? member.empty() : member.starts_with(name);
-                               });
-}
-
-void MatchThePartyMembers(Kernel::WorldState& world, std::size_t index)
-{
-    Kernel::WorldRuntime& runtime = world.Runtime();
-    const Kernel::ActorState& actor = world.Actors()[index];
-    const std::string_view name = NameView(actor.name);
-    for (std::size_t at = 0; at < Members(runtime); ++at)
-    {
-        Kernel::PartySlot& slot = runtime.social.party.slots[at];
-        if (slot.actorIndex != NotSearched)
-            continue;
-        slot.actorFlags = 0;
-        if (NameView(slot.name) != name)
-            continue;
-        slot.actorIndex = static_cast<std::int32_t>(index);
-        slot.actorFlags = actor.flags78;
-        return;
-    }
-}
-
-void MarkTheMissingMembers(Kernel::WorldState& world)
-{
-    Kernel::WorldRuntime& runtime = world.Runtime();
-    const std::string_view hero = NameView(world.Hero().name);
-    for (std::size_t at = 0; at < Members(runtime); ++at)
-    {
-        Kernel::PartySlot& slot = runtime.social.party.slots[at];
-        if (slot.actorIndex >= 0)
-            continue;
-        slot.actorFlags = 0;
-        slot.actorIndex = NameView(slot.name) != hero ? NotInView : TheHero;
-    }
+    return Kernel::IsInTheParty(Kernel::PartyMembers(world.Runtime()), actor);
 }
 
 void FindThePartyInTheViewport(Kernel::WorldState& world)
@@ -128,9 +59,9 @@ void FindThePartyInTheViewport(Kernel::WorldState& world)
             !(actor.alpha > 0.0f) || actor.dying != 0)
             continue;
         // 0x59e420: with the party empty, the slots' loop does not run.
-        MatchThePartyMembers(world, index);
+        Kernel::MatchThePartyMembers(world, index);
     }
-    MarkTheMissingMembers(world);
+    Kernel::MarkTheMissingMembers(world);
 }
 
 bool PickFromThePartyList(const PartyListPick& context, Ui::PanelRegistry& panels)
@@ -147,14 +78,14 @@ bool PickFromThePartyList(const PartyListPick& context, Ui::PanelRegistry& panel
     const auto mouseY = static_cast<double>(context.mouse.y);
     float top = ListTop;
     bool picked = false;
-    for (std::size_t at = 0; at < Members(runtime); ++at)
+    for (std::size_t at = 0; at < Kernel::PartyMemberCount(runtime); ++at)
     {
-        Kernel::PartySlot& slot = runtime.social.party.slots[at];
+        Kernel::PartySlot& slot = runtime.party.slots[at];
         if (slot.actorIndex < 0)
         {
-            if (slot.actorIndex == NotInView)
+            if (slot.actorIndex == Kernel::PartyMemberNotInView)
                 top = F32(static_cast<double>(top) + RowHeight);
-            slot.actorIndex = NotSearched;
+            slot.actorIndex = Kernel::PartyMemberNotSearched;
             continue;
         }
         // 0x5e417f: the Dark Wizard and the Elf.
@@ -176,7 +107,7 @@ bool PickFromThePartyList(const PartyListPick& context, Ui::PanelRegistry& panel
             }
         }
         top = F32(static_cast<double>(top) + RowHeight);
-        slot.actorIndex = NotSearched;
+        slot.actorIndex = Kernel::PartyMemberNotSearched;
     }
     return picked;
 }

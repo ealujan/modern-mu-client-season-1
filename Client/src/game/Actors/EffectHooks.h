@@ -55,9 +55,10 @@ struct WizardEffectScene
 };
 
 // 0x518cf0 and 0x518ac0, where the characters' model effects are born and die: the flares, the ice and the skull of
-// the flags, the ice shards of the remains, the full set's flare, the windows of the actions, the guild mark, the
-// raven's attack and the stones and shells of 0x4ee770. The effects' table and the global rand() are the caller's;
-// game/Effects creates them (Scenes/ActorEffectHooks.h), each slot with the function it names.
+// the flags, the ice shards of the remains, the brake's pebble, the full set's flare, the windows of the actions, the
+// guild mark, the raven's attack and the stones, the siege's fragments and the shells of 0x4ee770. The effects' table
+// and the global rand() are the caller's; game/Effects creates them (Scenes/ActorEffectHooks.h), each slot with the
+// function it names.
 class IEffectHooks
 {
 public:
@@ -84,10 +85,19 @@ public:
                                                                      const glm::vec3& position, const glm::vec3& angles,
                                                                      const glm::vec3& light, Crt::CrtRandom& random,
                                                                      std::int32_t subtype) const = 0;
+    // Effects::ModelEffects::CreateStoneChip: the brake's pebble (0x506a8c..0x506ab7).
+    [[nodiscard]] virtual std::optional<std::size_t> CreateTheStoneChip(Effects::ModelEffects& effects,
+                                                                        std::int16_t type, const glm::vec3& position,
+                                                                        const glm::vec3& angles, const glm::vec3& light,
+                                                                        Crt::CrtRandom& random) const = 0;
     // Effects::CreateSkinShell.
     [[nodiscard]] virtual std::optional<std::size_t> CreateTheSkinShell(Effects::ModelEffects& effects,
                                                                         const Kernel::ModelEffectArguments& arguments,
                                                                         Crt::CrtRandom& random) const = 0;
+    // Effects::CreateSiegeVertexEffect: the siege's fragments and the stones of 0x13c (0x51d2a9, 0x51d5b8).
+    [[nodiscard]] virtual std::optional<std::size_t> CreateTheSiegeEffect(Effects::ModelEffects& effects,
+                                                                          const Kernel::ModelEffectArguments& arguments,
+                                                                          Crt::CrtRandom& random) const = 0;
     // Effects::CreateBlastModelEffect, without an owner read live (+0x108) and without services.
     [[nodiscard]] virtual Core::Expected<std::optional<std::size_t>, std::string>
     CreateTheBlastEffect(Effects::ModelEffects& effects, const Kernel::ModelEffectArguments& arguments,

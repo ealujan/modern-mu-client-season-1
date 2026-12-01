@@ -5,7 +5,7 @@
 #include "Kernel/CharacterClass.h"
 #include "Tables/ItemTable.h"
 #include "Models/LogicalAccess.h"
-#include "Actors/FullSetScan.h"
+#include "Kernel/FullSetScanGlobals.h"
 #include "Player/ItemSetOptionList.h"
 #include "Kernel/OwnCharacterRecord.h"
 #include "Player/OwnItemOptions.h"
@@ -788,7 +788,7 @@ Core::Expected<void, std::string> AddSlotsToWord62(Kernel::OwnCharacterRecord& o
 
 // 0x550b1e..0x550b83: with [0x743a17c] other than 0, +0x62 adds _ftol(+0x62 · f), with f by [0x743a178] (0x550c20's
 // jump table): 0.05f, 0.1f, 0.15f or 0.2f from 10 to 13, and 0 otherwise.
-void AddScanToWord62(Kernel::OwnCharacterRecord& own, const Actors::Scan505820& scan)
+void AddScanToWord62(Kernel::OwnCharacterRecord& own, const Kernel::Scan505820& scan)
 {
     constexpr std::uint32_t FirstScanLevel = 10;
     constexpr std::array<float, 4> ScanFactors{0.05f, 0.1f, 0.15f, 0.2f}; // 0x6b8a48, 0x6b87b8, 0x6b8ae8, 0x6b8854
@@ -1046,7 +1046,7 @@ Core::Expected<void, std::string> UpdateOwnWord60(Kernel::OwnCharacterRecord& ow
 }
 
 Core::Expected<void, std::string> UpdateOwnWord62(Kernel::OwnCharacterRecord& own, const ItemTable* items,
-                                                  const Actors::Scan505820& scan, ItemSetOptionList* setOptions)
+                                                  const Kernel::Scan505820& scan, ItemSetOptionList* setOptions)
 {
     const std::uint16_t vitality = Low16(own.word2e + own.vitality);
     const std::uint16_t agility = Low16(own.word2c + own.agility);

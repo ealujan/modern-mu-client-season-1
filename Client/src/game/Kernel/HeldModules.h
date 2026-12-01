@@ -8,7 +8,6 @@
 namespace Client::Actors
 {
 struct MovementSpeedSharedState;
-struct Scan505820;
 } // namespace Client::Actors
 
 namespace Client::Actors::Drawing
@@ -111,8 +110,10 @@ namespace Client::Kernel
 {
 struct DuelState;
 struct GuildDirectory;
+struct PartyState;
 struct PersonalShopState;
 struct QuickSlots;
+struct Scan505820;
 struct TradeState;
 
 class GAME_API HudModules
@@ -205,10 +206,12 @@ public:
     // 0x50c91e), the login's and the selection's (ScanTheDrawnCharacter). nullopt after a game frame that reaches the
     // characters (0x6374dd → 0x510d00), which MuRet does not draw: what it left is unknown, and 0x550990 stops with an
     // error if it reads it.
-    std::optional<Actors::Scan505820>& fullSetScan;
-    // The party and the confirmation box (CL9 milestone 7).
+    std::optional<Scan505820>& fullSetScan;
+    // The confirmation box (CL9 milestone 7).
     Social::SocialState& social;
-    // The trade, the duel and the personal shops (CL9 milestone 7), which the inventory, the chat and the drawing read.
+    // The party, the trade, the duel and the personal shops (CL9 milestone 7), which the inventory, the chat, the
+    // picking and the drawing read.
+    PartyState& party;
     TradeState& trade;
     DuelState& duel;
     PersonalShopState& personalShop;

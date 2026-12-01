@@ -8,6 +8,7 @@
 #include "Kernel/WorldRuntime.h"
 #include "Kernel/WorldState.h"
 #include "Combat/BlastEffectCalls.h"
+#include "CastleSiege/CastleBattleActors.h"
 #include "CastleSiege/CastleBattleReceive.h"
 #include "Joints/FaunaJointCreation.h"
 #include "Kernel/DrawTailState.h"
@@ -104,6 +105,11 @@ Core::Expected<void, std::string> ViewportHooks::CreateTheMagicCircle(Kernel::Ac
 Core::Expected<void, std::string> ViewportHooks::DressThePublishedHero() const
 {
     return Scenes::DressTransitionHero(Scenes::PublishedHero(m_resources), m_resources);
+}
+
+Core::Expected<void, std::string> ViewportHooks::SetTheCastleGateState(Kernel::ActorState& actor, bool open) const
+{
+    return CastleSiege::SetTheCastleGateState(actor, open, m_resources);
 }
 
 void ViewportHooks::ReleaseThePublishedHerosRaven() const

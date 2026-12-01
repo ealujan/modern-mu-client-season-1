@@ -17,6 +17,7 @@
 #include "Render/Pass3D.h"
 #include "Render/TextureSlot.h"
 #include "Kernel/ActorState.h"
+#include "Kernel/FullSetScanGlobals.h"
 #include "Actors/Drawing/CharacterCloth.h"
 #include "Actors/Drawing/CharacterDrawing.h"
 #include "Pets/DarkSpirit.h"
@@ -1096,7 +1097,7 @@ TEST_F(GameCharacterRenderTest, MissingClothKeepsTheShadowPartsScanAndHeroLightP
         ActorState& actor = Player(0);
         actor.characterClass = characterClass;
         m_world->OwnCharacter().speedAdjustBits = 1;
-        m_world->Runtime().fullSetScan = Client::Actors::Scan505820{123, 42};
+        m_world->Runtime().fullSetScan = Client::Kernel::Scan505820{123, 42};
         m_clothWorld.random = Client::Crt::CrtRandom{1};
         m_batch.Begin(Client::Render::Pass3D{});
 
@@ -1124,7 +1125,7 @@ TEST_F(GameCharacterRenderTest, MissingDynamicLightKeepsTheShadowAndRunsThePrece
 {
     ActorState& actor = Player(0);
     actor.drawnLight = {7.0f, 8.0f, 9.0f};
-    m_world->Runtime().fullSetScan = Client::Actors::Scan505820{123, 42};
+    m_world->Runtime().fullSetScan = Client::Kernel::Scan505820{123, 42};
     GameCharacterPass pass = Pass();
     pass.dynamicLighting = nullptr;
 
@@ -1143,7 +1144,7 @@ TEST_F(GameCharacterRenderTest, MissingDynamicLightKeepsTheShadowAndRunsThePrece
 TEST_F(GameCharacterRenderTest, MissingGlobalRandomKeepsTheShadowAndStopsAtTheScan)
 {
     Player(0);
-    m_world->Runtime().fullSetScan = Client::Actors::Scan505820{123, 42};
+    m_world->Runtime().fullSetScan = Client::Kernel::Scan505820{123, 42};
     GameCharacterPass pass = Pass();
     pass.clothWorld = nullptr;
 

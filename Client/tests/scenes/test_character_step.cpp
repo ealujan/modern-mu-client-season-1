@@ -32,7 +32,7 @@
 #include "Kernel/OwnCharacterRecord.h"
 #include "Camera/SceneCameras.h"
 #include "Kernel/SceneId.h"
-#include "Social/SocialState.h"
+#include "Kernel/PartyMembers.h"
 #include "Kernel/WorldRuntime.h"
 #include "Kernel/WorldState.h"
 #include "Terrain/GroundMarks.h"
@@ -1387,7 +1387,7 @@ TEST(CharacterStepTest, TheLordInThePartySlowsItsActionsToAnEighth)
         const std::string_view name = "Lord";
         for (std::size_t at = 0; at < name.size(); ++at)
             hero.name[at] = static_cast<std::byte>(name[at]);
-        Client::Social::PartyState& party = tested.world.Runtime().social.party;
+        Client::Kernel::PartyState& party = tested.world.Runtime().party;
         const std::string_view member = "Lordes";
         for (std::size_t at = 0; at < member.size(); ++at)
             party.slots[1].name[at] = static_cast<std::byte>(member[at]);

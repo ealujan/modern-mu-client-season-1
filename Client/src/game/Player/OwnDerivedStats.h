@@ -3,7 +3,7 @@
 #include "Core/Expected.h"
 #include "GameApi.h"
 #include "Tables/ItemTable.h"
-#include "Actors/FullSetScan.h"
+#include "Kernel/FullSetScanGlobals.h"
 #include "Player/OwnStatHelpers.h"
 
 #include <cstdint>
@@ -67,7 +67,7 @@ struct OwnStatsContext
     // From 0x512a30 with the published hero, that same call's; otherwise the one of the last original frame that drew
     // the characters (0x50ba30, at 0x50c91e): an in-between drawing does not change it. nullopt if MuRet does not know
     // what it left: 0x550990 stops with an error.
-    std::optional<Actors::Scan505820> scan505820 = std::nullopt;
+    std::optional<Kernel::Scan505820> scan505820 = std::nullopt;
 };
 
 // 0x550d10 on `own`, whole: 0x40e1b0, the clearing, 0x54ef00, the twelve places, 0x40da20 five times, Cape of Lord,

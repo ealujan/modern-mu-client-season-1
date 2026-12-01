@@ -1,6 +1,7 @@
 #pragma once
 
 #include "GameApi.h"
+#include "Kernel/FullSetScanGlobals.h"
 
 #include <array>
 #include <cstddef>
@@ -29,14 +30,6 @@ class WorldState;
 namespace Client::Actors
 {
 
-// [0x743a178] and [0x743a17c], in the .bss: 0 at startup. Only 0x505820 writes them, both on every
-// call; 0x550990 (0x550b1e..0x550b2a) and the characters' drawing (0x50ff2a..0x510313) read them.
-struct Scan505820
-{
-    std::int32_t dword743a178 = 0;
-    std::uint8_t byte743a17c = 0;
-};
-
 // What 0x505820 reads from a body part: the model (+0, signed) and the level (+2, & 0xf).
 struct ScannedPart
 {
@@ -62,7 +55,7 @@ struct ScannedCharacter
 struct FullSetScan
 {
     bool complete = false;
-    Scan505820 globals;
+    Kernel::Scan505820 globals;
 };
 
 // 0x505820(character), cdecl. With some part at 0xffff, or with one of level below 9 or of another index
