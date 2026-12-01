@@ -85,6 +85,12 @@ constexpr double MaximumHoldSeconds = 3600.0;
 constexpr std::uint8_t PickUpMovement = 1;
 constexpr std::string_view NoHooks = "0x59adf0: no hero movement hooks (Session::HeroMovementHooks)";
 
+Items::WalkTarget WalkTargetOf(const Kernel::WorldState& world)
+{
+    const GameMovementState& state = world.Runtime().movement;
+    return {.x = state.targetX, .y = state.targetY};
+}
+
 // How MoveHero's click ends: it runs to the end (0x59e248) or leaves without it (0x59e2c0).
 enum class MoveHeroEnd : std::uint8_t
 {
@@ -455,7 +461,7 @@ Core::Expected<void, std::string> ArriveAtTheTarget(Kernel::ActorState& hero, co
             Items::InventoryMoveContext{.world = context.world,
                                         .random = context.random,
                                         .services = context.inventory != nullptr ? *context.inventory : NoServices},
-            hero.position, Terrain::TerrainOrEmpty(context.terrain), context.fixedHeight);
+            hero.position, WalkTargetOf(context.world), Terrain::TerrainOrEmpty(context.terrain), context.fixedHeight);
     }
     return context.hooks->InteractOnArrival(hero, context);
 }
@@ -541,7 +547,7 @@ Core::Expected<void, std::string> WalkToTheFloorItem(Kernel::ActorState& hero, c
         Items::InventoryMoveContext{.world = context.world,
                                     .random = context.random,
                                     .services = context.inventory != nullptr ? *context.inventory : NoServices},
-        hero.position, Terrain::TerrainOrEmpty(context.terrain), context.fixedHeight);
+        hero.position, WalkTargetOf(context.world), Terrain::TerrainOrEmpty(context.terrain), context.fixedHeight);
     hero.movementType = 0;
     return picked;
 }

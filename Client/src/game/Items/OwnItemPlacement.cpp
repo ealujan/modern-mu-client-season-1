@@ -7,13 +7,15 @@
 #include "Tables/PlayerModels.h"
 #include "Tables/ItemTable.h"
 #include "Maps/MapId.h"
+#include "Protocol/Items/InventoryList.h"
+#include "Models/Cloth.h"
 #include "Models/LogicalAccess.h"
 #include "Models/Skeleton.h"
 #include "Actors/ActorActions.h"
 #include "Actors/ActorEquipment.h"
+#include "Actors/HelperHooks.h"
 #include "Kernel/ActorState.h"
-#include "Pets/DarkHorse.h"
-#include "Pets/HelperTable.h"
+#include "Assets/ModelIds.h"
 #include "Monsters/MonsterCreation.h"
 #include "Kernel/OwnCharacterRecord.h"
 #include "Kernel/OwnInventory.h"
@@ -42,12 +44,6 @@ namespace Client::Items
 namespace
 {
 using Kernel::ItemState;
-
-// 0x54b3a0: d[0] + 2 · (((d[5] & 0xf0) << 4) + (d[3] & 0x80)).
-constexpr std::uint32_t TypeHighBitMask = 0x80;
-constexpr std::uint32_t TypeHighNibbleMask = 0xf0;
-constexpr int TypeHighBitShift = 1;
-constexpr int TypeHighNibbleShift = 5;
 
 // The Item.bmd record (*[0x7758550] + type · 0x54), read at 0x5bcc38 and 0x5bcc4f.
 constexpr std::size_t ItemWidthOffset = 0x24;
@@ -206,7 +202,7 @@ std::optional<std::uint16_t> HelperOfThePet(const ItemState& item)
     case HornOfDinorant:
         return DinorantHelper;
     case DarkHorse:
-        return Pets::DarkHorseModel;
+        return Assets::DarkHorseModel;
     case HornOfDoom:
         if (item.flags1b == FenrirFirstKind)
         {
@@ -241,7 +237,11 @@ Core::Expected<void, std::string> AfterTheDressing(std::uint8_t slot, const Item
         }
         // 0x443fa0(helper, hero + 0x10, hero, 0, 0), with the shared rand(): 0x1c12 draws three for its place
         // (0x443f21..0x443f8c), between 0x512a30's tail and 0x5bcaae's record close.
-        if (auto created = Pets::CreateHelper(world, *helper, hero.position, runtime.hero, &resources.cloth.random);
+        if (resources.helperHooks == nullptr)
+        {
+            return Core::Unexpected(std::string("0x5bc740 (0x5bc8cc): 0x443fa0 sin las mascotas que lo prestan"));
+        }
+        if (auto created = resources.helperHooks->CreateTheHelper(*helper, hero.position, runtime.hero);
             !created.HasValue())
         {
             return Core::Unexpected(std::format("0x5bc740 (0x5bc8cc), 0x443fa0: {}", created.Error()));
@@ -449,8 +449,8 @@ Core::Expected<void, std::string> PlaceItemInOtherGrid(std::span<ItemState> cell
                                                        const Kernel::WorldEntryResources& resources,
                                                        std::string_view where)
 {
-    const std::uint16_t type = InventoryItemType(bytes);
-    if (type == NoInventoryItem)
+    const std::uint16_t type = Protocol::Items::InventoryItemType(bytes);
+    if (type == Protocol::Items::NoInventoryItem)
         return {};
     const auto record = ItemRecordOf(type, resources, where);
     if (!record.HasValue())
@@ -496,8 +496,8 @@ Core::Expected<std::optional<std::int32_t>, std::string>
 FirstCellPastTheGrid(std::size_t cells, std::int32_t columns, std::int32_t origin, InventoryItemBytes bytes,
                      const Kernel::WorldEntryResources& resources, std::string_view where)
 {
-    const std::uint16_t type = InventoryItemType(bytes);
-    if (type == NoInventoryItem)
+    const std::uint16_t type = Protocol::Items::InventoryItemType(bytes);
+    if (type == Protocol::Items::NoInventoryItem)
         return std::optional<std::int32_t>{};
     const auto record = ItemRecordOf(type, resources, where);
     if (!record.HasValue())
@@ -535,21 +535,15 @@ InventoryPlacementPastTheGrid(std::uint8_t slot, InventoryItemBytes bytes, const
         return std::optional<std::string>{};
     return std::optional<std::string>{std::format("0x5bc740: el tipo {:#x} desde el lugar {} escribiría la casilla {} "
                                                   "de {}, fuera de sus {} (Q-C200)",
-                                                  InventoryItemType(bytes), slot, *past.Value(), grid, cells)};
-}
-
-std::uint16_t InventoryItemType(InventoryItemBytes bytes)
-{
-    const std::uint32_t highBit = (Byte(bytes, 3) & TypeHighBitMask) << TypeHighBitShift;
-    const std::uint32_t highNibble = (Byte(bytes, 5) & TypeHighNibbleMask) << TypeHighNibbleShift;
-    return static_cast<std::uint16_t>(Byte(bytes, 0) | highBit | highNibble);
+                                                  Protocol::Items::InventoryItemType(bytes), slot, *past.Value(), grid,
+                                                  cells)};
 }
 
 Core::Expected<Actors::ActorStopResult, std::string> PlaceInventoryItem(std::uint8_t slot, InventoryItemBytes bytes,
                                                                         const Kernel::WorldEntryResources& resources)
 {
-    const std::uint16_t type = InventoryItemType(bytes);
-    if (type == NoInventoryItem)
+    const std::uint16_t type = Protocol::Items::InventoryItemType(bytes);
+    if (type == Protocol::Items::NoInventoryItem)
     {
         return Actors::ActorStopResult{};
     }
@@ -580,8 +574,8 @@ Core::Expected<void, std::string> PlaceInTheNpcGrid(std::span<Kernel::ItemState>
                                                     InventoryItemBytes bytes,
                                                     const Kernel::WorldEntryResources& resources)
 {
-    const std::uint16_t type = InventoryItemType(bytes);
-    if (type == NoInventoryItem)
+    const std::uint16_t type = Protocol::Items::InventoryItemType(bytes);
+    if (type == Protocol::Items::NoInventoryItem)
         return {};
     return PlaceInGrid(cells, static_cast<std::int32_t>(Kernel::InventoryColumns), slot, type, bytes,
                        GridScalars::NpcGrid, resources, "0x5bc150, la grilla de 0x78a7070");

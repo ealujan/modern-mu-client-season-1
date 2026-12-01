@@ -5,7 +5,6 @@
 #include "Protocol/Items/InventoryList.h"
 #include "Models/Cloth.h"
 #include "Models/LogicalAccess.h"
-#include "Pets/HelperTable.h"
 #include "Kernel/OwnCharacterRecord.h"
 #include "Kernel/OwnInventory.h"
 #include "Items/OwnItemPlacement.h"

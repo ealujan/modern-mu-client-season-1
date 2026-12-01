@@ -15,18 +15,17 @@
 #include "Protocol/Items/Inventory.h"
 #include "Protocol/PersonalShop/PersonalShop.h"
 #include "Protocol/Social/Trade.h"
+#include "Protocol/Items/InventoryList.h"
 #include "Models/LogicalAccess.h"
 #include "Kernel/ActorState.h"
 #include "Actors/ActorCharacterSet.h"
+#include "Actors/HelperHooks.h"
 #include "Chat/GameMessages.h"
-#include "Pets/HelperTable.h"
 #include "Kernel/NpcGrids.h"
 #include "Kernel/WarehouseLock.h"
 #include "Kernel/OwnCharacterRecord.h"
 #include "Kernel/OwnInventory.h"
 #include "Items/OwnItemPlacement.h"
-#include "PersonalShop/PersonalShopWindow.h"
-#include "Social/SocialEvents.h"
 #include "Social/SocialState.h"
 #include "Kernel/WorldEntryResources.h"
 #include "Kernel/WorldRuntime.h"
@@ -44,7 +43,6 @@
 #include "Sound/SoundIds.h"
 #include "Audio/SoundId.h"
 #include "Models/Cloth.h"
-#include "Movement/GameMovementState.h"
 
 #include <algorithm>
 #include <array>
@@ -573,7 +571,9 @@ Core::Expected<void, std::string> ReturnToTheSlot(const InventoryMoveContext& co
         lookAtTheRing = helper.has_value();
         if (helper)
         {
-            if (auto created = Pets::CreateHelper(world, *helper, hero.position, runtime.hero, &context.random);
+            if (context.services.helpers == nullptr)
+                return Core::Unexpected(std::string("0x5be150: 0x443fa0 sin las mascotas que lo prestan"));
+            if (auto created = context.services.helpers->CreateTheHelper(*helper, hero.position, runtime.hero);
                 !created.HasValue())
                 return Core::Unexpected(std::format("0x5be150, 0x443fa0: {}", created.Error()));
         }
@@ -669,7 +669,7 @@ Core::Expected<void, std::string> PlaceMovedItem(std::uint8_t slot, const Protoc
                                                  const Kernel::WorldEntryResources& resources)
 {
     const InventoryItemBytes bytes(item);
-    if (InventoryItemType(bytes) == NoInventoryItem)
+    if (Protocol::Items::InventoryItemType(bytes) == Protocol::Items::NoInventoryItem)
         return {};
     if (auto placed = PlaceInventoryItem(slot, bytes, resources); !placed.HasValue())
         return Core::Unexpected(placed.Error());
@@ -683,7 +683,7 @@ Core::Expected<void, std::string> PlaceMovedItemInOtherGrid(std::span<Kernel::It
                                                             std::string_view where)
 {
     const InventoryItemBytes bytes(item);
-    if (InventoryItemType(bytes) == NoInventoryItem)
+    if (Protocol::Items::InventoryItemType(bytes) == Protocol::Items::NoInventoryItem)
         return {};
     if (auto placed = PlaceItemInOtherGrid(cells, columns, slot, bytes, resources, where); !placed.HasValue())
         return placed;
@@ -1004,7 +1004,8 @@ InventoryServices InventoryServicesOf(const Kernel::WorldEntryResources& resourc
                 return Core::Unexpected(std::string("sin el medidor de los textos"));
             const Core::PixelSize screen = resources.screen ? resources.screen() : Core::PixelSize{640, 480};
             return Chat::AddGameMessage(resources.world.Runtime(), *resources.textMeasure, screen, {}, text, type);
-        }};
+        },
+        .helpers = resources.helperHooks};
 }
 
 Core::Expected<ItemFootprint, std::string> ItemFootprintOf(const Tables::ItemTable* items, std::uint16_t type,
@@ -1294,8 +1295,6 @@ Core::Expected<void, std::string> PickUpFromTheEquipment(const InventoryMoveCont
 {
     Kernel::WorldState& world = context.world;
     Kernel::WorldRuntime& runtime = world.Runtime();
-    if (runtime.movement.gateRequestBlocked != 0)
-        return {};
     ItemState& item = world.OwnCharacter().equipment.at(slot);
     if (runtime.panels.repairMode != 0)
         return Core::Unexpected(
@@ -1913,7 +1912,8 @@ Core::Expected<bool, std::string> DropOnTheTradeGrid(const InventoryMoveContext&
     return true;
 }
 
-Core::Expected<bool, std::string> DropOnTheShopGrid(const InventoryMoveContext& context, const GridDrop& drop)
+Core::Expected<bool, std::string> DropOnTheShopGrid(const InventoryMoveContext& context, const GridDrop& drop,
+                                                    PriceDialogOpener openThePriceDialog)
 {
     Kernel::WorldState& world = context.world;
     Kernel::WorldRuntime& runtime = world.Runtime();
@@ -1953,7 +1953,9 @@ Core::Expected<bool, std::string> DropOnTheShopGrid(const InventoryMoveContext& 
         if (shops.mode != Social::OwnShopView)
             return true;
         runtime.dialogItem = cursor;
-        PersonalShop::OpenTheShopDialog(runtime, PersonalShop::ShopPriceMode);
+        if (openThePriceDialog == nullptr)
+            return Core::Unexpected(std::string("0x5d5093: 0x5eba70 sin la tienda que lo presta"));
+        openThePriceDialog(runtime);
         return true;
     }
     // 0x5d5098..0x5d509e and 0x5d64c3: to the same slot, 0x5be150.
@@ -2049,7 +2051,7 @@ Core::Expected<void, std::string> PlaceInTheTradeGrid(std::uint8_t slot, const P
                                                       const Kernel::WorldEntryResources& resources)
 {
     const InventoryItemBytes bytes(item);
-    if (InventoryItemType(bytes) == NoInventoryItem)
+    if (Protocol::Items::InventoryItemType(bytes) == Protocol::Items::NoInventoryItem)
         return {};
     if (auto placed = PlaceItemInOtherGrid(resources.world.Runtime().social.trade.ownGrid, Social::TradeGridColumns,
                                            slot, bytes, resources, "0x5bc740, la grilla de 0x78a92a8");
@@ -2060,13 +2062,16 @@ Core::Expected<void, std::string> PlaceInTheTradeGrid(std::uint8_t slot, const P
 }
 
 // 0x4d1d70..0x4d1d85: the 3D that arrived with the lock (0x5767968), with the lock now released.
-Core::Expected<void, std::string> ReplayTheTradeResult(const Kernel::WorldEntryResources& resources)
+Core::Expected<void, std::string> ReplayTheTradeResult(const Kernel::WorldEntryResources& resources,
+                                                       TradeResultApplier applyTheTradeResult)
 {
     Social::TradeState& trade = resources.world.Runtime().social.trade;
     if (trade.resultDeferred == 0)
         return {};
+    if (applyTheTradeResult == nullptr)
+        return Core::Unexpected(std::string("0x4d1d85: 0x4d57f0 sin el comercio que lo presta"));
     const Protocol::Social::TradeResult deferred{.result = trade.deferredHead[3], .head = trade.deferredHead};
-    if (auto applied = Social::ApplyTradeResult(deferred, resources); !applied.HasValue())
+    if (auto applied = applyTheTradeResult(deferred, resources); !applied.HasValue())
         return applied;
     trade.resultDeferred = 0;
     return {};
@@ -2125,7 +2130,8 @@ Core::Expected<void, std::string> PlaceTheMovedItem(const Protocol::Items::ItemM
 } // namespace
 
 Core::Expected<void, std::string> ApplyItemMoveResult(const Protocol::Items::ItemMoveResult& result,
-                                                      const Kernel::WorldEntryResources& resources)
+                                                      const Kernel::WorldEntryResources& resources,
+                                                      TradeResultApplier applyTheTradeResult)
 {
     const InventoryItemBytes bytes(result.item);
     if (result.result == InventoryMoveGrid && DiscardInventoryOverflow(result.slot, bytes, resources))
@@ -2142,7 +2148,7 @@ Core::Expected<void, std::string> ApplyItemMoveResult(const Protocol::Items::Ite
     resources.world.Runtime().ui.field78abb39 = 0;
     if (auto placed = PlaceTheMovedItem(result, resources); !placed.HasValue())
         return placed;
-    return ReplayTheTradeResult(resources);
+    return ReplayTheTradeResult(resources, applyTheTradeResult);
 }
 
 Core::Expected<void, std::string> ApplyItemDelete(const Protocol::Items::ItemDelete& deleted,
@@ -2331,14 +2337,14 @@ void ApplyShortDropResult(const Protocol::Items::ShortDropResult& result, Kernel
 }
 
 Core::Expected<void, std::string> ApplyEquipmentChange(const Protocol::Items::EquipmentChange& change,
-                                                       const Kernel::WorldEntryResources& resources)
+                                                       const Kernel::WorldEntryResources& resources,
+                                                       const Actors::IHelperHooks& helpers)
 {
     // 0x5139f0 with 0x5110d0's index (400 with none, which exists in the 401 array) checks the type (+2) and, if it is
     // not a player, returns without touching anything (0x513a12).
     const std::size_t index = Kernel::ActorWithKey(resources.world, change.key);
     if (resources.world.Actors()[index].type != Tables::PlayerSkeletonModel)
         return {};
-    return Actors::ApplyCharacterSet(index, change.equipment, resources,
-                                     Pets::TableHelpers(resources.world, &resources.cloth.random));
+    return Actors::ApplyCharacterSet(index, change.equipment, resources, helpers);
 }
 } // namespace Client::Items

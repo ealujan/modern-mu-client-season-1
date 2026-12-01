@@ -25,6 +25,7 @@
 #include "Render/Text/IGlyphRasterizer.h"
 #include "Assets/GameModels.h"
 #include "Chat/GameMessages.h"
+#include "Pets/HelperTable.h"
 #include "Scenes/IScene.h"
 #include "Scenes/SceneContext.h"
 #include "Kernel/SceneId.h"
@@ -186,6 +187,7 @@ private:
     Session::CharacterStepHooks m_characterStepHooks{&m_states.monsters};
     Session::CharacterDrawHooks m_characterDrawHooks{&m_states.monsters};
     Effects::ActorEffectHooks m_effectHooks;
+    Pets::TableHelpers m_helperHooks{m_world, &m_cloth.random};
     Chat::ChatMessages m_onScreenMessages;
     Kernel::WorldEntryResources m_worldEntry;
     Scenes::SessionEventApplier m_eventApplier;

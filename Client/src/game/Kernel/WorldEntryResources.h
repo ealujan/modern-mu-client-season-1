@@ -46,6 +46,7 @@ namespace Client::Actors
 struct ActorsState;
 class ICharacterStepHooks;
 class IEffectHooks;
+class IHelperHooks;
 class IJointHooks;
 } // namespace Client::Actors
 
@@ -141,6 +142,8 @@ struct WorldEntryResources
     // Who creates and kills the model effects of the characters' flags (0x518cf0 and 0x518ac0, App::GameClient's).
     // nullptr: a flag with an effect stops.
     const Actors::IEffectHooks* effectHooks = nullptr;
+    // Who creates the pets' helpers (0x443fa0, App::GameClient's). nullptr: a pet's helper stops.
+    const Actors::IHelperHooks* helperHooks = nullptr;
 };
 
 // The current map's terrain (Terrain::TerrainState::current), which the load replaces. nullptr without `states`.

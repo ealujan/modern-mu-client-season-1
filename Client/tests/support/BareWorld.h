@@ -9,6 +9,7 @@
 #include "FrontEnd/LoginModels.h"
 #include "FrontEnd/SelectionState.h"
 #include "Kernel/WorldState.h"
+#include "Pets/HelperTable.h"
 #include "Session/ModuleStates.h"
 #include "Kernel/WorldEntryResources.h"
 #include "Tables/ItemSetTables.h"
@@ -64,6 +65,7 @@ struct BareWorld
     RecordingSink sink;
     Core::Log log{sink, Core::LogLevel::Debug};
     Effects::ActorEffectHooks effectHooks;
+    Pets::TableHelpers helperHooks{world, &cloth.random};
     Kernel::WorldEntryResources resources{.world = world,
                                           .selection = selection,
                                           .dataRoot = {},
@@ -74,6 +76,7 @@ struct BareWorld
                                           .log = log,
                                           .textMeasure = &measure,
                                           .states = &states,
-                                          .effectHooks = &effectHooks};
+                                          .effectHooks = &effectHooks,
+                                          .helperHooks = &helperHooks};
 };
 } // namespace Client::Tests

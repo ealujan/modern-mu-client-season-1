@@ -10,6 +10,7 @@
 #include "Protocol/Party/Party.h"
 #include "Protocol/PersonalShop/PersonalShop.h"
 #include "Protocol/Social/Trade.h"
+#include "Protocol/Items/InventoryList.h"
 #include "Kernel/ActorState.h"
 #include "Chat/GameMessages.h"
 #include "Movement/GameMovementState.h"
@@ -547,7 +548,7 @@ Core::Expected<void, std::string> ApplyTradeItemAdded(const Protocol::Social::Tr
     {
         resources.log.Warning("se descarta el 39: 0x5bc740: el tipo {:#x} desde el lugar {} escribiría la casilla {}, "
                               "fuera de las 32 de 0x78a5a20 (Q-C200)",
-                              Items::InventoryItemType(bytes), added.slot, *past.Value());
+                              Protocol::Items::InventoryItemType(bytes), added.slot, *past.Value());
         return {};
     }
     // On a copy, which replaces the trade only if 0x5bc470 stays within what is defined; otherwise the rand() 0x54bf40
@@ -559,7 +560,7 @@ Core::Expected<void, std::string> ApplyTradeItemAdded(const Protocol::Social::Tr
         !placed.HasValue())
         return placed;
     // 0x5bd3f2: with 0x78a5a20, 0x5bc470; the last argument at 1 returns there. With type 0x1fff it does not get there.
-    if (Items::InventoryItemType(bytes) != Items::NoInventoryItem)
+    if (Protocol::Items::InventoryItemType(bytes) != Protocol::Items::NoInventoryItem)
     {
         auto marked = MarkTheChangedItems(trade, resources);
         if (!marked.HasValue())

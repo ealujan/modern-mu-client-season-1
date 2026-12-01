@@ -23,6 +23,11 @@
 // 24, 26, 27, 28, 2A, F3 13 and F3 14. The grid is the inventory's (0x78a9bb0, 8 × 8) with the equipment in slots 0
 // to 11. The shop and warehouse grid and the chaos box are CL9 milestone 6's; the others (trade, personal shop and
 // the trainer's) stop with their address.
+namespace Client::Actors
+{
+class IHelperHooks;
+} // namespace Client::Actors
+
 namespace Client::Crt
 {
 class CrtRandom;
@@ -52,7 +57,13 @@ enum class CursorGrid : std::uint8_t;
 namespace Client::Kernel
 {
 struct WorldEntryResources;
+struct WorldRuntime;
 } // namespace Client::Kernel
+
+namespace Client::Protocol::Social
+{
+struct TradeResult;
+} // namespace Client::Protocol::Social
 
 namespace Client::Items
 {
@@ -86,9 +97,12 @@ struct InventoryServices
     // CL9 milestone 7. Another game packet through the session, with no rand() (the C3's two are drawn by whoever
     // builds it): the trade's C1 04 3C 00 sent to drop an inventory item on its grid (0x5cf438).
     std::function<void(Protocol::Outgoing)> sendGamePacket{};
+    // 0x443fa0, the pet's helper when the cursor item goes back to slot 8 (0x5be150).
+    const Actors::IHelperHooks* helpers = nullptr;
 };
 
-// The services of `resources`, without the send: Item.bmd, 0x512a30 with Player.bmd, the raven and the messages.
+// The services of `resources`, without the send: Item.bmd, 0x512a30 with Player.bmd, the raven, the messages and the
+// helpers.
 [[nodiscard]] GAME_API InventoryServices InventoryServicesOf(const Kernel::WorldEntryResources& resources);
 
 // The width (+0x24) and the height (+0x25) of `type`'s Item.bmd record.
@@ -209,10 +223,11 @@ GAME_API void ShuffleTheKeypad(Crt::CrtRandom& random, std::array<std::uint16_t,
 [[nodiscard]] Core::Expected<void, std::string> PickUpForTheShop(const InventoryMoveContext& context, std::int32_t slot,
                                                                  Kernel::CursorGrid grid);
 
-// 0x5c2c65..0x5c2dd0, from 0x5bec50 with no item in the cursor and with the click: with 0x576794c, nothing; with
-// 0x78abb0c, repair (stops); otherwise it consumes the click and, except what map 10 or Chaos Castle do not let be
-// taken off, moves the slot's item to the cursor, dresses the hero, clears the item under the mouse, asks for sound
-// 0x1d and turns off the helpers (slot 8) or the raven (slot 1's 0x1a05). The caller has the own record open.
+// 0x5c2c65..0x5c2dd0, from 0x5bec50 with no item in the cursor and with the click, once the caller has seen 0x576794c
+// at 0 (Movement::GameMovementState::gateRequestBlocked): with 0x78abb0c, repair (stops); otherwise it consumes the
+// click and, except what map 10 or Chaos Castle do not let be taken off, moves the slot's item to the cursor, dresses
+// the hero, clears the item under the mouse, asks for sound 0x1d and turns off the helpers (slot 8) or the raven (slot
+// 1's 0x1a05). The caller has the own record open.
 [[nodiscard]] GAME_API Core::Expected<void, std::string> PickUpFromTheEquipment(const InventoryMoveContext& context,
                                                                                 std::size_t slot);
 
@@ -304,8 +319,11 @@ struct OtherGridDrop
 // item in 0x78a59c8 and the price dialog (0x5eba70(2)); from another grid, to the same slot 0x5be150 and otherwise,
 // with the shop open, the C1 04 3F 03 in C3 and, with the lock released, the 24 from grid 4 to 4. `inventoryOpen` and
 // `panels` are not used.
-[[nodiscard]] Core::Expected<bool, std::string> DropOnTheShopGrid(const InventoryMoveContext& context,
-                                                                  const GridDrop& drop);
+// What opens the own shop's price dialog, 0x5eba70(2), which the shop lends (PersonalShop::OpenTheShopDialog).
+using PriceDialogOpener = void (*)(Kernel::WorldRuntime& runtime);
+
+[[nodiscard]] Core::Expected<bool, std::string>
+DropOnTheShopGrid(const InventoryMoveContext& context, const GridDrop& drop, PriceDialogOpener openThePriceDialog);
 
 // 0x5df449..0x5e070e, from 0x5d8d50 with the click outside the windows: what is not dropped on the ground (notice 269
 // and 0x5be150), the boxes from 0x1a20 to 0x1a25 (notice 1915 and 0x5be150) and the jewel bundles and the Jewel of
@@ -356,11 +374,16 @@ UseInventoryItemOn(const InventoryMoveContext& context, Ui::PanelRegistry& panel
 [[nodiscard]] GAME_API Core::Expected<void, std::string>
 PlaceMovedItem(std::uint8_t slot, const Protocol::Items::ItemData& item, const Kernel::WorldEntryResources& resources);
 
+// What applies the 3D the lock kept, 0x4d57f0, which the trade lends (Social::ApplyTradeResult).
+using TradeResultApplier = Core::Expected<void, std::string> (*)(const Protocol::Social::TradeResult& result,
+                                                                 const Kernel::WorldEntryResources& resources);
+
 // 0x4d1400, the encrypted 24: releases the lock; with 0xff, 0x5be150; otherwise, the personal shops' prices
 // (0x4d1b76..0x4d1c7d), the count at 0 and, in the inventory (0) or in the own trade grid (1, CL9 milestone 7),
 // 0x5bc740 with the last argument at 0 and sound 0x1d. At the end, the 3D the lock kept (0x4d1d70).
 [[nodiscard]] GAME_API Core::Expected<void, std::string>
-ApplyItemMoveResult(const Protocol::Items::ItemMoveResult& result, const Kernel::WorldEntryResources& resources);
+ApplyItemMoveResult(const Protocol::Items::ItemMoveResult& result, const Kernel::WorldEntryResources& resources,
+                    TradeResultApplier applyTheTradeResult);
 // 0x4c5ec0, the 28: 0x5bd750 with the slot and the end of the wait. From 0x4c (the personal shop), with 0x6c931c at 2
 // in the copy of the own grid (0x78a6768); otherwise, with the cursor item lifted from that cell of 0x78ab0b8,
 // 0x5be150 first.
@@ -394,7 +417,8 @@ ApplyManaRefill(const Protocol::Items::ManaRefill& refill, Kernel::WorldState& w
 // pkt[3] other than 0 the cursor emptied (0x7879fbc at 0, 0x4d13c7), also on every path that reads pkt[4].
 GAME_API void ApplyShortDropResult(const Protocol::Items::ShortDropResult& result, Kernel::WorldState& world);
 // 0x4e316e, the F3 13: the key's character (0x5110d0) and, if it is a player, its equipment (0x5139f0, CL9.2): stops.
-// If it is not, or with none, nothing.
+// If it is not, or with none, nothing. `helpers` is the helpers' table (0x7d335d0) its pet reaches.
 [[nodiscard]] GAME_API Core::Expected<void, std::string>
-ApplyEquipmentChange(const Protocol::Items::EquipmentChange& change, const Kernel::WorldEntryResources& resources);
+ApplyEquipmentChange(const Protocol::Items::EquipmentChange& change, const Kernel::WorldEntryResources& resources,
+                     const Actors::IHelperHooks& helpers);
 } // namespace Client::Items

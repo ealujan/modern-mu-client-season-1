@@ -518,6 +518,8 @@ Core::Expected<void, std::string> StepAnEquipmentSlot(const Ui::GameUiContext& c
             return Npc::SendRepair(context.random, context.sendNpcWindow, static_cast<std::uint8_t>(slot & 0xff),
                                    static_cast<std::uint8_t>(runtime.field78abb10 & 0xff));
         }
+        if (runtime.movement.gateRequestBlocked != 0)
+            return {};
         return Items::PickUpFromTheEquipment(MovesOf(context), slot);
     }
     Items::HoverTheEquipment(MovesOf(context), slot, left, top, width);
@@ -1563,12 +1565,16 @@ Core::Expected<void, std::string> StepTheCursorItem(const Ui::GameUiContext& con
         // 0x5debf0..0x5dec1e: 0x5ca250(x + 15, y + 0x6e, 0x78ab0b8, 8, 4, 4), with bl at what it returns (CL9 milestone
         // 7).
         const Social::PersonalShopState& shops = runtime.social.personalShop;
-        const auto inShop = Items::DropOnTheShopGrid(moves, Items::GridDrop{.mouseX = context.mouseX,
-                                                                            .mouseY = context.mouseY,
-                                                                            .left = shops.windowX + ShopGridLeft,
-                                                                            .top = shops.windowY + ShopGridTop,
-                                                                            .inventoryOpen = false,
-                                                                            .panels = nullptr});
+        const auto inShop =
+            Items::DropOnTheShopGrid(moves,
+                                     Items::GridDrop{.mouseX = context.mouseX,
+                                                     .mouseY = context.mouseY,
+                                                     .left = shops.windowX + ShopGridLeft,
+                                                     .top = shops.windowY + ShopGridTop,
+                                                     .inventoryOpen = false,
+                                                     .panels = nullptr},
+                                     [](Kernel::WorldRuntime& shopRuntime)
+                                     { PersonalShop::OpenTheShopDialog(shopRuntime, PersonalShop::ShopPriceMode); });
         if (!inShop.HasValue())
             return Core::Unexpected(inShop.Error());
         inAGrid = inAGrid || inShop.Value();

@@ -43,7 +43,7 @@
 
 #include "support/SceneDataFiles.h"
 #include "Chat/ChatRuntime.h"
-#include "Items/HudItems.h"
+#include "Kernel/QuickSlots.h"
 #include "Ui/GameUiState.h"
 #include "Kernel/NpcGrids.h"
 #include "Kernel/WarehouseLock.h"

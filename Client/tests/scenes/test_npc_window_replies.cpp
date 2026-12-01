@@ -21,6 +21,7 @@
 #include "CastleSiege/CastleWindows.h"
 #include "Guild/GuildPanels.h"
 #include "Items/InventoryMoves.h"
+#include "Social/SocialEvents.h"
 #include "FrontEnd/LoginModels.h"
 #include "Npc/NpcWindowState.h"
 #include "ChaosMix/ChaosMixState.h"
@@ -667,8 +668,9 @@ TEST_F(NpcWindowRepliesTest, MovingAnItemPastAnyNpcGridDiscardsItsWholeFootprint
         const std::uint8_t bad = grid == 2 ? 119 : 31;
         auto& retained = grid == 2 ? Grids().grid[bad] : grid == 3 ? Grids().chaosBox[bad] : Grids().trainerBox[bad];
         retained.id = Jewel;
-        const auto applied = Client::Items::ApplyItemMoveResult(
-            {.result = grid, .slot = bad, .item = ItemBytes(Shield)}, stage->Resources());
+        const auto applied =
+            Client::Items::ApplyItemMoveResult({.result = grid, .slot = bad, .item = ItemBytes(Shield)},
+                                               stage->Resources(), &Client::Social::ApplyTradeResult);
         ASSERT_TRUE(applied.HasValue()) << applied.Error();
         const std::span<const Client::Kernel::ItemState> cells =
             grid == 2   ? std::span<const Client::Kernel::ItemState>(Grids().grid)
@@ -769,8 +771,8 @@ TEST_F(NpcWindowRepliesTest, TheItemMoveResultPlacesInTheOtherGrids)
 {
     stage->world.Runtime().cursorItemCount = 1;
     const CrtRandom stored = Advanced(stage->cloth.random, Own);
-    const auto warehouse =
-        Client::Items::ApplyItemMoveResult({.result = 2, .slot = 10, .item = ItemBytes(Shield)}, stage->Resources());
+    const auto warehouse = Client::Items::ApplyItemMoveResult({.result = 2, .slot = 10, .item = ItemBytes(Shield)},
+                                                              stage->Resources(), &Client::Social::ApplyTradeResult);
     ASSERT_TRUE(warehouse.HasValue()) << warehouse.Error();
     EXPECT_EQ(stage->cloth.random.State(), stored.State());
     EXPECT_EQ(stage->world.Runtime().cursorItemCount, 0);
@@ -785,8 +787,8 @@ TEST_F(NpcWindowRepliesTest, TheItemMoveResultPlacesInTheOtherGrids)
     EXPECT_EQ(stage->world.Runtime().lastSoundId, Client::Audio::SoundId{0x1d});
 
     stage->world.Runtime().lastSoundId = Client::Audio::SoundId{0};
-    const auto chaos =
-        Client::Items::ApplyItemMoveResult({.result = 3, .slot = 1, .item = ItemBytes(Sword)}, stage->Resources());
+    const auto chaos = Client::Items::ApplyItemMoveResult({.result = 3, .slot = 1, .item = ItemBytes(Sword)},
+                                                          stage->Resources(), &Client::Social::ApplyTradeResult);
     ASSERT_TRUE(chaos.HasValue()) << chaos.Error();
     for (const std::size_t cell : {1u, 9u, 17u})
         EXPECT_EQ(Grids().chaosBox[cell].id, Sword) << cell;
@@ -796,8 +798,8 @@ TEST_F(NpcWindowRepliesTest, TheItemMoveResultPlacesInTheOtherGrids)
     // The 24 with 5 (0x4d1d4a..0x4d1d55): 0x44ad70(slot, data, 0) in the trainer box, with the tail.
     stage->world.Runtime().lastSoundId = Client::Audio::SoundId{0};
     const CrtRandom placed = Advanced(stage->cloth.random, Own);
-    const auto trainer =
-        Client::Items::ApplyItemMoveResult({.result = 5, .slot = 6, .item = ItemBytes(Sword)}, stage->Resources());
+    const auto trainer = Client::Items::ApplyItemMoveResult({.result = 5, .slot = 6, .item = ItemBytes(Sword)},
+                                                            stage->Resources(), &Client::Social::ApplyTradeResult);
     ASSERT_TRUE(trainer.HasValue()) << trainer.Error();
     EXPECT_EQ(stage->cloth.random.State(), placed.State());
     for (const std::size_t cell : {6u, 14u, 22u})

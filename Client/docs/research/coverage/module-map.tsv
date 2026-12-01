@@ -1584,6 +1584,7 @@ game/Kernel/JointRequest.h	44	game/Kernel	game/Kernel	high	the arguments of the 
 game/Kernel/JointCreation.h	31	game/Kernel	game/Kernel	high	the port the model effects create joints through, so the joints alone use the effects (AR4.3)
 game/Kernel/KalimaWater.h	72	game/Kernel	game/Kernel	high	the port Kalima's water is reached through, which its map script implements (AR4.3)
 game/Kernel/PoseBuffer.h	24	game/Kernel	game/Kernel	high	the global pose buffer every model draw publishes into (AR4.1)
+game/Kernel/QuickSlots.h	16	game/Kernel	game/Kernel	high	the HUD quick slots' types and levels the chat's F3 30 and the HUD's items share, so the chat includes no Items (AR4.6)
 game/Actors/JointHooks.h	42	game/Actors	game/Actors	high	the port the characters create their joints through (AR4.1)
 game/Actors/Drawing/PosePublishing.h	64	game/Actors/Drawing	game/Actors/Drawing	high	(addr.) publishing a model pose into the global pose buffer (AR4.1)
 game/Actors/Drawing/PosePublishing.cpp	175	game/Actors/Drawing	game/Actors/Drawing	high	(addr.) publishing a model pose into the global pose buffer (AR4.1)

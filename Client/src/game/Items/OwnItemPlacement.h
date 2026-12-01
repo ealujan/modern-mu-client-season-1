@@ -36,15 +36,9 @@ namespace Client::Items
 
 using InventoryItemBytes = std::span<const std::byte, Protocol::Items::InventoryItemDataSize>;
 
-// 0x5bc75d: with this type 0x5bc740 returns without touching anything.
-inline constexpr std::uint16_t NoInventoryItem = 0x1fff;
 // 0x5bc776 and 0x5bcc11: the equipment slots, from 0 to 11, and from 76 those of the second grid.
 inline constexpr std::uint8_t FirstInventoryGridSlot = 12;
 inline constexpr std::uint8_t FirstSecondGridSlot = 0x4c;
-
-// 0x54b3a0: byte 0, bit 0x80 of byte 3 as bit 8 and the upper four of byte 5 as bits 9 to 12. Bytes 1, 2, 4 and 6
-// and the lower four of byte 5 do not count.
-[[nodiscard]] GAME_API std::uint16_t InventoryItemType(InventoryItemBytes bytes);
 
 // 0x5bc740 with the slot and the seven bytes of an F3 10 entry. From 0 to 11, in the own record's equipment, open
 // (inline, 0x5bc77f..0x5bc93c): the durability, D+0x1c, the type, D+0x1b, occupied, 0x54bf40 and 0x512a30 on the

@@ -44,7 +44,7 @@
 #include "support/SceneDataFiles.h"
 #include "Chat/ChatRuntime.h"
 #include "Kernel/WarehouseLock.h"
-#include "Items/HudItems.h"
+#include "Kernel/QuickSlots.h"
 #include "Ui/GameUiContext.h"
 
 #include <glm/ext/vector_float3.hpp>

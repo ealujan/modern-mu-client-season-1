@@ -4,9 +4,9 @@
 #include "GameApi.h"
 #include "Tables/ItemTable.h"
 #include "Kernel/OwnInventory.h"
+#include "Kernel/QuickSlots.h"
 #include "Kernel/ItemState.h"
 
-#include <array>
 #include <cstddef>
 #include <cstdint>
 #include <optional>
@@ -18,15 +18,6 @@
 // of 0x78a9bb0, which are not in the protection table: walking them draws no rand().
 namespace Client::Items
 {
-// 0x6c8e40, 0x6c8e44 and 0x6c8e48 (.data 0x1c00, 0x1c04 and 0x1c08: the small life potion, the small mana potion and
-// the antidote) and their levels in 0x77f3b34, 0x77f3b38 and 0x77f3b3c (.bss 0). The F3 30 changes them (0x4dd570,
-// milestone 3).
-struct QuickSlots
-{
-    std::array<std::int32_t, 3> types{0x1c00, 0x1c04, 0x1c08};
-    std::array<std::int32_t, 3> levels{};
-};
-
 // 0x558110(i): the inventory cell (row · 8 + column) of the item the slot `slot` uses, or empty. With i from 0 to 2,
 // the slot's type picks a range of types: 0x1c08 to 0x1c0a and 0x1c14 (slot 2 from 0x1c09) are themselves, 0x1c07
 // too, those from 0x1c00 to 0x1c03 and from 0x1c04 to 0x1c06 go together, and any other falls in the slot's own
@@ -42,7 +33,7 @@ inline constexpr int ManaPotionSlot = 3;
 inline constexpr int LifePotionSlot = 4;
 
 [[nodiscard]] GAME_API Core::Expected<std::optional<std::size_t>, std::string>
-FindQuickSlotItem(const QuickSlots& slots, std::span<const Kernel::ItemState, Kernel::InventoryCellCount> cells,
+FindQuickSlotItem(const Kernel::QuickSlots& slots, std::span<const Kernel::ItemState, Kernel::InventoryCellCount> cells,
                   int slot, bool requestBlocked);
 
 // 0x558490(i) with i from 0 to 2: how many there are for the slot `slot`, with the same ranges and the same walk as
@@ -50,8 +41,8 @@ FindQuickSlotItem(const QuickSlots& slots, std::span<const Kernel::ItemState, Ke
 // 0x576794c. 0x1c09, 0x1c0a and 0x1c14 count cells; the others add up the durability (D+0x1a), which in the potions
 // is the amount. A 0x1c14 with a level is the same error (0x5584ec, 0x55858b and 0x5585fa).
 [[nodiscard]] GAME_API Core::Expected<std::int32_t, std::string>
-CountQuickSlotItems(const QuickSlots& slots, std::span<const Kernel::ItemState, Kernel::InventoryCellCount> cells,
-                    int slot);
+CountQuickSlotItems(const Kernel::QuickSlots& slots,
+                    std::span<const Kernel::ItemState, Kernel::InventoryCellCount> cells, int slot);
 
 // 0x557d80 after reading the own record: with the class (+0xb & 7) other than 2 (the elf), 0. Otherwise, the type of
 // the arrows or bolts the weapon asks for: a bow on the left (0x800 to 0x806, 0x811, 0x814 or 0x815), the arrows

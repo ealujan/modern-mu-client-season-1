@@ -23,6 +23,12 @@ using EntryCount = Network::Field<std::uint8_t, 5>;
 constexpr Network::PacketLayout InventoryLayout{
     {Network::PacketType::C2, CharacterOpcode, Character::InventoryListSubcode}, EntryCount::End, 0x4c55a0};
 
+// 0x54b3a0: d[0] + 2 · (((d[5] & 0xf0) << 4) + (d[3] & 0x80)).
+constexpr std::uint32_t TypeHighBitMask = 0x80;
+constexpr std::uint32_t TypeHighNibbleMask = 0xf0;
+constexpr int TypeHighBitShift = 1;
+constexpr int TypeHighNibbleShift = 5;
+
 InventoryEntry ReadEntry(std::span<const std::byte, InventoryEntrySize> bytes)
 {
     InventoryEntry entry{.slot = std::to_integer<std::uint8_t>(bytes[0])};
@@ -30,6 +36,14 @@ InventoryEntry ReadEntry(std::span<const std::byte, InventoryEntrySize> bytes)
     return entry;
 }
 } // namespace
+
+std::uint16_t InventoryItemType(std::span<const std::byte, InventoryItemDataSize> bytes)
+{
+    const std::uint32_t highBit = (std::to_integer<std::uint32_t>(bytes[3]) & TypeHighBitMask) << TypeHighBitShift;
+    const std::uint32_t highNibble = (std::to_integer<std::uint32_t>(bytes[5]) & TypeHighNibbleMask)
+                                     << TypeHighNibbleShift;
+    return static_cast<std::uint16_t>(std::to_integer<std::uint32_t>(bytes[0]) | highBit | highNibble);
+}
 
 Core::Expected<InventoryList, Network::ProtocolError> ReadInventoryList(const Network::Packet& packet)
 {

@@ -30,7 +30,8 @@
 #include "support/ItemFiles.h"
 #include "support/RegisteredPanel.h"
 #include "support/SameBytes.h"
-#include "Items/HudItems.h"
+#include "Kernel/QuickSlots.h"
+#include "Movement/GameMovementState.h"
 #include "Ui/GameUiContext.h"
 
 #include <gtest/gtest.h>
@@ -380,6 +381,29 @@ TEST_F(InventoryMovesStepTest, AClickPicksTheItemUpAndEscapePutsItBack)
     EXPECT_EQ(world.Runtime().cursorItemCount, 0);
     EXPECT_EQ(world.Inventory().cells[PotionCell].id, Potion);
     EXPECT_EQ(world.Inventory().cells[PotionCell].occupied, 1u);
+    EXPECT_EQ(dressed, 1);
+}
+
+// 0x5c2c65..0x5c2c79: while the gate request waits (0x576794c), the click on a worn item takes nothing off; without it,
+// 0x5c2dd5.. moves the item to the cursor.
+TEST_F(InventoryMovesStepTest, AWornItemStaysOnWhileTheGateRequestWaits)
+{
+    world.OwnCharacter().equipment[0].id = Sword;
+    world.OwnCharacter().equipment[0].occupied = 1;
+    world.Runtime().movement.gateRequestBlocked = 1;
+    Click();
+    ASSERT_TRUE(Step(WindowX + 15, 89, &services).HasValue());
+    EXPECT_EQ(world.Runtime().cursorItemCount, 0);
+    EXPECT_EQ(world.OwnCharacter().equipment[0].id, Sword);
+    EXPECT_EQ(dressed, 0);
+
+    world.Runtime().movement.gateRequestBlocked = 0;
+    Click();
+    const auto stepped = Step(WindowX + 15, 89, &services);
+    ASSERT_TRUE(stepped.HasValue()) << stepped.Error();
+    EXPECT_EQ(world.Runtime().cursorItemCount, 1);
+    EXPECT_EQ(world.Runtime().cursorItem.id, Sword);
+    EXPECT_EQ(world.OwnCharacter().equipment[0].id, Client::Kernel::EmptyOwnItemId);
     EXPECT_EQ(dressed, 1);
 }
 

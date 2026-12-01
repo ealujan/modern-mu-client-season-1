@@ -15,8 +15,8 @@
 #include "Fauna/FaunaState.h"
 #include "Guild/GuildState.h"
 #include "Hud/MapBanner.h"
-#include "Items/HudItems.h"
 #include "Kernel/GameContext.h"
+#include "Kernel/QuickSlots.h"
 #include "Kernel/WorldRuntime.h"
 #include "Kernel/WorldState.h"
 #include "Movement/GameMovementState.h"
@@ -49,7 +49,7 @@ namespace Client::Session
 {
 struct HudStates
 {
-    Items::QuickSlots quickSlots{};
+    Kernel::QuickSlots quickSlots{};
     Ui::ChatLogFrame chatFrame{};
     Ui::MessageFrameState messageFrame{};
     Ui::SlideBanner slides{};

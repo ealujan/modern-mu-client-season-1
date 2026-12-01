@@ -1,4 +1,5 @@
 #include "Items/HudItems.h"
+#include "Kernel/QuickSlots.h"
 
 #include "Core/Expected.h"
 #include "Kernel/CharacterClass.h"
@@ -42,7 +43,7 @@ bool InRange(std::int32_t type, std::int32_t first, std::int32_t last)
 }
 
 // The choice of 0x558110 (0x558149..0x5582be) and of 0x558490 (0x5584a1..0x55862c), which give the same ranges.
-Core::Expected<SlotRange, std::string> RangeOf(const QuickSlots& slots, int slot, const char* function)
+Core::Expected<SlotRange, std::string> RangeOf(const Kernel::QuickSlots& slots, int slot, const char* function)
 {
     if (slot < 0 || slot > 2)
         return Core::Unexpected(
@@ -112,7 +113,7 @@ std::optional<std::size_t> FindInTheGrid(std::span<const Kernel::ItemState, Kern
 } // namespace
 
 Core::Expected<std::optional<std::size_t>, std::string>
-FindQuickSlotItem(const QuickSlots& slots, std::span<const Kernel::ItemState, Kernel::InventoryCellCount> cells,
+FindQuickSlotItem(const Kernel::QuickSlots& slots, std::span<const Kernel::ItemState, Kernel::InventoryCellCount> cells,
                   int slot, bool requestBlocked)
 {
     // 0x558119..0x558141: the skills' potions, without looking at the slot; 0x55815d takes them to 0x5582c1.
@@ -132,8 +133,8 @@ FindQuickSlotItem(const QuickSlots& slots, std::span<const Kernel::ItemState, Ke
 }
 
 Core::Expected<std::int32_t, std::string>
-CountQuickSlotItems(const QuickSlots& slots, std::span<const Kernel::ItemState, Kernel::InventoryCellCount> cells,
-                    int slot)
+CountQuickSlotItems(const Kernel::QuickSlots& slots,
+                    std::span<const Kernel::ItemState, Kernel::InventoryCellCount> cells, int slot)
 {
     auto range = RangeOf(slots, slot, "0x558490");
     if (!range.HasValue())

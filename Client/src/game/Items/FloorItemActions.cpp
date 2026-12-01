@@ -19,7 +19,6 @@
 #include "Terrain/TerrainPickingSegment.h"
 #include "Terrain/WorldTerrain.h"
 #include "Terrain/TerrainDefines.h"
-#include "Movement/GameMovementState.h"
 
 #include <glm/ext/vector_float3.hpp>
 
@@ -119,7 +118,8 @@ Core::Expected<bool, std::string> HasRoomFor(const Tables::ItemTable* items, std
 }
 
 Core::Expected<void, std::string> PickUpTheFloorItem(const InventoryMoveContext& context, const glm::vec3& actor,
-                                                     const Terrain::WorldTerrain& terrain, float fixedHeight)
+                                                     WalkTarget target, const Terrain::WorldTerrain& terrain,
+                                                     float fixedHeight)
 {
     Kernel::WorldState& world = context.world;
     Kernel::WorldRuntime& runtime = world.Runtime();
@@ -129,8 +129,8 @@ Core::Expected<void, std::string> PickUpTheFloorItem(const InventoryMoveContext&
         // 0x56675e..0x5667ac: on the x87, with the target as a signed integer (FILD); with NaN it goes on.
         const auto center = [](std::uint32_t cell)
         { return static_cast<double>(static_cast<std::int32_t>(cell)) * CellSize + static_cast<double>(CellHalf); };
-        const double dx = static_cast<double>(actor.x) - center(runtime.movement.targetX);
-        const double dy = static_cast<double>(actor.y) - center(runtime.movement.targetY);
+        const double dx = static_cast<double>(actor.x) - center(target.x);
+        const double dy = static_cast<double>(actor.y) - center(target.y);
         if (std::sqrt(dx * dx + dy * dy) > ArrivalDistance)
             return {};
         runtime.mouse.updateTimeMax = PickUpMouseUpdateTimeMax;
@@ -188,7 +188,8 @@ Core::Expected<void, std::string> PickUpTheNearestFloorItem(const InventoryMoveC
         world.Hero().movementType = PickUpMovement;
         runtime.floor.chosen = static_cast<std::int32_t>(index);
         runtime.floor.fromSpace = 1;
-        auto picked = PickUpTheFloorItem(context, item.position, terrain, fixedHeight);
+        // With the space bar 0x5650c0 does not read the walk target.
+        auto picked = PickUpTheFloorItem(context, item.position, WalkTarget{}, terrain, fixedHeight);
         runtime.floor.fromSpace = 0;
         world.Hero().movementType = 0;
         return picked;

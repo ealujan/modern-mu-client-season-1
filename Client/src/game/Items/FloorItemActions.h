@@ -41,14 +41,20 @@ struct InventoryMoveContext;
 [[nodiscard]] GAME_API Core::Expected<bool, std::string>
 HasRoomFor(const Tables::ItemTable* items, std::span<const Kernel::ItemState> cells, std::int16_t type);
 
+// 0x77e1ba8 and 0x77e1bac: the cell the hero walks to (Movement::GameMovementState::targetX and targetY).
+struct WalkTarget
+{
+    std::uint32_t x = 0;
+    std::uint32_t y = 0;
+};
+
 // 0x5650c0 with +0x379 at 1 (0x566755..0x566eb3), on the picked item (0x77f27b0). Without the space bar (0x77f3b40),
-// with `actor` (the second argument's position) more than 150 from the target cell's center (0x77e1ba8 and 0x77e1bac
-// · 100 + 50), nothing; otherwise 0x6c8dcc at 6. Zen (0x1c0f): with a request in 0x6c82e8, nothing; otherwise the
-// request and the C1 05 22 with the index (the C3's two rand()). Another item: with no room in the grid (0x5c9d20),
-// notice 375 of type 1, the item 3 above the terrain (0x5f93c0 on `terrain` with `fixedHeight`) and its drop at 50;
-// with room, as with zen.
+// with `actor` (the second argument's position) more than 150 from `target`'s center (· 100 + 50), nothing; otherwise
+// 0x6c8dcc at 6. Zen (0x1c0f): with a request in 0x6c82e8, nothing; otherwise the request and the C1 05 22 with the
+// index (the C3's two rand()). Another item: with no room in the grid (0x5c9d20), notice 375 of type 1, the item 3
+// above the terrain (0x5f93c0 on `terrain` with `fixedHeight`) and its drop at 50; with room, as with zen.
 [[nodiscard]] GAME_API Core::Expected<void, std::string> PickUpTheFloorItem(const InventoryMoveContext& context,
-                                                                            const glm::vec3& actor,
+                                                                            const glm::vec3& actor, WalkTarget target,
                                                                             const Terrain::WorldTerrain& terrain,
                                                                             float fixedHeight);
 

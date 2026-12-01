@@ -3,6 +3,7 @@
 #include "Tables/ItemTable.h"
 #include "Kernel/OwnInventory.h"
 #include "Kernel/ItemState.h"
+#include "Kernel/QuickSlots.h"
 
 #include <gtest/gtest.h>
 
@@ -23,9 +24,9 @@ using Client::Items::CountTheAmmo;
 using Client::Items::FindQuickSlotItem;
 using Client::Items::ItemRecordName;
 using Client::Items::MaxDurability;
-using Client::Items::QuickSlots;
 using Client::Kernel::InventoryCellCount;
 using Client::Kernel::ItemState;
+using Client::Kernel::QuickSlots;
 
 using Cells = std::array<ItemState, InventoryCellCount>;
 using Record = std::array<std::byte, Client::Tables::ItemRecordSize>;

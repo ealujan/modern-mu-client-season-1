@@ -45,7 +45,7 @@
 #include "Sound/SoundIds.h"
 #include "Audio/SoundId.h"
 #include "Chat/ChatRuntime.h"
-#include "Items/HudItems.h"
+#include "Kernel/QuickSlots.h"
 
 #include <algorithm>
 #include <array>

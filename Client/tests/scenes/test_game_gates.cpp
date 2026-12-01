@@ -22,8 +22,8 @@
 #include "support/PlayerActors.h"
 #include "Movement/GameMovementState.h"
 #include "Chat/ChatRuntime.h"
+#include "Kernel/QuickSlots.h"
 #include "Ui/ChatInput.h"
-#include "Items/HudItems.h"
 #include "Ui/GameUiState.h"
 
 #include <gtest/gtest.h>

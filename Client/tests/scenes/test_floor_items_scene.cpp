@@ -56,7 +56,6 @@
 #include "support/TableFiles.h"
 #include "Chat/ChatRuntime.h"
 #include "Ui/GameUiState.h"
-#include "Movement/GameMovementState.h"
 
 #include <glm/ext/vector_float3.hpp>
 
@@ -489,16 +488,15 @@ TEST(FloorItemsSceneTest, ArrivingPicksUpTheChosenItemByteByByte)
         stage->services.items = &stage->items;
         Client::Kernel::WorldRuntime& runtime = stage->world.Runtime();
         runtime.floor.chosen = 7;
-        runtime.movement.targetX = 10;
-        runtime.movement.targetY = 20;
+        const Client::Items::WalkTarget target{.x = 10, .y = 20};
 
-        ASSERT_TRUE(Client::Items::PickUpTheFloorItem(stage->Moves(), {1300.0f, 2050.0f, 0.0f},
+        ASSERT_TRUE(Client::Items::PickUpTheFloorItem(stage->Moves(), {1300.0f, 2050.0f, 0.0f}, target,
                                                       stage->states.terrain.current, 1200.0f)
                         .HasValue());
         EXPECT_TRUE(sent.empty());
 
         const CrtRandom expected = Advanced(stage->cloth.random, SendRandoms);
-        ASSERT_TRUE(Client::Items::PickUpTheFloorItem(stage->Moves(), {1100.0f, 2100.0f, 0.0f},
+        ASSERT_TRUE(Client::Items::PickUpTheFloorItem(stage->Moves(), {1100.0f, 2100.0f, 0.0f}, target,
                                                       stage->states.terrain.current, 1200.0f)
                         .HasValue());
         EXPECT_EQ(stage->cloth.random.State(), expected.State());
@@ -509,7 +507,7 @@ TEST(FloorItemsSceneTest, ArrivingPicksUpTheChosenItemByteByByte)
         EXPECT_EQ(runtime.mouse.updateTimeMax, 6);
 
         runtime.floor.chosen = 5;
-        ASSERT_TRUE(Client::Items::PickUpTheFloorItem(stage->Moves(), {1100.0f, 2100.0f, 0.0f},
+        ASSERT_TRUE(Client::Items::PickUpTheFloorItem(stage->Moves(), {1100.0f, 2100.0f, 0.0f}, target,
                                                       stage->states.terrain.current, 1200.0f)
                         .HasValue());
         EXPECT_EQ(sent.size(), 1u);
@@ -537,7 +535,7 @@ TEST(FloorItemsSceneTest, WithoutRoomTheItemJumpsAndWarns)
     runtime.floor.fromSpace = 1;
     const auto before = stage->cloth.random.State();
     ASSERT_TRUE(
-        Client::Items::PickUpTheFloorItem(stage->Moves(), {}, stage->states.terrain.current, 1200.0f).HasValue());
+        Client::Items::PickUpTheFloorItem(stage->Moves(), {}, {}, stage->states.terrain.current, 1200.0f).HasValue());
     EXPECT_EQ(stage->cloth.random.State(), before);
     EXPECT_EQ(lines, std::vector<std::string>{"no hay lugar"});
     EXPECT_FLOAT_EQ(stage->Item(0).position.z, Ground + 3.0f);

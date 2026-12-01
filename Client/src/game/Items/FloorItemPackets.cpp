@@ -5,6 +5,7 @@
 #include "Crt/CrtRandom.h"
 #include "Protocol/Items/FloorItems.h"
 #include "Protocol/Items/Inventory.h"
+#include "Protocol/Items/InventoryList.h"
 #include "Models/LogicalAccess.h"
 #include "Models/ObjectState.h"
 #include "Actors/Drawing/CharacterDrawing.h"
@@ -297,7 +298,7 @@ Core::Expected<void, std::string> CreateFloorItem(Kernel::FloorItemState& item, 
 {
     const auto byte = [&bytes](std::size_t index) { return std::to_integer<std::int32_t>(bytes[index]); };
     // 0x60835d..0x608370: 0x54b3a0's type in +4.
-    const std::int32_t type = InventoryItemType(InventoryItemBytes(bytes));
+    const std::int32_t type = Protocol::Items::InventoryItemType(InventoryItemBytes(bytes));
     item.itemType = static_cast<std::int16_t>(type);
     std::optional<Audio::SoundId> sound;
     if (type == ZenItem)
@@ -443,7 +444,7 @@ Core::Expected<void, std::string> ApplyPickUpResult(const Protocol::Items::PickU
         if (auto said = PickUpMessage(result, resources); !said.HasValue())
             return said;
         // 0x4d1051..0x4d10b1: the sound by the type in pkt[4]'s bytes, also with zen.
-        const std::int32_t type = InventoryItemType(InventoryItemBytes(result.item));
+        const std::int32_t type = Protocol::Items::InventoryItemType(InventoryItemBytes(result.item));
         runtime.RequestSound(IsAJewel(type, true) ? JewelSound : ItemPickUpSound);
     }
     // 0x4d10b9.

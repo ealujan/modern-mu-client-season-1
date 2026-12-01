@@ -16,6 +16,7 @@
 #include "CastleSiege/CastleSiegeReceive.h"
 #include "Chat/ChatReceive.h"
 #include "Guild/GuildReceive.h"
+#include "Items/InventoryMoves.h"
 #include "Social/SocialEvents.h"
 #include "Kernel/WorldRuntime.h"
 #include "Kernel/WorldState.h"
@@ -167,6 +168,15 @@ template <> struct RoutedPart<Kernel::PlayerKey>
     static Kernel::PlayerKey Of(const Kernel::WorldEntryResources&, const App::ServerSession& session)
     {
         return Kernel::PlayerKey{session.PlayerIndex()};
+    }
+};
+
+// The trade's 3D, which the 24 replays when the lock kept it.
+template <> struct RoutedPart<Items::TradeResultApplier>
+{
+    static Items::TradeResultApplier Of(const Kernel::WorldEntryResources&, App::ServerSession&)
+    {
+        return &Social::ApplyTradeResult;
     }
 };
 

@@ -51,11 +51,6 @@ namespace Client::Hud
 struct MapBanner;
 } // namespace Client::Hud
 
-namespace Client::Items
-{
-struct QuickSlots;
-} // namespace Client::Items
-
 namespace Client::Movement
 {
 struct GameMovementState;
@@ -114,6 +109,8 @@ struct RuntimeStates;
 // names another holder's.
 namespace Client::Kernel
 {
+struct QuickSlots;
+
 class GAME_API HudModules
 {
 public:
@@ -130,7 +127,7 @@ private:
     std::unique_ptr<Session::HudStates> m_states;
 
 public:
-    Items::QuickSlots& quickSlots;
+    QuickSlots& quickSlots;
     // What the chat's drawings write (milestone 3): the log's frame (the step sets its corner), the widths and the
     // blinks of the old area and the notices.
     Ui::ChatLogFrame& chatFrame;
