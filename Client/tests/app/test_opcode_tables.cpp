@@ -1,6 +1,6 @@
 #include "Session/OpcodeTable.h"
 
-#include "test_server_session_support.h"
+#include "support/ServerSessionHarness.h"
 
 #include "Network/IdentityObfuscation.h"
 #include "Network/Packet.h"

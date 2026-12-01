@@ -6,7 +6,7 @@
 #include "support/Bytes.h"
 #include "support/SameBytes.h"
 #include "support/SessionPackets.h"
-#include "test_server_session_support.h"
+#include "support/ServerSessionHarness.h"
 
 #include <gtest/gtest.h>
 

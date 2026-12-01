@@ -23,7 +23,7 @@
 #include "Kernel/WorldEntryResources.h"
 #include "Tables/PlayerModels.h"
 
-#include "test_server_session_support.h"
+#include "support/ServerSessionHarness.h"
 
 #include "support/BareWorld.h"
 #include "support/Bytes.h"
