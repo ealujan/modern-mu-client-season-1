@@ -40,6 +40,9 @@
 #include "Chat/ChatRuntime.h"
 #include "Kernel/GuildBattle.h"
 #include "Ui/GameUiState.h"
+#include "Kernel/TradeState.h"
+#include "Kernel/DuelState.h"
+#include "Ui/ChatInput.h"
 
 #include <gtest/gtest.h>
 
@@ -138,7 +141,7 @@ struct Stage
     Stage()
     {
         world->Runtime().hero = 0;
-        Client::Social::ClearTheTradeForSelection(world->Runtime().social.trade);
+        Client::Social::ClearTheTradeForSelection(world->Runtime().trade);
     }
     Client::Kernel::WorldEntryResources Resources()
     {
@@ -158,9 +161,9 @@ struct Stage
     {
         return world->Runtime();
     }
-    Client::Social::TradeState& Trade()
+    Client::Kernel::TradeState& Trade()
     {
-        return world->Runtime().social.trade;
+        return world->Runtime().trade;
     }
     const Client::Ui::ChatEntry& LastMessage()
     {
@@ -219,10 +222,10 @@ struct TradeGrids
     bool operator==(const TradeGrids&) const = default;
 };
 
-TradeGrids GridsOf(const Client::Social::TradeState& trade)
+TradeGrids GridsOf(const Client::Kernel::TradeState& trade)
 {
     TradeGrids grids;
-    for (std::size_t slot = 0; slot < Client::Social::TradeGridCells; ++slot)
+    for (std::size_t slot = 0; slot < Client::Kernel::TradeGridCells; ++slot)
     {
         grids.ids.push_back(trade.otherGrid[slot].id);
         grids.ids.push_back(trade.backup[slot].id);
@@ -305,7 +308,7 @@ TEST_P(SocialEventsTest, TheAcceptedTradeOpensTheWindowAndTheInventory)
     EXPECT_EQ(panels.trade, 1);
     EXPECT_EQ(panels.inventory, 1);
     EXPECT_EQ(DrawsSince(stage->cloth.random), 9);
-    const Client::Social::TradeState& trade = stage->Trade();
+    const Client::Kernel::TradeState& trade = stage->Trade();
     EXPECT_EQ(TextOf(trade.otherName), "Brezal");
     EXPECT_EQ(trade.otherLevel, 50u);
     EXPECT_EQ(trade.otherGuild, 7);
@@ -383,7 +386,7 @@ TEST_P(SocialEventsTest, AWholeTradeRound)
     ASSERT_EQ(stage->Runtime().panels.trade, 1);
 
     ASSERT_TRUE(Client::Social::ApplyTradeItemAdded({9, ItemBytes(TallType, 3)}, stage->Resources()).HasValue());
-    const Client::Social::TradeState& trade = stage->Trade();
+    const Client::Kernel::TradeState& trade = stage->Trade();
     EXPECT_EQ(trade.otherGrid[9].id, TallType);
     EXPECT_EQ(trade.otherGrid[9].occupied, 1u);
     EXPECT_EQ(trade.otherGrid[17].id, TallType);
@@ -430,7 +433,7 @@ TEST_P(SocialEventsTest, TheOtherGridMarksAWorseItemThanItsCopy)
     OpenTheAskedTrade(*stage);
     ASSERT_TRUE(Client::Social::ApplyTradeItemAdded({0, ItemBytes(TallType, 5)}, stage->Resources()).HasValue());
     ASSERT_TRUE(Client::Social::ApplyTradeItemRemoved({0}, stage->Resources()).HasValue());
-    const Client::Social::TradeState& trade = stage->Trade();
+    const Client::Kernel::TradeState& trade = stage->Trade();
     EXPECT_EQ(trade.backup[0].id, TallType);
     EXPECT_EQ((trade.backup[0].scalar1Low >> 3) & 0xf, 5u);
     EXPECT_EQ(trade.otherGrid[0].id, Client::Kernel::EmptyOwnItemId);
@@ -474,7 +477,7 @@ TEST_P(SocialEventsTest, ElevenItemsLikeTheirCopiesLoseTheEleventh)
     ASSERT_TRUE(Client::Social::ApplyTradeItemAdded({0, ItemBytes(SmallType, 5)}, stage->Resources()).HasValue());
     ASSERT_TRUE(Client::Social::ApplyTradeItemRemoved({0}, stage->Resources()).HasValue());
     ASSERT_TRUE(Client::Social::ApplyTradeItemAdded({16, ItemBytes(TallType, 4)}, stage->Resources()).HasValue());
-    const Client::Social::TradeState& trade = stage->Trade();
+    const Client::Kernel::TradeState& trade = stage->Trade();
     for (std::uint8_t slot = 0; slot < 10; ++slot)
     {
         const auto added = Client::Social::ApplyTradeItemAdded({slot, ItemBytes(SmallType, 5)}, stage->Resources());
@@ -610,14 +613,14 @@ TEST_P(SocialEventsTest, ANewNameClearsTheCopy)
 // 0x5bc107..0x5bc13f: entering selection leaves 0x78abaa5 at 0 and the two grids and the copy empty, without rand().
 TEST_P(SocialEventsTest, TheSelectionEntryEmptiesTheTrade)
 {
-    Client::Social::TradeState trade;
+    Client::Kernel::TradeState trade;
     trade.changed = 1;
     trade.otherGrid[5].id = SmallType;
     trade.otherGrid[5].occupied = 1;
     trade.ownGrid[31].occupied = 1;
     Client::Social::ClearTheTradeForSelection(trade);
     EXPECT_EQ(trade.changed, 0);
-    for (std::size_t slot = 0; slot < Client::Social::TradeGridCells; ++slot)
+    for (std::size_t slot = 0; slot < Client::Kernel::TradeGridCells; ++slot)
     {
         EXPECT_EQ(trade.otherGrid[slot].id, Client::Kernel::EmptyOwnItemId);
         EXPECT_EQ(trade.ownGrid[slot].id, Client::Kernel::EmptyOwnItemId);
@@ -635,14 +638,14 @@ TEST_P(SocialEventsTest, TheTradeResultsSayWhatHappened)
     OpenTheAskedTrade(*stage);
     ASSERT_TRUE(Client::Social::ApplyTradeItemAdded({0, ItemBytes(TallType, 6)}, stage->Resources()).HasValue());
     stage->Runtime().dialogs.current = 0x73;
-    stage->Runtime().social.moneyField = 1;
+    stage->Runtime().chatInput.moneyField = 1;
     ASSERT_TRUE(Client::Social::ApplyTradeResult({0, {}}, stage->Resources()).HasValue());
     EXPECT_EQ(stage->LastMessage().text, "cancelado");
     // The cancel copies what the other had.
     EXPECT_EQ(stage->Trade().backup[0].id, TallType);
     EXPECT_EQ(stage->Runtime().dialogs.current, 0);
-    EXPECT_EQ(stage->Runtime().social.dialogFieldLimit, 0x2a);
-    EXPECT_EQ(stage->Runtime().social.moneyField, 0);
+    EXPECT_EQ(stage->Runtime().chatInput.dialogFieldLimit, 0x2a);
+    EXPECT_EQ(stage->Runtime().chatInput.moneyField, 0);
     EXPECT_EQ(stage->Runtime().panels.trade, 0);
 
     OpenTheTrade(*stage);
@@ -816,7 +819,7 @@ TEST_P(SocialEventsTest, ADuelFromRequestToEnd)
 {
     auto stage = MakeStage();
     Client::Social::ApplyDuelRequest({0x0102, NameOf<10>("Brezal")}, *stage->world);
-    const Client::Social::DuelState& duel = stage->Runtime().social.duel;
+    const Client::Kernel::DuelState& duel = stage->Runtime().duel;
     EXPECT_EQ(stage->Runtime().ui.field78abad9, 1);
     EXPECT_EQ(duel.rivalKey, 0x0102);
     EXPECT_EQ(TextOf(duel.rivalName), "Brezal");
@@ -849,16 +852,16 @@ TEST_P(SocialEventsTest, ARefusedDuelOnlyKeepsTheName)
 {
     auto stage = MakeStage();
     ASSERT_TRUE(Client::Social::ApplyDuelStart({0, 0x0102, NameOf<10>("Brezal")}, stage->Resources()).HasValue());
-    EXPECT_EQ(stage->Runtime().social.duel.active, 0);
-    EXPECT_EQ(stage->Runtime().social.duel.rivalKey, 0);
-    EXPECT_EQ(TextOf(stage->Runtime().social.duel.rivalName), "Brezal");
+    EXPECT_EQ(stage->Runtime().duel.active, 0);
+    EXPECT_EQ(stage->Runtime().duel.rivalKey, 0);
+    EXPECT_EQ(TextOf(stage->Runtime().duel.rivalName), "Brezal");
     EXPECT_EQ(stage->LastMessage().text, "no quiso");
 
     // With dialog 0x9a open, the AC does nothing.
     stage->Runtime().dialogs.current = 0x9a;
     Client::Social::ApplyDuelRequest({0x0203, NameOf<10>("Arbusto")}, *stage->world);
     EXPECT_EQ(stage->Runtime().ui.field78abad9, 0);
-    EXPECT_EQ(TextOf(stage->Runtime().social.duel.rivalName), "Brezal");
+    EXPECT_EQ(TextOf(stage->Runtime().duel.rivalName), "Brezal");
 }
 
 INSTANTIATE_TEST_SUITE_P(TwoMaps, SocialEventsTest, ::testing::Values(Lorencia, Devias));

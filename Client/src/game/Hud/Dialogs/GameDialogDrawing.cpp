@@ -42,6 +42,8 @@
 #include "Events/EventsState.h"
 // The optional eventObject is read through, which needs the whole type.
 #include "Events/EventMapObject.h" // IWYU pragma: keep
+#include "Kernel/TradeState.h"
+#include "Kernel/PersonalShopState.h"
 
 #include <algorithm>
 #include <array>
@@ -1441,7 +1443,7 @@ Core::Expected<std::string, std::string> TheMixTitle(const Frame& frame)
 // to white or the normal font. With 0x78abb14 at 2, except in 0x96 and 0x9a, the mix title goes first.
 Core::Expected<void, std::string> DrawTheWarningRows(Frame& frame, std::int32_t id)
 {
-    const std::int32_t choice = frame.runtime.social.trade.warningKind;
+    const std::int32_t choice = frame.runtime.trade.warningKind;
     const int top = YesNoTopOf(id) + YesNoTextDrop;
     int x = YesNoTextX;
     int y = top + YesNoTextDrop;
@@ -1603,14 +1605,14 @@ void DrawTheShopBox(Frame& frame)
 // 0x631c91 (0x73) and 0x631d2f (0x91): their centered texts.
 Core::Expected<void, std::string> DrawTheMoneyText(Frame& frame)
 {
-    const std::int32_t mark = frame.runtime.social.trade.field78abacc;
+    const std::int32_t mark = frame.runtime.trade.field78abacc;
     const std::size_t index = mark == 0 ? MoneyZeroText : mark == 1 ? MoneyOneText : MoneyOtherText;
     return DrawCenteredText(frame, GenericTextY, index);
 }
 
 Core::Expected<void, std::string> DrawTheShopText(Frame& frame)
 {
-    const std::int32_t mode = frame.runtime.social.personalShop.dialogMode;
+    const std::int32_t mode = frame.runtime.personalShop.dialogMode;
     if (mode == ShopTitleMode)
         return DrawCenteredText(frame, ShopTextY, ShopTitleText);
     if (mode == ShopPriceMode)
@@ -1723,7 +1725,7 @@ std::size_t InviterOf(const Kernel::WorldState& world, std::int32_t key)
 }
 
 // The trade partner's name (0x78aba1c, with its terminator), up to the first 0.
-std::string_view TradeNameOf(const Social::TradeState& trade)
+std::string_view TradeNameOf(const Kernel::TradeState& trade)
 {
     const auto end = std::ranges::find(trade.otherName, std::byte{0});
     return {reinterpret_cast<const char*>(trade.otherName.data()),
@@ -1749,8 +1751,7 @@ Core::Expected<void, std::string> DrawTheInvitation(Frame& frame, std::int32_t i
         return {};
     }
     frame.context.hud.dcFont = Render::Text::FontKind::BigBold;
-    DrawCentered(frame, InvitationRowY - TradeRowStep,
-                 Crt::Sprintf(format.Value(), TradeNameOf(frame.runtime.social.trade)));
+    DrawCentered(frame, InvitationRowY - TradeRowStep, Crt::Sprintf(format.Value(), TradeNameOf(frame.runtime.trade)));
     frame.context.hud.dcFont = Render::Text::FontKind::Normal;
     auto question = TextOf(frame, TradeQuestionText);
     if (!question.HasValue())

@@ -42,6 +42,7 @@
 #include "Crt/SprintfFormat.h"
 #include "Sound/SoundIds.h"
 #include "Audio/SoundId.h"
+#include "Kernel/GuildDirectory.h"
 
 #include <algorithm>
 #include <array>
@@ -200,7 +201,7 @@ Core::Expected<void, std::string> AskForTheUnionList(const GuildWindowStepContex
     if (guild.window.unionRequested != 0)
         return {};
     const auto index = static_cast<std::int16_t>(context.world.Hero().word1f2);
-    const auto unionByte = UnionByteAt(guild, index);
+    const auto unionByte = Kernel::UnionByteAt(guild, index);
     if (!unionByte)
         return Core::Unexpected(std::format("0x6519cc: el gremio {} del héroe cae fuera de la tabla", index));
     if (*unionByte == '\0')
@@ -304,7 +305,7 @@ Core::Expected<std::int32_t, std::string> FindTheMember(const GuildState& guild,
     {
         if (static_cast<std::size_t>(index) >= guild.members.size())
             return Core::Unexpected(std::string("0x64fac0: más de 80 miembros leen la tabla de los gremios"));
-        if (GuildTextOf(guild.members[static_cast<std::size_t>(index)].name) == name)
+        if (Kernel::GuildTextOf(guild.members[static_cast<std::size_t>(index)].name) == name)
             return index;
     }
     return -1;
@@ -376,7 +377,7 @@ Core::Expected<void, std::string> StepTheMasterButtons(const GuildWindowStepCont
     GuildState& guild = runtime.guild;
     GuildWindowState& window = guild.window;
     const Ui::OldWindowGlobals globals = Ui::OldWindowGlobalsOf(runtime);
-    const auto chosen = [&]() -> std::optional<GuildMemberSlot>
+    const auto chosen = [&]() -> std::optional<Kernel::GuildMemberSlot>
     {
         const auto at = Ui::SelectedInTheList(window.memberList, window.members.size());
         if (!at)
@@ -388,7 +389,7 @@ Core::Expected<void, std::string> StepTheMasterButtons(const GuildWindowStepCont
         if (const auto member = chosen(); member && member->status != MasterStatus)
         {
             guild.chosenStatus = member->status;
-            ChooseTheMember(guild, GuildTextOf(member->name));
+            ChooseTheMember(guild, Kernel::GuildTextOf(member->name));
             // 0x6504b6: 0x6600d0 without rows or buttons (0xd5 × 0x2b) with what it gives in +0x428, and 0x6602b0 with
             // the positions window's step and draw. With another one open, 0x6600d0 gives 0 (with the notice) and
             // 0x6504d4 still sets the hooks on the open one: its step and draw become the positions', and its answer
@@ -404,7 +405,7 @@ Core::Expected<void, std::string> StepTheMasterButtons(const GuildWindowStepCont
         if (const auto member = chosen();
             member && (member->status == AssistantStatus || member->status == BattleMasterStatus))
         {
-            const std::string_view name = GuildTextOf(member->name);
+            const std::string_view name = Kernel::GuildTextOf(member->name);
             ChooseTheMember(guild, name);
             if (auto asked = AskAboutTheMember(context, name, DismissText, Ui::PanelDialogOwner::GuildDismiss);
                 !asked.HasValue())
@@ -415,7 +416,7 @@ Core::Expected<void, std::string> StepTheMasterButtons(const GuildWindowStepCont
     {
         if (const auto member = chosen(); member && member->status != MasterStatus)
         {
-            const std::string_view name = GuildTextOf(member->name);
+            const std::string_view name = Kernel::GuildTextOf(member->name);
             auto index = FindTheMember(guild, name);
             if (!index.HasValue())
                 return Core::Unexpected(std::move(index).Error());
@@ -457,8 +458,8 @@ Core::Expected<HeroGuildNames, std::string> HeroGuildNamesOf(Kernel::WorldState&
 {
     const auto index = static_cast<std::int16_t>(world.Hero().word1f2);
     const GuildState& guild = world.Runtime().guild;
-    const auto name = GuildNameAt(guild, index);
-    const auto alliance = UnionNameAt(guild, index);
+    const auto name = Kernel::GuildNameAt(guild, index);
+    const auto alliance = Kernel::UnionNameAt(guild, index);
     if (!name || !alliance)
         return Core::Unexpected(std::format("{}: el gremio {} del héroe cae fuera de la tabla", where, index));
     return HeroGuildNames{.guild = *name, .alliance = *alliance};
@@ -582,7 +583,7 @@ Core::Expected<void, std::string> StepTheUnionTab(const GuildWindowStepContext& 
     const auto at = Ui::SelectedInTheList(window.unionList, window.unions.size());
     if (!at)
         return {};
-    const std::string_view name = GuildTextOf(window.unions[*at].name);
+    const std::string_view name = Kernel::GuildTextOf(window.unions[*at].name);
     if (name == names.Value().guild)
         return {};
     auto format = TextOf(context.texts, UnionKickText, "0x651367");
@@ -713,14 +714,14 @@ Core::Expected<void, std::string> StepTheGuildWindow(const GuildWindowStepContex
     return StepTheTab(context, window.tab);
 }
 
-void AddTheGuildMember(Kernel::WorldState& world, const GuildMemberSlot& slot)
+void AddTheGuildMember(Kernel::WorldState& world, const Kernel::GuildMemberSlot& slot)
 {
     if (slot.name[0] == '\0')
         return;
     Kernel::WorldRuntime& runtime = world.Runtime();
     GuildWindowState& window = runtime.guild.window;
     Ui::OldList& list = window.memberList;
-    const std::string_view name = GuildTextOf(slot.name);
+    const std::string_view name = Kernel::GuildTextOf(slot.name);
     if (Ui::ListCount(list, window.members.size()) == 0)
     {
         // 0x46c955: strcmp with the hero's name (+0x1d9, ten bytes and what follows: *inferred*, up to the first 0).
@@ -774,7 +775,7 @@ void ClearTheGuildNotice(GuildWindowState& window)
     ClearTheGuildList(window.noticeList, window.notice);
 }
 
-void AddTheUnion(GuildWindowState& window, const std::array<std::uint8_t, GuildMarkNibbles>& mark,
+void AddTheUnion(GuildWindowState& window, const std::array<std::uint8_t, Kernel::GuildMarkNibbles>& mark,
                  std::string_view name, std::uint8_t number)
 {
     if (name.empty() || name.front() == '\0')
@@ -860,7 +861,7 @@ Core::Expected<void, std::string> DrawTheGuildWindow(Ui::GameHudContext& context
     if (inAGuild)
     {
         const auto index = static_cast<std::int16_t>(hero.word1f2);
-        const auto name = GuildNameAt(guild, index);
+        const auto name = Kernel::GuildNameAt(guild, index);
         if (!name)
             return Core::Unexpected(std::format("0x651da0: el gremio {} del héroe cae fuera de la tabla", index));
         context.hud.textColors.text = ScoreColor;

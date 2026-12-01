@@ -26,7 +26,6 @@
 #include "Kernel/OwnCharacterRecord.h"
 #include "Kernel/OwnInventory.h"
 #include "Items/OwnItemPlacement.h"
-#include "Social/SocialState.h"
 #include "Kernel/WorldEntryResources.h"
 #include "Kernel/WorldRuntime.h"
 #include "Kernel/WorldState.h"
@@ -43,6 +42,8 @@
 #include "Sound/SoundIds.h"
 #include "Audio/SoundId.h"
 #include "Models/Cloth.h"
+#include "Kernel/TradeState.h"
+#include "Kernel/PersonalShopState.h"
 
 #include <algorithm>
 #include <array>
@@ -1146,8 +1147,8 @@ Core::Expected<void, std::string> ReturnTheCursorItem(const InventoryMoveContext
         switch (runtime.cursorGrid)
         {
         case Kernel::CursorGrid::OwnTrade:
-            return ReturnToAGrid(runtime.social.trade.ownGrid, runtime.slot78a6758, runtime.cursorItem,
-                                 footprint.Value(), "0x5be150 (0x5be205)");
+            return ReturnToAGrid(runtime.trade.ownGrid, runtime.slot78a6758, runtime.cursorItem, footprint.Value(),
+                                 "0x5be150 (0x5be205)");
         case Kernel::CursorGrid::PersonalShop:
             return ReturnToAGrid(world.Inventory().secondCells, runtime.slot78a6758 - FirstSecondSlot,
                                  runtime.cursorItem, footprint.Value(), "0x5be150 (0x5be459)");
@@ -1256,13 +1257,13 @@ Core::Expected<void, std::string> PickUpFromTheTradeGrid(const InventoryMoveCont
 {
     Kernel::WorldRuntime& runtime = context.world.Runtime();
     runtime.mouse.pendingClick = false;
-    const std::span<ItemState> cells(runtime.social.trade.ownGrid);
+    const std::span<ItemState> cells(runtime.trade.ownGrid);
     if (cell >= cells.size())
         return Core::Unexpected(std::format("0x5c52b1: la casilla {} está fuera de la grilla del comercio", cell));
     const ItemState& hovered = cells[cell];
     // 0x5c5342..0x5c5348: 0x5bd750 with 0x5c4110's 8 columns, the same as RemoveFromTheGrid.
-    static_assert(Social::TradeGridColumns == Columns);
-    const std::int32_t topLeft = hovered.gridRow * Social::TradeGridColumns + hovered.gridColumn;
+    static_assert(Kernel::TradeGridColumns == Columns);
+    const std::int32_t topLeft = hovered.gridRow * Kernel::TradeGridColumns + hovered.gridColumn;
     auto source = CellAt(cells, topLeft, "0x5c52b1 (0x5c52cd)");
     if (!source.HasValue())
         return Core::Unexpected(source.Error());
@@ -1467,8 +1468,8 @@ Core::Expected<void, std::string> DropFromOtherGridOnTheEquipment(const Inventor
         return SendTheCursorItemBetween(context, TrainerBoxMoveGrid, source, InventoryMoveGrid, target);
     default:
         // 0x5c1d90..0x5c1da3: even with a send pending, the own OK decides the wait first.
-        if (runtime.social.trade.ownOk == 0)
-            runtime.social.trade.okWait = Social::TradeOkWait;
+        if (runtime.trade.ownOk == 0)
+            runtime.trade.okWait = Kernel::TradeOkWait;
         return SendTheCursorItemBetween(context, TradeGridFlag, source, InventoryGridFlag, target);
     }
 }
@@ -1591,8 +1592,8 @@ Core::Expected<bool, std::string> FromTheTradeGrid(const InventoryMoveContext& c
             !sent.HasValue())
             return Core::Unexpected(sent.Error());
     }
-    if (runtime.social.trade.ownOk == 0)
-        runtime.social.trade.okWait = Social::TradeOkWait;
+    if (runtime.trade.ownOk == 0)
+        runtime.trade.okWait = Kernel::TradeOkWait;
     return true;
 }
 
@@ -1602,8 +1603,8 @@ Core::Expected<bool, std::string> FromTheTradeGrid(const InventoryMoveContext& c
 Core::Expected<bool, std::string> FromTheShopGrid(const InventoryMoveContext& context, std::int32_t target)
 {
     Kernel::WorldRuntime& runtime = context.world.Runtime();
-    const Social::PersonalShopState& shops = runtime.social.personalShop;
-    if (shops.mode != Social::OwnShopView)
+    const Kernel::PersonalShopState& shops = runtime.personalShop;
+    if (shops.mode != Kernel::OwnShopView)
         return true;
     if (shops.ownOpen != 0)
     {
@@ -1868,10 +1869,10 @@ Core::Expected<bool, std::string> DropOnTheTradeGrid(const InventoryMoveContext&
     const AutomaticMoveReset reset{runtime.ui.automaticMove};
     // 0x5ca339..0x5ca364: with 0x724580 at 3, 0x44acd0 lets any grid other than the trainer's through.
     // 0x5c9b40 with 0x78a92a8 (0x5c9c5c): no stacking.
-    const std::span<ItemState> cells(runtime.social.trade.ownGrid);
+    const std::span<ItemState> cells(runtime.trade.ownGrid);
     const bool fits =
-        TheFootprintIsEmpty(cells, Social::TradeGridColumns, Social::TradeGridRows, cell, footprint.Value());
-    static_cast<void>(MarkTheFootprint(cursor, cells, Social::TradeGridRows, cell, footprint.Value(), fits));
+        TheFootprintIsEmpty(cells, Kernel::TradeGridColumns, Kernel::TradeGridRows, cell, footprint.Value());
+    static_cast<void>(MarkTheFootprint(cursor, cells, Kernel::TradeGridRows, cell, footprint.Value(), fits));
     // 0x5ca456..0x5ca46c: the click or the warehouse's automatic move.
     if (!runtime.mouse.pendingClick && !runtime.ui.automaticMove)
         return fits;
@@ -1886,13 +1887,13 @@ Core::Expected<bool, std::string> DropOnTheTradeGrid(const InventoryMoveContext&
     if (cursor.id == Untradable1c0b && (cursor.scalar1Low & UntradableLevelBits) == UntradableLevel)
         return true;
     // 0x5cf41a..0x5cf42c: the target, without the 12.
-    const std::int32_t target = cell.row * Social::TradeGridColumns + cell.column;
+    const std::int32_t target = cell.row * Kernel::TradeGridColumns + cell.column;
     runtime.itemMoveTarget = target;
     const auto targetSlot = static_cast<std::uint8_t>(target & 0xff);
     if (runtime.cursorGrid == Kernel::CursorGrid::Inventory)
     {
         // 0x5cf438..0x5cf94a: the own OK at 0 and the C1 04 3C 00 in C3, before checking the lock.
-        runtime.social.trade.ownOk = 0;
+        runtime.trade.ownOk = 0;
         context.random.Discard(2);
         if (!context.services.sendGamePacket)
             return Core::Unexpected(std::string("0x5cf438: el C1 04 3C sin la sesión"));
@@ -1946,11 +1947,11 @@ Core::Expected<bool, std::string> DropOnTheShopGrid(const InventoryMoveContext& 
     // 0x5d504f..0x5d5063: the target, from 0x4c.
     const std::int32_t target = cell.row * ShopGridColumns + cell.column + FirstSecondSlot;
     runtime.itemMoveTarget = target;
-    Social::PersonalShopState& shops = runtime.social.personalShop;
+    Kernel::PersonalShopState& shops = runtime.personalShop;
     if (runtime.cursorGrid == Kernel::CursorGrid::Inventory)
     {
         // 0x5d506b..0x5d5093: with the own one, the cursor item to the dialogs' item and the price dialog.
-        if (shops.mode != Social::OwnShopView)
+        if (shops.mode != Kernel::OwnShopView)
             return true;
         runtime.dialogItem = cursor;
         if (openThePriceDialog == nullptr)
@@ -2028,14 +2029,14 @@ namespace
 // 0x4d1b76..0x4d1c7d: the price of the source slot ([0x78a6758], from 0x4c) in the map of the shop being viewed
 // (0x7245e4 the own one, 0x7245e0 another's; without maps, nothing) moves to the new slot if it is also the shop's
 // (find, erase and 0x4e7440's insert); otherwise it is lost. Without a price at the source, nothing.
-void MoveTheShopPrice(Social::PersonalShopState& shops, std::int32_t origin, std::uint8_t slot)
+void MoveTheShopPrice(Kernel::PersonalShopState& shops, std::int32_t origin, std::uint8_t slot)
 {
     if (origin < FirstSecondSlot || !shops.pricesBuilt)
         return;
-    if (shops.mode != Social::OwnShopView && shops.mode != Social::OtherShopView)
+    if (shops.mode != Kernel::OwnShopView && shops.mode != Kernel::OtherShopView)
         return;
     std::map<std::int32_t, std::int32_t>& prices =
-        shops.mode == Social::OwnShopView ? shops.ownPrices : shops.otherPrices;
+        shops.mode == Kernel::OwnShopView ? shops.ownPrices : shops.otherPrices;
     const auto found = prices.find(origin);
     if (found == prices.end())
         return;
@@ -2053,8 +2054,8 @@ Core::Expected<void, std::string> PlaceInTheTradeGrid(std::uint8_t slot, const P
     const InventoryItemBytes bytes(item);
     if (Protocol::Items::InventoryItemType(bytes) == Protocol::Items::NoInventoryItem)
         return {};
-    if (auto placed = PlaceItemInOtherGrid(resources.world.Runtime().social.trade.ownGrid, Social::TradeGridColumns,
-                                           slot, bytes, resources, "0x5bc740, la grilla de 0x78a92a8");
+    if (auto placed = PlaceItemInOtherGrid(resources.world.Runtime().trade.ownGrid, Kernel::TradeGridColumns, slot,
+                                           bytes, resources, "0x5bc740, la grilla de 0x78a92a8");
         !placed.HasValue())
         return placed;
     ReviewTheHeroAfterThePlacement(resources);
@@ -2065,7 +2066,7 @@ Core::Expected<void, std::string> PlaceInTheTradeGrid(std::uint8_t slot, const P
 Core::Expected<void, std::string> ReplayTheTradeResult(const Kernel::WorldEntryResources& resources,
                                                        TradeResultApplier applyTheTradeResult)
 {
-    Social::TradeState& trade = resources.world.Runtime().social.trade;
+    Kernel::TradeState& trade = resources.world.Runtime().trade;
     if (trade.resultDeferred == 0)
         return {};
     if (applyTheTradeResult == nullptr)
@@ -2087,7 +2088,7 @@ Core::Expected<void, std::string> PlaceTheMovedItem(const Protocol::Items::ItemM
         return ReturnTheCursorItem(
             InventoryMoveContext{.world = resources.world, .random = resources.cloth.random, .services = services});
     }
-    MoveTheShopPrice(runtime.social.personalShop, runtime.slot78a6758, result.slot);
+    MoveTheShopPrice(runtime.personalShop, runtime.slot78a6758, result.slot);
     runtime.cursorItemCount = 0;
     runtime.cursorItem.occupied = 0;
     switch (result.result)
@@ -2160,10 +2161,10 @@ Core::Expected<void, std::string> ApplyItemDelete(const Protocol::Items::ItemDel
         const InventoryServices services = InventoryServicesOf(resources);
         const InventoryMoveContext context{
             .world = resources.world, .random = resources.cloth.random, .services = services};
-        if (deleted.slot >= FirstSecondGridSlot && runtime.social.personalShop.mode == Social::OtherShopView)
+        if (deleted.slot >= FirstSecondGridSlot && runtime.personalShop.mode == Kernel::OtherShopView)
         {
             // 0x4c5ee3: viewing another's shop, 0x5bd750 with the own one's copy (0x78a6768, from the slot − 0x4c).
-            if (auto removed = RemoveFromTheGrid(context, runtime.social.personalShop.ownGridBackup,
+            if (auto removed = RemoveFromTheGrid(context, runtime.personalShop.ownGridBackup,
                                                  deleted.slot - FirstSecondSlot, "0x5bd750, la grilla de 0x78a6768");
                 !removed.HasValue())
                 return removed;

@@ -37,13 +37,9 @@ class IModelLibrary;
 namespace Client::Kernel
 {
 struct ActorState;
+struct GuildDirectory;
 struct PoseBuffer;
 } // namespace Client::Kernel
-
-namespace Client::Guild
-{
-struct GuildState;
-} // namespace Client::Guild
 
 // What hangs from a player in the game's draw (0x50ba30, from 0x50db57 to 0x50e9fa): the weapon on the back, the GMs'
 // layer, the wings, Helper02 and the hands' loop, each one except the layer with 0x509340 (posed on the global pose
@@ -89,7 +85,7 @@ struct GameHangingPass
     // In an original frame the animation of what hangs advances; between frames, it is drawn as it was left.
     bool originalFrame = true;
     // 0x414820 reads the guild and alliance names only for a master of role 6, 7, 8 or 12.
-    const Guild::GuildState* guild = nullptr;
+    const Kernel::GuildDirectory* guild = nullptr;
     // +0x6c..+0x74 of the type's model ([ebp−0x14] of 0x50ba30, 0x50ba7f): the position 0x6001b0 copied to it for the
     // player before the floor of Blood Castle's shadow (0x50bcaf), and for a monster that of the last 0x5ffdf0 or that
     // of its shadow's 0x60cf70 (0x50beb6, already on the floor of 0x50be4d; without it, 0x18e, 0x18f and 0xa8 to 0xac

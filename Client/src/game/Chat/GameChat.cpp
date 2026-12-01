@@ -20,8 +20,6 @@
 #include "Chat/GameMessages.h"
 #include "Player/ItemSetState.h"
 #include "Kernel/OwnCharacterRecord.h"
-#include "Social/SocialRequests.h"
-#include "Social/SocialState.h"
 #include "Tables/AddedEmotes.h"
 #include "Kernel/WorldRuntime.h"
 #include "Kernel/WorldState.h"
@@ -42,6 +40,8 @@
 #include "Ui/PanelRegistry.h"
 #include "Chat/WhisperSenders.h"
 #include "Chat/ChatRuntime.h"
+#include "Kernel/DuelState.h"
+#include "Kernel/PersonalShopState.h"
 
 #include <algorithm>
 #include <array>
@@ -246,13 +246,6 @@ Core::Expected<void, std::string> DoTheEmotes(const GameChatContext& context, st
     return emote ? Actors::DoTheEmote(*emote, emoteContext) : Actors::DoTheAddedEmote(*added, emoteContext);
 }
 
-// The requests to another of 0x56c440 (RunTheCommand already looked at Text.bmd).
-Social::SocialRequestContext SocialRequestsOf(const GameChatContext& context)
-{
-    return Social::SocialRequestContext{
-        .world = context.world, .random = context.random, .texts = *context.texts, .send = context.send};
-}
-
 // What 0x56c440 reads and writes.
 Core::Expected<Chat::ChatCommandOutcome, std::string> RunTheCommand(const GameChatContext& context,
                                                                     std::string_view text, bool fromMacro)
@@ -273,14 +266,14 @@ Core::Expected<Chat::ChatCommandOutcome, std::string> RunTheCommand(const GameCh
         .overlayMode = runtime.panels.overlayMode,
         .helpItem = runtime.panels.helpItem,
         .setLabel = &context.world.ItemSets().byte9305,
-        .signsShown = &runtime.social.personalShop.signsShown,
+        .signsShown = &runtime.personalShop.signsShown,
         .ownLevel = [&context]() -> std::uint16_t
         {
             Kernel::WorldRuntime& own = context.world.Runtime();
             const Models::LogicalAccess access(own.ownRecordDepth, context.random, Models::OwnRecordCloseRandoms);
             return context.world.OwnCharacter().level;
         },
-        .duelActive = runtime.social.duel.active != 0,
+        .duelActive = runtime.duel.active != 0,
         .endTheDuel = [&context]() -> Core::Expected<void, std::string>
         {
             if (!context.send)
@@ -290,9 +283,15 @@ Core::Expected<Chat::ChatCommandOutcome, std::string> RunTheCommand(const GameCh
             context.send(Protocol::Social::WriteDuelEnd());
             return {};
         },
-        .requestATrade = [&context]() { return Social::RequestATrade(SocialRequestsOf(context)); },
-        .requestAParty = [&context]() { return Social::RequestAParty(SocialRequestsOf(context)); },
-        .requestADuel = [&context]() { return Social::RequestADuel(SocialRequestsOf(context)); },
+        .requestATrade = context.requestATrade ? std::function<Core::Expected<Chat::ChatCommandOutcome, std::string>()>(
+                                                     [&context]() { return context.requestATrade(context); })
+                                               : nullptr,
+        .requestAParty = context.requestAParty ? std::function<Core::Expected<Chat::ChatCommandOutcome, std::string>()>(
+                                                     [&context]() { return context.requestAParty(context); })
+                                               : nullptr,
+        .requestADuel = context.requestADuel ? std::function<Core::Expected<void, std::string>()>(
+                                                   [&context]() { return context.requestADuel(context); })
+                                             : nullptr,
         .trainerOpen = panels.IsOpen(Ui::TrainerPanel),
         .openThePersonalShop = [&context]() -> Core::Expected<void, std::string>
         {
@@ -303,8 +302,12 @@ Core::Expected<Chat::ChatCommandOutcome, std::string> RunTheCommand(const GameCh
                 return Core::Unexpected(std::move(opened).Error());
             return {};
         },
-        .requestShopItems = [&context](std::optional<std::string_view> name)
-        { return Social::RequestTheShopItems(SocialRequestsOf(context), name); },
+        .requestShopItems =
+            context.requestShopItems
+                ? std::function<Core::Expected<Chat::ChatCommandOutcome, std::string>(std::optional<std::string_view>)>(
+                      [&context](std::optional<std::string_view> name)
+                      { return context.requestShopItems(context, name); })
+                : nullptr,
         .requestAGuildJoin = context.requestAGuildJoin
                                  ? std::function<Core::Expected<Chat::ChatCommandOutcome, std::string>()>(
                                        [&context]() { return context.requestAGuildJoin(context); })
@@ -702,9 +705,9 @@ Core::Expected<void, std::string> PressEnterInTheGame(const GameChatContext& con
         else
         {
             // 0x4b5515..0x4b554d: 0x77f31c0 at 0 belongs to the input without an EDIT (0x6c7b8c at 0).
-            runtime.social.dialogFieldLimit = ClosedDialogFieldLimit;
+            runtime.chatInput.dialogFieldLimit = ClosedDialogFieldLimit;
             input.fieldCount = Ui::ChatFieldCount;
-            runtime.social.moneyField = 0;
+            runtime.chatInput.moneyField = 0;
             Ui::ShowTheChatFields(input, ShowFocused, &runtime.ui.focusedList);
             ui.chatOpen = true;
         }
@@ -715,9 +718,9 @@ Core::Expected<void, std::string> PressEnterInTheGame(const GameChatContext& con
     // number (atoi to 0x77f3b6c) and is not said; then the vtable + 0x4c of the EDIT of [0x5763504] with 0 (empty), the
     // + 4 with 3 (hidden, ShowWindow(SW_HIDE): with the focus on it, the focus goes back to the game window, *inferred*
     // as in Ui::ShowTheChatFields) and the jump to 0x4b8886.
-    if (runtime.social.moneyField != 0)
+    if (runtime.chatInput.moneyField != 0)
     {
-        runtime.social.typedMoney = AtoiLikeTheCrt(Ui::CStringOf(input.messageBuffer));
+        runtime.chatInput.typedMoney = AtoiLikeTheCrt(Ui::CStringOf(input.messageBuffer));
         HideTheDialogEdit(input);
         ForgetWhatWasTyped(runtime, input, ui);
         return {};
@@ -725,11 +728,11 @@ Core::Expected<void, std::string> PressEnterInTheGame(const GameChatContext& con
     // 0x4b55b3..0x4b560f: with 0x78aba60 at 1, what was typed is the personal shop's title and is not said: with
     // 0x5ebbd0 the strcpy to 0x78aba64; if not, the text 1130 of type 1 without a name (0x6e57a4, ""). Then, the jump
     // to 0x4b8886.
-    if (runtime.social.personalShop.dialogMode == ShopTitleDialogMode)
+    if (runtime.personalShop.dialogMode == ShopTitleDialogMode)
     {
         const std::string_view typed = Ui::CStringOf(input.messageBuffer);
         if (Ui::IsAShopTitle(typed, context.filter))
-            runtime.social.personalShop.ownTitle = std::string(typed);
+            runtime.personalShop.ownTitle = std::string(typed);
         else if (auto said = AddNotice(context, BadShopTitleText, Ui::SystemMessage, "0x4b5607"); !said.HasValue())
             return said;
         ForgetWhatWasTyped(runtime, input, ui);

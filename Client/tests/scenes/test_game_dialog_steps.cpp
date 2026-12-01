@@ -46,6 +46,8 @@
 #include "Kernel/WarehouseLock.h"
 #include "Kernel/QuickSlots.h"
 #include "Ui/GameUiContext.h"
+#include "Kernel/TradeState.h"
+#include "Kernel/PersonalShopState.h"
 
 #include <glm/ext/vector_float3.hpp>
 
@@ -690,9 +692,9 @@ TEST(GameDialogStepsTest, EscapeClosesTheLowestWindowWithWhatItSends)
         }
         {
             auto tested = std::make_unique<SteppingDialogs>(map);
-            Client::Social::PersonalShopState& shop = tested->world.Runtime().social.personalShop;
+            Client::Kernel::PersonalShopState& shop = tested->world.Runtime().personalShop;
             tested->world.Runtime().panels.personalShop = 1;
-            shop.mode = Client::Social::OtherShopView;
+            shop.mode = Client::Kernel::OtherShopView;
             shop.ownerKey = 0x1234;
             shop.ownerName[0] = std::byte{'C'};
             shop.ownerName[1] = std::byte{'e'};
@@ -703,7 +705,7 @@ TEST(GameDialogStepsTest, EscapeClosesTheLowestWindowWithWhatItSends)
             expected.resize(0x10);
             EXPECT_EQ(tested->requests.requests[0].bytes, expected);
             EXPECT_EQ(tested->world.Runtime().panels.personalShop, 0);
-            EXPECT_EQ(shop.mode, Client::Social::NoShopView);
+            EXPECT_EQ(shop.mode, Client::Kernel::NoShopView);
             EXPECT_EQ(shop.ownerKey, 0);
         }
     }
@@ -885,8 +887,8 @@ protected:
         Client::Kernel::WorldRuntime& runtime = Runtime();
         runtime.dialogs.current = 0x73;
         runtime.panels.trade = 1;
-        runtime.social.dialogFieldLimit = 8;
-        runtime.social.moneyField = 1;
+        runtime.chatInput.dialogFieldLimit = 8;
+        runtime.chatInput.moneyField = 1;
         runtime.chatInput.fieldCount = 1;
         m_tested->world.OwnCharacter().zen = 1000;
     }
@@ -898,7 +900,7 @@ protected:
 
     Client::Core::Expected<void, std::string> Enter(std::int32_t typed)
     {
-        Runtime().social.typedMoney = typed;
+        Runtime().chatInput.typedMoney = typed;
         Runtime().ui.enterPressed = true;
         return m_tested->Dialogs(0, 0);
     }
@@ -908,9 +910,9 @@ protected:
     {
         Client::Kernel::WorldRuntime& runtime = Runtime();
         EXPECT_FALSE(runtime.ui.enterPressed);
-        EXPECT_EQ(runtime.social.dialogFieldLimit, 0x2a);
+        EXPECT_EQ(runtime.chatInput.dialogFieldLimit, 0x2a);
         EXPECT_EQ(runtime.chatInput.fieldCount, 2);
-        EXPECT_EQ(runtime.social.moneyField, 0);
+        EXPECT_EQ(runtime.chatInput.moneyField, 0);
         EXPECT_FALSE(runtime.ui.chatOpen);
         EXPECT_EQ(runtime.mouse.updateTimeMax, 6);
         EXPECT_EQ(runtime.lastSoundId, Client::Audio::SoundId{0x19});
@@ -939,7 +941,7 @@ TEST_P(MoneyOkTest, TooMuchMoneyOpensTheWarning)
 // opens and closes (3848 rand() after the one of IsOpen).
 TEST_P(MoneyOkTest, MoreThanTheOwnMoneyOpensTheOtherWarning)
 {
-    Runtime().social.trade.ownMoney = 200;
+    Runtime().trade.ownMoney = 200;
     for (const std::int32_t typed : {1201, -1})
     {
         SCOPED_TRACE(typed);
@@ -958,7 +960,7 @@ TEST_P(MoneyOkTest, MoreThanTheOwnMoneyOpensTheOtherWarning)
 // closes towards the pending one.
 TEST_P(MoneyOkTest, TheMoneyGoesInTheThreeA)
 {
-    Client::Social::TradeState& trade = Runtime().social.trade;
+    Client::Kernel::TradeState& trade = Runtime().trade;
     trade.ownOk = 1;
     trade.ownMoney = 200;
     Runtime().dialogs.pending = 0x77;
@@ -997,7 +999,7 @@ TEST_P(MoneyOkTest, TheMoneyGoesInTheThreeA)
 TEST_P(MoneyOkTest, WithoutTheTradeTheMoneyGoesToTheWarehouse)
 {
     Runtime().panels.trade = 0;
-    Runtime().social.trade.field78abacc = 0;
+    Runtime().trade.field78abacc = 0;
     const CrtRandom expected = Advanced(m_tested->random, 1 + OwnRecordRandoms);
     const auto stepped = Enter(1001);
     ASSERT_TRUE(stepped.HasValue()) << stepped.Error();
@@ -1264,8 +1266,8 @@ void OpenTheWarning(Client::Kernel::WorldRuntime& runtime, std::int32_t id = 0x9
     runtime.dialogs.pending = 0;
     runtime.dialogBox.buttons = {Client::Ui::DialogButton{1, 0x15, 0x5a, 0x46, 0x15},
                                  Client::Ui::DialogButton{3, 0x78, 0x5a, 0x46, 0x15}};
-    runtime.social.trade.warningKind = 3;
-    runtime.social.trade.warningByte = 0xff;
+    runtime.trade.warningKind = 3;
+    runtime.trade.warningByte = 0xff;
 }
 
 // 0x6282dc..0x62a7e6: the first ([0xea, 0x130] × [0xbe, 0xd3], with the edges) answers 1 and the second ([0x14d,
@@ -1281,7 +1283,7 @@ TEST(GameDialogStepsTest, TheWarningAnswersWithItsTwoButtons)
         OpenTheWarning(runtime);
         runtime.lastSoundId = Client::Audio::SoundId{0};
         ASSERT_TRUE(tested.Click(0x15 + 0xd5, 0x5a + 0x64).HasValue());
-        EXPECT_EQ(runtime.social.trade.warningByte, 1);
+        EXPECT_EQ(runtime.trade.warningByte, 1);
         EXPECT_EQ(runtime.dialogs.current, 0);
         EXPECT_EQ(runtime.lastSoundId, Client::Audio::SoundId{0x19});
         EXPECT_EQ(runtime.mouse.updateTimeMax, 6);
@@ -1292,7 +1294,7 @@ TEST(GameDialogStepsTest, TheWarningAnswersWithItsTwoButtons)
         OpenTheWarning(runtime);
         runtime.dialogs.pending = 0x77;
         ASSERT_TRUE(tested.Click(0x78 + 0xd5 + 0x46, 0x5a + 0x64 + 0x15).HasValue());
-        EXPECT_EQ(runtime.social.trade.warningByte, 2);
+        EXPECT_EQ(runtime.trade.warningByte, 2);
         EXPECT_EQ(runtime.dialogs.current, 0x77);
         EXPECT_EQ(runtime.dialogs.pending, 0);
         EXPECT_EQ(runtime.dialogBox.buttons[1].state, 4);
@@ -1301,7 +1303,7 @@ TEST(GameDialogStepsTest, TheWarningAnswersWithItsTwoButtons)
         OpenTheWarning(runtime);
         ASSERT_TRUE(tested.Click(0x78 + 0xd5 + 0x47, 0x5a + 0x64).HasValue());
         EXPECT_FALSE(runtime.mouse.pendingClick);
-        EXPECT_EQ(runtime.social.trade.warningByte, 0xff);
+        EXPECT_EQ(runtime.trade.warningByte, 0xff);
         EXPECT_EQ(runtime.dialogs.current, 0x94);
         EXPECT_EQ(runtime.dialogBox.buttons[0].state, 1);
         EXPECT_EQ(runtime.dialogBox.buttons[1].state, 3);
@@ -1317,14 +1319,14 @@ TEST(GameDialogStepsTest, TheLowPriceWarningAnswersLikeTheWarning)
     auto& runtime = tested.world.Runtime();
     OpenTheWarning(runtime, Client::Ui::MoneyTextDialog);
     ASSERT_TRUE(tested.Click(0x15 + 0xd5 + 0x46, 0x5a + 0x64).HasValue());
-    EXPECT_EQ(runtime.social.trade.warningByte, 1);
+    EXPECT_EQ(runtime.trade.warningByte, 1);
     EXPECT_EQ(runtime.dialogs.current, 0);
 
     OpenTheWarning(runtime, Client::Ui::MoneyTextDialog);
     tested.input.Apply(
         Client::Input::InputEvent{.kind = Client::Input::InputEvent::Kind::KeyDown, .key = Client::Input::Key::Escape});
     ASSERT_TRUE(tested.Dialogs(0, 0).HasValue());
-    EXPECT_EQ(runtime.social.trade.warningByte, 2);
+    EXPECT_EQ(runtime.trade.warningByte, 2);
     EXPECT_EQ(runtime.dialogs.current, 0);
     EXPECT_EQ(tested.random.State(), CrtRandom().State());
 }
@@ -1338,7 +1340,7 @@ TEST(GameDialogStepsTest, EscapeAnswersNoToTheWarning)
     tested.input.Apply(
         Client::Input::InputEvent{.kind = Client::Input::InputEvent::Kind::KeyDown, .key = Client::Input::Key::Escape});
     ASSERT_TRUE(tested.Dialogs(0, 0).HasValue());
-    EXPECT_EQ(runtime.social.trade.warningByte, 2);
+    EXPECT_EQ(runtime.trade.warningByte, 2);
     EXPECT_EQ(runtime.dialogs.current, 0);
     EXPECT_TRUE(tested.requests.requests.empty());
 }

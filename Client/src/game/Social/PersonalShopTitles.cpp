@@ -4,9 +4,9 @@
 #include "Render/Text/FontSet.h"
 #include "Kernel/ActorState.h"
 #include "Chat/ChatBubbles.h"
-#include "Social/SocialState.h"
 #include "Kernel/WorldRuntime.h"
 #include "Kernel/WorldState.h"
+#include "Kernel/PersonalShopState.h"
 
 #include <cstddef>
 #include <cstdint>
@@ -38,12 +38,12 @@ void AddShopTitle(Kernel::WorldState& world, std::int32_t key, std::size_t index
     if (actor.byte88 != PlayerKind)
         return;
     Kernel::WorldRuntime& runtime = world.Runtime();
-    Social::PersonalShopState& shops = runtime.social.personalShop;
+    Kernel::PersonalShopState& shops = runtime.personalShop;
     const auto found = shops.titles.find(index);
     if (found == shops.titles.end())
     {
         // 0x451326..0x451382: the new sign (0x4524e0), with the key & 0x7fff and the position at (−1, −1).
-        shops.titles.emplace(index, Social::ShopTitle{.key = key & StoredKeyMask,
+        shops.titles.emplace(index, Kernel::ShopTitle{.key = key & StoredKeyMask,
                                                       .name = Actors::ChatNameOf(actor),
                                                       .title = std::string(title),
                                                       .x = Unplaced,
@@ -67,35 +67,18 @@ void AddShopTitle(Kernel::WorldState& world, std::int32_t key, std::size_t index
     runtime.hud.dcFont = Render::Text::FontKind::Normal;
 }
 
-void RemoveShopTitle(Social::PersonalShopState& shops, std::size_t index)
+void RemoveShopTitle(Kernel::PersonalShopState& shops, std::size_t index)
 {
     shops.titles.erase(index);
 }
 
-bool HasShopTitle(const Social::PersonalShopState& shops, std::size_t index)
-{
-    return shops.titles.contains(index);
-}
-
-void HideShopTitle(Social::PersonalShopState& shops, std::size_t index)
-{
-    if (const auto found = shops.titles.find(index); found != shops.titles.end())
-        found->second.visible = false;
-}
-
-void ShowShopTitle(Social::PersonalShopState& shops, std::size_t index)
-{
-    if (const auto found = shops.titles.find(index); found != shops.titles.end())
-        found->second.visible = true;
-}
-
-bool ShopTitleShown(const Social::PersonalShopState& shops, std::size_t index)
+bool ShopTitleShown(const Kernel::PersonalShopState& shops, std::size_t index)
 {
     const auto found = shops.titles.find(index);
     return found != shops.titles.end() && found->second.visible;
 }
 
-std::optional<std::size_t> ShopTitleWithKey(const Social::PersonalShopState& shops, std::int32_t key)
+std::optional<std::size_t> ShopTitleWithKey(const Kernel::PersonalShopState& shops, std::int32_t key)
 {
     for (const auto& [index, shop] : shops.titles)
     {
@@ -107,7 +90,7 @@ std::optional<std::size_t> ShopTitleWithKey(const Social::PersonalShopState& sho
 
 void CheckTheShopKeys(Kernel::WorldState& world)
 {
-    Social::PersonalShopState& shops = world.Runtime().social.personalShop;
+    Kernel::PersonalShopState& shops = world.Runtime().personalShop;
     const auto actors = world.Actors();
     for (auto shop = shops.titles.begin(); shop != shops.titles.end();)
     {
@@ -122,7 +105,7 @@ void CheckTheShopKeys(Kernel::WorldState& world)
 void KeepTheHeroShopTitle(Kernel::WorldState& world)
 {
     const std::int32_t heroKey = KeyOf(world.Hero());
-    Social::PersonalShopState& shops = world.Runtime().social.personalShop;
+    Kernel::PersonalShopState& shops = world.Runtime().personalShop;
     for (auto shop = shops.titles.begin(); shop != shops.titles.end();)
     {
         if (shop->second.key == heroKey)

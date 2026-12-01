@@ -18,7 +18,7 @@
 #include "Ui/OldWindowRuntime.h"
 #include "Ui/GameWindowDrawing.h"
 #include "Chat/GameMessages.h"
-#include "Guild/GuildMarks.h"
+#include "Kernel/IGuildMarks.h"
 #include "Guild/GuildPanels.h"
 #include "Guild/GuildState.h"
 #include "Guild/GuildWindow.h"
@@ -40,6 +40,7 @@
 #include "Ui/PanelRegistry.h"
 #include "Sound/SoundIds.h"
 #include "Audio/SoundId.h"
+#include "Kernel/GuildDirectory.h"
 
 #include <algorithm>
 #include <array>
@@ -186,7 +187,7 @@ constexpr std::array<std::size_t, SecondGuildButtonCount> ButtonTexts{1303, 1304
 constexpr std::size_t OperationText = 457;
 constexpr std::size_t ServerText = 458;
 
-constexpr auto CreatingIndex = static_cast<std::size_t>(CreatingGuildIndex);
+constexpr auto CreatingIndex = static_cast<std::size_t>(Kernel::CreatingGuildIndex);
 
 using Math::F32;
 using Math::Truncate;
@@ -396,7 +397,7 @@ Core::Expected<void, std::string> StepTheName(const SecondGuildStepContext& cont
         // 0x654fb3..0x654fda: GetText(0x78a597d, 0xff) and GetText(0x7798bf8, 0xff). The name has 9 bytes up to the
         // mark
         // (+0x16): the EDIT, with EM_LIMITTEXT 8, does not go past it.
-        std::array<char, GuildTableEntry{}.guildName.size()>& name = guild.table[CreatingIndex].guildName;
+        std::array<char, Kernel::GuildTableEntry{}.guildName.size()>& name = guild.table[CreatingIndex].guildName;
         const std::string_view typed = input.dialogEdit.text.Value();
         if (typed.size() >= name.size())
             return Core::Unexpected(std::format("0x654fc5: GetText del nombre del gremio ({} bytes) pisaría la marca "
@@ -472,7 +473,7 @@ Core::Expected<void, std::string> StepTheConfirmation(const SecondGuildStepConte
     GuildState& guild = runtime.guild;
     if (Ui::ClickTheButton(ButtonOf(guild, SecondGuildNextButton), globals, context.mouseX, context.mouseY))
     {
-        const GuildTableEntry& entry = guild.table[CreatingIndex];
+        const Kernel::GuildTableEntry& entry = guild.table[CreatingIndex];
         Protocol::Guild::GuildMark packed{};
         for (std::size_t nibble = 0; nibble < entry.mark.size(); nibble += 2)
             packed[nibble / 2] = static_cast<std::uint8_t>((entry.mark[nibble] << 4) + entry.mark[nibble + 1]);
@@ -600,7 +601,7 @@ Core::Expected<std::string, std::string> HeroGuildLine(Ui::GameHudContext& conte
 {
     Kernel::WorldRuntime& runtime = context.world.Runtime();
     const auto index = static_cast<std::int16_t>(context.world.Hero().word1f2);
-    if (index < 0 || static_cast<std::size_t>(index) >= GuildTableSize)
+    if (index < 0 || static_cast<std::size_t>(index) >= Kernel::GuildTableSize)
         return Core::Unexpected(std::format("{}: el gremio {} del héroe cae fuera de la tabla", where, index));
     return std::format("{} ( Score:{} )", NameOf(runtime.guild.table[static_cast<std::size_t>(index)].guildName),
                        runtime.guild.score);
@@ -611,7 +612,7 @@ Core::Expected<void, std::string> UploadTheNewMark(Ui::GameHudContext& context, 
 {
     if (context.guildMarks == nullptr)
         return Core::Unexpected(std::string("0x5f16a0: la marca nueva sin la tabla de las marcas"));
-    auto slot = context.guildMarks->Upload(guild, CreatingGuildIndex, true);
+    auto slot = context.guildMarks->Upload(guild, Kernel::CreatingGuildIndex, true);
     if (!slot.HasValue())
         return Core::Unexpected(std::move(slot).Error());
     return {};
@@ -761,7 +762,7 @@ Core::Expected<void, std::string> DrawTheConfirmation(Ui::GameHudContext& contex
                                     MarkBoxSide, false);
     if (context.guildMarks == nullptr)
         return Core::Unexpected(std::string("0x655b98: la marca nueva sin la tabla de las marcas"));
-    auto slot = context.guildMarks->Upload(guild, CreatingGuildIndex, true);
+    auto slot = context.guildMarks->Upload(guild, Kernel::CreatingGuildIndex, true);
     if (!slot.HasValue())
         return Core::Unexpected(std::move(slot).Error());
     Ui::WindowDrawing::Quad(sprites, slot.Value().value, static_cast<float>(x + 0x48), static_cast<float>(y + 0x6b),

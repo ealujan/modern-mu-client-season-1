@@ -11,7 +11,6 @@
 #include "Kernel/ActorState.h"
 #include "Chat/ChatBubbles.h"
 #include "Kernel/GameProjection.h"
-#include "Social/SocialState.h"
 #include "Kernel/WorldRuntime.h"
 #include "Kernel/WorldState.h"
 #include "Ui/ChatInput.h"
@@ -21,6 +20,7 @@
 #include "support/SceneDataFiles.h"
 #include "Chat/ChatRuntime.h"
 #include "Ui/GameUiState.h"
+#include "Kernel/PersonalShopState.h"
 
 #include <glm/ext/vector_float3.hpp>
 
@@ -558,8 +558,8 @@ TEST_F(ChatBubbleDrawTest, ABubbleOfAShopOwnerHasItsTitleAbove)
 {
     Actor(4, "Tero", glm::vec3(100.0f, 7.0f, 10.0f));
     Bubble(0, 4, "Tero", "hola").shopTitle = "Vendo cosas";
-    Client::Social::PersonalShopState& shops = m_world->Runtime().social.personalShop;
-    shops.titles[4] = Client::Social::ShopTitle{.key = 0x0444, .name = "Tero", .title = "Vendo cosas y mas cosas"};
+    Client::Kernel::PersonalShopState& shops = m_world->Runtime().personalShop;
+    shops.titles[4] = Client::Kernel::ShopTitle{.key = 0x0444, .name = "Tero", .title = "Vendo cosas y mas cosas"};
 
     ASSERT_TRUE(Draw().HasValue());
 
@@ -601,8 +601,8 @@ TEST_F(ChatBubbleDrawTest, TheShopTitleColorsComeFromTheSignAndTheOwner)
 {
     ActorState& owner = Actor(4, "Tero", glm::vec3(100.0f, 7.0f, 10.0f));
     Bubble(0, 4, "Tero", "hola").shopTitle = "Vendo";
-    Client::Social::PersonalShopState& shops = m_world->Runtime().social.personalShop;
-    shops.titles[4] = Client::Social::ShopTitle{.key = 0x0444, .name = "Tero", .title = "Vendo"};
+    Client::Kernel::PersonalShopState& shops = m_world->Runtime().personalShop;
+    shops.titles[4] = Client::Kernel::ShopTitle{.key = 0x0444, .name = "Tero", .title = "Vendo"};
     struct Case
     {
         bool hovered = false;
@@ -680,8 +680,8 @@ TEST_F(ChatBubbleDrawTest, TheTitleRowsFollowTheSignAndNotTheBubble)
 {
     Actor(4, "Tero", glm::vec3(100.0f, 7.0f, 10.0f));
     Bubble(0, 4, "Tero", "hola");
-    Client::Social::PersonalShopState& shops = m_world->Runtime().social.personalShop;
-    shops.titles[4] = Client::Social::ShopTitle{.key = 0x0444, .name = "Tero", .title = "Vendo"};
+    Client::Kernel::PersonalShopState& shops = m_world->Runtime().personalShop;
+    shops.titles[4] = Client::Kernel::ShopTitle{.key = 0x0444, .name = "Tero", .title = "Vendo"};
 
     ASSERT_TRUE(Draw().HasValue());
     EXPECT_EQ(Bubbles(0).width, 27);

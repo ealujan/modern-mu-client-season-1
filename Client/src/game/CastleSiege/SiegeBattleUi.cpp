@@ -14,7 +14,7 @@
 #include "Kernel/ActorState.h"
 #include "CastleSiege/CastleSiegeReceive.h"
 #include "Ui/GameUiContext.h"
-#include "Guild/GuildState.h"
+#include "Kernel/GuildDirectory.h"
 #include "Kernel/OwnCharacterRecord.h"
 #include "Kernel/WorldRuntime.h"
 #include "Kernel/WorldState.h"
@@ -209,16 +209,16 @@ Core::Expected<void, std::string> RefreshTheSiegePanel(Kernel::WorldRuntime& run
         runtime.castleSiege.siegePanel = CastleSiege::SiegePanelState{};
         return {};
     }
-    const Guild::GuildState& guild = runtime.guild;
+    const Kernel::GuildDirectory& guild = runtime.guildDirectory;
     const std::uint8_t post = guild.heroGuildStatus;
     std::uint8_t kind = 1;
     if (post == NoGuild)
         kind = 0;
     else if (post == Master)
     {
-        if (guild.heroGuildIndex < 0 || static_cast<std::size_t>(guild.heroGuildIndex) >= Guild::GuildTableSize)
+        if (guild.heroGuildIndex < 0 || static_cast<std::size_t>(guild.heroGuildIndex) >= Kernel::GuildTableSize)
             return Core::Unexpected(std::format("0x412203: el gremio {} cae fuera de la tabla", guild.heroGuildIndex));
-        const Guild::GuildTableEntry& entry = guild.table[static_cast<std::size_t>(guild.heroGuildIndex)];
+        const Kernel::GuildTableEntry& entry = guild.table[static_cast<std::size_t>(guild.heroGuildIndex)];
         if (entry.unionName[0] == '\0' || std::string_view(entry.unionName.data()) == entry.guildName.data())
             kind = 2;
     }

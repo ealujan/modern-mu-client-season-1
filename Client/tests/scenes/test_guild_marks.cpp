@@ -7,6 +7,7 @@
 #include "Guild/GuildState.h"
 
 #include "support/FakeTextureStore.h"
+#include "Kernel/GuildDirectory.h"
 
 #include <gtest/gtest.h>
 
@@ -138,11 +139,11 @@ TEST(GuildMarksTest, EachUnionRowHasItsOwnSlot)
     auto guild = std::make_unique<GuildState>();
     Client::Tests::FakeTextureStore store;
     GuildMarkTextures marks(store);
-    auto& creating = guild->table[static_cast<std::size_t>(Client::Guild::CreatingGuildIndex)].mark;
+    auto& creating = guild->table[static_cast<std::size_t>(Client::Kernel::CreatingGuildIndex)].mark;
     creating.fill(4);
-    const auto first = marks.UploadToTheUnionRow(*guild, Client::Guild::CreatingGuildIndex, true, 0);
+    const auto first = marks.UploadToTheUnionRow(*guild, Client::Kernel::CreatingGuildIndex, true, 0);
     creating.fill(8);
-    const auto last = marks.UploadToTheUnionRow(*guild, Client::Guild::CreatingGuildIndex, true, 5);
+    const auto last = marks.UploadToTheUnionRow(*guild, Client::Kernel::CreatingGuildIndex, true, 5);
     ASSERT_TRUE(first.HasValue()) << first.Error();
     ASSERT_TRUE(last.HasValue()) << last.Error();
     EXPECT_EQ(first.Value().value, Client::Render::FirstGuildUnionMarkTextureSlot.value);
@@ -158,8 +159,8 @@ TEST(GuildMarksTest, EachUnionRowHasItsOwnSlot)
     EXPECT_EQ(green->texture.pixels[1], 0xff);
     EXPECT_EQ(red->sampling.filter, Client::Data::Textures::Filter::Nearest);
 
-    EXPECT_FALSE(marks.UploadToTheUnionRow(*guild, Client::Guild::CreatingGuildIndex, true, 6).HasValue());
-    EXPECT_FALSE(marks.UploadToTheUnionRow(*guild, Client::Guild::CreatingGuildIndex, true, -1).HasValue());
+    EXPECT_FALSE(marks.UploadToTheUnionRow(*guild, Client::Kernel::CreatingGuildIndex, true, 6).HasValue());
+    EXPECT_FALSE(marks.UploadToTheUnionRow(*guild, Client::Kernel::CreatingGuildIndex, true, -1).HasValue());
     EXPECT_FALSE(marks.UploadToTheUnionRow(*guild, 2000, true, 0).HasValue());
     EXPECT_EQ(store.loadCalls, 2);
 }

@@ -87,10 +87,10 @@
 #include "support/UiInput.h"
 #include "Chat/ChatRuntime.h"
 #include "Ui/ChatInput.h"
-#include "Social/SocialState.h"
 #include "Ui/GameUiState.h"
 #include "CastleSiege/CastleSiegeState.h"
 #include "Ui/PanelRegistry.h"
+#include "Kernel/TradeState.h"
 
 #include <gtest/gtest.h>
 
@@ -1315,9 +1315,9 @@ TEST(CharacterSelectSceneTest, TheFirstStepClosesEitherSiegeWeaponBetweenInvento
         runtime.panels.delegated.siegeWeapon = mode;
         runtime.panels.delegated.siegeGate = 1;
         runtime.castleSiege.siegeBattleUi.weaponChoice = 2;
-        runtime.social.trade.changed = 1;
-        runtime.social.trade.ownGrid[0].id = 7;
-        runtime.social.trade.ownGrid[0].occupied = 1;
+        runtime.trade.changed = 1;
+        runtime.trade.ownGrid[0].id = 7;
+        runtime.trade.ownGrid[0].occupied = 1;
         world->Inventory().cells[0].id = 9;
         world->Inventory().cells[0].occupied = 1;
         world->OwnCharacter().equipment[0].scalar1Low = 31;
@@ -1327,8 +1327,8 @@ TEST(CharacterSelectSceneTest, TheFirstStepClosesEitherSiegeWeaponBetweenInvento
             EXPECT_EQ(runtime.panels.delegated.siegeWeapon, mode); // The 31 precedes 0x44dcf0.
             EXPECT_EQ(world->Inventory().cells[0].id, Client::Kernel::EmptyOwnItemId);
             EXPECT_EQ(world->Inventory().cells[0].occupied, 0);
-            EXPECT_EQ(runtime.social.trade.changed, 1);
-            EXPECT_EQ(runtime.social.trade.ownGrid[0].id, 7);
+            EXPECT_EQ(runtime.trade.changed, 1);
+            EXPECT_EQ(runtime.trade.ownGrid[0].id, 7);
             EXPECT_EQ(world->OwnCharacter().equipment[0].scalar1Low, 31u); // The own reset comes after.
             sent.push_back(std::move(packet));
         };
@@ -1343,8 +1343,8 @@ TEST(CharacterSelectSceneTest, TheFirstStepClosesEitherSiegeWeaponBetweenInvento
         EXPECT_EQ(runtime.panels.delegated.siegeWeapon, 0);
         EXPECT_EQ(runtime.castleSiege.siegeBattleUi.weaponChoice, 0);
         EXPECT_EQ(runtime.panels.delegated.siegeGate, 1); // 0x5bbe10 only queries the two weapons.
-        EXPECT_EQ(runtime.social.trade.changed, 0);
-        EXPECT_EQ(runtime.social.trade.ownGrid[0].id, Client::Kernel::EmptyOwnItemId);
+        EXPECT_EQ(runtime.trade.changed, 0);
+        EXPECT_EQ(runtime.trade.ownGrid[0].id, Client::Kernel::EmptyOwnItemId);
         EXPECT_EQ(world->OwnCharacter().equipment[0].scalar1Low, 0u);
         EXPECT_EQ(cloth.random.State(), Client::Tests::AfterDraws(1, 3934 + 3848 + 65536).State());
     }
@@ -1365,7 +1365,7 @@ TEST(CharacterSelectSceneTest, TheFirstStepEmptiesTheMessagesAndWritesTheAccount
     runtime.chat.area.count = 4;
     runtime.chatInput.dialogFieldOn = true;
     runtime.chatInput.otherInput = true;
-    runtime.social.moneyField = 1;
+    runtime.chatInput.moneyField = 1;
 
     ASSERT_NO_FATAL_FAILURE(tested.Enter());
     tested.online.socket.reads = {Client::Tests::CharacterListBytes({}, 0, 0, 0x21)};
@@ -1374,7 +1374,7 @@ TEST(CharacterSelectSceneTest, TheFirstStepEmptiesTheMessagesAndWritesTheAccount
     ASSERT_FALSE(tested.scene->Failure().has_value()) << *tested.scene->Failure();
     EXPECT_FALSE(runtime.chatInput.dialogFieldOn);
     EXPECT_FALSE(runtime.chatInput.otherInput);
-    EXPECT_EQ(runtime.social.moneyField, 0);
+    EXPECT_EQ(runtime.chatInput.moneyField, 0);
     EXPECT_TRUE(runtime.ui.chatOpen);
     const Client::Ui::MessageAreaState& area = runtime.chat.area;
     ASSERT_EQ(area.count, static_cast<std::int32_t>(Client::Ui::MessageAreaRows));

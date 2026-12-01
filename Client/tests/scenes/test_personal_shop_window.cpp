@@ -43,6 +43,8 @@
 #include "support/RegisteredPanel.h"
 #include "support/SceneDataFiles.h"
 #include "Chat/ChatRuntime.h"
+#include "Kernel/TradeState.h"
+#include "Kernel/PersonalShopState.h"
 
 #include <gtest/gtest.h>
 
@@ -241,8 +243,8 @@ protected:
         runtime.hud.chatFrame.y = 0x65;
         runtime.ownRecordDepth = 1;
         // The window's corner, which its draw (0x5f306e) leaves before the first step.
-        runtime.social.personalShop.windowX = ShopX;
-        runtime.social.personalShop.windowY = 0;
+        runtime.personalShop.windowX = ShopX;
+        runtime.personalShop.windowY = 0;
         services.items = &shop->items;
         services.dressTheHero = [] { return Client::Core::Expected<void, std::string>{}; };
         services.systemMessage = [this](std::size_t index, std::int32_t type)
@@ -263,9 +265,9 @@ protected:
         return shop->world.Runtime();
     }
 
-    Client::Social::PersonalShopState& Shops()
+    Client::Kernel::PersonalShopState& Shops()
     {
-        return Runtime().social.personalShop;
+        return Runtime().personalShop;
     }
 
     std::array<ItemState, Client::Kernel::SecondGridCellCount>& ShopCells()
@@ -358,8 +360,8 @@ protected:
     void ThePriceIsTyped(std::int32_t price)
     {
         Runtime().dialogs.current = 0;
-        Runtime().social.typedMoney = price;
-        Runtime().social.trade.warningByte = 1;
+        Runtime().chatInput.typedMoney = price;
+        Runtime().trade.warningByte = 1;
     }
 
     // The item's value (0x54d0f0 with mode 2).
@@ -460,7 +462,7 @@ TEST_P(PersonalShopWindowTest, TheOpenButtonAsksAndOpensTheShop)
     EXPECT_EQ(Runtime().dialogs.current, 0);
     EXPECT_EQ(Runtime().panels.inventory, 0);
     EXPECT_EQ(Runtime().panels.personalShop, 0);
-    EXPECT_EQ(Shops().mode, Client::Social::NoShopView);
+    EXPECT_EQ(Shops().mode, Client::Kernel::NoShopView);
     EXPECT_FALSE(Runtime().mouse.pendingClick);
 }
 
@@ -501,7 +503,7 @@ TEST_P(PersonalShopWindowTest, WithTheShopOpenTheButtonsSendAtOnce)
     EXPECT_EQ(Runtime().dialogs.current, 0);
     EXPECT_EQ(Runtime().panels.inventory, 0);
     EXPECT_EQ(Runtime().panels.personalShop, 0);
-    EXPECT_EQ(Shops().mode, Client::Social::NoShopView);
+    EXPECT_EQ(Shops().mode, Client::Kernel::NoShopView);
 }
 
 // 0x5eafc8..0x5eb00b: the title (without spending the click) opens dialog 0x91 in mode 1, with the 0x1c field, without
@@ -510,14 +512,14 @@ TEST_P(PersonalShopWindowTest, TheTitleBoxOpensTheTitleDialog)
 {
     OpenTheShop(Client::Ui::PersonalShopPanel);
     Runtime().ui.chatOpen = true;
-    Runtime().social.moneyField = 1;
+    Runtime().chatInput.moneyField = 1;
     auto stepped = Step(TitleBoxX, TitleBoxY, true);
     ASSERT_TRUE(stepped.HasValue()) << stepped.Error();
     EXPECT_EQ(DrawnByTheStep(), QuietStepRandoms);
     EXPECT_EQ(Runtime().dialogs.current, 0x91);
     EXPECT_EQ(Shops().dialogMode, Client::PersonalShop::ShopTitleMode);
-    EXPECT_EQ(Runtime().social.dialogFieldLimit, 0x1c);
-    EXPECT_EQ(Runtime().social.moneyField, 0);
+    EXPECT_EQ(Runtime().chatInput.dialogFieldLimit, 0x1c);
+    EXPECT_EQ(Runtime().chatInput.moneyField, 0);
     EXPECT_FALSE(Runtime().ui.chatOpen);
     EXPECT_TRUE(sent.empty());
 
@@ -525,11 +527,11 @@ TEST_P(PersonalShopWindowTest, TheTitleBoxOpensTheTitleDialog)
     stepped = Dialogs(ShopCancelLeft, ShopButtonTop, true);
     ASSERT_TRUE(stepped.HasValue()) << stepped.Error();
     EXPECT_EQ(Runtime().dialogs.current, 0);
-    EXPECT_EQ(Runtime().social.trade.warningByte, 2);
+    EXPECT_EQ(Runtime().trade.warningByte, 2);
     stepped = Step(NowhereX, NowhereY, false);
     ASSERT_TRUE(stepped.HasValue()) << stepped.Error();
     EXPECT_EQ(Shops().dialogMode, 0);
-    EXPECT_EQ(Runtime().social.trade.warningByte, 0xff);
+    EXPECT_EQ(Runtime().trade.warningByte, 0xff);
 }
 
 // 0x5eba70(1): the EDIT of [0x5763504] in view with +0x4c at 0xc, the background at 0, the cap of 0x1c, 0x85 × 10 at
@@ -576,7 +578,7 @@ TEST_P(PersonalShopWindowTest, TheShopDialogOkKeepsTheTitle)
     EXPECT_EQ(DrawnByTheStep(), DialogStepRandoms);
     EXPECT_FALSE(Runtime().mouse.pendingClick);
     EXPECT_EQ(Shops().ownTitle, "Mi puesto");
-    EXPECT_EQ(Runtime().social.trade.warningByte, 1);
+    EXPECT_EQ(Runtime().trade.warningByte, 1);
     EXPECT_EQ(Runtime().dialogs.current, 0);
     EXPECT_EQ(chat.dialogEdit.text.Value(), "");
     EXPECT_EQ(chat.focus, Client::Ui::ChatFocus::Game);
@@ -595,8 +597,8 @@ TEST_P(PersonalShopWindowTest, TheShopDialogOkReadsThePrice)
         Client::Ui::TypeInTheEdit(Runtime().chatInput.dialogEdit, typed);
         const auto stepped = Dialogs(ShopOkLeft, ShopButtonTop, true);
         ASSERT_TRUE(stepped.HasValue()) << stepped.Error();
-        EXPECT_EQ(Runtime().social.typedMoney, price) << typed;
-        EXPECT_EQ(Runtime().social.trade.warningByte, answer) << typed;
+        EXPECT_EQ(Runtime().chatInput.typedMoney, price) << typed;
+        EXPECT_EQ(Runtime().trade.warningByte, answer) << typed;
         EXPECT_EQ(Runtime().dialogs.current, 0) << typed;
     }
 }
@@ -607,19 +609,19 @@ TEST_P(PersonalShopWindowTest, TheShopDialogCancelAnswersNo)
 {
     Client::PersonalShop::OpenTheShopDialog(Runtime(), Client::PersonalShop::ShopTitleMode);
     Client::Ui::TypeInTheEdit(Runtime().chatInput.dialogEdit, "Otro");
-    Runtime().social.trade.warningByte = 0xff;
+    Runtime().trade.warningByte = 0xff;
     auto stepped = Dialogs(ShopCancelRight + 1, ShopButtonTop, true);
     ASSERT_TRUE(stepped.HasValue()) << stepped.Error();
     EXPECT_TRUE(Runtime().mouse.pendingClick);
     EXPECT_EQ(Runtime().dialogs.current, 0x91);
-    EXPECT_EQ(Runtime().social.trade.warningByte, 0xff);
+    EXPECT_EQ(Runtime().trade.warningByte, 0xff);
 
     Runtime().mouse.pendingClick = false;
     stepped = Dialogs(ShopCancelLeft, ShopButtonBottom, true);
     ASSERT_TRUE(stepped.HasValue()) << stepped.Error();
     EXPECT_FALSE(Runtime().mouse.pendingClick);
     EXPECT_EQ(Runtime().dialogs.current, 0);
-    EXPECT_EQ(Runtime().social.trade.warningByte, 2);
+    EXPECT_EQ(Runtime().trade.warningByte, 2);
     EXPECT_EQ(Shops().ownTitle, "");
     EXPECT_EQ(Runtime().chatInput.dialogEdit.text.Value(), "");
 }
@@ -638,7 +640,7 @@ TEST_P(PersonalShopWindowTest, EnterAnswersTheShopDialog)
         ASSERT_TRUE(stepped.HasValue()) << stepped.Error();
         EXPECT_FALSE(Runtime().ui.enterPressed);
         EXPECT_EQ(Shops().ownTitle, title);
-        EXPECT_EQ(Runtime().social.trade.warningByte, answer) << title;
+        EXPECT_EQ(Runtime().trade.warningByte, answer) << title;
         EXPECT_EQ(Runtime().dialogs.current, 0);
     }
 }
@@ -656,7 +658,7 @@ TEST_P(PersonalShopWindowTest, TheShopDialogRefusesABadTitle)
     const auto stepped = Client::Hud::StepTheGameDialogs(context);
     ASSERT_TRUE(stepped.HasValue()) << stepped.Error();
     EXPECT_EQ(Shops().ownTitle, "");
-    EXPECT_EQ(Runtime().social.trade.warningByte, 2);
+    EXPECT_EQ(Runtime().trade.warningByte, 2);
     const auto& entries = Runtime().chat.log.entries;
     EXPECT_TRUE(std::ranges::any_of(entries,
                                     [](const Client::Ui::ChatEntry& entry) {
@@ -722,7 +724,7 @@ TEST_P(PersonalShopWindowTest, TheClickPicksUpFromBothGridsWithTheOwnShop)
 TEST_P(PersonalShopWindowTest, TheOtherShopAsksBeforeBuying)
 {
     OpenTheShop(Client::Ui::OtherShopPanel);
-    ASSERT_EQ(Shops().mode, Client::Social::OtherShopView);
+    ASSERT_EQ(Shops().mode, Client::Kernel::OtherShopView);
     Place(ShopCells(), PotionCell + 2, PotionType, 0, 1);
     const std::int32_t potionX = CenterOf(ShopGridLeft, PotionCell + 2);
     const std::int32_t potionY = CenterOf(ShopGridTop, 0);
@@ -733,8 +735,8 @@ TEST_P(PersonalShopWindowTest, TheOtherShopAsksBeforeBuying)
     EXPECT_EQ(std::string_view(Runtime().dialogBox.rows.data()), "aviso compra");
     EXPECT_EQ(Runtime().dialogItem.id, PotionType);
     EXPECT_EQ(Runtime().slot78a6758, 0x4c + static_cast<std::int32_t>(PotionCell) + 2);
-    EXPECT_EQ(Runtime().social.trade.warningKind, 5);
-    EXPECT_EQ(Runtime().social.trade.warningByte, 0xff);
+    EXPECT_EQ(Runtime().trade.warningKind, 5);
+    EXPECT_EQ(Runtime().trade.warningByte, 0xff);
     EXPECT_EQ(Runtime().cursorItemCount, 0);
     EXPECT_EQ(ShopCells()[PotionCell + 2].id, PotionType);
     EXPECT_EQ(Runtime().ui.hoveredItem.place, Client::Ui::HoveredItem::Place::None);
@@ -744,11 +746,11 @@ TEST_P(PersonalShopWindowTest, TheOtherShopAsksBeforeBuying)
     Runtime().dialogs.current = 0;
     stepped = Step(NowhereX, NowhereY, false);
     ASSERT_TRUE(stepped.HasValue()) << stepped.Error();
-    EXPECT_EQ(Runtime().social.trade.warningKind, 5);
+    EXPECT_EQ(Runtime().trade.warningKind, 5);
     Shops().ownerKey = 0x0456;
     Shops().ownerName = {std::byte{'V'}, std::byte{'e'}, std::byte{'n'}, std::byte{'d'}, std::byte{'e'},
                          std::byte{'d'}, std::byte{'o'}, std::byte{'r'}, std::byte{0},   std::byte{0}};
-    Runtime().social.trade.warningByte = 1;
+    Runtime().trade.warningByte = 1;
     stepped = Step(NowhereX, NowhereY, false);
     ASSERT_TRUE(stepped.HasValue()) << stepped.Error();
     EXPECT_EQ(DrawnByTheStep(), QuietStepRandoms + C3Randoms);
@@ -756,8 +758,8 @@ TEST_P(PersonalShopWindowTest, TheOtherShopAsksBeforeBuying)
     EXPECT_EQ(sent[0].bytes, (std::vector<std::uint8_t>{0xc1, 0x11, 0x3f, 0x06, 0x04, 0x56, 'V', 'e', 'n', 'd', 'e',
                                                         'd', 'o', 'r', 0, 0, U8(0x4c + PotionCell + 2)}));
     EXPECT_TRUE(sent[0].encrypted);
-    EXPECT_EQ(Runtime().social.trade.warningKind, 0);
-    EXPECT_EQ(Runtime().social.trade.warningByte, 0xff);
+    EXPECT_EQ(Runtime().trade.warningKind, 0);
+    EXPECT_EQ(Runtime().trade.warningByte, 0xff);
 
     // The no, and the yes without the key: nothing.
     sent.clear();
@@ -765,13 +767,13 @@ TEST_P(PersonalShopWindowTest, TheOtherShopAsksBeforeBuying)
                                       std::pair<std::uint8_t, std::uint16_t>{std::uint8_t{1}, std::uint16_t{0}}})
     {
         Shops().ownerKey = key;
-        Runtime().social.trade.warningKind = 5;
-        Runtime().social.trade.warningByte = answer;
+        Runtime().trade.warningKind = 5;
+        Runtime().trade.warningByte = answer;
         stepped = Step(NowhereX, NowhereY, false);
         ASSERT_TRUE(stepped.HasValue()) << stepped.Error();
         EXPECT_EQ(DrawnByTheStep(), QuietStepRandoms);
-        EXPECT_EQ(Runtime().social.trade.warningKind, 0);
-        EXPECT_EQ(Runtime().social.trade.warningByte, 0xff);
+        EXPECT_EQ(Runtime().trade.warningKind, 0);
+        EXPECT_EQ(Runtime().trade.warningByte, 0xff);
     }
     EXPECT_TRUE(sent.empty());
 
@@ -798,8 +800,8 @@ TEST_P(PersonalShopWindowTest, TheRightClickOpensThePriceDialog)
     EXPECT_FALSE(Runtime().ui.rightClick);
     EXPECT_EQ(Runtime().dialogs.current, 0x91);
     EXPECT_EQ(Shops().dialogMode, Client::PersonalShop::ShopPriceMode);
-    EXPECT_EQ(Runtime().social.dialogFieldLimit, 8);
-    EXPECT_EQ(Runtime().social.moneyField, 1);
+    EXPECT_EQ(Runtime().chatInput.dialogFieldLimit, 8);
+    EXPECT_EQ(Runtime().chatInput.moneyField, 1);
     EXPECT_EQ(Runtime().dialogItem.id, PotionType);
     EXPECT_EQ(Runtime().slot78a6758, 0x4c + static_cast<std::int32_t>(PotionCell));
     EXPECT_EQ(Runtime().cursorGrid, Client::Kernel::CursorGrid::PersonalShop);
@@ -861,14 +863,14 @@ TEST_P(PersonalShopWindowTest, DroppingOnTheShopAsksForThePrice)
     EXPECT_EQ(Runtime().dialogBox.lineCount, 2);
     EXPECT_EQ(Client::Ui::DialogRow(Runtime().dialogBox, 0), "precio " + Client::Ui::FormatZen(value - 1) + " zen");
     EXPECT_EQ(Client::Ui::DialogRow(Runtime().dialogBox, 1), "vender a ese precio");
-    EXPECT_EQ(Runtime().social.trade.warningKind, 6);
-    EXPECT_EQ(Runtime().social.trade.warningByte, 0xff);
+    EXPECT_EQ(Runtime().trade.warningKind, 6);
+    EXPECT_EQ(Runtime().trade.warningByte, 0xff);
     EXPECT_EQ(Shops().dialogMode, 0);
     EXPECT_TRUE(sent.empty());
 
     // The 0x99's no (its step closes it and leaves 2): the price dialog again.
     Runtime().dialogs.current = 0;
-    Runtime().social.trade.warningByte = 2;
+    Runtime().trade.warningByte = 2;
     stepped = Step(NowhereX, NowhereY, false);
     ASSERT_TRUE(stepped.HasValue()) << stepped.Error();
     EXPECT_EQ(Runtime().dialogs.current, 0x91);
@@ -891,16 +893,16 @@ TEST_P(PersonalShopWindowTest, DroppingOnTheShopAsksForThePrice)
     EXPECT_EQ(sent[2].bytes, (std::vector<std::uint8_t>{0xc1, 0x0e, 0x24, 0x00, U8(12 + StaffCell), 0x05, 2 << 3, 30,
                                                         0x00, 0x00, 0x50, 0x00, 0x04, U8(0x4c + 2)}));
     EXPECT_EQ(Shops().ownPrices.at(0x4c + 2), static_cast<std::int32_t>(value));
-    EXPECT_EQ(Runtime().social.typedMoney, 0);
+    EXPECT_EQ(Runtime().chatInput.typedMoney, 0);
     EXPECT_EQ(Runtime().ui.field78abb39, 1);
     EXPECT_EQ(Shops().dialogMode, 0);
-    EXPECT_EQ(Runtime().social.trade.warningByte, 0xff);
+    EXPECT_EQ(Runtime().trade.warningByte, 0xff);
 
     // The dialog's no: 0x5be150 returns the staff.
     sent.clear();
     Runtime().ui.field78abb39 = 0;
     Shops().dialogMode = Client::PersonalShop::ShopPriceMode;
-    Runtime().social.trade.warningByte = 2;
+    Runtime().trade.warningByte = 2;
     stepped = Step(NowhereX, NowhereY, false);
     ASSERT_TRUE(stepped.HasValue()) << stepped.Error();
     EXPECT_EQ(Runtime().cursorItemCount, 0);
@@ -915,20 +917,20 @@ TEST_P(PersonalShopWindowTest, DroppingOnTheShopAsksForThePrice)
 TEST_P(PersonalShopWindowTest, TheLowPriceWarningAnswers)
 {
     OpenTheShop(Client::Ui::PersonalShopPanel);
-    Runtime().social.trade.warningKind = 6;
-    Runtime().social.trade.warningByte = 2;
+    Runtime().trade.warningKind = 6;
+    Runtime().trade.warningByte = 2;
     auto stepped = Step(NowhereX, NowhereY, false);
     ASSERT_TRUE(stepped.HasValue()) << stepped.Error();
     EXPECT_EQ(Runtime().dialogs.current, 0x91);
     EXPECT_EQ(Shops().dialogMode, Client::PersonalShop::ShopPriceMode);
-    EXPECT_EQ(Runtime().social.trade.warningKind, 0);
+    EXPECT_EQ(Runtime().trade.warningKind, 0);
     EXPECT_TRUE(sent.empty());
 
     Runtime().dialogs.current = 0;
     Runtime().slot78a6758 = 0x4c + 5;
-    Runtime().social.typedMoney = 7000;
-    Runtime().social.trade.warningKind = 6;
-    Runtime().social.trade.warningByte = 1;
+    Runtime().chatInput.typedMoney = 7000;
+    Runtime().trade.warningKind = 6;
+    Runtime().trade.warningByte = 1;
     Shops().dialogMode = 0;
     stepped = Step(NowhereX, NowhereY, false);
     ASSERT_TRUE(stepped.HasValue()) << stepped.Error();
@@ -936,7 +938,7 @@ TEST_P(PersonalShopWindowTest, TheLowPriceWarningAnswers)
     ASSERT_EQ(sent.size(), 1U);
     EXPECT_EQ(sent[0].bytes, (std::vector<std::uint8_t>{0xc1, 0x09, 0x3f, 0x01, 0x51, 0x58, 0x1b, 0x00, 0x00}));
     EXPECT_EQ(Shops().ownPrices.at(0x4c + 5), 7000);
-    EXPECT_EQ(Runtime().social.typedMoney, 0);
+    EXPECT_EQ(Runtime().chatInput.typedMoney, 0);
 }
 
 // From the shop's grid (0x5d5098 and 0x5cc2cf): to the same slot, 0x5be150; to another of the shop, with the shop
@@ -1002,7 +1004,7 @@ TEST_P(PersonalShopWindowTest, SomeDropsOnTheShopDoNothing)
     EXPECT_FALSE(Runtime().mouse.pendingClick);
     EXPECT_TRUE(sent.empty());
 
-    Shops().mode = Client::Social::OtherShopView;
+    Shops().mode = Client::Kernel::OtherShopView;
     Runtime().cursorItem.id = PotionType;
     stepped = Step(CenterOf(ShopGridLeft, 0), CenterOf(ShopGridTop, 0), true);
     ASSERT_TRUE(stepped.HasValue()) << stepped.Error();
@@ -1017,7 +1019,7 @@ TEST_P(PersonalShopWindowTest, SomeDropsOnTheShopDoNothing)
 TEST_P(PersonalShopWindowTest, TheWarningsAnswerBeforeTheCursorItem)
 {
     OpenTheShop(Client::Ui::PersonalShopPanel);
-    Client::Social::TradeState& trade = Runtime().social.trade;
+    Client::Kernel::TradeState& trade = Runtime().trade;
     trade.warningKind = 3;
     trade.warningByte = 1;
     auto stepped = Step(NowhereX, NowhereY, false);

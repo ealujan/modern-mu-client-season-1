@@ -13,7 +13,7 @@
 #include "Kernel/ActorState.h"
 #include "Ui/GameHudContext.h"
 #include "Ui/GameWindowDrawing.h"
-#include "Guild/GuildMarks.h"
+#include "Kernel/IGuildMarks.h"
 #include "Guild/GuildState.h"
 #include "Render/Frame/ITextDrawer.h"
 #include "Kernel/OwnCharacterRecord.h"
@@ -28,6 +28,7 @@
 #include "Kernel/CharacterClass.h"
 #include "Ui/GameUiState.h"
 #include "Ui/KitColors.h"
+#include "Kernel/GuildDirectory.h"
 
 #include <array>
 #include <cstddef>
@@ -280,7 +281,7 @@ Core::Expected<std::int32_t, std::string> DrawTheMemberRow(Ui::GameHudContext& c
     Render::SpriteBatch& sprites = context.sprites;
     const Ui::OldList& list = window.memberList;
     const std::size_t size = window.members.size();
-    const GuildMemberSlot& member = window.members[at].slot;
+    const Kernel::GuildMemberSlot& member = window.members[at].slot;
     const std::int32_t rowY = Ui::ListRowY(list, size, row);
     sprites.SetBlend(Render::BlendMode::Alpha);
     std::optional<StatusLook> look;
@@ -304,7 +305,7 @@ Core::Expected<std::int32_t, std::string> DrawTheMemberRow(Ui::GameHudContext& c
     DrawTheRowBand(context, list, size, row);
     const Ui::OldWindowDrawContext old = OldContextOf(context);
     const std::int32_t left = list.base.x + MemberNameLeft;
-    static_cast<void>(Ui::OldDraw::DrawText(old, left, rowY, GuildTextOf(member.name)));
+    static_cast<void>(Ui::OldDraw::DrawText(old, left, rowY, Kernel::GuildTextOf(member.name)));
     if (look)
     {
         // 0x46d300: 0x465950(x, y, text, 0x46, 0, 2, 0, 0x280), centered in a 0x46 box without scaling.
@@ -344,11 +345,11 @@ Core::Expected<std::int32_t, std::string> DrawTheUnionRow(Ui::GameHudContext& co
     const std::int32_t left = list.base.x + RowLeft;
     if (context.guildMarks == nullptr)
         return Core::Unexpected(std::string("0x46e09f: la marca de la alianza (0x5f16a0) sin la tabla de las marcas"));
-    auto& creating = guild.table[static_cast<std::size_t>(CreatingGuildIndex)].mark;
+    auto& creating = guild.table[static_cast<std::size_t>(Kernel::CreatingGuildIndex)].mark;
     creating = element.mark;
     // 0x46e09f: 0x5f16a0(1999, 1) and the quad right away. MuRet draws the batch later, so each row uploads its own to
     // its slot (P-C289): with the one of (1999, 1), they would all see the last one's.
-    auto slot = context.guildMarks->UploadToTheUnionRow(guild, CreatingGuildIndex, true, row);
+    auto slot = context.guildMarks->UploadToTheUnionRow(guild, Kernel::CreatingGuildIndex, true, row);
     if (!slot.HasValue())
         return Core::Unexpected(std::move(slot).Error());
     Ui::WindowDrawing::Quad(sprites, slot.Value().value, static_cast<float>(left), static_cast<float>(rowY),
@@ -356,12 +357,12 @@ Core::Expected<std::int32_t, std::string> DrawTheUnionRow(Ui::GameHudContext& co
     const auto index = static_cast<std::int16_t>(context.world.Hero().word1f2);
     if (index < 0)
         creating = {};
-    else if (static_cast<std::size_t>(index) >= GuildTableSize)
+    else if (static_cast<std::size_t>(index) >= Kernel::GuildTableSize)
         return Core::Unexpected(std::format("0x46e101: el gremio {} del héroe cae fuera de la tabla", index));
     else
         creating = guild.table[static_cast<std::size_t>(index)].mark;
     const Ui::OldWindowDrawContext old = OldContextOf(context);
-    static_cast<void>(Ui::OldDraw::DrawText(old, left + UnionNameLeft, rowY, GuildTextOf(element.name)));
+    static_cast<void>(Ui::OldDraw::DrawText(old, left + UnionNameLeft, rowY, Kernel::GuildTextOf(element.name)));
     // 0x46e1bd: 0x465950 in mode 4 (0x467146): x = _ftol(x − cx / rx), and the text from there.
     const std::string number = Crt::Sprintf("%d", static_cast<std::int32_t>(element.byte0));
     const auto measured = static_cast<double>(context.text.Measure(context.hud.dcFont, number).width);
@@ -473,7 +474,7 @@ Core::Expected<void, std::string> DrawTheNoticeTab(Ui::GameHudContext& context)
     auto noticeName = TextOf(context, NoticeNameText, "0x650222");
     if (!noticeName.HasValue())
         return Core::Unexpected(std::move(noticeName).Error());
-    std::string_view writer = GuildTextOf(window.name88);
+    std::string_view writer = Kernel::GuildTextOf(window.name88);
     if (writer.empty())
     {
         auto nobody = TextOf(context, NoNoticeNameText, "0x65021c");
@@ -547,8 +548,8 @@ Core::Expected<void, std::string> DrawTheUnionTab(Ui::GameHudContext& context)
     const std::int32_t y = window.base.y + 0x62;
     const Kernel::ActorState& hero = context.world.Hero();
     const auto index = static_cast<std::int16_t>(hero.word1f2);
-    const auto name = GuildNameAt(guild, index);
-    const auto alliance = UnionNameAt(guild, index);
+    const auto name = Kernel::GuildNameAt(guild, index);
+    const auto alliance = Kernel::UnionNameAt(guild, index);
     if (!name || !alliance)
         return Core::Unexpected(std::format("0x651428: el gremio {} del héroe cae fuera de la tabla", index));
     if (alliance->empty())

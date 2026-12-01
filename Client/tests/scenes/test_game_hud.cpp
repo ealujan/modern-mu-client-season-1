@@ -21,7 +21,6 @@
 #include "Items/InventoryMoves.h"
 #include "Hud/MapBanner.h"
 #include "Kernel/OwnCharacterRecord.h"
-#include "Social/SocialState.h"
 #include "Tooltips/TooltipLines.h"
 #include "Kernel/WorldRuntime.h"
 #include "Kernel/WorldState.h"
@@ -48,6 +47,7 @@
 #include "Ui/PanelRegistry.h"
 #include "Ui/GameHudContext.h"
 #include "Events/EventsState.h"
+#include "Kernel/PersonalShopState.h"
 
 #include <gtest/gtest.h>
 
@@ -1126,8 +1126,8 @@ TEST_F(GameHudTest, TheThirteenthChildDrawsTheShopSigns)
         owner.alive = true;
         owner.seen = true;
         owner.boundsTop = 120.0f;
-        world.Runtime().social.personalShop.titles.emplace(
-            4, Client::Social::ShopTitle{.key = 0x234, .name = "Brezal", .title = "Arcos"});
+        world.Runtime().personalShop.titles.emplace(
+            4, Client::Kernel::ShopTitle{.key = 0x234, .name = "Brezal", .title = "Arcos"});
         projection = nullptr;
         const auto cut = Hud();
         ASSERT_FALSE(cut.HasValue());
@@ -1150,7 +1150,7 @@ TEST_F(GameHudTest, TheThirteenthChildDrawsTheShopSigns)
         EXPECT_EQ(text.texts[1].x, x + headerWidth);
         EXPECT_EQ(text.texts[2].text, "Arcos");
         EXPECT_EQ(text.texts[2].y, 240 - 36 + 12);
-        EXPECT_EQ(world.Runtime().social.personalShop.signBlink, 1);
+        EXPECT_EQ(world.Runtime().personalShop.signBlink, 1);
     }
 }
 

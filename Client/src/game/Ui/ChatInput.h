@@ -165,6 +165,11 @@ struct ChatInputState
     // 0x77f3b68: the dialog field turned on (the Guild Master's 01, 0x4e3450, and the Create button, 0x655d70; 0x6570b0
     // turns it off). With it, Enter is not the chat's (0x4b5115) and there are no keyboard shortcuts (0x6578e0).
     bool dialogFieldOn = false;
+    // 0x6c8e78 (.data 10), 0x77f3b6a and 0x77f3b6c: the dialog field's length, the zen mode and the typed zen (0x5ece58
+    // opens the 0x73 with 8, 1 and 0; 0x4d58da closes it with 0x2a and 0).
+    std::int32_t dialogFieldLimit = 10;
+    std::uint8_t moneyField = 0;
+    std::int32_t typedMoney = 0;
     // 0x6c8dd0 (.data 1): F3 and the box's button. With 0, the whisper name does not count: all goes to the chat.
     bool whisperMode = true;
     // 0x5767940 and 0x57676e4: the chat brake. Each message sets it to 0x46 and 0x637d2c lowers it by one per step;

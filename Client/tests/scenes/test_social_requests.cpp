@@ -59,6 +59,7 @@
 #include "Guild/GuildState.h"
 #include "Ui/GameUiState.h"
 #include "Chat/ChatRuntime.h"
+#include "Kernel/DuelState.h"
 
 #include <gtest/gtest.h>
 
@@ -643,7 +644,7 @@ TEST_P(CommandsWindowTest, TheWhisperAndTheDuelCommands)
 
     ASSERT_TRUE(RightClick(11, 1).HasValue());
     ExpectSent(0, {0xc1, 0x0f, 0xaa, 0x04, 0x56, 'B', 'r', 'e', 'z', 'a', 'l', 0, 0, 0, 0});
-    Client::Social::DuelState& duel = game->world.Runtime().social.duel;
+    Client::Kernel::DuelState& duel = game->world.Runtime().duel;
     duel.active = 1;
     Name(duel.rivalName, "Brezal");
     ASSERT_TRUE(RightClick(11, 1).HasValue());

@@ -15,11 +15,11 @@
 #include "Monsters/MonsterCreation.h"
 #include "Social/PersonalShopTitles.h"
 #include "CastleSiege/SiegeBattleUi.h"
-#include "Social/SocialState.h"
 #include "Kernel/WorldEntryResources.h"
 #include "Session/WorldTransitionSupport.h"
 #include "Effects/ModelEffects.h"
 #include "Models/Cloth.h"
+#include "Kernel/PersonalShopState.h"
 
 #include <glm/ext/vector_float3.hpp>
 
@@ -139,7 +139,7 @@ void ViewportLeaveHooks::ForgetTheSwitchHolder(std::uint16_t key) const
 
 void ViewportLeaveHooks::RemoveTheShopTitle(std::int32_t key) const
 {
-    Social::PersonalShopState& shops = m_world.Runtime().social.personalShop;
+    Kernel::PersonalShopState& shops = m_world.Runtime().personalShop;
     if (const std::optional<std::size_t> owner = Social::ShopTitleWithKey(shops, key))
         Social::RemoveShopTitle(shops, *owner);
 }

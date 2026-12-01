@@ -28,7 +28,6 @@
 #include "Kernel/OwnCharacterRecord.h"
 #include "Kernel/OwnInventory.h"
 #include "PersonalShop/PersonalShopWindow.h"
-#include "Social/SocialState.h"
 #include "Kernel/WorldRuntime.h"
 #include "Kernel/WorldState.h"
 #include "Ui/GameDialogs.h"
@@ -45,6 +44,7 @@
 #include "support/TableFiles.h"
 #include "Chat/ChatRuntime.h"
 #include "Ui/ChatInput.h"
+#include "Kernel/TradeState.h"
 
 #include <gtest/gtest.h>
 
@@ -298,9 +298,9 @@ protected:
     }
 
     // 0x78abb14 and 0x6c932e, the cursor item's warning and its answer.
-    [[nodiscard]] Client::Social::TradeState& Trade()
+    [[nodiscard]] Client::Kernel::TradeState& Trade()
     {
-        return world.Runtime().social.trade;
+        return world.Runtime().trade;
     }
 
     // 0x5d8dee..0x5dc798: the answers to the warnings, without the cursor item. False: the step ends there.
@@ -792,13 +792,13 @@ TEST_F(NpcWindowStepsTest, DepositingZenSends81FromTheMoneyDialog)
     EXPECT_EQ(random.State(), opened.State());
     EXPECT_EQ(runtime.dialogs.current, 0x73);
     EXPECT_EQ(Trade().field78abacc, 0);
-    EXPECT_EQ(world.Runtime().social.dialogFieldLimit, 8);
-    EXPECT_EQ(world.Runtime().social.moneyField, 1);
+    EXPECT_EQ(world.Runtime().chatInput.dialogFieldLimit, 8);
+    EXPECT_EQ(world.Runtime().chatInput.moneyField, 1);
     EXPECT_EQ(runtime.chatInput.fieldCount, 1);
     EXPECT_EQ(runtime.lastSoundId, Client::Audio::SoundId{0x19});
     EXPECT_FALSE(runtime.mouse.pendingClick);
 
-    world.Runtime().social.typedMoney = 1000;
+    world.Runtime().chatInput.typedMoney = 1000;
     runtime.ui.enterPressed = true;
     const CrtRandom confirmed = Advanced(random, TradeQuery + Own);
     ASSERT_TRUE(Dialogs(0, 0).HasValue());
@@ -807,19 +807,19 @@ TEST_F(NpcWindowStepsTest, DepositingZenSends81FromTheMoneyDialog)
     EXPECT_EQ(sent[0].delivery, Delivery::Clear);
     EXPECT_TRUE(SameBytes(Plain(0).Bytes(), Bytes({0xc1, 0x08, 0x81, 0x00, 0xe8, 0x03, 0x00, 0x00})));
     EXPECT_EQ(runtime.dialogs.current, 0);
-    EXPECT_EQ(world.Runtime().social.dialogFieldLimit, 0x2a);
-    EXPECT_EQ(world.Runtime().social.moneyField, 0);
+    EXPECT_EQ(world.Runtime().chatInput.dialogFieldLimit, 0x2a);
+    EXPECT_EQ(world.Runtime().chatInput.moneyField, 0);
     EXPECT_EQ(runtime.chatInput.fieldCount, 2);
 
     runtime.dialogs.current = 0x73;
-    world.Runtime().social.typedMoney = 6000;
+    world.Runtime().chatInput.typedMoney = 6000;
     runtime.ui.enterPressed = true;
     ASSERT_TRUE(Dialogs(0, 0).HasValue());
     EXPECT_EQ(sent.size(), 1u);
     EXPECT_EQ(runtime.dialogs.current, 0x74);
 
     runtime.dialogs.current = 0x73;
-    world.Runtime().social.typedMoney = 100'000'001;
+    world.Runtime().chatInput.typedMoney = 100'000'001;
     runtime.ui.enterPressed = true;
     const CrtRandom refused = Advanced(random, 0);
     ASSERT_TRUE(Dialogs(0, 0).HasValue());
@@ -849,11 +849,11 @@ TEST_F(NpcWindowStepsTest, ThePanel2000CheckboxAndConfirmationReachTheKeypad)
     context.mouseY = 320;
     stepped = Client::Npc::StepThePanel2000(context, panels);
     ASSERT_TRUE(stepped.HasValue()) << stepped.Error();
-    EXPECT_EQ(runtime.social.trade.warningKind, 4);
-    EXPECT_EQ(runtime.social.trade.warningByte, 0xff);
+    EXPECT_EQ(runtime.trade.warningKind, 4);
+    EXPECT_EQ(runtime.trade.warningByte, 0xff);
     EXPECT_EQ(runtime.dialogs.current, 0x98);
     EXPECT_EQ(random.State(), before);
-    runtime.social.trade.warningByte = 1;
+    runtime.trade.warningByte = 1;
     ASSERT_TRUE(Client::Npc::AnswerTheNpcWarning(context, 4).HasValue());
     EXPECT_EQ(runtime.ui.field78abb20, 6);
 }
@@ -915,20 +915,20 @@ TEST_F(NpcWindowStepsTest, WithdrawingZenSends81OrWaitsForThePassword)
     ASSERT_TRUE(Step(NpcX + 0x4c + 5, 0x186 + 5).HasValue());
     ASSERT_EQ(runtime.dialogs.current, 0x73);
     EXPECT_EQ(Trade().field78abacc, 1);
-    world.Runtime().social.typedMoney = 2000;
+    world.Runtime().chatInput.typedMoney = 2000;
     runtime.ui.enterPressed = true;
     ASSERT_TRUE(Dialogs(0, 0).HasValue());
     ASSERT_EQ(sent.size(), 1u);
     EXPECT_TRUE(SameBytes(Plain(0).Bytes(), Bytes({0xc1, 0x08, 0x81, 0x01, 0xd0, 0x07, 0x00, 0x00})));
 
     runtime.dialogs.current = 0x73;
-    world.Runtime().social.typedMoney = 3001;
+    world.Runtime().chatInput.typedMoney = 3001;
     runtime.ui.enterPressed = true;
     ASSERT_TRUE(Dialogs(0, 0).HasValue());
     EXPECT_EQ(runtime.dialogs.current, 0x74);
 
     runtime.dialogs.current = 0x73;
-    world.Runtime().social.typedMoney = 2000;
+    world.Runtime().chatInput.typedMoney = 2000;
     Lock().locked = 1;
     runtime.itemMoveTarget = 9;
     runtime.ui.enterPressed = true;

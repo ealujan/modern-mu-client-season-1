@@ -2,6 +2,7 @@
 
 #include "Kernel/ActorState.h"
 #include "Guild/GuildState.h"
+#include "Kernel/GuildDirectory.h"
 
 #include <gtest/gtest.h>
 
@@ -77,7 +78,7 @@ TEST_F(CastleBattleActorsTest, TheNegativeOneGuildIndexReadsTheMemberAlias)
     auto& actor = (*m_actors)[0];
     actor.alive = actor.seen = true;
     actor.word1f2 = 0xffff;
-    m_guild->members[Client::Guild::MemberBeforeTheTable].name = {'P', 'i', 'n', 'o', 's'};
+    m_guild->members[Client::Kernel::MemberBeforeTheTable].name = {'P', 'i', 'n', 'o', 's'};
     ChangeOwner();
     EXPECT_EQ(actor.byte360, 12);
     EXPECT_EQ(actor.flags78, 0x40000u);

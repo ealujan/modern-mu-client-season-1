@@ -6,7 +6,7 @@
 #include "Math/HalfLifeMath.h"
 #include "Actors/FullSetScan.h"
 #include "Kernel/DrawTailState.h"
-#include "Social/SocialState.h"
+#include "Kernel/PartySlot.h"
 
 #include <glm/ext/vector_float3.hpp>
 
@@ -98,7 +98,7 @@ struct GameCharacterEffectsPass
     FullSetScan scan;
     // The party's places up to its count (PartyMembers): the Dark Lord's actions 0x51, 0x5b and 0x94 read them with the
     // frame below 2 (0x50f9c9).
-    std::span<const Social::PartySlot> party{};
+    std::span<const Kernel::PartySlot> party{};
     // The 400 characters (0x743a16c): the party members the 0x618 joints of those actions go to (0x50fa25). Without
     // them, they stop.
     std::span<const Kernel::ActorState> actors{};

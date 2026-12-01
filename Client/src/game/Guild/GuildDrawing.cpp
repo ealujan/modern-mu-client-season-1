@@ -11,7 +11,7 @@
 #include "Render/Text/TextStyle.h"
 #include "Ui/GameHudContext.h"
 #include "Ui/GameWindowDrawing.h"
-#include "Guild/GuildMarks.h"
+#include "Kernel/IGuildMarks.h"
 #include "Guild/GuildState.h"
 #include "Render/Frame/ITextDrawer.h"
 #include "Kernel/WorldRuntime.h"
@@ -31,6 +31,7 @@
 #include "Kernel/GuildBattle.h"
 #include "Ui/GameUiState.h"
 #include "Ui/KitColors.h"
+#include "Kernel/GuildDirectory.h"
 
 #include <algorithm>
 #include <array>
@@ -70,7 +71,7 @@ constexpr std::int32_t TheirsTextTop = 0x13;
 constexpr std::int32_t ScoreOffset = 0xd;
 constexpr std::int32_t NameOffset = 0x1e;
 // 0x5a785f..0x5a78b8: the rival search, from entry 0 to 1998 (EDI < 0x78a597d).
-constexpr std::size_t RivalSearched = GuildTableSize - 1;
+constexpr std::size_t RivalSearched = Kernel::GuildTableSize - 1;
 
 // 0x6576a0: Message_box1 (0xfb) and Message_box2 (0xfc) of 0x61ccb0, 213 wide at x = 214, with the UVs (0, 0,
 // 0.83203125, 0.625) and glColor4f(1, 1, 1, 0.8); the edges of 5 (0x6b87f8) and the rows of 40 (0x6b8bf4) for every 40
@@ -230,11 +231,11 @@ Core::Expected<void, std::string> DrawTheGuildWarScore(Ui::GameHudContext& conte
     const GuildState& guild = world.Runtime().guild;
     const Kernel::BattleScores& scores = world.Runtime().battleScores;
     const auto heroGuild = static_cast<std::int16_t>(world.Hero().word1f2);
-    if (guild.warOn == 0 || heroGuild == NoGuildIndex)
+    if (guild.warOn == 0 || heroGuild == Kernel::NoGuildIndex)
         return {};
     if (context.guildMarks == nullptr)
         return Core::Unexpected(std::string("0x5a76d8: la marca del gremio (0x5f16a0) sin la tabla de las marcas"));
-    if (heroGuild < 0 || static_cast<std::size_t>(heroGuild) >= GuildTableSize)
+    if (heroGuild < 0 || static_cast<std::size_t>(heroGuild) >= Kernel::GuildTableSize)
         return Core::Unexpected(std::format("0x5a77c7: el gremio {} del héroe cae fuera de la tabla", heroGuild));
     sprites.SetBlend(BlendMode::Alpha);
     const auto x = static_cast<float>(static_cast<double>(panels.WorldWidth()) * HalfOfTheWorld - ScoreLeft);

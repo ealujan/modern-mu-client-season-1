@@ -67,15 +67,11 @@ class IEffectHooks;
 
 namespace Client::Kernel
 {
+class IGuildMarks;
 struct PoseBuffer;
 struct WorldRuntime;
 class WorldState;
 } // namespace Client::Kernel
-
-namespace Client::Guild
-{
-class IGuildMarks;
-} // namespace Client::Guild
 
 // The characters in the game's draw (0x6374dd, 0x510d00), as far as MuRet has them. Contract: 06 § El dibujo del juego.
 namespace Client::Actors::Drawing
@@ -124,7 +120,7 @@ struct GameCharacterPass
     // The terrain of that height and of the gates' TerrainWall; without it, an empty one. The selection has its own.
     const Terrain::WorldTerrain* terrain = nullptr;
     // The guild marks (0x5f16a0) 0x50d533 draws on the players with a guild; without them, one with the mark stops.
-    Guild::IGuildMarks* guildMarks = nullptr;
+    Kernel::IGuildMarks* guildMarks = nullptr;
     // What the monsters' helpers touch (0x43c150, Scenes/KalimaSiegeHelpers.h): this frame's Kalima world (0x723c48,
     // which 0x437860 perturbs; without it, nothing happens) and the camera shake (0x7d325c8). In an intermediate draw,
     // the projection's.

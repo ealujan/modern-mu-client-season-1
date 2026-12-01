@@ -15,7 +15,6 @@
 #include "Ui/GameHudContext.h"
 #include "Ui/PanelRegistry.h"
 #include "Kernel/OwnInventory.h"
-#include "Social/SocialState.h"
 #include "Kernel/WorldRuntime.h"
 #include "Kernel/WorldState.h"
 #include "Ui/Widget.h"
@@ -25,6 +24,7 @@
 #include "support/ItemFiles.h"
 #include "support/RecordingTextDrawer.h"
 #include "support/SceneDataFiles.h"
+#include "Kernel/PersonalShopState.h"
 
 #include <gtest/gtest.h>
 
@@ -202,9 +202,9 @@ protected:
         return shop->world.Runtime();
     }
 
-    Client::Social::PersonalShopState& Shops()
+    Client::Kernel::PersonalShopState& Shops()
     {
-        return Runtime().social.personalShop;
+        return Runtime().personalShop;
     }
 
     // What Open(0x800) or Open(0x20000) leaves: the byte of both (0x7d5370f) and 0x6c931c in the mode.
@@ -306,7 +306,7 @@ TEST_P(GamePersonalShopWindowTest, ClosedItDrawsNothing)
 // lines and the two that pulse. All in bold, no rand().
 TEST_P(GamePersonalShopWindowTest, TheClosedOwnShopDrawsItsStatusAndItsButtons)
 {
-    OpenTheShop(Client::Social::OwnShopView);
+    OpenTheShop(Client::Kernel::OwnShopView);
     // 0x5f7440 leaves blending off before the windows.
     sprites.SetBlend(Client::Render::BlendMode::Opaque);
     ASSERT_TRUE(Window().HasValue());
@@ -354,7 +354,7 @@ TEST_P(GamePersonalShopWindowTest, TheClosedOwnShopDrawsItsStatusAndItsButtons)
 // button (1106) and the close one in the buttons' color. With the clock, the warning and the last two pulse.
 TEST_P(GamePersonalShopWindowTest, TheOpenOwnShopShowsItsTitle)
 {
-    OpenTheShop(Client::Social::OwnShopView);
+    OpenTheShop(Client::Kernel::OwnShopView);
     Shops().ownOpen = 1;
     Shops().ownTitle = "Ofertas del dia";
     worldClock = 1000.0f;
@@ -383,7 +383,7 @@ TEST_P(GamePersonalShopWindowTest, TheOpenOwnShopShowsItsTitle)
 // other's lines.
 TEST_P(GamePersonalShopWindowTest, TheOtherShopShowsItsNameAndItsLines)
 {
-    OpenTheShop(Client::Social::OtherShopView);
+    OpenTheShop(Client::Kernel::OtherShopView);
     Shops().windowX = 7;
     ASSERT_TRUE(Window().HasValue());
 
@@ -409,7 +409,7 @@ TEST_P(GamePersonalShopWindowTest, TheOtherShopShowsItsNameAndItsLines)
 // With the byte open and 0x6c931c at −1 (0x5f36bb): the sign's title or the 1105 and only the warning.
 TEST_P(GamePersonalShopWindowTest, WithoutAModeOnlyTheWarningIsWritten)
 {
-    OpenTheShop(Client::Social::NoShopView);
+    OpenTheShop(Client::Kernel::NoShopView);
     ASSERT_TRUE(Window().HasValue());
 
     ExpectTexts({{"Tienda", Left + 0x23, 0xc, PackedColor{0xffdcdcdcu}, PackedColor{0xff141414u}, 120},
@@ -419,7 +419,7 @@ TEST_P(GamePersonalShopWindowTest, WithoutAModeOnlyTheWarningIsWritten)
 
 TEST_P(GamePersonalShopWindowTest, WithoutTheTextsItCuts)
 {
-    OpenTheShop(Client::Social::OwnShopView);
+    OpenTheShop(Client::Kernel::OwnShopView);
     withTexts = false;
     const auto drawn = Window();
     ASSERT_FALSE(drawn.HasValue());
@@ -430,7 +430,7 @@ TEST_P(GamePersonalShopWindowTest, WithoutTheTextsItCuts)
 // inventory; 0x5f7ace..0x5f7af9: the potion with 5 shows the number in its cell.
 TEST_P(GamePersonalShopWindowTest, TheGridDrawsItsItemsAndItsNumbers)
 {
-    OpenTheShop(Client::Social::OwnShopView);
+    OpenTheShop(Client::Kernel::OwnShopView);
     Runtime().panels.inventory = 1;
     ASSERT_TRUE(Window().HasValue());
 

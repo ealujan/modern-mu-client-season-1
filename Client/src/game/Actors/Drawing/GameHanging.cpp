@@ -22,7 +22,7 @@
 #include "Kernel/PoseBuffer.h"
 #include "Actors/JointHooks.h"
 #include "Actors/Drawing/GameItemSpecialDrawing.h"
-#include "Guild/GuildState.h"
+#include "Kernel/GuildDirectory.h"
 #include "Kernel/ChaosCastleAlpha.h"
 #include "Kernel/JointRequest.h"
 #include "Particles/Particles.h"
@@ -1254,8 +1254,8 @@ Result DrawTheSiegeLayer(const Frame& frame)
         if (pass.guild == nullptr)
             return Core::Unexpected(std::string("0x41489c: falta la tabla del gremio para la capa del maestro"));
         const auto index = static_cast<std::int16_t>(actor.word1f2);
-        const auto unionName = Guild::UnionNameAt(*pass.guild, index);
-        const auto guildName = Guild::GuildNameAt(*pass.guild, index);
+        const auto unionName = Kernel::UnionNameAt(*pass.guild, index);
+        const auto guildName = Kernel::GuildNameAt(*pass.guild, index);
         if (!unionName || !guildName)
             return Core::Unexpected(std::string("0x4148aa: el índice de la capa sale de la tabla del gremio"));
         if (unionName->empty() || *unionName == *guildName)

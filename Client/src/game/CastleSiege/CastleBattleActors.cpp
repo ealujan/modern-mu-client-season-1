@@ -7,7 +7,7 @@
 #include "Models/Cloth.h"
 #include "Models/LogicalAccess.h"
 #include "Kernel/ActorState.h"
-#include "Guild/GuildState.h"
+#include "Kernel/GuildDirectory.h"
 #include "Monsters/MonsterCreation.h"
 #include "Kernel/WorldEntryResources.h"
 #include "Kernel/WorldRuntime.h"
@@ -91,19 +91,19 @@ Core::Expected<void, std::string> SetTheCastleGate(Kernel::ActorState& cellsActo
 
 Core::Expected<void, std::string> ApplyTheCastleOwner(std::string_view name, Kernel::WorldState& world)
 {
-    return ApplyTheCastleOwner(name, world.Actors().first<CastleBattleActorCount>(), world.Runtime().guild);
+    return ApplyTheCastleOwner(name, world.Actors().first<CastleBattleActorCount>(), world.Runtime().guildDirectory);
 }
 
 Core::Expected<void, std::string> ApplyTheCastleOwner(std::string_view name,
                                                       std::span<Kernel::ActorState, CastleBattleActorCount> actors,
-                                                      const Guild::GuildState& guild)
+                                                      const Kernel::GuildDirectory& guild)
 {
     for (Kernel::ActorState& actor : actors)
     {
         if (!actor.alive || !actor.seen)
             continue;
         Kernel::ReleaseTheLayer(actor);
-        const auto unionName = Guild::UnionNameAt(guild, static_cast<std::int16_t>(actor.word1f2));
+        const auto unionName = Kernel::UnionNameAt(guild, static_cast<std::int16_t>(actor.word1f2));
         if (!unionName)
             return Core::Unexpected(std::format("0x42aea2: la alianza del índice {} sale de la tabla del gremio",
                                                 static_cast<std::int16_t>(actor.word1f2)));

@@ -26,7 +26,7 @@
 #include "support/SameBytes.h"
 #include "support/SceneDataFiles.h"
 #include "Chat/ChatRuntime.h"
-#include "Social/SocialState.h"
+#include "Kernel/TradeState.h"
 
 #include <array>
 #include <cstddef>
@@ -254,7 +254,7 @@ TEST(JewelMixDialogsTest, ChoosingTheSoulAndTwentyAsksAndTheYesSendsBc00)
 
         ASSERT_TRUE(tested.Click(YesX, AnswerY).HasValue());
         EXPECT_EQ(runtime.dialogs.current, 0xa5);
-        EXPECT_EQ(runtime.social.trade.warningByte, 1);
+        EXPECT_EQ(runtime.trade.warningByte, 1);
         EXPECT_EQ(runtime.chaosMix.field6e5798, 1);
         EXPECT_EQ(runtime.lastSoundId, Client::Audio::SoundId{0x19});
         ASSERT_EQ(tested.sent.size(), 1u);
@@ -287,7 +287,7 @@ TEST(JewelMixDialogsTest, MissingJewelsWarnAndTheNoReturnsToTheChoice)
         EXPECT_EQ(runtime.dialogs.current, Client::Ui::ServerTimeDialog);
         EXPECT_EQ(tested.Jewels().price, 500000);
         ASSERT_TRUE(tested.Click(NoX, AnswerY).HasValue());
-        EXPECT_EQ(runtime.social.trade.warningByte, 2);
+        EXPECT_EQ(runtime.trade.warningByte, 2);
         EXPECT_EQ(runtime.dialogs.current, 0xa2);
         EXPECT_TRUE(tested.sent.empty());
 

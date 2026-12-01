@@ -17,7 +17,6 @@
 #include "Monsters/NpcNames.h"
 #include "Kernel/OwnCharacterRecord.h"
 #include "Kernel/OwnInventory.h"
-#include "Social/SocialState.h"
 #include "Tooltips/TooltipLines.h"
 #include "Kernel/WorldRuntime.h"
 #include "Kernel/CastleTaxes.h"
@@ -32,6 +31,7 @@
 #include "support/SceneDataFiles.h"
 #include "support/TableFiles.h"
 #include "Ui/PanelRegistry.h"
+#include "Kernel/PersonalShopState.h"
 
 #include <gtest/gtest.h>
 
@@ -1008,8 +1008,8 @@ protected:
     {
         Client::Kernel::WorldRuntime& runtime = world.Runtime();
         runtime.panels.personalShop = 1;
-        runtime.social.personalShop.mode = mode;
-        runtime.social.personalShop.pricesBuilt = true;
+        runtime.personalShop.mode = mode;
+        runtime.personalShop.pricesBuilt = true;
         runtime.ui.shopGridHovered = 1;
         ItemState item;
         item.id = Jewel;
@@ -1033,9 +1033,9 @@ protected:
 // 423 is only another's. No rand() with the record open around.
 TEST_P(PersonalShopPriceTest, TheOwnShopShowsThePriceOfTheCell)
 {
-    const ItemState item = OnTheShop(Client::Social::OwnShopView);
-    world.Runtime().social.personalShop.ownPrices = {{Place - 1, 7}, {Place, 1500000}, {Place + 1, 9}};
-    world.Runtime().social.personalShop.otherPrices = {{Place, 3}};
+    const ItemState item = OnTheShop(Client::Kernel::OwnShopView);
+    world.Runtime().personalShop.ownPrices = {{Place - 1, 7}, {Place, 1500000}, {Place + 1, 9}};
+    world.Runtime().personalShop.otherPrices = {{Place, 3}};
     const CrtRandom expected = Advanced(random, OwnRecordCloseRandoms + NpcShopQuery + SkillAccess);
 
     const auto drawn = Draw(item);
@@ -1056,8 +1056,8 @@ TEST_P(PersonalShopPriceTest, TheOwnShopShowsThePriceOfTheCell)
 // Another's with less zen (unsigned): the price in red from ten million and 423 in red and bold.
 TEST_P(PersonalShopPriceTest, TheOtherShopWarnsWithoutEnoughZen)
 {
-    const ItemState item = OnTheShop(Client::Social::OtherShopView);
-    world.Runtime().social.personalShop.otherPrices = {{Place, 25000000}};
+    const ItemState item = OnTheShop(Client::Kernel::OtherShopView);
+    world.Runtime().personalShop.otherPrices = {{Place, 25000000}};
     world.OwnCharacter().zen = 24999999;
 
     const auto drawn = Draw(item);
@@ -1078,8 +1078,8 @@ TEST_P(PersonalShopPriceTest, TheOtherShopWarnsWithoutEnoughZen)
 // With just enough zen it does not warn; green from a hundred thousand, and below, without color.
 TEST_P(PersonalShopPriceTest, TheOtherShopWithEnoughZenOnlyShowsThePrice)
 {
-    const ItemState item = OnTheShop(Client::Social::OtherShopView);
-    world.Runtime().social.personalShop.otherPrices = {{Place, 150000}};
+    const ItemState item = OnTheShop(Client::Kernel::OtherShopView);
+    world.Runtime().personalShop.otherPrices = {{Place, 150000}};
     world.OwnCharacter().zen = 150000;
 
     ASSERT_TRUE(Draw(item).HasValue());
@@ -1087,7 +1087,7 @@ TEST_P(PersonalShopPriceTest, TheOtherShopWithEnoughZenOnlyShowsThePrice)
     EXPECT_EQ(Lines().colors[1], 4);
     EXPECT_EQ(Lines().text[3], "Gema Uno");
 
-    world.Runtime().social.personalShop.otherPrices = {{Place, 99999}};
+    world.Runtime().personalShop.otherPrices = {{Place, 99999}};
     ASSERT_TRUE(Draw(item).HasValue());
     EXPECT_EQ(Lines().text[1], "Precio 99,999");
     EXPECT_EQ(Lines().colors[1], 0);
@@ -1098,8 +1098,8 @@ TEST_P(PersonalShopPriceTest, TheOtherShopWithEnoughZenOnlyShowsThePrice)
 // less.
 TEST_P(PersonalShopPriceTest, ANegativePriceIsWrittenWithoutItsSign)
 {
-    const ItemState item = OnTheShop(Client::Social::OtherShopView);
-    world.Runtime().social.personalShop.otherPrices = {{Place, -1}};
+    const ItemState item = OnTheShop(Client::Kernel::OtherShopView);
+    world.Runtime().personalShop.otherPrices = {{Place, -1}};
     world.OwnCharacter().zen = 2000000000;
 
     ASSERT_TRUE(Draw(item).HasValue());
@@ -1111,8 +1111,8 @@ TEST_P(PersonalShopPriceTest, ANegativePriceIsWrittenWithoutItsSign)
 // Without a price in its place: the own one writes 1101 in red and bold; another's, nothing.
 TEST_P(PersonalShopPriceTest, WithoutAPriceOnlyTheOwnShopSaysSo)
 {
-    ItemState item = OnTheShop(Client::Social::OwnShopView);
-    world.Runtime().social.personalShop.ownPrices = {{Place + 1, 5}};
+    ItemState item = OnTheShop(Client::Kernel::OwnShopView);
+    world.Runtime().personalShop.ownPrices = {{Place + 1, 5}};
 
     ASSERT_TRUE(Draw(item).HasValue());
     ExpectLines({{"\n", 0, StaleBold},
@@ -1124,14 +1124,14 @@ TEST_P(PersonalShopPriceTest, WithoutAPriceOnlyTheOwnShopSaysSo)
                  {"\n", 0, StaleBold}},
                 4);
 
-    item = OnTheShop(Client::Social::OtherShopView);
+    item = OnTheShop(Client::Kernel::OtherShopView);
     ASSERT_TRUE(Draw(item).HasValue());
     EXPECT_EQ(Lines().text[1], "Gema Uno");
 
     // Before the first Open, without the maps (0x5b2fba), the own one also says so.
-    item = OnTheShop(Client::Social::OwnShopView);
-    world.Runtime().social.personalShop.pricesBuilt = false;
-    world.Runtime().social.personalShop.ownPrices = {{Place, 5}};
+    item = OnTheShop(Client::Kernel::OwnShopView);
+    world.Runtime().personalShop.pricesBuilt = false;
+    world.Runtime().personalShop.ownPrices = {{Place, 5}};
     ASSERT_TRUE(Draw(item).HasValue());
     EXPECT_EQ(Lines().text[1], "Sin precio");
 }
@@ -1139,13 +1139,13 @@ TEST_P(PersonalShopPriceTest, WithoutAPriceOnlyTheOwnShopSaysSo)
 // Without the grid's item under the mouse (from the inventory, 0x5b2f86) or without the shop, there is no price.
 TEST_P(PersonalShopPriceTest, OnlyTheShopGridHasAPrice)
 {
-    ItemState item = OnTheShop(Client::Social::OwnShopView);
-    world.Runtime().social.personalShop.ownPrices = {{Place, 5}};
+    ItemState item = OnTheShop(Client::Kernel::OwnShopView);
+    world.Runtime().personalShop.ownPrices = {{Place, 5}};
     world.Runtime().ui.shopGridHovered = 0;
     ASSERT_TRUE(Draw(item).HasValue());
     EXPECT_EQ(Lines().text[1], "Gema Uno");
 
-    item = OnTheShop(Client::Social::OwnShopView);
+    item = OnTheShop(Client::Kernel::OwnShopView);
     world.Runtime().panels.personalShop = 0;
     ASSERT_TRUE(Draw(item).HasValue());
     EXPECT_EQ(Lines().text[1], "Gema Uno");
@@ -1155,13 +1155,13 @@ TEST_P(PersonalShopPriceTest, OnlyTheShopGridHasAPrice)
 // close draws the extra 3848 rand(); without a price, it does not open it.
 TEST_P(PersonalShopPriceTest, ThePriceOpensTheOwnRecord)
 {
-    ItemState item = OnTheShop(Client::Social::OtherShopView);
-    world.Runtime().social.personalShop.otherPrices = {{Place + 1, 5}};
+    ItemState item = OnTheShop(Client::Kernel::OtherShopView);
+    world.Runtime().personalShop.otherPrices = {{Place + 1, 5}};
     const CrtRandom before = random;
     ASSERT_TRUE(DrawWithTheRecordClosed(item).HasValue());
     const CrtRandom withoutPrice = random;
 
-    world.Runtime().social.personalShop.otherPrices = {{Place, 5}};
+    world.Runtime().personalShop.otherPrices = {{Place, 5}};
     random = before;
     ASSERT_TRUE(DrawWithTheRecordClosed(item).HasValue());
     EXPECT_EQ(random.State(), Advanced(withoutPrice, OwnRecordCloseRandoms).State());

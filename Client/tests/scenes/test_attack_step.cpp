@@ -29,7 +29,7 @@
 
 #include "support/LentWorld.h"
 #include "support/PlayerActors.h"
-#include "Social/SocialState.h"
+#include "Kernel/DuelState.h"
 
 #include <glm/ext/vector_float2.hpp>
 #include <glm/ext/vector_float3.hpp>
@@ -637,14 +637,14 @@ TEST(AttackStepTest, TheChosenKeyIsTheHerosOnly)
              [](AttackWorld& tested)
              {
                  tested.Victim().pk = 6;
-                 tested.world.Runtime().social.duel.active = 1;
+                 tested.world.Runtime().duel.active = 1;
              },
              HeroSlot, -1},
         Case{"el duelo con el rival",
              [](AttackWorld& tested)
              {
-                 tested.world.Runtime().social.duel.active = 1;
-                 tested.world.Runtime().social.duel.rivalKey = 0x1234;
+                 tested.world.Runtime().duel.active = 1;
+                 tested.world.Runtime().duel.rivalKey = 0x1234;
              },
              HeroSlot, Key},
     };

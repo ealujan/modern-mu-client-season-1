@@ -14,6 +14,7 @@
 #include <array>
 #include <cstdint>
 #include <functional>
+#include <optional>
 #include <span>
 #include <string>
 #include <string_view>
@@ -88,6 +89,14 @@ struct GameChatContext
     std::function<Core::Expected<ChatCommandOutcome, std::string>(const GameChatContext&)> requestAGuildJoin{};
     std::function<Core::Expected<ChatCommandOutcome, std::string>(const GameChatContext&, GuildRelationCommand)>
         requestAGuildRelation{};
+    // /trade (0x56c68b), /party (0x56f13f), /duelstart (0x56d823) and /purchase (0x574c0c), which Social answers
+    // (Social::RequestATradeFromTheChat and the others). Empty: the command stops with its error.
+    std::function<Core::Expected<ChatCommandOutcome, std::string>(const GameChatContext&)> requestATrade{};
+    std::function<Core::Expected<ChatCommandOutcome, std::string>(const GameChatContext&)> requestAParty{};
+    std::function<Core::Expected<void, std::string>(const GameChatContext&)> requestADuel{};
+    std::function<Core::Expected<ChatCommandOutcome, std::string>(const GameChatContext&,
+                                                                  std::optional<std::string_view>)>
+        requestShopItems{};
 };
 
 // 0x6a0c01 (atoi) → 0x6a0b76 (the CRT's atol) with the "C" locale: the blanks (the space and 0x09 to 0x0d), a '-' or

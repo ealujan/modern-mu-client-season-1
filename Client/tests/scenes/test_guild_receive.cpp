@@ -42,6 +42,7 @@
 #include "support/SceneDataFiles.h"
 #include "Chat/ChatRuntime.h"
 #include "Ui/ChatInput.h"
+#include "Kernel/GuildDirectory.h"
 
 #include <gtest/gtest.h>
 
@@ -283,7 +284,7 @@ protected:
 
     void NameTheGuild(std::size_t index, std::int32_t key, std::string_view guildName, std::string_view unionName = {})
     {
-        Client::Guild::GuildTableEntry& entry = GuildOf().table[index];
+        Client::Kernel::GuildTableEntry& entry = GuildOf().table[index];
         entry.key = key;
         Fill(entry.guildName, guildName);
         Fill(entry.unionName, unionName);
@@ -650,7 +651,7 @@ TEST_F(GuildReceiveTest, TheGuildInfoWritesTheEntryOfItsKey)
     info.mark[0] = 0x12;
     info.mark[31] = 0xab;
     ASSERT_TRUE(Apply(info).HasValue());
-    const Client::Guild::GuildTableEntry& entry = GuildOf().table[1];
+    const Client::Kernel::GuildTableEntry& entry = GuildOf().table[1];
     EXPECT_EQ(TextOf(entry.guildName), "Horneros");
     EXPECT_EQ(TextOf(entry.unionName), "Ceibos");
     EXPECT_EQ(entry.mark[0], 1);

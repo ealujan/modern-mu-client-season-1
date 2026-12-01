@@ -57,6 +57,7 @@
 #include "Ui/PanelRegistry.h"
 #include "Ui/Widget.h"
 #include "Audio/SoundId.h"
+#include "Social/SocialRequests.h"
 
 #include <array>
 #include <chrono>
@@ -348,7 +349,11 @@ Chat::GameChatContext GameScene::ChatContext()
         .models = m_models,
         .faunaModels = &LoadedFaunaModels(),
         .requestAGuildJoin = Hud::RequestAGuildJoin,
-        .requestAGuildRelation = Hud::RequestAGuildRelation};
+        .requestAGuildRelation = Hud::RequestAGuildRelation,
+        .requestATrade = Social::RequestATradeFromTheChat,
+        .requestAParty = Social::RequestAPartyFromTheChat,
+        .requestADuel = Social::RequestADuelFromTheChat,
+        .requestShopItems = Social::RequestTheShopItemsFromTheChat};
 }
 
 Items::InventoryServices GameScene::InventoryContext()

@@ -6,8 +6,9 @@
 #include "Kernel/WorldRuntime.h"
 #include "Kernel/WorldState.h"
 #include "Maps/MapId.h"
-#include "Social/SocialState.h"
 #include "Tables/SkillId.h"
+#include "Kernel/DuelState.h"
+#include "Kernel/GuildDirectory.h"
 
 #include <array>
 #include <cstddef>
@@ -49,7 +50,7 @@ bool HasSiegeMark(std::uint32_t flags)
     return HasAnyFlag(flags, 0x80000) || HasAnyFlag(flags, 0x400000) || HasAnyFlag(flags, 0x800000);
 }
 
-std::string DuelNameOf(const std::array<std::byte, Social::DuelNameSize>& bytes)
+std::string DuelNameOf(const std::array<std::byte, Kernel::DuelNameSize>& bytes)
 {
     std::string name;
     for (const std::byte letter : bytes)
@@ -88,8 +89,8 @@ std::optional<bool> SiegeDecides(const Kernel::ActorState& hero, const Kernel::A
 Core::Expected<bool, std::string> SameGuildAsTheHero(const Guild::GuildState& guild, const Kernel::ActorState& hero,
                                                      const Kernel::ActorState& target, std::string_view where)
 {
-    const auto theirs = Guild::GuildNameAt(guild, static_cast<std::int16_t>(target.word1f2));
-    const auto ours = Guild::GuildNameAt(guild, static_cast<std::int16_t>(hero.word1f2));
+    const auto theirs = Kernel::GuildNameAt(guild, static_cast<std::int16_t>(target.word1f2));
+    const auto ours = Kernel::GuildNameAt(guild, static_cast<std::int16_t>(hero.word1f2));
     if (!theirs || !ours)
         return Core::Unexpected(std::format("{}: el gremio de +0x1f2 cae fuera de la tabla (0x787aa48)", where));
     return *theirs == *ours;
@@ -129,7 +130,7 @@ Core::Expected<bool, std::string> AttackableTarget(const Kernel::WorldState& wor
     }
     // 0x558dff..0x558e3d: with a duel on (the BYTE of 0x78abad8), only the rival: the key with MOVSX against the DWORD
     // of 0x78abadc and strcmp of +0x1d9 with 0x78abae0 (SocialState::duel).
-    const Social::DuelState& duel = runtime.social.duel;
+    const Kernel::DuelState& duel = runtime.duel;
     if (duel.active != 0)
     {
         const bool rival = static_cast<std::int32_t>(static_cast<std::int16_t>(target.key)) == duel.rivalKey;
@@ -213,7 +214,7 @@ Core::Expected<std::int32_t, std::string> ChosenKeyOf(const Kernel::WorldState& 
             return NoKey;
     }
     // 0x558f84..0x558fed: with a duel on, the rival's key or −1, without the name.
-    if (const Social::DuelState& duel = runtime.social.duel; duel.active != 0)
+    if (const Kernel::DuelState& duel = runtime.duel; duel.active != 0)
         return key == duel.rivalKey ? key : NoKey;
     if (target.byte370 == 2 || target.byte370 == 8)
         return key;

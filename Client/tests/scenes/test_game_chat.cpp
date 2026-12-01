@@ -44,7 +44,8 @@
 #include "support/TextureFiles.h"
 #include "Chat/ChatRuntime.h"
 #include "Ui/GameUiState.h"
-#include "Social/SocialState.h"
+#include "Kernel/PersonalShopState.h"
+#include "Social/SocialRequests.h"
 
 #include <gtest/gtest.h>
 
@@ -166,7 +167,11 @@ protected:
                                .send = [this](Client::Protocol::Outgoing packet) { sent.push_back(std::move(packet)); },
                                .clipboard = &clipboard,
                                .models = &models,
-                               .faunaModels = &faunaModels};
+                               .faunaModels = &faunaModels,
+                               .requestATrade = Client::Social::RequestATradeFromTheChat,
+                               .requestAParty = Client::Social::RequestAPartyFromTheChat,
+                               .requestADuel = Client::Social::RequestADuelFromTheChat,
+                               .requestShopItems = Client::Social::RequestTheShopItemsFromTheChat};
     }
 
     Client::Core::Expected<void, std::string> Type(std::string_view typed)
@@ -253,12 +258,12 @@ protected:
 // 0x4b5515..0x4b554d: opening the chat leaves the field's length at 0x2a and turns off the zen mode (0x77f3b6a).
 TEST_P(GameChatOnTheMaps, OpeningTheChatLeavesTheMoneyMode)
 {
-    world.Runtime().social.moneyField = 1;
-    world.Runtime().social.dialogFieldLimit = 8;
+    world.Runtime().chatInput.moneyField = 1;
+    world.Runtime().chatInput.dialogFieldLimit = 8;
     ASSERT_TRUE(Type("\r").HasValue());
     EXPECT_TRUE(world.Runtime().ui.chatOpen);
-    EXPECT_EQ(world.Runtime().social.moneyField, 0);
-    EXPECT_EQ(world.Runtime().social.dialogFieldLimit, 0x2a);
+    EXPECT_EQ(world.Runtime().chatInput.moneyField, 0);
+    EXPECT_EQ(world.Runtime().chatInput.dialogFieldLimit, 0x2a);
 }
 
 // 0x4b54e1..0x4b5513: with the field closed, the EDIT of [0x5763504] empty (what is read) and the dialog 0x73, Enter
@@ -282,12 +287,12 @@ TEST_P(GameChatOnTheMaps, TheMoneyDialogEmptiesItsEdit)
 TEST_P(GameChatOnTheMaps, TheDialogEditIsReadWithTheFieldClosed)
 {
     world.Runtime().dialogs.current = MoneyDialog;
-    world.Runtime().social.moneyField = 1;
+    world.Runtime().chatInput.moneyField = 1;
     Input().dialogEdit.text.SetText("250");
     Input().dialogEdit.base.state = Client::Ui::ShownWindow;
     Input().focus = Client::Ui::ChatFocus::Dialog;
     ASSERT_TRUE(Type("\r").HasValue());
-    EXPECT_EQ(world.Runtime().social.typedMoney, 250);
+    EXPECT_EQ(world.Runtime().chatInput.typedMoney, 250);
     EXPECT_EQ(Input().dialogEdit.text.Value(), "");
     EXPECT_EQ(Input().dialogEdit.base.state, Client::Ui::HiddenWindow);
     EXPECT_EQ(Input().focus, Client::Ui::ChatFocus::Game);
@@ -307,12 +312,12 @@ TEST_P(GameChatOnTheMaps, TheTypedMoneyGoesThroughAtoiAndIsNotSaid)
         Client::Ui::ResetTheTextBuffers(Input(), false);
         world.Runtime().ui.chatOpen = false;
         ASSERT_TRUE(Type("\r").HasValue());
-        world.Runtime().social.moneyField = 1;
+        world.Runtime().chatInput.moneyField = 1;
         Input().dialogEdit.text.SetText("7");
         Input().dialogEdit.base.state = Client::Ui::ShownWindow;
         const auto before = random.State();
         ASSERT_TRUE(Type(typed).HasValue());
-        EXPECT_EQ(world.Runtime().social.typedMoney, money) << typed;
+        EXPECT_EQ(world.Runtime().chatInput.typedMoney, money) << typed;
         EXPECT_EQ(Input().dialogEdit.text.Value(), "") << typed;
         EXPECT_EQ(Input().dialogEdit.base.state, Client::Ui::HiddenWindow) << typed;
         EXPECT_FALSE(world.Runtime().ui.chatOpen) << typed;
@@ -325,7 +330,7 @@ TEST_P(GameChatOnTheMaps, TheTypedMoneyGoesThroughAtoiAndIsNotSaid)
 // allows it, it goes to 0x78aba64; if not, the notice 1130 of type 1 without a name.
 TEST_P(GameChatOnTheMaps, TheShopTitleModeKeepsOrRefusesTheTitle)
 {
-    auto& shop = world.Runtime().social.personalShop;
+    auto& shop = world.Runtime().personalShop;
     ASSERT_TRUE(Type("\r").HasValue());
     shop.dialogMode = 1;
     ASSERT_TRUE(Type("Tienda inventada\r").HasValue());
@@ -347,7 +352,7 @@ TEST_P(GameChatOnTheMaps, TheShopTitleModeKeepsOrRefusesTheTitle)
 // goes out as chat; "/ver puestos" turns them on with the 1138 of type 1.
 TEST_P(GameChatOnTheMaps, TheSignCommandsReachTheShopSigns)
 {
-    auto& shops = world.Runtime().social.personalShop;
+    auto& shops = world.Runtime().personalShop;
     const auto& entries = world.Runtime().chat.log.entries;
     ASSERT_TRUE(Type("\r/no ver puestos\r").HasValue());
     EXPECT_EQ(shops.signsShown, 0);

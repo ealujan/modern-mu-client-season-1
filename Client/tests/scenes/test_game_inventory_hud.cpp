@@ -41,9 +41,10 @@
 #include "support/RecordingTextDrawer.h"
 #include "support/WindowPanels.h"
 #include "Kernel/JointRequest.h"
-#include "Social/SocialState.h"
 #include "Ui/GameUiState.h"
 #include "Actors/Drawing/GameItemRenderState.h"
+#include "Kernel/TradeState.h"
+#include "Kernel/PersonalShopState.h"
 
 #include <glm/ext/vector_float3.hpp>
 #include <glm/ext/vector_int4.hpp>
@@ -852,7 +853,7 @@ TEST_F(GameInventoryHudTest, TheDialogItemSpendsTheRandomsOfTheItemItShows)
     runtime.cursorItem.id = 0x0c0e;
     runtime.cursorItemCount = 0;
     runtime.dialogs.current = 0x98;
-    runtime.social.trade.warningKind = 2;
+    runtime.trade.warningKind = 2;
     const CrtRandom unchanged = random;
     {
         GameHudContext context = Context();
@@ -860,7 +861,7 @@ TEST_F(GameInventoryHudTest, TheDialogItemSpendsTheRandomsOfTheItemItShows)
     }
     EXPECT_EQ(random.State(), unchanged.State());
 
-    runtime.social.trade.warningKind = 1;
+    runtime.trade.warningKind = 1;
     const CrtRandom sold = Advanced(random, 2);
     {
         GameHudContext context = Context();
@@ -871,7 +872,7 @@ TEST_F(GameInventoryHudTest, TheDialogItemSpendsTheRandomsOfTheItemItShows)
     runtime.cursorItem.id = 0xffff;
     runtime.dialogItem.id = 0x0c0e;
     runtime.dialogs.current = 0x99;
-    runtime.social.trade.warningKind = 0;
+    runtime.trade.warningKind = 0;
     const CrtRandom priced = Advanced(random, 2);
     GameHudContext context = Context();
     ASSERT_TRUE(Client::Hud::DrawTheDialogItem(context, 2000.0f).HasValue());
@@ -886,7 +887,7 @@ TEST_F(GameInventoryHudTest, TheDialogItemDrawsInItsFixedBox)
     Client::Kernel::WorldRuntime& runtime = world.Runtime();
     runtime.cursorItem.id = 0x000e;
     runtime.dialogs.current = 0x98;
-    runtime.social.trade.warningKind = 1;
+    runtime.trade.warningKind = 1;
     mouse = {260, 140};
     worldClock = 4321.0f;
     for (const Client::Core::PixelSize screen : {Screen640, Client::Core::PixelSize{1024, 768}})
@@ -929,8 +930,8 @@ TEST_F(GameInventoryHudTest, TheCursorItemWaitsWhileItsDialogIsOpen)
     for (const Case tested : {Case{0, 0, 2}, Case{1, 0, 0}, Case{0, 2, 0}, Case{0, 1, 2}})
     {
         SCOPED_TRACE(tested.warning * 10 + tested.shopDialog);
-        runtime.social.trade.warningKind = tested.warning;
-        runtime.social.personalShop.dialogMode = tested.shopDialog;
+        runtime.trade.warningKind = tested.warning;
+        runtime.personalShop.dialogMode = tested.shopDialog;
         random = CrtRandom{Seed};
         sprites.Begin(Screen640);
         const CrtRandom expected =

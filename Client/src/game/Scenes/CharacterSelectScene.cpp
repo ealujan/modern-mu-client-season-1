@@ -6,7 +6,6 @@
 #include "Audio/SoundId.h"
 #include "Sound/SoundIds.h"
 #include "Chat/ChatRuntime.h"
-#include "Social/SocialState.h"
 #include "Ui/GameUiState.h"
 #include <span>
 
@@ -450,7 +449,7 @@ bool CharacterSelectScene::PrepareTheCharacters()
         }
     }
     // 0x5bc107..0x5bc13f: then it empties the trade.
-    Social::ClearTheTradeForSelection(m_context.world->Runtime().social.trade);
+    Social::ClearTheTradeForSelection(m_context.world->Runtime().trade);
     // 0x634049..0x634177: the partial reset, with the close of 0x4fc450's same record.
     const Models::LogicalAccess access(m_context.world->Runtime().ownRecordDepth, m_context.cloth->random,
                                        Models::OwnRecordCloseRandoms);
@@ -463,7 +462,7 @@ bool CharacterSelectScene::PrepareTheCharacters()
     Kernel::WorldRuntime& runtime = m_context.world->Runtime();
     runtime.chatInput.dialogFieldOn = false;
     runtime.chatInput.otherInput = false;
-    runtime.social.moneyField = 0;
+    runtime.chatInput.moneyField = 0;
     runtime.ui.chatOpen = true;
     if (auto emptied = Chat::AddTheEmptyMessages(runtime, m_context.textMeasure); !emptied.HasValue())
     {

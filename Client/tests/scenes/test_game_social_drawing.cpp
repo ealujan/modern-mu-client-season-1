@@ -10,7 +10,6 @@
 #include "Render/PackedColor.h"
 #include "Kernel/ActorState.h"
 #include "Ui/GameHudContext.h"
-#include "Social/SocialState.h"
 #include "Kernel/WorldRuntime.h"
 #include "Kernel/WorldState.h"
 #include "Ui/GameUiState.h"
@@ -18,6 +17,7 @@
 #include "Audio/SoundId.h"
 #include "support/RecordingTextDrawer.h"
 #include "support/SceneDataFiles.h"
+#include "Kernel/DuelState.h"
 
 #include <gtest/gtest.h>
 
@@ -119,7 +119,7 @@ protected:
         m_sprites.Begin(Screen640);
         Runtime().map = GetParam();
         Write(m_world->Hero().name, "Tejon");
-        Write(Runtime().social.duel.rivalName, "Brezal");
+        Write(Runtime().duel.rivalName, "Brezal");
     }
 
     Client::Kernel::WorldRuntime& Runtime()
@@ -178,7 +178,7 @@ TEST_P(GameSocialDrawingTest, WithoutADuelTheScoreDrawsNothing)
 // nothing.
 TEST_P(GameSocialDrawingTest, TheScoreDrawsTheBandTheNamesAndThePoints)
 {
-    Client::Social::DuelState& duel = Runtime().social.duel;
+    Client::Kernel::DuelState& duel = Runtime().duel;
     duel.active = 1;
     duel.ownScore = 3;
     duel.rivalScore = 12;
@@ -222,7 +222,7 @@ TEST_P(GameSocialDrawingTest, TheScoreDrawsTheBandTheNamesAndThePoints)
 // NPC shop (0x10000) and the trade (0x20): 16 rand().
 TEST_P(GameSocialDrawingTest, EachWorldWidthOfTheScoreDrawsItsQueries)
 {
-    Runtime().social.duel.active = 1;
+    Runtime().duel.active = 1;
     Runtime().panels.inventory = 1;
     Score();
     const std::vector<DrawnQuad> quads = QuadsOf(m_sprites);

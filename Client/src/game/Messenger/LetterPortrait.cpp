@@ -36,7 +36,8 @@
 #include "Kernel/SceneId.h"
 #include "Tooltips/TooltipLines.h"
 #include "Kernel/WorldEntryResources.h"
-#include "Session/ModuleStates.h"
+#include "Camera/CameraState.h"
+#include "Terrain/TerrainState.h"
 #include "Terrain/WorldTerrain.h"
 #include "Models/IModelLibrary.h"
 #include "Kernel/WorldRuntime.h"
@@ -402,6 +403,9 @@ Actors::CharacterStepContext StepContextOf(const Kernel::WorldEntryResources& re
         resources.clock != nullptr
             ? static_cast<float>(std::chrono::duration<double, std::milli>(resources.clock->Now()).count())
             : 0.0f;
+    Terrain::TerrainState* terrain = Kernel::TerrainStateOf(resources);
+    const Camera::CameraState* camera = Kernel::CameraStateOf(resources);
+    Actors::ActorsState* actors = Kernel::ActorsOf(resources);
     return Actors::CharacterStepContext{
         .world = world,
         .random = resources.cloth.random,
@@ -417,11 +421,11 @@ Actors::CharacterStepContext StepContextOf(const Kernel::WorldEntryResources& re
         .fixedHeight = resources.camera.fixedHeight,
         .soundRequest = [&runtime](Audio::SoundId sound) { runtime.RequestSound(sound); },
         .soundAt = [&runtime](Audio::SoundId sound, const glm::vec3& origin) { runtime.RequestSound(sound, origin); },
-        .groundMarks = resources.states != nullptr ? &resources.states->terrain.groundMarks : nullptr,
-        .trapezoid = resources.states != nullptr ? &resources.states->camera.trapezoid : nullptr,
+        .groundMarks = terrain != nullptr ? &terrain->groundMarks : nullptr,
+        .trapezoid = camera != nullptr ? &camera->trapezoid : nullptr,
         .dynamicLighting = Kernel::DynamicLightingOf(resources),
         .faunaModels = Kernel::FaunaModelsOf(resources),
-        .reportedCell = resources.states != nullptr ? &resources.states->actors.reportedCell : nullptr,
+        .reportedCell = actors != nullptr ? &actors->reportedCell : nullptr,
         .hooks = resources.characterStepHooks,
         .effectHooks = resources.effectHooks};
 }

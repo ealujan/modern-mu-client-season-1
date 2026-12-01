@@ -11,16 +11,8 @@
 namespace Client::Kernel
 {
 struct ActorState;
+struct GuildDirectory;
 class WorldState;
-} // namespace Client::Kernel
-
-namespace Client::Guild
-{
-struct GuildState;
-} // namespace Client::Guild
-
-namespace Client::Kernel
-{
 struct WorldEntryResources;
 } // namespace Client::Kernel
 
@@ -42,5 +34,5 @@ inline constexpr std::size_t CastleBattleActorCount = 400;
 [[nodiscard]] Core::Expected<void, std::string> ApplyTheCastleOwner(std::string_view name, Kernel::WorldState& world);
 [[nodiscard]] GAME_API Core::Expected<void, std::string>
 ApplyTheCastleOwner(std::string_view name, std::span<Kernel::ActorState, CastleBattleActorCount> actors,
-                    const Guild::GuildState& guild);
+                    const Kernel::GuildDirectory& guild);
 } // namespace Client::CastleSiege

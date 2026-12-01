@@ -123,7 +123,7 @@ Core::Expected<void, std::string> ResetAfterLogout(const Kernel::WorldEntryResou
         return Core::Unexpected(trainer.Error());
     // Un false por caja ocupada conserva al entrenador, pero NO impide la cola.
     Pets::ResetThePets(runtime);
-    PersonalShop::ResetThePersonalShops(runtime.social.personalShop);
+    PersonalShop::ResetThePersonalShops(runtime.personalShop);
     // 0x4c26ec..0x4c26fd: el recorrido de la cámara, 0x403300 y después 0x403d60 (que con +0x14c recién en 10000 no
     // borra a nadie).
     Events::Crywolf::ResetTheCameraTour(runtime.cameraTour);

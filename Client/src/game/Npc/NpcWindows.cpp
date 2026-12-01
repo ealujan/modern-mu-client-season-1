@@ -22,7 +22,6 @@
 #include "Player/OwnStatHelpers.h"
 #include "PetTrainer/PetTrainer.h"
 #include "Kernel/WorldEntryResources.h"
-#include "Social/SocialState.h"
 #include "Kernel/WorldRuntime.h"
 #include "Kernel/WorldState.h"
 #include "Ui/ChatInput.h"
@@ -516,9 +515,9 @@ Core::Expected<void, std::string> ApplyNpcWindowClosed(const Npc::NpcWindowClose
     // 0x4e4831..0x4e485d.
     Ui::PushDialog(runtime.dialogs, 0);
     Ui::ResetTheTextBuffers(runtime.chatInput, false);
-    runtime.social.dialogFieldLimit = ClosedFieldLimit;
+    runtime.chatInput.dialogFieldLimit = ClosedFieldLimit;
     runtime.chatInput.fieldCount = ClosedChatFieldCount;
-    runtime.social.moneyField = 0;
+    runtime.chatInput.moneyField = 0;
     runtime.ui.chatOpen = false;
     return {};
 }

@@ -29,8 +29,8 @@
 #include "support/SameBytes.h"
 #include "support/SceneDataFiles.h"
 #include "support/TableFiles.h"
-#include "Social/SocialState.h"
 #include "Ui/PanelRegistry.h"
+#include "Kernel/PersonalShopState.h"
 
 #include <gtest/gtest.h>
 
@@ -485,9 +485,9 @@ TEST_P(PetTooltipTest, TheNpcShopShowsThePetPriceBeforeItsName)
 TEST_P(PetTooltipTest, TheOtherShopPetPriceWarnsWhenZenIsMissing)
 {
     Runtime().panels.personalShop = 1;
-    Runtime().social.personalShop.mode = 2;
-    Runtime().social.personalShop.pricesBuilt = true;
-    Runtime().social.personalShop.otherPrices[0x4c] = 1'234'567;
+    Runtime().personalShop.mode = 2;
+    Runtime().personalShop.pricesBuilt = true;
+    Runtime().personalShop.otherPrices[0x4c] = 1'234'567;
     Runtime().ui.shopGridHovered = 1;
     ItemState horse = TheHorse();
     const auto drawn = HoverTwice(horse);

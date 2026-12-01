@@ -73,8 +73,8 @@
 #include "Ui/PanelDialog.h"
 #include "Ui/PanelRegistry.h"
 #include "Quests/QuestState.h"
-#include "Social/SocialState.h"
 #include "Ui/GameUiState.h"
+#include "Kernel/TradeState.h"
 
 #include <gtest/gtest.h>
 
@@ -4211,7 +4211,7 @@ TEST(ServerSessionTest, TheTradeRequestInClearIsAnsweredWithTwoRandomsOfTheWorld
                                  "el pedido de comercio (36) no llegó cifrado: se le avisa al GameServer (F1 03)"),
               1u);
     EXPECT_EQ(tested.eventSink.routedAfter, (std::vector<std::size_t>{0}));
-    EXPECT_EQ(world->world.Runtime().social.trade.otherName[0], std::byte{0});
+    EXPECT_EQ(world->world.Runtime().trade.otherName[0], std::byte{0});
 }
 
 // 04 § La vida y el maná: the 26 and the 27 reach the world also before the F3 03 (0x4d3510 and 0x4d3820 do not look

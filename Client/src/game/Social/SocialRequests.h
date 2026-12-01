@@ -29,6 +29,11 @@ namespace Client::Kernel
 class WorldState;
 } // namespace Client::Kernel
 
+namespace Client::Chat
+{
+struct GameChatContext;
+} // namespace Client::Chat
+
 namespace Client::Social
 {
 
@@ -136,4 +141,14 @@ RequestAParty(const SocialRequestContext& context);
 // uninitialized stack, 07 Q-C967), the error.
 [[nodiscard]] GAME_API Core::Expected<Chat::ChatCommandOutcome, std::string>
 RequestTheShopItems(const SocialRequestContext& context, std::optional<std::string_view> name);
+
+// The chat's /trade, /party, /duelstart and /purchase (Chat::GameChatContext's requests): the requests above with the
+// chat's world, rand(), Text.bmd and wire. The chat's command already looked at Text.bmd.
+[[nodiscard]] GAME_API Core::Expected<Chat::ChatCommandOutcome, std::string>
+RequestATradeFromTheChat(const Chat::GameChatContext& chat);
+[[nodiscard]] GAME_API Core::Expected<Chat::ChatCommandOutcome, std::string>
+RequestAPartyFromTheChat(const Chat::GameChatContext& chat);
+[[nodiscard]] GAME_API Core::Expected<void, std::string> RequestADuelFromTheChat(const Chat::GameChatContext& chat);
+[[nodiscard]] GAME_API Core::Expected<Chat::ChatCommandOutcome, std::string>
+RequestTheShopItemsFromTheChat(const Chat::GameChatContext& chat, std::optional<std::string_view> name);
 } // namespace Client::Social

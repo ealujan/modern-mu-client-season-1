@@ -13,12 +13,12 @@
 #include "Kernel/ActorState.h"
 #include "Movement/GameMovementState.h"
 #include "Guild/GuildState.h"
-#include "Social/SocialState.h"
 #include "Kernel/WorldRuntime.h"
 #include "Kernel/WorldState.h"
 #include "Terrain/WorldTerrain.h"
 
 #include "support/PlayerActors.h"
+#include "Kernel/DuelState.h"
 
 #include <gtest/gtest.h>
 
@@ -563,8 +563,8 @@ TEST_F(HeroAttackTest, Byte370OverridesGuildDuelAndPkFilters)
     player.word1f2 = 3;
     Name(player, "not-rival");
     Runtime().guild.warOn = 1;
-    Runtime().social.duel.active = 1;
-    Runtime().social.duel.rivalKey = 0x7777;
+    Runtime().duel.active = 1;
+    Runtime().duel.rivalKey = 0x7777;
 
     for (const std::uint8_t byte370 : {std::uint8_t{2}, std::uint8_t{8}})
     {
@@ -623,7 +623,7 @@ TEST_F(HeroAttackTest, InADuelOnlyTheRivalIsAttackable)
     player.key = 0x77;
     player.pk = 6;
     Name(player, "rival");
-    Client::Social::DuelState& duel = Runtime().social.duel;
+    Client::Kernel::DuelState& duel = Runtime().duel;
     duel.active = 1;
     duel.rivalKey = 0x77;
     for (std::size_t i = 0; i < 5; ++i)
@@ -644,7 +644,7 @@ TEST_F(HeroAttackTest, ARivalKeyFrom0x8000NeverMatches)
     player.byte88 = 1;
     player.key = 0x8001;
     Name(player, "rival");
-    Client::Social::DuelState& duel = Runtime().social.duel;
+    Client::Kernel::DuelState& duel = Runtime().duel;
     duel.active = 1;
     duel.rivalKey = 0x8001;
     for (std::size_t i = 0; i < 5; ++i)

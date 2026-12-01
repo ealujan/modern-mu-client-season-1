@@ -21,7 +21,6 @@
 #include "Kernel/OwnCharacterRecord.h"
 #include "Kernel/OwnInventory.h"
 #include "Tooltips/SkillTooltip.h"
-#include "Social/SocialState.h"
 #include "Tooltips/TooltipLines.h"
 #include "Kernel/WorldRuntime.h"
 #include "Kernel/NpcGrids.h"
@@ -31,6 +30,7 @@
 #include "Ui/PanelRegistry.h"
 #include "Crt/SprintfFormat.h"
 #include "Kernel/ItemState.h"
+#include "Kernel/TradeState.h"
 
 #include <array>
 #include <cstddef>
@@ -327,7 +327,7 @@ Kernel::ItemState* HoveredItemOf(Kernel::WorldState& world)
     case Ui::HoveredItem::Place::OwnTradeCell:
     case Ui::HoveredItem::Place::OtherTradeCell:
     {
-        Social::TradeState& trade = world.Runtime().social.trade;
+        Kernel::TradeState& trade = world.Runtime().trade;
         auto& cells = hovered.place == Ui::HoveredItem::Place::OwnTradeCell ? trade.ownGrid : trade.otherGrid;
         return hovered.index < cells.size() ? &cells[hovered.index] : nullptr;
     }

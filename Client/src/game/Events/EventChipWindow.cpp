@@ -17,7 +17,7 @@
 #include "Ui/GameUiContext.h"
 #include "Ui/GameWindowDrawing.h"
 #include "Monsters/NpcNames.h"
-#include "Social/SocialState.h"
+#include "Kernel/TradeState.h"
 #include "Items/UiItemDrawing.h"
 #include "Kernel/WorldRuntime.h"
 #include "Kernel/WorldState.h"
@@ -250,11 +250,11 @@ Result StepTheSerialNumber(const Ui::GameUiContext& context)
 
 // 0x4dd8f2..0x4dd8fe, 0x56b719..0x56b725 and 0x5e74a3..0x5e74b0: the zen mode (0x77f3b6a), the typed zen (0x77f3b6c)
 // and 0x78abacc at 0.
-void ForgetTheMoneyField(Social::SocialState& social)
+void ForgetTheMoneyField(Kernel::WorldRuntime& runtime)
 {
-    social.moneyField = 0;
-    social.typedMoney = 0;
-    social.trade.field78abacc = 0;
+    runtime.chatInput.moneyField = 0;
+    runtime.chatInput.typedMoney = 0;
+    runtime.trade.field78abacc = 0;
 }
 
 // 0x5e7255..0x5e74c6: the close button.
@@ -277,7 +277,7 @@ Result StepTheCloseButton(const Ui::GameUiContext& context, Ui::PanelRegistry& p
     Ui::ResetTheTextBuffers(runtime.chatInput, false);
     // 0x5e749c..0x5e74b6.
     runtime.ui.chatOpen = false;
-    ForgetTheMoneyField(runtime.social);
+    ForgetTheMoneyField(runtime);
     runtime.serialEntry = false;
     // 0x5e74bf: SetFocus([0x5763544]), with 0x6c7b8c at 1. 0x553570 (0x5535bd) already emptied the EDIT's text.
     runtime.chatInput.focus = Ui::ChatFocus::Game;
@@ -519,8 +519,8 @@ void OpenTheSerialEntry(Kernel::WorldRuntime& runtime)
     runtime.events.serial = {};
     Ui::ResetTheTextBuffers(runtime.chatInput, false);
     runtime.ui.chatOpen = false;
-    ForgetTheMoneyField(runtime.social);
-    runtime.social.dialogFieldLimit = SerialFieldLimit;
+    ForgetTheMoneyField(runtime);
+    runtime.chatInput.dialogFieldLimit = SerialFieldLimit;
     runtime.chatInput.fieldCount = 1;
     runtime.serialEntry = true;
 }
@@ -535,7 +535,7 @@ void CloseTheSerialEntry(Kernel::WorldRuntime& runtime)
     input.dialogEdit.text.SetText({});
     input.numberField.text.SetText({});
     runtime.ui.chatOpen = false;
-    ForgetTheMoneyField(runtime.social);
+    ForgetTheMoneyField(runtime);
     runtime.serialEntry = false;
 }
 

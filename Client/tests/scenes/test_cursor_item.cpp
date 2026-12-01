@@ -22,7 +22,7 @@
 #include "support/ItemFiles.h"
 #include "support/SameBytes.h"
 #include "support/SceneDataFiles.h"
-#include "Social/SocialState.h"
+#include "Kernel/TradeState.h"
 
 #include <gtest/gtest.h>
 
@@ -607,7 +607,7 @@ TEST_F(CursorItemTest, TheItemOfAnotherGridGoesToTheEquipment)
         EXPECT_EQ(random.State(), Advanced(before, SendRandoms).State());
         ASSERT_EQ(outside.sent.size(), 4u);
         EXPECT_EQ(outside.sent.back().sourceFlag, 1);
-        EXPECT_EQ(runtime.social.trade.okWait, 150);
+        EXPECT_EQ(runtime.trade.okWait, 150);
     }
 }
 
@@ -627,19 +627,19 @@ TEST_F(CursorItemTest, TradeAndShopItemsUseTheTradeSourceWhenDroppedOnEquipment)
                 runtime.cursorItemCount = 1;
                 runtime.ui.field78abb39 = locked;
                 runtime.mouse.pendingClick = true;
-                runtime.social.trade.ownOk = ownOk;
-                runtime.social.trade.okWait = 7;
+                runtime.trade.ownOk = ownOk;
+                runtime.trade.okWait = 7;
                 outside.sent.clear();
                 services.sendItemMove = [&](const Client::Protocol::Items::ItemMove& move)
                 {
-                    EXPECT_EQ(runtime.social.trade.okWait, ownOk == 0 ? 150 : 7);
+                    EXPECT_EQ(runtime.trade.okWait, ownOk == 0 ? 150 : 7);
                     outside.sent.push_back(move);
                     return Expected<void, std::string>{};
                 };
                 const CrtRandom before = random;
                 const auto dropped = Client::Items::DropOnTheEquipment(Moves(), HeadSlot);
                 ASSERT_TRUE(dropped.HasValue()) << dropped.Error();
-                EXPECT_EQ(runtime.social.trade.okWait, ownOk == 0 ? 150 : 7);
+                EXPECT_EQ(runtime.trade.okWait, ownOk == 0 ? 150 : 7);
                 EXPECT_EQ(random.State(), Advanced(before, locked == 0 ? SendRandoms : 0).State());
                 EXPECT_EQ(runtime.ui.field78abb39, 1);
                 if (locked != 0)

@@ -18,11 +18,14 @@
 #include "Kernel/GameContext.h"
 #include "Kernel/WorldState.h"
 #include "Chat/ChatCommands.h"
+#include "Chat/GameChat.h"
 #include "Ui/GameText.h"
 #include "Ui/MessageArea.h"
 #include "Ui/PanelRegistry.h"
 #include "Crt/SprintfFormat.h"
 #include "Tables/PlayerModels.h"
+#include "Kernel/DuelState.h"
+#include "Kernel/ShopTitles.h"
 
 #include <algorithm>
 #include <cstddef>
@@ -69,7 +72,7 @@ std::int32_t ReadCell(std::uint8_t value, std::uint8_t& depth, Crt::CrtRandom& r
 // 0x451d10 and 0x451810: the character has a personal shop sign on 0x7245c8's map.
 bool HasAPersonalShop(const Kernel::WorldState& world, std::size_t index)
 {
-    return Social::HasShopTitle(world.Runtime().social.personalShop, index);
+    return Kernel::HasShopTitle(world.Runtime().personalShop, index);
 }
 
 // 0x5af560: neither the own personal shop (0x800) nor another's (0x20000) open, without rand().
@@ -140,6 +143,12 @@ std::string_view NameUntilZero(std::span<const std::byte> name)
 {
     const auto end = std::ranges::find(name, std::byte{0});
     return {reinterpret_cast<const char*>(name.data()), static_cast<std::size_t>(end - name.begin())};
+}
+
+// The requests of the chat's commands (RunTheCommand already looked at Text.bmd).
+SocialRequestContext RequestsOf(const Chat::GameChatContext& chat)
+{
+    return SocialRequestContext{.world = chat.world, .random = chat.random, .texts = *chat.texts, .send = chat.send};
 }
 } // namespace
 
@@ -213,7 +222,7 @@ bool IsInTheParty(const Kernel::WorldState& world, std::size_t index)
 
 bool IsTheDuelRival(const Kernel::WorldState& world, std::size_t index)
 {
-    return Actors::ChatNameOf(world.Actors()[index]) == NameUntilZero(world.Runtime().social.duel.rivalName);
+    return Actors::ChatNameOf(world.Actors()[index]) == NameUntilZero(world.Runtime().duel.rivalName);
 }
 
 CellDistance CellDistanceToTheHero(Kernel::WorldState& world, Crt::CrtRandom& random, std::size_t index)
@@ -411,5 +420,26 @@ Core::Expected<Chat::ChatCommandOutcome, std::string> RequestTheShopItems(const 
         return Handled();
     }
     return Handled();
+}
+
+Core::Expected<Chat::ChatCommandOutcome, std::string> RequestATradeFromTheChat(const Chat::GameChatContext& chat)
+{
+    return RequestATrade(RequestsOf(chat));
+}
+
+Core::Expected<Chat::ChatCommandOutcome, std::string> RequestAPartyFromTheChat(const Chat::GameChatContext& chat)
+{
+    return RequestAParty(RequestsOf(chat));
+}
+
+Core::Expected<void, std::string> RequestADuelFromTheChat(const Chat::GameChatContext& chat)
+{
+    return RequestADuel(RequestsOf(chat));
+}
+
+Core::Expected<Chat::ChatCommandOutcome, std::string>
+RequestTheShopItemsFromTheChat(const Chat::GameChatContext& chat, std::optional<std::string_view> name)
+{
+    return RequestTheShopItems(RequestsOf(chat), name);
 }
 } // namespace Client::Social

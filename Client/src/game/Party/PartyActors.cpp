@@ -11,6 +11,7 @@
 #include "Ui/PanelRegistry.h"
 #include "Ui/Widget.h"
 #include "Tables/PlayerModels.h"
+#include "Kernel/PartySlot.h"
 
 #include <algorithm>
 #include <array>
@@ -59,13 +60,13 @@ std::string_view NameView(std::span<const std::byte> name)
 // loops do not run.
 std::size_t Members(const Kernel::WorldRuntime& runtime)
 {
-    return static_cast<std::size_t>(std::clamp<std::int32_t>(runtime.hud.partyCount, 0, Social::PartySlots));
+    return static_cast<std::size_t>(std::clamp<std::int32_t>(runtime.hud.partyCount, 0, Kernel::PartySlots));
 }
 } // namespace
 
-std::span<const Social::PartySlot> PartyMembers(const Kernel::WorldRuntime& runtime)
+std::span<const Kernel::PartySlot> PartyMembers(const Kernel::WorldRuntime& runtime)
 {
-    return std::span<const Social::PartySlot>(runtime.social.party.slots).first(Members(runtime));
+    return std::span<const Kernel::PartySlot>(runtime.social.party.slots).first(Members(runtime));
 }
 
 bool IsInTheParty(const Kernel::WorldState& world, const Kernel::ActorState& actor)
@@ -73,11 +74,11 @@ bool IsInTheParty(const Kernel::WorldState& world, const Kernel::ActorState& act
     return IsInTheParty(PartyMembers(world.Runtime()), actor);
 }
 
-bool IsInTheParty(std::span<const Social::PartySlot> members, const Kernel::ActorState& actor)
+bool IsInTheParty(std::span<const Kernel::PartySlot> members, const Kernel::ActorState& actor)
 {
     const std::string_view name = NameView(actor.name);
     return std::ranges::any_of(members,
-                               [name](const Social::PartySlot& slot)
+                               [name](const Kernel::PartySlot& slot)
                                {
                                    const std::string_view member = NameView(slot.name);
                                    return name.empty() ? member.empty() : member.starts_with(name);
@@ -91,7 +92,7 @@ void MatchThePartyMembers(Kernel::WorldState& world, std::size_t index)
     const std::string_view name = NameView(actor.name);
     for (std::size_t at = 0; at < Members(runtime); ++at)
     {
-        Social::PartySlot& slot = runtime.social.party.slots[at];
+        Kernel::PartySlot& slot = runtime.social.party.slots[at];
         if (slot.actorIndex != NotSearched)
             continue;
         slot.actorFlags = 0;
@@ -109,7 +110,7 @@ void MarkTheMissingMembers(Kernel::WorldState& world)
     const std::string_view hero = NameView(world.Hero().name);
     for (std::size_t at = 0; at < Members(runtime); ++at)
     {
-        Social::PartySlot& slot = runtime.social.party.slots[at];
+        Kernel::PartySlot& slot = runtime.social.party.slots[at];
         if (slot.actorIndex >= 0)
             continue;
         slot.actorFlags = 0;
@@ -148,7 +149,7 @@ bool PickFromThePartyList(const PartyListPick& context, Ui::PanelRegistry& panel
     bool picked = false;
     for (std::size_t at = 0; at < Members(runtime); ++at)
     {
-        Social::PartySlot& slot = runtime.social.party.slots[at];
+        Kernel::PartySlot& slot = runtime.social.party.slots[at];
         if (slot.actorIndex < 0)
         {
             if (slot.actorIndex == NotInView)

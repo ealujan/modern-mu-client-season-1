@@ -39,6 +39,7 @@
 #include "support/RegisteredPanel.h"
 #include "Chat/ChatRuntime.h"
 #include "Ui/GameUiState.h"
+#include "Kernel/GuildDirectory.h"
 
 #include <gtest/gtest.h>
 
@@ -488,7 +489,7 @@ TEST_F(CastleWindowsTest, SiegeListDrawFiltersGuildsButTheMouseTogglesTheUnfilte
     runtime.panels.delegated.castleSiege = 1;
     m_world->Actors()[0].word1f2 = 0xffff;
     // Q-C1281: the alliance of entry −1 matches member 74's name; the index is not rejected.
-    runtime.guild.members[Client::Guild::MemberBeforeTheTable].name = {'H', 'E', 'R', 'O'};
+    runtime.guild.members[Client::Kernel::MemberBeforeTheTable].name = {'H', 'E', 'R', 'O'};
     auto& window = runtime.castleSiege.registration;
     window.tab = 2;
     window.state = 3;
@@ -520,7 +521,7 @@ TEST_F(CastleWindowsTest, SiegeGuildColumnsEndAtTheNativeAnchorsAtBothScreenWidt
     auto& runtime = m_world->Runtime();
     runtime.panels.delegated.castleSiege = 1;
     m_world->Actors()[0].word1f2 = 0xffff;
-    runtime.guild.members[Client::Guild::MemberBeforeTheTable].name = {'G', 'U', 'I', 'L', 'D'};
+    runtime.guild.members[Client::Kernel::MemberBeforeTheTable].name = {'G', 'U', 'I', 'L', 'D'};
     auto& window = runtime.castleSiege.registration;
     window.tab = 2;
     window.state = 3;

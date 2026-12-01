@@ -68,7 +68,6 @@
 #include "Chat/ChatBubbles.h"
 #include "Pets/DarkSpirit.h"
 #include "Actors/Drawing/GameCharacters.h"
-#include "Guild/GuildState.h"
 #include "Pets/HelperTable.h"
 #include "Effects/HighModelEffects.h"
 #include "Assets/ModelTextureTable.h"
@@ -114,6 +113,7 @@
 #include "Kernel/JointRequest.h"
 #include "Chat/ChatRuntime.h"
 #include "Actors/FullSetScan.h"
+#include "Kernel/GuildDirectory.h"
 
 #include <glm/ext/matrix_float4x4.hpp>
 #include <glm/ext/vector_float2.hpp>
@@ -365,7 +365,7 @@ void GameScene::StepEntry()
             Hud::ResetTheMapBanner(runtime.hud.mapBanner, now);
             // 0x636935: the guild table (0x447ae0). F1 00 (0x4c1e54) and the character list (0x4c1f14) also empty it,
             // but before there is a world: entering the game leaves the same.
-            Guild::ResetTheGuildTable(runtime.guild);
+            Kernel::ResetTheGuildTable(runtime.guildDirectory);
         }
     }
     if (m_sent || m_session == nullptr)

@@ -9,7 +9,6 @@
 #include "ChaosMix/JewelBundleList.h"
 #include "ChaosMix/ChaosMixState.h"
 #include "Kernel/OwnInventory.h"
-#include "Social/SocialState.h"
 #include "Kernel/WorldRuntime.h"
 #include "Kernel/WorldState.h"
 #include "Ui/Dialogs.h"
@@ -19,6 +18,7 @@
 #include "Kernel/ItemState.h"
 #include "Sound/SoundIds.h"
 #include "Audio/SoundId.h"
+#include "Kernel/TradeState.h"
 
 #include <array>
 #include <cstddef>
@@ -548,7 +548,7 @@ Core::Expected<void, std::string> StepTheJewelResult(const Ui::GameUiContext& co
 Core::Expected<void, std::string> AnswerTheJewelMix(const Ui::GameUiContext& context, bool yes)
 {
     Kernel::WorldRuntime& runtime = context.world.Runtime();
-    runtime.social.trade.warningByte = yes ? YesAnswer : NoAnswer;
+    runtime.trade.warningByte = yes ? YesAnswer : NoAnswer;
     LeaveTheMouseTime(runtime);
     runtime.RequestSound(DialogSound); // (CL10)
     if (!yes)

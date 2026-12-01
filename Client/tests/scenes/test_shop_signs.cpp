@@ -12,12 +12,13 @@
 #include "Kernel/ActorState.h"
 #include "Ui/PanelRegistry.h"
 #include "Kernel/GameProjection.h"
-#include "Social/SocialState.h"
 #include "Kernel/WorldRuntime.h"
 #include "Kernel/WorldState.h"
 #include "Ui/Widget.h"
 #include "support/RecordingTextDrawer.h"
 #include "support/SceneDataFiles.h"
+#include "Kernel/PersonalShopState.h"
+#include "Kernel/ShopTitles.h"
 
 #include <glm/ext/vector_float3.hpp>
 
@@ -46,15 +47,15 @@ namespace
 using Client::Core::PixelSize;
 using Client::Crt::CrtRandom;
 using Client::Kernel::GameProjection;
+using Client::Kernel::ShopSignColors;
+using Client::Kernel::ShopTitle;
+using Client::Kernel::ShopTitleLines;
 using Client::Kernel::WorldState;
 using Client::PersonalShop::ShopSignBox;
-using Client::PersonalShop::ShopSignColors;
-using Client::PersonalShop::ShopTitleLines;
 using Client::Render::SpriteBatch;
 using Client::Render::Text::BoxShape;
 using Client::Render::Text::FontKind;
 using Client::Render::Text::TextColors;
-using Client::Social::ShopTitle;
 using Client::Tests::RecordedText;
 using Client::Tests::RecordingTextDrawer;
 
@@ -143,9 +144,9 @@ protected:
         return m_world->Runtime();
     }
 
-    Client::Social::PersonalShopState& Shops()
+    Client::Kernel::PersonalShopState& Shops()
     {
-        return Runtime().social.personalShop;
+        return Runtime().personalShop;
     }
 
     void UseTheScreen(PixelSize screen)
@@ -207,7 +208,7 @@ protected:
 // does not split a two-byte letter, and the second with the rest.
 TEST_P(ShopSignsTest, TheTitleSplitsFromTheMiddle)
 {
-    using Client::PersonalShop::SplitTheShopTitle;
+    using Client::Kernel::SplitTheShopTitle;
     EXPECT_EQ(SplitTheShopTitle("Arcos"), (ShopTitleLines{.first = "Arcos", .second = ""}));
     EXPECT_EQ(SplitTheShopTitle("abcdefghijklmnopqrst"),
               (ShopTitleLines{.first = "abcdefghijklmnopqrst", .second = ""}));
@@ -223,7 +224,7 @@ TEST_P(ShopSignsTest, TheTitleSplitsFromTheMiddle)
 // letter) and "..". Without a sign, empty.
 TEST_P(ShopSignsTest, TheShortTitleKeepsTwelveBytesAndTwoDots)
 {
-    using Client::PersonalShop::ShortShopTitle;
+    using Client::Kernel::ShortShopTitle;
     EXPECT_EQ(ShortShopTitle("Arcos y flecha"), "Arcos y flecha");
     EXPECT_EQ(ShortShopTitle("Arcos y flechas"), "Arcos y flec..");
     const std::string wide = std::string(11, 'a') + "\xb0\xa1" + std::string(5, 'b');
@@ -463,7 +464,7 @@ TEST_P(ShopSignsTest, TheChosenSignBlinksWithTheShopCommand)
 // 0x452a10: with PK 4, 5 or 6, text 1104 and the name in the same color and the background of the three cases.
 TEST_P(ShopSignsTest, ThePkColorsTheSign)
 {
-    using Client::PersonalShop::ShopSignColorsOf;
+    using Client::Kernel::ShopSignColorsOf;
     EXPECT_EQ(ShopSignColorsOf(3, false), Plain);
     EXPECT_EQ(ShopSignColorsOf(0, true), Hovered);
     EXPECT_EQ(ShopSignColorsOf(4, false), (ShopSignColors{.name = PackedColor{0xff00b4e6u},
@@ -491,10 +492,10 @@ TEST_P(ShopSignsTest, ThePkColorsTheSign)
 // colors with +0x370 at 2 or 8 as PK 6.
 TEST_P(ShopSignsTest, TheBubbleColorsFollowTheSign)
 {
-    using Client::PersonalShop::ShopBubbleColorsOf;
+    using Client::Kernel::ShopBubbleColorsOf;
     Sign(Seller, "Brezal", "Arcos").hovered = 1;
-    EXPECT_TRUE(Client::PersonalShop::ShopSignHovered(Shops(), Seller));
-    EXPECT_FALSE(Client::PersonalShop::ShopSignHovered(Shops(), Buyer));
+    EXPECT_TRUE(Client::Kernel::ShopSignHovered(Shops(), Seller));
+    EXPECT_FALSE(Client::Kernel::ShopSignHovered(Shops(), Buyer));
 
     Client::Kernel::ActorState& owner = m_world->Actors()[Seller];
     EXPECT_EQ(ShopBubbleColorsOf(owner, false), Plain);

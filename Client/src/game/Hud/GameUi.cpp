@@ -55,7 +55,6 @@
 #include "Warehouse/WarehouseKeypad.h"
 #include "PersonalShop/PersonalShopWindow.h"
 #include "Quests/QuestWindow.h"
-#include "Social/SocialState.h"
 #include "Guild/GuildWindow.h"
 #include "Guild/SecondGuildWindow.h"
 #include "Kernel/WorldRuntime.h"
@@ -81,6 +80,8 @@
 #include "Sound/SoundIds.h"
 #include "Chat/ChatRuntime.h"
 #include "Kernel/CameraTour.h"
+#include "Kernel/TradeState.h"
+#include "Kernel/PersonalShopState.h"
 
 #include <algorithm>
 #include <array>
@@ -236,7 +237,7 @@ void StepTheUnownedClick(Kernel::WorldRuntime& runtime)
         return;
     runtime.oldWindows.focus = 0;
     if (ui.chatOpen || runtime.chatInput.otherInput || runtime.chatInput.dialogFieldOn ||
-        runtime.social.moneyField != 0)
+        runtime.chatInput.moneyField != 0)
         return;
     ui.focusedList = 0;
     Ui::HideTheWindowList(runtime.oldWindows.windowList);
@@ -688,7 +689,7 @@ Core::Expected<void, std::string> AfterThePickUp(const Ui::GameUiContext& contex
                                                  const HoverGrid& grid)
 {
     Kernel::WorldRuntime& runtime = context.world.Runtime();
-    Social::TradeState& trade = runtime.social.trade;
+    Kernel::TradeState& trade = runtime.trade;
     if (panels.IsOpen(Ui::TradePanel) && trade.ownOk != 0 && grid.place == Ui::HoveredItem::Place::OwnTradeCell)
     {
         trade.ownOk = 0;
@@ -736,10 +737,10 @@ Core::Expected<void, std::string> ClickWithTheShopOpen(const Ui::GameUiContext& 
     constexpr auto Columns = static_cast<std::int32_t>(Kernel::InventoryColumns);
     const std::int32_t cell = hovered.gridRow * Columns + hovered.gridColumn;
     runtime.slot78a6758 = NoCursorSlot;
-    const std::int32_t mode = runtime.social.personalShop.mode;
+    const std::int32_t mode = runtime.personalShop.mode;
     const bool shopGrid = from == Kernel::CursorGrid::PersonalShop;
     const bool inventoryGrid = from == Kernel::CursorGrid::Inventory;
-    if (mode == Social::OtherShopView && shopGrid)
+    if (mode == Kernel::OtherShopView && shopGrid)
     {
         runtime.slot78a6758 = cell + FirstPersonalShopSlot;
         if (static_cast<std::size_t>(cell) >= grid.cells.size())
@@ -749,13 +750,13 @@ Core::Expected<void, std::string> ClickWithTheShopOpen(const Ui::GameUiContext& 
                                              BuyDialogText, BuyDialog);
             !opened.HasValue())
             return opened;
-        runtime.social.trade.warningKind = BuyWarningKind;
-        runtime.social.trade.warningByte = NoWarningAnswer;
+        runtime.trade.warningKind = BuyWarningKind;
+        runtime.trade.warningByte = NoWarningAnswer;
         runtime.ui.hoveredItem = {};
         return {};
     }
-    const bool picks = (mode == Social::OwnShopView && (shopGrid || inventoryGrid)) ||
-                       (mode == Social::OtherShopView && inventoryGrid);
+    const bool picks = (mode == Kernel::OwnShopView && (shopGrid || inventoryGrid)) ||
+                       (mode == Kernel::OtherShopView && inventoryGrid);
     if (picks)
     {
         const std::int32_t slot = cell + (shopGrid ? FirstPersonalShopSlot : FirstGridSlot);
@@ -782,7 +783,7 @@ Core::Expected<void, std::string> RightClickWithTheShopOpen(const Ui::GameUiCont
         return Core::Unexpected(std::format("0x5c526d: la casilla {} está fuera de la grilla", cell));
     runtime.dialogItem = grid.cells[static_cast<std::size_t>(cell)];
     runtime.slot78a6758 = cell + FirstPersonalShopSlot;
-    if (runtime.social.personalShop.mode == Social::OwnShopView && from == Kernel::CursorGrid::PersonalShop)
+    if (runtime.personalShop.mode == Kernel::OwnShopView && from == Kernel::CursorGrid::PersonalShop)
         PersonalShop::OpenTheShopDialog(runtime, PersonalShop::ShopPriceMode);
     return {};
 }
@@ -810,7 +811,7 @@ Core::Expected<GridHover, std::string> HoverTheGridItem(const Ui::GameUiContext&
     const std::int32_t column = hovered.gridColumn;
     const std::int32_t row = hovered.gridRow;
     constexpr auto Columns = static_cast<std::int32_t>(Kernel::InventoryColumns);
-    static_assert(Columns == Social::TradeGridColumns && Columns == Kernel::NpcGridColumns);
+    static_assert(Columns == Kernel::TradeGridColumns && Columns == Kernel::NpcGridColumns);
     for (std::int32_t y = row; y < row + footprint.Value().height; ++y)
     {
         for (std::int32_t x = column; x < column + footprint.Value().width; ++x)
@@ -822,7 +823,7 @@ Core::Expected<GridHover, std::string> HoverTheGridItem(const Ui::GameUiContext&
                                                     marked));
             Kernel::ItemState& marking = cells[static_cast<std::size_t>(marked)];
             // 0x5c4243..0x5c4256: in the other's grid, the copy's 99 (0x5bc470) stays.
-            if (otherTrade && marking.warning == Social::ChangedFromTheCopy)
+            if (otherTrade && marking.warning == Kernel::ChangedFromTheCopy)
                 continue;
             marking.warning = HoveredMark;
         }
@@ -908,7 +909,7 @@ Core::Expected<GridHover, std::string> HoverTheGridItem(const Ui::GameUiContext&
     // 0x40 open, no rand()) with 1 and the cell.
     if (grid.place == Ui::HoveredItem::Place::ShopCell)
     {
-        if (runtime.social.personalShop.mode == Social::OtherShopView)
+        if (runtime.personalShop.mode == Kernel::OtherShopView)
         {
             ui.field78abb28 = OtherShopTooltip;
             ui.field78abb2c = cell + FirstPersonalShopSlot;
@@ -1219,20 +1220,20 @@ Core::Expected<void, std::string> StepThePetButton(const Ui::GameUiContext& cont
 Core::Expected<void, std::string> StepTheTradeGrids(const Ui::GameUiContext& context, Ui::PanelRegistry& panels)
 {
     Kernel::WorldRuntime& runtime = context.world.Runtime();
-    Social::TradeState& trade = runtime.social.trade;
+    Kernel::TradeState& trade = runtime.trade;
     const auto scan = [&](const HoverGrid& grid, std::int32_t top) -> Core::Expected<void, std::string>
     {
         if (runtime.ui.field5767954 > 0 || runtime.ui.field78abb39 != 0 || runtime.cursorItemCount > 0)
             return {};
         runtime.ui.shopGridHovered = 0;
         const std::int32_t left = runtime.hud.tradeX + 15;
-        for (std::int32_t row = 0; row < Social::TradeGridRows; ++row)
+        for (std::int32_t row = 0; row < Kernel::TradeGridRows; ++row)
         {
-            for (std::int32_t column = 0; column < Social::TradeGridColumns; ++column)
+            for (std::int32_t column = 0; column < Kernel::TradeGridColumns; ++column)
             {
                 const std::int32_t cellLeft = left + column * Ui::ItemCellPixels;
                 const std::int32_t cellTop = top + row * Ui::ItemCellPixels;
-                const auto index = static_cast<std::size_t>(row * Social::TradeGridColumns + column);
+                const auto index = static_cast<std::size_t>(row * Kernel::TradeGridColumns + column);
                 if (context.mouseX < cellLeft || context.mouseX >= cellLeft + Ui::ItemCellPixels ||
                     context.mouseY < cellTop || context.mouseY >= cellTop + Ui::ItemCellPixels ||
                     grid.cells[index].id == Kernel::EmptyOwnItemId)
@@ -1263,7 +1264,7 @@ Core::Expected<void, std::string> StepTheShopGrid(const Ui::GameUiContext& conte
     if (runtime.ui.field5767954 > 0 || runtime.ui.field78abb39 != 0 || runtime.cursorItemCount > 0)
         return {};
     runtime.ui.shopGridHovered = 0;
-    const Social::PersonalShopState& shops = runtime.social.personalShop;
+    const Kernel::PersonalShopState& shops = runtime.personalShop;
     const std::int32_t left = shops.windowX + ShopGridLeft;
     const std::int32_t top = shops.windowY + ShopGridTop;
     const std::span<Kernel::ItemState> cells(context.world.Inventory().secondCells);
@@ -1402,7 +1403,7 @@ Core::Expected<void, std::string> StepTheInventoryWindow(const Ui::GameUiContext
     if (panels.IsOpen(Ui::EventNpcPanel) || panels.IsOpen(Ui::SecondEventNpcPanel))
         overTheNpcWindow();
     // 0x5e4ed7..0x5e4f31: the mouse over the personal shops window (0xbe × 0x1b1 from 0x78aba58 and 0x78aba5c).
-    const Social::PersonalShopState& shops = runtime.social.personalShop;
+    const Kernel::PersonalShopState& shops = runtime.personalShop;
     if ((panels.IsOpen(Ui::PersonalShopPanel) || panels.IsOpen(Ui::OtherShopPanel)) &&
         InRect(context, shops.windowX, shops.windowY, shops.windowX + 0xbe, shops.windowY + 0x1b1))
         runtime.ui.mouseOnUi = 1;
@@ -1422,12 +1423,12 @@ Core::Expected<void, std::string> StepTheInventoryWindow(const Ui::GameUiContext
             cell.warning = cell.id == Kernel::EmptyOwnItemId ? std::uint8_t{0} : std::uint8_t{1};
     };
     warn(world.Inventory().cells);
-    Social::TradeState& trade = runtime.social.trade;
+    Kernel::TradeState& trade = runtime.trade;
     for (Kernel::ItemState& cell : trade.otherGrid)
     {
         if (cell.id == Kernel::EmptyOwnItemId)
             cell.warning = 0;
-        else if (cell.warning != Social::ChangedFromTheCopy)
+        else if (cell.warning != Kernel::ChangedFromTheCopy)
             cell.warning = 1;
     }
     warn(trade.ownGrid);
@@ -1564,7 +1565,7 @@ Core::Expected<void, std::string> StepTheCursorItem(const Ui::GameUiContext& con
     {
         // 0x5debf0..0x5dec1e: 0x5ca250(x + 15, y + 0x6e, 0x78ab0b8, 8, 4, 4), with bl at what it returns (CL9 milestone
         // 7).
-        const Social::PersonalShopState& shops = runtime.social.personalShop;
+        const Kernel::PersonalShopState& shops = runtime.personalShop;
         const auto inShop =
             Items::DropOnTheShopGrid(moves,
                                      Items::GridDrop{.mouseX = context.mouseX,

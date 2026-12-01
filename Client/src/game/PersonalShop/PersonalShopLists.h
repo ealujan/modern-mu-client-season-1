@@ -4,8 +4,8 @@
 #include "GameApi.h"
 #include "Protocol/PersonalShop/PersonalShop.h"
 #include "Social/SocialEvents.h"
-#include "Social/SocialState.h"
 #include "Ui/PanelRegistry.h"
+#include "Kernel/PersonalShopState.h"
 
 #include <cstdint>
 #include <string>
@@ -68,7 +68,7 @@ private:
 // neither the draw count nor whether they are drawn) and the two price maps (0x4c0340 and the delete of 0x7245e4 and
 // 0x7245e0, which stay at 0: the next Open builds them again). No rand(). The owner's copy (0x78a6320), the saved grid
 // (0x78a6768) and the windows' corner stay as they were.
-void ResetThePersonalShops(Social::PersonalShopState& shops);
+void ResetThePersonalShops(Kernel::PersonalShopState& shops);
 
 // 0x4db120 (3F 01): with a result other than 1 and 0x6c931c at 1, 0x5be150 with an item on the cursor, the slot leaves
 // the own shop's map (0x7245e4) and the C1 04 F3 10 in C3. Otherwise, nothing (the log 0x6c84a0 always).

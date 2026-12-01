@@ -35,11 +35,10 @@
 #include "Actors/Drawing/GameHanging.h"
 #include "Actors/Drawing/CharacterDrawHooks.h"
 #include "Kernel/GameTailDrawingPrimitives.h"
-#include "Guild/GuildMarks.h"
-#include "Guild/GuildState.h"
+#include "Kernel/IGuildMarks.h"
+#include "Kernel/GuildDirectory.h"
 #include "Kernel/OwnCharacterRecord.h"
 #include "Party/PartyActors.h"
-#include "Social/SocialState.h"
 #include "Kernel/WorldRuntime.h"
 #include "Kernel/GameContext.h"
 #include "Kernel/WorldState.h"
@@ -49,6 +48,7 @@
 #include "Pathfinding/TerrainWalls.h"
 #include "Terrain/WorldTerrain.h"
 #include "Kernel/GuildBattle.h"
+#include "Kernel/DuelState.h"
 
 #include <glm/ext/vector_float2.hpp>
 #include <glm/ext/vector_float3.hpp>
@@ -236,21 +236,21 @@ constexpr glm::vec3 BlueCloth{0.0f, 0.2f, 1.0f};
 Core::Expected<void, std::string> DressForTheWar(const Kernel::WorldState& world, const Kernel::ActorState& actor,
                                                  ClothLook& look)
 {
-    const Guild::GuildState& guild = world.Runtime().guild;
+    const Kernel::GuildDirectory& guild = world.Runtime().guildDirectory;
     const auto index = static_cast<std::int16_t>(actor.word1f2);
-    if (index == Guild::NoGuildIndex || guild.warType == 0)
+    if (index == Kernel::NoGuildIndex || guild.warType == 0)
         return {};
-    const auto own = Guild::GuildNameAt(guild, index);
+    const auto own = Kernel::GuildNameAt(guild, index);
     if (!own)
         return Core::Unexpected(std::format("0x50c9b8: el gremio {} cae fuera de la tabla (0x787aa48)", index));
     const auto heroIndex = static_cast<std::int16_t>(world.Hero().word1f2);
-    const auto heros = Guild::GuildNameAt(guild, heroIndex);
+    const auto heros = Kernel::GuildNameAt(guild, heroIndex);
     if (!heros)
         return Core::Unexpected(std::format("0x50c9cf: el gremio {} del héroe cae fuera de la tabla", heroIndex));
     const bool firstTeam = guild.warTeam == 0;
     if (*heros == *own)
         look = {.wears = true, .color = firstTeam ? RedCloth : BlueCloth};
-    if (Guild::GuildTextOf(guild.rival) == *own)
+    if (Kernel::GuildTextOf(guild.rival) == *own)
         look = {.wears = true, .color = firstTeam ? BlueCloth : RedCloth};
     return {};
 }
@@ -263,12 +263,12 @@ Core::Expected<void, std::string> DressForSoccer(const Kernel::WorldState& world
     if (!soccer.active)
         return {};
     const auto index = static_cast<std::int16_t>(actor.word1f2);
-    const auto name = Guild::GuildNameAt(world.Runtime().guild, index);
+    const auto name = Kernel::GuildNameAt(world.Runtime().guildDirectory, index);
     if (!name)
         return Core::Unexpected(std::format("0x50cac6: el gremio {} cae fuera de la tabla", index));
-    if (*name == Guild::GuildTextOf(soccer.firstName))
+    if (*name == Kernel::GuildTextOf(soccer.firstName))
         look = {.wears = true, .color = RedCloth};
-    if (*name == Guild::GuildTextOf(soccer.secondName))
+    if (*name == Kernel::GuildTextOf(soccer.secondName))
         look = {.wears = true, .color = BlueCloth};
     return {};
 }
@@ -290,7 +290,7 @@ Core::Expected<ClothLook, std::string> LookOfTheCloth(const Kernel::WorldState& 
         return Core::Unexpected(std::move(war).Error());
     if (auto soccer = DressForSoccer(world, actor, look); !soccer.HasValue())
         return Core::Unexpected(std::move(soccer).Error());
-    const Social::DuelState& duel = world.Runtime().social.duel;
+    const Kernel::DuelState& duel = world.Runtime().duel;
     if (duel.active == 0)
         return look;
     const std::string name = ChatNameOf(actor);
@@ -421,16 +421,16 @@ Core::Expected<void, std::string> DrawTheMarkQuad(Render::ModelBatch& batch, con
 // the 0x4000 flag of +0x78: the mark of 0x5f16a0(+0x1f2, 1) in the quad of 0x5091e0.
 Core::Expected<void, std::string> DrawTheGuildMark(Render::ModelBatch& batch, const Models::IModelLibrary& models,
                                                    const Kernel::ActorState& actor, const DrawnCharacter& character,
-                                                   const GameCharacterPass& pass, const Guild::GuildState& guild)
+                                                   const GameCharacterPass& pass, const Kernel::GuildDirectory& guild)
 {
     const auto index = static_cast<std::int16_t>(actor.word1f2);
     if (IsChaosCastle(character.map) || index < 0 || actor.type != Tables::PlayerSkeletonModel || actor.alpha == 0.0f)
         return {};
-    if (index != Guild::CreatingGuildIndex)
+    if (index != Kernel::CreatingGuildIndex)
     {
-        if (static_cast<std::size_t>(index) >= Guild::GuildTableSize)
+        if (static_cast<std::size_t>(index) >= Kernel::GuildTableSize)
             return Core::Unexpected(std::format("0x50d543: el gremio {} cae fuera de la tabla", index));
-        const auto found = Guild::FindGuild(guild, guild.table[static_cast<std::size_t>(index)].key);
+        const auto found = Kernel::FindGuild(guild, guild.table[static_cast<std::size_t>(index)].key);
         if (!found)
             return Core::Unexpected<std::string>("0x447b00: la búsqueda pasa de las 2.000 entradas de la tabla");
         if (*found == -1)
@@ -460,7 +460,8 @@ Core::Expected<glm::vec3, std::string> LightTheBody(Kernel::WorldState& world, K
 
 Core::Expected<void, std::string> DrawTheBody(Render::ModelBatch& batch, const Models::IModelLibrary& models,
                                               const Kernel::ActorState& actor, const DrawnCharacter& character,
-                                              const GameCharacterPass& pass, bool hero, const Guild::GuildState& guild)
+                                              const GameCharacterPass& pass, bool hero,
+                                              const Kernel::GuildDirectory& guild)
 {
     if (WearsTheSkeletonBody(actor))
     {
@@ -544,7 +545,7 @@ Core::Expected<void, std::string> DrawTheTail(Render::ModelBatch& batch, const M
                                       .siegeActive = world.Runtime().castleFlags.siegeActive,
                                       .logicSteps = pass.clothWorld->logicSteps,
                                       .originalFrame = originalFrame,
-                                      .guild = &world.Runtime().guild,
+                                      .guild = &world.Runtime().guildDirectory,
                                       .modelOrigin = modelOrigin};
     if (auto hung = DrawGameHanging(drawn, hangingPass); !hung.HasValue())
         return hung;
@@ -689,8 +690,8 @@ Core::Expected<void, std::string> DrawOne(Render::ModelBatch& batch, const Model
     if (!terrainLight.HasValue())
         return Core::Unexpected(terrainLight.Error());
     character.light = actor.drawnLight;
-    if (auto supported =
-            DrawTheBody(batch, models, actor, character, pass, slot == world.Runtime().hero, world.Runtime().guild);
+    if (auto supported = DrawTheBody(batch, models, actor, character, pass, slot == world.Runtime().hero,
+                                     world.Runtime().guildDirectory);
         !supported.HasValue())
         return supported;
     // 0x50db94: the light of what hangs (+0x3b4), the terrain's, the PKs' red or Blood Castle's.

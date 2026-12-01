@@ -26,7 +26,6 @@
 #include "FrontEnd/SelectionState.h"
 #include "Social/SocialEvents.h"
 #include "Social/SocialRequests.h"
-#include "Social/SocialState.h"
 #include "Session/ModuleStates.h"
 #include "Kernel/WorldEntryResources.h"
 #include "Kernel/WorldRuntime.h"
@@ -48,6 +47,8 @@
 #include "support/SceneDataFiles.h"
 #include "support/ViewportHandlers.h"
 #include "support/ViewportPackets.h"
+#include "Kernel/TradeState.h"
+#include "Kernel/PersonalShopState.h"
 
 #include <gtest/gtest.h>
 
@@ -167,7 +168,7 @@ struct Game
         world.Runtime().drawingEnabled = true;
         world.OwnCharacter().ClearEquipmentForEntry();
         world.Inventory().ClearForInventoryReply();
-        Client::Social::ClearTheTradeForSelection(world.Runtime().social.trade);
+        Client::Social::ClearTheTradeForSelection(world.Runtime().trade);
     }
     Client::Kernel::WorldEntryResources Resources()
     {
@@ -326,7 +327,7 @@ protected:
 TEST_P(TradeGridsTest, PutAnItemInTheTradeAndTakeItOut)
 {
     Client::Kernel::WorldRuntime& runtime = game->world.Runtime();
-    Client::Social::TradeState& trade = runtime.social.trade;
+    Client::Kernel::TradeState& trade = runtime.trade;
     auto& inventory = game->world.Inventory().cells;
 
     // Picking up the staff from the inventory.
@@ -431,7 +432,7 @@ TEST_P(TradeGridsTest, PutAnItemInTheTradeAndTakeItOut)
     ASSERT_EQ(sent.size(), 1U);
     EXPECT_EQ(sent[0].bytes, (std::vector<std::uint8_t>{0xc1, 0x0e, 0x24, 0x01, 0x02, 0x05, 2 << 3, 30, 0x00, 0x00,
                                                         0x50, 0x00, 0x00, 12 + 8 + 3}));
-    EXPECT_EQ(trade.okWait, Client::Social::TradeOkWait);
+    EXPECT_EQ(trade.okWait, Client::Kernel::TradeOkWait);
     EXPECT_EQ(runtime.itemMoveTarget, 12 + 8 + 3);
 
     // The answer, in the inventory.
@@ -449,15 +450,15 @@ TEST_P(TradeGridsTest, PutAnItemInTheTradeAndTakeItOut)
 TEST_P(TradeGridsTest, TheOtherGridIsOnlyLookedAt)
 {
     Client::Kernel::WorldRuntime& runtime = game->world.Runtime();
-    Client::Social::TradeState& trade = runtime.social.trade;
+    Client::Kernel::TradeState& trade = runtime.trade;
     ASSERT_TRUE(Client::Social::ApplyTradeItemAdded({9, ItemBytes(SwordType, 0)}, game->Resources()).HasValue());
-    trade.otherGrid[17].warning = Client::Social::ChangedFromTheCopy;
+    trade.otherGrid[17].warning = Client::Kernel::ChangedFromTheCopy;
     const CrtRandom expected = Advanced(Random(), QuietStepRandoms);
     const auto stepped = Step(TradeGridLeft + Cell + 5, 0x46 + 2 * Cell + 5, true);
     ASSERT_TRUE(stepped.HasValue()) << stepped.Error();
     EXPECT_EQ(Random().State(), expected.State());
     EXPECT_EQ(trade.otherGrid[9].warning, 2);
-    EXPECT_EQ(trade.otherGrid[17].warning, Client::Social::ChangedFromTheCopy);
+    EXPECT_EQ(trade.otherGrid[17].warning, Client::Kernel::ChangedFromTheCopy);
     EXPECT_EQ(trade.otherGrid[25].warning, 2);
     EXPECT_EQ(runtime.ui.hoveredItem.place, Client::Ui::HoveredItem::Place::OtherTradeCell);
     EXPECT_EQ(runtime.ui.hoveredItem.index, 17U);
@@ -475,7 +476,7 @@ TEST_P(TradeGridsTest, TheOtherGridIsOnlyLookedAt)
 TEST_P(TradeGridsTest, TheRightClickOnTheOwnGridIsTheInventoryBranch)
 {
     Client::Kernel::WorldRuntime& runtime = game->world.Runtime();
-    Client::Social::TradeState& trade = runtime.social.trade;
+    Client::Kernel::TradeState& trade = runtime.trade;
     std::vector<std::pair<std::size_t, std::int32_t>> notices;
     services.systemMessage = [&notices](std::size_t index, std::int32_t type)
     {
@@ -541,9 +542,9 @@ TEST_P(TradeGridsTest, WhatIsNotTradedStaysInTheCursor)
     const auto low = Step(TradeGridLeft + 5, TradeGridTop + 3 * Cell + 5, false);
     ASSERT_TRUE(low.HasValue()) << low.Error();
     EXPECT_TRUE(sent.empty());
-    EXPECT_EQ(runtime.social.trade.ownGrid[2 * 8].warning, 3);
-    EXPECT_EQ(runtime.social.trade.ownGrid[3 * 8].warning, 3);
-    EXPECT_EQ(runtime.social.trade.ownGrid[1 * 8].warning, 0);
+    EXPECT_EQ(runtime.trade.ownGrid[2 * 8].warning, 3);
+    EXPECT_EQ(runtime.trade.ownGrid[3 * 8].warning, 3);
+    EXPECT_EQ(runtime.trade.ownGrid[1 * 8].warning, 0);
 }
 
 INSTANTIATE_TEST_SUITE_P(Maps, TradeGridsTest, ::testing::Values(std::uint8_t{0}, std::uint8_t{2}));
@@ -565,9 +566,9 @@ protected:
 TEST_P(ItemMoveReplyTest, ThePriceFollowsTheItem)
 {
     Client::Kernel::WorldRuntime& runtime = game->world.Runtime();
-    Client::Social::PersonalShopState& shops = runtime.social.personalShop;
+    Client::Kernel::PersonalShopState& shops = runtime.personalShop;
     shops.pricesBuilt = true;
-    shops.mode = Client::Social::OwnShopView;
+    shops.mode = Client::Kernel::OwnShopView;
     shops.ownPrices = {{0x4c, 500}, {0x50, 700}};
     runtime.slot78a6758 = 0x4c;
     ASSERT_TRUE(Client::Items::ApplyItemMoveResult({0, 0x4d, ItemBytes(0x1c00, 0)}, game->Resources(),
@@ -580,7 +581,7 @@ TEST_P(ItemMoveReplyTest, ThePriceFollowsTheItem)
                     .HasValue());
     EXPECT_EQ(shops.ownPrices, (std::map<std::int32_t, std::int32_t>{{0x50, 700}}));
     // Looking at another shop, that one's; without the view, none.
-    shops.mode = Client::Social::OtherShopView;
+    shops.mode = Client::Kernel::OtherShopView;
     shops.otherPrices = {{0x50, 900}};
     runtime.slot78a6758 = 0x50;
     ASSERT_TRUE(Client::Items::ApplyItemMoveResult({0, 0x51, ItemBytes(0x1c00, 0)}, game->Resources(),
@@ -588,7 +589,7 @@ TEST_P(ItemMoveReplyTest, ThePriceFollowsTheItem)
                     .HasValue());
     EXPECT_EQ(shops.otherPrices, (std::map<std::int32_t, std::int32_t>{{0x51, 900}}));
     EXPECT_EQ(shops.ownPrices, (std::map<std::int32_t, std::int32_t>{{0x50, 700}}));
-    shops.mode = Client::Social::NoShopView;
+    shops.mode = Client::Kernel::NoShopView;
     runtime.slot78a6758 = 0x51;
     ASSERT_TRUE(Client::Items::ApplyItemMoveResult({0, 0x52, ItemBytes(0x1c00, 0)}, game->Resources(),
                                                    &Client::Social::ApplyTradeResult)
@@ -605,11 +606,11 @@ TEST_P(ItemMoveReplyTest, TheDeferredTradeResultIsReplayed)
     ASSERT_TRUE(panels.Open(Client::Ui::TradePanel).HasValue());
     runtime.ui.field78abb39 = 1;
     ASSERT_TRUE(Client::Social::ApplyTradeResult({1, {0xc1, 0x04, 0x3d, 0x01}}, game->Resources()).HasValue());
-    EXPECT_EQ(runtime.social.trade.resultDeferred, 1);
+    EXPECT_EQ(runtime.trade.resultDeferred, 1);
     EXPECT_EQ(runtime.panels.trade, 1);
     ASSERT_TRUE(Client::Items::ApplyItemMoveResult({0xff, 0, {}}, game->Resources(), &Client::Social::ApplyTradeResult)
                     .HasValue());
-    EXPECT_EQ(runtime.social.trade.resultDeferred, 0);
+    EXPECT_EQ(runtime.trade.resultDeferred, 0);
     EXPECT_EQ(runtime.panels.trade, 0);
     EXPECT_EQ(runtime.ui.field78abb39, 0);
 }

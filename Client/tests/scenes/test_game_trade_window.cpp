@@ -32,7 +32,6 @@
 #include "FrontEnd/SelectionState.h"
 #include "Social/SocialEvents.h"
 #include "Social/SocialRequests.h"
-#include "Social/SocialState.h"
 #include "Session/ModuleStates.h"
 #include "Kernel/WorldEntryResources.h"
 #include "Kernel/WorldRuntime.h"
@@ -53,6 +52,8 @@
 #include "support/SceneDataFiles.h"
 #include "support/ViewportHandlers.h"
 #include "support/ViewportPackets.h"
+#include "Kernel/TradeState.h"
+#include "Kernel/GuildDirectory.h"
 
 #include <gtest/gtest.h>
 
@@ -209,7 +210,7 @@ struct Game
         Name(hero.name, "Tejon");
         world.Runtime().hero = 0;
         world.Runtime().drawingEnabled = true;
-        Client::Social::ClearTheTradeForSelection(world.Runtime().social.trade);
+        Client::Social::ClearTheTradeForSelection(world.Runtime().trade);
     }
     Client::Kernel::WorldEntryResources Resources()
     {
@@ -316,7 +317,7 @@ protected:
         const auto added = Client::Social::ApplyTradeItemAdded({9, ItemBytes(StaffType)}, game->Resources());
         ASSERT_TRUE(added.HasValue()) << added.Error();
         Client::Social::ApplyTradeOtherMoney({2500}, game->world);
-        runtime.social.trade.sentMoney = 1000;
+        runtime.trade.sentMoney = 1000;
         Client::Social::ApplyTradeMoneyResult({1}, game->world);
         random = CrtRandom(Seed);
     }
@@ -479,12 +480,12 @@ TEST_P(GameTradeWindowTest, TheOthersGuildDrawsItsMarkAndName)
 {
     TradeWithTheOther();
     Client::Guild::GuildState& guild = game->world.Runtime().guild;
-    ASSERT_EQ(Client::Guild::AddGuild(guild, 0x21), 0);
-    ASSERT_EQ(Client::Guild::AddGuild(guild, 0x33), 1);
+    ASSERT_EQ(Client::Kernel::AddGuild(guild, 0x21), 0);
+    ASSERT_EQ(Client::Kernel::AddGuild(guild, 0x33), 1);
     guild.table[0].guildName = {'O', 'm', 'b', 'u'};
     guild.table[1].guildName = {'T', 'a', 'l', 'a', 's'};
     guild.table[1].mark.fill(5);
-    game->world.Runtime().social.trade.otherGuild = 0x33;
+    game->world.Runtime().trade.otherGuild = 0x33;
     ASSERT_TRUE(Window().HasValue());
 
     const std::uint16_t mark = Client::Guild::GuildMarkTextures::SlotOf(1, false).value;
@@ -515,7 +516,7 @@ TEST_P(GameTradeWindowTest, TheOthersGuildDrawsItsMarkAndName)
 TEST_P(GameTradeWindowTest, TheButtonsLightAndTheArrowMoves)
 {
     TradeWithTheOther();
-    Client::Social::TradeState& trade = game->world.Runtime().social.trade;
+    Client::Kernel::TradeState& trade = game->world.Runtime().trade;
     trade.field78abac4 = 1;
     trade.okWait = 2;
     trade.otherOk = 1;
@@ -556,7 +557,7 @@ TEST_P(GameTradeWindowTest, TheButtonsLightAndTheArrowMoves)
 TEST_P(GameTradeWindowTest, TheGridsDrawTheItemsOfBoth)
 {
     TradeWithTheOther();
-    Client::Social::TradeState& trade = game->world.Runtime().social.trade;
+    Client::Kernel::TradeState& trade = game->world.Runtime().trade;
     ASSERT_TRUE(Window().HasValue());
 
     const CrtRandom beforeEmpty = random;

@@ -19,11 +19,6 @@ namespace Client::Crt
 class CrtRandom;
 } // namespace Client::Crt
 
-namespace Client::Guild
-{
-class IGuildMarks;
-} // namespace Client::Guild
-
 namespace Client::Items
 {
 struct UiItemResources;
@@ -31,6 +26,7 @@ struct UiItemResources;
 
 namespace Client::Kernel
 {
+class IGuildMarks;
 class WorldState;
 struct CrywolfInterface;
 struct GameProjection;
@@ -113,7 +109,7 @@ struct GameHudContext
     // library, like the tests'), each item takes its rand() without drawing.
     Items::UiItemResources* uiItems = nullptr;
     // The guild marks (0x5f16a0) of the war scoreboard (0x5a7640); without them, the war stops.
-    Guild::IGuildMarks* guildMarks = nullptr;
+    Kernel::IGuildMarks* guildMarks = nullptr;
     // The session's send(), for the A9 that asks for the pets' tooltip (0x423c87..0x42403d). Without it (a scene
     // without a session, like the tests'), the request does not go out; an intermediate draw does not call it.
     std::function<void(Protocol::Outgoing)> send{};

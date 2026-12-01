@@ -24,6 +24,7 @@
 #include "Sound/SoundIds.h"
 #include "Audio/SoundId.h"
 #include "Protocol/Outgoing.h"
+#include "Kernel/PartySlot.h"
 
 #include <glm/ext/vector_float3.hpp>
 
@@ -208,14 +209,14 @@ std::int32_t Truncate(double value)
 
 Core::Expected<std::size_t, std::string> Members(std::int32_t count, std::string_view where)
 {
-    if (count > static_cast<std::int32_t>(Social::PartySlots))
+    if (count > static_cast<std::int32_t>(Kernel::PartySlots))
         return Core::Unexpected(
             std::format("{}: {} miembros pasan los cinco lugares de 0x77f3cd0 (Q-C960)", where, count));
     return static_cast<std::size_t>(std::max(count, 0));
 }
 
 // The life's tenths (+0x18, from the 44), up to 10.
-std::int32_t TenthsOf(const Social::PartySlot& slot)
+std::int32_t TenthsOf(const Kernel::PartySlot& slot)
 {
     return std::min(slot.tenths, MaxTenths);
 }
@@ -237,7 +238,7 @@ Core::Expected<void, std::string> DrawThePartyList(Ui::GameHudContext& context, 
     const float backLeft = F32(static_cast<double>(left) - ListBackLeft);
     for (std::size_t at = 0; at < counted.Value(); ++at)
     {
-        const Social::PartySlot& slot = party.slots[at];
+        const Kernel::PartySlot& slot = party.slots[at];
         sprites.SetBlend(BlendMode::Alpha);
         if (slot.actorIndex != -1)
         {
@@ -299,7 +300,7 @@ Core::Expected<void, std::string> DrawTheMembers(Ui::GameHudContext& context, st
     const bool leader = NameView(party.slots[0].name) == hero;
     for (std::size_t at = 0; at < counted.Value(); ++at)
     {
-        const Social::PartySlot& slot = party.slots[at];
+        const Kernel::PartySlot& slot = party.slots[at];
         const std::int32_t row = static_cast<std::int32_t>(at) * MemberStep;
         hud.textColors = at == 0 ? LeaderColors : MemberColors;
         Ui::WindowDrawing::SelectFont(context, FontKind::Bold);
@@ -358,7 +359,7 @@ Core::Expected<void, std::string> StepTheKickButtons(const Ui::GameUiContext& co
     const std::int32_t count = runtime.hud.partyCount;
     if (count <= 0)
         return {};
-    if (count > static_cast<std::int32_t>(Social::PartySlots))
+    if (count > static_cast<std::int32_t>(Kernel::PartySlots))
         return Core::Unexpected(
             std::format("0x5e3d03: {} miembros pasan los cinco lugares de 0x77f3cd0 (Q-C960)", count));
     const Social::PartyState& party = runtime.social.party;
@@ -366,7 +367,7 @@ Core::Expected<void, std::string> StepTheKickButtons(const Ui::GameUiContext& co
     const std::string_view leader = NameView(party.slots[0].name);
     for (std::int32_t at = 0; at < count; ++at)
     {
-        const Social::PartySlot& slot = party.slots[static_cast<std::size_t>(at)];
+        const Kernel::PartySlot& slot = party.slots[static_cast<std::size_t>(at)];
         if (hero != leader && hero != NameView(slot.name))
             continue;
         const std::int32_t left = runtime.hud.partyX + KickLeft;
@@ -477,7 +478,7 @@ Core::Expected<void, std::string> DrawThePartyLife(Ui::GameHudContext& context)
     const Social::PartyState& party = world.Runtime().social.party;
     for (std::size_t at = 0; at < counted.Value(); ++at)
     {
-        const Social::PartySlot& slot = party.slots[at];
+        const Kernel::PartySlot& slot = party.slots[at];
         if (slot.actorIndex <= -1)
             continue;
         const auto index = static_cast<std::size_t>(slot.actorIndex);

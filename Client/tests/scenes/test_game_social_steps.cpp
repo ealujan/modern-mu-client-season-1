@@ -10,7 +10,6 @@
 #include "Protocol/Player/OptionData.h"
 #include "Protocol/Outgoing.h"
 #include "Ui/GameUiContext.h"
-#include "Social/SocialState.h"
 #include "Kernel/WorldRuntime.h"
 #include "Kernel/WorldState.h"
 #include "Ui/ChatInput.h"
@@ -21,6 +20,8 @@
 #include "support/RegisteredPanel.h"
 #include "support/SceneDataFiles.h"
 #include "Ui/GameUiState.h"
+#include "Kernel/TradeState.h"
+#include "Kernel/DuelState.h"
 
 #include <gtest/gtest.h>
 
@@ -162,7 +163,7 @@ TEST_P(GameSocialStepsTest, AClosedTradeOnlyDrawsItsQuery)
 TEST_P(GameSocialStepsTest, TheOkButtonTogglesTheOwnOk)
 {
     ASSERT_TRUE(StepTheTrade(0x104 + 0x61, 0x186).HasValue());
-    const Client::Social::TradeState& trade = Runtime().social.trade;
+    const Client::Kernel::TradeState& trade = Runtime().trade;
     EXPECT_EQ(trade.ownOk, 1);
     EXPECT_EQ(trade.changed, 1);
     ASSERT_EQ(m_requests.sent.size(), 1u);
@@ -182,12 +183,12 @@ TEST_P(GameSocialStepsTest, TheOkButtonTogglesTheOwnOk)
 // 0x94) and nothing goes out.
 TEST_P(GameSocialStepsTest, AChangedGridWarnsInsteadOfOk)
 {
-    Runtime().social.trade.changed = 1;
+    Runtime().trade.changed = 1;
     ASSERT_TRUE(StepTheTrade(0x104 + 0x61, 0x186).HasValue());
     EXPECT_TRUE(m_requests.sent.empty());
-    EXPECT_EQ(Runtime().social.trade.ownOk, 0);
-    EXPECT_EQ(Runtime().social.trade.warningKind, 3);
-    EXPECT_EQ(Runtime().social.trade.warningByte, 0xff);
+    EXPECT_EQ(Runtime().trade.ownOk, 0);
+    EXPECT_EQ(Runtime().trade.warningKind, 3);
+    EXPECT_EQ(Runtime().trade.warningByte, 0xff);
     EXPECT_EQ(Runtime().dialogs.current, 0x94);
 }
 
@@ -195,13 +196,13 @@ TEST_P(GameSocialStepsTest, AChangedGridWarnsInsteadOfOk)
 // blocks it too.
 TEST_P(GameSocialStepsTest, TheOkWaitsAndSkipsTheCursorItem)
 {
-    Runtime().social.trade.okWait = 2;
+    Runtime().trade.okWait = 2;
     ASSERT_TRUE(StepTheTrade(0x104 + 0x61, 0x186).HasValue());
-    EXPECT_EQ(Runtime().social.trade.okWait, 1);
+    EXPECT_EQ(Runtime().trade.okWait, 1);
     EXPECT_TRUE(m_requests.sent.empty());
     EXPECT_TRUE(Runtime().mouse.pendingClick);
     ASSERT_TRUE(StepTheTrade(0x104 + 0x61, 0x186).HasValue());
-    EXPECT_EQ(Runtime().social.trade.okWait, 0);
+    EXPECT_EQ(Runtime().trade.okWait, 0);
     EXPECT_EQ(m_requests.sent.size(), 1u);
 
     Runtime().cursorItemCount = 1;
@@ -215,12 +216,12 @@ TEST_P(GameSocialStepsTest, TheMoneyButtonOpensTheMoneyDialog)
     Runtime().ui.chatOpen = true;
     ASSERT_TRUE(StepTheTrade(0x104 + 0x1a, 0x186).HasValue());
     EXPECT_EQ(Runtime().dialogs.current, 0x73);
-    EXPECT_EQ(Runtime().social.dialogFieldLimit, 8);
+    EXPECT_EQ(Runtime().chatInput.dialogFieldLimit, 8);
     EXPECT_EQ(Runtime().chatInput.fieldCount, 1);
     EXPECT_FALSE(Runtime().ui.chatOpen);
-    EXPECT_EQ(Runtime().social.moneyField, 1);
-    EXPECT_EQ(Runtime().social.typedMoney, 0);
-    EXPECT_EQ(Runtime().social.trade.field78abacc, 2);
+    EXPECT_EQ(Runtime().chatInput.moneyField, 1);
+    EXPECT_EQ(Runtime().chatInput.typedMoney, 0);
+    EXPECT_EQ(Runtime().trade.field78abacc, 2);
     EXPECT_EQ(Runtime().lastSoundId, Client::Audio::SoundId{0x19});
     EXPECT_FALSE(Runtime().mouse.pendingClick);
     EXPECT_TRUE(m_requests.sent.empty());
@@ -229,9 +230,9 @@ TEST_P(GameSocialStepsTest, TheMoneyButtonOpensTheMoneyDialog)
 // 0x5ed4cc..0x5ed936: cancel clears 0x78abaa5 and sends the C1 03 3D in C3; the GS's 3D closes the window.
 TEST_P(GameSocialStepsTest, TheCancelButtonSendsTheCancel)
 {
-    Runtime().social.trade.changed = 1;
+    Runtime().trade.changed = 1;
     ASSERT_TRUE(StepTheTrade(0x104 + 0x89, 0x186).HasValue());
-    EXPECT_EQ(Runtime().social.trade.changed, 0);
+    EXPECT_EQ(Runtime().trade.changed, 0);
     ASSERT_EQ(m_requests.sent.size(), 1u);
     EXPECT_TRUE(m_requests.sent[0].encrypted);
     EXPECT_EQ(m_requests.sent[0].bytes, (std::vector<std::uint8_t>{0xc1, 0x03, 0x3d}));
@@ -247,7 +248,7 @@ TEST_P(GameSocialStepsTest, TheDuelRequestAnswersYesOrNo)
     ASSERT_TRUE(StepTheDuel(0xed, 0xfa).HasValue());
     EXPECT_TRUE(m_requests.sent.empty());
 
-    Client::Social::DuelState& duel = Runtime().social.duel;
+    Client::Kernel::DuelState& duel = Runtime().duel;
     duel.rivalKey = 0x0102;
     const std::string_view rival = "Brezal";
     for (std::size_t at = 0; at < rival.size(); ++at)

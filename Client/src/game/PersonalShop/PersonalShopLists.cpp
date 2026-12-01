@@ -11,7 +11,6 @@
 #include "Items/OwnItemPlacement.h"
 #include "Social/PersonalShopTitles.h"
 #include "Social/SocialEvents.h"
-#include "Social/SocialState.h"
 #include "Kernel/WorldEntryResources.h"
 #include "Kernel/WorldRuntime.h"
 #include "Kernel/WorldState.h"
@@ -20,6 +19,9 @@
 #include "Ui/PanelRegistry.h"
 #include "Kernel/ItemState.h"
 #include "Models/Cloth.h"
+#include "Kernel/TradeState.h"
+#include "Kernel/PersonalShopState.h"
+#include "Kernel/ShopTitles.h"
 
 #include <algorithm>
 #include <array>
@@ -83,7 +85,7 @@ Core::Expected<void, std::string> PlaceTheEntry(const Shop::ShopListEntry& entry
 {
     if (auto placed = Items::PlaceMovedItem(entry.slot, entry.item, resources); !placed.HasValue())
         return placed;
-    Social::PersonalShopState& shops = resources.world.Runtime().social.personalShop;
+    Kernel::PersonalShopState& shops = resources.world.Runtime().personalShop;
     if (shops.pricesBuilt)
         shops.otherPrices[entry.slot] = entry.price;
     return {};
@@ -137,8 +139,8 @@ std::string TitleOf(const std::array<std::byte, Shop::TitleSize>& title)
 Core::Expected<void, std::string> OpenThePersonalShop(Kernel::WorldState& world, Crt::CrtRandom& random, Ui::PanelId id,
                                                       const Social::GamePacketSender& send)
 {
-    Social::PersonalShopState& shops = world.Runtime().social.personalShop;
-    if (shops.mode != Social::NoShopView)
+    Kernel::PersonalShopState& shops = world.Runtime().personalShop;
+    if (shops.mode != Kernel::NoShopView)
     {
         // 0x65ac75 and 0x65b347: the log 0x6d67dc and the C1 04 F3 10 with the XOR32, in C3.
         if (!send)
@@ -154,14 +156,14 @@ Core::Expected<void, std::string> OpenThePersonalShop(Kernel::WorldState& world,
         shops.otherPrices.clear();
         shops.pricesBuilt = true;
     }
-    shops.mode = id == Ui::PersonalShopPanel ? Social::OwnShopView : Social::OtherShopView;
+    shops.mode = id == Ui::PersonalShopPanel ? Kernel::OwnShopView : Kernel::OtherShopView;
     return {};
 }
 
-void ResetThePersonalShops(Social::PersonalShopState& shops)
+void ResetThePersonalShops(Kernel::PersonalShopState& shops)
 {
     shops.ownOpen = 0;
-    shops.mode = Social::NoShopView;
+    shops.mode = Kernel::NoShopView;
     shops.dialogMode = 0;
     shops.ownTitle.clear();
     shops.titles.clear();
@@ -174,14 +176,14 @@ Core::Expected<void, std::string> CloseThePersonalShop(Kernel::WorldState& world
                                                        const Social::GamePacketSender& send)
 {
     Kernel::WorldRuntime& runtime = world.Runtime();
-    Social::PersonalShopState& shops = runtime.social.personalShop;
-    if (shops.mode == Social::OtherShopView)
+    Kernel::PersonalShopState& shops = runtime.personalShop;
+    if (shops.mode == Kernel::OtherShopView)
     {
         // 0x5eb052..0x5eb066: the own grid comes back from its copy.
         world.Inventory().secondCells = shops.ownGridBackup;
         // 0x5eb069..0x5eb0e5: the title of the hero's sign (0x743a170) or empty.
         const auto title = shops.titles.find(runtime.hero);
-        shops.ownTitle = Social::HasShopTitle(shops, runtime.hero) ? title->second.title : std::string{};
+        shops.ownTitle = Kernel::HasShopTitle(shops, runtime.hero) ? title->second.title : std::string{};
         // 0x5eb0ec..0x5eb90f: with the owner's key, C1 10 3F 07 with their key and name, in C3.
         if (shops.ownerKey != 0)
         {
@@ -193,9 +195,9 @@ Core::Expected<void, std::string> CloseThePersonalShop(Kernel::WorldState& world
     }
     Ui::DialogState& dialogs = runtime.dialogs;
     if (dialogs.current == ShopPriceDialog ||
-        (dialogs.current == ShopWarningDialog && runtime.social.trade.warningKind == ShopWarningKind))
+        (dialogs.current == ShopWarningDialog && runtime.trade.warningKind == ShopWarningKind))
         Ui::PushDialog(dialogs, 0);
-    shops.mode = Social::NoShopView;
+    shops.mode = Kernel::NoShopView;
     shops.ownerKey = 0;
     shops.ownerName = {};
     return {};
@@ -224,8 +226,8 @@ Core::Expected<void, std::string> ApplyPriceResult(const Shop::PriceResult& resu
                                                    const Social::GamePacketSender& send)
 {
     Kernel::WorldRuntime& runtime = resources.world.Runtime();
-    Social::PersonalShopState& shops = runtime.social.personalShop;
-    if (result.result == 1 || shops.mode != Social::OwnShopView)
+    Kernel::PersonalShopState& shops = runtime.personalShop;
+    if (result.result == 1 || shops.mode != Kernel::OwnShopView)
         return {};
     if (runtime.cursorItemCount > 0)
     {
@@ -259,7 +261,7 @@ Core::Expected<void, std::string> ApplyShopItemList(const Shop::ShopItemList& li
         return {};
     }
     Kernel::WorldState& world = resources.world;
-    Social::PersonalShopState& shops = world.Runtime().social.personalShop;
+    Kernel::PersonalShopState& shops = world.Runtime().personalShop;
     // Opening someone else's shop (0x65b319) closes the rest: the trade with the 3D and the quests with the 31.
     Ui::PanelRegistry registry(world, resources.cloth.random);
     // 0x4db8a7..0x4db8e8: the warehouse and the inventory, if they are open (IsOpen of both without rand()).
@@ -307,7 +309,7 @@ Core::Expected<void, std::string> ApplyShopPurchase(const Shop::ShopPurchase& pu
 {
     Kernel::WorldState& world = resources.world;
     Kernel::WorldRuntime& runtime = world.Runtime();
-    Social::PersonalShopState& shops = runtime.social.personalShop;
+    Kernel::PersonalShopState& shops = runtime.personalShop;
     if (purchase.result == Bought)
     {
         if (const auto past =
@@ -316,7 +318,7 @@ Core::Expected<void, std::string> ApplyShopPurchase(const Shop::ShopPurchase& pu
             resources.log.Warning("se descarta el 3F 06: {}", *past);
             return {};
         }
-        if (shops.mode == Social::OtherShopView)
+        if (shops.mode == Kernel::OtherShopView)
         {
             // 0x4dbccf..0x4dbd14: 0x78a6758's slot leaves the map and the grid (0x5bd750 with 0x78a9bb0).
             if (shops.pricesBuilt)
@@ -357,9 +359,9 @@ Core::Expected<void, std::string> ApplyShopRefresh(const Shop::ShopRefresh& refr
                                                    const Kernel::WorldEntryResources& resources)
 {
     Kernel::WorldState& world = resources.world;
-    Social::PersonalShopState& shops = world.Runtime().social.personalShop;
+    Kernel::PersonalShopState& shops = world.Runtime().personalShop;
     // 0x4dbc8f: otherwise, the log 0x6c85b0.
-    if (refresh.result != Shop::ListedResult || shops.mode != Social::OtherShopView)
+    if (refresh.result != Shop::ListedResult || shops.mode != Kernel::OtherShopView)
         return {};
     if (const auto past = AnEntryPastTheGrid(refresh.entries, resources))
     {

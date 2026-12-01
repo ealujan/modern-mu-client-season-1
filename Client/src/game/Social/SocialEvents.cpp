@@ -34,6 +34,10 @@
 #include "Audio/SoundId.h"
 #include "Kernel/GuildBattle.h"
 #include "Models/Cloth.h"
+#include "Kernel/TradeState.h"
+#include "Kernel/DuelState.h"
+#include "Kernel/PersonalShopState.h"
+#include "Kernel/PartySlot.h"
 
 #include <algorithm>
 #include <array>
@@ -202,7 +206,7 @@ void ClearTheGrid(std::span<ItemState> grid)
 }
 
 // 0x5bbdf0: 0x77f3dc8's 32 entries.
-void ClearTheBackup(TradeState& trade)
+void ClearTheBackup(Kernel::TradeState& trade)
 {
     ClearTheGrid(trade.backup);
 }
@@ -224,7 +228,7 @@ Core::Expected<Discarded, std::string> MarkTheFootprint(std::span<ItemState> gri
     {
         for (std::int32_t column = item.gridColumn; column < item.gridColumn + footprint.Value().width; ++column)
         {
-            const std::int32_t cell = column + row * TradeGridColumns;
+            const std::int32_t cell = column + row * Kernel::TradeGridColumns;
             if (cell < 0 || cell >= static_cast<std::int32_t>(grid.size()))
                 return Discarded{std::format("0x5bc260: la huella del tipo {:#x} escribiría la casilla {}, fuera de "
                                              "las 32 de 0x78a5a20 (Q-C200)",
@@ -241,7 +245,7 @@ Core::Expected<Discarded, std::string> MarkTheFootprint(std::span<ItemState> gri
 // the end, if the list has something, 0x78abaa5 at 0 and the items of those types with 1. The eleventh type is lost
 // and the count's 1 is compared in its place (Q-C961 b); the twelfth (0x5bc545) and a footprint that runs past the
 // grid (0x5bc260) give the warning: its caller does it on a copy of the trade and discards it.
-Core::Expected<Discarded, std::string> MarkTheChangedItems(TradeState& trade,
+Core::Expected<Discarded, std::string> MarkTheChangedItems(Kernel::TradeState& trade,
                                                            const Kernel::WorldEntryResources& resources)
 {
     std::span<ItemState> grid = trade.otherGrid;
@@ -283,7 +287,7 @@ Core::Expected<Discarded, std::string> MarkTheChangedItems(TradeState& trade,
                 break;
             }
             trade.changed = 1;
-            auto marked = MarkTheFootprint(grid, slot, ChangedFromTheCopy, resources);
+            auto marked = MarkTheFootprint(grid, slot, Kernel::ChangedFromTheCopy, resources);
             if (!marked.HasValue() || marked.Value())
                 return marked;
         }
@@ -332,7 +336,7 @@ bool IsNotWorthACopy(const ItemState& item)
 // 0x5bc5e0(slot, 0x78a5a20): the other's item into copy 0x77f3dc8. What is not worth a copy, 0. Otherwise, against each
 // non-empty copy, 0x5bc300(copy, item): 0 ends with 0; −1 (the copy was worse) replaces it and ends with −1; 1
 // remembers there was a better one. With no better one, it goes to the first empty slot. Returns the last comparison.
-std::int32_t KeepACopy(TradeState& trade, std::size_t slot)
+std::int32_t KeepACopy(Kernel::TradeState& trade, std::size_t slot)
 {
     const ItemState item = trade.otherGrid[slot];
     if (IsNotWorthACopy(item))
@@ -366,7 +370,7 @@ std::int32_t KeepACopy(TradeState& trade, std::size_t slot)
 // 0x5bd750(slot, 0x78a5a20, 8), on `trade`: 0x5bc5e0, and with an item, its footprint emptied (0x5be08c..0x5be128:
 // type −1 and +0x3c at 0) and 0x5bc470 (0x5be134). A slot from 32 on (0x5bc5e0 and 0x5be08f read outside the grid) or
 // a footprint that runs past cell 31 (written unbounded, Q-C200) give the warning.
-Core::Expected<Discarded, std::string> RemoveFromTheOtherGrid(TradeState& trade, std::uint8_t slot,
+Core::Expected<Discarded, std::string> RemoveFromTheOtherGrid(Kernel::TradeState& trade, std::uint8_t slot,
                                                               const Kernel::WorldEntryResources& resources)
 {
     if (slot >= trade.otherGrid.size())
@@ -382,7 +386,7 @@ Core::Expected<Discarded, std::string> RemoveFromTheOtherGrid(TradeState& trade,
     {
         for (std::int32_t column = item.gridColumn; column < item.gridColumn + footprint.Value().width; ++column)
         {
-            const std::int32_t cell = row * TradeGridColumns + column;
+            const std::int32_t cell = row * Kernel::TradeGridColumns + column;
             if (cell >= static_cast<std::int32_t>(trade.otherGrid.size()))
                 return Discarded{std::format("0x5bd750: la huella del tipo {:#x} escribiría la casilla {}, fuera de "
                                              "las 32 de 0x78a5a20 (Q-C200)",
@@ -451,7 +455,7 @@ ApplyTradeRequest(const Protocol::Social::TradeRequest& request, const Kernel::W
     Ui::PanelRegistry panels(world, resources.cloth.random);
     if (panels.IsOpen(Ui::PersonalShopPanel) || panels.IsOpen(Ui::OtherShopPanel))
         return std::optional<Protocol::Outgoing>{Protocol::Social::WriteTradeResponse(0)};
-    TradeState& trade = runtime.social.trade;
+    Kernel::TradeState& trade = runtime.trade;
     trade.otherName.back() = std::byte{0};
     Copy(trade.otherName, request.name);
     Ui::PushDialog(runtime.dialogs, TradeRequestDialog);
@@ -487,7 +491,7 @@ Core::Expected<void, std::string> ApplyTradeResponse(const Protocol::Social::Tra
     Ui::PanelRegistry panels(world, resources.cloth.random);
     if (auto opened = panels.Open(Ui::TradePanel); !opened.HasValue())
         return Core::Unexpected(std::move(opened).Error());
-    TradeState& trade = world.Runtime().social.trade;
+    Kernel::TradeState& trade = world.Runtime().trade;
     // 0x4d55bd..0x4d562b: SetCursorPos with the mouse and the screen of the moment (08 P-C202).
     trade.cursorMoveRequested = 1;
     trade.otherMoney = 0;
@@ -497,7 +501,7 @@ Core::Expected<void, std::string> ApplyTradeResponse(const Protocol::Social::Tra
     trade.field78abac4 = 0;
     trade.okWait = 0;
     // 0x4d5644..0x4d568a: strcmp between 0x78aba1c and the name on the stack, with its 0 at byte 10.
-    std::array<std::byte, TradeNameSize> incoming{};
+    std::array<std::byte, Kernel::TradeNameSize> incoming{};
     Copy(incoming, response.name);
     if (trade.changed == 0 && NameText(trade.otherName) != NameText(incoming))
         ClearTheBackup(trade);
@@ -517,7 +521,7 @@ Core::Expected<void, std::string> ApplyTradeItemRemoved(const Protocol::Social::
     if (removed.slot != NoSlot)
     {
         // On a copy, which replaces the trade only if the whole packet stays within what is defined.
-        TradeState trade = runtime.social.trade;
+        Kernel::TradeState trade = runtime.trade;
         auto taken = RemoveFromTheOtherGrid(trade, removed.slot, resources);
         if (!taken.HasValue())
             return Core::Unexpected(std::move(taken).Error());
@@ -526,7 +530,7 @@ Core::Expected<void, std::string> ApplyTradeItemRemoved(const Protocol::Social::
             resources.log.Warning("se descarta el 38: {}", *taken.Value());
             return {};
         }
-        runtime.social.trade = std::move(trade);
+        runtime.trade = std::move(trade);
     }
     runtime.RequestSound(TradeItemSound);
     return {};
@@ -540,7 +544,7 @@ Core::Expected<void, std::string> ApplyTradeItemAdded(const Protocol::Social::Tr
     constexpr std::string_view Where = "0x5bc740, la grilla de 0x78a5a20";
     // 0x5bd307..0x5bd3ec: the footprint that runs past cell 31 is written unbounded (Q-C200); it is checked before
     // writing and before 0x54bf40's rand().
-    auto past = Items::FirstCellPastTheGrid(runtime.social.trade.otherGrid.size(), TradeGridColumns, added.slot, bytes,
+    auto past = Items::FirstCellPastTheGrid(runtime.trade.otherGrid.size(), Kernel::TradeGridColumns, added.slot, bytes,
                                             resources, Where);
     if (!past.HasValue())
         return Core::Unexpected(std::move(past).Error());
@@ -553,10 +557,10 @@ Core::Expected<void, std::string> ApplyTradeItemAdded(const Protocol::Social::Tr
     }
     // On a copy, which replaces the trade only if 0x5bc470 stays within what is defined; otherwise the rand() 0x54bf40
     // took (the Dark Horse) also go back.
-    TradeState trade = runtime.social.trade;
+    Kernel::TradeState trade = runtime.trade;
     const Crt::CrtRandom random = resources.cloth.random;
     if (auto placed =
-            Items::PlaceItemInOtherGrid(trade.otherGrid, TradeGridColumns, added.slot, bytes, resources, Where);
+            Items::PlaceItemInOtherGrid(trade.otherGrid, Kernel::TradeGridColumns, added.slot, bytes, resources, Where);
         !placed.HasValue())
         return placed;
     // 0x5bd3f2: with 0x78a5a20, 0x5bc470; the last argument at 1 returns there. With type 0x1fff it does not get there.
@@ -572,26 +576,26 @@ Core::Expected<void, std::string> ApplyTradeItemAdded(const Protocol::Social::Tr
             return {};
         }
     }
-    runtime.social.trade = std::move(trade);
+    runtime.trade = std::move(trade);
     runtime.RequestSound(TradeItemSound);
     return {};
 }
 
 void ApplyTradeMoneyResult(const Protocol::Social::TradeMoneyResult& result, Kernel::WorldState& world)
 {
-    TradeState& trade = world.Runtime().social.trade;
+    Kernel::TradeState& trade = world.Runtime().trade;
     trade.ownMoney = result.accepted != 0 ? trade.sentMoney : 0;
 }
 
 void ApplyTradeOtherMoney(const Protocol::Social::TradeOtherMoney& money, Kernel::WorldState& world)
 {
-    world.Runtime().social.trade.otherMoney = money.money;
+    world.Runtime().trade.otherMoney = money.money;
 }
 
 void ApplyTradeOkState(const Protocol::Social::TradeOkState& state, Kernel::WorldState& world)
 {
     Kernel::WorldRuntime& runtime = world.Runtime();
-    TradeState& trade = runtime.social.trade;
+    Kernel::TradeState& trade = runtime.trade;
     if (state.state == OtherOkOff)
         trade.otherOk = 0;
     else if (state.state == OtherOkOn)
@@ -606,7 +610,7 @@ Core::Expected<void, std::string> ApplyTradeResult(const Protocol::Social::Trade
 {
     Kernel::WorldState& world = resources.world;
     Kernel::WorldRuntime& runtime = world.Runtime();
-    TradeState& trade = runtime.social.trade;
+    Kernel::TradeState& trade = runtime.trade;
     if (runtime.ui.field78abb39 != 0)
     {
         // 0x4d57fc..0x4d581f: the first that arrives with the lock is stored; the rest are lost.
@@ -647,9 +651,9 @@ Core::Expected<void, std::string> ApplyTradeResult(const Protocol::Social::Trade
     {
         Ui::PushDialog(runtime.dialogs, 0);
         Ui::ResetTheTextBuffers(runtime.chatInput, false);
-        runtime.social.dialogFieldLimit = ClosedDialogFieldLimit;
+        runtime.chatInput.dialogFieldLimit = ClosedDialogFieldLimit;
         runtime.chatInput.fieldCount = Ui::ChatFieldCount;
-        runtime.social.moneyField = 0;
+        runtime.chatInput.moneyField = 0;
         runtime.ui.chatOpen = false;
     }
     Ui::PanelRegistry panels(world, resources.cloth.random);
@@ -659,7 +663,7 @@ Core::Expected<void, std::string> ApplyTradeResult(const Protocol::Social::Trade
     return {};
 }
 
-void ClearTheTradeForSelection(TradeState& trade)
+void ClearTheTradeForSelection(Kernel::TradeState& trade)
 {
     trade.changed = 0;
     ClearTheGrid(trade.otherGrid);
@@ -670,7 +674,7 @@ void ClearTheTradeForSelection(TradeState& trade)
 Core::Expected<void, std::string> CloseTheTradeGrids(Kernel::WorldState& world, Crt::CrtRandom& random, bool aux,
                                                      const GamePacketSender& send)
 {
-    TradeState& trade = world.Runtime().social.trade;
+    Kernel::TradeState& trade = world.Runtime().trade;
     if (!aux)
     {
         if (!send)
@@ -727,7 +731,7 @@ void ApplyPartyList(const Protocol::Party::PartyList& list, Kernel::WorldState& 
 {
     Kernel::WorldRuntime& runtime = world.Runtime();
     // 0x4d67f0..0x4d6849: the count goes to 0x78aba48 and the loop writes as many slots as it says, unbounded (Q-C960).
-    if (list.members.size() > PartySlots)
+    if (list.members.size() > Kernel::PartySlots)
     {
         log.Warning("se descarta el 42: 0x4d67e0: {} miembros escribirían pasados los cinco lugares de 0x77f3cd0 "
                     "(Q-C960)",
@@ -738,7 +742,7 @@ void ApplyPartyList(const Protocol::Party::PartyList& list, Kernel::WorldState& 
     for (std::size_t at = 0; at < list.members.size(); ++at)
     {
         const Protocol::Party::PartyMember& member = list.members[at];
-        PartySlot& slot = runtime.social.party.slots[at];
+        Kernel::PartySlot& slot = runtime.social.party.slots[at];
         Copy(slot.name, member.name);
         slot.name.back() = std::byte{0};
         slot.number = member.number;
@@ -788,7 +792,7 @@ Core::Expected<void, std::string> ApplyDuelStart(const Protocol::Social::DuelSta
                                                  const Kernel::WorldEntryResources& resources)
 {
     Kernel::WorldRuntime& runtime = resources.world.Runtime();
-    DuelState& duel = runtime.social.duel;
+    Kernel::DuelState& duel = runtime.duel;
     if (start.result != 0)
     {
         duel.active = 1;
@@ -814,7 +818,7 @@ Core::Expected<void, std::string> ApplyDuelEnd(const Protocol::Social::DuelEnd& 
                                                const Kernel::WorldEntryResources& resources)
 {
     Kernel::WorldRuntime& runtime = resources.world.Runtime();
-    DuelState& duel = runtime.social.duel;
+    Kernel::DuelState& duel = runtime.duel;
     duel.active = 0;
     duel.rivalKey = end.key;
     CopyUpToTheZero(duel.rivalName, end.name);
@@ -831,7 +835,7 @@ void ApplyDuelRequest(const Protocol::Social::DuelRequest& request, Kernel::Worl
     Kernel::WorldRuntime& runtime = world.Runtime();
     if (runtime.dialogs.current == DuelBusyDialog)
         return;
-    DuelState& duel = runtime.social.duel;
+    Kernel::DuelState& duel = runtime.duel;
     duel.rivalKey = request.key;
     CopyUpToTheZero(duel.rivalName, request.name);
     duel.rivalName.back() = std::byte{0};
@@ -856,7 +860,7 @@ void ApplyShopCreated(const Protocol::PersonalShop::ShopCreated& created, Kernel
     if (created.result != 1)
         return;
     Kernel::WorldRuntime& runtime = world.Runtime();
-    PersonalShopState& shops = runtime.social.personalShop;
+    Kernel::PersonalShopState& shops = runtime.personalShop;
     shops.ownOpen = 1;
     const std::size_t hero = runtime.hero;
     const std::string title = shops.ownTitle;
@@ -874,8 +878,8 @@ void ApplyShopClosed(const Protocol::PersonalShop::ShopClosed& closed, Kernel::W
         return;
     Kernel::WorldRuntime& runtime = world.Runtime();
     if (index == runtime.hero)
-        runtime.social.personalShop.ownOpen = 0;
-    Social::RemoveShopTitle(runtime.social.personalShop, index);
+        runtime.personalShop.ownOpen = 0;
+    Social::RemoveShopTitle(runtime.personalShop, index);
 }
 
 Core::Expected<void, std::string> ApplyShopNotice(const Protocol::PersonalShop::ShopNotice& notice,
@@ -919,7 +923,7 @@ Core::Expected<void, std::string> ApplyShopOwnerLeft(const Protocol::PersonalSho
                                                      const Kernel::WorldEntryResources& resources)
 {
     Kernel::WorldState& world = resources.world;
-    if (world.Runtime().social.personalShop.mode != ViewingAnotherShop)
+    if (world.Runtime().personalShop.mode != ViewingAnotherShop)
         return {};
     // The close goes through 0x5eb020, which sends the 3F 07 with the owner's key.
     Ui::PanelRegistry panels(world, resources.cloth.random);
@@ -940,7 +944,7 @@ Core::Expected<void, std::string> AddSocialNotice(const Kernel::WorldEntryResour
 
 void ApplyDuelScore(const Protocol::Social::DuelScore& score, Kernel::WorldState& world)
 {
-    DuelState& duel = world.Runtime().social.duel;
+    Kernel::DuelState& duel = world.Runtime().duel;
     if (duel.rivalKey == score.firstKey)
     {
         duel.rivalScore = score.firstScore;

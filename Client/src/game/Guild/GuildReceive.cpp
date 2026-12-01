@@ -27,6 +27,7 @@
 #include "Chat/ChatRuntime.h"
 #include "Ui/ChatInput.h"
 #include "Ui/GameUiState.h"
+#include "Kernel/GuildDirectory.h"
 
 #include <algorithm>
 #include <array>
@@ -95,7 +96,7 @@ constexpr std::uint8_t OtherGuild = 0;
 constexpr std::uint8_t HeroGuild = 1;
 constexpr std::uint8_t RivalGuild = 2;
 // 0x4d832a..0x4d8369: the rival search looks from entry 0 to 1998 (EDI < 0x78a597d).
-constexpr std::size_t RivalSearched = GuildTableSize - 1;
+constexpr std::size_t RivalSearched = Kernel::GuildTableSize - 1;
 // 0x4d8467 and 0x4d8a2d/0x4d8e11: the gestures and their actions.
 constexpr std::uint8_t WarStartAnimation = 0xc0;
 constexpr std::uint8_t WarStartAction = 0x94;
@@ -119,7 +120,7 @@ constexpr std::uint8_t RefreshAgain = 1;
 // 0x4d9bb7: the union list's count from which it asks for the list again.
 constexpr std::size_t UnionRowsBeforeAsking = 2;
 // 0x4d9940 with index −1: 0x787aa4c − 0x58 = 0x787a9f4, the first byte of member 74 (Q-C1281,
-// GuildState::MemberBeforeTheTable).
+// Kernel::MemberBeforeTheTable).
 // 0x4d7b60: the connected-server bit and what stays without it.
 constexpr std::uint8_t ConnectedBit = 0x80;
 constexpr std::uint8_t ServerMask = 0x7f;
@@ -217,9 +218,10 @@ std::int16_t GuildIndexOf(const Kernel::ActorState& actor)
     return static_cast<std::int16_t>(actor.word1f2);
 }
 
-Core::Expected<GuildTableEntry*, std::string> EntryOf(GuildState& guild, std::int16_t index, std::string_view where)
+Core::Expected<Kernel::GuildTableEntry*, std::string> EntryOf(GuildState& guild, std::int16_t index,
+                                                              std::string_view where)
 {
-    if (index < 0 || static_cast<std::size_t>(index) >= GuildTableSize)
+    if (index < 0 || static_cast<std::size_t>(index) >= Kernel::GuildTableSize)
         return Core::Unexpected(std::string(where) + ": el índice del gremio cae fuera de la tabla (0x787aa48)");
     return &guild.table[static_cast<std::size_t>(index)];
 }
@@ -258,7 +260,7 @@ void MarkTheGuilds(Kernel::WorldState& world, std::optional<std::int32_t> rival)
         // The hero is one of the 400: its guild is read again on every pass.
         const std::int16_t heroGuild = GuildIndexOf(hero);
         actor.byte374 = OtherGuild;
-        if (heroGuild != NoGuildIndex && GuildIndexOf(actor) == heroGuild)
+        if (heroGuild != Kernel::NoGuildIndex && GuildIndexOf(actor) == heroGuild)
             actor.byte374 = HeroGuild;
         if (rival && static_cast<std::int32_t>(GuildIndexOf(actor)) == *rival)
             actor.byte374 = RivalGuild;
@@ -347,7 +349,7 @@ Core::Expected<void, std::string> ApplyJoinResult(const JoinResult& result, cons
 Core::Expected<void, std::string> ApplyMemberList(const MemberList& list, const GuildReceiveContext& context)
 {
     // 0x4d7bc2..0x4d7c1f: member 80 onward falls on the guild table (0x787aa48, Q-C1303). MuRet drops the whole 52.
-    if (list.members.size() > GuildMemberSlots)
+    if (list.members.size() > Kernel::GuildMemberSlots)
         return {};
     GuildState& guild = context.world.Runtime().guild;
     guild.memberCount = list.count;
@@ -360,7 +362,7 @@ Core::Expected<void, std::string> ApplyMemberList(const MemberList& list, const 
     for (std::size_t i = 0; i < list.members.size(); ++i)
     {
         const MemberEntry& entry = list.members[i];
-        GuildMemberSlot& slot = guild.members[i];
+        Kernel::GuildMemberSlot& slot = guild.members[i];
         for (std::size_t j = 0; j < CharacterNameSize; ++j)
             slot.name[j] = std::to_integer<char>(entry.name[j]);
         slot.name[CharacterNameSize] = '\0';
@@ -391,12 +393,12 @@ Core::Expected<void, std::string> ApplyLeaveResult(const LeaveResult& result, co
     if (result.result == LeftGuild || result.result == GuildRemoved)
     {
         Kernel::ActorState& hero = HeroOf(context);
-        if (result.result == GuildRemoved && GuildIndexOf(hero) != NoGuildIndex)
+        if (result.result == GuildRemoved && GuildIndexOf(hero) != Kernel::NoGuildIndex)
         {
             auto entry = EntryOf(guild, GuildIndexOf(hero), "0x4d7cdb");
             if (!entry.HasValue())
                 return Core::Unexpected(entry.Error());
-            hero.word1f2 = static_cast<std::uint16_t>(NoGuildIndex);
+            hero.word1f2 = static_cast<std::uint16_t>(Kernel::NoGuildIndex);
             entry.Value()->key = -1;
             entry.Value()->unionName[0] = '\0';
             entry.Value()->guildName[0] = '\0';
@@ -449,7 +451,7 @@ Core::Expected<void, std::string> ApplyViewportGuildDelete(const ViewportGuildDe
         return {};
     context.world.Runtime().guild.memberCount = -1;
     Kernel::ActorState& actor = context.world.Actors()[index];
-    actor.word1f2 = static_cast<std::uint16_t>(NoGuildIndex);
+    actor.word1f2 = static_cast<std::uint16_t>(Kernel::NoGuildIndex);
     actor.guildStatus = 0xff;
     actor.byte369 = 0;
     actor.dword36c = 0;
@@ -565,18 +567,18 @@ Core::Expected<void, std::string> ApplyWarScore(const WarScore& score, const Gui
 Core::Expected<void, std::string> ApplyGuildInfo(const GuildInfo& info, const GuildReceiveContext& context)
 {
     GuildState& guild = context.world.Runtime().guild;
-    const auto index = FindGuild(guild, info.key);
+    const auto index = Kernel::FindGuild(guild, info.key);
     if (!index)
         return Core::Unexpected(std::string("0x447b00: la búsqueda pasa de las 2.000 entradas de la tabla"));
     if (*index < 0)
         return {};
-    GuildTableEntry& entry = guild.table[static_cast<std::size_t>(*index)];
+    Kernel::GuildTableEntry& entry = guild.table[static_cast<std::size_t>(*index)];
     CopyName(entry.unionName, info.unionName);
     CopyName(entry.guildName, info.guildName);
     // 0x447bd8..: the high nibble of byte i / 2 in the even ones and the low one in the odd ones.
     constexpr std::uint8_t NibbleShift = 4;
     constexpr std::uint8_t LowNibble = 0x0f;
-    for (std::size_t i = 0; i < GuildMarkNibbles; ++i)
+    for (std::size_t i = 0; i < Kernel::GuildMarkNibbles; ++i)
     {
         const std::uint8_t packed = info.mark[i / 2];
         entry.mark[i] = (i % 2) == 0 ? static_cast<std::uint8_t>(packed >> NibbleShift)
@@ -624,7 +626,7 @@ Core::Expected<void, std::string> ApplyViewportGuild(const ViewportGuild& viewpo
         actor.byte370 = entry.relation;
         // 0x4d92ef: 0x447b30 (0x447b00 other than −1) and 0x447b00 again; without the guild, the C1 08 66 that asks for
         // it and 0x447b50, which adds it (−1 with the table full).
-        const auto found = FindGuild(guild, entry.guildKey);
+        const auto found = Kernel::FindGuild(guild, entry.guildKey);
         if (!found)
             return Core::Unexpected(std::string("0x447b00: la búsqueda pasa de las 2.000 entradas de la tabla"));
         std::int32_t guildIndex = *found;
@@ -632,7 +634,7 @@ Core::Expected<void, std::string> ApplyViewportGuild(const ViewportGuild& viewpo
         {
             if (auto sent = Send(context, WriteGuildInfoRequest(entry.guildKey), "0x4d95c6"); !sent.HasValue())
                 return sent;
-            guildIndex = AddGuild(guild, entry.guildKey);
+            guildIndex = Kernel::AddGuild(guild, entry.guildKey);
         }
         actor.word1f2 = static_cast<std::uint16_t>(static_cast<std::int16_t>(guildIndex));
         // 0x4d96b9: with the character alive (always: 0x5110d0 only finds live ones), +0x374 at 0; 1 with the hero's
@@ -641,7 +643,7 @@ Core::Expected<void, std::string> ApplyViewportGuild(const ViewportGuild& viewpo
         {
             actor.byte374 = OtherGuild;
             const std::int16_t heroGuild = GuildIndexOf(HeroOf(context));
-            if (heroGuild != NoGuildIndex && GuildIndexOf(actor) == heroGuild)
+            if (heroGuild != Kernel::NoGuildIndex && GuildIndexOf(actor) == heroGuild)
                 actor.byte374 = HeroGuild;
             if (guild.warOn != 0)
             {
@@ -674,11 +676,11 @@ Core::Expected<void, std::string> ApplyViewportUnion(const ViewportUnion& viewpo
             continue;
         // 0x4e44c6..0x4e44e5: the union name at +4..+0xc of 0x447b00's entry, even if it is −1: then it goes to bytes 0
         // to 8 of member 74's name (Q-C1281, Q-C1284).
-        const auto found = FindGuild(guild, entry.guildKey);
+        const auto found = Kernel::FindGuild(guild, entry.guildKey);
         if (!found)
             return Core::Unexpected(std::string("0x447b00: la búsqueda pasa de las 2.000 entradas de la tabla"));
         std::span<char> target = *found == -1
-                                     ? std::span<char>(guild.members[MemberBeforeTheTable].name)
+                                     ? std::span<char>(guild.members[Kernel::MemberBeforeTheTable].name)
                                      : std::span<char>(guild.table[static_cast<std::size_t>(*found)].unionName);
         for (std::size_t i = 0; i < GuildNameSize; ++i)
             target[i] = std::to_integer<char>(entry.unionName[i]);
@@ -829,9 +831,9 @@ Core::Expected<void, std::string> ApplyRelationshipResult(const RelationshipResu
     // 0x4d9b2b: the first byte of the union name of the hero's guild. With −1, member 74's (Q-C1281).
     GuildState& guild = context.world.Runtime().guild;
     const std::int16_t heroGuild = GuildIndexOf(HeroOf(context));
-    if (heroGuild == NoGuildIndex)
+    if (heroGuild == Kernel::NoGuildIndex)
     {
-        guild.members[MemberBeforeTheTable].name[0] = '\0';
+        guild.members[Kernel::MemberBeforeTheTable].name[0] = '\0';
         return {};
     }
     auto entry = EntryOf(guild, heroGuild, "0x4d9b2b");
@@ -848,10 +850,10 @@ Core::Expected<void, std::string> ApplyUnionList(const UnionList& list, const Gu
     GuildWindowState& window = context.world.Runtime().guild.window;
     for (const UnionEntry& entry : list.entries)
     {
-        std::array<std::uint8_t, GuildMarkNibbles> mark{};
+        std::array<std::uint8_t, Kernel::GuildMarkNibbles> mark{};
         constexpr std::uint8_t NibbleShift = 4;
         constexpr std::uint8_t LowNibble = 0x0f;
-        for (std::size_t i = 0; i < GuildMarkNibbles; ++i)
+        for (std::size_t i = 0; i < Kernel::GuildMarkNibbles; ++i)
         {
             const std::uint8_t packed = entry.mark[i / 2];
             mark[i] = (i % 2) == 0 ? static_cast<std::uint8_t>(packed >> NibbleShift)
@@ -860,7 +862,7 @@ Core::Expected<void, std::string> ApplyUnionList(const UnionList& list, const Gu
         // 0x4d9ebb: 0x6517e0(mark, pkt + 0x21, pkt[0]), with the 8-byte name without its 0.
         std::array<char, GuildNameSize + 1> name{};
         CopyName(name, entry.name);
-        AddTheUnion(window, mark, GuildTextOf(name), entry.byte0);
+        AddTheUnion(window, mark, Kernel::GuildTextOf(name), entry.byte0);
     }
     return {};
 }
@@ -968,8 +970,8 @@ Core::Expected<void, std::string> TalkToTheGuildMaster(const Chat::ChatReceiveCo
     Ui::ResetTheTextBuffers(input, false);
     input.fieldCount = 0;
     Kernel::ActorState& hero = world.Hero();
-    if (static_cast<std::int16_t>(hero.word1f2) == NoGuildIndex)
-        hero.word1f2 = static_cast<std::uint16_t>(CreatingGuildIndex);
+    if (static_cast<std::int16_t>(hero.word1f2) == Kernel::NoGuildIndex)
+        hero.word1f2 = static_cast<std::uint16_t>(Kernel::CreatingGuildIndex);
     return {};
 }
 

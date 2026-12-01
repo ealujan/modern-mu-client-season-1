@@ -51,6 +51,9 @@
 #include "Ui/PanelRegistry.h"
 #include "CastleSiege/CastleSiegeState.h"
 #include "Movement/GameMovementState.h"
+#include "Kernel/TradeState.h"
+#include "Kernel/DuelState.h"
+#include "Kernel/PersonalShopState.h"
 
 #include <gtest/gtest.h>
 
@@ -304,12 +307,12 @@ TEST(ReturnToSelectionWithoutDataTest, TheReturnForgetsThePets)
 TEST(ReturnToSelectionWithoutDataTest, TheReturnEmptiesThePersonalShops)
 {
     const auto tested = std::make_unique<Returning>(std::filesystem::path{}, Seed);
-    Client::Social::PersonalShopState& shops = tested->world.Runtime().social.personalShop;
+    Client::Kernel::PersonalShopState& shops = tested->world.Runtime().personalShop;
     shops.ownOpen = 1;
-    shops.mode = Client::Social::OtherShopView;
+    shops.mode = Client::Kernel::OtherShopView;
     shops.dialogMode = 2;
     shops.ownTitle = "Tienda";
-    shops.titles[3] = Client::Social::ShopTitle{};
+    shops.titles[3] = Client::Kernel::ShopTitle{};
     shops.ownPrices[4] = 100;
     shops.otherPrices[5] = 200;
     shops.pricesBuilt = true;
@@ -321,7 +324,7 @@ TEST(ReturnToSelectionWithoutDataTest, TheReturnEmptiesThePersonalShops)
     ASSERT_TRUE(returned.HasValue()) << returned.Error();
 
     EXPECT_EQ(shops.ownOpen, 0);
-    EXPECT_EQ(shops.mode, Client::Social::NoShopView);
+    EXPECT_EQ(shops.mode, Client::Kernel::NoShopView);
     EXPECT_EQ(shops.dialogMode, 0);
     EXPECT_TRUE(shops.ownTitle.empty());
     EXPECT_TRUE(shops.titles.empty());
@@ -490,32 +493,32 @@ TEST(ReturnToSelectionWithoutDataTest, TheReturnRestartsTheSiegeClockAndKeepsThe
 TEST(ReturnToSelectionWithoutDataTest, TheReturnKeepsTheTradeThePartyAndTheDuel)
 {
     const auto tested = std::make_unique<Returning>(std::filesystem::path{}, Seed);
-    Client::Social::SocialState& social = tested->world.Runtime().social;
-    social.trade.otherLevel = 1;
-    social.trade.ownMoney = 2;
-    social.trade.ownOk = 1;
-    social.party.requestKey = 3;
-    social.duel.active = 1;
-    social.duel.rivalScore = 4;
-    social.confirmBox.id = 5;
-    social.confirmBox.lines.emplace_back("line");
-    social.dialogFieldLimit = 8;
-    social.moneyField = 1;
-    social.typedMoney = 6;
+    Client::Kernel::WorldRuntime& runtime = tested->world.Runtime();
+    runtime.trade.otherLevel = 1;
+    runtime.trade.ownMoney = 2;
+    runtime.trade.ownOk = 1;
+    runtime.social.party.requestKey = 3;
+    runtime.duel.active = 1;
+    runtime.duel.rivalScore = 4;
+    runtime.social.confirmBox.id = 5;
+    runtime.social.confirmBox.lines.emplace_back("line");
+    runtime.chatInput.dialogFieldLimit = 8;
+    runtime.chatInput.moneyField = 1;
+    runtime.chatInput.typedMoney = 6;
 
     ASSERT_TRUE(ApplyReturnToSelection(tested->Resources()).HasValue());
 
-    EXPECT_EQ(social.trade.otherLevel, 1u);
-    EXPECT_EQ(social.trade.ownMoney, 2u);
-    EXPECT_EQ(social.trade.ownOk, 1);
-    EXPECT_EQ(social.party.requestKey, 3);
-    EXPECT_EQ(social.duel.active, 1);
-    EXPECT_EQ(social.duel.rivalScore, 4);
-    EXPECT_EQ(social.confirmBox.id, 5);
-    EXPECT_EQ(social.confirmBox.lines.size(), 1u);
-    EXPECT_EQ(social.dialogFieldLimit, 8);
-    EXPECT_EQ(social.moneyField, 1);
-    EXPECT_EQ(social.typedMoney, 6);
+    EXPECT_EQ(runtime.trade.otherLevel, 1u);
+    EXPECT_EQ(runtime.trade.ownMoney, 2u);
+    EXPECT_EQ(runtime.trade.ownOk, 1);
+    EXPECT_EQ(runtime.social.party.requestKey, 3);
+    EXPECT_EQ(runtime.duel.active, 1);
+    EXPECT_EQ(runtime.duel.rivalScore, 4);
+    EXPECT_EQ(runtime.social.confirmBox.id, 5);
+    EXPECT_EQ(runtime.social.confirmBox.lines.size(), 1u);
+    EXPECT_EQ(runtime.chatInput.dialogFieldLimit, 8);
+    EXPECT_EQ(runtime.chatInput.moneyField, 1);
+    EXPECT_EQ(runtime.chatInput.typedMoney, 6);
 }
 
 // With the trainer's box empty, 0x4c2480 leaves the NPC windows' grids and globals as they were.

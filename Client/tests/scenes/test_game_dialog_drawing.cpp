@@ -32,6 +32,8 @@
 #include "support/SceneDataFiles.h"
 #include "Chat/ChatRuntime.h"
 #include "Events/EventsState.h"
+#include "Kernel/TradeState.h"
+#include "Kernel/PersonalShopState.h"
 
 #include <algorithm>
 #include <array>
@@ -609,7 +611,7 @@ TEST(GameDialogDrawingTest, TheTradeRequestNamesTheOther)
         auto tested = std::make_unique<DrawingDialogs>(map);
         Client::Kernel::WorldRuntime& runtime = tested->world.Runtime();
         runtime.dialogs.current = 0x78;
-        Name(runtime.social.trade.otherName, "Brezal");
+        Name(runtime.trade.otherName, "Brezal");
         tested->mouse = {0x193, 0x62};
 
         ASSERT_TRUE(tested->Draw().HasValue());
@@ -932,7 +934,7 @@ TEST(GameDialogDrawingTest, TheMoneyDialogDrawsItsFrameItsEditAndItsText)
             auto tested = std::make_unique<DrawingDialogs>(map);
             Client::Kernel::WorldRuntime& runtime = tested->world.Runtime();
             runtime.dialogs.current = 0x73;
-            runtime.social.trade.field78abacc = mark;
+            runtime.trade.field78abacc = mark;
             Client::Ui::OldEdit& edit = runtime.chatInput.dialogEdit;
             edit.text.SetText("150");
             edit.base.state = Client::Ui::HiddenWindow;
@@ -1009,7 +1011,7 @@ TEST(GameDialogDrawingTest, TheShopDialogDrawsItsBoxItsEditAndItsButtons)
             auto tested = std::make_unique<DrawingDialogs>(map);
             Client::Kernel::WorldRuntime& runtime = tested->world.Runtime();
             runtime.dialogs.current = 0x91;
-            runtime.social.personalShop.dialogMode = mode;
+            runtime.personalShop.dialogMode = mode;
             Client::Ui::OldEdit& edit = runtime.chatInput.dialogEdit;
             edit.base.state = Client::Ui::ShownWindow;
             edit.filter = 0xc;
@@ -1401,7 +1403,7 @@ TEST(GameDialogDrawingTest, TheCursorChoiceMovesAndPaintsTheYesNoRows)
             const auto tested = std::make_unique<DrawingDialogs>(map);
             Client::Kernel::WorldRuntime& runtime = tested->world.Runtime();
             OpenYesNo(runtime, expected.id);
-            runtime.social.trade.warningKind = expected.choice;
+            runtime.trade.warningKind = expected.choice;
             SetRows(runtime.dialogBox, {"uno", "dos", "tres", "cuatro"});
 
             ASSERT_TRUE(tested->Draw().HasValue());
@@ -1470,7 +1472,7 @@ TEST(GameDialogDrawingTest, TheMixTitleGoesBeforeTheRows)
                                                               {1925, "otra"}});
                 Client::Kernel::WorldRuntime& runtime = tested->world.Runtime();
                 OpenYesNo(runtime, id);
-                runtime.social.trade.warningKind = 2;
+                runtime.trade.warningKind = 2;
                 runtime.chaosMix.mixKind = expected.kind;
                 runtime.chaosMix.mixCapeKind = expected.cape;
                 SetRows(runtime.dialogBox, {"mezclar", "seguro"});
@@ -1509,7 +1511,7 @@ TEST(GameDialogDrawingTest, TheMixTitleCutsWhatTheOriginalCannotWrite)
         tested->texts = Client::Tests::MakeTextTable({{613, std::string(100, 'a')}});
         Client::Kernel::WorldRuntime& runtime = tested->world.Runtime();
         OpenYesNo(runtime, 0x98);
-        runtime.social.trade.warningKind = 2;
+        runtime.trade.warningKind = 2;
         runtime.chaosMix.mixKind = kind;
         runtime.chaosMix.mixCapeKind = cape;
         SetRows(runtime.dialogBox, {"mezclar"});
@@ -1547,7 +1549,7 @@ TEST(GameDialogDrawingTest, TheJewelMixQuestionGoesLower)
 
         tested->sprites.Begin(Screen640);
         tested->text.texts.clear();
-        runtime.social.trade.warningKind = 3;
+        runtime.trade.warningKind = 3;
         ASSERT_TRUE(tested->Draw().HasValue());
         EXPECT_EQ(tested->text.texts[0].x, CenteredX("juntar"));
         EXPECT_EQ(tested->text.texts[0].y, 225);
@@ -1569,7 +1571,7 @@ TEST(GameDialogDrawingTest, TheChaosCastleQuestionShowsTheMissingItem)
             Client::Kernel::WorldRuntime& runtime = tested->world.Runtime();
             OpenYesNo(runtime, 0x9a);
             runtime.dialogItem.scalar1Low = item;
-            runtime.social.trade.warningKind = 3;
+            runtime.trade.warningKind = 3;
             SetRows(runtime.dialogBox, {"entrar", "al castillo"});
 
             ASSERT_TRUE(tested->Draw().HasValue());
@@ -1672,7 +1674,7 @@ TEST(GameDialogDrawingTest, TheBlessRowsAreYellow)
         const auto tested = std::make_unique<DrawingDialogs>(map);
         Client::Kernel::WorldRuntime& runtime = tested->world.Runtime();
         OpenYesNo(runtime, 0xa9);
-        runtime.social.trade.warningKind = 6;
+        runtime.trade.warningKind = 6;
         SetRows(runtime.dialogBox, {"bendecir", "este item"});
 
         ASSERT_TRUE(tested->Draw().HasValue());
@@ -2114,7 +2116,7 @@ TEST(GameDialogDrawingTest, TheTradeWarningDrawsItsBoxAndItsRows)
         auto tested = std::make_unique<DrawingDialogs>(map);
         Client::Kernel::WorldRuntime& runtime = tested->world.Runtime();
         runtime.dialogs.current = 0x94;
-        runtime.social.trade.warningKind = 3;
+        runtime.trade.warningKind = 3;
         Client::Ui::DialogBoxState& box = runtime.dialogBox;
         box.buttons = {Client::Ui::DialogButton{2, 0x15, 0x5a, 0x46, 0x15},
                        Client::Ui::DialogButton{3, 0x78, 0x5a, 0x46, 0x15}};
@@ -2170,7 +2172,7 @@ TEST(GameDialogDrawingTest, TheBuyWarningCentersItsRowFurtherRight)
     auto tested = std::make_unique<DrawingDialogs>(Lorencia);
     Client::Kernel::WorldRuntime& runtime = tested->world.Runtime();
     runtime.dialogs.current = 0x94;
-    runtime.social.trade.warningKind = 5;
+    runtime.trade.warningKind = 5;
     Client::Ui::DialogBoxState& box = runtime.dialogBox;
     box.buttons = {Client::Ui::DialogButton{0, 0x15, 0x5a, 0x46, 0x15},
                    Client::Ui::DialogButton{5, 0x78, 0x5a, 0x46, 0x15}};
@@ -2190,7 +2192,7 @@ TEST(GameDialogDrawingTest, TheLowPriceWarningDrawsLikeTheWarning)
     auto tested = std::make_unique<DrawingDialogs>(Devias);
     Client::Kernel::WorldRuntime& runtime = tested->world.Runtime();
     runtime.dialogs.current = Client::Ui::MoneyTextDialog;
-    runtime.social.trade.warningKind = 6;
+    runtime.trade.warningKind = 6;
     Client::Ui::DialogBoxState& box = runtime.dialogBox;
     box.buttons = {Client::Ui::DialogButton{1, 0x15, 0x5a, 0x46, 0x15},
                    Client::Ui::DialogButton{3, 0x78, 0x5a, 0x46, 0x15}};

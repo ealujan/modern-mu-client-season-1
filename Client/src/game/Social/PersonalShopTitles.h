@@ -9,13 +9,9 @@
 
 namespace Client::Kernel
 {
+struct PersonalShopState;
 class WorldState;
 } // namespace Client::Kernel
-
-namespace Client::Social
-{
-struct PersonalShopState;
-} // namespace Client::Social
 
 // The personal shops' signs: the map of 0x7245c8's singleton (0x451d10) per character (CL9 milestone 7, phase 3; 06 §
 // Lo social en pantalla, "Las tiendas personales"). The methods here change the map; the draw (0x451c20) and what it
@@ -32,20 +28,13 @@ namespace Client::Social
 GAME_API void AddShopTitle(Kernel::WorldState& world, std::int32_t key, std::size_t index, std::string_view title);
 
 // 0x451430
-GAME_API void RemoveShopTitle(Social::PersonalShopState& shops, std::size_t index);
-
-// 0x451810
-[[nodiscard]] GAME_API bool HasShopTitle(const Social::PersonalShopState& shops, std::size_t index);
-
-// 0x451720 and 0x4516d0 (+0x44)
-void HideShopTitle(Social::PersonalShopState& shops, std::size_t index);
-void ShowShopTitle(Social::PersonalShopState& shops, std::size_t index);
+GAME_API void RemoveShopTitle(Kernel::PersonalShopState& shops, std::size_t index);
 
 // 0x451770 (+0x44)
-[[nodiscard]] GAME_API bool ShopTitleShown(const Social::PersonalShopState& shops, std::size_t index);
+[[nodiscard]] GAME_API bool ShopTitleShown(const Kernel::PersonalShopState& shops, std::size_t index);
 
 // 0x451630: the character of the first sign with the key, in the map's order; without any, nothing (the original's 0).
-[[nodiscard]] std::optional<std::size_t> ShopTitleWithKey(const Social::PersonalShopState& shops, std::int32_t key);
+[[nodiscard]] std::optional<std::size_t> ShopTitleWithKey(const Kernel::PersonalShopState& shops, std::int32_t key);
 
 // 0x451c10 and 0x451fe0 (CheckKeyIntegrity), every frame with the map not empty: removes the sign whose character
 // changed key (MOVSX of +0x1f4 against the sign's) or stopped being a player, with its log (0x6c79d8 and 0x6c7974).

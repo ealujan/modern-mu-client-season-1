@@ -1,8 +1,8 @@
 #pragma once
 
 #include "GameApi.h"
-#include "Social/SocialState.h"
 #include "Ui/Widget.h"
+#include "Kernel/PartySlot.h"
 
 #include <array>
 #include <cstddef>
@@ -33,14 +33,14 @@ namespace Client::Party
 {
 
 // The slots of 0x77f3cd0 up to the count (0x78aba48, signed: none with 0 or less).
-[[nodiscard]] std::span<const Social::PartySlot> PartyMembers(const Kernel::WorldRuntime& runtime);
+[[nodiscard]] std::span<const Kernel::PartySlot> PartyMembers(const Kernel::WorldRuntime& runtime);
 
 // 0x59e680(character), and the same inline loop of Teleport Ally (0x5926ca..0x592766): with a party (0x78aba48 above
 // 0, signed), whether some slot of 0x77f3cd0 (every 0x24, up to the count) gives 0 in strncmp(slot, +0x1d9, n), with n
 // the name's length or 1 if empty: the slot starts with the name (with the empty name, the empty slot). No rand().
 [[nodiscard]] GAME_API bool IsInTheParty(const Kernel::WorldState& world, const Kernel::ActorState& actor);
 // The same over the slots PartyMembers gives (the effects' drawing, 0x50f9ee).
-[[nodiscard]] bool IsInTheParty(std::span<const Social::PartySlot> members, const Kernel::ActorState& actor);
+[[nodiscard]] bool IsInTheParty(std::span<const Kernel::PartySlot> members, const Kernel::ActorState& actor);
 
 // 0x59e890..0x59e948 (in 0x59e700) and 0x59e439..0x59e4ed (in 0x59e3b0), with character `index`, which the caller
 // already chose: the first party slot (up to 0x78aba48) with +0x1c at −2 whose name is its own (strncmp with the

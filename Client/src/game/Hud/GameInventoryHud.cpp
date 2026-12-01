@@ -21,14 +21,13 @@
 #include "Ui/GameHudContext.h"
 #include "Chat/GameMessages.h"
 #include "Ui/GameWindowDrawing.h"
-#include "Guild/GuildMarks.h"
+#include "Kernel/IGuildMarks.h"
 #include "Guild/GuildState.h"
 #include "Player/ItemSetOptionList.h"
 #include "Player/ItemSetState.h"
 #include "Kernel/NpcGrids.h"
 #include "Kernel/OwnCharacterRecord.h"
 #include "Kernel/OwnInventory.h"
-#include "Social/SocialState.h"
 #include "Items/UiItemDrawing.h"
 #include "Kernel/WorldRuntime.h"
 #include "Kernel/WorldState.h"
@@ -40,6 +39,9 @@
 #include "Kernel/ItemState.h"
 #include "Ui/GameUiState.h"
 #include "Ui/KitColors.h"
+#include "Kernel/TradeState.h"
+#include "Kernel/PersonalShopState.h"
+#include "Kernel/GuildDirectory.h"
 
 #include <algorithm>
 #include <array>
@@ -579,7 +581,7 @@ Core::Expected<void, std::string> DrawTheGridItems(Ui::GameHudContext& context, 
     {
         // 0x5f76b4..0x5f7717: the other's grid (0x78a5a20) at the corner plus 15 and 70, and the own one (0x78a92a8) at
         // 270.
-        const Social::TradeState& trade = runtime.social.trade;
+        const Kernel::TradeState& trade = runtime.trade;
         const float left = F32(static_cast<double>(context.hud.tradeX) + TradeGridLeft);
         if (auto other = DrawTheGridModels(context, left, F32(static_cast<double>(context.hud.tradeY) + OtherGridTop),
                                            trade.otherGrid, TradeColumns, TradeRows);
@@ -612,7 +614,7 @@ Core::Expected<void, std::string> DrawTheGridItems(Ui::GameHudContext& context, 
     {
         // 0x5f77f6..0x5f7821: the personal shops' grid (0x78ab0b8) at the corner (0x78aba58 and 0x78aba5c) plus 15 and
         // 110.
-        const Social::PersonalShopState& shops = runtime.social.personalShop;
+        const Kernel::PersonalShopState& shops = runtime.personalShop;
         if (auto shop = DrawTheGridModels(context, F32(static_cast<double>(shops.windowX) + ShopGridLeft),
                                           F32(static_cast<double>(shops.windowY) + ShopGridTop),
                                           world.Inventory().secondCells, ShopColumns, ShopRows);
@@ -651,7 +653,7 @@ Core::Expected<void, std::string> DrawTheGridNumbers(Ui::GameHudContext& context
     if (panels.IsOpen(Ui::TradePanel))
     {
         // 0x5f798c..0x5f79f0: the trade's two grids, like their items.
-        const Social::TradeState& trade = world.Runtime().social.trade;
+        const Kernel::TradeState& trade = world.Runtime().trade;
         const float left = F32(static_cast<double>(context.hud.tradeX) + TradeGridLeft);
         DrawTheGridCounts(context.sprites, left, F32(static_cast<double>(context.hud.tradeY) + OtherGridTop),
                           trade.otherGrid, TradeColumns, TradeRows);
@@ -670,7 +672,7 @@ Core::Expected<void, std::string> DrawTheGridNumbers(Ui::GameHudContext& context
     if (panels.IsOpen(Ui::PersonalShopPanel) || panels.IsOpen(Ui::OtherShopPanel))
     {
         // 0x5f7ace..0x5f7af9: the personal shops' grid, like its items.
-        const Social::PersonalShopState& shops = world.Runtime().social.personalShop;
+        const Kernel::PersonalShopState& shops = world.Runtime().personalShop;
         DrawTheGridCounts(context.sprites, F32(static_cast<double>(shops.windowX) + ShopGridLeft),
                           F32(static_cast<double>(shops.windowY) + ShopGridTop), world.Inventory().secondCells,
                           ShopColumns, ShopRows);
@@ -726,7 +728,7 @@ DialogItemSource DialogItemOf(std::int32_t dialog, std::int32_t warningKind)
 Core::Expected<void, std::string> DrawTheDialogItem(Ui::GameHudContext& context, float farPlane)
 {
     const Kernel::WorldRuntime& runtime = context.world.Runtime();
-    const DialogItemSource source = DialogItemOf(runtime.dialogs.current, runtime.social.trade.warningKind);
+    const DialogItemSource source = DialogItemOf(runtime.dialogs.current, runtime.trade.warningKind);
     if (source == DialogItemSource::None)
         return {};
     // 0x633222..0x633247 the cursor's and 0x633249..0x63326e the dialogs': the signed WORD, the DWORD +4, the byte
@@ -888,10 +890,10 @@ Core::Expected<void, std::string> DrawTheOthersGuild(Ui::GameHudContext& context
     constexpr float MarkSize = 32.0f;
     constexpr std::int32_t NameTop = 0x1e;
     const Guild::GuildState& guild = context.world.Runtime().guild;
-    const std::int32_t other = context.world.Runtime().social.trade.otherGuild;
-    for (std::size_t index = 0; index < Guild::GuildTableSize; ++index)
+    const std::int32_t other = context.world.Runtime().trade.otherGuild;
+    for (std::size_t index = 0; index < Kernel::GuildTableSize; ++index)
     {
-        const Guild::GuildTableEntry& entry = guild.table[index];
+        const Kernel::GuildTableEntry& entry = guild.table[index];
         if (entry.key == -1 || entry.key != other)
             continue;
         if (context.guildMarks == nullptr)
@@ -923,7 +925,7 @@ Core::Expected<void, std::string> DrawTheTradeWindow(Ui::GameHudContext& context
     Render::SpriteBatch& sprites = context.sprites;
     Kernel::HudState& hud = context.hud;
     const Kernel::WorldRuntime& runtime = context.world.Runtime();
-    const Social::TradeState& trade = runtime.social.trade;
+    const Kernel::TradeState& trade = runtime.trade;
     hud.tradeX = TradeWindowX;
     hud.tradeY = TradeWindowY;
     const std::int32_t x = hud.tradeX;
@@ -1190,7 +1192,7 @@ Core::Expected<void, std::string> DrawTheShopStatus(Ui::GameHudContext& context,
 // something or if another's shop is viewed (empty, then). MuRet keeps up to 36 bytes (07 Q-C962): it does not go past
 // the 48. Ends with no blend.
 Core::Expected<void, std::string> DrawTheShopName(Ui::GameHudContext& context, std::int32_t x, std::int32_t y,
-                                                  const Social::PersonalShopState& shops)
+                                                  const Kernel::PersonalShopState& shops)
 {
     Render::SpriteBatch& sprites = context.sprites;
     Quad(sprites, MoneyBoxSlot, F32(static_cast<double>(x) + ShopNameBoxLeft),
@@ -1201,7 +1203,7 @@ Core::Expected<void, std::string> DrawTheShopName(Ui::GameHudContext& context, s
     if (!placeholder.HasValue())
         return Core::Unexpected(placeholder.Error());
     std::string_view name = placeholder.Value();
-    if (!shops.ownTitle.empty() || shops.mode == Social::OtherShopView)
+    if (!shops.ownTitle.empty() || shops.mode == Kernel::OtherShopView)
         name = shops.ownTitle;
     Ui::WindowDrawing::DrawInBox(context, x + ShopNameLeft, y + ShopNameTop, name, StatusBox);
     sprites.SetBlend(BlendMode::Opaque);
@@ -1242,9 +1244,9 @@ Core::Expected<void, std::string> DrawTheShopLines(Ui::GameHudContext& context, 
         !warning.HasValue())
         return warning;
     hud.textColors.text = LinesColor;
-    if (mode == Social::OwnShopView || mode == Social::OtherShopView)
+    if (mode == Kernel::OwnShopView || mode == Kernel::OtherShopView)
     {
-        for (const ShopLine& line : mode == Social::OwnShopView ? OwnShopLines : OtherShopLines)
+        for (const ShopLine& line : mode == Kernel::OwnShopView ? OwnShopLines : OtherShopLines)
         {
             if (auto drawn = DrawShopText(context, x + LinesLeft, y + line.top, line.text, line.where);
                 !drawn.HasValue())
@@ -1269,7 +1271,7 @@ Core::Expected<void, std::string> DrawThePersonalShopWindow(Ui::GameHudContext& 
         return {};
     Render::SpriteBatch& sprites = context.sprites;
     Kernel::WorldState& world = context.world;
-    Social::PersonalShopState& shops = world.Runtime().social.personalShop;
+    Kernel::PersonalShopState& shops = world.Runtime().personalShop;
     shops.windowX = ShopWindowX;
     shops.windowY = ShopWindowY;
     const std::int32_t x = shops.windowX;
@@ -1283,7 +1285,7 @@ Core::Expected<void, std::string> DrawThePersonalShopWindow(Ui::GameHudContext& 
     if (!title.HasValue())
         return Core::Unexpected(title.Error());
     Ui::WindowDrawing::DrawTitle(context, x + 0x23, y + 0xc, title.Value());
-    const bool own = shops.mode == Social::OwnShopView;
+    const bool own = shops.mode == Kernel::OwnShopView;
     const bool open = shops.ownOpen != 0;
     if (own)
     {

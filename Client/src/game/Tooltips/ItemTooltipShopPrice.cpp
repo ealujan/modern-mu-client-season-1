@@ -3,7 +3,6 @@
 #include "Ui/GameHudContext.h"
 #include "Tooltips/ItemTooltipParts.h"
 #include "Kernel/OwnCharacterRecord.h"
-#include "Social/SocialState.h"
 #include "Tooltips/TooltipLines.h"
 #include "Tooltips/TooltipWriter.h"
 #include "Kernel/WorldRuntime.h"
@@ -11,6 +10,7 @@
 #include "Ui/ZenText.h"
 #include "Ui/GameUiState.h"
 #include "Kernel/ItemState.h"
+#include "Kernel/PersonalShopState.h"
 
 #include <cstddef>
 #include <cstdint>
@@ -51,12 +51,12 @@ std::int32_t PriceColor(std::int32_t price)
 // 0x5b2f99..0x5b2ff3: the place's price in the mode's map (0x6c931c): 1 the own one's (0x7245e4), 2 another's
 // (0x7245e0), with map::find via lower_bound (0x5f8260). With no map yet, with another mode or without the place,
 // nothing.
-std::optional<std::int32_t> PriceAt(const Social::PersonalShopState& shops, std::int32_t place)
+std::optional<std::int32_t> PriceAt(const Kernel::PersonalShopState& shops, std::int32_t place)
 {
-    if (!shops.pricesBuilt || (shops.mode != Social::OwnShopView && shops.mode != Social::OtherShopView))
+    if (!shops.pricesBuilt || (shops.mode != Kernel::OwnShopView && shops.mode != Kernel::OtherShopView))
         return std::nullopt;
     const std::map<std::int32_t, std::int32_t>& prices =
-        shops.mode == Social::OwnShopView ? shops.ownPrices : shops.otherPrices;
+        shops.mode == Kernel::OwnShopView ? shops.ownPrices : shops.otherPrices;
     const auto found = prices.find(place);
     if (found == prices.end())
         return std::nullopt;
@@ -71,13 +71,13 @@ Core::Expected<void, std::string> WriteThePersonalShopPrice(Ui::GameHudContext& 
     // 0x5b2f7f: only with the personal shop grid's item under the mouse (0x78abaa4, 0x5c4110).
     if (runtime.ui.shopGridHovered == 0)
         return {};
-    const Social::PersonalShopState& shops = runtime.social.personalShop;
+    const Kernel::PersonalShopState& shops = runtime.personalShop;
     const std::int32_t place = item.gridColumn + item.gridRow * ShopColumns + FirstShopPlace;
     const std::optional<std::int32_t> found = PriceAt(shops, place);
     if (!found)
     {
         // 0x5b3697..0x5b3714: with the own one, 1101 in red and bold, and a "\n".
-        if (shops.mode != Social::OwnShopView)
+        if (shops.mode != Kernel::OwnShopView)
             return {};
         lines.At("0x5b36a0");
         lines.PrintText(NoPriceText);
@@ -107,7 +107,7 @@ Core::Expected<void, std::string> WriteThePersonalShopPrice(Ui::GameHudContext& 
     }
     // 0x5b360e..0x5b367e: unsigned, the zen that is not enough; only viewing another's, 423 in red and bold, and a
     // "\n".
-    if (zen >= static_cast<std::uint32_t>(price) || shops.mode != Social::OtherShopView)
+    if (zen >= static_cast<std::uint32_t>(price) || shops.mode != Kernel::OtherShopView)
         return {};
     lines.At("0x5b362e");
     lines.PrintText(NotEnoughZenText);

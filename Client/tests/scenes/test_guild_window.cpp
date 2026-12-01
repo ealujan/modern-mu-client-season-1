@@ -39,6 +39,7 @@
 #include "Chat/ChatRuntime.h"
 #include "Ui/ChatInput.h"
 #include "Ui/GameUiState.h"
+#include "Kernel/GuildDirectory.h"
 
 #include <gtest/gtest.h>
 
@@ -314,7 +315,7 @@ protected:
     // A member of the 52: in 0x787a5e8's table (in the packet's order) and in the list (0x6517a0).
     void AddMember(std::string_view name, std::uint8_t status, std::uint8_t server = 0)
     {
-        Client::Guild::GuildMemberSlot& slot = Guild().members[static_cast<std::size_t>(Guild().memberCount)];
+        Client::Kernel::GuildMemberSlot& slot = Guild().members[static_cast<std::size_t>(Guild().memberCount)];
         Fill(slot.name, name);
         slot.status = status;
         slot.server = server;
@@ -325,7 +326,7 @@ protected:
     // A guild of the E9's union (0x6517e0), with a single-color mark.
     void AddUnion(std::string_view name, std::uint8_t number, std::uint8_t color)
     {
-        std::array<std::uint8_t, Client::Guild::GuildMarkNibbles> mark{};
+        std::array<std::uint8_t, Client::Kernel::GuildMarkNibbles> mark{};
         mark.fill(color);
         Client::Guild::AddTheUnion(Guild().window, mark, name, number);
     }
@@ -339,7 +340,7 @@ protected:
 
     std::string MemberAt(std::size_t at)
     {
-        return std::string(Client::Guild::GuildTextOf(Guild().window.members.at(at).slot.name));
+        return std::string(Client::Kernel::GuildTextOf(Guild().window.members.at(at).slot.name));
     }
 
     // 0x45b200: the edge over the button and, the next frame, the release over it.
@@ -721,7 +722,7 @@ TEST_P(GuildWindowTest, TheMasterDismissesTheChosenMember)
     EXPECT_EQ(dialog.lines[0], "Miembro: Sauce");
     EXPECT_EQ(dialog.lines[1], "pierde el cargo");
     EXPECT_EQ(Guild().window.dialog, Now);
-    EXPECT_EQ(Client::Guild::GuildTextOf(Guild().chosenName), "Sauce");
+    EXPECT_EQ(Client::Kernel::GuildTextOf(Guild().chosenName), "Sauce");
     EXPECT_EQ(Runtime().lastSoundId, Client::Audio::SoundId{0x19});
     EXPECT_TRUE(m_sent.empty());
 
@@ -787,7 +788,7 @@ TEST_P(GuildWindowTest, TheAssignButtonOpensThePositionsWindow)
     const auto clicked = Click(Client::Guild::GuildAssignButton);
     ASSERT_TRUE(clicked.HasValue()) << clicked.Error();
     EXPECT_EQ(Guild().chosenStatus, BattleMasterStatus);
-    EXPECT_EQ(Client::Guild::GuildTextOf(Guild().chosenName), "Sauce");
+    EXPECT_EQ(Client::Kernel::GuildTextOf(Guild().chosenName), "Sauce");
     EXPECT_EQ(dialog.opened, Now);
     EXPECT_EQ(Guild().window.dialog, Now);
     EXPECT_EQ(dialog.owner, Client::Ui::PanelDialogOwner::None);
@@ -1232,7 +1233,7 @@ TEST_P(GuildWindowTest, TheUnionTabListsTheGuildsAndTheMasterButtons)
     EXPECT_EQ(CountQuadsAt(quads, firstRow, static_cast<float>(WindowX + 0xf + 4),
                            static_cast<float>(Client::Ui::ListRowY(list, 2, 0)), 8.0f, 8.0f),
               1U);
-    EXPECT_FALSE(m_store.Find(GuildMarkTextures::SlotOf(Client::Guild::CreatingGuildIndex, true)).has_value());
+    EXPECT_FALSE(m_store.Find(GuildMarkTextures::SlotOf(Client::Kernel::CreatingGuildIndex, true)).has_value());
     const auto ombuesMark = m_store.Find(Client::Render::TextureSlot{static_cast<std::uint16_t>(firstRow)});
     const auto talasMark = m_store.Find(Client::Render::TextureSlot{static_cast<std::uint16_t>(firstRow + 1)});
     ASSERT_TRUE(ombuesMark.has_value());
@@ -1240,7 +1241,7 @@ TEST_P(GuildWindowTest, TheUnionTabListsTheGuildsAndTheMasterButtons)
     EXPECT_EQ(ombuesMark->texture.pixels[0], 0x80);
     EXPECT_EQ(talasMark->texture.pixels[0], 0);
     EXPECT_EQ(talasMark->texture.pixels[3], 0xff);
-    EXPECT_EQ(Guild().table[static_cast<std::size_t>(Client::Guild::CreatingGuildIndex)].mark,
+    EXPECT_EQ(Guild().table[static_cast<std::size_t>(Client::Kernel::CreatingGuildIndex)].mark,
               Guild().table[InTheGuild].mark);
 
     const Client::Guild::GuildWindowState& window = Guild().window;
@@ -1496,10 +1497,10 @@ TEST_P(GuildWindowTest, TheUnionListPutsEachGuildFirst)
     AddUnion("Ombues", 12, 2);
     const Client::Guild::GuildWindowState& window = Guild().window;
     ASSERT_EQ(window.unions.size(), 2U);
-    EXPECT_EQ(Client::Guild::GuildTextOf(window.unions[0].name), "Ombues");
+    EXPECT_EQ(Client::Kernel::GuildTextOf(window.unions[0].name), "Ombues");
     EXPECT_EQ(window.unions[0].byte0, 12);
     EXPECT_EQ(window.unions[0].mark[0], 2);
-    EXPECT_EQ(Client::Guild::GuildTextOf(window.unions[1].name), "Talas");
+    EXPECT_EQ(Client::Kernel::GuildTextOf(window.unions[1].name), "Talas");
     EXPECT_EQ(window.unionList.selection, 2);
     Client::Guild::ClearTheUnions(Guild().window);
     EXPECT_TRUE(window.unions.empty());

@@ -16,7 +16,6 @@
 #include "Session/MapServerMoveApply.h"
 #include "Chat/ChatReceive.h"
 #include "Items/FloorItemPackets.h"
-#include "Guild/GuildState.h"
 #include "Messenger/GameFriends.h"
 #include "Messenger/GameLetters.h"
 #include "Items/InventoryMoves.h"
@@ -41,6 +40,7 @@
 #include "Session/WorldTransitions.h"
 #include "Ui/LetterWindows.h"
 #include "Ui/GameUiState.h"
+#include "Kernel/GuildDirectory.h"
 
 #include <cstddef>
 #include <cstdint>
@@ -145,7 +145,7 @@ Core::Expected<void, std::string> SessionEventApplier::ApplyWorldContent(const A
     }
     if (std::holds_alternative<App::GuildTableReset>(event))
     {
-        Guild::ResetTheGuildTable(m_resources.world.Runtime().guild);
+        Kernel::ResetTheGuildTable(m_resources.world.Runtime().guildDirectory);
         return {};
     }
     if (std::holds_alternative<App::MapServerAuthenticationPrepared>(event))

@@ -17,7 +17,6 @@
 #include "Kernel/OwnInventory.h"
 #include "PersonalShop/PersonalShopLists.h"
 #include "Social/SocialEvents.h"
-#include "Social/SocialState.h"
 #include "Kernel/WorldRuntime.h"
 #include "Kernel/WorldState.h"
 #include "FrontEnd/SelectionInventory.h"
@@ -33,6 +32,8 @@
 #include "Kernel/QuickSlots.h"
 #include "Movement/GameMovementState.h"
 #include "Ui/GameUiContext.h"
+#include "Kernel/TradeState.h"
+#include "Kernel/PersonalShopState.h"
 
 #include <gtest/gtest.h>
 
@@ -242,24 +243,24 @@ TEST_F(InventoryStepTest, WhatIsStillCutStopsWithItsAddress)
     // mouse) and its window (0x5ea290, phase 5), which sets its corner at (0x104, 0).
     const auto opened = Step(100, 300);
     ASSERT_TRUE(opened.HasValue()) << opened.Error();
-    EXPECT_EQ(world.Runtime().social.personalShop.windowX, 0x104);
-    EXPECT_EQ(world.Runtime().social.personalShop.windowY, 0);
+    EXPECT_EQ(world.Runtime().personalShop.windowX, 0x104);
+    EXPECT_EQ(world.Runtime().personalShop.windowY, 0);
     EXPECT_EQ(world.Runtime().panels.personalShop, 1);
-    EXPECT_EQ(world.Runtime().social.personalShop.mode, Client::Social::OwnShopView);
+    EXPECT_EQ(world.Runtime().personalShop.mode, Client::Kernel::OwnShopView);
     world.Runtime().panels.personalShop = 0;
-    world.Runtime().social.personalShop.mode = Client::Social::NoShopView;
+    world.Runtime().personalShop.mode = Client::Kernel::NoShopView;
 
     // The open trade (CL9 milestone 7): the mouse over its window (from 0x78a5a1c and 0x78a5a18, at 0 before the
     // drawing) belongs to the UI; an item of its grids under the mouse reads Item.bmd (0x5c420a), which this step does
     // not have: it stops there. With it, test_trade_grids.cpp. The grids, empty as the entry to the selection leaves
     // them (0x5bbe10).
-    Client::Social::TradeState& trade = world.Runtime().social.trade;
+    Client::Kernel::TradeState& trade = world.Runtime().trade;
     Client::Social::ClearTheTradeForSelection(trade);
     // 0x5e513a..0x5e5205: +0x44 in each cell of the two grids; the other's keeps the 99 (0x5e5172).
     trade.otherGrid[3].id = 0x1c00;
-    trade.otherGrid[3].warning = Client::Social::ChangedFromTheCopy;
+    trade.otherGrid[3].warning = Client::Kernel::ChangedFromTheCopy;
     trade.otherGrid[4].id = 0x1c00;
-    trade.otherGrid[5].warning = Client::Social::ChangedFromTheCopy;
+    trade.otherGrid[5].warning = Client::Kernel::ChangedFromTheCopy;
     trade.ownGrid[2].id = 0x1c00;
     trade.ownGrid[6].warning = 1;
     world.Runtime().panels.trade = 1;
@@ -267,7 +268,7 @@ TEST_F(InventoryStepTest, WhatIsStillCutStopsWithItsAddress)
     const auto trading = Step(100, 300);
     ASSERT_TRUE(trading.HasValue()) << trading.Error();
     EXPECT_EQ(world.Runtime().ui.mouseOnUi, 1);
-    EXPECT_EQ(trade.otherGrid[3].warning, Client::Social::ChangedFromTheCopy);
+    EXPECT_EQ(trade.otherGrid[3].warning, Client::Kernel::ChangedFromTheCopy);
     EXPECT_EQ(trade.otherGrid[4].warning, 1);
     EXPECT_EQ(trade.otherGrid[5].warning, 0);
     EXPECT_EQ(trade.ownGrid[2].warning, 1);

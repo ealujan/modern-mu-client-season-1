@@ -19,7 +19,6 @@
 #include "ChaosMix/ChaosMixState.h"
 #include "Kernel/OwnCharacterRecord.h"
 #include "Kernel/OwnInventory.h"
-#include "Social/SocialState.h"
 #include "Kernel/WorldRuntime.h"
 #include "Kernel/WorldState.h"
 #include "Ui/ChatInput.h"
@@ -32,6 +31,7 @@
 #include "Kernel/ItemState.h"
 #include "Sound/SoundIds.h"
 #include "Audio/SoundId.h"
+#include "Kernel/TradeState.h"
 
 #include <array>
 #include <cstddef>
@@ -366,8 +366,8 @@ Core::Expected<void, std::string> PressTheMixButton(const Ui::GameUiContext& con
         }
         if (runtime.cursorItemCount > 0)
             break;
-        runtime.social.trade.warningKind = MixChoice;
-        runtime.social.trade.warningByte = NoAnswerYet;
+        runtime.trade.warningKind = MixChoice;
+        runtime.trade.warningByte = NoAnswerYet;
         if (auto opened = Ui::OpenTextDialog(runtime.dialogBox, runtime.dialogs, context.texts, MixDialogLines,
                                              MixDialogText, ConfirmDialog);
             !opened.HasValue())
@@ -499,7 +499,6 @@ Core::Expected<void, std::string> StepTheWarehouse(const Ui::GameUiContext& cont
     mouse.pendingClick = false;
     runtime.RequestSound(ButtonSound);
     Kernel::WarehouseLock& lock = runtime.warehouseLock;
-    Social::SocialState& social = runtime.social;
     switch (*pressed)
     {
     case DepositButton:
@@ -508,11 +507,11 @@ Core::Expected<void, std::string> StepTheWarehouse(const Ui::GameUiContext& cont
         Ui::PushDialog(runtime.dialogs, MoneyDialog);
         Ui::ResetTheTextBuffers(runtime.chatInput, false);
         runtime.ui.chatOpen = false;
-        social.typedMoney = 0;
-        social.trade.field78abacc = *pressed;
-        social.dialogFieldLimit = MoneyDialogFieldLimit;
+        runtime.chatInput.typedMoney = 0;
+        runtime.trade.field78abacc = *pressed;
+        runtime.chatInput.dialogFieldLimit = MoneyDialogFieldLimit;
         runtime.chatInput.fieldCount = MoneyDialogFieldCount;
-        social.moneyField = 1;
+        runtime.chatInput.moneyField = 1;
         return {};
     case KeypadButton:
         // 0x5ea1aa..0x5ea24c: the keypad at 4, or at 3 with the lock.
@@ -559,7 +558,7 @@ Core::Expected<void, std::string> StepTheChaosBox(const Ui::GameUiContext& conte
 Core::Expected<void, std::string> AnswerTheNpcWarning(const Ui::GameUiContext& context, std::int32_t kind)
 {
     Kernel::WorldRuntime& runtime = context.world.Runtime();
-    Social::TradeState& trade = runtime.social.trade;
+    Kernel::TradeState& trade = runtime.trade;
     const bool yes = trade.warningByte == YesAnswer;
     trade.warningKind = 0;
     trade.warningByte = NoAnswerYet;
@@ -615,8 +614,8 @@ Core::Expected<bool, std::string> SellTheCursorItem(const Ui::GameUiContext& con
     if (IsValuable(cursor))
     {
         // 0x5df417..0x5df430.
-        runtime.social.trade.warningKind = SellChoice;
-        runtime.social.trade.warningByte = NoAnswerYet;
+        runtime.trade.warningKind = SellChoice;
+        runtime.trade.warningByte = NoAnswerYet;
         if (auto opened = Ui::OpenTextDialog(runtime.dialogBox, runtime.dialogs, context.texts, SellDialogLines,
                                              SellDialogText, ConfirmDialog);
             !opened.HasValue())
@@ -626,8 +625,8 @@ Core::Expected<bool, std::string> SellTheCursorItem(const Ui::GameUiContext& con
     if (IsUnsellable(cursor))
         return true;
     // 0x5dee7f..0x5df416.
-    runtime.social.trade.warningByte = NoAnswerYet;
-    runtime.social.trade.warningKind = 0;
+    runtime.trade.warningByte = NoAnswerYet;
+    runtime.trade.warningKind = 0;
     if (auto sent = SendInC3(context, Npc::WriteSell(static_cast<std::uint8_t>(runtime.slot78a6758 & 0xff)),
                              "0x5dee8e: el C1 04 33");
         !sent.HasValue())
@@ -641,12 +640,12 @@ Core::Expected<void, std::string> MoveTheWarehouseMoney(const Ui::GameUiContext&
     Kernel::WorldRuntime& runtime = world.Runtime();
     Kernel::WarehouseLock& lock = runtime.warehouseLock;
     Ui::DialogState& dialogs = runtime.dialogs;
-    const std::int32_t money = runtime.social.typedMoney;
+    const std::int32_t money = runtime.chatInput.typedMoney;
     // 0x6270ed..0x62820a: with the own record open, which closes at the end (3848 rand()).
     const Models::LogicalAccess own(runtime.ownRecordDepth, context.random, Models::OwnRecordCloseRandoms);
     const Kernel::OwnCharacterRecord& record = world.OwnCharacter();
     const auto amount = static_cast<std::uint32_t>(money);
-    if (runtime.social.trade.field78abacc == 0)
+    if (runtime.trade.field78abacc == 0)
     {
         // 0x627100..0x6278f3: depositing zen. The zen against the record's, unsigned.
         CloseTheDialog(dialogs);
@@ -726,8 +725,8 @@ Core::Expected<void, std::string> StepThePanel2000(const Ui::GameUiContext& cont
     {
         runtime.mouse.pendingClick = false;
         runtime.mouse.leftHeld = false;
-        runtime.social.trade.warningKind = KeypadChoice;
-        runtime.social.trade.warningByte = NoAnswerYet;
+        runtime.trade.warningKind = KeypadChoice;
+        runtime.trade.warningByte = NoAnswerYet;
         return Ui::OpenTextDialog(runtime.dialogBox, runtime.dialogs, context.texts, 1, Panel2000QuestionText,
                                   ConfirmDialog);
     }

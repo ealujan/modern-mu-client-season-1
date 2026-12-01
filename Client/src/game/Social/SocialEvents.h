@@ -37,13 +37,12 @@ struct ItemState;
 namespace Client::Kernel
 {
 class WorldState;
+struct TradeState;
 struct WorldEntryResources;
 } // namespace Client::Kernel
 
 namespace Client::Social
 {
-struct TradeState;
-
 using GamePacketSender = std::function<void(Protocol::Outgoing)>;
 
 // 0x4d4af0 with the encrypted 36. With neither the personal shop (0x800) nor another's (0x20000) open, which take no
@@ -94,7 +93,7 @@ GAME_API void ApplyTradeOkState(const Protocol::Social::TradeOkState& state, Ker
 // 0x5bc107..0x5bc13f, the tail of 0x5bbe10 (from 0x633f20, on entering the selection, before any trade): 0x78abaa5 at
 // 0 and the 32 entries of the two grids (0x78a5a20 and 0x78a92a8) and of the copy (0x77f3dc8) with the type at −1 and
 // +0x3c at 0. No rand().
-GAME_API void ClearTheTradeForSelection(TradeState& trade);
+GAME_API void ClearTheTradeForSelection(Kernel::TradeState& trade);
 
 // 0x657fb5..0x6584a4, the trade's close inside 0x657ab0: with `aux` at 0, the C1 03 3D in C3 (two rand() before
 // sending it through `send`; without it, fails); then the 32 cells of 0x78a92a8 and 0x78a5a20 emptied (type −1 and

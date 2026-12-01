@@ -20,7 +20,6 @@
 #include "Ui/GameUiContext.h"
 #include "Monsters/NpcNames.h"
 #include "Kernel/OwnInventory.h"
-#include "Social/SocialState.h"
 #include "Kernel/WorldRuntime.h"
 #include "Kernel/NpcGrids.h"
 #include "Kernel/WorldState.h"
@@ -37,6 +36,7 @@
 #include "support/SameBytes.h"
 #include "support/SceneDataFiles.h"
 #include "Ui/GameUiState.h"
+#include "Kernel/TradeState.h"
 
 #include <gtest/gtest.h>
 
@@ -438,9 +438,9 @@ TEST_F(EventChipWindowTest, TheCloseButtonLeavesTheWindow)
             chat.messageBuffer[0] = 'm';
             chat.messageLength = 1;
             Runtime().ui.chatOpen = true;
-            Runtime().social.moneyField = 1;
-            Runtime().social.typedMoney = 500;
-            Runtime().social.trade.field78abacc = 2;
+            Runtime().chatInput.moneyField = 1;
+            Runtime().chatInput.typedMoney = 500;
+            Runtime().trade.field78abacc = 2;
             Runtime().mouse.pendingClick = true;
             Runtime().mouse.updateTime = 3;
             const std::uint32_t closed = AfterClosingTheInventory();
@@ -459,9 +459,9 @@ TEST_F(EventChipWindowTest, TheCloseButtonLeavesTheWindow)
             EXPECT_EQ(Runtime().mouse.updateTimeMax, 6);
             EXPECT_FALSE(Runtime().ui.chatOpen);
             EXPECT_FALSE(Runtime().serialEntry);
-            EXPECT_EQ(Runtime().social.moneyField, 0);
-            EXPECT_EQ(Runtime().social.typedMoney, 0);
-            EXPECT_EQ(Runtime().social.trade.field78abacc, 0);
+            EXPECT_EQ(Runtime().chatInput.moneyField, 0);
+            EXPECT_EQ(Runtime().chatInput.typedMoney, 0);
+            EXPECT_EQ(Runtime().trade.field78abacc, 0);
             EXPECT_EQ(chat.focus, Client::Ui::ChatFocus::Game);
             EXPECT_EQ(chat.messageBuffer[0], '\0');
             EXPECT_EQ(chat.messageLength, 0);
@@ -497,20 +497,20 @@ TEST_F(EventChipWindowTest, TheSerialEntryOpensAndCloses)
     chat.messageLength = 1;
     chat.whisperBuffer[0] = 'w';
     chat.fieldCount = 2;
-    Client::Social::SocialState& social = Runtime().social;
-    social.moneyField = 1;
-    social.typedMoney = 500;
-    social.trade.field78abacc = 2;
+    Client::Kernel::TradeState& trade = Runtime().trade;
+    chat.moneyField = 1;
+    chat.typedMoney = 500;
+    trade.field78abacc = 2;
     Client::Events::OpenTheSerialEntry(Runtime());
     EXPECT_EQ(Runtime().events.serial[0], std::byte{0});
     EXPECT_FALSE(Runtime().ui.chatOpen);
     EXPECT_EQ(chat.messageBuffer[0], '\0');
     EXPECT_EQ(chat.whisperBuffer[0], 'w');
     EXPECT_EQ(chat.fieldCount, 1);
-    EXPECT_EQ(social.moneyField, 0);
-    EXPECT_EQ(social.typedMoney, 0);
-    EXPECT_EQ(social.trade.field78abacc, 0);
-    EXPECT_EQ(social.dialogFieldLimit, 0xc);
+    EXPECT_EQ(chat.moneyField, 0);
+    EXPECT_EQ(chat.typedMoney, 0);
+    EXPECT_EQ(trade.field78abacc, 0);
+    EXPECT_EQ(chat.dialogFieldLimit, 0xc);
     EXPECT_TRUE(Runtime().serialEntry);
 
     chat.dialogEdit.text.SetText("AB12");
@@ -520,9 +520,9 @@ TEST_F(EventChipWindowTest, TheSerialEntryOpensAndCloses)
     chat.messageBuffer[0] = 'm';
     chat.whisperBuffer[0] = 'w';
     Runtime().ui.chatOpen = true;
-    social.moneyField = 1;
-    social.typedMoney = 500;
-    social.trade.field78abacc = 2;
+    chat.moneyField = 1;
+    chat.typedMoney = 500;
+    trade.field78abacc = 2;
     Client::Events::CloseTheSerialEntry(Runtime());
     EXPECT_EQ(chat.field, Client::Ui::MessageField);
     EXPECT_EQ(chat.messageBuffer[0], '\0');
@@ -531,9 +531,9 @@ TEST_F(EventChipWindowTest, TheSerialEntryOpensAndCloses)
     EXPECT_EQ(chat.numberField.text.Value(), "");
     EXPECT_EQ(chat.focus, Client::Ui::ChatFocus::Dialog);
     EXPECT_FALSE(Runtime().ui.chatOpen);
-    EXPECT_EQ(social.moneyField, 0);
-    EXPECT_EQ(social.typedMoney, 0);
-    EXPECT_EQ(social.trade.field78abacc, 0);
+    EXPECT_EQ(chat.moneyField, 0);
+    EXPECT_EQ(chat.typedMoney, 0);
+    EXPECT_EQ(trade.field78abacc, 0);
     EXPECT_FALSE(Runtime().serialEntry);
 }
 

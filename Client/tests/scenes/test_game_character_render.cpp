@@ -26,7 +26,6 @@
 #include "Guild/GuildMarks.h"
 #include "Guild/GuildState.h"
 #include "Kernel/OwnCharacterRecord.h"
-#include "Social/SocialState.h"
 #include "Kernel/WorldRuntime.h"
 #include "Kernel/WorldState.h"
 #include "Terrain/TerrainLighting.h"
@@ -36,6 +35,7 @@
 #include "support/FakeTextureStore.h"
 #include "Effects/ActorEffectHooks.h"
 #include "Session/CharacterDrawHooks.h"
+#include "Kernel/DuelState.h"
 
 #include <gtest/gtest.h>
 
@@ -733,7 +733,7 @@ TEST_F(GameCharacterRenderTest, TheDuelDressesTheRivalInRedAndTheHeroInBlue)
         // The published hero is another one (not drawn).
         m_world->Runtime().hero = 5;
         m_world->Actors()[5].key = 0x0021;
-        Client::Social::DuelState& duel = m_world->Runtime().social.duel;
+        Client::Kernel::DuelState& duel = m_world->Runtime().duel;
         duel = {};
         auto cloths = std::make_unique<std::array<Client::Actors::Drawing::CharacterCloth, 401>>();
         GameCharacterPass pass = Pass();
@@ -798,7 +798,7 @@ TEST_F(GameCharacterRenderTest, TheGuildWarDressesBothGuildsInTheirTeamColors)
         guild.members[74].name[9] = '\0';
         guild.warType = 0;
         guild.warTeam = 0;
-        runtime.social.duel = {};
+        runtime.duel = {};
         ActorState& player = Player(0);
         player.characterClass = 1;
         player.word1f2 = 3;

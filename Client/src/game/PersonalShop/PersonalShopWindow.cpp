@@ -30,6 +30,8 @@
 #include "Ui/OldWindowBase.h"
 #include "Ui/PanelRegistry.h"
 #include "Kernel/ItemState.h"
+#include "Kernel/TradeState.h"
+#include "Kernel/PersonalShopState.h"
 
 #include <algorithm>
 #include <array>
@@ -173,13 +175,13 @@ std::array<std::byte, Shop::TitleSize> TitleBytes(const std::string& title)
 }
 
 // 0x5f8110(mode): the own one's map (1) or the other's (2); with another mode or not built, none.
-std::map<std::int32_t, std::int32_t>* PricesOf(Social::PersonalShopState& shops)
+std::map<std::int32_t, std::int32_t>* PricesOf(Kernel::PersonalShopState& shops)
 {
     if (!shops.pricesBuilt)
         return nullptr;
-    if (shops.mode == Social::OwnShopView)
+    if (shops.mode == Kernel::OwnShopView)
         return &shops.ownPrices;
-    if (shops.mode == Social::OtherShopView)
+    if (shops.mode == Kernel::OtherShopView)
         return &shops.otherPrices;
     return nullptr;
 }
@@ -187,7 +189,7 @@ std::map<std::int32_t, std::int32_t>* PricesOf(Social::PersonalShopState& shops)
 // 0x5ea37f..0x5ea3f4: each grid item with its price above 0, at least one, and the title.
 bool TheShopIsReady(Kernel::WorldState& world)
 {
-    Social::PersonalShopState& shops = world.Runtime().social.personalShop;
+    Kernel::PersonalShopState& shops = world.Runtime().personalShop;
     bool empty = true;
     for (const Kernel::ItemState& cell : world.Inventory().secondCells)
     {
@@ -214,7 +216,7 @@ bool TheShopIsReady(Kernel::WorldState& world)
 Core::Expected<void, std::string> PressTheOpenButton(const Ui::GameUiContext& context, Ui::PanelRegistry& panels)
 {
     Kernel::WorldRuntime& runtime = context.world.Runtime();
-    Social::PersonalShopState& shops = runtime.social.personalShop;
+    Kernel::PersonalShopState& shops = runtime.personalShop;
     runtime.mouse.pendingClick = false;
     if (!TheShopIsReady(context.world))
     {
@@ -251,8 +253,7 @@ Core::Expected<void, std::string> SetThePrice(const Ui::GameUiContext& context,
                                               const Items::InventoryMoveContext& moves)
 {
     Kernel::WorldRuntime& runtime = context.world.Runtime();
-    Social::PersonalShopState& shops = runtime.social.personalShop;
-    Social::SocialState& social = runtime.social;
+    Kernel::PersonalShopState& shops = runtime.personalShop;
     // 0x5dc807..0x5dcd38: with the shop open, the C1 04 3F 03.
     if (shops.ownOpen != 0)
     {
@@ -260,7 +261,7 @@ Core::Expected<void, std::string> SetThePrice(const Ui::GameUiContext& context,
             return sent;
     }
     const auto slot = static_cast<std::uint8_t>(runtime.slot78a6758 & 0xff);
-    const auto price = static_cast<std::uint32_t>(social.typedMoney);
+    const auto price = static_cast<std::uint32_t>(runtime.chatInput.typedMoney);
     // 0x5dcd3d..0x5dcd45: with an item on the cursor, the 3F 01, the 24 and the price at the target slot.
     std::int32_t place = runtime.slot78a6758;
     if (runtime.cursorItemCount > 0)
@@ -280,8 +281,8 @@ Core::Expected<void, std::string> SetThePrice(const Ui::GameUiContext& context,
         return sent;
     // 0x5de297.. and 0x5dc701..: 0x5f7f90(slot, price) in the mode's map.
     if (auto* prices = PricesOf(shops); prices != nullptr)
-        (*prices)[place] = social.typedMoney;
-    social.typedMoney = 0;
+        (*prices)[place] = runtime.chatInput.typedMoney;
+    runtime.chatInput.typedMoney = 0;
     return {};
 }
 
@@ -290,8 +291,8 @@ Core::Expected<bool, std::string> AnswerThePriceDialog(const Ui::GameUiContext& 
                                                        const Items::InventoryMoveContext& moves)
 {
     Kernel::WorldRuntime& runtime = context.world.Runtime();
-    Social::TradeState& trade = runtime.social.trade;
-    Social::PersonalShopState& shops = runtime.social.personalShop;
+    Kernel::TradeState& trade = runtime.trade;
+    Kernel::PersonalShopState& shops = runtime.personalShop;
     if (trade.warningByte == Yes)
     {
         shops.dialogMode = 0;
@@ -302,12 +303,12 @@ Core::Expected<bool, std::string> AnswerThePriceDialog(const Ui::GameUiContext& 
         auto value = Items::ItemPrice(runtime.dialogItem, *moves.services.items, PriceValueMode, std::nullopt);
         if (!value.HasValue())
             return Core::Unexpected(std::move(value).Error());
-        if (static_cast<std::uint32_t>(runtime.social.typedMoney) < value.Value())
+        if (static_cast<std::uint32_t>(runtime.chatInput.typedMoney) < value.Value())
         {
             // 0x5dc7d5: 0x633300(2, 1132, 0x99), with the typed zen written by 0x5b1130.
             auto warned = Ui::OpenTheMoneyTextDialog(
                 runtime.dialogBox, runtime.dialogs, context.texts, PriceWarningLines, PriceWarningText,
-                Ui::FormatZen(static_cast<std::uint32_t>(runtime.social.typedMoney)));
+                Ui::FormatZen(static_cast<std::uint32_t>(runtime.chatInput.typedMoney)));
             if (!warned.HasValue())
                 return Core::Unexpected(std::move(warned).Error());
             trade.warningKind = PriceWarningKind;
@@ -333,7 +334,7 @@ Core::Expected<bool, std::string> AnswerTheWarning(const Ui::GameUiContext& cont
                                                    const Items::InventoryMoveContext& moves, std::int32_t kind)
 {
     Kernel::WorldRuntime& runtime = context.world.Runtime();
-    Social::TradeState& trade = runtime.social.trade;
+    Kernel::TradeState& trade = runtime.trade;
     const std::uint8_t answer = trade.warningByte;
     if (answer != Yes && answer != No)
         return false;
@@ -374,7 +375,7 @@ Core::Expected<bool, std::string> AnswerTheWarning(const Ui::GameUiContext& cont
         if (answer == No)
             return false;
         // 0x5d9c82..0x5da58d: with the owner's key (its low WORD), the 3F 06.
-        const Social::PersonalShopState& shops = runtime.social.personalShop;
+        const Kernel::PersonalShopState& shops = runtime.personalShop;
         if (shops.ownerKey == 0)
             return false;
         const auto slot = static_cast<std::uint8_t>(runtime.slot78a6758 & 0xff);
@@ -406,11 +407,11 @@ void OpenTheShopDialog(Kernel::WorldRuntime& runtime, std::int32_t mode)
     if (mode != ShopTitleMode && mode != ShopPriceMode)
         return;
     Ui::PushDialog(runtime.dialogs, ShopDialogId);
-    runtime.social.personalShop.dialogMode = mode;
+    runtime.personalShop.dialogMode = mode;
     runtime.ui.chatOpen = false;
-    runtime.social.moneyField = mode == ShopPriceMode ? 1 : 0;
+    runtime.chatInput.moneyField = mode == ShopPriceMode ? 1 : 0;
     Ui::ResetTheTextBuffers(runtime.chatInput, false);
-    runtime.social.dialogFieldLimit = mode == ShopPriceMode ? PriceFieldLimit : TitleFieldLimit;
+    runtime.chatInput.dialogFieldLimit = mode == ShopPriceMode ? PriceFieldLimit : TitleFieldLimit;
     // With 0x6c7b8c at 1: the vtable + 4 with 0 (in view), +0x4c, the + 0x44 with (0, 0, 0, 0) (the background), the
     // cap, the size and the position. The focus and the drawing belong to the 0x91's draw (0x6305c9).
     const bool price = mode == ShopPriceMode;
@@ -429,8 +430,7 @@ Core::Expected<void, std::string> StepTheShopDialog(const Ui::GameUiContext& con
 {
     Kernel::WorldRuntime& runtime = context.world.Runtime();
     Ui::ChatInputState& input = runtime.chatInput;
-    Social::PersonalShopState& shops = runtime.social.personalShop;
-    Social::SocialState& social = runtime.social;
+    Kernel::PersonalShopState& shops = runtime.personalShop;
     bool& click = runtime.mouse.pendingClick;
     const auto in = [&context](std::int32_t left, std::int32_t right)
     {
@@ -468,7 +468,7 @@ Core::Expected<void, std::string> StepTheShopDialog(const Ui::GameUiContext& con
             }
         }
         else if (shops.dialogMode == ShopPriceMode)
-            social.typedMoney = Chat::AtoiLikeTheCrt(typed);
+            input.typedMoney = Chat::AtoiLikeTheCrt(typed);
     }
     // 0x6261f7..0x626230: the cancel, with the click that remains.
     if (click && in(ShopCancelLeft, ShopCancelRight))
@@ -488,10 +488,10 @@ Core::Expected<void, std::string> StepTheShopDialog(const Ui::GameUiContext& con
         return {};
     // 0x626251..0x626291: the OK answers 1 with a non-empty title (0x78aba64) or a price above 0 (signed);
     // otherwise, 2. 0x6c932e is the answer that the window's step (0x5ea2f1) and the price's (0x5dc79e) look at.
-    Social::TradeState& trade = social.trade;
+    Kernel::TradeState& trade = runtime.trade;
     trade.warningByte = static_cast<std::uint8_t>(No);
     if (ok && ((shops.dialogMode == ShopTitleMode && !shops.ownTitle.empty()) ||
-               (shops.dialogMode == ShopPriceMode && social.typedMoney > 0)))
+               (shops.dialogMode == ShopPriceMode && input.typedMoney > 0)))
         trade.warningByte = static_cast<std::uint8_t>(Yes);
     // 0x62629a..0x6262d0: the text fields emptied (0x553570(0), with the EDIT), the chat field closed, the focus to the
     // game's window and the pending dialog open.
@@ -578,7 +578,7 @@ Core::Expected<void, std::string> AnswerTheConfirmBox(const Ui::GameUiContext& c
     Kernel::WorldRuntime& runtime = context.world.Runtime();
     if (answer == Yes)
     {
-        const std::string& title = runtime.social.personalShop.ownTitle;
+        const std::string& title = runtime.personalShop.ownTitle;
         if (auto sent = SendInC3(context, Shop::WriteOpenShop(TitleBytes(title)), "0x62378b"); !sent.HasValue())
             return sent;
         // 0x623daa: 0x657a90, with what closes sending its own (the 3D, the 3F 07 and the 31).
@@ -597,9 +597,9 @@ Core::Expected<void, std::string> StepThePersonalShopWindow(const Ui::GameUiCont
     if (!panels.IsOpen(Ui::PersonalShopPanel) && !panels.IsOpen(Ui::OtherShopPanel))
         return {};
     Kernel::WorldRuntime& runtime = context.world.Runtime();
-    Social::PersonalShopState& shops = runtime.social.personalShop;
-    Social::TradeState& trade = runtime.social.trade;
-    if (shops.mode != Social::OwnShopView)
+    Kernel::PersonalShopState& shops = runtime.personalShop;
+    Kernel::TradeState& trade = runtime.trade;
+    if (shops.mode != Kernel::OwnShopView)
         return {};
     // 0x5ea2f1..0x5ea310.
     if (shops.dialogMode == ShopTitleMode && (trade.warningByte == Yes || trade.warningByte == No))
@@ -639,10 +639,10 @@ Core::Expected<bool, std::string> StepTheWarningAnswers(const Ui::GameUiContext&
                                                         const Items::InventoryMoveContext& moves)
 {
     Kernel::WorldRuntime& runtime = context.world.Runtime();
-    const std::int32_t kind = runtime.social.trade.warningKind;
+    const std::int32_t kind = runtime.trade.warningKind;
     if (kind >= 1 && kind <= PriceWarningKind)
         return AnswerTheWarning(context, moves, kind);
-    if (runtime.social.personalShop.dialogMode == ShopPriceMode)
+    if (runtime.personalShop.dialogMode == ShopPriceMode)
         return AnswerThePriceDialog(context, moves);
     return true;
 }

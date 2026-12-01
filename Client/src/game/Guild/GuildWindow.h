@@ -8,6 +8,7 @@
 #include "Guild/GuildState.h"
 #include "Ui/PanelDialog.h"
 #include "Ui/PanelRegistry.h"
+#include "Kernel/GuildDirectory.h"
 
 #include <array>
 #include <cstdint>
@@ -74,7 +75,7 @@ struct GuildWindowStepContext
 // name with strncpy of 0xb), with more than 0x96 drops from the end (0x47b7e0), and chooses and scrolls: 0, one more
 // of scroll with more than the rows, clamps it, 1 if it is the only one, and at the end the last (the count) with the
 // scroll to the end (−10000).
-GAME_API void AddTheGuildMember(Kernel::WorldState& world, const GuildMemberSlot& slot);
+GAME_API void AddTheGuildMember(Kernel::WorldState& world, const Kernel::GuildMemberSlot& slot);
 
 // 0x6517d0 → 0x47a410, the vtable + 0x2c: empties it, sets +0 to 0 on all (0x47ab40, none left), chooses 0 and puts
 // the scroll back to 0.
@@ -94,7 +95,7 @@ GAME_API void ClearTheGuildNotice(GuildWindowState& window);
 // 0x6517e0(mark, name, number) → 0x46d900, the union list's vtable + 0x94: without a name (or empty), nothing;
 // otherwise, the element of 0x5762e50 (+0 at 0, the mark, the name with strncpy of 8 and +0x4c at 0, the number at
 // +0x50) at the front, like 0x46c930 without the hero.
-GAME_API void AddTheUnion(GuildWindowState& window, const std::array<std::uint8_t, GuildMarkNibbles>& mark,
+GAME_API void AddTheUnion(GuildWindowState& window, const std::array<std::uint8_t, Kernel::GuildMarkNibbles>& mark,
                           std::string_view name, std::uint8_t number);
 
 // 0x651830 → 0x4818b0, the union list's vtable + 0x2c: like 0x47a410.

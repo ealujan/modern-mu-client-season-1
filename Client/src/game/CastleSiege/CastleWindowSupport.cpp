@@ -7,7 +7,7 @@
 #include "CastleSiege/CastleSiegeReceive.h"
 #include "Ui/GameUiContext.h"
 #include "Chat/GameMessages.h"
-#include "Guild/GuildState.h"
+#include "Kernel/GuildDirectory.h"
 #include "Kernel/WorldRuntime.h"
 #include "Kernel/WorldState.h"
 #include "Ui/GameText.h"
@@ -130,9 +130,9 @@ std::int32_t FirstMark(Kernel::WorldState& world, Crt::CrtRandom& random, std::u
 Core::Expected<std::pair<std::string_view, std::string_view>, std::string> GuildNames(const Kernel::WorldState& world)
 {
     const auto index = static_cast<std::int16_t>(world.Hero().word1f2);
-    const auto& state = world.Runtime().guild;
-    const auto guild = Guild::GuildNameAt(state, index);
-    const auto alliance = Guild::UnionNameAt(state, index);
+    const auto& state = world.Runtime().guildDirectory;
+    const auto guild = Kernel::GuildNameAt(state, index);
+    const auto alliance = Kernel::UnionNameAt(state, index);
     if (!guild || !alliance)
         return Core::Unexpected(std::string("el castillo lee el gremio del héroe fuera de la tabla 0x787aa48"));
     // Index −1 overwrites member 74 before the table; the shared helpers keep that alias, Q-C1281.

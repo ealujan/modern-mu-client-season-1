@@ -37,6 +37,7 @@ class ITextMeasure;
 
 namespace Client::Camera
 {
+struct CameraState;
 struct GameCamera;
 struct GameCameraInput;
 } // namespace Client::Camera
@@ -63,6 +64,7 @@ class FaunaModels;
 namespace Client::Terrain
 {
 struct TerrainLighting;
+struct TerrainState;
 struct WorldTerrain;
 } // namespace Client::Terrain
 
@@ -159,4 +161,8 @@ struct WorldEntryResources
 // The phoenix's matrices, the name message's clock and the model table's patches (Monsters::MonstersState). nullptr
 // without `states`.
 [[nodiscard]] Monsters::MonstersState* MonstersOf(const WorldEntryResources& resources);
+// The ground marks and the loaded terrain (Terrain::TerrainState). nullptr without `states`.
+[[nodiscard]] Terrain::TerrainState* TerrainStateOf(const WorldEntryResources& resources);
+// The trapezoid the last 0x5fb570 left (Camera::CameraState). nullptr without `states`.
+[[nodiscard]] Camera::CameraState* CameraStateOf(const WorldEntryResources& resources);
 } // namespace Client::Kernel

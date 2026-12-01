@@ -109,7 +109,11 @@ struct RuntimeStates;
 // names another holder's.
 namespace Client::Kernel
 {
+struct DuelState;
+struct GuildDirectory;
+struct PersonalShopState;
 struct QuickSlots;
+struct TradeState;
 
 class GAME_API HudModules
 {
@@ -172,6 +176,8 @@ public:
     // The guild, the alliance and the war (CL9 milestone 8): the guild table (0x787aa48), the members (0x787a5e8), the
     // war's globals and what the packets keep in the two guild windows.
     Guild::GuildState& guild;
+    // The same guild's table, members, war and hero's guild, as the modules that only read them see it.
+    GuildDirectory& guildDirectory;
     // 0x7d36a98, 0x7d368e4, 0x7d368b8 and 0x7d3a0f4..0x7d3a0f9: the old boxes' text and buttons (milestone 6).
     Ui::DialogBoxState& dialogBox;
     Ui::GameUiState& ui;
@@ -200,8 +206,12 @@ public:
     // characters (0x6374dd → 0x510d00), which MuRet does not draw: what it left is unknown, and 0x550990 stops with an
     // error if it reads it.
     std::optional<Actors::Scan505820>& fullSetScan;
-    // The trade, the party and the duel (CL9 milestone 7).
+    // The party and the confirmation box (CL9 milestone 7).
     Social::SocialState& social;
+    // The trade, the duel and the personal shops (CL9 milestone 7), which the inventory, the chat and the drawing read.
+    TradeState& trade;
+    DuelState& duel;
+    PersonalShopState& personalShop;
     // 0x75fdc38: the 0F's target. 0x75fdc3c is the current count, which that packet does not change. 0x530490's
     // durable state for the future leaves binder; receiving a 0F does not create rain.
     Weather::LeafWeather& leafWeather;
