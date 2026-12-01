@@ -85,6 +85,25 @@ jobs:
           echo "VCPKG_ROOT=$temp/vcpkg" >> "$GITHUB_ENV"
           echo "VCPKG_DEFAULT_BINARY_CACHE=$temp/vcpkg-editor-cache" >> "$GITHUB_ENV"
 
+      # pcre2's port asks GitHub's API for its sljit gitlink without a token, and shared runner addresses often hit the
+      # anonymous rate limit (HTTP 403). With the workflow's token, vcpkg finds the file already downloaded.
+      - name: Prefetch pcre2's sljit gitlink
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          port="$VCPKG_ROOT/ports/pcre2"
+          version="$(sed -n 's/^ *"version": *"\([^"]*\)".*/\1/p' "$port/vcpkg.json")"
+          expected="$(sed -n 's/.*sljit_gitlink_hash SHA512 \([0-9a-f]*\).*/\1/p' "$port/portfile.cmake")"
+          file="$VCPKG_ROOT/downloads/pcre2-pcre2-$version-sljit-gitlink.json"
+          mkdir -p "$VCPKG_ROOT/downloads"
+          curl -fsSL --retry 3 -H "Authorization: Bearer $GH_TOKEN" -o "$file" \
+            "https://api.github.com/repos/PCRE2Project/pcre2/contents/deps/sljit?ref=pcre2-$version" || true
+          if [ -z "$expected" ] || [ "$(sha512sum "$file" 2>/dev/null | cut -d' ' -f1)" != "$expected" ]; then
+            rm -f "$file"
+            echo "::warning::pcre2's sljit gitlink was not prefetched; vcpkg asks GitHub's API without a token"
+          fi
+
       - name: Bootstrap vcpkg on Linux
         if: runner.os == 'Linux'
         run: '"$VCPKG_ROOT/bootstrap-vcpkg.sh" -disableMetrics'
