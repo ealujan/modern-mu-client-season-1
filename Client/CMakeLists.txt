@@ -107,11 +107,10 @@ mu_add_library(Audio SOURCES ${audio_sources} HEADERS ${audio_headers} LINK Engi
 target_link_libraries(Audio PRIVATE SDL3::SDL3
     $<IF:$<TARGET_EXISTS:SDL3_mixer::SDL3_mixer>,SDL3_mixer::SDL3_mixer,SDL3_mixer::SDL3_mixer-static>)
 
-# Game: the game, src/game/, linking only Engine (ADR 0028). game/Session/ServerSession.cpp, with the handlers of the
-# NPC windows (CL9 milestone 6) and the siege (milestone 12), passes an MSVC object's section limit.
+# Game: the game, src/game/, linking only Engine (ADR 0028).
 file(GLOB_RECURSE game_sources CONFIGURE_DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/src/game/*.cpp")
 file(GLOB_RECURSE game_headers CONFIGURE_DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/src/game/*.h")
-mu_add_library(Game SOURCES ${game_sources} HEADERS ${game_headers} LINK Engine BASE_DIR src/game BIGOBJ)
+mu_add_library(Game SOURCES ${game_sources} HEADERS ${game_headers} LINK Engine BASE_DIR src/game)
 
 # ClientLib: the app, src/app/. main.cpp is Main's.
 file(GLOB_RECURSE client_sources CONFIGURE_DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/src/app/*.cpp")

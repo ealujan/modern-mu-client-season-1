@@ -181,7 +181,8 @@ loses the only guard that keeps SDL in one place.
 - **A test links what its includes reach.** Of the 776 test executables, 147 link only the engine, 602 link `Game`
   and `GameTestSupport` without the app, and 27 link `ClientLib` too.
 - **`/bigobj` on MSVC for `Game`,** with its own precompiled header, because `Session/ServerSession.cpp` passes an
-  object's section limit. `ClientLib` keeps the one it had with the game, never measured without it.
+  object's section limit. `ClientLib` keeps the one it had with the game, never measured without it. AR4.6 Task 9
+  drops it from `Game` once the session's event variant and its applier are gone.
 
 ## Open questions
 

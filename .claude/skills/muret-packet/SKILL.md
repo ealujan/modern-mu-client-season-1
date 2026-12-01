@@ -1,6 +1,6 @@
 ---
 name: muret-packet
-description: Use when the MuRet client has to read a new server packet, port an `Unported{}` row of the opcode tables, change how a row reads or handles its packet, or when a row's packet does not reach the world in a test (`routedAfter` empty, "no se puede leer", a session test with no effect).
+description: Use when the MuRet client has to read a new server packet, port an `Unported{}` row of the opcode tables, change how a row reads or handles its packet, or when a row's packet does not reach the world in a test (`RoutedReceptions()` at 0, "no se puede leer", a session test with no effect).
 ---
 
 # A packet the client reads
@@ -43,21 +43,22 @@ return Network::ReadPacket(packet, ManaRefillLayout, [](Network::LayoutReader& r
 
 The handler goes in `<Module>/In/`, one file per packet, in its folder's namespace (`Client/src/game/Actors/In/` and
 `Client::Actors::In` for the 12, the 14, the 25, the 45 and the DF). A module whose AR4 design has not made that folder
-yet keeps today's applier, next to its neighbors (`Client/src/Scenes/InventoryMoves.h` for the 27). Its first parameter
-is the read value; each other parameter is a part of the world that `Client/src/game/Session/Route.h` hands it by
-type. What the handler asks of another module is a slot of its module's port, in the original's order, which the
+yet keeps today's applier, next to its neighbors (`Client/src/game/Items/InventoryMoves.h` for the 27). Its first
+parameter is the read value; each other parameter is a part of the world that `Client/src/game/Session/Route.h` hands it
+by type. What the handler asks of another module is a slot of its module's port, in the original's order, which the
 session fills (`Actors/ViewportHooks.h`, `Session/ViewportHooks.h`), not an include of that module. It returns `void` or
 `Core::Expected<void, std::string>`; an error fails the session. A value wider than the field it lands in narrows once,
-in the handler, with the operation the original does there (CODING_RULES §6).
+in the handler, with the operation the original does there (CODING_RULES, "Types and aliases").
 
 | part | what it is |
 | --- | --- |
-| `Scenes::WorldState&`, `Core::Log&`, `Crt::CrtRandom&`, `const Tables::TextTable*` | the world, its log, the CRT, the texts |
-| `World::LeafWeather&`, `Kernel::PlayerKey` | the weather; the player's key from the F1 00 |
-| `const Scenes::ChatReceiveContext&`, `const Scenes::GuildReceiveContext&`, `const Scenes::CastleReceiveContext&`, `const Scenes::ActorCombatContext&` | a module's context, built from the world and the session |
-| `const Scenes::ActionSender&`, `const Scenes::GamePacketSender&` | sending through the session's GameServer |
-| `const Actors::IViewportHooks&`, `const Actors::IViewportLeaveHooks&` | the viewport's slots, filled by the session |
-| `const Scenes::WorldEntryResources&` | the whole bag, only for an applier that already takes it |
+| `Kernel::WorldState&`, `Core::Log&`, `Crt::CrtRandom&`, `const Tables::TextTable*` | the world, its log, the CRT, the texts |
+| `Weather::LeafWeather&`, `Kernel::PlayerKey` | the weather; the player's key from the F1 00 |
+| `const Chat::ChatReceiveContext&`, `const Guild::GuildReceiveContext&`, `const CastleSiege::CastleReceiveContext&`, `const Combat::ActorCombatContext&` | a module's context, built from the world and the session |
+| `Items::TradeResultApplier`, `Actors::AttackStarter`, `const Actors::DamageReplyCreators&` | what a handler hands on to another module's code |
+| `const Kernel::IPacketSender&`, `const Actors::ActionSender&`, `const Social::GamePacketSender&` | sending through the session's GameServer |
+| `const Actors::IViewportHooks&`, `const Actors::IViewportLeaveHooks&`, `const Actors::IHelperHooks&` | the viewport's and the helper's slots, filled by the session |
+| `const Kernel::WorldEntryResources&` | the whole bag, only for an applier that already takes it |
 | `App::ServerSession&` | only the session's own handlers (`Session/SessionHandlers.h`) |
 
 A handler that needs something the list lacks gets a new `Detail::RoutedPart<T>` in `Route.h` (and `Route.cpp` if it
@@ -69,7 +70,7 @@ builds a context), not a parameter of the session. One that needs the session it
 
 ```cpp
 Row(ManaOpcode, std::nullopt, 0x4e3b88, "Mana",
-    &Route<"se ignora el maná (27)", &Protocol::Items::ReadManaRefill, &Scenes::ApplyManaRefill>),
+    &Route<"se ignora el maná (27)", &Protocol::Items::ReadManaRefill, &Client::Items::ApplyManaRefill>),
 ```
 
 - The address is the case of 0x4e2b10 (`coverage/dispatcher-cases.tsv`), not the handler's. The rows go by opcode and
@@ -91,8 +92,8 @@ Row(ManaOpcode, std::nullopt, 0x4e3b88, "Mana",
 | writes something on all its paths, even short | a policy with `static void Unreadable(App::ServerSession&, const Network::Packet&, Network::ProtocolError, std::string_view what)` in `SessionHandlers`: it calls `session.IgnoreUnreadable(what)` and then `Deliver<&Apply>(session, value)` (`PickUpWhenShort`) |
 | the dispatcher copies it to the ring of 0x77f27b4 | `CopiedToRing` as the row's last argument: only 0B, 12, 1C, 24 and 2A |
 
-After the handler, the session flushes the chat rooms and then checks the result. Without a world (a test sink with no
-`routedWorld`), the packet is read and dropped.
+After the handler, the session logs `se aplicó un paquete del mundo` (Debug), flushes the chat rooms and then checks
+the result. Without a world (a session built with `nullptr` as its world), the packet is read and dropped.
 
 ## 4. The tests
 
@@ -100,18 +101,17 @@ After the handler, the session flushes the chat rooms and then checks the result
 | --- | --- |
 | `Client/tests/protocol/`, the reader's file (`test_inventory_moves.cpp` for `Inventory.h`) | the exact packet's fields; `ExpectMinimumSize(&Read, exact)` (`support/MinimumSize.h`) in the file's `ReadsEachMinimumSizeAndNotOneByteLess`; another opcode is `WrongPacket` |
 | `Client/tests/scenes/`, where the neighbors' appliers are tested | what the handler writes, and its error path with the address |
-| `Client/tests/app/test_server_session.cpp` | the row: the packet reaches the world, and a short one leaves its warning |
+| `Client/tests/app/test_server_session_world_rows.cpp` (the login's, the selection's and the server list's rows: `Client/tests/scenes/test_server_session_<login, characters, server_list>.cpp`) | the row: the packet reaches the world, and a short one leaves its warning |
 
 The row's test needs a world, or the packet is dropped:
 
 ```cpp
-Harness tested(IdentityObfuscation::Shared());
-ASSERT_NO_FATAL_FAILURE(tested.ReachLoggedIn());
 const auto world = std::make_unique<BareWorld>(); // on the heap: MSVC Debug's stack is 1 MB
-tested.eventSink.routedWorld = &world->resources;
+Harness tested(IdentityObfuscation::Shared(), Settings(), &world->resources);
+ASSERT_NO_FATAL_FAILURE(tested.ReachLoggedIn());
 tested.socket.reads = {Bytes({0xc1, 8, 0x27, 0xff, 0x00, 0x5a, 0x00, 0x1e})};
 ASSERT_TRUE(tested.session.Poll().HasValue());
-EXPECT_EQ(tested.eventSink.routedAfter.size(), 1u);      // one per handled packet
+EXPECT_EQ(tested.RoutedReceptions(), 1u);                 // one per handled packet
 EXPECT_EQ(world->world.OwnCharacter().mana, 0x5a);
 EXPECT_EQ(tested.CountLogged(LogLevel::Warning, "no se puede leer"), 0u);
 ```
@@ -148,7 +148,7 @@ suite and `ServerSessionTest`. Every address the change cites comes from the res
 
 | mistake | what happens |
 | --- | --- |
-| a session test without `routedWorld` | the packet is read and dropped: `routedAfter` stays empty and the world does not change |
+| a session test whose `Harness` has no world | the packet is read and dropped: `RoutedReceptions()` stays 0 and the world does not change |
 | the handler's address in the row | `dispatcher_cases.py check` does not find the case |
 | a second `…Opcode` constant outside `game/Protocol` | `check_named_values.py` reports it: the opcode's name lives in `Opcodes.h` |
 | the session as a handler's parameter to send or log | use a part (`GamePacketSender`, `Core::Log&`) or a new one |
