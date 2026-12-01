@@ -11,6 +11,7 @@
 #include "Network/IdentityObfuscation.h"
 #include "Network/PacketSerials.h"
 #include "Protocol/Session/BuildConstants.h"
+#include "Protocol/Session/Keepalive.h"
 #include "Protocol/Session/Login.h"
 
 #include "support/AppPrinters.h"
@@ -51,7 +52,9 @@ using Client::Network::Connection;
 using Client::Network::IdentityObfuscation;
 using Client::Network::PacketSerials;
 using Client::Protocol::Session::ClientVersion;
+using Client::Protocol::Session::Keepalive;
 using Client::Protocol::Session::LoginRequest;
+using Client::Protocol::Session::WriteKeepalive;
 using Client::Protocol::Session::WriteLoginRequest;
 using Client::Session::ServerAddress;
 using Client::Session::SessionState;
@@ -185,6 +188,42 @@ TEST(AutoLoginTest, ChoosesTheFirstAndSubmitsTheEnvironment)
     tested.socket.reads = {FromTheGameServer(LoginResult(1), tested.gameServerSends)};
     tested.Poll();
     EXPECT_EQ(tested.session.State(), SessionState::LoggedIn);
+}
+
+// The whole login of an auto login, as main.cpp polls it: every packet to both servers and every line of the log, in
+// order, until the login is accepted and its keepalive leaves.
+TEST(AutoLoginTest, TheWholeLoginSendsItsPacketsInOrder)
+{
+    Harness tested;
+    ASSERT_NO_FATAL_FAILURE(tested.ReachTheList(ServerList({401, 400})));
+    ASSERT_NO_FATAL_FAILURE(tested.ReachTheGameHello());
+    tested.socket.reads = {FromTheGameServer(LoginResult(1), tested.gameServerSends)};
+    tested.Poll();
+
+    ASSERT_EQ(tested.session.State(), SessionState::LoggedIn);
+    const ByteVector connectServer(tested.socket.sent.begin(),
+                                   tested.socket.sent.begin() + static_cast<std::ptrdiff_t>(tested.gameServerStart));
+    EXPECT_TRUE(
+        SameBytes(connectServer, Join({PetInfoRequest(), ListRequest(), Bytes({0xC1, 0x06, 0xF4, 0x03, 0x91, 0x01})})));
+    const GameServerReceived received = tested.GameServerReads();
+    ASSERT_EQ(received.packets.size(), 2u);
+    const auto login = WriteLoginRequest(LoginRequest{Account, Password, TickCountMs(tested.clock.Now())});
+    ASSERT_TRUE(login.HasValue());
+    EXPECT_TRUE(SameBytesWithoutValues(received.packets[0].Bytes(), login.Value().packet.Bytes()));
+    EXPECT_TRUE(SameBytes(received.packets[1].Bytes(),
+                          WriteKeepalive(Keepalive{TickCountMs(tested.clock.Now()), 0, 0}).packet.Bytes()));
+    EXPECT_EQ(
+        tested.sink.lines,
+        (std::vector<std::string>{
+            "[info] se conecta al ConnectServer", "[info] conectó con el ConnectServer",
+            "[info] el ConnectServer saludó: se pide la lista de servidores",
+            "[info] la lista trae 2 servidores: se espera la elección",
+            "[info] --auto-login elige el primero de la lista", "[info] se elige un servidor: se pide su dirección",
+            "[info] el ConnectServer dio la dirección del GameServer: se cierra y se conecta a ese",
+            "[info] la conexión se cerró: la cerró el cliente", "[info] conectó con el GameServer: se espera su saludo",
+            "[info] el GameServer saludó: se espera la cuenta y la clave",
+            "[info] --auto-login manda la cuenta y la clave del entorno", "[info] se manda el login",
+            "[info] el GameServer aceptó el login", "[info] se encoló el keepalive para el GameServer"}));
 }
 
 // Without Start, and while connecting.

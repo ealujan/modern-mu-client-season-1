@@ -7,6 +7,7 @@
 #include "Kernel/FaithfulPacer.h"
 #include "App/GameLoop.h"
 #include "Kernel/PacingMode.h"
+#include "Session/Connection.h"
 #include "Session/GamePanelSet.h"
 #include "Session/ServerAddress.h"
 #include "Session/SessionState.h"
@@ -5125,6 +5126,100 @@ TEST(ServerSessionTest, TheMapServerAuthenticationReadsItsTickAfterTheWorldReset
                       (std::to_integer<std::uint32_t>(bytes[46]) << 16u) |
                       (std::to_integer<std::uint32_t>(bytes[47]) << 24u);
     EXPECT_EQ(tick, Client::Kernel::TickCountMs(tested.clock.Now()));
+}
+
+// The log lines from `from` on.
+Lines LinesFrom(const Harness& tested, std::size_t from)
+{
+    return {tested.sink.lines.begin() + static_cast<std::ptrdiff_t>(from), tested.sink.lines.end()};
+}
+
+// The whole map server change from the world: the B1 00, the new GameServer's hello and its F3 03, back in the world,
+// with every line of the log, every application and every packet in order.
+TEST(ServerSessionTest, AMapServerChangeFromTheWorldComesBackToTheWorld)
+{
+    Harness tested(IdentityObfuscation::Shared());
+    ASSERT_NO_FATAL_FAILURE(ReachInWorld(tested));
+    static_cast<void>(tested.eventSink.TakeWorldEvents());
+    const std::size_t linesBefore = tested.sink.lines.size();
+    const std::size_t sentBefore = tested.socket.sent.size();
+
+    tested.socket.reads = {MapServerMovePacket(MapServerHost)};
+    ASSERT_TRUE(tested.session.Poll().HasValue());
+    EXPECT_EQ(tested.socket.sent.size(), sentBefore);
+    tested.gameServerStart = tested.socket.sent.size();
+    ASSERT_TRUE(tested.session.Poll().HasValue());
+    PacketSerials newServerSends;
+    tested.socket.reads = {
+        FromTheGameServer(Bytes({0xC1, 0x0C, 0xF1, 0x00, 0x01, 0x01, 0x23, '0', '9', '9', '0', '8'}), newServerSends)};
+    ASSERT_TRUE(tested.session.Poll().HasValue());
+    tested.socket.reads = {FromTheGameServer(WorldEntryReply(), newServerSends)};
+    ASSERT_TRUE(tested.session.Poll().HasValue());
+
+    EXPECT_EQ(tested.session.State(), SessionState::InWorld);
+    EXPECT_TRUE(tested.session.JoinedWorld());
+    const std::vector<WorldEvent> events = tested.eventSink.TakeWorldEvents();
+    ASSERT_EQ(events.size(), 5u);
+    EXPECT_TRUE(std::holds_alternative<Client::App::MapServerLeft>(events[0]));
+    EXPECT_TRUE(std::holds_alternative<Client::App::MapServerJoined>(events[1]));
+    EXPECT_TRUE(std::holds_alternative<Client::App::MapServerAuthenticationPrepared>(events[2]));
+    EXPECT_TRUE(std::holds_alternative<Client::App::GuildTableReset>(events[3]));
+    EXPECT_TRUE(std::holds_alternative<CharacterSelectResult>(events[4]));
+    const GameServerReceived received = tested.GameServerReads();
+    ASSERT_EQ(received.packets.size(), 3u);
+    EXPECT_TRUE(SameBytes(received.packets[0].Bytes(), Bytes({0xc1, 3, 0x31})));
+    EXPECT_TRUE(SameBytes(received.packets[1].Bytes(), Bytes({0xc1, 3, 0x31})));
+    EXPECT_TRUE(SameBytes(Xor32Decode(received.packets[2]).Bytes().first(4), Bytes({0xc1, 0x45, 0xb1, 0x01})));
+    EXPECT_EQ(LinesFrom(tested, linesBefore),
+              (Lines{"[info] la conexión se cerró: la cerró el cliente",
+                     "[info] el GameServer manda a otro servidor del mapa (B1 00): se cierra y se conecta a ese",
+                     "[info] conectó con el GameServer: se espera su saludo",
+                     "[info] el GameServer nuevo saludó: se le presenta el personaje (B1 01)",
+                     "[info] se aplicó la entrada al mundo: la sesión está en el mundo"}));
+}
+
+// The whole return to the server list from the world (F1 02 with 2) and the next login, as the login scene drives it:
+// every line of the log and every packet to both servers, in order.
+TEST(ServerSessionTest, AReturnToTheServerListLogsInAgain)
+{
+    Harness tested(IdentityObfuscation::Shared());
+    ASSERT_NO_FATAL_FAILURE(ReachInWorld(tested));
+    static_cast<void>(tested.eventSink.TakeWorldEvents());
+    const std::size_t linesBefore = tested.sink.lines.size();
+    tested.socket.reads = {FromTheGameServer(LogoutResult(2), tested.gameServerSends)};
+    ASSERT_TRUE(tested.session.Poll().HasValue());
+    ASSERT_EQ(tested.session.State(), SessionState::Idle);
+    const std::vector<WorldEvent> events = tested.eventSink.TakeWorldEvents();
+    ASSERT_EQ(events.size(), 2u);
+    EXPECT_TRUE(std::holds_alternative<Client::App::ServerListLogoutCleanup>(events[0]));
+    EXPECT_TRUE(std::holds_alternative<Client::App::ReturnToServerListReceived>(events[1]));
+    const std::size_t sentBefore = tested.socket.sent.size();
+    tested.gameServerSends = PacketSerials{};
+
+    ASSERT_NO_FATAL_FAILURE(tested.ReachLoggedIn());
+
+    const ByteVector connectServer(tested.socket.sent.begin() + static_cast<std::ptrdiff_t>(sentBefore),
+                                   tested.socket.sent.begin() + static_cast<std::ptrdiff_t>(tested.gameServerStart));
+    EXPECT_TRUE(
+        SameBytes(connectServer, Join({PetInfoRequest(), ListRequest(), Bytes({0xC1, 0x06, 0xF4, 0x03, 0x90, 0x01})})));
+    const GameServerReceived received = tested.GameServerReads();
+    ASSERT_EQ(received.packets.size(), 2u);
+    EXPECT_EQ(Xor32Decode(received.packets[0]).Bytes().size(), 0x31u);
+    EXPECT_EQ(Xor32Decode(received.packets[1]).Opcode(), Client::Protocol::KeepaliveOpcode);
+    EXPECT_FALSE(tested.session.Characters().has_value());
+    EXPECT_EQ(
+        LinesFrom(tested, linesBefore),
+        (Lines{
+            "[info] la conexión se cerró: la cerró el cliente",
+            "[info] el GameServer ordenó volver a los servidores (F1 02 con 2): se cierra el GS y se vuelve al login",
+            "[info] se conecta al ConnectServer", "[info] conectó con el ConnectServer",
+            "[info] el ConnectServer saludó: se pide la lista de servidores",
+            "[info] la lista trae 1 servidores: se espera la elección",
+            "[info] se elige un servidor: se pide su dirección",
+            "[info] el ConnectServer dio la dirección del GameServer: se cierra y se conecta a ese",
+            "[info] la conexión se cerró: la cerró el cliente", "[info] conectó con el GameServer: se espera su saludo",
+            "[info] el GameServer saludó: se espera la cuenta y la clave", "[info] se manda el login",
+            "[info] el GameServer aceptó el login", "[info] se encoló el keepalive para el GameServer"}));
 }
 
 } // namespace

@@ -131,7 +131,7 @@ struct ServerStartup
     // Only with --auto-login: without it, the player types them in the account window.
     std::optional<Client::FrontEnd::Credentials> credentials;
     Network::ConnectionKeys keys;
-    // The executable that the reply to the GS's 03 sums (ServerSession::OnMainCheck).
+    // The executable that the reply to the GS's 03 sums (FrontEnd::In::OnMainCheck).
     std::filesystem::path mainCheckFile;
 };
 

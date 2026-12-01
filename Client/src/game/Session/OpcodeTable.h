@@ -57,13 +57,6 @@ inline constexpr bool CopiedToRing = true;
     return {opcode, subcode, address, name, copiesToRing, action};
 }
 
-// A row's handler that calls the session's `Handler`.
-template <void (App::ServerSession::*Handler)(const Network::Packet&)>
-void Call(App::ServerSession& session, const Network::Packet& packet)
-{
-    (session.*Handler)(packet);
-}
-
 // No two rows share a code, and no opcode has a row of its own and rows by subcode.
 [[nodiscard]] constexpr bool EachCodeHasOneRow(std::span<const OpcodeRow> rows)
 {

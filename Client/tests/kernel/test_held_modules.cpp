@@ -5,6 +5,7 @@
 #include "Kernel/PersonalShopState.h"
 #include "Kernel/TradeState.h"
 #include "Kernel/WorldRuntime.h"
+#include "Session/SessionGlobals.h"
 #include "Skills/SkillsState.h"
 #include "Tables/NpcNames.h"
 #include "Tables/TablesState.h"
@@ -62,7 +63,7 @@ TEST(HeldModulesTest, ARuntimeStartsWithTheOriginalsValues)
     EXPECT_EQ(runtime.map, -1);
     EXPECT_EQ(runtime.selectedTargets[0], -1);
     EXPECT_EQ(runtime.selectedTargets[4], -1);
-    EXPECT_EQ(runtime.byte6c8e4d, 0xff);
+    EXPECT_EQ(runtime.session.byte6c8e4d, 0xff);
     EXPECT_EQ(runtime.mouse.updateTimeMax, 6);
     EXPECT_EQ(runtime.cursorGrid, Client::Kernel::CursorGrid::None);
     EXPECT_EQ(runtime.skills.threshold, 15);

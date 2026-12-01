@@ -21,6 +21,7 @@
 #include "Chat/ChatReceive.h"
 #include "Guild/GuildReceive.h"
 #include "Items/InventoryMoves.h"
+#include "FrontEnd/ISessionLink.h"
 #include "Social/SocialEvents.h"
 #include "Kernel/WorldRuntime.h"
 #include "Kernel/WorldState.h"
@@ -335,5 +336,11 @@ void Route(App::ServerSession& session, const Network::Packet& packet)
 template <typename Encryption> void OnlyTheEncryption(App::ServerSession& session, const Network::Packet& packet)
 {
     static_cast<void>(Encryption::Reported(session, packet));
+}
+
+// A row of the login or the selection: FrontEnd's handler reads the packet itself, with or without a world.
+template <FrontEnd::SessionHandler Handle> void Flow(App::ServerSession& session, const Network::Packet& packet)
+{
+    session.HandleFlow(Handle, packet);
 }
 } // namespace Client::Session

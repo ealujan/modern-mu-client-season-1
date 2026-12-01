@@ -303,7 +303,6 @@ struct GAME_API WorldRuntime : RuntimeModules
     std::int32_t& cursorItemCount;
     // 0x78ab9b8: the grid the cursor item came from (CL8 milestone 4).
     CursorGrid& cursorGrid;
-    std::uint8_t& byte6c8e4d;
     std::optional<Audio::SoundId>& lastSoundId;
     // 0x7d365a0, .bss 0. 0x6061c0 reads the retained count before 0x60657a; 0x6063d0 produces it only for Icarus,
     // Chaos Castle and the siege. Kalima keeps 0 after the successful pass's reset.

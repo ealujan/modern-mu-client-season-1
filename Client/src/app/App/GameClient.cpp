@@ -2,6 +2,7 @@
 
 #include "App/AutoLogin.h"
 #include "Scenes/ILoopClient.h"
+#include "Session/Connection.h"
 #include "Session/ISessionEventSink.h"
 #include "Session/GamePanelSet.h"
 #include "Session/ServerSession.h"

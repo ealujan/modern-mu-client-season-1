@@ -125,6 +125,7 @@ namespace Client::Session
 struct HudStates;
 struct MapStates;
 struct RuntimeStates;
+struct SessionGlobals;
 } // namespace Client::Session
 
 // The modules' states that HudState, WorldRuntime and WorldMap hold (ADR 0029, Decision 2): Session defines and
@@ -256,6 +257,7 @@ public:
     Skills::SkillsState& skills;
     // The objects' model state, draw counter and Land of Trials' ambience time.
     WorldObjects::WorldObjectsState& worldObjects;
+    Session::SessionGlobals& session;
 };
 
 // WorldMap is neither copied nor moved: one per world, like its globals.

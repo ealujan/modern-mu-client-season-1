@@ -46,6 +46,7 @@
 #include "Pets/PetWindowState.h"
 #include "Player/ItemSetState.h"
 #include "Quests/QuestState.h"
+#include "Session/SessionGlobals.h"
 #include "Skills/SkillsState.h"
 #include "Social/SocialState.h"
 #include "Tables/TablesState.h"
@@ -119,6 +120,7 @@ struct RuntimeStates
     Pets::PetWindowState petWindow{};
     Skills::SkillsState skills{};
     WorldObjects::WorldObjectsState worldObjects{};
+    SessionGlobals session{};
     std::optional<std::string> fatalDataMessage{};
     Kernel::HudState hud{};
     Kernel::MouseState mouse{};
@@ -128,7 +130,6 @@ struct RuntimeStates
     Kernel::ItemState cursorItem{};
     std::int32_t cursorItemCount = 0;
     Kernel::CursorGrid cursorGrid = Kernel::CursorGrid::None;
-    std::uint8_t byte6c8e4d = 0xff;
     std::optional<Audio::SoundId> lastSoundId{};
     std::int32_t objectSelectionCount = 0;
     Kernel::CrywolfGlobals crywolf{};
@@ -247,7 +248,7 @@ RuntimeModules::RuntimeModules(std::unique_ptr<Session::RuntimeStates> states)
       social(m_states->social), party(m_states->party), trade(m_states->trade), duel(m_states->duel),
       personalShop(m_states->personalShop), leafWeather(m_states->leafWeather), items(m_states->items),
       tables(m_states->tables), petWindow(m_states->petWindow), skills(m_states->skills),
-      worldObjects(m_states->worldObjects)
+      worldObjects(m_states->worldObjects), session(m_states->session)
 {
 }
 
@@ -291,7 +292,7 @@ WorldRuntime::WorldRuntime(std::unique_ptr<Session::RuntimeStates> states)
     : RuntimeModules(std::move(states)), fatalDataMessage(States().fatalDataMessage), hud(States().hud),
       mouse(States().mouse), selectedTargets(States().selectedTargets), chosenNpc(States().chosenNpc),
       worldTexts(States().worldTexts), cursorItem(States().cursorItem), cursorItemCount(States().cursorItemCount),
-      cursorGrid(States().cursorGrid), byte6c8e4d(States().byte6c8e4d), lastSoundId(States().lastSoundId),
+      cursorGrid(States().cursorGrid), lastSoundId(States().lastSoundId),
       objectSelectionCount(States().objectSelectionCount), crywolf(States().crywolf), cameraTour(States().cameraTour),
       objectCollapse(States().objectCollapse), serialEntry(States().serialEntry), map(States().map),
       castleFlags(States().castleFlags), guildBattle(States().guildBattle), npcGrids(States().npcGrids),

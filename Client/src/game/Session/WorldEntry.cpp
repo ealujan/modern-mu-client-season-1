@@ -19,6 +19,7 @@
 #include "Hud/MapBanner.h"
 #include "Session/MapLoad.h"
 #include "Session/ModuleStates.h"
+#include "Session/SessionGlobals.h"
 #include "Player/OwnStatHelpers.h"
 #include "Kernel/SceneId.h"
 #include "FrontEnd/SelectionState.h"
@@ -266,7 +267,7 @@ Core::Expected<void, std::string> StopTheHero(const Kernel::WorldEntryResources&
     if (auto closed = CloseTheWindows(resources); !closed.HasValue())
         return closed;
     Kernel::WorldRuntime& runtime = resources.world.Runtime();
-    runtime.byte6c8e4d = 0xff;
+    runtime.session.byte6c8e4d = 0xff;
     runtime.selectedTargets.fill(-1);
     runtime.panels.repairMode = 0;
     runtime.items.field78abb10 = 0;

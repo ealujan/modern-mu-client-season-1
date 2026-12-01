@@ -18,6 +18,7 @@
 #include "Session/IWorldTransitionPublisher.h"
 #include "Hud/MapBanner.h"
 #include "Session/MapLoad.h"
+#include "Session/SessionGlobals.h"
 #include "Items/InventoryMoves.h"
 #include "Kernel/WorldEntryResources.h"
 #include "Kernel/WorldRuntime.h"
@@ -139,7 +140,7 @@ Core::Expected<void, std::string> FinishTeleport(const Kernel::WorldEntryResourc
     runtime.panels.repairMode = 0;
     runtime.items.field78abb10 = 0;
     runtime.selectedTargets.fill(-1);
-    runtime.byte6c8e4d = 0xff;
+    runtime.session.byte6c8e4d = 0xff;
     return StopTransitionHero(hero, resources);
 }
 void ApplyRegenStats(const Protocol::Movement::Regen& reply, const Kernel::WorldEntryResources& resources)

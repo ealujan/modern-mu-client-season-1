@@ -1,22 +1,26 @@
 #pragma once
 
+#include "FrontEnd/CharacterEvent.h"
 #include "FrontEnd/Credentials.h"
+#include "FrontEnd/ISessionLink.h"
+#include "FrontEnd/LoginFlow.h"
 #include "Chat/IChatRoomLinks.h"
 #include "GameApi.h"
+#include "Session/Connection.h"
 #include "Session/ServerAddress.h"
 #include "Session/SessionState.h"
 #include "Core/Expected.h"
 #include "Core/IClock.h"
 #include "Core/IntervalTimer.h"
 #include "Core/Log.h"
-#include "Network/CloseReason.h"
 #include "Network/Connection.h"
 #include "Network/IObfuscation.h"
 #include "Network/ISocket.h"
 #include "Network/Packet.h"
 #include "Protocol/FrontEnd/CharacterDelete.h"
 #include "Protocol/FrontEnd/CharacterList.h"
-#include "Protocol/Session/MapServerMove.h"
+#include "Protocol/FrontEnd/CharacterSelectResult.h"
+#include "Protocol/Items/InventoryList.h"
 #include "Protocol/Session/ServerList.h"
 #include "Session/Dispatcher.h"
 #include "Session/OpcodeTable.h"
@@ -37,7 +41,6 @@
 #include <span>
 #include <string>
 #include <string_view>
-#include <vector>
 
 // La sesión con los servidores del juego: con el ConnectServer, hasta la dirección del GameServer
 // (CL4.3); con el GameServer, hasta el login (CL4.4), y el keepalive mientras esté conectado
@@ -153,29 +156,9 @@ struct WorldEntryResources;
 
 namespace Client::App
 {
-// 04 § El flujo de conexión: el timer 1000 de 20.000 ms del original, y 156 keepalives, uno cada
-// 20 s, en el cable (02 § Una discrepancia entre documentos).
-inline constexpr Core::Duration KeepalivePeriod = std::chrono::seconds{20};
 // El timer 1002 de 15.000 ms (0x48e5a0..0x48e5f7, en el constructor de las ventanas viejas, 0x48e470, que corre en
 // WinMain después del 1000): el de las salas del chat con un amigo (ChatRoomPingDue).
 inline constexpr Core::Duration ChatRoomPingPeriod = std::chrono::seconds{15};
-
-// Lo que espera cada estado Waiting* su respuesta. No sale del original: el research no le vio un
-// tope, y sin uno, un servidor que acepta y no contesta deja la sesión esperando para siempre, sin
-// un error. Los Connecting* tienen el ConnectTimeout de la Connection, y LoggedIn no tiene tope:
-// el GS puede no mandar nada por un rato.
-inline constexpr Core::Duration ReplyTimeout = std::chrono::seconds{30};
-
-// Las velocidades del keepalive: las del personaje antes de su ajuste, y los bits de
-// personaje+0x3C que eligen el ajuste (KeepaliveSpeed, CL2.5). Un struct y no tres argumentos,
-// para que las dos velocidades no se cambien de lugar sin que se note. Sin personaje, 0 y 0, sin
-// ajuste, como el original (CL4.R, paso 6).
-struct KeepaliveSpeeds
-{
-    std::uint16_t attackSpeed = 0;
-    std::uint16_t magicSpeed = 0;
-    std::uint8_t characterFlags = 0;
-};
 
 // Desde la CL5.5 la cuenta y la clave no están acá: llegan con SubmitCredentials, de la ventana de
 // la cuenta o del AutoLogin.
@@ -200,7 +183,10 @@ struct ChatRoomSockets
     std::uint32_t paddingSeed = 0;
 };
 
-class GAME_API ServerSession final : public Chat::IChatRoomLinks
+// The routing and the send queue: the rows of both servers' dispatchers, the world's packets and the chat rooms. The
+// link with the servers is Session::Connection, and the login and the selection are FrontEnd's (In/ and Out/), on the
+// flow this session keeps; its public calls of the login and the selection go to FrontEnd/Out.
+class GAME_API ServerSession final : public Chat::IChatRoomLinks, private FrontEnd::ISessionLink
 {
 public:
     // La conexión, el reloj, el log y el sink son de quien la arma y viven más que ella. El reloj
@@ -225,7 +211,7 @@ public:
     // de aplicación se devuelve también en los Poll siguientes, hasta Start, sin timer ni keepalive.
     Core::Expected<void, std::string> Poll();
 
-    [[nodiscard]] Session::SessionState State() const;
+    [[nodiscard]] Session::SessionState State() const override;
 
     // El store del 0x3d de la respuesta del F3 03 (0x4c4854, fila 9 de la tabla de 0x4c3940 en 06):
     // pasa a InWorld. Lo llama el sink desde el ApplyWorld de un F3 03, después de cargar el mapa y
@@ -246,7 +232,9 @@ public:
     // must arrive encrypted arrives in clear; and the end of its reception, the sink's AfterWorldReception and then the
     // result, as after ApplyWorld.
     [[nodiscard]] const Kernel::WorldEntryResources* RoutedWorld() const;
-    [[nodiscard]] Core::Log& Log() const;
+    [[nodiscard]] Core::Log& Log() const override;
+    // What a row of FrontEnd's (Session/Route.h, Flow) does: its handler, with the session's flow and the session.
+    void HandleFlow(FrontEnd::SessionHandler handle, const Network::Packet& packet);
     void IgnoreUnreadable(std::string_view ignored);
     void ReportInClear(std::string_view warning, Protocol::Outgoing report);
     void FinishRoutedReception(Core::Expected<void, std::string> applied);
@@ -421,93 +409,46 @@ public:
     [[nodiscard]] std::optional<std::uint8_t> DeleteResult() const;
 
 private:
-    // The rows name the handlers below.
-    friend std::span<const Session::OpcodeRow> Session::GameServerOpcodes();
-    friend std::span<const Session::OpcodeRow> Session::ConnectServerOpcodes();
-
     // Each row with a handler, and its copy to the ring before it.
     void RegisterTheRows(Protocol::Dispatcher& dispatcher, std::span<const Session::OpcodeRow> rows);
 
-    // Los eventos de la conexión, en orden, hasta que un handler cambie o cierre la conexión.
-    void HandleEvents();
-
-    void OnOpened();
+    // El dispatcher del servidor con el que habla el estado.
     void OnPacket(const Network::Packet& packet);
-    void OnUndecryptable(const Network::Undecryptable& undecryptable);
-    void OnClosed(Network::CloseReason reason);
 
-    void OnConnectHello(const Network::Packet& packet);
-    void OnServerList(const Network::Packet& packet);
-    void OnServerAddress(const Network::Packet& packet);
-    void OnServerBusy(const Network::Packet& packet);
+    // FrontEnd::ISessionLink, for FrontEnd's handlers and requests.
+    void SetState(Session::SessionState state) override;
+    void Fail(Session::SessionFailure failure) override;
+    [[nodiscard]] bool IsOpen() const override;
+    void Send(Protocol::Outgoing outgoing) override;
+    void SendKeepalive() override;
+    void ConnectToTheGameServer(const Session::ServerAddress& address) override;
+    void Close() override;
+    [[nodiscard]] Core::Duration Now() const override;
+    void SleepFor(Core::Duration duration) override;
+    [[nodiscard]] const std::filesystem::path& MainCheckFile() const override;
+    [[nodiscard]] bool Check(Core::Expected<void, std::string> applied) override;
+    [[nodiscard]] bool Apply(FrontEnd::WorldStep step) override;
+    [[nodiscard]] bool ApplyCharacter(FrontEnd::CharacterEvent event) override;
+    [[nodiscard]] bool ApplyWorldEntry(Protocol::FrontEnd::CharacterSelectResult reply) override;
+    [[nodiscard]] bool ApplyInventory(Protocol::Items::InventoryList list) override;
+    void ClearTheLogoutRequest() override;
 
-    void OnGameHello(const Network::Packet& packet);
-    void OnLoginResult(const Network::Packet& packet);
-    void OnCharacterList(const Network::Packet& packet);
-    void OnCreateResult(const Network::Packet& packet);
-    void OnDeleteResult(const Network::Packet& packet);
-    void OnWorldEntryReply(const Network::Packet& packet);
-    void OnInventoryReply(const Network::Packet& packet);
-    // CL9 hito 13: el B1 00, el cambio de servidor del mapa (0x4e5056 → 0x412b30).
-    void OnMapServerMove(const Network::Packet& packet);
-    // 0x4c1e20 con [0x5767928] distinto de 0: el saludo de un GameServer con el login ya mandado.
-    void OnGameHelloAfterLogin(const Network::Packet& packet);
-    void OnLogoutResult(const Network::Packet& packet);
-    void ReturnToServerList(bool encrypted);
-    void OnMainCheck(const Network::Packet& packet);
-    // El F1 02 con 1, con `encrypted` en el flag del paquete.
-    void ReturnToSelection(bool encrypted);
-    // El keepalive con el tick de `now` y las velocidades de SetKeepaliveSpeeds.
-    void SendKeepalive(Core::Duration now);
-
-    // Abre la conexión a `address`, que cierra la que hubiera, con `keys` o sin claves.
-    void Connect(const Session::ServerAddress& address, const std::optional<Network::ConnectionKeys>& keys);
-    // Cierra la conexión, si no estaba cerrada, y pasa a Failed.
-    void Fail(Session::SessionFailure failure);
     // Conserva el primer diagnóstico y corta el lote con la generación existente.
     bool CheckApplication(Core::Expected<void, std::string> applied);
     // No encola mensajes de juego en el socket del ConnectServer ni en una conexión cerrada.
     [[nodiscard]] Core::Expected<void, std::string> SendWorldPacket(Protocol::Outgoing outgoing);
-    // Pasa a `state` desde ahora, para el tope de los Waiting*; no reinicia el timer global.
-    void SetState(Session::SessionState state);
 
-    // Si el estado es de los que hablan con el ConnectServer.
-    [[nodiscard]] bool WithConnectServer() const;
-    // "ConnectServer" o "GameServer", para el log, según con cuál habla el estado.
-    [[nodiscard]] std::string_view ServerName() const;
-
-    Network::Connection& m_connection;
     Core::IClock& m_clock;
     Core::Log& m_log;
     ISessionEventSink& m_eventSink;
-    Network::ConnectionKeys m_keys;
     SessionSettings m_settings;
-    std::uint32_t m_starts = 0;
+    Session::Connection m_link;
+    FrontEnd::LoginFlow m_flow;
     Protocol::Dispatcher m_connectServer;
     Protocol::Dispatcher m_gameServer;
-    Session::SessionState m_state = Session::SessionState::Idle;
-    Core::Duration m_stateSince{}; // desde cuándo está en m_state
-    std::optional<Session::SessionFailure> m_failure;
-    std::vector<Protocol::Session::ServerEntry> m_serverList;
-    std::optional<std::uint16_t> m_chosenServer;
-    std::optional<Session::ServerAddress> m_gameServerAddress;
-    std::optional<std::uint8_t> m_loginResult;
-    std::uint16_t m_playerIndex = 0;
-    // [0x5767928] distinto de 0: 0x641cf5 lo pone en 1 al mandar el login y 0x4c2f46, 0x642810 lo vuelven a 0 (aquí,
-    // Start). Con él, el B1 00 conecta con el otro servidor y el F1 00 toma el camino de 0x4c1e2c.
-    bool m_loginSent = false;
-    // 0x576792c: la cuenta del login, que vuelve en el B1 01. No va al log.
-    std::string m_account;
-    // +4 y +0x18 del objeto de 0x6eed7c: el último B1 00 (0x412aa0), hasta Start (0x4129d0 desde 0x4c2f4c).
-    std::optional<Protocol::Session::MapServerMove> m_mapServerMove;
-    std::optional<Protocol::FrontEnd::CharacterList> m_characters;
     std::optional<std::string> m_applicationFailure;
     // Solo durante el ApplyWorld de un F3 03: ahí vale PublishWorldEntry.
     bool m_applyingWorldEntry = false;
-    std::optional<std::uint8_t> m_chosenSlot; // un lugar de m_characters
-    std::optional<std::uint8_t> m_createResult;
-    std::optional<std::uint8_t> m_deleteResult;
-    std::optional<std::uint8_t> m_deletingSlot; // el lugar del F3 02 que salió
     struct ChatRoomLink
     {
         std::int32_t window = 0;
@@ -519,10 +460,6 @@ private:
     void PollTheChatRooms();
     ChatRoomSockets m_chatRoomSockets;
     std::map<std::uint32_t, ChatRoomLink> m_chatRooms;
-    // Cambia con cada Connect y cada Fail: Poll deja de recorrer el lote si cambió.
-    std::uint32_t m_generation = 0;
-    Core::IntervalTimer m_keepalive{KeepalivePeriod};
     Core::IntervalTimer m_chatRoomPing{ChatRoomPingPeriod};
-    KeepaliveSpeeds m_speeds;
 };
 } // namespace Client::App

@@ -14,19 +14,19 @@ app/App/Config.h	125	app/App	app/App	high	engine or protocol layer, no game stat
 app/App/ConfigError.h	16	app/App	app/App	high	engine or protocol layer, no game state
 game/Session/ConnectionKeyFiles.cpp	117	game/Session	game/Session	medium	the session with the servers
 game/Session/ConnectionKeyFiles.h	29	game/Session	game/Session	medium	the session with the servers
-game/Session/HeldModules.cpp	243	game/Session	game/Session	high	the modules' states the Kernel holders bind to, defined above every module (ADR 0029, amended Decision 2)
+game/Session/HeldModules.cpp	381	game/Session	game/Session	high	the modules' states the Kernel holders bind to, defined above every module (ADR 0029, amended Decision 2)
 game/FrontEnd/Credentials.cpp	62	game/FrontEnd	game/FrontEnd	high	the login credentials the login window types and the auto login reads (AR4.5 design: below the session)
 game/FrontEnd/Credentials.h	49	game/FrontEnd	game/FrontEnd	high	the login credentials the login window types and the auto login reads (AR4.5 design: below the session)
 game/Kernel/FaithfulPacer.cpp	83	game/Kernel	game/Kernel	high	the original loop's rhythm (addr.) and its tick count, which the game's windows read too (AR4.5 Step 0)
 game/Kernel/FaithfulPacer.h	41	game/Kernel	game/Kernel	high	the original loop's rhythm (addr.) and its tick count, which the game's windows read too (AR4.5 Step 0)
-game/Kernel/HeldModules.h	225	game/Kernel	game/Kernel	high	the holders of the modules' states, which Session defines, so Kernel includes no module (ADR 0029, amended Decision 2)
+game/Kernel/HeldModules.h	283	game/Kernel	game/Kernel	high	the holders of the modules' states, which Session defines, so Kernel includes no module (ADR 0029, amended Decision 2)
 app/App/FixedStep.cpp	42	app/App	app/App	high	engine or protocol layer, no game state
 app/App/FixedStep.h	26	app/App	app/App	high	engine or protocol layer, no game state
 app/App/FontFiles.cpp	54	app/App	app/App	high	engine or protocol layer, no game state
 app/App/FontFiles.h	42	app/App	app/App	high	engine or protocol layer, no game state
 app/App/FrameRateMeter.cpp	28	app/App	app/App	high	engine or protocol layer, no game state
 app/App/FrameRateMeter.h	37	app/App	app/App	high	engine or protocol layer, no game state
-app/App/GameClient.cpp	353	app/App	app/App	high	composition root: builds the game's pieces in WinMain's order (AR1.4)
+app/App/GameClient.cpp	378	app/App	app/App	high	composition root: builds the game's pieces in WinMain's order (AR1.4)
 app/App/GameClient.h	196	app/App	app/App	high	composition root: builds the game's pieces in WinMain's order (AR1.4)
 app/App/GameLoop.cpp	166	app/App	app/App	high	engine or protocol layer, no game state
 app/App/GameLoop.h	82	app/App	app/App	high	engine or protocol layer, no game state
@@ -42,11 +42,11 @@ app/App/MakeObfuscationXorRemap.cpp	15	app/App	app/App	high	composition root: th
 game/Kernel/PacingMode.h	18	game/Kernel	game/Kernel	high	the loop's pacing mode, read by the scenes' context, the loop and the config (AR4.5 Step 0)
 engine/Platform/Resolution.cpp	36	engine/Platform	engine/Platform	high	included by Render, UI and Platform
 engine/Platform/Resolution.h	36	engine/Platform	engine/Platform	high	included by Render, UI and Platform
-game/Session/ServerAddress.cpp	75	game/Session	game/Session	high	the server address the session connects to and its checks; the app reads it from the config (AR4.5 Step 0)
-game/Session/ServerAddress.h	38	game/Session	game/Session	high	the server address the session connects to and its checks; the app reads it from the config (AR4.5 Step 0)
-game/Session/ServerSession.cpp	1533	game/Session	game/Session	medium	the session with the servers
-game/Session/ServerSession.h	527	game/Session	game/Session	medium	the session with the servers
-game/Session/SessionState.h	49	game/Session	game/Session	high	the server session's states and failures; only the session and the scenes that show them read it (AR4.5 Step 0)
+game/Session/ServerAddress.cpp	75	game/Session	game/FrontEnd	high	the server address the session connects to and its checks; FrontEnd's handlers keep the GameServer's, and the app reads it from the config (AR4.6)
+game/Session/ServerAddress.h	38	game/Session	game/FrontEnd	high	the server address the session connects to and its checks; FrontEnd's handlers keep the GameServer's, and the app reads it from the config (AR4.6)
+game/Session/ServerSession.cpp	690	game/Session	game/Session	medium	the session with the servers
+game/Session/ServerSession.h	465	game/Session	game/Session	medium	the session with the servers
+game/Session/SessionState.h	49	game/Session	game/FrontEnd	high	the server session's states and failures, which FrontEnd's handlers and requests move; the session and the scenes that show them read it (AR4.6)
 engine/Platform/VSyncMode.h	19	engine/Platform	engine/Platform	high	included by Render, UI and Platform
 engine/Platform/WindowState.cpp	39	engine/Platform	engine/Platform	high	included by Render, UI and Platform
 engine/Platform/WindowState.h	44	engine/Platform	engine/Platform	high	included by Render, UI and Platform
@@ -361,9 +361,9 @@ game/Protocol/Npc/DialogAnswers.cpp	20	game/Protocol/Npc	game/Protocol/Npc	high	
 game/Protocol/Npc/DialogAnswers.h	25	game/Protocol/Npc	game/Protocol/Npc	high	the packets of Npc
 game/Session/Dispatcher.cpp	94	game/Session	game/Session	high	routes the packets that arrive; the session owns it
 game/Session/Dispatcher.h	79	game/Session	game/Session	high	routes the packets that arrive; the session owns it
-game/Session/ConnectServerOpcodes.cpp	30	game/Session	game/Session	high	the opcode tables: one row per case of the dispatcher, the handler the session calls (AR2.2)
-game/Session/GameServerOpcodes.cpp	564	game/Session	game/Session	high	the opcode tables: one row per case of the dispatcher, the handler the session calls (AR2.2)
-game/Session/OpcodeTable.h	81	game/Session	game/Session	high	the opcode tables: one row per case of the dispatcher, the handler the session calls (AR2.2)
+game/Session/ConnectServerOpcodes.cpp	29	game/Session	game/Session	high	the opcode tables: one row per case of the dispatcher, the handler the session calls (AR2.2)
+game/Session/GameServerOpcodes.cpp	574	game/Session	game/Session	high	the opcode tables: one row per case of the dispatcher, the handler the session calls (AR2.2)
+game/Session/OpcodeTable.h	75	game/Session	game/Session	high	the opcode tables: one row per case of the dispatcher, the handler the session calls (AR2.2)
 game/Protocol/Social/Duel.cpp	104	game/Protocol/Social	game/Protocol/Social	high	the packets of Social
 game/Protocol/Social/Duel.h	76	game/Protocol/Social	game/Protocol/Social	high	the packets of Social
 game/Protocol/Events/Events.cpp	424	game/Protocol/Events	game/Protocol/Events	high	the packets of Events
@@ -1240,7 +1240,7 @@ game/Effects/WizardEffectDrawing.cpp	107	game/Effects	game/Effects	high	model ef
 game/Effects/WizardEffectDrawing.h	40	game/Effects	game/Effects	high	model effects; uses Joints and Particles (2026-11-21 review)
 game/Effects/WizardEffects.cpp	216	game/Effects	game/Effects	medium	model effects; uses Joints and Particles (2026-11-21 review)
 game/Effects/WizardEffects.h	105	game/Effects	game/Effects	medium	model effects; uses Joints and Particles (2026-11-21 review)
-game/Session/WorldEntry.cpp	361	game/Session	game/Session	medium	top-level packet/transition application that reaches every feature: durable globals, map load, world entry F3 03, map tr
+game/Session/WorldEntry.cpp	364	game/Session	game/Session	medium	top-level packet/transition application that reaches every feature: durable globals, map load, world entry F3 03, map tr
 game/Session/WorldEntry.h	121	game/Session	game/Session	medium	top-level packet/transition application that reaches every feature: durable globals, map load, world entry F3 03, map tr
 game/Scenes/WorldLoadingScene.cpp	130	game/Scenes	game/Scenes	high	scene 3, the world loading scene script (AR0.1 review)
 game/Scenes/WorldLoadingScene.h	50	game/Scenes	game/Scenes	high	scene 3, the world loading scene script (AR0.1 review)
@@ -1249,7 +1249,7 @@ game/Assets/WorldModels.cpp	484	game/Assets	game/Assets	high	models and textures
 game/Assets/WorldModels.h	115	game/Assets	game/Assets	high	models and textures, out of Kernel (2026-11-21 review)
 game/WorldObjects/WorldObjectsDrawing.cpp	769	game/WorldObjects	game/WorldObjects	high	map objects step/draw ((addr.)/(addr.)), per-map object services, fauna (birds/fish/leaves)
 game/WorldObjects/WorldObjectsDrawing.h	145	game/WorldObjects	game/WorldObjects	high	map objects step/draw ((addr.)/(addr.)), per-map object services, fauna (birds/fish/leaves)
-game/Kernel/WorldRuntime.h	454	game/Kernel	game/Kernel	medium	durable globals, map load, world entry F3 03, map transitions, terrain state; include graph pulls to SocialChat (20 vs 3
+game/Kernel/WorldRuntime.h	408	game/Kernel	game/Kernel	medium	durable globals, map load, world entry F3 03, map transitions, terrain state; include graph pulls to SocialChat (20 vs 3
 game/Assets/WorldSpecialModels.cpp	134	game/Assets	game/Assets	high	models and textures, out of Kernel (2026-11-21 review)
 game/Assets/WorldSpecialModels.h	31	game/Assets	game/Assets	high	models and textures, out of Kernel (2026-11-21 review)
 game/Kernel/HelperTable.cpp	17	game/Kernel	game/Kernel	high	the helpers' table the world holds, shared by the actors and the pets (AR4.1)
@@ -1260,7 +1260,7 @@ game/Hud/WorldTexts.cpp	92	game/Hud	game/Hud	medium	game UI step/frame order, HU
 game/Hud/WorldTexts.h	60	game/Hud	game/Hud	medium	game UI step/frame order, HUD (addr.), character/inventory windows, panels, misc windows; include graph pulls to Monste
 game/Session/WorldTransitionSupport.cpp	223	game/Session	game/Session	medium	top-level packet/transition application that reaches every feature: durable globals, map load, world entry F3 03, map tr
 game/Session/WorldTransitionSupport.h	51	game/Session	game/Session	medium	top-level packet/transition application that reaches every feature: durable globals, map load, world entry F3 03, map tr
-game/Session/WorldTransitions.cpp	274	game/Session	game/Session	high	top-level packet/transition application that reaches every feature: durable globals, map load, world entry F3 03, map tr
+game/Session/WorldTransitions.cpp	281	game/Session	game/Session	high	top-level packet/transition application that reaches every feature: durable globals, map load, world entry F3 03, map tr
 game/Session/WorldTransitions.h	29	game/Session	game/Session	high	top-level packet/transition application that reaches every feature: durable globals, map load, world entry F3 03, map tr
 game/Ui/KitColors.h	23	game/Ui	game/Ui	high	the widget kit's palette, the packed colors windows of several modules name, below every window (AR4.6)
 game/Ui/KitMetrics.h	9	game/Ui	game/Ui	high	the widget kit's shared metrics (the item grids' cell), below every window that draws a grid (AR4.6)
@@ -1562,7 +1562,7 @@ game/Kernel/CharacterClass.h	31	game/Kernel	game/Kernel	high	the character class
 game/Kernel/CastleSiegeFlags.h	30	game/Kernel	game/Kernel	high	the siege flags and map 30 globals (addr.) that characters, monsters, effects and objects read, below them and the castle (AR4.4 design)
 game/Kernel/GameContext.h	57	game/Kernel	game/Kernel	high	the GameContext: the actor pool, the hero, the own record, the inventory, the map and the runtime (AR3.1)
 game/Kernel/GameContext.cpp	83	game/Kernel	game/Kernel	high	the GameContext: the actor pool, the hero, the own record, the inventory, the map and the runtime (AR3.1)
-game/Session/Route.h	296	game/Session	game/Session	high	routes a row's packet to its handler with the parts of the world the handler names (AR2.2)
+game/Session/Route.h	346	game/Session	game/Session	high	routes a row's packet to its handler with the parts of the world the handler names (AR2.2)
 game/Session/Route.cpp	55	game/Session	game/Session	high	routes a row's packet to its handler with the parts of the world the handler names (AR2.2)
 game/Session/SessionContexts.h	83	game/Session	game/Session	high	the world's parts bound to the session: its senders, the chat's, the guild's, the castle's and the events' contexts and the publisher of the world entry (AR2.3)
 game/Session/SessionContexts.cpp	136	game/Session	game/Session	high	the world's parts bound to the session: its senders, the chat's, the guild's, the castle's and the events' contexts and the publisher of the world entry (AR2.3)
@@ -1629,3 +1629,18 @@ game/Kernel/PartyMembers.h	56	game/Kernel	game/Kernel	high	the party's slots and
 game/Kernel/PartyMembers.cpp	80	game/Kernel	game/Kernel	high	the party's slots and their match with the characters in view, which the picking and the drawing read below Party and Social (AR4.6)
 game/MapScripts/CastleSiege/CastleSiegeObjectState.h	32	game/MapScripts/CastleSiege	game/MapScripts/CastleSiege	high	which map 30 objects the siege's byte shows or hides, at their creation and on each step (AR4.6)
 game/MapScripts/CastleSiege/CastleSiegeObjectState.cpp	46	game/MapScripts/CastleSiege	game/MapScripts/CastleSiege	high	which map 30 objects the siege's byte shows or hides, at their creation and on each step (AR4.6)
+game/FrontEnd/LoginFlow.h	43	game/FrontEnd	game/FrontEnd	high	what the session keeps of the login, the server list and the selection between packets (AR4.6)
+game/FrontEnd/LoginFlow.cpp	35	game/FrontEnd	game/FrontEnd	high	what the session keeps of the login, the server list and the selection between packets (AR4.6)
+game/FrontEnd/ISessionLink.h	69	game/FrontEnd	game/FrontEnd	high	the port FrontEnd's handlers and requests use of the session: its state, its server and the world's application (AR4.6)
+game/FrontEnd/SessionWarnings.h	14	game/FrontEnd	game/FrontEnd	high	what the session's warnings say of a packet or a call out of turn (AR4.6)
+game/FrontEnd/In/ServerListReplies.h	14	game/FrontEnd/In	game/FrontEnd/In	high	the handlers of the ConnectServer's hello, server list, GameServer address and busy server (AR4.6)
+game/FrontEnd/In/ServerListReplies.cpp	94	game/FrontEnd/In	game/FrontEnd/In	high	the handlers of the ConnectServer's hello, server list, GameServer address and busy server (AR4.6)
+game/FrontEnd/In/LoginReplies.h	18	game/FrontEnd/In	game/FrontEnd/In	high	the handlers of the GameServer's hello, login result, map server change, logout order and executable check (AR4.6)
+game/FrontEnd/In/LoginReplies.cpp	354	game/FrontEnd/In	game/FrontEnd/In	high	the handlers of the GameServer's hello, login result, map server change, logout order and executable check (AR4.6)
+game/FrontEnd/In/CharacterReplies.h	16	game/FrontEnd/In	game/FrontEnd/In	high	the handlers of the character list, creation, deletion, world entry (F3 03) and inventory (F3 10) (AR4.6)
+game/FrontEnd/In/CharacterReplies.cpp	217	game/FrontEnd/In	game/FrontEnd/In	high	the handlers of the character list, creation, deletion, world entry (F3 03) and inventory (F3 10) (AR4.6)
+game/FrontEnd/Out/SessionRequests.h	27	game/FrontEnd/Out	game/FrontEnd/Out	high	what the player asks of the login and the selection: server, account, character list, choice, entry, creation, deletion, logout (AR4.6)
+game/FrontEnd/Out/SessionRequests.cpp	181	game/FrontEnd/Out	game/FrontEnd/Out	high	what the player asks of the login and the selection: server, account, character list, choice, entry, creation, deletion, logout (AR4.6)
+game/Session/Connection.h	103	game/Session	game/Session	high	the session's link with the servers: its state, the keepalive, the reply timeout and the connection's events (AR4.6)
+game/Session/Connection.cpp	295	game/Session	game/Session	high	the session's link with the servers: its state, the keepalive, the reply timeout and the connection's events (AR4.6)
+game/Session/SessionGlobals.h	14	game/Session	game/Session	high	the session's part of the original's globals, which only it writes (AR4.6)

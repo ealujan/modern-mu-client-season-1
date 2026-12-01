@@ -142,7 +142,7 @@ struct Harness
         return false;
     }
 
-    // The address is the server's and the log must not say it (ServerSession.cpp, OnServerAddress).
+    // The address is the server's and the log must not say it (FrontEnd/In/ServerListReplies.cpp, OnServerAddress).
     [[nodiscard]] Lines LinesWithAnAddress() const
     {
         const std::string parts[] = {std::string(ConnectHost), std::string(GameHost), std::to_string(ConnectPort),

@@ -56,8 +56,9 @@
 #include "Actors/In/ViewportLeave.h"
 #include "Actors/In/ViewportPlayers.h"
 #include "Actors/In/ViewportPosition.h"
+#include "FrontEnd/In/CharacterReplies.h"
+#include "FrontEnd/In/LoginReplies.h"
 #include "Session/Route.h"
-#include "Session/ServerSession.h"
 #include "Session/SessionHandlers.h"
 #include "Weather/LeafWeather.h"
 
@@ -93,7 +94,6 @@ constexpr auto RoutedBattle =
 std::span<const OpcodeRow> GameServerOpcodes()
 {
     using namespace Protocol;
-    using App::ServerSession;
     static constexpr std::array<OpcodeRow, 218> Rows{
         // 04 § El chat que llega: no case looks at the session's state or the encryption flag. The 00 and the 0D look
         // at the scene (Chat::ApplyChat, Chat::ApplyNotice).
@@ -103,7 +103,7 @@ std::span<const OpcodeRow> GameServerOpcodes()
             &Route<"se ignora el chat por clave (01)", &Protocol::Chat::ReadKeyChat, &Client::Chat::ApplyKeyChat>),
         Row(WhisperOpcode, std::nullopt, 0x4e34ea, "Whisper",
             &Route<"se ignora el susurro (02)", &Protocol::Chat::ReadWhisper, &Client::Chat::ApplyWhisper>),
-        Row(MainCheckOpcode, std::nullopt, 0x4e357c, "MainCheck", &Call<&ServerSession::OnMainCheck>),
+        Row(MainCheckOpcode, std::nullopt, 0x4e357c, "MainCheck", &Flow<&Client::FrontEnd::In::OnMainCheck>),
         Row(ActorStateOpcode, std::nullopt, 0x4e3a5c, "ActorState",
             &Route<"se ignora el estado del personaje (07)", &Protocol::Skills::ReadActorState,
                    &Client::Skills::ApplyActorState>),
@@ -413,7 +413,7 @@ std::span<const OpcodeRow> GameServerOpcodes()
             RoutedEvent<"se ignora el paquete de evento AF">),
         Row(TargetTeleportOpcode, std::nullopt, 0, "TargetTeleport", SentOnly{}),
         Row(MapServerOpcode, MapServer::MoveSubcode, 0x4e5056, "MapServer Move",
-            &Call<&ServerSession::OnMapServerMove>),
+            &Flow<&Client::FrontEnd::In::OnMapServerMove>),
         // The B2's table 0x4e6140: 0x0A..0x0F, 0x1B and 0x1C go to the default (0x4e5b4a).
         Row(CastleOpcode, Castle::StateSubcode, 0x4e5099, "Castle State", RoutedCastle),
         Row(CastleOpcode, Castle::RegisterSubcode, 0x4e5099, "Castle Register", RoutedCastle),
@@ -517,21 +517,21 @@ std::span<const OpcodeRow> GameServerOpcodes()
         Row(RelationshipResultOpcode, std::nullopt, 0x4e446e, "RelationshipResult", RoutedGuild),
         Row(UnionListOpcode, std::nullopt, 0x4e452f, "UnionList", RoutedGuild),
         Row(UnionKickOpcode, std::nullopt, 0x4e4486, "UnionKick", RoutedGuild),
-        Row(JoinOpcode, Join::HelloSubcode, 0x4e2b59, "Join Hello", &Call<&ServerSession::OnGameHello>),
-        Row(JoinOpcode, Join::LoginSubcode, 0x4e2b6e, "Join Login", &Call<&ServerSession::OnLoginResult>),
-        Row(JoinOpcode, Join::LogoutSubcode, 0x4e2d80, "Join Logout", &Call<&ServerSession::OnLogoutResult>),
+        Row(JoinOpcode, Join::HelloSubcode, 0x4e2b59, "Join Hello", &Flow<&Client::FrontEnd::In::OnGameHello>),
+        Row(JoinOpcode, Join::LoginSubcode, 0x4e2b6e, "Join Login", &Flow<&Client::FrontEnd::In::OnLoginResult>),
+        Row(JoinOpcode, Join::LogoutSubcode, 0x4e2d80, "Join Logout", &Flow<&Client::FrontEnd::In::OnLogoutResult>),
         Row(JoinOpcode, Join::DecryptErrorSubcode, 0x4e2df4, "Join DecryptError", Unported{}),
         Row(JoinOpcode, Network::Subcode{0x04}, 0x4e2e74, "Join 04", Unported{}),
         Row(JoinOpcode, Network::Subcode{0x05}, 0x4e2f24, "Join 05", Unported{}),
         Row(JoinOpcode, Network::Subcode{0x12}, 0x4e2d9c, "Join 12", Unported{}),
         Row(CharacterOpcode, Character::ListSubcode, 0x4e2f93, "Character List",
-            &Call<&ServerSession::OnCharacterList>),
+            &Flow<&Client::FrontEnd::In::OnCharacterList>),
         Row(CharacterOpcode, Character::CreateSubcode, 0x4e2f93, "Character Create",
-            &Call<&ServerSession::OnCreateResult>),
+            &Flow<&Client::FrontEnd::In::OnCreateResult>),
         Row(CharacterOpcode, Character::DeleteSubcode, 0x4e2f93, "Character Delete",
-            &Call<&ServerSession::OnDeleteResult>),
+            &Flow<&Client::FrontEnd::In::OnDeleteResult>),
         Row(CharacterOpcode, Character::SelectSubcode, 0x4e2f93, "Character Select",
-            &Call<&ServerSession::OnWorldEntryReply>),
+            &Flow<&Client::FrontEnd::In::OnWorldEntryReply>),
         // 0x4c4b80 takes only the packet: it does not look at the flag.
         Row(CharacterOpcode, Character::RegenSubcode, 0x4e2f93, "Character Regen",
             &Route<"se ignora la reaparición (F3 04)", &Protocol::Movement::ReadRegen, &ReceiveRegen>),
@@ -544,7 +544,7 @@ std::span<const OpcodeRow> GameServerOpcodes()
         Row(CharacterOpcode, Character::PkLevelSubcode, 0x4e2f93, "Character PkLevel",
             &Route<"se ignora el estado de PK (F3 08)", &Protocol::Player::ReadPkLevel, &Client::Actors::ApplyPkLevel>),
         Row(CharacterOpcode, Character::InventoryListSubcode, 0x4e2f93, "Character InventoryList",
-            &Call<&ServerSession::OnInventoryReply>),
+            &Flow<&Client::FrontEnd::In::OnInventoryReply>),
         Row(CharacterOpcode, Character::SkillListSubcode, 0x4e2f93, "Character SkillList",
             &Route<"se ignora la lista de skills (F3 11)", &Protocol::Skills::ReadSkillList,
                    &Client::Skills::ApplySkillList>),
