@@ -84,7 +84,6 @@ jobs:
           mkdir -p "$temp/vcpkg-editor-cache"
           echo "VCPKG_ROOT=$temp/vcpkg" >> "$GITHUB_ENV"
           echo "VCPKG_DEFAULT_BINARY_CACHE=$temp/vcpkg-editor-cache" >> "$GITHUB_ENV"
-          echo "RUNNER_IMAGE=${ImageOS:-unknown}-${ImageVersion:-unknown}" >> "$GITHUB_ENV"
 
       - name: Bootstrap vcpkg on Linux
         if: runner.os == 'Linux'
@@ -99,8 +98,10 @@ jobs:
         uses: actions/cache/restore@v6
         with:
           path: ${{ runner.temp }}/vcpkg-editor-cache
-          key: vcpkg-editor-${{ env.RUNNER_IMAGE }}-${{ hashFiles('vcpkg.json', 'cmake/triplets/*.cmake') }}
-          restore-keys: vcpkg-editor-${{ env.RUNNER_IMAGE }}-
+          key: vcpkg-editor-${{ runner.os }}-${{ hashFiles('vcpkg.json', 'cmake/triplets/*.cmake') }}
+          restore-keys: |
+            vcpkg-editor-${{ runner.os }}-${{ hashFiles('vcpkg.json', 'cmake/triplets/*.cmake') }}-
+            vcpkg-editor-${{ runner.os }}-
 
       - name: MSVC environment
         if: runner.os == 'Windows'
@@ -137,27 +138,53 @@ jobs:
       - uses: actions/cache@v6
         with:
           path: ${{ runner.temp }}/editor-ccache
-          key: editor-ccache-${{ env.RUNNER_IMAGE }}-${{ github.run_id }}-${{ github.run_attempt }}
-          restore-keys: editor-ccache-${{ env.RUNNER_IMAGE }}-
+          key: editor-ccache-${{ runner.os }}-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: editor-ccache-${{ runner.os }}-
 
       - name: Configure
         shell: bash
         run: |
-          dir="$(cygpath -m "$RUNNER_TEMP" 2>/dev/null || echo "$RUNNER_TEMP")/editor-ccache"
+          temp="$(cygpath -m "$RUNNER_TEMP" 2>/dev/null || echo "$RUNNER_TEMP")"
           {
-            echo "CCACHE_DIR=$dir"
+            echo "CCACHE_DIR=$temp/editor-ccache"
             echo 'CCACHE_MAXSIZE=2G'
             echo 'CCACHE_DEPEND=true'
+            echo 'CCACHE_COMPILERCHECK=content'
           } >> "$GITHUB_ENV"
+          if [ -z "${{ steps.vcpkg-cache.outputs.cache-matched-key }}" ]; then
+            echo "::notice::No vcpkg cache: Qt builds from source, about 30 minutes on Windows with no output"
+          fi
           cmake --preset ${{ matrix.preset }} -DMU_WARNINGS_AS_ERRORS=ON -DMU_PRECOMPILED_HEADERS=OFF \
-            -DCMAKE_CXX_COMPILER_LAUNCHER=ccache ${{ matrix.debug-flags }}
+            -DCMAKE_CXX_COMPILER_LAUNCHER=ccache ${{ matrix.debug-flags }} 2>&1 | tee "$temp/editor-configure.log"
+
+      # The key is the set of package ABIs vcpkg printed, which already covers the compiler, the ports and the
+      # triplets, so a new runner image with the same compiler keeps Qt. Old packages are dropped before saving.
+      - name: Keep only the vcpkg packages this build used
+        id: vcpkg-packages
+        shell: bash
+        run: |
+          temp="$(cygpath -m "$RUNNER_TEMP" 2>/dev/null || echo "$RUNNER_TEMP")"
+          abis="$temp/editor-vcpkg-abis.txt"
+          { grep -oE 'package ABI: [0-9a-f]{64}' "$temp/editor-configure.log" || true; } | cut -d' ' -f3 | sort -u > "$abis"
+          find "$temp/vcpkg-editor-cache" -name '*.zip' | while read -r zip; do
+            grep -qxF "$(basename "$zip" .zip)" "$abis" || rm "$zip"
+          done
+          used="$(wc -l < "$abis")"
+          kept="$(find "$temp/vcpkg-editor-cache" -name '*.zip' | wc -l)"
+          echo "$kept packages in vcpkg's cache for the $used this build used"
+          if [ "$used" -eq 0 ] || [ "$kept" -ne "$used" ]; then
+            echo "::error::vcpkg's cache does not hold exactly the packages this build used"
+            exit 1
+          fi
+          suffix="$(sha256sum "$abis" | cut -c1-16)"
+          echo "key=vcpkg-editor-$RUNNER_OS-${{ hashFiles('vcpkg.json', 'cmake/triplets/*.cmake') }}-$suffix" >> "$GITHUB_OUTPUT"
 
       - name: Save vcpkg's binary cache
-        if: steps.vcpkg-cache.outputs.cache-hit != 'true'
+        if: steps.vcpkg-cache.outputs.cache-matched-key != steps.vcpkg-packages.outputs.key
         uses: actions/cache/save@v6
         with:
           path: ${{ runner.temp }}/vcpkg-editor-cache
-          key: ${{ steps.vcpkg-cache.outputs.cache-primary-key }}
+          key: ${{ steps.vcpkg-packages.outputs.key }}
 
       - name: Build and test the editor
         shell: bash
