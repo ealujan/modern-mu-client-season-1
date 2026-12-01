@@ -33,7 +33,8 @@
 #include "Assets/ModelTextureTable.h"
 #include "Actors/Drawing/PosePublishing.h"
 #include "Kernel/PoseBuffer.h"
-#include "Scenes/GameDrawTail.h"
+#include "Effects/GameModelEffectDrawing.h"
+#include "MapScripts/Kalima/KalimaObjectServices.h"
 #include "Kernel/ObjectPass.h"
 #include "Render/TextureSlot.h"
 #include "support/FakeTextureStore.h"
@@ -337,14 +338,15 @@ TEST_P(KalimaLiveObjectsTest, NativeModelNineDrawsItsRealBodyAndCausticAndKeepsB
     Client::Kernel::PoseBuffer pose;
     const Client::Kernel::GameObjectPass pass{
         .map = map, .originalFrame = false, .retainedPose = &pose, .waterTextureFrame = 0u};
-    Client::Scenes::ModelEffectDrawResources resources{*m_states->terrain.current.heights};
+    Client::Effects::ModelEffectDrawResources resources{*m_states->terrain.current.heights};
     resources.kalimaPass = &pass;
+    resources.kalimaTail = &Client::MapScripts::Kalima::DrawKalimaObjectTail;
     resources.onPose = [&](const Client::Actors::Drawing::DrawnObject& drawn)
     { return Client::Actors::Drawing::PublishPose(pose, models, drawn, true); };
     resources.posedMeshes = [&]() { return std::span<const Client::Models::SkinnedMesh>(pose.meshes); };
     Client::Render::ModelBatch batch;
     batch.Begin(Client::Render::Pass3D{});
-    const auto drawn = Client::Scenes::DrawGameModelEffects(
+    const auto drawn = Client::Effects::DrawGameModelEffects(
         batch, models, effects->Effects(), Client::Terrain::SphereFrustum{}, nullptr, {}, 0, resources);
     ASSERT_TRUE(drawn.HasValue()) << drawn.Error();
     EXPECT_EQ(batch.Vertices().size(), 204u); // 34 body triangles and 34 caustic ones.
@@ -355,7 +357,7 @@ TEST_P(KalimaLiveObjectsTest, NativeModelNineDrawsItsRealBodyAndCausticAndKeepsB
     EXPECT_EQ(batch.Commands()[1].state.blend, Client::Render::ModelBlend::Alpha);
     table.Release(Client::Render::TextureSlot{65});
     batch.Begin(Client::Render::Pass3D{});
-    const auto missing = Client::Scenes::DrawGameModelEffects(
+    const auto missing = Client::Effects::DrawGameModelEffects(
         batch, models, effects->Effects(), Client::Terrain::SphereFrustum{}, nullptr, {}, 0, resources);
     ASSERT_FALSE(missing.HasValue());
     EXPECT_NE(missing.Error().find("0x4395ba"), std::string::npos);

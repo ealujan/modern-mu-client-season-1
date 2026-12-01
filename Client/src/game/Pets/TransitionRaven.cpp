@@ -1,7 +1,12 @@
 #include "Pets/TransitionRaven.h"
 
+#include "Camera/GameCamera.h"
 #include "Core/Expected.h"
 #include "Kernel/ActorState.h"
+#include "Kernel/WorldEntryResources.h"
+#include "Kernel/WorldRuntime.h"
+#include "Kernel/WorldState.h"
+#include "Models/Cloth.h"
 #include "Maps/MapId.h"
 #include "Pets/DarkSpirit.h"
 #include "Terrain/TerrainDefines.h"
@@ -54,5 +59,19 @@ Core::Expected<void, std::string> ReplaceTheRaven(Kernel::ActorState& actor, std
     if (map >= Maps::FirstChaosCastleMap && map <= Maps::LastChaosCastleMap)
         return {};
     return CreateTheRaven(actor, placement, "0x420cf0");
+}
+
+RavenPlacement RavenPlacementOf(const Kernel::WorldEntryResources& resources)
+{
+    return {.terrain = Kernel::TerrainOf(resources),
+            .fixedHeight = resources.camera.fixedHeight,
+            .random = resources.cloth.random,
+            .openCounterAccesses = resources.cloth.openCounterAccesses};
+}
+
+Core::Expected<void, std::string> ReplaceTheRaven(Kernel::ActorState& actor,
+                                                  const Kernel::WorldEntryResources& resources)
+{
+    return ReplaceTheRaven(actor, resources.world.Runtime().map, RavenPlacementOf(resources));
 }
 } // namespace Client::Pets

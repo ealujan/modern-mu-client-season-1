@@ -10,7 +10,7 @@
 #include "Actors/Drawing/PosePublishing.h"
 #include "Kernel/PoseBuffer.h"
 #include "Kernel/DrawTailState.h"
-#include "Scenes/GameDrawTail.h"
+#include "Items/FloorItemDrawContext.h"
 #include "Actors/Drawing/GameItemSpecialDrawing.h"
 #include "Terrain/SphereFrustum.h"
 #include "Terrain/TerrainLighting.h"
@@ -49,7 +49,7 @@ std::uint16_t Model(const Kernel::FloorItemState& item)
         return 0x223b;
     return static_cast<std::uint16_t>(item.type);
 }
-Actors::Drawing::DrawnObject Object(const Kernel::FloorItemState& item, const Scenes::FloorItemDrawContext& context)
+Actors::Drawing::DrawnObject Object(const Kernel::FloorItemState& item, const FloorItemDrawContext& context)
 {
     Actors::Drawing::DrawnObject object;
     object.model = Model(item);
@@ -65,7 +65,7 @@ Actors::Drawing::DrawnObject Object(const Kernel::FloorItemState& item, const Sc
     return object;
 }
 Core::Expected<void, std::string> Pose(Kernel::PoseBuffer& local, const Kernel::FloorItemState& item,
-                                       const Scenes::FloorItemDrawContext& context, Actors::Drawing::DrawnObject object)
+                                       const FloorItemDrawContext& context, Actors::Drawing::DrawnObject object)
 {
     if (item.type >= FirstArmor && item.type < EndArmor)
         object.model = Player;
@@ -80,8 +80,7 @@ Core::Expected<void, std::string> Pose(Kernel::PoseBuffer& local, const Kernel::
     return Actors::Drawing::PublishFloorPose(local, context.models, object);
 }
 Core::Expected<void, std::string> RenderItem(Kernel::PoseBuffer& local, Kernel::FloorItemState& item,
-                                             const Scenes::FloorItemDrawContext& context,
-                                             Actors::Drawing::DrawnObject object,
+                                             const FloorItemDrawContext& context, Actors::Drawing::DrawnObject object,
                                              std::span<const Models::SkinnedMesh> meshes)
 {
     auto resources = context.itemContext ? *context.itemContext : Actors::Drawing::ItemDrawContext{};
@@ -103,7 +102,7 @@ Core::Expected<void, std::string> RenderItem(Kernel::PoseBuffer& local, Kernel::
     return result;
 }
 Core::Expected<void, std::string> Body(Kernel::PoseBuffer& local, Kernel::FloorItemState& item,
-                                       const Scenes::FloorItemDrawContext& context, Actors::Drawing::DrawnObject object)
+                                       const FloorItemDrawContext& context, Actors::Drawing::DrawnObject object)
 {
     if (!(item.alpha > VisibleAlpha))
         return {};
@@ -133,7 +132,7 @@ Core::Expected<void, std::string> Body(Kernel::PoseBuffer& local, Kernel::FloorI
     return RenderItem(local, item, context, object, meshes);
 }
 
-Core::Expected<void, std::string> Project(Kernel::FloorItemState& item, const Scenes::FloorItemDrawContext& context)
+Core::Expected<void, std::string> Project(Kernel::FloorItemState& item, const FloorItemDrawContext& context)
 {
     if (!context.project)
         return Core::Unexpected(std::string("0x608da5: falta la proyección del ítem del piso"));
@@ -148,8 +147,8 @@ Core::Expected<void, std::string> Project(Kernel::FloorItemState& item, const Sc
     return {};
 }
 Core::Expected<void, std::string> Coins(Kernel::PoseBuffer& local, Kernel::FloorItemState& item,
-                                        const Scenes::FloorItemDrawContext& context,
-                                        const Actors::Drawing::DrawnObject& object, std::size_t slot)
+                                        const FloorItemDrawContext& context, const Actors::Drawing::DrawnObject& object,
+                                        std::size_t slot)
 {
     if (item.type != Money)
         return {};
@@ -179,8 +178,8 @@ Core::Expected<void, std::string> Coins(Kernel::PoseBuffer& local, Kernel::Floor
     item.position = position;
     return {};
 }
-Core::Expected<void, std::string> Water(Actors::Drawing::DrawnObject& object,
-                                        const Scenes::FloorItemDrawContext& context, std::size_t slot)
+Core::Expected<void, std::string> Water(Actors::Drawing::DrawnObject& object, const FloorItemDrawContext& context,
+                                        std::size_t slot)
 {
     if (context.map == 10)
     {
@@ -223,7 +222,7 @@ float BodyPartRootHeight(std::int16_t model)
 }
 
 Core::Expected<void, std::string> DrawFloorItemDrawing(std::span<Kernel::FloorItemState> items,
-                                                       const Scenes::FloorItemDrawContext& context)
+                                                       const FloorItemDrawContext& context)
 {
     Kernel::PoseBuffer local;
     constexpr float Radius = 400;

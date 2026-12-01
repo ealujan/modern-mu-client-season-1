@@ -60,7 +60,7 @@
 #include "Actors/Drawing/GameCharacterEffects.h"
 #include "Actors/Drawing/GameCharacters.h"
 #include "Tables/GameData.h"
-#include "Scenes/GameDrawTail.h"
+#include "Effects/GameModelEffectDrawing.h"
 #include "Joints/JointDrawing.h"
 #include "Actors/Drawing/GameItemRenderState.h"
 #include "Actors/Drawing/GameItemSpecialDrawing.h"
@@ -1921,7 +1921,7 @@ void LoginScene::DrawTheModels(Render::Frame::SceneCanvas& canvas, float alpha)
     Core::Expected<void, std::string> effects;
     if (terrain != nullptr && terrain->heights)
     {
-        ModelEffectDrawResources resources{
+        Effects::ModelEffectDrawResources resources{
             *terrain->heights,
             static_cast<float>(std::chrono::duration<double, std::milli>(canvas.frameClock).count())};
         resources.onPose = [&](const Actors::Drawing::DrawnObject& object)
@@ -1931,11 +1931,12 @@ void LoginScene::DrawTheModels(Render::Frame::SceneCanvas& canvas, float alpha)
         resources.posedMeshes = [&]() { return std::span<const Models::SkinnedMesh>(carry.meshes); };
         resources.dynamicLighting = &DynamicLight().Lighting();
         resources.originalFrame = nativeFrames > 0;
-        effects = DrawGameModelEffects(canvas.models, effectModels, table, frustum, lighting, canvas.frameClock, alpha,
-                                       resources, 0);
+        effects = Effects::DrawGameModelEffects(canvas.models, effectModels, table, frustum, lighting,
+                                                canvas.frameClock, alpha, resources, 0);
     }
     else
-        effects = DrawGameModelEffects(canvas.models, effectModels, table, frustum, lighting, canvas.frameClock, alpha);
+        effects = Effects::DrawGameModelEffects(canvas.models, effectModels, table, frustum, lighting,
+                                                canvas.frameClock, alpha);
     if (!effects.HasValue())
         m_failure = effects.Error();
     // 0x5306a0, after 0x549510: the embers, in the world.

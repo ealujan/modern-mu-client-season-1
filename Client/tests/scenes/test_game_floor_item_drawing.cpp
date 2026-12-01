@@ -21,6 +21,7 @@
 #include "Actors/Drawing/CharacterDrawing.h"
 #include "Kernel/DrawTailState.h"
 #include "Scenes/GameDrawTail.h"
+#include "Items/FloorItemDrawContext.h"
 #include "Items/GameFloorItemDrawing.h"
 #include "Terrain/SphereFrustum.h"
 #include "Particles/Sprites.h"
@@ -104,7 +105,7 @@ TEST(GameFloorItemDrawingTest, CommonWeaponAndConsumableFamiliesRenderAndWrapPro
     for (const auto type : types)
     {
         auto item = Item(type);
-        Client::Scenes::FloorItemDrawContext context{.batch = batch, .models = models, .frustum = frustum};
+        Client::Items::FloorItemDrawContext context{.batch = batch, .models = models, .frustum = frustum};
         context.project = Project;
         const auto result = Client::Scenes::DrawFloorItems(std::span(&item, 1), context);
         ASSERT_TRUE(result.HasValue()) << result.Error();
@@ -127,7 +128,7 @@ TEST(GameFloorItemDrawingTest, TransparentArmorPosesPlayerWithFamilyRootHeight)
         auto item = Item(types[index]);
         item.alpha = 0;
         int calls = 0;
-        Client::Scenes::FloorItemDrawContext context{.batch = batch, .models = models, .frustum = frustum};
+        Client::Items::FloorItemDrawContext context{.batch = batch, .models = models, .frustum = frustum};
         context.project = Project;
         context.onPose =
             [&](const Client::Actors::Drawing::DrawnObject& object) -> Client::Core::Expected<void, std::string>
@@ -151,7 +152,7 @@ TEST(GameFloorItemDrawingTest, ItemLevelSevenAddsChromeGeometry)
     Client::Terrain::SphereFrustum frustum;
     auto item = Item(0x212);
     item.value = 7 << 3;
-    Client::Scenes::FloorItemDrawContext context{.batch = batch, .models = models, .frustum = frustum};
+    Client::Items::FloorItemDrawContext context{.batch = batch, .models = models, .frustum = frustum};
     context.project = Project;
     const auto result = Client::Scenes::DrawFloorItems(std::span(&item, 1), context);
     ASSERT_TRUE(result.HasValue()) << result.Error();
@@ -168,7 +169,7 @@ TEST(GameFloorItemDrawingTest, SwordTwentyUsesTwoMeshZeroPassesBeforeMeshOne)
     Client::Render::ModelBatch batch;
     Client::Terrain::SphereFrustum frustum;
     auto item = Item(0x225);
-    Client::Scenes::FloorItemDrawContext context{.batch = batch, .models = models, .frustum = frustum};
+    Client::Items::FloorItemDrawContext context{.batch = batch, .models = models, .frustum = frustum};
     context.project = Project;
     const auto result = Client::Scenes::DrawFloorItems(std::span(&item, 1), context);
     ASSERT_TRUE(result.HasValue()) << result.Error();
@@ -184,7 +185,7 @@ TEST(GameFloorItemDrawingTest, KalimaSkinUsesWaterButProjectionUsesRestoredPosit
     Client::Terrain::SphereFrustum frustum;
     auto item = Item(0x612);
     item.position = {100, 200, 300};
-    Client::Scenes::FloorItemDrawContext context{.batch = batch, .models = models, .frustum = frustum};
+    Client::Items::FloorItemDrawContext context{.batch = batch, .models = models, .frustum = frustum};
     context.map = 24;
     context.waterHeight = [](float x, float y) -> Client::Core::Expected<float, std::string>
     {
@@ -213,7 +214,7 @@ TEST(GameFloorItemDrawingTest, CoinsReuseOnePoseAndTheExplicitTableBeforeTheCent
     item.value = 64;
     std::array<std::int32_t, 100> table{};
     table.fill(7);
-    Client::Scenes::FloorItemDrawContext context{.batch = batch, .models = models, .frustum = frustum};
+    Client::Items::FloorItemDrawContext context{.batch = batch, .models = models, .frustum = frustum};
     context.randomTable = table;
     context.project = Project;
     const auto result = Client::Scenes::DrawFloorItems(std::span(&item, 1), context);
@@ -231,7 +232,7 @@ TEST(GameFloorItemDrawingTest, MissingCoinTableKeepsThePosePrefixWithoutInventin
     Client::Terrain::SphereFrustum frustum;
     auto item = Item(0x1e21);
     int poses = 0;
-    Client::Scenes::FloorItemDrawContext context{.batch = batch, .models = models, .frustum = frustum};
+    Client::Items::FloorItemDrawContext context{.batch = batch, .models = models, .frustum = frustum};
     context.onPose = [&](const Client::Actors::Drawing::DrawnObject&) -> Client::Core::Expected<void, std::string>
     {
         ++poses;
@@ -270,7 +271,7 @@ TEST_F(GoldenGameFloorItemDrawing, RealWeaponsArmorAndMoneyUseTheSharedPoseAndTh
         for (const auto type : types)
         {
             auto item = Item(type);
-            Client::Scenes::FloorItemDrawContext context{.batch = batch, .models = models, .frustum = frustum};
+            Client::Items::FloorItemDrawContext context{.batch = batch, .models = models, .frustum = frustum};
             context.map = map;
             context.worldClock = 1250;
             context.randomTable = table;
@@ -300,7 +301,7 @@ TEST(GameFloorItemDrawingTest, HelpersOverrideThePackedItemLevelBeforeChoosingTh
         auto item = Item(types[index]);
         item.value = index == 0 ? 13 << 3 : 0;
         const auto before = batch.Vertices().size();
-        Client::Scenes::FloorItemDrawContext context{.batch = batch, .models = models, .frustum = frustum};
+        Client::Items::FloorItemDrawContext context{.batch = batch, .models = models, .frustum = frustum};
         context.project = Project;
         const auto result = Client::Scenes::DrawFloorItems(std::span(&item, 1), context);
         ASSERT_TRUE(result.HasValue()) << result.Error();
@@ -317,7 +318,7 @@ TEST(GameFloorItemDrawingTest, DisabledGlowDetailSuppressesTheExcellentOptionPas
     item.excellent = 1;
     Client::Actors::Drawing::ItemDrawContext items;
     items.glowDetail = 0;
-    Client::Scenes::FloorItemDrawContext context{.batch = batch, .models = models, .frustum = frustum};
+    Client::Items::FloorItemDrawContext context{.batch = batch, .models = models, .frustum = frustum};
     context.project = Project;
     context.itemContext = &items;
     const auto result = Client::Scenes::DrawFloorItems(std::span(&item, 1), context);
@@ -339,7 +340,7 @@ TEST(GameFloorItemDrawingTest, TheGlowDetailOfTheOptionsTrimsTheLevel)
         item.value = 13 << 3;
         Client::Actors::Drawing::ItemDrawContext items;
         items.glowDetail = detail;
-        Client::Scenes::FloorItemDrawContext context{.batch = batch, .models = models, .frustum = frustum};
+        Client::Items::FloorItemDrawContext context{.batch = batch, .models = models, .frustum = frustum};
         context.project = Project;
         context.itemContext = &items;
 
@@ -366,7 +367,7 @@ TEST(GameFloorItemDrawingTest, AncientLowPulseDrawConsumesOneNativeRandomAndPubl
     Client::Actors::Drawing::ItemDrawContext items;
     items.special = &special;
     items.selections = &selections;
-    Client::Scenes::FloorItemDrawContext context{.batch = batch, .models = models, .frustum = frustum};
+    Client::Items::FloorItemDrawContext context{.batch = batch, .models = models, .frustum = frustum};
     context.frameClock = std::chrono::milliseconds(4700);
     context.worldClock = 4700;
     context.itemContext = &items;
@@ -391,7 +392,7 @@ TEST(GameFloorItemDrawingTest, SpecialItemFamiliesChooseTheirNativeEarlyPasses)
         Client::Terrain::SphereFrustum frustum;
         auto item = Item(types[index]);
         item.value = levels[index] << 3;
-        Client::Scenes::FloorItemDrawContext context{.batch = batch, .models = models, .frustum = frustum};
+        Client::Items::FloorItemDrawContext context{.batch = batch, .models = models, .frustum = frustum};
         context.project = Project;
         const auto result = Client::Scenes::DrawFloorItems(std::span(&item, 1), context);
         ASSERT_TRUE(result.HasValue()) << result.Error();
@@ -417,7 +418,7 @@ TEST(GameFloorItemDrawingTest, GlowItemsPublishTheirSpritesFromTheRetainedBones)
         Client::Actors::Drawing::ItemDrawContext items;
         items.special = &special;
         items.poseBones = [&]() -> std::span<const Client::Math::BoneTransform> { return carry.bones; };
-        Client::Scenes::FloorItemDrawContext context{.batch = batch, .models = models, .frustum = frustum};
+        Client::Items::FloorItemDrawContext context{.batch = batch, .models = models, .frustum = frustum};
         context.itemContext = &items;
         context.project = Project;
         context.onPose = [&](const Client::Actors::Drawing::DrawnObject& object)
@@ -444,7 +445,7 @@ TEST(GameFloorItemDrawingTest, ItemClockTruncationUsesTheLowWordOfTheNativeInt64
     special.sprites = &sprites;
     Client::Actors::Drawing::ItemDrawContext items;
     items.special = &special;
-    Client::Scenes::FloorItemDrawContext context{.batch = batch, .models = models, .frustum = frustum};
+    Client::Items::FloorItemDrawContext context{.batch = batch, .models = models, .frustum = frustum};
     context.itemContext = &items;
     context.worldClock = 0x1p32f;
     context.project = Project;
@@ -483,7 +484,7 @@ TEST(GameFloorItemDrawingTest, HelperBeamsUseTheRetainedBonesAndKeepTheDurableOw
         ++requests;
         return {};
     };
-    Client::Scenes::FloorItemDrawContext context{.batch = batch, .models = models, .frustum = frustum};
+    Client::Items::FloorItemDrawContext context{.batch = batch, .models = models, .frustum = frustum};
     context.itemContext = &items;
     context.project = Project;
     auto result = Client::Scenes::DrawFloorItems(std::span(&item, 1), context);
@@ -506,7 +507,7 @@ TEST(GameFloorItemDrawingTest, FailedWaterSkinKeepsItsTemporaryPositionAndTheNex
     std::array<Client::Kernel::FloorItemState, 2> items{Item(0x212), Item(0x612)};
     items[0].position.z = 300;
     items[1].screenX = 17;
-    Client::Scenes::FloorItemDrawContext context{.batch = batch, .models = models, .frustum = frustum};
+    Client::Items::FloorItemDrawContext context{.batch = batch, .models = models, .frustum = frustum};
     context.map = 24;
     context.project = Project;
     context.waterHeight = [](float, float) -> Client::Core::Expected<float, std::string> { return 600; };
@@ -530,7 +531,7 @@ TEST(GameFloorItemDrawingTest, WaterCannotReuseTheUnshiftedMeshWithoutTheSkinBin
     mesh.positions.assign(3, glm::vec3{});
     mesh.normals.assign(1, glm::vec3(0, 0, 1));
     auto item = Item(0x212);
-    Client::Scenes::FloorItemDrawContext context{.batch = batch, .models = models, .frustum = frustum};
+    Client::Items::FloorItemDrawContext context{.batch = batch, .models = models, .frustum = frustum};
     context.map = 24;
     context.project = Project;
     context.waterHeight = [](float, float) -> Client::Core::Expected<float, std::string> { return 600; };
@@ -553,7 +554,7 @@ TEST(GameFloorItemDrawingTest, MissingAncientRandomPreservesAllThePrecedingLevel
     item.value = 13 << 3;
     item.ancient = 1;
     Client::Actors::Drawing::ItemDrawContext items;
-    Client::Scenes::FloorItemDrawContext context{.batch = batch, .models = models, .frustum = frustum};
+    Client::Items::FloorItemDrawContext context{.batch = batch, .models = models, .frustum = frustum};
     context.itemContext = &items;
     context.worldClock = 4700;
     context.frameClock = std::chrono::milliseconds(4700);
@@ -579,7 +580,7 @@ TEST(GameFloorItemDrawingTest, ShinePeriodsWrapTheNativeClockWithoutResettingIts
         Client::Render::ModelBatch batch;
         auto item = Item(0x212);
         item.value = levels[index] << 3;
-        Client::Scenes::FloorItemDrawContext context{.batch = batch, .models = models, .frustum = frustum};
+        Client::Items::FloorItemDrawContext context{.batch = batch, .models = models, .frustum = frustum};
         context.frameClock = std::chrono::milliseconds(4294967296LL);
         context.worldClock = 0x1p32f;
         context.project = Project;
@@ -604,7 +605,7 @@ TEST(GameFloorItemDrawingTest, TheBasePassReadsTheSharedUnlitSelectionBeforeDraw
     item.objectState.uv = {0.25f, 0.5f};
     Client::Actors::Drawing::ItemDrawContext items;
     items.modelState = &state;
-    Client::Scenes::FloorItemDrawContext context{.batch = batch, .models = models, .frustum = frustum};
+    Client::Items::FloorItemDrawContext context{.batch = batch, .models = models, .frustum = frustum};
     context.itemContext = &items;
     context.project = Project;
     const auto result = Client::Scenes::DrawFloorItems(std::span(&item, 1), context);
@@ -629,7 +630,7 @@ TEST(GameFloorItemDrawingTest, RedGlowSelectsUnlitMeshBeforeRenderingItsScroll)
     Client::Actors::Drawing::ItemDrawContext items;
     items.special = &special;
     items.modelState = &modelState;
-    Client::Scenes::FloorItemDrawContext context{.batch = batch, .models = models, .frustum = frustum};
+    Client::Items::FloorItemDrawContext context{.batch = batch, .models = models, .frustum = frustum};
     context.itemContext = &items;
     context.worldClock = 1000;
     context.project = Project;
@@ -660,7 +661,7 @@ TEST(GameFloorItemDrawingTest, RedGlowPublishesUnlitSelectionBeforeMissingBonesO
         items.modelState = &modelState;
         items.poseBones = [&]() -> std::span<const Client::Math::BoneTransform>
         { return missingBones ? std::span<const Client::Math::BoneTransform>{} : carry.bones; };
-        Client::Scenes::FloorItemDrawContext context{.batch = batch, .models = models, .frustum = frustum};
+        Client::Items::FloorItemDrawContext context{.batch = batch, .models = models, .frustum = frustum};
         context.itemContext = &items;
         context.worldClock = 1000;
         context.project = Project;
@@ -689,7 +690,7 @@ TEST(GameFloorItemDrawingTest, IncompleteStaffScratchKeepsStoresAndFirstMeshThro
     Client::Kernel::PoseBuffer carry;
     auto item = Item(0x61c);
     item.objectState.light = 0.25f;
-    Client::Scenes::FloorItemDrawContext context{.batch = batch, .models = models, .frustum = frustum};
+    Client::Items::FloorItemDrawContext context{.batch = batch, .models = models, .frustum = frustum};
     context.project = Project;
     context.onPose = [&](const Client::Actors::Drawing::DrawnObject& object)
     { return Client::Actors::Drawing::PublishFloorPose(carry, models, object); };

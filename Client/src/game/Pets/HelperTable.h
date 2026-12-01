@@ -56,6 +56,7 @@ namespace Client::Kernel
 {
 struct ActorState;
 class WorldState;
+struct WorldEntryResources;
 } // namespace Client::Kernel
 
 // The game's helper table: the 10 slots of 0x1d4 bytes at 0x7d335d0 (.bss); 0x443fa0 → 0x443d70 creates, 0x443d40
@@ -182,6 +183,8 @@ public:
     void TurnOffTheHelpersOf(std::size_t rider) const override;
     [[nodiscard]] Core::Expected<void, std::string> CreateTheHelper(std::uint16_t type, const glm::vec3& position,
                                                                     std::size_t rider) const override;
+    [[nodiscard]] Core::Expected<void, std::string>
+    ReplaceTheRaven(Kernel::ActorState& actor, const Kernel::WorldEntryResources& resources) const override;
 
 private:
     Kernel::WorldState& m_world;
@@ -200,6 +203,8 @@ public:
     void TurnOffTheHelpersOf(std::size_t rider) const override;
     [[nodiscard]] Core::Expected<void, std::string> CreateTheHelper(std::uint16_t type, const glm::vec3& position,
                                                                     std::size_t rider) const override;
+    [[nodiscard]] Core::Expected<void, std::string>
+    ReplaceTheRaven(Kernel::ActorState& actor, const Kernel::WorldEntryResources& resources) const override;
 
 private:
     Kernel::HelperState& m_helper;

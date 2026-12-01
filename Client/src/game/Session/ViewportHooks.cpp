@@ -17,7 +17,9 @@
 #include "Social/PersonalShopTitles.h"
 #include "CastleSiege/SiegeBattleUi.h"
 #include "Kernel/WorldEntryResources.h"
+#include "Actors/TransitionHero.h"
 #include "Session/WorldTransitionSupport.h"
+#include "Pets/TransitionRaven.h"
 #include "Effects/ModelEffects.h"
 #include "Models/Cloth.h"
 #include "Kernel/PersonalShopState.h"
@@ -77,7 +79,7 @@ Core::Expected<void, std::string> ViewportHooks::RefreshTheSiegePanel() const
 
 std::uint8_t ViewportHooks::PublishedHeroClass() const
 {
-    return Scenes::PublishedHero(m_resources).characterClass;
+    return Actors::PublishedHero(m_resources).characterClass;
 }
 
 Core::Expected<std::size_t, std::string> ViewportHooks::CreateMonster(std::int32_t type, std::uint8_t x, std::uint8_t y,
@@ -104,7 +106,7 @@ Core::Expected<void, std::string> ViewportHooks::CreateTheMagicCircle(Kernel::Ac
 
 Core::Expected<void, std::string> ViewportHooks::DressThePublishedHero() const
 {
-    return Scenes::DressTransitionHero(Scenes::PublishedHero(m_resources), m_resources);
+    return Actors::DressTransitionHero(Actors::PublishedHero(m_resources), m_resources);
 }
 
 Core::Expected<void, std::string> ViewportHooks::SetTheCastleGateState(Kernel::ActorState& actor, bool open) const
@@ -114,7 +116,7 @@ Core::Expected<void, std::string> ViewportHooks::SetTheCastleGateState(Kernel::A
 
 void ViewportHooks::ReleaseThePublishedHerosRaven() const
 {
-    Scenes::PublishedHero(m_resources).darkSpirit.reset();
+    Actors::PublishedHero(m_resources).darkSpirit.reset();
 }
 
 Core::Expected<void, std::string> ViewportHooks::RecreateTheRaven(Kernel::ActorState& actor) const
@@ -134,6 +136,12 @@ Core::Expected<void, std::string> ViewportHooks::CreateTheHelper(std::uint16_t t
     if (!created.HasValue())
         return Core::Unexpected(created.Error());
     return {};
+}
+
+Core::Expected<void, std::string> ViewportHooks::ReplaceTheRaven(Kernel::ActorState& actor,
+                                                                 const Kernel::WorldEntryResources& resources) const
+{
+    return Pets::ReplaceTheRaven(actor, resources);
 }
 
 ViewportLeaveHooks::ViewportLeaveHooks(Kernel::WorldState& world) : m_world(world) {}

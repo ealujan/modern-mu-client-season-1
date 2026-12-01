@@ -22,7 +22,9 @@
 #include "Kernel/PoseBuffer.h"
 #include "Joints/FaunaJointCreation.h"
 #include "Kernel/DrawTailState.h"
-#include "Scenes/GameDrawTail.h"
+#include "Effects/GameModelEffectDrawing.h"
+#include "Effects/RibbonDrawing.h"
+#include "Combat/DamageNumberDrawing.h"
 #include "Joints/JointDrawing.h"
 #include "Actors/Drawing/GameItemRenderState.h"
 #include "Effects/GameParticles.h"
@@ -495,7 +497,7 @@ Core::Expected<void, std::string> SelectionWorld::DrawAfterCharacters(Kernel::Wo
     const float clock = Milliseconds(frame.frameClock);
     Kernel::GameDrawTailState& tail = FrameTail();
     // 0x52e590
-    if (auto ribbons = Scenes::DrawRibbons(frame.batch, tail.ribbons); !ribbons.HasValue())
+    if (auto ribbons = Effects::DrawRibbons(frame.batch, tail.ribbons); !ribbons.HasValue())
         return ribbons;
     // 0x53c6a0(0)
     const Joints::JointDrawResources joints{FrameRandom(), FrameSprites(), frame.frames > 0, clock};
@@ -506,7 +508,7 @@ Core::Expected<void, std::string> SelectionWorld::DrawAfterCharacters(Kernel::Wo
     {
         return Core::Unexpected(std::string("0x52d620: faltan las alturas del terreno 54"));
     }
-    Scenes::ModelEffectDrawResources resources{*terrain.heights, clock};
+    Effects::ModelEffectDrawResources resources{*terrain.heights, clock};
     resources.onPose = [&](const Actors::Drawing::DrawnObject& object)
     { return Actors::Drawing::PublishPose(poseCarry, m_models, object, true); };
     resources.onUntranslatedPose = [&](const Actors::Drawing::DrawnObject& object)
@@ -516,8 +518,8 @@ Core::Expected<void, std::string> SelectionWorld::DrawAfterCharacters(Kernel::Wo
     resources.dynamicLighting = &FrameLighting();
     resources.random = &FrameRandom();
     const Terrain::SphereFrustum frustum = Terrain::SphereFrustumOf(frame.batch.Pass().view, camera);
-    if (auto drawn = Scenes::DrawGameModelEffects(frame.batch, m_models, FrameEffects().Effects(), frustum,
-                                                  &FrameLighting(), frame.frameClock, 0, resources, 0);
+    if (auto drawn = Effects::DrawGameModelEffects(frame.batch, m_models, FrameEffects().Effects(), frustum,
+                                                   &FrameLighting(), frame.frameClock, 0, resources, 0);
         !drawn.HasValue())
     {
         return Core::Unexpected(drawn.Error() + ", en la selección");
@@ -558,7 +560,7 @@ Core::Expected<void, std::string> SelectionWorld::DrawEye(const Render::Pass3D& 
         return Core::Unexpected(particles.Error() + ", en la selección");
     }
     // 0x548eb0(0)
-    if (auto numbers = Scenes::DrawDamage(frame.batch, damage, 0, view); !numbers.HasValue())
+    if (auto numbers = Combat::DrawDamage(frame.batch, damage, 0, view); !numbers.HasValue())
         return numbers;
     if (frame.flushModels)
         frame.flushModels();

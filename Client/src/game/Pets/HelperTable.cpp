@@ -24,6 +24,7 @@
 #include "Pets/HelperStepParts.h"
 #include "Kernel/OwnCharacterRecord.h"
 #include "Pets/PetHelperSteps.h"
+#include "Pets/TransitionRaven.h"
 #include "Kernel/SceneId.h"
 #include "Kernel/WorldRuntime.h"
 #include "Kernel/WorldState.h"
@@ -988,6 +989,12 @@ Core::Expected<void, std::string> TableHelpers::CreateTheHelper(std::uint16_t ty
     return {};
 }
 
+Core::Expected<void, std::string> TableHelpers::ReplaceTheRaven(Kernel::ActorState& actor,
+                                                                const Kernel::WorldEntryResources& resources) const
+{
+    return Pets::ReplaceTheRaven(actor, resources);
+}
+
 OwnHelper::OwnHelper(Kernel::HelperState& helper, const Kernel::ActorState& rider, const Kernel::WorldState& world,
                      Crt::CrtRandom* random)
     : m_helper(helper), m_rider(rider), m_world(world), m_random(random)
@@ -1006,5 +1013,11 @@ Core::Expected<void, std::string> OwnHelper::CreateTheHelper(std::uint16_t type,
     if (!built.HasValue())
         return Core::Unexpected(built.Error());
     return {};
+}
+
+Core::Expected<void, std::string> OwnHelper::ReplaceTheRaven(Kernel::ActorState& actor,
+                                                             const Kernel::WorldEntryResources& resources) const
+{
+    return Pets::ReplaceTheRaven(actor, resources);
 }
 } // namespace Client::Pets

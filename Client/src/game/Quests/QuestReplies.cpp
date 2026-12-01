@@ -20,7 +20,7 @@
 #include "Kernel/WorldEntryResources.h"
 #include "Kernel/WorldRuntime.h"
 #include "Kernel/WorldState.h"
-#include "Session/WorldTransitionSupport.h"
+#include "Actors/TransitionHero.h"
 #include "Kernel/JointRequest.h"
 #include "Effects/ModelEffects.h"
 #include "Audio/SoundId.h"
@@ -127,7 +127,7 @@ Core::Expected<void, std::string> CreateThePrizeSparkles(Kernel::ActorState& act
 Core::Expected<void, std::string> DressTheNewClass(Kernel::ActorState& actor,
                                                    const Kernel::WorldEntryResources& resources, std::uint32_t address)
 {
-    const auto stop = Scenes::TransitionStopContext(actor, resources);
+    const auto stop = Actors::TransitionStopContext(actor, resources);
     if (!stop.HasValue())
         return Core::Unexpected(std::format("{:#x}: {}", address, stop.Error()));
     const auto dressed = Actors::ApplyTheClassParts(actor, stop.Value());

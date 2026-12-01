@@ -18,7 +18,8 @@
 #include "Kernel/PoseBuffer.h"
 #include "Joints/FaunaJointCreation.h"
 #include "Kernel/DrawTailState.h"
-#include "Scenes/GameDrawTail.h"
+#include "Effects/GameModelEffectDrawing.h"
+#include "MapScripts/Kalima/KalimaObjectServices.h"
 #include "Effects/HighModelEffects.h"
 #include "Kernel/WorldMap.h"
 #include "Kernel/ObjectPass.h"
@@ -123,7 +124,7 @@ struct Drawer
 {
     Client::Core::Expected<void, std::string> Draw(std::span<ModelEffect> effects, std::uint8_t mode)
     {
-        Client::Scenes::ModelEffectDrawResources resources{
+        Client::Effects::ModelEffectDrawResources resources{
             .heights = *heights,
             .worldClock = clock,
             .onPose = [this](const DrawnObject& object) -> Client::Core::Expected<void, std::string>
@@ -139,11 +140,12 @@ struct Drawer
             .sprites = &sprites,
             .random = withRandom ? &random : nullptr,
             .kalimaPass = pass.get(),
+            .kalimaTail = &Client::MapScripts::Kalima::DrawKalimaObjectTail,
             .heroByte1a1 = heroByte1a1,
             .originalFrame = originalFrame,
             .posedBones = [this]() -> std::span<const BoneTransform> { return bones; }};
-        return Client::Scenes::DrawGameModelEffects(batch, models, effects, Client::Terrain::SphereFrustum{}, nullptr,
-                                                    {}, 0, resources, mode);
+        return Client::Effects::DrawGameModelEffects(batch, models, effects, Client::Terrain::SphereFrustum{}, nullptr,
+                                                     {}, 0, resources, mode);
     }
 
     [[nodiscard]] std::vector<Client::Particles::Sprite> Alive()

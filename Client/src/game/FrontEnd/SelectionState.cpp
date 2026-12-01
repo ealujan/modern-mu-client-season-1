@@ -11,7 +11,6 @@
 #include "Kernel/ActorState.h"
 #include "FrontEnd/CharacterSlots.h"
 #include "Guild/GuildReceive.h"
-#include "Session/MapLoad.h"
 #include "Kernel/SceneId.h"
 #include "FrontEnd/SceneWorlds.h"
 #include "FrontEnd/SelectionActor.h"
@@ -131,11 +130,10 @@ void SelectionState::RefreshCameraAttribute(Camera::GameCameraInput& input) cons
     }
 }
 
-Core::Expected<void, std::string> SelectionState::InitializeSelection(const std::filesystem::path& dataRoot,
-                                                                      Terrain::TerrainState& terrain,
-                                                                      Camera::GameCameraInput& input,
-                                                                      Crt::CrtRandom* random,
-                                                                      Assets::FaunaModels* faunaModels)
+Core::Expected<void, std::string>
+SelectionState::InitializeSelection(SelectionMapLoader load, const std::filesystem::path& dataRoot,
+                                    Terrain::TerrainState& terrain, Camera::GameCameraInput& input,
+                                    Crt::CrtRandom* random, Assets::FaunaModels* faunaModels)
 {
     if (m_initialized || !m_receivedList)
     {
@@ -152,14 +150,16 @@ Core::Expected<void, std::string> SelectionState::InitializeSelection(const std:
     BorrowTerrain(SelectionMap, nullptr);
     // 0x61a560(54) → 0x6070a0: kills the effects, the particles and the other pools before opening the
     // files (it keeps +0x16c and the wind); without 0x510f70 in scene 4.
-    const Scenes::MapLoadContext context{.dataRoot = dataRoot,
-                                         .world = m_world,
-                                         .terrain = terrain,
-                                         .scene = Kernel::SceneId::CharacterSelect,
-                                         .playerKey = 0,
-                                         .random = random != nullptr ? *random : m_localCloth.random,
-                                         .faunaModels = faunaModels};
-    if (auto loaded = Scenes::LoadMap(SelectionMap, context); !loaded.HasValue())
+    if (load == nullptr)
+    {
+        return Fail("0x61a560: la selección no tiene quien cargue su mapa");
+    }
+    const SelectionMapLoad context{.dataRoot = dataRoot,
+                                   .world = m_world,
+                                   .terrain = terrain,
+                                   .random = random != nullptr ? *random : m_localCloth.random,
+                                   .faunaModels = faunaModels};
+    if (auto loaded = load(SelectionMap, context); !loaded.HasValue())
     {
         return Fail(loaded.Error());
     }

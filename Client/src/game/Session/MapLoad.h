@@ -20,6 +20,11 @@ namespace Client::Crt
 class CrtRandom;
 }
 
+namespace Client::FrontEnd
+{
+struct SelectionMapLoad;
+} // namespace Client::FrontEnd
+
 namespace Client::Kernel
 {
 struct WorldMap;
@@ -70,6 +75,10 @@ struct MapLoadContext
 // dueño de Kalima recién después de leer los archivos: un error anterior conserva el del mapa previo.
 [[nodiscard]] GAME_API Core::Expected<void, std::string> LoadMap(std::uint8_t argumentMap,
                                                                  const MapLoadContext& context);
+
+// LoadMap in scene 4 with key 0: the selection's, which CharacterSelectScene lends to FrontEnd::SelectionState.
+[[nodiscard]] GAME_API Core::Expected<void, std::string> LoadTheSelectionMap(std::uint8_t map,
+                                                                             const FrontEnd::SelectionMapLoad& load);
 
 // 0x510f70(clave): mata al vivo del pool del mundo cuya clave, con signo (movsx en 0x510f8a), no es
 // `key`: +0 en 0, 0x401040 (ForgetNamedBones) y apaga los ayudantes que lo llevan (+0x108, 0x510fa1..0x510fc0, como

@@ -1,5 +1,5 @@
 #include "Models/IModelLibrary.h"
-#include "Scenes/GameDrawTail.h"
+#include "Effects/GameModelEffectDrawing.h"
 
 #include "Core/Expected.h"
 #include "Crt/CrtRandom.h"
@@ -210,7 +210,7 @@ TEST(GameSpecialModelEffectsTest, MissingSpritesPreservesTheFirstSubtypeOneRotat
     effect.light = {0.1f, 0.2f, 0.3f};
     effects[1].alive = true;
     effects[1].type = 0x5ea;
-    const auto result = Client::Scenes::DrawGameModelEffects(batch, models, effects, {}, nullptr, {}, 0);
+    const auto result = Client::Effects::DrawGameModelEffects(batch, models, effects, {}, nullptr, {}, 0);
     ASSERT_FALSE(result.HasValue());
     EXPECT_NE(result.Error().find("0x52d99e"), std::string::npos);
     EXPECT_FLOAT_EQ(effect.transform.angles.z, 9.9f);
@@ -233,11 +233,11 @@ TEST(GameSpecialModelEffectsTest, TwentySpriteSamplesAccumulateRealDynamicLightW
     effect.transform.scale = 2;
     effect.light = {0.5f, 0.2f, 0.1f};
     effect.velocity = {100, 0, 0};
-    Client::Scenes::ModelEffectDrawResources resources{*heights};
+    Client::Effects::ModelEffectDrawResources resources{*heights};
     resources.sprites = &sprites;
     resources.dynamicLighting = light.get();
     ASSERT_TRUE(
-        Client::Scenes::DrawGameModelEffects(batch, models, std::span(&effect, 1), {}, nullptr, {}, 0, resources)
+        Client::Effects::DrawGameModelEffects(batch, models, std::span(&effect, 1), {}, nullptr, {}, 0, resources)
             .HasValue());
     for (std::size_t i = 0; i < 20; ++i)
     {
@@ -266,11 +266,11 @@ TEST(GameSpecialModelEffectsTest, SubtypeOneMutatesTwentyTimesEvenWhenSpritesAre
     effect.subtype = 1;
     effect.transform.position = {1000, 1000, 0};
     effect.transform.angles.z = 10;
-    Client::Scenes::ModelEffectDrawResources resources{*heights};
+    Client::Effects::ModelEffectDrawResources resources{*heights};
     resources.sprites = &sprites;
     resources.dynamicLighting = light.get();
     ASSERT_TRUE(
-        Client::Scenes::DrawGameModelEffects(batch, models, std::span(&effect, 1), {}, nullptr, {}, 0, resources)
+        Client::Effects::DrawGameModelEffects(batch, models, std::span(&effect, 1), {}, nullptr, {}, 0, resources)
             .HasValue());
     EXPECT_NEAR(effect.transform.angles.z, 8, 0.00001f);
     EXPECT_EQ(effect.light, (glm::vec3{0.2f, 0, 0}));
@@ -295,12 +295,13 @@ TEST(GameSpecialModelEffectsTest, SiegeBarrierReturnsTheEntirePassAfterItsFirstS
     effects[0].light = glm::vec3(1);
     effects[1].alive = true;
     effects[1].type = 0x5ea;
-    Client::Scenes::ModelEffectDrawResources resources{*heights};
+    Client::Effects::ModelEffectDrawResources resources{*heights};
     resources.sprites = &sprites;
     resources.dynamicLighting = light.get();
     resources.attributes = &attributes;
     resources.siegeActive = true;
-    ASSERT_TRUE(Client::Scenes::DrawGameModelEffects(batch, models, effects, {}, nullptr, {}, 0, resources).HasValue());
+    ASSERT_TRUE(
+        Client::Effects::DrawGameModelEffects(batch, models, effects, {}, nullptr, {}, 0, resources).HasValue());
     EXPECT_TRUE(sprites.Sprites()[0].alive);
     EXPECT_FALSE(sprites.Sprites()[1].alive);
     EXPECT_EQ(attributes.reads, 2);
@@ -320,9 +321,9 @@ TEST(GameSpecialModelEffectsTest, MissingDynamicLightPreservesTheSpriteAndStopsB
         effect.alive = true;
         effect.type = 0x5e8;
     }
-    Client::Scenes::ModelEffectDrawResources resources{*heights};
+    Client::Effects::ModelEffectDrawResources resources{*heights};
     resources.sprites = &sprites;
-    const auto result = Client::Scenes::DrawGameModelEffects(batch, models, effects, {}, nullptr, {}, 0, resources);
+    const auto result = Client::Effects::DrawGameModelEffects(batch, models, effects, {}, nullptr, {}, 0, resources);
     ASSERT_FALSE(result.HasValue());
     EXPECT_NE(result.Error().find("0x52da6a"), std::string::npos);
     EXPECT_TRUE(sprites.Sprites()[0].alive);
@@ -339,12 +340,12 @@ TEST(GameSpecialModelEffectsTest, FallenItemGuardDoesNotRequireItsOwnerOrResourc
     effect.type = 0xfa;
     effect.life = 10;
     ASSERT_TRUE(
-        Client::Scenes::DrawGameModelEffects(batch, models, std::span(&effect, 1), {}, nullptr, {}, 0).HasValue());
+        Client::Effects::DrawGameModelEffects(batch, models, std::span(&effect, 1), {}, nullptr, {}, 0).HasValue());
     EXPECT_TRUE(batch.Vertices().empty());
     effect.life = 11;
     effect.state = 1;
     ASSERT_TRUE(
-        Client::Scenes::DrawGameModelEffects(batch, models, std::span(&effect, 1), {}, nullptr, {}, 0).HasValue());
+        Client::Effects::DrawGameModelEffects(batch, models, std::span(&effect, 1), {}, nullptr, {}, 0).HasValue());
 }
 
 TEST(GameSpecialModelEffectsTest, TheTrailWithoutAMeshContinuesTheSecondKalimaPass)
@@ -357,8 +358,8 @@ TEST(GameSpecialModelEffectsTest, TheTrailWithoutAMeshContinuesTheSecondKalimaPa
     trail.life = 6;
     trail.objectState.blendMesh = -2;
     constexpr std::uint8_t SecondKalimaPass = 1;
-    const auto drawn = Client::Scenes::DrawGameModelEffects(batch, models, std::span(&trail, 1), {}, nullptr, {}, 0.0f,
-                                                            SecondKalimaPass);
+    const auto drawn = Client::Effects::DrawGameModelEffects(batch, models, std::span(&trail, 1), {}, nullptr, {}, 0.0f,
+                                                             SecondKalimaPass);
     ASSERT_TRUE(drawn.HasValue()) << drawn.Error();
     EXPECT_TRUE(trail.seen);
     EXPECT_EQ(trail.life, 6);
@@ -373,7 +374,7 @@ TEST(GameSpecialModelEffectsTest, SpinningItemRequiresItsOwnerBeforeStoringAngul
     effect.alive = true;
     effect.type = 0xf4;
     effect.velocity.z = 60;
-    const auto result = Client::Scenes::DrawGameModelEffects(batch, models, std::span(&effect, 1), {}, nullptr, {}, 0);
+    const auto result = Client::Effects::DrawGameModelEffects(batch, models, std::span(&effect, 1), {}, nullptr, {}, 0);
     ASSERT_FALSE(result.HasValue());
     EXPECT_NE(result.Error().find("0x52d294"), std::string::npos);
     EXPECT_FLOAT_EQ(effect.velocity.z, 60);
@@ -397,7 +398,7 @@ TEST(GameSpecialModelEffectsTest, SpinningItemPublishesItsTemporaryPoseAndRestor
     effect.velocity.z = 60;
     effect.itemType = &itemType;
     effect.itemLevel = &itemLevel;
-    Client::Scenes::ModelEffectDrawResources resources{*heights};
+    Client::Effects::ModelEffectDrawResources resources{*heights};
     resources.random = &random;
     resources.onUntranslatedPose = [&](const Client::Actors::Drawing::DrawnObject& object)
     {
@@ -408,7 +409,7 @@ TEST(GameSpecialModelEffectsTest, SpinningItemPublishesItsTemporaryPoseAndRestor
     };
     resources.posedMeshes = [&] { return std::span<const Client::Models::SkinnedMesh>(carry.meshes); };
     ASSERT_TRUE(
-        Client::Scenes::DrawGameModelEffects(batch, models, std::span(&effect, 1), {}, nullptr, {}, 0, resources)
+        Client::Effects::DrawGameModelEffects(batch, models, std::span(&effect, 1), {}, nullptr, {}, 0, resources)
             .HasValue());
     EXPECT_EQ(batch.Vertices().size(), 3u);
     EXPECT_EQ(effect.type, 0xf4);
@@ -432,7 +433,7 @@ TEST(GameSpecialModelEffectsTest, BloodCastleBodyUsesThePublishedPoseAndAdditive
     effect.vertexLight = false;
     effect.alpha = 0;
     effect.objectState.light = 0.3f;
-    Client::Scenes::ModelEffectDrawResources resources{*heights};
+    Client::Effects::ModelEffectDrawResources resources{*heights};
     resources.onUntranslatedPose = [&](const Client::Actors::Drawing::DrawnObject& object)
     {
         EXPECT_FLOAT_EQ(effect.objectState.light, 0.3f);
@@ -440,7 +441,7 @@ TEST(GameSpecialModelEffectsTest, BloodCastleBodyUsesThePublishedPoseAndAdditive
     };
     resources.posedMeshes = [&] { return std::span<const Client::Models::SkinnedMesh>(carry.meshes); };
     const auto result =
-        Client::Scenes::DrawGameModelEffects(batch, models, std::span(&effect, 1), {}, nullptr, {}, 0, resources);
+        Client::Effects::DrawGameModelEffects(batch, models, std::span(&effect, 1), {}, nullptr, {}, 0, resources);
     ASSERT_TRUE(result.HasValue()) << result.Error();
     ASSERT_EQ(batch.Vertices().size(), 3u);
     EXPECT_FLOAT_EQ(batch.Vertices()[0].color.red, 0.25f);
@@ -464,7 +465,7 @@ TEST(GameSpecialModelEffectsTest, SpinningItemSamplesTerrainAfterPublishingItsPo
     effect.transform.position = {1000, 1000, 0};
     effect.itemType = &itemType;
     effect.itemLevel = &itemLevel;
-    Client::Scenes::ModelEffectDrawResources resources{*heights};
+    Client::Effects::ModelEffectDrawResources resources{*heights};
     resources.onUntranslatedPose = [&](const Client::Actors::Drawing::DrawnObject& object)
     {
         light->cells.fill({1, 1, 1});
@@ -472,7 +473,7 @@ TEST(GameSpecialModelEffectsTest, SpinningItemSamplesTerrainAfterPublishingItsPo
     };
     resources.posedMeshes = [&] { return std::span<const Client::Models::SkinnedMesh>(carry.meshes); };
     ASSERT_TRUE(
-        Client::Scenes::DrawGameModelEffects(batch, models, std::span(&effect, 1), {}, light.get(), {}, 0, resources)
+        Client::Effects::DrawGameModelEffects(batch, models, std::span(&effect, 1), {}, light.get(), {}, 0, resources)
             .HasValue());
     ASSERT_EQ(batch.Vertices().size(), 3u);
     EXPECT_FLOAT_EQ(batch.Vertices()[0].color.red, 1.3f * 0.4f);
@@ -489,7 +490,7 @@ TEST(GameSpecialModelEffectsTest, FallenItemSamplesTerrainBeforePublishingItsIni
     std::int16_t itemType = 0;
     std::uint8_t itemLevel = 0;
     auto effect = ItemEffect(0xfa, itemType, itemLevel);
-    Client::Scenes::ModelEffectDrawResources resources{*heights};
+    Client::Effects::ModelEffectDrawResources resources{*heights};
     resources.onUntranslatedPose = [&](const Client::Actors::Drawing::DrawnObject& object)
     {
         ExpectItemInitialization(effect, 0.8f, -1);
@@ -500,7 +501,7 @@ TEST(GameSpecialModelEffectsTest, FallenItemSamplesTerrainBeforePublishingItsIni
     };
     resources.posedMeshes = [&] { return std::span<const Client::Models::SkinnedMesh>(carry.meshes); };
     const auto result =
-        Client::Scenes::DrawGameModelEffects(batch, models, std::span(&effect, 1), {}, light.get(), {}, 0, resources);
+        Client::Effects::DrawGameModelEffects(batch, models, std::span(&effect, 1), {}, light.get(), {}, 0, resources);
     ASSERT_TRUE(result.HasValue()) << result.Error();
     ASSERT_EQ(batch.Vertices().size(), 3u);
     EXPECT_FLOAT_EQ(batch.Vertices()[0].color.red, 0.3f * 0.4f);
@@ -527,14 +528,14 @@ TEST(GameSpecialModelEffectsTest, TheGlowDetailOfTheOptionsTrimsTheLevelOfAnEffe
         auto effect = ItemEffect(0xfa, itemType, itemLevel);
         Client::Actors::Drawing::ItemDrawContext items;
         items.glowDetail = detail;
-        Client::Scenes::ModelEffectDrawResources resources{*heights};
+        Client::Effects::ModelEffectDrawResources resources{*heights};
         resources.itemContext = &items;
         resources.onUntranslatedPose = [&](const Client::Actors::Drawing::DrawnObject& object)
         { return Client::Actors::Drawing::PublishPose(carry, models, object, false); };
         resources.posedMeshes = [&] { return std::span<const Client::Models::SkinnedMesh>(carry.meshes); };
 
         const auto result =
-            Client::Scenes::DrawGameModelEffects(batch, models, std::span(&effect, 1), {}, nullptr, {}, 0, resources);
+            Client::Effects::DrawGameModelEffects(batch, models, std::span(&effect, 1), {}, nullptr, {}, 0, resources);
 
         ASSERT_TRUE(result.HasValue()) << result.Error();
         EXPECT_EQ(batch.Vertices().size(), detail == 4 ? 12u : 6u);
@@ -560,7 +561,7 @@ TEST(GameSpecialModelEffectsTest, ItemInitializationIsDurableAndCapturedAlphaCon
             effect.alpha = alpha;
             const float direction = type == 0xfa ? -1.0f : 0.0f;
             int poses = 0;
-            Client::Scenes::ModelEffectDrawResources resources{*heights};
+            Client::Effects::ModelEffectDrawResources resources{*heights};
             resources.onUntranslatedPose = [&](const Client::Actors::Drawing::DrawnObject& object)
             {
                 ++poses;
@@ -570,8 +571,8 @@ TEST(GameSpecialModelEffectsTest, ItemInitializationIsDurableAndCapturedAlphaCon
                 return Client::Actors::Drawing::PublishPose(carry, models, object, false);
             };
             resources.posedMeshes = [&] { return std::span<const Client::Models::SkinnedMesh>(carry.meshes); };
-            const auto result = Client::Scenes::DrawGameModelEffects(batch, models, std::span(&effect, 1), {}, nullptr,
-                                                                     {}, 0, resources);
+            const auto result = Client::Effects::DrawGameModelEffects(batch, models, std::span(&effect, 1), {}, nullptr,
+                                                                      {}, 0, resources);
             ASSERT_TRUE(result.HasValue()) << result.Error();
             EXPECT_EQ(poses, 1);
             ExpectItemInitialization(effect, 0.8f, direction);
@@ -610,7 +611,7 @@ TEST(GameSpecialModelEffectsTest, PoseFailureRetainsInitializationAndCallerSpeci
             std::uint8_t itemLevel = 0;
             auto effect = ItemEffect(type, itemType, itemLevel);
             const float direction = type == 0xfa ? -1.0f : 0.0f;
-            Client::Scenes::ModelEffectDrawResources resources{*heights};
+            Client::Effects::ModelEffectDrawResources resources{*heights};
             resources.onUntranslatedPose =
                 [&](const Client::Actors::Drawing::DrawnObject& object) -> Client::Core::Expected<void, std::string>
             {
@@ -619,8 +620,8 @@ TEST(GameSpecialModelEffectsTest, PoseFailureRetainsInitializationAndCallerSpeci
                 EXPECT_EQ(effect.type, Models[index]);
                 return Client::Core::Unexpected(std::string("pose detenida"));
             };
-            const auto result = Client::Scenes::DrawGameModelEffects(batch, models, std::span(&effect, 1), {}, nullptr,
-                                                                     {}, 0, resources);
+            const auto result = Client::Effects::DrawGameModelEffects(batch, models, std::span(&effect, 1), {}, nullptr,
+                                                                      {}, 0, resources);
             ASSERT_FALSE(result.HasValue());
             EXPECT_EQ(result.Error(), "pose detenida");
             ExpectItemInitialization(effect, Scales[index], direction);
@@ -647,7 +648,7 @@ TEST(GameSpecialModelEffectsTest, MissingCrtRetainsTheCommonInitializationAndPre
             std::uint8_t itemLevel = 0;
             auto effect = ItemEffect(type, itemType, itemLevel);
             const auto result =
-                Client::Scenes::DrawGameModelEffects(batch, models, std::span(&effect, 1), {}, nullptr, {}, 0);
+                Client::Effects::DrawGameModelEffects(batch, models, std::span(&effect, 1), {}, nullptr, {}, 0);
             ASSERT_FALSE(result.HasValue());
             EXPECT_NE(result.Error().find("0x607b60"), std::string::npos);
             ExpectItemInitialization(effect, model >= 0x812 && model < 0xe12 ? 0.7f : 0.8f, 0);
@@ -671,7 +672,7 @@ TEST(GameSpecialModelEffectsTest, FallenGlowStoresItsNativeAlphaWhileDrawingWith
     std::int16_t itemType = 0x1e23 - 0x212;
     std::uint8_t itemLevel = 0;
     auto effect = ItemEffect(0xfa, itemType, itemLevel);
-    Client::Scenes::ModelEffectDrawResources resources{*heights};
+    Client::Effects::ModelEffectDrawResources resources{*heights};
     resources.onUntranslatedPose = [&](const Client::Actors::Drawing::DrawnObject& object)
     {
         ExpectItemInitialization(effect, 0.8f, -1);
@@ -680,7 +681,7 @@ TEST(GameSpecialModelEffectsTest, FallenGlowStoresItsNativeAlphaWhileDrawingWith
     };
     resources.posedMeshes = [&] { return std::span<const Client::Models::SkinnedMesh>(carry.meshes); };
     const auto result =
-        Client::Scenes::DrawGameModelEffects(batch, models, std::span(&effect, 1), {}, nullptr, {}, 0, resources);
+        Client::Effects::DrawGameModelEffects(batch, models, std::span(&effect, 1), {}, nullptr, {}, 0, resources);
     ASSERT_TRUE(result.HasValue()) << result.Error();
     ASSERT_EQ(batch.Vertices().size(), 3u);
     EXPECT_FLOAT_EQ(batch.Vertices()[0].color.alpha, 0.4f);
@@ -701,7 +702,7 @@ TEST(GameSpecialModelEffectsTest, FallenGlowRetainsItsNativeAlphaWhenTheSecondMe
     std::uint8_t itemLevel = 0;
     auto effect = ItemEffect(0xfa, itemType, itemLevel);
     effect.alpha = 0.3f;
-    Client::Scenes::ModelEffectDrawResources resources{*heights};
+    Client::Effects::ModelEffectDrawResources resources{*heights};
     resources.onUntranslatedPose = [&](const Client::Actors::Drawing::DrawnObject& object)
     {
         ExpectItemInitialization(effect, 0.8f, -1);
@@ -715,7 +716,7 @@ TEST(GameSpecialModelEffectsTest, FallenGlowRetainsItsNativeAlphaWhenTheSecondMe
         return std::span<const Client::Models::SkinnedMesh>(carry.meshes);
     };
     const auto result =
-        Client::Scenes::DrawGameModelEffects(batch, models, std::span(&effect, 1), {}, nullptr, {}, 0, resources);
+        Client::Effects::DrawGameModelEffects(batch, models, std::span(&effect, 1), {}, nullptr, {}, 0, resources);
     ASSERT_FALSE(result.HasValue());
     EXPECT_NE(result.Error().find("4ecc30: falta la textura"), std::string::npos);
     EXPECT_FLOAT_EQ(effect.alpha, 2);
@@ -742,12 +743,12 @@ TEST(GameSpecialModelEffectsTest, FallenWingPublishesItsRenderItemLightBackToThe
     effect.life = 11;
     effect.itemType = &itemType;
     effect.itemLevel = &itemLevel;
-    Client::Scenes::ModelEffectDrawResources resources{*heights};
+    Client::Effects::ModelEffectDrawResources resources{*heights};
     resources.onUntranslatedPose = [&](const Client::Actors::Drawing::DrawnObject& object)
     { return Client::Actors::Drawing::PublishPose(carry, models, object, false); };
     resources.posedMeshes = [&] { return std::span<const Client::Models::SkinnedMesh>(carry.meshes); };
     const auto result =
-        Client::Scenes::DrawGameModelEffects(batch, models, std::span(&effect, 1), {}, nullptr, {}, 0, resources);
+        Client::Effects::DrawGameModelEffects(batch, models, std::span(&effect, 1), {}, nullptr, {}, 0, resources);
     ASSERT_TRUE(result.HasValue()) << result.Error();
     EXPECT_FLOAT_EQ(effect.objectState.light, 1.1f);
     EXPECT_EQ(effect.type, 0xfa);
@@ -776,14 +777,14 @@ TEST(GameSpecialModelEffectsTest, FallenItemPublishesItsBonesUntranslatedAndItsR
     Client::Actors::Drawing::ItemDrawContext item;
     item.special = &special;
     item.poseBones = [&] { return std::span<const Client::Math::BoneTransform>(carry.bones); };
-    Client::Scenes::ModelEffectDrawResources resources{*heights};
+    Client::Effects::ModelEffectDrawResources resources{*heights};
     resources.onUntranslatedPose = [&](const Client::Actors::Drawing::DrawnObject& object)
     { return Client::Actors::Drawing::PublishPose(carry, models, object, false); };
     resources.posedMeshes = [&] { return std::span<const Client::Models::SkinnedMesh>(carry.meshes); };
     resources.itemContext = &item;
 
     const auto result =
-        Client::Scenes::DrawGameModelEffects(batch, models, std::span(&effect, 1), {}, nullptr, {}, 0, resources);
+        Client::Effects::DrawGameModelEffects(batch, models, std::span(&effect, 1), {}, nullptr, {}, 0, resources);
 
     ASSERT_TRUE(result.HasValue()) << result.Error();
     ASSERT_EQ(carry.bones.size(), 1u);
@@ -825,7 +826,7 @@ TEST(GameSpecialModelEffectsTest, SpinningItemPublishesItsBonesUntranslatedAndIt
     Client::Actors::Drawing::ItemDrawContext item;
     item.special = &special;
     item.poseBones = [&] { return std::span<const Client::Math::BoneTransform>(carry.bones); };
-    Client::Scenes::ModelEffectDrawResources resources{*heights};
+    Client::Effects::ModelEffectDrawResources resources{*heights};
     resources.onUntranslatedPose = [&](const Client::Actors::Drawing::DrawnObject& object)
     {
         EXPECT_EQ(object.transform.angles, (glm::vec3{0, 90, 30}));
@@ -835,7 +836,7 @@ TEST(GameSpecialModelEffectsTest, SpinningItemPublishesItsBonesUntranslatedAndIt
     resources.itemContext = &item;
 
     const auto result =
-        Client::Scenes::DrawGameModelEffects(batch, models, std::span(&effect, 1), {}, nullptr, {}, 0, resources);
+        Client::Effects::DrawGameModelEffects(batch, models, std::span(&effect, 1), {}, nullptr, {}, 0, resources);
 
     ASSERT_TRUE(result.HasValue()) << result.Error();
     ASSERT_EQ(carry.bones.size(), 3u);
@@ -871,13 +872,13 @@ TEST(GameSpecialModelEffectsTest, BloodCastleItemPublishesItsBonesUntranslatedAn
     effect.transform.position = {1000.3f, 2000.7f, 300.1f};
     effect.transform.scale = 1.3f;
     effect.light = {0.5f, 0.6f, 0.7f};
-    Client::Scenes::ModelEffectDrawResources resources{*heights};
+    Client::Effects::ModelEffectDrawResources resources{*heights};
     resources.onUntranslatedPose = [&](const Client::Actors::Drawing::DrawnObject& object)
     { return Client::Actors::Drawing::PublishPose(carry, models, object, false); };
     resources.posedMeshes = [&] { return std::span<const Client::Models::SkinnedMesh>(carry.meshes); };
 
     const auto result =
-        Client::Scenes::DrawGameModelEffects(batch, models, std::span(&effect, 1), {}, nullptr, {}, 0, resources);
+        Client::Effects::DrawGameModelEffects(batch, models, std::span(&effect, 1), {}, nullptr, {}, 0, resources);
 
     ASSERT_TRUE(result.HasValue()) << result.Error();
     ASSERT_EQ(carry.bones.size(), 1u);

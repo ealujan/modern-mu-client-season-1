@@ -11,7 +11,6 @@
 #include "Kernel/WorldRuntime.h"
 #include "Kernel/GameContext.h"
 #include "Kernel/WorldState.h"
-#include "Session/WorldTransitionSupport.h"
 
 #include <cstddef>
 #include <cstdint>
@@ -91,14 +90,15 @@ Core::Expected<void, std::string> CreatePet(const PetTarget& target, PetAndHelpe
 // 0x513a12..0x513b27: the hands and the wings.
 Core::Expected<void, std::string> PutHandsAndWings(Kernel::ActorState& actor,
                                                    const Kernel::CharacterAppearance& appearance,
-                                                   const Kernel::WorldEntryResources& resources)
+                                                   const Kernel::WorldEntryResources& resources,
+                                                   const IHelperHooks& helpers)
 {
     actor.hands[0].model = appearance.rightHand ? appearance.rightHand->model : Kernel::NoItemModel;
     actor.hands[1].model = appearance.leftHand ? appearance.leftHand->model : Kernel::NoItemModel;
     // 0x513aab..0x513ab4: the raven of class 4 with 0xa05 and 0x420cf0.
     if (actor.hands[1].model == Raven)
     {
-        if (auto raven = Scenes::ReplaceTheRaven(actor, resources); !raven.HasValue())
+        if (auto raven = helpers.ReplaceTheRaven(actor, resources); !raven.HasValue())
             return raven;
     }
     actor.wings.model = appearance.wings.value_or(Kernel::NoItemModel);
@@ -181,7 +181,7 @@ Core::Expected<void, std::string> ApplyTheSet(const PetTarget& target, Kernel::E
     if (actor.type != Tables::PlayerSkeletonModel)
         return {};
     const Kernel::CharacterAppearance appearance = Kernel::AppearanceOf(actor.characterClass, actor.skin, equipment);
-    if (auto carried = PutHandsAndWings(actor, appearance, resources); !carried.HasValue())
+    if (auto carried = PutHandsAndWings(actor, appearance, resources, target.helpers); !carried.HasValue())
         return carried;
     // 0x513b27..0x513b39: with the fourth argument at 0, 0x443d40; with a helper, its live byte at 0.
     target.helpers.TurnOffTheHelpersOf(target.slot);

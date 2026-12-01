@@ -29,7 +29,7 @@
 #include "Kernel/WorldMap.h"
 #include "Kernel/WorldRuntime.h"
 #include "Kernel/WorldState.h"
-#include "Session/WorldTransitionSupport.h"
+#include "Actors/TransitionHero.h"
 #include "Ui/GameUiState.h"
 #include "Effects/ModelEffects.h"
 #include "Audio/SoundId.h"
@@ -212,7 +212,7 @@ Core::Expected<void, std::string> Vanish(Kernel::ActorState& actor, bool arrivin
 // 0x4f2250 on `actor`, with the Fenrir sound it requests.
 Core::Expected<void, std::string> Stop(Kernel::ActorState& actor, const Kernel::WorldEntryResources& resources)
 {
-    const auto context = Scenes::TransitionStopContext(actor, resources);
+    const auto context = Actors::TransitionStopContext(actor, resources);
     if (!context.HasValue())
         return Core::Unexpected(context.Error());
     const auto stopped = Actors::SetActorStop(actor, context.Value());

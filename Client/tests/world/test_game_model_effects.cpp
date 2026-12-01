@@ -5,7 +5,7 @@
 #include "Crt/CrtRandom.h"
 #include "Joints/FaunaJointCreation.h"
 #include "Kernel/DrawTailState.h"
-#include "Scenes/GameDrawTail.h"
+#include "Effects/GameModelEffectDrawing.h"
 #include "Actors/Drawing/CharacterDrawing.h"
 #include "Render/ModelBatch.h"
 #include "Render/Pass3D.h"
@@ -234,8 +234,8 @@ TEST(GameModelEffectsTest, TheShortBowTrailDrawsPiercingBmdInBothNativePasses)
         models.found.clear();
         Client::Render::ModelBatch batch;
         batch.Begin(Client::Render::Pass3D{});
-        const auto drawn = Client::Scenes::DrawGameModelEffects(batch, models, std::span(&trail, 1), frustum, nullptr,
-                                                                Client::Core::Duration{}, 1, mode);
+        const auto drawn = Client::Effects::DrawGameModelEffects(batch, models, std::span(&trail, 1), frustum, nullptr,
+                                                                 Client::Core::Duration{}, 1, mode);
         ASSERT_TRUE(drawn.HasValue()) << drawn.Error();
         EXPECT_TRUE(trail.seen);
         ASSERT_FALSE(models.found.empty());
@@ -245,8 +245,8 @@ TEST(GameModelEffectsTest, TheShortBowTrailDrawsPiercingBmdInBothNativePasses)
     trail.objectState.blendMesh = -1;
     Client::Render::ModelBatch filtered;
     filtered.Begin(Client::Render::Pass3D{});
-    ASSERT_TRUE(Client::Scenes::DrawGameModelEffects(filtered, models, std::span(&trail, 1), frustum, nullptr,
-                                                     Client::Core::Duration{}, 1, 1)
+    ASSERT_TRUE(Client::Effects::DrawGameModelEffects(filtered, models, std::span(&trail, 1), frustum, nullptr,
+                                                      Client::Core::Duration{}, 1, 1)
                     .HasValue());
     EXPECT_TRUE(filtered.Vertices().empty());
 }

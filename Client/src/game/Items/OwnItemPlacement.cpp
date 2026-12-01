@@ -25,7 +25,6 @@
 #include "Kernel/WorldMap.h"
 #include "Kernel/WorldRuntime.h"
 #include "Kernel/WorldState.h"
-#include "Session/WorldTransitionSupport.h"
 #include "Kernel/ItemState.h"
 #include "Effects/ModelEffects.h"
 #include "Assets/FaunaModels.h"
@@ -258,7 +257,11 @@ Core::Expected<void, std::string> AfterTheDressing(std::uint8_t slot, const Item
     if (slot == LeftHandSlot && type == DarkRaven)
     {
         // 0x5bca62: 0x420cf0 releases the raven of +0x430 (0x421d60) and, outside maps 18 to 23, creates it again.
-        if (auto raven = Scenes::ReplaceTheRaven(hero, resources); !raven.HasValue())
+        if (resources.helperHooks == nullptr)
+        {
+            return Core::Unexpected(std::string("0x5bc740 (0x5bca62): 0x420cf0 sin las mascotas que lo prestan"));
+        }
+        if (auto raven = resources.helperHooks->ReplaceTheRaven(hero, resources); !raven.HasValue())
         {
             return Core::Unexpected(std::format("0x5bc740 (0x5bca62), {}", raven.Error()));
         }

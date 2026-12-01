@@ -6,6 +6,7 @@
 #include "Scenes/CharacterSelectScene.h"
 #include "FrontEnd/CharacterSlots.h"
 #include "FrontEnd/SelectionState.h"
+#include "Session/MapLoad.h"
 #include "Kernel/WorldState.h"
 #include "FrontEnd/CharacterEvent.h"
 #include "Protocol/FrontEnd/CharacterList.h"
@@ -741,12 +742,14 @@ TEST_F(GoldenLoginWorld, ArrivalReusesTheVisibilityLeftByTheLoginDragon)
     EXPECT_FALSE(effects[0].hasOwner);
     EXPECT_EQ(effects[0].ownerContext, nullptr);
     selection.BeginSelection();
-    ASSERT_TRUE(selection.InitializeSelection(m_dataRoot, terrain, input).HasValue());
+    ASSERT_TRUE(
+        selection.InitializeSelection(&Client::Scenes::LoadTheSelectionMap, m_dataRoot, terrain, input).HasValue());
     EXPECT_TRUE(effects[0].alive) << "sin lista no corre la carga del mapa54";
     const std::array<Client::FrontEnd::CharacterEvent, 1> list{
         Client::FrontEnd::CharacterListReceived{.list = {.characters = {}}}};
     ASSERT_TRUE(selection.Apply(list, camera, input).HasValue());
-    ASSERT_TRUE(selection.InitializeSelection(m_dataRoot, terrain, input).HasValue());
+    ASSERT_TRUE(
+        selection.InitializeSelection(&Client::Scenes::LoadTheSelectionMap, m_dataRoot, terrain, input).HasValue());
     EXPECT_FALSE(effects[0].alive);
     EXPECT_TRUE(effects[0].seen);
     ASSERT_EQ(world->Map().effects.Create(Client::Effects::ArrivalEffect, {}, {}, {}, 0.0f), 0u);

@@ -8,9 +8,8 @@
 #include "Tables/TextTable.h"
 #include "Models/Animation.h"
 #include "Models/Cloth.h"
-#include "Models/IModelLibrary.h"
-#include "Models/Skeleton.h"
 #include "Actors/ActorActions.h"
+#include "Actors/TransitionHero.h"
 #include "Actors/ActorConstruction.h"
 #include "Actors/ActorEquipment.h"
 #include "Kernel/ActorState.h"
@@ -34,10 +33,8 @@
 #include "Camera/GameCamera.h"
 #include "Effects/ModelEffects.h"
 #include "Terrain/TerrainCulling.h"
-#include "Terrain/TerrainHeight.h"
 #include "Terrain/WorldTerrain.h"
 #include "Terrain/TerrainState.h"
-#include "Assets/FaunaModels.h"
 #include "Sound/SoundIds.h"
 #include "Audio/SoundId.h"
 
@@ -48,61 +45,16 @@
 
 namespace Client::Scenes
 {
-Kernel::ActorState& PublishedHero(const Kernel::WorldEntryResources& resources)
-{
-    return resources.world.Hero();
-}
-Core::Expected<Actors::ActorStopContext, std::string>
-TransitionStopContext(const Kernel::ActorState& actor, const Kernel::WorldEntryResources& resources)
-{
-    const auto* player = resources.models.SkeletonOf(Tables::PlayerSkeletonModelId);
-    const bool isPlayer = actor.type == Tables::PlayerSkeletonModel;
-    if (player == nullptr && isPlayer)
-        return Core::Unexpected(std::string("0x4f2250: falta Player.bmd en la transición"));
-    static const Models::Skeleton EmptySkeleton;
-    const Models::Skeleton* playerSkeleton = player != nullptr ? player : &EmptySkeleton;
-    const Models::Skeleton* actorSkeleton = isPlayer ? nullptr : Actors::MonsterSkeletonOf(resources, actor.type);
-    return Actors::ActorStopContext{
-        .runtime = resources.world.Runtime(),
-        .scene = Kernel::SceneId::Game,
-        .playerSkeleton = *playerSkeleton,
-        .items = resources.items,
-        .random = resources.cloth.random,
-        .terrainWalls =
-            Kernel::TerrainOf(resources).attributes ? &Kernel::TerrainOf(resources).attributes->cells : nullptr,
-        .actorSkeleton = actorSkeleton,
-        .modelSounds = Assets::FaunaModelsOrEmpty(Kernel::FaunaModelsOf(resources)).SoundActions(actor.type)};
-}
 Core::Expected<void, std::string> StopTransitionHero(Kernel::ActorState& actor,
                                                      const Kernel::WorldEntryResources& resources)
 {
     actor.movement = 0;
-    const auto stop = TransitionStopContext(actor, resources);
+    const auto stop = Actors::TransitionStopContext(actor, resources);
     if (!stop.HasValue())
         return Core::Unexpected(stop.Error());
     const auto stopped = Actors::SetActorStop(actor, stop.Value());
     if (!stopped.HasValue())
         return Core::Unexpected(stopped.Error());
-    return {};
-}
-Core::Expected<void, std::string> DressTransitionHero(Kernel::ActorState& actor,
-                                                      const Kernel::WorldEntryResources& resources)
-{
-    auto& world = resources.world;
-    const auto stop = TransitionStopContext(actor, resources);
-    if (!stop.HasValue())
-        return Core::Unexpected(stop.Error());
-    const Actors::ActorEquipmentContext context{world.OwnCharacter(),
-                                                world.Runtime().ownRecordDepth,
-                                                PublishedHero(resources),
-                                                world.Runtime().fullSetScan,
-                                                stop.Value(),
-                                                resources.itemSetTables,
-                                                &world.ItemSets(),
-                                                Player::HeldItemOf(world.Runtime())};
-    const auto dressed = Actors::ApplyActorEquipment(actor, context);
-    if (!dressed.HasValue())
-        return Core::Unexpected(dressed.Error());
     return {};
 }
 Core::Expected<void, std::string> LoadTransitionMap(std::uint8_t map, std::uint16_t playerKey,
@@ -134,26 +86,10 @@ Core::Expected<void, std::string> RefreshTransitionHeight(Kernel::ActorState& ac
                                                                      actor.pet.model == Dinorant, actor.safeZone != 0));
     return {};
 }
-namespace
-{
-Pets::RavenPlacement RavenPlacementOf(const Kernel::WorldEntryResources& resources)
-{
-    return {.terrain = Kernel::TerrainOf(resources),
-            .fixedHeight = resources.camera.fixedHeight,
-            .random = resources.cloth.random,
-            .openCounterAccesses = resources.cloth.openCounterAccesses};
-}
-} // namespace
-
 Core::Expected<void, std::string> RecreateTransitionRaven(Kernel::ActorState& actor,
                                                           const Kernel::WorldEntryResources& resources)
 {
-    return Pets::RecreateTheRaven(actor, RavenPlacementOf(resources));
-}
-Core::Expected<void, std::string> ReplaceTheRaven(Kernel::ActorState& actor,
-                                                  const Kernel::WorldEntryResources& resources)
-{
-    return Pets::ReplaceTheRaven(actor, resources.world.Runtime().map, RavenPlacementOf(resources));
+    return Pets::RecreateTheRaven(actor, Pets::RavenPlacementOf(resources));
 }
 void ClearTransitionActorsAndItems(std::uint16_t playerKey, const Kernel::WorldEntryResources& resources)
 {
@@ -177,7 +113,7 @@ Core::Expected<void, std::string> StartTheTeleportAction(Kernel::ActorState& act
                                                          const Kernel::WorldEntryResources& resources)
 {
     Combat::RefreshCombatActionSpeeds(resources);
-    const auto stop = TransitionStopContext(actor, resources);
+    const auto stop = Actors::TransitionStopContext(actor, resources);
     if (!stop.HasValue())
         return Core::Unexpected(stop.Error());
     constexpr std::uint8_t TeleportAction = 0x93;

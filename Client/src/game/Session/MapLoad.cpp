@@ -36,6 +36,7 @@
 #include "Effects/ModelEffects.h"
 #include "Actors/Drawing/CharacterCloth.h"
 #include "Events/EventsState.h"
+#include "FrontEnd/SelectionState.h"
 
 #include <array>
 #include <cstddef>
@@ -365,6 +366,17 @@ Core::Expected<void, std::string> LoadMap(std::uint8_t argumentMap, const MapLoa
         }
     }
     return {};
+}
+
+Core::Expected<void, std::string> LoadTheSelectionMap(std::uint8_t map, const FrontEnd::SelectionMapLoad& load)
+{
+    return LoadMap(map, {.dataRoot = load.dataRoot,
+                         .world = load.world,
+                         .terrain = load.terrain,
+                         .scene = Kernel::SceneId::CharacterSelect,
+                         .playerKey = 0,
+                         .random = load.random,
+                         .faunaModels = load.faunaModels});
 }
 
 void ArmEventMapObject(std::int32_t map, Kernel::WorldRuntime& runtime)

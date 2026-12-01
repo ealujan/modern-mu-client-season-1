@@ -16,7 +16,7 @@
 #include "Joints/FaunaJointCreation.h"
 #include "Fauna/FaunaObject.h"
 #include "Kernel/DrawTailState.h"
-#include "Scenes/GameDrawTail.h"
+#include "Combat/DamageNumberDrawing.h"
 #include "Joints/JointDrawing.h"
 #include "Models/TextureMetadata.h"
 #include "Kernel/JointRequest.h"
@@ -150,7 +150,7 @@ TEST_F(GameTailTextureTest, DamageGlyphBindingsResolveToTheUploadedNativeFontTes
     Client::Render::ModelBatch batch;
     const auto view = Client::Render::ViewRows(glm::mat4(1.0f));
 
-    const auto drawn = Client::Scenes::DrawDamage(batch, damage, 0, view);
+    const auto drawn = Client::Combat::DrawDamage(batch, damage, 0, view);
 
     ASSERT_TRUE(drawn.HasValue()) << drawn.Error();
     EXPECT_EQ(batch.Vertices().size(), 18u);

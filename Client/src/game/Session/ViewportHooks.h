@@ -44,6 +44,8 @@ public:
     void TurnOffTheHelpersOf(std::size_t rider) const override;
     [[nodiscard]] Core::Expected<void, std::string> CreateTheHelper(std::uint16_t type, const glm::vec3& position,
                                                                     std::size_t rider) const override;
+    [[nodiscard]] Core::Expected<void, std::string>
+    ReplaceTheRaven(Kernel::ActorState& actor, const Kernel::WorldEntryResources& resources) const override;
 
 private:
     const Kernel::WorldEntryResources& m_resources;

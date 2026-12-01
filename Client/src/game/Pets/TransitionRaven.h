@@ -1,6 +1,7 @@
 #pragma once
 
 #include "Core/Expected.h"
+#include "GameApi.h"
 
 #include <cstdint>
 #include <string>
@@ -13,6 +14,7 @@ class CrtRandom;
 namespace Client::Kernel
 {
 struct ActorState;
+struct WorldEntryResources;
 } // namespace Client::Kernel
 
 namespace Client::Terrain
@@ -41,4 +43,10 @@ struct RavenPlacement
 // the hand. The F3 10 calls it when the Dark Raven (0x1a05) reaches slot 1 (0x5bca62).
 [[nodiscard]] Core::Expected<void, std::string> ReplaceTheRaven(Kernel::ActorState& actor, std::int32_t map,
                                                                 const RavenPlacement& placement);
+
+// The placement with the resources' terrain, camera and cloth.
+[[nodiscard]] GAME_API RavenPlacement RavenPlacementOf(const Kernel::WorldEntryResources& resources);
+// 0x420cf0 on the resources' map, with their placement.
+[[nodiscard]] GAME_API Core::Expected<void, std::string> ReplaceTheRaven(Kernel::ActorState& actor,
+                                                                         const Kernel::WorldEntryResources& resources);
 } // namespace Client::Pets

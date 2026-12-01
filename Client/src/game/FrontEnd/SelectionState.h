@@ -11,6 +11,7 @@
 #include "Terrain/TerrainCulling.h"
 #include "Terrain/WorldTerrain.h"
 
+#include <cstdint>
 #include <filesystem>
 #include <optional>
 #include <span>
@@ -37,11 +38,22 @@ namespace Client::Terrain
 struct TerrainState;
 }
 
+namespace Client::FrontEnd
+{
+// What 0x61a560 borrows for the selection's map, in scene 4 and with key 0: Session/MapLoad.h's LoadTheSelectionMap.
+struct SelectionMapLoad
+{
+    const std::filesystem::path& dataRoot;
+    Kernel::WorldState& world;
+    Terrain::TerrainState& terrain;
+    Crt::CrtRandom& random;
+    Assets::FaunaModels* faunaModels = nullptr;
+};
+using SelectionMapLoader = Core::Expected<void, std::string> (*)(std::uint8_t map, const SelectionMapLoad& load);
+
 // The selection on the durable pool (06, "Los personajes de la lista", and CL7.3 B): it builds in the
 // first five records of WorldState and writes the current world in its WorldRuntime, without another
 // copy. main owns both; the view uses the revisions, never the equality of the entries.
-namespace Client::FrontEnd
-{
 class GAME_API SelectionState
 {
 public:
@@ -76,11 +88,11 @@ public:
     // load in scene 4 (the .obj objects with their selection cases, 0x606660, and the grass
     // with its 65536 rand()). The terrain stays in `terrain.current` and this state lends it.
     // `random` is the CRT's rand(); without it, the tests' local one. `faunaModels`: MapLoadContext::faunaModels.
-    [[nodiscard]] Core::Expected<void, std::string> InitializeSelection(const std::filesystem::path& dataRoot,
-                                                                        Terrain::TerrainState& terrain,
-                                                                        Camera::GameCameraInput& input,
-                                                                        Crt::CrtRandom* random = nullptr,
-                                                                        Assets::FaunaModels* faunaModels = nullptr);
+    // `load` is the load the scene lends; without it, the selection stops there.
+    [[nodiscard]] Core::Expected<void, std::string>
+    InitializeSelection(SelectionMapLoader load, const std::filesystem::path& dataRoot, Terrain::TerrainState& terrain,
+                        Camera::GameCameraInput& input, Crt::CrtRandom* random = nullptr,
+                        Assets::FaunaModels* faunaModels = nullptr);
     [[nodiscard]] Core::Expected<void, std::string> Apply(std::span<const FrontEnd::CharacterEvent> events,
                                                           Camera::GameCamera& camera, Camera::GameCameraInput& input,
                                                           Models::ClothWorld* cloth = nullptr,

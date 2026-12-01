@@ -30,7 +30,7 @@
 #include "Kernel/WorldEntryResources.h"
 #include "Kernel/WorldRuntime.h"
 #include "Kernel/WorldState.h"
-#include "Session/WorldTransitionSupport.h"
+#include "Actors/TransitionHero.h"
 #include "Ui/GameDialogs.h"
 #include "Ui/GameText.h"
 #include "Ui/GameUiState.h"
@@ -985,9 +985,13 @@ InventoryServices InventoryServicesOf(const Kernel::WorldEntryResources& resourc
     return InventoryServices{
         .items = resources.items,
         .dressTheHero = [&resources]
-        { return Scenes::DressTransitionHero(Scenes::PublishedHero(resources), resources); },
-        .replaceTheRaven = [&resources]
-        { return Scenes::ReplaceTheRaven(Scenes::PublishedHero(resources), resources); },
+        { return Actors::DressTransitionHero(Actors::PublishedHero(resources), resources); },
+        .replaceTheRaven = [&resources]() -> Core::Expected<void, std::string>
+        {
+            if (resources.helperHooks == nullptr)
+                return Core::Unexpected(std::string("sin las mascotas que lo prestan"));
+            return resources.helperHooks->ReplaceTheRaven(Actors::PublishedHero(resources), resources);
+        },
         .systemMessage = [&resources](std::size_t index, std::int32_t type) -> Core::Expected<void, std::string>
         {
             const std::optional<std::string_view> text = Ui::TextAt(resources.texts, index);

@@ -21,7 +21,7 @@
 #include "Scenes/CharacterSelectScene.h"
 #include "FrontEnd/CreatePreview.h"
 #include "Tables/GameData.h"
-#include "Scenes/GameDrawTail.h"
+#include "Effects/GameModelEffectDrawing.h"
 #include "Assets/ModelTextureTable.h"
 #include "Scenes/SceneContext.h"
 #include "Assets/TerrainTiles.h"
@@ -243,8 +243,8 @@ TEST_F(GoldenGameModels, TheBowArrowDrawsInTheSecondPassOfKalima)
     ASSERT_TRUE(arrow.alive);
     ASSERT_EQ(arrow.objectState.blendMesh, 1);
     Client::Render::ModelBatch batch;
-    const auto drawn = Client::Scenes::DrawGameModelEffects(batch, models, world->Map().effects.Effects(),
-                                                            Client::Terrain::SphereFrustum{}, nullptr, {}, 0, 1);
+    const auto drawn = Client::Effects::DrawGameModelEffects(batch, models, world->Map().effects.Effects(),
+                                                             Client::Terrain::SphereFrustum{}, nullptr, {}, 0, 1);
     ASSERT_TRUE(drawn.HasValue()) << drawn.Error();
     EXPECT_FALSE(batch.Vertices().empty());
 

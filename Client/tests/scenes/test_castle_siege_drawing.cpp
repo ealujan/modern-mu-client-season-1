@@ -14,7 +14,7 @@
 #include "Render/Pass3D.h"
 #include "Render/TextureSlot.h"
 #include "Actors/Drawing/CharacterDrawing.h"
-#include "Scenes/GameDrawTail.h"
+#include "Effects/GameModelEffectDrawing.h"
 #include "Data/Terrain/TerrainHeights.h"
 #include "Particles/Sprites.h"
 #include "Terrain/SphereFrustum.h"
@@ -595,7 +595,7 @@ TEST(CastleSiegeDrawingTest, TheCrywolfMissileTailFetchesTheUpdatedGlobalPoseEve
     std::vector<Client::Math::BoneTransform> scratch(1, Client::Math::BoneTransform(0));
     bool posed = false;
     CrtRandom random(Seed);
-    const Client::Scenes::ModelEffectDrawResources resources{
+    const Client::Effects::ModelEffectDrawResources resources{
         .heights = *heights,
         .onPose = [&](const DrawnObject&) -> Client::Core::Expected<void, std::string>
         {
@@ -614,8 +614,8 @@ TEST(CastleSiegeDrawingTest, TheCrywolfMissileTailFetchesTheUpdatedGlobalPoseEve
         }};
     ModelBatch batch;
     batch.Begin(Client::Render::Pass3D{});
-    const auto result = Client::Scenes::DrawGameModelEffects(batch, models, effects, Client::Terrain::SphereFrustum{},
-                                                             nullptr, {}, 0, resources);
+    const auto result = Client::Effects::DrawGameModelEffects(batch, models, effects, Client::Terrain::SphereFrustum{},
+                                                              nullptr, {}, 0, resources);
     ASSERT_TRUE(result.HasValue()) << result.Error();
     EXPECT_TRUE(batch.Vertices().empty());
     EXPECT_TRUE(effects[3].seen);

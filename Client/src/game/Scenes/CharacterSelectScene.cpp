@@ -1,4 +1,5 @@
 #include "Scenes/CharacterSelectScene.h"
+#include "Session/MapLoad.h"
 #include "Models/IModelLibrary.h"
 #include "Actors/Drawing/PosePublishing.h"
 #include "Kernel/PoseBuffer.h"
@@ -923,7 +924,7 @@ void CharacterSelectScene::StepTheScene(const Input::InputState& input)
             return;
         }
         if (auto initialized = m_context.selection->InitializeSelection(
-                m_context.dataRoot, m_context.states->terrain, CameraInputState(),
+                &Scenes::LoadTheSelectionMap, m_context.dataRoot, m_context.states->terrain, CameraInputState(),
                 m_context.cloth != nullptr ? &m_context.cloth->random : nullptr, &m_context.states->assets.fauna);
             !initialized.HasValue())
         {

@@ -29,7 +29,7 @@ struct DrawnObject;
 namespace Client::MapScripts::Kalima
 {
 // 0x438fe0/0x43948d: the public tail of the Kalima body, which the caller already emitted.
-[[nodiscard]] Core::Expected<void, std::string>
+[[nodiscard]] GAME_API Core::Expected<void, std::string>
 DrawKalimaObjectTail(Render::ModelBatch& batch, const Models::IModelLibrary& models, const Kernel::WorldObject& object,
                      const Actors::Drawing::DrawnObject& drawn, Core::Duration frameClock,
                      const Kernel::GameObjectPass& pass);

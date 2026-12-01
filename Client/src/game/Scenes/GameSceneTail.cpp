@@ -22,6 +22,11 @@
 #include "Fauna/FaunaDrawing.h"
 #include "Kernel/DrawTailState.h"
 #include "Scenes/GameDrawTail.h"
+#include "Items/FloorItemDrawContext.h"
+#include "Effects/GameModelEffectDrawing.h"
+#include "MapScripts/Kalima/KalimaObjectServices.h"
+#include "Effects/RibbonDrawing.h"
+#include "Combat/DamageNumberDrawing.h"
 #include "Joints/JointDrawing.h"
 #include "Effects/GameParticles.h"
 #include "Kernel/GameProjection.h"
@@ -125,7 +130,7 @@ Core::Expected<void, std::string> GameScene::DrawTheTail(Render::Frame::SceneCan
     {
         if (m_models == nullptr)
             return Core::Unexpected(std::string("0x608a98: faltan los modelos globales del piso"));
-        FloorItemDrawContext floor{canvas.models, *m_models, m_frustum};
+        Items::FloorItemDrawContext floor{canvas.models, *m_models, m_frustum};
         floor.lighting = &FrameLighting();
         floor.frameClock = canvas.frameClock;
         floor.map = runtime.map;
@@ -192,7 +197,7 @@ Core::Expected<void, std::string> GameScene::DrawTheTail(Render::Frame::SceneCan
                                             .retainedPose = &FramePoseCarry(),
                                             .waterTextureFrame = FrameCloth().waterTextureFrame,
                                             .kalima = FrameKalima()};
-    ModelEffectDrawResources effectResources{*MapTerrain().heights, clock};
+    Effects::ModelEffectDrawResources effectResources{*MapTerrain().heights, clock};
     effectResources.onPose = [&](const Actors::Drawing::DrawnObject& object)
     { return Actors::Drawing::PublishPose(FramePoseCarry(), m_worldModels, object, true); };
     effectResources.onUntranslatedPose = [&](const Actors::Drawing::DrawnObject& object)
@@ -205,6 +210,7 @@ Core::Expected<void, std::string> GameScene::DrawTheTail(Render::Frame::SceneCan
     effectResources.random = &FrameCloth().random;
     effectResources.itemContext = &itemContext;
     effectResources.kalimaPass = &kalimaPass;
+    effectResources.kalimaTail = &MapScripts::Kalima::DrawKalimaObjectTail;
     effectResources.heroByte1a1 = world.Hero().byte1a1;
     effectResources.originalFrame = frames > 0;
     effectResources.effects = &FrameEffects();
@@ -223,10 +229,10 @@ Core::Expected<void, std::string> GameScene::DrawTheTail(Render::Frame::SceneCan
             case GameTailStage::Joints:
                 return Joints::DrawJoints(canvas.models, tail.joints, mode, jointResources);
             case GameTailStage::ModelEffects:
-                return DrawGameModelEffects(canvas.models, m_worldModels, effects, m_frustum, &FrameLighting(),
-                                            canvas.frameClock, 0, effectResources, mode);
+                return Effects::DrawGameModelEffects(canvas.models, m_worldModels, effects, m_frustum, &FrameLighting(),
+                                                     canvas.frameClock, 0, effectResources, mode);
             case GameTailStage::Ribbons:
-                return DrawRibbons(canvas.models, tail.ribbons);
+                return Effects::DrawRibbons(canvas.models, tail.ribbons);
             case GameTailStage::MarkSpritesSeen:
                 // Replay keeps the sample from before the first eye. The second 0x549510 does not overwrite it: mode 1
                 // keeps sprites and mode 2 consumes that same table plus the ones emitted between passes.
@@ -254,7 +260,7 @@ Core::Expected<void, std::string> GameScene::DrawTheTail(Render::Frame::SceneCan
             case GameTailStage::Particles:
                 return Effects::DrawGameParticles(canvas.models, FrameParticles(), m_worldModels, view, clock, mode);
             case GameTailStage::Damage:
-                return DrawDamage(canvas.models, tail.damage, mode, view);
+                return Combat::DrawDamage(canvas.models, tail.damage, mode, view);
             case GameTailStage::KalimaWater:
                 return DrawKalimaWater(canvas);
             }

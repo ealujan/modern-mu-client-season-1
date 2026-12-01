@@ -43,7 +43,7 @@
 #include "Kernel/WorldEntryResources.h"
 #include "Kernel/WorldRuntime.h"
 #include "Kernel/WorldState.h"
-#include "Session/WorldTransitionSupport.h"
+#include "Actors/TransitionHero.h"
 #include "Camera/GameCamera.h"
 #include "Effects/ModelEffects.h"
 #include "Particles/ParticleOwner.h"
@@ -810,7 +810,7 @@ TEST_F(ViewportPlayersTest, FinishingTheTransformedWalksOrRaisesItsCircleWhenItA
     const CrtRandom arrivedRandom = game->cloth.random;
     game->cloth.random = expected;
     const auto resources = game->Resources();
-    ASSERT_TRUE(Client::Scenes::DressTransitionHero(Client::Scenes::PublishedHero(resources), resources).HasValue());
+    ASSERT_TRUE(Client::Actors::DressTransitionHero(Client::Actors::PublishedHero(resources), resources).HasValue());
     EXPECT_EQ(arrivedRandom.State(), game->cloth.random.State());
 }
 
@@ -1273,6 +1273,13 @@ public:
     {
         m_calls.emplace_back("CreateTheHelper");
         return m_real.CreateTheHelper(type, position, rider);
+    }
+    [[nodiscard]] Client::Core::Expected<void, std::string>
+    ReplaceTheRaven(Client::Kernel::ActorState& actor,
+                    const Client::Kernel::WorldEntryResources& resources) const override
+    {
+        m_calls.emplace_back("ReplaceTheRaven");
+        return m_real.ReplaceTheRaven(actor, resources);
     }
     [[nodiscard]] const std::vector<std::string>& Calls() const
     {

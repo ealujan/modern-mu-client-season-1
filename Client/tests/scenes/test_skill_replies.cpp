@@ -29,7 +29,7 @@
 #include "Kernel/WorldMap.h"
 #include "Kernel/WorldRuntime.h"
 #include "Kernel/WorldState.h"
-#include "Session/WorldTransitionSupport.h"
+#include "Actors/TransitionHero.h"
 #include "Camera/GameCamera.h"
 #include "Effects/ModelEffects.h"
 #include "Effects/WizardModelEffects.h"
@@ -517,7 +517,7 @@ TEST(SkillRepliesTest, TheSkill33FreezesTheTarget)
     ActorState& wrapped = reference->Actor(TargetIndex);
     ASSERT_TRUE(Client::Actors::WrapInIce(wrapped, reference->Resources(), {}).HasValue());
     wrapped.movement = 0;
-    const auto context = Client::Scenes::TransitionStopContext(wrapped, reference->Resources());
+    const auto context = Client::Actors::TransitionStopContext(wrapped, reference->Resources());
     ASSERT_TRUE(context.HasValue()) << context.Error();
     ASSERT_TRUE(Client::Actors::SetActorStop(wrapped, context.Value()).HasValue());
 
@@ -698,7 +698,7 @@ TEST(SkillRepliesTest, TheSkill33WithAFullPoolStillStopsTheTarget)
     reference->cloth.random = Advanced(reference->cloth.random, ActorByteRandoms);
     ActorState& stopped = reference->Actor(TargetIndex);
     stopped.movement = 0;
-    const auto context = Client::Scenes::TransitionStopContext(stopped, reference->Resources());
+    const auto context = Client::Actors::TransitionStopContext(stopped, reference->Resources());
     ASSERT_TRUE(context.HasValue()) << context.Error();
     const auto stop = Client::Actors::SetActorStop(stopped, context.Value());
     ASSERT_TRUE(stop.HasValue()) << stop.Error();

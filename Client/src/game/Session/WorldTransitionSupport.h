@@ -1,7 +1,6 @@
 #pragma once
 
 #include "Core/Expected.h"
-#include "Actors/ActorActions.h"
 #include "GameApi.h"
 
 #include <cstdint>
@@ -19,22 +18,15 @@ struct WorldEntryResources;
 
 namespace Client::Scenes
 {
-[[nodiscard]] GAME_API Kernel::ActorState& PublishedHero(const Kernel::WorldEntryResources& resources);
-[[nodiscard]] GAME_API Core::Expected<Actors::ActorStopContext, std::string>
-TransitionStopContext(const Kernel::ActorState& actor, const Kernel::WorldEntryResources& resources);
 [[nodiscard]] Core::Expected<void, std::string> StopTransitionHero(Kernel::ActorState& actor,
                                                                    const Kernel::WorldEntryResources& resources);
-[[nodiscard]] GAME_API Core::Expected<void, std::string>
-DressTransitionHero(Kernel::ActorState& actor, const Kernel::WorldEntryResources& resources);
 [[nodiscard]] Core::Expected<void, std::string> LoadTransitionMap(std::uint8_t map, std::uint16_t playerKey,
                                                                   const Kernel::WorldEntryResources& resources);
 [[nodiscard]] Core::Expected<void, std::string> RefreshTransitionHeight(Kernel::ActorState& actor,
                                                                         const Kernel::WorldEntryResources& resources);
-// 0x420d60 and 0x420cf0 (Pets/TransitionRaven.h) with the resources' terrain, camera and cloth.
+// 0x420d60 (Pets/TransitionRaven.h) with the resources' terrain, camera and cloth.
 [[nodiscard]] Core::Expected<void, std::string> RecreateTransitionRaven(Kernel::ActorState& actor,
                                                                         const Kernel::WorldEntryResources& resources);
-[[nodiscard]] Core::Expected<void, std::string> ReplaceTheRaven(Kernel::ActorState& actor,
-                                                                const Kernel::WorldEntryResources& resources);
 void ClearTransitionActorsAndItems(std::uint16_t playerKey, const Kernel::WorldEntryResources& resources);
 GAME_API void CreateTransitionArrival(Kernel::ActorState& actor, const Kernel::WorldEntryResources& resources);
 // 0x53d930(personaje): las velocidades de combate (0x4f3f80), la acción 0x93 (0x4ea030) en el frame 5, +0x80 en 3,

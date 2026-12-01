@@ -25,6 +25,7 @@
 #include "Kernel/SceneId.h"
 #include "Scenes/SceneManager.h"
 #include "FrontEnd/SelectionState.h"
+#include "Session/MapLoad.h"
 #include "Scenes/WorldLoadingScene.h"
 #include "Kernel/WorldRuntime.h"
 #include "Kernel/WorldState.h"
@@ -105,7 +106,8 @@ TEST_F(InitialGameWaitTest, TheFirstGameStepKeepsSelectionTerrainAndStepsActorsE
         Client::FrontEnd::CharacterListReceived{*online.session.Characters()}};
     const auto applied = selection.Apply(events, camera, cameraInput, &cloth, player);
     ASSERT_TRUE(applied.HasValue()) << applied.Error();
-    const auto initialized = selection.InitializeSelection(m_dataRoot, states.terrain, cameraInput);
+    const auto initialized =
+        selection.InitializeSelection(&Client::Scenes::LoadTheSelectionMap, m_dataRoot, states.terrain, cameraInput);
     ASSERT_TRUE(initialized.HasValue()) << initialized.Error();
     selection.DrawSelection(cameraInput);
     states.camera.trapezoid = Client::Terrain::TerrainPolygonOf(Client::Terrain::CullingScene::CharacterSelect, 54,

@@ -667,6 +667,8 @@ game/Combat/CombatActionSpeeds.cpp	85	game/Combat	game/Combat	medium	character a
 game/Combat/CombatActionSpeeds.h	19	game/Combat	game/Combat	medium	character attack step (addr.)/(addr.), hits, combat/skill replies, damage numbers; include graph pulls to Hero (7 vs 2
 game/Combat/CombatReplies.cpp	245	game/Combat	game/Combat	high	character attack step (addr.)/(addr.), hits, combat/skill replies, damage numbers
 game/Combat/CombatReplies.h	32	game/Combat	game/Combat	high	character attack step (addr.)/(addr.), hits, combat/skill replies, damage numbers
+game/Combat/DamageNumberDrawing.cpp	138	game/Combat	game/Combat	high	the damage numbers' step and draw, split from the scene's draw tail (AR4.6)
+game/Combat/DamageNumberDrawing.h	28	game/Combat	game/Combat	high	the damage numbers' step and draw, split from the scene's draw tail (AR4.6)
 game/Assets/ConstructedBmdPrefix.cpp	33	game/Assets	game/Assets	medium	models and textures, out of Kernel (2026-11-21 review)
 game/Assets/ConstructedBmdPrefix.h	26	game/Assets	game/Assets	medium	models and textures, out of Kernel (2026-11-21 review)
 game/FrontEnd/CreatePreview.cpp	308	game/FrontEnd	game/FrontEnd	medium	login and selection logic; the scene script stays in Scenes (2026-11-21 review)
@@ -733,6 +735,7 @@ game/Joints/FireTrailJoints.cpp	58	game/Joints	game/Joints	high	joints (ribbons 
 game/Joints/FlareJoints.cpp	122	game/Joints	game/Joints	high	joints (ribbons and beams), a module of their own; Effects reach them through a Kernel port (AR4.3)
 game/Items/FloorItemActions.cpp	197	game/Items	game/Items	high	inventory grids, cursor item, floor items, item names/prices, UI item 3D
 game/Items/FloorItemActions.h	50	game/Items	game/Items	high	inventory grids, cursor item, floor items, item names/prices, UI item 3D
+game/Items/FloorItemDrawContext.h	56	game/Items	game/Items	high	what the floor items are drawn with, split from the scene's draw tail (AR4.6)
 game/Tooltips/FloorItemNames.cpp	459	game/Tooltips	game/Tooltips	high	a floor item's name, set and skill lines, drawn like a tooltip with the tooltips' parts
 game/Tooltips/FloorItemNames.h	33	game/Tooltips	game/Tooltips	high	a floor item's name, set and skill lines, drawn like a tooltip with the tooltips' parts
 game/Items/FloorItemPackets.cpp	529	game/Items	game/Items	high	inventory grids, cursor item, floor items, item names/prices, UI item 3D
@@ -1607,6 +1610,8 @@ game/Session/WorldEntryResources.cpp	42	game/Session	game/Session	high	the conte
 game/Kernel/ModelEffectArguments.h	29	game/Kernel	game/Kernel	high	the arguments of the model effect creation every module hands it (AR4.1)
 game/Kernel/WorldEntryResources.h	159	game/Kernel	game/Kernel	high	the handlers' shared context (world, tables, sends, hooks), by reference, so a module's handler includes no Session
 game/Actors/EffectHooks.h	112	game/Actors	game/Actors	high	the port the characters create and turn off their model effects through (AR4.1)
+game/Actors/TransitionHero.cpp	69	game/Actors	game/Actors	high	the published hero, its stop context and its dressing with the world entry resources, which the replies and the transitions share (AR4.6)
+game/Actors/TransitionHero.h	24	game/Actors	game/Actors	high	the published hero, its stop context and its dressing with the world entry resources, which the replies and the transitions share (AR4.6)
 game/Actors/WalkPath.cpp	41	game/Actors	game/Actors	high	the path ported once, with Crywolf's altar goal, for every character's path (AR4.2)
 game/Actors/WalkPath.h	33	game/Actors	game/Actors	high	the path ported once, with Crywolf's altar goal, for every character's path (AR4.2)
 game/Effects/ActorEffectHooks.h	74	game/Effects	game/Effects	high	the characters' model effect slots, each one with the effect function it names (AR4.1)
@@ -1615,6 +1620,10 @@ game/Effects/CharacterEffectSteps.h	66	game/Effects	game/Effects	high	the steps 
 game/Effects/CharacterEffectSteps.cpp	249	game/Effects	game/Effects	high	the steps of the model effects the characters create: the full set's and the skills' flares and the summon (AR4.1)
 game/Effects/CastleWeaponBodies.h	46	game/Effects	game/Effects	high	the draw of the siege weapons' model effects and the fragments of their impact (AR4.1)
 game/Effects/CastleWeaponBodies.cpp	126	game/Effects	game/Effects	high	the draw of the siege weapons' model effects and the fragments of their impact (AR4.1)
+game/Effects/GameModelEffectDrawing.cpp	629	game/Effects	game/Effects	high	the model effects' draw in the world pass with its resources, split from the scene's draw tail (AR4.6)
+game/Effects/GameModelEffectDrawing.h	102	game/Effects	game/Effects	high	the model effects' draw in the world pass with its resources, split from the scene's draw tail (AR4.6)
+game/Effects/RibbonDrawing.cpp	68	game/Effects	game/Effects	high	the ribbons' draw, split from the scene's draw tail (AR4.6)
+game/Effects/RibbonDrawing.h	19	game/Effects	game/Effects	high	the ribbons' draw, split from the scene's draw tail (AR4.6)
 game/Kernel/FullSetScanGlobals.h	15	game/Kernel	game/Kernel	high	what the full-set scan leaves for the own stats and the characters' drawing, below Actors and Player (AR4.6)
 game/Kernel/PartyMembers.h	56	game/Kernel	game/Kernel	high	the party's slots and their match with the characters in view, which the picking and the drawing read below Party and Social (AR4.6)
 game/Kernel/PartyMembers.cpp	80	game/Kernel	game/Kernel	high	the party's slots and their match with the characters in view, which the picking and the drawing read below Party and Social (AR4.6)

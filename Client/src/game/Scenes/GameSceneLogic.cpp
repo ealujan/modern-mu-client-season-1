@@ -9,7 +9,7 @@
 #include "Effects/HandShine.h"
 #include "Effects/HighModelEffects.h"
 #include "Kernel/DrawTailState.h"
-#include "Scenes/GameDrawTail.h"
+#include "Combat/DamageNumberDrawing.h"
 #include "Joints/FaunaJointCreation.h"
 #include "Fauna/FaunaEffects.h"
 #include "Effects/CharacterEffectSteps.h"
@@ -393,7 +393,7 @@ Core::Expected<void, std::string> GameScene::StepTheEffects(float worldClock)
     if (terrain.heights && terrain.attributes)
         terrainHeight = [&](float x, float y)
         { return Terrain::TerrainHeightAt(*terrain.heights, *terrain.attributes, x, y, CameraState().fixedHeight); };
-    StepDamage(m_context.world->DrawTail().damage);
+    Combat::StepDamage(m_context.world->DrawTail().damage);
     if (auto stepped = StepTheModelEffects(worldClock, terrainHeight); !stepped.HasValue())
         return stepped;
     // 0x53ae6d: the 0x60f/0xb of the arrow 0xf8 with skill 1 makes it hit from the joints' step.

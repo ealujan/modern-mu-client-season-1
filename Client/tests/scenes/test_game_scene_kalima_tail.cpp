@@ -12,7 +12,7 @@
 #include "Render/TextureSlot.h"
 #include "Actors/Drawing/CharacterDrawing.h"
 #include "Kernel/DrawTailState.h"
-#include "Scenes/GameDrawTail.h"
+#include "Combat/DamageNumberDrawing.h"
 #include "Render/Frame/SceneCanvas.h"
 #include "Particles/SpriteDrawing.h"
 #include "Particles/Sprites.h"
@@ -295,7 +295,7 @@ TEST(GameSceneKalimaTailTest, RealSpritesOverlapBothBandsWhileDamageOnlyUsesTheS
                 batch.Begin(pass);
                 ++damagePasses;
                 EXPECT_EQ(mode, 2);
-                auto drawn = Client::Scenes::DrawDamage(batch, damage, mode, view);
+                auto drawn = Client::Combat::DrawDamage(batch, damage, mode, view);
                 damageVertices = batch.Vertices().size();
                 return drawn;
             }
