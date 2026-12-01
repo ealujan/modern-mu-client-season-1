@@ -24,7 +24,6 @@
 #include "support/FakeClock.h"
 #include "support/FakeServers.h"
 #include "support/LoopbackServer.h"
-#include "support/RecordingSessionEventSink.h"
 #include "support/RecordingSink.h"
 #include "support/SameBytes.h"
 #include "support/TestGameServer.h"
@@ -113,7 +112,7 @@ struct LoopbackSession
         : servers(GameServerKeys(), clock, idleTimeout), socket(resolver),
           connection(socket, xorRemap, clock, log, PaddingSeed),
           session(connection, clock, log, GameClientKeys(),
-                  SessionSettings{ServerAddress{std::string(Loopback), servers.ConnectServerPort()}}, eventSink),
+                  SessionSettings{ServerAddress{std::string(Loopback), servers.ConnectServerPort()}}, nullptr),
           autoLogin(session, Credentials{std::string(Account), std::string(Password)}, log)
     {
         clock.Advance(std::chrono::milliseconds{123456});
@@ -169,7 +168,6 @@ struct LoopbackSession
     Log log{sink, LogLevel::Debug};
     XorRemapObfuscation xorRemap{LabXorRemapTables()};
     Connection connection;
-    Client::Tests::RecordingSessionEventSink eventSink;
     ServerSession session;
     AutoLogin autoLogin;
 };

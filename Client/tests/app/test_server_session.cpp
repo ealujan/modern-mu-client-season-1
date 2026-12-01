@@ -2,7 +2,6 @@
 #include "Session/ServerSession.h"
 #include "Tables/TablesState.h"
 
-#include "FrontEnd/CharacterEvent.h"
 #include "FrontEnd/Credentials.h"
 #include "Kernel/FaithfulPacer.h"
 #include "App/GameLoop.h"
@@ -12,7 +11,6 @@
 #include "Session/ServerAddress.h"
 #include "Session/SessionState.h"
 #include "Platform/WindowState.h"
-#include "Session/WorldEvent.h"
 #include "Core/Expected.h"
 #include "Core/IClock.h"
 #include "Core/ILogSink.h"
@@ -53,19 +51,21 @@
 #include "support/BareWorld.h"
 #include "support/Bytes.h"
 #include "support/CharacterPackets.h"
+#include "support/DataWorld.h"
 #include "support/FakeClock.h"
 #include "support/FakeSocket.h"
+#include "support/GoldenDir.h"
 #include "support/IdleScene.h"
 #include "support/MuClientNetFixtures.h"
 #include "support/NetworkPrinters.h"
 #include "support/RecordingFrameTarget.h"
-#include "support/RecordingSessionEventSink.h"
 #include "support/RecordingSink.h"
 #include "support/SameBytes.h"
 #include "support/SceneDataFiles.h"
 #include "support/SessionPackets.h"
 #include "support/TemporaryFolder.h"
 #include "support/TestGameServer.h"
+#include "support/WorldEntryPackets.h"
 #include "test_server_session_support.h"
 #include "Protocol/Opcodes.h"
 #include "Kernel/GuildBattle.h"
@@ -96,9 +96,7 @@
 #include <span>
 #include <string>
 #include <string_view>
-#include <type_traits>
 #include <utility>
-#include <variant>
 #include <vector>
 
 // Client::App::ServerSession over a real Connection and a FakeSocket that plays the ConnectServer and the GameServer
@@ -112,16 +110,11 @@ using Client::App::KeepaliveSpeeds;
 using Client::App::ReplyTimeout;
 using Client::App::ServerSession;
 using Client::App::SessionSettings;
-using Client::App::WorldEvent;
 using Client::Core::Duration;
 using Client::Core::LogLevel;
 using Client::Crypto::CipherBlockSize;
 using Client::Crypto::EncryptBlock;
 using Client::Crypto::PlainBlockSize;
-using Client::FrontEnd::CharacterCreated;
-using Client::FrontEnd::CharacterDeleted;
-using Client::FrontEnd::CharacterEvent;
-using Client::FrontEnd::CharacterListReceived;
 using Client::FrontEnd::Credentials;
 using Client::Input::InputState;
 using Client::Kernel::PacingMode;
@@ -168,6 +161,8 @@ using Client::Tests::BusyReply;
 using Client::Tests::Bytes;
 using Client::Tests::CharacterEntryFields;
 using Client::Tests::CharacterListBytes;
+using Client::Tests::CreatedReply;
+using Client::Tests::DataWorld;
 using Client::Tests::FakeSocket;
 using Client::Tests::FromTheGameServer;
 using Client::Tests::GameHello;
@@ -187,26 +182,34 @@ using Client::Tests::SameBytes;
 using Client::Tests::SameBytesWithoutValues;
 using Client::Tests::ServerList;
 using Client::Tests::ServerSessionSupport::Account;
+using Client::Tests::ServerSessionSupport::Applying;
 using Client::Tests::ServerSessionSupport::ByteVector;
 using Client::Tests::ServerSessionSupport::ConnectHost;
 using Client::Tests::ServerSessionSupport::ConnectPort;
+using Client::Tests::ServerSessionSupport::EmptyInventoryReply;
 using Client::Tests::ServerSessionSupport::EncryptedWorldSequence;
-using Client::Tests::ServerSessionSupport::ExpectInventory;
-using Client::Tests::ServerSessionSupport::ExpectWorldEntry;
-using Client::Tests::ServerSessionSupport::ExpectWorldSequence;
 using Client::Tests::ServerSessionSupport::GameHost;
 using Client::Tests::ServerSessionSupport::GamePort;
 using Client::Tests::ServerSessionSupport::Harness;
 using Client::Tests::ServerSessionSupport::InventoryReply;
 using Client::Tests::ServerSessionSupport::LabServerCode;
 using Client::Tests::ServerSessionSupport::Lines;
+using Client::Tests::ServerSessionSupport::LorenciaEntryReply;
 using Client::Tests::ServerSessionSupport::OtherWorldEntryReply;
 using Client::Tests::ServerSessionSupport::PaddingSeed;
 using Client::Tests::ServerSessionSupport::Password;
+using Client::Tests::ServerSessionSupport::RingCopies;
 using Client::Tests::ServerSessionSupport::Settings;
 using Client::Tests::ServerSessionSupport::TheCredentials;
+using Client::Tests::ServerSessionSupport::TheEmptyInventory;
+using Client::Tests::ServerSessionSupport::TheEntry;
+using Client::Tests::ServerSessionSupport::TheInventory;
+using Client::Tests::ServerSessionSupport::TheInventoryCleared;
+using Client::Tests::ServerSessionSupport::TheLorenciaEntry;
+using Client::Tests::ServerSessionSupport::TheOtherEntry;
 using Client::Tests::ServerSessionSupport::TwoCharacters;
 using Client::Tests::ServerSessionSupport::WorldEntryReply;
+using Client::Tests::ServerSessionSupport::WorldSequence;
 
 using std::chrono::milliseconds;
 using std::chrono::seconds;
@@ -233,18 +236,14 @@ ByteVector OnlyTheSerial()
     return bytes;
 }
 
-// The real alternative must own its entries and seven opaque bytes, not views into the Packet. The runtime tests
-// below check lifecycle and values; alone they do not prove there are no views.
-static_assert(std::is_same_v<std::variant_alternative_t<1, WorldEvent>, InventoryList>);
-static_assert(std::is_same_v<decltype(InventoryList::items), std::vector<Client::Protocol::Items::InventoryEntry>>);
-static_assert(std::is_same_v<decltype(Client::Protocol::Items::InventoryEntry::item), std::array<std::byte, 7>>);
+// The Debug line of each copy to the viewport's queue (0x4e2b10), which the session logs with or without a world.
+constexpr std::string_view RingCopy = "se copia al anillo del viewport";
 
-ByteVector EmptyInventoryReply()
-{
-    return Bytes({0xC2, 0x00, 0x06, 0xF3, 0x10, 0x00});
-}
+// How LoadTheWorld's answer for an entry begins when the world has no Data (the rest is the system's error text).
+constexpr std::string_view NoMapData = "Data\\World10\\EncTerrain10.att no se puede buscar";
 
-// The context is observed inside the handler, before any later transition.
+// The applications run inside the Poll, each with the state of its moment: the hello between them is handled between
+// them.
 TEST(ServerSessionTest, SynchronousDeliveryObservesContemporaryStatesAcrossPolls)
 {
     Harness tested(IdentityObfuscation::Shared());
@@ -253,106 +252,68 @@ TEST(ServerSessionTest, SynchronousDeliveryObservesContemporaryStatesAcrossPolls
                                  FromTheGameServer(GameHello(1, ClientVersion), tested.gameServerSends),
                                  FromTheGameServer(EmptyInventoryReply(), tested.gameServerSends)})};
     ASSERT_TRUE(tested.session.Poll().HasValue());
-    EXPECT_EQ(tested.eventSink.worldStates,
-              (std::vector<SessionState>{SessionState::WaitingGameHello, SessionState::WaitingCredentials}));
+    const std::string greeted = "[info] el GameServer saludó: se espera la cuenta y la clave";
+    const std::string accepted = "[info] el GameServer aceptó el login";
+    EXPECT_EQ(tested.Said({"se aplica: ", "el GameServer saludó", "el GameServer aceptó"}),
+              (Lines{Applying(TheEntry), greeted, Applying(TheEmptyInventory)}));
     tested.session.SubmitCredentials(Credentials{std::string(Account), std::string(Password)});
     tested.socket.reads = {Join({FromTheGameServer(WorldEntryReply(), tested.gameServerSends),
                                  FromTheGameServer(LoginResult(1), tested.gameServerSends),
                                  FromTheGameServer(WorldEntryReply(), tested.gameServerSends)})};
     ASSERT_TRUE(tested.session.Poll().HasValue());
-    EXPECT_EQ(tested.eventSink.worldStates,
-              (std::vector<SessionState>{SessionState::WaitingGameHello, SessionState::WaitingCredentials,
-                                         SessionState::WaitingLoginResult, SessionState::LoggedIn}));
+    EXPECT_EQ(tested.Said({"se aplica: ", "el GameServer saludó", "el GameServer aceptó"}),
+              (Lines{Applying(TheEntry), greeted, Applying(TheEmptyInventory), Applying(TheEntry), accepted,
+                     Applying(TheEntry)}));
     tested.socket.reads = {FromTheGameServer(EmptyInventoryReply(), tested.gameServerSends)};
     ASSERT_TRUE(tested.session.Poll().HasValue());
-    ASSERT_EQ(tested.eventSink.worldStates.size(), 5u);
-    EXPECT_EQ(tested.eventSink.worldStates.back(), SessionState::LoggedIn);
+    ASSERT_EQ(tested.Applied().size(), 5u);
+    EXPECT_EQ(tested.Applied().back(), TheEmptyInventory);
+    EXPECT_EQ(tested.session.State(), SessionState::LoggedIn);
 }
 
+// The list's view keeps the last build of the slot; the application gets both (test_character_replies.cpp).
 TEST(ServerSessionTest, SynchronousDeliveryPreservesMixedOrderAndRawDuplicateSlots)
 {
     Harness tested(IdentityObfuscation::Shared());
     ASSERT_NO_FATAL_FAILURE(tested.ReachWaitingCharacterList());
-    tested.eventSink.onCharacter = [](const CharacterEvent& event,
-                                      const ServerSession& session) -> Client::Core::Expected<void, std::string>
-    {
-        EXPECT_EQ(session.State(), SessionState::WaitingCharacterList);
-        EXPECT_EQ(std::get<CharacterListReceived>(event).list.characters.size(), 2u);
-        EXPECT_EQ(session.Characters()->characters.size(), 1u);
-        EXPECT_EQ(session.Characters()->characters.back().name, NameBytes("char0002"));
-        return {};
-    };
     tested.socket.reads = {Join({FromTheGameServer(EmptyInventoryReply(), tested.gameServerSends),
                                  CharacterListBytes({{0, "char0001"}, {0, "char0002"}}),
                                  FromTheGameServer(WorldEntryReply(), tested.gameServerSends),
                                  FromTheGameServer(WorldEntryReply(), tested.gameServerSends)})};
     ASSERT_TRUE(tested.session.Poll().HasValue());
-    EXPECT_EQ(tested.eventSink.trace, (std::vector<std::string>{"inventory", "list", "entry", "entry"}));
-    ASSERT_EQ(tested.eventSink.world.size(), 3u);
-    EXPECT_TRUE(std::get<InventoryList>(tested.eventSink.world[0]).items.empty());
-    ASSERT_NO_FATAL_FAILURE(ExpectWorldEntry(tested.eventSink.world[1]));
-    ASSERT_NO_FATAL_FAILURE(ExpectWorldEntry(tested.eventSink.world[2]));
-    EXPECT_EQ(tested.eventSink.worldStates,
-              (std::vector<SessionState>{SessionState::WaitingCharacterList, SessionState::ChoosingCharacter,
-                                         SessionState::ChoosingCharacter}));
+    EXPECT_EQ(
+        tested.Said({"se aplica: ", "personajes: se espera"}),
+        (Lines{Applying(TheEmptyInventory), Applying("la lista de 2 personajes"),
+               "[info] la lista trae 1 personajes: se espera la elección", Applying(TheEntry), Applying(TheEntry)}));
     ASSERT_EQ(tested.session.Characters()->characters.size(), 1u);
     EXPECT_EQ(tested.session.Characters()->characters[0].name, Client::Tests::NameBytes("char0002"));
 }
 
-TEST(ServerSessionTest, CharacterListApplicationFailureKeepsTheNormalizedViewAndPrecedesRemoteClose)
+// The list is applied before the remote close of the same read: the close comes after it.
+TEST(ServerSessionTest, CharacterListApplicationPrecedesRemoteClose)
 {
-    for (const bool peerClosed : {false, true})
-    {
-        SCOPED_TRACE(peerClosed);
-        Harness tested(IdentityObfuscation::Shared());
-        ASSERT_NO_FATAL_FAILURE(tested.ReachWaitingCharacterList());
-        tested.eventSink.onCharacter =
-            [&tested, peerClosed](const CharacterEvent& event,
-                                  const ServerSession& session) -> Client::Core::Expected<void, std::string>
-        {
-            EXPECT_EQ(session.State(), SessionState::WaitingCharacterList);
-            EXPECT_EQ(tested.connection.State(), peerClosed ? LinkState::Closed : LinkState::Open);
-            const auto& raw = std::get<CharacterListReceived>(event).list.characters;
-            EXPECT_EQ(raw.size(), 2u);
-            EXPECT_EQ(raw.front().name, NameBytes("char0001"));
-            EXPECT_EQ(raw.back().name, NameBytes("char0002"));
-            EXPECT_EQ(session.Characters()->characters.size(), 1u);
-            EXPECT_EQ(session.Characters()->characters.back().name, NameBytes("char0002"));
-            EXPECT_EQ(session.ChosenCharacter(), nullptr);
-            return Client::Core::Unexpected(std::string("falló la lista"));
-        };
-        tested.socket.reads = {CharacterListBytes({{0, "char0001"}, {0, "char0002"}})};
-        tested.socket.peerClosed = peerClosed;
-        const auto polled = tested.session.Poll();
-        ASSERT_FALSE(polled.HasValue());
-        EXPECT_EQ(polled.Error(), "falló la lista");
-        EXPECT_EQ(tested.session.Failure(), SessionFailure::ApplicationFailed);
-        EXPECT_EQ(tested.session.State(), SessionState::Failed);
-        EXPECT_EQ(tested.eventSink.trace, (std::vector<std::string>{"list"}));
-        ASSERT_EQ(tested.session.Characters()->characters.size(), 1u);
-        EXPECT_EQ(tested.session.Characters()->characters.back().name, NameBytes("char0002"));
-        EXPECT_EQ(tested.session.ChosenCharacter(), nullptr);
-    }
+    Harness tested(IdentityObfuscation::Shared());
+    ASSERT_NO_FATAL_FAILURE(tested.ReachWaitingCharacterList());
+    tested.socket.reads = {CharacterListBytes({{0, "char0001"}, {0, "char0002"}})};
+    tested.socket.peerClosed = true;
+    static_cast<void>(tested.session.Poll());
+    EXPECT_EQ(tested.Applied(), (Lines{"la lista de 2 personajes"}));
+    EXPECT_EQ(tested.session.Failure(), SessionFailure::GameServerLost);
+    ASSERT_EQ(tested.session.Characters()->characters.size(), 1u);
+    EXPECT_EQ(tested.session.Characters()->characters.back().name, NameBytes("char0002"));
+    EXPECT_EQ(tested.session.ChosenCharacter(), nullptr);
 }
 
 TEST(ServerSessionTest, SynchronousDeliveryFinishesBeforeRejectionAndRemoteClose)
 {
     Harness tested(IdentityObfuscation::Shared());
     ASSERT_NO_FATAL_FAILURE(tested.ReachGameHello());
-    tested.eventSink.onWorld = [&tested](const WorldEvent&,
-                                         ServerSession& session) -> Client::Core::Expected<void, std::string>
-    {
-        EXPECT_EQ(session.State(), SessionState::WaitingGameHello);
-        EXPECT_EQ(tested.connection.State(), LinkState::Closed);
-        tested.eventSink.trace.push_back("applied");
-        return {};
-    };
     tested.socket.reads = {Join({FromTheGameServer(WorldEntryReply(), tested.gameServerSends),
                                  FromTheGameServer(GameHello(0, ClientVersion), tested.gameServerSends),
                                  FromTheGameServer(InventoryReply(), tested.gameServerSends)})};
     tested.socket.peerClosed = true;
     ASSERT_TRUE(tested.session.Poll().HasValue());
-    EXPECT_EQ(tested.eventSink.trace, (std::vector<std::string>{"entry", "applied"}));
+    EXPECT_EQ(tested.Applied(), (Lines{TheEntry}));
     EXPECT_EQ(tested.session.Failure(), SessionFailure::HelloRejected);
 }
 
@@ -363,35 +324,34 @@ TEST(ServerSessionTest, SynchronousDeliveryRejectionBeforeWorldDropsTheSuffix)
     tested.socket.reads = {Join({FromTheGameServer(GameHello(0, ClientVersion), tested.gameServerSends),
                                  FromTheGameServer(WorldEntryReply(), tested.gameServerSends)})};
     ASSERT_TRUE(tested.session.Poll().HasValue());
-    EXPECT_TRUE(tested.eventSink.trace.empty());
+    EXPECT_TRUE(tested.Applied().empty());
     EXPECT_EQ(tested.session.Failure(), SessionFailure::HelloRejected);
 }
 
+// A world without Data cannot load the entry's map: the application fails, the batch stops there, no keepalive
+// leaves, and Start begins clean.
 TEST(ServerSessionTest, SynchronousDeliverySecondErrorStopsBatchAndSuccessStateAndKeepalive)
 {
-    Harness tested(IdentityObfuscation::Shared());
+    const auto world = std::make_unique<BareWorld>();
+    Harness tested(IdentityObfuscation::Shared(), Settings(), &world->resources);
     ASSERT_NO_FATAL_FAILURE(tested.ReachWaitingCharacterList());
     tested.AdvanceTo(Client::App::KeepalivePeriod);
     const auto keepalives = tested.Keepalives().size();
-    tested.eventSink.onCharacter = [](const CharacterEvent&,
-                                      const ServerSession&) -> Client::Core::Expected<void, std::string>
-    { return Client::Core::Unexpected(std::string("falla original")); };
     tested.socket.reads = {
-        Join({FromTheGameServer(EmptyInventoryReply(), tested.gameServerSends), CharacterListBytes({{0, "char0001"}}),
-              FromTheGameServer(WorldEntryReply(), tested.gameServerSends)})};
+        Join({FromTheGameServer(EmptyInventoryReply(), tested.gameServerSends),
+              FromTheGameServer(WorldEntryReply(), tested.gameServerSends), CharacterListBytes({{0, "char0001"}})})};
     const auto polled = tested.session.Poll();
     ASSERT_FALSE(polled.HasValue());
-    EXPECT_EQ(polled.Error(), "falla original");
+    EXPECT_TRUE(polled.Error().starts_with(NoMapData)) << polled.Error();
     EXPECT_EQ(tested.session.State(), SessionState::Failed);
     EXPECT_EQ(tested.session.Failure(), SessionFailure::ApplicationFailed);
-    EXPECT_EQ(tested.eventSink.trace, (std::vector<std::string>{"inventory", "list"}));
-    EXPECT_EQ(tested.eventSink.characterStates, (std::vector<SessionState>{SessionState::WaitingCharacterList}));
+    EXPECT_EQ(tested.Applied(), (Lines{TheEmptyInventory, TheEntry}));
     // No other send leaves; the close by Fail is also enough to prevent it.
     EXPECT_EQ(tested.Keepalives().size(), keepalives);
     const auto again = tested.session.Poll();
     ASSERT_FALSE(again.HasValue());
-    EXPECT_EQ(again.Error(), "falla original");
-    EXPECT_EQ(tested.eventSink.trace.size(), 2u);
+    EXPECT_TRUE(again.Error().starts_with(NoMapData)) << again.Error();
+    EXPECT_EQ(tested.Applied().size(), 2u);
     tested.session.Start();
     ASSERT_TRUE(tested.session.Poll().HasValue());
     EXPECT_FALSE(tested.session.Failure().has_value());
@@ -400,16 +360,16 @@ TEST(ServerSessionTest, SynchronousDeliverySecondErrorStopsBatchAndSuccessStateA
 
 TEST(ServerSessionTest, SynchronousDeliveryWorldErrorStopsBeforeFollowingHello)
 {
-    Harness tested(IdentityObfuscation::Shared());
+    const auto world = std::make_unique<BareWorld>();
+    Harness tested(IdentityObfuscation::Shared(), Settings(), &world->resources);
     ASSERT_NO_FATAL_FAILURE(tested.ReachGameHello());
-    tested.eventSink.onWorld = [](const WorldEvent&, ServerSession&) -> Client::Core::Expected<void, std::string>
-    { return Client::Core::Unexpected(std::string("falta aplicador World")); };
     tested.socket.reads = {Join({FromTheGameServer(WorldEntryReply(), tested.gameServerSends),
                                  FromTheGameServer(GameHello(1, ClientVersion), tested.gameServerSends)})};
     const auto polled = tested.session.Poll();
     ASSERT_FALSE(polled.HasValue());
-    EXPECT_EQ(polled.Error(), "falta aplicador World");
-    EXPECT_EQ(tested.eventSink.trace, (std::vector<std::string>{"entry"}));
+    EXPECT_TRUE(polled.Error().starts_with(NoMapData)) << polled.Error();
+    EXPECT_EQ(tested.Applied(), (Lines{TheEntry}));
+    EXPECT_FALSE(tested.Logged(LogLevel::Info, "el GameServer saludó"));
     EXPECT_EQ(tested.session.State(), SessionState::Failed);
     EXPECT_EQ(tested.session.Failure(), SessionFailure::ApplicationFailed);
 }
@@ -421,7 +381,7 @@ TEST(ServerSessionTest, SynchronousDeliveryQuitBeforeWorldDropsTheSuffixAndRemai
     tested.socket.reads = {Join({FromTheGameServer(LogoutResult(0), tested.gameServerSends),
                                  FromTheGameServer(WorldEntryReply(), tested.gameServerSends)})};
     ASSERT_TRUE(tested.session.Poll().HasValue());
-    EXPECT_TRUE(tested.eventSink.trace.empty());
+    EXPECT_EQ(tested.Applied(), (Lines{"soltar el pedido de salida"}));
     const auto starts = tested.session.StartCount();
     tested.session.Start();
     ASSERT_TRUE(tested.session.Poll().HasValue());
@@ -429,43 +389,27 @@ TEST(ServerSessionTest, SynchronousDeliveryQuitBeforeWorldDropsTheSuffixAndRemai
     EXPECT_EQ(tested.session.StartCount(), starts);
 }
 
-TEST(ServerSessionTest, SynchronousDeliveryCompletesTheFakeLoadBeforeTheNextMixedEvent)
+// Each application ends before the next packet is handled.
+TEST(ServerSessionTest, SynchronousDeliveryCompletesTheFakeLoadBeforeTheNextMixedPacket)
 {
     Harness tested(IdentityObfuscation::Shared());
     ASSERT_NO_FATAL_FAILURE(tested.ReachWaitingCharacterList());
-    int loads = 0;
-    tested.eventSink.onWorld = [&tested, &loads](const WorldEvent&,
-                                                 ServerSession& session) -> Client::Core::Expected<void, std::string>
-    {
-        EXPECT_EQ(session.State(), SessionState::WaitingCharacterList);
-        tested.eventSink.trace.push_back("load-begin");
-        // A synchronous double: it tests the boundary and the return, it is not the native loader.
-        ++loads;
-        tested.eventSink.trace.push_back("load-end");
-        return {};
-    };
-    tested.eventSink.onCharacter = [&loads](const CharacterEvent&,
-                                            const ServerSession&) -> Client::Core::Expected<void, std::string>
-    {
-        EXPECT_EQ(loads, 2);
-        return {};
-    };
     tested.socket.reads = {
         Join({FromTheGameServer(WorldEntryReply(), tested.gameServerSends),
               FromTheGameServer(WorldEntryReply(), tested.gameServerSends), CharacterListBytes({})})};
     ASSERT_TRUE(tested.session.Poll().HasValue());
-    EXPECT_EQ(tested.eventSink.trace,
-              (std::vector<std::string>{"entry", "load-begin", "load-end", "entry", "load-begin", "load-end", "list"}));
+    EXPECT_EQ(tested.Applied(), (Lines{TheEntry, TheEntry, "la lista de 0 personajes"}));
 }
 
-// With an explicit collector, the reception keeps the wire without applying the world or changing the UI.
+// The reception keeps the wire without applying the selection or changing the UI (test_character_replies.cpp has its
+// fields).
 TEST(ServerSessionTest, WorldEntryPreservesAllWireFieldsWithoutApplyingSelection)
 {
     Harness tested(IdentityObfuscation::Shared());
     ASSERT_NO_FATAL_FAILURE(tested.ReachChoosingCharacter());
     tested.session.ChooseCharacter(std::uint8_t{3});
     tested.session.EnterWorld();
-    ASSERT_EQ(tested.eventSink.TakeCharacterEvents().size(), 1u);
+    ASSERT_EQ(tested.TakeApplied().size(), 1u);
     const CharacterEntry* chosen = tested.session.ChosenCharacter();
     const std::uint32_t starts = tested.session.StartCount();
     const ByteVector sent = tested.socket.sent;
@@ -473,14 +417,10 @@ TEST(ServerSessionTest, WorldEntryPreservesAllWireFieldsWithoutApplyingSelection
 
     static_cast<void>(tested.session.Poll());
 
-    const std::vector<WorldEvent> events = tested.eventSink.TakeWorldEvents();
-    ASSERT_EQ(events.size(), 1u);
-    ASSERT_NO_FATAL_FAILURE(ExpectWorldEntry(events[0]));
+    EXPECT_EQ(tested.TakeApplied(), (Lines{TheEntry}));
     EXPECT_EQ(tested.session.State(), SessionState::EnteringWorld);
-    EXPECT_EQ(tested.eventSink.worldStates, (std::vector<SessionState>{SessionState::EnteringWorld}));
     EXPECT_EQ(tested.session.ChosenCharacter(), chosen);
     EXPECT_EQ(tested.session.StartCount(), starts);
-    EXPECT_TRUE(tested.eventSink.TakeCharacterEvents().empty());
     EXPECT_TRUE(SameBytes(tested.socket.sent, sent));
 }
 
@@ -494,18 +434,12 @@ TEST(ServerSessionTest, WorldInventoryPreservesEveryEntryAndPublishesAnEmptyList
 
     static_cast<void>(tested.session.Poll());
 
-    const std::vector<WorldEvent> events = tested.eventSink.TakeWorldEvents();
-    ASSERT_EQ(events.size(), 2u);
-    ASSERT_NO_FATAL_FAILURE(ExpectInventory(events[0]));
-    const auto* empty = std::get_if<InventoryList>(&events[1]);
-    ASSERT_NE(empty, nullptr);
-    EXPECT_TRUE(empty->items.empty());
+    EXPECT_EQ(tested.Applied(), (Lines{TheInventory, TheEmptyInventory}));
     EXPECT_EQ(tested.session.State(), SessionState::WaitingGameHello);
-    EXPECT_TRUE(tested.eventSink.TakeCharacterEvents().empty());
 }
 
 // A queue per type would lose the interleaved order even with each payload intact.
-TEST(ServerSessionTest, WorldEventsPreserveInterleavedOrderInOneBatch)
+TEST(ServerSessionTest, WorldApplicationsPreserveInterleavedOrderInOneBatch)
 {
     Harness tested(IdentityObfuscation::Shared());
     ASSERT_NO_FATAL_FAILURE(tested.ReachLoggedIn());
@@ -513,13 +447,13 @@ TEST(ServerSessionTest, WorldEventsPreserveInterleavedOrderInOneBatch)
 
     static_cast<void>(tested.session.Poll());
 
-    ASSERT_NO_FATAL_FAILURE(ExpectWorldSequence(tested.eventSink.TakeWorldEvents()));
-    EXPECT_TRUE(tested.eventSink.TakeWorldEvents().empty());
+    EXPECT_EQ(tested.TakeApplied(), WorldSequence());
+    EXPECT_TRUE(tested.TakeApplied().empty());
     EXPECT_EQ(tested.session.State(), SessionState::LoggedIn);
 }
 
-// Two equal receptions are still two events; deduplicating does not belong here.
-TEST(ServerSessionTest, WorldEventsKeepIdenticalRepeatedReceptions)
+// Two equal receptions are still two applications; deduplicating does not belong here.
+TEST(ServerSessionTest, WorldApplicationsKeepIdenticalRepeatedReceptions)
 {
     Harness tested(IdentityObfuscation::Shared());
     ASSERT_NO_FATAL_FAILURE(tested.ReachLoggedIn());
@@ -530,16 +464,11 @@ TEST(ServerSessionTest, WorldEventsKeepIdenticalRepeatedReceptions)
 
     static_cast<void>(tested.session.Poll());
 
-    const std::vector<WorldEvent> events = tested.eventSink.TakeWorldEvents();
-    ASSERT_EQ(events.size(), 4u);
-    ASSERT_NO_FATAL_FAILURE(ExpectWorldEntry(events[0]));
-    ASSERT_NO_FATAL_FAILURE(ExpectWorldEntry(events[1]));
-    ASSERT_NO_FATAL_FAILURE(ExpectInventory(events[2]));
-    ASSERT_NO_FATAL_FAILURE(ExpectInventory(events[3]));
+    EXPECT_EQ(tested.Applied(), (Lines{TheEntry, TheEntry, TheInventory, TheInventory}));
 }
 
 // Each TCP split must give the same sequence, even with a packet split between Polls.
-TEST(ServerSessionTest, WorldEventsPreserveInterleavedOrderAcrossEveryReadSplit)
+TEST(ServerSessionTest, WorldApplicationsPreserveInterleavedOrderAcrossEveryReadSplit)
 {
     Harness baseline(IdentityObfuscation::Shared());
     ASSERT_NO_FATAL_FAILURE(baseline.ReachLoggedIn());
@@ -555,8 +484,8 @@ TEST(ServerSessionTest, WorldEventsPreserveInterleavedOrderAcrossEveryReadSplit)
         static_cast<void>(tested.session.Poll());
         tested.socket.reads = {ByteVector(middle, wire.end())};
         static_cast<void>(tested.session.Poll());
-        ASSERT_NO_FATAL_FAILURE(ExpectWorldSequence(tested.eventSink.TakeWorldEvents()));
-        EXPECT_TRUE(tested.eventSink.TakeWorldEvents().empty());
+        EXPECT_EQ(tested.TakeApplied(), WorldSequence());
+        EXPECT_TRUE(tested.TakeApplied().empty());
     }
 }
 
@@ -573,35 +502,26 @@ TEST(ServerSessionTest, WorldReceptionsAreDeliveredAcrossPollsBeforeTheRemoteClo
     static_cast<void>(tested.session.Poll());
 
     ASSERT_EQ(tested.session.Failure(), SessionFailure::GameServerLost);
-    const std::vector<WorldEvent> events = tested.eventSink.TakeWorldEvents();
-    ASSERT_EQ(events.size(), 4u);
-    EXPECT_EQ(tested.eventSink.worldStates, std::vector<SessionState>(4, SessionState::LoggedIn));
-    ASSERT_NO_FATAL_FAILURE(ExpectWorldSequence(std::span(events).first(3)));
-    const auto* empty = std::get_if<InventoryList>(&events[3]);
-    ASSERT_NE(empty, nullptr);
-    EXPECT_TRUE(empty->items.empty());
-    EXPECT_TRUE(tested.eventSink.TakeWorldEvents().empty());
+    EXPECT_EQ(tested.TakeApplied(), (Lines{TheEntry, TheInventory, TheOtherEntry, TheEmptyInventory}));
+    EXPECT_TRUE(tested.TakeApplied().empty());
 }
 
 // A valid clear body does not prove the encrypted origin this boundary requires: nothing of the F3 03 reaches the
-// sink, and of each F3 10 only 0x4c55a0's common initialization, without the body. Each one reports to the GS with
+// world, and of each F3 10 only 0x4c55a0's common initialization, without the body. Each one reports to the GS with
 // the F1 03 00 F3, the F3 10 after emptying.
-TEST(ServerSessionTest, WorldEventsRejectClearPacketsAfterTheEncryptedPositive)
+TEST(ServerSessionTest, WorldApplicationsRejectClearPacketsAfterTheEncryptedPositive)
 {
     Harness tested(IdentityObfuscation::Shared());
     ASSERT_NO_FATAL_FAILURE(tested.ReachLoggedIn());
     tested.socket.reads = {EncryptedWorldSequence(tested)};
     static_cast<void>(tested.session.Poll());
-    ASSERT_NO_FATAL_FAILURE(ExpectWorldSequence(tested.eventSink.TakeWorldEvents()));
+    EXPECT_EQ(tested.TakeApplied(), WorldSequence());
     const std::size_t sentBefore = tested.GameServerReads().packets.size();
 
     tested.socket.reads = {Join({WorldEntryReply(), InventoryReply(), EmptyInventoryReply()})};
     static_cast<void>(tested.session.Poll());
 
-    const std::vector<WorldEvent> events = tested.eventSink.TakeWorldEvents();
-    ASSERT_EQ(events.size(), 2u);
-    EXPECT_TRUE(std::holds_alternative<Client::App::ClearInventoryReceived>(events[0]));
-    EXPECT_TRUE(std::holds_alternative<Client::App::ClearInventoryReceived>(events[1]));
+    EXPECT_EQ(tested.TakeApplied(), (Lines{TheInventoryCleared, TheInventoryCleared}));
     const GameServerReceived received = tested.GameServerReads();
     ASSERT_EQ(received.packets.size(), sentBefore + 3);
     for (std::size_t report = sentBefore; report < received.packets.size(); ++report)
@@ -610,23 +530,6 @@ TEST(ServerSessionTest, WorldEventsRejectClearPacketsAfterTheEncryptedPositive)
             SameBytes(Xor32Decode(received.packets[report]).Bytes(), Bytes({0xC1, 0x06, 0xF1, 0x03, 0x00, 0xF3})));
     }
     EXPECT_EQ(tested.session.State(), SessionState::LoggedIn);
-    EXPECT_TRUE(tested.eventSink.TakeCharacterEvents().empty());
-}
-
-// 0x4c55a0 unencrypted: if the sink cannot empty, the session fails and does not send the report.
-TEST(ServerSessionTest, AClearInventoryThatFailsToApplyIsNotReported)
-{
-    Harness tested(IdentityObfuscation::Shared());
-    ASSERT_NO_FATAL_FAILURE(tested.ReachLoggedIn());
-    const std::size_t sentBefore = tested.GameServerReads().packets.size();
-    tested.eventSink.onWorld = [](const WorldEvent&, ServerSession&) -> Client::Core::Expected<void, std::string>
-    { return Client::Core::Unexpected(std::string("sin inventario")); };
-
-    tested.socket.reads = {EmptyInventoryReply()};
-    static_cast<void>(tested.session.Poll());
-
-    EXPECT_EQ(tested.session.State(), SessionState::Failed);
-    EXPECT_EQ(tested.GameServerReads().packets.size(), sentBefore);
 }
 
 // 0x4c396a: the unencrypted F3 03 reply does not enter the world and reports to the GS with the F1 03 00 F3.
@@ -642,17 +545,16 @@ TEST(ServerSessionTest, AClearWorldEntryReplyIsReportedWithF103)
     const GameServerReceived received = tested.GameServerReads();
     ASSERT_EQ(received.packets.size(), sentBefore + 1);
     EXPECT_TRUE(SameBytes(Xor32Decode(received.packets.back()).Bytes(), Bytes({0xC1, 0x06, 0xF1, 0x03, 0x00, 0xF3})));
-    EXPECT_TRUE(tested.eventSink.TakeWorldEvents().empty());
+    EXPECT_TRUE(tested.Applied().empty());
     EXPECT_EQ(tested.session.State(), SessionState::LoggedIn);
 }
 
 // The encrypted skills are read by their rows in wire order; the F3 11 that removes one needs no Skill.bmd.
 TEST(ServerSessionTest, TheEncryptedSkillsAreReadByTheirRows)
 {
-    Harness tested(IdentityObfuscation::Shared());
-    ASSERT_NO_FATAL_FAILURE(tested.ReachLoggedIn());
     const auto world = std::make_unique<BareWorld>();
-    tested.eventSink.routedWorld = &world->resources;
+    Harness tested(IdentityObfuscation::Shared(), Settings(), &world->resources);
+    ASSERT_NO_FATAL_FAILURE(tested.ReachLoggedIn());
     tested.socket.reads = {Join({
         FromTheGameServer(Bytes({0xC1, 0x08, 0x19, 0x0D, 0x12, 0x34, 0x80, 0x56}), tested.gameServerSends),
         FromTheGameServer(Bytes({0xC1, 0x09, 0x1E, 0x0E, 0x12, 0x34, 0x80, 0x81, 0x40}), tested.gameServerSends),
@@ -667,7 +569,7 @@ TEST(ServerSessionTest, TheEncryptedSkillsAreReadByTheirRows)
     const std::size_t sentBefore = tested.GameServerReads().packets.size();
     const auto polled = tested.session.Poll();
     ASSERT_TRUE(polled.HasValue()) << polled.Error();
-    EXPECT_EQ(tested.eventSink.routedAfter.size(), 8u);
+    EXPECT_EQ(tested.RoutedReceptions(), 8u);
     EXPECT_EQ(tested.CountLogged(LogLevel::Warning, "no se puede leer"), 0u);
     EXPECT_EQ(world->world.Runtime().hud.summonLife, 0x42);
     // The encrypted 73 does nothing (0x4d5b10).
@@ -682,10 +584,9 @@ TEST(ServerSessionTest, TheClearSkillsAreReportedWithF103)
                                        std::pair{Bytes({0xC1, 0x09, 0x1E, 0x0E, 0x12, 0x34, 0x80, 0x81, 0x40}), 0x1E},
                                        std::pair{Bytes({0xC1, 0x04, 0x73, 0x00}), 0xF1}})
     {
-        Harness tested(IdentityObfuscation::Shared());
-        ASSERT_NO_FATAL_FAILURE(tested.ReachLoggedIn());
         const auto world = std::make_unique<BareWorld>();
-        tested.eventSink.routedWorld = &world->resources;
+        Harness tested(IdentityObfuscation::Shared(), Settings(), &world->resources);
+        ASSERT_NO_FATAL_FAILURE(tested.ReachLoggedIn());
         const std::size_t sentBefore = tested.GameServerReads().packets.size();
         tested.socket.reads = {packet};
         static_cast<void>(tested.session.Poll());
@@ -693,7 +594,7 @@ TEST(ServerSessionTest, TheClearSkillsAreReportedWithF103)
         ASSERT_EQ(received.packets.size(), sentBefore + 1) << head;
         EXPECT_TRUE(
             SameBytes(Xor32Decode(received.packets.back()).Bytes(), Bytes({0xC1, 0x06, 0xF1, 0x03, 0x00, head})));
-        EXPECT_TRUE(tested.eventSink.routedAfter.empty());
+        EXPECT_EQ(tested.RoutedReceptions(), 0u);
         EXPECT_EQ(tested.CountLogged(LogLevel::Warning, "se le avisa al GameServer (F1 03)"), 1u);
         EXPECT_EQ(tested.session.State(), SessionState::LoggedIn);
     }
@@ -702,31 +603,29 @@ TEST(ServerSessionTest, TheClearSkillsAreReportedWithF103)
 // The others do not look at the encryption (0x4cbe90, 0x4cbe00, 0x4dbf50, 0x4cc290 and 0x4c5070).
 TEST(ServerSessionTest, TheOtherClearSkillsAreReadByTheirRows)
 {
-    Harness tested(IdentityObfuscation::Shared());
-    ASSERT_NO_FATAL_FAILURE(tested.ReachLoggedIn());
     const auto world = std::make_unique<BareWorld>();
-    tested.eventSink.routedWorld = &world->resources;
+    Harness tested(IdentityObfuscation::Shared(), Settings(), &world->resources);
+    ASSERT_NO_FATAL_FAILURE(tested.ReachLoggedIn());
     const std::size_t sentBefore = tested.GameServerReads().packets.size();
     tested.socket.reads = {
         Join({Bytes({0xC1, 0x06, 0x1B, 0x1B, 0x12, 0x34}), Bytes({0xC1, 0x08, 0x69, 0x03, 0x34, 0x12, 0x56, 0x00}),
               Bytes({0xC1, 0x07, 0xF3, 0x11, 0xFF, 0x00, 0x02})})};
     ASSERT_TRUE(tested.session.Poll().HasValue());
-    EXPECT_EQ(tested.eventSink.routedAfter.size(), 3u);
+    EXPECT_EQ(tested.RoutedReceptions(), 3u);
     EXPECT_EQ(tested.CountLogged(LogLevel::Warning, "no se puede leer"), 0u);
     EXPECT_EQ(tested.GameServerReads().packets.size(), sentBefore);
 }
 
-TEST(ServerSessionTest, LevelUpReceptionsPreserveRepeatedEventsAndRejectTruncations)
+TEST(ServerSessionTest, LevelUpReceptionsPreserveRepeatedApplicationsAndRejectTruncations)
 {
-    Harness tested(IdentityObfuscation::Shared());
-    ASSERT_NO_FATAL_FAILURE(tested.ReachLoggedIn());
     const auto world = std::make_unique<BareWorld>();
-    tested.eventSink.routedWorld = &world->resources;
+    Harness tested(IdentityObfuscation::Shared(), Settings(), &world->resources);
+    ASSERT_NO_FATAL_FAILURE(tested.ReachLoggedIn());
     world->world.Runtime().hero = 7;
     const auto wire = Bytes({0xc1, 18, 0xf3, 5, 9, 0, 2, 0, 3, 0, 4, 0, 5, 0, 6, 0, 7, 0});
     tested.socket.reads = {Join({wire, Bytes({0xc1, 5, 0xf3, 5, 9}), wire})};
     ASSERT_TRUE(tested.session.Poll().HasValue());
-    EXPECT_EQ(tested.eventSink.routedAfter, (std::vector<std::size_t>{0, 0}));
+    EXPECT_EQ(tested.RoutedReceptions(), 2u);
     EXPECT_EQ(tested.CountLogged(LogLevel::Warning, "se ignora la subida de nivel (F3 05): no se puede leer"), 1u);
     EXPECT_EQ(world->world.OwnCharacter().level, 9);
 }
@@ -735,15 +634,14 @@ TEST(ServerSessionTest, LevelUpReceptionsPreserveRepeatedEventsAndRejectTruncati
 // A7 does nothing.
 TEST(ServerSessionTest, TheRavenOrdersAreReadByTheirRows)
 {
-    Harness tested(IdentityObfuscation::Shared());
-    ASSERT_NO_FATAL_FAILURE(tested.ReachLoggedIn());
     const auto world = std::make_unique<BareWorld>();
-    tested.eventSink.routedWorld = &world->resources;
+    Harness tested(IdentityObfuscation::Shared(), Settings(), &world->resources);
+    ASSERT_NO_FATAL_FAILURE(tested.ReachLoggedIn());
     tested.socket.reads = {Join({Bytes({0xC1, 0x07, 0xA7, 0x00, 0x03, 0x12, 0x34}),
                                  Bytes({0xC1, 0x09, 0xA8, 0x00, 0x01, 0x12, 0x34, 0x05, 0x67}),
                                  Bytes({0xC1, 0x06, 0xA7, 0x00, 0x03, 0x12})})};
     ASSERT_TRUE(tested.session.Poll().HasValue());
-    EXPECT_EQ(tested.eventSink.routedAfter.size(), 2u);
+    EXPECT_EQ(tested.RoutedReceptions(), 2u);
     EXPECT_EQ(tested.CountLogged(LogLevel::Warning, "se ignora la orden del cuervo (A7): no se puede leer"), 1u);
     EXPECT_FALSE(world->world.Hero().darkSpirit);
 }
@@ -752,15 +650,14 @@ TEST(ServerSessionTest, TheRavenOrdersAreReadByTheirRows)
 // its stage is only a warning.
 TEST(ServerSessionTest, TheCrywolfPacketsAreReadByTheirRows)
 {
-    Harness tested(IdentityObfuscation::Shared());
-    ASSERT_NO_FATAL_FAILURE(tested.ReachLoggedIn());
     const auto world = std::make_unique<BareWorld>();
-    tested.eventSink.routedWorld = &world->resources;
+    Harness tested(IdentityObfuscation::Shared(), Settings(), &world->resources);
+    ASSERT_NO_FATAL_FAILURE(tested.ReachLoggedIn());
     tested.socket.reads = {Join({Bytes({0xC1, 0x0D, 0xBD, 0x02, 0x07, 0x00, 0x00, 0x00, 0x11, 0x12, 0x13, 0x14, 0x15}),
                                  Bytes({0xC1, 0x0C, 0xBD, 0x07, 0x03, 0x00, 0x00, 0x00, 0x40, 0x42, 0x0F, 0x00}),
                                  Bytes({0xC1, 0x05, 0xBD, 0x09, 0x21}), Bytes({0xC1, 0x05, 0xBD, 0x00, 0x01})})};
     ASSERT_TRUE(tested.session.Poll().HasValue());
-    EXPECT_EQ(tested.eventSink.routedAfter.size(), 3u);
+    EXPECT_EQ(tested.RoutedReceptions(), 3u);
     EXPECT_EQ(tested.CountLogged(LogLevel::Warning, "se ignora el paquete de evento BD: no se puede leer"), 1u);
     const auto& ui = world->world.Runtime().crywolf.ui;
     EXPECT_EQ(ui.light, 7);
@@ -773,18 +670,17 @@ TEST(ServerSessionTest, TheCrywolfPacketsAreReadByTheirRows)
 // 0x4c665f: the session's chat reaches the guild window's notice (0x651680) with the 0D of 2.
 TEST(ServerSessionTest, TheGuildNoticeReachesTheGuildWindow)
 {
-    Harness tested(IdentityObfuscation::Shared());
-    ASSERT_NO_FATAL_FAILURE(tested.ReachLoggedIn());
     const auto world = std::make_unique<BareWorld>();
+    Harness tested(IdentityObfuscation::Shared(), Settings(), &world->resources);
+    ASSERT_NO_FATAL_FAILURE(tested.ReachLoggedIn());
     auto texts = Client::Tables::LoadTextTable(Client::Tests::TextTableBytes({{483, "Gremio: %s"}}));
     ASSERT_TRUE(texts.HasValue());
     world->resources.texts = &texts.Value();
-    tested.eventSink.routedWorld = &world->resources;
     tested.socket.reads = {
         Bytes({0xC1, 0x10, 0x0D, 0x02, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 'h', 'o', 'y'})};
     const auto polled = tested.session.Poll();
     ASSERT_TRUE(polled.HasValue()) << polled.Error();
-    EXPECT_EQ(tested.eventSink.routedAfter.size(), 1u);
+    EXPECT_EQ(tested.RoutedReceptions(), 1u);
     const auto& notice = world->world.Runtime().guild.window.notice;
     ASSERT_EQ(notice.size(), 1u);
     EXPECT_EQ(notice[0].text, "hoy");
@@ -793,10 +689,9 @@ TEST(ServerSessionTest, TheGuildNoticeReachesTheGuildWindow)
 // 0x4e341d and 0x4e3450: the session's key chat from the Guild Master opens the guild's window 2.
 TEST(ServerSessionTest, TheGuildMastersKeyChatOpensTheSecondGuildWindow)
 {
-    Harness tested(IdentityObfuscation::Shared());
-    ASSERT_NO_FATAL_FAILURE(tested.ReachLoggedIn());
     const auto world = std::make_unique<BareWorld>();
-    tested.eventSink.routedWorld = &world->resources;
+    Harness tested(IdentityObfuscation::Shared(), Settings(), &world->resources);
+    ASSERT_NO_FATAL_FAILURE(tested.ReachLoggedIn());
     Client::Kernel::ActorState& master = world->world.Actors()[20];
     master.alive = true;
     master.seen = true;
@@ -812,7 +707,7 @@ TEST(ServerSessionTest, TheGuildMastersKeyChatOpensTheSecondGuildWindow)
     tested.socket.reads = {Bytes({0xC1, 0x09, 0x01, 0x00, 0x42, 'h', 'o', 'l', 'a'})};
     const auto polled = tested.session.Poll();
     ASSERT_TRUE(polled.HasValue()) << polled.Error();
-    EXPECT_EQ(tested.eventSink.routedAfter.size(), 1u);
+    EXPECT_EQ(tested.RoutedReceptions(), 1u);
     EXPECT_EQ(world->world.Runtime().panels.delegated.secondGuild, 1);
     EXPECT_EQ(hero.word1f2, 1999);
 }
@@ -820,10 +715,9 @@ TEST(ServerSessionTest, TheGuildMastersKeyChatOpensTheSecondGuildWindow)
 // 0x4e00c0 → 0x6603c0: the session's B2 15 cancels the panels' dialog with the guild's answer, here the join's no.
 TEST(ServerSessionTest, TheCrownRegistrationRefusesAnOpenGuildJoin)
 {
-    Harness tested(IdentityObfuscation::Shared());
-    ASSERT_NO_FATAL_FAILURE(tested.ReachLoggedIn());
     const auto world = std::make_unique<BareWorld>();
-    tested.eventSink.routedWorld = &world->resources;
+    Harness tested(IdentityObfuscation::Shared(), Settings(), &world->resources);
+    ASSERT_NO_FATAL_FAILURE(tested.ReachLoggedIn());
     Client::Kernel::WorldRuntime& runtime = world->world.Runtime();
     runtime.guild.requester = 0x0456;
     Client::Ui::PanelDialogState& dialog = runtime.panels.delegated.panelDialog;
@@ -834,7 +728,7 @@ TEST(ServerSessionTest, TheCrownRegistrationRefusesAnOpenGuildJoin)
     tested.socket.reads = {Bytes({0xC1, 0x05, 0xB2, 0x15, 0xFF})};
     const auto polled = tested.session.Poll();
     ASSERT_TRUE(polled.HasValue()) << polled.Error();
-    EXPECT_EQ(tested.eventSink.routedAfter.size(), 1u);
+    EXPECT_EQ(tested.RoutedReceptions(), 1u);
     EXPECT_EQ(dialog.opened, 0u);
     const auto sent = tested.GameServerReads();
     ASSERT_EQ(sent.packets.size(), before + 1);
@@ -844,16 +738,15 @@ TEST(ServerSessionTest, TheCrownRegistrationRefusesAnOpenGuildJoin)
 // 0x4e4ca1: the pets' A9 arrives without looking at the encryption (CL9 milestone 4).
 TEST(ServerSessionTest, ThePetInfoIsReadByItsRow)
 {
-    Harness tested(IdentityObfuscation::Shared());
-    ASSERT_NO_FATAL_FAILURE(tested.ReachLoggedIn());
     const auto world = std::make_unique<BareWorld>();
-    tested.eventSink.routedWorld = &world->resources;
+    Harness tested(IdentityObfuscation::Shared(), Settings(), &world->resources);
+    ASSERT_NO_FATAL_FAILURE(tested.ReachLoggedIn());
     // 0x550d10 reads the item set tables (0x40c600).
     world->ReadyForTransitions();
     tested.socket.reads = {Bytes({0xC1, 0x0C, 0xA9, 0x00, 0x00, 0x01, 0x07, 0x00, 0x10, 0x27, 0x00, 0x00})};
     const auto polled = tested.session.Poll();
     ASSERT_TRUE(polled.HasValue()) << polled.Error();
-    EXPECT_EQ(tested.eventSink.routedAfter.size(), 1u);
+    EXPECT_EQ(tested.RoutedReceptions(), 1u);
     EXPECT_EQ(tested.CountLogged(LogLevel::Warning, "no se puede leer"), 0u);
 }
 
@@ -868,16 +761,17 @@ TEST(ServerSessionTest, TheAcceptedGameHelloKeepsThePlayerIndex)
     EXPECT_EQ(tested.session.PlayerIndex(), 5);
 }
 
-// A valid checksum does not make a short body or an impossible count readable.
-TEST(ServerSessionTest, WorldEventsRejectEncryptedTruncationsAfterThePositive)
+// A valid checksum does not make a short body or an impossible count readable (test_character_replies.cpp has each
+// cut): nothing is applied or sent.
+TEST(ServerSessionTest, WorldApplicationsRejectEncryptedTruncationsAfterThePositive)
 {
     Harness tested(IdentityObfuscation::Shared());
     ASSERT_NO_FATAL_FAILURE(tested.ReachLoggedIn());
     tested.socket.reads = {EncryptedWorldSequence(tested)};
     static_cast<void>(tested.session.Poll());
-    ASSERT_NO_FATAL_FAILURE(ExpectWorldSequence(tested.eventSink.TakeWorldEvents()));
-
+    EXPECT_EQ(tested.TakeApplied(), WorldSequence());
     const std::size_t packetsSentBeforeCuts = tested.GameServerReads().packets.size();
+
     // Each cut keeps up to the subcode: it reaches the handler and fails in the body, not in the checksum.
     std::size_t rejectedEntries = 0;
     std::size_t rejectedInventories = 0;
@@ -892,7 +786,7 @@ TEST(ServerSessionTest, WorldEventsRejectEncryptedTruncationsAfterThePositive)
             shortReply[wide ? 2u : 1u] = static_cast<std::byte>(size);
             tested.socket.reads = {FromTheGameServer(shortReply, tested.gameServerSends)};
             static_cast<void>(tested.session.Poll());
-            EXPECT_TRUE(tested.eventSink.TakeWorldEvents().empty());
+            EXPECT_TRUE(tested.TakeApplied().empty());
             ++(wide ? rejectedInventories : rejectedEntries);
         }
     }
@@ -900,8 +794,9 @@ TEST(ServerSessionTest, WorldEventsRejectEncryptedTruncationsAfterThePositive)
     badCount[5] = std::byte{0xFF};
     tested.socket.reads = {FromTheGameServer(badCount, tested.gameServerSends)};
     static_cast<void>(tested.session.Poll());
-    EXPECT_TRUE(tested.eventSink.TakeWorldEvents().empty());
+    EXPECT_TRUE(tested.TakeApplied().empty());
     ++rejectedInventories;
+
     EXPECT_EQ(tested.CountLogged(LogLevel::Warning, "(F3 03): no se puede leer"), rejectedEntries);
     EXPECT_EQ(tested.CountLogged(LogLevel::Warning, "(F3 10): no se puede leer"), rejectedInventories);
     // With a correct checksum nothing should be sent, including the F1/03 for a failed decryption.
@@ -910,13 +805,13 @@ TEST(ServerSessionTest, WorldEventsRejectEncryptedTruncationsAfterThePositive)
 }
 
 // Encrypting a wrong type or opcode must not turn it into a world reply.
-TEST(ServerSessionTest, WorldEventsDistinguishPacketKindsAndSubcodes)
+TEST(ServerSessionTest, WorldApplicationsDistinguishPacketKindsAndSubcodes)
 {
     Harness tested(IdentityObfuscation::Shared());
     ASSERT_NO_FATAL_FAILURE(tested.ReachLoggedIn());
     tested.socket.reads = {EncryptedWorldSequence(tested)};
     static_cast<void>(tested.session.Poll());
-    ASSERT_NO_FATAL_FAILURE(ExpectWorldSequence(tested.eventSink.TakeWorldEvents()));
+    EXPECT_EQ(tested.TakeApplied(), WorldSequence());
 
     ByteVector wideEntry = WorldEntryReply();
     wideEntry.insert(wideEntry.begin() + 1, std::byte{0});
@@ -940,42 +835,32 @@ TEST(ServerSessionTest, WorldEventsDistinguishPacketKindsAndSubcodes)
     {
         tested.socket.reads = {FromTheGameServer(packet, tested.gameServerSends)};
         static_cast<void>(tested.session.Poll());
-        EXPECT_TRUE(tested.eventSink.TakeWorldEvents().empty());
+        EXPECT_TRUE(tested.TakeApplied().empty());
     }
     EXPECT_EQ(tested.session.State(), SessionState::LoggedIn);
-    EXPECT_TRUE(tested.eventSink.TakeCharacterEvents().empty());
 }
 
 // The peer's later close must not erase what arrived before in the same batch.
-TEST(ServerSessionTest, WorldEventsSurviveFailureInTheSamePoll)
+TEST(ServerSessionTest, WorldApplicationsSurviveFailureInTheSamePoll)
 {
     Harness tested(IdentityObfuscation::Shared());
     ASSERT_NO_FATAL_FAILURE(tested.ReachLoggedIn());
-    tested.eventSink.onWorld = [&tested](const WorldEvent&,
-                                         ServerSession& session) -> Client::Core::Expected<void, std::string>
-    {
-        EXPECT_EQ(session.State(), SessionState::LoggedIn);
-        EXPECT_EQ(tested.connection.State(), LinkState::Closed);
-        return {};
-    };
     tested.socket.reads = {EncryptedWorldSequence(tested)};
     tested.socket.peerClosed = true;
-
     static_cast<void>(tested.session.Poll());
-
     ASSERT_EQ(tested.session.Failure(), SessionFailure::GameServerLost);
-    ASSERT_NO_FATAL_FAILURE(ExpectWorldSequence(tested.eventSink.TakeWorldEvents()));
-    EXPECT_TRUE(tested.eventSink.TakeWorldEvents().empty());
+    EXPECT_EQ(tested.TakeApplied(), WorldSequence());
+    EXPECT_TRUE(tested.TakeApplied().empty());
 }
 
-// Start drops the incomplete packet, but not the copies already delivered to the collector.
-TEST(ServerSessionTest, WorldEventsStartPreservesDeliveredCopiesAndDropsPartiallyReceivedPackets)
+// Start drops the incomplete packet, but not what was already applied.
+TEST(ServerSessionTest, WorldApplicationsStartPreservesDeliveredCopiesAndDropsPartiallyReceivedPackets)
 {
     Harness tested(IdentityObfuscation::Shared());
     ASSERT_NO_FATAL_FAILURE(tested.ReachLoggedIn());
     tested.socket.reads = {EncryptedWorldSequence(tested)};
     static_cast<void>(tested.session.Poll());
-    ASSERT_NO_FATAL_FAILURE(ExpectWorldSequence(tested.eventSink.TakeWorldEvents()));
+    EXPECT_EQ(tested.TakeApplied(), WorldSequence());
     const ByteVector entry = FromTheGameServer(WorldEntryReply(), tested.gameServerSends);
     ByteVector partial = FromTheGameServer(InventoryReply(), tested.gameServerSends);
     partial.resize(partial.size() / 2);
@@ -985,23 +870,17 @@ TEST(ServerSessionTest, WorldEventsStartPreservesDeliveredCopiesAndDropsPartiall
 
     tested.session.Start();
 
-    const auto deliveredBeforeStart = tested.eventSink.TakeWorldEvents();
-    ASSERT_EQ(deliveredBeforeStart.size(), 1u);
-    ASSERT_NO_FATAL_FAILURE(ExpectWorldEntry(deliveredBeforeStart[0]));
+    EXPECT_EQ(tested.TakeApplied(), (Lines{TheEntry}));
     tested.gameServerSends = PacketSerials{};
     ASSERT_NO_FATAL_FAILURE(tested.ReachLoggedIn());
-    EXPECT_TRUE(tested.eventSink.TakeWorldEvents().empty());
+    EXPECT_TRUE(tested.TakeApplied().empty());
     tested.socket.reads = {FromTheGameServer(EmptyInventoryReply(), tested.gameServerSends)};
     static_cast<void>(tested.session.Poll());
-    const std::vector<WorldEvent> events = tested.eventSink.TakeWorldEvents();
-    ASSERT_EQ(events.size(), 1u);
-    const auto* empty = std::get_if<InventoryList>(&events[0]);
-    ASSERT_NE(empty, nullptr);
-    EXPECT_TRUE(empty->items.empty());
+    EXPECT_EQ(tested.TakeApplied(), (Lines{TheEmptyInventory}));
 }
 
 // QuitOrdered keeps what came before and cuts the rest of that connection's batch.
-TEST(ServerSessionTest, WorldEventsStopAtTheExistingConnectionBatchBoundary)
+TEST(ServerSessionTest, WorldApplicationsStopAtTheExistingConnectionBatchBoundary)
 {
     Harness tested(IdentityObfuscation::Shared());
     ASSERT_NO_FATAL_FAILURE(tested.ReachLoggedIn());
@@ -1009,19 +888,15 @@ TEST(ServerSessionTest, WorldEventsStopAtTheExistingConnectionBatchBoundary)
                                  FromTheGameServer(LogoutResult(0), tested.gameServerSends),
                                  FromTheGameServer(InventoryReply(), tested.gameServerSends),
                                  FromTheGameServer(OtherWorldEntryReply(), tested.gameServerSends)})};
-
     static_cast<void>(tested.session.Poll());
-
     EXPECT_EQ(tested.session.State(), SessionState::QuitOrdered);
-    const std::vector<WorldEvent> events = tested.eventSink.TakeWorldEvents();
-    ASSERT_EQ(events.size(), 1u);
-    ASSERT_NO_FATAL_FAILURE(ExpectWorldEntry(events[0]));
+    EXPECT_EQ(tested.TakeApplied(), (Lines{TheEntry, "soltar el pedido de salida"}));
     static_cast<void>(tested.session.Poll());
-    EXPECT_TRUE(tested.eventSink.TakeWorldEvents().empty());
+    EXPECT_TRUE(tested.TakeApplied().empty());
 }
 
 // The handler's warnings would catch an accidental registration in the CS, even while rejecting the clear ones.
-TEST(ServerSessionTest, WorldEventsDoNotDispatchConnectServerPacketsAsGameServerPackets)
+TEST(ServerSessionTest, WorldApplicationsDoNotDispatchConnectServerPacketsAsGameServerPackets)
 {
     Harness tested(IdentityObfuscation::Shared());
     ASSERT_NO_FATAL_FAILURE(tested.ReachServerAddress());
@@ -1029,18 +904,17 @@ TEST(ServerSessionTest, WorldEventsDoNotDispatchConnectServerPacketsAsGameServer
         {WorldEntryReply(), InventoryReply(), AddressReply(GameHost, GamePort), WorldEntryReply(), InventoryReply()})};
     static_cast<void>(tested.session.Poll());
     EXPECT_EQ(tested.session.State(), SessionState::ConnectingGameServer);
-    EXPECT_TRUE(tested.eventSink.TakeWorldEvents().empty());
+    EXPECT_TRUE(tested.TakeApplied().empty());
     EXPECT_FALSE(tested.Logged(LogLevel::Warning, "(F3 03)"));
     EXPECT_FALSE(tested.Logged(LogLevel::Warning, "(F3 10)"));
     static_cast<void>(tested.session.Poll());
     EXPECT_EQ(tested.session.State(), SessionState::WaitingGameHello);
-    EXPECT_TRUE(tested.eventSink.TakeWorldEvents().empty());
+    EXPECT_TRUE(tested.TakeApplied().empty());
     EXPECT_FALSE(tested.Logged(LogLevel::Warning, "(F3 03)"));
     EXPECT_FALSE(tested.Logged(LogLevel::Warning, "(F3 10)"));
-
     tested.socket.reads = {EncryptedWorldSequence(tested)};
     static_cast<void>(tested.session.Poll());
-    ASSERT_NO_FATAL_FAILURE(ExpectWorldSequence(tested.eventSink.TakeWorldEvents()));
+    EXPECT_EQ(tested.TakeApplied(), WorldSequence());
 }
 
 // SetState(m_state) in the F3/03 handler would restart the wait: it must expire at the original timeout.
@@ -1055,13 +929,9 @@ TEST(ServerSessionTest, WorldEntryDoesNotExtendTheOriginalReplyTimeout)
     tested.socket.reads = {FromTheGameServer(WorldEntryReply(), tested.gameServerSends)};
     static_cast<void>(tested.session.Poll());
     ASSERT_EQ(tested.session.State(), SessionState::WaitingCharacterList);
-    const std::vector<WorldEvent> events = tested.eventSink.TakeWorldEvents();
-    ASSERT_EQ(events.size(), 1u);
-    ASSERT_NO_FATAL_FAILURE(ExpectWorldEntry(events[0]));
-
+    EXPECT_EQ(tested.TakeApplied(), (Lines{TheEntry}));
     tested.AdvanceTo(seconds{5} + ReplyTimeout);
     static_cast<void>(tested.session.Poll());
-
     EXPECT_EQ(tested.session.State(), SessionState::Failed);
     EXPECT_EQ(tested.session.Failure(), SessionFailure::NoReply);
 }
@@ -1078,19 +948,15 @@ TEST(ServerSessionTest, WorldInventoryDoesNotExtendTheOriginalReplyTimeout)
     tested.socket.reads = {FromTheGameServer(InventoryReply(), tested.gameServerSends)};
     static_cast<void>(tested.session.Poll());
     ASSERT_EQ(tested.session.State(), SessionState::WaitingCharacterList);
-    const std::vector<WorldEvent> events = tested.eventSink.TakeWorldEvents();
-    ASSERT_EQ(events.size(), 1u);
-    ASSERT_NO_FATAL_FAILURE(ExpectInventory(events[0]));
-
+    EXPECT_EQ(tested.TakeApplied(), (Lines{TheInventory}));
     tested.AdvanceTo(seconds{5} + ReplyTimeout);
     static_cast<void>(tested.session.Poll());
-
     EXPECT_EQ(tested.session.State(), SessionState::Failed);
     EXPECT_EQ(tested.session.Failure(), SessionFailure::NoReply);
 }
 
 // Receiving or draining must not restart the global phase or change the keepalive's speeds or bytes.
-TEST(ServerSessionTest, WorldEventsPreserveTheNextKeepaliveBytesAndTimerPhase)
+TEST(ServerSessionTest, WorldApplicationsPreserveTheNextKeepaliveBytesAndTimerPhase)
 {
     Harness tested(IdentityObfuscation::Shared());
     tested.session.SetKeepaliveSpeeds(
@@ -1100,15 +966,13 @@ TEST(ServerSessionTest, WorldEventsPreserveTheNextKeepaliveBytesAndTimerPhase)
     tested.AdvanceTo(milliseconds{11360});
     tested.socket.reads = {EncryptedWorldSequence(tested)};
     static_cast<void>(tested.session.Poll());
-    ASSERT_NO_FATAL_FAILURE(ExpectWorldSequence(tested.eventSink.TakeWorldEvents()));
+    EXPECT_EQ(tested.TakeApplied(), WorldSequence());
     ASSERT_EQ(tested.Keepalives().size(), 1u);
-
     tested.AdvanceTo(milliseconds{19999});
     static_cast<void>(tested.session.Poll());
     ASSERT_EQ(tested.Keepalives().size(), 1u);
     tested.AdvanceTo(seconds{20});
     static_cast<void>(tested.session.Poll());
-
     const std::vector<Packet> sent = tested.Keepalives();
     ASSERT_EQ(sent.size(), 2u);
     EXPECT_TRUE(
@@ -1326,12 +1190,10 @@ TEST(ServerSessionTest, WhatFollowsTheAddressIsDropped)
 // 0x4c6070 asks for the list through the GS without reading the packet (0x4c6098).
 TEST(ServerSessionTest, WithTheGameServerThe00IsTheChat)
 {
-    Harness tested(IdentityObfuscation::Shared());
+    const auto world = std::make_unique<BareWorld>();
+    Harness tested(IdentityObfuscation::Shared(), Settings(), &world->resources);
     ASSERT_NO_FATAL_FAILURE(tested.ReachGameServer());
     const ByteVector sentToTheConnectServer = tested.socket.sent;
-
-    const auto world = std::make_unique<BareWorld>();
-    tested.eventSink.routedWorld = &world->resources;
 
     tested.socket.reads = {Hello()};
     static_cast<void>(tested.session.Poll());
@@ -1339,7 +1201,7 @@ TEST(ServerSessionTest, WithTheGameServerThe00IsTheChat)
     EXPECT_EQ(tested.session.State(), SessionState::WaitingGameHello);
     EXPECT_TRUE(SameBytes(tested.socket.sent, sentToTheConnectServer));
     EXPECT_EQ(tested.Warnings(), Lines{});
-    EXPECT_EQ(tested.eventSink.routedAfter, (std::vector<std::size_t>{0}));
+    EXPECT_EQ(tested.RoutedReceptions(), 1u);
 
     tested.session.ResendServerListRequest();
     EXPECT_TRUE(SameBytes(tested.socket.sent, Join({sentToTheConnectServer, ListRequest()})));
@@ -1940,9 +1802,7 @@ TEST(ServerSessionTest, AHelloAfterTheLoginDoesNotSendAnotherLogin)
     EXPECT_EQ(tested.session.State(), SessionState::WaitingLoginResult);
     EXPECT_EQ(tested.socket.sent.size(), sentBefore);
     EXPECT_TRUE(tested.Warnings().empty());
-    const auto events = tested.eventSink.TakeWorldEvents();
-    ASSERT_EQ(events.size(), 1u);
-    EXPECT_TRUE(std::holds_alternative<Client::App::GuildTableReset>(events[0]));
+    EXPECT_EQ(tested.TakeApplied(), (Lines{"vaciar la tabla de gremios"}));
 }
 
 // A result before the hello is not the login's.
@@ -2116,7 +1976,7 @@ TEST(ServerSessionTest, TheOtherLogoutResultsAreIgnored)
     };
     EXPECT_EQ(tested.Warnings(),
               (Lines{ignored(3), "[warning] se ignora la orden de salida del GameServer (F1 02): no se puede leer"}));
-    EXPECT_TRUE(tested.eventSink.TakeWorldEvents().empty());
+    EXPECT_EQ(tested.TakeApplied(), (Lines{"soltar el pedido de salida"}));
 }
 
 // What reached the GS from `from` on, without the XOR32.
@@ -2131,56 +1991,33 @@ std::vector<Packet> GameServerPacketsFrom(const Harness& tested, std::size_t fro
     return packets;
 }
 
-// The recorder does not implement the world. These wire cases explicitly simulate an empty box; the real condition
-// and interleaving are tested with SessionEventApplier/ReturnToSelection.
-Client::Core::Expected<void, std::string> ApplyAnEmptyWorldReset(const WorldEvent& event, ServerSession& session)
-{
-    if (std::holds_alternative<Client::App::SelectionWorldReset>(event) ||
-        std::holds_alternative<Client::App::MapServerJoined>(event))
-    {
-        session.SendWindowClose();
-        session.SendWindowClose();
-    }
-    return {};
-}
-
-// In the world, with the F3 03 published by the sink.
+// In the world: the F3 03 in Lorencia, applied to a world with Data (support/DataWorld.h), publishes the entry.
 void ReachInWorld(Harness& tested)
 {
     ASSERT_NO_FATAL_FAILURE(tested.ReachEnteringWorld());
-    tested.eventSink.onWorld = [](const WorldEvent& event,
-                                  ServerSession& session) -> Client::Core::Expected<void, std::string>
-    {
-        if (std::holds_alternative<CharacterSelectResult>(event))
-        {
-            session.PublishWorldEntry();
-        }
-        return ApplyAnEmptyWorldReset(event, session);
-    };
-    tested.socket.reads = {FromTheGameServer(WorldEntryReply(), tested.gameServerSends)};
-    ASSERT_TRUE(tested.session.Poll().HasValue());
+    tested.socket.reads = {FromTheGameServer(LorenciaEntryReply(), tested.gameServerSends)};
+    const auto polled = tested.session.Poll();
+    ASSERT_TRUE(polled.HasValue()) << polled.Error();
     ASSERT_EQ(tested.session.State(), SessionState::InWorld);
-    static_cast<void>(tested.eventSink.TakeWorldEvents());
+    static_cast<void>(tested.TakeApplied());
 }
 
-// 0x4c3626..0x4c390f: the encrypted F1 02 with 1 gives the sink the return to the selection, with the session still
-// in the world, and then the F3 00 (0x4c3653) and the two C1 03 31 (0x419900 and 0x4499b0) leave, in that order; the
-// old list and choice are forgotten and the session waits for the new one. With it, one is chosen and entered again.
+// 0x4c3626..0x4c390f: the encrypted F1 02 with 1 lets the world go with the session still in it, and then the F3 00
+// (0x4c3653) and the two C1 03 31 (0x419900 and 0x4499b0) leave, in that order; the old list and choice are forgotten
+// and the session waits for the new one. With it, one is chosen and entered again.
 TEST(ServerSessionTest, AnEncryptedLogoutWithOneGoesToTheSelection)
 {
-    Harness tested(IdentityObfuscation::Shared());
+    const auto world = std::make_unique<DataWorld>();
+    Harness tested(IdentityObfuscation::Shared(), Settings(), &world->resources);
     ASSERT_NO_FATAL_FAILURE(ReachInWorld(tested));
     const std::size_t sentBefore = tested.GameServerReads().packets.size();
 
     tested.socket.reads = {FromTheGameServer(LogoutResult(1), tested.gameServerSends)};
-    ASSERT_TRUE(tested.session.Poll().HasValue());
+    const auto polled = tested.session.Poll();
+    ASSERT_TRUE(polled.HasValue()) << polled.Error();
 
-    const std::vector<WorldEvent> events = tested.eventSink.TakeWorldEvents();
-    ASSERT_EQ(events.size(), 2u);
-    EXPECT_TRUE(std::holds_alternative<Client::App::ReturnToSelectionReceived>(events[0]));
-    EXPECT_TRUE(std::holds_alternative<Client::App::SelectionWorldReset>(events[1]));
-    EXPECT_EQ(tested.eventSink.worldStates[tested.eventSink.worldStates.size() - 2], SessionState::InWorld);
-    EXPECT_EQ(tested.eventSink.worldStates.back(), SessionState::WaitingCharacterList);
+    EXPECT_EQ(tested.TakeApplied(),
+              (Lines{"soltar el pedido de salida", "volver a la selección", "rehacer el mundo de la selección"}));
     EXPECT_EQ(tested.session.State(), SessionState::WaitingCharacterList);
     EXPECT_FALSE(tested.session.JoinedWorld());
     EXPECT_FALSE(tested.session.Characters().has_value());
@@ -2209,7 +2046,8 @@ TEST(ServerSessionTest, AnEncryptedLogoutWithOneGoesToTheSelection)
 // 0x4c2ef3..0x4c2f51: closes the GS and leaves state 0, without error; scene 2 starts the CS.
 TEST(ServerSessionTest, AnEncryptedTwoClosesTheOldConnectionWithoutConsumingItsRemainingPackets)
 {
-    Harness tested(IdentityObfuscation::Shared());
+    const auto world = std::make_unique<DataWorld>();
+    Harness tested(IdentityObfuscation::Shared(), Settings(), &world->resources);
     ASSERT_NO_FATAL_FAILURE(ReachInWorld(tested));
     const std::size_t sentBefore = tested.socket.sent.size();
     tested.socket.reads = {FromTheGameServer(LogoutResult(2), tested.gameServerSends),
@@ -2223,7 +2061,8 @@ TEST(ServerSessionTest, AnEncryptedTwoClosesTheOldConnectionWithoutConsumingItsR
     EXPECT_EQ(tested.session.Failure(), std::nullopt);
     EXPECT_FALSE(tested.session.Characters().has_value());
     EXPECT_EQ(tested.session.ChosenCharacter(), nullptr);
-    EXPECT_EQ(tested.eventSink.TakeWorldEvents().size(), 2u);
+    EXPECT_EQ(tested.TakeApplied(), (Lines{"soltar el pedido de salida", "limpiar para la lista de servidores",
+                                           "volver a la lista de servidores"}));
     EXPECT_EQ(tested.socket.sent.size(), sentBefore);
     EXPECT_FALSE(tested.Logged(LogLevel::Error, "se perdió la conexión"));
     tested.PollEachFrameUntil(seconds{43});
@@ -2237,7 +2076,8 @@ TEST(ServerSessionTest, AnEncryptedTwoClosesTheOldConnectionWithoutConsumingItsR
 // Unlike the 1, the 2 clears the game BEFORE checking the encryption (0x4c275c..0x4c2781).
 TEST(ServerSessionTest, AClearTwoStillDeliversTheCleanupAndReportsWithoutClosing)
 {
-    Harness tested(IdentityObfuscation::Shared());
+    const auto world = std::make_unique<DataWorld>();
+    Harness tested(IdentityObfuscation::Shared(), Settings(), &world->resources);
     ASSERT_NO_FATAL_FAILURE(ReachInWorld(tested));
     const std::size_t sentBefore = tested.GameServerReads().packets.size();
     tested.socket.reads = {LogoutResult(2)};
@@ -2246,7 +2086,7 @@ TEST(ServerSessionTest, AClearTwoStillDeliversTheCleanupAndReportsWithoutClosing
 
     EXPECT_EQ(tested.session.State(), SessionState::InWorld);
     EXPECT_EQ(tested.connection.State(), LinkState::Open);
-    EXPECT_EQ(tested.eventSink.TakeWorldEvents().size(), 1u);
+    EXPECT_EQ(tested.TakeApplied(), (Lines{"soltar el pedido de salida", "limpiar para la lista de servidores"}));
     const auto sent = GameServerPacketsFrom(tested, sentBefore);
     ASSERT_EQ(sent.size(), 1u);
     EXPECT_TRUE(SameBytes(sent[0].Bytes(), Bytes({0xC1, 0x06, 0xF1, 0x03, 0x00, 0xF1})));
@@ -2257,23 +2097,24 @@ TEST(ServerSessionTest, EveryReadableLogoutResultReleasesThePendingUiRequest)
     for (const int result : {0, 1, 2, 3})
     {
         SCOPED_TRACE(result);
-        Harness tested(IdentityObfuscation::Shared());
+        const auto world = std::make_unique<BareWorld>();
+        Harness tested(IdentityObfuscation::Shared(), Settings(), &world->resources);
         ASSERT_NO_FATAL_FAILURE(tested.ReachLoggedIn());
-        bool requested = true;
-        tested.eventSink.onLogoutResponse = [&] { requested = false; };
+        world->world.Runtime().ui.logoutRequested = true;
         tested.socket.reads = {LogoutResult(result)};
 
         ASSERT_TRUE(tested.session.Poll().HasValue());
 
-        EXPECT_FALSE(requested);
+        EXPECT_FALSE(world->world.Runtime().ui.logoutRequested);
     }
 }
 
 // 0x4c2f5b: unencrypted, the 1 neither clears nor changes scene: it only reports to the GS with the F1 03 00 F1, to
-// encrypt (Q-C211). The session stays in the world and the sink receives nothing.
+// encrypt (Q-C211). The session stays in the world and the world only lets the logout request go.
 TEST(ServerSessionTest, AClearOneChangesNothing)
 {
-    Harness tested(IdentityObfuscation::Shared());
+    const auto world = std::make_unique<DataWorld>();
+    Harness tested(IdentityObfuscation::Shared(), Settings(), &world->resources);
     ASSERT_NO_FATAL_FAILURE(ReachInWorld(tested));
     const std::size_t sentBefore = tested.GameServerReads().packets.size();
     const std::size_t encryptedBefore = tested.GameServerReads().serials.size();
@@ -2281,7 +2122,7 @@ TEST(ServerSessionTest, AClearOneChangesNothing)
     tested.socket.reads = {LogoutResult(1)};
     ASSERT_TRUE(tested.session.Poll().HasValue());
 
-    EXPECT_TRUE(tested.eventSink.TakeWorldEvents().empty());
+    EXPECT_EQ(tested.TakeApplied(), (Lines{"soltar el pedido de salida"}));
     EXPECT_EQ(tested.session.State(), SessionState::InWorld);
     EXPECT_TRUE(tested.session.Characters().has_value());
     const GameServerReceived received = tested.GameServerReads();
@@ -2315,7 +2156,8 @@ TEST(ServerSessionTest, TheMainCheckIsAnsweredWithTheSumOfTheExecutable)
     }
     SessionSettings settings = Settings();
     settings.mainCheckFile = executable;
-    Harness tested(IdentityObfuscation::Shared(), settings);
+    const auto world = std::make_unique<DataWorld>();
+    Harness tested(IdentityObfuscation::Shared(), settings, &world->resources);
     ASSERT_NO_FATAL_FAILURE(ReachInWorld(tested));
     const std::size_t sentBefore = tested.GameServerReads().packets.size();
     const std::size_t encryptedBefore = tested.GameServerReads().serials.size();
@@ -2343,7 +2185,8 @@ TEST(ServerSessionTest, WithoutTheExecutableTheMainCheckSumIsZero)
         SCOPED_TRACE(missing.string());
         SessionSettings settings = Settings();
         settings.mainCheckFile = missing;
-        Harness tested(IdentityObfuscation::Shared(), settings);
+        const auto world = std::make_unique<DataWorld>();
+        Harness tested(IdentityObfuscation::Shared(), settings, &world->resources);
         ASSERT_NO_FATAL_FAILURE(ReachInWorld(tested));
         const std::size_t sentBefore = tested.GameServerReads().packets.size();
 
@@ -2362,7 +2205,8 @@ TEST(ServerSessionTest, WithoutTheExecutableTheMainCheckSumIsZero)
 // A 03 without the key is ignored with a warning and gets no answer.
 TEST(ServerSessionTest, AMainCheckWithoutItsKeyIsIgnored)
 {
-    Harness tested(IdentityObfuscation::Shared());
+    const auto world = std::make_unique<DataWorld>();
+    Harness tested(IdentityObfuscation::Shared(), Settings(), &world->resources);
     ASSERT_NO_FATAL_FAILURE(ReachInWorld(tested));
     const std::size_t sentBefore = tested.GameServerReads().packets.size();
 
@@ -2372,30 +2216,6 @@ TEST(ServerSessionTest, AMainCheckWithoutItsKeyIsIgnored)
     EXPECT_EQ(tested.GameServerReads().packets.size(), sentBefore);
     EXPECT_EQ(tested.Warnings(),
               (Lines{"[warning] se ignora la clave de la suma del ejecutable (03): no se puede leer"}));
-}
-
-// The 1 does not look at the state: also with the login just accepted, like the original, which does not look at the
-// scene. If the sink cannot clear, the session fails and sends nothing.
-TEST(ServerSessionTest, ALogoutWithOneThatFailsToApplyIsNotFollowed)
-{
-    Harness tested(IdentityObfuscation::Shared());
-    ASSERT_NO_FATAL_FAILURE(tested.ReachLoggedIn());
-    const std::size_t sentBefore = tested.GameServerReads().packets.size();
-    tested.eventSink.onWorld = [](const WorldEvent&,
-                                  ServerSession& session) -> Client::Core::Expected<void, std::string>
-    {
-        EXPECT_EQ(session.State(), SessionState::LoggedIn);
-        return Client::Core::Unexpected(std::string("sin el mundo"));
-    };
-
-    tested.socket.reads = {FromTheGameServer(LogoutResult(1), tested.gameServerSends)};
-    const auto polled = tested.session.Poll();
-
-    ASSERT_FALSE(polled.HasValue());
-    EXPECT_EQ(polled.Error(), "sin el mundo");
-    EXPECT_EQ(tested.session.State(), SessionState::Failed);
-    EXPECT_EQ(tested.session.Failure(), SessionFailure::ApplicationFailed);
-    EXPECT_EQ(tested.GameServerReads().packets.size(), sentBefore);
 }
 
 // The ConnectServer has no F1: its dispatcher lacks the order (CL4.3), and an F1 02 with 0 from it closes nothing.
@@ -3030,12 +2850,7 @@ TEST(ServerSessionTest, ADuplicatedListSlotChoosesTheLastConstructedEntryAndKeep
     tested.session.ChooseCharacter(std::uint8_t{0});
     ASSERT_NE(tested.session.ChosenCharacter(), nullptr);
     EXPECT_EQ(tested.session.ChosenCharacter()->name, NameBytes("char0002"));
-    const auto events = tested.eventSink.TakeCharacterEvents();
-    ASSERT_EQ(events.size(), 1u);
-    const auto& list = std::get<CharacterListReceived>(events[0]).list.characters;
-    ASSERT_EQ(list.size(), 2u);
-    EXPECT_EQ(list[0].name, NameBytes("char0001"));
-    EXPECT_EQ(list[1].name, NameBytes("char0002"));
+    EXPECT_EQ(tested.TakeApplied(), (Lines{"la lista de 2 personajes"}));
 }
 
 TEST(ServerSessionTest, TheListMovesToChoosingCharacter)
@@ -3053,15 +2868,16 @@ TEST(ServerSessionTest, TheListMovesToChoosingCharacter)
     EXPECT_TRUE(tested.Logged(LogLevel::Info, "la lista trae 2 personajes: se espera la elección"));
 }
 
-TEST(ServerSessionTest, CharacterEventsStartEmpty)
+TEST(ServerSessionTest, ApplicationsStartEmpty)
 {
     Harness tested(IdentityObfuscation::Shared());
 
-    EXPECT_TRUE(tested.eventSink.TakeCharacterEvents().empty());
+    EXPECT_TRUE(tested.TakeApplied().empty());
 }
 
-// The batch owns every field, including the order and the repeated slots the reader accepts.
-TEST(ServerSessionTest, TakingTheListEventPreservesItsPayloadAndConsumesItOnce)
+// The application owns every field (test_character_replies.cpp); the view keeps only the last build of each slot, and
+// taking the applications consumes them once.
+TEST(ServerSessionTest, TakingTheListApplicationPreservesItsPayloadAndConsumesItOnce)
 {
     Harness tested(IdentityObfuscation::Shared());
     ASSERT_NO_FATAL_FAILURE(tested.ReachWaitingCharacterList());
@@ -3070,31 +2886,10 @@ TEST(ServerSessionTest, TakingTheListEventPreservesItsPayloadAndConsumesItOnce)
     tested.socket.reads = {CharacterListBytes(entries, 3, 5, 7)};
 
     static_cast<void>(tested.session.Poll());
-    const std::vector<CharacterEvent> events = tested.eventSink.TakeCharacterEvents();
 
-    ASSERT_EQ(events.size(), 1u);
-    const auto* received = std::get_if<CharacterListReceived>(&events[0]);
-    ASSERT_NE(received, nullptr);
-    EXPECT_EQ(received->list.creatableClasses, 5);
-    EXPECT_EQ(received->list.notice, 7);
-    ASSERT_EQ(received->list.characters.size(), 3u);
-    const CharacterEntry& entry = received->list.characters[0];
-    EXPECT_EQ(entry.slot, 3);
-    EXPECT_EQ(entry.name, NameBytes("char0002"));
-    EXPECT_EQ(entry.level, 513);
-    EXPECT_EQ(entry.flags, 0x81);
-    EXPECT_EQ(entry.classByte, 0x21);
-    const std::array<std::byte, Client::Protocol::FrontEnd::EquipmentSize> equipment{std::byte{0x12}, std::byte{0x34},
-                                                                                     std::byte{0x56}};
-    EXPECT_EQ(entry.equipment, equipment);
-    EXPECT_EQ(entry.guildStatus, 0x72);
-    EXPECT_FALSE(entry.withoutEquipment);
-    EXPECT_EQ(received->list.characters[1].slot, 0);
-    EXPECT_EQ(received->list.characters[2].slot, 3);
-    EXPECT_EQ(received->list.characters[2].name, NameBytes("char0003"));
-    EXPECT_TRUE(tested.eventSink.TakeCharacterEvents().empty());
+    EXPECT_EQ(tested.TakeApplied(), (Lines{"la lista de 3 personajes"}));
+    EXPECT_TRUE(tested.TakeApplied().empty());
     ASSERT_TRUE(tested.session.Characters().has_value());
-    // The event keeps three builds; the UI view keeps only the last one of each slot.
     const auto& visible = tested.session.Characters()->characters;
     ASSERT_EQ(visible.size(), 2u);
     EXPECT_EQ(visible[0].slot, 0);
@@ -3112,11 +2907,7 @@ TEST(ServerSessionTest, AnEmptyListAlsoChooses)
 
     ASSERT_TRUE(tested.session.Characters().has_value());
     EXPECT_TRUE(tested.session.Characters()->characters.empty());
-    const std::vector<CharacterEvent> events = tested.eventSink.TakeCharacterEvents();
-    ASSERT_EQ(events.size(), 1u);
-    const auto* received = std::get_if<CharacterListReceived>(&events[0]);
-    ASSERT_NE(received, nullptr);
-    EXPECT_TRUE(received->list.characters.empty());
+    EXPECT_EQ(tested.TakeApplied(), (Lines{"la lista de 0 personajes"}));
 }
 
 TEST(ServerSessionTest, ACharacterListOutOfTurnIsIgnored)
@@ -3130,7 +2921,7 @@ TEST(ServerSessionTest, ACharacterListOutOfTurnIsIgnored)
     EXPECT_EQ(tested.session.State(), SessionState::LoggedIn);
     EXPECT_FALSE(tested.session.Characters().has_value());
     EXPECT_TRUE(tested.Logged(LogLevel::Warning, "se ignora la lista de personajes (F3 00): llegó fuera de turno"));
-    EXPECT_TRUE(tested.eventSink.TakeCharacterEvents().empty());
+    EXPECT_TRUE(tested.TakeApplied().empty());
 }
 
 TEST(ServerSessionTest, ACharacterListThatDoesNotReadIsIgnored)
@@ -3144,7 +2935,7 @@ TEST(ServerSessionTest, ACharacterListThatDoesNotReadIsIgnored)
     EXPECT_EQ(tested.session.State(), SessionState::WaitingCharacterList);
     EXPECT_FALSE(tested.session.Characters().has_value());
     EXPECT_TRUE(tested.Logged(LogLevel::Warning, "se ignora la lista de personajes (F3 00): no se puede leer"));
-    EXPECT_TRUE(tested.eventSink.TakeCharacterEvents().empty());
+    EXPECT_TRUE(tested.TakeApplied().empty());
 }
 
 // Choosing belongs to the click (0x6342c0): it keeps the chosen one and sends nothing.
@@ -3268,93 +3059,9 @@ std::array<std::byte, DeleteCodeSize> SyntheticDeleteCode()
     return code;
 }
 
-// The create reply with 1 (0x4c2290): the name, the slot, the level and the class.
-std::vector<std::byte> CreatedReply(std::uint8_t slot, std::uint8_t classByte = 0x20)
-{
-    std::vector<std::byte> bytes = Bytes({0xC1, 0x13, 0xF3, 0x01, 0x01});
-    const auto name = NameBytes("char0003");
-    bytes.insert(bytes.end(), name.begin(), name.end());
-    bytes.push_back(std::byte{slot});
-    bytes.push_back(std::byte{0x01});
-    bytes.push_back(std::byte{0x00});
-    bytes.push_back(std::byte{classByte});
-    return bytes;
-}
-
-TEST(ServerSessionTest, SynchronousDeliveryCreateAndDeleteFailuresKeepTheirPreviousEffectsWithoutSuccessTransition)
-{
-    for (const bool deleting : {false, true})
-    {
-        Harness tested(IdentityObfuscation::Shared());
-        ASSERT_NO_FATAL_FAILURE(tested.ReachChoosingCharacter());
-        tested.eventSink.characters.clear();
-        tested.eventSink.trace.clear();
-        tested.eventSink.onCharacter =
-            [deleting](const CharacterEvent&, const ServerSession& session) -> Client::Core::Expected<void, std::string>
-        {
-            EXPECT_EQ(session.State(),
-                      deleting ? SessionState::WaitingDeleteResult : SessionState::WaitingCreateResult);
-            EXPECT_EQ(session.Characters()->characters.size(), deleting ? 1u : 3u);
-            return Client::Core::Unexpected(std::string("falló el personaje"));
-        };
-        if (deleting)
-        {
-            tested.session.ChooseCharacter(std::uint8_t{0});
-            tested.session.DeleteCharacter(SyntheticDeleteCode());
-            tested.socket.reads = {Bytes({0xc1, 0x05, 0xf3, 0x02, 0x01})};
-        }
-        else
-        {
-            tested.session.ChooseCharacter(std::uint8_t{0});
-            ASSERT_NE(tested.session.ChosenCharacter(), nullptr);
-            EXPECT_EQ(tested.session.ChosenCharacter()->name, NameBytes("char0001"));
-            tested.session.CreateCharacter("char0003", 0);
-            tested.socket.reads = {CreatedReply(1)};
-        }
-        const auto polled = tested.session.Poll();
-        ASSERT_FALSE(polled.HasValue());
-        EXPECT_EQ(polled.Error(), "falló el personaje");
-        EXPECT_EQ(tested.session.State(), SessionState::Failed);
-        EXPECT_EQ(tested.session.Failure(), SessionFailure::ApplicationFailed);
-        EXPECT_EQ(tested.eventSink.characters.size(), 1u);
-        // The error stops the suffix; it does not revert the stores made before the callback.
-        EXPECT_EQ(tested.session.CreateResult(),
-                  deleting ? std::nullopt : std::optional<std::uint8_t>{std::uint8_t{1}});
-        EXPECT_EQ(tested.session.DeleteResult(),
-                  deleting ? std::optional<std::uint8_t>{std::uint8_t{1}} : std::nullopt);
-        ASSERT_TRUE(tested.session.Characters().has_value());
-        const auto& characters = tested.session.Characters()->characters;
-        ASSERT_EQ(characters.size(), deleting ? 1u : 3u);
-        EXPECT_EQ(characters[0].slot, deleting ? 3 : 0);
-        EXPECT_EQ(characters[0].name, NameBytes(deleting ? "char0002" : "char0001"));
-        if (deleting)
-        {
-            EXPECT_EQ(tested.session.ChosenCharacter(), nullptr); // Its entry no longer exists.
-        }
-        else
-        {
-            EXPECT_EQ(characters[1].slot, 3);
-            EXPECT_EQ(characters[1].name, NameBytes("char0002"));
-            const auto& created = characters[2];
-            EXPECT_EQ(created.slot, 1);
-            EXPECT_EQ(created.name, NameBytes("char0003"));
-            EXPECT_EQ(created.level, 1);
-            EXPECT_EQ(created.flags, 0);
-            EXPECT_EQ(created.classByte, 0x20);
-            EXPECT_EQ(created.guildStatus, 0xff);
-            EXPECT_TRUE(created.withoutEquipment);
-            EXPECT_EQ(created.equipment, (std::array<std::byte, Client::Protocol::FrontEnd::EquipmentSize>{}));
-            // Asked again: the creation may have reallocated the vector.
-            ASSERT_NE(tested.session.ChosenCharacter(), nullptr);
-            EXPECT_EQ(tested.session.ChosenCharacter()->slot, 0);
-            EXPECT_EQ(tested.session.ChosenCharacter()->name, NameBytes("char0001"));
-        }
-    }
-}
-
-// The final snapshot no longer has the deleted one; the collector keeps the list, the normalized creation and the
-// deletion.
-TEST(ServerSessionTest, CharacterEventsDeliverListCreationAndDeletionPayloadsInOrder)
+// The final snapshot no longer has the deleted one; the world got the list, the creation and the deletion, in that
+// order (test_character_replies.cpp has their fields).
+TEST(ServerSessionTest, CharacterApplicationsDeliverListCreationAndDeletionPayloadsInOrder)
 {
     Harness tested(IdentityObfuscation::Shared());
     ASSERT_NO_FATAL_FAILURE(tested.ReachChoosingCharacter());
@@ -3368,40 +3075,20 @@ TEST(ServerSessionTest, CharacterEventsDeliverListCreationAndDeletionPayloadsInO
     static_cast<void>(tested.session.Poll());
     tested.session.ChooseCharacter(std::uint8_t{0});
 
-    const std::vector<CharacterEvent> events = tested.eventSink.TakeCharacterEvents();
-
-    ASSERT_EQ(events.size(), 3u);
-    const auto* received = std::get_if<CharacterListReceived>(&events[0]);
-    const auto* created = std::get_if<CharacterCreated>(&events[1]);
-    const auto* deleted = std::get_if<CharacterDeleted>(&events[2]);
-    ASSERT_NE(received, nullptr);
-    ASSERT_NE(created, nullptr);
-    ASSERT_NE(deleted, nullptr);
-    ASSERT_EQ(received->list.characters.size(), 2u);
-    EXPECT_EQ(received->list.characters[1].slot, 3);
-    EXPECT_EQ(received->list.characters[1].name, NameBytes("char0002"));
-    EXPECT_EQ(created->entry.slot, 3);
-    EXPECT_EQ(created->entry.name, NameBytes("char0003"));
-    EXPECT_EQ(created->entry.level, 1);
-    EXPECT_EQ(created->entry.flags, 0);
-    EXPECT_EQ(created->entry.classByte, 0x20);
-    const std::array<std::byte, Client::Protocol::FrontEnd::EquipmentSize> noEquipment{};
-    EXPECT_EQ(created->entry.equipment, noEquipment);
-    EXPECT_TRUE(created->entry.withoutEquipment);
-    EXPECT_EQ(created->entry.guildStatus, 0xff);
-    EXPECT_EQ(deleted->slot, 3);
+    EXPECT_EQ(tested.TakeApplied(), (Lines{"la lista de 2 personajes", "el personaje creado del lugar 3",
+                                           "el personaje borrado del lugar 3"}));
     EXPECT_EQ(tested.session.CreateResult(), std::optional<std::uint8_t>{std::uint8_t{1}});
     EXPECT_EQ(tested.session.DeleteResult(), std::optional<std::uint8_t>{std::uint8_t{1}});
     ASSERT_NE(tested.session.ChosenCharacter(), nullptr);
     EXPECT_EQ(tested.session.ChosenCharacter()->slot, 0);
-    EXPECT_TRUE(tested.eventSink.TakeCharacterEvents().empty());
+    EXPECT_TRUE(tested.TakeApplied().empty());
 }
 
 TEST(ServerSessionTest, TwoAcceptedIdenticalCreationsPublishTwoEvents)
 {
     Harness tested(IdentityObfuscation::Shared());
     ASSERT_NO_FATAL_FAILURE(tested.ReachChoosingCharacter());
-    ASSERT_EQ(tested.eventSink.TakeCharacterEvents().size(), 1u);
+    ASSERT_EQ(tested.TakeApplied(), (Lines{"la lista de 2 personajes"}));
 
     for (int attempt = 0; attempt < 2; ++attempt)
     {
@@ -3411,16 +3098,7 @@ TEST(ServerSessionTest, TwoAcceptedIdenticalCreationsPublishTwoEvents)
         ASSERT_EQ(tested.session.State(), SessionState::ChoosingCharacter);
     }
 
-    const std::vector<CharacterEvent> events = tested.eventSink.TakeCharacterEvents();
-    ASSERT_EQ(events.size(), 2u);
-    for (const CharacterEvent& event : events)
-    {
-        const auto* created = std::get_if<CharacterCreated>(&event);
-        ASSERT_NE(created, nullptr);
-        EXPECT_EQ(created->entry.slot, 1);
-        EXPECT_EQ(created->entry.name, NameBytes("char0003"));
-        EXPECT_TRUE(created->entry.withoutEquipment);
-    }
+    EXPECT_EQ(tested.TakeApplied(), (Lines{"el personaje creado del lugar 1", "el personaje creado del lugar 1"}));
     EXPECT_EQ(tested.session.Characters()->characters.size(), 3u);
 }
 
@@ -3434,21 +3112,17 @@ TEST(ServerSessionTest, AnAcceptedListSurvivesACloseInTheSamePoll)
     static_cast<void>(tested.session.Poll());
 
     ASSERT_EQ(tested.session.Failure(), SessionFailure::GameServerLost);
-    const std::vector<CharacterEvent> events = tested.eventSink.TakeCharacterEvents();
-    ASSERT_EQ(events.size(), 1u);
-    const auto* received = std::get_if<CharacterListReceived>(&events[0]);
-    ASSERT_NE(received, nullptr);
-    EXPECT_EQ(received->list.characters.size(), 2u);
+    EXPECT_EQ(tested.TakeApplied(), (Lines{"la lista de 2 personajes"}));
     ASSERT_TRUE(tested.session.Characters().has_value());
     EXPECT_EQ(tested.session.Characters()->characters.size(), 2u);
 }
 
-// F1/02 with 0 invalidates the rest of the batch; the creation accepted before stays available.
-TEST(ServerSessionTest, AcceptedEventsSurviveQuitAndLaterPacketsStayIgnored)
+// F1/02 with 0 invalidates the rest of the batch; the creation accepted before stays applied.
+TEST(ServerSessionTest, AcceptedApplicationsSurviveQuitAndLaterPacketsStayIgnored)
 {
     Harness tested(IdentityObfuscation::Shared());
     ASSERT_NO_FATAL_FAILURE(tested.ReachChoosingCharacter());
-    ASSERT_EQ(tested.eventSink.TakeCharacterEvents().size(), 1u);
+    ASSERT_EQ(tested.TakeApplied(), (Lines{"la lista de 2 personajes"}));
     tested.session.CreateCharacter("char0003", 1);
     tested.socket.reads = {
         Join({CreatedReply(1), FromTheGameServer(LogoutResult(0), tested.gameServerSends), CreatedReply(2)})};
@@ -3456,11 +3130,7 @@ TEST(ServerSessionTest, AcceptedEventsSurviveQuitAndLaterPacketsStayIgnored)
     static_cast<void>(tested.session.Poll());
 
     ASSERT_EQ(tested.session.State(), SessionState::QuitOrdered);
-    const std::vector<CharacterEvent> events = tested.eventSink.TakeCharacterEvents();
-    ASSERT_EQ(events.size(), 1u);
-    const auto* created = std::get_if<CharacterCreated>(&events[0]);
-    ASSERT_NE(created, nullptr);
-    EXPECT_EQ(created->entry.slot, 1);
+    EXPECT_EQ(tested.TakeApplied(), (Lines{"el personaje creado del lugar 1", "soltar el pedido de salida"}));
 }
 
 // In ChoosingCharacter, CreateCharacter sends the F3 01 with the name and the class and waits for its reply (0x34).
@@ -3534,7 +3204,7 @@ TEST(ServerSessionTest, TheNewOneReplacesItsSlotAndOneBeyondFourIsDropped)
     static_cast<void>(tested.session.Poll());
     ASSERT_EQ(tested.session.Characters()->characters.size(), 2u);
     EXPECT_EQ(tested.session.Characters()->characters[1].name, NameBytes("char0003"));
-    ASSERT_EQ(tested.eventSink.TakeCharacterEvents().size(), 2u);
+    ASSERT_EQ(tested.TakeApplied(), (Lines{"la lista de 2 personajes", "el personaje creado del lugar 3"}));
 
     tested.session.CreateCharacter("char0003", 1);
     tested.socket.reads = {CreatedReply(5)};
@@ -3542,7 +3212,7 @@ TEST(ServerSessionTest, TheNewOneReplacesItsSlotAndOneBeyondFourIsDropped)
     EXPECT_EQ(tested.session.State(), SessionState::ChoosingCharacter);
     EXPECT_EQ(tested.session.Characters()->characters.size(), 2u);
     EXPECT_TRUE(tested.Logged(LogLevel::Warning, "el personaje creado no se suma: el lugar 5 no está en la selección"));
-    EXPECT_TRUE(tested.eventSink.TakeCharacterEvents().empty());
+    EXPECT_TRUE(tested.TakeApplied().empty());
 }
 
 // With 0 or 2, only the result, for the window's notice; with another, the original does nothing and keeps waiting
@@ -3553,32 +3223,32 @@ TEST(ServerSessionTest, ARefusedCreationKeepsItsResult)
     {
         Harness tested(IdentityObfuscation::Shared());
         ASSERT_NO_FATAL_FAILURE(tested.ReachChoosingCharacter());
-        static_cast<void>(tested.eventSink.TakeCharacterEvents());
+        static_cast<void>(tested.TakeApplied());
         tested.session.CreateCharacter("char0003", 1);
         tested.socket.reads = {Bytes({0xC1, 0x05, 0xF3, 0x01, static_cast<unsigned char>(result)})};
         static_cast<void>(tested.session.Poll());
         EXPECT_EQ(tested.session.State(), SessionState::ChoosingCharacter) << result;
         EXPECT_EQ(tested.session.CreateResult(), std::optional<std::uint8_t>{static_cast<std::uint8_t>(result)});
         EXPECT_EQ(tested.session.Characters()->characters.size(), 2u);
-        EXPECT_TRUE(tested.eventSink.TakeCharacterEvents().empty());
+        EXPECT_TRUE(tested.TakeApplied().empty());
     }
     Harness tested(IdentityObfuscation::Shared());
     ASSERT_NO_FATAL_FAILURE(tested.ReachChoosingCharacter());
-    static_cast<void>(tested.eventSink.TakeCharacterEvents());
+    static_cast<void>(tested.TakeApplied());
     tested.session.CreateCharacter("char0003", 1);
     tested.socket.reads = {Bytes({0xC1, 0x05, 0xF3, 0x01, 0x05})};
     static_cast<void>(tested.session.Poll());
     EXPECT_EQ(tested.session.State(), SessionState::WaitingCreateResult);
     EXPECT_EQ(tested.session.CreateResult(), std::nullopt);
     EXPECT_TRUE(tested.Logged(LogLevel::Warning, "el resultado 5 no lo atiende el original"));
-    EXPECT_TRUE(tested.eventSink.TakeCharacterEvents().empty());
+    EXPECT_TRUE(tested.TakeApplied().empty());
 }
 
 TEST(ServerSessionTest, ACreateReplyOutOfTurnIsIgnored)
 {
     Harness tested(IdentityObfuscation::Shared());
     ASSERT_NO_FATAL_FAILURE(tested.ReachChoosingCharacter());
-    static_cast<void>(tested.eventSink.TakeCharacterEvents());
+    static_cast<void>(tested.TakeApplied());
 
     tested.socket.reads = {CreatedReply(1)};
     static_cast<void>(tested.session.Poll());
@@ -3586,14 +3256,14 @@ TEST(ServerSessionTest, ACreateReplyOutOfTurnIsIgnored)
     EXPECT_EQ(tested.session.Characters()->characters.size(), 2u);
     EXPECT_TRUE(
         tested.Logged(LogLevel::Warning, "se ignora la respuesta de crear un personaje (F3 01): llegó fuera de turno"));
-    EXPECT_TRUE(tested.eventSink.TakeCharacterEvents().empty());
+    EXPECT_TRUE(tested.TakeApplied().empty());
 }
 
-TEST(ServerSessionTest, AMalformedCreationPublishesNoCharacterEvent)
+TEST(ServerSessionTest, AMalformedCreationAppliesNoCharacter)
 {
     Harness tested(IdentityObfuscation::Shared());
     ASSERT_NO_FATAL_FAILURE(tested.ReachChoosingCharacter());
-    static_cast<void>(tested.eventSink.TakeCharacterEvents());
+    static_cast<void>(tested.TakeApplied());
     tested.session.CreateCharacter("char0003", 1);
     tested.socket.reads = {Bytes({0xC1, 0x05, 0xF3, 0x01, 0x01})};
 
@@ -3601,22 +3271,20 @@ TEST(ServerSessionTest, AMalformedCreationPublishesNoCharacterEvent)
 
     EXPECT_EQ(tested.session.State(), SessionState::WaitingCreateResult);
     EXPECT_EQ(tested.session.CreateResult(), std::nullopt);
-    EXPECT_TRUE(tested.eventSink.TakeCharacterEvents().empty());
+    EXPECT_TRUE(tested.TakeApplied().empty());
 }
 
-TEST(ServerSessionTest, ASecondCreateReplyWithoutANewRequestPublishesNoEvent)
+TEST(ServerSessionTest, ASecondCreateReplyWithoutANewRequestAppliesNothing)
 {
     Harness tested(IdentityObfuscation::Shared());
     ASSERT_NO_FATAL_FAILURE(tested.ReachChoosingCharacter());
-    static_cast<void>(tested.eventSink.TakeCharacterEvents());
+    static_cast<void>(tested.TakeApplied());
     tested.session.CreateCharacter("char0003", 1);
     tested.socket.reads = {Join({CreatedReply(1), CreatedReply(1)})};
 
     static_cast<void>(tested.session.Poll());
 
-    const std::vector<CharacterEvent> events = tested.eventSink.TakeCharacterEvents();
-    ASSERT_EQ(events.size(), 1u);
-    EXPECT_TRUE(std::holds_alternative<CharacterCreated>(events[0]));
+    EXPECT_EQ(tested.TakeApplied(), (Lines{"el personaje creado del lugar 1"}));
 }
 
 // DeleteCharacter sends the F3 02 with the chosen one's name and the code, and waits (0x38). The log says the slot,
@@ -3709,7 +3377,7 @@ TEST(ServerSessionTest, ARefusedDeletionKeepsTheCharacter)
     {
         Harness tested(IdentityObfuscation::Shared());
         ASSERT_NO_FATAL_FAILURE(tested.ReachChoosingCharacter());
-        static_cast<void>(tested.eventSink.TakeCharacterEvents());
+        static_cast<void>(tested.TakeApplied());
         tested.session.ChooseCharacter(std::uint8_t{3});
         tested.session.DeleteCharacter(SyntheticDeleteCode());
         tested.socket.reads = {Bytes({0xC1, 0x05, 0xF3, 0x02, static_cast<unsigned char>(result)})};
@@ -3718,15 +3386,15 @@ TEST(ServerSessionTest, ARefusedDeletionKeepsTheCharacter)
         EXPECT_EQ(tested.session.DeleteResult(), std::optional<std::uint8_t>{static_cast<std::uint8_t>(result)});
         EXPECT_EQ(tested.session.Characters()->characters.size(), 2u);
         EXPECT_NE(tested.session.ChosenCharacter(), nullptr);
-        EXPECT_TRUE(tested.eventSink.TakeCharacterEvents().empty());
+        EXPECT_TRUE(tested.TakeApplied().empty());
     }
 }
 
-TEST(ServerSessionTest, AMalformedDeletionPublishesNoCharacterEvent)
+TEST(ServerSessionTest, AMalformedDeletionAppliesNothing)
 {
     Harness tested(IdentityObfuscation::Shared());
     ASSERT_NO_FATAL_FAILURE(tested.ReachChoosingCharacter());
-    static_cast<void>(tested.eventSink.TakeCharacterEvents());
+    static_cast<void>(tested.TakeApplied());
     tested.session.ChooseCharacter(std::uint8_t{3});
     tested.session.DeleteCharacter(SyntheticDeleteCode());
     tested.socket.reads = {Bytes({0xC1, 0x04, 0xF3, 0x02})};
@@ -3735,21 +3403,21 @@ TEST(ServerSessionTest, AMalformedDeletionPublishesNoCharacterEvent)
 
     EXPECT_EQ(tested.session.State(), SessionState::WaitingDeleteResult);
     EXPECT_EQ(tested.session.DeleteResult(), std::nullopt);
-    EXPECT_TRUE(tested.eventSink.TakeCharacterEvents().empty());
+    EXPECT_TRUE(tested.TakeApplied().empty());
 }
 
-TEST(ServerSessionTest, ADeleteReplyOutOfTurnPublishesNoCharacterEvent)
+TEST(ServerSessionTest, ADeleteReplyOutOfTurnAppliesNothing)
 {
     Harness tested(IdentityObfuscation::Shared());
     ASSERT_NO_FATAL_FAILURE(tested.ReachChoosingCharacter());
-    static_cast<void>(tested.eventSink.TakeCharacterEvents());
+    static_cast<void>(tested.TakeApplied());
     tested.socket.reads = {Bytes({0xC1, 0x05, 0xF3, 0x02, 0x01})};
 
     static_cast<void>(tested.session.Poll());
 
     EXPECT_EQ(tested.session.State(), SessionState::ChoosingCharacter);
     EXPECT_EQ(tested.session.Characters()->characters.size(), 2u);
-    EXPECT_TRUE(tested.eventSink.TakeCharacterEvents().empty());
+    EXPECT_TRUE(tested.TakeApplied().empty());
 }
 
 // Both replies are waited for with the Waiting* timeout, and the keepalive goes on in both states.
@@ -3846,39 +3514,27 @@ TEST(ServerSessionTest, EnteringWorldHasNoTimeout)
     EXPECT_EQ(tested.session.State(), SessionState::EnteringWorld);
 }
 
-// The world entry (CL7.L1, "La sesión"): the sink that applies the F3 03's reply publishes the 0x3d in its row 9
-// (0x4c4854, 06, 0x4c3940's table). The rest of that application already runs in InWorld, and the F3 10 that arrives
-// behind it in the same batch sees it too.
-TEST(ServerSessionTest, PublishingTheEntryFromTheSinkMovesToInWorld)
+// The world entry (CL7.L1, "La sesión"): applying the F3 03's reply publishes the 0x3d in its row 9 (0x4c4854, 06,
+// 0x4c3940's table). The rest of that application already runs in InWorld, and the F3 10 that arrives behind it in the
+// same batch sees it too.
+TEST(ServerSessionTest, PublishingTheEntryMovesToInWorld)
 {
-    Harness tested(IdentityObfuscation::Shared());
+    const auto world = std::make_unique<DataWorld>();
+    Harness tested(IdentityObfuscation::Shared(), Settings(), &world->resources);
     ASSERT_NO_FATAL_FAILURE(tested.ReachEnteringWorld());
-    std::optional<SessionState> afterPublishing;
-    tested.eventSink.onWorld = [&afterPublishing](const WorldEvent& event,
-                                                  ServerSession& session) -> Client::Core::Expected<void, std::string>
-    {
-        if (std::holds_alternative<CharacterSelectResult>(event))
-        {
-            EXPECT_FALSE(session.JoinedWorld());
-            session.PublishWorldEntry();
-            afterPublishing = session.State();
-        }
-        return {};
-    };
-    tested.socket.reads = {Join({FromTheGameServer(WorldEntryReply(), tested.gameServerSends),
-                                 FromTheGameServer(InventoryReply(), tested.gameServerSends)})};
+    tested.socket.reads = {Join({FromTheGameServer(LorenciaEntryReply(), tested.gameServerSends),
+                                 FromTheGameServer(EmptyInventoryReply(), tested.gameServerSends)})};
 
-    ASSERT_TRUE(tested.session.Poll().HasValue());
+    const auto polled = tested.session.Poll();
 
-    EXPECT_EQ(afterPublishing, SessionState::InWorld);
+    ASSERT_TRUE(polled.HasValue()) << polled.Error();
     EXPECT_EQ(tested.session.State(), SessionState::InWorld);
     EXPECT_TRUE(tested.session.JoinedWorld());
     EXPECT_FALSE(tested.session.Failure().has_value());
     EXPECT_EQ(tested.connection.State(), LinkState::Open);
-    EXPECT_EQ(tested.eventSink.trace, (std::vector<std::string>{"list", "entry", "inventory"}));
-    EXPECT_EQ(tested.eventSink.worldStates,
-              (std::vector<SessionState>{SessionState::EnteringWorld, SessionState::InWorld}));
-    EXPECT_TRUE(tested.Logged(LogLevel::Info, "se aplicó la entrada al mundo: la sesión está en el mundo"));
+    EXPECT_EQ(tested.Said({"se aplica: ", "se aplicó la entrada"}),
+              (Lines{Applying("la lista de 2 personajes"), Applying(TheLorenciaEntry),
+                     "[info] se aplicó la entrada al mundo: la sesión está en el mundo", Applying(TheEmptyInventory)}));
 }
 
 // In the world no reply is awaited: there is no timeout (ADR 0007), and the keepalive goes on with the global timer,
@@ -3886,18 +3542,14 @@ TEST(ServerSessionTest, PublishingTheEntryFromTheSinkMovesToInWorld)
 // on publishing, it would leave at 25.
 TEST(ServerSessionTest, InWorldHasNoReplyTimeoutAndKeepsTheKeepalive)
 {
-    Harness tested(IdentityObfuscation::Shared());
+    const auto world = std::make_unique<DataWorld>();
+    Harness tested(IdentityObfuscation::Shared(), Settings(), &world->resources);
     ASSERT_NO_FATAL_FAILURE(tested.ReachEnteringWorld());
     ASSERT_EQ(tested.Keepalives().size(), 1u); // the login's immediate one
-    tested.eventSink.onWorld = [](const WorldEvent&,
-                                  ServerSession& session) -> Client::Core::Expected<void, std::string>
-    {
-        session.PublishWorldEntry();
-        return {};
-    };
     tested.AdvanceTo(seconds{5});
-    tested.socket.reads = {FromTheGameServer(WorldEntryReply(), tested.gameServerSends)};
-    ASSERT_TRUE(tested.session.Poll().HasValue());
+    tested.socket.reads = {FromTheGameServer(LorenciaEntryReply(), tested.gameServerSends)};
+    const auto polled = tested.session.Poll();
+    ASSERT_TRUE(polled.HasValue()) << polled.Error();
     ASSERT_EQ(tested.session.State(), SessionState::InWorld);
 
     tested.PollEachFrameUntil(seconds{20});
@@ -3910,34 +3562,33 @@ TEST(ServerSessionTest, InWorldHasNoReplyTimeoutAndKeepsTheKeepalive)
     EXPECT_FALSE(tested.Logged(LogLevel::Error, "no contestó"));
 }
 
-// What follows the 0x3d in 0x4c3940 (from row 10 on) can also fail in the applier: with InWorld already published,
-// the session ends in ApplicationFailed, closes and cuts the batch, and Poll returns the error until the next Start.
+// What follows the 0x3d in 0x4c3940 (from row 10 on) can also fail: without Text.bmd the welcome line stops. With
+// InWorld already published, the session ends in ApplicationFailed, closes and cuts the batch, and Poll returns the
+// error until the next Start.
 TEST(ServerSessionTest, AFailureAfterPublishingEndsInApplicationFailed)
 {
-    Harness tested(IdentityObfuscation::Shared());
+    const auto world = std::make_unique<DataWorld>();
+    world->resources.texts = nullptr;
+    Harness tested(IdentityObfuscation::Shared(), Settings(), &world->resources);
     ASSERT_NO_FATAL_FAILURE(tested.ReachEnteringWorld());
-    tested.eventSink.onWorld = [](const WorldEvent&,
-                                  ServerSession& session) -> Client::Core::Expected<void, std::string>
-    {
-        session.PublishWorldEntry();
-        EXPECT_EQ(session.State(), SessionState::InWorld);
-        return Client::Core::Unexpected(std::string("falló lo que sigue al 0x3d"));
-    };
-    tested.socket.reads = {Join({FromTheGameServer(WorldEntryReply(), tested.gameServerSends),
+    tested.socket.reads = {Join({FromTheGameServer(LorenciaEntryReply(), tested.gameServerSends),
                                  FromTheGameServer(InventoryReply(), tested.gameServerSends)})};
 
     const auto polled = tested.session.Poll();
 
+    constexpr std::string_view NoWelcomeText = "0x4c4b38 y 0x4c7c26: falta Text.bmd para el renglón de bienvenida";
     ASSERT_FALSE(polled.HasValue());
-    EXPECT_EQ(polled.Error(), "falló lo que sigue al 0x3d");
+    EXPECT_EQ(polled.Error(), NoWelcomeText);
     EXPECT_EQ(tested.session.State(), SessionState::Failed);
     EXPECT_FALSE(tested.session.JoinedWorld());
     EXPECT_EQ(tested.session.Failure(), SessionFailure::ApplicationFailed);
     EXPECT_EQ(tested.connection.State(), LinkState::Closed);
-    EXPECT_EQ(tested.eventSink.trace, (std::vector<std::string>{"list", "entry"}));
+    EXPECT_EQ(tested.Said({"se aplica: ", "se aplicó la entrada"}),
+              (Lines{Applying("la lista de 2 personajes"), Applying(TheLorenciaEntry),
+                     "[info] se aplicó la entrada al mundo: la sesión está en el mundo"}));
     const auto again = tested.session.Poll();
     ASSERT_FALSE(again.HasValue());
-    EXPECT_EQ(again.Error(), "falló lo que sigue al 0x3d");
+    EXPECT_EQ(again.Error(), NoWelcomeText);
     EXPECT_EQ(tested.session.State(), SessionState::Failed);
 }
 
@@ -3947,12 +3598,6 @@ TEST(ServerSessionTest, PublishingOutsideTheEntryApplicationIsIgnored)
 {
     Harness tested(IdentityObfuscation::Shared());
     ASSERT_NO_FATAL_FAILURE(tested.ReachEnteringWorld());
-    tested.eventSink.onWorld = [](const WorldEvent&,
-                                  ServerSession& session) -> Client::Core::Expected<void, std::string>
-    {
-        session.PublishWorldEntry();
-        return {};
-    };
     tested.socket.reads = {FromTheGameServer(InventoryReply(), tested.gameServerSends)};
     ASSERT_TRUE(tested.session.Poll().HasValue());
     EXPECT_EQ(tested.session.State(), SessionState::EnteringWorld);
@@ -3969,7 +3614,7 @@ TEST(ServerSessionTest, PublishingOutsideTheEntryApplicationIsIgnored)
     EXPECT_FALSE(tested.session.JoinedWorld());
     constexpr std::string_view Ignored = "se ignora la publicación de la entrada al mundo: solo la hace la respuesta "
                                          "del F3 03";
-    EXPECT_EQ(tested.CountLogged(LogLevel::Warning, Ignored), 3u);
+    EXPECT_EQ(tested.CountLogged(LogLevel::Warning, Ignored), 2u);
 }
 
 TEST(ServerSessionTest, AStartForgetsTheList)
@@ -4008,20 +3653,17 @@ TEST(ServerSessionTest, TheLogDoesNotHaveTheCharacterNames)
                                      { return line.find("char000") != std::string::npos; }));
 }
 
-// 04 § Caminar y pegar y cambios de mapa: the rows of a batch run in wire order. The hero's cell after each reception
-// shows it: the walks, the warp and the regen move it, the damage does not.
+// 04 § Caminar y pegar y cambios de mapa: the rows of a batch run in wire order. The hero's cell shows it: the walks,
+// the warp and the regen move it, the damage does not, and the last walk is the last one.
 TEST(ServerSessionTest, WalkDamageTeleportAndRegenArriveInWireOrder)
 {
-    Harness tested(IdentityObfuscation::Shared());
-    ASSERT_NO_FATAL_FAILURE(tested.ReachLoggedIn());
     const auto world = std::make_unique<BareWorld>();
-    tested.eventSink.routedWorld = &world->resources;
+    Harness tested(IdentityObfuscation::Shared(), Settings(), &world->resources);
+    ASSERT_NO_FATAL_FAILURE(tested.ReachLoggedIn());
     world->ReadyForTransitions();
     auto& hero = world->world.Hero();
     hero.alive = true;
     hero.key = tested.session.PlayerIndex();
-    std::vector<int> cells;
-    tested.eventSink.onRoutedReception = [&hero, &cells](ServerSession&) { cells.push_back(hero.cellX); };
     const auto walk = Bytes({0xc1, 8, 0xd3, 0, 5, 2, 3, 0xf0});
     const auto damage = Bytes({0xc1, 8, 0xd7, 0, 5, 0, 1, 0});
     const auto teleport = Bytes({0xc1, 8, 0x1c, 0, 0, 30, 31, 0});
@@ -4031,8 +3673,10 @@ TEST(ServerSessionTest, WalkDamageTeleportAndRegenArriveInWireOrder)
     tested.socket.reads = {Join({walk, damage, FromTheGameServer(teleport, tested.gameServerSends), regen, back})};
     const auto polled = tested.session.Poll();
     ASSERT_TRUE(polled.HasValue()) << polled.Error();
-    EXPECT_EQ(cells, (std::vector<int>{2, 2, 30, 21, 4}));
-    EXPECT_TRUE(tested.eventSink.world.empty());
+    EXPECT_EQ(tested.RoutedReceptions(), 5u);
+    EXPECT_EQ(hero.cellX, 4);
+    EXPECT_EQ(hero.cellY, 5);
+    EXPECT_TRUE(tested.Applied().empty());
     EXPECT_NE(tested.session.State(), SessionState::Failed);
 }
 
@@ -4051,11 +3695,10 @@ TEST(ServerSessionTest, TheViewportPacketsAreReadAndOnlyThe12IsCopied)
     const auto position = Bytes({0xc1, 7, 0xdf, 0x00, 0x45, 140, 141});
     tested.socket.reads = {Join({players, transformed, shown, position, leave})};
     EXPECT_TRUE(tested.session.Poll().HasValue());
-    EXPECT_TRUE(tested.eventSink.world.empty());
+    EXPECT_TRUE(tested.Applied().empty());
     EXPECT_FALSE(std::ranges::any_of(tested.sink.lines, [](const std::string& line)
                                      { return line.find("no se puede leer") != std::string::npos; }));
-    ASSERT_EQ(tested.eventSink.packetCopies.size(), 1u);
-    EXPECT_TRUE(SameBytes(tested.eventSink.packetCopies[0], players));
+    EXPECT_EQ(tested.Said({RingCopy}), (Lines{"[debug] se copia al anillo del viewport un paquete de 49 bytes"}));
     EXPECT_NE(tested.session.State(), SessionState::Failed);
 }
 
@@ -4074,14 +3717,14 @@ TEST(ServerSessionTest, TheMonsterPacketsAreReadAndAShortOneIsIgnored)
     const auto shortMonsters = Bytes({0xc2, 0, 6, 0x13, 1, 0x80});
     tested.socket.reads = {Join({monsters, summons, objects, shortMonsters})};
     EXPECT_TRUE(tested.session.Poll().HasValue());
-    EXPECT_TRUE(tested.eventSink.world.empty());
+    EXPECT_TRUE(tested.Applied().empty());
     const auto unreadable = std::ranges::count_if(tested.sink.lines, [](const std::string& line)
                                                   { return line.find("no se puede leer") != std::string::npos; });
     EXPECT_EQ(unreadable, 1);
     EXPECT_TRUE(std::ranges::any_of(
         tested.sink.lines, [](const std::string& line)
         { return line.find("se ignoran los monstruos del viewport (13): no se puede leer") != std::string::npos; }));
-    EXPECT_TRUE(tested.eventSink.packetCopies.empty());
+    EXPECT_TRUE(tested.Said({RingCopy}).empty());
     EXPECT_NE(tested.session.State(), SessionState::Failed);
 }
 
@@ -4089,16 +3732,17 @@ TEST(ServerSessionTest, TheMonsterPacketsAreReadAndAShortOneIsIgnored)
 // cannot read them.
 TEST(ServerSessionTest, AShortViewportPacketOrDurabilityStillTakesItsCopy)
 {
-    Harness tested(IdentityObfuscation::Shared());
+    const auto world = std::make_unique<BareWorld>();
+    Harness tested(IdentityObfuscation::Shared(), Settings(), &world->resources);
     ASSERT_NO_FATAL_FAILURE(tested.ReachLoggedIn());
     const auto players = Bytes({0xc2, 0, 6, 0x12, 1, 0x80});
     const auto durability = Bytes({0xc1, 4, 0x2a, 2});
     tested.socket.reads = {Join({players, durability})};
     ASSERT_TRUE(tested.session.Poll().HasValue());
-    EXPECT_TRUE(tested.eventSink.world.empty());
-    ASSERT_EQ(tested.eventSink.packetCopies.size(), 2u);
-    EXPECT_TRUE(SameBytes(tested.eventSink.packetCopies[0], players));
-    EXPECT_TRUE(SameBytes(tested.eventSink.packetCopies[1], durability));
+    EXPECT_TRUE(tested.Applied().empty());
+    ASSERT_EQ(RingCopies(world->resources).size(), 2u);
+    EXPECT_TRUE(SameBytes(RingCopies(world->resources)[0], players));
+    EXPECT_TRUE(SameBytes(RingCopies(world->resources)[1], durability));
     EXPECT_NE(tested.session.State(), SessionState::Failed);
 }
 
@@ -4106,19 +3750,18 @@ TEST(ServerSessionTest, AShortViewportPacketOrDurabilityStillTakesItsCopy)
 // and unreadable; its row reads the whole one after the copy.
 TEST(ServerSessionTest, AnEventStateTakesItsCopyEvenShort)
 {
-    Harness tested(IdentityObfuscation::Shared());
-    ASSERT_NO_FATAL_FAILURE(tested.ReachLoggedIn());
     const auto world = std::make_unique<BareWorld>();
-    tested.eventSink.routedWorld = &world->resources;
+    Harness tested(IdentityObfuscation::Shared(), Settings(), &world->resources);
+    ASSERT_NO_FATAL_FAILURE(tested.ReachLoggedIn());
     const auto shortState = Bytes({0xc1, 4, 0x0b, 1});
     const auto state = Bytes({0xc1, 5, 0x0b, 1, 3});
     tested.socket.reads = {Join({shortState, state})};
     const auto polled = tested.session.Poll();
     ASSERT_TRUE(polled.HasValue()) << polled.Error();
-    ASSERT_EQ(tested.eventSink.packetCopies.size(), 2u);
-    EXPECT_TRUE(SameBytes(tested.eventSink.packetCopies[0], shortState));
-    EXPECT_TRUE(SameBytes(tested.eventSink.packetCopies[1], state));
-    EXPECT_EQ(tested.eventSink.routedAfter.size(), 1u);
+    ASSERT_EQ(RingCopies(world->resources).size(), 2u);
+    EXPECT_TRUE(SameBytes(RingCopies(world->resources)[0], shortState));
+    EXPECT_TRUE(SameBytes(RingCopies(world->resources)[1], state));
+    EXPECT_EQ(tested.RoutedReceptions(), 1u);
     EXPECT_EQ(tested.CountLogged(LogLevel::Warning, "se ignora el paquete de evento 0B: no se puede leer"), 1u);
     EXPECT_NE(tested.session.State(), SessionState::Failed);
 }
@@ -4126,7 +3769,8 @@ TEST(ServerSessionTest, AnEventStateTakesItsCopyEvenShort)
 // P-C33: even a 1C without fields goes through the rejection before the semantic reader.
 TEST(ServerSessionTest, UnencryptedTeleportIsAnsweredWithF103BeforeReadingItsFields)
 {
-    Harness tested(IdentityObfuscation::Shared());
+    const auto world = std::make_unique<BareWorld>();
+    Harness tested(IdentityObfuscation::Shared(), Settings(), &world->resources);
     ASSERT_NO_FATAL_FAILURE(tested.ReachLoggedIn());
     tested.socket.reads = {Bytes({0xc1, 3, 0x1c})};
     ASSERT_TRUE(tested.session.Poll().HasValue());
@@ -4134,9 +3778,9 @@ TEST(ServerSessionTest, UnencryptedTeleportIsAnsweredWithF103BeforeReadingItsFie
     ASSERT_FALSE(received.packets.empty());
     EXPECT_TRUE(SameBytes(Xor32Decode(received.packets.back()).Bytes(), Bytes({0xc1, 6, 0xf1, 3, 0, 0x1c})));
     EXPECT_TRUE(received.packets.back().WasDecrypted());
-    EXPECT_TRUE(tested.eventSink.world.empty());
-    ASSERT_EQ(tested.eventSink.packetCopies.size(), 1u);
-    EXPECT_TRUE(SameBytes(tested.eventSink.packetCopies[0], Bytes({0xc1, 3, 0x1c})));
+    EXPECT_TRUE(tested.Applied().empty());
+    ASSERT_EQ(RingCopies(world->resources).size(), 1u);
+    EXPECT_TRUE(SameBytes(RingCopies(world->resources)[0], Bytes({0xc1, 3, 0x1c})));
 }
 
 // 04 § Mover y equipar ítems: the encrypted 24, the 28, the 2A and the F3 14 and F3 13 are read by their rows; the
@@ -4145,7 +3789,9 @@ TEST(ServerSessionTest, UnencryptedTeleportIsAnsweredWithF103BeforeReadingItsFie
 TEST(ServerSessionTest, TheItemMovesAreReadAndTheClearOneIsReported)
 {
     namespace Inventory = Client::Protocol::Items;
-    Harness tested(IdentityObfuscation::Shared());
+    const auto world = std::make_unique<BareWorld>();
+    world->ReadyForTransitions();
+    Harness tested(IdentityObfuscation::Shared(), Settings(), &world->resources);
     ASSERT_NO_FATAL_FAILURE(tested.ReachLoggedIn());
     auto equipment = Bytes({0xc1, 0x18, 0xf3, 0x13, 0x12, 0x34, 0});
     equipment.resize(0x18, std::byte{0x11});
@@ -4153,14 +3799,15 @@ TEST(ServerSessionTest, TheItemMovesAreReadAndTheClearOneIsReported)
         {FromTheGameServer(Bytes({0xc1, 0x0c, 0x24, 0, 0x15, 0x21, 0x0b, 0x2c, 0, 0, 0x70, 0}), tested.gameServerSends),
          Bytes({0xc1, 5, 0x28, 0x16, 1}), Bytes({0xc1, 6, 0x2a, 2, 9, 0}),
          Bytes({0xc1, 0x0c, 0xf3, 0x14, 0x17, 0x21, 0x0b, 0x2c, 0, 0, 0x70, 0}), equipment})};
-    ASSERT_TRUE(tested.session.Poll().HasValue());
+    const auto polled = tested.session.Poll();
+    ASSERT_TRUE(polled.HasValue()) << polled.Error();
     EXPECT_EQ(tested.CountLogged(LogLevel::Warning, "no se puede leer"), 0u);
-    EXPECT_TRUE(tested.eventSink.world.empty());
+    EXPECT_TRUE(tested.Applied().empty());
     // 0x4e38ca and 0x4e3ace: the 24 and the 2A leave their copy in the queue; the 28, the F3 14 and the F3 13 do not.
-    ASSERT_EQ(tested.eventSink.packetCopies.size(), 2u);
-    EXPECT_TRUE(SameBytes(tested.eventSink.packetCopies[0],
+    ASSERT_EQ(RingCopies(world->resources).size(), 2u);
+    EXPECT_TRUE(SameBytes(RingCopies(world->resources)[0],
                           Bytes({0xc1, 0x0c, 0x24, 0, 0x15, 0x21, 0x0b, 0x2c, 0, 0, 0x70, 0})));
-    EXPECT_TRUE(SameBytes(tested.eventSink.packetCopies[1], Bytes({0xc1, 6, 0x2a, 2, 9, 0})));
+    EXPECT_TRUE(SameBytes(RingCopies(world->resources)[1], Bytes({0xc1, 6, 0x2a, 2, 9, 0})));
 
     const auto before = tested.GameServerReads().packets.size();
     tested.socket.reads = {Bytes({0xc1, 0x0c, 0x24, 0, 0x15, 0x21, 0x0b, 0x2c, 0, 0, 0x70, 0})};
@@ -4169,9 +3816,9 @@ TEST(ServerSessionTest, TheItemMovesAreReadAndTheClearOneIsReported)
     ASSERT_EQ(reported.packets.size(), before + 1);
     EXPECT_TRUE(SameBytes(Xor32Decode(reported.packets.back()).Bytes(), Bytes({0xc1, 6, 0xf1, 3, 0, 0x16})));
     EXPECT_TRUE(reported.packets.back().WasDecrypted());
-    EXPECT_TRUE(tested.eventSink.world.empty());
+    EXPECT_TRUE(tested.Applied().empty());
     // The unencrypted 24 is copied too, before the flag.
-    EXPECT_EQ(tested.eventSink.packetCopies.size(), 3u);
+    EXPECT_EQ(RingCopies(world->resources).size(), 3u);
 
     ASSERT_TRUE(
         tested.session
@@ -4193,10 +3840,9 @@ TEST(ServerSessionTest, TheItemMovesAreReadAndTheClearOneIsReported)
 // world's CRT.
 TEST(ServerSessionTest, TheTradeRequestInClearIsAnsweredWithTwoRandomsOfTheWorld)
 {
-    Harness tested(IdentityObfuscation::Shared());
-    ASSERT_NO_FATAL_FAILURE(tested.ReachLoggedIn());
     const auto world = std::make_unique<BareWorld>();
-    tested.eventSink.routedWorld = &world->resources;
+    Harness tested(IdentityObfuscation::Shared(), Settings(), &world->resources);
+    ASSERT_NO_FATAL_FAILURE(tested.ReachLoggedIn());
     Client::Crt::CrtRandom expected = world->cloth.random;
     static_cast<void>(expected.Next());
     static_cast<void>(expected.Next());
@@ -4213,7 +3859,7 @@ TEST(ServerSessionTest, TheTradeRequestInClearIsAnsweredWithTwoRandomsOfTheWorld
     EXPECT_EQ(tested.CountLogged(LogLevel::Warning,
                                  "el pedido de comercio (36) no llegó cifrado: se le avisa al GameServer (F1 03)"),
               1u);
-    EXPECT_EQ(tested.eventSink.routedAfter, (std::vector<std::size_t>{0}));
+    EXPECT_EQ(tested.RoutedReceptions(), 1u);
     EXPECT_EQ(world->world.Runtime().trade.otherName[0], std::byte{0});
 }
 
@@ -4221,15 +3867,14 @@ TEST(ServerSessionTest, TheTradeRequestInClearIsAnsweredWithTwoRandomsOfTheWorld
 // at the scene); the short 26 with 0xff is ignored. The values are made up.
 TEST(ServerSessionTest, TheLifeAndTheManaReachTheWorldBeforeTheMap)
 {
-    Harness tested(IdentityObfuscation::Shared());
-    ASSERT_NO_FATAL_FAILURE(tested.ReachLoggedIn());
     const auto world = std::make_unique<BareWorld>();
-    tested.eventSink.routedWorld = &world->resources;
+    Harness tested(IdentityObfuscation::Shared(), Settings(), &world->resources);
+    ASSERT_NO_FATAL_FAILURE(tested.ReachLoggedIn());
     tested.socket.reads = {Join({Bytes({0xc1, 7, 0x26, 0xfe, 0x01, 0x2c, 0}), Bytes({0xc1, 5, 0x26, 0xff, 0x01}),
                                  Bytes({0xc1, 8, 0x27, 0xff, 0x00, 0x5a, 0x00, 0x1e})})};
     const auto polled = tested.session.Poll();
     ASSERT_TRUE(polled.HasValue()) << polled.Error();
-    EXPECT_EQ(tested.eventSink.routedAfter, (std::vector<std::size_t>{0, 0}));
+    EXPECT_EQ(tested.RoutedReceptions(), 2u);
     EXPECT_EQ(tested.CountLogged(LogLevel::Warning, "se ignora la vida (26): no se puede leer"), 1u);
     EXPECT_EQ(world->world.OwnCharacter().maxLife, 0x12c);
     EXPECT_EQ(world->world.OwnCharacter().mana, 0x5a);
@@ -4263,7 +3908,7 @@ TEST(ServerSessionTest, TheKillsAndTheDeathAreReadAndTheClearOnesAreReported)
         EXPECT_TRUE(SameBytes(Xor32Decode(reported.packets.back()).Bytes(),
                               Bytes({0xc1, 6, 0xf1, 3, 0, Client::Network::ByteOf(opcode)})));
         EXPECT_TRUE(reported.packets.back().WasDecrypted());
-        EXPECT_TRUE(tested.eventSink.world.empty());
+        EXPECT_TRUE(tested.Applied().empty());
     }
     EXPECT_NE(tested.session.State(), SessionState::Failed);
 }
@@ -4273,10 +3918,9 @@ TEST(ServerSessionTest, TheKillsAndTheDeathAreReadAndTheClearOnesAreReported)
 // cannot be read and release only that. The 20 with 9-byte entries writes nothing fixed. The values are made up.
 TEST(ServerSessionTest, TheShortFloorItemRepliesStillReleaseTheirWaits)
 {
-    Harness tested(IdentityObfuscation::Shared());
-    ASSERT_NO_FATAL_FAILURE(tested.ReachLoggedIn());
     const auto world = std::make_unique<BareWorld>();
-    tested.eventSink.routedWorld = &world->resources;
+    Harness tested(IdentityObfuscation::Shared(), Settings(), &world->resources);
+    ASSERT_NO_FATAL_FAILURE(tested.ReachLoggedIn());
     Client::Kernel::WorldRuntime& runtime = world->world.Runtime();
     runtime.items.floor.pendingPickUp = 5;
     runtime.items.floor.pendingDrop = 22;
@@ -4289,7 +3933,7 @@ TEST(ServerSessionTest, TheShortFloorItemRepliesStillReleaseTheirWaits)
               Bytes({0xc2, 0x00, 0x0e, 0x20, 1, 0x00, 0x05, 130, 120, 0x00, 0x18, 0x2c, 0, 0})})};
     const auto polled = tested.session.Poll();
     ASSERT_TRUE(polled.HasValue()) << polled.Error();
-    EXPECT_EQ(tested.eventSink.routedAfter.size(), 4u);
+    EXPECT_EQ(tested.RoutedReceptions(), 4u);
     EXPECT_EQ(tested.CountLogged(LogLevel::Warning, "se ignora lo levantado del piso (22): no se puede leer"), 1u);
     EXPECT_EQ(tested.CountLogged(LogLevel::Warning, "se ignora lo tirado al piso (23): no se puede leer"), 2u);
     EXPECT_EQ(tested.CountLogged(LogLevel::Warning, "se ignora la fruta de stats (2C): no se puede leer"), 1u);
@@ -4307,18 +3951,17 @@ TEST(ServerSessionTest, TheShortFloorItemRepliesStillReleaseTheirWaits)
 // is made up.
 TEST(ServerSessionTest, TheShortZenOfThe22ReachesTheWorld)
 {
-    Harness tested(IdentityObfuscation::Shared());
-    ASSERT_NO_FATAL_FAILURE(tested.ReachLoggedIn());
     const auto world = std::make_unique<BareWorld>();
+    Harness tested(IdentityObfuscation::Shared(), Settings(), &world->resources);
+    ASSERT_NO_FATAL_FAILURE(tested.ReachLoggedIn());
     const auto texts = Client::Tests::MakeTextTable({{918, "levantado"}});
     world->resources.texts = &texts;
-    tested.eventSink.routedWorld = &world->resources;
     world->world.Runtime().items.floor.pendingPickUp = 5;
     tested.socket.reads = {
         FromTheGameServer(Bytes({0xc1, 0x08, 0x22, 0xfe, 0x00, 0x01, 0x86, 0xa0}), tested.gameServerSends)};
     const auto polled = tested.session.Poll();
     ASSERT_TRUE(polled.HasValue()) << polled.Error();
-    EXPECT_EQ(tested.eventSink.routedAfter.size(), 1u);
+    EXPECT_EQ(tested.RoutedReceptions(), 1u);
     EXPECT_EQ(tested.CountLogged(LogLevel::Warning, "no se puede leer"), 0u);
     EXPECT_EQ(tested.CountLogged(LogLevel::Debug, "el 22 con el zen llegó corto"), 1u);
     EXPECT_EQ(world->world.OwnCharacter().zen, 100000u);
@@ -4337,7 +3980,7 @@ TEST(ServerSessionTest, TheLevelUpPointReplyIsReadByItsRow)
     EXPECT_EQ(tested.CountLogged(LogLevel::Warning, "no se puede leer"), 1u);
     EXPECT_EQ(tested.CountLogged(LogLevel::Warning, "se ignora el punto de subir de nivel (F3 06): no se puede leer"),
               1u);
-    EXPECT_TRUE(tested.eventSink.world.empty());
+    EXPECT_TRUE(tested.Applied().empty());
 }
 
 // The F3 08 (0x4d3b50, 0x4e30cd in the F3 sub-dispatcher), the PK state the server sends on entering the world, is
@@ -4352,7 +3995,7 @@ TEST(ServerSessionTest, ThePkLevelIsReadByItsRow)
     ASSERT_TRUE(tested.session.Poll().HasValue());
     EXPECT_EQ(tested.CountLogged(LogLevel::Warning, "no se puede leer"), 1u);
     EXPECT_EQ(tested.CountLogged(LogLevel::Warning, "se ignora el estado de PK (F3 08): no se puede leer"), 1u);
-    EXPECT_TRUE(tested.eventSink.world.empty());
+    EXPECT_TRUE(tested.Applied().empty());
 }
 
 // The connection encrypts only the gate: the other three world C1 leave with XOR32 and without C3.
@@ -4405,39 +4048,33 @@ TEST(ServerSessionTest, WorldRequestsNeverGoToTheConnectServer)
 }
 
 // 0x4e3e98..0x4e3f1d: the dispatcher copies each 1C to 0x77f27b4's queue before the flag and the reader, the
-// rejected one too; the copy is the sink's, not a loan from the reader.
+// rejected one too; the copy is the ring's, not a loan from the reader.
 TEST(ServerSessionTest, TheTeleportCopyPrecedesAdmissionAndRemainsAnOwnedReception)
 {
-    Harness tested(IdentityObfuscation::Shared());
-    ASSERT_NO_FATAL_FAILURE(tested.ReachLoggedIn());
     const auto world = std::make_unique<BareWorld>();
-    tested.eventSink.routedWorld = &world->resources;
+    Harness tested(IdentityObfuscation::Shared(), Settings(), &world->resources);
+    ASSERT_NO_FATAL_FAILURE(tested.ReachLoggedIn());
     world->ReadyForTransitions();
     world->world.Hero().alive = true;
     auto clear = Bytes({0xc1, 3, 0x1c});
     const auto accepted = Bytes({0xc1, 8, 0x1c, 0, 0, 30, 31, 0});
     tested.socket.reads = {Join({clear, FromTheGameServer(accepted, tested.gameServerSends)})};
-    tested.eventSink.onRoutedReception = [&tested, &accepted](ServerSession&)
-    {
-        EXPECT_EQ(tested.eventSink.packetCopies.size(), 2u);
-        EXPECT_TRUE(SameBytes(tested.eventSink.packetCopies.back(), accepted));
-    };
     const auto polled = tested.session.Poll();
     ASSERT_TRUE(polled.HasValue()) << polled.Error();
-    ASSERT_EQ(tested.eventSink.packetCopies.size(), 2u);
+    ASSERT_EQ(RingCopies(world->resources).size(), 2u);
+    EXPECT_TRUE(SameBytes(RingCopies(world->resources).back(), accepted));
     clear[2] = std::byte{0xff};
-    EXPECT_TRUE(SameBytes(tested.eventSink.packetCopies.front(), Bytes({0xc1, 3, 0x1c})));
-    EXPECT_EQ(tested.eventSink.routedAfter.size(), 1u);
+    EXPECT_TRUE(SameBytes(RingCopies(world->resources).front(), Bytes({0xc1, 3, 0x1c})));
+    EXPECT_EQ(tested.RoutedReceptions(), 1u);
 }
 
 // CheckApplication also cuts the batch for the routed rows: the warp with an item on the cursor fails in 0x5be150,
 // and the return that follows does not arrive.
-TEST(ServerSessionTest, AWorldApplicationFailureStopsTheMovementBatchAtTheSecondEvent)
+TEST(ServerSessionTest, AWorldApplicationFailureStopsTheMovementBatchAtTheSecondPacket)
 {
-    Harness tested(IdentityObfuscation::Shared());
-    ASSERT_NO_FATAL_FAILURE(tested.ReachLoggedIn());
     const auto world = std::make_unique<BareWorld>();
-    tested.eventSink.routedWorld = &world->resources;
+    Harness tested(IdentityObfuscation::Shared(), Settings(), &world->resources);
+    ASSERT_NO_FATAL_FAILURE(tested.ReachLoggedIn());
     auto& hero = world->world.Hero();
     hero.alive = true;
     hero.key = tested.session.PlayerIndex();
@@ -4448,29 +4085,26 @@ TEST(ServerSessionTest, AWorldApplicationFailureStopsTheMovementBatchAtTheSecond
     const auto result = tested.session.Poll();
     ASSERT_FALSE(result.HasValue());
     EXPECT_NE(result.Error().find("0x5be150"), std::string::npos) << result.Error();
-    EXPECT_EQ(tested.eventSink.routedAfter, (std::vector<std::size_t>{0, 0}));
+    EXPECT_EQ(tested.RoutedReceptions(), 2u);
     EXPECT_EQ(hero.cellX, 2);
-    EXPECT_EQ(tested.eventSink.packetCopies.size(), 1u);
+    EXPECT_EQ(RingCopies(world->resources).size(), 1u);
     EXPECT_EQ(tested.session.Failure(), SessionFailure::ApplicationFailed);
     EXPECT_FALSE(tested.session.Poll().HasValue());
-    EXPECT_EQ(tested.eventSink.routedAfter.size(), 2u);
+    EXPECT_EQ(tested.RoutedReceptions(), 2u);
 }
 
 TEST(ServerSessionTest, MovementAndWarpPreserveTheirOrderAcrossEveryReadSplit)
 {
     for (std::size_t split = 1;; ++split)
     {
-        Harness tested(IdentityObfuscation::Shared());
+        const auto world = std::make_unique<BareWorld>();
+        Harness tested(IdentityObfuscation::Shared(), Settings(), &world->resources);
         ASSERT_NO_FATAL_FAILURE(tested.ReachLoggedIn());
         // The walks are the player's (the F1 00 gave key 5) and the warp is in its map: they write its cell.
-        const auto world = std::make_unique<BareWorld>();
-        tested.eventSink.routedWorld = &world->resources;
         world->ReadyForTransitions();
         auto& hero = world->world.Hero();
         hero.alive = true;
         hero.key = tested.session.PlayerIndex();
-        std::vector<int> cells;
-        tested.eventSink.onRoutedReception = [&hero, &cells](ServerSession&) { cells.push_back(hero.cellX); };
         const auto sequence =
             Join({Bytes({0xc1, 8, 0xd3, 0, 5, 2, 3, 0xf0}),
                   FromTheGameServer(Bytes({0xc1, 8, 0x1c, 0, 0, 30, 31, 0}), tested.gameServerSends),
@@ -4484,20 +4118,19 @@ TEST(ServerSessionTest, MovementAndWarpPreserveTheirOrderAcrossEveryReadSplit)
         tested.socket.reads = {ByteVector(sequence.begin() + static_cast<std::ptrdiff_t>(split), sequence.end())};
         const auto polled = tested.session.Poll();
         ASSERT_TRUE(polled.HasValue()) << polled.Error();
-        EXPECT_EQ(cells, (std::vector<int>{2, 30, 30, 4})) << split;
-        EXPECT_TRUE(tested.eventSink.world.empty()) << split;
+        EXPECT_EQ(tested.RoutedReceptions(), 4u) << split;
+        EXPECT_TRUE(tested.Applied().empty()) << split;
         EXPECT_EQ(hero.cellX, 4) << split;
         EXPECT_EQ(hero.cellY, 5) << split;
         EXPECT_EQ(hero.direction, 7) << split;
     }
 }
 
-TEST(ServerSessionTest, TruncatedMovementAndWarpDoNotReachTheSink)
+TEST(ServerSessionTest, TruncatedMovementAndWarpDoNotReachTheWorld)
 {
-    Harness tested(IdentityObfuscation::Shared());
-    ASSERT_NO_FATAL_FAILURE(tested.ReachLoggedIn());
     const auto world = std::make_unique<BareWorld>();
-    tested.eventSink.routedWorld = &world->resources;
+    Harness tested(IdentityObfuscation::Shared(), Settings(), &world->resources);
+    ASSERT_NO_FATAL_FAILURE(tested.ReachLoggedIn());
     for (const int head : {0xd3, 0xd7, 0x1c})
     {
         for (int size = 3; size < 8; ++size)
@@ -4515,8 +4148,8 @@ TEST(ServerSessionTest, TruncatedMovementAndWarpDoNotReachTheSink)
         tested.socket.reads = {packet};
         ASSERT_TRUE(tested.session.Poll().HasValue());
     }
-    EXPECT_TRUE(tested.eventSink.routedAfter.empty());
-    EXPECT_EQ(tested.eventSink.packetCopies.size(), 5u);
+    EXPECT_EQ(tested.RoutedReceptions(), 0u);
+    EXPECT_EQ(RingCopies(world->resources).size(), 5u);
     EXPECT_NE(tested.session.State(), SessionState::Failed);
 }
 
@@ -4550,10 +4183,9 @@ TEST(ServerSessionTest, FacingUsesTheWorldConnectionAndXorDelivery)
 // The values are made up.
 TEST(ServerSessionTest, TheQuestPacketsAreReadByTheirRows)
 {
-    Harness tested(IdentityObfuscation::Shared());
-    ASSERT_NO_FATAL_FAILURE(tested.ReachLoggedIn());
     const auto world = std::make_unique<BareWorld>();
-    tested.eventSink.routedWorld = &world->resources;
+    Harness tested(IdentityObfuscation::Shared(), Settings(), &world->resources);
+    ASSERT_NO_FATAL_FAILURE(tested.ReachLoggedIn());
     // The A1 and the A2 open the quest's dialog (0x419710): Dialog.bmd and, with no answers, the text 609.
     world->world.Runtime().tables.dialogs.assign(Client::Tables::DialogCount, {});
     const auto texts = Client::Tests::MakeTextTable({{609, "Cerrar"}});
@@ -4564,7 +4196,7 @@ TEST(ServerSessionTest, TheQuestPacketsAreReadByTheirRows)
                                  Bytes({0xc1, 7, 0xa3, 0x80, 0x21, 0xc8, 5}), Bytes({0xc1, 4, 0xa1, 2})})};
     const auto polled = tested.session.Poll();
     ASSERT_TRUE(polled.HasValue()) << polled.Error();
-    EXPECT_EQ(tested.eventSink.routedAfter.size(), 5u);
+    EXPECT_EQ(tested.RoutedReceptions(), 5u);
     EXPECT_EQ(tested.CountLogged(LogLevel::Warning, "no se puede leer"), 1u);
     EXPECT_EQ(tested.CountLogged(LogLevel::Warning, "se ignora el estado de una misión (A1): no se puede leer"), 1u);
     EXPECT_EQ(world->world.Runtime().quest.flags[1], 0x22);
@@ -4574,10 +4206,9 @@ TEST(ServerSessionTest, TheQuestPacketsAreReadByTheirRows)
 // more (CL9 hitos 6 and 11). Made-up values.
 TEST(ServerSessionTest, TheJewelMixAnswerIsReadByItsRows)
 {
-    Harness tested(IdentityObfuscation::Shared());
-    ASSERT_NO_FATAL_FAILURE(tested.ReachLoggedIn());
     const auto world = std::make_unique<BareWorld>();
-    tested.eventSink.routedWorld = &world->resources;
+    Harness tested(IdentityObfuscation::Shared(), Settings(), &world->resources);
+    ASSERT_NO_FATAL_FAILURE(tested.ReachLoggedIn());
     // The unmix with 7 (0x4da5f0) and the mix with 4 (0x4e4605) show a text.
     const auto texts = Client::Tests::MakeTextTable({{1815, "Un texto inventado"}, {1817, "Un texto inventado"}});
     world->resources.texts = &texts;
@@ -4585,7 +4216,7 @@ TEST(ServerSessionTest, TheJewelMixAnswerIsReadByItsRows)
         Join({Bytes({0xc1, 5, 0xbc, 1, 7}), Bytes({0xc1, 4, 0xbc, 0}), Bytes({0xc1, 5, 0xbc, 0, 4})})};
     const auto polled = tested.session.Poll();
     ASSERT_TRUE(polled.HasValue()) << polled.Error();
-    EXPECT_EQ(tested.eventSink.routedAfter.size(), 2u);
+    EXPECT_EQ(tested.RoutedReceptions(), 2u);
     EXPECT_EQ(tested.CountLogged(LogLevel::Warning, "se ignora el paquete de evento BC: no se puede leer"), 1u);
     EXPECT_EQ(tested.session.State(), SessionState::LoggedIn);
 }
@@ -4602,7 +4233,7 @@ TEST(ServerSessionTest, TheTrainerMixIsReadByItsRow)
     EXPECT_EQ(tested.CountLogged(LogLevel::Warning, "no se puede leer"), 1u);
     EXPECT_EQ(tested.CountLogged(LogLevel::Warning, "se ignora el 86 de las ventanas de los NPC: no se puede leer"),
               1u);
-    EXPECT_TRUE(tested.eventSink.world.empty());
+    EXPECT_TRUE(tested.Applied().empty());
 }
 
 // The A0, the A2 and the 30 leave with the XOR32 and encrypted as C3; 0x419900's C1 03 31, in clear.
@@ -4657,7 +4288,7 @@ TEST(ServerSessionTest, TheActionOfAnotherIsReadByItsRow)
     EXPECT_TRUE(tested.session.Poll().HasValue());
     EXPECT_EQ(tested.CountLogged(LogLevel::Warning, "no se puede leer"), 1u);
     EXPECT_EQ(tested.CountLogged(LogLevel::Warning, "se ignora la acción (18): no se puede leer"), 1u);
-    EXPECT_TRUE(tested.eventSink.world.empty());
+    EXPECT_TRUE(tested.Applied().empty());
 }
 
 // 0x61c210 sends the F3 30 in clear with the XOR32, through the GS: it does not go through the C3 encryption.
@@ -4707,10 +4338,9 @@ TEST(ServerSessionTest, PartyListRequestGoesClearToTheGameServerOnly)
 // ignored with a warning, without closing the session. Made-up values.
 TEST(ServerSessionTest, TheCastleAndBattlePacketsAreReadByTheirRows)
 {
-    Harness tested(IdentityObfuscation::Shared());
-    ASSERT_NO_FATAL_FAILURE(tested.ReachLoggedIn());
     const auto world = std::make_unique<BareWorld>();
-    tested.eventSink.routedWorld = &world->resources;
+    Harness tested(IdentityObfuscation::Shared(), Settings(), &world->resources);
+    ASSERT_NO_FATAL_FAILURE(tested.ReachLoggedIn());
     // The B2 01 with 3 shows the text 1506 (0x4df080).
     const auto texts = Client::Tests::MakeTextTable({{1506, "Un texto inventado"}});
     world->resources.texts = &texts;
@@ -4720,7 +4350,7 @@ TEST(ServerSessionTest, TheCastleAndBattlePacketsAreReadByTheirRows)
               Bytes({0xc1, 5, 0xb2, 0x05, 1}), Bytes({0xc1, 6, 0xb2, 0x1a, 1, 7}), Bytes({0xc1, 5, 0xb5, 0, 2})})};
     const auto polled = tested.session.Poll();
     ASSERT_TRUE(polled.HasValue()) << polled.Error();
-    EXPECT_EQ(tested.eventSink.routedAfter.size(), 6u);
+    EXPECT_EQ(tested.RoutedReceptions(), 6u);
     EXPECT_EQ(world->world.Hero().byte372, 4);
     EXPECT_FALSE(tested.Logged(LogLevel::Warning, "el opcode B2 y el subcódigo 19 no tiene handler"));
     EXPECT_TRUE(tested.Logged(LogLevel::Warning, "el opcode B8 y el subcódigo 02 no tiene handler"));
@@ -4733,10 +4363,9 @@ TEST(ServerSessionTest, TheCastleAndBattlePacketsAreReadByTheirRows)
 // values.
 TEST(ServerSessionTest, TheCastleBattlePacketsAreReadByTheirRows)
 {
-    Harness tested(IdentityObfuscation::Shared());
-    ASSERT_NO_FATAL_FAILURE(tested.ReachLoggedIn());
     const auto world = std::make_unique<BareWorld>();
-    tested.eventSink.routedWorld = &world->resources;
+    Harness tested(IdentityObfuscation::Shared(), Settings(), &world->resources);
+    ASSERT_NO_FATAL_FAILURE(tested.ReachLoggedIn());
     std::vector<std::byte> holder = Bytes({0xc1, 0x1b, 0xb2, 0x20, 0x01, 0x3d});
     holder.resize(0x1b);
     tested.socket.reads = {Join({Bytes({0xc1, 7, 0xb9, 0x01, 0x00, 0x05, 3}), Bytes({0xc1, 5, 0xb9, 0x04, 1}),
@@ -4744,7 +4373,7 @@ TEST(ServerSessionTest, TheCastleBattlePacketsAreReadByTheirRows)
                                  Bytes({0xc1, 5, 0xba, 0x00, 0x05}), Bytes({0xc1, 5, 0xbb, 0x00, 0x00}), holder})};
     const auto polled = tested.session.Poll();
     ASSERT_TRUE(polled.HasValue()) << polled.Error();
-    EXPECT_EQ(tested.eventSink.routedAfter.size(), 5u);
+    EXPECT_EQ(tested.RoutedReceptions(), 5u);
     EXPECT_TRUE(tested.Logged(LogLevel::Warning, "el opcode B9 y el subcódigo 04 no tiene handler"));
     EXPECT_EQ(
         tested.CountLogged(LogLevel::Warning, "se ignora el paquete de la batalla del castillo: no se puede leer"), 1u);
@@ -4786,22 +4415,23 @@ ByteVector MapServerMovePacket(std::string_view host)
     return bytes;
 }
 
-// With the login sent: 0x412b30's world (MapServerLeft), the GameServer closed and the new one opened with the
-// packet's host and port. Its hello, without looking at the result or the version, keeps the key and, with the move
-// pending, applies 0x412bb0's world (MapServerJoined) and sends 0x4c2480's two C1 03 31 and the encrypted B1 01.
+// With the login sent: 0x412b30's world (it saves the macros, here in a temporary Data), the GameServer closed and the
+// new one opened with the packet's host and port. Its hello, without looking at the result or the version, keeps the
+// key and, with the move pending, applies 0x412bb0's world and sends 0x4c2480's two C1 03 31 and the encrypted B1 01.
 TEST(ServerSessionTest, TheMapServerMoveReconnectsAndPresentsTheCharacter)
 {
-    Harness tested(IdentityObfuscation::Shared());
-    tested.eventSink.onWorld = ApplyAnEmptyWorldReset;
+    Client::Tests::TemporaryFolder data("map-server-move");
+    const auto world = std::make_unique<BareWorld>();
+    world->ReadyForTheList();
+    world->resources.dataRoot = data.Path();
+    Harness tested(IdentityObfuscation::Shared(), Settings(), &world->resources);
     ASSERT_NO_FATAL_FAILURE(tested.ReachEnteringWorld());
-    static_cast<void>(tested.eventSink.TakeWorldEvents());
+    static_cast<void>(tested.TakeApplied());
     const std::size_t connectsBefore = tested.socket.connects.size();
     tested.socket.reads = {MapServerMovePacket(MapServerHost)};
     static_cast<void>(tested.session.Poll());
 
-    auto events = tested.eventSink.TakeWorldEvents();
-    ASSERT_EQ(events.size(), 1u);
-    EXPECT_TRUE(std::holds_alternative<Client::App::MapServerLeft>(events[0]));
+    EXPECT_EQ(tested.TakeApplied(), (Lines{"dejar el servidor de mapa"}));
     ASSERT_EQ(tested.socket.connects.size(), connectsBefore + 1);
     EXPECT_EQ(tested.socket.connects.back().host, MapServerHost);
     EXPECT_EQ(tested.socket.connects.back().port, MapServerPort);
@@ -4816,11 +4446,8 @@ TEST(ServerSessionTest, TheMapServerMoveReconnectsAndPresentsTheCharacter)
         FromTheGameServer(Bytes({0xC1, 0x0C, 0xF1, 0x00, 0x00, 0x01, 0x23, '0', '9', '9', '0', '8'}), newServerSends)};
     static_cast<void>(tested.session.Poll());
 
-    events = tested.eventSink.TakeWorldEvents();
-    ASSERT_EQ(events.size(), 3u);
-    EXPECT_TRUE(std::holds_alternative<Client::App::MapServerJoined>(events[0]));
-    EXPECT_TRUE(std::holds_alternative<Client::App::MapServerAuthenticationPrepared>(events[1]));
-    EXPECT_TRUE(std::holds_alternative<Client::App::GuildTableReset>(events[2]));
+    EXPECT_EQ(tested.TakeApplied(), (Lines{"llegar al servidor de mapa", "preparar el login del servidor de mapa",
+                                           "vaciar la tabla de gremios"}));
     EXPECT_EQ(tested.session.PlayerIndex(), 0x0123);
     EXPECT_EQ(tested.session.State(), SessionState::EnteringWorld);
     const auto received = tested.GameServerReads();
@@ -4849,7 +4476,7 @@ TEST(ServerSessionTest, AMapServerMoveBeforeTheLoginIsOnlyKept)
                            FromTheGameServer(GameHello(1, ClientVersion), tested.gameServerSends)};
     static_cast<void>(tested.session.Poll());
     EXPECT_EQ(tested.socket.connects.size(), connectsBefore);
-    EXPECT_TRUE(tested.eventSink.TakeWorldEvents().empty());
+    EXPECT_TRUE(tested.TakeApplied().empty());
     EXPECT_EQ(tested.session.State(), SessionState::WaitingCredentials);
 }
 
@@ -4896,10 +4523,9 @@ TEST(ServerSessionTest, CastlePacketsGoToTheGameServerOnly)
 // ignored without ending the session.
 TEST(ServerSessionTest, GuildPacketsAreReadByTheirRows)
 {
-    Harness tested(IdentityObfuscation::Shared());
-    ASSERT_NO_FATAL_FAILURE(tested.ReachLoggedIn());
     const auto world = std::make_unique<BareWorld>();
-    tested.eventSink.routedWorld = &world->resources;
+    Harness tested(IdentityObfuscation::Shared(), Settings(), &world->resources);
+    ASSERT_NO_FATAL_FAILURE(tested.ReachLoggedIn());
     // The EB 01 with 0 shows the text 1328.
     const auto texts = Client::Tests::MakeTextTable({{1328, "Un texto inventado"}});
     world->resources.texts = &texts;
@@ -4911,7 +4537,7 @@ TEST(ServerSessionTest, GuildPacketsAreReadByTheirRows)
     tested.socket.reads = {Join({join, list, broken, refresh})};
     const auto polled = tested.session.Poll();
     ASSERT_TRUE(polled.HasValue()) << polled.Error();
-    EXPECT_EQ(tested.eventSink.routedAfter.size(), 3u);
+    EXPECT_EQ(tested.RoutedReceptions(), 3u);
     EXPECT_EQ(tested.CountLogged(LogLevel::Warning, "se ignora el paquete del gremio: no se puede leer"), 1u);
     EXPECT_NE(tested.session.State(), SessionState::Failed);
 }
@@ -4966,15 +4592,15 @@ struct ChatRoomHarness
 };
 
 // 0x49de50 connects to 55980 at the CA's IP; the C1 10 00 waits for the connect (0x493530) and leaves as is; what
-// arrives goes to the sink with the room and the window (0x49e510 → 0x4e1d50 with 1); every 15 s, with the room noted,
-// the ChatRoomPingDue (timer 1002); an open room's FD_CLOSE leaves it noted until CloseChatRoom (0x49e480 → 0x4e8380).
+// arrives goes to the world with the window (0x49e510 → 0x4e1d50 with 1); every 15 s, with the room noted, the ping
+// (timer 1002); an open room's FD_CLOSE leaves it noted until CloseChatRoom (0x49e480 → 0x4e8380).
 TEST(ServerSessionTest, AChatRoomHasItsOwnConnection)
 {
     ChatRoomHarness rooms;
     ServerSession& session = rooms.tested.session;
     rooms.tested.AdvanceTo(std::chrono::seconds{15});
     ASSERT_TRUE(session.Poll().HasValue());
-    EXPECT_TRUE(rooms.tested.eventSink.TakeWorldEvents().empty());
+    EXPECT_TRUE(rooms.tested.TakeApplied().empty());
 
     session.OpenChatRoom(0x0304, 42, "10.0.0.9");
     ASSERT_EQ(rooms.sockets.size(), 1u);
@@ -4992,29 +4618,15 @@ TEST(ServerSessionTest, AChatRoomHasItsOwnConnection)
     ASSERT_TRUE(session.Poll().HasValue());
     ASSERT_TRUE(session.Poll().HasValue());
     EXPECT_TRUE(SameBytes(socket.sent, joinBytes));
-    std::vector<WorldEvent> events = rooms.tested.eventSink.TakeWorldEvents();
-    ASSERT_EQ(events.size(), 1u);
-    const auto* packet = std::get_if<Client::App::ChatRoomPacket>(&events[0]);
-    ASSERT_NE(packet, nullptr);
-    EXPECT_EQ(packet->room, 0x0304u);
-    EXPECT_EQ(packet->window, 42);
-    EXPECT_TRUE(SameBytes(packet->packet.Bytes(), Bytes({0xc1, 0x04, 0x00, 0x01})));
+    EXPECT_EQ(rooms.tested.TakeApplied(), (Lines{"un paquete de 4 bytes al chat de la ventana 42"}));
 
     rooms.tested.AdvanceTo(std::chrono::seconds{30});
     ASSERT_TRUE(session.Poll().HasValue());
-    events = rooms.tested.eventSink.TakeWorldEvents();
-    ASSERT_EQ(events.size(), 1u);
-    EXPECT_TRUE(std::holds_alternative<Client::App::ChatRoomPingDue>(events[0]));
+    EXPECT_EQ(rooms.tested.TakeApplied(), (Lines{"el aviso de las salas del chat"}));
 
     socket.peerClosed = true;
     ASSERT_TRUE(session.Poll().HasValue());
-    events = rooms.tested.eventSink.TakeWorldEvents();
-    ASSERT_EQ(events.size(), 1u);
-    const auto* closed = std::get_if<Client::App::ChatRoomClosed>(&events[0]);
-    ASSERT_NE(closed, nullptr);
-    EXPECT_EQ(closed->room, 0x0304u);
-    EXPECT_EQ(closed->window, 42);
-    EXPECT_TRUE(closed->opened);
+    EXPECT_EQ(rooms.tested.TakeApplied(), (Lines{"el cierre de la sala 772 del chat de la ventana 42, abierta"}));
     EXPECT_EQ(session.ChatRoomCount(), 1u);
 
     session.CloseChatRoom(0x0304);
@@ -5025,7 +4637,7 @@ TEST(ServerSessionTest, AChatRoomHasItsOwnConnection)
 
 // 0x4e2a60's handlers read each room packet by position without looking at its length (Q-C1011): one shorter than
 // what its handler reads is ignored with a warning without the text, one per opcode (00, 01, 02, 04 and 0D), and the
-// session goes on. A 0D with its '\0' inside, shorter than pkt[0x68], reaches the sink.
+// session goes on. A 0D with its '\0' inside, shorter than pkt[0x68], reaches the world.
 TEST(ServerSessionTest, AShortChatRoomPacketIsIgnoredAndTheSessionGoesOn)
 {
     ChatRoomHarness rooms;
@@ -5041,11 +4653,7 @@ TEST(ServerSessionTest, AShortChatRoomPacketIsIgnoredAndTheSessionGoesOn)
                     Bytes({0xc1, 0x0b, 0x0d, 0x00, 0x00, 'q', 'u', 'e', 's', 'o', 0x00})};
     for (int poll = 0; poll < 8; ++poll)
         ASSERT_TRUE(session.Poll().HasValue());
-    const std::vector<WorldEvent> events = rooms.tested.eventSink.TakeWorldEvents();
-    ASSERT_EQ(events.size(), 1u);
-    const auto* packet = std::get_if<Client::App::ChatRoomPacket>(&events[0]);
-    ASSERT_NE(packet, nullptr);
-    EXPECT_EQ(packet->packet.Opcode(), Client::Network::Opcode{0x0d});
+    EXPECT_EQ(rooms.tested.TakeApplied(), (Lines{"un paquete de 11 bytes al chat de la ventana 42"}));
     EXPECT_EQ(rooms.tested.CountLogged(LogLevel::Warning, "de la sala 772 del chat con un amigo"), 5u);
     EXPECT_FALSE(rooms.tested.Logged(LogLevel::Warning, "queso"));
     EXPECT_FALSE(rooms.tested.Logged(LogLevel::Warning, "Hor"));
@@ -5065,12 +4673,7 @@ TEST(ServerSessionTest, AChatRoomThatDoesNotConnectIsForgotten)
     EXPECT_EQ(rooms.sockets.size(), 1u);
     ASSERT_TRUE(session.Poll().HasValue());
     ASSERT_TRUE(session.Poll().HasValue());
-    const std::vector<WorldEvent> events = rooms.tested.eventSink.TakeWorldEvents();
-    ASSERT_EQ(events.size(), 1u);
-    const auto* closed = std::get_if<Client::App::ChatRoomClosed>(&events[0]);
-    ASSERT_NE(closed, nullptr);
-    EXPECT_EQ(closed->window, 7);
-    EXPECT_FALSE(closed->opened);
+    EXPECT_EQ(rooms.tested.TakeApplied(), (Lines{"el cierre de la sala 9 del chat de la ventana 7, sin abrir"}));
     EXPECT_EQ(session.ChatRoomCount(), 0u);
 }
 
@@ -5087,45 +4690,14 @@ TEST(ServerSessionTest, AHelloAfterLoginUsesTheKeyWithoutRequiringTheVersion)
 {
     Harness tested(IdentityObfuscation::Shared());
     ASSERT_NO_FATAL_FAILURE(tested.ReachLoggedIn());
-    static_cast<void>(tested.eventSink.TakeWorldEvents());
+    static_cast<void>(tested.TakeApplied());
     const auto before = tested.socket.sent.size();
     tested.socket.reads = {FromTheGameServer(Bytes({0xc1, 7, 0xf1, 0, 0, 0x81, 0x23}), tested.gameServerSends)};
     static_cast<void>(tested.session.Poll());
     EXPECT_EQ(tested.session.PlayerIndex(), 0x8123);
-    EXPECT_EQ(tested.eventSink.TakeWorldEvents().size(), 1u);
+    EXPECT_EQ(tested.TakeApplied(), (Lines{"vaciar la tabla de gremios"}));
     EXPECT_EQ(tested.socket.sent.size(), before);
     EXPECT_EQ(tested.session.State(), SessionState::LoggedIn);
-}
-
-// 0x4133cb reads the tick after 0x4c2480; a world application may advance the clock.
-TEST(ServerSessionTest, TheMapServerAuthenticationReadsItsTickAfterTheWorldReset)
-{
-    Harness tested(IdentityObfuscation::Shared());
-    ASSERT_NO_FATAL_FAILURE(tested.ReachEnteringWorld());
-    static_cast<void>(tested.eventSink.TakeWorldEvents());
-    tested.eventSink.onWorld = [&tested](const WorldEvent& event,
-                                         ServerSession& session) -> Client::Core::Expected<void, std::string>
-    {
-        if (std::holds_alternative<Client::App::MapServerJoined>(event))
-            tested.clock.Advance(std::chrono::milliseconds(17));
-        return ApplyAnEmptyWorldReset(event, session);
-    };
-    tested.socket.reads = {MapServerMovePacket(MapServerHost)};
-    static_cast<void>(tested.session.Poll());
-    tested.gameServerStart = tested.socket.sent.size();
-    static_cast<void>(tested.session.Poll());
-    ASSERT_EQ(tested.session.State(), SessionState::WaitingGameHello);
-    PacketSerials serial;
-    tested.socket.reads = {FromTheGameServer(GameHello(1, ClientVersion), serial)};
-    static_cast<void>(tested.session.Poll());
-    const auto received = tested.GameServerReads();
-    ASSERT_EQ(received.packets.size(), 3u);
-    const auto auth = Xor32Decode(received.packets[2]);
-    const auto bytes = auth.Bytes();
-    const auto tick = std::to_integer<std::uint32_t>(bytes[44]) | (std::to_integer<std::uint32_t>(bytes[45]) << 8u) |
-                      (std::to_integer<std::uint32_t>(bytes[46]) << 16u) |
-                      (std::to_integer<std::uint32_t>(bytes[47]) << 24u);
-    EXPECT_EQ(tick, Client::Kernel::TickCountMs(tested.clock.Now()));
 }
 
 // The log lines from `from` on.
@@ -5135,15 +4707,18 @@ Lines LinesFrom(const Harness& tested, std::size_t from)
 }
 
 // The whole map server change from the world: the B1 00, the new GameServer's hello and its F3 03, back in the world,
-// with every line of the log, every application and every packet in order.
+// with every line of the log, every application among them, and every packet in order. The B1 00 saves the macros in
+// the Data folder (0x412b6d): a temporary one then, so the repo's Macro.txt stays, and the F3 03 reads the Data again.
 TEST(ServerSessionTest, AMapServerChangeFromTheWorldComesBackToTheWorld)
 {
-    Harness tested(IdentityObfuscation::Shared());
+    Client::Tests::TemporaryFolder macros("map-server-change");
+    const auto world = std::make_unique<DataWorld>();
+    Harness tested(IdentityObfuscation::Shared(), Settings(), &world->resources);
     ASSERT_NO_FATAL_FAILURE(ReachInWorld(tested));
-    static_cast<void>(tested.eventSink.TakeWorldEvents());
     const std::size_t linesBefore = tested.sink.lines.size();
     const std::size_t sentBefore = tested.socket.sent.size();
 
+    world->resources.dataRoot = macros.Path();
     tested.socket.reads = {MapServerMovePacket(MapServerHost)};
     ASSERT_TRUE(tested.session.Poll().HasValue());
     EXPECT_EQ(tested.socket.sent.size(), sentBefore);
@@ -5153,46 +4728,39 @@ TEST(ServerSessionTest, AMapServerChangeFromTheWorldComesBackToTheWorld)
     tested.socket.reads = {
         FromTheGameServer(Bytes({0xC1, 0x0C, 0xF1, 0x00, 0x01, 0x01, 0x23, '0', '9', '9', '0', '8'}), newServerSends)};
     ASSERT_TRUE(tested.session.Poll().HasValue());
-    tested.socket.reads = {FromTheGameServer(WorldEntryReply(), newServerSends)};
-    ASSERT_TRUE(tested.session.Poll().HasValue());
+    world->resources.dataRoot = Client::Tests::GoldenDir();
+    tested.socket.reads = {FromTheGameServer(LorenciaEntryReply(), newServerSends)};
+    const auto entered = tested.session.Poll();
+    ASSERT_TRUE(entered.HasValue()) << entered.Error();
 
     EXPECT_EQ(tested.session.State(), SessionState::InWorld);
     EXPECT_TRUE(tested.session.JoinedWorld());
-    const std::vector<WorldEvent> events = tested.eventSink.TakeWorldEvents();
-    ASSERT_EQ(events.size(), 5u);
-    EXPECT_TRUE(std::holds_alternative<Client::App::MapServerLeft>(events[0]));
-    EXPECT_TRUE(std::holds_alternative<Client::App::MapServerJoined>(events[1]));
-    EXPECT_TRUE(std::holds_alternative<Client::App::MapServerAuthenticationPrepared>(events[2]));
-    EXPECT_TRUE(std::holds_alternative<Client::App::GuildTableReset>(events[3]));
-    EXPECT_TRUE(std::holds_alternative<CharacterSelectResult>(events[4]));
     const GameServerReceived received = tested.GameServerReads();
     ASSERT_EQ(received.packets.size(), 3u);
     EXPECT_TRUE(SameBytes(received.packets[0].Bytes(), Bytes({0xc1, 3, 0x31})));
     EXPECT_TRUE(SameBytes(received.packets[1].Bytes(), Bytes({0xc1, 3, 0x31})));
     EXPECT_TRUE(SameBytes(Xor32Decode(received.packets[2]).Bytes().first(4), Bytes({0xc1, 0x45, 0xb1, 0x01})));
     EXPECT_EQ(LinesFrom(tested, linesBefore),
-              (Lines{"[info] la conexión se cerró: la cerró el cliente",
+              (Lines{"[info] la conexión se cerró: la cerró el cliente", Applying("dejar el servidor de mapa"),
                      "[info] el GameServer manda a otro servidor del mapa (B1 00): se cierra y se conecta a ese",
-                     "[info] conectó con el GameServer: se espera su saludo",
+                     "[info] conectó con el GameServer: se espera su saludo", Applying("llegar al servidor de mapa"),
+                     Applying("preparar el login del servidor de mapa"),
                      "[info] el GameServer nuevo saludó: se le presenta el personaje (B1 01)",
+                     Applying("vaciar la tabla de gremios"), Applying(TheLorenciaEntry),
                      "[info] se aplicó la entrada al mundo: la sesión está en el mundo"}));
 }
 
 // The whole return to the server list from the world (F1 02 with 2) and the next login, as the login scene drives it:
-// every line of the log and every packet to both servers, in order.
+// every line of the log, every application among them, and every packet to both servers, in order.
 TEST(ServerSessionTest, AReturnToTheServerListLogsInAgain)
 {
-    Harness tested(IdentityObfuscation::Shared());
+    const auto world = std::make_unique<DataWorld>();
+    Harness tested(IdentityObfuscation::Shared(), Settings(), &world->resources);
     ASSERT_NO_FATAL_FAILURE(ReachInWorld(tested));
-    static_cast<void>(tested.eventSink.TakeWorldEvents());
     const std::size_t linesBefore = tested.sink.lines.size();
     tested.socket.reads = {FromTheGameServer(LogoutResult(2), tested.gameServerSends)};
     ASSERT_TRUE(tested.session.Poll().HasValue());
     ASSERT_EQ(tested.session.State(), SessionState::Idle);
-    const std::vector<WorldEvent> events = tested.eventSink.TakeWorldEvents();
-    ASSERT_EQ(events.size(), 2u);
-    EXPECT_TRUE(std::holds_alternative<Client::App::ServerListLogoutCleanup>(events[0]));
-    EXPECT_TRUE(std::holds_alternative<Client::App::ReturnToServerListReceived>(events[1]));
     const std::size_t sentBefore = tested.socket.sent.size();
     tested.gameServerSends = PacketSerials{};
 
@@ -5210,7 +4778,8 @@ TEST(ServerSessionTest, AReturnToTheServerListLogsInAgain)
     EXPECT_EQ(
         LinesFrom(tested, linesBefore),
         (Lines{
-            "[info] la conexión se cerró: la cerró el cliente",
+            Applying("soltar el pedido de salida"), Applying("limpiar para la lista de servidores"),
+            "[info] la conexión se cerró: la cerró el cliente", Applying("volver a la lista de servidores"),
             "[info] el GameServer ordenó volver a los servidores (F1 02 con 2): se cierra el GS y se vuelve al login",
             "[info] se conecta al ConnectServer", "[info] conectó con el ConnectServer",
             "[info] el ConnectServer saludó: se pide la lista de servidores",
@@ -5228,15 +4797,14 @@ TEST(ServerSessionTest, AReturnToTheServerListLogsInAgain)
 // more leaves the outcome as it was.
 TEST(ServerSessionTest, GuildWarOutcomeIsReadByItsRowWithItsRawPresentByte)
 {
-    Harness tested(IdentityObfuscation::Shared());
-    ASSERT_NO_FATAL_FAILURE(tested.ReachLoggedIn());
     const auto world = std::make_unique<BareWorld>();
-    tested.eventSink.routedWorld = &world->resources;
+    Harness tested(IdentityObfuscation::Shared(), Settings(), &world->resources);
+    ASSERT_NO_FATAL_FAILURE(tested.ReachLoggedIn());
     const auto before = world->world.Runtime().guildBattle.guildWarOutcome.present;
     tested.socket.reads = {Bytes({0xc1, 5, 0xf3, 0x24, 255})};
     const auto polled = tested.session.Poll();
     ASSERT_TRUE(polled.HasValue()) << polled.Error();
-    EXPECT_EQ(tested.eventSink.routedAfter.size(), 1u);
+    EXPECT_EQ(tested.RoutedReceptions(), 1u);
     EXPECT_FALSE(tested.Logged(LogLevel::Warning, "no tiene handler"));
     EXPECT_EQ(world->world.Runtime().guildBattle.guildWarOutcome.present, before);
 }

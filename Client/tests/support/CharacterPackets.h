@@ -85,4 +85,18 @@ inline std::vector<std::byte> CharacterListBytes(const std::vector<CharacterEntr
 {
     return CharacterListBytes(entries, static_cast<std::uint8_t>(entries.size()));
 }
+
+// The create reply with 1 (0x4c2290): the name, the slot, the level and the class.
+inline std::vector<std::byte> CreatedReply(std::uint8_t slot, std::uint8_t classByte = 0x20)
+{
+    std::vector<std::byte> bytes = {std::byte{0xC1}, std::byte{0x13}, std::byte{0xF3}, std::byte{0x01},
+                                    std::byte{0x01}};
+    const auto name = NameBytes("char0003");
+    bytes.insert(bytes.end(), name.begin(), name.end());
+    bytes.push_back(std::byte{slot});
+    bytes.push_back(std::byte{0x01});
+    bytes.push_back(std::byte{0x00});
+    bytes.push_back(std::byte{classByte});
+    return bytes;
+}
 } // namespace Client::Tests

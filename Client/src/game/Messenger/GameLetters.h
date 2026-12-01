@@ -2,7 +2,6 @@
 
 #include "Chat/IChatRoomLinks.h"
 #include "GameApi.h"
-#include "Session/WorldEvent.h"
 #include "Core/Expected.h"
 #include "Network/Packet.h"
 #include "Protocol/Messenger/FriendChat.h"
@@ -27,6 +26,14 @@ struct ChatReceiveContext;
 
 namespace Client::Messenger
 {
+// The close of a room's connection. Opened, 0x49e480's FD_CLOSE (the 402 to the chat and 0x4e8380), and the room stays
+// noted; not opened, 0x4e8570's connect that fails, and 0x49de50 does not note it.
+struct ChatRoomClosed
+{
+    std::uint32_t room = 0;
+    std::int32_t window = 0;
+    bool opened = false;
+};
 
 // 0x4dc840: 0, 2, 3, 4, 6 and 7, the writing window (if given) without the pending send (+0x778 = 0, Q-C1001) and a
 // box with text 1053, 1061, 1064, 1065, 1068 or 423; 1, the window closes (the 4) and text 1046 with the cost (1000)
@@ -66,14 +73,14 @@ ApplyLetterDeleteResult(const Protocol::Messenger::LetterDeleteResult& result, c
 [[nodiscard]] GAME_API Core::Expected<void, std::string>
 ApplyInviteResult(const Protocol::Messenger::InviteResult& result, const Chat::ChatReceiveContext& context);
 
-// 0x4e2a60: what arrives through the room connection of chat `window` (00, 01, 02, 04 and 0D; App::ChatRoomPacket).
+// 0x4e2a60: what arrives through the room connection of chat `window` (00, 01, 02, 04 and 0D).
 // One shorter than what its handler reads does nothing (Q-C1011).
 [[nodiscard]] GAME_API Core::Expected<void, std::string>
 ApplyRoomPacket(std::int32_t window, const Network::Packet& packet, const Chat::ChatReceiveContext& context);
 
-// The close of a room's connection (App::ChatRoomClosed): open, 0x49e480's FD_CLOSE, the 402 to the chat; not opened,
+// The close of a room's connection: open, 0x49e480's FD_CLOSE, the 402 to the chat; not opened,
 // the room is forgotten and its slot stays taken (Q-C1005).
-[[nodiscard]] GAME_API Core::Expected<void, std::string> ApplyChatRoomClosed(const App::ChatRoomClosed& closed,
+[[nodiscard]] GAME_API Core::Expected<void, std::string> ApplyChatRoomClosed(const ChatRoomClosed& closed,
                                                                              const Chat::ChatReceiveContext& context);
 
 // What the windows left for the rooms (Ui::ChatRooms::orders), in order: the C1 04, the C1 03 01 and the close,

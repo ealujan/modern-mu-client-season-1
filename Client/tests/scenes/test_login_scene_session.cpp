@@ -57,7 +57,6 @@
 #include "support/ItemSetFiles.h"
 #include "support/JpegVectors.h"
 #include "support/RecordingFrameTarget.h"
-#include "support/RecordingSessionEventSink.h"
 #include "support/RecordingSink.h"
 #include "support/SameBytes.h"
 #include "support/SceneDataFiles.h"
@@ -270,8 +269,7 @@ struct Harness
     explicit Harness(bool withTheCloth = false, Client::Kernel::WorldState* world = nullptr,
                      std::span<const std::byte> credits = {})
         : log(sink, LogLevel::Debug), connection(socket, IdentityObfuscation::Shared(), clock, log, 1),
-          session(connection, clock, log, GameClientKeys(), SessionSettings{ServerAddress{"10.0.0.1", 44405}},
-                  eventSink)
+          session(connection, clock, log, GameClientKeys(), SessionSettings{ServerAddress{"10.0.0.1", 44405}}, nullptr)
     {
         WriteTextureSet(folder.Path(), LoginTextureSet);
         WriteTextureSet(folder.Path(), WindowTextureSet);
@@ -474,7 +472,6 @@ struct Harness
     RecordingSink sink;
     Log log;
     Connection connection;
-    Client::Tests::RecordingSessionEventSink eventSink;
     ServerSession session;
     GameData data;
     Client::FrontEnd::SingleModelLibrary models;

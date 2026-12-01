@@ -16,6 +16,7 @@
 #include "Tables/ItemTable.h"
 #include "Tables/PlayerModels.h"
 #include "Camera/GameCamera.h"
+#include "Terrain/WorldTerrain.h"
 
 #include "support/ItemSetFiles.h"
 #include "support/LetterMeasure.h"
@@ -24,6 +25,7 @@
 
 #include <cstddef>
 #include <memory>
+#include <utility>
 #include <vector>
 
 namespace Client::Tests
@@ -51,6 +53,17 @@ struct BareWorld
         resources.items = items.get();
         resources.itemSetTables = itemSets.get();
     }
+
+    // The login scene's world (55), flat: the list's characters stand on it, as test_selection_state.cpp's.
+    void ReadyForTheList()
+    {
+        Terrain::WorldTerrain login;
+        login.heights = std::make_unique<Data::Terrain::TerrainHeights>();
+        login.attributes = std::make_unique<Data::Terrain::TerrainAttributes>();
+        selection.RetainTerrain(LoginWorld, std::move(login));
+    }
+
+    static constexpr int LoginWorld = 55;
 
     Kernel::WorldState world;
     Session::ModuleStates states;

@@ -5,6 +5,7 @@
 #include "Core/Expected.h"
 #include "Core/Log.h"
 #include "Crt/CrtRandom.h"
+#include "Core/ILogSink.h"
 #include "Kernel/IPacketSender.h"
 #include "Kernel/PlayerKey.h"
 #include "Network/IdentityObfuscation.h"
@@ -32,7 +33,6 @@
 #include <gtest/gtest.h>
 
 #include <algorithm>
-#include <cstddef>
 #include <cstdint>
 #include <memory>
 #include <optional>
@@ -45,6 +45,8 @@ namespace
 using Client::Protocol::Movement::Walk;
 using Client::Session::SessionState;
 using Client::Tests::ServerSessionSupport::Harness;
+using Client::Tests::ServerSessionSupport::Lines;
+using Client::Tests::ServerSessionSupport::Settings;
 
 struct Handled
 {
@@ -185,7 +187,6 @@ protected:
         answeredFrom = nullptr;
         sessionPart = nullptr;
         ASSERT_NO_FATAL_FAILURE(online.ReachLoggedIn());
-        online.eventSink.routedWorld = &world->resources;
     }
 
     [[nodiscard]] bool Warned(const std::string& text) const
@@ -195,7 +196,7 @@ protected:
     }
 
     std::unique_ptr<Client::Tests::BareWorld> world = std::make_unique<Client::Tests::BareWorld>();
-    Harness online{Client::Network::IdentityObfuscation::Shared()};
+    Harness online{Client::Network::IdentityObfuscation::Shared(), Settings(), &world->resources};
 };
 
 TEST_F(RouteTest, HandsTheHandlerTheReadValueAndThePartsItNames)
@@ -211,8 +212,8 @@ TEST_F(RouteTest, HandsTheHandlerTheReadValueAndThePartsItNames)
     EXPECT_EQ(handled[0].player->Value(), online.session.PlayerIndex());
     EXPECT_EQ(handled[0].world, &world->world);
     EXPECT_EQ(handled[0].resources, &world->resources);
-    EXPECT_EQ(online.eventSink.routedAfter, (std::vector<std::size_t>{0}));
-    EXPECT_TRUE(online.eventSink.world.empty());
+    EXPECT_EQ(online.RoutedReceptions(), 1u);
+    EXPECT_TRUE(online.Applied().empty());
     EXPECT_NE(online.session.State(), SessionState::Failed);
 }
 
@@ -222,7 +223,7 @@ TEST_F(RouteTest, AHandlerThatReturnsNothingEndsItsReceptionToo)
 
     ASSERT_EQ(handled.size(), 1u);
     EXPECT_EQ(handled[0].walk.characterId, 0x1234);
-    EXPECT_EQ(online.eventSink.routedAfter, (std::vector<std::size_t>{0}));
+    EXPECT_EQ(online.RoutedReceptions(), 1u);
     EXPECT_NE(online.session.State(), SessionState::Failed);
 }
 
@@ -315,7 +316,7 @@ TEST_F(RouteTest, AnUnreadablePacketReachesNoHandlerAndIsIgnoredWithAWarning)
     RouteEveryPart(online.session, Client::Tests::PacketOf(Client::Tests::Bytes({0xc1, 5, 0xd3, 0x12, 0x34})));
 
     EXPECT_TRUE(handled.empty());
-    EXPECT_TRUE(online.eventSink.routedAfter.empty());
+    EXPECT_EQ(online.RoutedReceptions(), 0u);
     EXPECT_TRUE(Warned("se ignora el movimiento de prueba: no se puede leer"));
     EXPECT_NE(online.session.State(), SessionState::Failed);
 }
@@ -328,7 +329,7 @@ TEST_F(RouteTest, APacketThatMustArriveEncryptedIsReportedInClearWithoutBeingRea
     RouteEncrypted(online.session, WalkPacket());
 
     EXPECT_TRUE(handled.empty());
-    EXPECT_TRUE(online.eventSink.routedAfter.empty());
+    EXPECT_EQ(online.RoutedReceptions(), 0u);
     EXPECT_TRUE(Warned("el movimiento de prueba no llegó cifrado: se le avisa al GameServer (F1 03)"));
     const auto received = online.GameServerReads();
     ASSERT_EQ(received.packets.size(), before + 1);
@@ -359,7 +360,7 @@ TEST_F(RouteTest, APacketAnsweredInClearGetsItsAnswerFromTheWorldsRandomWithoutB
 
     EXPECT_TRUE(handled.empty());
     EXPECT_EQ(answeredFrom, &world->cloth.random);
-    EXPECT_EQ(online.eventSink.routedAfter, (std::vector<std::size_t>{0}));
+    EXPECT_EQ(online.RoutedReceptions(), 1u);
     EXPECT_TRUE(Warned("el movimiento de prueba no llegó cifrado: se le avisa al GameServer (F1 03)"));
     const auto received = online.GameServerReads();
     ASSERT_EQ(received.packets.size(), before + 1);
@@ -384,42 +385,44 @@ TEST_F(RouteTest, AnEncryptedPacketIsNotAnsweredAndIsHandled)
 
 TEST_F(RouteTest, WithoutAWorldAPacketInClearIsNotAnswered)
 {
-    online.eventSink.routedWorld = nullptr;
-    const auto before = online.GameServerReads().packets.size();
+    Harness without(Client::Network::IdentityObfuscation::Shared());
+    ASSERT_NO_FATAL_FAILURE(without.ReachLoggedIn());
+    const auto before = without.GameServerReads().packets.size();
 
-    RouteAnswered(online.session, WalkPacket());
+    RouteAnswered(without.session, WalkPacket());
 
     EXPECT_TRUE(handled.empty());
     EXPECT_EQ(answeredFrom, nullptr);
-    EXPECT_TRUE(online.eventSink.routedAfter.empty());
-    EXPECT_EQ(online.GameServerReads().packets.size(), before);
-    EXPECT_FALSE(Warned("no llegó cifrado"));
+    EXPECT_EQ(without.RoutedReceptions(), 0u);
+    EXPECT_EQ(without.GameServerReads().packets.size(), before);
+    EXPECT_FALSE(without.Logged(Client::Core::LogLevel::Warning, "no llegó cifrado"));
 }
 
 TEST_F(RouteTest, WithoutAWorldThePacketReachesNoHandler)
 {
-    online.eventSink.routedWorld = nullptr;
+    Harness without(Client::Network::IdentityObfuscation::Shared());
+    ASSERT_NO_FATAL_FAILURE(without.ReachLoggedIn());
 
-    RouteEveryPart(online.session, WalkPacket());
+    RouteEveryPart(without.session, WalkPacket());
 
     EXPECT_TRUE(handled.empty());
-    EXPECT_TRUE(online.eventSink.routedAfter.empty());
-    EXPECT_FALSE(Warned("se ignora el movimiento de prueba"));
-    EXPECT_NE(online.session.State(), SessionState::Failed);
+    EXPECT_EQ(without.RoutedReceptions(), 0u);
+    EXPECT_FALSE(without.Logged(Client::Core::LogLevel::Warning, "se ignora el movimiento de prueba"));
+    EXPECT_NE(without.session.State(), SessionState::Failed);
 }
 
 TEST_F(RouteTest, AHandlerErrorFailsTheSessionAfterItsReceptionEnds)
 {
     nextFailure = "the handler failed";
-    std::optional<SessionState> stateAtTheEnd;
-    online.eventSink.onRoutedReception = [&stateAtTheEnd](Client::App::ServerSession& session)
-    { stateAtTheEnd = session.State(); };
 
     RouteEveryPart(online.session, WalkPacket());
 
     ASSERT_EQ(handled.size(), 1u);
-    ASSERT_TRUE(stateAtTheEnd.has_value());
-    EXPECT_NE(*stateAtTheEnd, SessionState::Failed);
+    // The reception ends before the failure closes the connection.
+    const Lines said = online.Said({"se aplicó un paquete del mundo", "la conexión se cerró"});
+    ASSERT_GE(said.size(), 2u);
+    EXPECT_EQ(Lines(said.end() - 2, said.end()),
+              (Lines{"[debug] se aplicó un paquete del mundo", "[info] la conexión se cerró: la cerró el cliente"}));
     EXPECT_EQ(online.session.State(), SessionState::Failed);
     EXPECT_EQ(online.session.Failure(), Client::Session::SessionFailure::ApplicationFailed);
     const auto polled = online.session.Poll();

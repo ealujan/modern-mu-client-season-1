@@ -42,7 +42,6 @@
 #include "support/ItemFiles.h"
 #include "support/ItemSetFiles.h"
 #include "support/RecordingFrameTarget.h"
-#include "support/RecordingSessionEventSink.h"
 #include "support/RecordingSink.h"
 #include "support/RecordingTextDrawer.h"
 #include "support/SceneDataFiles.h"
@@ -317,8 +316,7 @@ struct Session
 {
     Session()
         : connection(socket, IdentityObfuscation::Shared(), clock, log, 1),
-          session(connection, clock, log, GameClientKeys(), SessionSettings{ServerAddress{"10.0.0.1", 44405}},
-                  eventSink)
+          session(connection, clock, log, GameClientKeys(), SessionSettings{ServerAddress{"10.0.0.1", 44405}}, nullptr)
     {
     }
 
@@ -327,7 +325,6 @@ struct Session
     RecordingSink sink;
     Log log{sink, LogLevel::Debug};
     Connection connection;
-    Client::Tests::RecordingSessionEventSink eventSink;
     ServerSession session;
 };
 

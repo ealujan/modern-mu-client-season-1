@@ -11442,7 +11442,7 @@ un acceso exterior abierto suprime su cierre.
   +0xf4, 0, héroe, −1, 0, 0, 0, 0)`, sin `rand()` (`Scenes::RaiseTheShield`, con
   `CreateBlastEffectOutsideTheStep`). Las reproducciones de audio quedan en CL10.
 
-`MovementRepliesTest`, `WorldTransitionsTest` y `SessionEventApplierTest` prueban orden, guardas,
+`MovementRepliesTest`, `WorldTransitionsTest` y `SessionWorldTest` prueban orden, guardas,
 campos retenidos, número de copias y CRT; no constituyen observación visual ni cierran CL7.
 
 **El giro del héroe quieto, paquete 18/7A.** La rama `0x59b333..0x59b83a` corre sólo si Movement

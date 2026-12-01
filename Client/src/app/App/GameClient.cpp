@@ -3,7 +3,6 @@
 #include "App/AutoLogin.h"
 #include "Scenes/ILoopClient.h"
 #include "Session/Connection.h"
-#include "Session/ISessionEventSink.h"
 #include "Session/GamePanelSet.h"
 #include "Session/ServerSession.h"
 #include "Session/SessionState.h"
@@ -22,6 +21,7 @@
 #include "Scenes/LoginScene.h"
 #include "Monsters/NpcNames.h"
 #include "Joints/FaunaJointCreation.h"
+#include "Network/Connection.h"
 #include "Kernel/OwnCharacterRecord.h"
 #include "Scenes/SceneContext.h"
 #include "Kernel/SceneId.h"
@@ -93,9 +93,10 @@ Session::GamePanelWires PanelWiresOf(ServerSession* session, Core::Log& log)
 
 struct GameClient::Online
 {
-    Online(const GameClientServer& server, Core::IClock& clock, Core::Log& log, ISessionEventSink& eventSink)
+    Online(const GameClientServer& server, Core::IClock& clock, Core::Log& log,
+           const Kernel::WorldEntryResources& world)
         : connection(server.socket, server.obfuscation, clock, log, server.paddingSeed),
-          session(connection, clock, log, server.keys, server.settings, eventSink)
+          session(connection, clock, log, server.keys, server.settings, &world)
     {
         if (server.autoLogin)
         {
@@ -141,8 +142,7 @@ GameClient::GameClient(const Tables::GameData& data, const GameClientDevices& de
                    .jointHooks = &m_characterDrawHooks,
                    .effectHooks = &m_effectHooks,
                    .helperHooks = &m_helperHooks},
-      m_eventApplier(m_worldEntry),
-      m_online(server ? std::make_unique<Online>(*server, devices.clock, devices.log, m_eventApplier) : nullptr),
+      m_online(server ? std::make_unique<Online>(*server, devices.clock, devices.log, m_worldEntry) : nullptr),
       m_panels(m_worldEntry, PanelWiresOf(m_online ? &m_online->session : nullptr, devices.log)),
       m_context{.dataRoot = m_options.dataRoot,
                 .textures = devices.textures,

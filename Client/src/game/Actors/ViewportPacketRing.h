@@ -13,7 +13,7 @@
 // read: the 0x0B (0x4e3594..0x4e361c, before its case in the same dispatcher, 0x4e3621..0x4e365e, which calls
 // 0x4455c0), the 0x12 (0x4e372e..0x4e37b8, before 0x4c8860), the 0x1C (0x4e3e98..0x4e3f1d, before 0x4c6e10), the 0x24
 // (0x4e38ca..0x4e394f, before 0x4d1400) and the 0x2A (0x4e3ace..0x4e3b53, before 0x4d3cc0); in MuRet, the session with
-// ISessionEventSink::CopyToPacketRing. And 0x4c8860 writes it again with each state 1 record of the 0x12
+// ServerSession::CopyToPacketRing. And 0x4c8860 writes it again with each state 1 record of the 0x12
 // (0x4c8a43..0x4c8ad4, Q-C801). Its only reader is 0x557830, a hex dump nobody calls, and 0x4c12a0, another copy of the
 // store, has no callers either (*static*): nothing reads it. In the .bss: all 0, and nobody clears it.
 namespace Client::Actors

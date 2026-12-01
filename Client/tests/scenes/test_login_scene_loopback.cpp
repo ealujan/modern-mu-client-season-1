@@ -27,7 +27,6 @@
 #include "support/FakeTextureStore.h"
 #include "support/LoopbackServer.h"
 #include "support/RecordingFrameTarget.h"
-#include "support/RecordingSessionEventSink.h"
 #include "support/RecordingSink.h"
 #include "support/SceneDataFiles.h"
 #include "support/ScenePrinters.h"
@@ -115,10 +114,8 @@ TEST(LoginSceneLoopbackTest, GoesToTheSelectionWhenTheLoginIsAccepted)
     Log log(sink, LogLevel::Debug);
     const XorRemapObfuscation xorRemap{LabXorRemapTables()};
     Connection connection(socket, xorRemap, clock, log, PaddingSeed);
-    Client::Tests::RecordingSessionEventSink eventSink;
     ServerSession session(connection, clock, log, GameClientKeys(),
-                          SessionSettings{ServerAddress{std::string(Loopback), servers.ConnectServerPort()}},
-                          eventSink);
+                          SessionSettings{ServerAddress{std::string(Loopback), servers.ConnectServerPort()}}, nullptr);
     // Like Main with --auto-login: after the session, in the same pollNetwork (CL5.5).
     AutoLogin autoLogin(session, Credentials{std::string(Account), std::string(Password)}, log);
     TemporaryFolder folder{"login-scene-loopback"};

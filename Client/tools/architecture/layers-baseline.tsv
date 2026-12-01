@@ -1,3 +1,1 @@
 file	include	from_module	to_module
-game/Messenger/GameLetters.cpp	game/Session/WorldEvent.h	game/Messenger	game/Session
-game/Messenger/GameLetters.h	game/Session/WorldEvent.h	game/Messenger	game/Session

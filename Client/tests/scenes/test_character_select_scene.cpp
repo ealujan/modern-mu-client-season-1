@@ -51,6 +51,7 @@
 #include "Session/GamePanelSet.h"
 #include "Session/ModuleStates.h"
 #include "Kernel/WorldEntryResources.h"
+#include "Models/Cloth.h"
 #include "Protocol/Outgoing.h"
 #include "Models/TextureMetadata.h"
 #include "Models/ModelId.h"
@@ -289,7 +290,8 @@ struct Harness
                      Client::Kernel::WorldState* worldState = nullptr,
                      Client::Models::ClothWorld* sharedCloth = nullptr, bool withItemTable = true,
                      const Client::Kernel::WorldEntryResources* worldEntry = nullptr)
-        : log(sink, Client::Core::LogLevel::Debug), models(withWings), selection(selectionState),
+        : log(sink, Client::Core::LogLevel::Debug), models(withWings),
+          online(SessionWorld(selectionState, worldState, sharedCloth, worldEntry)), selection(selectionState),
           sharedRandom(sharedCloth)
     {
         Client::Tests::WriteTextureSet(folder.Path(), SelectionTextureSet);
@@ -437,16 +439,42 @@ struct Harness
         ++steps;
     }
 
-    // The scene fixture applies the collector's copies; the real synchronous pipeline is tested apart.
+    // With a selection the session applies the replies to it, as App::GameClient's does.
     void Poll()
     {
-        static_cast<void>(online.session.Poll());
+        const auto polled = online.session.Poll();
         if (selection != nullptr)
         {
-            const auto applied = selection->Apply(online.eventSink.TakeCharacterEvents(), camera, cameraInput,
-                                                  sharedRandom, models.SkeletonOf(Client::Models::ModelId{0x20a}));
-            ASSERT_TRUE(applied.HasValue()) << applied.Error();
+            ASSERT_TRUE(polled.HasValue()) << polled.Error();
         }
+    }
+
+    // The session's world when the scene has a selection: the test's resources, or the selection with the harness's
+    // camera and models, on the test's world or the harness's (the selection's replies only touch the selection).
+    const Client::Kernel::WorldEntryResources* SessionWorld(Client::FrontEnd::SelectionState* selectionState,
+                                                            Client::Kernel::WorldState* worldState,
+                                                            Client::Models::ClothWorld* sharedCloth,
+                                                            const Client::Kernel::WorldEntryResources* worldEntry)
+    {
+        if (worldEntry != nullptr)
+            return worldEntry;
+        if (selectionState == nullptr)
+            return nullptr;
+        if (worldState == nullptr)
+        {
+            ownWorld = std::make_unique<Client::Kernel::WorldState>();
+            worldState = ownWorld.get();
+        }
+        sessionWorld.emplace(
+            Client::Kernel::WorldEntryResources{.world = *worldState,
+                                                .selection = *selectionState,
+                                                .dataRoot = Client::Tests::RepoDataDir(),
+                                                .cloth = sharedCloth != nullptr ? *sharedCloth : ownCloth,
+                                                .camera = camera,
+                                                .cameraInput = cameraInput,
+                                                .models = models,
+                                                .log = log});
+        return &*sessionWorld;
     }
 
     std::vector<FrameEvent> Frame(float alpha = 0.0f)
@@ -490,6 +518,9 @@ struct Harness
     Client::Core::Log log;
     GameData data;
     FlatModels models;
+    std::unique_ptr<Client::Kernel::WorldState> ownWorld;
+    Client::Models::ClothWorld ownCloth;
+    std::optional<Client::Kernel::WorldEntryResources> sessionWorld;
     LoggedInSession online;
     Client::Camera::GameCamera camera;
     Client::Camera::GameCameraInput cameraInput;

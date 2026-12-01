@@ -82,7 +82,7 @@ struct SceneContext
     // The GetTextExtentPointA of the texts' DC (0x57634f4) outside the draw: the mouse over the chat record's names
     // (0x45dec0) and the messages' cuts. nullptr without a loop: it does not measure.
     const Render::Text::ITextMeasure* textMeasure = nullptr;
-    // Those of the world replies (SessionEventApplier), which main builds once: the game uses them to pick up, drop and
+    // Those of the world replies (the session's world), which main builds once: the game uses them to pick up, drop and
     // equip (InventoryServicesOf). nullptr in the tests that do not look at it: what needs to dress the hero, the raven
     // or the messages stops.
     const Kernel::WorldEntryResources* worldEntry = nullptr;

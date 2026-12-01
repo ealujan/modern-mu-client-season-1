@@ -1,6 +1,5 @@
 #include "FrontEnd/SelectionState.h"
 #include "Movement/GameMovementState.h"
-#include "Session/SessionEventApplier.h"
 
 #include "Session/ServerSession.h"
 #include "Session/SessionState.h"
@@ -209,15 +208,15 @@ protected:
     Client::FrontEnd::SelectionState m_state{m_world};
     Client::Tests::RecordingSink m_entrySink;
     Client::Core::Log m_entryLog{m_entrySink, Client::Core::LogLevel::Debug};
-    Client::Scenes::SessionEventApplier m_applier{Client::Kernel::WorldEntryResources{.world = m_world,
-                                                                                      .selection = m_state,
-                                                                                      .dataRoot = {},
-                                                                                      .cloth = m_cloth,
-                                                                                      .camera = m_camera,
-                                                                                      .cameraInput = m_cameraInput,
-                                                                                      .models = m_models,
-                                                                                      .log = m_entryLog}};
-    Client::Tests::LoggedInSession m_online{&m_applier};
+    Client::Kernel::WorldEntryResources m_resources{.world = m_world,
+                                                    .selection = m_state,
+                                                    .dataRoot = {},
+                                                    .cloth = m_cloth,
+                                                    .camera = m_camera,
+                                                    .cameraInput = m_cameraInput,
+                                                    .models = m_models,
+                                                    .log = m_entryLog};
+    Client::Tests::LoggedInSession m_online{&m_resources};
     float m_loginConstructorHeight = 0.0f;
     // Destroyed first: Leave keeps the tables before the state and the store go away.
     std::optional<Client::Scenes::SceneManager> m_manager;
@@ -515,7 +514,6 @@ TEST_F(SelectionPipelineTest, ANewLoginPreservesAlreadyAppliedEventsAndTheConstr
     EXPECT_EQ(m_state.Slots()[0].position, constructed);
     EXPECT_EQ(m_cameraInput.hero, constructed);
     EXPECT_TRUE(m_state.Slots()[0].previousHad1c15);
-    EXPECT_TRUE(m_online.eventSink.characters.empty()) << "la sesión usa el aplicador real";
 }
 
 TEST_F(SelectionPipelineTest, TwoIdenticalAcceptedCreationsApplyBeforeTheSceneReadsTheSnapshot)

@@ -22,5 +22,5 @@ la sesión en `ApplicationFailed` después de haber cerrado el socket anterior.
 
 La persistencia local puede fallar en ese cambio de servidor. La espera, el
 destino y el consumo de RNG de la preparación se verifican en
-`SessionEventApplierTest.TheMapSwitchReconnectsWhenTheMacrosCannotBeSaved`,
+`SessionWorldTest.TheMapSwitchReconnectsWhenTheMacrosCannotBeSaved`,
 que hace llegar `B1` por la sesión mientras `Macro.txt` es un directorio.

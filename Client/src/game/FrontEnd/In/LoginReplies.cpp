@@ -143,7 +143,7 @@ void ReturnToServerList(bool encrypted, LoginFlow& flow, ISessionLink& session)
         "el GameServer ordenó volver a los servidores (F1 02 con 2): se cierra el GS y se vuelve al login");
 }
 
-// 0x4c2f5b: sin cifrar, el F1 03 00 F1 y nada más (Q-C211). Cifrado, 0x4c3626..0x4c390f: el sink limpia el
+// 0x4c2f5b: sin cifrar, el F1 03 00 F1 y nada más (Q-C211). Cifrado, 0x4c3626..0x4c390f: la sesión limpia el
 // juego y deja la escena 4; el F3 00 sale en 0x4c3653..0x4c38e4 con el estado 0x32, que 0x4c3900 baja
 // a 0 (la escena espera la lista mientras esté antes de 0x33: 06, "La vuelta a la selección"); y 0x4c2480
 // manda el C1 03 31 de 0x419900 y, con la caja de 0x723c80 vacía, el de 0x4499b0 (Q-C214). El orden en el

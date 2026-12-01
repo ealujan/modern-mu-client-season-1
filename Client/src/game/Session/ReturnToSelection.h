@@ -28,7 +28,7 @@ namespace Client::Scenes
 [[nodiscard]] GAME_API Core::Expected<void, std::string>
 ApplyReturnToSelection(const Kernel::WorldEntryResources& resources);
 
-// Las dos fases alrededor del F3 00: el sink aplica el prefijo y, después del envío, la terminación.
+// Las dos fases alrededor del F3 00: la sesión aplica el prefijo y, después del envío, la terminación.
 [[nodiscard]] Core::Expected<void, std::string> PrepareReturnToSelection(const Kernel::WorldEntryResources& resources);
 [[nodiscard]] Core::Expected<void, std::string> CompleteReturnToSelection(const Kernel::WorldEntryResources& resources);
 

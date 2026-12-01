@@ -2,7 +2,6 @@
 
 #include "Actors/ActorName.h"
 #include "Chat/IChatRoomLinks.h"
-#include "Session/WorldEvent.h"
 #include "Core/Expected.h"
 #include "Network/Packet.h"
 #include "Protocol/Messenger/FriendChat.h"
@@ -647,7 +646,7 @@ Core::Expected<void, std::string> ApplyRoomPacket(std::int32_t window, const Net
     }
 }
 
-Core::Expected<void, std::string> ApplyChatRoomClosed(const App::ChatRoomClosed& closed,
+Core::Expected<void, std::string> ApplyChatRoomClosed(const ChatRoomClosed& closed,
                                                       const Chat::ChatReceiveContext& context)
 {
     Ui::OldWindowManager& manager = context.world.Runtime().oldWindows;

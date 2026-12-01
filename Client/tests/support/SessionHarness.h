@@ -1,7 +1,6 @@
 #pragma once
 
 #include "FrontEnd/Credentials.h"
-#include "Session/ISessionEventSink.h"
 #include "Session/ServerAddress.h"
 #include "Session/ServerSession.h"
 #include "Session/SessionState.h"
@@ -9,12 +8,12 @@
 #include "Core/Log.h"
 #include "Network/Connection.h"
 #include "Network/IdentityObfuscation.h"
+#include "Kernel/WorldEntryResources.h"
 #include "Protocol/Session/BuildConstants.h"
 
 #include "support/CharacterPackets.h"
 #include "support/FakeClock.h"
 #include "support/FakeSocket.h"
-#include "support/RecordingSessionEventSink.h"
 #include "support/RecordingSink.h"
 #include "support/SessionPackets.h"
 #include "support/TestGameServer.h"
@@ -30,11 +29,11 @@ namespace Client::Tests
 {
 struct LoggedInSession
 {
-    explicit LoggedInSession(App::ISessionEventSink* eventSinkOverride = nullptr)
+    // Without a world, the session applies nothing and drops the routed rows' packets.
+    explicit LoggedInSession(const Kernel::WorldEntryResources* world = nullptr)
         : log(sink, Core::LogLevel::Debug), connection(socket, Network::IdentityObfuscation::Shared(), clock, log, 1),
           session(connection, clock, log, GameClientKeys(),
-                  App::SessionSettings{Session::ServerAddress{"10.0.0.1", 44405}},
-                  eventSinkOverride != nullptr ? *eventSinkOverride : eventSink)
+                  App::SessionSettings{Session::ServerAddress{"10.0.0.1", 44405}}, world)
     {
     }
 
@@ -71,7 +70,6 @@ struct LoggedInSession
     RecordingSink sink;
     Core::Log log;
     Network::Connection connection;
-    RecordingSessionEventSink eventSink;
     App::ServerSession session;
 };
 } // namespace Client::Tests

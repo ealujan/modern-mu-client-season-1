@@ -3,15 +3,16 @@
 #include "Core/Expected.h"
 #include "Core/IClock.h"
 #include "Core/Log.h"
-#include "FrontEnd/CharacterEvent.h"
 #include "FrontEnd/LoginFlow.h"
 #include "Network/Packet.h"
+#include "Protocol/FrontEnd/CharacterList.h"
 #include "Protocol/FrontEnd/CharacterSelectResult.h"
 #include "Protocol/Items/InventoryList.h"
 #include "Protocol/Outgoing.h"
 #include "Session/ServerAddress.h"
 #include "Session/SessionState.h"
 
+#include <cstdint>
 #include <filesystem>
 #include <string>
 
@@ -57,7 +58,9 @@ public:
 
     [[nodiscard]] virtual bool Check(Core::Expected<void, std::string> applied) = 0;
     [[nodiscard]] virtual bool Apply(WorldStep step) = 0;
-    [[nodiscard]] virtual bool ApplyCharacter(CharacterEvent event) = 0;
+    [[nodiscard]] virtual bool ApplyCharacterList(Protocol::FrontEnd::CharacterList list) = 0;
+    [[nodiscard]] virtual bool ApplyCreatedCharacter(Protocol::FrontEnd::CharacterEntry entry) = 0;
+    [[nodiscard]] virtual bool ApplyDeletedCharacter(std::uint8_t slot) = 0;
     // The F3 03's application, the only one that may publish the world entry.
     [[nodiscard]] virtual bool ApplyWorldEntry(Protocol::FrontEnd::CharacterSelectResult reply) = 0;
     [[nodiscard]] virtual bool ApplyInventory(Protocol::Items::InventoryList list) = 0;

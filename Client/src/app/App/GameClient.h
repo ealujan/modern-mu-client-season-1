@@ -33,7 +33,6 @@
 #include "Scenes/Screenshots.h"
 #include "FrontEnd/SelectionState.h"
 #include "Session/GamePanelSet.h"
-#include "Session/SessionEventApplier.h"
 #include "Scenes/WinMainLoop.h"
 #include "Session/ModuleStates.h"
 #include "Kernel/WorldEntryResources.h"
@@ -190,7 +189,6 @@ private:
     Pets::TableHelpers m_helperHooks{m_world, &m_cloth.random};
     Chat::ChatMessages m_onScreenMessages;
     Kernel::WorldEntryResources m_worldEntry;
-    Scenes::SessionEventApplier m_eventApplier;
     std::unique_ptr<Online> m_online;
     // [0x576352c]'s owners, with the session's wires.
     Session::GamePanelSet m_panels;

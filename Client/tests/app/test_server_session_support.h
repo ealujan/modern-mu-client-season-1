@@ -3,10 +3,13 @@
 #include "FrontEnd/Credentials.h"
 #include "Session/ServerSession.h"
 #include "Session/SessionState.h"
-#include "Session/WorldEvent.h"
 #include "Core/IClock.h"
 #include "Core/ILogSink.h"
 #include "Core/Log.h"
+#include "Kernel/WorldEntryResources.h"
+#include "Actors/ActorsState.h"
+#include "Session/ModuleStates.h"
+#include "Actors/ViewportPacketRing.h"
 #include "Network/Connection.h"
 #include "Network/IObfuscation.h"
 #include "Network/Packet.h"
@@ -20,11 +23,10 @@
 #include "support/CharacterPackets.h"
 #include "support/FakeClock.h"
 #include "support/FakeSocket.h"
-#include "support/RecordingSessionEventSink.h"
 #include "support/RecordingSink.h"
-#include "support/SameBytes.h"
 #include "support/SessionPackets.h"
 #include "support/TestGameServer.h"
+#include "support/WorldEntryPackets.h"
 #include "Protocol/Opcodes.h"
 
 #include <gtest/gtest.h>
@@ -33,11 +35,11 @@
 #include <chrono>
 #include <cstddef>
 #include <cstdint>
+#include <initializer_list>
 #include <span>
 #include <string>
 #include <string_view>
 #include <utility>
-#include <variant>
 #include <vector>
 
 // What test_server_session.cpp and test_server_session_xor_remap.cpp share: a ServerSession over a real Connection
@@ -46,7 +48,6 @@ namespace Client::Tests::ServerSessionSupport
 {
 using App::ServerSession;
 using App::SessionSettings;
-using App::WorldEvent;
 using Core::Duration;
 using Core::Log;
 using Core::LogLevel;
@@ -108,12 +109,17 @@ inline std::vector<CharacterEntryFields> TwoCharacters()
     return {{0, "char0001"}, {3, "char0002"}};
 }
 
+// The session's Debug line after each routed row's packet reached the world (ServerSession::FinishRoutedReception).
+inline constexpr std::string_view RoutedReception = "se aplicó un paquete del mundo";
+
 // The obfuscation belongs to whoever builds the harness and must outlive it.
 struct Harness
 {
-    explicit Harness(const IObfuscation& obfuscation, SessionSettings settings = Settings())
+    // Without a world, the session applies nothing and says each application in a Debug line (Applied).
+    explicit Harness(const IObfuscation& obfuscation, SessionSettings settings = Settings(),
+                     const Kernel::WorldEntryResources* world = nullptr)
         : connection(socket, obfuscation, clock, log, PaddingSeed),
-          session(connection, clock, log, GameClientKeys(), std::move(settings), eventSink)
+          session(connection, clock, log, GameClientKeys(), std::move(settings), world)
     {
     }
 
@@ -128,6 +134,51 @@ struct Harness
             }
         }
         return warnings;
+    }
+
+    // What the session handed to the world since the harness was built, in order, as its Debug lines say it.
+    [[nodiscard]] Lines Applied() const
+    {
+        constexpr std::string_view Prefix = "[debug] se aplica: ";
+        Lines applied;
+        for (std::size_t index = 0; index < sink.lines.size(); ++index)
+        {
+            if (sink.levels[index] == LogLevel::Debug && sink.lines[index].starts_with(Prefix))
+            {
+                applied.push_back(sink.lines[index].substr(Prefix.size()));
+            }
+        }
+        return applied;
+    }
+
+    // The applications since the last call.
+    [[nodiscard]] Lines TakeApplied()
+    {
+        const Lines applied = Applied();
+        const std::size_t from = std::min(taken, applied.size());
+        taken = applied.size();
+        return Lines(applied.begin() + static_cast<std::ptrdiff_t>(from), applied.end());
+    }
+
+    // The routed rows' packets the world received, as the session's Debug lines say them.
+    [[nodiscard]] std::size_t RoutedReceptions() const
+    {
+        return CountLogged(LogLevel::Debug, RoutedReception);
+    }
+
+    // The log lines that contain any of `parts`, in order.
+    [[nodiscard]] Lines Said(std::initializer_list<std::string_view> parts) const
+    {
+        Lines said;
+        for (const std::string& line : sink.lines)
+        {
+            if (std::ranges::any_of(parts,
+                                    [&line](std::string_view part) { return line.find(part) != std::string::npos; }))
+            {
+                said.push_back(line);
+            }
+        }
+        return said;
     }
 
     [[nodiscard]] bool Logged(LogLevel level, std::string_view part) const
@@ -233,7 +284,8 @@ struct Harness
     {
         ASSERT_NO_FATAL_FAILURE(ReachWaitingCharacterList());
         socket.reads = {CharacterListBytes(characters)};
-        static_cast<void>(session.Poll());
+        const auto polled = session.Poll();
+        ASSERT_TRUE(polled.HasValue()) << polled.Error();
         ASSERT_EQ(session.State(), SessionState::ChoosingCharacter);
     }
 
@@ -335,85 +387,29 @@ struct Harness
     RecordingSink sink;
     Log log{sink, LogLevel::Debug};
     Connection connection;
-    RecordingSessionEventSink eventSink;
     ServerSession session;
     std::size_t gameServerStart = 0; // where what goes to the GS starts in `socket.sent`
+    std::size_t taken = 0;           // the applications TakeApplied already gave
     PacketSerials gameServerSends;   // the serials of what the GS encrypts
 };
 
-// Synthetic wire bytes, independent of the readers and writers: the minimum 0x34, distinct padding and 23 fields.
-inline ByteVector WorldEntryReply()
-{
-    return Bytes({0xC1, 0x34, 0xF3, 0x03, 0x81, 0x2A, 0x20, 0x00, 0xEF, 0xCD, 0xAB, 0x89, 0x76,
-                  0x54, 0x32, 0x10, 0x11, 0x91, 0x22, 0xA2, 0x33, 0xB3, 0x44, 0xC4, 0x55, 0xD5,
-                  0x66, 0xE6, 0x77, 0xF7, 0x88, 0x18, 0x99, 0x29, 0xAA, 0x3A, 0xBB, 0x4B, 0xDE,
-                  0xAD, 0x98, 0xBA, 0xDC, 0xFE, 0x80, 0xFE, 0xCC, 0x5C, 0xDD, 0x6D, 0xFF, 0xFF});
-}
+using Tests::EmptyInventoryReply;
+using Tests::ExpectInventory;
+using Tests::ExpectOtherWorldEntry;
+using Tests::ExpectTheStatsOfTheEntry;
+using Tests::ExpectWorldEntry;
+using Tests::InventoryReply;
+using Tests::LorenciaEntryReply;
+using Tests::OtherWorldEntryReply;
+using Tests::WorldEntryReply;
 
-inline ByteVector OtherWorldEntryReply()
-{
-    ByteVector bytes = WorldEntryReply();
-    bytes[4] = std::byte{0};
-    bytes[5] = std::byte{0xFF};
-    bytes[6] = std::byte{0xFF};
-    bytes[7] = std::byte{0xFF};
-    return bytes;
-}
-
-// A C2 is encrypted as a C4 even when short (support/TestGameServer.h); no entry is a real item.
-inline ByteVector InventoryReply()
-{
-    return Bytes({0xC2, 0x00, 0x1E, 0xF3, 0x10, 0x03, 0xFF, 0x00, 0x80, 0xFF, 0x01, 0x7F, 0xAA, 0x55, 0x0C,
-                  0xFE, 0xDC, 0xBA, 0x98, 0x76, 0x54, 0x32, 0xFF, 0x81, 0x02, 0x40, 0xF0, 0x0F, 0xCC, 0x33});
-}
-
-// The fields WorldEntryReply and OtherWorldEntryReply share.
-inline void ExpectTheStatsOfTheEntry(const CharacterSelectResult& entry)
-{
-    EXPECT_EQ(entry.experience, 0x89ABCDEFu);
-    EXPECT_EQ(entry.nextExperience, 0x10325476u);
-    EXPECT_EQ(entry.levelUpPoints, 0x9111);
-    EXPECT_EQ(entry.strength, 0xA222);
-    EXPECT_EQ(entry.agility, 0xB333);
-    EXPECT_EQ(entry.vitality, 0xC444);
-    EXPECT_EQ(entry.energy, 0xD555);
-    EXPECT_EQ(entry.life, 0xE666);
-    EXPECT_EQ(entry.maxLife, 0xF777);
-    EXPECT_EQ(entry.mana, 0x1888);
-    EXPECT_EQ(entry.maxMana, 0x2999);
-    EXPECT_EQ(entry.bp, 0x3AAA);
-    EXPECT_EQ(entry.maxBp, 0x4BBB);
-    EXPECT_EQ(entry.zen, 0xFEDCBA98u);
-    EXPECT_EQ(entry.pk, 0x80);
-    EXPECT_EQ(entry.controlCode, 0xFE);
-    EXPECT_EQ(entry.addedPoints, 0x5CCC);
-    EXPECT_EQ(entry.maxAddedPoints, 0x6DDD);
-    EXPECT_EQ(entry.leadership, 0xFFFF);
-}
-
-inline void ExpectWorldEntry(const WorldEvent& event)
-{
-    const auto* entry = std::get_if<CharacterSelectResult>(&event);
-    ASSERT_NE(entry, nullptr);
-    EXPECT_EQ(entry->x, 0x81);
-    EXPECT_EQ(entry->y, 0x2A);
-    EXPECT_EQ(entry->map, 32); // Receiving does not apply the 32 -> 9 remap.
-    EXPECT_EQ(entry->direction, 0);
-    ExpectTheStatsOfTheEntry(*entry);
-}
-
-inline void ExpectInventory(const WorldEvent& event)
-{
-    const auto* inventory = std::get_if<InventoryList>(&event);
-    ASSERT_NE(inventory, nullptr);
-    ASSERT_EQ(inventory->items.size(), 3u);
-    EXPECT_EQ(inventory->items[0].slot, 0xFF);
-    EXPECT_TRUE(SameBytes(inventory->items[0].item, Bytes({0x00, 0x80, 0xFF, 0x01, 0x7F, 0xAA, 0x55})));
-    EXPECT_EQ(inventory->items[1].slot, 0x0C);
-    EXPECT_TRUE(SameBytes(inventory->items[1].item, Bytes({0xFE, 0xDC, 0xBA, 0x98, 0x76, 0x54, 0x32})));
-    EXPECT_EQ(inventory->items[2].slot, 0xFF);
-    EXPECT_TRUE(SameBytes(inventory->items[2].item, Bytes({0x81, 0x02, 0x40, 0xF0, 0x0F, 0xCC, 0x33})));
-}
+// The Debug lines of the session's applications of those replies (Harness::Applied).
+inline const std::string TheEntry = "la entrada al mundo en (129, 42) del mapa 32";
+inline const std::string TheLorenciaEntry = "la entrada al mundo en (133, 127) del mapa 0";
+inline const std::string TheOtherEntry = "la entrada al mundo en (0, 255) del mapa 255";
+inline const std::string TheInventory = "el inventario de 3 objetos";
+inline const std::string TheEmptyInventory = "el inventario de 0 objetos";
+inline const std::string TheInventoryCleared = "vaciar el inventario";
 
 inline ByteVector EncryptedWorldSequence(Harness& tested)
 {
@@ -422,17 +418,29 @@ inline ByteVector EncryptedWorldSequence(Harness& tested)
                  FromTheGameServer(OtherWorldEntryReply(), tested.gameServerSends)});
 }
 
-inline void ExpectWorldSequence(std::span<const WorldEvent> events)
+inline Lines WorldSequence()
 {
-    ASSERT_EQ(events.size(), 3u);
-    ASSERT_NO_FATAL_FAILURE(ExpectWorldEntry(events[0]));
-    ASSERT_NO_FATAL_FAILURE(ExpectInventory(events[1]));
-    const auto* other = std::get_if<CharacterSelectResult>(&events[2]);
-    ASSERT_NE(other, nullptr);
-    EXPECT_EQ(other->x, 0);
-    EXPECT_EQ(other->y, 0xFF);
-    EXPECT_EQ(other->map, 0xFF);
-    EXPECT_EQ(other->direction, 0xFF);
-    ExpectTheStatsOfTheEntry(*other);
+    return {TheEntry, TheInventory, TheOtherEntry};
+}
+
+// The log line of an application (Harness::Said).
+inline std::string Applying(std::string_view what)
+{
+    return "[debug] se aplica: " + std::string(what);
+}
+
+// The packets of the queue at 0x77f27b4 (Actors/ViewportPacketRing.h), oldest first.
+inline std::vector<ByteVector> RingCopies(const Kernel::WorldEntryResources& world)
+{
+    std::vector<ByteVector> copies;
+    if (world.states == nullptr)
+        return copies;
+    const Actors::ViewportPacketRing& ring = world.states->actors.viewportPackets;
+    for (std::int8_t slot = 0; slot < ring.count; ++slot)
+    {
+        const auto& bytes = ring.slots[static_cast<std::size_t>(slot)];
+        copies.emplace_back(bytes.begin(), bytes.begin() + ring.sizes[static_cast<std::size_t>(slot)]);
+    }
+    return copies;
 }
 } // namespace Client::Tests::ServerSessionSupport

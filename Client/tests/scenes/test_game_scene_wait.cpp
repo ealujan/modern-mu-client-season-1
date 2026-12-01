@@ -1,7 +1,6 @@
 #include "Movement/GameMovementState.h"
 #include "Scenes/GameScene.h"
 
-#include "FrontEnd/CharacterEvent.h"
 #include "App/GameLoop.h"
 #include "Kernel/PacingMode.h"
 #include "Session/ServerSession.h"
@@ -102,9 +101,8 @@ TEST_F(InitialGameWaitTest, TheFirstGameStepKeepsSelectionTerrainAndStepsActorsE
     ASSERT_TRUE(loginTerrain.HasValue()) << loginTerrain.Error();
     selection.RetainTerrain(55, std::move(loginTerrain).Value());
     selection.BeginSelection();
-    const std::array<Client::FrontEnd::CharacterEvent, 1> events{
-        Client::FrontEnd::CharacterListReceived{*online.session.Characters()}};
-    const auto applied = selection.Apply(events, camera, cameraInput, &cloth, player);
+    const auto applied =
+        selection.ApplyCharacterList(*online.session.Characters(), camera, cameraInput, &cloth, player);
     ASSERT_TRUE(applied.HasValue()) << applied.Error();
     const auto initialized =
         selection.InitializeSelection(&Client::Scenes::LoadTheSelectionMap, m_dataRoot, states.terrain, cameraInput);

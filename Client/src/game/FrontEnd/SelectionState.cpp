@@ -1,6 +1,5 @@
 #include "FrontEnd/SelectionState.h"
 
-#include "FrontEnd/CharacterEvent.h"
 #include "Core/Expected.h"
 #include "Crt/CrtRandom.h"
 #include "Data/Terrain/TerrainAttributes.h"
@@ -29,7 +28,6 @@
 #include <span>
 #include <string>
 #include <utility>
-#include <variant>
 
 namespace Client::FrontEnd
 {
@@ -202,43 +200,52 @@ Core::Expected<void, std::string> SelectionState::Construct(const Protocol::Fron
     return {};
 }
 
-Core::Expected<void, std::string> SelectionState::Apply(std::span<const FrontEnd::CharacterEvent> events,
-                                                        Camera::GameCamera& camera, Camera::GameCameraInput& input,
-                                                        Models::ClothWorld* cloth,
-                                                        const Models::Skeleton* playerSkeleton)
+Core::Expected<void, std::string> SelectionState::ApplyCharacterList(const Protocol::FrontEnd::CharacterList& list,
+                                                                     Camera::GameCamera& camera,
+                                                                     Camera::GameCameraInput& input,
+                                                                     Models::ClothWorld* cloth,
+                                                                     const Models::Skeleton* playerSkeleton)
 {
     const Models::Skeleton emptySkeleton;
     Models::ClothWorld& sharedCloth = cloth != nullptr ? *cloth : m_localCloth;
     const Models::Skeleton& skeleton = playerSkeleton != nullptr ? *playerSkeleton : emptySkeleton;
-    for (const FrontEnd::CharacterEvent& event : events)
+    // 0x4c20b3..0x4c2101: before the characters, no war and no rival (0x576796c, 0x6c82f0 and 0x5767804) and +0x374 of
+    // the 400 by the published hero's guild, like 0x4c1800 (CL9 milestone 8).
+    Guild::ClearTheWar(m_world);
+    for (const Protocol::FrontEnd::CharacterEntry& entry : list.characters)
     {
-        if (const auto* list = std::get_if<FrontEnd::CharacterListReceived>(&event))
+        const auto constructed = Construct(entry, camera, input, sharedCloth, skeleton);
+        if (!constructed.HasValue())
         {
-            // 0x4c20b3..0x4c2101: before the characters, no war and no rival (0x576796c, 0x6c82f0 and 0x5767804) and
-            // +0x374 of the 400 by the published hero's guild, like 0x4c1800 (CL9 milestone 8).
-            Guild::ClearTheWar(m_world);
-            for (const Protocol::FrontEnd::CharacterEntry& entry : list->list.characters)
-            {
-                const auto constructed = Construct(entry, camera, input, sharedCloth, skeleton);
-                if (!constructed.HasValue())
-                {
-                    return Fail(constructed.Error());
-                }
-            }
-            m_receivedList = true;
+            return Fail(constructed.Error());
         }
-        else if (const auto* created = std::get_if<FrontEnd::CharacterCreated>(&event))
-        {
-            const auto constructed = Construct(created->entry, camera, input, sharedCloth, skeleton);
-            if (!constructed.HasValue())
-            {
-                return Fail(constructed.Error());
-            }
-        }
-        // F302 turns the view off; it keeps the record's XYZ and 318, without a new constructor.
+    }
+    m_receivedList = true;
+    RefreshCameraAttribute(input);
+    return {};
+}
+
+Core::Expected<void, std::string> SelectionState::ApplyCreatedCharacter(const Protocol::FrontEnd::CharacterEntry& entry,
+                                                                        Camera::GameCamera& camera,
+                                                                        Camera::GameCameraInput& input,
+                                                                        Models::ClothWorld* cloth,
+                                                                        const Models::Skeleton* playerSkeleton)
+{
+    const Models::Skeleton emptySkeleton;
+    Models::ClothWorld& sharedCloth = cloth != nullptr ? *cloth : m_localCloth;
+    const Models::Skeleton& skeleton = playerSkeleton != nullptr ? *playerSkeleton : emptySkeleton;
+    const auto constructed = Construct(entry, camera, input, sharedCloth, skeleton);
+    if (!constructed.HasValue())
+    {
+        return Fail(constructed.Error());
     }
     RefreshCameraAttribute(input);
     return {};
+}
+
+void SelectionState::ApplyDeletedCharacter(Camera::GameCameraInput& input)
+{
+    RefreshCameraAttribute(input);
 }
 
 void SelectionState::DrawSelection(Camera::GameCameraInput& input)

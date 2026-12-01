@@ -40,7 +40,6 @@
 #include "Camera/SceneCameras.h"
 #include "Scenes/SceneContext.h"
 #include "FrontEnd/SelectionState.h"
-#include "Session/SessionEventApplier.h"
 #include "Kernel/WorldMap.h"
 #include "Kernel/WorldRuntime.h"
 #include "Kernel/WorldState.h"
@@ -418,8 +417,8 @@ std::vector<std::byte> EntryPacket(std::uint8_t x, std::uint8_t y, Client::Netwo
 TEST_F(WorldEntryTest, AnEquipmentFailureLeavesTheHeroUnpublished)
 {
     Entry tested(m_dataRoot, Seed);
-    Client::Scenes::SessionEventApplier applier(tested.Resources());
-    Client::Tests::LoggedInSession online(&applier);
+    const WorldEntryResources resources = tested.Resources();
+    Client::Tests::LoggedInSession online(&resources);
     ASSERT_NO_FATAL_FAILURE(online.LogIn());
     tested.world.Runtime().movement.warpCounter = Client::Kernel::WorldLoadingWait;
     Client::Network::PacketSerials serials;
@@ -1156,8 +1155,7 @@ TEST_F(WorldEntryTest, AnEntryInTheWorldIsAppliedAgainByTheSession)
     const Client::Tables::ItemSetTables sets = NoSets();
     WorldEntryResources resources = tested.Resources();
     resources.itemSetTables = &sets;
-    Client::Scenes::SessionEventApplier applier(resources);
-    Client::Tests::LoggedInSession online(&applier);
+    Client::Tests::LoggedInSession online(&resources);
     ASSERT_NO_FATAL_FAILURE(online.LogIn());
     Client::Network::PacketSerials serials;
     online.socket.reads = {EntryPacket(133, 127, serials)};

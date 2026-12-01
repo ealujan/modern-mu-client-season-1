@@ -308,7 +308,7 @@ struct RoutedHandler<Result (*)(const Received&, Parts...)>
 } // namespace Detail
 
 // `Handle` with `received` and the parts of the world it names, and then the end of the reception. Without a world (a
-// session whose sink applies nothing), nothing.
+// session that applies nothing), nothing.
 template <auto Handle, typename Received> void Deliver(App::ServerSession& session, const Received& received)
 {
     const Kernel::WorldEntryResources* const world = session.RoutedWorld();

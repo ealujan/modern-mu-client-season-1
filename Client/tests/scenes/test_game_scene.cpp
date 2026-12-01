@@ -9,7 +9,6 @@
 #include "Sound/MonsterSounds.h"
 #include "Session/ServerSession.h"
 #include "Session/SessionState.h"
-#include "Session/WorldEvent.h"
 #include "Core/Expected.h"
 #include "Core/IClock.h"
 #include "Core/ILogSink.h"
@@ -77,6 +76,7 @@
 
 #include "support/AppPrinters.h"
 #include "support/Bytes.h"
+#include "support/DataWorld.h"
 #include "support/FakeClock.h"
 #include "support/FakeTextureStore.h"
 #include "support/GoldenDir.h"
@@ -743,19 +743,15 @@ TEST(GameSceneTest, WithoutTheLoadedWorldNeitherTheStepNorTheDrawReadTheCounter)
 // world loaded even if the F1 02 had lowered it, and goes on to MoveHero.
 TEST(GameSceneTest, TheWorldStateTurnsTheDrawingOn)
 {
-    LoggedInSession online;
+    const auto world = std::make_unique<Client::Tests::DataWorld>();
+    LoggedInSession online(&world->resources);
     ASSERT_NO_FATAL_FAILURE(ChooseSlotThree(online));
     Harness tested(online.log, &online.session);
     ASSERT_TRUE(tested.scene.Enter().HasValue());
     tested.scene.Step(tested.input);
     ASSERT_EQ(online.session.State(), SessionState::EnteringWorld);
-    online.eventSink.onWorld = [](const Client::App::WorldEvent&,
-                                  Client::App::ServerSession& session) -> Client::Core::Expected<void, std::string>
-    {
-        session.PublishWorldEntry();
-        return {};
-    };
-    // A synthetic 0x34-byte reply: the scene does not look at its fields.
+    // A synthetic 0x34-byte reply in Lorencia, which the session's world with Data enters: the scene does not look at
+    // its fields.
     Client::Network::PacketSerials serials;
     online.socket.reads = {Client::Tests::FromTheGameServer(
         Client::Tests::Bytes({0xC1, 0x34, 0xF3, 0x03, 0x10, 0x20, 0x00, 0x00, 0x01, 0x02, 0x03, 0x04, 0x05,
@@ -763,7 +759,8 @@ TEST(GameSceneTest, TheWorldStateTurnsTheDrawingOn)
                               0x13, 0x14, 0x15, 0x16, 0x17, 0x18, 0x19, 0x1A, 0x1B, 0x1C, 0x1D, 0x1E, 0x1F,
                               0x20, 0x21, 0x22, 0x23, 0x24, 0x25, 0x00, 0x00, 0x26, 0x27, 0x28, 0x29, 0x2A}),
         serials)};
-    ASSERT_TRUE(online.session.Poll().HasValue());
+    const auto entered = online.session.Poll();
+    ASSERT_TRUE(entered.HasValue()) << entered.Error();
     ASSERT_EQ(online.session.State(), SessionState::InWorld);
     tested.Runtime().drawingEnabled = false;
     tested.Runtime().movement.inputBlocked = true;

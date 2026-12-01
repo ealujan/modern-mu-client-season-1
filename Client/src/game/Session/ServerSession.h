@@ -1,6 +1,5 @@
 #pragma once
 
-#include "FrontEnd/CharacterEvent.h"
 #include "FrontEnd/Credentials.h"
 #include "FrontEnd/ISessionLink.h"
 #include "FrontEnd/LoginFlow.h"
@@ -57,13 +56,12 @@
 // fuera de turno se ignora con un aviso. Una llamada de la UI fuera de turno (ChooseServer o
 // SubmitCredentials en otro estado) también se ignora con un aviso. Un cierre de la conexión es
 // Failed. Hay recepciones que no dependen del estado, como el F1 02 con 0 (abajo) y las de mundo:
-// F3/03 y F3/10 se entregan al sink con el GS en cualquier estado, incluso WaitingGameHello,
+// F3/03 y F3/10 se aplican al mundo con el GS en cualquier estado, incluso WaitingGameHello,
 // antes del saludo y del login, si llegaron cifradas (C3/C4) y se leen. Ilegibles se descartan con un
 // aviso; en claro, el F3 03 y el F3 10 le avisan al GameServer con el F1 03 00 F3, y el F3 10 antes le
-// entrega al sink su inicialización común (ClearInventoryReceived). El sink aplica cada recepción antes
-// del siguiente evento, con el contexto vivo; también recibe en orden las de personajes. La sesión no
-// retiene payloads para otro frame.
-// El clima 0F legible también va al sink sin guarda de estado ni de cifrado; no escribe la cuenta
+// aplica su inicialización común (0x4c55a0). La sesión aplica cada recepción al mundo antes del siguiente
+// evento, con el contexto vivo, y también las de personajes, en orden. No retiene payloads para otro frame.
+// El clima 0F legible también se aplica sin guarda de estado ni de cifrado; no escribe la cuenta
 // actual ni cambia el estado de sesión. Un 0F corto o con otro contenedor se descarta con aviso.
 //
 //   Idle o cualquiera --Start: abre el CS--> ConnectingConnectServer
@@ -95,13 +93,13 @@
 //   WaitingDeleteResult --F3 02 con otro: guarda el resultado--> ChoosingCharacter
 //   con el GS abierto --cada KeepalivePeriod del timer global: manda el keepalive-->
 //     el mismo estado
-//   con el GS --F3 03 o F3 10 cifrado y legible: aplica en el sink--> el mismo estado
-//   con el GS --F3 10 en claro: aplica en el sink el vaciado y manda F1 03--> el mismo estado
+//   con el GS --F3 03 o F3 10 cifrado y legible: aplica al mundo--> el mismo estado
+//   con el GS --F3 10 en claro: aplica el vaciado y manda F1 03--> el mismo estado
 //   aplicando un F3 03 --PublishWorldEntry, en el store del 0x3d (0x4c4854)--> InWorld
-//   un error del sink --cierra y corta el lote--> Failed (ApplicationFailed), también después de
+//   un error de aplicación --cierra y corta el lote--> Failed (ApplicationFailed), también después de
 //     publicar InWorld
 //   con el GS --F1 02 con 0: cierra, sin aviso--> QuitOrdered (Q-C106)
-//   con el GS --F1 02 con 1 cifrado: aplica en el sink la vuelta a la selección y manda F3 00 y dos
+//   con el GS --F1 02 con 1 cifrado: aplica la vuelta a la selección y manda F3 00 y dos
 //     C1 03 31--> WaitingCharacterList (Q-C211 a Q-C215)
 //   con el GS --F1 02 con 1 en claro: manda F1 03 00 F1--> el mismo estado (Q-C211)
 //   con el GS --F1 02 con 2: limpia el juego en escena 5; cifrado, cierra el GS y ordena login con
@@ -121,7 +119,7 @@
 // 2 vuelve a la lista de servidores, por la escena de login (Q-C79).
 //
 // El F1 02 con 1 vuelve a la selección, también en cualquier estado con el GS y sin mirar la escena
-// (0x4c2710). Cifrado, el sink limpia el juego y deja la orden de la escena 4 (Scenes::ApplyReturnToSelection),
+// (0x4c2710). Cifrado, la sesión limpia el juego y deja la orden de la escena 4 (Scenes::ApplyReturnToSelection),
 // la sesión olvida la lista y la elección, pide la lista nueva (el F3 00 de 0x4c3653) y manda el C1 03 31
 // de 0x419900 y el de 0x4499b0, en ese orden, como el original; la selección espera la lista
 // (WaitingCharacterList, con su ReplyTimeout) y no la vuelve a pedir. Sin cifrar no cambia de escena:
@@ -154,10 +152,20 @@ namespace Client::Kernel
 struct WorldEntryResources;
 } // namespace Client::Kernel
 
+namespace Client::Messenger
+{
+struct ChatRoomClosed;
+} // namespace Client::Messenger
+
+namespace Client::Models
+{
+struct Skeleton;
+} // namespace Client::Models
+
 namespace Client::App
 {
 // El timer 1002 de 15.000 ms (0x48e5a0..0x48e5f7, en el constructor de las ventanas viejas, 0x48e470, que corre en
-// WinMain después del 1000): el de las salas del chat con un amigo (ChatRoomPingDue).
+// WinMain después del 1000): el ping de las salas del chat con un amigo (0x4a6550).
 inline constexpr Core::Duration ChatRoomPingPeriod = std::chrono::seconds{15};
 
 // Desde la CL5.5 la cuenta y la clave no están acá: llegan con SubmitCredentials, de la ventana de
@@ -170,8 +178,6 @@ struct SessionSettings
     // CreateFileA de 0x4aec13. Vacío, o si no se abre, la suma va en 0, como en 0x4aec28.
     std::filesystem::path mainCheckFile{};
 };
-
-class ISessionEventSink;
 
 // Lo que necesitan las conexiones de las salas del chat con un amigo (IChatRoomLinks.h): un socket nuevo por sala y la
 // ofuscación de la conexión del GameServer (la de FoxAnti va en el send y el recv del proceso, *inferido*). Viven más
@@ -189,11 +195,12 @@ struct ChatRoomSockets
 class GAME_API ServerSession final : public Chat::IChatRoomLinks, private FrontEnd::ISessionLink
 {
 public:
-    // La conexión, el reloj, el log y el sink son de quien la arma y viven más que ella. El reloj
+    // La conexión, el reloj, el log y el mundo son de quien la arma y viven más que ella. El reloj
     // da el tick del login; `keys` son las de la conexión con el GameServer (Enc1.dat y Dec2.dat):
     // el ConnectServer abre sin claves. El timer global de 20 s empieza al construir la sesión.
+    // Without a world, the routed rows' packets are read and dropped and nothing is applied.
     ServerSession(Network::Connection& connection, Core::IClock& clock, Core::Log& log, Network::ConnectionKeys keys,
-                  SessionSettings settings, ISessionEventSink& eventSink);
+                  SessionSettings settings, const Kernel::WorldEntryResources* world);
 
     // Los handlers guardan this: no se copia ni se mueve.
     ServerSession(const ServerSession&) = delete;
@@ -214,7 +221,7 @@ public:
     [[nodiscard]] Session::SessionState State() const override;
 
     // El store del 0x3d de la respuesta del F3 03 (0x4c4854, fila 9 de la tabla de 0x4c3940 en 06):
-    // pasa a InWorld. Lo llama el sink desde el ApplyWorld de un F3 03, después de cargar el mapa y
+    // pasa a InWorld. Lo llama la aplicación de un F3 03 (Session::ApplyWorldEntry), después de cargar el mapa y
     // de armar al héroe (filas 1 a 8), y lo que sigue de la respuesta corre ya en InWorld. No mira
     // el estado anterior, como 0x4c3940: una respuesta que se vuelve a aplicar lo vuelve a publicar.
     // Fuera de esa aplicación (otro momento o el F3 10, que no escribe el 0x3d), un aviso y nada.
@@ -227,10 +234,10 @@ public:
     // versión) hasta el próximo. 0 antes, como la .bss. La respuesta del F3 03 la pone en el héroe.
     [[nodiscard]] std::uint16_t PlayerIndex() const;
 
-    // What a routed row (Session/Route.h) needs: the world its handler takes its parts from, nullptr if the sink has
-    // none; the session's log; the warning when its packet cannot be read; the warning and the F1 03 when a packet that
-    // must arrive encrypted arrives in clear; and the end of its reception, the sink's AfterWorldReception and then the
-    // result, as after ApplyWorld.
+    // What a routed row (Session/Route.h) needs: the world its handler takes its parts from, nullptr without one; the
+    // session's log; the warning when its packet cannot be read; the warning and the F1 03 when a packet that must
+    // arrive encrypted arrives in clear; and the end of its reception, the chat rooms' orders and then the result, as
+    // after every application to the world.
     [[nodiscard]] const Kernel::WorldEntryResources* RoutedWorld() const;
     [[nodiscard]] Core::Log& Log() const override;
     // What a row of FrontEnd's (Session/Route.h, Flow) does: its handler, with the session's flow and the session.
@@ -315,10 +322,11 @@ public:
     void EnableChatRooms(ChatRoomSockets sockets);
     // IChatRoomLinks. Cada sala es una Network::Connection con las claves del GameServer (lo que llega por ella pasa
     // por el mismo camino, 0x4e1d50); Poll las recorre después del GameServer, en el orden de las salas, como 0x49e510
-    // recorre su mapa, y le da al sink un ChatRoomPacket por paquete y un ChatRoomClosed al cerrarse. Un paquete más
+    // recorre su mapa, y aplica cada paquete al chat de la sala (Messenger::ApplyRoomPacket) y su cierre
+    // (Messenger::ApplyChatRoomClosed). Un paquete más
     // corto que lo que lee su handler se ignora con un aviso (Protocol::Messenger::CheckRoomPacket). Una que no llegó
     // a abrir se olvida; una abierta que se cerró queda anotada hasta CloseChatRoom (lo que se le manda, se descarta).
-    // Cada ChatRoomPingPeriod desde la construcción, con alguna sala anotada, le da un ChatRoomPingDue.
+    // Cada ChatRoomPingPeriod desde la construcción, con alguna sala anotada, el ping de las salas (0x4a6550).
     void OpenChatRoom(std::uint32_t room, std::int32_t window, std::string_view address) override;
     void SendToChatRoom(std::uint32_t room, Protocol::Outgoing packet) override;
     void CloseChatRoom(std::uint32_t room) override;
@@ -368,8 +376,8 @@ public:
     void RequestCharacterList();
 
     // La vista del último F3 00, desde que llega hasta Start. Un slot repetido conserva su última
-    // entrada, también durante el callback y después de un fallo de aplicación. El sink recibe
-    // cada construcción cruda del paquete, en orden, sin deduplicar el evento.
+    // entrada, también durante la aplicación y después de un fallo de aplicación. La selección recibe
+    // cada construcción cruda del paquete, en orden, sin deduplicar.
     // std::nullopt antes de recibir la lista.
     [[nodiscard]] const std::optional<Protocol::FrontEnd::CharacterList>& Characters() const;
 
@@ -428,26 +436,41 @@ private:
     [[nodiscard]] const std::filesystem::path& MainCheckFile() const override;
     [[nodiscard]] bool Check(Core::Expected<void, std::string> applied) override;
     [[nodiscard]] bool Apply(FrontEnd::WorldStep step) override;
-    [[nodiscard]] bool ApplyCharacter(FrontEnd::CharacterEvent event) override;
+    [[nodiscard]] bool ApplyCharacterList(Protocol::FrontEnd::CharacterList list) override;
+    [[nodiscard]] bool ApplyCreatedCharacter(Protocol::FrontEnd::CharacterEntry entry) override;
+    [[nodiscard]] bool ApplyDeletedCharacter(std::uint8_t slot) override;
     [[nodiscard]] bool ApplyWorldEntry(Protocol::FrontEnd::CharacterSelectResult reply) override;
     [[nodiscard]] bool ApplyInventory(Protocol::Items::InventoryList list) override;
     void ClearTheLogoutRequest() override;
 
     // Conserva el primer diagnóstico y corta el lote con la generación existente.
     bool CheckApplication(Core::Expected<void, std::string> applied);
+    // What follows each application to the world: the orders the chat windows left for their rooms (a chat that was
+    // let go leaves its own).
+    void FlushTheChatRoomOrders();
+    // The dispatcher's copy to the queue at 0x77f27b4 (Actors::ActorsState::viewportPackets). Without the modules'
+    // states, an error.
+    [[nodiscard]] Core::Expected<void, std::string> CopyToPacketRing(std::span<const std::byte> packet);
+    [[nodiscard]] Core::Expected<void, std::string> ApplyTheStep(FrontEnd::WorldStep step,
+                                                                 const Kernel::WorldEntryResources& world);
+    // What arrives through a chat room, and its close, to the room's chat.
+    bool ApplyToTheChatRoom(std::int32_t window, const Network::Packet& packet);
+    bool ApplyTheChatRoomClose(const Messenger::ChatRoomClosed& closed);
+    // Player.bmd's skeleton, which the selection's characters take.
+    [[nodiscard]] const Models::Skeleton* PlayerSkeleton() const;
     // No encola mensajes de juego en el socket del ConnectServer ni en una conexión cerrada.
     [[nodiscard]] Core::Expected<void, std::string> SendWorldPacket(Protocol::Outgoing outgoing);
 
     Core::IClock& m_clock;
     Core::Log& m_log;
-    ISessionEventSink& m_eventSink;
+    const Kernel::WorldEntryResources* m_world;
     SessionSettings m_settings;
     Session::Connection m_link;
     FrontEnd::LoginFlow m_flow;
     Protocol::Dispatcher m_connectServer;
     Protocol::Dispatcher m_gameServer;
     std::optional<std::string> m_applicationFailure;
-    // Solo durante el ApplyWorld de un F3 03: ahí vale PublishWorldEntry.
+    // Solo durante la aplicación de un F3 03: ahí vale PublishWorldEntry.
     bool m_applyingWorldEntry = false;
     struct ChatRoomLink
     {

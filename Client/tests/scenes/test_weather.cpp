@@ -30,6 +30,7 @@
 #include <cstddef>
 #include <cstdint>
 #include <string>
+#include <string_view>
 #include <utility>
 #include <vector>
 
@@ -71,19 +72,22 @@ TEST(WeatherProtocolTest, IgnoresTrailingBytes)
     EXPECT_EQ(weather.Value().code, 0x1f);
 }
 
-// The session with the weather's row routed to a world without Data, and the target after each routed reception.
+// The session with a world without Data, and the target after each routed reception, read at the line the session
+// logs once it applied one.
 struct WeatherHarness
 {
     WeatherHarness()
     {
-        online.eventSink.routedWorld = &bare->resources;
-        online.eventSink.onRoutedReception = [this](Client::App::ServerSession&)
-        { targets.push_back(world.Runtime().leafWeather.target); };
+        online.sink.onLine = [this](std::string_view line)
+        {
+            if (line == "[debug] se aplicó un paquete del mundo")
+                targets.push_back(world.Runtime().leafWeather.target);
+        };
     }
 
     std::unique_ptr<Client::Tests::BareWorld> bare = std::make_unique<Client::Tests::BareWorld>();
     Client::Kernel::WorldState& world = bare->world;
-    Client::Tests::LoggedInSession online;
+    Client::Tests::LoggedInSession online{&bare->resources};
     std::vector<std::int32_t> targets;
 };
 
@@ -152,7 +156,6 @@ TEST(WeatherSessionTest, DeliversEveryWeatherReceptionBeforeTheNextPacket)
     ASSERT_TRUE(tested.online.session.Poll().HasValue());
 
     EXPECT_EQ(tested.targets, (std::vector<std::int32_t>{42, 0, 0}));
-    EXPECT_TRUE(tested.online.eventSink.world.empty());
     EXPECT_EQ(tested.online.session.State(), Client::Session::SessionState::LoggedIn);
 }
 

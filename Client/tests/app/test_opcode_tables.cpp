@@ -4,6 +4,7 @@
 
 #include "Network/IdentityObfuscation.h"
 #include "Network/Packet.h"
+#include "support/BareWorld.h"
 #include "support/Bytes.h"
 #include "support/SameBytes.h"
 #include "support/SessionPackets.h"
@@ -12,6 +13,7 @@
 
 #include <algorithm>
 #include <array>
+#include <memory>
 #include <cstdint>
 #include <optional>
 #include <span>
@@ -32,10 +34,13 @@ using Client::Session::Row;
 using Client::Session::RowHandler;
 using Client::Session::SentOnly;
 using Client::Session::Unported;
+using Client::Tests::BareWorld;
 using Client::Tests::Bytes;
 using Client::Tests::Join;
 using Client::Tests::SameBytes;
 using Client::Tests::ServerSessionSupport::Harness;
+using Client::Tests::ServerSessionSupport::RingCopies;
+using Client::Tests::ServerSessionSupport::Settings;
 
 const OpcodeRow& RowOf(std::span<const OpcodeRow> rows, std::uint8_t opcode)
 {
@@ -105,13 +110,15 @@ TEST(OpcodeTablesTest, TheConnectServersHelloIsNotTheGameServersChat)
 // 0x4e38ca: the copy comes before the flag and the reader, so an unencrypted and short 24 is copied too.
 TEST(OpcodeTablesTest, AShortItemMoveIsStillCopiedToTheRing)
 {
-    Harness tested(IdentityObfuscation::Shared());
+    const auto world = std::make_unique<BareWorld>();
+    Harness tested(IdentityObfuscation::Shared(), Settings(), &world->resources);
     ASSERT_NO_FATAL_FAILURE(tested.ReachLoggedIn());
     const auto itemMove = Bytes({0xc1, 3, 0x24});
     tested.socket.reads = {Join({itemMove})};
     ASSERT_TRUE(tested.session.Poll().HasValue());
-    ASSERT_EQ(tested.eventSink.packetCopies.size(), 1u);
-    EXPECT_TRUE(SameBytes(tested.eventSink.packetCopies[0], itemMove));
-    EXPECT_TRUE(tested.eventSink.world.empty());
+    const auto copies = RingCopies(world->resources);
+    ASSERT_EQ(copies.size(), 1u);
+    EXPECT_TRUE(SameBytes(copies[0], itemMove));
+    EXPECT_TRUE(tested.Applied().empty());
 }
 } // namespace

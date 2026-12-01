@@ -1,16 +1,32 @@
 #include "Session/ServerSession.h"
 
-#include "FrontEnd/CharacterEvent.h"
 #include "FrontEnd/Credentials.h"
 #include "FrontEnd/ISessionLink.h"
 #include "FrontEnd/LoginFlow.h"
 #include "FrontEnd/Out/SessionRequests.h"
 #include "Chat/IChatRoomLinks.h"
 #include "Session/Connection.h"
-#include "Session/ISessionEventSink.h"
+#include "Session/MapServerMoveApply.h"
+#include "Session/ReturnToSelection.h"
+#include "Session/SessionContexts.h"
+#include "Session/WorldEntry.h"
+#include "Session/WorldTransitions.h"
+#include "Actors/ActorsState.h"
+#include "Actors/ViewportPacketRing.h"
+#include "Items/InventoryReply.h"
+#include "Kernel/GuildDirectory.h"
+#include "Kernel/WorldEntryResources.h"
+#include "Kernel/WorldRuntime.h"
+#include "Kernel/WorldState.h"
+#include "Messenger/GameLetters.h"
+#include "Chat/ChatReceive.h"
+#include "FrontEnd/SelectionState.h"
+#include "Models/IModelLibrary.h"
+#include "Ui/GameUiState.h"
+#include "Tables/PlayerModels.h"
+#include "Ui/LetterWindows.h"
 #include "Session/ServerAddress.h"
 #include "Session/SessionState.h"
-#include "Session/WorldEvent.h"
 #include "Core/Expected.h"
 #include "Core/IClock.h"
 #include "Core/Log.h"
@@ -57,12 +73,47 @@ namespace
 {
 // Lo que dice el aviso de un paquete de una sala que no se puede leer.
 constexpr std::string_view Unreadable = "no se puede leer";
+
+// An application's error, without what it gives back.
+template <typename Result> Core::Expected<void, std::string> Outcome(const Core::Expected<Result, std::string>& applied)
+{
+    if (!applied.HasValue())
+        return Core::Unexpected(applied.Error());
+    return {};
+}
+
+std::string_view StepName(FrontEnd::WorldStep step)
+{
+    switch (step)
+    {
+    case FrontEnd::WorldStep::ClearInventory:
+        return "vaciar el inventario";
+    case FrontEnd::WorldStep::ReturnToSelection:
+        return "volver a la selección";
+    case FrontEnd::WorldStep::ResetSelectionWorld:
+        return "rehacer el mundo de la selección";
+    case FrontEnd::WorldStep::CleanUpForTheServerList:
+        return "limpiar para la lista de servidores";
+    case FrontEnd::WorldStep::ReturnToServerList:
+        return "volver a la lista de servidores";
+    case FrontEnd::WorldStep::LeaveTheMapServer:
+        return "dejar el servidor de mapa";
+    case FrontEnd::WorldStep::JoinTheMapServer:
+        return "llegar al servidor de mapa";
+    case FrontEnd::WorldStep::PrepareTheMapServerLogin:
+        return "preparar el login del servidor de mapa";
+    case FrontEnd::WorldStep::ResetGuildTable:
+        return "vaciar la tabla de gremios";
+    }
+    return "un paso que la sesión no conoce";
+}
 } // namespace
 
 ServerSession::ServerSession(Network::Connection& connection, Core::IClock& clock, Core::Log& log,
-                             Network::ConnectionKeys keys, SessionSettings settings, ISessionEventSink& eventSink)
-    : m_clock(clock), m_log(log), m_eventSink(eventSink), m_settings(std::move(settings)),
-      m_link(connection, clock, log, keys), m_connectServer(log), m_gameServer(log)
+                             Network::ConnectionKeys keys, SessionSettings settings,
+                             const Kernel::WorldEntryResources* world)
+    : m_clock(clock), m_log(log), m_world(world), m_settings(std::move(settings)), m_link(connection, clock, log, keys),
+      m_connectServer(log), m_gameServer(log)
 {
     RegisterTheRows(m_connectServer, Session::ConnectServerOpcodes());
     RegisterTheRows(m_gameServer, Session::GameServerOpcodes());
@@ -80,7 +131,7 @@ void ServerSession::RegisterTheRows(Protocol::Dispatcher& dispatcher, std::span<
             continue;
         Protocol::Handler call = [this, &row, handle = *handler](const Network::Packet& packet)
         {
-            if (row.copiesToRing && !CheckApplication(m_eventSink.CopyToPacketRing(packet.Bytes())))
+            if (row.copiesToRing && !CheckApplication(CopyToPacketRing(packet.Bytes())))
                 return;
             handle(*this, packet);
         };
@@ -129,9 +180,15 @@ Core::Expected<void, std::string> ServerSession::Poll()
     {
         return {};
     }
-    if (chatRoomPingDue && !m_chatRooms.empty() && !CheckApplication(m_eventSink.ApplyWorld(ChatRoomPingDue{}, *this)))
+    // The timer 1002 (WM_TIMER every 15 s, 0x4b1a5b → 0x4a6550): with no room noted, 0x4a6550 sends nothing.
+    if (chatRoomPingDue && !m_chatRooms.empty())
     {
-        return Core::Unexpected(*m_applicationFailure);
+        m_log.Debug("se aplica: el aviso de las salas del chat");
+        if (m_world != nullptr)
+        {
+            Ui::PingTheChatRooms(m_world->world.Runtime().oldWindows);
+            FlushTheChatRoomOrders();
+        }
     }
     return {};
 }
@@ -166,7 +223,7 @@ std::uint16_t ServerSession::PlayerIndex() const
 
 const Kernel::WorldEntryResources* ServerSession::RoutedWorld() const
 {
-    return m_eventSink.RoutedWorld();
+    return m_world;
 }
 
 Core::Log& ServerSession::Log() const
@@ -187,7 +244,8 @@ void ServerSession::ReportInClear(std::string_view warning, Protocol::Outgoing r
 
 void ServerSession::FinishRoutedReception(Core::Expected<void, std::string> applied)
 {
-    m_eventSink.AfterWorldReception(*this);
+    m_log.Debug("se aplicó un paquete del mundo");
+    FlushTheChatRoomOrders();
     static_cast<void>(CheckApplication(std::move(applied)));
 }
 
@@ -553,16 +611,15 @@ void ServerSession::PollTheChatRooms()
                                   Network::ByteOf(packet->Opcode().value_or(Network::Opcode{})), room, Unreadable);
                     continue;
                 }
-                if (!CheckApplication(m_eventSink.ApplyWorld(
-                        ChatRoomPacket{.room = room, .window = link.window, .packet = *packet}, *this)))
+                if (!ApplyToTheChatRoom(link.window, *packet))
                     return;
             }
             else if (std::holds_alternative<Network::Closed>(event))
             {
-                const ChatRoomClosed closed{.room = room, .window = link.window, .opened = link.opened};
+                const Messenger::ChatRoomClosed closed{.room = room, .window = link.window, .opened = link.opened};
                 if (!link.opened)
                     m_chatRooms.erase(found);
-                if (!CheckApplication(m_eventSink.ApplyWorld(closed, *this)))
+                if (!ApplyTheChatRoomClose(closed))
                     return;
             }
         }
@@ -638,53 +695,166 @@ bool ServerSession::Check(Core::Expected<void, std::string> applied)
     return CheckApplication(std::move(applied));
 }
 
+// 0x49e510 hands each packet of each room to 0x4e1d50 with 1 and the chat's window, which gives it by pkt[3] (the
+// switch 0x4e2a60) to 0x4dd1b0 (00), 0x4dd1e0 (01), 0x4dd350 (02), 0x4dd3d0 (04) and 0x4dd540 (0D). 0x4e6240, a copy
+// with the same cases, is called by nobody.
+bool ServerSession::ApplyToTheChatRoom(std::int32_t window, const Network::Packet& packet)
+{
+    m_log.Debug("se aplica: un paquete de {} bytes al chat de la ventana {}", packet.Bytes().size(), window);
+    if (m_world == nullptr)
+        return true;
+    Core::Expected<void, std::string> applied =
+        Messenger::ApplyRoomPacket(window, packet, Session::ChatContextOf(*m_world, *this));
+    FlushTheChatRoomOrders();
+    return CheckApplication(std::move(applied));
+}
+
+bool ServerSession::ApplyTheChatRoomClose(const Messenger::ChatRoomClosed& closed)
+{
+    m_log.Debug("se aplica: el cierre de la sala {} del chat de la ventana {}, {}", closed.room, closed.window,
+                closed.opened ? "abierta" : "sin abrir");
+    if (m_world == nullptr)
+        return true;
+    Core::Expected<void, std::string> applied =
+        Messenger::ApplyChatRoomClosed(closed, Session::ChatContextOf(*m_world, *this));
+    FlushTheChatRoomOrders();
+    return CheckApplication(std::move(applied));
+}
+
+void ServerSession::FlushTheChatRoomOrders()
+{
+    if (m_world != nullptr)
+        Messenger::FlushTheChatRoomOrders(m_world->world.Runtime().oldWindows.chatRooms, this);
+}
+
+// 0x4e2b10 copies the whole packet before the handler, without looking at the encryption or whether it reads.
+Core::Expected<void, std::string> ServerSession::CopyToPacketRing(std::span<const std::byte> packet)
+{
+    m_log.Debug("se copia al anillo del viewport un paquete de {} bytes", packet.size());
+    if (m_world == nullptr)
+        return {};
+    Actors::ActorsState* const actors = Kernel::ActorsOf(*m_world);
+    if (actors == nullptr)
+        return Core::Unexpected(std::string("0x4e2b10: no Actors state for the viewport's queue (0x77f27b4)"));
+    Actors::StoreViewportPacket(actors->viewportPackets, packet);
+    return {};
+}
+
 bool ServerSession::Apply(FrontEnd::WorldStep step)
+{
+    m_log.Debug("se aplica: {}", StepName(step));
+    if (m_world == nullptr)
+        return true;
+    Core::Expected<void, std::string> applied = ApplyTheStep(step, *m_world);
+    FlushTheChatRoomOrders();
+    return CheckApplication(std::move(applied));
+}
+
+Core::Expected<void, std::string> ServerSession::ApplyTheStep(FrontEnd::WorldStep step,
+                                                              const Kernel::WorldEntryResources& world)
 {
     switch (step)
     {
+    // 0x4c55a0 does its common initialization (0x4c55c4..0x4c56e0) before it looks at the encryption.
     case FrontEnd::WorldStep::ClearInventory:
-        return CheckApplication(m_eventSink.ApplyWorld(ClearInventoryReceived{}, *this));
+        Items::ClearForInventoryReply(world);
+        return {};
+    // The F1 02 with 1, encrypted: 0x4c3626..0x4c363f hands the cursor back and lets the world go.
     case FrontEnd::WorldStep::ReturnToSelection:
-        return CheckApplication(m_eventSink.ApplyWorld(ReturnToSelectionReceived{}, *this));
+        return Scenes::PrepareReturnToSelection(Session::WithTheSession(world, *this));
+    // 0x4c38eb..0x4c390a, after the session sent the F3 00.
     case FrontEnd::WorldStep::ResetSelectionWorld:
-        return CheckApplication(m_eventSink.ApplyWorld(SelectionWorldReset{}, *this));
+        return Scenes::CompleteReturnToSelection(Session::WithTheSession(world, *this));
+    // 0x4c275c..0x4c2779, before it looks at the encryption and closes the socket.
     case FrontEnd::WorldStep::CleanUpForTheServerList:
-        return CheckApplication(m_eventSink.ApplyWorld(ServerListLogoutCleanup{}, *this));
+        return Scenes::PrepareReturnToServerList(world);
+    // 0x4c2f1a..0x4c2f51, encrypted, with the GameServer already closed: the order of scene 2.
     case FrontEnd::WorldStep::ReturnToServerList:
-        return CheckApplication(m_eventSink.ApplyWorld(ReturnToServerListReceived{}, *this));
+        return Scenes::ApplyReturnToServerList(world);
+    // CL9 milestone 13: the B1 00 with the login sent ([0x5767928] not 0), 0x412b30's part between the close of the
+    // GameServer (0x4c1680) and the connect to the new one (0x4c1340).
     case FrontEnd::WorldStep::LeaveTheMapServer:
-        return CheckApplication(m_eventSink.ApplyWorld(MapServerLeft{}, *this));
-    case FrontEnd::WorldStep::JoinTheMapServer:
-        return CheckApplication(m_eventSink.ApplyWorld(MapServerJoined{}, *this));
-    case FrontEnd::WorldStep::PrepareTheMapServerLogin:
-        return CheckApplication(m_eventSink.ApplyWorld(MapServerAuthenticationPrepared{}, *this));
-    case FrontEnd::WorldStep::ResetGuildTable:
-        return CheckApplication(m_eventSink.ApplyWorld(GuildTableReset{}, *this));
+    {
+        const Protocol::FrontEnd::CharacterEntry* chosen = ChosenCharacter();
+        return Scenes::ApplyMapServerLeave(world, chosen != nullptr ? std::optional<std::uint8_t>(chosen->slot)
+                                                                    : std::nullopt);
     }
-    return CheckApplication(Core::Unexpected(std::string("un paso del mundo que la sesión no conoce")));
+    // The new GameServer's hello with the move pending: 0x412bb0's part before the B1 01.
+    case FrontEnd::WorldStep::JoinTheMapServer:
+        return Scenes::ApplyMapServerJoin(Session::WithTheSession(world, *this));
+    // 0x41372f and the serial's access: after the B1 01's tick, before it leaves.
+    case FrontEnd::WorldStep::PrepareTheMapServerLogin:
+        Scenes::PrepareMapServerAuthentication(world);
+        return {};
+    // 0x4c1e54: every hello after the login clears the guild table, even without a move pending.
+    case FrontEnd::WorldStep::ResetGuildTable:
+        Kernel::ResetTheGuildTable(world.world.Runtime().guildDirectory);
+        return {};
+    }
+    return Core::Unexpected(std::string("un paso del mundo que la sesión no conoce"));
 }
 
-bool ServerSession::ApplyCharacter(FrontEnd::CharacterEvent event)
+bool ServerSession::ApplyCharacterList(Protocol::FrontEnd::CharacterList list)
 {
-    return CheckApplication(m_eventSink.ApplyCharacter(event, *this));
+    m_log.Debug("se aplica: la lista de {} personajes", list.characters.size());
+    if (m_world == nullptr)
+        return true;
+    return CheckApplication(m_world->selection.ApplyCharacterList(list, m_world->camera, m_world->cameraInput,
+                                                                  &m_world->cloth, PlayerSkeleton()));
 }
 
-// El sink publica el 0x3d desde el ApplyWorld de un F3 03 (PublishWorldEntry).
+bool ServerSession::ApplyCreatedCharacter(Protocol::FrontEnd::CharacterEntry entry)
+{
+    m_log.Debug("se aplica: el personaje creado del lugar {}", entry.slot);
+    if (m_world == nullptr)
+        return true;
+    return CheckApplication(m_world->selection.ApplyCreatedCharacter(entry, m_world->camera, m_world->cameraInput,
+                                                                     &m_world->cloth, PlayerSkeleton()));
+}
+
+bool ServerSession::ApplyDeletedCharacter(std::uint8_t slot)
+{
+    m_log.Debug("se aplica: el personaje borrado del lugar {}", slot);
+    if (m_world != nullptr)
+        m_world->selection.ApplyDeletedCharacter(m_world->cameraInput);
+    return true;
+}
+
+const Models::Skeleton* ServerSession::PlayerSkeleton() const
+{
+    return m_world->models.SkeletonOf(Tables::PlayerSkeletonModelId);
+}
+
+// The F3 03's application publishes the 0x3d (PublishWorldEntry).
 bool ServerSession::ApplyWorldEntry(Protocol::FrontEnd::CharacterSelectResult reply)
 {
+    m_log.Debug("se aplica: la entrada al mundo en ({}, {}) del mapa {}", reply.x, reply.y, reply.map);
+    if (m_world == nullptr)
+        return true;
     m_applyingWorldEntry = true;
-    Core::Expected<void, std::string> applied = m_eventSink.ApplyWorld(std::move(reply), *this);
+    Session::SessionPublisher publisher(*this);
+    Core::Expected<void, std::string> applied = Outcome(
+        Scenes::ApplyWorldEntry(reply, m_flow.playerIndex, Session::WithTheSession(*m_world, *this), publisher));
+    FlushTheChatRoomOrders();
     m_applyingWorldEntry = false;
     return CheckApplication(std::move(applied));
 }
 
 bool ServerSession::ApplyInventory(Protocol::Items::InventoryList list)
 {
-    return CheckApplication(m_eventSink.ApplyWorld(std::move(list), *this));
+    m_log.Debug("se aplica: el inventario de {} objetos", list.items.size());
+    if (m_world == nullptr)
+        return true;
+    Core::Expected<void, std::string> applied = Outcome(Items::ApplyInventory(list, *m_world));
+    FlushTheChatRoomOrders();
+    return CheckApplication(std::move(applied));
 }
 
+// 0x4c273f: every readable F1 02 releases the requested exit, also in clear or with an unknown reason.
 void ServerSession::ClearTheLogoutRequest()
 {
-    m_eventSink.ClearLogoutRequest();
+    m_log.Debug("se aplica: soltar el pedido de salida");
+    if (m_world != nullptr)
+        m_world->world.Runtime().ui.logoutRequested = false;
 }
 } // namespace Client::App

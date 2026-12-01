@@ -1,7 +1,6 @@
 file	lines	current_folder	target	confidence	why
 app/App/AutoLogin.cpp	89	app/App	app/App	high	engine or protocol layer, no game state
 app/App/AutoLogin.h	54	app/App	app/App	high	engine or protocol layer, no game state
-game/FrontEnd/CharacterEvent.h	27	game/FrontEnd	game/FrontEnd	high	the character list events the session hands the selection, which the selection applies (AR4.5 design: below the session)
 app/App/CommandLine.cpp	255	app/App	app/App	high	engine or protocol layer, no game state
 app/App/CommandLine.h	60	app/App	app/App	high	engine or protocol layer, no game state
 app/App/CommandLinePosix.cpp	37	app/App	app/App	high	engine or protocol layer, no game state
@@ -32,7 +31,6 @@ app/App/GameLoop.cpp	166	app/App	app/App	high	engine or protocol layer, no game 
 app/App/GameLoop.h	82	app/App	app/App	high	engine or protocol layer, no game state
 game/Chat/IChatRoomLinks.h	38	game/Chat	game/Chat	high	the chat rooms' connections the Messenger rooms use and the session implements (Task 31)
 game/Scenes/ILoopClient.h	40	game/Scenes	game/Scenes	high	what the app's loop calls; the scene manager implements it (AR4.5 Step 0)
-game/Session/ISessionEventSink.h	54	game/Session	game/Session	medium	the session with the servers
 app/App/LabXorRemapTables.h	46	app/App	app/App	high	composition root: the lab server's values for the XOR and remap layer (AR1.1)
 game/Kernel/LoopTiming.h	43	game/Kernel	game/Kernel	high	the original loop's step and limits (addr.), which the game's steps read too (AR4.5 Step 0)
 game/Kernel/ModelSounds.h	18	game/Kernel	game/Kernel	high	the per-model sound table the runtime holds and Sound fills (addr.)
@@ -50,7 +48,6 @@ game/Session/SessionState.h	49	game/Session	game/FrontEnd	high	the server sessio
 engine/Platform/VSyncMode.h	19	engine/Platform	engine/Platform	high	included by Render, UI and Platform
 engine/Platform/WindowState.cpp	39	engine/Platform	engine/Platform	high	included by Render, UI and Platform
 engine/Platform/WindowState.h	44	engine/Platform	engine/Platform	high	included by Render, UI and Platform
-game/Session/WorldEvent.h	153	game/Session	game/Session	medium	the session with the servers
 game/Assets/ModelIds.h	25	game/Assets	game/Assets	high	the model slots the fauna uses, each named after the file the loader puts there (AR1.1)
 game/Assets/EffectTextures.h	10	game/Assets	game/Assets	high	the Data/Effect texture slots that several modules draw with (AR4.3)
 game/Assets/PlayerSkeleton.cpp	37	game/Assets	game/Assets	high	what 0x60dbe0 sets on Player.bmd's skeleton, out of the engine (item vocabulary)
@@ -1138,8 +1135,6 @@ game/FrontEnd/SelectionState.cpp	262	game/FrontEnd	game/FrontEnd	medium	login an
 game/FrontEnd/SelectionState.h	95	game/FrontEnd	game/FrontEnd	medium	login and selection logic; the scene script stays in Scenes (2026-11-21 review)
 game/FrontEnd/SelectionWorld.cpp	543	game/FrontEnd	game/FrontEnd	medium	login and selection logic; the scene script stays in Scenes (2026-11-21 review)
 game/FrontEnd/SelectionWorld.h	192	game/FrontEnd	game/FrontEnd	medium	login and selection logic; the scene script stays in Scenes (2026-11-21 review)
-game/Session/SessionEventApplier.cpp	179	game/Session	game/Session	high	top-level packet/transition application that reaches every feature: durable globals, map load, world entry F3 03, map tr
-game/Session/SessionEventApplier.h	46	game/Session	game/Session	high	top-level packet/transition application that reaches every feature: durable globals, map load, world entry F3 03, map tr
 game/PersonalShop/ShopSigns.cpp	445	game/PersonalShop	game/PersonalShop	high	the personal shop (2026-11-21 review)
 game/PersonalShop/ShopSigns.h	165	game/PersonalShop	game/PersonalShop	high	the personal shop (2026-11-21 review)
 game/CastleSiege/SiegeBattleUi.cpp	405	game/CastleSiege	game/CastleSiege	high	Castle Siege windows, receive B2..BB, battle UI, weapons, map server move

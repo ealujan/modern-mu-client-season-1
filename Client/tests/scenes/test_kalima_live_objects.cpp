@@ -6,7 +6,6 @@
 #include "Actors/Drawing/GameItemRenderState.h"
 #include "Scenes/LoadingScene.h"
 #include "Scenes/SceneContext.h"
-#include "Session/SessionEventApplier.h"
 #include "Kernel/WorldRuntime.h"
 #include "Kernel/WorldMap.h"
 #include "Kernel/WorldState.h"
@@ -94,8 +93,8 @@ protected:
         ASSERT_TRUE(data.HasValue()) << data.Error();
         m_data = std::move(data).Value();
         m_world->OwnCharacter().ClearEquipmentForEntry();
-        m_applier = std::make_unique<Client::Scenes::SessionEventApplier>(Resources());
-        m_online = std::make_unique<Client::Tests::LoggedInSession>(m_applier.get());
+        m_resources.emplace(Resources());
+        m_online = std::make_unique<Client::Tests::LoggedInSession>(&*m_resources);
         ASSERT_NO_FATAL_FAILURE(m_online->LogIn());
         ReceiveEntry();
         m_online->socket.sent.clear();

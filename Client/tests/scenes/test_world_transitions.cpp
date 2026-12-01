@@ -29,7 +29,6 @@
 #include "Kernel/SceneId.h"
 #include "FrontEnd/SelectionInventory.h"
 #include "FrontEnd/SelectionState.h"
-#include "Session/SessionEventApplier.h"
 #include "Session/ModuleStates.h"
 #include "Kernel/WorldEntryResources.h"
 #include "Session/WorldTransitionSupport.h"
@@ -476,8 +475,8 @@ TEST_F(WorldTransitionsMapsTest, AGameServerBatchAppliesTheLoadedMapBeforeTheFol
 {
     Transition tested;
     tested.dataRoot = m_dataRoot;
-    Client::Scenes::SessionEventApplier applier(tested.Resources());
-    Client::Tests::LoggedInSession online(&applier);
+    const Client::Kernel::WorldEntryResources resources = tested.Resources();
+    Client::Tests::LoggedInSession online(&resources);
     ASSERT_NO_FATAL_FAILURE(online.LogIn());
     Client::Network::PacketSerials serials;
     online.socket.reads = {EntryPacket(serials)};
@@ -515,8 +514,8 @@ TEST_F(WorldTransitionsMapsTest, AGameServerCanReturnToSelectionAndEnterAgain)
 {
     Transition tested;
     tested.dataRoot = m_dataRoot;
-    Client::Scenes::SessionEventApplier applier(tested.Resources());
-    Client::Tests::LoggedInSession online(&applier);
+    const Client::Kernel::WorldEntryResources resources = tested.Resources();
+    Client::Tests::LoggedInSession online(&resources);
     ASSERT_NO_FATAL_FAILURE(online.LogIn());
     Client::Network::PacketSerials serials;
     online.socket.reads = {EntryPacket(serials)};
@@ -561,8 +560,8 @@ TEST_F(WorldTransitionsMapsTest, RegenChangesMapsWithoutAcknowledgingOrResetting
 {
     Transition tested;
     tested.dataRoot = m_dataRoot;
-    Client::Scenes::SessionEventApplier applier(tested.Resources());
-    Client::Tests::LoggedInSession online(&applier);
+    const Client::Kernel::WorldEntryResources resources = tested.Resources();
+    Client::Tests::LoggedInSession online(&resources);
     ASSERT_NO_FATAL_FAILURE(online.LogIn());
     Client::Network::PacketSerials serials;
     online.socket.reads = {EntryPacket(serials)};

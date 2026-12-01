@@ -1,6 +1,5 @@
 #pragma once
 
-#include "FrontEnd/CharacterEvent.h"
 #include "Core/Expected.h"
 #include "Crt/CrtRandom.h"
 #include "GameApi.h"
@@ -93,10 +92,18 @@ public:
     InitializeSelection(SelectionMapLoader load, const std::filesystem::path& dataRoot, Terrain::TerrainState& terrain,
                         Camera::GameCameraInput& input, Crt::CrtRandom* random = nullptr,
                         Assets::FaunaModels* faunaModels = nullptr);
-    [[nodiscard]] Core::Expected<void, std::string> Apply(std::span<const FrontEnd::CharacterEvent> events,
-                                                          Camera::GameCamera& camera, Camera::GameCameraInput& input,
-                                                          Models::ClothWorld* cloth = nullptr,
-                                                          const Models::Skeleton* playerSkeleton = nullptr);
+    // The F3 00's characters, each in its slot.
+    [[nodiscard]] Core::Expected<void, std::string>
+    ApplyCharacterList(const Protocol::FrontEnd::CharacterList& list, Camera::GameCamera& camera,
+                       Camera::GameCameraInput& input, Models::ClothWorld* cloth = nullptr,
+                       const Models::Skeleton* playerSkeleton = nullptr);
+    // The F3 01's new character.
+    [[nodiscard]] Core::Expected<void, std::string>
+    ApplyCreatedCharacter(const Protocol::FrontEnd::CharacterEntry& entry, Camera::GameCamera& camera,
+                          Camera::GameCameraInput& input, Models::ClothWorld* cloth = nullptr,
+                          const Models::Skeleton* playerSkeleton = nullptr);
+    // The F3 02 turns the view off; it keeps the record's XYZ and 318, without a new constructor.
+    void ApplyDeletedCharacter(Camera::GameCameraInput& input);
     // Called after the selection camera: 0x634680 writes Z to the five slots.
     void DrawSelection(Camera::GameCameraInput& input);
 

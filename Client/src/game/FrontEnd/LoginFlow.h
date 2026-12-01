@@ -1,5 +1,6 @@
 #pragma once
 
+#include "GameApi.h"
 #include "Protocol/FrontEnd/CharacterList.h"
 #include "Protocol/Session/MapServerMove.h"
 #include "Protocol/Session/ServerList.h"
@@ -39,5 +40,5 @@ struct LoginFlow
 // A new round from the ConnectServer forgets all but the player's key.
 void ForgetTheRound(LoginFlow& flow);
 
-[[nodiscard]] const Protocol::FrontEnd::CharacterEntry* ChosenCharacter(const LoginFlow& flow);
+[[nodiscard]] GAME_API const Protocol::FrontEnd::CharacterEntry* ChosenCharacter(const LoginFlow& flow);
 } // namespace Client::FrontEnd

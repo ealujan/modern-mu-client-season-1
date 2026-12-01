@@ -1,7 +1,6 @@
 #include "Messenger/GameLetters.h"
 
 #include "Chat/IChatRoomLinks.h"
-#include "Session/WorldEvent.h"
 #include "Core/Expected.h"
 #include "Core/PixelSize.h"
 #include "Crt/CrtRandom.h"
@@ -516,7 +515,7 @@ TEST_F(GameLettersTest, TheChatRoomCarriesTheMessagesThePingAndTheLeave)
     EXPECT_EQ(m_rooms.calls[1].bytes, Bytes({0xc1, 0x03, 0x05}));
 
     ASSERT_TRUE(Client::Messenger::ApplyChatRoomClosed(
-                    Client::App::ChatRoomClosed{.room = 0x0304, .window = chatId, .opened = true}, Context())
+                    Client::Messenger::ChatRoomClosed{.room = 0x0304, .window = chatId, .opened = true}, Context())
                     .HasValue());
     const OldWindow& chat = Manager().windows.at(chatId);
     ASSERT_FALSE(chat.chat.lineRows.empty());
@@ -672,7 +671,7 @@ TEST_F(GameLettersTest, ARoomThatDoesNotConnectIsForgottenAndTheResetLeavesTheRo
     std::int32_t chatId = JoinARoomWithTordo();
     ASSERT_NE(chatId, 0);
     ASSERT_TRUE(Client::Messenger::ApplyChatRoomClosed(
-                    Client::App::ChatRoomClosed{.room = 0x0304, .window = chatId, .opened = false}, Context())
+                    Client::Messenger::ChatRoomClosed{.room = 0x0304, .window = chatId, .opened = false}, Context())
                     .HasValue());
     EXPECT_EQ(Client::Ui::FindTheChatRoom(Manager().chatRooms, 0x0304), nullptr);
     EXPECT_EQ(Manager().chatRooms.used[0], 1);

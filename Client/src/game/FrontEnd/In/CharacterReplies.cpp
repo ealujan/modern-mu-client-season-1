@@ -1,6 +1,5 @@
 #include "FrontEnd/In/CharacterReplies.h"
 
-#include "FrontEnd/CharacterEvent.h"
 #include "FrontEnd/ISessionLink.h"
 #include "FrontEnd/LoginFlow.h"
 #include "FrontEnd/SessionWarnings.h"
@@ -59,7 +58,7 @@ void OnCharacterList(const Network::Packet& packet, LoginFlow& flow, ISessionLin
     KeepLastCharacterPerSlot(view);
     flow.characters = std::move(view);
     flow.chosenSlot.reset();
-    if (!session.ApplyCharacter(CharacterListReceived{std::move(received)}))
+    if (!session.ApplyCharacterList(std::move(received)))
     {
         return;
     }
@@ -120,7 +119,7 @@ void OnCreateResult(const Network::Packet& packet, LoginFlow& flow, ISessionLink
             {
                 characters.push_back(entry);
             }
-            if (!session.ApplyCharacter(CharacterCreated{entry}))
+            if (!session.ApplyCreatedCharacter(entry))
             {
                 return;
             }
@@ -154,7 +153,7 @@ void OnDeleteResult(const Network::Packet& packet, LoginFlow& flow, ISessionLink
     {
         std::erase_if(flow.characters->characters, [&flow](const Protocol::FrontEnd::CharacterEntry& entry)
                       { return entry.slot == *flow.deletingSlot; });
-        if (!session.ApplyCharacter(CharacterDeleted{*flow.deletingSlot}))
+        if (!session.ApplyDeletedCharacter(*flow.deletingSlot))
         {
             return;
         }
@@ -186,7 +185,7 @@ void OnWorldEntryReply(const Network::Packet& packet, LoginFlow&, ISessionLink& 
         session.Log().Warning("se ignora la respuesta de entrada al mundo (F3 03): {}", Unreadable);
         return;
     }
-    // El sink publica el 0x3d desde acá (PublishWorldEntry); un error después de publicarlo
+    // La aplicación publica el 0x3d desde acá (PublishWorldEntry); un error después de publicarlo
     // igual termina en ApplicationFailed.
     static_cast<void>(session.ApplyWorldEntry(std::move(reply).Value()));
 }

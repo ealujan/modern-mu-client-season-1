@@ -23,7 +23,6 @@
 #include "Scenes/GameScene.h"
 #include "Scenes/SceneContext.h"
 #include "FrontEnd/SelectionState.h"
-#include "Session/SessionEventApplier.h"
 #include "Kernel/WorldEntryResources.h"
 #include "Kernel/WorldRuntime.h"
 #include "Kernel/WorldState.h"
@@ -97,8 +96,8 @@ protected:
         ASSERT_TRUE(m_states->assets.fauna.PrefixOffset().has_value());
         loading.Leave();
         m_world->OwnCharacter().ClearEquipmentForEntry();
-        m_applier = std::make_unique<Scenes::SessionEventApplier>(Resources());
-        m_online = std::make_unique<LoggedInSession>(m_applier.get());
+        m_resources.emplace(Resources());
+        m_online = std::make_unique<LoggedInSession>(&*m_resources);
         ASSERT_NO_FATAL_FAILURE(m_online->LogIn());
         ReceiveEntry();
         ASSERT_EQ(m_online->session.State(), Session::SessionState::InWorld);
@@ -319,7 +318,8 @@ protected:
     std::optional<std::string> m_pollFailure;
     Network::PacketSerials m_incoming;
     Network::PacketSerials m_outgoing;
-    std::unique_ptr<Scenes::SessionEventApplier> m_applier;
+    // What the session applies to, as App::GameClient's.
+    std::optional<Kernel::WorldEntryResources> m_resources;
     std::unique_ptr<LoggedInSession> m_online;
     RecordingFrameTarget m_target;
     std::unique_ptr<Scenes::GameScene> m_ownedScene;

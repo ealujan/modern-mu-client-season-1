@@ -32,7 +32,6 @@
 #include "Kernel/OwnInventory.h"
 #include "Items/OwnItemPlacement.h"
 #include "FrontEnd/SelectionState.h"
-#include "Session/SessionEventApplier.h"
 #include "Session/ModuleStates.h"
 #include "Kernel/WorldEntryResources.h"
 #include "Kernel/WorldMap.h"
@@ -836,8 +835,8 @@ TEST_F(InventoryReplyTest, BeforeTheEntryTheEquipmentGoesToTheRecordOnly)
 TEST_F(InventoryReplyTest, TheFiveCableSlotsDressTheHeroInTheSamePoll)
 {
     Stage tested = Fresh();
-    Client::Scenes::SessionEventApplier applier(tested.Resources());
-    Client::Tests::LoggedInSession online(&applier);
+    const Client::Kernel::WorldEntryResources resources = tested.Resources();
+    Client::Tests::LoggedInSession online(&resources);
     ASSERT_NO_FATAL_FAILURE(online.LogIn());
     // The F3 03 reply: the header and the cell; the rest at 0 (map 0 and direction 0).
     std::vector<std::byte> entry(0x34);

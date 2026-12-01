@@ -2,6 +2,7 @@
 
 #include "Core/ILogSink.h"
 
+#include <functional>
 #include <string>
 #include <string_view>
 #include <vector>
@@ -17,9 +18,13 @@ public:
     {
         levels.push_back(level);
         lines.emplace_back(line);
+        if (onLine)
+            onLine(line);
     }
 
     std::vector<Core::LogLevel> levels;
     std::vector<std::string> lines;
+    // Called after each stored line, to read the state the line reports on.
+    std::function<void(std::string_view)> onLine;
 };
 } // namespace Client::Tests

@@ -33,8 +33,8 @@ namespace Client::Kernel
 struct WorldEntryResources;
 } // namespace Client::Kernel
 
-// What today's appliers take from the bag and from the session that applies the packet. SessionEventApplier and the
-// routed rows share them until AR4 gives each module its own ports.
+// What today's appliers take from the bag and from the session that applies the packet. The session and the routed
+// rows share them until AR4 gives each module its own ports.
 namespace Client::Session
 {
 // The bag with the session's GameServer: 0x42a760's B9 02 on loading map 30; the C1 03 31 of 0x419900 (closing the

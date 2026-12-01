@@ -5,9 +5,7 @@
 #include "Core/ILogSink.h"
 #include "Input/InputState.h"
 #include "Input/Key.h"
-#include "FrontEnd/CharacterEvent.h"
 #include "Session/SessionState.h"
-#include "Session/WorldEvent.h"
 #include "Network/PacketSerials.h"
 #include "Network/LinkState.h"
 #include "Protocol/FrontEnd/CharacterList.h"
@@ -19,7 +17,6 @@
 #include "Items/InventoryMoves.h"
 #include "Kernel/OwnCharacterRecord.h"
 #include "Kernel/OwnInventory.h"
-#include "Session/SessionEventApplier.h"
 #include "Scenes/SceneContext.h"
 #include "Kernel/SceneId.h"
 #include "FrontEnd/SelectionState.h"
@@ -78,13 +75,10 @@ protected:
         m_data = std::move(loaded).Value();
         const auto loadedModels = m_models.Load(m_dataRoot, m_textures, m_log);
         ASSERT_TRUE(loadedModels.HasValue()) << loadedModels.Error();
-        m_applier.emplace(Resources());
-        m_online.eventSink.onCharacter =
-            [this](const Client::FrontEnd::CharacterEvent& event, const Client::App::ServerSession& session)
-        { return m_applier->ApplyCharacter(event, session); };
-        m_online.eventSink.onWorld = [this](const Client::App::WorldEvent& event, Client::App::ServerSession& session)
-        { return m_applier->ApplyWorld(event, session); };
-        m_online.eventSink.onLogoutResponse = [this] { m_applier->ClearLogoutRequest(); };
+        m_resources.dataRoot = m_dataRoot;
+        m_resources.items = &m_data.items->table;
+        m_resources.itemSetTables = &*m_data.itemSets;
+        m_resources.texts = &*m_data.text;
     }
 
     Client::Scenes::SceneContext Context()
@@ -160,24 +154,6 @@ protected:
         ASSERT_EQ(m_online.session.State(), Client::Session::SessionState::ChoosingCharacter);
     }
 
-    Client::Kernel::WorldEntryResources Resources()
-    {
-        return {.world = *m_world,
-                .selection = m_selection,
-                .dataRoot = m_dataRoot,
-                .cloth = m_cloth,
-                .camera = m_camera,
-                .cameraInput = m_cameraInput,
-                .models = m_models,
-                .items = &m_data.items->table,
-                .itemSetTables = &*m_data.itemSets,
-                .log = m_log,
-                .textMeasure = &m_letters,
-                .scene = [this] { return std::optional(m_scene); },
-                .texts = &*m_data.text,
-                .states = &m_states};
-    }
-
     void EnterWorld()
     {
         m_scene = Client::Kernel::SceneId::Game;
@@ -232,13 +208,23 @@ protected:
     Client::Tests::FakeTextureStore m_textures;
     Client::Tests::RecordingSink m_sink;
     Client::Core::Log m_log{m_sink, Client::Core::LogLevel::Debug};
-    Client::Tests::LoggedInSession m_online;
     Client::Tests::RecordingFrameTarget m_target;
     Client::Render::SpriteBatch m_textBatch;
     Client::Tests::RecordingTextDrawer m_letters{m_textBatch};
     Client::Tables::GameData m_data;
     Client::Assets::GameModels m_models;
-    std::optional<Client::Scenes::SessionEventApplier> m_applier;
+    Client::Kernel::WorldEntryResources m_resources{.world = *m_world,
+                                                    .selection = m_selection,
+                                                    .dataRoot = {},
+                                                    .cloth = m_cloth,
+                                                    .camera = m_camera,
+                                                    .cameraInput = m_cameraInput,
+                                                    .models = m_models,
+                                                    .log = m_log,
+                                                    .textMeasure = &m_letters,
+                                                    .scene = [this] { return std::optional(m_scene); },
+                                                    .states = &m_states};
+    Client::Tests::LoggedInSession m_online{&m_resources};
     std::optional<Client::Scenes::GameScene> m_game;
     Client::Network::PacketSerials m_serverSends;
     Client::Kernel::SceneId m_scene = Client::Kernel::SceneId::CharacterSelect;
@@ -315,8 +301,7 @@ TEST_F(CharacterFirstWorldEntryTest, TheServerListResponseReturnsTheHeldItemBefo
     ASSERT_NO_FATAL_FAILURE(EnterWorld());
     ASSERT_NO_FATAL_FAILURE(ReceiveInventory(true));
     ASSERT_NO_FATAL_FAILURE(DrawFrames());
-    const auto resources = Resources();
-    const auto services = Client::Items::InventoryServicesOf(resources);
+    const auto services = Client::Items::InventoryServicesOf(m_resources);
     const auto hero = m_world->Runtime().hero;
     m_world->Runtime().ui.logoutRequested = true;
     m_online.session.RequestLogout(2);

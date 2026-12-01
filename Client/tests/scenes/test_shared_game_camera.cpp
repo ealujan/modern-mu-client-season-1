@@ -284,7 +284,7 @@ TEST_F(SharedGameCameraTest, ReceivingSlotZeroWritesTheSharedHeroXYBeforeTheCame
     Client::Scenes::CharacterSelectScene selection(SelectionContext(state), m_data, m_models, &online.session);
     ASSERT_TRUE(selection.Enter().HasValue());
     online.ReceiveTheList({{0, "char0001"}});
-    ASSERT_TRUE(state.Apply(online.eventSink.TakeCharacterEvents(), m_camera, m_cameraInput).HasValue());
+    ASSERT_TRUE(state.ApplyCharacterList(*online.session.Characters(), m_camera, m_cameraInput).HasValue());
     selection.Step(Client::Input::InputState{});
     // 0x5172c4/0x5172ca: 0x517270's writes to slot0, which Hero points to.
     EXPECT_EQ(m_cameraInput.hero.x, Client::FrontEnd::CharacterSlots[0].position.x);
@@ -309,7 +309,7 @@ TEST_F(SharedGameCameraTest, TheSlotZeroSelectionPassDoesNotDependOnInitialHeroZ
         Client::Scenes::CharacterSelectScene selection(SelectionContext(state), m_data, m_models, &online.session);
         ASSERT_TRUE(selection.Enter().HasValue());
         online.ReceiveTheList({{0, "char0001"}});
-        ASSERT_TRUE(state.Apply(online.eventSink.TakeCharacterEvents(), m_camera, m_cameraInput).HasValue());
+        ASSERT_TRUE(state.ApplyCharacterList(*online.session.Characters(), m_camera, m_cameraInput).HasValue());
         selection.Step(Client::Input::InputState{});
         // Z is isolated after the real build, which already wrote the selection's XY.
         m_cameraInput.hero.z = initialZ;
@@ -331,7 +331,7 @@ TEST_F(SharedGameCameraTest, ReenteringWithTheSameSlotZeroRefreshesTheSharedHero
     Client::Scenes::CharacterSelectScene selection(context, m_data, m_models, &online.session);
     ASSERT_TRUE(selection.Enter().HasValue());
     online.ReceiveTheList({{0, "char0001"}});
-    ASSERT_TRUE(state.Apply(online.eventSink.TakeCharacterEvents(), m_camera, m_cameraInput).HasValue());
+    ASSERT_TRUE(state.ApplyCharacterList(*online.session.Characters(), m_camera, m_cameraInput).HasValue());
     selection.Step(Client::Input::InputState{});
     static_cast<void>(Frame(selection, 0ns));
     selection.Leave();
@@ -347,7 +347,7 @@ TEST_F(SharedGameCameraTest, ReenteringWithTheSameSlotZeroRefreshesTheSharedHero
     ASSERT_TRUE(selection.Enter().HasValue());
     EXPECT_TRUE(selection.HoldsTheLastFrame());
     online.ReceiveTheList({{0, "char0001"}});
-    ASSERT_TRUE(state.Apply(online.eventSink.TakeCharacterEvents(), m_camera, m_cameraInput).HasValue());
+    ASSERT_TRUE(state.ApplyCharacterList(*online.session.Characters(), m_camera, m_cameraInput).HasValue());
     EXPECT_TRUE(selection.HoldsTheLastFrame());
     selection.Step(Client::Input::InputState{});
     EXPECT_FALSE(selection.HoldsTheLastFrame());

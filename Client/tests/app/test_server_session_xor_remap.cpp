@@ -28,13 +28,13 @@ using Client::Tests::PetInfoRequest;
 using Client::Tests::SameBytes;
 using Client::Tests::ServerSessionSupport::ByteVector;
 using Client::Tests::ServerSessionSupport::EncryptedWorldSequence;
-using Client::Tests::ServerSessionSupport::ExpectWorldSequence;
 using Client::Tests::ServerSessionSupport::Harness;
 using Client::Tests::ServerSessionSupport::LabServerCode;
 using Client::Tests::ServerSessionSupport::LabServerList;
+using Client::Tests::ServerSessionSupport::WorldSequence;
 
 // WasDecrypted() must survive the inbound mask, which comes off before framing and decrypting.
-TEST(ServerSessionXorRemapTest, WorldEventsSurviveTheRealTransport)
+TEST(ServerSessionXorRemapTest, WorldApplicationsSurviveTheRealTransport)
 {
     const XorRemapObfuscation xorRemap{LabXorRemapTables()};
     Harness tested(xorRemap);
@@ -47,9 +47,8 @@ TEST(ServerSessionXorRemapTest, WorldEventsSurviveTheRealTransport)
     tested.socket.reads = {wire};
     static_cast<void>(tested.session.Poll());
 
-    ASSERT_NO_FATAL_FAILURE(ExpectWorldSequence(tested.eventSink.TakeWorldEvents()));
+    EXPECT_EQ(tested.Applied(), WorldSequence());
     EXPECT_EQ(tested.session.State(), SessionState::LoggedIn);
-    EXPECT_TRUE(tested.eventSink.TakeCharacterEvents().empty());
 }
 
 // The lab's list becomes F4 06, and ChooseServer(400) leaves as the ConnectServer's code 0.

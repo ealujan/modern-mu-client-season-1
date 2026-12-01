@@ -8,7 +8,6 @@
 #include "FrontEnd/SelectionState.h"
 #include "Session/MapLoad.h"
 #include "Kernel/WorldState.h"
-#include "FrontEnd/CharacterEvent.h"
 #include "Protocol/FrontEnd/CharacterList.h"
 #include "Data/DataPath.h"
 #include "Data/Terrain/TerrainAttributes.h"
@@ -745,9 +744,7 @@ TEST_F(GoldenLoginWorld, ArrivalReusesTheVisibilityLeftByTheLoginDragon)
     ASSERT_TRUE(
         selection.InitializeSelection(&Client::Scenes::LoadTheSelectionMap, m_dataRoot, terrain, input).HasValue());
     EXPECT_TRUE(effects[0].alive) << "sin lista no corre la carga del mapa54";
-    const std::array<Client::FrontEnd::CharacterEvent, 1> list{
-        Client::FrontEnd::CharacterListReceived{.list = {.characters = {}}}};
-    ASSERT_TRUE(selection.Apply(list, camera, input).HasValue());
+    ASSERT_TRUE(selection.ApplyCharacterList({.characters = {}}, camera, input).HasValue());
     ASSERT_TRUE(
         selection.InitializeSelection(&Client::Scenes::LoadTheSelectionMap, m_dataRoot, terrain, input).HasValue());
     EXPECT_FALSE(effects[0].alive);
@@ -2066,7 +2063,7 @@ TEST_F(GoldenLoginWorld, ARecreatedSlotZeroSuppliesTheFirstLoginEmbersWithoutAno
                                                    &m_models.TextureSlots());
     ASSERT_TRUE(selection.Enter().HasValue());
     online.ReceiveTheList({{0, "char0001"}});
-    ASSERT_TRUE(state.Apply(online.eventSink.TakeCharacterEvents(), camera, cameraInput).HasValue());
+    ASSERT_TRUE(state.ApplyCharacterList(*online.session.Characters(), camera, cameraInput).HasValue());
     EXPECT_EQ(cameraInput.hero.z, 1200.0f);
     EXPECT_EQ(state.Map(), 55);
     RecordingFrameTarget selected;
@@ -2083,8 +2080,7 @@ TEST_F(GoldenLoginWorld, ARecreatedSlotZeroSuppliesTheFirstLoginEmbersWithoutAno
     camera.fixedHeight = 2000.0f;
     Client::Protocol::FrontEnd::CharacterEntry recreated;
     recreated.withoutEquipment = true;
-    const std::array<Client::FrontEnd::CharacterEvent, 1> events{Client::FrontEnd::CharacterCreated{recreated}};
-    ASSERT_TRUE(state.Apply(events, camera, cameraInput).HasValue());
+    ASSERT_TRUE(state.ApplyCreatedCharacter(recreated, camera, cameraInput).HasValue());
     EXPECT_EQ(cameraInput.hero.z, 2000.0f);
     selection.Leave();
     LoginScene login(context, *m_data, m_models, nullptr, Version, FixedSeed, &m_models.TextureSlots());
