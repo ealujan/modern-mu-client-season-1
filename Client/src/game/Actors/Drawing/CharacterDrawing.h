@@ -146,19 +146,6 @@ GAME_API void DrawCharacter(Render::ModelBatch& batch, const Models::IModelLibra
 // (WorldState::PlaceShadowModel).
 [[nodiscard]] bool DrawsTheShadow(const DrawnCharacter& character);
 
-// 0x50d374..0x50d3d7: in Chaos Castle (18 to 23), a player (+0x88 at 1) does not wear its six parts but the Angel
-// (0x1f7, Player\Angel), on the posed body, with 0x60cf70: those maps' outline if it is marked, and 0x60b3d0 with level
-// 0, which sets its light (+0x3b4) and calls 0x609640 (case 0x1f7) with `flags`: 2, or 6 for the hero, with mesh 0's
-// chrome. Nobody writes 0x1f7's skin (+0x98 of the model: only the parts loop sets it on its own parts, and 0x60dbe0
-// leaves it at 0), so its skin_ mesh goes with skin 0. Without the model it draws nothing, like a part. `models` poses
-// the body (0x20a) and `angelModels` has 0x1f7, with the textures of its load.
-inline constexpr std::uint16_t ChaosCastleBodyModel = 0x1f7;
-[[nodiscard]] Core::Expected<void, std::string> DrawChaosCastleBody(Render::ModelBatch& batch,
-                                                                    const Models::IModelLibrary& models,
-                                                                    const Models::IModelLibrary& angelModels,
-                                                                    const DrawnCharacter& character,
-                                                                    Core::Duration frameClock, std::uint32_t flags);
-
 // The body bones of `character` as DrawCharacter poses them (0x4eb860 with the head): the character's own buffer,
 // +0x120. Without the 0x20a skeleton or if the pose fails, empty.
 [[nodiscard]] GAME_API std::vector<Math::BoneTransform> PoseCharacterBody(const Models::IModelLibrary& models,
@@ -304,24 +291,6 @@ struct ItemDrawContext
     std::function<Core::Expected<void, std::string>(const glm::vec3& light)> stackTheSkull{};
 };
 
-// 0x60b3d0: body and options on the bones and meshes the caller published, without posing again.
-[[nodiscard]] GAME_API Core::Expected<void, std::string>
-DrawItemFromMeshes(Render::ModelBatch& batch, const Models::IModelLibrary& models, const DrawnObject& object,
-                   Core::Duration frameClock, std::span<const Models::SkinnedMesh> meshes, std::uint8_t level,
-                   std::uint8_t excellent, std::uint8_t ancient, const ItemDrawContext& context = {});
-
-// 0x50d2aa..0x50d35e: a 0x20a with subtype 0xd1..0xd3 does not wear its six parts but the skeleton's whole body
-// (`model`, the subtype: Skill\Skeleton01..03, which 0x615e36 loads), on the posed body, with 0x60cf70(c, subtype,
-// NULL, &c+0x3b4, c+0x174, `level` · 8, 0, 0, 0, 0, 1, mode, 2). The NULL part skips the pants' cloth (0x60d18b); the
-// ninth argument at 0 poses on the own bones (+0x120). As in a part: it leaves with the alpha at 0.01 or below
-// (0x60cf99); the outline if it is marked, with `state` (the hidden mesh +0x58 only there, 0x60ce68); the picking box
-// (0x4ebc80) even if the model is not loaded; and 0x60b3d0 with `level` (the level already extracted, >> 3 & 0xf),
-// without excellent or set, and 2. `vertexLight` is +0xe8 of the object (0x60cffa).
-[[nodiscard]] Core::Expected<void, std::string>
-DrawSkeletonBody(Render::ModelBatch& batch, const Models::IModelLibrary& models, const DrawnCharacter& character,
-                 Core::Duration frameClock, std::uint16_t model, std::uint8_t level, const Models::ObjectState& state,
-                 bool vertexLight, const ItemDrawContext& context);
-
 // The object's meshes skinned as its draw poses them, for a pass that lends them to DrawItemMeshPass; none with the
 // alpha below 0.01.
 void SkinTheDrawnObject(const Models::IModelLibrary& models, const DrawnObject& object, Core::Duration clock,
@@ -337,6 +306,27 @@ DrawItemMeshPass(Render::ModelBatch& batch, const Models::IModelLibrary& models,
                  Core::Duration frameClock, std::span<const Models::SkinnedMesh> meshes, std::int16_t mesh,
                  std::uint32_t flags, std::optional<Render::TextureSlot> texture = std::nullopt,
                  glm::vec3* storedColor = nullptr, std::optional<float> worldClock = std::nullopt);
+
+// What the item draw (0x60b3d0) asks of the meshes it got, below 0x4ecc30. Spear10's RenderBody(2) before its passes:
+// Effect\Chrome01 (0x5c0) forced, the color (0.5, 0.5, 1.5) and mesh 0's UVs scrolled by the object's.
+void DrawChromeFirstBody(Render::ModelBatch& batch, const Models::IModelLibrary& models, const DrawnObject& object,
+                         Core::Duration frameClock, std::span<const Models::SkinnedMesh> meshes);
+
+// What 0x60b3d0 does before each of its option passes (the ancient's rand()); an error stops them.
+using GlowPassStep = std::function<Core::Expected<void, std::string>(const Models::GlowPass&)>;
+
+// 0x60b3d0's option passes, in order, each a RenderBody over the meshes with its glow texture or the excellent's
+// pulsing color, after `beforePass`. Each Chrome3 mesh multiplies the set's alpha `setAlpha` once more (SetAlphaAt).
+[[nodiscard]] Core::Expected<void, std::string>
+DrawItemGlowPasses(Render::ModelBatch& batch, const Models::IModelLibrary& models, const DrawnObject& object,
+                   Core::Duration frameClock, std::span<const Models::SkinnedMesh> meshes,
+                   std::span<const Models::GlowPass> passes, float setAlpha, const GlowPassStep& beforePass);
+
+// 0x60c5e4..0x60c625: DrawChromeShell's shell in one 0x4ef0c0 on the meshes 0x60b3d0 got, without a hidden mesh; each
+// mesh it draws multiplies `color` by 0.5 in place.
+[[nodiscard]] Core::Expected<void, std::string>
+DrawChromeShellBody(Render::ModelBatch& batch, const Models::IModelLibrary& models, const DrawnObject& object,
+                    Core::Duration frameClock, std::span<const Models::SkinnedMesh> meshes, glm::vec3& color);
 
 // The point `offset` of bone `bone` of `object` posed as DrawObject poses it, in the world (times the scale and plus
 // the object's position, like the vertices). It is what 0x4ec110 reads, without translating, from the pose's global

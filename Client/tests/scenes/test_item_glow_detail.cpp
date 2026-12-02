@@ -1,4 +1,5 @@
 #include "Actors/Drawing/CharacterDrawing.h"
+#include "Actors/Drawing/ItemDrawing.h"
 
 #include "Data/Models/Model.h"
 #include "Render/ModelBatch.h"

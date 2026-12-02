@@ -2,7 +2,6 @@
 #include "Actors/ActorName.h"
 #include "Maps/MapId.h"
 #include "Models/IModelLibrary.h"
-#include "Models/ObjectState.h"
 #include "Actors/CastleSiegeBlessing.h"
 
 #include "Crt/CrtRandom.h"
@@ -335,20 +334,15 @@ bool WearsTheSkeletonBody(const Kernel::ActorState& actor)
 
 // 0x50d2aa..0x50d35e, before looking at +0x3e3: 0x60cf70 with the model subtype (DrawSkeletonBody) and it jumps to the
 // cloth (0x50d58b), without the parts or the guild mark. With +0x88 at 4 and map 0, the level is the word +0x1d6 · 8,
-// which 0x60b3d0 reads with >> 3 and & 0xf (0x60b3de); otherwise 0. The object is the character itself: +0x64, +0x68,
-// +0x6c, +0x70 and the outline's hidden mesh +0x58.
+// which 0x60b3d0 reads with >> 3 and & 0xf (0x60b3de); otherwise 0.
 Core::Expected<void, std::string> DrawTheSkeletonBody(Render::ModelBatch& batch, const Models::IModelLibrary& models,
-                                                      const Kernel::ActorState& actor, const DrawnCharacter& character,
+                                                      Kernel::ActorState& actor, const DrawnCharacter& character,
                                                       const GameCharacterPass& pass, const ItemDrawContext& context)
 {
     const bool npcOfLorencia = actor.byte88 == NpcKind && character.map == SkeletonNpcMap;
     const std::uint8_t level = npcOfLorencia ? static_cast<std::uint8_t>(actor.level & 15) : std::uint8_t{0};
-    const Models::ObjectState state{.blendMesh = static_cast<std::int16_t>(actor.dword64),
-                                    .light = actor.blendMeshLight,
-                                    .uv = {actor.textureU, actor.textureV},
-                                    .hiddenMesh = static_cast<std::int16_t>(actor.dword58)};
-    return DrawSkeletonBody(batch, models, character, pass.frameClock, static_cast<std::uint16_t>(actor.subtype), level,
-                            state, actor.byteE8 != 0, context);
+    return DrawSkeletonBody(batch, models, character, actor, pass.frameClock, static_cast<std::uint16_t>(actor.subtype),
+                            level, context);
 }
 
 // 0x5091e0: bone 26 (+0x4e0 of the own bones, +0x120), the character's turn (+0x1c) plus (80, 45, 135) and the
@@ -490,8 +484,8 @@ Core::Expected<void, std::string> DrawTheBody(Render::ModelBatch& batch, const M
             if (pass.worldModels == nullptr)
                 return Core::Unexpected<std::string>(
                     "0x50d3c9: faltan los modelos del mundo, donde 0x618970 carga el Angel (0x1f7)");
-            if (auto drawn = DrawChaosCastleBody(batch, models, *pass.worldModels, character, pass.frameClock,
-                                                 hero ? ChaosCastleHeroFlags : ChaosCastleBodyFlags);
+            if (auto drawn = DrawChaosCastleBody(batch, models, *pass.worldModels, character, actor, pass.frameClock,
+                                                 hero ? ChaosCastleHeroFlags : ChaosCastleBodyFlags, context);
                 !drawn.HasValue())
                 return drawn;
         }

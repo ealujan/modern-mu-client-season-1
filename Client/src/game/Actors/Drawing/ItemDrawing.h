@@ -8,6 +8,7 @@
 #include "Models/IModelLibrary.h"
 #include "Models/ObjectState.h"
 #include "Models/Pose.h"
+#include "Models/Skinning.h"
 #include "Actors/Drawing/CharacterDrawing.h"
 
 #include <glm/ext/vector_float2.hpp>
@@ -34,6 +35,12 @@ struct ClothWorld;
 namespace Client::Actors::Drawing
 {
 class CharacterCloth;
+
+// 0x60b3d0: body and options on the bones and meshes the caller published, without posing again.
+[[nodiscard]] GAME_API Core::Expected<void, std::string>
+DrawItemFromMeshes(Render::ModelBatch& batch, const Models::IModelLibrary& models, const DrawnObject& object,
+                   Core::Duration frameClock, std::span<const Models::SkinnedMesh> meshes, std::uint8_t level,
+                   std::uint8_t excellent, std::uint8_t ancient, const ItemDrawContext& context = {});
 
 // What 0x60cf70 reads from the object that owns the part, and the two fields it writes.
 struct ItemPartOwner
@@ -104,4 +111,29 @@ GAME_API Core::Expected<void, std::string> DrawPlayerParts(Render::ModelBatch& b
                                                            const Models::IModelLibrary& models,
                                                            const DrawnCharacter& character, Kernel::ActorState& actor,
                                                            Core::Duration frameClock, const ItemDrawContext& context);
+
+// 0x50d2aa..0x50d35e: a 0x20a with subtype 0xd1..0xd3 does not wear its six parts but the skeleton's whole body
+// (`model`, the subtype: Skill\Skeleton01..03, which 0x615e36 loads), on the posed body, with 0x60cf70(c, subtype,
+// NULL, &c+0x3b4, c+0x174, `level` · 8, 0, 0, 0, 0, 1, mode, 2): DrawItemPart with the character as DrawPlayerParts'
+// owner, without a record (the NULL part skips the pants' cloth, 0x60d18b) and with `level` already extracted (>> 3 &
+// 0xf), without excellent or set. With the alpha at 0.01 or below it does not pose either.
+[[nodiscard]] Core::Expected<void, std::string>
+DrawSkeletonBody(Render::ModelBatch& batch, const Models::IModelLibrary& models, const DrawnCharacter& character,
+                 Kernel::ActorState& actor, Core::Duration frameClock, std::uint16_t model, std::uint8_t level,
+                 const ItemDrawContext& context);
+
+// 0x50d374..0x50d3d7: in Chaos Castle (18 to 23), a player (+0x88 at 1) does not wear its six parts but the Angel
+// (0x1f7, Player\Angel), on the posed body, with 0x60cf70(c, 0x1f7, c+0x1f8, &c+0x3b4, c+0x174, 0, 0, 0, 0, 0, 1,
+// mode, `flags`): DrawItemPart with the character as DrawPlayerParts' owner and level 0, and `flags` 2, or 6 for the
+// hero, with mesh 0's chrome (0x609640, case 0x1f7). The record +0x1f8 has no cloth for 0x1f7 (0x60d18b makes it only
+// for 0x1424, 0x1425 and 0x1428), so the part goes without it. Nobody writes 0x1f7's skin (+0x98 of the model: only the
+// parts loop sets it on its own parts, and 0x60dbe0 leaves it at 0), so its skin_ mesh goes with skin 0. Without the
+// model it draws nothing, like a part. `models` poses the body (0x20a) and `angelModels` has 0x1f7, with the textures
+// of its load. With the alpha at 0.01 or below it does not pose either.
+inline constexpr std::uint16_t ChaosCastleBodyModel = 0x1f7;
+[[nodiscard]] Core::Expected<void, std::string>
+DrawChaosCastleBody(Render::ModelBatch& batch, const Models::IModelLibrary& models,
+                    const Models::IModelLibrary& angelModels, const DrawnCharacter& character,
+                    Kernel::ActorState& actor, Core::Duration frameClock, std::uint32_t flags,
+                    const ItemDrawContext& context);
 } // namespace Client::Actors::Drawing

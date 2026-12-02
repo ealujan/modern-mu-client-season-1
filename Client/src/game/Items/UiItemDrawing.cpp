@@ -12,6 +12,7 @@
 #include "Math/RoundedTransforms.h"
 #include "Render/Pass3D.h"
 #include "Actors/Drawing/CharacterDrawing.h"
+#include "Actors/Drawing/ItemDrawing.h"
 #include "Actors/Drawing/PosePublishing.h"
 #include "Items/GameFloorItemDrawing.h"
 #include "Kernel/DrawTailState.h"

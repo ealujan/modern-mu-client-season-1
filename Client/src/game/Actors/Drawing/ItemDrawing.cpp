@@ -16,6 +16,13 @@
 #include "Actors/Drawing/CharacterCloth.h"
 #include "Actors/Drawing/CharacterDrawing.h"
 #include "Actors/Drawing/GameItemSpecialDrawing.h"
+#include "Actors/Drawing/GameItemGlowEffects.h"
+#include "Actors/Drawing/GameItemGlowSpecialDrawing.h"
+#include "Crt/CrtRandom.h"
+#include "Kernel/WorldObject.h"
+#include "Models/ItemGlow.h"
+#include "Models/PassColors.h"
+#include "Models/Shine.h"
 #include "Actors/Drawing/PartCloth.h"
 #include "Data/Models/Model.h"
 #include "Models/Cloth.h"
@@ -32,11 +39,14 @@
 #include <algorithm>
 #include <array>
 #include <bit>
+#include <chrono>
+#include <cmath>
 #include <cstddef>
 #include <cstdint>
 #include <format>
 #include <functional>
 #include <optional>
+#include <ratio>
 #include <span>
 #include <string>
 #include <vector>
@@ -152,7 +162,207 @@ Core::Expected<PartClothFrame, std::string> WearTheCloth(PartCloth& cloth, const
     return cloth.Frame(model, *models.Find(Models::ModelId{model}), texture, meshes, body, *owner.clothWorld,
                        static_cast<std::uint8_t>(context.map));
 }
+
+// 0x60b4aa..0x60b6d5 and the three tables 0x60ccfc/0x60cd1c/0x60cd30.
+int ItemLevel(std::uint16_t model, int level)
+{
+    if ((model >= 0x1a12 && model <= 0x1a18) || model == 0x1a1d || model == 0x1c30 || model == 0x223e ||
+        model == 0x2241 || model == 0x2242 || model == 0x2246 || model == 0x2247 || model == 0x224a || model == 0x1e21)
+        return 0;
+    if (model == 0x1a19 || (model >= 0x1a1e && model <= 0x1a20) || (model >= 0x1a22 && model <= 0x1a25) ||
+        model == 0x1e26 || model == 0x223f)
+        return 9;
+    if (model == 0x1a21 || model == 0x1a30 || model == 0x1a31 || model == 0x1e1f || model == 0x1e20 ||
+        model == 0x1e22 || model == 0x1e28 || model == 0x1c15 || model == 0x1c1c || model == 0x1e2b ||
+        model == 0x1e2c || model == 0x1e31 || model == 0x223a || model == 0x223b || model == 0x2243 || model == 0x2249)
+        return 8;
+    if (model == 0x1e23 || model == 0x1e24 || model == 0x1e25)
+        return level * 2;
+    if (model == 0x2244)
+        return level * 2 - 15;
+    if (model == 0x2245)
+        return level - 1;
+    if (model == 0x2248)
+        return level + 7;
+    if (model == 0x2240)
+        return level == 13 ? 13 : 9;
+    if (model == 0xa19 || model == 0xa21)
+        return level == 0 ? 0 : level * 2 + 1;
+    return level;
+}
+
+void PublishItemStore(const DrawnObject& object, const ItemDrawContext& context)
+{
+    if (context.special && context.special->publishedObject)
+        *context.special->publishedObject = object;
+    if (context.modelState && object.unlitMesh)
+        context.modelState->unlitMeshes[static_cast<std::int16_t>(object.model)] =
+            static_cast<std::int8_t>(*object.unlitMesh);
+}
+
+Core::Expected<Core::Duration, std::string> ItemFrameClock(Core::Duration clock, const ItemDrawContext& context)
+{
+    if (!context.special || !context.special->worldClock)
+        return clock;
+    const long double nanos = static_cast<long double>(*context.special->worldClock) * 1000000;
+    if (!std::isfinite(nanos) || nanos >= 0x1p63L || nanos < -0x1p63L)
+        return Core::Unexpected(std::string("60b3d0: reloj fuera del perfil portable"));
+    return Core::Duration(static_cast<std::int64_t>(nanos));
+}
+
+// 0x60cbff..0x60cc1c: T is the float of the world clock; without it, the frame clock. The alpha is the pulse in a float
+// (FST) and the rand() is decided by the x87's pulse, unrounded (FCOMP).
+Core::Expected<void, std::string> DrawItemOptionPasses(Render::ModelBatch& batch, const Models::IModelLibrary& models,
+                                                       const DrawnObject& base, Core::Duration frameClock,
+                                                       std::span<const Models::SkinnedMesh> meshes,
+                                                       const Models::ItemGlow& glow, const ItemDrawContext& context)
+{
+    const double milliseconds = context.special && context.special->worldClock
+                                    ? static_cast<double>(*context.special->worldClock)
+                                    : std::chrono::duration<double, std::milli>(frameClock).count();
+    const double pulse = Models::SetPulseAt(milliseconds);
+    const auto theAncientsRand = [&](const Models::GlowPass& pass) -> Core::Expected<void, std::string>
+    {
+        if (pass.shine != Models::ShinePass::Chrome3 || !Models::SetPulseIsOff(pulse) || !context.originalFrame)
+            return {};
+        if (!context.special || !context.special->random)
+            return Core::Unexpected(std::string("0x60cc29: falta el CRT del brillo ancient"));
+        const auto selected = context.special->random->Next() % 100;
+        if (!context.selections)
+            return Core::Unexpected(std::string("0x60cc36: falta el estado por modelo del brillo ancient"));
+        (*context.selections)[base.model] = selected;
+        return {};
+    };
+    return DrawItemGlowPasses(batch, models, base, frameClock, meshes, glow.passes, static_cast<float>(pulse),
+                              theAncientsRand);
+}
+
+// The object's state (+0x78) that 0x60c5d1..0x60c740 and 0x60cb48..0x60cb63 look at.
+constexpr std::uint32_t PoisonFlag = 0x1;
+constexpr std::uint32_t IceFlag = 0x2;
+constexpr std::uint32_t LockedFlag = 0x20;
+constexpr std::uint32_t StillFlag = 0x1000;
+constexpr std::uint32_t HiddenFlag = 0x4000;
+
+bool Has(std::uint32_t flags, std::uint32_t flag)
+{
+    return (flags & flag) == flag;
+}
+
+// 0x60c5d1..0x60c73b: the model's color (+0x48..+0x50) by the state, instead of the level's: 1 for the chrome shell,
+// the poison green, and cyan with the ice; the still one blue; the ice or the locked one light blue.
+std::optional<glm::vec3> StateColorOf(std::uint32_t flags)
+{
+    constexpr float Low = std::bit_cast<float>(0x3e99999au); // 0.3f
+    if (Has(flags, HiddenFlag))
+        return glm::vec3(1.0f);
+    if (Has(flags, PoisonFlag))
+        return Has(flags, IceFlag) ? glm::vec3(Low, 1.0f, 1.0f) : glm::vec3(Low, 1.0f, 0.5f);
+    if (Has(flags, StillFlag))
+        return glm::vec3(0.0f, 0.0f, 1.0f);
+    if (Has(flags, IceFlag) || Has(flags, LockedFlag))
+        return glm::vec3(Low, 0.5f, 1.0f);
+    return std::nullopt;
+}
+
+// 0x60c5d1..0x60c740, before the level's color: with 0x4000 only the chrome shell; with 0x1000 and without the poison,
+// the object's skull stack again (0x60c6a5..0x60c6d0) and then 0x609640 like the other states. Without any of them,
+// the level's color and 0x609640.
+Core::Expected<void, std::string> DrawTheItemBody(Render::ModelBatch& batch, const Models::IModelLibrary& models,
+                                                  DrawnObject& base, const glm::vec3& light, Core::Duration frameClock,
+                                                  std::span<const Models::SkinnedMesh> meshes,
+                                                  const ItemSpecialDrawContext& special, const ItemDrawContext& context)
+{
+    if (Has(base.stateFlags, HiddenFlag))
+        return DrawChromeShellBody(batch, models, base, frameClock, meshes, base.color);
+    if (Has(base.stateFlags, StillFlag) && !Has(base.stateFlags, PoisonFlag) && context.originalFrame)
+    {
+        if (!context.stackTheSkull)
+            return Core::Unexpected(
+                std::format("0x60c6d0: el {:#x} con 0x1000 no tiene quien cree su 0x628/5", base.model));
+        if (auto stacked = context.stackTheSkull(light); !stacked.HasValue())
+            return stacked;
+    }
+    return DrawSpecialItemMeshes(batch, models, base, frameClock, meshes, special);
+}
+
+// Spear10, which 0x60b3d0 draws with Effect\Chrome01 before its passes (DrawChromeFirstBody).
+constexpr std::uint16_t ChromeFirstObject = 0x81b;
 } // namespace
+
+Core::Expected<void, std::string> DrawItemFromMeshes(Render::ModelBatch& batch, const Models::IModelLibrary& models,
+                                                     const DrawnObject& object, Core::Duration frameClock,
+                                                     std::span<const Models::SkinnedMesh> meshes,
+                                                     std::uint8_t packedLevel, std::uint8_t excellent,
+                                                     std::uint8_t ancient, const ItemDrawContext& context)
+{
+    const std::uint8_t detail = context.glowDetail;
+    const auto clock = ItemFrameClock(frameClock, context);
+    if (!clock.HasValue())
+        return Core::Unexpected(clock.Error());
+    frameClock = clock.Value();
+    auto level = ItemLevel(object.model, packedLevel);
+    if (detail < Models::DefaultGlowDetail)
+        level = std::min(level, 2 * static_cast<int>(detail) + 5);
+    if (object.model >= 0x1e12 && object.model <= 0x1e18 && level > 0)
+        level = 7;
+    const bool hasExcellent =
+        (excellent & 0x3f) != 0 && !(object.model >= 0x1a12 && object.model <= 0x1a18) && object.model != 0x1c30;
+    const bool hasAncient = (ancient & 3) == 1 || (ancient & 3) == 2;
+    const auto glow = Models::ItemGlowOf(static_cast<std::uint8_t>(std::max(0, level)), hasExcellent && detail != 0,
+                                         hasAncient && detail != 0);
+    auto base = object;
+    if (context.modelState)
+    {
+        const auto selected = context.modelState->unlitMeshes.find(static_cast<std::int16_t>(base.model));
+        if (selected != context.modelState->unlitMeshes.end())
+            base.unlitMesh = selected->second;
+    }
+    if (!base.vertexLight)
+        base.color *= 0.1f; // 0x5ffce0 before the early RETs.
+    const auto early = DrawEarlyItemGlow(batch, models, base, frameClock, meshes, level, packedLevel, context);
+    if (!early.HasValue() || early.Value())
+    {
+        PublishItemStore(base, context);
+        if (!early.HasValue())
+            return Core::Unexpected(early.Error());
+        return {};
+    }
+    base.color = object.color;
+    std::optional<float> storedAlpha;
+    const auto prepared =
+        PrepareItemGlowEffects(base, frameClock, static_cast<std::uint8_t>(std::max(0, level)), context, storedAlpha);
+    if (storedAlpha && context.storedAlpha)
+        *context.storedAlpha = *storedAlpha;
+    if (!prepared.HasValue())
+        return prepared;
+    if (const std::optional<glm::vec3> stateColor = StateColorOf(object.stateFlags))
+    {
+        base.color = *stateColor;
+    }
+    else
+    {
+        base.color *= glow.baseFactor;
+        if (level >= 3 && level <= 4)
+            base.color *= glm::vec3(context.glowPulse, context.glowPulse * 0.6f, context.glowPulse * 0.6f);
+        else if (level >= 5 && level <= 6)
+            base.color *= glm::vec3(context.glowPulse * 0.5f, context.glowPulse * 0.7f, context.glowPulse);
+    }
+    auto special = context.special ? *context.special : ItemSpecialDrawContext{};
+    special.publishedObject = &base;
+    if (object.model == ChromeFirstObject)
+        DrawChromeFirstBody(batch, models, base, frameClock, meshes);
+    const auto rendered = DrawTheItemBody(batch, models, base, object.color, frameClock, meshes, special, context);
+    if (storedAlpha)
+        base.alpha = *storedAlpha;
+    PublishItemStore(base, context);
+    if (!rendered.HasValue())
+        return rendered;
+    // 0x60cb48..0x60cb63: neither the excellent nor the ancient passes with 0x20 or 0x4000.
+    if (Has(object.stateFlags, LockedFlag) || Has(object.stateFlags, HiddenFlag))
+        return {};
+    return DrawItemOptionPasses(batch, models, base, frameClock, meshes, glow, context);
+}
 
 Core::Expected<void, std::string> DrawItemPart(Render::ModelBatch& batch, const Models::IModelLibrary& models,
                                                const ItemPartOwner& owner, const ItemPart& part,
@@ -299,18 +509,23 @@ std::array<ObjectOutlinePass, 2> PartOutlinePassesOf(const Kernel::ActorState& a
              {inner, Render::Color{std::bit_cast<float>(0x3f333333u), std::bit_cast<float>(0x3e4ccccdu), 0.0f, 1.0f}}}};
 }
 
-Core::Expected<void, std::string> DrawPlayerParts(Render::ModelBatch& batch, const Models::IModelLibrary& models,
-                                                  const DrawnCharacter& character, Kernel::ActorState& actor,
-                                                  Core::Duration frameClock, const ItemDrawContext& context)
+namespace
 {
-    const std::vector<Math::BoneTransform> body = PoseCharacterBody(models, character);
-    if (body.empty())
-        return {};
-    // Between original frames the parts write copies: the +0x68 of the class 4 helm stays for the boots of the next
-    // original frame, not of the next draw.
-    float blendMeshLight = actor.blendMeshLight;
-    glm::vec3 storedLight = actor.light;
-    const std::array<ObjectOutlinePass, 2> outline = PartOutlinePassesOf(actor, character.map);
+// What the parts of an original frame write (+0x68 and the light), between frames on copies: the +0x68 of the class 4
+// helm stays for the boots of the next original frame, not of the next draw.
+struct OwnerCopies
+{
+    float blendMeshLight = 1.0f;
+    glm::vec3 light{1.0f};
+};
+
+// The character as the owner of its 0x60cf70 calls (0x50d2aa..0x50d4f5): the place, the light, the alpha and the
+// outline are `character`'s, posed in `body`; the fields 0x60cf70 reads are `actor`'s.
+ItemPartOwner CharacterOwnerOf(const DrawnCharacter& character, Kernel::ActorState& actor,
+                               std::span<const Math::BoneTransform> body, std::span<const ObjectOutlinePass> outline,
+                               bool originalFrame, OwnerCopies& copies)
+{
+    copies = {actor.blendMeshLight, actor.light};
     ItemPartOwner owner;
     owner.type = Tables::PlayerSkeletonModel;
     owner.transform = character.object;
@@ -319,23 +534,100 @@ Core::Expected<void, std::string> DrawPlayerParts(Render::ModelBatch& batch, con
     owner.alpha = character.alpha;
     owner.hiddenMesh = static_cast<std::int16_t>(actor.dword58);
     owner.blendMesh = static_cast<std::int16_t>(actor.dword64);
-    owner.blendMeshLight = context.originalFrame ? &actor.blendMeshLight : &blendMeshLight;
-    owner.storedLight = context.originalFrame ? &actor.light : &storedLight;
+    owner.blendMeshLight = originalFrame ? &actor.blendMeshLight : &copies.blendMeshLight;
+    owner.storedLight = originalFrame ? &actor.light : &copies.light;
     owner.uv = {actor.textureU, actor.textureV};
     owner.stateFlags = actor.flags78;
     owner.vertexLight = actor.byteE8 != 0;
     if (character.outlined)
         owner.outline = outline;
-    owner.cloths = character.cloth;
-    owner.clothWorld = character.clothWorld;
-    ItemSpecialDrawContext special = context.special != nullptr ? *context.special : ItemSpecialDrawContext{};
-    special.flags = PartFlags;
+    return owner;
+}
+
+// The globals of 0x60cf70's call from 0x50ba30: its mode (1 under the mouse) and its last argument `flags`.
+ItemDrawContext CharacterContextOf(const DrawnCharacter& character, Kernel::ActorState& actor,
+                                   const ItemDrawContext& context, ItemSpecialDrawContext& special, std::uint32_t flags)
+{
+    special = context.special != nullptr ? *context.special : ItemSpecialDrawContext{};
+    special.flags = flags;
     special.objectFlags = character.outlined ? OutlinedMode : 0;
     ItemDrawContext resources = context;
     resources.special = &special;
     resources.map = character.map;
     resources.ownerContext = &actor;
+    return resources;
+}
+
+// 0x50d2aa and 0x50d374: one 0x60cf70 on the posed body with the character as the owner, without a record.
+Core::Expected<void, std::string> DrawTheWholeBody(Render::ModelBatch& batch, const Models::IModelLibrary& models,
+                                                   const DrawnCharacter& character, Kernel::ActorState& actor,
+                                                   std::span<const Math::BoneTransform> body, const ItemPart& part,
+                                                   Core::Duration frameClock, std::uint32_t flags,
+                                                   const ItemDrawContext& context)
+{
+    const std::array<ObjectOutlinePass, 2> outline = PartOutlinePassesOf(actor, character.map);
+    OwnerCopies copies;
+    const ItemPartOwner owner = CharacterOwnerOf(character, actor, body, outline, context.originalFrame, copies);
+    ItemSpecialDrawContext special;
+    const ItemDrawContext resources = CharacterContextOf(character, actor, context, special, flags);
+    return DrawItemPart(batch, models, owner, part, frameClock, resources, character.onPartBox);
+}
+
+// 0x60cf99 leaves before 0x60cf70 skins on the body; this port poses it there, so without the alpha it does not pose.
+std::vector<Math::BoneTransform> PoseTheVisibleBody(const Models::IModelLibrary& models,
+                                                    const DrawnCharacter& character)
+{
+    if (!(character.alpha > DrawnAlpha))
+        return {};
+    std::vector<Math::BoneTransform> body = PoseCharacterBody(models, character);
+    if (!body.empty() && character.onPose)
+        character.onPose(Tables::PlayerSkeletonModel, body, character.object, false);
+    return body;
+}
+} // namespace
+
+Core::Expected<void, std::string> DrawPlayerParts(Render::ModelBatch& batch, const Models::IModelLibrary& models,
+                                                  const DrawnCharacter& character, Kernel::ActorState& actor,
+                                                  Core::Duration frameClock, const ItemDrawContext& context)
+{
+    const std::vector<Math::BoneTransform> body = PoseCharacterBody(models, character);
+    if (body.empty())
+        return {};
+    const std::array<ObjectOutlinePass, 2> outline = PartOutlinePassesOf(actor, character.map);
+    OwnerCopies copies;
+    ItemPartOwner owner = CharacterOwnerOf(character, actor, body, outline, context.originalFrame, copies);
+    owner.cloths = character.cloth;
+    owner.clothWorld = character.clothWorld;
+    ItemSpecialDrawContext special;
+    const ItemDrawContext resources = CharacterContextOf(character, actor, context, special, PartFlags);
     return DrawWornParts(batch, models, owner, WornPartsOf(actor), actor.characterClass, frameClock, resources,
                          character.onPartBox);
+}
+
+Core::Expected<void, std::string> DrawSkeletonBody(Render::ModelBatch& batch, const Models::IModelLibrary& models,
+                                                   const DrawnCharacter& character, Kernel::ActorState& actor,
+                                                   Core::Duration frameClock, std::uint16_t model, std::uint8_t level,
+                                                   const ItemDrawContext& context)
+{
+    const std::vector<Math::BoneTransform> body = PoseTheVisibleBody(models, character);
+    if (body.empty())
+        return {};
+    return DrawTheWholeBody(batch, models, character, actor, body, ItemPart{.model = model, .level = level}, frameClock,
+                            PartFlags, context);
+}
+
+Core::Expected<void, std::string> DrawChaosCastleBody(Render::ModelBatch& batch, const Models::IModelLibrary& models,
+                                                      const Models::IModelLibrary& angelModels,
+                                                      const DrawnCharacter& character, Kernel::ActorState& actor,
+                                                      Core::Duration frameClock, std::uint32_t flags,
+                                                      const ItemDrawContext& context)
+{
+    const std::vector<Math::BoneTransform> body = PoseTheVisibleBody(models, character);
+    if (body.empty())
+        return {};
+    if (character.onPose && angelModels.Find(Models::ModelId{ChaosCastleBodyModel}) != nullptr)
+        character.onPose(ChaosCastleBodyModel, body, character.object, false);
+    return DrawTheWholeBody(batch, angelModels, character, actor, body, ItemPart{.model = ChaosCastleBodyModel},
+                            frameClock, flags, context);
 }
 } // namespace Client::Actors::Drawing

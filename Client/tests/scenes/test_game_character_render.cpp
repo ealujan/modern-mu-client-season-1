@@ -1125,6 +1125,26 @@ TEST_F(GameCharacterRenderTest, TheSkeletonSubtypesWearTheirWholeBodyInsteadOfTh
     EXPECT_EQ(m_clothWorld.random.State(), 0x0029e2c0u); // 0x50db57's rand still runs
 }
 
+// The skeleton's 0x60cf70 outlines in mode 1 like a part's: at the scale of +0x94 (0x60d05c), not at a fixed 1.2.
+TEST_F(GameCharacterRenderTest, TheSkeletonBodyOutlinesAtTheScaleOfItsObject)
+{
+    ActorState& actor = Player(7);
+    actor.subtype = SkeletonBodyModel;
+    actor.float94 = 1.5f;
+    m_world->Runtime().hero = 42;
+    GameCharacterPass pass = Pass();
+    pass.hovered = 7;
+
+    const auto result = Client::Actors::Drawing::DrawGameCharacters(m_batch, m_models, *m_world, pass);
+
+    ASSERT_TRUE(result.HasValue()) << result.Error();
+    const auto vertices = m_batch.Vertices();
+    ASSERT_GE(vertices.size(), 5u);
+    EXPECT_FLOAT_EQ(vertices[3].color.red, 0.1f);
+    EXPECT_FLOAT_EQ(vertices[3].color.green, 0.03f);
+    EXPECT_EQ(vertices[3 + 1].position.x, 1.5f + 150.0f);
+}
+
 // 0x50d2aa..0x50d311: with +0x88 at 4 (an NPC) and map [0x6c9dd0] at 0 (Lorencia), the level is word +0x1d6 · 8, which
 // 0x60b3d0 reads with >> 3 and & 0xf: with 7, the color times 0.8 and the 0x44 pass (Chrome). On another map, or with
 // another +0x88, 0.
@@ -1273,6 +1293,27 @@ TEST_F(GameCharacterRenderTest, InChaosCastleAPlayerWearsTheAngelAndOnlyTheHeroA
         EXPECT_EQ(commands[3].vertexCount, 3u);
         EXPECT_FLOAT_EQ(m_batch.Vertices()[12].color.red, 1.0f);
     }
+}
+
+// 0x50d3c9 is 0x60cf70 like a part's: 0x60b3d0 colors the Angel by the object's state (+0x78, 0x60c5d1), the poison's
+// green instead of the light.
+TEST_F(GameCharacterRenderTest, InChaosCastleTheAngelTakesTheObjectStateLikeAPart)
+{
+    m_world->Runtime().map = 18;
+    ActorState& actor = Player(7);
+    actor.byte88 = 1;
+    actor.flags78 = 1;
+    m_world->Runtime().hero = 42;
+
+    const auto result = Client::Actors::Drawing::DrawGameCharacters(m_batch, m_models, *m_world, Pass());
+
+    ASSERT_TRUE(result.HasValue()) << result.Error();
+    ASSERT_EQ(m_batch.Commands().size(), 2u);
+    ASSERT_EQ(m_batch.Commands()[1].vertexCount, 6u);
+    const auto color = m_batch.Vertices()[3].color;
+    EXPECT_EQ(color.red, std::bit_cast<float>(0x3e99999au));
+    EXPECT_EQ(color.green, 1.0f);
+    EXPECT_EQ(color.blue, 0.5f);
 }
 
 TEST_F(GameCharacterRenderTest, ChaosCastleAngelPartsSkipDrawingAtTheAlphaBoundaryAndForNan)

@@ -20,6 +20,7 @@
 #include "Tables/PlayerModels.h"
 #include "Render/ModelBatch.h"
 #include "Actors/Drawing/CharacterDrawing.h"
+#include "Actors/Drawing/ItemDrawing.h"
 #include "Actors/Drawing/GameItemSpecialDrawing.h"
 #include "Kernel/GameTailDrawingPrimitives.h"
 #include "Effects/HighEffectDrawing.h"

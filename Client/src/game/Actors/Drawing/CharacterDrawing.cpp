@@ -31,7 +31,6 @@
 #include "Actors/Drawing/GameItemGlowEffects.h"
 #include "Actors/Drawing/GameItemGlowSpecialDrawing.h"
 #include "Math/Ftol.h"
-#include "Kernel/WorldObject.h"
 #include "Particles/Sprites.h"
 
 #include <glm/ext/vector_float2.hpp>
@@ -40,13 +39,10 @@
 #include <algorithm>
 #include <array>
 #include <bit>
-#include <chrono>
 #include <cmath>
 #include <cstddef>
 #include <cstdint>
-#include <format>
 #include <optional>
-#include <ratio>
 #include <span>
 #include <string>
 #include <utility>
@@ -56,46 +52,9 @@ namespace Client::Actors::Drawing
 {
 namespace
 {
-constexpr float PartBoxAlphaThreshold = 0.01f;
 using Math::BoneTransform;
 using Models::ObjectState;
 
-// The outline of 0x60cf70 in its mode 1: two passes of 0x60cd60, at the scale of +0x94 (1.2, from 0x511290) and at that
-// minus 0.02, without light and with 0x40 (0x4ecc30: additive, without texture and without writing depth). The color
-// goes by +0x88 (0x60d056..0x60d0fd: with 4, the NPCs').
-constexpr float OutlineScale = 1.2f;
-constexpr float OutlineStep = 0.02f;
-constexpr std::uint8_t NpcKind = 4;
-constexpr std::array<ObjectOutlinePass, 2> OutlinePasses{{
-    {OutlineScale, Render::Color{0.1f, 0.03f, 0.0f, 1.0f}},
-    {OutlineScale - OutlineStep, Render::Color{0.7f, 0.2f, 0.0f, 1.0f}},
-}};
-constexpr std::array<ObjectOutlinePass, 2> NpcOutlinePasses{{
-    {OutlineScale, Render::Color{0.02f, 0.1f, 0.0f, 1.0f}},
-    {OutlineScale - OutlineStep, Render::Color{0.16f, 0.7f, 0.0f, 1.0f}},
-}};
-// 0x60d09f and 0x60d113: on maps 18 to 23 (0x6c9dd0), for any +0x88, another color and the scale by the object's
-// (+0xc): 0.1 / scale + 1 and 0.04 / scale + 1.02 − 0.02, on the x87 (PC53) and stored as float.
-constexpr std::uint8_t FirstChaosCastleMap = 18;
-constexpr std::uint8_t LastChaosCastleMap = 23;
-constexpr float ChaosCastleOutlineSpan = 0.1f;
-constexpr float ChaosCastleOutlineBase = 1.0f;
-constexpr float ChaosCastleInnerSpan = 0.04f;
-constexpr float ChaosCastleInnerBase = 1.02f;
-constexpr Render::Color ChaosCastleOutlineColor{0.1f, 0.01f, 0.0f, 1.0f};
-constexpr Render::Color ChaosCastleInnerColor{0.7f, 0.07f, 0.0f, 1.0f};
-
-std::array<ObjectOutlinePass, 2> OutlinePassesOf(const DrawnCharacter& character)
-{
-    if (character.map < FirstChaosCastleMap || character.map > LastChaosCastleMap)
-        return character.kind == NpcKind ? NpcOutlinePasses : OutlinePasses;
-    const double scale = character.object.scale;
-    const double outer =
-        static_cast<double>(ChaosCastleOutlineSpan) / scale + static_cast<double>(ChaosCastleOutlineBase);
-    const double inner = static_cast<double>(ChaosCastleInnerSpan) / scale + static_cast<double>(ChaosCastleInnerBase);
-    return {{{static_cast<float>(outer), ChaosCastleOutlineColor},
-             {static_cast<float>(inner - static_cast<double>(OutlineStep)), ChaosCastleInnerColor}}};
-}
 constexpr Render::ModelDrawState OutlineState{std::nullopt, Render::ModelBlend::Additive, true};
 
 // The shadow: 0x60b3d0 with +0x98 at 1 sets the opaque blend and black, and 0x4eff40 turns off the texture and the
@@ -471,10 +430,9 @@ void OutlineMeshAround(Render::ModelBatch& batch, const Models::ObjectTransform&
     Triangles(batch, around, state, draw.blends ? Scaled(pass.color, draw.object->light) : pass.color, PassUv{});
 }
 
-// 0x60b3d0 with Spear10's object: before the passes, RenderBody(2) with 0x5c0 forced, the color (0.5, 0.5, 1.5) and
-// model+0x88 at 0, with which 0x4ecc30 scrolls mesh 0's UVs. Opaque (Chrome01 has three components), or additive and by
-// the light in the blendMesh branch.
-constexpr std::uint16_t ChromeFirstObject = 0x81b;
+// 0x60b3d0 with Spear10's object (0x81b): before the passes, RenderBody(2) with 0x5c0 forced, the color (0.5, 0.5, 1.5)
+// and model+0x88 at 0, with which 0x4ecc30 scrolls mesh 0's UVs. Opaque (Chrome01 has three components), or additive
+// and by the light in the blendMesh branch.
 constexpr std::size_t ChromeFirstMesh = 0;
 constexpr Render::Color ChromeFirstColor{0.5f, 0.5f, 1.5f, 1.0f};
 
@@ -694,67 +652,6 @@ void DrawCharacter(Render::ModelBatch& batch, const Models::IModelLibrary& model
         DrawShadow(frame, body);
     else
         DrawTheCloth(frame, body);
-}
-
-namespace
-{
-// The skin the Angel's skin_ mesh goes with: 0 (+0x98 of 0x1f7 at 0).
-constexpr std::uint8_t ChaosCastleBodySkin = 0;
-} // namespace
-
-Core::Expected<void, std::string> DrawChaosCastleBody(Render::ModelBatch& batch, const Models::IModelLibrary& models,
-                                                      const Models::IModelLibrary& angelModels,
-                                                      const DrawnCharacter& character, Core::Duration frameClock,
-                                                      std::uint32_t flags)
-{
-    if (!(character.alpha > PartBoxAlphaThreshold))
-        return {};
-    Models::SkinningBuffers own;
-    Models::SkinningBuffers& buffers = BuffersOf(character, own);
-    const std::span<const BoneTransform> body = PoseCharacterBodyInto(buffers.bones, models, character);
-    if (body.empty())
-        return {};
-    if (character.onPose)
-        character.onPose(Tables::PlayerSkeletonModel, body, character.object, false);
-    const Data::Models::Model* model = angelModels.Find(Models::ModelId{ChaosCastleBodyModel});
-    if (model == nullptr)
-    {
-        if (character.alpha > PartBoxAlphaThreshold && character.onPartBox)
-            character.onPartBox(character.object.position);
-        return {};
-    }
-    if (character.onPose)
-        character.onPose(ChaosCastleBodyModel, body, character.object, false);
-    // The character's object: without blendMesh or hidden mesh and with the +0x68 light at 1, as 0x511290 leaves it. On
-    // these maps the parts loop, which changes it on class 4's helmet, does not run for a player.
-    const ObjectState state{Models::NoBlendMesh, 1.0f, {}, Models::NoHiddenMesh};
-    DrawnObject object;
-    object.model = ChaosCastleBodyModel;
-    object.animation = character.body;
-    object.transform = character.object;
-    object.state = state;
-    object.skin = ChaosCastleBodySkin;
-    object.color = character.light;
-    object.alpha = character.alpha;
-    // 0x60d04d: the outline, before 0x5ffce0 and 0x60b3d0.
-    if (character.outlined)
-        DrawObjectOutline(batch, angelModels, object, frameClock, body, OutlinePassesOf(character));
-    if (character.alpha > PartBoxAlphaThreshold && character.onPartBox)
-        character.onPartBox(character.object.position);
-    const std::span<Models::SkinnedMesh> meshes = buffers.posedMeshes.Reset(model->meshes.size());
-    for (std::size_t index = 0; index < model->meshes.size(); ++index)
-    {
-        if (!IndicesInRange(model->meshes[index]) ||
-            !Models::SkinMesh(model->meshes[index], body, character.object, meshes[index]))
-        {
-            return Core::Unexpected(
-                std::string("0x60cf70: una malla del Angel (0x1f7) no se puede pasar a los huesos del cuerpo"));
-        }
-    }
-    // 0x60b3d0 with level 0: the model's color is the light (0x60cb0f), and 0x609640 does the rest.
-    ItemSpecialDrawContext special;
-    special.flags = flags;
-    return DrawSpecialItemMeshes(batch, angelModels, object, frameClock, meshes, special);
 }
 
 namespace
@@ -1289,80 +1186,26 @@ Core::Expected<void, std::string> DrawItemMeshPass(Render::ModelBatch& batch, co
     return {};
 }
 
-namespace
+void DrawChromeFirstBody(Render::ModelBatch& batch, const Models::IModelLibrary& models, const DrawnObject& object,
+                         Core::Duration frameClock, std::span<const Models::SkinnedMesh> meshes)
 {
-// 0x60b4aa..0x60b6d5 and the three tables 0x60ccfc/0x60cd1c/0x60cd30.
-int ItemLevel(std::uint16_t model, int level)
-{
-    if ((model >= 0x1a12 && model <= 0x1a18) || model == 0x1a1d || model == 0x1c30 || model == 0x223e ||
-        model == 0x2241 || model == 0x2242 || model == 0x2246 || model == 0x2247 || model == 0x224a || model == 0x1e21)
-        return 0;
-    if (model == 0x1a19 || (model >= 0x1a1e && model <= 0x1a20) || (model >= 0x1a22 && model <= 0x1a25) ||
-        model == 0x1e26 || model == 0x223f)
-        return 9;
-    if (model == 0x1a21 || model == 0x1a30 || model == 0x1a31 || model == 0x1e1f || model == 0x1e20 ||
-        model == 0x1e22 || model == 0x1e28 || model == 0x1c15 || model == 0x1c1c || model == 0x1e2b ||
-        model == 0x1e2c || model == 0x1e31 || model == 0x223a || model == 0x223b || model == 0x2243 || model == 0x2249)
-        return 8;
-    if (model == 0x1e23 || model == 0x1e24 || model == 0x1e25)
-        return level * 2;
-    if (model == 0x2244)
-        return level * 2 - 15;
-    if (model == 0x2245)
-        return level - 1;
-    if (model == 0x2248)
-        return level + 7;
-    if (model == 0x2240)
-        return level == 13 ? 13 : 9;
-    if (model == 0xa19 || model == 0xa21)
-        return level == 0 ? 0 : level * 2 + 1;
-    return level;
+    for (const MeshDraw& draw : RetainedObjectMeshDraws(models, object, frameClock, meshes, false, false, true))
+        DrawChromeFirst(batch, draw);
 }
 
-void PublishItemStore(const DrawnObject& object, const ItemDrawContext& context)
+Core::Expected<void, std::string> DrawItemGlowPasses(Render::ModelBatch& batch, const Models::IModelLibrary& models,
+                                                     const DrawnObject& object, Core::Duration frameClock,
+                                                     std::span<const Models::SkinnedMesh> meshes,
+                                                     std::span<const Models::GlowPass> passes, float setAlpha,
+                                                     const GlowPassStep& beforePass)
 {
-    if (context.special && context.special->publishedObject)
-        *context.special->publishedObject = object;
-    if (context.modelState && object.unlitMesh)
-        context.modelState->unlitMeshes[static_cast<std::int16_t>(object.model)] =
-            static_cast<std::int8_t>(*object.unlitMesh);
-}
-
-Core::Expected<Core::Duration, std::string> ItemFrameClock(Core::Duration clock, const ItemDrawContext& context)
-{
-    if (!context.special || !context.special->worldClock)
-        return clock;
-    const long double nanos = static_cast<long double>(*context.special->worldClock) * 1000000;
-    if (!std::isfinite(nanos) || nanos >= 0x1p63L || nanos < -0x1p63L)
-        return Core::Unexpected(std::string("60b3d0: reloj fuera del perfil portable"));
-    return Core::Duration(static_cast<std::int64_t>(nanos));
-}
-
-Core::Expected<void, std::string> DrawItemOptionPasses(Render::ModelBatch& batch, const Models::IModelLibrary& models,
-                                                       const DrawnObject& base, Core::Duration frameClock,
-                                                       std::span<const Models::SkinnedMesh> meshes,
-                                                       const Models::ItemGlow& glow, const ItemDrawContext& context)
-{
-    const auto draws = RetainedObjectMeshDraws(models, base, frameClock, meshes, false, false, true);
-    // 0x60cbff..0x60cc1c: T is the float of the world clock; without it, the frame clock. The alpha is the pulse in a
-    // float (FST) and the rand() is decided by the x87's pulse, unrounded (FCOMP).
-    const double milliseconds = context.special && context.special->worldClock
-                                    ? static_cast<double>(*context.special->worldClock)
-                                    : std::chrono::duration<double, std::milli>(frameClock).count();
-    const double pulse = Models::SetPulseAt(milliseconds);
-    SetFade fade{static_cast<float>(pulse)};
-    for (const auto& pass : glow.passes)
+    const std::vector<MeshDraw> draws = RetainedObjectMeshDraws(models, object, frameClock, meshes, false, false, true);
+    SetFade fade{setAlpha};
+    for (const Models::GlowPass& pass : passes)
     {
-        if (pass.shine == Models::ShinePass::Chrome3 && Models::SetPulseIsOff(pulse) && context.originalFrame)
-        {
-            if (!context.special || !context.special->random)
-                return Core::Unexpected(std::string("0x60cc29: falta el CRT del brillo ancient"));
-            const auto selected = context.special->random->Next() % 100;
-            if (!context.selections)
-                return Core::Unexpected(std::string("0x60cc36: falta el estado por modelo del brillo ancient"));
-            (*context.selections)[base.model] = selected;
-        }
-        for (const auto& draw : draws)
+        if (auto before = beforePass(pass); !before.HasValue())
+            return before;
+        for (const MeshDraw& draw : draws)
         {
             if (pass.shine)
                 DrawShinePass(batch, draw, *pass.shine, fade);
@@ -1371,218 +1214,6 @@ Core::Expected<void, std::string> DrawItemOptionPasses(Render::ModelBatch& batch
         }
     }
     return {};
-}
-
-// The object's state (+0x78) that 0x60c5d1..0x60c740 and 0x60cb48..0x60cb63 look at.
-constexpr std::uint32_t PoisonFlag = 0x1;
-constexpr std::uint32_t IceFlag = 0x2;
-constexpr std::uint32_t LockedFlag = 0x20;
-constexpr std::uint32_t StillFlag = 0x1000;
-constexpr std::uint32_t HiddenFlag = 0x4000;
-
-bool Has(std::uint32_t flags, std::uint32_t flag)
-{
-    return (flags & flag) == flag;
-}
-
-// 0x60c5d1..0x60c73b: the model's color (+0x48..+0x50) by the state, instead of the level's: 1 for the chrome shell,
-// the poison green, and cyan with the ice; the still one blue; the ice or the locked one light blue.
-std::optional<glm::vec3> StateColorOf(std::uint32_t flags)
-{
-    constexpr float Low = std::bit_cast<float>(0x3e99999au); // 0.3f
-    if (Has(flags, HiddenFlag))
-        return glm::vec3(1.0f);
-    if (Has(flags, PoisonFlag))
-        return Has(flags, IceFlag) ? glm::vec3(Low, 1.0f, 1.0f) : glm::vec3(Low, 1.0f, 0.5f);
-    if (Has(flags, StillFlag))
-        return glm::vec3(0.0f, 0.0f, 1.0f);
-    if (Has(flags, IceFlag) || Has(flags, LockedFlag))
-        return glm::vec3(Low, 0.5f, 1.0f);
-    return std::nullopt;
-}
-
-// 0x6003d1..0x600401 and 0x60c5e4..0x60c625: the object as its chrome shell, with 0x4040, 0.5f (0x3f000000), +0x64,
-// +0x68, +0x6c · 8f (0x6b86c4), +0x70 · 2 and 0x620, with the fstp of the U and the V. The model's color at 1
-// (0x60039d..0x6003a8, 0x60c5e7..0x60c5f2); the pass's alpha is the 0.5, not the object's +0x174, and 0x4000 does not
-// look at the per-vertex light.
-constexpr std::uint32_t ChromeShellFlags = 0x4040;
-
-DrawnObject ChromeShellOf(const DrawnObject& object)
-{
-    constexpr float ShellAlpha = 0.5f;
-    constexpr double ShellUScale = 8.0;
-    DrawnObject shell = object;
-    shell.color = glm::vec3(1.0f);
-    shell.alpha = ShellAlpha;
-    shell.vertexLight = false;
-    shell.state.uv = {static_cast<float>(static_cast<double>(object.state.uv.x) * ShellUScale),
-                      static_cast<float>(static_cast<double>(object.state.uv.y) + object.state.uv.y)};
-    return shell;
-}
-
-// 0x60c5d1..0x60c740, before the level's color: with 0x4000 only the chrome shell, 0x4ef0c0 without a hidden mesh; with
-// 0x1000 and without the poison, the object's skull stack again (0x60c6a5..0x60c6d0) and then 0x609640 like the other
-// states. Without any of them, the level's color and 0x609640.
-Core::Expected<void, std::string> DrawTheItemBody(Render::ModelBatch& batch, const Models::IModelLibrary& models,
-                                                  DrawnObject& base, const glm::vec3& light, Core::Duration frameClock,
-                                                  std::span<const Models::SkinnedMesh> meshes,
-                                                  const ItemSpecialDrawContext& special, const ItemDrawContext& context)
-{
-    if (Has(base.stateFlags, HiddenFlag))
-    {
-        DrawnObject shell = ChromeShellOf(base);
-        shell.state.hiddenMesh = Models::NoHiddenMesh;
-        return DrawItemMeshPass(batch, models, shell, frameClock, meshes, -1, ChromeShellFlags, MetalTextureSlot,
-                                &base.color);
-    }
-    if (Has(base.stateFlags, StillFlag) && !Has(base.stateFlags, PoisonFlag) && context.originalFrame)
-    {
-        if (!context.stackTheSkull)
-            return Core::Unexpected(
-                std::format("0x60c6d0: el {:#x} con 0x1000 no tiene quien cree su 0x628/5", base.model));
-        if (auto stacked = context.stackTheSkull(light); !stacked.HasValue())
-            return stacked;
-    }
-    return DrawSpecialItemMeshes(batch, models, base, frameClock, meshes, special);
-}
-} // namespace
-
-Core::Expected<void, std::string> DrawItemFromMeshes(Render::ModelBatch& batch, const Models::IModelLibrary& models,
-                                                     const DrawnObject& object, Core::Duration frameClock,
-                                                     std::span<const Models::SkinnedMesh> meshes,
-                                                     std::uint8_t packedLevel, std::uint8_t excellent,
-                                                     std::uint8_t ancient, const ItemDrawContext& context)
-{
-    const std::uint8_t detail = context.glowDetail;
-    const auto clock = ItemFrameClock(frameClock, context);
-    if (!clock.HasValue())
-        return Core::Unexpected(clock.Error());
-    frameClock = clock.Value();
-    auto level = ItemLevel(object.model, packedLevel);
-    if (detail < Models::DefaultGlowDetail)
-        level = std::min(level, 2 * static_cast<int>(detail) + 5);
-    if (object.model >= 0x1e12 && object.model <= 0x1e18 && level > 0)
-        level = 7;
-    const bool hasExcellent =
-        (excellent & 0x3f) != 0 && !(object.model >= 0x1a12 && object.model <= 0x1a18) && object.model != 0x1c30;
-    const bool hasAncient = (ancient & 3) == 1 || (ancient & 3) == 2;
-    const auto glow = Models::ItemGlowOf(static_cast<std::uint8_t>(std::max(0, level)), hasExcellent && detail != 0,
-                                         hasAncient && detail != 0);
-    auto base = object;
-    if (context.modelState)
-    {
-        const auto selected = context.modelState->unlitMeshes.find(static_cast<std::int16_t>(base.model));
-        if (selected != context.modelState->unlitMeshes.end())
-            base.unlitMesh = selected->second;
-    }
-    if (!base.vertexLight)
-        base.color *= 0.1f; // 0x5ffce0 before the early RETs.
-    const auto early = DrawEarlyItemGlow(batch, models, base, frameClock, meshes, level, packedLevel, context);
-    if (!early.HasValue() || early.Value())
-    {
-        PublishItemStore(base, context);
-        if (!early.HasValue())
-            return Core::Unexpected(early.Error());
-        return {};
-    }
-    base.color = object.color;
-    std::optional<float> storedAlpha;
-    const auto prepared =
-        PrepareItemGlowEffects(base, frameClock, static_cast<std::uint8_t>(std::max(0, level)), context, storedAlpha);
-    if (storedAlpha && context.storedAlpha)
-        *context.storedAlpha = *storedAlpha;
-    if (!prepared.HasValue())
-        return prepared;
-    if (const std::optional<glm::vec3> stateColor = StateColorOf(object.stateFlags))
-    {
-        base.color = *stateColor;
-    }
-    else
-    {
-        base.color *= glow.baseFactor;
-        if (level >= 3 && level <= 4)
-            base.color *= glm::vec3(context.glowPulse, context.glowPulse * 0.6f, context.glowPulse * 0.6f);
-        else if (level >= 5 && level <= 6)
-            base.color *= glm::vec3(context.glowPulse * 0.5f, context.glowPulse * 0.7f, context.glowPulse);
-    }
-    auto special = context.special ? *context.special : ItemSpecialDrawContext{};
-    special.publishedObject = &base;
-    if (object.model == ChromeFirstObject)
-        for (const auto& draw : RetainedObjectMeshDraws(models, base, frameClock, meshes, false, false, true))
-            DrawChromeFirst(batch, draw);
-    const auto rendered = DrawTheItemBody(batch, models, base, object.color, frameClock, meshes, special, context);
-    if (storedAlpha)
-        base.alpha = *storedAlpha;
-    PublishItemStore(base, context);
-    if (!rendered.HasValue())
-        return rendered;
-    // 0x60cb48..0x60cb63: neither the excellent nor the ancient passes with 0x20 or 0x4000.
-    if (Has(object.stateFlags, LockedFlag) || Has(object.stateFlags, HiddenFlag))
-        return {};
-    return DrawItemOptionPasses(batch, models, base, frameClock, meshes, glow, context);
-}
-
-Core::Expected<void, std::string> DrawSkeletonBody(Render::ModelBatch& batch, const Models::IModelLibrary& models,
-                                                   const DrawnCharacter& character, Core::Duration frameClock,
-                                                   std::uint16_t model, std::uint8_t level,
-                                                   const Models::ObjectState& state, bool vertexLight,
-                                                   const ItemDrawContext& context)
-{
-    // 0x60cf99: with the alpha at 0.01 or below (or NaN), nothing.
-    if (!(character.alpha > PartBoxAlphaThreshold))
-        return {};
-    Models::SkinningBuffers own;
-    Models::SkinningBuffers& buffers = BuffersOf(character, own);
-    const std::span<const BoneTransform> body = PoseCharacterBodyInto(buffers.bones, models, character);
-    if (body.empty())
-        return {};
-    if (character.onPose)
-        character.onPose(Tables::PlayerSkeletonModel, body, character.object, false);
-    const Data::Models::Model* found = models.Find(Models::ModelId{model});
-    if (found == nullptr)
-    {
-        // The zeroed record of 0x60dbe0: no meshes to draw; 0x4ebc80 publishes the picking box anyway.
-        if (character.onPartBox)
-            character.onPartBox(character.object.position);
-        return {};
-    }
-    // Nobody writes the skeleton's skin (+0x98 of the model): 0x60dbe0 leaves it at 0, like the Angel's.
-    constexpr std::uint8_t SkeletonBodySkin = 0;
-    DrawnObject object;
-    object.model = model;
-    object.animation = character.body;
-    object.transform = character.object;
-    object.state = state;
-    object.skin = SkeletonBodySkin;
-    object.color = character.light;
-    object.alpha = character.alpha;
-    object.vertexLight = vertexLight;
-    object.stateFlags = character.objectFlags;
-    // 0x60d04d: the outline, with the object's hidden mesh +0x58 (0x60ce68), before 0x5ffce0 and 0x60b3d0.
-    if (character.outlined)
-        DrawObjectOutline(batch, models, object, frameClock, body, OutlinePassesOf(character));
-    if (character.onPartBox)
-        character.onPartBox(character.object.position);
-    const std::span<Models::SkinnedMesh> meshes = buffers.posedMeshes.Reset(found->meshes.size());
-    for (std::size_t index = 0; index < found->meshes.size(); ++index)
-    {
-        if (!IndicesInRange(found->meshes[index]) ||
-            !Models::SkinMesh(found->meshes[index], body, character.object, meshes[index]))
-            return Core::Unexpected(
-                std::format("0x60cf70: una malla del cuerpo del esqueleto {:#x} no se puede pasar a "
-                            "los huesos del cuerpo",
-                            model));
-    }
-    // 0x60cffa..0x60d003: the body without a hidden mesh, with +0x44 of the model times +0xe8 of the object.
-    object.state.hiddenMesh = Models::NoHiddenMesh;
-    // 0x60d42a..0x60d44b: 0x60b3d0 with the level, without excellent or set, and the last argument at 2.
-    constexpr std::uint32_t SkeletonBodyFlags = 2;
-    ItemDrawContext resources = context;
-    ItemSpecialDrawContext special = context.special != nullptr ? *context.special : ItemSpecialDrawContext{};
-    special.flags = SkeletonBodyFlags;
-    special.publishedObject = &object;
-    resources.special = &special;
-    return DrawItemFromMeshes(batch, models, object, frameClock, meshes, level, 0, 0, resources);
 }
 
 void DrawSubtractiveMesh(Render::ModelBatch& batch, const Models::IModelLibrary& models, const DrawnObject& object,
@@ -1838,6 +1469,25 @@ float CastleSiegeScroll(std::int32_t clock)
     constexpr double Step = static_cast<double>(std::bit_cast<float>(0x3951b717u));
     return static_cast<float>(static_cast<double>(clock % Period) * Step);
 }
+
+// 0x6003d1..0x600401 and 0x60c5e4..0x60c625: the object as its chrome shell, with 0x4040, 0.5f (0x3f000000), +0x64,
+// +0x68, +0x6c · 8f (0x6b86c4), +0x70 · 2 and 0x620, with the fstp of the U and the V. The model's color at 1
+// (0x60039d..0x6003a8, 0x60c5e7..0x60c5f2); the pass's alpha is the 0.5, not the object's +0x174, and 0x4000 does not
+// look at the per-vertex light.
+constexpr std::uint32_t ChromeShellFlags = 0x4040;
+
+DrawnObject ChromeShellOf(const DrawnObject& object)
+{
+    constexpr float ShellAlpha = 0.5f;
+    constexpr double ShellUScale = 8.0;
+    DrawnObject shell = object;
+    shell.color = glm::vec3(1.0f);
+    shell.alpha = ShellAlpha;
+    shell.vertexLight = false;
+    shell.state.uv = {static_cast<float>(static_cast<double>(object.state.uv.x) * ShellUScale),
+                      static_cast<float>(static_cast<double>(object.state.uv.y) + object.state.uv.y)};
+    return shell;
+}
 } // namespace
 
 Core::Expected<void, std::string> DrawChromeShell(Render::ModelBatch& batch, const Models::IModelLibrary& models,
@@ -1860,6 +1510,15 @@ Core::Expected<void, std::string> DrawChromeShell(Render::ModelBatch& batch, con
             return drawn;
     }
     return {};
+}
+
+Core::Expected<void, std::string> DrawChromeShellBody(Render::ModelBatch& batch, const Models::IModelLibrary& models,
+                                                      const DrawnObject& object, Core::Duration frameClock,
+                                                      std::span<const Models::SkinnedMesh> meshes, glm::vec3& color)
+{
+    DrawnObject shell = ChromeShellOf(object);
+    shell.state.hiddenMesh = Models::NoHiddenMesh;
+    return DrawItemMeshPass(batch, models, shell, frameClock, meshes, -1, ChromeShellFlags, MetalTextureSlot, &color);
 }
 
 Core::Expected<void, std::string> DrawFenrirBody(Render::ModelBatch& batch, const Models::IModelLibrary& models,

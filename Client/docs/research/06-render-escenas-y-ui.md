@@ -9988,7 +9988,7 @@ apaga (vida por debajo de 4, la luz por 0,8333f), deja dos sprites `0x5fd` en el
 con velocidad 10 y ángulos (−90, 0, 0); su paso (`0x538ea4..0x538f37`) corre x e y con `rand() % 10` − 5, sube la velocidad y
 se apaga desde vida 10. La cola común (`0x53c393`) usa la matriz del principio del paso.
 
-**Los esqueletos.** Un `0x20a` con el subtipo `0xd1..0xd3` (los tipos 14, 15, 16, 55, 56 y 236; también el héroe transformado con el anillo de transformación +2, el monstruo 14) no lleva sus partes sino el cuerpo entero `Skill\Skeleton01..03` (el subtipo es el modelo, que carga `0x615e36`): en `0x50d2aa..0x50d35e`, **antes** de mirar `+0x3e3`, `0x60cf70(c, subtipo, NULL, &c+0x3b4, c+0x174, nivel · 8, 0, 0, 0, 0, 1, modo, 2)` y salta a la tela (`0x50d58b`), sin las partes ni la marca del gremio. Con `+0x88` en 4 y el mapa `[0x6c9dd0]` en 0 (un NPC en Lorencia) el nivel es el word `+0x1d6` · 8, que `0x60b3d0` lee con `>> 3 & 0xf`; si no, 0. La Golden Archer (236) se crea con `+0x1d6` en 8 (`0x51642b`): en Lorencia brilla con el nivel 8 (07 Q-C1828). La parte en NULL saltea la tela del pantalón (`0x60d18b`). MuRet: `DrawSkeletonBody` (`CharacterDrawing.cpp`), con el objeto del propio personaje (`+0x58`, `+0x64`, `+0x68`, `+0x6c` y `+0x70`).
+**Los esqueletos.** Un `0x20a` con el subtipo `0xd1..0xd3` (los tipos 14, 15, 16, 55, 56 y 236; también el héroe transformado con el anillo de transformación +2, el monstruo 14) no lleva sus partes sino el cuerpo entero `Skill\Skeleton01..03` (el subtipo es el modelo, que carga `0x615e36`): en `0x50d2aa..0x50d35e`, **antes** de mirar `+0x3e3`, `0x60cf70(c, subtipo, NULL, &c+0x3b4, c+0x174, nivel · 8, 0, 0, 0, 0, 1, modo, 2)` y salta a la tela (`0x50d58b`), sin las partes ni la marca del gremio. Con `+0x88` en 4 y el mapa `[0x6c9dd0]` en 0 (un NPC en Lorencia) el nivel es el word `+0x1d6` · 8, que `0x60b3d0` lee con `>> 3 & 0xf`; si no, 0. La Golden Archer (236) se crea con `+0x1d6` en 8 (`0x51642b`): en Lorencia brilla con el nivel 8 (07 Q-C1828). La parte en NULL saltea la tela del pantalón (`0x60d18b`). MuRet: `DrawSkeletonBody` (`ItemDrawing.cpp`), por `DrawItemPart` como las partes, con el personaje de dueño como en `DrawPlayerParts` (`+0x58`, `+0x64`, `+0x68`, `+0x6c`, `+0x70`, `+0x78`, `+0x94` y `+0xe8`).
 
 **Los personajes.** En Chaos Castle un jugador (`+0x88` en 1) no lleva sus partes sino el Angel (`0x1f7`,
 `Player\Angel`, que carga `0x618970`): `0x60cf70` con su contorno de estos mapas y `0x60b3d0` con el nivel 0, que
@@ -10006,8 +10006,8 @@ Al caminar, `0x4fbe10` guarda la celda del héroe y, si se queda 10 s en una cel
 **En MuRet.** `World::StepChaosCastleCell` desde el dibujo del terreno, `World::StepChaosCastlePrelude` y
 `World::StepChaosCastleSeenObject` (`World/ChaosCastle`) desde `GameScene::StepTheObjects`,
 `Scenes::StepChaosCastleObjectFrame` (`EventMapObjectFrame`), los joints `0x615/2` y `0x6ee/9` en
-`FaunaJointCreation`, `World::ChaosCastlePoseAlpha` y `Scenes::DrawChaosCastleBody` (`CharacterDrawing`, desde
-`GameCharacters`). Con la Data del repo, los seis entran por `F3 04` dentro del castillo y caminan; la trampa armada
+`FaunaJointCreation`, `World::ChaosCastlePoseAlpha` y `Actors::Drawing::DrawChaosCastleBody` (`ItemDrawing`, desde
+`GameCharacters`), que pasa por `DrawItemPart` como las partes, con el personaje de dueño como en `DrawPlayerParts`. Con la Data del repo, los seis entran por `F3 04` dentro del castillo y caminan; la trampa armada
 se dispara en el primer 3 visto (`GameT16ChaosCastleWalk`). Tests: `ChaosCastleTest` y, del cuerpo,
 `GameCharacterRenderTest.InChaosCastleAPlayerWearsTheAngelAndOnlyTheHeroAddsItsChrome` y
 `TheChaosCastleOutlineScalesWithTheObjectAndHasItsOwnColors`.

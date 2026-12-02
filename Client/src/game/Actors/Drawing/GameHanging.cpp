@@ -18,6 +18,7 @@
 #include "Kernel/ActorState.h"
 #include "Actors/CharacterAnimation.h"
 #include "Actors/Drawing/CharacterDrawing.h"
+#include "Actors/Drawing/ItemDrawing.h"
 #include "Actors/Drawing/PosePublishing.h"
 #include "Kernel/PoseBuffer.h"
 #include "Kernel/EffectSpawner.h"

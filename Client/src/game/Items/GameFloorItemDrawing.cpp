@@ -7,6 +7,7 @@
 #include "Math/OriginalRetainedMath.h"
 #include "Models/Skinning.h"
 #include "Actors/Drawing/CharacterDrawing.h"
+#include "Actors/Drawing/ItemDrawing.h"
 #include "Actors/Drawing/PosePublishing.h"
 #include "Kernel/PoseBuffer.h"
 #include "Kernel/DrawTailState.h"

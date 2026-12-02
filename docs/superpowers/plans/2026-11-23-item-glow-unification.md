@@ -475,6 +475,18 @@ Refactor, golden identical. `DrawItemFromMeshes` and its helpers (`CharacterDraw
 draw go to `ItemDrawing.h`; each caller outside `game/Actors` that now includes it adds its row to the layer baseline,
 as in Task 3, and the PR lists them.
 
+Status (2026-12-02): done on `claude/glow-item-draw-files`, stacked on Task 6. `DrawItemFromMeshes` (`0x60b3d0`: the
+level, the state block, the early cases and the option passes) is in `ItemDrawing.cpp`; `CharacterDrawing` keeps the
+`0x4ecc30` level and lends it three passes: `DrawChromeFirstBody` (Spear10), `DrawItemGlowPasses` (the option passes,
+with the ancient's `rand()` as a step before each) and `DrawChromeShellBody` (the `0x4000` shell). The skeleton body
+(`0x50d2aa`) and the Chaos Castle Angel (`0x50d374`) are `0x60cf70` with the ninth argument at 0, like the parts, so
+they call `DrawItemPart` with the character as `DrawPlayerParts`' owner; the two hand-written blocks lacked part of it:
+the Angel skipped `0x60b3d0` (P-C544), `+0xe8`, `+0x78` and the parts' context, and both drew the outline at a fixed
+1.2 instead of `+0x94` and without the `0x4000` check. The floor item (`0x608cad`, `0x608d70`), the UI item
+(`0x5e146d`) and the effect items (`0x52d3c1`, `0x52d55c`) stay: they call `0x60cf70` with the ninth argument at 1
+(`0x4ebc80` on the global buffer `0x68b181c` that their own `0x4eb860` posed) and `+0x99` at 1, which `DrawItemPart`
+(the owner's `+0x120`) does not do. No layer row was needed: `Items` and `Effects` already include `game/Actors`.
+
 ### Task 8: the state flags block
 
 Port. A new pending in `08-pendientes.md` for `0x60c5d1..0x60c740`, then its port inside `DrawItemFromMeshes`: the

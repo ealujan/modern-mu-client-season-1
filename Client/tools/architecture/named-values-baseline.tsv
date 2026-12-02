@@ -84,8 +84,6 @@ map	game/Actors/Drawing/CharacterDrawing.cpp	DarkHorseFirstKalimaMap	0x18
 map	game/Actors/Drawing/CharacterDrawing.cpp	DarkHorseLastKalimaMap	0x1d
 map	game/Actors/Drawing/CharacterDrawing.cpp	DarkHorseNoShadowMap	0xa
 map	game/Actors/Drawing/CharacterDrawing.cpp	DarkHorseSeventhKalimaMap	0x24
-map	game/Actors/Drawing/CharacterDrawing.cpp	FirstChaosCastleMap	0x12
-map	game/Actors/Drawing/CharacterDrawing.cpp	LastChaosCastleMap	0x17
 map	game/Actors/Drawing/GameCharacterEffects.cpp	FirstBloodCastle	0xb
 map	game/Actors/Drawing/GameCharacterEffects.cpp	LastBloodCastle	0x11
 map	game/Actors/Drawing/GameCharacters.cpp	FirstClothlessMap	0x12
