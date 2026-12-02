@@ -48,7 +48,7 @@ game/PersonalShop	game	9		*layer<9;game/Chat;game/Items;game/Npc;game/Social	the
 game/Chat	game	9		*layer<9;game/Actors;game/Player	chat
 game/Guild	game	9		*layer<9;game/Actors;game/CastleSiege;game/Chat;game/Events	guild, alliance and war
 game/Events	game	9		*layer<9;game/Actors;game/CastleSiege;game/ChaosMix;game/Chat;game/Effects;game/Fauna;game/Items;game/Monsters;game/Particles	Blood Castle, Devil Square and Chaos Castle around the object and windows they share, and what the events share; Kalima waits for AR4.3 (ADR 0029)
-game/Events/Crywolf	game	9		*layer<9;game/Actors;game/Effects;game/Events;game/Joints;game/Monsters;game/Particles	the Crywolf event: its packets, contract, interface, music and camera tour (ADR 0029)
+game/Events/Crywolf	game	9		*layer<9;game/Actors;game/ChaosMix;game/Effects;game/Events;game/Joints;game/Monsters;game/Particles	the Crywolf event: its packets, contract, interface, music and camera tour (ADR 0029)
 game/CastleSiege	game	9		*layer<9;game/Actors;game/Chat;game/Effects;game/Monsters	Castle Siege
 game/WorldObjects	game	9		*layer<9;game/Actors;game/Effects;game/Events;game/MapScripts/Aida;game/MapScripts/Atlans;game/MapScripts/CastleSiege;game/MapScripts/Crywolf;game/MapScripts/Dungeon;game/MapScripts/Icarus;game/MapScripts/Kalima;game/MapScripts/LandOfTrials;game/MapScripts/Noria;game/MapScripts/Tarkan;game/Particles;game/Weather	world objects
 game/MapScripts/Aida	game	9		*layer<9;game/Effects;game/Particles	what Aida does with the map as its gate: its object steps and services (ADR 0029)

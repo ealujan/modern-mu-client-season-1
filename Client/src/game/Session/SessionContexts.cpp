@@ -37,6 +37,7 @@ Kernel::WorldEntryResources WithTheSession(const Kernel::WorldEntryResources& re
 {
     Kernel::WorldEntryResources bound = resources;
     bound.requestCastleSiegeState = [&session] { Movement::Out::RequestCastleSiegeState(session.WorldSender()); };
+    bound.requestCrywolfState = [&session] { Movement::Out::RequestCrywolfState(session.WorldSender()); };
     bound.sendNpcWindowPacket = [&session](Protocol::Outgoing packet)
     { return session.WorldSender().Send(std::move(packet)); };
     bound.sendWindowClose = [&session] { Npc::Out::SendWindowClose(session.WorldSender()); };

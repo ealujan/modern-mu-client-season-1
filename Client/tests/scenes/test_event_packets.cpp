@@ -1469,6 +1469,7 @@ TEST_F(EventPacketsTest, TheCrywolfInterfacePacketsWriteOnAnyMap)
         SCOPED_TRACE(map);
         Runtime().map = map;
         Runtime().crywolf = {};
+        Runtime().chaosMix.field7d2dc9d = 0;
         Client::Kernel::CrywolfInterface& ui = Runtime().crywolf.ui;
         EXPECT_EQ(ui.altars, (std::array<std::uint8_t, 5>{2, 2, 2, 2, 2}));
         Applied(Events::CrywolfAltars{.light = 0x60, .altars = {0x11, 0x12, 1, 0x13, 0}});
@@ -1486,7 +1487,7 @@ TEST_F(EventPacketsTest, TheCrywolfInterfacePacketsWriteOnAnyMap)
         EXPECT_EQ(ui.rankingClasses[2], 0x08);
         EXPECT_EQ(std::string(ui.rankingNames[2].data()), "LoboGris01");
         Applied(Events::CrywolfChaosBox{.value = 7});
-        EXPECT_EQ(ui.byte7d2dc9d, 7);
+        EXPECT_EQ(Runtime().chaosMix.field7d2dc9d, 7);
         ranking.entries.front().place = 0;
         ranking.entries.front().score = 70;
         ranking.entries.push_back({.place = 5, .name = {'Z'}, .score = 60, .classByte = 0x10});

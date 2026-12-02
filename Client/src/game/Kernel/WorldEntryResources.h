@@ -114,6 +114,8 @@ struct WorldEntryResources
     // The B9 02 that 0x42a760 sends when loading map 30 with the GS socket open. Empty, like the socket at −1: nothing
     // goes out.
     std::function<void()> requestCastleSiegeState{};
+    // The C1 04 BD 00 that the F3 03 sends after loading map 34 (0x4c41e1..0x4c44a1). Empty: nothing goes out.
+    std::function<void()> requestCrywolfState{};
     // The NPC windows' packets (CL9 milestone 6, Npc/NpcWindows.h), bound to Session::ServerSession::WorldSender.
     // Empty: what they send stops with an error.
     std::function<Core::Expected<void, std::string>(Protocol::Outgoing)> sendNpcWindowPacket{};

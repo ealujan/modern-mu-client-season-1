@@ -1,5 +1,6 @@
 #include "Events/Crywolf/In/CrywolfPackets.h"
 
+#include "ChaosMix/ChaosMixState.h"
 #include "Core/Expected.h"
 #include "Effects/ModelEffects.h"
 #include "Events/Crywolf/CrywolfContract.h"
@@ -328,11 +329,11 @@ private:
         return {};
     }
 
-    // ----- BD 09 (0x4e5a25): pkt[4] a 0x7d2dc9d.
+    // ----- BD 09 (0x4e5a25): pkt[4] to 0x7d2dc9d, the chaos box's "+ n%" (0x5ff2f2).
 
     Applied On(const Events::CrywolfChaosBox& packet)
     {
-        m_runtime.crywolf.ui.byte7d2dc9d = packet.value;
+        m_runtime.chaosMix.field7d2dc9d = packet.value;
         return {};
     }
 

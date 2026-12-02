@@ -115,9 +115,6 @@ struct CrywolfInterface
     // timeGetTime).
     std::uint8_t tipTimerRestart = 0;
     std::uint32_t tipTimerStart = 0;
-    // 0x7d2dc9d: the BD 09's pkt[4] (and 0x4e1629's); the chaos box reads it (0x5ff2f2, CL9.3) and 0x65a94f clears
-    // it.
-    std::uint8_t byte7d2dc9d = 0;
 };
 
 // Crywolf's globals (map 34), all in the .bss.

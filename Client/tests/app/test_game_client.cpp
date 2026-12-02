@@ -7,6 +7,7 @@
 #include "Core/Log.h"
 #include "Core/PixelSize.h"
 #include "Input/InputState.h"
+#include "Kernel/WorldRuntime.h"
 #include "Tables/GameData.h"
 #include "support/BlackScreenReader.h"
 #include "support/FakeClock.h"
@@ -14,6 +15,7 @@
 #include "support/GoldenDir.h"
 #include "support/LetterMeasure.h"
 #include "support/RecordingFrameTarget.h"
+#include "support/RecordingMusicStream.h"
 #include "support/RecordingSink.h"
 #include "support/ScenePrinters.h"
 
@@ -117,6 +119,31 @@ TEST_F(GameClientTest, RunsWithoutAServer)
     EXPECT_TRUE(client.CurrentScene().has_value());
     EXPECT_EQ(client.Session(), nullptr);
     EXPECT_FALSE(client.Exit().has_value());
+}
+
+// 0x4b32be: a map the original does not survive sends WM_DESTROY in the middle of the frame (0x5f91bb, Q-C180), which
+// blocks the music for good (0x4acfd3); the frame jumps over the ambience and the music (0x6381ac).
+TEST_F(GameClientTest, ADataErrorBlocksTheMusic)
+{
+    Tests::RecordingMusicStream stream;
+    m_devices.music = &stream;
+    GameClient client(
+        *m_data, m_devices,
+        GameClientOptions{
+            .dataRoot = m_dataRoot, .version = "0.0.0", .crtSeed = 1, .loginSeed = [] { return std::uint32_t{1}; }},
+        std::nullopt);
+    ASSERT_TRUE(client.Start().HasValue());
+    RunFrame(client);
+    Kernel::WorldRuntime& runtime = client.World().Runtime();
+    runtime.fatalDataMessage = "Data\\World6\\TerrainHeight.OZB";
+
+    RunFrame(client);
+    stream.played.clear();
+    runtime.music.Play("Music\\Mutheme.mp3");
+
+    EXPECT_TRUE(stream.played.empty());
+    ASSERT_TRUE(client.Exit().has_value());
+    EXPECT_EQ(client.Exit()->kind, GameExitKind::DataError);
 }
 } // namespace
 } // namespace Client::App

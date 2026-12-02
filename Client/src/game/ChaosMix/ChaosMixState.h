@@ -99,7 +99,7 @@ struct ChaosMixState
 {
     // 0x6c9da8 (.data): 75, 70, 65, 60, 55 and 50 until the 30 with result 3 overwrites them.
     std::array<std::int32_t, ChaosRateCount> chaosRates{75, 70, 65, 60, 55, 50};
-    // 0x7d2dc9d: opening the chaos box sets it to 0 (0x65a94f) and a siege packet writes it (0x4e5a28, CL9.5). With
+    // 0x7d2dc9d: opening the chaos box sets it to 0 (0x65a94f) and Crywolf's BD 09 writes its pkt[4] (0x4e5a28). With
     // something, the drawing adds "+ n%" to the chance of the 2 and the 8 (0x5ff2f2).
     std::uint8_t field7d2dc9d = 0;
     // 0x7d2dc98: the mix kind that the C1 04 86 sends (0x5d93f8). 0x5fd4b0 builds it in each step with the box open

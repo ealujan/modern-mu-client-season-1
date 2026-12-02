@@ -17,7 +17,10 @@
 #include "Data/Terrain/TerrainHeights.h"
 #include "Tables/TextTable.h"
 #include "Input/InputState.h"
+#include "Maps/MapId.h"
+#include "Network/Packet.h"
 #include "Network/PacketSerials.h"
+#include "Network/Xor32Packet.h"
 #include "Protocol/FrontEnd/CharacterSelectResult.h"
 #include "Render/ModelBatch.h"
 #include "Models/Cloth.h"
@@ -63,6 +66,8 @@
 #include "support/PlayerActors.h"
 #include "support/RecordingFrameTarget.h"
 #include "support/RecordingSink.h"
+#include "support/Bytes.h"
+#include "support/SameBytes.h"
 #include "support/SceneDataFiles.h"
 #include "support/SessionHarness.h"
 #include "support/TestGameServer.h"
@@ -396,9 +401,10 @@ TEST_F(WorldEntryTest, TheOldRecordDressesTheHeroBeforeItIsEmptied)
     }
 }
 
-// The GS's encrypted F3 03 reply: a C1 of 0x34 bytes with cell (x, y) of map 0, direction 0, PK 4 (pkt[0x2c]) and
-// CtlCode 0x20 (pkt[0x2d]).
-std::vector<std::byte> EntryPacket(std::uint8_t x, std::uint8_t y, Client::Network::PacketSerials& serials)
+// The GS's encrypted F3 03 reply: a C1 of 0x34 bytes with cell (x, y) of the map (pkt[6], 0x4c41cb), direction 0,
+// PK 4 (pkt[0x2c]) and CtlCode 0x20 (pkt[0x2d]).
+std::vector<std::byte> EntryPacket(std::uint8_t x, std::uint8_t y, Client::Network::PacketSerials& serials,
+                                   std::uint8_t map = 0)
 {
     constexpr std::size_t Size = 0x34;
     std::vector<std::byte> reply(Size);
@@ -408,6 +414,7 @@ std::vector<std::byte> EntryPacket(std::uint8_t x, std::uint8_t y, Client::Netwo
     reply[3] = std::byte{0x03};
     reply[4] = std::byte{x};
     reply[5] = std::byte{y};
+    reply[6] = std::byte{map};
     reply[0x2c] = std::byte{4};
     reply[0x2d] = std::byte{0x20};
     return Client::Tests::FromTheGameServer(reply, serials);
@@ -1172,6 +1179,39 @@ TEST_F(WorldEntryTest, AnEntryInTheWorldIsAppliedAgainByTheSession)
     EXPECT_EQ(tested.Hero().cellX, 143);
     EXPECT_TRUE(tested.world.Actors()[firstSlot].alive);
     EXPECT_EQ(tested.world.Runtime().movement.warpCounter, Client::Kernel::WaitDrawThreshold);
+}
+
+// 0x4c41e1..0x4c44a1: after 0x61a560, an entry on map 34 asks for Crywolf's state with the C1 04 BD 00; an entry on
+// map 0 sends nothing.
+TEST_F(WorldEntryTest, AnEntryInCrywolfAsksForItsState)
+{
+    for (const std::uint8_t map : {std::uint8_t{0}, static_cast<std::uint8_t>(Client::Maps::CrywolfMap)})
+    {
+        SCOPED_TRACE(static_cast<int>(map));
+        Entry tested(m_dataRoot, Seed);
+        const Client::Tables::ItemSetTables sets = NoSets();
+        WorldEntryResources resources = tested.Resources();
+        resources.itemSetTables = &sets;
+        Client::Tests::LoggedInSession online(&resources);
+        ASSERT_NO_FATAL_FAILURE(online.LogIn());
+        online.socket.sent.clear();
+        Client::Network::PacketSerials serials;
+        online.socket.reads = {EntryPacket(133, 127, serials, map)};
+
+        static_cast<void>(online.session.Poll());
+
+        ASSERT_EQ(online.session.State(), Client::FrontEnd::SessionState::InWorld);
+        EXPECT_EQ(tested.world.Runtime().map, map);
+        Client::Network::PacketSerials sentSerials;
+        const auto received = Client::Tests::AsTheGameServerReceives(online.socket.sent, sentSerials);
+        const auto isTheCrywolfRequest = [](const Client::Network::Packet& packet)
+        {
+            return static_cast<bool>(Client::Tests::SameBytes(Client::Network::Xor32Decode(packet).Bytes(),
+                                                              Client::Tests::Bytes({0xc1, 4, 0xbd, 0})));
+        };
+        EXPECT_EQ(std::ranges::count_if(received.packets, isTheCrywolfRequest),
+                  map == Client::Maps::CrywolfMap ? 1 : 0);
+    }
 }
 
 // T11b, end to end: the selection drawing (0x63475c) leaves in the globals the trapezoid of its fixed point; the

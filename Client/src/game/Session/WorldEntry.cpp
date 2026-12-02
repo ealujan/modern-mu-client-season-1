@@ -89,8 +89,8 @@ void ApplyTheStats(const Protocol::FrontEnd::CharacterSelectResult& reply, const
     world.OwnCharacter().ApplyStats(reply, resources.log);
 }
 
-// 0x4c41cf..0x4c44a8: el mundo en curso, 0x61a560 y 0x447d70. La respuesta llega en la escena 5. El
-// C1 04 BD 00 del mapa 34 (0x4c421a) no se alcanza: LoadMap corta antes en ese mapa.
+// 0x4c41cf..0x4c44a8: the current world, 0x61a560, the C1 04 BD 00 on map 34 (0x4c41e1) and 0x447d70. The reply
+// arrives in scene 5.
 Core::Expected<void, std::string> LoadTheWorld(std::uint8_t map, std::uint16_t playerKey,
                                                const Kernel::WorldEntryResources& resources)
 {
@@ -112,6 +112,10 @@ Core::Expected<void, std::string> LoadTheWorld(std::uint8_t map, std::uint16_t p
     if (!loaded.HasValue())
     {
         return loaded;
+    }
+    if (world.Runtime().map == Maps::CrywolfMap && resources.requestCrywolfState)
+    {
+        resources.requestCrywolfState();
     }
     resources.selection.BorrowTerrain(world.Runtime().map, &terrain.current);
     resources.cameraInput.map = static_cast<std::uint8_t>(world.Runtime().map);

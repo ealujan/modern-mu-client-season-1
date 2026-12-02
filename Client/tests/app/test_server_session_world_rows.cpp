@@ -7,6 +7,7 @@
 #include "Quests/Out/QuestRequests.h"
 #include "Session/ServerSession.h"
 #include "Tables/TablesState.h"
+#include "ChaosMix/ChaosMixState.h"
 
 #include "Session/GamePanelSet.h"
 #include "FrontEnd/SessionState.h"
@@ -201,7 +202,7 @@ TEST(ServerSessionTest, TheCrywolfPacketsAreReadByTheirRows)
     EXPECT_EQ(ui.altars, (std::array<std::uint8_t, 5>{0x11, 0x12, 0x13, 0x14, 0x15}));
     EXPECT_EQ(ui.byte723bed, 3);
     EXPECT_EQ(ui.dword723bf0, 1000000);
-    EXPECT_EQ(ui.byte7d2dc9d, 0x21);
+    EXPECT_EQ(world->world.Runtime().chaosMix.field7d2dc9d, 0x21);
 }
 
 // 0x4c665f: the session's chat reaches the guild window's notice (0x651680) with the 0D of 2.

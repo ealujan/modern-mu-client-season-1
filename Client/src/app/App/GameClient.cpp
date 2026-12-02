@@ -299,6 +299,7 @@ Core::Expected<void, std::string> GameClient::PollNetwork()
     {
         m_online->autoLogin->Poll();
     }
+    FollowTheDestroy();
     return {};
 }
 
@@ -306,6 +307,21 @@ Core::Expected<void, std::string> GameClient::PollNetwork()
 std::optional<Kernel::SceneId> GameClient::TakeSceneOrder()
 {
     return std::exchange(m_world.Runtime().orderedScene, std::nullopt);
+}
+
+bool GameClient::Destroyed() const
+{
+    const Session::ServerSession* session = Session();
+    return m_world.Runtime().fatalDataMessage.has_value() ||
+           (session != nullptr && session->State() == FrontEnd::SessionState::QuitOrdered);
+}
+
+void GameClient::FollowTheDestroy()
+{
+    if (Destroyed())
+    {
+        m_world.Runtime().music.SetBlocked(true);
+    }
 }
 
 // Q-C85: the original runs no frame while it connects, because its connect blocks.
@@ -328,9 +344,10 @@ void GameClient::BeforeSceneFrame(Core::Duration now)
 
 void GameClient::AfterSceneFrame(Core::Duration now)
 {
+    // 0x6381ac: after WM_DESTROY the frame jumps over the ambience and the music (0x63942a).
     Scenes::FinishTheWinMainLoop(m_winMainLoop, m_world, m_cloth.random, now,
                                  Scenes::OriginalFramePaceOf(m_options.pacing),
-                                 m_manager.Current() == Kernel::SceneId::Game);
+                                 m_manager.Current() == Kernel::SceneId::Game && !Destroyed());
     // P-C110: a held frame with the screenshot requested stops at the next step or draw.
     m_screenshots.FinishTheLoop(Connecting());
 }
@@ -338,6 +355,7 @@ void GameClient::AfterSceneFrame(Core::Duration now)
 // 0x637cf3 and 0x637cf8: the message clocks, and 0x637cfd: Print Screen, after the step of every scene.
 Core::Expected<void, std::string> GameClient::AfterSceneStep()
 {
+    FollowTheDestroy();
     if (Connecting())
     {
         return {};

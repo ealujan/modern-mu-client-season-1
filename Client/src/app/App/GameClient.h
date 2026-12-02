@@ -162,6 +162,10 @@ private:
     [[nodiscard]] Core::Expected<void, std::string> PollNetwork();
     [[nodiscard]] std::optional<Kernel::SceneId> TakeSceneOrder();
     [[nodiscard]] bool Connecting() const;
+    // 0x4b32be: WM_DESTROY, sent in the middle of a frame by the F1 02 with 0 (0x4c391b, Q-C106) or by a map the
+    // original does not survive (0x5f91bb, Q-C180), blocks the music for good (0x4acfd3).
+    [[nodiscard]] bool Destroyed() const;
+    void FollowTheDestroy();
     void BeforeSceneFrame(Core::Duration now);
     void AfterSceneFrame(Core::Duration now);
     [[nodiscard]] Core::Expected<void, std::string> AfterSceneStep();

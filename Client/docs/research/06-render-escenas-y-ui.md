@@ -2828,7 +2828,7 @@ el 4, 45 (+25) y 4.000.000; el 5, 70 y 500.000; el 6, 90 y 3.000.000; el 7 y el 
 1172 con el `0x18`; el 664 con EDI − 10 para el `0x16` y el `0x17`; `"%s %s"` con el 1413, 1414, 1415, 1921, 1922 o
 1923 y el 1412 para el `0xf`, `0x10`, `0x11`, `0x19`, `0x1a` y `0x1b`; `"%s %s %s"` con el 1923, el 1863 o 1864 (la
 capa) y el 1412 para el `0x1c`; si no, el 601 + EDI (hasta 4) o el 607 + EDI, todos por `sprintf`. La chance en `y +
-0x46`: el 584 con el 591 y ESI en `0xffffe6d2`; con `0x7d2dc9d` (del asedio) y EDI 2 u 8, en `0xff30ffff` y con
+0x46`: el 584 con el 591 y ESI en `0xffffe6d2`; con `0x7d2dc9d` (el `BD 09` de Crywolf) y EDI 2 u 8, en `0xff30ffff` y con
 `"%s + %d%%"` (`0x6c9dc0`) sobre el mismo buffer (Q-C944). El precio en `y + 0x5a`: el 1622 (el 1636 con el `0xf` y el
 `0x10`, que antes dibujan el 590 en `y + 0x10e`) con el precio con impuesto (`0x5b12f0`: precio + `0x78aba34` ·
 precio / 100 en 64 bits con signo) y el de `0x5b1130` (Q-C941). En `0xff1432ff`, el 586 con el 591 en `y + 0xd2` y el
