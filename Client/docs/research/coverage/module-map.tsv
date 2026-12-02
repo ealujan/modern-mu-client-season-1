@@ -928,6 +928,8 @@ game/Actors/Drawing/ItemDrawResources.cpp	45	game/Actors/Drawing	game/Actors/Dra
 game/Actors/Drawing/ItemDrawResources.h	61	game/Actors/Drawing	game/Actors/Drawing	high	(addr.) player draw: body, cloth, hanging items, item glows, weapon trails
 game/Actors/Drawing/ItemDrawing.cpp	165	game/Actors/Drawing	game/Actors/Drawing	high	(addr.) item draw of a worn part and the worn parts loop for every actor, with the class skin
 game/Actors/Drawing/ItemDrawing.h	67	game/Actors/Drawing	game/Actors/Drawing	high	(addr.) item draw of a worn part and the worn parts loop for every actor, with the class skin
+game/Actors/Drawing/PartCloth.cpp	160	game/Actors/Drawing	game/Actors/Drawing	high	(addr.) the cloth of a worn part, the pants that put one on their mesh
+game/Actors/Drawing/PartCloth.h	80	game/Actors/Drawing	game/Actors/Drawing	high	(addr.) the cloth of a worn part, the pants that put one on their mesh
 game/Tooltips/ItemHelpLevels.cpp	158	game/Tooltips	game/Tooltips	high	item, skill and pet tooltips, above Items, Skills and Pets (2026-11-21 review)
 game/Tooltips/ItemHelpLevels.h	63	game/Tooltips	game/Tooltips	high	item, skill and pet tooltips, above Items, Skills and Pets (2026-11-21 review)
 game/Items/ItemNames.cpp	309	game/Items	game/Items	high	inventory grids, cursor item, floor items, item names/prices, UI item 3D

@@ -61,6 +61,7 @@
 #include "Kernel/WorldEntryResources.h"
 #include "Ui/PanelRegistry.h"
 #include "Actors/Drawing/ItemDrawResources.h"
+#include "Actors/Drawing/ItemDrawing.h"
 #include "Session/ItemCreators.h"
 #include "Hud/OptionsSettings.h"
 #include "Camera/SceneCameras.h"
@@ -1694,13 +1695,40 @@ void CharacterSelectScene::DrawTheCharacters(Render::Frame::SceneCanvas& canvas,
                 }
             }
             drawn.sprites = &m_world.FrameSprites();
+            // The frame tables of world 54 for 0x60b3d0: the world's on an original frame and their copies between
+            // frames, for the parts and for what hangs.
+            Actors::Drawing::ItemSpecialDrawContext special;
+            Actors::Drawing::ItemDrawContext itemContext;
+            const Actors::Drawing::ItemDrawResources itemResources{.frameClock = canvas.frameClock,
+                                                                   .random = m_world.FrameCloth().random,
+                                                                   .itemRender = m_world.FrameItemRender(),
+                                                                   .sprites = m_world.FrameSprites(),
+                                                                   .poseCarry = *poseCarry,
+                                                                   .modelState = m_world.FrameModelState(),
+                                                                   .joints = m_world.FrameTail().joints,
+                                                                   .effects = m_world.FrameEffects(),
+                                                                   .map = m_context.world->Runtime().map,
+                                                                   .originalFrame = scanFrames > 0,
+                                                                   .glowDetail =
+                                                                       m_context.world->Runtime().ui.glowDetail};
+            Actors::Drawing::FillItemDrawContexts(special, itemContext, itemResources);
+            Session::FillItemCreators(itemContext, itemResources);
             Actors::Drawing::DrawCharacter(canvas.models, m_models, drawn, canvas.frameClock,
-                                           Actors::Drawing::CharacterDrawPass::Body);
+                                           Actors::Drawing::CharacterDrawPass::Shadow);
             // 0x50bcec: the shadow copies the scale and the position to the 0x20b (WorldState::PlaceShadowModel), only
             // on an original frame.
             if (scanFrames > 0 && Actors::Drawing::DrawsTheShadow(drawn))
                 m_context.world->PlaceShadowModel(*actor);
-            DrawTheTail(canvas, *actor, character.slot, drawn, *poseCarry, scan, scanFrames > 0);
+            if (auto parts = Actors::Drawing::DrawPlayerParts(canvas.models, m_models, drawn, *actor, canvas.frameClock,
+                                                              itemContext);
+                !parts.HasValue())
+            {
+                m_failure = std::format("{}, en el personaje {} de la selección", parts.Error(), character.slot);
+                return;
+            }
+            Actors::Drawing::DrawCharacter(canvas.models, m_models, drawn, canvas.frameClock,
+                                           Actors::Drawing::CharacterDrawPass::Cloth);
+            DrawTheTail(canvas, *actor, character.slot, drawn, *poseCarry, itemContext, scan, scanFrames > 0);
             if (m_failure)
                 return;
             continue;
@@ -1726,31 +1754,17 @@ bool CharacterSelectScene::HasTheSkeleton() const
     return skeleton != nullptr && !skeleton->actions.empty();
 }
 
-// 0x50db57..0x510ac2 on the body already drawn (GameCharacters.h, DrawCharacterTail), with the frame tables of world
-// 54: the world's on an original frame and their copies between frames. The light of what hangs (0x50db94,
+// 0x50db57..0x510ac2 on the body already drawn (GameCharacters.h, DrawCharacterTail), with the parts' item context (the
+// frame tables of world 54). The light of what hangs (0x50db94,
 // [ebp−0x44] plus +0xf4) is scene 4's, a fixed 0.4 (0x50cc29), or 0.5 on the published hero, which its color branch
 // overwrites (0x50d231); with +0x375 from 6, (1, 0.1, 0.1). The raven of a listed Dark Lord (EquipSelectionActor) goes
 // with the selection's trapezoid.
 void CharacterSelectScene::DrawTheTail(Render::Frame::SceneCanvas& canvas, Kernel::ActorState& actor, std::size_t slot,
                                        const Actors::Drawing::DrawnCharacter& drawn, Kernel::PoseBuffer& poseCarry,
+                                       const Actors::Drawing::ItemDrawContext& itemContext,
                                        const Actors::FullSetScan& scan, bool originalFrame)
 {
     Kernel::WorldState& world = *m_context.world;
-    Actors::Drawing::ItemSpecialDrawContext special;
-    Actors::Drawing::ItemDrawContext itemContext;
-    const Actors::Drawing::ItemDrawResources itemResources{.frameClock = canvas.frameClock,
-                                                           .random = m_world.FrameCloth().random,
-                                                           .itemRender = m_world.FrameItemRender(),
-                                                           .sprites = m_world.FrameSprites(),
-                                                           .poseCarry = poseCarry,
-                                                           .modelState = m_world.FrameModelState(),
-                                                           .joints = m_world.FrameTail().joints,
-                                                           .effects = m_world.FrameEffects(),
-                                                           .map = world.Runtime().map,
-                                                           .originalFrame = originalFrame,
-                                                           .glowDetail = world.Runtime().ui.glowDetail};
-    Actors::Drawing::FillItemDrawContexts(special, itemContext, itemResources);
-    Session::FillItemCreators(itemContext, itemResources);
     constexpr std::uint8_t RedPk = 6;
     const float base = slot == world.Runtime().hero ? HeroLight : CharacterLight;
     actor.drawnLight = actor.pk >= RedPk ? glm::vec3{1.0f, 0.1f, 0.1f} : glm::vec3(base) + actor.light;

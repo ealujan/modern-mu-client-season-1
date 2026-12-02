@@ -999,31 +999,6 @@ Result DrawTheShadow(MonsterFrame& frame)
     return {};
 }
 
-// 0x60cf70 with its mode 1, on a character that is not 0x20a: the two 0x60cd60 passes of each part
-// (0x60d056..0x60d14c), with the scale of +0x94 and the colors by +0x88 (with 4, the NPC's: 0x60d069 and 0x60d0dd) and
-// the second 0.02f (0x6b8b90) smaller; in maps 18 to 23, other colors and the scales by the object's (+0xc): 0.1 /
-// scale + 1 stored as a float and 0.04 / scale + 1.02 − 0.02 on the x87. They are not the body's (OutlinePassesOf,
-// 0x5ffdf0).
-std::array<Actors::Drawing::ObjectOutlinePass, 2> PartOutlinePassesOf(const Kernel::ActorState& actor, std::int32_t map)
-{
-    constexpr float InnerStep = std::bit_cast<float>(0x3ca3d70au); // 0.02 (0x6b8b90)
-    if (IsChaosCastle(map))
-    {
-        const float outer = F32(D(OuterSpan) / D(actor.scale) + 1.0);
-        const double inner = D(OutlineStep) / D(actor.scale) + D(std::bit_cast<float>(0x3f828f5cu)); // 1.02 (0x6ba764)
-        return {{{outer, Render::Color{OuterSpan, std::bit_cast<float>(0x3c23d70au), 0.0f, 1.0f}},
-                 {F32(inner - D(InnerStep)),
-                  Render::Color{std::bit_cast<float>(0x3f333333u), std::bit_cast<float>(0x3d8f5c29u), 0.0f, 1.0f}}}};
-    }
-    const float inner = F32(D(actor.float94) - D(InnerStep));
-    if (actor.byte88 == NpcKind)
-        return {
-            {{actor.float94, Render::Color{std::bit_cast<float>(0x3ca3d70au), OuterSpan, 0.0f, 1.0f}},
-             {inner, Render::Color{std::bit_cast<float>(0x3e23d70au), std::bit_cast<float>(0x3f333333u), 0.0f, 1.0f}}}};
-    return {{{actor.float94, Render::Color{OuterSpan, std::bit_cast<float>(0x3cf5c28fu), 0.0f, 1.0f}},
-             {inner, Render::Color{std::bit_cast<float>(0x3f333333u), std::bit_cast<float>(0x3e4ccccdu), 0.0f, 1.0f}}}};
-}
-
 // 0x60cf70(c, model, part, &c+0x3b4, c+0x174, level · 8, +3, +4, 0, 0, 1, mode, 2): the owner is the actor itself.
 Actors::Drawing::ItemPartOwner PartOwnerOf(MonsterFrame& frame,
                                            std::span<const Actors::Drawing::ObjectOutlinePass> outline)
@@ -1045,13 +1020,15 @@ Actors::Drawing::ItemPartOwner PartOwnerOf(MonsterFrame& frame,
     if (frame.outline == PoseMode::Outlined)
         owner.outline = outline;
     owner.boneScale = BoneScaleOf(frame.outline);
+    if (frame.slot < frame.pass.cloths.size())
+        owner.cloths = &frame.pass.cloths[frame.slot];
+    owner.clothWorld = frame.pass.clothWorld;
     return owner;
 }
 
 // 0x50d363..0x50d4f5: the parts of a character that is not the 0x20a, without +0x3e3 (0x50d36e). In Chaos Castle (18
-// to 23) with +0x88 at 1, the Angel (0x1f7) instead of the parts (0x50d383): it cuts. The head keeps no level or
-// options (+0x1fa..+0x1fc): 0x511290 zeroes them and only a name over 24 letters overwrites them (P-C352). The guild
-// mark that follows (0x50d509..0x50d588) needs the 0x20a.
+// to 23) with +0x88 at 1, the Angel (0x1f7) instead of the parts (0x50d383): it cuts. The guild mark that follows
+// (0x50d509..0x50d588) needs the 0x20a.
 Result DrawTheParts(MonsterFrame& frame)
 {
     Kernel::ActorState& actor = frame.actor;
@@ -1059,17 +1036,8 @@ Result DrawTheParts(MonsterFrame& frame)
         return {};
     if (actor.byte88 == PlayerKind && IsChaosCastle(frame.map))
         return Cut("0x50d383", "el Angel de Chaos Castle en un personaje que no es un jugador", actor.type);
-    Actors::Drawing::WornParts parts{};
-    if (actor.head != Kernel::NoItemModel)
-        parts[0] = Actors::Drawing::ItemPart{.model = actor.head};
-    for (std::size_t k = 0; k < actor.body.size(); ++k)
-    {
-        const Kernel::ActorItemPart& part = actor.body[k];
-        if (part.model != Kernel::NoItemModel)
-            parts[k + 1] = Actors::Drawing::ItemPart{
-                .model = part.model, .level = part.level, .excellent = part.flags1b, .ancient = part.flags1c};
-    }
-    const std::array<Actors::Drawing::ObjectOutlinePass, 2> outline = PartOutlinePassesOf(actor, frame.map);
+    const std::array<Actors::Drawing::ObjectOutlinePass, 2> outline =
+        Actors::Drawing::PartOutlinePassesOf(actor, frame.map);
     const Actors::Drawing::ItemPartOwner owner = PartOwnerOf(frame, outline);
     Actors::Drawing::ItemDrawContext resources =
         frame.pass.itemContext != nullptr ? *frame.pass.itemContext : Actors::Drawing::ItemDrawContext{};
@@ -1084,8 +1052,9 @@ Result DrawTheParts(MonsterFrame& frame)
     resources.map = frame.map;
     resources.originalFrame = frame.originalFrame;
     resources.ownerContext = &actor;
-    return Actors::Drawing::DrawWornParts(frame.batch, frame.fauna, owner, parts, actor.characterClass,
-                                          frame.pass.frameClock, resources, [&frame](const glm::vec3& position)
+    return Actors::Drawing::DrawWornParts(frame.batch, frame.fauna, owner, Actors::Drawing::WornPartsOf(actor),
+                                          actor.characterClass, frame.pass.frameClock, resources,
+                                          [&frame](const glm::vec3& position)
                                           { PublishMonsterPickingBox(frame, position); });
 }
 

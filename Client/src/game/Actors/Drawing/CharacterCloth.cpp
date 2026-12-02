@@ -10,6 +10,7 @@
 #include "Render/SpriteVertex.h"
 #include "Render/TextureSlot.h"
 #include "Actors/Drawing/ClothCarry.h"
+#include "Actors/Drawing/PartCloth.h"
 
 #include <glm/ext/vector_float3.hpp>
 
@@ -217,12 +218,14 @@ void CharacterCloth::FrameTheMonsterCloth(Render::ModelBatch& batch, std::uint16
     // 0x50c337 and 0x50c648: 0x455190(0.005f, 5) on the first, with the fixed dt.
     if (!m_cloths[0].Simulate(StepTime, StepsPerFrame, body, world, Maps::ClothWindForMap(map)))
     {
-        // 0x4fb1a0(character, object, 0): releases them; the next frame, with +0x190 at 0, builds it again.
+        // 0x4fb1a0(character, object, 0): releases them, and the parts'; the next frame, with +0x190 at 0, builds it
+        // again.
         for (Cloth& released : m_cloths)
             released.Release();
         m_cloths.clear();
         m_count = 0;
         m_simulatedBody.reset();
+        ReleaseTheParts();
         return;
     }
     // 0x50c35c and 0x50c669: the +0x18 with (0, 0).
@@ -242,6 +245,18 @@ void CharacterCloth::DrawTheMonsterCloth(Render::ModelBatch& batch, const Models
 
 void CharacterCloth::ReleaseResources()
 {
+    ReleaseTheObjectCloths();
+    ReleaseTheParts();
+}
+
+void CharacterCloth::ReleaseForThePart(std::size_t part)
+{
+    ReleaseTheObjectCloths();
+    m_parts.at(part).Release();
+}
+
+void CharacterCloth::ReleaseTheObjectCloths()
+{
     for (Cloth& cloth : m_cloths)
     {
         cloth.Release();
@@ -251,6 +266,12 @@ void CharacterCloth::ReleaseResources()
     m_count = 0;
     m_flares.clear();
     m_onTheMesh.Release();
+}
+
+void CharacterCloth::ReleaseTheParts()
+{
+    for (PartCloth& part : m_parts)
+        part.Release();
 }
 
 void CharacterCloth::Build(const ClothWearer& wearer, const Models::ClothBody& body)
@@ -413,13 +434,15 @@ void CharacterCloth::RunTheBlock(Render::ModelBatch* batch, const ClothWearer& w
         Cloth& cloth = m_cloths[index];
         if (!cloth.Simulate(dt, StepsPerFrame, body, world, fallbackWind))
         {
-            // 0x4fb1a0: releases them all; the next frame, with +0x190 at 0, builds them again.
+            // 0x4fb1a0(character, object, 0): releases them all and the parts'; the next frame, with +0x190 at 0,
+            // builds them again.
             for (Cloth& released : m_cloths)
             {
                 released.Release();
             }
             m_cloths.clear();
             m_count = 0;
+            ReleaseTheParts();
             break;
         }
         if (batch != nullptr)

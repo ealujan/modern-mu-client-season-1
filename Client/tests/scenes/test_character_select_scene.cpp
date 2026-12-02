@@ -214,12 +214,15 @@ public:
         }
         return m_withWings && model.Value() == 0x1a12 ? &m_wings : nullptr;
     }
-    // The wings, which hang, go with their texture: 0x60b3d0 (DrawGameHanging) asks for it. The body, without.
+    // The wings, which hang, and the parts go with their texture: 0x60b3d0 (DrawGameHanging and DrawPlayerParts) asks
+    // for it. The body, without.
     [[nodiscard]] std::span<const TextureSlot> MeshTextures(Client::Models::ModelId model) const override
     {
-        if (m_withWings && model.Value() == 0x1a12)
-            return m_wingTextures;
-        return {};
+        if (model.Value() == 0x1a12)
+            return m_withWings ? std::span<const TextureSlot>(m_wingTextures) : std::span<const TextureSlot>{};
+        if (model.Value() == 0x20a)
+            return {};
+        return m_partTextures;
     }
     // GameModels' effect textures: the particles and the sprites of world 54 ask for them.
     [[nodiscard]] std::optional<Client::Models::TextureMetadata>
@@ -253,6 +256,7 @@ private:
     bool m_withRaven = false;
     bool m_withHelpers = false;
     std::array<TextureSlot, 1> m_wingTextures{TextureSlot{0x300}};
+    std::array<TextureSlot, 1> m_partTextures{TextureSlot{0x301}};
     Skeleton m_body;
     Skeleton m_wings;
     Model m_part;

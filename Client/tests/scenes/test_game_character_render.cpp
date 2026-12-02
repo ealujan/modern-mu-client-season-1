@@ -250,10 +250,12 @@ protected:
         actor.word1f2 = 0xffff;
         actor.scale = 1.0f;
         actor.alpha = 1.0f;
-        // 0x511290: no blend or hidden mesh (+0x64 and +0x58 at −1) and the blend light (+0x68) at 1.
+        // 0x511290: no blend or hidden mesh (+0x64 and +0x58 at −1), the blend light (+0x68) at 1 and the outline scale
+        // (+0x94) at 1.2. The light per vertex (+0xe8) stays off, so the colors are the light's.
         actor.dword58 = -1;
         actor.dword64 = -1;
         actor.blendMeshLight = 1.0f;
+        actor.float94 = 1.2f;
         actor.safeZone = 1;
         actor.position = {150.0f, 150.0f, 10.0f};
         actor.light = {0.1f, 0.2f, 0.3f};

@@ -34,6 +34,7 @@
 #include "Actors/Drawing/GameCharacterEffects.h"
 #include "Actors/Drawing/GameHanging.h"
 #include "Actors/Drawing/CharacterDrawHooks.h"
+#include "Actors/Drawing/ItemDrawing.h"
 #include "Kernel/GameTailDrawingPrimitives.h"
 #include "Kernel/IGuildMarks.h"
 #include "Kernel/GuildDirectory.h"
@@ -459,7 +460,7 @@ Core::Expected<glm::vec3, std::string> LightTheBody(Kernel::WorldState& world, K
 }
 
 Core::Expected<void, std::string> DrawTheBody(Render::ModelBatch& batch, const Models::IModelLibrary& models,
-                                              const Kernel::ActorState& actor, const DrawnCharacter& character,
+                                              Kernel::ActorState& actor, const DrawnCharacter& character,
                                               const GameCharacterPass& pass, bool hero,
                                               const Kernel::GuildDirectory& guild)
 {
@@ -485,7 +486,10 @@ Core::Expected<void, std::string> DrawTheBody(Render::ModelBatch& batch, const M
         }
         else
         {
-            DrawCharacter(batch, models, character, pass.frameClock, CharacterDrawPass::Parts);
+            const ItemDrawContext context = pass.itemContext != nullptr ? *pass.itemContext : ItemDrawContext{};
+            if (auto drawn = DrawPlayerParts(batch, models, character, actor, pass.frameClock, context);
+                !drawn.HasValue())
+                return drawn;
         }
         if (auto marked = DrawTheGuildMark(batch, models, actor, character, pass, guild); !marked.HasValue())
             return marked;

@@ -199,7 +199,8 @@ private:
     // 0x50db57..0x510a7a with a list character, after its body; an error stays in m_failure.
     void DrawTheTail(Render::Frame::SceneCanvas& canvas, Kernel::ActorState& actor, std::size_t slot,
                      const Actors::Drawing::DrawnCharacter& drawn, Kernel::PoseBuffer& poseCarry,
-                     const Actors::FullSetScan& scan, bool originalFrame);
+                     const Actors::Drawing::ItemDrawContext& itemContext, const Actors::FullSetScan& scan,
+                     bool originalFrame);
     // The game cursor (0x5ac2d0) at the end of the UI, also with the notice before the list.
     void DrawTheCursor(Render::Frame::SceneCanvas& canvas) const;
     // 0x634949..0x63495f: the notices and the old area, before the UI.

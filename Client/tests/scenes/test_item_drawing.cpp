@@ -1,14 +1,19 @@
 #include "Actors/Drawing/ItemDrawing.h"
 
+#include "Actors/Drawing/CharacterCloth.h"
 #include "Core/Expected.h"
+#include "Crt/CrtRandom.h"
 #include "Data/Models/Model.h"
 #include "Data/Models/ModelTextures.h"
+#include "Kernel/ActorState.h"
 #include "Render/ModelBatch.h"
 #include "Math/HalfLifeMath.h"
+#include "Models/Cloth.h"
 #include "Models/IModelLibrary.h"
 #include "Math/RoundedMath.h"
 #include "Models/Skeleton.h"
 #include "Models/ModelId.h"
+#include "Tables/PlayerModels.h"
 #include "Render/Pass3D.h"
 #include "Render/SpriteVertex.h"
 #include "Render/TextureSlot.h"
@@ -32,11 +37,13 @@
 
 namespace
 {
+using Client::Actors::Drawing::DrawnCharacter;
 using Client::Actors::Drawing::ItemPart;
 using Client::Actors::Drawing::ItemPartOwner;
 using Client::Actors::Drawing::ObjectOutlinePass;
 using Client::Actors::Drawing::SkinIndexOf;
 using Client::Actors::Drawing::WornParts;
+using Client::Kernel::ActorState;
 using Client::Math::BoneTransform;
 using Client::Render::Color;
 using Client::Render::TextureSlot;
@@ -52,6 +59,11 @@ constexpr std::uint16_t Boots = 0x1813;
 constexpr std::array<std::uint16_t, 8> Models{Boots, Gloves, Pants, Armor, Helm, Head, MaskedHelm, Mask};
 
 constexpr auto Clock = std::chrono::milliseconds(1571);
+// 0x60d27d: the pants that hang a grid of 5 · 8 from bone 0x11 on their mesh 2.
+constexpr std::uint16_t GridPants = 0x1424;
+constexpr std::size_t PantsSlot = 3;
+// Player.bmd up to bone 0x11, where the grid hangs.
+constexpr std::size_t BodyBones = 0x14;
 
 // The x of the first vertex of `model`'s triangle.
 float X(std::uint16_t model)
@@ -62,22 +74,40 @@ float X(std::uint16_t model)
     return 0.0f;
 }
 
-// One triangle per model of `Models`, at x = X(model), on the texture slot given to it.
+// One triangle per model of `Models`, at x = X(model), on the texture slot given to it, and Player.bmd's skeleton:
+// BodyBones bones at the origin with an action of one key.
 class PartLibrary final : public Client::Models::IModelLibrary
 {
 public:
+    PartLibrary()
+    {
+        Client::Models::SkeletonBone bone;
+        bone.parent = -1;
+        bone.actions = {{Client::Models::BoneKey{}}};
+        bone.actions[0][0].rotation = Client::Math::AngleQuaternion({0.0f, 0.0f, 0.0f});
+        m_body.bones.assign(BodyBones, bone);
+        m_body.actions = {
+            Client::Models::ActionInfo{.repeats = true, .speed = 0.0f, .keyCount = 1, .lockPositions = false}};
+    }
+
     void Add(std::uint16_t id, TextureSlot slot = TextureSlot{0x400})
     {
-        Client::Data::Models::Mesh mesh;
-        const float x = X(id);
-        mesh.vertices = {{0, {x, 0, 0}}, {0, {x + 1, 0, 0}}, {0, {x, 1, 0}}};
-        mesh.normals = {{0, {0.3f, -0.5f, 0.8f}, 0}};
-        mesh.texCoords = {{0, 0}};
-        mesh.triangles = {{3, {0, 1, 2, 0}, {0, 0, 0, 0}, {0, 0, 0, 0}}};
-        mesh.textureName = "part.jpg";
         Entry& entry = m_models[id];
-        entry.model.meshes = {mesh};
+        entry.model.meshes = {Triangle(X(id))};
         entry.slots = {slot};
+    }
+
+    // The pants of a grid: two meshes of one triangle and mesh 2, the grid's, of 5 · 8 vertices and 56 triangles.
+    void AddGridPants(std::uint16_t id)
+    {
+        Client::Data::Models::Mesh grid = Triangle(0.0f);
+        grid.vertices.resize(40);
+        grid.texCoords.resize(40);
+        grid.normals.resize(18);
+        grid.triangles.resize(56, grid.triangles.front());
+        Entry& entry = m_models[id];
+        entry.model.meshes = {Triangle(X(id)), Triangle(X(id)), grid};
+        entry.slots = {TextureSlot{0x400}, TextureSlot{0x400}, TextureSlot{0x401}};
     }
 
     [[nodiscard]] const Client::Data::Models::Model* Find(Client::Models::ModelId id) const override
@@ -85,9 +115,9 @@ public:
         const auto found = m_models.find(id.Value());
         return found == m_models.end() ? nullptr : &found->second.model;
     }
-    [[nodiscard]] const Client::Models::Skeleton* SkeletonOf(Client::Models::ModelId) const override
+    [[nodiscard]] const Client::Models::Skeleton* SkeletonOf(Client::Models::ModelId id) const override
     {
-        return nullptr;
+        return id == Client::Tables::PlayerSkeletonModelId ? &m_body : nullptr;
     }
     [[nodiscard]] std::span<const TextureSlot> MeshTextures(Client::Models::ModelId id) const override
     {
@@ -101,10 +131,44 @@ private:
     struct Entry
     {
         Client::Data::Models::Model model;
-        std::array<TextureSlot, 1> slots{};
+        std::vector<TextureSlot> slots;
     };
+
+    static Client::Data::Models::Mesh Triangle(float x)
+    {
+        Client::Data::Models::Mesh mesh;
+        mesh.vertices = {{0, {x, 0, 0}}, {0, {x + 1, 0, 0}}, {0, {x, 1, 0}}};
+        mesh.normals = {{0, {0.3f, -0.5f, 0.8f}, 0}};
+        mesh.texCoords = {{0, 0}};
+        mesh.triangles = {{3, {0, 1, 2, 0}, {0, 0, 0, 0}, {0, 0, 0, 0}}};
+        mesh.textureName = "part.jpg";
+        return mesh;
+    }
+
     std::map<std::uint16_t, Entry> m_models;
+    Client::Models::Skeleton m_body;
 };
+
+// A player as 0x511290 leaves the fields 0x60cf70 reads (0x511be6..0x511d45, 0x512499), wearing `head` and `body` (the
+// helm, the armor, the pants, the gloves and the boots; 0xffff without one).
+ActorState PlayerWearing(std::uint8_t characterClass, std::uint16_t head, const std::array<std::uint16_t, 5>& body)
+{
+    ActorState actor;
+    actor.type = Client::Tables::PlayerSkeletonModel;
+    actor.characterClass = characterClass;
+    actor.byte88 = 1;
+    actor.dword58 = -1;
+    actor.dword64 = -1;
+    actor.float94 = 1.2f;
+    actor.byteE8 = 1;
+    actor.blendMeshLight = 1.0f;
+    actor.head = head;
+    for (std::size_t k = 0; k < body.size(); ++k)
+        actor.body[k].model = body[k];
+    return actor;
+}
+
+constexpr std::uint16_t None = Client::Kernel::NoItemModel;
 
 class ItemDrawingTest : public testing::Test
 {
@@ -134,6 +198,12 @@ protected:
                                                       { m_boxes.push_back(position); });
     }
 
+    Client::Core::Expected<void, std::string> DrawPlayer(ActorState& actor, DrawnCharacter character = {})
+    {
+        character.onPartBox = [this](const glm::vec3& position) { m_boxes.push_back(position); };
+        return Client::Actors::Drawing::DrawPlayerParts(m_batch, m_models, character, actor, Clock, m_context);
+    }
+
     // The x of the first vertex of each triangle drawn, in order.
     [[nodiscard]] std::vector<float> DrawnX() const
     {
@@ -154,9 +224,21 @@ protected:
         return drawn;
     }
 
+    // The owner of the pants of a grid: the character's cloths, the world they read and the body up to bone 0x11.
+    void WearTheCloths()
+    {
+        m_models.AddGridPants(GridPants);
+        m_owner.bones = m_body;
+        m_owner.cloths = &m_cloths;
+        m_owner.clothWorld = &m_world;
+    }
+
     PartLibrary m_models;
     Client::Render::ModelBatch m_batch;
     std::array<BoneTransform, 1> m_bones{BoneTransform(1.0f)};
+    std::vector<BoneTransform> m_body = std::vector<BoneTransform>(BodyBones, BoneTransform(1.0f));
+    Client::Actors::Drawing::CharacterCloth m_cloths;
+    Client::Models::ClothWorld m_world{.random = Client::Crt::CrtRandom(5)};
     float m_light = 1.0f;
     Client::Actors::Drawing::ItemSpecialDrawContext m_special;
     Client::Actors::Drawing::ItemDrawContext m_context;
@@ -337,18 +419,161 @@ TEST_F(ItemDrawingTest, AModelOutsideTheZeroedRecordsCuts)
     EXPECT_EQ(DrawnX(), std::vector<float>{X(Boots)});
 }
 
-// 0x60d198: the pants that put a cloth on the part (0x455e30) are not ported.
-TEST_F(ItemDrawingTest, ThePantsWithAClothCut)
+// 0x60d18b: a caller without the part's record passes NULL, and the pants go without their cloth.
+TEST_F(ItemDrawingTest, ThePantsWithAClothGoWithoutItWithoutTheirRecord)
 {
-    for (const std::uint16_t model : {std::uint16_t{0x1424}, std::uint16_t{0x1425}, std::uint16_t{0x1428}})
-    {
-        SCOPED_TRACE(model);
-        m_models.Add(model);
+    WearTheCloths();
 
-        const auto drawn = DrawPart({.model = model});
+    ASSERT_TRUE(DrawPart({.model = GridPants}).HasValue());
 
-        ASSERT_FALSE(drawn.HasValue());
-        EXPECT_NE(drawn.Error().find("0x60d198"), std::string::npos) << drawn.Error();
-    }
+    EXPECT_EQ(DrawnX().size(), 58u);
+    EXPECT_FALSE(m_cloths.PartAt(PantsSlot).Cloth().has_value());
+    EXPECT_EQ(m_world.random.State(), Client::Crt::CrtRandom(5).State());
+}
+
+// 0x60d18b..0x60d425: in an original frame the pants' record builds the grid on mesh 2, which takes five steps, and
+// 0x60b3d0 draws the record the grid wrote with the particles in its vertices.
+TEST_F(ItemDrawingTest, ThePantsWearTheirClothInAnOriginalFrame)
+{
+    WearTheCloths();
+    WornParts parts{};
+    parts[PantsSlot] = ItemPart{.model = GridPants};
+
+    ASSERT_TRUE(DrawWorn(parts, 0).HasValue());
+
+    const auto& cloth = m_cloths.PartAt(PantsSlot).Cloth();
+    ASSERT_TRUE(cloth.has_value());
+    EXPECT_EQ(cloth->Columns(), 5);
+    const auto vertices = m_batch.Vertices();
+    ASSERT_EQ(vertices.size(), 58u * 3u);
+    // After the two triangles of meshes 0 and 1, the first two of the grid: particles 0, 1 and 5, then 1, 6 and 5.
+    constexpr std::array<std::size_t, 6> Corners{0, 1, 5, 1, 6, 5};
+    for (std::size_t k = 0; k < Corners.size(); ++k)
+        EXPECT_EQ(vertices[6 + k].position, cloth->Particles()[Corners[k]].position) << k;
+    Client::Crt::CrtRandom expected(5);
+    expected.Discard(20);
+    EXPECT_EQ(m_world.random.State(), expected.State());
+}
+
+// Between original frames the pants draw their cloth as it was left, without a step or a rand().
+TEST_F(ItemDrawingTest, BetweenOriginalFramesThePantsDrawTheirClothAsItWasLeft)
+{
+    WearTheCloths();
+    WornParts parts{};
+    parts[PantsSlot] = ItemPart{.model = GridPants};
+    ASSERT_TRUE(DrawWorn(parts, 0).HasValue());
+    const std::vector<float> first = DrawnX();
+    const std::uint32_t state = m_world.random.State();
+
+    m_batch.Begin(Client::Render::Pass3D{});
+    m_context.originalFrame = false;
+    ASSERT_TRUE(DrawWorn(parts, 0).HasValue());
+
+    EXPECT_EQ(DrawnX(), first);
+    EXPECT_EQ(m_world.random.State(), state);
+}
+
+// 0x60d3c8: the record of pants that no longer put a cloth releases it, and the character's cloths with it
+// (0x4fb1a0(0, object, part)).
+TEST_F(ItemDrawingTest, PantsThatNoLongerPutAClothReleaseTheCharactersCloths)
+{
+    WearTheCloths();
+    WornParts parts{};
+    parts[PantsSlot] = ItemPart{.model = GridPants};
+    ASSERT_TRUE(DrawWorn(parts, 0).HasValue());
+    m_cloths.FrameTheMonsterCloth(m_batch, 0x4a, Client::Models::ClothBody{.bones = m_body}, m_world, 0, 0.0f);
+    ASSERT_EQ(m_cloths.Cloths().size(), 1u);
+
+    parts[PantsSlot] = ItemPart{.model = Pants};
+    ASSERT_TRUE(DrawWorn(parts, 0).HasValue());
+
+    EXPECT_FALSE(m_cloths.PartAt(PantsSlot).Cloth().has_value());
+    EXPECT_TRUE(m_cloths.Cloths().empty());
+}
+
+// 0x50d4e0: a player's parts are its object's (+0x1f8), from the boots to the head, where its character is drawn; each
+// publishes the picking box there.
+TEST_F(ItemDrawingTest, APlayerWearsTheActorsPartsWhereItsCharacterIsDrawn)
+{
+    ActorState actor = PlayerWearing(0, Head, {Helm, Armor, None, Gloves, Boots});
+    DrawnCharacter character;
+    character.object.position = {100.0f, 0.0f, 0.0f};
+
+    ASSERT_TRUE(DrawPlayer(actor, character).HasValue());
+
+    EXPECT_EQ(DrawnX(), (std::vector<float>{X(Boots) + 100.0f, X(Gloves) + 100.0f, X(Armor) + 100.0f, X(Helm) + 100.0f,
+                                            X(Head) + 100.0f}));
+    EXPECT_EQ(m_boxes, std::vector<glm::vec3>(5, character.object.position));
+}
+
+// 0x50d4e0 passes the character's own record: its pants wear the cloth of the character's cloths.
+TEST_F(ItemDrawingTest, APlayerWearsThePantsClothOfItsCharacter)
+{
+    m_models.AddGridPants(GridPants);
+    ActorState actor = PlayerWearing(0, None, {None, None, GridPants, None, None});
+    DrawnCharacter character;
+    character.cloth = &m_cloths;
+    character.clothWorld = &m_world;
+
+    ASSERT_TRUE(DrawPlayer(actor, character).HasValue());
+
+    EXPECT_TRUE(m_cloths.PartAt(PantsSlot).Cloth().has_value());
+}
+
+// 0x60d056..0x60d14c: under the mouse, each part goes with the two passes of a player (+0x88 at 1), at +0x94 and
+// 0.02f less, before it.
+TEST_F(ItemDrawingTest, APlayerUnderTheMouseOutlinesEachPartWithThePlayersColors)
+{
+    ActorState actor = PlayerWearing(0, None, {None, Armor, None, None, None});
+    DrawnCharacter character;
+    character.outlined = true;
+
+    ASSERT_TRUE(DrawPlayer(actor, character).HasValue());
+
+    const std::vector<Color> colors = DrawnColors();
+    ASSERT_EQ(colors.size(), 3u);
+    EXPECT_EQ(colors[0], (Color{0.1f, 0.03f, 0.0f, 1.0f}));
+    EXPECT_EQ(colors[1], (Color{0.7f, 0.2f, 0.0f, 1.0f}));
+}
+
+// 0x50d43d..0x50d46d: the class 4 helm writes +0x68 in an original frame; a draw between two original frames leaves it
+// as the last one did, for the boots of the next one.
+TEST_F(ItemDrawingTest, OnlyAnOriginalFrameKeepsTheLightOfTheClassFourHelm)
+{
+    ActorState actor = PlayerWearing(4, Head, {Helm, None, None, None, Boots});
+    m_special.worldClock = 1571.0f;
+
+    m_context.originalFrame = false;
+    ASSERT_TRUE(DrawPlayer(actor).HasValue());
+    EXPECT_EQ(actor.blendMeshLight, 1.0f);
+
+    m_context.originalFrame = true;
+    ASSERT_TRUE(DrawPlayer(actor).HasValue());
+    EXPECT_NEAR(actor.blendMeshLight, 0.7 + 0.1 * Client::Math::RoundedSin(1.571), 1e-6);
+}
+
+// 0x60cc29: an ancient part at the floor of its pulse draws one rand() into the model's choice (+0xc0) per original
+// frame. A second draw inside the same original frame leaves the CRT and the choices as one draw did.
+TEST_F(ItemDrawingTest, TwoDrawsInOneOriginalFrameDrawTheAncientRandomOnce)
+{
+    ActorState actor = PlayerWearing(0, None, {None, Armor, None, None, None});
+    actor.body[1].flags1c = 1;
+    // The selection trace's clock, where the ancient pulse is at its floor.
+    m_special.worldClock = 26437420.0f;
+    Client::Crt::CrtRandom random(0x60cc29);
+    std::map<std::uint16_t, std::int32_t> selections;
+    m_special.random = &random;
+    m_context.selections = &selections;
+
+    ASSERT_TRUE(DrawPlayer(actor).HasValue());
+    const auto drawnOnce = random.State();
+    const auto chosenOnce = selections;
+    m_context.originalFrame = false;
+    ASSERT_TRUE(DrawPlayer(actor).HasValue());
+
+    EXPECT_NE(drawnOnce, Client::Crt::CrtRandom(0x60cc29).State());
+    ASSERT_EQ(chosenOnce.size(), 1u);
+    EXPECT_EQ(random.State(), drawnOnce);
+    EXPECT_EQ(selections, chosenOnce);
 }
 } // namespace

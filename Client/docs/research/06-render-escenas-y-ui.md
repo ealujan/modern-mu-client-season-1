@@ -14352,6 +14352,44 @@ vecino, el paso y el dibujo) y `MonsterClothTest` (`test_monster_cloth.cpp`: Lor
 la clase de render con las constantes del ASM, 20 `rand()` por frame, la que se rompe, la que no se dibuja y entre
 frames). Lo que queda para la VM: 08 P-C330.
 
+#### La tela de los pantalones
+
+(Tarea 4 del plan del glow, 2026-12-02, *estático*, ASM c32bbd5f.) `0x60cf70` entre `0x4ebc80` y `0x60b3d0`
+(`0x60d18b..0x60d425`), con el registro de la parte (`c + 0x1f8 + k · 0x20`); los que llaman sin él pasan NULL y saltan
+todo esto.
+
+- Ponen tela los pantalones `0x1424`, `0x1425` y `0x1428` (`0x60d198..0x60d1b0`). Con `+0x18` en 0 y uno de ellos,
+  `new(0x6c)` con `0x455e30` (la vtable `0x6b8d04`, [La tela sobre la malla](#la-tela-sobre-la-malla)) y:
+  - `0x1424`: el `+0x20` (`0x4561d0`) con (objeto, malla 2, hueso `0x11`, (0, 9, 7), 5 · 8, 45 · 85, `0x62a`
+    (`Item\t_lower_14m.tga`) delante y atrás, `0x1406`, modelo) y la esfera (0, −15, −20) de radio 30 en el hueso 2.
+  - `0x1428`: lo mismo con 7 · 5 y 50 · 100, y delante y atrás la textura de la malla 2 del registro del modelo.
+  - `0x1425`: el `+0x24` (`0x455ea0`) con (objeto, malla 3, hueso 2, `0x20000400`, modelo) y cinco esferas en el hueso
+    2: (0, 0, −15) de radio 22, (0, 0, −27) de 23, (0, 0, −40) de 24, (0, 0, −54) de 25 y (0, 0, −69) de 26.
+
+  Después `+0x14` en 1, `+0x1c` en 0 y `+0x18` en la tela.
+- **La grilla sobre la malla** (`0x4561d0`): la grilla de la clase 4 (`0x4548b0`) con la bandera `0x10000000`, que
+  además escribe la malla del registro del modelo: el vértice k es la partícula k, en el hueso de la grilla, con
+  (z, −y, x) de su posición local; cada cuadrado, dos triángulos, ((f, c), (f, c + 1), (f + 1, c)) y
+  ((f, c + 1), (f + 1, c + 1), (f + 1, c)), con sus normales y las coordenadas de textura de la grilla (`0x456580`).
+  Con esa bandera el paso es el de la grilla (sus fuerzas, con las 4 `rand()` de la protección, y su anclaje) y el
+  dibujo es el `+0x18` de la malla (`0x4568f0`).
+- Con la tela, si el modelo ya no pone una, `0x4fb1a0(0, objeto, registro)` (`0x60d3c8`) suelta las del objeto
+  (`+0x190`) y la de la parte. Si no, cada una de las `+0x14` da `0x455190(0,005f, 5)`: si un paso la rompe, el mismo
+  `0x4fb1a0`; si no, su `+0x18` con (0, 0) copia las partículas a la malla de `0x5786f9c` que dibuja `0x60b3d0`. Sin
+  la protección abierta, 20 `rand()` por frame.
+
+MuRet: `Models::Cloth::BuildTheGridOnTheMesh` y `Actors::Drawing::PartCloth` (`PartCloth.h`), una por parte en el
+`CharacterCloth` del personaje (`PartAt`, el `+0x18` de cada registro; `ReleaseForThePart` es
+`0x4fb1a0(0, objeto, parte)`). `DrawItemPart` la corre con `ItemPart::record` y `ItemPartOwner::cloths` y
+`clothWorld`, que ponen `DrawWornParts`, `DrawPlayerParts` y, para los monstruos con partes, `PartOwnerOf`. Entre
+frames del original no la arma ni la simula: `PartCloth::DrawCurrent` escribe sus partículas llevadas al cuerpo de
+ahora, como la capa. Lo que difiere (08 P-C22 f1 y f2): el original escribe la grilla en el registro compartido del
+modelo y todo dibujo posterior de ese modelo la lee; MuRet guarda el registro escrito en la `PartCloth` de la parte
+(`ModelOf`), que leen el contorno, el skinning y el dibujo de esa parte. Y con varios frames del original entre dos
+dibujos, MuRet corre uno solo. Tests: `MeshClothTest` (`test_mesh_cloth.cpp`: la grilla sobre la malla y su paso),
+`PartClothTest` (`test_part_cloth.cpp`) e `ItemDrawingTest` (`test_item_drawing.cpp`: los pantalones en un frame del
+original, entre frames, sin el registro y al soltarse).
+
 ### Los helpers de Kalima y del asedio (`0x43c150` y `0x42dfe0`)
 
 (CL9 hito 2, fase 6c, 2026-11-13, *estático*.) Los dos primeros de la cadena de `0x510a1e` (`0x510a27` y `0x510a36`,

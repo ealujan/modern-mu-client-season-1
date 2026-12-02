@@ -7,9 +7,12 @@
 #include "Models/Cloth.h"
 #include "Actors/Drawing/ClothCarry.h"
 #include "Actors/Drawing/MonsterCloth.h"
+#include "Actors/Drawing/PartCloth.h"
 
 #include <glm/ext/vector_float3.hpp>
 
+#include <array>
+#include <cstddef>
 #include <cstdint>
 #include <optional>
 #include <span>
@@ -97,9 +100,19 @@ public:
     // nothing.
     void DrawTheMonsterCloth(Render::ModelBatch& batch, const Models::ClothBody& body, float worldTime);
 
-    // 0x4fb1a0: releases the resources of the character's cloths, without restarting the block's clock or its earlier
-    // blend.
+    // 0x4fb1a0(character, object, 0): releases the resources of the character's cloths and of its parts' cloths,
+    // without restarting the block's clock or its earlier blend.
     void ReleaseResources();
+    // 0x4fb1a0(0, object, part): the object's cloths (+0x190) and part `part`'s, as 0x60cf70 does (0x60d3c8 and
+    // 0x60d3fe).
+    void ReleaseForThePart(std::size_t part);
+
+    // +0x1f8 + k · 0x20 + 0x14..0x1c: the cloth of part k (the head, the helm, the armor, the pants, the gloves and the
+    // boots), which 0x60cf70 builds, simulates and writes into the part's mesh.
+    [[nodiscard]] PartCloth& PartAt(std::size_t part)
+    {
+        return m_parts.at(part);
+    }
 
     // Advance counts from zero again, as in the first frame: the next one runs one frame of the block and does not
     // catch up the time that passed without a draw. The cloths stay as they were. It is for a held frame (Q-C85): the
@@ -141,6 +154,9 @@ private:
     void DrawTheCloths(Render::ModelBatch& batch, const ClothWearer& wearer, const Models::ClothBody& body,
                        float worldTime, bool wears, const glm::vec3& color);
     void Build(const ClothWearer& wearer, const Models::ClothBody& body);
+    // object + 0x190 and +0x18c.
+    void ReleaseTheObjectCloths();
+    void ReleaseTheParts();
     // A cloth and its flares, with its particles carried by `carry` if there is one.
     void Draw(Render::ModelBatch& batch, const Models::Cloth& cloth, const glm::vec3& color, float worldTime,
               const std::optional<ClothCarry>& carry = std::nullopt);
@@ -153,5 +169,6 @@ private:
     Render::ModelBlend m_lastBlend = Render::ModelBlend::Opaque;
     Models::OriginalFrameCarry m_frames;
     Actors::Drawing::MonsterMeshCloth m_onTheMesh;
+    std::array<PartCloth, 6> m_parts;
 };
 } // namespace Client::Actors::Drawing

@@ -339,6 +339,51 @@ void Cloth::BuildOnTheMesh(const Data::Models::Mesh& mesh, std::int32_t meshInde
 
 void Cloth::Build(const ClothShape& shape, const ClothBody& body)
 {
+    BuildTheGrid(shape, body, nullptr);
+}
+
+void Cloth::BuildTheGridOnTheMesh(const ClothShape& shape, std::int32_t meshIndex, const ClothBody& body,
+                                  Data::Models::Mesh& mesh)
+{
+    // 0x4561e2..0x45620c: the mesh (+0x60) and 0x10000000, then 0x454a50.
+    m_mesh = meshIndex;
+    m_flags |= GridOnTheMesh;
+    BuildTheGrid(shape, body, &mesh);
+    // 0x456213..0x4563b4: triangle t, half t % 2 of square t / 2, with the corners of the table at [ebp−0x30].
+    constexpr std::array<std::array<std::int32_t, 3>, 2> CornerRows{{{0, 0, 1}, {0, 1, 1}}};
+    constexpr std::array<std::array<std::int32_t, 3>, 2> CornerColumns{{{0, 1, 0}, {1, 1, 0}}};
+    const std::int32_t squaresPerRow = m_columns - 1;
+    if (squaresPerRow <= 0 || m_rows <= 1)
+    {
+        return;
+    }
+    const auto normals = static_cast<std::int32_t>(static_cast<std::int16_t>(mesh.normals.size()));
+    for (std::size_t t = 0; t < mesh.triangles.size(); ++t)
+    {
+        Data::Models::Triangle& triangle = mesh.triangles[t];
+        const std::size_t half = t % 2;
+        const auto square = static_cast<std::int32_t>(t / 2);
+        for (std::size_t corner = 0; corner < 3; ++corner)
+        {
+            const std::int32_t column = CornerColumns.at(half).at(corner) + square % squaresPerRow;
+            const std::int32_t row = CornerRows.at(half).at(corner) + square / squaresPerRow;
+            const auto vertex = static_cast<std::int16_t>(row * m_columns + column);
+            triangle.vertices.at(corner) = vertex;
+            triangle.normals.at(corner) =
+                static_cast<std::int16_t>((normals * column / m_columns + normals * row / m_rows) / 3);
+            triangle.texCoords.at(corner) = vertex;
+            if (vertex >= 0 && static_cast<std::size_t>(vertex) < mesh.texCoords.size())
+            {
+                mesh.texCoords[static_cast<std::size_t>(vertex)] = {
+                    .u = F(static_cast<double>(column) / static_cast<double>(m_columns - 1)),
+                    .v = F(static_cast<double>(row) / static_cast<double>(m_rows - 1))};
+            }
+        }
+    }
+}
+
+void Cloth::BuildTheGrid(const ClothShape& shape, const ClothBody& body, Data::Models::Mesh* mesh)
+{
     m_bone = shape.bone;
     m_front = shape.front;
     m_back = shape.back;
@@ -388,7 +433,13 @@ void Cloth::Build(const ClothShape& shape, const ClothBody& body)
             {
                 y = 0.0f;
             }
-            ClothParticle& particle = m_particles[static_cast<std::size_t>(j * m_columns + i)];
+            const auto index = static_cast<std::size_t>(j * m_columns + i);
+            // The +0x10 (0x456580 on the mesh, with 0x10000000): the vertex at (z, −y, x) on the cloth's bone.
+            if (mesh != nullptr && index < mesh->vertices.size())
+            {
+                mesh->vertices[index] = {.bone = static_cast<std::int16_t>(m_bone), .position = {z, -y, x}};
+            }
+            ClothParticle& particle = m_particles[index];
             particle.position = hasTheBone ? TransformPosition(m, {x, y, z}, body) : glm::vec3{x, y, z};
         }
     }
@@ -478,7 +529,8 @@ bool Cloth::Simulate(float dt, int steps, const ClothBody& body, ClothWorld& wor
 
 bool Cloth::Step(float dt, const ClothBody& body, ClothWorld& world, ClothWindSource fallbackWind)
 {
-    const bool onTheMesh = m_mesh >= 0;
+    // 0x4564c0 and 0x4565f0 go to the grid's (0x455020 and 0x4552a0) with 0x10000000.
+    const bool onTheMesh = m_mesh >= 0 && (m_flags & GridOnTheMesh) == 0;
     if (!onTheMesh && static_cast<std::size_t>(m_bone) >= body.bones.size())
     {
         return true;

@@ -14,14 +14,27 @@
 #include <glm/ext/vector_float3.hpp>
 
 #include <array>
+#include <cstddef>
 #include <cstdint>
 #include <functional>
 #include <optional>
 #include <span>
 #include <string>
 
+namespace Client::Kernel
+{
+struct ActorState;
+} // namespace Client::Kernel
+
+namespace Client::Models
+{
+struct ClothWorld;
+} // namespace Client::Models
+
 namespace Client::Actors::Drawing
 {
+class CharacterCloth;
+
 // What 0x60cf70 reads from the object that owns the part, and the two fields it writes.
 struct ItemPartOwner
 {
@@ -39,6 +52,10 @@ struct ItemPartOwner
     bool vertexLight = false;                       // +0xe8
     std::span<const ObjectOutlinePass> outline;     // empty when the mode is not 1
     float boneScale = 1.0f;                         // 0x6c881c by the mode
+    // The object's cloths (+0x190) and its parts' (+0x18 of each record), with the wind, the counter and the rand()
+    // they read. Without both, the parts go without their cloth.
+    CharacterCloth* cloths = nullptr;
+    Models::ClothWorld* clothWorld = nullptr;
 };
 
 struct ItemPart
@@ -48,9 +65,13 @@ struct ItemPart
     std::uint8_t excellent = 0;
     std::uint8_t ancient = 0;
     std::uint8_t skin = 0; // model + 0x98
+    // k of the record +0x1f8 + k * 0x20 the part comes from: its cloth (0x60d18b). None for a part without a record.
+    std::optional<std::size_t> record{};
 };
 
-// 0x60cf70
+// 0x60cf70. With the part's record and the owner's cloths, its cloth (0x60d18b..0x60d425, PartCloth): in an original
+// frame (`context.originalFrame`) one frame of it, which releases the object's cloths with it when it is released;
+// between frames, as it was left. The outline, the skin and the draw read the record the grid wrote.
 [[nodiscard]] GAME_API Core::Expected<void, std::string>
 DrawItemPart(Render::ModelBatch& batch, const Models::IModelLibrary& models, const ItemPartOwner& owner,
              const ItemPart& part, Core::Duration frameClock, const ItemDrawContext& context,
@@ -59,9 +80,28 @@ DrawItemPart(Render::ModelBatch& batch, const Models::IModelLibrary& models, con
 // +0x1f8 + k * 0x20: the head, the helm, the armor, the pants, the gloves and the boots. Without a model, no part.
 using WornParts = std::array<std::optional<ItemPart>, 6>;
 
-// 0x50d3dc..0x50d4f5: from the boots to the head, the class skin in each model and the class 4 helm.
+// 0x50d3dc..0x50d4f5: from the boots to the head, the class skin in each model, the class 4 helm and each record's
+// cloth.
 [[nodiscard]] GAME_API Core::Expected<void, std::string>
 DrawWornParts(Render::ModelBatch& batch, const Models::IModelLibrary& models, const ItemPartOwner& owner,
               const WornParts& parts, std::uint8_t characterClass, Core::Duration frameClock,
               const ItemDrawContext& context, const std::function<void(const glm::vec3&)>& onPartBox);
+
+// +0x1f8 + k * 0x20 of the object: the parts with a model. The head keeps no level or options (+0x1fa..+0x1fc):
+// 0x511290 zeroes them and only a name over 24 letters overwrites them (P-C352).
+GAME_API WornParts WornPartsOf(const Kernel::ActorState& actor);
+
+// 0x60cf70 in its mode 1: the two 0x60cd60 passes of each part (0x60d056..0x60d14c), with the scale of +0x94 and the
+// colors by +0x88 (with 4, the NPC's: 0x60d069 and 0x60d0dd) and the second 0.02f (0x6b8b90) smaller; in maps 18 to 23,
+// other colors and the scales by the object's (+0xc). They are not the body's (0x5ffdf0).
+GAME_API std::array<ObjectOutlinePass, 2> PartOutlinePassesOf(const Kernel::ActorState& actor, std::int32_t map);
+
+// 0x50d3dc..0x50d4f5 on a player (0x50d4e0): its parts with 0x60cf70(c, model, part, &c+0x3b4, c+0x174, level · 8, +3,
+// +4, 0, 0, 1, mode, 2), the character itself as their owner, on the body posed as DrawCharacter poses it. The place,
+// the light, the alpha and the outline are `character`'s; the parts and the fields 0x60cf70 reads are `actor`'s, which
+// keeps the +0x68 and the light the parts write only in an original frame (`context.originalFrame`).
+GAME_API Core::Expected<void, std::string> DrawPlayerParts(Render::ModelBatch& batch,
+                                                           const Models::IModelLibrary& models,
+                                                           const DrawnCharacter& character, Kernel::ActorState& actor,
+                                                           Core::Duration frameClock, const ItemDrawContext& context);
 } // namespace Client::Actors::Drawing

@@ -430,6 +430,13 @@ passes untouched, and every row of Task 1 that names a difference is `Same`. Its
 one original frame leave the CRT state and the `+0xc0` selections as one draw does. The behavior goldens that change
 are rewritten and listed with the reason for each.
 
+Status (2026-12-02): done on `claude/glow-player-worn-parts`, stacked on #647. Emanuel chose to port the pants cloth
+(`0x60d18b..0x60d425`, P-C22 f) in the same PR, because the parts of a player reach `DrawItemPart` here:
+`Models::Cloth::BuildTheGridOnTheMesh` and `Actors::Drawing::PartCloth`, one per part in the character's
+`CharacterCloth` (06, "La tela de los pantalones"). `test_golden_character_drawing` draws the character as the
+selection does now (`DrawCharacter` without the parts, then `DrawPlayerParts`), and needs a local run with
+`MU_CLIENT_GL_TRACE_DIR`.
+
 ### Task 5: delete the first port
 
 Refactor, golden identical. Goes: `DrawModel`, `DrawPasses`, `PartsInOrder`, `LightOf`, `DrawParts`,

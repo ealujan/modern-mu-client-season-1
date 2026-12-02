@@ -7,6 +7,7 @@
 #include "Data/Models/ModelFiles.h"
 #include "Data/Models/ModelTextures.h"
 #include "Tables/PlayerModels.h"
+#include "Kernel/ActorState.h"
 #include "Kernel/CharacterAppearance.h"
 #include "Render/ModelBatch.h"
 #include "Render/ModelVertex.h"
@@ -45,9 +46,10 @@
 #include <utility>
 #include <vector>
 
-// Task 1 of docs/superpowers/plans/2026-11-23-item-glow-unification.md: one worn part drawn by the first port
-// (DrawCharacter, CharacterDrawPass::Parts) and by the full port (DrawWornParts) over the same pose, and the first
-// thing that differs. Each row names the difference of the plan that explains it.
+// Tasks 1 and 4 of docs/superpowers/plans/2026-11-23-item-glow-unification.md: one worn part drawn as a player draws it
+// (DrawPlayerParts) and by the full port (DrawWornParts) over the same pose, and the first thing that differs. Task 1
+// found five differences while players went on the first port; since Task 4 no row differs. The traced character's
+// parts keep the first port's triangles, which GoldenCharacterDrawing checks against the selection's trace.
 namespace
 {
 using Client::Actors::Drawing::DrawnCharacter;
@@ -190,22 +192,9 @@ enum class Aspect : std::uint8_t
     Random,
 };
 
-struct Expectation
+void PrintTo(const ItemDrawCase& drawn, std::ostream* out)
 {
-    Aspect aspect = Aspect::Same;
-    // The row of "Where the two ports differ" in the plan; 0 when nothing differs.
-    int difference = 0;
-};
-
-struct Row
-{
-    ItemDrawCase drawn;
-    Expectation expected;
-};
-
-void PrintTo(const Row& row, std::ostream* out)
-{
-    *out << row.drawn.name;
+    *out << drawn.name;
 }
 
 std::ostream& operator<<(std::ostream& out, Aspect aspect)
@@ -246,7 +235,8 @@ bool Near(float a, float b, float error)
     return std::fabs(a - b) <= error;
 }
 
-Found FirstDifference(const Drawn& first, const Drawn& full)
+// With `colors` false, only the triangles and their UVs, as the GL trace golden compares them.
+Found FirstDifference(const Drawn& first, const Drawn& full, bool colors = true)
 {
     const auto a = first.batch.Vertices();
     const auto b = full.batch.Vertices();
@@ -265,8 +255,9 @@ Found FirstDifference(const Drawn& first, const Drawn& full)
         }
         if (!Near(x.uv.x, y.uv.x, UvError) || !Near(x.uv.y, y.uv.y, UvError))
             return {Aspect::Uv, k};
-        if (!Near(x.color.red, y.color.red, ColorError) || !Near(x.color.green, y.color.green, ColorError) ||
-            !Near(x.color.blue, y.color.blue, ColorError) || !Near(x.color.alpha, y.color.alpha, ColorError))
+        if (colors &&
+            (!Near(x.color.red, y.color.red, ColorError) || !Near(x.color.green, y.color.green, ColorError) ||
+             !Near(x.color.blue, y.color.blue, ColorError) || !Near(x.color.alpha, y.color.alpha, ColorError)))
             return {Aspect::Color, k};
     }
     if (a.size() != b.size())
@@ -296,19 +287,74 @@ Client::Render::Pass3D TestPass()
                                       Client::Camera::SelectionCamera());
 }
 
-Drawn DrawFirst(const PartModels& models, const ItemDrawCase& drawn)
+// The item globals of one draw at `drawn`'s clock: the CRT, the pulses (0x7d36ba8 and 0x6c9de4), the ancient choices
+// and the options' detail.
+struct ItemFrame
+{
+    explicit ItemFrame(const ItemDrawCase& drawn)
+    {
+        const auto worldClock = static_cast<float>(drawn.clock);
+        Client::Actors::Drawing::UpdateGameItemGlowPulse(render, worldClock);
+        special.flags = 2;
+        special.worldClock = worldClock;
+        special.random = &random;
+        special.pulse = &render.specialPulse;
+        context.special = &special;
+        context.glowPulse = render.glowPulse;
+        context.selections = &render.selections;
+        context.glowDetail = drawn.detail;
+    }
+    ItemFrame(const ItemFrame&) = delete;
+    ItemFrame& operator=(const ItemFrame&) = delete;
+    ItemFrame(ItemFrame&&) = delete;
+    ItemFrame& operator=(ItemFrame&&) = delete;
+    ~ItemFrame() = default;
+
+    CrtRandom random;
+    Client::Actors::Drawing::GameItemRenderState render;
+    ItemSpecialDrawContext special;
+    ItemDrawContext context;
+};
+
+// A player as 0x511290 leaves the fields 0x60cf70 reads, wearing only `appearance`'s parts.
+Client::Kernel::ActorState PlayerWearing(const CharacterAppearance& appearance)
+{
+    Client::Kernel::ActorState actor;
+    actor.type = Client::Tables::PlayerSkeletonModel;
+    actor.characterClass = appearance.characterClass;
+    actor.byte88 = 1;
+    actor.dword58 = -1;
+    actor.dword64 = -1;
+    actor.float94 = 1.2f;
+    actor.byteE8 = 1;
+    actor.blendMeshLight = 1.0f;
+    actor.head = Client::Kernel::NoItemModel;
+    for (std::size_t k = 0; k < appearance.bodyParts.size(); ++k)
+    {
+        const WornItem& worn = appearance.bodyParts[k];
+        actor.body[k] = {.model = worn.model == 0 ? Client::Kernel::NoItemModel : worn.model,
+                         .level = worn.level,
+                         .flags1b = worn.excellent ? std::uint8_t{1} : std::uint8_t{0},
+                         .flags1c = worn.ancient ? std::uint8_t{1} : std::uint8_t{0}};
+    }
+    return actor;
+}
+
+// What a player draws for `character`'s parts at `clock`: DrawPlayerParts with the CRT and the item globals of `frame`.
+Drawn DrawPlayer(const PartModels& models, const DrawnCharacter& character, std::int64_t clock, ItemFrame& frame)
 {
     Drawn result;
     result.batch.Begin(TestPass());
-    Client::Actors::Drawing::DrawCharacter(result.batch, models, CharacterOf(drawn),
-                                           std::chrono::milliseconds{drawn.clock},
-                                           Client::Actors::Drawing::CharacterDrawPass::Parts);
-    result.random = CrtRandom{}.State();
+    Client::Kernel::ActorState actor = PlayerWearing(character.appearance);
+    const auto done = Client::Actors::Drawing::DrawPlayerParts(result.batch, models, character, actor,
+                                                               std::chrono::milliseconds{clock}, frame.context);
+    EXPECT_TRUE(done.HasValue()) << (done.HasValue() ? std::string{} : done.Error());
+    result.random = frame.random.State();
     return result;
 }
 
 // What the worn parts draw (DrawWornParts) does for one armor, with the outline of a player (+0x88 in 1, +0x94 in
-// 1.2).
+// 1.2) and its per-vertex light (+0xe8 in 1).
 Drawn DrawFull(const PartModels& models, const ItemDrawCase& drawn)
 {
     Drawn result;
@@ -331,6 +377,7 @@ Drawn DrawFull(const PartModels& models, const ItemDrawCase& drawn)
     owner.light = character.light;
     owner.alpha = character.alpha;
     owner.blendMeshLight = &blendMeshLight;
+    owner.vertexLight = true;
     if (drawn.outlined)
         owner.outline = passes;
     WornParts parts{};
@@ -338,71 +385,100 @@ Drawn DrawFull(const PartModels& models, const ItemDrawCase& drawn)
                                 .level = drawn.level,
                                 .excellent = drawn.excellent ? std::uint8_t{1} : std::uint8_t{0},
                                 .ancient = drawn.ancient ? std::uint8_t{1} : std::uint8_t{0}};
-    const auto worldClock = static_cast<float>(drawn.clock);
-    CrtRandom random;
-    Client::Actors::Drawing::GameItemRenderState render;
-    Client::Actors::Drawing::UpdateGameItemGlowPulse(render, worldClock);
-    ItemSpecialDrawContext special;
-    special.flags = 2;
-    special.worldClock = worldClock;
-    special.random = &random;
-    special.pulse = &render.specialPulse;
-    ItemDrawContext context;
-    context.special = &special;
-    context.glowPulse = render.glowPulse;
-    context.selections = &render.selections;
-    context.glowDetail = drawn.detail;
+    ItemFrame frame(drawn);
     const auto done = Client::Actors::Drawing::DrawWornParts(result.batch, models, owner, parts, drawn.characterClass,
-                                                             clock, context, {});
+                                                             clock, frame.context, {});
     EXPECT_TRUE(done.HasValue()) << (done.HasValue() ? std::string{} : done.Error());
-    result.random = random.State();
+    result.random = frame.random.State();
     return result;
 }
 
-class ItemDrawEquivalence : public Client::Tests::GoldenDataTest, public ::testing::WithParamInterface<Row>
+class ItemDrawEquivalence : public Client::Tests::GoldenDataTest, public ::testing::WithParamInterface<ItemDrawCase>
 {
 };
 
-TEST_P(ItemDrawEquivalence, DiffersOnlyWhereThePlanSays)
+TEST_P(ItemDrawEquivalence, APlayerDrawsItsPartAsTheFullPort)
 {
-    const Row& row = GetParam();
+    const ItemDrawCase& drawn = GetParam();
     PartModels models;
-    ASSERT_TRUE(models.Load(m_dataRoot, row.drawn.model));
-    const Drawn first = DrawFirst(models, row.drawn);
-    const Drawn full = DrawFull(models, row.drawn);
-    const Found found = FirstDifference(first, full);
-    EXPECT_EQ(found.aspect, row.expected.aspect)
-        << "first difference at vertex " << found.vertex << " of " << first.batch.Vertices().size() << " and "
-        << full.batch.Vertices().size() << " (plan difference " << row.expected.difference << ")";
+    ASSERT_TRUE(models.Load(m_dataRoot, drawn.model));
+    ItemFrame frame(drawn);
+    const Drawn player = DrawPlayer(models, CharacterOf(drawn), drawn.clock, frame);
+    const Drawn full = DrawFull(models, drawn);
+    const Found found = FirstDifference(player, full);
+    EXPECT_EQ(found.aspect, Aspect::Same) << "first difference at vertex " << found.vertex << " of "
+                                          << player.batch.Vertices().size() << " and " << full.batch.Vertices().size();
 }
 
-constexpr Expectation Same{};
+class TracedCharacterParts : public Client::Tests::GoldenDataTest
+{
+};
+
+// The selection trace's character (GoldenCharacterDrawing): the Male17 parts at level 13 and the pants 02, at the five
+// swaps' clocks and body frames. A player draws the triangles and the UVs the first port drew there, which the trace
+// golden checks against the original's GL; only the colors move (the per-vertex light of +0xe8).
+TEST_F(TracedCharacterParts, KeepTheTrianglesAndTheUVsOfTheFirstPort)
+{
+    constexpr std::array<std::uint16_t, 5> Parts{0x1012 + 16, 0x1212 + 16, 0x1412 + 1, 0x1612 + 16, 0x1812 + 16};
+    constexpr std::array<float, 5> BodyFrames{1.740f, 3.320f, 4.900f, 6.740f, 1.580f};
+    constexpr std::array<std::int64_t, 5> Clocks{26437420, 26438716, 26440046, 26441452, 26442812};
+    constexpr std::uint8_t TracedLevel = 13;
+    constexpr std::uint8_t TracedAction = 3;
+    PartModels models;
+    for (const std::uint16_t model : Parts)
+        ASSERT_TRUE(models.Load(m_dataRoot, model));
+    const int keys = models.SkeletonOf(Client::Tables::PlayerSkeletonModelId)->actions[TracedAction].keyCount;
+    for (std::size_t f = 0; f < Clocks.size(); ++f)
+    {
+        SCOPED_TRACE(f);
+        DrawnCharacter character;
+        character.appearance.bodyParts = {WornItem{Parts[0], TracedLevel}, WornItem{Parts[1], TracedLevel},
+                                          WornItem{Parts[2], 0}, WornItem{Parts[3], TracedLevel},
+                                          WornItem{Parts[4], TracedLevel}};
+        character.body = {TracedAction, std::fmod(BodyFrames[f] + 1.0f, static_cast<float>(keys)), TracedAction,
+                          static_cast<std::int16_t>(std::floor(BodyFrames[f]))};
+        character.object =
+            Client::Models::ObjectTransform{{12880.0f, 15046.0f, 163.0f}, {0.0f, 0.0f, 100.0f}, 0.9f, 0.0f};
+        Drawn first;
+        first.batch.Begin(TestPass());
+        Client::Actors::Drawing::DrawCharacter(first.batch, models, character, std::chrono::milliseconds{Clocks[f]},
+                                               Client::Actors::Drawing::CharacterDrawPass::Parts);
+        first.random = CrtRandom{}.State();
+        ItemFrame frame(ItemDrawCase{.clock = Clocks[f]});
+        const Drawn player = DrawPlayer(models, character, Clocks[f], frame);
+
+        const Found found = FirstDifference(first, player, false);
+
+        ASSERT_FALSE(player.batch.Vertices().empty());
+        EXPECT_EQ(found.aspect, Aspect::Same) << "first difference at vertex " << found.vertex;
+    }
+}
 
 INSTANTIATE_TEST_SUITE_P(
     WornArmor, ItemDrawEquivalence,
-    ::testing::Values(
-        Row{{.name = "Level0"}, Same}, Row{{.name = "Level1", .level = 1}, Same},
-        Row{{.name = "Level2", .level = 2}, Same}, Row{{.name = "Level3", .level = 3}, {Aspect::Color, 2}},
-        Row{{.name = "Level4", .level = 4}, {Aspect::Color, 2}},
-        Row{{.name = "Level5", .level = 5}, {Aspect::Color, 2}},
-        Row{{.name = "Level6", .level = 6}, {Aspect::Color, 2}}, Row{{.name = "Level7", .level = 7}, Same},
-        Row{{.name = "Level8", .level = 8}, Same}, Row{{.name = "Level9", .level = 9}, Same},
-        Row{{.name = "Level10", .level = 10}, Same}, Row{{.name = "Level11", .level = 11}, Same},
-        Row{{.name = "Level12", .level = 12}, Same}, Row{{.name = "Level13", .level = 13}, Same},
-        Row{{.name = "Level14", .level = 14}, Same}, Row{{.name = "Level15", .level = 15}, Same},
-        Row{{.name = "Level13OddClock", .level = 13, .clock = TraceClock + 1}, {Aspect::Uv, 5}},
-        Row{{.name = "Level13ExcellentDetail0", .level = 13, .excellent = true, .detail = 0}, {Aspect::Color, 1}},
-        Row{{.name = "Level9Detail1", .level = 9, .detail = 1}, {Aspect::Color, 1}},
-        Row{{.name = "Level0ExcellentDetail0", .excellent = true, .detail = 0}, {Aspect::Count, 1}},
-        Row{{.name = "Level0Excellent", .excellent = true}, Same},
-        Row{{.name = "AncientPulseAtTheFloor", .ancient = true}, {Aspect::Random, 4}},
-        Row{{.name = "AncientPulseOn", .ancient = true, .clock = PulseOnClock}, Same},
-        Row{{.name = "Level13Outlined", .level = 13, .outlined = true}, Same},
-        Row{{.name = "Level0HalfAlpha", .alpha = 0.5f}, Same}, Row{{.name = "Level0Alpha001", .alpha = 0.01f}, Same},
-        Row{{.name = "Male10Level0", .model = ArmorMale10}, Same},
-        Row{{.name = "ArmorChromeLevel0", .model = ArmorChrome}, {Aspect::State, 3}},
-        Row{{.name = "ClassArmorClass0", .model = ArmorClass}, Same},
-        Row{{.name = "ClassArmorClass1", .model = ArmorClass + 1, .characterClass = 1}, Same},
-        Row{{.name = "ClassArmorSecondClass", .model = ArmorClass + 5, .characterClass = SecondClassBit}, Same}),
-    [](const ::testing::TestParamInfo<Row>& param) { return std::string(param.param.drawn.name); });
+    ::testing::Values(ItemDrawCase{.name = "Level0"}, ItemDrawCase{.name = "Level1", .level = 1},
+                      ItemDrawCase{.name = "Level2", .level = 2}, ItemDrawCase{.name = "Level3", .level = 3},
+                      ItemDrawCase{.name = "Level4", .level = 4}, ItemDrawCase{.name = "Level5", .level = 5},
+                      ItemDrawCase{.name = "Level6", .level = 6}, ItemDrawCase{.name = "Level7", .level = 7},
+                      ItemDrawCase{.name = "Level8", .level = 8}, ItemDrawCase{.name = "Level9", .level = 9},
+                      ItemDrawCase{.name = "Level10", .level = 10}, ItemDrawCase{.name = "Level11", .level = 11},
+                      ItemDrawCase{.name = "Level12", .level = 12}, ItemDrawCase{.name = "Level13", .level = 13},
+                      ItemDrawCase{.name = "Level14", .level = 14}, ItemDrawCase{.name = "Level15", .level = 15},
+                      ItemDrawCase{.name = "Level13OddClock", .level = 13, .clock = TraceClock + 1},
+                      ItemDrawCase{.name = "Level13ExcellentDetail0", .level = 13, .excellent = true, .detail = 0},
+                      ItemDrawCase{.name = "Level9Detail1", .level = 9, .detail = 1},
+                      ItemDrawCase{.name = "Level0ExcellentDetail0", .excellent = true, .detail = 0},
+                      ItemDrawCase{.name = "Level0Excellent", .excellent = true},
+                      ItemDrawCase{.name = "AncientPulseAtTheFloor", .ancient = true},
+                      ItemDrawCase{.name = "AncientPulseOn", .ancient = true, .clock = PulseOnClock},
+                      ItemDrawCase{.name = "Level13Outlined", .level = 13, .outlined = true},
+                      ItemDrawCase{.name = "Level0HalfAlpha", .alpha = 0.5f},
+                      ItemDrawCase{.name = "Level0Alpha001", .alpha = 0.01f},
+                      ItemDrawCase{.name = "Male10Level0", .model = ArmorMale10},
+                      ItemDrawCase{.name = "ArmorChromeLevel0", .model = ArmorChrome},
+                      ItemDrawCase{.name = "ClassArmorClass0", .model = ArmorClass},
+                      ItemDrawCase{.name = "ClassArmorClass1", .model = ArmorClass + 1, .characterClass = 1},
+                      ItemDrawCase{
+                          .name = "ClassArmorSecondClass", .model = ArmorClass + 5, .characterClass = SecondClassBit}),
+    [](const ::testing::TestParamInfo<ItemDrawCase>& param) { return std::string(param.param.name); });
 } // namespace

@@ -1,12 +1,17 @@
 #include "Models/IModelLibrary.h"
 #include "Actors/Drawing/CharacterDrawing.h"
+#include "Actors/Drawing/ItemDrawing.h"
 
+#include "Actors/Drawing/GameItemRenderState.h"
+#include "Actors/Drawing/GameItemSpecialDrawing.h"
 #include "Assets/PlayerSkeleton.h"
 #include "Core/PixelSize.h"
+#include "Crt/CrtRandom.h"
 #include "Data/Models/Model.h"
 #include "Data/Models/ModelFiles.h"
 #include "Data/Models/ModelTextures.h"
 #include "Tables/PlayerModels.h"
+#include "Kernel/ActorState.h"
 #include "Kernel/CharacterAppearance.h"
 #include "Render/ModelBatch.h"
 #include "Render/ModelVertex.h"
@@ -39,13 +44,15 @@
 #include <utility>
 #include <vector>
 
-// Client::Actors::Drawing::DrawCharacter against the selection's trace (MU_CLIENT_GL_TRACE_DIR and
+// The selection's character as CharacterSelectScene draws it (DrawCharacter's shadow, its parts with
+// Client::Actors::Drawing::DrawPlayerParts and what hangs) against the selection's trace (MU_CLIENT_GL_TRACE_DIR and
 // MU_CLIENT_GOLDEN_DIR): the trace's character (the Male17 parts of level 13, pants 02, Sword17 of level 13 in the
 // right hand and Helper02) in the five swaps, with their frames, their clocks and their place (06). Each block the
 // original sent to GL for that character (each mesh and each glow pass) must be in MuRet's batch as a stretch of
 // consecutive triangles, with the same positions and UVs, and the batch has nothing else: one to one.
 namespace
 {
+using Client::Actors::Drawing::CharacterDrawPass;
 using Client::Actors::Drawing::DrawCharacter;
 using Client::Actors::Drawing::DrawnCharacter;
 using Client::Assets::MakePlayerSkeleton;
@@ -176,6 +183,27 @@ CharacterAppearance TracedAppearance()
     return appearance;
 }
 
+// The trace's character as 0x511290 leaves the fields 0x60cf70 reads, wearing TracedAppearance's parts.
+Client::Kernel::ActorState TracedActor()
+{
+    Client::Kernel::ActorState actor;
+    actor.type = 0x20a;
+    actor.byte88 = 1;
+    actor.dword58 = -1;
+    actor.dword64 = -1;
+    actor.float94 = 1.2f;
+    actor.byteE8 = 1;
+    actor.blendMeshLight = 1.0f;
+    actor.head = Client::Kernel::NoItemModel;
+    const CharacterAppearance appearance = TracedAppearance();
+    for (std::size_t k = 0; k < appearance.bodyParts.size(); ++k)
+    {
+        actor.body[k].model = appearance.bodyParts[k].model;
+        actor.body[k].level = appearance.bodyParts[k].level;
+    }
+    return actor;
+}
+
 // As the original stores it: the table's frame plus 1, modulo the keys, and its integer part as the previous one.
 AnimationState StateAt(std::uint8_t action, float frame, int keyCount)
 {
@@ -262,7 +290,24 @@ TEST_F(GoldenCharacterDrawing, MatchesTheCharacterOfTheSelection)
         ModelBatch batch;
         batch.Begin(MakePass3D(PixelSize{1024, 768}, WorldViewport, SelectionCamera()));
 
-        DrawCharacter(batch, models, character, std::chrono::milliseconds{Clocks[f]});
+        const std::chrono::milliseconds clock{Clocks[f]};
+        Client::Kernel::ActorState actor = TracedActor();
+        Client::Crt::CrtRandom random;
+        Client::Actors::Drawing::GameItemRenderState render;
+        Client::Actors::Drawing::UpdateGameItemGlowPulse(render, static_cast<float>(Clocks[f]));
+        Client::Actors::Drawing::ItemSpecialDrawContext special;
+        special.worldClock = static_cast<float>(Clocks[f]);
+        special.random = &random;
+        special.pulse = &render.specialPulse;
+        Client::Actors::Drawing::ItemDrawContext context;
+        context.special = &special;
+        context.glowPulse = render.glowPulse;
+        context.selections = &render.selections;
+
+        DrawCharacter(batch, models, character, clock, CharacterDrawPass::Shadow);
+        const auto parts = Client::Actors::Drawing::DrawPlayerParts(batch, models, character, actor, clock, context);
+        ASSERT_TRUE(parts.HasValue()) << parts.Error();
+        DrawCharacter(batch, models, character, clock, CharacterDrawPass::Hanging);
 
         const std::span<const ModelVertex> vertices = batch.Vertices();
         ASSERT_FALSE(vertices.empty());

@@ -71,6 +71,11 @@ namespace Client::Kernel
 struct PoseBuffer;
 } // namespace Client::Kernel
 
+namespace Client::Actors::Drawing
+{
+struct ItemDrawResources;
+} // namespace Client::Actors::Drawing
+
 // Scene 2: the login of 0x634c60, entered with 0x6349a0 and drawn with 0x6350b0 (06 § El login, al entrar and § El
 // login, el dibujo), with the logo and the character (FrontEnd/LoginModels.h) and without the music. With the
 // session, its UI: the server list while the session waits for the choice, with the bottom bar, which opens with it
@@ -197,10 +202,10 @@ private:
     void DrawTheModels(Render::Frame::SceneCanvas& canvas, float alpha);
     // 0x4182f0: the raven, if it passes the trapezoid (if not, MissTheView), and its pose for the spark.
     void DrawTheRaven(Render::Frame::SceneCanvas& canvas, float alpha, Kernel::PoseBuffer* carry = nullptr);
-    // 0x50db57..0x510a7a with the character, after its body, `frames` times (with zero, once between frames); an error
-    // stays in m_failure.
+    // 0x50db57..0x510a7a with the character, after its body, `frames` times (with zero, once between frames), with the
+    // item tables of its parts; an error stays in m_failure.
     void DrawTheTail(Render::Frame::SceneCanvas& canvas, Kernel::ActorState& actor,
-                     const Actors::Drawing::DrawnCharacter& character, Kernel::PoseBuffer& carry,
+                     const Actors::Drawing::DrawnCharacter& character, const Actors::Drawing::ItemDrawResources& items,
                      const Actors::FullSetScan& scan, int frames);
     // The particle pass's cut, in the log: once per entry.
     void ReportParticleFailure(const Particles::ParticleDrawingFailure& failure);

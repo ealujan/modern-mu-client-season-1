@@ -8,7 +8,9 @@
 
 #include <gtest/gtest.h>
 
+#include <array>
 #include <cmath>
+#include <cstddef>
 #include <cstdint>
 #include <vector>
 
@@ -167,5 +169,96 @@ TEST(MeshClothTest, TheGridClothIsNotOnAMesh)
 {
     const Cloth cloth;
     EXPECT_EQ(cloth.Mesh(), -1);
+}
+
+// The grid of the pants 0x1424 (0x60d27d): bone 0x11, from (0, 9, 7), 5 · 8, 45 · 85, flags 0x1406 (narrower at the
+// top, flat), on mesh 2 of t_PantMale19.bmd's size: 40 vertices, 18 normals, 40 texture coordinates, 56 triangles.
+constexpr std::int32_t GridBone = 0x11;
+const Client::Models::ClothShape PantsGrid{.bone = GridBone,
+                                           .anchor = {0.0f, 9.0f, 7.0f},
+                                           .columns = 5,
+                                           .rows = 8,
+                                           .width = 45.0f,
+                                           .height = 85.0f,
+                                           .flags = 0x1406};
+
+Client::Data::Models::Mesh PantsMesh()
+{
+    Client::Data::Models::Mesh mesh;
+    mesh.vertices.resize(40);
+    mesh.normals.resize(18);
+    mesh.texCoords.resize(40);
+    mesh.triangles.resize(56);
+    return mesh;
+}
+
+// 0x4561d0: 0x454a50 with 0x10000000, whose +0x10 (0x456580) writes each particle's provisional place as (z, −y, x) on
+// the cloth's bone; then each triangle is half of a square of the grid, with its corners' texture coordinates and the
+// normal (18 · i / 5 + 18 · j / 8) / 3.
+TEST(MeshClothTest, TheGridOnTheMeshWritesItsVerticesTrianglesAndTextureCoordinates)
+{
+    const std::vector<BoneTransform> bones(GridBone + 1, BoneTransform(1.0f));
+    const ClothBody body{.bones = bones};
+    Client::Data::Models::Mesh mesh = PantsMesh();
+    Cloth cloth;
+    cloth.BuildTheGridOnTheMesh(PantsGrid, 2, body, mesh);
+
+    EXPECT_EQ(cloth.Mesh(), 2);
+    EXPECT_EQ(cloth.Flags(), Client::Models::GridOnTheMesh | 0x1406u);
+    EXPECT_EQ(cloth.Columns(), 5);
+    EXPECT_EQ(cloth.Rows(), 8);
+    const auto particles = cloth.Particles();
+    ASSERT_EQ(particles.size(), 40u);
+    for (std::size_t vertex = 0; vertex < mesh.vertices.size(); ++vertex)
+        EXPECT_EQ(mesh.vertices[vertex].bone, GridBone) << vertex;
+    // Row 0 was anchored again after the build; from row 1, the particle is still at its provisional place.
+    for (std::size_t vertex = 5; vertex < mesh.vertices.size(); ++vertex)
+    {
+        const glm::vec3 place = particles[vertex].position;
+        EXPECT_EQ(mesh.vertices[vertex].position, (std::array{place.z, -place.y, place.x})) << vertex;
+    }
+    // Square 0: (0, 1, 5) and (1, 6, 5); the last, square 27 (column 3, row 6): (33, 34, 38) and (34, 39, 38).
+    const auto& first = mesh.triangles[0];
+    EXPECT_EQ(first.vertices, (std::array<std::int16_t, 4>{0, 1, 5, 0}));
+    EXPECT_EQ(first.normals, (std::array<std::int16_t, 4>{0, 1, 0, 0}));
+    EXPECT_EQ(first.texCoords, (std::array<std::int16_t, 4>{0, 1, 5, 0}));
+    EXPECT_EQ(mesh.triangles[1].vertices, (std::array<std::int16_t, 4>{1, 6, 5, 0}));
+    EXPECT_EQ(mesh.triangles[1].normals, (std::array<std::int16_t, 4>{1, 1, 0, 0}));
+    EXPECT_EQ(mesh.triangles[54].vertices, (std::array<std::int16_t, 4>{33, 34, 38, 0}));
+    EXPECT_EQ(mesh.triangles[55].vertices, (std::array<std::int16_t, 4>{34, 39, 38, 0}));
+    EXPECT_EQ(mesh.triangles[55].normals, (std::array<std::int16_t, 4>{9, 9, 8, 0}));
+    EXPECT_EQ(mesh.texCoords[6].u, 0.25f);
+    EXPECT_EQ(mesh.texCoords[6].v, static_cast<float>(1.0 / 7.0));
+    EXPECT_EQ(mesh.texCoords[39].u, 1.0f);
+    EXPECT_EQ(mesh.texCoords[39].v, 1.0f);
+}
+
+// 0x4564c0 and 0x4565f0 with 0x10000000 go to the grid's 0x455020 and 0x4552a0: it steps as the grid of the same
+// shape, with the same rand(), and 0x4568f0 writes its particles over the mesh.
+TEST(MeshClothTest, TheGridOnTheMeshStepsAsTheGrid)
+{
+    const std::vector<BoneTransform> bones(GridBone + 1, BoneTransform(1.0f));
+    const ClothBody body{.bones = bones, .angles = {0.0f, 0.0f, 45.0f}};
+    Client::Data::Models::Mesh mesh = PantsMesh();
+    Cloth onTheMesh;
+    onTheMesh.BuildTheGridOnTheMesh(PantsGrid, 2, body, mesh);
+    Cloth grid;
+    grid.Build(PantsGrid, body);
+    ClothWorld meshWorld{.random = CrtRandom(7)};
+    ClothWorld gridWorld{.random = CrtRandom(7)};
+
+    ASSERT_TRUE(onTheMesh.Simulate(0.005f, 5, body, meshWorld, Client::Models::ClothWindSource::Base));
+    ASSERT_TRUE(grid.Simulate(0.005f, 5, body, gridWorld, Client::Models::ClothWindSource::Base));
+
+    EXPECT_EQ(meshWorld.random.State(), gridWorld.random.State());
+    ASSERT_EQ(onTheMesh.Particles().size(), grid.Particles().size());
+    for (std::size_t k = 0; k < grid.Particles().size(); ++k)
+    {
+        EXPECT_EQ(onTheMesh.Particles()[k].position, grid.Particles()[k].position) << k;
+        EXPECT_EQ(onTheMesh.Particles()[k].anchored, grid.Particles()[k].anchored) << k;
+    }
+    std::vector<glm::vec3> vertices(40);
+    onTheMesh.WriteTheMesh(vertices);
+    EXPECT_EQ(vertices[39], grid.Particles()[39].position);
 }
 } // namespace

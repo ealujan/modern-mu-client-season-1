@@ -114,6 +114,8 @@ inline constexpr std::uint32_t ClothAlphaBlend = 0x1000;
 inline constexpr std::uint32_t ClothAdditiveBlend = 0x2000;
 inline constexpr std::uint32_t ClothKeepsTheBlend = 0x3000;
 inline constexpr std::uint32_t ClothGlows = 0x40000000;
+// The grid on a mesh (0x4561d0): its step is the grid's and its draw the mesh's.
+inline constexpr std::uint32_t GridOnTheMesh = 0x10000000;
 
 // The blend the faces are drawn with (0x455930): by `& 0x3000`, 0x620980 (opaque), 0x620a00(1) (normal, with alpha
 // test) or 0x620a90 (additive), and with 0x3000 the one already set; with the glow, the additive one as well.
@@ -161,6 +163,14 @@ public:
     // Without the model, columns at 0: the constraint looks at every spring.
     void BuildOnTheMesh(const Data::Models::Mesh& mesh, std::int32_t meshIndex, std::int32_t bone, std::uint32_t flags,
                         std::span<const glm::vec3> vertices);
+    // 0x4561d0 (vtable 0x6b8d04 + 0x20), the grid on a mesh (the pants 0x1424 and 0x1428, 08 P-C22 f): with
+    // GridOnTheMesh, Build's grid, whose +0x10 (0x456580) writes each particle's provisional place, (z, −y, x), and the
+    // cloth's bone into vertex j · columns + i of `mesh`; then triangle t of `mesh` is half t % 2 of square t / 2, each
+    // corner's vertex and texture coordinate its particle, with u = f(i / (columns − 1)) and v = f(j / (rows − 1)), and
+    // its normal (normals · i / columns + normals · j / rows) / 3. The original writes the model's record; whoever
+    // calls keeps `mesh`. `meshIndex` is the +0x60 WriteTheMesh's caller writes.
+    void BuildTheGridOnTheMesh(const ClothShape& shape, std::int32_t meshIndex, const ClothBody& body,
+                               Data::Models::Mesh& mesh);
     // 0x455cd0.
     void AddSphere(const glm::vec3& local, float radius, std::int32_t bone);
     // Bytes +0x49 and +0x48: the wind minimum and range of the capes with 0x200.
@@ -178,7 +188,7 @@ public:
     // Draws the mesh cloth (0x4568f0, vtable 0x6b8d04 + 0x18): each particle to its vertex in 0x5786f9c, which the
     // model's RenderBody draws afterwards. Nothing if `vertices` is shorter.
     void WriteTheMesh(std::span<glm::vec3> vertices) const;
-    // The mesh of the mesh cloth (+0x60), or −1 for the grid cloth.
+    // The mesh the cloth writes (+0x60), or −1 for the grid cloth.
     [[nodiscard]] std::int32_t Mesh() const
     {
         return m_mesh;
@@ -239,6 +249,7 @@ public:
 
 private:
     void Reset();
+    void BuildTheGrid(const ClothShape& shape, const ClothBody& body, Data::Models::Mesh* mesh);
     void AnchorTheTopRow(const Math::BoneTransform& matrix, const ClothBody& body);
     void AddForces(ClothWorld& world);
     // 0x454240: a particle's force from its Manhattan distance to the wind center.

@@ -69,6 +69,7 @@
 #include "Effects/HandShine.h"
 #include "Render/Frame/ITextDrawer.h"
 #include "Actors/Drawing/ItemDrawResources.h"
+#include "Actors/Drawing/ItemDrawing.h"
 #include "Session/ItemCreators.h"
 #include "FrontEnd/LoginModels.h"
 #include "FrontEnd/LoginActor.h"
@@ -1827,13 +1828,49 @@ void LoginScene::DrawTheModels(Render::Frame::SceneCanvas& canvas, float alpha)
         const Models::Skeleton* skeleton = m_models.SkeletonOf(Tables::PlayerSkeletonModelId);
         if (m_context.cloth != nullptr && skeleton != nullptr && !skeleton->actions.empty())
         {
+            Kernel::WorldState& world = CharacterWorld();
+            const bool originalFrame = nativeFrames > 0;
+            // Between frames, the item globals on copies, like GameScene and SelectionWorld, for the parts and for
+            // what hangs.
+            std::optional<Actors::Drawing::GameItemRenderState> projectedItems;
+            std::optional<Kernel::ObjectModelStepState> projectedModels;
+            std::optional<Crt::CrtRandom> projectedRandom;
+            const Actors::Drawing::ItemDrawResources itemResources{
+                .frameClock = canvas.frameClock,
+                .random = originalFrame ? m_context.cloth->random : projectedRandom.emplace(m_context.cloth->random),
+                .itemRender =
+                    originalFrame ? world.Runtime().itemRender : projectedItems.emplace(world.Runtime().itemRender),
+                .sprites = m_sprites,
+                .poseCarry = carry,
+                .modelState = originalFrame ? world.Runtime().worldObjects.modelState
+                                            : projectedModels.emplace(world.Runtime().worldObjects.modelState),
+                .joints = world.DrawTail().joints,
+                .effects = world.Map().effects,
+                .map = world.Runtime().map,
+                .originalFrame = originalFrame,
+                .glowDetail = world.Runtime().ui.glowDetail};
             Actors::Drawing::DrawCharacter(canvas.models, m_models, character, canvas.frameClock,
-                                           Actors::Drawing::CharacterDrawPass::Body);
+                                           Actors::Drawing::CharacterDrawPass::Shadow);
+            Actors::Drawing::ItemSpecialDrawContext special;
+            Actors::Drawing::ItemDrawContext itemContext;
+            Actors::Drawing::FillItemDrawContexts(special, itemContext, itemResources);
+            Session::FillItemCreators(itemContext, itemResources);
             // 0x50bcec: the shadow copies the scale and the position to the 0x20b (WorldState::PlaceShadowModel), only
             // in a frame of the original.
-            if (nativeFrames > 0 && Actors::Drawing::DrawsTheShadow(character))
-                CharacterWorld().PlaceShadowModel(actor);
-            DrawTheTail(canvas, actor, character, carry, scan, nativeFrames);
+            if (originalFrame && Actors::Drawing::DrawsTheShadow(character))
+                world.PlaceShadowModel(actor);
+            if (auto parts = Actors::Drawing::DrawPlayerParts(canvas.models, m_models, character, actor,
+                                                              canvas.frameClock, itemContext);
+                !parts.HasValue())
+            {
+                m_failure = parts.Error() + ", en el personaje del login";
+            }
+            else
+            {
+                Actors::Drawing::DrawCharacter(canvas.models, m_models, character, canvas.frameClock,
+                                               Actors::Drawing::CharacterDrawPass::Cloth);
+                DrawTheTail(canvas, actor, character, itemResources, scan, nativeFrames);
+            }
         }
         else
         {
@@ -1947,29 +1984,20 @@ void LoginScene::DrawTheModels(Render::Frame::SceneCanvas& canvas, float alpha)
 }
 
 // 0x50db57..0x510a7a with the login's character, after its body (GameCharacters.h, DrawCharacterTail): once per frame
-// of the original that the clock counts (with several, only the last draws), and with zero once on copies. The light
-// of what hangs (0x50db94) is the terrain's at its place (0x5f99e0, outside scene 4) plus +0xf4, the same as the
-// body's, or the PKs' red. What it rolls (the glow of 0x509340's scepter) changes only in a frame of the original: an
-// intermediate draw repeats the last one's sprites. DrawTheRaven draws the raven.
+// of the original that the clock counts (with several, only the last draws), and with zero once on copies, with the
+// item tables the parts drew with. The light of what hangs (0x50db94) is the terrain's at its place (0x5f99e0, outside
+// scene 4) plus +0xf4, the same as the body's, or the PKs' red. What it rolls (the glow of 0x509340's scepter) changes
+// only in a frame of the original: an intermediate draw repeats the last one's sprites. DrawTheRaven draws the raven.
 void LoginScene::DrawTheTail(Render::Frame::SceneCanvas& canvas, Kernel::ActorState& actor,
-                             const Actors::Drawing::DrawnCharacter& character, Kernel::PoseBuffer& carry,
-                             const Actors::FullSetScan& scan, int frames)
+                             const Actors::Drawing::DrawnCharacter& character,
+                             const Actors::Drawing::ItemDrawResources& items, const Actors::FullSetScan& scan,
+                             int frames)
 {
     Kernel::WorldState& world = CharacterWorld();
     Models::ClothWorld& cloth = *m_context.cloth;
     constexpr std::uint8_t RedPk = 6;
     actor.drawnLight = actor.pk >= RedPk ? glm::vec3{1.0f, 0.1f, 0.1f} : character.light;
     const bool originalFrame = frames > 0;
-    // Between frames, the item globals on copies, like GameScene and SelectionWorld.
-    std::optional<Actors::Drawing::GameItemRenderState> projectedItems;
-    std::optional<Kernel::ObjectModelStepState> projectedModels;
-    std::optional<Crt::CrtRandom> projectedRandom;
-    Actors::Drawing::GameItemRenderState& items =
-        originalFrame ? world.Runtime().itemRender : projectedItems.emplace(world.Runtime().itemRender);
-    Kernel::ObjectModelStepState& modelState = originalFrame
-                                                   ? world.Runtime().worldObjects.modelState
-                                                   : projectedModels.emplace(world.Runtime().worldObjects.modelState);
-    Crt::CrtRandom& itemRandom = originalFrame ? cloth.random : projectedRandom.emplace(cloth.random);
     const int runs = std::max(frames, 1);
     for (int run = 0; run < runs; ++run)
     {
@@ -1981,24 +2009,24 @@ void LoginScene::DrawTheTail(Render::Frame::SceneCanvas& canvas, Kernel::ActorSt
         m_tailSprites.Clear();
         Actors::Drawing::ItemSpecialDrawContext special;
         Actors::Drawing::ItemDrawContext itemContext;
-        const Actors::Drawing::ItemDrawResources itemResources{.frameClock = canvas.frameClock,
-                                                               .random = itemRandom,
-                                                               .itemRender = items,
+        const Actors::Drawing::ItemDrawResources itemResources{.frameClock = items.frameClock,
+                                                               .random = items.random,
+                                                               .itemRender = items.itemRender,
                                                                .sprites = m_tailSprites,
-                                                               .poseCarry = carry,
-                                                               .modelState = modelState,
-                                                               .joints = world.DrawTail().joints,
-                                                               .effects = world.Map().effects,
-                                                               .map = world.Runtime().map,
-                                                               .originalFrame = originalFrame,
-                                                               .glowDetail = world.Runtime().ui.glowDetail};
+                                                               .poseCarry = items.poseCarry,
+                                                               .modelState = items.modelState,
+                                                               .joints = items.joints,
+                                                               .effects = items.effects,
+                                                               .map = items.map,
+                                                               .originalFrame = items.originalFrame,
+                                                               .glowDetail = items.glowDetail};
         Actors::Drawing::FillItemDrawContexts(special, itemContext, itemResources);
         Session::FillItemCreators(itemContext, itemResources);
         const Actors::Drawing::GameCharacterPass pass{.dynamicLighting = &DynamicLight().Lighting(),
                                                       .clothWorld = &cloth,
                                                       .frameClock = canvas.frameClock,
                                                       .sprites = &m_tailSprites,
-                                                      .poseCarry = &carry,
+                                                      .poseCarry = &items.poseCarry,
                                                       .joints = world.DrawTail().joints,
                                                       .particles = &world.Particles(),
                                                       .effects = &world.Map().effects,
