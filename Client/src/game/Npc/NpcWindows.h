@@ -1,10 +1,10 @@
 #pragma once
 
 #include "Core/Expected.h"
+#include "Core/PixelPoint.h"
 #include "GameApi.h"
 #include "Protocol/Outgoing.h"
 #include "Items/InventoryMoves.h"
-#include "Npc/NpcWindowState.h"
 #include "Ui/PanelRegistry.h"
 
 #include <cstddef>
@@ -64,9 +64,9 @@ struct NpcWindowContext
 
 // 0x4d28a9..0x4d28f6: where 0x4d1e00 sends the cursor with SetCursorPos, from the mouse in 640 × 480 (0x7d3682c and
 // 0x7d36828) and the screen size (0x6d5d60 and 0x6d5d64): x = (260 · mx / 640, signed) · width / 640 and
-// y = height · my / 480, unsigned.
-[[nodiscard]] GAME_API CursorWarp NpcTalkCursorWarp(std::int32_t mouseX, std::int32_t mouseY, std::int32_t screenWidth,
-                                                    std::int32_t screenHeight);
+// y = height · my / 480, unsigned. The 37's (0x4d55bd..0x4d562b) is the same.
+[[nodiscard]] GAME_API Core::PixelPoint NpcTalkCursorWarp(std::int32_t mouseX, std::int32_t mouseY,
+                                                          std::int32_t screenWidth, std::int32_t screenHeight);
 
 // 0x5c4472..0x5c4a89, from 0x5c4110 with the repair mode: the click consumed, the C3's two rand() and the C1 05 34
 // with the slot (row · columns + column + 12) and 0x78abb10.

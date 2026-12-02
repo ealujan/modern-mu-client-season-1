@@ -2,6 +2,7 @@
 
 #include "Platform/VSyncMode.h"
 #include "Core/Expected.h"
+#include "Core/PixelPoint.h"
 #include "Core/PixelSize.h"
 #include "Platform/Sdl/GlLoader.h"
 #include "Platform/Sdl/SdlContext.h"
@@ -13,6 +14,7 @@
 #include <SDL3/SDL_messagebox.h>
 #include <SDL3/SDL_video.h>
 
+#include <cmath>
 #include <string>
 #include <utility>
 
@@ -138,6 +140,13 @@ Core::Expected<void, std::string> Window::HideSystemCursor()
         return Core::Unexpected(std::string("no se pudo esconder el cursor del sistema: ") + SDL_GetError());
     }
     return {};
+}
+
+void Window::WarpMouse(Core::PixelPoint place)
+{
+    const float density = PixelDensity();
+    const float scale = density > 0.0f && std::isfinite(density) ? density : 1.0f;
+    SDL_WarpMouseInWindow(m_window.get(), static_cast<float>(place.x) / scale, static_cast<float>(place.y) / scale);
 }
 
 bool Window::TextInputActive() const

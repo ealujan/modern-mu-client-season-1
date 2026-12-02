@@ -2,6 +2,7 @@
 
 #include "Actors/ActorName.h"
 #include "Core/Expected.h"
+#include "Core/PixelPoint.h"
 #include "Crt/CrtRandom.h"
 #include "Items/ItemsState.h"
 #include "Tables/PlayerModels.h"
@@ -233,7 +234,7 @@ Core::Expected<void, std::string> LeaveTheEventWindow(const HeroMovementContext&
     // 0x56b77f: SetCursorPos moves the Windows cursor; it stays requested for the platform.
     const auto [x, y] =
         EventWindowCursor(context.input.mouseX, context.input.mouseY, context.screen.width, context.screen.height);
-    runtime.movement.cursorWarpRequest = std::array<std::int32_t, 2>{x, y};
+    runtime.movement.cursorWarpRequest = Core::PixelPoint{.x = x, .y = y};
     runtime.mouse.updateTimeMax = EventWindowUpdateTimeMax;
     runtime.mouse.leftHeld = false;
     return {};

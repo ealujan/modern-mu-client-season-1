@@ -51,6 +51,8 @@
 #include "Session/ServerSession.h"
 #include "FrontEnd/SessionState.h"
 #include "Core/Expected.h"
+#include "Core/PixelPoint.h"
+#include "Core/PixelSize.h"
 #include "Tables/ItemTable.h"
 #include "Data/Terrain/TerrainAttributes.h"
 #include "Data/Terrain/TerrainGrid.h"
@@ -81,7 +83,10 @@
 #include "Hud/Slides.h"
 #include "Camera/TerrainPolygonFrame.h"
 #include "Assets/TerrainTiles.h"
+#include "Kernel/TradeState.h"
 #include "Kernel/WorldRuntime.h"
+#include "Npc/NpcWindowState.h"
+#include "Npc/NpcWindows.h"
 #include "Weather/WeatherState.h"
 #include "Assets/WorldModels.h"
 #include "WorldObjects/WorldObjectsDrawing.h"
@@ -134,6 +139,7 @@
 #include <format>
 #include <optional>
 #include <string_view>
+#include <utility>
 #include <ratio>
 #include <span>
 #include <string>
@@ -272,6 +278,19 @@ Core::Expected<void, std::string> GameScene::Enter()
     return m_sandTextures.Load(m_context.dataRoot);
 }
 
+std::optional<Core::PixelPoint> TakeTheCursorRequests(Kernel::WorldRuntime& runtime, std::int32_t mouseX,
+                                                      std::int32_t mouseY, Core::PixelSize screen)
+{
+    std::optional<Core::PixelPoint> warp;
+    const bool talked = std::exchange(runtime.npcWindows.cursorWarpRequested, false);
+    const bool traded = std::exchange(runtime.trade.cursorMoveRequested, std::uint8_t{0}) != 0;
+    if (talked || traded)
+        warp = Npc::NpcTalkCursorWarp(mouseX, mouseY, screen.width, screen.height);
+    if (const std::optional<Core::PixelPoint> left = std::exchange(runtime.movement.cursorWarpRequest, std::nullopt))
+        warp = left;
+    return warp;
+}
+
 // 0x636290 and, then, 0x637700's part for the cloth: the wind (0x637cec) and the step counter (0x637f8c) go after the
 // scene's logic (02, "Qué corre en cada paso"). A step cut leaves the scene in Failure without the cloth; after a
 // cut, of the step or the draw, nothing.
@@ -325,6 +344,13 @@ void GameScene::Step(const Input::InputState& input)
     if (m_context.cloth != nullptr)
     {
         Models::StepTheClothWorld(*m_context.cloth);
+    }
+    if (m_context.world != nullptr)
+    {
+        const Ui::Point mouse = Ui::MouseIn640x480(input, m_screen);
+        if (const std::optional<Core::PixelPoint> warp =
+                TakeTheCursorRequests(m_context.world->Runtime(), mouse.x, mouse.y, m_screen))
+            m_cursorWarp = warp;
     }
     // What the step's windows left for the chat rooms with a friend (Enter in a chat, the chats that were released,
     // also 0x48ea50's): the original sends it at once, through each room's connection.
@@ -1407,6 +1433,11 @@ std::optional<Kernel::SceneId> GameScene::Next() const
 bool GameScene::WantsToQuit() const
 {
     return m_context.world != nullptr && m_context.world->Runtime().ui.destroyRequested;
+}
+
+std::optional<Core::PixelPoint> GameScene::TakeCursorWarp()
+{
+    return std::exchange(m_cursorWarp, std::nullopt);
 }
 
 // While the chat field is open, one of its EDITs has the focus and receives the WM_CHAR.

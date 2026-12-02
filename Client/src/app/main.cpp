@@ -20,6 +20,7 @@
 #include "Core/IClock.h"
 #include "Core/ILogSink.h"
 #include "Core/Log.h"
+#include "Core/PixelPoint.h"
 #include "Core/PixelSize.h"
 #include "Core/StderrSink.h"
 #include "Core/TeeSink.h"
@@ -636,9 +637,16 @@ int RunScenes(const Startup& startup, const SceneStartup& scenes, Platform::Sdl:
     }
     App::GameLoop loop{clock, client.Loop(), startup.config.pacing, LoopMaxFps(startup.config, window, log)};
     TextInputFollower textInput(window, log);
+    // The SetCursorPos of the frame's steps (0x6b84f4: the 30, the 37 and SendMove), after the frame.
+    const auto afterFrame = [&textInput, &client, &window]
+    {
+        textInput.Follow(client.WantsTextInput());
+        if (const std::optional<Core::PixelPoint> warp = client.TakeCursorWarp())
+            window.WarpMouse(*warp);
+    };
     const App::FrameStats stats = RunLoop(
         window, clock, loop, input, startup.commandLine, log, [&client] { return client.Exit().has_value(); },
-        [&textInput, &client] { textInput.Follow(client.WantsTextInput()); });
+        afterFrame);
     // Off on every exit from the loop: the window, --frames, the failing scene, the OK or the GameServer's order.
     textInput.Follow(false);
     PrintFrames(stats);

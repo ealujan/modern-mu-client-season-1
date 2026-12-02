@@ -41,8 +41,8 @@ struct TradeState
     // 0x78abac4: the 37 sets it to 0; the step reads it (0x5ecde0).
     std::int32_t field78abac4 = 0;
     // 0x4d55bd..0x4d562b: the 37 with 1 calls SetCursorPos(mouse x · 260 / 640 · width / 640, mouse y · height / 480)
-    // with the mouse and the screen of the moment. MuRet leaves it requested here and does not move the cursor (08
-    // P-C202).
+    // with the mouse and the screen of the moment. The game scene places it at the end of the step with its mouse
+    // (Scenes::TakeTheCursorRequests) and the platform moves the cursor after the frame (08 P-C202).
     std::uint8_t cursorMoveRequested = 0;
     // 0x78abac8: set to 0x96 by the zen (0x626b20) and by the item leaving the own grid (0x5cf396); the step lowers it.
     std::int32_t okWait = 0;

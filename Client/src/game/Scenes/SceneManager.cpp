@@ -3,6 +3,7 @@
 #include "Core/Expected.h"
 #include "Core/IClock.h"
 #include "Core/Log.h"
+#include "Core/PixelPoint.h"
 #include "Input/InputState.h"
 #include "Render/Frame/IFrameTarget.h"
 #include "Render/Frame/SceneCanvas.h"
@@ -208,6 +209,11 @@ bool SceneManager::WantsToQuit() const
 bool SceneManager::WantsTextInput() const
 {
     return m_scene && m_scene->WantsTextInput();
+}
+
+std::optional<Core::PixelPoint> SceneManager::TakeCursorWarp()
+{
+    return m_scene ? m_scene->TakeCursorWarp() : std::nullopt;
 }
 
 void SceneManager::FinishTheLoop()

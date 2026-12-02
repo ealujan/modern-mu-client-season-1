@@ -5,6 +5,7 @@
 #include "Core/Expected.h"
 #include "Core/IClock.h"
 #include "Core/Log.h"
+#include "Core/PixelPoint.h"
 #include "Input/InputState.h"
 #include "Render/Frame/IFrameTarget.h"
 #include "Scenes/IScene.h"
@@ -93,6 +94,8 @@ public:
     [[nodiscard]] bool WantsToQuit() const;
     // IScene::WantsTextInput; without a scene, false.
     [[nodiscard]] bool WantsTextInput() const;
+    // IScene::TakeCursorWarp; without a scene, empty.
+    [[nodiscard]] std::optional<Core::PixelPoint> TakeCursorWarp();
     // With Failure it holds without notifying the scene; otherwise it queries IScene::HoldsTheLastFrame, after
     // IScene::PrepareFrame if this frame has not run it yet. A frame ends with Render, and Poll and Step start another:
     // asking twice in the same frame does not read twice.

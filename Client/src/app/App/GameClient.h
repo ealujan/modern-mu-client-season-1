@@ -11,6 +11,7 @@
 #include "Core/IClock.h"
 #include "Core/LocalTime.h"
 #include "Core/Log.h"
+#include "Core/PixelPoint.h"
 #include "Core/PixelSize.h"
 #include "Input/InputState.h"
 #include "Models/Animation.h"
@@ -145,6 +146,9 @@ public:
     [[nodiscard]] Scenes::ILoopClient& Loop();
     [[nodiscard]] std::optional<Kernel::SceneId> CurrentScene() const;
     [[nodiscard]] bool WantsTextInput() const;
+    // Where the scene asked SetCursorPos to send the system cursor since the last call
+    // (Scenes::IScene::TakeCursorWarp).
+    [[nodiscard]] std::optional<Core::PixelPoint> TakeCursorWarp();
     [[nodiscard]] std::optional<GameExit> Exit() const;
 
     [[nodiscard]] Kernel::WorldState& World();

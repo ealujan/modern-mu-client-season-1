@@ -1,4 +1,5 @@
 #include "Core/Expected.h"
+#include "Core/PixelPoint.h"
 #include "Crt/CrtRandom.h"
 #include "Pathfinding/PathCell.h"
 #include "Network/Xor32Packet.h"
@@ -332,7 +333,7 @@ TEST(GameMovementTest, AWalkWithTheEventWindowOpenLeavesItAndAsksForTheCursor)
             const Client::Kernel::MouseState& mouse = left.tested->world.Runtime().mouse;
             EXPECT_EQ(left.sent, (std::vector<std::string>{"D3", "97"}));
             ASSERT_TRUE(movement.cursorWarpRequest.has_value());
-            EXPECT_EQ(*movement.cursorWarpRequest, (std::array<std::int32_t, 2>{400, 300}));
+            EXPECT_EQ(*movement.cursorWarpRequest, (Client::Core::PixelPoint{.x = 400, .y = 300}));
             EXPECT_EQ(left.tested->world.Runtime().panels.field78abb00, 0);
             EXPECT_EQ(mouse.updateTimeMax, 6);
             EXPECT_FALSE(mouse.leftHeld);

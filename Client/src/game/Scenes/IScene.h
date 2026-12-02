@@ -1,6 +1,7 @@
 #pragma once
 
 #include "Core/Expected.h"
+#include "Core/PixelPoint.h"
 #include "Input/InputState.h"
 #include "Render/Frame/SceneCanvas.h"
 #include "Kernel/SceneId.h"
@@ -40,6 +41,12 @@ public:
     // Whether the scene has a text field on top that reads what is typed, like the login's account window. main.cpp
     // turns SDL text on only meanwhile (SDL_StartTextInput) and off when it stops asking, after each frame.
     [[nodiscard]] virtual bool WantsTextInput() const = 0;
+    // Where the steps since the last call asked SetCursorPos to send the system cursor, in pixels of the drawing area,
+    // and forgets it: the last request wins. main.cpp moves the cursor after each frame.
+    [[nodiscard]] virtual std::optional<Core::PixelPoint> TakeCursorWarp()
+    {
+        return std::nullopt;
+    }
     // Whether the current frame is not drawn and the previous one stays (ILoopClient::HoldsTheLastFrame): the login
     // while connecting, a blocking connect in the original (Q-C85), or the game while waiting for the world (what
     // PrepareFrame decided).

@@ -1795,6 +1795,14 @@ como en el login, y **dos veces por frame** (Q-C442). El slot:
 En la base todo da −1 o 0 y queda el 2 (*verificado*: los dos quads finales son la GL 9 = slot 2). En CL8 entran el
 2, el 3, el 10 y el 7/girado; los demás se cortan con su ola y quedan como `if` sobre globals que hoy valen −1.
 
+**El cursor del sistema** (`SetCursorPos`, `0x6b84f4`, P-C202): el original lo mueve en tres lugares. Al hablar con
+un NPC (el `30`, `0x4d28f6`) y al abrir un comercio (el `37` con 1, `0x4d562b`), a
+(((260 · mx / 640) · ancho) / 640, alto · my / 480), con el mouse en 640 × 480; en `SendMove` con `0x78abb00`
+(`0x56b77f`), a x · ancho / 260 (Q-C1330). MuRet ubica los de los paquetes al final del paso con el mouse del paso
+(`Scenes::TakeTheCursorRequests`), y el de `SendMove`, que va después, gana. Después del frame, `main.cpp` mueve el
+cursor con `SDL_WarpMouseInWindow`. `SetCursorPos` toma coordenadas de la pantalla, que son las de la ventana solo a
+pantalla completa; MuRet usa siempre las de su ventana.
+
 **El 3D de la UI** (`0x5ac120`, *verificado* contra la traza 124479..126583): proyección de 1° (`0x6203c0(1.0,
 W/H, 20, 2000)`), la cámara `0x7d366f0`, profundidad; con `0x78abb00` en 0 o 3, los ítems de las grillas abiertas
 (`0x5f7610`), el del cursor (`0x5f7b10`) y las 3 ranuras rápidas (`0x558110(i)` → `0x5e1480(208 + 31i, 454, 20,

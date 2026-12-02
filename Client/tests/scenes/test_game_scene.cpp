@@ -13,6 +13,8 @@
 #include "Core/IClock.h"
 #include "Core/ILogSink.h"
 #include "Core/Log.h"
+#include "Core/PixelPoint.h"
+#include "Core/PixelSize.h"
 #include "Data/Models/Model.h"
 #include "Tables/PlayerModels.h"
 #include "Tables/GateRecord.h"
@@ -95,6 +97,8 @@
 #include "support/WindowPanels.h"
 #include "Chat/ChatRuntime.h"
 #include "Movement/GameMovementState.h"
+#include "Kernel/TradeState.h"
+#include "Npc/NpcWindowState.h"
 #include "Ui/GameUiState.h"
 
 #include <glm/ext/vector_float2.hpp>
@@ -845,6 +849,66 @@ TEST(GameSceneTest, AStepWithTheWorldLeavesAFifthOfTheShake)
     EXPECT_EQ(cameraInput.shake, once);
     scene.Step(Client::Input::InputState{});
     EXPECT_EQ(cameraInput.shake, static_cast<float>(static_cast<double>(once) * decay));
+}
+
+// SetCursorPos (0x6b84f4): the 30's (0x4d28f6) and the 37's (0x4d562b) place the cursor with the step's mouse in the
+// world of 260 (x = 260 · 320 / 640 · 1280 / 640, y = 960 · 240 / 480); SendMove's (0x56b77f), which the step places
+// after the packets, wins. Taking them leaves none.
+TEST(GameSceneTest, TheCursorGoesWhereTheStepsLastSetCursorPosSaid)
+{
+    WorldState world;
+    WorldRuntime& runtime = world.Runtime();
+    constexpr Client::Core::PixelSize Screen{1280, 960};
+    EXPECT_EQ(Client::Scenes::TakeTheCursorRequests(runtime, 320, 240, Screen), std::nullopt);
+
+    runtime.npcWindows.cursorWarpRequested = true;
+    EXPECT_EQ(Client::Scenes::TakeTheCursorRequests(runtime, 320, 240, Screen),
+              (std::optional<Client::Core::PixelPoint>{{.x = 260, .y = 480}}));
+    EXPECT_FALSE(runtime.npcWindows.cursorWarpRequested);
+
+    runtime.trade.cursorMoveRequested = 1;
+    EXPECT_EQ(Client::Scenes::TakeTheCursorRequests(runtime, 639, 479, Screen),
+              (std::optional<Client::Core::PixelPoint>{{.x = 259 * 1280 / 640, .y = 960 * 479 / 480}}));
+    EXPECT_EQ(runtime.trade.cursorMoveRequested, 0);
+
+    runtime.trade.cursorMoveRequested = 1;
+    runtime.movement.cursorWarpRequest = Client::Core::PixelPoint{.x = 400, .y = 300};
+    EXPECT_EQ(Client::Scenes::TakeTheCursorRequests(runtime, 320, 240, Screen),
+              (std::optional<Client::Core::PixelPoint>{{.x = 400, .y = 300}}));
+    EXPECT_EQ(runtime.trade.cursorMoveRequested, 0);
+    EXPECT_FALSE(runtime.movement.cursorWarpRequest.has_value());
+}
+
+// The game scene takes the requests at the end of each step, also without the world loaded, and hands the last one to
+// the platform once (IScene::TakeCursorWarp).
+TEST(GameSceneTest, AStepHandsTheCursorWarpToThePlatformOnce)
+{
+    Client::Tests::RecordingSink sink;
+    Client::Core::Log log(sink, Client::Core::LogLevel::Debug);
+    FakeTextureStore store;
+    ClothWorld cloth{.random = CrtRandom(Seed)};
+    WorldState world;
+    ModuleStates states;
+    GiveInertTerrain(states.terrain.current);
+    GameScene scene(SceneContext{.dataRoot = Client::Tests::RepoDataDir(),
+                                 .textures = store,
+                                 .log = log,
+                                 .cloth = &cloth,
+                                 .world = &world,
+                                 .states = &states},
+                    nullptr);
+    ASSERT_TRUE(scene.Enter().HasValue());
+    world.Runtime().trade.cursorMoveRequested = 1;
+    Client::Input::InputState input;
+    input.Apply(Client::Input::InputEvent{.kind = Client::Input::InputEvent::Kind::Motion, .x = 320.0f, .y = 240.0f});
+
+    scene.Step(input);
+
+    ASSERT_EQ(scene.Failure(), std::nullopt) << scene.Failure().value_or("");
+    EXPECT_EQ(scene.TakeCursorWarp(), (std::optional<Client::Core::PixelPoint>{{.x = 130, .y = 240}}));
+    EXPECT_EQ(scene.TakeCursorWarp(), std::nullopt);
+    scene.Step(input);
+    EXPECT_EQ(scene.TakeCursorWarp(), std::nullopt);
 }
 
 // With the frame held the draw neither draws nor stops: only the close of 0x637229 is left.

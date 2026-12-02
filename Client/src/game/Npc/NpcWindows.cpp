@@ -1,13 +1,13 @@
 #include "Npc/NpcWindows.h"
 
 #include "Core/Expected.h"
+#include "Core/PixelPoint.h"
 #include "Crt/CrtRandom.h"
 #include "Protocol/Session/Logout.h"
 #include "Protocol/Npc/NpcWindows.h"
 #include "Protocol/Outgoing.h"
 #include "Models/LogicalAccess.h"
 #include "Items/InventoryMoves.h"
-#include "Npc/NpcWindowState.h"
 #include "Kernel/NpcGrids.h"
 #include "Kernel/WarehouseLock.h"
 #include "ChaosMix/ChaosBoxDrawing.h"
@@ -219,15 +219,15 @@ Core::Expected<bool, std::string> NpcWindowClosing(const NpcWindowContext& conte
     }
 }
 
-CursorWarp NpcTalkCursorWarp(std::int32_t mouseX, std::int32_t mouseY, std::int32_t screenWidth,
-                             std::int32_t screenHeight)
+Core::PixelPoint NpcTalkCursorWarp(std::int32_t mouseX, std::int32_t mouseY, std::int32_t screenWidth,
+                                   std::int32_t screenHeight)
 {
     // 0x4d28bd..0x4d28f2: the signed IMUL and rounding toward 0; the MULs, unsigned.
     const std::int32_t worldX = (mouseX * TalkWorldWidth) / VirtualWidth;
     const auto x = (static_cast<std::uint32_t>(worldX) * static_cast<std::uint32_t>(screenWidth)) /
                    static_cast<std::uint32_t>(VirtualWidth);
     const auto y = (static_cast<std::uint32_t>(screenHeight) * static_cast<std::uint32_t>(mouseY)) / VirtualHeight;
-    return CursorWarp{.x = static_cast<std::int32_t>(x), .y = static_cast<std::int32_t>(y)};
+    return Core::PixelPoint{.x = static_cast<std::int32_t>(x), .y = static_cast<std::int32_t>(y)};
 }
 
 Core::Expected<void, std::string> SendRepair(Crt::CrtRandom& random, const NpcWindowSender& send, std::uint8_t position,

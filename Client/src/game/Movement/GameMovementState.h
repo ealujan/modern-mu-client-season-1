@@ -1,5 +1,6 @@
 #pragma once
-#include <array>
+#include "Core/PixelPoint.h"
+
 #include <cstdint>
 #include <optional>
 
@@ -29,10 +30,9 @@ struct GameMovementState
     bool movementBlocked = false;
     float heldSince = 0.0f;
     float heldElapsed = 0.0f;
-    // SetCursorPos(x, y) of 0x56b77f (CL9 milestone 11): the request stays here, in Windows screen pixels, and moving
-    // the cursor belongs to the platform (like milestone 6's 30 request). The last request wins; nobody consumes it
-    // yet.
-    std::optional<std::array<std::int32_t, 2>> cursorWarpRequest{};
+    // SetCursorPos(x, y) of 0x56b77f (CL9 milestone 11), in screen pixels: the game scene takes it at the end of the
+    // step (Scenes::TakeTheCursorRequests) and the platform moves the cursor after the frame. The last request wins.
+    std::optional<Core::PixelPoint> cursorWarpRequest{};
     float selectedSkillRange = 0.0f;
     std::uint32_t targetX = 0;
     std::uint32_t targetY = 0;

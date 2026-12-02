@@ -107,6 +107,7 @@ engine/Core/Log.h	82	engine/Core	engine/Core	high	engine or protocol layer, no g
 engine/Crt/Msvc6Sort.h	121	engine/Crt	engine/Crt	high	mimics the MSVC 6 runtime (2026-11-21 review)
 engine/Core/PathText.cpp	47	engine/Core	engine/Core	high	engine or protocol layer, no game state
 engine/Core/PathText.h	24	engine/Core	engine/Core	high	engine or protocol layer, no game state
+engine/Core/PixelPoint.h	13	engine/Core	engine/Core	high	a place in the drawing area, in pixels: where SetCursorPos sends the cursor
 engine/Core/PixelSize.h	11	engine/Core	engine/Core	high	the size of the drawing area, which the platform, the render and the UI share (AR1.1)
 engine/Core/StderrSink.cpp	21	engine/Core	engine/Core	high	engine or protocol layer, no game state
 engine/Core/StderrSink.h	28	engine/Core	engine/Core	high	engine or protocol layer, no game state

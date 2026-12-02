@@ -9,13 +9,6 @@
 // Client/docs/research/04-protocolo.md, "Las ventanas de los NPC".
 namespace Client::Npc
 {
-// The SetCursorPos of 0x4d28a9..0x4d28f6, in screen pixels.
-struct CursorWarp
-{
-    std::int32_t x = 0;
-    std::int32_t y = 0;
-};
-
 struct NpcWindowState
 {
     // 0x5767950: the 32 returns it to 0 (0x4e3c58); with another value, the shop does not buy (0x5c4b91, 0x5c4bcc).
@@ -33,8 +26,8 @@ struct NpcWindowState
     // 0x78abb3a: the pressed key of the password box. The click in the keypad step turns it on (0x5e9ab8) and releasing
     // it turns it off (0x5e9ac9); the drawing (0x5e9e25) lowers the number of the key under the mouse by one point.
     std::uint8_t keypadPressed = 0;
-    // The SetCursorPos that the last 30 requested (0x4d28f6), with the mouse the scene sees: NpcTalkCursorWarp.
-    // Applying it to the window is the platform's job (CL10).
+    // The SetCursorPos that the last 30 requested (0x4d28f6): the game scene places it at the end of the step with
+    // its mouse (NpcTalkCursorWarp, Scenes::TakeTheCursorRequests) and the platform moves the cursor after the frame.
     bool cursorWarpRequested = false;
 };
 } // namespace Client::Npc
