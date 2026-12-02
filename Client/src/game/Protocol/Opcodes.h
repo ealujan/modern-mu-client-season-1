@@ -38,7 +38,7 @@ inline constexpr Network::Opcode EquipmentShownOpcode{0x25};
 inline constexpr Network::Opcode LifeOpcode{0x26};
 inline constexpr Network::Opcode ManaOpcode{0x27};
 inline constexpr Network::Opcode ItemDeleteOpcode{0x28};
-inline constexpr Network::Opcode Report29Opcode{0x29}; // 0x4e3bb8: MuRet does not port it.
+inline constexpr Network::Opcode ItemSpecialTimeOpcode{0x29};
 inline constexpr Network::Opcode DurabilityOpcode{0x2a};
 inline constexpr Network::Opcode StatFruitOpcode{0x2c};
 inline constexpr Network::Opcode TalkOpcode{0x30};

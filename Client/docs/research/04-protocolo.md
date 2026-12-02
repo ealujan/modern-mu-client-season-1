@@ -1000,6 +1000,32 @@ solo con `0xfe` y `0xff`); `App::ServerSession` los pasa al mundo y `Scenes::App
 escriben el registro propio que leen los orbes y el AG del HUD (06). Un lugar fuera de la grilla corta con
 `0x4d35f6` o `0x4d3917` (08, P-C150). Los tests usan valores inventados.
 
+### El tiempo de un ítem: `29`
+
+(2026-12-02, *estático*, contra el ASM de `0x4d4020`.) El GameServer lo manda después del Ale
+(`GCItemUseSpecialTimeSend`, `0x474a70`): `C3 06 29 <reloj> <tiempo:2>`, el tiempo con el byte bajo primero
+(`0x4d47ea`). El caso `0x4e3bb8` de `0x4e2b10` le pasa el paquete y la bandera del cifrado, y no mira la escena.
+
+- **Sin cifrar** (`0x4d404a..0x4d4706`): no lo lee; manda `C1 06 F1 03 00 29` con el XOR32 y como C3, con el `rand()`
+  del relleno y el del serial (2), y vuelve con 0.
+- **Cifrado** (`0x4d475f..0x4d4a35`): con el registro propio abierto, el WORD de `+0x3e + 2 × pkt[3]` toma el tiempo
+  por `0x18`, en 16 bits (`IMUL AX,AX,0x18`, `0x4d47f1`), y lo cierra. Después, según `pkt[3]` (`0x4d4848`) y con el
+  registro abierto otra vez: 0 prende el bit `0x01` de `+0x3c` y llama a `0x54fe10`; 1 prende el `0x02` y llama a
+  `0x54efe0` y `0x54f9b0`, sin borrar antes las marcas de la lista de opciones de set (`0x4fc450` sí las borra); 2
+  prende el `0x08` (abre con `0x4e79a0` y cierra con `0x40f370`) y llama a `0x54fe10`. Con otro valor, nada más. Cada
+  cierre que deja el registro sin accesos saca 3.848 `rand()` (Q-C183). Al final, `0x5767954` (la espera del uso de
+  un ítem) en 0 y devuelve 1. El reloj no se mira antes de escribir: con 3 o más el WORD cae más allá de `+0x42`.
+
+Los tres WORD son los que `0x4fc450` baja en cada paso del cuerpo del héroe y, en 0, apagan su bit (06). Los bits
+`0x01` y `0x08` le suman 20 a las dos velocidades del keepalive en `0x54fe10`.
+
+**MuRet**: `Protocol::Player::ReadItemSpecialTime` lee el reloj y el tiempo; `Player::In::ApplyItemSpecialTime` hace
+el camino cifrado con dos `Models::LogicalAccess`, y `AnswerTheClearItemSpecialTime` contesta el que llega sin cifrar
+con los dos `rand()` de la CRT del mundo (`AnsweredInClear`, como el `36`). Un reloj de 3 o más corta con `0x4d47f5`:
+el registro de MuRet no tiene lo que hay más allá de `+0x42`. Un `29` corto se ignora con un aviso. Tests:
+`SpecialTimeProtocolTest`, `SpecialTimeReplyTest` y
+`ServerSessionTest.TheItemSpecialTimeIsReadByItsRowAndTheClearOneIsAnswered`; los valores son inventados.
+
 ### El comercio: `36` a `3D`
 
 (CL9 hito 7, 2026-11-13, *estático*, contra los handlers del GameServer 0.97 reconstruido y los casos de `0x4e2b10`.)

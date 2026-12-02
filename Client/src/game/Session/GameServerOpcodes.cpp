@@ -24,6 +24,7 @@
 #include "Protocol/Player/LevelUpPoint.h"
 #include "Protocol/Player/OptionData.h"
 #include "Protocol/Player/PkLevel.h"
+#include "Protocol/Player/SpecialTime.h"
 #include "Protocol/Quests/Quest.h"
 #include "Protocol/Skills/Skill.h"
 #include "Protocol/Social/Duel.h"
@@ -40,6 +41,7 @@
 #include "Guild/In/GuildReceive.h"
 #include "Items/In/ItemReplies.h"
 #include "Player/In/LevelUpPointReply.h"
+#include "Player/In/SpecialTimeReply.h"
 #include "Combat/In/MagicAttackCount.h"
 #include "Monsters/In/MonsterViewport.h"
 #include "Actors/In/MovementReplies.h"
@@ -197,7 +199,11 @@ std::span<const OpcodeRow> GameServerOpcodes()
         Row(ItemDeleteOpcode, std::nullopt, 0x4e3ba0, "ItemDelete",
             &Route<"se ignora el borrado de ítem (28)", &Protocol::Items::ReadItemDelete,
                    &Client::Items::In::ApplyItemDelete>),
-        Row(Report29Opcode, std::nullopt, 0x4e3bb8, "Report29", Unported{}),
+        Row(ItemSpecialTimeOpcode, std::nullopt, 0x4e3bb8, "ItemSpecialTime",
+            &Route<"ignoring the item's time (29)", &Protocol::Player::ReadItemSpecialTime,
+                   &Client::Player::In::ApplyItemSpecialTime,
+                   AnsweredInClear<"the item's time (29) did not arrive encrypted",
+                                   &Client::Player::In::AnswerTheClearItemSpecialTime>>),
         Row(DurabilityOpcode, std::nullopt, 0x4e3ace, "Durability",
             &Route<"se ignora la durabilidad (2A)", &Protocol::Items::ReadDurability,
                    &Client::Items::In::ApplyDurability>,

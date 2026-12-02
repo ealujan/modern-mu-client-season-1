@@ -618,6 +618,44 @@ TEST(ServerSessionTest, TheLevelUpPointReplyIsReadByItsRow)
     EXPECT_TRUE(tested.Applied().empty());
 }
 
+// The 29 (0x4d4020, the case 0x4e3bb8), the time of the Ale: encrypted, it reaches the own record and ends the use's
+// wait; a short one is a warning; in clear it is not read and is answered with C1 06 F1 03 00 29 in C3, which draws two
+// rand() of the world's CRT. The values are made up.
+TEST(ServerSessionTest, TheItemSpecialTimeIsReadByItsRowAndTheClearOneIsAnswered)
+{
+    const auto world = std::make_unique<BareWorld>();
+    world->world.OwnCharacter().ClearEquipmentForEntry();
+    world->world.Runtime().ui.field5767954 = 10;
+    Harness tested(IdentityObfuscation::Shared(), Settings(), &world->resources);
+    ASSERT_NO_FATAL_FAILURE(tested.ReachLoggedIn());
+    tested.socket.reads = {Join({FromTheGameServer(Bytes({0xc1, 0x06, 0x29, 0x00, 0x50, 0x00}), tested.gameServerSends),
+                                 FromTheGameServer(Bytes({0xc1, 0x05, 0x29, 0x00, 0x50}), tested.gameServerSends)})};
+    ASSERT_TRUE(tested.session.Poll().HasValue());
+    EXPECT_EQ(tested.RoutedReceptions(), 1u);
+    EXPECT_EQ(tested.CountLogged(LogLevel::Warning, "ignoring the item's time (29): no se puede leer"), 1u);
+    EXPECT_EQ(world->world.OwnCharacter().word3e, 80 * 0x18);
+    EXPECT_EQ(world->world.OwnCharacter().speedAdjustBits, 0x01);
+    EXPECT_EQ(world->world.Runtime().ui.field5767954, 0);
+
+    world->world.Runtime().ui.field5767954 = 10;
+    Client::Crt::CrtRandom expected = world->cloth.random;
+    static_cast<void>(expected.Next());
+    static_cast<void>(expected.Next());
+    const auto before = tested.GameServerReads().packets.size();
+    tested.socket.reads = {Bytes({0xc1, 0x06, 0x29, 0x02, 0x50, 0x00})};
+    ASSERT_TRUE(tested.session.Poll().HasValue());
+    const auto reported = tested.GameServerReads();
+    ASSERT_EQ(reported.packets.size(), before + 1);
+    EXPECT_TRUE(SameBytes(Xor32Decode(reported.packets.back()).Bytes(), Bytes({0xc1, 6, 0xf1, 3, 0, 0x29})));
+    EXPECT_TRUE(reported.packets.back().WasDecrypted());
+    EXPECT_EQ(world->cloth.random.State(), expected.State());
+    EXPECT_EQ(tested.CountLogged(LogLevel::Warning,
+                                 "the item's time (29) did not arrive encrypted: se le avisa al GameServer (F1 03)"),
+              1u);
+    EXPECT_EQ(world->world.OwnCharacter().word42, 0);
+    EXPECT_EQ(world->world.Runtime().ui.field5767954, 10);
+}
+
 // The F3 08 (0x4d3b50, 0x4e30cd in the F3 sub-dispatcher), the PK state the server sends on entering the world, is
 // read by its row; a short one, a warning.
 TEST(ServerSessionTest, ThePkLevelIsReadByItsRow)

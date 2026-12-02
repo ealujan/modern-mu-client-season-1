@@ -17,11 +17,6 @@ namespace Client::Player
 {
 namespace
 {
-// 0x4fc57e, 0x4fc5b0 and 0x4fc606: the bit of +0x3c that 0x4fc450 turns off with each WORD at 0.
-constexpr std::uint8_t Word3eBit = 0x01;
-constexpr std::uint8_t Word40Bit = 0x02;
-constexpr std::uint8_t Word42Bit = 0x08;
-
 void ClearBit(std::uint8_t& bits, std::uint8_t bit)
 {
     bits = static_cast<std::uint8_t>(bits & ~bit);

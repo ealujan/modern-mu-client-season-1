@@ -335,6 +335,8 @@ game/Protocol/Player/LevelUpPoint.cpp	44	game/Protocol/Player	game/Protocol/Play
 game/Protocol/Player/LevelUpPoint.h	39	game/Protocol/Player	game/Protocol/Player	high	the packets of Player
 game/Protocol/Player/PkLevel.cpp	25	game/Protocol/Player	game/Protocol/Player	high	the packets of Player
 game/Protocol/Player/PkLevel.h	21	game/Protocol/Player	game/Protocol/Player	high	the packets of Player
+game/Protocol/Player/SpecialTime.cpp	40	game/Protocol/Player	game/Protocol/Player	high	the packets of Player
+game/Protocol/Player/SpecialTime.h	29	game/Protocol/Player	game/Protocol/Player	high	the packets of Player
 game/Protocol/Chat/ChatSend.cpp	42	game/Protocol/Chat	game/Protocol/Chat	high	the packets of Chat
 game/Protocol/Chat/ChatSend.h	35	game/Protocol/Chat	game/Protocol/Chat	high	the packets of Chat
 game/Protocol/Combat/Combat.cpp	98	game/Protocol/Combat	game/Protocol/Combat	high	the packets of Combat
@@ -972,6 +974,8 @@ game/Messenger/LetterPortrait.cpp	970	game/Messenger	game/Messenger	medium	frien
 game/Messenger/LetterPortrait.h	186	game/Messenger	game/Messenger	medium	friends and letters (2026-11-21 review)
 game/Player/In/LevelUpPointReply.cpp	80	game/Player/In	game/Player/In	high	own record [0x7681eb0], derived stats (addr.), set options, damages, F3 06/F3 10
 game/Player/In/LevelUpPointReply.h	33	game/Player/In	game/Player/In	high	own record [0x7681eb0], derived stats (addr.), set options, damages, F3 06/F3 10
+game/Player/In/SpecialTimeReply.cpp	98	game/Player/In	game/Player/In	high	own record [0x7681eb0], its three timers and the stats they recompute, the 29
+game/Player/In/SpecialTimeReply.h	41	game/Player/In	game/Player/In	high	own record [0x7681eb0], its three timers and the stats they recompute, the 29
 game/Joints/LightningJoints.cpp	615	game/Joints	game/Joints	high	joints (ribbons and beams), a module of their own; Effects reach them through a Kernel port (AR4.3)
 game/Assets/LoadedWorld.cpp	117	game/Assets	game/Assets	high	the login scene's world: the terrain's tiles on the GPU and the terrain's waves and pass (AR4.1)
 game/Assets/LoadedWorld.h	79	game/Assets	game/Assets	high	the login scene's world: the terrain's tiles on the GPU and the terrain's waves and pass (AR4.1)

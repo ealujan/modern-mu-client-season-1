@@ -9,6 +9,7 @@
 #include "Models/Cloth.h"
 #include "Network/Packet.h"
 #include "Protocol/Outgoing.h"
+#include "Tables/ItemTable.h"
 #include "Actors/In/ActionReply.h"
 #include "Actors/ActorActions.h"
 #include "Actors/ActionSend.h"
@@ -161,6 +162,14 @@ template <> struct RoutedPart<const Tables::TextTable*>
     static const Tables::TextTable* Of(const Kernel::WorldEntryResources& world, Session::ServerSession&)
     {
         return world.texts;
+    }
+};
+
+template <> struct RoutedPart<const Tables::ItemTable*>
+{
+    static const Tables::ItemTable* Of(const Kernel::WorldEntryResources& world, Session::ServerSession&)
+    {
+        return world.items;
     }
 };
 

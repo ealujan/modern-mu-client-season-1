@@ -7871,7 +7871,7 @@ modelo compartido del tipo, `[0x5769ad8] + tipo · 0xe0` (`0x4fd6b0`). Leído en
      anterior (`0x743a180..0x743a188`), la manda con `send` (`[0x6b8588]`) y, con error, cierra el socket
      (`0x4e8380`).
    - `0x4fc450(c)` (`0x4fd6fe`): con el héroe publicado (`[0x743a170]`), los tres WORD del registro propio
-     (Q-C246).
+     (Q-C246), los relojes que pone el `29` ([04](04-protocolo.md#el-tiempo-de-un-ítem-29)).
    - `0x4fb380(c, o)` (`0x4fd70e`): con `+0x398` o `+0x399` gira y se corre; el `0xf1` cae (`0x4fb910`).
    - `0x4fb9e0(c, o, b)` (`0x4fd722`): con `+0x389`, muriéndose, sus partículas.
    - `0x4e9980(o)` (`0x4fd72e`): el alpha y la luz del blendMesh (Q-C112).

@@ -95,9 +95,10 @@ struct GAME_API OwnCharacterRecord
     std::uint16_t bp = 0;    // +0x38
     std::uint16_t maxBp = 0; // +0x3a
     // +0x3c: the bits of the adjustment 0x4bee60 applies to the keepalive's speeds (04, the 0E). 0x54fe10 adds 20 to
-    // the speeds with 0x01 or 0x08, and sets or clears 0x04.
+    // the speeds with 0x01 or 0x08, and sets or clears 0x04. The 29 sets 0x01, 0x02 or 0x08 (Player/OwnTimers.h).
     std::uint8_t speedAdjustBits = 0;
-    // +0x3e, +0x40 and +0x42: the reply zeroes them; what they are, unknown.
+    // +0x3e, +0x40 and +0x42: the three timers of the 29 (04, "El tiempo de un ítem: 29"), which 0x4fc450 counts
+    // down. The reply zeroes them.
     std::uint16_t word3e = 0;
     std::uint16_t word40 = 0;
     std::uint16_t word42 = 0;
