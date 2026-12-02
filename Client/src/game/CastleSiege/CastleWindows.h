@@ -2,7 +2,7 @@
 
 #include "Core/Expected.h"
 #include "Core/PixelSize.h"
-#include "CastleSiege/CastleSiegeReceive.h"
+#include "CastleSiege/CastleReceiveContext.h"
 #include "GameApi.h"
 #include "Ui/PanelDialog.h"
 #include "Ui/PanelRegistry.h"

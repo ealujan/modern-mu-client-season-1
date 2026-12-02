@@ -1,6 +1,7 @@
 #include "CastleSiege/CastleWindows.h"
 
 #include "Core/Expected.h"
+#include "CastleSiege/CastleReceiveContext.h"
 #include "Input/InputState.h"
 #include "Input/Key.h"
 #include "Protocol/CastleSiege/CastleSiege.h"

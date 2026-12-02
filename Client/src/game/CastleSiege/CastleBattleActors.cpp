@@ -1,6 +1,7 @@
 #include "CastleSiege/CastleBattleActors.h"
 
 #include "Actors/ActionReply.h"
+#include "Actors/ActorActions.h"
 #include "Core/Expected.h"
 #include "Data/Terrain/TerrainAttributes.h"
 #include "Data/Terrain/TerrainGrid.h"
@@ -11,11 +12,14 @@
 #include "Monsters/MonsterCreation.h"
 #include "Kernel/WorldEntryResources.h"
 #include "Kernel/WorldRuntime.h"
+#include "CastleSiege/CastleBattleState.h"
+#include "CastleSiege/CastleSiegeState.h"
 #include "Kernel/WorldState.h"
 #include "Pathfinding/TerrainWalls.h"
 #include "Terrain/WorldTerrain.h"
 #include "Audio/SoundId.h"
 
+#include <cstddef>
 #include <cstdint>
 #include <format>
 #include <string>
@@ -125,5 +129,18 @@ Core::Expected<void, std::string> ApplyTheCastleOwner(std::string_view name,
             actor.byte360 = 8;
     }
     return {};
+}
+
+void ForgetTheSwitchHolder(Kernel::WorldRuntime& runtime, std::uint16_t key)
+{
+    if (!runtime.castleSiege.castleSiegeInfo)
+    {
+        return;
+    }
+    const std::size_t half = key == CastleSiege::FirstHalfKey ? 0 : CastleSiege::SwitchHolderHalf;
+    for (const std::size_t at : {CastleSiege::HolderShownAt, std::size_t{4}, std::size_t{5}})
+    {
+        (*runtime.castleSiege.castleSiegeInfo)[half + at] = 0;
+    }
 }
 } // namespace Client::CastleSiege

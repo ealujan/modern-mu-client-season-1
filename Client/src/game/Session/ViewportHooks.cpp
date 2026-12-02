@@ -9,7 +9,6 @@
 #include "Kernel/WorldState.h"
 #include "Combat/BlastEffectCalls.h"
 #include "CastleSiege/CastleBattleActors.h"
-#include "CastleSiege/CastleBattleReceive.h"
 #include "Joints/FaunaJointCreation.h"
 #include "Kernel/DrawTailState.h"
 #include "Pets/HelperTable.h"

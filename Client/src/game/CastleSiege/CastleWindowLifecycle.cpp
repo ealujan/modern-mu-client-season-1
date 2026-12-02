@@ -3,6 +3,7 @@
 #include "CastleSiege/CastleWindows.h"
 
 #include "Core/Expected.h"
+#include "CastleSiege/CastleReceiveContext.h"
 #include "Core/PixelSize.h"
 #include "Crt/CrtRandom.h"
 #include "Protocol/CastleSiege/CastleSiege.h"

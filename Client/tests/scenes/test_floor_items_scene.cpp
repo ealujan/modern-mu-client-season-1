@@ -30,6 +30,7 @@
 #include "Hud/GameHover.h"
 #include "Ui/GameHudContext.h"
 #include "Items/InventoryMoves.h"
+#include "Items/ItemReplies.h"
 #include "FrontEnd/LoginModels.h"
 #include "Monsters/NpcNames.h"
 #include "Kernel/OwnCharacterRecord.h"
@@ -269,7 +270,7 @@ TEST(FloorItemsSceneTest, TheCreateFillsEachEntryInEveryMap)
             Advanced(stage->cloth.random, Client::Actors::Drawing::HangingRandomCount(Zen + FirstModel) +
                                               Client::Actors::Drawing::HangingRandomCount(Potion + FirstModel) +
                                               Client::Actors::Drawing::HangingRandomCount(Sword + FirstModel));
-        const auto created = Client::Items::ApplyFloorItemsCreate(ThreeItems(), stage->Resources());
+        const auto created = Client::Items::In::ApplyFloorItemsCreate(ThreeItems(), stage->Resources());
         ASSERT_TRUE(created.HasValue()) << created.Error();
         EXPECT_EQ(stage->cloth.random.State(), expected.State()) << map;
 
@@ -325,7 +326,7 @@ TEST(FloorItemsSceneTest, TheDroppedMedalsCrackTheGroundInEveryMap)
             .items = {FloorItemEntry{.key = 0x8003, .x = 30, .y = 40, .item = ItemBytes(BoxOfLuck, 5 << 3, 1)},
                       FloorItemEntry{.key = 0x8004, .x = 50, .y = 60, .item = ItemBytes(BoxOfLuck, 6 << 3, 1)},
                       FloorItemEntry{.key = 6, .x = 70, .y = 80, .item = ItemBytes(BoxOfLuck, 5 << 3, 1)}}};
-        const auto created = Client::Items::ApplyFloorItemsCreate(create, stage->Resources());
+        const auto created = Client::Items::In::ApplyFloorItemsCreate(create, stage->Resources());
         ASSERT_TRUE(created.HasValue()) << created.Error();
         EXPECT_EQ(stage->cloth.random.State(), expected.State());
 
@@ -396,7 +397,7 @@ TEST(FloorItemsSceneTest, WithTheEffectsFullTheDroppedMedalStillFalls)
             Advanced(stage->cloth.random, Client::Actors::Drawing::HangingRandomCount(GoldMedal));
         const FloorItemsCreate create{
             .items = {FloorItemEntry{.key = 0x8009, .x = 12, .y = 34, .item = ItemBytes(BoxOfLuck, 6 << 3, 1)}}};
-        const auto created = Client::Items::ApplyFloorItemsCreate(create, stage->Resources());
+        const auto created = Client::Items::In::ApplyFloorItemsCreate(create, stage->Resources());
         ASSERT_TRUE(created.HasValue()) << created.Error();
         EXPECT_EQ(stage->cloth.random.State(), expected.State());
         const FloorItemState& gold = stage->Item(9);
@@ -415,8 +416,9 @@ TEST(FloorItemsSceneTest, WithTheEffectsFullTheDroppedMedalStillFalls)
 TEST(FloorItemsSceneTest, TheDeleteTurnsOffEachKey)
 {
     auto stage = StageIn(0);
-    ASSERT_TRUE(Client::Items::ApplyFloorItemsCreate(ThreeItems(), stage->Resources()).HasValue());
-    Client::Items::ApplyFloorItemsDelete(Client::Protocol::Items::FloorItemsDelete{.keys = {5, 1500}}, stage->world);
+    ASSERT_TRUE(Client::Items::In::ApplyFloorItemsCreate(ThreeItems(), stage->Resources()).HasValue());
+    Client::Items::In::ApplyFloorItemsDelete(Client::Protocol::Items::FloorItemsDelete{.keys = {5, 1500}},
+                                             stage->world);
     EXPECT_FALSE(stage->Item(5).alive);
     EXPECT_FALSE(stage->Item(0).alive);
     EXPECT_TRUE(stage->Item(7).alive);
@@ -479,7 +481,7 @@ TEST(FloorItemsSceneTest, ArrivingPicksUpTheChosenItemByteByByte)
     for (const std::int32_t map : {0, 2, 10})
     {
         auto stage = StageIn(map);
-        ASSERT_TRUE(Client::Items::ApplyFloorItemsCreate(ThreeItems(), stage->Resources()).HasValue());
+        ASSERT_TRUE(Client::Items::In::ApplyFloorItemsCreate(ThreeItems(), stage->Resources()).HasValue());
         std::vector<std::uint16_t> sent;
         stage->services.sendPickUp = [&sent](std::uint16_t index)
         {
@@ -519,7 +521,7 @@ TEST(FloorItemsSceneTest, ArrivingPicksUpTheChosenItemByteByByte)
 TEST(FloorItemsSceneTest, WithoutRoomTheItemJumpsAndWarns)
 {
     auto stage = StageIn(2);
-    ASSERT_TRUE(Client::Items::ApplyFloorItemsCreate(ThreeItems(), stage->Resources()).HasValue());
+    ASSERT_TRUE(Client::Items::In::ApplyFloorItemsCreate(ThreeItems(), stage->Resources()).HasValue());
     for (auto& cell : stage->world.Inventory().cells)
         cell.id = Potion;
     std::vector<std::string> lines;
@@ -549,7 +551,7 @@ TEST(FloorItemsSceneTest, WithoutRoomTheItemJumpsAndWarns)
 TEST(FloorItemsSceneTest, TheSpaceBarPicksUpTheNearestSeenItem)
 {
     auto stage = StageIn(0);
-    ASSERT_TRUE(Client::Items::ApplyFloorItemsCreate(ThreeItems(), stage->Resources()).HasValue());
+    ASSERT_TRUE(Client::Items::In::ApplyFloorItemsCreate(ThreeItems(), stage->Resources()).HasValue());
     std::vector<std::uint16_t> sent;
     stage->services.sendPickUp = [&sent](std::uint16_t index)
     {
@@ -584,12 +586,12 @@ TEST(FloorItemsSceneTest, TheSpaceBarPicksUpTheNearestSeenItem)
 TEST(FloorItemsSceneTest, ThePickUpResultTakesTheZenOrNamesTheItem)
 {
     auto stage = StageIn(0);
-    ASSERT_TRUE(Client::Items::ApplyFloorItemsCreate(ThreeItems(), stage->Resources()).HasValue());
+    ASSERT_TRUE(Client::Items::In::ApplyFloorItemsCreate(ThreeItems(), stage->Resources()).HasValue());
     Client::Kernel::WorldRuntime& runtime = stage->world.Runtime();
     runtime.items.floor.pendingPickUp = 5;
     runtime.items.floor.chosen = 5;
     const CrtRandom expected = Advanced(stage->cloth.random, Own);
-    ASSERT_TRUE(Client::Items::ApplyPickUpResult({.result = 0xfe, .zen = 123456}, stage->Resources()).HasValue());
+    ASSERT_TRUE(Client::Items::In::ApplyPickUpResult({.result = 0xfe, .zen = 123456}, stage->Resources()).HasValue());
     EXPECT_EQ(stage->cloth.random.State(), expected.State());
     EXPECT_EQ(stage->world.OwnCharacter().zen, 123456u);
     ASSERT_EQ(runtime.chat.log.entries.size(), 1u);
@@ -598,13 +600,13 @@ TEST(FloorItemsSceneTest, ThePickUpResultTakesTheZenOrNamesTheItem)
     EXPECT_EQ(runtime.items.floor.pendingPickUp, -1);
 
     runtime.items.floor.pendingPickUp = 5;
-    ASSERT_TRUE(Client::Items::ApplyPickUpResult({.result = 0xff}, stage->Resources()).HasValue());
+    ASSERT_TRUE(Client::Items::In::ApplyPickUpResult({.result = 0xff}, stage->Resources()).HasValue());
     EXPECT_EQ(runtime.items.floor.pendingPickUp, -1);
     EXPECT_EQ(runtime.chat.log.entries.size(), 1u);
 
     runtime.items.floor.chosen = 0;
-    ASSERT_TRUE(
-        Client::Items::ApplyPickUpResult({.result = 0xfd, .item = ItemBytes(Jewel)}, stage->Resources()).HasValue());
+    ASSERT_TRUE(Client::Items::In::ApplyPickUpResult({.result = 0xfd, .item = ItemBytes(Jewel)}, stage->Resources())
+                    .HasValue());
     ASSERT_EQ(runtime.chat.log.entries.size(), 2u);
     // The log keeps the last one first.
     EXPECT_EQ(runtime.chat.log.entries[0].text, "Espada inventada +3 levantado");
@@ -627,7 +629,7 @@ TEST(FloorItemsSceneTest, TheDropResultReturnsOrRemovesTheCursorItem)
     ASSERT_TRUE(Client::Items::PickUpFromTheGrid(stage->Moves(), 10).HasValue());
     stage->world.Runtime().items.floor.pendingDrop = 22;
 
-    const auto rejected = Client::Items::ApplyDropResult({.result = 0, .slot = 22}, stage->Resources());
+    const auto rejected = Client::Items::In::ApplyDropResult({.result = 0, .slot = 22}, stage->Resources());
     ASSERT_TRUE(rejected.HasValue()) << rejected.Error();
     EXPECT_EQ(stage->world.Runtime().cursorItemCount, 0);
     EXPECT_EQ(cell.id, Potion);
@@ -635,7 +637,7 @@ TEST(FloorItemsSceneTest, TheDropResultReturnsOrRemovesTheCursorItem)
 
     stage->world.Runtime().mouse.pendingClick = true;
     ASSERT_TRUE(Client::Items::PickUpFromTheGrid(stage->Moves(), 10).HasValue());
-    const auto dropped = Client::Items::ApplyDropResult({.result = 1, .slot = 22}, stage->Resources());
+    const auto dropped = Client::Items::In::ApplyDropResult({.result = 1, .slot = 22}, stage->Resources());
     ASSERT_TRUE(dropped.HasValue()) << dropped.Error();
     EXPECT_EQ(stage->world.Runtime().cursorItemCount, 0);
     EXPECT_EQ(stage->world.Runtime().cursorItem.occupied, 0u);
@@ -651,8 +653,8 @@ TEST(FloorItemsSceneTest, TheStatFruitChangesTheStatAndWarns)
     own.vitality = 40;
     stage->world.Runtime().ui.field5767954 = 10;
     const CrtRandom expected = Advanced(stage->cloth.random, Own);
-    ASSERT_TRUE(Client::Items::ApplyStatFruit({.result = 0, .points = 3, .stat = 1}, stage->world, stage->cloth.random,
-                                              &stage->texts)
+    ASSERT_TRUE(Client::Items::In::ApplyStatFruit({.result = 0, .points = 3, .stat = 1}, stage->world,
+                                                  stage->cloth.random, &stage->texts)
                     .HasValue());
     EXPECT_EQ(stage->cloth.random.State(), expected.State());
     EXPECT_EQ(own.vitality, 43);
@@ -660,14 +662,14 @@ TEST(FloorItemsSceneTest, TheStatFruitChangesTheStatAndWarns)
     EXPECT_EQ(Client::Ui::DialogRow(stage->world.Runtime().dialogBox, 0), "vitalidad 3 sumados");
     EXPECT_EQ(stage->world.Runtime().ui.field5767954, 0);
 
-    ASSERT_TRUE(Client::Items::ApplyStatFruit({.result = 3, .points = 2, .stat = 3}, stage->world, stage->cloth.random,
-                                              &stage->texts)
+    ASSERT_TRUE(Client::Items::In::ApplyStatFruit({.result = 3, .points = 2, .stat = 3}, stage->world,
+                                                  stage->cloth.random, &stage->texts)
                     .HasValue());
     EXPECT_EQ(own.levelUpPoints, 2);
 
     stage->world.Runtime().ui.field5767954 = 10;
     ASSERT_TRUE(
-        Client::Items::ApplyStatFruit({.result = 1}, stage->world, stage->cloth.random, &stage->texts).HasValue());
+        Client::Items::In::ApplyStatFruit({.result = 1}, stage->world, stage->cloth.random, &stage->texts).HasValue());
     EXPECT_EQ(stage->world.Runtime().ui.field5767954, 0);
 }
 
@@ -680,10 +682,10 @@ TEST(FloorItemsSceneTest, TheShortRepliesReleaseOnlyTheirWaits)
     Client::Kernel::WorldRuntime& runtime = stage->world.Runtime();
     runtime.items.floor.pendingPickUp = 5;
     runtime.ui.field5767954 = 10;
-    Client::Items::ApplyShortPickUpResult(stage->world);
+    Client::Items::In::ApplyShortPickUpResult(stage->world);
     EXPECT_EQ(runtime.items.floor.pendingPickUp, -1);
     EXPECT_EQ(runtime.ui.field5767954, 10);
-    Client::Items::ApplyShortStatFruit(stage->world);
+    Client::Items::In::ApplyShortStatFruit(stage->world);
     EXPECT_EQ(runtime.ui.field5767954, 0);
 
     for (const std::optional<std::uint8_t> result :
@@ -711,14 +713,14 @@ TEST(FloorItemsSceneTest, TheShortRepliesReleaseOnlyTheirWaits)
 TEST(FloorItemsSceneTest, TheShortZenOfThe22WritesTheZenWithoutTheSound)
 {
     auto stage = StageIn(0);
-    ASSERT_TRUE(Client::Items::ApplyFloorItemsCreate(ThreeItems(), stage->Resources()).HasValue());
+    ASSERT_TRUE(Client::Items::In::ApplyFloorItemsCreate(ThreeItems(), stage->Resources()).HasValue());
     Client::Kernel::WorldRuntime& runtime = stage->world.Runtime();
     runtime.items.floor.pendingPickUp = 5;
     runtime.items.floor.chosen = 5;
     // The just dropped items' sound.
     runtime.lastSoundId.reset();
     const CrtRandom expected = Advanced(stage->cloth.random, Own);
-    ASSERT_TRUE(Client::Items::ApplyShortZenPickUp({.zen = 123456}, stage->Resources()).HasValue());
+    ASSERT_TRUE(Client::Items::In::ApplyShortZenPickUp({.zen = 123456}, stage->Resources()).HasValue());
     EXPECT_EQ(stage->cloth.random.State(), expected.State());
     EXPECT_EQ(stage->world.OwnCharacter().zen, 123456u);
     ASSERT_EQ(runtime.chat.log.entries.size(), 1u);
@@ -729,7 +731,7 @@ TEST(FloorItemsSceneTest, TheShortZenOfThe22WritesTheZenWithoutTheSound)
     // With the picked one without an item (0x77f4714 at 0), the zen without the notice.
     runtime.items.floor.chosen = 3;
     runtime.items.floor.pendingPickUp = 5;
-    ASSERT_TRUE(Client::Items::ApplyShortZenPickUp({.zen = 1000}, stage->Resources()).HasValue());
+    ASSERT_TRUE(Client::Items::In::ApplyShortZenPickUp({.zen = 1000}, stage->Resources()).HasValue());
     EXPECT_EQ(stage->world.OwnCharacter().zen, 1000u);
     EXPECT_EQ(runtime.chat.log.entries.size(), 1u);
     EXPECT_EQ(runtime.items.floor.pendingPickUp, -1);
@@ -916,7 +918,7 @@ TEST_F(FloorItemNameTest, TheBoxOfLevelThirteenTakesTheModelOfTheNextCase)
 {
     const FloorItemsCreate create{
         .items = {FloorItemEntry{.key = 3, .x = 1, .y = 2, .item = ItemBytes(BoxOfLuck, 13 << 3, 1)}}};
-    const auto created = Client::Items::ApplyFloorItemsCreate(create, m_stage->Resources());
+    const auto created = Client::Items::In::ApplyFloorItemsCreate(create, m_stage->Resources());
     ASSERT_TRUE(created.HasValue()) << created.Error();
     const FloorItemState& box = m_stage->Item(3);
     EXPECT_EQ(box.type, 0x223f);

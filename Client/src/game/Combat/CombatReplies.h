@@ -18,7 +18,10 @@ struct ChatReceiveContext;
 namespace Client::Combat
 {
 struct ActorCombatContext;
+} // namespace Client::Combat
 
+namespace Client::Combat::In
+{
 // 0x4cf200 (0x16) and 0x4cfce0 (0x9C), with the decryption flag at 1 (with 0 the session sends the F1 03): the dead one
 // from 0x5110d0 (slot 400 if nobody has the key, as with Blood Castle's 0x9C: Q-C1160); with bit 15, 0x4f5660 on it;
 // without it, the hero records the kill (+0x380 at 2, the damage in +0x382 and the slot in +0x3a4). Then the damage
@@ -34,4 +37,4 @@ ApplyKillExperience(const Protocol::Combat::KillExperience& reply, const ActorCo
 // (two rand()) and turns it toward the killer.
 [[nodiscard]] GAME_API Core::Expected<void, std::string> ApplyDeath(const Protocol::Combat::Death& reply,
                                                                     const ActorCombatContext& combat);
-} // namespace Client::Combat
+} // namespace Client::Combat::In

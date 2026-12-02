@@ -2,6 +2,7 @@
 #include "CastleSiege/CastleWindows.h"
 
 #include "Core/Expected.h"
+#include "CastleSiege/CastleReceiveContext.h"
 #include "CastleSiege/CastleWindowSupport.h"
 #include "Chat/GameMessages.h"
 #include "Kernel/WorldRuntime.h"

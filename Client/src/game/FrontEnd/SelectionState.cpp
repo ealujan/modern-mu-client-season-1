@@ -9,7 +9,7 @@
 #include "Actors/ActorConstruction.h"
 #include "Kernel/ActorState.h"
 #include "FrontEnd/CharacterSlots.h"
-#include "Guild/GuildReceive.h"
+#include "Guild/GuildWar.h"
 #include "Kernel/SceneId.h"
 #include "FrontEnd/SceneWorlds.h"
 #include "FrontEnd/SelectionActor.h"

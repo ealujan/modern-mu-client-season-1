@@ -18,7 +18,7 @@ namespace Client::Kernel
 struct WorldEntryResources;
 } // namespace Client::Kernel
 
-namespace Client::Player
+namespace Client::Player::In
 {
 
 // 0x4d3200: with pkt[4]'s high nibble (0x4d320c), with the own record open (inline, like 0x40b240, or 0x40ad90's
@@ -30,4 +30,4 @@ namespace Client::Player
 [[nodiscard]] GAME_API Core::Expected<void, std::string>
 ApplyLevelUpPointResult(const Protocol::Player::LevelUpPointResult& reply,
                         const Kernel::WorldEntryResources& resources);
-} // namespace Client::Player
+} // namespace Client::Player::In

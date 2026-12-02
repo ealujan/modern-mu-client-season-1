@@ -15,7 +15,9 @@
 #include "Items/FloorItemPackets.h"
 #include "Items/InventoryMoves.h"
 #include "PersonalShop/PersonalShopLists.h"
+#include "PersonalShop/ShopReplies.h"
 #include "Social/SocialEvents.h"
+#include "Social/SocialReplies.h"
 #include "Kernel/WorldState.h"
 #include "Session/Route.h"
 #include "Session/ServerSession.h"
@@ -28,7 +30,7 @@
 #include <string_view>
 #include <utility>
 
-namespace Client::Session
+namespace Client::Session::In
 {
 namespace
 {
@@ -60,7 +62,7 @@ Core::Expected<void, std::string> ReceiveTradeRequest(const Protocol::Social::Tr
                                                       Session::ServerSession& session,
                                                       const Kernel::WorldEntryResources& resources)
 {
-    auto reply = Social::ApplyTradeRequest(request, resources);
+    auto reply = Social::In::ApplyTradeRequest(request, resources);
     if (!reply.HasValue())
         return Core::Unexpected(std::move(reply).Error());
     if (std::optional<Protocol::Outgoing>& answer = reply.Value())
@@ -105,13 +107,13 @@ void PickUpWhenShort::Unreadable(Session::ServerSession& session, const Network:
         if (const auto zen = Protocol::Items::ReadShortZenPickUp(packet); zen.HasValue())
         {
             session.Log().Debug("el 22 con el zen llegó corto: se aplica el zen, sin el sonido (07 Q-C1240)");
-            Deliver<&Items::ApplyShortZenPickUp>(session, zen.Value());
+            Deliver<&Items::In::ApplyShortZenPickUp>(session, zen.Value());
             return;
         }
     }
     session.IgnoreUnreadable(what);
     if (error == Network::ProtocolError::TooShort)
-        Released<&Items::ApplyShortPickUpResult>(session);
+        Released<&Items::In::ApplyShortPickUpResult>(session);
 }
 
 void DropWhenShort::Unreadable(Session::ServerSession& session, const Network::Packet& packet,
@@ -129,13 +131,13 @@ void StatFruitWhenShort::Unreadable(Session::ServerSession& session, const Netwo
 {
     session.IgnoreUnreadable(what);
     if (error == Network::ProtocolError::TooShort)
-        Released<&Items::ApplyShortStatFruit>(session);
+        Released<&Items::In::ApplyShortStatFruit>(session);
 }
 
 Core::Expected<void, std::string> ReceiveShopItemList(const Protocol::PersonalShop::ShopItemList& list,
                                                       Session::ServerSession& session,
                                                       const Kernel::WorldEntryResources& resources)
 {
-    return PersonalShop::ApplyShopItemList(list, WithTheSession(resources, session));
+    return PersonalShop::In::ApplyShopItemList(list, WithTheSession(resources, session));
 }
-} // namespace Client::Session
+} // namespace Client::Session::In

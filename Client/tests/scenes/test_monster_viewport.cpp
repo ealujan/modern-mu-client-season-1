@@ -235,8 +235,8 @@ protected:
 
     [[nodiscard]] Client::Core::Expected<void, std::string> Monsters(std::span<const MonsterRecordBytes> records)
     {
-        return Client::Monsters::ApplyViewportMonsters(ReadMonsters(records), game->Resources(),
-                                                       Client::Session::ViewportHooks(game->Resources()));
+        return Client::Monsters::In::ApplyViewportMonsters(ReadMonsters(records), game->Resources(),
+                                                           Client::Session::ViewportHooks(game->Resources()));
     }
 
     void ClickVisibleSiegeNpc(const Client::Tables::SkillTable& skills, std::int16_t key)
@@ -282,14 +282,14 @@ protected:
 
     [[nodiscard]] Client::Core::Expected<void, std::string> Summons(std::span<const SummonRecordBytes> records)
     {
-        return Client::Monsters::ApplySummons(ReadSummons(records), game->Resources(),
-                                              Client::Session::ViewportHooks(game->Resources()));
+        return Client::Monsters::In::ApplySummons(ReadSummons(records), game->Resources(),
+                                                  Client::Session::ViewportHooks(game->Resources()));
     }
 
     [[nodiscard]] Client::Core::Expected<void, std::string> Objects(std::span<const ObjectRecordBytes> records)
     {
-        return Client::Monsters::ApplyViewportObjects(ReadObjects(records), game->Resources(),
-                                                      Client::Session::ViewportHooks(game->Resources()));
+        return Client::Monsters::In::ApplyViewportObjects(ReadObjects(records), game->Resources(),
+                                                          Client::Session::ViewportHooks(game->Resources()));
     }
 
     std::unique_ptr<Game> game;
@@ -653,7 +653,7 @@ TEST_F(MonsterViewportTest, TheSiegeSwitchAndBothCatapultsCanBePickedForTalkAndO
         const Client::Tests::RegisteredPanel<Client::CastleSiege::CastlePanels> castlePanels(
             game->world, game->cloth.random, [&](Client::Protocol::Outgoing) { ++extraSends; },
             &Client::Guild::AnswerThePanelDialog, nullptr, nullptr, nullptr);
-        const auto opened = Client::CastleSiege::ApplyCastleBattlePacket(
+        const auto opened = Client::CastleSiege::In::ApplyCastleBattlePacket(
             reply.Value(), {.world = game->world,
                             .random = game->cloth.random,
                             .log = game->log,
@@ -978,7 +978,7 @@ TEST_F(MonsterViewportTest, TheNewArrivalsAskForTheirSoundOrAction)
     arriving.animation.action = 0;
     arriving.animation.previousAction = 0;
     game->world.Runtime().lastSoundId.reset();
-    auto arrived = Client::Monsters::ArriveAsNew(arriving, game->Resources());
+    auto arrived = Client::Monsters::In::ArriveAsNew(arriving, game->Resources());
     ASSERT_TRUE(arrived.HasValue()) << arrived.Error();
     EXPECT_EQ(arriving.movementCooldown, 0x3c);
     EXPECT_EQ(arriving.animation.action, 1);
@@ -987,7 +987,7 @@ TEST_F(MonsterViewportTest, TheNewArrivalsAskForTheirSoundOrAction)
     EXPECT_FALSE(game->world.Runtime().lastSoundId.has_value());
     EXPECT_EQ(game->cloth.random.State(), AfterDraws(Seed, 2 * ArrivingRecordDraws).State());
     arriving.word376 = 0x154;
-    arrived = Client::Monsters::ArriveAsNew(arriving, game->Resources());
+    arrived = Client::Monsters::In::ArriveAsNew(arriving, game->Resources());
     ASSERT_TRUE(arrived.HasValue()) << arrived.Error();
     EXPECT_EQ(arriving.alpha, 0.0f);
 }
@@ -1095,13 +1095,13 @@ TEST_F(MonsterViewportTest, CrywolfArrivalsUseTheTourStageAndPreserveTheJointWid
         actor.word376 = type;
         actor.position = {100, 200, 300};
         game->world.Runtime().cameraTour.stage = 3;
-        ASSERT_TRUE(Client::Monsters::ArriveAsNew(actor, game->Resources()).HasValue());
+        ASSERT_TRUE(Client::Monsters::In::ArriveAsNew(actor, game->Resources()).HasValue());
         EXPECT_EQ(actor.alpha, 1.0f);
         EXPECT_FALSE(game->world.DrawTail().joints[0].alive);
         EXPECT_FALSE(game->world.Particles().Any());
         EXPECT_EQ(game->cloth.random.State(), Seed);
         game->world.Runtime().cameraTour.stage = 2;
-        ASSERT_TRUE(Client::Monsters::ArriveAsNew(actor, game->Resources()).HasValue());
+        ASSERT_TRUE(Client::Monsters::In::ArriveAsNew(actor, game->Resources()).HasValue());
         EXPECT_EQ(actor.alpha, 0.0f);
         const auto& joints = game->world.DrawTail().joints;
         CrtRandom widths(Seed);
@@ -1150,7 +1150,7 @@ TEST_F(MonsterViewportTest, CrywolfArrivalCompletesWithPartialAndFullEffectPools
         auto particles = game->world.Particles().All();
         for (std::size_t index = capacity.particles; index < particles.size(); ++index)
             particles[index].alive = true;
-        const auto arrived = Client::Monsters::ArriveAsNew(Actor(1), game->Resources());
+        const auto arrived = Client::Monsters::In::ArriveAsNew(Actor(1), game->Resources());
         ASSERT_TRUE(arrived.HasValue()) << arrived.Error();
         EXPECT_EQ(Actor(1).alpha, 0.0f);
         EXPECT_EQ(game->cloth.random.State(), AfterDraws(Seed, capacity.draws).State());

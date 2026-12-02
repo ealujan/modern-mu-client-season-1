@@ -72,7 +72,7 @@ struct Ravens
     }
     void Attack(std::uint8_t kind)
     {
-        Client::Pets::ApplyPetAttack(PetAttack{kind, LordKey, MonsterKey}, Resources());
+        Client::Pets::In::ApplyPetAttack(PetAttack{kind, LordKey, MonsterKey}, Resources());
     }
 
     Client::Kernel::WorldState world;
@@ -89,12 +89,12 @@ struct Ravens
 TEST(RavenOrdersTest, TheFollowOrderTakesTheTarget)
 {
     auto tested = std::make_unique<Ravens>();
-    Client::Pets::ApplyPetOrder(PetOrder{3, MonsterKey}, tested->world);
+    Client::Pets::In::ApplyPetOrder(PetOrder{3, MonsterKey}, tested->world);
     EXPECT_EQ(tested->Raven().order, 3);
     EXPECT_EQ(tested->Raven().byte1ad, 1);
     EXPECT_EQ(tested->Raven().target, MonsterIndex);
     // Without the target, 400.
-    Client::Pets::ApplyPetOrder(PetOrder{3, 0x0777}, tested->world);
+    Client::Pets::In::ApplyPetOrder(PetOrder{3, 0x0777}, tested->world);
     EXPECT_EQ(tested->Raven().target, 400u);
 }
 
@@ -110,7 +110,7 @@ TEST(RavenOrdersTest, TheOtherOrdersDropTheChargeOutsideTheAttackStates)
             tested->Raven().state = state;
             tested->Raven().byte1ad = 1;
             tested->Raven().target = MonsterIndex;
-            Client::Pets::ApplyPetOrder(PetOrder{order, LordKey}, tested->world);
+            Client::Pets::In::ApplyPetOrder(PetOrder{order, LordKey}, tested->world);
             EXPECT_EQ(tested->Raven().order, order);
             EXPECT_EQ(tested->Raven().byte1ad, kept ? 1 : 0) << int{order} << " " << int{state};
             EXPECT_EQ(tested->Raven().target, MonsterIndex);
@@ -122,8 +122,8 @@ TEST(RavenOrdersTest, WithoutTheRavenTheOrderDoesNothing)
 {
     auto tested = std::make_unique<Ravens>();
     tested->world.Actors()[LordIndex].darkSpirit.reset();
-    Client::Pets::ApplyPetOrder(PetOrder{3, MonsterKey}, tested->world);
-    Client::Pets::ApplyPetAttack(PetAttack{0, LordKey, MonsterKey}, tested->Resources());
+    Client::Pets::In::ApplyPetOrder(PetOrder{3, MonsterKey}, tested->world);
+    Client::Pets::In::ApplyPetAttack(PetAttack{0, LordKey, MonsterKey}, tested->Resources());
     EXPECT_FALSE(tested->world.Actors()[LordIndex].darkSpirit.has_value());
     EXPECT_EQ(tested->cloth.random.State(), 1u);
 }

@@ -29,7 +29,7 @@ struct WorldEntryResources;
 // 0x518cf0 effects of types MuRet does not create and the joints of 0x530860 (CL11). The sounds stay in
 // WorldRuntime::lastSoundId (CL10). The close rand() of +0x38e and +0x42e, and those of 0x4f2250 and 0x4f5290, in
 // their order.
-namespace Client::Skills
+namespace Client::Skills::In
 {
 
 // 0x4cc530: the source's skill on the target (without the target, nothing). Except for 0x3b: the source's heading
@@ -80,4 +80,4 @@ ApplyDurationMagic(const Protocol::Skills::DurationMagic& magic, const Kernel::W
 
 // 0x4e31e1: the summon's life, 0x5767960 (HudState::summonLife).
 GAME_API void ApplySummonLife(const Protocol::Skills::SummonLife& summon, const Kernel::WorldEntryResources& resources);
-} // namespace Client::Skills
+} // namespace Client::Skills::In

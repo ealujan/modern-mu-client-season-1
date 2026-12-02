@@ -65,7 +65,7 @@
 namespace
 {
 using Client::Crt::CrtRandom;
-using Client::Guild::GuildReceiveContext;
+using Client::Guild::In::GuildReceiveContext;
 using Client::Kernel::ActorState;
 using Client::Kernel::WorldState;
 using Client::Render::Text::FontKind;
@@ -235,7 +235,7 @@ protected:
 
     Client::Core::Expected<void, std::string> Apply(const Guild::GuildPacket& packet, bool withModels = true)
     {
-        return Client::Guild::ApplyGuildPacket(packet, Context(withModels));
+        return Client::Guild::In::ApplyGuildPacket(packet, Context(withModels));
     }
 
     [[nodiscard]] Client::Kernel::WorldRuntime& Runtime()
@@ -338,7 +338,7 @@ TEST_F(GuildReceiveTest, TheMasterQuestionBorrowsBothCastleAndTrainerClosersFrom
         auto context = Context();
         context.worldEntry = &resources;
 
-        auto result = Client::Guild::ApplyGuildPacket(Guild::MasterQuestion{}, context);
+        auto result = Client::Guild::In::ApplyGuildPacket(Guild::MasterQuestion{}, context);
 
         ASSERT_TRUE(result.HasValue()) << result.Error();
         EXPECT_EQ(Runtime().panels.delegated.secondGuild, 1);

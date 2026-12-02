@@ -23,10 +23,10 @@ namespace Client::Events::In
 struct EventPacketContext;
 } // namespace Client::Events::In
 
-namespace Client::Guild
+namespace Client::Guild::In
 {
 struct GuildReceiveContext;
-} // namespace Client::Guild
+} // namespace Client::Guild::In
 
 namespace Client::Kernel
 {
@@ -49,8 +49,8 @@ namespace Client::Session
                                                      Session::ServerSession& session);
 
 // What the guild's packets send goes through the session's GameServer, also the C1 18 of the war's gesture (0x576a60).
-[[nodiscard]] Guild::GuildReceiveContext GuildContextOf(const Kernel::WorldEntryResources& resources,
-                                                        Session::ServerSession& session);
+[[nodiscard]] Guild::In::GuildReceiveContext GuildContextOf(const Kernel::WorldEntryResources& resources,
+                                                            Session::ServerSession& session);
 
 // What the castle's packets send goes through the session's GameServer.
 [[nodiscard]] CastleSiege::CastleReceiveContext CastleContextOf(const Kernel::WorldEntryResources& resources,

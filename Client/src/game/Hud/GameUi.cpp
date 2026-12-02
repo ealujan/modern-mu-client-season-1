@@ -35,6 +35,7 @@
 #include "Hud/Dialogs/GameDialogSteps.h"
 #include "Messenger/GameFriends.h"
 #include "Messenger/GameLetters.h"
+#include "Messenger/LetterReplies.h"
 #include "Chat/GameMessages.h"
 #include "Hud/GameMoveWindow.h"
 #include "Movement/GameMovementState.h"
@@ -2262,7 +2263,7 @@ void LendTheGameHooks(Ui::OldWindowStepView& view, const Ui::GameUiContext& cont
                                                .texts = texts,
                                                .chosenSlot = chosenSlot,
                                                .worldEntry = worldEntry};
-        return Messenger::ApplyLetterRead(letter.Value(), receive);
+        return Messenger::In::ApplyLetterRead(letter.Value(), receive);
     };
     // CL9 milestone 10: the character of the letters' portrait (Messenger/LetterPortrait), which its step reads.
     if (context.worldEntry != nullptr)

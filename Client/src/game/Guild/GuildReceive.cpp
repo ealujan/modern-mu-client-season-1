@@ -1,4 +1,6 @@
 #include "Guild/GuildReceive.h"
+
+#include "Guild/GuildWar.h"
 #include "Actors/ActorName.h"
 #include "Events/EventsState.h"
 #include "Kernel/ActorSearch.h"
@@ -42,7 +44,7 @@
 #include <utility>
 #include <variant>
 
-namespace Client::Guild
+namespace Client::Guild::In
 {
 namespace
 {
@@ -92,10 +94,6 @@ constexpr std::int32_t ButtonMouseUpdateTimeMax = 6;
 constexpr std::uint8_t WarRequested = 1;
 // 0x4e43b5 and 0x4d82b2: the type that turns 0x576796d on.
 constexpr std::uint8_t TypedWar = 1;
-// +0x374 of each character: 0 another guild, 1 the hero's, 2 the rival.
-constexpr std::uint8_t OtherGuild = 0;
-constexpr std::uint8_t HeroGuild = 1;
-constexpr std::uint8_t RivalGuild = 2;
 // 0x4d832a..0x4d8369: the rival search looks from entry 0 to 1998 (EDI < 0x78a597d).
 constexpr std::size_t RivalSearched = Kernel::GuildTableSize - 1;
 // 0x4d8467 and 0x4d8a2d/0x4d8e11: the gestures and their actions.
@@ -140,7 +138,7 @@ std::string_view CString(std::string_view text)
 {
     const std::size_t end = text.find('\0');
     return end == std::string_view::npos ? text : text.substr(0, end);
-}
+} // namespace Client::Guild::In
 
 Core::Expected<std::string_view, std::string> TextOf(const GuildReceiveContext& context, std::size_t index)
 {
@@ -246,26 +244,6 @@ Core::Expected<void, std::string> Send(const GuildReceiveContext& context, Proto
         return Core::Unexpected(std::string(where) + ": el paquete del gremio sin el cable");
     context.send(std::move(packet));
     return {};
-}
-
-// 0x4d8150, 0x4d8260 and 0x4d8870: +0x374 of each live character: 1 those of the hero's guild (with a guild), 2 the
-// rival's (only the 62, with `rival`), 0 the others.
-void MarkTheGuilds(Kernel::WorldState& world, std::optional<std::int32_t> rival)
-{
-    const Kernel::ActorState& hero = world.Hero();
-    for (std::size_t index = 0; index < ActorCount; ++index)
-    {
-        Kernel::ActorState& actor = world.Actors()[index];
-        if (!actor.alive)
-            continue;
-        // The hero is one of the 400: its guild is read again on every pass.
-        const std::int16_t heroGuild = GuildIndexOf(hero);
-        actor.byte374 = OtherGuild;
-        if (heroGuild != Kernel::NoGuildIndex && GuildIndexOf(actor) == heroGuild)
-            actor.byte374 = HeroGuild;
-        if (rival && static_cast<std::int32_t>(GuildIndexOf(actor)) == *rival)
-            actor.byte374 = RivalGuild;
-    }
 }
 
 // 0x576a60(hero, hero, animation, action) (Actors::PlayTheEmote: standing, the animation and a C1 18) and then,
@@ -892,15 +870,6 @@ Core::Expected<void, std::string> ApplyUnionListRefresh(const UnionListRefresh& 
 }
 } // namespace
 
-void ClearTheWar(Kernel::WorldState& world)
-{
-    GuildState& guild = world.Runtime().guild;
-    guild.warOn = 0;
-    guild.rivalIndex = -1;
-    guild.rival[0] = '\0';
-    MarkTheGuilds(world, std::nullopt);
-}
-
 Core::Expected<void, std::string> ApplyGuildPacket(const GuildPacket& packet, const GuildReceiveContext& context)
 {
     return std::visit(
@@ -982,4 +951,4 @@ Core::Expected<void, std::string> AddTheNoticeToTheGuildWindow(Kernel::WorldRunt
 {
     return AddTheGuildNotice(runtime.guild.window, measure, runtime.hud.dcFont, screen, text);
 }
-} // namespace Client::Guild
+} // namespace Client::Guild::In

@@ -1,5 +1,6 @@
 #include "Network/Xor32Packet.h"
 #include "PersonalShop/PersonalShopLists.h"
+#include "PersonalShop/ShopReplies.h"
 
 #include "Core/ILogSink.h"
 #include "Core/Log.h"
@@ -16,6 +17,7 @@
 #include "Render/Text/IGlyphRasterizer.h"
 #include "Kernel/ActorState.h"
 #include "Items/InventoryMoves.h"
+#include "Items/ItemReplies.h"
 #include "FrontEnd/LoginModels.h"
 #include "Kernel/OwnCharacterRecord.h"
 #include "Items/OwnItemPlacement.h"
@@ -242,11 +244,11 @@ TEST_P(PersonalShopListsTest, OpenTheOwnShopAndViewAnother)
     // 0x4db120 (3F 01) with 1: nothing. With 0 and 0x6c931c at 1: the slot leaves the own map and the F3 10 in C3.
     shops.ownPrices[FirstShopSlot] = 500;
     before = m_cloth.random;
-    ASSERT_TRUE(
-        Client::PersonalShop::ApplyPriceResult({.result = 1, .slot = FirstShopSlot}, Resources(), Sender()).HasValue());
+    ASSERT_TRUE(Client::PersonalShop::In::ApplyPriceResult({.result = 1, .slot = FirstShopSlot}, Resources(), Sender())
+                    .HasValue());
     EXPECT_EQ(shops.ownPrices.size(), 1u);
-    ASSERT_TRUE(
-        Client::PersonalShop::ApplyPriceResult({.result = 0, .slot = FirstShopSlot}, Resources(), Sender()).HasValue());
+    ASSERT_TRUE(Client::PersonalShop::In::ApplyPriceResult({.result = 0, .slot = FirstShopSlot}, Resources(), Sender())
+                    .HasValue());
     ExpectDraws(before, C3Randoms);
     EXPECT_TRUE(shops.ownPrices.empty());
     ASSERT_EQ(m_sent.size(), 1u);
@@ -271,7 +273,7 @@ TEST_P(PersonalShopListsTest, OpenTheOwnShopAndViewAnother)
     list.entries = {{.slot = FirstShopSlot + 9, .item = ItemBytes(TallType, 2), .price = 1500},
                     {.slot = FirstShopSlot + 3, .item = ItemBytes(SmallType), .price = 200}};
     before = m_cloth.random;
-    const auto viewed = Client::PersonalShop::ApplyShopItemList(list, Resources());
+    const auto viewed = Client::PersonalShop::In::ApplyShopItemList(list, Resources());
     ASSERT_TRUE(viewed.HasValue()) << viewed.Error();
     ExpectDraws(before, 10);
     EXPECT_EQ(m_sent.size(), 1u);
@@ -298,7 +300,7 @@ TEST_P(PersonalShopListsTest, OpenTheOwnShopAndViewAnother)
     // item goes to its inventory slot (12 + 5).
     runtime.slot78a6758 = FirstShopSlot + 3;
     before = m_cloth.random;
-    const auto bought = Client::PersonalShop::ApplyShopPurchase(
+    const auto bought = Client::PersonalShop::In::ApplyShopPurchase(
         {.result = 1, .item = ItemBytes(SmallType), .slot = 12 + 5}, Resources());
     ASSERT_TRUE(bought.HasValue()) << bought.Error();
     ExpectDraws(before, 0);
@@ -309,7 +311,7 @@ TEST_P(PersonalShopListsTest, OpenTheOwnShopAndViewAnother)
     // 0x4dbb40 (3F 0x13): the grid and the map again, without looking at the price.
     const Shop::ShopRefresh refresh{.result = Shop::ListedResult,
                                     .entries = {{.slot = FirstShopSlot + 1, .item = ItemBytes(SmallType), .price = 0}}};
-    ASSERT_TRUE(Client::PersonalShop::ApplyShopRefresh(refresh, Resources()).HasValue());
+    ASSERT_TRUE(Client::PersonalShop::In::ApplyShopRefresh(refresh, Resources()).HasValue());
     EXPECT_EQ(grid[9].id, Client::Kernel::EmptyOwnItemId);
     EXPECT_EQ(grid[1].id, SmallType);
     EXPECT_EQ(shops.otherPrices, (std::map<std::int32_t, std::int32_t>{{FirstShopSlot + 1, 0}}));
@@ -342,7 +344,7 @@ TEST_P(PersonalShopListsTest, ABadListClosesTheShopOrSaysIt)
     list.entries = {{.slot = FirstShopSlot, .item = ItemBytes(SmallType), .price = 100},
                     {.slot = FirstShopSlot + 2, .item = ItemBytes(SmallType), .price = 0},
                     {.slot = FirstShopSlot + 4, .item = ItemBytes(SmallType), .price = 300}};
-    const auto closed = Client::PersonalShop::ApplyShopItemList(list, Resources());
+    const auto closed = Client::PersonalShop::In::ApplyShopItemList(list, Resources());
     ASSERT_TRUE(closed.HasValue()) << closed.Error();
     // What was placed before the price at 0 goes away with the copy's grid.
     const auto& grid = m_world->Inventory().secondCells;
@@ -355,7 +357,7 @@ TEST_P(PersonalShopListsTest, ABadListClosesTheShopOrSaysIt)
     EXPECT_TRUE(m_sent.empty());
 
     list.result = 3;
-    ASSERT_TRUE(Client::PersonalShop::ApplyShopItemList(list, Resources()).HasValue());
+    ASSERT_TRUE(Client::PersonalShop::In::ApplyShopItemList(list, Resources()).HasValue());
     const auto& entries = m_world->Runtime().chat.log.entries;
     ASSERT_FALSE(entries.empty());
     EXPECT_EQ(entries.front().text, "la tienda no se puede ver");
@@ -371,7 +373,7 @@ TEST_P(PersonalShopListsTest, AFullTitleKeepsItsThirtySixBytes)
     list.key = SellerKey;
     list.title.fill(std::byte{'x'});
     list.entries = {{.slot = FirstShopSlot, .item = ItemBytes(SmallType), .price = 100}};
-    const auto viewed = Client::PersonalShop::ApplyShopItemList(list, Resources());
+    const auto viewed = Client::PersonalShop::In::ApplyShopItemList(list, Resources());
     ASSERT_TRUE(viewed.HasValue()) << viewed.Error();
     EXPECT_EQ(Shops().ownTitle, std::string(Shop::TitleSize, 'x'));
 }
@@ -380,14 +382,14 @@ TEST_P(PersonalShopListsTest, AFullTitleKeepsItsThirtySixBytes)
 TEST_P(PersonalShopListsTest, TheFailedPurchasesSayWhy)
 {
     const auto& entries = m_world->Runtime().chat.log.entries;
-    ASSERT_TRUE(Client::PersonalShop::ApplyShopPurchase({.result = 7}, Resources()).HasValue());
+    ASSERT_TRUE(Client::PersonalShop::In::ApplyShopPurchase({.result = 7}, Resources()).HasValue());
     EXPECT_EQ(entries.front().text, "no hay lugar");
-    ASSERT_TRUE(Client::PersonalShop::ApplyShopPurchase({.result = 8}, Resources()).HasValue());
+    ASSERT_TRUE(Client::PersonalShop::In::ApplyShopPurchase({.result = 8}, Resources()).HasValue());
     EXPECT_EQ(entries.front().text, "no alcanza el zen");
     const std::size_t said = entries.size();
-    ASSERT_TRUE(Client::PersonalShop::ApplyShopPurchase({.result = 2}, Resources()).HasValue());
+    ASSERT_TRUE(Client::PersonalShop::In::ApplyShopPurchase({.result = 2}, Resources()).HasValue());
     EXPECT_EQ(entries.size(), said);
-    ASSERT_TRUE(Client::PersonalShop::ApplyShopPurchase({.result = 6}, Resources()).HasValue());
+    ASSERT_TRUE(Client::PersonalShop::In::ApplyShopPurchase({.result = 6}, Resources()).HasValue());
     EXPECT_EQ(entries.front().text, "la tienda ya no esta");
     EXPECT_EQ(entries.front().type, Client::Ui::ErrorMessage);
 }
@@ -398,10 +400,10 @@ TEST_P(PersonalShopListsTest, WithoutTheMapsThePricesAreLost)
 {
     const Shop::ShopRefresh refresh{.result = Shop::ListedResult,
                                     .entries = {{.slot = FirstShopSlot, .item = ItemBytes(SmallType), .price = 50}}};
-    ASSERT_TRUE(Client::PersonalShop::ApplyShopRefresh(refresh, Resources()).HasValue());
+    ASSERT_TRUE(Client::PersonalShop::In::ApplyShopRefresh(refresh, Resources()).HasValue());
     EXPECT_EQ(m_world->Inventory().secondCells[0].id, Client::Kernel::EmptyOwnItemId);
     ASSERT_TRUE(
-        Client::PersonalShop::ApplyPriceResult({.result = 0, .slot = FirstShopSlot}, Resources(), {}).HasValue());
+        Client::PersonalShop::In::ApplyPriceResult({.result = 0, .slot = FirstShopSlot}, Resources(), {}).HasValue());
 
     m_world->Runtime().panels.trade = 1;
     Shop::ShopItemList list{};
@@ -410,7 +412,7 @@ TEST_P(PersonalShopListsTest, WithoutTheMapsThePricesAreLost)
     list.entries = {{.slot = FirstShopSlot + 6, .item = ItemBytes(SmallType), .price = 70}};
     // With the trade open (and the inventory closed), CanOpen does not let 0x20000 open.
     m_world->Runtime().panels.inventory = 0;
-    const auto listed = Client::PersonalShop::ApplyShopItemList(list, Resources());
+    const auto listed = Client::PersonalShop::In::ApplyShopItemList(list, Resources());
     ASSERT_TRUE(listed.HasValue()) << listed.Error();
     EXPECT_EQ(m_world->Inventory().secondCells[6].id, SmallType);
     EXPECT_FALSE(Shops().pricesBuilt);
@@ -432,9 +434,9 @@ TEST_P(PersonalShopListsTest, TheDeleteOfAShopSlotLooksAtTheMode)
     shops.ownGridBackup[18] = shops.ownGridBackup[10];
     shops.mode = Client::Kernel::OtherShopView;
     namespace Inventory = Client::Protocol::Items;
-    ASSERT_TRUE(
-        Client::Items::ApplyItemDelete(Inventory::ItemDelete{.slot = FirstShopSlot + 10, .endsTheWait = 0}, Resources())
-            .HasValue());
+    ASSERT_TRUE(Client::Items::In::ApplyItemDelete(Inventory::ItemDelete{.slot = FirstShopSlot + 10, .endsTheWait = 0},
+                                                   Resources())
+                    .HasValue());
     EXPECT_EQ(shops.ownGridBackup[10].id, Client::Kernel::EmptyOwnItemId);
     EXPECT_EQ(shops.ownGridBackup[18].id, Client::Kernel::EmptyOwnItemId);
 
@@ -446,8 +448,8 @@ TEST_P(PersonalShopListsTest, TheDeleteOfAShopSlotLooksAtTheMode)
     runtime.cursorItemCount = 1;
     runtime.cursorGrid = Client::Kernel::CursorGrid::PersonalShop;
     runtime.slot78a6758 = FirstShopSlot + 4;
-    const auto deleted =
-        Client::Items::ApplyItemDelete(Inventory::ItemDelete{.slot = FirstShopSlot + 4, .endsTheWait = 1}, Resources());
+    const auto deleted = Client::Items::In::ApplyItemDelete(
+        Inventory::ItemDelete{.slot = FirstShopSlot + 4, .endsTheWait = 1}, Resources());
     ASSERT_TRUE(deleted.HasValue()) << deleted.Error();
     EXPECT_EQ(runtime.cursorItemCount, 0);
     EXPECT_EQ(world.Inventory().secondCells[4].id, Client::Kernel::EmptyOwnItemId);
@@ -504,7 +506,7 @@ TEST_P(PersonalShopListsTest, AnEntryPastItsGridDiscardsThePacket)
     list.entries = {{.slot = FirstShopSlot, .item = ItemBytes(SmallType), .price = 100},
                     {.slot = FirstShopSlot + 28, .item = ItemBytes(TallType), .price = 100}};
     CrtRandom before = m_cloth.random;
-    const auto listed = Client::PersonalShop::ApplyShopItemList(list, Resources());
+    const auto listed = Client::PersonalShop::In::ApplyShopItemList(list, Resources());
     ASSERT_TRUE(listed.HasValue()) << listed.Error();
     ExpectDraws(before, 0);
     EXPECT_EQ(world.Runtime().panels.personalShop, 0);
@@ -522,7 +524,7 @@ TEST_P(PersonalShopListsTest, AnEntryPastItsGridDiscardsThePacket)
     std::size_t warnings = m_sink.lines.size();
     list.entries[0].price = 0;
     before = m_cloth.random;
-    ASSERT_TRUE(Client::PersonalShop::ApplyShopItemList(list, Resources()).HasValue());
+    ASSERT_TRUE(Client::PersonalShop::In::ApplyShopItemList(list, Resources()).HasValue());
     EXPECT_EQ(m_sink.lines.size(), warnings);
     EXPECT_NE(m_cloth.random.State(), before.State());
     EXPECT_EQ(Shops().mode, Client::Kernel::NoShopView);
@@ -531,7 +533,7 @@ TEST_P(PersonalShopListsTest, AnEntryPastItsGridDiscardsThePacket)
     Shops().pricesBuilt = true;
     Shops().otherPrices = {{FirstShopSlot + 3, 5}};
     before = m_cloth.random;
-    const auto bought = Client::PersonalShop::ApplyShopPurchase(
+    const auto bought = Client::PersonalShop::In::ApplyShopPurchase(
         {.result = 1, .item = ItemBytes(TallType), .slot = 12 + 60}, Resources());
     ASSERT_TRUE(bought.HasValue()) << bought.Error();
     ExpectDraws(before, 0);
@@ -549,7 +551,7 @@ TEST_P(PersonalShopListsTest, AnEntryPastItsGridDiscardsThePacket)
         const std::uint16_t type = slot == 116 ? SmallType : TallType;
         const Shop::ShopRefresh refresh{.result = Shop::ListedResult,
                                         .entries = {{.slot = slot, .item = ItemBytes(type), .price = 9}}};
-        ASSERT_TRUE(Client::PersonalShop::ApplyShopRefresh(refresh, Resources()).HasValue());
+        ASSERT_TRUE(Client::PersonalShop::In::ApplyShopRefresh(refresh, Resources()).HasValue());
         EXPECT_EQ(world.Inventory().secondCells[1].id, SmallType);
         EXPECT_EQ(Shops().otherPrices, (std::map<std::int32_t, std::int32_t>{{FirstShopSlot + 3, 5}}));
         ASSERT_EQ(m_sink.lines.size(), warnings + 1);

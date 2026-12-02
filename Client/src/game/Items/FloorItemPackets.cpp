@@ -45,7 +45,7 @@
 #include <string>
 #include <string_view>
 
-namespace Client::Items
+namespace Client::Items::In
 {
 namespace
 {
@@ -98,7 +98,7 @@ bool IsAJewel(std::int32_t type, bool pickingUp)
 {
     return type == 0x1c0d || type == 0x1c0e || type == 0x1c10 || type == 0x180f || type == 0x1c16 || type == 0x1c1f ||
            (pickingUp && (type == 0x181e || type == 0x181f));
-}
+} // namespace Client::Items::In
 
 // 0x608423..0x6085b8: the models that change by type and level (value >> 3, without the 4-bit mask). The 0x1a13 (the
 // quest's archangel weapon, level 0 to 2: the staff, the sword and the crossbow) also sets the value to 0.
@@ -529,4 +529,4 @@ void ApplyShortStatFruit(Kernel::WorldState& world)
     // 0x4de7e4, 0x4de802, 0x4de838, 0x4dea4c, 0x4dea6a, 0x4deaa0 and 0x4deb0e.
     world.Runtime().ui.field5767954 = 0;
 }
-} // namespace Client::Items
+} // namespace Client::Items::In

@@ -23,7 +23,7 @@
 #include <type_traits>
 #include <variant>
 
-namespace Client::CastleSiege
+namespace Client::CastleSiege::In
 {
 namespace
 {
@@ -50,7 +50,7 @@ Core::Expected<void, std::string> ApplyOwnerMark(const Battle::OwnerMark& mark, 
     if (faunaModels == nullptr)
         return Core::Unexpected(std::string("0x4e0790: no fauna models (0x5769ad8) for the castle's flag"));
     return UploadTheCastleFlag(battle.ownerMark, faunaModels->TextureTable());
-}
+} // namespace Client::CastleSiege::In
 
 // BA, 0x4cf1b0: 0x5110d0 always; +0x1bc only with which at 0x28, also on record 400.
 void ApplyActorField(const Battle::ActorField& field, Kernel::WorldState& world)
@@ -98,19 +98,6 @@ void ApplySwitchHolder(const Battle::SwitchHolder& holder, Kernel::WorldRuntime&
 }
 } // namespace
 
-void ForgetTheSwitchHolder(Kernel::WorldRuntime& runtime, std::uint16_t key)
-{
-    if (!runtime.castleSiege.castleSiegeInfo)
-    {
-        return;
-    }
-    const std::size_t half = key == CastleSiege::FirstHalfKey ? 0 : CastleSiege::SwitchHolderHalf;
-    for (const std::size_t at : {CastleSiege::HolderShownAt, std::size_t{4}, std::size_t{5}})
-    {
-        (*runtime.castleSiege.castleSiegeInfo)[half + at] = 0;
-    }
-}
-
 Core::Expected<void, std::string> ApplyCastleBattlePacket(const Protocol::CastleSiege::CastleBattlePacket& packet,
                                                           const CastleReceiveContext& context)
 {
@@ -151,4 +138,4 @@ Core::Expected<void, std::string> ApplyCastleBattlePacket(const Protocol::Castle
         },
         packet);
 }
-} // namespace Client::CastleSiege
+} // namespace Client::CastleSiege::In

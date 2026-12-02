@@ -9,6 +9,7 @@
 #include "Models/IModelLibrary.h"
 #include "Kernel/ActorState.h"
 #include "Actors/ActionReply.h"
+#include "Actors/ActorActions.h"
 #include "Sound/MonsterSounds.h"
 #include "Kernel/WorldEntryResources.h"
 #include "Kernel/WorldRuntime.h"

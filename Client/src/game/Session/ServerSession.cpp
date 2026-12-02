@@ -20,6 +20,7 @@
 #include "Kernel/WorldRuntime.h"
 #include "Kernel/WorldState.h"
 #include "Messenger/GameLetters.h"
+#include "Messenger/LetterReplies.h"
 #include "Chat/ChatReceive.h"
 #include "FrontEnd/SelectionState.h"
 #include "Models/IModelLibrary.h"
@@ -552,7 +553,7 @@ bool ServerSession::ApplyToTheChatRoom(std::int32_t window, const Network::Packe
     if (m_world == nullptr)
         return true;
     Core::Expected<void, std::string> applied =
-        Messenger::ApplyRoomPacket(window, packet, Session::ChatContextOf(*m_world, *this));
+        Messenger::In::ApplyRoomPacket(window, packet, Session::ChatContextOf(*m_world, *this));
     FlushTheChatRoomOrders();
     return CheckApplication(std::move(applied));
 }
@@ -564,7 +565,7 @@ bool ServerSession::ApplyTheChatRoomClose(const Messenger::ChatRoomClosed& close
     if (m_world == nullptr)
         return true;
     Core::Expected<void, std::string> applied =
-        Messenger::ApplyChatRoomClosed(closed, Session::ChatContextOf(*m_world, *this));
+        Messenger::In::ApplyChatRoomClosed(closed, Session::ChatContextOf(*m_world, *this));
     FlushTheChatRoomOrders();
     return CheckApplication(std::move(applied));
 }

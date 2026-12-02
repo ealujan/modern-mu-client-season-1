@@ -25,6 +25,7 @@
 #include "Chat/ChatRuntime.h"
 #include "Kernel/QuickSlots.h"
 #include "Ui/GameUiState.h"
+#include "Chat/ChatReceiveContext.h"
 
 #include <array>
 #include <cstddef>
@@ -34,7 +35,7 @@
 #include <string>
 #include <string_view>
 
-namespace Client::Chat
+namespace Client::Chat::In
 {
 namespace
 {
@@ -92,7 +93,7 @@ std::string SpeakerName(const Protocol::Chat::SpokenText& spoken)
         name.push_back(std::to_integer<char>(value));
     }
     return name;
-}
+} // namespace Client::Chat::In
 
 // `count` bytes from pkt[0xd + skip] in the zeroed 61-byte buffer: what did not arrive is '\0'.
 std::string_view CopiedText(std::string_view raw, std::size_t skip, std::size_t count)
@@ -328,4 +329,4 @@ Core::Expected<void, std::string> ApplyOptionData(const Protocol::Player::Option
         static_cast<float>(static_cast<double>(data.chatWindow & LowNibble) * static_cast<double>(AlphaStep));
     return {};
 }
-} // namespace Client::Chat
+} // namespace Client::Chat::In

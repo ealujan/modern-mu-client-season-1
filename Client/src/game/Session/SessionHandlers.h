@@ -34,7 +34,7 @@ struct TradeRequest;
 
 // The routed rows whose applier needs what only the session lends (Session/Route.h): until AR4 gives the modules their
 // ports, they bind it here.
-namespace Client::Session
+namespace Client::Session::In
 {
 [[nodiscard]] GAME_API Core::Expected<void, std::string> ReceiveTeleport(const Protocol::Movement::Teleport& teleport,
                                                                          Session::ServerSession& session,
@@ -44,7 +44,7 @@ namespace Client::Session
                                                              Session::ServerSession& session,
                                                              const Kernel::WorldEntryResources& resources);
 
-// 0x4d52bc..0x4d5553: with a personal shop open, the C1 04 37 00 that Social::ApplyTradeRequest returns goes out in
+// 0x4d52bc..0x4d5553: with a personal shop open, the C1 04 37 00 that Social::In::ApplyTradeRequest returns goes out in
 // clear, with the XOR32.
 [[nodiscard]] Core::Expected<void, std::string> ReceiveTradeRequest(const Protocol::Social::TradeRequest& request,
                                                                     Session::ServerSession& session,
@@ -99,5 +99,5 @@ template <typename Received,
                                                                   const Kernel::WorldEntryResources& resources)
 {
     return Apply(received, WithTheSession(resources, session));
-}
-} // namespace Client::Session
+} // namespace Client::Session::In
+} // namespace Client::Session::In

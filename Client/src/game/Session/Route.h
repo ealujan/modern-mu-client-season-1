@@ -10,6 +10,7 @@
 #include "Network/Packet.h"
 #include "Protocol/Outgoing.h"
 #include "Actors/ActionReply.h"
+#include "Actors/ActorActions.h"
 #include "Actors/ActionSend.h"
 #include "Actors/HelperHooks.h"
 #include "Actors/MovementReplies.h"
@@ -23,6 +24,7 @@
 #include "Items/InventoryMoves.h"
 #include "FrontEnd/ISessionLink.h"
 #include "Social/SocialEvents.h"
+#include "Social/SocialReplies.h"
 #include "Kernel/WorldRuntime.h"
 #include "Kernel/WorldState.h"
 #include "Session/ServerSession.h"
@@ -31,6 +33,7 @@
 #include "Kernel/WorldEntryResources.h"
 #include "Weather/LeafWeather.h"
 #include "Weather/WeatherState.h"
+#include "CastleSiege/CastleReceiveContext.h"
 
 #include <algorithm>
 #include <array>
@@ -182,7 +185,7 @@ template <> struct RoutedPart<Items::TradeResultApplier>
 {
     static Items::TradeResultApplier Of(const Kernel::WorldEntryResources&, Session::ServerSession&)
     {
-        return &Social::ApplyTradeResult;
+        return &Social::In::ApplyTradeResult;
     }
 };
 
@@ -196,9 +199,9 @@ template <> struct RoutedPart<Actors::AttackStarter>
 };
 
 // The D7's numbers and shield.
-template <> struct RoutedPart<const Actors::DamageReplyCreators&>
+template <> struct RoutedPart<const Actors::In::DamageReplyCreators&>
 {
-    static Actors::DamageReplyCreators Of(const Kernel::WorldEntryResources&, Session::ServerSession&)
+    static Actors::In::DamageReplyCreators Of(const Kernel::WorldEntryResources&, Session::ServerSession&)
     {
         return {.number = &Combat::CreateDamageNumber, .shield = &Combat::CreateBlastEffectOutsideTheStep};
     }
@@ -211,9 +214,9 @@ template <> struct GAME_API RoutedPart<const Chat::ChatReceiveContext&>
 };
 
 // The guild's context, with the session's player and GameServer.
-template <> struct RoutedPart<const Guild::GuildReceiveContext&>
+template <> struct RoutedPart<const Guild::In::GuildReceiveContext&>
 {
-    static Guild::GuildReceiveContext Of(const Kernel::WorldEntryResources& world, Session::ServerSession& session);
+    static Guild::In::GuildReceiveContext Of(const Kernel::WorldEntryResources& world, Session::ServerSession& session);
 };
 
 // The castle's context, with the session's GameServer.

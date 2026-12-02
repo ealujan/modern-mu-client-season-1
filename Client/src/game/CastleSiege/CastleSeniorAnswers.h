@@ -1,6 +1,6 @@
 #pragma once
 
-#include "CastleSiege/CastleSiegeReceive.h"
+#include "CastleSiege/CastleReceiveContext.h"
 #include "GameApi.h"
 
 #include <cstdint>

@@ -28,7 +28,7 @@ struct ModelEffectArguments;
 struct WorldEntryResources;
 } // namespace Client::Kernel
 
-namespace Client::Actors
+namespace Client::Actors::In
 {
 // What the D7 creates through Combat, which the session's route lends.
 struct DamageReplyCreators
@@ -52,4 +52,4 @@ struct DamageReplyCreators
                                                                           Kernel::PlayerKey player,
                                                                           const Kernel::WorldEntryResources& resources,
                                                                           const DamageReplyCreators& creators);
-} // namespace Client::Actors
+} // namespace Client::Actors::In

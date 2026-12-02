@@ -1,4 +1,5 @@
 #include "Social/SocialEvents.h"
+#include "Social/SocialReplies.h"
 
 #include "Core/ILogSink.h"
 #include "Core/Log.h"
@@ -240,7 +241,7 @@ TEST_P(PersonalShopsTest, TheItemListsReadTheirEntries)
 TEST_P(PersonalShopsTest, TheTitlesGoToThePlayersOfTheirKeys)
 {
     m_world->Runtime().hud.dcFont = Client::Render::Text::FontKind::BigBold;
-    Client::Social::ApplyShopTitles(
+    Client::Social::In::ApplyShopTitles(
         Shop::ShopTitles{
             {{SellerKey, "Espadas baratas"}, {MonsterKey, "Pieles"}, {0x0777, "Nadie"}, {BuyerKey, "Compro joyas"}}},
         *m_world);
@@ -255,7 +256,7 @@ TEST_P(PersonalShopsTest, TheTitlesGoToThePlayersOfTheirKeys)
     EXPECT_TRUE(Client::Social::ShopTitleShown(Shops(), Seller));
 
     // Another 3F 00 with the same key changes the title; 0x451430 removes it.
-    Client::Social::ApplyShopTitles(Shop::ShopTitles{{{SellerKey, "Escudos"}}}, *m_world);
+    Client::Social::In::ApplyShopTitles(Shop::ShopTitles{{{SellerKey, "Escudos"}}}, *m_world);
     EXPECT_EQ(Shops().titles.at(Seller).title, "Escudos");
     Client::Social::RemoveShopTitle(Shops(), Seller);
     EXPECT_FALSE(Client::Kernel::HasShopTitle(Shops(), Seller));
@@ -267,10 +268,10 @@ TEST_P(PersonalShopsTest, TheTitlesGoToThePlayersOfTheirKeys)
 TEST_P(PersonalShopsTest, TheOwnShopOpensAndAnotherShopShowsItsTitle)
 {
     Shops().ownTitle = "Pociones";
-    Client::Social::ApplyShopCreated(Shop::ShopCreated{0}, *m_world);
+    Client::Social::In::ApplyShopCreated(Shop::ShopCreated{0}, *m_world);
     EXPECT_EQ(Shops().ownOpen, 0);
     EXPECT_TRUE(Shops().titles.empty());
-    Client::Social::ApplyShopCreated(Shop::ShopCreated{1}, *m_world);
+    Client::Social::In::ApplyShopCreated(Shop::ShopCreated{1}, *m_world);
     EXPECT_EQ(Shops().ownOpen, 1);
     ASSERT_TRUE(Client::Kernel::HasShopTitle(Shops(), Hero));
     EXPECT_EQ(Shops().titles.at(Hero).title, "Pociones");
@@ -280,17 +281,17 @@ TEST_P(PersonalShopsTest, TheOwnShopOpensAndAnotherShopShowsItsTitle)
     const std::string_view wrong = "Brezil";
     for (std::size_t at = 0; at < wrong.size(); ++at)
         other.name[at] = static_cast<std::byte>(wrong[at]);
-    Client::Social::ApplyOtherShopTitle(other, *m_world);
+    Client::Social::In::ApplyOtherShopTitle(other, *m_world);
     EXPECT_FALSE(Client::Kernel::HasShopTitle(Shops(), Seller));
     other.name[4] = static_cast<std::byte>('a');
     other.name[5] = static_cast<std::byte>('l');
-    Client::Social::ApplyOtherShopTitle(other, *m_world);
+    Client::Social::In::ApplyOtherShopTitle(other, *m_world);
     ASSERT_TRUE(Client::Kernel::HasShopTitle(Shops(), Seller));
     EXPECT_EQ(Shops().titles.at(Seller).title, "Arcos");
 
-    Client::Social::ApplyShopClosed(Shop::ShopClosed{.result = 0, .key = HeroKey}, *m_world);
+    Client::Social::In::ApplyShopClosed(Shop::ShopClosed{.result = 0, .key = HeroKey}, *m_world);
     EXPECT_EQ(Shops().ownOpen, 1);
-    Client::Social::ApplyShopClosed(Shop::ShopClosed{.result = 1, .key = HeroKey}, *m_world);
+    Client::Social::In::ApplyShopClosed(Shop::ShopClosed{.result = 1, .key = HeroKey}, *m_world);
     EXPECT_EQ(Shops().ownOpen, 0);
     EXPECT_FALSE(Client::Kernel::HasShopTitle(Shops(), Hero));
     EXPECT_TRUE(Client::Kernel::HasShopTitle(Shops(), Seller));
@@ -300,7 +301,7 @@ TEST_P(PersonalShopsTest, TheOwnShopOpensAndAnotherShopShowsItsTitle)
 // sign goes. 0x4ca7f0: the one leaving the viewport takes its own with it.
 TEST_P(PersonalShopsTest, StaleTitlesLeave)
 {
-    Client::Social::ApplyShopTitles(Shop::ShopTitles{{{SellerKey, "Arcos"}, {BuyerKey, "Joyas"}}}, *m_world);
+    Client::Social::In::ApplyShopTitles(Shop::ShopTitles{{{SellerKey, "Arcos"}, {BuyerKey, "Joyas"}}}, *m_world);
     Client::Social::AddShopTitle(*m_world, 0x0999, Seller, "Otra");
     EXPECT_EQ(Shops().titles.at(Seller).title, "Arcos");
 
@@ -312,7 +313,7 @@ TEST_P(PersonalShopsTest, StaleTitlesLeave)
     EXPECT_TRUE(Shops().titles.empty());
 
     m_world->Actors()[Buyer].byte88 = 1;
-    Client::Social::ApplyShopTitles(Shop::ShopTitles{{{BuyerKey, "Joyas"}}}, *m_world);
+    Client::Social::In::ApplyShopTitles(Shop::ShopTitles{{{BuyerKey, "Joyas"}}}, *m_world);
     ASSERT_TRUE(Client::Kernel::HasShopTitle(Shops(), Buyer));
     Client::Tests::ApplyViewportLeave(Client::Protocol::Actors::Leave{{BuyerKey}}, *m_world);
     EXPECT_FALSE(Client::Kernel::HasShopTitle(Shops(), Buyer));
@@ -353,8 +354,8 @@ TEST_P(PersonalShopsTest, TheStoredKeyLosesItsHighBitAndAnUpdateUnplacesTheSign)
 TEST_P(PersonalShopsTest, ALoadKeepsOnlyTheHeroTitle)
 {
     Shops().ownTitle = "Pociones";
-    Client::Social::ApplyShopCreated(Shop::ShopCreated{1}, *m_world);
-    Client::Social::ApplyShopTitles(Shop::ShopTitles{{{SellerKey, "Arcos"}, {BuyerKey, "Joyas"}}}, *m_world);
+    Client::Social::In::ApplyShopCreated(Shop::ShopCreated{1}, *m_world);
+    Client::Social::In::ApplyShopTitles(Shop::ShopTitles{{{SellerKey, "Arcos"}, {BuyerKey, "Joyas"}}}, *m_world);
     ASSERT_EQ(Shops().titles.size(), 3u);
     Client::Social::KeepTheHeroShopTitle(*m_world);
     ASSERT_EQ(Shops().titles.size(), 1u);
@@ -365,7 +366,7 @@ TEST_P(PersonalShopsTest, ALoadKeepsOnlyTheHeroTitle)
 // the mouse (0x451770); without the bubble, it comes back (0x4516d0).
 TEST_P(PersonalShopsTest, ABubbleHidesTheTitle)
 {
-    Client::Social::ApplyShopTitles(Shop::ShopTitles{{{SellerKey, "Arcos"}}}, *m_world);
+    Client::Social::In::ApplyShopTitles(Shop::ShopTitles{{{SellerKey, "Arcos"}}}, *m_world);
     Client::Chat::ChatBubble& bubble = m_world->Runtime().chat.bubbles[0];
     bubble.owner = Seller;
     bubble.time1 = 5;
@@ -382,7 +383,7 @@ TEST_P(PersonalShopsTest, ABubbleHidesTheTitle)
 // bytes, the first 12 and ".."; without a sign, the bubble's title stays empty.
 TEST_P(PersonalShopsTest, TheBubbleOfAShopOwnerTakesTheShortTitle)
 {
-    Client::Social::ApplyShopTitles(Shop::ShopTitles{{{SellerKey, "Arcos y flechas finas"}}}, *m_world);
+    Client::Social::In::ApplyShopTitles(Shop::ShopTitles{{{SellerKey, "Arcos y flechas finas"}}}, *m_world);
     const Client::Chat::ChatBubbleMeasure measure{.measure = m_letters, .screen = Client::Core::PixelSize{640, 480}};
     const auto added =
         Client::Chat::AddChatBubble(*m_world, measure, "Brezal", "hola", Seller, Client::Chat::ChatBubbleMode::Chat);
@@ -414,19 +415,19 @@ TEST_P(PersonalShopsTest, TheNoticesGoToTheMessages)
     const std::string_view name = "Brezal";
     for (std::size_t at = 0; at < name.size(); ++at)
         notice.name[at] = static_cast<std::byte>(name[at]);
-    ASSERT_TRUE(Client::Social::ApplyShopNotice(notice, Resources()).HasValue());
+    ASSERT_TRUE(Client::Social::In::ApplyShopNotice(notice, Resources()).HasValue());
     const auto& entries = m_world->Runtime().chat.log.entries;
     ASSERT_FALSE(entries.empty());
     EXPECT_EQ(entries.front().text, "Brezal abrio su tienda");
     EXPECT_EQ(entries.front().type, Client::Ui::SystemMessage);
 
     const std::size_t before = entries.size();
-    ASSERT_TRUE(
-        Client::Social::ApplyShopOwnerLeft(Client::Protocol::PersonalShop::ShopOwnerLeft{}, Resources()).HasValue());
+    ASSERT_TRUE(Client::Social::In::ApplyShopOwnerLeft(Client::Protocol::PersonalShop::ShopOwnerLeft{}, Resources())
+                    .HasValue());
     EXPECT_EQ(entries.size(), before);
     Shops().mode = 2;
-    ASSERT_TRUE(
-        Client::Social::ApplyShopOwnerLeft(Client::Protocol::PersonalShop::ShopOwnerLeft{}, Resources()).HasValue());
+    ASSERT_TRUE(Client::Social::In::ApplyShopOwnerLeft(Client::Protocol::PersonalShop::ShopOwnerLeft{}, Resources())
+                    .HasValue());
     EXPECT_EQ(entries.front().text, "la tienda se cerro");
     EXPECT_EQ(entries.front().type, Client::Ui::ErrorMessage);
 }

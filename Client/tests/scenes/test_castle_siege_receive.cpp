@@ -27,6 +27,7 @@
 #include "support/SameBytes.h"
 #include "support/SceneDataFiles.h"
 #include "Chat/ChatRuntime.h"
+#include "CastleSiege/CastleReceiveContext.h"
 
 #include <gtest/gtest.h>
 
@@ -111,14 +112,14 @@ protected:
 
     void Apply(const Castle::CastleSiegePacket& packet)
     {
-        const auto applied = Client::CastleSiege::ApplyCastleSiegePacket(packet, Context());
+        const auto applied = Client::CastleSiege::In::ApplyCastleSiegePacket(packet, Context());
         ASSERT_TRUE(applied.HasValue()) << applied.Error();
     }
 
     // The error it stops with.
     [[nodiscard]] std::string CutOf(const Castle::CastleSiegePacket& packet)
     {
-        const auto applied = Client::CastleSiege::ApplyCastleSiegePacket(packet, Context());
+        const auto applied = Client::CastleSiege::In::ApplyCastleSiegePacket(packet, Context());
         EXPECT_FALSE(applied.HasValue());
         return applied.HasValue() ? std::string{} : applied.Error();
     }
@@ -222,7 +223,7 @@ TEST_P(CastleSiegeReceiveTest, StateWithTheRegistrationOpenStoresTheCastleState)
 // 0x64b0f0 alone: +4 at 1 even if the panel was closed.
 TEST_P(CastleSiegeReceiveTest, StoreTheCastleStateMarksTheRegistrationOpen)
 {
-    Client::CastleSiege::StoreTheCastleState(OwnedState(1), Runtime());
+    Client::CastleSiege::In::StoreTheCastleState(OwnedState(1), Runtime());
     EXPECT_EQ(Runtime().panels.delegated.castleSiege, 1);
     EXPECT_EQ(Castle().registration.state, -2);
 }
@@ -230,7 +231,7 @@ TEST_P(CastleSiegeReceiveTest, StoreTheCastleStateMarksTheRegistrationOpen)
 // 0x65bef0..0x65bf0d and 0x64ae10: opening asks for B2 03 before storing B2 00's state.
 TEST_P(CastleSiegeReceiveTest, StateWithTheRegistrationClosedOpensAndAsksForTheRegistration)
 {
-    const auto applied = Client::CastleSiege::ApplyCastleSiegePacket(OwnedState(1), Context());
+    const auto applied = Client::CastleSiege::In::ApplyCastleSiegePacket(OwnedState(1), Context());
     ASSERT_TRUE(applied.HasValue()) << applied.Error();
     EXPECT_EQ(Castle().registration.state, -2);
     EXPECT_EQ(Runtime().panels.delegated.castleSiege, 1);
@@ -336,8 +337,8 @@ TEST_P(CastleSiegeReceiveTest, GiveUpWithOneAsksAgainAndClearsTheRegistration)
 TEST_P(CastleSiegeReceiveTest, GiveUpWithOneAndNoGameServerCutsBeforeAnything)
 {
     Castle().registration.registered = 1;
-    const auto applied =
-        Client::CastleSiege::ApplyCastleSiegePacket(Castle::GiveUpResult{.result = 1}, Context(/*withSender=*/false));
+    const auto applied = Client::CastleSiege::In::ApplyCastleSiegePacket(Castle::GiveUpResult{.result = 1},
+                                                                         Context(/*withSender=*/false));
     EXPECT_FALSE(applied.HasValue());
     EXPECT_EQ(Castle().registration.registered, 1u);
     EXPECT_TRUE(Messages().empty());
@@ -589,7 +590,7 @@ TEST_P(CastleSiegeReceiveTest, SuccessfulGuildListsClearTheEntriesAndSelectionBu
     registration.siegeGuildList.selection = 1;
     registration.siegeGuildList.scroll = 4;
     auto applied =
-        Client::CastleSiege::ApplyCastleSiegePacket(Castle::SiegeGuildList{.result = 1, .entries = {}}, Context());
+        Client::CastleSiege::In::ApplyCastleSiegePacket(Castle::SiegeGuildList{.result = 1, .entries = {}}, Context());
     ASSERT_TRUE(applied.HasValue()) << applied.Error();
     EXPECT_TRUE(registration.siegeGuilds.empty());
     EXPECT_EQ(registration.siegeGuildList.selection, 0);
@@ -597,8 +598,8 @@ TEST_P(CastleSiegeReceiveTest, SuccessfulGuildListsClearTheEntriesAndSelectionBu
     EXPECT_EQ(registration.siegeGuildList.rows, 9);
     registration.registeredGuilds.push_back({});
     registration.registeredGuildList.selection = 1;
-    applied =
-        Client::CastleSiege::ApplyCastleSiegePacket(Castle::RegisteredGuildList{.result = 1, .entries = {}}, Context());
+    applied = Client::CastleSiege::In::ApplyCastleSiegePacket(Castle::RegisteredGuildList{.result = 1, .entries = {}},
+                                                              Context());
     ASSERT_TRUE(applied.HasValue()) << applied.Error();
     EXPECT_TRUE(registration.registeredGuilds.empty());
     EXPECT_EQ(registration.registeredGuildList.selection, 0);
@@ -653,7 +654,8 @@ TEST_P(CastleSiegeReceiveTest, AMessageWithoutAMeasureCuts)
 {
     CastleReceiveContext context = Context();
     context.measure = nullptr;
-    EXPECT_FALSE(Client::CastleSiege::ApplyCastleSiegePacket(Castle::RegisterResult{.result = 0}, context).HasValue());
+    EXPECT_FALSE(
+        Client::CastleSiege::In::ApplyCastleSiegePacket(Castle::RegisterResult{.result = 0}, context).HasValue());
     ExpectNoRandom();
 }
 } // namespace

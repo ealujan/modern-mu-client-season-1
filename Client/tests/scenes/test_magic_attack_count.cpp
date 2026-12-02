@@ -198,7 +198,7 @@ protected:
                                                             .models = m_models,
                                                             .log = m_log,
                                                             .states = &m_states};
-        return Client::Combat::ApplyMagicAttackCount(
+        return Client::Combat::In::ApplyMagicAttackCount(
             Client::Protocol::Actors::MagicAttackCount{.key = caster, .magic = Magic, .targets = std::move(targets)},
             Client::Kernel::PlayerKey{PlayerKey}, resources);
     }

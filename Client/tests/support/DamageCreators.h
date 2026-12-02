@@ -7,7 +7,7 @@
 namespace Client::Tests
 {
 // What the session's route lends the D7 (Session/Route.h).
-inline Actors::DamageReplyCreators DamageCreators()
+inline Actors::In::DamageReplyCreators DamageCreators()
 {
     return {.number = &Combat::CreateDamageNumber, .shield = &Combat::CreateBlastEffectOutsideTheStep};
 }

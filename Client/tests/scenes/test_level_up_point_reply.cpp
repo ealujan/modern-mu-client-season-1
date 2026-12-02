@@ -119,7 +119,7 @@ TEST(LevelUpPointReplyTest, EachStatTakesTheDistributedPoint)
         own.life = 60;
         own.mana = 40;
         const std::uint16_t before = own.*tested.field;
-        const auto applied = Client::Player::ApplyLevelUpPointResult(
+        const auto applied = Client::Player::In::ApplyLevelUpPointResult(
             LevelUpPointResult{
                 .result = static_cast<std::uint8_t>(0x10 | tested.stat), .maxLifeOrMana = 777, .maxBp = 88},
             stage->Resources());
@@ -142,9 +142,9 @@ TEST(LevelUpPointReplyTest, ANibbleAboveFourOnlyTakesThePointAndTheBp)
     auto stage = std::make_unique<Stage>();
     OwnCharacterRecord& own = stage->world.OwnCharacter();
     own.levelUpPoints = 0;
-    ASSERT_TRUE(
-        Client::Player::ApplyLevelUpPointResult({.result = 0x1f, .maxLifeOrMana = 777, .maxBp = 88}, stage->Resources())
-            .HasValue());
+    ASSERT_TRUE(Client::Player::In::ApplyLevelUpPointResult({.result = 0x1f, .maxLifeOrMana = 777, .maxBp = 88},
+                                                            stage->Resources())
+                    .HasValue());
     EXPECT_EQ(own.levelUpPoints, 0xffff);
     EXPECT_EQ(own.strength, 20);
     EXPECT_EQ(own.agility, 21);
@@ -182,9 +182,9 @@ TEST(LevelUpPointReplyTest, TheStatsAreRecalculatedEvenWithoutThePoint)
     auto stage = std::make_unique<Stage>();
     auto reference = std::make_unique<Stage>();
     OwnCharacterRecord& own = stage->world.OwnCharacter();
-    ASSERT_TRUE(
-        Client::Player::ApplyLevelUpPointResult({.result = 0x00, .maxLifeOrMana = 777, .maxBp = 88}, stage->Resources())
-            .HasValue());
+    ASSERT_TRUE(Client::Player::In::ApplyLevelUpPointResult({.result = 0x00, .maxLifeOrMana = 777, .maxBp = 88},
+                                                            stage->Resources())
+                    .HasValue());
     ASSERT_NO_FATAL_FAILURE(OpenRecalculateAndClose(*reference));
     EXPECT_EQ(stage->cloth.random.State(), reference->cloth.random.State());
     EXPECT_EQ(own.levelUpPoints, 10);
@@ -192,7 +192,8 @@ TEST(LevelUpPointReplyTest, TheStatsAreRecalculatedEvenWithoutThePoint)
     EXPECT_EQ(own.maxBp, 30);
     EXPECT_EQ(stage->world.Runtime().ownRecordDepth, 0);
 
-    ASSERT_TRUE(Client::Player::ApplyLevelUpPointResult({.result = 0x10, .maxBp = 31}, stage->Resources()).HasValue());
+    ASSERT_TRUE(
+        Client::Player::In::ApplyLevelUpPointResult({.result = 0x10, .maxBp = 31}, stage->Resources()).HasValue());
     reference->cloth.random.Discard(static_cast<std::uint32_t>(Own));
     ASSERT_NO_FATAL_FAILURE(OpenRecalculateAndClose(*reference));
     EXPECT_EQ(stage->cloth.random.State(), reference->cloth.random.State());

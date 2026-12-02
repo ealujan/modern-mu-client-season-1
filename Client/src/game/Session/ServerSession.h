@@ -257,8 +257,8 @@ public:
     void EnableChatRooms(ChatRoomSockets sockets);
     // IChatRoomLinks. Cada sala es una Network::Connection con las claves del GameServer (lo que llega por ella pasa
     // por el mismo camino, 0x4e1d50); Poll las recorre después del GameServer, en el orden de las salas, como 0x49e510
-    // recorre su mapa, y aplica cada paquete al chat de la sala (Messenger::ApplyRoomPacket) y su cierre
-    // (Messenger::ApplyChatRoomClosed). Un paquete más
+    // recorre su mapa, y aplica cada paquete al chat de la sala (Messenger::In::ApplyRoomPacket) y su cierre
+    // (Messenger::In::ApplyChatRoomClosed). Un paquete más
     // corto que lo que lee su handler se ignora con un aviso (Protocol::Messenger::CheckRoomPacket). Una que no llegó
     // a abrir se olvida; una abierta que se cerró queda anotada hasta CloseChatRoom (lo que se le manda, se descarta).
     // Cada ChatRoomPingPeriod desde la construcción, con alguna sala anotada, el ping de las salas (0x4a6550).

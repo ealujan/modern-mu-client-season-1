@@ -21,7 +21,7 @@
 #include "Chat/GameChat.h"
 #include "Tables/TablesState.h"
 #include "Ui/GameUiContext.h"
-#include "Guild/GuildReceive.h"
+#include "Guild/GuildWar.h"
 #include "Guild/GuildState.h"
 #include "Items/InventoryMoves.h"
 #include "ChaosMix/JewelMix.h"

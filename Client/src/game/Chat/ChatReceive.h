@@ -1,19 +1,12 @@
 #pragma once
 
-#include "Chat/IChatRoomLinks.h"
 #include "Core/Expected.h"
-#include "Core/PixelSize.h"
 #include "GameApi.h"
 #include "Protocol/Chat/Messages.h"
 #include "Protocol/Player/OptionData.h"
-#include "Render/Text/IGlyphRasterizer.h"
-#include "Kernel/SceneId.h"
+#include "Chat/ChatReceiveContext.h"
 
-#include <cstdint>
-#include <functional>
-#include <optional>
 #include <string>
-#include <string_view>
 
 namespace Client::Tables
 {
@@ -35,39 +28,8 @@ struct WorldRuntime;
 // The incoming chat (CL8 milestone 3; 04 § El chat que llega and 06 § El chat): what 0x4e2b10 and its functions do
 // with the 00, the 01, the 02, the 0C, the 0D and the F3 30, on WorldRuntime. None of them looks at the session's
 // state or the encryption flag.
-namespace Client::Chat
+namespace Client::Chat::In
 {
-
-struct ChatReceiveContext
-{
-    Kernel::WorldState& world;
-    // The CRT's rand(): drawn by the closes of the own record in 0x554d20 and in 0x4dd570.
-    Crt::CrtRandom& random;
-    // What the messages are measured with; without a measurer, the ones that go to the chat stop with an error.
-    const Render::Text::ITextMeasure* measure = nullptr;
-    Core::PixelSize screen{640, 480};
-    // 0x6d5dc8
-    std::optional<Kernel::SceneId> scene{};
-    // Text.bmd: the 482 of the 0C and the 483 of the 0D with 2.
-    const Tables::TextTable* texts = nullptr;
-    // 0x6d5edc: the selected one's slot in the selection, from 0 to 4. Empty, the −1.
-    std::optional<std::uint8_t> chosenSlot{};
-    // 0x4e3450, the Guild Master's 01 (Guild::TalkToTheGuildMaster), which the guild lends. Without it, that 01 stops.
-    Core::Expected<void, std::string> (*talkToTheGuildMaster)(const ChatReceiveContext& context) = nullptr;
-    // 0x4c665f, the 0D with 2 to the guild window's notice (Guild::AddTheNoticeToTheGuildWindow), which the guild
-    // lends. Without it, that 0D stops after its notice.
-    Core::Expected<void, std::string> (*addTheGuildNotice)(Kernel::WorldRuntime& runtime,
-                                                           const Render::Text::ITextMeasure& measure,
-                                                           Core::PixelSize screen, std::string_view text) = nullptr;
-    // 0x4c6098: at the login scene the 00 asks the ConnectServer for the list again through the open socket.
-    std::function<void()> requestServerList{};
-    // The connections of the rooms of the chat with a friend (the session); without them, the CA that enters one stops.
-    Chat::IChatRoomLinks* rooms = nullptr;
-    // CL9 milestone 10: the game parts the letters' portrait character uses (Messenger/LetterPortrait), which outlive
-    // the packet. nullptr: the C7 stops at 0x4dcd0e (P-C212).
-    const Kernel::WorldEntryResources* worldEntry = nullptr;
-};
-
 // 0x4c6098: at the login scene (2), requestServerList and nothing else.
 // 0x4c6070 outside scene 2: the name of pkt[3..12] and, by pkt[0xd], the text to the party chat (~, type 4), to the
 // guild notice (@@, type 6), to the guild's (@, type 5), only to a bubble that also goes to the log (#, 0x557560 with
@@ -105,4 +67,4 @@ struct ChatReceiveContext
 // selected one, it stops before opening the record (it would write in +0x16c).
 [[nodiscard]] GAME_API Core::Expected<void, std::string> ApplyOptionData(const Protocol::Player::OptionData& data,
                                                                          const ChatReceiveContext& context);
-} // namespace Client::Chat
+} // namespace Client::Chat::In

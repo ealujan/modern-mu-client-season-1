@@ -33,7 +33,7 @@
 #include <variant>
 #include <vector>
 
-namespace Client::CastleSiege
+namespace Client::CastleSiege::In
 {
 namespace
 {
@@ -70,7 +70,7 @@ Core::Expected<void, std::string> ShowMessage(const CastleReceiveContext& contex
     }
     return Chat::AddGameMessage(context.world.Runtime(), *context.measure, context.screen, std::string_view{},
                                 CString(*text), Ui::SystemMessage);
-}
+} // namespace Client::CastleSiege::In
 
 CastleSiege::CastleSiegeState& CastleOf(const CastleReceiveContext& context)
 {
@@ -671,4 +671,4 @@ Core::Expected<void, std::string> ApplyCastleSiegePacket(const Protocol::CastleS
         },
         packet);
 }
-} // namespace Client::CastleSiege
+} // namespace Client::CastleSiege::In

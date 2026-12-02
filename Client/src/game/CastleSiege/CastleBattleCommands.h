@@ -2,7 +2,7 @@
 
 #include "Core/Expected.h"
 #include "Protocol/CastleSiege/CastleBattle.h"
-#include "CastleSiege/CastleSiegeReceive.h"
+#include "CastleSiege/CastleReceiveContext.h"
 
 #include <string>
 

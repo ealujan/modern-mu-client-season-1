@@ -40,6 +40,7 @@
 #include "Chat/ChatRuntime.h"
 #include "Ui/GameUiState.h"
 #include "Kernel/GuildDirectory.h"
+#include "CastleSiege/CastleReceiveContext.h"
 
 #include <gtest/gtest.h>
 
@@ -645,7 +646,7 @@ TEST_F(CastleWindowsTest, TheStatueRecoveryGainKeepsTheTypeOfTheGateRecordReceiv
     Client::Core::Log log(sink, Client::Core::LogLevel::Warning);
     const Client::CastleSiege::CastleReceiveContext receive{.world = *m_world, .random = m_random, .log = log};
     const auto applied =
-        Client::CastleSiege::ApplyCastleSiegePacket(Castle::NpcList{.result = 1, .records = {record}}, receive);
+        Client::CastleSiege::In::ApplyCastleSiegePacket(Castle::NpcList{.result = 1, .records = {record}}, receive);
     ASSERT_TRUE(applied.HasValue()) << applied.Error();
     auto& runtime = m_world->Runtime();
     ASSERT_EQ(runtime.castleSiege.data.U32(Client::CastleSiege::FirstStatueAt), Client::CastleSiege::GateType);

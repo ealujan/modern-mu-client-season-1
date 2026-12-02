@@ -381,7 +381,7 @@ TEST(SessionWorldTest, ADiscardedEventPacketIsLoggedAndTheSessionGoesOn)
     ASSERT_NO_FATAL_FAILURE(online.LogIn());
     const Client::Protocol::Events::EventPacket event{Client::Protocol::Events::EventChipInfo{.type = 0, .count = 3}};
 
-    const auto result = Client::Session::ReceiveEventPacket(event, online.session, tested->resources);
+    const auto result = Client::Session::In::ReceiveEventPacket(event, online.session, tested->resources);
 
     ASSERT_TRUE(result.HasValue()) << result.Error();
     EXPECT_EQ(tested->world.Runtime().panels.field78abb00, 1);
@@ -438,8 +438,8 @@ TEST(SessionWorldTest, TeleportUsesTheCursorGuardBeforeTouchingTheHero)
     SessionWorld& tested = *owned;
     Client::Tests::LoggedInSession online;
     tested.world.Runtime().cursorItemCount = 1;
-    const auto result = Client::Session::ReceiveTeleport(Client::Protocol::Movement::Teleport{23, 0, 30, 31, 0},
-                                                         online.session, tested.resources);
+    const auto result = Client::Session::In::ReceiveTeleport(Client::Protocol::Movement::Teleport{23, 0, 30, 31, 0},
+                                                             online.session, tested.resources);
     ASSERT_FALSE(result.HasValue());
     EXPECT_NE(result.Error().find("0x5be150"), std::string::npos);
 }

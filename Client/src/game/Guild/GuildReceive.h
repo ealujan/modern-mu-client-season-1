@@ -45,7 +45,7 @@ struct ChatReceiveContext;
 // The incoming guild, union and war packets (CL9 milestone 8; 04 § El gremio, la alianza y la guerra; 06 § El
 // gremio): what 0x4e2b10 and its functions do on WorldRuntime::guild, the characters, the panels and the chat. None
 // looks at the scene or the encryption flag.
-namespace Client::Guild
+namespace Client::Guild::In
 {
 
 struct GuildReceiveContext
@@ -79,11 +79,6 @@ struct GuildReceiveContext
 [[nodiscard]] GAME_API Core::Expected<void, std::string> ApplyGuildPacket(const Protocol::Guild::GuildPacket& packet,
                                                                           const GuildReceiveContext& context);
 
-// 0x4c1800: no war (0x576796c at 0), no rival (0x6c82f0 at −1 and the first byte of 0x5767804 at 0) and +0x374 of
-// each live character at 1 if it is of the hero's guild (with a guild) and at 0 if not. The 60 without a war and the
-// no of dialog 0x7f call it (0x62c854 and 0x62c86a, twice).
-void ClearTheWar(Kernel::WorldState& world);
-
 // 0x4e3450..0x4e34b4, the chat's 01 from the Guild Master: 0x6599a0(0x40000, 0) without looking at what it returns;
 // 0x77f3b68 at 1 and 0x6c8e68 at 0; 0x553570(0); 0x6c8e78 at 8 (the limit of the input without an EDIT, which MuRet
 // does not keep) and 0x6c8e6c at 0; the hero with +0x1f2 at −1 goes to the new guild (0x7cf).
@@ -93,4 +88,4 @@ void ClearTheWar(Kernel::WorldState& world);
 [[nodiscard]] GAME_API Core::Expected<void, std::string>
 AddTheNoticeToTheGuildWindow(Kernel::WorldRuntime& runtime, const Render::Text::ITextMeasure& measure,
                              Core::PixelSize screen, std::string_view text);
-} // namespace Client::Guild
+} // namespace Client::Guild::In

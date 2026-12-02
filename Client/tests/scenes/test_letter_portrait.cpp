@@ -34,6 +34,7 @@
 #include "Messenger/GameFriends.h"
 #include "Ui/GameHudContext.h"
 #include "Messenger/GameLetters.h"
+#include "Messenger/LetterReplies.h"
 #include "Ui/OldWindowRuntime.h"
 #include "Kernel/SceneId.h"
 #include "Pets/HelperTable.h"
@@ -1105,7 +1106,7 @@ TEST_F(LetterPortraitWindowsTest, ReceivingALetterDressesThePortrait)
                                                        .scene = Client::Kernel::SceneId::Game,
                                                        .texts = &m_texts,
                                                        .worldEntry = &resources};
-        const auto shown = Client::Messenger::ApplyLetterRead(read, context);
+        const auto shown = Client::Messenger::In::ApplyLetterRead(read, context);
         ASSERT_TRUE(shown.HasValue()) << shown.Error();
         Client::Ui::OldWindow* window = nullptr;
         for (auto& [id, candidate] : manager.windows)

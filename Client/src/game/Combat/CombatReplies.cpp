@@ -33,7 +33,7 @@
 #include <string>
 #include <string_view>
 
-namespace Client::Combat
+namespace Client::Combat::In
 {
 namespace
 {
@@ -66,7 +66,7 @@ std::string_view CString(std::string_view text)
 bool IsPushedBySkill(std::uint8_t skill)
 {
     return skill == FirstPushSkill || skill == SecondPushSkill;
-}
+} // namespace Client::Combat::In
 
 // FILD r; FADD float c; FSTP float: the sum in the x87, stored as float.
 float Plus(std::int32_t drawn, float constant)
@@ -245,4 +245,4 @@ Core::Expected<void, std::string> ApplyDeath(const Protocol::Combat::Death& repl
     actor.headTurn.angles.y = actor.angles.y;
     return {};
 }
-} // namespace Client::Combat
+} // namespace Client::Combat::In

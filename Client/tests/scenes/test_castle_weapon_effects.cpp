@@ -125,7 +125,7 @@ TEST_F(CastleWeaponEffectsTest, ThePacketAimsTheIceProjectileAndKeepsBothKeyByte
     const auto read = Client::Protocol::CastleSiege::ReadCastleBattlePacket(wire);
     ASSERT_TRUE(read.HasValue());
     const auto resources = Resources();
-    const auto applied = Client::CastleSiege::ApplyCastleBattlePacket(
+    const auto applied = Client::CastleSiege::In::ApplyCastleBattlePacket(
         read.Value(), {.world = *world, .random = cloth.random, .log = log, .entryResources = &resources});
     ASSERT_TRUE(applied.HasValue()) << applied.Error();
 

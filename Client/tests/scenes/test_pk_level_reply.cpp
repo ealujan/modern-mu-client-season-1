@@ -124,7 +124,7 @@ TEST(PkLevelReplyTest, EachLevelKeepsItsStateAndNamesItInTheChat)
         SCOPED_TRACE(int{tested.level});
         auto stage = std::make_unique<Stage>();
         const auto applied =
-            Client::Actors::ApplyPkLevel(PkLevel{.key = ChosenKey, .level = tested.level}, stage->Resources());
+            Client::Actors::In::ApplyPkLevel(PkLevel{.key = ChosenKey, .level = tested.level}, stage->Resources());
         ASSERT_TRUE(applied.HasValue()) << applied.Error();
         const Client::Kernel::ActorState& actor = stage->world.Actors()[ChosenSlot];
         EXPECT_EQ(actor.pk, tested.level);
@@ -147,7 +147,7 @@ TEST(PkLevelReplyTest, EachLevelKeepsItsStateAndNamesItInTheChat)
 TEST(PkLevelReplyTest, AnUnknownKeyWritesThePhantomRecord)
 {
     auto stage = std::make_unique<Stage>();
-    const auto applied = Client::Actors::ApplyPkLevel(PkLevel{.key = 0x0456, .level = 3}, stage->Resources());
+    const auto applied = Client::Actors::In::ApplyPkLevel(PkLevel{.key = 0x0456, .level = 3}, stage->Resources());
     ASSERT_TRUE(applied.HasValue()) << applied.Error();
     EXPECT_EQ(stage->world.Actors()[ChosenSlot].pk, 0);
     EXPECT_EQ(stage->world.Actors()[400].pk, 3);
@@ -162,7 +162,7 @@ TEST(PkLevelReplyTest, WithoutTheOnScreenMessagesTheNoticeStops)
     WorldEntryResources resources = stage->Resources();
     resources.onScreenMessages = nullptr;
 
-    const auto applied = Client::Actors::ApplyPkLevel(PkLevel{.key = ChosenKey, .level = 3}, resources);
+    const auto applied = Client::Actors::In::ApplyPkLevel(PkLevel{.key = ChosenKey, .level = 3}, resources);
 
     ASSERT_FALSE(applied.HasValue());
     EXPECT_NE(applied.Error().find("0x4d3bf6"), std::string::npos) << applied.Error();
@@ -176,7 +176,7 @@ TEST(PkLevelReplyTest, AMurdererTextThatOverflowsTheStackBufferIsCut)
 {
     auto stage = std::make_unique<Stage>();
     stage->texts = Client::Tests::MakeTextTable({{490, std::string(30, 'a')}, {491, "!"}});
-    const auto applied = Client::Actors::ApplyPkLevel(PkLevel{.key = ChosenKey, .level = 5}, stage->Resources());
+    const auto applied = Client::Actors::In::ApplyPkLevel(PkLevel{.key = ChosenKey, .level = 5}, stage->Resources());
     ASSERT_FALSE(applied.HasValue());
     EXPECT_NE(applied.Error().find("0x4d3c19"), std::string::npos) << applied.Error();
 }

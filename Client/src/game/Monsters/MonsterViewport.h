@@ -26,7 +26,7 @@ class IViewportHooks;
 // The monsters and NPCs entering the viewport: the 0x13, the 0x1F and the 0x68 over CreateMonster (0x5141e0). Contract:
 // Client/docs/research/06-render-escenas-y-ui.md, "Los monstruos y los NPC en el viewport". *Static*. What MuRet lacks
 // cuts with an error and its address, after what the original does before it.
-namespace Client::Monsters
+namespace Client::Monsters::In
 {
 
 // 0x4c9790, the newcomer by +0x376: 0x15 and 0x2c with action 1 (0x4ea030, which needs the model's skeleton), +0x112 at
@@ -66,4 +66,4 @@ ApplyViewportMonsters(const Protocol::Actors::Monsters& monsters, const Kernel::
 [[nodiscard]] GAME_API Core::Expected<void, std::string>
 ApplyViewportObjects(const Protocol::Actors::Objects& objects, const Kernel::WorldEntryResources& resources,
                      const Actors::IViewportHooks& hooks);
-} // namespace Client::Monsters
+} // namespace Client::Monsters::In

@@ -31,6 +31,7 @@
 #include "FrontEnd/LoginModels.h"
 #include "FrontEnd/SelectionState.h"
 #include "Social/SocialEvents.h"
+#include "Social/SocialReplies.h"
 #include "Social/SocialRequests.h"
 #include "Session/ModuleStates.h"
 #include "Kernel/WorldEntryResources.h"
@@ -311,14 +312,14 @@ protected:
         EXPECT_EQ(plain.Bytes()[3], std::byte{0x04});
         EXPECT_EQ(plain.Bytes()[4], std::byte{0x56});
 
-        const auto opened = Client::Social::ApplyTradeResponse({1, NameOf("Brezal"), 150, 0}, game->Resources());
+        const auto opened = Client::Social::In::ApplyTradeResponse({1, NameOf("Brezal"), 150, 0}, game->Resources());
         ASSERT_TRUE(opened.HasValue()) << opened.Error();
         ASSERT_EQ(runtime.panels.trade, 1);
-        const auto added = Client::Social::ApplyTradeItemAdded({9, ItemBytes(StaffType)}, game->Resources());
+        const auto added = Client::Social::In::ApplyTradeItemAdded({9, ItemBytes(StaffType)}, game->Resources());
         ASSERT_TRUE(added.HasValue()) << added.Error();
-        Client::Social::ApplyTradeOtherMoney({2500}, game->world);
+        Client::Social::In::ApplyTradeOtherMoney({2500}, game->world);
         runtime.trade.sentMoney = 1000;
-        Client::Social::ApplyTradeMoneyResult({1}, game->world);
+        Client::Social::In::ApplyTradeMoneyResult({1}, game->world);
         random = CrtRandom(Seed);
     }
 

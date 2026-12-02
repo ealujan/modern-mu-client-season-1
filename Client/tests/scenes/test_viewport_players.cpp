@@ -1116,16 +1116,16 @@ TEST_F(ViewportPlayersTest, TheWalkAndTheHitOfTheOthersFindTheCreatedPlayer)
         ActorState& actor = Actor(1);
 
         applied =
-            Client::Actors::ApplyWalkReply(Client::Protocol::Movement::Walk{0x0456, {Byte(cell.x + 3), cell.y}, 2},
-                                           Client::Kernel::PlayerKey{HeroKey}, game->Resources());
+            Client::Actors::In::ApplyWalkReply(Client::Protocol::Movement::Walk{0x0456, {Byte(cell.x + 3), cell.y}, 2},
+                                               Client::Kernel::PlayerKey{HeroKey}, game->Resources());
         ASSERT_TRUE(applied.HasValue()) << applied.Error();
         EXPECT_EQ(actor.targetX, cell.x + 3);
         EXPECT_EQ(actor.direction, 2);
         EXPECT_EQ(actor.movement, 1);
 
-        applied = Client::Actors::ApplyDamageReply(Client::Protocol::Movement::Damage{0x0456, true, 25, 0, false},
-                                                   Client::Kernel::PlayerKey{HeroKey}, game->Resources(),
-                                                   Client::Tests::DamageCreators());
+        applied = Client::Actors::In::ApplyDamageReply(Client::Protocol::Movement::Damage{0x0456, true, 25, 0, false},
+                                                       Client::Kernel::PlayerKey{HeroKey}, game->Resources(),
+                                                       Client::Tests::DamageCreators());
         ASSERT_TRUE(applied.HasValue()) << applied.Error();
         EXPECT_EQ(actor.damage, 25);
         EXPECT_EQ(actor.movement, 0);
@@ -1154,7 +1154,7 @@ TEST_F(ViewportPlayersTest, ACreatedPlayerStrikesWithTheEighteen)
         ActorState& actor = Actor(1);
         const std::uint32_t created = game->cloth.random.State();
 
-        applied = Client::Actors::ApplyActionReply(
+        applied = Client::Actors::In::ApplyActionReply(
             Client::Protocol::Movement::Action{.key = 0x0456, .direction = 5, .action = 0x78}, game->Resources(), {},
             &Client::Combat::StartTheAttack);
         ASSERT_TRUE(applied.HasValue()) << applied.Error();
@@ -1177,7 +1177,7 @@ TEST_F(ViewportPlayersTest, ACreatedPlayerStrikesWithTheEighteen)
         actor.hands[1].model = Client::Kernel::NoItemModel;
         game->world.Runtime().lastSoundId.reset();
         const auto unarmed = AfterDraws(encoded.State(), OwnRecordDraws);
-        applied = Client::Actors::ApplyActionReply(
+        applied = Client::Actors::In::ApplyActionReply(
             Client::Protocol::Movement::Action{.key = 0x0456, .direction = 5, .action = 0x78}, game->Resources(), {},
             &Client::Combat::StartTheAttack);
         ASSERT_TRUE(applied.HasValue()) << applied.Error();
@@ -1189,7 +1189,7 @@ TEST_F(ViewportPlayersTest, ACreatedPlayerStrikesWithTheEighteen)
         actor.animation.action = 0;
         auto expected = AfterDraws(game->cloth.random.State(), OwnRecordDraws);
         const std::int32_t sound = (expected.Next() & 1) + 0x3c;
-        applied = Client::Actors::ApplyActionReply(
+        applied = Client::Actors::In::ApplyActionReply(
             Client::Protocol::Movement::Action{.key = 0x0456, .direction = 1, .action = 0x79}, game->Resources(), {},
             &Client::Combat::StartTheAttack);
         ASSERT_TRUE(applied.HasValue()) << applied.Error();

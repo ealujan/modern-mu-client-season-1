@@ -1,5 +1,6 @@
 #include "Network/Xor32Packet.h"
 #include "Npc/NpcWindows.h"
+#include "Npc/NpcReplies.h"
 
 #include "Audio/Playback.h"
 #include "Core/Expected.h"
@@ -21,7 +22,9 @@
 #include "CastleSiege/CastleWindows.h"
 #include "Guild/GuildPanels.h"
 #include "Items/InventoryMoves.h"
+#include "Items/ItemReplies.h"
 #include "Social/SocialEvents.h"
+#include "Social/SocialReplies.h"
 #include "FrontEnd/LoginModels.h"
 #include "Npc/NpcWindowState.h"
 #include "ChaosMix/ChaosMixState.h"
@@ -208,8 +211,8 @@ class NpcWindowRepliesTest : public ::testing::Test
 protected:
     [[nodiscard]] Client::Core::Expected<void, std::string> Talk(std::uint8_t result)
     {
-        return Client::Npc::ApplyTalkResult(Npc::TalkResult{.result = result, .rates = {10, 20, 30, 40, 0, 0}},
-                                            stage->Resources());
+        return Client::Npc::In::ApplyTalkResult(Npc::TalkResult{.result = result, .rates = {10, 20, 30, 40, 0, 0}},
+                                                stage->Resources());
     }
 
     // The registry as the UI step builds it.
@@ -284,7 +287,7 @@ TEST_F(NpcWindowRepliesTest, SeniorTalkWritesTheCloseModeBeforeOpeningAndRequest
             },
             &Client::Guild::AnswerThePanelDialog, &stage->measure, &stage->texts, nullptr);
         const auto result =
-            Client::Npc::ApplyTalkResult(Npc::TalkResult{.result = 12, .rates = {mode}}, stage->Resources());
+            Client::Npc::In::ApplyTalkResult(Npc::TalkResult{.result = 12, .rates = {mode}}, stage->Resources());
         ASSERT_TRUE(result.HasValue()) << result.Error();
         EXPECT_TRUE(checkedBeforeSend);
         ASSERT_EQ(stage->sent.size(), 3u);
@@ -447,7 +450,7 @@ TEST_F(NpcWindowRepliesTest, TheListFillsTheShopGridAndTheChaosBox)
     Grids().grid[40].id = Jewel;
     const Npc::ItemList shop{.grid = 0,
                              .items = {{.slot = 2, .item = ItemBytes(Sword)}, {.slot = 4, .item = ItemBytes(Shield)}}};
-    const auto listed = Client::Npc::ApplyItemList(shop, stage->Resources());
+    const auto listed = Client::Npc::In::ApplyItemList(shop, stage->Resources());
     ASSERT_TRUE(listed.HasValue()) << listed.Error();
     const auto& grid = Grids().grid;
     EXPECT_EQ(grid[40].id, Client::Kernel::EmptyOwnItemId);
@@ -463,7 +466,7 @@ TEST_F(NpcWindowRepliesTest, TheListFillsTheShopGridAndTheChaosBox)
         EXPECT_EQ(grid[cell].id, Shield) << cell;
 
     const Npc::ItemList chaos{.grid = 3, .items = {{.slot = 9, .item = ItemBytes(Jewel)}}};
-    ASSERT_TRUE(Client::Npc::ApplyItemList(chaos, stage->Resources()).HasValue());
+    ASSERT_TRUE(Client::Npc::In::ApplyItemList(chaos, stage->Resources()).HasValue());
     EXPECT_EQ(Grids().chaosMixState, 2);
     EXPECT_EQ(Grids().chaosBox[9].id, Jewel);
     EXPECT_EQ(Grids().chaosBox[9].gridColumn, 1);
@@ -481,7 +484,7 @@ TEST_F(NpcWindowRepliesTest, TheListFillsTheTrainerBoxWithTheTailOfEachItem)
     const CrtRandom expected = Advanced(stage->cloth.random, 2 * Own);
     const Npc::ItemList trainer{
         .grid = 5, .items = {{.slot = 3, .item = ItemBytes(Sword)}, {.slot = 12, .item = ItemBytes(Shield)}}};
-    const auto listed = Client::Npc::ApplyItemList(trainer, stage->Resources());
+    const auto listed = Client::Npc::In::ApplyItemList(trainer, stage->Resources());
     ASSERT_TRUE(listed.HasValue()) << listed.Error();
     EXPECT_EQ(stage->cloth.random.State(), expected.State());
     const auto& box = Grids().trainerBox;
@@ -508,10 +511,10 @@ TEST_F(NpcWindowRepliesTest, TheListFillsTheTrainerBoxWithTheTailOfEachItem)
 TEST_F(NpcWindowRepliesTest, ABoughtItemGoesToItsInventoryPlace)
 {
     Npc().buyLock = 1;
-    ASSERT_TRUE(Client::Npc::ApplyBuyResult({.slot = 0xff, .item = {}}, stage->Resources()).HasValue());
+    ASSERT_TRUE(Client::Npc::In::ApplyBuyResult({.slot = 0xff, .item = {}}, stage->Resources()).HasValue());
     EXPECT_EQ(Npc().buyLock, 0);
     Npc().buyLock = 1;
-    const auto bought = Client::Npc::ApplyBuyResult({.slot = 12 + 9, .item = ItemBytes(Jewel)}, stage->Resources());
+    const auto bought = Client::Npc::In::ApplyBuyResult({.slot = 12 + 9, .item = ItemBytes(Jewel)}, stage->Resources());
     ASSERT_TRUE(bought.HasValue()) << bought.Error();
     EXPECT_EQ(stage->world.Inventory().cells[9].id, Jewel);
     EXPECT_EQ(stage->world.Runtime().lastSoundId, Client::Audio::SoundId{0x1d});
@@ -524,22 +527,22 @@ TEST_F(NpcWindowRepliesTest, SellRepairAndTheWarehouseMoneyWriteTheZen)
 {
     stage->world.Runtime().cursorItemCount = 1;
     const CrtRandom sold = Advanced(stage->cloth.random, Own);
-    ASSERT_TRUE(Client::Npc::ApplySellResult({.result = 1, .money = 1234}, stage->Resources()).HasValue());
+    ASSERT_TRUE(Client::Npc::In::ApplySellResult({.result = 1, .money = 1234}, stage->Resources()).HasValue());
     EXPECT_EQ(stage->cloth.random.State(), sold.State());
     EXPECT_EQ(stage->world.OwnCharacter().zen, 1234u);
     EXPECT_EQ(stage->world.Runtime().cursorItemCount, 0);
     EXPECT_EQ(stage->world.Runtime().lastSoundId, Client::Audio::SoundId{0x1d});
 
-    const auto repaired = Client::Npc::ApplyRepairResult({.money = 1000}, stage->Resources());
+    const auto repaired = Client::Npc::In::ApplyRepairResult({.money = 1000}, stage->Resources());
     ASSERT_TRUE(repaired.HasValue()) << repaired.Error();
     EXPECT_EQ(stage->world.OwnCharacter().zen, 1000u);
     EXPECT_EQ(stage->world.Runtime().lastSoundId, Client::Audio::SoundId{0x25});
-    ASSERT_TRUE(Client::Npc::ApplyRepairResult({.money = 0}, stage->Resources()).HasValue());
+    ASSERT_TRUE(Client::Npc::In::ApplyRepairResult({.money = 0}, stage->Resources()).HasValue());
     EXPECT_EQ(stage->world.OwnCharacter().zen, 1000u);
 
     const CrtRandom moved = Advanced(stage->cloth.random, Own);
-    ASSERT_TRUE(Client::Npc::ApplyWarehouseMoney({.result = 1, .warehouseMoney = 500, .inventoryMoney = 700},
-                                                 stage->Resources())
+    ASSERT_TRUE(Client::Npc::In::ApplyWarehouseMoney({.result = 1, .warehouseMoney = 500, .inventoryMoney = 700},
+                                                     stage->Resources())
                     .HasValue());
     EXPECT_EQ(stage->cloth.random.State(), moved.State());
     EXPECT_EQ(stage->world.OwnCharacter().warehouseZen, 500u);
@@ -553,19 +556,19 @@ TEST_F(NpcWindowRepliesTest, StoringAndTakingZenSends81WhenThePasswordIsAccepted
     for (const std::uint8_t type : {std::uint8_t{0}, std::uint8_t{1}})
     {
         stage = std::make_unique<Stage>();
-        ASSERT_TRUE(Client::Npc::ApplyWarehouseState({.state = 1}, stage->Resources()).HasValue());
+        ASSERT_TRUE(Client::Npc::In::ApplyWarehouseState({.state = 1}, stage->Resources()).HasValue());
         Lock().pendingMove = {.slot = -1, .second = type, .third = 0x12345, .fourth = 0};
-        ASSERT_TRUE(Client::Npc::ApplyWarehouseState({.state = 0xc}, stage->Resources()).HasValue());
+        ASSERT_TRUE(Client::Npc::In::ApplyWarehouseState({.state = 0xc}, stage->Resources()).HasValue());
         ASSERT_EQ(stage->sent.size(), 1u);
         EXPECT_EQ(stage->sent[0].delivery, Delivery::Clear);
         EXPECT_TRUE(SameBytes(stage->Plain(0).Bytes(), Bytes({0xc1, 0x08, 0x81, type, 0x45, 0x23, 0x01, 0x00})));
         EXPECT_EQ(Lock().locked, 1);
         EXPECT_EQ(Lock().field78abb1c, 1);
         // Again, with 0x78abb1c at 1, it sends nothing.
-        ASSERT_TRUE(Client::Npc::ApplyWarehouseState({.state = 0xc}, stage->Resources()).HasValue());
+        ASSERT_TRUE(Client::Npc::In::ApplyWarehouseState({.state = 0xc}, stage->Resources()).HasValue());
         EXPECT_EQ(stage->sent.size(), 1u);
     }
-    ASSERT_TRUE(Client::Npc::ApplyWarehouseState({.state = 0xb}, stage->Resources()).HasValue());
+    ASSERT_TRUE(Client::Npc::In::ApplyWarehouseState({.state = 0xb}, stage->Resources()).HasValue());
     EXPECT_EQ(stage->world.Runtime().dialogs.current, 0x86);
 }
 
@@ -579,13 +582,13 @@ TEST_F(NpcWindowRepliesTest, TakingAnItemSends24WhenThePasswordIsAccepted)
         SCOPED_TRACE(alreadyMoving);
         stage = std::make_unique<Stage>();
         auto& runtime = stage->world.Runtime();
-        ASSERT_TRUE(Client::Npc::ApplyWarehouseState({.state = 1}, stage->Resources()).HasValue());
+        ASSERT_TRUE(Client::Npc::In::ApplyWarehouseState({.state = 1}, stage->Resources()).HasValue());
         Lock().pendingMove = {.slot = 2, .second = 17, .third = 0, .fourth = 30};
         runtime.cursorItem = Client::Kernel::ItemState{.id = Shield, .scalar1Low = 2u << 3, .durability = 9};
         runtime.cursorItemCount = 1;
         runtime.ui.field78abb39 = alreadyMoving ? 1 : 0;
         const CrtRandom expected = Advanced(stage->cloth.random, alreadyMoving ? 0 : 2);
-        ASSERT_TRUE(Client::Npc::ApplyWarehouseState({.state = 0xc}, stage->Resources()).HasValue());
+        ASSERT_TRUE(Client::Npc::In::ApplyWarehouseState({.state = 0xc}, stage->Resources()).HasValue());
         EXPECT_EQ(stage->cloth.random.State(), expected.State());
         EXPECT_EQ(runtime.ui.field78abb39, 1);
         EXPECT_EQ(Lock().locked, 1);
@@ -609,7 +612,7 @@ TEST_F(NpcWindowRepliesTest, ListsDiscardOnlyTheEntryPastTheGrid)
     {
         SCOPED_TRACE(grid);
         const std::uint8_t bad = grid == 0 ? 119 : 31;
-        const auto applied = Client::Npc::ApplyItemList(
+        const auto applied = Client::Npc::In::ApplyItemList(
             {.grid = grid, .items = {{.slot = bad, .item = ItemBytes(Shield)}, {.slot = 0, .item = ItemBytes(Jewel)}}},
             stage->Resources());
         ASSERT_TRUE(applied.HasValue()) << applied.Error();
@@ -631,7 +634,7 @@ TEST_F(NpcWindowRepliesTest, ListsPreserveTheNativeCarryAcrossRows)
     for (const std::uint8_t grid : std::array<std::uint8_t, 3>{0, 3, 5})
     {
         SCOPED_TRACE(grid);
-        const auto applied = Client::Npc::ApplyItemList(
+        const auto applied = Client::Npc::In::ApplyItemList(
             {.grid = grid, .items = {{.slot = 7, .item = ItemBytes(Shield)}}}, stage->Resources());
         ASSERT_TRUE(applied.HasValue()) << applied.Error();
         const std::span<const Client::Kernel::ItemState> cells =
@@ -650,7 +653,7 @@ TEST_F(NpcWindowRepliesTest, ListsPreserveTheNativeCarryAcrossRows)
 TEST_F(NpcWindowRepliesTest, BuyingAnItemPastTheGridDoesNotWriteAPartialFootprint)
 {
     Npc().buyLock = 1;
-    const auto applied = Client::Npc::ApplyBuyResult({.slot = 75, .item = ItemBytes(Sword)}, stage->Resources());
+    const auto applied = Client::Npc::In::ApplyBuyResult({.slot = 75, .item = ItemBytes(Sword)}, stage->Resources());
     ASSERT_TRUE(applied.HasValue()) << applied.Error();
     EXPECT_EQ(stage->world.Inventory().cells[63].id, Client::Kernel::EmptyOwnItemId);
     EXPECT_EQ(Npc().buyLock, 1);
@@ -669,8 +672,8 @@ TEST_F(NpcWindowRepliesTest, MovingAnItemPastAnyNpcGridDiscardsItsWholeFootprint
         auto& retained = grid == 2 ? Grids().grid[bad] : grid == 3 ? Grids().chaosBox[bad] : Grids().trainerBox[bad];
         retained.id = Jewel;
         const auto applied =
-            Client::Items::ApplyItemMoveResult({.result = grid, .slot = bad, .item = ItemBytes(Shield)},
-                                               stage->Resources(), &Client::Social::ApplyTradeResult);
+            Client::Items::In::ApplyItemMoveResult({.result = grid, .slot = bad, .item = ItemBytes(Shield)},
+                                                   stage->Resources(), &Client::Social::In::ApplyTradeResult);
         ASSERT_TRUE(applied.HasValue()) << applied.Error();
         const std::span<const Client::Kernel::ItemState> cells =
             grid == 2   ? std::span<const Client::Kernel::ItemState>(Grids().grid)
@@ -694,7 +697,7 @@ TEST_F(NpcWindowRepliesTest, MixResultsDiscardAnItemWhoseHeightExceedsTheBox)
         Grids().trainerBox[0].id = Jewel;
         Grids().chaosMixState = 1;
         const auto applied =
-            Client::Npc::ApplyChaosMixResult({.result = result, .item = ItemBytes(Sword)}, stage->Resources());
+            Client::Npc::In::ApplyChaosMixResult({.result = result, .item = ItemBytes(Sword)}, stage->Resources());
         ASSERT_TRUE(applied.HasValue()) << applied.Error();
         const auto& cells = result == 1 ? Grids().chaosBox : Grids().trainerBox;
         EXPECT_EQ(cells[0].id, Jewel);
@@ -709,7 +712,8 @@ TEST_F(NpcWindowRepliesTest, ASuccessfulMixLeavesTheNewItemInTheChaosBox)
 {
     Grids().chaosBox[20].id = Jewel;
     Grids().chaosMixState = 1;
-    const auto mixed = Client::Npc::ApplyChaosMixResult({.result = 1, .item = ItemBytes(Sword)}, stage->Resources());
+    const auto mixed =
+        Client::Npc::In::ApplyChaosMixResult({.result = 1, .item = ItemBytes(Sword)}, stage->Resources());
     ASSERT_TRUE(mixed.HasValue()) << mixed.Error();
     EXPECT_EQ(Grids().chaosMixState, 2);
     EXPECT_EQ(Grids().chaosBox[20].id, Client::Kernel::EmptyOwnItemId);
@@ -717,7 +721,7 @@ TEST_F(NpcWindowRepliesTest, ASuccessfulMixLeavesTheNewItemInTheChaosBox)
         EXPECT_EQ(Grids().chaosBox[cell].id, Sword) << cell;
     EXPECT_EQ(stage->world.Runtime().chat.log.entries.back().text, "salio");
 
-    ASSERT_TRUE(Client::Npc::ApplyChaosMixResult({.result = 2, .item = {}}, stage->Resources()).HasValue());
+    ASSERT_TRUE(Client::Npc::In::ApplyChaosMixResult({.result = 2, .item = {}}, stage->Resources()).HasValue());
     EXPECT_EQ(Grids().chaosMixState, 0);
 }
 
@@ -734,12 +738,12 @@ TEST_F(NpcWindowRepliesTest, NativeSoundPairsReachPlaybackInOrderWithoutAnOrigin
 
     for (const std::uint8_t grid : {std::uint8_t{3}, std::uint8_t{5}})
     {
-        ASSERT_TRUE(Client::Npc::ApplyItemList({.grid = grid, .items = {}}, stage->Resources()).HasValue());
+        ASSERT_TRUE(Client::Npc::In::ApplyItemList({.grid = grid, .items = {}}, stage->Resources()).HasValue());
         EXPECT_EQ(playback.sounds, (std::vector<std::int32_t>{0x57, 0x44}));
         playback.sounds.clear();
     }
     ASSERT_TRUE(
-        Client::Npc::ApplyChaosMixResult({.result = 1, .item = ItemBytes(Sword)}, stage->Resources()).HasValue());
+        Client::Npc::In::ApplyChaosMixResult({.result = 1, .item = ItemBytes(Sword)}, stage->Resources()).HasValue());
     EXPECT_EQ(playback.sounds, (std::vector<std::int32_t>{0x57, 0x45}));
     stage->world.Runtime().audio = nullptr;
     stage->world.Runtime().sounds = nullptr;
@@ -753,7 +757,8 @@ TEST_F(NpcWindowRepliesTest, TheTrainerMixLeavesItsItemInTheTrainerBox)
     Grids().chaosMixState = 1;
     stage->world.Runtime().lastSoundId = Client::Audio::SoundId{0};
     const CrtRandom before = stage->cloth.random;
-    const auto mixed = Client::Npc::ApplyChaosMixResult({.result = 100, .item = ItemBytes(Sword)}, stage->Resources());
+    const auto mixed =
+        Client::Npc::In::ApplyChaosMixResult({.result = 100, .item = ItemBytes(Sword)}, stage->Resources());
     ASSERT_TRUE(mixed.HasValue()) << mixed.Error();
     EXPECT_EQ(stage->cloth.random.State(), before.State());
     EXPECT_EQ(Grids().trainerBox[20].id, Client::Kernel::EmptyOwnItemId);
@@ -771,8 +776,9 @@ TEST_F(NpcWindowRepliesTest, TheItemMoveResultPlacesInTheOtherGrids)
 {
     stage->world.Runtime().cursorItemCount = 1;
     const CrtRandom stored = Advanced(stage->cloth.random, Own);
-    const auto warehouse = Client::Items::ApplyItemMoveResult({.result = 2, .slot = 10, .item = ItemBytes(Shield)},
-                                                              stage->Resources(), &Client::Social::ApplyTradeResult);
+    const auto warehouse =
+        Client::Items::In::ApplyItemMoveResult({.result = 2, .slot = 10, .item = ItemBytes(Shield)}, stage->Resources(),
+                                               &Client::Social::In::ApplyTradeResult);
     ASSERT_TRUE(warehouse.HasValue()) << warehouse.Error();
     EXPECT_EQ(stage->cloth.random.State(), stored.State());
     EXPECT_EQ(stage->world.Runtime().cursorItemCount, 0);
@@ -787,8 +793,8 @@ TEST_F(NpcWindowRepliesTest, TheItemMoveResultPlacesInTheOtherGrids)
     EXPECT_EQ(stage->world.Runtime().lastSoundId, Client::Audio::SoundId{0x1d});
 
     stage->world.Runtime().lastSoundId = Client::Audio::SoundId{0};
-    const auto chaos = Client::Items::ApplyItemMoveResult({.result = 3, .slot = 1, .item = ItemBytes(Sword)},
-                                                          stage->Resources(), &Client::Social::ApplyTradeResult);
+    const auto chaos = Client::Items::In::ApplyItemMoveResult(
+        {.result = 3, .slot = 1, .item = ItemBytes(Sword)}, stage->Resources(), &Client::Social::In::ApplyTradeResult);
     ASSERT_TRUE(chaos.HasValue()) << chaos.Error();
     for (const std::size_t cell : {1u, 9u, 17u})
         EXPECT_EQ(Grids().chaosBox[cell].id, Sword) << cell;
@@ -798,8 +804,8 @@ TEST_F(NpcWindowRepliesTest, TheItemMoveResultPlacesInTheOtherGrids)
     // The 24 with 5 (0x4d1d4a..0x4d1d55): 0x44ad70(slot, data, 0) in the trainer box, with the tail.
     stage->world.Runtime().lastSoundId = Client::Audio::SoundId{0};
     const CrtRandom placed = Advanced(stage->cloth.random, Own);
-    const auto trainer = Client::Items::ApplyItemMoveResult({.result = 5, .slot = 6, .item = ItemBytes(Sword)},
-                                                            stage->Resources(), &Client::Social::ApplyTradeResult);
+    const auto trainer = Client::Items::In::ApplyItemMoveResult(
+        {.result = 5, .slot = 6, .item = ItemBytes(Sword)}, stage->Resources(), &Client::Social::In::ApplyTradeResult);
     ASSERT_TRUE(trainer.HasValue()) << trainer.Error();
     EXPECT_EQ(stage->cloth.random.State(), placed.State());
     for (const std::size_t cell : {6u, 14u, 22u})

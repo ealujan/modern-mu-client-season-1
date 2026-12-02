@@ -710,9 +710,9 @@ TEST_P(SecondGuildWindowTest, WithoutTheMarksOrTheTextsTheDrawIsCut)
 // is left closed, the creation field off, and the 56 with 1 empties the message buffer.
 TEST_P(SecondGuildWindowTest, CreatesAGuildFromTheQuestionToTheCreatePacket)
 {
-    Client::Guild::GuildReceiveContext receive{
+    Client::Guild::In::GuildReceiveContext receive{
         .world = *m_world, .random = m_random, .measure = &m_text, .texts = &m_texts, .now = Now, .send = Sender()};
-    ASSERT_TRUE(Client::Guild::ApplyGuildPacket(Client::Protocol::Guild::MasterQuestion{}, receive).HasValue());
+    ASSERT_TRUE(Client::Guild::In::ApplyGuildPacket(Client::Protocol::Guild::MasterQuestion{}, receive).HasValue());
     ASSERT_EQ(Runtime().panels.delegated.secondGuild, 1);
     // The first frame: the step with the buttons not yet placed and the draw that places them.
     Frame();
@@ -766,7 +766,7 @@ TEST_P(SecondGuildWindowTest, CreatesAGuildFromTheQuestionToTheCreatePacket)
     EXPECT_EQ(Guild().createStep, 0);
 
     ASSERT_TRUE(
-        Client::Guild::ApplyGuildPacket(Client::Protocol::Guild::CreateResult{.result = 1}, receive).HasValue());
+        Client::Guild::In::ApplyGuildPacket(Client::Protocol::Guild::CreateResult{.result = 1}, receive).HasValue());
     EXPECT_EQ(Input().messageBuffer[0], '\0');
     EXPECT_EQ(m_sent.size(), 4u);
 }

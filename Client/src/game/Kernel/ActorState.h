@@ -353,7 +353,7 @@ struct ActorState
     std::uint8_t byte38eAccesses = 0;
     // +0x38e: the logical value. With ')' (0x29), 0x50ba30's hands loop skips the right one in action 0x3d, and with
     // '4' (0x34) 0x509340 sets the frame of what hangs to 3.2 in actions 0x22 to 0x97. 0x4cc530 and 0x4f5b70 write it,
-    // unported, and the 1A (0x4ceee4, Combat::ApplyMagicAttackCount).
+    // unported, and the 1A (0x4ceee4, Combat::In::ApplyMagicAttackCount).
     std::uint8_t byte38e = 0;
     // What the arriving skills write (CL9 milestone 4, Scenes/SkillReplies.h). What 0x511290 puts in each, unread:
     // they stay 0 until the first arrives.

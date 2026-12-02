@@ -34,7 +34,7 @@
 #include <span>
 #include <string>
 
-namespace Client::Quests
+namespace Client::Quests::In
 {
 namespace
 {
@@ -120,7 +120,7 @@ Core::Expected<void, std::string> CreateThePrizeSparkles(Kernel::ActorState& act
     static_cast<void>(resources.world.Map().effects.CreatePetSummon(actor.position, actor.angles, actor.light, &actor,
                                                                     Effects::LevelUpDecalSubtype));
     return {};
-}
+} // namespace Client::Quests::In
 
 // 0x513100 (called at `address`: 0x4de140, 0x4de411 or 0x4de4c5), 0x4ea030(character, 0xb8) at 0x4de4d0 and the 0x66
 // of 0x4de4db. Each sound of 0x4f2250 is dispatched; the last one stays in lastSoundId.
@@ -229,4 +229,4 @@ Core::Expected<void, std::string> ApplyQuestResult(const Protocol::Quests::Quest
         return {};
     }
 }
-} // namespace Client::Quests
+} // namespace Client::Quests::In

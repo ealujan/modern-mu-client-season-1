@@ -14,7 +14,7 @@
 #include <cstddef>
 #include <cstdint>
 
-namespace Client::Pets
+namespace Client::Pets::In
 {
 namespace
 {
@@ -80,4 +80,4 @@ void ApplyPetAttack(const Protocol::Pets::PetAttack& attack, const Kernel::World
     if (spirit.state == ShoutingState)
         world.Runtime().RequestSound(Audio::SoundId{0x1d0});
 }
-} // namespace Client::Pets
+} // namespace Client::Pets::In

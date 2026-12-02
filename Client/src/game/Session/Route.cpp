@@ -23,8 +23,9 @@ Chat::ChatReceiveContext RoutedPart<const Chat::ChatReceiveContext&>::Of(const K
     return ChatContextOf(world, session);
 }
 
-Guild::GuildReceiveContext RoutedPart<const Guild::GuildReceiveContext&>::Of(const Kernel::WorldEntryResources& world,
-                                                                             Session::ServerSession& session)
+Guild::In::GuildReceiveContext
+RoutedPart<const Guild::In::GuildReceiveContext&>::Of(const Kernel::WorldEntryResources& world,
+                                                      Session::ServerSession& session)
 {
     return GuildContextOf(world, session);
 }

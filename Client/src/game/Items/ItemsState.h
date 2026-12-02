@@ -7,6 +7,12 @@
 // What the inventory owns of the original's globals outside its grids.
 namespace Client::Items
 {
+// 0x20: the 0x220-byte entry of `key & 0x7fff` (0 past 999) at 0x77f46c8.
+inline constexpr std::uint16_t FloorItemIndexMask = 0x7fff;
+inline constexpr std::int32_t FloorItemCount = 1000;
+// 0x608369.
+inline constexpr std::int16_t ZenItem = 0x1c0f;
+
 // The floor items' globals (CL9 milestone 5; 06 § Los ítems del piso).
 struct FloorItemGlobals
 {

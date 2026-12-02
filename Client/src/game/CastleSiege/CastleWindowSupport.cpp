@@ -1,6 +1,7 @@
 #include "CastleSiege/CastleWindowSupport.h"
 
 #include "Core/Expected.h"
+#include "CastleSiege/CastleReceiveContext.h"
 #include "Crt/CrtRandom.h"
 #include "Protocol/Outgoing.h"
 #include "Models/LogicalAccess.h"

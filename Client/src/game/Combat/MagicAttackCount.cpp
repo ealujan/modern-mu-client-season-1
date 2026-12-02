@@ -1,5 +1,6 @@
 #include "Combat/MagicAttackCount.h"
 #include "Actors/ActionReply.h"
+#include "Actors/ActorActions.h"
 #include "Kernel/ActorSearch.h"
 
 #include "Core/Expected.h"
@@ -28,7 +29,7 @@
 #include <format>
 #include <string>
 
-namespace Client::Combat
+namespace Client::Combat::In
 {
 namespace
 {
@@ -105,4 +106,4 @@ Core::Expected<void, std::string> ApplyMagicAttackCount(const Protocol::Actors::
     }
     return {};
 }
-} // namespace Client::Combat
+} // namespace Client::Combat::In

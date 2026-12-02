@@ -15,7 +15,7 @@
 #include <cstdint>
 #include <string>
 
-namespace Client::Player
+namespace Client::Player::In
 {
 namespace
 {
@@ -76,5 +76,5 @@ Core::Expected<void, std::string> ApplyLevelUpPointResult(const Player::LevelUpP
                                                                      .random = random,
                                                                      .held = HeldItemOf(runtime),
                                                                      .scan505820 = runtime.fullSetScan});
-}
-} // namespace Client::Player
+} // namespace Client::Player::In
+} // namespace Client::Player::In

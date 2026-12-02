@@ -1,4 +1,5 @@
 #include "Messenger/GameFriends.h"
+#include "Messenger/FriendReplies.h"
 
 #include "Core/Expected.h"
 #include "Core/PixelSize.h"
@@ -284,7 +285,7 @@ TEST_F(GameFriendsTest, TheListFillsTheModelSortedAndSaysTheLetters)
                           .maxLetters = 50,
                           .friends = {FriendRow{"Benteveo", 0xff}, FriendRow{"Zorzal", 3}, FriendRow{"Hornero", 3},
                                       FriendRow{"Calandria", 0xff}}};
-    const auto applied = Client::Messenger::ApplyFriendList(list, Context());
+    const auto applied = Client::Messenger::In::ApplyFriendList(list, Context());
     ASSERT_TRUE(applied.HasValue()) << applied.Error();
     EXPECT_EQ(ModelNames(), (std::vector<std::string>{"Calandria", "Benteveo", "Zorzal", "Hornero"}));
     EXPECT_EQ(Manager().friendModel.sortMode, Client::Ui::ByStateSort);
@@ -302,12 +303,13 @@ TEST_F(GameFriendsTest, TheListFillsTheModelSortedAndSaysTheLetters)
 // 0x4dc38a: with 0 letters, nothing; the counts are unsigned.
 TEST_F(GameFriendsTest, AListWithoutLettersSaysNothingAndTheLettersHaveNoSign)
 {
-    ASSERT_TRUE(Client::Messenger::ApplyFriendList(FriendList{.letters = 0, .maxLetters = 10, .friends = {}}, Context())
-                    .HasValue());
+    ASSERT_TRUE(
+        Client::Messenger::In::ApplyFriendList(FriendList{.letters = 0, .maxLetters = 10, .friends = {}}, Context())
+            .HasValue());
     EXPECT_TRUE(Runtime().chat.log.entries.empty());
     EXPECT_TRUE(Manager().friendModel.entries.empty());
     ASSERT_TRUE(
-        Client::Messenger::ApplyFriendList(FriendList{.letters = 0xff, .maxLetters = 10, .friends = {}}, Context())
+        Client::Messenger::In::ApplyFriendList(FriendList{.letters = 0xff, .maxLetters = 10, .friends = {}}, Context())
             .HasValue());
     ASSERT_EQ(Runtime().chat.log.entries.size(), 1u);
     EXPECT_EQ(Runtime().chat.log.entries[0].text, "cartas 255 de 10");
@@ -317,12 +319,12 @@ TEST_F(GameFriendsTest, AListWithoutLettersSaysNothingAndTheLettersHaveNoSign)
 TEST_F(GameFriendsTest, AnAddedFriendJoinsTheListInTheSameOrder)
 {
     ASSERT_TRUE(
-        Client::Messenger::ApplyFriendList(
+        Client::Messenger::In::ApplyFriendList(
             FriendList{.letters = 0, .maxLetters = 0, .friends = {FriendRow{"Zorzal", 2}, FriendRow{"Tero", 1}}},
             Context())
             .HasValue());
-    const auto applied =
-        Client::Messenger::ApplyFriendAddResult(FriendAddResult{.result = 1, .name = "Hornero", .state = 5}, Context());
+    const auto applied = Client::Messenger::In::ApplyFriendAddResult(
+        FriendAddResult{.result = 1, .name = "Hornero", .state = 5}, Context());
     ASSERT_TRUE(applied.HasValue()) << applied.Error();
     EXPECT_EQ(ModelNames(), (std::vector<std::string>{"Hornero", "Zorzal", "Tero"}));
     ASSERT_EQ(Runtime().chat.log.entries.size(), 1u);
@@ -344,7 +346,7 @@ TEST_F(GameFriendsTest, TheAddFailuresOpenANoticeBox)
     {
         SCOPED_TRACE(failure.result);
         Client::Ui::ResetTheOldWindows(Manager(), m_world->Runtime().ui.pressedButton);
-        const auto applied = Client::Messenger::ApplyFriendAddResult(
+        const auto applied = Client::Messenger::In::ApplyFriendAddResult(
             FriendAddResult{.result = failure.result, .name = "Hornero", .state = 0}, Context());
         ASSERT_TRUE(applied.HasValue()) << applied.Error();
         EXPECT_TRUE(Manager().friendModel.entries.empty());
@@ -361,9 +363,9 @@ TEST_F(GameFriendsTest, TheAddFailuresOpenANoticeBox)
 // 0x4dc3d0 → 0x48ee60: the destructor of the received box that did not fit must write the game's real global.
 TEST_F(GameFriendsTest, AReceivedNoticeReleasesTheReusedButtonWhenItsCascadeAborts)
 {
-    ASSERT_TRUE(
-        Client::Messenger::ApplyFriendAddResult(FriendAddResult{.result = 0, .name = "Hornero", .state = 0}, Context())
-            .HasValue());
+    ASSERT_TRUE(Client::Messenger::In::ApplyFriendAddResult(FriendAddResult{.result = 0, .name = "Hornero", .state = 0},
+                                                            Context())
+                    .HasValue());
     ASSERT_EQ(Manager().windows.size(), 1u);
     const std::int32_t firstId = Manager().order.back();
     const std::int32_t buttonId = Manager().windows.at(firstId).box.buttons.front().base.id;
@@ -372,8 +374,8 @@ TEST_F(GameFriendsTest, AReceivedNoticeReleasesTheReusedButtonWhenItsCascadeAbor
     Runtime().ui.pressedButton = buttonId;
     Manager().lastId = firstId - 1;
 
-    const auto received =
-        Client::Messenger::ApplyFriendAddResult(FriendAddResult{.result = 3, .name = "Hornero", .state = 0}, Context());
+    const auto received = Client::Messenger::In::ApplyFriendAddResult(
+        FriendAddResult{.result = 3, .name = "Hornero", .state = 0}, Context());
 
     ASSERT_TRUE(received.HasValue()) << received.Error();
     EXPECT_EQ(Runtime().ui.pressedButton, 0);
@@ -389,7 +391,7 @@ TEST_F(GameFriendsTest, AReceivedNoticeReleasesTheReusedButtonWhenItsCascadeAbor
 // the top one) sends C1 0E C2 01 with the name.
 TEST_F(GameFriendsTest, ARequestAsksAndTheYesGoesBackWithTheName)
 {
-    const auto applied = Client::Messenger::ApplyFriendRequest(FriendRequest{.name = "Calandria"}, Context());
+    const auto applied = Client::Messenger::In::ApplyFriendRequest(FriendRequest{.name = "Calandria"}, Context());
     ASSERT_TRUE(applied.HasValue()) << applied.Error();
     EXPECT_EQ(BoxLines(), std::vector<std::string>{"Calandria quiere ser amigo"});
     EXPECT_EQ(Runtime().lastSoundId, Client::Audio::SoundId{0x2a});
@@ -415,19 +417,22 @@ TEST_F(GameFriendsTest, ARequestAsksAndTheYesGoesBackWithTheName)
 TEST_F(GameFriendsTest, TheDeleteResultRemovesOrSaysItCouldNot)
 {
     ASSERT_TRUE(
-        Client::Messenger::ApplyFriendList(
+        Client::Messenger::In::ApplyFriendList(
             FriendList{.letters = 0, .maxLetters = 0, .friends = {FriendRow{"Zorzal", 2}, FriendRow{"Tero", 1}}},
             Context())
             .HasValue());
-    ASSERT_TRUE(Client::Messenger::ApplyFriendDeleteResult(FriendDeleteResult{.result = 0, .name = "Tero"}, Context())
-                    .HasValue());
+    ASSERT_TRUE(
+        Client::Messenger::In::ApplyFriendDeleteResult(FriendDeleteResult{.result = 0, .name = "Tero"}, Context())
+            .HasValue());
     EXPECT_EQ(BoxLines(), std::vector<std::string>{"no se borra"});
     EXPECT_EQ(ModelNames(), (std::vector<std::string>{"Zorzal", "Tero"}));
-    ASSERT_TRUE(Client::Messenger::ApplyFriendDeleteResult(FriendDeleteResult{.result = 2, .name = "Tero"}, Context())
-                    .HasValue());
+    ASSERT_TRUE(
+        Client::Messenger::In::ApplyFriendDeleteResult(FriendDeleteResult{.result = 2, .name = "Tero"}, Context())
+            .HasValue());
     EXPECT_EQ(ModelNames(), (std::vector<std::string>{"Zorzal", "Tero"}));
-    ASSERT_TRUE(Client::Messenger::ApplyFriendDeleteResult(FriendDeleteResult{.result = 1, .name = "Tero"}, Context())
-                    .HasValue());
+    ASSERT_TRUE(
+        Client::Messenger::In::ApplyFriendDeleteResult(FriendDeleteResult{.result = 1, .name = "Tero"}, Context())
+            .HasValue());
     EXPECT_EQ(ModelNames(), (std::vector<std::string>{"Zorzal"}));
 }
 
@@ -437,16 +442,16 @@ TEST_F(GameFriendsTest, TheStateChangesOneFriendOrAllOfThem)
     m_world->OwnCharacter().level = 6;
     ASSERT_TRUE(Open().HasValue());
     ASSERT_TRUE(
-        Client::Messenger::ApplyFriendList(
+        Client::Messenger::In::ApplyFriendList(
             FriendList{.letters = 0, .maxLetters = 0, .friends = {FriendRow{"Zorzal", 2}, FriendRow{"Tero", 1}}},
             Context())
             .HasValue());
     EXPECT_EQ(ModelNames(), (std::vector<std::string>{"Zorzal", "Tero"}));
-    ASSERT_TRUE(Client::Messenger::ApplyFriendState(FriendState{.name = "Tero", .state = 7}, Context()).HasValue());
+    ASSERT_TRUE(Client::Messenger::In::ApplyFriendState(FriendState{.name = "Tero", .state = 7}, Context()).HasValue());
     EXPECT_EQ(ModelNames(), (std::vector<std::string>{"Tero", "Zorzal"}));
     EXPECT_EQ(Manager().windows.at(Manager().friends).tabs[0].tab.friends[0].state, 7);
 
-    ASSERT_TRUE(Client::Messenger::ApplyFriendState(FriendState{.name = "", .state = 0xfc}, Context()).HasValue());
+    ASSERT_TRUE(Client::Messenger::In::ApplyFriendState(FriendState{.name = "", .state = 0xfc}, Context()).HasValue());
     for (const auto& entry : Manager().friendModel.entries)
         EXPECT_EQ(entry.state, 0xfc);
     EXPECT_EQ(Manager().listReceived, 0);

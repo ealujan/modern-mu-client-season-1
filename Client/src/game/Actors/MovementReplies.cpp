@@ -32,7 +32,7 @@
 #include <format>
 #include <string>
 
-namespace Client::Actors
+namespace Client::Actors::In
 {
 namespace
 {
@@ -60,7 +60,7 @@ void WriteCell(std::uint8_t value, std::uint8_t& cell, std::uint8_t& depth, Crt:
 {
     const Models::LogicalAccess access(depth, random, Models::SmallLogicalCloseRandoms);
     cell = value;
-}
+} // namespace Client::Actors::In
 Core::Expected<ActorStopContext, std::string> StopContext(const Kernel::ActorState& actor,
                                                           const Kernel::WorldEntryResources& resources)
 {
@@ -289,4 +289,4 @@ Core::Expected<void, std::string> ApplyDamageReply(const Protocol::Movement::Dam
     actor->damage = reply.amount;
     return {};
 }
-} // namespace Client::Actors
+} // namespace Client::Actors::In

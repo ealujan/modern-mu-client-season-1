@@ -13,6 +13,7 @@
 #include "Kernel/WorldRuntime.h"
 #include "Kernel/WorldState.h"
 #include "Weather/LeafWeather.h"
+#include "Weather/WeatherReply.h"
 #include "Weather/WeatherState.h"
 
 #include "support/BareWorld.h"
@@ -113,7 +114,7 @@ TEST(WeatherApplierTest, AllThreeBranchesChangeOnlyTheTarget)
         SCOPED_TRACE(code);
         Client::Weather::LeafWeather after = before;
 
-        Client::Weather::ApplyWeather(Client::Protocol::Weather::Weather{static_cast<std::uint8_t>(code)}, after);
+        Client::Weather::In::ApplyWeather(Client::Protocol::Weather::Weather{static_cast<std::uint8_t>(code)}, after);
 
         const auto expected = code < 16 ? 0 : code < 32 ? RainTargets[static_cast<std::size_t>(code - 16)] : 777;
         EXPECT_EQ(after.target, expected);

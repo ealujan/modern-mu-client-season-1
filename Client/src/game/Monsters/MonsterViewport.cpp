@@ -1,6 +1,7 @@
 #include "Monsters/MonsterViewport.h"
 
 #include "Actors/ActionReply.h"
+#include "Actors/ActorActions.h"
 #include "Core/Expected.h"
 #include "Crt/CrtRandom.h"
 #include "Tables/PlayerModels.h"
@@ -45,7 +46,7 @@
 #include <string_view>
 #include <vector>
 
-namespace Client::Monsters
+namespace Client::Monsters::In
 {
 namespace
 {
@@ -81,7 +82,7 @@ Core::Expected<void, std::string> CheckTheSiegeGate(Kernel::ActorState& actor,
     if (actor.flags78 == 0)
         return hooks.SetTheCastleGateState(actor, false);
     return {};
-}
+} // namespace Client::Monsters::In
 
 // 0x4c9cf8..0x4c9d3c. The DWORDs at +0x420 and +0x41c are read without opening their entry: what the last close of
 // 0x511290 left (Q-C849).
@@ -520,4 +521,4 @@ Core::Expected<void, std::string> ApplyViewportObjects(const Protocol::Actors::O
     }
     return {};
 }
-} // namespace Client::Monsters
+} // namespace Client::Monsters::In

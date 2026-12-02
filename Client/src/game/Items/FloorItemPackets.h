@@ -9,7 +9,6 @@
 
 #include <glm/ext/vector_float3.hpp>
 
-#include <cstdint>
 #include <functional>
 #include <optional>
 #include <string>
@@ -39,15 +38,8 @@ struct FloorItemState;
 struct WorldEntryResources;
 } // namespace Client::Kernel
 
-namespace Client::Items
+namespace Client::Items::In
 {
-
-// 0x20: the 0x220-byte entry of `key & 0x7fff` (0 past 999) at 0x77f46c8.
-inline constexpr std::uint16_t FloorItemIndexMask = 0x7fff;
-inline constexpr std::int32_t FloorItemCount = 1000;
-// 0x608369.
-inline constexpr std::int16_t ZenItem = 0x1c0f;
-
 // What 0x608350 reads from outside.
 struct FloorItemCreation
 {
@@ -110,4 +102,4 @@ GAME_API void ApplyShortPickUpResult(Kernel::WorldState& world);
 // A short 2C (07 Q-C1240): of 0x4de500, only the use wait (0x5767954) at 0, which it writes on every path. Without
 // it, the JG of 0x5c5920 and 0x5a2bea does not let another item be used.
 GAME_API void ApplyShortStatFruit(Kernel::WorldState& world);
-} // namespace Client::Items
+} // namespace Client::Items::In

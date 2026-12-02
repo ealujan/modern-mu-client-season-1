@@ -19,6 +19,7 @@
 #include "Kernel/GameProjection.h"
 #include "Items/HudItems.h"
 #include "Items/InventoryMoves.h"
+#include "Items/ItemReplies.h"
 #include "Hud/MapBanner.h"
 #include "Kernel/OwnCharacterRecord.h"
 #include "Tooltips/TooltipLines.h"
@@ -647,10 +648,10 @@ TEST_F(GameHudTest, TheLifeAndTheManaPacketsMoveTheOrbs)
     EXPECT_EQ(orbV(0xeb), 0.0f);
 
     namespace Inventory = Client::Protocol::Items;
-    ASSERT_TRUE(Client::Items::ApplyLifeRefill(Inventory::LifeRefill{.place = Inventory::CurrentPlace, .life = 25},
-                                               world, random)
+    ASSERT_TRUE(Client::Items::In::ApplyLifeRefill(Inventory::LifeRefill{.place = Inventory::CurrentPlace, .life = 25},
+                                                   world, random)
                     .HasValue());
-    ASSERT_TRUE(Client::Items::ApplyManaRefill(
+    ASSERT_TRUE(Client::Items::In::ApplyManaRefill(
                     Inventory::ManaRefill{.place = Inventory::CurrentPlace, .mana = 50, .bp = 0}, world, random)
                     .HasValue());
     sprites.Begin(Screen640);

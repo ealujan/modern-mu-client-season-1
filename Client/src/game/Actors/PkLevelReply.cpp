@@ -20,7 +20,7 @@
 #include <string_view>
 #include <utility>
 
-namespace Client::Actors
+namespace Client::Actors::In
 {
 namespace
 {
@@ -61,7 +61,7 @@ Core::Expected<std::string, std::string> MurdererLine(const Kernel::WorldEntryRe
                                             "lo que no entra la pisa",
                                             where, line, line.size() + 1));
     return line;
-}
+} // namespace Client::Actors::In
 } // namespace
 
 Core::Expected<void, std::string> ApplyPkLevel(const Protocol::Player::PkLevel& packet,
@@ -115,4 +115,4 @@ Core::Expected<void, std::string> ApplyPkLevel(const Protocol::Player::PkLevel& 
     const std::string name = ChatNameOf(world.Actors()[Kernel::ActorWithKey(world, packet.key)]);
     return resources.onScreenMessages->Add(name, text, type);
 }
-} // namespace Client::Actors
+} // namespace Client::Actors::In

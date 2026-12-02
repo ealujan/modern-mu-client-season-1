@@ -19,6 +19,10 @@
 #include "Pathfinding/TerrainWalls.h"
 #include "Audio/SoundId.h"
 #include "Actors/MovementSpeed.h"
+#include "Assets/FaunaModels.h"
+#include "Kernel/WorldEntryResources.h"
+#include "Models/ModelId.h"
+#include "Models/Skeleton.h"
 
 #include <algorithm>
 #include <array>
@@ -335,6 +339,52 @@ Core::Expected<ActorStopResult, std::string> Suffix(const Kernel::ActorState& ac
     context.runtime.RequestSound(Audio::SoundId{sound}, actor.position);
     return ActorStopResult{.sound = Audio::SoundId{sound}};
 }
+// 0x4cb871..0x4cbcc8: from 0x80 to 0x9b, the animation of each action and the elf's (+0x1d4 & 7 == 2).
+constexpr std::uint8_t FirstTableAction = 0x80;
+constexpr std::uint8_t LastTableAction = 0x9b;
+
+struct TableAnimation
+{
+    std::uint8_t other = 0;
+    std::uint8_t elf = 0;
+};
+
+constexpr TableAnimation Both(std::uint8_t animation)
+{
+    return TableAnimation{animation, animation};
+}
+
+// Per action from 0x80, with the block of each one (those from 0x92 on do not look at the class).
+constexpr std::array<TableAnimation, LastTableAction - FirstTableAction + 1> Animations{{
+    {0xc5, 0xc7}, // 0x80, 0x4cb871
+    {0xcb, 0xcc}, // 0x81, 0x4cb8a3
+    {0xc9, 0xca}, // 0x82, 0x4cb8d7
+    {0x99, 0x9a}, // 0x83, 0x4cb90b
+    {0x9b, 0x9c}, // 0x84, 0x4cb93d
+    {0x9d, 0x9e}, // 0x85, 0x4cb971
+    {0xa3, 0xa4}, // 0x86, 0x4cb9a5
+    {0xa1, 0xa2}, // 0x87, 0x4cb9d7
+    {0xa5, 0xa6}, // 0x88, 0x4cba0b
+    {0xa7, 0xa8}, // 0x89, 0x4cba3f
+    {0x9f, 0xa0}, // 0x8a, 0x4cbad9
+    {0xa9, 0xaa}, // 0x8b, 0x4cba71
+    {0xab, 0xac}, // 0x8c, 0x4cbaa5
+    {0xad, 0xae}, // 0x8d, 0x4cbb0b
+    {0xaf, 0xb0}, // 0x8e, 0x4cbb3f
+    {0xb1, 0xb2}, // 0x8f, 0x4cbb73
+    {0xb3, 0xb4}, // 0x90, 0x4cbba5
+    {0xb5, 0xb6}, // 0x91, 0x4cbbd9
+    Both(0xb7),   // 0x92, 0x4cbc0d
+    Both(0xb8),   // 0x93, 0x4cbc20
+    Both(0xc0),   // 0x94, 0x4cbc33
+    Both(0xb9),   // 0x95, 0x4cbc46
+    Both(0xba),   // 0x96, 0x4cbc59
+    Both(0xbb),   // 0x97, 0x4cbc6c
+    Both(0xbc),   // 0x98, 0x4cbc7f
+    Both(0xbd),   // 0x99, 0x4cbca2
+    Both(0xbe),   // 0x9a, 0x4cbcb5
+    Both(0xbf),   // 0x9b, 0x4cbcc8
+}};
 } // namespace
 
 Core::Expected<ActorStopResult, std::string> SetActorStop(Kernel::ActorState& actor, const ActorStopContext& context)
@@ -384,5 +434,32 @@ Core::Expected<ActorStopResult, std::string> SetActorStop(Kernel::ActorState& ac
         Models::SetAction(actor.animation, *context.actorSkeleton, stand);
     }
     return Suffix(actor, context);
+}
+
+std::uint8_t TableAnimationOf(std::uint8_t characterClass, std::uint8_t action)
+{
+    if (action < FirstTableAction || action > LastTableAction)
+        return action;
+    const TableAnimation& animation = Animations[static_cast<std::size_t>(action - FirstTableAction)];
+    return Kernel::BaseClassOf(characterClass) == Kernel::CharacterClass::Elf ? animation.elf : animation.other;
+}
+
+const Models::Skeleton* MonsterSkeletonOf(const Kernel::WorldEntryResources& resources, std::uint16_t model)
+{
+    if (const auto* skeleton =
+            Assets::FaunaModelsOrEmpty(Kernel::FaunaModelsOf(resources)).SkeletonOf(Models::ModelId{model}))
+        return skeleton;
+    return resources.models.SkeletonOf(Models::ModelId{model});
+}
+
+Core::Expected<void, std::string> SetMonsterAction(Kernel::ActorState& actor, std::uint8_t action,
+                                                   [[maybe_unused]] std::uint32_t address,
+                                                   const Kernel::WorldEntryResources& resources)
+{
+    // The record of 0x5769ad8 + type · 0xe0 always exists: that of a model that was not loaded (a .bmd missing from Npc
+    // or Object35, which 0x60da30 skips) has +0x26 at 0, and 0x4ea030 leaves without setting anything (0x4ea056).
+    if (const auto* skeleton = MonsterSkeletonOf(resources, actor.type))
+        Models::SetAction(actor.animation, *skeleton, action);
+    return {};
 }
 } // namespace Client::Actors

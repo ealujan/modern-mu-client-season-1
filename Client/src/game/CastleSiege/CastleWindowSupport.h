@@ -2,7 +2,7 @@
 
 #include "Core/Expected.h"
 #include "Protocol/Outgoing.h"
-#include "CastleSiege/CastleSiegeReceive.h"
+#include "CastleSiege/CastleReceiveContext.h"
 #include "Ui/PanelDialog.h"
 
 #include <cstddef>

@@ -1,4 +1,5 @@
 #include "Messenger/GameLetters.h"
+#include "Messenger/LetterReplies.h"
 
 #include "Chat/IChatRoomLinks.h"
 #include "Core/Expected.h"
@@ -19,6 +20,7 @@
 #include "Render/Text/TextStyle.h"
 #include "Chat/ChatReceive.h"
 #include "Messenger/GameFriends.h"
+#include "Messenger/FriendReplies.h"
 #include "Hud/GameUi.h"
 #include "Ui/OldWindowRuntime.h"
 #include "Kernel/SceneId.h"
@@ -319,7 +321,7 @@ protected:
                                     Client::Ui::CommandMessage, 3, 0);
         if (!Step().HasValue())
             return 0;
-        const auto joined = Client::Messenger::ApplyRoomAnswer(
+        const auto joined = Client::Messenger::In::ApplyRoomAnswer(
             Client::Protocol::Messenger::RoomAnswer{
                 .address = "10.0.0.9", .room = 0x0304, .ticket = 77, .type = 0, .name = "Tordo", .result = 1},
             Context());
@@ -410,7 +412,7 @@ TEST_F(GameLettersTest, AChatWithAFriendInvitesAnother)
     EXPECT_EQ(BytesOf(Client::Messenger::FriendPacketOf(m_sent[0])), Xor32Of(request));
     EXPECT_TRUE(Client::Ui::IsAPendingChat(Manager(), "Tordo"));
 
-    const auto joined = Client::Messenger::ApplyRoomAnswer(
+    const auto joined = Client::Messenger::In::ApplyRoomAnswer(
         Client::Protocol::Messenger::RoomAnswer{
             .address = "10.0.0.9", .room = 0x0304, .ticket = 77, .type = 0, .name = "Tordo", .result = 1},
         Context());
@@ -480,7 +482,7 @@ TEST_F(GameLettersTest, AChatWithAFriendInvitesAnother)
         invite.push_back(static_cast<std::byte>(value));
     EXPECT_EQ(BytesOf(Client::Messenger::FriendPacketOf(m_sent[1])), Xor32Of(invite));
 
-    ASSERT_TRUE(Client::Messenger::ApplyInviteResult(
+    ASSERT_TRUE(Client::Messenger::In::ApplyInviteResult(
                     Client::Protocol::Messenger::InviteResult{.result = 1, .window = window}, Context())
                     .HasValue());
     ASSERT_FALSE(chat->chat.lineRows.empty());
@@ -514,7 +516,7 @@ TEST_F(GameLettersTest, TheChatRoomCarriesTheMessagesThePingAndTheLeave)
     EXPECT_EQ(m_rooms.calls[1].kind, "send");
     EXPECT_EQ(m_rooms.calls[1].bytes, Bytes({0xc1, 0x03, 0x05}));
 
-    ASSERT_TRUE(Client::Messenger::ApplyChatRoomClosed(
+    ASSERT_TRUE(Client::Messenger::In::ApplyChatRoomClosed(
                     Client::Messenger::ChatRoomClosed{.room = 0x0304, .window = chatId, .opened = true}, Context())
                     .HasValue());
     const OldWindow& chat = Manager().windows.at(chatId);
@@ -552,7 +554,7 @@ TEST_F(GameLettersTest, AShortRoomPacketDoesNothing)
         EXPECT_TRUE(packet.HasValue());
         if (!packet.HasValue())
             return false;
-        const auto applied = Client::Messenger::ApplyRoomPacket(chatId, packet.Value(), Context());
+        const auto applied = Client::Messenger::In::ApplyRoomPacket(chatId, packet.Value(), Context());
         EXPECT_TRUE(applied.HasValue()) << applied.Error();
         return applied.HasValue();
     };
@@ -596,7 +598,7 @@ TEST_F(GameLettersTest, ACallToTheSameRoomLeavesItBeforeJoiningAgain)
 {
     const std::int32_t chatId = JoinARoomWithTordo();
     ASSERT_NE(chatId, 0);
-    const auto called = Client::Messenger::ApplyRoomAnswer(
+    const auto called = Client::Messenger::In::ApplyRoomAnswer(
         Client::Protocol::Messenger::RoomAnswer{
             .address = "10.0.0.9", .room = 0x0304, .ticket = 88, .type = 1, .name = "Tordo", .result = 1},
         Context());
@@ -670,7 +672,7 @@ TEST_F(GameLettersTest, ARoomThatDoesNotConnectIsForgottenAndTheResetLeavesTheRo
 {
     std::int32_t chatId = JoinARoomWithTordo();
     ASSERT_NE(chatId, 0);
-    ASSERT_TRUE(Client::Messenger::ApplyChatRoomClosed(
+    ASSERT_TRUE(Client::Messenger::In::ApplyChatRoomClosed(
                     Client::Messenger::ChatRoomClosed{.room = 0x0304, .window = chatId, .opened = false}, Context())
                     .HasValue());
     EXPECT_EQ(Client::Ui::FindTheChatRoom(Manager().chatRooms, 0x0304), nullptr);
@@ -714,20 +716,20 @@ TEST_F(GameLettersTest, TheFriendStateClosesAndOpensItsChat)
         Client::Ui::AddAChatMember(Manager(), *chat, "Tordo", 1, 0, m_oldTexts, Hero, &m_oldMeasure).HasValue());
     ASSERT_EQ(Manager().windowList.list.chats.size(), 1u);
 
-    ASSERT_TRUE(Client::Messenger::ApplyFriendState(
+    ASSERT_TRUE(Client::Messenger::In::ApplyFriendState(
                     Client::Protocol::Messenger::FriendState{.name = "Tordo", .state = 0xfd}, Context())
                     .HasValue());
     EXPECT_EQ(chat->frame.title, std::optional<std::string>("[cerrado] Chat: Tordo"));
     EXPECT_EQ(chat->chat.edit.closed, 1);
     EXPECT_EQ(chat->chat.edit.base.state, 0);
-    ASSERT_TRUE(Client::Messenger::ApplyFriendState(
+    ASSERT_TRUE(Client::Messenger::In::ApplyFriendState(
                     Client::Protocol::Messenger::FriendState{.name = "Tordo", .state = 3}, Context())
                     .HasValue());
     EXPECT_EQ(chat->frame.title, std::optional<std::string>("Chat: Tordo"));
     EXPECT_EQ(chat->chat.edit.closed, 0);
     EXPECT_EQ(chat->chat.edit.base.state, 0);
-    ASSERT_TRUE(Client::Messenger::ApplyFriendState(Client::Protocol::Messenger::FriendState{.name = "", .state = 0xfc},
-                                                    Context())
+    ASSERT_TRUE(Client::Messenger::In::ApplyFriendState(
+                    Client::Protocol::Messenger::FriendState{.name = "", .state = 0xfc}, Context())
                     .HasValue());
     ASSERT_FALSE(chat->chat.lineRows.empty());
     EXPECT_EQ(chat->chat.lineRows.back().text, "se fue todo el mundo");
@@ -796,7 +798,7 @@ TEST_F(GameLettersTest, WritingALetterSendsItByteByByte)
 
     // 0x4dc840 with 1: the 4 to the write window and the 1046 with the cost to the chat.
     ASSERT_TRUE(
-        Client::Messenger::ApplyLetterSendResult(
+        Client::Messenger::In::ApplyLetterSendResult(
             Client::Protocol::Messenger::LetterSendResult{.result = 1, .window = static_cast<std::uint32_t>(writeId)},
             Context())
             .HasValue());
@@ -898,7 +900,7 @@ TEST_F(GameLettersTest, WithoutThePortraitTheWriteWindowIsACut)
 // 0x4dc840: with an error, the box with its text and the write window without the pending send (+0x778 = 0).
 TEST_F(GameLettersTest, AFailedSendOpensItsBox)
 {
-    ASSERT_TRUE(Client::Messenger::ApplyLetterSendResult(
+    ASSERT_TRUE(Client::Messenger::In::ApplyLetterSendResult(
                     Client::Protocol::Messenger::LetterSendResult{.result = 2, .window = 0}, Context())
                     .HasValue());
     OldWindow* box = FirstOfKind(OldWindowKind::MessageBox);
@@ -912,7 +914,7 @@ TEST_F(GameLettersTest, AnArrivingLetterIsReadAndDeleted)
 {
     OpenTheFriendsWithThree();
     ASSERT_TRUE(
-        Client::Messenger::ApplyLetterRow(
+        Client::Messenger::In::ApplyLetterRow(
             Client::Protocol::Messenger::LetterRow{
                 .index = 7, .name = "Tordo", .date = "2026/11/13", .time = "10:20", .subject = "Saludos", .type = 2},
             Context())
@@ -946,13 +948,13 @@ TEST_F(GameLettersTest, AnArrivingLetterIsReadAndDeleted)
                                                  .action = 2,
                                                  .body = "Hola che",
                                                  .copy = Bytes({0xc2, 0x00, 0x24, 0xc7})};
-    const auto shown = Client::Messenger::ApplyLetterRead(read, Context());
+    const auto shown = Client::Messenger::In::ApplyLetterRead(read, Context());
     ASSERT_FALSE(shown.HasValue());
     EXPECT_NE(shown.Error().find("P-C212"), std::string::npos);
     EXPECT_EQ(Manager().letterModel.letters[0].type, 1);
     ASSERT_NE(Client::Ui::KeptLetter(Manager().letterModel, 7), nullptr);
 
-    ASSERT_TRUE(Client::Messenger::ApplyLetterDeleteResult(
+    ASSERT_TRUE(Client::Messenger::In::ApplyLetterDeleteResult(
                     Client::Protocol::Messenger::LetterDeleteResult{.result = 1, .index = 7}, Context())
                     .HasValue());
     EXPECT_TRUE(Manager().letterModel.letters.empty());
@@ -1053,8 +1055,8 @@ TEST_P(GameLettersMapsTest, TheChatAndItsRowInTheWindowListAreDrawnInEveryMap)
     Runtime().map = GetParam();
     const std::int32_t chatId = JoinARoomWithTordo();
     ASSERT_NE(chatId, 0);
-    ASSERT_TRUE(Client::Messenger::ApplyFriendState(Client::Protocol::Messenger::FriendState{.name = "", .state = 0xfc},
-                                                    Context())
+    ASSERT_TRUE(Client::Messenger::In::ApplyFriendState(
+                    Client::Protocol::Messenger::FriendState{.name = "", .state = 0xfc}, Context())
                     .HasValue());
     ASSERT_EQ(Manager().windows.at(chatId).frame.title, std::optional<std::string>("[cerrado] Chat: Tordo"));
     Client::Ui::ShowTheWindowList(Manager(), 1);
@@ -1113,7 +1115,7 @@ TEST_P(GameLettersMapsTest, TheLongLinesOfAChatAndOfALetterAreWrappedInEveryMap)
                ChatTextOf(Said, 100));
     auto packet = Client::Network::Packet::FromBytes(std::move(bytes));
     ASSERT_TRUE(packet.HasValue());
-    const auto applied = Client::Messenger::ApplyRoomPacket(chatId, packet.Value(), Context());
+    const auto applied = Client::Messenger::In::ApplyRoomPacket(chatId, packet.Value(), Context());
     ASSERT_TRUE(applied.HasValue()) << applied.Error();
 
     const OldWindow& chat = Manager().windows.at(chatId);

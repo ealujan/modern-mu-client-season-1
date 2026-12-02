@@ -2,6 +2,7 @@
 #include "CastleSiege/CastleWindows.h"
 
 #include "Core/Expected.h"
+#include "CastleSiege/CastleReceiveContext.h"
 #include "Core/ILogSink.h"
 #include "Core/Log.h"
 #include "Core/StderrSink.h"

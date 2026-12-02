@@ -13,7 +13,7 @@ struct WorldEntryResources;
 } // namespace Client::Kernel
 
 // The 1A, 0x4cedd0: Client/docs/research/06-render-escenas-y-ui.md, "La skill que pega a varios".
-namespace Client::Combat
+namespace Client::Combat::In
 {
 
 // 0x4cedd0: the striker is the key's (0x5110d0, or the phantom 400: Q-C778) and stays in [0x5767964]; its hand shine
@@ -28,4 +28,4 @@ namespace Client::Combat
 [[nodiscard]] GAME_API Core::Expected<void, std::string>
 ApplyMagicAttackCount(const Protocol::Actors::MagicAttackCount& attack, Kernel::PlayerKey player,
                       const Kernel::WorldEntryResources& resources);
-} // namespace Client::Combat
+} // namespace Client::Combat::In

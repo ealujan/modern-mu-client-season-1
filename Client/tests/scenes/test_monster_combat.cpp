@@ -219,8 +219,8 @@ protected:
             {{.key = MonsterKey, .typeHigh = 0x00, .typeLow = type, .x = x, .y = y, .targetX = x, .targetY = y}}};
         auto read = Client::Protocol::Actors::ReadMonsters(Client::Tests::MonstersPacket(records));
         EXPECT_TRUE(read.HasValue());
-        const auto applied = Client::Monsters::ApplyViewportMonsters(read.Value(), game->Resources(),
-                                                                     Client::Session::ViewportHooks(game->Resources()));
+        const auto applied = Client::Monsters::In::ApplyViewportMonsters(
+            read.Value(), game->Resources(), Client::Session::ViewportHooks(game->Resources()));
         EXPECT_TRUE(applied.HasValue()) << (applied.HasValue() ? "" : applied.Error());
         for (std::size_t slot = 0; slot < game->world.Actors().size(); ++slot)
         {
@@ -271,7 +271,7 @@ TEST_F(MonsterCombatTest, AMonsterAttacksAndStepsItsAttack)
 
     const Client::Protocol::Movement::Action attack{.key = MonsterKey, .direction = 0, .action = 0x78};
     const auto attacked =
-        Client::Actors::ApplyActionReply(attack, game->Resources(), {}, &Client::Combat::StartTheAttack);
+        Client::Actors::In::ApplyActionReply(attack, game->Resources(), {}, &Client::Combat::StartTheAttack);
     ASSERT_TRUE(attacked.HasValue()) << attacked.Error();
     EXPECT_EQ(monster.animation.action, 3);
     EXPECT_EQ(monster.attackCount, 2);
@@ -315,8 +315,8 @@ TEST_F(MonsterCombatTest, AMonsterIsHurtKilledAndDies)
     const Client::Protocol::Movement::Damage hurt{
         .characterId = MonsterKey, .shock = false, .amount = 12, .type = 0, .flag = false};
     const std::uint32_t created = game->cloth.random.State();
-    const auto damaged = Client::Actors::ApplyDamageReply(hurt, Client::Kernel::PlayerKey{HeroKey}, game->Resources(),
-                                                          Client::Tests::DamageCreators());
+    const auto damaged = Client::Actors::In::ApplyDamageReply(hurt, Client::Kernel::PlayerKey{HeroKey},
+                                                              game->Resources(), Client::Tests::DamageCreators());
     ASSERT_TRUE(damaged.HasValue()) << damaged.Error();
     // 0x4f53a0: action 5 and, with the frame at 0, the hit of WORD 2 or 3 of its table (0x4f553d..0x4f55ac).
     EXPECT_EQ(monster.animation.action, 5);
@@ -327,12 +327,12 @@ TEST_F(MonsterCombatTest, AMonsterIsHurtKilledAndDies)
     Client::Chat::ChatReceiveContext chat{.world = game->world, .random = game->cloth.random};
     const Client::Protocol::Combat::KillExperience kill{.key = MonsterKey, .shock = true, .amount = 0, .damage = 12};
     const auto killed =
-        Client::Combat::ApplyKillExperience(kill, Client::Combat::CombatContextOf(game->Resources()), chat);
+        Client::Combat::In::ApplyKillExperience(kill, Client::Combat::CombatContextOf(game->Resources()), chat);
     ASSERT_TRUE(killed.HasValue()) << killed.Error();
     EXPECT_EQ(game->world.Runtime().lastSoundId, Client::Audio::SoundId{0xd + 0xd2});
 
     const Client::Protocol::Combat::Death death{.key = MonsterKey, .skill = 0, .killer = HeroKey};
-    const auto died = Client::Combat::ApplyDeath(death, Client::Combat::CombatContextOf(game->Resources()));
+    const auto died = Client::Combat::In::ApplyDeath(death, Client::Combat::CombatContextOf(game->Resources()));
     ASSERT_TRUE(died.HasValue()) << died.Error();
     EXPECT_NE(monster.dying, 0);
 
@@ -361,8 +361,8 @@ TEST_F(MonsterCombatTest, APlainDeathThenKillExperienceReplyFinishesTheMonster)
     const auto hit = Client::Protocol::Movement::ReadDamage(
         Client::Tests::PacketOf(Client::Tests::Bytes({0xc1, 8, 0xd7, 0x01, 0x23, 0x00, 0x0c, 0x00})));
     ASSERT_TRUE(hit.HasValue());
-    const auto appliedHit = Client::Actors::ApplyDamageReply(hit.Value(), Client::Kernel::PlayerKey{HeroKey},
-                                                             game->Resources(), Client::Tests::DamageCreators());
+    const auto appliedHit = Client::Actors::In::ApplyDamageReply(hit.Value(), Client::Kernel::PlayerKey{HeroKey},
+                                                                 game->Resources(), Client::Tests::DamageCreators());
     ASSERT_TRUE(appliedHit.HasValue()) << appliedHit.Error();
 
     const auto death =
@@ -381,7 +381,7 @@ TEST_F(MonsterCombatTest, APlainDeathThenKillExperienceReplyFinishesTheMonster)
     EXPECT_EQ(experience.Value().damage, 4630);
 
     const auto appliedDeath =
-        Client::Combat::ApplyDeath(death.Value(), Client::Combat::CombatContextOf(game->Resources()));
+        Client::Combat::In::ApplyDeath(death.Value(), Client::Combat::CombatContextOf(game->Resources()));
     ASSERT_TRUE(appliedDeath.HasValue()) << appliedDeath.Error();
     EXPECT_EQ(monster.dying, 1);
     EXPECT_EQ(monster.movement, 0);
@@ -391,7 +391,7 @@ TEST_F(MonsterCombatTest, APlainDeathThenKillExperienceReplyFinishesTheMonster)
     CombatMessageMeasure measure;
     Client::Chat::ChatReceiveContext chat{
         .world = game->world, .random = game->cloth.random, .measure = &measure, .texts = &texts};
-    const auto appliedExperience = Client::Combat::ApplyKillExperience(
+    const auto appliedExperience = Client::Combat::In::ApplyKillExperience(
         experience.Value(), Client::Combat::CombatContextOf(game->Resources()), chat);
     ASSERT_TRUE(appliedExperience.HasValue()) << appliedExperience.Error();
 

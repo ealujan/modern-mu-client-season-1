@@ -56,32 +56,33 @@ Chat::ChatReceiveContext ChatContextOf(const Kernel::WorldEntryResources& resour
                                     .texts = resources.texts,
                                     .chosenSlot =
                                         chosen != nullptr ? std::optional<std::uint8_t>(chosen->slot) : std::nullopt,
-                                    .talkToTheGuildMaster = &Guild::TalkToTheGuildMaster,
-                                    .addTheGuildNotice = &Guild::AddTheNoticeToTheGuildWindow,
+                                    .talkToTheGuildMaster = &Guild::In::TalkToTheGuildMaster,
+                                    .addTheGuildNotice = &Guild::In::AddTheNoticeToTheGuildWindow,
                                     .requestServerList = [&session]
                                     { FrontEnd::Out::ResendServerListRequest(session.WorldSender(), session.Log()); },
                                     .rooms = &session,
                                     .worldEntry = &resources};
 }
 
-Guild::GuildReceiveContext GuildContextOf(const Kernel::WorldEntryResources& resources, Session::ServerSession& session)
+Guild::In::GuildReceiveContext GuildContextOf(const Kernel::WorldEntryResources& resources,
+                                              Session::ServerSession& session)
 {
     const std::uint32_t now =
         resources.clock != nullptr
             ? static_cast<std::uint32_t>(
                   std::chrono::duration_cast<std::chrono::milliseconds>(resources.clock->Now()).count())
             : 0U;
-    return Guild::GuildReceiveContext{.world = resources.world,
-                                      .random = resources.cloth.random,
-                                      .measure = resources.textMeasure,
-                                      .screen = resources.screen ? resources.screen() : ScreenWithoutAWindow,
-                                      .texts = resources.texts,
-                                      .playerKey = session.PlayerIndex(),
-                                      .now = now,
-                                      .send = [&session](Protocol::Outgoing packet)
-                                      { static_cast<void>(session.WorldSender().Send(std::move(packet))); },
-                                      .models = &resources.models,
-                                      .worldEntry = &resources};
+    return Guild::In::GuildReceiveContext{.world = resources.world,
+                                          .random = resources.cloth.random,
+                                          .measure = resources.textMeasure,
+                                          .screen = resources.screen ? resources.screen() : ScreenWithoutAWindow,
+                                          .texts = resources.texts,
+                                          .playerKey = session.PlayerIndex(),
+                                          .now = now,
+                                          .send = [&session](Protocol::Outgoing packet)
+                                          { static_cast<void>(session.WorldSender().Send(std::move(packet))); },
+                                          .models = &resources.models,
+                                          .worldEntry = &resources};
 }
 
 CastleSiege::CastleReceiveContext CastleContextOf(const Kernel::WorldEntryResources& resources,

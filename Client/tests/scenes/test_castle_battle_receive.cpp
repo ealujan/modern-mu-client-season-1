@@ -1,4 +1,5 @@
 #include "CastleSiege/CastleBattleReceive.h"
+#include "CastleSiege/CastleBattleActors.h"
 
 #include "Core/ILogSink.h"
 #include "Core/PixelSize.h"
@@ -30,6 +31,7 @@
 #include "support/ViewportHandlers.h"
 #include "Assets/FaunaModels.h"
 #include "Ui/PanelRegistry.h"
+#include "CastleSiege/CastleReceiveContext.h"
 
 #include <gtest/gtest.h>
 
@@ -100,7 +102,7 @@ protected:
 
     void Apply(const Battle::CastleBattlePacket& packet)
     {
-        const auto applied = Client::CastleSiege::ApplyCastleBattlePacket(packet, Context());
+        const auto applied = Client::CastleSiege::In::ApplyCastleBattlePacket(packet, Context());
         ASSERT_TRUE(applied.HasValue()) << applied.Error();
     }
 

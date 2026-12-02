@@ -219,7 +219,7 @@ TEST_F(CombatRepliesTest, AKillWithoutShockMarksTheVictimOnTheHeroAndAddsTheExpe
     m_world->OwnCharacter().experience = 1000;
     const Client::Protocol::Combat::KillExperience reply{.key = 0x123, .shock = false, .amount = 500, .damage = 77};
 
-    const auto applied = Client::Combat::ApplyKillExperience(reply, Combat(), Chat());
+    const auto applied = Client::Combat::In::ApplyKillExperience(reply, Combat(), Chat());
     ASSERT_TRUE(applied.HasValue()) << applied.Error();
 
     EXPECT_EQ(Hero().byte380, 2);
@@ -247,8 +247,8 @@ TEST_F(CombatRepliesTest, AKillWithoutShockMarksTheVictimOnTheHeroAndAddsTheExpe
 TEST_F(CombatRepliesTest, AKillWithoutExperienceStillClosesTheOwnRecordAndAddsNoMessage)
 {
     MonsterAt(12, 0x123);
-    const auto applied =
-        Client::Combat::ApplyKillExperience({.key = 0x123, .shock = false, .amount = 0, .damage = 3}, Combat(), Chat());
+    const auto applied = Client::Combat::In::ApplyKillExperience(
+        {.key = 0x123, .shock = false, .amount = 0, .damage = 3}, Combat(), Chat());
     ASSERT_TRUE(applied.HasValue()) << applied.Error();
     EXPECT_TRUE(Runtime().chat.log.entries.empty());
     EXPECT_EQ(m_world->OwnCharacter().experience, 0u);
@@ -261,7 +261,7 @@ TEST_F(CombatRepliesTest, TheExtendedKillAddsTheWholeThirtyTwoBitExperience)
 {
     MonsterAt(30, 0x456);
     m_world->OwnCharacter().experience = 7;
-    const auto applied = Client::Combat::ApplyKillExperience(
+    const auto applied = Client::Combat::In::ApplyKillExperience(
         {.key = 0x456, .shock = false, .amount = 0x10000u + 20000u, .damage = 9}, Combat(), Chat());
     ASSERT_TRUE(applied.HasValue()) << applied.Error();
     EXPECT_EQ(m_world->OwnCharacter().experience, 7u + 0x10000u + 20000u);
@@ -275,8 +275,8 @@ TEST_F(CombatRepliesTest, AShockKillsAnotherPlayerWithTheDeathActionAndSound)
 {
     Runtime().map = 2;
     ActorState& dead = PlayerAt(20, 0x55, 2);
-    const auto applied =
-        Client::Combat::ApplyKillExperience({.key = 0x55, .shock = true, .amount = 10, .damage = 4}, Combat(), Chat());
+    const auto applied = Client::Combat::In::ApplyKillExperience(
+        {.key = 0x55, .shock = true, .amount = 10, .damage = 4}, Combat(), Chat());
     ASSERT_TRUE(applied.HasValue()) << applied.Error();
     EXPECT_EQ(dead.animation.action, 0xc3);
     EXPECT_EQ(dead.animation.frame, DeathFrame);
@@ -311,8 +311,8 @@ TEST_F(CombatRepliesTest, ThePlayerDeathSoundFollowsTheClassAndFenrir)
 // The hero's death opens the own record to set the life to 0 (3848 rand()) and then the experience's draws them again.
 TEST_F(CombatRepliesTest, AShockOnTheHeroZeroesTheOwnLifeInsideTheOwnRecord)
 {
-    const auto applied = Client::Combat::ApplyKillExperience({.key = HeroKey, .shock = true, .amount = 1, .damage = 1},
-                                                             Combat(), Chat());
+    const auto applied = Client::Combat::In::ApplyKillExperience(
+        {.key = HeroKey, .shock = true, .amount = 1, .damage = 1}, Combat(), Chat());
     ASSERT_TRUE(applied.HasValue()) << applied.Error();
     EXPECT_EQ(m_world->OwnCharacter().life, 0);
     EXPECT_EQ(Hero().animation.action, 0xc3);
@@ -329,9 +329,9 @@ TEST_F(CombatRepliesTest, InChaosCastleTheDeathSoundIsDrawn)
     ActorState& dead = PlayerAt(20, 0x55, 2);
     CrtRandom expected = DrawnAfter(0);
     const std::int32_t sound = (expected.Next() & 1) + 0x5e;
-    ASSERT_TRUE(
-        Client::Combat::ApplyKillExperience({.key = 0x55, .shock = true, .amount = 0, .damage = 1}, Combat(), Chat())
-            .HasValue());
+    ASSERT_TRUE(Client::Combat::In::ApplyKillExperience({.key = 0x55, .shock = true, .amount = 0, .damage = 1},
+                                                        Combat(), Chat())
+                    .HasValue());
     EXPECT_EQ(Runtime().lastSoundId, Client::Audio::SoundId{sound});
     EXPECT_EQ(dead.animation.frame, DeathFrame);
     EXPECT_EQ(m_random.State(), After(1 + OwnRecordDraws));
@@ -361,7 +361,7 @@ TEST_F(CombatRepliesTest, AMonsterDeathSoundComesFromItsTableOnlyWithTheFrameAtZ
         Client::Sound::ModelSounds sounds{};
         sounds.fill(0x11);
         sounds[4] = tested.word;
-        const auto applied = Client::Combat::ApplyKillExperience(
+        const auto applied = Client::Combat::In::ApplyKillExperience(
             {.key = 0x123, .shock = true, .amount = 5, .damage = 1}, CombatWithSounds(sounds), Chat());
         ASSERT_TRUE(applied.HasValue()) << applied.Error();
         EXPECT_EQ(dead.animation.action, 6);
@@ -375,8 +375,8 @@ TEST_F(CombatRepliesTest, AMonsterDeathSoundComesFromItsTableOnlyWithTheFrameAtZ
         Runtime().lastSoundId.reset();
         Actor(14) = ActorState{};
         MonsterAt(14, 0x125).subtype = subtype;
-        ASSERT_TRUE(Client::Combat::ApplyKillExperience({.key = 0x125, .shock = true, .amount = 5, .damage = 1},
-                                                        Combat(), Chat())
+        ASSERT_TRUE(Client::Combat::In::ApplyKillExperience({.key = 0x125, .shock = true, .amount = 5, .damage = 1},
+                                                            Combat(), Chat())
                         .HasValue());
         EXPECT_EQ(Actor(14).animation.action, 6);
         EXPECT_EQ(Actor(14).animation.frame, DeathFrame);
@@ -388,8 +388,8 @@ TEST_F(CombatRepliesTest, AMonsterDeathSoundComesFromItsTableOnlyWithTheFrameAtZ
     ActorState& dying = MonsterAt(13, 0x124);
     dying.animation.action = 6;
     dying.animation.frame = 2.0f;
-    const auto applied =
-        Client::Combat::ApplyKillExperience({.key = 0x124, .shock = true, .amount = 5, .damage = 1}, Combat(), Chat());
+    const auto applied = Client::Combat::In::ApplyKillExperience(
+        {.key = 0x124, .shock = true, .amount = 5, .damage = 1}, Combat(), Chat());
     ASSERT_TRUE(applied.HasValue()) << applied.Error();
     EXPECT_EQ(dying.animation.frame, 2.0f);
     EXPECT_FALSE(Runtime().lastSoundId.has_value());
@@ -652,8 +652,8 @@ TEST_F(CombatRepliesTest, AHeroSpecialEffectDeathScattersItsSplinters)
 // 0x60dc80 left it as ten zero WORDs) and adds the experience (Q-C1160, P-C252).
 TEST_F(CombatRepliesTest, TheBloodCastleRewardLandsOnSlotFourHundred)
 {
-    const auto applied = Client::Combat::ApplyKillExperience({.key = 0x7fff, .shock = true, .amount = 100, .damage = 0},
-                                                             Combat(), Chat());
+    const auto applied = Client::Combat::In::ApplyKillExperience(
+        {.key = 0x7fff, .shock = true, .amount = 100, .damage = 0}, Combat(), Chat());
     ASSERT_TRUE(applied.HasValue()) << applied.Error();
     EXPECT_EQ(Actor(400).animation.action, 6);
     EXPECT_EQ(Actor(400).dying, 1);
@@ -670,7 +670,7 @@ TEST_F(CombatRepliesTest, AnOrdinaryDeathOnlyMarksTheActor)
         ActorState& dead = MonsterAt(12, 0x123);
         dead.movement = 1;
         dead.byte1a1 = 1;
-        ASSERT_TRUE(Client::Combat::ApplyDeath({.key = 0x123, .skill = 0x10, .killer = 0}, Combat()).HasValue());
+        ASSERT_TRUE(Client::Combat::In::ApplyDeath({.key = 0x123, .skill = 0x10, .killer = 0}, Combat()).HasValue());
         EXPECT_EQ(dead.dying, 1);
         EXPECT_EQ(dead.movement, 0);
         EXPECT_EQ(dead.deathSkill, 0x10);
@@ -692,7 +692,8 @@ TEST_F(CombatRepliesTest, APushingSkillThrowsTheDeadAwayFromTheKiller)
         dead.floatCC = 9.0f;
         ActorState& killer = PlayerAt(20, 0x55);
         killer.position = {1300.0f, 2400.0f, 0.0f};
-        ASSERT_TRUE(Client::Combat::ApplyDeath({.key = 0x123, .skill = skill, .killer = 0x55}, Combat()).HasValue());
+        ASSERT_TRUE(
+            Client::Combat::In::ApplyDeath({.key = 0x123, .skill = skill, .killer = 0x55}, Combat()).HasValue());
 
         CrtRandom expected = DrawnAfter(0);
         const std::int32_t first = expected.Next() % 5;
@@ -722,7 +723,7 @@ TEST_F(CombatRepliesTest, AnotherPlayerPushedToDeathFliesThroughItsDyingSteps)
     dead.position = {1000.0f, 2000.0f, 0.0f};
     ActorState& killer = PlayerAt(21, 0x55);
     killer.position = {1300.0f, 2000.0f, 0.0f};
-    ASSERT_TRUE(Client::Combat::ApplyDeath({.key = 0x77, .skill = 0x3b, .killer = 0x55}, Combat()).HasValue());
+    ASSERT_TRUE(Client::Combat::In::ApplyDeath({.key = 0x77, .skill = 0x3b, .killer = 0x55}, Combat()).HasValue());
     ASSERT_EQ(dead.dying, 1);
     const std::uint32_t afterTheDeath = m_random.State();
     const Client::Actors::ActorDyingContext dying{.map = 0, .hero = false, .random = m_random};
@@ -759,7 +760,7 @@ TEST_F(CombatRepliesTest, OnTheBloodCastleBridgeTheDeadIsPushedTowardsTheFall)
     dead.position = {1250.0f, 2350.0f, 0.0f};
     Wall(12, 23) = 0x20;
     Wall(13, 23) = 0x08;
-    ASSERT_TRUE(Client::Combat::ApplyDeath({.key = 0x123, .skill = 0, .killer = 0}, Combat()).HasValue());
+    ASSERT_TRUE(Client::Combat::In::ApplyDeath({.key = 0x123, .skill = 0, .killer = 0}, Combat()).HasValue());
 
     CrtRandom expected = DrawnAfter(0);
     const std::int32_t e4 = expected.Next() % 10;
@@ -782,7 +783,7 @@ TEST_F(CombatRepliesTest, OnTheBloodCastleBridgeTheDeadIsPushedTowardsTheFall)
     m_random = CrtRandom(Seed);
     Wall(13, 23) = 0;
     Wall(11, 23) = 0x08;
-    ASSERT_TRUE(Client::Combat::ApplyDeath({.key = 0x123, .skill = 0, .killer = 0}, Combat()).HasValue());
+    ASSERT_TRUE(Client::Combat::In::ApplyDeath({.key = 0x123, .skill = 0, .killer = 0}, Combat()).HasValue());
     EXPECT_EQ(dead.push, glm::vec3(0.0f, 0.0f, static_cast<float>(push + 85.0)));
 }
 
@@ -820,7 +821,7 @@ TEST_F(CombatRepliesTest, OnTheEdgeOfTheGridTheBridgePushIsDiscarded)
         Wall(probe.x, probe.y) = 0x20;
         Wall(1, 0) = probe.rightFalls ? std::uint16_t{0x08} : std::uint16_t{0};
 
-        const auto died = Client::Combat::ApplyDeath({.key = 0x123, .skill = 0, .killer = 0}, Combat());
+        const auto died = Client::Combat::In::ApplyDeath({.key = 0x123, .skill = 0, .killer = 0}, Combat());
 
         ASSERT_TRUE(died.HasValue()) << died.Error();
         EXPECT_EQ(dead.dying, 1);
@@ -846,7 +847,7 @@ TEST_F(CombatRepliesTest, InChaosCastleTheDeadFallsIntoTheVoid)
     dead.position = {1250.0f, 2350.0f, 0.0f};
     dead.floatD8 = 1.0f;
     Wall(12, 23) = 0x08;
-    ASSERT_TRUE(Client::Combat::ApplyDeath({.key = 0x123, .skill = 0x28, .killer = 0}, Combat()).HasValue());
+    ASSERT_TRUE(Client::Combat::In::ApplyDeath({.key = 0x123, .skill = 0x28, .killer = 0}, Combat()).HasValue());
 
     CrtRandom expected = DrawnAfter(0);
     const std::int32_t e4 = expected.Next() % 10;
@@ -862,7 +863,7 @@ TEST_F(CombatRepliesTest, InChaosCastleTheDeadFallsIntoTheVoid)
     m_random = CrtRandom(Seed);
     Runtime().map = 11;
     Runtime().lastSoundId.reset();
-    ASSERT_TRUE(Client::Combat::ApplyDeath({.key = 0x123, .skill = 0x28, .killer = 0}, Combat()).HasValue());
+    ASSERT_TRUE(Client::Combat::In::ApplyDeath({.key = 0x123, .skill = 0x28, .killer = 0}, Combat()).HasValue());
     EXPECT_EQ(dead.byte1a1, 0);
     EXPECT_FALSE(Runtime().lastSoundId.has_value());
     EXPECT_EQ(m_random.State(), After(0));
@@ -877,14 +878,14 @@ TEST_F(CombatRepliesTest, TheHeroDyingInACastleResetsTheEventObject)
     object.field10 = 5;
     object.field14 = {1, 2, 3, 4};
     Runtime().events.eventObject = object;
-    ASSERT_TRUE(Client::Combat::ApplyDeath({.key = HeroKey, .skill = 0, .killer = 0}, Combat()).HasValue());
+    ASSERT_TRUE(Client::Combat::In::ApplyDeath({.key = HeroKey, .skill = 0, .killer = 0}, Combat()).HasValue());
     EXPECT_EQ(Runtime().events.eventObject->field10, 0);
     EXPECT_EQ(Runtime().events.eventObject->field14, (std::array<std::int32_t, 4>{-1, -1, -1, -1}));
     EXPECT_EQ(Hero().dying, 1);
 
     Runtime().events.eventObject = object;
     MonsterAt(12, 0x123);
-    ASSERT_TRUE(Client::Combat::ApplyDeath({.key = 0x123, .skill = 0, .killer = 0}, Combat()).HasValue());
+    ASSERT_TRUE(Client::Combat::In::ApplyDeath({.key = 0x123, .skill = 0, .killer = 0}, Combat()).HasValue());
     EXPECT_EQ(Runtime().events.eventObject->field10, 5);
 }
 
@@ -893,7 +894,7 @@ TEST_F(CombatRepliesTest, ACastleDeathWithoutAttributesCuts)
 {
     Runtime().map = 23;
     MonsterAt(12, 0x123);
-    const auto cut = Client::Combat::ApplyDeath({.key = 0x123, .skill = 0, .killer = 0}, Combat());
+    const auto cut = Client::Combat::In::ApplyDeath({.key = 0x123, .skill = 0, .killer = 0}, Combat());
     EXPECT_TRUE(HasError(cut, "0x4d07ff"));
 }
 

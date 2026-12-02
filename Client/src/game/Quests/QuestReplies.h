@@ -22,7 +22,7 @@ struct WorldEntryResources;
 
 // The incoming 9F and A0..A3 (CL9 milestone 2), over WorldRuntime's quest object. Contract: 04 § Las misiones y los
 // NPC, and 06, "Las misiones".
-namespace Client::Quests
+namespace Client::Quests::In
 {
 
 // 0x4ddaa0: with pkt[3] from 0 to 3, +6 + pkt[3] of [0x710148] = pkt[4]; otherwise, nothing.
@@ -52,4 +52,4 @@ ApplySetQuestResult(const Protocol::Quests::SetQuestResult& result, const Kernel
 // 0x513100.
 [[nodiscard]] GAME_API Core::Expected<void, std::string> ApplyQuestResult(const Protocol::Quests::QuestResult& result,
                                                                           const Kernel::WorldEntryResources& resources);
-} // namespace Client::Quests
+} // namespace Client::Quests::In

@@ -8,7 +8,7 @@
 #include <string>
 
 // 0x4d3b50, the F3 08: a character's PK state. 0x4e30cd calls it with the packet.
-namespace Client::Actors
+namespace Client::Actors::In
 {
 // The character with the key (0x5110d0, without looking at the result: 400 if there is nobody) keeps the state in
 // +0x375 and, in +0x1d6 (the word the list and F3 03 write as the level), 1 from 6 (JC) and 0 otherwise. From 1 to 6,
@@ -18,4 +18,4 @@ namespace Client::Actors
 // stops.
 [[nodiscard]] GAME_API Core::Expected<void, std::string> ApplyPkLevel(const Protocol::Player::PkLevel& packet,
                                                                       const Kernel::WorldEntryResources& resources);
-} // namespace Client::Actors
+} // namespace Client::Actors::In

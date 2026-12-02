@@ -1,5 +1,6 @@
 #include "Items/ItemsState.h"
 #include "Pets/PetStats.h"
+#include "Pets/PetInfoReply.h"
 #include "Pets/PetWindowState.h"
 
 #include "Core/Expected.h"
@@ -135,7 +136,7 @@ struct Pets
     }
     Client::Core::Expected<void, std::string> Reply(const PetInfoReply& reply)
     {
-        return Client::Pets::ApplyPetInfo(reply, Resources());
+        return Client::Pets::In::ApplyPetInfo(reply, Resources());
     }
     DarkSpirit& Raven()
     {

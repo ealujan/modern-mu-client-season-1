@@ -22,6 +22,7 @@
 #include "FrontEnd/LoginModels.h"
 #include "FrontEnd/SelectionState.h"
 #include "Social/SocialEvents.h"
+#include "Social/SocialReplies.h"
 #include "Kernel/PartyMembers.h"
 #include "Session/ModuleStates.h"
 #include "Kernel/WorldEntryResources.h"
@@ -246,9 +247,9 @@ protected:
             Name(member.name, name);
             list.members.push_back(member);
         }
-        Client::Social::ApplyPartyList(list, game->world, game->log);
+        Client::Social::In::ApplyPartyList(list, game->world, game->log);
         const Client::Protocol::Party::PartyLife life{.entries = {0x07, 0x1a, 0x2a}};
-        Client::Social::ApplyPartyLife(life, game->world, game->log);
+        Client::Social::In::ApplyPartyLife(life, game->world, game->log);
     }
 
     // 0x59ec80 before the first drawing: without a segment.

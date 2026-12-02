@@ -21,7 +21,9 @@
 #include "Pets/DarkSpirit.h"
 #include "Pets/HelperTable.h"
 #include "Items/InventoryMoves.h"
+#include "Items/ItemReplies.h"
 #include "Social/SocialEvents.h"
+#include "Social/SocialReplies.h"
 #include "Actors/Drawing/GameHanging.h"
 #include "Kernel/PoseBuffer.h"
 #include "Render/ModelBatch.h"
@@ -903,9 +905,9 @@ TEST_F(InventoryReplyTest, TheItemMoveResultPlacesTheItemOrPutsItBack)
     runtime.cursorItem.id = Apple;
     runtime.cursorItem.occupied = 1;
     runtime.cursorItemCount = 1;
-    const auto moved = Client::Items::ApplyItemMoveResult(
+    const auto moved = Client::Items::In::ApplyItemMoveResult(
         Client::Protocol::Items::ItemMoveResult{.result = 0, .slot = 12 + 9, .item = ItemBytes(Apple)},
-        tested.Resources(), &Client::Social::ApplyTradeResult);
+        tested.Resources(), &Client::Social::In::ApplyTradeResult);
     ASSERT_TRUE(moved.HasValue()) << moved.Error();
     EXPECT_EQ(runtime.ui.field78abb39, 0);
     EXPECT_EQ(runtime.cursorItemCount, 0);
@@ -922,9 +924,9 @@ TEST_F(InventoryReplyTest, TheItemMoveResultPlacesTheItemOrPutsItBack)
     back.cursorItemCount = 1;
     back.cursorGrid = Client::Kernel::CursorGrid::Inventory;
     back.slot78a6758 = 12 + 1;
-    const auto rejected = Client::Items::ApplyItemMoveResult(
+    const auto rejected = Client::Items::In::ApplyItemMoveResult(
         Client::Protocol::Items::ItemMoveResult{.result = 0xff, .slot = 0, .item = {}}, refused.Resources(),
-        &Client::Social::ApplyTradeResult);
+        &Client::Social::In::ApplyTradeResult);
     ASSERT_TRUE(rejected.HasValue()) << rejected.Error();
     EXPECT_EQ(back.ui.field78abb39, 0);
     EXPECT_EQ(back.cursorItemCount, 0);
@@ -942,7 +944,7 @@ TEST_F(InventoryReplyTest, TheDeleteAndTheDurabilityTouchTheirPlace)
     ASSERT_TRUE(Client::Items::PlaceInventoryItem(12 + 6, ItemBytes(Apple), tested.Resources()).HasValue());
     Client::Kernel::WorldRuntime& runtime = tested.world.Runtime();
 
-    const auto worn = Client::Items::ApplyDurability(
+    const auto worn = Client::Items::In::ApplyDurability(
         Client::Protocol::Items::Durability{.slot = 12 + 2, .durability = 7, .endsTheWait = 0}, tested.Resources());
     ASSERT_TRUE(worn.HasValue()) << worn.Error();
     for (const std::size_t cell : {2u, 10u, 18u})
@@ -952,7 +954,7 @@ TEST_F(InventoryReplyTest, TheDeleteAndTheDurabilityTouchTheirPlace)
     tested.world.OwnCharacter().equipment[3].id = GuardianHelm;
     const CrtRandom before = tested.cloth.random;
     runtime.ui.field5767954 = 10;
-    const auto helm = Client::Items::ApplyDurability(
+    const auto helm = Client::Items::In::ApplyDurability(
         Client::Protocol::Items::Durability{.slot = 3, .durability = 9, .endsTheWait = 1}, tested.Resources());
     ASSERT_TRUE(helm.HasValue()) << helm.Error();
     EXPECT_EQ(tested.world.OwnCharacter().equipment[3].durability, 9);
@@ -962,7 +964,7 @@ TEST_F(InventoryReplyTest, TheDeleteAndTheDurabilityTouchTheirPlace)
     EXPECT_EQ(tested.cloth.random.State(), expected.State());
 
     runtime.ui.field5767954 = 10;
-    const auto deleted = Client::Items::ApplyItemDelete(
+    const auto deleted = Client::Items::In::ApplyItemDelete(
         Client::Protocol::Items::ItemDelete{.slot = 12 + 6, .endsTheWait = 1}, tested.Resources());
     ASSERT_TRUE(deleted.HasValue()) << deleted.Error();
     EXPECT_EQ(tested.Cell(6).id, EmptyOwnItemId);
@@ -970,7 +972,7 @@ TEST_F(InventoryReplyTest, TheDeleteAndTheDurabilityTouchTheirPlace)
 
     // From 0x4c, without looking at another's shop (0x6c931c at −1): the shop grid (0x78ab0b8).
     ASSERT_TRUE(Client::Items::PlaceInventoryItem(0x4c + 1, ItemBytes(Apple), tested.Resources()).HasValue());
-    const auto shop = Client::Items::ApplyItemDelete(
+    const auto shop = Client::Items::In::ApplyItemDelete(
         Client::Protocol::Items::ItemDelete{.slot = 0x4c + 1, .endsTheWait = 0}, tested.Resources());
     ASSERT_TRUE(shop.HasValue()) << shop.Error();
     EXPECT_EQ(tested.world.Inventory().secondCells[1].id, EmptyOwnItemId);
@@ -989,7 +991,7 @@ TEST_F(InventoryReplyTest, TheLifeRefillWritesTheRecordOrSpendsThePotion)
     CrtRandom& random = tested->cloth.random;
     namespace Inventory = Client::Protocol::Items;
     const auto refill = [&](std::uint8_t place, std::uint16_t life)
-    { return Client::Items::ApplyLifeRefill(Inventory::LifeRefill{.place = place, .life = life}, world, random); };
+    { return Client::Items::In::ApplyLifeRefill(Inventory::LifeRefill{.place = place, .life = life}, world, random); };
 
     CrtRandom expected = random;
     ASSERT_TRUE(refill(Inventory::MaximumPlace, 300).HasValue());
@@ -1040,8 +1042,8 @@ TEST_F(InventoryReplyTest, TheManaRefillWritesTheManaAndTheBpOrSpendsThePotion)
     namespace Inventory = Client::Protocol::Items;
     const auto refill = [&](std::uint8_t place, std::uint16_t mana, std::uint16_t bp)
     {
-        return Client::Items::ApplyManaRefill(Inventory::ManaRefill{.place = place, .mana = mana, .bp = bp}, world,
-                                              random);
+        return Client::Items::In::ApplyManaRefill(Inventory::ManaRefill{.place = place, .mana = mana, .bp = bp}, world,
+                                                  random);
     };
     const Client::Kernel::OwnCharacterRecord& own = world.OwnCharacter();
 
@@ -1080,23 +1082,23 @@ TEST_F(InventoryReplyTest, TheEquipmentChangeUpdatesPlayersAndTheSentinelOnlyWhe
     change.equipment[0] = std::byte{7};
     change.equipment[4] = std::byte{3}; // No pet or helper.
     // 0x5110d0 compares the MOVSX of the key's WORD: 0x9234 does not match an actor with key 0x1234.
-    ASSERT_TRUE(Client::Items::ApplyEquipmentChange(change, tested.Resources(), tested.helperHooks).HasValue());
+    ASSERT_TRUE(Client::Items::In::ApplyEquipmentChange(change, tested.Resources(), tested.helperHooks).HasValue());
     EXPECT_EQ(hero.hands[0].model, Client::Kernel::NoItemModel);
     change.key = 0x1234;
-    const auto changed = Client::Items::ApplyEquipmentChange(change, tested.Resources(), tested.helperHooks);
+    const auto changed = Client::Items::In::ApplyEquipmentChange(change, tested.Resources(), tested.helperHooks);
     ASSERT_TRUE(changed.HasValue()) << changed.Error();
     EXPECT_EQ(hero.hands[0].model, 0x219);
     EXPECT_EQ(hero.pet.model, Client::Kernel::NoItemModel);
     hero.type = 0;
     hero.hands[0].model = 99;
-    ASSERT_TRUE(Client::Items::ApplyEquipmentChange(change, tested.Resources(), tested.helperHooks).HasValue());
+    ASSERT_TRUE(Client::Items::In::ApplyEquipmentChange(change, tested.Resources(), tested.helperHooks).HasValue());
     EXPECT_EQ(hero.hands[0].model, 99);
     ActorState& sentinel = tested.world.Actors()[400];
     sentinel = Client::Tests::UnarmedPlayer();
     sentinel.byte3e3 = 1;
     change.key = 0x4321;
     change.equipment[0] = std::byte{9};
-    ASSERT_TRUE(Client::Items::ApplyEquipmentChange(change, tested.Resources(), tested.helperHooks).HasValue());
+    ASSERT_TRUE(Client::Items::In::ApplyEquipmentChange(change, tested.Resources(), tested.helperHooks).HasValue());
     EXPECT_EQ(sentinel.hands[0].model, 0x21b);
 }
 
@@ -1108,7 +1110,7 @@ TEST_F(InventoryReplyTest, TheItemPutAndTheEquipmentOfOthers)
     ActorState& hero = tested.PublishedHero();
     Client::Kernel::WorldRuntime& runtime = tested.world.Runtime();
     runtime.cursorItemCount = 1;
-    const auto put = Client::Items::ApplyItemPut(
+    const auto put = Client::Items::In::ApplyItemPut(
         Client::Protocol::Items::ItemPut{.slot = 12 + 4, .item = ItemBytes(Apple)}, tested.Resources());
     ASSERT_TRUE(put.HasValue()) << put.Error();
     EXPECT_EQ(runtime.cursorItemCount, 0);
@@ -1116,13 +1118,13 @@ TEST_F(InventoryReplyTest, TheItemPutAndTheEquipmentOfOthers)
     EXPECT_EQ(runtime.lastSoundId, Client::Audio::SoundId{0x45});
 
     hero.key = 0x1234;
-    const auto nobody =
-        Client::Items::ApplyEquipmentChange(Client::Protocol::Items::EquipmentChange{.key = 0x4321, .equipment = {}},
-                                            tested.Resources(), tested.helperHooks);
+    const auto nobody = Client::Items::In::ApplyEquipmentChange(
+        Client::Protocol::Items::EquipmentChange{.key = 0x4321, .equipment = {}}, tested.Resources(),
+        tested.helperHooks);
     EXPECT_TRUE(nobody.HasValue()) << nobody.Error();
-    const auto player =
-        Client::Items::ApplyEquipmentChange(Client::Protocol::Items::EquipmentChange{.key = 0x1234, .equipment = {}},
-                                            tested.Resources(), tested.helperHooks);
+    const auto player = Client::Items::In::ApplyEquipmentChange(
+        Client::Protocol::Items::EquipmentChange{.key = 0x1234, .equipment = {}}, tested.Resources(),
+        tested.helperHooks);
     ASSERT_TRUE(player.HasValue()) << player.Error();
     EXPECT_EQ(hero.pet.model, 0x1c12);
     EXPECT_TRUE(std::ranges::any_of(tested.world.Helpers(), [](const HelperState& helper) { return helper.alive; }));
@@ -1146,7 +1148,7 @@ TEST_F(InventoryReplyTest, EncodedEmptyHandsReachTheHangingConsumerWithTheirNati
             change.equipment[9] = std::byte{6};
             change.equipment[10] = std::byte{6};
         }
-        const auto changed = Client::Items::ApplyEquipmentChange(change, tested.Resources(), tested.helperHooks);
+        const auto changed = Client::Items::In::ApplyEquipmentChange(change, tested.Resources(), tested.helperHooks);
         ASSERT_TRUE(changed.HasValue()) << changed.Error();
         EXPECT_EQ(hero.hands[0].model, 0x1211);
         EXPECT_EQ(hero.hands[1].model, 0x1211);

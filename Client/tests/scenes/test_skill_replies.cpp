@@ -159,7 +159,7 @@ struct Replies
     Client::Core::Expected<void, std::string> Attack(std::uint8_t skill, std::uint16_t source = CasterKey,
                                                      bool succeeded = true)
     {
-        return Client::Skills::ApplyMagicAttack(MagicAttack{skill, source, TargetKey, succeeded}, Resources());
+        return Client::Skills::In::ApplyMagicAttack(MagicAttack{skill, source, TargetKey, succeeded}, Resources());
     }
     std::size_t AliveEffects(std::int16_t type)
     {
@@ -227,7 +227,7 @@ TEST(SkillRepliesTest, TheMagicAttackWithoutTheTargetDoesNothing)
     auto tested = std::make_unique<Replies>();
     tested->world.Runtime().lastAttacker = -5;
     const auto applied =
-        Client::Skills::ApplyMagicAttack(MagicAttack{0x13, CasterKey, 0x0999, true}, tested->Resources());
+        Client::Skills::In::ApplyMagicAttack(MagicAttack{0x13, CasterKey, 0x0999, true}, tested->Resources());
     ASSERT_TRUE(applied.HasValue());
     EXPECT_EQ(tested->Actor(CasterIndex).byte38e, 0);
     EXPECT_EQ(tested->world.Runtime().lastAttacker, -5);
@@ -583,9 +583,9 @@ TEST(SkillRepliesTest, TheFlag40PutsASkullOverTheActorOnce)
     auto tested = std::make_unique<Replies>();
     ActorState& caster = tested->Actor(CasterIndex);
     caster.position = {700, 800, 90};
-    ASSERT_TRUE(
-        Client::Skills::ApplyActorState(Client::Protocol::Skills::ActorState{1, 0x40, CasterKey}, tested->Resources())
-            .HasValue());
+    ASSERT_TRUE(Client::Skills::In::ApplyActorState(Client::Protocol::Skills::ActorState{1, 0x40, CasterKey},
+                                                    tested->Resources())
+                    .HasValue());
     EXPECT_EQ(caster.flags78, 0x40u);
     EXPECT_EQ(tested->world.Runtime().lastSoundId, Client::Audio::SoundId{0x85});
     const auto& effects = tested->world.Map().effects.Effects();
@@ -882,8 +882,9 @@ TEST(SkillRepliesTest, TheDurationMagicOfAnotherPlayerActsAndKeepsTheCell)
     caster.attackTarget = 3;
     caster.byte380 = 9;
     const CrtRandom expected = Advanced(tested->cloth.random, ActorByteRandoms);
-    ASSERT_TRUE(Client::Skills::ApplyDurationMagic(DurationMagic{0xc, CasterKey, 0x80, 0x81, 0x40}, tested->Resources())
-                    .HasValue());
+    ASSERT_TRUE(
+        Client::Skills::In::ApplyDurationMagic(DurationMagic{0xc, CasterKey, 0x80, 0x81, 0x40}, tested->Resources())
+            .HasValue());
     EXPECT_EQ(caster.byte38e, 0xc);
     EXPECT_EQ(caster.angles.z, static_cast<float>(64.0 * static_cast<double>(1.0f / 255.0f) * 360.0));
     EXPECT_EQ(caster.animation.action, 0x94);
@@ -910,7 +911,7 @@ TEST(SkillRepliesTest, TheDurationMagicOfAnotherPlayerCanBeTheAttackAction)
             caster.animation.frame = 2.0f;
             const CrtRandom expected = Advanced(tested->cloth.random, ActorByteRandoms + OwnRecordRandoms);
             ASSERT_TRUE(
-                Client::Skills::ApplyDurationMagic(DurationMagic{skill, CasterKey, 4, 5, 0}, tested->Resources())
+                Client::Skills::In::ApplyDurationMagic(DurationMagic{skill, CasterKey, 4, 5, 0}, tested->Resources())
                     .HasValue());
             EXPECT_EQ(caster.animation.action, 0x22);
             EXPECT_EQ(caster.attackCount, 1);
@@ -928,7 +929,7 @@ TEST(SkillRepliesTest, TheDurationMagicOfTheHeroOnlyKeepsTheCell)
     ActorState& hero = tested->Actor(HeroIndex);
     const std::uint8_t action = hero.animation.action;
     ASSERT_TRUE(
-        Client::Skills::ApplyDurationMagic(DurationMagic{0xe, HeroKey, 10, 11, 0}, tested->Resources()).HasValue());
+        Client::Skills::In::ApplyDurationMagic(DurationMagic{0xe, HeroKey, 10, 11, 0}, tested->Resources()).HasValue());
     EXPECT_EQ(hero.byte38e, 0xe);
     EXPECT_EQ(hero.animation.action, action);
     EXPECT_EQ(hero.skillCellX, 10);
@@ -946,8 +947,8 @@ TEST(SkillRepliesTest, TheDurationMagicOfAMonsterIsTheAttackAction)
     caster.animation.frame = 2.0f;
     caster.byte380 = 2;
     const CrtRandom expected = Advanced(tested->cloth.random, ActorByteRandoms + 1);
-    ASSERT_TRUE(
-        Client::Skills::ApplyDurationMagic(DurationMagic{0xc, CasterKey, 1, 2, 0xff}, tested->Resources()).HasValue());
+    ASSERT_TRUE(Client::Skills::In::ApplyDurationMagic(DurationMagic{0xc, CasterKey, 1, 2, 0xff}, tested->Resources())
+                    .HasValue());
     EXPECT_EQ(caster.byte38e, 0xc);
     EXPECT_EQ(caster.animation.action, 3);
     EXPECT_EQ(caster.attackCount, 2);
@@ -979,8 +980,8 @@ TEST(SkillRepliesTest, TheDurationMagicWithoutTheKeyWritesTheLastActor)
         phantom.byte380 = 4;
         const std::uint8_t action = phantom.animation.action;
         const CrtRandom expected = Advanced(tested->cloth.random, ActorByteRandoms);
-        ASSERT_TRUE(
-            Client::Skills::ApplyDurationMagic(DurationMagic{0xc, 0x0777, 1, 2, 0x40}, tested->Resources()).HasValue());
+        ASSERT_TRUE(Client::Skills::In::ApplyDurationMagic(DurationMagic{0xc, 0x0777, 1, 2, 0x40}, tested->Resources())
+                        .HasValue());
         EXPECT_EQ(phantom.byte38e, 0xc);
         EXPECT_EQ(phantom.angles.z, static_cast<float>(64.0 * static_cast<double>(1.0f / 255.0f) * 360.0));
         EXPECT_EQ(phantom.animation.action, action);
@@ -993,7 +994,7 @@ TEST(SkillRepliesTest, TheDurationMagicWithoutTheKeyWritesTheLastActor)
         EXPECT_EQ(phantom.byte380, 0);
         EXPECT_EQ(tested->cloth.random.State(), expected.State());
         phantom.flags78 = 8;
-        ASSERT_TRUE(Client::Skills::ApplyMagicCancel(MagicCancel{0x1b, 0x0777}, tested->Resources()).HasValue());
+        ASSERT_TRUE(Client::Skills::In::ApplyMagicCancel(MagicCancel{0x1b, 0x0777}, tested->Resources()).HasValue());
         EXPECT_EQ(phantom.flags78, 0u);
     }
 }
@@ -1010,8 +1011,9 @@ TEST(SkillRepliesTest, TheDurationTableChoosesTheActionOfTheOtherPlayer)
     {
         auto tested = std::make_unique<Replies>();
         tested->Actor(CasterIndex).pet.model = model;
-        ASSERT_TRUE(Client::Skills::ApplyDurationMagic(DurationMagic{skill, CasterKey, 1, 2, 3}, tested->Resources())
-                        .HasValue());
+        ASSERT_TRUE(
+            Client::Skills::In::ApplyDurationMagic(DurationMagic{skill, CasterKey, 1, 2, 3}, tested->Resources())
+                .HasValue());
         EXPECT_EQ(tested->Actor(CasterIndex).animation.action, action) << int{skill};
     }
 }
@@ -1024,11 +1026,11 @@ TEST(SkillRepliesTest, TheMagicCancelLowersItsFlag)
     auto tested = std::make_unique<Replies>();
     ActorState& caster = tested->Actor(CasterIndex);
     caster.flags78 = 0x4fff;
-    ASSERT_TRUE(Client::Skills::ApplyMagicCancel(MagicCancel{0x1b, CasterKey}, tested->Resources()).HasValue());
+    ASSERT_TRUE(Client::Skills::In::ApplyMagicCancel(MagicCancel{0x1b, CasterKey}, tested->Resources()).HasValue());
     EXPECT_EQ(caster.flags78, 0x4ff7u);
-    ASSERT_TRUE(Client::Skills::ApplyMagicCancel(MagicCancel{0x46, CasterKey}, tested->Resources()).HasValue());
+    ASSERT_TRUE(Client::Skills::In::ApplyMagicCancel(MagicCancel{0x46, CasterKey}, tested->Resources()).HasValue());
     EXPECT_EQ(caster.flags78, 0x0ff7u);
-    ASSERT_TRUE(Client::Skills::ApplyMagicCancel(MagicCancel{0x99, CasterKey}, tested->Resources()).HasValue());
+    ASSERT_TRUE(Client::Skills::In::ApplyMagicCancel(MagicCancel{0x99, CasterKey}, tested->Resources()).HasValue());
     EXPECT_EQ(caster.flags78, 0x0ff7u);
 }
 
@@ -1039,7 +1041,7 @@ TEST(SkillRepliesTest, TheMonsterCancelSettlesBeforeTheFlag)
     ActorState& caster = tested->Actor(CasterIndex);
     caster.type = MonsterType;
     caster.flags78 = 0x108;
-    ASSERT_TRUE(Client::Skills::ApplyMagicCancel(MagicCancel{0xc9, CasterKey}, tested->Resources()).HasValue());
+    ASSERT_TRUE(Client::Skills::In::ApplyMagicCancel(MagicCancel{0xc9, CasterKey}, tested->Resources()).HasValue());
     EXPECT_EQ(caster.byte110, 0x21);
     EXPECT_EQ(caster.flags78, 0u);
 }
@@ -1051,27 +1053,27 @@ TEST(SkillRepliesTest, TheActorStateOfTypeOneRewritesTheSecondFlags)
     ActorState& caster = tested->Actor(CasterIndex);
     caster.flags78 = 0x30;
     caster.flags7c = 0x200123;
-    ASSERT_TRUE(
-        Client::Skills::ApplyActorState(Client::Protocol::Skills::ActorState{1, 0x10, CasterKey}, tested->Resources())
-            .HasValue());
+    ASSERT_TRUE(Client::Skills::In::ApplyActorState(Client::Protocol::Skills::ActorState{1, 0x10, CasterKey},
+                                                    tested->Resources())
+                    .HasValue());
     EXPECT_EQ(caster.flags7c, 0x200000u);
     caster.flags7c = 0x123;
-    ASSERT_TRUE(
-        Client::Skills::ApplyActorState(Client::Protocol::Skills::ActorState{1, 0x10, CasterKey}, tested->Resources())
-            .HasValue());
+    ASSERT_TRUE(Client::Skills::In::ApplyActorState(Client::Protocol::Skills::ActorState{1, 0x10, CasterKey},
+                                                    tested->Resources())
+                    .HasValue());
     EXPECT_EQ(caster.flags7c, 0u);
     // 0x4cbe47: unset, 0x4e6380 with the mask (ApplyEffectFlags): the 4 is set and +0x7c stays.
-    ASSERT_TRUE(
-        Client::Skills::ApplyActorState(Client::Protocol::Skills::ActorState{1, 0x4, CasterKey}, tested->Resources())
-            .HasValue());
+    ASSERT_TRUE(Client::Skills::In::ApplyActorState(Client::Protocol::Skills::ActorState{1, 0x4, CasterKey},
+                                                    tested->Resources())
+                    .HasValue());
     EXPECT_EQ(caster.flags78, 0x34u);
     EXPECT_EQ(caster.flags7c, 0u);
     // The 0x1000 sets its bit and creates three 0x10f/8 (0x4e662d) from its +0x10, turned 90, 180 and 270, each 10
     // lower.
     caster.position = {1000, 2000, 300};
-    ASSERT_TRUE(
-        Client::Skills::ApplyActorState(Client::Protocol::Skills::ActorState{1, 0x1000, CasterKey}, tested->Resources())
-            .HasValue());
+    ASSERT_TRUE(Client::Skills::In::ApplyActorState(Client::Protocol::Skills::ActorState{1, 0x1000, CasterKey},
+                                                    tested->Resources())
+                    .HasValue());
     EXPECT_EQ(caster.flags78, 0x1034u);
     const auto& joints = tested->world.DrawTail().joints;
     for (std::size_t i = 0; i < 3; ++i)
@@ -1089,9 +1091,9 @@ TEST(SkillRepliesTest, TheActorStateOfTypeOneRewritesTheSecondFlags)
     }
     EXPECT_FALSE(joints[3].alive);
     // The 0x400: the character's 0x5ac/2, and it goes on.
-    ASSERT_TRUE(
-        Client::Skills::ApplyActorState(Client::Protocol::Skills::ActorState{1, 0x400, CasterKey}, tested->Resources())
-            .HasValue());
+    ASSERT_TRUE(Client::Skills::In::ApplyActorState(Client::Protocol::Skills::ActorState{1, 0x400, CasterKey},
+                                                    tested->Resources())
+                    .HasValue());
     EXPECT_EQ(caster.flags78, 0x1434u);
     const auto& flare = tested->world.Map().effects.Effects()[0];
     EXPECT_TRUE(flare.alive);
@@ -1121,15 +1123,15 @@ TEST(SkillRepliesTest, TheActorStateHundredRingsAPlayer)
                                                 joint.life == 999999;
                                      });
     };
-    ASSERT_TRUE(
-        Client::Skills::ApplyActorState(Client::Protocol::Skills::ActorState{1, 0x100, CasterKey}, tested->Resources())
-            .HasValue());
+    ASSERT_TRUE(Client::Skills::In::ApplyActorState(Client::Protocol::Skills::ActorState{1, 0x100, CasterKey},
+                                                    tested->Resources())
+                    .HasValue());
     EXPECT_EQ(caster.flags78 & 0x100u, 0x100u);
     EXPECT_EQ(rings(), 5);
     joints[1].alive = false;
-    ASSERT_TRUE(
-        Client::Skills::ApplyActorState(Client::Protocol::Skills::ActorState{1, 0x100, CasterKey}, tested->Resources())
-            .HasValue());
+    ASSERT_TRUE(Client::Skills::In::ApplyActorState(Client::Protocol::Skills::ActorState{1, 0x100, CasterKey},
+                                                    tested->Resources())
+                    .HasValue());
     EXPECT_EQ(rings(), 4);
 }
 
@@ -1138,12 +1140,12 @@ TEST(SkillRepliesTest, TheActorStateHundredRingsAPlayer)
 TEST(SkillRepliesTest, TheActorStateOfTypeOneKnowsThePublishedHero)
 {
     auto tested = std::make_unique<Replies>();
-    const auto hero = Client::Skills::ApplyActorState(Client::Protocol::Skills::ActorState{1, 0x2000000, HeroKey},
-                                                      tested->Resources());
+    const auto hero = Client::Skills::In::ApplyActorState(Client::Protocol::Skills::ActorState{1, 0x2000000, HeroKey},
+                                                          tested->Resources());
     ASSERT_FALSE(hero.HasValue());
     EXPECT_NE(hero.Error().find("0x4e68f5"), std::string::npos) << hero.Error();
-    ASSERT_TRUE(Client::Skills::ApplyActorState(Client::Protocol::Skills::ActorState{1, 0x2000000, CasterKey},
-                                                tested->Resources())
+    ASSERT_TRUE(Client::Skills::In::ApplyActorState(Client::Protocol::Skills::ActorState{1, 0x2000000, CasterKey},
+                                                    tested->Resources())
                     .HasValue());
     EXPECT_EQ(tested->Actor(CasterIndex).flags78, 0x2000000u);
 }
@@ -1163,9 +1165,9 @@ TEST(SkillRepliesTest, TheIceFlagFreezesTheActor)
     effects[OldIce].subtype = 1;
     effects[OldIce].ownerContext = &caster;
 
-    ASSERT_TRUE(
-        Client::Skills::ApplyActorState(Client::Protocol::Skills::ActorState{1, 0x20, CasterKey}, tested->Resources())
-            .HasValue());
+    ASSERT_TRUE(Client::Skills::In::ApplyActorState(Client::Protocol::Skills::ActorState{1, 0x20, CasterKey},
+                                                    tested->Resources())
+                    .HasValue());
 
     EXPECT_EQ(caster.flags78, 0x20u);
     EXPECT_FALSE(effects[OldIce].alive);
@@ -1186,9 +1188,9 @@ TEST(SkillRepliesTest, TheIceFlagFreezesTheActor)
 
     const auto alive = std::ranges::count_if(effects, [](const auto& effect) { return effect.alive; });
     const auto state = tested->cloth.random.State();
-    ASSERT_TRUE(
-        Client::Skills::ApplyActorState(Client::Protocol::Skills::ActorState{1, 0x20, CasterKey}, tested->Resources())
-            .HasValue());
+    ASSERT_TRUE(Client::Skills::In::ApplyActorState(Client::Protocol::Skills::ActorState{1, 0x20, CasterKey},
+                                                    tested->Resources())
+                    .HasValue());
     EXPECT_EQ(std::ranges::count_if(effects, [](const auto& effect) { return effect.alive; }), alive);
     EXPECT_EQ(tested->cloth.random.State(), state);
 }
@@ -1198,13 +1200,13 @@ TEST(SkillRepliesTest, TheActorStateOfAnotherTypeLowersTheLitFlag)
     auto tested = std::make_unique<Replies>();
     ActorState& caster = tested->Actor(CasterIndex);
     caster.flags78 = 0x30;
-    ASSERT_TRUE(
-        Client::Skills::ApplyActorState(Client::Protocol::Skills::ActorState{2, 0x20, CasterKey}, tested->Resources())
-            .HasValue());
+    ASSERT_TRUE(Client::Skills::In::ApplyActorState(Client::Protocol::Skills::ActorState{2, 0x20, CasterKey},
+                                                    tested->Resources())
+                    .HasValue());
     EXPECT_EQ(caster.flags78, 0x10u);
-    ASSERT_TRUE(
-        Client::Skills::ApplyActorState(Client::Protocol::Skills::ActorState{2, 0x20, CasterKey}, tested->Resources())
-            .HasValue());
+    ASSERT_TRUE(Client::Skills::In::ApplyActorState(Client::Protocol::Skills::ActorState{2, 0x20, CasterKey},
+                                                    tested->Resources())
+                    .HasValue());
     EXPECT_EQ(caster.flags78, 0x10u);
 }
 
@@ -1267,7 +1269,7 @@ TEST(SkillRepliesTest, TheSkillTargetKeepsTheSkillAndTheTarget)
     auto tested = std::make_unique<Replies>();
     const CrtRandom expected = Advanced(tested->cloth.random, ActorByteRandoms);
     ASSERT_TRUE(
-        Client::Skills::ApplySkillTarget(SkillTarget{0x20, CasterKey, TargetKey}, tested->Resources()).HasValue());
+        Client::Skills::In::ApplySkillTarget(SkillTarget{0x20, CasterKey, TargetKey}, tested->Resources()).HasValue());
     const ActorState& caster = tested->Actor(CasterIndex);
     EXPECT_EQ(caster.byte42e, 0x20);
     EXPECT_EQ(caster.attackTarget, TargetIndex);
@@ -1276,7 +1278,7 @@ TEST(SkillRepliesTest, TheSkillTargetKeepsTheSkillAndTheTarget)
     EXPECT_EQ(tested->cloth.random.State(), expected.State());
 
     // With bit 15, 0x5110d0 does not find it: nothing.
-    ASSERT_TRUE(Client::Skills::ApplySkillTarget(
+    ASSERT_TRUE(Client::Skills::In::ApplySkillTarget(
                     SkillTarget{0x21, CasterKey, static_cast<std::uint16_t>(TargetKey | 0x8000)}, tested->Resources())
                     .HasValue());
     EXPECT_EQ(caster.byte42e, 0x20);
@@ -1292,8 +1294,8 @@ TEST(SkillRepliesTest, TheSkillTargetOfTheFirstSkillsIsTheAttackAction)
         ActorState& caster = tested->Actor(CasterIndex);
         caster.animation.frame = 2.0f;
         const CrtRandom expected = Advanced(tested->cloth.random, ActorByteRandoms + OwnRecordRandoms);
-        ASSERT_TRUE(
-            Client::Skills::ApplySkillTarget(SkillTarget{skill, CasterKey, TargetKey}, tested->Resources()).HasValue());
+        ASSERT_TRUE(Client::Skills::In::ApplySkillTarget(SkillTarget{skill, CasterKey, TargetKey}, tested->Resources())
+                        .HasValue());
         EXPECT_EQ(caster.byte42e, skill);
         EXPECT_EQ(caster.animation.action, 0x22);
         EXPECT_EQ(caster.attackCount, 1);
@@ -1304,8 +1306,8 @@ TEST(SkillRepliesTest, TheSkillTargetOfTheFirstSkillsIsTheAttackAction)
     for (const std::uint8_t skill : {std::uint8_t{0}, std::uint8_t{0xe}})
     {
         auto tested = std::make_unique<Replies>();
-        ASSERT_TRUE(
-            Client::Skills::ApplySkillTarget(SkillTarget{skill, CasterKey, TargetKey}, tested->Resources()).HasValue());
+        ASSERT_TRUE(Client::Skills::In::ApplySkillTarget(SkillTarget{skill, CasterKey, TargetKey}, tested->Resources())
+                        .HasValue());
         EXPECT_EQ(tested->Actor(CasterIndex).byte381, 0);
         EXPECT_EQ(tested->Actor(CasterIndex).attackCount, 0);
     }
@@ -1326,7 +1328,7 @@ TEST(SkillRepliesTest, TheSkillTargetOfAnUnknownSourceWritesTheLastActor)
         const std::uint8_t action = phantom.animation.action;
         const CrtRandom expected = Advanced(tested->cloth.random, ActorByteRandoms);
         ASSERT_TRUE(
-            Client::Skills::ApplySkillTarget(SkillTarget{1, 0x0777, TargetKey}, tested->Resources()).HasValue());
+            Client::Skills::In::ApplySkillTarget(SkillTarget{1, 0x0777, TargetKey}, tested->Resources()).HasValue());
         EXPECT_EQ(tested->world.Runtime().lastAttacker, 400);
         EXPECT_EQ(phantom.byte42e, 1);
         EXPECT_EQ(phantom.attackTarget, TargetIndex);
@@ -1360,7 +1362,8 @@ TEST(SkillRepliesTest, TheLevelUpEffectRespectsBothPoolsAndContinuesToItsSound)
             const int created = std::min(freeJoints, 15);
             const auto expected = Advanced(tested->cloth.random, 3 * created);
 
-            const auto applied = Client::Skills::ApplyActorEffect(ActorEffect{CasterKey, 0x10}, tested->Resources());
+            const auto applied =
+                Client::Skills::In::ApplyActorEffect(ActorEffect{CasterKey, 0x10}, tested->Resources());
 
             ASSERT_TRUE(applied.HasValue()) << applied.Error();
             EXPECT_EQ(tested->cloth.random.State(), expected.State());
@@ -1420,7 +1423,7 @@ TEST(SkillRepliesTest, LevelUpUpdatesTheOwnRecordBeforeEffectsWithoutActorGuards
             auto expected = Advanced(tested->cloth.random, OwnRecordRandoms);
             if (!full)
                 expected = Advanced(expected, 45);
-            const auto applied = Client::Skills::ApplyLevelUp(
+            const auto applied = Client::Skills::In::ApplyLevelUp(
                 Client::Protocol::Skills::LevelUp{level, 2, 3, 4, 5, 6, 7}, tested->Resources());
             ASSERT_TRUE(applied.HasValue()) << applied.Error();
             EXPECT_EQ(own.level, level);
@@ -1457,10 +1460,10 @@ TEST(SkillRepliesTest, TheLevelUpEffectChecksItsActorAndKindBeforeEitherPool)
     auto tested = std::make_unique<Replies>();
     tested->Actor(CasterIndex).byte88 = 1;
     const auto before = tested->cloth.random.State();
-    EXPECT_TRUE(Client::Skills::ApplyActorEffect(ActorEffect{CasterKey, 0x11}, tested->Resources()).HasValue());
-    EXPECT_TRUE(Client::Skills::ApplyActorEffect(ActorEffect{0x0777, 0x10}, tested->Resources()).HasValue());
+    EXPECT_TRUE(Client::Skills::In::ApplyActorEffect(ActorEffect{CasterKey, 0x11}, tested->Resources()).HasValue());
+    EXPECT_TRUE(Client::Skills::In::ApplyActorEffect(ActorEffect{0x0777, 0x10}, tested->Resources()).HasValue());
     tested->Actor(CasterIndex).byte88 = 2;
-    EXPECT_TRUE(Client::Skills::ApplyActorEffect(ActorEffect{CasterKey, 0x10}, tested->Resources()).HasValue());
+    EXPECT_TRUE(Client::Skills::In::ApplyActorEffect(ActorEffect{CasterKey, 0x10}, tested->Resources()).HasValue());
     EXPECT_EQ(tested->cloth.random.State(), before);
     EXPECT_FALSE(tested->world.Map().effects.Effects().front().alive);
     EXPECT_FALSE(tested->world.DrawTail().joints.front().alive);
@@ -1483,7 +1486,7 @@ TEST(SkillRepliesTest, TheWholeSkillListCountsTheShownAndTheHidden)
         Advanced(tested->cloth.random, OwnRecordRandoms + 2 * SkillEntryRandoms + OwnRecordRandoms);
     const SkillList list{
         .count = 2, .list = 0, .slot = 0, .skill = 0, .entries = {SkillListEntry{0, 0x11}, SkillListEntry{1, 0x29}}};
-    ASSERT_TRUE(Client::Skills::ApplySkillList(list, tested->Resources()).HasValue());
+    ASSERT_TRUE(Client::Skills::In::ApplySkillList(list, tested->Resources()).HasValue());
     EXPECT_EQ(own.SkillAt(0), 0x11);
     EXPECT_EQ(own.SkillAt(1), 0x29);
     EXPECT_EQ(own.SkillAt(9), 0);
@@ -1502,7 +1505,7 @@ TEST(SkillRepliesTest, TheDarkLordGetsTheRavenOrders)
     tested->skills = &skills;
     tested->Actor(HeroIndex).characterClass = 4;
     const SkillList list{.count = 1, .list = 1, .slot = 0, .skill = 0, .entries = {SkillListEntry{0, 0x3c}}};
-    ASSERT_TRUE(Client::Skills::ApplySkillList(list, tested->Resources()).HasValue());
+    ASSERT_TRUE(Client::Skills::In::ApplySkillList(list, tested->Resources()).HasValue());
     const auto& own = tested->world.OwnCharacter();
     for (std::uint8_t order = 0x78; order < 0x7c; ++order)
         EXPECT_EQ(own.SkillAt(order), order);
@@ -1522,14 +1525,14 @@ TEST(SkillRepliesTest, OneSkillAddedOrRemovedFixesTheHeroSkill)
     ActorState& hero = tested->Actor(HeroIndex);
     hero.skillIndex = 0;
     const SkillList add{.count = 0xfe, .list = 0, .slot = 3, .skill = 0x12, .entries = {}};
-    ASSERT_TRUE(Client::Skills::ApplySkillList(add, tested->Resources()).HasValue());
+    ASSERT_TRUE(Client::Skills::In::ApplySkillList(add, tested->Resources()).HasValue());
     EXPECT_EQ(own.SkillAt(3), 0x12);
     EXPECT_EQ(own.byte6a, 4);
     EXPECT_EQ(hero.skillIndex, 2);
 
     hero.skillIndex = 3;
     const SkillList remove{.count = 0xff, .list = 0, .slot = 3, .skill = 0, .entries = {}};
-    ASSERT_TRUE(Client::Skills::ApplySkillList(remove, tested->Resources()).HasValue());
+    ASSERT_TRUE(Client::Skills::In::ApplySkillList(remove, tested->Resources()).HasValue());
     EXPECT_EQ(own.SkillAt(3), 0);
     EXPECT_EQ(own.byte6a, 3);
     // 3 >= +0x6a: to 0, and from there it skips the Dark Lord's two.
@@ -1545,7 +1548,7 @@ TEST(SkillRepliesTest, TheListTwoClearsTheSlot)
     own.SetSkillAt(5, 0x11);
     own.SetSkillAt(6, 0x12);
     const SkillList clear{.count = 1, .list = 2, .slot = 5, .skill = 0, .entries = {}};
-    ASSERT_TRUE(Client::Skills::ApplySkillList(clear, tested->Resources()).HasValue());
+    ASSERT_TRUE(Client::Skills::In::ApplySkillList(clear, tested->Resources()).HasValue());
     EXPECT_EQ(own.SkillAt(5), 0);
     EXPECT_EQ(own.SkillAt(6), 0x12);
     EXPECT_EQ(own.byte6a, 1);
@@ -1571,7 +1574,7 @@ TEST(SkillRepliesTest, TheEmptyClearListStillRecountsAndClosesBothAccesses)
             Client::Tests::PacketOf(Client::Tests::Bytes({0xc1, 6, 0xf3, 0x11, 0, 2})));
 
         ASSERT_TRUE(read.HasValue());
-        ASSERT_TRUE(Client::Skills::ApplySkillList(read.Value(), tested->Resources()).HasValue());
+        ASSERT_TRUE(Client::Skills::In::ApplySkillList(read.Value(), tested->Resources()).HasValue());
 
         EXPECT_EQ(own.SkillAt(0), 0x12);
         EXPECT_EQ(own.SkillAt(64), 0x11);
@@ -1588,7 +1591,7 @@ TEST(SkillRepliesTest, TheSkillListWithoutSkillBmdIsACut)
 {
     auto tested = std::make_unique<Replies>();
     const SkillList add{.count = 0xfe, .list = 0, .slot = 0, .skill = 0x11, .entries = {}};
-    const auto applied = Client::Skills::ApplySkillList(add, tested->Resources());
+    const auto applied = Client::Skills::In::ApplySkillList(add, tested->Resources());
     ASSERT_FALSE(applied.HasValue());
     EXPECT_NE(applied.Error().find("0x4c54ed"), std::string::npos) << applied.Error();
     EXPECT_EQ(tested->world.OwnCharacter().SkillAt(0), 0x11);
@@ -1597,7 +1600,7 @@ TEST(SkillRepliesTest, TheSkillListWithoutSkillBmdIsACut)
 TEST(SkillRepliesTest, TheSummonLifeGoesToTheHud)
 {
     auto tested = std::make_unique<Replies>();
-    Client::Skills::ApplySummonLife(SummonLife{0x42}, tested->Resources());
+    Client::Skills::In::ApplySummonLife(SummonLife{0x42}, tested->Resources());
     EXPECT_EQ(tested->world.Runtime().hud.summonLife, 0x42);
 }
 } // namespace

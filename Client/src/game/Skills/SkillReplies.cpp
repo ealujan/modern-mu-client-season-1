@@ -42,7 +42,7 @@
 #include <format>
 #include <string>
 
-namespace Client::Skills
+namespace Client::Skills::In
 {
 namespace
 {
@@ -78,7 +78,7 @@ bool Riding(const Kernel::ActorState& actor, std::uint16_t mount)
 bool RidingAPegasus(const Kernel::ActorState& actor)
 {
     return actor.pet.model >= UniriaModel && actor.pet.model <= DarkHorseModel && actor.safeZone == 0;
-}
+} // namespace Client::Skills::In
 
 bool IsPlayer(const Kernel::ActorState& actor)
 {
@@ -1050,4 +1050,4 @@ void ApplySummonLife(const SummonLife& summon, const Kernel::WorldEntryResources
 {
     resources.world.Runtime().hud.summonLife = summon.life;
 }
-} // namespace Client::Skills
+} // namespace Client::Skills::In

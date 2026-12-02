@@ -1,5 +1,6 @@
 #include "Models/IModelLibrary.h"
 #include "Actors/ActionReply.h"
+#include "Actors/ActorActions.h"
 #include "Combat/ActorCombat.h"
 #include "Tables/TablesState.h"
 
@@ -44,8 +45,8 @@
 #include <string>
 #include <vector>
 
-// Actors::ApplyActionReply: another character's 18 (0x4cb750; 04 § La acción, 18). The keys, classes and positions are
-// made up; the expected table comes from the ASM blocks (0x4cb812..0x4cbcdb), not from a run.
+// Actors::In::ApplyActionReply: another character's 18 (0x4cb750; 04 § La acción, 18). The keys, classes and positions
+// are made up; the expected table comes from the ASM blocks (0x4cb812..0x4cbcdb), not from a run.
 namespace
 {
 using Client::Kernel::ActorState;
@@ -158,7 +159,7 @@ protected:
         Client::Actors::ActionSender send{};
         if (m_withSender)
             send = Client::Tests::RecordingActions(m_sent);
-        return Client::Actors::ApplyActionReply(
+        return Client::Actors::In::ApplyActionReply(
             Client::Protocol::Movement::Action{.key = key, .direction = direction, .action = action}, Resources(), send,
             m_startTheAttack);
     }
