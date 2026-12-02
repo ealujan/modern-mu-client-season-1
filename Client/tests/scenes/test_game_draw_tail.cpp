@@ -1044,13 +1044,13 @@ TEST(GameDrawTailTest, FloorStepFallsBeforeClampingAndSettlesItsWeaponWithoutRes
     ASSERT_TRUE(Client::Items::StepFloorItems(std::span(&item, 1), context).HasValue());
     EXPECT_FLOAT_EQ(item.position.z, 205);
     EXPECT_FLOAT_EQ(item.dropSpeed, -1);
-    EXPECT_FLOAT_EQ(item.angles.y, 10);
+    EXPECT_EQ(item.angles, glm::vec3(10, 0, 0)); // 0x608922: x (+0x1c), not y.
     EXPECT_EQ(item.effectCounter, 2);
     item.position.z = 100;
     ASSERT_TRUE(Client::Items::StepFloorItems(std::span(&item, 1), context).HasValue());
     EXPECT_FLOAT_EQ(item.position.z, 99); // Still in the air: ground 0 +30 +40.
     EXPECT_FLOAT_EQ(item.dropSpeed, -7);
-    EXPECT_FLOAT_EQ(item.angles.y, 70);
+    EXPECT_FLOAT_EQ(item.angles.x, 70);
     item.position.z = 60;
     ASSERT_TRUE(Client::Items::StepFloorItems(std::span(&item, 1), context).HasValue());
     EXPECT_FLOAT_EQ(item.position.z, 70);
@@ -1060,7 +1060,7 @@ TEST(GameDrawTailTest, FloorStepFallsBeforeClampingAndSettlesItsWeaponWithoutRes
     item.type = 0xe12;
     item.position.z = 200;
     ASSERT_TRUE(Client::Items::StepFloorItems(std::span(&item, 1), context).HasValue());
-    EXPECT_FLOAT_EQ(item.angles.z, 190);
+    EXPECT_EQ(item.angles, glm::vec3(60, 190, -45)); // 0x608911: a shield turns on y (+0x20).
     EXPECT_FLOAT_EQ(item.position.z, 187);
     item.type = 0x1e21;
     item.position.z = 20;

@@ -163,10 +163,11 @@ Core::Expected<void, std::string> StepFloorItems(std::span<Kernel::FloorItemStat
             item.position.z = static_cast<float>(ground);
             SettleFloorItem(item);
         }
+        // 0x608905..0x608922: in the air, the shields turn on y (+0x20) and the rest on x (+0x1c).
         else if (Between(item.type, 0xe12, 0x1012))
-            item.angles.z = static_cast<float>(static_cast<double>(item.dropSpeed) * -10.0);
-        else
             item.angles.y = static_cast<float>(static_cast<double>(item.dropSpeed) * -10.0);
+        else
+            item.angles.x = static_cast<float>(static_cast<double>(item.dropSpeed) * -10.0);
         if (auto emitted = Spark(item, context); !emitted.HasValue())
             return emitted;
     }

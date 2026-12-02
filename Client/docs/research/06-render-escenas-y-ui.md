@@ -8570,6 +8570,12 @@ vértices en `+0xe8`, la luz en `+0xf4`, la caja del picking en `+0x13c` y "a la
   las grietas `0x100` y `0xfe` (`0x518cf0` con la medalla de dueño y el tamaño `0x37`, a 3 sobre el terreno, sin
   `rand()`) y quedan a 3 con la velocidad 50.
   Termina con `0x607fb0`. Los sonidos (CL10) quedan en `lastSoundId`.
+- **Caer** (`0x608880`, cada frame del original desde `0x637078`): la altura suma la velocidad y la velocidad pierde 6
+  (`0x6b87f4`), aun en el piso. Si el ítem todavía está arriba del terreno + 30 (+ 40 más de `0x212` a `0xe11`), gira:
+  los escudos (`0xe12` a `0x1011`) en y (`+0x20`, `0x608911`) y todo lo demás en x (`+0x1c`, `0x608922`), los dos con
+  la velocidad · −10 (`0x6ba1b8`). Si no, queda en esa altura y `0x607fb0` le pone los ángulos de apoyado. Sin `rand()`:
+  el único es el de las chispas `0x5fc` cada 48 frames (`0x608780`). MuRet giraba un eje corrido (y y z) hasta el
+  2026-12-02.
 - **La búsqueda del picking** (`0x59e2e0`, sin `rand()`): cada ítem vivo y a la vista con la luz del pase de vértices
   y 0,2; después, el primero cuya caja toca el segmento del mouse, sin el pase y con 1,5. La llama `0x59ec80` sin ítem
   en el cursor: con Alt, primero (`0x59ef4f`); sin Alt, después de las búsquedas de personajes de `0x59e700`, con
