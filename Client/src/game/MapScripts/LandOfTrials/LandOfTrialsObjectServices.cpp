@@ -1,5 +1,6 @@
 #include "MapScripts/LandOfTrials/LandOfTrialsObjectServices.h"
 
+#include "Assets/EffectTextures.h"
 #include "Core/Expected.h"
 #include "Crt/CrtRandom.h"
 #include "Math/Angles.h"
@@ -28,7 +29,7 @@ namespace
 constexpr int EmitChance = 3;
 // 0x68b18ac: bone 3 of the global pose buffer (0x68b181c + 3 · 0x30).
 constexpr std::size_t SpriteBone = 3;
-constexpr std::uint16_t FlareTexture = 0x5ac; // Effect\flare01.jpg.
+constexpr std::uint16_t FlareTexture = Assets::Flare01Texture.value;
 constexpr std::uint16_t ShinyTexture = 0x5fd; // Effect\Shiny02.jpg.
 constexpr float SecondFlareScale = 0.5f;      // 0x4402f1.
 constexpr float ShinyScale = std::bit_cast<float>(0x3f99999au);

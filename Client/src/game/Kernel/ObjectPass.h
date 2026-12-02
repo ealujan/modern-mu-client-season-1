@@ -31,6 +31,11 @@ namespace Client::Kernel
 class KalimaWater;
 } // namespace Client::Kernel
 
+namespace Client::MapScripts::Crywolf
+{
+struct CrywolfObjectState;
+} // namespace Client::MapScripts::Crywolf
+
 namespace Client::Particles
 {
 class FrameSprites;
@@ -97,6 +102,10 @@ struct GameObjectPass
     std::int32_t* objectDrawCounter = nullptr;
     // Crywolf's globals (WorldRuntime::crywolf), which 0x430510 and 0x4306a0 read and write on the 34.
     CrywolfGlobals* crywolf = nullptr;
+    // 0x5763358 (Weather::WeatherState::crywolf), which 0x430510 rolls and 0x4306a0 reads.
+    std::int32_t* crywolfWeather = nullptr;
+    // 0x723c0c and 0x723c10, which only 0x430510 keeps.
+    MapScripts::Crywolf::CrywolfObjectState* crywolfObjects = nullptr;
 };
 
 // 0x4ec110(0x68b181c + bone · 0x30, offset, output, 0): the bone's point in the pose's global buffer, the last posed

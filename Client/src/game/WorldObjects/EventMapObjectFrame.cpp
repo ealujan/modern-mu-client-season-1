@@ -1,5 +1,6 @@
 #include "WorldObjects/EventMapObjectFrame.h"
 
+#include "Assets/EffectTextures.h"
 #include "Core/Expected.h"
 #include "Kernel/ObjectPass.h"
 #include "Kernel/WorldObject.h"
@@ -47,7 +48,7 @@ constexpr double TorchLead = 2.0;
 constexpr double TorchStep = 1.0;
 
 constexpr std::int32_t RainParticle = 0x68;
-constexpr std::int32_t GlowSpriteTexture = 0x5ac;
+constexpr std::int32_t GlowSpriteTexture = Assets::Flare01Texture.value;
 constexpr std::int32_t OrbTexture = 0x60f;
 constexpr std::int32_t TorchOrbSubtype = 4;
 // 0x6042a5..0x604285 (the 0x60f/4)

@@ -3,17 +3,58 @@
 #include "Core/Expected.h"
 #include "GameApi.h"
 
+#include <cstdint>
 #include <string>
+
+namespace Client::Crt
+{
+class CrtRandom;
+} // namespace Client::Crt
+
+namespace Client::Effects
+{
+class ModelEffects;
+} // namespace Client::Effects
 
 namespace Client::Kernel
 {
-struct GameObjectPass;
+struct CrywolfGlobals;
 struct ObjectDraw;
 struct WorldObject;
 } // namespace Client::Kernel
 
+namespace Client::Particles
+{
+class FrameSprites;
+class Particles;
+} // namespace Client::Particles
+
 namespace Client::MapScripts::Crywolf
 {
+struct CrywolfObjectState;
+
+// What Crywolf's object hooks read and write outside the object, from the draw of 0x6046a0.
+struct CrywolfObjectScene
+{
+    Crt::CrtRandom* random = nullptr;
+    // The shared global table of 0x743a198.
+    Particles::Particles* particles = nullptr;
+    Particles::FrameSprites* sprites = nullptr;
+    // 0x518cf0's model effects.
+    Effects::ModelEffects* effects = nullptr;
+    // 0x5767b88: the world clock in ms.
+    float worldClock = 0.0f;
+    // Whether the draw is from an original frame: only then do the random draws run.
+    bool originalFrame = true;
+    // 0x5763538, the count of 0x6046a0.
+    const std::int32_t* objectDrawCounter = nullptr;
+    // The event's state (0x723c04), the altar's light and the HUD sand (0x576353c).
+    Kernel::CrywolfGlobals* crywolf = nullptr;
+    // 0x5763358, the weather.
+    std::int32_t* weather = nullptr;
+    // 0x723c0c and 0x723c10.
+    CrywolfObjectState* objects = nullptr;
+};
 
 // 0x430510 (0x602ed0 → 0x6044ed), with map 34 (0x4303c0), after the common rand() of 0x602ef4 (which it does not use):
 // each object adds 1 to the weather count (0x723c0c) and, past 70000, a rand() resets it to 0 and leaves the weather
@@ -23,7 +64,7 @@ namespace Client::MapScripts::Crywolf
 // at 1, releases the smoke 0x5f2/21 with light (1, 1, 1), its scale and no owner. Without the globals, the pool or the
 // count, it cuts where the ASM does, with the earlier work already done.
 [[nodiscard]] GAME_API Core::Expected<void, std::string> StepCrywolfObjectFrame(const Kernel::WorldObject& object,
-                                                                                const Kernel::GameObjectPass& pass);
+                                                                                const CrywolfObjectScene& scene);
 
 // 0x4306a0, the last link of the chain of 0x6002e0, with map 34 and an object that 0x6002e0 draws (`draw`, the one
 // from WorldObjects::DrawOf, in Body). With the 0x24, the model color at 0.4 and its RenderBody; with the 0xfa, at
@@ -39,5 +80,5 @@ namespace Client::MapScripts::Crywolf
 // HUD sand (0x576353c) at 1. The 0x51 with the state at 2 leaves the PC53 RGB of 0x430a40..0x430ac1; the caller keeps
 // the previous pose and runs 0x44→0x240 of mesh 0.
 [[nodiscard]] GAME_API Core::Expected<void, std::string>
-CrywolfObjectBody(const Kernel::WorldObject& object, Kernel::ObjectDraw& draw, const Kernel::GameObjectPass& pass);
+CrywolfObjectBody(const Kernel::WorldObject& object, Kernel::ObjectDraw& draw, const CrywolfObjectScene& scene);
 } // namespace Client::MapScripts::Crywolf

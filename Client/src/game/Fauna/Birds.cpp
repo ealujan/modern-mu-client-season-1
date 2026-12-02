@@ -2,6 +2,7 @@
 #include "Assets/ModelIds.h"
 #include "Maps/MapId.h"
 #include "Fauna/IBirdStepServices.h"
+#include "Fauna/FaunaObject.h"
 
 #include "Crt/CrtRandom.h"
 
@@ -103,30 +104,33 @@ float StoreFloat(double value)
     return static_cast<float>(Round53(value));
 }
 
-// Offsets from the 0x446120 contract. memcpy avoids aliasing/alignment issues on the borrowed view.
+// The fields of FaunaObject (the 0x446120 contract) that the step reads and writes on the record's bytes, through
+// memcpy, so the borrowed view is never read as another type.
 enum Field : std::size_t
 {
-    Active = 0,
-    Model = 2,
-    State = 4,
-    Speed = 0xc,
-    Position = 0x10,
-    Angles = 0x1c,
-    Hidden = 0x58,
-    Timer = 0x60,
-    Blend = 0x64,
-    Phase = 0x84,
-    Scale = 0xd8,
-    Size = 0xe0,
-    Extra = 0xe4,
-    Flag = 0xe8,
-    Light = 0xf4,
-    Action0 = 0x110,
-    Action1 = 0x111,
-    Kind = 0x16d,
-    One = 0x170,
-    Other = 0x174,
+    Active = offsetof(FaunaObject, active),
+    Model = offsetof(FaunaObject, model),
+    Counter = offsetof(FaunaObject, counter),
+    BodyScale = offsetof(FaunaObject, bodyScale),
+    Position = offsetof(FaunaObject, position),
+    Angles = offsetof(FaunaObject, angles),
+    HiddenMesh = offsetof(FaunaObject, hiddenMesh),
+    Timer = offsetof(FaunaObject, timer),
+    BlendMesh = offsetof(FaunaObject, blendMesh),
+    Phase = offsetof(FaunaObject, phase),
+    Scale = offsetof(FaunaObject, scale),
+    Size = offsetof(FaunaObject, size),
+    TurnRate = offsetof(FaunaObject, turnRate),
+    VertexLight = offsetof(FaunaObject, vertexLight),
+    Light = offsetof(FaunaObject, light),
+    MotionState = offsetof(FaunaObject, motionState),
+    Action = offsetof(FaunaObject, action),
+    AlphaMode = offsetof(FaunaObject, alphaMode),
+    AlphaTarget = offsetof(FaunaObject, alphaTarget),
+    Alpha = offsetof(FaunaObject, alpha),
 };
+constexpr std::size_t Y = sizeof(float);
+constexpr std::size_t Z = 2 * sizeof(float);
 template <typename T> T Read(BirdRecord bird, std::size_t field)
 {
     T value;
@@ -167,22 +171,22 @@ std::error_code Prefix(IBirdStepServices& s)
 }
 std::error_code GenericBirth(BirdRecord b, IBirdStepServices& s)
 {
-    Byte(b, Kind, 1);
-    Write(b, Speed, 0.8f);
+    Byte(b, AlphaMode, 1);
+    Write(b, BodyScale, 0.8f);
     Write(b, Size, 10.0f);
-    Write(b, Hidden, std::int32_t{-1});
-    Write(b, Blend, std::int32_t{-1});
+    Write(b, HiddenMesh, std::int32_t{-1});
+    Write(b, BlendMesh, std::int32_t{-1});
     Write(b, Phase, StoreFloat((s.Random() % 314) * static_cast<double>(0.01f)));
     const int x = s.Random() % 1024 - 512;
     Write(b, Position, StoreFloat(x + static_cast<double>(s.ActorPosition().x)));
     const int y = s.Random() % 1024 - 512;
     const auto& actor = s.ActorPosition();
-    Write(b, Position + 4, StoreFloat(y + static_cast<double>(actor.y)));
-    Write(b, Position + 8, actor.z);
-    const float height = StoreFloat(s.Height(Read<float>(b, Position), Read<float>(b, Position + 4)));
+    Write(b, Position + Y, StoreFloat(y + static_cast<double>(actor.y)));
+    Write(b, Position + Z, actor.z);
+    const float height = StoreFloat(s.Height(Read<float>(b, Position), Read<float>(b, Position + Y)));
     const int z = s.Random() % 200 + 150;
     Write(b, Angles, glm::vec3{0});
-    Write(b, Position + 8, StoreFloat(static_cast<double>(height) + z));
+    Write(b, Position + Z, StoreFloat(static_cast<double>(height) + z));
     return {};
 }
 std::error_code OrdinaryBirth(BirdRecord b, std::int32_t index, std::int32_t map, IBirdStepServices& s)
@@ -190,15 +194,15 @@ std::error_code OrdinaryBirth(BirdRecord b, std::int32_t index, std::int32_t map
     std::fill(b.begin(), b.end(), std::byte{0});
     Byte(b, Active, 1);
     Write(b, Scale, 1.0f);
-    Byte(b, Flag, 1);
+    Byte(b, VertexLight, 1);
     Write(b, Timer, std::int32_t{0});
-    Write(b, State, std::int32_t{0});
+    Write(b, Counter, std::int32_t{0});
     Write(b, Light, glm::vec3{0.5f});
-    Write(b, Other, 0.0f);
-    Write(b, One, 1.0f);
-    Write(b, Extra, 13.0f);
-    Byte(b, Action0, 0);
-    Byte(b, Action1, 0);
+    Write(b, Alpha, 0.0f);
+    Write(b, AlphaTarget, 1.0f);
+    Write(b, TurnRate, 13.0f);
+    Byte(b, MotionState, 0);
+    Byte(b, Action, 0);
     std::int16_t model = 0;
     if (map == LorenciaMap)
         model = BirdModel;
@@ -208,7 +212,7 @@ std::error_code OrdinaryBirth(BirdRecord b, std::int32_t index, std::int32_t map
     {
         model = ButterflyModel;
         Write(b, Scale, 0.3f);
-        Byte(b, Flag, 0);
+        Byte(b, VertexLight, 0);
         Write(b, Light, glm::vec3{1});
     }
     else if (IsBloodCastle(map))
@@ -238,50 +242,50 @@ std::error_code SpecialBirth(BirdRecord b, IBirdStepServices& s)
         return error;
     Write(b, Model, std::int16_t{Monster32Model});
     const int speed = s.Random() % 3 + 6;
-    Write(b, Other, 1.0f);
-    Write(b, One, 1.0f);
+    Write(b, Alpha, 1.0f);
+    Write(b, AlphaTarget, 1.0f);
     Write(b, Scale, 0.5f);
-    Byte(b, Flag, 1);
-    Byte(b, Kind, 0);
-    Write(b, State, std::int32_t{0});
-    Write(b, Hidden, std::int32_t{-1});
-    Write(b, Blend, std::int32_t{-1});
-    Write(b, Speed, StoreFloat(speed * static_cast<double>(0.1f)));
+    Byte(b, VertexLight, 1);
+    Byte(b, AlphaMode, 0);
+    Write(b, Counter, std::int32_t{0});
+    Write(b, HiddenMesh, std::int32_t{-1});
+    Write(b, BlendMesh, std::int32_t{-1});
+    Write(b, BodyScale, StoreFloat(speed * static_cast<double>(0.1f)));
     Write(b, Timer, s.Random() % 128 + 128);
     const int phase = s.Random() % 10;
     Write(b, Angles, 0.0f);
     const int mode = s.Mode();
-    Write(b, Angles + 4, 0.0f);
-    Write(b, Angles + 8, -90.0f);
+    Write(b, Angles + Y, 0.0f);
+    Write(b, Angles + Z, -90.0f);
     Write(b, Phase, StoreFloat(phase * static_cast<double>(0.1f)));
     if (mode == 3)
-        Write(b, State, std::int32_t{1});
+        Write(b, Counter, std::int32_t{1});
     const int x = s.Random() % 600 - 100;
     Write(b, Position, StoreFloat(x + static_cast<double>(s.ActorPosition().x)));
     const int y = s.Random() % 400 + 200;
     const auto& actor = s.ActorPosition();
-    Write(b, Position + 4, StoreFloat(y + static_cast<double>(actor.y)));
-    Write(b, Position + 8, StoreFloat(static_cast<double>(actor.z) + 300));
+    Write(b, Position + Y, StoreFloat(y + static_cast<double>(actor.y)));
+    Write(b, Position + Z, StoreFloat(static_cast<double>(actor.z) + 300));
     return {};
 }
 std::error_code SpecialMotion(BirdRecord b, IBirdStepServices& s)
 {
     if (auto error = s.Rotation(b))
         return error;
-    const glm::vec3 vector{StoreFloat(static_cast<double>(Read<float>(b, Speed)) * 40), 0, 0};
+    const glm::vec3 vector{StoreFloat(static_cast<double>(Read<float>(b, BodyScale)) * 40), 0, 0};
     const auto delta = s.Transform(b, vector);
     Write(b, Position, StoreFloat(static_cast<double>(Read<float>(b, Position)) + delta.x));
-    Write(b, Position + 4, StoreFloat(static_cast<double>(Read<float>(b, Position + 4)) + delta.y));
-    Write(b, Position + 8, StoreFloat(static_cast<double>(Read<float>(b, Position + 8)) + delta.z));
-    const auto height = s.Height(Read<float>(b, Position), Read<float>(b, Position + 4));
-    Write(b, Position + 8, StoreFloat(height + 300));
+    Write(b, Position + Y, StoreFloat(static_cast<double>(Read<float>(b, Position + Y)) + delta.y));
+    Write(b, Position + Z, StoreFloat(static_cast<double>(Read<float>(b, Position + Z)) + delta.z));
+    const auto height = s.Height(Read<float>(b, Position), Read<float>(b, Position + Y));
+    Write(b, Position + Z, StoreFloat(height + 300));
     const float sine = s.SinSpill(Read<float>(b, Phase));
     const double wave = Round53(s.Wave(sine) * 100.0);
     const auto timer = Decrement(Read<std::int32_t>(b, Timer));
     Write(b, Timer, timer);
-    const double lowered = Round53(static_cast<double>(Read<float>(b, Position + 8)) - wave);
-    Write(b, Position + 8, StoreFloat(lowered + 100.0));
-    const double phaseStep = Round53(static_cast<double>(Read<float>(b, Speed)) * static_cast<double>(0.05f));
+    const double lowered = Round53(static_cast<double>(Read<float>(b, Position + Z)) - wave);
+    Write(b, Position + Z, StoreFloat(lowered + 100.0));
+    const double phaseStep = Round53(static_cast<double>(Read<float>(b, BodyScale)) * static_cast<double>(0.05f));
     Write(b, Phase, StoreFloat(phaseStep + Read<float>(b, Phase)));
     if (timer <= 0)
         Byte(b, Active, 0);
@@ -346,7 +350,7 @@ std::error_code OrdinaryMotion(BirdRecord b, std::int32_t index, std::int32_t ti
     if (auto error = s.Call(BirdHandler::CommonMotion, b, index).error)
         return error;
     auto alive = Read<std::uint8_t>(b, Active);
-    auto state = Read<std::int32_t>(b, State);
+    auto state = Read<std::int32_t>(b, Counter);
     auto timer = Read<std::int32_t>(b, Timer);
     auto angles = Read<glm::vec3>(b, Angles);
     // Avoids map/tile queries that the original does not reach.
@@ -354,7 +358,7 @@ std::error_code OrdinaryMotion(BirdRecord b, std::int32_t index, std::int32_t ti
     const std::uint16_t attributes = timer <= 0 && map == AtlansMap ? s.TileAttributes(tile) : 0;
     FinishOrdinaryBirdMotion({alive, state, timer, angles}, map, attributes);
     Byte(b, Active, alive);
-    Write(b, State, state);
+    Write(b, Counter, state);
     Write(b, Timer, timer);
     Write(b, Angles, angles);
     return OrdinaryAudio(b, tile, s);
@@ -370,7 +374,7 @@ std::error_code Update(BirdRecord b, std::int32_t index, std::int32_t tile, IBir
     if (special)
         if (auto error = s.Call(BirdHandler::SelectAction, b, 7).error)
             return error;
-    *borrowed.action = Read<std::uint8_t>(b, Action1);
+    *borrowed.action = Read<std::uint8_t>(b, Action);
     if (auto error = s.Pose(borrowed, b, factor))
         return error;
     return special ? SpecialMotion(b, s) : OrdinaryMotion(b, index, tile, s);

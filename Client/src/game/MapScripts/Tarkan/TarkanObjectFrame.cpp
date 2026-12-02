@@ -1,5 +1,6 @@
 #include "MapScripts/Tarkan/TarkanObjectFrame.h"
 
+#include "Assets/EffectTextures.h"
 #include "Core/Expected.h"
 #include "Crt/CrtRandom.h"
 #include "Math/X87.h"
@@ -41,7 +42,7 @@ constexpr double SparkScale = 5.0;
 constexpr double ImpactScale = 1.5;
 constexpr double PhasePerDegree = 5.0;
 constexpr double HalfScale = 0.5;
-constexpr std::uint16_t SparkTexture = 0x5c6;
+constexpr std::uint16_t SparkTexture = Assets::Spark03Texture.value;
 constexpr std::uint16_t ImpactTexture = 0x716;
 // 0x68b193c and 0x68b187c: bones 6 and 2 from 0x68b181c, in steps of 0x30.
 constexpr std::size_t SparkBone = 6;

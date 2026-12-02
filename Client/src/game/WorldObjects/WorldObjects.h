@@ -130,18 +130,18 @@ CreateWorldObjects(std::span<const Data::Terrain::TerrainObject> records, std::u
 // blendMesh) and the 0x5a −0.23° (alpha 1 and white light, also through the blendMesh).
 GAME_API void StepWorldObject(Kernel::WorldObject& object, std::uint8_t map, const Models::Skeleton* skeleton);
 
-// 0x604ab0 with an object seen in the game, on maps 0 to 4, 6 to 17, 30, 31, 33 and 34 (*static*, 06 § Los objetos
-// del juego; those of the 1, the 4 and the 6, MapScripts/Dungeon/DungeonObjectStep.h; those of the 7,
+// 0x604ab0 with an object seen in the game, on maps 0 to 4, 6 to 17, 30, 31, 33 and 34 (*static*, 06 § Los objetos del
+// juego; those of the 1, the 4 and the 6, MapScripts/Dungeon/DungeonObjectStep.h; those of the 7,
 // MapScripts/Atlans/AtlansObjectStep.h; those of the 9 and 11 to 17, Events/EventMapObjectStep.h; those of the 8, with
 // type 8 animated at four times the speed, MapScripts/Tarkan/TarkanObjectStep.h; those of the 30, 0x42c850,
-// CastleSiege/CastleSiegeObjectStep.h; those of the 31, 0x43ffc0, StepLandOfTrialsObject, and those of the 34,
-// 0x4303e0, StepCrywolfObject, in WorldObjects/WorldObjectStepServices.h). Before the alpha, the roofs: the 0x7d and
-// the 0x7e of the 0 take the alpha target (+0x170) to 0 with the hero's layer at 4 (0x604bc4), and the 0x51, 0x52,
-// 0x60, 0x62 and 0x63 of the 2 with the layer at 3 or from 10 up (0x604c06); to 1 otherwise. After the
-// alpha/animation, the map cases: UV and flicker, lamps 0x5a/0x96 to the dynamic destination, fires of 0x52f360 to the
-// durable pool and map 2's doors with borrowed hero position/editor/sound. A missing binding cuts where the ASM does,
-// keeping the earlier RNG, particles and stores. On the 0x37 StepWorldObject's part runs; the other maps cut before
-// touching the object.
+// CastleSiege/CastleSiegeObjectStep.h; those of the 31, 0x43ffc0, StepLandOfTrialsObject, in
+// WorldObjects/WorldObjectStepServices.h; those of the 34, 0x4303e0, MapScripts/Crywolf/CrywolfObjectStep.h). Before
+// the alpha, the roofs: the 0x7d and the 0x7e of the 0 take the alpha target (+0x170) to 0 with the hero's layer at 4
+// (0x604bc4), and the 0x51, 0x52, 0x60, 0x62 and 0x63 of the 2 with the layer at 3 or from 10 up (0x604c06); to 1
+// otherwise. After the alpha/animation, the map cases: UV and flicker, lamps 0x5a/0x96 to the dynamic destination,
+// fires of 0x52f360 to the durable pool and map 2's doors with borrowed hero position/editor/sound. A missing binding
+// cuts where the ASM does, keeping the earlier RNG, particles and stores. On the 0x37 StepWorldObject's part runs; the
+// other maps cut before touching the object.
 [[nodiscard]] GAME_API Core::Expected<void, std::string>
 StepWorldObjectChecked(Kernel::WorldObject& object, std::uint8_t map, const Models::Skeleton* skeleton,
                        Crt::CrtRandom& random, const Kernel::ObjectStepGlobals& globals);

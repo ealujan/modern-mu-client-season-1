@@ -1,5 +1,6 @@
 #include "MapScripts/Aida/AidaObjectServices.h"
 
+#include "Assets/EffectTextures.h"
 #include "Core/Expected.h"
 #include "Crt/CrtRandom.h"
 #include "Math/FloatConstants.h"
@@ -27,8 +28,8 @@ namespace Client::MapScripts::Aida
 {
 namespace
 {
-// 0x5c6 (Effect\Spark03.jpg from the game's texture table): the flares of the 0x1e and the 0x47.
-constexpr std::uint16_t AidaFlareTexture = 0x5c6;
+// 0x5c6: the flares of the 0x1e and the 0x47.
+constexpr std::uint16_t AidaFlareTexture = Assets::Spark03Texture.value;
 constexpr std::int32_t SelectionSceneId = 4;
 constexpr std::int32_t MistCount = 20;
 constexpr std::uint32_t TimeMask = 0x3ff;

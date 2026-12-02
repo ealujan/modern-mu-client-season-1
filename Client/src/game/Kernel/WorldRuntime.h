@@ -131,13 +131,6 @@ struct CrywolfGlobals
     // drawing of its objects takes state 0's cases (Q-C340).
     std::uint8_t state = 0;
     CrywolfInterface ui{};
-    // 0x5763358: the weather, rand() % 3 every 70,001 frames of its objects (0x430510). The leaves (0x530490 and
-    // 0x5306a0) and the drawing's 0x49 (0x430942) read it.
-    std::int32_t weather = 0;
-    // 0x723c0c: the objects' frames since the last weather draw (0x430523).
-    std::int32_t frameCount = 0;
-    // 0x723c10: the spin of 0x29's second sprite 0x60f, 0 to 359 (0x4305db).
-    float glowRotation = 0.0f;
     // 0x576353c: the 0x49 sets it to 1 with the weather at 0 (0x430950); the HUD spends it (0x5a7520 → 0x435930,
     // CL8), which MuRet does not have.
     std::uint8_t sandOverlay = 0;

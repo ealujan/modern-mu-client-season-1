@@ -49,6 +49,7 @@
 #include "Effects/ModelEffects.h"
 #include "Weather/Leaves.h"
 #include "Weather/LeafWeather.h"
+#include "Weather/WeatherState.h"
 #include "Particles/Particles.h"
 #include "Terrain/TerrainCulling.h"
 #include "Terrain/WorldTerrain.h"
@@ -1245,7 +1246,7 @@ TEST_F(WorldEntryTest, TheFirstGameStepReadsTheTrapezoidOfTheLastSelectionDraw)
         // no random pick), and the step's UI.
         reference.random = Advanced(reference.random, OwnRecordClose + OwnRecordClose + GameUiStepRandoms);
         const auto heroBefore = tested.Hero();
-        const auto weatherBefore = tested.world.Runtime().leafWeather;
+        const auto weatherBefore = tested.world.Runtime().weather.leaves;
         const auto layerBefore = tested.world.Runtime().heroCellLayer;
 
         game.Step(Client::Input::InputState{});

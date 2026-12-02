@@ -12,6 +12,7 @@
 #include "Models/Skeleton.h"
 #include "MapScripts/Atlans/AtlansObjectStep.h"
 #include "MapScripts/CastleSiege/CastleSiegeObjectStep.h"
+#include "MapScripts/Crywolf/CrywolfObjectStep.h"
 #include "Events/ChaosCastle/ChaosCastle.h"
 #include "MapScripts/Dungeon/DungeonObjectStep.h"
 #include "Events/EventMapObjectStep.h"
@@ -21,6 +22,9 @@
 #include "Effects/ObjectAlpha.h"
 #include "MapScripts/Noria/NoriaObjectStep.h"
 #include "MapScripts/Tarkan/TarkanObjectStep.h"
+#include "WorldObjects/MapObjectLinks.h"
+#include "MapScripts/Kalima/Kalima.h"
+#include "MapScripts/Tarkan/Tarkan.h"
 #include "WorldObjects/WorldObjectMapCreation.h"
 #include "WorldObjects/WorldObjectRegistrations.h"
 #include "WorldObjects/WorldObjectStepServices.h"
@@ -769,16 +773,11 @@ Core::Expected<void, std::string> StepWorldObjectChecked(Kernel::WorldObject& ob
     // The 30 (Castle Siege) reaches 0x42c850, the second link, earlier.
     constexpr std::uint8_t CastleSiegeMap = Maps::CastleSiegeMap;
     constexpr std::uint8_t DevilSquareMap = Maps::DevilSquareMap;
-    constexpr std::uint8_t FirstBloodCastleMap = 11;
-    constexpr std::uint8_t LastBloodCastleMap = 17;
-    const bool bloodCastle = map >= FirstBloodCastleMap && map <= LastBloodCastleMap;
+    const bool bloodCastle = Maps::IsBloodCastle(map);
     const bool chaosCastle = Maps::IsChaosCastle(map);
     // 0x4303c0: the 34 (Crywolf) reaches 0x4303e0, the last link of the chain of 0x605a62.
     constexpr std::uint8_t CrywolfMap = Maps::CrywolfMap;
-    if (map != LorenciaMap && map != DungeonMap && map != DeviasMap && map != NoriaMap && map != LostTowerMap &&
-        map != ArenaMap && map != AtlansMap && map != TarkanMap && map != DevilSquareMap && map != IcarusMap &&
-        map != LoginMap && map != LandOfTrialsMap && map != CastleSiegeMap && map != CrywolfMap &&
-        !Maps::IsKalimaMap(map) && !aida && !bloodCastle && !chaosCastle)
+    if (!ObjectLinksOf(map).stepRead)
     {
         return Core::Unexpected(
             std::format("0x604ab0: el paso de los objetos del mapa {} no está leído", static_cast<int>(map)));
@@ -803,9 +802,7 @@ Core::Expected<void, std::string> StepWorldObjectChecked(Kernel::WorldObject& ob
     if (Maps::IsKalimaMap(map))
     {
         // 0x605a62→0x438a90: AL1 cuts the later handlers, even without a per-type store.
-        constexpr std::int16_t FirstHiddenKalimaObject = 37;
-        constexpr std::int16_t LastHiddenKalimaObject = 40;
-        if (object.type >= FirstHiddenKalimaObject && object.type <= LastHiddenKalimaObject)
+        if (object.type >= MapScripts::Kalima::FirstHiddenObject && object.type <= MapScripts::Kalima::LastHiddenObject)
             object.state.hiddenMesh = Kernel::HiddenObject;
         return {};
     }
@@ -823,7 +820,7 @@ Core::Expected<void, std::string> StepWorldObjectChecked(Kernel::WorldObject& ob
     }
     if (map == CrywolfMap)
     {
-        return StepCrywolfObject(object, random, globals);
+        return MapScripts::Crywolf::StepCrywolfObject(object, random, globals);
     }
     if (bloodCastle)
     {
@@ -897,8 +894,7 @@ Kernel::ObjectDraw DrawOf(const Kernel::WorldObject& object, const glm::vec3& te
         return draw;
     }
     constexpr std::uint8_t TarkanMap = Maps::TarkanMap;
-    constexpr std::int16_t TarkanChromeObject = 0x51;
-    if (map == TarkanMap && object.type == TarkanChromeObject)
+    if (map == TarkanMap && object.type == MapScripts::Tarkan::ChromeObject)
     {
         draw.kind = Kernel::ObjectDrawKind::TarkanChrome;
         return draw;

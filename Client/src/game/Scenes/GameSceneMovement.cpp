@@ -24,6 +24,7 @@
 #include "Core/Log.h"
 #include "Items/InventoryMoves.h"
 #include "Weather/GameLeaves.h"
+#include "Weather/WeatherState.h"
 #include "FrontEnd/SelectionState.h"
 #include "Session/ModuleStates.h"
 #include "Session/HeroMovementHooks.h"
@@ -249,7 +250,7 @@ Core::Expected<void, std::string> GameScene::StepTheLeaves()
         m_context.clock ? static_cast<float>(std::chrono::duration<double, std::milli>(m_context.clock->Now()).count())
                         : 0;
     Weather::GameLeafContext context{world.Leaves(),
-                                     world.Runtime().leafWeather,
+                                     world.Runtime().weather.leaves,
                                      *terrain.heights,
                                      *terrain.attributes,
                                      hero.position,
@@ -263,7 +264,7 @@ Core::Expected<void, std::string> GameScene::StepTheLeaves()
     context.cloudHero = &hero;
     context.movementSpeed = &world.Runtime().movementSpeed;
     // 0x5304f6: the Crywolf weather (0x5763358), rolled by 0x430510.
-    context.crywolfState = &world.Runtime().crywolf.weather;
+    context.crywolfState = &world.Runtime().weather.crywolf;
     return Weather::StepGameLeaves(context);
 }
 } // namespace Client::Scenes

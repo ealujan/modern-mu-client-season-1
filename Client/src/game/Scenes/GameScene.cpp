@@ -82,6 +82,7 @@
 #include "Camera/TerrainPolygonFrame.h"
 #include "Assets/TerrainTiles.h"
 #include "Kernel/WorldRuntime.h"
+#include "Weather/WeatherState.h"
 #include "Assets/WorldModels.h"
 #include "WorldObjects/WorldObjectsDrawing.h"
 #include "Effects/GroundEffectDrawing.h"
@@ -1237,7 +1238,13 @@ Core::Expected<void, std::string> GameScene::DrawTheWorldPass(Render::Frame::Sce
                                                                                          &world.Runtime()
                                                                                               .worldObjects.drawCounter,
                                                                                      .crywolf =
-                                                                                         &world.Runtime().crywolf});
+                                                                                         &world.Runtime().crywolf,
+                                                                                     .crywolfWeather =
+                                                                                         &world.Runtime()
+                                                                                              .weather.crywolf,
+                                                                                     .crywolfObjects =
+                                                                                         &world.Runtime()
+                                                                                              .crywolfObjects});
             !objects.HasValue())
         {
             return Core::Unexpected(objects.Error() + ", en el " + MapText(map));

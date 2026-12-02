@@ -65,6 +65,7 @@
 #include "Terrain/GroundMarks.h"
 #include "Weather/Leaves.h"
 #include "Weather/LeafWeather.h"
+#include "Weather/WeatherState.h"
 #include "Particles/Particles.h"
 #include "Terrain/TerrainCells.h"
 #include "Terrain/TerrainCulling.h"
@@ -1421,7 +1422,7 @@ TEST_F(GameSceneDrawTest, TheStepAfterADrawStepsTheSeenObjects)
         for (const auto slot : probe.flickers)
             objects[slot].seen = true;
         const auto heroBefore = world.Actors()[HeroSlot];
-        const auto weatherBefore = world.Runtime().leafWeather;
+        const auto weatherBefore = world.Runtime().weather.leaves;
         ClothWorld reference = cloth;
         reference.random = Advanced(reference.random, FirstStepDraws + probe.stepDraws);
         GameScene scene = Scene();
@@ -1712,7 +1713,7 @@ TEST_F(GameSceneDrawTest, TheFirstStepAfterTheWaitReadsTheTrapezoidOfTheSelectio
         ASSERT_EQ(Cell(probe.logicalX, probe.logicalY) & 1, 0);
 
         const auto heroBefore = hero;
-        const auto weatherBefore = world.Runtime().leafWeather;
+        const auto weatherBefore = world.Runtime().weather.leaves;
         const auto layerBefore = world.Runtime().heroCellLayer;
         ClothWorld reference = cloth;
         reference.random = Advanced(reference.random, FirstStepDraws);
@@ -1916,7 +1917,7 @@ TEST_F(GameSceneDrawTest, TheStepAgesTheGroundMarksAfterTheCharacters)
         ASSERT_TRUE(scene.Enter().HasValue());
 
         const auto heroBefore = world.Actors()[HeroSlot];
-        const auto weatherBefore = world.Runtime().leafWeather;
+        const auto weatherBefore = world.Runtime().weather.leaves;
         const auto layerBefore = world.Runtime().heroCellLayer;
         ClothWorld reference = cloth;
         reference.random = Advanced(reference.random, FirstStepDraws);
@@ -1956,7 +1957,7 @@ TEST_F(GameSceneDrawTest, WithoutAPreviousDrawTheFirstStepSeesWithTheTrapezoidOf
     ASSERT_TRUE(scene.Enter().HasValue());
 
     const auto heroBefore = world.Actors()[HeroSlot];
-    const auto weatherBefore = world.Runtime().leafWeather;
+    const auto weatherBefore = world.Runtime().weather.leaves;
     const auto layerBefore = world.Runtime().heroCellLayer;
     ClothWorld reference = cloth;
     reference.random = Advanced(reference.random, FirstStepDraws);
@@ -1997,7 +1998,7 @@ TEST_F(GameSceneDrawTest, WithoutPlayerBmdTheStepStopsAtTheBody)
         ASSERT_TRUE(scene.Enter().HasValue());
 
         const auto heroBefore = world.Actors()[HeroSlot];
-        const auto weatherBefore = world.Runtime().leafWeather;
+        const auto weatherBefore = world.Runtime().weather.leaves;
         const auto layerBefore = world.Runtime().heroCellLayer;
         ClothWorld reference = cloth;
         reference.random = Advanced(reference.random, FirstStepDraws);

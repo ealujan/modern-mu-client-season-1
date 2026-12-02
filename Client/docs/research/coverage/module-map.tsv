@@ -13,12 +13,12 @@ app/App/Config.h	125	app/App	app/App	high	engine or protocol layer, no game stat
 app/App/ConfigError.h	16	app/App	app/App	high	engine or protocol layer, no game state
 game/Session/ConnectionKeyFiles.cpp	117	game/Session	game/Session	medium	the session with the servers
 game/Session/ConnectionKeyFiles.h	29	game/Session	game/Session	medium	the session with the servers
-game/Session/HeldModules.cpp	381	game/Session	game/Session	high	the modules' states the Kernel holders bind to, defined above every module (ADR 0029, amended Decision 2)
+game/Session/HeldModules.cpp	383	game/Session	game/Session	high	the modules' states the Kernel holders bind to, defined above every module (ADR 0029, amended Decision 2)
 game/FrontEnd/Credentials.cpp	62	game/FrontEnd	game/FrontEnd	high	the login credentials the login window types and the auto login reads (AR4.5 design: below the session)
 game/FrontEnd/Credentials.h	49	game/FrontEnd	game/FrontEnd	high	the login credentials the login window types and the auto login reads (AR4.5 design: below the session)
 game/Kernel/FaithfulPacer.cpp	83	game/Kernel	game/Kernel	high	the original loop's rhythm (addr.) and its tick count, which the game's windows read too (AR4.5 Step 0)
 game/Kernel/FaithfulPacer.h	41	game/Kernel	game/Kernel	high	the original loop's rhythm (addr.) and its tick count, which the game's windows read too (AR4.5 Step 0)
-game/Kernel/HeldModules.h	283	game/Kernel	game/Kernel	high	the holders of the modules' states, which Session defines, so Kernel includes no module (ADR 0029, amended Decision 2)
+game/Kernel/HeldModules.h	289	game/Kernel	game/Kernel	high	the holders of the modules' states, which Session defines, so Kernel includes no module (ADR 0029, amended Decision 2)
 app/App/FixedStep.cpp	42	app/App	app/App	high	engine or protocol layer, no game state
 app/App/FixedStep.h	26	app/App	app/App	high	engine or protocol layer, no game state
 app/App/FontFiles.cpp	54	app/App	app/App	high	engine or protocol layer, no game state
@@ -49,7 +49,7 @@ engine/Platform/VSyncMode.h	19	engine/Platform	engine/Platform	high	included by 
 engine/Platform/WindowState.cpp	39	engine/Platform	engine/Platform	high	included by Render, UI and Platform
 engine/Platform/WindowState.h	44	engine/Platform	engine/Platform	high	included by Render, UI and Platform
 game/Assets/ModelIds.h	25	game/Assets	game/Assets	high	the model slots the fauna uses, each named after the file the loader puts there (AR1.1)
-game/Assets/EffectTextures.h	10	game/Assets	game/Assets	high	the Data/Effect texture slots that several modules draw with (AR4.3)
+game/Assets/EffectTextures.h	12	game/Assets	game/Assets	high	the Data/Effect texture slots that several modules draw with (AR4.3)
 game/Assets/PlayerSkeleton.cpp	37	game/Assets	game/Assets	high	what 0x60dbe0 sets on Player.bmd's skeleton, out of the engine (item vocabulary)
 game/Assets/PlayerSkeleton.h	14	game/Assets	game/Assets	high	what 0x60dbe0 sets on Player.bmd's skeleton, out of the engine (item vocabulary)
 engine/Audio/ISoundCatalog.h	19	engine/Audio	engine/Audio	high	the sound lookup the platform audio asks for; the game's catalog implements it (AR1.1)
@@ -570,7 +570,7 @@ game/Kernel/ActorState.h	398	game/Kernel	game/Kernel	high	shared core every modu
 game/Actors/ActorWalk.cpp	376	game/Actors	game/Actors	high	actor record/pool, creation, equipment, flags, per-actor step, viewport packets 0x12/0x14/...
 game/Actors/ActorWalk.h	33	game/Actors	game/Actors	high	actor record/pool, creation, equipment, flags, per-actor step, viewport packets 0x12/0x14/...
 game/Actors/ActorsState.h	25	game/Actors	game/Actors	high	what the actors own of the original's globals: the viewport's queue and the reported cell (AR4.1)
-game/MapScripts/Aida/AidaObjectServices.cpp	235	game/MapScripts/Aida	game/MapScripts/Aida	high	what that map does, like TrinityCore's per-zone scripts (2026-11-21 review)
+game/MapScripts/Aida/AidaObjectServices.cpp	236	game/MapScripts/Aida	game/MapScripts/Aida	high	what that map does, like TrinityCore's per-zone scripts (2026-11-21 review)
 game/MapScripts/Aida/AidaObjectServices.h	25	game/MapScripts/Aida	game/MapScripts/Aida	high	what that map does, like TrinityCore's per-zone scripts (2026-11-21 review)
 game/Effects/ArrivalSparks.h	21	game/Effects	game/Effects	high	model effects; uses Joints and Particles (2026-11-21 review)
 game/Effects/ArrowEffects.cpp	1590	game/Effects	game/Effects	high	elf arrows as model effects: the shot, the effect table entry and the step (AR0.1 review)
@@ -684,8 +684,12 @@ game/Events/Crywolf/CrywolfMusic.cpp	80	game/Events/Crywolf	game/Events/Crywolf	
 game/Events/Crywolf/CrywolfMusic.h	11	game/Events/Crywolf	game/Events/Crywolf	high	the event's music (addr.): the track of the stage and, at the end stage, the result's sound (Crywolf homes plan, 2026-11-24)
 game/Events/Crywolf/In/CrywolfPackets.cpp	377	game/Events/Crywolf/In	game/Events/Crywolf/In	high	Crywolf's BD handlers, split from the events' packets
 game/Events/Crywolf/In/CrywolfPackets.h	31	game/Events/Crywolf/In	game/Events/Crywolf/In	high	Crywolf's BD handlers, split from the events' packets
-game/MapScripts/Crywolf/CrywolfObjectServices.cpp	272	game/MapScripts/Crywolf	game/MapScripts/Crywolf	high	what that map does, like TrinityCore's per-zone scripts (2026-11-21 review)
-game/MapScripts/Crywolf/CrywolfObjectServices.h	42	game/MapScripts/Crywolf	game/MapScripts/Crywolf	high	what that map does, like TrinityCore's per-zone scripts (2026-11-21 review)
+game/MapScripts/Crywolf/CrywolfObjectServices.cpp	276	game/MapScripts/Crywolf	game/MapScripts/Crywolf	high	what that map does, like TrinityCore's per-zone scripts (2026-11-21 review)
+game/MapScripts/Crywolf/CrywolfObjectServices.h	84	game/MapScripts/Crywolf	game/MapScripts/Crywolf	high	what that map does, like TrinityCore's per-zone scripts (2026-11-21 review)
+game/MapScripts/Crywolf/CrywolfObjectState.h	16	game/MapScripts/Crywolf	game/MapScripts/Crywolf	high	what only Crywolf's object step keeps between frames (AR4.6)
+game/MapScripts/Crywolf/CrywolfObjectStep.cpp	56	game/MapScripts/Crywolf	game/MapScripts/Crywolf	high	Crywolf's object step, the map script's link of the world objects' step (AR4.6)
+game/MapScripts/Crywolf/CrywolfObjectStep.h	26	game/MapScripts/Crywolf	game/MapScripts/Crywolf	high	Crywolf's object step, the map script's link of the world objects' step (AR4.6)
+game/MapScripts/Crywolf/Crywolf.h	14	game/MapScripts/Crywolf	game/MapScripts/Crywolf	high	the Crywolf object types its script and the world objects' chains name (AR4.6)
 game/Combat/DamageNumbers.cpp	37	game/Combat	game/Combat	high	character attack step (addr.)/(addr.), hits, combat/skill replies, damage numbers
 game/Combat/DamageNumbers.h	15	game/Combat	game/Combat	high	character attack step (addr.)/(addr.), hits, combat/skill replies, damage numbers
 game/Pets/DarkHorse.cpp	116	game/Pets	game/Pets	high	Dark Lord raven/horse, helper table (addr.), A7/A8/A9, pet window
@@ -703,7 +707,7 @@ game/Events/EventDrawing.cpp	557	game/Events	game/Events	high	Devil Square/Blood
 game/Events/EventDrawing.h	32	game/Events	game/Events	high	Devil Square/Blood Castle/Chaos Castle/Crywolf/Kalima event packets, windows, map objects
 game/Events/EventsState.h	35	game/Events	game/Events	high	Devil Square/Blood Castle/Chaos Castle event state held by the session
 game/Events/EventMapObject.h	36	game/Events	game/Events	high	Devil Square/Blood Castle/Chaos Castle/Crywolf/Kalima event packets, windows, map objects
-game/WorldObjects/EventMapObjectFrame.cpp	383	game/WorldObjects	game/WorldObjects	medium	(addr.) per-map object frame (DS/BC/CC), same family as Icarus/Tarkan frames
+game/WorldObjects/EventMapObjectFrame.cpp	385	game/WorldObjects	game/WorldObjects	medium	(addr.) per-map object frame (DS/BC/CC), same family as Icarus/Tarkan frames
 game/WorldObjects/EventMapObjectFrame.h	54	game/WorldObjects	game/WorldObjects	medium	(addr.) per-map object frame (DS/BC/CC), same family as Icarus/Tarkan frames
 game/Events/EventNpcWindows.cpp	502	game/Events	game/Events	high	Devil Square/Blood Castle/Chaos Castle/Crywolf/Kalima event packets, windows, map objects
 game/Events/EventNpcWindows.h	46	game/Events	game/Events	high	Devil Square/Blood Castle/Chaos Castle/Crywolf/Kalima event packets, windows, map objects
@@ -791,7 +795,7 @@ game/Joints/JointDrawing.h	41	game/Joints	game/Joints	high	the joints' part of t
 game/Weather/GameLeafClouds.cpp	134	game/Weather	game/Weather	high	leaves, rain and clouds, like Weather/ in TrinityCore and cMaNGOS (2026-11-21 review)
 game/Weather/GameLeafClouds.h	18	game/Weather	game/Weather	high	leaves, rain and clouds, like Weather/ in TrinityCore and cMaNGOS (2026-11-21 review)
 game/Weather/GameLeaves.cpp	383	game/Weather	game/Weather	high	leaves, rain and clouds, like Weather/ in TrinityCore and cMaNGOS (2026-11-21 review)
-game/Weather/GameLeaves.h	56	game/Weather	game/Weather	high	leaves, rain and clouds, like Weather/ in TrinityCore and cMaNGOS (2026-11-21 review)
+game/Weather/GameLeaves.h	65	game/Weather	game/Weather	high	leaves, rain and clouds, like Weather/ in TrinityCore and cMaNGOS (2026-11-21 review)
 game/Messenger/GameLetters.cpp	704	game/Messenger	game/Messenger	high	friends and letters (2026-11-21 review)
 game/Messenger/GameLetters.h	78	game/Messenger	game/Messenger	high	friends and letters (2026-11-21 review)
 game/Chat/GameMessages.cpp	120	game/Chat	game/Chat	high	the chat that was in Social (2026-11-21 review)
@@ -817,13 +821,13 @@ game/Kernel/GameProjection.cpp	109	game/Kernel	game/Kernel	high	the screen proje
 game/Kernel/GameProjection.h	48	game/Kernel	game/Kernel	high	the screen projection (addr.) that the names, the bubbles, the bars and the picking use, below their users
 game/Actors/Drawing/GameRibbonCreation.cpp	91	game/Actors/Drawing	game/Actors/Drawing	medium	(addr.) player draw: body, cloth, hanging items, item glows, weapon trails; include graph pulls to MonsterRender (2 vs 
 game/Actors/Drawing/GameRibbonCreation.h	31	game/Actors/Drawing	game/Actors/Drawing	medium	(addr.) player draw: body, cloth, hanging items, item glows, weapon trails; include graph pulls to MonsterRender (2 vs 
-game/Scenes/GameScene.cpp	1422	game/Scenes	game/Scenes	medium	scene 5: logic/draw cycle, projection, the (addr.)..(addr.) draw tail; include graph pulls to Assets (8 vs 7 own)
+game/Scenes/GameScene.cpp	1424	game/Scenes	game/Scenes	medium	scene 5: logic/draw cycle, projection, the (addr.)..(addr.) draw tail; include graph pulls to Assets (8 vs 7 own)
 game/Scenes/GameScene.h	329	game/Scenes	game/Scenes	medium	scene 5: logic/draw cycle, projection, the (addr.)..(addr.) draw tail; include graph pulls to Assets (8 vs 7 own)
 game/Scenes/GameSceneFrameProjection.h	54	game/Scenes	game/Scenes	high	scene 5: logic/draw cycle, projection, the (addr.)..(addr.) draw tail
 game/Scenes/GameSceneLogic.cpp	484	game/Scenes	game/Scenes	medium	scene 5: logic/draw cycle, projection, the (addr.)..(addr.) draw tail; include graph pulls to Effects.Models (5 vs 1 o
-game/Scenes/GameSceneMovement.cpp	261	game/Scenes	game/Scenes	medium	scene 5: logic/draw cycle, projection, the (addr.)..(addr.) draw tail; include graph pulls to WorldObjects (3 vs 1 own
+game/Scenes/GameSceneMovement.cpp	270	game/Scenes	game/Scenes	medium	scene 5: logic/draw cycle, projection, the (addr.)..(addr.) draw tail; include graph pulls to WorldObjects (3 vs 1 own
 game/Scenes/GameSceneProjection.cpp	101	game/Scenes	game/Scenes	high	scene 5: logic/draw cycle, projection, the (addr.)..(addr.) draw tail
-game/Scenes/GameSceneTail.cpp	270	game/Scenes	game/Scenes	high	scene 5: logic/draw cycle, projection, the (addr.)..(addr.) draw tail
+game/Scenes/GameSceneTail.cpp	290	game/Scenes	game/Scenes	high	scene 5: logic/draw cycle, projection, the (addr.)..(addr.) draw tail
 game/Scenes/GameSceneUi.cpp	710	game/Scenes	game/Scenes	medium	scene 5: logic/draw cycle, projection, the (addr.)..(addr.) draw tail; include graph pulls to SocialChat (5 vs 3 own)
 game/Social/GameSocialDrawing.cpp	241	game/Social	game/Social	high	trade, party, duel, friends, letters, personal shops (CL9 hito 7, 9, 10)
 game/Social/GameSocialDrawing.h	35	game/Social	game/Social	high	trade, party, duel, friends, letters, personal shops (CL9 hito 7, 9, 10)
@@ -952,7 +956,7 @@ game/Effects/KundunEffects.cpp	220	game/Effects	game/Effects	medium	model effect
 game/Effects/KundunEffects.h	81	game/Effects	game/Effects	medium	model effects; uses Joints and Particles (2026-11-21 review)
 game/Effects/KundunFallEffects.cpp	451	game/Effects	game/Effects	medium	model effects; uses Joints and Particles (2026-11-21 review)
 game/Effects/KundunFallEffects.h	98	game/Effects	game/Effects	medium	model effects; uses Joints and Particles (2026-11-21 review)
-game/MapScripts/LandOfTrials/LandOfTrialsObjectServices.cpp	157	game/MapScripts/LandOfTrials	game/MapScripts/LandOfTrials	high	what that map does, like TrinityCore's per-zone scripts (2026-11-21 review)
+game/MapScripts/LandOfTrials/LandOfTrialsObjectServices.cpp	158	game/MapScripts/LandOfTrials	game/MapScripts/LandOfTrials	high	what that map does, like TrinityCore's per-zone scripts (2026-11-21 review)
 game/MapScripts/LandOfTrials/LandOfTrialsObjectServices.h	44	game/MapScripts/LandOfTrials	game/MapScripts/LandOfTrials	high	what that map does, like TrinityCore's per-zone scripts (2026-11-21 review)
 game/Messenger/LetterPortrait.cpp	970	game/Messenger	game/Messenger	medium	friends and letters (2026-11-21 review)
 game/Messenger/LetterPortrait.h	186	game/Messenger	game/Messenger	medium	friends and letters (2026-11-21 review)
@@ -1042,7 +1046,7 @@ game/Npc/NpcWindows.cpp	640	game/Npc	game/Npc	high	NPC talk, shop/warehouse/chao
 game/Npc/NpcWindows.h	125	game/Npc	game/Npc	high	NPC talk, shop/warehouse/chaos box/jewel mix/pet trainer windows (CL9 hito 6)
 game/Events/ObjectCollapse.cpp	232	game/Events	game/Events	high	Devil Square/Blood Castle/Chaos Castle/Crywolf/Kalima event packets, windows, map objects
 game/Events/ObjectCollapse.h	72	game/Events	game/Events	high	Devil Square/Blood Castle/Chaos Castle/Crywolf/Kalima event packets, windows, map objects
-game/WorldObjects/ObjectFrameSprites.cpp	273	game/WorldObjects	game/WorldObjects	high	map objects step/draw ((addr.)/(addr.)), per-map object services, fauna (birds/fish/leaves)
+game/WorldObjects/ObjectFrameSprites.cpp	274	game/WorldObjects	game/WorldObjects	high	map objects step/draw ((addr.)/(addr.)), per-map object services, fauna (birds/fish/leaves)
 game/WorldObjects/ObjectFrameSprites.h	55	game/WorldObjects	game/WorldObjects	high	map objects step/draw ((addr.)/(addr.)), per-map object services, fauna (birds/fish/leaves)
 game/Hud/OptionsSettings.cpp	27	game/Hud	game/Hud	medium	options window globals (+0x7e8)
 game/Hud/OptionsSettings.h	17	game/Hud	game/Hud	medium	options window globals (+0x7e8)
@@ -1185,7 +1189,7 @@ game/Joints/SpiralJoints.cpp	296	game/Joints	game/Joints	high	joints (ribbons an
 game/Joints/SpiritJoints.cpp	957	game/Joints	game/Joints	high	joints (ribbons and beams), a module of their own; Effects reach them through a Kernel port (AR4.3)
 game/Joints/StormJoints.cpp	397	game/Joints	game/Joints	high	joints (ribbons and beams), a module of their own; Effects reach them through a Kernel port (AR4.3)
 game/Joints/SweepJoints.cpp	195	game/Joints	game/Joints	high	joints (ribbons and beams), a module of their own; Effects reach them through a Kernel port (AR4.3)
-game/MapScripts/Tarkan/TarkanObjectFrame.cpp	202	game/MapScripts/Tarkan	game/MapScripts/Tarkan	high	what that map does, like TrinityCore's per-zone scripts (2026-11-21 review)
+game/MapScripts/Tarkan/TarkanObjectFrame.cpp	203	game/MapScripts/Tarkan	game/MapScripts/Tarkan	high	what that map does, like TrinityCore's per-zone scripts (2026-11-21 review)
 game/MapScripts/Tarkan/TarkanObjectFrame.h	34	game/MapScripts/Tarkan	game/MapScripts/Tarkan	high	what that map does, like TrinityCore's per-zone scripts (2026-11-21 review)
 game/Terrain/TerrainMarks.cpp	49	game/Terrain	game/Terrain	high	the terrain, out of Kernel (2026-11-21 review)
 game/Terrain/TerrainMarks.h	39	game/Terrain	game/Terrain	high	the terrain, out of Kernel (2026-11-21 review)
@@ -1229,7 +1233,7 @@ game/Effects/WaveEffects.cpp	111	game/Effects	game/Effects	high	model effects; u
 game/Effects/WaveEffects.h	39	game/Effects	game/Effects	high	model effects; uses Joints and Particles (2026-11-21 review)
 game/Actors/Drawing/WeaponTrail.cpp	259	game/Actors/Drawing	game/Actors/Drawing	medium	(addr.) player draw: body, cloth, hanging items, item glows, weapon trails; include graph pulls to Actors (3 vs 1 own)
 game/Actors/Drawing/WeaponTrail.h	21	game/Actors/Drawing	game/Actors/Drawing	medium	(addr.) player draw: body, cloth, hanging items, item glows, weapon trails; include graph pulls to Actors (3 vs 1 own)
-game/Scenes/WinMainLoop.cpp	141	game/Scenes	game/Scenes	high	scene machine: IScene/SceneManager/transitions/loop timing (CL5.4)
+game/Scenes/WinMainLoop.cpp	179	game/Scenes	game/Scenes	high	scene machine: IScene/SceneManager/transitions/loop timing (CL5.4)
 game/Scenes/WinMainLoop.h	41	game/Scenes	game/Scenes	high	scene machine: IScene/SceneManager/transitions/loop timing (CL5.4)
 game/Effects/WizardEffectDrawing.cpp	107	game/Effects	game/Effects	high	model effects; uses Joints and Particles (2026-11-21 review)
 game/Effects/WizardEffectDrawing.h	40	game/Effects	game/Effects	high	model effects; uses Joints and Particles (2026-11-21 review)
@@ -1242,9 +1246,10 @@ game/Scenes/WorldLoadingScene.h	50	game/Scenes	game/Scenes	high	scene 3, the wor
 game/Kernel/WorldMap.h	31	game/Kernel	game/Kernel	medium	durable globals, map load, world entry F3 03, map transitions, terrain state; include graph pulls to Hero (7 vs 1 own)
 game/Assets/WorldModels.cpp	484	game/Assets	game/Assets	high	models and textures, out of Kernel (2026-11-21 review)
 game/Assets/WorldModels.h	115	game/Assets	game/Assets	high	models and textures, out of Kernel (2026-11-21 review)
-game/WorldObjects/WorldObjectsDrawing.cpp	769	game/WorldObjects	game/WorldObjects	high	map objects step/draw ((addr.)/(addr.)), per-map object services, fauna (birds/fish/leaves)
+game/WorldObjects/WorldObjectsDrawing.cpp	779	game/WorldObjects	game/WorldObjects	high	map objects step/draw ((addr.)/(addr.)), per-map object services, fauna (birds/fish/leaves)
 game/WorldObjects/WorldObjectsDrawing.h	145	game/WorldObjects	game/WorldObjects	high	map objects step/draw ((addr.)/(addr.)), per-map object services, fauna (birds/fish/leaves)
-game/Kernel/WorldRuntime.h	408	game/Kernel	game/Kernel	medium	durable globals, map load, world entry F3 03, map transitions, terrain state; include graph pulls to SocialChat (20 vs 3
+game/WorldObjects/MapObjectLinks.h	50	game/WorldObjects	game/WorldObjects	high	which links of the world objects' per-map chains are read, per map id (AR4.6)
+game/Kernel/WorldRuntime.h	401	game/Kernel	game/Kernel	medium	durable globals, map load, world entry F3 03, map transitions, terrain state; include graph pulls to SocialChat (20 vs 3
 game/Assets/WorldSpecialModels.cpp	134	game/Assets	game/Assets	high	models and textures, out of Kernel (2026-11-21 review)
 game/Assets/WorldSpecialModels.h	31	game/Assets	game/Assets	high	models and textures, out of Kernel (2026-11-21 review)
 game/Kernel/HelperTable.cpp	17	game/Kernel	game/Kernel	high	the helpers' table the world holds, shared by the actors and the pets (AR4.1)
@@ -1387,7 +1392,7 @@ game/Ui/Widget.cpp	52	game/Ui	game/Ui	medium	rule ^(Button|Slider|TextField|Widg
 game/Ui/Widget.h	50	game/Ui	game/Ui	medium	rule ^(Button|Slider|TextField|Widget|OldCont
 game/MapScripts/Atlans/AtlansObjectStep.cpp	111	game/MapScripts/Atlans	game/MapScripts/Atlans	medium	what that map does, like TrinityCore's per-zone scripts (2026-11-21 review)
 game/MapScripts/Atlans/AtlansObjectStep.h	35	game/MapScripts/Atlans	game/MapScripts/Atlans	medium	what that map does, like TrinityCore's per-zone scripts (2026-11-21 review)
-game/Fauna/Birds.cpp	447	game/Fauna	game/Fauna	medium	ambient fauna (birds, fish), out of WorldObjects (2026-11-21 review)
+game/Fauna/Birds.cpp	451	game/Fauna	game/Fauna	medium	ambient fauna (birds, fish), out of WorldObjects (2026-11-21 review)
 game/Fauna/Birds.h	60	game/Fauna	game/Fauna	medium	ambient fauna (birds, fish), out of WorldObjects (2026-11-21 review)
 game/Effects/BlastModelEffects.cpp	1521	game/Effects	game/Effects	medium	model effects; uses Joints and Particles (2026-11-21 review)
 game/Effects/BlastModelEffects.h	86	game/Effects	game/Effects	medium	model effects; uses Joints and Particles (2026-11-21 review)
@@ -1441,7 +1446,7 @@ game/Kernel/WorldTextQueue.h	27	game/Kernel	game/Kernel	high	the 3D texts' queue
 game/Kernel/MouseState.cpp	39	game/Kernel	game/Kernel	high	who takes the frame's click: the UI first, then the modules that ask before the hero walks (AR4.2)
 game/Kernel/MouseState.h	37	game/Kernel	game/Kernel	high	who takes the frame's click: the UI first, then the modules that ask before the hero walks (AR4.2)
 game/Kernel/ObjectPass.cpp	31	game/Kernel	game/Kernel	high	a world object and what its step and draw read, which the map scripts, the events and the siege take (AR4.3)
-game/Kernel/ObjectPass.h	104	game/Kernel	game/Kernel	high	a world object and what its step and draw read, which the map scripts, the events and the siege take (AR4.3)
+game/Kernel/ObjectPass.h	116	game/Kernel	game/Kernel	high	a world object and what its step and draw read, which the map scripts, the events and the siege take (AR4.3)
 game/Kernel/WorldObject.h	174	game/Kernel	game/Kernel	high	a world object and what its step and draw read, which the map scripts, the events and the siege take (AR4.3)
 game/MapScripts/Kalima/KalimaObjectMovement.cpp	47	game/MapScripts/Kalima	game/MapScripts/Kalima	medium	a map without an event: what Kalima does with the map as its gate (AR4.3 Step 0)
 game/MapScripts/Kalima/KalimaObjectMovement.h	15	game/MapScripts/Kalima	game/MapScripts/Kalima	medium	a map without an event: what Kalima does with the map as its gate (AR4.3 Step 0)
@@ -1455,8 +1460,10 @@ game/MapScripts/Kalima/KalimaWaves.cpp	35	game/MapScripts/Kalima	game/MapScripts
 game/MapScripts/Kalima/KalimaWaves.h	24	game/MapScripts/Kalima	game/MapScripts/Kalima	medium	a map without an event: what Kalima does with the map as its gate (AR4.3 Step 0)
 game/MapScripts/Kalima/KalimaWorld.cpp	379	game/MapScripts/Kalima	game/MapScripts/Kalima	medium	a map without an event: what Kalima does with the map as its gate (AR4.3 Step 0)
 game/MapScripts/Kalima/KalimaWorld.h	55	game/MapScripts/Kalima	game/MapScripts/Kalima	medium	a map without an event: what Kalima does with the map as its gate (AR4.3 Step 0)
+game/MapScripts/Kalima/Kalima.h	13	game/MapScripts/Kalima	game/MapScripts/Kalima	high	the Kalima object types its script and the world objects' chains name (AR4.6)
 game/Weather/LeafWeather.cpp	78	game/Weather	game/Weather	medium	leaves, rain and clouds, like Weather/ in TrinityCore and cMaNGOS (2026-11-21 review)
 game/Weather/LeafWeather.h	32	game/Weather	game/Weather	medium	leaves, rain and clouds, like Weather/ in TrinityCore and cMaNGOS (2026-11-21 review)
+game/Weather/WeatherState.h	19	game/Weather	game/Weather	high	the leaves' rain and Crywolf's weather, which the leaves' step and drawing read (AR4.6)
 game/Weather/Leaves.cpp	189	game/Weather	game/Weather	medium	leaves, rain and clouds, like Weather/ in TrinityCore and cMaNGOS (2026-11-21 review)
 game/Weather/Leaves.h	95	game/Weather	game/Weather	medium	leaves, rain and clouds, like Weather/ in TrinityCore and cMaNGOS (2026-11-21 review)
 game/Weather/LeafDrawing.cpp	33	game/Weather	game/Weather	high	the leaves' draw, out of WorldObjects (AR4.3)
@@ -1510,6 +1517,7 @@ game/Particles/SpriteDrawing.cpp	119	game/Particles	game/Particles	high	the fram
 game/Particles/SpriteDrawing.h	29	game/Particles	game/Particles	high	the frame sprites' draw, out of WorldObjects (AR4.3)
 game/MapScripts/Tarkan/TarkanObjectStep.cpp	206	game/MapScripts/Tarkan	game/MapScripts/Tarkan	medium	what that map does, like TrinityCore's per-zone scripts (2026-11-21 review)
 game/MapScripts/Tarkan/TarkanObjectStep.h	45	game/MapScripts/Tarkan	game/MapScripts/Tarkan	medium	what that map does, like TrinityCore's per-zone scripts (2026-11-21 review)
+game/MapScripts/Tarkan/Tarkan.h	10	game/MapScripts/Tarkan	game/MapScripts/Tarkan	high	the Tarkan object types its script and the world objects' chains name (AR4.6)
 game/Terrain/TerrainAttributeQuery.cpp	66	game/Terrain	game/Terrain	medium	the terrain, out of Kernel (2026-11-21 review)
 game/Terrain/TerrainAttributeQuery.h	35	game/Terrain	game/Terrain	medium	the terrain, out of Kernel (2026-11-21 review)
 game/Terrain/TerrainDefines.h	12	game/Terrain	game/Terrain	high	the terrain's shared values: the cell size (AR4.1)
@@ -1538,13 +1546,13 @@ game/Effects/WizardModelEffects.cpp	1645	game/Effects	game/Effects	medium	model 
 game/Effects/WizardModelEffects.h	155	game/Effects	game/Effects	medium	model effects; uses Joints and Particles (2026-11-21 review)
 game/Terrain/WorldFiles.cpp	40	game/Terrain	game/Terrain	medium	the terrain, out of Kernel (2026-11-21 review)
 game/Terrain/WorldFiles.h	16	game/Terrain	game/Terrain	medium	the terrain, out of Kernel (2026-11-21 review)
-game/WorldObjects/WorldObjectMapCreation.cpp	259	game/WorldObjects	game/WorldObjects	medium	rule ^(Birds|Fish|IBird|IFish|Leaf|Leaves|ILe
+game/WorldObjects/WorldObjectMapCreation.cpp	213	game/WorldObjects	game/WorldObjects	medium	rule ^(Birds|Fish|IBird|IFish|Leaf|Leaves|ILe
 game/WorldObjects/WorldObjectMapCreation.h	21	game/WorldObjects	game/WorldObjects	medium	rule ^(Birds|Fish|IBird|IFish|Leaf|Leaves|ILe
 game/WorldObjects/WorldObjectRegistrations.cpp	19	game/WorldObjects	game/WorldObjects	medium	rule ^(Birds|Fish|IBird|IFish|Leaf|Leaves|ILe
 game/WorldObjects/WorldObjectRegistrations.h	11	game/WorldObjects	game/WorldObjects	medium	rule ^(Birds|Fish|IBird|IFish|Leaf|Leaves|ILe
-game/WorldObjects/WorldObjectStepServices.cpp	366	game/WorldObjects	game/WorldObjects	medium	rule ^(Birds|Fish|IBird|IFish|Leaf|Leaves|ILe
-game/WorldObjects/WorldObjectStepServices.h	55	game/WorldObjects	game/WorldObjects	medium	rule ^(Birds|Fish|IBird|IFish|Leaf|Leaves|ILe
-game/WorldObjects/WorldObjects.cpp	973	game/WorldObjects	game/WorldObjects	medium	rule ^(Birds|Fish|IBird|IFish|Leaf|Leaves|ILe
+game/WorldObjects/WorldObjectStepServices.cpp	328	game/WorldObjects	game/WorldObjects	medium	rule ^(Birds|Fish|IBird|IFish|Leaf|Leaves|ILe
+game/WorldObjects/WorldObjectStepServices.h	48	game/WorldObjects	game/WorldObjects	medium	rule ^(Birds|Fish|IBird|IFish|Leaf|Leaves|ILe
+game/WorldObjects/WorldObjects.cpp	969	game/WorldObjects	game/WorldObjects	medium	rule ^(Birds|Fish|IBird|IFish|Leaf|Leaves|ILe
 game/WorldObjects/WorldObjects.h	178	game/WorldObjects	game/WorldObjects	medium	rule ^(Birds|Fish|IBird|IFish|Leaf|Leaves|ILe
 game/WorldObjects/WorldObjectsState.h	18	game/WorldObjects	game/WorldObjects	high	the objects' model state, draw counter and Land of Trials' ambience time, held by the session (AR4.6)
 game/Terrain/WorldTerrain.cpp	422	game/Terrain	game/Terrain	medium	the terrain, out of Kernel (2026-11-21 review)
@@ -1557,7 +1565,7 @@ game/Kernel/CharacterClass.h	31	game/Kernel	game/Kernel	high	the character class
 game/Kernel/CastleSiegeFlags.h	30	game/Kernel	game/Kernel	high	the siege flags and map 30 globals (addr.) that characters, monsters, effects and objects read, below them and the castle (AR4.4 design)
 game/Kernel/GameContext.h	57	game/Kernel	game/Kernel	high	the GameContext: the actor pool, the hero, the own record, the inventory, the map and the runtime (AR3.1)
 game/Kernel/GameContext.cpp	83	game/Kernel	game/Kernel	high	the GameContext: the actor pool, the hero, the own record, the inventory, the map and the runtime (AR3.1)
-game/Session/Route.h	346	game/Session	game/Session	high	routes a row's packet to its handler with the parts of the world the handler names (AR2.2)
+game/Session/Route.h	348	game/Session	game/Session	high	routes a row's packet to its handler with the parts of the world the handler names (AR2.2)
 game/Session/Route.cpp	55	game/Session	game/Session	high	routes a row's packet to its handler with the parts of the world the handler names (AR2.2)
 game/Session/SessionContexts.h	83	game/Session	game/Session	high	the world's parts bound to the session: its senders, the chat's, the guild's, the castle's and the events' contexts and the publisher of the world entry (AR2.3)
 game/Session/SessionContexts.cpp	136	game/Session	game/Session	high	the world's parts bound to the session: its senders, the chat's, the guild's, the castle's and the events' contexts and the publisher of the world entry (AR2.3)

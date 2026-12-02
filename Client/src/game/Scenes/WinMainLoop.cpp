@@ -13,6 +13,7 @@
 #include "Audio/SoundId.h"
 #include "Ui/GameUiState.h"
 #include "Weather/LeafWeather.h"
+#include "Weather/WeatherState.h"
 
 #include <chrono>
 #include <cstdint>
@@ -106,7 +107,7 @@ void StepWorldAmbience(Kernel::WorldRuntime& runtime, Crt::CrtRandom& random)
         else
         {
             loop(Wind);
-            if (runtime.leafWeather.current > 0)
+            if (runtime.weather.leaves.current > 0)
                 loop(Rain);
         }
         break;

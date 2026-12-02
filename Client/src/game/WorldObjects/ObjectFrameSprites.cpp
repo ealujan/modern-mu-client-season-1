@@ -1,5 +1,6 @@
 #include "WorldObjects/ObjectFrameSprites.h"
 
+#include "Assets/EffectTextures.h"
 #include "Core/Expected.h"
 #include "Kernel/ObjectPass.h"
 #include "Crt/CrtRandom.h"
@@ -27,7 +28,7 @@ namespace Client::WorldObjects
 {
 namespace
 {
-constexpr std::uint16_t GlowTexture = 0x5ac;
+constexpr std::uint16_t GlowTexture = Assets::Flare01Texture.value;
 constexpr std::uint16_t MagicGroundTexture = 0x61e;
 constexpr std::uint16_t LightningTexture = 0x5d5;
 // 0x6b88d4 (0.01f), 0x6b87f8 (5), 0x6b8a20 (0.6f), 0x6b89dc (0.3f), 0x6b87b8 (0.1f), 0x6b8854 (0.2f), 0x6b87b4 (0.4f),

@@ -1,6 +1,7 @@
 #include "Math/X87.h"
 #include "Models/IModelLibrary.h"
 #include "MapScripts/Crywolf/CrywolfObjectServices.h"
+#include "MapScripts/Crywolf/CrywolfObjectState.h"
 
 #include "Core/Expected.h"
 
@@ -14,6 +15,7 @@
 #include "Render/TextureSlot.h"
 #include "Actors/Drawing/CharacterDrawing.h"
 #include "WorldObjects/WorldObjectsDrawing.h"
+#include "Kernel/ObjectPass.h"
 #include "Kernel/WorldRuntime.h"
 #include "Particles/KalimaParticleKernels.h"
 #include "Effects/ModelEffects.h"
@@ -47,6 +49,7 @@ using Client::Kernel::ObjectDraw;
 using Client::Kernel::ObjectDrawKind;
 using Client::Kernel::WorldObject;
 using Client::MapScripts::Crywolf::CrywolfObjectBody;
+using Client::MapScripts::Crywolf::CrywolfObjectScene;
 using Client::MapScripts::Crywolf::StepCrywolfObjectFrame;
 using Client::Particles::Particle;
 
@@ -58,6 +61,8 @@ struct Fixture
     std::unique_ptr<Client::Particles::FrameSprites> sprites = std::make_unique<Client::Particles::FrameSprites>();
     std::unique_ptr<Client::Effects::ModelEffects> effects = std::make_unique<Client::Effects::ModelEffects>();
     CrywolfGlobals crywolf;
+    std::int32_t weather = 0;
+    Client::MapScripts::Crywolf::CrywolfObjectState objects;
     std::int32_t drawCounter = 1;
     CrtRandom random{7};
 
@@ -72,7 +77,22 @@ struct Fixture
         pass.effects = effects.get();
         pass.objectDrawCounter = &drawCounter;
         pass.crywolf = &crywolf;
+        pass.crywolfWeather = &weather;
+        pass.crywolfObjects = &objects;
         return pass;
+    }
+
+    [[nodiscard]] CrywolfObjectScene Scene()
+    {
+        return {.random = &random,
+                .particles = particles.get(),
+                .sprites = sprites.get(),
+                .effects = effects.get(),
+                .worldClock = 2500.0f,
+                .objectDrawCounter = &drawCounter,
+                .crywolf = &crywolf,
+                .weather = &weather,
+                .objects = &objects};
     }
 
     [[nodiscard]] std::vector<const Particle*> Alive() const
@@ -202,12 +222,12 @@ struct AltarModels final : Client::Models::IModelLibrary
 TEST(CrywolfObjectServicesTest, TheWeatherIsDrawnOnceEverySeventyThousandAndOneObjectFrames)
 {
     Fixture fixture;
-    fixture.crywolf.frameCount = 69999;
+    fixture.objects.frameCount = 69999;
     const auto other = ObjectOf(0x25);
     CrtRandom draws = fixture.random;
-    ASSERT_TRUE(StepCrywolfObjectFrame(other, fixture.Pass()).HasValue());
-    EXPECT_EQ(fixture.crywolf.frameCount, 70000);
-    EXPECT_EQ(fixture.crywolf.weather, 0);
+    ASSERT_TRUE(StepCrywolfObjectFrame(other, fixture.Scene()).HasValue());
+    EXPECT_EQ(fixture.objects.frameCount, 70000);
+    EXPECT_EQ(fixture.weather, 0);
     EXPECT_EQ(fixture.random.State(), draws.State());
 
     for (std::uint32_t seed = 1; seed <= 3; ++seed)
@@ -215,10 +235,10 @@ TEST(CrywolfObjectServicesTest, TheWeatherIsDrawnOnceEverySeventyThousandAndOneO
         SCOPED_TRACE(seed);
         fixture.random = CrtRandom(seed);
         CrtRandom oracle(seed);
-        fixture.crywolf.frameCount = 70000;
-        ASSERT_TRUE(StepCrywolfObjectFrame(other, fixture.Pass()).HasValue());
-        EXPECT_EQ(fixture.crywolf.weather, oracle.Next() % 3);
-        EXPECT_EQ(fixture.crywolf.frameCount, 0);
+        fixture.objects.frameCount = 70000;
+        ASSERT_TRUE(StepCrywolfObjectFrame(other, fixture.Scene()).HasValue());
+        EXPECT_EQ(fixture.weather, oracle.Next() % 3);
+        EXPECT_EQ(fixture.objects.frameCount, 0);
         EXPECT_EQ(fixture.random.State(), oracle.State());
     }
 }
@@ -241,11 +261,11 @@ TEST(CrywolfObjectServicesTest, TheGlowLeavesTwoSpritesThatRiseAndFallWithTheDra
         SCOPED_TRACE(c.counter);
         Fixture fixture;
         fixture.drawCounter = c.counter;
-        fixture.crywolf.glowRotation = c.rotation;
+        fixture.objects.glowRotation = c.rotation;
         CrtRandom draws = fixture.random;
         const auto object = ObjectOf(0x29);
-        ASSERT_TRUE(StepCrywolfObjectFrame(object, fixture.Pass()).HasValue());
-        EXPECT_EQ(fixture.crywolf.glowRotation, c.turned);
+        ASSERT_TRUE(StepCrywolfObjectFrame(object, fixture.Scene()).HasValue());
+        EXPECT_EQ(fixture.objects.glowRotation, c.turned);
         EXPECT_EQ(fixture.random.State(), draws.State());
         const auto sprites = fixture.Sprites();
         ASSERT_EQ(sprites.size(), 2u);
@@ -276,7 +296,7 @@ TEST(CrywolfObjectServicesTest, TheChimneySmokesOnlyWithTheEventStateOne)
             fixture.random = CrtRandom(SeedWith(3, remainder));
             CrtRandom draws = fixture.random;
             const auto object = ObjectOf(0x54);
-            ASSERT_TRUE(StepCrywolfObjectFrame(object, fixture.Pass()).HasValue());
+            ASSERT_TRUE(StepCrywolfObjectFrame(object, fixture.Scene()).HasValue());
             static_cast<void>(draws.Next());
             const auto alive = fixture.Alive();
             if (state != 1 || remainder != 0)
@@ -309,7 +329,7 @@ TEST(CrywolfObjectServicesTest, TheBodiesWithAColorOfTheirOwnDoNotDraw)
     {
         SCOPED_TRACE(type);
         ObjectDraw draw = BodyDraw();
-        ASSERT_TRUE(CrywolfObjectBody(ObjectOf(type), draw, fixture.Pass()).HasValue());
+        ASSERT_TRUE(CrywolfObjectBody(ObjectOf(type), draw, fixture.Scene()).HasValue());
         EXPECT_EQ(draw.kind, ObjectDrawKind::Body);
         const glm::vec3 expected = type == 0x24   ? glm::vec3(std::bit_cast<float>(0x3ecccccdu))
                                    : type == 0xfa ? glm::vec3(0.0f, 0.0f, std::bit_cast<float>(0x3f666666u))
@@ -343,7 +363,7 @@ TEST(CrywolfObjectServicesTest, TheBannerDropsAFadingDecalOnceInThreeWithTheStar
         CrtRandom draws = fixture.random;
         ObjectDraw draw = BodyDraw();
         const auto object = ObjectOf(0x38);
-        ASSERT_TRUE(CrywolfObjectBody(object, draw, fixture.Pass()).HasValue());
+        ASSERT_TRUE(CrywolfObjectBody(object, draw, fixture.Scene()).HasValue());
         EXPECT_EQ(draw.kind, ObjectDrawKind::Body);
         const float level =
             F32(static_cast<double>(draws.Next() % 10000) * static_cast<double>(std::bit_cast<float>(0x38d1b717u)));
@@ -367,13 +387,13 @@ TEST(CrywolfObjectServicesTest, TheBannerDropsAFadingDecalOnceInThreeWithTheStar
     }
     {
         Fixture fixture;
-        auto pass = fixture.Pass();
-        pass.originalFrame = false;
+        auto scene = fixture.Scene();
+        scene.originalFrame = false;
         CrtRandom draws = fixture.random;
         ObjectDraw draw = BodyDraw();
-        ASSERT_TRUE(CrywolfObjectBody(ObjectOf(0x38), draw, pass).HasValue());
+        ASSERT_TRUE(CrywolfObjectBody(ObjectOf(0x38), draw, scene).HasValue());
         fixture.crywolf.state = 1;
-        ASSERT_TRUE(CrywolfObjectBody(ObjectOf(0x38), draw, fixture.Pass()).HasValue());
+        ASSERT_TRUE(CrywolfObjectBody(ObjectOf(0x38), draw, fixture.Scene()).HasValue());
         EXPECT_EQ(fixture.random.State(), draws.State());
         EXPECT_TRUE(fixture.Effects().empty());
     }
@@ -394,7 +414,7 @@ TEST(CrywolfObjectServicesTest, TheTorchesHideTheirBodyAndSparkOnceInThree)
             CrtRandom draws = fixture.random;
             ObjectDraw draw = BodyDraw();
             const auto object = ObjectOf(type);
-            ASSERT_TRUE(CrywolfObjectBody(object, draw, fixture.Pass()).HasValue());
+            ASSERT_TRUE(CrywolfObjectBody(object, draw, fixture.Scene()).HasValue());
             EXPECT_EQ(draw.kind, ObjectDrawKind::Hidden);
             static_cast<void>(draws.Next());
             const auto alive = fixture.Alive();
@@ -435,7 +455,7 @@ TEST(CrywolfObjectServicesTest, TheMistObjectsReleaseACloudOnceInSix)
         fixture.random = CrtRandom(SeedWith(6, 0));
         CrtRandom draws = fixture.random;
         ObjectDraw draw = BodyDraw();
-        ASSERT_TRUE(CrywolfObjectBody(ObjectOf(type), draw, fixture.Pass()).HasValue());
+        ASSERT_TRUE(CrywolfObjectBody(ObjectOf(type), draw, fixture.Scene()).HasValue());
         EXPECT_EQ(draw.kind, ObjectDrawKind::Hidden);
         for (int drawn = 0; drawn < 8; ++drawn)
             static_cast<void>(draws.Next());
@@ -459,20 +479,20 @@ TEST(CrywolfObjectServicesTest, TheMistObjectsReleaseACloudOnceInSix)
 TEST(CrywolfObjectServicesTest, TheSandAndTheQuietSmokeHideTheirBody)
 {
     Fixture fixture;
-    fixture.crywolf.weather = 1;
+    fixture.weather = 1;
     ObjectDraw draw = BodyDraw();
-    ASSERT_TRUE(CrywolfObjectBody(ObjectOf(0x49), draw, fixture.Pass()).HasValue());
+    ASSERT_TRUE(CrywolfObjectBody(ObjectOf(0x49), draw, fixture.Scene()).HasValue());
     EXPECT_EQ(draw.kind, ObjectDrawKind::Hidden);
     EXPECT_EQ(fixture.crywolf.sandOverlay, 0);
-    fixture.crywolf.weather = 0;
+    fixture.weather = 0;
     draw = BodyDraw();
-    ASSERT_TRUE(CrywolfObjectBody(ObjectOf(0x49), draw, fixture.Pass()).HasValue());
+    ASSERT_TRUE(CrywolfObjectBody(ObjectOf(0x49), draw, fixture.Scene()).HasValue());
     EXPECT_EQ(fixture.crywolf.sandOverlay, 1);
 
     fixture.random = CrtRandom(SeedWith(3, 0));
     CrtRandom draws = fixture.random;
     draw = BodyDraw();
-    ASSERT_TRUE(CrywolfObjectBody(ObjectOf(0x4a), draw, fixture.Pass()).HasValue());
+    ASSERT_TRUE(CrywolfObjectBody(ObjectOf(0x4a), draw, fixture.Scene()).HasValue());
     EXPECT_EQ(draw.kind, ObjectDrawKind::Hidden);
     static_cast<void>(draws.Next());
     EXPECT_EQ(fixture.random.State(), draws.State());
@@ -494,7 +514,7 @@ TEST(CrywolfObjectServicesTest, TheRisingSmokeLeavesOnceInTenFiftyAboveTheObject
         CrtRandom draws = fixture.random;
         ObjectDraw draw = BodyDraw();
         const WorldObject object = ObjectOf(0x48);
-        ASSERT_TRUE(CrywolfObjectBody(object, draw, fixture.Pass()).HasValue());
+        ASSERT_TRUE(CrywolfObjectBody(object, draw, fixture.Scene()).HasValue());
         EXPECT_EQ(draw.kind, ObjectDrawKind::Hidden);
         static_cast<void>(draws.Next());
         const auto alive = fixture.Alive();
@@ -527,19 +547,19 @@ TEST(CrywolfObjectServicesTest, TheRisingSmokeLeavesOnceInTenFiftyAboveTheObject
     Fixture between;
     between.random = CrtRandom(SeedWith(10, 0));
     const std::uint32_t before = between.random.State();
-    GameObjectPass pass = between.Pass();
-    pass.originalFrame = false;
+    CrywolfObjectScene scene = between.Scene();
+    scene.originalFrame = false;
     ObjectDraw draw = BodyDraw();
-    ASSERT_TRUE(CrywolfObjectBody(ObjectOf(0x48), draw, pass).HasValue());
+    ASSERT_TRUE(CrywolfObjectBody(ObjectOf(0x48), draw, scene).HasValue());
     EXPECT_EQ(draw.kind, ObjectDrawKind::Hidden);
     EXPECT_EQ(between.random.State(), before);
 
     Fixture missing;
     missing.random = CrtRandom(SeedWith(10, 0));
     CrtRandom draws = missing.random;
-    pass = missing.Pass();
-    pass.particles = nullptr;
-    const auto cut = CrywolfObjectBody(ObjectOf(0x48), draw, pass);
+    scene = missing.Scene();
+    scene.particles = nullptr;
+    const auto cut = CrywolfObjectBody(ObjectOf(0x48), draw, scene);
     ASSERT_FALSE(cut.HasValue());
     EXPECT_NE(cut.Error().find("0x430932"), std::string::npos) << cut.Error();
     static_cast<void>(draws.Next());
@@ -552,15 +572,20 @@ TEST(CrywolfObjectServicesTest, TheUnportedCasesCutWhereTheBinaryReachesThem)
 {
     Fixture fixture;
     ObjectDraw draw = BodyDraw();
-    ASSERT_TRUE(CrywolfObjectBody(ObjectOf(0x51), draw, fixture.Pass()).HasValue());
+    ASSERT_TRUE(CrywolfObjectBody(ObjectOf(0x51), draw, fixture.Scene()).HasValue());
     EXPECT_EQ(draw.kind, ObjectDrawKind::Hidden);
-    auto cut = CrywolfObjectBody(ObjectOf(0x171), draw, fixture.Pass());
+    auto cut = CrywolfObjectBody(ObjectOf(0x171), draw, fixture.Scene());
     ASSERT_FALSE(cut.HasValue());
     EXPECT_NE(cut.Error().find("0x4339d0"), std::string::npos) << cut.Error();
 
-    auto pass = fixture.Pass();
-    pass.crywolf = nullptr;
-    cut = CrywolfObjectBody(ObjectOf(0x24), draw, pass);
+    auto scene = fixture.Scene();
+    scene.crywolf = nullptr;
+    cut = CrywolfObjectBody(ObjectOf(0x24), draw, scene);
+    ASSERT_FALSE(cut.HasValue());
+    EXPECT_NE(cut.Error().find("0x4306a0"), std::string::npos) << cut.Error();
+    scene = fixture.Scene();
+    scene.weather = nullptr;
+    cut = CrywolfObjectBody(ObjectOf(0x24), draw, scene);
     ASSERT_FALSE(cut.HasValue());
     EXPECT_NE(cut.Error().find("0x4306a0"), std::string::npos) << cut.Error();
 }

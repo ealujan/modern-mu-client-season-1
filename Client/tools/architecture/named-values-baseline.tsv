@@ -145,13 +145,6 @@ map	game/Weather/GameLeaves.cpp	RainMap	0x9
 map	game/Weather/GameLeaves.cpp	ReducedLeafMap	0x1e
 map	game/Weather/GameLeaves.cpp	SecondExternalEffectMap	0x36
 map	game/Weather/GameLeaves.cpp	SpecialLeafMap	0x1f
-map	game/WorldObjects/WorldObjectMapCreation.cpp	FirstChaosCastle	0x12
-map	game/WorldObjects/WorldObjectMapCreation.cpp	LastChaosCastle	0x17
-map	game/WorldObjects/WorldObjects.cpp	FirstBloodCastleMap	0xb
-map	game/WorldObjects/WorldObjects.cpp	LastBloodCastleMap	0x11
-map	game/WorldObjects/WorldObjectsDrawing.cpp	FirstBloodCastleMap	0xb
-map	game/WorldObjects/WorldObjectsDrawing.cpp	LastBloodCastleMap	0x11
-map	game/WorldObjects/WorldObjectsDrawing.cpp	LoginCloudMap	0x37
 model	game/Effects/BlastModelEffects.cpp	FirstAnimatedModel	0xad
 model	game/Effects/BlastModelEffects.cpp	LastAnimatedModel	0x151
 model	game/Effects/GameModelEffects.cpp	FirstAnimatedModel	0xad

@@ -36,6 +36,7 @@
 #include "Kernel/SceneId.h"
 #include "Session/ModuleStates.h"
 #include "Kernel/WorldRuntime.h"
+#include "Weather/WeatherState.h"
 #include "Kernel/WorldState.h"
 #include "Particles/SpriteDrawing.h"
 #include "Ui/GameUiState.h"
@@ -226,7 +227,7 @@ Core::Expected<void, std::string> GameScene::DrawTheTail(Render::Frame::SceneCan
             case GameTailStage::WorldLeaves:
             case GameTailStage::EyeLeaves:
                 // 0x5307b2: the 34's 0x66 is drawn only with the Crywolf weather at 1.
-                return DrawGameLeaves(canvas.models, world.Leaves(), runtime.map, view, runtime.crywolf.weather);
+                return DrawGameLeaves(canvas.models, world.Leaves(), runtime.map, view, runtime.weather.crywolf);
             case GameTailStage::Joints:
                 return Joints::DrawJoints(canvas.models, tail.joints, mode, jointResources);
             case GameTailStage::ModelEffects:

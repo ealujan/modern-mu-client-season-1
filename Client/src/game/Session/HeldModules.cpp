@@ -59,9 +59,10 @@
 #include "Ui/OldWindows.h"
 #include "Ui/PanelRegistry.h"
 #include "Ui/SlideBanner.h"
-#include "Weather/LeafWeather.h"
+#include "Weather/WeatherState.h"
 #include "Weather/Leaves.h"
 #include "WorldObjects/WorldObjectsState.h"
+#include "MapScripts/Crywolf/CrywolfObjectState.h"
 
 #include <array>
 #include <cstddef>
@@ -114,12 +115,13 @@ struct RuntimeStates
     Kernel::TradeState trade{};
     Kernel::DuelState duel{};
     Kernel::PersonalShopState personalShop{};
-    Weather::LeafWeather leafWeather{.firstWave = Kernel::InitialLeafCount};
+    Weather::WeatherState weather{.leaves = {.firstWave = Kernel::InitialLeafCount}};
     Items::ItemsState items{};
     Tables::TablesState tables{};
     Pets::PetWindowState petWindow{};
     Skills::SkillsState skills{};
     WorldObjects::WorldObjectsState worldObjects{};
+    MapScripts::Crywolf::CrywolfObjectState crywolfObjects{};
     SessionGlobals session{};
     std::optional<std::string> fatalDataMessage{};
     Kernel::HudState hud{};
@@ -246,9 +248,9 @@ RuntimeModules::RuntimeModules(std::unique_ptr<Session::RuntimeStates> states)
       chatInput(m_states->chatInput), chat(m_states->chat), movement(m_states->movement), quest(m_states->quest),
       events(m_states->events), movementSpeed(m_states->movementSpeed), fullSetScan(m_states->fullSetScan),
       social(m_states->social), party(m_states->party), trade(m_states->trade), duel(m_states->duel),
-      personalShop(m_states->personalShop), leafWeather(m_states->leafWeather), items(m_states->items),
+      personalShop(m_states->personalShop), weather(m_states->weather), items(m_states->items),
       tables(m_states->tables), petWindow(m_states->petWindow), skills(m_states->skills),
-      worldObjects(m_states->worldObjects), session(m_states->session)
+      worldObjects(m_states->worldObjects), crywolfObjects(m_states->crywolfObjects), session(m_states->session)
 {
 }
 

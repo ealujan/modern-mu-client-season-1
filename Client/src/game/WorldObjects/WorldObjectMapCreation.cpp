@@ -18,9 +18,7 @@ namespace
 std::uint8_t CreateChaosCastleObject(Kernel::WorldObject& object, std::int32_t map)
 {
     // 0x405950: the accepted map returns AL = 1 even if the type writes nothing.
-    constexpr std::int32_t FirstChaosCastle = 18;
-    constexpr std::int32_t LastChaosCastle = 23;
-    if (map < FirstChaosCastle || map > LastChaosCastle)
+    if (!Maps::IsChaosCastle(map))
     {
         return 0;
     }

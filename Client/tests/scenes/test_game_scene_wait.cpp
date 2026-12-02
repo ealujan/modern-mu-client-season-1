@@ -42,6 +42,7 @@
 #include "support/RecordingFrameTarget.h"
 #include "support/SessionHarness.h"
 #include "Weather/LeafWeather.h"
+#include "Weather/WeatherState.h"
 
 #include <glm/ext/vector_float3.hpp>
 
@@ -239,7 +240,7 @@ TEST_F(InitialGameWaitTest, TheFirstGameStepKeepsSelectionTerrainAndStepsActorsE
     }
     EXPECT_EQ(effect.life, 19);
     EXPECT_TRUE(effect.alive);
-    EXPECT_EQ(world.Runtime().leafWeather.phase, 20); // 530564..530585: phase=(phase+20)%2000.
+    EXPECT_EQ(world.Runtime().weather.leaves.phase, 20); // 530564..530585: phase=(phase+20)%2000.
     EXPECT_EQ(std::ranges::count_if(world.Leaves().All(), [](const auto& leaf) { return leaf.alive; }), 80);
     EXPECT_EQ(selection.Terrain(), selectionTerrain);
     EXPECT_EQ(selectionTerrain->heights->cells[0], heightBefore);

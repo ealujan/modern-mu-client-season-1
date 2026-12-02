@@ -7,6 +7,7 @@
 #include "Audio/SoundId.h"
 #include "Sound/SoundRequests.h"
 #include "Weather/LeafWeather.h"
+#include "Weather/WeatherState.h"
 
 #include <glm/ext/vector_float3.hpp>
 #include <gtest/gtest.h>
@@ -112,7 +113,7 @@ TEST(WorldRuntimeAudioTest, TheInnStopsRainAndAtlantisStartsOnlyItsOwnAmbience)
     Crt::CrtRandom random(1);
     runtime.map = 0;
     runtime.heroCellLayer = 4;
-    runtime.leafWeather.current = 1;
+    runtime.weather.leaves.current = 1;
     StepWorldAmbience(runtime, random);
 
     EXPECT_TRUE(playback.sounds.empty());

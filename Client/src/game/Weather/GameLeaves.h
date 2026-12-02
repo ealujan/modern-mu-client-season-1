@@ -53,7 +53,7 @@ struct GameLeafContext
     Particles::Particles* particles = nullptr;
     // With nullptr it uses ADR0014's retained profile, not std::sin.
     Weather::ILeafWaveEvaluator* waveEvaluator = nullptr;
-    // 0x5763358, Crywolf's weather (WorldRuntime::crywolf.weather), which 0x430510 rolls.
+    // 0x5763358, Crywolf's weather (Weather::WeatherState::crywolf), which 0x430510 rolls.
     const std::int32_t* crywolfState = nullptr;
     // Only the cloud creators 0x443990/0x435600: Movement/angles and the real state of 0x508940.
     Kernel::ActorState* cloudHero = nullptr;

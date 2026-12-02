@@ -30,6 +30,7 @@
 #include "Session/ViewportHooks.h"
 #include "Kernel/WorldEntryResources.h"
 #include "Weather/LeafWeather.h"
+#include "Weather/WeatherState.h"
 
 #include <algorithm>
 #include <array>
@@ -164,7 +165,7 @@ template <> struct RoutedPart<Weather::LeafWeather&>
 {
     static Weather::LeafWeather& Of(const Kernel::WorldEntryResources& world, Session::ServerSession&)
     {
-        return world.world.Runtime().leafWeather;
+        return world.world.Runtime().weather.leaves;
     }
 };
 

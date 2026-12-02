@@ -55,6 +55,11 @@ namespace Client::Items
 struct ItemsState;
 } // namespace Client::Items
 
+namespace Client::MapScripts::Crywolf
+{
+struct CrywolfObjectState;
+} // namespace Client::MapScripts::Crywolf
+
 namespace Client::Movement
 {
 struct GameMovementState;
@@ -112,7 +117,7 @@ struct SlideBanner;
 
 namespace Client::Weather
 {
-struct LeafWeather;
+struct WeatherState;
 } // namespace Client::Weather
 
 namespace Client::WorldObjects
@@ -245,9 +250,8 @@ public:
     TradeState& trade;
     DuelState& duel;
     PersonalShopState& personalShop;
-    // 0x75fdc38: the 0F's target. 0x75fdc3c is the current count, which that packet does not change. 0x530490's
-    // durable state for the future leaves binder; receiving a 0F does not create rain.
-    Weather::LeafWeather& leafWeather;
+    // The leaves' rain and Crywolf's weather.
+    Weather::WeatherState& weather;
     // The inventory's globals outside the grids: the floor items', the dialogs' item, the move's target, the label's
     // copy and the repair's flag.
     Items::ItemsState& items;
@@ -257,6 +261,8 @@ public:
     Skills::SkillsState& skills;
     // The objects' model state, draw counter and Land of Trials' ambience time.
     WorldObjects::WorldObjectsState& worldObjects;
+    // Crywolf's objects' frame count and glow turn.
+    MapScripts::Crywolf::CrywolfObjectState& crywolfObjects;
     Session::SessionGlobals& session;
 };
 
