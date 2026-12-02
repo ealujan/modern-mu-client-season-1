@@ -16,7 +16,7 @@
 #include "Render/TextureSlot.h"
 #include "Kernel/ActorState.h"
 #include "Actors/Drawing/CharacterDrawing.h"
-#include "Effects/ActorEffectHooks.h"
+#include "Joints/EffectSpawner.h"
 #include "Joints/FaunaJointCreation.h"
 #include "Kernel/DrawTailState.h"
 #include "Monsters/Drawing/MonsterBodyPasses.h"

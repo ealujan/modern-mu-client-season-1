@@ -1,6 +1,6 @@
 #pragma once
 
-#include "Effects/ActorEffectHooks.h"
+#include "Joints/EffectSpawner.h"
 #include "GameApi.h"
 #include "Session/CharacterDrawHooks.h"
 #include "Session/ServerSession.h"

@@ -20,7 +20,7 @@
 #include "Tables/PlayerBones.h"
 #include "Terrain/TerrainCulling.h"
 #include "Actors/Drawing/PosePublishing.h"
-#include "Actors/EffectHooks.h"
+#include "Kernel/EffectSpawner.h"
 #include "Actors/FullSetScan.h"
 #include "Kernel/DrawTailState.h"
 #include "Kernel/PartyMembers.h"

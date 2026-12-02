@@ -19,7 +19,7 @@
 #include "Actors/ActorEffectFlags.h"
 #include "Actors/ActorFlags.h"
 #include "Kernel/ActorState.h"
-#include "Effects/ActorEffectHooks.h"
+#include "Joints/EffectSpawner.h"
 #include "Combat/BlastEffectCalls.h"
 #include "Kernel/DrawTailState.h"
 #include "Kernel/OwnCharacterRecord.h"

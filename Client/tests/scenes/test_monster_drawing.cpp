@@ -45,7 +45,7 @@
 
 #include "support/PlayerActors.h"
 #include "support/RecordingSink.h"
-#include "Effects/ActorEffectHooks.h"
+#include "Joints/EffectSpawner.h"
 #include "Session/CharacterDrawHooks.h"
 #include "Monsters/MonstersState.h"
 

@@ -15,7 +15,7 @@
 #include "Kernel/ActorState.h"
 #include "Actors/Drawing/CharacterDrawing.h"
 #include "Kernel/PoseBuffer.h"
-#include "Effects/ActorEffectHooks.h"
+#include "Joints/EffectSpawner.h"
 #include "Joints/FaunaJointCreation.h"
 #include "Kernel/DrawTailState.h"
 #include "Kernel/JointRequest.h"

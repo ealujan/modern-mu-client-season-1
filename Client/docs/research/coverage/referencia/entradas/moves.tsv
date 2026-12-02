@@ -1548,3 +1548,6 @@ c964abe2f644f8b3150cb533a69dc6511cab8e80	Client/src/Scenes/CastleWeaponBodies.cp
 	Client/src/game/Session/SessionState.h	Client/src/game/FrontEnd/SessionState.h
 	Client/src/game/Events/EventPackets.cpp	Client/src/game/Events/In/EventPackets.cpp
 	Client/src/game/Events/EventPackets.h	Client/src/game/Events/In/EventPackets.h
+	Client/src/game/Actors/EffectHooks.h	Client/src/game/Kernel/EffectSpawner.h
+	Client/src/game/Effects/ActorEffectHooks.h	Client/src/game/Joints/EffectSpawner.h
+	Client/src/game/Effects/ActorEffectHooks.cpp	Client/src/game/Joints/EffectSpawner.cpp

@@ -1,6 +1,6 @@
 #include "Actors/ActorFlags.h"
 
-#include "Actors/EffectHooks.h"
+#include "Kernel/EffectSpawner.h"
 #include "Core/Expected.h"
 #include "Tables/PlayerModels.h"
 #include "Kernel/ActorState.h"

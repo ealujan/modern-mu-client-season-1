@@ -1,6 +1,6 @@
 #pragma once
 
-#include "Effects/ActorEffectHooks.h"
+#include "Joints/EffectSpawner.h"
 #include "Kernel/WorldState.h"
 
 #include <memory>

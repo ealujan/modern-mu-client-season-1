@@ -10,7 +10,7 @@
 #include "Kernel/DrawTailState.h"
 #include "Effects/GameParticles.h"
 #include "Effects/ModelEffects.h"
-#include "Effects/ActorEffectHooks.h"
+#include "Joints/EffectSpawner.h"
 #include "Particles/ParticleOwner.h"
 #include "Particles/Particles.h"
 #include "support/ParticleDrawRecorder.h"

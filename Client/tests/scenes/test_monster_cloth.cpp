@@ -25,7 +25,7 @@
 #include "Particles/Sprites.h"
 #include "Terrain/TerrainLighting.h"
 #include "Terrain/WorldTerrain.h"
-#include "Effects/ActorEffectHooks.h"
+#include "Joints/EffectSpawner.h"
 #include "Session/CharacterDrawHooks.h"
 
 #include <gtest/gtest.h>

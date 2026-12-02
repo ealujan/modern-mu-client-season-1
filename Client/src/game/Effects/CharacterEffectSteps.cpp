@@ -1,6 +1,6 @@
 #include "Effects/CharacterEffectSteps.h"
 
-#include "Actors/EffectHooks.h"
+#include "Kernel/EffectSpawner.h"
 #include "Core/Expected.h"
 #include "Crt/CrtRandom.h"
 #include "Kernel/ActorState.h"

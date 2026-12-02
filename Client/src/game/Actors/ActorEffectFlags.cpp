@@ -8,7 +8,7 @@
 #include "Actors/ActorFlags.h"
 #include "Kernel/ActorState.h"
 #include "Camera/GameCamera.h"
-#include "Actors/EffectHooks.h"
+#include "Kernel/EffectSpawner.h"
 #include "Kernel/DrawTailState.h"
 #include "Kernel/JointRequest.h"
 #include "Tables/TextTable.h"

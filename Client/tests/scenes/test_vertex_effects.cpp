@@ -12,7 +12,7 @@
 #include "Actors/Drawing/CharacterDrawing.h"
 #include "Joints/FaunaJointCreation.h"
 #include "Kernel/DrawTailState.h"
-#include "Effects/ActorEffectHooks.h"
+#include "Joints/EffectSpawner.h"
 #include "Effects/BlastModelEffects.h"
 #include "Effects/ModelEffects.h"
 #include "Particles/Particles.h"

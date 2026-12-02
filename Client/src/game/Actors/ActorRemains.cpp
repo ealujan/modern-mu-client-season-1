@@ -7,7 +7,7 @@
 #include "Models/Skeleton.h"
 #include "Kernel/ActorState.h"
 #include "Terrain/GroundMarks.h"
-#include "Actors/EffectHooks.h"
+#include "Kernel/EffectSpawner.h"
 
 #include <glm/ext/vector_float3.hpp>
 

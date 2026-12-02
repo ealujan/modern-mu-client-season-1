@@ -15,7 +15,7 @@
 #include "Actors/CharacterStep.h"
 #include "Session/CharacterStepHooks.h"
 #include "Assets/FaunaModels.h"
-#include "Effects/ActorEffectHooks.h"
+#include "Joints/EffectSpawner.h"
 #include "Kernel/SceneId.h"
 #include "Kernel/WorldRuntime.h"
 #include "Kernel/WorldState.h"

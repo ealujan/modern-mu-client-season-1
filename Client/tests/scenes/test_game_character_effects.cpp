@@ -20,7 +20,7 @@
 #include "Pets/DarkSpirit.h"
 #include "Kernel/PoseBuffer.h"
 #include "Joints/FaunaJointCreation.h"
-#include "Effects/ActorEffectHooks.h"
+#include "Joints/EffectSpawner.h"
 #include "Actors/FullSetScan.h"
 #include "Kernel/DrawTailState.h"
 #include "Effects/GameParticles.h"

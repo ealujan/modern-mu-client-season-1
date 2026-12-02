@@ -7,7 +7,7 @@
 #include "Render/Pass3D.h"
 #include "Camera/GameCamera.h"
 
-#include "Effects/ActorEffectHooks.h"
+#include "Joints/EffectSpawner.h"
 #include "Session/CharacterDrawHooks.h"
 #include "Session/ServerSession.h"
 #include "FrontEnd/SessionState.h"

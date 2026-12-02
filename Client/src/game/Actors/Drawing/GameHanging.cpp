@@ -20,7 +20,7 @@
 #include "Actors/Drawing/CharacterDrawing.h"
 #include "Actors/Drawing/PosePublishing.h"
 #include "Kernel/PoseBuffer.h"
-#include "Actors/EffectHooks.h"
+#include "Kernel/EffectSpawner.h"
 #include "Actors/Drawing/GameItemSpecialDrawing.h"
 #include "Kernel/GuildDirectory.h"
 #include "Kernel/ChaosCastleAlpha.h"

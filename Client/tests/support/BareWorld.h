@@ -5,7 +5,7 @@
 #include "Data/Terrain/TerrainAttributes.h"
 #include "Data/Terrain/TerrainHeights.h"
 #include "Models/Cloth.h"
-#include "Effects/ActorEffectHooks.h"
+#include "Joints/EffectSpawner.h"
 #include "FrontEnd/LoginModels.h"
 #include "FrontEnd/SelectionState.h"
 #include "Kernel/WorldState.h"

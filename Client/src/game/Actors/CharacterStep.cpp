@@ -20,7 +20,7 @@
 #include "Models/Skeleton.h"
 #include "Actors/ActorActions.h"
 #include "Actors/ActorCooldownServices.h"
-#include "Actors/EffectHooks.h"
+#include "Kernel/EffectSpawner.h"
 #include "Actors/ActorCreation.h"
 #include "Actors/ActorMotion.h"
 #include "Actors/ActorRemains.h"

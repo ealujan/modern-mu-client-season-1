@@ -7,7 +7,7 @@
 #include "Models/Skinning.h"
 #include "Kernel/ActorState.h"
 #include "Actors/Drawing/CharacterDrawing.h"
-#include "Actors/EffectHooks.h"
+#include "Kernel/EffectSpawner.h"
 #include "Kernel/JointRequest.h"
 #include "Kernel/ModelEffectArguments.h"
 #include "Particles/Particles.h"

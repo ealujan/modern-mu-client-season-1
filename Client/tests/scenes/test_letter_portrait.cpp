@@ -27,7 +27,7 @@
 #include "Render/Text/IGlyphRasterizer.h"
 #include "Render/Pass3D.h"
 #include "Kernel/ActorState.h"
-#include "Effects/ActorEffectHooks.h"
+#include "Joints/EffectSpawner.h"
 #include "Chat/ChatReceive.h"
 #include "Pets/DarkHorse.h"
 #include "Actors/Drawing/GameCharacters.h"

@@ -34,7 +34,7 @@
 #include "Terrain/WorldTerrain.h"
 
 #include "support/FakeTextureStore.h"
-#include "Effects/ActorEffectHooks.h"
+#include "Joints/EffectSpawner.h"
 #include "Session/CharacterDrawHooks.h"
 #include "Kernel/DuelState.h"
 

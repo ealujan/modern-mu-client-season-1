@@ -18,7 +18,7 @@
 #include "Actors/Drawing/CharacterDrawing.h"
 #include "Actors/Drawing/VertexEffects.h"
 #include "Kernel/WorldState.h"
-#include "Actors/EffectHooks.h"
+#include "Kernel/EffectSpawner.h"
 #include "Effects/ModelEffects.h"
 #include "Effects/SkinShellEffects.h"
 

@@ -33,7 +33,7 @@
 
 #include "support/FakeTextureStore.h"
 #include "support/PlayerActors.h"
-#include "Effects/ActorEffectHooks.h"
+#include "Joints/EffectSpawner.h"
 #include "Session/CharacterDrawHooks.h"
 
 #include <glm/ext/vector_float2.hpp>

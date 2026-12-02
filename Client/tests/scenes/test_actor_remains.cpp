@@ -5,7 +5,7 @@
 #include "Math/HalfLifeMath.h"
 #include "Models/Skeleton.h"
 #include "Kernel/ActorState.h"
-#include "Effects/ActorEffectHooks.h"
+#include "Joints/EffectSpawner.h"
 #include "Terrain/GroundMarks.h"
 #include "Effects/ModelEffects.h"
 #include "support/PlayerActors.h"

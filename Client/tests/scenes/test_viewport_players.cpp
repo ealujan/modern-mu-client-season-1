@@ -28,7 +28,7 @@
 #include "Actors/ActorConstruction.h"
 #include "Actors/ActorCreation.h"
 #include "Kernel/ActorState.h"
-#include "Effects/ActorEffectHooks.h"
+#include "Joints/EffectSpawner.h"
 #include "Pets/DarkSpirit.h"
 #include "Joints/FaunaJointCreation.h"
 #include "Kernel/DrawTailState.h"

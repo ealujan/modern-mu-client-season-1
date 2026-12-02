@@ -10,7 +10,7 @@
 #include "Kernel/ActorState.h"
 #include "Kernel/HelperTable.h"
 #include "Kernel/DrawTailState.h"
-#include "Actors/EffectHooks.h"
+#include "Kernel/EffectSpawner.h"
 #include "Kernel/JointRequest.h"
 #include "Core/Expected.h"
 #include "Kernel/OwnCharacterRecord.h"

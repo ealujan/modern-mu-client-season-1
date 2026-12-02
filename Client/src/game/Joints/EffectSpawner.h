@@ -2,7 +2,7 @@
 
 #include "Core/Expected.h"
 #include "GameApi.h"
-#include "Actors/EffectHooks.h"
+#include "Kernel/EffectSpawner.h"
 
 #include <glm/ext/vector_float3.hpp>
 

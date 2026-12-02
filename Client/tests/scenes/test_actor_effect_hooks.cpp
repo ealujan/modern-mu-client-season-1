@@ -1,6 +1,6 @@
-#include "Effects/ActorEffectHooks.h"
+#include "Joints/EffectSpawner.h"
 
-#include "Actors/EffectHooks.h"
+#include "Kernel/EffectSpawner.h"
 #include "Joints/FaunaJointCreation.h"
 #include "Kernel/DrawTailState.h"
 #include "Kernel/JointRequest.h"

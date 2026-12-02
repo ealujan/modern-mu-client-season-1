@@ -1,9 +1,9 @@
-#include "Effects/ActorEffectHooks.h"
+#include "Joints/EffectSpawner.h"
 
 #include "Core/Expected.h"
 #include "Joints/FaunaJointCreation.h"
 #include "Kernel/DrawTailState.h"
-#include "Actors/EffectHooks.h"
+#include "Kernel/EffectSpawner.h"
 #include "Kernel/JointRequest.h"
 #include "Kernel/ModelEffectArguments.h"
 #include "Kernel/WorldMap.h"

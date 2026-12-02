@@ -7,7 +7,7 @@
 #include "Actors/CharacterStep.h"
 #include "Kernel/WorldMap.h"
 #include "Kernel/WorldState.h"
-#include "Effects/ActorEffectHooks.h"
+#include "Joints/EffectSpawner.h"
 #include "Effects/ModelEffects.h"
 #include "Particles/Particles.h"
 #include "support/PlayerActors.h"

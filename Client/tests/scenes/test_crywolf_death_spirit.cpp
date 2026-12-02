@@ -3,7 +3,7 @@
 #include "Effects/CrywolfDeathSpiritEffects.h"
 #include "Kernel/ActorState.h"
 #include "Effects/CharacterEffectSteps.h"
-#include "Effects/ActorEffectHooks.h"
+#include "Joints/EffectSpawner.h"
 #include "Joints/FaunaJointCreation.h"
 #include "Kernel/DrawTailState.h"
 #include "Particles/Sprites.h"
