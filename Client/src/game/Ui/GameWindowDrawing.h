@@ -55,6 +55,12 @@ void DrawText(Ui::GameHudContext& context, std::int32_t x, std::int32_t y, std::
 // background; empty and with no box, nothing.
 void DrawInBox(Ui::GameHudContext& context, std::int32_t x, std::int32_t y, std::string_view text, std::int32_t box);
 
+// 0x5542f0(x, y, text, 0, 1, 0) and 0x5542f0(x, y, text, box, 2, 0): DrawText and DrawInBox without 0x554180's
+// measure, so 0x77f31b8 and 0x77f31bc keep what they had.
+void DrawTextWithoutMeasure(Ui::GameHudContext& context, std::int32_t x, std::int32_t y, std::string_view text);
+void DrawInBoxWithoutMeasure(Ui::GameHudContext& context, std::int32_t x, std::int32_t y, std::string_view text,
+                             std::int32_t box);
+
 // 0x554180(x, y, text, width, 0, ·): 0x467060 with mode 1 and a width, the box of that width from x
 // (0x467102..0x467119); if the text is wider, it shows from column cx − width. Leaves the measure clipped to the width,
 // like DrawInBox.

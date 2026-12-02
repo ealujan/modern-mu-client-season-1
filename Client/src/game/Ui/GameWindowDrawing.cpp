@@ -160,11 +160,16 @@ void SelectFont(Ui::GameHudContext& context, Render::Text::FontKind font)
     context.hud.dcFont = font;
 }
 
-void DrawText(Ui::GameHudContext& context, std::int32_t x, std::int32_t y, std::string_view text)
+void DrawTextWithoutMeasure(Ui::GameHudContext& context, std::int32_t x, std::int32_t y, std::string_view text)
 {
-    Kernel::HudState& hud = context.hud;
+    const Kernel::HudState& hud = context.hud;
     if (!text.empty())
         context.text.Draw(x, y, text, Render::Text::TextStyle{.font = hud.dcFont, .colors = hud.textColors});
+}
+
+void DrawText(Ui::GameHudContext& context, std::int32_t x, std::int32_t y, std::string_view text)
+{
+    DrawTextWithoutMeasure(context, x, y, text);
     KeepTheMeasure(context, text, 0);
 }
 
@@ -174,10 +179,11 @@ std::int32_t BoxWidth(const Ui::GameHudContext& context, std::uint32_t designWid
     return static_cast<std::int32_t>(screenWidth * designWidth / DesignWidth);
 }
 
-void DrawInBox(Ui::GameHudContext& context, std::int32_t x, std::int32_t y, std::string_view text, std::int32_t box)
+void DrawInBoxWithoutMeasure(Ui::GameHudContext& context, std::int32_t x, std::int32_t y, std::string_view text,
+                             std::int32_t box)
 {
-    Kernel::HudState& hud = context.hud;
-    // 0x554180: 0x465950 with a text or with a box. 0x467060 in mode 2 (0x46711b..0x467132): the box of
+    const Kernel::HudState& hud = context.hud;
+    // 0x465950 with a text or with a box. 0x467060 in mode 2 (0x46711b..0x467132): the box of
     // cx + 2 · ((box − cx) / 2) columns from _ftol(x · rx), with the whole background, and the text shifted (box − cx)
     // / 2.
     if (!text.empty() || box != 0)
@@ -186,6 +192,11 @@ void DrawInBox(Ui::GameHudContext& context, std::int32_t x, std::int32_t y, std:
         context.text.DrawColumns(x, y, text, Render::Text::TextStyle{.font = hud.dcFont, .colors = hud.textColors},
                                  -placed.textColumn, placed.width);
     }
+}
+
+void DrawInBox(Ui::GameHudContext& context, std::int32_t x, std::int32_t y, std::string_view text, std::int32_t box)
+{
+    DrawInBoxWithoutMeasure(context, x, y, text, box);
     KeepTheMeasure(context, text, box);
 }
 

@@ -38,6 +38,7 @@ std::int32_t Signed(const CastleSiege::CastleData& data, std::uint32_t at)
     return std::bit_cast<std::int32_t>(data.U32(at));
 }
 
+// 0x660eb0.
 std::int32_t Defense(std::uint32_t type, std::int32_t level)
 {
     constexpr std::array<std::int32_t, 4> Gate{100, 180, 300, 520};
@@ -48,6 +49,7 @@ std::int32_t Defense(std::uint32_t type, std::int32_t level)
     return (type == CastleSiege::GateType ? Gate : Statue)[tier];
 }
 
+// 0x660fe0.
 std::int32_t Recovery(std::uint32_t type, std::int32_t level)
 {
     if (type == CastleSiege::GateType)
@@ -57,6 +59,7 @@ std::int32_t Recovery(std::uint32_t type, std::int32_t level)
     return level >= 0 && level <= 2 ? level : 3;
 }
 
+// 0x660e20.
 std::int32_t LifeDelta(std::uint32_t type, std::int32_t maxLife)
 {
     if (type == CastleSiege::GateType)
@@ -66,6 +69,7 @@ std::int32_t LifeDelta(std::uint32_t type, std::int32_t maxLife)
     return -1;
 }
 
+// 0x660f60.
 std::int32_t DefenseDelta(std::uint32_t type, std::int32_t level)
 {
     constexpr std::array<std::int32_t, 3> Gate{80, 120, 220};
@@ -82,6 +86,7 @@ float TierWidth(std::int32_t tier)
     return static_cast<float>(std::bit_cast<std::int32_t>((static_cast<std::uint32_t>(tier) * 3u + 3u) * 2u));
 }
 
+// 0x662010.
 void NpcIcon(Ui::GameHudContext& context, const CastleSiege::CastleData& data, std::uint32_t at, std::int32_t x,
              std::int32_t y)
 {
@@ -136,7 +141,7 @@ Core::Expected<void, std::string> UpgradeText(Ui::GameHudContext& context, std::
     auto format = CastleUi::Text(context.texts, text);
     if (!format.HasValue())
         return Core::Unexpected(std::move(format).Error());
-    Ui::WindowDrawing::DrawText(context, x, y, Crt::Sprintf(format.Value(), value));
+    Ui::WindowDrawing::DrawTextWithoutMeasure(context, x, y, Crt::Sprintf(format.Value(), value));
     return {};
 }
 
@@ -196,6 +201,7 @@ Core::Expected<void, std::string> NpcDetails(Ui::GameHudContext& context, Castle
     return {};
 }
 
+// 0x663f40 (the gates) and 0x666650 (the statues).
 Core::Expected<void, std::string> Npcs(Ui::GameHudContext& context, CastleSiege::CastleSeniorWindow& window,
                                        CastleSiege::CastleData& data, std::int32_t x, bool statue)
 {
@@ -237,6 +243,7 @@ void TaxArrow(Ui::GameHudContext& context, CastleSiege::CastleData& data, std::u
     released = false;
 }
 
+// 0x668230.
 Core::Expected<void, std::string> Taxes(Ui::GameHudContext& context, CastleSiege::CastleSeniorWindow& window,
                                         CastleSiege::CastleData& data, std::int32_t x)
 {
@@ -270,8 +277,8 @@ Core::Expected<void, std::string> Taxes(Ui::GameHudContext& context, CastleSiege
         auto line = CastleUi::Text(context.texts, Labels[i]);
         if (!line.HasValue())
             return Core::Unexpected(std::move(line).Error());
-        Ui::WindowDrawing::DrawText(context, x + (i == 0 ? 20 : 26), Top + 75 + static_cast<std::int32_t>(i) * 13,
-                                    line.Value());
+        Ui::WindowDrawing::DrawTextWithoutMeasure(context, x + (i == 0 ? 20 : 26),
+                                                  Top + 75 + static_cast<std::int32_t>(i) * 13, line.Value());
     }
     if (auto button = Button(context, window.buttons[4], x + 70, Top + 116, 0x770e1f4, window.buttons[4].base.state);
         !button.HasValue())
@@ -304,20 +311,27 @@ Core::Expected<void, std::string> Taxes(Ui::GameHudContext& context, CastleSiege
     return {};
 }
 
+// 0x668d50.
 Core::Expected<void, std::string> Craft(Ui::GameHudContext& context, CastleSiege::CastleSeniorWindow& window,
                                         std::int32_t x)
 {
+    context.hud.textColors = {.text = Render::PackedColor{0xffffffffu}};
+    context.sprites.SetBlend(Render::BlendMode::Alpha);
     Ui::WindowDrawing::SelectFont(context, Render::Text::FontKind::Bold);
-    context.hud.textColors = {.text = Render::PackedColor{0xff947bbbu}};
     if (!Ui::HeroCanCraftAtTheCastle(context.world))
+    {
+        context.hud.textColors.text = Render::PackedColor{0xff947bbbu};
         return Text(context, x, Top + 7, 0x7735614);
+    }
+    Ui::WindowDrawing::SelectFont(context, Render::Text::FontKind::Normal);
     for (std::int32_t i = 0; i < 3; ++i)
         if (auto line = Text(context, x, Top + 7 + 12 * i, 0x7736550 + static_cast<std::uint32_t>(i) * 300);
             !line.HasValue())
             return line;
     Ui::WindowDrawing::DrawTheGridBoxes(context.sprites, static_cast<float>(x + 15), Top + 47,
                                         context.world.Runtime().npcGrids.chaosBox, 8, 4);
-    context.sprites.SetBlend(Render::BlendMode::Alpha);
+    context.hud.textColors.text = Render::PackedColor{0xff000000u};
+    Ui::WindowDrawing::SelectFont(context, Render::Text::FontKind::Bold);
     for (std::int32_t i = 0; i < 6; ++i)
         if (auto line = Text(context, x, Top + 137 + 12 * i, 0x773586c + static_cast<std::uint32_t>(i) * 300);
             !line.HasValue())
@@ -325,6 +339,7 @@ Core::Expected<void, std::string> Craft(Ui::GameHudContext& context, CastleSiege
     return Button(context, window.buttons[6], x + 70, Top + 216, 0x76e8670, window.buttons[6].base.state);
 }
 
+// 0x6694c0, the tabs.
 Core::Expected<void, std::string> Tabs(Ui::GameHudContext& context, std::int32_t x, std::int32_t tab)
 {
     constexpr std::array<std::uint32_t, 4> Labels{0x77317f8, 0x7731924, 0x7731a50, 0x77353bc};
@@ -354,6 +369,7 @@ Core::Expected<void, std::string> Tabs(Ui::GameHudContext& context, std::int32_t
 }
 } // namespace
 
+// 0x6694c0.
 Core::Expected<void, std::string> Senior(Ui::GameHudContext& context, CastleSiege::CastleSeniorWindow& window,
                                          CastleSiege::CastleData& data, std::int32_t tab)
 {

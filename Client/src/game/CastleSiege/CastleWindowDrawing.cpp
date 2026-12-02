@@ -28,11 +28,12 @@ namespace Client::CastleSiege
 void CastleDraw::Center(Ui::GameHudContext& context, std::int32_t x, std::int32_t y, std::string_view text,
                         std::int32_t width)
 {
-    // FLD rx, FMUL width (float) and _ftol, unlike the integer DIV of the old 0x554180 windows.
+    // 0x5542f0(x, y, text, box, 2, 0) with FLD rx, FMUL width (float) and _ftol, unlike the integer DIV of the old
+    // 0x554180 windows; it does not measure.
     const auto box = Math::OriginalFtolLow(static_cast<double>(Render::ScaleX(1.0f, context.sprites.Screen())) *
                                            static_cast<double>(static_cast<float>(width)))
                          .value_or(0);
-    Ui::WindowDrawing::DrawInBox(context, x, y, text, box);
+    Ui::WindowDrawing::DrawInBoxWithoutMeasure(context, x, y, text, box);
 }
 
 Core::Expected<void, std::string> CastleDraw::Text(Ui::GameHudContext& context, std::int32_t x, std::int32_t y,

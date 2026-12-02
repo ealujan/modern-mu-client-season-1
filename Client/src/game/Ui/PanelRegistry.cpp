@@ -312,6 +312,7 @@ IPanelDialog* PanelTable::Dialog() const
     return m_dialog;
 }
 
+// 0x661b90.
 bool CastleSeniorBusy(const Kernel::WorldState& world)
 {
     const Kernel::WorldRuntime& runtime = world.Runtime();
@@ -319,6 +320,7 @@ bool CastleSeniorBusy(const Kernel::WorldState& world)
            std::ranges::any_of(runtime.npcGrids.chaosBox, [](const auto& item) { return item.id != EmptySlot; });
 }
 
+// 0x6689d0.
 bool HeroCanCraftAtTheCastle(const Kernel::WorldState& world)
 {
     const Kernel::ActorState& hero = world.Hero();

@@ -64,6 +64,7 @@ void CastleData::SetBytes(std::uint32_t address, std::span<const std::uint8_t> v
     }
 }
 
+// 0x660da0.
 std::int32_t LifeLevelOf(std::uint32_t type, std::int32_t maxLife)
 {
     if (type == GateType)

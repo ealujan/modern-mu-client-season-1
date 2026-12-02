@@ -95,6 +95,7 @@ void ConsumeClick(Kernel::WorldRuntime& runtime)
     runtime.mouse.updateTimeMax = 6;
 }
 
+// 0x64b400, through 0x64b700.
 bool HeroCanRegister(Kernel::WorldState& world, Crt::CrtRandom& random)
 {
     if (world.Hero().guildStatus != Master)
@@ -103,6 +104,7 @@ bool HeroCanRegister(Kernel::WorldState& world, Crt::CrtRandom& random)
     return world.OwnCharacter().level >= 200;
 }
 
+// 0x64b710.
 std::uint32_t CountMarks(Kernel::WorldState& world, Crt::CrtRandom& random, std::uint8_t& depth)
 {
     const Models::LogicalAccess access(depth, random, Models::OwnRecordCloseRandoms);
@@ -115,6 +117,7 @@ std::uint32_t CountMarks(Kernel::WorldState& world, Crt::CrtRandom& random, std:
     return count;
 }
 
+// 0x64b9d0.
 std::int32_t FirstMark(Kernel::WorldState& world, Crt::CrtRandom& random, std::uint8_t& depth)
 {
     const Models::LogicalAccess access(depth, random, Models::OwnRecordCloseRandoms);
@@ -151,6 +154,7 @@ Core::Expected<bool, std::string> HeroCanEditTaxes(const Kernel::WorldState& wor
     return names.Value().first != names.Value().second || !names.Value().first.empty();
 }
 
+// 0x660f30.
 std::int32_t DefenseLevel(const CastleSiege::CastleData& data, std::uint32_t at)
 {
     const auto type = data.U32(at + CastleSiege::RecordType);
@@ -159,6 +163,7 @@ std::int32_t DefenseLevel(const CastleSiege::CastleData& data, std::uint32_t at)
                : -1;
 }
 
+// 0x661020.
 std::int32_t RecoveryLevel(const CastleSiege::CastleData& data, std::uint32_t at)
 {
     const auto type = data.U32(at + CastleSiege::RecordType);
@@ -167,6 +172,7 @@ std::int32_t RecoveryLevel(const CastleSiege::CastleData& data, std::uint32_t at
                                              : -1;
 }
 
+// 0x660cb0.
 std::int32_t NpcCost(const CastleSiege::CastleData& data, std::uint32_t at)
 {
     const auto type = data.U32(at + CastleSiege::RecordType);

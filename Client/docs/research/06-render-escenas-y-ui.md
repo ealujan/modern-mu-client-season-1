@@ -2101,6 +2101,39 @@ modo con EDIT: lo que el original hace con 0 (la entrada sin EDIT, `0x553ae0`, y
   `GameChat.TheSerialEditFiltersWhatIsTyped`, `GameChat.AStuckSerialEntrySwallowsEnter` y
   `GameMovementTest.AWalkWithTheEventWindowOpenLeavesItAndAsksForTheCursor`.
 
+### Las ventanas del castillo
+
+CL9 hito 12 y CL9.5 (`game/CastleSiege`), contrastadas función por función contra el ASM el 2026-12-02. **Todo es
+*estático***; lo que la VM tiene que confirmar está en 08 (P-C546). Tres objetos con su paso y su dibujo: la
+inscripción (`[0x7d536f8]`, paso `0x64d350`, dibujo `0x64d860`), el Castle Senior (`[0x7d536fc]`, paso `0x6691c0`,
+dibujo `0x6694c0`) y la entrada al coto de caza (`[0x7d53700]`, paso `0x648a30`, dibujo `0x64a060`); más los dos paneles
+del asedio de `0x5f7440` (el arma, `0x44ea60` con `0x44e930` por opción, y la puerta, `0x44ff00`).
+
+| Pestaña | Dibujo | Paso | MuRet |
+|---|---|---|---|
+| inscripción: estado | `0x64bd10` | | `CastleDraw::StatePage` |
+| inscripción: inscribirse | `0x64c840` (`0x64b710` cuenta las marcas) | `0x64c0b0` (`0x64b400` por `0x64b700`, `0x64b9d0`) | `RegisterPage`, `RegistrationAction` |
+| inscripción: lista | `0x64d190` (cabecera `0x46fe00`/`0x470d50`, fila `0x470360`/`0x471280`) | `0x64d090` | `ListPage`, `RegistrationList` |
+| senior: puertas y estatuas | `0x663f40`, `0x666650` (`0x662010` por ícono) | `0x663b20`, `0x666190` | `Npcs`, `SeniorNpcs` |
+| senior: impuestos | `0x668230` | `0x668100` | `Taxes`, `SeniorTaxes` |
+| senior: crafteo | `0x668d50` | `0x6689f0` | `Craft`, `SeniorCraft` |
+
+Las tablas del senior: `0x660da0` (nivel de vida), `0x660f30` y `0x661020` (niveles de defensa y de recuperación),
+`0x660eb0`, `0x660fe0`, `0x660e20`, `0x660f60` y `0x661050` (los valores y lo que suma cada mejora) y `0x660cb0` (lo que
+cuesta reparar). `0x661b90` dice si el senior está ocupado (un ítem en el cursor o algo en la caja del crafteo) y
+`0x661b60` cancela su propio diálogo al cambiar de pestaña.
+
+- **Los textos no miden.** Las tres ventanas escriben con `0x5542f0`, no con `0x554180`: centrados en una caja de
+  `_ftol(rx · ancho)` (modo 2; los anchos son 190, 175, 160, 54 o 40) o desde x (modo 1) o terminando en x (modo 4),
+  y ninguno deja su tamaño en `0x77f31b8`/`0x77f31bc`. Solo la caja del coto usa `0x554180`, para el rótulo de la
+  casilla y el precio (`0x64a22b`, `0x64a26f`). MuRet: `DrawInBoxWithoutMeasure` y `DrawTextWithoutMeasure`.
+- **El crafteo** (`0x668d50`). Sin permiso (`0x6689d0`: con gremio y maestro), un renglón en negrita y en
+  `0xff947bbb`. Con permiso, los tres renglones de arriba en blanco y con la fuente normal, la grilla de la caja
+  (`0x5e3660`) y los seis de abajo en negrita y en `0xff000000`, negro opaco (`0x668ea4`).
+- **El coto, de administrador.** Las flechas del precio son dos quads del slot 9 de 16 × 12 (`0x64a3d0`, `0x64a3ff`).
+- **El coto, de visitante sin entrada.** El botón de entrar va deshabilitado en (520, 105): `0x64ab7f` deja 95 y
+  `0x64ab8b` le suma 10; con la entrada abierta, en (520, 95).
+
 ### La captura de pantalla
 
 (CL8 hito 6, 2026-11-12; *estático*, ASM de `c32bbd5f`.) Todo pasa en `0x637700`, en cualquier escena, y en

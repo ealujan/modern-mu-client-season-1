@@ -520,6 +520,7 @@ Core::Expected<void, std::string> ApplySiegeGuildList(const Castle::SiegeGuildLi
         ClearGuildList(window.siegeGuildList, window.siegeGuilds);
         for (const auto& entry : list.entries)
             AppendGuild(window.siegeGuildList, window.siegeGuilds, entry.name, entry.marks, entry.first, entry.second);
+        // 0x64d300 → 0x46f940, with 0x46f920.
         Crt::Msvc6Sort(window.siegeGuilds,
                        [](const CastleSiege::CastleGuildRow& left, const CastleSiege::CastleGuildRow& right)
                        { return std::bit_cast<std::int32_t>(left.marks) < std::bit_cast<std::int32_t>(right.marks); });

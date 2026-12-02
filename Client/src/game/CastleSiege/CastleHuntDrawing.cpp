@@ -63,16 +63,16 @@ Core::Expected<void, std::string> Admin(Ui::GameHudContext& context, CastleSiege
     if (auto line = Text(context, Left, 163, 0x77323b0); !line.HasValue())
         return line;
     Ui::WindowDrawing::SelectFont(context, Render::Text::FontKind::Normal);
-    // 0x5542f0(..., 0, 4, 0), right-aligned at x=540 and x=550.
+    // 0x5542f0(..., 0, 4, 0), right-aligned at x=540 and x=550, without the measure.
     const auto edited = Ui::FormatZen(static_cast<std::uint32_t>(window.editedFee));
-    Ui::WindowDrawing::DrawText(
+    Ui::WindowDrawing::DrawTextWithoutMeasure(
         context,
         Render::Text::EndingAt(540, context.text.Measure(context.hud.dcFont, edited), context.sprites.Screen()), 195,
         edited);
     auto zen = CastleUi::Text(context.texts, 0x76cd85c);
     if (!zen.HasValue())
         return Core::Unexpected(std::move(zen).Error());
-    Ui::WindowDrawing::DrawText(
+    Ui::WindowDrawing::DrawTextWithoutMeasure(
         context,
         Render::Text::EndingAt(550, context.text.Measure(context.hud.dcFont, zen.Value()), context.sprites.Screen()),
         195, zen.Value());
@@ -81,8 +81,8 @@ Core::Expected<void, std::string> Admin(Ui::GameHudContext& context, CastleSiege
     if (auto minus = Button(context, window.minus, 570, 203, 0, window.minus.base.state); !minus.HasValue())
         return minus;
     context.sprites.SetBlend(Render::BlendMode::Alpha); // 0x64a3b4, after the minus button.
-    Ui::OldDraw::Quad(context.sprites, 9, 570, 185, 16, 10, 0, 0.99f, 1, -0.96875f);
-    Ui::OldDraw::Quad(context.sprites, 9, 570, 206, 16, 10, 0, 0, 1, 1);
+    Ui::OldDraw::Quad(context.sprites, 9, 570, 185, 16, 12, 0, 0.99f, 1, -0.96875f);
+    Ui::OldDraw::Quad(context.sprites, 9, 570, 206, 16, 12, 0, 0, 1, 1);
     if (auto commit = Button(context, window.commit, 520, 228, 0x7733b20, window.commit.base.state); !commit.HasValue())
         return commit;
     context.sprites.SetBlend(Render::BlendMode::Alpha); // 0x64a43a, after applying the price.
@@ -104,7 +104,7 @@ Core::Expected<void, std::string> Visitor(Ui::GameHudContext& context, CastleSie
         for (std::size_t i = 0; i < Lines.size(); ++i)
             if (auto line = Text(context, Left, 55 + static_cast<std::int32_t>(i) * 10, Lines[i]); !line.HasValue())
                 return line;
-        auto button = Button(context, window.enter, 520, 95, 0x7731ca8, CastleUi::Disabled);
+        auto button = Button(context, window.enter, 520, 105, 0x7731ca8, CastleUi::Disabled);
         window.enter.base.state = 0; // The draw clears the button only while it paints it.
         return button;
     }
@@ -127,6 +127,7 @@ Core::Expected<void, std::string> Visitor(Ui::GameHudContext& context, CastleSie
 }
 } // namespace
 
+// 0x64a060.
 Core::Expected<void, std::string> Hunt(Ui::GameHudContext& context, CastleSiege::HuntZoneWindow& window)
 {
     if (window.mode == 0)

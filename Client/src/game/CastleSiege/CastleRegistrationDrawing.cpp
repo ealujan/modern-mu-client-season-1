@@ -32,6 +32,7 @@ Core::Expected<void, std::string> Date(Ui::GameHudContext& context, std::int32_t
                      static_cast<std::uint32_t>(date.rest[2]), static_cast<std::uint32_t>(date.rest[3]));
 }
 
+// 0x64bd10.
 Core::Expected<void, std::string> StatePage(Ui::GameHudContext& context,
                                             const CastleSiege::SiegeRegistrationWindow& window)
 {
@@ -62,6 +63,7 @@ Core::Expected<void, std::string> StatePage(Ui::GameHudContext& context,
                      (window.remaining % 3600) / 60, window.remaining % 60);
 }
 
+// 0x64c840.
 Core::Expected<void, std::string> RegisterPage(Ui::GameHudContext& context,
                                                CastleSiege::SiegeRegistrationWindow& window)
 {
@@ -133,6 +135,7 @@ Core::Expected<void, std::string> RegisterPage(Ui::GameHudContext& context,
     return Text(context, Left, ContentTop + 20, text);
 }
 
+// 0x64d190.
 Core::Expected<void, std::string> ListPage(Ui::GameHudContext& context, CastleSiege::SiegeRegistrationWindow& window)
 {
     Ui::WindowDrawing::SelectFont(context, Render::Text::FontKind::Bold);
@@ -180,6 +183,7 @@ Core::Expected<void, std::string> RegistrationTabs(Ui::GameHudContext& context,
 }
 } // namespace
 
+// 0x64d860.
 Core::Expected<void, std::string> Registration(Ui::GameHudContext& context,
                                                CastleSiege::SiegeRegistrationWindow& window)
 {

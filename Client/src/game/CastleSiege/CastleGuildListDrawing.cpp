@@ -34,6 +34,7 @@ Ui::OldWindowDrawContext Drawing(Ui::GameHudContext& context)
             .textColors = context.hud.textColors};
 }
 
+// 0x46fe00 (the siege guilds) and 0x470d50 (the registered ones).
 Core::Expected<void, std::string> Head(Ui::GameHudContext& context, Ui::OldList& list, std::size_t count,
                                        bool registered)
 {
@@ -65,6 +66,7 @@ Core::Expected<void, std::string> Head(Ui::GameHudContext& context, Ui::OldList&
     return {};
 }
 
+// 0x470360 (the siege guilds) and 0x471280 (the registered ones).
 Core::Expected<std::int32_t, std::string> Row(Ui::GameHudContext& context, CastleSiege::SiegeRegistrationWindow& window,
                                               bool registered, std::int32_t visual, std::size_t at)
 {

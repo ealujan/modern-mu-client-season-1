@@ -24,6 +24,7 @@
 #include "CastleSiege/CastleSiegeState.h"
 #include "Ui/PanelDialog.h"
 #include "Ui/ChatInput.h"
+#include "Render/PackedColor.h"
 #include "Render/SpriteBatch.h"
 #include "Render/ScreenScale.h"
 #include "Render/TextureSlot.h"
@@ -49,6 +50,7 @@
 #include <cstdint>
 #include <map>
 #include <memory>
+#include <ranges>
 #include <string>
 #include <string_view>
 #include <utility>
@@ -626,6 +628,108 @@ TEST_F(CastleWindowsTest, SeniorTaxesRestoreAlphaForBothInstructionsAndTheBalanc
     ExpectTextRow(347, true);
     ExpectTexturedAlphaQuad(475, 395, 0x118);
     ExpectRandoms(0);
+}
+
+TEST_F(CastleWindowsTest, SeniorCraftWritesItsIntroductionInWhiteNormalAndItsStepsInBlackBold)
+{
+    auto& runtime = m_world->Runtime();
+    runtime.panels.delegated.castleSiegeList = 1;
+    runtime.panels.delegated.castleSiegeListMode = 3;
+    m_world->Actors()[0].word1f2 = 0;
+    m_world->Actors()[0].guildStatus = 0x80;
+    const auto drawn = Draw();
+    ASSERT_TRUE(drawn.HasValue()) << drawn.Error();
+    const auto at = [this](std::int32_t y)
+    {
+        const auto found = std::ranges::find_if(m_text.texts, [y](const auto& text) { return text.y == y; });
+        EXPECT_NE(found, m_text.texts.end()) << y;
+        return found == m_text.texts.end() ? Client::Tests::RecordedText{} : *found;
+    };
+    for (const std::int32_t y : {72, 84, 96})
+    {
+        const auto line = at(y);
+        EXPECT_EQ(line.style.font, Client::Render::Text::FontKind::Normal) << y;
+        EXPECT_EQ(line.style.colors.text, Client::Render::PackedColor{0xffffffffu}) << y;
+    }
+    for (const std::int32_t y : {202, 214, 226, 238, 250, 262})
+    {
+        const auto line = at(y);
+        EXPECT_EQ(line.style.font, Client::Render::Text::FontKind::Bold) << y;
+        EXPECT_EQ(line.style.colors.text, Client::Render::PackedColor{0xff000000u}) << y;
+    }
+    ExpectRandoms(0);
+}
+
+TEST_F(CastleWindowsTest, SeniorCraftWithoutTheMasterWritesOnlyItsRefusalInBoldPink)
+{
+    auto& runtime = m_world->Runtime();
+    runtime.panels.delegated.castleSiegeList = 1;
+    runtime.panels.delegated.castleSiegeListMode = 3;
+    m_world->Actors()[0].word1f2 = 0;
+    m_world->Actors()[0].guildStatus = 0;
+    const auto drawn = Draw();
+    ASSERT_TRUE(drawn.HasValue()) << drawn.Error();
+    const auto refusal = std::ranges::find_if(m_text.texts, [](const auto& text) { return text.y == 72; });
+    ASSERT_NE(refusal, m_text.texts.end());
+    EXPECT_EQ(refusal->style.font, Client::Render::Text::FontKind::Bold);
+    EXPECT_EQ(refusal->style.colors.text, Client::Render::PackedColor{0xff947bbbu});
+    EXPECT_FALSE(std::ranges::any_of(m_text.texts, [](const auto& text) { return text.y == 84 || text.y == 202; }));
+}
+
+TEST_F(CastleWindowsTest, SeniorAndRegistrationTextsKeepTheLastMeasure)
+{
+    auto& runtime = m_world->Runtime();
+    runtime.hud.arrowsTextWidth = 77;
+    runtime.hud.arrowsTextHeight = 9;
+    runtime.panels.delegated.castleSiege = 1;
+    runtime.castleSiege.registration.state = 1;
+    runtime.panels.delegated.castleSiegeList = 1;
+    runtime.panels.delegated.castleSiegeListMode = 2;
+    const auto drawn = Draw();
+    ASSERT_TRUE(drawn.HasValue()) << drawn.Error();
+    EXPECT_TRUE(std::ranges::any_of(m_text.texts, [](const auto& text) { return text.y == 140; }));
+    EXPECT_EQ(runtime.hud.arrowsTextWidth, 77);
+    EXPECT_EQ(runtime.hud.arrowsTextHeight, 9);
+}
+
+TEST_F(CastleWindowsTest, HuntAdminArrowsAreTwelveHigh)
+{
+    auto& runtime = m_world->Runtime();
+    runtime.panels.delegated.secondCastleSiege = 1;
+    runtime.castleSiege.huntZone.mode = 3;
+    const auto drawn = Draw();
+    ASSERT_TRUE(drawn.HasValue()) << drawn.Error();
+    const auto vertices = m_sprites.Vertices();
+    for (const float top : {185.0f, 206.0f})
+    {
+        const auto* command = QuadAt(570, top);
+        ASSERT_NE(command, nullptr) << top;
+        const float pixelTop = 480.0f - top;
+        for (std::size_t i = command->firstVertex; i < command->firstVertex + command->vertexCount; i += 6)
+        {
+            if (vertices[i].x != 570.0f || vertices[i].y != pixelTop)
+                continue;
+            const auto [low, high] = std::ranges::minmax(
+                vertices.subspan(i, 6) | std::views::transform([](const auto& vertex) { return vertex.y; }));
+            EXPECT_NEAR(high - low, 12.0f, 0.001f) << top;
+        }
+    }
+}
+
+TEST_F(CastleWindowsTest, HuntVisitorWithoutEntryDrawsItsDisabledButtonTenLowerThanTheOpenOne)
+{
+    auto& runtime = m_world->Runtime();
+    auto& window = runtime.castleSiege.huntZone;
+    runtime.panels.delegated.secondCastleSiege = 1;
+    window.mode = 1;
+    window.allowed = 0;
+    auto drawn = Draw();
+    ASSERT_TRUE(drawn.HasValue()) << drawn.Error();
+    EXPECT_EQ(window.enter.base.y, 105);
+    window.allowed = 1;
+    drawn = Draw();
+    ASSERT_TRUE(drawn.HasValue()) << drawn.Error();
+    EXPECT_EQ(window.enter.base.y, 95);
 }
 
 TEST_F(CastleWindowsTest, TheStatueRecoveryGainKeepsTheTypeOfTheGateRecordReceivedThroughItsValidAlias)

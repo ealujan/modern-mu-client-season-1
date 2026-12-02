@@ -76,6 +76,7 @@ Core::Expected<void, std::string> Close(const Ui::GameUiContext& context, Ui::Pa
     return {};
 }
 
+// 0x64c0b0.
 Core::Expected<void, std::string> RegistrationAction(const Ui::GameUiContext& context)
 {
     auto& world = context.world;
@@ -147,6 +148,7 @@ void StepList(const Ui::GameUiContext& context, Ui::OldList& list, std::deque<Ca
         Ui::ScrollTheList(list, rows.size(), list.rows);
 }
 
+// 0x64d090.
 Core::Expected<void, std::string> RegistrationList(const Ui::GameUiContext& context)
 {
     auto& window = context.world.Runtime().castleSiege.registration;
@@ -162,6 +164,7 @@ Core::Expected<void, std::string> RegistrationList(const Ui::GameUiContext& cont
     return {};
 }
 
+// 0x64d350.
 Core::Expected<void, std::string> StepRegistration(const Ui::GameUiContext& context)
 {
     auto& window = context.world.Runtime().castleSiege.registration;
@@ -238,6 +241,7 @@ Core::Expected<void, std::string> EnterHunt(const Ui::GameUiContext& context, Pa
     return {};
 }
 
+// 0x648a30.
 Core::Expected<void, std::string> StepHunt(const Ui::GameUiContext& context, PanelDialogAnswerer answer)
 {
     auto& runtime = context.world.Runtime();
@@ -283,6 +287,7 @@ Core::Expected<void, std::string> StepHunt(const Ui::GameUiContext& context, Pan
     return Close(context, Ui::SecondCastleSiegePanel, 475);
 }
 
+// 0x6691c0, the tabs; 0x661b60 cancels the window's own dialog.
 Core::Expected<void, std::string> SeniorTabs(const Ui::GameUiContext& context, PanelDialogAnswerer answer)
 {
     auto& runtime = context.world.Runtime();
@@ -387,6 +392,7 @@ Core::Expected<void, std::string> SeniorNpcDialog(const Ui::GameUiContext& conte
     return {};
 }
 
+// 0x663b20 (the gates) and 0x666190 (the statues).
 Core::Expected<void, std::string> SeniorNpcs(const Ui::GameUiContext& context, bool statue)
 {
     auto& runtime = context.world.Runtime();
@@ -416,6 +422,7 @@ Core::Expected<void, std::string> SeniorNpcs(const Ui::GameUiContext& context, b
     return {};
 }
 
+// 0x668100.
 Core::Expected<void, std::string> SeniorTaxes(const Ui::GameUiContext& context)
 {
     auto& runtime = context.world.Runtime();
@@ -488,6 +495,7 @@ bool HasCraftSpace(const Kernel::WorldState& world)
     return false;
 }
 
+// 0x6689f0.
 Core::Expected<void, std::string> SeniorCraft(const Ui::GameUiContext& context)
 {
     if (!Ui::HeroCanCraftAtTheCastle(context.world) ||
@@ -503,6 +511,7 @@ Core::Expected<void, std::string> SeniorCraft(const Ui::GameUiContext& context)
     return Chat::AddGameMessage(context.world.Runtime(), *context.measure, context.screen, {}, text.Value(), 2);
 }
 
+// 0x6691c0.
 Core::Expected<void, std::string> StepSenior(const Ui::GameUiContext& context, PanelDialogAnswerer answer)
 {
     auto& runtime = context.world.Runtime();

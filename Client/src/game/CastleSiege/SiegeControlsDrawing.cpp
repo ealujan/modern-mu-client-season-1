@@ -112,6 +112,7 @@ void DrawSeparators(Ui::GameHudContext& context)
     Quad(context.sprites, 0x117, 450.0f, 110.0f, 190.0f, 10.0f, 0.0f, 0.0f, 0.7421875f, 0.625f);
     Quad(context.sprites, 0x117, 450.0f, 290.0f, 190.0f, 10.0f, 0.0f, 0.0f, 0.7421875f, 0.625f);
 }
+// 0x44e930.
 void DrawWeaponChoice(Ui::GameHudContext& context, std::int32_t index, float x, float y, float width, float height)
 {
     Render::SpriteBatch& sprites = context.sprites;
@@ -123,6 +124,7 @@ void DrawWeaponChoice(Ui::GameHudContext& context, std::int32_t index, float x, 
         sprites.SetColor(White);
     Quad(sprites, selected ? 0x116 : 0x115, x, y, width, height);
 }
+// 0x44ea60.
 Core::Expected<void, std::string> DrawWeapon(Ui::GameHudContext& context)
 {
     const Kernel::WorldRuntime& runtime = context.world.Runtime();
@@ -171,6 +173,7 @@ Core::Expected<void, std::string> DrawWeapon(Ui::GameHudContext& context)
     context.sprites.SetColor(White);
     return CloseHelp(context);
 }
+// 0x44ff00.
 Core::Expected<void, std::string> DrawGate(Ui::GameHudContext& context)
 {
     const Kernel::WorldRuntime& runtime = context.world.Runtime();
