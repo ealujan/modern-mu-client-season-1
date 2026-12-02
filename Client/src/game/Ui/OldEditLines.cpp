@@ -55,6 +55,22 @@ std::size_t FittingPrefix(const Render::Text::ITextMeasure& measure, std::string
     return low;
 }
 
+// How many trailing letters of `text` fit in `width`.
+std::size_t FittingSuffix(const Render::Text::ITextMeasure& measure, std::string_view text, std::int32_t width)
+{
+    std::size_t low = 0;
+    std::size_t high = text.size();
+    while (low < high)
+    {
+        const std::size_t middle = low + (high - low + 1) / 2;
+        if (Fits(measure, text.substr(text.size() - middle), width))
+            low = middle;
+        else
+            high = middle - 1;
+    }
+    return low;
+}
+
 // A paragraph (without "\r\n") into rows as wide as the text area.
 void WrapTheParagraph(std::string_view paragraph, const Render::Text::ITextMeasure& measure, std::int32_t width,
                       std::vector<std::string_view>& lines)
@@ -193,6 +209,29 @@ void FollowTheEditCaret(OldEdit& edit, std::int32_t lineCount, std::int32_t care
     else if (caretLine >= edit.firstLine + edit.visibleLines)
         edit.firstLine = caretLine - edit.visibleLines + 1;
     edit.firstLine = std::clamp(edit.firstLine, 0, MostFirstLine(edit, lineCount));
+}
+
+void FollowTheCaretAcross(OldEdit& edit, const Render::Text::ITextMeasure& measure, std::int32_t windowWidth)
+{
+    if (edit.multiline != 0)
+        return;
+    constexpr std::int32_t Quarters = 4;
+    constexpr std::size_t ShownQuarters = 3;
+    const std::string painted = edit.text.Shown();
+    const std::string_view text = painted;
+    const std::size_t caret = edit.text.Cursor();
+    const std::size_t first = edit.text.FirstShown();
+    const std::int32_t area = windowWidth - EditTextMargin - EditRightMargin;
+    if (caret <= first)
+    {
+        edit.text.ShowFrom(caret - FittingSuffix(measure, text.substr(0, caret), area / Quarters));
+        return;
+    }
+    const std::size_t fit = FittingPrefix(measure, text.substr(first, caret - first), area);
+    if (fit == caret - first)
+        return;
+    const std::size_t lastStart = text.size() - FittingSuffix(measure, text.substr(first), area);
+    edit.text.ShowFrom(std::min(caret - ShownQuarters * fit / Quarters, lastStart));
 }
 
 void BackspaceInTheEdit(OldEdit& edit)

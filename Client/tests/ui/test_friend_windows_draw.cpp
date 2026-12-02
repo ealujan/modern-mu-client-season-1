@@ -1263,6 +1263,80 @@ TEST_F(FriendWindowsDrawTest, AHeldArrowKeepsTheEditCaretOn)
     EXPECT_EQ(edit.draws, 20);
 }
 
+// ES_AUTOHSCROLL (*inferred*, P-C181): with the caret at the end of 20 letters, the EDIT 80 wide paints from the 9th
+// letter, its last 12 up to the right margin, and the caret after them, inside the bitmap of the whole width.
+TEST_F(FriendWindowsDrawTest, TheEditDrawsTheTextFromItsFirstByteInView)
+{
+    OldEdit edit;
+    edit.base.x = 20;
+    edit.base.y = 40;
+    edit.base.width = 80;
+    edit.base.height = 14;
+    edit.text = Client::Ui::TextField(0x32, false, Client::Ui::TextField::Charset::Windows1252Xp);
+    edit.text.SetText("abcdefghijklmnopqrst");
+
+    Client::Ui::OldDraw::DrawTheOldEdit(Context(), edit, true);
+
+    EXPECT_EQ(edit.text.FirstShown(), 8u);
+    ASSERT_EQ(m_text.texts.size(), 2u);
+    EXPECT_EQ(m_text.texts[0].text, "ijklmnopqrst");
+    EXPECT_EQ(m_text.texts[0].x, 23);
+    EXPECT_EQ(m_text.texts[0].firstColumn, 0);
+    EXPECT_EQ(m_text.texts[0].columns, 72);
+    EXPECT_EQ(m_text.texts[1].text, "ijklmnopqrst");
+    EXPECT_EQ(m_text.texts[1].x, 96);
+    EXPECT_EQ(m_text.texts[1].firstColumn, 73);
+    EXPECT_EQ(m_text.texts[1].columns, 1);
+    EXPECT_EQ(m_text.texts[1].style.colors, (TextColors{.text = Black, .background = PackedColor{0xffc8c8c8u}}));
+    ExpectBox(QuadOf(0, 0), 20.0f, 40.0f, 100.0f, 54.0f);
+}
+
+// The text that does not fit stops at the right margin, 80 − 2: 75 columns 3 inside.
+TEST_F(FriendWindowsDrawTest, TheEditTextStopsAtTheRightMargin)
+{
+    OldEdit edit;
+    edit.base.x = 20;
+    edit.base.y = 40;
+    edit.base.width = 80;
+    edit.base.height = 14;
+    edit.text = Client::Ui::TextField(0x32, false, Client::Ui::TextField::Charset::Windows1252Xp);
+    edit.text.SetText("abcdefghijklmnopqrst");
+    edit.text.MoveHome();
+
+    Client::Ui::OldDraw::DrawTheOldEdit(Context(), edit, false);
+
+    EXPECT_EQ(edit.text.FirstShown(), 0u);
+    ASSERT_EQ(m_text.texts.size(), 1u);
+    EXPECT_EQ(m_text.texts[0].text, "abcdefghijklmnopqrst");
+    EXPECT_EQ(m_text.texts[0].columns, 75);
+}
+
+// The selection is counted from the first byte in view: bytes 10 to 14 are columns 12 to 36 of what is painted.
+TEST_F(FriendWindowsDrawTest, TheScrolledEditSelectsFromItsFirstByteInView)
+{
+    OldEdit edit;
+    edit.base.x = 20;
+    edit.base.y = 40;
+    edit.base.width = 80;
+    edit.base.height = 14;
+    edit.text = Client::Ui::TextField(0x32, false, Client::Ui::TextField::Charset::Windows1252Xp);
+    edit.text.SetText("abcdefghijklmnopqrst");
+    edit.text.ShowFrom(8);
+    edit.text.Select(10, 14);
+
+    Client::Ui::OldDraw::DrawTheOldEdit(Context(), edit, true);
+
+    EXPECT_EQ(edit.text.FirstShown(), 8u);
+    ASSERT_EQ(m_text.texts.size(), 5u);
+    EXPECT_EQ(m_text.texts[0].text, "ijklmnopqrst");
+    EXPECT_EQ(m_text.texts[0].columns, 12);
+    EXPECT_EQ(m_text.texts[1].firstColumn, 12);
+    EXPECT_EQ(m_text.texts[1].columns, 24);
+    EXPECT_EQ(m_text.texts[1].style.colors, (TextColors{.text = White, .background = PackedColor{0xff969696u}}));
+    EXPECT_EQ(m_text.texts[4].firstColumn, 37);
+    EXPECT_EQ(m_text.texts[4].style.colors, (TextColors{.text = Black, .background = PackedColor{0xffc8c8c8u}}));
+}
+
 // 0x468584..0x4685ec, the EDIT with ES_PASSWORD (the dialog's number 0x7d, CL9 milestone 8): the text is one '*' per
 // byte, the bitmap measures the '*' in the bold font and the DC stays with the normal one; the caret, at the end of
 // the '*'.

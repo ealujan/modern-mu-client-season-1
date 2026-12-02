@@ -24,8 +24,9 @@
 // (0x77f1db0). /whisper off and on (0x77f3b98), the last recipient (0x57678c4) and those who whispered (0x77997f8)
 // are shared with the incoming chat and live in ChatRuntime. *Static*.
 //
-// The EDITs share OldEdit and XP's Western Windows-1252 profile. The conversion, the visible preedit and EDIT's exact
-// horizontal scrolling still need an XP comparison (P-C181). The text does not go to the log.
+// The EDITs share OldEdit and XP's Western Windows-1252 profile. The conversion, the visible preedit and the EDIT's
+// horizontal scrolling (Ui::FollowTheCaretAcross, *inferred*) still need an XP comparison (P-C181). The text does not
+// go to the log.
 namespace Client::Ui
 {
 // 0x4691e0: EM_LIMITTEXT of the message (0x32) and of the whisper (10).

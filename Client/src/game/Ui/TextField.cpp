@@ -164,6 +164,7 @@ void TextField::Clear()
     m_value.clear();
     m_anchor = 0;
     m_cursor = 0;
+    m_firstShown = 0;
     m_allSelected = false;
 }
 
@@ -172,6 +173,7 @@ void TextField::SetText(std::string_view raw)
     m_value.assign(raw);
     m_anchor = m_value.size();
     m_cursor = m_value.size();
+    m_firstShown = 0;
     m_allSelected = false;
 }
 
@@ -266,6 +268,16 @@ void TextField::MoveHome(bool extend)
 void TextField::MoveEnd(bool extend)
 {
     SetCursor(m_value.size(), extend);
+}
+
+std::size_t TextField::FirstShown() const
+{
+    return std::min(m_firstShown, m_value.size());
+}
+
+void TextField::ShowFrom(std::size_t first)
+{
+    m_firstShown = std::min(first, m_value.size());
 }
 
 void TextField::EraseSelection()

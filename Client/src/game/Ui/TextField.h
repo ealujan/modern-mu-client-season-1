@@ -43,7 +43,7 @@ public:
     void Delete();
     void Clear();
     // WM_SETTEXT (the EDITs' vtable + 0x4c, 0x467ee0): sets `raw` as is, in bytes, without the EM_LIMITTEXT cap, which
-    // only stops what is typed. Leaves the cursor at the end and nothing selected.
+    // only stops what is typed. Leaves the cursor at the end, nothing selected and the view from the first byte.
     void SetText(std::string_view raw);
     // The bytes of `raw` as is, at the cursor or in place of the selection, only if they all fit: Enter's "\r\n" in the
     // multi-line EDIT (Ui/OldEditLines.h).
@@ -65,6 +65,10 @@ public:
     void MoveRight(bool extend = false);
     void MoveHome(bool extend = false);
     void MoveEnd(bool extend = false);
+    // ES_AUTOHSCROLL: the first byte in view of the one-line EDIT (Ui::FollowTheCaretAcross); Clear and SetText take it
+    // back to 0.
+    [[nodiscard]] std::size_t FirstShown() const;
+    void ShowFrom(std::size_t first);
 
     // Valid until the next change.
     [[nodiscard]] std::string_view Value() const&;
@@ -87,6 +91,7 @@ private:
     std::string m_value;
     std::size_t m_anchor = 0;
     std::size_t m_cursor = 0;
+    std::size_t m_firstShown = 0;
     bool m_allSelected = false;
 };
 } // namespace Client::Ui

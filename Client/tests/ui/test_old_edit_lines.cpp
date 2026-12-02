@@ -164,6 +164,72 @@ TEST(OldEditLinesTest, TheScrollStaysBetweenTheFirstAndTheLastPage)
     EXPECT_EQ(single.firstLine, 0);
 }
 
+// ES_AUTOHSCROLL in the one-line EDIT (*inferred*, P-C181), 80 wide: the area is 80 − 3 − 2 = 75, where 12 letters
+// fit, and its quarter 18, where 3 fit.
+OldEdit TheOneLineEdit(std::string_view text)
+{
+    OldEdit edit;
+    edit.text = Client::Ui::TextField(0x32, false, Client::Ui::TextField::Charset::Windows1252Xp);
+    edit.text.SetText(text);
+    return edit;
+}
+
+constexpr std::int32_t OneLineWindow = 80;
+constexpr std::string_view TwentyLetters = "abcdefghijklmnopqrst";
+
+// A caret past the area puts the last 12 letters in view, not further than the end of the text; one before the first
+// in view brings back the 3 before it.
+TEST(OldEditLinesTest, TheOneLineEditFollowsTheCaretAcross)
+{
+    const LetterMeasure measure;
+    OldEdit edit = TheOneLineEdit(TwentyLetters);
+    EXPECT_EQ(edit.text.FirstShown(), 0u);
+    Client::Ui::FollowTheCaretAcross(edit, measure, OneLineWindow);
+    EXPECT_EQ(edit.text.FirstShown(), 8u);
+    Client::Ui::FollowTheCaretAcross(edit, measure, OneLineWindow);
+    EXPECT_EQ(edit.text.FirstShown(), 8u);
+
+    edit.text.SetCursor(8);
+    Client::Ui::FollowTheCaretAcross(edit, measure, OneLineWindow);
+    EXPECT_EQ(edit.text.FirstShown(), 5u);
+    edit.text.MoveHome();
+    Client::Ui::FollowTheCaretAcross(edit, measure, OneLineWindow);
+    EXPECT_EQ(edit.text.FirstShown(), 0u);
+}
+
+// Past the area in the middle of a long text, the caret ends 3 quarters of the 12 letters in: 13 − 9.
+TEST(OldEditLinesTest, TheCaretPastTheAreaEndsThreeQuartersIn)
+{
+    const LetterMeasure measure;
+    OldEdit edit = TheOneLineEdit("abcdefghijklmnopqrstuvwxyzabcdefghijklmn");
+    edit.text.SetCursor(12);
+    Client::Ui::FollowTheCaretAcross(edit, measure, OneLineWindow);
+    EXPECT_EQ(edit.text.FirstShown(), 0u);
+    edit.text.SetCursor(13);
+    Client::Ui::FollowTheCaretAcross(edit, measure, OneLineWindow);
+    EXPECT_EQ(edit.text.FirstShown(), 4u);
+}
+
+// WM_SETTEXT and the emptied EDIT show from the first byte; the multi-line one does not scroll across.
+TEST(OldEditLinesTest, SettingTheTextShowsItFromTheStart)
+{
+    const LetterMeasure measure;
+    OldEdit edit = TheOneLineEdit(TwentyLetters);
+    Client::Ui::FollowTheCaretAcross(edit, measure, OneLineWindow);
+    ASSERT_EQ(edit.text.FirstShown(), 8u);
+    edit.text.SetText("abc");
+    EXPECT_EQ(edit.text.FirstShown(), 0u);
+    edit.text.SetText(TwentyLetters);
+    Client::Ui::FollowTheCaretAcross(edit, measure, OneLineWindow);
+    edit.text.Clear();
+    EXPECT_EQ(edit.text.FirstShown(), 0u);
+
+    OldEdit body = TheBody(Screen640);
+    body.text.SetText(TwentyLetters);
+    Client::Ui::FollowTheCaretAcross(body, measure, OneLineWindow);
+    EXPECT_EQ(body.text.FirstShown(), 0u);
+}
+
 // 0x467b10: each WM_CHAR sets +0x80 to 0; Enter is "\r\n" in the multi-line one if it fits whole, and backspace
 // erases it whole; in the one-line one, Enter writes nothing.
 TEST(OldEditLinesTest, EnterBreaksTheLineOnlyInTheMultilineEdit)

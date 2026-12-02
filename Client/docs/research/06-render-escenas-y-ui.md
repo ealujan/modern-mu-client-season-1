@@ -1145,7 +1145,14 @@ activo y su margen, la selección usa el color de texto del objeto y el caret in
 sin pintar texto debajo. El recorte estricto puede excluir el caret final o vacío. El dibujo parte de coordenadas
 en píxeles para conservar el origen a 1024 × 768. El ASM, los píxeles visibles del perfil XP y el límite de la
 comparación se documentan en [11-edit-win32](11-edit-win32.md#bitmap-visible-selección-y-caret).
-Preedición visible, scroll y modos IME siguen abiertos en P-C181.
+El EDIT de una línea lleva `ES_AUTOHSCROLL` (`0x467fe0`, estilo `0x50000080`): Windows corre el texto para que se
+vea el cursor, y lo que pinta empieza en su primer byte a la vista y termina en su margen derecho (2, observado). MuRet
+lo arma en `UI::FollowTheCaretAcross` (`Ui/OldEditLines.h`), *inferido* y por ver en la VM (P-C545): el área es la
+ventana, ftol(w · rx), menos los márgenes 3 y 2; un cursor en el primer byte a la vista o antes trae los bytes de antes
+que entran en un cuarto del área, y uno que pasa el área pone a la vista los que entran desde el primero de modo que
+quede a tres cuartos de ellos, sin pasar el último comienzo desde el que el resto del texto entra. `WM_SETTEXT` y
+vaciar el campo vuelven al primer byte. El ancho del bitmap sigue siendo el de todo el texto, así que con el texto
+corrido el cursor del final entra. Preedición visible y modos IME siguen abiertos en P-C181.
 El alto del cursor es el de "Q" (`0x6c7af4`), no el de "1".
 
 El EDIT de varios renglones (CL9 hito 10, `UI/OldEditLines`; solo el cuerpo de la carta, `0x4980ef`): `0x4675e0(1)`

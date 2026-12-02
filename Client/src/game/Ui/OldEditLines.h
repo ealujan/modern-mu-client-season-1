@@ -29,6 +29,8 @@ inline constexpr Render::Text::FontKind EditFont = Render::Text::FontKind::Norma
 // The margin the SBCS EDIT's bitmap leaves before the text, observed on XP. With +0xc4 at 1, the area where the rows
 // wrap loses it on each side (*inferred*: the right one equal to the left, P-C217).
 inline constexpr std::int32_t EditTextMargin = 3;
+// The right margin of the one-line EDIT's formatting rectangle, observed on XP (EM_GETMARGINS, 11-edit-win32.md).
+inline constexpr std::int32_t EditRightMargin = 2;
 
 // 0x467fe0 with +0xc4 at 1 (0x4675e0 with 1 before): +0xd0, ftol(h · ry / cy), with cy the GetTextExtentPointA height
 // of "1" (0x6c7af0) in the DC; and the text area's width: the window's, ftol((w + ftol(−5 · rx)) · rx), minus its
@@ -62,6 +64,14 @@ GAME_API void ScrollTheEdit(OldEdit& edit, std::int32_t lineCount, std::int32_t 
 
 // ES_AUTOVSCROLL: after a text change, the caret's row in view (without `caretLine`, the last one).
 GAME_API void FollowTheEditCaret(OldEdit& edit, std::int32_t lineCount, std::int32_t caretLine = -1);
+
+// ES_AUTOHSCROLL, which 0x467fe0 gives every EDIT without +0xc4 (style 0x50000080): the first byte in view
+// (TextField::FirstShown) after the text or the caret changed, as Windows XP's one-line EDIT scrolls (*inferred*,
+// P-C181). The area is the window's width minus both margins, measured in the EDIT's font on what it paints (one '*'
+// per byte with ES_PASSWORD). A caret at or before the first byte in view brings into view as many bytes before it as
+// fit in a quarter of the area; one past the area puts in view as many as fit from the first, so that it ends three
+// quarters of them in, but never further than the last start from which the rest of the text fits.
+GAME_API void FollowTheCaretAcross(OldEdit& edit, const Render::Text::ITextMeasure& measure, std::int32_t windowWidth);
 
 // WM_CHAR with backspace or Enter (0x467b10): +0x80 at 0 (0x467b9d) and, to the Windows EDIT. Enter only arrives with
 // +0xc4 at 1 (0x467c8f), and is a "\r\n" if it fits whole. A character is Ui::TypeInTheEdit (Ui/OldControls.h). With

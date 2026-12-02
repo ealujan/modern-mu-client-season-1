@@ -103,8 +103,9 @@ void DrawTheChosenRow(const OldWindowDrawContext& context, const OldList& list, 
 
 // 0x468320, the EDIT's vtable + 0x14, with what MuRet has of it (P-C181): the EDIT's bitmap box in +0xa0's color
 // (without +0xc4, the text width plus +0xa8 + 1.5, up to the EDIT's, and its height; with +0xc4, the whole width and,
-// with fewer rows than +0xd0, the rows' height), the text in +0x9c's with the normal font, 3 pixels inside (with
-// +0xc4, the rows of Ui/OldEditLines.h from the first in view, each as tall as "Q"), and the caret: GetCaretPos's
+// with fewer rows than +0xd0, the rows' height), the text in +0x9c's with the normal font, 3 pixels inside (without
+// +0xc4, from the first byte in view up to the right margin, Ui::FollowTheCaretAcross; with +0xc4, the rows of
+// Ui/OldEditLines.h from the first in view, each as tall as "Q"), and the caret: GetCaretPos's
 // column (0x468805..0x46881d: with 1.5, a single one) in the caret's row, with the text's ink in the background and
 // the rest in 0xffc8c8c8, on 12 of every 24 draws with the Windows focus; with +0xc4 at 1, the bar (0x468970) with
 // `view`'s mouse; +0x80 counts the draws. With +0x4c & 8, before, the black of its width and of the height of "Q".

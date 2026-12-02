@@ -119,7 +119,8 @@ de Draw no demuestra aún el valor que GetCaretPos devuelve inmediatamente despu
 
 El contraste posterior cubrió pegado, conversión ANSI CP1252 y píxeles visibles de selección/caret;
 los detalles están abajo y en [12-codificacion](12-codificacion.md). Siguen abiertos el bitmap/GL completo,
-el HFONT efectivo del proceso, fuentes alternativas, scroll horizontal, composición real y sus modos
+el HFONT efectivo del proceso, fuentes alternativas, scroll horizontal (portado *inferido*, ver
+[Corrimiento horizontal](#corrimiento-horizontal)), composición real y sus modos
 guardados/restaurados. La VM con un único teclado US no valida un IME genuino. Los tests de eventos SDL y composición
 de MuRet son pruebas de la implementación, no validación nativa de IMM32. Tampoco estos casos
 cierran H1, las rutas de servidor de amigos ni los cortes de otros hitos.
@@ -209,6 +210,24 @@ GetCaretPos no resta el margen. Con ese perfil, el caret final y el de un campo
 vacío pueden quedar fuera del bitmap. Se conserva ese recorte, en vez de ampliar
 el bitmap para forzar un cursor visible. Las métricas y píxeles se verificaron en
 este perfil; no acreditan fuentes alternativas, multiline ni preedición real.
+
+## Corrimiento horizontal
+
+`0x467fe0` crea todo EDIT sin `+0xc4` con `ES_AUTOHSCROLL` (`0x80`); la caja de agregar mostró el estilo `50000080`
+y los márgenes 3/2. Ninguna sesión midió todavía cómo corre el texto. MuRet sigue el corrimiento del EDIT de una línea
+de Windows, *inferido* (`UI::FollowTheCaretAcross`, P-C545):
+
+- el área es la ventana, `ftol(w · rx)`, menos los dos márgenes;
+- si el cursor queda en el primer byte a la vista o antes, el primero pasa a ser el cursor menos los bytes de antes
+  que entran en un cuarto del área;
+- si los bytes del primero al cursor no entran en el área, con `n` los que entran, el primero pasa a ser el cursor
+  menos `3n/4`, sin pasar el último comienzo desde el que el resto del texto entra;
+- `WM_SETTEXT` vuelve al primer byte.
+
+Lo que se pinta va del primer byte a la vista hasta el margen derecho. El ancho del bitmap de `468320` sigue siendo
+`1,5 + 1,5 + cx` de todo el texto, recortado por el campo: con el texto corrido, el caret final entra en el bitmap.
+MuRet lo recalcula en cada dibujo; USER32 lo hace con cada mensaje que mueve el caret o cambia el texto, y sólo
+difieren si una pasada no alcanza a mostrar el cursor (letras de anchos muy distintos).
 
 ## Enter encolado y modos IMM
 

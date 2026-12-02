@@ -908,16 +908,29 @@ void DrawTheOldEdit(const OldWindowDrawContext& context, OldEdit& edit, bool foc
     WhiteWithTexture(sprites);
     if (edit.multiline == 0)
     {
-        const std::int32_t visibleTextWidth = std::min(textWidth, std::max(width - EditTextMargin, 0));
+        // ES_AUTOHSCROLL: what the Windows EDIT paints starts at its first byte in view and ends at its right margin
+        // (*inferred*, P-C181); the bitmap's width is still the whole text's.
+        const std::int32_t window = Truncate(static_cast<double>(base.width) * rx);
+        FollowTheCaretAcross(edit, context.text, window);
+        const std::size_t first = edit.text.FirstShown();
+        const std::string_view shown = std::string_view(text).substr(first);
+        const auto relative = [first](std::size_t offset) { return offset > first ? offset - first : std::size_t{0}; };
+        const std::int32_t shownWidth =
+            first == 0
+                ? textWidth
+                : context.text.Measure(edit.text.Masked() ? Render::Text::FontKind::Bold : context.dcFont, shown).width;
+        const std::int32_t textRight = std::min(width, window - EditRightMargin);
+        const std::int32_t visibleTextWidth = std::min(shownWidth, std::max(textRight - EditTextMargin, 0));
         // The caret's column (GetCaretPos): with ES_PASSWORD, that of the '*' in the normal font the DC has now.
         const std::int32_t cursorWidth =
-            context.text.Measure(context.dcFont, std::string_view(text).substr(0, edit.text.Cursor())).width;
+            context.text.Measure(context.dcFont, shown.substr(0, relative(edit.text.Cursor()))).width;
         const std::int32_t caretColumn = EditTextMargin + cursorWidth + 1;
         const OldEditTextLayout textLayout{left, top, visibleTextWidth, caretColumn - EditTextMargin,
                                            caretOn && caretColumn < width};
-        DrawOldEditText(context, edit, text, textLayout, focused, edit.text.SelectionBegin(), edit.text.SelectionEnd());
+        DrawOldEditText(context, edit, shown, textLayout, focused, relative(edit.text.SelectionBegin()),
+                        relative(edit.text.SelectionEnd()));
         // 0x468320 changes the ink pixels' color to the background and the others' to c8.
-        DrawOldEditCaret(context, edit, text, textLayout);
+        DrawOldEditCaret(context, edit, shown, textLayout);
     }
     else
     {
