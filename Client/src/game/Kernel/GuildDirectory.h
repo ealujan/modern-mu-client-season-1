@@ -9,7 +9,7 @@
 
 // The guilds the client knows (CL9 milestone 8; 06 § El gremio): the guild table ([0x723c58], entries at 0x787aa48),
 // the members of the hero's guild just before it (0x787a5e8), the war's globals and the hero's guild. The guild
-// packets write them (Guild/GuildReceive); the characters' drawing, the chat bubbles and the siege read them.
+// packets write them (Guild/In/GuildReceive); the characters' drawing, the chat bubbles and the siege read them.
 namespace Client::Kernel
 {
 // 0x447b50: the guild table ([0x723c58], entries at 0x787aa48) has room for 2000.

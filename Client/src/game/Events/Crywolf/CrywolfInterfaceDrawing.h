@@ -11,8 +11,8 @@ struct GameHudContext;
 } // namespace Client::Ui
 
 // The Crywolf interface (CL9 milestone 11, phase 3; 06 § La interfaz de Crywolf): 0x4365c0, HUD child 21 (0x5a74d4),
-// *static*. GS 0.97 has no Crywolf: it is filled by BD 00 and BD 02 to 09 (Events/EventPackets), with the client's ASM
-// as oracle; what the VM has to confirm is in 08 (P-C298).
+// *static*. GS 0.97 has no Crywolf: it is filled by BD 00 and BD 02 to 09 (Events/In/EventPackets), with the client's
+// ASM as oracle; what the VM has to confirm is in 08 (P-C298).
 namespace Client::Events::Crywolf
 {
 

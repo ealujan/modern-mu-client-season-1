@@ -110,3 +110,15 @@ e6bc33c772df28481afbb3ce231b8df708e17b5b
 
 # refactor(AR4): move the files AR4.3 to AR4.5 retargeted to their modules' folders (#597)
 856017e38bd6fec9852b5c77e4af79b15aeb7a4c
+
+# refactor(AR4.6): move the retargeted files (#634)
+2ffa29c8eff6208ee2400b5e05a74e0ba787b8a5
+
+# refactor(AR4.6): the namespaces follow the folders (#635)
+63dcb75fb5b8729755b4d1dbecbf84a8a28fdde6
+
+# refactor(AR4.6): move the effect spawner to its owners (#638)
+1693d0c2ebda841e2b6c5ced53dd20d6830d658c
+
+# refactor(AR4.6): move the routed handlers to their modules' In/ (#641)
+d5cf3a8fd8d9d0a3a9a0ab29b173892ded9ef583

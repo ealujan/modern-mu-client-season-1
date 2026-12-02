@@ -7,7 +7,7 @@
 #include <string_view>
 
 // What the game's letters and chat with a friend keep outside their packets (CL9 milestone 10): a room connection's
-// close, the "webzen" letter and the rooms' orders. The packets are in Messenger/LetterReplies.
+// close, the "webzen" letter and the rooms' orders. The packets are in Messenger/In/LetterReplies.
 namespace Client::Ui
 {
 struct ChatRooms;

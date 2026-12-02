@@ -13,7 +13,7 @@
 #include <string_view>
 
 // What the trade, the party and the duel keep outside their packets (CL9 milestone 7): the trade's grids and window and
-// the social notices. The packets are in Social/SocialReplies.
+// the social notices. The packets are in Social/In/SocialReplies.
 namespace Client::Core
 {
 class Log;

@@ -34,7 +34,7 @@ class Particles;
 // with 0x4167b0 (a 0x460-byte object with a CHARACTER at +0xc), 0x416a20 moves it on each owner step and 0x4182f0 draws
 // it. Contract: 06 § El cuervo. States 0 and 1 (free flight, the only ones in the login) are checked bit for bit
 // against the emulated real code (tests/vectors/world55/raven.txt); 3 (perched) and 4 (landing), the safe zone's, and
-// 2, 5 and 6, the attack the A8 sets (Pets/PetOrders, 06 § El ataque del cuervo), are ported from the ASM.
+// 2, 5 and 6, the attack the A8 sets (Pets/In/PetOrders, 06 § El ataque del cuervo), are ported from the ASM.
 namespace Client::Pets
 {
 inline constexpr std::uint16_t DarkSpiritModel = Assets::DarkSpiritModel;

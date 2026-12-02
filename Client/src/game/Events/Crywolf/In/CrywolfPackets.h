@@ -18,7 +18,7 @@ struct EventPacketResult;
 } // namespace Client::Events::In
 
 // What Crywolf's BD do on arrival (CL9 milestone 11, 04 § Los eventos): its state and stage, the altars, the contract,
-// the timer, the boss, the rank and the results, with the events' context and result (Events/EventPackets.h).
+// the timer, the boss, the rank and the results, with the events' context and result (Events/In/EventPackets.h).
 namespace Client::Events::Crywolf::In
 {
 [[nodiscard]] GAME_API Core::Expected<Events::In::EventPacketResult, std::string>

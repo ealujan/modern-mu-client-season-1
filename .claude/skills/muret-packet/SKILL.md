@@ -59,11 +59,11 @@ in the handler, with the operation the original does there (CODING_RULES, "Types
 | `const Kernel::IPacketSender&`, `const Actors::ActionSender&`, `const Social::GamePacketSender&` | sending through the session's GameServer |
 | `const Actors::IViewportHooks&`, `const Actors::IViewportLeaveHooks&`, `const Actors::IHelperHooks&` | the viewport's and the helper's slots, filled by the session |
 | `const Kernel::WorldEntryResources&` | the whole bag, only for an applier that already takes it |
-| `Session::ServerSession&` | only the session's own handlers (`Session/SessionHandlers.h`) |
+| `Session::ServerSession&` | only the session's own handlers (`Session/In/SessionHandlers.h`) |
 
 A handler that needs something the list lacks gets a new `Detail::RoutedPart<T>` in `Route.h` (and `Route.cpp` if it
 builds a context), not a parameter of the session. One that needs the session itself goes to
-`Session/SessionHandlers.{h,cpp}`; a bag applier that sends through the session is
+`Session/In/SessionHandlers.{h,cpp}`; a bag applier that sends through the session is
 `&BoundToTheSession<Received, &Apply>`.
 
 ## 3. The row: `Client/src/game/Session/GameServerOpcodes.cpp` (or `ConnectServerOpcodes.cpp`)

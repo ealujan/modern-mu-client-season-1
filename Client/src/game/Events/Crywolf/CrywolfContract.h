@@ -21,7 +21,7 @@ struct WorldRuntime;
 
 // CL9 milestone 11, phase 4: the Crywolf altar contract (06 § La interfaz de Crywolf), *static*. GS 0.97 has no
 // Crywolf: the oracle is the client's ASM. The window (0x723a44, its two lines and 0x723be0) is filled by 0x435b00,
-// from BD 03 (0x4e1010, Events/EventPackets), the click on an altar (0x567b00, inside 0x5650c0) and the window's own
+// from BD 03 (0x4e1010, Events/In/EventPackets), the click on an altar (0x567b00, inside 0x5650c0) and the window's own
 // buttons; 0x436240 draws it (Events/Crywolf/CrywolfInterfaceDrawing).
 namespace Client::Events::Crywolf
 {

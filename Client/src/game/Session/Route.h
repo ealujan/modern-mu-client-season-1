@@ -44,7 +44,7 @@
 
 // A row's handler that reads its packet with `Read` and calls `Handle` with the value and the parts of the world its
 // other parameters name, by type. `Handle` knows neither the session nor the packet, except the session's own handlers
-// (Session/SessionHandlers.h).
+// (Session/In/SessionHandlers.h).
 namespace Client::Session
 {
 // The start of a warning ("se ignora el movimiento (D3)"), as a template argument.

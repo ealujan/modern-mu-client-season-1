@@ -82,7 +82,7 @@ inline constexpr std::int16_t IcarusFlareEffect = 0x5ac;
 // The full set's 0x5ac/3 (0x50fdc3): every 100 draws of the character with +0x358, with it as owner. It does not move
 // by itself: every 15 steps it shifts around the owner and drops a joint 0x619/9 (0x52a9ad).
 inline constexpr std::int32_t FullSetFlareSubtype = 3;
-// The 0x5ac/1 and /2 of the arriving skills (0x4cdd84 with skill 0x30 and 0x4cdc88 with 0x35, Skills/SkillReplies),
+// The 0x5ac/1 and /2 of the arriving skills (0x4cdd84 with skill 0x30 and 0x4cdc88 with 0x35, Skills/In/SkillReplies),
 // with the target as owner: they live while the owner is alive with its +0x78 flag (0x10 the /1, 0x400 the /2). The /1
 // drops particles 0x5ac/4 each step (0x52a7b7) and the /2, every 50, shifts around the owner and drops a joint 0x619/9
 // (0x52a8a7).

@@ -16,7 +16,7 @@
 
 // The NPC windows on the scene side (CL9 milestone 6): what opening and closing the warehouse, the chaos box and the
 // shop does outside the panels (0x6599a0 and 0x657ab0) and what the windows send; the incoming packets are in
-// Npc/NpcReplies. Contract: Client/docs/research/04-protocolo.md, "Las ventanas de los NPC".
+// Npc/In/NpcReplies. Contract: Client/docs/research/04-protocolo.md, "Las ventanas de los NPC".
 namespace Client::Crt
 {
 class CrtRandom;

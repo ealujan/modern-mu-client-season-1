@@ -12,7 +12,7 @@
 // The personal shops' item lists (CL9 milestone 7, phase 4; 04 § Las tiendas personales and 06 § Lo social en
 // pantalla, "Las tiendas personales"): opening and closing the two windows (0x800, the own one, and 0x20000, the
 // other's) and the price maps (0x7245e4 and 0x7245e0, from slot to price); the incoming 3F 01, 05, 06 and 0x13 are in
-// PersonalShop/ShopReplies. The window's step (0x5ea290), what the mouse does over the grids (0x5c5110, 0x5c5242 and
+// PersonalShop/In/ShopReplies. The window's step (0x5ea290), what the mouse does over the grids (0x5c5110, 0x5c5242 and
 // 0x5dec19) and the answers to its warnings are in PersonalShop/PersonalShopWindow (phase 5); its draw (0x5f3030), in
 // Hud/GameInventoryHud (phase 6a).
 namespace Client::Crt
