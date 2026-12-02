@@ -52,8 +52,9 @@ Core::Expected<Skeleton, SkeletonError> MakeSkeleton(const Data::Models::Model& 
         made.dummy = bone.dummy;
         if (!bone.dummy)
         {
-            // The pose concatenates each bone with its parent's already computed matrix: the parent must come first.
-            if (bone.parent < -1 || (bone.parent >= 0 && static_cast<std::size_t>(bone.parent) >= index))
+            // 0x4eb860 concatenates each bone with what its parent's place in the buffer holds: a parent after it gives
+            // the previous pose's matrix (Q-C108), and one that is not a bone would be read outside the buffer.
+            if (bone.parent < -1 || (bone.parent >= 0 && static_cast<std::size_t>(bone.parent) >= model.bones.size()))
             {
                 return Core::Unexpected(SkeletonError{index, bone.parent});
             }

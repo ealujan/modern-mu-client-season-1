@@ -50,14 +50,14 @@ struct Skeleton
     std::int16_t headBone = -1;
 };
 
-// A bone whose parent does not come before it: the pose would concatenate it with a matrix not yet computed (Q-C108).
+// A bone whose parent is neither −1 nor a bone of the model: the pose would read outside its buffer.
 struct SkeletonError
 {
     std::size_t bone = 0;
     std::int16_t parent = -1;
 };
 
-// Each key's quaternions, like 0x4f13d0. A parent that is neither −1 nor an earlier bone is an error:
-// NPC\BloodCastle01.bmd has two (Q-C108), and what to do with them belongs to CL9.
+// Each key's quaternions, like 0x4f13d0. A parent that is neither −1 nor a bone of the model is an error. One after its
+// child is not: NPC\BloodCastle01.bmd has two (Q-C108), and the pose reads the previous pose's matrix there.
 [[nodiscard]] ENGINE_API Core::Expected<Skeleton, SkeletonError> MakeSkeleton(const Data::Models::Model& model);
 } // namespace Client::Models

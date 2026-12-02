@@ -39,7 +39,9 @@ struct ObjectTransform
 
 // 0x4eb860 as 0x6001b0 calls it for a character's body (0x50ba30 → 0x6001b0(object, 1, …), with the pose's last
 // argument at 0): the root rotates with the object's angles, and SkinMesh applies scale and position on each vertex.
-// Writes one BoneTransform per bone into `bones`, sized like the skeleton; dummies are left untouched.
+// Writes one BoneTransform per bone into `bones`, sized like the skeleton, in order; dummies are left untouched.
+//   - Each bone is concatenated with what its parent's place in `bones` holds: a parent after it gives the matrix the
+//     previous pose left there (NPC\BloodCastle01.bmd, Q-C108).
 //   - Interpolates between the previous action's key (previousKey) and the current one (the truncated frame), with
 //     the frame's fractional part: the 0x5fce90 slerp between the quaternions, unless 0x5fc700 finds them equal, and
 //     linear between the positions. A missing action or key is 0.
@@ -48,8 +50,8 @@ struct ObjectTransform
 //   - Bone 0, if the previous or the current action has lock_positions, takes x and y from key 0 of the current one,
 //     and adds lockedRootHeight to the interpolated z.
 // Does nothing without actions in the skeleton. Returns false, without writing, if `bones` is not the skeleton's
-// size, if a posed bone lacks one of the two keys, or if its parent is neither −1 nor an earlier bone (a hand-built
-// Skeleton that did not go through MakeSkeleton).
+// size, if a posed bone lacks one of the two keys, or if its parent is neither −1 nor a bone of the skeleton (a
+// hand-built Skeleton that did not go through MakeSkeleton).
 [[nodiscard]] ENGINE_API bool PoseSkeleton(const Skeleton& skeleton, const AnimationState& animation,
                                            const ObjectTransform& object, const glm::vec2& headAngles,
                                            std::span<Math::BoneTransform> bones);

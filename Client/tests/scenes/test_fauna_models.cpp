@@ -7,7 +7,9 @@
 #include "Core/Log.h"
 #include "Data/Models/Model.h"
 #include "Data/Textures/TextureSet.h"
+#include "Math/HalfLifeMath.h"
 #include "Models/ModelTextureSlots.h"
+#include "Models/Pose.h"
 #include "Models/Skeleton.h"
 #include "Render/TextureSlot.h"
 #include "support/FakeTextureStore.h"
@@ -409,7 +411,7 @@ TEST_F(GoldenFaunaModels, BothRealMonsterResourcesPrepareTheirMeshesTexturesAndA
 
 // 0x612d90 and 0x612270 with the lab's Data (P-C176): each number the cases of 0x5141e0 and their event creators ask
 // for loads its Monster{n + 1}.bmd with meshes, textures and the actions its tables write; 0x31 (Monster50) is
-// missing and fails (P-C173). Each NPC with a case loads, except BloodCastle01 (Q-C108, P-C240).
+// missing and fails (P-C173). Each NPC with a case loads, BloodCastle01 too (Q-C108).
 namespace
 {
 using GoldenMonsterModels = Client::Tests::GoldenDataTest;
@@ -482,7 +484,7 @@ TEST_F(GoldenMonsterModels, EveryMonsterOfTheCasesLoadsWithItsActionTables)
     EXPECT_GT(models.SkeletonOf(Client::Models::ModelId{0x18e})->bones.size(), 1u);
 }
 
-TEST_F(GoldenMonsterModels, EveryNpcOfTheCasesLoadsButBloodCastle01)
+TEST_F(GoldenMonsterModels, EveryNpcOfTheCasesLoads)
 {
     auto load = std::make_unique<GoldenLoad>();
     Client::Assets::FaunaModels models;
@@ -491,12 +493,6 @@ TEST_F(GoldenMonsterModels, EveryNpcOfTheCasesLoadsButBloodCastle01)
     {
         SCOPED_TRACE(model);
         const auto loaded = models.LoadNpc(model, context);
-        if (model == 0x1f3)
-        {
-            ASSERT_FALSE(loaded.HasValue());
-            EXPECT_NE(loaded.Error().find("Q-C108"), std::string::npos) << loaded.Error();
-            continue;
-        }
         ASSERT_TRUE(loaded.HasValue()) << loaded.Error();
         if (Client::Assets::NpcModelCaseOf(model).ops.empty())
             continue;
@@ -518,6 +514,32 @@ TEST_F(GoldenMonsterModels, EveryNpcOfTheCasesLoadsButBloodCastle01)
     EXPECT_TRUE(
         std::any_of(sounds.begin(), sounds.end(), [](const Client::Assets::FaunaResourceSound& sound)
                     { return sound.id == 0xa0 && sound.path == "Sound\\nBlackSmith.wav" && sound.buffers == 1; }));
+}
+
+// NPC\BloodCastle01.bmd hangs bones 43 and 44 from 45, which comes after them (Q-C108): 0x4eb860 poses in order, so
+// they take the bone 45 the previous pose left in the buffer. A new buffer (zeros, like MonsterDrawing's) leaves them
+// at zero.
+TEST_F(GoldenMonsterModels, TheBloodCastleNpcHangsTwoBonesFromThePreviousPose)
+{
+    auto load = std::make_unique<GoldenLoad>();
+    Client::Assets::FaunaModels models;
+    Client::Assets::FaunaModelLoadContext context{m_dataRoot, load->store, load->log, load->slots};
+    ASSERT_TRUE(models.LoadNpc(0x1f3, context).HasValue());
+    const Client::Models::Skeleton* skeleton = models.SkeletonOf(Client::Models::ModelId{0x1f3});
+    ASSERT_NE(skeleton, nullptr);
+    ASSERT_GT(skeleton->bones.size(), 45u);
+    EXPECT_EQ(skeleton->bones[43].parent, 45);
+    EXPECT_EQ(skeleton->bones[44].parent, 45);
+    std::vector<Client::Math::BoneTransform> bones(skeleton->bones.size(), Client::Math::BoneTransform(0.0f));
+
+    ASSERT_TRUE(Client::Models::PoseSkeleton(*skeleton, {}, {}, {}, bones));
+    EXPECT_EQ(bones[43], Client::Math::BoneTransform(0.0f));
+    EXPECT_NE(bones[45], Client::Math::BoneTransform(0.0f));
+
+    const Client::Math::BoneTransform previous = bones[45];
+    ASSERT_TRUE(Client::Models::PoseSkeleton(*skeleton, {}, {}, {}, bones));
+    EXPECT_NE(bones[43], Client::Math::BoneTransform(0.0f));
+    EXPECT_EQ(bones[45], previous);
 }
 
 // Q-C857: the Breeder (0x1f6) calls 0x60d5f0 in its case (0x612b47) and again in the tail (0x612b8b), which finds

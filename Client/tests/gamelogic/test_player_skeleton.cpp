@@ -84,7 +84,7 @@ TEST(PlayerSkeletonTest, SetsWhatTheModelHas)
 TEST(PlayerSkeletonTest, KeepsTheErrors)
 {
     Model model = SampleModel();
-    model.bones[1].parent = 2;
+    model.bones[1].parent = 3;
 
     EXPECT_FALSE(MakePlayerSkeleton(model).HasValue());
 }

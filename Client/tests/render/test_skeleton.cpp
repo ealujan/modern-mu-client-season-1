@@ -93,11 +93,25 @@ TEST(SkeletonTest, TheActionsAreThoseOfTheReader)
     EXPECT_EQ(made.headBone, -1);
 }
 
-// A parent that is neither −1 nor an earlier bone: the same bone, a later one (Q-C108), one that does not exist or a
-// negative one. The error says which.
-TEST(SkeletonTest, AParentAfterItsChildIsAnError)
+// The same bone or a later one is a parent the pose reads from its buffer (NPC\BloodCastle01.bmd, Q-C108).
+TEST(SkeletonTest, AParentAfterItsChildIsKept)
 {
-    for (const int parent : {1, 2, 7, -2})
+    for (const int parent : {1, 2})
+    {
+        Model model = SampleModel();
+        model.bones[1].parent = static_cast<std::int16_t>(parent);
+
+        const auto skeleton = MakeSkeleton(model);
+
+        ASSERT_TRUE(skeleton.HasValue()) << parent;
+        EXPECT_EQ(skeleton.Value().bones[1].parent, parent);
+    }
+}
+
+// A parent that is neither −1 nor a bone of the model: one that does not exist or a negative one. The error says which.
+TEST(SkeletonTest, AParentOutsideTheBonesIsAnError)
+{
+    for (const int parent : {3, 7, -2})
     {
         Model model = SampleModel();
         model.bones[1].parent = static_cast<std::int16_t>(parent);

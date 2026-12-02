@@ -13809,7 +13809,8 @@ no se vuelve a leer). Las texturas suben por la tabla propia de `FaunaModels`, c
 `GameScene::Enter` (sin él, el alta corta). Los `.wav` quedan en `FaunaModels::SoundFiles` y las tablas de `0x612c80`
 en `SoundActions` (el audio es de la CL10). Una velocidad que caería fuera de las acciones del modelo corta (el
 original escribiría fuera de su arreglo; con el `Data` del laboratorio no pasa). `NPC\BloodCastle01.bmd` (el
-`0x1f3`) corta: cuelga huesos de uno que va después (Q-C108, 08, P-C240). Tests: `GoldenMonsterModels` (cada
+`0x1f3`) cuelga los huesos 43 y 44 del 45, que va después: la pose los concatena con el 45 que dejó la pose anterior en
+el buffer (Q-C108). Tests: `GoldenMonsterModels` (cada
 `LoadMonster` y cada `LoadNpc` de los casos) y `MonsterViewportTest.TheCreationLoadsTheModelsOfItsCase` (Lorencia,
 Devias, Chaos Castle y el mapa 30, con la carpeta y la segunda alta que no recarga).
 
@@ -14305,7 +14306,7 @@ y la sombra con `DrawObjectShadow` (`CharacterDrawing.h`); lo que cuelga con `Dr
 otro tipo; el contorno del `0xc5` con `DrawObjectOutlineOfTheFirstMesh`, que corta en `0x60ce4e` con el `+0x58`
 distinto de −1; el calco del `0xe8` y el `0xe9` con `World::DrawTerrainDecal` sobre las alturas del terreno del pase o
 del mundo (sin ellas, corta en `0x5fb2f0`; sus tipos de verdad, el `0x1f3` y el `0x1f4`, llegan con el pase `0x42` de
-`0x60243e`, y el `0x1f3` carga solo con P-C240); la tela del `0x37` con el `CharacterCloth` del lugar (`WearsTheMonsterCloth`; sin
+`0x60243e`); la tela del `0x37` con el `CharacterCloth` del lugar (`WearsTheMonsterCloth`; sin
 `GameCharacterPass::cloths`, corta en `0x50d58b`), como la del monstruo 55, que es un `0x20a` y va por
 `DrawGameCharacters`; el cuervo con `DrawGameRaven`, como el de un jugador. Entre frames del original, todo sobre una
 copia del personaje y del `rand()`. Del `0x45`, sus nueve sprites y los cuatro `rand()` de su primera partícula, que

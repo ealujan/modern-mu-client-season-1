@@ -327,11 +327,11 @@ TEST(PoseTest, AMissingKeyIsRefused)
     EXPECT_EQ(bones[0], BoneTransform(7.0f));
 }
 
-// A hand-built Skeleton with a parent that is neither −1 nor an earlier bone: not posed, like the one MakeSkeleton
-// rejects.
+// A hand-built Skeleton with a parent that is neither −1 nor a bone of the skeleton: not posed, like the one
+// MakeSkeleton rejects.
 TEST(PoseTest, ABadParentIsRefused)
 {
-    for (const int parent : {1, 2, 5, -2})
+    for (const int parent : {3, 5, -2})
     {
         Skeleton skeleton = SampleSkeleton();
         skeleton.bones[1].parent = static_cast<std::int16_t>(parent);
@@ -340,6 +340,24 @@ TEST(PoseTest, ABadParentIsRefused)
         EXPECT_FALSE(PoseSkeleton(skeleton, AnimationState{}, {}, NoHead, bones)) << parent;
         EXPECT_EQ(bones[0], BoneTransform(7.0f)) << parent;
     }
+}
+
+// 0x4eb860 poses in order: a bone whose parent comes after it takes the matrix the previous pose left in the parent's
+// place (NPC\BloodCastle01.bmd, Q-C108), and the parent is then posed for the next one.
+TEST(PoseTest, AParentAfterItsChildGivesThePreviousPose)
+{
+    Skeleton skeleton = SampleSkeleton();
+    skeleton.bones[2] = skeleton.bones[1];
+    skeleton.bones[1].parent = 2;
+    std::vector<BoneTransform> bones(skeleton.bones.size(), BoneTransform(1.0f));
+    bones[2][3] = glm::vec3(0, 0, 100);
+
+    ASSERT_TRUE(PoseSkeleton(skeleton, AnimationState{}, {}, NoHead, bones));
+    ExpectNear(bones[1][3], {10, 0, 100});
+    ExpectNear(bones[2][3], {10, 0, 0});
+
+    ASSERT_TRUE(PoseSkeleton(skeleton, AnimationState{}, {}, NoHead, bones));
+    ExpectNear(bones[1][3], {20, 0, 0});
 }
 
 // With a frame beyond the keys, the key is 0 but the fractional part is the frame's: from the earlier key 1 to 0, a

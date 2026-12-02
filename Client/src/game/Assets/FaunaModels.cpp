@@ -49,8 +49,6 @@ constexpr Data::Textures::Sampling MonsterSampling{Data::Textures::Filter::Neare
 constexpr std::uint16_t KeptSlot = 0x12e;
 // 0x612230 releases the NPC models up to 0x207 (0x612249).
 constexpr std::uint16_t LastNpcModel = 0x207;
-// NPC\BloodCastle01.bmd, with bones 43 and 44 hanging from 45 (Q-C108).
-constexpr std::uint16_t BloodCastleNpc = 0x1f3;
 
 Data::Textures::Sampling SamplingOf(std::uint32_t filter, std::uint32_t wrap)
 {
@@ -307,7 +305,7 @@ Core::Expected<void, std::string> FaunaModels::LoadMonster(std::int32_t number, 
                                             loaded.Error().path));
     auto skeleton = Models::MakeSkeleton(loaded.Value());
     if (!skeleton.HasValue())
-        return Core::Unexpected(std::format("0x612de1: el hueso {} de Monster\\{} cuelga de uno de después (Q-C108)",
+        return Core::Unexpected(std::format("0x612de1: el hueso {} de Monster\\{} cuelga de uno que no existe",
                                             skeleton.Error().bone, Data::Models::ModelFileName("Monster", number + 1)));
     auto& entry = m_models[model];
     SetLoaded(entry, std::move(loaded).Value(), std::move(skeleton).Value());
@@ -347,13 +345,9 @@ Core::Expected<void, std::string> FaunaModels::LoadNpc(std::uint16_t model, Faun
                     context.log.Warning("un modelo de NPC no se puede leer y no se dibuja: {}", loaded.Error().path);
                 break;
             }
-            if (op.model == BloodCastleNpc)
-                return Core::Unexpected(std::string("0x6127a4: NPC\\BloodCastle01.bmd cuelga los huesos 43 y 44 "
-                                                    "del 45, que va después (Q-C108): la pose de MuRet no lo admite "
-                                                    "(P-C240)"));
             auto skeleton = Models::MakeSkeleton(loaded.Value());
             if (!skeleton.HasValue())
-                return Core::Unexpected(std::format("0x612270: el hueso {} de {} cuelga de uno de después (Q-C108)",
+                return Core::Unexpected(std::format("0x612270: el hueso {} de {} cuelga de uno que no existe",
                                                     skeleton.Error().bone,
                                                     Data::Models::ModelFileName(op.name, op.number)));
             auto& entry = m_models[op.model];

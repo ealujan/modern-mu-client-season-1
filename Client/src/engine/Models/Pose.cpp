@@ -62,9 +62,8 @@ Keys ChooseKeys(const Skeleton& skeleton, const AnimationState& animation)
     return keys;
 }
 
-// Whether every posed bone has both keys that will be read, and a parent that is −1 or an earlier, already computed
-// bone: that way nothing is half written and nothing is read outside `bones`. A hand-built Skeleton did not go through
-// MakeSkeleton.
+// Whether every posed bone has both keys that will be read, and a parent that is −1 or a bone of the skeleton: that way
+// nothing is half written and nothing is read outside `bones`. A hand-built Skeleton did not go through MakeSkeleton.
 bool CanPose(const Skeleton& skeleton, const Keys& keys)
 {
     for (std::size_t index = 0; index < skeleton.bones.size(); ++index)
@@ -74,7 +73,7 @@ bool CanPose(const Skeleton& skeleton, const Keys& keys)
         {
             continue;
         }
-        if (bone.parent < -1 || (bone.parent >= 0 && static_cast<std::size_t>(bone.parent) >= index))
+        if (bone.parent < -1 || (bone.parent >= 0 && static_cast<std::size_t>(bone.parent) >= skeleton.bones.size()))
         {
             return false;
         }

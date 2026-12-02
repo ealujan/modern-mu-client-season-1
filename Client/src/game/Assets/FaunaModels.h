@@ -94,8 +94,7 @@ public:
     // 0x612270(model): with the model already holding actions, nothing (0x612298..0x61229f). Otherwise its case (the
     // .bmd files of the Npc and Object35 folders, the parts of 0x1cb..0x1cd, their textures and their .wav) and the
     // tail: its actions at 0.25 and, with meshes, 0x60d5f0 again. A missing .bmd is skipped silently (0x60da30 only
-    // closes the game for Monster, Player and PlayerTest). NPC\BloodCastle01.bmd, with parents after their children
-    // (Q-C108), fails: MuRet's pose does not allow it (08, P-C240).
+    // closes the game for Monster, Player and PlayerTest).
     [[nodiscard]] Core::Expected<void, std::string> LoadNpc(std::uint16_t model, FaunaModelLoadContext& context);
     // What LoadMonster and LoadNpc use from a creation: the own texture table with its cursor and the backend the game
     // bound to it (GameScene::Enter); without a backend, nullopt.
