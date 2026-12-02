@@ -39,7 +39,7 @@ struct TerrainState;
 // La carga del mapa en la CPU: 0x61a560 (con 0x510f70, que mata a los personajes de otra clave) y
 // 0x447d70, los objetos de los mapas de evento. Contrato: Client/docs/research/06-render-escenas-y-ui.md,
 // "La carga del mapa" y la tabla de 0x4c3940.
-namespace Client::Scenes
+namespace Client::Session
 {
 
 // Lo que la carga lee y escribe fuera del mapa. Quien llama lo presta durante la llamada.
@@ -100,4 +100,4 @@ void ClearWorldTransientPools(Kernel::WorldState& world);
 // argumento), Chaos Castle (18 a 23 por el mundo en curso, 0x6c9dd0) o Devil Square (9 por el argumento),
 // soltando antes el anterior; en los demás no hace nada y el anterior queda (Q-C320).
 GAME_API void ArmEventMapObject(std::int32_t map, Kernel::WorldRuntime& runtime);
-} // namespace Client::Scenes
+} // namespace Client::Session

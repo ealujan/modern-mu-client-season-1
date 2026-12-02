@@ -94,7 +94,7 @@ TEST(GameSceneEmoteTest, ATransformedHeroSendsBothActionsAndTheChatBeforeTheFirs
     ASSERT_TRUE(entered.HasValue()) << entered.Error();
     scene.Step(Client::Input::InputState{});
     ASSERT_FALSE(scene.Failure().has_value()) << *scene.Failure();
-    ASSERT_EQ(online.session.State(), Client::Session::SessionState::EnteringWorld);
+    ASSERT_EQ(online.session.State(), Client::FrontEnd::SessionState::EnteringWorld);
     ASSERT_FALSE(world->Runtime().drawingEnabled);
 
     Client::Models::ModelTextureSlots slots{FaunaFirstTexture};

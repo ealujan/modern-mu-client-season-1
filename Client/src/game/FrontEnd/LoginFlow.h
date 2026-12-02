@@ -19,7 +19,7 @@ struct LoginFlow
 {
     std::vector<Protocol::Session::ServerEntry> serverList;
     std::optional<std::uint16_t> chosenServer;
-    std::optional<Session::ServerAddress> gameServer;
+    std::optional<FrontEnd::ServerAddress> gameServer;
     std::optional<std::uint8_t> loginResult;
     // DAT_057678bc, the player's key (ServerSession::PlayerIndex).
     std::uint16_t playerIndex = 0;

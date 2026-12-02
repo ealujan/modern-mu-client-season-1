@@ -20,9 +20,9 @@ namespace
 using Client::App::CommandLine;
 using Client::App::CommandLineExit;
 using Client::App::UsageErrorExitCode;
+using Client::FrontEnd::ServerAddress;
 using Client::Kernel::PacingMode;
 using Client::Platform::VSyncMode;
-using Client::Session::ServerAddress;
 using Client::Tests::Contains;
 using Client::Tests::ExitOf;
 using Client::Tests::Parsed;

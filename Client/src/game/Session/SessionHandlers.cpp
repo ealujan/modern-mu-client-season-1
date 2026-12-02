@@ -32,7 +32,7 @@ namespace Client::Session
 {
 namespace
 {
-template <void (*Release)(Kernel::WorldState&)> void Released(App::ServerSession& session)
+template <void (*Release)(Kernel::WorldState&)> void Released(Session::ServerSession& session)
 {
     const Kernel::WorldEntryResources* const world = session.RoutedWorld();
     if (world == nullptr)
@@ -43,21 +43,21 @@ template <void (*Release)(Kernel::WorldState&)> void Released(App::ServerSession
 } // namespace
 
 Core::Expected<void, std::string> ReceiveTeleport(const Protocol::Movement::Teleport& teleport,
-                                                  App::ServerSession& session,
+                                                  Session::ServerSession& session,
                                                   const Kernel::WorldEntryResources& resources)
 {
     SessionPublisher publisher(session);
-    return Scenes::ApplyTeleport(teleport, session.PlayerIndex(), WithTheSession(resources, session), publisher);
+    return Session::ApplyTeleport(teleport, session.PlayerIndex(), WithTheSession(resources, session), publisher);
 }
 
-Core::Expected<void, std::string> ReceiveRegen(const Protocol::Movement::Regen& regen, App::ServerSession& session,
+Core::Expected<void, std::string> ReceiveRegen(const Protocol::Movement::Regen& regen, Session::ServerSession& session,
                                                const Kernel::WorldEntryResources& resources)
 {
-    return Scenes::ApplyRegen(regen, session.PlayerIndex(), WithTheSession(resources, session));
+    return Session::ApplyRegen(regen, session.PlayerIndex(), WithTheSession(resources, session));
 }
 
 Core::Expected<void, std::string> ReceiveTradeRequest(const Protocol::Social::TradeRequest& request,
-                                                      App::ServerSession& session,
+                                                      Session::ServerSession& session,
                                                       const Kernel::WorldEntryResources& resources)
 {
     auto reply = Social::ApplyTradeRequest(request, resources);
@@ -71,7 +71,7 @@ Core::Expected<void, std::string> ReceiveTradeRequest(const Protocol::Social::Tr
 namespace
 {
 template <auto Apply, typename Packet>
-Core::Expected<void, std::string> ReceiveByEvent(const Packet& packet, App::ServerSession& session,
+Core::Expected<void, std::string> ReceiveByEvent(const Packet& packet, Session::ServerSession& session,
                                                  const Kernel::WorldEntryResources& resources)
 {
     auto applied = Apply(packet, EventContextOf(resources, session));
@@ -84,20 +84,20 @@ Core::Expected<void, std::string> ReceiveByEvent(const Packet& packet, App::Serv
 } // namespace
 
 Core::Expected<void, std::string> ReceiveEventPacket(const Protocol::Events::EventPacket& packet,
-                                                     App::ServerSession& session,
+                                                     Session::ServerSession& session,
                                                      const Kernel::WorldEntryResources& resources)
 {
-    return ReceiveByEvent<&Events::ApplyEventPacket>(packet, session, resources);
+    return ReceiveByEvent<&Events::In::ApplyEventPacket>(packet, session, resources);
 }
 
 Core::Expected<void, std::string> ReceiveCrywolfPacket(const Protocol::Events::CrywolfPacket& packet,
-                                                       App::ServerSession& session,
+                                                       Session::ServerSession& session,
                                                        const Kernel::WorldEntryResources& resources)
 {
     return ReceiveByEvent<&Events::Crywolf::In::ApplyCrywolfPacket>(packet, session, resources);
 }
 
-void PickUpWhenShort::Unreadable(App::ServerSession& session, const Network::Packet& packet,
+void PickUpWhenShort::Unreadable(Session::ServerSession& session, const Network::Packet& packet,
                                  Network::ProtocolError error, std::string_view what)
 {
     if (error == Network::ProtocolError::TooShort)
@@ -114,8 +114,8 @@ void PickUpWhenShort::Unreadable(App::ServerSession& session, const Network::Pac
         Released<&Items::ApplyShortPickUpResult>(session);
 }
 
-void DropWhenShort::Unreadable(App::ServerSession& session, const Network::Packet& packet, Network::ProtocolError error,
-                               std::string_view what)
+void DropWhenShort::Unreadable(Session::ServerSession& session, const Network::Packet& packet,
+                               Network::ProtocolError error, std::string_view what)
 {
     session.IgnoreUnreadable(what);
     if (error != Network::ProtocolError::TooShort)
@@ -124,8 +124,8 @@ void DropWhenShort::Unreadable(App::ServerSession& session, const Network::Packe
         Deliver<&Items::ApplyShortDropResult>(session, unread.Value());
 }
 
-void StatFruitWhenShort::Unreadable(App::ServerSession& session, const Network::Packet&, Network::ProtocolError error,
-                                    std::string_view what)
+void StatFruitWhenShort::Unreadable(Session::ServerSession& session, const Network::Packet&,
+                                    Network::ProtocolError error, std::string_view what)
 {
     session.IgnoreUnreadable(what);
     if (error == Network::ProtocolError::TooShort)
@@ -133,7 +133,7 @@ void StatFruitWhenShort::Unreadable(App::ServerSession& session, const Network::
 }
 
 Core::Expected<void, std::string> ReceiveShopItemList(const Protocol::PersonalShop::ShopItemList& list,
-                                                      App::ServerSession& session,
+                                                      Session::ServerSession& session,
                                                       const Kernel::WorldEntryResources& resources)
 {
     return PersonalShop::ApplyShopItemList(list, WithTheSession(resources, session));

@@ -16,7 +16,7 @@ namespace Client::Kernel
 struct WorldEntryResources;
 } // namespace Client::Kernel
 
-namespace Client::Scenes
+namespace Client::Session
 {
 [[nodiscard]] Core::Expected<void, std::string> StopTransitionHero(Kernel::ActorState& actor,
                                                                    const Kernel::WorldEntryResources& resources);
@@ -42,4 +42,4 @@ CloseTransitionWindows(const Kernel::WorldEntryResources& resources);
 // 0x6c8410 y 0x5767988). El 484 de este Text.bmd es " Bienvenido": "Lorencia Bienvenido". Sin Text.bmd o sin medidor,
 // corta.
 [[nodiscard]] Core::Expected<void, std::string> AddTheWelcomeLine(const Kernel::WorldEntryResources& resources);
-} // namespace Client::Scenes
+} // namespace Client::Session

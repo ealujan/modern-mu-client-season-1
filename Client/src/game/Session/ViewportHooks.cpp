@@ -43,7 +43,7 @@ ViewportHooks::ViewportHooks(const Kernel::WorldEntryResources& resources) : m_r
 
 Core::Expected<void, std::string> ViewportHooks::StartTheTeleportAction(Kernel::ActorState& actor) const
 {
-    return Scenes::StartTheTeleportAction(actor, m_resources);
+    return Session::StartTheTeleportAction(actor, m_resources);
 }
 
 void ViewportHooks::CreateTheArrivalEffect(Kernel::ActorState& actor) const
@@ -121,7 +121,7 @@ void ViewportHooks::ReleaseThePublishedHerosRaven() const
 
 Core::Expected<void, std::string> ViewportHooks::RecreateTheRaven(Kernel::ActorState& actor) const
 {
-    return Scenes::RecreateTransitionRaven(actor, m_resources);
+    return Session::RecreateTransitionRaven(actor, m_resources);
 }
 
 void ViewportHooks::TurnOffTheHelpersOf(std::size_t rider) const

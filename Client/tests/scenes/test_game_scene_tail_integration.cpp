@@ -106,7 +106,7 @@ protected:
         const auto models = frame.models.Load(m_dataRoot, frame.textures, frame.log);
         ASSERT_TRUE(models.HasValue()) << models.Error();
         frame.world.Runtime().map = 0;
-        const auto loaded = Client::Scenes::LoadMap(
+        const auto loaded = Client::Session::LoadMap(
             0, {m_dataRoot, frame.world, frame.states.terrain, Client::Kernel::SceneId::Game, 0, frame.cloth.random});
         ASSERT_TRUE(loaded.HasValue()) << loaded.Error();
         frame.world.Runtime().drawingEnabled = true;
@@ -301,7 +301,7 @@ TEST_F(GameSceneTailIntegrationTest, KalimaWaterRunsBothModesWithAnExplicitEmpty
 {
     auto& frame = *m_frame;
     frame.world.Runtime().map = 24;
-    const auto loaded = Client::Scenes::LoadMap(
+    const auto loaded = Client::Session::LoadMap(
         24, {m_dataRoot, frame.world, frame.states.terrain, Client::Kernel::SceneId::Game, 0, frame.cloth.random});
     ASSERT_TRUE(loaded.HasValue()) << loaded.Error();
     ASSERT_NE(frame.world.Map().kalima, nullptr);
@@ -350,7 +350,7 @@ TEST_F(GameSceneTailIntegrationTest, ReloadingTheSameMapInvalidatesTheGroundRepl
     ASSERT_FALSE(frame.scene->Failure().has_value()) << *frame.scene->Failure();
     const auto previousX = firstRingX(frame.target.frames.back());
     ASSERT_TRUE(previousX.has_value());
-    const auto loaded = Client::Scenes::LoadMap(
+    const auto loaded = Client::Session::LoadMap(
         0, {m_dataRoot, frame.world, frame.states.terrain, Client::Kernel::SceneId::Game, 0, frame.cloth.random});
     ASSERT_TRUE(loaded.HasValue()) << loaded.Error();
     arrival(100);
@@ -368,8 +368,8 @@ TEST_F(GameSceneTailIntegrationTest, ReloadInvalidatesDurableNoriaMaterialsBefor
     ASSERT_FALSE(frame.scene->Failure().has_value()) << *frame.scene->Failure();
     for (const std::uint8_t map : std::array<std::uint8_t, 2>{0, 2})
     {
-        ASSERT_TRUE(Client::Scenes::LoadMap(3, {m_dataRoot, frame.world, frame.states.terrain,
-                                                Client::Kernel::SceneId::Game, 0, frame.cloth.random})
+        ASSERT_TRUE(Client::Session::LoadMap(3, {m_dataRoot, frame.world, frame.states.terrain,
+                                                 Client::Kernel::SceneId::Game, 0, frame.cloth.random})
                         .HasValue());
         auto& state = frame.world.Runtime().worldObjects.modelState;
         for (const std::int16_t type : std::array<std::int16_t, 2>{0x2a, 0x2b})
@@ -380,8 +380,8 @@ TEST_F(GameSceneTailIntegrationTest, ReloadInvalidatesDurableNoriaMaterialsBefor
                             .HasValue());
             ASSERT_EQ(state.unlitMeshes.at(type), 0);
         }
-        ASSERT_TRUE(Client::Scenes::LoadMap(map, {m_dataRoot, frame.world, frame.states.terrain,
-                                                  Client::Kernel::SceneId::Game, 0, frame.cloth.random})
+        ASSERT_TRUE(Client::Session::LoadMap(map, {m_dataRoot, frame.world, frame.states.terrain,
+                                                   Client::Kernel::SceneId::Game, 0, frame.cloth.random})
                         .HasValue());
         ASSERT_NO_FATAL_FAILURE(IntermediateRender());
         EXPECT_TRUE(state.unlitMeshes.empty()) << "la recarga debe limpiar el owner durable, no sólo la proyección";
@@ -451,8 +451,8 @@ TEST_F(GameSceneTailIntegrationTest, ReloadedProjectedMovingLightKeepsItsSprites
     Render();
     ASSERT_FALSE(frame.scene->Failure().has_value()) << *frame.scene->Failure();
     ASSERT_EQ(MovingLightVertices(frame.target.frames.back()), MovingLightVertexCount);
-    ASSERT_TRUE(Client::Scenes::LoadMap(0, {m_dataRoot, frame.world, frame.states.terrain,
-                                            Client::Kernel::SceneId::Game, 0, frame.cloth.random})
+    ASSERT_TRUE(Client::Session::LoadMap(0, {m_dataRoot, frame.world, frame.states.terrain,
+                                             Client::Kernel::SceneId::Game, 0, frame.cloth.random})
                     .HasValue());
     MovingLight(100);
     ASSERT_NO_FATAL_FAILURE(IntermediateRender());
@@ -475,8 +475,8 @@ TEST_F(GameSceneTailIntegrationTest, FreshProjectedMovingLightSurvivesTheSecondK
 {
     auto& frame = *m_frame;
     Render();
-    ASSERT_TRUE(Client::Scenes::LoadMap(24, {m_dataRoot, frame.world, frame.states.terrain,
-                                             Client::Kernel::SceneId::Game, 0, frame.cloth.random})
+    ASSERT_TRUE(Client::Session::LoadMap(24, {m_dataRoot, frame.world, frame.states.terrain,
+                                              Client::Kernel::SceneId::Game, 0, frame.cloth.random})
                     .HasValue());
     frame.world.Map().objects.clear(); // Explicit isolation of the tail; it does not credit Kalima objects.
     frame.world.Actors()[0].position = {9850, 9850, 400};

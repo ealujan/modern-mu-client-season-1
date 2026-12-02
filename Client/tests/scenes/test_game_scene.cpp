@@ -121,6 +121,7 @@
 namespace
 {
 using Client::Crt::CrtRandom;
+using Client::FrontEnd::SessionState;
 using Client::Kernel::SceneId;
 using Client::Kernel::WaitDrawThreshold;
 using Client::Kernel::WorldLoadingWait;
@@ -130,7 +131,6 @@ using Client::Models::ClothWorld;
 using Client::Scenes::GameScene;
 using Client::Scenes::SceneContext;
 using Client::Session::ModuleStates;
-using Client::Session::SessionState;
 using Client::Tests::FakeTextureStore;
 using Client::Tests::LoggedInSession;
 
@@ -280,7 +280,7 @@ public:
 
 struct Harness
 {
-    explicit Harness(Client::Core::Log& log, Client::App::ServerSession* session = nullptr)
+    explicit Harness(Client::Core::Log& log, Client::Session::ServerSession* session = nullptr)
         : scene(SceneContext{.dataRoot = Client::Tests::RepoDataDir(),
                              .textures = store,
                              .log = log,
@@ -851,12 +851,12 @@ protected:
     void Prepare(std::uint8_t map, std::uint8_t x, std::uint8_t y)
     {
         world.Runtime().map = map;
-        const auto loaded = Client::Scenes::LoadMap(map, Client::Scenes::MapLoadContext{.dataRoot = m_dataRoot,
-                                                                                        .world = world,
-                                                                                        .terrain = states.terrain,
-                                                                                        .scene = SceneId::Game,
-                                                                                        .playerKey = 5,
-                                                                                        .random = cloth.random});
+        const auto loaded = Client::Session::LoadMap(map, Client::Session::MapLoadContext{.dataRoot = m_dataRoot,
+                                                                                          .world = world,
+                                                                                          .terrain = states.terrain,
+                                                                                          .scene = SceneId::Game,
+                                                                                          .playerKey = 5,
+                                                                                          .random = cloth.random});
         ASSERT_TRUE(loaded.HasValue()) << loaded.Error();
         Client::Kernel::ActorState& hero = world.Actors()[HeroSlot];
         hero.alive = true;

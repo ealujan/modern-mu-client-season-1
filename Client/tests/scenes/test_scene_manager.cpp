@@ -1074,14 +1074,14 @@ struct ManagerGameResources
         if (auto loadedModels = models.Load(dataRoot, textures, log); !loadedModels.HasValue())
             return loadedModels;
         world.Runtime().map = 0; // The caller writes the world before 0x61a560, which keeps the observed one.
-        return Client::Scenes::LoadMap(0, {dataRoot, world, terrain, SceneId::Game, 0, cloth.random});
+        return Client::Session::LoadMap(0, {dataRoot, world, terrain, SceneId::Game, 0, cloth.random});
     }
     std::filesystem::path dataRoot = Client::Tests::GoldenDir();
     Client::Tables::GameData data;
     Client::Assets::GameModels models;
 };
 
-class ManagerEntryPublisher final : public Client::Scenes::IWorldEntryPublisher
+class ManagerEntryPublisher final : public Client::Session::IWorldEntryPublisher
 {
 public:
     void PublishWorldEntry() override
@@ -1362,7 +1362,7 @@ TEST(SceneManagerTest, GameSelectionGameHoldsAndReloadsAgain)
         {
             if (std::exchange(returning, false))
             {
-                return Client::Scenes::ApplyReturnToSelection(resources);
+                return Client::Session::ApplyReturnToSelection(resources);
             }
             return {};
         },
@@ -1423,7 +1423,7 @@ TEST(SceneManagerTest, GameSelectionGameHoldsAndReloadsAgain)
     reply.y = 127;
     reply.pk = 3;
     ManagerEntryPublisher publisher;
-    const auto entered = Client::Scenes::ApplyWorldEntry(reply, 5, resources, publisher);
+    const auto entered = Client::Session::ApplyWorldEntry(reply, 5, resources, publisher);
     ASSERT_TRUE(entered.HasValue()) << entered.Error();
     EXPECT_EQ(publisher.calls, 1);
     EXPECT_EQ(world.Runtime().movement.warpCounter, 30);

@@ -127,7 +127,7 @@ constexpr std::string_view Version = MU_VERSION;
 // account and the password are not printed (question 7), nor are the keys.
 struct ServerStartup
 {
-    Client::Session::ServerAddress connectServer;
+    Client::FrontEnd::ServerAddress connectServer;
     // Only with --auto-login: without it, the player types them in the account window.
     std::optional<Client::FrontEnd::Credentials> credentials;
     Network::ConnectionKeys keys;
@@ -161,13 +161,13 @@ std::optional<ServerStartup> ReadServerStartup(const App::ClientConfig& config, 
         }
         credentials = std::move(read).Value();
     }
-    const auto keys = App::LoadConnectionKeys(config.dataPath);
+    const auto keys = Client::Session::LoadConnectionKeys(config.dataPath);
     if (!keys.HasValue())
     {
         log.Error("{}", keys.Error());
         return std::nullopt;
     }
-    return ServerStartup{.connectServer = config.server.value_or(Client::Session::ServerAddress{}),
+    return ServerStartup{.connectServer = config.server.value_or(Client::FrontEnd::ServerAddress{}),
                          .credentials = std::move(credentials),
                          .keys = keys.Value(),
                          .mainCheckFile = {}};
@@ -507,17 +507,17 @@ struct HostDevices
 // a friend open a socket per room with the same resolver and the build's obfuscation.
 App::GameClientServer ServerOf(const ServerStartup& server, HostDevices& host, const Network::IObfuscation& obfuscation)
 {
-    return App::GameClientServer{
-        .socket = host.socket,
-        .obfuscation = obfuscation,
-        .keys = server.keys,
-        .settings = App::SessionSettings{.connectServer = server.connectServer, .mainCheckFile = server.mainCheckFile},
-        .autoLogin = server.credentials,
-        .paddingSeed = std::random_device{}(),
-        .chatRooms =
-            App::ChatRoomSockets{.make = [&host] { return std::make_unique<Network::SystemSocket>(host.resolver); },
-                                 .obfuscation = &obfuscation,
-                                 .paddingSeed = std::random_device{}()}};
+    return App::GameClientServer{.socket = host.socket,
+                                 .obfuscation = obfuscation,
+                                 .keys = server.keys,
+                                 .settings = Client::Session::SessionSettings{.connectServer = server.connectServer,
+                                                                              .mainCheckFile = server.mainCheckFile},
+                                 .autoLogin = server.credentials,
+                                 .paddingSeed = std::random_device{}(),
+                                 .chatRooms = Client::Session::ChatRoomSockets{
+                                     .make = [&host] { return std::make_unique<Network::SystemSocket>(host.resolver); },
+                                     .obfuscation = &obfuscation,
+                                     .paddingSeed = std::random_device{}()}};
 }
 
 // Phase 4: SDL's audio, or none with the warning in the log.

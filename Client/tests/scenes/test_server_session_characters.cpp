@@ -52,6 +52,8 @@ namespace
 {
 using Client::App::ReplyTimeout;
 using Client::Core::LogLevel;
+using Client::FrontEnd::SessionFailure;
+using Client::FrontEnd::SessionState;
 using Client::Network::IdentityObfuscation;
 using Client::Network::LinkState;
 using Client::Network::Packet;
@@ -65,8 +67,6 @@ using Client::Protocol::FrontEnd::DeleteCodeSize;
 using Client::Protocol::FrontEnd::WriteCharacterCreate;
 using Client::Protocol::FrontEnd::WriteCharacterDelete;
 using Client::Protocol::FrontEnd::WriteCharacterSelect;
-using Client::Session::SessionFailure;
-using Client::Session::SessionState;
 using Client::Tests::Bytes;
 using Client::Tests::CharacterEntryFields;
 using Client::Tests::CharacterListBytes;

@@ -69,12 +69,12 @@ protected:
     Client::Core::Expected<void, std::string> Load(std::uint8_t map, const std::filesystem::path& root)
     {
         m_world->Runtime().map = map;
-        return Client::Scenes::LoadMap(map, {.dataRoot = root,
-                                             .world = *m_world,
-                                             .terrain = m_terrain,
-                                             .scene = Client::Kernel::SceneId::Game,
-                                             .playerKey = 5,
-                                             .random = m_random});
+        return Client::Session::LoadMap(map, {.dataRoot = root,
+                                              .world = *m_world,
+                                              .terrain = m_terrain,
+                                              .scene = Client::Kernel::SceneId::Game,
+                                              .playerKey = 5,
+                                              .random = m_random});
     }
 };
 TEST_F(KalimaSceneLoadingTest, AllSevenMapsLoadRealCpuDataAndWaterResourcesBeforeTheZeroStepFrame)

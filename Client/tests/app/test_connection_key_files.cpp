@@ -21,7 +21,7 @@
 #include <string_view>
 #include <system_error>
 
-// Client::App::LoadConnectionKeys: Enc1.dat y Dec2.dat de la carpeta de datos (el plan de la CL4,
+// Client::Session::LoadConnectionKeys: Enc1.dat y Dec2.dat de la carpeta de datos (el plan de la CL4,
 // CL4.4, PR B). Ningún archivo de clave va a Git (D-C7): los casos que fallan usan una carpeta
 // temporal vacía o con un archivo que no es una clave; los que cargan, dos archivos que el test
 // escribe al correr con las claves sintéticas de SimpleModulusKeys.h, y la carpeta golden. Los
@@ -29,9 +29,6 @@
 // EXPECT_TRUE, que no imprime sus valores.
 namespace
 {
-using Client::App::DecryptionKeyFileName;
-using Client::App::EncryptionKeyFileName;
-using Client::App::LoadConnectionKeys;
 using Client::Crypto::CryptoError;
 using Client::Crypto::CryptoErrorText;
 using Client::Crypto::KeyFileMagic;
@@ -40,6 +37,9 @@ using Client::Crypto::KeyFileXor;
 using Client::Crypto::Lanes;
 using Client::Crypto::LoadDecryptionKey;
 using Client::Crypto::LoadEncryptionKey;
+using Client::Session::DecryptionKeyFileName;
+using Client::Session::EncryptionKeyFileName;
+using Client::Session::LoadConnectionKeys;
 using Client::Tests::LoadKeyFile;
 using Client::Tests::Pair17;
 using Client::Tests::Pair18;

@@ -38,36 +38,36 @@ template <typename... Handlers> Overloaded(Handlers...) -> Overloaded<Handlers..
 
 // Lo que espera cada estado Waiting*, para el log de ReplyTimeout; vacío en los que no esperan una
 // respuesta de un servidor. Los que esperan al jugador no tienen tope.
-std::string_view Awaited(SessionState state)
+std::string_view Awaited(FrontEnd::SessionState state)
 {
     switch (state)
     {
-    case SessionState::WaitingConnectHello:
-    case SessionState::WaitingGameHello:
+    case FrontEnd::SessionState::WaitingConnectHello:
+    case FrontEnd::SessionState::WaitingGameHello:
         return "su saludo";
-    case SessionState::WaitingServerList:
+    case FrontEnd::SessionState::WaitingServerList:
         return "la lista de servidores";
-    case SessionState::WaitingServerAddress:
+    case FrontEnd::SessionState::WaitingServerAddress:
         return "la dirección del GameServer";
-    case SessionState::WaitingLoginResult:
+    case FrontEnd::SessionState::WaitingLoginResult:
         return "el resultado del login";
-    case SessionState::WaitingCharacterList:
+    case FrontEnd::SessionState::WaitingCharacterList:
         return "la lista de personajes";
-    case SessionState::WaitingCreateResult:
+    case FrontEnd::SessionState::WaitingCreateResult:
         return "el resultado de crear un personaje";
-    case SessionState::WaitingDeleteResult:
+    case FrontEnd::SessionState::WaitingDeleteResult:
         return "el resultado de borrar un personaje";
-    case SessionState::Idle:
-    case SessionState::ConnectingConnectServer:
-    case SessionState::ChoosingServer:
-    case SessionState::ConnectingGameServer:
-    case SessionState::WaitingCredentials:
-    case SessionState::LoggedIn:
-    case SessionState::ChoosingCharacter:
-    case SessionState::EnteringWorld:
-    case SessionState::InWorld:
-    case SessionState::QuitOrdered:
-    case SessionState::Failed:
+    case FrontEnd::SessionState::Idle:
+    case FrontEnd::SessionState::ConnectingConnectServer:
+    case FrontEnd::SessionState::ChoosingServer:
+    case FrontEnd::SessionState::ConnectingGameServer:
+    case FrontEnd::SessionState::WaitingCredentials:
+    case FrontEnd::SessionState::LoggedIn:
+    case FrontEnd::SessionState::ChoosingCharacter:
+    case FrontEnd::SessionState::EnteringWorld:
+    case FrontEnd::SessionState::InWorld:
+    case FrontEnd::SessionState::QuitOrdered:
+    case FrontEnd::SessionState::Failed:
         break;
     }
     return {};
@@ -90,13 +90,13 @@ Connection::Connection(Network::Connection& connection, Core::IClock& clock, Cor
     m_keepalive.Start(m_clock.Now());
 }
 
-void Connection::Start(const ServerAddress& connectServer)
+void Connection::Start(const FrontEnd::ServerAddress& connectServer)
 {
     ++m_starts;
     m_failure.reset();
     m_log.Info("se conecta al ConnectServer");
     Connect(connectServer, std::nullopt);
-    SetState(SessionState::ConnectingConnectServer);
+    SetState(FrontEnd::SessionState::ConnectingConnectServer);
 }
 
 // Lo que queda del lote después de un Connect o un Fail es de la conexión de antes, y lo que queda
@@ -135,7 +135,7 @@ bool Connection::Tick(Core::Duration now)
     {
         m_log.Error("el {} no contestó en {} s: se esperaba {}", ServerName(),
                     std::chrono::duration_cast<std::chrono::seconds>(App::ReplyTimeout).count(), awaited);
-        Fail(SessionFailure::NoReply);
+        Fail(FrontEnd::SessionFailure::NoReply);
         return false;
     }
     if (keepaliveDue && IsOpen() && !WithConnectServer())
@@ -145,28 +145,28 @@ bool Connection::Tick(Core::Duration now)
     return true;
 }
 
-SessionState Connection::State() const
+FrontEnd::SessionState Connection::State() const
 {
     return m_state;
 }
 
-void Connection::SetState(SessionState state)
+void Connection::SetState(FrontEnd::SessionState state)
 {
     m_state = state;
     m_stateSince = m_clock.Now();
 }
 
-std::optional<SessionFailure> Connection::Failure() const
+std::optional<FrontEnd::SessionFailure> Connection::Failure() const
 {
     return m_failure;
 }
 
-void Connection::Fail(SessionFailure failure)
+void Connection::Fail(FrontEnd::SessionFailure failure)
 {
     m_connection.Close();
     ++m_generation;
     m_failure = failure;
-    SetState(SessionState::Failed);
+    SetState(FrontEnd::SessionState::Failed);
 }
 
 std::uint32_t Connection::StartCount() const
@@ -183,26 +183,26 @@ bool Connection::WithConnectServer() const
 {
     switch (m_state)
     {
-    case SessionState::ConnectingConnectServer:
-    case SessionState::WaitingConnectHello:
-    case SessionState::WaitingServerList:
-    case SessionState::ChoosingServer:
-    case SessionState::WaitingServerAddress:
+    case FrontEnd::SessionState::ConnectingConnectServer:
+    case FrontEnd::SessionState::WaitingConnectHello:
+    case FrontEnd::SessionState::WaitingServerList:
+    case FrontEnd::SessionState::ChoosingServer:
+    case FrontEnd::SessionState::WaitingServerAddress:
         return true;
-    case SessionState::Idle:
-    case SessionState::ConnectingGameServer:
-    case SessionState::WaitingGameHello:
-    case SessionState::WaitingCredentials:
-    case SessionState::WaitingLoginResult:
-    case SessionState::LoggedIn:
-    case SessionState::WaitingCharacterList:
-    case SessionState::ChoosingCharacter:
-    case SessionState::WaitingCreateResult:
-    case SessionState::WaitingDeleteResult:
-    case SessionState::EnteringWorld:
-    case SessionState::InWorld:
-    case SessionState::QuitOrdered:
-    case SessionState::Failed:
+    case FrontEnd::SessionState::Idle:
+    case FrontEnd::SessionState::ConnectingGameServer:
+    case FrontEnd::SessionState::WaitingGameHello:
+    case FrontEnd::SessionState::WaitingCredentials:
+    case FrontEnd::SessionState::WaitingLoginResult:
+    case FrontEnd::SessionState::LoggedIn:
+    case FrontEnd::SessionState::WaitingCharacterList:
+    case FrontEnd::SessionState::ChoosingCharacter:
+    case FrontEnd::SessionState::WaitingCreateResult:
+    case FrontEnd::SessionState::WaitingDeleteResult:
+    case FrontEnd::SessionState::EnteringWorld:
+    case FrontEnd::SessionState::InWorld:
+    case FrontEnd::SessionState::QuitOrdered:
+    case FrontEnd::SessionState::Failed:
         break;
     }
     return false;
@@ -243,7 +243,7 @@ void Connection::SetKeepaliveSpeeds(const App::KeepaliveSpeeds& speeds)
     m_speeds = speeds;
 }
 
-void Connection::ConnectToTheGameServer(const ServerAddress& address)
+void Connection::ConnectToTheGameServer(const FrontEnd::ServerAddress& address)
 {
     Connect(address, m_keys);
 }
@@ -255,7 +255,7 @@ void Connection::Close()
 }
 
 // El CS va sin claves y el GS con las suyas: cada Open vuelve los seriales a 0.
-void Connection::Connect(const ServerAddress& address, const std::optional<Network::ConnectionKeys>& keys)
+void Connection::Connect(const FrontEnd::ServerAddress& address, const std::optional<Network::ConnectionKeys>& keys)
 {
     m_connection.Open(address.host, address.port, keys);
     ++m_generation;
@@ -265,15 +265,15 @@ void Connection::Connect(const ServerAddress& address, const std::optional<Netwo
 // GS saluda primero: al abrirlo no sale nada.
 void Connection::OnOpened()
 {
-    if (m_state == SessionState::ConnectingConnectServer)
+    if (m_state == FrontEnd::SessionState::ConnectingConnectServer)
     {
         m_log.Info("conectó con el ConnectServer");
         Send(Protocol::Pets::WritePetInfoRequest(Protocol::Pets::LoginScenePetInfoRequest));
-        SetState(SessionState::WaitingConnectHello);
+        SetState(FrontEnd::SessionState::WaitingConnectHello);
         return;
     }
     m_log.Info("conectó con el GameServer: se espera su saludo");
-    SetState(SessionState::WaitingGameHello);
+    SetState(FrontEnd::SessionState::WaitingGameHello);
 }
 
 // El aviso ya lo dejó la conexión. Sin claves (el CS) no hay error, y no se contesta.
@@ -290,6 +290,6 @@ void Connection::OnUndecryptable(const Network::Undecryptable& undecryptable)
 void Connection::OnClosed(Network::CloseReason reason)
 {
     m_log.Error("se perdió la conexión con el {}: {}", ServerName(), Network::CloseReasonText(reason));
-    Fail(WithConnectServer() ? SessionFailure::ConnectServerLost : SessionFailure::GameServerLost);
+    Fail(WithConnectServer() ? FrontEnd::SessionFailure::ConnectServerLost : FrontEnd::SessionFailure::GameServerLost);
 }
 } // namespace Client::Session

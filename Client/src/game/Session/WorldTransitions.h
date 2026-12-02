@@ -16,7 +16,7 @@ namespace Client::Kernel
 struct WorldEntryResources;
 } // namespace Client::Kernel
 
-namespace Client::Scenes
+namespace Client::Session
 {
 class IWorldTransitionPublisher;
 // 06, «Los cambios de mapa»: carga síncrona dentro del handler, sin cambiar la escena.
@@ -27,4 +27,4 @@ class IWorldTransitionPublisher;
 [[nodiscard]] GAME_API Core::Expected<void, std::string> ApplyRegen(const Protocol::Movement::Regen& reply,
                                                                     std::uint16_t playerKey,
                                                                     const Kernel::WorldEntryResources& resources);
-} // namespace Client::Scenes
+} // namespace Client::Session

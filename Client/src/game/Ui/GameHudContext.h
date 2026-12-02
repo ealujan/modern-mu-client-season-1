@@ -100,7 +100,7 @@ struct GameHudContext
     bool arrowHeld = false;
     // GetAsyncKeyState(0x11) at draw time, which 0x558bb0 checks to attack another player (0x558e7f).
     bool controlDown = false;
-    // The chosen server's code (App::ServerSession::ChosenServer), the source of [0x6d5ec4] (the group's place) and
+    // The chosen server's code (Session::ServerSession::ChosenServer), the source of [0x6d5ec4] (the group's place) and
     // [0x6d5ecc] (the number) that the character window reads; without it, it stops.
     std::optional<std::uint16_t> chosenServer{};
     // [0x6d5edc], the character's slot: the key bank +0x26c + slot·0x100. Without a session, the initial bank 0.

@@ -59,9 +59,9 @@ using Client::Events::EventMapObject;
 using Client::Kernel::SceneId;
 using Client::Kernel::WorldRuntime;
 using Client::Kernel::WorldState;
-using Client::Scenes::ArmEventMapObject;
-using Client::Scenes::LoadMap;
-using Client::Scenes::MapLoadContext;
+using Client::Session::ArmEventMapObject;
+using Client::Session::LoadMap;
+using Client::Session::MapLoadContext;
 
 constexpr std::uint32_t Seed = 0x5eed;
 constexpr std::uint16_t PlayerKey = 5;
@@ -101,7 +101,7 @@ TEST(ActorClothLifecycleTest, MapCleanupReleasesClothsInEveryPoolSlotExceptTheSe
     world.Actors()[400].alive = true;
     world.Actors()[400].key = 8;
 
-    Client::Scenes::KillOtherActors(world, 7);
+    Client::Session::KillOtherActors(world, 7);
 
     EXPECT_TRUE(world.Actors()[0].alive);
     EXPECT_TRUE(world.ActorCloths()[0].Cloths().empty());
@@ -126,7 +126,7 @@ TEST(MapObjectsReleaseTest, ReopensEveryRegistrationWithoutErasingItsPayload)
     registrations.nextIdentity = NewObject;
     const auto before = registrations.entries;
 
-    Client::Scenes::ReleaseTheMapObjects(loaded);
+    Client::Session::ReleaseTheMapObjects(loaded);
 
     for (std::size_t slot = 0; slot < registrations.entries.size(); ++slot)
     {

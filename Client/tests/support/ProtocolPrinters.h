@@ -16,17 +16,17 @@
 // Credentials de AppPrinters.h: es del jugador.
 namespace Client::Protocol
 {
-inline void PrintTo(DispatchResult result, std::ostream* out)
+inline void PrintTo(Client::Session::DispatchResult result, std::ostream* out)
 {
     switch (result)
     {
-    case DispatchResult::Handled:
+    case Client::Session::DispatchResult::Handled:
         *out << "Handled";
         return;
-    case DispatchResult::Unknown:
+    case Client::Session::DispatchResult::Unknown:
         *out << "Unknown";
         return;
-    case DispatchResult::Malformed:
+    case Client::Session::DispatchResult::Malformed:
         *out << "Malformed";
         return;
     }

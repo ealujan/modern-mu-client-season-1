@@ -16,15 +16,15 @@
 #include <string>
 #include <vector>
 
-// Client::Protocol::Dispatcher: el opcode y el subcódigo de cada paquete, a su handler (04, "El
+// Client::Session::Dispatcher: el opcode y el subcódigo de cada paquete, a su handler (04, "El
 // dispatcher 0x4e2b10"), y lo que no tiene handler, al log una vez.
 namespace
 {
 using Client::Core::Log;
 using Client::Core::LogLevel;
 using Client::Network::Packet;
-using Client::Protocol::Dispatcher;
-using Client::Protocol::DispatchResult;
+using Client::Session::Dispatcher;
+using Client::Session::DispatchResult;
 using Client::Tests::Bytes;
 using Client::Tests::PacketOf;
 using Client::Tests::RecordingSink;
@@ -50,7 +50,7 @@ struct Calls
 {
     std::vector<std::vector<std::byte>> packets;
 
-    Client::Protocol::Handler Record()
+    Client::Session::Handler Record()
     {
         return [this](const Packet& packet) { packets.emplace_back(packet.Bytes().begin(), packet.Bytes().end()); };
     }
@@ -233,8 +233,8 @@ TEST(DispatcherTest, AnEmptyHandlerIsNotRegistered)
 {
     DispatcherWithLog tested;
 
-    EXPECT_FALSE(tested.dispatcher.On(Keepalive, Client::Protocol::Handler{}));
-    EXPECT_FALSE(tested.dispatcher.On(Join, Client::Network::Subcode{0x01}, Client::Protocol::Handler{}));
+    EXPECT_FALSE(tested.dispatcher.On(Keepalive, Client::Session::Handler{}));
+    EXPECT_FALSE(tested.dispatcher.On(Join, Client::Network::Subcode{0x01}, Client::Session::Handler{}));
 
     EXPECT_EQ(tested.dispatcher.Dispatch(PacketOf(Bytes({0xC1, 0x04, 0x0E, 0x00}))), DispatchResult::Unknown);
     EXPECT_EQ(tested.dispatcher.Dispatch(PacketOf(Bytes({0xC1, 0x05, 0xF1, 0x01, 0x01}))), DispatchResult::Unknown);

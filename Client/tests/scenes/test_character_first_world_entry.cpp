@@ -151,7 +151,7 @@ protected:
         knight.equipment[11] = 0xf0;
         knight.equipment[12] = 0xf0;
         m_online.ReceiveTheList({knight});
-        ASSERT_EQ(m_online.session.State(), Client::Session::SessionState::ChoosingCharacter);
+        ASSERT_EQ(m_online.session.State(), Client::FrontEnd::SessionState::ChoosingCharacter);
     }
 
     void EnterWorld()
@@ -170,7 +170,7 @@ protected:
         m_online.socket.reads = {Client::Tests::FromTheGameServer(reply, m_serverSends)};
         const auto entered = m_online.session.Poll();
         ASSERT_TRUE(entered.HasValue()) << entered.Error();
-        ASSERT_EQ(m_online.session.State(), Client::Session::SessionState::InWorld);
+        ASSERT_EQ(m_online.session.State(), Client::FrontEnd::SessionState::InWorld);
     }
 
     void ReceiveInventory(bool withBackpack)
@@ -180,7 +180,7 @@ protected:
             reply = Client::Tests::Bytes({0xc2, 0, 14, 0xf3, 0x10, 1, 12, 0, 0, 1, 0, 0, 0xe0, 0});
         m_online.socket.reads = {Client::Tests::FromTheGameServer(reply, m_serverSends)};
         ASSERT_TRUE(m_online.session.Poll().HasValue());
-        ASSERT_EQ(m_online.session.State(), Client::Session::SessionState::InWorld);
+        ASSERT_EQ(m_online.session.State(), Client::FrontEnd::SessionState::InWorld);
     }
 
     void DrawFrames()
@@ -267,7 +267,7 @@ TEST_F(CharacterFirstWorldEntryTest, ASecondCreatedWizardEntersAfterAnEquippedKn
     m_online.socket.reads = {Client::Tests::FromTheGameServer(
         Client::Tests::Bytes({0xc2, 0, 14, 0xf3, 0x10, 1, 0, 1, 0, 25, 0, 0, 0, 0}), m_serverSends)};
     ASSERT_TRUE(m_online.session.Poll().HasValue());
-    ASSERT_EQ(m_online.session.State(), Client::Session::SessionState::InWorld);
+    ASSERT_EQ(m_online.session.State(), Client::FrontEnd::SessionState::InWorld);
     const Client::Kernel::ItemState& weapon = m_world->OwnCharacter().equipment[0];
     ASSERT_EQ(weapon.id, 1);
     ASSERT_EQ(weapon.durability, 25);
@@ -314,7 +314,7 @@ TEST_F(CharacterFirstWorldEntryTest, TheServerListResponseReturnsTheHeldItemBefo
     const auto returned = m_online.session.Poll();
 
     ASSERT_TRUE(returned.HasValue()) << returned.Error();
-    EXPECT_EQ(m_online.session.State(), Client::Session::SessionState::Idle);
+    EXPECT_EQ(m_online.session.State(), Client::FrontEnd::SessionState::Idle);
     EXPECT_EQ(m_online.connection.State(), Client::Network::LinkState::Closed);
     EXPECT_EQ(m_world->Runtime().orderedScene, Client::Kernel::SceneId::Login);
     EXPECT_EQ(m_world->Runtime().cursorItemCount, 0);

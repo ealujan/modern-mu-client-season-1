@@ -16,7 +16,7 @@
 // Las lee App y no Data, porque los cargadores de la capa de datos reciben los bytes y no abren
 // archivos. El original sigue sin la clave, y el primer C3 dividiría por cero (Q-C41): acá, con un
 // servidor, una clave que no carga corta antes de abrir la ventana.
-namespace Client::App
+namespace Client::Session
 {
 inline constexpr std::string_view EncryptionKeyFileName = "Enc1.dat";
 inline constexpr std::string_view DecryptionKeyFileName = "Dec2.dat";
@@ -27,4 +27,4 @@ inline constexpr std::string_view DecryptionKeyFileName = "Dec2.dat";
 // sin un byte de la clave.
 [[nodiscard]] GAME_API Core::Expected<Network::ConnectionKeys, std::string>
 LoadConnectionKeys(const std::optional<std::filesystem::path>& dataFolder);
-} // namespace Client::App
+} // namespace Client::Session

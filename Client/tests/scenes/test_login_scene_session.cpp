@@ -98,8 +98,6 @@
 // without printing it.
 namespace
 {
-using Client::App::ServerSession;
-using Client::App::SessionSettings;
 using Client::Assets::CreditIllustrationSets;
 using Client::Assets::LoginTextureSet;
 using Client::Assets::TextureBufferSize;
@@ -111,7 +109,10 @@ using Client::FrontEnd::Credentials;
 using Client::FrontEnd::LayoutLogin;
 using Client::FrontEnd::LayoutServerList;
 using Client::FrontEnd::LoginLayout;
+using Client::FrontEnd::ServerAddress;
 using Client::FrontEnd::ServerListLayout;
+using Client::FrontEnd::SessionFailure;
+using Client::FrontEnd::SessionState;
 using Client::Input::InputState;
 using Client::Input::Key;
 using Client::Kernel::SceneId;
@@ -128,9 +129,8 @@ using Client::Render::BlendMode;
 using Client::Render::TextureSlot;
 using Client::Scenes::LoginScene;
 using Client::Scenes::SceneContext;
-using Client::Session::ServerAddress;
-using Client::Session::SessionFailure;
-using Client::Session::SessionState;
+using Client::Session::ServerSession;
+using Client::Session::SessionSettings;
 using Client::Tables::GameData;
 using Client::Tables::LoadGameData;
 using Client::Tests::AddressReply;

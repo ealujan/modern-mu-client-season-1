@@ -9,7 +9,7 @@
 
 namespace Client::Session
 {
-SessionPacketSender::SessionPacketSender(App::ServerSession& session) : m_session(session) {}
+SessionPacketSender::SessionPacketSender(Session::ServerSession& session) : m_session(session) {}
 
 Core::Expected<void, std::string> SessionPacketSender::Send(Protocol::Outgoing packet) const
 {

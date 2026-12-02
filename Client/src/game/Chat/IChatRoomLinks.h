@@ -9,8 +9,8 @@
 // conexión de la sala"): 0x49de50 opens, per room, a socket of the same class as the GameServer's (0x4e8090,
 // 0x4e81b0) to port 55980 of the CA's IP, with WSAAsyncSelect and the message 0x500 + its place (0x4e8570). What
 // arrives takes the same path as the GameServer's (0x49e510 → 0x4e1d50 with 1 → the switch 0x4e2a60); what leaves,
-// its send. The session (App::ServerSession) implements it and the Messenger rooms use it. The methods of that class
-// that a room releases (0x49e110, the destructor of the 0x402c-byte object, → 0x4e8180 0x4e8860 0x4e8bd0 0x4e8c30
+// its send. The session (Session::ServerSession) implements it and the Messenger rooms use it. The methods of that
+// class that a room releases (0x49e110, the destructor of the 0x402c-byte object, → 0x4e8180 0x4e8860 0x4e8bd0 0x4e8c30
 // 0x4e8ea0 0x4e8ef0 0x4e8f10 0x4e8f50 0x4e9330 0x4e9350; P-C216, *inferred* from their callers) are replaced by
 // Network::Connection and its ISocket.
 namespace Client::Chat

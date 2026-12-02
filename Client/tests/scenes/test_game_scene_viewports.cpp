@@ -120,7 +120,7 @@ constexpr Client::Terrain::TerrainPolygon SelectedPolygon{
     .x = {29.475204467773438f, 126.41022491455078f, 179.11355590820312f, 135.126220703125f},
     .y = {157.5697784423828f, 254.5048065185547f, 148.853759765625f, 104.866455078125f}};
 
-class EntryPublisher final : public Client::Scenes::IWorldEntryPublisher
+class EntryPublisher final : public Client::Session::IWorldEntryPublisher
 {
 public:
     void PublishWorldEntry() override
@@ -168,7 +168,7 @@ protected:
                                                             .texts = &*m_data.text,
                                                             .states = &m_states};
         EntryPublisher publisher;
-        const auto entered = Client::Scenes::ApplyWorldEntry(reply, 5, resources, publisher);
+        const auto entered = Client::Session::ApplyWorldEntry(reply, 5, resources, publisher);
         ASSERT_TRUE(entered.HasValue()) << entered.Error();
         ASSERT_EQ(publisher.calls, 1);
         ASSERT_EQ(m_world.Runtime().hero, static_cast<std::size_t>(m_world.Runtime().heroSlot));

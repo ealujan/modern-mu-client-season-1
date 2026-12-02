@@ -50,7 +50,7 @@
 #include <utility>
 #include <vector>
 
-namespace Client::Scenes
+namespace Client::Session
 {
 namespace
 {
@@ -398,4 +398,4 @@ void ArmEventMapObject(std::int32_t map, Kernel::WorldRuntime& runtime)
     if (map == DevilSquareMap)
         runtime.events.eventObject = Events::EventMapObject{.kind = Events::EventMapKind::DevilSquare};
 }
-} // namespace Client::Scenes
+} // namespace Client::Session

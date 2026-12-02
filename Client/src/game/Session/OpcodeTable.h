@@ -10,7 +10,7 @@
 #include <string_view>
 #include <variant>
 
-namespace Client::App
+namespace Client::Session
 {
 class ServerSession;
 }
@@ -28,7 +28,7 @@ struct Unported
 struct SentOnly
 {
 };
-using RowHandler = void (*)(App::ServerSession& session, const Network::Packet& packet);
+using RowHandler = void (*)(Session::ServerSession& session, const Network::Packet& packet);
 
 struct OpcodeRow
 {

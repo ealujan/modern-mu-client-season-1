@@ -218,7 +218,7 @@ std::uint8_t HeroCellAttribute(Kernel::ActorState& hero, const Data::Terrain::Te
 }
 } // namespace
 
-GameScene::GameScene(const SceneContext& context, App::ServerSession* session, const Models::IModelLibrary* models,
+GameScene::GameScene(const SceneContext& context, Session::ServerSession* session, const Models::IModelLibrary* models,
                      const Tables::ItemTable* items, const Models::ModelTextureSlots* gameSlots,
                      const Tables::GateTable* gates, const Tables::SkillTable* skills, const Tables::TextTable* texts,
                      GameChatTables chat)
@@ -389,7 +389,7 @@ Core::Expected<void, std::string> GameScene::StepWorld(const Input::InputState& 
     Kernel::WorldRuntime& runtime = m_context.world->Runtime();
     // 0x636da3: state 0x3d marks the world loaded; without it and with the world not loaded, the step ends here
     // (0x636dbc).
-    if (m_session != nullptr && m_session->State() == Session::SessionState::InWorld)
+    if (m_session != nullptr && m_session->State() == FrontEnd::SessionState::InWorld)
     {
         runtime.drawingEnabled = true;
     }

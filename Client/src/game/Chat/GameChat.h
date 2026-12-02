@@ -57,7 +57,7 @@ class WorldState;
 namespace Client::Chat
 {
 
-// Who sends the chat packets (App::ServerSession::WorldSender). Empty, nothing is sent.
+// Who sends the chat packets (Session::ServerSession::WorldSender). Empty, nothing is sent.
 using ChatSender = std::function<void(Protocol::Outgoing)>;
 
 struct GameChatContext

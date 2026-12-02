@@ -46,12 +46,11 @@
 // and a FakeSocket, the steps that take it to each state, and the world packets of the entry.
 namespace Client::Tests::ServerSessionSupport
 {
-using App::ServerSession;
-using App::SessionSettings;
 using Core::Duration;
 using Core::Log;
 using Core::LogLevel;
 using FrontEnd::Credentials;
+using FrontEnd::SessionState;
 using Network::Connection;
 using Network::IObfuscation;
 using Network::Packet;
@@ -64,7 +63,8 @@ using Protocol::KeepaliveOpcode;
 using Protocol::FrontEnd::CharacterSelectResult;
 using Protocol::Items::InventoryList;
 using Protocol::Session::ClientVersion;
-using Session::SessionState;
+using Session::ServerSession;
+using Session::SessionSettings;
 
 using std::chrono::milliseconds;
 

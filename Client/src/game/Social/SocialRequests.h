@@ -43,7 +43,7 @@ struct SocialRequestContext
     Crt::CrtRandom& random;
     // Text.bmd: 475 and 476 (sprintf with the name), 493 (the personal shop) and 257 (not the leader).
     const Tables::TextTable& texts;
-    // The wire (App::ServerSession). Empty, a request that gets to be sent is the error.
+    // The wire (Session::ServerSession). Empty, a request that gets to be sent is the error.
     std::function<void(Protocol::Outgoing)> send{};
 };
 

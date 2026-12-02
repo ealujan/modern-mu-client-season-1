@@ -32,7 +32,9 @@
 namespace
 {
 using Client::FrontEnd::LoginFlow;
+using Client::FrontEnd::SessionFailure;
 using Client::FrontEnd::SessionHandler;
+using Client::FrontEnd::SessionState;
 using Client::FrontEnd::WorldStep;
 using Client::FrontEnd::In::OnCharacterList;
 using Client::FrontEnd::In::OnCreateResult;
@@ -46,8 +48,6 @@ using Client::Protocol::FrontEnd::CharacterList;
 using Client::Protocol::FrontEnd::EquipmentSize;
 using Client::Protocol::Items::InventoryEntry;
 using Client::Protocol::Items::InventoryList;
-using Client::Session::SessionFailure;
-using Client::Session::SessionState;
 using Client::Tests::Bytes;
 using Client::Tests::CharacterEntryFields;
 using Client::Tests::CharacterListBytes;

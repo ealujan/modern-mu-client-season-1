@@ -19,10 +19,7 @@ inline void PrintTo(const Credentials& credentials, std::ostream* out)
     *out << "Credentials{cuenta de " << credentials.account.size() << " bytes, clave de " << credentials.password.size()
          << " bytes}";
 }
-} // namespace Client::FrontEnd
 
-namespace Client::Session
-{
 inline void PrintTo(SessionState state, std::ostream* out)
 {
     switch (state)
@@ -119,7 +116,7 @@ inline void PrintTo(SessionFailure failure, std::ostream* out)
     }
     *out << "SessionFailure fuera del enum";
 }
-} // namespace Client::Session
+} // namespace Client::FrontEnd
 
 namespace Client::Platform
 {

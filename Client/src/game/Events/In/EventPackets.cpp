@@ -60,7 +60,7 @@
 #include <variant>
 #include <vector>
 
-namespace Client::Events
+namespace Client::Events::In
 {
 namespace
 {
@@ -1336,4 +1336,4 @@ EventCountdownText(EventMapObject& event, std::uint32_t tickCount, const Tables:
                                             text.Value().size() + 1, PageStackBuffer));
     return std::optional<std::string>{std::move(text).Value()};
 }
-} // namespace Client::Events
+} // namespace Client::Events::In

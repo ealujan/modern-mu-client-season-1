@@ -354,7 +354,7 @@ TEST_P(SocialEventsTest, TheTransitionClosesTheTradeWithTheCancel)
     const Client::Tests::RegisteredPanel<Client::Social::TradePanels> tradePanels(
         *stage->world, stage->cloth.random,
         [&sent](Client::Protocol::Outgoing outgoing) { sent.push_back(std::move(outgoing)); });
-    const auto closed = Client::Scenes::CloseTransitionWindows(stage->Resources());
+    const auto closed = Client::Session::CloseTransitionWindows(stage->Resources());
     ASSERT_TRUE(closed.HasValue()) << closed.Error();
     ASSERT_EQ(sent.size(), 1u);
     EXPECT_EQ(sent[0].delivery, Client::Network::Delivery::Encrypted);

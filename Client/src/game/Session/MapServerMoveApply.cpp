@@ -20,7 +20,7 @@
 #include <string>
 #include <utility>
 
-namespace Client::Scenes
+namespace Client::Session
 {
 namespace
 {
@@ -57,4 +57,4 @@ void PrepareMapServerAuthentication(const Kernel::WorldEntryResources& resources
         const Models::LogicalAccess serial(serialDepth, resources.cloth.random, Models::SerialCloseRandoms);
     }
 }
-} // namespace Client::Scenes
+} // namespace Client::Session

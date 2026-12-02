@@ -30,7 +30,7 @@ namespace Client::FrontEnd::Out
 // 0x645e10 manda el F4 03 con el código del botón y cierra la lista; el log no dice cuál.
 void ChooseServer(std::uint16_t code, LoginFlow& flow, ISessionLink& session)
 {
-    if (session.State() != Session::SessionState::ChoosingServer)
+    if (session.State() != FrontEnd::SessionState::ChoosingServer)
     {
         session.Log().Warning("se ignora la elección de un servidor: {}", NotAwaited);
         return;
@@ -38,14 +38,14 @@ void ChooseServer(std::uint16_t code, LoginFlow& flow, ISessionLink& session)
     session.Log().Info("se elige un servidor: se pide su dirección");
     flow.chosenServer = code;
     session.Send(Protocol::Session::WriteServerSelect(code));
-    session.SetState(Session::SessionState::WaitingServerAddress);
+    session.SetState(FrontEnd::SessionState::WaitingServerAddress);
 }
 
 // El tick es el de GetTickCount en el original (0x641bf0): el del reloj del bucle en este momento.
 // Ni la cuenta ni la clave van al log, tampoco cuando no entran.
 void SubmitCredentials(const Credentials& credentials, LoginFlow& flow, ISessionLink& session)
 {
-    if (session.State() != Session::SessionState::WaitingCredentials)
+    if (session.State() != FrontEnd::SessionState::WaitingCredentials)
     {
         session.Log().Warning("se ignoran la cuenta y la clave: {}", NotAwaitedPlural);
         return;
@@ -64,7 +64,7 @@ void SubmitCredentials(const Credentials& credentials, LoginFlow& flow, ISession
     {
         session.Log().Error("no se puede escribir el login: la cuenta o la clave pasan de {} bytes",
                             Protocol::Session::CredentialSize);
-        session.Fail(Session::SessionFailure::CredentialsTooLong);
+        session.Fail(FrontEnd::SessionFailure::CredentialsTooLong);
         return;
     }
     session.Log().Info("se manda el login");
@@ -73,26 +73,26 @@ void SubmitCredentials(const Credentials& credentials, LoginFlow& flow, ISession
     flow.loginSent = true;
     flow.account = credentials.account;
     session.Send(std::move(login).Value());
-    session.SetState(Session::SessionState::WaitingLoginResult);
+    session.SetState(FrontEnd::SessionState::WaitingLoginResult);
 }
 
 // 0x634c60 pasa a la escena 4 y manda el F3 00 en el mismo paso (0x634dce, 0x634e0e): quien llama
 // es la escena de la selección, al entrar.
 void RequestCharacterList(ISessionLink& session)
 {
-    if (session.State() != Session::SessionState::LoggedIn)
+    if (session.State() != FrontEnd::SessionState::LoggedIn)
     {
         session.Log().Warning("se ignora el pedido de la lista de personajes: {}", NotAwaitedMasculine);
         return;
     }
     session.Log().Info("se pide la lista de personajes");
     session.Send(Protocol::FrontEnd::WriteCharacterListRequest());
-    session.SetState(Session::SessionState::WaitingCharacterList);
+    session.SetState(FrontEnd::SessionState::WaitingCharacterList);
 }
 
 void ChooseCharacter(std::optional<std::uint8_t> slot, LoginFlow& flow, ISessionLink& session)
 {
-    if (session.State() != Session::SessionState::ChoosingCharacter)
+    if (session.State() != FrontEnd::SessionState::ChoosingCharacter)
     {
         session.Log().Warning("se ignora la elección de un personaje: {}", NotAwaited);
         return;
@@ -108,7 +108,7 @@ void ChooseCharacter(std::optional<std::uint8_t> slot, LoginFlow& flow, ISession
 // lugar: el nombre es del jugador.
 void EnterWorld(const LoginFlow& flow, ISessionLink& session)
 {
-    if (session.State() != Session::SessionState::ChoosingCharacter)
+    if (session.State() != FrontEnd::SessionState::ChoosingCharacter)
     {
         session.Log().Warning("se ignora la entrada al mundo: {}", NotAwaited);
         return;
@@ -121,14 +121,14 @@ void EnterWorld(const LoginFlow& flow, ISessionLink& session)
     }
     session.Log().Info("se entra al mundo con el personaje del lugar {}", chosen->slot);
     session.Send(Protocol::FrontEnd::WriteCharacterSelect(chosen->name));
-    session.SetState(Session::SessionState::EnteringWorld);
+    session.SetState(FrontEnd::SessionState::EnteringWorld);
 }
 
 // 0x63d990 manda el F3 01 después de sus chequeos del nombre, que son de la ventana: acá solo se mira
 // que entre en el paquete. El nombre es del jugador y no va al log.
 void CreateCharacter(std::string_view name, std::uint8_t characterClass, LoginFlow& flow, ISessionLink& session)
 {
-    if (session.State() != Session::SessionState::ChoosingCharacter)
+    if (session.State() != FrontEnd::SessionState::ChoosingCharacter)
     {
         session.Log().Warning("se ignora el pedido de crear un personaje: {}", NotAwaitedMasculine);
         return;
@@ -143,7 +143,7 @@ void CreateCharacter(std::string_view name, std::uint8_t characterClass, LoginFl
     session.Log().Info("se pide crear un personaje de la clase {}", characterClass);
     session.Send(Protocol::FrontEnd::WriteCharacterCreate(*bytes, characterClass));
     flow.createResult.reset();
-    session.SetState(Session::SessionState::WaitingCreateResult);
+    session.SetState(FrontEnd::SessionState::WaitingCreateResult);
 }
 
 // 0x643740 manda el F3 02 con el nombre del elegido y el campo de la ventana. El código es como la
@@ -151,7 +151,7 @@ void CreateCharacter(std::string_view name, std::uint8_t characterClass, LoginFl
 void DeleteCharacter(std::span<const std::byte, Protocol::FrontEnd::DeleteCodeSize> code, LoginFlow& flow,
                      ISessionLink& session)
 {
-    if (session.State() != Session::SessionState::ChoosingCharacter)
+    if (session.State() != FrontEnd::SessionState::ChoosingCharacter)
     {
         session.Log().Warning("se ignora el pedido de borrar un personaje: {}", NotAwaitedMasculine);
         return;
@@ -166,13 +166,13 @@ void DeleteCharacter(std::span<const std::byte, Protocol::FrontEnd::DeleteCodeSi
     session.Send(Protocol::FrontEnd::WriteCharacterDelete(chosen->name, code));
     flow.deletingSlot = chosen->slot;
     flow.deleteResult.reset();
-    session.SetState(Session::SessionState::WaitingDeleteResult);
+    session.SetState(FrontEnd::SessionState::WaitingDeleteResult);
 }
 
 void RequestLogout(std::uint8_t kind, ISessionLink& session)
 {
-    if (session.State() != Session::SessionState::ChoosingCharacter &&
-        session.State() != Session::SessionState::InWorld)
+    if (session.State() != FrontEnd::SessionState::ChoosingCharacter &&
+        session.State() != FrontEnd::SessionState::InWorld)
     {
         session.Log().Warning("se ignora el pedido de salida (F1 02 con {}): no hay un GameServer que lo espere", kind);
         return;

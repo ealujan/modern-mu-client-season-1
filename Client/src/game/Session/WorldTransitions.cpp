@@ -40,7 +40,7 @@
 #include <optional>
 #include <string>
 
-namespace Client::Scenes
+namespace Client::Session
 {
 namespace
 {
@@ -278,4 +278,4 @@ Core::Expected<void, std::string> ApplyRegen(const Protocol::Movement::Regen& re
         return closed;
     return {};
 }
-} // namespace Client::Scenes
+} // namespace Client::Session

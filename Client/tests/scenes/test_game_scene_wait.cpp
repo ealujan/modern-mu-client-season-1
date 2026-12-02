@@ -105,7 +105,7 @@ TEST_F(InitialGameWaitTest, TheFirstGameStepKeepsSelectionTerrainAndStepsActorsE
         selection.ApplyCharacterList(*online.session.Characters(), camera, cameraInput, &cloth, player);
     ASSERT_TRUE(applied.HasValue()) << applied.Error();
     const auto initialized =
-        selection.InitializeSelection(&Client::Scenes::LoadTheSelectionMap, m_dataRoot, states.terrain, cameraInput);
+        selection.InitializeSelection(&Client::Session::LoadTheSelectionMap, m_dataRoot, states.terrain, cameraInput);
     ASSERT_TRUE(initialized.HasValue()) << initialized.Error();
     selection.DrawSelection(cameraInput);
     states.camera.trapezoid = Client::Terrain::TerrainPolygonOf(Client::Terrain::CullingScene::CharacterSelect, 54,
@@ -216,7 +216,7 @@ TEST_F(InitialGameWaitTest, TheFirstGameStepKeepsSelectionTerrainAndStepsActorsE
 
     ASSERT_FALSE(manager.Failure().has_value()) << *manager.Failure();
     ASSERT_EQ(game->Failure(), std::nullopt);
-    EXPECT_EQ(online.session.State(), Client::Session::SessionState::EnteringWorld);
+    EXPECT_EQ(online.session.State(), Client::FrontEnd::SessionState::EnteringWorld);
     EXPECT_EQ(world.Runtime().movement.warpCounter, Client::Kernel::WorldLoadingWait - 1);
     EXPECT_EQ(world.Runtime().movement.warpDepth, 0);
     EXPECT_EQ(world.Runtime().ownRecordDepth, 0);

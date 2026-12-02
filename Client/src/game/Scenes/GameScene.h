@@ -138,10 +138,11 @@ public:
     // (GameModels::TextureSlots), which the map's special models follow (WorldModels); without it, from 0x69. Without
     // Text.bmd (`texts`), the HUD stops with an error at the first text it draws. `chat` is what the chat input reads;
     // empty, without a filter and without the set names.
-    GameScene(const SceneContext& context, App::ServerSession* session, const Models::IModelLibrary* models = nullptr,
-              const Tables::ItemTable* items = nullptr, const Models::ModelTextureSlots* gameSlots = nullptr,
-              const Tables::GateTable* gates = nullptr, const Tables::SkillTable* skills = nullptr,
-              const Tables::TextTable* texts = nullptr, GameChatTables chat = {});
+    GameScene(const SceneContext& context, Session::ServerSession* session,
+              const Models::IModelLibrary* models = nullptr, const Tables::ItemTable* items = nullptr,
+              const Models::ModelTextureSlots* gameSlots = nullptr, const Tables::GateTable* gates = nullptr,
+              const Tables::SkillTable* skills = nullptr, const Tables::TextTable* texts = nullptr,
+              GameChatTables chat = {});
 
     ~GameScene() override;
 
@@ -180,7 +181,7 @@ private:
     [[nodiscard]] Core::Expected<void, std::string> StepTheDialogs(const Input::InputState& input);
     // 0x636ded..0x63705b: the step's UI block.
     [[nodiscard]] Core::Expected<void, std::string> StepTheUi(const Input::InputState& input);
-    // What the chat input reads and where it sends through (App::ServerSession::WorldSender).
+    // What the chat input reads and where it sends through (Session::ServerSession::WorldSender).
     [[nodiscard]] Chat::GameChatContext ChatContext();
     // What picking up, dropping and equipping ask for outside: those of SceneContext::worldEntry and sending the 24
     // (Items::Out::SendItemMove).
@@ -188,8 +189,8 @@ private:
     // 0x5fc260(1) and 0x5fac90 with the mouse ray (MoveHero and the C1 23): the terrain cell under the mouse or
     // nothing.
     [[nodiscard]] Core::Expected<std::optional<Pathfinding::PathCell>, std::string> GroundUnderTheMouse();
-    // Sending the NPC windows through the session (App::ServerSession::WorldSender); without it, empty.
-    [[nodiscard]] static Npc::NpcWindowSender NpcWindowSenderOf(App::ServerSession* session);
+    // Sending the NPC windows through the session (Session::ServerSession::WorldSender); without it, empty.
+    [[nodiscard]] static Npc::NpcWindowSender NpcWindowSenderOf(Session::ServerSession* session);
     // 0x636da3..0x63717f: the step with the world loaded, up to its first cut.
     [[nodiscard]] Core::Expected<void, std::string> StepWorld(const Input::InputState& input);
     [[nodiscard]] Core::Expected<void, std::string> StepTheFloorItems(float worldClock);
@@ -270,7 +271,7 @@ private:
     Camera::GameCameraInput& CameraInputState();
 
     SceneContext m_context;
-    App::ServerSession* m_session;
+    Session::ServerSession* m_session;
     const Models::IModelLibrary* m_models;
     const Tables::ItemTable* m_items;
     const Models::ModelTextureSlots* m_gameSlots;

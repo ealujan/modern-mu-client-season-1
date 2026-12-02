@@ -40,14 +40,14 @@ class ISessionLink
 public:
     virtual ~ISessionLink() = default;
 
-    [[nodiscard]] virtual Session::SessionState State() const = 0;
-    virtual void SetState(Session::SessionState state) = 0;
-    virtual void Fail(Session::SessionFailure failure) = 0;
+    [[nodiscard]] virtual FrontEnd::SessionState State() const = 0;
+    virtual void SetState(FrontEnd::SessionState state) = 0;
+    virtual void Fail(FrontEnd::SessionFailure failure) = 0;
 
     [[nodiscard]] virtual bool IsOpen() const = 0;
     virtual void Send(Protocol::Outgoing outgoing) = 0;
     virtual void SendKeepalive() = 0;
-    virtual void ConnectToTheGameServer(const Session::ServerAddress& address) = 0;
+    virtual void ConnectToTheGameServer(const FrontEnd::ServerAddress& address) = 0;
     // Closes without its Closed: what is left of the batch is not handled.
     virtual void Close() = 0;
 

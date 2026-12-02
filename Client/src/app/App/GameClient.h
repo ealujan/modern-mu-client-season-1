@@ -90,10 +90,10 @@ struct GameClientServer
     Network::ISocket& socket;
     const Network::IObfuscation& obfuscation;
     Network::ConnectionKeys keys;
-    SessionSettings settings{};
+    Session::SessionSettings settings{};
     std::optional<FrontEnd::Credentials> autoLogin{};
     std::uint32_t paddingSeed = 0;
-    std::optional<ChatRoomSockets> chatRooms{};
+    std::optional<Session::ChatRoomSockets> chatRooms{};
 };
 
 struct GameClientOptions
@@ -152,12 +152,12 @@ public:
     // The CRT rand() state.
     [[nodiscard]] std::uint32_t RandomState() const;
     // nullptr without a host.
-    [[nodiscard]] const ServerSession* Session() const;
+    [[nodiscard]] const Session::ServerSession* Session() const;
 
 private:
     struct Online;
 
-    [[nodiscard]] ServerSession* MutableSession();
+    [[nodiscard]] Session::ServerSession* MutableSession();
     [[nodiscard]] std::unique_ptr<Scenes::IScene> MakeScene(Kernel::SceneId id);
     [[nodiscard]] Core::Expected<void, std::string> PollNetwork();
     [[nodiscard]] std::optional<Kernel::SceneId> TakeSceneOrder();

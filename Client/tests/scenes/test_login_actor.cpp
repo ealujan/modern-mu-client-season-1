@@ -35,7 +35,7 @@ TEST(LoginActorTest, MapCleanupDropsTheRavenEvenOfSurvivingActors)
     survivor.darkSpirit.emplace();
     world.Actors()[1].darkSpirit.emplace();
     world.Actors()[400].darkSpirit.emplace();
-    Client::Scenes::KillOtherActors(world, 7);
+    Client::Session::KillOtherActors(world, 7);
     EXPECT_TRUE(survivor.alive);
     EXPECT_FALSE(survivor.darkSpirit);
     EXPECT_FALSE(world.Actors()[1].darkSpirit);
@@ -55,7 +55,7 @@ TEST(LoginActorTest, MapCleanupReleasesTheGameMasterLayers)
     world.Actors()[1].byte360 = 5;
     world.Actors()[400].byte360 = 5;
     world.Actors()[400].layer.emplace();
-    Client::Scenes::KillOtherActors(world, 7);
+    Client::Session::KillOtherActors(world, 7);
     EXPECT_FALSE(survivor.layer);
     EXPECT_EQ(survivor.byte360, 0);
     EXPECT_EQ(world.Actors()[1].byte360, 5);
@@ -73,7 +73,7 @@ TEST(LoginActorTest, MapCleanupForgetsTheNamedBonesOfTheKilled)
     world->Actors()[1].key = 8;
     Client::Actors::NameABone(world->Runtime(), 0, "Hueso_Uno", 3);
     Client::Actors::NameABone(world->Runtime(), 1, "Hueso_Dos", 4);
-    Client::Scenes::KillOtherActors(*world, 7);
+    Client::Session::KillOtherActors(*world, 7);
     ASSERT_EQ(world->Runtime().namedBones.size(), 1u);
     EXPECT_EQ(world->Runtime().namedBones[0].actor, 0u);
     EXPECT_EQ(world->Runtime().namedBones[0].name, "Hueso_Uno");

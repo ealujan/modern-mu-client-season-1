@@ -147,7 +147,7 @@ bool AnArrowIsDown(const Input::InputState& input)
 class SceneUiRequests final : public Ui::IGameUiRequests
 {
 public:
-    SceneUiRequests(App::ServerSession* session, Core::Log& log, const std::filesystem::path& dataRoot)
+    SceneUiRequests(Session::ServerSession* session, Core::Log& log, const std::filesystem::path& dataRoot)
         : m_session(session), m_log(log), m_dataRoot(dataRoot)
     {
     }
@@ -235,7 +235,7 @@ public:
     }
 
 private:
-    App::ServerSession* m_session;
+    Session::ServerSession* m_session;
     Core::Log& m_log;
     const std::filesystem::path& m_dataRoot;
 };
@@ -326,7 +326,7 @@ Core::Expected<void, std::string> GameScene::StepTheUi(const Input::InputState& 
                                                 .terrain = &MapTerrain()});
 }
 
-Npc::NpcWindowSender GameScene::NpcWindowSenderOf(App::ServerSession* session)
+Npc::NpcWindowSender GameScene::NpcWindowSenderOf(Session::ServerSession* session)
 {
     if (session == nullptr)
         return {};
@@ -335,7 +335,7 @@ Npc::NpcWindowSender GameScene::NpcWindowSenderOf(App::ServerSession* session)
 
 Chat::GameChatContext GameScene::ChatContext()
 {
-    App::ServerSession* session = m_session;
+    Session::ServerSession* session = m_session;
     return Chat::GameChatContext{
         .world = *m_context.world,
         .random = m_context.cloth->random,
@@ -371,7 +371,7 @@ Items::InventoryServices GameScene::InventoryContext()
         services.items = m_items;
         services.texts = m_texts;
     }
-    if (App::ServerSession* session = m_session; session != nullptr)
+    if (Session::ServerSession* session = m_session; session != nullptr)
     {
         services.sendItemMove = [session](const Protocol::Items::ItemMove& move)
         { return Items::Out::SendItemMove(session->WorldSender(), move); };
@@ -482,7 +482,7 @@ Core::Expected<void, std::string> GameScene::DrawTheInterface(Render::Frame::Sce
         hud.uiItems = &*uiItems;
     }
     // 0x42403d: the pet tooltip's A9 goes through the game session, like the pet button's.
-    if (App::ServerSession* session = m_session; session != nullptr && !m_projectingFrame)
+    if (Session::ServerSession* session = m_session; session != nullptr && !m_projectingFrame)
         hud.send = [session](Protocol::Outgoing packet)
         { static_cast<void>(session->WorldSender().Send(std::move(packet))); };
     // 0x637646: 0x6219b0 starts the 2D (gluOrtho2D and identity MODELVIEW, with push): SceneCanvas's batch.

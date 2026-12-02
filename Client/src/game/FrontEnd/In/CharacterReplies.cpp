@@ -42,7 +42,7 @@ void KeepLastCharacterPerSlot(Protocol::FrontEnd::CharacterList& list)
 // 0x33 (0x4c20a0). Elegir es del jugador.
 void OnCharacterList(const Network::Packet& packet, LoginFlow& flow, ISessionLink& session)
 {
-    if (session.State() != Session::SessionState::WaitingCharacterList)
+    if (session.State() != FrontEnd::SessionState::WaitingCharacterList)
     {
         session.Log().Warning("se ignora la lista de personajes (F3 00): {}", OutOfTurn);
         return;
@@ -63,7 +63,7 @@ void OnCharacterList(const Network::Packet& packet, LoginFlow& flow, ISessionLin
         return;
     }
     session.Log().Info("la lista trae {} personajes: se espera la elección", flow.characters->characters.size());
-    session.SetState(Session::SessionState::ChoosingCharacter);
+    session.SetState(FrontEnd::SessionState::ChoosingCharacter);
 }
 
 // 0x4c2290: con 1, el nuevo va a su lugar con su nombre, su nivel y su clase, sin equipo (0x517270,
@@ -73,7 +73,7 @@ void OnCharacterList(const Network::Packet& packet, LoginFlow& flow, ISessionLin
 // (0x4c2290 deja la de la pila): no se suma.
 void OnCreateResult(const Network::Packet& packet, LoginFlow& flow, ISessionLink& session)
 {
-    if (session.State() != Session::SessionState::WaitingCreateResult)
+    if (session.State() != FrontEnd::SessionState::WaitingCreateResult)
     {
         session.Log().Warning("se ignora la respuesta de crear un personaje (F3 01): {}", OutOfTurn);
         return;
@@ -130,14 +130,14 @@ void OnCreateResult(const Network::Packet& packet, LoginFlow& flow, ISessionLink
     {
         session.Log().Info("el GameServer no creó el personaje: {}", created.result);
     }
-    session.SetState(Session::SessionState::ChoosingCharacter);
+    session.SetState(FrontEnd::SessionState::ChoosingCharacter);
 }
 
 // 0x4e2b10 lee la respuesta en línea y solo abre su aviso; el 0x60 (con 1) borra al elegido cuando
 // llega (Q-C104). Acá se saca al que se mandó, y queda sin elegido.
 void OnDeleteResult(const Network::Packet& packet, LoginFlow& flow, ISessionLink& session)
 {
-    if (session.State() != Session::SessionState::WaitingDeleteResult)
+    if (session.State() != FrontEnd::SessionState::WaitingDeleteResult)
     {
         session.Log().Warning("se ignora la respuesta de borrar un personaje (F3 02): {}", OutOfTurn);
         return;
@@ -165,7 +165,7 @@ void OnDeleteResult(const Network::Packet& packet, LoginFlow& flow, ISessionLink
         session.Log().Info("el GameServer no borró el personaje: {}", *flow.deleteResult);
     }
     flow.deletingSlot.reset();
-    session.SetState(Session::SessionState::ChoosingCharacter);
+    session.SetState(FrontEnd::SessionState::ChoosingCharacter);
 }
 
 // 04 § La entrada al mundo: filtra los 23 campos wire y entrega al aplicador síncrono.

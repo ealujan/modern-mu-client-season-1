@@ -13,9 +13,9 @@
 namespace
 {
 using Client::FrontEnd::Credentials;
+using Client::FrontEnd::SessionFailure;
+using Client::FrontEnd::SessionState;
 using Client::Platform::Resolution;
-using Client::Session::SessionFailure;
-using Client::Session::SessionState;
 
 // The synthetic account and password of mu-client's fixtures (MuClientNetFixtures.h). Without the password, the
 // lengths differ: each field says its own.

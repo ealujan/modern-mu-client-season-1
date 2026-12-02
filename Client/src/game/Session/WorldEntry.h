@@ -84,7 +84,7 @@ class SelectionState;
 // La respuesta del F3 03, 0x4c3940 con el paquete cifrado: la carga del mapa, el héroe y lo que
 // sigue. Contrato: Client/docs/research/06-render-escenas-y-ui.md, "La entrada al mundo" (la tabla
 // de 0x4c3940), "El héroe" y "La carga del mapa"; 04-protocolo.md, "La entrada al mundo".
-namespace Client::Scenes
+namespace Client::Session
 {
 class IWorldEntryPublisher;
 
@@ -119,4 +119,4 @@ ApplyWorldEntry(const Protocol::FrontEnd::CharacterSelectResult& reply, std::uin
 [[nodiscard]] GAME_API Core::Expected<WorldEntryResult, std::string>
 SettleWorldEntry(WorldEntryResult result, const Kernel::WorldEntryResources& resources,
                  IWorldEntryPublisher& publisher);
-} // namespace Client::Scenes
+} // namespace Client::Session

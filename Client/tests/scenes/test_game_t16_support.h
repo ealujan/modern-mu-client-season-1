@@ -100,7 +100,7 @@ protected:
         m_online = std::make_unique<LoggedInSession>(&*m_resources);
         ASSERT_NO_FATAL_FAILURE(m_online->LogIn());
         ReceiveEntry();
-        ASSERT_EQ(m_online->session.State(), Session::SessionState::InWorld);
+        ASSERT_EQ(m_online->session.State(), FrontEnd::SessionState::InWorld);
         m_online->socket.sent.clear();
     }
 

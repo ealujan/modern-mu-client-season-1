@@ -65,7 +65,7 @@ struct ClientConfig
     std::optional<std::filesystem::path> dataPath;
     // [Server] Host and Port. Empty if neither is there; with only one, the other keeps its default (empty host, port
     // DefaultConnectPort).
-    std::optional<Session::ServerAddress> server;
+    std::optional<FrontEnd::ServerAddress> server;
     // [Video] Width and Height, 1 to MaxWindowSize. To open the window they must be a valid resolution
     // (Platform/Resolution.h): main.cpp checks that against the monitor's modes after SDL_Init.
     int width = 640;

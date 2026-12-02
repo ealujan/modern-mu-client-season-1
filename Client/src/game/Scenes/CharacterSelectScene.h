@@ -85,11 +85,11 @@ public:
     // backgrounds and asks for nothing. `gameSlots` is the load's slot table (GameModels::TextureSlots), which the
     // create window's preview follows from 0x6f8; nullptr, an empty table. It must outlive it.
     CharacterSelectScene(const SceneContext& context, const Tables::GameData& data, const Models::IModelLibrary& models,
-                         App::ServerSession* session, const Models::ModelTextureSlots* gameSlots = nullptr);
+                         Session::ServerSession* session, const Models::ModelTextureSlots* gameSlots = nullptr);
     CharacterSelectScene(const SceneContext& context, const Tables::GameData& data, Assets::GameModels& models,
-                         App::ServerSession* session);
+                         Session::ServerSession* session);
     CharacterSelectScene(const SceneContext& context, const Tables::GameData& data, Assets::GameModels& models,
-                         App::ServerSession* session, const Models::ModelTextureSlots* gameSlots);
+                         Session::ServerSession* session, const Models::ModelTextureSlots* gameSlots);
 
     // Like 0x633f20: its texture set and its models (0x61ca30: Logo05 and the preview's NewFace, SelectionModels), the
     // windows' one, none chosen, and the F3 00 (ServerSession::RequestCharacterList).
@@ -256,7 +256,7 @@ private:
     const Tables::TextTable* m_texts;
     const Tables::ItemTable* m_items;
     const Models::IModelLibrary& m_models;
-    App::ServerSession* m_session;
+    Session::ServerSession* m_session;
     Assets::SceneTextures m_textures;
     Assets::SceneTextures m_windowTextures;
     // World 54 (P-C50): the tiles, the Object55 models, the sprites and the intermediate draws' copies.

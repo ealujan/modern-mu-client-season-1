@@ -43,7 +43,7 @@
 #include <string>
 #include <string_view>
 
-namespace Client::Scenes
+namespace Client::Session
 {
 Core::Expected<void, std::string> StopTransitionHero(Kernel::ActorState& actor,
                                                      const Kernel::WorldEntryResources& resources)
@@ -154,4 +154,4 @@ Core::Expected<void, std::string> CloseTransitionWindows(const Kernel::WorldEntr
     Ui::PanelRegistry panels(resources.world, resources.cloth.random);
     return panels.CloseAll();
 }
-} // namespace Client::Scenes
+} // namespace Client::Session

@@ -77,7 +77,7 @@ namespace
 using Client::Crt::CrtRandom;
 using Client::Kernel::ActorState;
 using Client::Kernel::WorldEntryResources;
-using Client::Scenes::ApplyReturnToSelection;
+using Client::Session::ApplyReturnToSelection;
 
 constexpr std::uint32_t Seed = 0x1234;
 constexpr std::uint16_t PlayerKey = 5;
@@ -89,7 +89,7 @@ constexpr std::uint16_t OtherKey = 0x1234;
 // The pool's last one, which 0x510f70 does not walk.
 constexpr std::size_t LastActor = Client::Kernel::ActorPoolSize - 1;
 
-class SilentPublisher final : public Client::Scenes::IWorldEntryPublisher
+class SilentPublisher final : public Client::Session::IWorldEntryPublisher
 {
 public:
     void PublishWorldEntry() override {}
@@ -209,7 +209,7 @@ TEST_F(ReturnToSelectionTest, TheReturnReleasesTheGameAndKeepsTheTerrain)
         resources.itemSetTables = &sets;
         SilentPublisher publisher;
         const auto entered =
-            Client::Scenes::ApplyWorldEntry(ReplyAt(probe.map, probe.x, probe.y), PlayerKey, resources, publisher);
+            Client::Session::ApplyWorldEntry(ReplyAt(probe.map, probe.x, probe.y), PlayerKey, resources, publisher);
         ASSERT_TRUE(entered.HasValue()) << entered.Error();
         Client::Kernel::WorldRuntime& runtime = tested.world.Runtime();
         const std::size_t hero = runtime.hero;

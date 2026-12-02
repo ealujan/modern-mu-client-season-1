@@ -1,6 +1,6 @@
 #pragma once
 
-namespace Client::Scenes
+namespace Client::Session
 {
 class IWorldTransitionPublisher
 {
@@ -9,4 +9,4 @@ public:
     virtual void ConfirmTeleport() = 0;
     virtual void RequestCrywolfState() = 0;
 };
-} // namespace Client::Scenes
+} // namespace Client::Session

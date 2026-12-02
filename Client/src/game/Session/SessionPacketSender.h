@@ -7,21 +7,21 @@
 
 #include <string>
 
-namespace Client::App
+namespace Client::Session
 {
 class ServerSession;
-} // namespace Client::App
+} // namespace Client::Session
 
-// Kernel::IPacketSender over the session's GameServer (App::ServerSession::SendWorldPacket).
+// Kernel::IPacketSender over the session's GameServer (Session::ServerSession::SendWorldPacket).
 namespace Client::Session
 {
 class GAME_API SessionPacketSender final : public Kernel::IPacketSender
 {
 public:
-    explicit SessionPacketSender(App::ServerSession& session);
+    explicit SessionPacketSender(Session::ServerSession& session);
     [[nodiscard]] Core::Expected<void, std::string> Send(Protocol::Outgoing packet) const override;
 
 private:
-    App::ServerSession& m_session;
+    Session::ServerSession& m_session;
 };
 } // namespace Client::Session

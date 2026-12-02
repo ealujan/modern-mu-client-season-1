@@ -742,11 +742,11 @@ TEST_F(GoldenLoginWorld, ArrivalReusesTheVisibilityLeftByTheLoginDragon)
     EXPECT_EQ(effects[0].ownerContext, nullptr);
     selection.BeginSelection();
     ASSERT_TRUE(
-        selection.InitializeSelection(&Client::Scenes::LoadTheSelectionMap, m_dataRoot, terrain, input).HasValue());
+        selection.InitializeSelection(&Client::Session::LoadTheSelectionMap, m_dataRoot, terrain, input).HasValue());
     EXPECT_TRUE(effects[0].alive) << "sin lista no corre la carga del mapa54";
     ASSERT_TRUE(selection.ApplyCharacterList({.characters = {}}, camera, input).HasValue());
     ASSERT_TRUE(
-        selection.InitializeSelection(&Client::Scenes::LoadTheSelectionMap, m_dataRoot, terrain, input).HasValue());
+        selection.InitializeSelection(&Client::Session::LoadTheSelectionMap, m_dataRoot, terrain, input).HasValue());
     EXPECT_FALSE(effects[0].alive);
     EXPECT_TRUE(effects[0].seen);
     ASSERT_EQ(world->Map().effects.Create(Client::Effects::ArrivalEffect, {}, {}, {}, 0.0f), 0u);
@@ -1235,8 +1235,8 @@ void StepWithTheSession(LoginWithASession& login)
 TEST_F(GoldenLoginWorld, AfterAHeldFrameTheClothAndTheScepterRunOneFrame)
 {
     using namespace std::chrono_literals;
+    using Client::FrontEnd::SessionState;
     using Client::Models::OriginalFrameTime;
-    using Client::Session::SessionState;
     constexpr std::uint16_t LabServer = 400;
     constexpr std::string_view GameHost = "10.0.0.2";
     constexpr std::uint16_t GamePort = 55901;

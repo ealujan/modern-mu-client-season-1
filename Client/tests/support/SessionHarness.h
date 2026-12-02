@@ -33,7 +33,7 @@ struct LoggedInSession
     explicit LoggedInSession(const Kernel::WorldEntryResources* world = nullptr)
         : log(sink, Core::LogLevel::Debug), connection(socket, Network::IdentityObfuscation::Shared(), clock, log, 1),
           session(connection, clock, log, GameClientKeys(),
-                  App::SessionSettings{Session::ServerAddress{"10.0.0.1", 44405}}, world)
+                  Session::SessionSettings{FrontEnd::ServerAddress{"10.0.0.1", 44405}}, world)
     {
     }
 
@@ -55,7 +55,7 @@ struct LoggedInSession
         session.SubmitCredentials(FrontEnd::Credentials{"user0001", "pass0002"});
         socket.reads = {LoginResult(1)};
         static_cast<void>(session.Poll());
-        ASSERT_EQ(session.State(), Session::SessionState::LoggedIn);
+        ASSERT_EQ(session.State(), FrontEnd::SessionState::LoggedIn);
     }
 
     // The GS's character list, in clear.
@@ -70,6 +70,6 @@ struct LoggedInSession
     RecordingSink sink;
     Core::Log log;
     Network::Connection connection;
-    App::ServerSession session;
+    Session::ServerSession session;
 };
 } // namespace Client::Tests

@@ -29,13 +29,13 @@ namespace
 {
 using Client::FrontEnd::LoginFlow;
 using Client::FrontEnd::SessionHandler;
+using Client::FrontEnd::SessionState;
 using Client::FrontEnd::WorldStep;
 using Client::FrontEnd::In::OnGameHello;
 using Client::FrontEnd::In::OnLogoutResult;
 using Client::FrontEnd::In::OnMapServerMove;
 using Client::Network::Packet;
 using Client::Network::Xor32Decode;
-using Client::Session::SessionState;
 using Client::Tests::Bytes;
 using Client::Tests::GameHello;
 using Client::Tests::LogoutResult;

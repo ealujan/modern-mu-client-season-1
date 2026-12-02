@@ -15,7 +15,7 @@
 
 namespace Client::Session
 {
-GamePanelWires WiresOf(App::ServerSession& session)
+GamePanelWires WiresOf(Session::ServerSession& session)
 {
     return GamePanelWires{.send = [&session](Protocol::Outgoing packet)
                           { static_cast<void>(session.WorldSender().Send(std::move(packet))); },

@@ -280,7 +280,7 @@ std::optional<std::string> Store(ClientConfig& config, Key key, std::string_view
     case Key::ServerHost:
     {
         // ParseHost accepts only ASCII, so UTF-8 needs no check here.
-        const auto host = Session::ParseHost(WithoutQuotes(value));
+        const auto host = FrontEnd::ParseHost(WithoutQuotes(value));
         if (!host.HasValue())
         {
             return host.Error();
@@ -294,7 +294,7 @@ std::optional<std::string> Store(ClientConfig& config, Key key, std::string_view
     }
     case Key::ServerPort:
     {
-        const auto port = Session::ParsePort(value);
+        const auto port = FrontEnd::ParsePort(value);
         if (!port.HasValue())
         {
             return port.Error();

@@ -9,7 +9,7 @@
 
 namespace Client::App
 {
-AutoLogin::AutoLogin(ServerSession& session, FrontEnd::Credentials credentials, Core::Log& log)
+AutoLogin::AutoLogin(Session::ServerSession& session, FrontEnd::Credentials credentials, Core::Log& log)
     : m_session(session), m_credentials(std::move(credentials)), m_log(log)
 {
 }
@@ -22,29 +22,29 @@ void AutoLogin::Poll()
     }
     switch (m_session.State())
     {
-    case Session::SessionState::ChoosingServer:
+    case FrontEnd::SessionState::ChoosingServer:
         Choose();
         return;
-    case Session::SessionState::WaitingCredentials:
+    case FrontEnd::SessionState::WaitingCredentials:
         Submit();
         return;
-    case Session::SessionState::Idle:
-    case Session::SessionState::ConnectingConnectServer:
-    case Session::SessionState::WaitingConnectHello:
-    case Session::SessionState::WaitingServerList:
-    case Session::SessionState::WaitingServerAddress:
-    case Session::SessionState::ConnectingGameServer:
-    case Session::SessionState::WaitingGameHello:
-    case Session::SessionState::WaitingLoginResult:
-    case Session::SessionState::LoggedIn:
-    case Session::SessionState::WaitingCharacterList:
-    case Session::SessionState::ChoosingCharacter:
-    case Session::SessionState::WaitingCreateResult:
-    case Session::SessionState::WaitingDeleteResult:
-    case Session::SessionState::EnteringWorld:
-    case Session::SessionState::InWorld:
-    case Session::SessionState::QuitOrdered:
-    case Session::SessionState::Failed:
+    case FrontEnd::SessionState::Idle:
+    case FrontEnd::SessionState::ConnectingConnectServer:
+    case FrontEnd::SessionState::WaitingConnectHello:
+    case FrontEnd::SessionState::WaitingServerList:
+    case FrontEnd::SessionState::WaitingServerAddress:
+    case FrontEnd::SessionState::ConnectingGameServer:
+    case FrontEnd::SessionState::WaitingGameHello:
+    case FrontEnd::SessionState::WaitingLoginResult:
+    case FrontEnd::SessionState::LoggedIn:
+    case FrontEnd::SessionState::WaitingCharacterList:
+    case FrontEnd::SessionState::ChoosingCharacter:
+    case FrontEnd::SessionState::WaitingCreateResult:
+    case FrontEnd::SessionState::WaitingDeleteResult:
+    case FrontEnd::SessionState::EnteringWorld:
+    case FrontEnd::SessionState::InWorld:
+    case FrontEnd::SessionState::QuitOrdered:
+    case FrontEnd::SessionState::Failed:
         return;
     }
 }

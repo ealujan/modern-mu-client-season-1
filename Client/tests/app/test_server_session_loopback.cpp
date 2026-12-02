@@ -39,7 +39,7 @@
 #include <string_view>
 #include <vector>
 
-// Client::App::ServerSession end to end, with real sockets (the CL4 plan, CL4.4): SystemSocket, Connection with
+// Client::Session::ServerSession end to end, with real sockets (the CL4 plan, CL4.4): SystemSocket, Connection with
 // FoxAnti and the session, against the FakeServers on 127.0.0.1, which follow the 04 script with the wire bytes and
 // the synthetic keys. All on one thread: the test polls the servers and the session in the same loop, up to 5 real s
 // (RetryUntil), and what the system does in the background does not change the result, because each side answers
@@ -52,11 +52,12 @@ namespace
 {
 using Client::App::AutoLogin;
 using Client::App::LabXorRemapTables;
-using Client::App::ServerSession;
-using Client::App::SessionSettings;
 using Client::Core::Log;
 using Client::Core::LogLevel;
 using Client::FrontEnd::Credentials;
+using Client::FrontEnd::ServerAddress;
+using Client::FrontEnd::SessionFailure;
+using Client::FrontEnd::SessionState;
 using Client::Kernel::TickCountMs;
 using Client::Network::Connection;
 using Client::Network::SystemResolver;
@@ -67,9 +68,8 @@ using Client::Network::XorRemap::XorRemapObfuscation;
 using Client::Protocol::FrontEnd::WriteCharacterSelect;
 using Client::Protocol::Session::LoginRequest;
 using Client::Protocol::Session::WriteLoginRequest;
-using Client::Session::ServerAddress;
-using Client::Session::SessionFailure;
-using Client::Session::SessionState;
+using Client::Session::ServerSession;
+using Client::Session::SessionSettings;
 using Client::Tests::FakeClock;
 using Client::Tests::FakeServers;
 using Client::Tests::GameClientKeys;

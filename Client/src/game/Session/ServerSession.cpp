@@ -58,7 +58,7 @@
 #include <variant>
 #include <vector>
 
-namespace Client::App
+namespace Client::Session
 {
 namespace
 {
@@ -113,14 +113,14 @@ ServerSession::ServerSession(Network::Connection& connection, Core::IClock& cloc
 
 // A new Dispatcher has nothing and no two rows share a code (EachCodeHasOneRow), so registering cannot fail. The ring
 // rows (0x4e3594, 0x4e372e, 0x4e38ca, 0x4e3ace and 0x4e3e98) copy before the flag and the reader, even short.
-void ServerSession::RegisterTheRows(Protocol::Dispatcher& dispatcher, std::span<const Session::OpcodeRow> rows)
+void ServerSession::RegisterTheRows(Session::Dispatcher& dispatcher, std::span<const Session::OpcodeRow> rows)
 {
     for (const Session::OpcodeRow& row : rows)
     {
         const auto* const handler = std::get_if<Session::RowHandler>(&row.action);
         if (handler == nullptr)
             continue;
-        Protocol::Handler call = [this, &row, handle = *handler](const Network::Packet& packet)
+        Session::Handler call = [this, &row, handle = *handler](const Network::Packet& packet)
         {
             if (row.copiesToRing && !CheckApplication(CopyToPacketRing(packet.Bytes())))
                 return;
@@ -134,7 +134,7 @@ void ServerSession::RegisterTheRows(Protocol::Dispatcher& dispatcher, std::span<
 
 void ServerSession::Start()
 {
-    if (m_link.State() == Session::SessionState::QuitOrdered)
+    if (m_link.State() == FrontEnd::SessionState::QuitOrdered)
     {
         m_log.Warning("no se vuelve a conectar: el GameServer ordenó cerrar el juego");
         return;
@@ -179,7 +179,7 @@ Core::Expected<void, std::string> ServerSession::Poll()
     return {};
 }
 
-Session::SessionState ServerSession::State() const
+FrontEnd::SessionState ServerSession::State() const
 {
     return m_link.State();
 }
@@ -194,12 +194,12 @@ void ServerSession::PublishWorldEntry()
         return;
     }
     m_log.Info("se aplicó la entrada al mundo: la sesión está en el mundo");
-    m_link.SetState(Session::SessionState::InWorld);
+    m_link.SetState(FrontEnd::SessionState::InWorld);
 }
 
 bool ServerSession::JoinedWorld() const
 {
-    return m_link.State() == Session::SessionState::InWorld;
+    return m_link.State() == FrontEnd::SessionState::InWorld;
 }
 
 std::uint16_t ServerSession::PlayerIndex() const
@@ -265,12 +265,12 @@ void ServerSession::SubmitCredentials(const FrontEnd::Credentials& credentials)
     FrontEnd::Out::SubmitCredentials(credentials, m_flow, *this);
 }
 
-std::optional<Session::SessionFailure> ServerSession::Failure() const
+std::optional<FrontEnd::SessionFailure> ServerSession::Failure() const
 {
     return m_link.Failure();
 }
 
-std::optional<Session::ServerAddress> ServerSession::GameServer() const
+std::optional<FrontEnd::ServerAddress> ServerSession::GameServer() const
 {
     return m_flow.gameServer;
 }
@@ -280,7 +280,7 @@ std::optional<std::uint8_t> ServerSession::LoginResult() const
     return m_flow.loginResult;
 }
 
-void ServerSession::SetKeepaliveSpeeds(const KeepaliveSpeeds& speeds)
+void ServerSession::SetKeepaliveSpeeds(const App::KeepaliveSpeeds& speeds)
 {
     m_link.SetKeepaliveSpeeds(speeds);
 }
@@ -337,8 +337,8 @@ std::optional<std::uint8_t> ServerSession::DeleteResult() const
 
 void ServerSession::OnPacket(const Network::Packet& packet)
 {
-    Protocol::Dispatcher& dispatcher = m_link.WithConnectServer() ? m_connectServer : m_gameServer;
-    if (dispatcher.Dispatch(packet) == Protocol::DispatchResult::Malformed)
+    Session::Dispatcher& dispatcher = m_link.WithConnectServer() ? m_connectServer : m_gameServer;
+    if (dispatcher.Dispatch(packet) == Session::DispatchResult::Malformed)
     {
         m_log.Warning("se descarta un paquete mal formado del {}", m_link.ServerName());
     }
@@ -483,17 +483,17 @@ bool ServerSession::CheckApplication(Core::Expected<void, std::string> applied)
     if (!m_applicationFailure)
     {
         m_applicationFailure = applied.Error();
-        m_link.Fail(Session::SessionFailure::ApplicationFailed);
+        m_link.Fail(FrontEnd::SessionFailure::ApplicationFailed);
     }
     return false;
 }
 
-void ServerSession::SetState(Session::SessionState state)
+void ServerSession::SetState(FrontEnd::SessionState state)
 {
     m_link.SetState(state);
 }
 
-void ServerSession::Fail(Session::SessionFailure failure)
+void ServerSession::Fail(FrontEnd::SessionFailure failure)
 {
     m_link.Fail(failure);
 }
@@ -513,7 +513,7 @@ void ServerSession::SendKeepalive()
     m_link.SendKeepalive(m_clock.Now());
 }
 
-void ServerSession::ConnectToTheGameServer(const Session::ServerAddress& address)
+void ServerSession::ConnectToTheGameServer(const FrontEnd::ServerAddress& address)
 {
     m_link.ConnectToTheGameServer(address);
 }
@@ -609,30 +609,30 @@ Core::Expected<void, std::string> ServerSession::ApplyTheStep(FrontEnd::WorldSte
         return {};
     // The F1 02 with 1, encrypted: 0x4c3626..0x4c363f hands the cursor back and lets the world go.
     case FrontEnd::WorldStep::ReturnToSelection:
-        return Scenes::PrepareReturnToSelection(Session::WithTheSession(world, *this));
+        return Session::PrepareReturnToSelection(Session::WithTheSession(world, *this));
     // 0x4c38eb..0x4c390a, after the session sent the F3 00.
     case FrontEnd::WorldStep::ResetSelectionWorld:
-        return Scenes::CompleteReturnToSelection(Session::WithTheSession(world, *this));
+        return Session::CompleteReturnToSelection(Session::WithTheSession(world, *this));
     // 0x4c275c..0x4c2779, before it looks at the encryption and closes the socket.
     case FrontEnd::WorldStep::CleanUpForTheServerList:
-        return Scenes::PrepareReturnToServerList(world);
+        return Session::PrepareReturnToServerList(world);
     // 0x4c2f1a..0x4c2f51, encrypted, with the GameServer already closed: the order of scene 2.
     case FrontEnd::WorldStep::ReturnToServerList:
-        return Scenes::ApplyReturnToServerList(world);
+        return Session::ApplyReturnToServerList(world);
     // CL9 milestone 13: the B1 00 with the login sent ([0x5767928] not 0), 0x412b30's part between the close of the
     // GameServer (0x4c1680) and the connect to the new one (0x4c1340).
     case FrontEnd::WorldStep::LeaveTheMapServer:
     {
         const Protocol::FrontEnd::CharacterEntry* chosen = ChosenCharacter();
-        return Scenes::ApplyMapServerLeave(world, chosen != nullptr ? std::optional<std::uint8_t>(chosen->slot)
-                                                                    : std::nullopt);
+        return Session::ApplyMapServerLeave(world, chosen != nullptr ? std::optional<std::uint8_t>(chosen->slot)
+                                                                     : std::nullopt);
     }
     // The new GameServer's hello with the move pending: 0x412bb0's part before the B1 01.
     case FrontEnd::WorldStep::JoinTheMapServer:
-        return Scenes::ApplyMapServerJoin(Session::WithTheSession(world, *this));
+        return Session::ApplyMapServerJoin(Session::WithTheSession(world, *this));
     // 0x41372f and the serial's access: after the B1 01's tick, before it leaves.
     case FrontEnd::WorldStep::PrepareTheMapServerLogin:
-        Scenes::PrepareMapServerAuthentication(world);
+        Session::PrepareMapServerAuthentication(world);
         return {};
     // 0x4c1e54: every hello after the login clears the guild table, even without a move pending.
     case FrontEnd::WorldStep::ResetGuildTable:
@@ -682,7 +682,7 @@ bool ServerSession::ApplyWorldEntry(Protocol::FrontEnd::CharacterSelectResult re
     m_applyingWorldEntry = true;
     Session::SessionPublisher publisher(*this);
     Core::Expected<void, std::string> applied = Outcome(
-        Scenes::ApplyWorldEntry(reply, m_flow.playerIndex, Session::WithTheSession(*m_world, *this), publisher));
+        Session::ApplyWorldEntry(reply, m_flow.playerIndex, Session::WithTheSession(*m_world, *this), publisher));
     FlushTheChatRoomOrders();
     m_applyingWorldEntry = false;
     return CheckApplication(std::move(applied));
@@ -705,4 +705,4 @@ void ServerSession::ClearTheLogoutRequest()
     if (m_world != nullptr)
         m_world->world.Runtime().ui.logoutRequested = false;
 }
-} // namespace Client::App
+} // namespace Client::Session

@@ -57,7 +57,7 @@ std::vector<Client::Render::ModelVertex> FlareVertices(const Client::Tests::Reco
                     vertices.push_back(event.modelVertices[command.firstVertex + i]);
     return vertices;
 }
-class Publisher final : public Client::Scenes::IWorldEntryPublisher, public Client::Scenes::IWorldTransitionPublisher
+class Publisher final : public Client::Session::IWorldEntryPublisher, public Client::Session::IWorldTransitionPublisher
 {
 public:
     void PublishWorldEntry() override {}
@@ -90,7 +90,7 @@ TEST_F(CompleteGameFrameTest, EmptyTailPoolsAllowTheWholeWorldPassInBothReferenc
         const auto modelsLoaded = models.Load(m_dataRoot, textures, log);
         ASSERT_TRUE(modelsLoaded.HasValue()) << modelsLoaded.Error();
         world.Runtime().map = map;
-        const auto loaded = Client::Scenes::LoadMap(
+        const auto loaded = Client::Session::LoadMap(
             map, {m_dataRoot, world, states.terrain, Client::Kernel::SceneId::Game, 0, cloth.random});
         ASSERT_TRUE(loaded.HasValue()) << loaded.Error();
         world.Runtime().drawingEnabled = true;
@@ -218,7 +218,7 @@ TEST_P(CompleteWorldEntryTest, ARealWorldEntryRunsLogicBetweenCompleteFrames)
     resources.textMeasure = &letters;
     resources.texts = &*data.Value().text;
     resources.states = &states;
-    const auto entered = Client::Scenes::ApplyWorldEntry(reply, 1, resources, publisher);
+    const auto entered = Client::Session::ApplyWorldEntry(reply, 1, resources, publisher);
     ASSERT_TRUE(entered.HasValue()) << entered.Error();
     world.Runtime().drawingEnabled = true;
     Client::Input::InputState input;
@@ -271,7 +271,7 @@ TEST_P(CompleteWorldEntryTest, ARealWorldEntryRunsLogicBetweenCompleteFrames)
         {
             SCOPED_TRACE(static_cast<int>(destination));
             const Client::Protocol::Movement::Teleport teleport{1, destination, 135, 125, 1};
-            const auto changed = Client::Scenes::ApplyTeleport(teleport, 1, resources, publisher);
+            const auto changed = Client::Session::ApplyTeleport(teleport, 1, resources, publisher);
             ASSERT_TRUE(changed.HasValue()) << changed.Error();
             EXPECT_EQ(world.Runtime().hero, hero);
             EXPECT_EQ(world.Runtime().map, destination);

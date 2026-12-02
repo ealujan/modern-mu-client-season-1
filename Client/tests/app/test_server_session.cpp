@@ -39,16 +39,18 @@
 #include <utility>
 #include <vector>
 
-// Client::App::ServerSession over a real Connection and a FakeSocket that plays the ConnectServer and the GameServer
-// (CL4.3, CL4.4): how a Poll hands what it reads to the world, in order, across reads and with failures in between.
-// The flows of each handler are in the test_server_session_*.cpp files next to their module's tests. The bytes are
-// 04's (El flujo de conexión), written by hand. A "frame" is a FakeClock Advance and a Poll (CL4.5).
+// Client::Session::ServerSession over a real Connection and a FakeSocket that plays the ConnectServer and the
+// GameServer (CL4.3, CL4.4): how a Poll hands what it reads to the world, in order, across reads and with failures in
+// between. The flows of each handler are in the test_server_session_*.cpp files next to their module's tests. The bytes
+// are 04's (El flujo de conexión), written by hand. A "frame" is a FakeClock Advance and a Poll (CL4.5).
 namespace
 {
 using Client::App::KeepaliveSpeeds;
 using Client::App::ReplyTimeout;
 using Client::Core::LogLevel;
 using Client::FrontEnd::Credentials;
+using Client::FrontEnd::SessionFailure;
+using Client::FrontEnd::SessionState;
 using Client::Network::IdentityObfuscation;
 using Client::Network::Packet;
 using Client::Network::PacketSerials;
@@ -56,8 +58,6 @@ using Client::Network::Xor32Decode;
 using Client::Protocol::FrontEnd::CharacterEntry;
 using Client::Protocol::Session::ClientVersion;
 using Client::Protocol::Session::KeepaliveAdjust20;
-using Client::Session::SessionFailure;
-using Client::Session::SessionState;
 using Client::Tests::AddressReply;
 using Client::Tests::BareWorld;
 using Client::Tests::Bytes;

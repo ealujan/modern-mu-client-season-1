@@ -38,7 +38,7 @@ struct CommandLine
     std::optional<int> maxFps;
     bool stats = false;
     bool autoLogin = false;
-    std::optional<Session::ServerAddress> connect;
+    std::optional<FrontEnd::ServerAddress> connect;
     // Relative to the current folder: they belong to whoever starts the client.
     std::optional<std::filesystem::path> configPath;
     std::optional<std::filesystem::path> dataPath;

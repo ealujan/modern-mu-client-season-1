@@ -997,7 +997,7 @@ TEST_F(ConnectionTest, MixedOriginsSurviveEverySplitAndReachTheHandler)
         OpenTheGameServer();
         std::vector<ByteVector> handledBytes;
         std::vector<bool> handledOrigins;
-        Client::Protocol::Dispatcher dispatcher(m_log);
+        Client::Session::Dispatcher dispatcher(m_log);
         // Sólo transporte hasta un handler de la firma existente; no aplica política F3/03.
         ASSERT_TRUE(dispatcher.On(Client::Network::Opcode{0xF3}, Client::Network::Subcode{0x03},
                                   [&](const Packet& packet)
@@ -1011,7 +1011,7 @@ TEST_F(ConnectionTest, MixedOriginsSurviveEverySplitAndReachTheHandler)
             {
                 const auto* packet = std::get_if<Packet>(&event);
                 ASSERT_NE(packet, nullptr);
-                EXPECT_EQ(dispatcher.Dispatch(*packet), Client::Protocol::DispatchResult::Handled);
+                EXPECT_EQ(dispatcher.Dispatch(*packet), Client::Session::DispatchResult::Handled);
             }
         };
         m_socket.reads = {ByteVector(stream.begin(), stream.begin() + static_cast<std::ptrdiff_t>(split))};

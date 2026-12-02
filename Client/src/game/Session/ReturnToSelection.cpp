@@ -39,7 +39,7 @@
 #include <cstdint>
 #include <string>
 
-namespace Client::Scenes
+namespace Client::Session
 {
 namespace
 {
@@ -208,4 +208,4 @@ Core::Expected<void, std::string> ResetForTheSelection(const Kernel::WorldEntryR
 {
     return ResetAfterLogout(resources);
 }
-} // namespace Client::Scenes
+} // namespace Client::Session

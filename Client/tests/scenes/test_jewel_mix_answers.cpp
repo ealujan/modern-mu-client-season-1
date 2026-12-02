@@ -32,9 +32,9 @@
 #include <vector>
 
 // The BC answers of the jewel mix (0x4e4547 with 0x4e60a8 and 0x4da540 with 0x4da620, CL9 milestones 6 and 11): the
-// type 1 messages, dialog 0xa6 and the return of 0x402e50, through Events::ApplyEventPacket. GameServer 0.97 does not
-// send BC; none draws rand(). Made-up texts; the world in Lorencia (0), Devias (2) and Noria (3), the map of the jewel
-// NPC.
+// type 1 messages, dialog 0xa6 and the return of 0x402e50, through Events::In::ApplyEventPacket. GameServer 0.97 does
+// not send BC; none draws rand(). Made-up texts; the world in Lorencia (0), Devias (2) and Noria (3), the map of the
+// jewel NPC.
 namespace
 {
 using Client::Crt::CrtRandom;
@@ -78,13 +78,13 @@ struct Stage
 
     [[nodiscard]] Client::Core::Expected<void, std::string> Answer(Client::Network::Subcode subcode, int result)
     {
-        const Client::Events::EventPacketContext context{.world = world,
-                                                         .random = random,
-                                                         .texts = &texts,
-                                                         .measure = &measure,
-                                                         .send = [this](Client::Protocol::Outgoing packet)
-                                                         { sent.push_back(std::move(packet)); }};
-        auto applied = Client::Events::ApplyEventPacket(
+        const Client::Events::In::EventPacketContext context{.world = world,
+                                                             .random = random,
+                                                             .texts = &texts,
+                                                             .measure = &measure,
+                                                             .send = [this](Client::Protocol::Outgoing packet)
+                                                             { sent.push_back(std::move(packet)); }};
+        auto applied = Client::Events::In::ApplyEventPacket(
             Events::JewelMixResult{.subcode = subcode, .result = static_cast<std::uint8_t>(result)}, context);
         if (!applied.HasValue())
             return Client::Core::Unexpected(std::move(applied).Error());

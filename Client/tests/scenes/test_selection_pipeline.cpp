@@ -80,9 +80,9 @@ namespace
 {
 using Client::FrontEnd::CharacterSlotHeight;
 using Client::FrontEnd::CharacterSlots;
+using Client::FrontEnd::SessionFailure;
+using Client::FrontEnd::SessionState;
 using Client::Kernel::SceneId;
-using Client::Session::SessionFailure;
-using Client::Session::SessionState;
 using Client::Tests::CharacterEntryFields;
 
 constexpr std::uint8_t LoginMap = 55;

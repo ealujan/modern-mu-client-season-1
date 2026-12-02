@@ -62,9 +62,10 @@
 // SameBytesWithoutValues because no message carries its bytes.
 namespace
 {
-using Client::App::SessionSettings;
 using Client::Core::LogLevel;
 using Client::FrontEnd::Credentials;
+using Client::FrontEnd::SessionFailure;
+using Client::FrontEnd::SessionState;
 using Client::Kernel::TickCountMs;
 using Client::Network::IdentityObfuscation;
 using Client::Network::LinkState;
@@ -76,8 +77,7 @@ using Client::Protocol::Character::SelectSubcode;
 using Client::Protocol::Session::ClientVersion;
 using Client::Protocol::Session::LoginRequest;
 using Client::Protocol::Session::WriteLoginRequest;
-using Client::Session::SessionFailure;
-using Client::Session::SessionState;
+using Client::Session::SessionSettings;
 using Client::Tests::BareWorld;
 using Client::Tests::Bytes;
 using Client::Tests::CharacterListBytes;

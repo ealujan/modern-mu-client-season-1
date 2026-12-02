@@ -79,13 +79,13 @@ using Client::Render::PackedColor;
 // the tests.
 namespace
 {
-using Client::App::ServerSession;
-using Client::App::SessionSettings;
 using Client::Assets::LoginTextureSet;
 using Client::Assets::WindowTextureSet;
 using Client::Core::Log;
 using Client::Core::LogLevel;
 using Client::Core::PixelSize;
+using Client::FrontEnd::ServerAddress;
+using Client::FrontEnd::SessionState;
 using Client::FrontEnd::WorldOf;
 using Client::Input::InputState;
 using Client::Kernel::SceneId;
@@ -112,8 +112,8 @@ using Client::Scenes::LoginScene;
 using Client::Scenes::LoginVersionText;
 using Client::Scenes::PlaceVersion;
 using Client::Scenes::SceneContext;
-using Client::Session::ServerAddress;
-using Client::Session::SessionState;
+using Client::Session::ServerSession;
+using Client::Session::SessionSettings;
 using Client::Tables::GameData;
 using Client::Tables::LoadGameData;
 using Client::Tests::FakeClock;

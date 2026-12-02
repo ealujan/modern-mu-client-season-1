@@ -16,14 +16,14 @@ namespace Client::FrontEnd::In
 // conexión). Acá, una vez.
 void OnConnectHello(const Network::Packet&, LoginFlow&, ISessionLink& session)
 {
-    if (session.State() != Session::SessionState::WaitingConnectHello)
+    if (session.State() != FrontEnd::SessionState::WaitingConnectHello)
     {
         session.Log().Warning("se ignora el saludo del ConnectServer (00): {}", OutOfTurn);
         return;
     }
     session.Log().Info("el ConnectServer saludó: se pide la lista de servidores");
     session.Send(Protocol::Session::WriteServerListRequest());
-    session.SetState(Session::SessionState::WaitingServerList);
+    session.SetState(FrontEnd::SessionState::WaitingServerList);
 }
 
 // La lista se guarda en el orden en que llega, y la elección es de la UI (CL5.5) o del AutoLogin,
@@ -31,7 +31,7 @@ void OnConnectHello(const Network::Packet&, LoginFlow&, ISessionLink& session)
 // ventana: eso es de FrontEnd::GroupServers.
 void OnServerList(const Network::Packet& packet, LoginFlow& flow, ISessionLink& session)
 {
-    if (session.State() != Session::SessionState::WaitingServerList)
+    if (session.State() != FrontEnd::SessionState::WaitingServerList)
     {
         session.Log().Warning("se ignora la lista de servidores (F4 06): {}", OutOfTurn);
         return;
@@ -46,19 +46,19 @@ void OnServerList(const Network::Packet& packet, LoginFlow& flow, ISessionLink& 
     if (entries.empty())
     {
         session.Log().Error("la lista de servidores está vacía: no hay a qué GameServer conectarse");
-        session.Fail(Session::SessionFailure::EmptyServerList);
+        session.Fail(FrontEnd::SessionFailure::EmptyServerList);
         return;
     }
     session.Log().Info("la lista trae {} servidores: se espera la elección", entries.size());
     flow.serverList = entries;
-    session.SetState(Session::SessionState::ChoosingServer);
+    session.SetState(FrontEnd::SessionState::ChoosingServer);
 }
 
 // El original loguea la dirección, cierra el CS (0x4e8380) y conecta al GS (0x4c1340). Acá el log
 // no la dice: es del servidor, como el host de la config.
 void OnServerAddress(const Network::Packet& packet, LoginFlow& flow, ISessionLink& session)
 {
-    if (session.State() != Session::SessionState::WaitingServerAddress)
+    if (session.State() != FrontEnd::SessionState::WaitingServerAddress)
     {
         session.Log().Warning("se ignora la dirección del GameServer (F4 03): {}", OutOfTurn);
         return;
@@ -70,9 +70,9 @@ void OnServerAddress(const Network::Packet& packet, LoginFlow& flow, ISessionLin
         return;
     }
     session.Log().Info("el ConnectServer dio la dirección del GameServer: se cierra y se conecta a ese");
-    flow.gameServer = Session::ServerAddress{address.Value().host, address.Value().port};
+    flow.gameServer = FrontEnd::ServerAddress{address.Value().host, address.Value().port};
     session.ConnectToTheGameServer(*flow.gameServer);
-    session.SetState(Session::SessionState::ConnectingGameServer);
+    session.SetState(FrontEnd::SessionState::ConnectingGameServer);
 }
 
 // El F4 05 contesta la elección de un servidor ocupado. Como el original (0x4e2b10 llama a
@@ -81,7 +81,7 @@ void OnServerAddress(const Network::Packet& packet, LoginFlow& flow, ISessionLin
 // tampoco lo mira.
 void OnServerBusy(const Network::Packet&, LoginFlow& flow, ISessionLink& session)
 {
-    if (session.State() != Session::SessionState::WaitingServerAddress)
+    if (session.State() != FrontEnd::SessionState::WaitingServerAddress)
     {
         session.Log().Warning("se ignora el aviso de servidor ocupado (F4 05): {}", OutOfTurn);
         return;
@@ -89,6 +89,6 @@ void OnServerBusy(const Network::Packet&, LoginFlow& flow, ISessionLink& session
     session.Log().Warning("el servidor elegido está ocupado: se pide la lista otra vez");
     flow.chosenServer.reset();
     session.Send(Protocol::Session::WriteServerListRequest());
-    session.SetState(Session::SessionState::WaitingServerList);
+    session.SetState(FrontEnd::SessionState::WaitingServerList);
 }
 } // namespace Client::FrontEnd::In

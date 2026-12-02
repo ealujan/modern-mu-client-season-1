@@ -28,7 +28,7 @@ Core::Expected<ConnectProgress, SocketError> FakeSocket::StartConnect(std::strin
     {
         Close();
     }
-    connects.push_back(Session::ServerAddress{.host = std::string(host), .port = port});
+    connects.push_back(FrontEnd::ServerAddress{.host = std::string(host), .port = port});
     // As in SystemSocket, a name that does not resolve never gets to create the socket.
     if (connectResult == SocketError::ResolveFailed)
     {

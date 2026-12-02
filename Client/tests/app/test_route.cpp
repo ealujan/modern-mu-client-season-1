@@ -42,8 +42,8 @@
 
 namespace
 {
+using Client::FrontEnd::SessionState;
 using Client::Protocol::Movement::Walk;
-using Client::Session::SessionState;
 using Client::Tests::ServerSessionSupport::Harness;
 using Client::Tests::ServerSessionSupport::Lines;
 using Client::Tests::ServerSessionSupport::Settings;
@@ -146,9 +146,9 @@ Client::Protocol::Outgoing AnswerFromTheRandom(Client::Crt::CrtRandom& random)
     return Client::Protocol::Movement::WriteRejectedTeleport();
 }
 
-const Client::App::ServerSession* sessionPart = nullptr;
+const Client::Session::ServerSession* sessionPart = nullptr;
 
-void HandleWithTheSession(const Walk&, Client::App::ServerSession& session)
+void HandleWithTheSession(const Walk&, Client::Session::ServerSession& session)
 {
     sessionPart = &session;
 }
@@ -424,7 +424,7 @@ TEST_F(RouteTest, AHandlerErrorFailsTheSessionAfterItsReceptionEnds)
     EXPECT_EQ(Lines(said.end() - 2, said.end()),
               (Lines{"[debug] se aplicó un paquete del mundo", "[info] la conexión se cerró: la cerró el cliente"}));
     EXPECT_EQ(online.session.State(), SessionState::Failed);
-    EXPECT_EQ(online.session.Failure(), Client::Session::SessionFailure::ApplicationFailed);
+    EXPECT_EQ(online.session.Failure(), Client::FrontEnd::SessionFailure::ApplicationFailed);
     const auto polled = online.session.Poll();
     ASSERT_FALSE(polled.HasValue());
     EXPECT_EQ(polled.Error(), "the handler failed");

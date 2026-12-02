@@ -9,7 +9,7 @@
 #include <span>
 #include <utility>
 
-namespace Client::Protocol
+namespace Client::Session
 {
 Dispatcher::Dispatcher(Core::Log& log) : m_log(log) {}
 
@@ -95,4 +95,4 @@ DispatchResult Dispatcher::DispatchBySubcode(std::uint8_t opcode, OpcodeHandlers
     registered->second(packet);
     return DispatchResult::Handled;
 }
-} // namespace Client::Protocol
+} // namespace Client::Session

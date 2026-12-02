@@ -117,7 +117,7 @@
 // 2 vuelve a la lista de servidores, por la escena de login (Q-C79).
 //
 // El F1 02 con 1 vuelve a la selección, también en cualquier estado con el GS y sin mirar la escena
-// (0x4c2710). Cifrado, la sesión limpia el juego y deja la orden de la escena 4 (Scenes::ApplyReturnToSelection),
+// (0x4c2710). Cifrado, la sesión limpia el juego y deja la orden de la escena 4 (Session::ApplyReturnToSelection),
 // la sesión olvida la lista y la elección, pide la lista nueva (el F3 00 de 0x4c3653) y manda el C1 03 31
 // de 0x419900 y el de 0x4499b0, en ese orden, como el original; la selección espera la lista
 // (WaitingCharacterList, con su ReplyTimeout) y no la vuelve a pedir. Sin cifrar no cambia de escena:
@@ -160,7 +160,7 @@ namespace Client::Models
 struct Skeleton;
 } // namespace Client::Models
 
-namespace Client::App
+namespace Client::Session
 {
 // El timer 1002 de 15.000 ms (0x48e5a0..0x48e5f7, en el constructor de las ventanas viejas, 0x48e470, que corre en
 // WinMain después del 1000): el ping de las salas del chat con un amigo (0x4a6550).
@@ -170,7 +170,7 @@ inline constexpr Core::Duration ChatRoomPingPeriod = std::chrono::seconds{15};
 // la cuenta o del AutoLogin.
 struct SessionSettings
 {
-    Session::ServerAddress connectServer; // de la config o de /u /p (CL3.4)
+    FrontEnd::ServerAddress connectServer; // de la config o de /u /p (CL3.4)
     // El ejecutable que suma la respuesta al 03 del GS: el nombre que 0x4ad270 saca de la línea de
     // comandos (Protocol::Session::MainCheckFileName), relativo a la carpeta actual como el
     // CreateFileA de 0x4aec13. Vacío, o si no se abre, la suma va en 0, como en 0x4aec28.
@@ -216,7 +216,7 @@ public:
     // de aplicación se devuelve también en los Poll siguientes, hasta Start, sin timer ni keepalive.
     Core::Expected<void, std::string> Poll();
 
-    [[nodiscard]] Session::SessionState State() const override;
+    [[nodiscard]] FrontEnd::SessionState State() const override;
 
     // El store del 0x3d de la respuesta del F3 03 (0x4c4854, fila 9 de la tabla de 0x4c3940 en 06):
     // pasa a InWorld. Lo llama la aplicación de un F3 03 (Session::ApplyWorldEntry), después de cargar el mapa y
@@ -292,10 +292,10 @@ public:
     void SubmitCredentials(const FrontEnd::Credentials& credentials);
 
     // Por qué falló; std::nullopt si no está en Failed.
-    [[nodiscard]] std::optional<Session::SessionFailure> Failure() const;
+    [[nodiscard]] std::optional<FrontEnd::SessionFailure> Failure() const;
 
     // La dirección que dio el F4 03, desde que llegó hasta el próximo Start.
-    [[nodiscard]] std::optional<Session::ServerAddress> GameServer() const;
+    [[nodiscard]] std::optional<FrontEnd::ServerAddress> GameServer() const;
 
     // El resultado del último F1 01, aceptado o no, desde que llegó hasta el próximo Start o el
     // próximo SubmitCredentials. Con WaitingCredentials, el rechazado: el aviso de la escena de
@@ -304,7 +304,7 @@ public:
 
     // Las velocidades de los keepalives que siguen. Hasta que se llame, las de un KeepaliveSpeeds
     // vacío. Valen también después de un Start: son de quien tiene el personaje (CL6).
-    void SetKeepaliveSpeeds(const KeepaliveSpeeds& speeds);
+    void SetKeepaliveSpeeds(const App::KeepaliveSpeeds& speeds);
 
     // En LoggedIn, manda el F3 00 (0x634e0e, cuando 0x634c60 pasa a la escena 4) y espera la lista.
     // En otro estado, un aviso y nada.
@@ -353,18 +353,18 @@ public:
 
 private:
     // Each row with a handler, and its copy to the ring before it.
-    void RegisterTheRows(Protocol::Dispatcher& dispatcher, std::span<const Session::OpcodeRow> rows);
+    void RegisterTheRows(Session::Dispatcher& dispatcher, std::span<const Session::OpcodeRow> rows);
 
     // El dispatcher del servidor con el que habla el estado.
     void OnPacket(const Network::Packet& packet);
 
     // FrontEnd::ISessionLink, for FrontEnd's handlers and requests.
-    void SetState(Session::SessionState state) override;
-    void Fail(Session::SessionFailure failure) override;
+    void SetState(FrontEnd::SessionState state) override;
+    void Fail(FrontEnd::SessionFailure failure) override;
     [[nodiscard]] bool IsOpen() const override;
     void Send(Protocol::Outgoing outgoing) override;
     void SendKeepalive() override;
-    void ConnectToTheGameServer(const Session::ServerAddress& address) override;
+    void ConnectToTheGameServer(const FrontEnd::ServerAddress& address) override;
     void Close() override;
     [[nodiscard]] Core::Duration Now() const override;
     void SleepFor(Core::Duration duration) override;
@@ -404,8 +404,8 @@ private:
     Session::Connection m_link;
     Session::SessionPacketSender m_worldSender{*this};
     FrontEnd::LoginFlow m_flow;
-    Protocol::Dispatcher m_connectServer;
-    Protocol::Dispatcher m_gameServer;
+    Session::Dispatcher m_connectServer;
+    Session::Dispatcher m_gameServer;
     std::optional<std::string> m_applicationFailure;
     // Solo durante la aplicación de un F3 03: ahí vale PublishWorldEntry.
     bool m_applyingWorldEntry = false;
@@ -422,4 +422,4 @@ private:
     std::map<std::uint32_t, ChatRoomLink> m_chatRooms;
     Core::IntervalTimer m_chatRoomPing{ChatRoomPingPeriod};
 };
-} // namespace Client::App
+} // namespace Client::Session

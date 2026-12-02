@@ -104,7 +104,7 @@ void OnGameHelloAfterLogin(const Network::Packet& packet, LoginFlow& flow, ISess
     if (!auth.HasValue())
     {
         session.Log().Error("no se puede escribir el B1 01: la cuenta pasa de 10 bytes");
-        session.Fail(Session::SessionFailure::CredentialsTooLong);
+        session.Fail(FrontEnd::SessionFailure::CredentialsTooLong);
         return;
     }
     if (!session.Apply(WorldStep::PrepareTheMapServerLogin))
@@ -113,7 +113,7 @@ void OnGameHelloAfterLogin(const Network::Packet& packet, LoginFlow& flow, ISess
     session.Send(std::move(auth).Value());
     if (!session.Apply(WorldStep::ResetGuildTable))
         return;
-    session.SetState(Session::SessionState::EnteringWorld);
+    session.SetState(FrontEnd::SessionState::EnteringWorld);
 }
 
 void ReturnToServerList(bool encrypted, LoginFlow& flow, ISessionLink& session)
@@ -138,7 +138,7 @@ void ReturnToServerList(bool encrypted, LoginFlow& flow, ISessionLink& session)
     flow.deleteResult.reset();
     flow.deletingSlot.reset();
     flow.loginResult.reset();
-    session.SetState(Session::SessionState::Idle); // 0x4c2f40: estado 0; LoginScene::Enter inicia la conexión al CS.
+    session.SetState(FrontEnd::SessionState::Idle); // 0x4c2f40: estado 0; LoginScene::Enter inicia la conexión al CS.
     session.Log().Info(
         "el GameServer ordenó volver a los servidores (F1 02 con 2): se cierra el GS y se vuelve al login");
 }
@@ -167,7 +167,7 @@ void ReturnToSelection(bool encrypted, LoginFlow& flow, ISessionLink& session)
     flow.chosenSlot.reset();
     session.Send(Protocol::FrontEnd::WriteCharacterListRequest());
     // 0x4c3900 precede al reset; sus envíos31 se producen desde el mundo en sus sitios nativos.
-    session.SetState(Session::SessionState::WaitingCharacterList);
+    session.SetState(FrontEnd::SessionState::WaitingCharacterList);
     static_cast<void>(session.Apply(WorldStep::ResetSelectionWorld));
 }
 } // namespace
@@ -182,7 +182,7 @@ void OnGameHello(const Network::Packet& packet, LoginFlow& flow, ISessionLink& s
         OnGameHelloAfterLogin(packet, flow, session);
         return;
     }
-    if (session.State() != Session::SessionState::WaitingGameHello)
+    if (session.State() != FrontEnd::SessionState::WaitingGameHello)
     {
         session.Log().Warning("se ignora el saludo del GameServer (F1 00): {}", OutOfTurn);
         return;
@@ -196,7 +196,7 @@ void OnGameHello(const Network::Packet& packet, LoginFlow& flow, ISessionLink& s
     if (hello.Value().result != Protocol::Session::HelloAccepted)
     {
         session.Log().Error("el GameServer rechazó la conexión (resultado {})", hello.Value().result);
-        session.Fail(Session::SessionFailure::HelloRejected);
+        session.Fail(FrontEnd::SessionFailure::HelloRejected);
         return;
     }
     // 0x4c1ec0 guarda la clave con el resultado 1, antes de comparar la versión.
@@ -206,17 +206,17 @@ void OnGameHello(const Network::Packet& packet, LoginFlow& flow, ISessionLink& s
     {
         session.Log().Error("el GameServer tiene la versión {} y este cliente la {}: no se manda el login",
                             VersionText(hello.Value().version), Protocol::Session::ClientVersion);
-        session.Fail(Session::SessionFailure::VersionMismatch);
+        session.Fail(FrontEnd::SessionFailure::VersionMismatch);
         return;
     }
     // 0x4c1e20 abre la ventana de la cuenta con el GS ya conectado (DAT_057678c0 en 2).
     session.Log().Info("el GameServer saludó: se espera la cuenta y la clave");
-    session.SetState(Session::SessionState::WaitingCredentials);
+    session.SetState(FrontEnd::SessionState::WaitingCredentials);
 }
 
 void OnLoginResult(const Network::Packet& packet, LoginFlow& flow, ISessionLink& session)
 {
-    if (session.State() != Session::SessionState::WaitingLoginResult)
+    if (session.State() != FrontEnd::SessionState::WaitingLoginResult)
     {
         session.Log().Warning("se ignora el resultado del login (F1 01): {}", OutOfTurn);
         return;
@@ -233,11 +233,11 @@ void OnLoginResult(const Network::Packet& packet, LoginFlow& flow, ISessionLink&
         // El GS queda abierto: el aviso de la escena, y otra vez la cuenta (0x643560).
         session.Log().Warning("el GameServer rechazó el login (resultado {}): se espera otra vez la cuenta y la clave",
                               result.Value());
-        session.SetState(Session::SessionState::WaitingCredentials);
+        session.SetState(FrontEnd::SessionState::WaitingCredentials);
         return;
     }
     session.Log().Info("el GameServer aceptó el login");
-    session.SetState(Session::SessionState::LoggedIn);
+    session.SetState(FrontEnd::SessionState::LoggedIn);
     // 0x4ad100 manda uno inmediato, sin reiniciar el timer 1000 (04 § El flujo de conexión).
     session.SendKeepalive();
 }
@@ -271,12 +271,12 @@ void OnMapServerMove(const Network::Packet& packet, LoginFlow& flow, ISessionLin
         // está cerrado como en el original.
         session.Log().Warning(
             "el cambio de servidor del mapa (B1 00) trae un host sin terminar: no se conecta (Q-C1402)");
-        session.Fail(Session::SessionFailure::GameServerLost);
+        session.Fail(FrontEnd::SessionFailure::GameServerLost);
         return;
     }
     session.Log().Info("el GameServer manda a otro servidor del mapa (B1 00): se cierra y se conecta a ese");
-    session.ConnectToTheGameServer(Session::ServerAddress{flow.mapServerMove->host, flow.mapServerMove->port});
-    session.SetState(Session::SessionState::ConnectingGameServer);
+    session.ConnectToTheGameServer(FrontEnd::ServerAddress{flow.mapServerMove->host, flow.mapServerMove->port});
+    session.SetState(FrontEnd::SessionState::ConnectingGameServer);
 }
 
 // 0x4c2710 no mira el estado ni la escena para el 0: SendMessageA(WM_DESTROY) en 0x4c391b, y el
@@ -314,7 +314,7 @@ void OnLogoutResult(const Network::Packet& packet, LoginFlow& flow, ISessionLink
     session.Log().Info(
         "el GameServer ordenó cerrar el juego (F1 02 con 0): se cierra la conexión y el juego, sin aviso");
     session.Close();
-    session.SetState(Session::SessionState::QuitOrdered);
+    session.SetState(FrontEnd::SessionState::QuitOrdered);
 }
 
 // 0x4e2b10 → 0x4e16c0, sin guarda de escena, de estado ni del cifrado: la clave, la imagen del

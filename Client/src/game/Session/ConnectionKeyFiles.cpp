@@ -20,7 +20,7 @@
 #include <utility>
 #include <vector>
 
-namespace Client::App
+namespace Client::Session
 {
 namespace
 {
@@ -113,4 +113,4 @@ LoadConnectionKeys(const std::optional<std::filesystem::path>& dataFolder)
     }
     return Network::ConnectionKeys{std::move(encryption).Value(), std::move(decryption).Value()};
 }
-} // namespace Client::App
+} // namespace Client::Session

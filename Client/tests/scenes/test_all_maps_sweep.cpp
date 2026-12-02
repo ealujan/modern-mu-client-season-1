@@ -418,12 +418,12 @@ TEST_P(MapSweep, LoadsTheNominalIdentityOrStopsAtTheDeclaredBoundary)
     m_world.Runtime().map = probe.nominal;
     const SceneId scene = SceneOf(probe.nominal);
 
-    const auto loaded = Client::Scenes::LoadMap(probe.nominal, {.dataRoot = m_dataRoot,
-                                                                .world = m_world,
-                                                                .terrain = m_terrain,
-                                                                .scene = scene,
-                                                                .playerKey = PlayerKey,
-                                                                .random = m_random});
+    const auto loaded = Client::Session::LoadMap(probe.nominal, {.dataRoot = m_dataRoot,
+                                                                 .world = m_world,
+                                                                 .terrain = m_terrain,
+                                                                 .scene = scene,
+                                                                 .playerKey = PlayerKey,
+                                                                 .random = m_random});
 
     EXPECT_EQ(loaded.HasValue(), probe.cut == MapSweepCut::None);
     if (!loaded.HasValue())
@@ -444,7 +444,7 @@ TEST_P(MapSweep, LoadsTheNominalIdentityOrStopsAtTheDeclaredBoundary)
     ExpectActorCleanup(m_world, scene);
     if (loaded.HasValue())
     {
-        Client::Scenes::ArmEventMapObject(m_world.Runtime().map, m_world.Runtime());
+        Client::Session::ArmEventMapObject(m_world.Runtime().map, m_world.Runtime());
         EXPECT_EQ(m_world.Runtime().events.eventObject.has_value(), probe.eventObject);
     }
 }

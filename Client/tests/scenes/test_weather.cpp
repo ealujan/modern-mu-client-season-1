@@ -140,7 +140,7 @@ TEST(WeatherSessionTest, NoCodeConsumesARandom)
         EXPECT_EQ(tested.bare->cloth.random.State(), Seed);
     }
     EXPECT_EQ(tested.targets.size(), 256u);
-    EXPECT_EQ(tested.online.session.State(), Client::Session::SessionState::LoggedIn);
+    EXPECT_EQ(tested.online.session.State(), Client::FrontEnd::SessionState::LoggedIn);
     EXPECT_EQ(tested.world.Runtime().map, -1);
     EXPECT_FALSE(tested.bare->selection.HasReceivedList());
 }
@@ -156,7 +156,7 @@ TEST(WeatherSessionTest, DeliversEveryWeatherReceptionBeforeTheNextPacket)
     ASSERT_TRUE(tested.online.session.Poll().HasValue());
 
     EXPECT_EQ(tested.targets, (std::vector<std::int32_t>{42, 0, 0}));
-    EXPECT_EQ(tested.online.session.State(), Client::Session::SessionState::LoggedIn);
+    EXPECT_EQ(tested.online.session.State(), Client::FrontEnd::SessionState::LoggedIn);
 }
 
 TEST(WeatherSessionTest, AppliesTheThreeBranchesInWireOrderWithoutAdvancingTheRainCounter)
@@ -173,7 +173,7 @@ TEST(WeatherSessionTest, AppliesTheThreeBranchesInWireOrderWithoutAdvancingTheRa
 
     EXPECT_EQ(tested.targets, (std::vector<std::int32_t>{42, 42, 90, 0}));
     EXPECT_EQ(tested.world.Runtime().leafWeather.current, 19);
-    EXPECT_EQ(tested.online.session.State(), Client::Session::SessionState::LoggedIn);
+    EXPECT_EQ(tested.online.session.State(), Client::FrontEnd::SessionState::LoggedIn);
     EXPECT_EQ(tested.online.socket.sent.size(), sentBefore);
 }
 
@@ -189,7 +189,7 @@ TEST(WeatherSessionTest, DiscardsMalformedWeatherAndContinuesTheSameBatch)
 
     EXPECT_EQ(tested.targets, (std::vector<std::int32_t>{6}));
     EXPECT_EQ(tested.world.Runtime().leafWeather.target, 6);
-    EXPECT_EQ(tested.online.session.State(), Client::Session::SessionState::LoggedIn);
+    EXPECT_EQ(tested.online.session.State(), Client::FrontEnd::SessionState::LoggedIn);
 }
 
 TEST(WeatherSessionTest, AcceptsTheNormalizedEncryptedPacketWithoutASeparateEncryptionGate)
@@ -217,13 +217,13 @@ TEST(WeatherSessionTest, AppliesBeforeTheGameHelloWithoutChangingTheSessionState
     online.socket.reads = {Client::Tests::AddressReply("10.0.0.2", 55901)};
     ASSERT_TRUE(online.session.Poll().HasValue());
     ASSERT_TRUE(online.session.Poll().HasValue());
-    ASSERT_EQ(online.session.State(), Client::Session::SessionState::WaitingGameHello);
+    ASSERT_EQ(online.session.State(), Client::FrontEnd::SessionState::WaitingGameHello);
     online.socket.reads = {Bytes({0xc1, 4, 0x0f, 0x17})};
 
     ASSERT_TRUE(online.session.Poll().HasValue());
 
     EXPECT_EQ(tested.world.Runtime().leafWeather.target, 42);
-    EXPECT_EQ(online.session.State(), Client::Session::SessionState::WaitingGameHello);
+    EXPECT_EQ(online.session.State(), Client::FrontEnd::SessionState::WaitingGameHello);
 }
 
 TEST(WeatherSessionTest, DoesNotRegisterWeatherWithTheConnectServer)
@@ -237,7 +237,7 @@ TEST(WeatherSessionTest, DoesNotRegisterWeatherWithTheConnectServer)
 
     EXPECT_EQ(tested.world.Runtime().leafWeather.target, 77);
     EXPECT_TRUE(tested.targets.empty());
-    EXPECT_EQ(tested.online.session.State(), Client::Session::SessionState::WaitingServerList);
+    EXPECT_EQ(tested.online.session.State(), Client::FrontEnd::SessionState::WaitingServerList);
 }
 
 // A failing reception between the weathers (the warp with an item on the cursor, 0x5be150): the weathers before it
@@ -259,7 +259,7 @@ TEST(WeatherSessionTest, KeepsTheAppliedPrefixAndStopsAtTheFirstFailure)
     EXPECT_NE(polled.Error().find("0x5be150"), std::string::npos) << polled.Error();
     EXPECT_EQ(tested.targets, (std::vector<std::int32_t>{42, 90, 90}));
     EXPECT_EQ(tested.world.Runtime().leafWeather.target, 90);
-    EXPECT_EQ(tested.online.session.Failure(), Client::Session::SessionFailure::ApplicationFailed);
+    EXPECT_EQ(tested.online.session.Failure(), Client::FrontEnd::SessionFailure::ApplicationFailed);
     EXPECT_EQ(tested.online.connection.State(), Client::Network::LinkState::Closed);
     const auto again = tested.online.session.Poll();
     ASSERT_FALSE(again.HasValue());
@@ -279,7 +279,7 @@ TEST(WeatherSessionTest, AppliesThePacketBeforeARemoteCloseAlreadyObservedByTheP
 
     EXPECT_EQ(tested.world.Runtime().leafWeather.target, 42);
     EXPECT_EQ(tested.targets, (std::vector<std::int32_t>{42}));
-    EXPECT_EQ(tested.online.session.Failure(), Client::Session::SessionFailure::GameServerLost);
+    EXPECT_EQ(tested.online.session.Failure(), Client::FrontEnd::SessionFailure::GameServerLost);
 }
 
 TEST(WeatherProtocolTest, ReadsItsMinimumSizeAndNotOneByteLess)

@@ -67,10 +67,10 @@
 namespace
 {
 using Client::Core::LogLevel;
+using Client::FrontEnd::SessionFailure;
+using Client::FrontEnd::SessionState;
 using Client::Network::IdentityObfuscation;
 using Client::Network::Xor32Decode;
-using Client::Session::SessionFailure;
-using Client::Session::SessionState;
 using Client::Tests::BareWorld;
 using Client::Tests::Bytes;
 using Client::Tests::FromTheGameServer;

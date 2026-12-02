@@ -29,19 +29,19 @@ namespace Client::Tests
 class RecordingSessionLink final : public FrontEnd::ISessionLink
 {
 public:
-    [[nodiscard]] Session::SessionState State() const override
+    [[nodiscard]] FrontEnd::SessionState State() const override
     {
         return state;
     }
-    void SetState(Session::SessionState next) override
+    void SetState(FrontEnd::SessionState next) override
     {
         state = next;
         trace.emplace_back("state");
     }
-    void Fail(Session::SessionFailure next) override
+    void Fail(FrontEnd::SessionFailure next) override
     {
         failure = next;
-        state = Session::SessionState::Failed;
+        state = FrontEnd::SessionState::Failed;
         open = false;
         trace.emplace_back("fail");
     }
@@ -60,7 +60,7 @@ public:
         ++keepalives;
         trace.emplace_back("keepalive");
     }
-    void ConnectToTheGameServer(const Session::ServerAddress& address) override
+    void ConnectToTheGameServer(const FrontEnd::ServerAddress& address) override
     {
         connections.push_back(address);
         open = false;
@@ -132,8 +132,8 @@ public:
         trace.emplace_back("logout");
     }
 
-    Session::SessionState state = Session::SessionState::Idle;
-    std::optional<Session::SessionFailure> failure;
+    FrontEnd::SessionState state = FrontEnd::SessionState::Idle;
+    std::optional<FrontEnd::SessionFailure> failure;
     bool open = true;
     Core::Duration now{};
     std::filesystem::path mainCheckFile;
@@ -144,10 +144,10 @@ public:
     std::optional<std::string> applicationFailure;
 
     std::vector<std::string> trace;
-    std::vector<Session::SessionState> appliedStates; // the state at each application, in order
+    std::vector<FrontEnd::SessionState> appliedStates; // the state at each application, in order
     std::vector<Protocol::Outgoing> sent;
     std::size_t keepalives = 0;
-    std::vector<Session::ServerAddress> connections;
+    std::vector<FrontEnd::ServerAddress> connections;
     std::vector<FrontEnd::WorldStep> steps;
     std::vector<Protocol::FrontEnd::CharacterList> characterLists;
     std::vector<Protocol::FrontEnd::CharacterEntry> createdCharacters;
@@ -175,7 +175,7 @@ private:
         if (!applicationFailure)
         {
             applicationFailure = std::move(error);
-            Fail(Session::SessionFailure::ApplicationFailed);
+            Fail(FrontEnd::SessionFailure::ApplicationFailed);
         }
         return false;
     }

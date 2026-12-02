@@ -867,7 +867,7 @@ Core::Expected<void, std::string> DrawTheEventObject(Frame& frame)
     // 0x40bab0: the 30-second countdown with +8 from 1 to 14 (GetTickCount against +0xc and the entry's texts). An
     // intermediate drawing does not turn off the expired countdown: the original's next frame does it again.
     auto countdown =
-        Events::EventCountdownText(event, frame.context.tickCount, frame.context.texts, !frame.context.projecting);
+        Events::In::EventCountdownText(event, frame.context.tickCount, frame.context.texts, !frame.context.projecting);
     if (!countdown.HasValue())
         return Core::Unexpected(std::move(countdown).Error());
     if (countdown.Value())

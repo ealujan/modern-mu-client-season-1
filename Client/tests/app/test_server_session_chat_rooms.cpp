@@ -31,10 +31,10 @@
 // arrives through it goes to the room's chat.
 namespace
 {
-using Client::App::ServerSession;
 using Client::Core::LogLevel;
 using Client::Network::IdentityObfuscation;
 using Client::Network::SocketError;
+using Client::Session::ServerSession;
 using Client::Tests::Bytes;
 using Client::Tests::FakeSocket;
 using Client::Tests::SameBytes;
@@ -51,17 +51,19 @@ struct ChatRoomHarness
 {
     ChatRoomHarness()
     {
-        tested.session.EnableChatRooms(Client::App::ChatRoomSockets{.make =
-                                                                        [this]
-                                                                    {
-                                                                        auto socket = std::make_unique<FakeSocket>();
-                                                                        socket->pollsUntilConnected = connectingPolls;
-                                                                        socket->connectResult = connectResult;
-                                                                        sockets.push_back(socket.get());
-                                                                        return socket;
-                                                                    },
-                                                                    .obfuscation = &IdentityObfuscation::Shared(),
-                                                                    .paddingSeed = PaddingSeed});
+        tested.session.EnableChatRooms(Client::Session::ChatRoomSockets{.make =
+                                                                            [this]
+                                                                        {
+                                                                            auto socket =
+                                                                                std::make_unique<FakeSocket>();
+                                                                            socket->pollsUntilConnected =
+                                                                                connectingPolls;
+                                                                            socket->connectResult = connectResult;
+                                                                            sockets.push_back(socket.get());
+                                                                            return socket;
+                                                                        },
+                                                                        .obfuscation = &IdentityObfuscation::Shared(),
+                                                                        .paddingSeed = PaddingSeed});
     }
 
     Harness tested{IdentityObfuscation::Shared()};

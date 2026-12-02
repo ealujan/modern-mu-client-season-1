@@ -55,7 +55,7 @@ public:
     Connection& operator=(const Connection&) = delete;
 
     // Opens the ConnectServer, without keys, and counts the start.
-    void Start(const ServerAddress& connectServer);
+    void Start(const FrontEnd::ServerAddress& connectServer);
     // Each event of the connection in order. What follows an Open or a Close, by a handler or by the session, is of the
     // connection before and is left; what arrived before the other side closed is handled, then its Closed.
     void HandleEvents(const std::function<void(const Network::Packet&)>& onPacket);
@@ -63,11 +63,11 @@ public:
     // an open GameServer. False if the wait failed.
     bool Tick(Core::Duration now);
 
-    [[nodiscard]] SessionState State() const;
-    void SetState(SessionState state);
-    [[nodiscard]] std::optional<SessionFailure> Failure() const;
+    [[nodiscard]] FrontEnd::SessionState State() const;
+    void SetState(FrontEnd::SessionState state);
+    [[nodiscard]] std::optional<FrontEnd::SessionFailure> Failure() const;
     // Closes the connection and ends in Failed with `failure`.
-    void Fail(SessionFailure failure);
+    void Fail(FrontEnd::SessionFailure failure);
     [[nodiscard]] std::uint32_t StartCount() const;
 
     [[nodiscard]] bool IsOpen() const;
@@ -78,12 +78,12 @@ public:
     void SendKeepalive(Core::Duration now);
     void SetKeepaliveSpeeds(const App::KeepaliveSpeeds& speeds);
     // The GameServer goes with the keys: each Open sets the serials back to 0.
-    void ConnectToTheGameServer(const ServerAddress& address);
+    void ConnectToTheGameServer(const FrontEnd::ServerAddress& address);
     // Closes without its Closed: what is left of the batch is not handled.
     void Close();
 
 private:
-    void Connect(const ServerAddress& address, const std::optional<Network::ConnectionKeys>& keys);
+    void Connect(const FrontEnd::ServerAddress& address, const std::optional<Network::ConnectionKeys>& keys);
     void OnOpened();
     void OnUndecryptable(const Network::Undecryptable& undecryptable);
     void OnClosed(Network::CloseReason reason);
@@ -93,9 +93,9 @@ private:
     Core::Log& m_log;
     Network::ConnectionKeys m_keys;
     std::uint32_t m_starts = 0;
-    SessionState m_state = SessionState::Idle;
+    FrontEnd::SessionState m_state = FrontEnd::SessionState::Idle;
     Core::Duration m_stateSince{}; // desde cuándo está en m_state
-    std::optional<SessionFailure> m_failure;
+    std::optional<FrontEnd::SessionFailure> m_failure;
     std::uint32_t m_generation = 0;
     Core::IntervalTimer m_keepalive{App::KeepalivePeriod};
     App::KeepaliveSpeeds m_speeds;

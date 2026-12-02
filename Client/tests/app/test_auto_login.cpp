@@ -41,11 +41,11 @@
 namespace
 {
 using Client::App::AutoLogin;
-using Client::App::ServerSession;
-using Client::App::SessionSettings;
 using Client::Core::Log;
 using Client::Core::LogLevel;
 using Client::FrontEnd::Credentials;
+using Client::FrontEnd::ServerAddress;
+using Client::FrontEnd::SessionState;
 using Client::Kernel::TickCountMs;
 using Client::Network::Connection;
 using Client::Network::IdentityObfuscation;
@@ -55,8 +55,8 @@ using Client::Protocol::Session::Keepalive;
 using Client::Protocol::Session::LoginRequest;
 using Client::Protocol::Session::WriteKeepalive;
 using Client::Protocol::Session::WriteLoginRequest;
-using Client::Session::ServerAddress;
-using Client::Session::SessionState;
+using Client::Session::ServerSession;
+using Client::Session::SessionSettings;
 using Client::Tests::AddressReply;
 using Client::Tests::BusyReply;
 using Client::Tests::Bytes;

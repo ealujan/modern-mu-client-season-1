@@ -43,14 +43,18 @@ namespace Client::Terrain
 struct WorldTerrain;
 } // namespace Client::Terrain
 
+namespace Client::Events
+{
+struct EventMapObject;
+} // namespace Client::Events
+
 // CL9 milestone 11: what the event packets (Protocol::Events, 04 § Los eventos) do on arrival, like dispatcher 0x4e2b10
 // and its handlers, on WorldRuntime's globals: the notices (0x632e30, 0x633300), the messages (0x555190), the .att
 // (0x7d0d348), the event object of [0x723c60], the chips (0x78abb00), Crywolf and the characters. What belongs to
 // another wave or milestone stops with its address, after what the original did before; what the original does outside
 // its tables is dropped (EventPacketResult::discarded).
-namespace Client::Events
+namespace Client::Events::In
 {
-struct EventMapObject;
 
 struct EventPacketContext
 {
@@ -101,4 +105,4 @@ ApplyEventPacket(const Protocol::Events::EventPacket& packet, const EventPacketC
 // text with the seconds left (wsprintfA). Stops without Text.bmd.
 [[nodiscard]] GAME_API Core::Expected<std::optional<std::string>, std::string>
 EventCountdownText(EventMapObject& event, std::uint32_t tickCount, const Tables::TextTable* texts, bool write);
-} // namespace Client::Events
+} // namespace Client::Events::In

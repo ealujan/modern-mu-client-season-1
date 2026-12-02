@@ -82,7 +82,7 @@ std::optional<GameExit> GameExitOf(const std::optional<std::string>& fatalDataMe
 namespace
 {
 // The panels' wires: the session's, or without a server, a warning to the log and nothing for the NPC windows.
-Session::GamePanelWires PanelWiresOf(ServerSession* session, Core::Log& log)
+Session::GamePanelWires PanelWiresOf(Session::ServerSession* session, Core::Log& log)
 {
     if (session != nullptr)
         return Session::WiresOf(*session);
@@ -110,7 +110,7 @@ struct GameClient::Online
     }
 
     Network::Connection connection;
-    ServerSession session;
+    Session::ServerSession session;
     std::optional<AutoLogin> autoLogin;
 };
 
@@ -222,9 +222,9 @@ bool GameClient::WantsTextInput() const
 
 std::optional<GameExit> GameClient::Exit() const
 {
-    const ServerSession* session = Session();
+    const Session::ServerSession* session = Session();
     return GameExitOf(m_world.Runtime().fatalDataMessage, m_manager.Failure(), m_selection.Failure(),
-                      session != nullptr && session->State() == Session::SessionState::QuitOrdered,
+                      session != nullptr && session->State() == FrontEnd::SessionState::QuitOrdered,
                       m_manager.WantsToQuit());
 }
 
@@ -243,19 +243,19 @@ std::uint32_t GameClient::RandomState() const
     return m_cloth.random.State();
 }
 
-const ServerSession* GameClient::Session() const
+const Session::ServerSession* GameClient::Session() const
 {
     return m_online ? &m_online->session : nullptr;
 }
 
-ServerSession* GameClient::MutableSession()
+Session::ServerSession* GameClient::MutableSession()
 {
     return m_online ? &m_online->session : nullptr;
 }
 
 std::unique_ptr<Scenes::IScene> GameClient::MakeScene(Kernel::SceneId id)
 {
-    ServerSession* session = MutableSession();
+    Session::ServerSession* session = MutableSession();
     switch (id)
     {
     case Kernel::SceneId::Loading:
@@ -312,9 +312,9 @@ std::optional<Kernel::SceneId> GameClient::TakeSceneOrder()
 // Q-C85: the original runs no frame while it connects, because its connect blocks.
 bool GameClient::Connecting() const
 {
-    const ServerSession* session = Session();
-    return session != nullptr && (session->State() == Session::SessionState::ConnectingConnectServer ||
-                                  session->State() == Session::SessionState::ConnectingGameServer);
+    const Session::ServerSession* session = Session();
+    return session != nullptr && (session->State() == FrontEnd::SessionState::ConnectingConnectServer ||
+                                  session->State() == FrontEnd::SessionState::ConnectingGameServer);
 }
 
 void GameClient::BeforeSceneFrame(Core::Duration now)
@@ -354,7 +354,7 @@ Core::Expected<void, std::string> GameClient::AfterSceneStep()
 // 0x638303: Shift is GetAsyncKeyState(0x10).
 Scenes::ScreenshotFrameContext GameClient::ScreenshotFrame()
 {
-    const ServerSession* session = Session();
+    const Session::ServerSession* session = Session();
     return Scenes::ScreenshotFrameContext{.world = m_world,
                                           .measure = m_devices.textMeasure,
                                           .screen = m_devices.screen(),

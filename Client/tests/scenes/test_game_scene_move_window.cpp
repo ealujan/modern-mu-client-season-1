@@ -77,7 +77,7 @@ TEST(GameSceneMoveWindowTest, AClickOnADestinationSaysTheMoveTextOfTheScene)
     // Lorencia loaded: the step goes on after the UI (the leaves read the terrain).
     world->Runtime().map = 0;
     const auto map =
-        Client::Scenes::LoadMap(0, {dataRoot, *world, states.terrain, Client::Kernel::SceneId::Game, 0, cloth.random});
+        Client::Session::LoadMap(0, {dataRoot, *world, states.terrain, Client::Kernel::SceneId::Game, 0, cloth.random});
     ASSERT_TRUE(map.HasValue()) << map.Error();
     world->Actors()[0].position = {13550.0f, 12550.0f, 0.0f};
     world->OwnCharacter().ClearEquipmentForEntry();

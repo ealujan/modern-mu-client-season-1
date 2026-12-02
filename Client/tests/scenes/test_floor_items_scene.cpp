@@ -95,7 +95,6 @@ using Client::Protocol::Items::FloorItemsCreate;
 using Client::Protocol::Items::ItemData;
 using Client::Tests::Bytes;
 using Client::Tests::SameBytes;
-namespace Scenes = Client::Scenes;
 
 constexpr std::uint32_t Seed = 0x2468aceu;
 constexpr int Own = Client::Models::OwnRecordCloseRandoms;
@@ -742,7 +741,7 @@ TEST(FloorItemsSceneTest, TheReturnToSelectionClearsThePickUpRequest)
     auto stage = StageIn(0);
     stage->world.Runtime().items.floor.pendingPickUp = 7;
     stage->world.Runtime().ui.field5767954 = 10;
-    ASSERT_TRUE(Scenes::ApplyReturnToSelection(stage->Resources()).HasValue());
+    ASSERT_TRUE(Client::Session::ApplyReturnToSelection(stage->Resources()).HasValue());
     EXPECT_EQ(stage->world.Runtime().items.floor.pendingPickUp, -1);
     EXPECT_EQ(stage->world.Runtime().ui.field5767954, 0);
 }

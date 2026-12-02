@@ -81,16 +81,16 @@
 #include <vector>
 
 // CL9 milestone 11 (04 § Los eventos): what the Devil Square, Blood Castle, Chaos Castle, Kalima and Crywolf packets do
-// on arrival (Events::ApplyEventPacket), the 0x40bab0 countdown and the object collapse, against the ASM of c32bbd5f
-// without running the original. Text.bmd is made up, with the specifiers of the original's texts.
+// on arrival (Events::In::ApplyEventPacket), the 0x40bab0 countdown and the object collapse, against the ASM of
+// c32bbd5f without running the original. Text.bmd is made up, with the specifiers of the original's texts.
 namespace
 {
 namespace Events = Client::Protocol::Events;
 using Client::Crt::CrtRandom;
 using Client::Events::EventMapKind;
 using Client::Events::EventMapObject;
-using Client::Events::EventPacketContext;
-using Client::Events::EventPacketResult;
+using Client::Events::In::EventPacketContext;
+using Client::Events::In::EventPacketResult;
 using Client::Kernel::WorldRuntime;
 using Client::Kernel::WorldState;
 
@@ -273,7 +273,7 @@ protected:
 
     Client::Core::Expected<EventPacketResult, std::string> Apply(const Events::EventPacket& packet)
     {
-        return Client::Events::ApplyEventPacket(packet, Context());
+        return Client::Events::In::ApplyEventPacket(packet, Context());
     }
 
     EventPacketResult Applied(const Events::EventPacket& packet)
@@ -575,7 +575,8 @@ TEST_F(EventPacketsTest, TheItemAcquiredNoticeCutsWithoutTheItemsOrOutsideItsBuf
     letters.letterWidth = 1;
     auto context = Context();
     context.items = nullptr;
-    const auto withoutItems = Client::Events::ApplyEventPacket(Events::ItemAcquired{.key = 0x0456, .item = 1}, context);
+    const auto withoutItems =
+        Client::Events::In::ApplyEventPacket(Events::ItemAcquired{.key = 0x0456, .item = 1}, context);
     ASSERT_FALSE(withoutItems.HasValue());
     EXPECT_NE(withoutItems.Error().find("0x4d6a54"), std::string::npos) << withoutItems.Error();
 
@@ -631,7 +632,7 @@ TEST_F(EventPacketsTest, TheDevilSquareEntryClosesTheOpenWindow)
     int sent = 0;
     Client::Tests::RegisteredPanel<Client::Events::EventNpcPanels> eventNpcs(
         world, [&sent](Client::Protocol::Outgoing /*packet*/) { ++sent; });
-    const auto applied = Client::Events::ApplyEventPacket(Events::DevilSquareEntryResult{3}, Context());
+    const auto applied = Client::Events::In::ApplyEventPacket(Events::DevilSquareEntryResult{3}, Context());
     ASSERT_TRUE(applied.HasValue()) << applied.Error();
     EXPECT_EQ(sent, 1);
     EXPECT_EQ(Runtime().panels.eventNpc, 0);
@@ -678,7 +679,7 @@ TEST_F(EventPacketsTest, TheBloodCastleEntryClosesAnOpenNpcWindow)
                 sent.emplace_back(outgoing.packet.Bytes().begin(), outgoing.packet.Bytes().end());
                 return {};
             });
-        const auto applied = Client::Events::ApplyEventPacket(Events::BloodCastleEntryResult{0}, Context());
+        const auto applied = Client::Events::In::ApplyEventPacket(Events::BloodCastleEntryResult{0}, Context());
         ASSERT_TRUE(applied.HasValue()) << applied.Error();
         ASSERT_EQ(sent.size(), 1u);
         EXPECT_EQ(sent[0], (std::vector<std::byte>{std::byte{0xc1}, std::byte{0x03}, window.closeCode}));
@@ -819,7 +820,7 @@ TEST_F(EventPacketsTest, TheCountdownTextsByKind)
     {
         SCOPED_TRACE(probe.kind);
         EventMapObject event{.field08 = probe.kind, .field0c = 5000};
-        const auto text = Client::Events::EventCountdownText(event, 5000, &texts, true);
+        const auto text = Client::Events::In::EventCountdownText(event, 5000, &texts, true);
         ASSERT_TRUE(text.HasValue()) << text.Error();
         ASSERT_TRUE(text.Value().has_value());
         EXPECT_EQ(*text.Value(), probe.text);
@@ -831,23 +832,23 @@ TEST_F(EventPacketsTest, TheCountdownTextsByKind)
 TEST_F(EventPacketsTest, TheCountdownExpiresAfterThirtySeconds)
 {
     EventMapObject event{.field08 = 1, .field0c = 1000};
-    EXPECT_EQ(*Client::Events::EventCountdownText(event, 1000 + 12345, &texts, true).Value(), "ds uno en 18");
-    EXPECT_EQ(*Client::Events::EventCountdownText(event, 1000 + 30000, &texts, true).Value(), "ds uno en 0");
-    EXPECT_FALSE(Client::Events::EventCountdownText(event, 1000 + 30001, &texts, false).Value().has_value());
+    EXPECT_EQ(*Client::Events::In::EventCountdownText(event, 1000 + 12345, &texts, true).Value(), "ds uno en 18");
+    EXPECT_EQ(*Client::Events::In::EventCountdownText(event, 1000 + 30000, &texts, true).Value(), "ds uno en 0");
+    EXPECT_FALSE(Client::Events::In::EventCountdownText(event, 1000 + 30001, &texts, false).Value().has_value());
     EXPECT_EQ(event.field08, 1);
-    EXPECT_FALSE(Client::Events::EventCountdownText(event, 1000 + 30001, &texts, true).Value().has_value());
+    EXPECT_FALSE(Client::Events::In::EventCountdownText(event, 1000 + 30001, &texts, true).Value().has_value());
     EXPECT_EQ(event.field08, 0);
 
     EventMapObject wrapped{.field08 = 1, .field0c = static_cast<std::int32_t>(0xfffffc18u)};
-    EXPECT_EQ(*Client::Events::EventCountdownText(wrapped, 2000, &texts, true).Value(), "ds uno en 27");
+    EXPECT_EQ(*Client::Events::In::EventCountdownText(wrapped, 2000, &texts, true).Value(), "ds uno en 27");
 
     for (const std::int32_t kind : {0, 15, -1})
     {
         EventMapObject other{.field08 = kind, .field0c = 0};
-        EXPECT_FALSE(Client::Events::EventCountdownText(other, 0, &texts, true).Value().has_value());
+        EXPECT_FALSE(Client::Events::In::EventCountdownText(other, 0, &texts, true).Value().has_value());
     }
     EventMapObject missing{.field08 = 2, .field0c = 0};
-    const auto cut = Client::Events::EventCountdownText(missing, 0, nullptr, true);
+    const auto cut = Client::Events::In::EventCountdownText(missing, 0, nullptr, true);
     ASSERT_FALSE(cut.HasValue());
     EXPECT_NE(cut.Error().find("0x40bab0"), std::string::npos) << cut.Error();
 }
@@ -1171,7 +1172,7 @@ TEST_F(EventPacketsTest, TheGateTurnNeedsThePlayerSkeleton)
     Runtime().events.eventObject = EventMapObject{.kind = EventMapKind::BloodCastle};
     auto context = Context();
     context.playerSkeleton = nullptr;
-    const auto applied = Client::Events::ApplyEventPacket(Events::EventPlayState{.state = 0}, context);
+    const auto applied = Client::Events::In::ApplyEventPacket(Events::EventPlayState{.state = 0}, context);
     ASSERT_FALSE(applied.HasValue());
     EXPECT_NE(applied.Error().find("0x40c16a"), std::string::npos) << applied.Error();
 }

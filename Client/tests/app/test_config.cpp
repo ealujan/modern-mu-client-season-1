@@ -33,13 +33,13 @@ using Client::App::HasServerHost;
 using Client::App::MaxWindowSize;
 using Client::App::ParseConfig;
 using Client::App::Resolve;
+using Client::FrontEnd::DefaultConnectPort;
+using Client::FrontEnd::MaxHostBytes;
+using Client::FrontEnd::ServerAddress;
 using Client::Kernel::MaxFpsLimit;
 using Client::Kernel::MinFpsLimit;
 using Client::Kernel::PacingMode;
 using Client::Platform::VSyncMode;
-using Client::Session::DefaultConnectPort;
-using Client::Session::MaxHostBytes;
-using Client::Session::ServerAddress;
 
 ConfigError ErrorOf(std::string_view text)
 {

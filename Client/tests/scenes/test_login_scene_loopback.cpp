@@ -58,13 +58,13 @@ namespace
 {
 using Client::App::AutoLogin;
 using Client::App::LabXorRemapTables;
-using Client::App::ServerSession;
-using Client::App::SessionSettings;
 using Client::Assets::LoginTextureSet;
 using Client::Assets::WindowTextureSet;
 using Client::Core::Log;
 using Client::Core::LogLevel;
 using Client::FrontEnd::Credentials;
+using Client::FrontEnd::ServerAddress;
+using Client::FrontEnd::SessionState;
 using Client::Input::InputState;
 using Client::Kernel::SceneId;
 using Client::Network::Connection;
@@ -76,8 +76,8 @@ using Client::Scenes::IScene;
 using Client::Scenes::LoginScene;
 using Client::Scenes::SceneContext;
 using Client::Scenes::SceneManager;
-using Client::Session::ServerAddress;
-using Client::Session::SessionState;
+using Client::Session::ServerSession;
+using Client::Session::SessionSettings;
 using Client::Tables::GameData;
 using Client::Tests::FakeClock;
 using Client::Tests::FakeServers;

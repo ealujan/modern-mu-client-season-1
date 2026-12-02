@@ -59,7 +59,7 @@ in the handler, with the operation the original does there (CODING_RULES, "Types
 | `const Kernel::IPacketSender&`, `const Actors::ActionSender&`, `const Social::GamePacketSender&` | sending through the session's GameServer |
 | `const Actors::IViewportHooks&`, `const Actors::IViewportLeaveHooks&`, `const Actors::IHelperHooks&` | the viewport's and the helper's slots, filled by the session |
 | `const Kernel::WorldEntryResources&` | the whole bag, only for an applier that already takes it |
-| `App::ServerSession&` | only the session's own handlers (`Session/SessionHandlers.h`) |
+| `Session::ServerSession&` | only the session's own handlers (`Session/SessionHandlers.h`) |
 
 A handler that needs something the list lacks gets a new `Detail::RoutedPart<T>` in `Route.h` (and `Route.cpp` if it
 builds a context), not a parameter of the session. One that needs the session itself goes to
@@ -89,7 +89,7 @@ Row(ManaOpcode, std::nullopt, 0x4e3b88, "Mana",
 | in clear, answers with an F1 03 that draws from the world's CRT | `AnsweredInClear<"…", &Answer>` |
 | reads nothing, only checks the flag | `&OnlyTheEncryption<InClear<…>>` instead of `Route` |
 | ignores a short packet | `Dropped` (the default) |
-| writes something on all its paths, even short | a policy with `static void Unreadable(App::ServerSession&, const Network::Packet&, Network::ProtocolError, std::string_view what)` in `SessionHandlers`: it calls `session.IgnoreUnreadable(what)` and then `Deliver<&Apply>(session, value)` (`PickUpWhenShort`) |
+| writes something on all its paths, even short | a policy with `static void Unreadable(Session::ServerSession&, const Network::Packet&, Network::ProtocolError, std::string_view what)` in `SessionHandlers`: it calls `session.IgnoreUnreadable(what)` and then `Deliver<&Apply>(session, value)` (`PickUpWhenShort`) |
 | the dispatcher copies it to the ring of 0x77f27b4 | `CopiedToRing` as the row's last argument: only 0B, 12, 1C, 24 and 2A |
 
 After the handler, the session logs `se aplicó un paquete del mundo` (Debug), flushes the chat rooms and then checks

@@ -24,9 +24,9 @@ using Client::App::CommandLine;
 using Client::App::OptionTexts;
 using Client::App::ServerTexts;
 using Client::Core::Unexpected;
+using Client::FrontEnd::ServerAddress;
 using Client::Kernel::PacingMode;
 using Client::Platform::VSyncMode;
-using Client::Session::ServerAddress;
 namespace OptionNames = Client::App::OptionNames;
 
 // A positive integer, with no sign and nothing after it: from_chars already rejects "-1", "+5" and the overflow.
@@ -165,12 +165,12 @@ Client::Core::Expected<ServerAddress, std::string> ReadServer(const ServerTexts&
     {
         return Unexpected(std::format("{} needs {}", texts.portName, texts.hostName));
     }
-    auto host = Client::Session::ParseHost(*texts.host);
+    auto host = Client::FrontEnd::ParseHost(*texts.host);
     if (!host.HasValue())
     {
         return Unexpected(std::format("{}: {}", texts.hostName, host.Error()));
     }
-    const auto port = Client::Session::ParsePort(*texts.port);
+    const auto port = Client::FrontEnd::ParsePort(*texts.port);
     if (!port.HasValue())
     {
         return Unexpected(std::format("{}: {}", texts.portName, port.Error()));

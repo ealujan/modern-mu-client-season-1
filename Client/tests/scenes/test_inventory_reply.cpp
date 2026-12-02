@@ -862,7 +862,7 @@ TEST_F(InventoryReplyTest, TheFiveCableSlotsDressTheHeroInTheSamePoll)
 
     static_cast<void>(online.session.Poll());
 
-    ASSERT_EQ(online.session.State(), Client::Session::SessionState::InWorld);
+    ASSERT_EQ(online.session.State(), Client::FrontEnd::SessionState::InWorld);
     const Client::Kernel::WorldRuntime& runtime = tested.world.Runtime();
     ASSERT_EQ(runtime.hero, static_cast<std::size_t>(runtime.heroSlot));
     const ActorState& hero = tested.world.Hero();

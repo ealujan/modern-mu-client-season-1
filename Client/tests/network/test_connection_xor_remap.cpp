@@ -214,7 +214,7 @@ TEST_F(ConnectionXorRemapTest, MixedOriginsSurviveEverySplit)
         ASSERT_EQ(Describe(events), expected);
         Lines handledBytes;
         std::vector<bool> handledOrigins;
-        Client::Protocol::Dispatcher dispatcher(m_log);
+        Client::Session::Dispatcher dispatcher(m_log);
         const auto record = [&](const Packet& packet)
         {
             handledBytes.push_back(HexOf(packet.Bytes()));
@@ -225,7 +225,7 @@ TEST_F(ConnectionXorRemapTest, MixedOriginsSurviveEverySplit)
         ASSERT_TRUE(dispatcher.On(Client::Network::Opcode{0xF3}, Client::Network::Subcode{0x11}, record));
         for (const Event& event : events)
         {
-            EXPECT_EQ(dispatcher.Dispatch(std::get<Packet>(event)), Client::Protocol::DispatchResult::Handled);
+            EXPECT_EQ(dispatcher.Dispatch(std::get<Packet>(event)), Client::Session::DispatchResult::Handled);
         }
         EXPECT_EQ(handledBytes, expected);
         EXPECT_EQ(handledOrigins, origins);

@@ -88,9 +88,9 @@ namespace
 using Client::Crt::CrtRandom;
 using Client::Kernel::ActorState;
 using Client::Kernel::WorldEntryResources;
-using Client::Scenes::ApplyWorldEntry;
-using Client::Scenes::SettleWorldEntry;
-using Client::Scenes::WorldEntryResult;
+using Client::Session::ApplyWorldEntry;
+using Client::Session::SettleWorldEntry;
+using Client::Session::WorldEntryResult;
 using Client::Tests::AfterDraws;
 
 constexpr std::uint32_t Seed = 0x1234;
@@ -208,7 +208,7 @@ FirstObjectPass LorenciaObjectPass(CrtRandom random)
     return {.randoms = LorenciaRandomsUpToTheFountain + 1 + LorenciaObjectsAfterTheFountain};
 }
 
-class RecordingPublisher final : public Client::Scenes::IWorldEntryPublisher
+class RecordingPublisher final : public Client::Session::IWorldEntryPublisher
 {
 public:
     void PublishWorldEntry() override
@@ -426,7 +426,7 @@ TEST_F(WorldEntryTest, AnEquipmentFailureLeavesTheHeroUnpublished)
 
     static_cast<void>(online.session.Poll());
 
-    EXPECT_EQ(online.session.State(), Client::Session::SessionState::Failed);
+    EXPECT_EQ(online.session.State(), Client::FrontEnd::SessionState::Failed);
     EXPECT_EQ(tested.world.Runtime().hero, 0u);
     EXPECT_EQ(tested.world.Runtime().movement.warpCounter, Client::Kernel::WorldLoadingWait);
     EXPECT_EQ(tested.AliveArrivals(), 0u);
@@ -1160,7 +1160,7 @@ TEST_F(WorldEntryTest, AnEntryInTheWorldIsAppliedAgainByTheSession)
     Client::Network::PacketSerials serials;
     online.socket.reads = {EntryPacket(133, 127, serials)};
     static_cast<void>(online.session.Poll());
-    ASSERT_EQ(online.session.State(), Client::Session::SessionState::InWorld);
+    ASSERT_EQ(online.session.State(), Client::FrontEnd::SessionState::InWorld);
     const std::size_t firstSlot = tested.world.Runtime().hero;
     const std::size_t secondSlot = NextHeroSlot(tested.cloth.random);
     ASSERT_NE(secondSlot, firstSlot);
@@ -1168,7 +1168,7 @@ TEST_F(WorldEntryTest, AnEntryInTheWorldIsAppliedAgainByTheSession)
     online.socket.reads = {EntryPacket(143, 120, serials)};
     static_cast<void>(online.session.Poll());
 
-    EXPECT_EQ(online.session.State(), Client::Session::SessionState::InWorld);
+    EXPECT_EQ(online.session.State(), Client::FrontEnd::SessionState::InWorld);
     EXPECT_EQ(tested.world.Runtime().hero, secondSlot);
     EXPECT_EQ(tested.Hero().cellX, 143);
     EXPECT_TRUE(tested.world.Actors()[firstSlot].alive);

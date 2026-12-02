@@ -15,10 +15,10 @@
 
 #include <functional>
 
-namespace Client::App
+namespace Client::Session
 {
 class ServerSession;
-} // namespace Client::App
+} // namespace Client::Session
 
 namespace Client::Kernel
 {
@@ -31,7 +31,7 @@ struct WorldEntryResources;
 namespace Client::Session
 {
 // What the panels send: the world packets in the clear or in C3, as each writer leaves them, and the same with the
-// result the NPC windows return (App::ServerSession::WorldSender).
+// result the NPC windows return (Session::ServerSession::WorldSender).
 struct GamePanelWires
 {
     std::function<void(Protocol::Outgoing)> send{};
@@ -39,7 +39,7 @@ struct GamePanelWires
 };
 
 // The session's GameServer.
-[[nodiscard]] GAME_API GamePanelWires WiresOf(App::ServerSession& session);
+[[nodiscard]] GAME_API GamePanelWires WiresOf(Session::ServerSession& session);
 
 // The panels over `resources`' world, its rand(), its tables and its notices, with `wires`. They stay registered while
 // the set lives.

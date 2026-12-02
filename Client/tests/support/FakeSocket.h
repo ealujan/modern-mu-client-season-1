@@ -49,8 +49,8 @@ public:
     std::function<void()> onStartConnect;
 
     // What happened.
-    std::vector<std::byte> sent;                  // everything Send took, in order
-    std::vector<Session::ServerAddress> connects; // the host and the port of each StartConnect
+    std::vector<std::byte> sent;                   // everything Send took, in order
+    std::vector<FrontEnd::ServerAddress> connects; // the host and the port of each StartConnect
     // Send attempts, including those that fail or take no bytes.
     std::size_t sendAttempts = 0;
     int closes = 0; // each Close(), and each StartConnect with one open

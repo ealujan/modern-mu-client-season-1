@@ -17,7 +17,7 @@ namespace
 {
 using Client::App::CommandLine;
 using Client::App::CommandLineExit;
-using Client::Session::ServerAddress;
+using Client::FrontEnd::ServerAddress;
 using Client::Tests::Contains;
 using Client::Tests::ExitOf;
 using Client::Tests::Parsed;

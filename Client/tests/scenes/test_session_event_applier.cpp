@@ -140,7 +140,7 @@ TEST(SessionWorldTest, TheLevelUpWireReachesTheWorldThroughTheRealSession)
     EXPECT_EQ(own.nextExperience, 173680400u);
     EXPECT_EQ(tested->world.Runtime().lastSoundId, Client::Audio::SoundId{0x98});
     EXPECT_EQ(tested->world.DrawTail().joints.front().ownerContext, &tested->world.Actors()[7]);
-    EXPECT_EQ(online.session.State(), Client::Session::SessionState::LoggedIn);
+    EXPECT_EQ(online.session.State(), Client::FrontEnd::SessionState::LoggedIn);
 }
 
 TEST(SessionWorldTest, AppliesAnEmptyCharacterListImmediately)
@@ -198,7 +198,7 @@ TEST(SessionWorldTest, AnEmptyInventoryGoesToTheNativeApplier)
     EXPECT_EQ(tested->world.Inventory().secondCells[2].id, Client::Kernel::EmptyOwnItemId);
     EXPECT_EQ(tested->world.Runtime().ownRecordDepth, 0);
     EXPECT_EQ(tested->cloth.random.State(), Client::Tests::AfterDraws(1, 0xf08).State());
-    EXPECT_EQ(online.session.State(), Client::Session::SessionState::LoggedIn);
+    EXPECT_EQ(online.session.State(), Client::FrontEnd::SessionState::LoggedIn);
     EXPECT_FALSE(tested->selection.HasReceivedList());
 }
 
@@ -249,7 +249,7 @@ TEST(SessionWorldTest, TheWorldEntryGoesToTheNativeApplier)
     EXPECT_NE(polled.Error().find("EncTerrain1.att"), std::string::npos) << polled.Error();
     EXPECT_EQ(tested->world.OwnCharacter().zen, 1234u);
     EXPECT_EQ(tested->world.Runtime().map, 0);
-    EXPECT_EQ(online.session.State(), Client::Session::SessionState::Failed);
+    EXPECT_EQ(online.session.State(), Client::FrontEnd::SessionState::Failed);
 }
 
 // The encrypted F1 02 with 1 goes to 0x4c2710's return: it leaves the scene 4 order and the world at −1, and closes
@@ -288,7 +288,7 @@ TEST(SessionWorldTest, TheReturnToSelectionGoesToTheNativeApplier)
     EXPECT_EQ(tested->world.Runtime().map, -1);
     EXPECT_FALSE(tested->world.Runtime().drawingEnabled);
     EXPECT_EQ(tested->cloth.random.State(), Client::Tests::AfterDraws(1, 0xf08).State());
-    EXPECT_EQ(online.session.State(), Client::Session::SessionState::WaitingCharacterList);
+    EXPECT_EQ(online.session.State(), Client::FrontEnd::SessionState::WaitingCharacterList);
     EXPECT_FALSE(tested->selection.HasReceivedList());
 }
 
@@ -303,7 +303,7 @@ TEST(SessionWorldTest, TheDamageWireReachesItsActorThroughTheRealSession)
     online.socket.reads = {Client::Tests::Bytes({0xc1, 8, 0xd7, 0, 42, 0, 50, 0})};
     ASSERT_TRUE(online.session.Poll().HasValue());
     EXPECT_EQ(other.damage, 50);
-    EXPECT_EQ(online.session.State(), Client::Session::SessionState::LoggedIn);
+    EXPECT_EQ(online.session.State(), Client::FrontEnd::SessionState::LoggedIn);
 }
 
 // The routed rows (Session/Route.h) take their parts from the session's world: the 14 lets go of the other player, and
@@ -322,7 +322,7 @@ TEST(SessionWorldTest, TheLeaveWireLetsGoOfAnotherThroughTheRealSession)
     ASSERT_TRUE(online.session.Poll().HasValue());
     EXPECT_FALSE(other.alive);
     EXPECT_TRUE(tested->world.Runtime().oldWindows.chatRooms.orders.empty());
-    EXPECT_NE(online.session.State(), Client::Session::SessionState::Failed);
+    EXPECT_NE(online.session.State(), Client::FrontEnd::SessionState::Failed);
 }
 // The skills reach their appliers through the real session, in wire order: the F3 11 without Skill.bmd stops at the
 // count and fails the session.
@@ -460,7 +460,7 @@ TEST(SessionWorldTest, ATeleportTakesOneSlotOfThePacketRing)
     ASSERT_EQ(ring.count, 1);
     EXPECT_EQ(ring.sizes[0], 8);
     EXPECT_TRUE(Client::Tests::SameBytes(std::span(ring.slots[0]).first(teleport.size()), teleport));
-    EXPECT_EQ(online->session.State(), Client::Session::SessionState::LoggedIn);
+    EXPECT_EQ(online->session.State(), Client::FrontEnd::SessionState::LoggedIn);
 }
 
 TEST(SessionWorldTest, ThePacketRingNeedsTheModulesStates)
@@ -547,7 +547,7 @@ TEST(SessionWorldTest, TheServerListReturnResetsTheWorldAndOrdersTheLogin)
     EXPECT_FALSE(tested->selection.HasReceivedList());
     EXPECT_EQ(tested->world.OwnCharacter().word3e, 0);
     EXPECT_EQ(tested->cloth.random.State(), Client::Tests::AfterDraws(1, 0xf08).State());
-    EXPECT_EQ(online.session.State(), Client::Session::SessionState::Idle);
+    EXPECT_EQ(online.session.State(), Client::FrontEnd::SessionState::Idle);
 }
 
 TEST(SessionWorldTest, TheServerListReturnAlsoKillsSelectionActorsWithoutClearingFloorItems)
@@ -654,7 +654,7 @@ TEST(SessionWorldTest, TheMapSwitchReconnectsWhenTheMacrosCannotBeSaved)
     online.socket.reads = {std::move(wire)};
     static_cast<void>(online.session.Poll());
 
-    ASSERT_EQ(online.session.State(), Client::Session::SessionState::ConnectingGameServer);
+    ASSERT_EQ(online.session.State(), Client::FrontEnd::SessionState::ConnectingGameServer);
     ASSERT_EQ(online.socket.connects.size(), previous + 1u);
     EXPECT_EQ(online.socket.connects.back().host, "10.0.0.3");
     EXPECT_EQ(online.socket.connects.back().port, 55919);
@@ -684,7 +684,7 @@ TEST(SessionWorldTest, TheMapJoinResetsTheWorldBeforeTheAuthenticationRandoms)
     online.socket.reads = {std::move(move)};
     static_cast<void>(online.session.Poll());
     static_cast<void>(online.session.Poll());
-    ASSERT_EQ(online.session.State(), Client::Session::SessionState::WaitingGameHello);
+    ASSERT_EQ(online.session.State(), Client::FrontEnd::SessionState::WaitingGameHello);
     auto& runtime = tested->world.Runtime();
     runtime.map = 30;
     runtime.guildBattle.soccer.active = true;

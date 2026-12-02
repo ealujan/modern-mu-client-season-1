@@ -42,7 +42,7 @@
 #include <string>
 #include <utility>
 
-namespace Client::Scenes
+namespace Client::Session
 {
 namespace
 {
@@ -361,4 +361,4 @@ SettleWorldEntry(WorldEntryResult result, const Kernel::WorldEntryResources& res
     }
     return result;
 }
-} // namespace Client::Scenes
+} // namespace Client::Session

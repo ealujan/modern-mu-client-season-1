@@ -14,7 +14,7 @@
 // the Q-C37 cap counts the same bytes in both. The GameServer's comes from the wire, in the F4 03
 // (ReadServerAddress), and the ServerSession keeps it without passing it through ParseHost: an unusable host ends in
 // a ResolveFailed of the connection.
-namespace Client::Session
+namespace Client::FrontEnd
 {
 // The ConnectServer's compiled-in port, 0x6d5dc4 (02 § Del launcher al juego).
 inline constexpr std::uint16_t DefaultConnectPort = 44405;
@@ -35,4 +35,4 @@ GAME_API Core::Expected<std::uint16_t, std::string> ParsePort(std::string_view t
 // 1 to MaxHostBytes bytes of visible ASCII (0x21 to 0x7E): an IP or a name, which with accents goes in punycode. It
 // does not resolve names or check whether it is an IP.
 GAME_API Core::Expected<std::string, std::string> ParseHost(std::string_view text);
-} // namespace Client::Session
+} // namespace Client::FrontEnd

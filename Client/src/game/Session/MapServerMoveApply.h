@@ -13,8 +13,8 @@ struct WorldEntryResources;
 
 // Lo del juego en el cambio de servidor del mapa (CL9 hito 13; 04 § Castle Siege, la batalla): el B1 00 (0x412b30) y
 // el saludo del GameServer nuevo (0x4c1e20 → 0x412bb0). Los sockets, el saludo y los paquetes que salen son de la
-// sesión (App::ServerSession).
-namespace Client::Scenes
+// sesión (Session::ServerSession).
+namespace Client::Session
 {
 
 // 0x412b30 con [0x5767928] distinto de 0, entre 0x4c1680 (que cierra el socket del GameServer) y 0x4c1340 (que
@@ -28,4 +28,4 @@ namespace Client::Scenes
 [[nodiscard]] Core::Expected<void, std::string> ApplyMapServerJoin(const Kernel::WorldEntryResources& resources);
 // 0x41372f y el acceso al serial, después del tick.
 void PrepareMapServerAuthentication(const Kernel::WorldEntryResources& resources);
-} // namespace Client::Scenes
+} // namespace Client::Session

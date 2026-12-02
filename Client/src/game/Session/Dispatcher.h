@@ -28,7 +28,7 @@
 // Un Dispatcher por servidor (CL4.3): el opcode 00 es el saludo en el ConnectServer y el chat en
 // el GameServer, y cada uno registra lo suyo. Protocol no sabe de la ofuscación, así que el cuarto
 // argumento de 0x4e2b10 (el flag de FoxAnti) no está.
-namespace Client::Protocol
+namespace Client::Session
 {
 // Lo que recibe un handler: el C1/C2 entero, con su cabecera, ya descifrado y traducido.
 using Handler = std::function<void(const Network::Packet& packet)>;
@@ -77,4 +77,4 @@ private:
     // Los opcodes sin handler que ya se avisaron.
     std::bitset<ByteValues> m_warnedOpcodes;
 };
-} // namespace Client::Protocol
+} // namespace Client::Session

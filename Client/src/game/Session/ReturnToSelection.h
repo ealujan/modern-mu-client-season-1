@@ -14,7 +14,7 @@ struct WorldEntryResources;
 // 0x4c2480, en lo que MuRet tiene del mundo. Los paquetes que manda (el F3 00 y los dos C1 03 31) son
 // de la sesión, prestados al reset mediante WorldEntryResources. Contrato:
 // Client/docs/research/06-render-escenas-y-ui.md, "La vuelta a la selección", y Q-C211 a Q-C215 en 07-quirks-y-bugs.md.
-namespace Client::Scenes
+namespace Client::Session
 {
 
 // En el orden del original, todo estático: suelta los objetos y los efectos del mapa sin el terreno
@@ -39,4 +39,4 @@ ApplyReturnToSelection(const Kernel::WorldEntryResources& resources);
 
 // 0x4c2480, compartido con el cambio de servidor.
 [[nodiscard]] Core::Expected<void, std::string> ResetForTheSelection(const Kernel::WorldEntryResources& resources);
-} // namespace Client::Scenes
+} // namespace Client::Session

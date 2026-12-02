@@ -324,31 +324,32 @@ class ScriptedClient
 public:
     ScriptedClient(const std::filesystem::path& dataRoot, const Tables::GameData& data,
                    const std::filesystem::path& screenshotFolder = {})
-        : m_client(data,
-                   App::GameClientDevices{.frame = m_target,
-                                          .textures = m_textures,
-                                          .textMeasure = m_measure,
-                                          .screenReader = m_screenReader,
-                                          .clock = m_clock,
-                                          .log = m_log,
-                                          .input = m_input,
-                                          .screen = [] { return Screen; },
-                                          .localTime = []() -> Core::Expected<Core::LocalTime, std::string>
-                                          { return FixedLocalTime; },
-                                          .playback = &m_audio,
-                                          .music = &m_audio},
-                   App::GameClientOptions{.dataRoot = dataRoot,
-                                          .version = std::string(Version),
-                                          .crtSeed = CrtSeed,
-                                          .loginSeed = [] { return LoginSeed; },
-                                          .screenshotFolder = screenshotFolder},
-                   App::GameClientServer{
-                       .socket = m_socket,
-                       .obfuscation = Network::IdentityObfuscation::Shared(),
-                       .keys = GameClientKeys(),
-                       .settings = App::SessionSettings{.connectServer = Session::ServerAddress{"10.0.0.1", 44405}},
-                       .autoLogin = FrontEnd::Credentials{"user0001", "pass0002"},
-                       .paddingSeed = PaddingSeed})
+        : m_client(
+              data,
+              App::GameClientDevices{.frame = m_target,
+                                     .textures = m_textures,
+                                     .textMeasure = m_measure,
+                                     .screenReader = m_screenReader,
+                                     .clock = m_clock,
+                                     .log = m_log,
+                                     .input = m_input,
+                                     .screen = [] { return Screen; },
+                                     .localTime = []() -> Core::Expected<Core::LocalTime, std::string>
+                                     { return FixedLocalTime; },
+                                     .playback = &m_audio,
+                                     .music = &m_audio},
+              App::GameClientOptions{.dataRoot = dataRoot,
+                                     .version = std::string(Version),
+                                     .crtSeed = CrtSeed,
+                                     .loginSeed = [] { return LoginSeed; },
+                                     .screenshotFolder = screenshotFolder},
+              App::GameClientServer{
+                  .socket = m_socket,
+                  .obfuscation = Network::IdentityObfuscation::Shared(),
+                  .keys = GameClientKeys(),
+                  .settings = Session::SessionSettings{.connectServer = FrontEnd::ServerAddress{"10.0.0.1", 44405}},
+                  .autoLogin = FrontEnd::Credentials{"user0001", "pass0002"},
+                  .paddingSeed = PaddingSeed})
     {
     }
 

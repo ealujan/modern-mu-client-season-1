@@ -32,7 +32,8 @@ namespace
 constexpr Core::PixelSize ScreenWithoutAWindow{640, 480};
 } // namespace
 
-Kernel::WorldEntryResources WithTheSession(const Kernel::WorldEntryResources& resources, App::ServerSession& session)
+Kernel::WorldEntryResources WithTheSession(const Kernel::WorldEntryResources& resources,
+                                           Session::ServerSession& session)
 {
     Kernel::WorldEntryResources bound = resources;
     bound.requestCastleSiegeState = [&session] { Movement::Out::RequestCastleSiegeState(session.WorldSender()); };
@@ -44,7 +45,7 @@ Kernel::WorldEntryResources WithTheSession(const Kernel::WorldEntryResources& re
     return bound;
 }
 
-Chat::ChatReceiveContext ChatContextOf(const Kernel::WorldEntryResources& resources, App::ServerSession& session)
+Chat::ChatReceiveContext ChatContextOf(const Kernel::WorldEntryResources& resources, Session::ServerSession& session)
 {
     const Protocol::FrontEnd::CharacterEntry* chosen = session.ChosenCharacter();
     return Chat::ChatReceiveContext{.world = resources.world,
@@ -63,7 +64,7 @@ Chat::ChatReceiveContext ChatContextOf(const Kernel::WorldEntryResources& resour
                                     .worldEntry = &resources};
 }
 
-Guild::GuildReceiveContext GuildContextOf(const Kernel::WorldEntryResources& resources, App::ServerSession& session)
+Guild::GuildReceiveContext GuildContextOf(const Kernel::WorldEntryResources& resources, Session::ServerSession& session)
 {
     const std::uint32_t now =
         resources.clock != nullptr
@@ -84,7 +85,7 @@ Guild::GuildReceiveContext GuildContextOf(const Kernel::WorldEntryResources& res
 }
 
 CastleSiege::CastleReceiveContext CastleContextOf(const Kernel::WorldEntryResources& resources,
-                                                  App::ServerSession& session)
+                                                  Session::ServerSession& session)
 {
     return CastleSiege::CastleReceiveContext{
         .world = resources.world,
@@ -103,25 +104,26 @@ CastleSiege::CastleReceiveContext CastleContextOf(const Kernel::WorldEntryResour
         .faunaModels = Kernel::FaunaModelsOf(resources)};
 }
 
-Events::EventPacketContext EventContextOf(const Kernel::WorldEntryResources& resources, App::ServerSession& session)
+Events::In::EventPacketContext EventContextOf(const Kernel::WorldEntryResources& resources,
+                                              Session::ServerSession& session)
 {
-    return Events::EventPacketContext{.world = resources.world,
-                                      .random = resources.cloth.random,
-                                      .texts = resources.texts,
-                                      .items = resources.items,
-                                      .measure = resources.textMeasure,
-                                      .screen = resources.screen ? resources.screen() : ScreenWithoutAWindow,
-                                      .tickCount =
-                                          resources.clock != nullptr ? Kernel::TickCountMs(resources.clock->Now()) : 0U,
-                                      .playerSkeleton = resources.models.SkeletonOf(Tables::PlayerSkeletonModelId),
-                                      .models = &resources.models,
-                                      .send = [&session](Protocol::Outgoing outgoing)
-                                      { static_cast<void>(session.WorldSender().Send(std::move(outgoing))); },
-                                      .dataRoot = resources.dataRoot,
-                                      .terrain = Kernel::WritableTerrainOf(resources)};
+    return Events::In::EventPacketContext{
+        .world = resources.world,
+        .random = resources.cloth.random,
+        .texts = resources.texts,
+        .items = resources.items,
+        .measure = resources.textMeasure,
+        .screen = resources.screen ? resources.screen() : ScreenWithoutAWindow,
+        .tickCount = resources.clock != nullptr ? Kernel::TickCountMs(resources.clock->Now()) : 0U,
+        .playerSkeleton = resources.models.SkeletonOf(Tables::PlayerSkeletonModelId),
+        .models = &resources.models,
+        .send = [&session](Protocol::Outgoing outgoing)
+        { static_cast<void>(session.WorldSender().Send(std::move(outgoing))); },
+        .dataRoot = resources.dataRoot,
+        .terrain = Kernel::WritableTerrainOf(resources)};
 }
 
-SessionPublisher::SessionPublisher(App::ServerSession& session) : m_session(session) {}
+SessionPublisher::SessionPublisher(Session::ServerSession& session) : m_session(session) {}
 
 void SessionPublisher::PublishWorldEntry()
 {

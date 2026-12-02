@@ -452,7 +452,7 @@ TEST_F(GameMovementMapEvidenceTest, EntryFrontiersStaySeparateFromTheSyntheticWa
         Client::Terrain::TerrainState terrain;
         world.Runtime().map = boundary.map;
         Client::Crt::CrtRandom random(Seed);
-        const auto loaded = Client::Scenes::LoadMap(
+        const auto loaded = Client::Session::LoadMap(
             boundary.map, {m_dataRoot, world, terrain, Client::Kernel::SceneId::Game, 5, random});
         ASSERT_FALSE(loaded.HasValue());
         EXPECT_NE(loaded.Error().find(boundary.message), std::string::npos) << loaded.Error();
@@ -467,10 +467,10 @@ TEST_F(GameMovementMapEvidenceTest, TheAliasOfDevilSquareArmsItsEventObject)
     world.Runtime().map = 32;
     Client::Crt::CrtRandom random(Seed);
     const auto loaded =
-        Client::Scenes::LoadMap(32, {m_dataRoot, world, terrain, Client::Kernel::SceneId::Game, 5, random});
+        Client::Session::LoadMap(32, {m_dataRoot, world, terrain, Client::Kernel::SceneId::Game, 5, random});
     ASSERT_TRUE(loaded.HasValue()) << loaded.Error();
     EXPECT_EQ(world.Runtime().map, 9);
-    Client::Scenes::ArmEventMapObject(world.Runtime().map, world.Runtime());
+    Client::Session::ArmEventMapObject(world.Runtime().map, world.Runtime());
     ASSERT_TRUE(world.Runtime().events.eventObject.has_value());
     EXPECT_EQ(world.Runtime().events.eventObject->kind, Client::Events::EventMapKind::DevilSquare);
 }

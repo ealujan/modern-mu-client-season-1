@@ -261,10 +261,10 @@ constexpr int NoSlot = -1;
 }
 
 // The connect's two states; the connect is blocking in the original (Q-C85).
-[[nodiscard]] bool IsConnecting(Session::SessionState state)
+[[nodiscard]] bool IsConnecting(FrontEnd::SessionState state)
 {
-    return state == Session::SessionState::ConnectingConnectServer ||
-           state == Session::SessionState::ConnectingGameServer;
+    return state == FrontEnd::SessionState::ConnectingConnectServer ||
+           state == FrontEnd::SessionState::ConnectingGameServer;
 }
 } // namespace
 
@@ -379,7 +379,7 @@ std::string PlaceVersion(std::string_view text, std::string_view version)
 }
 
 LoginScene::LoginScene(const SceneContext& context, const Tables::GameData& data, const Models::IModelLibrary& models,
-                       App::ServerSession* session, std::string_view version, std::mt19937::result_type seed,
+                       Session::ServerSession* session, std::string_view version, std::mt19937::result_type seed,
                        const Models::ModelTextureSlots* gameSlots)
     : m_context(context), m_localWorld(context.world == nullptr ? std::make_unique<Kernel::WorldState>() : nullptr),
       m_localStates(context.states == nullptr ? std::make_unique<Session::ModuleStates>() : nullptr),
@@ -842,7 +842,7 @@ void LoginScene::StepTheScene(const Input::InputState& input, bool connecting)
     }
     // With the order to close the game, the step handles nothing, not even the world: the original runs no other step
     // after WM_DESTROY (Q-C106), and an Esc in the account would connect again.
-    if (m_session->State() == Session::SessionState::QuitOrdered)
+    if (m_session->State() == FrontEnd::SessionState::QuitOrdered)
     {
         return;
     }
@@ -1198,7 +1198,7 @@ glm::vec3 LoginScene::GlobalPosePoint(std::size_t bone, const glm::vec3& offset,
 
 void LoginScene::FollowSession()
 {
-    const Session::SessionState state = m_session->State();
+    const FrontEnd::SessionState state = m_session->State();
     if (m_seen == state)
     {
         return;
@@ -1206,7 +1206,7 @@ void LoginScene::FollowSession()
     m_seen = state;
     switch (state)
     {
-    case Session::SessionState::ChoosingServer:
+    case FrontEnd::SessionState::ChoosingServer:
     {
         // 0x4c1860 with the F4 06.
         FrontEnd::ServerGroups groups = FrontEnd::GroupServers(m_session->ServerList());
@@ -1224,7 +1224,7 @@ void LoginScene::FollowSession()
         m_ui.Raise(m_menuBar);
         return;
     }
-    case Session::SessionState::WaitingCredentials:
+    case FrontEnd::SessionState::WaitingCredentials:
         m_ui.Close(m_serverList);
         // With a result, the login was rejected: its notice, and the OK opens the account (0x643560). Without one, the
         // F1 00 (0x4c1e20).
@@ -1238,30 +1238,30 @@ void LoginScene::FollowSession()
         }
         OpenLogin(FrontEnd::LoginFocus::Account);
         return;
-    case Session::SessionState::Failed:
+    case FrontEnd::SessionState::Failed:
         m_ui.Close(m_serverList);
         m_ui.Close(m_login);
         ShowFailure();
         return;
-    case Session::SessionState::Idle:
-    case Session::SessionState::ConnectingConnectServer:
-    case Session::SessionState::WaitingConnectHello:
-    case Session::SessionState::WaitingServerList:
-    case Session::SessionState::WaitingServerAddress:
-    case Session::SessionState::ConnectingGameServer:
-    case Session::SessionState::WaitingGameHello:
-    case Session::SessionState::WaitingLoginResult:
-    case Session::SessionState::LoggedIn:
-    case Session::SessionState::WaitingCharacterList:
-    case Session::SessionState::ChoosingCharacter:
-    case Session::SessionState::WaitingCreateResult:
-    case Session::SessionState::WaitingDeleteResult:
-    case Session::SessionState::EnteringWorld:
-    case Session::SessionState::InWorld:
+    case FrontEnd::SessionState::Idle:
+    case FrontEnd::SessionState::ConnectingConnectServer:
+    case FrontEnd::SessionState::WaitingConnectHello:
+    case FrontEnd::SessionState::WaitingServerList:
+    case FrontEnd::SessionState::WaitingServerAddress:
+    case FrontEnd::SessionState::ConnectingGameServer:
+    case FrontEnd::SessionState::WaitingGameHello:
+    case FrontEnd::SessionState::WaitingLoginResult:
+    case FrontEnd::SessionState::LoggedIn:
+    case FrontEnd::SessionState::WaitingCharacterList:
+    case FrontEnd::SessionState::ChoosingCharacter:
+    case FrontEnd::SessionState::WaitingCreateResult:
+    case FrontEnd::SessionState::WaitingDeleteResult:
+    case FrontEnd::SessionState::EnteringWorld:
+    case FrontEnd::SessionState::InWorld:
         m_ui.Close(m_serverList);
         m_ui.Close(m_login);
         return;
-    case Session::SessionState::QuitOrdered:
+    case FrontEnd::SessionState::QuitOrdered:
         // The game closes at the end of this frame (main.cpp), without a notice: the original draws no other frame
         // after WM_DESTROY (Q-C106), so the windows stay as they were.
         return;
@@ -1270,7 +1270,7 @@ void LoginScene::FollowSession()
 
 void LoginScene::NoticeTheServerAddress()
 {
-    const std::optional<Session::ServerAddress> address = m_session->GameServer();
+    const std::optional<FrontEnd::ServerAddress> address = m_session->GameServer();
     const bool fresh = address.has_value() && !m_sawTheAddress;
     m_sawTheAddress = address.has_value();
     if (!fresh)
@@ -1424,7 +1424,7 @@ void LoginScene::OnNoticeClosed(Ui::NoticeId notice)
     case Ui::NoticeFollowUp::ReopenAtPassword:
         // Only if the session is still waiting for the account. If it failed, the failure's notice already covered this
         // one: the guard is just in case.
-        if (m_session->State() == Session::SessionState::WaitingCredentials)
+        if (m_session->State() == FrontEnd::SessionState::WaitingCredentials)
         {
             OpenLogin(followUp == Ui::NoticeFollowUp::ReopenAtPassword ? FrontEnd::LoginFocus::Password
                                                                        : FrontEnd::LoginFocus::Account);
@@ -1567,7 +1567,7 @@ void LoginScene::ShowFailure()
 {
     // 0x4c1e20 opens the 0x6f with another version and the 0x70 when it does not connect or the F1 00 does not accept.
     // With an empty list, no answer or an account that does not get in, MuRet opens the 0x70 too.
-    const bool otherVersion = m_session->Failure() == Session::SessionFailure::VersionMismatch;
+    const bool otherVersion = m_session->Failure() == FrontEnd::SessionFailure::VersionMismatch;
     OpenNotice(otherVersion ? Ui::VersionMismatchNotice : Ui::ConnectFailedNotice);
 }
 
@@ -2145,7 +2145,7 @@ void LoginScene::Leave()
 
 std::optional<Kernel::SceneId> LoginScene::Next() const
 {
-    if (m_session != nullptr && m_session->State() == Session::SessionState::LoggedIn)
+    if (m_session != nullptr && m_session->State() == FrontEnd::SessionState::LoggedIn)
     {
         return Kernel::SceneId::CharacterSelect;
     }
@@ -2173,7 +2173,7 @@ bool LoginScene::HoldsTheLastFrame() const
     // Connecting, and also with what the step has not seen yet (since Enter, or a Poll that changed the state in a
     // frame without steps): a connect that fails right away comes out in that Poll, and the frame would be the login
     // without the notice.
-    const Session::SessionState state = m_session->State();
+    const FrontEnd::SessionState state = m_session->State();
     return IsConnecting(state) || m_seen != state;
 }
 

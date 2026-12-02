@@ -190,7 +190,7 @@ Render::OriginalQuad Background(std::uint16_t slot, float x)
 } // namespace
 
 CharacterSelectScene::CharacterSelectScene(const SceneContext& context, const Tables::GameData& data,
-                                           const Models::IModelLibrary& models, App::ServerSession* session,
+                                           const Models::IModelLibrary& models, Session::ServerSession* session,
                                            const Models::ModelTextureSlots* gameSlots)
     : m_context(context), m_stepHooks(context.states != nullptr ? &context.states->monsters : nullptr),
       m_characterDrawHooks(context.states != nullptr ? &context.states->monsters : nullptr),
@@ -212,13 +212,13 @@ CharacterSelectScene::CharacterSelectScene(const SceneContext& context, const Ta
 }
 
 CharacterSelectScene::CharacterSelectScene(const SceneContext& context, const Tables::GameData& data,
-                                           Assets::GameModels& models, App::ServerSession* session)
+                                           Assets::GameModels& models, Session::ServerSession* session)
     : CharacterSelectScene(context, data, models, session, &models.TextureSlots())
 {
 }
 
 CharacterSelectScene::CharacterSelectScene(const SceneContext& context, const Tables::GameData& data,
-                                           Assets::GameModels& models, App::ServerSession* session,
+                                           Assets::GameModels& models, Session::ServerSession* session,
                                            const Models::ModelTextureSlots* gameSlots)
     : CharacterSelectScene(context, data, static_cast<const Models::IModelLibrary&>(models), session, gameSlots)
 {
@@ -266,7 +266,7 @@ Core::Expected<void, std::string> CharacterSelectScene::Enter()
     {
         // From the login, the reset comes before the only RequestCharacterList at the end of Enter. On returning, F1/02
         // already did it: an F3/00 from the same Poll may have built the new list.
-        if (m_session == nullptr || m_session->State() == Session::SessionState::LoggedIn)
+        if (m_session == nullptr || m_session->State() == FrontEnd::SessionState::LoggedIn)
             m_context.selection->BeginSelection();
         else
             m_context.selection->SetScene(Terrain::CullingScene::CharacterSelect);
@@ -310,7 +310,7 @@ Core::Expected<void, std::string> CharacterSelectScene::Enter()
     m_openedTheBar = false;
     // The F3 00 of the entry from the login (0x634dce). After an F1 02 with 1 the session already sent it (0x4c3653)
     // and waits for the list: no other is asked for.
-    if (m_session != nullptr && m_session->State() == Session::SessionState::LoggedIn)
+    if (m_session != nullptr && m_session->State() == FrontEnd::SessionState::LoggedIn)
     {
         m_session->RequestCharacterList();
     }
@@ -638,7 +638,7 @@ void CharacterSelectScene::StepCharacters()
 // (NoReply), like the login (Q-C69).
 bool CharacterSelectScene::ShowTheFailure()
 {
-    if (m_failureShown || m_session == nullptr || m_session->State() != Session::SessionState::Failed)
+    if (m_failureShown || m_session == nullptr || m_session->State() != FrontEnd::SessionState::Failed)
     {
         return false;
     }
@@ -652,7 +652,7 @@ bool CharacterSelectScene::ShowTheFailure()
 bool CharacterSelectScene::TakeTheCreationResult()
 {
     if (!m_waitingForTheCreation || m_session == nullptr ||
-        m_session->State() == Session::SessionState::WaitingCreateResult)
+        m_session->State() == FrontEnd::SessionState::WaitingCreateResult)
     {
         return false;
     }
@@ -756,7 +756,7 @@ void CharacterSelectScene::SubmitTheCreation()
         return;
     }
     m_session->CreateCharacter(m_create.Name(), m_create.ChosenClass());
-    if (m_session->State() == Session::SessionState::WaitingCreateResult)
+    if (m_session->State() == FrontEnd::SessionState::WaitingCreateResult)
     {
         m_waitingForTheCreation = true;
         m_ui.Close(m_create);
@@ -767,7 +767,7 @@ void CharacterSelectScene::SubmitTheCreation()
 bool CharacterSelectScene::TakeTheDeletionResult()
 {
     if (!m_waitingForTheDeletion || m_session == nullptr ||
-        m_session->State() == Session::SessionState::WaitingDeleteResult)
+        m_session->State() == FrontEnd::SessionState::WaitingDeleteResult)
     {
         return false;
     }
@@ -879,7 +879,7 @@ void CharacterSelectScene::SendTheDeletion()
     }
     // The code, like the password, does not go to the log, and does not stay in the window.
     m_session->DeleteCharacter(Protocol::FrontEnd::DeleteCodeFromText(m_notice.TakeCode()));
-    if (m_session->State() == Session::SessionState::WaitingDeleteResult)
+    if (m_session->State() == FrontEnd::SessionState::WaitingDeleteResult)
     {
         m_waitingForTheDeletion = true;
         OpenNotice(Ui::PleaseWaitNotice);
@@ -924,7 +924,7 @@ void CharacterSelectScene::StepTheScene(const Input::InputState& input)
             return;
         }
         if (auto initialized = m_context.selection->InitializeSelection(
-                &Scenes::LoadTheSelectionMap, m_context.dataRoot, m_context.states->terrain, CameraInputState(),
+                &Session::LoadTheSelectionMap, m_context.dataRoot, m_context.states->terrain, CameraInputState(),
                 m_context.cloth != nullptr ? &m_context.cloth->random : nullptr, &m_context.states->assets.fauna);
             !initialized.HasValue())
         {

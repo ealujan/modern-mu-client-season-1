@@ -7,12 +7,12 @@
 
 using namespace std::string_view_literals;
 
-// Client::Session::ParsePort and ParseHost: what the config and the command line validate (CL3.4).
+// Client::FrontEnd::ParsePort and ParseHost: what the config and the command line validate (CL3.4).
 namespace
 {
-using Client::Session::MaxHostBytes;
-using Client::Session::ParseHost;
-using Client::Session::ParsePort;
+using Client::FrontEnd::MaxHostBytes;
+using Client::FrontEnd::ParseHost;
+using Client::FrontEnd::ParsePort;
 
 std::string PortError(std::string_view text)
 {

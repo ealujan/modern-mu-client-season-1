@@ -44,12 +44,12 @@ protected:
     auto Load(std::uint8_t map, const std::filesystem::path& root)
     {
         m_world->Runtime().map = map;
-        return Client::Scenes::LoadMap(map, {.dataRoot = root,
-                                             .world = *m_world,
-                                             .terrain = m_terrain,
-                                             .scene = Client::Kernel::SceneId::Game,
-                                             .playerKey = 5,
-                                             .random = m_random});
+        return Client::Session::LoadMap(map, {.dataRoot = root,
+                                              .world = *m_world,
+                                              .terrain = m_terrain,
+                                              .scene = Client::Kernel::SceneId::Game,
+                                              .playerKey = 5,
+                                              .random = m_random});
     }
     void CopyWorldOne(const std::filesystem::path& root)
     {
@@ -287,7 +287,7 @@ TEST_P(MapDataSessionFailureTest, TheFatalDataRequestSurvivesSessionAndManagerPo
     const std::string path = map == 5 ? "Data\\World6\\TerrainHeight.OZB" : "Data\\World36\\EncTerrain36.att";
     EXPECT_NE(manager.Failure()->find(path), std::string::npos);
     ASSERT_TRUE(m_online->session.Failure());
-    EXPECT_EQ(*m_online->session.Failure(), Client::Session::SessionFailure::ApplicationFailed);
+    EXPECT_EQ(*m_online->session.Failure(), Client::FrontEnd::SessionFailure::ApplicationFailed);
     EXPECT_EQ(m_world->Runtime().fatalDataMessage, path + " file not found.");
     const auto first = m_world->Runtime().fatalDataMessage;
     manager.Poll();

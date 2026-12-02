@@ -14,12 +14,12 @@
 #include <cstdint>
 #include <optional>
 
-// Client::App::ServerSession over the XOR and remap layer of the lab server (test_server_session.cpp has the rest).
+// Client::Session::ServerSession over the XOR and remap layer of the lab server (test_server_session.cpp has the rest).
 namespace
 {
 using Client::App::LabXorRemapTables;
+using Client::FrontEnd::SessionState;
 using Client::Network::XorRemap::XorRemapObfuscation;
-using Client::Session::SessionState;
 using Client::Tests::Bytes;
 using Client::Tests::Hello;
 using Client::Tests::Join;

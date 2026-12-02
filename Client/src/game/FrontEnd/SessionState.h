@@ -8,7 +8,7 @@
 // UI, CL5's (CL5.5); the character selection ones, CL6's (CL6.3, question 9); and the world one, CL7's (CL7.L1, the
 // 0x3d of 06 § La entrada al mundo). A busy server and a rejected login are not failures since CL5.5: the session
 // waits again. The order to close the game is not a failure either: it has no notice (Q-C106).
-namespace Client::Session
+namespace Client::FrontEnd
 {
 enum class SessionState : std::uint8_t
 {
@@ -44,4 +44,4 @@ enum class SessionFailure : std::uint8_t
     ApplicationFailed,  // the synchronous consumer could not apply a receive
     NoReply,            // a Waiting* state passed ReplyTimeout without its reply (CL4.5)
 };
-} // namespace Client::Session
+} // namespace Client::FrontEnd

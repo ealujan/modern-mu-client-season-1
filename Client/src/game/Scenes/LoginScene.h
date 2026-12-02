@@ -102,7 +102,7 @@ public:
     // table (GameModels::TextureSlots), which the world continues from 0x41c like the original's global; without it, an
     // empty one.
     LoginScene(const SceneContext& context, const Tables::GameData& data, const Models::IModelLibrary& models,
-               App::ServerSession* session, std::string_view version, std::mt19937::result_type seed,
+               Session::ServerSession* session, std::string_view version, std::mt19937::result_type seed,
                const Models::ModelTextureSlots* gameSlots = nullptr);
 
     // The windows keep this (the size of the textures): it is neither copied nor moved.
@@ -276,7 +276,7 @@ private:
     Models::OriginalFrameCarry m_messageFrames;
     std::vector<std::optional<int>> m_objectEffectRandoms;
     const Models::IModelLibrary& m_models;
-    App::ServerSession* m_session;
+    Session::ServerSession* m_session;
     const Tables::TextTable* m_texts;
     Assets::SceneTextures m_textures;
     Assets::SceneTextures m_windowTextures;
@@ -339,7 +339,7 @@ private:
     // The new UI's manager: the windows' order, focus and mouse.
     Ui::NewUi m_ui;
     // The session state the last step saw, to open each window once.
-    std::optional<Session::SessionState> m_seen;
+    std::optional<FrontEnd::SessionState> m_seen;
     // Whether the last step saw the F4 03 address in the session.
     bool m_sawTheAddress = false;
     // The last frame's screen: the windows place themselves and read the mouse with it. Until the first, the reference

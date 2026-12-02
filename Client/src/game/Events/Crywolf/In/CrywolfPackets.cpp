@@ -61,12 +61,12 @@ constexpr std::size_t CrywolfRankingPlaces = 5;
 class Applier
 {
 public:
-    explicit Applier(const EventPacketContext& context)
+    explicit Applier(const Client::Events::In::EventPacketContext& context)
         : m_context(context), m_world(context.world), m_runtime(context.world.Runtime())
     {
     }
 
-    Core::Expected<EventPacketResult, std::string> Apply(const Events::CrywolfPacket& packet)
+    Core::Expected<Client::Events::In::EventPacketResult, std::string> Apply(const Events::CrywolfPacket& packet)
     {
         auto applied = std::visit([this](const auto& value) { return On(value); }, packet);
         if (!applied.HasValue())
@@ -336,15 +336,15 @@ private:
         return {};
     }
 
-    const EventPacketContext& m_context;
+    const Client::Events::In::EventPacketContext& m_context;
     Kernel::WorldState& m_world;
     Kernel::WorldRuntime& m_runtime;
-    EventPacketResult m_result{};
+    Client::Events::In::EventPacketResult m_result{};
 };
 } // namespace
 
-Core::Expected<EventPacketResult, std::string> ApplyCrywolfPacket(const Protocol::Events::CrywolfPacket& packet,
-                                                                  const EventPacketContext& context)
+Core::Expected<Client::Events::In::EventPacketResult, std::string>
+ApplyCrywolfPacket(const Protocol::Events::CrywolfPacket& packet, const Client::Events::In::EventPacketContext& context)
 {
     return Applier(context).Apply(packet);
 }
