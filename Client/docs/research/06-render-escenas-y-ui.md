@@ -8472,6 +8472,19 @@ Color RGB, selección por BMD y alpha durable se publican sólo donde el ASM esc
 temporal de un pase no se copia de vuelta al efecto. El reloj de los módulos usa el low32
 firmado del FTOL64; las fases de seno/coseno conservan el float completo y su fracción.
 
+**El estado del objeto** (`0x60c5d1..0x60c740` y `0x60cb48..0x60cb63`, portado el 2026-12-02). Después de los
+stores, `0x60b3d0` mira el `+0x78` del objeto antes del color del nivel (`0x60c740`). Con `0x4000`, el color del modelo
+en 1 y solo la capa cromada, `0x4ef0c0(0x4040, 0.5f, +0x64, +0x68, +0x6c · 8, +0x70 · 2, −1, 0x620)`, sin el cuerpo.
+Con `1`, verde (0.3, 1, 0.5), o cian (0.3, 1, 1) si además tiene `2`. Con `0x1000`, `0x518ac0(0x628, objeto, 5)` y
+`0x518cf0(0x628, +0x10, +0x1c, la luz que recibió, 5, objeto, −1, 0, 0, 0, 0)` rehacen la pila de calaveras del objeto,
+y el color es azul (0, 0, 1). Con `2` o `0x20`, celeste (0.3, 0.5, 1). Esos tres siguen con `0x609640`, como el nivel;
+el 0.3 es `0x3e99999a`. Las pasadas de las opciones (la excelente y la antigua) no salen con `0x20` ni con `0x4000`
+(`0x60cb48..0x60cb63`). Las partes puestas y el cuerpo del esqueleto leen el `+0x78` del personaje; lo que cuelga, el
+ítem de la interfaz, el del piso y los de los efectos, el que `0x607b60` deja en 0. MuRet: `StateColorOf` y
+`DrawTheItemBody` (`CharacterDrawing.cpp`), y `ItemDrawContext::stackTheSkull`, que los jugadores y los monstruos con
+partes ligan con `SkullStackOf` (`GameCharacters.h`); sin él, un objeto con `0x1000` corta en `0x60c6d0`. La
+comprobación en la VM es P-C544.
+
 Los efectos `0xf4/0xfa` reproducen el inicializador `0x607b60`. `0xfa` toma luz antes de publicar
 pose; `0xf4`, después. Los dos, y el `0x10f`, publican su pose sin trasladar, con Translate y padre en 0
 (`0x52d33f`, `0x52d4f1` y `0x52d7d2`): los vértices los lleva al mundo `0x4ebc80` (Translate en 1, el

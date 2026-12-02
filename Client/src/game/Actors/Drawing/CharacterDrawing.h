@@ -181,6 +181,9 @@ struct DrawnObject
     float alpha = 1.0f;
     // +0xe8: the per-vertex light, which 0x5ffce0 copies to +0x44 of the model.
     bool vertexLight = false;
+    // +0x78 of the object, the state 0x60c5d1..0x60c740 draws instead of the level's color. The worn parts' and the
+    // skeleton body's is the character's; 0x607b60 zeroes the UI's, the floor's, the effects' and what hangs'.
+    std::uint32_t stateFlags = 0;
     // +0x98 of the model (0x50d431): the skin mesh goes on 0x12e + skin and the hair mesh on 0x12f + skin.
     std::uint8_t skin = 0;
     // +0x99 of the model, 0x60cf70's tenth argument: the skin and hair meshes are not drawn (0x4ecc30). The UI item
@@ -295,6 +298,10 @@ struct ItemDrawContext
     float* storedAlpha = nullptr;
     // 0x6c9dcc, the options' glow detail.
     std::uint8_t glowDetail = Models::DefaultGlowDetail;
+    // 0x60c6a5..0x60c6d0, an object with 0x1000 in an original frame: 0x518ac0(0x628, object, 5) and 0x518cf0(0x628,
+    // +0x10, +0x1c, light, 5, object, −1, 0, 0, 0, 0) turn off the skull stack of the object and create it again with
+    // the light 0x60b3d0 received. Bound by whoever knows the object; without it, such an object stops.
+    std::function<Core::Expected<void, std::string>(const glm::vec3& light)> stackTheSkull{};
 };
 
 // 0x60b3d0: body and options on the bones and meshes the caller published, without posing again.

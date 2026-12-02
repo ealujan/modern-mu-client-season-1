@@ -181,6 +181,7 @@ Core::Expected<void, std::string> DrawItemPart(Render::ModelBatch& batch, const 
     object.color = owner.light;
     object.alpha = owner.alpha;
     object.vertexLight = owner.vertexLight;
+    object.stateFlags = owner.stateFlags;
     object.skin = part.skin;
     // 0x60d18b: the callers without the part's record pass NULL and skip its cloth.
     PartCloth* cloth = part.record && owner.cloths != nullptr && owner.clothWorld != nullptr

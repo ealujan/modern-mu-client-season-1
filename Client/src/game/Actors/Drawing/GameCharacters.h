@@ -43,6 +43,11 @@ struct TerrainPolygon;
 struct WorldTerrain;
 } // namespace Client::Terrain
 
+namespace Client::Crt
+{
+class CrtRandom;
+} // namespace Client::Crt
+
 namespace Client::Effects
 {
 class ModelEffects;
@@ -194,6 +199,13 @@ DrawCharacterTail(Render::ModelBatch& batch, const Models::IModelLibrary& models
 // 0x8a..0x8f, if (map − 9) / 3 (signed) is not 0, (that quotient · 0.5, 0.1, 0.1).
 [[nodiscard]] GAME_API glm::vec3 HangingLightOf(const Kernel::ActorState& actor, const glm::vec3& terrainLight,
                                                 std::int32_t map);
+
+// 0x60c6a5..0x60c6d0 with `actor` as the object of 0x60b3d0, its parts' and its skeleton body's
+// (ItemDrawContext::stackTheSkull): its 0x628/5 turned off (0x518ac0) and created again (0x518cf0; with the table full,
+// none) at its place, with its angles and the light 0x60b3d0 received. Without `spawner` or `random`, it stops.
+[[nodiscard]] GAME_API std::function<Core::Expected<void, std::string>(const glm::vec3& light)>
+SkullStackOf(const Kernel::IEffectSpawner* spawner, Kernel::WorldState& world, Kernel::ActorState& actor,
+             Crt::CrtRandom* random, float worldClock);
 
 // The shadow's floor in 0x50ba30: 0x50bc77..0x50bcbd with a player (the 0x20a, after its shadow's guards and before
 // 0x60cf70 at 0x50bcec) and 0x50be15..0x50be52 with a monster or an NPC. In Blood Castle (maps 0xb to 0x11), with

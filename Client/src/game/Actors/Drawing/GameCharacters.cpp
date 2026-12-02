@@ -42,6 +42,8 @@
 #include "Kernel/PartyMembers.h"
 #include "Kernel/WorldRuntime.h"
 #include "Kernel/GameContext.h"
+#include "Kernel/EffectSpawner.h"
+#include "Kernel/ModelEffectArguments.h"
 #include "Kernel/WorldState.h"
 #include "Particles/Sprites.h"
 #include "Terrain/TerrainHeight.h"
@@ -61,6 +63,7 @@
 #include <cstddef>
 #include <cstdint>
 #include <format>
+#include <functional>
 #include <optional>
 #include <ratio>
 #include <span>
@@ -336,7 +339,7 @@ bool WearsTheSkeletonBody(const Kernel::ActorState& actor)
 // +0x6c, +0x70 and the outline's hidden mesh +0x58.
 Core::Expected<void, std::string> DrawTheSkeletonBody(Render::ModelBatch& batch, const Models::IModelLibrary& models,
                                                       const Kernel::ActorState& actor, const DrawnCharacter& character,
-                                                      const GameCharacterPass& pass)
+                                                      const GameCharacterPass& pass, const ItemDrawContext& context)
 {
     const bool npcOfLorencia = actor.byte88 == NpcKind && character.map == SkeletonNpcMap;
     const std::uint8_t level = npcOfLorencia ? static_cast<std::uint8_t>(actor.level & 15) : std::uint8_t{0};
@@ -344,7 +347,6 @@ Core::Expected<void, std::string> DrawTheSkeletonBody(Render::ModelBatch& batch,
                                     .light = actor.blendMeshLight,
                                     .uv = {actor.textureU, actor.textureV},
                                     .hiddenMesh = static_cast<std::int16_t>(actor.dword58)};
-    const ItemDrawContext context = pass.itemContext != nullptr ? *pass.itemContext : ItemDrawContext{};
     return DrawSkeletonBody(batch, models, character, pass.frameClock, static_cast<std::uint16_t>(actor.subtype), level,
                             state, actor.byteE8 != 0, context);
 }
@@ -458,14 +460,24 @@ Core::Expected<glm::vec3, std::string> LightTheBody(Kernel::WorldState& world, K
     return terrainLight;
 }
 
-Core::Expected<void, std::string> DrawTheBody(Render::ModelBatch& batch, const Models::IModelLibrary& models,
-                                              Kernel::ActorState& actor, const DrawnCharacter& character,
-                                              const GameCharacterPass& pass, bool hero,
-                                              const Kernel::GuildDirectory& guild)
+// The context of the parts and the skeleton body, with the character as their object (0x60c6a5..0x60c6d0).
+ItemDrawContext BodyItemContextOf(const GameCharacterPass& pass, Kernel::WorldState& world, Kernel::ActorState& actor)
 {
+    ItemDrawContext context = pass.itemContext != nullptr ? *pass.itemContext : ItemDrawContext{};
+    const float worldClock = static_cast<float>(std::chrono::duration<double, std::milli>(pass.frameClock).count());
+    context.stackTheSkull = SkullStackOf(pass.effectSpawner, world, actor,
+                                         pass.clothWorld != nullptr ? &pass.clothWorld->random : nullptr, worldClock);
+    return context;
+}
+
+Core::Expected<void, std::string> DrawTheBody(Render::ModelBatch& batch, const Models::IModelLibrary& models,
+                                              Kernel::WorldState& world, Kernel::ActorState& actor,
+                                              const DrawnCharacter& character, const GameCharacterPass& pass, bool hero)
+{
+    const ItemDrawContext context = BodyItemContextOf(pass, world, actor);
     if (WearsTheSkeletonBody(actor))
     {
-        if (auto drawn = DrawTheSkeletonBody(batch, models, actor, character, pass); !drawn.HasValue())
+        if (auto drawn = DrawTheSkeletonBody(batch, models, actor, character, pass, context); !drawn.HasValue())
             return drawn;
     }
     // 0x50d363: with +0x3e3, neither the parts nor the guild mark; the cloth follows (0x50d58b).
@@ -485,12 +497,12 @@ Core::Expected<void, std::string> DrawTheBody(Render::ModelBatch& batch, const M
         }
         else
         {
-            const ItemDrawContext context = pass.itemContext != nullptr ? *pass.itemContext : ItemDrawContext{};
             if (auto drawn = DrawPlayerParts(batch, models, character, actor, pass.frameClock, context);
                 !drawn.HasValue())
                 return drawn;
         }
-        if (auto marked = DrawTheGuildMark(batch, models, actor, character, pass, guild); !marked.HasValue())
+        if (auto marked = DrawTheGuildMark(batch, models, actor, character, pass, world.Runtime().guildDirectory);
+            !marked.HasValue())
             return marked;
     }
     // 0x50c929..0x50c96e: bVar23, class 3 or 4 or +0x376 at 0x37 (monster 55, which is a 0x20a), outside Chaos Castle;
@@ -691,8 +703,7 @@ Core::Expected<void, std::string> DrawOne(Render::ModelBatch& batch, const Model
     if (!terrainLight.HasValue())
         return Core::Unexpected(terrainLight.Error());
     character.light = actor.drawnLight;
-    if (auto supported = DrawTheBody(batch, models, actor, character, pass, slot == world.Runtime().hero,
-                                     world.Runtime().guildDirectory);
+    if (auto supported = DrawTheBody(batch, models, world, actor, character, pass, slot == world.Runtime().hero);
         !supported.HasValue())
         return supported;
     // 0x50db94: the light of what hangs (+0x3b4), the terrain's, the PKs' red or Blood Castle's.
@@ -905,6 +916,30 @@ glm::vec3 HangingLightOf(const Kernel::ActorState& actor, const glm::vec3& terra
     if (!keeper || third == 0)
         return light;
     return {F32(static_cast<double>(third) * 0.5), faint, faint};
+}
+
+std::function<Core::Expected<void, std::string>(const glm::vec3& light)>
+SkullStackOf(const Kernel::IEffectSpawner* spawner, Kernel::WorldState& world, Kernel::ActorState& actor,
+             Crt::CrtRandom* random, float worldClock)
+{
+    return [spawner, &world, &actor, random, worldClock](const glm::vec3& light) -> Core::Expected<void, std::string>
+    {
+        constexpr std::int16_t SkullEffect = 0x628;
+        constexpr std::int32_t StackSubtype = 5;
+        if (spawner == nullptr || random == nullptr)
+            return Core::Unexpected(std::string("0x60c6d0: no effect hooks for the 0x628/5 of flag 0x1000"));
+        static_cast<void>(spawner->KillTheEffectsOf(world.Map().effects, SkullEffect, &actor, StackSubtype));
+        const auto made = spawner->SpawnHighEffect(Kernel::ModelEffectArguments{.type = SkullEffect,
+                                                                                .position = actor.position,
+                                                                                .angles = actor.angles,
+                                                                                .light = light,
+                                                                                .subtype = StackSubtype,
+                                                                                .owner = &actor},
+                                                   world, *random, worldClock);
+        if (!made.HasValue())
+            return Core::Unexpected(std::format("0x60c6d0: {}", made.Error()));
+        return {};
+    };
 }
 
 Core::Expected<float, std::string> ShadowGroundOf(const GameCharacterPass& pass, const Kernel::ActorState& actor,

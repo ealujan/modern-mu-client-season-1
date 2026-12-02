@@ -33,6 +33,7 @@
 #include <optional>
 #include <span>
 #include <string>
+#include <utility>
 #include <vector>
 
 namespace
@@ -575,5 +576,104 @@ TEST_F(ItemDrawingTest, TwoDrawsInOneOriginalFrameDrawTheAncientRandomOnce)
     ASSERT_EQ(chosenOnce.size(), 1u);
     EXPECT_EQ(random.State(), drawnOnce);
     EXPECT_EQ(selections, chosenOnce);
+}
+
+// 0x60c5d1..0x60c73b: the object's state (+0x78) sets the model's color instead of the level's: the poison green, cyan
+// with the ice too, the ice or the locked one light blue and the still one blue. A +4 part loses its pulse.
+TEST_F(ItemDrawingTest, TheStateColorsThePartInsteadOfItsLevel)
+{
+    ASSERT_TRUE(DrawPart({.model = Armor}).HasValue());
+    const Color plain = DrawnColors().front();
+    const float low = std::bit_cast<float>(0x3e99999au);
+    m_context.stackTheSkull = [](const glm::vec3&) -> Client::Core::Expected<void, std::string> { return {}; };
+    const std::array<std::pair<std::uint32_t, glm::vec3>, 6> states{{{0x1, {low, 1.0f, 0.5f}},
+                                                                     {0x3, {low, 1.0f, 1.0f}},
+                                                                     {0x2, {low, 0.5f, 1.0f}},
+                                                                     {0x20, {low, 0.5f, 1.0f}},
+                                                                     {0x1000, {0.0f, 0.0f, 1.0f}},
+                                                                     {0x1001, {low, 1.0f, 0.5f}}}};
+    for (const auto& [flags, tint] : states)
+    {
+        SCOPED_TRACE(flags);
+        m_batch.Begin(Client::Render::Pass3D{});
+        m_owner.stateFlags = flags;
+
+        ASSERT_TRUE(DrawPart({.model = Armor, .level = 4}).HasValue());
+
+        const Color drawn = DrawnColors().front();
+        EXPECT_FLOAT_EQ(drawn.red, plain.red * tint.x);
+        EXPECT_FLOAT_EQ(drawn.green, plain.green * tint.y);
+        EXPECT_FLOAT_EQ(drawn.blue, plain.blue * tint.z);
+    }
+}
+
+// 0x60cb48..0x60cb63: neither the excellent nor the ancient passes with 0x20 (locked) or 0x4000; the other states keep
+// them.
+TEST_F(ItemDrawingTest, TheLockedAndTheHiddenOnesGoWithoutTheirOptions)
+{
+    const std::array<std::pair<std::uint32_t, std::size_t>, 4> states{{{0x0, 2}, {0x2, 2}, {0x20, 1}, {0x4000, 1}}};
+    for (const auto& [flags, triangles] : states)
+    {
+        SCOPED_TRACE(flags);
+        m_batch.Begin(Client::Render::Pass3D{});
+        m_owner.stateFlags = flags;
+
+        ASSERT_TRUE(DrawPart({.model = Armor, .excellent = 1}).HasValue());
+
+        EXPECT_EQ(DrawnX().size(), triangles);
+    }
+}
+
+// 0x60c5e4..0x60c625: with 0x4000, the chrome shell alone (0x4ef0c0 with 0x4040, 0.5f and the texture 0x620), not the
+// body or its level's passes.
+TEST_F(ItemDrawingTest, TheHiddenOneDrawsOnlyItsChromeShell)
+{
+    m_owner.stateFlags = 0x4000;
+
+    ASSERT_TRUE(DrawPart({.model = Armor, .level = 9}).HasValue());
+
+    const auto commands = m_batch.Commands();
+    ASSERT_EQ(commands.size(), 1u);
+    EXPECT_EQ(commands[0].state.texture, TextureSlot{0x620});
+    EXPECT_EQ(commands[0].state.blend, Client::Render::ModelBlend::Additive);
+    // 0x4ed3fd: the additive pass takes the 0.5 into the color.
+    EXPECT_EQ(DrawnColors().front(), (Color{0.5f, 0.5f, 0.5f, 1.0f}));
+}
+
+// 0x60c6a5..0x60c6d0: with 0x1000 and without the poison, each draw in an original frame stacks the object's skull
+// again with the light 0x60b3d0 received; between original frames, with the poison or with 0x4000, it does not.
+TEST_F(ItemDrawingTest, TheStillOneStacksItsSkullInEachOriginalFrame)
+{
+    std::vector<glm::vec3> stacked;
+    m_context.stackTheSkull = [&stacked](const glm::vec3& light) -> Client::Core::Expected<void, std::string>
+    {
+        stacked.push_back(light);
+        return {};
+    };
+    m_owner.light = {0.2f, 0.4f, 0.6f};
+    m_owner.stateFlags = 0x1000;
+
+    ASSERT_TRUE(DrawPart({.model = Armor}).HasValue());
+    m_context.originalFrame = false;
+    ASSERT_TRUE(DrawPart({.model = Armor}).HasValue());
+    m_context.originalFrame = true;
+    for (const std::uint32_t flags : {0x1001u, 0x5000u})
+    {
+        m_owner.stateFlags = flags;
+        ASSERT_TRUE(DrawPart({.model = Armor}).HasValue());
+    }
+
+    EXPECT_EQ(stacked, std::vector<glm::vec3>{m_owner.light});
+}
+
+// Without whoever stacks its skull, the still one stops at 0x60c6d0.
+TEST_F(ItemDrawingTest, TheStillOneWithoutItsSkullStops)
+{
+    m_owner.stateFlags = 0x1000;
+
+    const auto drawn = DrawPart({.model = Armor});
+
+    ASSERT_FALSE(drawn.HasValue());
+    EXPECT_NE(drawn.Error().find("0x60c6d0"), std::string::npos) << drawn.Error();
 }
 } // namespace

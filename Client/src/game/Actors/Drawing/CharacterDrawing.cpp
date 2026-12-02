@@ -1373,6 +1373,79 @@ Core::Expected<void, std::string> DrawItemOptionPasses(Render::ModelBatch& batch
     }
     return {};
 }
+
+// The object's state (+0x78) that 0x60c5d1..0x60c740 and 0x60cb48..0x60cb63 look at.
+constexpr std::uint32_t PoisonFlag = 0x1;
+constexpr std::uint32_t IceFlag = 0x2;
+constexpr std::uint32_t LockedFlag = 0x20;
+constexpr std::uint32_t StillFlag = 0x1000;
+constexpr std::uint32_t HiddenFlag = 0x4000;
+
+bool Has(std::uint32_t flags, std::uint32_t flag)
+{
+    return (flags & flag) == flag;
+}
+
+// 0x60c5d1..0x60c73b: the model's color (+0x48..+0x50) by the state, instead of the level's: 1 for the chrome shell,
+// the poison green, and cyan with the ice; the still one blue; the ice or the locked one light blue.
+std::optional<glm::vec3> StateColorOf(std::uint32_t flags)
+{
+    constexpr float Low = std::bit_cast<float>(0x3e99999au); // 0.3f
+    if (Has(flags, HiddenFlag))
+        return glm::vec3(1.0f);
+    if (Has(flags, PoisonFlag))
+        return Has(flags, IceFlag) ? glm::vec3(Low, 1.0f, 1.0f) : glm::vec3(Low, 1.0f, 0.5f);
+    if (Has(flags, StillFlag))
+        return glm::vec3(0.0f, 0.0f, 1.0f);
+    if (Has(flags, IceFlag) || Has(flags, LockedFlag))
+        return glm::vec3(Low, 0.5f, 1.0f);
+    return std::nullopt;
+}
+
+// 0x6003d1..0x600401 and 0x60c5e4..0x60c625: the object as its chrome shell, with 0x4040, 0.5f (0x3f000000), +0x64,
+// +0x68, +0x6c · 8f (0x6b86c4), +0x70 · 2 and 0x620, with the fstp of the U and the V. The model's color at 1
+// (0x60039d..0x6003a8, 0x60c5e7..0x60c5f2); the pass's alpha is the 0.5, not the object's +0x174, and 0x4000 does not
+// look at the per-vertex light.
+constexpr std::uint32_t ChromeShellFlags = 0x4040;
+
+DrawnObject ChromeShellOf(const DrawnObject& object)
+{
+    constexpr float ShellAlpha = 0.5f;
+    constexpr double ShellUScale = 8.0;
+    DrawnObject shell = object;
+    shell.color = glm::vec3(1.0f);
+    shell.alpha = ShellAlpha;
+    shell.vertexLight = false;
+    shell.state.uv = {static_cast<float>(static_cast<double>(object.state.uv.x) * ShellUScale),
+                      static_cast<float>(static_cast<double>(object.state.uv.y) + object.state.uv.y)};
+    return shell;
+}
+
+// 0x60c5d1..0x60c740, before the level's color: with 0x4000 only the chrome shell, 0x4ef0c0 without a hidden mesh; with
+// 0x1000 and without the poison, the object's skull stack again (0x60c6a5..0x60c6d0) and then 0x609640 like the other
+// states. Without any of them, the level's color and 0x609640.
+Core::Expected<void, std::string> DrawTheItemBody(Render::ModelBatch& batch, const Models::IModelLibrary& models,
+                                                  DrawnObject& base, const glm::vec3& light, Core::Duration frameClock,
+                                                  std::span<const Models::SkinnedMesh> meshes,
+                                                  const ItemSpecialDrawContext& special, const ItemDrawContext& context)
+{
+    if (Has(base.stateFlags, HiddenFlag))
+    {
+        DrawnObject shell = ChromeShellOf(base);
+        shell.state.hiddenMesh = Models::NoHiddenMesh;
+        return DrawItemMeshPass(batch, models, shell, frameClock, meshes, -1, ChromeShellFlags, MetalTextureSlot,
+                                &base.color);
+    }
+    if (Has(base.stateFlags, StillFlag) && !Has(base.stateFlags, PoisonFlag) && context.originalFrame)
+    {
+        if (!context.stackTheSkull)
+            return Core::Unexpected(
+                std::format("0x60c6d0: el {:#x} con 0x1000 no tiene quien cree su 0x628/5", base.model));
+        if (auto stacked = context.stackTheSkull(light); !stacked.HasValue())
+            return stacked;
+    }
+    return DrawSpecialItemMeshes(batch, models, base, frameClock, meshes, special);
+}
 } // namespace
 
 Core::Expected<void, std::string> DrawItemFromMeshes(Render::ModelBatch& batch, const Models::IModelLibrary& models,
@@ -1421,22 +1494,32 @@ Core::Expected<void, std::string> DrawItemFromMeshes(Render::ModelBatch& batch, 
         *context.storedAlpha = *storedAlpha;
     if (!prepared.HasValue())
         return prepared;
-    base.color *= glow.baseFactor;
-    if (level >= 3 && level <= 4)
-        base.color *= glm::vec3(context.glowPulse, context.glowPulse * 0.6f, context.glowPulse * 0.6f);
-    else if (level >= 5 && level <= 6)
-        base.color *= glm::vec3(context.glowPulse * 0.5f, context.glowPulse * 0.7f, context.glowPulse);
+    if (const std::optional<glm::vec3> stateColor = StateColorOf(object.stateFlags))
+    {
+        base.color = *stateColor;
+    }
+    else
+    {
+        base.color *= glow.baseFactor;
+        if (level >= 3 && level <= 4)
+            base.color *= glm::vec3(context.glowPulse, context.glowPulse * 0.6f, context.glowPulse * 0.6f);
+        else if (level >= 5 && level <= 6)
+            base.color *= glm::vec3(context.glowPulse * 0.5f, context.glowPulse * 0.7f, context.glowPulse);
+    }
     auto special = context.special ? *context.special : ItemSpecialDrawContext{};
     special.publishedObject = &base;
     if (object.model == ChromeFirstObject)
         for (const auto& draw : RetainedObjectMeshDraws(models, base, frameClock, meshes, false, false, true))
             DrawChromeFirst(batch, draw);
-    const auto rendered = DrawSpecialItemMeshes(batch, models, base, frameClock, meshes, special);
+    const auto rendered = DrawTheItemBody(batch, models, base, object.color, frameClock, meshes, special, context);
     if (storedAlpha)
         base.alpha = *storedAlpha;
     PublishItemStore(base, context);
     if (!rendered.HasValue())
         return rendered;
+    // 0x60cb48..0x60cb63: neither the excellent nor the ancient passes with 0x20 or 0x4000.
+    if (Has(object.stateFlags, LockedFlag) || Has(object.stateFlags, HiddenFlag))
+        return {};
     return DrawItemOptionPasses(batch, models, base, frameClock, meshes, glow, context);
 }
 
@@ -1475,6 +1558,7 @@ Core::Expected<void, std::string> DrawSkeletonBody(Render::ModelBatch& batch, co
     object.color = character.light;
     object.alpha = character.alpha;
     object.vertexLight = vertexLight;
+    object.stateFlags = character.objectFlags;
     // 0x60d04d: the outline, with the object's hidden mesh +0x58 (0x60ce68), before 0x5ffce0 and 0x60b3d0.
     if (character.outlined)
         DrawObjectOutline(batch, models, object, frameClock, body, OutlinePassesOf(character));
@@ -1760,22 +1844,10 @@ float CastleSiegeScroll(std::int32_t clock)
 Core::Expected<void, std::string> DrawChromeShell(Render::ModelBatch& batch, const Models::IModelLibrary& models,
                                                   const DrawnObject& object, Core::Duration frameClock)
 {
-    // 0x6003d1..0x600401: 0x4ecc30(mesh, 0x4040, 0.5f (0x3f000000), +0x64, +0x68, +0x6c · 8f (0x6b86c4), +0x70 · 2,
-    // 0x620), with the fstp of the U and the V.
-    constexpr std::uint32_t ShellFlags = 0x4040;
-    constexpr float ShellAlpha = 0.5f;
-    constexpr double ShellUScale = 8.0;
     const Data::Models::Model* model = models.Find(Models::ModelId{object.model});
     if (model == nullptr)
         return {};
-    // 0x60039d..0x6003a8: the model's color at 1. The pass's alpha is the 0.5, not the object's +0x174, and 0x4000 does
-    // not look at the per-vertex light.
-    DrawnObject shell = object;
-    shell.color = glm::vec3(1.0f);
-    shell.alpha = ShellAlpha;
-    shell.vertexLight = false;
-    shell.state.uv = {static_cast<float>(static_cast<double>(object.state.uv.x) * ShellUScale),
-                      static_cast<float>(static_cast<double>(object.state.uv.y) + object.state.uv.y)};
+    DrawnObject shell = ChromeShellOf(object);
     std::vector<Models::SkinnedMesh> skinned;
     const auto meshes = PosedMeshesOf(models, shell, skinned);
     if (meshes.empty())
@@ -1784,7 +1856,7 @@ Core::Expected<void, std::string> DrawChromeShell(Render::ModelBatch& batch, con
     for (std::size_t mesh = 0; mesh < model->meshes.size(); ++mesh)
     {
         if (auto drawn = DrawItemMeshPass(batch, models, shell, frameClock, meshes, static_cast<std::int16_t>(mesh),
-                                          ShellFlags, MetalTextureSlot, &shell.color);
+                                          ChromeShellFlags, MetalTextureSlot, &shell.color);
             !drawn.HasValue())
             return drawn;
     }

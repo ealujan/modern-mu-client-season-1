@@ -476,6 +476,13 @@ Port. A new pending in `08-pendientes.md` for `0x60c5d1..0x60c740`, then its por
 `0x4040` shell with slot `0x620`, the three tints and the `0x1000` case with effect `0x628`, and the excellent and
 ancient passes off with `0x20` or `0x4000`.
 
+Status (2026-12-02): done on `claude/glow-state-flags`, stacked on #651. P-C544 records it for the VM check. The state
+is `DrawnObject::stateFlags`, the character's `+0x78` for the worn parts and the skeleton body and 0 for everything
+`0x607b60` initializes. `StateColorOf` replaces the level's color, `DrawTheItemBody` draws the shell alone with `0x4000`
+and asks `ItemDrawContext::stackTheSkull` for the `0x628/5` with `0x1000` in an original frame, and the option passes
+are skipped with `0x20` or `0x4000`. The players and the monsters that wear parts bind the hook with `SkullStackOf`;
+without it, such an object stops at `0x60c6d0`.
+
 ## Self-review
 
 - **Evidence coverage:** each row of "What is ported twice" has a task that removes its duplicate (Tasks 2, 4, 5, 6

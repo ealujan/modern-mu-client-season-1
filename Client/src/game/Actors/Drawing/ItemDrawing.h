@@ -48,7 +48,7 @@ struct ItemPartOwner
     float* blendMeshLight = nullptr;                // +0x68: read, and written by the class 4 helm
     glm::vec3* storedLight = nullptr;               // the light the 0x121b case writes (0x60ad23)
     glm::vec2 uv{};                                 // +0x6c, +0x70
-    std::uint32_t stateFlags = 0;                   // +0x78: no outline with 0x4000
+    std::uint32_t stateFlags = 0;                   // +0x78: 0x60b3d0's state; no outline with 0x4000
     bool vertexLight = false;                       // +0xe8
     std::span<const ObjectOutlinePass> outline;     // empty when the mode is not 1
     float boneScale = 1.0f;                         // 0x6c881c by the mode

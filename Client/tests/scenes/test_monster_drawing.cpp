@@ -2069,6 +2069,29 @@ TEST_F(MonsterPartsTest, AHoveredNpcOutlinesEachPartBeforeIt)
     EXPECT_EQ(m_batch.Vertices().size(), 3u + 3u * 3u);
 }
 
+// 0x60c6a5..0x60c6d0: an NPC with 0x1000 (still) is the object of its parts: each one turns off its 0x628/5 and creates
+// it again at its place, with the light of +0x3b4.
+TEST_F(MonsterPartsTest, AStillNpcStacksItsSkullAgainWithEachPart)
+{
+    ActorState& npc = Npc(DressedNpcs[0]);
+    npc.flags78 = 0x1000;
+
+    const auto result = Draw(Pass());
+
+    ASSERT_TRUE(result.HasValue()) << result.Error();
+    std::vector<const Client::Effects::ModelEffect*> skulls;
+    for (const auto& effect : m_world->Map().effects.Effects())
+        if (effect.alive && effect.type == 0x628)
+            skulls.push_back(&effect);
+    ASSERT_EQ(skulls.size(), 1u);
+    EXPECT_EQ(skulls[0]->subtype, 5);
+    EXPECT_EQ(skulls[0]->ownerContext, &npc);
+    EXPECT_EQ(skulls[0]->transform.position, npc.position);
+    EXPECT_FLOAT_EQ(skulls[0]->light.x, 0.3f);
+    EXPECT_FLOAT_EQ(skulls[0]->light.y, 0.6f);
+    EXPECT_FLOAT_EQ(skulls[0]->light.z, 0.9f);
+}
+
 // The head (+0x1f8) goes last. A model that was not loaded is a zeroed record with no meshes: it draws nothing. One
 // outside the 0x449d records that 0x60dbe0 zeroes (the head left by the 34-letter name of the 231, P-C352) would make
 // the original write past them: it cuts after the parts it already drew.

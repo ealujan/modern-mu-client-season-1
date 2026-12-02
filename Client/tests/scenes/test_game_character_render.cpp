@@ -34,6 +34,7 @@
 
 #include "support/FakeTextureStore.h"
 #include "Joints/EffectSpawner.h"
+#include "Effects/ModelEffects.h"
 #include "Session/CharacterDrawHooks.h"
 #include "Kernel/DuelState.h"
 
@@ -1379,5 +1380,32 @@ TEST_F(GameCharacterRenderTest, AGuildIndexStopsAfterThePartsExceptInChaosCastle
         ASSERT_EQ(m_batch.Commands().size(), 2u);
         EXPECT_EQ(m_batch.Commands()[1].vertexCount, 3u);
     }
+}
+
+// 0x60c6a5..0x60c6d0: a player with 0x1000 (still) is the object of its parts: each part of the original frame turns
+// off its 0x628/5 and creates it again at its place, with its angles and the light of the parts.
+TEST_F(GameCharacterRenderTest, AStillPlayerStacksItsSkullAgainWithEachPart)
+{
+    ActorState& actor = Player(7);
+    actor.flags78 = 0x1000;
+    actor.angles = {0.0f, 0.0f, 90.0f};
+    actor.body.front().model = BootsModel;
+    m_world->Runtime().hero = 42;
+
+    const auto result = Client::Actors::Drawing::DrawGameCharacters(m_batch, m_models, *m_world, Pass());
+
+    ASSERT_TRUE(result.HasValue()) << result.Error();
+    std::vector<const Client::Effects::ModelEffect*> skulls;
+    for (const auto& effect : m_world->Map().effects.Effects())
+        if (effect.alive && effect.type == 0x628)
+            skulls.push_back(&effect);
+    ASSERT_EQ(skulls.size(), 1u);
+    EXPECT_EQ(skulls[0]->subtype, 5);
+    EXPECT_EQ(skulls[0]->ownerContext, &actor);
+    EXPECT_EQ(skulls[0]->transform.position, actor.position);
+    EXPECT_EQ(skulls[0]->transform.angles, actor.angles);
+    EXPECT_FLOAT_EQ(skulls[0]->light.x, 0.3f);
+    EXPECT_FLOAT_EQ(skulls[0]->light.y, 0.6f);
+    EXPECT_FLOAT_EQ(skulls[0]->light.z, 0.9f);
 }
 } // namespace

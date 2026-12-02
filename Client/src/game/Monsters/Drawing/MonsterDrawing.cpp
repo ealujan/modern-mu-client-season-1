@@ -1052,6 +1052,8 @@ Result DrawTheParts(MonsterFrame& frame)
     resources.map = frame.map;
     resources.originalFrame = frame.originalFrame;
     resources.ownerContext = &actor;
+    resources.stackTheSkull =
+        Actors::Drawing::SkullStackOf(frame.pass.effectSpawner, frame.world, actor, &frame.random, frame.worldClock);
     return Actors::Drawing::DrawWornParts(frame.batch, frame.fauna, owner, Actors::Drawing::WornPartsOf(actor),
                                           actor.characterClass, frame.pass.frameClock, resources,
                                           [&frame](const glm::vec3& position)
