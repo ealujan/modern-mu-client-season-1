@@ -1,5 +1,5 @@
 #include "Messenger/GameLetters.h"
-#include "Messenger/LetterReplies.h"
+#include "Messenger/In/LetterReplies.h"
 
 #include "Chat/IChatRoomLinks.h"
 #include "Core/Expected.h"
@@ -18,9 +18,9 @@
 #include "Render/Text/FontSet.h"
 #include "Render/Text/IGlyphRasterizer.h"
 #include "Render/Text/TextStyle.h"
-#include "Chat/ChatReceive.h"
+#include "Chat/In/ChatReceive.h"
 #include "Messenger/GameFriends.h"
-#include "Messenger/FriendReplies.h"
+#include "Messenger/In/FriendReplies.h"
 #include "Hud/GameUi.h"
 #include "Ui/OldWindowRuntime.h"
 #include "Kernel/SceneId.h"

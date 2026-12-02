@@ -29,7 +29,7 @@
 #include "Actors/Drawing/GameCharacters.h"
 #include "Kernel/DrawTailState.h"
 #include "FrontEnd/SelectionState.h"
-#include "Skills/SkillReplies.h"
+#include "Skills/In/SkillReplies.h"
 #include "Kernel/WorldEntryResources.h"
 #include "Kernel/WorldMap.h"
 #include "Kernel/WorldRuntime.h"

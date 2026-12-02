@@ -1,6 +1,6 @@
 #include "Kernel/ModelEffectArguments.h"
 #include "CastleSiege/CastleWeaponEffects.h"
-#include "Actors/ActionReply.h"
+#include "Actors/In/ActionReply.h"
 #include "Actors/ActorActions.h"
 #include "Kernel/ActorSearch.h"
 #include "Core/Expected.h"

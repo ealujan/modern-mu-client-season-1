@@ -19,7 +19,7 @@
 #include "Chat/GameChat.h"
 #include "Guild/GuildDrawing.h"
 #include "Guild/GuildPanels.h"
-#include "CastleSiege/CastleSiegeReceive.h"
+#include "CastleSiege/In/CastleSiegeReceive.h"
 #include "Guild/GuildState.h"
 #include "CastleSiege/CastleSiegeState.h"
 #include "Ui/PanelDialog.h"

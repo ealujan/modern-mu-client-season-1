@@ -1,9 +1,9 @@
-#include "CastleSiege/CastleBattleReceive.h"
+#include "CastleSiege/In/CastleBattleReceive.h"
 #include "Kernel/ActorSearch.h"
 
 #include "Core/Expected.h"
 #include "Protocol/CastleSiege/CastleBattle.h"
-#include "CastleSiege/CastleSiegeReceive.h"
+#include "CastleSiege/In/CastleSiegeReceive.h"
 #include "CastleSiege/CastleFlagUpload.h"
 #include "CastleSiege/CastleBattleCommands.h"
 #include "CastleSiege/CastleWindows.h"

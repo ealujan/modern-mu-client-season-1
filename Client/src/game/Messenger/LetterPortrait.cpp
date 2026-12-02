@@ -16,7 +16,7 @@
 #include "Render/ScreenScale.h"
 #include "Render/SpriteBatch.h"
 #include "Render/SpriteVertex.h"
-#include "Actors/ActionReply.h"
+#include "Actors/In/ActionReply.h"
 #include "Actors/ActorActions.h"
 #include "Actors/ActorCharacterSet.h"
 #include "Combat/ActorCombat.h"

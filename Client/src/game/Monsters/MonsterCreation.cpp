@@ -6,7 +6,7 @@
 #include "Models/Cloth.h"
 #include "Actors/ActorConstruction.h"
 #include "Actors/ActorCreation.h"
-#include "Actors/ActionReply.h"
+#include "Actors/In/ActionReply.h"
 #include "Actors/ActorActions.h"
 #include "Actors/ActorEquipment.h"
 #include "Kernel/ActorState.h"

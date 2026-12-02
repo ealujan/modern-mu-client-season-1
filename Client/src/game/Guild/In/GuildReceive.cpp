@@ -1,4 +1,4 @@
-#include "Guild/GuildReceive.h"
+#include "Guild/In/GuildReceive.h"
 
 #include "Guild/GuildWar.h"
 #include "Actors/ActorName.h"
@@ -14,7 +14,7 @@
 #include "Kernel/ActorState.h"
 #include "Actors/Emote.h"
 #include "Kernel/GuildBattle.h"
-#include "Chat/ChatReceive.h"
+#include "Chat/In/ChatReceive.h"
 #include "Chat/GameMessages.h"
 #include "Guild/GuildPanels.h"
 #include "Guild/GuildState.h"

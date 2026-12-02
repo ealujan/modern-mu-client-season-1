@@ -1,4 +1,4 @@
-#include "Quests/QuestReplies.h"
+#include "Quests/In/QuestReplies.h"
 #include "Tables/TablesState.h"
 
 #include "Core/ILogSink.h"

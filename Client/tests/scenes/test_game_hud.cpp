@@ -19,7 +19,7 @@
 #include "Kernel/GameProjection.h"
 #include "Items/HudItems.h"
 #include "Items/InventoryMoves.h"
-#include "Items/ItemReplies.h"
+#include "Items/In/ItemReplies.h"
 #include "Hud/MapBanner.h"
 #include "Kernel/OwnCharacterRecord.h"
 #include "Tooltips/TooltipLines.h"

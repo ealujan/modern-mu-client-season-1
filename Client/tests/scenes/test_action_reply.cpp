@@ -1,5 +1,5 @@
 #include "Models/IModelLibrary.h"
-#include "Actors/ActionReply.h"
+#include "Actors/In/ActionReply.h"
 #include "Actors/ActorActions.h"
 #include "Combat/ActorCombat.h"
 #include "Tables/TablesState.h"

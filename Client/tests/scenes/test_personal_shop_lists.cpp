@@ -1,6 +1,6 @@
 #include "Network/Xor32Packet.h"
 #include "PersonalShop/PersonalShopLists.h"
-#include "PersonalShop/ShopReplies.h"
+#include "PersonalShop/In/ShopReplies.h"
 
 #include "Core/ILogSink.h"
 #include "Core/Log.h"
@@ -17,7 +17,7 @@
 #include "Render/Text/IGlyphRasterizer.h"
 #include "Kernel/ActorState.h"
 #include "Items/InventoryMoves.h"
-#include "Items/ItemReplies.h"
+#include "Items/In/ItemReplies.h"
 #include "FrontEnd/LoginModels.h"
 #include "Kernel/OwnCharacterRecord.h"
 #include "Items/OwnItemPlacement.h"

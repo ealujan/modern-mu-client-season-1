@@ -1,4 +1,4 @@
-#include "CastleSiege/CastleBattleReceive.h"
+#include "CastleSiege/In/CastleBattleReceive.h"
 #include "CastleSiege/CastleBattleActors.h"
 
 #include "Core/ILogSink.h"
@@ -16,7 +16,7 @@
 #include "Protocol/CastleSiege/CastleBattle.h"
 #include "Protocol/Outgoing.h"
 #include "Kernel/ActorState.h"
-#include "CastleSiege/CastleSiegeReceive.h"
+#include "CastleSiege/In/CastleSiegeReceive.h"
 #include "CastleSiege/CastleWindows.h"
 #include "Guild/GuildPanels.h"
 #include "Kernel/WorldRuntime.h"

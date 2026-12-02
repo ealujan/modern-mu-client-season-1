@@ -1,4 +1,4 @@
-#include "Monsters/MonsterViewport.h"
+#include "Monsters/In/MonsterViewport.h"
 #include "Tables/TablesState.h"
 
 #include "Core/Expected.h"
@@ -23,7 +23,7 @@
 #include "Actors/ActorPickingBox.h"
 #include "Kernel/ActorSearch.h"
 #include "Kernel/ActorState.h"
-#include "CastleSiege/CastleBattleReceive.h"
+#include "CastleSiege/In/CastleBattleReceive.h"
 #include "CastleSiege/CastleWindows.h"
 #include "Guild/GuildPanels.h"
 #include "Assets/FaunaModels.h"

@@ -1,5 +1,5 @@
 #include "Models/IModelLibrary.h"
-#include "Combat/CombatReplies.h"
+#include "Combat/In/CombatReplies.h"
 #include "Tables/TablesState.h"
 
 #include "Core/Expected.h"
@@ -20,7 +20,7 @@
 #include "Combat/ActorCombat.h"
 #include "Actors/ActorDying.h"
 #include "Kernel/ActorState.h"
-#include "Chat/ChatReceive.h"
+#include "Chat/In/ChatReceive.h"
 #include "Events/EventMapObject.h"
 #include "Kernel/DrawTailState.h"
 #include "Sound/MonsterSounds.h"

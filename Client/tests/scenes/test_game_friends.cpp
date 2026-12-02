@@ -1,5 +1,5 @@
 #include "Messenger/GameFriends.h"
-#include "Messenger/FriendReplies.h"
+#include "Messenger/In/FriendReplies.h"
 
 #include "Core/Expected.h"
 #include "Core/PixelSize.h"
@@ -10,7 +10,7 @@
 #include "Models/LogicalAccess.h"
 #include "Render/Text/FontSet.h"
 #include "Render/Text/IGlyphRasterizer.h"
-#include "Chat/ChatReceive.h"
+#include "Chat/In/ChatReceive.h"
 #include "Ui/OldWindowRuntime.h"
 #include "Kernel/SceneId.h"
 #include "Kernel/WorldRuntime.h"

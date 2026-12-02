@@ -5,7 +5,7 @@
 #include "Crt/CrtRandom.h"
 #include "Protocol/Outgoing.h"
 #include "Models/LogicalAccess.h"
-#include "CastleSiege/CastleSiegeReceive.h"
+#include "CastleSiege/In/CastleSiegeReceive.h"
 #include "Ui/GameUiContext.h"
 #include "Chat/GameMessages.h"
 #include "Kernel/GuildDirectory.h"

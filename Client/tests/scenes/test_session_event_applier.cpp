@@ -2,7 +2,7 @@
 #include "Network/Xor32Packet.h"
 
 #include "Session/ServerSession.h"
-#include "Session/SessionHandlers.h"
+#include "Session/In/SessionHandlers.h"
 #include "Session/ModuleStates.h"
 #include "FrontEnd/SessionState.h"
 #include "Core/ILogSink.h"

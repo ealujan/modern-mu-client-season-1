@@ -7,7 +7,7 @@
 #include "Protocol/CastleSiege/CastleSiege.h"
 #include "Protocol/Npc/NpcWindows.h"
 #include "Models/LogicalAccess.h"
-#include "CastleSiege/CastleSiegeReceive.h"
+#include "CastleSiege/In/CastleSiegeReceive.h"
 #include "CastleSiege/CastleWindowSupport.h"
 #include "Chat/GameMessages.h"
 #include "Ui/GameKeys.h"

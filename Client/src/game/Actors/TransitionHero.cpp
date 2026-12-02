@@ -1,6 +1,6 @@
 #include "Actors/TransitionHero.h"
 
-#include "Actors/ActionReply.h"
+#include "Actors/In/ActionReply.h"
 #include "Actors/ActorActions.h"
 #include "Actors/ActorEquipment.h"
 #include "Assets/FaunaModels.h"

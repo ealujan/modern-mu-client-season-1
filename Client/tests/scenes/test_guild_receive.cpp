@@ -1,7 +1,7 @@
 #include "Events/EventsState.h"
 #include "Network/Xor32Packet.h"
 #include "Models/IModelLibrary.h"
-#include "Guild/GuildReceive.h"
+#include "Guild/In/GuildReceive.h"
 
 #include "Core/Expected.h"
 #include "Core/PixelSize.h"

@@ -1,4 +1,4 @@
-#include "Combat/CombatReplies.h"
+#include "Combat/In/CombatReplies.h"
 #include "Kernel/ActorSearch.h"
 
 #include "Core/Expected.h"
@@ -11,7 +11,7 @@
 #include "Math/OriginalAngles.h"
 #include "Combat/ActorCombat.h"
 #include "Kernel/ActorState.h"
-#include "Chat/ChatReceive.h"
+#include "Chat/In/ChatReceive.h"
 #include "Combat/DamageNumbers.h"
 #include "Events/EventMapObject.h"
 #include "Chat/GameMessages.h"

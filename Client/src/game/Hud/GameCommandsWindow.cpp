@@ -21,7 +21,7 @@
 #include "Kernel/MouseState.h"
 #include "Kernel/ActorState.h"
 #include "Chat/ChatBubbles.h"
-#include "Chat/ChatReceive.h"
+#include "Chat/In/ChatReceive.h"
 #include "Chat/GameChat.h"
 #include "Ui/GameHudContext.h"
 #include "Chat/GameMessages.h"

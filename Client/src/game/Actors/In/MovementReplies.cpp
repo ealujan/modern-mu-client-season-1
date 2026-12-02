@@ -1,4 +1,4 @@
-#include "Actors/MovementReplies.h"
+#include "Actors/In/MovementReplies.h"
 
 #include "Core/Expected.h"
 #include "Crt/CrtRandom.h"
@@ -14,7 +14,7 @@
 #include "Kernel/ActorState.h"
 #include "Actors/ActorWalk.h"
 #include "Actors/WalkPath.h"
-#include "Actors/ActionReply.h"
+#include "Actors/In/ActionReply.h"
 #include "Kernel/SceneId.h"
 #include "Kernel/WorldEntryResources.h"
 #include "Terrain/WorldTerrain.h"

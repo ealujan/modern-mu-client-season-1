@@ -12,7 +12,7 @@
 #include "Protocol/CastleSiege/SiegeControls.h"
 #include "Models/LogicalAccess.h"
 #include "Kernel/ActorState.h"
-#include "CastleSiege/CastleSiegeReceive.h"
+#include "CastleSiege/In/CastleSiegeReceive.h"
 #include "Ui/GameUiContext.h"
 #include "Kernel/GuildDirectory.h"
 #include "Kernel/OwnCharacterRecord.h"

@@ -31,7 +31,7 @@
 #include "FrontEnd/LoginModels.h"
 #include "FrontEnd/SelectionState.h"
 #include "Social/SocialEvents.h"
-#include "Social/SocialReplies.h"
+#include "Social/In/SocialReplies.h"
 #include "Social/SocialRequests.h"
 #include "Session/ModuleStates.h"
 #include "Kernel/WorldEntryResources.h"

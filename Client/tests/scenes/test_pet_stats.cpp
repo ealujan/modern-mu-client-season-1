@@ -1,6 +1,6 @@
 #include "Items/ItemsState.h"
 #include "Pets/PetStats.h"
-#include "Pets/PetInfoReply.h"
+#include "Pets/In/PetInfoReply.h"
 #include "Pets/PetWindowState.h"
 
 #include "Core/Expected.h"

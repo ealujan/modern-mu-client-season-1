@@ -1,11 +1,11 @@
-#include "Messenger/FriendReplies.h"
+#include "Messenger/In/FriendReplies.h"
 
 #include "Messenger/GameFriends.h"
 #include "Actors/ActorName.h"
 #include "Core/Expected.h"
 #include "Core/PixelSize.h"
 #include "Protocol/Messenger/Friends.h"
-#include "Chat/ChatReceive.h"
+#include "Chat/In/ChatReceive.h"
 #include "Chat/GameMessages.h"
 #include "Ui/OldWindowRuntime.h"
 #include "Kernel/WorldRuntime.h"

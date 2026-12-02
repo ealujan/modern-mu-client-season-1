@@ -1,5 +1,5 @@
-#include "Quests/QuestReplies.h"
-#include "Actors/ActionReply.h"
+#include "Quests/In/QuestReplies.h"
+#include "Actors/In/ActionReply.h"
 #include "Kernel/ActorSearch.h"
 
 #include "Core/Expected.h"

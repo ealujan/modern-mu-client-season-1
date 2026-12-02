@@ -18,7 +18,7 @@
 #include "Ui/GameHudContext.h"
 #include "Guild/GuildMarks.h"
 #include "Guild/GuildPanels.h"
-#include "Guild/GuildReceive.h"
+#include "Guild/In/GuildReceive.h"
 #include "Guild/GuildState.h"
 #include "Kernel/WorldRuntime.h"
 #include "Kernel/WorldState.h"

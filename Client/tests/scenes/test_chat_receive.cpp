@@ -1,5 +1,5 @@
-#include "Chat/ChatReceive.h"
-#include "Guild/GuildReceive.h"
+#include "Chat/In/ChatReceive.h"
+#include "Guild/In/GuildReceive.h"
 
 #include "CastleSiege/CastleWindows.h"
 #include "Core/Expected.h"

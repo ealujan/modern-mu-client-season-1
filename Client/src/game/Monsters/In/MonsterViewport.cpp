@@ -1,6 +1,6 @@
-#include "Monsters/MonsterViewport.h"
+#include "Monsters/In/MonsterViewport.h"
 
-#include "Actors/ActionReply.h"
+#include "Actors/In/ActionReply.h"
 #include "Actors/ActorActions.h"
 #include "Core/Expected.h"
 #include "Crt/CrtRandom.h"

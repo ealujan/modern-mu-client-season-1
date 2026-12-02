@@ -8,7 +8,7 @@
 #include "Protocol/Messenger/Letters.h"
 #include "Protocol/Outgoing.h"
 #include "Models/LogicalAccess.h"
-#include "Chat/ChatReceive.h"
+#include "Chat/In/ChatReceive.h"
 #include "Chat/GameMessages.h"
 #include "Ui/OldWindowRuntime.h"
 #include "Kernel/WorldRuntime.h"

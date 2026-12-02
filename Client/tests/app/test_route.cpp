@@ -16,7 +16,7 @@
 #include "Protocol/Outgoing.h"
 #include "Actors/ActionSend.h"
 #include "Combat/ActorCombat.h"
-#include "Chat/ChatReceive.h"
+#include "Chat/In/ChatReceive.h"
 #include "Chat/ChatReceiveContext.h"
 #include "Social/SocialEvents.h"
 #include "Kernel/WorldState.h"

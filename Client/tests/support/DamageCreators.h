@@ -1,6 +1,6 @@
 #pragma once
 
-#include "Actors/MovementReplies.h"
+#include "Actors/In/MovementReplies.h"
 #include "Combat/BlastEffectCalls.h"
 #include "Combat/DamageNumbers.h"
 

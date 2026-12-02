@@ -1,6 +1,6 @@
 #include "CastleSiege/CastleBattleActors.h"
 
-#include "Actors/ActionReply.h"
+#include "Actors/In/ActionReply.h"
 #include "Actors/ActorActions.h"
 #include "Core/Expected.h"
 #include "Data/Terrain/TerrainAttributes.h"

@@ -1,4 +1,4 @@
-#include "Npc/NpcReplies.h"
+#include "Npc/In/NpcReplies.h"
 
 #include "Npc/NpcWindows.h"
 #include "Core/Expected.h"

@@ -1,5 +1,5 @@
 #include "Social/SocialEvents.h"
-#include "Social/SocialReplies.h"
+#include "Social/In/SocialReplies.h"
 
 #include "Core/ILogSink.h"
 #include "Core/Log.h"

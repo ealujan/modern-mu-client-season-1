@@ -5,7 +5,7 @@
 
 #include "Kernel/ActorState.h"
 #include "Actors/Emote.h"
-#include "Chat/ChatReceive.h"
+#include "Chat/In/ChatReceive.h"
 #include "Chat/GameMessages.h"
 #include "Guild/GuildPanels.h"
 #include "Guild/GuildState.h"

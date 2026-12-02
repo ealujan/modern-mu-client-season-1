@@ -8,7 +8,7 @@
 #include "Models/Animation.h"
 #include "Models/IModelLibrary.h"
 #include "Kernel/ActorState.h"
-#include "Actors/ActionReply.h"
+#include "Actors/In/ActionReply.h"
 #include "Actors/ActorActions.h"
 #include "Sound/MonsterSounds.h"
 #include "Kernel/WorldEntryResources.h"

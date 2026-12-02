@@ -1,6 +1,6 @@
 #pragma once
 
-#include "CastleSiege/CastleSiegeReceive.h"
+#include "CastleSiege/In/CastleSiegeReceive.h"
 #include "CastleSiege/CastleWindows.h"
 #include "Core/PixelSize.h"
 #include "Crt/CrtRandom.h"

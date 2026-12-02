@@ -1,5 +1,5 @@
-#include "Combat/MagicAttackCount.h"
-#include "Actors/ActionReply.h"
+#include "Combat/In/MagicAttackCount.h"
+#include "Actors/In/ActionReply.h"
 #include "Actors/ActorActions.h"
 #include "Kernel/ActorSearch.h"
 

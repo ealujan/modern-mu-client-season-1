@@ -1,4 +1,4 @@
-#include "Messenger/LetterReplies.h"
+#include "Messenger/In/LetterReplies.h"
 
 #include "Messenger/GameLetters.h"
 #include "Actors/ActorName.h"
@@ -7,7 +7,7 @@
 #include "Network/Packet.h"
 #include "Protocol/Messenger/FriendChat.h"
 #include "Protocol/Messenger/Letters.h"
-#include "Chat/ChatReceive.h"
+#include "Chat/In/ChatReceive.h"
 #include "Messenger/LetterPortrait.h"
 #include "Messenger/GameFriends.h"
 #include "Chat/GameMessages.h"

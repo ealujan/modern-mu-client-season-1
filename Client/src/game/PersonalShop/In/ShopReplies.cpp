@@ -1,4 +1,4 @@
-#include "PersonalShop/ShopReplies.h"
+#include "PersonalShop/In/ShopReplies.h"
 
 #include "PersonalShop/PersonalShopLists.h"
 #include "Kernel/ActorSearch.h"

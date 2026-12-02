@@ -1,4 +1,4 @@
-#include "Social/SocialReplies.h"
+#include "Social/In/SocialReplies.h"
 
 #include "Social/SocialEvents.h"
 #include "Kernel/ActorSearch.h"

@@ -34,7 +34,7 @@
 #include "Actors/ActorsState.h"
 #include "Actors/CharacterStep.h"
 #include "CastleSiege/CastleWindows.h"
-#include "CastleSiege/CastleSiegeReceive.h"
+#include "CastleSiege/In/CastleSiegeReceive.h"
 #include "Npc/NpcWindows.h"
 #include "Items/InventoryMoves.h"
 #include "Pets/DarkSpirit.h"

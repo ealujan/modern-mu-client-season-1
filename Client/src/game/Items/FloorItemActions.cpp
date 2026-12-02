@@ -5,7 +5,7 @@
 #include "Items/ItemsState.h"
 #include "Tables/ItemTable.h"
 #include "Models/RayPicking.h"
-#include "Items/FloorItemPackets.h"
+#include "Items/In/FloorItemPackets.h"
 #include "Kernel/DrawTailState.h"
 #include "Items/InventoryMoves.h"
 #include "Kernel/OwnCharacterRecord.h"

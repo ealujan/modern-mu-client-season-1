@@ -1,5 +1,5 @@
 #include "Network/Xor32Packet.h"
-#include "CastleSiege/CastleSiegeReceive.h"
+#include "CastleSiege/In/CastleSiegeReceive.h"
 #include "CastleSiege/CastleWindows.h"
 #include "Guild/GuildPanels.h"
 

@@ -1,5 +1,5 @@
 #include "Models/IModelLibrary.h"
-#include "Skills/SkillReplies.h"
+#include "Skills/In/SkillReplies.h"
 
 #include "Core/Expected.h"
 #include "Core/ILogSink.h"

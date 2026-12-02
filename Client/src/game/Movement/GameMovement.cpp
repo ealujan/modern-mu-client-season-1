@@ -25,7 +25,7 @@
 #include "Actors/ActorWalk.h"
 #include "Chat/ChatBubbles.h"
 #include "Items/FloorItemActions.h"
-#include "Items/FloorItemPackets.h"
+#include "Items/In/FloorItemPackets.h"
 #include "Kernel/DrawTailState.h"
 #include "Kernel/OwnCharacterRecord.h"
 #include "Kernel/SceneId.h"

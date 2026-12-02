@@ -1,4 +1,4 @@
-#include "Skills/SkillReplies.h"
+#include "Skills/In/SkillReplies.h"
 #include "Kernel/ActorSearch.h"
 
 #include "Core/Expected.h"

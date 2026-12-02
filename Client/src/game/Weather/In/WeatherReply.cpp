@@ -1,4 +1,4 @@
-#include "Weather/WeatherReply.h"
+#include "Weather/In/WeatherReply.h"
 
 #include "Protocol/Weather/Weather.h"
 #include "Weather/LeafWeather.h"

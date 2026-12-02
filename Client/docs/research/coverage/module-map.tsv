@@ -531,8 +531,8 @@ engine/Render/TextureEnvMode.h	17	engine/Render	engine/Render	high	engine or pro
 engine/Render/TextureSlot.h	59	engine/Render	engine/Render	high	engine or protocol layer, no game state
 engine/Render/UiImage.cpp	120	engine/Render	engine/Render	high	engine or protocol layer, no game state
 engine/Render/UiImage.h	78	engine/Render	engine/Render	high	engine or protocol layer, no game state
-game/Actors/ActionReply.cpp	161	game/Actors	game/Actors/In	high	actor record/pool, creation, equipment, flags, per-actor step, viewport packets 0x12/0x14/...
-game/Actors/ActionReply.h	47	game/Actors	game/Actors/In	high	actor record/pool, creation, equipment, flags, per-actor step, viewport packets 0x12/0x14/...
+game/Actors/In/ActionReply.cpp	161	game/Actors/In	game/Actors/In	high	actor record/pool, creation, equipment, flags, per-actor step, viewport packets 0x12/0x14/...
+game/Actors/In/ActionReply.h	47	game/Actors/In	game/Actors/In	high	actor record/pool, creation, equipment, flags, per-actor step, viewport packets 0x12/0x14/...
 game/Actors/ActionSend.cpp	46	game/Actors	game/Actors	high	actor record/pool, creation, equipment, flags, per-actor step, viewport packets 0x12/0x14/...
 game/Actors/ActionSend.h	29	game/Actors	game/Actors	high	actor record/pool, creation, equipment, flags, per-actor step, viewport packets 0x12/0x14/...
 game/Actors/ActorActions.cpp	465	game/Actors	game/Actors	high	actor record/pool, creation, equipment, flags, per-actor step, viewport packets 0x12/0x14/...
@@ -595,8 +595,8 @@ game/CastleSiege/CastleBattleActors.cpp	146	game/CastleSiege	game/CastleSiege	me
 game/CastleSiege/CastleBattleActors.h	45	game/CastleSiege	game/CastleSiege	medium	Castle Siege windows, receive B2..BB, battle UI, weapons, map server move; include graph pulls to Monsters (2 vs 1 own)
 game/CastleSiege/CastleBattleCommands.cpp	323	game/CastleSiege	game/CastleSiege	high	Castle Siege windows, receive B2..BB, battle UI, weapons, map server move
 game/CastleSiege/CastleBattleCommands.h	14	game/CastleSiege	game/CastleSiege	high	Castle Siege windows, receive B2..BB, battle UI, weapons, map server move
-game/CastleSiege/CastleBattleReceive.cpp	141	game/CastleSiege	game/CastleSiege/In	high	Castle Siege windows, receive B2..BB, battle UI, weapons, map server move
-game/CastleSiege/CastleBattleReceive.h	24	game/CastleSiege	game/CastleSiege/In	high	Castle Siege windows, receive B2..BB, battle UI, weapons, map server move
+game/CastleSiege/In/CastleBattleReceive.cpp	141	game/CastleSiege/In	game/CastleSiege/In	high	Castle Siege windows, receive B2..BB, battle UI, weapons, map server move
+game/CastleSiege/In/CastleBattleReceive.h	24	game/CastleSiege/In	game/CastleSiege/In	high	Castle Siege windows, receive B2..BB, battle UI, weapons, map server move
 game/CastleSiege/CastleFlagImage.cpp	66	game/CastleSiege	game/CastleSiege	high	Castle Siege windows, receive B2..BB, battle UI, weapons, map server move
 game/CastleSiege/CastleFlagImage.h	16	game/CastleSiege	game/CastleSiege	high	Castle Siege windows, receive B2..BB, battle UI, weapons, map server move
 game/CastleSiege/CastleFlagUpload.cpp	49	game/CastleSiege	game/CastleSiege	high	Castle Siege windows, receive B2..BB, battle UI, weapons, map server move
@@ -616,9 +616,9 @@ game/CastleSiege/CastleSiegeMap.cpp	39	game/CastleSiege	game/CastleSiege	high	Ca
 game/CastleSiege/CastleSiegeMap.h	16	game/CastleSiege	game/CastleSiege	high	Castle Siege windows, receive B2..BB, battle UI, weapons, map server move
 game/MapScripts/CastleSiege/CastleSiegeObjectServices.cpp	108	game/MapScripts/CastleSiege	game/MapScripts/CastleSiege	high	what that map does, like TrinityCore's per-zone scripts (2026-11-21 review)
 game/MapScripts/CastleSiege/CastleSiegeObjectServices.h	27	game/MapScripts/CastleSiege	game/MapScripts/CastleSiege	high	what that map does, like TrinityCore's per-zone scripts (2026-11-21 review)
-game/CastleSiege/CastleSiegeReceive.cpp	674	game/CastleSiege	game/CastleSiege/In	high	Castle Siege windows, receive B2..BB, battle UI, weapons, map server move
+game/CastleSiege/In/CastleSiegeReceive.cpp	674	game/CastleSiege/In	game/CastleSiege/In	high	Castle Siege windows, receive B2..BB, battle UI, weapons, map server move
 game/CastleSiege/CastleReceiveContext.h	87	game/CastleSiege	game/CastleSiege	high	what the castle's handlers and windows read, out of the castle's packets (AR4.6)
-game/CastleSiege/CastleSiegeReceive.h	71	game/CastleSiege	game/CastleSiege/In	high	Castle Siege windows, receive B2..BB, battle UI, weapons, map server move
+game/CastleSiege/In/CastleSiegeReceive.h	71	game/CastleSiege/In	game/CastleSiege/In	high	Castle Siege windows, receive B2..BB, battle UI, weapons, map server move
 game/CastleSiege/CastleWeaponEffects.cpp	175	game/CastleSiege	game/CastleSiege	medium	Castle Siege windows, receive B2..BB, battle UI, weapons, map server move; include graph pulls to Actors (2 vs 1 own)
 game/CastleSiege/CastleWeaponEffects.h	31	game/CastleSiege	game/CastleSiege	medium	Castle Siege windows, receive B2..BB, battle UI, weapons, map server move; include graph pulls to Actors (2 vs 1 own)
 game/CastleSiege/CastleWindowAnswers.cpp	83	game/CastleSiege	game/CastleSiege	high	Castle Siege windows, receive B2..BB, battle UI, weapons, map server move
@@ -655,17 +655,17 @@ game/Chat/ChatBubbleDraw.cpp	408	game/Chat	game/Chat	high	the chat that was in S
 game/Chat/ChatBubbleDraw.h	76	game/Chat	game/Chat	high	the chat that was in Social (2026-11-21 review)
 game/Chat/ChatBubbles.cpp	356	game/Chat	game/Chat	high	the chat that was in Social (2026-11-21 review)
 game/Chat/ChatBubbles.h	125	game/Chat	game/Chat	high	the chat that was in Social (2026-11-21 review)
-game/Chat/ChatReceive.cpp	332	game/Chat	game/Chat/In	high	the chat that was in Social (2026-11-21 review)
+game/Chat/In/ChatReceive.cpp	332	game/Chat/In	game/Chat/In	high	the chat that was in Social (2026-11-21 review)
 game/Chat/ChatReceiveContext.h	64	game/Chat	game/Chat	high	what the chat's and the messenger's handlers read, out of the chat's packets (AR4.6)
-game/Chat/ChatReceive.h	70	game/Chat	game/Chat/In	high	the chat that was in Social (2026-11-21 review)
+game/Chat/In/ChatReceive.h	70	game/Chat/In	game/Chat/In	high	the chat that was in Social (2026-11-21 review)
 game/Actors/ClassParts.cpp	77	game/Actors	game/Actors	high	actor record/pool, creation, equipment, flags, per-actor step, viewport packets 0x12/0x14/...
 game/Actors/ClassParts.h	21	game/Actors	game/Actors	high	actor record/pool, creation, equipment, flags, per-actor step, viewport packets 0x12/0x14/...
 game/Actors/Drawing/ClothCarry.cpp	60	game/Actors/Drawing	game/Actors/Drawing	high	(addr.) player draw: body, cloth, hanging items, item glows, weapon trails
 game/Actors/Drawing/ClothCarry.h	50	game/Actors/Drawing	game/Actors/Drawing	high	(addr.) player draw: body, cloth, hanging items, item glows, weapon trails
 game/Combat/CombatActionSpeeds.cpp	85	game/Combat	game/Combat	medium	character attack step (addr.)/(addr.), hits, combat/skill replies, damage numbers; include graph pulls to Hero (7 vs 2
 game/Combat/CombatActionSpeeds.h	19	game/Combat	game/Combat	medium	character attack step (addr.)/(addr.), hits, combat/skill replies, damage numbers; include graph pulls to Hero (7 vs 2
-game/Combat/CombatReplies.cpp	248	game/Combat	game/Combat/In	high	character attack step (addr.)/(addr.), hits, combat/skill replies, damage numbers
-game/Combat/CombatReplies.h	40	game/Combat	game/Combat/In	high	character attack step (addr.)/(addr.), hits, combat/skill replies, damage numbers
+game/Combat/In/CombatReplies.cpp	248	game/Combat/In	game/Combat/In	high	character attack step (addr.)/(addr.), hits, combat/skill replies, damage numbers
+game/Combat/In/CombatReplies.h	40	game/Combat/In	game/Combat/In	high	character attack step (addr.)/(addr.), hits, combat/skill replies, damage numbers
 game/Combat/DamageNumberDrawing.cpp	138	game/Combat	game/Combat	high	the damage numbers' step and draw, split from the scene's draw tail (AR4.6)
 game/Combat/DamageNumberDrawing.h	28	game/Combat	game/Combat	high	the damage numbers' step and draw, split from the scene's draw tail (AR4.6)
 game/Assets/ConstructedBmdPrefix.cpp	33	game/Assets	game/Assets	medium	models and textures, out of Kernel (2026-11-21 review)
@@ -741,8 +741,8 @@ game/Items/FloorItemActions.h	50	game/Items	game/Items	high	inventory grids, cur
 game/Items/FloorItemDrawContext.h	56	game/Items	game/Items	high	what the floor items are drawn with, split from the scene's draw tail (AR4.6)
 game/Tooltips/FloorItemNames.cpp	459	game/Tooltips	game/Tooltips	high	a floor item's name, set and skill lines, drawn like a tooltip with the tooltips' parts
 game/Tooltips/FloorItemNames.h	33	game/Tooltips	game/Tooltips	high	a floor item's name, set and skill lines, drawn like a tooltip with the tooltips' parts
-game/Items/FloorItemPackets.cpp	532	game/Items	game/Items/In	high	inventory grids, cursor item, floor items, item names/prices, UI item 3D
-game/Items/FloorItemPackets.h	105	game/Items	game/Items/In	high	inventory grids, cursor item, floor items, item names/prices, UI item 3D
+game/Items/In/FloorItemPackets.cpp	532	game/Items/In	game/Items/In	high	inventory grids, cursor item, floor items, item names/prices, UI item 3D
+game/Items/In/FloorItemPackets.h	105	game/Items/In	game/Items/In	high	inventory grids, cursor item, floor items, item names/prices, UI item 3D
 game/Actors/FullSetScan.cpp	154	game/Actors	game/Actors	medium	actor record/pool, creation, equipment, flags, per-actor step, viewport packets 0x12/0x14/...; include graph pulls to Fr
 game/Actors/FullSetScan.h	78	game/Actors	game/Actors	medium	actor record/pool, creation, equipment, flags, per-actor step, viewport packets 0x12/0x14/...; include graph pulls to Fr
 game/Actors/Drawing/GameCharacterEffects.cpp	1066	game/Actors/Drawing	game/Actors/Drawing	medium	(addr.) player draw: body, cloth, hanging items, item glows, weapon trails; include graph pulls to SocialChat (3 vs 2 o
@@ -768,8 +768,8 @@ game/Items/GameFloorItemDrawing.h	19	game/Items	game/Items	high	inventory grids,
 game/Items/GameFloorItems.cpp	174	game/Items	game/Items	medium	inventory grids, cursor item, floor items, item names/prices, UI item 3D; include graph pulls to GameScene (2 vs 1 own)
 game/Items/GameFloorItems.h	36	game/Items	game/Items	medium	inventory grids, cursor item, floor items, item names/prices, UI item 3D; include graph pulls to GameScene (2 vs 1 own)
 game/Messenger/GameFriends.cpp	172	game/Messenger	game/Messenger	high	friends and letters (2026-11-21 review)
-game/Messenger/FriendReplies.h	38	game/Messenger	game/Messenger/In	high	the handlers of the friend packets, split from the friends (AR4.6)
-game/Messenger/FriendReplies.cpp	265	game/Messenger	game/Messenger/In	high	the handlers of the friend packets, split from the friends (AR4.6)
+game/Messenger/In/FriendReplies.h	38	game/Messenger/In	game/Messenger/In	high	the handlers of the friend packets, split from the friends (AR4.6)
+game/Messenger/In/FriendReplies.cpp	265	game/Messenger/In	game/Messenger/In	high	the handlers of the friend packets, split from the friends (AR4.6)
 game/Messenger/GameFriends.h	74	game/Messenger	game/Messenger	high	friends and letters (2026-11-21 review)
 game/Movement/GameGates.cpp	211	game/Movement	game/Movement	medium	movement and gates, out of Hero (2026-11-21 review)
 game/Movement/GameGates.h	37	game/Movement	game/Movement	medium	movement and gates, out of Hero (2026-11-21 review)
@@ -801,8 +801,8 @@ game/Weather/GameLeafClouds.h	18	game/Weather	game/Weather	high	leaves, rain and
 game/Weather/GameLeaves.cpp	383	game/Weather	game/Weather	high	leaves, rain and clouds, like Weather/ in TrinityCore and cMaNGOS (2026-11-21 review)
 game/Weather/GameLeaves.h	65	game/Weather	game/Weather	high	leaves, rain and clouds, like Weather/ in TrinityCore and cMaNGOS (2026-11-21 review)
 game/Messenger/GameLetters.cpp	54	game/Messenger	game/Messenger	high	friends and letters (2026-11-21 review)
-game/Messenger/LetterReplies.h	66	game/Messenger	game/Messenger/In	high	the handlers of the letters, the friend chat and the rooms' connection, split from the letters (AR4.6)
-game/Messenger/LetterReplies.cpp	665	game/Messenger	game/Messenger/In	high	the handlers of the letters, the friend chat and the rooms' connection, split from the letters (AR4.6)
+game/Messenger/In/LetterReplies.h	66	game/Messenger/In	game/Messenger/In	high	the handlers of the letters, the friend chat and the rooms' connection, split from the letters (AR4.6)
+game/Messenger/In/LetterReplies.cpp	665	game/Messenger/In	game/Messenger/In	high	the handlers of the letters, the friend chat and the rooms' connection, split from the letters (AR4.6)
 game/Messenger/GameLetters.h	39	game/Messenger	game/Messenger	high	friends and letters (2026-11-21 review)
 game/Chat/GameMessages.cpp	120	game/Chat	game/Chat	high	the chat that was in Social (2026-11-21 review)
 game/Chat/GameMessages.h	74	game/Chat	game/Chat	high	the chat that was in Social (2026-11-21 review)
@@ -816,7 +816,7 @@ game/Movement/GameMovement.cpp	907	game/Movement	game/Movement	medium	movement a
 game/Movement/GameMovement.h	114	game/Movement	game/Movement	medium	movement and gates, out of Hero (2026-11-21 review)
 game/Movement/GameMovementState.h	79	game/Movement	game/Movement	medium	movement and gates, out of Hero (2026-11-21 review)
 game/Movement/HeroMovementHooks.h	66	game/Movement	game/Movement	high	what the hero's step asks of other modules, one slot per call in the original's order (AR4.2)
-game/Hud/GamePanels.cpp	69	game/Hud	game/Hud	high	the HUD's panels in the session's registry: opening the character and the friends (AR4.6)
+game/Hud/HudPanels.cpp	69	game/Hud	game/Hud	high	the HUD's panels in the session's registry: opening the character and the friends (AR4.6)
 game/Effects/GameParticles.cpp	363	game/Effects	game/Effects	medium	the game-side particle driver (emission, step and draw over the shared table); it calls effects, fauna and actors, so it stays above Particles, in Effects (AR0.1 review)
 game/Effects/GameParticles.h	150	game/Effects	game/Effects	medium	the game-side particle driver (emission, step and draw over the shared table); it calls effects, fauna and actors, so it stays above Particles, in Effects (AR0.1 review)
 game/Party/GamePartyWindow.cpp	546	game/Party	game/Party	high	the party (2026-11-21 review)
@@ -860,10 +860,10 @@ game/Guild/GuildMarks.cpp	163	game/Guild	game/Guild	high	guild/alliance/war stat
 game/Guild/GuildMarks.h	89	game/Guild	game/Guild	high	guild/alliance/war state, packets, windows, marks (CL9 hito 8)
 game/Guild/GuildPanels.cpp	267	game/Guild	game/Guild	high	guild/alliance/war state, packets, windows, marks (CL9 hito 8)
 game/Guild/GuildPanels.h	64	game/Guild	game/Guild	high	guild/alliance/war state, packets, windows, marks (CL9 hito 8)
-game/Guild/GuildReceive.cpp	954	game/Guild	game/Guild/In	high	guild/alliance/war state, packets, windows, marks (CL9 hito 8)
+game/Guild/In/GuildReceive.cpp	954	game/Guild/In	game/Guild/In	high	guild/alliance/war state, packets, windows, marks (CL9 hito 8)
 game/Guild/GuildWar.h	28	game/Guild	game/Guild	high	the guilds' marks and the war's clear, out of the guild's packets (AR4.6)
 game/Guild/GuildWar.cpp	64	game/Guild	game/Guild	high	the guilds' marks and the war's clear, out of the guild's packets (AR4.6)
-game/Guild/GuildReceive.h	91	game/Guild	game/Guild/In	high	guild/alliance/war state, packets, windows, marks (CL9 hito 8)
+game/Guild/In/GuildReceive.h	91	game/Guild/In	game/Guild/In	high	guild/alliance/war state, packets, windows, marks (CL9 hito 8)
 game/Guild/GuildState.h	466	game/Guild	game/Guild	high	guild/alliance/war state, packets, windows, marks (CL9 hito 8)
 game/Guild/GuildWindow.cpp	913	game/Guild	game/Guild	high	guild/alliance/war state, packets, windows, marks (CL9 hito 8)
 game/Guild/GuildWindow.h	143	game/Guild	game/Guild	high	guild/alliance/war state, packets, windows, marks (CL9 hito 8)
@@ -917,8 +917,8 @@ game/MapScripts/Icarus/IcarusObjectStep.cpp	206	game/MapScripts/Icarus	game/MapS
 game/MapScripts/Icarus/IcarusObjectStep.h	73	game/MapScripts/Icarus	game/MapScripts/Icarus	high	what that map does, like TrinityCore's per-zone scripts (2026-11-21 review)
 game/Joints/InfernoJoints.cpp	173	game/Joints	game/Joints	high	joints (ribbons and beams), a module of their own; Effects reach them through a Kernel port (AR4.3)
 game/Items/InventoryMoves.cpp	2015	game/Items	game/Items	medium	inventory grids, cursor item, floor items, item names/prices, UI item 3D; include graph pulls to SocialChat (8 vs 5 own)
-game/Items/ItemReplies.h	76	game/Items	game/Items/In	high	the handlers of the item moves, deletes, durability, potions and equipment, split from the inventory moves (AR4.6)
-game/Items/ItemReplies.cpp	388	game/Items	game/Items/In	high	the handlers of the item moves, deletes, durability, potions and equipment, split from the inventory moves (AR4.6)
+game/Items/In/ItemReplies.h	76	game/Items/In	game/Items/In	high	the handlers of the item moves, deletes, durability, potions and equipment, split from the inventory moves (AR4.6)
+game/Items/In/ItemReplies.cpp	388	game/Items/In	game/Items/In	high	the handlers of the item moves, deletes, durability, potions and equipment, split from the inventory moves (AR4.6)
 game/Items/InventoryMoves.h	408	game/Items	game/Items	medium	inventory grids, cursor item, floor items, item names/prices, UI item 3D; include graph pulls to SocialChat (8 vs 5 own)
 game/Items/InventoryReply.cpp	60	game/Items	game/Items	high	inventory grids, cursor item, floor items, item names/prices, UI item 3D
 game/Items/InventoryReply.h	41	game/Items	game/Items	high	inventory grids, cursor item, floor items, item names/prices, UI item 3D
@@ -970,8 +970,8 @@ game/MapScripts/LandOfTrials/LandOfTrialsObjectServices.cpp	158	game/MapScripts/
 game/MapScripts/LandOfTrials/LandOfTrialsObjectServices.h	44	game/MapScripts/LandOfTrials	game/MapScripts/LandOfTrials	high	what that map does, like TrinityCore's per-zone scripts (2026-11-21 review)
 game/Messenger/LetterPortrait.cpp	970	game/Messenger	game/Messenger	medium	friends and letters (2026-11-21 review)
 game/Messenger/LetterPortrait.h	186	game/Messenger	game/Messenger	medium	friends and letters (2026-11-21 review)
-game/Player/LevelUpPointReply.cpp	80	game/Player	game/Player/In	high	own record [0x7681eb0], derived stats (addr.), set options, damages, F3 06/F3 10
-game/Player/LevelUpPointReply.h	33	game/Player	game/Player/In	high	own record [0x7681eb0], derived stats (addr.), set options, damages, F3 06/F3 10
+game/Player/In/LevelUpPointReply.cpp	80	game/Player/In	game/Player/In	high	own record [0x7681eb0], derived stats (addr.), set options, damages, F3 06/F3 10
+game/Player/In/LevelUpPointReply.h	33	game/Player/In	game/Player/In	high	own record [0x7681eb0], derived stats (addr.), set options, damages, F3 06/F3 10
 game/Joints/LightningJoints.cpp	615	game/Joints	game/Joints	high	joints (ribbons and beams), a module of their own; Effects reach them through a Kernel port (AR4.3)
 game/Assets/LoadedWorld.cpp	117	game/Assets	game/Assets	high	the login scene's world: the terrain's tiles on the GPU and the terrain's waves and pass (AR4.1)
 game/Assets/LoadedWorld.h	79	game/Assets	game/Assets	high	the login scene's world: the terrain's tiles on the GPU and the terrain's waves and pass (AR4.1)
@@ -985,8 +985,8 @@ game/Scenes/LoginScene.cpp	2197	game/Scenes	game/Scenes	medium	scenes 1-4 (loadi
 game/Scenes/LoginScene.h	356	game/Scenes	game/Scenes	medium	scenes 1-4 (loading, login, character select, create) and their 3D sets; include graph pulls to SceneFlow (10 vs 5 own)
 game/Assets/LorenciaModelFiles.cpp	60	game/Assets	game/Assets	high	models and textures, out of Kernel (2026-11-21 review)
 game/Assets/LorenciaModelFiles.h	12	game/Assets	game/Assets	high	models and textures, out of Kernel (2026-11-21 review)
-game/Combat/MagicAttackCount.cpp	109	game/Combat	game/Combat/In	high	character attack step (addr.)/(addr.), hits, combat/skill replies, damage numbers
-game/Combat/MagicAttackCount.h	31	game/Combat	game/Combat/In	high	character attack step (addr.)/(addr.), hits, combat/skill replies, damage numbers
+game/Combat/In/MagicAttackCount.cpp	109	game/Combat/In	game/Combat/In	high	character attack step (addr.)/(addr.), hits, combat/skill replies, damage numbers
+game/Combat/In/MagicAttackCount.h	31	game/Combat/In	game/Combat/In	high	character attack step (addr.)/(addr.), hits, combat/skill replies, damage numbers
 game/Hud/MapBanner.cpp	191	game/Hud	game/Hud	medium	the map name banner the HUD draws on arrival (AR0.1, file added after the annex)
 game/Hud/MapBanner.h	88	game/Hud	game/Hud	medium	the map name banner the HUD draws on arrival (AR0.1, file added after the annex)
 game/Session/MapLoad.cpp	386	game/Session	game/Session	medium	the map load run by the world entry and the transitions; it reaches actors, events, fauna and world objects, so it sits above them (AR0.1 review)
@@ -1034,10 +1034,10 @@ game/Sound/MonsterSounds.cpp	137	game/Sound	game/Sound	medium	the per-model soun
 game/Sound/MonsterSounds.h	42	game/Sound	game/Sound	medium	the per-model sound table and the sound request (2026-11-21 review)
 game/Monsters/MonsterStepCases.cpp	217	game/Monsters	game/Monsters	medium	per-type cases of the non-player step ((addr.)/(addr.)); include graph pulls to Hud (2 vs 1 own)
 game/Monsters/MonsterStepCases.h	65	game/Monsters	game/Monsters	medium	per-type cases of the non-player step ((addr.)/(addr.)); include graph pulls to Hud (2 vs 1 own)
-game/Monsters/MonsterViewport.cpp	524	game/Monsters	game/Monsters/In	medium	monster/NPC creation, kinds table, viewport 0x13/0x1F, attack step, sounds; include graph pulls to Actors (5 vs 1 own)
-game/Monsters/MonsterViewport.h	69	game/Monsters	game/Monsters/In	medium	monster/NPC creation, kinds table, viewport 0x13/0x1F, attack step, sounds; include graph pulls to Actors (5 vs 1 own)
-game/Actors/MovementReplies.cpp	292	game/Actors	game/Actors/In	high	actor record/pool, creation, equipment, flags, per-actor step, viewport packets 0x12/0x14/...
-game/Actors/MovementReplies.h	55	game/Actors	game/Actors/In	high	actor record/pool, creation, equipment, flags, per-actor step, viewport packets 0x12/0x14/...
+game/Monsters/In/MonsterViewport.cpp	524	game/Monsters/In	game/Monsters/In	medium	monster/NPC creation, kinds table, viewport 0x13/0x1F, attack step, sounds; include graph pulls to Actors (5 vs 1 own)
+game/Monsters/In/MonsterViewport.h	69	game/Monsters/In	game/Monsters/In	medium	monster/NPC creation, kinds table, viewport 0x13/0x1F, attack step, sounds; include graph pulls to Actors (5 vs 1 own)
+game/Actors/In/MovementReplies.cpp	292	game/Actors/In	game/Actors/In	high	actor record/pool, creation, equipment, flags, per-actor step, viewport packets 0x12/0x14/...
+game/Actors/In/MovementReplies.h	55	game/Actors/In	game/Actors/In	high	actor record/pool, creation, equipment, flags, per-actor step, viewport packets 0x12/0x14/...
 game/MapScripts/Noria/NoriaObjectServices.cpp	182	game/MapScripts/Noria	game/MapScripts/Noria	high	what that map does, like TrinityCore's per-zone scripts (2026-11-21 review)
 game/MapScripts/Noria/NoriaObjectServices.h	18	game/MapScripts/Noria	game/MapScripts/Noria	high	what that map does, like TrinityCore's per-zone scripts (2026-11-21 review)
 game/Monsters/NpcChatter.cpp	195	game/Monsters	game/Monsters	medium	what NPC characters say from the actor step; NPC characters live with monsters (kinds table), the talk windows are Npc's (AR0.1 review)
@@ -1053,8 +1053,8 @@ game/Npc/NpcWindowState.h	40	game/Npc	game/Npc	high	the NPC windows' own state: 
 game/Npc/NpcWindowSteps.cpp	733	game/Npc	game/Npc	high	NPC talk, shop/warehouse/chaos box/jewel mix/pet trainer windows (CL9 hito 6)
 game/Npc/NpcWindowSteps.h	81	game/Npc	game/Npc	high	NPC talk, shop/warehouse/chaos box/jewel mix/pet trainer windows (CL9 hito 6)
 game/Npc/NpcWindows.cpp	239	game/Npc	game/Npc	high	NPC talk, shop/warehouse/chaos box/jewel mix/pet trainer windows (CL9 hito 6)
-game/Npc/NpcReplies.h	62	game/Npc	game/Npc/In	high	the handlers of the NPC windows' packets, split from the NPC windows (AR4.6)
-game/Npc/NpcReplies.cpp	461	game/Npc	game/Npc/In	high	the handlers of the NPC windows' packets, split from the NPC windows (AR4.6)
+game/Npc/In/NpcReplies.h	62	game/Npc/In	game/Npc/In	high	the handlers of the NPC windows' packets, split from the NPC windows (AR4.6)
+game/Npc/In/NpcReplies.cpp	461	game/Npc/In	game/Npc/In	high	the handlers of the NPC windows' packets, split from the NPC windows (AR4.6)
 game/Npc/NpcWindows.h	108	game/Npc	game/Npc	high	NPC talk, shop/warehouse/chaos box/jewel mix/pet trainer windows (CL9 hito 6)
 game/Events/ObjectCollapse.cpp	232	game/Events	game/Events	high	Devil Square/Blood Castle/Chaos Castle/Crywolf/Kalima event packets, windows, map objects
 game/Events/ObjectCollapse.h	72	game/Events	game/Events	high	Devil Square/Blood Castle/Chaos Castle/Crywolf/Kalima event packets, windows, map objects
@@ -1089,8 +1089,8 @@ game/Effects/ParticleDrawServices.h	58	game/Effects	game/Effects	high	model effe
 game/Party/PartyActors.cpp	182	game/Party	game/Party	high	the party (2026-11-21 review)
 game/Party/PartyActors.h	78	game/Party	game/Party	high	the party (2026-11-21 review)
 game/PersonalShop/PersonalShopLists.cpp	124	game/PersonalShop	game/PersonalShop	high	the personal shop (2026-11-21 review)
-game/PersonalShop/ShopReplies.h	54	game/PersonalShop	game/PersonalShop/In	high	the handlers of the 3F 01, 05, 06 and 0x13, split from the shop lists (AR4.6)
-game/PersonalShop/ShopReplies.cpp	292	game/PersonalShop	game/PersonalShop/In	high	the handlers of the 3F 01, 05, 06 and 0x13, split from the shop lists (AR4.6)
+game/PersonalShop/In/ShopReplies.h	54	game/PersonalShop/In	game/PersonalShop/In	high	the handlers of the 3F 01, 05, 06 and 0x13, split from the shop lists (AR4.6)
+game/PersonalShop/In/ShopReplies.cpp	292	game/PersonalShop/In	game/PersonalShop/In	high	the handlers of the 3F 01, 05, 06 and 0x13, split from the shop lists (AR4.6)
 game/PersonalShop/PersonalShopLists.h	71	game/PersonalShop	game/PersonalShop	high	the personal shop (2026-11-21 review)
 game/Social/PersonalShopTitles.cpp	134	game/Social	game/Social	high	the methods of the shop signs' map (addr.), which lives in the social state; the signs' drawing is PersonalShop's
 game/Social/PersonalShopTitles.h	56	game/Social	game/Social	high	the methods of the shop signs' map (addr.), which lives in the social state; the signs' drawing is PersonalShop's
@@ -1098,11 +1098,11 @@ game/PersonalShop/PersonalShopWindow.cpp	650	game/PersonalShop	game/PersonalShop
 game/PersonalShop/PersonalShopWindow.h	102	game/PersonalShop	game/PersonalShop	medium	the personal shop (2026-11-21 review)
 game/Pets/PetHelperSteps.cpp	382	game/Pets	game/Pets	high	Dark Lord raven/horse, helper table (addr.), A7/A8/A9, pet window
 game/Pets/PetHelperSteps.h	65	game/Pets	game/Pets	high	Dark Lord raven/horse, helper table (addr.), A7/A8/A9, pet window
-game/Pets/PetOrders.cpp	83	game/Pets	game/Pets/In	high	Dark Lord raven/horse, helper table (addr.), A7/A8/A9, pet window
-game/Pets/PetOrders.h	33	game/Pets	game/Pets/In	high	Dark Lord raven/horse, helper table (addr.), A7/A8/A9, pet window
+game/Pets/In/PetOrders.cpp	83	game/Pets/In	game/Pets/In	high	Dark Lord raven/horse, helper table (addr.), A7/A8/A9, pet window
+game/Pets/In/PetOrders.h	33	game/Pets/In	game/Pets/In	high	Dark Lord raven/horse, helper table (addr.), A7/A8/A9, pet window
 game/Pets/PetStats.cpp	116	game/Pets	game/Pets	medium	Dark Lord raven/horse, helper table (addr.), A7/A8/A9, pet window; include graph pulls to SessionApply (2 vs 1 own)
-game/Pets/PetInfoReply.h	29	game/Pets	game/Pets/In	high	the handler of the A9, the pets' information, split from the pet stats (AR4.6)
-game/Pets/PetInfoReply.cpp	214	game/Pets	game/Pets/In	high	the handler of the A9, the pets' information, split from the pet stats (AR4.6)
+game/Pets/In/PetInfoReply.h	29	game/Pets/In	game/Pets/In	high	the handler of the A9, the pets' information, split from the pet stats (AR4.6)
+game/Pets/In/PetInfoReply.cpp	214	game/Pets/In	game/Pets/In	high	the handler of the A9, the pets' information, split from the pet stats (AR4.6)
 game/Pets/PetStats.h	58	game/Pets	game/Pets	medium	Dark Lord raven/horse, helper table (addr.), A7/A8/A9, pet window; include graph pulls to SessionApply (2 vs 1 own)
 game/Pets/PetWindowState.h	13	game/Pets	game/Pets	high	the pet window's tab, held by the session (AR4.6)
 game/Pets/TransitionRaven.cpp	58	game/Pets	game/Pets	high	the raven a transition or the F3 10 creates again, out of the session (AR4.2)
@@ -1113,13 +1113,13 @@ game/PetTrainer/PetTrainer.cpp	438	game/PetTrainer	game/PetTrainer	high	the pet 
 game/PetTrainer/PetTrainer.h	121	game/PetTrainer	game/PetTrainer	high	the pet trainer (2026-11-21 review)
 game/PetTrainer/PetTrainerDrawing.cpp	551	game/PetTrainer	game/PetTrainer	high	the pet trainer (2026-11-21 review)
 game/PetTrainer/PetTrainerDrawing.h	28	game/PetTrainer	game/PetTrainer	high	the pet trainer (2026-11-21 review)
-game/Actors/PkLevelReply.cpp	118	game/Actors	game/Actors/In	medium	the F3 08 handler: the PK state of an actor and its chat notice (AR0.1 review)
-game/Actors/PkLevelReply.h	21	game/Actors	game/Actors/In	medium	the F3 08 handler: the PK state of an actor and its chat notice (AR0.1 review)
+game/Actors/In/PkLevelReply.cpp	118	game/Actors/In	game/Actors/In	medium	the F3 08 handler: the PK state of an actor and its chat notice (AR0.1 review)
+game/Actors/In/PkLevelReply.h	21	game/Actors/In	game/Actors/In	medium	the F3 08 handler: the PK state of an actor and its chat notice (AR0.1 review)
 game/Joints/PlasmaJoints.cpp	171	game/Joints	game/Joints	high	joints (ribbons and beams), a module of their own; Effects reach them through a Kernel port (AR4.3)
 game/Actors/PlayerActionSpeeds.cpp	41	game/Actors	game/Actors	high	actor record/pool, creation, equipment, flags, per-actor step, viewport packets 0x12/0x14/...
 game/Actors/PlayerActionSpeeds.h	21	game/Actors	game/Actors	high	actor record/pool, creation, equipment, flags, per-actor step, viewport packets 0x12/0x14/...
-game/Quests/QuestReplies.cpp	232	game/Quests	game/Quests/In	high	quests (2026-11-21 review)
-game/Quests/QuestReplies.h	55	game/Quests	game/Quests/In	high	quests (2026-11-21 review)
+game/Quests/In/QuestReplies.cpp	232	game/Quests/In	game/Quests/In	high	quests (2026-11-21 review)
+game/Quests/In/QuestReplies.h	55	game/Quests/In	game/Quests/In	high	quests (2026-11-21 review)
 game/Quests/QuestState.h	66	game/Quests	game/Quests	high	quests (2026-11-21 review)
 game/Quests/QuestWindow.h	68	game/Quests	game/Quests	high	quests (2026-11-21 review)
 game/Quests/QuestWindowDrawing.cpp	639	game/Quests	game/Quests	high	quests (2026-11-21 review)
@@ -1184,8 +1184,8 @@ game/Skills/SkillDelays.cpp	168	game/Skills	game/Skills	high	skills, a module of
 game/Skills/SkillDelays.h	46	game/Skills	game/Skills	high	skills, a module of their own like Spells/ in TrinityCore (2026-11-21 review)
 game/Actors/SkillHits.cpp	131	game/Actors	game/Actors	high	the characters around a point that a skill hits and their C1 10, which effects, joints and blasts send (AR4.2)
 game/Actors/SkillHits.h	50	game/Actors	game/Actors	high	the characters around a point that a skill hits and their C1 10, which effects, joints and blasts send (AR4.2)
-game/Skills/SkillReplies.cpp	1053	game/Skills	game/Skills/In	medium	skills, a module of their own; review in AR4.2 (2026-11-21 review)
-game/Skills/SkillReplies.h	83	game/Skills	game/Skills/In	medium	skills, a module of their own; review in AR4.2 (2026-11-21 review)
+game/Skills/In/SkillReplies.cpp	1053	game/Skills/In	game/Skills/In	medium	skills, a module of their own; review in AR4.2 (2026-11-21 review)
+game/Skills/In/SkillReplies.h	83	game/Skills/In	game/Skills/In	medium	skills, a module of their own; review in AR4.2 (2026-11-21 review)
 game/Skills/SkillsState.h	13	game/Skills	game/Skills	high	the skills' own global, the threshold of the skill step, held by the session (AR4.6)
 game/Tooltips/SkillTooltip.cpp	643	game/Tooltips	game/Tooltips	high	item, skill and pet tooltips, above Items, Skills and Pets (2026-11-21 review)
 game/Tooltips/SkillTooltip.h	32	game/Tooltips	game/Tooltips	high	item, skill and pet tooltips, above Items, Skills and Pets (2026-11-21 review)
@@ -1196,8 +1196,8 @@ game/Effects/SkullEffects.h	55	game/Effects	game/Effects	high	model effects; use
 game/Hud/Slides.cpp	78	game/Hud	game/Hud	high	game UI step/frame order, HUD (addr.), character/inventory windows, panels, misc windows
 game/Hud/Slides.h	33	game/Hud	game/Hud	high	game UI step/frame order, HUD (addr.), character/inventory windows, panels, misc windows
 game/Social/SocialEvents.cpp	185	game/Social	game/Social	high	trade, party, duel, friends, letters, personal shops (CL9 hito 7, 9, 10)
-game/Social/SocialReplies.h	141	game/Social	game/Social/In	high	the handlers of the trade, party, duel and shop sign packets, split from the social events (AR4.6)
-game/Social/SocialReplies.cpp	843	game/Social	game/Social/In	high	the handlers of the trade, party, duel and shop sign packets, split from the social events (AR4.6)
+game/Social/In/SocialReplies.h	141	game/Social/In	game/Social/In	high	the handlers of the trade, party, duel and shop sign packets, split from the social events (AR4.6)
+game/Social/In/SocialReplies.cpp	843	game/Social/In	game/Social/In	high	the handlers of the trade, party, duel and shop sign packets, split from the social events (AR4.6)
 game/Social/SocialEvents.h	89	game/Social	game/Social	high	trade, party, duel, friends, letters, personal shops (CL9 hito 7, 9, 10)
 game/Social/SocialRequests.cpp	417	game/Social	game/Social	high	trade, party, duel, friends, letters, personal shops (CL9 hito 7, 9, 10)
 game/Social/SocialRequests.h	130	game/Social	game/Social	high	trade, party, duel, friends, letters, personal shops (CL9 hito 7, 9, 10)
@@ -1480,8 +1480,8 @@ game/MapScripts/Kalima/KalimaWorld.cpp	379	game/MapScripts/Kalima	game/MapScript
 game/MapScripts/Kalima/KalimaWorld.h	55	game/MapScripts/Kalima	game/MapScripts/Kalima	medium	a map without an event: what Kalima does with the map as its gate (AR4.3 Step 0)
 game/MapScripts/Kalima/Kalima.h	13	game/MapScripts/Kalima	game/MapScripts/Kalima	high	the Kalima object types its script and the world objects' chains name (AR4.6)
 game/Weather/LeafWeather.cpp	65	game/Weather	game/Weather	medium	leaves, rain and clouds, like Weather/ in TrinityCore and cMaNGOS (2026-11-21 review)
-game/Weather/WeatherReply.h	20	game/Weather	game/Weather/In	high	the handler of the weather packet, split from the leaves (AR4.6)
-game/Weather/WeatherReply.cpp	25	game/Weather	game/Weather/In	high	the handler of the weather packet, split from the leaves (AR4.6)
+game/Weather/In/WeatherReply.h	20	game/Weather/In	game/Weather/In	high	the handler of the weather packet, split from the leaves (AR4.6)
+game/Weather/In/WeatherReply.cpp	25	game/Weather/In	game/Weather/In	high	the handler of the weather packet, split from the leaves (AR4.6)
 game/Weather/LeafWeather.h	29	game/Weather	game/Weather	medium	leaves, rain and clouds, like Weather/ in TrinityCore and cMaNGOS (2026-11-21 review)
 game/Weather/WeatherState.h	19	game/Weather	game/Weather	high	the leaves' rain and Crywolf's weather, which the leaves' step and drawing read (AR4.6)
 game/Weather/Leaves.cpp	189	game/Weather	game/Weather	medium	leaves, rain and clouds, like Weather/ in TrinityCore and cMaNGOS (2026-11-21 review)
@@ -1591,8 +1591,8 @@ game/Session/SessionContexts.h	77	game/Session	game/Session	high	the world's par
 game/Session/SessionContexts.cpp	143	game/Session	game/Session	high	the world's parts bound to the session: its senders, the chat's, the guild's, the castle's and the events' contexts and the publisher of the world entry (AR2.3)
 game/Session/GamePanelSet.h	69	game/Session	game/Session	high	each module's panel registered once per session in the world's panel table, with the session's wires (AR4.6)
 game/Session/GamePanelSet.cpp	59	game/Session	game/Session	high	each module's panel registered once per session in the world's panel table, with the session's wires (AR4.6)
-game/Session/SessionHandlers.h	103	game/Session	game/Session/In	high	the routed handlers that need the session itself: the warp, the regen, the trade request, the shop list, the events, the bound NPC windows and the short floor-item replies (AR2.3)
-game/Session/SessionHandlers.cpp	143	game/Session	game/Session/In	high	the routed handlers that need the session itself: the warp, the regen, the trade request, the shop list, the events, the bound NPC windows and the short floor-item replies (AR2.3)
+game/Session/In/SessionHandlers.h	103	game/Session/In	game/Session/In	high	the routed handlers that need the session itself: the warp, the regen, the trade request, the shop list, the events, the bound NPC windows and the short floor-item replies (AR2.3)
+game/Session/In/SessionHandlers.cpp	143	game/Session/In	game/Session/In	high	the routed handlers that need the session itself: the warp, the regen, the trade request, the shop list, the events, the bound NPC windows and the short floor-item replies (AR2.3)
 game/Kernel/PlayerKey.h	11	game/Kernel	game/Kernel	high	the key of the player's own character, a part a routed handler can name (AR2.2)
 game/Kernel/IPacketSender.h	15	game/Kernel	game/Kernel	high	the port a module sends a world packet through (AR4.1)
 game/Kernel/ISoundRequests.h	22	game/Kernel	game/Kernel	high	the port a module requests a sound through (AR4.1)
