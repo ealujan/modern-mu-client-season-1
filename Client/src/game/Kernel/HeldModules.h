@@ -238,9 +238,7 @@ public:
     Actors::MovementSpeedSharedState& movementSpeed;
     // [0x743a178] and [0x743a17c], what the last 0x505820 left (06, "El conjunto completo de 0x505820"): in the .bss,
     // 0 at start. 0x512a30 writes it with the published hero, and so do the characters' drawing (0x50ba30 at
-    // 0x50c91e), the login's and the selection's (ScanTheDrawnCharacter). nullopt after a game frame that reaches the
-    // characters (0x6374dd → 0x510d00), which MuRet does not draw: what it left is unknown, and 0x550990 stops with an
-    // error if it reads it.
+    // 0x50c91e), the login's and the selection's (ScanTheDrawnCharacter). A frame that draws no player keeps it.
     std::optional<Scan505820>& fullSetScan;
     // The confirmation box (CL9 milestone 7).
     Social::SocialState& social;

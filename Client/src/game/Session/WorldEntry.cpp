@@ -165,8 +165,8 @@ void CopyTheIdentity(const Protocol::FrontEnd::CharacterSelectResult& reply,
 // 0x4c4712: 0x512a30 con el héroe publicado de antes (0x743a170 cambia recién en 0x4c4725): el lugar 0 de
 // WinMain en la primera respuesta y el héroe anterior en una segunda. 0x550d10 le pone a ese el +0x358
 // (0x40d010, Q-C197). Si el lugar del héroe es el del publicado, 0x505820 corre ahí; si no, 0x550990 lee
-// lo que dejó el último dibujo de los personajes: el de la selección o, después de un frame del juego, uno
-// que MuRet no tiene (corta en 0x550990, P-C40).
+// lo que dejó el último dibujo de los personajes: el de la selección o el del último jugador que dibujó el
+// juego (Q-C188).
 Core::Expected<void, std::string> DressTheHero(const Kernel::WorldEntryResources& resources,
                                                const Models::Skeleton& player, WorldEntryResult& result)
 {

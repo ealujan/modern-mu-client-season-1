@@ -26,13 +26,4 @@ int OriginalFramesOfTheSteps::FramesAtDraw(Models::OriginalFramePace pace)
         m_carry %= Models::OriginalFrameTime;
     return 1;
 }
-
-bool OriginalFramesOfTheSteps::NextDrawIsAnOriginalFrame(Models::OriginalFramePace pace) const
-{
-    if (!m_started || pace == Models::OriginalFramePace::OncePerDraw)
-        return true;
-    const std::uint64_t newSteps = m_steps - m_stepsAtTheLastDraw;
-    return newSteps != 0 &&
-           m_carry + (Kernel::LogicStep * static_cast<std::int64_t>(newSteps)) >= Models::OriginalFrameTime;
-}
 } // namespace Client::Scenes

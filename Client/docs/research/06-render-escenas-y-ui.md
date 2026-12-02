@@ -6134,7 +6134,8 @@ la V del `0x19` y del `0x1c` baja 0,015 (`0x6b8a24`); el `0x1e` y el `0x47` saca
 que queda en la x87) y suman a `0x7b4ccc4`, con radio 2, la luz (b + 0,4; b + 0,6; b + 0,4) o (b + 0,9;
 b + 0,2; b + 0,2); el `0x29` a medio alpha; el `0x38` a `0x3b`, el `0x3e`, el `0x3f`, el `0x43` y el `0x46` con
 `+0x58` en −2; el `0x40` a 0,05 keys por paso; y, con cualquier tipo, el sonido `0x246` (`0x41ed10`). Después de
-la vista previa, `0x52d220` (la mariposa) y `0x53c670`, y `0x5446e0` con los dueños de las neblinas
+la vista previa, `0x52d220` (la mariposa y el `0x5ac/3` del set completo de un personaje de la lista, que como en
+el juego va por `Effects::StepFullSetFlare`, `0x52a9ad`) y `0x53c670`, y `0x5446e0` con los dueños de las neblinas
 (`0x634315`). `0x53c670` es el mismo paso de los joints que el del juego (`0x637123`), con los mismos globales: la luz
 dinámica, la altura del terreno, los 400 personajes, la tabla de efectos, el héroe y los modelos compartidos
 (`SelectionWorld::StepEffects`, novena vuelta de los joints). Sin servicio quedan el choque de las flechas
@@ -6741,9 +6742,8 @@ un error que nombra la dirección, nunca en silencio:
   primera llamada, `0x40e1b0` ([Los stats del registro propio](#los-stats-del-registro-propio)). Con
   ellas (`main.cpp` las carga), `0x512a30` vuelve entero: `0x505820` corre si el lugar sorteado es el
   del héroe anterior (`0x512ee7`, con `0x743a170` todavía en él) y, si no, `0x550990` lee lo que dejó
-  el último dibujo de los personajes, el de la selección ([El conjunto completo de
-  `0x505820`](#el-conjunto-completo-de-0x505820)); corta ahí solo si MuRet no sabe qué dejó (un frame
-  del juego en el medio). Cuando corta, la sesión queda en `Failed` con el héroe sin publicar
+  el último dibujo de los personajes, el de la selección o el del último jugador que dibujó el juego
+  ([El conjunto completo de `0x505820`](#el-conjunto-completo-de-0x505820)). Cuando corta en `0x512a30`, la sesión queda en `Failed` con el héroe sin publicar
   (`0x743a170` sin tocar), el contador sin bajar a 30 y los `rand()` gastados hasta ahí: el primer y el
   segundo cierre del registro, el pasto, el lugar del héroe, los 28 de `0x511290` y lo que `0x512a30`
   sacó antes de cortar. Lo que sigue a `0x512a30` (filas 6 a 17) es `Scenes::SettleWorldEntry`, que
@@ -6804,10 +6804,8 @@ la sesión, con `LoadMap` siempre y el héroe publicado en `WorldRuntime::hero`,
 en él (`WorldEntryTest.ASecondEntryReloadsAndRedrawsTheHeroSlot`,
 `ASecondEntryToTheOtherReferenceMapLoadsItAndKeepsThePreviousHero`,
 `TheSecondEntryRecalculatesThe358OfThePreviousHero` y `AnEntryInTheWorldIsAppliedAgainByTheSession`).
-Después de un frame del juego, `GameScene::PrepareFrame` deja `WorldRuntime::fullSetScan` sin valor:
-una segunda respuesta a otro lugar corta en `0x550990`, con el anterior todavía publicado, el nuevo
-construido y el contador como estaba (`AfterAGameFrameASecondEntryElsewhereStopsAt0x550990`, P-C40 c);
-al mismo lugar, `0x505820` vuelve a correr con el héroe reconstruido y la entrada sigue
+Después de un frame del juego, una segunda respuesta a otro lugar lee en `0x550990` lo que dejó el
+último `0x505820`, como el original (`AfterAGameFrameASecondEntryElsewhereReadsTheLastScan`); al mismo lugar, `0x505820` vuelve a correr con el héroe reconstruido y la entrada sigue
 (`AfterAGameFrameASecondEntryOnTheSameSlotScansTheRebuiltHero`). MuRet no tiene en el mundo ni
 cuervos ni telas que soltar, ni la lista `0x7245c8`. Los tiles los sube el dibujo del juego
 (`TerrainTiles`, con el pasto), y los modelos de los objetos, `WorldModels`. CL7b invalida esos
@@ -6863,8 +6861,7 @@ primera llamada no corre `0x505820`, salvo que el lugar sorteado sea el del hér
 lee lo que dejó el último dibujo de los personajes (Q-C188). MuRet (`Scenes::ApplyActorEquipment`) hace
 los once pasos: el 9 con `Scenes::ScanFullSet` sobre `WorldRuntime::fullSetScan`, que recibe en
 `ActorEquipmentContext::fullSetScan`, y el 10 con `Scenes::RecalculateOwnStats`, que corta con un error
-explícito donde falta lo que lee (abajo), también en `0x550990` si MuRet no sabe qué dejó el último
-`0x505820`. El cierre del registro gasta los 3.848 `rand()` también cuando corta.
+explícito donde falta lo que lee (abajo). El cierre del registro gasta los 3.848 `rand()` también cuando corta.
 
 ### El conjunto completo de `0x505820`
 
@@ -6923,11 +6920,11 @@ llena). Los dos globales son `WorldRuntime::fullSetScan`, que arranca en 0 y 0 y
 Lo escriben `ApplyActorEquipment` con el héroe publicado y el dibujo del login y de la selección
 (`ScanTheDrawnCharacter`), con cada personaje en el orden del pool, antes de `DrawCharacter`, una vez
 por frame del original (`OriginalFrameCarry`, como la tela) y solo si están las acciones de
-`Player.bmd`. En el juego, `GameScene::PrepareFrame`, en un frame del original que llega a `0x510d00`, lo deja
-sin valor (`nullopt`) hasta que un jugador llega a `0x50c91e` y publica el suyo (`ScanTheActor`), y `0x550990`
-corta con un error si lo lee antes de otro `0x505820` (P-C40). Un dibujo intermedio del modo desacoplado
-(`OriginalFramesOfTheSteps::NextDrawIsAnOriginalFrame` en falso) no es un frame del original: no lo borra ni lo
-publica, y lo que leen los pasos que siguen, como la C (`0x65ca1e` → `0x550d10`), es lo del último frame
+`Player.bmd`. En el juego lo publica cada jugador que un frame del original lleva hasta `0x50c91e`
+(`ScanTheActor`); un frame que no dibuja a ninguno, como el que sigue a un cambio de mapa (el héroe todavía no está
+visto con el trapecio del dibujo anterior, `0x50916d..0x5091a0`), lo deja como estaba, igual que el original, que no
+lo escribe en otro lado. Un dibujo intermedio del modo desacoplado no es un frame del original: no lo publica, y lo
+que leen los pasos que siguen, como la C (`0x65ca1e` → `0x550d10`), es lo del último frame
 (`GameSceneDrawTest.AnIntermediateDrawKeepsTheScanOfTheLastFrame`). El bloque del dibujo que decide lo que devuelve corre en la
 cola de los tres (`DrawGameCharacterEffects`): desde el cierre de la CL7, el login y la selección con el
 `FullSetScan` que devuelve `ScanTheDrawnCharacter` (el del último frame del original; entre frames, uno sobre
@@ -7461,8 +7458,9 @@ Monster34, `0x154/0x155` con mBahamut1/mYeti1. Las tablas de diez WORD de `0x612
 `{7b,7b,7c,7c,7d,−1,…}` y `{82,82,83,83,82,−1,…}` (valores hex). MuRet conserva pedidos
 y tablas lógicos de audio; esto no añade reproducción WAV.
 
-`FaunaModels` conserva CPU entre mapas, pero no inventa slots privados de textura. `0x6070a3`
-destruye BMD 0..159 y `0x61cc50` no libera `0x171/0x173`. El destructor BMD libera **por malla**
+`FaunaModels` no inventa slots privados de textura. `0x6070a3` destruye BMD 0..159 y `0x61cc50` no libera
+`0x171/0x173`; la carga del mapa y la vuelta a la selección sí sueltan `0x152..0x207` (`0x612230` y `0x612d50`,
+`FaunaModels::ReleaseTheCreatureModels`), con sus referencias de textura: el próximo alta los vuelve a leer y a subir. El destructor BMD libera **por malla**
 (`0x4f07b0..0x4f07c3`, salvo slot `0x12e`); una coincidencia por nombre suma el refcount byte
 (`0x60d645`). `0x63c18d..0x63c1b3` borra nombre/GL/datos sólo al bajar a cero. Una nueva subida
 suelta una referencia y luego **reemplaza el registro aun con referencias restantes** (`0x63bfcf`):
@@ -7927,7 +7925,7 @@ modelo compartido del tipo, `[0x5769ad8] + tipo · 0xe0` (`0x4fd6b0`). Leído en
 | `+0x381` | 0 | solo el punto 9 (*estático*) |
 | `+0x1a0` | 0 (`0x511c62`) | lo sube solo `0x4f97b0` (`0x4f9ba2`), desde la habilidad |
 | `+0x398` | 0 | lo escriben paquetes que MuRet no aplica |
-| `+0x399` | 0 (`0x511d3e`) | lo escriben paquetes que MuRet no aplica |
+| `+0x399` | 0 (`0x511d3e`) | lo ponen en 1 el `DF` (`0x4c6dfe`) y el `D3` del `0x186`; `0x4fb380` lo sube en cada paso y lo vuelve a 0 a los 16 (`Actors::SlideToTheTarget`) |
 | `+0x3d8` | 0 | en los personajes, solo la resta del punto 3 |
 | `+0x428` | −128 (`0x511c77`) | los paquetes lo ponen en `0x96` |
 | `+0x430` | 0 (`0x511878`) | — |
@@ -7999,7 +7997,7 @@ columnas son la dirección, los bytes, qué es y qué tiene MuRet.
 | `0x4381f0` | 500 | el nombre del `0xc5` | `Scenes::QueueWorldText`, desde `QueueTheGateName` (CL9 hito 2, fase 6c) |
 | `0x4fbe10` | 1.599 | la celda del héroe por la red, en los mapas 18 a 23 | corta |
 | `0x4fc450` | 819 | los WORD del registro propio | `StepTheOwnTimers` |
-| `0x4fb380` | 1.619 | `+0x398`, `+0x399` y el `0xf1` | el `0xf1`, `Scenes::StepTheFallingBall` (`0x4fb910`, CL9 hito 2, fase 6c) |
+| `0x4fb380` | 1.619 | `+0x398`, `+0x399` y el `0xf1` | el `+0x398`; el deslizamiento de `+0x399` hacia `+0x39a`/`+0x39b`, con la variante del Chaos Castle (`Actors::SlideToTheTarget`, `0x4fb3b9..0x4fb909`); el `0xf1`, `Scenes::StepTheFallingBall` (`0x4fb910`, CL9 hito 2, fase 6c) |
 | `0x4fb9e0` | 1.058 | muriéndose | `Scenes::StepActorDying`; corta en `0x4fba6d` y `0x4fbba8` (~~`0x4fbcdd`~~, las diez `0x5ac/5` en la tercera vuelta del lote de partículas; [Pegar al llegar](#pegar-al-llegar), "Morirse") |
 | `0x4e9980` | 191 | el alpha | `World::StepObjectAlpha` |
 | `0x4fcd00` | 473 | la animación | `StepTheAnimation`, con el `0x20a`; corta en `0x4fcd0c` y `0x4fcda2` |
@@ -12779,7 +12777,7 @@ está conectada en la CL9; se detalla abajo.
 | --- | --- | --- |
 | `0x4c3626`, `0x4c362b` | `0x622b00` y `0x41ee50`: paran sonidos | sin audio hasta la CL10 |
 | `0x4c3630` | `0x5be150`: sale en `0x5be160` sin un ítem en `[0x7879fbc]`; con uno, saca `rand()` y toca la caja de `0x723c80` | `ReturnTheCursorItem`, antes de liberar actores; conserva su orden, RNG y errores de dependencias |
-| `0x4c3635` | `0x61eef0`: `0x6070a0` (los efectos y los objetos del mapa; no toca el terreno ni el pasto), `0x612230` y `0x612d50` (sueltan los modelos `0x152..0x207` y los sonidos `0xa0..0x1c1`), `0x607b40` (los ítems del piso) y `0x510f70(−1)` (`0x61ef04`) | `ReleaseTheMapObjects`, `ClearWorldTransientPools`, piso.alive=false y `KillOtherActors(−1)`, en orden. Payloads y terreno/pasto se conservan; de los 400 sobrevive sólo clave `0xffff`, el slot 400 no se recorre (Q-C212). La descarga nativa de modelos/sonidos no se reproduce |
+| `0x4c3635` | `0x61eef0`: `0x6070a0` (los efectos y los objetos del mapa; no toca el terreno ni el pasto), `0x612230` y `0x612d50` (sueltan los modelos `0x152..0x207` y los sonidos `0xa0..0x1c1`), `0x607b40` (los ítems del piso) y `0x510f70(−1)` (`0x61ef04`) | `ReleaseTheMapObjects`, `ClearWorldTransientPools`, piso.alive=false y `KillOtherActors(−1)`, en orden. Payloads y terreno/pasto se conservan; de los 400 sobrevive sólo clave `0xffff`, el slot 400 no se recorre (Q-C212). Los modelos `0x152..0x207` los suelta `FaunaModels::ReleaseTheCreatureModels`; los sonidos, `ReleaseWorldSounds` |
 | `0x4c363a` | `0x42fdc0`: globales de la interfaz a su valor inicial | estado/etapa de Crywolf en 0 y NPC elegido en −1; los otros globales siguen sin representación |
 | `0x4c363f` | la escena 4 | `WorldRuntime::orderedScene`: el `SceneManager` la toma después del `Poll` y entra en su próximo paso, antes del paso de la escena (`SceneManager::Step`) |
 | `0x4c3649..0x4c38e4` | el estado `0x32` y el `F3 00` | la sesión: `WriteCharacterListRequest` |
@@ -13782,7 +13780,8 @@ GL_REPEAT, 1)`. Un `.bmd` que falta no cierra: `0x60da30` solo cierra con `Monst
 MuRet: `Scenes::MonsterModelTable` (las tablas: `CommonMonsterSpeeds`, `MonsterSpeedFactorOf`, `EarlyMonsterSpeedsOf`,
 `MonsterFirstActionStops`, `MonsterModelCaseOf`, `MonsterTextureFolderOf` y `NpcModelCaseOf`) y
 `FaunaModels::LoadMonster` y `LoadNpc`, que cargan en `Assets::AssetsState::fauna`, el dueño que dura más que los
-mapas, con la biblioteca del mapa detrás para las guardas (el `0x19f` que carga el mapa 30, `WorldModels::LoadTheSpearman`,
+mapas (la carga del mapa, la del login y la vuelta a la selección sueltan los `0x152..0x207` con
+`ReleaseTheCreatureModels`, como `0x612230` y `0x612d50`), con la biblioteca del mapa detrás para las guardas (el `0x19f` que carga el mapa 30, `WorldModels::LoadTheSpearman`,
 no se vuelve a leer). Las texturas suben por la tabla propia de `FaunaModels`, con el backend que le liga
 `GameScene::Enter` (sin él, el alta corta). Los `.wav` quedan en `FaunaModels::SoundFiles` y las tablas de `0x612c80`
 en `SoundActions` (el audio es de la CL10). Una velocidad que caería fuera de las acciones del modelo corta (el

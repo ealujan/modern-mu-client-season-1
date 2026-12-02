@@ -20,6 +20,7 @@
 #include "Events/ObjectCollapse.h"
 #include "Actors/Drawing/PosePublishing.h"
 #include "Kernel/PoseBuffer.h"
+#include "Joints/EffectSpawner.h"
 #include "Joints/FaunaJointCreation.h"
 #include "Kernel/DrawTailState.h"
 #include "Effects/GameModelEffectDrawing.h"
@@ -38,6 +39,7 @@
 #include "Particles/SpriteDrawing.h"
 #include "Kernel/WorldRuntime.h"
 #include "Kernel/WorldState.h"
+#include "Effects/CharacterEffectSteps.h"
 #include "Effects/GameModelEffects.h"
 #include "Kernel/JointRequest.h"
 #include "Terrain/GroundMarks.h"
@@ -281,8 +283,17 @@ Core::Expected<void, std::string> SelectionWorld::StepEffects(Kernel::WorldState
             world.PlaceModel(type, placement);
         },
         .soundAt = [&world](Audio::SoundId id, const glm::vec3& origin) { world.Runtime().RequestSound(id, origin); }};
+    const Joints::EffectSpawner spawner;
     for (Effects::ModelEffect& effect : world.Map().effects.Effects())
     {
+        // 0x52a9ad: the full set's 0x5ac/3 reads its owner and creates joints, as in the game.
+        if (effect.type == Effects::IcarusFlareEffect && effect.subtype == Effects::FullSetFlareSubtype)
+        {
+            if (auto stepped = Effects::StepFullSetFlare(effect, world.DrawTail().joints, &spawner, cloth.random);
+                !stepped.HasValue())
+                return Core::Unexpected(stepped.Error() + ", en la selección (0x52d220)");
+            continue;
+        }
         const auto* skeleton = effect.type == Effects::EarthquakeBurstEffect
                                    ? nullptr
                                    : m_models.SkeletonOf(Models::ModelId{static_cast<std::uint16_t>(effect.type)});

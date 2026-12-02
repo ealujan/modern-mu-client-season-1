@@ -11,6 +11,7 @@
 #include "Joints/JointKernels.h"
 #include "Kernel/WorldState.h"
 #include "Kernel/JointRequest.h"
+#include "Effects/ModelEffects.h"
 
 #include "support/FakeTextureStore.h"
 #include "support/RecordingSink.h"
@@ -71,6 +72,37 @@ TEST(SelectionJointsTest, TheRedBoltFindsTheSharedModelsInTheSelection)
     ASSERT_TRUE(joint.alive);
     // A starting y of 40, less than 50 · 1.5: it arrives in the first stretch and stays at the shared model's origin.
     EXPECT_EQ(joint.position, origin);
+}
+
+// 0x52d220 in the selection (0x634310) steps the full set's 0x5ac/3 of a listed character as the game does (0x52a9ad):
+// with life 30, a multiple of 15, it circles its owner and leaves the 0x619/9 there.
+TEST(SelectionJointsTest, TheFullSetFlareOfAListedCharacterStepsAsInTheGame)
+{
+    Client::Tests::RecordingSink sink;
+    Client::Core::Log log(sink, Client::Core::LogLevel::Debug);
+    Client::Tests::FakeTextureStore store;
+    Client::FrontEnd::SelectionWorld selection(store, log);
+    auto world = std::make_unique<Client::Kernel::WorldState>();
+    Client::Terrain::DynamicWorldLight light;
+    auto cloth = std::make_unique<Client::Models::ClothWorld>();
+    ActorState& owner = world->Actors()[0];
+    owner.alive = true;
+    owner.position = {12000.0f, 13000.0f, 300.0f};
+    auto& effects = world->Map().effects;
+    const auto created = effects.CreateFullSetFlare(owner.position, owner.angles, glm::vec3(0.5f), &owner);
+    ASSERT_TRUE(created.has_value());
+
+    const auto stepped =
+        selection.StepEffects(*world, light.Lighting(), *cloth, 0.0f, [](float, float) { return 300.0; }, 0);
+
+    ASSERT_TRUE(stepped.HasValue()) << stepped.Error();
+    const Client::Effects::ModelEffect& flare = effects.Effects()[*created];
+    EXPECT_EQ(flare.speed, 1.0f);
+    EXPECT_EQ(flare.transform.position.z, 320.0f);
+    const JointState& joint = world->DrawTail().joints[0];
+    EXPECT_TRUE(joint.alive);
+    EXPECT_EQ(joint.type, 0x619);
+    EXPECT_EQ(joint.subtype, 9);
 }
 
 // 0x53c670 in the selection (0x634310) reaches the same cases as the game, but MuRet does not give it the siege and

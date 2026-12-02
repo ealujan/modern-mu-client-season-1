@@ -148,46 +148,6 @@ TEST(OriginalFramesOfTheStepsTest, WithoutStepsTheDrawsAreIntermediate)
     EXPECT_EQ(frames.FramesAtDraw(OriginalFramePace::ByTheClock), 1) << "80 ms de pasos: un frame de 46,875";
 }
 
-// The game's PrepareFrame asks before the draw whether it will be a frame of the original, to forget 0x505820's scan
-// only then: the answer is that of the FramesAtDraw that follows, at any FPS and in both modes, and asking does not
-// count the draw. Above 25 FPS in decoupled mode there are intermediate draws; in faithful, none.
-TEST(OriginalFramesOfTheStepsTest, TheQuestionBeforeTheDrawIsWhatTheDrawCounts)
-{
-    for (const OriginalFramePace pace : {OriginalFramePace::ByTheClock, OriginalFramePace::OncePerDraw})
-    {
-        for (const double fps : {10.0, 21.33, 25.0, 60.0, 144.0})
-        {
-            OriginalFramesOfTheSteps frames;
-            const auto drawTime =
-                std::chrono::duration_cast<Client::Core::Duration>(std::chrono::duration<double>(1.0 / fps));
-            Client::Core::Duration owed{};
-            int intermediate = 0;
-            for (int draw = 0; draw < static_cast<int>(fps * 10.0); ++draw)
-            {
-                owed += drawTime;
-                while (owed >= Client::Kernel::LogicStep)
-                {
-                    owed -= Client::Kernel::LogicStep;
-                    frames.Step();
-                }
-                const bool asked = frames.NextDrawIsAnOriginalFrame(pace);
-                ASSERT_EQ(frames.NextDrawIsAnOriginalFrame(pace), asked) << fps << " FPS, dibujo " << draw;
-                const int counted = frames.FramesAtDraw(pace);
-                ASSERT_EQ(asked, counted > 0) << fps << " FPS, dibujo " << draw;
-                intermediate += counted == 0 ? 1 : 0;
-            }
-            if (pace == OriginalFramePace::OncePerDraw)
-            {
-                EXPECT_EQ(intermediate, 0) << fps << " FPS";
-            }
-            else if (fps > 25.0)
-            {
-                EXPECT_GT(intermediate, 0) << fps << " FPS";
-            }
-        }
-    }
-}
-
 // The faithful draw already comes after its steps.
 TEST(OriginalFramesOfTheStepsTest, InTheFaithfulModeEachDrawIsOneOriginalFrame)
 {

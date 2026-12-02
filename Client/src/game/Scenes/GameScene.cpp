@@ -89,6 +89,9 @@
 #include "Kernel/WorldState.h"
 #include "Ui/ChatInput.h"
 #include "Ui/ChatLog.h"
+#include "Ui/Dialogs.h"
+#include "Ui/GameText.h"
+#include "Ui/MessageArea.h"
 #include "Ui/FriendModel.h"
 #include "Ui/GameCursor.h"
 #include "Ui/GameUiState.h"
@@ -125,8 +128,10 @@
 #include <algorithm>
 #include <bit>
 #include <chrono>
+#include <cstddef>
 #include <functional>
 #include <cstdint>
+#include <format>
 #include <optional>
 #include <string_view>
 #include <ratio>
@@ -140,6 +145,8 @@ namespace
 {
 // 0x636838: the game camera's yaw on the first step, 0xc2340000.
 constexpr float EntryYaw = -45.0f;
+// 0x4b321c: the FD_CLOSE's message (0x76bd560, text 3).
+constexpr std::size_t DisconnectedText = 3;
 // 0x636dce: what remains of the camera shake (0x7d325c8) on each step, the 0.2 of 0x6b8854.
 constexpr float ShakeDecay = std::bit_cast<float>(std::uint32_t{0x3e4ccccd});
 // 0x635b3d and 0x63726f: on map 6 the camera and the trapezoid point compare the hero's name.
@@ -297,6 +304,11 @@ void GameScene::Step(const Input::InputState& input)
         }
     }
     m_cameraFrames.Step();
+    if (auto followed = FollowTheLostConnection(); !followed.HasValue())
+    {
+        m_failure = followed.Error();
+        return;
+    }
     if (auto dialogs = StepTheDialogs(input); !dialogs.HasValue())
     {
         m_failure = dialogs.Error();
@@ -318,6 +330,33 @@ void GameScene::Step(const Input::InputState& input)
     // also 0x48ea50's): the original sends it at once, through each room's connection.
     if (m_context.world != nullptr)
         Messenger::FlushTheChatRoomOrders(m_context.world->Runtime().oldWindows.chatRooms, m_session);
+}
+
+Core::Expected<void, std::string> GameScene::FollowTheLostConnection()
+{
+    if (m_session == nullptr || m_context.world == nullptr || m_session->State() != FrontEnd::SessionState::Failed)
+        return {};
+    Kernel::WorldRuntime& runtime = m_context.world->Runtime();
+    if (!m_connectionLost)
+    {
+        m_connectionLost = true;
+        m_context.log.Info("la conexión con el GameServer está cerrada: se abre la ventana {:#04x}",
+                           Ui::DisconnectDialog);
+        if (m_session->Failure() == FrontEnd::SessionFailure::GameServerLost)
+        {
+            const std::optional<std::string_view> text = Ui::TextAt(m_texts, DisconnectedText);
+            if (!text)
+                return Core::Unexpected(std::format("0x4b3226: falta el texto {} de Text.bmd", DisconnectedText));
+            if (m_context.textMeasure == nullptr)
+                return Core::Unexpected(std::string("0x4b3226: falta el medidor de los textos (0x555190)"));
+            if (auto added =
+                    Chat::AddGameMessage(runtime, *m_context.textMeasure, m_screen, {}, *text, Ui::SystemMessage);
+                !added.HasValue())
+                return added;
+        }
+    }
+    Ui::PushDialog(runtime.dialogs, Ui::DisconnectDialog);
+    return {};
 }
 
 void GameScene::StepEntry()
@@ -741,19 +780,6 @@ void GameScene::PrepareFrame()
     }
     // 0x63722e: cmp esi, 0x1e and jle, signed.
     m_holdFrame = counter > Kernel::WaitDrawThreshold;
-    if (m_holdFrame)
-    {
-        return;
-    }
-    // P-C40: the preventive invalidation is kept while the original frame has unported stages and branches. The player
-    // that reaches 0x50c91e then publishes its real scan; if the draw stops before, the value stays unknown. It does
-    // not represent a write of the original in PrepareFrame. Only before an original frame: an intermediate draw does
-    // not reach 0x510d00 or publish (ScanTheActor), and [0x743a178] and [0x743a17c] keep the last frame's. If it
-    // cleared them, the C (0x65ca1e → 0x550d10) would stop at 0x550990 after almost any draw above 21.33 FPS.
-    if (m_cameraFrames.NextDrawIsAnOriginalFrame(OriginalFramePaceOf(m_context.pacing)))
-    {
-        runtime.fullSetScan = std::nullopt;
-    }
 }
 
 void GameScene::Render(Render::Frame::SceneCanvas& canvas, float /*alpha*/)
@@ -1371,7 +1397,7 @@ void GameScene::Leave()
     m_sandTextures.Release();
 }
 
-// Q-C70: without a connection, the game goes on; text 3 of the message area belongs to CL9.
+// Q-C70: without a connection, the game goes on under dialog 0x70 (FollowTheLostConnection).
 std::optional<Kernel::SceneId> GameScene::Next() const
 {
     return std::nullopt;

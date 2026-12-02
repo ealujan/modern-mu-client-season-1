@@ -567,6 +567,7 @@ void LoginScene::LoadTheWorld()
     }
     // 0x6349bc → 0x61a58c: loading the login map frees the previous world's reservations.
     Kernel::WorldState& world = CharacterWorld();
+    States().assets.fauna.ReleaseTheCreatureModels();
     if (world.Runtime().audio != nullptr)
     {
         world.Runtime().audio->ReleaseWorldSounds();

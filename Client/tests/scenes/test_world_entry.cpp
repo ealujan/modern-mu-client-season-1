@@ -603,8 +603,8 @@ TEST_F(WorldEntryTest, TheEntryReadsWhatTheSelectionDrawingLeft)
     EXPECT_EQ(tested.world.Runtime().fullSetScan->dword743a178, 12);
 }
 
-// After a game frame that draws the characters, MuRet does not know what 0x505820 left: with another slot, the
-// entry stops at 0x550990 with the hero unpublished and the rand() up to there, without the tail.
+// If the caller does not give what 0x505820 left last, with another slot the entry stops at 0x550990 with the hero
+// unpublished and the rand() up to there, without the tail.
 TEST_F(WorldEntryTest, WithoutKnowingTheLastScanTheEntryStopsAt0x550990)
 {
     Entry tested(m_dataRoot, Seed);
@@ -813,9 +813,6 @@ TEST_F(WorldEntryTest, ARavenIsCreatedAt420d60AfterTheWait)
 // 0x511290, 0x4f2250's two suffixes, 0x550d10's tail, the counter and the windows.
 constexpr int WholeEntryRandoms = (4 * OwnRecordClose) + GrassRandoms + HeroRandom + ConstructionRandoms +
                                   (2 * StopRandom) + TailRandoms + WaitClose + WindowRandoms;
-// Up to the stop at 0x550990, without knowing what 0x505820 left: the first and the second inline close, the grass,
-// the slot, 0x511290, 0x4f2250's suffix and 0x512a30's close, without the tail.
-constexpr int EntryUpTo550990 = (3 * OwnRecordClose) + GrassRandoms + HeroRandom + ConstructionRandoms + StopRandom;
 // A game frame without steps: the counter (0x637229) and the two accesses to the hero's cell (0x635ae0).
 constexpr int FrameRandoms = 4 + 8;
 // From an entry's slot to the Lorencia game frame after it; from the frame, to the next one's slot.
@@ -893,7 +890,7 @@ std::size_t AliveActors(const Entry& tested)
 }
 
 // A complete frame without steps, like AZeroStepFrameAfterTheEntryDrawsTheTerrainUpToTheObjects: it reaches
-// 0x510d00 without a seen actor that publishes 0x505820; it keeps the unknown scan.
+// 0x510d00 without a seen player, so 0x505820 does not run and the scan the entry left stays.
 void DrawAGameFrame(Entry& tested)
 {
     tested.world.Runtime().drawingEnabled = true;
@@ -915,6 +912,8 @@ void DrawAGameFrame(Entry& tested)
     Client::Tests::RecordingFrameTarget target;
     const CrtRandom before = tested.cloth.random;
     const FirstObjectPass objects = LorenciaObjectPass(Advanced(before, FrameRandoms));
+    const std::optional<Client::Kernel::Scan505820> scanBefore = tested.world.Runtime().fullSetScan;
+    ASSERT_TRUE(scanBefore.has_value());
 
     scene.PrepareFrame();
     ASSERT_FALSE(scene.HoldsTheLastFrame());
@@ -923,7 +922,9 @@ void DrawAGameFrame(Entry& tested)
     ASSERT_FALSE(scene.Failure().has_value()) << *scene.Failure();
     target.Present();
     ASSERT_TRUE(target.frames.back().presented);
-    ASSERT_FALSE(tested.world.Runtime().fullSetScan.has_value());
+    ASSERT_TRUE(tested.world.Runtime().fullSetScan.has_value());
+    ASSERT_EQ(tested.world.Runtime().fullSetScan->dword743a178, scanBefore->dword743a178);
+    ASSERT_EQ(tested.world.Runtime().fullSetScan->byte743a17c, scanBefore->byte743a17c);
     ASSERT_EQ(tested.cloth.random.State(),
               Advanced(before, FrameRandoms + objects.randoms + FramePickingRandoms + HudRandoms).State());
     scene.Leave();
@@ -1080,9 +1081,9 @@ TEST_F(WorldEntryTest, TheSecondEntryRecalculatesThe358OfThePreviousHero)
 }
 
 // After a game frame, a second reply elsewhere dresses the new one with the previous one published: 0x505820 does
-// not run and 0x550990 reads what the frame's character drawing left, which MuRet does not have. It stops there
-// (P-C40) with the previous one still published and the new one built, both alive, and the counter as it was.
-TEST_F(WorldEntryTest, AfterAGameFrameASecondEntryElsewhereStopsAt0x550990)
+// not run and 0x550990 reads what was left in [0x743a178] and [0x743a17c]. The frame drew no player, so that is still
+// what the first entry left (Q-C188): the entry goes through, publishes the new hero and keeps the previous one alive.
+TEST_F(WorldEntryTest, AfterAGameFrameASecondEntryElsewhereReadsTheLastScan)
 {
     Entry tested(m_dataRoot, Seed);
     const Client::Tables::ItemSetTables sets = NoSets();
@@ -1092,32 +1093,29 @@ TEST_F(WorldEntryTest, AfterAGameFrameASecondEntryElsewhereStopsAt0x550990)
     ASSERT_TRUE(ApplyWorldEntry(CableReply(), PlayerKey, resources, publisher).HasValue());
     const std::size_t firstSlot = tested.world.Runtime().hero;
     ASSERT_NO_FATAL_FAILURE(DrawAGameFrame(tested));
-    // As if steps had run (0x59af01).
-    tested.world.Runtime().movement.warpCounter = 7;
+    const Client::Kernel::Scan505820 scan = *tested.world.Runtime().fullSetScan;
     const CrtRandom afterTheFrame = tested.cloth.random;
     const std::size_t secondSlot = NextHeroSlot(afterTheFrame);
     ASSERT_NE(secondSlot, firstSlot);
 
     const auto second = ApplyWorldEntry(ReplyAt(0, 143, 120, 3), PlayerKey, resources, publisher);
 
-    ASSERT_FALSE(second.HasValue());
-    EXPECT_NE(second.Error().find("0x550990"), std::string::npos) << second.Error();
-    EXPECT_EQ(publisher.calls, 1);
-    EXPECT_EQ(tested.world.Runtime().hero, firstSlot);
-    EXPECT_EQ(tested.world.Runtime().heroSlot, static_cast<std::int32_t>(secondSlot));
+    ASSERT_TRUE(second.HasValue()) << second.Error();
+    EXPECT_EQ(publisher.calls, 2);
+    EXPECT_EQ(tested.world.Runtime().hero, secondSlot);
     EXPECT_TRUE(tested.world.Actors()[firstSlot].alive);
     EXPECT_TRUE(tested.world.Actors()[secondSlot].alive);
     EXPECT_EQ(tested.world.Actors()[secondSlot].key, PlayerKey);
-    EXPECT_EQ(tested.world.Runtime().movement.warpCounter, 7);
-    EXPECT_FALSE(tested.world.Runtime().fullSetScan.has_value());
+    ASSERT_TRUE(tested.world.Runtime().fullSetScan.has_value());
+    EXPECT_EQ(tested.world.Runtime().fullSetScan->dword743a178, scan.dword743a178);
+    EXPECT_EQ(tested.world.Runtime().fullSetScan->byte743a17c, scan.byte743a17c);
     EXPECT_EQ(tested.world.Runtime().ownRecordDepth, 0);
-    EXPECT_EQ(tested.cloth.random.State(), Advanced(afterTheFrame, EntryUpTo550990).State());
+    EXPECT_EQ(tested.cloth.random.State(), Advanced(afterTheFrame, WholeEntryRandoms).State());
 }
 
 // With the seed that draws the same slot twice, the second reply rebuilds the published hero in its record:
-// 0x512a30 dresses the published one, 0x505820 runs with it (0x512ee7) and leaves its own, and 0x550990 reads it
-// even though a game frame erased what came before. The class's parts are not a set: [0x743a178] at 0 and
-// [0x743a17c] at 1.
+// 0x512a30 dresses the published one, 0x505820 runs with it (0x512ee7) and leaves its own, and 0x550990 reads it.
+// The class's parts are not a set: [0x743a178] at 0 and [0x743a17c] at 1.
 TEST_F(WorldEntryTest, AfterAGameFrameASecondEntryOnTheSameSlotScansTheRebuiltHero)
 {
     const std::uint32_t seed = SeedOfTheSameSlotAfterAFrame();

@@ -12,6 +12,7 @@
 #include "Tables/ItemTable.h"
 #include "Data/Terrain/TerrainAttributes.h"
 #include "Data/Terrain/TerrainGrid.h"
+#include "Data/Terrain/TerrainHeights.h"
 #include "Network/Delivery.h"
 #include "Protocol/Outgoing.h"
 #include "Render/ModelBatch.h"
@@ -418,6 +419,70 @@ TEST(CharacterStepTest, SkillHitStunTurnsByItsOldCounterWithoutWrapping)
         EXPECT_EQ(tested.Hero().angles.z, 350.5f + static_cast<float>(counter) * 10.0f);
         EXPECT_EQ(tested.random.State(), Client::Tests::AfterDraws(Seed, SeenHeroDraws).State());
     }
+}
+
+// 0x4fb87e..0x4fb909: the DF leaves +0x399 at 1, and each step moves the character a fifth of the way to the center of
+// the server's cell on the x87 and puts it on the ground, without rand(). The step that finds it above 15 puts it back
+// at 0, and only then do the gates (0x59a04a) take the hero again.
+TEST(CharacterStepTest, ADfSlidesTheHeroToTheCellCenterForSixteenSteps)
+{
+    GameWorld tested;
+    tested.terrain.heights = std::make_unique<Client::Data::Terrain::TerrainHeights>();
+    ActorState& hero = tested.Hero();
+    hero.position = {500.0f, 600.0f, 123.0f};
+    hero.targetX = 8;
+    hero.targetY = 9;
+    hero.byte399 = 1;
+    const auto slid = [](float from, std::uint8_t cell)
+    {
+        const double start = static_cast<double>(from);
+        return static_cast<float>((static_cast<double>(cell) * 100.0 + 50.0 - start) *
+                                      static_cast<double>(std::bit_cast<float>(0x3e4ccccdu)) +
+                                  start);
+    };
+    float x = hero.position.x;
+    float y = hero.position.y;
+
+    for (int step = 1; step <= 16; ++step)
+    {
+        SCOPED_TRACE(step);
+        const CrtRandom before = tested.random;
+        const auto stepped = tested.Step(Everything);
+        ASSERT_TRUE(stepped.HasValue()) << stepped.Error();
+        x = slid(x, 8);
+        y = slid(y, 9);
+        EXPECT_EQ(hero.position.x, x);
+        EXPECT_EQ(hero.position.y, y);
+        EXPECT_EQ(hero.position.z, 0.0f);
+        EXPECT_EQ(hero.byte399, step < 16 ? step + 1 : 0);
+        EXPECT_EQ(tested.random.State(), Client::Tests::AfterDraws(before.State(), SeenHeroDraws).State());
+    }
+    ASSERT_TRUE(tested.Step(Everything).HasValue());
+    EXPECT_EQ(hero.position.x, x) << "with +0x399 at 0 it stays";
+}
+
+// 0x4fb3f7..0x4fb879: in Chaos Castle the slide goes to the corner of the cell, and the step that leaves +0x399 above
+// 15 stands the character (0x4f2250), puts it on the corner and writes the protected cell, each write with its close.
+TEST(CharacterStepTest, InTheChaosCastleTheSlideEndsOnTheCellCorner)
+{
+    constexpr std::size_t Slot = 7;
+    GameWorld tested(18);
+    ActorState& other = tested.Other(Slot, 8, 9);
+    other.position = {500.0f, 600.0f, 0.0f};
+    other.byte399 = 14;
+    ASSERT_TRUE(tested.Step(Everything).HasValue());
+    EXPECT_EQ(other.byte399, 15);
+    const float x =
+        static_cast<float>((800.0 - 500.0) * static_cast<double>(std::bit_cast<float>(0x3e4ccccdu)) + 500.0);
+    EXPECT_EQ(other.position.x, x);
+
+    ASSERT_TRUE(tested.Step(Everything).HasValue());
+
+    EXPECT_EQ(other.byte399, 0);
+    EXPECT_EQ(other.position.x, 800.0f);
+    EXPECT_EQ(other.position.y, 900.0f);
+    EXPECT_EQ(other.cellX, 8);
+    EXPECT_EQ(other.cellY, 9);
 }
 
 TEST(CharacterStepTest, FullJointsKeepTheBoneEmitterSelectorsAndDecrementItsByte)

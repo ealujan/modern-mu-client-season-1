@@ -53,10 +53,13 @@ Core::Expected<void, std::string> ReleaseTheGame(const Kernel::WorldEntryResourc
 {
     Kernel::WorldState& world = resources.world;
     ReleaseTheMapObjects(world.Map());
+    Assets::FaunaModels* models = Kernel::FaunaModelsOf(resources);
+    // 0x61eef5 and 0x61eefa.
+    if (models != nullptr)
+        models->ReleaseTheCreatureModels();
     if (world.Runtime().audio != nullptr)
     {
         world.Runtime().audio->ReleaseWorldSounds();
-        Assets::FaunaModels* models = Kernel::FaunaModelsOf(resources);
         if (models == nullptr)
             return Core::Unexpected(std::string("0x61eef0: no fauna models (0x5769ad8)"));
         models->ResetSoundRegistrationStamps();

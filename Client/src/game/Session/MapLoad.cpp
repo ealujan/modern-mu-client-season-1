@@ -297,6 +297,9 @@ Core::Expected<void, std::string> LoadMap(std::uint8_t argumentMap, const MapLoa
     // Invalidación interna por intento, también si falla antes de alcanzar4377a0. No consume CRT.
     ++loaded.loadRevision;
     ReleaseTheMapObjects(loaded);
+    // 0x61a58c and 0x61a591.
+    if (context.faunaModels != nullptr)
+        context.faunaModels->ReleaseTheCreatureModels();
     ClearWorldTransientPools(context.world);
     ForgetThePreviousTerrain(loaded, context.terrain.current, reusePreviousPaths);
     if (context.scene != Kernel::SceneId::CharacterSelect)

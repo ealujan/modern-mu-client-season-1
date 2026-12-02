@@ -290,7 +290,7 @@ void PutOnTheBoxArmour(Kernel::ActorState& actor)
     actor.animation.action = BoxAction;
 }
 
-// 0x612d90(n) and 0x612270(model) on the game models that are never released (Assets::AssetsState::fauna), with the
+// 0x612d90(n) and 0x612270(model) on the game models (Assets::AssetsState::fauna, released by the map load), with the
 // current map and the texture table the game binds.
 Core::Expected<void, std::string> LoadTheModel(const MonsterStep& step, const Kernel::WorldEntryResources& resources)
 {

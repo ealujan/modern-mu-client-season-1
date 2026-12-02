@@ -121,9 +121,8 @@ Core::Expected<void, std::string> RunOwnStatHelpersAndTail(Kernel::OwnCharacterR
     if (!context.scan505820)
     {
         return Core::Unexpected(
-            std::string("0x550d10 (0x5512ac): 0x550990 lee [0x743a17c] y [0x743a178], y MuRet no sabe qué dejó el "
-                        "último 0x505820: el último frame del original que llegó a los personajes (0x510d00) no "
-                        "llevó a ninguno hasta 0x50c91e (0x50ba30)"));
+            std::string("0x550d10 (0x5512ac): 0x550990 lee [0x743a17c] y [0x743a178], y no le dieron lo que dejó el "
+                        "último 0x505820"));
     }
     if (auto done = UpdateOwnWord62(own, context.items, *context.scan505820, &setOptions); !done.HasValue())
     {

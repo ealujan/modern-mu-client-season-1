@@ -30,6 +30,7 @@
 #include "Actors/PlayerActionSpeeds.h"
 #include "Actors/ActorConstruction.h"
 #include "Actors/ActorDying.h"
+#include "Actors/ViewportRecord.h"
 #include "Kernel/ActorState.h"
 #include "Kernel/CharacterHead.h"
 #include "Assets/FaunaModels.h"
@@ -42,6 +43,7 @@
 #include "Actors/Drawing/WeaponTrail.h"
 #include "Math/Ftol.h"
 #include "Terrain/TerrainCulling.h"
+#include "Terrain/TerrainDefines.h"
 #include "Terrain/TerrainHeight.h"
 #include "Pathfinding/TerrainWalls.h"
 #include "Terrain/WorldTerrain.h"
@@ -79,6 +81,13 @@ constexpr std::int32_t FirstCellReportMap = 18;
 constexpr std::int32_t LastCellReportMap = 23;
 // 0x4fb910 and 0x505425: the type that falls and turns in 0x4fb380 and that 0x52f360 then follows.
 constexpr std::uint16_t FallingType = 0xf1;
+// 0x4fb3c7..0x4fb3d9: the slide of +0x399 moves a fifth (0x6b8854) of the way per step, and the jumping 0x186 0.07f
+// (0x6ba190).
+constexpr std::uint16_t JumpingType = 0x186;
+constexpr double JumpingSlideFactor = static_cast<double>(std::bit_cast<float>(0x3d8f5c29u));
+// 0x4fb445 and 0x4fb8ee: the slide ends after the step that leaves +0x399 above 15 (Chaos Castle) or that finds it
+// above 15 (the other maps).
+constexpr std::uint8_t LastSlideStep = 15;
 // 0x4f9580 with the 0x20a: times 1.5 (0x6b8b94) on actions 3 and 4 with +0x3e3; times 0.5 (0x6b882c) on 0x3f
 // past frame 6 (0x6b87f4) and on 0x44; times 0.1f (0x6b8a34) on 0x4d, 0x4f and 0x5a past 5.5
 // (0x6b8a40); in class 4, on 0x94, 0x51 and 0x5b between frame 1 (0x6b87d4) and 3 (0x6b86b8): times 0.125
@@ -337,6 +346,32 @@ Core::Expected<void, std::string> LeaveTheRemainsOf(Kernel::ActorState& actor, c
 }
 
 // 0x4fcb10(c, c) from 0x4fce57, with the action that finished.
+// 0x4f2250(c): the standing action, with what the step lends it.
+Core::Expected<void, std::string> StandTheActor(Kernel::ActorState& actor, const CharacterStepContext& context)
+{
+    const auto& terrain = Terrain::TerrainOrEmpty(context.terrain);
+    static const Models::Skeleton emptyPlayerSkeleton;
+    const Models::Skeleton* playerSkeleton = context.playerSkeleton;
+    if (playerSkeleton == nullptr)
+        playerSkeleton = &emptyPlayerSkeleton;
+    const bool player = actor.type == Tables::PlayerSkeletonModel;
+    const Models::Skeleton* actorSkeleton = player ? nullptr : ModelSkeletonOf(actor, context);
+    const std::span<const std::int16_t> modelSounds =
+        Assets::FaunaModelsOrEmpty(context.faunaModels).SoundActions(actor.type);
+    const auto stopped =
+        SetActorStop(actor, ActorStopContext{.runtime = context.world.Runtime(),
+                                             .scene = context.scene,
+                                             .playerSkeleton = *playerSkeleton,
+                                             .items = context.items,
+                                             .random = context.random,
+                                             .terrainWalls = terrain.attributes ? &terrain.attributes->cells : nullptr,
+                                             .actorSkeleton = actorSkeleton,
+                                             .modelSounds = modelSounds});
+    if (!stopped.HasValue())
+        return Core::Unexpected(stopped.Error());
+    return {};
+}
+
 Core::Expected<void, std::string> StopAtTheEnd(Kernel::ActorState& actor, const CharacterStepContext& context)
 {
     const std::uint8_t action = actor.animation.action;
@@ -358,34 +393,82 @@ Core::Expected<void, std::string> StopAtTheEnd(Kernel::ActorState& actor, const 
                        (action >= FirstCombatStop && action <= LastCombatStop) || !kept;
     if (stops)
     {
-        const auto& terrain = Terrain::TerrainOrEmpty(context.terrain);
-        static const Models::Skeleton emptyPlayerSkeleton;
-        const Models::Skeleton* playerSkeleton = context.playerSkeleton;
-        if (playerSkeleton == nullptr)
-            playerSkeleton = &emptyPlayerSkeleton;
-        const bool player = actor.type == Tables::PlayerSkeletonModel;
-        const Models::Skeleton* actorSkeleton = player ? nullptr : ModelSkeletonOf(actor, context);
-        const std::span<const std::int16_t> modelSounds =
-            Assets::FaunaModelsOrEmpty(context.faunaModels).SoundActions(actor.type);
-        const auto stopped = SetActorStop(
-            actor, ActorStopContext{.runtime = context.world.Runtime(),
-                                    .scene = context.scene,
-                                    .playerSkeleton = *playerSkeleton,
-                                    .items = context.items,
-                                    .random = context.random,
-                                    .terrainWalls = terrain.attributes ? &terrain.attributes->cells : nullptr,
-                                    .actorSkeleton = actorSkeleton,
-                                    .modelSounds = modelSounds});
-        if (!stopped.HasValue())
-        {
-            return Core::Unexpected(stopped.Error());
-        }
+        if (auto stood = StandTheActor(actor, context); !stood.HasValue())
+            return stood;
     }
     // 0x4fcb71..0x4fcb7a: 0x44, also when 0x4f2250 set it, goes back to frame 0.
     if (actor.animation.action == HalvedAction)
     {
         actor.animation.frame = 0.0f;
     }
+    return {};
+}
+
+// 0x4fb3f7..0x4fb879: in Chaos Castle the slide goes toward the corner of the cell, and its last step stands the
+// character (0x4f2250), puts it on the corner and writes the protected cell (+0x41c and +0x420, each opened and
+// closed).
+Core::Expected<void, std::string> SlideInTheChaosCastle(Kernel::ActorState& actor, double factor,
+                                                        const CharacterStepContext& context)
+{
+    const auto toward = [factor](std::uint8_t cell, float coordinate)
+    {
+        const double from = static_cast<double>(coordinate);
+        return static_cast<float>((static_cast<double>(cell) * Terrain::CellSizeAsDouble - from) * factor + from);
+    };
+    actor.position.x = toward(actor.targetX, actor.position.x);
+    actor.position.y = toward(actor.targetY, actor.position.y);
+    ++actor.byte399;
+    if (actor.byte399 <= LastSlideStep)
+        return {};
+    if (auto stood = StandTheActor(actor, context); !stood.HasValue())
+        return stood;
+    actor.position.x = static_cast<float>(actor.targetX) * Terrain::CellSize;
+    actor.position.y = static_cast<float>(actor.targetY) * Terrain::CellSize;
+    WriteCell(actor.targetX, actor.cellX, actor.cellXAccesses, context.random);
+    WriteCell(actor.targetY, actor.cellY, actor.cellYAccesses, context.random);
+    actor.byte399 = 0;
+    return {};
+}
+
+// 0x4fb3b9..0x4fb909: the slide that the DF (0x4c6dfe) and the D3 of the 0x186 start with +0x399 at 1. Each step moves
+// the character part of the way to the center of the server's cell (+0x39a/+0x39b) on the x87 and, except the 0xf1,
+// puts it on the ground; after 16 steps +0x399 goes back to 0 (the 0x186 stands first). The gates wait for it
+// (0x59a04a).
+Core::Expected<void, std::string> SlideToTheTarget(Kernel::ActorState& actor, std::size_t slot,
+                                                   const CharacterStepContext& context)
+{
+    if (actor.byte399 == 0)
+        return {};
+    const double factor = actor.type == JumpingType ? JumpingSlideFactor : Math::FifthAsDouble;
+    if (Maps::IsChaosCastle(context.world.Runtime().map))
+        return SlideInTheChaosCastle(actor, factor, context);
+    const auto toward = [factor](std::uint8_t cell, float coordinate)
+    {
+        const double from = static_cast<double>(coordinate);
+        return static_cast<float>(
+            ((static_cast<double>(cell) + Math::HalfAsDouble) * Terrain::CellSizeAsDouble - from) * factor + from);
+    };
+    actor.position.x = toward(actor.targetX, actor.position.x);
+    actor.position.y = toward(actor.targetY, actor.position.y);
+    if (actor.type != FallingType)
+    {
+        const std::function<double(float, float)> height = TerrainHeightOf(context);
+        if (!height)
+        {
+            return Core::Unexpected(std::format(
+                "0x4fb8d9: falta la altura del terreno (0x5f93c0) para el deslizamiento del lugar {}", slot));
+        }
+        actor.position.z = static_cast<float>(height(actor.position.x, actor.position.y));
+    }
+    const std::uint8_t done = actor.byte399++;
+    if (done <= LastSlideStep)
+        return {};
+    if (actor.type == JumpingType)
+    {
+        if (auto stood = StandTheActor(actor, context); !stood.HasValue())
+            return stood;
+    }
+    actor.byte399 = 0;
     return {};
 }
 
@@ -702,6 +785,8 @@ Core::Expected<void, std::string> StepTheBody(Kernel::ActorState& actor, std::si
             static_cast<float>(static_cast<double>(actor.angles.z) + static_cast<double>(actor.byte398) * TurnPerCount);
         --actor.byte398;
     }
+    if (auto slid = SlideToTheTarget(actor, slot, context); !slid.HasValue())
+        return slid;
     // 0x4fd70e: 0x4fb380. 0xf1 falls (0x4fb910).
     if (actor.type == FallingType)
     {

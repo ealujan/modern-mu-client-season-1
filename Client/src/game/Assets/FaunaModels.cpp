@@ -47,6 +47,8 @@ constexpr std::array<std::int16_t, 10> NoSounds{};
 constexpr Data::Textures::Sampling MonsterSampling{Data::Textures::Filter::Nearest, Data::Textures::Wrap::Repeat};
 // The slot the BMD destructor does not release (0x4f07b0..0x4f07c3).
 constexpr std::uint16_t KeptSlot = 0x12e;
+// 0x612230 releases the NPC models up to 0x207 (0x612249).
+constexpr std::uint16_t LastNpcModel = 0x207;
 // NPC\BloodCastle01.bmd, with bones 43 and 44 hanging from 45 (Q-C108).
 constexpr std::uint16_t BloodCastleNpc = 0x1f3;
 
@@ -431,6 +433,23 @@ void FaunaModels::Release()
     m_store = nullptr;
     m_sharedTextures = nullptr;
     m_base = nullptr;
+}
+
+void FaunaModels::ReleaseTheCreatureModels()
+{
+    for (auto& [model, entry] : m_models)
+    {
+        if (model < FirstMonsterModel || model > LastNpcModel || entry.model.bones.empty())
+            continue;
+        if (m_sharedTextures != nullptr)
+            for (const auto slot : entry.textures)
+                if (slot.value != KeptSlot && slot != Render::UnboundModelTextureSlot)
+                    m_sharedTextures->Release(slot);
+        entry.model = {};
+        entry.skeleton = {};
+        entry.textures.clear();
+        entry.meshes.clear();
+    }
 }
 
 void FaunaModels::ResetSoundRegistrationStamps()

@@ -17,8 +17,11 @@
 #include "Protocol/Movement/World.h"
 #include "Protocol/Outgoing.h"
 #include "Models/Cloth.h"
+#include "Models/ModelId.h"
+#include "Render/TextureSlot.h"
 #include "Render/Text/FontSet.h"
 #include "Render/Text/IGlyphRasterizer.h"
+#include "Assets/FaunaModels.h"
 #include "Kernel/ActorState.h"
 #include "Kernel/DrawTailState.h"
 #include "Session/GamePanelSet.h"
@@ -45,6 +48,7 @@
 
 #include "support/Bytes.h"
 #include "support/FakeClock.h"
+#include "support/FakeTextureStore.h"
 #include "support/GoldenDir.h"
 #include "support/ItemSetFiles.h"
 #include "support/ItemFiles.h"
@@ -411,6 +415,41 @@ TEST(WorldTransitionsTest, MagicTeleportRetainsTheCounterAndOtherActorsWithoutAc
 class WorldTransitionsMapsTest : public Client::Tests::GoldenDataTest
 {
 };
+constexpr Client::Models::ModelId FirstMonsterModel{0x152};
+// Monster01 in model 0x152, as a creation in Lorencia loads it (0x612d90), with its texture in the fauna's table.
+void LoadTheFirstMonster(Transition& tested, Client::Tests::FakeTextureStore& store, Client::Render::TextureSlot& slot)
+{
+    Client::Assets::FaunaModels& fauna = tested.states.assets.fauna;
+    fauna.TextureTable().Bind(store);
+    auto context = fauna.LoadContextOf(tested.dataRoot, tested.log);
+    ASSERT_TRUE(context.has_value());
+    const auto loaded = fauna.LoadMonster(0, 0, *context);
+    ASSERT_TRUE(loaded.HasValue()) << loaded.Error();
+    ASSERT_FALSE(fauna.MeshTextures(FirstMonsterModel).empty());
+    slot = fauna.MeshTextures(FirstMonsterModel).front();
+    ASSERT_GT(fauna.TextureTable().References(slot), 0);
+    ASSERT_TRUE(store.Find(slot));
+}
+// 0x61a58c and 0x61a591: the 1C to another map releases the monster and NPC models (0x612230 and 0x612d50) with their
+// texture references. A monster of the next visit loads its model again instead of drawing slots that the map's
+// objects reused and released (the white monsters of a second visit to Devias).
+TEST_F(WorldTransitionsMapsTest, AMapChangeReleasesTheMonsterModelsAndTheirTextures)
+{
+    Client::Tests::FakeTextureStore store;
+    Transition tested;
+    Publisher publisher;
+    tested.dataRoot = m_dataRoot;
+    Client::Render::TextureSlot slot{};
+    ASSERT_NO_FATAL_FAILURE(LoadTheFirstMonster(tested, store, slot));
+
+    const auto noria = Client::Session::ApplyTeleport(Client::Protocol::Movement::Teleport{23, 3, 30, 31, 2},
+                                                      Transition::PlayerKey, tested.Resources(), publisher);
+
+    ASSERT_TRUE(noria.HasValue()) << noria.Error();
+    EXPECT_TRUE(tested.states.assets.fauna.MeshTextures(FirstMonsterModel).empty());
+    EXPECT_EQ(tested.states.assets.fauna.TextureTable().References(slot), 0);
+    EXPECT_FALSE(store.Find(slot));
+}
 // 0x4c7c17..0x4c7c4e: the 1C that changes map, after the z with the new heights, writes the system line "%s%s"
 // (0x6c8410) with the new map's name (0x5f0b40) and text 484, with the empty name (0x5767988, from the .bss).
 // Without a map change, it does not.
@@ -535,6 +574,30 @@ TEST_F(WorldTransitionsMapsTest, AGameServerCanReturnToSelectionAndEnterAgain)
     ASSERT_EQ(online.session.State(), Client::FrontEnd::SessionState::InWorld);
     EXPECT_EQ(tested.world.Runtime().map, 0);
     EXPECT_TRUE(tested.Hero().alive);
+}
+// 0x61eef5 and 0x61eefa: the return to the selection releases them too.
+TEST_F(WorldTransitionsMapsTest, TheReturnToTheSelectionReleasesTheMonsterModelsAndTheirTextures)
+{
+    Client::Tests::FakeTextureStore store;
+    Transition tested;
+    tested.dataRoot = m_dataRoot;
+    const Client::Kernel::WorldEntryResources resources = tested.Resources();
+    Client::Tests::LoggedInSession online(&resources);
+    ASSERT_NO_FATAL_FAILURE(online.LogIn());
+    Client::Network::PacketSerials serials;
+    online.socket.reads = {EntryPacket(serials)};
+    static_cast<void>(online.session.Poll());
+    ASSERT_EQ(online.session.State(), Client::FrontEnd::SessionState::InWorld);
+    Client::Render::TextureSlot slot{};
+    ASSERT_NO_FATAL_FAILURE(LoadTheFirstMonster(tested, store, slot));
+
+    online.socket.reads = {Client::Tests::FromTheGameServer(Client::Tests::Bytes({0xc1, 5, 0xf1, 2, 1}), serials)};
+    static_cast<void>(online.session.Poll());
+
+    ASSERT_EQ(online.session.State(), Client::FrontEnd::SessionState::WaitingCharacterList);
+    EXPECT_TRUE(tested.states.assets.fauna.MeshTextures(FirstMonsterModel).empty());
+    EXPECT_EQ(tested.states.assets.fauna.TextureTable().References(slot), 0);
+    EXPECT_FALSE(store.Find(slot));
 }
 TEST(WorldTransitionsTest, TeleportTickCountWrapsAndRetainsLogicalAccessDepths)
 {

@@ -186,6 +186,71 @@ TEST(FaunaModelsTest, PrepareLoadsMonster34AndKeepsTheGenericActionSettings)
     EXPECT_FALSE(skeleton->actions[6].repeats);
     EXPECT_EQ(models.SoundFiles().size(), 2U);
 }
+// 0x612d50 from the map load (0x61a560) and the return to the selection (0x61eef0): 0x4f0680 drops the texture
+// reference of each mesh of a monster model and empties it, so the next 0x612d90 reads it and uploads its texture
+// again.
+TEST(FaunaModelsTest, ReleasingTheCreatureModelsDropsTheirTexturesAndTheNextCreationLoadsThemAgain)
+{
+    Client::Tests::TemporaryFolder folder{"fauna-creature-release"};
+    WriteMonster(folder.Path(), 32);
+    Client::Tests::FakeTextureStore store;
+    Client::Tests::RecordingSink sink;
+    Client::Core::Log log{sink, Client::Core::LogLevel::Debug};
+    Client::Assets::FaunaModels fauna;
+    auto& table = fauna.TextureTable();
+    table.Bind(store);
+    Client::Assets::FaunaModelLoadContext context{folder.Path(), store, log, table.Slots(), &table};
+    ASSERT_TRUE(fauna.Prepare(0x1f, context).HasValue());
+    const Client::Models::ModelId model{0x171};
+    const auto slot = fauna.MeshTextures(model).front();
+    ASSERT_EQ(table.References(slot), 1);
+
+    fauna.ReleaseTheCreatureModels();
+
+    EXPECT_EQ(table.References(slot), 0);
+    EXPECT_FALSE(store.Find(slot));
+    EXPECT_TRUE(fauna.MeshTextures(model).empty());
+    ASSERT_NE(fauna.SkeletonOf(model), nullptr);
+    EXPECT_TRUE(fauna.SkeletonOf(model)->actions.empty());
+    ASSERT_TRUE(fauna.Prepare(0x1f, context).HasValue());
+    EXPECT_EQ(store.loadCalls, 2);
+    EXPECT_EQ(fauna.SkeletonOf(model)->actions.size(), 8u);
+    const auto reloaded = fauna.MeshTextures(model).front();
+    EXPECT_EQ(table.References(reloaded), 1);
+    EXPECT_TRUE(store.Find(reloaded));
+}
+
+// 0x4f068c: 0x4f0680 does nothing with a model without bones, which keeps its meshes and its texture reference.
+TEST(FaunaModelsTest, ACreatureModelWithoutBonesIsNotReleased)
+{
+    Client::Tests::TemporaryFolder folder{"fauna-creature-no-bones"};
+    auto boneless = Client::Tests::SampleModel();
+    const auto action = boneless.actions.front();
+    boneless.actions.assign(8, action);
+    boneless.bones.clear();
+    boneless.meshes.front().textureName = "fauna.tga";
+    Client::Tests::WriteSceneFile(folder.Path(), "Monster/Monster32.bmd",
+                                  Client::Tests::PlainBmd(Client::Tests::BmdContent(boneless), 0x0a));
+    Client::Tests::WriteSceneFile(folder.Path(), "Monster/fauna.OZT", Client::Tests::PlainOzt(2, 2));
+    Client::Tests::FakeTextureStore store;
+    Client::Tests::RecordingSink sink;
+    Client::Core::Log log{sink, Client::Core::LogLevel::Debug};
+    Client::Assets::FaunaModels fauna;
+    auto& table = fauna.TextureTable();
+    table.Bind(store);
+    Client::Assets::FaunaModelLoadContext context{folder.Path(), store, log, table.Slots(), &table};
+    const auto prepared = fauna.Prepare(0x1f, context);
+    ASSERT_TRUE(prepared.HasValue()) << prepared.Error();
+    const Client::Models::ModelId model{0x171};
+    const auto slot = fauna.MeshTextures(model).front();
+
+    fauna.ReleaseTheCreatureModels();
+
+    EXPECT_EQ(fauna.MeshTextures(model).front(), slot);
+    EXPECT_EQ(table.References(slot), 1);
+    EXPECT_TRUE(store.Find(slot));
+}
+
 TEST(FaunaModelsTest, MissingRequiredMonsterStopsBeforeTexturesOrFalsePreparation)
 {
     Client::Tests::TemporaryFolder folder{"fauna-missing"};

@@ -27,10 +27,6 @@ public:
     // discarded, and below 21.33 FPS each draw is a frame, with more steps, like the original on a slow machine.
     [[nodiscard]] int FramesAtDraw(Models::OriginalFramePace pace);
 
-    // What FramesAtDraw would give now, without counting the draw: whether the next one is a frame of the original. The
-    // game's PrepareFrame asks it before the draw, to forget only in a frame of the original what that frame rewrites.
-    [[nodiscard]] bool NextDrawIsAnOriginalFrame(Models::OriginalFramePace pace) const;
-
 private:
     std::uint64_t m_steps = 0;
     std::uint64_t m_stepsAtTheLastDraw = 0;

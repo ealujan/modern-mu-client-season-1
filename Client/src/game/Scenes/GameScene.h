@@ -177,6 +177,9 @@ public:
 private:
     // 0x6362b2..0x63693a: only the scene's first step.
     void StepEntry();
+    // 0x638640..0x638699 (Q-C70): with the GameServer connection closed, dialog 0x70 again on every step; the first
+    // time, the log line (0x7d3a148) and, if the server closed it (FD_CLOSE, 0x4b321a), text 3 as a system message.
+    [[nodiscard]] Core::Expected<void, std::string> FollowTheLostConnection();
     // The WndProc's mouse buttons and 0x623e70, the dialogs, before the scene's logic (GameSceneUi.cpp).
     [[nodiscard]] Core::Expected<void, std::string> StepTheDialogs(const Input::InputState& input);
     // 0x636ded..0x63705b: the step's UI block.
@@ -286,6 +289,7 @@ private:
     Guild::GuildMarkTextures m_guildMarks;
     bool m_sent = false;
     bool m_firstStep = true;
+    bool m_connectionLost = false;
     bool m_holdFrame = true;
     // The camera and what it reads, without main's (the tests that do not pass them).
     Camera::GameCamera m_localCamera;

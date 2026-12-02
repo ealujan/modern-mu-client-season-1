@@ -64,9 +64,9 @@ struct OwnStatsContext
     // milestone 4) and the incoming 24 and F3 14 (0x4d1c89 and 0x4d29cb) write it.
     OwnEquipmentOverride held{};
     // [0x743a178] and [0x743a17c], which 0x550990 reads: what the last 0x505820 left (WorldRuntime::fullSetScan).
-    // From 0x512a30 with the published hero, that same call's; otherwise the one of the last original frame that drew
-    // the characters (0x50ba30, at 0x50c91e): an in-between drawing does not change it. nullopt if MuRet does not know
-    // what it left: 0x550990 stops with an error.
+    // From 0x512a30 with the published hero, that same call's; otherwise the last player that a frame of the original
+    // drew (0x50ba30, at 0x50c91e): an in-between drawing does not change it. nullopt if the caller does not give it:
+    // 0x550990 stops with an error.
     std::optional<Kernel::Scan505820> scan505820 = std::nullopt;
 };
 

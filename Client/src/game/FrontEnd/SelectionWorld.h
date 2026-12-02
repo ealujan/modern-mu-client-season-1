@@ -128,8 +128,8 @@ public:
                                                                 Terrain::TerrainLighting& dynamicLighting,
                                                                 Crt::CrtRandom& random, float worldClock);
     // 0x52d220 and 0x53c670, after the preview: the model effects (the butterfly, with the terrain height
-    // and the frame's sprites, and the Fenrir's decal 0x14e, with timeGetTime() in `systemTime`) and the
-    // joints.
+    // and the frame's sprites, the Fenrir's decal 0x14e, with timeGetTime() in `systemTime`, and the full set's
+    // 0x5ac/3) and the joints.
     [[nodiscard]] Core::Expected<void, std::string>
     StepEffects(Kernel::WorldState& world, Terrain::TerrainLighting& dynamicLighting, Models::ClothWorld& cloth,
                 float worldClock, const std::function<double(float, float)>& height, std::uint32_t systemTime);

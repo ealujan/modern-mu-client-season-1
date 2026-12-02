@@ -64,8 +64,8 @@ struct FaunaResourceSound
 };
 // The models the original loads when a creation asks for them (0x612d90 and 0x612270): the fauna's (0x1f and 0x21,
 // models 0x171 and 0x173, from StepGameFauna) and the monsters' and NPCs' (from 0x5141e0, P-C176). In the original
-// they go to the global array at 0x5769ad8, which is not released on a map change: the owner outlives map changes,
-// and Bind only changes the borrowed library (the map's, which stays with the global one).
+// they go to the global array at 0x5769ad8: the owner outlives map changes, which release only the monsters' and NPCs'
+// (ReleaseTheCreatureModels), and Bind only changes the borrowed library (the map's, which stays with the global one).
 class GAME_API FaunaModels final : public Models::IModelLibrary
 {
 public:
@@ -109,6 +109,11 @@ public:
     // Byte `offset` of a model 0x612d90 wrote (0x88 of 0x16d, 0x613f97), if it wrote it.
     [[nodiscard]] std::optional<std::uint8_t> ModelByte(std::uint16_t model, std::uint8_t offset) const;
     void Release();
+    // 0x612230 and 0x612d50, from the map load (0x61a560) and the return to the selection (0x61eef0): 0x4f0680 on the
+    // models 0x152..0x207. One without bones keeps everything (0x4f068c). The others drop each mesh's texture reference
+    // but 0x12e's and lose their meshes, actions and bones, so the next creation loads them again (0x612dbc, 0x612298);
+    // their sounds (+0xaa) and the bytes 0x612d90 wrote stay.
+    void ReleaseTheCreatureModels();
     void ResetSoundRegistrationStamps();
     [[nodiscard]] ModelTextureTable& TextureTable();
     [[nodiscard]] const Data::Models::Model* Find(Models::ModelId model) const override;
