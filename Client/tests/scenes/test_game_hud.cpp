@@ -23,6 +23,7 @@
 #include "Hud/MapBanner.h"
 #include "Kernel/OwnCharacterRecord.h"
 #include "Tooltips/TooltipLines.h"
+#include "Kernel/WorldMap.h"
 #include "Kernel/WorldRuntime.h"
 #include "Kernel/WorldState.h"
 #include "CastleSiege/CastleBattleState.h"
@@ -1403,13 +1404,53 @@ TEST_F(GameHudTest, TheRepairCursorTurnsWithTheClock)
     }
 }
 
-// The cursor another wave reads: the objects one (CL9.1).
-TEST_F(GameHudTest, TheCursorsOfOtherWavesStop)
+// 0x5ac413..0x5ac51b: after the floor item's and the NPC's, the chosen object (0x6c8e34) draws CursorLeanAgainst (8)
+// for Lorencia's 0x85, the Dungeon's 0x3c, Devias' 0x5b and Noria's 0x26, and CursorSitDown (9) for any other, Atlans'
+// 0x27 too, at (x − 2, y − 2).
+TEST_F(GameHudTest, TheChosenObjectDrawsTheLeanOrTheSitCursor)
 {
-    world.Runtime().selectedTargets[3] = 1;
-    auto drawn = Cursor();
+    mouse = {100, 200};
+    Client::Kernel::WorldMap& map = world.Map();
+    map.objects.resize(2);
+    map.objects[1].identity = 7;
+    map.registrations.entries[4] = {.active = 1, .object = 7};
+    Client::Kernel::WorldRuntime& runtime = world.Runtime();
+    runtime.selectedTargets[3] = 4;
+    struct Case
+    {
+        std::int32_t map;
+        std::int16_t type;
+        std::uint16_t slot;
+    };
+    for (const Case object : {Case{0, 0x85, 8}, Case{1, 0x3c, 8}, Case{2, 0x5b, 8}, Case{3, 0x26, 8}, Case{0, 0x3c, 9},
+                              Case{1, 0x85, 9}, Case{3, 8, 9}, Case{7, 0x27, 9}, Case{30, 0x4d, 9}})
+    {
+        runtime.map = object.map;
+        map.objects[1].type = object.type;
+        sprites.Begin(Screen640);
+        const auto drawn = Cursor();
+        ASSERT_TRUE(drawn.HasValue()) << drawn.Error();
+        const std::vector<DrawnQuad> quads = QuadsOf(sprites);
+        ASSERT_EQ(quads.size(), 1u);
+        EXPECT_EQ(quads[0].slot, object.slot) << object.map << " " << object.type;
+        EXPECT_FLOAT_EQ(quads[0].first.x, 98.0f);
+        EXPECT_FLOAT_EQ(quads[0].first.y, 480.0f - 198.0f);
+    }
+
+    runtime.selectedTargets[1] = 3;
+    sprites.Begin(Screen640);
+    ASSERT_TRUE(Cursor().HasValue());
+    EXPECT_EQ(QuadsOf(sprites)[0].slot, 6) << "the NPC's cursor goes first";
+}
+
+// An entry whose object is not among the map's cuts with 0x5ac42d's address.
+TEST_F(GameHudTest, AnEntryWithoutItsObjectCuts)
+{
+    world.Map().registrations.entries[4] = {.active = 1, .object = 7};
+    world.Runtime().selectedTargets[3] = 4;
+    const auto drawn = Cursor();
     ASSERT_FALSE(drawn.HasValue());
-    EXPECT_NE(drawn.Error().find("0x5ac3d8"), std::string::npos) << drawn.Error();
+    EXPECT_NE(drawn.Error().find("0x5ac42d"), std::string::npos) << drawn.Error();
 }
 
 // CL9 milestone 3, 0x5ac53c..0x5ac60b: outside the safe zone, the attackable chosen one (0x558bb0) with the mouse

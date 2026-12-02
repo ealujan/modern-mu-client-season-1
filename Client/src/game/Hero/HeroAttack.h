@@ -1,5 +1,6 @@
 #pragma once
 
+#include "Actors/ActionSend.h"
 #include "Core/Expected.h"
 #include "GameApi.h"
 #include "Tables/SkillTable.h"
@@ -33,6 +34,8 @@ struct HeroArrivalContext
     Combat::ActorCombatContext combat;
     std::function<void(std::span<const Protocol::Movement::Cell>, Protocol::Movement::Cell, float)> sendWalk{};
     std::function<void(std::uint16_t key, std::uint8_t action, std::uint8_t direction)> sendAttack{};
+    // The C1 05 18 of using an object (case 4), with the published hero's heading.
+    Actors::ActionSender sendAction{};
     // What the case 5 skills (0x56601f) need, as in HeroSkillContext: Skill.bmd (0x5526f0; nullptr cuts), the
     // GetTickCount of the 300 ms brake (empty: the send that checks it cuts), the services of 0x561c50, Ctrl (0x558eb0)
     // and what they send through send() (the C3 with their two rand() already drawn; empty, nothing goes out).
@@ -54,8 +57,13 @@ struct HeroArrivalContext
 //   (· [0x6ba448], 120.0000076) and outside the safe zone, 0x55b6f0 (0x5661f4), without checking line of sight.
 // - 0x2e and 0x33 (0x56654a) and 0x1a to 0x1c (0x5666db): like the first ones, with 0x55faa0.
 // Out of range or in the safe zone, the path (0x4eac00) to the range (· 1.2 in the second group) and, with it, +0x378
-// to 1; +0x379 stays at 5. Other skills, nothing. Cases 1, 2 and 4 belong to other milestones and cut with their
-// address.
+// to 1; +0x379 stays at 5. Other skills, nothing. Case 4 (0x5695b4..0x56ab0c) uses the chosen object, of type
+// 0x7798bf0, at the cell 0x77e1ba8 and 0x77e1bac: with the published hero more than one cell away, nothing; otherwise,
+// by the map and the type, it faces the object (0x77f36cc), leans (0xcb, the elf 0xcc, and the 18 with 0x81) or sits
+// (0xc5, the elf 0xc7, and the 18 with 0x80; not on a mount outside the safe zone), after the D3 with the object's cell
+// and the path's count (+0x3ea) at 0, and sounds 0x1e. Noria's 0x26 faces it, seats the hero (0xc9, the elf 0xca) and
+// sends the 18 with 0x82, nothing else; map 30's 0x4d sits only with 0x42ac50. Cases 1 and 2 need MoveHero's context:
+// Movement's ArriveAtTheTarget handles them before calling this, and here they cut with their address.
 [[nodiscard]] GAME_API Core::Expected<void, std::string> InteractOnArrival(Kernel::ActorState& hero,
                                                                            const HeroArrivalContext& context);
 } // namespace Client::Hero

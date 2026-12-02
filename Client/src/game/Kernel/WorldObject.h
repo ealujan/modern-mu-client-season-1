@@ -3,6 +3,7 @@
 #include "Audio/SoundId.h"
 #include "Models/ObjectState.h"
 #include "Models/Pose.h"
+#include "Models/RayPicking.h"
 
 #include <glm/ext/vector_float3.hpp>
 
@@ -86,6 +87,9 @@ struct WorldObject
     float targetAlpha = 1.0f;                      // +0x170
     bool vertexLight = true;                       // +0xe8
     Models::AnimationState animation;              // +0x111 the action, +0x114 the frame
+    // +0x13c..+0x168: the box 0x4ebc80 publishes when 0x5ffdf0 poses the object, the position (+0x6c of the model)
+    // plus the bounds; 0x59eb90 picks with the last one.
+    Models::Box pickBox{};
     // +0x16c: seen in the last draw; 0x606560 only advances those that have it.
     bool seen = false;
     // +8 of its sector (0x7d325d4 + 0x10 · (x · 16 + y), .bss 0): the sector passed the last draw's trapezoid

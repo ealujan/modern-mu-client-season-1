@@ -67,7 +67,7 @@ struct ShopSignLayout
 [[nodiscard]] GAME_API ShopSignLayout MeasureTheShopSign(const Kernel::ShopTitle& sign, std::string_view header,
                                                          const Render::Text::ITextMeasure& measure, int fontStep);
 
-// +0x48..+0x54 of a sign, in pixels.
+// +0x48..+0x54 of a sign, in pixels: the place (0x452810), the size (0x4527f0) and the rectangle (0x452830).
 struct ShopSignBox
 {
     std::int32_t x = 0;

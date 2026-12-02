@@ -31,7 +31,8 @@ struct CastleReceiveContext;
 
 // 0x412140: keeps the object if the post still asks for the same class.
 [[nodiscard]] GAME_API Core::Expected<void, std::string> RefreshTheSiegePanel(Kernel::WorldRuntime& runtime);
-// 0x4102b0/0x410580: a fixed table of seven marks; outside it the original overwrites the heap.
+// 0x412580: the B2 1D, with the panel at [0x5763530], goes to its vtable + 4. 0x4102b0/0x410580: a fixed table of
+// seven marks; outside it the original overwrites the heap.
 [[nodiscard]] GAME_API Core::Expected<void, std::string>
 ReceiveSiegePanelStatus(Kernel::WorldRuntime& runtime, const std::array<std::uint8_t, 4>& status);
 // 0x411ed0: appends, does not replace; the index comes already adjusted by the BB caller.

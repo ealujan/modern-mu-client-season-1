@@ -27,8 +27,8 @@ namespace Client::Hud
 
 // 0x5ac2d0: the game cursor, with its choice table (06 § El cursor del juego). With a dialog (0x7d3a10c) or
 // 0x78abb20, the usual one; otherwise the floor item's (5), the talk one (6, which animates its UVs with the clock),
-// the object's, the attack one (4, or 0x68d in the 30), the commands' (0x65a), the repair one (7, spinning with mode
-// 2), the press one (3, or 0xa with 0x77f3b5c) and the normal one (2). What it reads from another wave stops with its
-// address.
+// the object's (8 or 9, by the map and its type), the attack one (4, or 0x68d in the 30), the commands' (0x65a), the
+// repair one (7, spinning with mode 2), the press one (3, or 0xa with 0x77f3b5c) and the normal one (2). A chosen
+// object without its object stops with its address.
 [[nodiscard]] GAME_API Core::Expected<void, std::string> DrawTheGameCursor(Ui::GameHudContext& context);
 } // namespace Client::Hud

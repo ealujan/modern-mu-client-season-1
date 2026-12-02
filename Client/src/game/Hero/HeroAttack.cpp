@@ -1,5 +1,11 @@
 #include "Hero/HeroAttack.h"
 
+#include "Actors/ActionSend.h"
+#include "Audio/SoundId.h"
+#include "Kernel/GuildDirectory.h"
+#include "Sound/SoundIds.h"
+#include "Maps/MapId.h"
+#include "Models/Animation.h"
 #include "Core/Expected.h"
 #include "Crt/CrtRandom.h"
 #include "Tables/PlayerModels.h"
@@ -30,6 +36,7 @@
 #include <array>
 #include <bit>
 #include <cmath>
+#include <cstdlib>
 #include <cstddef>
 #include <cstdint>
 #include <format>
@@ -43,8 +50,12 @@ namespace Client::Hero
 namespace
 {
 constexpr std::uint8_t ArrivalAttack = 3;
+constexpr std::uint8_t ArrivalObject = 4;
 constexpr std::uint8_t ArrivalSkill = 5;
 constexpr std::uint16_t UniriaModel = 0x1c14;
+constexpr std::uint16_t DinorantModel = 0x1c15;
+constexpr std::uint16_t DarkHorseModel = 0x1c16;
+constexpr std::uint16_t FenrirModel = 0x1c37;
 constexpr std::uint32_t LastSkill = 0xff;
 constexpr std::int32_t LastCell = 0xff;
 using Terrain::CellSize;                                                          // [0x6b86b4], 100
@@ -61,11 +72,9 @@ std::string_view ArrivalCaseOf(std::int32_t type)
     switch (type)
     {
     case 1:
-        return "0x566755: levantar el ítem del piso al llegar (+0x379 en 1) es del hito 5";
+        return "0x566755: levantar el ítem del piso al llegar (+0x379 en 1) lo hace ArriveAtTheTarget (Movement)";
     case 2:
-        return "0x5674c8: hablar con el NPC al llegar (+0x379 en 2) es del hito 2";
-    case 4:
-        return "0x5695b4: usar el objeto del mapa al llegar (+0x379 en 4) es de otro hito de la CL9";
+        return "0x5674c8: hablar con el NPC al llegar (+0x379 en 2) lo hace ArriveAtTheTarget (Movement)";
     default:
         return {};
     }
@@ -386,6 +395,177 @@ Core::Expected<void, std::string> AttackOnArrival(Kernel::ActorState& hero, cons
     return HitTheTarget(hero, target, context);
 }
 
+// The actions 0x4ea030 gives the hero on the object, the elf's (+0x1d4 & 7 at 2) apart.
+struct ObjectActions
+{
+    std::uint8_t others;
+    std::uint8_t elf;
+};
+constexpr ObjectActions NoriaSeatActions{0xc9, 0xca}; // 0x56991f and 0x569d83
+constexpr ObjectActions LeanActions{0xcb, 0xcc};      // 0x56a2d9 and 0x56a2e0
+constexpr ObjectActions SitActions{0xc5, 0xc7};       // 0x56a729 and 0x56a730
+// 0x56aaff..0x56ab04: 0x41ed10(0x1e, the published hero, 0).
+constexpr Audio::SoundId ObjectSound = Sound::DropItemSound;
+constexpr std::int32_t NoriaSeat = 0x26;
+constexpr std::int32_t CastleSiegeThrone = 0x4d;
+
+// [EBP − 0x2d] (sits), [EBP − 0x2e] (leans) and the published hero's +0x24 at the object's angle (0x77f36cc).
+struct ObjectUse
+{
+    bool sits = false;
+    bool leans = false;
+    bool faces = false;
+};
+constexpr ObjectUse Sit{.sits = true};
+constexpr ObjectUse SitFacing{.sits = true, .faces = true};
+constexpr ObjectUse LeanFacing{.leans = true, .faces = true};
+
+// 0x569848..0x569d7b: by the map (0x6c9dd0) and the object's type (0x7798bf0); Lorencia's through tables 0x56aba8 and
+// 0x56ab98 (type − 6) and Devias' through 0x56ac50 and 0x56ac38 (type − 0x16). Noria's 0x26 and map 30's 0x4d go
+// apart.
+ObjectUse ObjectUseOf(std::int32_t map, std::int32_t type)
+{
+    switch (map)
+    {
+    case Maps::LorenciaMap:
+        if (type == 6 || type == 0x92)
+            return Sit;
+        if (type == 0x91)
+            return SitFacing;
+        return type == 0x85 ? LeanFacing : ObjectUse{};
+    case Maps::DungeonMap:
+        if (type == 0x3b)
+            return Sit;
+        return type == 0x3c ? LeanFacing : ObjectUse{};
+    case Maps::DeviasMap:
+        if (type == 0x2d || type == 0x49)
+            return Sit;
+        if (type == 0x16 || type == 0x19 || type == 0x28 || type == 0x37)
+            return SitFacing;
+        return type == 0x5b ? LeanFacing : ObjectUse{};
+    case Maps::NoriaMap:
+        return type == 8 ? Sit : ObjectUse{};
+    case Maps::AtlansMap:
+        return type == 0x27 ? LeanFacing : ObjectUse{};
+    case Maps::TarkanMap:
+        return type == 0x4e ? Sit : ObjectUse{};
+    case Maps::CastleSiegeMap:
+        return type == 0x54 ? SitFacing : ObjectUse{};
+    default:
+        return {};
+    }
+}
+
+// 0x4ea030(hero, action) with the actions of its model.
+Core::Expected<void, std::string> SetTheObjectAction(Kernel::ActorState& hero, ObjectActions actions,
+                                                     const HeroArrivalContext& context, std::string_view where)
+{
+    const Models::Skeleton* skeleton = Combat::ActorSkeletonOf(hero, context.combat);
+    if (skeleton == nullptr)
+        return Core::Unexpected(std::format("{}: 0x4ea030 sin las acciones del modelo {:#x}", where, hero.type));
+    const bool elf = Kernel::BaseClassOf(hero.characterClass) == Kernel::CharacterClass::Elf;
+    Models::SetAction(hero.animation, *skeleton, elf ? actions.elf : actions.others);
+    return {};
+}
+
+// The C1 05 18 with the published hero's heading (+0x24), through the socket like the D3.
+Core::Expected<void, std::string> SendTheObjectAction(float yaw, std::uint8_t action, const HeroArrivalContext& context,
+                                                      std::string_view where)
+{
+    const auto direction = Actors::ActionDirection(yaw);
+    if (!direction)
+        return Core::Unexpected(std::format("{}: el rumbo del héroe fuera del perfil ftol", where));
+    if (context.sendAction)
+        context.sendAction(*direction, action);
+    return {};
+}
+
+bool OnAMount(const Kernel::ActorState& hero)
+{
+    const std::uint16_t mount = hero.pet.model;
+    return hero.safeZone == 0 &&
+           (mount == FenrirModel || mount == UniriaModel || mount == DinorantModel || mount == DarkHorseModel);
+}
+
+// 0x5695b4..0x56ab0c.
+Core::Expected<void, std::string> UseTheObjectOnArrival(Kernel::ActorState& hero, const HeroArrivalContext& context)
+{
+    Kernel::WorldState& world = context.combat.world;
+    Kernel::WorldRuntime& runtime = world.Runtime();
+    auto& random = context.combat.random;
+    Kernel::ActorState& published = world.Hero();
+    // 0x5695b4..0x569842: the published hero's X (+0x41c) and Y (+0x420) against the object's cell (0x77e1ba8 and
+    // 0x77e1bac), and again the farther axis (Y when they tie): more than one cell away, nothing.
+    const auto targetX = std::bit_cast<std::int32_t>(runtime.movement.targetX);
+    const auto targetY = std::bit_cast<std::int32_t>(runtime.movement.targetY);
+    const std::int32_t x = ReadTheCell(published.cellXAccesses, published.cellX, random);
+    const std::int32_t y = ReadTheCell(published.cellYAccesses, published.cellY, random);
+    const std::int32_t distance =
+        std::abs(x - targetX) > std::abs(y - targetY)
+            ? std::abs(ReadTheCell(published.cellXAccesses, published.cellX, random) - targetX)
+            : std::abs(ReadTheCell(published.cellYAccesses, published.cellY, random) - targetY);
+    if (distance > 1)
+        return {};
+    const std::int32_t type = runtime.chosenNpc.type;
+    const auto objectAngle = std::bit_cast<float>(runtime.chosenNpc.angle);
+    // 0x5698fd..0x56a187: Noria's 0x26 faces it, seats the hero and sends the 18 with 0x82, without the D3 or the
+    // sound.
+    if (runtime.map == Maps::NoriaMap && type == NoriaSeat)
+    {
+        published.angles.z = objectAngle;
+        if (auto set = SetTheObjectAction(hero, NoriaSeatActions, context, "0x569d89"); !set.HasValue())
+            return set;
+        return SendTheObjectAction(published.angles.z, Protocol::Movement::SittingAction, context, "0x569e25");
+    }
+    ObjectUse use = ObjectUseOf(runtime.map, type);
+    // 0x569d36..0x569d69: map 30's 0x4d, with 0x42ac50 on the published hero.
+    if (runtime.map == Maps::CastleSiegeMap && type == CastleSiegeThrone)
+    {
+        const auto allowed = Kernel::IsMasterOrAllied(
+            runtime.guildDirectory, static_cast<std::int16_t>(published.word1f2), published.guildStatus);
+        if (!allowed)
+            return Core::Unexpected(std::string("0x42ac50: el gremio del héroe cae fuera de la tabla (0x787aa48)"));
+        if (*allowed)
+            use = SitFacing;
+    }
+    if (use.faces)
+        published.angles.z = objectAngle;
+    // 0x56994f..0x56a2a3: C1 06 D3 with the object's cell and the published hero's heading, through the socket.
+    if (const auto turn = DirectionOf(published.angles.z, "0x569bd1"); !turn.HasValue())
+        return Core::Unexpected(turn.Error());
+    if (context.sendWalk)
+    {
+        const std::array<Protocol::Movement::Cell, 1> cell{
+            {{static_cast<std::uint8_t>(targetX), static_cast<std::uint8_t>(targetY)}}};
+        context.sendWalk(cell, cell[0], published.angles.z);
+    }
+    // 0x56a2c0: the path's count (+0x3ea).
+    hero.path.count = 0;
+    if (use.leans)
+    {
+        if (auto set = SetTheObjectAction(hero, LeanActions, context, "0x56a2e6"); !set.HasValue())
+            return set;
+        if (auto sent =
+                SendTheObjectAction(published.angles.z, Protocol::Movement::LeanOnObjectAction, context, "0x56a375");
+            !sent.HasValue())
+            return sent;
+    }
+    if (use.sits)
+    {
+        // 0x56a6e1..0x56a717: on a mount outside the safe zone (+0x3e2), nothing else.
+        if (OnAMount(hero))
+            return {};
+        if (auto set = SetTheObjectAction(hero, SitActions, context, "0x56a736"); !set.HasValue())
+            return set;
+        if (auto sent =
+                SendTheObjectAction(published.angles.z, Protocol::Movement::SitOnObjectAction, context, "0x56a7ce");
+            !sent.HasValue())
+            return sent;
+    }
+    runtime.RequestSound(ObjectSound, published.position);
+    return {};
+}
+
 } // namespace
 
 Core::Expected<void, std::string> InteractOnArrival(Kernel::ActorState& hero, const HeroArrivalContext& context)
@@ -393,6 +573,8 @@ Core::Expected<void, std::string> InteractOnArrival(Kernel::ActorState& hero, co
     const std::int32_t type = static_cast<std::int8_t>(hero.movementType);
     if (type == ArrivalAttack)
         return AttackOnArrival(hero, context);
+    if (type == ArrivalObject)
+        return UseTheObjectOnArrival(hero, context);
     if (type == ArrivalSkill)
         return UseTheSkillOnArrival(hero, context);
     const std::string_view other = ArrivalCaseOf(type);

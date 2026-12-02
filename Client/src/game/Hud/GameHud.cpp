@@ -57,8 +57,11 @@
 #include "Items/UiItemDrawing.h"
 #include "Warehouse/WarehouseKeypad.h"
 #include "Guild/GuildDrawing.h"
+#include "Kernel/WorldObject.h"
 #include "Kernel/WorldRuntime.h"
 #include "Kernel/WorldState.h"
+#include "Kernel/WorldMap.h"
+#include "Kernel/WorldObjectPicking.h"
 #include "CastleSiege/CastleBattleState.h"
 #include "Ui/ChatInput.h"
 #include "Ui/OldControls.h"
@@ -1623,6 +1626,17 @@ Core::Expected<void, std::string> DrawTheSwitchHolders(Frame& frame)
 // ---------------------------------------------------------------------------------------------------------------
 // 31. The siege panel (0x4125b0).
 
+// 0x5ac421..0x5ac4ea: the chosen object's, by the map (0x6c9dd0) and its type (+2): CursorLeanAgainst (8) for
+// Lorencia's 0x85, the Dungeon's 0x3c, Devias' 0x5b and Noria's 0x26, on which the hero sits (Q-C1833); CursorSitDown
+// (9) for any other.
+std::uint16_t ObjectCursorOf(std::int32_t map, std::int16_t type)
+{
+    constexpr std::uint16_t LeanCursor = 8;
+    constexpr std::uint16_t SitCursor = 9;
+    const bool leans = (map == Maps::LorenciaMap && type == 0x85) || (map == Maps::DungeonMap && type == 0x3c) ||
+                       (map == Maps::DeviasMap && type == 0x5b) || (map == Maps::NoriaMap && type == 0x26);
+    return leans ? LeanCursor : SitCursor;
+}
 } // namespace
 
 Core::Expected<void, std::string> DrawTheHud(Ui::GameHudContext& context)
@@ -1819,8 +1833,16 @@ Core::Expected<void, std::string> DrawTheGameCursor(Ui::GameHudContext& context)
         return {};
     }
     if (targets[3] != -1)
-        return Core::Unexpected(
-            std::string("0x5ac3d8: el cursor de los objetos lee su tabla (0x7d34820), de la CL9.1"));
+    {
+        Kernel::WorldMap& map = world.Map();
+        const Kernel::WorldObject* object = Kernel::RegisteredObject(map.objects, map.registrations, targets[3]);
+        if (object == nullptr)
+            return Core::Unexpected(std::format("0x5ac42d: la entrada {} del registro (0x7d34820) no tiene un objeto "
+                                                "del mapa",
+                                                targets[3]));
+        cursor(ObjectCursorOf(runtime.map, object->type));
+        return {};
+    }
     Ui::PanelRegistry panels(world, context.random);
     const Kernel::ActorState& hero = world.Hero();
     if (hero.safeZone == 0 && targets[2] != -1)

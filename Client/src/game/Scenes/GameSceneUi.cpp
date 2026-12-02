@@ -412,6 +412,7 @@ Core::Expected<void, std::string> GameScene::DrawTheInterface(Render::Frame::Sce
         .pickingBoxes =
             m_projectingFrame ? std::span(m_projection->actorPickingBoxes) : std::span<Actors::ActorPickingBox>{},
         .floorItems = FrameTail().floorItems,
+        .objects = FrameObjects(),
         .terrain = &MapTerrain()});
     tintRestore.Restore();
     if (!picked.HasValue())

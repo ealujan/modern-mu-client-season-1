@@ -43,6 +43,9 @@
 #include "Terrain/TerrainHeight.h"
 #include "Kernel/WorldRuntime.h"
 #include "Kernel/WorldState.h"
+#include "Kernel/WorldMap.h"
+#include "Kernel/WorldObject.h"
+#include "Kernel/WorldObjectPicking.h"
 #include "Ui/ChatInput.h"
 #include "Ui/ChatLog.h"
 #include "Ui/Dialogs.h"
@@ -85,6 +88,11 @@ constexpr float HoldSecondsPerMillisecond = 0.001f;
 constexpr double MaximumHoldSeconds = 3600.0;
 // 0x5650ef: case 1 of 0x5650c0, picking up the floor item (0x59dc6e and 0x5ac99a).
 constexpr std::uint8_t PickUpMovement = 1;
+// 0x59d96c: case 4 of 0x5650c0, using the chosen object.
+constexpr std::uint8_t UseTheObjectMovement = 4;
+// 0x59d944: the TerrainWall WORD that lets the hero go to an object, besides 0 and 1.
+constexpr std::uint16_t ObjectCellWord = 0x40;
+constexpr std::uint16_t FirstObjectWallWord = 2;
 constexpr std::string_view NoHooks = "0x59adf0: no hero movement hooks (Session::HeroMovementHooks)";
 
 Items::WalkTarget WalkTargetOf(const Kernel::WorldState& world)
@@ -450,8 +458,8 @@ Core::Expected<MoveHeroEnd, std::string> AttackTheChosen(Kernel::ActorState& her
 
 // 0x5650c0(hero, hero, n), the arrival: by +0x379 (MOVSX, 1 to 5 through table 0x56ab20; with another, nothing at
 // 0x5650fa). 2 talks to the chosen NPC (NpcTalk.h, milestone 2) and 1 (0x5650ef..0x565100, milestone 5) picks up the
-// chosen floor item, which need MoveHero's context; the others go through InteractOnArrival (HeroAttack.h): 3 hits
-// (milestone 3) and 4 and 5 stop.
+// chosen floor item, which need MoveHero's context; the others go through InteractOnArrival (HeroAttack.h): 3 hits, 4
+// uses the chosen object and 5 casts the pending skill.
 Core::Expected<void, std::string> ArriveAtTheTarget(Kernel::ActorState& hero, const HeroMovementContext& context)
 {
     if (static_cast<std::int8_t>(hero.movementType) == static_cast<std::int8_t>(NpcTalkMovement))
@@ -466,6 +474,51 @@ Core::Expected<void, std::string> ArriveAtTheTarget(Kernel::ActorState& hero, co
             hero.position, WalkTargetOf(context.world), Terrain::TerrainOrEmpty(context.terrain), context.fixedHeight);
     }
     return context.hooks->InteractOnArrival(hero, context);
+}
+
+// 0x59d8fb..0x59da70: the chosen object's cell, ftol(position · 0.01f), to 0x77e1ba8 and 0x77e1bac. On a cell whose
+// TerrainWall WORD (0x5f8290, y · 256 + x) is 2 or more and not 0x40, or with the hero walking (+0x378), nothing else.
+// Otherwise +0x379 at 4, the object's type (+2, MOVSX) and z angle (+0x24) to 0x7798bf0 and 0x77f36cc, the hero's
+// cells (y, then x) and the path (0x4eac00, at the tail 0x59dc31 the NPC shares): with it, 0x56acd0; without it, the
+// arrival in place (0x5650c0(hero, hero, 1)).
+Core::Expected<void, std::string> WalkToTheObject(Kernel::ActorState& hero, const HeroMovementContext& context,
+                                                  std::int32_t entry)
+{
+    Kernel::WorldRuntime& runtime = context.world.Runtime();
+    GameMovementState& state = runtime.movement;
+    Kernel::WorldMap& map = context.world.Map();
+    const Kernel::WorldObject* object = Kernel::RegisteredObject(map.objects, map.registrations, entry);
+    if (object == nullptr)
+        return Core::Unexpected(
+            std::format("0x59d8fe: la entrada {} del registro (0x7d34820) no tiene un objeto del mapa", entry));
+    const auto x = Math::OriginalFtolLow(static_cast<double>(object->transform.position.x) * CellReciprocal);
+    const auto y = Math::OriginalFtolLow(static_cast<double>(object->transform.position.y) * CellReciprocal);
+    if (!x || !y)
+        return Core::Unexpected(std::string("0x59d90e: la posición del objeto fuera del perfil ftol"));
+    state.targetX = std::bit_cast<std::uint32_t>(*x);
+    state.targetY = std::bit_cast<std::uint32_t>(*y);
+    const Terrain::WorldTerrain& terrain = Terrain::TerrainOrEmpty(context.terrain);
+    if (!terrain.attributes)
+        return Core::Unexpected(std::string("0x59d93c: falta TerrainWall para la celda del objeto"));
+    const Pathfinding::PathCell goal{static_cast<std::uint8_t>(*x & 0xff), static_cast<std::uint8_t>(*y & 0xff)};
+    if (*x != goal.x || *y != goal.y)
+        return Core::Unexpected(std::format("0x59d93c: la celda ({}, {}) del objeto sale del mapa", *x, *y));
+    const std::uint16_t word = terrain.attributes->cells[Data::Terrain::CellIndex(goal.x, goal.y)];
+    if (word != ObjectCellWord && word >= FirstObjectWallWord)
+        return {};
+    if (hero.movement != 0)
+        return {};
+    hero.movementType = UseTheObjectMovement;
+    runtime.chosenNpc.type = object->type;
+    runtime.chosenNpc.angle = std::bit_cast<std::uint32_t>(object->transform.angles.z);
+    const auto startY = ReadCell(hero.cellYAccesses, hero.cellY, context.random);
+    const auto startX = ReadCell(hero.cellXAccesses, hero.cellX, context.random);
+    if (const auto path = Actors::FindThePath(context.world, terrain.attributes->cells, {startX, startY}, goal))
+    {
+        hero.path = *path;
+        return SendThePath(hero, goal, context);
+    }
+    return ArriveAtTheTarget(hero, context);
 }
 
 // 0x59daaf..0x59dc59 (CL9 milestone 2): +0x379 at 2 except with bit 0x10000000 of +0x7c; the NPC in 0x6c8ebc, its cell
@@ -602,16 +655,14 @@ Core::Expected<MoveHeroEnd, std::string> ProcessInput(Kernel::ActorState& hero, 
                         return Core::Unexpected(attackable.Error());
                     attacks = attackable.Value();
                 }
-                // 0x59d8c3..0x59da70: without attacking, the chosen object (0x6c8e34). 0x59eb90 is not ported and
-                // leaves it at −1.
-                if (!attacks && runtime.selectedTargets[3] != -1)
-                    return Core::Unexpected(
-                        std::string("0x59d8d1: ir al objeto elegido (0x6c8e34, 0x59eb90) no está portado"));
-                // 0x59da75..0x59daa9: without attacking, the chosen NPC (0x6c8e2c), with neither the NPC shop (a rand()
-                // of the protected byte) nor the warehouse open, goes to talk to it and goes on at 0x59e248; otherwise,
-                // it goes on with the floor item.
+                // 0x59d8c3..0x59d8f5: without attacking, the chosen object (0x6c8e34) goes on at 0x59d8fb. The mount
+                // check (+0x3e2 at 0 and +0x318 between 0x1c14 and 0x1c16 and at 0x1c37) never holds (Q-C1832).
+                const bool toTheObject = !attacks && runtime.selectedTargets[3] != -1;
+                // 0x59da75..0x59daa9: without attacking or an object, the chosen NPC (0x6c8e2c), with neither the NPC
+                // shop (a rand() of the protected byte) nor the warehouse open, goes to talk to it and goes on at
+                // 0x59e248; otherwise, it goes on with the floor item.
                 bool toTheNpc = false;
-                if (!attacks && runtime.selectedTargets[1] != -1)
+                if (!attacks && !toTheObject && runtime.selectedTargets[1] != -1)
                 {
                     toTheNpc = !context.hooks->IsPanelOpen(context, Ui::NpcShopPanel) &&
                                !context.hooks->IsPanelOpen(context, Ui::WarehousePanel);
@@ -623,6 +674,12 @@ Core::Expected<MoveHeroEnd, std::string> ProcessInput(Kernel::ActorState& hero, 
                         return Core::Unexpected(attacked.Error());
                     if (attacked.Value() == MoveHeroEnd::Leave)
                         return MoveHeroEnd::Leave;
+                }
+                else if (toTheObject)
+                {
+                    if (const auto walked = WalkToTheObject(hero, context, runtime.selectedTargets[3]);
+                        !walked.HasValue())
+                        return Core::Unexpected(walked.Error());
                 }
                 else if (toTheNpc)
                 {

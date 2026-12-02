@@ -2,6 +2,7 @@
 #include "Maps/MapId.h"
 #include "Models/IModelLibrary.h"
 #include "Actors/Drawing/VertexEffects.h"
+#include "Actors/ActorPickingBox.h"
 
 #include "Protocol/Events/Events.h"
 #include "Kernel/ActorState.h"
@@ -152,6 +153,15 @@ void PassTheSector(const Terrain::TerrainPolygon& polygon, Kernel::WorldObject& 
 bool SeenInTheDraw(const Terrain::TerrainPolygon& polygon, const Kernel::WorldObject& object, float extraMargin = 0.0f)
 {
     return object.sectorPassed && ObjectPasses(polygon, object, extraMargin);
+}
+
+// 0x5ffdf0 → 0x4ebc80 (0x600177 and 0x6001a1), when it poses: the box from the body's place (+0x6c, the object's
+// position) and the bounds (+0x124 and +0x130). 0x5ffe4e..0x5ffeef move the place of types 0x18e and 399 in y, which
+// no registry entry holds.
+void PublishThePickingBox(Kernel::WorldObject& object)
+{
+    object.pickBox = Actors::AxisAlignedBoxOf(
+        Actors::PickingBoxFor(object.transform.position, object.boundsMinimum, object.boundsMaximum));
 }
 
 // 0x5ffce0 with the terrain light at its place (0x5f99e0), or 0 without it, and what WorldObjects::DrawOf decides.
@@ -407,6 +417,8 @@ void DrawWorldObjects(Render::ModelBatch& batch, const Models::IModelLibrary& mo
             continue;
         }
         const Kernel::ObjectDraw draw = ObjectDrawAt(object, lighting, map);
+        if (draw.posed)
+            PublishThePickingBox(object);
         // 0x5ffdf0 poses before the hiddenMesh=-2 gate of 0x600328; do not confuse pose with geometry.
         if (effects.onPose && (effects.frames > 0 || effects.publishProjectedPose) && draw.posed)
         {
@@ -639,6 +651,8 @@ Core::Expected<void, std::string> DrawGameWorldObjects(Render::ModelBatch& batch
             object.alpha = Kernel::ChaosCastlePoseAlpha(pass.map, pass.hero->byte1a1, object.alpha);
         // 0x602e90: 0x5ffdf0 and, if it posed it, 0x6002e0 (on the 0, the 0x69 with its four 0x4ecc30).
         Kernel::ObjectDraw draw = ObjectDrawAt(object, lighting, pass.map);
+        if (draw.posed)
+            PublishThePickingBox(object);
         const auto poseObject =
             Drawn(object, draw, models.SkeletonOf(Models::ModelId{static_cast<std::uint16_t>(object.type)}), 0);
         // The hidden markers also overwrite the global pose before the geometry is skipped.

@@ -155,6 +155,7 @@ Core::Expected<void, std::string> CrownState(const Battle::CrownState& state, co
         return opened;
     if (state.result == 2)
         return {};
+    // 0x511110: the first live one with +0x376 at 0xd8, or 400.
     std::size_t actor = 0;
     for (; actor < CastleBattleActorCount; ++actor)
         if (context.world.Actors()[actor].alive && context.world.Actors()[actor].word376 == 0xd8)
@@ -243,6 +244,7 @@ Core::Expected<void, std::string> ApplyCastleBattleCommand(const Battle::CastleB
                     return Core::Unexpected(std::move(opened).Error());
                 return {};
             }
+            // 0x44f7b0 for the GateCommand: with result 1, the gate (+0x376 at 0x115) found by its key opens or closes.
             else if constexpr (std::is_same_v<Received, Battle::GateCommand> ||
                                std::is_same_v<Received, Battle::GateState>)
             {

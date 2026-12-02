@@ -17,6 +17,7 @@
 #include "Particles/BloodCastleParticleKernels.h"
 #include "Math/HalfLifeMath.h"
 #include "Models/ObjectState.h"
+#include "Models/RayPicking.h"
 #include "Models/Skeleton.h"
 #include "Render/Pass3D.h"
 #include "Render/TextureSlot.h"
@@ -1193,6 +1194,37 @@ TEST(WorldObjectsDrawingTest, AlphaRejectedObjectsDoNotPublishPoseEvenWithProjec
                      0.0f, effects);
     EXPECT_EQ(publications, 0);
     EXPECT_TRUE(batch.Vertices().empty());
+}
+
+// 0x5ffdf0 -> 0x4ebc80 (0x600177 and 0x6001a1): each posed object publishes the box of its position plus its bounds
+// (+0x13c, which 0x59eb90 picks with), the one with +0x58 at −2 too; the one with alpha below 0.01 (0x5ffe3d) keeps the
+// last one.
+TEST(WorldObjectsDrawingTest, APosedObjectPublishesItsPickingBox)
+{
+    const TwoMeshModels models;
+    std::vector<WorldObject> objects{
+        ObjectAt(Rock, 1000.0f, 2000.0f, Lorencia, Client::WorldObjects::ObjectScene::Other),
+        ObjectAt(Rock, 3000.0f, 2000.0f, Lorencia, Client::WorldObjects::ObjectScene::Other),
+        ObjectAt(Rock, 5000.0f, 2000.0f, Lorencia, Client::WorldObjects::ObjectScene::Other)};
+    objects[0].boundsMinimum = {-10.0f, -20.0f, 5.0f};
+    objects[0].boundsMaximum = {30.0f, 40.0f, 150.0f};
+    objects[1].state.hiddenMesh = Client::Kernel::HiddenObject;
+    objects[2].alpha = 0.005f;
+    const Client::Models::Box previous{{1.0f, 2.0f, 3.0f}, {4.0f, 5.0f, 6.0f}};
+    objects[2].pickBox = previous;
+    Client::Crt::CrtRandom random(7);
+    ModelBatch batch;
+    const auto drawn = DrawGame(batch, models, objects, {.map = Lorencia, .random = &random});
+    ASSERT_TRUE(drawn.HasValue()) << drawn.Error();
+
+    const glm::vec3 first = objects[0].transform.position;
+    EXPECT_EQ(objects[0].pickBox.min, first + glm::vec3(-10.0f, -20.0f, 5.0f));
+    EXPECT_EQ(objects[0].pickBox.max, first + glm::vec3(30.0f, 40.0f, 150.0f));
+    const glm::vec3 second = objects[1].transform.position;
+    EXPECT_EQ(objects[1].pickBox.min, second + objects[1].boundsMinimum);
+    EXPECT_EQ(objects[1].pickBox.max, second + objects[1].boundsMaximum);
+    EXPECT_EQ(objects[2].pickBox.min, previous.min);
+    EXPECT_EQ(objects[2].pickBox.max, previous.max);
 }
 
 // The other maps cut before looking at an object: their cases of 0x6002e0 and 0x602ed0 are not read.

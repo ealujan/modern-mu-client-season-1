@@ -151,6 +151,26 @@ template <std::size_t Size> [[nodiscard]] std::string_view GuildTextOf(const std
     return GuildTextOf(guild.table[static_cast<std::size_t>(index)].unionName);
 }
 
+// The character's +0x368 as its guild's master.
+inline constexpr std::uint8_t GuildMasterStatus = 0x80;
+
+// 0x42ac50(character), by its entry `index` (+0x1f2, MOVSX) and its `status` (+0x368): with the guild (+0xd) empty,
+// false; not the master and with the union (+4) empty or the guild's own name, false; otherwise true. Outside the
+// table, nullopt.
+[[nodiscard]] inline std::optional<bool> IsMasterOrAllied(const GuildDirectory& guild, std::int16_t index,
+                                                          std::uint8_t status)
+{
+    const auto name = GuildNameAt(guild, index);
+    const auto alliance = UnionNameAt(guild, index);
+    if (!name || !alliance)
+        return std::nullopt;
+    if (name->empty())
+        return false;
+    if (status == GuildMasterStatus)
+        return true;
+    return !alliance->empty() && *alliance != *name;
+}
+
 // The first byte of the union (+4) of entry `index`: −1 gives byte 0 of member 74's name. Outside the table, nullopt.
 [[nodiscard]] inline std::optional<char> UnionByteAt(const GuildDirectory& guild, std::int16_t index)
 {

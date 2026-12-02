@@ -18,6 +18,7 @@
 #include "Render/TextureSlot.h"
 #include "Tables/PlayerModels.h"
 #include "Data/Terrain/TerrainAttributes.h"
+#include "Data/Terrain/TerrainGrid.h"
 #include "Data/Terrain/TerrainHeights.h"
 #include "Data/Terrain/TerrainMapping.h"
 #include "Tables/SkillTable.h"
@@ -37,10 +38,13 @@
 #include "Ui/PanelRegistry.h"
 #include "Audio/SoundId.h"
 #include "Ui/GameUiState.h"
+#include "Kernel/WorldMap.h"
+#include "Kernel/WorldObject.h"
 #include "Actors/PlayerActionSpeeds.h"
 #include "support/RegisteredPanel.h"
 #include <glm/ext/vector_float2.hpp>
 #include <algorithm>
+#include <bit>
 #include <array>
 #include <cstdint>
 #include <memory>
@@ -501,6 +505,135 @@ TEST(GameMovementTest, AWalkWithAnNpcWindowOpenClosesItAfterTheD3)
             }
         }
     }
+}
+
+// A hero clicking with the registry's entry 2 chosen (0x6c8e34): Lorencia's 0x91 at (18550, 11550), cell (185, 115),
+// at 90 degrees.
+std::unique_ptr<MovingHero> AHeroClickingAnObject(float x = 18550.0f)
+{
+    auto tested = std::make_unique<MovingHero>();
+    auto& runtime = tested->world.Runtime();
+    runtime.mouse.updateTime = 6;
+    Client::Kernel::WorldMap& map = tested->world.Map();
+    map.objects.resize(2);
+    Client::Kernel::WorldObject& object = map.objects[1];
+    object.identity = 9;
+    object.type = 0x91;
+    object.transform.position = {x, 11550.0f, 0.0f};
+    object.transform.angles.z = 90.0f;
+    map.registrations.entries[2] = {.active = 1, .object = 9};
+    runtime.selectedTargets[3] = 2;
+    return tested;
+}
+
+// 0x59d8fb..0x59da70 and 0x59dc31: the click on a chosen object writes its cell (ftol(position · 0.01f)) to
+// 0x77e1ba8 and 0x77e1bac, +0x379 to 4 and its type and angle to 0x7798bf0 and 0x77f36cc, and walks there with the D3
+// (0x56acd0), not to the terrain under the mouse. With Ctrl and the safe zone off nothing changes: nobody is
+// attackable.
+TEST(GameMovementTest, AClickOnAnObjectWalksToItsCellAndRemembersIt)
+{
+    for (const bool control : {false, true})
+    {
+        SCOPED_TRACE(control);
+        const auto tested = AHeroClickingAnObject();
+        auto context = tested->Context();
+        context.input.leftPressed = true;
+        context.input.leftDown = true;
+        context.input.controlDown = control;
+        context.pickTarget = []() -> Client::Core::Expected<std::optional<Client::Pathfinding::PathCell>, std::string>
+        { return std::optional{Client::Pathfinding::PathCell{179, 116}}; };
+        int walks = 0;
+        Client::Protocol::Movement::Cell walkTarget{};
+        context.sendWalk = [&](std::span<const Client::Protocol::Movement::Cell>,
+                               Client::Protocol::Movement::Cell target,
+                               float) -> Client::Core::Expected<void, std::string>
+        {
+            ++walks;
+            walkTarget = target;
+            return {};
+        };
+        const auto result = StepHeroMovement(context);
+        ASSERT_TRUE(result.HasValue()) << result.Error();
+
+        const auto& runtime = tested->world.Runtime();
+        const auto& hero = tested->world.Actors()[0];
+        EXPECT_EQ(walks, 1);
+        EXPECT_EQ(walkTarget.x, 185);
+        EXPECT_EQ(walkTarget.y, 115);
+        EXPECT_EQ(hero.movement, 1);
+        EXPECT_EQ(hero.movementType, 4);
+        EXPECT_EQ(runtime.movement.targetX, 185u);
+        EXPECT_EQ(runtime.movement.targetY, 115u);
+        EXPECT_EQ(runtime.chosenNpc.type, 0x91);
+        EXPECT_EQ(runtime.chosenNpc.angle, std::bit_cast<std::uint32_t>(90.0f));
+        ASSERT_EQ(hero.path.count, 4u);
+        EXPECT_EQ(hero.path.cells[3].x, 185);
+    }
+}
+
+// 0x59d930..0x59d95a: a TerrainWall WORD of 2 or more other than 0x40 at the object's cell ends the click (0x59e248)
+// with the cell already written and nothing else; 0x40 and 1 walk.
+TEST(GameMovementTest, AnObjectOnABlockedCellOnlyWritesItsCell)
+{
+    for (const std::uint16_t word :
+         {std::uint16_t{2}, std::uint16_t{4}, std::uint16_t{0x41}, std::uint16_t{0x40}, std::uint16_t{1}})
+    {
+        SCOPED_TRACE(word);
+        const auto tested = AHeroClickingAnObject();
+        tested->terrain.attributes->cells[Client::Data::Terrain::CellIndex(185, 115)] = word;
+        auto context = tested->Context();
+        context.input.leftPressed = true;
+        context.input.leftDown = true;
+        int walks = 0;
+        context.sendWalk = [&](auto, auto, float) -> Client::Core::Expected<void, std::string>
+        {
+            ++walks;
+            return {};
+        };
+        const auto result = StepHeroMovement(context);
+        ASSERT_TRUE(result.HasValue()) << result.Error();
+
+        const auto& runtime = tested->world.Runtime();
+        const bool reaches = word == 0x40 || word < 2;
+        EXPECT_EQ(walks, reaches ? 1 : 0);
+        EXPECT_EQ(tested->world.Actors()[0].movementType, reaches ? 4 : 0);
+        EXPECT_EQ(runtime.chosenNpc.type, reaches ? 0x91 : 0);
+        EXPECT_EQ(runtime.movement.targetX, 185u);
+        EXPECT_EQ(runtime.movement.targetY, 115u);
+    }
+}
+
+// 0x59dc31 → 0x5650c0(hero, hero, 1): an object at the hero's own cell has no path, and the hero uses it in place:
+// the turning D3 at its cell, sitting down (0xc5) with the C1 05 18 at 0x80, and the sound 0x1e.
+TEST(GameMovementTest, AnObjectAtTheHerosCellIsUsedInPlace)
+{
+    const auto tested = AHeroClickingAnObject(18250.0f);
+    tested->world.Runtime().hero = 0;
+    auto context = tested->Context();
+    context.input.leftPressed = true;
+    context.input.leftDown = true;
+    std::vector<Client::Protocol::Movement::Cell> walks;
+    context.sendWalk = [&](auto, Client::Protocol::Movement::Cell target,
+                           float) -> Client::Core::Expected<void, std::string>
+    {
+        walks.push_back(target);
+        return {};
+    };
+    std::vector<std::pair<std::uint8_t, std::uint8_t>> actions;
+    context.sendAction = [&](std::uint8_t direction, std::uint8_t action) { actions.emplace_back(direction, action); };
+    const auto result = StepHeroMovement(context);
+    ASSERT_TRUE(result.HasValue()) << result.Error();
+
+    const auto& hero = tested->world.Actors()[0];
+    ASSERT_EQ(walks.size(), 1u);
+    EXPECT_EQ(walks[0].x, 182);
+    EXPECT_EQ(walks[0].y, 115);
+    ASSERT_EQ(actions.size(), 1u);
+    EXPECT_EQ(actions[0], (std::pair<std::uint8_t, std::uint8_t>{std::uint8_t{3}, std::uint8_t{0x80}}));
+    EXPECT_EQ(hero.movementType, 4);
+    EXPECT_EQ(hero.angles.z, 90.0f);
+    EXPECT_EQ(hero.animation.action, 0xc5);
+    EXPECT_EQ(tested->world.Runtime().lastSoundId, Client::Audio::SoundId{0x1e});
 }
 
 TEST(GameMovementTest, ATransformedHeroUsesItsSevenActionModelFromClickThroughArrival)

@@ -38,6 +38,7 @@ Hero::HeroArrivalContext ArrivalContextOf(const Movement::HeroMovementContext& c
                                                .faunaModels = context.faunaModels},
                                     .sendWalk = context.sendWalk,
                                     .sendAttack = context.sendAttack,
+                                    .sendAction = context.sendAction,
                                     .skills = context.skills,
                                     .tickCount = [ticks = context.input.ticksMs] { return ticks; },
                                     .inventory = context.inventory,

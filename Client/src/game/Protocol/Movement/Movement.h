@@ -19,6 +19,10 @@ inline constexpr std::size_t MaxWireWalkCells = 14; // 0x56ad8d..0x56ad96: the l
 // 0x59b74c: the standing hero's turn. 0x4f2416..0x4f2bea and 0x4e137a: sitting down.
 inline constexpr std::uint8_t FacingAction = 0x7a;
 inline constexpr std::uint8_t SittingAction = 0x82;
+// 0x5650c0's case 4: sitting on (0x56a8d8) and leaning against (0x56a488) a map object; the others play them through
+// 0x4cb871 and 0x4cb8a3.
+inline constexpr std::uint8_t SitOnObjectAction = 0x80;
+inline constexpr std::uint8_t LeanOnObjectAction = 0x81;
 // The client's 18 (04, "La acción"; the GameServer's PMSG_ACTION): C1 05 18 direction action, with the XOR32 and in
 // clear, the direction as it is. The turn (0x59b333..0x59b83a, FacingAction), sitting (0x4f2416..0x4f2bea,
 // SittingAction), the emote (0x576a60 and each case of 0x576eb0) and the BD 03 with result 1 (0x4e11e1..0x4e1467:

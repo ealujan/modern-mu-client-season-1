@@ -340,7 +340,7 @@ Core::Expected<ActorStopResult, std::string> Suffix(const Kernel::ActorState& ac
     return ActorStopResult{.sound = Audio::SoundId{sound}};
 }
 // 0x4cb871..0x4cbcc8: from 0x80 to 0x9b, the animation of each action and the elf's (+0x1d4 & 7 == 2).
-constexpr std::uint8_t FirstTableAction = 0x80;
+constexpr std::uint8_t FirstTableAction = Protocol::Movement::SitOnObjectAction;
 constexpr std::uint8_t LastTableAction = 0x9b;
 
 struct TableAnimation

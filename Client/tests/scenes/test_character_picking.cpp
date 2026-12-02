@@ -5,12 +5,15 @@
 #include "Data/Terrain/TerrainGrid.h"
 #include "Data/Terrain/TerrainMapping.h"
 #include "Models/LogicalAccess.h"
+#include "Models/RayPicking.h"
 #include "Kernel/ActorState.h"
 #include "Actors/ActorPickingBox.h"
 #include "Kernel/DrawTailState.h"
 #include "Hud/GameUi.h"
 #include "Kernel/PartyMembers.h"
 #include "Party/PartyActors.h"
+#include "Kernel/WorldMap.h"
+#include "Kernel/WorldObject.h"
 #include "Kernel/WorldRuntime.h"
 #include "Kernel/WorldState.h"
 #include "Ui/Widget.h"
@@ -29,6 +32,7 @@
 #include <cmath>
 #include <limits>
 #include <memory>
+#include <vector>
 #include <initializer_list>
 #include <optional>
 #include <span>
@@ -467,6 +471,85 @@ TEST(CharacterPickingTest, AltOverAFloorItemAlsoLooksForTheParty)
             EXPECT_EQ(world.Runtime().selectedTargets[0], -1);
         EXPECT_EQ(tested.random.State(), CrtRandom().State());
     }
+}
+
+// 0x59f4e3..0x59f509 and 0x59efaa: with nobody under the mouse and no floor item, the objects of the registry
+// (0x59eb90) on the same segment; a floor item or a character under the mouse goes first, and then the objects are not
+// even dimmed. With Alt, also after the NPCs.
+TEST(CharacterPickingTest, WithNobodyUnderTheMouseTheObjectsArePicked)
+{
+    enum class Over
+    {
+        Nothing,
+        AFloorItem,
+        AMonster,
+        AnNpc,
+    };
+    for (const bool alt : {false, true})
+    {
+        for (const Over over : {Over::Nothing, Over::AFloorItem, Over::AMonster, Over::AnNpc})
+        {
+            SCOPED_TRACE(testing::Message() << alt << " " << static_cast<int>(over));
+            Frame tested;
+            WorldState& world = *tested.world;
+            std::vector<Client::Kernel::WorldObject> objects(1);
+            objects[0].identity = 5;
+            objects[0].seen = true;
+            objects[0].pickBox = Client::Models::Box{.min = {2450.0f, 950.0f, 0.0f}, .max = {2550.0f, 1050.0f, 100.0f}};
+            world.Map().registrations.entries[2] = {.active = 1, .object = 5};
+            auto items = std::make_unique<std::array<Client::Kernel::FloorItemState, 1000>>();
+            if (over == Over::AFloorItem)
+            {
+                Client::Kernel::FloorItemState& item = (*items)[6];
+                item.alive = true;
+                item.seen = true;
+                item.pickBox = Client::Models::Box{.min = {1500.0f, 970.0f, 30.0f}, .max = {1560.0f, 1030.0f, 90.0f}};
+            }
+            if (over == Over::AMonster)
+                Place(world, 3, 3000.0f, Monsters);
+            if (over == Over::AnNpc)
+                Place(world, 4, 3000.0f, Npcs);
+            ASSERT_TRUE(Client::Hud::PickInTheFrame({.world = world,
+                                                     .random = tested.random,
+                                                     .ownRecordDepth = world.Runtime().ownRecordDepth,
+                                                     .targets = world.Runtime().selectedTargets,
+                                                     .altDown = alt,
+                                                     .ray = Ray,
+                                                     .mouse = tested.mouse,
+                                                     .floorItems = *items,
+                                                     .objects = objects})
+                            .HasValue());
+            const bool picked = over == Over::Nothing;
+            EXPECT_EQ(world.Runtime().selectedTargets[3], picked ? 2 : -1);
+            EXPECT_EQ(objects[0].light, glm::vec3(picked ? 1.5f : 0.0f));
+        }
+    }
+}
+
+// 0x59ebd9..0x59ebe9: in the siege (0x4294b0) on map 30 no object is picked, and the earlier choice is forgotten
+// (0x59ef29).
+TEST(CharacterPickingTest, TheSiegeLeavesTheObjectsUnpicked)
+{
+    Frame tested;
+    WorldState& world = *tested.world;
+    world.Runtime().map = 30;
+    world.Runtime().castleFlags.siegeActive = true;
+    world.Runtime().selectedTargets[3] = 2;
+    std::vector<Client::Kernel::WorldObject> objects(1);
+    objects[0].identity = 5;
+    objects[0].seen = true;
+    objects[0].pickBox = Client::Models::Box{.min = {2450.0f, 950.0f, 0.0f}, .max = {2550.0f, 1050.0f, 100.0f}};
+    world.Map().registrations.entries[2] = {.active = 1, .object = 5};
+    ASSERT_TRUE(Client::Hud::PickInTheFrame({.world = world,
+                                             .random = tested.random,
+                                             .ownRecordDepth = world.Runtime().ownRecordDepth,
+                                             .targets = world.Runtime().selectedTargets,
+                                             .ray = Ray,
+                                             .mouse = tested.mouse,
+                                             .objects = objects})
+                    .HasValue());
+    EXPECT_EQ(world.Runtime().selectedTargets[3], -1);
+    EXPECT_EQ(objects[0].light, glm::vec3(0.2f));
 }
 
 // 0x5e4140: with the party window closed, the list on the right (640 − 50, every 19 from 5). With skill 0x1a, the Elf

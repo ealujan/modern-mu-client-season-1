@@ -21,11 +21,12 @@ struct ShopTitle
     std::int32_t key = 0;
     std::string name;
     std::string title;
-    // +0x44. The creation (0x4524e0 → 0x4529b0) and 0x4516d0 turn it on and 0x451720 turns it off, both from the
-    // bubbles (0x5576a0..0x5576c9).
+    // +0x44 (read by 0x4529d0). The creation (0x4524e0 → 0x4529b0) and 0x4516d0 turn it on and 0x451720 turns it off,
+    // both from the bubbles (0x5576a0..0x5576c9).
     bool visible = true;
     // +0x60 (0 from 0x452320): the chosen one's sign blinks with the shop command. The signs' drawing (0x451c20) writes
-    // it and their colors (0x452a10) and the bubble title's (0x4517c0) read it, in the next frame.
+    // it (0x4529e0 and 0x4529f0) and their colors (0x452a10) and the bubble title's (0x4517c0) read it (0x452a00), in
+    // the next frame.
     std::uint8_t hovered = 0;
     // +0x48 and +0x4c: the sign's place on screen. The creation and the update with the same key set it to (−1, −1)
     // (0x4527d0 from 0x4524e0 and 0x451301); the drawing writes it every frame, already spread out and clamped to the

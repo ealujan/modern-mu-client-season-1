@@ -479,6 +479,7 @@ Core::Expected<void, std::string> ApplyNpcList(const Castle::NpcList& list, cons
     }
 }
 
+// The lists' vtable + 0x2c: 0x484670 for the siege guilds and 0x485d60 for the registered ones.
 void ClearGuildList(Ui::OldList& list, std::deque<CastleSiege::CastleGuildRow>& rows)
 {
     rows.clear();
@@ -517,10 +518,11 @@ Core::Expected<void, std::string> ApplySiegeGuildList(const Castle::SiegeGuildLi
     if (list.result == Castle::ResultOk)
     {
         auto& window = CastleOf(context).registration;
+        // 0x64d2f0.
         ClearGuildList(window.siegeGuildList, window.siegeGuilds);
         for (const auto& entry : list.entries)
             AppendGuild(window.siegeGuildList, window.siegeGuilds, entry.name, entry.marks, entry.first, entry.second);
-        // 0x64d300 → 0x46f940, with 0x46f920.
+        // 0x64d300 → 0x46f940 → 0x48d710 (MSVC6's _Sort), with 0x46f920.
         Crt::Msvc6Sort(window.siegeGuilds,
                        [](const CastleSiege::CastleGuildRow& left, const CastleSiege::CastleGuildRow& right)
                        { return std::bit_cast<std::int32_t>(left.marks) < std::bit_cast<std::int32_t>(right.marks); });
@@ -540,6 +542,7 @@ Core::Expected<void, std::string> ApplyRegisteredGuildList(const Castle::Registe
     case 1:
     {
         auto& window = CastleOf(context).registration;
+        // 0x64d340.
         ClearGuildList(window.registeredGuildList, window.registeredGuilds);
         for (const auto& entry : list.entries)
             AppendGuild(window.registeredGuildList, window.registeredGuilds, entry.name, 0, entry.first, entry.second);

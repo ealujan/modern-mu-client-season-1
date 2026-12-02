@@ -52,6 +52,7 @@ namespace Client::Kernel
 {
 class WorldState;
 struct FloorItemState;
+struct WorldObject;
 struct WorldRuntime;
 } // namespace Client::Kernel
 
@@ -120,6 +121,9 @@ struct FramePickingContext
     // CL9 milestone 5: the draw's floor items (0x77f46c8, or its copy in an intermediate draw) for 0x59e2e0, with the
     // same segment; without it (before the first draw) it does not search.
     std::span<Kernel::FloorItemState> floorItems{};
+    // The draw's objects (Kernel::WorldMap::objects, or the copy of an intermediate draw), whose registry entries
+    // (Kernel::WorldMap::registrations) 0x59eb90 searches with the same segment.
+    std::span<Kernel::WorldObject> objects{};
     // The current map's terrain, whose .map layers the pick reads in Lorencia and Devias. nullptr:
     // Terrain::EmptyTerrain().
     const Terrain::WorldTerrain* terrain = nullptr;

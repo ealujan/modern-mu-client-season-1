@@ -62,6 +62,8 @@
 #include "Guild/SecondGuildWindow.h"
 #include "Kernel/WorldRuntime.h"
 #include "Kernel/WorldState.h"
+#include "Kernel/WorldObjectPicking.h"
+#include "Kernel/WorldMap.h"
 #include "Ui/ChatInput.h"
 #include "Tables/MacroFile.h"
 #include "Ui/ChatLog.h"
@@ -2525,8 +2527,7 @@ Core::Expected<void, std::string> PickInTheFrame(const FramePickingContext& cont
     targets[0] = NoTarget;
     targets[1] = NoTarget;
     targets[3] = NoTarget;
-    // 0x59ef2f → 0x59f52a: with the mouse on the UI, 0x59e3b0 (the party in the viewport). 0x59eb90 (the objects) is
-    // not ported: it leaves −1.
+    // 0x59ef2f → 0x59f52a: with the mouse on the UI, 0x59e3b0 (the party in the viewport).
     if (runtime.ui.mouseOnUi != 0)
     {
         Party::FindThePartyInTheViewport(context.world);
@@ -2540,10 +2541,18 @@ Core::Expected<void, std::string> PickInTheFrame(const FramePickingContext& cont
         if (runtime.cursorItemCount == 0 && context.ray)
             targets[0] = Items::PickTheFloorItem(context.floorItems, *context.ray);
     };
+    // 0x59eb90, the objects of the registry (0x7d34818), with the same segment.
+    const auto pickTheObject = [&context, &runtime, &targets]
+    {
+        if (!context.ray)
+            return;
+        targets[3] = Kernel::PickTheObject(context.objects, context.world.Map().registrations, context.ray->origin,
+                                           context.ray->end, runtime.castleFlags.siegeActive, runtime.map);
+    };
     if (context.altDown)
     {
         // 0x59ef46..0x59efb4: the floor item, which jumps to 0x59f52a (with 0x59e3b0); without it, those of mask 4,
-        // those of 0x22 and 1, and the objects (0x59eb90, which leave −1).
+        // those of 0x22 and 1, and the objects (0x59efaa).
         pickTheFloorItem();
         if (targets[0] != NoTarget)
             Party::FindThePartyInTheViewport(context.world);
@@ -2558,6 +2567,7 @@ Core::Expected<void, std::string> PickInTheFrame(const FramePickingContext& cont
                 targets[2] = pick(1);
                 if (targets[2] != NoTarget)
                     return {};
+                pickTheObject();
             }
         }
         ForgetTheOther(targets);
@@ -2587,10 +2597,14 @@ Core::Expected<void, std::string> PickInTheFrame(const FramePickingContext& cont
             if (targets[2] != NoTarget)
                 return {};
             targets[1] = pick(4);
-            // 0x59f4e3..0x59f509: without an NPC, the floor item and, without an item, the objects (0x59eb90), which
-            // leave −1; both jump to 0x59f52f, without 0x59e3b0.
+            // 0x59f4e3..0x59f509: without an NPC, the floor item and, without an item, the objects (0x59f4ff); both
+            // jump to 0x59f52f, without 0x59e3b0.
             if (targets[1] == NoTarget)
+            {
                 pickTheFloorItem();
+                if (targets[0] == NoTarget)
+                    pickTheObject();
+            }
             ForgetTheOther(targets);
             return {};
         }

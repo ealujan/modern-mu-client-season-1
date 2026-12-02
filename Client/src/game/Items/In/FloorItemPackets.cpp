@@ -77,7 +77,7 @@ using Terrain::CellSize;
 // 0x41ed10's sounds (CL10): 0x6083a5 zen, 0x60840a the jewels and 0x608400 the rest; 0x4d10af and 0x4d10a2 the 22's.
 constexpr Audio::SoundId ZenDropSound{0x1f};
 constexpr Audio::SoundId JewelSound = Sound::GemSound;
-constexpr Audio::SoundId ItemDropSound{0x1e};
+constexpr Audio::SoundId ItemDropSound = Sound::DropItemSound;
 constexpr Audio::SoundId ItemPickUpSound = Sound::GetItemSound;
 // 0x4d0f85..0x4d0f9c and 0x4d102a..0x4d1036: the Text.bmd texts of the 22's notice.
 constexpr std::size_t ZenText = 224;

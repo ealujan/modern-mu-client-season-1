@@ -2,6 +2,7 @@
 #include "Combat/Attackable.h"
 #include "Hero/HeroAttack.h"
 
+#include "Audio/SoundId.h"
 #include "Core/Expected.h"
 #include "Crt/CrtRandom.h"
 #include "Data/Terrain/TerrainAttributes.h"
@@ -22,6 +23,7 @@
 
 #include <gtest/gtest.h>
 
+#include <bit>
 #include <cstddef>
 #include <cstdint>
 #include <functional>
@@ -32,8 +34,9 @@
 #include <string_view>
 #include <vector>
 
-// Whether the chosen one can be attacked (0x558bb0), the 300 ms brake (0x576791c) and case 3 of 0x5650c0, the attack
-// on arrival, with the bytes of the turning D3 and of the D7. The keys and names are made up.
+// Whether the chosen one can be attacked (0x558bb0), the 300 ms brake (0x576791c) and cases 3 and 4 of 0x5650c0, the
+// attack and the object on arrival, with the bytes of the turning D3, the D7 and the 18. The keys and names are made
+// up.
 namespace
 {
 using Client::Crt::CrtRandom;
@@ -132,7 +135,22 @@ protected:
                 {
                     m_sent.push_back(Plain(Client::Protocol::Combat::WriteAttack(key, action, direction).packet));
                     return {};
-                }};
+                },
+                .sendAction = [this](std::uint8_t direction, std::uint8_t action)
+                { m_sent.push_back(Plain(Client::Protocol::Movement::WriteAction(direction, action).packet)); }};
+    }
+    // The object MoveHero chose (0x59d95e..0x59d99a): its cell in 0x77e1ba8 and 0x77e1bac, its type in 0x7798bf0 and
+    // its angle in 0x77f36cc, with +0x379 at 4. The hero stays at (182, 115) with a path of 5 cells.
+    void ChooseTheObject(std::int32_t map, std::int32_t type, std::uint32_t x, std::uint32_t y, float angle)
+    {
+        Reset(map);
+        Hero().movementType = 4;
+        Hero().path.count = 5;
+        Runtime().movement.targetX = x;
+        Runtime().movement.targetY = y;
+        Runtime().chosenNpc.type = type;
+        Runtime().chosenNpc.angle = std::bit_cast<std::uint32_t>(angle);
+        Runtime().lastSoundId.reset();
     }
     [[nodiscard]] static std::uint32_t After(std::uint32_t count)
     {
@@ -402,8 +420,8 @@ TEST_F(HeroAttackTest, OnlyAction8DStopsAPlayerThatIsAlreadyHitting)
     EXPECT_EQ(m_sent.size(), 2u);
 }
 
-// 0x5650ef..0x565100: the table by +0x379 − 1. 0 and those outside 1 to 5 do nothing and take no rand(); 1, 2 and 4
-// cut with their milestone's address (5, in test_hero_arrival_skill.cpp).
+// 0x5650ef..0x565100: the table by +0x379 − 1. 0 and those outside 1 to 5 do nothing and take no rand(); 1 and 2, which
+// ArriveAtTheTarget handles before (GameMovement.cpp), cut here with their address (5, in test_hero_arrival_skill.cpp).
 TEST_F(HeroAttackTest, TheOtherArrivalCasesCutWithTheirAddress)
 {
     for (const std::uint8_t type : {std::uint8_t{0}, std::uint8_t{6}, std::uint8_t{0xff}})
@@ -417,7 +435,7 @@ TEST_F(HeroAttackTest, TheOtherArrivalCasesCutWithTheirAddress)
         std::uint8_t type;
         std::string_view address;
     };
-    for (const Case probe : {Case{1, "0x566755"}, Case{2, "0x5674c8"}, Case{4, "0x5695b4"}})
+    for (const Case probe : {Case{1, "0x566755"}, Case{2, "0x5674c8"}})
     {
         Hero().movementType = probe.type;
         const auto cut = Client::Hero::InteractOnArrival(Hero(), Arrival());
@@ -425,6 +443,224 @@ TEST_F(HeroAttackTest, TheOtherArrivalCasesCutWithTheirAddress)
         EXPECT_NE(cut.Error().find(probe.address), std::string::npos) << cut.Error();
     }
     EXPECT_TRUE(m_sent.empty());
+}
+
+// 0x5695b4..0x56ab0c: Lorencia's 0x91 one cell east, at 180 degrees. The published hero takes the object's angle, sends
+// C1 06 D3 with the object's cell and heading 5, clears the path (+0x3ea), sits (0xc5) with C1 05 18 05 80 and sounds
+// 0x1e. The rand(): the published hero's X and Y, and X again, the farther axis. +0x378 and +0x379 stay.
+TEST_F(HeroAttackTest, OnTheObjectTheHeroTurnsSitsAndSendsTheD3AndThe18)
+{
+    ChooseTheObject(0, 0x91, 183, 115, 180.0f);
+    const auto used = Client::Hero::InteractOnArrival(Hero(), Arrival());
+    ASSERT_TRUE(used.HasValue()) << used.Error();
+
+    ASSERT_EQ(m_sent.size(), 2u);
+    EXPECT_EQ(m_sent[0], Bytes({0xc1, 0x06, 0xd3, 183, 115, 0x50}));
+    EXPECT_EQ(m_sent[1], Bytes({0xc1, 0x05, 0x18, 0x05, 0x80}));
+    EXPECT_EQ(Hero().angles.z, 180.0f);
+    EXPECT_EQ(Hero().animation.action, 0xc5);
+    EXPECT_EQ(Hero().path.count, 0);
+    EXPECT_EQ(Hero().movement, 1);
+    EXPECT_EQ(Hero().movementType, 4);
+    EXPECT_EQ(Runtime().lastSoundId, Client::Audio::SoundId{0x1e});
+    EXPECT_EQ(m_random.State(), After(3 * CellDraws));
+}
+
+// 0x569848..0x56994c: the objects that sit without facing keep the published hero's heading (Lorencia's 6 and 0x92,
+// Dungeon's 0x3b, Devias' 0x2d and 0x49, Noria's 8 and Tarkan's 0x4e); Lorencia's 0x91, Devias' 0x16, 0x19, 0x28 and
+// 0x37 and map 30's 0x54 face the object first.
+TEST_F(HeroAttackTest, EachMapSitsOnItsObjectsAndSomeFaceThem)
+{
+    struct Case
+    {
+        std::int32_t map;
+        std::int32_t type;
+        bool faces;
+    };
+    for (const Case sit :
+         {Case{0, 6, false}, Case{0, 0x92, false}, Case{0, 0x91, true}, Case{1, 0x3b, false}, Case{2, 0x16, true},
+          Case{2, 0x19, true}, Case{2, 0x28, true}, Case{2, 0x2d, false}, Case{2, 0x37, true}, Case{2, 0x49, false},
+          Case{3, 8, false}, Case{8, 0x4e, false}, Case{30, 0x54, true}})
+    {
+        ChooseTheObject(sit.map, sit.type, 181, 114, 270.0f);
+        Hero().angles.z = 0.0f;
+        ASSERT_TRUE(Client::Hero::InteractOnArrival(Hero(), Arrival()).HasValue());
+
+        const int heading = sit.faces ? 7 : 1;
+        ASSERT_EQ(m_sent.size(), 2u) << sit.map << " " << sit.type;
+        EXPECT_EQ(m_sent[0], Bytes({0xc1, 0x06, 0xd3, 181, 114, heading << 4})) << sit.map << " " << sit.type;
+        EXPECT_EQ(m_sent[1], Bytes({0xc1, 0x05, 0x18, heading, 0x80})) << sit.map << " " << sit.type;
+        EXPECT_EQ(Hero().angles.z, sit.faces ? 270.0f : 0.0f) << sit.map << " " << sit.type;
+        EXPECT_EQ(Hero().animation.action, 0xc5) << sit.map << " " << sit.type;
+    }
+}
+
+// 0x56a2c6..0x56a4a6: Lorencia's 0x85, Dungeon's 0x3c, Devias' 0x5b and Atlans' 0x27 face the object and lean (0xcb)
+// with the 18 at 0x81. The elf (+0x1d4 at 2) leans with 0xcc and sits with 0xc7.
+TEST_F(HeroAttackTest, LeaningSendsThe18With81AndTheElfHasItsOwnActions)
+{
+    struct Case
+    {
+        std::int32_t map;
+        std::int32_t type;
+    };
+    for (const Case lean : {Case{0, 0x85}, Case{1, 0x3c}, Case{2, 0x5b}, Case{7, 0x27}})
+    {
+        ChooseTheObject(lean.map, lean.type, 182, 116, 90.0f);
+        ASSERT_TRUE(Client::Hero::InteractOnArrival(Hero(), Arrival()).HasValue());
+
+        ASSERT_EQ(m_sent.size(), 2u) << lean.map;
+        EXPECT_EQ(m_sent[0], Bytes({0xc1, 0x06, 0xd3, 182, 116, 0x30})) << lean.map;
+        EXPECT_EQ(m_sent[1], Bytes({0xc1, 0x05, 0x18, 0x03, 0x81})) << lean.map;
+        EXPECT_EQ(Hero().angles.z, 90.0f) << lean.map;
+        EXPECT_EQ(Hero().animation.action, 0xcb) << lean.map;
+        EXPECT_EQ(Runtime().lastSoundId, Client::Audio::SoundId{0x1e}) << lean.map;
+    }
+
+    ChooseTheObject(0, 0x85, 182, 116, 90.0f);
+    Hero().characterClass = 2;
+    ASSERT_TRUE(Client::Hero::InteractOnArrival(Hero(), Arrival()).HasValue());
+    EXPECT_EQ(Hero().animation.action, 0xcc);
+
+    ChooseTheObject(0, 6, 182, 116, 90.0f);
+    Hero().characterClass = 2;
+    ASSERT_TRUE(Client::Hero::InteractOnArrival(Hero(), Arrival()).HasValue());
+    EXPECT_EQ(Hero().animation.action, 0xc7);
+}
+
+// Any other object, or a type of the table on another map, only turns the hero (the D3 with its own heading), clears
+// the path and sounds.
+TEST_F(HeroAttackTest, AnObjectOutsideTheTableOnlyTurnsAndSounds)
+{
+    struct Case
+    {
+        std::int32_t map;
+        std::int32_t type;
+    };
+    for (const Case other : {Case{0, 7}, Case{2, 0x85}, Case{4, 6}, Case{30, 0x55}, Case{8, 0x26}})
+    {
+        ChooseTheObject(other.map, other.type, 183, 115, 180.0f);
+        Hero().angles.z = 0.0f;
+        Hero().animation.action = 1;
+        ASSERT_TRUE(Client::Hero::InteractOnArrival(Hero(), Arrival()).HasValue());
+
+        ASSERT_EQ(m_sent.size(), 1u) << other.map;
+        EXPECT_EQ(m_sent[0], Bytes({0xc1, 0x06, 0xd3, 183, 115, 0x10})) << other.map;
+        EXPECT_EQ(Hero().angles.z, 0.0f) << other.map;
+        EXPECT_EQ(Hero().animation.action, 1) << other.map;
+        EXPECT_EQ(Hero().path.count, 0) << other.map;
+        EXPECT_EQ(Runtime().lastSoundId, Client::Audio::SoundId{0x1e}) << other.map;
+    }
+}
+
+// 0x5698fd..0x56a187: Noria's 0x26 faces the object, seats the hero (0xc9, the elf 0xca) and sends only the 18 with
+// 0x82: no D3, the path stays and nothing sounds.
+TEST_F(HeroAttackTest, NoriasSeatSendsOnlyThe18With82)
+{
+    for (const std::uint8_t characterClass : {std::uint8_t{0}, std::uint8_t{2}})
+    {
+        ChooseTheObject(3, 0x26, 182, 114, 90.0f);
+        Hero().characterClass = characterClass;
+        ASSERT_TRUE(Client::Hero::InteractOnArrival(Hero(), Arrival()).HasValue());
+
+        ASSERT_EQ(m_sent.size(), 1u);
+        EXPECT_EQ(m_sent[0], Bytes({0xc1, 0x05, 0x18, 0x03, 0x82}));
+        EXPECT_EQ(Hero().angles.z, 90.0f);
+        EXPECT_EQ(Hero().animation.action, characterClass == 2 ? 0xca : 0xc9);
+        EXPECT_EQ(Hero().path.count, 5);
+        EXPECT_FALSE(Runtime().lastSoundId.has_value());
+    }
+}
+
+// 0x569842: more than one cell away on the farther axis, nothing, after the three reads of the published hero's
+// cell. One cell on each axis is close enough.
+TEST_F(HeroAttackTest, MoreThanOneCellAwayNothingHappens)
+{
+    struct Far
+    {
+        std::uint32_t x;
+        std::uint32_t y;
+    };
+    for (const Far far : {Far{184, 115}, Far{180, 116}, Far{184, 117}, Far{182, 117}, Far{183, 113}})
+    {
+        ChooseTheObject(0, 0x91, far.x, far.y, 180.0f);
+        ASSERT_TRUE(Client::Hero::InteractOnArrival(Hero(), Arrival()).HasValue());
+
+        EXPECT_TRUE(m_sent.empty()) << far.x << " " << far.y;
+        EXPECT_EQ(Hero().angles.z, 0.0f);
+        EXPECT_EQ(Hero().path.count, 5);
+        EXPECT_FALSE(Runtime().lastSoundId.has_value());
+        EXPECT_EQ(m_random.State(), After(3 * CellDraws));
+    }
+
+    ChooseTheObject(0, 0x91, 183, 116, 180.0f);
+    ASSERT_TRUE(Client::Hero::InteractOnArrival(Hero(), Arrival()).HasValue());
+    EXPECT_EQ(m_sent.size(), 2u);
+}
+
+// 0x56a6e1..0x56a717: on Uniria, Dinorant, the Dark Horse or Fenrir (+0x318) outside the safe zone (+0x3e2) the hero
+// does not sit: the D3 went and the path is cleared, but neither the 18 nor the sound. In the safe zone it sits, and a
+// mount does not stop leaning.
+TEST_F(HeroAttackTest, OnAMountOutsideTheSafeZoneTheHeroDoesNotSit)
+{
+    for (const std::uint16_t mount :
+         {std::uint16_t{0x1c14}, std::uint16_t{0x1c15}, std::uint16_t{0x1c16}, std::uint16_t{0x1c37}})
+    {
+        ChooseTheObject(0, 6, 183, 115, 180.0f);
+        Hero().pet.model = mount;
+        Hero().animation.action = 1;
+        ASSERT_TRUE(Client::Hero::InteractOnArrival(Hero(), Arrival()).HasValue());
+
+        ASSERT_EQ(m_sent.size(), 1u) << mount;
+        EXPECT_EQ(m_sent[0], Bytes({0xc1, 0x06, 0xd3, 183, 115, 0x10})) << mount;
+        EXPECT_EQ(Hero().path.count, 0) << mount;
+        EXPECT_EQ(Hero().animation.action, 1) << mount;
+        EXPECT_FALSE(Runtime().lastSoundId.has_value()) << mount;
+
+        ChooseTheObject(0, 6, 183, 115, 180.0f);
+        Hero().pet.model = mount;
+        Hero().safeZone = 1;
+        ASSERT_TRUE(Client::Hero::InteractOnArrival(Hero(), Arrival()).HasValue());
+        EXPECT_EQ(m_sent.size(), 2u) << mount;
+        EXPECT_EQ(Hero().animation.action, 0xc5) << mount;
+    }
+
+    ChooseTheObject(0, 0x85, 183, 115, 180.0f);
+    Hero().pet.model = 0x1c37;
+    ASSERT_TRUE(Client::Hero::InteractOnArrival(Hero(), Arrival()).HasValue());
+    EXPECT_EQ(m_sent.size(), 2u);
+    EXPECT_EQ(Hero().animation.action, 0xcb);
+    EXPECT_EQ(Runtime().lastSoundId, Client::Audio::SoundId{0x1e});
+}
+
+// 0x569d36..0x569d69: map 30's 0x4d seats and faces only whom 0x42ac50 lets: the master (+0x368 at 0x80) of a guild
+// with a name, or a member of one whose alliance (+4) has another name. Otherwise, only the D3 and the sound.
+TEST_F(HeroAttackTest, TheSiegeThroneSeatsOnlyAMasterOrAnAlly)
+{
+    struct Case
+    {
+        std::string_view guild;
+        std::string_view alliance;
+        std::uint8_t status;
+        bool sits;
+    };
+    for (const Case throne :
+         {Case{"Muret", "", 0x80, true}, Case{"Muret", "Muret", 0x80, true}, Case{"Muret", "Aliados", 0, true},
+          Case{"Muret", "", 0, false}, Case{"Muret", "Muret", 0, false}, Case{"", "Aliados", 0x80, false}})
+    {
+        ChooseTheObject(30, 0x4d, 183, 115, 180.0f);
+        Hero().word1f2 = 5;
+        Hero().guildStatus = throne.status;
+        GuildName(5, throne.guild);
+        auto& alliance = Runtime().guild.table[5].unionName;
+        alliance.fill('\0');
+        throne.alliance.copy(alliance.data(), alliance.size() - 1);
+        ASSERT_TRUE(Client::Hero::InteractOnArrival(Hero(), Arrival()).HasValue());
+
+        ASSERT_EQ(m_sent.size(), throne.sits ? 2u : 1u) << throne.guild << "/" << throne.alliance;
+        EXPECT_EQ(Hero().angles.z, throne.sits ? 180.0f : 0.0f) << throne.guild << "/" << throne.alliance;
+        EXPECT_EQ(Runtime().lastSoundId, Client::Audio::SoundId{0x1e});
+    }
 }
 
 // 0x57f2d1..0x57f2f9: |GetTickCount() − [0x576791c]| of 300 or less does not pass; if it passes, it stores a new

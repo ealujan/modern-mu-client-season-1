@@ -343,8 +343,8 @@ Core::Expected<void, std::string> DrawTheChatBubbles(ChatBubbleDrawContext& cont
         if (!Alive(bubble))
             continue;
         if (!bubble.owner)
-            return Core::Unexpected(std::string("0x5a90b2: un globo sin dueño va donde dice +0x288, que escriben las "
-                                                "tiendas personales (CL9.4)"));
+            return Core::Unexpected(std::string("0x5a90b2: un globo sin dueño va donde dice +0x288, que solo escribe "
+                                                "0x557430, sin llamadores"));
         if (context.projection == nullptr)
             return Core::Unexpected(std::string("0x5a90be: el globo no tiene la proyección del pase del mundo"));
         // 0x5a90e2: the IDIV by W, which with 0 would be an exception.

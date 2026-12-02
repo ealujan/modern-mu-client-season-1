@@ -11315,8 +11315,9 @@ de Lorencia verifican el componente; `GameScene`, reglas del clic y caminar sigu
   En la zona segura, un clic sobre un monstruo o un jugador no ataca: cae a las filas de abajo y, si
   no hay otra cosa, al terreno (`0x59cd2e`). `0x558bb0` da 0 sin elegido o con un ítem en el cursor
   (`[0x7879fbc]` > 0). En MuRet la primera fila es `AttackTheChosen` (`GameMovement.cpp`, CL9 hito 3, fase 2a;
-  [Pegar al llegar](#pegar-al-llegar), "El clic de ataque"), la del NPC va a hablarle (CL9 hito 2, abajo) y las del
-  objeto y el ítem del piso no pasan: sus lugares siguen en −1 hasta la CL9.3 (P-C162).
+  [Pegar al llegar](#pegar-al-llegar), "El clic de ataque"), la del NPC va a hablarle (CL9 hito 2, abajo), la del
+  objeto es `WalkToTheObject` ([Los objetos que se eligen](#los-objetos-que-se-eligen)) y la del ítem del piso,
+  `WalkToTheFloorItem` (CL9 hito 5).
 - **Hablar con un NPC** (CL9 hito 2, *estático*; MuRet: `WalkToTheNpc` en `GameMovement.cpp` y
   `Scenes/NpcTalk.cpp`). La fila del NPC (`0x59da75..0x59dc59`): la tienda de NPC saca su `rand()` (el byte
   protegido) y el almacén no; con las dos cerradas, `+0x379 = 2` salvo con el bit `0x10000000` de `+0x7c`, el NPC en
@@ -11719,8 +11720,9 @@ CL9 hito 3 (2026-11-13), *estático* salvo lo que se marca; los paquetes, en
   `GetTickCount()` nuevo (la segunda llamada). Lo usan las skills de `0x57cfc0` (hito 4).
 - **`0x5650c0(héroe, héroe, 0)`**, al final del camino (`0x59b2d2`), salta por `+0x379` (`MOVSX`)
   menos 1 a la tabla `0x56ab20`: 1 levanta el ítem del piso (`0x566755`, hito 5), 2 habla con el NPC
-  (`0x5674c8`, hito 2), 3 pega, 4 usa el objeto del mapa (`0x5695b4`) y 5 usa la skill del arma pendiente
-  (`0x56601f`, abajo); otro valor no hace nada. **El caso 3** (`0x565107..0x56601e`):
+  (`0x5674c8`, hito 2), 3 pega, 4 usa el objeto del mapa (`0x5695b4`, [Los objetos que se
+  eligen](#los-objetos-que-se-eligen)) y 5 usa la skill del arma pendiente (`0x56601f`, abajo); otro valor no hace
+  nada. **El caso 3** (`0x565107..0x56601e`):
   1. El alcance, en celdas: 1,8; 2,2 con la derecha en `0x600..0x7ff`; 6 con las ballestas de la
      derecha (`0x808..0x80e`, `0x810`, `0x812..0x9ff`) o los arcos de la izquierda (`0x800..0x806`,
      `0x811`, `0x814`, `0x815`); 7 con `+0x376` en 9. Las armas son las del registro propio
@@ -12827,13 +12829,96 @@ esas instrucciones ([contraste](13-h1-actores-y-picking.md#lectura-y-aritmética
 segmento de `GameScene::MouseRay`, la cámara del dibujo y los48 bytes persistidos en `+0x13c..+0x168`,
 publicados al dibujar cuerpo/partes desde los bounds de cada tipo (`+0x124..+0x138` de `0x511290`,
 [El alta de un monstruo](#el-alta-de-un-monstruo)). El movimiento por sí solo no actualiza esa caja. El dibujo de los personajes del juego toma el elegido
-(`0x6c8e30`) y el NPC (`0x6c8e2c`) del frame anterior. El ítem del piso y los objetos son de la CL9.3 (−1) y la party,
-de la hito 7 (vacía). `0x6c8e38` solo baja a −1 acá: lo suben el ataque (`0x59d3fd`) y las skills, de los hitos 3 y 4.
+(`0x6c8e30`) y el NPC (`0x6c8e2c`) del frame anterior. El ítem del piso es `Items::PickTheFloorItem` (CL9 hito 5), los
+objetos, `Kernel::PickTheObject` (abajo), y la party, del hito 7. `0x6c8e38` solo baja a −1 acá: lo suben el ataque (`0x59d3fd`) y las skills, de los hitos 3 y 4.
 Con el elegido de verdad, cada lector de `0x6c8e30` y `0x6c8e38` está portado, corta con su dirección o no se alcanza:
 la lista, en 08, P-C162 (d). La vuelta a la selección los deja en −1 (`0x4c2515..0x4c252d`). Cámara, caja, guardas y PC53 están contrastados
 [por función](13-h1-actores-y-picking.md); CW efectivo durante DLL/GL y límites fuera de capa siguen
 registrados en08, P-C164. Tests: `CharacterPickingTest` y
 `GameUiTest.ThePreviousMonsterStaysOutsideTheMapSix`.
+
+### Los objetos que se eligen
+
+*Estático* (CL9.3, 2026-12-02, ASM y decompilado de `c32bbd5f`). Algunos objetos del mapa se anotan al crearse en la
+lista de 200 de `0x7d34818` (`0x606630`, entradas de `0xc` bytes: `+0` el byte de activa, `+8` el objeto): Lorencia
+`6`, `0x85`, `0x91` y `0x92`; el Dungeon `0x3b` y `0x3c`; Devias `0x16`, `0x19`, `0x28`, `0x2d`, `0x37`, `0x49` y
+`0x5b`; Noria `8` y `0x26`; Atlans `0x27`; Tarkan `0x4e`; el mapa 30 `0x4d` y `0x54`. Son los lugares donde el héroe
+se sienta o se apoya.
+
+**La caja.** `0x5ffdf0`, al posar el objeto en el dibujo (después del corte del alpha bajo 0,01, `0x5ffe3d`), llama a
+`0x4ebc80` (`0x600177` y `0x6001a1`), que deja en `+0x13c..+0x168` la caja de la posición del modelo (`+0x6c`) más
+`+0x124` hasta `+0x130`. Los tipos `0x18e` y 399 corren la posición en y antes, pero ninguno está en la lista. Los
+objetos con `+0x58` en −2 también se posan: tienen caja aunque no se dibujen.
+
+**`0x59eb90`** (desde `0x59ec80`, [El picking de los personajes del juego](#el-picking-de-los-personajes-del-juego)):
+
+1. `0x59eb99..0x59ebd7`: cada entrada activa cuyo objeto está a la vista (`+0x16c`) y con `+0x58` en −1 recibe la
+   luz 0,2 (`0x3e4ccccd`) en `+0xf4..+0xfc`. No toca `+0xe8`. La luz arranca en 0 (`0x606819`) y el dibujo la suma a la
+   del terreno (`0x5ffce0`): un objeto de la lista a la vista se ve más claro desde el primer frame del juego.
+2. `0x59ebd9..0x59ebe9`: con el byte del asedio (`0x4294b0`, `0x7239ec`) en el mapa 30, devuelve −1.
+3. `0x59ebeb..0x59ec4a`: la primera entrada activa cuyo objeto está a la vista y cuya caja toca el segmento del mouse
+   (`0x622900` con `0x7d36834` y `0x7d366c0`) recibe la luz 1,5 (`0x3fc00000`), tenga el `+0x58` que tenga, y su
+   índice vuelve; sin ninguna, −1. No saca `rand()`.
+
+`0x59ec80` la llama con Alt cuando las máscaras 4, `0x22` y 1 no encontraron a nadie (`0x59efaa`), y sin Alt
+cuando no hubo NPC y el ítem del piso quedó en −1 (`0x59f4ff`; con un ítem en el cursor no se busca el del piso,
+pero sí los objetos). El resultado va a `0x6c8e34`.
+
+**El cursor** (`0x5ac413..0x5ac51b`, la fila 3 de la tabla de "El cursor del juego", `0x5ac2d0`): con `0x6c8e34` en
+otra cosa que −1, CursorLeanAgainst (8) para Lorencia `0x85`, el Dungeon `0x3c`, Devias `0x5b` y Noria `0x26`, y
+CursorSitDown (9) para los demás, en (x − 2, y − 2) con 24 × 24. Noria `0x26` sienta al héroe y Atlans `0x27`, con el
+cursor de sentarse, lo apoya (Q-C1833).
+
+**El clic** (`0x59d8c3..0x59da70`, en `MoveHero` cuando no se ataca): el chequeo de la montura de `0x59d8d1` nunca
+corta (Q-C1832). La celda del objeto, `ftol(posición · 0,01f)`, va a `0x77e1ba8` y `0x77e1bac`. Con el `WORD` de
+TerrainWall de esa celda (`0x5f8290`: y · 256 + x, sin límites) en 2 o más y distinto de `0x40`, o con el héroe
+caminando (`+0x378`), termina (`0x59e248`) con la celda ya escrita. Si no, `+0x379 = 4`, el tipo del objeto (`+2`,
+`MOVSX`) en `0x7798bf0` y su ángulo z (`+0x24`, el dword) en `0x77f36cc`, las celdas del héroe (Y y después X, 4
+`rand()` cada una) y la cola que comparte con el NPC (`0x59dc31`): con camino (`0x4eac00`), `0x56acd0`; sin él,
+`0x5650c0(héroe, héroe, 1)` en el lugar.
+
+**La llegada** (`0x5650c0`, caso 4, `0x5695b4..0x56ab0c`):
+
+1. La X (`+0x41c`) y la Y (`+0x420`) del héroe publicado (`0x743a170`), leídas con su contador, contra la celda del
+   objeto; otra vez el eje más lejano (la Y si empatan). A más de una celda, nada.
+2. Por el mapa (`0x6c9dd0`) y el tipo (`0x7798bf0`; Lorencia por las tablas `0x56aba8` y `0x56ab98`, Devias por
+   `0x56ac50` y `0x56ac38`) se sienta, se apoya y mira el objeto (el `+0x24` del héroe publicado al ángulo de
+   `0x77f36cc`):
+
+   | Mapa | Se sienta | Se sienta mirándolo | Se apoya mirándolo |
+   | --- | --- | --- | --- |
+   | 0 Lorencia | `6`, `0x92` | `0x91` | `0x85` |
+   | 1 Dungeon | `0x3b` | | `0x3c` |
+   | 2 Devias | `0x2d`, `0x49` | `0x16`, `0x19`, `0x28`, `0x37` | `0x5b` |
+   | 3 Noria | `8` | | |
+   | 7 Atlans | | | `0x27` |
+   | 8 Tarkan | `0x4e` | | |
+   | 30 | | `0x54`; `0x4d` solo si `0x42ac50` | |
+
+   `0x42ac50(héroe publicado)`, con la entrada `+0x1f2` (`MOVSX`) de la tabla de gremios `0x787aa48` (`0x58` bytes):
+   con el nombre del gremio (`+0xd`) vacío, no; con `+0x368` en `0x80` (el maestro), sí; si no, sí solo si la alianza
+   (`+4`) no está vacía y no es el nombre del gremio. Sin eso, el `0x4d` solo gira y suena.
+3. Noria `0x26` (`0x5698fd..0x56a187`): lo mira, `0x4ea030(héroe, 0xc9)` (el elfo `0xca`) y el `C1 05 18` con el rumbo
+   del héroe publicado y `0x82`; vuelve sin el `D3`, sin tocar el camino y sin sonido.
+4. Los demás: el `C1 06 D3` con la celda del objeto y `(rumbo & 7) << 4`, con el rumbo `ftol((+0x24 + 22,5) · 0,0222
+   + 1)` del héroe publicado (`0x569bd1`); `+0x3ea` (el largo del camino) en 0; apoyado, `0x4ea030(0xcb)` (el elfo
+   `0xcc`) y el `18` con `0x81`; sentado, si está fuera de la zona segura (`+0x3e2` en 0) con la mascota (`+0x318`) en
+   `0x1c37`, `0x1c14`, `0x1c15` o `0x1c16`, vuelve sin más; si no, `0x4ea030(0xc5)` (el elfo `0xc7`) y el `18` con
+   `0x80`. Al final, el sonido `0x41ed10(0x1e, héroe publicado, 0)`. Los envíos son como los del socket: uno que
+   falla no corta la llegada.
+
+**MuRet**: la caja la publica `DrawWorldObjects` y `DrawGameWorldObjects` (`WorldObjectsDrawing.cpp`) al posar;
+`Kernel::PickTheObject` (`WorldObjectPicking.h`) es `0x59eb90` y `Kernel::RegisteredObject` busca el objeto de una
+entrada por su identidad (las entradas guardan identidades, no punteros). `Hud::PickInTheFrame` la llama en los dos
+lugares, con los objetos del dibujo (la copia en un dibujo intermedio, como los ítems del piso); el cursor es
+`DrawTheGameCursor` (`GameHud.cpp`); el clic, `WalkToTheObject` (`GameMovement.cpp`); la llegada,
+`UseTheObjectOnArrival` (`HeroAttack.cpp`), con `Kernel::IsMasterOrAllied` para `0x42ac50`. La luz 0,2 cambia el
+dibujo de las escenas de caracterización desde el frame 39 (el primero del juego) y el cursor 9 sobre el `0x91` de
+Lorencia en (12750, 12950), el de `InventoryShopAndChat` desde el 110. Tests: `WorldObjectPickingTest`,
+`WorldObjectsDrawingTest.APosedObjectPublishesItsPickingBox`, `CharacterPickingTest.WithNobodyUnderTheMouseTheObjectsArePicked`,
+`CharacterPickingTest.TheSiegeLeavesTheObjectsUnpicked`, `GameHudTest.TheChosenObjectDrawsTheLeanOrTheSitCursor`,
+`GameMovementTest.AClickOnAnObjectWalksToItsCellAndRemembersIt`, `GameMovementTest.AnObjectOnABlockedCellOnlyWritesItsCell`,
+`GameMovementTest.AnObjectAtTheHerosCellIsUsedInPlace` y los `HeroAttackTest` del caso 4.
 
 ### La vuelta a la selección
 

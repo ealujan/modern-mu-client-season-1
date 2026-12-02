@@ -39,6 +39,17 @@
 
 namespace Client::Combat
 {
+const Models::Skeleton* ActorSkeletonOf(const Kernel::ActorState& actor, const ActorCombatContext& context)
+{
+    if (actor.type == Tables::PlayerSkeletonModel && context.playerSkeleton != nullptr)
+        return context.playerSkeleton;
+    const Models::Skeleton* skeleton =
+        Assets::FaunaModelsOrEmpty(context.faunaModels).SkeletonOf(Models::ModelId{actor.type});
+    if (skeleton == nullptr && context.models != nullptr)
+        skeleton = context.models->SkeletonOf(Models::ModelId{actor.type});
+    return skeleton;
+}
+
 namespace
 {
 constexpr std::uint16_t Uniria = 0x1c14;
@@ -101,15 +112,7 @@ Core::Expected<bool, std::string> IsMarked(int model, const ActorCombatContext& 
 Core::Expected<void, std::string> SetTheAction(Kernel::ActorState& actor, const ActorCombatContext& context,
                                                std::uint8_t action)
 {
-    const Models::Skeleton* skeleton = nullptr;
-    if (actor.type == Tables::PlayerSkeletonModel && context.playerSkeleton != nullptr)
-        skeleton = context.playerSkeleton;
-    else
-    {
-        skeleton = Assets::FaunaModelsOrEmpty(context.faunaModels).SkeletonOf(Models::ModelId{actor.type});
-        if (skeleton == nullptr && context.models != nullptr)
-            skeleton = context.models->SkeletonOf(Models::ModelId{actor.type});
-    }
+    const Models::Skeleton* skeleton = ActorSkeletonOf(actor, context);
     if (skeleton != nullptr)
         Models::SetAction(actor.animation, *skeleton, action);
     return {};

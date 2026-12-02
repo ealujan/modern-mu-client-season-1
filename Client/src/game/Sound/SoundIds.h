@@ -8,6 +8,7 @@ namespace Client::Sound
 inline constexpr Audio::SoundId ButtonClickSound{0x19};
 inline constexpr Audio::SoundId CreateWindowSound{0x1c};
 inline constexpr Audio::SoundId GetItemSound{0x1d};
+inline constexpr Audio::SoundId DropItemSound{0x1e};
 inline constexpr Audio::SoundId WhisperSound{0x26};
 inline constexpr Audio::SoundId ExplosionSound{0x40};
 inline constexpr Audio::SoundId MeteoriteSound{0x42};

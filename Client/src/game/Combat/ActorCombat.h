@@ -72,6 +72,11 @@ struct ActorCombatContext
 };
 [[nodiscard]] GAME_API ActorCombatContext CombatContextOf(const Kernel::WorldEntryResources& resources);
 
+// The skeleton whose actions 0x4ea030 gives the character, by its model (+2): Player.bmd apart for the players,
+// otherwise the fauna's or the library's; nullptr without one.
+[[nodiscard]] GAME_API const Models::Skeleton* ActorSkeletonOf(const Kernel::ActorState& actor,
+                                                               const ActorCombatContext& context);
+
 // 0x4f4a10, SetPlayerAttack: the strike action by the model, the weapons and the mount, the sound with the frame at 0
 // (in WorldRuntime::lastSoundId) and +0x38f + 1. Called by the hero's attack on arrival (0x5650c0) and the 0x18's
 // actions 0x78/0x79 (0x4cb750). It cuts, with its address, at what belongs to another wave or milestone.

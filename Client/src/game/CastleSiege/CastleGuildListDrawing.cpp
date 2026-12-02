@@ -78,6 +78,7 @@ Core::Expected<std::int32_t, std::string> Row(Ui::GameHudContext& context, Castl
         auto names = CastleUi::GuildNames(context.world);
         if (!names.HasValue())
             return Core::Unexpected(std::move(names).Error());
+        // 0x64de50: the registration's state (+0x1c) above 3.
         if (name != names.Value().first && name != names.Value().second && window.state <= 3)
             return 0;
     }
