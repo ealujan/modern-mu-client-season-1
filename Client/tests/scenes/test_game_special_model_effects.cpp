@@ -13,6 +13,7 @@
 #include "Models/Skinning.h"
 #include <vector>
 #include "Data/Models/Model.h"
+#include "Data/Models/ModelTextures.h"
 #include "Data/Terrain/TerrainHeights.h"
 #include "Render/ModelBatch.h"
 #include "Models/Skeleton.h"
@@ -84,7 +85,7 @@ public:
     }
     Client::Data::Models::Model model;
     Client::Models::Skeleton skeleton;
-    std::array<Client::Render::TextureSlot, 1> textures{Client::Render::TextureSlot{0x400}};
+    std::vector<Client::Render::TextureSlot> textures{Client::Render::TextureSlot{0x400}};
 };
 class AttributeSource final : public Client::Terrain::ITerrainAttributeQuerySource
 {
@@ -539,6 +540,47 @@ TEST(GameSpecialModelEffectsTest, TheGlowDetailOfTheOptionsTrimsTheLevelOfAnEffe
 
         ASSERT_TRUE(result.HasValue()) << result.Error();
         EXPECT_EQ(batch.Vertices().size(), detail == 4 ? 12u : 6u);
+    }
+}
+
+// 0x52d3c1, 0x52d55c and 0x52d580: the spinning (0xf4) and falling (0xfa) items and the Blood Castle body (0x10f)
+// call 0x60cf70 with +0x99 at 1, so 0x4ecc30 leaves out their skin (0x12e) and hair (0x137) meshes.
+TEST(GameSpecialModelEffectsTest, TheEffectItemsGoWithoutTheirSkinAndHairMeshes)
+{
+    for (const std::int16_t type : std::array<std::int16_t, 3>{0xf4, 0xfa, 0x10f})
+    {
+        SCOPED_TRACE(type);
+        std::vector<std::size_t> drawn;
+        for (const bool withSkin : {false, true})
+        {
+            TriangleModels models;
+            if (withSkin)
+            {
+                const Client::Data::Models::Mesh mesh = models.model.meshes.front();
+                models.model.meshes = {mesh, mesh, mesh};
+                models.textures = {Client::Render::TextureSlot{0x400},
+                                   Client::Render::TextureSlot{Client::Data::Models::SkinTextureSlot},
+                                   Client::Render::TextureSlot{Client::Data::Models::HairTextureSlot}};
+            }
+            Client::Kernel::PoseBuffer carry;
+            Client::Render::ModelBatch batch;
+            auto heights = std::make_unique<Client::Data::Terrain::TerrainHeights>();
+            std::int16_t itemType = 0;
+            std::uint8_t itemLevel = 0;
+            auto effect = ItemEffect(type, itemType, itemLevel);
+            Client::Effects::ModelEffectDrawResources resources{*heights};
+            resources.onUntranslatedPose = [&](const Client::Actors::Drawing::DrawnObject& object)
+            { return Client::Actors::Drawing::PublishPose(carry, models, object, false); };
+            resources.posedMeshes = [&] { return std::span<const Client::Models::SkinnedMesh>(carry.meshes); };
+
+            const auto result = Client::Effects::DrawGameModelEffects(batch, models, std::span(&effect, 1), {}, nullptr,
+                                                                      {}, 0, resources);
+
+            ASSERT_TRUE(result.HasValue()) << result.Error();
+            drawn.push_back(batch.Vertices().size());
+        }
+        EXPECT_EQ(drawn[0], 3u);
+        EXPECT_EQ(drawn[1], drawn[0]);
     }
 }
 

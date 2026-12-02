@@ -10,6 +10,7 @@
 #include "support/GoldenDir.h"
 #include "support/RecordingSink.h"
 #include "Data/Models/Model.h"
+#include "Data/Models/ModelTextures.h"
 #include "Render/ModelBatch.h"
 #include "Models/Skeleton.h"
 #include "Math/HalfLifeMath.h"
@@ -159,6 +160,38 @@ TEST(GameFloorItemDrawingTest, ItemLevelSevenAddsChromeGeometry)
     ASSERT_EQ(batch.Vertices().size(), 6u);
     EXPECT_FLOAT_EQ(batch.Vertices()[0].color.red, 0.8f);
     EXPECT_EQ(batch.Commands().back().state.texture, Client::Actors::Drawing::ChromeTextureSlot);
+}
+
+// 0x608cad and 0x608d70: 0x60cf70 with +0x99 at 1, so 0x4ecc30 leaves out the skin (0x12e) and hair (0x137) meshes:
+// a Bronze Armor on the floor without its arms, also in the level 7 chrome pass.
+TEST(GameFloorItemDrawingTest, TheFloorItemGoesWithoutItsSkinAndHairMeshes)
+{
+    std::vector<std::size_t> drawn;
+    for (const bool withSkin : {false, true})
+    {
+        FloorModels models;
+        if (withSkin)
+        {
+            const Client::Data::Models::Mesh mesh = models.model.meshes.front();
+            models.model.meshes = {mesh, mesh, mesh};
+            models.textures = {Client::Render::TextureSlot{0x400},
+                               Client::Render::TextureSlot{Client::Data::Models::SkinTextureSlot},
+                               Client::Render::TextureSlot{Client::Data::Models::HairTextureSlot}};
+        }
+        Client::Render::ModelBatch batch;
+        Client::Terrain::SphereFrustum frustum;
+        auto item = Item(0x212);
+        item.value = 7 << 3;
+        Client::Items::FloorItemDrawContext context{.batch = batch, .models = models, .frustum = frustum};
+        context.project = Project;
+
+        const auto result = Client::Scenes::DrawFloorItems(std::span(&item, 1), context);
+
+        ASSERT_TRUE(result.HasValue()) << result.Error();
+        drawn.push_back(batch.Vertices().size());
+    }
+    EXPECT_EQ(drawn[0], 6u);
+    EXPECT_EQ(drawn[1], drawn[0]);
 }
 
 TEST(GameFloorItemDrawingTest, SwordTwentyUsesTwoMeshZeroPassesBeforeMeshOne)

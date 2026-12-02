@@ -216,6 +216,8 @@ Core::Expected<void, std::string> DrawBloodCastleModelEffect(Render::ModelBatch&
     object.transform = effect.transform;
     object.state = effect.objectState;
     object.vertexLight = effect.vertexLight;
+    // 0x52d580 and the 0x10f of 0x52d620: 0x60cf70 with +0x99 at 1, without the skin and hair meshes.
+    object.hidesSkin = true;
     if (auto posed = PublishEffectItem(models, object, resources); !posed.HasValue())
         return posed;
     effect.objectState.light = 1;
@@ -308,6 +310,8 @@ Core::Expected<void, std::string> DrawItemModelEffect(Render::ModelBatch& batch,
     object.state = effect.objectState;
     object.alpha = originalAlpha;
     object.vertexLight = effect.vertexLight;
+    // 0x52d3c1 and 0x52d55c: 0x60cf70 with +0x99 at 1, without the skin and hair meshes.
+    object.hidesSkin = true;
     const auto setColor = [&]
     {
         const auto terrain =

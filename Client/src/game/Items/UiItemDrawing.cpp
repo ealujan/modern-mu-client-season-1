@@ -740,6 +740,8 @@ Core::Expected<void, std::string> DrawUiItemModel(UiItemResources& resources, Cr
     object.color = glm::vec3(1.0f);
     object.alpha = 1.0f;
     object.vertexLight = false;
+    // 0x5e146d: 0x60cf70 with +0x99 at 1, without the skin and hair meshes.
+    object.hidesSkin = true;
     // 0x60cf70: 0x4ebc80 on the global buffer and 0x60b3d0, with no owner (0x60cf70's effects do not run).
     if (auto skinned = Actors::Drawing::TransformPose(resources.poseCarry, resources.models, object);
         !skinned.HasValue())

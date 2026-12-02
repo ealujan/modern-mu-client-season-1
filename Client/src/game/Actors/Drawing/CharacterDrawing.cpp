@@ -443,6 +443,18 @@ MeshTexture TextureOf(const Data::Models::Mesh& mesh, std::span<const Render::Te
     return MeshTexture{slot.has_value(), slot};
 }
 
+// 0x4ecca8..0x4ecced: with +0x99 of the model the skin (0x12e) and hair (0x137) meshes are not drawn, even with a
+// texture forced on the pass.
+MeshTexture TextureOf(const Data::Models::Mesh& mesh, std::span<const Render::TextureSlot> slots, std::size_t index,
+                      const DrawnObject& object)
+{
+    const std::optional<Render::TextureSlot> assigned = AssignedSlot(mesh, slots, index);
+    if (object.hidesSkin && assigned &&
+        (assigned->value == Data::Models::SkinTextureSlot || assigned->value == Data::Models::HairTextureSlot))
+        return {.drawn = false, .slot = std::nullopt};
+    return TextureOf(mesh, slots, index, object.skin);
+}
+
 bool InRange(std::int16_t index, std::size_t count)
 {
     return index >= 0 && static_cast<std::size_t>(index) < count;
@@ -1213,7 +1225,7 @@ void ForEachRetainedMeshDraw(const Visit& visit, const Models::IModelLibrary& mo
     {
         const auto& mesh = model->meshes[index];
         const auto role = TraitsOf(traits, index);
-        const auto texture = TextureOf(mesh, slots, index, object.skin);
+        const auto texture = TextureOf(mesh, slots, index, object);
         if ((!rawMesh && role.hidden) || !texture.drawn || !IndicesInRange(mesh) ||
             meshes[index].positions.size() < mesh.vertices.size() || meshes[index].normals.size() < mesh.normals.size())
             continue;
@@ -1431,7 +1443,7 @@ void DrawObjectOutlineOfTheFirstMesh(Render::ModelBatch& batch, const Models::IM
     Models::MeshTraits role = TraitsOf(models.MeshTraitsOf(Models::ModelId{object.model}), 0);
     role.hidden = false;
     role.blendScript = false;
-    const MeshTexture texture = TextureOf(mesh, models.MeshTextures(Models::ModelId{object.model}), 0, object.skin);
+    const MeshTexture texture = TextureOf(mesh, models.MeshTextures(Models::ModelId{object.model}), 0, object);
     Models::SkinnedMesh skinned;
     if (!texture.drawn || !IndicesInRange(mesh) || !Models::SkinMesh(mesh, bones, object.transform, skinned))
         return;
@@ -1676,7 +1688,7 @@ Core::Expected<void, std::string> DrawItemMeshPass(Render::ModelBatch& batch, co
             continue;
         if (auto valid = ValidateItemMesh(input, meshes, index, slots.size(), texture.has_value()); !valid.HasValue())
             return valid;
-        const auto assigned = TextureOf(input, slots, index, object.skin);
+        const auto assigned = TextureOf(input, slots, index, object);
         if (!assigned.drawn)
             continue;
         Models::SkinnedMesh flattened;

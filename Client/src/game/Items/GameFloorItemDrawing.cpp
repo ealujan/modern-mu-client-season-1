@@ -58,6 +58,8 @@ Actors::Drawing::DrawnObject Object(const Kernel::FloorItemState& item, const Fl
     object.state = item.objectState;
     object.alpha = item.alpha;
     object.vertexLight = item.vertexLight;
+    // 0x608cad and 0x608d70: 0x60cf70 with +0x99 at 1, without the skin and hair meshes.
+    object.hidesSkin = true;
     const auto terrain =
         context.lighting ? Terrain::LightAt(*context.lighting, item.position.x, item.position.y) : glm::vec3{};
     for (int component = 0; component < 3; ++component)

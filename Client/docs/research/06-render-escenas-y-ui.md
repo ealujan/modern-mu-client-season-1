@@ -828,6 +828,16 @@ archivo y su lector están en [05](05-formatos-de-datos.md#modelos-bmd); acá, l
   c usa `0x12e + 2c` y su segunda clase el `level_man` de al lado; la clase 4 (`Class05`) va a
   `0x136`, y su `HelmClass05`, la única parte con pelo, al de `0x137`. Ningún nombre del
   laboratorio empieza con `Hair` o `Skin` en mayúscula. Qué número es cada clase, *inferido*.
+- **La piel oculta.** `0x60cf70` escribe su décimo argumento en `modelo + 0x99` (`0x60cfe8`) y
+  `0x4ecc30` no dibuja la malla de la piel (`0x12e`) ni la del pelo (`0x137`) cuando vale 1
+  (`0x4ecca8..0x4ecced`, antes de la textura que fuerza la pasada; la `0x12d` no se dibuja nunca).
+  Lo pasan en 1 el ítem de la interfaz (`0x5e146d`), el del piso (`0x608cad` y `0x608d70`), los
+  ítems de los efectos `0xf4` (`0x52d3c1`) y `0xfa` (`0x52d55c`) y el `0x10f` (`0x52d580` y
+  `0x52d620`); en 0, las partes puestas (`0x50d4e0`) y el cuerpo de los esqueletos. Por eso la
+  Bronze Armor (`ArmorMale01`, con la malla 2 en `skin_barbarian_01`) va sin brazos en el
+  inventario y en el piso, y el `HelmMale02` sin la cara. `0x4ef340` mira solo la piel, pero nadie
+  llega a él (`0x4efea0` no tiene quien lo llame). MuRet: `DrawnObject::hidesSkin`; lo que queda,
+  en P-C543 (08).
 
 ### Texto
 

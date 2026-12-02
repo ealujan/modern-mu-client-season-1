@@ -215,6 +215,9 @@ struct DrawnObject
     bool vertexLight = false;
     // +0x98 of the model (0x50d431): the skin mesh goes on 0x12e + skin and the hair mesh on 0x12f + skin.
     std::uint8_t skin = 0;
+    // +0x99 of the model, 0x60cf70's tenth argument: the skin and hair meshes are not drawn (0x4ecc30). The UI item
+    // (0x5e0720), the floor item (0x608a00) and the effect items (0x52d260, 0x52d400) pass 1; the worn parts, 0.
+    bool hidesSkin = false;
     // model+0x88: the shared selection the objects' step publishes, without light and with scrolled UVs.
     std::optional<std::int16_t> unlitMesh{};
     // Scratch published by the caller's pose; the specialized renderers do not pose again either.

@@ -5,6 +5,7 @@
 #include "Core/PixelSize.h"
 #include "Crt/CrtRandom.h"
 #include "Data/Models/Model.h"
+#include "Data/Models/ModelTextures.h"
 #include "Tables/ItemTable.h"
 #include "Render/ModelBatch.h"
 #include "Math/RoundedTransforms.h"
@@ -410,7 +411,7 @@ public:
     std::set<std::uint16_t> missing;
     Client::Data::Models::Model model;
     Client::Models::Skeleton skeleton;
-    std::array<Client::Render::TextureSlot, 1> textures{Client::Render::TextureSlot{0x400}};
+    std::vector<Client::Render::TextureSlot> textures{Client::Render::TextureSlot{0x400}};
 };
 
 struct UiDrawing
@@ -530,6 +531,38 @@ TEST(UiItemDrawingTest, TheGlowDetailOfTheOptionsTrimsTheLevel)
 
         ASSERT_TRUE(drawn.HasValue()) << drawn.Error();
         EXPECT_EQ(drawing.batch.Vertices().size(), detail == 4 ? 12u : 6u);
+    }
+}
+
+// 0x5e146d: 0x60cf70 with +0x99 at 1, so 0x4ecc30 leaves out the skin (0x12e) and hair (0x137) meshes: Bronze Armor
+// without its arms and the helms without the face. Also in the level passes, which force their texture.
+TEST(UiItemDrawingTest, TheUiItemGoesWithoutItsSkinAndHairMeshes)
+{
+    for (const std::int32_t level : {0, 13})
+    {
+        SCOPED_TRACE(level);
+        UiDrawing plain;
+        UiDrawing withSkin;
+        const Client::Data::Models::Mesh mesh = withSkin.models.model.meshes.front();
+        withSkin.models.model.meshes = {mesh, mesh, mesh};
+        withSkin.models.textures = {Client::Render::TextureSlot{0x400},
+                                    Client::Render::TextureSlot{Client::Data::Models::SkinTextureSlot},
+                                    Client::Render::TextureSlot{Client::Data::Models::HairTextureSlot}};
+        std::vector<std::size_t> drawn;
+        for (UiDrawing* drawing : {&plain, &withSkin})
+        {
+            Client::Items::UiItemResources resources = drawing->Resources({640, 480});
+            glm::vec3 angles{};
+            const auto placed = Place(0xa12, level << 3, angles);
+            ASSERT_TRUE(placed.HasValue()) << placed.Error();
+
+            const auto result = Client::Items::DrawUiItemModel(resources, drawing->random, placed.Value(), 0, 0);
+
+            ASSERT_TRUE(result.HasValue()) << result.Error();
+            drawn.push_back(drawing->batch.Vertices().size());
+        }
+        EXPECT_GT(drawn[0], 0u);
+        EXPECT_EQ(drawn[1], drawn[0]);
     }
 }
 
