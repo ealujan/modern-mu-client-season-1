@@ -3,7 +3,7 @@
 #include "Core/Expected.h"
 #include "Effects/ModelEffects.h"
 #include "Events/Crywolf/CrywolfContract.h"
-#include "Events/EventPackets.h"
+#include "Events/In/EventPackets.h"
 #include "Kernel/ActorState.h"
 #include "Kernel/CameraTour.h"
 #include "Kernel/OwnCharacterRecord.h"

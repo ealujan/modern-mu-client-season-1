@@ -9,8 +9,8 @@
 #include "Protocol/FrontEnd/CharacterSelectResult.h"
 #include "Protocol/Items/InventoryList.h"
 #include "Protocol/Outgoing.h"
-#include "Session/ServerAddress.h"
-#include "Session/SessionState.h"
+#include "FrontEnd/ServerAddress.h"
+#include "FrontEnd/SessionState.h"
 
 #include "support/RecordingSink.h"
 

@@ -9,7 +9,7 @@
 #include "Kernel/LoopTiming.h"
 #include "App/MakeObfuscation.h"
 #include "Platform/Resolution.h"
-#include "Session/ServerAddress.h"
+#include "FrontEnd/ServerAddress.h"
 #include "Session/ServerSession.h"
 #include "Platform/VSyncMode.h"
 #include "Platform/WindowState.h"

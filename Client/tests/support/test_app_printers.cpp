@@ -2,7 +2,7 @@
 
 #include "FrontEnd/Credentials.h"
 #include "Platform/Resolution.h"
-#include "Session/SessionState.h"
+#include "FrontEnd/SessionState.h"
 
 #include <gtest/gtest.h>
 

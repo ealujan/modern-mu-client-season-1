@@ -2,7 +2,7 @@
 #include "Scenes/GameScene.h"
 
 #include "Session/ServerSession.h"
-#include "Session/SessionState.h"
+#include "FrontEnd/SessionState.h"
 #include "Core/Expected.h"
 #include "Tables/PlayerModels.h"
 #include "Tables/TextTable.h"

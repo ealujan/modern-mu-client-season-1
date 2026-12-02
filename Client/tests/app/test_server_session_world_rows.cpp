@@ -9,7 +9,7 @@
 #include "Tables/TablesState.h"
 
 #include "Session/GamePanelSet.h"
-#include "Session/SessionState.h"
+#include "FrontEnd/SessionState.h"
 #include "Core/Expected.h"
 #include "Core/ILogSink.h"
 #include "Crt/CrtRandom.h"

@@ -1,6 +1,6 @@
 #include "Models/IModelLibrary.h"
 #include "Events/Crywolf/In/CrywolfPackets.h"
-#include "Events/EventPackets.h"
+#include "Events/In/EventPackets.h"
 #include "CastleSiege/CastleWindows.h"
 #include "Events/EventNpcWindows.h"
 #include "Guild/GuildPanels.h"

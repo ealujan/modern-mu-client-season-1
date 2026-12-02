@@ -8,7 +8,7 @@
 #include "Crt/CrtRandom.h"
 #include "Sound/MonsterSounds.h"
 #include "Session/ServerSession.h"
-#include "Session/SessionState.h"
+#include "FrontEnd/SessionState.h"
 #include "Core/Expected.h"
 #include "Core/IClock.h"
 #include "Core/ILogSink.h"

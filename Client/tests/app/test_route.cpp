@@ -1,7 +1,7 @@
 #include "Session/Route.h"
 
 #include "Chat/IChatRoomLinks.h"
-#include "Session/SessionState.h"
+#include "FrontEnd/SessionState.h"
 #include "Core/Expected.h"
 #include "Core/Log.h"
 #include "Crt/CrtRandom.h"

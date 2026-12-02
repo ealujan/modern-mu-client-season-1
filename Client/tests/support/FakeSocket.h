@@ -1,6 +1,6 @@
 #pragma once
 
-#include "Session/ServerAddress.h"
+#include "FrontEnd/ServerAddress.h"
 #include "Core/Expected.h"
 #include "Network/ISocket.h"
 #include "Network/SocketError.h"

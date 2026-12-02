@@ -11,7 +11,7 @@
 #include "Protocol/PersonalShop/PersonalShop.h"
 #include "Protocol/Social/Trade.h"
 #include "Events/Crywolf/In/CrywolfPackets.h"
-#include "Events/EventPackets.h"
+#include "Events/In/EventPackets.h"
 #include "Items/FloorItemPackets.h"
 #include "Items/InventoryMoves.h"
 #include "PersonalShop/PersonalShopLists.h"

@@ -22,7 +22,7 @@
 
 #include "Kernel/PacingMode.h"
 #include "Session/ServerSession.h"
-#include "Session/SessionState.h"
+#include "FrontEnd/SessionState.h"
 #include "Core/IClock.h"
 #include "Core/ILogSink.h"
 #include "Core/Log.h"

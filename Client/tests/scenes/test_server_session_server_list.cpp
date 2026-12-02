@@ -1,7 +1,7 @@
 
 #include "FrontEnd/Out/SessionRequests.h"
-#include "Session/ServerAddress.h"
-#include "Session/SessionState.h"
+#include "FrontEnd/ServerAddress.h"
+#include "FrontEnd/SessionState.h"
 #include "Core/ILogSink.h"
 #include "Network/IdentityObfuscation.h"
 #include "Network/LinkState.h"

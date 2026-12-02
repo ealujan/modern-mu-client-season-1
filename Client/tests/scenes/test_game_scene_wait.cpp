@@ -4,7 +4,7 @@
 #include "App/GameLoop.h"
 #include "Kernel/PacingMode.h"
 #include "Session/ServerSession.h"
-#include "Session/SessionState.h"
+#include "FrontEnd/SessionState.h"
 #include "Platform/WindowState.h"
 #include "Crt/CrtRandom.h"
 #include "Tables/PlayerModels.h"

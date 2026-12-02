@@ -1,6 +1,6 @@
 #include "Session/ServerSession.h"
 
-#include "Session/SessionState.h"
+#include "FrontEnd/SessionState.h"
 #include "Core/Expected.h"
 #include "Crt/CrtRandom.h"
 #include "Network/LinkState.h"

@@ -4,7 +4,7 @@
 #include "Protocol/FrontEnd/CharacterList.h"
 #include "Protocol/Session/MapServerMove.h"
 #include "Protocol/Session/ServerList.h"
-#include "Session/ServerAddress.h"
+#include "FrontEnd/ServerAddress.h"
 
 #include <cstdint>
 #include <optional>

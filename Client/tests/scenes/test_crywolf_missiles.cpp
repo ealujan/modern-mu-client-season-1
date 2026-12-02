@@ -1,6 +1,6 @@
 #include "Crt/CrtRandom.h"
 #include "Events/Crywolf/In/CrywolfPackets.h"
-#include "Events/EventPackets.h"
+#include "Events/In/EventPackets.h"
 #include "Protocol/Events/Events.h"
 #include "Kernel/WorldState.h"
 #include "Kernel/WorldMap.h"

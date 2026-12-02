@@ -3,7 +3,7 @@
 #include "App/GameLoop.h"
 #include "Kernel/PacingMode.h"
 #include "Session/Connection.h"
-#include "Session/SessionState.h"
+#include "FrontEnd/SessionState.h"
 #include "Platform/WindowState.h"
 #include "Core/Expected.h"
 #include "Core/IClock.h"

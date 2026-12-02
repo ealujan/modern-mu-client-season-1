@@ -3,7 +3,7 @@
 #include "FrontEnd/Credentials.h"
 #include "Kernel/FaithfulPacer.h"
 #include "Session/GamePanelSet.h"
-#include "Session/SessionState.h"
+#include "FrontEnd/SessionState.h"
 #include "Core/Expected.h"
 #include "Core/IClock.h"
 #include "Core/ILogSink.h"

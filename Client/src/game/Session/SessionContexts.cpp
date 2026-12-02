@@ -9,7 +9,7 @@
 #include "Protocol/Outgoing.h"
 #include "CastleSiege/CastleSiegeReceive.h"
 #include "Chat/ChatReceive.h"
-#include "Events/EventPackets.h"
+#include "Events/In/EventPackets.h"
 #include "FrontEnd/Out/SessionRequests.h"
 #include "Guild/GuildPanels.h"
 #include "Guild/GuildReceive.h"

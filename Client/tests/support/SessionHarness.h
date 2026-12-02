@@ -1,9 +1,9 @@
 #pragma once
 
 #include "FrontEnd/Credentials.h"
-#include "Session/ServerAddress.h"
+#include "FrontEnd/ServerAddress.h"
 #include "Session/ServerSession.h"
-#include "Session/SessionState.h"
+#include "FrontEnd/SessionState.h"
 #include "Core/ILogSink.h"
 #include "Core/Log.h"
 #include "Network/Connection.h"

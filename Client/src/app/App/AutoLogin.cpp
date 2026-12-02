@@ -2,7 +2,7 @@
 
 #include "FrontEnd/Credentials.h"
 #include "Session/ServerSession.h"
-#include "Session/SessionState.h"
+#include "FrontEnd/SessionState.h"
 #include "Core/Log.h"
 
 #include <utility>

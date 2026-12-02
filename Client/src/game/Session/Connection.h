@@ -8,8 +8,8 @@
 #include "Network/Connection.h"
 #include "Network/Packet.h"
 #include "Protocol/Outgoing.h"
-#include "Session/ServerAddress.h"
-#include "Session/SessionState.h"
+#include "FrontEnd/ServerAddress.h"
+#include "FrontEnd/SessionState.h"
 
 #include <chrono>
 #include <cstdint>

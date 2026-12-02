@@ -9,7 +9,7 @@
 #include "Scenes/WorldLoadingScene.h"
 #include "Scenes/IScene.h"
 #include "Kernel/SceneId.h"
-#include "Session/SessionState.h"
+#include "FrontEnd/SessionState.h"
 #include "Core/ILogSink.h"
 #include "Core/Log.h"
 #include "Input/InputState.h"

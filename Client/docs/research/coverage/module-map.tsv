@@ -40,11 +40,11 @@ app/App/MakeObfuscationXorRemap.cpp	15	app/App	app/App	high	composition root: th
 game/Kernel/PacingMode.h	18	game/Kernel	game/Kernel	high	the loop's pacing mode, read by the scenes' context, the loop and the config (AR4.5 Step 0)
 engine/Platform/Resolution.cpp	36	engine/Platform	engine/Platform	high	included by Render, UI and Platform
 engine/Platform/Resolution.h	36	engine/Platform	engine/Platform	high	included by Render, UI and Platform
-game/Session/ServerAddress.cpp	75	game/Session	game/FrontEnd	high	the server address the session connects to and its checks; FrontEnd's handlers keep the GameServer's, and the app reads it from the config (AR4.6)
-game/Session/ServerAddress.h	38	game/Session	game/FrontEnd	high	the server address the session connects to and its checks; FrontEnd's handlers keep the GameServer's, and the app reads it from the config (AR4.6)
+game/FrontEnd/ServerAddress.cpp	75	game/FrontEnd	game/FrontEnd	high	the server address the session connects to and its checks; FrontEnd's handlers keep the GameServer's, and the app reads it from the config (AR4.6)
+game/FrontEnd/ServerAddress.h	38	game/FrontEnd	game/FrontEnd	high	the server address the session connects to and its checks; FrontEnd's handlers keep the GameServer's, and the app reads it from the config (AR4.6)
 game/Session/ServerSession.cpp	690	game/Session	game/Session	medium	the session with the servers
 game/Session/ServerSession.h	465	game/Session	game/Session	medium	the session with the servers
-game/Session/SessionState.h	49	game/Session	game/FrontEnd	high	the server session's states and failures, which FrontEnd's handlers and requests move; the session and the scenes that show them read it (AR4.6)
+game/FrontEnd/SessionState.h	49	game/FrontEnd	game/FrontEnd	high	the server session's states and failures, which FrontEnd's handlers and requests move; the session and the scenes that show them read it (AR4.6)
 engine/Platform/VSyncMode.h	19	engine/Platform	engine/Platform	high	included by Render, UI and Platform
 engine/Platform/WindowState.cpp	39	engine/Platform	engine/Platform	high	included by Render, UI and Platform
 engine/Platform/WindowState.h	44	engine/Platform	engine/Platform	high	included by Render, UI and Platform
@@ -707,8 +707,8 @@ game/WorldObjects/EventMapObjectFrame.cpp	383	game/WorldObjects	game/WorldObject
 game/WorldObjects/EventMapObjectFrame.h	54	game/WorldObjects	game/WorldObjects	medium	(addr.) per-map object frame (DS/BC/CC), same family as Icarus/Tarkan frames
 game/Events/EventNpcWindows.cpp	502	game/Events	game/Events	high	Devil Square/Blood Castle/Chaos Castle/Crywolf/Kalima event packets, windows, map objects
 game/Events/EventNpcWindows.h	46	game/Events	game/Events	high	Devil Square/Blood Castle/Chaos Castle/Crywolf/Kalima event packets, windows, map objects
-game/Events/EventPackets.cpp	1349	game/Events	game/Events/In	high	the event packets but Crywolf's (Devil Square, Blood Castle, Chaos Castle, chips, soccer), with their map objects
-game/Events/EventPackets.h	117	game/Events	game/Events/In	high	the event packets but Crywolf's (Devil Square, Blood Castle, Chaos Castle, chips, soccer), with their map objects
+game/Events/In/EventPackets.cpp	1349	game/Events/In	game/Events/In	high	the event packets but Crywolf's (Devil Square, Blood Castle, Chaos Castle, chips, soccer), with their map objects
+game/Events/In/EventPackets.h	117	game/Events/In	game/Events/In	high	the event packets but Crywolf's (Devil Square, Blood Castle, Chaos Castle, chips, soccer), with their map objects
 game/Fauna/FaunaBirdHandlers.cpp	371	game/Fauna	game/Fauna	high	ambient fauna (birds, fish), out of WorldObjects (2026-11-21 review)
 game/Fauna/FaunaDrawing.cpp	288	game/Fauna	game/Fauna	high	ambient fauna (birds, fish), out of WorldObjects (2026-11-21 review)
 game/Fauna/FaunaDrawing.h	58	game/Fauna	game/Fauna	high	ambient fauna (birds, fish), out of WorldObjects (2026-11-21 review)

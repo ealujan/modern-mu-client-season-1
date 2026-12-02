@@ -3,7 +3,7 @@
 #include "FrontEnd/Credentials.h"
 #include "App/GameClient.h"
 #include "Scenes/ILoopClient.h"
-#include "Session/ServerAddress.h"
+#include "FrontEnd/ServerAddress.h"
 #include "Audio/IMusicStream.h"
 #include "Audio/Playback.h"
 #include "Session/ServerSession.h"

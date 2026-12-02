@@ -10,7 +10,7 @@
 #include "Effects/ActorEffectHooks.h"
 #include "Session/CharacterDrawHooks.h"
 #include "Session/ServerSession.h"
-#include "Session/SessionState.h"
+#include "FrontEnd/SessionState.h"
 #include "Core/Expected.h"
 #include "Core/PixelSize.h"
 #include "Tables/TextTable.h"

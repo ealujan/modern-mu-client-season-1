@@ -1,7 +1,7 @@
 
 #include "FrontEnd/Credentials.h"
 #include "Session/Connection.h"
-#include "Session/SessionState.h"
+#include "FrontEnd/SessionState.h"
 #include "Core/Expected.h"
 #include "Core/ILogSink.h"
 #include "Network/IdentityObfuscation.h"

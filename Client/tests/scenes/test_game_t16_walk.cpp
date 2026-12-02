@@ -1,5 +1,5 @@
 #include "test_game_t16_support.h"
-#include "Session/SessionState.h"
+#include "FrontEnd/SessionState.h"
 #include "MapScripts/CastleSiege/CastleSiegeObjectStep.h"
 #include "Camera/GameCamera.h"
 #include "Scenes/GameScene.h"

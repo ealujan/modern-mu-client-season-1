@@ -6,7 +6,7 @@
 #include "Network/Xor32Packet.h"
 #include "Protocol/FrontEnd/CharacterList.h"
 #include "Protocol/Items/InventoryList.h"
-#include "Session/SessionState.h"
+#include "FrontEnd/SessionState.h"
 
 #include "support/Bytes.h"
 #include "support/CharacterPackets.h"

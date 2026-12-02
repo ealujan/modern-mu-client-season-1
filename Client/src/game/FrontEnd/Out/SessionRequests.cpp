@@ -15,7 +15,7 @@
 #include "Protocol/Session/Login.h"
 #include "Protocol/Session/Logout.h"
 #include "Protocol/Session/ServerList.h"
-#include "Session/SessionState.h"
+#include "FrontEnd/SessionState.h"
 
 #include <array>
 #include <cstddef>

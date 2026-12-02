@@ -1,6 +1,6 @@
 #include "App/CommandLine.h"
 
-#include "Session/ServerAddress.h"
+#include "FrontEnd/ServerAddress.h"
 #include "support/CommandLineTesting.h"
 
 #include <gtest/gtest.h>

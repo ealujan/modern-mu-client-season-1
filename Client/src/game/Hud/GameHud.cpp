@@ -30,7 +30,7 @@
 #include "Events/EventChipWindow.h"
 #include "Events/EventDrawing.h"
 #include "Events/EventNpcWindows.h"
-#include "Events/EventPackets.h"
+#include "Events/In/EventPackets.h"
 #include "Hud/GameCharacterHud.h"
 #include "Hud/GameCommandsWindow.h"
 #include "Tooltips/GameHelps.h"

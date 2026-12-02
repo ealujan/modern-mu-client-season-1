@@ -5,7 +5,7 @@
 #include "Network/Packet.h"
 #include "Network/Xor32Packet.h"
 #include "Protocol/Session/BuildConstants.h"
-#include "Session/SessionState.h"
+#include "FrontEnd/SessionState.h"
 
 #include "support/Bytes.h"
 #include "support/RecordingSessionLink.h"

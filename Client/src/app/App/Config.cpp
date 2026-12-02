@@ -4,7 +4,7 @@
 #include "App/ConfigError.h"
 #include "Kernel/LoopTiming.h"
 #include "Kernel/PacingMode.h"
-#include "Session/ServerAddress.h"
+#include "FrontEnd/ServerAddress.h"
 #include "Platform/VSyncMode.h"
 #include "Core/Ascii.h"
 #include "Core/Expected.h"

@@ -5,8 +5,8 @@
 #include "FrontEnd/SessionWarnings.h"
 #include "Network/Packet.h"
 #include "Protocol/Session/ServerList.h"
-#include "Session/ServerAddress.h"
-#include "Session/SessionState.h"
+#include "FrontEnd/ServerAddress.h"
+#include "FrontEnd/SessionState.h"
 
 #include <vector>
 

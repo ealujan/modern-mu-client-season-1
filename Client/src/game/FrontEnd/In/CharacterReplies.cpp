@@ -10,7 +10,7 @@
 #include "Protocol/FrontEnd/CharacterSelect.h"
 #include "Protocol/Items/InventoryList.h"
 #include "Protocol/Session/Login.h"
-#include "Session/SessionState.h"
+#include "FrontEnd/SessionState.h"
 
 #include <algorithm>
 #include <utility>

@@ -1,7 +1,7 @@
 #include "Events/EventsState.h"
 #include "Session/WorldTransitions.h"
 
-#include "Session/SessionState.h"
+#include "FrontEnd/SessionState.h"
 #include "Audio/Playback.h"
 #include "Core/ILogSink.h"
 #include "Core/Expected.h"

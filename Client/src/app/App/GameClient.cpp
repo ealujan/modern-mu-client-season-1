@@ -5,7 +5,7 @@
 #include "Session/Connection.h"
 #include "Session/GamePanelSet.h"
 #include "Session/ServerSession.h"
-#include "Session/SessionState.h"
+#include "FrontEnd/SessionState.h"
 #include "Core/Expected.h"
 #include "Core/IClock.h"
 #include "Core/Log.h"

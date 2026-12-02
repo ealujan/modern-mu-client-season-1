@@ -14,8 +14,8 @@
 #include "Protocol/Session/Logout.h"
 #include "Protocol/Session/MainCheck.h"
 #include "Protocol/Session/MapServerMove.h"
-#include "Session/ServerAddress.h"
-#include "Session/SessionState.h"
+#include "FrontEnd/ServerAddress.h"
+#include "FrontEnd/SessionState.h"
 
 #include <algorithm>
 #include <array>

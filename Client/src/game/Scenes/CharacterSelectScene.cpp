@@ -13,7 +13,7 @@
 #include "Kernel/LoopTiming.h"
 #include "Session/ModuleStates.h"
 #include "Session/ServerSession.h"
-#include "Session/SessionState.h"
+#include "FrontEnd/SessionState.h"
 #include "Core/Expected.h"
 #include "Tables/PlayerModels.h"
 #include "Data/Textures/TextureSet.h"
