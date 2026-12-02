@@ -31,17 +31,9 @@ struct ItemGlow
 // The options byte of 0x60b3d0 (DAT_006c9dcc): 4 in .data.
 inline constexpr std::uint8_t DefaultGlowDetail = 4;
 
-// 0x60b3d0 with the level already clamped to 2 · detail + 5 if detail is below 4: 7 and 8 give 0x44 (Chrome) and
+// 0x60b3d0 with the level already clamped (to 2 · detail + 5 when detail is below 4): 7 and 8 give 0x44 (Chrome) and
 // color · 0.8; 9 and 10 also 0x48 (Shiny), with · 0.9; 11 and 12, 0x240 (Chrome2), 0x48 and 0x44; 13, 0x1040
 // (Chrome4), 0x48 and 0x44; 14 and 15, none (Q-C97). An excellent item adds 0x42, and a non-excellent set item 0x840
-// (Chrome3). Levels 3 to 6 pulse with DAT_07d36ba8 in the original: here, the color without pulsing (P-C18).
-[[nodiscard]] ENGINE_API ItemGlow ItemGlowOf(std::uint8_t level, bool excellent, bool ancient,
-                                             std::uint8_t detail = DefaultGlowDetail);
-
-// The level 0x60b3d0 draws bolts (0xa19) and arrows (0xa21) with: 0 stays 0 and the rest go to 2 · level + 1. From 14
-// up, ItemGlowOf gives no passes (LAB_0060cb0f).
-[[nodiscard]] constexpr std::uint8_t QuiverGlowLevel(std::uint8_t level)
-{
-    return level == 0 ? std::uint8_t{0} : static_cast<std::uint8_t>(2 * level + 1);
-}
+// (Chrome3).
+[[nodiscard]] ENGINE_API ItemGlow ItemGlowOf(std::uint8_t level, bool excellent, bool ancient);
 } // namespace Client::Models

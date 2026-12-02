@@ -3,15 +3,14 @@
 #include "Actors/Drawing/CharacterDrawing.h"
 #include "Models/SkinningBuffers.h"
 
+#include "Core/IClock.h"
 #include "Crt/CrtRandom.h"
 #include "Data/Models/Model.h"
 #include "Tables/PlayerModels.h"
 #include "Kernel/CharacterAppearance.h"
 #include "Render/ModelBatch.h"
 #include "Render/ModelVertex.h"
-#include "Models/Cloth.h"
 #include "Math/HalfLifeMath.h"
-#include "Math/OriginalRotation.h"
 #include "Models/PassColors.h"
 #include "Models/Pose.h"
 #include "Math/RoundedMath.h"
@@ -22,6 +21,12 @@
 #include "Render/SpriteVertex.h"
 #include "Render/TextureSlot.h"
 #include "Actors/Drawing/ScepterGlow.h"
+#include "Actors/Drawing/GameHanging.h"
+#include "Actors/Drawing/GameItemRenderState.h"
+#include "Actors/Drawing/GameItemSpecialDrawing.h"
+#include "Actors/Drawing/ItemDrawing.h"
+#include "Kernel/ActorState.h"
+#include "Kernel/PoseBuffer.h"
 #include "Particles/Sprites.h"
 
 #include <gtest/gtest.h>
@@ -40,6 +45,7 @@
 #include <limits>
 #include <numbers>
 #include <optional>
+#include <ratio>
 #include <span>
 #include <string>
 #include <utility>
@@ -115,15 +121,16 @@ public:
         }
         return model.Value() == 0x1c12 || model.Value() == 0x1c13 ? &m_pet : nullptr;
     }
-    [[nodiscard]] std::span<const TextureSlot> MeshTextures(Client::Models::ModelId /*model*/) const override
+    [[nodiscard]] std::span<const TextureSlot> MeshTextures(Client::Models::ModelId model) const override
     {
-        return {};
+        return Find(model) != nullptr ? std::span<const TextureSlot>(m_slots) : std::span<const TextureSlot>{};
     }
 
 private:
     Skeleton m_body;
     Skeleton m_pet;
     Model m_model;
+    std::array<TextureSlot, 1> m_slots{TextureSlot{0x300}};
 };
 
 // Player.bmd and, for `drawn`, a model of `meshes` meshes of one triangle hanging from bone 0, with the texture
@@ -226,11 +233,121 @@ private:
     std::vector<Other> m_others;
 };
 
-ModelBatch Drawn(const OneModel& models, const DrawnCharacter& character)
+// A player as 0x511290 leaves the fields 0x60cf70 and 0x509340 read, wearing `character`'s appearance, at its place
+// and with its light: without the per-vertex light (+0xe8), which ItemDrawingTest looks at.
+Client::Kernel::ActorState PlayerWearing(const DrawnCharacter& character)
+{
+    const Client::Kernel::CharacterAppearance& appearance = character.appearance;
+    Client::Kernel::ActorState actor;
+    actor.type = Client::Tables::PlayerSkeletonModel;
+    actor.characterClass = appearance.characterClass;
+    actor.skin = appearance.skin;
+    actor.byte88 = 1;
+    actor.dword58 = -1;
+    actor.dword64 = -1;
+    actor.float94 = 1.2f;
+    actor.blendMeshLight = 1.0f;
+    actor.scale = character.object.scale;
+    actor.position = character.object.position;
+    actor.alpha = character.alpha;
+    actor.drawnLight = character.light;
+    actor.word376 = Client::Kernel::NoItemModel;
+    actor.head = appearance.head.value_or(Client::Kernel::NoItemModel);
+    const auto put = [](Client::Kernel::ActorItemPart& part, const std::optional<Client::Kernel::WornItem>& worn)
+    {
+        part.model = worn ? worn->model : Client::Kernel::NoItemModel;
+        part.level = worn ? worn->level : std::uint8_t{0};
+        part.flags1b = worn && worn->excellent ? std::uint8_t{1} : std::uint8_t{0};
+        part.flags1c = worn && worn->ancient ? std::uint8_t{1} : std::uint8_t{0};
+    };
+    for (std::size_t k = 0; k < appearance.bodyParts.size(); ++k)
+    {
+        const Client::Kernel::WornItem& worn = appearance.bodyParts[k];
+        put(actor.body[k], worn.model == 0 ? std::nullopt : std::optional(worn));
+    }
+    put(actor.hands[0], appearance.rightHand);
+    put(actor.hands[1], appearance.leftHand);
+    actor.hands[0].bone = 0x21;
+    actor.hands[1].bone = 0x2a;
+    actor.wings.model = appearance.wings.value_or(Client::Kernel::NoItemModel);
+    actor.pet.model = appearance.pet.value_or(Client::Kernel::NoItemModel);
+    return actor;
+}
+
+// What lasts from one draw of a player to the next: its actor (the +0x68 light the parts write), the CRT and the global
+// pose buffer.
+struct PlayerFrames
+{
+    explicit PlayerFrames(const DrawnCharacter& character) : actor(PlayerWearing(character)) {}
+
+    Client::Kernel::ActorState actor;
+    Client::Crt::CrtRandom random;
+    Client::Kernel::PoseBuffer carry;
+};
+
+// The player's draw as the scenes do it (0x50ba30): the shadow, the parts (DrawPlayerParts), the cloth and what hangs
+// (DrawGameHanging), with the item globals of `clock` and the CRT of `frames`. The sprites go to `sprites`.
+void DrawPlayer(ModelBatch& batch, const IModelLibrary& models, const DrawnCharacter& character, PlayerFrames& frames,
+                Client::Core::Duration clock, Client::Particles::FrameSprites* sprites = nullptr)
+{
+    const auto worldClock = static_cast<float>(std::chrono::duration<double, std::milli>(clock).count());
+    Client::Actors::Drawing::GameItemRenderState render;
+    Client::Actors::Drawing::UpdateGameItemGlowPulse(render, worldClock);
+    Client::Actors::Drawing::ItemSpecialDrawContext special;
+    special.worldClock = worldClock;
+    special.random = &frames.random;
+    special.pulse = &render.specialPulse;
+    Client::Actors::Drawing::ItemDrawContext context;
+    context.special = &special;
+    context.glowPulse = render.glowPulse;
+    context.selections = &render.selections;
+    DrawCharacter(batch, models, character, clock, Client::Actors::Drawing::CharacterDrawPass::Shadow);
+    const auto parts = Client::Actors::Drawing::DrawPlayerParts(batch, models, character, frames.actor, clock, context);
+    EXPECT_TRUE(parts.HasValue()) << (parts.HasValue() ? std::string{} : parts.Error());
+    DrawCharacter(batch, models, character, clock, Client::Actors::Drawing::CharacterDrawPass::Cloth);
+    const std::vector<Client::Math::BoneTransform> body = Client::Actors::Drawing::PoseCharacterBody(models, character);
+    Client::Particles::FrameSprites own;
+    const Client::Actors::Drawing::GameHangingPass pass{.batch = batch,
+                                                        .models = models,
+                                                        .body = body,
+                                                        .random = frames.random,
+                                                        .carry = &frames.carry,
+                                                        .sprites = sprites != nullptr ? sprites : &own,
+                                                        .itemContext = &context,
+                                                        .frameClock = clock,
+                                                        .worldClock = worldClock,
+                                                        .map = character.map};
+    const auto hung = Client::Actors::Drawing::DrawGameHanging(frames.actor, pass);
+    EXPECT_TRUE(hung.HasValue()) << (hung.HasValue() ? std::string{} : hung.Error());
+}
+
+// The first draw of a player, as 0x511290 leaves it.
+void DrawPlayer(ModelBatch& batch, const IModelLibrary& models, const DrawnCharacter& character,
+                Client::Core::Duration clock, Client::Particles::FrameSprites* sprites = nullptr)
+{
+    PlayerFrames frames(character);
+    DrawPlayer(batch, models, character, frames, clock, sprites);
+}
+
+ModelBatch Drawn(const IModelLibrary& models, const DrawnCharacter& character,
+                 Client::Core::Duration clock = std::chrono::milliseconds{0})
 {
     ModelBatch batch;
     batch.Begin(Client::Render::Pass3D{});
-    DrawCharacter(batch, models, character, std::chrono::milliseconds{0});
+    DrawPlayer(batch, models, character, clock);
+    return batch;
+}
+
+// The second of two original frames at `clock`: the parts see the +0x68 light the previous frame left.
+ModelBatch DrawnAgain(const IModelLibrary& models, const DrawnCharacter& character, Client::Core::Duration clock)
+{
+    PlayerFrames frames(character);
+    ModelBatch first;
+    first.Begin(Client::Render::Pass3D{});
+    DrawPlayer(first, models, character, frames, clock);
+    ModelBatch batch;
+    batch.Begin(Client::Render::Pass3D{});
+    DrawPlayer(batch, models, character, frames, clock);
     return batch;
 }
 
@@ -279,37 +396,40 @@ TEST(CharacterDrawingTest, PublishesPartBoxAtTheBodyPartDrawBoundary)
     {
         ModelBatch batch;
         batch.Begin(Client::Render::Pass3D{});
-        DrawCharacter(batch, models, character, {}, pass);
+        if (pass == Client::Actors::Drawing::CharacterDrawPass::Shadow)
+            DrawCharacter(batch, models, character, {}, pass);
+        else
+            DrawPlayer(batch, models, character, {});
         return batch.Commands().size();
     };
 
     const OneModel missing(0x5678);
-    EXPECT_EQ(draw(missing, Client::Actors::Drawing::CharacterDrawPass::Parts), 0u);
+    EXPECT_EQ(draw(missing, Client::Actors::Drawing::CharacterDrawPass::Cloth), 0u);
     EXPECT_EQ(published, character.appearance.bodyParts.size());
 
     published = 0;
     const OneModel zeroMeshes(0x1234, "part.jpg", 0);
-    EXPECT_EQ(draw(zeroMeshes, Client::Actors::Drawing::CharacterDrawPass::Parts), 0u);
+    EXPECT_EQ(draw(zeroMeshes, Client::Actors::Drawing::CharacterDrawPass::Cloth), 0u);
     EXPECT_EQ(published, character.appearance.bodyParts.size());
 
     published = 0;
     const OneModel hiddenMesh(0x1234, "part.jpg", 1, TextureSlot{0x12d});
-    EXPECT_EQ(draw(hiddenMesh, Client::Actors::Drawing::CharacterDrawPass::Parts), 0u);
+    EXPECT_EQ(draw(hiddenMesh, Client::Actors::Drawing::CharacterDrawPass::Cloth), 0u);
     EXPECT_EQ(published, character.appearance.bodyParts.size());
 
     published = 0;
     character.alpha = 0.01f;
     const OneModel models(0x1234);
-    EXPECT_EQ(draw(models, Client::Actors::Drawing::CharacterDrawPass::Parts), 0u);
+    EXPECT_EQ(draw(models, Client::Actors::Drawing::CharacterDrawPass::Cloth), 0u);
     EXPECT_EQ(published, 0);
 
     character.alpha = std::nextafter(0.01f, 1.0f);
-    EXPECT_GT(draw(models, Client::Actors::Drawing::CharacterDrawPass::Parts), 0u);
+    EXPECT_GT(draw(models, Client::Actors::Drawing::CharacterDrawPass::Cloth), 0u);
     EXPECT_EQ(published, character.appearance.bodyParts.size());
 
     published = 0;
     character.alpha = std::numeric_limits<float>::quiet_NaN();
-    EXPECT_EQ(draw(models, Client::Actors::Drawing::CharacterDrawPass::Parts), 0u);
+    EXPECT_EQ(draw(models, Client::Actors::Drawing::CharacterDrawPass::Cloth), 0u);
     EXPECT_EQ(published, 0);
 
     published = 0;
@@ -323,7 +443,7 @@ TEST(CharacterDrawingTest, PublishesPartBoxAtTheBodyPartDrawBoundary)
     const TwoPets attachedModels;
     ModelBatch hangingBatch;
     hangingBatch.Begin(Client::Render::Pass3D{});
-    DrawCharacter(hangingBatch, attachedModels, hanging, {}, Client::Actors::Drawing::CharacterDrawPass::Hanging);
+    DrawPlayer(hangingBatch, attachedModels, hanging, {});
     EXPECT_EQ(published, 0);
 }
 
@@ -437,7 +557,7 @@ TEST(CharacterDrawingTest, TheExcellentPassPulses)
 
     ModelBatch batch;
     batch.Begin(Client::Render::Pass3D{});
-    DrawCharacter(batch, models, character, std::chrono::milliseconds{250});
+    DrawPlayer(batch, models, character, std::chrono::milliseconds{250});
 
     const auto vertices = batch.Vertices();
     ASSERT_EQ(vertices.size(), 2u * 3u);
@@ -525,19 +645,20 @@ TEST(CharacterDrawingTest, TheShadowGoesBeforeTheParts)
         }
         [[nodiscard]] std::span<const TextureSlot> MeshTextures(Client::Models::ModelId /*model*/) const override
         {
-            return {};
+            return m_slots;
         }
 
     private:
         Skeleton m_body;
         Model m_model;
         std::uint16_t m_drawn;
+        std::array<TextureSlot, 1> m_slots{TextureSlot{0x300}};
     };
     const ShadowAndPart models(part);
     ModelBatch batch;
     batch.Begin(Client::Render::Pass3D{});
 
-    DrawCharacter(batch, models, character, std::chrono::milliseconds{0});
+    DrawPlayer(batch, models, character, std::chrono::milliseconds{0});
 
     ASSERT_EQ(batch.Commands().size(), 2u);
     EXPECT_EQ(batch.Commands()[0].state.blend, ModelBlend::Shadow);
@@ -646,8 +767,8 @@ TEST(CharacterDrawingTest, WithoutTheMouseThereIsNoOutline)
 }
 
 // A mesh whose triangle names a vertex, a normal or a UV it does not have (a broken .bmd: the original would read
-// outside) is not drawn, not even in the outline; the model's others are.
-TEST(CharacterDrawingTest, AMeshThatNamesWhatItLacksIsNotDrawn)
+// outside) stops the part draw with the error of 0x4ecc30 before anything is drawn, the outline too.
+TEST(CharacterDrawingTest, AMeshThatNamesWhatItLacksStopsThePartDraw)
 {
     DrawnCharacter character;
     character.appearance = Client::Kernel::ClassAppearance(0, 0);
@@ -668,9 +789,14 @@ TEST(CharacterDrawingTest, AMeshThatNamesWhatItLacksIsNotDrawn)
         {
             triangle.texCoords[0] = 1;
         }
+        Client::Kernel::ActorState actor = PlayerWearing(character);
+        ModelBatch batch;
+        batch.Begin(Client::Render::Pass3D{});
 
-        const ModelBatch batch = Drawn(models, character);
+        const auto drawn = Client::Actors::Drawing::DrawPlayerParts(batch, models, character, actor, {}, {});
 
+        ASSERT_FALSE(drawn.HasValue()) << broken;
+        EXPECT_NE(drawn.Error().find("4ecc30"), std::string::npos) << drawn.Error();
         EXPECT_TRUE(batch.Vertices().empty()) << broken;
     }
 }
@@ -687,7 +813,7 @@ TEST(CharacterDrawingTest, OnlyHelper02IsDrawnAsThePet)
         ModelBatch batch;
         batch.Begin(Client::Render::Pass3D{});
 
-        DrawCharacter(batch, models, character, std::chrono::milliseconds{0});
+        DrawPlayer(batch, models, character, std::chrono::milliseconds{0});
 
         EXPECT_EQ(batch.Vertices().size(), vertices) << pet;
     }
@@ -887,17 +1013,14 @@ TEST(CharacterDrawingTest, TheMaskIsOnlyForTheHelmPart)
     EXPECT_EQ(Drawn(models, character).Vertices().size(), 3u);
 }
 
-// The part `part` of class `characterClass` with an R mesh, at +0 or excellent, at 250 ms.
+// The part `part` of class `characterClass` with an R mesh, at +0 or excellent, in its second frame at 250 ms.
 ModelBatch DrawnBlendMesh(std::uint8_t characterClass, bool excellent = false)
 {
     DrawnCharacter character;
     character.appearance = Client::Kernel::ClassAppearance(characterClass, 0);
     character.appearance.bodyParts[1].excellent = excellent;
     const OneModel models(character.appearance.bodyParts[1].model, "part_R.jpg");
-    ModelBatch batch;
-    batch.Begin(Client::Render::Pass3D{});
-    DrawCharacter(batch, models, character, std::chrono::milliseconds{250});
-    return batch;
+    return DrawnAgain(models, character, std::chrono::milliseconds{250});
 }
 
 // The blendMesh's light is 1 (0x511290), and in class 4 the one 0x50ba30 sets in the helm part: sin(0.001 · T) · 0.1 +
@@ -930,27 +1053,22 @@ TEST(CharacterDrawingTest, TheOutlineOfTheBlendMeshTakesItsLight)
     character.appearance = Client::Kernel::ClassAppearance(4, 0);
     character.outlined = true;
     const OneModel models(character.appearance.bodyParts[1].model, "part_R.jpg");
-    ModelBatch batch;
-    batch.Begin(Client::Render::Pass3D{});
 
-    DrawCharacter(batch, models, character, std::chrono::milliseconds{250});
+    const ModelBatch batch = DrawnAgain(models, character, std::chrono::milliseconds{250});
 
     ASSERT_EQ(batch.Vertices().size(), 9u);
     ExpectColor(batch.Vertices()[0], 0.1f * pulse, 0.03f * pulse, 0.0f);
     ExpectColor(batch.Vertices()[3], 0.7f * pulse, 0.2f * pulse, 0.0f);
 }
 
-// The part of class `characterClass` with an R mesh of +13, at 250 ms.
+// The part of class `characterClass` with an R mesh of +13, in its second frame at 250 ms.
 ModelBatch DrawnThirteenBlendMesh(std::uint8_t characterClass)
 {
     DrawnCharacter character;
     character.appearance = Client::Kernel::ClassAppearance(characterClass, 0);
     character.appearance.bodyParts[1].level = 13;
     const OneModel models(character.appearance.bodyParts[1].model, "part_R.jpg");
-    ModelBatch batch;
-    batch.Begin(Client::Render::Pass3D{});
-    DrawCharacter(batch, models, character, std::chrono::milliseconds{250});
-    return batch;
+    return DrawnAgain(models, character, std::chrono::milliseconds{250});
 }
 
 // The glow passes come out of 0x4ecc30 before the blendMesh's branch: the 0x1040 goes with the base color times the
@@ -970,7 +1088,7 @@ TEST(CharacterDrawingTest, TheMetalPassesOfTheBlendMeshDoNotTakeItsLight)
 }
 
 // A character of class `characterClass` with the parts of `models` in `parts` (the one of index 2, the pants, with the
-// model `pants`), each with an R mesh in its slot, at 1000 ms.
+// model `pants`), each with an R mesh in its slot, in its second frame at 1000 ms.
 ModelBatch DrawnLights(std::uint8_t characterClass, std::uint16_t pants, std::uint16_t helm = 0)
 {
     DrawnCharacter character;
@@ -986,10 +1104,7 @@ ModelBatch DrawnLights(std::uint8_t characterClass, std::uint16_t pants, std::ui
         models.AlsoAs(character.appearance.bodyParts[part].model,
                       TextureSlot{static_cast<std::uint16_t>(0x300 + part)});
     }
-    ModelBatch batch;
-    batch.Begin(Client::Render::Pass3D{});
-    DrawCharacter(batch, models, character, std::chrono::milliseconds{1000});
-    return batch;
+    return DrawnAgain(models, character, std::chrono::milliseconds{1000});
 }
 
 // The red of the R mesh of the part with slot 0x300 + `part`, which is 0.4 times the light.
@@ -1059,10 +1174,8 @@ TEST(CharacterDrawingTest, TheOutlineGoesWithTheLightFromBeforeThePart)
     character.appearance.bodyParts[2].model = 0x142a;
     character.outlined = true;
     const OneModel models(0x142a, "part_R.jpg");
-    ModelBatch batch;
-    batch.Begin(Client::Render::Pass3D{});
 
-    DrawCharacter(batch, models, character, std::chrono::milliseconds{1000});
+    const ModelBatch batch = DrawnAgain(models, character, std::chrono::milliseconds{1000});
 
     ASSERT_EQ(batch.Vertices().size(), 9u);
     EXPECT_NEAR(batch.Vertices()[3].color.red, 0.7f * pulse, 1e-6f);
@@ -1080,7 +1193,7 @@ ModelBatch DrawnInTheHand(std::uint16_t item, std::size_t meshes, std::uint8_t l
     const OneModel models(item, texture, meshes);
     ModelBatch batch;
     batch.Begin(Client::Render::Pass3D{});
-    DrawCharacter(batch, models, character, std::chrono::milliseconds{milliseconds});
+    DrawPlayer(batch, models, character, std::chrono::milliseconds{milliseconds});
     return batch;
 }
 
@@ -1119,13 +1232,18 @@ TEST(CharacterDrawingTest, WhatHangsTakesTheLightOfItsObject)
     ExpectColor(batch.Vertices()[0], 0.4f, 0.4f, 0.4f);
 }
 
-// 0x609640 passes the object's +0x58 to the base pass as the hidden mesh: mesh 1 of Spear11 (0x81c) and mesh 2 of
-// Sword32 (0x231) do not go.
+// 0x609640 passes the object's +0x58 to the base pass as the hidden mesh: mesh 1 of Spear11 (0x81c) does not go in it,
+// and its own pass of 0x60b3d0 comes after it.
 TEST(CharacterDrawingTest, TheBaseSkipsTheHiddenMeshOfTheObject)
 {
-    EXPECT_EQ(DrawnInTheHand(0x81c, 2).Vertices().size(), 1u * 3u);
-    EXPECT_EQ(DrawnInTheHand(0x231, 3).Vertices().size(), 2u * 3u);
-    EXPECT_EQ(DrawnInTheHand(0x212, 3).Vertices().size(), 3u * 3u);
+    const auto baseVertices = [](std::uint16_t item, std::size_t meshes)
+    {
+        const ModelBatch batch = DrawnInTheHand(item, meshes);
+        return batch.Commands().empty() ? std::size_t{0} : batch.Commands()[0].vertexCount;
+    };
+
+    EXPECT_EQ(baseVertices(0x81c, 2), 1u * 3u);
+    EXPECT_EQ(baseVertices(0x212, 3), 3u * 3u);
 }
 
 // 0x60b3d0 writes the light of Wing05 (0x1a16) as sin(0.001 · T) + 1.1: its R mesh goes by it.
@@ -1138,7 +1256,7 @@ TEST(CharacterDrawingTest, TheLightOfWing05Pulses)
     ModelBatch batch;
     batch.Begin(Client::Render::Pass3D{});
 
-    DrawCharacter(batch, models, character, std::chrono::milliseconds{1000});
+    DrawPlayer(batch, models, character, std::chrono::milliseconds{1000});
 
     ASSERT_EQ(batch.Vertices().size(), 3u);
     EXPECT_NEAR(batch.Vertices()[0].color.red, 0.4f * (RoundedSin(1.0f) + 1.1f), 1e-6f);
@@ -1155,39 +1273,9 @@ TEST(CharacterDrawingTest, TheLordsCapeDoesNotHangAsAModel)
     ModelBatch batch;
     batch.Begin(Client::Render::Pass3D{});
 
-    DrawCharacter(batch, models, character, std::chrono::milliseconds{1000});
+    DrawPlayer(batch, models, character, std::chrono::milliseconds{1000});
 
     EXPECT_TRUE(batch.Vertices().empty());
-}
-
-// The vertices of the +13 weapon `item` in the right hand, with `meshes` meshes.
-std::size_t HandVertices(std::uint16_t item, std::size_t meshes)
-{
-    DrawnCharacter character;
-    character.appearance = Client::Kernel::ClassAppearance(0, 0);
-    character.appearance.rightHand = Client::Kernel::WornItem{.model = item, .level = 13};
-    const OneModel models(item, "item.jpg", meshes);
-    return Drawn(models, character).Vertices().size();
-}
-
-// In the passes of 0x60b130 and 0x60b300, RenderBody skips the hidden mesh of some items: mesh 0 of 0x227 in the three
-// passes of +13, and mesh 2 of 0x619 in the 0x48 and the 0x44, not in the 0x1040. 0x619 also hides it in the base pass,
-// with its object's +0x58.
-TEST(CharacterDrawingTest, SomeItemsHideAMeshInTheirPasses)
-{
-    EXPECT_EQ(HandVertices(0x227, 2), (1u + 4u) * 3u);
-    EXPECT_EQ(HandVertices(0x619, 3), (4u + 4u + 1u) * 3u);
-    EXPECT_EQ(HandVertices(0x212, 2), (4u + 4u) * 3u);
-}
-
-// 0x60b130 passes the object's +0x58 to 0x231, 0x81c and 0xe22 (and to 0x61a..0x61f, at −1): the mesh their object
-// hides does not go in the 0x48 or the 0x44, but it does in the 0x1040.
-TEST(CharacterDrawingTest, SomeItemsHideTheMeshOfTheirObjectInTheirPasses)
-{
-    EXPECT_EQ(HandVertices(0x81c, 2), (4u + 1u) * 3u);
-    EXPECT_EQ(HandVertices(0x231, 3), (4u + 4u + 1u) * 3u);
-    EXPECT_EQ(HandVertices(0xe22, 3), (4u + 4u + 1u) * 3u);
-    EXPECT_EQ(HandVertices(0x61a, 3), (4u + 4u + 4u) * 3u);
 }
 
 // 0x60b3d0 with the object of Spear10 (0x81b, what hangs carries its item's type): first, the mesh with the 0x5c0
@@ -1206,17 +1294,6 @@ TEST(CharacterDrawingTest, Spear10DrawsItsChromeFirst)
     EXPECT_EQ(batch.Commands()[1].state, (ModelDrawState{TextureSlot{0x300}, ModelBlend::Opaque, true}));
     ExpectColor(batch.Vertices()[0], 0.5f, 0.5f, 1.5f);
     ExpectColor(batch.Vertices()[3], 0.4f, 0.4f, 0.4f);
-}
-
-// 0x81b belongs to the object: a part, whose object is the character (0x20a), does not carry it.
-TEST(CharacterDrawingTest, OnlyTheHanging0x81bDrawsTheChrome)
-{
-    DrawnCharacter character;
-    character.appearance = Client::Kernel::ClassAppearance(0, 0);
-    character.appearance.bodyParts[1].model = 0x81b;
-    const OneModel models(0x81b);
-
-    EXPECT_EQ(Drawn(models, character).Commands().size(), 1u);
 }
 
 // 0x607b60 gives Spear10 the V (T % 2000) · −0.0005, and 0x60b3d0 sets model+0x88 to 0 for the chrome pass: 0x4ecc30
@@ -1257,10 +1334,17 @@ TEST(CharacterDrawingTest, TheChrome4PassTakesTheUVOfTheObject)
 // of the mesh of index 2, and not the others', and they change from one frame to the next.
 TEST(CharacterDrawingTest, TheBlendMeshOfStaff06ScrollsWithItsRandomUV)
 {
+    DrawnCharacter character;
+    character.appearance = Client::Kernel::ClassAppearance(0, 0);
+    character.appearance.rightHand = Client::Kernel::WornItem{.model = 0xc17};
+    const OneModel models(0xc17, "item.jpg", 3);
+    PlayerFrames frames(character);
     std::vector<glm::vec2> shifts;
     for (int milliseconds = 0; milliseconds < 20 * 40; milliseconds += 40)
     {
-        const ModelBatch batch = DrawnInTheHand(0xc17, 3, 0, milliseconds);
+        ModelBatch batch;
+        batch.Begin(Client::Render::Pass3D{});
+        DrawPlayer(batch, models, character, frames, std::chrono::milliseconds{milliseconds});
         ASSERT_EQ(batch.Vertices().size(), 3u * 3u);
         EXPECT_EQ(batch.Vertices()[0].uv, (glm::vec2{0.0f, 0.0f}));
         EXPECT_EQ(batch.Vertices()[3].uv, (glm::vec2{0.0f, 0.0f}));
@@ -1290,7 +1374,7 @@ ModelBatch DrawnSet(std::size_t meshes, const std::string& second = "part.jpg")
     models.MeshAt(1).textureName = second;
     ModelBatch batch;
     batch.Begin(Client::Render::Pass3D{});
-    DrawCharacter(batch, models, character, std::chrono::milliseconds{250});
+    DrawPlayer(batch, models, character, std::chrono::milliseconds{250});
     return batch;
 }
 
@@ -1952,125 +2036,6 @@ TEST(CharacterDrawingTest, AnObjectWithoutItsModelIsNotDrawn)
     EXPECT_TRUE(DrawnObjectOf(models, LogoLike()).Commands().empty());
 }
 
-// 0x509340, case 0x620: with the HDK_Mace in the hand and the frame's table, the sceptre's five sprites on bone 0 of
-// the mace's pose (with its own position and turn, hanging from the body turned by the character), with its scale and
-// its position and the cloth's rand(): the same as CreateScepterGlow with that bone, which is not the root it hangs
-// from.
-TEST(CharacterDrawingTest, TheScepterAsksForItsFiveSprites)
-{
-    DrawnCharacter character;
-    character.appearance = Client::Kernel::ClassAppearance(0, 0);
-    character.appearance.rightHand = Client::Kernel::WornItem{.model = Client::Actors::Drawing::HdkMaceModel};
-    character.object.position = {1000.0f, 2000.0f, 300.0f};
-    character.object.angles = {0.0f, 0.0f, 90.0f};
-    character.object.scale = 1.5f;
-    Client::Models::ClothWorld world{.random = Client::Crt::CrtRandom(7)};
-    Client::Particles::FrameSprites sprites;
-    character.clothWorld = &world;
-    character.sprites = &sprites;
-    OneModel models(Client::Actors::Drawing::HdkMaceModel);
-    BoneKey& key = models.ItemSkeleton().bones[0].actions[0][0];
-    key.position = {5.0f, 10.0f, 20.0f};
-    key.rotation = Client::Math::AngleQuaternion({0.3f, 0.0f, 0.0f});
-
-    (void)Drawn(models, character);
-
-    // The root is bone 33 of the flat body: the character's turn, without translation.
-    const Client::Math::BoneTransform root = Client::Math::AngleMatrix({0.0f, 0.0f, 90.0f});
-    std::vector<Client::Math::BoneTransform> mace(1);
-    ASSERT_TRUE(Client::Models::PoseAttached(models.ItemSkeleton(), Client::Models::AnimationState{}, root, mace));
-    ASSERT_NE(mace.front(), root);
-    Client::Particles::FrameSprites expected;
-    Client::Crt::CrtRandom random(7);
-    Client::Actors::Drawing::CreateScepterGlow(expected, Client::Math::OriginalMatrixOf(mace.front()), 1.5f,
-                                               character.object.position, random);
-    for (std::size_t k = 0; k <= Client::Actors::Drawing::ScepterSpriteCount; ++k)
-    {
-        const Client::Particles::Sprite& got = sprites.Sprites()[k];
-        const Client::Particles::Sprite& want = expected.Sprites()[k];
-        EXPECT_EQ(got.alive, want.alive) << k;
-        EXPECT_EQ(got.texture, want.texture) << k;
-        EXPECT_EQ(got.scale, want.scale) << k;
-        EXPECT_EQ(got.position, want.position) << k;
-        EXPECT_EQ(got.rotation, want.rotation) << k;
-    }
-    EXPECT_EQ(world.random.State(), random.State()) << "seis rand() de la tela";
-}
-
-// With the sceptre's draw (Actors::Drawing::ScepterGlowCarry), two MuRet frames in the same original frame ask for the
-// same five sprites and draw the six rand() calls only once.
-TEST(CharacterDrawingTest, TheScepterDrawsOncePerOriginalFrameWithItsCarry)
-{
-    DrawnCharacter character;
-    character.appearance = Client::Kernel::ClassAppearance(0, 0);
-    character.appearance.rightHand = Client::Kernel::WornItem{.model = Client::Actors::Drawing::HdkMaceModel};
-    Client::Models::ClothWorld world{.random = Client::Crt::CrtRandom(7)};
-    Client::Actors::Drawing::ScepterGlowCarry carry;
-    character.clothWorld = &world;
-    character.scepter = &carry;
-    const OneModel models(Client::Actors::Drawing::HdkMaceModel);
-    Client::Particles::FrameSprites first;
-    character.sprites = &first;
-    (void)Drawn(models, character);
-    const std::uint32_t afterTheFirst = world.random.State();
-
-    Client::Particles::FrameSprites second;
-    character.sprites = &second;
-    (void)Drawn(models, character);
-
-    EXPECT_EQ(world.random.State(), afterTheFirst);
-    for (std::size_t k = 0; k < Client::Actors::Drawing::ScepterSpriteCount; ++k)
-    {
-        EXPECT_TRUE(second.Sprites()[k].alive) << k;
-        EXPECT_EQ(second.Sprites()[k].scale, first.Sprites()[k].scale) << k;
-        EXPECT_EQ(second.Sprites()[k].position, first.Sprites()[k].position) << k;
-    }
-}
-
-// On the left too (0x509340 does not look at the hand); without the table, or without the cloth's rand(), it asks for
-// none and draws no rand(); and another item does not have that case.
-TEST(CharacterDrawingTest, OnlyTheScepterWithTheTableAsksForSprites)
-{
-    const OneModel mace(Client::Actors::Drawing::HdkMaceModel);
-    {
-        DrawnCharacter character;
-        character.appearance = Client::Kernel::ClassAppearance(0, 0);
-        character.appearance.leftHand = Client::Kernel::WornItem{.model = Client::Actors::Drawing::HdkMaceModel};
-        Client::Models::ClothWorld world;
-        Client::Particles::FrameSprites sprites;
-        character.clothWorld = &world;
-        character.sprites = &sprites;
-        (void)Drawn(mace, character);
-        EXPECT_TRUE(sprites.Sprites()[Client::Actors::Drawing::ScepterSpriteCount - 1].alive) << "la izquierda";
-    }
-    {
-        DrawnCharacter character;
-        character.appearance = Client::Kernel::ClassAppearance(0, 0);
-        character.appearance.rightHand = Client::Kernel::WornItem{.model = Client::Actors::Drawing::HdkMaceModel};
-        Client::Models::ClothWorld world;
-        character.clothWorld = &world;
-        (void)Drawn(mace, character);
-        EXPECT_EQ(world.random.State(), Client::Crt::CrtRandom().State()) << "sin la tabla";
-        Client::Particles::FrameSprites sprites;
-        character.clothWorld = nullptr;
-        character.sprites = &sprites;
-        (void)Drawn(mace, character);
-        EXPECT_FALSE(sprites.Any()) << "sin el rand()";
-    }
-    {
-        const OneModel sword(0x212);
-        DrawnCharacter character;
-        character.appearance = Client::Kernel::ClassAppearance(0, 0);
-        character.appearance.rightHand = Client::Kernel::WornItem{.model = 0x212};
-        Client::Models::ClothWorld world;
-        Client::Particles::FrameSprites sprites;
-        character.clothWorld = &world;
-        character.sprites = &sprites;
-        (void)Drawn(sword, character);
-        EXPECT_FALSE(sprites.Any()) << "otro ítem";
-    }
-}
-
 // The point of an object's bone, posed as in DrawObject and taken to the world like its vertices: with bone 0 flat, the
 // offset times the scale plus the position; a bone the model does not have, a dummy one (0x4eb973 does not write it in
 // the global buffer) or a model that is not there, nothing.
@@ -2149,7 +2114,9 @@ TEST(CharacterDrawingTest, TheLastPosedWithTheBoneWins)
 
 namespace
 {
-TEST(CharacterDrawingTest, PublishesTheCalculatedBodyAndAttachedMatricesInDrawOrder)
+// The body goes through onPose with the character's transform, once per pass that poses it (the shadow and the cloth);
+// what hangs leaves its pose in the global buffer (0x509a1a) and not there.
+TEST(CharacterDrawingTest, OnlyTheBodyIsPublishedThroughOnPose)
 {
     const TwoPets models;
     DrawnCharacter character;
@@ -2166,11 +2133,12 @@ TEST(CharacterDrawingTest, PublishesTheCalculatedBodyAndAttachedMatricesInDrawOr
         EXPECT_FLOAT_EQ(transform.scale, 2);
         EXPECT_FALSE(translated);
     };
+    PlayerFrames frames(character);
     ModelBatch batch;
-    DrawCharacter(batch, models, character, {});
-    // What hangs is published once, with its root; the parts are not posed again.
-    ASSERT_EQ(published.size(), 2U);
-    EXPECT_EQ(published[0], 0x20a);
-    EXPECT_EQ(published[1], 0x1c13);
+
+    DrawPlayer(batch, models, character, frames, {});
+
+    EXPECT_EQ(published, (std::vector<std::uint16_t>{0x20a, 0x20a}));
+    EXPECT_FALSE(frames.carry.bones.empty());
 }
 } // namespace

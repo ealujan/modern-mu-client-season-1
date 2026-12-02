@@ -30,6 +30,7 @@
 #include <gtest/gtest.h>
 
 #include <memory>
+#include <optional>
 #include <cstdint>
 #include <cstddef>
 #include <array>
@@ -364,15 +365,17 @@ TEST_F(FaunaDrawingTest, CharacterBodiesInitializeDummyMatricesFromTheSharedScra
     character.object.position = {1000, 1000, 300};
     character.castsShadow = false;
     character.poseBones = [&](std::uint16_t) { return std::span<const Client::Math::BoneTransform>(m_carry.bones); };
+    std::optional<glm::vec3> dummy;
     character.onPose = [&](std::uint16_t model, std::span<const Client::Math::BoneTransform> bones,
                            const Client::Models::ObjectTransform& transform, bool translated)
     {
+        ASSERT_EQ(bones.size(), 3u);
+        dummy = bones[2][3];
         EXPECT_TRUE(
             Client::Actors::Drawing::PublishPoseRaw(m_carry, m_models, model, bones, transform, translated).HasValue());
     };
-    DrawCharacter(m_batch, m_models, character, {});
-    ASSERT_FALSE(m_batch.Vertices().empty());
-    EXPECT_EQ(m_batch.Vertices()[0].position, glm::vec3(1007, 1008, 309));
+    DrawCharacter(m_batch, m_models, character, {}, Client::Actors::Drawing::CharacterDrawPass::Shadow);
+    EXPECT_EQ(dummy, glm::vec3(7, 8, 9));
     EXPECT_EQ(m_carry.bones[2][3], glm::vec3(7, 8, 9));
 }
 } // namespace

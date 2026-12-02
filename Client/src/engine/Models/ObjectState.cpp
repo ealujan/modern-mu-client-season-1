@@ -7,7 +7,6 @@
 
 #include <chrono>
 #include <cstdint>
-#include <optional>
 #include <ratio>
 
 namespace Client::Models
@@ -152,63 +151,10 @@ ObjectState InitialObjectState(std::uint16_t type, Core::Duration clock, ObjectR
     }
     return state;
 }
-
-// The light 0x60b3d0 writes per object type (0x60c2c7..0x60c343 → 0x60c5c0).
-std::optional<float> TypeLightOf(std::uint16_t type, Core::Duration clock)
-{
-    switch (type)
-    {
-    case 0x1a16: // Wing05: sin(0.001 · T) + 1.1 (0x6b8830)
-        return PulseAt(clock, 0.001f, 1.0f, 1.1f);
-    case 0x1a17: // Wing06: (sin(0.001 · T) + 1) · 0.25 (0x6b87d4, 0x6b89e0)
-        return static_cast<float>(
-            (Math::RoundedSin(MillisecondsOf(clock) * static_cast<double>(0.001f)) + static_cast<double>(1.0f)) *
-            static_cast<double>(0.25f));
-    case 0xc1d: // Staff12: the same as 0x607b60
-        return FastPulse(clock);
-    default:
-        return std::nullopt;
-    }
-}
 } // namespace
 
 ObjectState NativeItemObjectState(std::uint16_t type, Core::Duration clock, ObjectRandoms randoms)
 {
     return InitialObjectState(type, clock, randoms);
-}
-
-ObjectState HangingObjectState(std::uint16_t type, Core::Duration clock, ObjectRandoms randoms)
-{
-    ObjectState state = InitialObjectState(type, clock, randoms);
-    if (const std::optional<float> light = TypeLightOf(type, clock))
-    {
-        state.light = *light;
-    }
-    if (const std::optional<float> light = ModelLightOf(type, clock))
-    {
-        state.light = *light;
-    }
-    return state;
-}
-
-std::optional<float> ModelLightOf(std::uint16_t model, Core::Duration clock)
-{
-    switch (model)
-    {
-    case 0x102a: // HelmMale25
-    case 0x142a: // PantMale25
-        return ShootsPulse(clock);
-    case 0x1025: // HelmMaleTest20
-    case 0x1625: // GloveMaleTest20
-    case 0x1825: // BootMaleTest20
-        return 1.0f;
-    default:
-        return std::nullopt;
-    }
-}
-
-float MaskedClassLightAt(Core::Duration clock)
-{
-    return PulseAt(clock, 0.001f, 0.1f, 0.7f);
 }
 } // namespace Client::Models

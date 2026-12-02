@@ -7,6 +7,7 @@
 #include "Data/Models/Model.h"
 #include "Render/ModelBatch.h"
 #include "Math/HalfLifeMath.h"
+#include "Math/OriginalRotation.h"
 #include "Models/Pose.h"
 #include "Models/Skeleton.h"
 #include "Models/ModelId.h"
@@ -14,6 +15,7 @@
 #include "Render/TextureSlot.h"
 #include "Kernel/ActorState.h"
 #include "Actors/Drawing/CharacterDrawing.h"
+#include "Actors/Drawing/ScepterGlow.h"
 #include "Kernel/PoseBuffer.h"
 #include "Joints/EffectSpawner.h"
 #include "Joints/FaunaJointCreation.h"
@@ -428,6 +430,83 @@ TEST_F(GameHangingTest, TheStaffSpritesComeFromItsPoseInTheGlobalBuffer)
         EXPECT_EQ(sprites[index].light, light);
     }
     EXPECT_EQ(m_random.State(), AfterRandoms(6));
+}
+
+// 0x5093bb: 0x607b60 builds the object of what hangs and draws one rand() for Sword15's U and Staff08's light, and two
+// for the U and the V of Staff06 and Shield15; the rest, none. Around it, 0x50db57's, the +0x38e of each hand and of
+// 0x509340 and the light of 0x509a92.
+TEST_F(GameHangingTest, TheObjectOfWhatHangsTakesItsRandomsOnlyForTheTypesThatUseThem)
+{
+    struct Case
+    {
+        std::uint16_t model;
+        std::size_t randoms;
+    };
+    for (const Case& value : {Case{Sword, 0}, Case{0x220, 1}, Case{Staff08, 1}, Case{0xc17, 2}, Case{0xe20, 2}})
+    {
+        SCOPED_TRACE(value.model);
+        const HangingModels models({value.model});
+        m_actor.hands[0].model = value.model;
+        m_random = Client::Crt::CrtRandom{1};
+        m_sprites.Clear();
+
+        ASSERT_TRUE(Client::Actors::Drawing::DrawGameHanging(m_actor, Pass(models)).HasValue());
+
+        EXPECT_EQ(m_random.State(), AfterRandoms(5 + value.randoms));
+    }
+}
+
+// 0x509375..0x509382: with +0x78 & 0x4000, 0x509340 returns before 0x607b60 and draws nothing: only 0x50db57's and the
+// +0x38e of each hand remain.
+TEST_F(GameHangingTest, AHiddenAttachmentReturnsBeforeItsObjectAndItsRandoms)
+{
+    const HangingModels models({0xc17});
+    m_actor.hands[0].model = 0xc17;
+    m_actor.flags78 = 0x4000;
+
+    ASSERT_TRUE(Client::Actors::Drawing::DrawGameHanging(m_actor, Pass(models)).HasValue());
+
+    EXPECT_TRUE(m_batch.Vertices().empty());
+    EXPECT_EQ(m_random.State(), AfterRandoms(3));
+}
+
+// 0x50a169..0x50a398, case 0x620 (HDK_Mace) of 0x509340: the sceptre's five sprites on bone 0 of its own pose in the
+// global buffer, with the character's scale and the place it hangs from, from six rand() after the light of 0x509a92.
+// On the left too: the case does not look at the hand.
+TEST_F(GameHangingTest, TheScepterAsksForItsFiveSpritesFromItsOwnPose)
+{
+    const HangingModels models({Client::Actors::Drawing::HdkMaceModel});
+    m_actor.hands[0].model = Client::Actors::Drawing::HdkMaceModel;
+
+    const auto result = Client::Actors::Drawing::DrawGameHanging(m_actor, Pass(models));
+
+    ASSERT_TRUE(result.HasValue()) << result.Error();
+    ASSERT_FALSE(m_carry.bones.empty());
+    Client::Particles::FrameSprites expected;
+    Client::Crt::CrtRandom random{1};
+    for (int call = 0; call < 4; ++call)
+        static_cast<void>(random.Next());
+    Client::Actors::Drawing::CreateScepterGlow(expected, Client::Math::OriginalMatrixOf(m_carry.bones[0]),
+                                               m_actor.scale, m_actor.position, random);
+    for (std::size_t k = 0; k <= Client::Actors::Drawing::ScepterSpriteCount; ++k)
+    {
+        SCOPED_TRACE(k);
+        const Client::Particles::Sprite& got = m_sprites.Sprites()[k];
+        const Client::Particles::Sprite& want = expected.Sprites()[k];
+        EXPECT_EQ(got.alive, want.alive);
+        EXPECT_EQ(got.texture, want.texture);
+        EXPECT_EQ(got.scale, want.scale);
+        EXPECT_EQ(got.position, want.position);
+        EXPECT_EQ(got.rotation, want.rotation);
+    }
+    // And +0x38e before the left hand.
+    EXPECT_EQ(m_random.State(), AfterRandoms(4 + 6 + 1));
+
+    m_sprites.Clear();
+    m_actor.hands[0].model = Client::Kernel::NoItemModel;
+    m_actor.hands[1].model = Client::Actors::Drawing::HdkMaceModel;
+    ASSERT_TRUE(Client::Actors::Drawing::DrawGameHanging(m_actor, Pass(models)).HasValue());
+    EXPECT_EQ(LiveSprites().size(), Client::Actors::Drawing::ScepterSpriteCount) << "la izquierda";
 }
 
 // 0x509f17..0x509ff8: Sword21 walks bones 1 and 2 of its pose (EDI from 0x68b184c to 0x68b18ac) and on each it puts the

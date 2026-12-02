@@ -15,7 +15,6 @@ namespace
 using Client::Models::GlowPass;
 using Client::Models::ItemGlow;
 using Client::Models::ItemGlowOf;
-using Client::Models::QuiverGlowLevel;
 using Client::Models::ShinePass;
 
 std::vector<GlowPass> Shines(std::initializer_list<ShinePass> passes)
@@ -62,16 +61,6 @@ TEST(ItemGlowTest, LevelSetsThePasses)
     }
 }
 
-// With the options byte (DAT_006c9dcc) below 4, the level is clamped to 2 · byte + 5.
-TEST(ItemGlowTest, DetailCapsTheLevel)
-{
-    EXPECT_EQ(ItemGlowOf(13, false, false, 1).passes, Shines({ShinePass::Chrome}));
-    EXPECT_EQ(ItemGlowOf(13, false, false, 2).passes, Shines({ShinePass::Chrome, ShinePass::Shiny}));
-    EXPECT_EQ(ItemGlowOf(13, false, false, 0).passes, std::vector<GlowPass>{});
-    EXPECT_EQ(ItemGlowOf(13, false, false, 4).passes,
-              Shines({ShinePass::Chrome4, ShinePass::Shiny, ShinePass::Chrome}));
-}
-
 // An excellent item adds pass 0x42 (the mesh's texture, additive), and a set item 0x840. They are exclusive: 0x60b3d0
 // returns after 0x42 (LAB_0060cb3b), so the set one only goes without it.
 TEST(ItemGlowTest, ExcellentAndAncientAreExclusive)
@@ -85,16 +74,5 @@ TEST(ItemGlowTest, ExcellentAndAncientAreExclusive)
     ASSERT_EQ(both.size(), 2u);
     EXPECT_EQ(both[0], GlowPass{ShinePass::Chrome});
     EXPECT_FALSE(both[1].shine.has_value());
-}
-// 0x60b3d0 with bolts (0xa19) and arrows (0xa21): level 0 stays 0 and the rest go to 2 · level + 1; from 14 up, no
-// passes (LAB_0060cb0f).
-TEST(ItemGlowTest, TheQuiverGlowsAtTwiceItsLevelPlusOne)
-{
-    EXPECT_EQ(QuiverGlowLevel(0), 0);
-    EXPECT_EQ(QuiverGlowLevel(3), 7);
-    EXPECT_EQ(QuiverGlowLevel(5), 11);
-    EXPECT_EQ(QuiverGlowLevel(13), 27);
-    EXPECT_TRUE(ItemGlowOf(27, false, false).passes.empty());
-    EXPECT_FLOAT_EQ(ItemGlowOf(27, false, false).baseFactor, 1.0f);
 }
 } // namespace

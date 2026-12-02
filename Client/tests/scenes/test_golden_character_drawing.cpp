@@ -1,6 +1,7 @@
 #include "Models/IModelLibrary.h"
 #include "Actors/Drawing/CharacterDrawing.h"
 #include "Actors/Drawing/ItemDrawing.h"
+#include "Actors/Drawing/GameHanging.h"
 
 #include "Actors/Drawing/GameItemRenderState.h"
 #include "Actors/Drawing/GameItemSpecialDrawing.h"
@@ -13,6 +14,9 @@
 #include "Tables/PlayerModels.h"
 #include "Kernel/ActorState.h"
 #include "Kernel/CharacterAppearance.h"
+#include "Kernel/PoseBuffer.h"
+#include "Math/HalfLifeMath.h"
+#include "Particles/Sprites.h"
 #include "Render/ModelBatch.h"
 #include "Render/ModelVertex.h"
 #include "Models/Pose.h"
@@ -201,6 +205,11 @@ Client::Kernel::ActorState TracedActor()
         actor.body[k].model = appearance.bodyParts[k].model;
         actor.body[k].level = appearance.bodyParts[k].level;
     }
+    actor.word376 = Client::Kernel::NoItemModel;
+    actor.hands[0] = {.model = appearance.rightHand->model, .level = appearance.rightHand->level, .bone = 0x21};
+    actor.hands[1] = {.model = Client::Kernel::NoItemModel, .bone = 0x2a};
+    actor.wings.model = Client::Kernel::NoItemModel;
+    actor.pet.model = *appearance.pet;
     return actor;
 }
 
@@ -307,7 +316,28 @@ TEST_F(GoldenCharacterDrawing, MatchesTheCharacterOfTheSelection)
         DrawCharacter(batch, models, character, clock, CharacterDrawPass::Shadow);
         const auto parts = Client::Actors::Drawing::DrawPlayerParts(batch, models, character, actor, clock, context);
         ASSERT_TRUE(parts.HasValue()) << parts.Error();
-        DrawCharacter(batch, models, character, clock, CharacterDrawPass::Hanging);
+        // What hangs as the tail draws it between original frames: the sword and Helper02 at the trace's frames.
+        actor.position = character.object.position;
+        actor.scale = character.object.scale;
+        actor.alpha = character.alpha;
+        actor.drawnLight = character.light;
+        actor.pet.animation = character.pet;
+        const std::vector<Client::Math::BoneTransform> body =
+            Client::Actors::Drawing::PoseCharacterBody(models, character);
+        Client::Kernel::PoseBuffer carry;
+        Client::Particles::FrameSprites sprites;
+        const Client::Actors::Drawing::GameHangingPass pass{.batch = batch,
+                                                            .models = models,
+                                                            .body = body,
+                                                            .random = random,
+                                                            .carry = &carry,
+                                                            .sprites = &sprites,
+                                                            .itemContext = &context,
+                                                            .frameClock = clock,
+                                                            .worldClock = static_cast<float>(Clocks[f]),
+                                                            .originalFrame = false};
+        const auto hung = Client::Actors::Drawing::DrawGameHanging(actor, pass);
+        ASSERT_TRUE(hung.HasValue()) << hung.Error();
 
         const std::span<const ModelVertex> vertices = batch.Vertices();
         ASSERT_FALSE(vertices.empty());

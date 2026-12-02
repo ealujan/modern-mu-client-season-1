@@ -1,9 +1,7 @@
 #include "Actors/Drawing/ScepterGlow.h"
 
-#include "Core/IClock.h"
 #include "Crt/CrtRandom.h"
 #include "Math/X87.h"
-#include "Models/Animation.h"
 #include "Math/HalfLifeMath.h"
 #include "Math/OriginalRotation.h"
 #include "Particles/Sprites.h"
@@ -14,15 +12,12 @@
 
 #include <gtest/gtest.h>
 
-#include <array>
 #include <bit>
-#include <chrono>
 #include <cstddef>
 #include <cstdint>
 #include <fstream>
 #include <sstream>
 #include <string>
-#include <vector>
 
 // Client::Actors::Drawing::CreateScepterGlow against case 0x620 of 0x509340 in the real main.exe code, in 300 random
 // cases (tests/vectors/world55/scepter.txt, make_scepter_vectors.py): with the real 0x4ec110 and 0x5491e0, the five
@@ -140,145 +135,5 @@ TEST(ScepterGlowTest, AFullTableTakesTheRandsAnyway)
     Client::Actors::Drawing::CreateScepterGlow(
         sprites, Client::Math::OriginalMatrixOf(Client::Math::BoneTransform(1.0f)), 1.0f, glm::vec3(0.0f), random);
     EXPECT_EQ(random.State(), expected.State());
-}
-
-// The six rand() a frame asks for, after those of `random`.
-CrtRandom After(std::uint32_t seed, int frames)
-{
-    CrtRandom random(seed);
-    for (int k = 0; k < 6 * frames; ++k)
-    {
-        (void)random.Next();
-    }
-    return random;
-}
-
-std::vector<Sprite> GlowOf(FrameSprites& sprites)
-{
-    std::vector<Sprite> glow;
-    for (const Sprite& sprite : sprites.Sprites())
-    {
-        if (sprite.alive)
-        {
-            glow.push_back(sprite);
-        }
-    }
-    return glow;
-}
-
-void ExpectSameGlow(const std::vector<Sprite>& actual, const std::vector<Sprite>& expected)
-{
-    ASSERT_EQ(actual.size(), expected.size());
-    for (std::size_t k = 0; k < actual.size(); ++k)
-    {
-        EXPECT_EQ(actual[k].texture, expected[k].texture) << k;
-        EXPECT_EQ(actual[k].scale, expected[k].scale) << k;
-        EXPECT_EQ(actual[k].position, expected[k].position) << k;
-        EXPECT_EQ(actual[k].rotation, expected[k].rotation) << k;
-    }
-}
-
-// 0x509340 rolls the glow on every drawn frame of the original, at 21.33 per second (Q-C20 and Q-C124 with the pet
-// and the cloth): MuRet rolls it once per original frame (46.875 ms) elapsed since its previous one, and in a frame
-// with none it repeats the last roll, on the current bone. The first one rolls.
-TEST(ScepterGlowTest, TheGlowIsDrawnOncePerOriginalFrame)
-{
-    const auto bone = Client::Math::OriginalMatrixOf(Client::Math::BoneTransform(1.0f));
-    Client::Actors::Drawing::ScepterGlowCarry carry;
-    CrtRandom random(5);
-
-    FrameSprites first;
-    carry.Create(first, bone, 1.0f, glm::vec3(0.0f), random, std::chrono::milliseconds{1000});
-    EXPECT_EQ(random.State(), After(5, 1).State());
-    FrameSprites expected;
-    CrtRandom sorted(5);
-    Client::Actors::Drawing::CreateScepterGlow(expected, bone, 1.0f, glm::vec3(0.0f), sorted);
-    ExpectSameGlow(GlowOf(first), GlowOf(expected));
-
-    FrameSprites repeated;
-    carry.Create(repeated, bone, 1.0f, glm::vec3(0.0f), random, std::chrono::milliseconds{1040});
-    EXPECT_EQ(random.State(), After(5, 1).State()) << "sin un frame del original, ningún rand()";
-    ExpectSameGlow(GlowOf(repeated), GlowOf(first));
-
-    // 1046.875 ms: one.
-    FrameSprites next;
-    carry.Create(next, bone, 1.0f, glm::vec3(0.0f), random, std::chrono::microseconds{1046875});
-    EXPECT_EQ(random.State(), After(5, 2).State());
-    FrameSprites expectedNext;
-    CrtRandom sortedNext = After(5, 1);
-    Client::Actors::Drawing::CreateScepterGlow(expectedNext, bone, 1.0f, glm::vec3(0.0f), sortedNext);
-    ExpectSameGlow(GlowOf(next), GlowOf(expectedNext));
-
-    // Three at once: the first two only take their rand(), and the last one is drawn.
-    FrameSprites late;
-    carry.Create(late, bone, 1.0f, glm::vec3(0.0f), random, std::chrono::microseconds{1046875 + (3 * 46875)});
-    EXPECT_EQ(random.State(), After(5, 5).State());
-    FrameSprites expectedLate;
-    CrtRandom sortedLate = After(5, 4);
-    Client::Actors::Drawing::CreateScepterGlow(expectedLate, bone, 1.0f, glm::vec3(0.0f), sortedLate);
-    ExpectSameGlow(GlowOf(late), GlowOf(expectedLate));
-}
-
-TEST(ScepterGlowTest, AClockThatGoesBackRepeatsTheGlow)
-{
-    const auto bone = Client::Math::OriginalMatrixOf(Client::Math::BoneTransform(1.0f));
-    Client::Actors::Drawing::ScepterGlowCarry carry;
-    CrtRandom random(9);
-    FrameSprites first;
-    carry.Create(first, bone, 1.0f, glm::vec3(0.0f), random, std::chrono::milliseconds{500});
-
-    FrameSprites back;
-    carry.Create(back, bone, 1.0f, glm::vec3(0.0f), random, std::chrono::milliseconds{100});
-
-    EXPECT_EQ(random.State(), After(9, 1).State());
-    ExpectSameGlow(GlowOf(back), GlowOf(first));
-}
-
-// In the faithful mode, one roll per draw, even if the frame does not last exactly 46.875 ms: by the clock, the second
-// of these would repeat the roll and the third would take two.
-TEST(ScepterGlowTest, InTheFaithfulModeEachDrawSortsOnce)
-{
-    using namespace std::chrono_literals;
-    using Client::Models::OriginalFrameTime;
-    const auto bone = Client::Math::OriginalMatrixOf(Client::Math::BoneTransform(1.0f));
-    Client::Actors::Drawing::ScepterGlowCarry carry;
-    CrtRandom random(5);
-    const std::array<Client::Core::Duration, 4> clocks{(3 * OriginalFrameTime) + 300us, (4 * OriginalFrameTime) + 100us,
-                                                       (5 * OriginalFrameTime) + 300us,
-                                                       (5 * OriginalFrameTime) + 300us + 2s};
-    for (std::size_t k = 0; k < clocks.size(); ++k)
-    {
-        FrameSprites sprites;
-        carry.Create(sprites, bone, 1.0f, glm::vec3(0.0f), random, clocks[k],
-                     Client::Models::OriginalFramePace::OncePerDraw);
-        EXPECT_EQ(random.State(), After(5, static_cast<int>(k) + 1).State()) << k;
-    }
-}
-
-// After a held frame (Q-C85, P-C27 f), RestartTheClock: the next draw rolls one, like the first, even though 5 s
-// passed (by the clock it would be 64), with the current bone. Then it follows the clock.
-TEST(ScepterGlowTest, AfterARestartTheNextDrawSortsOnce)
-{
-    using namespace std::chrono_literals;
-    using Client::Models::OriginalFrameTime;
-    const auto bone = Client::Math::OriginalMatrixOf(Client::Math::BoneTransform(1.0f));
-    Client::Actors::Drawing::ScepterGlowCarry carry;
-    CrtRandom random(5);
-    FrameSprites first;
-    carry.Create(first, bone, 1.0f, glm::vec3(0.0f), random, 1s);
-    ASSERT_EQ(random.State(), After(5, 1).State());
-
-    carry.RestartTheClock();
-    FrameSprites held;
-    carry.Create(held, bone, 1.0f, glm::vec3(0.0f), random, 6s);
-    EXPECT_EQ(random.State(), After(5, 2).State()) << "un sorteo, no 64";
-    FrameSprites expected;
-    CrtRandom sorted = After(5, 1);
-    Client::Actors::Drawing::CreateScepterGlow(expected, bone, 1.0f, glm::vec3(0.0f), sorted);
-    ExpectSameGlow(GlowOf(held), GlowOf(expected));
-
-    FrameSprites next;
-    carry.Create(next, bone, 1.0f, glm::vec3(0.0f), random, 6s + OriginalFrameTime);
-    EXPECT_EQ(random.State(), After(5, 3).State());
 }
 } // namespace

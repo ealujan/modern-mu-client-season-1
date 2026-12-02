@@ -1,9 +1,7 @@
 #include "Actors/Drawing/ScepterGlow.h"
 
-#include "Core/IClock.h"
 #include "Crt/CrtRandom.h"
 #include "Math/X87.h"
-#include "Models/Animation.h"
 #include "Math/OriginalRotation.h"
 #include "Particles/Sprites.h"
 
@@ -36,7 +34,18 @@ glm::vec3 OffsetOf(float p, double reach)
 {
     return {0.0f, F32(static_cast<double>(p) + reach), p};
 }
-} // namespace
+
+// The six rand() of a frame, already with their modulo, in the order they come out: the trident's p and scale (% 60
+// and % 10), the flare01's (% 60 and % 10) and the pommel's (% 40 and % 8).
+struct ScepterGlowRandoms
+{
+    int tridentStep = 0;
+    int tridentScale = 0;
+    int flareStep = 0;
+    int flareScale = 0;
+    int pommelStep = 0;
+    int pommelScale = 0;
+};
 
 ScepterGlowRandoms DrawScepterGlowRandoms(Crt::CrtRandom& random)
 {
@@ -50,14 +59,8 @@ ScepterGlowRandoms DrawScepterGlowRandoms(Crt::CrtRandom& random)
     return randoms;
 }
 
-void CreateScepterGlow(Particles::FrameSprites& sprites, const Math::OriginalMatrix& bone, float bodyScale,
-                       const glm::vec3& bodyOrigin, Crt::CrtRandom& random)
-{
-    CreateScepterGlow(sprites, bone, bodyScale, bodyOrigin, DrawScepterGlowRandoms(random));
-}
-
-void CreateScepterGlow(Particles::FrameSprites& sprites, const Math::OriginalMatrix& bone, float bodyScale,
-                       const glm::vec3& bodyOrigin, const ScepterGlowRandoms& randoms)
+void CreateScepterSprites(Particles::FrameSprites& sprites, const Math::OriginalMatrix& bone, float bodyScale,
+                          const glm::vec3& bodyOrigin, const ScepterGlowRandoms& randoms)
 {
     const glm::vec3 light{1.0f, 0.3f, 0.0f};
     const auto at = [&](const glm::vec3& offset)
@@ -86,16 +89,11 @@ void CreateScepterGlow(Particles::FrameSprites& sprites, const Math::OriginalMat
     (void)sprites.Create(Shiny, position, F32(static_cast<double>(scale) - static_cast<double>(SmallShrink)), light,
                          90.0f, Additive);
 }
+} // namespace
 
-void ScepterGlowCarry::Create(Particles::FrameSprites& sprites, const Math::OriginalMatrix& bone, float bodyScale,
-                              const glm::vec3& bodyOrigin, Crt::CrtRandom& random, Core::Duration clock,
-                              Models::OriginalFramePace pace)
+void CreateScepterGlow(Particles::FrameSprites& sprites, const Math::OriginalMatrix& bone, float bodyScale,
+                       const glm::vec3& bodyOrigin, Crt::CrtRandom& random)
 {
-    const int frames = m_frames.FramesAt(clock, pace);
-    for (int frame = 0; frame < frames; ++frame)
-    {
-        m_last = DrawScepterGlowRandoms(random);
-    }
-    CreateScepterGlow(sprites, bone, bodyScale, bodyOrigin, m_last);
+    CreateScepterSprites(sprites, bone, bodyScale, bodyOrigin, DrawScepterGlowRandoms(random));
 }
 } // namespace Client::Actors::Drawing

@@ -20,6 +20,7 @@
 #include "Render/TextureSlot.h"
 #include "Kernel/ActorState.h"
 #include "Actors/Drawing/CharacterDrawing.h"
+#include "Actors/Drawing/ScepterGlow.h"
 #include "Pets/DarkHorse.h"
 #include "Joints/FaunaJointCreation.h"
 #include "Tables/GameData.h"
@@ -59,6 +60,7 @@
 #include <array>
 #include <bit>
 #include <chrono>
+#include <cmath>
 #include <cstddef>
 #include <cstdint>
 #include <filesystem>
@@ -138,13 +140,14 @@ Skeleton RaisingSkeleton(std::size_t actions, std::size_t bones, std::array<std:
 }
 
 // Player.bmd with 48 bones and 0x56 actions (0x54 and 0x55 raise bone 0), a one-triangle part for any other model,
-// without the shadow, and the horse (0xbf) with its seven actions (5 and 6 raise it) and its texture at 0x3bc.
+// without the shadow, the horse (0xbf) with its seven actions (5 and 6 raise it) and its texture at 0x3bc, and the
+// scepter in the hand with one bone, from which 0x509340 hangs its sprites.
 class LoginPlayer final : public IModelLibrary
 {
 public:
     LoginPlayer()
         : m_body(RaisingSkeleton(PlayerActions, 48, {0x54, 0x55})), m_horse(RaisingSkeleton(7, 1, {5, 6})),
-          m_part(Client::Data::Models::Model{})
+          m_scepter(RaisingSkeleton(1, 1, {1, 1})), m_part(Client::Data::Models::Model{})
     {
         m_part.meshes = {Client::Tests::TriangleMesh(0, "part.jpg")};
     }
@@ -158,6 +161,10 @@ public:
         if (model.Value() == Client::Pets::DarkHorseModel)
         {
             return &m_horse;
+        }
+        if (model.Value() == Client::Actors::Drawing::HdkMaceModel)
+        {
+            return &m_scepter;
         }
         return model.Value() == 0x20a ? &m_body : nullptr;
     }
@@ -175,6 +182,7 @@ public:
 private:
     Skeleton m_body;
     Skeleton m_horse;
+    Skeleton m_scepter;
     Client::Data::Models::Model m_part;
     std::array<TextureSlot, 1> m_slots{TextureSlot{0x300}};
     std::array<TextureSlot, 1> m_horseSlots{TextureSlot{0x3bc}};
@@ -284,7 +292,8 @@ glm::vec3 WorldLightAt(const std::filesystem::path& root, const glm::vec3& posit
 TEST(LoginSceneModelsTest, TheCharacterGoesBeforeTheLogo)
 {
     Harness tested;
-    ASSERT_TRUE(tested.Make().Enter().HasValue());
+    Client::Models::ClothWorld cloth;
+    ASSERT_TRUE(tested.Make(FixedSeed, nullptr, &cloth).Enter().HasValue());
     tested.Steps(1);
 
     const FrameEvent models = tested.ModelsOfAFrame();
@@ -298,35 +307,46 @@ TEST(LoginSceneModelsTest, TheCharacterGoesBeforeTheLogo)
     EXPECT_EQ(models.modelCommands[count - 1].state.blend, ModelBlend::Additive);
 }
 
+void EnterTheLoginWithItsWorld(Harness& tested, Client::Kernel::WorldState& world, Client::Models::ClothWorld* cloth);
+
+// The color of the first corner of the boots (slot 0x300), the first part, with the per-vertex light of 0x511290
+// (+0xe8) off: it would scale each corner by its normal.
+glm::vec3 BootColorWithoutTheVertexLight(Harness& tested, Client::Kernel::WorldState& world)
+{
+    world.Actors()[Client::FrontEnd::LoginActorSlot].byteE8 = 0;
+    const FrameEvent models = tested.ModelsOfAFrame();
+    const auto boots =
+        std::ranges::find(models.modelCommands, std::optional{TextureSlot{0x300}},
+                          [](const Client::Render::ModelDrawCommand& command) { return command.state.texture; });
+    EXPECT_NE(boots, models.modelCommands.end());
+    EXPECT_EQ(tested.scene->Failure(), std::nullopt);
+    return boots != models.modelCommands.end() ? ColorOf(models.modelVertices[boots->firstVertex]) : glm::vec3(0.0f);
+}
+
 // 0x50ba30 outside scene 4: the terrain light at the character's place plus its +0xf4 (0.3), times the factor of the
 // part's level (the boots, +7, the first).
 TEST(LoginSceneModelsTest, TheCharacterTakesTheLightOfTheTerrain)
 {
+    auto world = std::make_unique<Client::Kernel::WorldState>();
     Harness tested;
-    ASSERT_TRUE(tested.Make().Enter().HasValue());
-    tested.Steps(1);
+    Client::Models::ClothWorld cloth;
+    ASSERT_NO_FATAL_FAILURE(EnterTheLoginWithItsWorld(tested, *world, &cloth));
 
-    const FrameEvent models = tested.ModelsOfAFrame();
+    const glm::vec3 boots = BootColorWithoutTheVertexLight(tested, *world);
 
-    ASSERT_FALSE(models.modelVertices.empty());
     const glm::vec3 terrain = WorldLightAt(tested.folder.Path(), LoginCharacterTransform().position);
     EXPECT_GT(terrain.x + terrain.y + terrain.z, 0.0f);
     const float factor = Client::Models::ItemGlowOf(7, false, false).baseFactor;
-    ExpectNear(ColorOf(models.modelVertices[0]), (terrain + glm::vec3(LoginCharacterLight)) * factor);
+    ExpectNear(boots, (terrain + glm::vec3(LoginCharacterLight)) * factor);
 }
 
-// Without the world light, the login enters anyway, with a log warning, and the character goes with its own.
-TEST(LoginSceneModelsTest, WithoutTheWorldLightTheCharacterGoesWithItsOwn)
+// Without the world light, the login enters anyway, with a log warning.
+TEST(LoginSceneModelsTest, WithoutTheWorldLightTheLoginEntersWithAWarning)
 {
     Harness tested(true, false);
+
     ASSERT_TRUE(tested.Make().Enter().HasValue());
-    tested.Steps(1);
 
-    const FrameEvent models = tested.ModelsOfAFrame();
-
-    ASSERT_FALSE(models.modelVertices.empty());
-    const float factor = Client::Models::ItemGlowOf(7, false, false).baseFactor;
-    ExpectNear(ColorOf(models.modelVertices[0]), glm::vec3(LoginCharacterLight * factor));
     EXPECT_TRUE(Logged(tested.sink, "sin la luz del terreno"));
 }
 
@@ -524,17 +544,25 @@ TEST(LoginSceneModelsTest, TheCharacterStandsAgainWhenItsGestureEnds)
 {
     const float standing = LoginCharacterTransform().position.z;
     const float raised = standing + (RaisedHeight * LoginCharacterTransform().scale);
-    Harness tested;
-    FakeClock clock;
-    clock.Advance(std::chrono::milliseconds{(3 * 2300) + 50});
-    ASSERT_TRUE(tested.Make(SeedWhoseFirstRollIs(1), &clock).Enter().HasValue());
-    tested.Steps(1);
-    ASSERT_NEAR(CharacterHeight(tested), raised, Rounding);
-    clock.Advance(std::chrono::milliseconds{500});
+    // With the loop, the gesture takes the rand() of the CRT: the first state that gives it.
+    for (std::uint32_t crt = 0; crt < 12; ++crt)
+    {
+        Harness tested;
+        FakeClock clock;
+        clock.Advance(std::chrono::milliseconds{(3 * 2300) + 50});
+        Client::Models::ClothWorld cloth{.random = Client::Crt::CrtRandom(crt)};
+        ASSERT_TRUE(tested.Make(FixedSeed, &clock, &cloth).Enter().HasValue());
+        tested.Steps(1);
+        if (std::abs(CharacterHeight(tested) - raised) > Rounding)
+            continue;
+        clock.Advance(std::chrono::milliseconds{500});
 
-    tested.Steps(2);
+        tested.Steps(2);
 
-    EXPECT_NEAR(CharacterHeight(tested), standing, Rounding);
+        EXPECT_NEAR(CharacterHeight(tested), standing, Rounding);
+        return;
+    }
+    FAIL() << "ningún estado de la CRT dio el gesto";
 }
 
 // The horse's stretch (its texture, 0x3bc) among the frame's, or the end if it is not there.
@@ -551,7 +579,8 @@ std::size_t HorseCommand(const FrameEvent& models)
 TEST(LoginSceneModelsTest, TheHorseGoesBetweenTheCharacterAndTheLogo)
 {
     Harness tested;
-    ASSERT_TRUE(tested.Make().Enter().HasValue());
+    Client::Models::ClothWorld cloth;
+    ASSERT_TRUE(tested.Make(FixedSeed, nullptr, &cloth).Enter().HasValue());
     tested.Steps(1);
 
     const FrameEvent models = tested.ModelsOfAFrame();
@@ -792,7 +821,8 @@ TEST(LoginSceneModelsTest, TheBodyGoesToItsOwnBonesAndNeverToTheGlobalPose)
 {
     Client::Kernel::WorldState world;
     Harness tested;
-    ASSERT_NO_FATAL_FAILURE(EnterTheLoginWithItsWorld(tested, world));
+    Client::Models::ClothWorld cloth;
+    ASSERT_NO_FATAL_FAILURE(EnterTheLoginWithItsWorld(tested, world, &cloth));
     auto& actor = world.Actors()[Client::FrontEnd::LoginActorSlot];
     actor.bodyPose.clear();
 
@@ -821,7 +851,8 @@ TEST(LoginSceneModelsTest, TheBodyKeepsTheDummyMatricesOfItsOwnBones)
     Client::Kernel::WorldState world;
     Harness tested;
     tested.models.RetainTheDummyRoot();
-    ASSERT_NO_FATAL_FAILURE(EnterTheLoginWithItsWorld(tested, world));
+    Client::Models::ClothWorld cloth;
+    ASSERT_NO_FATAL_FAILURE(EnterTheLoginWithItsWorld(tested, world, &cloth));
     Client::Math::BoneTransform own(1.0f);
     own[3] = {5.0f, 10.0f, 20.0f};
     auto& actor = world.Actors()[Client::FrontEnd::LoginActorSlot];

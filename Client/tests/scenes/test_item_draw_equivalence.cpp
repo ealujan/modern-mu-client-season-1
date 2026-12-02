@@ -48,8 +48,8 @@
 
 // Tasks 1 and 4 of docs/superpowers/plans/2026-11-23-item-glow-unification.md: one worn part drawn as a player draws it
 // (DrawPlayerParts) and by the full port (DrawWornParts) over the same pose, and the first thing that differs. Task 1
-// found five differences while players went on the first port; since Task 4 no row differs. The traced character's
-// parts keep the first port's triangles, which GoldenCharacterDrawing checks against the selection's trace.
+// found five differences while players went on the first port; since Task 4 no row differs, and Task 5 removed that
+// port.
 namespace
 {
 using Client::Actors::Drawing::DrawnCharacter;
@@ -235,8 +235,7 @@ bool Near(float a, float b, float error)
     return std::fabs(a - b) <= error;
 }
 
-// With `colors` false, only the triangles and their UVs, as the GL trace golden compares them.
-Found FirstDifference(const Drawn& first, const Drawn& full, bool colors = true)
+Found FirstDifference(const Drawn& first, const Drawn& full)
 {
     const auto a = first.batch.Vertices();
     const auto b = full.batch.Vertices();
@@ -255,9 +254,8 @@ Found FirstDifference(const Drawn& first, const Drawn& full, bool colors = true)
         }
         if (!Near(x.uv.x, y.uv.x, UvError) || !Near(x.uv.y, y.uv.y, UvError))
             return {Aspect::Uv, k};
-        if (colors &&
-            (!Near(x.color.red, y.color.red, ColorError) || !Near(x.color.green, y.color.green, ColorError) ||
-             !Near(x.color.blue, y.color.blue, ColorError) || !Near(x.color.alpha, y.color.alpha, ColorError)))
+        if (!Near(x.color.red, y.color.red, ColorError) || !Near(x.color.green, y.color.green, ColorError) ||
+            !Near(x.color.blue, y.color.blue, ColorError) || !Near(x.color.alpha, y.color.alpha, ColorError))
             return {Aspect::Color, k};
     }
     if (a.size() != b.size())
@@ -408,50 +406,6 @@ TEST_P(ItemDrawEquivalence, APlayerDrawsItsPartAsTheFullPort)
     const Found found = FirstDifference(player, full);
     EXPECT_EQ(found.aspect, Aspect::Same) << "first difference at vertex " << found.vertex << " of "
                                           << player.batch.Vertices().size() << " and " << full.batch.Vertices().size();
-}
-
-class TracedCharacterParts : public Client::Tests::GoldenDataTest
-{
-};
-
-// The selection trace's character (GoldenCharacterDrawing): the Male17 parts at level 13 and the pants 02, at the five
-// swaps' clocks and body frames. A player draws the triangles and the UVs the first port drew there, which the trace
-// golden checks against the original's GL; only the colors move (the per-vertex light of +0xe8).
-TEST_F(TracedCharacterParts, KeepTheTrianglesAndTheUVsOfTheFirstPort)
-{
-    constexpr std::array<std::uint16_t, 5> Parts{0x1012 + 16, 0x1212 + 16, 0x1412 + 1, 0x1612 + 16, 0x1812 + 16};
-    constexpr std::array<float, 5> BodyFrames{1.740f, 3.320f, 4.900f, 6.740f, 1.580f};
-    constexpr std::array<std::int64_t, 5> Clocks{26437420, 26438716, 26440046, 26441452, 26442812};
-    constexpr std::uint8_t TracedLevel = 13;
-    constexpr std::uint8_t TracedAction = 3;
-    PartModels models;
-    for (const std::uint16_t model : Parts)
-        ASSERT_TRUE(models.Load(m_dataRoot, model));
-    const int keys = models.SkeletonOf(Client::Tables::PlayerSkeletonModelId)->actions[TracedAction].keyCount;
-    for (std::size_t f = 0; f < Clocks.size(); ++f)
-    {
-        SCOPED_TRACE(f);
-        DrawnCharacter character;
-        character.appearance.bodyParts = {WornItem{Parts[0], TracedLevel}, WornItem{Parts[1], TracedLevel},
-                                          WornItem{Parts[2], 0}, WornItem{Parts[3], TracedLevel},
-                                          WornItem{Parts[4], TracedLevel}};
-        character.body = {TracedAction, std::fmod(BodyFrames[f] + 1.0f, static_cast<float>(keys)), TracedAction,
-                          static_cast<std::int16_t>(std::floor(BodyFrames[f]))};
-        character.object =
-            Client::Models::ObjectTransform{{12880.0f, 15046.0f, 163.0f}, {0.0f, 0.0f, 100.0f}, 0.9f, 0.0f};
-        Drawn first;
-        first.batch.Begin(TestPass());
-        Client::Actors::Drawing::DrawCharacter(first.batch, models, character, std::chrono::milliseconds{Clocks[f]},
-                                               Client::Actors::Drawing::CharacterDrawPass::Parts);
-        first.random = CrtRandom{}.State();
-        ItemFrame frame(ItemDrawCase{.clock = Clocks[f]});
-        const Drawn player = DrawPlayer(models, character, Clocks[f], frame);
-
-        const Found found = FirstDifference(first, player, false);
-
-        ASSERT_FALSE(player.batch.Vertices().empty());
-        EXPECT_EQ(found.aspect, Aspect::Same) << "first difference at vertex " << found.vertex;
-    }
 }
 
 INSTANTIATE_TEST_SUITE_P(

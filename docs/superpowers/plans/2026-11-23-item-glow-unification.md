@@ -447,6 +447,14 @@ Refactor, golden identical. Goes: `DrawModel`, `DrawPasses`, `PartsInOrder`, `Li
 `DrawChaosCastleBody` draw their outline with `DrawObjectOutline`. The tests of the first port move to the unified
 path one by one; a test with no equivalent is listed in the PR for Emanuel to decide.
 
+Status (2026-12-02): done on `claude/project-thread-a3iakf`, on main after #649 and #650. `CharacterDrawPass` keeps
+`Shadow` and `Cloth`; `DrawnCharacter` loses `hangingLight`, `originalRandom` and `scepter`; `ItemGlowOf` takes the
+level and the two flags (the detail trim is the unified path's since Task 2); `ObjectState.h` keeps only
+`NativeItemObjectState`; `ScepterGlow.h` keeps only `CreateScepterGlow`. The tests of the character draw go through
+`DrawPlayerParts` and `DrawGameHanging`, and the hanging ones that had an equivalent there moved to
+`test_game_hanging.cpp`. The login and selection scenes drew their characters without a world only through the first
+port, so their tests now run with the world, as `main.cpp` gives it (Emanuel's choice, 2026-12-02).
+
 ### Task 6: the scepter joins the weapon sprite table
 
 Refactor, golden identical. The `0x620` case of `World/ScepterGlow.cpp` goes next to its 25 siblings in `ItemSprites`

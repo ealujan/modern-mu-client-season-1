@@ -2,7 +2,6 @@
 
 #include "Models/Shine.h"
 
-#include <algorithm>
 #include <cstdint>
 
 namespace Client::Models
@@ -14,12 +13,8 @@ constexpr float SevenFactor = 0.8f;
 constexpr float NineFactor = 0.9f;
 } // namespace
 
-ItemGlow ItemGlowOf(std::uint8_t level, bool excellent, bool ancient, std::uint8_t detail)
+ItemGlow ItemGlowOf(std::uint8_t level, bool excellent, bool ancient)
 {
-    if (detail < DefaultGlowDetail)
-    {
-        level = std::min(level, static_cast<std::uint8_t>(2 * detail + 5));
-    }
     ItemGlow glow;
     switch (level)
     {

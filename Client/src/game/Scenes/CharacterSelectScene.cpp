@@ -1731,19 +1731,6 @@ void CharacterSelectScene::DrawTheCharacters(Render::Frame::SceneCanvas& canvas,
             DrawTheTail(canvas, *actor, character.slot, drawn, *poseCarry, itemContext, scan, scanFrames > 0);
             if (m_failure)
                 return;
-            continue;
-        }
-        Actors::Drawing::DrawCharacter(canvas.models, m_models, drawn, canvas.frameClock);
-        // Only an original frame leaves the body in its bones; an intermediate draw does not touch them. 0x6001b0 first
-        // copies the scale and the position to Player.bmd's shared model, with the alpha from 0.01 (Q-C412).
-        if (actor != nullptr && poseCarry != nullptr && scanFrames > 0)
-        {
-            actor->bodyPose = Actors::Drawing::PoseCharacterBody(m_models, drawn);
-            if (actor->alpha >= Kernel::PlayerModelAlpha)
-                m_context.world->PlacePlayerModel(*actor);
-            // 0x50bcec: the shadow copies the scale and the position to the 0x20b (WorldState::PlaceShadowModel).
-            if (Actors::Drawing::DrawsTheShadow(drawn))
-                m_context.world->PlaceShadowModel(*actor);
         }
     }
 }

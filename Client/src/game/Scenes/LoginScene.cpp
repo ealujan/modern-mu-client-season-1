@@ -1872,22 +1872,6 @@ void LoginScene::DrawTheModels(Render::Frame::SceneCanvas& canvas, float alpha)
                 DrawTheTail(canvas, actor, character, itemResources, scan, nativeFrames);
             }
         }
-        else
-        {
-            Actors::Drawing::DrawCharacter(canvas.models, m_models, character, canvas.frameClock);
-            // Only a frame of the original leaves the body in its bones; an intermediate draw does not touch them.
-            // 0x6001b0 first copies the scale and the position to Player.bmd's shared model, with alpha from 0.01
-            // (Q-C412).
-            if (nativeFrames > 0)
-            {
-                actor.bodyPose = Actors::Drawing::PoseCharacterBody(m_models, character);
-                if (actor.alpha >= Kernel::PlayerModelAlpha)
-                    CharacterWorld().PlacePlayerModel(actor);
-                // 0x50bcec: the shadow copies the scale and the position to the 0x20b (WorldState::PlaceShadowModel).
-                if (Actors::Drawing::DrawsTheShadow(character))
-                    CharacterWorld().PlaceShadowModel(actor);
-            }
-        }
     }
     // 0x4182f0 at the end of 0x50ba30: the raven, if it passes the trapezoid; its bones from the step's state stay for
     // the next one's spark (Q-C133).

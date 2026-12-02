@@ -22,6 +22,7 @@
 #include "Models/Animation.h"
 #include "Models/Skeleton.h"
 #include "Models/Skinning.h"
+#include "Render/ModelBatch.h"
 #include "Render/ModelVertex.h"
 #include "Render/Pass3D.h"
 #include "Render/SpriteBatch.h"
@@ -276,6 +277,74 @@ void RetainLoginTerrain(Client::FrontEnd::SelectionState& selection)
     selection.RetainTerrain(LoginMap, std::move(terrain).Value());
 }
 
+// The selection with its world and its terrain, as main.cpp gives it: only then does 0x50ba30 draw the characters.
+struct SelectionWithItsWorld
+{
+    SelectionWithItsWorld()
+    {
+        RetainLoginTerrain(selection);
+    }
+
+    Client::Kernel::WorldState world;
+    Client::FrontEnd::SelectionState selection{world};
+    Client::Models::ClothWorld cloth;
+};
+
+// `characters` with empty hands (0xfff: b0 and b1 at 0xff and the high nibbles of b11 and b12) and without wings or pet
+// (without the helper's body, 0x444059): in the selection's world, what hangs asks FlatModels for skeletons it does
+// not have.
+std::vector<CharacterEntryFields> Bare(std::vector<CharacterEntryFields> characters)
+{
+    for (CharacterEntryFields& character : characters)
+    {
+        character.equipment[0] = 0xff;
+        character.equipment[1] = 0xff;
+        character.equipment[4] = 0x0f;
+        character.equipment[11] = 0xf0;
+        character.equipment[12] = 0xf0;
+    }
+    return characters;
+}
+
+// Two characters with wings 0 (0x1a12, b4's bits 2 and 3 at 0) and otherwise Bare.
+std::vector<CharacterEntryFields> TwoWingedCharacters()
+{
+    std::vector<CharacterEntryFields> characters = Bare(TwoCharacters());
+    for (CharacterEntryFields& character : characters)
+        character.equipment[4] = 0x03;
+    return characters;
+}
+
+// The vertices drawn with `texture`, in their order, out of every model pass of the frame: the world's terrain and
+// objects go with their own textures.
+std::vector<Client::Render::ModelVertex> VerticesOf(const std::vector<FrameEvent>& events, TextureSlot texture)
+{
+    std::vector<Client::Render::ModelVertex> found;
+    for (const FrameEvent& event : events)
+    {
+        for (const Client::Render::ModelDrawCommand& command : event.modelCommands)
+        {
+            if (command.state.texture != std::optional{texture})
+                continue;
+            const auto first = event.modelVertices.begin() + static_cast<std::ptrdiff_t>(command.firstVertex);
+            found.insert(found.end(), first, first + static_cast<std::ptrdiff_t>(command.vertexCount));
+        }
+    }
+    return found;
+}
+
+// The characters' parts: FlatModels' one-triangle model, with its 0x301.
+std::vector<Client::Render::ModelVertex> PartVertices(const std::vector<FrameEvent>& events)
+{
+    return VerticesOf(events, TextureSlot{0x301});
+}
+
+// The wings: FlatModels' 0x1a12, with its 0x300.
+std::vector<Client::Render::ModelVertex> WingVertices(const std::vector<FrameEvent>& events)
+{
+    return VerticesOf(events, TextureSlot{0x300});
+}
+
 // Six pixels per byte: the tests' texts do not reach the 256 of 0x555190's cut.
 class LetterMeasure final : public Client::Render::Text::ITextMeasure
 {
@@ -495,7 +564,9 @@ struct Harness
         const std::vector<FrameEvent> events = Frame();
         const auto drawn = std::ranges::find(events, Kind::Models, &FrameEvent::kind);
         EXPECT_NE(drawn, events.end());
-        const glm::vec3 chest(CharacterSlots[slot].position, CharacterSlotHeight + 60.0f);
+        const glm::vec3 feet = selection != nullptr ? selection->Slots()[slot].position
+                                                    : glm::vec3(CharacterSlots[slot].position, CharacterSlotHeight);
+        const glm::vec3 chest = feet + glm::vec3(0.0f, 0.0f, 60.0f);
         const std::optional<glm::vec2> projected = drawn->pass->Project(chest);
         EXPECT_TRUE(projected.has_value());
         return projected.value_or(glm::vec2(0.0f));
@@ -653,26 +724,26 @@ TEST(CharacterSelectSceneTest, DrawsTheGameCursorAfterTheUi)
     EXPECT_EQ(cursor.vertices.front().x, 98.0f);
 }
 
-// Each character at its place from 0x4c20a0, at z = 163, with its turn: each part's triangle starts at the
-// character's position.
+// Each character at its place from 0x4c20a0, on the ground of its world, with its turn: each part's triangle starts at
+// the character's position.
 TEST(CharacterSelectSceneTest, PlacesEachCharacterInItsSlot)
 {
-    Harness tested;
-    ASSERT_NO_FATAL_FAILURE(tested.ReachTheChoice());
+    SelectionWithItsWorld with;
+    Harness tested(true, false, false, &with.selection, &with.world, &with.cloth);
+    ASSERT_NO_FATAL_FAILURE(tested.ReachTheChoiceWith(Bare(TwoCharacters())));
 
-    const std::vector<FrameEvent> events = tested.Frame();
+    const std::vector<Client::Render::ModelVertex> parts = PartVertices(tested.Frame());
 
-    const auto models = std::ranges::find(events, Kind::Models, &FrameEvent::kind);
-    ASSERT_NE(models, events.end());
     // Six one-triangle meshes per character: with equipment 0, the helmet is the 0x1012, which shows the class's head
-    // (0x512930).
-    ASSERT_EQ(models->modelVertices.size(), 2u * 6u * 3u);
+    // (0x512930). Their bone stands 100 above the place in the world's action 1, at the character's scale.
+    ASSERT_EQ(parts.size(), 2u * 6u * 3u);
     for (const auto& [first, slot] : {std::pair{0u, 0u}, std::pair{18u, 3u}})
     {
-        const glm::vec3 position = models->modelVertices[first].position;
+        const glm::vec3 position = parts[first].position;
+        const float raised = 100.0f * with.world.Actors()[slot].scale;
         EXPECT_NEAR(position.x, CharacterSlots[slot].position.x, 1e-3f) << slot;
         EXPECT_NEAR(position.y, CharacterSlots[slot].position.y, 1e-3f) << slot;
-        EXPECT_NEAR(position.z, CharacterSlotHeight, 1e-3f) << slot;
+        EXPECT_NEAR(position.z, with.selection.Slots()[slot].position.z + raised, 1e-3f) << slot;
     }
 }
 
@@ -692,19 +763,21 @@ TEST(CharacterSelectSceneTest, AClickChoosesTheOneUnderTheMouse)
 }
 
 // A character's light in the selection (06 § El color del personaje), with the mouse outside so that nobody has the
-// outline: each slot's, the first 18 vertices of slot 0 and the others of slot 3.
+// outline and without the per-vertex light of 0x511290 (+0xe8), which would scale each corner by its normal: each
+// slot's, the first 18 vertices of slot 0 and the others of slot 3.
 std::pair<float, float> LightsAfterChoosing(std::uint8_t slot)
 {
-    Harness tested;
-    EXPECT_NO_FATAL_FAILURE(tested.ReachTheChoice());
+    SelectionWithItsWorld with;
+    Harness tested(true, false, false, &with.selection, &with.world, &with.cloth);
+    EXPECT_NO_FATAL_FAILURE(tested.ReachTheChoiceWith(Bare(TwoCharacters())));
     tested.ClickAt(tested.OnScreen(slot));
     Client::Tests::MoveMouse(tested.input, 5, 5);
     tested.Step();
-    const std::vector<FrameEvent> events = tested.Frame();
-    const auto models = std::ranges::find(events, Kind::Models, &FrameEvent::kind);
-    EXPECT_NE(models, events.end());
-    EXPECT_EQ(models->modelVertices.size(), 36u);
-    return {models->modelVertices[0].color.red, models->modelVertices[18].color.red};
+    for (const std::size_t drawn : {0u, 3u})
+        with.world.Actors()[drawn].byteE8 = 0;
+    const std::vector<Client::Render::ModelVertex> parts = PartVertices(tested.Frame());
+    EXPECT_EQ(parts.size(), 36u);
+    return parts.size() == 36u ? std::pair{parts[0].color.red, parts[18].color.red} : std::pair{0.0f, 0.0f};
 }
 
 // 0x50ba30: the base is 0.4 plus +0xf4, and the chosen one has +0xf4 at 1 (0x634680).
@@ -906,16 +979,12 @@ TEST(CharacterSelectSceneTest, AFailureBeforeTheListShowsTheNoticeToo)
 std::vector<Client::Render::ModelVertex> OutlineVertices(const std::vector<FrameEvent>& events)
 {
     std::vector<Client::Render::ModelVertex> outline;
-    const auto models = std::ranges::find(events, Kind::Models, &FrameEvent::kind);
-    if (models == events.end())
+    for (const FrameEvent& event : events)
     {
-        return outline;
-    }
-    for (const Client::Render::ModelVertex& vertex : models->modelVertices)
-    {
-        if (vertex.color.red == 0.7f && vertex.color.green == 0.2f && vertex.color.blue == 0.0f)
+        for (const Client::Render::ModelVertex& vertex : event.modelVertices)
         {
-            outline.push_back(vertex);
+            if (vertex.color.red == 0.7f && vertex.color.green == 0.2f && vertex.color.blue == 0.0f)
+                outline.push_back(vertex);
         }
     }
     return outline;
@@ -925,8 +994,9 @@ std::vector<Client::Render::ModelVertex> OutlineVertices(const std::vector<Frame
 // place; the one next to it does not, and without the mouse over, nobody.
 TEST(CharacterSelectSceneTest, TheOneUnderTheMouseIsOutlined)
 {
-    Harness tested;
-    ASSERT_NO_FATAL_FAILURE(tested.ReachTheChoice());
+    SelectionWithItsWorld with;
+    Harness tested(true, false, false, &with.selection, &with.world, &with.cloth);
+    ASSERT_NO_FATAL_FAILURE(tested.ReachTheChoiceWith(Bare(TwoCharacters())));
     const glm::vec2 point = tested.OnScreen(3);
 
     Client::Tests::MoveMouse(tested.input, static_cast<int>(point.x), static_cast<int>(point.y));
@@ -945,8 +1015,9 @@ TEST(CharacterSelectSceneTest, TheOneUnderTheMouseIsOutlined)
 // last one under the mouse, even if the mouse leaves.
 TEST(CharacterSelectSceneTest, WithTheNoticeOpenTheOutlineStaysWhereItWas)
 {
-    Harness tested;
-    ASSERT_NO_FATAL_FAILURE(tested.ReachTheChoice(true));
+    SelectionWithItsWorld with;
+    Harness tested(true, false, false, &with.selection, &with.world, &with.cloth);
+    ASSERT_NO_FATAL_FAILURE(tested.ReachTheChoiceWith(Bare(TwoCharacters(true))));
     const glm::vec2 point = tested.OnScreen(3);
     tested.ClickAt(point);
     tested.PressEnter();
@@ -960,29 +1031,30 @@ TEST(CharacterSelectSceneTest, WithTheNoticeOpenTheOutlineStaysWhereItWas)
     EXPECT_NEAR(outline[0].position.x, CharacterSlots[3].position.x, 1e-2f);
 }
 
-// 0x50ba30 advances the wings (0x509340 with +0x308: 0.25 keys per frame of the original, 1 in actions 0x1e and 0x1f),
-// and the selection advances them by time, like the pet: slot 0's wings (the seventh mesh, after the five parts and
-// the head) rise.
+// 0x50ba30 advances the wings in each draw of an original frame (0x50df22's 0x509340 with +0x308: 0.25 keys, 1 in
+// actions 0x1e and 0x1f): five draws later, slot 0's wings have risen.
 TEST(CharacterSelectSceneTest, TheWingsMove)
 {
-    Harness tested(true, true);
-    ASSERT_NO_FATAL_FAILURE(tested.ReachTheChoice());
+    SelectionWithItsWorld with;
+    Harness tested(true, true, false, &with.selection, &with.world, &with.cloth);
+    ASSERT_NO_FATAL_FAILURE(tested.ReachTheChoiceWith(TwoWingedCharacters()));
     const auto wingZ = [&tested]
     {
-        const std::vector<FrameEvent> events = tested.Frame();
-        const auto models = std::ranges::find(events, Kind::Models, &FrameEvent::kind);
-        EXPECT_NE(models, events.end());
-        EXPECT_EQ(models->modelVertices.size(), 2u * 7u * 3u);
-        return models->modelVertices[6u * 3u].position.z;
+        const std::vector<Client::Render::ModelVertex> wings = WingVertices(tested.Frame());
+        EXPECT_EQ(wings.size(), 2u * 3u);
+        return wings.empty() ? 0.0f : wings.front().position.z;
     };
     const float before = wingZ();
 
-    for (int step = 0; step < 10; ++step)
+    float after = before;
+    for (int step = 0; step < 5; ++step)
     {
+        tested.online.clock.Advance(std::chrono::milliseconds{40});
         tested.Step();
+        after = wingZ();
     }
 
-    EXPECT_GT(wingZ(), before);
+    EXPECT_GT(after, before);
 }
 
 TEST(CharacterSelectSceneTest, LeaveReleasesItsSlots)
@@ -1163,8 +1235,9 @@ TEST(CharacterSelectSceneTest, AHighLevelOneOutsideTheFreeGroupIsNotDeleted)
 // nobody stays chosen.
 TEST(CharacterSelectSceneTest, ADeletionAsksTheCodeAndSendsIt)
 {
-    Harness tested;
-    ASSERT_NO_FATAL_FAILURE(tested.ReachTheChoice());
+    SelectionWithItsWorld with;
+    Harness tested(true, false, false, &with.selection, &with.world, &with.cloth);
+    ASSERT_NO_FATAL_FAILURE(tested.ReachTheChoiceWith(Bare(TwoCharacters())));
     tested.ClickAt(tested.OnScreen(3));
 
     tested.ClickAt(DeleteButton);
@@ -1191,10 +1264,9 @@ TEST(CharacterSelectSceneTest, ADeletionAsksTheCodeAndSendsIt)
     const std::vector<FrameEvent> events = tested.Frame();
     EXPECT_TRUE(Draws(events, "borrado"));
     EXPECT_EQ(tested.online.session.ChosenCharacter(), nullptr);
-    const auto models = std::ranges::find(events, Kind::Models, &FrameEvent::kind);
-    ASSERT_NE(models, events.end());
-    ASSERT_EQ(models->modelVertices.size(), 6u * 3u);
-    EXPECT_NEAR(models->modelVertices[0].position.x, CharacterSlots[0].position.x, 1e-3f);
+    const std::vector<Client::Render::ModelVertex> parts = PartVertices(events);
+    ASSERT_EQ(parts.size(), 6u * 3u);
+    EXPECT_NEAR(parts[0].position.x, CharacterSlots[0].position.x, 1e-3f);
     tested.Tap(Key::Enter);
     EXPECT_FALSE(ShowsANotice(tested.Frame()));
 }
@@ -1773,15 +1845,11 @@ TEST(CharacterSelectSceneTest, ATrapezoidErrorCutsTheFrame)
 TEST(CharacterSelectSceneTest, ADeletedOneDisappearsWhenPollIsFollowedByRenderWithoutStep)
 {
     constexpr std::uint8_t DeletedSlot = 1;
-    Client::Kernel::WorldState world;
-    Client::FrontEnd::SelectionState selection(world);
-    ASSERT_NO_FATAL_FAILURE(RetainLoginTerrain(selection));
-    Harness tested(true, true, false, &selection);
-    ASSERT_NO_FATAL_FAILURE(tested.ReachTheChoiceWith({{DeletedSlot, "char0001"}}));
-    const auto before = tested.Frame();
-    const auto visible = std::ranges::find(before, Kind::Models, &FrameEvent::kind);
-    ASSERT_NE(visible, before.end());
-    ASSERT_FALSE(visible->modelVertices.empty());
+    SelectionWithItsWorld with;
+    Client::FrontEnd::SelectionState& selection = with.selection;
+    Harness tested(true, true, false, &selection, &with.world, &with.cloth);
+    ASSERT_NO_FATAL_FAILURE(tested.ReachTheChoiceWith(Bare({{DeletedSlot, "char0001"}})));
+    ASSERT_FALSE(PartVertices(tested.Frame()).empty());
     const auto retained = selection.Slots()[DeletedSlot];
     tested.online.session.ChooseCharacter(DeletedSlot);
     tested.online.session.DeleteCharacter(Client::Protocol::FrontEnd::DeleteCodeFromText("1234"));
@@ -1793,10 +1861,7 @@ TEST(CharacterSelectSceneTest, ADeletedOneDisappearsWhenPollIsFollowedByRenderWi
     ASSERT_TRUE(tested.online.session.Characters()->characters.empty());
     EXPECT_EQ(selection.Slots()[DeletedSlot].revision, retained.revision);
     EXPECT_EQ(selection.Slots()[DeletedSlot].position, retained.position);
-    const auto after = tested.Frame();
-    const auto hidden = std::ranges::find(after, Kind::Models, &FrameEvent::kind);
-    ASSERT_NE(hidden, after.end());
-    EXPECT_TRUE(hidden->modelVertices.empty());
+    EXPECT_TRUE(PartVertices(tested.Frame()).empty());
     EXPECT_EQ(selection.Slots()[DeletedSlot].revision, retained.revision);
     EXPECT_EQ(selection.Slots()[DeletedSlot].position, retained.position);
 }
@@ -1808,8 +1873,9 @@ TEST(CharacterSelectSceneTest, ARefusedDeletionShowsItsNotice)
                                        std::pair{std::uint8_t{3}, std::string_view{"char bloqueado"}},
                                        std::pair{std::uint8_t{4}, std::string_view{"codigo invalido"}}})
     {
-        Harness tested;
-        ASSERT_NO_FATAL_FAILURE(tested.ReachTheChoice());
+        SelectionWithItsWorld with;
+        Harness tested(true, false, false, &with.selection, &with.world, &with.cloth);
+        ASSERT_NO_FATAL_FAILURE(tested.ReachTheChoiceWith(Bare(TwoCharacters())));
         tested.ClickAt(tested.OnScreen(3));
         tested.ClickAt(DeleteButton);
         tested.Tap(Key::Enter);
@@ -1821,10 +1887,8 @@ TEST(CharacterSelectSceneTest, ARefusedDeletionShowsItsNotice)
         EXPECT_TRUE(Draws(events, text)) << static_cast<int>(result);
         ASSERT_NE(tested.online.session.ChosenCharacter(), nullptr);
         EXPECT_EQ(tested.online.session.ChosenCharacter()->slot, 3);
-        // Both stay: six meshes each, with the outline (two more passes) on the 3, the last one under the mouse.
-        const auto models = std::ranges::find(events, Kind::Models, &FrameEvent::kind);
-        ASSERT_NE(models, events.end());
-        EXPECT_EQ(models->modelVertices.size(), 2u * 6u * 3u + 2u * 6u * 3u);
+        // Both stay: six meshes each, with the outline on the 3, the last one under the mouse.
+        EXPECT_EQ(PartVertices(events).size(), 2u * 6u * 3u);
         EXPECT_EQ(OutlineVertices(events).size(), 6u * 3u);
     }
 }
@@ -1853,37 +1917,37 @@ TEST(CharacterSelectSceneTest, CancellingTheDeletionSendsNothing)
 }
 
 // The one the session created (F3 01 with 1) appears in its place, with its class's parts and without equipment
-// (Q-C103), and the others keep their animation.
-TEST(CharacterSelectSceneTest, ACreatedOneAppearsWhenPollIsFollowedByRenderWithoutStep)
+// (Q-C103). Poll builds it unseen (0x511290 leaves +0x16c at 0): a draw before the next step leaves it out, and that
+// step's 0x508f00 brings it.
+TEST(CharacterSelectSceneTest, ACreatedOneAppearsWithTheStepThatSeesIt)
 {
-    Harness tested;
+    SelectionWithItsWorld with;
+    Harness tested(true, false, false, &with.selection, &with.world, &with.cloth);
     ASSERT_NO_FATAL_FAILURE(tested.ReachTheChoiceWith({}));
     tested.online.session.CreateCharacter("char0003", 0);
     tested.online.socket.reads = {CreatedBytes(1)};
-    static_cast<void>(tested.online.session.Poll());
+    ASSERT_NO_FATAL_FAILURE(tested.Poll());
     ASSERT_EQ(tested.online.session.State(), SessionState::ChoosingCharacter);
-    const auto events = tested.Frame();
-    const auto models = std::ranges::find(events, Kind::Models, &FrameEvent::kind);
-    ASSERT_NE(models, events.end());
-    EXPECT_FALSE(models->modelVertices.empty());
+    EXPECT_TRUE(PartVertices(tested.Frame()).empty());
+
+    tested.Step();
+
+    EXPECT_EQ(PartVertices(tested.Frame()).size(), 5u * 3u);
 }
 
-// Two identical F3 01 build twice: the second restarts the pose even though SameEntry says they are equal.
-// Slot 1's world vertices let it be observed without Hero or the camera explaining the change.
-TEST(CharacterSelectSceneTest, AnIdenticalCreationRestartsItsVisualWhenPollIsFollowedByRenderWithoutStep)
+// Two identical F3 01 build twice: the second rebuilds its character even though SameEntry says they are equal.
+// 0x511290 starts it over at its action's first key and unseen (+0x16c at 0, 0x511bd8): a draw before the next step
+// leaves it out, as with the first. Slot 1 is observed without Hero or the camera explaining the change.
+TEST(CharacterSelectSceneTest, AnIdenticalCreationRebuildsItsCharacter)
 {
     constexpr int SelectionMap = 54;
     constexpr std::uint8_t CreatedSlot = 1;
-    constexpr int AnimationSteps = 5;
-    constexpr auto StepTime = std::chrono::milliseconds{40};
-    Client::Kernel::WorldState world;
-    Client::FrontEnd::SelectionState selection(world);
-    ASSERT_NO_FATAL_FAILURE(RetainLoginTerrain(selection));
-    Harness tested(true, true, false, &selection);
+    SelectionWithItsWorld with;
+    Harness tested(true, true, false, &with.selection, &with.world, &with.cloth);
     ASSERT_NO_FATAL_FAILURE(tested.ReachTheChoiceWith({}));
-    ASSERT_TRUE(selection.IsInitialized());
-    ASSERT_EQ(selection.Map(), SelectionMap);
-    const auto createWithoutStep = [&tested]
+    ASSERT_TRUE(with.selection.IsInitialized());
+    ASSERT_EQ(with.selection.Map(), SelectionMap);
+    const auto create = [&tested]
     {
         tested.online.session.CreateCharacter("char0003", 1);
         tested.online.socket.reads = {CreatedBytes(CreatedSlot)};
@@ -1893,34 +1957,19 @@ TEST(CharacterSelectSceneTest, AnIdenticalCreationRestartsItsVisualWhenPollIsFol
         ASSERT_EQ(tested.online.session.Characters()->characters.size(), 1u);
         ASSERT_TRUE(tested.online.session.Characters()->characters.front().withoutEquipment);
     };
-    const auto vertices = [&tested]
-    {
-        const auto events = tested.Frame();
-        const auto models = std::ranges::find(events, Kind::Models, &FrameEvent::kind);
-        EXPECT_NE(models, events.end());
-        return models != events.end() ? models->modelVertices : std::vector<Client::Render::ModelVertex>{};
-    };
-    ASSERT_NO_FATAL_FAILURE(createWithoutStep());
-    ASSERT_EQ(selection.Slots()[CreatedSlot].revision, 1u);
-    const auto fresh = vertices();
-    ASSERT_EQ(fresh.size(), 5u * 3u);
-    for (int step = 0; step < AnimationSteps; ++step)
-    {
-        tested.online.clock.Advance(StepTime);
-        tested.Step();
-    }
-    const auto advanced = vertices();
-    ASSERT_EQ(advanced.size(), fresh.size());
-    ASSERT_LT(advanced.front().position.z, fresh.front().position.z);
+    const Client::Kernel::ActorState& created = with.world.Actors()[CreatedSlot];
+    ASSERT_NO_FATAL_FAILURE(create());
+    ASSERT_EQ(with.selection.Slots()[CreatedSlot].revision, 1u);
+    const float firstKey = created.animation.frame;
+    tested.Step();
+    ASSERT_EQ(PartVertices(tested.Frame()).size(), 5u * 3u);
+    ASSERT_NE(created.animation.frame, firstKey);
 
-    ASSERT_NO_FATAL_FAILURE(createWithoutStep());
-    ASSERT_EQ(selection.Slots()[CreatedSlot].revision, 2u);
-    const auto restarted = vertices();
-    ASSERT_EQ(restarted.size(), fresh.size());
-    for (std::size_t vertex = 0; vertex < fresh.size(); ++vertex)
-    {
-        EXPECT_EQ(restarted[vertex].position, fresh[vertex].position) << vertex;
-    }
+    ASSERT_NO_FATAL_FAILURE(create());
+
+    ASSERT_EQ(with.selection.Slots()[CreatedSlot].revision, 2u);
+    EXPECT_EQ(created.animation.frame, firstKey);
+    EXPECT_TRUE(PartVertices(tested.Frame()).empty());
 }
 
 TEST(CharacterSelectSceneTest, ADuplicatedSlotDrawsOnlyItsLastEntryAcrossRepeatedSyncs)
@@ -1949,19 +1998,18 @@ TEST(CharacterSelectSceneTest, ADuplicatedSlotDrawsOnlyItsLastEntryAcrossRepeate
 
 TEST(CharacterSelectSceneTest, ACreatedOneAppearsInItsSlot)
 {
-    Harness tested;
-    ASSERT_NO_FATAL_FAILURE(tested.ReachTheChoice());
+    SelectionWithItsWorld with;
+    Harness tested(true, false, false, &with.selection, &with.world, &with.cloth);
+    ASSERT_NO_FATAL_FAILURE(tested.ReachTheChoiceWith(Bare(TwoCharacters())));
     tested.online.session.CreateCharacter("char0003", 1);
 
     tested.Receive(CreatedBytes(1));
 
-    const std::vector<FrameEvent> events = tested.Frame();
-    const auto models = std::ranges::find(events, Kind::Models, &FrameEvent::kind);
-    ASSERT_NE(models, events.end());
+    const std::vector<Client::Render::ModelVertex> parts = PartVertices(tested.Frame());
     // The class's five parts, without the head (which goes only with the 0x1012 helmets and others), one triangle each.
-    ASSERT_EQ(models->modelVertices.size(), 2u * 6u * 3u + 5u * 3u);
+    ASSERT_EQ(parts.size(), 2u * 6u * 3u + 5u * 3u);
     const bool inSlotOne =
-        std::ranges::any_of(models->modelVertices,
+        std::ranges::any_of(parts,
                             [](const Client::Render::ModelVertex& vertex)
                             {
                                 return std::abs(vertex.position.x - CharacterSlots[1].position.x) < 1e-3f &&
@@ -2041,23 +2089,31 @@ TEST(CharacterSelectSceneTest, TheOthersKeepTheirAnimation)
 {
     const auto wingZ = [](Harness& tested)
     {
-        const std::vector<FrameEvent> events = tested.Frame();
-        const auto models = std::ranges::find(events, Kind::Models, &FrameEvent::kind);
-        EXPECT_NE(models, events.end());
-        return models == events.end() ? 0.0f : models->modelVertices[6u * 3u].position.z;
+        const std::vector<Client::Render::ModelVertex> wings = WingVertices(tested.Frame());
+        EXPECT_FALSE(wings.empty());
+        return wings.empty() ? 0.0f : wings.front().position.z;
     };
-    Harness quiet(true, true);
-    ASSERT_NO_FATAL_FAILURE(quiet.ReachTheChoice());
-    Harness busy(true, true);
-    ASSERT_NO_FATAL_FAILURE(busy.ReachTheChoice());
+    SelectionWithItsWorld quietWorld;
+    Harness quiet(true, true, false, &quietWorld.selection, &quietWorld.world, &quietWorld.cloth);
+    ASSERT_NO_FATAL_FAILURE(quiet.ReachTheChoiceWith(TwoWingedCharacters()));
+    SelectionWithItsWorld busyWorld;
+    Harness busy(true, true, false, &busyWorld.selection, &busyWorld.world, &busyWorld.cloth);
+    ASSERT_NO_FATAL_FAILURE(busy.ReachTheChoiceWith(TwoWingedCharacters()));
+    const auto later = [](Harness& tested) { tested.online.clock.Advance(std::chrono::milliseconds{40}); };
     for (int step = 0; step < 5; ++step)
     {
-        quiet.Step();
-        busy.Step();
+        for (Harness* tested : {&quiet, &busy})
+        {
+            later(*tested);
+            tested->Step();
+            static_cast<void>(tested->Frame());
+        }
     }
 
+    later(quiet);
     quiet.Step();
     busy.online.session.CreateCharacter("char0003", 1);
+    later(busy);
     busy.Receive(CreatedBytes(1));
 
     EXPECT_FLOAT_EQ(wingZ(busy), wingZ(quiet));
@@ -2067,16 +2123,14 @@ TEST(CharacterSelectSceneTest, TheOthersKeepTheirAnimation)
 // equipment.
 TEST(CharacterSelectSceneTest, ACreatedOneReplacesTheOneInItsSlot)
 {
-    Harness tested;
-    ASSERT_NO_FATAL_FAILURE(tested.ReachTheChoice());
+    SelectionWithItsWorld with;
+    Harness tested(true, false, false, &with.selection, &with.world, &with.cloth);
+    ASSERT_NO_FATAL_FAILURE(tested.ReachTheChoiceWith(Bare(TwoCharacters())));
     tested.online.session.CreateCharacter("char0003", 1);
 
     tested.Receive(CreatedBytes(3));
 
-    const std::vector<FrameEvent> events = tested.Frame();
-    const auto models = std::ranges::find(events, Kind::Models, &FrameEvent::kind);
-    ASSERT_NE(models, events.end());
-    EXPECT_EQ(models->modelVertices.size(), 6u * 3u + 5u * 3u);
+    EXPECT_EQ(PartVertices(tested.Frame()).size(), 6u * 3u + 5u * 3u);
 }
 
 // With a notice open, the bar's buttons do not have the mouse (0x65fc30 gives it to the notice): delete, just
@@ -2099,8 +2153,9 @@ TEST(CharacterSelectSceneTest, TheBarLetsGoOfTheMouseUnderANotice)
 // With the mouse over the bar, the outline stays on the last one (0x59ec80 does not run).
 TEST(CharacterSelectSceneTest, OverTheBarTheOutlineStaysWhereItWas)
 {
-    Harness tested;
-    ASSERT_NO_FATAL_FAILURE(tested.ReachTheChoice());
+    SelectionWithItsWorld with;
+    Harness tested(true, false, false, &with.selection, &with.world, &with.cloth);
+    ASSERT_NO_FATAL_FAILURE(tested.ReachTheChoiceWith(Bare(TwoCharacters())));
     const glm::vec2 point = tested.OnScreen(3);
     Client::Tests::MoveMouse(tested.input, static_cast<int>(point.x), static_cast<int>(point.y));
     tested.Step();
@@ -2142,8 +2197,9 @@ TEST(CharacterSelectSceneTest, TheCreateButtonOpensTheWindow)
 // at 0 leaves it disabled), the window closes and the 0x5d opens. With 1, the 0x5d closes and the new one enters.
 TEST(CharacterSelectSceneTest, ACreationSendsF301AndTheNewOneEnters)
 {
-    Harness tested;
-    ASSERT_NO_FATAL_FAILURE(tested.ReachTheChoice());
+    SelectionWithItsWorld with;
+    Harness tested(true, false, false, &with.selection, &with.world, &with.cloth);
+    ASSERT_NO_FATAL_FAILURE(tested.ReachTheChoiceWith(Bare(TwoCharacters())));
     tested.ClickAt(CreateButton);
     tested.Type("char0003");
 
@@ -2163,9 +2219,7 @@ TEST(CharacterSelectSceneTest, ACreationSendsF301AndTheNewOneEnters)
 
     events = tested.Frame();
     EXPECT_FALSE(ShowsANotice(events));
-    const auto models = std::ranges::find(events, Kind::Models, &FrameEvent::kind);
-    ASSERT_NE(models, events.end());
-    EXPECT_EQ(models->modelVertices.size(), 2u * 6u * 3u + 5u * 3u);
+    EXPECT_EQ(PartVertices(events).size(), 2u * 6u * 3u + 5u * 3u);
 }
 
 // The name checks (0x63d990): a short one gives the 0x79 and one with a FilterName.bmd word the 0x72, above the
@@ -2537,22 +2591,6 @@ TEST(CharacterSelectSceneTest, ThePreviewGreetsFromTheStart)
 
 namespace
 {
-// Two characters with wings 0 (0x1a12), without a pet (without the helper's body, 0x444059) and with empty hands
-// (0xfff: b0 and b1 at 0xff and the high nibbles of b11 and b12), which FlatModels does not have.
-std::vector<CharacterEntryFields> TwoWingedCharacters()
-{
-    auto characters = TwoCharacters();
-    for (auto& character : characters)
-    {
-        character.equipment[0] = 0xff;
-        character.equipment[1] = 0xff;
-        character.equipment[4] = 3;
-        character.equipment[11] = 0xf0;
-        character.equipment[12] = 0xf0;
-    }
-    return characters;
-}
-
 TEST(CharacterSelectSceneTest, SelectionPosesUseTheSharedWorldCarryOnlyOnNativeFrames)
 {
     Client::Kernel::WorldState world;

@@ -10,11 +10,9 @@
 #include "Data/Models/ModelTextures.h"
 #include "Data/Textures/TextureSet.h"
 #include "Kernel/CharacterAppearance.h"
-#include "Kernel/CharacterClass.h"
 #include "Maps/MapId.h"
 #include "Render/ModelBatch.h"
 #include "Render/ModelVertex.h"
-#include "Actors/Attachment.h"
 #include "Models/Cloth.h"
 #include "Math/HalfLifeMath.h"
 #include "Models/ItemGlow.h"
@@ -49,7 +47,6 @@
 #include <cstdint>
 #include <format>
 #include <optional>
-#include <random>
 #include <ratio>
 #include <span>
 #include <string>
@@ -67,19 +64,14 @@ using Models::ObjectState;
 // The outline of 0x60cf70 in its mode 1: two passes of 0x60cd60, at the scale of +0x94 (1.2, from 0x511290) and at that
 // minus 0.02, without light and with 0x40 (0x4ecc30: additive, without texture and without writing depth). The color
 // goes by +0x88 (0x60d056..0x60d0fd: with 4, the NPCs').
-struct OutlinePass
-{
-    float boneScale = 1.0f;
-    Render::Color color;
-};
 constexpr float OutlineScale = 1.2f;
 constexpr float OutlineStep = 0.02f;
 constexpr std::uint8_t NpcKind = 4;
-constexpr std::array<OutlinePass, 2> OutlinePasses{{
+constexpr std::array<ObjectOutlinePass, 2> OutlinePasses{{
     {OutlineScale, Render::Color{0.1f, 0.03f, 0.0f, 1.0f}},
     {OutlineScale - OutlineStep, Render::Color{0.7f, 0.2f, 0.0f, 1.0f}},
 }};
-constexpr std::array<OutlinePass, 2> NpcOutlinePasses{{
+constexpr std::array<ObjectOutlinePass, 2> NpcOutlinePasses{{
     {OutlineScale, Render::Color{0.02f, 0.1f, 0.0f, 1.0f}},
     {OutlineScale - OutlineStep, Render::Color{0.16f, 0.7f, 0.0f, 1.0f}},
 }};
@@ -94,7 +86,7 @@ constexpr float ChaosCastleInnerBase = 1.02f;
 constexpr Render::Color ChaosCastleOutlineColor{0.1f, 0.01f, 0.0f, 1.0f};
 constexpr Render::Color ChaosCastleInnerColor{0.7f, 0.07f, 0.0f, 1.0f};
 
-std::array<OutlinePass, 2> OutlinePassesOf(const DrawnCharacter& character)
+std::array<ObjectOutlinePass, 2> OutlinePassesOf(const DrawnCharacter& character)
 {
     if (character.map < FirstChaosCastleMap || character.map > LastChaosCastleMap)
         return character.kind == NpcKind ? NpcOutlinePasses : OutlinePasses;
@@ -113,26 +105,6 @@ constexpr Render::ModelDrawState ShadowState{std::nullopt, Render::ModelBlend::S
 constexpr Render::Color ShadowColor{0.0f, 0.0f, 0.0f, 1.0f};
 // With these pets, 0x50ba30 does not draw the shadow (the ridden ones).
 constexpr std::array<std::uint16_t, 2> PetsWithoutShadow{0x1c14, 0x1c15};
-
-// Class 4 in the parts loop of 0x50ba30: (+0x1d4 & 7) at 4.
-constexpr Kernel::CharacterClass MaskedClass = Kernel::CharacterClass::DarkLord;
-
-bool IsMaskedClass(std::uint8_t characterClass)
-{
-    return Kernel::BaseClassOf(characterClass) == MaskedClass;
-}
-
-// The model 0x50ba30 draws part `part` with: class 4's helmet, if it has a mask, with it (the model + 0x328b, with the
-// same skin).
-std::uint16_t DrawnPartModel(Kernel::BodyPart part, std::uint16_t model, std::uint8_t characterClass)
-{
-    if (part != Kernel::BodyPart::Helm || !IsMaskedClass(characterClass) ||
-        std::ranges::find(Tables::HelmsWithMask, model) == Tables::HelmsWithMask.end())
-    {
-        return model;
-    }
-    return static_cast<std::uint16_t>(model + Tables::MaskHelmOffset);
-}
 
 Render::TextureSlot PassSlot(Models::ShinePass pass)
 {
@@ -180,7 +152,6 @@ struct CharacterFrame
     const Models::IModelLibrary& models;
     const DrawnCharacter& character;
     Core::Duration clock{};
-    std::minstd_rand& random;
     Models::SkinningBuffers& buffers;
 };
 
@@ -482,8 +453,8 @@ bool IndicesInRange(const Data::Models::Mesh& mesh)
 // An outline pass on a mesh: without texture, or the blendMesh's with its own and by the light (0x4ecc30 with 0x40
 // passes the blendMesh before the rest). A four-component mesh that does not go through that branch does not go (0x40
 // without 0x2).
-void OutlineMeshAround(Render::ModelBatch& batch, const Models::ObjectTransform& transform, const OutlinePass& pass,
-                       const MeshDraw& draw, std::span<const BoneTransform> bones)
+void OutlineMeshAround(Render::ModelBatch& batch, const Models::ObjectTransform& transform,
+                       const ObjectOutlinePass& pass, const MeshDraw& draw, std::span<const BoneTransform> bones)
 {
     if (!draw.blends && HasFourComponents(*draw.mesh))
     {
@@ -500,42 +471,6 @@ void OutlineMeshAround(Render::ModelBatch& batch, const Models::ObjectTransform&
         draw.blends ? Render::ModelDrawState{draw.texture, Render::ModelBlend::Additive, true} : OutlineState;
     Triangles(batch, around, state, draw.blends ? Scaled(pass.color, draw.object->light) : pass.color, PassUv{});
 }
-
-void OutlineMesh(const CharacterFrame& frame, const OutlinePass& pass, const MeshDraw& draw,
-                 std::span<const BoneTransform> bones)
-{
-    OutlineMeshAround(frame.batch, frame.character.object, pass, draw, bones);
-}
-
-// The two outline passes, each on all the model's meshes (0x60cd60 → 0x4ef0c0, with the character's object), without
-// the one the object hides.
-void DrawOutline(const CharacterFrame& frame, std::span<const MeshDraw> draws, std::span<const BoneTransform> bones)
-{
-    for (const OutlinePass& pass : OutlinePassesOf(frame.character))
-    {
-        for (const MeshDraw& draw : draws)
-        {
-            if (static_cast<std::int16_t>(draw.index) != draw.object->hiddenMesh)
-            {
-                OutlineMesh(frame, pass, draw, bones);
-            }
-        }
-    }
-}
-
-// How a model is drawn: its glow, whether it carries the outline, the object's type, which 0x60b3d0 looks at for its
-// per-object cases, and what the object passes to RenderBody. In the parts, the object is the character, and the
-// outline goes with the light from before 0x60b3d0 writes its own; in what hangs, the one 0x509340 builds with its
-// model.
-struct ModelUse
-{
-    const Models::ItemGlow& glow;
-    bool outlined = false;
-    std::uint16_t objectType = Tables::PlayerSkeletonModel;
-    ObjectState object;
-    float outlineLight = 1.0f;
-    bool hanging = false;
-};
 
 // 0x60b3d0 with Spear10's object: before the passes, RenderBody(2) with 0x5c0 forced, the color (0.5, 0.5, 1.5) and
 // model+0x88 at 0, with which 0x4ecc30 scrolls mesh 0's UVs. Opaque (Chrome01 has three components), or additive and by
@@ -554,38 +489,6 @@ void DrawChromeFirst(Render::ModelBatch& batch, const MeshDraw& draw)
     Triangles(batch, draw, {ChromeTextureSlot, blend, true},
               draw.blends ? Scaled(ChromeFirstColor, draw.object->light) : ChromeFirstColor,
               PassUv{std::nullopt, TexturedShift(draw, draw.index == ChromeFirstMesh)});
-}
-
-// RenderBody's passes on a model's meshes, one after another like 0x60b3d0: Spear10's chrome, the base and those of its
-// level's glow, each on all the meshes.
-void DrawPasses(const CharacterFrame& frame, std::span<const MeshDraw> draws, const ModelUse& use)
-{
-    if (use.objectType == ChromeFirstObject)
-    {
-        for (const MeshDraw& draw : draws)
-        {
-            DrawChromeFirst(frame.batch, draw);
-        }
-    }
-    for (const MeshDraw& draw : draws)
-    {
-        DrawBase(frame.batch, draw);
-    }
-    SetFade fade{Models::SetAlphaAt(frame.clock)};
-    for (const Models::GlowPass& pass : use.glow.passes)
-    {
-        for (const MeshDraw& draw : draws)
-        {
-            if (pass.shine)
-            {
-                DrawShinePass(frame.batch, draw, *pass.shine, fade);
-            }
-            else
-            {
-                DrawExcellentPass(frame.batch, draw);
-            }
-        }
-    }
 }
 
 // The meshes of `modelId` that are drawn, taken to the world with `bones` and `object` in `buffers` (one per mesh):
@@ -617,65 +520,6 @@ std::vector<MeshDraw> MeshDrawsOf(const Models::IModelLibrary& models, std::uint
                                  static_cast<std::int16_t>(index) == blendMesh || role.scrollScript, &state, clock});
     }
     return draws;
-}
-
-// A model with the `bones` matrices, each mesh with its texture and its level's glow; with the outline, the outline
-// first.
-void DrawModel(const CharacterFrame& frame, std::uint16_t modelId, std::span<const BoneTransform> bones,
-               const ModelUse& use)
-{
-    const DrawnCharacter& character = frame.character;
-    if (!use.hanging && !(character.alpha > PartBoxAlphaThreshold))
-        return;
-    const auto publishBox = [&]
-    {
-        if (!use.hanging && character.alpha > PartBoxAlphaThreshold && character.onPartBox)
-            character.onPartBox(character.object.position);
-    };
-    const Data::Models::Model* model = frame.models.Find(Models::ModelId{modelId});
-    if (model == nullptr)
-    {
-        publishBox();
-        return;
-    }
-    // The parts use the body's bones and are not posed again: they publish nothing. What hangs was already published in
-    // DrawHangingFrom, with its root.
-    const glm::vec3 light =
-        use.hanging ? frame.character.hangingLight.value_or(frame.character.light) : frame.character.light;
-    const glm::vec3 shade = light * use.glow.baseFactor;
-    std::vector<MeshDraw> draws =
-        MeshDrawsOf(frame.models, modelId, *model, bones, frame.character.object,
-                    SkinIndexOf(frame.character.appearance.characterClass),
-                    Render::Color{shade.x, shade.y, shade.z, 1.0f}, use.object, frame.clock, frame.buffers.meshes);
-    for (MeshDraw& draw : draws)
-    {
-        draw.alpha = frame.character.alpha;
-    }
-    if (use.outlined)
-    {
-        ObjectState outlineObject = use.object;
-        outlineObject.light = use.outlineLight;
-        std::vector<MeshDraw> outlined = draws;
-        for (MeshDraw& draw : outlined)
-        {
-            draw.object = &outlineObject;
-        }
-        DrawOutline(frame, outlined, bones);
-    }
-    publishBox();
-    DrawPasses(frame, draws, use);
-}
-
-// The hands loop of 0x50ba30 skips the bolts, the arrows and the raven: the first two go on the back (DrawQuiver), and
-// the raven is a separate object, 0xc0 (0x420d60 creates it in the login), drawn on its own.
-constexpr std::uint16_t Bolts = 0xa19;
-constexpr std::uint16_t Arrows = 0xa21;
-constexpr std::uint16_t Raven = 0x1c17;
-constexpr std::array<std::uint16_t, 3> NotInTheHand{Bolts, Arrows, Raven};
-
-bool SkippedInTheHand(std::uint16_t model)
-{
-    return std::ranges::find(NotInTheHand, model) != NotInTheHand.end();
 }
 
 } // namespace
@@ -731,215 +575,6 @@ void DrawShadow(const CharacterFrame& frame, std::span<const BoneTransform> body
     }
 }
 
-// A part of the loop of 0x50ba30, with the model it goes with and its glow; the helmet, marked, because class 4 writes
-// the light there.
-struct DrawnPart
-{
-    std::uint16_t model = 0;
-    Models::ItemGlow glow;
-    bool helm = false;
-};
-
-// The parts in the loop's order, from 5 to 0 (+0x1f8 + k · 0x20): the boots, the gloves, the pants, the armor, the
-// helmet and the head.
-std::vector<DrawnPart> PartsInOrder(const Kernel::CharacterAppearance& appearance)
-{
-    std::vector<DrawnPart> parts;
-    for (std::size_t index = appearance.bodyParts.size(); index-- > 0;)
-    {
-        const Kernel::WornItem& part = appearance.bodyParts[index];
-        const auto bodyPart = static_cast<Kernel::BodyPart>(index);
-        parts.push_back(DrawnPart{DrawnPartModel(bodyPart, part.model, appearance.characterClass),
-                                  Models::ItemGlowOf(part.level, part.excellent, part.ancient),
-                                  bodyPart == Kernel::BodyPart::Helm});
-    }
-    if (appearance.head)
-    {
-        parts.push_back(DrawnPart{*appearance.head, Models::ItemGlow{}, false});
-    }
-    return parts;
-}
-
-// The light of the character's object before the outline of a part (0x50ba30 writes it on class 4's helmet) and after
-// (0x60b3d0, by the model), from `light`.
-struct PartLight
-{
-    float outline = 1.0f;
-    float body = 1.0f;
-};
-
-PartLight LightOf(const DrawnPart& part, float light, std::uint8_t characterClass, Core::Duration clock)
-{
-    PartLight result{light, light};
-    if (part.helm && IsMaskedClass(characterClass))
-    {
-        result = {Models::MaskedClassLightAt(clock), Models::MaskedClassLightAt(clock)};
-    }
-    if (const std::optional<float> written = Models::ModelLightOf(part.model, clock))
-    {
-        result.body = *written;
-    }
-    return result;
-}
-
-// The parts with the light of the character's object, which carries over from one part to the next and from one frame
-// to another: it starts at what the last part that writes it left (the previous frame's, with this one's clock), or at
-// 1 (0x511290).
-void DrawParts(const CharacterFrame& frame, std::span<const BoneTransform> body)
-{
-    const std::uint8_t characterClass = frame.character.appearance.characterClass;
-    const std::vector<DrawnPart> parts = PartsInOrder(frame.character.appearance);
-    float light = 1.0f;
-    for (const DrawnPart& part : parts)
-    {
-        light = LightOf(part, light, characterClass, frame.clock).body;
-    }
-    for (const DrawnPart& part : parts)
-    {
-        const PartLight partLight = LightOf(part, light, characterClass, frame.clock);
-        light = partLight.body;
-        DrawModel(frame, part.model, body,
-                  ModelUse{part.glow, frame.character.outlined, Tables::PlayerSkeletonModel,
-                           ObjectState{Models::NoBlendMesh, light, {}, Models::NoHiddenMesh}, partLight.outline});
-    }
-}
-
-// The two rand() of 0x607b60, from 0 to 32767 like MSVC's.
-Models::ObjectRandoms RandomsOf(std::minstd_rand& random)
-{
-    constexpr std::uint_fast32_t RandRange = 32768;
-    const auto first = static_cast<int>(random() % RandRange);
-    const auto second = static_cast<int>(random() % RandRange);
-    return {first, second};
-}
-
-Models::ObjectRandoms RandomsOf(const CharacterFrame& frame, std::uint16_t model)
-{
-    if (frame.character.originalRandom == nullptr)
-    {
-        return RandomsOf(frame.random);
-    }
-    Models::ObjectRandoms randoms{};
-    for (std::size_t index = 0; index < HangingRandomCount(model); ++index)
-    {
-        randoms[index] = frame.character.originalRandom->Next();
-    }
-    return randoms;
-}
-
-// What hangs from the root `root`, posed (0x4eb860 with its seventh argument at 1) and drawn with the object 0x509340
-// builds with its item's type. Then, its model's case that asks for sprites: the sceptre's, with bone 0 of that pose
-// and the item's body, the character's scale (0x509397) and `bodyOrigin` (+0x6c of the model).
-void DrawHangingFrom(const CharacterFrame& frame, std::uint16_t modelId, const BoneTransform& root,
-                     const glm::vec3& bodyOrigin, const Models::AnimationState& state, const Models::ItemGlow& glow)
-{
-    constexpr std::uint32_t HiddenAttachmentFlag = 0x4000;
-    if (!Actors::HangsAsAModel(modelId) || (frame.character.objectFlags & HiddenAttachmentFlag) != 0)
-    {
-        return;
-    }
-    // 0x5093bb initializes the object before trying the item's pose.
-    const std::optional<Models::ObjectRandoms> originalRandoms =
-        frame.character.originalRandom != nullptr ? std::optional{RandomsOf(frame, modelId)} : std::nullopt;
-    const Models::Skeleton* skeleton = frame.models.SkeletonOf(Models::ModelId{modelId});
-    if (skeleton == nullptr)
-    {
-        return;
-    }
-    std::vector<BoneTransform>& bones = frame.buffers.attachedBones;
-    bones.assign(skeleton->bones.size(), BoneTransform(frame.character.poseBones ? 0.0f : 1.0f));
-    if (frame.character.poseBones)
-    {
-        const auto retained = frame.character.poseBones(modelId);
-        std::copy_n(retained.begin(), std::min(retained.size(), bones.size()), bones.begin());
-    }
-    if (!Models::PoseAttached(*skeleton, state, root, bones))
-    {
-        return;
-    }
-    if (frame.character.onPose)
-        frame.character.onPose(modelId, bones, frame.character.object, false);
-    const ObjectState object = Models::HangingObjectState(
-        modelId, frame.clock, originalRandoms.has_value() ? *originalRandoms : RandomsOf(frame, modelId));
-    DrawModel(frame, modelId, bones, ModelUse{glow, false, modelId, object, object.light, true});
-    const DrawnCharacter& character = frame.character;
-    if (modelId == Actors::Drawing::HdkMaceModel && character.sprites != nullptr && character.clothWorld != nullptr &&
-        !bones.empty())
-    {
-        const Math::OriginalMatrix bone = Math::OriginalMatrixOf(bones.front());
-        if (character.scepter != nullptr)
-        {
-            character.scepter->Create(*character.sprites, bone, character.object.scale, bodyOrigin,
-                                      character.clothWorld->random, frame.clock, character.pace);
-        }
-        else
-        {
-            Actors::Drawing::CreateScepterGlow(*character.sprites, bone, character.object.scale, bodyOrigin,
-                                               character.clothWorld->random);
-        }
-    }
-}
-
-// 0x4ec190 and 0x50966b: the body origin of what hangs from its slot, the offset turned by the bone and by the
-// character's scale, stored as float, plus its position. With the hands' offset, at 0, it is the position.
-glm::vec3 HangingOrigin(const BoneTransform& parent, const glm::vec3& offset, const Models::ObjectTransform& object)
-{
-    const glm::vec3 turned = Math::OriginalVectorRotate(offset, Math::OriginalMatrixOf(parent));
-    glm::vec3 origin{};
-    for (int k = 0; k < 3; ++k)
-    {
-        const auto scaled = static_cast<float>(static_cast<double>(object.scale) * static_cast<double>(turned[k]));
-        origin[k] = static_cast<float>(static_cast<double>(scaled) + static_cast<double>(object.position[k]));
-    }
-    return origin;
-}
-
-// What hangs from its slot: from its body bone with the offset (0x509340 with the flag at 0).
-void DrawHanging(const CharacterFrame& frame, std::uint16_t modelId, Actors::AttachmentSlot slot,
-                 const Models::AnimationState& state, std::span<const BoneTransform> body, const Models::ItemGlow& glow)
-{
-    const Actors::Attachment attachment = Actors::AttachmentOf(slot);
-    if (static_cast<std::size_t>(attachment.bone) >= body.size())
-    {
-        return;
-    }
-    const BoneTransform& parent = body[static_cast<std::size_t>(attachment.bone)];
-    DrawHangingFrom(frame, modelId, Actors::AttachmentRoot(parent, attachment.offset),
-                    HangingOrigin(parent, attachment.offset, frame.character.object), state, glow);
-}
-
-// The quiver of 0x50ba30 with the weapons in the hand (local_20 at 0): the bolts of the left hand or, otherwise, the
-// arrows of the right.
-std::optional<Kernel::WornItem> QuiverOf(const Kernel::CharacterAppearance& appearance)
-{
-    if (appearance.leftHand && appearance.leftHand->model == Bolts)
-    {
-        return appearance.leftHand;
-    }
-    if (appearance.rightHand && appearance.rightHand->model == Arrows)
-    {
-        return appearance.rightHand;
-    }
-    return std::nullopt;
-}
-
-// The quiver on the back: from the wings' bone with QuiverPlacement (0x509340 with its flag), with the level of
-// 0x60b3d0 and the hand's excellent bits, without the set. Arrows01 and 02 have a one-key action: the pose does not
-// depend on the frame of the wings' slot, with which the original poses it.
-void DrawQuiver(const CharacterFrame& frame, std::span<const BoneTransform> body)
-{
-    const std::optional<Kernel::WornItem> quiver = QuiverOf(frame.character.appearance);
-    const auto bone = static_cast<std::size_t>(Actors::AttachmentOf(Actors::AttachmentSlot::Wings).bone);
-    if (!quiver || bone >= body.size())
-    {
-        return;
-    }
-    const Models::ItemGlow glow = Models::ItemGlowOf(Models::QuiverGlowLevel(quiver->level), quiver->excellent, false);
-    // Along that path, the body origin is the character's position (0x509607).
-    DrawHangingFrom(frame, quiver->model, Actors::PlacedRoot(body[bone], Actors::QuiverPlacement),
-                    frame.character.object.position, Models::AnimationState{}, glow);
-}
-
 // flare01 (0x5ac) and blend 0 of 0x5491e0, the additive one.
 constexpr std::uint16_t ClothFlareTexture = 0x5ac;
 constexpr std::int32_t AdditiveSprite = 0;
@@ -987,42 +622,6 @@ void DrawTheCloth(const CharacterFrame& frame, std::span<const BoneTransform> bo
     }
 }
 
-// The original's boundaries let what was already drawn stay if what follows is missing: shadow (0x50bcec), parts
-// (0x50d4e0) and cloth (0x50d58b).
-bool DrawTheBodyPass(const CharacterFrame& frame, std::span<const BoneTransform> body, CharacterDrawPass pass)
-{
-    const bool fullBody = pass == CharacterDrawPass::All || pass == CharacterDrawPass::Body;
-    if (fullBody || pass == CharacterDrawPass::Shadow)
-        DrawShadow(frame, body);
-    if (fullBody || pass == CharacterDrawPass::Parts)
-        DrawParts(frame, body);
-    if (fullBody || pass == CharacterDrawPass::Cloth)
-        DrawTheCloth(frame, body);
-    return pass == CharacterDrawPass::All || pass == CharacterDrawPass::Hanging;
-}
-
-// The hands loop of 0x50ba30 (0x50e6af), after the back, the wings and the pet.
-void DrawHands(const CharacterFrame& frame, std::span<const BoneTransform> body)
-{
-    const Kernel::CharacterAppearance& appearance = frame.character.appearance;
-    using Actors::AttachmentSlot;
-    for (const auto& [hand, slot] : {std::pair{appearance.rightHand, AttachmentSlot::RightHand},
-                                     std::pair{appearance.leftHand, AttachmentSlot::LeftHand}})
-    {
-        if (hand && !SkippedInTheHand(hand->model))
-        {
-            // 0x509340 passes 0x60b3d0 the set at 0: what hangs does not carry its pass.
-            const Models::ItemGlow glow = Models::ItemGlowOf(hand->level, hand->excellent, false);
-            DrawHanging(frame, hand->model, slot, Models::AnimationState{}, body, glow);
-        }
-    }
-}
-
-// The seed of a frame's rand(): the clock in ms. The original uses the whole client's rand(), which cannot be repeated.
-std::uint_fast32_t RandomSeedOf(Core::Duration clock)
-{
-    return static_cast<std::uint_fast32_t>(std::chrono::duration_cast<std::chrono::milliseconds>(clock).count());
-}
 } // namespace
 
 std::optional<Render::TextureSlot> MeshSlotOf(Render::TextureSlot assigned, std::uint8_t characterClass)
@@ -1091,25 +690,11 @@ void DrawCharacter(Render::ModelBatch& batch, const Models::IModelLibrary& model
     }
     if (character.onPose)
         character.onPose(Tables::PlayerSkeletonModel, body, character.object, false);
-    const Kernel::CharacterAppearance& appearance = character.appearance;
-    std::minstd_rand random(RandomSeedOf(frameClock));
-    const CharacterFrame frame{batch, models, character, frameClock, random, buffers};
-    if (!DrawTheBodyPass(frame, body, pass))
-    {
-        return;
-    }
-    DrawQuiver(frame, body);
-    const Models::ItemGlow noGlow{};
-    using Actors::AttachmentSlot;
-    if (appearance.wings)
-    {
-        DrawHanging(frame, *appearance.wings, AttachmentSlot::Wings, character.wings, body, noGlow);
-    }
-    if (appearance.pet && Actors::DrawsThePet(*appearance.pet))
-    {
-        DrawHanging(frame, *appearance.pet, AttachmentSlot::Pet, character.pet, body, noGlow);
-    }
-    DrawHands(frame, body);
+    const CharacterFrame frame{batch, models, character, frameClock, buffers};
+    if (pass == CharacterDrawPass::Shadow)
+        DrawShadow(frame, body);
+    else
+        DrawTheCloth(frame, body);
 }
 
 namespace
@@ -1144,19 +729,17 @@ Core::Expected<void, std::string> DrawChaosCastleBody(Render::ModelBatch& batch,
     // The character's object: without blendMesh or hidden mesh and with the +0x68 light at 1, as 0x511290 leaves it. On
     // these maps the parts loop, which changes it on class 4's helmet, does not run for a player.
     const ObjectState state{Models::NoBlendMesh, 1.0f, {}, Models::NoHiddenMesh};
+    DrawnObject object;
+    object.model = ChaosCastleBodyModel;
+    object.animation = character.body;
+    object.transform = character.object;
+    object.state = state;
+    object.skin = ChaosCastleBodySkin;
+    object.color = character.light;
+    object.alpha = character.alpha;
+    // 0x60d04d: the outline, before 0x5ffce0 and 0x60b3d0.
     if (character.outlined)
-    {
-        // 0x60d04d: the outline, before 0x5ffce0 and 0x60b3d0.
-        std::minstd_rand random(RandomSeedOf(frameClock));
-        const CharacterFrame frame{batch, angelModels, character, frameClock, random, buffers};
-        std::vector<MeshDraw> draws =
-            MeshDrawsOf(angelModels, ChaosCastleBodyModel, *model, body, character.object, ChaosCastleBodySkin,
-                        Render::Color{character.light.x, character.light.y, character.light.z, 1.0f}, state, frameClock,
-                        buffers.meshes);
-        for (MeshDraw& draw : draws)
-            draw.alpha = character.alpha;
-        DrawOutline(frame, draws, body);
-    }
+        DrawObjectOutline(batch, angelModels, object, frameClock, body, OutlinePassesOf(character));
     if (character.alpha > PartBoxAlphaThreshold && character.onPartBox)
         character.onPartBox(character.object.position);
     const std::span<Models::SkinnedMesh> meshes = buffers.posedMeshes.Reset(model->meshes.size());
@@ -1170,13 +753,6 @@ Core::Expected<void, std::string> DrawChaosCastleBody(Render::ModelBatch& batch,
         }
     }
     // 0x60b3d0 with level 0: the model's color is the light (0x60cb0f), and 0x609640 does the rest.
-    DrawnObject object;
-    object.model = ChaosCastleBodyModel;
-    object.animation = character.body;
-    object.transform = character.object;
-    object.state = state;
-    object.color = character.light;
-    object.alpha = character.alpha;
     ItemSpecialDrawContext special;
     special.flags = flags;
     return DrawSpecialItemMeshes(batch, angelModels, object, frameClock, meshes, special);
@@ -1421,11 +997,10 @@ void DrawObjectOutline(Render::ModelBatch& batch, const Models::IModelLibrary& m
                                                     object.state, frameClock, skinned);
     for (const ObjectOutlinePass& pass : passes)
     {
-        const OutlinePass around{pass.boneScale, pass.color};
         for (const MeshDraw& draw : draws)
         {
             if (static_cast<std::int16_t>(draw.index) != object.state.hiddenMesh)
-                OutlineMeshAround(batch, object.transform, around, draw, bones);
+                OutlineMeshAround(batch, object.transform, pass, draw, bones);
         }
     }
 }
@@ -1460,7 +1035,7 @@ void DrawObjectOutlineOfTheFirstMesh(Render::ModelBatch& batch, const Models::IM
                         &object.state,
                         frameClock};
     for (const ObjectOutlinePass& pass : passes)
-        OutlineMeshAround(batch, object.transform, OutlinePass{pass.boneScale, pass.color}, draw, bones);
+        OutlineMeshAround(batch, object.transform, pass, draw, bones);
 }
 
 void DrawObjectShadow(Render::ModelBatch& batch, const Models::IModelLibrary& models, const DrawnObject& object,
@@ -1820,7 +1395,7 @@ Core::Expected<void, std::string> DrawItemFromMeshes(Render::ModelBatch& batch, 
         (excellent & 0x3f) != 0 && !(object.model >= 0x1a12 && object.model <= 0x1a18) && object.model != 0x1c30;
     const bool hasAncient = (ancient & 3) == 1 || (ancient & 3) == 2;
     const auto glow = Models::ItemGlowOf(static_cast<std::uint8_t>(std::max(0, level)), hasExcellent && detail != 0,
-                                         hasAncient && detail != 0, Models::DefaultGlowDetail);
+                                         hasAncient && detail != 0);
     auto base = object;
     if (context.modelState)
     {
@@ -1891,19 +1466,18 @@ Core::Expected<void, std::string> DrawSkeletonBody(Render::ModelBatch& batch, co
     }
     // Nobody writes the skeleton's skin (+0x98 of the model): 0x60dbe0 leaves it at 0, like the Angel's.
     constexpr std::uint8_t SkeletonBodySkin = 0;
+    DrawnObject object;
+    object.model = model;
+    object.animation = character.body;
+    object.transform = character.object;
+    object.state = state;
+    object.skin = SkeletonBodySkin;
+    object.color = character.light;
+    object.alpha = character.alpha;
+    object.vertexLight = vertexLight;
+    // 0x60d04d: the outline, with the object's hidden mesh +0x58 (0x60ce68), before 0x5ffce0 and 0x60b3d0.
     if (character.outlined)
-    {
-        // 0x60d04d: the outline, with the object's hidden mesh +0x58 (0x60ce68), before 0x5ffce0 and 0x60b3d0.
-        std::minstd_rand random(RandomSeedOf(frameClock));
-        const CharacterFrame frame{batch, models, character, frameClock, random, buffers};
-        std::vector<MeshDraw> draws =
-            MeshDrawsOf(models, model, *found, body, character.object, SkeletonBodySkin,
-                        Render::Color{character.light.x, character.light.y, character.light.z, 1.0f}, state, frameClock,
-                        buffers.meshes);
-        for (MeshDraw& draw : draws)
-            draw.alpha = character.alpha;
-        DrawOutline(frame, draws, body);
-    }
+        DrawObjectOutline(batch, models, object, frameClock, body, OutlinePassesOf(character));
     if (character.onPartBox)
         character.onPartBox(character.object.position);
     const std::span<Models::SkinnedMesh> meshes = buffers.posedMeshes.Reset(found->meshes.size());
@@ -1917,15 +1491,7 @@ Core::Expected<void, std::string> DrawSkeletonBody(Render::ModelBatch& batch, co
                             model));
     }
     // 0x60cffa..0x60d003: the body without a hidden mesh, with +0x44 of the model times +0xe8 of the object.
-    DrawnObject object;
-    object.model = model;
-    object.animation = character.body;
-    object.transform = character.object;
-    object.state = state;
     object.state.hiddenMesh = Models::NoHiddenMesh;
-    object.color = character.light;
-    object.alpha = character.alpha;
-    object.vertexLight = vertexLight;
     // 0x60d42a..0x60d44b: 0x60b3d0 with the level, without excellent or set, and the last argument at 2.
     constexpr std::uint32_t SkeletonBodyFlags = 2;
     ItemDrawContext resources = context;

@@ -2,7 +2,6 @@
 
 #include "Core/IClock.h"
 #include "Core/Expected.h"
-#include "Crt/CrtRandom.h"
 #include "GameApi.h"
 #include "Kernel/CharacterAppearance.h"
 #include "Render/ModelBatch.h"
@@ -38,11 +37,6 @@ struct JointRequest;
 struct ObjectModelStepState;
 } // namespace Client::Kernel
 
-namespace Client::Actors::Drawing
-{
-class ScepterGlowCarry;
-} // namespace Client::Actors::Drawing
-
 namespace Client::Particles
 {
 class FrameSprites;
@@ -53,12 +47,10 @@ namespace Client::Models
 struct SkinningBuffers;
 } // namespace Client::Models
 
-// A character's drawing in the ModelBatch, like 0x50ba30 in the selection: the posed Player.bmd body, the parts with
-// that pose's matrices (0x60cf70), what hangs from its bone (0x509340, Actors/Attachment.h) and each part's glow passes
-// by its level (0x60b3d0, Models/ItemGlow.h), each mesh with its texture and the blend of 0x4ecc30. Contract:
-// Client/docs/research/06-render-escenas-y-ui.md, "El modelo en el binario" and "La selección de personaje". Without
-// the per-vertex light (in the selection the character goes with one color per mesh), without the color of 0x609640
-// (P-C14) and with the weapons always in the hand.
+// A character's drawing in the ModelBatch, like 0x50ba30: the posed Player.bmd body, its shadow and its cloth, and the
+// draws of a world object and of an item that the parts, what hangs and the effects share (0x60cf70, 0x60b3d0 and
+// 0x4ecc30). Contract: Client/docs/research/06-render-escenas-y-ui.md, "El modelo en el binario" and "La selección de
+// personaje".
 namespace Client::Actors::Drawing
 {
 struct DrawnCharacter
@@ -73,9 +65,6 @@ struct DrawnCharacter
     // The character's light, channel by channel: the base of 0x50ba30 plus +0xf4 (0.4, and 1.4 for the one chosen in
     // the selection; in the login, the terrain's at its place plus 0.3).
     glm::vec3 light{0.4f, 0.4f, 0.4f};
-    // 0x50db94 resets the RGB before the weapons, the wings and the pet: the hero does not keep there the color from
-    // the own record's bits it used for its parts.
-    std::optional<glm::vec3> hangingLight{};
     // +0x174 and the shadow guards of 0x50bc05..0x50bcbd (CastsShadow, GameCharacters.h). `object.position` already has
     // the z of the shadow's floor (0x50bc77..0x50bcbd, ShadowGroundOf in GameCharacters.h).
     float alpha = 1.0f;
@@ -83,8 +72,6 @@ struct DrawnCharacter
     bool safeZone = false;
     // +0x78: the cloth is neither simulated nor drawn with 0x4000; with 0x1000 the dt is 0.
     std::uint32_t objectFlags = 0;
-    // In the game, the rand the case of 0x607b60 asks for belong to the client's global flow.
-    Crt::CrtRandom* originalRandom = nullptr;
     // The one under the mouse (DAT_006c8e30 in 0x510d00): its parts carry the outline.
     bool outlined = false;
     // +0x88 of the object: with 4 (an NPC), the outline of 0x60cf70 goes with other colors; with 1 (a player), in Chaos
@@ -104,15 +91,11 @@ struct DrawnCharacter
     // without them, WearsACloth with the class and the map, in white.
     std::optional<bool> wearsCloth{};
     glm::vec3 clothColor = PlainClothColor;
-    // The frame's sprite table (0x5491e0, World/Sprites.h): the cloth's 30 flares, when drawing it, and the sceptre's
-    // five (0x509340, case 0x620, World/ScepterGlow.h) with the rand() of `clothWorld`, in that order. Without it, they
+    // The frame's sprite table (0x5491e0, World/Sprites.h): the cloth's 30 flares, when drawing it. Without it, they
     // are not requested.
     Particles::FrameSprites* sprites = nullptr;
-    // The draw of the sceptre's five between MuRet frames (Actors::Drawing::ScepterGlowCarry): with it, once per
-    // original frame; without it, on each DrawCharacter.
-    Actors::Drawing::ScepterGlowCarry* scepter = nullptr;
-    // How the cloth and the sceptre count the original's frames (Models::OriginalFrameCarry): by the frame's clock, or
-    // one per draw in the faithful mode (SceneContext::pacing).
+    // How the cloth counts the original's frames (Models::OriginalFrameCarry): by the frame's clock, or one per draw in
+    // the faithful mode (SceneContext::pacing).
     Models::OriginalFramePace pace = Models::OriginalFramePace::ByTheClock;
     // Publishes matrices already computed: the body with the head (also Chaos Castle's) and what hangs, with its real
     // root. The body goes to the character's own buffer (+0x120, 0x511bf7), not to the global one: whoever receives it
@@ -127,15 +110,11 @@ struct DrawnCharacter
     Models::SkinningBuffers* drawBuffers = nullptr;
 };
 
-// 0x50db57 separates the parts and the cloth from what hangs with a rand and a new light. Both paths reuse the same
-// model render; All keeps the login's and the selection's contract.
+// The two pieces of 0x50ba30 a character's draw keeps here: the shadow, before the parts (DrawPlayerParts,
+// ItemDrawing.h), and the cloth after them.
 enum class CharacterDrawPass : std::uint8_t
 {
-    All,
-    Body,
-    Hanging,
     Shadow,
-    Parts,
     Cloth,
 };
 
@@ -155,22 +134,11 @@ inline constexpr Render::TextureSlot MetalTextureSlot{0x620};
 [[nodiscard]] GAME_API std::optional<Render::TextureSlot> MeshSlotOf(Render::TextureSlot assigned,
                                                                      std::uint8_t characterClass);
 
-// 0x50ba30: the body posed with `body` and the head; the shadow; the five parts from the boots to the helmet and the
-// head; the back, the wings and the pet that is drawn (Q-C98); and the hands. Each model goes pass by pass
-// (RenderBody): each mesh with its texture, opaque or, with an OZT (four components), with the normal blend, and the
-// light's color times its level's factor; then its glow passes, additive. With `outlined`, each of the six parts
-// carries the outline of 0x60cf70 first; what hangs does not. A model the library does not have is not drawn. What the
-// object passes to RenderBody (Models/ObjectState.h): in the parts, the character's, with the light class 4 writes on
-// the helmet and 0x60b3d0 by the model; in what hangs, the one 0x509340 builds with 0x607b60. The script of each mesh's
-// texture (0x4ef0c0 and 0x4ecc30): with H it is not drawn; with R it passes its index as the blendMesh, and the mesh
-// whose texture is the blendMesh (all of them, with −2) goes additive with its texture and by the light; with N, or if
-// 0x60ff50 marks it, it does not glow; S and the blendMesh scroll the UVs with the object's U and V. Class 4 wears its
-// masked helmets with each one's MaskHelmMale. The per-model cases of 0x60b3d0 a character reaches: the mesh some items
-// hide in their passes, Spear10's chrome first and the set that fades mesh by mesh. The bolts of the left hand or the
-// arrows of the right go on the back, from the wings' bone.
+// 0x50ba30's shadow or cloth: the body posed with the head (published with `onPose`), and with Shadow the 0x20b
+// flattened on the floor (0x4eff40), or with Cloth the cloth of class 3 or 4 (0x50d58b..0x50db57). The parts go with
+// DrawPlayerParts and what hangs with the game's 0x509340 (GameHanging.h), between and after them.
 GAME_API void DrawCharacter(Render::ModelBatch& batch, const Models::IModelLibrary& models,
-                            const DrawnCharacter& character, Core::Duration frameClock,
-                            CharacterDrawPass pass = CharacterDrawPass::All);
+                            const DrawnCharacter& character, Core::Duration frameClock, CharacterDrawPass pass);
 
 // The shadow guards of 0x50ba30 (0x50bc05..0x50bc71: castsShadow and, outside the safe zone, without the ridden pets):
 // with them, in Blood Castle the one that dies pushed goes down to the terrain (0x50bc77..0x50bcbd) and 0x50bcec calls

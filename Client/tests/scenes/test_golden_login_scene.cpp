@@ -245,10 +245,12 @@ TEST_F(GoldenLoginScene, TheTerrainGoesBeforeTheCharacter)
     FakeTextureStore store;
     RecordingSink sink;
     Log log(sink, LogLevel::Debug);
-    // With the loading's models, so the character is drawn.
+    // With the loading's models and the cloth's globals (as in main.cpp), so the character is drawn.
     Client::Assets::GameModels models;
     ASSERT_TRUE(models.Load(m_dataRoot, store, log).HasValue());
-    LoginScene scene(SceneContext{m_dataRoot, store, log}, data.Value(), models, nullptr, Version, FixedSeed);
+    Client::Models::ClothWorld cloth;
+    LoginScene scene(SceneContext{.dataRoot = m_dataRoot, .textures = store, .log = log, .cloth = &cloth}, data.Value(),
+                     models, nullptr, Version, FixedSeed);
     ASSERT_TRUE(scene.Enter().HasValue());
     for (std::uint16_t slot = 0x23; slot <= 0x30; ++slot)
     {

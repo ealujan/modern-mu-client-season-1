@@ -6,7 +6,6 @@
 #include "Data/Models/Model.h"
 #include "Data/Terrain/TerrainAttributes.h"
 #include "Data/Terrain/TerrainGrid.h"
-#include "Kernel/CharacterAppearance.h"
 #include "Render/ModelBatch.h"
 #include "Render/ModelVertex.h"
 #include "Models/Animation.h"
@@ -427,28 +426,6 @@ TEST_F(GameCharacterRenderTest, ABackSwordHangsFromTheWingsBoneWithTheFlagPlacem
     EXPECT_EQ(actor.byte38eAccesses, 0);
     EXPECT_EQ(m_clothWorld.random.State(), AfterRandoms(OwnRecordRandoms + 3));
 }
-
-TEST_F(GameCharacterRenderTest, HangingModelsUseTheirSecondColorAndTheSharedRandom)
-{
-    Client::Actors::Drawing::DrawnCharacter character;
-    character.appearance.bodyParts.back().model = BootsModel;
-    character.appearance.rightHand = Client::Kernel::WornItem{0xc17, 0, false, false};
-    character.light = {0.1f, 0.2f, 0.3f};
-    character.hangingLight = glm::vec3{0.8f, 0.7f, 0.6f};
-    character.originalRandom = &m_clothWorld.random;
-
-    Client::Actors::Drawing::DrawCharacter(m_batch, m_models, character, {});
-
-    ASSERT_EQ(m_batch.Vertices().size(), 9u);
-    EXPECT_FLOAT_EQ(m_batch.Vertices()[3].color.red, 0.1f);
-    EXPECT_FLOAT_EQ(m_batch.Vertices()[3].color.green, 0.2f);
-    EXPECT_FLOAT_EQ(m_batch.Vertices()[3].color.blue, 0.3f);
-    EXPECT_FLOAT_EQ(m_batch.Vertices()[6].color.red, 0.8f);
-    EXPECT_FLOAT_EQ(m_batch.Vertices()[6].color.green, 0.7f);
-    EXPECT_FLOAT_EQ(m_batch.Vertices()[6].color.blue, 0.6f);
-    EXPECT_EQ(m_clothWorld.random.State(), 0xc823f683u); // seed 1, the two rand of 0x607b60
-}
-
 TEST_F(GameCharacterRenderTest, BetweenOriginalFramesTheDrawDoesNotRepeatTheRecordOrAttachmentRandoms)
 {
     Player(0);
@@ -572,31 +549,6 @@ TEST_F(GameCharacterRenderTest, TheRavenNeedsTheTrapeziumOfTheDrawAfterTheEffect
     EXPECT_EQ(m_batch.Vertices().size(), 6u);
     EXPECT_EQ(m_clothWorld.random.State(), 0x46d18088u);
 }
-
-TEST_F(GameCharacterRenderTest, TheSharedRandomAdvancesOnlyForThe607b60CasesThatUseIt)
-{
-    struct Case
-    {
-        std::uint16_t model;
-        std::uint32_t state;
-    };
-    constexpr std::array cases{Case{0x212, 1}, Case{0x220, 0x0029e2c0}, Case{0xc19, 0x0029e2c0},
-                               Case{0xc17, 0xc823f683}, Case{0xe20, 0xc823f683}};
-    for (const Case& value : cases)
-    {
-        SCOPED_TRACE(value.model);
-        Client::Actors::Drawing::DrawnCharacter character;
-        character.appearance.rightHand = Client::Kernel::WornItem{value.model, 0, false, false};
-        m_clothWorld.random = Client::Crt::CrtRandom{1};
-        character.originalRandom = &m_clothWorld.random;
-        m_batch.Begin(Client::Render::Pass3D{});
-
-        Client::Actors::Drawing::DrawCharacter(m_batch, m_models, character, {});
-
-        EXPECT_EQ(m_clothWorld.random.State(), value.state);
-    }
-}
-
 TEST_F(GameCharacterRenderTest, TheClothOnTheMeshStopsBeforeThePlayerRecordAndItsRandoms)
 {
     Player(0).word376 = 0x59;
@@ -665,32 +617,6 @@ TEST_F(GameCharacterRenderTest, TheOverloadWithoutDrawingResourcesAlsoExcludesTh
                                                                     m_terrain.attributes->cells);
 
     ASSERT_TRUE(result.HasValue()) << result.Error();
-}
-
-TEST_F(GameCharacterRenderTest, TheAttachmentInitializerConsumesItsRandomBeforeAMissingItemPose)
-{
-    Client::Actors::Drawing::DrawnCharacter character;
-    character.appearance.rightHand = Client::Kernel::WornItem{0xc17, 0, false, false};
-    character.originalRandom = &m_clothWorld.random;
-    m_models.handSkeletons = false;
-
-    Client::Actors::Drawing::DrawCharacter(m_batch, m_models, character, {});
-
-    EXPECT_EQ(m_clothWorld.random.State(), 0xc823f683u);
-    EXPECT_EQ(m_batch.Vertices().size(), 3u);
-}
-
-TEST_F(GameCharacterRenderTest, HiddenAttachmentsReturnBeforeTheInitializerAndItsRandoms)
-{
-    Client::Actors::Drawing::DrawnCharacter character;
-    character.appearance.rightHand = Client::Kernel::WornItem{0xc17, 0, false, false};
-    character.originalRandom = &m_clothWorld.random;
-    character.objectFlags = 0x4000;
-
-    Client::Actors::Drawing::DrawCharacter(m_batch, m_models, character, {});
-
-    EXPECT_EQ(m_clothWorld.random.State(), 1u);
-    EXPECT_EQ(m_batch.Vertices().size(), 3u);
 }
 
 TEST_F(GameCharacterRenderTest, AnUnselectedLeftSwordIsNotDrawnInTheSafeZone)
