@@ -26,7 +26,6 @@
 #include "Kernel/ChaosCastleAlpha.h"
 #include "Kernel/JointRequest.h"
 #include "Particles/Particles.h"
-#include "Actors/Drawing/ScepterGlow.h"
 #include "Particles/Sprites.h"
 #include "Particles/WeaponSparkKernels.h"
 
@@ -421,12 +420,35 @@ Result ItemSprites(const Frame& frame, std::int32_t model, const glm::vec3& orig
         frame.Sprite(Flare, point, 2.0f, light);
         return {};
     }
-    case Actors::Drawing::HdkMaceModel:
+    case 0x620:
     {
+        // 0x50a169..0x50a398, HDK_Mace: two Shiny02 and a flare01 on the trident, two Shiny02 on the pommel, at
+        // (0, p ± 100, p) of bone 0, from six rand() taken even with the table full.
         if (frame.pass.carry->bones.empty())
             return Core::Unexpected(std::string("0x50a169: el cetro no dejó huesos en el buffer global"));
-        Actors::Drawing::CreateScepterGlow(*frame.pass.sprites, Math::OriginalMatrixOf(frame.pass.carry->bones[0]),
-                                           actor.scale, origin, random);
+        constexpr float Step = 0.05f;       // 0x6b8ad0
+        constexpr float Reach = 100.0f;     // 0x6b86b4
+        constexpr float BigShrink = 0.3f;   // 0x6b89dc
+        constexpr float SmallShrink = 0.2f; // 0x6b8854
+        const glm::vec3 light{1.0f, 0.3f, 0.0f};
+        const auto steps = [](int count, double base) { return F32(D(static_cast<float>(count)) * D(Step) + base); };
+        const auto offset = [](float p, double reach) { return glm::vec3{0.0f, F32(D(p) + reach), p}; };
+        const int tridentStep = Mod(random, 60);
+        const int tridentScale = Mod(random, 10);
+        const int flareStep = Mod(random, 60);
+        const int flareScale = Mod(random, 10);
+        const int pommelStep = Mod(random, 40);
+        const int pommelScale = Mod(random, 8);
+        glm::vec3 point = at(0, offset(steps(tridentStep, -1.5), -Reach));
+        float scale = steps(tridentScale, 1.4f);
+        frame.Sprite(Shiny, point, scale, light);
+        frame.Sprite(Shiny, point, F32(D(scale) - D(BigShrink)), light, 20.0f);
+        point = at(0, offset(steps(flareStep, -1.5), -Reach));
+        frame.Sprite(Flare, point, F32(D(steps(flareScale, 1.0)) + D(BigShrink)), light);
+        point = at(0, offset(steps(pommelStep, -1.0), Reach));
+        scale = steps(pommelScale, 0.4f);
+        frame.Sprite(Shiny, point, scale, light);
+        frame.Sprite(Shiny, point, F32(D(scale) - D(SmallShrink)), light, 90.0f);
         return {};
     }
     case 0x81c:
@@ -1372,5 +1394,16 @@ Core::Expected<void, std::string> HangFromTheWingsSlot(Kernel::ActorState& actor
     // 0x50c7e4 and 0x50c8a2: the model is the slot's, signed (MOVSX); 0x509340 with the level, the excellent and the
     // eleventh argument at 0 and the tenth at 1, as in the other calls of 0x50ba30.
     return HangItem(frame, offset, actor.wings, static_cast<std::int16_t>(actor.wings.model), 0, 0, placed);
+}
+
+Core::Expected<void, std::string> HangingItemSprites(Kernel::ActorState& actor, const GameHangingPass& pass,
+                                                     std::int32_t model, const glm::vec3& origin)
+{
+    if (pass.carry == nullptr || pass.sprites == nullptr)
+        return Core::Unexpected<std::string>(
+            "0x509a92: faltan el buffer global de la pose (0x68b181c) o la tabla de sprites (0x5491e0)");
+    if (!std::isfinite(pass.worldClock) || std::abs(pass.worldClock) >= 0x1p40f)
+        return Core::Unexpected<std::string>("0x5767b88: el reloj del mundo está fuera del dominio de FSIN");
+    return ItemSprites(Frame{actor, pass, 0.0f, actor.scale}, model, origin);
 }
 } // namespace Client::Actors::Drawing

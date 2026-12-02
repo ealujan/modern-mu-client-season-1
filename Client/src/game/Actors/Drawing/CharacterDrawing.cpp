@@ -32,7 +32,6 @@
 #include "Actors/Drawing/GameItemGlowSpecialDrawing.h"
 #include "Math/Ftol.h"
 #include "Kernel/WorldObject.h"
-#include "Actors/Drawing/ScepterGlow.h"
 #include "Particles/Sprites.h"
 
 #include <glm/ext/vector_float2.hpp>

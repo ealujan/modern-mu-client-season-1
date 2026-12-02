@@ -7,7 +7,6 @@
 #include "Data/Models/Model.h"
 #include "Render/ModelBatch.h"
 #include "Math/HalfLifeMath.h"
-#include "Math/OriginalRotation.h"
 #include "Models/Pose.h"
 #include "Models/Skeleton.h"
 #include "Models/ModelId.h"
@@ -15,7 +14,6 @@
 #include "Render/TextureSlot.h"
 #include "Kernel/ActorState.h"
 #include "Actors/Drawing/CharacterDrawing.h"
-#include "Actors/Drawing/ScepterGlow.h"
 #include "Kernel/PoseBuffer.h"
 #include "Joints/EffectSpawner.h"
 #include "Joints/FaunaJointCreation.h"
@@ -475,8 +473,10 @@ TEST_F(GameHangingTest, AHiddenAttachmentReturnsBeforeItsObjectAndItsRandoms)
 // On the left too: the case does not look at the hand.
 TEST_F(GameHangingTest, TheScepterAsksForItsFiveSpritesFromItsOwnPose)
 {
-    const HangingModels models({Client::Actors::Drawing::HdkMaceModel});
-    m_actor.hands[0].model = Client::Actors::Drawing::HdkMaceModel;
+    constexpr std::uint16_t HdkMace = 0x620;
+    constexpr std::size_t ScepterSprites = 5;
+    const HangingModels models({HdkMace});
+    m_actor.hands[0].model = HdkMace;
 
     const auto result = Client::Actors::Drawing::DrawGameHanging(m_actor, Pass(models));
 
@@ -484,11 +484,13 @@ TEST_F(GameHangingTest, TheScepterAsksForItsFiveSpritesFromItsOwnPose)
     ASSERT_FALSE(m_carry.bones.empty());
     Client::Particles::FrameSprites expected;
     Client::Crt::CrtRandom random{1};
-    for (int call = 0; call < 4; ++call)
-        static_cast<void>(random.Next());
-    Client::Actors::Drawing::CreateScepterGlow(expected, Client::Math::OriginalMatrixOf(m_carry.bones[0]),
-                                               m_actor.scale, m_actor.position, random);
-    for (std::size_t k = 0; k <= Client::Actors::Drawing::ScepterSpriteCount; ++k)
+    random.Discard(3);
+    Client::Kernel::PoseBuffer carry;
+    carry.bones = {m_carry.bones[0]};
+    const GameHangingPass alone{
+        .batch = m_batch, .models = models, .body = {}, .random = random, .carry = &carry, .sprites = &expected};
+    ASSERT_TRUE(Client::Actors::Drawing::HangingItemSprites(m_actor, alone, HdkMace, m_actor.position).HasValue());
+    for (std::size_t k = 0; k <= ScepterSprites; ++k)
     {
         SCOPED_TRACE(k);
         const Client::Particles::Sprite& got = m_sprites.Sprites()[k];
@@ -504,9 +506,9 @@ TEST_F(GameHangingTest, TheScepterAsksForItsFiveSpritesFromItsOwnPose)
 
     m_sprites.Clear();
     m_actor.hands[0].model = Client::Kernel::NoItemModel;
-    m_actor.hands[1].model = Client::Actors::Drawing::HdkMaceModel;
+    m_actor.hands[1].model = HdkMace;
     ASSERT_TRUE(Client::Actors::Drawing::DrawGameHanging(m_actor, Pass(models)).HasValue());
-    EXPECT_EQ(LiveSprites().size(), Client::Actors::Drawing::ScepterSpriteCount) << "la izquierda";
+    EXPECT_EQ(LiveSprites().size(), ScepterSprites) << "la izquierda";
 }
 
 // 0x509f17..0x509ff8: Sword21 walks bones 1 and 2 of its pose (EDI from 0x68b184c to 0x68b18ac) and on each it puts the

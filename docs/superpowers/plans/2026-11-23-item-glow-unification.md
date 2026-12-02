@@ -461,6 +461,11 @@ Refactor, golden identical. The `0x620` case of `World/ScepterGlow.cpp` goes nex
 (`GameHanging.cpp:432`); `tests/world/test_scepter_glow.cpp` and its 300 emulated cases keep passing against it.
 `World/ScepterGlow.{h,cpp}` are deleted.
 
+Status (2026-12-02): done on `claude/glow-scepter-sprites`, stacked on Task 8. The case is `0x620` of `ItemSprites`
+(`GameHanging.cpp`), with the frame's `Sprite` and `GlobalPoint` like its siblings, and
+`Actors/Drawing/ScepterGlow.{h,cpp}` are gone. `HangingItemSprites` (`GameHanging.h`) runs the table for one model, so
+`test_scepter_glow.cpp` keeps its 300 binary cases: each starts one `rand()` earlier, for the light of `0x509a92`.
+
 ### Task 7: the item draw in its own files, and the remaining callers of the part draw
 
 Refactor, golden identical. `DrawItemFromMeshes` and its helpers (`CharacterDrawing.cpp:1418..1793`) move into

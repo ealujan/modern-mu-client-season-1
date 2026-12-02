@@ -113,4 +113,10 @@ struct GameHangingPass
                                                                      const GameHangingPass& pass,
                                                                      const glm::vec3& offset, bool placed,
                                                                      float bodyScale);
+
+// 0x509a92..0x50b801: what hanging model `model` adds after it is drawn, from its pose in `pass.carry` with the
+// character's scale and `origin`: the rand() of the light ([ebp+0x28]) that every model takes, then the sprites of its
+// case and the joints and particles of some, like the scepter's (0x620, checked against the binary in 300 cases).
+[[nodiscard]] GAME_API Core::Expected<void, std::string>
+HangingItemSprites(Kernel::ActorState& actor, const GameHangingPass& pass, std::int32_t model, const glm::vec3& origin);
 } // namespace Client::Actors::Drawing

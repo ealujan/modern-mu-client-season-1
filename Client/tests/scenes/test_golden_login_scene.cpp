@@ -58,7 +58,6 @@
 #include "Data/Textures/TextureSet.h"
 #include "Input/InputState.h"
 #include "Data/Terrain/TerrainObjects.h"
-#include "Actors/Drawing/ScepterGlow.h"
 #include "Effects/ModelEffects.h"
 #include "Particles/Particles.h"
 #include "Terrain/TerrainLighting.h"

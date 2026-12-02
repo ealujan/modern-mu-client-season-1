@@ -1518,8 +1518,6 @@ game/Particles/Particles.cpp	3060	game/Particles	game/Particles	medium	particles
 game/Particles/Particles.h	405	game/Particles	game/Particles	medium	particles, a module of their own below Effects (2026-11-21 review)
 game/Particles/PortableParticleTrigonometry.cpp	32	game/Particles	game/Particles	medium	particles, a module of their own below Effects (2026-11-21 review)
 game/Particles/PortableParticleTrigonometry.h	22	game/Particles	game/Particles	medium	particles, a module of their own below Effects (2026-11-21 review)
-game/Actors/Drawing/ScepterGlow.cpp	103	game/Actors/Drawing	game/Actors/Drawing	high	the item draw's case (addr.): five sprites after the scepter, no model effect (AR4.1)
-game/Actors/Drawing/ScepterGlow.h	76	game/Actors/Drawing	game/Actors/Drawing	high	the item draw's case (addr.): five sprites after the scepter, no model effect (AR4.1)
 game/Particles/SelectionParticleKernels.cpp	229	game/Particles	game/Particles	medium	particles, a module of their own below Effects (2026-11-21 review)
 game/Particles/SelectionParticleKernels.h	41	game/Particles	game/Particles	medium	particles, a module of their own below Effects (2026-11-21 review)
 game/Effects/SiegeGateEffects.cpp	25	game/Effects	game/Effects	high	the siege's model effects (the gates, the stones and the vertex effects), cases of the effect switch that the effects create and step (AR4.5 design: with the effects)

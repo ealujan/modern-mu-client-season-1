@@ -20,7 +20,6 @@
 #include "Render/TextureSlot.h"
 #include "Kernel/ActorState.h"
 #include "Actors/Drawing/CharacterDrawing.h"
-#include "Actors/Drawing/ScepterGlow.h"
 #include "Pets/DarkHorse.h"
 #include "Joints/FaunaJointCreation.h"
 #include "Tables/GameData.h"
@@ -107,6 +106,8 @@ using Client::Tests::TemporaryFolder;
 using Kind = FrameEvent::Kind;
 
 constexpr float Rounding = 1e-4f;
+// The login Dark Lord's scepter (HDK_Mace), whose case of 0x509340 asks for five sprites.
+constexpr std::uint16_t HdkMace = 0x620;
 // Up to 0x634c60's two actions (LoginModels.h).
 constexpr std::size_t PlayerActions = 0x56;
 constexpr float RaisedHeight = 100.0f;
@@ -162,7 +163,7 @@ public:
         {
             return &m_horse;
         }
-        if (model.Value() == Client::Actors::Drawing::HdkMaceModel)
+        if (model.Value() == HdkMace)
         {
             return &m_scepter;
         }

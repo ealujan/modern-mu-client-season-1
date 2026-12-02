@@ -20,7 +20,6 @@
 #include "Render/Pass3D.h"
 #include "Render/SpriteVertex.h"
 #include "Render/TextureSlot.h"
-#include "Actors/Drawing/ScepterGlow.h"
 #include "Actors/Drawing/GameHanging.h"
 #include "Actors/Drawing/GameItemRenderState.h"
 #include "Actors/Drawing/GameItemSpecialDrawing.h"
