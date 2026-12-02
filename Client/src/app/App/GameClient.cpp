@@ -139,8 +139,7 @@ GameClient::GameClient(const Tables::GameData& data, const GameClientDevices& de
                    .states = &m_states,
                    .characterStepHooks = &m_characterStepHooks,
                    .onScreenMessages = &m_onScreenMessages,
-                   .jointHooks = &m_characterDrawHooks,
-                   .effectHooks = &m_effectHooks,
+                   .effectSpawner = &m_effectSpawner,
                    .helperHooks = &m_helperHooks},
       m_online(server ? std::make_unique<Online>(*server, devices.clock, devices.log, m_worldEntry) : nullptr),
       m_panels(m_worldEntry, PanelWiresOf(m_online ? &m_online->session : nullptr, devices.log)),
@@ -165,7 +164,7 @@ GameClient::GameClient(const Tables::GameData& data, const GameClientDevices& de
                 { AfterSceneFrame(now); }, [this] { return AfterSceneStep(); }, [this] { return BeforeSceneDraw(); },
                 [this](Render::Frame::SceneCanvas& canvas) { return AfterSceneDraw(canvas); })
 {
-    m_world.LendJointCreation(&Joints::CreateJoint);
+    m_world.LendEffectSpawner(m_effectSpawner);
     Kernel::WorldRuntime& runtime = m_world.Runtime();
     runtime.music.SetEnabled(m_options.music);
     runtime.music.Attach(m_devices.music);

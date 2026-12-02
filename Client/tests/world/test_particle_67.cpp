@@ -28,7 +28,7 @@ TEST(Particle67Test, CreationUsesOneRandomValueAndLeavesTheCopiedVectorsUntouche
 {
     Particles particles;
     CrtRandom random(7); // R1=61; (8+61%6)*floatBits 3dcccccd is stored as 3f666667.
-    const auto slot = particles.Create(Type67, {100, 200, 300}, {10, 20, 30}, {2, 3, 4}, 0, 9, 999, random);
+    const auto slot = particles.Create({Type67, {100, 200, 300}, {10, 20, 30}, {2, 3, 4}, 0, 9}, 999, random);
     ASSERT_EQ(slot, 0u);
     const Particle& particle = particles.All()[0];
     EXPECT_EQ(particle.life, 20);

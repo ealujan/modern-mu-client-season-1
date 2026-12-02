@@ -32,6 +32,7 @@ struct DrawnObject;
 
 namespace Client::Kernel
 {
+class IEffectSpawner;
 class WorldState;
 struct ActorState;
 } // namespace Client::Kernel
@@ -50,7 +51,8 @@ namespace Client::Effects
 // vertex. Without the 0x20b or its skeleton, or if the pose fails, it cuts at 0x53c1eb.
 [[nodiscard]] Core::Expected<void, std::string>
 ShedTheSkinShells(Kernel::ActorState& owner, std::int32_t subtype, const Models::IModelLibrary& models,
-                  Kernel::WorldState& world, Effects::ModelEffects& effects, Crt::CrtRandom& random);
+                  Kernel::WorldState& world, Effects::ModelEffects& effects, Crt::CrtRandom& random,
+                  const Kernel::IEffectSpawner& spawner);
 
 // 0x600557..0x6005e0, the 0x137's case in 0x6002e0 (after posing): the /0 with the model's color at its light (+0xf4)
 // and RenderBody(2) with Chrome01 (0x5c0); the /1 with the color at (0.1f, 0.5, 1) and RenderBody(0x42) with Chrome01;

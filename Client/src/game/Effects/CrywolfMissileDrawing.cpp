@@ -36,9 +36,9 @@ Core::Expected<void, std::string> DrawCrywolfMissileTail(Effects::ModelEffect& e
     const Particles::ParticleOwner owner{Particles::ParticleOwnerKind::ModelEffect, physicalSlot};
     const auto emit = [&](std::int32_t type, std::int32_t subtype, float scale) -> Core::Expected<void, std::string>
     {
-        const auto created =
-            particles.CreateChecked(type, effect.transform.position, effect.transform.angles, effect.light, subtype,
-                                    scale, std::cref(worldClock), random, 0, trigonometry, owner);
+        const auto created = particles.CreateChecked(
+            {type, effect.transform.position, effect.transform.angles, effect.light, subtype, scale},
+            std::cref(worldClock), random, 0, trigonometry, owner);
         if (!created.HasValue())
             return Core::Unexpected(std::string("0x602642: alta de la cola ED/EE no portada"));
         return {};

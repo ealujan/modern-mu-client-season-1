@@ -18,7 +18,7 @@
 #include "Actors/Drawing/CharacterDrawing.h"
 #include "Actors/Drawing/VertexEffects.h"
 #include "Kernel/WorldState.h"
-#include "Effects/ActorEffectHooks.h"
+#include "Actors/EffectHooks.h"
 #include "Effects/ModelEffects.h"
 #include "Effects/SkinShellEffects.h"
 
@@ -42,7 +42,8 @@ constexpr float VisibleAlpha = 0.01f;               // 0x6b88d4, 0x5ffdf0's
 
 Core::Expected<void, std::string> ShedTheSkinShells(Kernel::ActorState& owner, std::int32_t subtype,
                                                     const Models::IModelLibrary& models, Kernel::WorldState& world,
-                                                    Effects::ModelEffects& effects, Crt::CrtRandom& random)
+                                                    Effects::ModelEffects& effects, Crt::CrtRandom& random,
+                                                    const Kernel::IEffectSpawner& spawner)
 {
     constexpr std::uint16_t Shadow = Tables::PlayerShadowModel;
     const Data::Models::Model* model = models.Find(Models::ModelId{Shadow});
@@ -85,9 +86,8 @@ Core::Expected<void, std::string> ShedTheSkinShells(Kernel::ActorState& owner, s
     // two.
     Actors::Drawing::DrawnObject shadow;
     shadow.model = Shadow;
-    const ActorEffectHooks hooks;
     return Actors::Drawing::EmitVertexEffects(models, shadow, meshes, 0, Effects::SkinShellEffect, subtype, effects,
-                                              &hooks, random);
+                                              &spawner, random);
 }
 
 Core::Expected<bool, std::string> DrawTheSkinShellBody(Render::ModelBatch& batch, const Models::IModelLibrary& models,

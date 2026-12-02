@@ -75,9 +75,10 @@ FinishTheTransformed(std::size_t index, const Protocol::Actors::TransformedRecor
         if (auto circle = hooks.CreateTheMagicCircle(actor); !circle.HasValue())
             return Core::Unexpected(std::format("0x4c965c: {}", circle.Error()));
         const Particles::ParticleOwner owner{Particles::ParticleOwnerKind::Actor, index};
-        if (auto bolt = world.Particles().CreateOwnedChecked(Particles::LightningParticle, actor.position, actor.angles,
-                                                             actor.light, Particles::LightningFollowSubtype, 1.0f, 0.0f,
-                                                             random, 0, owner);
+        if (auto bolt =
+                world.Particles().CreateOwnedChecked({Particles::LightningParticle, actor.position, actor.angles,
+                                                      actor.light, Particles::LightningFollowSubtype, 1.0f},
+                                                     0.0f, random, 0, owner);
             !bolt.HasValue())
             return Core::Unexpected(
                 std::format("0x4c9674: particle 0x5d5/2, error {}", static_cast<unsigned>(bolt.Error())));

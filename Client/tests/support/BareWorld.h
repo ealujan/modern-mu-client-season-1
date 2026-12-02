@@ -77,7 +77,7 @@ struct BareWorld
     std::unique_ptr<Tables::ItemSetTables> itemSets;
     RecordingSink sink;
     Core::Log log{sink, Core::LogLevel::Debug};
-    Effects::ActorEffectHooks effectHooks;
+    Joints::EffectSpawner effectSpawner;
     Pets::TableHelpers helperHooks{world, &cloth.random};
     Kernel::WorldEntryResources resources{.world = world,
                                           .selection = selection,
@@ -89,7 +89,7 @@ struct BareWorld
                                           .log = log,
                                           .textMeasure = &measure,
                                           .states = &states,
-                                          .effectHooks = &effectHooks,
+                                          .effectSpawner = &effectSpawner,
                                           .helperHooks = &helperHooks};
 };
 } // namespace Client::Tests

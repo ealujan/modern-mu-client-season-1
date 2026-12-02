@@ -281,12 +281,14 @@ Core::Expected<void, ParticleError> StepTheExplosion(Particle& particle, Particl
                 glm::vec3 point;
                 for (int axis = 0; axis < 3; ++axis)
                     point[axis] = F32(static_cast<double>(offset[axis]) + static_cast<double>(particle.position[axis]));
-                const auto smoke = particles.CreateChecked(BreathParticle, point, particle.angles, glm::vec3(glow), 35,
-                                                           2.5f, worldClock == nullptr ? 0.0f : *worldClock, random);
+                const auto smoke =
+                    particles.CreateChecked({BreathParticle, point, particle.angles, glm::vec3(glow), 35, 2.5f},
+                                            worldClock == nullptr ? 0.0f : *worldClock, random);
                 if (!smoke.HasValue())
                     return Core::Unexpected(smoke.Error());
-                const auto burst = particles.CreateChecked(ExplosionParticle, point, particle.angles, glm::vec3(glow),
-                                                           1, 1, worldClock == nullptr ? 0.0f : *worldClock, random);
+                const auto burst =
+                    particles.CreateChecked({ExplosionParticle, point, particle.angles, glm::vec3(glow), 1, 1},
+                                            worldClock == nullptr ? 0.0f : *worldClock, random);
                 if (!burst.HasValue())
                     return Core::Unexpected(burst.Error());
                 if (burst.Value() && sound)
@@ -2042,82 +2044,70 @@ Core::Expected<void, ParticleError> StepTheOrbit(Particle& particle, IParticleTr
 }
 } // namespace
 
-std::optional<std::size_t> Particles::Create(std::int32_t type, const glm::vec3& position, const glm::vec3& angles,
-                                             const glm::vec3& light, std::int32_t subtype, float scale,
-                                             float worldClock, Crt::CrtRandom& random)
+std::optional<std::size_t> Particles::Create(const ParticleSpawn& spawn, float worldClock, Crt::CrtRandom& random)
 {
-    auto created = CreateChecked(type, position, angles, light, subtype, scale, worldClock, random);
+    auto created = CreateChecked(spawn, worldClock, random);
     return created.HasValue() ? created.Value() : std::nullopt;
 }
 
 Core::Expected<std::optional<std::size_t>, ParticleError>
-Particles::CreateChecked(std::int32_t type, const glm::vec3& position, const glm::vec3& angles, const glm::vec3& light,
-                         std::int32_t subtype, float scale, float worldClock, Crt::CrtRandom& random,
-                         std::uint32_t owner)
+Particles::CreateChecked(const ParticleSpawn& spawn, float worldClock, Crt::CrtRandom& random, std::uint32_t owner)
 {
-    return CreateImpl(type, position, angles, light, subtype, scale, worldClock, nullptr, random, owner, nullptr);
+    return CreateImpl(spawn, worldClock, nullptr, random, owner, nullptr);
 }
 
 Core::Expected<std::optional<std::size_t>, ParticleError>
-Particles::CreateChecked(std::int32_t type, const glm::vec3& position, const glm::vec3& angles, const glm::vec3& light,
-                         std::int32_t subtype, float scale, std::reference_wrapper<const float> worldClock,
+Particles::CreateChecked(const ParticleSpawn& spawn, std::reference_wrapper<const float> worldClock,
                          Crt::CrtRandom& random, std::uint32_t owner, IParticleTrigonometry& trigonometry,
                          ParticleOwner typedOwner)
 {
-    return CreateImpl(type, position, angles, light, subtype, scale, 0.0f, &worldClock.get(), random, owner,
-                      &trigonometry, std::nullopt, typedOwner);
+    return CreateImpl(spawn, 0.0f, &worldClock.get(), random, owner, &trigonometry, std::nullopt, typedOwner);
 }
 
 Core::Expected<std::optional<std::size_t>, ParticleError>
-Particles::CreateKalimaChecked(std::int32_t type, const glm::vec3& position, const glm::vec3& angles,
-                               const glm::vec3& light, std::int32_t subtype, float scale, float worldClock,
-                               Crt::CrtRandom& random, std::int32_t scene, ParticleOwner owner)
+Particles::CreateKalimaChecked(const ParticleSpawn& spawn, float worldClock, Crt::CrtRandom& random, std::int32_t scene,
+                               ParticleOwner owner)
 {
-    if (!IsKalimaParticle(type, subtype))
+    if (!IsKalimaParticle(spawn.type, spawn.subtype))
     {
         if (IsParticlePoolFull(m_particles))
             return std::optional<std::size_t>{};
         return Core::Unexpected(ParticleError::UnsupportedSubtype);
     }
-    return CreateImpl(type, position, angles, light, subtype, scale, worldClock, nullptr, random, 0, nullptr, scene,
-                      owner);
+    return CreateImpl(spawn, worldClock, nullptr, random, 0, nullptr, scene, owner);
 }
 
 Core::Expected<std::optional<std::size_t>, ParticleError>
-Particles::CreateOwnedChecked(std::int32_t type, const glm::vec3& position, const glm::vec3& angles,
-                              const glm::vec3& light, std::int32_t subtype, float scale, float worldClock,
-                              Crt::CrtRandom& random, std::int32_t scene, ParticleOwner owner)
+Particles::CreateOwnedChecked(const ParticleSpawn& spawn, float worldClock, Crt::CrtRandom& random, std::int32_t scene,
+                              ParticleOwner owner)
 {
-    if (!IsKalimaParticle(type, subtype) && !IsSelectionParticle(type, subtype) && !IsTrialsParticle(type, subtype) &&
-        !IsHandShine(type, subtype) && !IsSwellLifeParticle(type, subtype) &&
-        !(FollowsItsOwner(type, subtype) && !NeedsOwnerPosition(type, subtype)))
+    if (!IsKalimaParticle(spawn.type, spawn.subtype) && !IsSelectionParticle(spawn.type, spawn.subtype) &&
+        !IsTrialsParticle(spawn.type, spawn.subtype) && !IsHandShine(spawn.type, spawn.subtype) &&
+        !IsSwellLifeParticle(spawn.type, spawn.subtype) &&
+        !(FollowsItsOwner(spawn.type, spawn.subtype) && !NeedsOwnerPosition(spawn.type, spawn.subtype)))
     {
         if (IsParticlePoolFull(m_particles))
             return std::optional<std::size_t>{};
         return Core::Unexpected(ParticleError::UnsupportedSubtype);
     }
-    return CreateImpl(type, position, angles, light, subtype, scale, worldClock, nullptr, random, 0, nullptr, scene,
-                      owner);
+    return CreateImpl(spawn, worldClock, nullptr, random, 0, nullptr, scene, owner);
 }
 
 Core::Expected<std::optional<std::size_t>, ParticleError>
-Particles::CreateTowardChecked(std::int32_t type, const glm::vec3& position, const glm::vec3& angles,
-                               const glm::vec3& light, std::int32_t subtype, float scale,
-                               std::reference_wrapper<const float> worldClock, Crt::CrtRandom& random,
-                               IParticleTrigonometry& trigonometry, ParticleOwner owner, const glm::vec3& ownerPosition)
+Particles::CreateTowardChecked(const ParticleSpawn& spawn, std::reference_wrapper<const float> worldClock,
+                               Crt::CrtRandom& random, IParticleTrigonometry& trigonometry, ParticleOwner owner,
+                               const glm::vec3& ownerPosition)
 {
-    return CreateImpl(type, position, angles, light, subtype, scale, 0.0f, &worldClock.get(), random, 0, &trigonometry,
-                      std::nullopt, owner, &ownerPosition);
+    return CreateImpl(spawn, 0.0f, &worldClock.get(), random, 0, &trigonometry, std::nullopt, owner, &ownerPosition);
 }
 
 Core::Expected<std::optional<std::size_t>, ParticleError>
-Particles::CreateOnGroundChecked(std::int32_t type, const glm::vec3& position, const glm::vec3& angles,
-                                 const glm::vec3& light, std::int32_t subtype, float scale,
-                                 std::reference_wrapper<const float> worldClock, Crt::CrtRandom& random,
-                                 IParticleTrigonometry& trigonometry, const ParticleTerrainHeight& terrainHeight)
+Particles::CreateOnGroundChecked(const ParticleSpawn& spawn, std::reference_wrapper<const float> worldClock,
+                                 Crt::CrtRandom& random, IParticleTrigonometry& trigonometry,
+                                 const ParticleTerrainHeight& terrainHeight)
 {
-    return CreateImpl(type, position, angles, light, subtype, scale, 0.0f, &worldClock.get(), random, 0, &trigonometry,
-                      std::nullopt, {}, nullptr, &terrainHeight);
+    return CreateImpl(spawn, 0.0f, &worldClock.get(), random, 0, &trigonometry, std::nullopt, {}, nullptr,
+                      &terrainHeight);
 }
 
 std::optional<std::size_t> Particles::CreatePiercingSpark(const glm::vec3& position, float scale, ParticleOwner owner,
@@ -2141,10 +2131,9 @@ std::optional<std::size_t> Particles::CreatePiercingSpark(const glm::vec3& posit
 }
 
 Core::Expected<std::optional<std::size_t>, ParticleError>
-Particles::CreateFollowingChecked(std::int32_t type, const glm::vec3& position, const glm::vec3& angles,
-                                  const glm::vec3& light, std::int32_t subtype, float scale, ParticleOwner owner,
-                                  const ParticleOwnerBones& bones)
+Particles::CreateFollowingChecked(const ParticleSpawn& spawn, ParticleOwner owner, const ParticleOwnerBones& bones)
 {
+    const auto& [type, position, angles, light, subtype, scale] = spawn;
     constexpr std::int32_t SkillShineLife = 0x12; // 0x542c00
     for (std::size_t index = 0; index < m_particles.size(); ++index)
     {
@@ -2170,12 +2159,12 @@ Particles::CreateFollowingChecked(std::int32_t type, const glm::vec3& position, 
 }
 
 Core::Expected<std::optional<std::size_t>, ParticleError>
-Particles::CreateImpl(std::int32_t type, const glm::vec3& position, const glm::vec3& angles, const glm::vec3& light,
-                      std::int32_t subtype, float scale, float legacyClock, const float* worldClock,
-                      Crt::CrtRandom& random, std::uint32_t owner, IParticleTrigonometry* trigonometry,
-                      std::optional<std::int32_t> scene, ParticleOwner typedOwner, const glm::vec3* ownerPosition,
+Particles::CreateImpl(const ParticleSpawn& spawn, float legacyClock, const float* worldClock, Crt::CrtRandom& random,
+                      std::uint32_t owner, IParticleTrigonometry* trigonometry, std::optional<std::int32_t> scene,
+                      ParticleOwner typedOwner, const glm::vec3* ownerPosition,
                       const ParticleTerrainHeight* terrainHeight)
 {
+    const auto& [type, position, angles, light, subtype, scale] = spawn;
     for (std::size_t index = 0; index < m_particles.size(); ++index)
     {
         Particle& particle = m_particles[index];

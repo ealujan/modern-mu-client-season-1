@@ -2581,7 +2581,7 @@ TEST(HelperTableTest, TheFenrirDrawsItsSparkItsFlaresAndTwoBolts)
         Client::Particles::Particles sparks;
         const float sparkScale = static_cast<float>(pulse * static_cast<double>(0.05f) + static_cast<double>(0.7f));
         ASSERT_TRUE(sparks
-                        .CreateChecked(0x5c6, sparkAt, fenrir.angles, glm::vec3(1.0f, 0.0f, 0.0f), 15, sparkScale,
+                        .CreateChecked({0x5c6, sparkAt, fenrir.angles, glm::vec3(1.0f, 0.0f, 0.0f), 15, sparkScale},
                                        tested.clock, draws)
                         .HasValue());
         const Client::Particles::Particle& spark = tested.world.Particles().All()[0];

@@ -234,7 +234,7 @@ protected:
                 .faunaModels = &m_faunaModels,
                 .drawBuffers = &m_buffers,
                 .hooks = &m_drawHooks,
-                .effectHooks = &m_effectHooks};
+                .effectSpawner = &m_effectSpawner};
     }
 
     Client::Core::Expected<void, std::string> Draw(const GameCharacterPass& pass)
@@ -259,7 +259,7 @@ protected:
     Client::Terrain::WorldTerrain m_terrain;
     Client::Monsters::MonstersState m_monsters;
     Client::Session::CharacterDrawHooks m_drawHooks{&m_monsters};
-    Client::Effects::ActorEffectHooks m_effectHooks;
+    Client::Joints::EffectSpawner m_effectSpawner;
     std::unique_ptr<Client::Terrain::TerrainLighting> m_light;
     Client::Models::ClothWorld m_clothWorld;
     Client::Particles::FrameSprites m_sprites;

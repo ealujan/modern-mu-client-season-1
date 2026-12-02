@@ -1457,9 +1457,9 @@ Core::Expected<void, std::string> StepTheTargetSkill(Kernel::ActorState& actor, 
             return Core::Unexpected(std::format("0x50497e: falta el pool de partículas del lugar {}", slot));
         for (int smoke = 0; smoke < PoisonSmokeCount; ++smoke)
         {
-            const auto created =
-                context.particles->CreateChecked(PoisonSmoke, victim.position, actor.angles, poisonLight,
-                                                 PoisonSmokeSubtype, 1.0f, context.worldClock, context.random);
+            const auto created = context.particles->CreateChecked(
+                {PoisonSmoke, victim.position, actor.angles, poisonLight, PoisonSmokeSubtype, 1.0f}, context.worldClock,
+                context.random);
             if (!created.HasValue())
             {
                 return Core::Unexpected(std::format("0x50497e: la partícula 0x5f2/1 del lugar {} falla con error {}",
@@ -1650,8 +1650,8 @@ Core::Expected<void, std::string> SparkTheTarget(const Kernel::ActorState& actor
                                             "con error {}",
                                             address, type, slot, actor.animation.action, static_cast<unsigned>(error)));
     };
-    const auto spark = context.particles->CreateChecked(HitSpark, victim.position, victim.angles, glm::vec3(1.0f), 0,
-                                                        1.0f, context.worldClock, context.random);
+    const auto spark = context.particles->CreateChecked(
+        {HitSpark, victim.position, victim.angles, glm::vec3(1.0f), 0, 1.0f}, context.worldClock, context.random);
     if (!spark.HasValue())
         return fail(0x52e77b, HitSpark, spark.Error());
     for (int fairy = 0; fairy < FairySparks; ++fairy)
@@ -1659,7 +1659,7 @@ Core::Expected<void, std::string> SparkTheTarget(const Kernel::ActorState& actor
         static_cast<void>(context.random.Next());
         static_cast<void>(context.random.Next());
         const auto created = context.particles->CreateChecked(
-            FairySpark, victim.position, victim.angles, glm::vec3(1.0f), 0, 1.0f, context.worldClock, context.random);
+            {FairySpark, victim.position, victim.angles, glm::vec3(1.0f), 0, 1.0f}, context.worldClock, context.random);
         if (!created.HasValue())
             return fail(0x52e7f3, FairySpark, created.Error());
     }

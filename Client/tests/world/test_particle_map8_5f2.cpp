@@ -55,8 +55,8 @@ TEST(ParticleMap8Test, CreateFourLoadsClockAfterItsAliasedAngleStore)
     Particles pool;
     Particle& p = pool.All()[0];
     CrtRandom random(7); // R1=61, R2=17422; the store of angle 142 modifies the borrowed clock.
-    const auto result = pool.CreateChecked(Smoke, {100, 200, 300}, {10, 20, 30}, {2, 3, 4}, 4, 3, std::cref(p.angles.x),
-                                           random, 123, trigonometry);
+    const auto result = pool.CreateChecked({Smoke, {100, 200, 300}, {10, 20, 30}, {2, 3, 4}, 4, 3},
+                                           std::cref(p.angles.x), random, 123, trigonometry);
     ASSERT_TRUE(result.HasValue());
     ASSERT_EQ(result.Value(), 0u);
     EXPECT_EQ(p.life, 16);
@@ -72,7 +72,7 @@ TEST(ParticleMap8Test, CreateSixUsesArgumentScaleForJitterAndRetainsInitialBase)
     Particles pool;
     float clock = 99;
     CrtRandom random(7);
-    const auto result = pool.CreateChecked(Smoke, {100, 200, 300}, {10, 20, 30}, {2, 3, 4}, 6, 3, std::cref(clock),
+    const auto result = pool.CreateChecked({Smoke, {100, 200, 300}, {10, 20, 30}, {2, 3, 4}, 6, 3}, std::cref(clock),
                                            random, 0, trigonometry);
     ASSERT_TRUE(result.HasValue());
     const Particle& p = pool.All()[0];
@@ -91,7 +91,7 @@ TEST(ParticleMap8Test, CreateSevenAndEightHaveDifferentScaleAndRandomSequences)
     Particles pool;
     float clock = 99;
     CrtRandom random(7);
-    ASSERT_TRUE(pool.CreateChecked(Smoke, {}, {}, {}, 7, 3, std::cref(clock), random, 0, trigonometry).HasValue());
+    ASSERT_TRUE(pool.CreateChecked({Smoke, {}, {}, {}, 7, 3}, std::cref(clock), random, 0, trigonometry).HasValue());
     const Particle& seven = pool.All()[0];
     EXPECT_EQ(seven.life, 30);
     EXPECT_EQ(seven.velocity, glm::vec3(0, 21, 0));
@@ -99,7 +99,7 @@ TEST(ParticleMap8Test, CreateSevenAndEightHaveDifferentScaleAndRandomSequences)
     EXPECT_FLOAT_EQ(seven.scale, 4.05f);
     EXPECT_EQ(seven.rotation, 200);
     random = CrtRandom(7);
-    ASSERT_TRUE(pool.CreateChecked(Smoke, {}, {}, {}, 8, 3, std::cref(clock), random, 0, trigonometry).HasValue());
+    ASSERT_TRUE(pool.CreateChecked({Smoke, {}, {}, {}, 8, 3}, std::cref(clock), random, 0, trigonometry).HasValue());
     const Particle& eight = pool.All()[1];
     EXPECT_EQ(eight.life, 24);
     EXPECT_FLOAT_EQ(eight.velocity.y, -11.1f);
@@ -115,8 +115,8 @@ TEST(ParticleMap8Test, FullPoolDoesNotConsumeRandomOrObserveAnyAliasedInputs)
         p.alive = true;
     CrtRandom random(7);
     const Particle& p = pool.All()[0];
-    const auto result =
-        pool.CreateChecked(Smoke, p.position, p.angles, p.light, 4, 3, std::cref(p.angles.x), random, 0, trigonometry);
+    const auto result = pool.CreateChecked({Smoke, p.position, p.angles, p.light, 4, 3}, std::cref(p.angles.x), random,
+                                           0, trigonometry);
     ASSERT_TRUE(result.HasValue());
     EXPECT_FALSE(result.Value());
     EXPECT_EQ(random.State(), 7u);
@@ -127,7 +127,7 @@ TEST(ParticleMap8Test, LegacyAdmissionRemainsUnchanged)
     CrtRandom random(7);
     for (const int subtype : {4, 6, 7, 8})
     {
-        const auto result = pool.CreateChecked(Smoke, {}, {}, {}, subtype, 3, 1.0f, random);
+        const auto result = pool.CreateChecked({Smoke, {}, {}, {}, subtype, 3}, 1.0f, random);
         ASSERT_FALSE(result.HasValue());
         EXPECT_EQ(result.Error(), Client::Particles::ParticleError::UnsupportedSubtype);
     }
@@ -234,7 +234,7 @@ TEST(ParticleMap8Test, CreateFourUsesSignedLowWordAndMaskedInvalidProfile)
         Particles pool;
         CrtRandom random(7);
         ASSERT_TRUE(
-            pool.CreateChecked(Smoke, {}, {}, {}, 4, 3, std::cref(sample.clock), random, 0, trigonometry).HasValue());
+            pool.CreateChecked({Smoke, {}, {}, {}, 4, 3}, std::cref(sample.clock), random, 0, trigonometry).HasValue());
         EXPECT_EQ(pool.All()[0].rotation, sample.rotation);
     }
     EXPECT_EQ(Client::Math::FtolLow(4294967297.0), 1);
@@ -430,7 +430,7 @@ TEST(ParticleMap8Test, CreatePrefixReadsAnglesAfterWritingAliasedColorAndRetains
     float clock = 0;
     CrtRandom random(7);
     ASSERT_TRUE(
-        pool.CreateChecked(Smoke, {1, 2, 3}, p.light, {4, 5, 6}, 8, 3, std::cref(clock), random, 23, trigonometry)
+        pool.CreateChecked({Smoke, {1, 2, 3}, p.light, {4, 5, 6}, 8, 3}, std::cref(clock), random, 23, trigonometry)
             .HasValue());
     EXPECT_EQ(p.angles, glm::vec3(4, 5, 6));
     EXPECT_EQ(p.light, glm::vec3(4, 5, 6));
@@ -490,7 +490,7 @@ TEST(ParticleMap8Test, FirstFreePhysicalSlotKeepsItsUnwrittenResidualFields)
     p.field38 = 0xcafebabeu;
     float clock = 0;
     CrtRandom random(7);
-    const auto created = pool.CreateChecked(Smoke, {}, {}, {}, 4, 3, std::cref(clock), random, 9, trigonometry);
+    const auto created = pool.CreateChecked({Smoke, {}, {}, {}, 4, 3}, std::cref(clock), random, 9, trigonometry);
     ASSERT_TRUE(created.HasValue());
     EXPECT_EQ(created.Value(), 2979u);
     EXPECT_EQ(p.rotationFactor, 17);
@@ -756,7 +756,7 @@ TEST(ParticleMap8Test, AllFourVariantsCompleteCreateStepAndBorrowedDraw)
         float clock = 0;
         CrtRandom random(7);
         RejectingTrigonometry rejecting;
-        ASSERT_TRUE(pool.CreateChecked(Smoke, {100, 200, 300}, {}, {2, 3, 4}, sample.subtype, 3, std::cref(clock),
+        ASSERT_TRUE(pool.CreateChecked({Smoke, {100, 200, 300}, {}, {2, 3, 4}, sample.subtype, 3}, std::cref(clock),
                                        random, 0, rejecting)
                         .HasValue());
         if (sample.subtype == 6)

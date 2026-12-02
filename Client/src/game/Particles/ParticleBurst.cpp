@@ -31,8 +31,8 @@ Core::Expected<bool, ParticleError> CreateParticleBurst(Particles& particles, co
         const float pitch = static_cast<float>(random.Next() % PitchSpan + PitchBase);
         const float yaw = static_cast<float>(random.Next() % YawSpan);
         angles = {pitch, 0.0f, yaw};
-        const auto created = particles.CreateChecked(FairySparkParticle, point, angles, glm::vec3(1.0f),
-                                                     PushSparkSubtype, 1.0f, worldClock, random);
+        const auto created = particles.CreateChecked(
+            {FairySparkParticle, point, angles, glm::vec3(1.0f), PushSparkSubtype, 1.0f}, worldClock, random);
         if (!created.HasValue())
             return Core::Unexpected(created.Error());
     }
@@ -40,7 +40,8 @@ Core::Expected<bool, ParticleError> CreateParticleBurst(Particles& particles, co
         return false;
     // 0x51fea8..0x51fee0: uses the angles of the last attempt even if it could not create its spark.
     const glm::vec3 light(std::bit_cast<float>(0x3f333333u));
-    const auto created = particles.CreateChecked(ExplosionParticle, point, angles, light, 0, 1.0f, worldClock, random);
+    const auto created =
+        particles.CreateChecked({ExplosionParticle, point, angles, light, 0, 1.0f}, worldClock, random);
     if (!created.HasValue())
         return Core::Unexpected(created.Error());
     return created.Value().has_value();

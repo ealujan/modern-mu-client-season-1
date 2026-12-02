@@ -24,7 +24,6 @@
 #include "Kernel/DrawTailState.h"
 #include "Kernel/OwnCharacterRecord.h"
 #include "FrontEnd/SelectionState.h"
-#include "Session/CharacterDrawHooks.h"
 #include "Kernel/WorldEntryResources.h"
 #include "Kernel/WorldMap.h"
 #include "Kernel/WorldRuntime.h"
@@ -154,8 +153,7 @@ struct Replies
                                                       .log = log};
         resources.skills = skills;
         resources.states = &states;
-        resources.jointHooks = &jointHooks;
-        resources.effectHooks = &effectHooks;
+        resources.effectSpawner = &effectSpawner;
         return resources;
     }
     Client::Core::Expected<void, std::string> Attack(std::uint8_t skill, std::uint16_t source = CasterKey,
@@ -181,8 +179,7 @@ struct Replies
     Client::Core::Log log{sink, Client::Core::LogLevel::Debug};
     const Client::Tables::SkillTable* skills = nullptr;
     Client::Session::ModuleStates states;
-    Client::Session::CharacterDrawHooks jointHooks;
-    Client::Effects::ActorEffectHooks effectHooks;
+    Client::Joints::EffectSpawner effectSpawner;
 };
 
 // ---------------------------------------------------------------------------------------------------------------
@@ -1228,7 +1225,7 @@ TEST(SkillRepliesTest, TheBigClearLowersEverything)
     joints[1].type = 0x10f;
     joints[1].subtype = 9;
     joints[1].ownerContext = &tested->Actor(TargetIndex);
-    ASSERT_TRUE(Client::Actors::RemoveActorFlag(0x100000, actor, tested->world, &tested->effectHooks).HasValue());
+    ASSERT_TRUE(Client::Actors::RemoveActorFlag(0x100000, actor, tested->world, &tested->effectSpawner).HasValue());
     EXPECT_EQ(actor.flags7c, 1u);
     EXPECT_EQ(actor.flags78, 0xffffffffu & ~0x5f7fu);
     EXPECT_FALSE(joints[0].alive);

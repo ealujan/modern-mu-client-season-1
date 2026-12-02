@@ -90,7 +90,8 @@ TEST(Cl11Particles, TheBurstRingTurnsWithOneRandAndPulsesWithTheSine)
 {
     auto particles = std::make_unique<Particles>();
     CrtRandom random(Seed);
-    const auto created = particles->CreateChecked(0x600, {1, 2, 3}, {0, 0, 45}, glm::vec3(1.0f), 1, 1.0f, 0.0f, random);
+    const auto created =
+        particles->CreateChecked({0x600, {1, 2, 3}, {0, 0, 45}, glm::vec3(1.0f), 1, 1.0f}, 0.0f, random);
     ASSERT_TRUE(created.HasValue());
     ASSERT_TRUE(created.Value().has_value());
     Draws draws;
@@ -113,7 +114,7 @@ TEST(Cl11Particles, TheBurstRingStopsAtNinetyAndDimsBelowSix)
 {
     auto particles = std::make_unique<Particles>();
     CrtRandom random(Seed);
-    ASSERT_TRUE(particles->CreateChecked(0x600, {}, {}, glm::vec3(1.0f), 1, 1.0f, 0.0f, random).HasValue());
+    ASSERT_TRUE(particles->CreateChecked({0x600, {}, {}, glm::vec3(1.0f), 1, 1.0f}, 0.0f, random).HasValue());
     Particle& ring = Only(*particles, 0);
     ring.life = 6;
     ring.verticalSpeed = 40.0f;
@@ -128,7 +129,7 @@ TEST(Cl11Particles, ThePulseRingLivesTwentyWithoutRandAndShinesWithItsLife)
 {
     auto particles = std::make_unique<Particles>();
     CrtRandom random(Seed);
-    ASSERT_TRUE(particles->CreateChecked(0x600, {}, {}, glm::vec3(1.0f), 0, 1.0f, 0.0f, random).HasValue());
+    ASSERT_TRUE(particles->CreateChecked({0x600, {}, {}, glm::vec3(1.0f), 0, 1.0f}, 0.0f, random).HasValue());
     EXPECT_EQ(random.State(), CrtRandom(Seed).State());
     Particle& ring = Only(*particles, 0);
     EXPECT_EQ(ring.life, 20);
@@ -146,7 +147,7 @@ TEST(Cl11Particles, AFullPoolCreatesNothingAndDrawsNoRand)
     for (const auto& [type, subtype] : {std::pair{0x600, 1}, std::pair{0x5f2, 1}, std::pair{0x5d9, 13},
                                         std::pair{0x5c6, 7}, std::pair{0x6f4, 4}, std::pair{0x6f2, 2}})
     {
-        const auto created = particles->CreateChecked(type, {}, {}, glm::vec3(1.0f), subtype, 1.0f, 0.0f, random);
+        const auto created = particles->CreateChecked({type, {}, {}, glm::vec3(1.0f), subtype, 1.0f}, 0.0f, random);
         ASSERT_TRUE(created.HasValue());
         EXPECT_FALSE(created.Value().has_value());
     }
@@ -159,7 +160,7 @@ TEST(Cl11Particles, ThePoisonSmokeDrawsSevenRandsAndFadesWithItsLife)
     CrtRandom random(Seed);
     const glm::vec3 position{100, 200, 300};
     ASSERT_TRUE(
-        particles->CreateChecked(0x5f2, position, {7, 8, 9}, glm::vec3(1.0f), 1, 1.0f, 0.0f, random).HasValue());
+        particles->CreateChecked({0x5f2, position, {7, 8, 9}, glm::vec3(1.0f), 1, 1.0f}, 0.0f, random).HasValue());
     Draws draws;
     const Particle& smoke = Only(*particles, 0);
     EXPECT_EQ(smoke.life, 50);
@@ -185,7 +186,7 @@ TEST(Cl11Particles, TheEffectSmokeDrawsFourRandsAndGraysWithItsLife)
 {
     auto particles = std::make_unique<Particles>();
     CrtRandom random(Seed);
-    ASSERT_TRUE(particles->CreateChecked(0x5f2, {}, {}, glm::vec3(1.0f), 3, 1.0f, 0.0f, random).HasValue());
+    ASSERT_TRUE(particles->CreateChecked({0x5f2, {}, {}, glm::vec3(1.0f), 3, 1.0f}, 0.0f, random).HasValue());
     EXPECT_EQ(Only(*particles, 0).life, 10);
     EXPECT_EQ(random.State(), AfterDraws(Seed, 4).State());
     ASSERT_TRUE(Step(*particles, random, 0.0f).HasValue());
@@ -198,7 +199,7 @@ TEST(Cl11Particles, TheFountainFireRisesStraightAndTurnsInItsStep)
 {
     auto particles = std::make_unique<Particles>();
     CrtRandom random(Seed);
-    ASSERT_TRUE(particles->CreateChecked(0x5d9, {}, {}, glm::vec3(1.0f), 13, 2.0f, 0.0f, random).HasValue());
+    ASSERT_TRUE(particles->CreateChecked({0x5d9, {}, {}, glm::vec3(1.0f), 13, 2.0f}, 0.0f, random).HasValue());
     Draws draws;
     const Particle& fire = Only(*particles, 0);
     static_cast<void>(draws.Next()); // the common velocity, which /13 overwrites
@@ -221,7 +222,8 @@ TEST(Cl11Particles, EveryFireSubtypeIsCreatedAndStepped)
                 continue;
             auto particles = std::make_unique<Particles>();
             CrtRandom random(Seed);
-            ASSERT_TRUE(particles->CreateChecked(type, {}, {}, glm::vec3(1.0f), subtype, 1.0f, 0.0f, random).HasValue())
+            ASSERT_TRUE(
+                particles->CreateChecked({type, {}, {}, glm::vec3(1.0f), subtype, 1.0f}, 0.0f, random).HasValue())
                 << type << "/" << subtype;
             ASSERT_TRUE(Step(*particles, random, 0.0f).HasValue()) << type << "/" << subtype;
             // 0x545958's common part: frame (23 − 23) / 6.
@@ -237,7 +239,7 @@ TEST(Cl11Particles, TheSwayingFiresDrawTheirSwayAndTheirScale)
     {
         auto particles = std::make_unique<Particles>();
         CrtRandom random(Seed);
-        ASSERT_TRUE(particles->CreateChecked(0x5d9, {}, {}, glm::vec3(1.0f), subtype, 0.5f, 0.0f, random).HasValue());
+        ASSERT_TRUE(particles->CreateChecked({0x5d9, {}, {}, glm::vec3(1.0f), subtype, 0.5f}, 0.0f, random).HasValue());
         Draws draws;
         const Particle& fire = Only(*particles, 0);
         static_cast<void>(draws.Next());
@@ -269,7 +271,7 @@ TEST(Cl11Particles, TheFireStepFollowsItsSubtypeTable)
         auto particles = std::make_unique<Particles>();
         CrtRandom random(Seed);
         ASSERT_TRUE(
-            particles->CreateChecked(0x5db, {}, {}, glm::vec3(1.0f), value.subtype, 1.0f, 0.0f, random).HasValue());
+            particles->CreateChecked({0x5db, {}, {}, glm::vec3(1.0f), value.subtype, 1.0f}, 0.0f, random).HasValue());
         Particle& fire = Only(*particles, 0);
         fire.scale = 1.0f;
         fire.rotation = 10.0f;
@@ -292,7 +294,7 @@ TEST(Cl11Particles, TheGrayThunderFadesWithItsLife)
 {
     auto particles = std::make_unique<Particles>();
     CrtRandom random(Seed);
-    ASSERT_TRUE(particles->CreateChecked(0x5ca, {}, {}, glm::vec3(1.0f), 1, 2.0f, 0.0f, random).HasValue());
+    ASSERT_TRUE(particles->CreateChecked({0x5ca, {}, {}, glm::vec3(1.0f), 1, 2.0f}, 0.0f, random).HasValue());
     Draws draws;
     Particle& thunder = Only(*particles, 0);
     const float scale = F32(static_cast<double>((draws.Next() & 7) + 6) * 2.0 * D(0x3dcccccdu));
@@ -313,7 +315,7 @@ TEST(Cl11Particles, TheThunderBoltTakesItsTextureAndAThirdRand)
 {
     auto particles = std::make_unique<Particles>();
     CrtRandom random(Seed);
-    ASSERT_TRUE(particles->CreateChecked(0x5ca, {}, {}, glm::vec3(0.5f), 2, 2.0f, 0.0f, random).HasValue());
+    ASSERT_TRUE(particles->CreateChecked({0x5ca, {}, {}, glm::vec3(0.5f), 2, 2.0f}, 0.0f, random).HasValue());
     Draws draws;
     Particle& bolt = Only(*particles, 0);
     static_cast<void>(draws.Next());
@@ -340,7 +342,7 @@ TEST(Cl11Particles, TheFlameJumpsGrowsAndKicks)
         auto particles = std::make_unique<Particles>();
         CrtRandom random(Seed);
         ASSERT_TRUE(particles
-                        ->CreateChecked(0x5de, {0, 0, 0}, {0, 0, 0}, glm::vec3(0.8f, 1, 1), 2, 1.0f, std::cref(clock),
+                        ->CreateChecked({0x5de, {0, 0, 0}, {0, 0, 0}, glm::vec3(0.8f, 1, 1), 2, 1.0f}, std::cref(clock),
                                         random, 0, trigonometry)
                         .HasValue());
         Draws draws;
@@ -354,7 +356,7 @@ TEST(Cl11Particles, TheFlameJumpsGrowsAndKicks)
     {
         auto particles = std::make_unique<Particles>();
         CrtRandom random(Seed);
-        ASSERT_TRUE(particles->CreateChecked(0x5de, {}, {}, glm::vec3(1.0f), 6, 2.0f, 0.0f, random).HasValue());
+        ASSERT_TRUE(particles->CreateChecked({0x5de, {}, {}, glm::vec3(1.0f), 6, 2.0f}, 0.0f, random).HasValue());
         Draws draws;
         const Particle& jet = Only(*particles, 0);
         EXPECT_EQ(jet.velocity,
@@ -364,7 +366,7 @@ TEST(Cl11Particles, TheFlameJumpsGrowsAndKicks)
     {
         auto particles = std::make_unique<Particles>();
         CrtRandom random(Seed);
-        ASSERT_TRUE(particles->CreateChecked(0x5de, {}, {}, glm::vec3(1.0f), 1, 1.0f, 0.0f, random).HasValue());
+        ASSERT_TRUE(particles->CreateChecked({0x5de, {}, {}, glm::vec3(1.0f), 1, 1.0f}, 0.0f, random).HasValue());
         Particle& flame = Only(*particles, 0);
         flame.life = 11;
         flame.scale = 1.0f;
@@ -390,7 +392,7 @@ TEST(Cl11Particles, TheRingFireFollowsItsOwner)
     const ParticleOwner owner{ParticleOwnerKind::Actor, 3};
     ASSERT_TRUE(
         particles
-            ->CreateChecked(0x5d9, {}, {}, glm::vec3(1.0f), 9, 1.0f, std::cref(clock), random, 0, trigonometry, owner)
+            ->CreateChecked({0x5d9, {}, {}, glm::vec3(1.0f), 9, 1.0f}, std::cref(clock), random, 0, trigonometry, owner)
             .HasValue());
     Draws draws;
     static_cast<void>(draws.Next());
@@ -414,10 +416,10 @@ TEST(Cl11Particles, TheFollowingLightningSticksEightyAboveItsOwner)
     PortableParticleTrigonometry trigonometry;
     const float clock = 0.0f;
     const ParticleOwner owner{ParticleOwnerKind::Actor, 1};
-    ASSERT_TRUE(
-        particles
-            ->CreateChecked(0x5d5, {}, {}, glm::vec3(0.25f), 2, 3.0f, std::cref(clock), random, 0, trigonometry, owner)
-            .HasValue());
+    ASSERT_TRUE(particles
+                    ->CreateChecked({0x5d5, {}, {}, glm::vec3(0.25f), 2, 3.0f}, std::cref(clock), random, 0,
+                                    trigonometry, owner)
+                    .HasValue());
     Particle& bolt = Only(*particles, 0);
     EXPECT_EQ(bolt.life, 20);
     EXPECT_EQ(bolt.scale, 1.0f);
@@ -441,7 +443,8 @@ TEST(Cl11Particles, TheOtherLightningSubtypesKeepOrLiftTheLight)
     {
         auto particles = std::make_unique<Particles>();
         CrtRandom random(Seed);
-        ASSERT_TRUE(particles->CreateChecked(0x5d5, {}, {}, glm::vec3(0.25f), subtype, 2.0f, 0.0f, random).HasValue());
+        ASSERT_TRUE(
+            particles->CreateChecked({0x5d5, {}, {}, glm::vec3(0.25f), subtype, 2.0f}, 0.0f, random).HasValue());
         EXPECT_EQ(Only(*particles, 0).life, life) << subtype;
         EXPECT_EQ(Only(*particles, 0).scale, scale) << subtype;
         EXPECT_EQ(Only(*particles, 0).light, glm::vec3(light)) << subtype;
@@ -455,11 +458,11 @@ TEST(Cl11Particles, TheFollowingSparkNeedsItsOwnerAndChasesIt)
     PortableParticleTrigonometry trigonometry;
     const float clock = 0.0f;
     const ParticleOwner owner{ParticleOwnerKind::ModelEffect, 2};
-    EXPECT_EQ(particles->CreateChecked(0x5c6, {}, {}, glm::vec3(1.0f), 4, 1.0f, 0.0f, random).Error(),
+    EXPECT_EQ(particles->CreateChecked({0x5c6, {}, {}, glm::vec3(1.0f), 4, 1.0f}, 0.0f, random).Error(),
               ParticleError::MissingOwner);
     EXPECT_FALSE(Only(*particles, 0).alive);
     ASSERT_TRUE(particles
-                    ->CreateTowardChecked(0x5c6, {0, 0, 0}, {1, 2, 3}, glm::vec3(1.0f), 4, 1.0f, std::cref(clock),
+                    ->CreateTowardChecked({0x5c6, {0, 0, 0}, {1, 2, 3}, glm::vec3(1.0f), 4, 1.0f}, std::cref(clock),
                                           random, trigonometry, owner, {60, 0, -6})
                     .HasValue());
     Particle& spark = Only(*particles, 0);
@@ -487,13 +490,13 @@ TEST(Cl11Particles, TheRareSparkIsBornOnceInFiftyAndTheOthersDie)
     while (CrtRandom(lucky).Next() % 50 != 0)
         ++lucky;
     CrtRandom random(lucky);
-    ASSERT_TRUE(particles->CreateChecked(0x5c6, {}, {}, glm::vec3(1.0f), 6, 1.0f, 0.0f, random).HasValue());
+    ASSERT_TRUE(particles->CreateChecked({0x5c6, {}, {}, glm::vec3(1.0f), 6, 1.0f}, 0.0f, random).HasValue());
     EXPECT_EQ(Only(*particles, 0).life, 50);
     EXPECT_EQ(random.State(), AfterDraws(lucky, 3).State());
 
     CrtRandom unlucky(lucky + 1);
     ASSERT_NE(CrtRandom(lucky + 1).Next() % 50, 0);
-    ASSERT_TRUE(particles->CreateChecked(0x5c6, {}, {}, glm::vec3(1.0f), 6, 1.0f, 0.0f, unlucky).HasValue());
+    ASSERT_TRUE(particles->CreateChecked({0x5c6, {}, {}, glm::vec3(1.0f), 6, 1.0f}, 0.0f, unlucky).HasValue());
     EXPECT_EQ(Only(*particles, 1).life, 0);
     EXPECT_TRUE(Only(*particles, 1).alive);
     EXPECT_EQ(unlucky.State(), AfterDraws(lucky + 1, 1).State());
@@ -508,7 +511,7 @@ TEST(Cl11Particles, TheHitSparkShrinksAndDiesUnderAFifth)
 {
     auto particles = std::make_unique<Particles>();
     CrtRandom random(Seed);
-    ASSERT_TRUE(particles->CreateChecked(0x5c6, {}, {}, glm::vec3(1.0f), 0, 1.0f, 0.0f, random).HasValue());
+    ASSERT_TRUE(particles->CreateChecked({0x5c6, {}, {}, glm::vec3(1.0f), 0, 1.0f}, 0.0f, random).HasValue());
     EXPECT_EQ(Only(*particles, 0).life, 2);
     ASSERT_TRUE(Step(*particles, random, 0.0f).HasValue());
     EXPECT_EQ(Only(*particles, 0).scale, 0.5f);
@@ -528,7 +531,7 @@ TEST(Cl11Particles, TheFlameSubtypesDrawTheirRandsAndLightByTheClock)
         auto particles = std::make_unique<Particles>();
         CrtRandom random(Seed);
         ASSERT_TRUE(particles
-                        ->CreateChecked(0x5de, {}, {}, glm::vec3(1.0f), subtype, 1.0f, std::cref(clock), random, 0,
+                        ->CreateChecked({0x5de, {}, {}, glm::vec3(1.0f), subtype, 1.0f}, std::cref(clock), random, 0,
                                         trigonometry)
                         .HasValue())
             << subtype;
@@ -550,7 +553,7 @@ TEST(Cl11Particles, TheKundunSplashesRiseWithTheirTiltAndAdvanceTwenty)
         auto particles = std::make_unique<Particles>();
         CrtRandom random(Seed);
         const glm::vec3 position{5, 6, 7};
-        ASSERT_TRUE(particles->CreateChecked(type, position, {10, 0, 2}, glm::vec3(0.5f), subtype, 1.0f, 0.0f, random)
+        ASSERT_TRUE(particles->CreateChecked({type, position, {10, 0, 2}, glm::vec3(0.5f), subtype, 1.0f}, 0.0f, random)
                         .HasValue());
         Draws draws;
         Particle& splash = Only(*particles, 0);
@@ -579,7 +582,7 @@ TEST(Cl11Particles, TheKundunFallKeepsTheRequestedLightAndTurns)
 {
     auto particles = std::make_unique<Particles>();
     CrtRandom random(Seed);
-    ASSERT_TRUE(particles->CreateChecked(0x6f4, {}, {}, glm::vec3(0.5f), 3, 1.0f, 0.0f, random).HasValue());
+    ASSERT_TRUE(particles->CreateChecked({0x6f4, {}, {}, glm::vec3(0.5f), 3, 1.0f}, 0.0f, random).HasValue());
     Draws draws;
     Particle& fall = Only(*particles, 0);
     EXPECT_EQ(fall.life, 20);
@@ -602,8 +605,8 @@ TEST(Cl11Particles, TheKundunDebrisRisesAndWanders)
     auto particles = std::make_unique<Particles>();
     CrtRandom random(Seed);
     const glm::vec3 dim{std::bit_cast<float>(0x3e99999au)};
-    const auto made = particles->CreateChecked(0x6f4, {1000.0f, 2000.0f, std::bit_cast<float>(0x42f6999au)}, {}, dim, 2,
-                                               1.0f, 0.0f, random);
+    const auto made = particles->CreateChecked(
+        {0x6f4, {1000.0f, 2000.0f, std::bit_cast<float>(0x42f6999au)}, {}, dim, 2, 1.0f}, 0.0f, random);
     ASSERT_TRUE(made.HasValue());
     ASSERT_EQ(made.Value(), std::optional<std::size_t>(0));
     Particle& debris = Only(*particles, 0);
@@ -641,7 +644,7 @@ TEST(Cl11Particles, TheKundunDebrisRisesAndWanders)
     for (auto& particle : particles->All())
         particle.alive = true;
     CrtRandom full(Seed);
-    const auto none = particles->CreateChecked(0x6f4, {}, {}, dim, 2, 1.0f, 0.0f, full);
+    const auto none = particles->CreateChecked({0x6f4, {}, {}, dim, 2, 1.0f}, 0.0f, full);
     ASSERT_TRUE(none.HasValue());
     EXPECT_FALSE(none.Value().has_value());
     EXPECT_EQ(full.State(), CrtRandom(Seed).State());
@@ -684,8 +687,8 @@ TEST(Cl11Particles, TheNatureArrowFlowersDriftAndSway)
         SCOPED_TRACE(probe.subtype);
         auto particles = std::make_unique<Particles>();
         CrtRandom random(Seed);
-        const auto made = particles->CreateChecked(probe.type, {1000.0f, 2000.0f, 300.0f}, {}, glm::vec3(0.5f),
-                                                   probe.subtype, 2.0f, 0.0f, random);
+        const auto made = particles->CreateChecked(
+            {probe.type, {1000.0f, 2000.0f, 300.0f}, {}, glm::vec3(0.5f), probe.subtype, 2.0f}, 0.0f, random);
         ASSERT_TRUE(made.HasValue());
         ASSERT_EQ(made.Value(), std::optional<std::size_t>(0));
         Particle& flower = Only(*particles, 0);
@@ -719,8 +722,9 @@ TEST(Cl11Particles, TheNatureArrowFlowerLandsOnTheGround)
 {
     auto particles = std::make_unique<Particles>();
     CrtRandom random(Seed);
-    ASSERT_TRUE(particles->CreateChecked(0x609, {1000.0f, 2000.0f, 300.0f}, {}, glm::vec3(1.0f), 0, 1.0f, 0.0f, random)
-                    .HasValue());
+    ASSERT_TRUE(
+        particles->CreateChecked({0x609, {1000.0f, 2000.0f, 300.0f}, {}, glm::vec3(1.0f), 0, 1.0f}, 0.0f, random)
+            .HasValue());
     Particle& flower = Only(*particles, 0);
     ASSERT_TRUE(StepOverGround(*particles, random, 500.0).HasValue());
     EXPECT_EQ(flower.position, Vec(0x447a4000u, 0x44f9f000u, 0x43fa0000u));
@@ -740,7 +744,7 @@ TEST(Cl11Particles, TheNatureArrowFlowerLandsOnTheGround)
     for (auto& particle : particles->All())
         particle.alive = true;
     CrtRandom full(Seed);
-    const auto none = particles->CreateChecked(0x608, {}, {}, glm::vec3(1.0f), 0, 1.0f, 0.0f, full);
+    const auto none = particles->CreateChecked({0x608, {}, {}, glm::vec3(1.0f), 0, 1.0f}, 0.0f, full);
     ASSERT_TRUE(none.HasValue());
     EXPECT_FALSE(none.Value().has_value());
     EXPECT_EQ(full.State(), CrtRandom(Seed).State());
@@ -754,8 +758,9 @@ TEST(Cl11Particles, TheNatureArrowFlowerOfSubtypeTwoDoesNotDrift)
 {
     auto particles = std::make_unique<Particles>();
     CrtRandom random(Seed);
-    ASSERT_TRUE(particles->CreateChecked(0x609, {1000.0f, 2000.0f, 300.0f}, {}, glm::vec3(0.5f), 2, 2.0f, 0.0f, random)
-                    .HasValue());
+    ASSERT_TRUE(
+        particles->CreateChecked({0x609, {1000.0f, 2000.0f, 300.0f}, {}, glm::vec3(0.5f), 2, 2.0f}, 0.0f, random)
+            .HasValue());
     Particle& flower = Only(*particles, 0);
     EXPECT_EQ(flower.subtype, 2);
     EXPECT_EQ(flower.velocity, Vec(0x3f000000u, 0xbf666667u, 0xbf99999au));
@@ -775,8 +780,9 @@ TEST(Cl11Particles, TheNatureArrowFlowerDoesNotLandOnANaNGround)
 {
     auto particles = std::make_unique<Particles>();
     CrtRandom random(Seed);
-    ASSERT_TRUE(particles->CreateChecked(0x608, {1000.0f, 2000.0f, 300.0f}, {}, glm::vec3(0.5f), 0, 2.0f, 0.0f, random)
-                    .HasValue());
+    ASSERT_TRUE(
+        particles->CreateChecked({0x608, {1000.0f, 2000.0f, 300.0f}, {}, glm::vec3(0.5f), 0, 2.0f}, 0.0f, random)
+            .HasValue());
     Particle& flower = Only(*particles, 0);
     ASSERT_TRUE(StepOverGround(*particles, random, std::numeric_limits<double>::quiet_NaN()).HasValue());
     EXPECT_EQ(flower.position, Vec(0x447a4000u, 0x44f9f000u, 0x43946666u));
@@ -794,8 +800,8 @@ TEST(Cl11Particles, TheFlareColumnRisesFasterUpToEight)
 {
     auto particles = std::make_unique<Particles>();
     CrtRandom random(Seed);
-    ASSERT_TRUE(
-        particles->CreateChecked(0x62b, {10.0f, 20.0f, 100.0f}, {}, glm::vec3(0.5f), 0, 1.0f, 0.0f, random).HasValue());
+    ASSERT_TRUE(particles->CreateChecked({0x62b, {10.0f, 20.0f, 100.0f}, {}, glm::vec3(0.5f), 0, 1.0f}, 0.0f, random)
+                    .HasValue());
     Particle& column = Only(*particles, 0);
     EXPECT_EQ(column.life, 36);
     EXPECT_EQ(column.light, glm::vec3(1.0f));
@@ -826,7 +832,7 @@ TEST(Cl11Particles, TheFlareColumnRisesFasterUpToEight)
 
     auto others = std::make_unique<Particles>();
     CrtRandom quiet(Seed);
-    ASSERT_TRUE(others->CreateChecked(0x62b, {1, 2, 3}, {}, glm::vec3(0.5f), 3, 1.5f, 0.0f, quiet).HasValue());
+    ASSERT_TRUE(others->CreateChecked({0x62b, {1, 2, 3}, {}, glm::vec3(0.5f), 3, 1.5f}, 0.0f, quiet).HasValue());
     EXPECT_EQ(quiet.State(), CrtRandom(Seed).State());
     const Particle& plain = Only(*others, 0);
     EXPECT_EQ(plain.life, 2); // 0x53ff05: the prefix's life.
@@ -845,7 +851,7 @@ TEST(Cl11Particles, TheKalimaGateHoleTurnsGlowsAndShrinks)
 {
     auto particles = std::make_unique<Particles>();
     CrtRandom random(Seed);
-    ASSERT_TRUE(particles->CreateChecked(0x6ae, {1, 2, 3}, {}, glm::vec3(1.0f), 4, 3.0f, 0.0f, random).HasValue());
+    ASSERT_TRUE(particles->CreateChecked({0x6ae, {1, 2, 3}, {}, glm::vec3(1.0f), 4, 3.0f}, 0.0f, random).HasValue());
     Particle& hole = Only(*particles, 0);
     EXPECT_EQ(hole.life, 30);
     EXPECT_EQ(hole.rotation, 136.0f);
@@ -883,7 +889,7 @@ TEST(Cl11Particles, TheFantaTakesEverySubtype)
         auto particles = std::make_unique<Particles>();
         CrtRandom random(Seed);
         ASSERT_TRUE(
-            particles->CreateChecked(0x6ec, {1, 2, 3}, {}, glm::vec3(1.0f), subtype, 1.0f, 0.0f, random).HasValue());
+            particles->CreateChecked({0x6ec, {1, 2, 3}, {}, glm::vec3(1.0f), subtype, 1.0f}, 0.0f, random).HasValue());
         Draws draws;
         const Particle& fanta = Only(*particles, 0);
         EXPECT_EQ(fanta.life, subtype == 6 ? 32 : 24) << subtype;
@@ -895,7 +901,7 @@ TEST(Cl11Particles, TheFantaTakesEverySubtype)
 
     auto particles = std::make_unique<Particles>();
     CrtRandom random(Seed);
-    ASSERT_TRUE(particles->CreateChecked(0x6ed, {10, 20, 30}, {}, glm::vec3(1.0f), 7, 1.5f, 0.0f, random).HasValue());
+    ASSERT_TRUE(particles->CreateChecked({0x6ed, {10, 20, 30}, {}, glm::vec3(1.0f), 7, 1.5f}, 0.0f, random).HasValue());
     Draws draws;
     Particle& swirl = Only(*particles, 0);
     EXPECT_EQ(swirl.life, 15);
@@ -934,8 +940,8 @@ TEST(Cl11Particles, TheOwnedFantasReadTheActionAndTheHandsOfTheirOwner)
                 SCOPED_TRACE(testing::Message() << subtype << "/" << int{action} << "/" << hands);
                 auto particles = std::make_unique<Particles>();
                 CrtRandom random(Seed);
-                const auto created = particles->CreateOwnedChecked(0x6ec, {1, 2, 3}, {}, glm::vec3(1.0f), subtype, 3.4f,
-                                                                   0.0f, random, 0, owner);
+                const auto created = particles->CreateOwnedChecked(
+                    {0x6ec, {1, 2, 3}, {}, glm::vec3(1.0f), subtype, 3.4f}, 0.0f, random, 0, owner);
                 ASSERT_TRUE(created.HasValue() && created.Value().has_value());
                 EXPECT_EQ(random.State(), AfterDraws(Seed, 2).State());
                 Particle& fanta = Only(*particles, *created.Value());
@@ -976,13 +982,13 @@ TEST(Cl11Particles, TheOwnedFantasReadTheActionAndTheHandsOfTheirOwner)
         }
         auto lost = std::make_unique<Particles>();
         CrtRandom random(Seed);
-        ASSERT_TRUE(
-            lost->CreateOwnedChecked(0x6ec, {}, {}, glm::vec3(1.0f), subtype, 1.0f, 0.0f, random, 0, owner).HasValue());
+        ASSERT_TRUE(lost->CreateOwnedChecked({0x6ec, {}, {}, glm::vec3(1.0f), subtype, 1.0f}, 0.0f, random, 0, owner)
+                        .HasValue());
         const auto stepped = Step(*lost, random, 0.0f);
         ASSERT_FALSE(stepped.HasValue());
         EXPECT_EQ(stepped.Error(), ParticleError::MissingOwner);
         auto free = std::make_unique<Particles>();
-        ASSERT_TRUE(free->CreateChecked(0x6ec, {}, {}, glm::vec3(1.0f), subtype, 1.0f, 0.0f, random).HasValue());
+        ASSERT_TRUE(free->CreateChecked({0x6ec, {}, {}, glm::vec3(1.0f), subtype, 1.0f}, 0.0f, random).HasValue());
         EXPECT_EQ(Only(*free, 0).typedOwner, ParticleOwner{});
         EXPECT_TRUE(Step(*free, random, 0.0f).HasValue());
     }
@@ -999,7 +1005,7 @@ TEST(Cl11Particles, TheBlazeLivesTwelveAndWalksItsFourFrames)
         auto particles = std::make_unique<Particles>();
         CrtRandom random(Seed);
         const auto created =
-            particles->CreateChecked(0x5ee, {1, 2, 3}, {40, 0, 0}, glm::vec3(1.0f), subtype, 3.0f, 0.0f, random);
+            particles->CreateChecked({0x5ee, {1, 2, 3}, {40, 0, 0}, glm::vec3(1.0f), subtype, 3.0f}, 0.0f, random);
         ASSERT_TRUE(created.HasValue());
         ASSERT_TRUE(created.Value().has_value());
         Particle& blaze = Only(*particles, *created.Value());
@@ -1045,7 +1051,7 @@ TEST(Cl11Particles, TheCinderRisesShrinksAndTheJavelinOneFades)
         auto particles = std::make_unique<Particles>();
         CrtRandom random(Seed);
         const auto created =
-            particles->CreateChecked(0x6ad, {1, 2, 3}, {0, 0, 0}, glm::vec3(0.8f), subtype, 2.0f, 0.0f, random);
+            particles->CreateChecked({0x6ad, {1, 2, 3}, {0, 0, 0}, glm::vec3(0.8f), subtype, 2.0f}, 0.0f, random);
         ASSERT_TRUE(created.HasValue());
         ASSERT_TRUE(created.Value().has_value());
         Particle& cinder = Only(*particles, *created.Value());
@@ -1101,7 +1107,7 @@ TEST(Cl11Particles, TheCinderRisesShrinksAndTheJavelinOneFades)
     for (Particle& particle : full->All())
         particle.alive = true;
     CrtRandom random(Seed);
-    const auto refused = full->CreateChecked(0x6ad, {1, 2, 3}, {}, glm::vec3(1.0f), 1, 1.0f, 0.0f, random);
+    const auto refused = full->CreateChecked({0x6ad, {1, 2, 3}, {}, glm::vec3(1.0f), 1, 1.0f}, 0.0f, random);
     ASSERT_TRUE(refused.HasValue());
     EXPECT_FALSE(refused.Value().has_value());
     EXPECT_EQ(random.State(), CrtRandom(Seed).State());
@@ -1114,7 +1120,7 @@ TEST(Cl11Particles, TheFlaresFiveAndEightFollowTheTrailAndTheZero)
 {
     auto particles = std::make_unique<Particles>();
     CrtRandom random(Seed);
-    const auto five = particles->CreateChecked(0x5ac, {1, 2, 3}, {}, {0.5f, 0.6f, 1.0f}, 5, 0.7f, 0.0f, random);
+    const auto five = particles->CreateChecked({0x5ac, {1, 2, 3}, {}, {0.5f, 0.6f, 1.0f}, 5, 0.7f}, 0.0f, random);
     ASSERT_TRUE(five.HasValue());
     ASSERT_TRUE(five.Value().has_value());
     Particle& trail = Only(*particles, *five.Value());
@@ -1133,8 +1139,8 @@ TEST(Cl11Particles, TheFlaresFiveAndEightFollowTheTrailAndTheZero)
     auto zeros = std::make_unique<Particles>();
     CrtRandom eightRandom(Seed);
     CrtRandom zeroRandom(Seed);
-    const auto eight = eights->CreateChecked(0x5ac, {10, 20, 30}, {}, glm::vec3(1.0f), 8, 1.0f, 0.0f, eightRandom);
-    const auto zero = zeros->CreateChecked(0x5ac, {10, 20, 30}, {}, glm::vec3(1.0f), 0, 1.0f, 0.0f, zeroRandom);
+    const auto eight = eights->CreateChecked({0x5ac, {10, 20, 30}, {}, glm::vec3(1.0f), 8, 1.0f}, 0.0f, eightRandom);
+    const auto zero = zeros->CreateChecked({0x5ac, {10, 20, 30}, {}, glm::vec3(1.0f), 0, 1.0f}, 0.0f, zeroRandom);
     ASSERT_TRUE(eight.HasValue() && eight.Value().has_value());
     ASSERT_TRUE(zero.HasValue() && zero.Value().has_value());
     Particle& spark = Only(*eights, *eight.Value());
@@ -1179,7 +1185,7 @@ TEST(Cl11Particles, TheShineSparksOfTheFootFlashAndBlink)
         auto particles = std::make_unique<Particles>();
         CrtRandom random(Seed);
         const auto created =
-            particles->CreateChecked(0x5ad, {1, 2, 3}, {}, {1.0f, 0.5f, 0.25f}, subtype, 1.3f, 0.0f, random);
+            particles->CreateChecked({0x5ad, {1, 2, 3}, {}, {1.0f, 0.5f, 0.25f}, subtype, 1.3f}, 0.0f, random);
         ASSERT_TRUE(created.HasValue() && created.Value().has_value());
         Particle& spark = Only(*particles, *created.Value());
         Draws draws;
@@ -1213,7 +1219,7 @@ TEST(Cl11Particles, TheShineSparksOfTheFootFlashAndBlink)
     }
     auto particles = std::make_unique<Particles>();
     CrtRandom random(Seed);
-    EXPECT_FALSE(particles->CreateChecked(0x5ad, {}, {}, glm::vec3(1.0f), 5, 1.0f, 0.0f, random).HasValue());
+    EXPECT_FALSE(particles->CreateChecked({0x5ad, {}, {}, glm::vec3(1.0f), 5, 1.0f}, 0.0f, random).HasValue());
 }
 
 // 0x543f49..0x544085 and 0x548000..0x5480ab: mist 0x6f1/1 of 0x1b7 is born like /0 (life 30, turn, scale
@@ -1224,7 +1230,7 @@ TEST(Cl11Particles, TheArmMistIsBornWithoutTheSceneAndFadesEveryStep)
 {
     auto particles = std::make_unique<Particles>();
     CrtRandom random(Seed);
-    const auto created = particles->CreateChecked(0x6f1, {100, 200, 300}, {}, glm::vec3(1.0f), 1, 1.0f, 0.0f, random);
+    const auto created = particles->CreateChecked({0x6f1, {100, 200, 300}, {}, glm::vec3(1.0f), 1, 1.0f}, 0.0f, random);
     ASSERT_TRUE(created.HasValue()) << static_cast<int>(created.Error());
     ASSERT_TRUE(created.Value().has_value());
     Particle& mist = Only(*particles, *created.Value());
@@ -1263,7 +1269,7 @@ TEST(Cl11Particles, TheArmMistIsBornWithoutTheSceneAndFadesEveryStep)
     for (Particle& particle : particles->All())
         particle.alive = true;
     CrtRandom full(Seed);
-    const auto none = particles->CreateChecked(0x6f1, {}, {}, glm::vec3(1.0f), 1, 1.0f, 0.0f, full);
+    const auto none = particles->CreateChecked({0x6f1, {}, {}, glm::vec3(1.0f), 1, 1.0f}, 0.0f, full);
     ASSERT_TRUE(none.HasValue());
     EXPECT_FALSE(none.Value().has_value());
     EXPECT_EQ(full.State(), Seed);
@@ -1279,7 +1285,7 @@ TEST(Cl11Particles, TheShockWaveParticleFadesAndGrows)
         auto particles = std::make_unique<Particles>();
         CrtRandom random(Seed);
         const auto created =
-            particles->CreateChecked(0x6eb, {1, 2, 3}, {0, 45, 45}, glm::vec3(5.0f), subtype, 0.5f, 0.0f, random);
+            particles->CreateChecked({0x6eb, {1, 2, 3}, {0, 45, 45}, glm::vec3(5.0f), subtype, 0.5f}, 0.0f, random);
         ASSERT_TRUE(created.HasValue());
         ASSERT_TRUE(created.Value().has_value());
         Particle& wave = Only(*particles, *created.Value());
@@ -1315,7 +1321,7 @@ TEST(Cl11Particles, TheDropsBubbleFloatRiseAndStop)
         CrtRandom random(Seed);
         const float asked = 0.1f;
         const auto created =
-            particles->CreateChecked(0x607, {10, 20, 30}, {}, glm::vec3(0.25f), subtype, asked, 0.0f, random);
+            particles->CreateChecked({0x607, {10, 20, 30}, {}, glm::vec3(0.25f), subtype, asked}, 0.0f, random);
         ASSERT_TRUE(created.HasValue() && created.Value().has_value());
         Particle& drop = Only(*particles, *created.Value());
         Draws draws;
@@ -1391,7 +1397,7 @@ TEST(Cl11Particles, TheDropsBubbleFloatRiseAndStop)
         // A /4 that does not pass 350 rises and loses one life, like /2.
         auto low = std::make_unique<Particles>();
         CrtRandom lowRandom(Seed);
-        const auto made = low->CreateChecked(0x607, {10, 20, 30}, {}, glm::vec3(0.25f), 4, 0.1f, 0.0f, lowRandom);
+        const auto made = low->CreateChecked({0x607, {10, 20, 30}, {}, glm::vec3(0.25f), 4, 0.1f}, 0.0f, lowRandom);
         ASSERT_TRUE(made.HasValue() && made.Value().has_value());
         const Particle& drop = low->All()[*made.Value()];
         const Particle before = drop;
@@ -1408,7 +1414,7 @@ TEST(Cl11Particles, TheDropsBubbleFloatRiseAndStop)
     }
     auto particles = std::make_unique<Particles>();
     CrtRandom random(Seed);
-    const auto outside = particles->CreateChecked(0x607, {}, {}, glm::vec3(1.0f), 5, 1.0f, 0.0f, random);
+    const auto outside = particles->CreateChecked({0x607, {}, {}, glm::vec3(1.0f), 5, 1.0f}, 0.0f, random);
     ASSERT_FALSE(outside.HasValue());
     EXPECT_EQ(outside.Error(), ParticleError::UnsupportedSubtype);
 }
@@ -1447,7 +1453,7 @@ TEST(Cl11Particles, TheFallingShineDriftsDownAndLeavesAFlareEachStep)
     CrtRandom random(Seed);
     const glm::vec3 from{100, 200, 300};
     const float asked = 0.6f;
-    const auto created = particles->CreateChecked(0x5fc, from, {10, 20, 30}, glm::vec3(0.5f), 2, asked, 0.0f, random);
+    const auto created = particles->CreateChecked({0x5fc, from, {10, 20, 30}, glm::vec3(0.5f), 2, asked}, 0.0f, random);
     ASSERT_TRUE(created.HasValue() && created.Value().has_value());
     Particle& shine = Only(*particles, *created.Value());
     Draws draws;
@@ -1513,7 +1519,7 @@ TEST(Cl11Particles, TheFallingShineDriftsDownAndLeavesAFlareEachStep)
     for (Particle& particle : full->All())
         particle.alive = true;
     CrtRandom untouched(Seed);
-    const auto refused = full->CreateChecked(0x5fc, from, {}, glm::vec3(1.0f), 2, asked, 0.0f, untouched);
+    const auto refused = full->CreateChecked({0x5fc, from, {}, glm::vec3(1.0f), 2, asked}, 0.0f, untouched);
     ASSERT_TRUE(refused.HasValue());
     EXPECT_FALSE(refused.Value().has_value());
     EXPECT_EQ(untouched.State(), CrtRandom(Seed).State());

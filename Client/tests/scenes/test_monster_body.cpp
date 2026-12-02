@@ -50,7 +50,7 @@
 // plus its index), shows which pass draws which mesh with which texture, color and blend.
 namespace
 {
-const Client::Effects::ActorEffectHooks EffectHooks;
+const Client::Joints::EffectSpawner Spawner;
 using Client::Kernel::ActorState;
 using Client::Math::RoundedSin;
 using Client::Render::ModelBlend;
@@ -222,7 +222,7 @@ protected:
                                                           .originalFrame = originalFrame,
                                                           .cameraShake = &m_shake,
                                                           .effects = m_effects.get(),
-                                                          .effectHooks = &EffectHooks,
+                                                          .effectSpawner = &Spawner,
                                                           .particles = m_particles.get(),
                                                           .terrainHeight = m_terrainHeight,
                                                           .joints = m_joints};
@@ -242,7 +242,7 @@ protected:
         const auto emitted = Client::Actors::Drawing::EmitVertexEffectsOf(
             *m_models.Find(Client::Models::ModelId{m_actor->type}), m_transform.scale, m_meshes,
             {.mesh = mesh, .type = type, .subtype = subtype},
-            {.effects = effects.get(), .particles = particles.get(), .effectHooks = &EffectHooks}, random);
+            {.effects = effects.get(), .particles = particles.get(), .effectSpawner = &Spawner}, random);
         EXPECT_TRUE(emitted.HasValue()) << emitted.Error();
         EXPECT_EQ(m_cloth.random.State(), random.State());
         std::size_t made = 0;
@@ -569,9 +569,8 @@ TEST(MonsterBodyStonesTest, OneCornerOfTheFallingStonesWithTheSeedEight)
     };
     auto effects = std::make_unique<Client::Effects::ModelEffects>();
     Client::Crt::CrtRandom random{8};
-    const auto emitted =
-        Client::Actors::Drawing::EmitVertexEffectsOf(model, 1.0f, posed, {.mesh = 0, .type = 0x10a},
-                                                     {.effects = effects.get(), .effectHooks = &EffectHooks}, random);
+    const auto emitted = Client::Actors::Drawing::EmitVertexEffectsOf(
+        model, 1.0f, posed, {.mesh = 0, .type = 0x10a}, {.effects = effects.get(), .effectSpawner = &Spawner}, random);
     ASSERT_TRUE(emitted.HasValue()) << emitted.Error();
     EXPECT_EQ(random.State(), after(19));
     const auto made = effects->Effects();
@@ -592,7 +591,7 @@ TEST(MonsterBodyStonesTest, OneCornerOfTheFallingStonesWithTheSeedEight)
         effect.alive = true;
     Client::Crt::CrtRandom full{8};
     ASSERT_TRUE(Client::Actors::Drawing::EmitVertexEffectsOf(model, 1.0f, posed, {.mesh = 0, .type = 0x10a},
-                                                             {.effects = effects.get(), .effectHooks = &EffectHooks},
+                                                             {.effects = effects.get(), .effectSpawner = &Spawner},
                                                              full)
                     .HasValue());
     EXPECT_EQ(full.State(), after(2));

@@ -13,7 +13,6 @@
 #include "Joints/FaunaJointCreation.h"
 #include "Kernel/DrawTailState.h"
 #include "Effects/ActorEffectHooks.h"
-#include "Session/CharacterDrawHooks.h"
 #include "Effects/BlastModelEffects.h"
 #include "Effects/ModelEffects.h"
 #include "Particles/Particles.h"
@@ -37,7 +36,7 @@
 
 namespace
 {
-const Client::Effects::ActorEffectHooks EffectHooks;
+const Client::Joints::EffectSpawner Spawner;
 
 class VertexModels final : public Client::Models::IModelLibrary
 {
@@ -74,7 +73,7 @@ TEST(VertexEffectsTest, RepeatedCornersConsumeThreeDrawsEachEvenWithAFullEffectP
     Client::Crt::CrtRandom random(1), expected(1);
     expected.Discard(18);
     const auto result =
-        Client::Actors::Drawing::EmitVertexEffects(models, object, meshes, 0, 0x131, 0, *effects, &EffectHooks, random);
+        Client::Actors::Drawing::EmitVertexEffects(models, object, meshes, 0, 0x131, 0, *effects, &Spawner, random);
     ASSERT_TRUE(result.HasValue()) << result.Error();
     EXPECT_EQ(random.State(), expected.State());
 }
@@ -91,7 +90,7 @@ TEST(VertexEffectsTest, GateChildrenUseThePublishedScratchAndRunTheirConstructor
     // CRT seed 2: 45 % 3 = 0; the second draw chooses 0x12f/0x130; eight from the constructor.
     expected.Discard(10);
     const auto result =
-        Client::Actors::Drawing::EmitVertexEffects(models, object, meshes, 0, 0x12f, 0, *effects, &EffectHooks, random);
+        Client::Actors::Drawing::EmitVertexEffects(models, object, meshes, 0, 0x12f, 0, *effects, &Spawner, random);
     ASSERT_TRUE(result.HasValue()) << result.Error();
     EXPECT_TRUE(effects->Effects()[0].alive);
     EXPECT_EQ(effects->Effects()[0].transform.position, (glm::vec3{11, 22, 83}));
@@ -110,10 +109,10 @@ TEST(VertexEffectsTest, AnInvalidMeshAndSignedEmptyPolygonsDoNotConsumeRandom)
     Client::Crt::CrtRandom random(1);
     const Client::Actors::Drawing::DrawnObject object;
     ASSERT_TRUE(
-        Client::Actors::Drawing::EmitVertexEffects(models, object, meshes, -1, 0x131, 0, *effects, &EffectHooks, random)
+        Client::Actors::Drawing::EmitVertexEffects(models, object, meshes, -1, 0x131, 0, *effects, &Spawner, random)
             .HasValue());
     ASSERT_TRUE(
-        Client::Actors::Drawing::EmitVertexEffects(models, object, meshes, 0, 0x131, 0, *effects, &EffectHooks, random)
+        Client::Actors::Drawing::EmitVertexEffects(models, object, meshes, 0, 0x131, 0, *effects, &Spawner, random)
             .HasValue());
     EXPECT_EQ(random.State(), 1u);
 }
@@ -130,7 +129,7 @@ TEST(VertexEffectsTest, TheTwoProjectileFamiliesPreserveTheirDifferentChildSubty
         auto effects = std::make_unique<Client::Effects::ModelEffects>();
         Client::Crt::CrtRandom random(2), expected(2);
         const auto result = Client::Actors::Drawing::EmitVertexEffects(models, object, meshes, 0, family, 0, *effects,
-                                                                       &EffectHooks, random);
+                                                                       &Spawner, random);
         ASSERT_TRUE(result.HasValue()) << result.Error();
         EXPECT_TRUE(effects->Effects()[0].alive);
         EXPECT_EQ(effects->Effects()[0].subtype, family == 0x12d ? 1 : 0);
@@ -166,7 +165,7 @@ TEST(VertexEffectsTest, TheGolemStonesComeOneInFortyFiveUpToTwenty)
         }
         ASSERT_EQ(counted, 20);
         const auto result = Client::Actors::Drawing::EmitVertexEffects(models, object, meshes, 0, 0x13c, subtype,
-                                                                       *effects, &EffectHooks, random);
+                                                                       *effects, &Spawner, random);
         ASSERT_TRUE(result.HasValue()) << result.Error();
         EXPECT_EQ(random.State(), expected.State());
         const auto live = static_cast<std::size_t>(
@@ -194,8 +193,6 @@ TEST(VertexEffectsTest, TheGolemStonesComeOneInFortyFiveUpToTwenty)
 using Client::Actors::Drawing::EmitVertexEffectsOf;
 using Client::Crt::CrtRandom;
 using Client::Models::SkinnedMesh;
-
-const Client::Session::CharacterDrawHooks JointHooks;
 
 // A model with `count` triangles of one corner (vertex 0) in mesh 0.
 Client::Data::Models::Model OneCornerModel(std::size_t count)
@@ -235,7 +232,7 @@ TEST(VertexEffectsTest, TheStonesOfTheStruckGlowTakeTheirSubtypes)
         if (probe.childSubtype >= 0)
             expected.Discard(8);
         ASSERT_TRUE(EmitVertexEffectsOf(model, 1.0f, meshes, {.type = 0x10a, .subtype = probe.subtype},
-                                        {.effects = effects.get(), .effectHooks = &EffectHooks}, random)
+                                        {.effects = effects.get(), .effectSpawner = &Spawner}, random)
                         .HasValue());
         EXPECT_EQ(random.State(), expected.State());
         ASSERT_EQ(Alive(*effects), probe.childSubtype >= 0 ? 1u : 0u);
@@ -280,7 +277,7 @@ TEST(VertexEffectsTest, TheGateStonesComeWithADimLight)
             }
         }
         ASSERT_TRUE(EmitVertexEffectsOf(model, 1.0f, meshes, {.type = 0x10c, .subtype = subtype},
-                                        {.effects = effects.get(), .effectHooks = &EffectHooks}, random)
+                                        {.effects = effects.get(), .effectSpawner = &Spawner}, random)
                         .HasValue());
         EXPECT_EQ(random.State(), expected.State());
         EXPECT_EQ(Alive(*effects), Alive(*twin));
@@ -323,7 +320,7 @@ TEST(VertexEffectsTest, TheSkinShellsComeOneInEightWithTheJointSubtype)
                             .has_value());
         }
         const auto result = Client::Actors::Drawing::EmitVertexEffects(
-            models, object, meshes, 0, Client::Effects::SkinShellEffect, subtype, *effects, &EffectHooks, random);
+            models, object, meshes, 0, Client::Effects::SkinShellEffect, subtype, *effects, &Spawner, random);
         ASSERT_TRUE(result.HasValue()) << result.Error();
         EXPECT_EQ(random.State(), expected.State());
         std::size_t made = 0;
@@ -348,9 +345,8 @@ TEST(VertexEffectsTest, TheSkinShellsComeOneInEightWithTheJointSubtype)
             effect.alive = true;
         Client::Crt::CrtRandom full(4), corners(4);
         corners.Discard(static_cast<std::uint32_t>(3 * models.model.meshes[0].triangles.size()));
-        ASSERT_TRUE(Client::Actors::Drawing::EmitVertexEffects(models, object, meshes, 0,
-                                                               Client::Effects::SkinShellEffect, subtype, *effects,
-                                                               &EffectHooks, full)
+        ASSERT_TRUE(Client::Actors::Drawing::EmitVertexEffects(
+                        models, object, meshes, 0, Client::Effects::SkinShellEffect, subtype, *effects, &Spawner, full)
                         .HasValue());
         EXPECT_EQ(full.State(), corners.State());
     }
@@ -405,7 +401,7 @@ TEST(VertexEffectsTest, TheRavenShoutLeavesSpritesOrJointsEveryTwentyTwoTriangle
     }
     ASSERT_TRUE(EmitVertexEffectsOf(model, 1.0f, meshes,
                                     {.type = 0x5ac, .subtype = 1, .angles = {0.0f, 0.0f, 45.0f}, .target = &target},
-                                    {.joints = joints, .jointHooks = &JointHooks}, shout)
+                                    {.joints = joints, .effectSpawner = &Spawner}, shout)
                     .HasValue());
     EXPECT_EQ(shout.State(), expected.State());
     // By hand, with seed 9 (68, 6151, 18175, 22398) and the turn at 45: (−68, 0, 31 − 60 + 45) and (−85, 0, 78 − 60 +
@@ -424,7 +420,7 @@ TEST(VertexEffectsTest, TheRavenShoutLeavesSpritesOrJointsEveryTwentyTwoTriangle
 
     CrtRandom orphan(9);
     const auto cut = EmitVertexEffectsOf(model, 1.0f, meshes, {.type = 0x5ac, .subtype = 1},
-                                         {.joints = joints, .jointHooks = &JointHooks}, orphan);
+                                         {.joints = joints, .effectSpawner = &Spawner}, orphan);
     ASSERT_FALSE(cut.HasValue());
     EXPECT_NE(cut.Error().find("0x4eefc5"), std::string::npos) << cut.Error();
 }
@@ -443,8 +439,9 @@ TEST(VertexEffectsTest, TheFadingParticlesComeOneInThirty)
     {
         if (expected.Next() % 30 != 0)
             continue;
-        ASSERT_TRUE(twin->CreateChecked(0x607, {11, 22, 33}, glm::vec3(0.0f), glm::vec3(1.0f), 2, 1.0f, Clock, expected)
-                        .HasValue());
+        ASSERT_TRUE(
+            twin->CreateChecked({0x607, {11, 22, 33}, glm::vec3(0.0f), glm::vec3(1.0f), 2, 1.0f}, Clock, expected)
+                .HasValue());
     }
     ASSERT_TRUE(EmitVertexEffectsOf(model, 1.0f, meshes, {.type = 0x607},
                                     {.particles = particles.get(), .worldClock = Clock}, random)

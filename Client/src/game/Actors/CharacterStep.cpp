@@ -333,7 +333,7 @@ Core::Expected<void, std::string> LeaveTheRemainsOf(Kernel::ActorState& actor, c
                                                       .effects = context.world.Map().effects,
                                                       .random = context.random,
                                                       .marks = context.groundMarks,
-                                                      .effectHooks = context.effectHooks});
+                                                      .effectSpawner = context.effectSpawner});
 }
 
 // 0x4fcb10(c, c) from 0x4fce57, with the action that finished.
@@ -656,7 +656,7 @@ Core::Expected<void, std::string> CreateTheActionFlare(Kernel::ActorState& actor
     const glm::vec3 point = SharedBonePoint(actor, FlareBone, glm::vec3(0.0f), context.world);
     if (context.particles == nullptr)
         return Core::Unexpected(std::string("0x4fdb92: falta el pool de partículas de la acción con 0x5ac/0"));
-    const auto made = context.particles->CreateChecked(FlareType, point, actor.angles, Light, 0, 1.0f,
+    const auto made = context.particles->CreateChecked({FlareType, point, actor.angles, Light, 0, 1.0f},
                                                        context.worldClock, context.random);
     if (!made.HasValue())
         return Core::Unexpected(
@@ -819,7 +819,7 @@ Core::Expected<void, std::string> EmitSkillParticle(std::int32_t type, const glm
 {
     if (context.particles == nullptr)
         return Core::Unexpected(std::format("{}: falta el pool de partículas de la skill", address));
-    const auto made = context.particles->CreateChecked(type, point, actor.angles, light, subtype, scale,
+    const auto made = context.particles->CreateChecked({type, point, actor.angles, light, subtype, scale},
                                                        context.worldClock, context.random);
     if (!made.HasValue())
         return Core::Unexpected(std::format("{}: la partícula {:#x}/{} de la skill falla con error {}", address, type,
@@ -932,8 +932,9 @@ Core::Expected<void, std::string> BlowTheAtlansBubble(const Kernel::ActorState& 
         return Core::Unexpected(
             std::format("0x506d77: falta el pool de partículas de la burbuja de Atlans, lugar {}", slot));
     }
-    const auto created = context.particles->CreateChecked(Particles::DropParticle, point, actor.angles, glm::vec3(1.0f),
-                                                          0, 1.0f, context.worldClock, context.random, 0);
+    const auto created =
+        context.particles->CreateChecked({Particles::DropParticle, point, actor.angles, glm::vec3(1.0f), 0, 1.0f},
+                                         context.worldClock, context.random, 0);
     if (!created.HasValue())
     {
         return Core::Unexpected(std::format("0x506d77: la burbuja 0x607/0 del lugar {} falla con error {}", slot,
@@ -963,8 +964,8 @@ Core::Expected<void, std::string> DropTheDevilSquareRain(const Kernel::ActorStat
             return Core::Unexpected(std::format(
                 "{}: falta el pool de partículas de la lluvia de Devil Square, lugar {}", RainAddresses[drop], slot));
         }
-        const auto created = context.particles->CreateChecked(RainParticle, point, actor.angles, glm::vec3(1.0f), 0,
-                                                              1.0f, context.worldClock, context.random, 0);
+        const auto created = context.particles->CreateChecked(
+            {RainParticle, point, actor.angles, glm::vec3(1.0f), 0, 1.0f}, context.worldClock, context.random, 0);
         if (!created.HasValue())
         {
             return Core::Unexpected(std::format("{}: la gota 0x68/0 del lugar {} falla con error {}",
@@ -1135,7 +1136,7 @@ Core::Expected<void, std::string> StepTheEffects(Kernel::ActorState& actor, std:
             return Core::Unexpected(
                 std::format("0x5087fc: falta el pool de partículas de los pasos de Kalima, lugar {} ", slot));
         const auto made = context.particles->CreateKalimaChecked(
-            FootstepParticle, position, actor.angles, glm::vec3(0.3f), FootstepSubtype, 1.0f, context.worldClock,
+            {FootstepParticle, position, actor.angles, glm::vec3(0.3f), FootstepSubtype, 1.0f}, context.worldClock,
             context.random, static_cast<std::int32_t>(context.scene));
         if (!made.HasValue())
             return Core::Unexpected(std::string("0x5087fc: falló el alta6f4/1 de los pasos de Kalima"));
@@ -1265,9 +1266,9 @@ ActorCooldownServices CharacterCooldownServices(const CharacterStepContext& cont
             constexpr std::int32_t BrakeDustSubtype = 1;
             if (context.particles == nullptr)
                 return Core::Unexpected(std::string("0x506a73: falta el pool de partículas del polvo 0x5f3/1"));
-            const auto created =
-                context.particles->CreateChecked(Particles::DustParticle, position, actor.angles, actor.light,
-                                                 BrakeDustSubtype, 1.0f, context.worldClock, context.random, 0);
+            const auto created = context.particles->CreateChecked(
+                {Particles::DustParticle, position, actor.angles, actor.light, BrakeDustSubtype, 1.0f},
+                context.worldClock, context.random, 0);
             if (!created.HasValue())
                 return Core::Unexpected(std::format("0x506a73: el polvo 0x5f3/1 falla con error {}",
                                                     static_cast<unsigned>(created.Error())));
@@ -1275,12 +1276,12 @@ ActorCooldownServices CharacterCooldownServices(const CharacterStepContext& cont
         },
         .effect = [&context](std::int32_t type, const Kernel::ActorState& actor) -> Core::Expected<void, std::string>
         {
-            if (context.effectHooks == nullptr)
+            if (context.effectSpawner == nullptr)
                 return Core::Unexpected(
                     std::string("0x506ab7: faltan los ganchos de efectos del guijarro 0xc8 o 0xc9"));
-            static_cast<void>(context.effectHooks->CreateTheStoneChip(context.world.Map().effects,
-                                                                      static_cast<std::int16_t>(type), actor.position,
-                                                                      actor.angles, actor.light, context.random));
+            static_cast<void>(context.effectSpawner->SpawnStoneChip(context.world.Map().effects,
+                                                                    static_cast<std::int16_t>(type), actor.position,
+                                                                    actor.angles, actor.light, context.random));
             return {};
         }};
 }

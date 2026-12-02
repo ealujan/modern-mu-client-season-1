@@ -212,8 +212,9 @@ void Fly(DarkSpirit& spirit, const DarkSpiritOwner& owner, const glm::vec3& dest
         const glm::vec3 from = bone < spirit.pose.size()
                                    ? Math::OriginalVectorTransform(glm::vec3(0.0f), spirit.pose[bone])
                                    : spirit.position;
-        (void)particles.Create(Particles::SparkParticle, from, spirit.angles, SparkLight, Particles::RavenSparkSubtype,
-                               SparkScale, worldClock, random);
+        (void)particles.Create(
+            {Particles::SparkParticle, from, spirit.angles, SparkLight, Particles::RavenSparkSubtype, SparkScale},
+            worldClock, random);
     }
     // 0x417bcb: distance² on the x87 (fst stores it as float and compares the 53-bit one).
     const double distance =

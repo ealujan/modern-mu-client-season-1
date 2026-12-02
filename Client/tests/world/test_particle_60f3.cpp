@@ -177,7 +177,7 @@ TEST(Particle60f3Test, FourRandomValuesInitializeAndRetainResidualFields)
     const float clock = 0;
     [[maybe_unused]] Trigonometry trig;
     const auto result =
-        particles.CreateChecked(Type, {2, 3, 4}, {8, 9, 10}, {1, 2, 3}, 3, 2, std::cref(clock), random, 91, trig);
+        particles.CreateChecked({Type, {2, 3, 4}, {8, 9, 10}, {1, 2, 3}, 3, 2}, std::cref(clock), random, 91, trig);
     ASSERT_TRUE(result.HasValue());
     ASSERT_TRUE(result.Value().has_value());
     EXPECT_EQ(p.life, 60);
@@ -202,7 +202,7 @@ TEST(Particle60f3Test, FullPoolReturnsBeforeAdmissionOrRandom)
     Crt::CrtRandom random(7);
     const float clock = 0;
     [[maybe_unused]] Trigonometry trig;
-    const auto result = particles.CreateChecked(Type, {}, {}, {}, 3, 2, std::cref(clock), random, 0, trig);
+    const auto result = particles.CreateChecked({Type, {}, {}, {}, 3, 2}, std::cref(clock), random, 0, trig);
     ASSERT_TRUE(result.HasValue());
     EXPECT_FALSE(result.Value());
     EXPECT_EQ(random.State(), 7u);
@@ -414,7 +414,7 @@ TEST(Particle60f3Test, AliasInputsAreReadInPrefixOrderAndResidualSlotCanBeReused
     const float clock = 0;
     [[maybe_unused]] Trigonometry trig;
     const auto created =
-        particles.CreateChecked(Type, p.light, p.start, p.position, 3, 2, std::cref(clock), random, 0, trig);
+        particles.CreateChecked({Type, p.light, p.start, p.position, 3, 2}, std::cref(clock), random, 0, trig);
     ASSERT_TRUE(created.HasValue());
     ASSERT_TRUE(created.Value());
     EXPECT_EQ(p.position, glm::vec3(1, 2, 3));
@@ -422,7 +422,7 @@ TEST(Particle60f3Test, AliasInputsAreReadInPrefixOrderAndResidualSlotCanBeReused
     EXPECT_EQ(p.start, glm::vec3(1, 2, 3));
     EXPECT_EQ(p.angles, glm::vec3(0));
     particles.Clear();
-    const auto reused = particles.CreateChecked(Type, {4, 5, 6}, {}, {}, 3, 2, std::cref(clock), random, 0, trig);
+    const auto reused = particles.CreateChecked({Type, {4, 5, 6}, {}, {}, 3, 2}, std::cref(clock), random, 0, trig);
     ASSERT_TRUE(reused.HasValue());
     ASSERT_TRUE(reused.Value());
     EXPECT_EQ(*reused.Value(), 0u);
@@ -436,11 +436,11 @@ TEST(Particle60f3Test, LegacyAndUnaccreditedCreationSubtypesRemainRejected)
     Crt::CrtRandom random(7);
     const float clock = 0;
     [[maybe_unused]] Trigonometry trig;
-    const auto legacy = particles.CreateChecked(Type, {}, {}, {}, 3, 1, clock, random, 0);
+    const auto legacy = particles.CreateChecked({Type, {}, {}, {}, 3, 1}, clock, random, 0);
     ASSERT_FALSE(legacy.HasValue());
     EXPECT_EQ(legacy.Error(), Particles::ParticleError::UnsupportedType);
     // CrywolfArrowDependenciesTest covers /5's creation and step. /6 (0x542eeb) is still uncredited.
-    const auto result = particles.CreateChecked(Type, {}, {}, {}, 6, 1, std::cref(clock), random, 0, trig);
+    const auto result = particles.CreateChecked({Type, {}, {}, {}, 6, 1}, std::cref(clock), random, 0, trig);
     ASSERT_FALSE(result.HasValue());
     EXPECT_EQ(result.Error(), Particles::ParticleError::UnsupportedSubtype);
     EXPECT_EQ(random.State(), 7u);
@@ -739,7 +739,7 @@ TEST(Particle60f3Test, CompleteCreateStepDrawChainKeepsCommonMovementAndEarlyDra
     trig.argument = -0x1.b9999a08p+2;
     trig.sineProduct = 20 + 0x1p-48;
     const auto created =
-        particles.CreateChecked(Type, {-20, 100, 4}, {}, {1, 2, 3}, 3, 2, std::cref(clock), random, 0, trig);
+        particles.CreateChecked({Type, {-20, 100, 4}, {}, {1, 2, 3}, 3, 2}, std::cref(clock), random, 0, trig);
     ASSERT_TRUE(created.HasValue());
     ASSERT_TRUE(created.Value());
     auto& p = particles.All()[*created.Value()];
@@ -770,7 +770,7 @@ TEST(Particle60f3Test, TypedOverloadRetainsExistingCreationAndStepWithoutCalling
     Trigonometry trig;
     trig.failSine = true;
     trig.failCosine = true;
-    const auto created = particles.CreateChecked(0x68, {}, {}, {}, 0, 1, std::cref(clock), random, 0, trig);
+    const auto created = particles.CreateChecked({0x68, {}, {}, {}, 0, 1}, std::cref(clock), random, 0, trig);
     ASSERT_TRUE(created.HasValue());
     ASSERT_TRUE(created.Value());
     const std::int32_t map = 34;

@@ -163,7 +163,7 @@ void ReplaySegment(CrtRandom& replay, Client::Particles::Particles& twin, glm::v
     if ((replay.Next() & 1) == 0)
     {
         ASSERT_TRUE(
-            twin.CreateChecked(0x5d9, point, glm::vec3(0.0f), glm::vec3(1.0f), 0, 1.0f, 0.0f, replay).HasValue());
+            twin.CreateChecked({0x5d9, point, glm::vec3(0.0f), glm::vec3(1.0f), 0, 1.0f}, 0.0f, replay).HasValue());
     }
     static_cast<void>(replay.Next());
     static_cast<void>(replay.Next());
@@ -249,8 +249,8 @@ TEST(SweepJointsTest, TheSweepShedsTwoSparksForEachOfItsEightSegments)
         velocity.z = F32(static_cast<double>(velocity.z) - 11.0);
         if ((replay.Next() & 1) == 0)
         {
-            ASSERT_TRUE(
-                twin->CreateChecked(0x5d9, point, glm::vec3(0.0f), glm::vec3(1.0f), 0, 1.0f, 0.0f, replay).HasValue());
+            ASSERT_TRUE(twin->CreateChecked({0x5d9, point, glm::vec3(0.0f), glm::vec3(1.0f), 0, 1.0f}, 0.0f, replay)
+                            .HasValue());
             ++fires;
         }
         const auto first = static_cast<float>(replay.Next() % 10 + 5);

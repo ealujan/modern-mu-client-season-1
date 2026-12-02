@@ -8,7 +8,6 @@
 #include "Kernel/ActorState.h"
 #include "Actors/Drawing/CharacterDrawing.h"
 #include "Actors/EffectHooks.h"
-#include "Actors/JointHooks.h"
 #include "Kernel/JointRequest.h"
 #include "Kernel/ModelEffectArguments.h"
 #include "Particles/Particles.h"
@@ -50,17 +49,19 @@ std::int32_t Masked(CrtRandom& random, std::int32_t modulus)
 }
 
 // 0x518cf0(type, point, angles, light, subtype, 0, −1, 0, 0, 0, 0) of the stones 0x10a and 0x10b (0x51bafb).
-void Debris(const IEffectHooks& hooks, Effects::ModelEffects& effects, std::int16_t type, const glm::vec3& position,
-            const glm::vec3& angles, const glm::vec3& light, std::int32_t subtype, CrtRandom& random)
+void Debris(const Kernel::IEffectSpawner& spawner, Effects::ModelEffects& effects, std::int16_t type,
+            const glm::vec3& position, const glm::vec3& angles, const glm::vec3& light, std::int32_t subtype,
+            CrtRandom& random)
 {
-    static_cast<void>(hooks.CreateTheDebris(effects, type, position, angles, light, random, subtype));
+    static_cast<void>(spawner.SpawnDebris(effects, type, position, angles, light, random, subtype));
 }
 
 // The same with the siege fragments and the stones of 0x13c (0x51d2a9, 0x51d5b8).
-void Siege(const IEffectHooks& hooks, Effects::ModelEffects& effects, std::int16_t type, const glm::vec3& position,
-           const glm::vec3& angles, const glm::vec3& light, std::int32_t subtype, CrtRandom& random)
+void Siege(const Kernel::IEffectSpawner& spawner, Effects::ModelEffects& effects, std::int16_t type,
+           const glm::vec3& position, const glm::vec3& angles, const glm::vec3& light, std::int32_t subtype,
+           CrtRandom& random)
 {
-    static_cast<void>(hooks.CreateTheSiegeEffect(
+    static_cast<void>(spawner.SpawnSiegeEffect(
         effects,
         Kernel::ModelEffectArguments{
             .type = type, .position = position, .angles = angles, .light = light, .subtype = subtype},
@@ -68,11 +69,11 @@ void Siege(const IEffectHooks& hooks, Effects::ModelEffects& effects, std::int16
 }
 
 // The same with the gates' stones 0x10c and 0x10d (0x51b99f).
-Result GateDebris(const IEffectHooks& hooks, Effects::ModelEffects& effects, std::int16_t type,
+Result GateDebris(const Kernel::IEffectSpawner& spawner, Effects::ModelEffects& effects, std::int16_t type,
                   const glm::vec3& position, const glm::vec3& angles, const glm::vec3& light, std::int32_t subtype,
                   CrtRandom& random, std::uint32_t address)
 {
-    const auto made = hooks.CreateTheBlastEffect(
+    const auto made = spawner.SpawnBlastEffect(
         effects, {.type = type, .position = position, .angles = angles, .light = light, .subtype = subtype}, random);
     if (!made.HasValue())
         return Core::Unexpected(std::format("{:#x}: {}", address, made.Error()));
@@ -80,7 +81,7 @@ Result GateDebris(const IEffectHooks& hooks, Effects::ModelEffects& effects, std
 }
 
 // 0x4ee835..0x4ee9d3: 0x10a.
-void ScatterStones(const IEffectHooks& hooks, Effects::ModelEffects& effects, const glm::vec3& position,
+void ScatterStones(const Kernel::IEffectSpawner& spawner, Effects::ModelEffects& effects, const glm::vec3& position,
                    const glm::vec3& angles, const glm::vec3& light, std::int32_t subtype, CrtRandom& random)
 {
     constexpr std::int32_t Falling = 0, Blue = 1, Green = 2, Mixed = 3;
@@ -90,19 +91,19 @@ void ScatterStones(const IEffectHooks& hooks, Effects::ModelEffects& effects, co
     {
     case Falling:
         if (Masked(random, ShardChance) == 0)
-            Debris(hooks, effects, StoneShard, position, angles, light, 0, random);
+            Debris(spawner, effects, StoneShard, position, angles, light, 0, random);
         if (random.Next() % StoneChance == 0)
-            Debris(hooks, effects, StoneEffect, position, angles, light, 0, random);
+            Debris(spawner, effects, StoneEffect, position, angles, light, 0, random);
         return;
     case Blue:
-        Debris(hooks, effects, StoneShard, position, angles, light, BlueShard, random);
+        Debris(spawner, effects, StoneShard, position, angles, light, BlueShard, random);
         return;
     case Green:
-        Debris(hooks, effects, StoneShard, position, angles, light, GreenShard, random);
+        Debris(spawner, effects, StoneShard, position, angles, light, GreenShard, random);
         return;
     case Mixed:
         // 0x4ee981..0x4ee9cb: the arguments already on the stack and the rand() & 1 last, added to 0x10a.
-        Debris(hooks, effects, static_cast<std::int16_t>(StoneEffect + Masked(random, ShardChance)), position, angles,
+        Debris(spawner, effects, static_cast<std::int16_t>(StoneEffect + Masked(random, ShardChance)), position, angles,
                light, MixedSubtype, random);
         return;
     default:
@@ -111,8 +112,9 @@ void ScatterStones(const IEffectHooks& hooks, Effects::ModelEffects& effects, co
 }
 
 // 0x4ee9d8..0x4eeb4e: 0x10c, with the light at 0.2f.
-Result ScatterGateStones(const IEffectHooks& hooks, Effects::ModelEffects& effects, const glm::vec3& position,
-                         const glm::vec3& angles, glm::vec3& light, std::int32_t subtype, CrtRandom& random)
+Result ScatterGateStones(const Kernel::IEffectSpawner& spawner, Effects::ModelEffects& effects,
+                         const glm::vec3& position, const glm::vec3& angles, glm::vec3& light, std::int32_t subtype,
+                         CrtRandom& random)
 {
     constexpr std::int32_t Wide = 0, Narrow = 1, NarrowChildren = 2;
     if (subtype == Narrow)
@@ -122,12 +124,12 @@ Result ScatterGateStones(const IEffectHooks& hooks, Effects::ModelEffects& effec
         if (random.Next() % ShardChance == 0)
         {
             if (auto made =
-                    GateDebris(hooks, effects, GateShard, position, angles, light, NarrowChildren, random, 0x4eea3a);
+                    GateDebris(spawner, effects, GateShard, position, angles, light, NarrowChildren, random, 0x4eea3a);
                 !made.HasValue())
                 return made;
         }
         if (random.Next() % StoneChance == 0)
-            return GateDebris(hooks, effects, GateStone, position, angles, light, NarrowChildren, random, 0x4eea8a);
+            return GateDebris(spawner, effects, GateStone, position, angles, light, NarrowChildren, random, 0x4eea8a);
         return {};
     }
     if (subtype == Wide)
@@ -136,18 +138,18 @@ Result ScatterGateStones(const IEffectHooks& hooks, Effects::ModelEffects& effec
         constexpr int ShardChance = 12, StoneChance = 50;
         if (random.Next() % ShardChance == 0)
         {
-            if (auto made = GateDebris(hooks, effects, GateShard, position, angles, light, Wide, random, 0x4eeaf7);
+            if (auto made = GateDebris(spawner, effects, GateShard, position, angles, light, Wide, random, 0x4eeaf7);
                 !made.HasValue())
                 return made;
         }
         if (random.Next() % StoneChance == 0)
-            return GateDebris(hooks, effects, GateStone, position, angles, light, Wide, random, 0x4eeb46);
+            return GateDebris(spawner, effects, GateStone, position, angles, light, Wide, random, 0x4eeb46);
     }
     return {};
 }
 
 // 0x4eeb53..0x4eec6b: 0x12d, 0x12e and 0x12f; the second rand() & 1 chooses between the base type and the next.
-void ScatterShower(const IEffectHooks& hooks, Effects::ModelEffects& effects, std::int16_t type,
+void ScatterShower(const Kernel::IEffectSpawner& spawner, Effects::ModelEffects& effects, std::int16_t type,
                    const glm::vec3& position, const glm::vec3& angles, const glm::vec3& light, CrtRandom& random)
 {
     constexpr int Chance = 3, Pair = 2;
@@ -155,30 +157,30 @@ void ScatterShower(const IEffectHooks& hooks, Effects::ModelEffects& effects, st
     if (random.Next() % Chance != 0)
         return;
     const std::int16_t base = type == GateEffect ? GateEffect : ShowerEffect;
-    Siege(hooks, effects, static_cast<std::int16_t>(base + Masked(random, Pair)), position, angles, light,
+    Siege(spawner, effects, static_cast<std::int16_t>(base + Masked(random, Pair)), position, angles, light,
           type == ShowerEffect ? ShowerSubtype : 0, random);
 }
 
 // 0x4eec70..0x4eed6a: 0x131, with the light at 0.2f; each addition before the next rand().
-void ScatterSiegeShards(const IEffectHooks& hooks, Effects::ModelEffects& effects, const glm::vec3& position,
-                        const glm::vec3& angles, glm::vec3& light, CrtRandom& random)
+void ScatterSiegeShards(const Kernel::IEffectSpawner& spawner, Effects::ModelEffects& effects,
+                        const glm::vec3& position, const glm::vec3& angles, glm::vec3& light, CrtRandom& random)
 {
     constexpr int DustChance = 12, ShardChance = 40, SparkChance = 40;
     light = glm::vec3(DimLight);
     if (random.Next() % DustChance == 0)
-        Siege(hooks, effects, SiegeDust, position, angles, light, 0, random);
+        Siege(spawner, effects, SiegeDust, position, angles, light, 0, random);
     if (random.Next() % ShardChance == 0)
-        Siege(hooks, effects, SiegeShard, position, angles, light, 0, random);
+        Siege(spawner, effects, SiegeShard, position, angles, light, 0, random);
     if (random.Next() % SparkChance == 0)
-        Siege(hooks, effects, SiegeSpark, position, angles, light, 0, random);
+        Siege(spawner, effects, SiegeSpark, position, angles, light, 0, random);
 }
 
 // 0x4eed94..0x4eee66, 0x13c: one rand() % 45 per corner; with 0 and fewer than 20 already counted ([ebp+8], which does
 // not go back to 0 between polygons), /0 creates the 0x13c/0 and /1 the 0x12d/2 and the 0x12e/2, without an owner; with
 // any subtype, one more in the count (even if the table is full).
-void ScatterGolemStones(const IEffectHooks& hooks, Effects::ModelEffects& effects, const glm::vec3& position,
-                        const glm::vec3& angles, const glm::vec3& light, std::int32_t subtype, int& counted,
-                        CrtRandom& random)
+void ScatterGolemStones(const Kernel::IEffectSpawner& spawner, Effects::ModelEffects& effects,
+                        const glm::vec3& position, const glm::vec3& angles, const glm::vec3& light,
+                        std::int32_t subtype, int& counted, CrtRandom& random)
 {
     constexpr int Chance = 45, Most = 20;
     constexpr std::int32_t Stones = 0, Shower = 1, ShowerSubtype = 2;
@@ -186,25 +188,25 @@ void ScatterGolemStones(const IEffectHooks& hooks, Effects::ModelEffects& effect
         return;
     if (subtype == Stones)
     {
-        Siege(hooks, effects, GolemStones, position, angles, light, 0, random);
+        Siege(spawner, effects, GolemStones, position, angles, light, 0, random);
     }
     else if (subtype == Shower)
     {
-        Siege(hooks, effects, ShowerEffect, position, angles, light, ShowerSubtype, random);
-        Siege(hooks, effects, SecondShower, position, angles, light, ShowerSubtype, random);
+        Siege(spawner, effects, ShowerEffect, position, angles, light, ShowerSubtype, random);
+        Siege(spawner, effects, SecondShower, position, angles, light, ShowerSubtype, random);
     }
     ++counted;
 }
 
 // 0x4eee6b..0x4eeec1: 0x137, rand() & 7 and with 0, 0x518cf0(0x137, point, angles, light, subtype, 0, −1, 0, 0, 0, 0):
 // the shell of Effects::CreateSkinShell (with the table full, nothing, and without its rand() calls).
-void ScatterSkinShells(const IEffectHooks& hooks, Effects::ModelEffects& effects, const glm::vec3& position,
+void ScatterSkinShells(const Kernel::IEffectSpawner& spawner, Effects::ModelEffects& effects, const glm::vec3& position,
                        const glm::vec3& angles, const glm::vec3& light, std::int32_t subtype, CrtRandom& random)
 {
     constexpr int Chance = 8;
     if (Masked(random, Chance) != 0)
         return;
-    static_cast<void>(hooks.CreateTheSkinShell(
+    static_cast<void>(spawner.SpawnSkinShell(
         effects, {.type = SkinShell, .position = position, .angles = angles, .light = light, .subtype = subtype},
         random));
 }
@@ -241,9 +243,9 @@ Result PullTheRavenJoints(const glm::vec3& position, std::int32_t triangle, glm:
                                        .skill = 0,
                                        .skillSerial = 0,
                                        .target = NoTarget};
-    if (tables.jointHooks == nullptr)
+    if (tables.effectSpawner == nullptr)
         return Core::Unexpected(std::string("0x4eefc5: no joint hooks (0x530860)"));
-    const auto made = tables.jointHooks->CreateTheJoint(tables.joints, request, random, Kernel::JointOwnerKind::Actor);
+    const auto made = tables.effectSpawner->SpawnJoint(tables.joints, request, random, Kernel::JointOwnerKind::Actor);
     if (!made.HasValue())
         return Core::Unexpected(std::format("0x4eefc5: {}", made.Error()));
     return {};
@@ -275,27 +277,27 @@ Result EmitAt(const glm::vec3& position, std::int32_t triangle, glm::vec3& angle
         if (!table.HasValue())
             return Core::Unexpected(table.Error());
         Effects::ModelEffects& pool = *table.Value();
-        if (tables.effectHooks == nullptr)
+        if (tables.effectSpawner == nullptr)
             return Core::Unexpected(std::format("0x518cf0: no effect hooks for the {:#x} of 0x4ee770", call.type));
-        const IEffectHooks& hooks = *tables.effectHooks;
+        const Kernel::IEffectSpawner& spawner = *tables.effectSpawner;
         switch (call.type)
         {
         case StoneEffect:
-            ScatterStones(hooks, pool, position, angles, light, call.subtype, random);
+            ScatterStones(spawner, pool, position, angles, light, call.subtype, random);
             return {};
         case GateStone:
-            return ScatterGateStones(hooks, pool, position, angles, light, call.subtype, random);
+            return ScatterGateStones(spawner, pool, position, angles, light, call.subtype, random);
         case SiegeShard:
-            ScatterSiegeShards(hooks, pool, position, angles, light, random);
+            ScatterSiegeShards(spawner, pool, position, angles, light, random);
             return {};
         case SkinShell:
-            ScatterSkinShells(hooks, pool, position, angles, light, call.subtype, random);
+            ScatterSkinShells(spawner, pool, position, angles, light, call.subtype, random);
             return {};
         case GolemStones:
-            ScatterGolemStones(hooks, pool, position, angles, light, call.subtype, counted, random);
+            ScatterGolemStones(spawner, pool, position, angles, light, call.subtype, counted, random);
             return {};
         default:
-            ScatterShower(hooks, pool, static_cast<std::int16_t>(call.type), position, angles, light, random);
+            ScatterShower(spawner, pool, static_cast<std::int16_t>(call.type), position, angles, light, random);
             return {};
         }
     }
@@ -330,8 +332,8 @@ Result EmitAt(const glm::vec3& position, std::int32_t triangle, glm::vec3& angle
             return {};
         if (tables.particles == nullptr)
             return Core::Unexpected(std::string("0x4ef02e: faltan las partículas del 0x607 de 0x4ee770 (0x53fe70)"));
-        const auto made = tables.particles->CreateChecked(FadingParticle, position, angles, light, FadingSubtype, 1.0f,
-                                                          tables.worldClock, random);
+        const auto made = tables.particles->CreateChecked(
+            {FadingParticle, position, angles, light, FadingSubtype, 1.0f}, tables.worldClock, random);
         if (!made.HasValue())
             return Core::Unexpected(std::format("0x4ef02e: la partícula 0x607/2 de 0x4ee770 falla con el error {}",
                                                 static_cast<unsigned>(made.Error())));
@@ -387,13 +389,13 @@ Core::Expected<void, std::string> EmitVertexEffectsOf(const Data::Models::Model&
 Core::Expected<void, std::string> EmitVertexEffects(const Models::IModelLibrary& models, const DrawnObject& object,
                                                     std::span<const Models::SkinnedMesh> meshes, std::int32_t mesh,
                                                     std::int32_t type, std::int32_t subtype,
-                                                    Effects::ModelEffects& effects, const IEffectHooks* effectHooks,
-                                                    Crt::CrtRandom& random)
+                                                    Effects::ModelEffects& effects,
+                                                    const Kernel::IEffectSpawner* effectSpawner, Crt::CrtRandom& random)
 {
     const auto* model = models.Find(Models::ModelId{object.model});
     if (model == nullptr)
         return {};
     return EmitVertexEffectsOf(*model, object.transform.scale, meshes, {.mesh = mesh, .type = type, .subtype = subtype},
-                               {.effects = &effects, .effectHooks = effectHooks}, random);
+                               {.effects = &effects, .effectSpawner = effectSpawner}, random);
 }
 } // namespace Client::Actors::Drawing

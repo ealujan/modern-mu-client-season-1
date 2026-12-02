@@ -76,7 +76,7 @@ Core::Expected<void, std::string> Sweep(Kernel::JointState& joint, const JointKe
         constexpr std::int32_t Fire = 0x5d9;
         if (services.particles == nullptr)
             return Core::Unexpected(std::string("0x53b4ba: faltan las partículas del joint 0x61c/0"));
-        const auto made = services.particles->CreateChecked(Fire, joint.position, joint.angles, joint.light, 0, 1.0f,
+        const auto made = services.particles->CreateChecked({Fire, joint.position, joint.angles, joint.light, 0, 1.0f},
                                                             services.worldClock, *services.random);
         if (!made.HasValue())
             return Core::Unexpected(std::format("0x53b4ba: falló la partícula 0x5d9 del joint 0x61c/0 ({})",

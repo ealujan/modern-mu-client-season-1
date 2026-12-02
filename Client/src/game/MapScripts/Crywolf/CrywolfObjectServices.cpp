@@ -54,8 +54,9 @@ Core::Expected<void, std::string> EmitAt(const Kernel::GameObjectPass& pass, con
     }
     // 0x53fe70(type, position, angles, light, subtype, object's scale, owner): only the 0x622/9 receives the object,
     // and its step does not read it (0x5476a8).
-    const auto created = pass.particles->CreateChecked(type, position, object.transform.angles, light, subtype,
-                                                       object.transform.scale, pass.worldClock, *pass.random);
+    const auto created =
+        pass.particles->CreateChecked({type, position, object.transform.angles, light, subtype, object.transform.scale},
+                                      pass.worldClock, *pass.random);
     if (!created.HasValue())
     {
         return Core::Unexpected(std::format("{}: el alta de {:#x}/{} falla con error {}", address, type, subtype,

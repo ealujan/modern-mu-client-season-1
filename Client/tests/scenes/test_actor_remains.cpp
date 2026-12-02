@@ -42,7 +42,7 @@ struct Remains
 {
     Client::Models::Skeleton skeleton;
     Client::Effects::ModelEffects effects;
-    Client::Effects::ActorEffectHooks hooks;
+    Client::Joints::EffectSpawner hooks;
     Client::Terrain::GroundMarkTable marks{};
     CrtRandom random{Seed};
 
@@ -54,7 +54,7 @@ struct Remains
                                    .effects = effects,
                                    .random = random,
                                    .marks = &marks,
-                                   .effectHooks = &hooks};
+                                   .effectSpawner = &hooks};
     }
 
     [[nodiscard]] std::size_t LiveEffects() const
@@ -163,7 +163,7 @@ TEST(ActorRemainsTest, TheIceShardsStopWithoutTheEffectHooks)
     remains->skeleton.headBone = 0x13;
     ActorState actor = Dead(0x161);
     ActorRemainsContext context = remains->Context();
-    context.effectHooks = nullptr;
+    context.effectSpawner = nullptr;
     const auto stopped = LeaveTheRemains(actor, context);
     ASSERT_FALSE(stopped.HasValue());
     EXPECT_NE(stopped.Error().find("0x52e841"), std::string::npos) << stopped.Error();

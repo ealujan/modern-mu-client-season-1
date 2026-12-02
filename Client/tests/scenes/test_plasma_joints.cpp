@@ -210,7 +210,7 @@ TEST(PlasmaJointsTest, TheFiftyWidePlasmaSparksWhenItArrives)
         ASSERT_TRUE(Turn(expected, replay));
         auto twin = std::make_unique<Client::Particles::Particles>();
         ASSERT_TRUE(
-            twin->CreateChecked(0x5ca, expected.position, expected.angles, expected.light, 0, 1.0f, 0.0f, replay)
+            twin->CreateChecked({0x5ca, expected.position, expected.angles, expected.light, 0, 1.0f}, 0.0f, replay)
                 .HasValue());
         const bool smoke = replay.Next() % 8 == 0;
         if (smoke)
@@ -219,7 +219,7 @@ TEST(PlasmaJointsTest, TheFiftyWidePlasmaSparksWhenItArrives)
             for (int unused = 0; unused < 3; ++unused)
                 static_cast<void>(replay.Next());
             ASSERT_TRUE(
-                twin->CreateChecked(0x5f2, expected.position, expected.angles, expected.light, 0, 1.0f, 0.0f, replay)
+                twin->CreateChecked({0x5f2, expected.position, expected.angles, expected.light, 0, 1.0f}, 0.0f, replay)
                     .HasValue());
         }
         EXPECT_EQ(tested.random.State(), replay.State());

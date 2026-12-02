@@ -80,11 +80,11 @@ TEST(ParticleLifecycleCompositionTest, RealBackendOrbitAndMap8SharePoolAndDispat
     Particles::PortableParticleTrigonometry trig;
     const float clock = 0;
     const auto orbit =
-        particles.CreateChecked(0x60f, {2, 3, 4}, {}, {1, 2, 3}, 3, 2, std::cref(clock), random, 91, trig);
+        particles.CreateChecked({0x60f, {2, 3, 4}, {}, {1, 2, 3}, 3, 2}, std::cref(clock), random, 91, trig);
     ASSERT_TRUE(orbit.HasValue());
     ASSERT_EQ(orbit.Value(), 0u);
     const auto smoke =
-        particles.CreateChecked(0x5f2, {5, 6, 7}, {}, {1, 1, 1}, 6, 1, std::cref(clock), random, 92, trig);
+        particles.CreateChecked({0x5f2, {5, 6, 7}, {}, {1, 1, 1}, 6, 1}, std::cref(clock), random, 92, trig);
     ASSERT_TRUE(smoke.HasValue());
     ASSERT_EQ(smoke.Value(), 1u);
     auto& p = particles.All()[0];
@@ -114,8 +114,8 @@ TEST(ParticleLifecycleCompositionTest, LegacyStillDeniesBothNewFamilies)
 {
     Particles::Particles particles;
     Crt::CrtRandom random(7);
-    EXPECT_FALSE(particles.CreateChecked(0x60f, {}, {}, {}, 3, 1, 0, random).HasValue());
-    EXPECT_FALSE(particles.CreateChecked(0x5f2, {}, {}, {}, 6, 1, 0, random).HasValue());
+    EXPECT_FALSE(particles.CreateChecked({0x60f, {}, {}, {}, 3, 1}, 0, random).HasValue());
+    EXPECT_FALSE(particles.CreateChecked({0x5f2, {}, {}, {}, 6, 1}, 0, random).HasValue());
     EXPECT_EQ(random.State(), 7u);
 }
 } // namespace

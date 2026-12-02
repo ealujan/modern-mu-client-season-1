@@ -19,7 +19,7 @@ TEST(CrywolfExplosionsTest, TheLargeExplosionHasThirtyStepsAndTheRingExplosionTw
     Client::Crt::CrtRandom random(7);
     for (int subtype = 0; subtype <= 2; ++subtype)
     {
-        const auto made = particles->CreateChecked(0x5ed, {100, 200, 300}, {}, {1, 2, 3}, subtype, 7, 0, random);
+        const auto made = particles->CreateChecked({0x5ed, {100, 200, 300}, {}, {1, 2, 3}, subtype, 7}, 0, random);
         ASSERT_TRUE(made.HasValue());
         ASSERT_TRUE(made.Value());
         EXPECT_EQ(particles->All()[*made.Value()].life, subtype == 2 ? 30 : 20);

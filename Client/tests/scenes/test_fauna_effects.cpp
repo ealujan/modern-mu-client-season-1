@@ -50,8 +50,8 @@ TEST(FaunaEffectsTest, LightningFireUsesTwoCreationDrawsAndItsSpecificRotationAn
 {
     Client::Particles::Particles particles;
     Client::Crt::CrtRandom random;
-    const auto created = particles.CreateChecked(Client::Particles::FireParticle, {10, 20, 30}, {0, 0, 0}, {1, 1, 1}, 8,
-                                                 .75f, 0, random);
+    const auto created = particles.CreateChecked(
+        {Client::Particles::FireParticle, {10, 20, 30}, {0, 0, 0}, {1, 1, 1}, 8, .75f}, 0, random);
     ASSERT_TRUE(created.HasValue());
     ASSERT_TRUE(created.Value());
     Client::Crt::CrtRandom expected;

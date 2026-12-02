@@ -176,7 +176,7 @@ void ReplayParticle(CrtRandom& replay, std::int32_t type, std::int32_t subtype, 
 {
     auto twin = std::make_unique<Client::Particles::Particles>();
     const auto made =
-        twin->CreateChecked(type, glm::vec3(0.0f), glm::vec3(0.0f), glm::vec3(1.0f), subtype, scale, 0.0f, replay);
+        twin->CreateChecked({type, glm::vec3(0.0f), glm::vec3(0.0f), glm::vec3(1.0f), subtype, scale}, 0.0f, replay);
     ASSERT_TRUE(made.HasValue());
 }
 
@@ -780,7 +780,7 @@ TEST(HighModelEffectsTest, TheBindingDecalSparksOverTheBonesOfItsOwner)
             EXPECT_EQ(spark.type, 0x5ac);
             EXPECT_EQ(spark.subtype, 8);
             const auto replayed =
-                twin->CreateChecked(0x5ac, spark.start, owner.angles, glm::vec3(1.0f), 8, 1.0f, 0.0f, expected);
+                twin->CreateChecked({0x5ac, spark.start, owner.angles, glm::vec3(1.0f), 8, 1.0f}, 0.0f, expected);
             ASSERT_TRUE(replayed.HasValue() && replayed.Value().has_value());
             const Client::Particles::Particle& twinSpark = twin->All()[*replayed.Value()];
             EXPECT_EQ(spark.life, twinSpark.life);
@@ -1833,7 +1833,7 @@ TEST(HighModelEffectsTest, TheJavelinHuntsItsOwnerAndTrailsFire)
     CrtRandom expected{Seed};
     expected.Discard(2);
     Client::Particles::Particles twin;
-    const auto made = twin.CreateChecked(0x6ad, ember->start, angles, javelin.light, 1, 1.0f, 0.0f, expected);
+    const auto made = twin.CreateChecked({0x6ad, ember->start, angles, javelin.light, 1, 1.0f}, 0.0f, expected);
     ASSERT_TRUE(made.HasValue() && made.Value().has_value());
     const Client::Particles::Particle& replayed = twin.All()[*made.Value()];
     EXPECT_EQ(ember->angles, angles);

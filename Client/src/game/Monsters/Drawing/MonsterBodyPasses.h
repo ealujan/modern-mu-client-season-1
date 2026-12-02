@@ -42,13 +42,9 @@ class ModelEffects;
 namespace Client::Kernel
 {
 struct ActorState;
+class IEffectSpawner;
 struct JointState;
 } // namespace Client::Kernel
-
-namespace Client::Actors
-{
-class IEffectHooks;
-} // namespace Client::Actors
 
 namespace Client::Monsters::Drawing
 {
@@ -125,8 +121,8 @@ struct MonsterBodyFrame
     float* cameraShake = nullptr;
     // 0x4ee770 uses the same 0x518cf0 pool as the rest of the frame.
     Effects::ModelEffects* effects = nullptr;
-    // Who creates the stones and shells of 0x4ee770 (GameCharacterPass::effectHooks). nullptr: they stop.
-    const Actors::IEffectHooks* effectHooks = nullptr;
+    // Who creates the stones and shells of 0x4ee770 (GameCharacterPass::effectSpawner). nullptr: they stop.
+    const Kernel::IEffectSpawner* effectSpawner = nullptr;
     // The frame's particles (0x53fe70), for the 0x607/2 of 0x4ee770 when types 0x191..0x197 die (0x43ed6c).
     Particles::Particles* particles = nullptr;
     // 0x5f93c0, the terrain height the spawns of Kundun's falling pieces ask for (0x51e26e). Empty, those spawns cut.

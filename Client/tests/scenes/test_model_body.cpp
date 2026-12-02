@@ -48,7 +48,7 @@
 namespace
 {
 const Client::Session::CharacterStepHooks StepHooks{};
-const Client::Effects::ActorEffectHooks EffectHooks{};
+const Client::Joints::EffectSpawner Spawner{};
 using Client::Crt::CrtRandom;
 using Client::Kernel::ActorState;
 using Client::Models::ActionInfo;
@@ -330,7 +330,7 @@ protected:
                                                        .dynamicLighting = &m_lighting,
                                                        .faunaModels = &m_faunaModels,
                                                        .hooks = &StepHooks,
-                                                       .effectHooks = &EffectHooks});
+                                                       .effectSpawner = &Spawner});
     }
 
     const Skeleton& Model() const

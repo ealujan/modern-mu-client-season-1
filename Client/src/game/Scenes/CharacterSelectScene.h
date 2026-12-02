@@ -252,7 +252,7 @@ private:
     Render::Camera3D m_previewCamera;
     Session::CharacterStepHooks m_stepHooks;
     Session::CharacterDrawHooks m_characterDrawHooks;
-    Effects::ActorEffectHooks m_effectHooks;
+    Joints::EffectSpawner m_effectSpawner;
     const Tables::TextTable* m_texts;
     const Tables::ItemTable* m_items;
     const Models::IModelLibrary& m_models;

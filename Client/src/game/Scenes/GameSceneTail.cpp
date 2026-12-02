@@ -215,6 +215,7 @@ Core::Expected<void, std::string> GameScene::DrawTheTail(Render::Frame::SceneCan
     effectResources.originalFrame = frames > 0;
     effectResources.effects = &FrameEffects();
     effectResources.particles = &FrameParticles();
+    effectResources.effectSpawner = &m_effectSpawner;
     effectResources.posedBones = [&]() { return std::span<const Math::BoneTransform>(FramePoseCarry().bones); };
     const auto effects = FrameEffects().Effects();
     const GameTailPassCallbacks callbacks{

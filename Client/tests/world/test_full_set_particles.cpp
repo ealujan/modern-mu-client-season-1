@@ -70,8 +70,9 @@ protected:
     // The set's orbit (0x510339): on the character, light at 1 and scale 0.19f, with slot 3 as owner.
     void Create(Particles& pool, std::int32_t subtype, ParticleOwner owner, CrtRandom& random)
     {
-        const auto made = pool.CreateChecked(Orbit, {100.0f, 200.0f, 300.0f}, {0.0f, 0.0f, 45.0f}, glm::vec3(1.0f),
-                                             subtype, Float(0x3e428f5cu), std::cref(m_clock), random, 0, m_trig, owner);
+        const auto made = pool.CreateChecked(
+            {Orbit, {100.0f, 200.0f, 300.0f}, {0.0f, 0.0f, 45.0f}, glm::vec3(1.0f), subtype, Float(0x3e428f5cu)},
+            std::cref(m_clock), random, 0, m_trig, owner);
         ASSERT_TRUE(made.HasValue());
         ASSERT_TRUE(made.Value());
         ASSERT_EQ(*made.Value(), 0u);
@@ -116,7 +117,7 @@ TEST(FullSetParticlesTest, TheBootsMistIsBornAsTheMistWithElevenRandomsAndItsOwn
     const glm::vec3 light{Float(0x3f266666u), Float(0x3e99999au), Float(0x3dcccccdu)};
 
     const auto made =
-        particles.CreateKalimaChecked(Mist, point, {}, light, BootsSubtype, 1.0f, 1000.0f, random, GameScene);
+        particles.CreateKalimaChecked({Mist, point, {}, light, BootsSubtype, 1.0f}, 1000.0f, random, GameScene);
 
     ASSERT_TRUE(made.HasValue());
     ASSERT_TRUE(made.Value());
@@ -150,7 +151,7 @@ TEST(FullSetParticlesTest, TheBootsMistWithoutSceneStopsAfterTheMistPrefix)
     Particles particles;
     CrtRandom random(1);
 
-    const auto made = particles.CreateChecked(Mist, {}, {}, glm::vec3(1.0f), BootsSubtype, 1.0f, 0.0f, random);
+    const auto made = particles.CreateChecked({Mist, {}, {}, glm::vec3(1.0f), BootsSubtype, 1.0f}, 0.0f, random);
 
     ASSERT_FALSE(made.HasValue());
     EXPECT_EQ(made.Error(), ParticleError::MissingScene);
@@ -168,10 +169,10 @@ TEST(FullSetParticlesTest, TheBootsMistShrinksSlowsItsRiseAndFadesForTwelveSteps
     Particles particles;
     CrtRandom random(1);
     const glm::vec3 light{0.5f, Float(0x3e75c28fu), Float(0x3f4ccccdu)};
-    ASSERT_TRUE(
-        particles
-            .CreateKalimaChecked(Mist, {100.0f, 200.0f, 300.0f}, {}, light, BootsSubtype, 1.0f, 0.0f, random, GameScene)
-            .HasValue());
+    ASSERT_TRUE(particles
+                    .CreateKalimaChecked({Mist, {100.0f, 200.0f, 300.0f}, {}, light, BootsSubtype, 1.0f}, 0.0f, random,
+                                         GameScene)
+                    .HasValue());
     Particle expected = particles.All()[0];
     CrtRandom draws = random;
 

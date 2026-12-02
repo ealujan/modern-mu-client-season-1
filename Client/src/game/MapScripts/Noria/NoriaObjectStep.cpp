@@ -44,9 +44,10 @@ Core::Expected<void, std::string> StepNoriaObject(Kernel::WorldObject& object, C
                                  static_cast<float>(static_cast<double>(object.transform.position.z) + 350.0));
         if (globals.particles == nullptr)
             return Core::Unexpected(std::string("0x60536e: falta el pool para5c6/9 de Noria"));
-        const auto emitted = globals.particles->CreateChecked(
-            Particles::SparkParticle, position, object.transform.angles, glm::vec3(0.5f), Particles::MapSparkSubtype,
-            1.4f, globals.worldClock, random);
+        const auto emitted =
+            globals.particles->CreateChecked({Particles::SparkParticle, position, object.transform.angles,
+                                              glm::vec3(0.5f), Particles::MapSparkSubtype, 1.4f},
+                                             globals.worldClock, random);
         if (!emitted.HasValue())
             return Core::Unexpected(std::format("0x60536e:5c6/9 rechazado({})", static_cast<int>(emitted.Error())));
     }

@@ -87,7 +87,7 @@ Result CreateParticle(const ObjectCollapseContext& context, std::int32_t type, c
 {
     if (context.particles == nullptr)
         return Core::Unexpected(std::format("{}: falta el pool de partículas (0x53fe70) para {:#x}/0", where, type));
-    const auto created = context.particles->CreateChecked(type, position, angles, light, 0, scale, context.worldClock,
+    const auto created = context.particles->CreateChecked({type, position, angles, light, 0, scale}, context.worldClock,
                                                           context.random, 0);
     if (!created.HasValue())
         return Core::Unexpected(std::format("{}: el alta de {:#x}/0 (0x53fe70) falla con error {}", where, type,

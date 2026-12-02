@@ -109,8 +109,8 @@ TEST(CrywolfArrowDependenciesTest, TheFallingOrbitUsesFourDrawsAndDrawsAtLifeFor
               rotation = expected.Next() % 360;
     Trigonometry trig;
     const float clock = 0;
-    const auto made =
-        particles->CreateChecked(0x60f, {100, 200, 300}, {}, {.4f, 1, .2f}, 5, .2f, std::cref(clock), random, 0, trig);
+    const auto made = particles->CreateChecked({0x60f, {100, 200, 300}, {}, {.4f, 1, .2f}, 5, .2f}, std::cref(clock),
+                                               random, 0, trig);
     ASSERT_TRUE(made.HasValue());
     ASSERT_TRUE(made.Value());
     auto& p = particles->All()[*made.Value()];
@@ -168,7 +168,7 @@ TEST(CrywolfArrowDependenciesTest, TheFullPoolsDoNotReadTheOwnerOrAdvanceTheCons
         p.alive = true;
     Trigonometry trig;
     const float clock = 0;
-    const auto particle = particles->CreateChecked(0x60f, {}, {}, {}, 5, .2f, std::cref(clock), random, 0, trig);
+    const auto particle = particles->CreateChecked({0x60f, {}, {}, {}, 5, .2f}, std::cref(clock), random, 0, trig);
     ASSERT_TRUE(particle.HasValue());
     EXPECT_FALSE(particle.Value());
     EXPECT_EQ(random.State(), 7u);

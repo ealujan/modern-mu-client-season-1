@@ -51,8 +51,6 @@ namespace Client::Actors
 {
 struct ActorsState;
 class ICharacterStepHooks;
-class IEffectHooks;
-class IJointHooks;
 } // namespace Client::Actors
 
 namespace Client::Monsters
@@ -72,6 +70,7 @@ struct TerrainLighting;
 
 namespace Client::Kernel
 {
+class IEffectSpawner;
 class IOnScreenMessages;
 class WorldState;
 } // namespace Client::Kernel

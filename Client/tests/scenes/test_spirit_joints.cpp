@@ -142,7 +142,7 @@ Client::Particles::Particle Twin(CrtRandom& replay, std::int32_t type, std::int3
                                  const glm::vec3& angles, const glm::vec3& light, float scale)
 {
     auto twin = std::make_unique<Client::Particles::Particles>();
-    const auto made = twin->CreateChecked(type, position, angles, light, subtype, scale, 0.0f, replay);
+    const auto made = twin->CreateChecked({type, position, angles, light, subtype, scale}, 0.0f, replay);
     EXPECT_TRUE(made.HasValue() && made.Value().has_value());
     return twin->All()[0];
 }

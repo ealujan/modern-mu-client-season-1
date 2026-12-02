@@ -247,9 +247,13 @@ TEST(CrywolfParticlesTest, TheChimneySmokeIsBornWithThreeDrawsAndStepsAsTheWorld
     auto particles = std::make_unique<Particles>();
     CrtRandom random(11);
     CrtRandom draws(11);
-    const auto created =
-        particles->CreateChecked(Client::Particles::BreathParticle, {100.0f, 200.0f, 300.0f}, {0.0f, 0.0f, 30.0f},
-                                 glm::vec3(1.0f), Client::Particles::CrywolfSmokeSubtype, 1.25f, 0.0f, random);
+    const auto created = particles->CreateChecked({Client::Particles::BreathParticle,
+                                                   {100.0f, 200.0f, 300.0f},
+                                                   {0.0f, 0.0f, 30.0f},
+                                                   glm::vec3(1.0f),
+                                                   Client::Particles::CrywolfSmokeSubtype,
+                                                   1.25f},
+                                                  0.0f, random);
     ASSERT_TRUE(created.HasValue());
     ASSERT_TRUE(created.Value().has_value());
     const Particle& smoke = particles->All()[*created.Value()];
@@ -272,9 +276,13 @@ TEST(CrywolfParticlesTest, TheMistCloudScalesItsArgumentAndStepsAsTheCloudEight)
     CrtRandom random(13);
     CrtRandom draws(13);
     const glm::vec3 position(12550.0f, 4250.0f, 170.0f);
-    const auto created = particles->CreateChecked(Client::Particles::CloudParticle, position, {0.0f, 0.0f, 90.0f},
-                                                  glm::vec3(0.02f, 0.03f, 0.02f),
-                                                  Client::Particles::CrywolfCloudSubtype, 1.25f, 0.0f, random);
+    const auto created = particles->CreateChecked({Client::Particles::CloudParticle,
+                                                   position,
+                                                   {0.0f, 0.0f, 90.0f},
+                                                   glm::vec3(0.02f, 0.03f, 0.02f),
+                                                   Client::Particles::CrywolfCloudSubtype,
+                                                   1.25f},
+                                                  0.0f, random);
     ASSERT_TRUE(created.HasValue());
     ASSERT_TRUE(created.Value().has_value());
     const Particle& cloud = particles->All()[*created.Value()];
@@ -310,9 +318,13 @@ TEST(CrywolfParticlesTest, TheBubbleLivesThirtyTwoStepsAcrossEightFrames)
     auto particles = std::make_unique<Particles>();
     CrtRandom random(17);
     CrtRandom draws(17);
-    const auto created =
-        particles->CreateChecked(Client::Particles::BubbleParticle, {1050.0f, 2075.0f, 310.0f}, {12.0f, 0.0f, 0.0f},
-                                 glm::vec3(0.3f, 0.4f, 0.2f), 0, 1.0f, 0.0f, random);
+    const auto created = particles->CreateChecked({Client::Particles::BubbleParticle,
+                                                   {1050.0f, 2075.0f, 310.0f},
+                                                   {12.0f, 0.0f, 0.0f},
+                                                   glm::vec3(0.3f, 0.4f, 0.2f),
+                                                   0,
+                                                   1.0f},
+                                                  0.0f, random);
     ASSERT_TRUE(created.HasValue());
     ASSERT_TRUE(created.Value().has_value());
     const Particle& bubble = particles->All()[*created.Value()];
@@ -328,7 +340,7 @@ TEST(CrywolfParticlesTest, TheBubbleLivesThirtyTwoStepsAcrossEightFrames)
         EXPECT_EQ(bubble.alive, step < 32);
     }
     EXPECT_FALSE(
-        particles->CreateChecked(Client::Particles::BubbleParticle, {}, {}, {}, 1, 1.0f, 0.0f, random).HasValue());
+        particles->CreateChecked({Client::Particles::BubbleParticle, {}, {}, {}, 1, 1.0f}, 0.0f, random).HasValue());
 
     Particle drawn = bubble;
     drawn.angles.x = 12.0f;
@@ -358,9 +370,13 @@ TEST(CrywolfParticlesTest, TheRisingSmokeDriftsOnceAndClimbsWithItsGrowingScale)
     CrtRandom draws(37);
     const glm::vec3 position(12550.0f, 4250.0f, 220.0f);
     const glm::vec3 light(0.5f, 0.3f, 0.1f);
-    const auto created =
-        particles->CreateChecked(Client::Particles::BreathParticle, position, {0.0f, 0.0f, 90.0f}, light,
-                                 Client::Particles::CrywolfRisingSmokeSubtype, 1.25f, 0.0f, random);
+    const auto created = particles->CreateChecked({Client::Particles::BreathParticle,
+                                                   position,
+                                                   {0.0f, 0.0f, 90.0f},
+                                                   light,
+                                                   Client::Particles::CrywolfRisingSmokeSubtype,
+                                                   1.25f},
+                                                  0.0f, random);
     ASSERT_TRUE(created.HasValue());
     ASSERT_TRUE(created.Value().has_value());
     const Particle& smoke = particles->All()[*created.Value()];
@@ -437,8 +453,9 @@ TEST(CrywolfParticlesTest, TheTorchSparkIsAShortFanta)
         CrtRandom random(19);
         CrtRandom draws(19);
         const glm::vec3 position(12550.0f, 4250.0f, 170.0f);
-        const auto created = particles->CreateChecked(Client::Particles::CrywolfFanta, position, {0.0f, 0.0f, 90.0f},
-                                                      glm::vec3(1.0f), subtype, 1.25f, 0.0f, random);
+        const auto created = particles->CreateChecked(
+            {Client::Particles::CrywolfFanta, position, {0.0f, 0.0f, 90.0f}, glm::vec3(1.0f), subtype, 1.25f}, 0.0f,
+            random);
         ASSERT_TRUE(created.HasValue());
         ASSERT_TRUE(created.Value().has_value());
         const Particle& spark = particles->All()[*created.Value()];
@@ -466,8 +483,12 @@ TEST(CrywolfParticlesTest, TheAnchoredOrbStaysOverItsShiftedStart)
     const glm::vec3 position(12550.0f, 4250.0f, 170.0f);
     const glm::vec3 light(0.25f, 0.5f, 0.75f);
     const float scale = std::bit_cast<float>(0x3e428f5cu);
-    const auto created = particles->CreateChecked(Client::Particles::OrbitParticle, position, {0.0f, 0.0f, 90.0f},
-                                                  light, Client::Particles::AnchoredOrbitSubtype, scale,
+    const auto created = particles->CreateChecked({Client::Particles::OrbitParticle,
+                                                   position,
+                                                   {0.0f, 0.0f, 90.0f},
+                                                   light,
+                                                   Client::Particles::AnchoredOrbitSubtype,
+                                                   scale},
                                                   std::cref(clock), random, 0, trigonometry);
     ASSERT_TRUE(created.HasValue());
     ASSERT_TRUE(created.Value().has_value());

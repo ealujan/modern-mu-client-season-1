@@ -136,7 +136,7 @@ TEST(Particle622Subtype8Test, CreationAndDrawUseTheirNewExplicitBindings)
 {
     Particles particles;
     CrtRandom random(7);
-    const auto created = particles.CreateChecked(CloudType, {}, {}, {}, CloudSubtype, 0.4f, 0, random);
+    const auto created = particles.CreateChecked({CloudType, {}, {}, {}, CloudSubtype, 0.4f}, 0, random);
     ASSERT_TRUE(created.HasValue());
     ASSERT_TRUE(created.Value().has_value());
     EXPECT_EQ(random.State(), 0x75c8bedcu);

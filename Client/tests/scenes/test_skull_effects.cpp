@@ -214,8 +214,9 @@ TEST(SkullEffectsTest, TheSkullCirclesOverItsOwner)
         for (int turn = 0; turn < 3; ++turn)
         {
             auto twin = std::make_unique<Client::Particles::Particles>();
-            ASSERT_TRUE(twin->CreateChecked(0x5de, glm::vec3(0.0f), glm::vec3(0.0f), glm::vec3(1.0f), 5,
-                                            std::bit_cast<float>(0x3ecccccdu), 0.0f, replay)
+            ASSERT_TRUE(twin->CreateChecked({0x5de, glm::vec3(0.0f), glm::vec3(0.0f), glm::vec3(1.0f), 5,
+                                             std::bit_cast<float>(0x3ecccccdu)},
+                                            0.0f, replay)
                             .HasValue());
         }
         EXPECT_EQ(roomy.random.State(), replay.State());

@@ -245,8 +245,9 @@ TEST_P(KalimaLiveObjectsTest, EveryReachableFamilyUsesRealImagesAndTheDepthBacke
         {{0x5ac, 6}, {0x5ac, 7}, {0x6ed, 0}, {0x6f0, 0}, {0x6f1, 0}, {0x6f2, 0}, {0x6f3, 0}, {0x6f4, 0}, {0x6f4, 1}}};
     for (const auto& family : families)
     {
-        ASSERT_TRUE(particles.CreateKalimaChecked(family[0], {100, 200, 300}, {}, {1, 1, 1}, family[1], 1, 0, random, 5)
-                        .HasValue());
+        ASSERT_TRUE(
+            particles.CreateKalimaChecked({family[0], {100, 200, 300}, {}, {1, 1, 1}, family[1], 1}, 0, random, 5)
+                .HasValue());
         const auto metadata = m_models->TextureMetadataOf(static_cast<std::uint32_t>(family[0]));
         ASSERT_TRUE(metadata);
         EXPECT_EQ(metadata->size, glm::vec2(64));

@@ -452,7 +452,7 @@ Core::Expected<void, std::string> Particle(const Kernel::JointState& joint, cons
     if (services.particles == nullptr || services.random == nullptr)
         return Core::Unexpected(std::format("{:#x}: faltan las partículas o el RNG del joint {:#x}/{:#x}", address,
                                             joint.type, joint.subtype));
-    const auto created = services.particles->CreateChecked(type, position, joint.angles, light, subtype, scale,
+    const auto created = services.particles->CreateChecked({type, position, joint.angles, light, subtype, scale},
                                                            services.worldClock, *services.random);
     if (!created.HasValue())
         return Core::Unexpected(

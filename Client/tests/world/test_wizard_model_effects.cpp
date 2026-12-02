@@ -255,9 +255,9 @@ TEST(WizardModelEffectsTest, TheIceSmokesThreeTimesAndLightsTheCallersLight)
         point.x = F32(static_cast<double>((oracle.Next() & 63) - 32) + 1000.0);
         point.y = F32(static_cast<double>((oracle.Next() & 63) - 32) + 2000.0);
         point.z = F32(static_cast<double>((oracle.Next() & 127) + 32) + 300.0);
-        ASSERT_TRUE(
-            reference.particles->CreateChecked(0x5f2, point, ice.transform.angles, ice.light, 0, 1.0f, 1000.0f, oracle)
-                .HasValue());
+        ASSERT_TRUE(reference.particles
+                        ->CreateChecked({0x5f2, point, ice.transform.angles, ice.light, 0, 1.0f}, 1000.0f, oracle)
+                        .HasValue());
     }
     EXPECT_EQ(world.ParticlesOf(0x5f2, 0), 3U);
     EXPECT_EQ(random.State(), oracle.State());
@@ -382,7 +382,7 @@ TEST(WizardModelEffectsTest, TheShadowRainDropsAFallingShineNearItsOwner)
     const glm::vec3 point{static_cast<float>(spread - 50) + 500.0f, static_cast<float>(spread + 50) + 600.0f, 430.0f};
     auto twin = std::make_unique<Client::Particles::Particles>();
     ASSERT_TRUE(
-        twin->CreateChecked(0x5fc, point, rain.transform.angles, rain.light, 2, scale, 1000.0f, oracle).HasValue());
+        twin->CreateChecked({0x5fc, point, rain.transform.angles, rain.light, 2, scale}, 1000.0f, oracle).HasValue());
     EXPECT_EQ(random.State(), oracle.State());
     const auto shine =
         std::ranges::find_if(std::as_const(*world.particles).All(), [](const Client::Particles::Particle& particle)
@@ -639,7 +639,7 @@ TEST(WizardModelEffectsTest, TheBouncingFireDropsItsEmber)
         const Client::Particles::Particle& ember = *it;
         Client::Particles::Particles twin;
         const auto made =
-            twin.CreateChecked(0x6ad, ember.start, fire.transform.angles, glm::vec3(1.0f), 0, 1.0f, 1000.0f, oracle);
+            twin.CreateChecked({0x6ad, ember.start, fire.transform.angles, glm::vec3(1.0f), 0, 1.0f}, 1000.0f, oracle);
         ASSERT_TRUE(made.HasValue() && made.Value().has_value());
         const Client::Particles::Particle& expected = twin.All()[0];
         EXPECT_EQ(random.State(), oracle.State());
@@ -716,10 +716,11 @@ TEST(WizardModelEffectsTest, TheTwistingStormDropsARisingDrop)
     static_cast<void>(oracle.Next()); // the turn's rand() % 30.
     auto twin = std::make_unique<Client::Particles::Particles>();
     ASSERT_TRUE(
-        twin->CreateChecked(0x5f2, point, storm.transform.angles, storm.light, 3, 1.0f, 1000.0f, oracle).HasValue());
-    ASSERT_TRUE(twin->CreateChecked(0x607, point, storm.transform.angles, storm.light, 3,
-                                    std::bit_cast<float>(0x3dcccccdu), 1000.0f, oracle)
-                    .HasValue());
+        twin->CreateChecked({0x5f2, point, storm.transform.angles, storm.light, 3, 1.0f}, 1000.0f, oracle).HasValue());
+    ASSERT_TRUE(
+        twin->CreateChecked({0x607, point, storm.transform.angles, storm.light, 3, std::bit_cast<float>(0x3dcccccdu)},
+                            1000.0f, oracle)
+            .HasValue());
     EXPECT_EQ(random.State(), oracle.State());
     const auto drop =
         std::ranges::find_if(std::as_const(*world.particles).All(), [](const Client::Particles::Particle& particle)
@@ -798,7 +799,7 @@ TEST(WizardModelEffectsTest, TheLittleStormsLeaveTheirMistOnTheGround)
                 const float clock = 1000.0f;
                 const Client::Particles::ParticleTerrainHeight ground = [](float, float) { return 123.25; };
                 for (const std::int32_t mist : {28, 29, 30})
-                    ASSERT_TRUE(twin->CreateOnGroundChecked(0x5f2, at, angles, light, mist, 1.0f, std::cref(clock),
+                    ASSERT_TRUE(twin->CreateOnGroundChecked({0x5f2, at, angles, light, mist, 1.0f}, std::cref(clock),
                                                             oracle, trigonometry, ground)
                                     .HasValue());
                 const bool chip = (oracle.Next() & 1) == 0;

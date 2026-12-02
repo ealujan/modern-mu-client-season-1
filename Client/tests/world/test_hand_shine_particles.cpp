@@ -59,9 +59,9 @@ class HandShineTest : public ::testing::Test
 protected:
     std::size_t Create(std::int32_t subtype)
     {
-        const auto created =
-            m_particles->CreateOwnedChecked(HandShineParticle, {10.0f, 20.0f, 30.0f}, {1.0f, 2.0f, 3.0f},
-                                            {1.0f, 0.5f, 0.2f}, subtype, 0.0f, 0.0f, m_random, 0, Owner);
+        const auto created = m_particles->CreateOwnedChecked(
+            {HandShineParticle, {10.0f, 20.0f, 30.0f}, {1.0f, 2.0f, 3.0f}, {1.0f, 0.5f, 0.2f}, subtype, 0.0f}, 0.0f,
+            m_random, 0, Owner);
         EXPECT_TRUE(created.HasValue());
         EXPECT_TRUE(created.HasValue() && created.Value().has_value());
         return created.HasValue() ? created.Value().value_or(0) : 0;
@@ -112,10 +112,11 @@ TEST_F(HandShineTest, ItIsBornWithThirtySixStepsTiltedFortyFiveDegrees)
 // Only /0 and /2, those of 0x53d810, and with a character as owner: without it, the step would not have the hand.
 TEST_F(HandShineTest, OnlyTheTwoSubtypesOfAPersonAreBorn)
 {
-    const auto odd = m_particles->CreateOwnedChecked(HandShineParticle, {}, {}, {}, 1, 0.0f, 0.0f, m_random, 0, Owner);
+    const auto odd =
+        m_particles->CreateOwnedChecked({HandShineParticle, {}, {}, {}, 1, 0.0f}, 0.0f, m_random, 0, Owner);
     ASSERT_FALSE(odd.HasValue());
     EXPECT_EQ(odd.Error(), ParticleError::UnsupportedSubtype);
-    const auto ownerless = m_particles->CreateChecked(HandShineParticle, {}, {}, {}, 0, 0.0f, 0.0f, m_random);
+    const auto ownerless = m_particles->CreateChecked({HandShineParticle, {}, {}, {}, 0, 0.0f}, 0.0f, m_random);
     ASSERT_FALSE(ownerless.HasValue());
     EXPECT_EQ(ownerless.Error(), ParticleError::MissingOwner);
     EXPECT_FALSE(m_particles->Any());

@@ -2661,10 +2661,11 @@ TEST(CharacterStepTest, DevilSquareRainsFromTwoBonesOfEachCharacter)
                     cut = drop.address;
                     break;
                 }
-                ASSERT_TRUE(expected
-                                .CreateChecked(0x68, hero.position + drop.local, hero.angles, glm::vec3(1.0f), 0, 1.0f,
-                                               0.0f, oracle, 0)
-                                .HasValue());
+                ASSERT_TRUE(
+                    expected
+                        .CreateChecked({0x68, hero.position + drop.local, hero.angles, glm::vec3(1.0f), 0, 1.0f}, 0.0f,
+                                       oracle, 0)
+                        .HasValue());
             }
             EXPECT_EQ(tested.random.State(), oracle.State());
             if (!cut.empty())

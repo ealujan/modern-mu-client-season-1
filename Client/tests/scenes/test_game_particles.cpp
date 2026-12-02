@@ -357,7 +357,7 @@ TEST(GameParticlesTest, TheFallingShineLeavesItsFlareInTheFrameSprites)
 {
     Particles particles;
     CrtRandom random;
-    ASSERT_TRUE(particles.CreateChecked(0x5fc, {10, 20, 30}, {}, glm::vec3(1.0f), 2, 0.6f, 0.0f, random).HasValue());
+    ASSERT_TRUE(particles.CreateChecked({0x5fc, {10, 20, 30}, {}, glm::vec3(1.0f), 2, 0.6f}, 0.0f, random).HasValue());
     const std::int32_t map = 0;
     const float clock = 0.0f;
     auto sprites = std::make_unique<Client::Particles::FrameSprites>();

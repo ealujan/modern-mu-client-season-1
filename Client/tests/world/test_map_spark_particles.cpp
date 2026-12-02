@@ -31,7 +31,7 @@ TEST(MapSparkParticlesTest, CreationOffsetsByTheRotatedOldVectorBeforeReplacingI
 {
     Particles particles;
     CrtRandom random(319); // R1=1080 -> yaw0; R2=28589 -> z169.
-    const auto slot = particles.Create(Spark, {100, 200, 300}, {10, 20, 30}, {2, 3, 4}, MapSpark, 1.4f, 0, random);
+    const auto slot = particles.Create({Spark, {100, 200, 300}, {10, 20, 30}, {2, 3, 4}, MapSpark, 1.4f}, 0, random);
     ASSERT_EQ(slot, 0u);
     const Particle& particle = particles.All()[0];
     EXPECT_EQ(particle.life, 30);
@@ -49,7 +49,7 @@ TEST(MapSparkParticlesTest, CreationRotatesAroundYAndDoesNotMultiplyTheOffsetByS
 {
     Particles particles;
     CrtRandom random(16); // R1=90, R2=15854 -> z164.
-    const auto slot = particles.Create(Spark, {}, {}, {}, MapSpark, 1.4f, 0, random);
+    const auto slot = particles.Create({Spark, {}, {}, {}, MapSpark, 1.4f}, 0, random);
     ASSERT_EQ(slot, 0u);
     const Particle& particle = particles.All()[0];
     EXPECT_EQ(particle.angles, glm::vec3(0, 90, 0));

@@ -124,8 +124,8 @@ int FireDraws()
 {
     Client::Particles::Particles scratch;
     CrtRandom random(Seed);
-    static_cast<void>(scratch.CreateChecked(Client::Particles::FireParticle, glm::vec3(0.0f), glm::vec3(0.0f),
-                                            glm::vec3(1.0f), 0, 1.0f, 0.0f, random));
+    static_cast<void>(scratch.CreateChecked(
+        {Client::Particles::FireParticle, glm::vec3(0.0f), glm::vec3(0.0f), glm::vec3(1.0f), 0, 1.0f}, 0.0f, random));
     return DrawsSince(Seed, random);
 }
 
@@ -249,8 +249,9 @@ struct ArrowWorld
         CrtRandom scratch(Seed);
         for (std::size_t made = 0; made <= Client::Particles::ParticleCount; ++made)
         {
-            const auto created = particles.CreateChecked(Client::Particles::FireParticle, glm::vec3(0.0f),
-                                                         glm::vec3(0.0f), glm::vec3(1.0f), 0, 1.0f, 0.0f, scratch);
+            const auto created = particles.CreateChecked(
+                {Client::Particles::FireParticle, glm::vec3(0.0f), glm::vec3(0.0f), glm::vec3(1.0f), 0, 1.0f}, 0.0f,
+                scratch);
             if (!created.HasValue() || !created.Value().has_value())
                 return;
         }
@@ -676,7 +677,7 @@ TEST(ArrowEffectsTest, TheTwentiethArrowLeavesThreeShinesOnEvenLives)
             Client::Particles::PortableParticleTrigonometry trigonometry;
             const float clock = 0.0f;
             const auto replayed =
-                twin->CreateChecked(0x60f, point, {0.0f, 75.0f, 0.0f}, violet, 5, std::bit_cast<float>(0x3e4ccccdu),
+                twin->CreateChecked({0x60f, point, {0.0f, 75.0f, 0.0f}, violet, 5, std::bit_cast<float>(0x3e4ccccdu)},
                                     std::cref(clock), expected, 0, trigonometry);
             ASSERT_TRUE(replayed.HasValue() && replayed.Value() == std::optional<std::size_t>{index});
             const Client::Particles::Particle& shine = tested.particles.All()[index];
@@ -733,7 +734,7 @@ TEST(ArrowEffectsTest, TheWaterArrowsLeaveFourBubbles)
             expected.Discard(3);
             const Client::Particles::Particle& bubble = tested.particles.All()[index];
             const auto replayed =
-                twin->CreateChecked(0x607, bubble.start, angles, glm::vec3(0.25f), 1, 1.0f, 0.0f, expected);
+                twin->CreateChecked({0x607, bubble.start, angles, glm::vec3(0.25f), 1, 1.0f}, 0.0f, expected);
             ASSERT_TRUE(replayed.HasValue() && replayed.Value() == std::optional<std::size_t>{index});
             const Client::Particles::Particle& reference = twin->All()[index];
             EXPECT_TRUE(bubble.alive);
@@ -2077,8 +2078,8 @@ TEST(ArrowEffectsTest, TheReignArrowLeavesThreeEmbers)
     for (std::size_t index = 0; index < 3; ++index)
     {
         SCOPED_TRACE(index);
-        const auto replayed = twin->CreateChecked(0x5f2, {1000.0f, 1000.0f, 1000.0f}, {0.0f, 45.0f, 0.0f},
-                                                  glm::vec3(1.0f), 13, 1.0f, 0.0f, expected);
+        const auto replayed = twin->CreateChecked(
+            {0x5f2, {1000.0f, 1000.0f, 1000.0f}, {0.0f, 45.0f, 0.0f}, glm::vec3(1.0f), 13, 1.0f}, 0.0f, expected);
         ASSERT_TRUE(replayed.HasValue() && replayed.Value() == std::optional<std::size_t>{index});
         const Client::Particles::Particle& ember = tested.particles.All()[index];
         const Client::Particles::Particle& reference = twin->All()[index];

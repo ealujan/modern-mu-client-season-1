@@ -19,7 +19,7 @@ TEST(SiegeBlessingParticleTest, CreationAndStepPreserveTheNativeJitterAndRandomO
 {
     Client::Particles::Particles particles;
     Client::Crt::CrtRandom random(1);
-    const auto created = particles.CreateChecked(Blessing, {100, 200, 300}, {}, {1, 2, 3}, 0, 1.0f, 0.0f, random);
+    const auto created = particles.CreateChecked({Blessing, {100, 200, 300}, {}, {1, 2, 3}, 0, 1.0f}, 0.0f, random);
     ASSERT_TRUE(created.HasValue());
     ASSERT_TRUE(created.Value().has_value());
     auto& particle = particles.All()[*created.Value()];

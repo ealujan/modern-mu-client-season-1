@@ -13,7 +13,7 @@ TEST(CrywolfMissileParticlesTest, TheMissileFireKeepsItsSixDrawsAndFinalRotation
 {
     auto particles = std::make_unique<Client::Particles::Particles>();
     Client::Crt::CrtRandom random(7);
-    const auto made = particles->CreateChecked(0x5da, {100, 200, 300}, {}, {1, 2, 3}, 8, 0.6f, 0, random);
+    const auto made = particles->CreateChecked({0x5da, {100, 200, 300}, {}, {1, 2, 3}, 8, 0.6f}, 0, random);
     ASSERT_TRUE(made.HasValue());
     ASSERT_EQ(made.Value(), 0u);
     auto& p = particles->All()[0];
@@ -41,7 +41,7 @@ TEST(CrywolfMissileParticlesTest, TheSecondFireKeepsItsThreeDrawsAndItsAlternate
 {
     auto particles = std::make_unique<Client::Particles::Particles>();
     Client::Crt::CrtRandom random(7);
-    const auto made = particles->CreateChecked(0x5da, {100, 200, 300}, {}, {1, 2, 3}, 9, 0.6f, 0, random);
+    const auto made = particles->CreateChecked({0x5da, {100, 200, 300}, {}, {1, 2, 3}, 9, 0.6f}, 0, random);
     ASSERT_TRUE(made.HasValue());
     ASSERT_EQ(made.Value(), 0u);
     const auto& p = particles->All()[0];
@@ -57,7 +57,7 @@ TEST(CrywolfMissileParticlesTest, TheMissileSmokeUsesTheWaterfallTextureAndFades
 {
     auto particles = std::make_unique<Client::Particles::Particles>();
     Client::Crt::CrtRandom random(7);
-    const auto made = particles->CreateChecked(0x5f2, {100, 200, 300}, {}, {1, 2, 3}, 38, 1.7f, 0, random);
+    const auto made = particles->CreateChecked({0x5f2, {100, 200, 300}, {}, {1, 2, 3}, 38, 1.7f}, 0, random);
     ASSERT_TRUE(made.HasValue());
     ASSERT_EQ(made.Value(), 0u);
     auto& p = particles->All()[0];

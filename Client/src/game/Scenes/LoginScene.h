@@ -348,6 +348,6 @@ private:
     bool m_quit = false;
     // Who creates the joints of the character's draw (0x530860).
     Session::CharacterDrawHooks m_characterDrawHooks;
-    Effects::ActorEffectHooks m_effectHooks;
+    Joints::EffectSpawner m_effectSpawner;
 };
 } // namespace Client::Scenes

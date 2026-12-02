@@ -612,8 +612,9 @@ TEST(HandBoltJointsTest, AnArrivingBoltDropsFireEveryOtherTime)
             expected.Discard(3);
             Client::Particles::Particles reference;
             ASSERT_TRUE(reference
-                            .CreateChecked(Client::Particles::FireParticle, joint.position, joint.angles, joint.light,
-                                           0, 1.0f, 0.0f, expected)
+                            .CreateChecked(
+                                {Client::Particles::FireParticle, joint.position, joint.angles, joint.light, 0, 1.0f},
+                                0.0f, expected)
                             .HasValue());
         }
         EXPECT_EQ(pool.random.State(), expected.State());

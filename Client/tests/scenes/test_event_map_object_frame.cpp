@@ -108,10 +108,11 @@ TEST(EventMapObjectFrameTest, TheDevilSquareRainObjectDropsOnItsBones)
         const auto rain = [&](std::size_t bone)
         {
             ++created;
-            ASSERT_TRUE(expected
-                            .CreateChecked(0x68, BonePoint(bone, offset), object.transform.angles, glm::vec3(1.0f), 0,
-                                           1.0f, 0.0f, draws)
-                            .HasValue());
+            ASSERT_TRUE(
+                expected
+                    .CreateChecked({0x68, BonePoint(bone, offset), object.transform.angles, glm::vec3(1.0f), 0, 1.0f},
+                                   0.0f, draws)
+                    .HasValue());
         };
         if (draws.Next() % 4 == 0)
             rain(23);
@@ -218,8 +219,8 @@ TEST(EventMapObjectFrameTest, TheBloodCastleTorchReleasesItsParticlesOnItsTurns)
             const glm::vec3& angles = object.transform.angles;
             float turn = phase;
             const auto make = [&](std::int32_t type, std::int32_t subtype) {
-                ASSERT_TRUE(
-                    expected.CreateChecked(type, at, angles, glm::vec3(1.0f), subtype, 1.0f, clock, draws).HasValue());
+                ASSERT_TRUE(expected.CreateChecked({type, at, angles, glm::vec3(1.0f), subtype, 1.0f}, clock, draws)
+                                .HasValue());
             };
             if (draws.Next() % 2 == 0)
             {
@@ -244,9 +245,9 @@ TEST(EventMapObjectFrameTest, TheBloodCastleTorchReleasesItsParticlesOnItsTurns)
                     const glm::vec3 orbLight{1.0f, std::bit_cast<float>(0x3f4ccccdu),
                                              std::bit_cast<float>(0x3f4ccccdu)};
                     ASSERT_TRUE(expected
-                                    .CreateChecked(Client::Particles::OrbitParticle, at, angles, orbLight, 4,
-                                                   std::bit_cast<float>(0x3e428f5cu), std::cref(clock), draws, 0,
-                                                   trigonometry)
+                                    .CreateChecked({Client::Particles::OrbitParticle, at, angles, orbLight, 4,
+                                                    std::bit_cast<float>(0x3e428f5cu)},
+                                                   std::cref(clock), draws, 0, trigonometry)
                                     .HasValue());
                 }
             }

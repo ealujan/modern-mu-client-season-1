@@ -132,7 +132,7 @@ struct Game
                 .itemSetTables = &sets,
                 .log = log,
                 .states = &states,
-                .effectHooks = &effectHooks};
+                .effectSpawner = &effectSpawner};
     }
     // Before the world: FaunaModels releases its textures when destroyed.
     Client::Tests::FakeTextureStore store;
@@ -154,7 +154,7 @@ struct Game
                                          std::vector<std::byte>(Client::Tables::ItemSetOptionTableSize));
     Client::Tests::RecordingSink sink;
     Client::Core::Log log{sink, Client::Core::LogLevel::Debug};
-    Client::Effects::ActorEffectHooks effectHooks;
+    Client::Joints::EffectSpawner effectSpawner;
 };
 
 struct Cell

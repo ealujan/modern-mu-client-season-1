@@ -88,8 +88,8 @@ Core::Expected<void, std::string> BlowTheBubbles(const Kernel::ActorState& actor
             return Core::Unexpected(std::format("0x4fbdec: falta el pool de partículas de las burbujas del que se "
                                                 "muere, lugar {}",
                                                 slot));
-        const auto created = context.particles->CreateChecked(BubbleParticle, point, actor.angles, actor.light, 0, 1.0f,
-                                                              context.worldClock, context.random, 0);
+        const auto created = context.particles->CreateChecked(
+            {BubbleParticle, point, actor.angles, actor.light, 0, 1.0f}, context.worldClock, context.random, 0);
         if (!created.HasValue())
             return Core::Unexpected(std::format("0x4fbdec: la burbuja 0x607/0 del que se muere, lugar {}, falla con "
                                                 "error {}",
@@ -154,9 +154,9 @@ Core::Expected<void, std::string> CreateTheDeathSkillFlares(const Kernel::ActorS
                                                                 placement.scale, placement.origin);
         const int scaleDraw = context.random.Next() % DeathSkillScaleSpan;
         const auto scale = static_cast<float>(static_cast<double>(scaleDraw) * ScaleStep + ScaleBase);
-        const auto created =
-            context.particles->CreateChecked(Particles::KalimaFlare, point, actor.angles, FlareLight,
-                                             DeathSkillFlareSubtype, scale, context.worldClock, context.random);
+        const auto created = context.particles->CreateChecked(
+            {Particles::KalimaFlare, point, actor.angles, FlareLight, DeathSkillFlareSubtype, scale},
+            context.worldClock, context.random);
         if (!created.HasValue())
             return Core::Unexpected(std::format("0x4fbd3a: la partícula 0x5ac/5 del lugar {} falla con error {}", slot,
                                                 static_cast<unsigned>(created.Error())));

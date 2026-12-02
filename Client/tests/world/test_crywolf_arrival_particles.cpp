@@ -25,7 +25,7 @@ TEST(CrywolfArrivalParticlesTest, TheArrivalDustCompletesCreationStepAndDrawing)
 {
     auto particles = std::make_unique<Client::Particles::Particles>();
     Client::Crt::CrtRandom random(7);
-    const auto created = particles->CreateChecked(0x5f6, {100, 200, 300}, {}, {2, 3, 4}, 1, 5, 0, random);
+    const auto created = particles->CreateChecked({0x5f6, {100, 200, 300}, {}, {2, 3, 4}, 1, 5}, 0, random);
     ASSERT_TRUE(created.HasValue());
     ASSERT_EQ(created.Value(), 0u);
     auto& particle = particles->All()[0];
@@ -59,7 +59,7 @@ TEST(CrywolfArrivalParticlesTest, TheDustTypesShareTheirBirthBySubtype)
 {
     auto particles = std::make_unique<Client::Particles::Particles>();
     Client::Crt::CrtRandom random(7);
-    auto created = particles->CreateChecked(0x5f3, {100, 200, 300}, {}, {2, 3, 4}, 1, 5, 0, random);
+    auto created = particles->CreateChecked({0x5f3, {100, 200, 300}, {}, {2, 3, 4}, 1, 5}, 0, random);
     ASSERT_TRUE(created.HasValue());
     ASSERT_EQ(created.Value(), 0u);
     const auto& brake = particles->All()[0];
@@ -73,7 +73,7 @@ TEST(CrywolfArrivalParticlesTest, TheDustTypesShareTheirBirthBySubtype)
     EXPECT_EQ(random.State(), 0x9974714du);
 
     random = Client::Crt::CrtRandom(7);
-    created = particles->CreateChecked(0x5f6, {100, 200, 300}, {}, {1, 1, 1}, 0, 1.5f, 0, random);
+    created = particles->CreateChecked({0x5f6, {100, 200, 300}, {}, {1, 1, 1}, 0, 1.5f}, 0, random);
     ASSERT_TRUE(created.HasValue());
     ASSERT_EQ(created.Value(), 1u);
     const auto& stone = particles->All()[1];
@@ -86,7 +86,7 @@ TEST(CrywolfArrivalParticlesTest, TheDustTypesShareTheirBirthBySubtype)
     // 5f3/0 with the same CRT in a twin pool: the same fields except the type.
     auto twin = std::make_unique<Client::Particles::Particles>();
     Client::Crt::CrtRandom oracle(7);
-    ASSERT_TRUE(twin->CreateChecked(0x5f3, {100, 200, 300}, {}, {1, 1, 1}, 0, 1.5f, 0, oracle).HasValue());
+    ASSERT_TRUE(twin->CreateChecked({0x5f3, {100, 200, 300}, {}, {1, 1, 1}, 0, 1.5f}, 0, oracle).HasValue());
     const auto& dust = twin->All()[0];
     EXPECT_EQ(stone.velocity, dust.velocity);
     EXPECT_EQ(stone.position, dust.position);
@@ -98,20 +98,20 @@ TEST(CrywolfArrivalParticlesTest, TheDustTypesShareTheirBirthBySubtype)
     for (const std::int32_t type : {0x5f3, 0x5f6})
         for (const std::int32_t subtype : {0, 1})
         {
-            const auto full = particles->CreateChecked(type, {}, {}, {}, subtype, 1, 0, random);
+            const auto full = particles->CreateChecked({type, {}, {}, {}, subtype, 1}, 0, random);
             ASSERT_TRUE(full.HasValue());
             EXPECT_FALSE(full.Value().has_value());
         }
     EXPECT_EQ(random.State(), Client::Crt::CrtRandom(7).State());
     particles->All()[5].alive = false;
-    EXPECT_FALSE(particles->CreateChecked(0x5f3, {}, {}, {}, 2, 1, 0, random).HasValue());
+    EXPECT_FALSE(particles->CreateChecked({0x5f3, {}, {}, {}, 2, 1}, 0, random).HasValue());
 }
 // 0x54308a: three rand(), texture 6ad, z−45; 0x547149: scale+0.19 and z+5 after the common step.
 TEST(CrywolfArrivalParticlesTest, ThePoundingBallKeepsItsCreationAndLastStep)
 {
     auto particles = std::make_unique<Client::Particles::Particles>();
     Client::Crt::CrtRandom random(7);
-    const auto created = particles->CreateChecked(0x640, {100, 200, 300}, {}, {2, 3, 4}, 1, 7, 0, random);
+    const auto created = particles->CreateChecked({0x640, {100, 200, 300}, {}, {2, 3, 4}, 1, 7}, 0, random);
     ASSERT_TRUE(created.HasValue());
     ASSERT_EQ(created.Value(), 0u);
     auto& particle = particles->All()[0];
@@ -143,7 +143,7 @@ TEST(CrywolfArrivalParticlesTest, TheFireworkParticleDrawsItsPhysicalSlotTrail)
     auto particles = std::make_unique<Client::Particles::Particles>();
     Client::Crt::CrtRandom random(7);
     const auto created =
-        particles->CreateChecked(0x60d, {100, 200, 300}, {10, 20, 30}, {1, 0.6f, 0.2f}, -1, 7, 0, random);
+        particles->CreateChecked({0x60d, {100, 200, 300}, {10, 20, 30}, {1, 0.6f, 0.2f}, -1, 7}, 0, random);
     ASSERT_TRUE(created.HasValue());
     ASSERT_EQ(created.Value(), 0u);
     auto& particle = particles->All()[0];

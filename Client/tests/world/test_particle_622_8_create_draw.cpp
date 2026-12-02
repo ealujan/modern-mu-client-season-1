@@ -30,7 +30,7 @@ TEST(Particle622Subtype8CreateTest, UsesSevenOrderedRandomDrawsAndKeepsTheNative
     CrtRandom random(7);
 
     const auto created =
-        particles.CreateChecked(CloudType, {2, 3, 4}, {}, {0.5f, 1.0f, 0.25f}, CloudSubtype, 0.4f, 0.0f, random, 0);
+        particles.CreateChecked({CloudType, {2, 3, 4}, {}, {0.5f, 1.0f, 0.25f}, CloudSubtype, 0.4f}, 0.0f, random, 0);
 
     ASSERT_TRUE(created.HasValue());
     ASSERT_TRUE(created.Value().has_value());
@@ -103,7 +103,7 @@ TEST(Particle622Subtype8CreateTest, AFullPoolReturnsSuccessWithoutReadsOrRandomD
     }
     CrtRandom random(7);
 
-    const auto created = particles.CreateChecked(CloudType, {}, {}, {}, CloudSubtype, 0.4f, 0, random);
+    const auto created = particles.CreateChecked({CloudType, {}, {}, {}, CloudSubtype, 0.4f}, 0, random);
 
     ASSERT_TRUE(created.HasValue());
     EXPECT_FALSE(created.Value().has_value());

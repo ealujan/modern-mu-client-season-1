@@ -36,14 +36,9 @@ class Particles;
 namespace Client::Kernel
 {
 struct ActorState;
+class IEffectSpawner;
 struct JointState;
 } // namespace Client::Kernel
-
-namespace Client::Actors
-{
-class IEffectHooks;
-class IJointHooks;
-} // namespace Client::Actors
 
 namespace Client::Actors::Drawing
 {
@@ -60,9 +55,9 @@ struct VertexEffectCall
     Kernel::ActorState* target = nullptr;
 };
 
-// The tables it releases into: 0x518cf0 (the model effects, born through `effectHooks`), 0x53fe70 (the particles, with
-// their clock), 0x5491e0 (the sprites) and 0x530860 (the joints, born through `jointHooks`). Only the one the type asks
-// for is needed; without it, it stops at its address.
+// The tables it releases into: 0x518cf0 (the model effects), 0x53fe70 (the particles, with their clock), 0x5491e0 (the
+// sprites) and 0x530860 (the joints), the joints and the model effects born through `effectSpawner`. Only the one the
+// type asks for is needed; without it, it stops at its address.
 struct VertexEffectTables
 {
     Effects::ModelEffects* effects = nullptr;
@@ -70,8 +65,7 @@ struct VertexEffectTables
     float worldClock = 0.0f;
     Particles::FrameSprites* sprites = nullptr;
     std::span<Kernel::JointState> joints{};
-    const IJointHooks* jointHooks = nullptr;
-    const IEffectHooks* effectHooks = nullptr;
+    const Kernel::IEffectSpawner* effectSpawner = nullptr;
 };
 
 // 0x4ee770: with the mesh between 0 and the model's (+0x24) and with triangles (+0xa), each corner of each polygon (the
@@ -104,6 +98,6 @@ EmitVertexEffectsOf(const Data::Models::Model& model, float modelScale, std::spa
 [[nodiscard]] GAME_API Core::Expected<void, std::string>
 EmitVertexEffects(const Models::IModelLibrary& models, const DrawnObject& object,
                   std::span<const Models::SkinnedMesh> meshes, std::int32_t mesh, std::int32_t type,
-                  std::int32_t subtype, Effects::ModelEffects& effects, const IEffectHooks* effectHooks,
+                  std::int32_t subtype, Effects::ModelEffects& effects, const Kernel::IEffectSpawner* effectSpawner,
                   Crt::CrtRandom& random);
 } // namespace Client::Actors::Drawing

@@ -534,8 +534,9 @@ Core::Expected<void, std::string> CreateTheReignHandShine(Kernel::ActorState& ac
         }
         if (context.particles == nullptr)
             return Core::Unexpected(std::string("0x53e73a: falta el pool de partículas del brillo de la mano"));
-        const auto particle = context.particles->CreateChecked(
-            Particles::FairySparkParticle, point, angles, glm::vec3(1.0f), 0, 1.0f, context.worldClock, context.random);
+        const auto particle =
+            context.particles->CreateChecked({Particles::FairySparkParticle, point, angles, glm::vec3(1.0f), 0, 1.0f},
+                                             context.worldClock, context.random);
         if (!particle.HasValue())
             return Core::Unexpected(std::format("0x53e73a: la partícula 0x5c5/0 falla con error {}",
                                                 static_cast<unsigned>(particle.Error())));
@@ -942,9 +943,9 @@ Core::Expected<void, std::string> StepTheSiegeArrow(Effects::ModelEffect& effect
     constexpr std::int32_t SiegeFireSubtype = 5;
     if (context.particles == nullptr)
         return Core::Unexpected(std::string("0x5241e9: falta el pool de partículas del fuego 0x5d9 de la flecha"));
-    const auto created =
-        context.particles->CreateChecked(Particles::FireParticle, effect.transform.position, effect.transform.angles,
-                                         color, SiegeFireSubtype, 1.0f, context.worldClock, context.random);
+    const auto created = context.particles->CreateChecked(
+        {Particles::FireParticle, effect.transform.position, effect.transform.angles, color, SiegeFireSubtype, 1.0f},
+        context.worldClock, context.random);
     if (!created.HasValue())
         return Core::Unexpected(std::format("0x5241e9: el fuego 0x5d9/5 de la flecha 0xdb del asedio falla con error "
                                             "{}, sin portar (CL11)",
@@ -979,9 +980,9 @@ Core::Expected<void, std::string> StepBowArrow(Effects::ModelEffect& effect, flo
     // 0x5240fd and 0x524110..0x524127: 0x53fe70(0x5d9, position, angles, the color, 0, 1.0f, 0).
     if (context.particles == nullptr)
         return Core::Unexpected(std::string("0x524127: falta el pool de partículas del fuego 0x5d9 de la flecha"));
-    const auto created =
-        context.particles->CreateChecked(Particles::FireParticle, effect.transform.position, effect.transform.angles,
-                                         fire, 0, 1.0f, context.worldClock, context.random);
+    const auto created = context.particles->CreateChecked(
+        {Particles::FireParticle, effect.transform.position, effect.transform.angles, fire, 0, 1.0f},
+        context.worldClock, context.random);
     if (!created.HasValue())
         return Core::Unexpected(std::format("0x524127: el fuego 0x5d9/0 de la flecha falla con error {}",
                                             static_cast<unsigned>(created.Error())));
@@ -1021,7 +1022,7 @@ Core::Expected<void, std::string> StepTheFortressArrow(Effects::ModelEffect& eff
                 return Core::Unexpected(std::string("0x526961: falta el pool60f/5 del misilE1/1"));
             Particles::PortableParticleTrigonometry trigonometry;
             const auto created =
-                context.particles->CreateChecked(0x60f, point, effect.transform.angles, {.4f, 1, .2f}, 5, .2f,
+                context.particles->CreateChecked({0x60f, point, effect.transform.angles, {.4f, 1, .2f}, 5, .2f},
                                                  std::cref(context.worldClock), context.random, 0, trigonometry);
             if (!created.HasValue())
                 return Core::Unexpected(std::string("0x526961: falló el constructor60f/5"));
@@ -1047,8 +1048,8 @@ Core::Expected<void, std::string> StepNatureArrow(Effects::ModelEffect& effect, 
         const std::int32_t type = FirstShard + (context.random.Next() % 3);
         if (context.particles == nullptr)
             return Core::Unexpected(std::string("0x526a8b: falta el pool de partículas de la flecha 0xe1"));
-        const auto created = context.particles->CreateChecked(type, point, effect.transform.angles, effect.light, 0,
-                                                              1.0f, context.worldClock, context.random);
+        const auto created = context.particles->CreateChecked(
+            {type, point, effect.transform.angles, effect.light, 0, 1.0f}, context.worldClock, context.random);
         if (!created.HasValue())
             return Core::Unexpected(std::format("0x526a8b: la partícula {:#x}/0 de la flecha 0xe1 falla con error {} "
                                                 "(CL11)",
@@ -1077,17 +1078,17 @@ Core::Expected<void, std::string> StepBluewingArrow(Effects::ModelEffect& effect
     for (int bubble = 0; bubble < Bubbles; ++bubble)
     {
         const glm::vec3 point = ScatteredPoint(effect.transform.position, context.random, {15, 15, 15}, {8, 8, 8});
-        const auto created =
-            context.particles->CreateChecked(Particles::DropParticle, point, effect.transform.angles, effect.light, 1,
-                                             1.0f, context.worldClock, context.random);
+        const auto created = context.particles->CreateChecked(
+            {Particles::DropParticle, point, effect.transform.angles, effect.light, 1, 1.0f}, context.worldClock,
+            context.random);
         if (!created.HasValue())
             return Core::Unexpected(std::format("0x526d5f: la 0x607/1 de la flecha 0xe3 falla con error {} (CL11)",
                                                 static_cast<unsigned>(created.Error())));
     }
     // 0x526d74..0x526d88: 0x53fe70(0x5f2, position, angles, +0xf4, 0, 1.0f, 0).
-    const auto smoke =
-        context.particles->CreateChecked(Particles::BreathParticle, effect.transform.position, effect.transform.angles,
-                                         effect.light, 0, 1.0f, context.worldClock, context.random);
+    const auto smoke = context.particles->CreateChecked(
+        {Particles::BreathParticle, effect.transform.position, effect.transform.angles, effect.light, 0, 1.0f},
+        context.worldClock, context.random);
     if (!smoke.HasValue())
         return Core::Unexpected(std::format("0x526d88: la 0x5f2/0 de la flecha 0xe3 falla con error {}",
                                             static_cast<unsigned>(smoke.Error())));
@@ -1110,9 +1111,9 @@ Core::Expected<void, std::string> StepAquagoldArrow(Effects::ModelEffect& effect
     for (int bubble = 0; bubble < Bubbles; ++bubble)
     {
         const glm::vec3 point = ScatteredPoint(effect.transform.position, context.random, {15, 15, 15}, {8, 8, 8});
-        const auto created =
-            context.particles->CreateChecked(Particles::DropParticle, point, effect.transform.angles, effect.light, 1,
-                                             1.0f, context.worldClock, context.random);
+        const auto created = context.particles->CreateChecked(
+            {Particles::DropParticle, point, effect.transform.angles, effect.light, 1, 1.0f}, context.worldClock,
+            context.random);
         if (!created.HasValue())
             return Core::Unexpected(std::format("0x52434e: la 0x607/1 de la flecha 0xe2 falla con error {} (CL11)",
                                                 static_cast<unsigned>(created.Error())));
@@ -1187,7 +1188,7 @@ Core::Expected<void, std::string> StepTwentiethArrow(Effects::ModelEffect& effec
             const auto point = ScatteredPoint(effect.transform.position, context.random, {31, 63, 31}, {16, 32, 16});
             Particles::PortableParticleTrigonometry trigonometry;
             const auto created = context.particles->CreateChecked(
-                Particles::OrbitParticle, point, effect.transform.angles, Violet, ShineSubtype, ShineScale,
+                {Particles::OrbitParticle, point, effect.transform.angles, Violet, ShineSubtype, ShineScale},
                 std::cref(context.worldClock), context.random, 0, trigonometry);
             if (!created.HasValue())
                 return Core::Unexpected(std::format("0x526bc2: la 0x60f/5 de la flecha 0x11c falla con el error {}",
@@ -1271,9 +1272,10 @@ Core::Expected<void, std::string> StepReignArrow(Effects::ModelEffect& effect, f
         return Core::Unexpected(std::string("0x525972: falta el pool de partículas de la flecha 0x111"));
     for (const std::string_view call : {"0x525972", "0x52598b", "0x5259a4"})
     {
-        const auto created = context.particles->CreateChecked(
-            Particles::BreathParticle, effect.transform.position, effect.transform.angles, glm::vec3(1.0f),
-            Particles::EmberSmokeSubtype, 1.0f, context.worldClock, context.random);
+        const auto created = context.particles->CreateChecked({Particles::BreathParticle, effect.transform.position,
+                                                               effect.transform.angles, glm::vec3(1.0f),
+                                                               Particles::EmberSmokeSubtype, 1.0f},
+                                                              context.worldClock, context.random);
         if (!created.HasValue())
             return Core::Unexpected(std::format("{}: el humo 0x5f2/13 de la flecha 0x111 falla con el error {}", call,
                                                 static_cast<unsigned>(created.Error())));

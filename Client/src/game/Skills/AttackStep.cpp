@@ -128,9 +128,10 @@ Core::Expected<void, std::string> StepTheAttackFrames(Kernel::ActorState& actor,
                 std::format("0x4fb0d1: falta el pool de partículas de las veinte 0x5c6/12 del lugar {}", slot));
         for (int spark = 0; spark < BowSparks; ++spark)
         {
-            const auto created = context.particles->CreateChecked(Particles::SparkParticle, actor.position,
-                                                                  actor.angles, actor.light, Particles::BowSparkSubtype,
-                                                                  BowSparkScale, context.worldClock, context.random);
+            const auto created =
+                context.particles->CreateChecked({Particles::SparkParticle, actor.position, actor.angles, actor.light,
+                                                  Particles::BowSparkSubtype, BowSparkScale},
+                                                 context.worldClock, context.random);
             if (!created.HasValue())
                 return Core::Unexpected(std::format("0x4fb0d1: la 0x5c6/12 del lugar {} falla con error {}", slot,
                                                     static_cast<unsigned>(created.Error())));
@@ -226,7 +227,7 @@ Core::Expected<void, std::string> BleedOnTheTarget(const Kernel::ActorState& act
             return Core::Unexpected(
                 std::format("0x50419c: falta el pool de partículas de la sangre del blanco {}", target));
         const auto created =
-            context.particles->CreateChecked(Particles::BloodParticle, point, actor.angles, glm::vec3(1.0f), 0, 1.0f,
+            context.particles->CreateChecked({Particles::BloodParticle, point, actor.angles, glm::vec3(1.0f), 0, 1.0f},
                                              context.worldClock, context.random, 0);
         if (!created.HasValue())
         {

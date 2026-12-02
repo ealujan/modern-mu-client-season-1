@@ -1,14 +1,15 @@
 #pragma once
 
-#include "Actors/EffectHooks.h"
 #include "Core/Expected.h"
 #include "GameApi.h"
+#include "Actors/EffectHooks.h"
 
 #include <glm/ext/vector_float3.hpp>
 
 #include <cstddef>
 #include <cstdint>
 #include <optional>
+#include <span>
 #include <string>
 
 namespace Client::Crt
@@ -16,66 +17,70 @@ namespace Client::Crt
 class CrtRandom;
 } // namespace Client::Crt
 
-namespace Client::Kernel
+namespace Client::Effects
 {
-struct ActorState;
-struct ModelEffectArguments;
-class WorldState;
-} // namespace Client::Kernel
+class ModelEffects;
+} // namespace Client::Effects
 
 namespace Client::Particles
 {
 class Particles;
 } // namespace Client::Particles
 
-namespace Client::Effects
+namespace Client::Kernel
 {
-class ModelEffects;
-} // namespace Client::Effects
+struct ActorState;
+enum class JointOwnerKind : std::uint8_t;
+struct JointRequest;
+struct JointState;
+struct ModelEffectArguments;
+class WorldState;
+} // namespace Client::Kernel
 
-// The model effects the characters ask for (Actors/EffectHooks.h), each slot with the effects' function it names. It
-// keeps no state: whoever builds a pass, a step or a world entry can own one.
-namespace Client::Effects
+// The one Kernel::IEffectSpawner: each slot with the function of game/Joints or game/Effects it names. It keeps no
+// state, so whoever builds a pass, a step or a world entry can own one.
+namespace Client::Joints
 {
-class GAME_API ActorEffectHooks final : public Actors::IEffectHooks
+class GAME_API EffectSpawner final : public Kernel::IEffectSpawner
 {
 public:
+    [[nodiscard]] Core::Expected<std::optional<std::size_t>, std::string>
+    SpawnJoint(std::span<Kernel::JointState> joints, const Kernel::JointRequest& request, Crt::CrtRandom& random,
+               Kernel::JointOwnerKind owner) const override;
     bool KillTheEffectsOf(Effects::ModelEffects& effects, std::int16_t type, const void* owner,
                           std::int32_t subtype) const override;
-    [[nodiscard]] std::optional<std::size_t> CreateTheSkillFlare(Effects::ModelEffects& effects,
-                                                                 const glm::vec3& position, const glm::vec3& angles,
-                                                                 const glm::vec3& light, std::int32_t subtype,
-                                                                 void* owner) const override;
-    [[nodiscard]] std::optional<std::size_t> CreateTheFullSetFlare(Effects::ModelEffects& effects,
-                                                                   const glm::vec3& position, const glm::vec3& angles,
-                                                                   const glm::vec3& light, void* owner) const override;
-    [[nodiscard]] std::optional<std::size_t> CreateTheIceShard(Effects::ModelEffects& effects,
+    [[nodiscard]] std::optional<std::size_t> SpawnSkillFlare(Effects::ModelEffects& effects, const glm::vec3& position,
+                                                             const glm::vec3& angles, const glm::vec3& light,
+                                                             std::int32_t subtype, void* owner) const override;
+    [[nodiscard]] std::optional<std::size_t> SpawnFullSetFlare(Effects::ModelEffects& effects,
                                                                const glm::vec3& position, const glm::vec3& angles,
-                                                               const glm::vec3& light,
-                                                               Crt::CrtRandom& random) const override;
-    [[nodiscard]] std::optional<std::size_t> CreateTheDebris(Effects::ModelEffects& effects, std::int16_t type,
-                                                             const glm::vec3& position, const glm::vec3& angles,
-                                                             const glm::vec3& light, Crt::CrtRandom& random,
-                                                             std::int32_t subtype) const override;
-    [[nodiscard]] std::optional<std::size_t> CreateTheStoneChip(Effects::ModelEffects& effects, std::int16_t type,
-                                                                const glm::vec3& position, const glm::vec3& angles,
-                                                                const glm::vec3& light,
-                                                                Crt::CrtRandom& random) const override;
-    [[nodiscard]] std::optional<std::size_t> CreateTheSkinShell(Effects::ModelEffects& effects,
-                                                                const Kernel::ModelEffectArguments& arguments,
-                                                                Crt::CrtRandom& random) const override;
-    [[nodiscard]] std::optional<std::size_t> CreateTheSiegeEffect(Effects::ModelEffects& effects,
-                                                                  const Kernel::ModelEffectArguments& arguments,
-                                                                  Crt::CrtRandom& random) const override;
+                                                               const glm::vec3& light, void* owner) const override;
+    [[nodiscard]] std::optional<std::size_t> SpawnIceShard(Effects::ModelEffects& effects, const glm::vec3& position,
+                                                           const glm::vec3& angles, const glm::vec3& light,
+                                                           Crt::CrtRandom& random) const override;
+    [[nodiscard]] std::optional<std::size_t> SpawnDebris(Effects::ModelEffects& effects, std::int16_t type,
+                                                         const glm::vec3& position, const glm::vec3& angles,
+                                                         const glm::vec3& light, Crt::CrtRandom& random,
+                                                         std::int32_t subtype) const override;
+    [[nodiscard]] std::optional<std::size_t> SpawnStoneChip(Effects::ModelEffects& effects, std::int16_t type,
+                                                            const glm::vec3& position, const glm::vec3& angles,
+                                                            const glm::vec3& light,
+                                                            Crt::CrtRandom& random) const override;
+    [[nodiscard]] std::optional<std::size_t> SpawnSkinShell(Effects::ModelEffects& effects,
+                                                            const Kernel::ModelEffectArguments& arguments,
+                                                            Crt::CrtRandom& random) const override;
+    [[nodiscard]] std::optional<std::size_t> SpawnSiegeEffect(Effects::ModelEffects& effects,
+                                                              const Kernel::ModelEffectArguments& arguments,
+                                                              Crt::CrtRandom& random) const override;
     [[nodiscard]] Core::Expected<std::optional<std::size_t>, std::string>
-    CreateTheBlastEffect(Effects::ModelEffects& effects, const Kernel::ModelEffectArguments& arguments,
-                         Crt::CrtRandom& random) const override;
+    SpawnBlastEffect(Effects::ModelEffects& effects, const Kernel::ModelEffectArguments& arguments,
+                     Crt::CrtRandom& random) const override;
     [[nodiscard]] Core::Expected<std::optional<std::size_t>, std::string>
-    CreateTheHighEffect(const Kernel::ModelEffectArguments& arguments, Kernel::WorldState& world,
-                        Crt::CrtRandom& random, float worldClock) const override;
+    SpawnHighEffect(const Kernel::ModelEffectArguments& arguments, Kernel::WorldState& world, Crt::CrtRandom& random,
+                    float worldClock) const override;
     [[nodiscard]] Core::Expected<std::optional<std::size_t>, std::string>
-    CreateTheWizardEffect(Kernel::WorldState& world, Crt::CrtRandom& random, const Actors::WizardEffectScene& scene,
-                          const Kernel::ModelEffectArguments& arguments, glm::vec3* callerLight) const override;
+    SpawnWizardEffect(Kernel::WorldState& world, Crt::CrtRandom& random, const Kernel::WizardEffectScene& scene,
+                      const Kernel::ModelEffectArguments& arguments, glm::vec3* callerLight) const override;
     [[nodiscard]] Core::Expected<void, std::string> PutTheSkullOn(Kernel::ActorState& actor, Kernel::WorldState& world,
                                                                   Crt::CrtRandom& random,
                                                                   std::uint32_t address) const override;
@@ -84,4 +89,4 @@ public:
     RaiseTheGuildMark(Kernel::ActorState& actor, const glm::vec3& bonePoint, Effects::ModelEffects& effects,
                       Particles::Particles& particles, Crt::CrtRandom& random, float worldClock) const override;
 };
-} // namespace Client::Effects
+} // namespace Client::Joints

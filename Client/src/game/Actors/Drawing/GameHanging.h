@@ -38,6 +38,7 @@ namespace Client::Kernel
 {
 struct ActorState;
 struct GuildDirectory;
+class IEffectSpawner;
 struct PoseBuffer;
 } // namespace Client::Kernel
 
@@ -45,11 +46,6 @@ struct PoseBuffer;
 // layer, the wings, Helper02 and the hands' loop, each one except the layer with 0x509340 (posed on the global pose
 // buffer, drawn with 0x60b3d0 and with its model's sprites). What asks for an effect or a joint MuRet does not have
 // stops with its address. Contract: 06 § El dibujo del juego, "Lo que cuelga en el juego".
-namespace Client::Actors
-{
-class IJointHooks;
-} // namespace Client::Actors
-
 namespace Client::Actors::Drawing
 {
 struct ItemDrawContext;
@@ -69,7 +65,7 @@ struct GameHangingPass
     // creates them: the 0x617 of action 0x8c (0x50a110), the 0x618/0x11 of 0xc1e, the 0x610/4 of 0x223 and the 0x614/10
     // of 0x224. The 0x610/4 and 0x618/0x11 keep the hanging character as owner (+0x54): an ActorState.
     std::span<Kernel::JointState> joints{};
-    const IJointHooks* jointHooks = nullptr;
+    const Kernel::IEffectSpawner* effectSpawner = nullptr;
     Particles::Particles* particles = nullptr;
     // The globals of 0x60b3d0 the frame's owner lends (without it, those of an empty ItemDrawContext).
     const ItemDrawContext* itemContext = nullptr;

@@ -149,7 +149,7 @@ TEST(ParticlesTest, TheBreathAndTheSparkMatchTheBinary)
             const glm::vec3 angles{next(), next(), next()};
             const glm::vec3 light{next(), next(), next()};
             ASSERT_TRUE(
-                particles.Create(particleType, position, angles, light, subtype, scale, clock, random).has_value())
+                particles.Create({particleType, position, angles, light, subtype, scale}, clock, random).has_value())
                 << where;
             sparks += particleType == Client::Particles::SparkParticle ? 1u : 0u;
             ++creations;
@@ -251,20 +251,23 @@ TEST(ParticlesTest, AFullTableCreatesNothingAndTakesNoRand)
     CrtRandom random(5);
     for (std::size_t k = 0; k < Client::Particles::ParticleCount; ++k)
     {
-        ASSERT_EQ(particles.Create(Client::Particles::BreathParticle, glm::vec3(0.0f), glm::vec3(0.0f), glm::vec3(3.0f),
-                                   0, 1.0f, 0.0f, random),
+        ASSERT_EQ(particles.Create(
+                      {Client::Particles::BreathParticle, glm::vec3(0.0f), glm::vec3(0.0f), glm::vec3(3.0f), 0, 1.0f},
+                      0.0f, random),
                   k);
     }
     const std::uint32_t before = random.State();
-    EXPECT_FALSE(particles
-                     .Create(Client::Particles::BreathParticle, glm::vec3(0.0f), glm::vec3(0.0f), glm::vec3(3.0f), 0,
-                             1.0f, 0.0f, random)
-                     .has_value());
+    EXPECT_FALSE(
+        particles
+            .Create({Client::Particles::BreathParticle, glm::vec3(0.0f), glm::vec3(0.0f), glm::vec3(3.0f), 0, 1.0f},
+                    0.0f, random)
+            .has_value());
     EXPECT_EQ(random.State(), before);
     particles.Clear();
     EXPECT_FALSE(particles.Any());
-    EXPECT_EQ(particles.Create(Client::Particles::BreathParticle, glm::vec3(0.0f), glm::vec3(0.0f), glm::vec3(3.0f), 0,
-                               1.0f, 0.0f, random),
+    EXPECT_EQ(particles.Create(
+                  {Client::Particles::BreathParticle, glm::vec3(0.0f), glm::vec3(0.0f), glm::vec3(3.0f), 0, 1.0f}, 0.0f,
+                  random),
               0u);
 }
 
@@ -284,14 +287,17 @@ TEST(ParticlesTest, FullPoolPrecedesValidationAcrossCheckedCreationEntryPoints)
     };
     using Result = Client::Core::Expected<std::optional<std::size_t>, Client::Particles::ParticleError>;
     const std::array<std::function<Result()>, 6> create{
-        {[&] { return particles.CreateChecked(-1, zero, zero, zero, -1, 1.0f, clock, random); }, [&]
-         { return particles.CreateChecked(-1, zero, zero, zero, -1, 1.0f, std::cref(clock), random, 0, trigonometry); },
-         [&] { return particles.CreateKalimaChecked(-1, zero, zero, zero, -1, 1.0f, clock, random, 0); },
-         [&] { return particles.CreateOwnedChecked(-1, zero, zero, zero, -1, 1.0f, clock, random, 0); },
-         [&] { return particles.CreateFollowingChecked(-1, zero, zero, zero, -1, 1.0f, {}, bones); },
+        {[&] { return particles.CreateChecked({-1, zero, zero, zero, -1, 1.0f}, clock, random); },
+         [&] {
+             return particles.CreateChecked({-1, zero, zero, zero, -1, 1.0f}, std::cref(clock), random, 0,
+                                            trigonometry);
+         },
+         [&] { return particles.CreateKalimaChecked({-1, zero, zero, zero, -1, 1.0f}, clock, random, 0); },
+         [&] { return particles.CreateOwnedChecked({-1, zero, zero, zero, -1, 1.0f}, clock, random, 0); },
+         [&] { return particles.CreateFollowingChecked({-1, zero, zero, zero, -1, 1.0f}, {}, bones); },
          [&]
          {
-             return particles.CreateFollowingChecked(Client::Particles::SkillShineParticle, zero, zero, zero, 0, 1.0f,
+             return particles.CreateFollowingChecked({Client::Particles::SkillShineParticle, zero, zero, zero, 0, 1.0f},
                                                      {}, bones);
          }}};
     for (Particle& particle : particles.All())
@@ -341,20 +347,23 @@ TEST(ParticlesTest, UnsupportedTypesAndSubtypesAreNotCreated)
 {
     Particles particles;
     CrtRandom random(5);
+    EXPECT_FALSE(particles.Create({0x5f3, glm::vec3(0.0f), glm::vec3(0.0f), glm::vec3(3.0f), 2, 1.0f}, 0.0f, random)
+                     .has_value());
     EXPECT_FALSE(
-        particles.Create(0x5f3, glm::vec3(0.0f), glm::vec3(0.0f), glm::vec3(3.0f), 2, 1.0f, 0.0f, random).has_value());
-    EXPECT_FALSE(particles
-                     .Create(Client::Particles::BreathParticle, glm::vec3(0.0f), glm::vec3(0.0f), glm::vec3(3.0f), 5,
-                             1.0f, 0.0f, random)
-                     .has_value());
-    EXPECT_FALSE(particles
-                     .Create(Client::Particles::MagicSparkParticle, glm::vec3(0.0f), glm::vec3(0.0f), glm::vec3(3.0f),
-                             5, 1.0f, 0.0f, random)
-                     .has_value());
-    EXPECT_FALSE(particles
-                     .Create(Client::Particles::CloudParticle, glm::vec3(0.0f), glm::vec3(0.0f), glm::vec3(3.0f), 11,
-                             1.0f, 0.0f, random)
-                     .has_value());
+        particles
+            .Create({Client::Particles::BreathParticle, glm::vec3(0.0f), glm::vec3(0.0f), glm::vec3(3.0f), 5, 1.0f},
+                    0.0f, random)
+            .has_value());
+    EXPECT_FALSE(
+        particles
+            .Create({Client::Particles::MagicSparkParticle, glm::vec3(0.0f), glm::vec3(0.0f), glm::vec3(3.0f), 5, 1.0f},
+                    0.0f, random)
+            .has_value());
+    EXPECT_FALSE(
+        particles
+            .Create({Client::Particles::CloudParticle, glm::vec3(0.0f), glm::vec3(0.0f), glm::vec3(3.0f), 11, 1.0f},
+                    0.0f, random)
+            .has_value());
     EXPECT_EQ(random.State(), CrtRandom(5).State());
 }
 
@@ -365,8 +374,9 @@ TEST(ParticlesTest, TheGallopDustIsBornAroundItsPlaceWithFourRandoms)
 {
     Particles particles;
     CrtRandom random(1);
-    const auto index = particles.CreateChecked(Client::Particles::DustParticle, {1000.5f, 2000.25f, 300.0f},
-                                               {0.0f, 0.0f, 0.0f}, glm::vec3(1.0f), 0, 1.5f, 0.0f, random);
+    const auto index = particles.CreateChecked(
+        {Client::Particles::DustParticle, {1000.5f, 2000.25f, 300.0f}, {0.0f, 0.0f, 0.0f}, glm::vec3(1.0f), 0, 1.5f},
+        0.0f, random);
     ASSERT_TRUE(index.HasValue());
     ASSERT_EQ(index.Value(), std::optional<std::size_t>{0});
     const Particle& dust = particles.All()[0];
@@ -386,8 +396,8 @@ TEST(ParticlesTest, TheGallopDustIsBornAroundItsPlaceWithFourRandoms)
     EXPECT_EQ(random.State(), expected.State());
 
     const glm::vec3 turn{0.0f, 0.0f, 45.0f};
-    const auto turned = particles.CreateChecked(Client::Particles::DustParticle, glm::vec3(0.0f), turn, glm::vec3(1.0f),
-                                                0, 1.0f, 0.0f, random);
+    const auto turned = particles.CreateChecked(
+        {Client::Particles::DustParticle, glm::vec3(0.0f), turn, glm::vec3(1.0f), 0, 1.0f}, 0.0f, random);
     ASSERT_TRUE(turned.HasValue());
     ASSERT_EQ(turned.Value(), std::optional<std::size_t>{1});
     EXPECT_EQ(particles.All()[1].velocity,
@@ -402,8 +412,13 @@ TEST(ParticlesTest, TheGallopDustMovesTwiceBrakesAndSitsOnTheGround)
     Particles particles;
     CrtRandom random(1);
     ASSERT_TRUE(particles
-                    .CreateChecked(Client::Particles::DustParticle, {1000.5f, 2000.25f, 300.0f}, glm::vec3(0.0f),
-                                   glm::vec3(1.0f), 0, 1.5f, 0.0f, random)
+                    .CreateChecked({Client::Particles::DustParticle,
+                                    {1000.5f, 2000.25f, 300.0f},
+                                    glm::vec3(0.0f),
+                                    glm::vec3(1.0f),
+                                    0,
+                                    1.5f},
+                                   0.0f, random)
                     .HasValue());
     Particle& dust = particles.All()[0];
     dust.angles = glm::vec3(0.0f);
@@ -453,8 +468,13 @@ TEST(ParticlesTest, TheGallopDustNeedsTheGroundAndItsTexture)
         Particles particles;
         CrtRandom random(1);
         ASSERT_TRUE(particles
-                        .CreateChecked(Client::Particles::DustParticle, {1000.5f, 2000.25f, 300.0f}, glm::vec3(0.0f),
-                                       glm::vec3(1.0f), 0, 1.5f, 0.0f, random)
+                        .CreateChecked({Client::Particles::DustParticle,
+                                        {1000.5f, 2000.25f, 300.0f},
+                                        glm::vec3(0.0f),
+                                        glm::vec3(1.0f),
+                                        0,
+                                        1.5f},
+                                       0.0f, random)
                         .HasValue());
         Particle& dust = particles.All()[0];
         dust.angles = glm::vec3(0.0f);
@@ -510,8 +530,9 @@ TEST(ParticlesTest, TheEarthquakeExplosionCountsItsFramesAndLightsTheGround)
 {
     Particles particles;
     CrtRandom random(1);
-    const auto index = particles.CreateChecked(Client::Particles::ExplosionParticle, {1000.5f, 2000.25f, 300.0f},
-                                               glm::vec3(0.0f), glm::vec3(1.0f), 0, 0.5f, 0.0f, random);
+    const auto index = particles.CreateChecked(
+        {Client::Particles::ExplosionParticle, {1000.5f, 2000.25f, 300.0f}, glm::vec3(0.0f), glm::vec3(1.0f), 0, 0.5f},
+        0.0f, random);
     ASSERT_TRUE(index.HasValue());
     ASSERT_EQ(index.Value(), std::optional<std::size_t>{0});
     Particle& explosion = particles.All()[0];
@@ -597,8 +618,9 @@ TEST(ParticlesTest, ANotANumberClockTurnsNothing)
 {
     Particles particles;
     CrtRandom random(5);
-    const auto index = particles.Create(Client::Particles::BreathParticle, glm::vec3(0.0f), glm::vec3(0.0f),
-                                        glm::vec3(3.0f), 0, 1.0f, std::numeric_limits<float>::quiet_NaN(), random);
+    const auto index = particles.Create(
+        {Client::Particles::BreathParticle, glm::vec3(0.0f), glm::vec3(0.0f), glm::vec3(3.0f), 0, 1.0f},
+        std::numeric_limits<float>::quiet_NaN(), random);
     ASSERT_TRUE(index.has_value());
     EXPECT_EQ(particles.All()[*index].rotation, 0.0f);
 }
@@ -621,8 +643,9 @@ TEST(ParticlesTest, AMovingParticleTurnsItsVelocityByItsAngles)
 {
     Particles particles;
     CrtRandom random(9);
-    const auto index = particles.Create(Client::Particles::BreathParticle, {1000.0f, 2000.0f, 300.0f},
-                                        {0.0f, 0.0f, 0.0f}, glm::vec3(3.0f), 0, 1.0f, 0.0f, random);
+    const auto index = particles.Create(
+        {Client::Particles::BreathParticle, {1000.0f, 2000.0f, 300.0f}, {0.0f, 0.0f, 0.0f}, glm::vec3(3.0f), 0, 1.0f},
+        0.0f, random);
     ASSERT_TRUE(index.has_value());
     Particle& particle = particles.All()[*index];
     particle.velocity = {3.0f, -2.0f, 0.5f};

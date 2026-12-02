@@ -15,9 +15,9 @@
 #include "Kernel/ActorState.h"
 #include "Actors/Drawing/CharacterDrawing.h"
 #include "Kernel/PoseBuffer.h"
+#include "Effects/ActorEffectHooks.h"
 #include "Joints/FaunaJointCreation.h"
 #include "Kernel/DrawTailState.h"
-#include "Session/CharacterDrawHooks.h"
 #include "Kernel/JointRequest.h"
 #include "Particles/Particles.h"
 #include "Particles/Sprites.h"
@@ -46,7 +46,7 @@ namespace
 using Client::Actors::Drawing::GameHangingPass;
 using Client::Kernel::ActorState;
 
-const Client::Session::CharacterDrawHooks JointHooks;
+const Client::Joints::EffectSpawner Spawner;
 
 constexpr std::uint16_t Player = 0x20a;
 constexpr std::uint16_t Sword = 0x212;
@@ -244,7 +244,7 @@ protected:
                 .carry = &m_carry,
                 .sprites = &m_sprites,
                 .joints = m_joints,
-                .jointHooks = &JointHooks,
+                .effectSpawner = &Spawner,
                 .particles = &m_particles,
                 .logicSteps = 1};
     }
@@ -529,7 +529,7 @@ TEST_F(GameHangingTest, TheAction8cSwordThrowsFourSparksFromItsFirstBone)
         glm::vec3 angles{static_cast<float>(draws.Next() % 60 + 150), 0.0f, 135.0f};
         const Client::Kernel::JointRequest request{0x617, point, point, angles, 0, nullptr, 10.0f, -1, 0, 0, -1};
         ASSERT_TRUE(Client::Joints::CreateFaunaJoint(joints, request, draws).HasValue());
-        ASSERT_TRUE(particles.CreateChecked(0x5c5, point, angles, glm::vec3(1.0f), 0, 1.0f, 0.0f, draws).HasValue());
+        ASSERT_TRUE(particles.CreateChecked({0x5c5, point, angles, glm::vec3(1.0f), 0, 1.0f}, 0.0f, draws).HasValue());
     }
     static_cast<void>(draws.Next()); // +0x38e of the left one.
     EXPECT_EQ(m_random.State(), draws.State());
@@ -585,10 +585,11 @@ TEST_F(GameHangingTest, TheBowSparksFromBones4And12WithHalfTheRandoms)
         if (sparks)
         {
             for (const float z : {47.0f, 55.0f})
-                ASSERT_TRUE(particles
-                                .CreateChecked(0x5c6, {150.0f, 150.0f, z}, m_actor.angles, {0.8f, 0.8f, 0.2f}, 11, 0.8f,
-                                               0.0f, draws)
-                                .HasValue());
+                ASSERT_TRUE(
+                    particles
+                        .CreateChecked({0x5c6, {150.0f, 150.0f, z}, m_actor.angles, {0.8f, 0.8f, 0.2f}, 11, 0.8f}, 0.0f,
+                                       draws)
+                        .HasValue());
         }
         static_cast<void>(draws.Next()); // +0x38e of the left one.
         EXPECT_EQ(m_random.State(), draws.State());
@@ -622,7 +623,7 @@ TEST_F(GameHangingTest, TheStaffC18SparksFourTimesAndFlaresAlongTheHand)
         const auto y = static_cast<float>(draws.Next() % 20 - 10 - 90);
         const auto z = static_cast<float>(draws.Next() % 20 - 10);
         const glm::vec3 point{150.0f + x, 150.0f + y, 43.0f + z};
-        ASSERT_TRUE(particles.CreateChecked(0x5c5, point, m_actor.angles, light, 1, 1.0f, 0.0f, draws).HasValue());
+        ASSERT_TRUE(particles.CreateChecked({0x5c5, point, m_actor.angles, light, 1, 1.0f}, 0.0f, draws).HasValue());
     }
     std::vector<float> flares;
     for (int y = 0; y > -200; y -= 20)
@@ -770,7 +771,7 @@ TEST_F(GameHangingTest, TheStaffC1eLeavesItsPointOnTheCharacterAndAJointThatFoll
     ASSERT_TRUE(Client::Joints::CreateFaunaJoint(joints, request, unused).HasValue());
     const glm::vec3 violet{1.0f, 0.4f, 1.0f};
     Client::Particles::Particles particles;
-    ASSERT_TRUE(particles.CreateChecked(0x5c6, point, angles, violet, 11, 2.0f, 0.0f, draws).HasValue());
+    ASSERT_TRUE(particles.CreateChecked({0x5c6, point, angles, violet, 11, 2.0f}, 0.0f, draws).HasValue());
     static_cast<void>(draws.Next()); // +0x38e of the left one.
     EXPECT_EQ(m_random.State(), draws.State());
     EXPECT_EQ(m_actor.effectOrigin, point);

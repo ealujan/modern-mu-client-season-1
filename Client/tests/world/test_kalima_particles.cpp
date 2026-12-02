@@ -40,7 +40,7 @@ TEST(KalimaParticlesTest, PublicCreatorsKeepLifeRandomOrdinalAndOriginalStart)
         particles.All()[0].field38 = 99;
         particles.All()[0].rotationFactor = 123;
         const auto made =
-            particles.CreateChecked(c.type, {100, 200, 300}, {}, {0.3f, 0.8f, 1}, c.subtype, 1, 99, random);
+            particles.CreateChecked({c.type, {100, 200, 300}, {}, {0.3f, 0.8f, 1}, c.subtype, 1}, 99, random);
         ASSERT_TRUE(made.HasValue());
         ASSERT_EQ(made.Value(), 0u);
         const auto& p = particles.All()[0];
@@ -80,7 +80,7 @@ TEST(KalimaParticlesTest, FootstepSubtypeOneKeepsColorAddsFiftyAndUsesOneCreatio
 {
     Particles particles;
     CrtRandom random(7);
-    const auto made = particles.CreateChecked(0x6f4, {100, 200, 300}, {}, {0.3f, 0.3f, 0.3f}, 1, 9, 0, random);
+    const auto made = particles.CreateChecked({0x6f4, {100, 200, 300}, {}, {0.3f, 0.3f, 0.3f}, 1, 9}, 0, random);
     ASSERT_TRUE(made.HasValue());
     const auto& p = particles.All()[0];
     EXPECT_EQ(p.life, 20);
@@ -97,7 +97,7 @@ TEST(KalimaParticlesTest, MistUsesSceneAndSixDrawsThenMovesWithPreviousVelocity)
     Particles particles;
     CrtRandom random(7);
     const Client::Particles::ParticleOwner owner{Client::Particles::ParticleOwnerKind::Actor, 0x100000042ull};
-    const auto made = particles.CreateKalimaChecked(0x6f1, {100, 200, 300}, {}, {}, 0, 99, 0, random, 5, owner);
+    const auto made = particles.CreateKalimaChecked({0x6f1, {100, 200, 300}, {}, {}, 0, 99}, 0, random, 5, owner);
     ASSERT_TRUE(made.HasValue());
     auto& p = particles.All()[0];
     EXPECT_EQ(p.position, glm::vec3(90, 191, 316));
@@ -116,7 +116,7 @@ TEST(KalimaParticlesTest, MistUsesSceneAndSixDrawsThenMovesWithPreviousVelocity)
     EXPECT_EQ(random.State(), 0x4f780a21u);
     Particles selection;
     CrtRandom selectionRandom(7);
-    ASSERT_TRUE(selection.CreateKalimaChecked(0x6f1, {}, {}, {}, 0, 1, 0, selectionRandom, 4).HasValue());
+    ASSERT_TRUE(selection.CreateKalimaChecked({0x6f1, {}, {}, {}, 0, 1}, 0, selectionRandom, 4).HasValue());
     EXPECT_EQ(selection.All()[0].light, glm::vec3(0.25f));
 }
 
@@ -127,7 +127,7 @@ TEST(KalimaParticlesTest, FullPoolDoesNotConsumeCreatorRandomAndClearRetainsWind
         p.alive = true;
     particles.Wind().wind = {1, 2};
     CrtRandom random(7);
-    const auto made = particles.CreateKalimaChecked(0x6f1, {}, {}, {}, 0, 1, 0, random, 5);
+    const auto made = particles.CreateKalimaChecked({0x6f1, {}, {}, {}, 0, 1}, 0, random, 5);
     ASSERT_TRUE(made.HasValue());
     EXPECT_FALSE(made.Value());
     EXPECT_EQ(random.State(), 7u);
@@ -142,9 +142,9 @@ TEST(KalimaParticlesTest, AllNineReachableLifecyclesExpireWithTheNativeRandomBud
     Particles particles;
     CrtRandom random(7);
     for (const Creation& c : Cases)
-        ASSERT_TRUE(particles.CreateKalimaChecked(c.type, {}, {}, {1, 1, 1}, c.subtype, 1, 0, random, 5).HasValue());
-    ASSERT_TRUE(particles.CreateKalimaChecked(0x6f1, {}, {}, {}, 0, 1, 0, random, 5).HasValue());
-    ASSERT_TRUE(particles.CreateKalimaChecked(0x6f4, {}, {}, {0.3f, 0.3f, 0.3f}, 1, 1, 0, random, 5).HasValue());
+        ASSERT_TRUE(particles.CreateKalimaChecked({c.type, {}, {}, {1, 1, 1}, c.subtype, 1}, 0, random, 5).HasValue());
+    ASSERT_TRUE(particles.CreateKalimaChecked({0x6f1, {}, {}, {}, 0, 1}, 0, random, 5).HasValue());
+    ASSERT_TRUE(particles.CreateKalimaChecked({0x6f4, {}, {}, {0.3f, 0.3f, 0.3f}, 1, 1}, 0, random, 5).HasValue());
     float clock = 0;
     Client::Particles::PortableParticleTrigonometry trigonometry;
     for (int tick = 0; tick < 50; ++tick)
@@ -195,7 +195,7 @@ TEST(KalimaParticlesTest, AbsentMistSceneRetainsTheInitializeAndThreeDrawPrefix)
     particles.All()[1].life = 211;
     const glm::vec3 position{100, 200, 300}, angles{10, 20, 30}, light{0.3f, 0.8f, 1};
     CrtRandom random(7);
-    const auto made = particles.CreateChecked(0x6f1, position, angles, light, 0, 7.0f, 99.0f, random, 0x12345678u);
+    const auto made = particles.CreateChecked({0x6f1, position, angles, light, 0, 7.0f}, 99.0f, random, 0x12345678u);
     ASSERT_FALSE(made.HasValue());
     EXPECT_EQ(made.Error(), Client::Particles::ParticleError::MissingScene);
     EXPECT_TRUE(p.alive);
@@ -229,7 +229,7 @@ TEST(KalimaParticlesTest, FullLegacyMistPoolSkipsAbsentSceneAndAllRandom)
         p.alive = true;
     particles.All()[0].position = {1, 2, 3};
     CrtRandom random(7);
-    const auto made = particles.CreateChecked(0x6f1, {}, {}, {}, 0, 1.0f, 0.0f, random);
+    const auto made = particles.CreateChecked({0x6f1, {}, {}, {}, 0, 1.0f}, 0.0f, random);
     ASSERT_TRUE(made.HasValue());
     EXPECT_FALSE(made.Value());
     EXPECT_EQ(particles.All()[0].position, glm::vec3(1, 2, 3));
@@ -244,8 +244,8 @@ TEST(KalimaParticlesTest, TheIcarusFlareIsCreatedLikeTheSixthAndItsTrailWithoutD
     Particles zero;
     CrtRandom sixDraws(7);
     CrtRandom zeroDraws(7);
-    ASSERT_TRUE(six.CreateChecked(0x5ac, {100, 200, 300}, {}, {1, 1, 1}, 6, 1, 99, sixDraws).HasValue());
-    ASSERT_TRUE(zero.CreateChecked(0x5ac, {100, 200, 300}, {}, {1, 1, 1}, 0, 1, 99, zeroDraws).HasValue());
+    ASSERT_TRUE(six.CreateChecked({0x5ac, {100, 200, 300}, {}, {1, 1, 1}, 6, 1}, 99, sixDraws).HasValue());
+    ASSERT_TRUE(zero.CreateChecked({0x5ac, {100, 200, 300}, {}, {1, 1, 1}, 0, 1}, 99, zeroDraws).HasValue());
     EXPECT_EQ(zero.All()[0].life, six.All()[0].life);
     EXPECT_EQ(zero.All()[0].verticalSpeed, six.All()[0].verticalSpeed);
     EXPECT_EQ(zero.All()[0].scale, six.All()[0].scale);
@@ -254,7 +254,7 @@ TEST(KalimaParticlesTest, TheIcarusFlareIsCreatedLikeTheSixthAndItsTrailWithoutD
 
     Particles trail;
     CrtRandom random(7);
-    ASSERT_TRUE(trail.CreateChecked(0x5ac, {100, 200, 300}, {}, {0.3f, 0.3f, 0.3f}, 1, 3, 99, random).HasValue());
+    ASSERT_TRUE(trail.CreateChecked({0x5ac, {100, 200, 300}, {}, {0.3f, 0.3f, 0.3f}, 1, 3}, 99, random).HasValue());
     EXPECT_EQ(trail.All()[0].life, 50);
     EXPECT_EQ(trail.All()[0].scale, 3.0f);
     EXPECT_EQ(random.State(), CrtRandom(7).State());
@@ -330,7 +330,7 @@ TEST(KalimaParticlesTest, TheAidaWispTrailLivesFortyTimesItsScaleWithoutDraws)
         Particles trail;
         CrtRandom random(7);
         ASSERT_TRUE(
-            trail.CreateChecked(0x5ac, {100, 200, 300}, {}, {0.1f, 0.1f, 0.25f}, 9, scale, 99, random).HasValue());
+            trail.CreateChecked({0x5ac, {100, 200, 300}, {}, {0.1f, 0.1f, 0.25f}, 9, scale}, 99, random).HasValue());
         EXPECT_EQ(trail.All()[0].life, static_cast<std::int32_t>(static_cast<double>(scale) * 40.0));
         EXPECT_EQ(trail.All()[0].scale, scale);
         EXPECT_EQ(random.State(), CrtRandom(7).State());
@@ -386,7 +386,7 @@ TEST(KalimaParticlesTest, TheAidaWispTrailDiesWhenTheCommonLifeRunsOut)
 {
     Particles trail;
     CrtRandom random(7);
-    ASSERT_TRUE(trail.CreateChecked(0x5ac, {100, 200, 300}, {}, {0.1f, 0.1f, 0.25f}, 9, 0.9f, 99, random).HasValue());
+    ASSERT_TRUE(trail.CreateChecked({0x5ac, {100, 200, 300}, {}, {0.1f, 0.1f, 0.25f}, 9, 0.9f}, 99, random).HasValue());
     // 0.9f · 40 is 35.999999 and ftol truncates.
     ASSERT_EQ(trail.All()[0].life, 35);
     int steps = 0;

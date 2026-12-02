@@ -79,7 +79,7 @@ Client::Core::Expected<void, ParticleError> Step(Particles& particles, CrtRandom
 Particle& Create(Particles& particles, CrtRandom& random, std::int32_t subtype, const glm::vec3& light, float scale,
                  float clock, const glm::vec3& position = {})
 {
-    const auto created = particles.CreateChecked(Smoke, position, {}, light, subtype, scale, clock, random);
+    const auto created = particles.CreateChecked({Smoke, position, {}, light, subtype, scale}, clock, random);
     EXPECT_TRUE(created.HasValue()) << subtype;
     return Only(particles, 0);
 }
@@ -170,7 +170,7 @@ TEST(Cl11SmokeParticles, TheWarmBreathAndTheStoneSmokeRiseWithTheirOwnLight)
         CrtRandom random(Seed);
         ASSERT_TRUE(
             particles
-                ->CreateChecked(Smoke, {}, {}, glm::vec3(1.0f), 23, 1.0f, std::cref(clock), random, 0, trigonometry)
+                ->CreateChecked({Smoke, {}, {}, glm::vec3(1.0f), 23, 1.0f}, std::cref(clock), random, 0, trigonometry)
                 .HasValue());
         Draws draws;
         Particle& breath = Only(*particles, 0);
@@ -271,7 +271,7 @@ TEST(Cl11SmokeParticles, TheEmberSmokeGlowsOrangeWithItsLife)
     for (Particle& particle : particles->All())
         particle.alive = true;
     CrtRandom full(Seed);
-    const auto none = particles->CreateChecked(Smoke, {}, {}, glm::vec3(1.0f), 13, 1.0f, 0.0f, full);
+    const auto none = particles->CreateChecked({Smoke, {}, {}, glm::vec3(1.0f), 13, 1.0f}, 0.0f, full);
     ASSERT_TRUE(none.HasValue());
     EXPECT_FALSE(none.Value().has_value());
     EXPECT_EQ(full.State(), Seed);
@@ -286,7 +286,7 @@ TEST(Cl11SmokeParticles, TheTrailSmokeFollowsItsEffectTwoStepsAndThenRises)
     CrtRandom random(Seed);
     const ParticleOwner owner{ParticleOwnerKind::ModelEffect, 2};
     ASSERT_TRUE(
-        particles->CreateOwnedChecked(Smoke, {}, {}, glm::vec3(0.5f), 36, 1.5f, 0.0f, random, 0, owner).HasValue());
+        particles->CreateOwnedChecked({Smoke, {}, {}, glm::vec3(0.5f), 36, 1.5f}, 0.0f, random, 0, owner).HasValue());
     Draws draws;
     Particle& trail = Only(*particles, 0);
     EXPECT_EQ(trail.light, glm::vec3(1.0f, std::bit_cast<float>(0x3e99999au), 0.0f));
@@ -361,7 +361,7 @@ TEST(Cl11SmokeParticles, ThePuffKeepsItsLightTiltsAndRises)
         auto particles = std::make_unique<Particles>();
         CrtRandom random(Seed);
         ASSERT_TRUE(
-            particles->CreateChecked(Puff, {0, 0, 10}, {}, light, value.subtype, 1.0f, 1000.0f, random).HasValue());
+            particles->CreateChecked({Puff, {0, 0, 10}, {}, light, value.subtype, 1.0f}, 1000.0f, random).HasValue());
         Draws draws;
         Particle& puff = Only(*particles, 0);
         EXPECT_EQ(puff.life, value.life) << value.subtype;
@@ -388,7 +388,7 @@ TEST(Cl11SmokeParticles, ThePuffKeepsItsLightTiltsAndRises)
     // Outside 0..2, the prefix only: life 2, without rand(), and a step that does nothing.
     auto particles = std::make_unique<Particles>();
     CrtRandom random(Seed);
-    ASSERT_TRUE(particles->CreateChecked(Puff, {}, {}, light, 3, 1.0f, 1000.0f, random).HasValue());
+    ASSERT_TRUE(particles->CreateChecked({Puff, {}, {}, light, 3, 1.0f}, 1000.0f, random).HasValue());
     EXPECT_EQ(Only(*particles, 0).life, 2);
     EXPECT_EQ(random.State(), CrtRandom(Seed).State());
     ASSERT_TRUE(Step(*particles, random).HasValue());
@@ -454,9 +454,9 @@ TEST(Cl11SmokeParticles, TheStormMistsAreBornOnTheGround)
             asked.emplace_back(x, y);
             return 123.25;
         };
-        const auto created =
-            particles->CreateOnGroundChecked(Smoke, position, glm::vec3(1.0f, 2.0f, 3.0f), glm::vec3(0.5f),
-                                             expected.subtype, 0.75f, std::cref(clock), random, trigonometry, ground);
+        const auto created = particles->CreateOnGroundChecked(
+            {Smoke, position, glm::vec3(1.0f, 2.0f, 3.0f), glm::vec3(0.5f), expected.subtype, 0.75f}, std::cref(clock),
+            random, trigonometry, ground);
         ASSERT_TRUE(created.HasValue());
         ASSERT_EQ(created.Value(), std::optional<std::size_t>(0));
         const Particle& mist = Only(*particles, 0);
@@ -480,9 +480,9 @@ TEST(Cl11SmokeParticles, TheStormMistsAreBornOnTheGround)
             CrtRandom fineRandom(Seed);
             const Client::Particles::ParticleTerrainHeight retained = [](float, float)
             { return std::bit_cast<double>(0x405ed00023333333ULL); };
-            const auto made = fine->CreateOnGroundChecked(Smoke, position, glm::vec3(1.0f, 2.0f, 3.0f), glm::vec3(0.5f),
-                                                          expected.subtype, 0.75f, std::cref(clock), fineRandom,
-                                                          trigonometry, retained);
+            const auto made = fine->CreateOnGroundChecked(
+                {Smoke, position, glm::vec3(1.0f, 2.0f, 3.0f), glm::vec3(0.5f), expected.subtype, 0.75f},
+                std::cref(clock), fineRandom, trigonometry, retained);
             ASSERT_TRUE(made.HasValue());
             EXPECT_EQ(std::bit_cast<std::uint32_t>(Only(*fine, 0).position.z), 0x430a4001u);
         }
@@ -492,10 +492,10 @@ TEST(Cl11SmokeParticles, TheStormMistsAreBornOnTheGround)
         auto bare = std::make_unique<Particles>();
         CrtRandom untouched(Seed);
         const auto refused =
-            bare->CreateChecked(Smoke, position, {}, glm::vec3(1.0f), expected.subtype, 1.0f, clock, untouched);
+            bare->CreateChecked({Smoke, position, {}, glm::vec3(1.0f), expected.subtype, 1.0f}, clock, untouched);
         ASSERT_FALSE(refused.HasValue());
         EXPECT_EQ(refused.Error(), ParticleError::MissingTerrainHeight);
-        const auto empty = bare->CreateOnGroundChecked(Smoke, position, {}, glm::vec3(1.0f), expected.subtype, 1.0f,
+        const auto empty = bare->CreateOnGroundChecked({Smoke, position, {}, glm::vec3(1.0f), expected.subtype, 1.0f},
                                                        std::cref(clock), untouched, trigonometry, {});
         ASSERT_FALSE(empty.HasValue());
         EXPECT_EQ(empty.Error(), ParticleError::MissingTerrainHeight);
@@ -507,8 +507,9 @@ TEST(Cl11SmokeParticles, TheStormMistsAreBornOnTheGround)
             particle.alive = true;
         CrtRandom full(Seed);
         asked.clear();
-        const auto none = particles->CreateOnGroundChecked(Smoke, position, {}, glm::vec3(1.0f), expected.subtype, 1.0f,
-                                                           std::cref(clock), full, trigonometry, ground);
+        const auto none =
+            particles->CreateOnGroundChecked({Smoke, position, {}, glm::vec3(1.0f), expected.subtype, 1.0f},
+                                             std::cref(clock), full, trigonometry, ground);
         ASSERT_TRUE(none.HasValue());
         EXPECT_FALSE(none.Value().has_value());
         EXPECT_EQ(full.State(), Seed);

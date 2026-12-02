@@ -98,8 +98,9 @@ Core::Expected<void, std::string> CreateCloud(glm::vec3 position, GameLeafContex
     if (context.particles == nullptr)
         return Core::Unexpected(std::string(address) + ": falta el pool de partículas de las nubes");
     const glm::vec3 light = crywolf ? glm::vec3(0.07f) : glm::vec3(0.05f, 0.05f, 0.1f);
-    const auto created = context.particles->CreateChecked(Particles::CloudParticle, position, glm::vec3(0), light,
-                                                          CloudSubtype, CloudScale, context.worldClock, context.random);
+    const auto created = context.particles->CreateChecked(
+        {Particles::CloudParticle, position, glm::vec3(0), light, CloudSubtype, CloudScale}, context.worldClock,
+        context.random);
     if (!created.HasValue())
         return Core::Unexpected(std::string(address) + ": falló la creación de la nube 622/8");
     return {};

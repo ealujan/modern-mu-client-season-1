@@ -10,7 +10,7 @@
 #include "Kernel/ActorState.h"
 #include "Kernel/HelperTable.h"
 #include "Kernel/DrawTailState.h"
-#include "Kernel/JointCreation.h"
+#include "Actors/EffectHooks.h"
 #include "Kernel/JointRequest.h"
 #include "Core/Expected.h"
 #include "Kernel/OwnCharacterRecord.h"
@@ -184,9 +184,9 @@ const Kernel::GameDrawTailState& WorldState::DrawTail() const
     return *m_drawTail;
 }
 
-void WorldState::LendJointCreation(CreateJointFunction create)
+void WorldState::LendEffectSpawner(const IEffectSpawner& spawner)
 {
-    m_createJoint = create;
+    m_effectSpawner = &spawner;
 }
 
 Core::Expected<std::optional<std::size_t>, std::string> WorldState::CreateJoint(std::span<JointState> joints,
@@ -194,9 +194,9 @@ Core::Expected<std::optional<std::size_t>, std::string> WorldState::CreateJoint(
                                                                                 Crt::CrtRandom& random,
                                                                                 JointOwnerKind ownerKind) const
 {
-    if (m_createJoint == nullptr)
+    if (m_effectSpawner == nullptr)
         return Core::Unexpected(std::string("0x530860: the joint creation is not lent"));
-    return m_createJoint(joints, request, random, ownerKind);
+    return m_effectSpawner->SpawnJoint(joints, request, random, ownerKind);
 }
 
 Core::Expected<std::optional<std::size_t>, std::string>

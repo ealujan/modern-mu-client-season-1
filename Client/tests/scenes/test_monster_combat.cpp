@@ -478,8 +478,9 @@ TEST_F(MonsterCombatTest, TheBlackSkullKeepsItsSparkLoopAcrossFreePartialAndFull
                                                static_cast<double>(expectedRandom.Next() % 128 - 64));
             const float z = static_cast<float>(
                 (static_cast<double>(monster.position.z) + static_cast<double>(expectedRandom.Next() % 50)) + 200.0);
-            const auto created = expected->CreateChecked(Client::Particles::DustParticle, {x, monster.position.y, z},
-                                                         monster.angles, monster.light, 0, 1.0f, 0.0f, expectedRandom);
+            const auto created = expected->CreateChecked(
+                {Client::Particles::DustParticle, {x, monster.position.y, z}, monster.angles, monster.light, 0, 1.0f},
+                0.0f, expectedRandom);
             ASSERT_TRUE(created.HasValue());
             expectedSparkCount += created.Value().has_value() ? 1u : 0u;
         }

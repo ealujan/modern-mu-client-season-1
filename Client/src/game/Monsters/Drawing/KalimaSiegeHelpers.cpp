@@ -145,7 +145,7 @@ public:
     {
         if (m_pass.particles == nullptr)
             return Core::Unexpected(std::format("{}: faltan las partículas del frame (0x53fe70)", address));
-        const auto created = m_pass.particles->CreateChecked(type, position, angles, light, subtype, scale,
+        const auto created = m_pass.particles->CreateChecked({type, position, angles, light, subtype, scale},
                                                              m_pass.worldClock, m_pass.random);
         if (!created.HasValue())
             return Core::Unexpected(std::format("{}: la partícula {:#x}/{} (0x53fe70) no está portada (CL11, error {})",

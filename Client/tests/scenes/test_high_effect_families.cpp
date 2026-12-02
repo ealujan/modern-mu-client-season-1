@@ -133,7 +133,7 @@ void ReplayParticle(CrtRandom& replay, std::int32_t type, std::int32_t subtype, 
 {
     auto twin = std::make_unique<Client::Particles::Particles>();
     const auto made =
-        twin->CreateChecked(type, glm::vec3(0.0f), glm::vec3(0.0f), glm::vec3(1.0f), subtype, scale, 0.0f, replay);
+        twin->CreateChecked({type, glm::vec3(0.0f), glm::vec3(0.0f), glm::vec3(1.0f), subtype, scale}, 0.0f, replay);
     ASSERT_TRUE(made.HasValue());
 }
 
@@ -143,7 +143,7 @@ Client::Particles::Particle TwinParticle(CrtRandom& replay, std::int32_t type, s
                                          float scale)
 {
     auto twin = std::make_unique<Client::Particles::Particles>();
-    const auto made = twin->CreateChecked(type, position, angles, light, subtype, scale, 0.0f, replay);
+    const auto made = twin->CreateChecked({type, position, angles, light, subtype, scale}, 0.0f, replay);
     EXPECT_TRUE(made.HasValue() && made.Value().has_value());
     return twin->All()[0];
 }
@@ -582,10 +582,10 @@ TEST(HighEffectFamiliesTest, TheMeteorSparksOverItsPosedBones)
             if (bone.dummy || replay.Next() % 12 != 0)
                 continue;
             ++sparks;
-            ASSERT_TRUE(twin->CreateOwnedChecked(0x6ec, glm::vec3(0.0f), glm::vec3(0.0f), glm::vec3(1.0f), 3, 4.0f,
+            ASSERT_TRUE(twin->CreateOwnedChecked({0x6ec, glm::vec3(0.0f), glm::vec3(0.0f), glm::vec3(1.0f), 3, 4.0f},
                                                  tested.clock, replay, 0, rockOwner)
                             .HasValue());
-            ASSERT_TRUE(twin->CreateChecked(0x5f2, glm::vec3(0.0f), glm::vec3(0.0f), glm::vec3(1.0f), 0x15, 1.0f,
+            ASSERT_TRUE(twin->CreateChecked({0x5f2, glm::vec3(0.0f), glm::vec3(0.0f), glm::vec3(1.0f), 0x15, 1.0f},
                                             tested.clock, replay, 0)
                             .HasValue());
         }
@@ -761,7 +761,7 @@ TEST(HighEffectFamiliesTest, TheGuildMarkSparksAtBirthAndBeforeFading)
                     particle.alive = true;
             const glm::vec3& at = mark.transform.position;
             for (int burst = 0; life == 122 && burst < 5; ++burst)
-                ASSERT_TRUE(twin->CreateOwnedChecked(0x5c5, before, mark.transform.angles, mark.light, 6, 1.5f,
+                ASSERT_TRUE(twin->CreateOwnedChecked({0x5c5, before, mark.transform.angles, mark.light, 6, 1.5f},
                                                      tested.clock, replay, 0, markOwner)
                                 .HasValue());
             if (life == 45)
@@ -789,7 +789,7 @@ TEST(HighEffectFamiliesTest, TheGuildMarkSparksAtBirthAndBeforeFading)
                 EXPECT_EQ(std::bit_cast<std::uint32_t>(point.y), 0x45039fddu);
                 EXPECT_EQ(std::bit_cast<std::uint32_t>(point.z), 0x43380000u);
                 Client::Particles::PortableParticleTrigonometry trigonometry;
-                ASSERT_TRUE(twin->CreateTowardChecked(0x5c5, point, mark.transform.angles, mark.light, 5, 2.0f,
+                ASSERT_TRUE(twin->CreateTowardChecked({0x5c5, point, mark.transform.angles, mark.light, 5, 2.0f},
                                                       std::cref(tested.clock), replay, trigonometry, markOwner, at)
                                 .HasValue());
             }

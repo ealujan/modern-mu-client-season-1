@@ -389,7 +389,7 @@ Core::Expected<void, std::string> CreateTailParticle(Kernel::ActorState& actor, 
         return Core::Unexpected(
             std::format("{:#x}: falta el pool de partículas para {:#x}/0 del lugar {}", address, type, slot));
     }
-    const auto created = context.particles->CreateChecked(type, position, actor.angles, light, 0, TailParticleScale,
+    const auto created = context.particles->CreateChecked({type, position, actor.angles, light, 0, TailParticleScale},
                                                           context.worldClock, context.random);
     if (!created.HasValue())
     {
@@ -703,9 +703,9 @@ Core::Expected<Helped, std::string> StepKalima(Kernel::ActorState& actor, const 
                 target >= 0 && target < PoolSlots ? actors[static_cast<std::size_t>(target)] : context.world.Hero();
             const glm::vec3 position{ringed.position.x, ringed.position.y,
                                      static_cast<float>(static_cast<double>(ringed.position.z) + RingHeight)};
-            const auto created =
-                context.particles->CreateChecked(RingParticle, position, actor.angles, glm::vec3(1.0f),
-                                                 RingBurstSubtype, 1.0f, context.worldClock, context.random);
+            const auto created = context.particles->CreateChecked(
+                {RingParticle, position, actor.angles, glm::vec3(1.0f), RingBurstSubtype, 1.0f}, context.worldClock,
+                context.random);
             if (!created.HasValue())
             {
                 return Core::Unexpected(std::format("{:#x}: la partícula 0x600/1 del lugar {} falla con error {}",
@@ -1194,7 +1194,7 @@ Core::Expected<void, std::string> DripTheBlood(const Kernel::ActorState& actor, 
                 return Core::Unexpected(std::format("{:#x}: falta el pool de partículas de la gota {:#x} del lugar {}",
                                                     address, type, slot));
             }
-            const auto created = context.particles->CreateChecked(type, point, actor.angles, glm::vec3(1.0f), 0, 1.0f,
+            const auto created = context.particles->CreateChecked({type, point, actor.angles, glm::vec3(1.0f), 0, 1.0f},
                                                                   context.worldClock, context.random, 0);
             if (!created.HasValue())
             {

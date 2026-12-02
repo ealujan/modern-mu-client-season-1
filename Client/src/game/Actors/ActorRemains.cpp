@@ -71,11 +71,11 @@ Core::Expected<void, std::string> LeaveTheRemains(Kernel::ActorState& actor, con
     if (actor.type == IceMonsterModel)
     {
         actor.alive = false;
-        if (context.effectHooks == nullptr)
+        if (context.effectSpawner == nullptr)
             return Core::Unexpected(std::string("0x52e841: no effect hooks for the ice shards"));
         for (int shard = 0; shard < IceShards; ++shard)
-            static_cast<void>(context.effectHooks->CreateTheIceShard(context.effects, actor.position, actor.angles,
-                                                                     actor.light, context.random));
+            static_cast<void>(context.effectSpawner->SpawnIceShard(context.effects, actor.position, actor.angles,
+                                                                   actor.light, context.random));
         return {};
     }
     if (IsClean(actor.type))

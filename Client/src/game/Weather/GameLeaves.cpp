@@ -281,7 +281,7 @@ Core::Expected<void, std::string> Splash(Weather::Leaf& leaf, GameLeafContext& c
                                       : "530231";
     if (context.particles == nullptr)
         return Core::Unexpected(std::string(address) + ": falta la tabla de partículas de la lluvia");
-    const auto created = context.particles->CreateChecked(type, leaf.position, leaf.angles, leaf.light, 0, 1,
+    const auto created = context.particles->CreateChecked({type, leaf.position, leaf.angles, leaf.light, 0, 1},
                                                           context.worldClock, context.random);
     if (!created.HasValue())
         return Core::Unexpected(std::string(address) + ": falló la creación de la partícula de lluvia");

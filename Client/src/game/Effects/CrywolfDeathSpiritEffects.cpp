@@ -69,7 +69,7 @@ CreateCrywolfDeathSpirit(const Kernel::ModelEffectArguments& args, Effects::Mode
         if (particles == nullptr)
             return Core::Unexpected(std::string("0x51ca22: falta el pool de partículas del eco147/1"));
         const auto fire =
-            particles->CreateChecked(0x5db, e.transform.position, e.transform.angles, e.light, 0, 1, clock, random);
+            particles->CreateChecked({0x5db, e.transform.position, e.transform.angles, e.light, 0, 1}, clock, random);
         if (!fire.HasValue())
             return Core::Unexpected(std::string("0x51ca22: no se pudo crear el fuego5db/0 del eco"));
     }

@@ -74,9 +74,9 @@ Core::Expected<void, std::string> Smoke(const Kernel::GameObjectPass& pass, cons
     if (pass.particles == nullptr)
         return Core::Unexpected(std::format("{}: falta el pool de partículas (0x53fe70)", address));
     Particles::PortableParticleTrigonometry trigonometry;
-    const auto created =
-        pass.particles->CreateChecked(Particles::BreathParticle, position, object.transform.angles, object.light,
-                                      subtype, scale, std::cref(pass.worldClock), *pass.random, 0, trigonometry);
+    const auto created = pass.particles->CreateChecked(
+        {Particles::BreathParticle, position, object.transform.angles, object.light, subtype, scale},
+        std::cref(pass.worldClock), *pass.random, 0, trigonometry);
     if (!created.HasValue())
         return Core::Unexpected(
             std::format("{}: el 5f2/{} falla con error {}", address, subtype, static_cast<int>(created.Error())));

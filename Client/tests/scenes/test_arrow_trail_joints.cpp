@@ -153,7 +153,7 @@ TEST(ArrowTrailJointsTest, TheViperTrailLeavesItsSparksWhileAlive)
         SCOPED_TRACE(index);
         const Expected& want = expected[index];
         const auto replayed =
-            twin->CreateChecked(want.type, moved, joint.angles, want.light, want.subtype, want.scale, 0.0f, replay);
+            twin->CreateChecked({want.type, moved, joint.angles, want.light, want.subtype, want.scale}, 0.0f, replay);
         ASSERT_TRUE(replayed.HasValue() && replayed.Value() == std::optional<std::size_t>{index});
         const Client::Particles::Particle& made = viper.particles->All()[index];
         const Client::Particles::Particle& reference = twin->All()[index];
@@ -218,8 +218,8 @@ TEST(ArrowTrailJointsTest, TheViperSmokeIsTheStillTwinOfTheExplosionSmoke)
     auto falling = std::make_unique<Client::Particles::Particles>();
     CrtRandom first(Seed), second(Seed);
     const glm::vec3 at{100.0f, 200.0f, 300.0f};
-    ASSERT_TRUE(still->CreateChecked(0x5f2, at, {}, glm::vec3(1.0f), 34, 1.0f, 0.0f, first).HasValue());
-    ASSERT_TRUE(falling->CreateChecked(0x5f2, at, {}, glm::vec3(1.0f), 35, 1.0f, 0.0f, second).HasValue());
+    ASSERT_TRUE(still->CreateChecked({0x5f2, at, {}, glm::vec3(1.0f), 34, 1.0f}, 0.0f, first).HasValue());
+    ASSERT_TRUE(falling->CreateChecked({0x5f2, at, {}, glm::vec3(1.0f), 35, 1.0f}, 0.0f, second).HasValue());
     const Client::Particles::Particle& smoke = still->All()[0];
     const Client::Particles::Particle& twin = falling->All()[0];
     ASSERT_TRUE(smoke.alive);

@@ -193,9 +193,9 @@ Result SampleParticles(Kernel::ActorState& actor, const Trail& trail, const glm:
         return {};
     if (context.particles == nullptr)
         return Core::Unexpected(std::string("0x4fd585: faltan las partículas de la estela del 0x194"));
-    const auto created =
-        context.particles->CreateChecked(Particles::BlueTrailFireParticle, point, actor.angles, LightOf(trail),
-                                         Particles::BlueTrailFireSubtype, 1.0f, context.worldClock, context.random);
+    const auto created = context.particles->CreateChecked(
+        {Particles::BlueTrailFireParticle, point, actor.angles, LightOf(trail), Particles::BlueTrailFireSubtype, 1.0f},
+        context.worldClock, context.random);
     if (!created.HasValue())
         return Core::Unexpected(std::string("0x4fd585: falló el alta de la partícula 0x5dc/12 de la estela"));
     return {};

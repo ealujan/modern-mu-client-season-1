@@ -196,7 +196,8 @@ TEST(BeamJointsTest, TheRedFollowersLeaveTheirLightning)
         const glm::vec3 glow{std::bit_cast<float>(light[0]), std::bit_cast<float>(light[1]),
                              std::bit_cast<float>(light[1])};
         auto twin = std::make_unique<Client::Particles::Particles>();
-        ASSERT_TRUE(twin->CreateChecked(0x5d5, joint.position, joint.angles, glow, 4, 1.0f, clock, replay).HasValue());
+        ASSERT_TRUE(
+            twin->CreateChecked({0x5d5, joint.position, joint.angles, glow, 4, 1.0f}, clock, replay).HasValue());
         const Client::Particles::Particle& made = tested.particles.All()[0];
         const Client::Particles::Particle& expected = twin->All()[0];
         ASSERT_TRUE(made.alive);
@@ -316,11 +317,12 @@ TEST(BeamJointsTest, TheOwnerlessBeamGoesToItsOwnTarget)
     const JointState& joint = tested.joints[0];
     auto twin = std::make_unique<Client::Particles::Particles>();
     ASSERT_TRUE(
-        twin->CreateChecked(0x5d5, joint.position, joint.angles, joint.light, 1, 1.0f, 0.0f, replay).HasValue());
+        twin->CreateChecked({0x5d5, joint.position, joint.angles, joint.light, 1, 1.0f}, 0.0f, replay).HasValue());
     static_cast<void>(replay.Next());
-    ASSERT_TRUE(twin->CreateChecked(0x5d5, joint.position, joint.angles, joint.light, 3,
-                                    std::bit_cast<float>(0x3d4ccccdu), 0.0f, replay)
-                    .HasValue());
+    ASSERT_TRUE(
+        twin->CreateChecked({0x5d5, joint.position, joint.angles, joint.light, 3, std::bit_cast<float>(0x3d4ccccdu)},
+                            0.0f, replay)
+            .HasValue());
     EXPECT_EQ(tested.random.State(), replay.State());
     for (std::size_t slot = 0; slot < 2; ++slot)
     {

@@ -50,6 +50,7 @@ class ModelEffects;
 
 namespace Client::Kernel
 {
+class IEffectSpawner;
 class KalimaWater;
 } // namespace Client::Kernel
 
@@ -62,7 +63,6 @@ class Particles;
 namespace Client::Actors
 {
 struct FullSetScan;
-class IEffectHooks;
 } // namespace Client::Actors
 
 namespace Client::Kernel
@@ -136,8 +136,8 @@ struct GameCharacterPass
     // does a joint of what hangs, of the full set or of the raven.
     const ICharacterDrawHooks* hooks = nullptr;
     // Who creates the model effects (0x518cf0) of the full set, the actions, the guild mark and the raven
-    // (Effects::ActorEffectHooks). nullptr: those stop.
-    const IEffectHooks* effectHooks = nullptr;
+    // (Joints::EffectSpawner). nullptr: those stop.
+    const Kernel::IEffectSpawner* effectSpawner = nullptr;
 };
 
 // The ordinary player's body, its terrain light and the hero's override, reusing DrawCharacter, then what hangs with

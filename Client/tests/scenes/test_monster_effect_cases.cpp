@@ -157,8 +157,8 @@ protected:
                                const glm::vec3& light, float scale)
     {
         Client::Particles::PortableParticleTrigonometry trigonometry;
-        const auto made = reference.CreateChecked(0x5de, point, angles, light, subtype, scale, std::cref(clock), replay,
-                                                  0, trigonometry);
+        const auto made = reference.CreateChecked({0x5de, point, angles, light, subtype, scale}, std::cref(clock),
+                                                  replay, 0, trigonometry);
         ASSERT_TRUE(made.HasValue());
     }
 
@@ -672,8 +672,9 @@ TEST_F(ModelEffectsTest, TheMonsterWithoutFlamesBurnsItsHands)
                                            static_cast<double>(m_actor.position.x) - 100.0);
         const float y = static_cast<float>(static_cast<double>(replay.Next() % 200) +
                                            static_cast<double>(m_actor.position.y) - 100.0);
-        const auto dust = reference->CreateChecked(Client::Particles::DustParticle, {x, y, m_actor.position.z},
-                                                   m_actor.angles, m_actor.light, 0, 1.0f, Clock, replay, 0);
+        const auto dust = reference->CreateChecked(
+            {Client::Particles::DustParticle, {x, y, m_actor.position.z}, m_actor.angles, m_actor.light, 0, 1.0f},
+            Clock, replay, 0);
         ASSERT_TRUE(dust.HasValue());
         EXPECT_EQ(random.State(), replay.State());
         ExpectTheSameParticles(*reference);
@@ -893,7 +894,7 @@ TEST_F(ModelEffectsTest, TheKalimaSmokersBreatheFromTheirBone)
             CrtRandom expected = AfterDraws(smoky, 2);
             const glm::vec3 point = m_actor.position + glm::vec3(2.0f, 30.0f, value.bone);
             const auto made =
-                reference->CreateChecked(0x5f2, point, m_actor.angles, value.light, 0x11, 1.0f, Clock, expected, 0);
+                reference->CreateChecked({0x5f2, point, m_actor.angles, value.light, 0x11, 1.0f}, Clock, expected, 0);
             ASSERT_TRUE(made.HasValue());
             ASSERT_TRUE(made.Value().has_value());
             EXPECT_EQ(random.State(), expected.State());

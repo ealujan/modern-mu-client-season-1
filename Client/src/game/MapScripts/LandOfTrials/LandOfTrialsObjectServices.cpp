@@ -43,9 +43,9 @@ Core::Expected<void, std::string> Emit(const Kernel::GameObjectPass& pass, const
         return Core::Unexpected(
             std::format("{}: falta el pool de partículas 0x743a198 para {:#x}/{}", address, type, subtype));
     }
-    const auto created = pass.particles->CreateOwnedChecked(type, object.transform.position, object.transform.angles,
-                                                            glm::vec3(1.0f), subtype, object.transform.scale,
-                                                            pass.worldClock, *pass.random, pass.scene, {});
+    const auto created = pass.particles->CreateOwnedChecked(
+        {type, object.transform.position, object.transform.angles, glm::vec3(1.0f), subtype, object.transform.scale},
+        pass.worldClock, *pass.random, pass.scene, {});
     if (!created.HasValue())
     {
         return Core::Unexpected(std::format("{}: el alta de {:#x}/{} falla con error {}", address, type, subtype,

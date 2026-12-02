@@ -1,6 +1,6 @@
 #include "Effects/CharacterEffectSteps.h"
 
-#include "Actors/JointHooks.h"
+#include "Actors/EffectHooks.h"
 #include "Core/Expected.h"
 #include "Crt/CrtRandom.h"
 #include "Kernel/ActorState.h"
@@ -71,9 +71,13 @@ Core::Expected<void, std::string> RaiseSwellLifeChildren(const Effects::ModelEff
         return Core::Unexpected<std::string>("0x52a866: faltan las partículas de Swell Life");
     for (const std::size_t index : std::array{bone, SwellBones.size() - 1 - bone})
     {
-        const auto made = particles->CreateOwnedChecked(
-            Particles::SwellLifeParticle, effect.transform.position, glm::vec3(0), {1, 0.5f, 0.1f},
-            Particles::SwellLifeParticleSubtype, SwellBones[index], 0, random, 0, owner);
+        const auto made = particles->CreateOwnedChecked({Particles::SwellLifeParticle,
+                                                         effect.transform.position,
+                                                         glm::vec3(0),
+                                                         {1, 0.5f, 0.1f},
+                                                         Particles::SwellLifeParticleSubtype,
+                                                         SwellBones[index]},
+                                                        0, random, 0, owner);
         if (!made.HasValue())
             return Core::Unexpected<std::string>("0x52a866/0x52a89a: no se pudo crear la luz de Swell Life");
     }
@@ -82,7 +86,7 @@ Core::Expected<void, std::string> RaiseSwellLifeChildren(const Effects::ModelEff
 } // namespace
 
 Core::Expected<void, std::string> StepFullSetFlare(Effects::ModelEffect& effect, std::span<Kernel::JointState> joints,
-                                                   const Actors::IJointHooks* jointHooks, Crt::CrtRandom& random)
+                                                   const Kernel::IEffectSpawner* effectSpawner, Crt::CrtRandom& random)
 {
     if (!effect.alive)
         return {};
@@ -110,12 +114,12 @@ Core::Expected<void, std::string> StepFullSetFlare(Effects::ModelEffect& effect,
         position.x = F32(*sine + D(owner.position.x));
         position.y = F32(*cosine + D(owner.position.y));
         position.z = F32(D(owner.position.z) + Rise);
-        if (joints.empty() || jointHooks == nullptr)
+        if (joints.empty() || effectSpawner == nullptr)
             return Core::Unexpected<std::string>("0x52aa5d: faltan los joints del paso (0x530860)");
-        const auto created = jointHooks->CreateTheJoint(joints,
-                                                        {EnergyType, position, position, angles, EnergySubtype,
-                                                         effect.ownerContext, EnergyWidth, NoKey, 0, 0, NoTarget},
-                                                        random, Kernel::JointOwnerKind::ByType);
+        const auto created = effectSpawner->SpawnJoint(joints,
+                                                       {EnergyType, position, position, angles, EnergySubtype,
+                                                        effect.ownerContext, EnergyWidth, NoKey, 0, 0, NoTarget},
+                                                       random, Kernel::JointOwnerKind::ByType);
         if (!created.HasValue())
             return Core::Unexpected(std::format("0x52aa5d: {}", created.Error()));
     }
@@ -125,7 +129,7 @@ Core::Expected<void, std::string> StepFullSetFlare(Effects::ModelEffect& effect,
 }
 
 Core::Expected<void, std::string> StepSkillFlare(Effects::ModelEffect& effect, std::span<Kernel::JointState> joints,
-                                                 const Actors::IJointHooks* jointHooks, Crt::CrtRandom& random,
+                                                 const Kernel::IEffectSpawner* effectSpawner, Crt::CrtRandom& random,
                                                  Particles::Particles* particles,
                                                  Particles::ParticleOwner particleOwner)
 {
@@ -177,13 +181,12 @@ Core::Expected<void, std::string> StepSkillFlare(Effects::ModelEffect& effect, s
                 position.x = F32(*sine + D(owner.position.x));
                 position.y = F32(*cosine + D(owner.position.y));
                 position.z = F32(D(owner.position.z) + GuardRise);
-                if (joints.empty() || jointHooks == nullptr)
+                if (joints.empty() || effectSpawner == nullptr)
                     return Core::Unexpected<std::string>("0x52a9a0: faltan los joints del paso (0x530860)");
-                const auto created =
-                    jointHooks->CreateTheJoint(joints,
-                                               {EnergyType, position, position, angles, EnergySubtype,
-                                                effect.ownerContext, GuardWidth, NoKey, 0, 0, NoTarget},
-                                               random, Kernel::JointOwnerKind::ByType);
+                const auto created = effectSpawner->SpawnJoint(joints,
+                                                               {EnergyType, position, position, angles, EnergySubtype,
+                                                                effect.ownerContext, GuardWidth, NoKey, 0, 0, NoTarget},
+                                                               random, Kernel::JointOwnerKind::ByType);
                 if (!created.HasValue())
                     return Core::Unexpected(std::format("0x52a9a0: {}", created.Error()));
             }
@@ -203,7 +206,7 @@ bool StepsAsPetSummon(const Effects::ModelEffect& effect)
 }
 
 Core::Expected<void, std::string> StepPetSummon(Effects::ModelEffect& effect, std::span<Kernel::JointState> joints,
-                                                const Actors::IJointHooks* jointHooks, Crt::CrtRandom& random)
+                                                const Kernel::IEffectSpawner* effectSpawner, Crt::CrtRandom& random)
 {
     if (!effect.alive)
         return {};
@@ -218,7 +221,7 @@ Core::Expected<void, std::string> StepPetSummon(Effects::ModelEffect& effect, st
         Effects::StepModelEffect(effect, nullptr);
         return {};
     }
-    if (joints.empty() || jointHooks == nullptr)
+    if (joints.empty() || effectSpawner == nullptr)
         return Core::Unexpected<std::string>("0x5189cc: faltan los joints del paso (0x530860)");
     // 0x5208c5: the first rand() runs for every live effect, even if 0x61e does not use the light.
     static_cast<void>(random.Next());
@@ -235,7 +238,7 @@ Core::Expected<void, std::string> StepPetSummon(Effects::ModelEffect& effect, st
         // 0x51897a..0x5189b4: each subtraction is stored; z adds 120 before it is stored.
         glm::vec3 start{F32(D(position.x) - D(reach.x)), F32(D(position.y) - D(reach.y)),
                         F32(D(position.z) - D(reach.z) + SummonLift)};
-        const auto created = jointHooks->CreateTheJoint(
+        const auto created = effectSpawner->SpawnJoint(
             joints,
             {EnergyType, start, position, angles, jointSubtype, effect.ownerContext, SummonWidth, NoKey, 0, 0,
              NoTarget},

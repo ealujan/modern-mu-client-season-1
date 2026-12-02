@@ -114,9 +114,9 @@ TEST(ActorCooldownTest, TheStepCreatorsInterleaveTheBrakeDustAndTheStoneChips)
             for (auto& effect : world->Map().effects.Effects())
                 effect.alive = true;
         }
-        const Client::Effects::ActorEffectHooks effectHooks;
+        const Client::Joints::EffectSpawner effectSpawner;
         const Client::Actors::CharacterStepContext context{
-            .world = *world, .random = random, .particles = &world->Particles(), .effectHooks = &effectHooks};
+            .world = *world, .random = random, .particles = &world->Particles(), .effectSpawner = &effectSpawner};
         const auto stepped =
             Client::Actors::StepActorCooldown(actor, random, Client::Actors::CharacterCooldownServices(context));
         ASSERT_TRUE(stepped.HasValue()) << stepped.Error();
@@ -148,9 +148,9 @@ TEST(ActorCooldownTest, TheBrakeOfSeedThreeLeavesItsDustAndChipBitByBit)
     actor.angles = {0.0f, 0.0f, 135.0f};
     actor.light = {0.25f, 0.5f, 0.75f};
     Client::Crt::CrtRandom random(3);
-    const Client::Effects::ActorEffectHooks effectHooks;
+    const Client::Joints::EffectSpawner effectSpawner;
     const Client::Actors::CharacterStepContext context{
-        .world = *world, .random = random, .particles = &world->Particles(), .effectHooks = &effectHooks};
+        .world = *world, .random = random, .particles = &world->Particles(), .effectSpawner = &effectSpawner};
     ASSERT_TRUE(Client::Actors::StepActorCooldown(actor, random, Client::Actors::CharacterCooldownServices(context))
                     .HasValue());
     struct Dust

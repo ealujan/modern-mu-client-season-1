@@ -427,7 +427,7 @@ Actors::CharacterStepContext StepContextOf(const Kernel::WorldEntryResources& re
         .faunaModels = Kernel::FaunaModelsOf(resources),
         .reportedCell = actors != nullptr ? &actors->reportedCell : nullptr,
         .hooks = resources.characterStepHooks,
-        .effectHooks = resources.effectHooks};
+        .effectSpawner = resources.effectSpawner};
 }
 
 // 0x495796: the helper's step with the world of `resources`.

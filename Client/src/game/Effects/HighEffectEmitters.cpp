@@ -42,9 +42,9 @@ CreateHighParticle(Kernel::WorldState& world, Crt::CrtRandom& random, float worl
 {
     const auto created =
         owner.kind == Particles::ParticleOwnerKind::None
-            ? world.Particles().CreateChecked(type, position, angles, light, subtype, scale, worldClock, random, 0)
-            : world.Particles().CreateOwnedChecked(type, position, angles, light, subtype, scale, worldClock, random, 0,
-                                                   owner);
+            ? world.Particles().CreateChecked({type, position, angles, light, subtype, scale}, worldClock, random, 0)
+            : world.Particles().CreateOwnedChecked({type, position, angles, light, subtype, scale}, worldClock, random,
+                                                   0, owner);
     if (!created.HasValue())
         return Core::Unexpected(std::format("{:#x}: la partícula {:#x}/{} falla con el error {} (CL11)", address, type,
                                             subtype, static_cast<unsigned>(created.Error())));

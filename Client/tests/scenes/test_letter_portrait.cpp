@@ -724,7 +724,7 @@ public:
         draw.characters.sprites = &frameSprites;
         draw.characters.particles = &m_game.world.Particles();
         draw.characters.effects = &m_game.world.Map().effects;
-        draw.characters.effectHooks = &effectHooks;
+        draw.characters.effectSpawner = &effectSpawner;
         draw.helperModels = &m_game.drawn;
         draw.originalFrame = originalFrame;
         return draw;
@@ -738,7 +738,7 @@ public:
     Client::Render::ModelBatch models;
     std::unique_ptr<Client::Terrain::TerrainLighting> lighting = std::make_unique<Client::Terrain::TerrainLighting>();
     Client::Particles::FrameSprites frameSprites;
-    Client::Effects::ActorEffectHooks effectHooks;
+    Client::Joints::EffectSpawner effectSpawner;
     std::vector<std::pair<std::string, std::size_t>> flushes;
 
 private:

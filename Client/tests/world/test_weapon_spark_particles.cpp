@@ -36,9 +36,13 @@ TEST(WeaponSparkParticlesTest, TheCreationDrawsFourRandomsAndReplacesTheScale)
         SCOPED_TRACE(seed);
         Particles particles;
         CrtRandom random(seed);
-        const auto created =
-            particles.CreateChecked(Spark, {100.0f, 200.0f, 300.0f}, {0.0f, 0.0f, 45.0f}, {0.8f, 0.8f, 0.2f},
-                                    Client::Particles::WeaponSparkSubtype, 0.8f, 0.0f, random);
+        const auto created = particles.CreateChecked({Spark,
+                                                      {100.0f, 200.0f, 300.0f},
+                                                      {0.0f, 0.0f, 45.0f},
+                                                      {0.8f, 0.8f, 0.2f},
+                                                      Client::Particles::WeaponSparkSubtype,
+                                                      0.8f},
+                                                     0.0f, random);
         ASSERT_TRUE(created.HasValue());
         ASSERT_EQ(created.Value(), 0u);
         CrtRandom draws(seed);
@@ -124,9 +128,13 @@ TEST(WeaponSparkParticlesTest, TheFenrirSparkOnlyLivesWithOneDrawInThree)
         Particles particles;
         particles.All()[0].field38 = Bits(0.25f); // what the previous one left in the slot.
         CrtRandom random(seed);
-        const auto created =
-            particles.CreateChecked(Spark, {100.0f, 200.0f, 300.0f}, {0.0f, 0.0f, 45.0f}, {1.0f, 0.0f, 0.0f},
-                                    Client::Particles::FenrirSparkSubtype, 0.75f, 0.0f, random);
+        const auto created = particles.CreateChecked({Spark,
+                                                      {100.0f, 200.0f, 300.0f},
+                                                      {0.0f, 0.0f, 45.0f},
+                                                      {1.0f, 0.0f, 0.0f},
+                                                      Client::Particles::FenrirSparkSubtype,
+                                                      0.75f},
+                                                     0.0f, random);
         ASSERT_TRUE(created.HasValue());
         ASSERT_EQ(created.Value(), 0u);
         const Particle& particle = particles.All()[0];

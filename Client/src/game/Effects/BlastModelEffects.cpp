@@ -673,7 +673,7 @@ Core::Expected<void, std::string> Emit(Particles::Particles& particles, std::int
                                        const glm::vec3& angles, const glm::vec3& light, std::int32_t subtype,
                                        float scale, float worldClock, CrtRandom& random, std::string_view address)
 {
-    const auto created = particles.CreateChecked(type, position, angles, light, subtype, scale, worldClock, random);
+    const auto created = particles.CreateChecked({type, position, angles, light, subtype, scale}, worldClock, random);
     if (!created.HasValue())
         return Core::Unexpected(Cut(address, std::format("la partícula {:#x}/{} (0x53fe70) no está portada ({})", type,
                                                          subtype, static_cast<int>(created.Error()))));

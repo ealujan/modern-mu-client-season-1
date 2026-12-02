@@ -397,7 +397,7 @@ LoginScene::LoginScene(const SceneContext& context, const Tables::GameData& data
       m_characterDrawHooks(&States().monsters)
 {
     if (m_localWorld != nullptr)
-        m_localWorld->LendJointCreation(&Joints::CreateJoint);
+        m_localWorld->LendEffectSpawner(m_effectSpawner);
     if (data.text)
     {
         m_left = data.text->Text(LoginLeftText);
@@ -1156,9 +1156,10 @@ void LoginScene::BreatheTheHorse(const Kernel::DarkHorse& drawn)
         m_context.clock != nullptr
             ? static_cast<float>(std::chrono::duration<double, std::milli>(m_context.clock->Now()).count())
             : 0.0f;
-    (void)CharacterWorld().Particles().Create(
-        Particles::BreathParticle, GlobalPosePoint(BreathBone, BreathOffset, drawn),
-        FrontEnd::LoginCharacterTransform().angles, HorseLight, 0, 1.0f, clock, random);
+    (void)CharacterWorld().Particles().Create({Particles::BreathParticle,
+                                               GlobalPosePoint(BreathBone, BreathOffset, drawn),
+                                               FrontEnd::LoginCharacterTransform().angles, HorseLight, 0, 1.0f},
+                                              clock, random);
 }
 
 glm::vec3 LoginScene::GlobalPosePoint(std::size_t bone, const glm::vec3& offset,
@@ -2002,7 +2003,7 @@ void LoginScene::DrawTheTail(Render::Frame::SceneCanvas& canvas, Kernel::ActorSt
                                                       .effects = &world.Map().effects,
                                                       .itemContext = &itemContext,
                                                       .hooks = &m_characterDrawHooks,
-                                                      .effectHooks = &m_effectHooks};
+                                                      .effectSpawner = &m_effectSpawner};
         if (auto drawn = Actors::Drawing::DrawCharacterTail(batch, m_models, world, actor, FrontEnd::LoginActorSlot,
                                                             character, pass, scan, originalFrame);
             !drawn.HasValue())

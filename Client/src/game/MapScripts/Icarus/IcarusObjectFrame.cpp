@@ -37,7 +37,7 @@ Core::Expected<void, std::string> Emit(const Kernel::GameObjectPass& pass, std::
     if (pass.particles == nullptr || pass.random == nullptr)
         return Core::Unexpected(
             std::format("{}: falta el pool de partículas 0x743a198 para {:#x}/{}", address, type, subtype));
-    const auto created = pass.particles->CreateOwnedChecked(type, position, angles, light, subtype, scale,
+    const auto created = pass.particles->CreateOwnedChecked({type, position, angles, light, subtype, scale},
                                                             pass.worldClock, *pass.random, pass.scene, owner);
     if (!created.HasValue())
         return Core::Unexpected(std::format("{}: el alta de {:#x}/{} falla con error {}", address, type, subtype,

@@ -86,8 +86,8 @@ Core::Expected<void, std::string> Arrive(const Kernel::JointState& joint, CrtRan
     if (services.particles == nullptr)
         return Core::Unexpected(
             std::format("0x539f11: faltan las partículas del joint {:#x}/{}", joint.type, joint.subtype));
-    const auto created = services.particles->CreateChecked(Particles::FireParticle, joint.position, joint.angles,
-                                                           joint.light, 0, 1.0f, services.worldClock, random);
+    const auto created = services.particles->CreateChecked(
+        {Particles::FireParticle, joint.position, joint.angles, joint.light, 0, 1.0f}, services.worldClock, random);
     if (!created.HasValue())
         return Core::Unexpected(std::format("0x539f11: falló el 0x5d9 del joint {:#x}/{} ({})", joint.type,
                                             joint.subtype, static_cast<int>(created.Error())));

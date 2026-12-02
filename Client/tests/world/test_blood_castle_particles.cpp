@@ -45,7 +45,7 @@ const glm::vec3 Turned{0.0f, 0.0f, 45.0f};
 Particle Created(std::int32_t type, std::int32_t subtype, CrtRandom& random)
 {
     Particles particles;
-    const auto made = particles.CreateChecked(type, Where, Turned, glm::vec3(1.0f), subtype, 1.0f, 0.0f, random);
+    const auto made = particles.CreateChecked({type, Where, Turned, glm::vec3(1.0f), subtype, 1.0f}, 0.0f, random);
     EXPECT_TRUE(made.HasValue());
     EXPECT_EQ(made.HasValue() ? made.Value() : std::nullopt, std::optional<std::size_t>(0));
     return particles.All()[0];
@@ -127,7 +127,7 @@ TEST(BloodCastleParticlesTest, TheBrightFlameIsCreatedLikeTheFlameAndIgnoresItsS
     CrtRandom random(11);
     const glm::vec3 light{1.0f, 0.5f, 0.25f};
     const float scale = std::bit_cast<float>(0x40400000u);
-    const auto made = particles.CreateChecked(Flame, Where, Turned, light, 2, scale, 0.0f, random);
+    const auto made = particles.CreateChecked({Flame, Where, Turned, light, 2, scale}, 0.0f, random);
     ASSERT_TRUE(made.HasValue());
     ASSERT_EQ(made.Value(), std::optional<std::size_t>(0));
     const Particle& p = particles.All()[0];
@@ -268,7 +268,7 @@ TEST(BloodCastleParticlesTest, TheTorchOrbitLivesFortyStepsAndRisesWithFive)
     const glm::vec3 light{1.0f, std::bit_cast<float>(0x3f4ccccdu), std::bit_cast<float>(0x3f4ccccdu)};
     const float scale = std::bit_cast<float>(0x3e428f5cu);
     const auto made =
-        particles.CreateChecked(Orbit, Where, Turned, light, 4, scale, std::cref(clock), random, 0, trigonometry);
+        particles.CreateChecked({Orbit, Where, Turned, light, 4, scale}, std::cref(clock), random, 0, trigonometry);
     ASSERT_TRUE(made.HasValue());
     const Particle& p = particles.All()[0];
     CrtRandom draws(29);
@@ -374,8 +374,8 @@ TEST(BloodCastleParticlesTest, TheBrightFlameIsCreatedSteppedAndDrawnWithAdd)
     Particles particles;
     CrtRandom random(31);
     const float clock = 0.0f;
-    const auto made = particles.CreateChecked(Flame, Where, Turned, glm::vec3(1.0f), 2,
-                                              std::bit_cast<float>(0x40400000u), clock, random);
+    const auto made = particles.CreateChecked(
+        {Flame, Where, Turned, glm::vec3(1.0f), 2, std::bit_cast<float>(0x40400000u)}, clock, random);
     ASSERT_TRUE(made.HasValue());
     ASSERT_EQ(made.Value(), std::optional<std::size_t>(0));
     Client::Particles::PortableParticleTrigonometry trigonometry;

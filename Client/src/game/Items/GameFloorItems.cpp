@@ -133,7 +133,7 @@ Core::Expected<void, std::string> Spark(Kernel::FloorItemState& item, const Floo
                              static_cast<float>(static_cast<double>(rotated.y) + item.position.y),
                              static_cast<float>(static_cast<double>(rotated.z) + item.position.z)};
     for (const std::int32_t subtype : {0, 1})
-        if (auto created = context.particles.CreateChecked(0x5fc, position, item.angles, glm::vec3(1), subtype, 1,
+        if (auto created = context.particles.CreateChecked({0x5fc, position, item.angles, glm::vec3(1), subtype, 1},
                                                            context.worldClock, context.random);
             !created.HasValue())
             return Core::Unexpected(std::format("{}: la chispa 0x5fc/{} del piso falla ({})",

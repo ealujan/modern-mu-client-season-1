@@ -70,7 +70,8 @@ Client::Core::Expected<void, ParticleError> Step(Particles& particles, CrtRandom
 Particle& Create(Particles& particles, CrtRandom& random, std::int32_t subtype, const glm::vec3& position = {},
                  const glm::vec3& angles = {}, float scale = 1.0f)
 {
-    const auto created = particles.CreateChecked(Fire, position, angles, glm::vec3(1.0f), subtype, scale, 0.0f, random);
+    const auto created =
+        particles.CreateChecked({Fire, position, angles, glm::vec3(1.0f), subtype, scale}, 0.0f, random);
     EXPECT_TRUE(created.HasValue()) << subtype;
     return Only(particles);
 }

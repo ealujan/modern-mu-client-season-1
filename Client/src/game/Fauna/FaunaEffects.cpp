@@ -91,9 +91,9 @@ Core::Expected<void, std::string> StepFaunaLightning(Effects::ModelEffect& effec
         position[axis] = f32(static_cast<double>(effect.transform.position[axis]) + offset);
     }
     const glm::vec3 white{1, 1, 1};
-    const auto created =
-        particles.CreateChecked(Particles::FireParticle, position, {}, white, 8,
-                                f32(static_cast<double>(effect.transform.scale) * 2.5f), 0, cloth.random);
+    const auto created = particles.CreateChecked(
+        {Particles::FireParticle, position, {}, white, 8, f32(static_cast<double>(effect.transform.scale) * 2.5f)}, 0,
+        cloth.random);
     if (!created.HasValue())
         return Core::Unexpected(std::string("525102: no se pudo crear fuego 5d9/8"));
     const float rotation = static_cast<float>(cloth.random.Next() % 360);

@@ -144,7 +144,7 @@ Core::Expected<void, std::string> GameScene::StepTheCharacters(float worldClock,
             .faunaModels = &LoadedFaunaModels(),
             .reportedCell = &m_context.states->actors.reportedCell,
             .hooks = &hooks,
-            .effectHooks = &m_effectHooks});
+            .effectSpawner = &m_effectSpawner});
         !stepped.HasValue())
     {
         return stepped;
@@ -251,8 +251,8 @@ GameScene::StepTheModelEffects(float worldClock, const std::function<double(floa
         // 0x52a9ad: the full set's 0x5ac/3 reads the owner character and creates joints, outside Effects.
         if (effect.type == Effects::IcarusFlareEffect && effect.subtype == Effects::FullSetFlareSubtype)
         {
-            if (auto stepped = Effects::StepFullSetFlare(effect, m_context.world->DrawTail().joints,
-                                                         &m_characterDrawHooks, m_context.cloth->random);
+            if (auto stepped = Effects::StepFullSetFlare(effect, m_context.world->DrawTail().joints, &m_effectSpawner,
+                                                         m_context.cloth->random);
                 !stepped.HasValue())
                 return stepped;
             continue;
@@ -273,7 +273,7 @@ GameScene::StepTheModelEffects(float worldClock, const std::function<double(floa
                 }
             }
             if (auto stepped =
-                    Effects::StepSkillFlare(effect, m_context.world->DrawTail().joints, &m_characterDrawHooks,
+                    Effects::StepSkillFlare(effect, m_context.world->DrawTail().joints, &m_effectSpawner,
                                             m_context.cloth->random, &m_context.world->Particles(), particleOwner);
                 !stepped.HasValue())
                 return stepped;
@@ -283,7 +283,7 @@ GameScene::StepTheModelEffects(float worldClock, const std::function<double(floa
         // the summons drops the 0x619/3, outside Effects.
         if (Effects::StepsAsPetSummon(effect))
         {
-            if (auto stepped = Effects::StepPetSummon(effect, m_context.world->DrawTail().joints, &m_characterDrawHooks,
+            if (auto stepped = Effects::StepPetSummon(effect, m_context.world->DrawTail().joints, &m_effectSpawner,
                                                       m_context.cloth->random);
                 !stepped.HasValue())
                 return stepped;

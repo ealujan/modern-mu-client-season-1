@@ -5,6 +5,7 @@
 #include "Kernel/ActorState.h"
 #include "Math/OriginalRetainedMath.h"
 #include "Math/OriginalRotation.h"
+#include "Effects/ActorEffectHooks.h"
 #include "Joints/FaunaJointCreation.h"
 #include "Kernel/DrawTailState.h"
 #include "Joints/JointFamilies.h"
@@ -89,8 +90,9 @@ Core::Expected<void, std::string> StepFallingJoint(Kernel::JointState& joint,
                                                             "los modelos compartidos y la tabla de efectos",
                                                             joint.subtype));
                     auto& owner = *static_cast<Kernel::ActorState*>(joint.ownerContext);
+                    const EffectSpawner spawner;
                     if (auto shed = Effects::ShedTheSkinShells(owner, joint.subtype, *services.models, *services.world,
-                                                               *services.effects, *services.random);
+                                                               *services.effects, *services.random, spawner);
                         !shed.HasValue())
                         return shed;
                 }
@@ -326,8 +328,8 @@ Core::Expected<void, std::string> HitTheGround(Kernel::JointState& joint, const 
     constexpr float FlareScale = 3.0f; // 0x40400000
     if (services.particles == nullptr)
         return Core::Unexpected(std::string("0x53c04a: faltan las partículas del joint 0x632/6"));
-    const auto made = services.particles->CreateChecked(Flare, from, joint.angles, joint.light, FlareSubtype,
-                                                        FlareScale, services.worldClock, *services.random);
+    const auto made = services.particles->CreateChecked(
+        {Flare, from, joint.angles, joint.light, FlareSubtype, FlareScale}, services.worldClock, *services.random);
     if (!made.HasValue())
         return Core::Unexpected(std::format("0x53c04a: la partícula 0x6ac/2 del joint 0x632/6 falla con el error {}",
                                             static_cast<unsigned>(made.Error())));
@@ -365,9 +367,9 @@ Core::Expected<void, std::string> StepStormJoint(Kernel::JointState& joint, cons
         constexpr Audio::SoundId BlazeSound = Sound::ExplosionSound;
         if (services.particles == nullptr)
             return Core::Unexpected(std::string("0x53bf6e: faltan las partículas del joint 0x632/6"));
-        const auto made =
-            services.particles->CreateChecked(Particles::BlazeParticle, joint.pathIncrement, joint.angles, joint.light,
-                                              0, BlazeScale, services.worldClock, *services.random);
+        const auto made = services.particles->CreateChecked(
+            {Particles::BlazeParticle, joint.pathIncrement, joint.angles, joint.light, 0, BlazeScale},
+            services.worldClock, *services.random);
         if (!made.HasValue())
             return Core::Unexpected(std::format("0x53bf6e: la partícula 0x5ee del joint 0x632/6 falla con el error {}",
                                                 static_cast<unsigned>(made.Error())));

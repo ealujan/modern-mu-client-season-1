@@ -61,9 +61,9 @@ Core::Expected<void, std::string> StepBubbles(Kernel::WorldObject& object, Crt::
     if (globals.particles == nullptr)
         return Core::Unexpected(std::string("0x6055c8: la burbuja 0x607 del 0x16 pide el pool de partículas "
                                             "0x743a198"));
-    const auto created =
-        globals.particles->CreateChecked(Particles::DropParticle, object.transform.position, object.transform.angles,
-                                         object.light, 0, 1.0f, globals.worldClock, random, 0);
+    const auto created = globals.particles->CreateChecked(
+        {Particles::DropParticle, object.transform.position, object.transform.angles, object.light, 0, 1.0f},
+        globals.worldClock, random, 0);
     if (!created.HasValue())
         return Core::Unexpected(std::format("0x6055c8: la burbuja 0x607/0 del 0x16 falla con error {}",
                                             static_cast<unsigned>(created.Error())));

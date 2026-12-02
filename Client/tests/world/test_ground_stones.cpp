@@ -348,8 +348,9 @@ TEST(GroundStonesTest, TheGroundStoneDropsDustAndAChipBetweenThirtyThreeAndThirt
             static_cast<void>(draws.Next());
             Client::Particles::Particles expectedParticles;
             ASSERT_TRUE(expectedParticles
-                            .CreateChecked(Client::Particles::BreathParticle, point, stone.transform.angles, dustLight,
-                                           Client::Particles::StoneDustSubtype, 2.0f, 0.0f, draws)
+                            .CreateChecked({Client::Particles::BreathParticle, point, stone.transform.angles, dustLight,
+                                            Client::Particles::StoneDustSubtype, 2.0f},
+                                           0.0f, draws)
                             .HasValue());
             const auto type = static_cast<std::int16_t>(0xc8 + (draws.Next() & 1));
             ModelEffects expectedEffects;
@@ -449,9 +450,13 @@ TEST(GroundStonesTest, TheStoneDustIsBornWithSevenRandoms)
     Client::Particles::Particles particles;
     CrtRandom random(21);
     const glm::vec3 light{1.0f, 0.8f, 0.6f};
-    const auto created =
-        particles.CreateChecked(Client::Particles::BreathParticle, {1060.0f, 1940.0f, 350.0f}, {0.0f, 7.0f, 45.0f},
-                                light, Client::Particles::StoneDustSubtype, 2.0f, 0.0f, random);
+    const auto created = particles.CreateChecked({Client::Particles::BreathParticle,
+                                                  {1060.0f, 1940.0f, 350.0f},
+                                                  {0.0f, 7.0f, 45.0f},
+                                                  light,
+                                                  Client::Particles::StoneDustSubtype,
+                                                  2.0f},
+                                                 0.0f, random);
     ASSERT_TRUE(created.HasValue());
     ASSERT_EQ(created.Value(), std::optional<std::size_t>(0));
     const Client::Particles::Particle& dust = particles.All()[0];
@@ -488,8 +493,13 @@ TEST(GroundStonesTest, TheStoneDustDimsBrakesGrowsAndSinks)
     Client::Particles::Particles particles;
     CrtRandom random(21);
     ASSERT_TRUE(particles
-                    .CreateChecked(Client::Particles::BreathParticle, {1060.0f, 1940.0f, 350.0f}, {0.0f, 7.0f, 45.0f},
-                                   {1.0f, 0.8f, 0.6f}, Client::Particles::StoneDustSubtype, 2.0f, 0.0f, random)
+                    .CreateChecked({Client::Particles::BreathParticle,
+                                    {1060.0f, 1940.0f, 350.0f},
+                                    {0.0f, 7.0f, 45.0f},
+                                    {1.0f, 0.8f, 0.6f},
+                                    Client::Particles::StoneDustSubtype,
+                                    2.0f},
+                                   0.0f, random)
                     .HasValue());
     Client::Particles::Particle before = particles.All()[0];
     const std::uint32_t state = random.State();
@@ -520,8 +530,13 @@ TEST(GroundStonesTest, TheStoneDustIsDrawnWithTheCommonBillboard)
     Client::Particles::Particles particles;
     CrtRandom random(21);
     ASSERT_TRUE(particles
-                    .CreateChecked(Client::Particles::BreathParticle, {1060.0f, 1940.0f, 350.0f}, {0.0f, 7.0f, 45.0f},
-                                   {1.0f, 0.8f, 0.6f}, Client::Particles::StoneDustSubtype, 2.0f, 0.0f, random)
+                    .CreateChecked({Client::Particles::BreathParticle,
+                                    {1060.0f, 1940.0f, 350.0f},
+                                    {0.0f, 7.0f, 45.0f},
+                                    {1.0f, 0.8f, 0.6f},
+                                    Client::Particles::StoneDustSubtype,
+                                    2.0f},
+                                   0.0f, random)
                     .HasValue());
     Client::Particles::Particle dust = particles.All()[0];
     const auto drawn = Client::Tests::DrawOneParticle(dust, glm::vec2(64.0f, 32.0f), std::uint8_t{0});

@@ -58,11 +58,11 @@ void KillJointsOf(std::span<Kernel::JointState> joints, std::int32_t type, const
 }
 
 Core::Expected<void, std::string> RemoveActorFlag(std::uint32_t mask, Kernel::ActorState& actor,
-                                                  Kernel::WorldState& world, const IEffectHooks* hooks)
+                                                  Kernel::WorldState& world, const Kernel::IEffectSpawner* spawner)
 {
     auto& effects = world.Map().effects;
     const auto kill = [&](std::int16_t type, std::int32_t subtype)
-    { static_cast<void>(hooks->KillTheEffectsOf(effects, type, &actor, subtype)); };
+    { static_cast<void>(spawner->KillTheEffectsOf(effects, type, &actor, subtype)); };
     switch (mask)
     {
     // 0x4e6950..0x4e6a06 and 0x4e6a8c..0x4e6b07: only the flag.
@@ -86,13 +86,13 @@ Core::Expected<void, std::string> RemoveActorFlag(std::uint32_t mask, Kernel::Ac
         return {};
     case 0x10:
         Lower(actor.flags78, mask);
-        if (hooks == nullptr)
+        if (spawner == nullptr)
             return NoEffectHooks(mask);
         kill(ShieldEffect, 1);
         return {};
     case 0x40:
         Lower(actor.flags78, mask);
-        if (hooks == nullptr)
+        if (spawner == nullptr)
             return NoEffectHooks(mask);
         kill(SwordEffect, 0);
         return {};
@@ -104,13 +104,13 @@ Core::Expected<void, std::string> RemoveActorFlag(std::uint32_t mask, Kernel::Ac
         return {};
     case 0x400:
         Lower(actor.flags78, mask);
-        if (hooks == nullptr)
+        if (spawner == nullptr)
             return NoEffectHooks(mask);
         kill(ShieldEffect, 2);
         return {};
     case 0x1000:
         Lower(actor.flags78, mask);
-        if (hooks == nullptr)
+        if (spawner == nullptr)
             return NoEffectHooks(mask);
         kill(SwordEffect, 5);
         return {};
@@ -136,7 +136,7 @@ Core::Expected<void, std::string> RemoveActorFlag(std::uint32_t mask, Kernel::Ac
         for (const std::uint32_t bit :
              {0x1u, 0x2u, 0x4u, 0x8u, 0x400u, 0x10u, 0x20u, 0x40u, 0x100u, 0x800u, 0x1000u, 0x4000u, 0x200u})
             Lower(actor.flags78, bit);
-        if (hooks == nullptr)
+        if (spawner == nullptr)
             return NoEffectHooks(mask);
         kill(ShieldEffect, 2);
         kill(ShieldEffect, 1);

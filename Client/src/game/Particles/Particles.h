@@ -40,6 +40,17 @@ namespace Client::Particles
 class FrameSprites;
 class IParticleTrigonometry;
 
+// 0x53fe70's first six arguments. The references are borrowed only during the call, as Kernel::JointRequest's.
+struct ParticleSpawn
+{
+    std::int32_t type;
+    const glm::vec3& position;
+    const glm::vec3& angles;
+    const glm::vec3& light;
+    std::int32_t subtype;
+    float scale;
+};
+
 inline constexpr std::size_t ParticleCount = 3000;
 // 0x52a866/0x52a89a: the two lights that follow the bones of Swell Life's target.
 inline constexpr std::int32_t SwellLifeParticle = 0x5ac;
@@ -282,24 +293,18 @@ public:
     // 0x52a37d); the orbit 60f/0,3,4,10 needs the overload with the trigonometry. Create is the login compatibility;
     // Core uses CreateChecked to tell errors from a full pool. The mist takes five rand() and keeps +0x60 from the
     // slot's previous use; 622/8 takes seven rand().
-    std::optional<std::size_t> Create(std::int32_t type, const glm::vec3& position, const glm::vec3& angles,
-                                      const glm::vec3& light, std::int32_t subtype, float scale, float worldClock,
-                                      Crt::CrtRandom& random);
+    std::optional<std::size_t> Create(const ParticleSpawn& spawn, float worldClock, Crt::CrtRandom& random);
     // A full pool is success without an index; an unimplemented binding is an explicit error.
     [[nodiscard]] Core::Expected<std::optional<std::size_t>, ParticleError>
-    CreateChecked(std::int32_t type, const glm::vec3& position, const glm::vec3& angles, const glm::vec3& light,
-                  std::int32_t subtype, float scale, float worldClock, Crt::CrtRandom& random, std::uint32_t owner = 0);
+    CreateChecked(const ParticleSpawn& spawn, float worldClock, Crt::CrtRandom& random, std::uint32_t owner = 0);
     // Borrowed clock: 5f2/4 loads it after R2; 6/7/8 do not read it on creation. `typedOwner` is orbit 60f/0's owner
     // (+0x40), read by its step (0x54735c); the others ignore it.
     [[nodiscard]] Core::Expected<std::optional<std::size_t>, ParticleError>
-    CreateChecked(std::int32_t type, const glm::vec3& position, const glm::vec3& angles, const glm::vec3& light,
-                  std::int32_t subtype, float scale, std::reference_wrapper<const float> worldClock,
-                  Crt::CrtRandom& random, std::uint32_t owner, IParticleTrigonometry& trigonometry,
-                  ParticleOwner typedOwner = {});
+    CreateChecked(const ParticleSpawn& spawn, std::reference_wrapper<const float> worldClock, Crt::CrtRandom& random,
+                  std::uint32_t owner, IParticleTrigonometry& trigonometry, ParticleOwner typedOwner = {});
     // Only the credited Kalima families. Keeps the identity by value, never a host address.
     [[nodiscard]] Core::Expected<std::optional<std::size_t>, ParticleError>
-    CreateKalimaChecked(std::int32_t type, const glm::vec3& position, const glm::vec3& angles, const glm::vec3& light,
-                        std::int32_t subtype, float scale, float worldClock, Crt::CrtRandom& random, std::int32_t scene,
+    CreateKalimaChecked(const ParticleSpawn& spawn, float worldClock, Crt::CrtRandom& random, std::int32_t scene,
                         ParticleOwner owner = {});
     // CreateKalimaChecked adds 5ac/6,7, 6ed/0, 6f0..4/0, 6f1/3 and 6f4/1; borrowed scene for 6f1. The typed-owner
     // families: Kalima's and the selection's (SelectionParticleKernels.h: 622/1, 5de/7 and 729/0,1), plus 6f0/2, 6f1/2
@@ -307,23 +312,19 @@ public:
     // nor take rand()), and Swell Life's 5ac/4 (0x540112), without rand(). Also those that follow their owner without
     // reading it at birth (5d5/2, fire /9 and 5f2/36: FollowsItsOwner).
     [[nodiscard]] Core::Expected<std::optional<std::size_t>, ParticleError>
-    CreateOwnedChecked(std::int32_t type, const glm::vec3& position, const glm::vec3& angles, const glm::vec3& light,
-                       std::int32_t subtype, float scale, float worldClock, Crt::CrtRandom& random, std::int32_t scene,
+    CreateOwnedChecked(const ParticleSpawn& spawn, float worldClock, Crt::CrtRandom& random, std::int32_t scene,
                        ParticleOwner owner = {});
     // 0x53fe70 with the skills' 5fe (SkillShineParticle): the common prefix, life 18 (0x542c00) and 0x53fdb0 with
     // `bones` and `owner` (+0x40), which overwrites the position. No rand(). With the 3000 full, nothing; without the
     // owner, MissingOwner with the slot off. Another type, UnsupportedType.
     [[nodiscard]] Core::Expected<std::optional<std::size_t>, ParticleError>
-    CreateFollowingChecked(std::int32_t type, const glm::vec3& position, const glm::vec3& angles,
-                           const glm::vec3& light, std::int32_t subtype, float scale, ParticleOwner owner,
-                           const ParticleOwnerBones& bones);
+    CreateFollowingChecked(const ParticleSpawn& spawn, ParticleOwner owner, const ParticleOwnerBones& bones);
     // 0x53fe70 with those that read their owner's position at birth (+0x40 → +0x10): 5c6/4 (0x540686, the velocity
     // toward it), 5de/4 (0x5417ba, the start) and 5c5/5 (0x5403ad, the start). The others ignore it; the owner stays in
     // typedOwner for their step. Without it, CreateChecked and CreateOwnedChecked reject those three with MissingOwner
     // or UnsupportedSubtype before touching the slot.
     [[nodiscard]] Core::Expected<std::optional<std::size_t>, ParticleError>
-    CreateTowardChecked(std::int32_t type, const glm::vec3& position, const glm::vec3& angles, const glm::vec3& light,
-                        std::int32_t subtype, float scale, std::reference_wrapper<const float> worldClock,
+    CreateTowardChecked(const ParticleSpawn& spawn, std::reference_wrapper<const float> worldClock,
                         Crt::CrtRandom& random, IParticleTrigonometry& trigonometry, ParticleOwner owner,
                         const glm::vec3& ownerPosition);
     // 0x53fe70 with those that request the terrain height (0x5f93c0) at their point at birth: the mist 5f2/28, /29 and
@@ -331,8 +332,7 @@ public:
     // (0x5426ae, `trigonometry`). The others ignore it. Without it, CreateChecked rejects those three with
     // MissingTerrainHeight before touching the slot.
     [[nodiscard]] Core::Expected<std::optional<std::size_t>, ParticleError>
-    CreateOnGroundChecked(std::int32_t type, const glm::vec3& position, const glm::vec3& angles, const glm::vec3& light,
-                          std::int32_t subtype, float scale, std::reference_wrapper<const float> worldClock,
+    CreateOnGroundChecked(const ParticleSpawn& spawn, std::reference_wrapper<const float> worldClock,
                           Crt::CrtRandom& random, IParticleTrigonometry& trigonometry,
                           const ParticleTerrainHeight& terrainHeight);
     // 0x54061d: spark 5c6/2 toward the center of its physical slot 621, without the CRT.
@@ -349,8 +349,7 @@ public:
 
 private:
     [[nodiscard]] Core::Expected<std::optional<std::size_t>, ParticleError>
-    CreateImpl(std::int32_t type, const glm::vec3& position, const glm::vec3& angles, const glm::vec3& light,
-               std::int32_t subtype, float scale, float legacyClock, const float* worldClock, Crt::CrtRandom& random,
+    CreateImpl(const ParticleSpawn& spawn, float legacyClock, const float* worldClock, Crt::CrtRandom& random,
                std::uint32_t owner, IParticleTrigonometry* trigonometry,
                std::optional<std::int32_t> scene = std::nullopt, ParticleOwner typedOwner = {},
                const glm::vec3* ownerPosition = nullptr, const ParticleTerrainHeight* terrainHeight = nullptr);

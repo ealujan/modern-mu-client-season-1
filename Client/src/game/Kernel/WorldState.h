@@ -7,7 +7,6 @@
 #include "Kernel/HelperTable.h"
 #include "Kernel/PoseBuffer.h"
 #include "Kernel/DrawTailState.h"
-#include "Kernel/JointCreation.h"
 #include "Kernel/JointRequest.h"
 #include "Core/Expected.h"
 #include "Kernel/OwnCharacterRecord.h"
@@ -74,6 +73,8 @@ struct WorldStates;
 // Contract: Client/docs/research/06-render-escenas-y-ui.md, "Los personajes de la lista".
 namespace Client::Kernel
 {
+class IEffectSpawner;
+
 // 0x4c20a0 puts each list character in chars[place], with the place from 0 to 4.
 inline constexpr std::size_t SelectionActorCount = 5;
 
@@ -137,8 +138,8 @@ public:
     [[nodiscard]] const PoseBuffer& PoseCarry() const;
     [[nodiscard]] Kernel::GameDrawTailState& DrawTail();
     [[nodiscard]] const Kernel::GameDrawTailState& DrawTail() const;
-    // The composition root lends Joints::CreateJoint (Kernel/JointCreation.h).
-    void LendJointCreation(CreateJointFunction create);
+    // The composition root lends its Joints::EffectSpawner.
+    void LendEffectSpawner(const IEffectSpawner& spawner);
     // 0x530860 into `joints`, or into DrawTail's. Without the lent creation, an error before reading the request or the
     // RNG.
     [[nodiscard]] Core::Expected<std::optional<std::size_t>, std::string>
@@ -185,7 +186,7 @@ private:
     HelperTable m_helpers{};
     PoseBuffer m_poseCarry;
     std::unique_ptr<Kernel::GameDrawTailState> m_drawTail = std::make_unique<Kernel::GameDrawTailState>();
-    CreateJointFunction m_createJoint = nullptr;
+    const IEffectSpawner* m_effectSpawner = nullptr;
     SharedModelPlacement m_playerModel;
     std::map<std::uint16_t, SharedModelPlacement> m_modelPlacements;
 };

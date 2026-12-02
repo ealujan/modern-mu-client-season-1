@@ -113,9 +113,9 @@ Core::Expected<void, std::string> StepBloodCastlePrelude(Crt::CrtRandom& random,
         return Core::Unexpected(std::string("0x6063be: falta el pool de partículas (0x53fe70) para la órbita "
                                             "0x60f/3 de Blood Castle"));
     Particles::PortableParticleTrigonometry trigonometry;
-    const auto created =
-        particles->CreateChecked(Particles::OrbitParticle, glm::vec3(x, y, z), glm::vec3(0.0f), glm::vec3(1.0f),
-                                 OrbSubtype, OrbScale, std::cref(worldClock), random, 0, trigonometry);
+    const auto created = particles->CreateChecked(
+        {Particles::OrbitParticle, glm::vec3(x, y, z), glm::vec3(0.0f), glm::vec3(1.0f), OrbSubtype, OrbScale},
+        std::cref(worldClock), random, 0, trigonometry);
     if (!created.HasValue())
         return Core::Unexpected(std::format("0x6063be: la órbita 0x60f/3 de Blood Castle falla con error {}",
                                             static_cast<int>(created.Error())));

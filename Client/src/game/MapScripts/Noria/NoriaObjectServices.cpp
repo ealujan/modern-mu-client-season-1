@@ -72,7 +72,7 @@ Core::Expected<void, std::string> Particle(const Kernel::GameObjectPass& pass, c
 {
     if (pass.particles == nullptr)
         return Core::Unexpected(std::string("0x53fe70: falta el pool de partículas de Noria"));
-    const auto created = pass.particles->CreateChecked(type, position, angles, glm::vec3(1.0f), subtype, 1.0f,
+    const auto created = pass.particles->CreateChecked({type, position, angles, glm::vec3(1.0f), subtype, 1.0f},
                                                        pass.worldClock, *pass.random, 0);
     static_cast<void>(object);
     if (!created.HasValue())

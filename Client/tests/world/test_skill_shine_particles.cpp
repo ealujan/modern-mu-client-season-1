@@ -48,8 +48,8 @@ TEST(SkillShineParticlesTest, TheShineIsBornOnTheOwnersBoneWithoutDraws)
 {
     Particles particles;
     CrtRandom random(Seed);
-    const auto created = particles.CreateFollowingChecked(SkillShineParticle, {1.0f, 2.0f, 3.0f}, {0.0f, 0.0f, 90.0f},
-                                                          glm::vec3(1.0f), 0, 0.0f, HeroOwner, BonePoint);
+    const auto created = particles.CreateFollowingChecked(
+        {SkillShineParticle, {1.0f, 2.0f, 3.0f}, {0.0f, 0.0f, 90.0f}, glm::vec3(1.0f), 0, 0.0f}, HeroOwner, BonePoint);
     ASSERT_TRUE(created.HasValue());
     ASSERT_EQ(created.Value(), std::optional<std::size_t>{0});
     EXPECT_EQ(random.State(), CrtRandom(Seed).State());
@@ -65,20 +65,21 @@ TEST(SkillShineParticlesTest, TheShineIsBornOnTheOwnersBoneWithoutDraws)
     EXPECT_EQ(shine.typedOwner, HeroOwner);
     EXPECT_TRUE(shine.moves);
 
-    const auto lost = particles.CreateFollowingChecked(SkillShineParticle, {}, {}, glm::vec3(1.0f), 0, 0.0f,
+    const auto lost = particles.CreateFollowingChecked({SkillShineParticle, {}, {}, glm::vec3(1.0f), 0, 0.0f},
                                                        ParticleOwner{}, BonePoint);
     ASSERT_FALSE(lost.HasValue());
     EXPECT_EQ(lost.Error(), Client::Particles::ParticleError::MissingOwner);
     EXPECT_FALSE(particles.All()[1].alive);
 
-    const auto other = particles.CreateFollowingChecked(0x5e4, {}, {}, glm::vec3(1.0f), 0, 0.0f, HeroOwner, BonePoint);
+    const auto other =
+        particles.CreateFollowingChecked({0x5e4, {}, {}, glm::vec3(1.0f), 0, 0.0f}, HeroOwner, BonePoint);
     ASSERT_FALSE(other.HasValue());
     EXPECT_EQ(other.Error(), Client::Particles::ParticleError::UnsupportedType);
 
     for (Particle& particle : particles.All())
         particle.alive = true;
     const auto full =
-        particles.CreateFollowingChecked(SkillShineParticle, {}, {}, glm::vec3(1.0f), 0, 0.0f, HeroOwner, BonePoint);
+        particles.CreateFollowingChecked({SkillShineParticle, {}, {}, glm::vec3(1.0f), 0, 0.0f}, HeroOwner, BonePoint);
     ASSERT_TRUE(full.HasValue());
     EXPECT_FALSE(full.Value().has_value());
 }
@@ -91,7 +92,7 @@ TEST(SkillShineParticlesTest, TheShineSwellsWithItsLifeAndFollowsTheBone)
     Particles particles;
     CrtRandom random(Seed);
     ASSERT_TRUE(
-        particles.CreateFollowingChecked(SkillShineParticle, {}, {}, glm::vec3(1.0f), 0, 0.0f, HeroOwner, BonePoint)
+        particles.CreateFollowingChecked({SkillShineParticle, {}, {}, glm::vec3(1.0f), 0, 0.0f}, HeroOwner, BonePoint)
             .HasValue());
     const Particle& shine = particles.All()[0];
     Client::Particles::PortableParticleTrigonometry trigonometry;
@@ -118,7 +119,7 @@ TEST(SkillShineParticlesTest, TheShineSwellsWithItsLifeAndFollowsTheBone)
 
     Particles lonely;
     ASSERT_TRUE(
-        lonely.CreateFollowingChecked(SkillShineParticle, {}, {}, glm::vec3(1.0f), 0, 0.0f, HeroOwner, BonePoint)
+        lonely.CreateFollowingChecked({SkillShineParticle, {}, {}, glm::vec3(1.0f), 0, 0.0f}, HeroOwner, BonePoint)
             .HasValue());
     const auto lost = Client::Particles::StepParticlesChecked(lonely, random, std::cref(clock), &map, trigonometry);
     ASSERT_FALSE(lost.HasValue());

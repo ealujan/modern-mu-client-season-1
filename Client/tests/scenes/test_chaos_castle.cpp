@@ -468,8 +468,8 @@ TEST(ChaosCastleTest, TheCloudObjectsReleaseTheirMistsOnce)
                                                      object.identity};
         for (int k = 0; k < c.count; ++k)
             ASSERT_TRUE(expected
-                            .CreateOwnedChecked(Client::Particles::CloudParticle, object.transform.position,
-                                                object.transform.angles, c.light, c.subtype, object.transform.scale,
+                            .CreateOwnedChecked({Client::Particles::CloudParticle, object.transform.position,
+                                                 object.transform.angles, c.light, c.subtype, object.transform.scale},
                                                 0.0f, draws, 5, owner)
                             .HasValue());
         ExpectSameParticles(particles, expected);
@@ -689,7 +689,7 @@ TEST(ChaosCastleTest, TheTrapBoltFallsOnItsTargetAndSparks)
     Particles expected;
     const float clock = 0.0f;
     ASSERT_TRUE(
-        expected.CreateChecked(Client::Particles::KalimaFanta, target, glm::vec3(0.0f), light, 0, 1.0f, clock, draws)
+        expected.CreateChecked({Client::Particles::KalimaFanta, target, glm::vec3(0.0f), light, 0, 1.0f}, clock, draws)
             .HasValue());
 
     Particles particles;

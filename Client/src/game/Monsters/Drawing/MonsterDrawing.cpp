@@ -428,7 +428,7 @@ Result DrawTheBody(MonsterFrame& frame, const Models::Skeleton& skeleton, std::u
                           .originalFrame = frame.originalFrame,
                           .cameraShake = frame.pass.cameraShake,
                           .effects = frame.pass.effects,
-                          .effectHooks = frame.pass.effectHooks,
+                          .effectSpawner = frame.pass.effectSpawner,
                           .particles = frame.pass.particles,
                           .terrainHeight = BodyTerrainHeight(frame.pass),
                           .joints = frame.originalFrame ? frame.world.DrawTail().joints : frame.pass.joints};
@@ -529,8 +529,8 @@ Result DrawTheSparksOf0x45(MonsterFrame& frame)
             continue;
         if (frame.pass.particles == nullptr)
             return Core::Unexpected<std::string>("0x50c0db: falta el arreglo de las partículas (0x53fe70)");
-        const auto created = frame.pass.particles->CreateChecked(Spark, point(bone, offset), actor.angles, sparkLight,
-                                                                 SparkSubtype, 1.0f, frame.worldClock, frame.random);
+        const auto created = frame.pass.particles->CreateChecked(
+            {Spark, point(bone, offset), actor.angles, sparkLight, SparkSubtype, 1.0f}, frame.worldClock, frame.random);
         if (!created.HasValue())
             return Core::Unexpected(std::format("0x50c0db: la partícula {:#x}/{} del +0x376 0x45 falla con el error {}",
                                                 Spark, SparkSubtype, static_cast<int>(created.Error())));
@@ -721,9 +721,10 @@ Result DrawTheChainsOf0x49And0x4b(MonsterFrame& frame)
         constexpr float SparkScale = std::bit_cast<float>(0x3e99999au); // 0.3
         if (frame.pass.particles == nullptr)
             return Core::Unexpected<std::string>("0x50c3e0: falta el arreglo de las partículas (0x53fe70)");
-        const auto created = frame.pass.particles->CreateChecked(
-            Particles::FireParticle, PointOnTheBone(frame, SparkBone, glm::vec3(0.0f)), actor.angles, glm::vec3(1.0f),
-            0, SparkScale, frame.worldClock, frame.random);
+        const auto created = frame.pass.particles->CreateChecked({Particles::FireParticle,
+                                                                  PointOnTheBone(frame, SparkBone, glm::vec3(0.0f)),
+                                                                  actor.angles, glm::vec3(1.0f), 0, SparkScale},
+                                                                 frame.worldClock, frame.random);
         if (!created.HasValue())
             return Core::Unexpected(std::format("0x50c3e0: la partícula 0x5d9/0 del +0x376 0x4b falla con el error {}",
                                                 static_cast<int>(created.Error())));
@@ -862,7 +863,7 @@ Actors::Drawing::GameHangingPass HangingPassOf(MonsterFrame& frame, const Models
                                             .carry = pass.poseCarry,
                                             .sprites = pass.sprites,
                                             .joints = pass.joints,
-                                            .jointHooks = pass.hooks,
+                                            .effectSpawner = pass.effectSpawner,
                                             .particles = pass.particles,
                                             .itemContext = pass.itemContext,
                                             .frameClock = pass.frameClock,
@@ -1362,7 +1363,7 @@ Result DrawTheTail(MonsterFrame& frame, const glm::vec3& terrainLight)
                     return Core::Unexpected(std::string("0x4ee770: el cuerpo no tiene pose para sus vértices"));
                 const PosedBody posed = PosedBodyOf(frame);
                 return Actors::Drawing::EmitVertexEffects(frame.fauna, posed.object, posed.meshes, 0, type, subtype,
-                                                          frame.world.Map().effects, frame.pass.effectHooks,
+                                                          frame.world.Map().effects, frame.pass.effectSpawner,
                                                           frame.random);
             };
             if (auto helpers = DrawTheMonsterHelpers(helperPass); !helpers.HasValue())

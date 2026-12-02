@@ -344,8 +344,8 @@ TEST(GameModelEffectsTest, TeleportSparksUseTheirOwnShrinkRatherThanTheRavenFade
 {
     Client::Particles::Particles particles;
     Client::Crt::CrtRandom random(1);
-    const auto created =
-        particles.CreateChecked(Client::Particles::SparkParticle, {}, {}, {1.0f, 0.5f, 0.25f}, 1, 12.0f, 0.0f, random);
+    const auto created = particles.CreateChecked(
+        {Client::Particles::SparkParticle, {}, {}, {1.0f, 0.5f, 0.25f}, 1, 12.0f}, 0.0f, random);
     ASSERT_TRUE(created.HasValue());
     ASSERT_TRUE(created.Value().has_value());
     EXPECT_EQ(random.State(), Client::Tests::AfterDraws(1, 3).State());
@@ -998,10 +998,11 @@ TEST(GameModelEffectsTest, TheFlameJetSpitsSixFlamesASometimesChipAndItsLight)
             const auto dy = static_cast<float>(draws.Next() % 50 - 25);
             const glm::vec3 point{static_cast<float>(static_cast<double>(dx) + 1000.0),
                                   static_cast<float>(static_cast<double>(dy) + 1000.0), 100.0f};
-            ASSERT_TRUE(expectedParticles
-                            .CreateChecked(Client::Particles::FlameParticle, point, glm::vec3(0.0f), glm::vec3(1.0f), 0,
-                                           1.0f, 0.0f, draws)
-                            .HasValue());
+            ASSERT_TRUE(
+                expectedParticles
+                    .CreateChecked({Client::Particles::FlameParticle, point, glm::vec3(0.0f), glm::vec3(1.0f), 0, 1.0f},
+                                   0.0f, draws)
+                    .HasValue());
             EXPECT_EQ(particles.All()[flame].position, point) << flame;
             EXPECT_EQ(particles.All()[flame].subtype, 0);
             EXPECT_EQ(particles.All()[flame].light, glm::vec3(1.0f));
@@ -1076,17 +1077,19 @@ TEST(GameModelEffectsTest, TheFlameColumnSpitsFlamesEmbersSmokeAndItsChip)
         for (int flame = 0; flame < 3; ++flame)
         {
             ASSERT_TRUE(
-                twin->CreateChecked(0x5de, {1000.0f, 1000.0f, 100.0f}, angles, glm::vec3(1.0f), 6, 1.0f, 0.0f, draws)
+                twin->CreateChecked({0x5de, {1000.0f, 1000.0f, 100.0f}, angles, glm::vec3(1.0f), 6, 1.0f}, 0.0f, draws)
                     .HasValue());
             const glm::vec3 ember = aside(40.0);
-            ASSERT_TRUE(twin->CreateChecked(0x6ec, ember, angles, glm::vec3(1.0f), 0, std::bit_cast<float>(0x40333333u),
-                                            0.0f, draws)
-                            .HasValue());
+            ASSERT_TRUE(
+                twin->CreateChecked({0x6ec, ember, angles, glm::vec3(1.0f), 0, std::bit_cast<float>(0x40333333u)}, 0.0f,
+                                    draws)
+                    .HasValue());
         }
         const glm::vec3 smoke = aside(-40.0);
-        ASSERT_TRUE(twin->CreateChecked(0x5f2, smoke, angles, glm::vec3(1.0f), 0x15, std::bit_cast<float>(0x3f4ccccdu),
-                                        0.0f, draws)
-                        .HasValue());
+        ASSERT_TRUE(
+            twin->CreateChecked({0x5f2, smoke, angles, glm::vec3(1.0f), 0x15, std::bit_cast<float>(0x3f4ccccdu)}, 0.0f,
+                                draws)
+                .HasValue());
         const auto chip = static_cast<std::int16_t>(0xc8 + draws.Next() % 2);
         auto twinEffects = std::make_unique<Client::Effects::ModelEffects>();
         if (room)
@@ -1802,10 +1805,11 @@ TEST(GameModelEffectsTest, TheEarthquakeAtElevenBurstsAndCracksTheGroundAroundIt
         start.z = Narrow(QuakeGround(start.x, start.y) + 25.0);
         const glm::vec3 burst = start;
         Client::Particles::Particles expectedParticles;
-        ASSERT_TRUE(expectedParticles
-                        .CreateChecked(Client::Particles::ExplosionParticle, start, glm::vec3(0.0f), glm::vec3(1.0f), 0,
-                                       0.5f, 0.0f, draws)
-                        .HasValue());
+        ASSERT_TRUE(
+            expectedParticles
+                .CreateChecked({Client::Particles::ExplosionParticle, start, glm::vec3(0.0f), glm::vec3(1.0f), 0, 0.5f},
+                               0.0f, draws)
+                .HasValue());
         start.z = Narrow(Wide(start.z) - 27.0);
         if (yaw == 0.0f)
         {
@@ -1881,10 +1885,11 @@ TEST(GameModelEffectsTest, TheEarthquakeSkipsItsFirstCracksForTheSeparateOwnerAn
         static_cast<void>(draws.Next());
         glm::vec3 start{5000.5f, 6000.25f, Narrow(QuakeGround(5000.5f, 6000.25f) + 25.0)};
         Client::Particles::Particles expectedParticles;
-        ASSERT_TRUE(expectedParticles
-                        .CreateChecked(Client::Particles::ExplosionParticle, start, glm::vec3(0.0f), glm::vec3(1.0f), 0,
-                                       0.5f, 0.0f, draws)
-                        .HasValue());
+        ASSERT_TRUE(
+            expectedParticles
+                .CreateChecked({Client::Particles::ExplosionParticle, start, glm::vec3(0.0f), glm::vec3(1.0f), 0, 0.5f},
+                               0.0f, draws)
+                .HasValue());
         start.z = Narrow(Wide(start.z) - 27.0);
         auto expected = std::make_unique<ModelEffects>();
         for (const QuakeSpoke& spoke : QuakeSpokes(draws, start, quake.subtype))
@@ -1943,10 +1948,11 @@ TEST(GameModelEffectsTest, TheEarthquakeInKalimaDisturbsTheWaterOrRisesHigher)
             EXPECT_NE(water->Waves().planes, Client::Tests::WavesOf(*stillWater).planes);
         }
         Client::Particles::Particles expectedParticles;
-        ASSERT_TRUE(expectedParticles
-                        .CreateChecked(Client::Particles::ExplosionParticle, start, glm::vec3(0.0f), glm::vec3(1.0f), 0,
-                                       0.5f, 0.0f, draws)
-                        .HasValue());
+        ASSERT_TRUE(
+            expectedParticles
+                .CreateChecked({Client::Particles::ExplosionParticle, start, glm::vec3(0.0f), glm::vec3(1.0f), 0, 0.5f},
+                               0.0f, draws)
+                .HasValue());
         start.z = Narrow(Wide(start.z) - 27.0);
         const auto spokes = QuakeSpokes(draws, start, quake.subtype);
         const ModelEffect& firstSpoke = scene.effects->Effects()[3];

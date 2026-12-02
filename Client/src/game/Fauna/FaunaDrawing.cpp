@@ -177,8 +177,8 @@ Core::Expected<void, std::string> BirdExtras(FaunaObject& bird, FaunaDrawContext
         return Core::Unexpected(std::string("446d1e: pool de partículas de fauna ausente"));
     const float clock =
         static_cast<float>(std::chrono::duration_cast<std::chrono::milliseconds>(context.frameClock).count());
-    auto created =
-        context.particles->CreateChecked(0x5d9, position, bird.angles, glm::vec3(1), 0, 1, clock, context.cloth.random);
+    auto created = context.particles->CreateChecked({0x5d9, position, bird.angles, glm::vec3(1), 0, 1}, clock,
+                                                    context.cloth.random);
     if (!created.HasValue())
         return Core::Unexpected(std::string("446d1e: partícula 5d9/0 no disponible"));
     return {};

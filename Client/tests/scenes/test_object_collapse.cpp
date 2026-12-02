@@ -193,10 +193,11 @@ TEST_F(ObjectCollapseTest, TheGateRaisesDustOnlyAtEightyExactly)
         const int spreadY = mirror.Next() % 20;
         const glm::vec3 dust{static_cast<float>((static_cast<double>(spreadX) - 150.0) + 1000.0),
                              static_cast<float>(2000.0 - (static_cast<double>(spreadY) + 600.0)), 300.0f};
-        ASSERT_TRUE(expected
-                        ->CreateChecked(Client::Particles::DustParticle, dust, gate.transform.angles, gate.light, 0,
-                                        1.0f, WorldClock, mirror, 0)
-                        .HasValue());
+        ASSERT_TRUE(
+            expected
+                ->CreateChecked({Client::Particles::DustParticle, dust, gate.transform.angles, gate.light, 0, 1.0f},
+                                WorldClock, mirror, 0)
+                .HasValue());
     }
     EXPECT_EQ(m_random.State(), mirror.State());
     for (std::size_t index = 0; index < 10; ++index)
@@ -433,8 +434,9 @@ TEST_F(ObjectCollapseTest, TheChaosCastleStoneFallsWithItsShake)
             ASSERT_TRUE(fell.HasValue()) << fell.Error();
             const int spread = mirror.Next() % 300;
             const auto stone = twin->CreateChecked(
-                0x5f6, glm::vec3(static_cast<float>(static_cast<double>(spread) - 150.0 + 1000.0), 2000.0f, 170.0f),
-                object.transform.angles, glm::vec3(1.0f), 0, 1.5f, WorldClock, mirror, 0);
+                {0x5f6, glm::vec3(static_cast<float>(static_cast<double>(spread) - 150.0 + 1000.0), 2000.0f, 170.0f),
+                 object.transform.angles, glm::vec3(1.0f), 0, 1.5f},
+                WorldClock, mirror, 0);
             ASSERT_TRUE(stone.HasValue());
             const auto shake = static_cast<float>(static_cast<double>(mirror.Next() % 3 - 3) *
                                                   static_cast<double>(std::bit_cast<float>(0x3dcccccdu)));

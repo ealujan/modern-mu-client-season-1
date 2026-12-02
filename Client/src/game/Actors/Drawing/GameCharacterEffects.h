@@ -55,6 +55,7 @@ namespace Client::Kernel
 {
 struct ActorState;
 struct DarkSpirit;
+class IEffectSpawner;
 struct PoseBuffer;
 class WorldState;
 } // namespace Client::Kernel
@@ -63,12 +64,6 @@ class WorldState;
 // 0x50e9fa (0x50ea20) to the return, and the raven of 0x420df0. What asks for an effect, a joint, a particle or a sound
 // MuRet does not have stops with its address, and only when the branch would really run. Contract: 06 § El dibujo del
 // juego, "Los efectos del jugador".
-namespace Client::Actors
-{
-class IEffectHooks;
-class IJointHooks;
-} // namespace Client::Actors
-
 namespace Client::Actors::Drawing
 {
 struct DrawnObject;
@@ -81,14 +76,13 @@ struct GameCharacterEffectsPass
     Crt::CrtRandom& random;
     // The frame's sprite table (0x5491e0). Needed only if a branch puts sprites.
     Particles::FrameSprites* sprites = nullptr;
-    // The frame's particles (0x53fe70), joints (0x530860, born through `jointHooks`) and model effects (0x518cf0), for
-    // what the full set creates. Needed only if a branch creates, in an original frame.
+    // The frame's particles (0x53fe70), joints (0x530860) and model effects (0x518cf0), for what the full set creates.
+    // Needed only if a branch creates, in an original frame.
     Particles::Particles* particles = nullptr;
     std::span<Kernel::JointState> joints{};
-    const IJointHooks* jointHooks = nullptr;
     Effects::ModelEffects* effects = nullptr;
-    // Who creates those model effects (0x518cf0). Without it, they stop there.
-    const IEffectHooks* effectHooks = nullptr;
+    // Who creates those joints and model effects. Without it, they stop there.
+    const Kernel::IEffectSpawner* effectSpawner = nullptr;
     // The world, for the 0x518cf0 additions of the Dark Lord's actions 0x51 and 0x5b (the 0x621/2 of 0x50f9b3 and the
     // 0x117/2 of 0x50fb64) and their sound 0x1cc. Without it, those windows stop.
     Kernel::WorldState* world = nullptr;
@@ -160,8 +154,7 @@ struct GameRavenPass
     // one of its 400). Without them, they stop at the first addition.
     Kernel::WorldState* world = nullptr;
     // Who creates those joints (0x530860) and effects (0x518cf0). Without them, they stop there too.
-    const IJointHooks* jointHooks = nullptr;
-    const IEffectHooks* effectHooks = nullptr;
+    const Kernel::IEffectSpawner* effectSpawner = nullptr;
 };
 
 // 0x4182f0: whether the raven passes the trapezoid of 0x5fba90 at its (x, y) times 0.01f, with −20. If not, the draw

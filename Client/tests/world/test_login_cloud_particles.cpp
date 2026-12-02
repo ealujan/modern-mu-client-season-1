@@ -46,8 +46,13 @@ TEST(LoginCloudParticlesTest, CreationUsesFiveRandomValuesAndKeepsThePerturbedOr
 {
     Particles particles;
     CrtRandom random(7);
-    const auto index = particles.Create(LoginCloudType, {1000.0f, 2000.0f, 300.0f}, {10.0f, 20.0f, 30.0f},
-                                        {1.0f, 2.0f, 3.0f}, LoginCloudSubtype, 0.75f, 1234.0f, random);
+    const auto index = particles.Create({LoginCloudType,
+                                         {1000.0f, 2000.0f, 300.0f},
+                                         {10.0f, 20.0f, 30.0f},
+                                         {1.0f, 2.0f, 3.0f},
+                                         LoginCloudSubtype,
+                                         0.75f},
+                                        1234.0f, random);
     ASSERT_EQ(index, 0u);
     const Particle& particle = particles.All()[*index];
     EXPECT_TRUE(particle.alive);
@@ -82,12 +87,12 @@ TEST(LoginCloudParticlesTest, FirstFreeSlotWinsAndAFullPoolConsumesNoRandomValue
     particles.All()[17].alive = false;
     particles.All()[29].alive = false;
     CrtRandom random(7);
-    EXPECT_EQ(particles.Create(LoginCloudType, {}, {}, {}, LoginCloudSubtype, 1.0f, 0.0f, random), 17u);
-    EXPECT_EQ(particles.Create(LoginCloudType, {}, {}, {}, LoginCloudSubtype, 1.0f, 0.0f, random), 29u);
+    EXPECT_EQ(particles.Create({LoginCloudType, {}, {}, {}, LoginCloudSubtype, 1.0f}, 0.0f, random), 17u);
+    EXPECT_EQ(particles.Create({LoginCloudType, {}, {}, {}, LoginCloudSubtype, 1.0f}, 0.0f, random), 29u);
     const std::uint32_t before = random.State();
-    EXPECT_FALSE(particles.Create(LoginCloudType, {}, {}, {}, LoginCloudSubtype, 1.0f, 0.0f, random).has_value());
+    EXPECT_FALSE(particles.Create({LoginCloudType, {}, {}, {}, LoginCloudSubtype, 1.0f}, 0.0f, random).has_value());
     EXPECT_EQ(random.State(), before);
-    EXPECT_FALSE(particles.Create(LoginCloudType, {}, {}, {}, 9, 1.0f, 0.0f, random).has_value());
+    EXPECT_FALSE(particles.Create({LoginCloudType, {}, {}, {}, 9, 1.0f}, 0.0f, random).has_value());
     EXPECT_EQ(random.State(), before);
 }
 
@@ -95,7 +100,7 @@ TEST(LoginCloudParticlesTest, TheCreationScaleMultipliesTheStoredConstantInstead
 {
     Particles particles;
     CrtRandom random(1);
-    const auto index = particles.Create(LoginCloudType, {}, {}, {}, LoginCloudSubtype, 0.1f, 0.0f, random);
+    const auto index = particles.Create({LoginCloudType, {}, {}, {}, LoginCloudSubtype, 0.1f}, 0.0f, random);
     ASSERT_TRUE(index.has_value());
     // The fourth rand is 26500: (20 * floatBits(0x3d888889)) + 0.1f.
     EXPECT_EQ(Bits(particles.All()[*index].scale), 0x3fb77778u);
@@ -127,7 +132,7 @@ TEST(LoginCloudParticlesTest, CreationPreservesTheRotationFactorUntilTheFirstSte
     Particles particles;
     particles.All()[0].rotationFactor = -7.25f;
     CrtRandom random(7);
-    const auto index = particles.Create(LoginCloudType, {}, {}, {}, LoginCloudSubtype, 1.0f, 0.0f, random);
+    const auto index = particles.Create({LoginCloudType, {}, {}, {}, LoginCloudSubtype, 1.0f}, 0.0f, random);
     ASSERT_EQ(index, 0u);
     Particle& particle = particles.All()[*index];
     EXPECT_EQ(particle.rotationFactor, -7.25f);

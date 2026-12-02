@@ -20,7 +20,7 @@
 #include "Actors/Drawing/CharacterDrawing.h"
 #include "Actors/Drawing/PosePublishing.h"
 #include "Kernel/PoseBuffer.h"
-#include "Actors/JointHooks.h"
+#include "Actors/EffectHooks.h"
 #include "Actors/Drawing/GameItemSpecialDrawing.h"
 #include "Kernel/GuildDirectory.h"
 #include "Kernel/ChaosCastleAlpha.h"
@@ -177,10 +177,10 @@ struct Frame
     // 0x530860 at `address`, on the frame's joints. With the pool full it neither creates nor draws rand().
     [[nodiscard]] Result Joint(const Kernel::JointRequest& request, std::string_view address) const
     {
-        if (pass.joints.empty() || pass.jointHooks == nullptr)
+        if (pass.joints.empty() || pass.effectSpawner == nullptr)
             return Core::Unexpected(std::format("{}: faltan los joints del frame (0x530860)", address));
         auto created =
-            pass.jointHooks->CreateTheJoint(pass.joints, request, pass.random, Kernel::JointOwnerKind::ByType);
+            pass.effectSpawner->SpawnJoint(pass.joints, request, pass.random, Kernel::JointOwnerKind::ByType);
         if (!created.HasValue())
             return Core::Unexpected(created.Error());
         return {};
@@ -193,8 +193,8 @@ struct Frame
     {
         if (pass.particles == nullptr)
             return Core::Unexpected(std::format("{}: faltan las partículas del frame (0x53fe70)", address));
-        const auto created =
-            pass.particles->CreateChecked(type, position, angles, light, subtype, scale, pass.worldClock, pass.random);
+        const auto created = pass.particles->CreateChecked({type, position, angles, light, subtype, scale},
+                                                           pass.worldClock, pass.random);
         if (!created.HasValue())
             return Core::Unexpected(std::format("{}: la partícula {:#x}/{} falla con el error {}", address, type,
                                                 subtype, static_cast<int>(created.Error())));

@@ -9,6 +9,7 @@
 
 namespace Client::Kernel
 {
+class IEffectSpawner;
 struct JointState;
 } // namespace Client::Kernel
 
@@ -27,14 +28,9 @@ namespace Client::Effects
 struct ModelEffect;
 } // namespace Client::Effects
 
-namespace Client::Actors
-{
-class IJointHooks;
-} // namespace Client::Actors
-
 // The step (0x5208a0) of the model effects a character owns and whose step reads it live: the full set's 0x5ac/3, the
 // 0x5ac/1 and /2 of the skills that arrive and the colored decal 0x61e of the pet and of the summons. Their joints are
-// born through the hooks (Actors/JointHooks.h).
+// born through Kernel::IEffectSpawner.
 namespace Client::Effects
 {
 
@@ -44,7 +40,7 @@ namespace Client::Effects
 // higher, and the 0x619/9 joint there. Then the common tail (0x52cb98): no animation or speed, one life less.
 [[nodiscard]] GAME_API Core::Expected<void, std::string> StepFullSetFlare(Effects::ModelEffect& effect,
                                                                           std::span<Kernel::JointState> joints,
-                                                                          const Actors::IJointHooks* jointHooks,
+                                                                          const Kernel::IEffectSpawner* effectSpawner,
                                                                           Crt::CrtRandom& random);
 
 // 0x5208a0 on the 0x61e/0 decal of the level-up, /1 of the pet and /3 of summoning. /0 only consumes the common rand()
@@ -59,7 +55,7 @@ namespace Client::Effects
 [[nodiscard]] bool StepsAsPetSummon(const Effects::ModelEffect& effect);
 [[nodiscard]] GAME_API Core::Expected<void, std::string> StepPetSummon(Effects::ModelEffect& effect,
                                                                        std::span<Kernel::JointState> joints,
-                                                                       const Actors::IJointHooks* jointHooks,
+                                                                       const Kernel::IEffectSpawner* effectSpawner,
                                                                        Crt::CrtRandom& random);
 
 // 0x5208a0 on the 0x5ac/1 and /2 of the skills that arrive (0x52a7b7 and 0x52a8a7, Scenes/SkillReplies): the light's
@@ -72,6 +68,6 @@ namespace Client::Effects
 // speed, one life less. Without an owner, the original reads +0x78 of 0: MuRet stops.
 [[nodiscard]] GAME_API Core::Expected<void, std::string>
 StepSkillFlare(Effects::ModelEffect& effect, std::span<Kernel::JointState> joints,
-               const Actors::IJointHooks* jointHooks, Crt::CrtRandom& random, Particles::Particles* particles = nullptr,
-               Particles::ParticleOwner particleOwner = {});
+               const Kernel::IEffectSpawner* effectSpawner, Crt::CrtRandom& random,
+               Particles::Particles* particles = nullptr, Particles::ParticleOwner particleOwner = {});
 } // namespace Client::Effects

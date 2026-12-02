@@ -182,7 +182,7 @@ Result CreateParticle(Particles::Particles* particles, const Kernel::ActorState&
 {
     if (particles == nullptr)
         return NoParticles(actor, call);
-    const auto created = particles->CreateChecked(type, position, angles, light, subtype, scale, worldClock, random);
+    const auto created = particles->CreateChecked({type, position, angles, light, subtype, scale}, worldClock, random);
     if (!created.HasValue())
         return Core::Unexpected(
             std::format("{:#x}: la partícula {:#x}/{} (0x53fe70) del tipo {:#x} falla con el error {}", call, type,
@@ -205,7 +205,7 @@ Result OwnedParticle(const MonsterHelperPass& pass, std::int32_t type, std::int3
     if (pass.particles == nullptr)
         return NoParticles(pass.actor, call);
     const Particles::ParticleOwner owner{Particles::ParticleOwnerKind::Actor, pass.slot};
-    const auto created = pass.particles->CreateOwnedChecked(type, position, angles, light, subtype, scale,
+    const auto created = pass.particles->CreateOwnedChecked({type, position, angles, light, subtype, scale},
                                                             pass.worldClock, pass.random, 0, owner);
     if (!created.HasValue())
         return Core::Unexpected(

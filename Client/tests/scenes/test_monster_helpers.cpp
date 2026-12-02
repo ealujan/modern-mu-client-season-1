@@ -220,7 +220,8 @@ protected:
     void Expect(CrtRandom& expected, std::int32_t type, std::int32_t subtype, const glm::vec3& position,
                 const glm::vec3& angles, const glm::vec3& light, float scale = 1.0f, float clock = 0.0f)
     {
-        const auto created = m_reference->CreateChecked(type, position, angles, light, subtype, scale, clock, expected);
+        const auto created =
+            m_reference->CreateChecked({type, position, angles, light, subtype, scale}, clock, expected);
         ASSERT_TRUE(created.HasValue());
         EXPECT_TRUE(created.Value().has_value());
     }
@@ -453,10 +454,11 @@ CrtRandom ExpectTheBoneParticles(const Client::Particles::Particles& particles, 
         SCOPED_TRACE(index);
         const BoneParticle& bone = made[index];
         const glm::vec3 turned = bone.angles.value_or(angles);
-        const auto replayed = bone.owned ? twin->CreateOwnedChecked(bone.type, bone.point, turned, bone.light,
-                                                                    bone.subtype, bone.scale, 0.0f, expected, 0, owner)
-                                         : twin->CreateChecked(bone.type, bone.point, turned, bone.light, bone.subtype,
-                                                               bone.scale, 0.0f, expected);
+        const auto replayed =
+            bone.owned ? twin->CreateOwnedChecked({bone.type, bone.point, turned, bone.light, bone.subtype, bone.scale},
+                                                  0.0f, expected, 0, owner)
+                       : twin->CreateChecked({bone.type, bone.point, turned, bone.light, bone.subtype, bone.scale},
+                                             0.0f, expected);
         EXPECT_TRUE(replayed.HasValue() && replayed.Value() == std::optional<std::size_t>{index});
         const Client::Particles::Particle& particle = particles.All()[index];
         const Client::Particles::Particle& reference = twin->All()[index];

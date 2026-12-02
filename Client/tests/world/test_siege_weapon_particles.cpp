@@ -20,7 +20,7 @@ TEST(SiegeWeaponParticlesTest, TheSmallImpactFlameKeepsAllSixConstructorDraws)
     Client::Particles::Particles particles;
     Client::Crt::CrtRandom random(1);
     const auto created =
-        particles.CreateChecked(Client::Particles::TorchFlameParticle, {}, {}, {1, 1, 1}, 1, 2.0f, 0.0f, random);
+        particles.CreateChecked({Client::Particles::TorchFlameParticle, {}, {}, {1, 1, 1}, 1, 2.0f}, 0.0f, random);
     ASSERT_TRUE(created.HasValue());
     ASSERT_TRUE(created.Value().has_value());
     auto& particle = particles.All()[*created.Value()];
@@ -42,7 +42,7 @@ TEST(SiegeWeaponParticlesTest, TheFlightFireUsesTheInputScaleAndItsRotatingAtlas
     Client::Particles::Particles particles;
     Client::Crt::CrtRandom random(1);
     const auto created =
-        particles.CreateChecked(Client::Particles::FireParticle, {}, {}, {1, 2, 3}, FlightFire, 2.0f, 0.0f, random);
+        particles.CreateChecked({Client::Particles::FireParticle, {}, {}, {1, 2, 3}, FlightFire, 2.0f}, 0.0f, random);
     ASSERT_TRUE(created.HasValue());
     ASSERT_TRUE(created.Value().has_value());
     auto& particle = particles.All()[*created.Value()];

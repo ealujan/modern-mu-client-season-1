@@ -123,8 +123,8 @@ Core::Expected<void, std::string> EmitHelperParticle(const HelperStepContext& co
                                                      const glm::vec3& angles, const glm::vec3& light,
                                                      std::string_view address)
 {
-    const auto created = context.world.Particles().CreateChecked(type, position, angles, light, subtype, ParticleScale,
-                                                                 context.worldClock, context.random);
+    const auto created = context.world.Particles().CreateChecked(
+        {type, position, angles, light, subtype, ParticleScale}, context.worldClock, context.random);
     if (!created.HasValue())
     {
         return Core::Unexpected(std::format("{}: el alta de {:#x}/{} falla con error {}", address, type, subtype,

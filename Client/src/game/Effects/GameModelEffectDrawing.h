@@ -16,6 +16,7 @@
 namespace Client::Kernel
 {
 struct GameObjectPass;
+class IEffectSpawner;
 struct WorldObject;
 } // namespace Client::Kernel
 
@@ -93,6 +94,8 @@ struct ModelEffectDrawResources
     Effects::ModelEffects* effects = nullptr;
     Particles::Particles* particles = nullptr;
     std::function<std::span<const Math::BoneTransform>()> posedBones{};
+    // Who creates those stones and fragments. nullptr: they stop at their address.
+    const Kernel::IEffectSpawner* effectSpawner = nullptr;
 };
 [[nodiscard]] GAME_API Core::Expected<void, std::string>
 DrawGameModelEffects(Render::ModelBatch& batch, const Models::IModelLibrary& models,

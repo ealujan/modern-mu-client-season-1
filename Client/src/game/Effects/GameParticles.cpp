@@ -82,8 +82,9 @@ Core::Expected<void, std::string> EmitDrop(const WaterspoutDrop& drop, const Ker
     {
         return Core::Unexpected(std::format("{}: {}", drop.poseAddress, position.Error()));
     }
-    const auto created = particles.CreateChecked(Particles::BreathParticle, position.Value(), object.transform.angles,
-                                                 object.light, DropSubtype, DropScale, worldClock, random);
+    const auto created = particles.CreateChecked(
+        {Particles::BreathParticle, position.Value(), object.transform.angles, object.light, DropSubtype, DropScale},
+        worldClock, random);
     if (!created.HasValue())
     {
         return Core::Unexpected(std::format("{}: el alta de la gota 0x5f2 falla con error {}", drop.createAddress,

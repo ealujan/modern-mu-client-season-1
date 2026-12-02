@@ -165,7 +165,7 @@ protected:
     {
         auto twin = std::make_unique<Client::Particles::Particles>();
         CrtRandom expected{state};
-        const auto replayed = twin->CreateChecked(0x5f2, point, m_actor->angles, light, 13, scale, Clock, expected);
+        const auto replayed = twin->CreateChecked({0x5f2, point, m_actor->angles, light, 13, scale}, Clock, expected);
         EXPECT_TRUE(replayed.HasValue() && replayed.Value() == std::optional<std::size_t>{0});
         const Client::Particles::Particle& ember = m_particles->All()[0];
         const Client::Particles::Particle& reference = twin->All()[0];
@@ -350,7 +350,7 @@ TEST_F(KalimaSiegeHelperTest, TheFirstKalimaHelperDrawsItsStarsAndDrawsItsRandom
                 continue;
             SCOPED_TRACE(bone);
             const auto replayed =
-                twin->CreateChecked(0x607, Bone(bone), m_actor->angles, glm::vec3(0.5f), 1, 1.0f, Clock, expected);
+                twin->CreateChecked({0x607, Bone(bone), m_actor->angles, glm::vec3(0.5f), 1, 1.0f}, Clock, expected);
             ASSERT_TRUE(replayed.HasValue() && replayed.Value() == std::optional<std::size_t>{made});
             const Client::Particles::Particle& bubble = m_particles->All()[made];
             const Client::Particles::Particle& reference = twin->All()[made];
@@ -772,8 +772,8 @@ TEST_F(KalimaSiegeHelperTest, TheSixthKalimaHelperBeatsAndSparks)
     const double beat = RoundedSin(D(Clock) * D(0.002f)) * D(0.3f) + D(0.6f);
     CrtRandom expected{Seed};
     auto mist = std::make_unique<Client::Particles::Particles>();
-    ASSERT_TRUE(
-        mist->CreateChecked(0x5ac, Bone(60), heart.angles, glm::vec3(F32(beat)), 0, 1.1f, Clock, expected).HasValue());
+    ASSERT_TRUE(mist->CreateChecked({0x5ac, Bone(60), heart.angles, glm::vec3(F32(beat)), 0, 1.1f}, Clock, expected)
+                    .HasValue());
     EXPECT_EQ(m_random.State(), expected.State());
     const auto made = std::ranges::find_if(m_particles->All(), [](const auto& particle) { return particle.alive; });
     ASSERT_NE(made, m_particles->All().end());

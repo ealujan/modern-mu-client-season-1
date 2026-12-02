@@ -320,7 +320,7 @@ Core::Expected<void, std::string> ShineOnTheHero(const Kernel::ActorState& hero,
     if (slot >= world.Actors().size())
         return Core::Unexpected(std::string("0x55be23: el dueño del brillo 0x5fe no está en el pool de personajes"));
     const auto created = world.Particles().CreateFollowingChecked(
-        Particles::SkillShineParticle, hero.position, hero.angles, glm::vec3(1.0f), 0, 0.0f,
+        {Particles::SkillShineParticle, hero.position, hero.angles, glm::vec3(1.0f), 0, 0.0f},
         Particles::ParticleOwner{.kind = Particles::ParticleOwnerKind::Actor, .identity = slot},
         Effects::ParticleOwnerBonesOf(world));
     if (!created.HasValue())

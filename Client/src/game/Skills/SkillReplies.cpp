@@ -502,7 +502,7 @@ Core::Expected<void, std::string> CastTheSkill(const Cast& cast)
         if (auto acted = Act(source, MountedAction(source, 0x87), resources); !acted.HasValue())
             return acted;
         if (succeeded)
-            if (auto removed = Actors::RemoveActorFlag(0x1000, target, world, resources.effectHooks);
+            if (auto removed = Actors::RemoveActorFlag(0x1000, target, world, resources.effectSpawner);
                 !removed.HasValue())
                 return removed;
         return Settle(cast);
@@ -520,7 +520,7 @@ Core::Expected<void, std::string> CastTheSkill(const Cast& cast)
         if (auto acted = Act(source, MountedAction(source, 0x87), resources); !acted.HasValue())
             return acted;
         if (succeeded)
-            if (auto removed = Actors::RemoveActorFlag(0x4000, target, world, resources.effectHooks);
+            if (auto removed = Actors::RemoveActorFlag(0x4000, target, world, resources.effectSpawner);
                 !removed.HasValue())
                 return removed;
         return Settle(cast);
@@ -546,7 +546,7 @@ Core::Expected<void, std::string> CastTheSkill(const Cast& cast)
         if (succeeded)
         {
             for (const std::uint32_t mask : {0x4u, 0x8u, 0x10u, 0x100u, 0x800u, 0x2000u})
-                if (auto removed = Actors::RemoveActorFlag(mask, target, world, resources.effectHooks);
+                if (auto removed = Actors::RemoveActorFlag(mask, target, world, resources.effectSpawner);
                     !removed.HasValue())
                     return removed;
         }
@@ -863,7 +863,7 @@ Core::Expected<void, std::string> ApplyMagicCancel(const MagicCancel& cancel,
     default:
         return {};
     }
-    return Actors::RemoveActorFlag(mask, actor, world, resources.effectHooks);
+    return Actors::RemoveActorFlag(mask, actor, world, resources.effectSpawner);
 }
 
 Core::Expected<void, std::string> ApplyActorState(const Protocol::Skills::ActorState& state,
@@ -883,7 +883,7 @@ Core::Expected<void, std::string> ApplyActorState(const Protocol::Skills::ActorS
         return {};
     }
     if (lit)
-        return Actors::RemoveActorFlag(state.mask, actor, world, resources.effectHooks);
+        return Actors::RemoveActorFlag(state.mask, actor, world, resources.effectSpawner);
     return {};
 }
 

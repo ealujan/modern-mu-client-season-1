@@ -1565,8 +1565,8 @@ TEST(CharacterSelectSceneTest, RavenSparksAgeAfterThePreviewAndTheirSlotsAreReus
         ASSERT_FALSE(tested.scene->Failure());
     }
     EXPECT_FALSE(world.Particles().Any());
-    const auto reused = world.Particles().Create(Client::Particles::SparkParticle, {}, {}, {},
-                                                 Client::Particles::RavenSparkSubtype, 1.0f, 0.0f, cloth.random);
+    const auto reused = world.Particles().Create(
+        {Client::Particles::SparkParticle, {}, {}, {}, Client::Particles::RavenSparkSubtype, 1.0f}, 0.0f, cloth.random);
     ASSERT_TRUE(reused.has_value());
     EXPECT_EQ(*reused, 0u);
 }
@@ -1729,8 +1729,9 @@ TEST(CharacterSelectSceneTest, TheSetOrbitReadsItsOwnersActionInTheSelection)
     Client::Crt::CrtRandom random(1);
     Client::Particles::PortableParticleTrigonometry trigonometry;
     const auto created = world.Particles().CreateChecked(
-        Client::Particles::OrbitParticle, owner.position, owner.angles, glm::vec3(1.0f), 0,
-        std::bit_cast<float>(0x3e428f5cu), std::cref(clock), random, 0, trigonometry,
+        {Client::Particles::OrbitParticle, owner.position, owner.angles, glm::vec3(1.0f), 0,
+         std::bit_cast<float>(0x3e428f5cu)},
+        std::cref(clock), random, 0, trigonometry,
         Client::Particles::ParticleOwner{Client::Particles::ParticleOwnerKind::Actor, OwnerSlot});
     ASSERT_TRUE(created.HasValue());
     ASSERT_TRUE(created.Value());

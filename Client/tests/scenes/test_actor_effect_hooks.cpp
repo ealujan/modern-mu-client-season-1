@@ -1,6 +1,9 @@
 #include "Effects/ActorEffectHooks.h"
 
 #include "Actors/EffectHooks.h"
+#include "Joints/FaunaJointCreation.h"
+#include "Kernel/DrawTailState.h"
+#include "Kernel/JointRequest.h"
 #include "Crt/CrtRandom.h"
 #include "Data/Terrain/TerrainLight.h"
 #include "Kernel/ActorState.h"
@@ -27,8 +30,10 @@
 #include <cstddef>
 #include <cstdint>
 #include <memory>
+#include <optional>
+#include <vector>
 
-// Effects::ActorEffectHooks: each slot does what the function it names does, in the same table and with the same rand()
+// Joints::EffectSpawner: each slot does what the function it names does, in the same table and with the same rand()
 // calls.
 namespace
 {
@@ -38,7 +43,7 @@ using Client::Kernel::ActorState;
 using Client::Kernel::ModelEffectArguments;
 using Client::Kernel::WorldState;
 
-const Client::Effects::ActorEffectHooks Hooks;
+const Client::Joints::EffectSpawner Spawner;
 constexpr std::uint32_t Seed = 0x2468aceu;
 constexpr glm::vec3 Position{1200.0f, 3400.0f, 150.0f};
 constexpr glm::vec3 Angles{0.0f, 0.0f, 45.0f};
@@ -79,7 +84,36 @@ std::size_t LiveParticles(const Client::Particles::Particles& particles)
 }
 
 // 0x518ac0: only the live effects of that type, owner and subtype; −1 is any subtype.
-TEST(ActorEffectHooksTest, TheKillTurnsOffOnlyTheOwnersEffectsOfThatTypeAndSubtype)
+// The 0x614/10 sword beam takes rand() for its nine samples: the spawner's joint is the same slot, points and draws.
+TEST(EffectSpawnerTest, TheJointIsTheJointsOwn)
+{
+    std::vector<Client::Kernel::JointState> made(2);
+    std::vector<Client::Kernel::JointState> wanted(2);
+    glm::vec3 first{10.0f, 20.0f, 30.0f};
+    glm::vec3 second{110.0f, 220.0f, 330.0f};
+    glm::vec3 angles{0.0f, 0.0f, 45.0f};
+    const Client::Kernel::JointRequest request{0x614, first, second, angles, 10, nullptr, 20.0f, 0, 0, 0, -1};
+    CrtRandom random(Seed);
+    CrtRandom twin(Seed);
+
+    const auto spawned = Spawner.SpawnJoint(made, request, random, Client::Kernel::JointOwnerKind::ByType);
+    const auto created = Client::Joints::CreateFaunaJoint(wanted, request, twin);
+
+    ASSERT_TRUE(spawned.HasValue());
+    ASSERT_TRUE(created.HasValue());
+    EXPECT_EQ(spawned.Value(), created.Value());
+    EXPECT_EQ(random.State(), twin.State());
+    for (std::size_t slot = 0; slot < made.size(); ++slot)
+    {
+        SCOPED_TRACE(slot);
+        EXPECT_EQ(made[slot].alive, wanted[slot].alive);
+        EXPECT_EQ(made[slot].type, wanted[slot].type);
+        EXPECT_EQ(made[slot].subtype, wanted[slot].subtype);
+        EXPECT_EQ(made[slot].position, wanted[slot].position);
+    }
+}
+
+TEST(EffectSpawnerTest, TheKillTurnsOffOnlyTheOwnersEffectsOfThatTypeAndSubtype)
 {
     auto effects = std::make_unique<ModelEffects>();
     ActorState owner;
@@ -90,41 +124,41 @@ TEST(ActorEffectHooksTest, TheKillTurnsOffOnlyTheOwnersEffectsOfThatTypeAndSubty
     const auto fullSet = effects->CreateFullSetFlare(Position, Angles, Light, &owner);
     ASSERT_TRUE(swell && guard && others && fullSet);
 
-    EXPECT_TRUE(Hooks.KillTheEffectsOf(*effects, 0x5ac, &owner, 1));
+    EXPECT_TRUE(Spawner.KillTheEffectsOf(*effects, 0x5ac, &owner, 1));
     EXPECT_FALSE(effects->Effects()[*swell].alive);
     EXPECT_TRUE(effects->Effects()[*guard].alive);
     EXPECT_TRUE(effects->Effects()[*others].alive);
     EXPECT_TRUE(effects->Effects()[*fullSet].alive);
-    EXPECT_FALSE(Hooks.KillTheEffectsOf(*effects, 0x5ac, &owner, 1));
-    EXPECT_FALSE(Hooks.KillTheEffectsOf(*effects, 0xc1, &owner, -1));
+    EXPECT_FALSE(Spawner.KillTheEffectsOf(*effects, 0x5ac, &owner, 1));
+    EXPECT_FALSE(Spawner.KillTheEffectsOf(*effects, 0xc1, &owner, -1));
 
-    EXPECT_TRUE(Hooks.KillTheEffectsOf(*effects, 0x5ac, &owner, -1));
+    EXPECT_TRUE(Spawner.KillTheEffectsOf(*effects, 0x5ac, &owner, -1));
     EXPECT_FALSE(effects->Effects()[*guard].alive);
     EXPECT_TRUE(effects->Effects()[*others].alive);
     EXPECT_FALSE(effects->Effects()[*fullSet].alive);
 }
 
-TEST(ActorEffectHooksTest, TheFlaresTheShardsAndTheDebrisAreTheTablesOwn)
+TEST(EffectSpawnerTest, TheFlaresTheShardsAndTheDebrisAreTheTablesOwn)
 {
     auto made = std::make_unique<ModelEffects>();
     auto wanted = std::make_unique<ModelEffects>();
     ActorState owner;
     CrtRandom random{Seed};
     CrtRandom twin{Seed};
-    EXPECT_EQ(Hooks.CreateTheSkillFlare(*made, Position, Angles, Light, 2, &owner),
+    EXPECT_EQ(Spawner.SpawnSkillFlare(*made, Position, Angles, Light, 2, &owner),
               wanted->CreateSkillFlare(Position, Angles, Light, 2, &owner));
-    EXPECT_EQ(Hooks.CreateTheFullSetFlare(*made, Position, Angles, Light, &owner),
+    EXPECT_EQ(Spawner.SpawnFullSetFlare(*made, Position, Angles, Light, &owner),
               wanted->CreateFullSetFlare(Position, Angles, Light, &owner));
-    EXPECT_EQ(Hooks.CreateTheIceShard(*made, Position, Angles, Light, random),
+    EXPECT_EQ(Spawner.SpawnIceShard(*made, Position, Angles, Light, random),
               wanted->CreateIceShard(Position, Angles, Light, twin));
-    EXPECT_EQ(Hooks.CreateTheDebris(*made, 0x10b, Position, Angles, Light, random, 2),
+    EXPECT_EQ(Spawner.SpawnDebris(*made, 0x10b, Position, Angles, Light, random, 2),
               wanted->CreateDebris(0x10b, Position, Angles, Light, twin, 2));
     EXPECT_NE(random.State(), Seed);
     EXPECT_EQ(random.State(), twin.State());
     ExpectTheSameEffects(*made, *wanted);
 }
 
-TEST(ActorEffectHooksTest, TheShellAndTheBlastAreTheirModulesOwn)
+TEST(EffectSpawnerTest, TheShellAndTheBlastAreTheirModulesOwn)
 {
     auto made = std::make_unique<ModelEffects>();
     auto wanted = std::make_unique<ModelEffects>();
@@ -132,10 +166,10 @@ TEST(ActorEffectHooksTest, TheShellAndTheBlastAreTheirModulesOwn)
     CrtRandom twin{Seed};
     const ModelEffectArguments shell{
         .type = Client::Effects::SkinShellEffect, .position = Position, .angles = Angles, .light = Light, .subtype = 1};
-    EXPECT_EQ(Hooks.CreateTheSkinShell(*made, shell, random), Client::Effects::CreateSkinShell(shell, *wanted, twin));
+    EXPECT_EQ(Spawner.SpawnSkinShell(*made, shell, random), Client::Effects::CreateSkinShell(shell, *wanted, twin));
     const ModelEffectArguments gateStone{
         .type = 0x10c, .position = Position, .angles = Angles, .light = Light, .subtype = 2};
-    const auto blasted = Hooks.CreateTheBlastEffect(*made, gateStone, random);
+    const auto blasted = Spawner.SpawnBlastEffect(*made, gateStone, random);
     const auto expected = Client::Effects::CreateBlastModelEffect(
         *wanted, gateStone, Client::Effects::ModelEffectOwner{}, twin, Client::Effects::BlastEffectServices{});
     ASSERT_TRUE(blasted.HasValue()) << blasted.Error();
@@ -148,7 +182,7 @@ TEST(ActorEffectHooksTest, TheShellAndTheBlastAreTheirModulesOwn)
 
 // The Dark Lord's 0x117/2 and the wizard's 0xc1/1 go to the world's table, with the world's particles, the scene's
 // dynamic light and the light the creation overwrites.
-TEST(ActorEffectHooksTest, TheHighAndTheWizardEffectsGoToTheWorldsTable)
+TEST(EffectSpawnerTest, TheHighAndTheWizardEffectsGoToTheWorldsTable)
 {
     auto world = std::make_unique<WorldState>();
     auto twinWorld = std::make_unique<WorldState>();
@@ -156,7 +190,7 @@ TEST(ActorEffectHooksTest, TheHighAndTheWizardEffectsGoToTheWorldsTable)
     CrtRandom twin{Seed};
     const ModelEffectArguments skill{
         .type = 0x117, .position = Position, .angles = Angles, .light = Light, .subtype = 2};
-    const auto high = Hooks.CreateTheHighEffect(skill, *world, random, 1000.0f);
+    const auto high = Spawner.SpawnHighEffect(skill, *world, random, 1000.0f);
     const auto wantedHigh = Client::Effects::CreateHighModelEffect(
         skill, Client::Effects::HighEffectContext{.world = *twinWorld, .random = twin, .worldClock = 1000.0f});
     ASSERT_TRUE(high.HasValue()) << high.Error();
@@ -176,10 +210,10 @@ TEST(ActorEffectHooksTest, TheHighAndTheWizardEffectsGoToTheWorldsTable)
     const auto lighting = std::make_unique<Client::Terrain::TerrainLighting>();
     const auto twinLighting = std::make_unique<Client::Terrain::TerrainLighting>();
     const auto iced =
-        Hooks.CreateTheWizardEffect(*world, random,
-                                    Client::Actors::WizardEffectScene{.terrain = &Client::Terrain::EmptyTerrain(),
-                                                                      .dynamicLighting = lighting.get()},
-                                    ice, &light);
+        Spawner.SpawnWizardEffect(*world, random,
+                                  Client::Kernel::WizardEffectScene{.terrain = &Client::Terrain::EmptyTerrain(),
+                                                                    .dynamicLighting = lighting.get()},
+                                  ice, &light);
     const auto services = Client::Effects::WizardEffectServicesOf(
         *twinWorld, twin,
         Client::Effects::WizardSceneParts{.particles = &twinWorld->Particles(),
@@ -201,7 +235,7 @@ TEST(ActorEffectHooksTest, TheHighAndTheWizardEffectsGoToTheWorldsTable)
 }
 
 // The skull 0x628/0 and the guild mark 0x140, with the character as owner.
-TEST(ActorEffectHooksTest, TheSkullAndTheGuildMarkAreTheirModulesOwn)
+TEST(EffectSpawnerTest, TheSkullAndTheGuildMarkAreTheirModulesOwn)
 {
     auto world = std::make_unique<WorldState>();
     auto twinWorld = std::make_unique<WorldState>();
@@ -217,19 +251,19 @@ TEST(ActorEffectHooksTest, TheSkullAndTheGuildMarkAreTheirModulesOwn)
     }
     CrtRandom random{Seed};
     CrtRandom twin{Seed};
-    ASSERT_TRUE(Hooks.PutTheSkullOn(actor, *world, random, 0x4e688c).HasValue());
+    ASSERT_TRUE(Spawner.PutTheSkullOn(actor, *world, random, 0x4e688c).HasValue());
     ASSERT_TRUE(Client::Effects::PutTheSkullOn(twinActor, *twinWorld, twin, 0x4e688c).HasValue());
 
     constexpr float Clock = 6000.0f;
-    EXPECT_TRUE(Hooks.IsTheGuildMarkDue(actor, Clock));
-    EXPECT_EQ(Hooks.IsTheGuildMarkDue(actor, Clock), Client::Effects::GuildMarkIsDue(twinActor, Clock));
+    EXPECT_TRUE(Spawner.IsTheGuildMarkDue(actor, Clock));
+    EXPECT_EQ(Spawner.IsTheGuildMarkDue(actor, Clock), Client::Effects::GuildMarkIsDue(twinActor, Clock));
     const glm::vec3 bone{1210.0f, 3390.0f, 260.0f};
     ASSERT_TRUE(
-        Hooks.RaiseTheGuildMark(actor, bone, world->Map().effects, world->Particles(), random, Clock).HasValue());
+        Spawner.RaiseTheGuildMark(actor, bone, world->Map().effects, world->Particles(), random, Clock).HasValue());
     ASSERT_TRUE(Client::Effects::RaiseTheGuildMark(twinActor, bone, twinWorld->Map().effects, twinWorld->Particles(),
                                                    twin, Clock)
                     .HasValue());
-    EXPECT_FALSE(Hooks.IsTheGuildMarkDue(actor, Clock));
+    EXPECT_FALSE(Spawner.IsTheGuildMarkDue(actor, Clock));
     EXPECT_EQ(actor.dword36c, twinActor.dword36c);
     EXPECT_NE(random.State(), Seed);
     EXPECT_EQ(random.State(), twin.State());

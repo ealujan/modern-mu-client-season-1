@@ -181,7 +181,7 @@ Result StrikeTheGlow(MonsterBodyFrame& frame)
                 .mesh = StruckMesh, .type = Stones, .subtype = actor.byte110 == BlueStrike ? BlueStones : GreenStones};
             if (auto emitted = Actors::Drawing::EmitVertexEffectsOf(
                     *found, model.object.transform.scale, model.meshes, call,
-                    {.effects = frame.effects, .effectHooks = frame.effectHooks}, frame.random);
+                    {.effects = frame.effects, .effectSpawner = frame.effectSpawner}, frame.random);
                 !emitted.HasValue())
                 return Core::Unexpected(std::format("0x439dc5: {}", emitted.Error()));
         }
@@ -624,7 +624,7 @@ Result EmitCastleVertices(MonsterBodyFrame& frame, std::int32_t type)
     if (frame.effects == nullptr)
         return Core::Unexpected(std::string("0x4ee770: falta el pool de efectos del monstruo del asedio"));
     return Actors::Drawing::EmitVertexEffects(frame.model.models, frame.model.object, frame.model.meshes, 0, type, 0,
-                                              *frame.effects, frame.effectHooks, frame.random);
+                                              *frame.effects, frame.effectSpawner, frame.random);
 }
 
 Chained DrawCastleGuard(MonsterBodyFrame& frame)

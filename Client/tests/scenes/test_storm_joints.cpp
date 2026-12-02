@@ -184,7 +184,7 @@ TEST(StormJointsTest, TheBoltHitsTheGround)
 
         auto twin = std::make_unique<Client::Particles::Particles>();
         const glm::vec3 flame{moved.x, moved.y, std::bit_cast<float>(0x449eb225u)};
-        ASSERT_TRUE(twin->CreateChecked(0x6ac, flame, bolt.angles, bolt.light, 2, 3.0f, 0.0f, replay).HasValue());
+        ASSERT_TRUE(twin->CreateChecked({0x6ac, flame, bolt.angles, bolt.light, 2, 3.0f}, 0.0f, replay).HasValue());
         const auto& made = storm->particles.All()[0];
         const auto& expected = twin->All()[0];
         ASSERT_TRUE(made.alive);

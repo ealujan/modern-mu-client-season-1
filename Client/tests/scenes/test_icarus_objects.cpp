@@ -219,9 +219,10 @@ TEST(IcarusObjectsTest, TheCloudsEmitTwentyOrTenOwnedMistsOnlyOnce)
         for (std::size_t cloud = 0; cloud < fixture.AliveCount(); ++cloud)
         {
             ASSERT_TRUE(reference
-                            ->CreateOwnedChecked(Client::Particles::CloudParticle, object.transform.position,
-                                                 object.transform.angles, glm::vec3(std::bit_cast<float>(0x3dcccccdu)),
-                                                 type, 1.25f, fixture.clock, draws, GameScene, owner)
+                            ->CreateOwnedChecked({Client::Particles::CloudParticle, object.transform.position,
+                                                  object.transform.angles, glm::vec3(std::bit_cast<float>(0x3dcccccdu)),
+                                                  type, 1.25f},
+                                                 fixture.clock, draws, GameScene, owner)
                             .HasValue());
         }
         ExpectSameParticles(*fixture.particles, *reference);
@@ -243,8 +244,13 @@ TEST(IcarusObjectsTest, TheFlareObjectSendsAKalimaFlareFromItsThirdBone)
     auto reference = std::make_unique<Client::Particles::Particles>();
     CrtRandom draws(7);
     ASSERT_TRUE(reference
-                    ->CreateOwnedChecked(Client::Particles::KalimaFlare, {30.0f, 1.0f, 2.0f}, object.transform.angles,
-                                         glm::vec3(1.0f), 0, 1.0f, fixture.clock, draws, GameScene, {})
+                    ->CreateOwnedChecked({Client::Particles::KalimaFlare,
+                                          {30.0f, 1.0f, 2.0f},
+                                          object.transform.angles,
+                                          glm::vec3(1.0f),
+                                          0,
+                                          1.0f},
+                                         fixture.clock, draws, GameScene, {})
                     .HasValue());
     ExpectSameParticles(*fixture.particles, *reference);
     EXPECT_EQ(fixture.particles->All()[0].position, glm::vec3(30.0f, 1.0f, 2.0f));

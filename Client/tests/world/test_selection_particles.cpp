@@ -41,9 +41,9 @@ using Client::Math::F32;
 const Particle& Create(Particles& particles, std::int32_t type, std::int32_t subtype, float scale, CrtRandom& random,
                        std::int32_t scene = SelectionScene, Client::Particles::ParticleOwner owner = {})
 {
-    const auto created =
-        particles.CreateOwnedChecked(type, {1000.0f, 2000.0f, 300.0f}, {0.0f, 0.0f, 45.0f}, {0.5f, 0.25f, 0.125f},
-                                     subtype, scale, 0.0f, random, scene, owner);
+    const auto created = particles.CreateOwnedChecked(
+        {type, {1000.0f, 2000.0f, 300.0f}, {0.0f, 0.0f, 45.0f}, {0.5f, 0.25f, 0.125f}, subtype, scale}, 0.0f, random,
+        scene, owner);
     EXPECT_TRUE(created.HasValue());
     EXPECT_TRUE(created.HasValue() && created.Value().has_value());
     return particles.All()[created.HasValue() && created.Value() ? *created.Value() : 0];
@@ -201,8 +201,9 @@ TEST(SelectionParticlesTest, TheLostTowerFloorFlameRisesStraightWithTwoDraws)
     auto particles = std::make_unique<Particles>();
     CrtRandom random(5);
     CrtRandom draws(5);
-    const auto created = particles->CreateChecked(Client::Particles::FlameParticle, {1000.0f, 2000.0f, 300.0f},
-                                                  {0.0f, 0.0f, 45.0f}, glm::vec3(1.0f), 0, 1.5f, 0.0f, random);
+    const auto created = particles->CreateChecked(
+        {Client::Particles::FlameParticle, {1000.0f, 2000.0f, 300.0f}, {0.0f, 0.0f, 45.0f}, glm::vec3(1.0f), 0, 1.5f},
+        0.0f, random);
     ASSERT_TRUE(created.HasValue());
     ASSERT_TRUE(created.Value().has_value());
     const Particle& p = particles->All()[*created.Value()];
@@ -480,7 +481,7 @@ TEST(SelectionParticlesTest, OwnedCreationRejectsOtherFamilies)
 {
     auto particles = std::make_unique<Particles>();
     CrtRandom random(1);
-    const auto created = particles->CreateOwnedChecked(Client::Particles::CloudParticle, {}, {}, {}, 6, 1.0f, 0.0f,
+    const auto created = particles->CreateOwnedChecked({Client::Particles::CloudParticle, {}, {}, {}, 6, 1.0f}, 0.0f,
                                                        random, SelectionScene);
     ASSERT_FALSE(created.HasValue());
     EXPECT_EQ(created.Error(), ParticleError::UnsupportedSubtype);

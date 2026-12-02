@@ -9,7 +9,6 @@
 #include "Kernel/ActorState.h"
 #include "Camera/GameCamera.h"
 #include "Actors/EffectHooks.h"
-#include "Actors/JointHooks.h"
 #include "Kernel/DrawTailState.h"
 #include "Kernel/JointRequest.h"
 #include "Tables/TextTable.h"
@@ -113,10 +112,10 @@ Core::Expected<void, std::string> CreateAura(Kernel::ActorState& actor, glm::vec
                                        .skill = 0,
                                        .skillSerial = 0,
                                        .target = -1};
-    if (resources.jointHooks == nullptr)
+    if (resources.effectSpawner == nullptr)
         return Core::Unexpected(std::string("0x530860: no joint hooks for the aura of a flag"));
-    const auto created = resources.jointHooks->CreateTheJoint(resources.world.DrawTail().joints, request,
-                                                              resources.cloth.random, Kernel::JointOwnerKind::Actor);
+    const auto created = resources.effectSpawner->SpawnJoint(resources.world.DrawTail().joints, request,
+                                                             resources.cloth.random, Kernel::JointOwnerKind::Actor);
     if (!created.HasValue())
         return Core::Unexpected(created.Error());
     return {};
@@ -134,27 +133,27 @@ Core::Expected<void, std::string> WrapInIce(Kernel::ActorState& actor, const Ker
     constexpr std::int32_t SecondIce = 2;
     constexpr double HalfTurn = Math::HalfTurnAsDouble; // 0x6b86bc
     Kernel::WorldState& world = resources.world;
-    if (resources.effectHooks == nullptr)
+    if (resources.effectSpawner == nullptr)
         return Core::Unexpected(std::format("{:#x}: no effect hooks for the ice", calls.first));
-    static_cast<void>(resources.effectHooks->KillTheEffectsOf(world.Map().effects, IceEffect, &actor, FirstIce));
-    const WizardEffectScene scene{.terrain = &Kernel::TerrainOf(resources),
-                                  .fixedHeight = resources.camera.fixedHeight,
-                                  .dynamicLighting = Kernel::DynamicLightingOf(resources),
-                                  .faunaModels = Kernel::FaunaModelsOf(resources)};
+    static_cast<void>(resources.effectSpawner->KillTheEffectsOf(world.Map().effects, IceEffect, &actor, FirstIce));
+    const Kernel::WizardEffectScene scene{.terrain = &Kernel::TerrainOf(resources),
+                                          .fixedHeight = resources.camera.fixedHeight,
+                                          .dynamicLighting = Kernel::DynamicLightingOf(resources),
+                                          .faunaModels = Kernel::FaunaModelsOf(resources)};
     glm::vec3 angles = actor.angles;
     for (const std::int32_t subtype : {FirstIce, SecondIce})
     {
         if (subtype == SecondIce)
             angles.z = static_cast<float>(static_cast<double>(angles.z) + HalfTurn);
         const auto created =
-            resources.effectHooks->CreateTheWizardEffect(world, resources.cloth.random, scene,
-                                                         Kernel::ModelEffectArguments{.type = IceEffect,
-                                                                                      .position = actor.position,
-                                                                                      .angles = angles,
-                                                                                      .light = actor.light,
-                                                                                      .subtype = subtype,
-                                                                                      .owner = &actor},
-                                                         &actor.light);
+            resources.effectSpawner->SpawnWizardEffect(world, resources.cloth.random, scene,
+                                                       Kernel::ModelEffectArguments{.type = IceEffect,
+                                                                                    .position = actor.position,
+                                                                                    .angles = angles,
+                                                                                    .light = actor.light,
+                                                                                    .subtype = subtype,
+                                                                                    .owner = &actor},
+                                                       &actor.light);
         if (!created.HasValue())
             return Core::Unexpected(std::format("{:#x}: el 0xc1/{} del hielo: {}",
                                                 subtype == FirstIce ? calls.first : calls.second, subtype,
@@ -274,12 +273,12 @@ Core::Expected<void, std::string> ApplyEffectFlags(Kernel::ActorState& actor, st
     {
         if (!Has(flags, bit))
             continue;
-        if (resources.effectHooks == nullptr)
+        if (resources.effectSpawner == nullptr)
             return Core::Unexpected(
                 std::format("0x4e670f: no effect hooks for the 0x5ac/{} of flag {:#x}", subtype, bit));
-        static_cast<void>(resources.effectHooks->KillTheEffectsOf(effects, IcarusFlareEffect, &actor, subtype));
-        static_cast<void>(resources.effectHooks->CreateTheSkillFlare(effects, actor.position, actor.angles, actor.light,
-                                                                     subtype, &actor));
+        static_cast<void>(resources.effectSpawner->KillTheEffectsOf(effects, IcarusFlareEffect, &actor, subtype));
+        static_cast<void>(resources.effectSpawner->SpawnSkillFlare(effects, actor.position, actor.angles, actor.light,
+                                                                   subtype, &actor));
         actor.flags78 |= bit;
     }
     // 0x4e67a6..0x4e6833: with the bit already set in +0x78, it only sets it again.
@@ -302,10 +301,10 @@ Core::Expected<void, std::string> ApplyEffectFlags(Kernel::ActorState& actor, st
         {
             // 0x4e6842..0x4e6899: the skull 0x628/0 over the character (the previous one, off) and sound 0x85 on it.
             constexpr Audio::SoundId SkullSound{0x85};
-            if (resources.effectHooks == nullptr)
+            if (resources.effectSpawner == nullptr)
                 return Cut("0x4e688c: no effect hooks for the skull of flag 0x40");
             if (auto skull =
-                    resources.effectHooks->PutTheSkullOn(actor, resources.world, resources.cloth.random, 0x4e688c);
+                    resources.effectSpawner->PutTheSkullOn(actor, resources.world, resources.cloth.random, 0x4e688c);
                 !skull.HasValue())
                 return skull;
             resources.world.Runtime().RequestSound(SkullSound, actor.position);

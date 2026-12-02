@@ -769,7 +769,7 @@ Core::Expected<void, std::string> CreateArrivalSparks(Kernel::ActorState& actor,
     for (int index = 0; index < 3; ++index)
     {
         auto made =
-            world.Particles().CreateChecked(0x5f6, actor.position, actor.angles, actor.light, 1, 5.0f, 0.0f, random);
+            world.Particles().CreateChecked({0x5f6, actor.position, actor.angles, actor.light, 1, 5.0f}, 0.0f, random);
         if (!made.HasValue())
             return Core::Unexpected(std::string("0x403c37/0x4c99e0: no se pudo crear el polvo de llegada 0x5f6/1"));
     }

@@ -90,7 +90,7 @@ Result Emit(ModelEffectsPass& pass, std::uint32_t address, std::int32_t type, st
         return Core::Unexpected(std::format("{:#x}: faltan las partículas del modelo {:#x} (lugar {})", address,
                                             pass.actor.type, pass.slot));
     const auto created =
-        pass.particles->CreateChecked(type, position, angles, light, subtype, 1.0f, pass.worldClock, pass.random, 0);
+        pass.particles->CreateChecked({type, position, angles, light, subtype, 1.0f}, pass.worldClock, pass.random, 0);
     if (!created.HasValue())
         return Core::Unexpected(std::format("{:#x}: la partícula {:#x}/{} del modelo {:#x} (lugar {}) no está portada "
                                             "(error {}, CL11)",
@@ -645,8 +645,9 @@ Result Flame(ModelEffectsPass& pass, std::uint32_t address, std::int32_t subtype
         return Core::Unexpected(std::format("{:#x}: faltan las partículas del modelo {:#x} (lugar {})", address,
                                             pass.actor.type, pass.slot));
     Particles::PortableParticleTrigonometry trigonometry;
-    const auto created = pass.particles->CreateChecked(Particles::FlameParticle, position, angles, light, subtype,
-                                                       scale, std::cref(pass.worldClock), pass.random, 0, trigonometry);
+    const auto created =
+        pass.particles->CreateChecked({Particles::FlameParticle, position, angles, light, subtype, scale},
+                                      std::cref(pass.worldClock), pass.random, 0, trigonometry);
     if (!created.HasValue())
         return Core::Unexpected(std::format("{:#x}: la llama 0x5de/{} del modelo {:#x} (lugar {}) falla (error {})",
                                             address, subtype, pass.actor.type, pass.slot,
@@ -1103,7 +1104,7 @@ Result CrywolfHeavyStrike(ModelEffectsPass& pass)
     if (pass.particles == nullptr)
         return Core::Unexpected(std::string("0x43197c: falta el pool de la explosión 5ed/2"));
     const auto burst =
-        pass.particles->CreateChecked(0x5ed, point, pass.actor.angles, White, 2, 1, pass.worldClock, pass.random);
+        pass.particles->CreateChecked({0x5ed, point, pass.actor.angles, White, 2, 1}, pass.worldClock, pass.random);
     if (!burst.HasValue())
         return Core::Unexpected(
             std::format("0x43197c: la explosión 5ed/2 falla con error {}", static_cast<unsigned>(burst.Error())));

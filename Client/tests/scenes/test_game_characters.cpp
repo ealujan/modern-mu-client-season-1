@@ -254,13 +254,13 @@ protected:
                 .clothWorld = &m_cloth,
                 .terrain = &m_terrain,
                 .hooks = &m_drawHooks,
-                .effectHooks = &m_effectHooks};
+                .effectSpawner = &m_effectSpawner};
     }
 
     std::unique_ptr<Client::Kernel::WorldState> m_world;
     Client::Terrain::WorldTerrain m_terrain;
     Client::Session::CharacterDrawHooks m_drawHooks;
-    Client::Effects::ActorEffectHooks m_effectHooks;
+    Client::Joints::EffectSpawner m_effectSpawner;
     std::unique_ptr<Client::Terrain::TerrainLighting> m_light;
     UnarmedModels m_models;
     Client::Models::ClothWorld m_cloth;

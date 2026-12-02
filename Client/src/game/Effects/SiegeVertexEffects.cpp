@@ -198,8 +198,8 @@ Core::Expected<void, std::string> Emit(Particles::Particles& particles, std::int
                                        const Effects::ModelEffect& effect, const glm::vec3& light, std::int32_t subtype,
                                        float scale, float worldClock, Crt::CrtRandom& random, std::uint32_t address)
 {
-    const auto made = particles.CreateChecked(type, effect.transform.position, effect.transform.angles, light, subtype,
-                                              scale, worldClock, random);
+    const auto made = particles.CreateChecked(
+        {type, effect.transform.position, effect.transform.angles, light, subtype, scale}, worldClock, random);
     if (!made.HasValue())
         return Core::Unexpected(std::format("{:#x}: la partícula {:#x}/{} del fragmento {:#x} falla con el error {} "
                                             "(CL11)",

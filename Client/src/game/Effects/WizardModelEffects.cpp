@@ -112,7 +112,7 @@ Core::Expected<void, std::string> Emit(const WizardEffectServices& services, Crt
     if (services.particles == nullptr)
         return Core::Unexpected(std::format("{}: falta la tabla de partículas (0x53fe70) (CL11)", address));
     const auto created =
-        services.particles->CreateChecked(type, position, angles, light, subtype, scale, services.worldClock, random);
+        services.particles->CreateChecked({type, position, angles, light, subtype, scale}, services.worldClock, random);
     if (!created.HasValue())
         return Core::Unexpected(
             std::format("{}: la partícula {:#x}/{} no está portada (CL11)", address, type, subtype));
@@ -129,7 +129,7 @@ Core::Expected<void, std::string> EmitOnGround(const WizardEffectServices& servi
     if (services.particles == nullptr)
         return Core::Unexpected(std::format("{}: falta la tabla de partículas (0x53fe70) (CL11)", address));
     Particles::PortableParticleTrigonometry trigonometry;
-    const auto created = services.particles->CreateOnGroundChecked(type, position, angles, light, subtype, scale,
+    const auto created = services.particles->CreateOnGroundChecked({type, position, angles, light, subtype, scale},
                                                                    std::cref(services.worldClock), random, trigonometry,
                                                                    services.terrainHeight);
     if (!created.HasValue())
@@ -155,7 +155,7 @@ Core::Expected<void, std::string> EmitOwned(const WizardEffectServices& services
         return Core::Unexpected(std::format("{}: el efecto dueño no está en la tabla (CL11)", address));
     const Particles::ParticleOwner owner{Particles::ParticleOwnerKind::ModelEffect,
                                          static_cast<std::uint64_t>(found - pool.begin())};
-    const auto created = services.particles->CreateOwnedChecked(type, position, angles, light, subtype, scale,
+    const auto created = services.particles->CreateOwnedChecked({type, position, angles, light, subtype, scale},
                                                                 services.worldClock, random, 0, owner);
     if (!created.HasValue())
         return Core::Unexpected(

@@ -49,9 +49,13 @@ TEST(CastleSiegeParticlesTest, TheBrazierFallAddsSixTenthsToItsScaleAndFallsFast
     CrtRandom draws(29);
     const glm::vec3 position(6799.0f, 13792.0f, 60.0f);
     const float scale = std::bit_cast<float>(0x3fc7ae14u);
-    const auto created =
-        particles->CreateChecked(Client::Particles::KalimaWaterfallLast, position, {0.0f, 0.0f, 45.0f}, glm::vec3(1.0f),
-                                 Client::Particles::BrazierFallSubtype, scale, 0.0f, random);
+    const auto created = particles->CreateChecked({Client::Particles::KalimaWaterfallLast,
+                                                   position,
+                                                   {0.0f, 0.0f, 45.0f},
+                                                   glm::vec3(1.0f),
+                                                   Client::Particles::BrazierFallSubtype,
+                                                   scale},
+                                                  0.0f, random);
     ASSERT_TRUE(created.HasValue());
     ASSERT_TRUE(created.Value().has_value());
     const Particle& fall = particles->All()[*created.Value()];
@@ -66,7 +70,7 @@ TEST(CastleSiegeParticlesTest, TheBrazierFallAddsSixTenthsToItsScaleAndFallsFast
 
     // The other 0x6f4 subtypes, which no ported map releases, still have no creation.
     EXPECT_FALSE(particles
-                     ->CreateChecked(Client::Particles::KalimaWaterfallLast, position, {}, glm::vec3(1.0f), 5, scale,
+                     ->CreateChecked({Client::Particles::KalimaWaterfallLast, position, {}, glm::vec3(1.0f), 5, scale},
                                      0.0f, random)
                      .HasValue());
     EXPECT_EQ(random.State(), draws.State());
@@ -79,9 +83,13 @@ TEST(CastleSiegeParticlesTest, TheBrazierFallKeepsItsScaleAndSpeedAndOnlyChanges
 {
     auto particles = std::make_unique<Particles>();
     CrtRandom random(31);
-    const auto created = particles->CreateChecked(Client::Particles::KalimaWaterfallLast, {6799.0f, 13792.0f, 60.0f},
-                                                  {0.0f, 0.0f, 45.0f}, glm::vec3(1.0f),
-                                                  Client::Particles::BrazierFallSubtype, 1.5f, 0.0f, random);
+    const auto created = particles->CreateChecked({Client::Particles::KalimaWaterfallLast,
+                                                   {6799.0f, 13792.0f, 60.0f},
+                                                   {0.0f, 0.0f, 45.0f},
+                                                   glm::vec3(1.0f),
+                                                   Client::Particles::BrazierFallSubtype,
+                                                   1.5f},
+                                                  0.0f, random);
     ASSERT_TRUE(created.HasValue());
     ASSERT_TRUE(created.Value().has_value());
     const Particle& fall = particles->All()[*created.Value()];

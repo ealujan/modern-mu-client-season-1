@@ -185,7 +185,7 @@ private:
     Assets::GameModels m_models;
     Session::CharacterStepHooks m_characterStepHooks{&m_states.monsters};
     Session::CharacterDrawHooks m_characterDrawHooks{&m_states.monsters};
-    Effects::ActorEffectHooks m_effectHooks;
+    Joints::EffectSpawner m_effectSpawner;
     Pets::TableHelpers m_helperHooks{m_world, &m_cloth.random};
     Chat::ChatMessages m_onScreenMessages;
     Kernel::WorldEntryResources m_worldEntry;

@@ -69,9 +69,9 @@ Core::Expected<void, std::string> RaiseTheHandShine(std::span<const Kernel::Acto
     for (const std::int32_t subtype : HandShineSubtypes)
     {
         // 0x53fe70 reads neither the clock nor the scene for the 0x5fd.
-        const auto created =
-            particles.CreateOwnedChecked(Particles::HandShineParticle, point, actor.angles, HandShineLight, subtype,
-                                         HandShineScale, 0.0f, random, 0, owner);
+        const auto created = particles.CreateOwnedChecked(
+            {Particles::HandShineParticle, point, actor.angles, HandShineLight, subtype, HandShineScale}, 0.0f, random,
+            0, owner);
         if (!created.HasValue())
             return Core::Unexpected(std::format("0x53d8a2: la 5fd/{} falla con el error {}", subtype,
                                                 static_cast<unsigned>(created.Error())));

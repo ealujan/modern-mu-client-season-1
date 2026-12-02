@@ -43,6 +43,7 @@ namespace Client::Kernel
 {
 struct ActorState;
 struct CrywolfGlobals;
+class IEffectSpawner;
 struct JointRequest;
 struct ObjectModelStepState;
 struct PoseBuffer;
@@ -79,6 +80,8 @@ struct GameObjectPass
     std::function<void(Audio::SoundId)> requestSound{};
     // 0x518cf0: the model effects, for butterfly 0xae of the 54's 0x3c (0x4257d5).
     Effects::ModelEffects* effects = nullptr;
+    // Who creates the 0x12f fragments of the castle's gates (0x42cfcb). nullptr: they stop at their address.
+    const IEffectSpawner* effectSpawner = nullptr;
     // 0x6b8544 (timeGetTime), which the 54's 0x3c and the 33's 0x46 read in the draw (Q-C304).
     std::function<std::uint32_t()> systemTime{};
     // DAT_006d5dc8: with 4 (the selection), the butterfly comes out hidden and the 0x6f1/2 with light 0.25.

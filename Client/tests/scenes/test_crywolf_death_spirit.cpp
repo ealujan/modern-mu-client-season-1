@@ -3,9 +3,9 @@
 #include "Effects/CrywolfDeathSpiritEffects.h"
 #include "Kernel/ActorState.h"
 #include "Effects/CharacterEffectSteps.h"
+#include "Effects/ActorEffectHooks.h"
 #include "Joints/FaunaJointCreation.h"
 #include "Kernel/DrawTailState.h"
-#include "Session/CharacterDrawHooks.h"
 #include "Particles/Sprites.h"
 #include "Audio/SoundId.h"
 #include <vector>
@@ -182,9 +182,9 @@ TEST(CrywolfDeathSpiritTest, TheLateDecalJointsFollowTheDurableModelEffectOwner)
     decal.owner.effect = &parent;
     std::vector<Client::Kernel::JointState> joints(3);
     Client::Crt::CrtRandom random(7), expected(7);
-    const Client::Session::CharacterDrawHooks hooks;
+    const Client::Joints::EffectSpawner spawner;
     expected.Discard(13);
-    ASSERT_TRUE(Client::Effects::StepPetSummon(decal, joints, &hooks, random).HasValue());
+    ASSERT_TRUE(Client::Effects::StepPetSummon(decal, joints, &spawner, random).HasValue());
     for (auto& joint : joints)
     {
         EXPECT_TRUE(joint.alive);

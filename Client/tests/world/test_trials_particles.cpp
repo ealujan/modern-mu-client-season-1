@@ -41,8 +41,8 @@ TEST(TrialsParticlesTest, TheSplashIsCreatedWithFourDrawsAroundItsObject)
         SCOPED_TRACE(type);
         Particles particles;
         CrtRandom random(7);
-        const auto made = particles.CreateOwnedChecked(type, {100.5f, 200.25f, 300.75f}, {0, 0, 30}, {1, 1, 1}, 3,
-                                                       1.25f, 99, random, Scene, {});
+        const auto made = particles.CreateOwnedChecked(
+            {type, {100.5f, 200.25f, 300.75f}, {0, 0, 30}, {1, 1, 1}, 3, 1.25f}, 99, random, Scene, {});
         ASSERT_TRUE(made.HasValue());
         ASSERT_EQ(made.Value(), std::optional<std::size_t>(0));
         const Particle& p = particles.All()[0];
@@ -72,7 +72,7 @@ TEST(TrialsParticlesTest, TheSmokeIsCreatedWithThreeDrawsAndItsRise)
     Particles particles;
     CrtRandom random(11);
     const auto made =
-        particles.CreateOwnedChecked(Smoke, {10, 20, 30}, {0, 0, 0}, {1, 1, 1}, 22, 0.8f, 99, random, Scene, {});
+        particles.CreateOwnedChecked({Smoke, {10, 20, 30}, {0, 0, 0}, {1, 1, 1}, 22, 0.8f}, 99, random, Scene, {});
     ASSERT_TRUE(made.HasValue());
     const Particle& p = particles.All()[0];
     CrtRandom draws(11);
@@ -177,10 +177,12 @@ TEST(TrialsParticlesTest, BothLiveSixtyStepsInThePool)
 {
     Particles particles;
     CrtRandom random(7);
-    ASSERT_TRUE(particles.CreateOwnedChecked(Splash, {0, 0, 500}, {0, 0, 0}, {1, 1, 1}, 3, 1.0f, 99, random, Scene, {})
-                    .HasValue());
-    ASSERT_TRUE(particles.CreateOwnedChecked(Smoke, {0, 0, 500}, {0, 0, 0}, {1, 1, 1}, 22, 1.0f, 99, random, Scene, {})
-                    .HasValue());
+    ASSERT_TRUE(
+        particles.CreateOwnedChecked({Splash, {0, 0, 500}, {0, 0, 0}, {1, 1, 1}, 3, 1.0f}, 99, random, Scene, {})
+            .HasValue());
+    ASSERT_TRUE(
+        particles.CreateOwnedChecked({Smoke, {0, 0, 500}, {0, 0, 0}, {1, 1, 1}, 22, 1.0f}, 99, random, Scene, {})
+            .HasValue());
     const float splashZ = particles.All()[0].position.z;
     float clock = 1000.0f;
     Client::Particles::PortableParticleTrigonometry trigonometry;

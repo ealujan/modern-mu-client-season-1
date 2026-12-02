@@ -1804,7 +1804,7 @@ TEST(ParticlesDrawingTest, InterruptedQuadPreservesCompletedGeometryAndAllowsNex
     for (int i = 0; i < 2; ++i)
         ASSERT_TRUE(
             particles
-                .Create(Client::Particles::BreathParticle, {0, 0, -300}, glm::vec3(0), glm::vec3(1), 0, 1, 0, random)
+                .Create({Client::Particles::BreathParticle, {0, 0, -300}, glm::vec3(0), glm::vec3(1), 0, 1}, 0, random)
                 .has_value());
     const auto view = Client::Render::ViewRows(glm::mat4(1));
     const auto failed = Client::Effects::DrawParticles(batch, particles, textures, view);
@@ -1843,7 +1843,7 @@ TEST(ParticlesDrawingTest, AnInterruptedTextureOverrideDoesNotAffectTheNextProdu
         Client::Crt::CrtRandom random(1);
         for (int i = 0; i < 2; ++i)
             ASSERT_TRUE(particles
-                            .Create(Client::Particles::BreathParticle, {0, 0, -300}, glm::vec3(0), glm::vec3(1), 0, 1,
+                            .Create({Client::Particles::BreathParticle, {0, 0, -300}, glm::vec3(0), glm::vec3(1), 0, 1},
                                     0, random)
                             .has_value());
         if (temporaryOverride)
@@ -1952,8 +1952,9 @@ TEST(ParticlesDrawingTest, ABreathIsDrawnWithItsTextureTimesItsScale)
     const SpriteTextures textures;
     Client::Particles::Particles particles;
     Client::Crt::CrtRandom random(1);
-    const auto index = particles.Create(Client::Particles::BreathParticle, {0.0f, 0.0f, -300.0f}, glm::vec3(0.0f),
-                                        glm::vec3(3.0f), 0, 1.0f, 0.0f, random);
+    const auto index = particles.Create(
+        {Client::Particles::BreathParticle, {0.0f, 0.0f, -300.0f}, glm::vec3(0.0f), glm::vec3(3.0f), 0, 1.0f}, 0.0f,
+        random);
     ASSERT_TRUE(index.has_value());
     const float scale = particles.All()[*index].scale;
     ModelBatch batch;
@@ -2012,8 +2013,9 @@ TEST(ParticlesDrawingTest, ABreathWithoutItsTextureCutsThePassWithItsError)
     const NoEffectTextures textures;
     Client::Particles::Particles particles;
     Client::Crt::CrtRandom random(1);
-    const auto index = particles.Create(Client::Particles::BreathParticle, {0.0f, 0.0f, -300.0f}, glm::vec3(0.0f),
-                                        glm::vec3(3.0f), 0, 1.0f, 0.0f, random);
+    const auto index = particles.Create(
+        {Client::Particles::BreathParticle, {0.0f, 0.0f, -300.0f}, glm::vec3(0.0f), glm::vec3(3.0f), 0, 1.0f}, 0.0f,
+        random);
     ASSERT_TRUE(index.has_value());
     ModelBatch batch;
     batch.Begin(Client::Render::Pass3D{});

@@ -604,9 +604,10 @@ Core::Expected<void, std::string> DrawTheFenrir(Kernel::HelperState& helper, con
         const glm::vec3 offset(F32(static_cast<double>(x) * Half), 0.0f, F32(static_cast<double>(z) * Half));
         const glm::vec3 point = FenrirBonePoint(bones, FenrirSparkBone, offset);
         const float scale = F32(pulse * FenrirSparkScaleStep + FenrirSparkScaleBase);
-        const auto created = context.particles->CreateChecked(
-            Particles::SparkParticle, point, helper.angles, glm::vec3(1.0f, 0.0f, 0.0f), Particles::FenrirSparkSubtype,
-            scale, context.worldClock, random);
+        const auto created =
+            context.particles->CreateChecked({Particles::SparkParticle, point, helper.angles,
+                                              glm::vec3(1.0f, 0.0f, 0.0f), Particles::FenrirSparkSubtype, scale},
+                                             context.worldClock, random);
         if (!created.HasValue())
             return Core::Unexpected(std::format("0x6028c6: el alta de 0x5c6/15 falla con error {}",
                                                 static_cast<unsigned>(created.Error())));

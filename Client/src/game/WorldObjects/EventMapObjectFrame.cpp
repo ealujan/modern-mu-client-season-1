@@ -98,7 +98,7 @@ Core::Expected<void, std::string> Emit(const Kernel::GameObjectPass& pass, std::
         return Core::Unexpected(
             std::format("{}: falta el pool de partículas 0x743a198 para {:#x}/{}", address, type, subtype));
     const auto created =
-        pass.particles->CreateChecked(type, position, angles, light, subtype, scale, pass.worldClock, *pass.random);
+        pass.particles->CreateChecked({type, position, angles, light, subtype, scale}, pass.worldClock, *pass.random);
     if (!created.HasValue())
         return Core::Unexpected(std::format("{}: el alta de {:#x}/{} falla con error {}", address, type, subtype,
                                             static_cast<unsigned>(created.Error())));
@@ -113,9 +113,9 @@ Core::Expected<void, std::string> Orbit(const Kernel::GameObjectPass& pass, cons
     if (pass.particles == nullptr)
         return Core::Unexpected(std::string("0x6042ac: falta el pool de partículas 0x743a198 para 0x60f/4"));
     Particles::PortableParticleTrigonometry trigonometry;
-    const auto created =
-        pass.particles->CreateChecked(Particles::OrbitParticle, position, angles, TorchOrbLight, TorchOrbSubtype,
-                                      TorchOrbScale, std::cref(pass.worldClock), *pass.random, 0, trigonometry);
+    const auto created = pass.particles->CreateChecked(
+        {Particles::OrbitParticle, position, angles, TorchOrbLight, TorchOrbSubtype, TorchOrbScale},
+        std::cref(pass.worldClock), *pass.random, 0, trigonometry);
     if (!created.HasValue())
         return Core::Unexpected(
             std::format("0x6042ac: el alta de 0x60f/4 falla con error {}", static_cast<unsigned>(created.Error())));
@@ -244,9 +244,10 @@ Core::Expected<void, std::string> ChaosCastleClouds(Kernel::WorldObject& object,
             if (pass.particles == nullptr || pass.random == nullptr)
                 return Core::Unexpected(
                     std::format("0x405b02: falta el pool de partículas 0x743a198 para 0x622/{}", subtype));
-            const auto created = pass.particles->CreateOwnedChecked(
-                Particles::CloudParticle, object.transform.position, object.transform.angles, light, subtype,
-                object.transform.scale, pass.worldClock, *pass.random, pass.scene, owner);
+            const auto created =
+                pass.particles->CreateOwnedChecked({Particles::CloudParticle, object.transform.position,
+                                                    object.transform.angles, light, subtype, object.transform.scale},
+                                                   pass.worldClock, *pass.random, pass.scene, owner);
             if (!created.HasValue())
                 return Core::Unexpected(std::format("0x405b02: el alta de 0x622/{} falla con error {}", subtype,
                                                     static_cast<unsigned>(created.Error())));

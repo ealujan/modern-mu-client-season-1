@@ -322,9 +322,10 @@ Core::Expected<void, std::string> ApplySummonRecord(const Protocol::Actors::Summ
         if (auto circle = hooks.CreateTheMagicCircle(actor); !circle.HasValue())
             return Core::Unexpected(std::format("0x4ca5f6: {}", circle.Error()));
         const Particles::ParticleOwner owner{Particles::ParticleOwnerKind::Actor, index};
-        if (auto bolt = world.Particles().CreateOwnedChecked(Particles::LightningParticle, actor.position, actor.angles,
-                                                             actor.light, Particles::LightningFollowSubtype, 1.0f, 0.0f,
-                                                             random, 0, owner);
+        if (auto bolt =
+                world.Particles().CreateOwnedChecked({Particles::LightningParticle, actor.position, actor.angles,
+                                                      actor.light, Particles::LightningFollowSubtype, 1.0f},
+                                                     0.0f, random, 0, owner);
             !bolt.HasValue())
             return Core::Unexpected(
                 std::format("0x4ca611: la partícula 0x5d5/2, error {}", static_cast<unsigned>(bolt.Error())));

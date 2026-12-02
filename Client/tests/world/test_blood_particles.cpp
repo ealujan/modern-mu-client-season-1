@@ -44,7 +44,7 @@ TEST(BloodParticlesTest, TheBloodTakesFourDrawsAndFallsAlongTheStrikersAngles)
         CrtRandom random(Seed);
         const glm::vec3 point{1000.5f, 2000.25f, 300.0f};
         const auto index =
-            particles.CreateChecked(BloodParticle, point, angles, glm::vec3(1.0f), 7, 3.0f, 0.0f, random);
+            particles.CreateChecked({BloodParticle, point, angles, glm::vec3(1.0f), 7, 3.0f}, 0.0f, random);
         ASSERT_TRUE(index.HasValue());
         ASSERT_EQ(index.Value(), std::optional<std::size_t>{0});
 
@@ -83,10 +83,12 @@ TEST(BloodParticlesTest, TheBloodBrakesCountsItsFramesAndDiesAtTwelve)
 {
     Particles particles;
     CrtRandom random(Seed);
-    ASSERT_TRUE(particles
-                    .CreateChecked(BloodParticle, {100.0f, 200.0f, 300.0f}, glm::vec3(0.0f, 0.0f, 45.0f),
-                                   glm::vec3(1.0f), 0, 1.0f, 0.0f, random)
-                    .HasValue());
+    ASSERT_TRUE(
+        particles
+            .CreateChecked(
+                {BloodParticle, {100.0f, 200.0f, 300.0f}, glm::vec3(0.0f, 0.0f, 45.0f), glm::vec3(1.0f), 0, 1.0f}, 0.0f,
+                random)
+            .HasValue());
     Particle& blood = particles.All()[0];
     Client::Particles::PortableParticleTrigonometry trigonometry;
     const float clock = 0.0f;

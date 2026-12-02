@@ -43,7 +43,7 @@ TEST(GameplayParticlesTest, SwellLifeChildRetainsItsBoneAndOwnerWithoutBirthRand
     CrtRandom random(7);
     const Client::Particles::ParticleOwner owner{Client::Particles::ParticleOwnerKind::Actor, 17};
     const auto made =
-        particles.CreateOwnedChecked(0x5ac, {100, 200, 300}, {}, {1, 0.5f, 0.1f}, 4, 25, 0, random, 5, owner);
+        particles.CreateOwnedChecked({0x5ac, {100, 200, 300}, {}, {1, 0.5f, 0.1f}, 4, 25}, 0, random, 5, owner);
     ASSERT_TRUE(made.HasValue());
     ASSERT_EQ(made.Value(), 0u);
     const auto& child = particles.All()[0];
@@ -72,7 +72,7 @@ TEST(GameplayParticlesTest, SwellLifeFinishesBothRandomsOnInvalidOwnersAndItsDea
                                                                      : Client::Particles::ParticleOwnerKind::Actor,
                                                      0};
         ASSERT_TRUE(
-            particles.CreateOwnedChecked(0x5ac, {100, 200, 300}, {}, {1, 0.5f, 0.1f}, 4, 25, 0, random, 5, owner)
+            particles.CreateOwnedChecked({0x5ac, {100, 200, 300}, {}, {1, 0.5f, 0.1f}, 4, 25}, 0, random, 5, owner)
                 .HasValue());
         auto& child = particles.All()[0];
         child.velocity = {1, 2, 3};
@@ -133,7 +133,7 @@ TEST(GameplayParticlesTest, SwellLifeReusesTheFirstSlotAndFullPoolsConsumeNoBirt
     CrtRandom random(7);
     for (auto& particle : particles.All())
         particle.alive = true;
-    const auto full = particles.CreateOwnedChecked(0x5ac, {}, {}, {}, 4, 36, 0, random, 5, {});
+    const auto full = particles.CreateOwnedChecked({0x5ac, {}, {}, {}, 4, 36}, 0, random, 5, {});
     ASSERT_TRUE(full.HasValue());
     EXPECT_FALSE(full.Value().has_value());
     EXPECT_EQ(random.State(), 7u);
@@ -143,7 +143,7 @@ TEST(GameplayParticlesTest, SwellLifeReusesTheFirstSlotAndFullPoolsConsumeNoBirt
     reused.velocity = {9, 8, 7};
     reused.rotation = 123;
     const Client::Particles::ParticleOwner owner{Client::Particles::ParticleOwnerKind::Actor, 9};
-    const auto made = particles.CreateOwnedChecked(0x5ac, {1, 2, 3}, {}, {1, 0.5f, 0.1f}, 4, 36, 0, random, 5, owner);
+    const auto made = particles.CreateOwnedChecked({0x5ac, {1, 2, 3}, {}, {1, 0.5f, 0.1f}, 4, 36}, 0, random, 5, owner);
     ASSERT_TRUE(made.HasValue());
     ASSERT_EQ(made.Value(), 0u);
     EXPECT_EQ(reused.typedOwner, owner);
@@ -160,7 +160,8 @@ TEST(GameplayParticlesTest, FireCreationKeepsTheFourDistinctScaleAndRandomPaths)
     {
         Particles particles;
         CrtRandom random(7); // R: 61,17422,15215; states c40e66b9/bb6f8e98.
-        const auto slot = particles.Create(Fire, {100, 200, 300}, {10, 20, 30}, {2, 3, 4}, subtype, 0.75f, 999, random);
+        const auto slot =
+            particles.Create({Fire, {100, 200, 300}, {10, 20, 30}, {2, 3, 4}, subtype, 0.75f}, 999, random);
         ASSERT_EQ(slot, 0u) << subtype;
         const Particle& particle = particles.All()[0];
         EXPECT_EQ(particle.life, 24);
@@ -179,7 +180,7 @@ TEST(GameplayParticlesTest, BlueTrailFireUsesFourRandomsAndItsOwnTexture)
 {
     Particles particles;
     CrtRandom random(7);
-    const auto made = particles.CreateChecked(0x5dc, {100, 200, 300}, {10, 20, 30}, {2, 3, 4}, 12, 0.75f, 0, random);
+    const auto made = particles.CreateChecked({0x5dc, {100, 200, 300}, {10, 20, 30}, {2, 3, 4}, 12, 0.75f}, 0, random);
     ASSERT_TRUE(made.HasValue());
     ASSERT_EQ(made.Value(), 0u);
     const Particle& particle = particles.All()[0];
@@ -204,7 +205,7 @@ TEST(GameplayParticlesTest, BlueTrailFireAdvancesItsWholeLifeIncludingTheDeathTi
 {
     Particles particles;
     CrtRandom random(7);
-    ASSERT_EQ(particles.Create(0x5dc, {100, 200, 300}, {}, {2, 3, 4}, 12, 0.75f, 0, random), 0u);
+    ASSERT_EQ(particles.Create({0x5dc, {100, 200, 300}, {}, {2, 3, 4}, 12, 0.75f}, 0, random), 0u);
     Particle& particle = particles.All()[0];
     auto expectedRandom = random;
     float expectedScale = particle.scale;
@@ -304,7 +305,7 @@ TEST(GameplayParticlesTest, SmokeTwoDoesNotUseTheLoginCreation)
 {
     Particles particles;
     CrtRandom random(7);
-    const auto slot = particles.Create(Smoke, {100, 200, 300}, {10, 20, 30}, {2, 3, 4}, 2, 9, 999, random);
+    const auto slot = particles.Create({Smoke, {100, 200, 300}, {10, 20, 30}, {2, 3, 4}, 2, 9}, 999, random);
     ASSERT_EQ(slot, 0u);
     const Particle& particle = particles.All()[0];
     EXPECT_EQ(particle.life, 50);
@@ -324,7 +325,7 @@ TEST(GameplayParticlesTest, ConstructorReadsAliasedAnglesAfterWritingThePrefix)
     particle.rotationFactor = -7.25f;
     CrtRandom random(7);
     // A points to the slot's RGB: its copy sees C already written, not an input snapshot.
-    ASSERT_EQ(particles.Create(Fire, {100, 200, 300}, particle.light, {8, 9, 10}, 2, 0.75f, 0, random), 0u);
+    ASSERT_EQ(particles.Create({Fire, {100, 200, 300}, particle.light, {8, 9, 10}, 2, 0.75f}, 0, random), 0u);
     EXPECT_EQ(particle.angles, glm::vec3(8, 9, 10));
     EXPECT_EQ(particle.rotationFactor, -7.25f);
 }
@@ -467,7 +468,8 @@ TEST(GameplayParticlesTest, AFullPoolIsSuccessWithoutEmissionEvenBeforeBindingDi
         particle.alive = true;
     }
     CrtRandom random(7);
-    const auto created = particles.CreateChecked(std::numeric_limits<std::int32_t>::max(), {}, {}, {}, 0, 1, 0, random);
+    const auto created =
+        particles.CreateChecked({std::numeric_limits<std::int32_t>::max(), {}, {}, {}, 0, 1}, 0, random);
     ASSERT_TRUE(created.HasValue());
     EXPECT_FALSE(created.Value().has_value());
     EXPECT_EQ(random.State(), 7u);
@@ -477,11 +479,11 @@ TEST(GameplayParticlesTest, CheckedCreationReportsUnsupportedBindingsWithoutMuta
 {
     Particles particles;
     CrtRandom random(7);
-    const auto type = particles.CreateChecked(std::numeric_limits<std::int32_t>::max(), {}, {}, {}, 0, 1, 0, random);
+    const auto type = particles.CreateChecked({std::numeric_limits<std::int32_t>::max(), {}, {}, {}, 0, 1}, 0, random);
     ASSERT_FALSE(type.HasValue());
     EXPECT_EQ(type.Error(), Client::Particles::ParticleError::UnsupportedType);
     // Fire handles any subtype (0x541172); 0x5ad only /2, /3 and /4.
-    const auto subtype = particles.CreateChecked(Client::Particles::MagicSparkParticle, {}, {}, {}, 7, 1, 0, random);
+    const auto subtype = particles.CreateChecked({Client::Particles::MagicSparkParticle, {}, {}, {}, 7, 1}, 0, random);
     ASSERT_FALSE(subtype.HasValue());
     EXPECT_EQ(subtype.Error(), Client::Particles::ParticleError::UnsupportedSubtype);
     EXPECT_FALSE(particles.Any());
@@ -496,7 +498,7 @@ TEST(GameplayParticlesTest, ReusePreservesAllRetainedWordsAndCopiesTheOwner)
     particle.rotationFactor = -7.25f;
     particle.field64 = {31, 32};
     CrtRandom random(7);
-    const auto created = particles.CreateChecked(Fire, {}, {}, {}, 2, 1, 0, random, 0xfedcba98u);
+    const auto created = particles.CreateChecked({Fire, {}, {}, {}, 2, 1}, 0, random, 0xfedcba98u);
     ASSERT_TRUE(created.HasValue());
     ASSERT_EQ(created.Value(), 0u);
     EXPECT_EQ(particle.field38, 0xdeadbeefu);

@@ -17,7 +17,6 @@
 #include "Crt/CrtRandom.h"
 #include "Data/Models/Model.h"
 #include "Effects/CastleWeaponBodies.h"
-#include "Effects/ActorEffectHooks.h"
 #include "Tables/PlayerModels.h"
 #include "Render/ModelBatch.h"
 #include "Actors/Drawing/CharacterDrawing.h"
@@ -402,9 +401,8 @@ DrawPlainModelEffect(Render::ModelBatch& batch, Effects::ModelEffect& effect, co
             {
                 if (resources == nullptr || resources->effects == nullptr || resources->random == nullptr)
                     return Core::Unexpected(std::string("0x601c90: falta pool o CRT del impacto por vértices"));
-                const Effects::ActorEffectHooks hooks;
                 return Actors::Drawing::EmitVertexEffects(models, owner, meshes, 0, type, 0, *resources->effects,
-                                                          &hooks, *resources->random);
+                                                          resources->effectSpawner, *resources->random);
             });
         if (!body.HasValue())
             return body;
@@ -442,9 +440,8 @@ DrawPlainModelEffect(Render::ModelBatch& batch, Effects::ModelEffect& effect, co
                 {
                     if (resources->effects == nullptr || resources->random == nullptr)
                         return Core::Unexpected(std::string("0x42cfcb: falta el pool o CRT del fragmento de puerta"));
-                    const Effects::ActorEffectHooks hooks;
                     return Actors::Drawing::EmitVertexEffects(models, gate, meshes, 0, 0x12f, 0, *resources->effects,
-                                                              &hooks, *resources->random);
+                                                              resources->effectSpawner, *resources->random);
                 }},
             frameClock);
         if (!drawn.HasValue())

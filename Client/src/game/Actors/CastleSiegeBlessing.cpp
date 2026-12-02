@@ -43,8 +43,8 @@ Core::Expected<void, std::string> DrawTheCastleBlessing(const Kernel::ActorState
         close = InRange(actor, markX, markY);
     if (!close || logicSteps % 10 != 0)
         return {};
-    const auto emitted = particles.CreateChecked(Particles::SiegeBlessingParticle, actor.position, actor.angles,
-                                                 actor.light, 0, 1.0f, 0.0f, random);
+    const auto emitted = particles.CreateChecked(
+        {Particles::SiegeBlessingParticle, actor.position, actor.angles, actor.light, 0, 1.0f}, 0.0f, random);
     if (!emitted.HasValue())
         return Core::Unexpected(std::string("0x42de7f: falla el alta de la bendición638"));
     return {};

@@ -29,8 +29,8 @@ using Result = Core::Expected<void, std::string>;
 Result ParticleAt(Effects::ModelEffect& effect, Particles::Particles& particles, Crt::CrtRandom& random,
                   std::int32_t type, std::int32_t subtype, float scale, const glm::vec3& light)
 {
-    const auto created = particles.CreateChecked(type, effect.transform.position, effect.transform.angles, light,
-                                                 subtype, scale, 0.0f, random);
+    const auto created = particles.CreateChecked(
+        {type, effect.transform.position, effect.transform.angles, light, subtype, scale}, 0.0f, random);
     if (!created.HasValue())
         return Core::Unexpected(std::string("0x527dd2: falla una partícula de las armas del asedio"));
     return {};

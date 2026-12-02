@@ -1201,6 +1201,7 @@ Core::Expected<void, std::string> GameScene::DrawTheWorldPass(Render::Frame::Sce
                                                                                          }
                                                                                      },
                                                                                      .effects = &FrameEffects(),
+                                                                                     .effectSpawner = &m_effectSpawner,
                                                                                      // Q-C304: Aida's 0x46 reads
                                                                                      // timeGetTime (0x6b8544); MuRet
                                                                                      // lends it the draw clock.
@@ -1336,7 +1337,7 @@ Core::Expected<void, std::string> GameScene::DrawTheCharacters(Render::Frame::Sc
             .faunaModels = &LoadedFaunaModels(),
             .drawBuffers = &m_characterBuffers,
             .hooks = &m_characterDrawHooks,
-            .effectHooks = &m_effectHooks});
+            .effectSpawner = &m_effectSpawner});
     if (poseFailure)
         return Core::Unexpected(*poseFailure);
     return drawn;

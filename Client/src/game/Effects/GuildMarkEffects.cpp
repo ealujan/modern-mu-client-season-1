@@ -86,7 +86,7 @@ Core::Expected<void, std::string> SparkTheMark(const Effects::ModelEffect& effec
         return Core::Unexpected(owner.Error());
     Particles::PortableParticleTrigonometry trigonometry;
     const auto made = context.world.Particles().CreateTowardChecked(
-        Spark, point, effect.transform.angles, effect.light, SparkSubtype, SparkScale, std::cref(context.worldClock),
+        {Spark, point, effect.transform.angles, effect.light, SparkSubtype, SparkScale}, std::cref(context.worldClock),
         context.random, trigonometry, owner.Value(), position);
     if (!made.HasValue())
         return Core::Unexpected(std::format("0x52a16e: la chispa 0x5c5/5 del 0x140 falla con el error {} (CL11)",
@@ -136,9 +136,9 @@ Core::Expected<void, std::string> BeginTheGuildMark(Effects::ModelEffect& effect
         point.y = F32(*cosine + D(position.y));
         point.z = position.z;
         // 0x540686: the 0x5c6/4 reads its owner's position (+0x40 → +0x10) for its velocity.
-        const auto made =
-            particles.CreateTowardChecked(Spark, point, effect.transform.angles, effect.light, SparkSubtype, SparkScale,
-                                          std::cref(worldClock), random, trigonometry, sparkOwner, position);
+        const auto made = particles.CreateTowardChecked(
+            {Spark, point, effect.transform.angles, effect.light, SparkSubtype, SparkScale}, std::cref(worldClock),
+            random, trigonometry, sparkOwner, position);
         if (!made.HasValue())
             return Core::Unexpected(std::format("0x51e218: la chispa 0x5c6/4 del 0x140 falla con el error {}",
                                                 static_cast<unsigned>(made.Error())));

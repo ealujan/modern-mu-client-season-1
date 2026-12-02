@@ -35,7 +35,7 @@ Core::Expected<void, std::string> EmitParticle(const Kernel::ObjectStepGlobals& 
         return Core::Unexpected(std::string("0x53fe70: falta el pool de partículas 0x743a198"));
     }
     const auto emitted =
-        globals.particles->CreateChecked(type, position, angles, light, subtype, 1.0f, globals.worldClock, random, 0);
+        globals.particles->CreateChecked({type, position, angles, light, subtype, 1.0f}, globals.worldClock, random, 0);
     if (!emitted.HasValue())
     {
         return Core::Unexpected(std::format("0x53fe70: creación de partícula {:#x}/{} rechazada ({})", type, subtype,

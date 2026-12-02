@@ -205,8 +205,9 @@ Core::Expected<void, std::string> EmitTeleportSparks(const ModelEffect& effect, 
     {
         position.z = static_cast<float>(static_cast<double>(position.z) + HeightStep);
         const float scale = spark == 0 ? 12.0f : 6.0f;
-        const auto created = particles.CreateChecked(Particles::SparkParticle, position, effect.transform.angles, light,
-                                                     Particles::TeleportSparkSubtype, scale, worldClock, random);
+        const auto created = particles.CreateChecked({Particles::SparkParticle, position, effect.transform.angles,
+                                                      light, Particles::TeleportSparkSubtype, scale},
+                                                     worldClock, random);
         if (!created.HasValue())
             return Core::Unexpected(std::string("0x52ab6d: no se pudo crear la chispa de teleport"));
     }
@@ -259,8 +260,8 @@ Core::Expected<void, std::string> StepButterfly(ModelEffect& effect, Particles::
         glm::vec3 point{};
         for (int axis = 0; axis < 3; ++axis)
             point[axis] = F32(static_cast<double>(offset[axis]) + position[axis]);
-        const auto created = particles.CreateChecked(Particles::FairySparkParticle, point, angles, effect.light,
-                                                     SparkSubtype, 1.0f, worldClock, random);
+        const auto created = particles.CreateChecked(
+            {Particles::FairySparkParticle, point, angles, effect.light, SparkSubtype, 1.0f}, worldClock, random);
         if (!created.HasValue())
             return Core::Unexpected(std::string("0x520fb1: no se pudo crear la chispa 5c5/7 de la mariposa"));
     }
@@ -400,8 +401,9 @@ Core::Expected<void, std::string> StepStoneChip(ModelEffect& effect, Particles::
     if (effect.type == IceShardEffect)
     {
         constexpr std::int32_t BreathSubtype = 0;
-        const auto breath = particles.CreateChecked(Particles::BreathParticle, position, effect.transform.angles,
-                                                    effect.light, BreathSubtype, 1.0f, worldClock, random);
+        const auto breath = particles.CreateChecked(
+            {Particles::BreathParticle, position, effect.transform.angles, effect.light, BreathSubtype, 1.0f},
+            worldClock, random);
         if (!breath.HasValue())
             return Core::Unexpected(std::format("0x523b5e: no se pudo crear el aliento 5f2/0 del pedazo de hielo ({})",
                                                 static_cast<int>(breath.Error())));
@@ -411,8 +413,8 @@ Core::Expected<void, std::string> StepStoneChip(ModelEffect& effect, Particles::
     if (effect.type == FirstSplinterEffect || effect.type == SecondSplinterEffect)
         return {};
     const int subtype = random.Next() % FireSubtypes + 1;
-    const auto created = particles.CreateChecked(Particles::FireParticle, position, effect.transform.angles,
-                                                 effect.light, subtype, 1.0f, worldClock, random);
+    const auto created = particles.CreateChecked(
+        {Particles::FireParticle, position, effect.transform.angles, effect.light, subtype, 1.0f}, worldClock, random);
     if (!created.HasValue())
         return Core::Unexpected(std::format("0x523b3a: no se pudo crear el fuego 5d9/{} de la piedrita", subtype));
     return {};
@@ -445,20 +447,23 @@ Core::Expected<void, std::string> StepFlameColumn(ModelEffect& effect, float lum
     for (int flame = 0; flame < Flames; ++flame)
     {
         if (!particles
-                 .CreateChecked(Particles::FlameParticle, position, effect.transform.angles, white, ColumnFlameSubtype,
-                                1.0f, worldClock, random)
+                 .CreateChecked(
+                     {Particles::FlameParticle, position, effect.transform.angles, white, ColumnFlameSubtype, 1.0f},
+                     worldClock, random)
                  .HasValue())
             return Core::Unexpected(std::string("0x52aeb7: no se pudo crear la llama 5de/6 de la columna"));
         const glm::vec3 ember = aside(Rise);
         if (!particles
-                 .CreateChecked(EmberParticle, ember, effect.transform.angles, white, 0, EmberScale, worldClock, random)
+                 .CreateChecked({EmberParticle, ember, effect.transform.angles, white, 0, EmberScale}, worldClock,
+                                random)
                  .HasValue())
             return Core::Unexpected(std::string("0x52af29: no se pudo crear la brasa 6ec/0 de la columna"));
     }
     const glm::vec3 smoke = aside(-Rise);
     if (!particles
-             .CreateChecked(Particles::BreathParticle, smoke, effect.transform.angles, white, ColumnSmokeSubtype,
-                            SmokeScale, worldClock, random)
+             .CreateChecked(
+                 {Particles::BreathParticle, smoke, effect.transform.angles, white, ColumnSmokeSubtype, SmokeScale},
+                 worldClock, random)
              .HasValue())
         return Core::Unexpected(std::string("0x52afab: no se pudo crear el humo 5f2/0x15 de la columna"));
     constexpr int ChipKinds = 2;
@@ -497,8 +502,8 @@ Core::Expected<void, std::string> StepFlameJet(ModelEffect& effect, float lumino
         const auto dy = static_cast<float>(random.Next() % Spread - Center);
         const glm::vec3 point{F32(static_cast<double>(dx) + static_cast<double>(position.x)),
                               F32(static_cast<double>(dy) + static_cast<double>(position.y)), position.z};
-        const auto created = particles.CreateChecked(Particles::FlameParticle, point, effect.transform.angles,
-                                                     glm::vec3(1.0f), 0, 1.0f, worldClock, random);
+        const auto created = particles.CreateChecked(
+            {Particles::FlameParticle, point, effect.transform.angles, glm::vec3(1.0f), 0, 1.0f}, worldClock, random);
         if (!created.HasValue())
             return Core::Unexpected(std::string("0x52ada0: no se pudo crear la llama 5de/0 del chorro"));
     }
@@ -548,8 +553,9 @@ Core::Expected<void, std::string> StepGroundStone(ModelEffect& effect, Particles
     {
         const glm::vec3 point{F32(static_cast<double>(position.x) + Side), F32(static_cast<double>(position.y) - Side),
                               F32(static_cast<double>(position.z) + Lift)};
-        const auto dust = particles.CreateChecked(Particles::BreathParticle, point, effect.transform.angles, DustLight,
-                                                  Particles::StoneDustSubtype, DustScale, worldClock, random);
+        const auto dust = particles.CreateChecked({Particles::BreathParticle, point, effect.transform.angles, DustLight,
+                                                   Particles::StoneDustSubtype, DustScale},
+                                                  worldClock, random);
         if (!dust.HasValue())
             return Core::Unexpected(std::format("0x527631: falló el polvo 5f2/11 de la piedra {:#x} ({})", effect.type,
                                                 static_cast<int>(dust.Error())));
@@ -583,8 +589,9 @@ Core::Expected<void, std::string> StepIcarusFlare(ModelEffect& effect, Particles
     for (int axis = 0; axis < 3; ++axis)
         position[axis] = F32(static_cast<double>(effect.velocity[axis]) + static_cast<double>(position[axis]));
     effect.velocity.z = F32(static_cast<double>(effect.velocity.z) - Sink);
-    const auto created = particles.CreateChecked(IcarusFlareEffect, position, effect.transform.angles, effect.light,
-                                                 TrailSubtype, effect.transform.scale, worldClock, random);
+    const auto created = particles.CreateChecked(
+        {IcarusFlareEffect, position, effect.transform.angles, effect.light, TrailSubtype, effect.transform.scale},
+        worldClock, random);
     if (!created.HasValue())
         return Core::Unexpected(
             std::format("0x52a790: falló la partícula 5ac/1 del 0x5ac ({})", static_cast<int>(created.Error())));
@@ -658,8 +665,8 @@ Core::Expected<void, std::string> StepAidaWisp(ModelEffect& effect, Particles::P
     angles.x = F32(*pitch * Third + static_cast<double>(angles.x));
     const double glow = static_cast<double>(effect.objectState.light);
     effect.light = {F32(glow * Tenth), F32(glow * Tenth), F32(glow * Quarter)};
-    const auto created = particles.CreateChecked(IcarusFlareEffect, position, angles, effect.light, TrailSubtype,
-                                                 effect.transform.scale, worldClock, random);
+    const auto created = particles.CreateChecked(
+        {IcarusFlareEffect, position, angles, effect.light, TrailSubtype, effect.transform.scale}, worldClock, random);
     if (!created.HasValue())
         return Core::Unexpected(
             std::format("0x520d04: falló la partícula 5ac/9 del 0xb3 ({})", static_cast<int>(created.Error())));
@@ -698,9 +705,10 @@ Core::Expected<void, std::string> StepFadingDecal(const ModelEffect& effect, Par
     Particles::PortableParticleTrigonometry trigonometry;
     if (effect.subtype == CrywolfDecalSubtype)
     {
-        const auto created = particles.CreateChecked(
-            Particles::OrbitParticle, effect.transform.position, effect.transform.angles, effect.light,
-            Particles::AnchoredOrbitSubtype, OrbScale, std::cref(worldClock), random, 0, trigonometry);
+        const auto created =
+            particles.CreateChecked({Particles::OrbitParticle, effect.transform.position, effect.transform.angles,
+                                     effect.light, Particles::AnchoredOrbitSubtype, OrbScale},
+                                    std::cref(worldClock), random, 0, trigonometry);
         if (!created.HasValue())
             return Core::Unexpected(std::format("0x52b954: el alta de 0x60f/10 falla con error {}",
                                                 static_cast<unsigned>(created.Error())));
@@ -719,8 +727,8 @@ Core::Expected<void, std::string> StepFadingDecal(const ModelEffect& effect, Par
         return Core::Unexpected(std::format("{}: el 0x61d dueño de la órbita está fuera de su tabla", caller));
     const Particles::ParticleOwner owner{Particles::ParticleOwnerKind::ModelEffect,
                                          static_cast<std::uint64_t>(found - pool.begin())};
-    const auto created = particles.CreateChecked(Particles::OrbitParticle, effect.transform.position,
-                                                 effect.transform.angles, effect.light, OwnerOrbitSubtype, OrbScale,
+    const auto created = particles.CreateChecked({Particles::OrbitParticle, effect.transform.position,
+                                                  effect.transform.angles, effect.light, OwnerOrbitSubtype, OrbScale},
                                                  std::cref(worldClock), random, 0, trigonometry, owner);
     if (!created.HasValue())
         return Core::Unexpected(
@@ -750,8 +758,9 @@ Core::Expected<void, std::string> StepCrywolfTide(ModelEffect& effect, Particles
         point[axis] = F32(static_cast<double>(offset[axis]) + static_cast<double>(effect.transform.position[axis]));
     for (int index = 0; index < 6; ++index)
     {
-        const auto made = particles.CreateChecked(Particles::BreathParticle, point, angles, effect.light,
-                                                  Particles::CrywolfTideSmokeSubtype, 1, clock, random);
+        const auto made = particles.CreateChecked(
+            {Particles::BreathParticle, point, angles, effect.light, Particles::CrywolfTideSmokeSubtype, 1}, clock,
+            random);
         if (!made.HasValue())
             return Core::Unexpected(std::format("0x5264be: el humo 0x5f2/25 del 0x145 falla con error {}",
                                                 static_cast<unsigned>(made.Error())));
@@ -871,8 +880,8 @@ Core::Expected<void, std::string> StepCrywolfMissile(ModelEffect& effect, Partic
             effect.life = 0;
         effect.alpha = F32(static_cast<double>(effect.alpha) * static_cast<double>(std::bit_cast<float>(0x3f73cf3eu)));
         effect.velocity = {0, 0, -30};
-        const auto flame = particles.CreateChecked(0x6ac, effect.transform.position, effect.transform.angles,
-                                                   {1, 0.6f, 0.2f}, 0, 1, worldClock, random);
+        const auto flame = particles.CreateChecked(
+            {0x6ac, effect.transform.position, effect.transform.angles, {1, 0.6f, 0.2f}, 0, 1}, worldClock, random);
         if (!flame.HasValue())
             return Core::Unexpected(std::string("0x525b3b: falta6ac/0 de la caídaCrywolf"));
         if (effect.objectState.hiddenMesh != 99)
@@ -918,8 +927,9 @@ Core::Expected<void, std::string> StepCrywolfMissile(ModelEffect& effect, Partic
         Particles::PortableParticleTrigonometry trig;
         const auto emit = [&](std::int32_t type, std::int32_t subtype, float scale)
         {
-            return particles.CreateChecked(type, effect.transform.position, effect.transform.angles, effect.light,
-                                           subtype, scale, std::cref(worldClock), random, 0, trig, owner);
+            return particles.CreateChecked(
+                {type, effect.transform.position, effect.transform.angles, effect.light, subtype, scale},
+                std::cref(worldClock), random, 0, trig, owner);
         };
         if (!emit(0x5da, 8, F32(static_cast<double>(effect.transform.scale) - static_cast<double>(0.4f))).HasValue())
             return Core::Unexpected(std::string("0x525cb5: falta5da/8 del0xee"));
@@ -973,8 +983,8 @@ Core::Expected<void, std::string> StepFirework(ModelEffect& effect, float lumino
         const glm::vec3 light{red, green, 0};
         for (int index = 0; index < 80; ++index)
         {
-            const auto created = particles.CreateChecked(0x60d, effect.transform.position, effect.transform.angles,
-                                                         light, subtype, 1, worldClock, random);
+            const auto created = particles.CreateChecked(
+                {0x60d, effect.transform.position, effect.transform.angles, light, subtype, 1}, worldClock, random);
             if (!created.HasValue())
                 return Core::Unexpected(std::string("0x52b339: el estallido60d sin su partícula"));
         }
@@ -983,8 +993,8 @@ Core::Expected<void, std::string> StepFirework(ModelEffect& effect, float lumino
         else if (services.sound)
             services.sound(Audio::SoundId{0x59});
     }
-    const auto trail = particles.CreateChecked(0x60d, effect.transform.position, effect.transform.angles, effect.light,
-                                               -1, 1, worldClock, random);
+    const auto trail = particles.CreateChecked(
+        {0x60d, effect.transform.position, effect.transform.angles, effect.light, -1, 1}, worldClock, random);
     if (!trail.HasValue())
         return Core::Unexpected(std::string("0x52b36e: la estela60d sin su partícula"));
     const glm::vec3 light{F32(static_cast<double>(luminosity) * static_cast<double>(0.4f)),
@@ -1245,8 +1255,8 @@ Core::Expected<void, std::string> EmitEarthquakeBurst(ModelEffect& effect, Parti
             return created;
         if (index == 0)
         {
-            const auto spark = particles.CreateChecked(Particles::FairySparkParticle, point, angles, glm::vec3(1.0f), 0,
-                                                       1.0f, worldClock, random);
+            const auto spark = particles.CreateChecked(
+                {Particles::FairySparkParticle, point, angles, glm::vec3(1.0f), 0, 1.0f}, worldClock, random);
             if (!spark.HasValue())
                 return Core::Unexpected(std::string("0x521f1c: no se pudo crear la chispa 5c5/0 del terremoto"));
         }
@@ -1305,8 +1315,8 @@ Core::Expected<void, std::string> StepEarthquakeAtEleven(ModelEffect& effect, Pa
     if (!ground.HasValue())
         return Core::Unexpected(ground.Error());
     start.z = F32(ground.Value() + lift);
-    const auto exploded = particles.CreateChecked(Particles::ExplosionParticle, start, local, white, 0, ExplosionScale,
-                                                  worldClock, random);
+    const auto exploded = particles.CreateChecked(
+        {Particles::ExplosionParticle, start, local, white, 0, ExplosionScale}, worldClock, random);
     if (!exploded.HasValue())
         return Core::Unexpected(std::format("0x521dfd: falló la explosión 5ed/0 del terremoto ({})",
                                             static_cast<unsigned>(exploded.Error())));

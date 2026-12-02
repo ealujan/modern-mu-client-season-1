@@ -50,8 +50,9 @@ TEST(AttackParticlesTest, TheBowSparkTakesSixDrawsAndStartsAboveItsOwner)
     const glm::vec3 point{1000.5f, 2000.25f, 50.0f};
     const glm::vec3 angles{0.0f, 0.0f, 90.0f};
     const glm::vec3 light{0.5f, 0.25f, 1.0f};
-    const auto index = particles.CreateChecked(Client::Particles::SparkParticle, point, angles, light,
-                                               Client::Particles::BowSparkSubtype, 2.0f, 0.0f, random);
+    const auto index = particles.CreateChecked(
+        {Client::Particles::SparkParticle, point, angles, light, Client::Particles::BowSparkSubtype, 2.0f}, 0.0f,
+        random);
     ASSERT_TRUE(index.HasValue());
     ASSERT_EQ(index.Value(), std::optional<std::size_t>{0});
 
@@ -91,8 +92,13 @@ TEST(AttackParticlesTest, TheBowSparkFlickersShrinksAndDiesAtForty)
     Particles particles;
     CrtRandom random(Seed);
     ASSERT_TRUE(particles
-                    .CreateChecked(Client::Particles::SparkParticle, {100.0f, 200.0f, 300.0f}, glm::vec3(0.0f),
-                                   glm::vec3(1.0f), Client::Particles::BowSparkSubtype, 2.0f, 0.0f, random)
+                    .CreateChecked({Client::Particles::SparkParticle,
+                                    {100.0f, 200.0f, 300.0f},
+                                    glm::vec3(0.0f),
+                                    glm::vec3(1.0f),
+                                    Client::Particles::BowSparkSubtype,
+                                    2.0f},
+                                   0.0f, random)
                     .HasValue());
     Particle& spark = particles.All()[0];
     Client::Particles::PortableParticleTrigonometry trigonometry;
@@ -134,10 +140,11 @@ TEST(AttackParticlesTest, TheLightningTakesNoDrawsAndLightsTheGround)
         SCOPED_TRACE(subtype);
         Particles particles;
         CrtRandom random(Seed);
-        ASSERT_TRUE(particles
-                        .CreateChecked(Client::Particles::LightningParticle, point, glm::vec3(0.0f), light, subtype,
-                                       1.0f, 0.0f, random)
-                        .HasValue());
+        ASSERT_TRUE(
+            particles
+                .CreateChecked({Client::Particles::LightningParticle, point, glm::vec3(0.0f), light, subtype, 1.0f},
+                               0.0f, random)
+                .HasValue());
         EXPECT_EQ(random.State(), CrtRandom(Seed).State());
         Particle& bolt = particles.All()[0];
         const bool hit = subtype == Client::Particles::LightningHitSubtype;

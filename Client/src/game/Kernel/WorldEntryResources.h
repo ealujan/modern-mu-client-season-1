@@ -12,6 +12,11 @@
 #include <optional>
 #include <string>
 
+namespace Client::Kernel
+{
+class IEffectSpawner;
+} // namespace Client::Kernel
+
 namespace Client::Core
 {
 class Log;
@@ -46,9 +51,7 @@ namespace Client::Actors
 {
 struct ActorsState;
 class ICharacterStepHooks;
-class IEffectHooks;
 class IHelperHooks;
-class IJointHooks;
 } // namespace Client::Actors
 
 namespace Client::Monsters
@@ -139,11 +142,9 @@ struct WorldEntryResources
     const Actors::ICharacterStepHooks* characterStepHooks = nullptr;
     // Where a module writes on the screen (0x555190, App::GameClient's). nullptr: a message stops.
     Kernel::IOnScreenMessages* onScreenMessages = nullptr;
-    // Who creates the joints of the characters' flags (0x530860, App::GameClient's). nullptr: an aura stops.
-    const Actors::IJointHooks* jointHooks = nullptr;
-    // Who creates and kills the model effects of the characters' flags (0x518cf0 and 0x518ac0, App::GameClient's).
-    // nullptr: a flag with an effect stops.
-    const Actors::IEffectHooks* effectHooks = nullptr;
+    // Who creates the joints (0x530860) and creates and kills the model effects (0x518cf0 and 0x518ac0) of the
+    // characters' flags (App::GameClient's). nullptr: an aura or a flag with an effect stops.
+    const Kernel::IEffectSpawner* effectSpawner = nullptr;
     // Who creates the pets' helpers (0x443fa0, App::GameClient's). nullptr: a pet's helper stops.
     const Actors::IHelperHooks* helperHooks = nullptr;
 };

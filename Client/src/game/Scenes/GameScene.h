@@ -308,7 +308,7 @@ private:
     Kernel::PoseBuffer* m_framePoseCarry = nullptr;
     Models::SkinningBuffers m_characterBuffers;
     Session::CharacterDrawHooks m_characterDrawHooks;
-    Effects::ActorEffectHooks m_effectHooks;
+    Joints::EffectSpawner m_effectSpawner;
     Terrain::SphereFrustum m_frustum;
     Render::Camera3D m_drawnCamera;
     Terrain::TerrainPickingState m_picking;

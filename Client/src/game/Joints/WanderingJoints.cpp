@@ -279,11 +279,11 @@ Core::Expected<void, std::string> StepWanderingJoint(Kernel::JointState& joint,
     {
         constexpr std::int32_t Burst = 0x5ed;
         constexpr float BurstScale = std::bit_cast<float>(0x3f19999au);
-        const bool made =
-            services.particles != nullptr && services.particles
-                                                 ->CreateChecked(Burst, joint.position, glm::vec3(0), glm::vec3(1), 1,
-                                                                 BurstScale, services.worldClock, random)
-                                                 .HasValue();
+        const bool made = services.particles != nullptr &&
+                          services.particles
+                              ->CreateChecked({Burst, joint.position, glm::vec3(0), glm::vec3(1), 1, BurstScale},
+                                              services.worldClock, random)
+                              .HasValue();
         if (!made)
             return Core::Unexpected(std::format("0x53b017: falló la partícula 0x5ed/1 del joint 0x60f/{:#x}", subtype));
     }

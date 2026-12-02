@@ -30,7 +30,7 @@ TEST(Particle68CreateTest, UsesFourOrderedRandomValuesAndRetainsTheNativeWords)
     CrtRandom random(7);
 
     const auto created =
-        particles.CreateChecked(EffectType, {2, 3, 4}, {}, {0.25f, 0.5f, 0.75f}, 0, 1.0f, 0, random, 0);
+        particles.CreateChecked({EffectType, {2, 3, 4}, {}, {0.25f, 0.5f, 0.75f}, 0, 1.0f}, 0, random, 0);
 
     ASSERT_TRUE(created.HasValue());
     ASSERT_TRUE(created.Value().has_value());
@@ -61,7 +61,7 @@ TEST(Particle68CreateTest, AFullPoolDoesNotConsumeRandomValues)
     }
     CrtRandom random(7);
 
-    const auto created = particles.CreateChecked(EffectType, {}, {}, {}, 0, 1.0f, 0, random);
+    const auto created = particles.CreateChecked({EffectType, {}, {}, {}, 0, 1.0f}, 0, random);
 
     ASSERT_TRUE(created.HasValue());
     EXPECT_FALSE(created.Value().has_value());
@@ -72,7 +72,7 @@ TEST(Particle68CreateTest, StepRunsAndUnsupportedCreationSubtypeRemainsAnError)
 {
     Particles particles;
     CrtRandom random(7);
-    const auto created = particles.CreateChecked(EffectType, {}, {}, {}, 0, 1.0f, 0, random);
+    const auto created = particles.CreateChecked({EffectType, {}, {}, {}, 0, 1.0f}, 0, random);
     ASSERT_TRUE(created.HasValue());
     ASSERT_TRUE(created.Value().has_value());
 
@@ -83,7 +83,7 @@ TEST(Particle68CreateTest, StepRunsAndUnsupportedCreationSubtypeRemainsAnError)
 
     Particles unsupported;
     CrtRandom untouched(7);
-    const auto wrongSubtype = unsupported.CreateChecked(EffectType, {}, {}, {}, 1, 1.0f, 0, untouched);
+    const auto wrongSubtype = unsupported.CreateChecked({EffectType, {}, {}, {}, 1, 1.0f}, 0, untouched);
     ASSERT_FALSE(wrongSubtype.HasValue());
     EXPECT_EQ(wrongSubtype.Error(), Client::Particles::ParticleError::UnsupportedSubtype);
     EXPECT_EQ(untouched.State(), 7u);

@@ -320,9 +320,9 @@ Core::Expected<void, std::string> StepTheSkill2c(Kernel::ActorState& actor, std:
             return Core::Unexpected(std::format("0x4fa964: {}", created.Error()));
         if (context.particles == nullptr)
             return CutAt(0x4fa980, "falta el pool de partículas de las 0x5d9/2", skill, actor, slot);
-        const auto flame =
-            context.particles->CreateChecked(Particles::FireParticle, point, angles, actor.light, FlameSubtype,
-                                             FlameScale, context.worldClock, context.random);
+        const auto flame = context.particles->CreateChecked(
+            {Particles::FireParticle, point, angles, actor.light, FlameSubtype, FlameScale}, context.worldClock,
+            context.random);
         if (!flame.HasValue())
         {
             return Core::Unexpected(std::format("0x4fa980: la 0x5d9/2 del lugar {} falla con error {}", slot,

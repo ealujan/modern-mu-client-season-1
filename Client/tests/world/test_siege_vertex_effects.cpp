@@ -229,8 +229,9 @@ TEST(SiegeVertexEffectsTest, TheThrownStoneFallsFasterAndLands)
     CrtRandom smoke(even);
     smoke.Discard(2);
     auto twin = std::make_unique<Client::Particles::Particles>();
-    ASSERT_TRUE(twin->CreateChecked(0x5f2, glm::vec3(0.0f), glm::vec3(0.0f), glm::vec3(1.0f), 0x18,
-                                    std::bit_cast<float>(0x3e4ccccdu), 0.0f, smoke)
+    ASSERT_TRUE(twin->CreateChecked({0x5f2, glm::vec3(0.0f), glm::vec3(0.0f), glm::vec3(1.0f), 0x18,
+                                     std::bit_cast<float>(0x3e4ccccdu)},
+                                    0.0f, smoke)
                     .HasValue());
     EXPECT_EQ(random.State(), smoke.State());
     particles.All()[0].alive = false;

@@ -1121,14 +1121,6 @@ CreateFaunaJoint(std::span<Kernel::JointState> joints, const Kernel::JointReques
     return std::optional<std::size_t>{};
 }
 
-Core::Expected<std::optional<std::size_t>, std::string> CreateJoint(std::span<Kernel::JointState> joints,
-                                                                    const Kernel::JointRequest& request,
-                                                                    Crt::CrtRandom& random,
-                                                                    Kernel::JointOwnerKind ownerKind)
-{
-    return CreateFaunaJoint(joints, request, random, ownerKind);
-}
-
 namespace
 {
 std::int32_t AddWrapped(std::int32_t value, std::uint32_t amount)
@@ -1360,8 +1352,8 @@ Core::Expected<void, std::string> StepTrapBolt(Kernel::JointState& joint, Crt::C
             const auto rotation = static_cast<float>(random->Next() % FullTurn);
             static_cast<void>(sprites->Create(ShinyTexture, joint.targetPosition, ShinyScale, light, rotation, 0));
         }
-        auto created = particles->CreateChecked(Particles::KalimaFanta, joint.targetPosition, joint.angles, light, 0, 1,
-                                                worldClock, *random);
+        auto created = particles->CreateChecked(
+            {Particles::KalimaFanta, joint.targetPosition, joint.angles, light, 0, 1}, worldClock, *random);
         if (!created.HasValue())
             return Core::Unexpected(std::format("0x537920: falló la partícula 0x6ed del joint 0x615/2 ({})",
                                                 static_cast<int>(created.Error())));
@@ -1375,8 +1367,9 @@ Core::Expected<void, std::string> StepTrapBolt(Kernel::JointState& joint, Crt::C
         constexpr double Above = 30.0;
         constexpr float StrikeScale = 2.0f; // 0x40000000
         joint.targetPosition.z = F32(terrainHeight(joint.targetPosition.x, joint.targetPosition.y) + Above);
-        auto created = particles->CreateChecked(Particles::KalimaFanta, joint.targetPosition, joint.angles,
-                                                glm::vec3(0), 0, StrikeScale, worldClock, *random);
+        auto created = particles->CreateChecked(
+            {Particles::KalimaFanta, joint.targetPosition, joint.angles, glm::vec3(0), 0, StrikeScale}, worldClock,
+            *random);
         if (!created.HasValue())
             return Core::Unexpected(std::format("0x5379a7: falló la partícula 0x6ed del joint 0x615/6 ({})",
                                                 static_cast<int>(created.Error())));
@@ -1758,7 +1751,7 @@ Core::Expected<void, std::string> SparkTheViperTrail(Kernel::JointState& joint, 
     constexpr std::int32_t Smoke = 0x5f2;
     for (const auto& [subtype, address] : {std::pair{0x22, "0x537f39"}, std::pair{0x23, "0x537f52"}})
     {
-        const auto made = particles->CreateChecked(Smoke, joint.position, joint.angles, joint.light, subtype, 1.0f,
+        const auto made = particles->CreateChecked({Smoke, joint.position, joint.angles, joint.light, subtype, 1.0f},
                                                    worldClock, random);
         if (!made.HasValue())
             return Core::Unexpected(
@@ -1771,8 +1764,8 @@ Core::Expected<void, std::string> SparkTheViperTrail(Kernel::JointState& joint, 
     constexpr std::int32_t SparkSubtype = 0xa;
     constexpr float SparkScale = 4.0f; // 0x40800000
     joint.light = {Red, Dim, Dim};
-    const auto spark = particles->CreateChecked(Spark, joint.position, joint.angles, joint.light, SparkSubtype,
-                                                SparkScale, worldClock, random);
+    const auto spark = particles->CreateChecked(
+        {Spark, joint.position, joint.angles, joint.light, SparkSubtype, SparkScale}, worldClock, random);
     if (!spark.HasValue())
         return Core::Unexpected(
             std::format("0x537f7f: la partícula 0x5c6/0xa del joint 0x610/0xe falla con el error {}",

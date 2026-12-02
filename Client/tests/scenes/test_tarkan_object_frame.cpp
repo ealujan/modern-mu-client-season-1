@@ -116,8 +116,9 @@ struct Reference
     {
         Client::Particles::PortableParticleTrigonometry trigonometry;
         ASSERT_TRUE(particles
-                        ->CreateChecked(Client::Particles::BreathParticle, position, object.transform.angles,
-                                        object.light, subtype, scale, std::cref(clock), random, 0, trigonometry)
+                        ->CreateChecked({Client::Particles::BreathParticle, position, object.transform.angles,
+                                         object.light, subtype, scale},
+                                        std::cref(clock), random, 0, trigonometry)
                         .HasValue());
     }
 };
