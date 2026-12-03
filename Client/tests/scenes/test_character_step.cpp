@@ -43,6 +43,7 @@
 #include "Pathfinding/TerrainWalls.h"
 #include "Terrain/WorldTerrain.h"
 
+#include "Maps/MapId.h"
 #include "support/FileBytes.h"
 #include "support/GoldenDir.h"
 #include "support/Bytes.h"
@@ -135,7 +136,7 @@ constexpr std::uint16_t LoginScepter = 0x620;
 TEST(CharacterStepTest, TheSelectionPreviewRunsTheCommonBodyOutsideThePool)
 {
     WorldState world;
-    world.Runtime().map = 54;
+    world.CurrentMap() = Client::Maps::MapId{54};
     Client::Terrain::WorldTerrain terrain;
     terrain.attributes = std::make_unique<Client::Data::Terrain::TerrainAttributes>();
     ActorState preview;
@@ -204,7 +205,7 @@ TEST(CharacterStepTest, ANewFaceInTheGameUsesTheGameAnimationEndGate)
 TEST(CharacterStepTest, TheNewFaceHeadHasItsOwnDrawBeforeTheCommonHeadAndUsesModuloFortyEight)
 {
     WorldState world;
-    world.Runtime().map = 54;
+    world.CurrentMap() = Client::Maps::MapId{54};
     Client::Terrain::WorldTerrain terrain;
     terrain.attributes = std::make_unique<Client::Data::Terrain::TerrainAttributes>();
     ActorState actor;
@@ -308,8 +309,8 @@ struct GameWorld
 {
     explicit GameWorld(std::int32_t map = 0)
     {
-        world.Runtime().map = map;
-        world.Runtime().hero = HeroSlot;
+        world.CurrentMap() = Client::Maps::MapId{map};
+        world.SetHero(HeroSlot);
         world.OwnCharacter().ClearEquipmentForEntry();
         terrain.attributes = std::make_unique<Client::Data::Terrain::TerrainAttributes>();
         Hero() = Client::Tests::UnarmedPlayer(1);
@@ -356,7 +357,7 @@ struct GameWorld
 
     void StandOnTheReportedCell(std::int32_t map)
     {
-        world.Runtime().map = map;
+        world.CurrentMap() = Client::Maps::MapId{map};
         Hero().cellX = 5;
         Hero().cellY = 6;
         reportedCell.x = 5;
@@ -1253,7 +1254,7 @@ TEST(CharacterStepTest, TheCastleSiegePanelAndAnUnloadedMapComeBeforeTheWalls)
     EXPECT_EQ(castle.Cell(5, 5), lorencia.Cell(5, 5));
     EXPECT_EQ(castle.random.State(), lorencia.random.State());
 
-    castle.world.Runtime().map = 0;
+    castle.world.CurrentMap() = Client::Maps::MapId{0};
     ASSERT_TRUE(castle.Step(Everything).HasValue());
     EXPECT_FALSE(castle.world.Runtime().castleSiege.siegePanelKind.has_value());
 
@@ -1290,7 +1291,7 @@ TEST(CharacterStepTest, TheOwnRecordTimersRunWithTheHero)
         own.word42 = 0;
         own.speedAdjustBits = 0x0b;
         tested.world.ItemSets().list.used[3] = 1;
-        tested.world.Runtime().ownRecordDepth = depth;
+        tested.world.OwnRecordDepth() = depth;
 
         ASSERT_TRUE(tested.Step(Everything).HasValue());
 
@@ -1299,7 +1300,7 @@ TEST(CharacterStepTest, TheOwnRecordTimersRunWithTheHero)
         EXPECT_EQ(own.word42, 0);
         EXPECT_EQ(own.speedAdjustBits, 0x01);
         EXPECT_EQ(tested.world.ItemSets().list.used, (std::array<std::uint8_t, 16>{}));
-        EXPECT_EQ(tested.world.Runtime().ownRecordDepth, depth);
+        EXPECT_EQ(tested.world.OwnRecordDepth(), depth);
         EXPECT_EQ(tested.random.State(), RandomAfter(SeenHeroDraws - (depth == 0 ? 0 : OwnRecordDraws)).State());
     }
 }
@@ -1452,11 +1453,11 @@ TEST(CharacterStepTest, TheLordInThePartySlowsItsActionsToAnEighth)
         const std::string_view name = "Lord";
         for (std::size_t at = 0; at < name.size(); ++at)
             hero.name[at] = static_cast<std::byte>(name[at]);
-        Client::Kernel::PartyState& party = tested.world.Runtime().party;
+        Client::Kernel::PartyState& party = tested.world.Party();
         const std::string_view member = "Lordes";
         for (std::size_t at = 0; at < member.size(); ++at)
             party.slots[1].name[at] = static_cast<std::byte>(member[at]);
-        tested.world.Runtime().hud.partyCount = 2;
+        tested.world.Hud().partyCount = 2;
 
         const auto stepped = tested.Step(Everything);
 
@@ -2056,8 +2057,8 @@ TEST(CharacterStepTest, AnotherCharacterRetriesItsPathWithTheCrywolfAltarFlag)
     {
         SCOPED_TRACE(::testing::Message() << "mapa " << map);
         GameWorld tested(map);
-        tested.world.Runtime().crywolf.stage = 4;
-        tested.world.Runtime().chosenNpc.index = 9;
+        tested.world.Crywolf().stage = 4;
+        tested.world.ChosenNpc().index = 9;
         tested.world.Actors()[9].type = 0x205;
         ActorState& other = tested.Other(3);
         other.targetX = 7;
@@ -2395,8 +2396,8 @@ struct SceneCharacters
             return;
         }
         terrain = std::move(loaded).Value();
-        world.Runtime().map = map;
-        world.Runtime().hero = hero;
+        world.CurrentMap() = Client::Maps::MapId{map};
+        world.SetHero(hero);
     }
 
     ActorState& Place(std::size_t slot, const glm::vec3& position)
@@ -2912,7 +2913,7 @@ TEST(CharacterStepTest, ExpiringOneActorCleansOnlyItsOwnEffectsAndLetsTheBodyFin
     duplicate.key = 77;
     tested.world.Helpers()[0] = {.alive = true, .type = 0xbf, .rider = 1};
     tested.world.Helpers()[1] = {.alive = true, .type = 0xbf, .rider = 2};
-    tested.world.Runtime().namedBones = {{1, "RightHand", 3}, {2, "LeftHand", 4}};
+    tested.world.NamedBones() = {{1, "RightHand", 3}, {2, "LeftHand", 4}};
 
     const auto stepped = tested.Step(Everything);
 
@@ -2926,9 +2927,9 @@ TEST(CharacterStepTest, ExpiringOneActorCleansOnlyItsOwnEffectsAndLetsTheBodyFin
     EXPECT_TRUE(duplicate.alive);
     EXPECT_FALSE(tested.world.Helpers()[0].alive);
     EXPECT_TRUE(tested.world.Helpers()[1].alive);
-    ASSERT_EQ(tested.world.Runtime().namedBones.size(), 1u);
-    EXPECT_EQ(tested.world.Runtime().namedBones[0].actor, 2u);
-    EXPECT_EQ(tested.world.Runtime().namedBones[0].name, "LeftHand");
+    ASSERT_EQ(tested.world.NamedBones().size(), 1u);
+    EXPECT_EQ(tested.world.NamedBones()[0].actor, 2u);
+    EXPECT_EQ(tested.world.NamedBones()[0].name, "LeftHand");
 }
 
 TEST(CharacterStepTest, AnExpiringActorOutsideThePoolStillRunsItsDirectCleanup)
@@ -3000,14 +3001,14 @@ TEST(CharacterStepTest, RemovingADyingActorForgetsOnlyItsNamedBones)
     ActorState& removed = tested.Other(1);
     removed.dying = 1;
     removed.dyingTime = 1.98f;
-    tested.world.Runtime().namedBones = {{1, "Left_Hand", 3}, {1, "Right_Hand", 4}, {2, "Left_Hand", 3}};
+    tested.world.NamedBones() = {{1, "Left_Hand", 3}, {1, "Right_Hand", 4}, {2, "Left_Hand", 3}};
 
     ASSERT_TRUE(tested.Step(Everything).HasValue());
 
     EXPECT_FALSE(removed.alive);
-    ASSERT_EQ(tested.world.Runtime().namedBones.size(), 1u);
-    EXPECT_EQ(tested.world.Runtime().namedBones[0].actor, 2u);
-    EXPECT_EQ(tested.world.Runtime().namedBones[0].name, "Left_Hand");
+    ASSERT_EQ(tested.world.NamedBones().size(), 1u);
+    EXPECT_EQ(tested.world.NamedBones()[0].actor, 2u);
+    EXPECT_EQ(tested.world.NamedBones()[0].name, "Left_Hand");
 }
 
 // An open count in the protection table is not encrypted again on close: the cell spends nothing, and the own record,

@@ -95,4 +95,7 @@ void SetWarningColor(Render::SpriteBatch& sprites, const Kernel::ItemState& item
 // too): Item_box (0x115) empty, InventoryBox2 (0x116) with a type. Used by the inventory and the NPC windows.
 void DrawTheGridBoxes(Render::SpriteBatch& sprites, float x, float y, std::span<const Kernel::ItemState> cells,
                       std::size_t columns, std::size_t rows);
+
+// The mouse's FILD against the float box: left ≤ x < left + size and top ≤ y < top + size, with the sums on the x87.
+[[nodiscard]] bool MouseInSquare(const Ui::GameHudContext& context, float left, float top, float size);
 } // namespace Client::Ui::WindowDrawing

@@ -109,7 +109,7 @@ TEST(ServerSessionTest, TheEncryptedSkillsAreReadByTheirRows)
     ASSERT_TRUE(polled.HasValue()) << polled.Error();
     EXPECT_EQ(tested.RoutedReceptions(), 8u);
     EXPECT_EQ(tested.CountLogged(LogLevel::Warning, "no se puede leer"), 0u);
-    EXPECT_EQ(world->world.Runtime().hud.summonLife, 0x42);
+    EXPECT_EQ(world->world.Hud().summonLife, 0x42);
     // The encrypted 73 does nothing (0x4d5b10).
     EXPECT_EQ(tested.GameServerReads().packets.size(), sentBefore);
     EXPECT_EQ(tested.session.State(), SessionState::LoggedIn);
@@ -181,7 +181,7 @@ TEST(ServerSessionTest, LevelUpReceptionsPreserveRepeatedApplicationsAndRejectTr
     const auto world = std::make_unique<BareWorld>();
     Harness tested(IdentityObfuscation::Shared(), Settings(), &world->resources);
     ASSERT_NO_FATAL_FAILURE(tested.ReachLoggedIn());
-    world->world.Runtime().hero = 7;
+    world->world.SetHero(7);
     const auto wire = Bytes({0xc1, 18, 0xf3, 5, 9, 0, 2, 0, 3, 0, 4, 0, 5, 0, 6, 0, 7, 0});
     tested.socket.reads = {Join({wire, Bytes({0xc1, 5, 0xf3, 5, 9}), wire})};
     ASSERT_TRUE(tested.session.Poll().HasValue());
@@ -219,7 +219,7 @@ TEST(ServerSessionTest, TheCrywolfPacketsAreReadByTheirRows)
     ASSERT_TRUE(tested.session.Poll().HasValue());
     EXPECT_EQ(tested.RoutedReceptions(), 3u);
     EXPECT_EQ(tested.CountLogged(LogLevel::Warning, "se ignora el paquete de evento BD: no se puede leer"), 1u);
-    const auto& ui = world->world.Runtime().crywolf.ui;
+    const auto& ui = world->world.Crywolf().ui;
     EXPECT_EQ(ui.light, 7);
     EXPECT_EQ(ui.altars, (std::array<std::uint8_t, 5>{0x11, 0x12, 0x13, 0x14, 0x15}));
     EXPECT_EQ(ui.byte723bed, 3);
@@ -268,7 +268,7 @@ TEST(ServerSessionTest, TheGuildMastersKeyChatOpensTheSecondGuildWindow)
     const auto polled = tested.session.Poll();
     ASSERT_TRUE(polled.HasValue()) << polled.Error();
     EXPECT_EQ(tested.RoutedReceptions(), 1u);
-    EXPECT_EQ(world->world.Runtime().panels.delegated.secondGuild, 1);
+    EXPECT_EQ(world->world.Panels().delegated.secondGuild, 1);
     EXPECT_EQ(hero.word1f2, 1999);
 }
 
@@ -280,7 +280,7 @@ TEST(ServerSessionTest, TheCrownRegistrationRefusesAnOpenGuildJoin)
     ASSERT_NO_FATAL_FAILURE(tested.ReachLoggedIn());
     Client::Kernel::WorldRuntime& runtime = world->world.Runtime();
     runtime.guild.requester = 0x0456;
-    Client::Ui::PanelDialogState& dialog = runtime.panels.delegated.panelDialog;
+    Client::Ui::PanelDialogState& dialog = world->world.Panels().delegated.panelDialog;
     dialog.opened = 1;
     dialog.owner = Client::Ui::PanelDialogOwner::GuildJoin;
     dialog.flags = Client::Ui::PanelDialogConfirm;
@@ -517,7 +517,7 @@ TEST(ServerSessionTest, TheTradeRequestInClearIsAnsweredWithTwoRandomsOfTheWorld
                                  "el pedido de comercio (36) no llegó cifrado: se le avisa al GameServer (F1 03)"),
               1u);
     EXPECT_EQ(tested.RoutedReceptions(), 1u);
-    EXPECT_EQ(world->world.Runtime().trade.otherName[0], std::byte{0});
+    EXPECT_EQ(world->world.Trade().otherName[0], std::byte{0});
 }
 
 // 04 § La vida y el maná: the 26 and the 27 reach the world also before the F3 03 (0x4d3510 and 0x4d3820 do not look
@@ -581,9 +581,9 @@ TEST(ServerSessionTest, TheShortFloorItemRepliesStillReleaseTheirWaits)
     Client::Kernel::WorldRuntime& runtime = world->world.Runtime();
     runtime.items.floor.pendingPickUp = 5;
     runtime.items.floor.pendingDrop = 22;
-    runtime.ui.field5767954 = 10;
-    runtime.cursorItemCount = 1;
-    runtime.cursorItem.occupied = 1;
+    world->world.GameUi().field5767954 = 10;
+    world->world.Cursor().count = 1;
+    world->world.Cursor().item.occupied = 1;
     tested.socket.reads = {
         Join({FromTheGameServer(Bytes({0xc1, 0x08, 0x22, 0x0c, 0x00, 0x18, 0x2c, 0}), tested.gameServerSends),
               Bytes({0xc1, 0x04, 0x23, 0x01}), Bytes({0xc1, 0x03, 0x23}), Bytes({0xc1, 0x04, 0x2c, 0x23}),
@@ -597,9 +597,9 @@ TEST(ServerSessionTest, TheShortFloorItemRepliesStillReleaseTheirWaits)
     EXPECT_EQ(tested.CountLogged(LogLevel::Warning, "se ignoran los ítems del piso (20): no se puede leer"), 1u);
     EXPECT_EQ(runtime.items.floor.pendingPickUp, -1);
     EXPECT_EQ(runtime.items.floor.pendingDrop, -1);
-    EXPECT_EQ(runtime.cursorItemCount, 0);
-    EXPECT_EQ(runtime.cursorItem.occupied, 0u);
-    EXPECT_EQ(runtime.ui.field5767954, 0);
+    EXPECT_EQ(world->world.Cursor().count, 0);
+    EXPECT_EQ(world->world.Cursor().item.occupied, 0u);
+    EXPECT_EQ(world->world.GameUi().field5767954, 0);
     EXPECT_EQ(tested.session.State(), SessionState::LoggedIn);
 }
 
@@ -647,7 +647,7 @@ TEST(ServerSessionTest, TheItemSpecialTimeIsReadByItsRowAndTheClearOneIsAnswered
 {
     const auto world = std::make_unique<BareWorld>();
     world->world.OwnCharacter().ClearEquipmentForEntry();
-    world->world.Runtime().ui.field5767954 = 10;
+    world->world.GameUi().field5767954 = 10;
     Harness tested(IdentityObfuscation::Shared(), Settings(), &world->resources);
     ASSERT_NO_FATAL_FAILURE(tested.ReachLoggedIn());
     tested.socket.reads = {Join({FromTheGameServer(Bytes({0xc1, 0x06, 0x29, 0x00, 0x50, 0x00}), tested.gameServerSends),
@@ -657,9 +657,9 @@ TEST(ServerSessionTest, TheItemSpecialTimeIsReadByItsRowAndTheClearOneIsAnswered
     EXPECT_EQ(tested.CountLogged(LogLevel::Warning, "ignoring the item's time (29): no se puede leer"), 1u);
     EXPECT_EQ(world->world.OwnCharacter().word3e, 80 * 0x18);
     EXPECT_EQ(world->world.OwnCharacter().speedAdjustBits, 0x01);
-    EXPECT_EQ(world->world.Runtime().ui.field5767954, 0);
+    EXPECT_EQ(world->world.GameUi().field5767954, 0);
 
-    world->world.Runtime().ui.field5767954 = 10;
+    world->world.GameUi().field5767954 = 10;
     Client::Crt::CrtRandom expected = world->cloth.random;
     static_cast<void>(expected.Next());
     static_cast<void>(expected.Next());
@@ -675,7 +675,7 @@ TEST(ServerSessionTest, TheItemSpecialTimeIsReadByItsRowAndTheClearOneIsAnswered
                                  "the item's time (29) did not arrive encrypted: se le avisa al GameServer (F1 03)"),
               1u);
     EXPECT_EQ(world->world.OwnCharacter().word42, 0);
-    EXPECT_EQ(world->world.Runtime().ui.field5767954, 10);
+    EXPECT_EQ(world->world.GameUi().field5767954, 10);
 }
 
 // The F3 08 (0x4d3b50, 0x4e30cd in the F3 sub-dispatcher), the PK state the server sends on entering the world, is
@@ -773,7 +773,7 @@ TEST(ServerSessionTest, AWorldApplicationFailureStopsTheMovementBatchAtTheSecond
     auto& hero = world->world.Hero();
     hero.alive = true;
     hero.key = tested.session.PlayerIndex();
-    world->world.Runtime().cursorItemCount = 1;
+    world->world.Cursor().count = 1;
     tested.socket.reads = {Join({Bytes({0xc1, 8, 0xd3, 0, 5, 2, 3, 0x70}),
                                  FromTheGameServer(Bytes({0xc1, 8, 0x1c, 0, 0, 30, 31, 0}), tested.gameServerSends),
                                  Bytes({0xc1, 8, 0xd3, 0, 5, 4, 5, 0x70})})};
@@ -1150,12 +1150,12 @@ TEST(ServerSessionTest, GuildWarOutcomeIsReadByItsRowWithItsRawPresentByte)
     const auto world = std::make_unique<BareWorld>();
     Harness tested(IdentityObfuscation::Shared(), Settings(), &world->resources);
     ASSERT_NO_FATAL_FAILURE(tested.ReachLoggedIn());
-    const auto before = world->world.Runtime().guildBattle.guildWarOutcome.present;
+    const auto before = world->world.GuildBattle().guildWarOutcome.present;
     tested.socket.reads = {Bytes({0xc1, 5, 0xf3, 0x24, 255})};
     const auto polled = tested.session.Poll();
     ASSERT_TRUE(polled.HasValue()) << polled.Error();
     EXPECT_EQ(tested.RoutedReceptions(), 1u);
     EXPECT_FALSE(tested.Logged(LogLevel::Warning, "no tiene handler"));
-    EXPECT_EQ(world->world.Runtime().guildBattle.guildWarOutcome.present, before);
+    EXPECT_EQ(world->world.GuildBattle().guildWarOutcome.present, before);
 }
 } // namespace

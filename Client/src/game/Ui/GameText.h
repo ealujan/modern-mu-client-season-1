@@ -1,5 +1,6 @@
 #pragma once
 
+#include "Core/Expected.h"
 #include "GameApi.h"
 #include "Tables/TextTable.h"
 
@@ -23,6 +24,10 @@ namespace Client::Ui
 
 // None without a table or without that index.
 [[nodiscard]] GAME_API std::optional<std::string_view> TextAt(const Tables::TextTable* texts, std::size_t index);
+
+// TextAt, or "<where>: sin el texto <index> de Text.bmd" without the table or without that index.
+[[nodiscard]] GAME_API Core::Expected<std::string_view, std::string>
+TextOrError(const Tables::TextTable* texts, std::size_t index, std::string_view where);
 
 // 0x632c90(text, rows, maxLines, lineBytes): `text`, up to its first '\0', in rows shorter than `lineBytes` bytes, and
 // at most `maxLines` (1 or more). Copies character by character and, if the next one would make the row reach

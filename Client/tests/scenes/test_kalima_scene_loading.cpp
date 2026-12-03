@@ -1,11 +1,11 @@
 #include "Crt/CrtRandom.h"
+#include "Maps/MapId.h"
 #include "Session/MapLoad.h"
 #include "Assets/ModelTextureTable.h"
 #include "Kernel/SceneId.h"
 #include "Assets/TerrainTiles.h"
 #include "Kernel/WorldState.h"
 #include "Kernel/WorldMap.h"
-#include "Kernel/WorldRuntime.h"
 #include "Core/Expected.h"
 #include "Data/Textures/TextureSet.h"
 #include "Data/Textures/Texture.h"
@@ -68,7 +68,7 @@ protected:
     std::filesystem::path m_root = Client::Tests::RepoDataDir();
     Client::Core::Expected<void, std::string> Load(std::uint8_t map, const std::filesystem::path& root)
     {
-        m_world->Runtime().map = map;
+        m_world->CurrentMap() = Client::Maps::MapId{map};
         return Client::Session::LoadMap(map, {.dataRoot = root,
                                               .world = *m_world,
                                               .terrain = m_terrain,
@@ -92,7 +92,7 @@ TEST_F(KalimaSceneLoadingTest, AllSevenMapsLoadRealCpuDataAndWaterResourcesBefor
         if (!loaded.HasValue())
             continue;
         ASSERT_NE(m_world->Map().kalima, nullptr);
-        EXPECT_EQ(m_world->Map().kalima->Map(), map);
+        EXPECT_EQ(Client::Maps::Number(m_world->Map().kalima->Map()), map);
         EXPECT_NE(m_terrain.current.attributes, nullptr);
         EXPECT_FALSE(m_world->Map().objects.empty());
         std::vector<std::string> skipped;
@@ -118,7 +118,7 @@ TEST_F(KalimaSceneLoadingTest, AllSevenMapsLoadRealCpuDataAndWaterResourcesBefor
 }
 TEST_F(KalimaSceneLoadingTest, ReentryAndAnOrdinaryMapReplaceTheOwnerOnlyAfterTheNativeLoadStage)
 {
-    m_world->Map().kalima = std::make_unique<Client::MapScripts::Kalima::KalimaWorld>(24);
+    m_world->Map().kalima = std::make_unique<Client::MapScripts::Kalima::KalimaWorld>(Client::Maps::MapId{24});
     ASSERT_TRUE(m_world->Map().kalima->Disturb(64, 64, 3, 1000000, m_random).HasValue());
     const auto* previous = m_world->Map().kalima.get();
     Client::Tests::TemporaryFolder missing("kalima-failed-stage");
@@ -139,7 +139,7 @@ TEST_F(KalimaSceneLoadingTest, ReentryAndAnOrdinaryMapReplaceTheOwnerOnlyAfterTh
 TEST_F(KalimaSceneLoadingTest, LoadRevisionInvalidatesEveryAttemptIncludingFailuresAndSameMapReentry)
 {
     EXPECT_EQ(m_world->Map().loadRevision, 0u);
-    m_world->Map().kalima = std::make_unique<Client::MapScripts::Kalima::KalimaWorld>(24);
+    m_world->Map().kalima = std::make_unique<Client::MapScripts::Kalima::KalimaWorld>(Client::Maps::MapId{24});
     const auto* previous = m_world->Map().kalima.get();
     Client::Tests::TemporaryFolder missing("kalima-revision-failure");
     const auto state = m_random.State();

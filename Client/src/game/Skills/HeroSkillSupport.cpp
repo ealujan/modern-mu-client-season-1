@@ -9,11 +9,20 @@
 #include "Skills/HeroSkillCasts.h"
 #include "Skills/HeroSkills.h"
 #include "Kernel/WorldState.h"
+#include "Kernel/OwnCharacterRecord.h"
+#include "Protocol/Skills/Skill.h"
+#include "Actors/WalkPath.h"
+#include "Data/Terrain/TerrainAttributes.h"
+#include "Math/Ftol.h"
+#include "Terrain/WorldTerrain.h"
 
+#include <algorithm>
 #include <array>
+#include <bit>
 #include <cstddef>
 #include <cstdint>
 #include <format>
+#include <optional>
 #include <string>
 #include <string_view>
 #include <utility>
@@ -59,6 +68,7 @@ Core::Expected<void, std::string> SendTheTurn(std::uint8_t x, std::uint8_t y, fl
 Combat::ActorCombatContext CombatContextOf(const HeroSkillContext& context)
 {
     return Combat::ActorCombatContext{.world = context.world,
+                                      .monsterSkills = context.monsterSkills,
                                       .random = context.random,
                                       .playerSkeleton = context.playerSkeleton,
                                       .models = context.models,
@@ -83,5 +93,101 @@ std::uint8_t ReadTheSkillCell(std::uint8_t& depth, std::uint8_t cell, Crt::CrtRa
 {
     const Models::LogicalAccess access(depth, random, Models::SmallLogicalCloseRandoms);
     return cell;
+}
+
+bool InRange(std::int32_t value, std::int32_t first, std::int32_t last)
+{
+    return value >= first && value <= last;
+}
+
+std::optional<std::uint8_t> LowByteOf(double value)
+{
+    const auto truncated = Math::OriginalFtolLow(value);
+    if (!truncated)
+        return std::nullopt;
+    return static_cast<std::uint8_t>(*truncated & 0xff);
+}
+
+SkillCell ReadTheHeroCell(Kernel::ActorState& hero, const HeroSkillContext& context)
+{
+    const std::uint8_t y = ReadTheSkillCell(hero.cellYAccesses, hero.cellY, context.random);
+    const std::uint8_t x = ReadTheSkillCell(hero.cellXAccesses, hero.cellX, context.random);
+    return {x, y};
+}
+
+Core::Expected<void, std::string> WalkToward(Kernel::ActorState& hero, std::int32_t goalX, std::int32_t goalY,
+                                             float distance, bool withType, const HeroSkillContext& context,
+                                             std::string_view where)
+{
+    const SkillCell start = ReadTheHeroCell(hero, context);
+    constexpr std::int32_t LastCell = 0xff;
+    if (!InRange(goalX, 0, LastCell) || !InRange(goalY, 0, LastCell))
+        return {};
+    const Terrain::WorldTerrain& terrain = Terrain::TerrainOrEmpty(context.terrain);
+    if (!terrain.attributes)
+        return Core::Unexpected(std::format("{}: falta TerrainWall para el camino de la skill", where));
+    // 0x4eac0a..0x4eac41: the Crywolf altar flag, which does not count with a nonzero distance (0x4eadd4).
+    const auto path =
+        Actors::FindThePath(context.world, terrain.attributes->cells, {start.x, start.y},
+                            {static_cast<std::uint8_t>(goalX), static_cast<std::uint8_t>(goalY)}, distance);
+    if (!path)
+        return {};
+    hero.path = *path;
+    hero.movement = 1;
+    if (withType)
+        hero.movementType = 5;
+    return {};
+}
+
+Core::Expected<void, std::string> TurnThePublishedHero(const HeroSkillContext& context, std::string_view where)
+{
+    Kernel::ActorState& published = context.world.Hero();
+    const std::uint8_t x = ReadTheSkillCell(published.cellXAccesses, published.cellX, context.random);
+    const std::uint8_t y = ReadTheSkillCell(published.cellYAccesses, published.cellY, context.random);
+    return SendTheTurn(x, y, published.angles.z, context, where);
+}
+
+Core::Expected<void, std::string> StrikeTheTarget(std::uint8_t skill, const Kernel::ActorState& target,
+                                                  const HeroSkillContext& context, std::string_view where)
+{
+    if (HasTheSilentName(context.world))
+        return {};
+    const auto passes = PassesTheSkillBrake(skill, context, where);
+    if (!passes.HasValue())
+        return Core::Unexpected(passes.Error());
+    if (passes.Value())
+        SendTheSkillPacket(context, Protocol::Skills::WriteMagicAttack(skill, target.key));
+    return {};
+}
+
+std::uint8_t ReadTheSlotSkill(const HeroSkillContext& context, std::size_t slot)
+{
+    Kernel::WorldState& world = context.world;
+    const Models::LogicalAccess own(world.OwnRecordDepth(), context.random, Models::OwnRecordCloseRandoms);
+    return Kernel::OwnSkillByte(world.OwnCharacter(), slot);
+}
+
+Core::Expected<std::int32_t, std::string> Ftol(double value, std::string_view where)
+{
+    const auto truncated = Math::OriginalFtolLow(value);
+    if (!truncated)
+        return Core::Unexpected(std::format("{}: fuera del perfil de ftol", where));
+    return *truncated;
+}
+
+std::uint8_t TowardsTheTarget(std::int32_t x, std::int32_t y, std::int32_t targetX, std::int32_t targetY)
+{
+    constexpr std::int32_t MinimumOffset = -8;
+    constexpr std::int32_t MaximumOffset = 7;
+    constexpr std::uint8_t OffsetBias = 8;
+    constexpr unsigned HighNibble = 4;
+    constexpr std::uint8_t LowNibbleMask = 0xf;
+    const auto minus = [](std::int32_t left, std::int32_t right)
+    { return std::bit_cast<std::int32_t>(static_cast<std::uint32_t>(left) - static_cast<std::uint32_t>(right)); };
+    const auto dx = static_cast<std::uint8_t>(std::clamp(minus(targetX, x), MinimumOffset, MaximumOffset));
+    const auto dy = static_cast<std::uint8_t>(std::clamp(minus(targetY, y), MinimumOffset, MaximumOffset));
+    const auto high = static_cast<std::uint8_t>(static_cast<std::uint8_t>(dx + OffsetBias) << HighNibble);
+    const auto low = static_cast<std::uint8_t>(static_cast<std::uint8_t>(dy - OffsetBias) & LowNibbleMask);
+    return static_cast<std::uint8_t>(high | low);
 }
 } // namespace Client::Skills

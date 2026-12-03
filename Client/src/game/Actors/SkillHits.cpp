@@ -10,7 +10,6 @@
 #include "Actors/ActorName.h"
 #include "Kernel/ActorState.h"
 #include "Kernel/OwnCharacterRecord.h"
-#include "Kernel/WorldRuntime.h"
 #include "Kernel/WorldState.h"
 #include "Math/Ftol.h"
 #include "Terrain/TerrainAttributeNeighbours.h"
@@ -84,17 +83,16 @@ Core::Expected<bool, std::string> HitTheTargetsAround(const SkillHitsRequest& re
                                                       const Terrain::WorldTerrain& terrain, Crt::CrtRandom& random,
                                                       const std::function<void(Protocol::Outgoing)>& send)
 {
-    Kernel::WorldRuntime& runtime = world.Runtime();
     // 0x517a44..0x517af3.
     std::uint8_t skill = 0;
     {
-        const Models::LogicalAccess own(runtime.ownRecordDepth, random, Models::OwnRecordCloseRandoms);
+        const Models::LogicalAccess own(world.OwnRecordDepth(), random, Models::OwnRecordCloseRandoms);
         skill = Kernel::OwnSkillByte(world.OwnCharacter(), request.skillIndex);
     }
     // 0x517af8..0x517b3f: on map 30 with the siege (0x4294b0), bit 0x100 of the point's cell (0x5f82c0) returns 0;
     // without it, a player enters even without the key.
     bool siegePlayers = false;
-    if (runtime.map == CastleSiegeMap && runtime.castleFlags.siegeActive)
+    if (world.CurrentMap() == CastleSiegeMap && world.CastleFlags().siegeActive)
     {
         const auto& attributes = terrain.attributes;
         if (!attributes)

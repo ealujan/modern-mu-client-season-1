@@ -4,6 +4,8 @@
 #include "Core/Expected.h"
 #include "Core/PixelSize.h"
 #include "Crt/CrtRandom.h"
+#include "Kernel/PetStats.h"
+#include "Maps/MapId.h"
 #include "Tables/SkillTable.h"
 #include "Tables/TextTable.h"
 #include "Models/LogicalAccess.h"
@@ -148,7 +150,7 @@ protected:
     GamePetWindowTest() : m_world(std::make_unique<WorldState>()), m_text(m_sprites)
     {
         m_sprites.Begin(Screen640);
-        Runtime().map = GetParam();
+        m_world->CurrentMap() = Client::Maps::MapId{GetParam()};
         Own().equipment[0].id = Client::Kernel::EmptyOwnItemId;
     }
 
@@ -173,7 +175,7 @@ protected:
         Client::Kernel::ActorState& hero = Hero();
         GameHudContext context{.world = *m_world,
                                .random = m_random,
-                               .ownRecordDepth = runtime.ownRecordDepth,
+                               .ownRecordDepth = m_world->OwnRecordDepth(),
                                .cellXDepth = hero.cellXAccesses,
                                .cellYDepth = hero.cellYAccesses,
                                .hud = runtime.hud,
@@ -186,21 +188,21 @@ protected:
                                .skills = &m_skills,
                                .mouse = {.x = x, .y = y}};
         Client::Ui::PanelRegistry panels(*m_world, m_random);
-        return Client::Pets::DrawThePetWindow(context, panels);
+        return Client::Pets::DrawThePetWindow(context, panels, Runtime().petWindow);
     }
 
     // The character window and the pet window open (0x723911 at 2), on tab `tab`.
     void OpenTheWindow(std::uint8_t tab)
     {
-        Runtime().panels.character = 1;
-        Runtime().panels.delegated.pet = 2;
+        m_world->Panels().character = 1;
+        m_world->Panels().delegated.pet = 2;
         Runtime().petWindow.tab = tab;
     }
 
     void GiveTheHorse()
     {
         Hero().pet.model = 0x1c16;
-        Client::Kernel::PetStats& horse = Runtime().pets[Client::Kernel::DarkHorsePetStats];
+        Client::Kernel::PetStats& horse = m_world->PetStats()[Client::Kernel::DarkHorsePetStats];
         horse.level = 3;
         horse.durability = 37;
         horse.experience = 1234;
@@ -256,11 +258,11 @@ protected:
 // intermediate draw does not write the 0.
 TEST_P(GamePetWindowTest, WithTheCharacterClosedItOnlyClearsTheWindow)
 {
-    Runtime().panels.delegated.pet = 2;
+    m_world->Panels().delegated.pet = 2;
     ASSERT_TRUE(Draw(0, 0, true).HasValue());
-    EXPECT_EQ(Runtime().panels.delegated.pet, 2) << "un dibujo intermedio";
+    EXPECT_EQ(m_world->Panels().delegated.pet, 2) << "un dibujo intermedio";
     ASSERT_TRUE(Draw().HasValue());
-    EXPECT_EQ(Runtime().panels.delegated.pet, 0);
+    EXPECT_EQ(m_world->Panels().delegated.pet, 0);
     EXPECT_TRUE(QuadsOf(m_sprites).empty());
     EXPECT_TRUE(m_text.texts.empty());
     EXPECT_EQ(m_random.State(), Seed);
@@ -270,8 +272,8 @@ TEST_P(GamePetWindowTest, WithTheCharacterClosedItOnlyClearsTheWindow)
 // (535, 395) and, with the mouse in [0x217, 0x22f) × [0x18b, 0x1a3), its help (1217) at (0x217, 0x17e).
 TEST_P(GamePetWindowTest, TheButtonAndItsHelp)
 {
-    Runtime().panels.character = 1;
-    Runtime().panels.delegated.pet = 1;
+    m_world->Panels().character = 1;
+    m_world->Panels().delegated.pet = 1;
     for (const auto& [x, y] :
          {std::pair{0x216, 0x18b}, std::pair{0x22f, 0x18b}, std::pair{0x217, 0x18a}, std::pair{0x217, 0x1a3}})
     {
@@ -290,10 +292,10 @@ TEST_P(GamePetWindowTest, TheButtonAndItsHelp)
     EXPECT_EQ(m_text.texts[0].text, "Bicho");
     EXPECT_EQ(m_text.texts[0].x, 0x217);
     EXPECT_EQ(m_text.texts[0].y, 0x17e);
-    EXPECT_EQ(Runtime().hud.dcFont, FontKind::Normal);
-    EXPECT_EQ(Runtime().hud.textColors.text, PackedColor{0xffffffffu});
-    EXPECT_EQ(Runtime().hud.textColors.background, PackedColor{});
-    EXPECT_EQ(Runtime().panels.delegated.pet, 1);
+    EXPECT_EQ(m_world->Hud().dcFont, FontKind::Normal);
+    EXPECT_EQ(m_world->Hud().textColors.text, PackedColor{0xffffffffu});
+    EXPECT_EQ(m_world->Hud().textColors.background, PackedColor{});
+    EXPECT_EQ(m_world->Panels().delegated.pet, 1);
     EXPECT_EQ(m_random.State(), Seed);
 }
 
@@ -384,7 +386,7 @@ TEST_P(GamePetWindowTest, TheHorseTabWithTheHorse)
     // Without the leadership it asks for (3 · 15 + 185), in red.
     EXPECT_EQ(texts[9].style.colors.text, PackedColor{0xff3c3cdcu});
     EXPECT_EQ(texts[8].style.colors.text, PackedColor{0xffe6e6e6u});
-    EXPECT_EQ(Runtime().hud.textColors.text, PackedColor{0xffe6e6e6u});
+    EXPECT_EQ(m_world->Hud().textColors.text, PackedColor{0xffe6e6e6u});
     ExpectRandoms(3 * OwnRecordCloseRandoms + SkillCloseRandoms);
 }
 
@@ -605,11 +607,11 @@ TEST_P(GamePetWindowTest, TheRavenHudOrderHelpAndTheWorldWidth)
     EXPECT_EQ(m_text.texts[1].text, "Junto");
     EXPECT_EQ(m_text.texts[1].x, 555);
     EXPECT_EQ(m_text.texts[1].y, 25);
-    EXPECT_EQ(Runtime().hud.dcFont, FontKind::Normal);
+    EXPECT_EQ(m_world->Hud().dcFont, FontKind::Normal);
 
     // 0x5bb8d0 with the inventory alone: the NPC shop and the trade, two rand() each.
     m_random = CrtRandom(Seed);
-    Runtime().panels.inventory = 1;
+    m_world->Panels().inventory = 1;
     ASSERT_TRUE(Draw().HasValue());
     ExpectRandoms(OwnRecordCloseRandoms + 4);
 }
@@ -633,12 +635,12 @@ TEST_P(GamePetWindowTest, MissingTablesCut)
 {
     OpenTheWindow(0);
     GiveTheHorse();
-    Runtime().hud.partyCount = 0;
+    m_world->Hud().partyCount = 0;
     Client::Kernel::WorldRuntime& runtime = Runtime();
     Client::Kernel::ActorState& hero = Hero();
     GameHudContext context{.world = *m_world,
                            .random = m_random,
-                           .ownRecordDepth = runtime.ownRecordDepth,
+                           .ownRecordDepth = m_world->OwnRecordDepth(),
                            .cellXDepth = hero.cellXAccesses,
                            .cellYDepth = hero.cellYAccesses,
                            .hud = runtime.hud,
@@ -648,13 +650,13 @@ TEST_P(GamePetWindowTest, MissingTablesCut)
                            .text = m_text,
                            .texts = &m_texts};
     Client::Ui::PanelRegistry panels(*m_world, m_random);
-    const auto drawn = Client::Pets::DrawThePetWindow(context, panels);
+    const auto drawn = Client::Pets::DrawThePetWindow(context, panels, Runtime().petWindow);
     ASSERT_FALSE(drawn.HasValue());
     EXPECT_NE(drawn.Error().find("0x414fd6"), std::string::npos) << drawn.Error();
 
     context.texts = nullptr;
     context.skills = &m_skills;
-    const auto noTexts = Client::Pets::DrawThePetWindow(context, panels);
+    const auto noTexts = Client::Pets::DrawThePetWindow(context, panels, Runtime().petWindow);
     ASSERT_FALSE(noTexts.HasValue());
     EXPECT_NE(noTexts.Error().find("0x424dfb"), std::string::npos) << noTexts.Error();
 }

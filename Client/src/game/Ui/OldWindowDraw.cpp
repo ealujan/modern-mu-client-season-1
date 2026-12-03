@@ -591,18 +591,7 @@ void SetThePalette(Render::SpriteBatch& sprites, std::int32_t index, float alpha
 void Quad(Render::SpriteBatch& sprites, std::uint16_t slot, float x, float y, float width, float height, float u,
           float v, float du, float dv)
 {
-    sprites.Quad(Render::OriginalQuad{.slot = Render::TextureSlot{slot},
-                                      .x = x,
-                                      .y = y,
-                                      .width = width,
-                                      .height = height,
-                                      .u = u,
-                                      .v = v,
-                                      .du = du,
-                                      .dv = dv,
-                                      .scaleSize = true,
-                                      .scalePosition = true,
-                                      .alpha = 0.0f});
+    sprites.Quad(Render::ScaledQuad(Render::TextureSlot{slot}, x, y, width, height, u, v, du, dv));
 }
 
 // 0x5542f0(x, y, text, 0, 1, 0) → 0x465950: the text with the DC's font and 0x6c8e5c's colors; an empty one is not

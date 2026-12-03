@@ -6,7 +6,6 @@
 #include "Models/LogicalAccess.h"
 #include "Ui/GameHudContext.h"
 #include "Tooltips/TooltipWriter.h"
-#include "Kernel/WorldRuntime.h"
 #include "Kernel/WorldState.h"
 #include "Kernel/ItemState.h"
 
@@ -68,7 +67,7 @@ Core::Expected<SkillEntryFields, std::string> ReadTheSkillEntry(Ui::GameHudConte
     if (!record)
         return Core::Unexpected(std::format("{}: Skill.bmd no tiene la skill {}", where, skill));
     const std::span<const std::byte, Tables::SkillRecordSize> entry = *record;
-    const Models::LogicalAccess access(context.world.Runtime().skillDepths[skill], context.random,
+    const Models::LogicalAccess access(context.world.SkillDepths()[skill], context.random,
                                        static_cast<std::uint16_t>(Tables::SkillRecordSize));
     SkillEntryFields fields;
     for (const std::byte value : entry)

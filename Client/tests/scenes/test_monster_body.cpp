@@ -5,6 +5,7 @@
 #include "Core/IClock.h"
 #include "Crt/CrtRandom.h"
 #include "Data/Models/Model.h"
+#include "Maps/MapId.h"
 #include "Render/ModelBatch.h"
 #include "Models/Cloth.h"
 #include "Math/HalfLifeMath.h"
@@ -212,7 +213,7 @@ protected:
         Client::Monsters::Drawing::MonsterBodyFrame frame{.model = model,
                                                           .actor = *m_actor,
                                                           .bones = m_bones,
-                                                          .map = map,
+                                                          .map = Client::Maps::MapId{map},
                                                           .special = special,
                                                           .worldClock = worldClock,
                                                           .random = m_cloth.random,

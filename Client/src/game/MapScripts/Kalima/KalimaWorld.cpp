@@ -108,7 +108,7 @@ glm::vec3 Normalize(const glm::vec3& value)
 
 struct KalimaWorld::Storage
 {
-    std::int32_t map = 0;
+    Maps::MapId map{};
     KalimaWaveState waves{};
     std::array<std::array<std::int32_t, KalimaWaveCellCount>, 2> periodic{};
     std::array<glm::vec3, MeshVertexCount> vertices{};
@@ -259,7 +259,7 @@ struct KalimaWorld::Storage
     }
 };
 
-KalimaWorld::KalimaWorld(std::int32_t map) : m_storage(std::make_unique<Storage>())
+KalimaWorld::KalimaWorld(Maps::MapId map) : m_storage(std::make_unique<Storage>())
 {
     m_storage->map = map;
     std::size_t cursor = 0;
@@ -367,7 +367,7 @@ const KalimaWaveState& KalimaWorld::Waves() const
     return m_storage->waves;
 }
 
-std::int32_t KalimaWorld::Map() const
+Maps::MapId KalimaWorld::Map() const
 {
     return m_storage->map;
 }

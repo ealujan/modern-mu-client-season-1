@@ -1,6 +1,7 @@
 #include "Movement/GameMovementState.h"
 #include "Scenes/GameScene.h"
 
+#include "Maps/MapId.h"
 #include "Session/ServerSession.h"
 #include "Core/Expected.h"
 #include "Tables/SkillTable.h"
@@ -9,7 +10,6 @@
 #include "Input/Key.h"
 #include "Models/Cloth.h"
 #include "Render/Text/FontSet.h"
-#include "Render/Text/IGlyphRasterizer.h"
 #include "Assets/GameModels.h"
 #include "Ui/OldWindowRuntime.h"
 #include "Session/MapLoad.h"
@@ -31,6 +31,7 @@
 #include "support/FakeSocket.h"
 #include "support/FakeTextureStore.h"
 #include "support/GoldenDir.h"
+#include "support/LetterMeasure.h"
 #include "support/RecordingFrameTarget.h"
 #include "support/SameBytes.h"
 #include "support/SessionHarness.h"
@@ -50,15 +51,7 @@
 // The intermediate passes use the local assets and the real implementation; the packets and names are synthetic.
 namespace
 {
-class LetterMeasure final : public Client::Render::Text::ITextMeasure
-{
-public:
-    [[nodiscard]] Client::Render::Text::TextExtent Measure(Client::Render::Text::FontKind /*font*/,
-                                                           std::string_view text) const override
-    {
-        return {static_cast<int>(text.size()) * 6, 13};
-    }
-};
+using Client::Tests::LetterMeasure;
 
 class SceneClipboard final : public Client::Platform::IClipboard
 {
@@ -93,7 +86,7 @@ protected:
         m_models = std::make_unique<Client::Assets::GameModels>();
         const auto models = m_models->Load(m_dataRoot, m_textures, m_online.log);
         ASSERT_TRUE(models.HasValue()) << models.Error();
-        m_world->Runtime().map = 0;
+        m_world->CurrentMap() = Client::Maps::MapId{0};
         const auto map = Client::Session::LoadMap(
             0, {m_dataRoot, *m_world, m_states->terrain, Client::Kernel::SceneId::Game, 0, m_cloth.random});
         ASSERT_TRUE(map.HasValue()) << map.Error();
@@ -112,10 +105,10 @@ protected:
                                                               &m_online.session, m_models.get(), nullptr,
                                                               &m_models->TextureSlots(), nullptr, &m_skills);
         ASSERT_TRUE(m_scene->Enter().HasValue());
-        m_world->Runtime().drawingEnabled = false;
+        m_world->DrawingEnabled() = false;
         m_scene->Step(m_input);
         ASSERT_FALSE(m_scene->Failure().has_value()) << *m_scene->Failure();
-        m_world->Runtime().drawingEnabled = true;
+        m_world->DrawingEnabled() = true;
         m_world->Runtime().movement.warpCounter = 0;
         ASSERT_TRUE(m_online.session.Poll().HasValue());
         m_online.socket.sent.clear();
@@ -133,9 +126,9 @@ protected:
     {
         const Client::Ui::OldWindowStepView view{
             .mouseX = 639, .mouseY = 479, .texts = &m_texts, .measure = &m_measure};
-        const auto opened = Client::Ui::OpenTheFriendsWindow(m_world->Runtime().oldWindows, Client::Ui::FriendsWindowX,
+        const auto opened = Client::Ui::OpenTheFriendsWindow(m_world->OldWindows(), Client::Ui::FriendsWindowX,
                                                              Client::Ui::FriendsWindowY,
-                                                             Client::Ui::OldWindowGlobalsOf(m_world->Runtime()), view);
+                                                             Client::Ui::OldWindowGlobalsOf(*m_world), view);
         ASSERT_TRUE(opened.HasValue()) << opened.Error();
         ASSERT_TRUE(opened.Value());
         Friends().base.state = Client::Ui::DraggedWindow;
@@ -143,7 +136,7 @@ protected:
 
     Client::Ui::OldWindow& Friends()
     {
-        auto& manager = m_world->Runtime().oldWindows;
+        auto& manager = m_world->OldWindows();
         return manager.windows.at(manager.friends);
     }
 
@@ -155,8 +148,8 @@ protected:
 
     void DoubleClickTheFriendRow()
     {
-        Client::Ui::AddAFriend(m_world->Runtime().oldWindows.friendModel, "Tero", 0, 0xff);
-        Client::Ui::RefreshTheFriendTab(m_world->Runtime().oldWindows);
+        Client::Ui::AddAFriend(m_world->OldWindows().friendModel, "Tero", 0, 0xff);
+        Client::Ui::RefreshTheFriendTab(m_world->OldWindows());
         Client::Ui::OldList& list = Friends().tabs[0].tab.list;
         Client::Ui::SelectInTheList(list, 1, 1);
         m_input.Apply({.kind = Client::Input::InputEvent::Kind::Motion,
@@ -208,7 +201,7 @@ TEST_F(GameSceneOldWindowsTest, TwoIntermediateDrawingsKeepThePendingPacketUntil
     ASSERT_NO_FATAL_FAILURE(Render());
     ASSERT_NO_FATAL_FAILURE(OpenFriends());
     QueueName();
-    const std::int32_t lastId = m_world->Runtime().oldWindows.lastId;
+    const std::int32_t lastId = m_world->OldWindows().lastId;
 
     for (int draw = 0; draw < 2; ++draw)
     {
@@ -217,7 +210,7 @@ TEST_F(GameSceneOldWindowsTest, TwoIntermediateDrawingsKeepThePendingPacketUntil
         EXPECT_TRUE(m_online.socket.sent.empty());
         ASSERT_EQ(Friends().tabs[0].base.queue.size(), 1u);
         EXPECT_EQ(Friends().tabs[0].base.queue.front().type, Client::Ui::NameMessage);
-        EXPECT_EQ(m_world->Runtime().oldWindows.lastId, lastId);
+        EXPECT_EQ(m_world->OldWindows().lastId, lastId);
     }
 
     m_scene->Step(m_input);
@@ -243,13 +236,12 @@ TEST_F(GameSceneOldWindowsTest, IntermediateDeleteDrawingsKeepTheRuntimeFocusIds
 {
     ASSERT_NO_FATAL_FAILURE(Render());
     ASSERT_NO_FATAL_FAILURE(OpenFriends());
-    auto& runtime = m_world->Runtime();
-    Client::Ui::AddAFriend(runtime.oldWindows.friendModel, "Tero", 0, 1);
-    Client::Ui::RefreshTheFriendTab(runtime.oldWindows);
+    Client::Ui::AddAFriend(m_world->OldWindows().friendModel, "Tero", 0, 1);
+    Client::Ui::RefreshTheFriendTab(m_world->OldWindows());
     Client::Ui::SelectInTheList(Friends().tabs[0].tab.list, 1, 1);
-    Client::Ui::PostToTheWindow(runtime.oldWindows, Friends().tabs[0].base.id, Client::Ui::CommandMessage, 2, 0);
-    const std::int32_t lastId = runtime.oldWindows.lastId;
-    const std::int32_t focusedList = runtime.ui.focusedList;
+    Client::Ui::PostToTheWindow(m_world->OldWindows(), Friends().tabs[0].base.id, Client::Ui::CommandMessage, 2, 0);
+    const std::int32_t lastId = m_world->OldWindows().lastId;
+    const std::int32_t focusedList = m_world->GameUi().focusedList;
     constexpr std::uint8_t EnterKey = 0x0d;
     m_input.Apply({.kind = Client::Input::InputEvent::Kind::KeyDown, .key = Client::Input::Key::Enter});
     m_input.ConsumeEdges();
@@ -259,12 +251,12 @@ TEST_F(GameSceneOldWindowsTest, IntermediateDeleteDrawingsKeepTheRuntimeFocusIds
         ASSERT_NO_FATAL_FAILURE(Render());
         ASSERT_TRUE(m_online.session.Poll().HasValue());
         EXPECT_TRUE(m_online.socket.sent.empty());
-        EXPECT_EQ(runtime.oldWindows.lastId, lastId);
-        EXPECT_EQ(runtime.oldWindows.modal, 0);
-        EXPECT_EQ(runtime.oldWindows.focusedEdit, 0);
-        EXPECT_EQ(runtime.ui.focusedList, focusedList);
-        EXPECT_EQ(runtime.chatInput.focus, Client::Ui::ChatFocus::Game);
-        EXPECT_EQ(runtime.ui.keyLatches[EnterKey], 0);
+        EXPECT_EQ(m_world->OldWindows().lastId, lastId);
+        EXPECT_EQ(m_world->OldWindows().modal, 0);
+        EXPECT_EQ(m_world->OldWindows().focusedEdit, 0);
+        EXPECT_EQ(m_world->GameUi().focusedList, focusedList);
+        EXPECT_EQ(m_world->ChatInput().focus, Client::Ui::ChatFocus::Game);
+        EXPECT_EQ(m_world->GameUi().keyLatches[EnterKey], 0);
         ASSERT_EQ(Friends().tabs[0].base.queue.size(), 1u);
         EXPECT_EQ(Friends().tabs[0].base.queue.front().type, Client::Ui::CommandMessage);
     }
@@ -275,13 +267,13 @@ TEST_F(GameSceneOldWindowsTest, OrderedInputEventsEditTheFocusedOldWindowThrough
     ASSERT_NO_FATAL_FAILURE(OpenFriends());
     m_scene->Step(m_input);
     ASSERT_FALSE(m_scene->Failure().has_value()) << *m_scene->Failure();
-    auto& manager = m_world->Runtime().oldWindows;
+    auto& manager = m_world->OldWindows();
     Client::Ui::PostToTheWindow(manager, Friends().tabs[0].base.id, Client::Ui::CommandMessage, 1, 0);
     m_scene->Step(m_input);
     ASSERT_FALSE(m_scene->Failure().has_value()) << *m_scene->Failure();
     ASSERT_NE(manager.letter, 0);
     Client::Ui::OldEdit& edit = manager.windows.at(manager.letter).add.edit;
-    ASSERT_EQ(m_world->Runtime().chatInput.focus, Client::Ui::ChatFocus::OldWindow);
+    ASSERT_EQ(m_world->ChatInput().focus, Client::Ui::ChatFocus::OldWindow);
 
     m_input.Apply({.kind = Client::Input::InputEvent::Kind::Text, .text = "ac"});
     m_input.Apply({.kind = Client::Input::InputEvent::Kind::KeyDown, .key = Client::Input::Key::Left});
@@ -307,12 +299,11 @@ TEST_F(GameSceneOldWindowsTest, ClipboardInputUsesTheSceneContextForTheFocusedOl
 {
     ASSERT_NO_FATAL_FAILURE(OpenFriends());
     m_scene->Step(m_input);
-    Client::Ui::PostToTheWindow(m_world->Runtime().oldWindows, Friends().tabs[0].base.id, Client::Ui::CommandMessage, 1,
-                                0);
+    Client::Ui::PostToTheWindow(m_world->OldWindows(), Friends().tabs[0].base.id, Client::Ui::CommandMessage, 1, 0);
     m_scene->Step(m_input);
     ASSERT_FALSE(m_scene->Failure().has_value()) << *m_scene->Failure();
-    ASSERT_NE(m_world->Runtime().oldWindows.letter, 0);
-    auto& edit = m_world->Runtime().oldWindows.windows.at(m_world->Runtime().oldWindows.letter).add.edit;
+    ASSERT_NE(m_world->OldWindows().letter, 0);
+    auto& edit = m_world->OldWindows().windows.at(m_world->OldWindows().letter).add.edit;
     edit.text.SetText("ab");
     edit.text.SetCursor(1);
 
@@ -331,12 +322,11 @@ TEST_F(GameSceneOldWindowsTest, FocusLostCancelsPreeditInTheFollowingSceneStep)
 {
     ASSERT_NO_FATAL_FAILURE(OpenFriends());
     m_scene->Step(m_input);
-    Client::Ui::PostToTheWindow(m_world->Runtime().oldWindows, Friends().tabs[0].base.id, Client::Ui::CommandMessage, 1,
-                                0);
+    Client::Ui::PostToTheWindow(m_world->OldWindows(), Friends().tabs[0].base.id, Client::Ui::CommandMessage, 1, 0);
     m_scene->Step(m_input);
     ASSERT_FALSE(m_scene->Failure().has_value()) << *m_scene->Failure();
-    ASSERT_NE(m_world->Runtime().oldWindows.letter, 0);
-    auto& edit = m_world->Runtime().oldWindows.windows.at(m_world->Runtime().oldWindows.letter).add.edit;
+    ASSERT_NE(m_world->OldWindows().letter, 0);
+    auto& edit = m_world->OldWindows().windows.at(m_world->OldWindows().letter).add.edit;
 
     m_input.Apply({.kind = Client::Input::InputEvent::Kind::Composition, .text = "preedit"});
     m_scene->Step(m_input);
@@ -358,19 +348,19 @@ TEST_F(GameSceneOldWindowsTest, ADoubleClickReachesTheGameWithoutRearmingTheOrdi
     m_scene->Step(m_input);
 
     ASSERT_FALSE(m_scene->Failure().has_value()) << *m_scene->Failure();
-    EXPECT_TRUE(m_world->Runtime().ui.doubleClick);
-    EXPECT_FALSE(m_world->Runtime().mouse.pendingClick);
-    EXPECT_FALSE(m_world->Runtime().mouse.leftHeld);
+    EXPECT_TRUE(m_world->GameUi().doubleClick);
+    EXPECT_FALSE(m_world->Mouse().pendingClick);
+    EXPECT_FALSE(m_world->Mouse().leftHeld);
     EXPECT_TRUE(m_input.IsDown(Client::Input::MouseButton::Left));
     m_input.ConsumeEdges();
     m_scene->Step(m_input);
     ASSERT_FALSE(m_scene->Failure().has_value()) << *m_scene->Failure();
-    EXPECT_TRUE(m_world->Runtime().ui.doubleClick);
-    EXPECT_FALSE(m_world->Runtime().mouse.leftHeld);
+    EXPECT_TRUE(m_world->GameUi().doubleClick);
+    EXPECT_FALSE(m_world->Mouse().leftHeld);
     m_input.Apply({.kind = Client::Input::InputEvent::Kind::Message});
     m_scene->Step(m_input);
     ASSERT_FALSE(m_scene->Failure().has_value()) << *m_scene->Failure();
-    EXPECT_FALSE(m_world->Runtime().ui.doubleClick);
+    EXPECT_FALSE(m_world->GameUi().doubleClick);
 }
 
 // ConsumeEdges can run before the game's reader: it loses neither the pending set nor another message's clear.
@@ -383,12 +373,12 @@ TEST_F(GameSceneOldWindowsTest, AnUnpublishedDoubleClickUpdateSurvivesEdgeConsum
     m_scene->Step(m_input);
 
     ASSERT_FALSE(m_scene->Failure().has_value()) << *m_scene->Failure();
-    EXPECT_TRUE(m_world->Runtime().ui.doubleClick);
+    EXPECT_TRUE(m_world->GameUi().doubleClick);
     m_input.Apply({.kind = Client::Input::InputEvent::Kind::Message});
     m_input.ConsumeEdges();
     m_scene->Step(m_input);
     ASSERT_FALSE(m_scene->Failure().has_value()) << *m_scene->Failure();
-    EXPECT_FALSE(m_world->Runtime().ui.doubleClick);
+    EXPECT_FALSE(m_world->GameUi().doubleClick);
 }
 
 // 0x4a2f7b..0x4a2f8a skips the dragged tab; with no other message, the second step must still see 0x7d36849.
@@ -401,19 +391,19 @@ TEST_F(GameSceneOldWindowsTest, DraggedFriendsConsumeTheDoubleClickOnTheNextStep
 
     ASSERT_FALSE(m_scene->Failure().has_value()) << *m_scene->Failure();
     EXPECT_EQ(Friends().base.state, Client::Ui::ShownWindow);
-    EXPECT_TRUE(m_world->Runtime().ui.doubleClick);
+    EXPECT_TRUE(m_world->GameUi().doubleClick);
     EXPECT_TRUE(Friends().tabs[0].base.queue.empty());
     m_input.ConsumeEdges();
     m_scene->Step(m_input);
     ASSERT_FALSE(m_scene->Failure().has_value()) << *m_scene->Failure();
-    EXPECT_FALSE(m_world->Runtime().ui.doubleClick);
+    EXPECT_FALSE(m_world->GameUi().doubleClick);
     ASSERT_EQ(Friends().tabs[0].base.queue.size(), 1u);
     EXPECT_EQ(Friends().tabs[0].base.queue.front().type, Client::Ui::ChosenRowMessage);
     // RunSteps only calls ConsumeEdges after the first substep: between the second and the third there are no messages
     // either.
     m_scene->Step(m_input);
     ASSERT_FALSE(m_scene->Failure().has_value()) << *m_scene->Failure();
-    EXPECT_FALSE(m_world->Runtime().ui.doubleClick);
+    EXPECT_FALSE(m_world->GameUi().doubleClick);
     EXPECT_TRUE(Friends().tabs[0].base.queue.empty());
 }
 
@@ -427,12 +417,12 @@ TEST_F(GameSceneOldWindowsTest, AConsumedDoubleClickIsNotRepublishedWithoutANewM
     m_scene->Step(m_input);
 
     ASSERT_FALSE(m_scene->Failure().has_value()) << *m_scene->Failure();
-    EXPECT_FALSE(m_world->Runtime().ui.doubleClick);
+    EXPECT_FALSE(m_world->GameUi().doubleClick);
     ASSERT_EQ(Friends().tabs[0].base.queue.size(), 1u);
     m_input.ConsumeEdges();
     m_scene->Step(m_input);
     ASSERT_FALSE(m_scene->Failure().has_value()) << *m_scene->Failure();
-    EXPECT_FALSE(m_world->Runtime().ui.doubleClick);
+    EXPECT_FALSE(m_world->GameUi().doubleClick);
     EXPECT_TRUE(Friends().tabs[0].base.queue.empty());
 }
 } // namespace

@@ -1,6 +1,7 @@
 #include "Tooltips/PetTooltip.h"
 
 #include "Core/Expected.h"
+#include "Kernel/PetStats.h"
 #include "Protocol/Pets/PetInfo.h"
 #include "Models/LogicalAccess.h"
 #include "Render/ScreenScale.h"
@@ -17,7 +18,6 @@
 #include "Pets/PetStats.h"
 #include "Tooltips/TooltipLines.h"
 #include "Tooltips/TooltipWriter.h"
-#include "Kernel/WorldRuntime.h"
 #include "Kernel/WorldState.h"
 #include "Ui/PanelRegistry.h"
 #include "Math/Ftol.h"
@@ -83,11 +83,10 @@ using PetTable = std::array<Kernel::PetStats, Kernel::PetStatsCount>;
 // 0x423c65..0x42403d: notes the item and requests its A9 through the game session, like the pet button (0x424610).
 void AskForThePet(Ui::GameHudContext& hud, std::uint32_t key, const Kernel::ItemState& item, std::uint8_t pet)
 {
-    Kernel::WorldRuntime& runtime = hud.world.Runtime();
-    runtime.petTooltipQuery = Kernel::PetTooltipQuery{.key = key, .type = item.id, .scalar = item.scalar1Low};
+    hud.world.PetTooltipQuery() = Kernel::PetTooltipQuery{.key = key, .type = item.id, .scalar = item.scalar1Low};
     const Protocol::Pets::PetInfoRequest request{.pet = pet,
-                                                 .place = static_cast<std::uint8_t>(runtime.ui.field78abb28),
-                                                 .slot = static_cast<std::uint8_t>(runtime.ui.field78abb2c)};
+                                                 .place = static_cast<std::uint8_t>(hud.world.GameUi().field78abb28),
+                                                 .slot = static_cast<std::uint8_t>(hud.world.GameUi().field78abb2c)};
     if (hud.send)
         hud.send(Protocol::Pets::WritePetInfoRequest(request));
 }
@@ -223,14 +222,13 @@ Core::Expected<bool, std::string> DrawThePetTooltip(const ItemTooltipContext& co
         return false;
     Ui::GameHudContext& hud = context.hud;
     Kernel::WorldState& world = hud.world;
-    Kernel::WorldRuntime& runtime = world.Runtime();
     const bool horse = item.id == DarkHorseItem;
     // 0x422a1a..0x422a2d and 0x423c7c..0x423c85: the pet's byte, 1 the horse and 0 the raven.
     const std::uint8_t pet = horse ? Protocol::Pets::DarkHorsePet : Protocol::Pets::DarkRavenPet;
     // 0x4229d4..0x422a12: another place, another type or another D+4 than the last request's.
     const std::uint32_t key = ((static_cast<std::uint32_t>(context.y) & KeyMask) << KeyShift) |
                               (static_cast<std::uint32_t>(context.x) & KeyMask);
-    const Kernel::PetTooltipQuery& query = runtime.petTooltipQuery;
+    const Kernel::PetTooltipQuery& query = world.PetTooltipQuery();
     if (query.key != key || query.type != item.id || query.scalar != item.scalar1Low)
     {
         if (!hud.projecting)
@@ -238,8 +236,8 @@ Core::Expected<bool, std::string> DrawThePetTooltip(const ItemTooltipContext& co
         return true;
     }
     // 0x422a35: 0x4221d0(pet), with the own record opened and closed.
-    PetTable projected = runtime.pets;
-    PetTable& pets = hud.projecting ? projected : runtime.pets;
+    PetTable projected = world.PetStats();
+    PetTable& pets = hud.projecting ? projected : world.PetStats();
     Pets::UpdatePetStats(pet, world, pets, hud.ownRecordDepth, hud.random);
     // 0x422a3a..0x42303d: the prices share the item body's providers, but N and M are local.
     std::int32_t next = 0;

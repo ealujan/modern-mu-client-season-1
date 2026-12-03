@@ -36,7 +36,7 @@ WorldObject* RegisteredObject(std::span<WorldObject> objects, const WorldObjectR
 }
 
 std::int32_t PickTheObject(std::span<WorldObject> objects, const WorldObjectRegistrations& registrations,
-                           const glm::vec3& origin, const glm::vec3& end, bool siegeActive, std::int32_t map)
+                           const glm::vec3& origin, const glm::vec3& end, bool siegeActive, Maps::MapId map)
 {
     const auto entryCount = static_cast<std::int32_t>(registrations.entries.size());
     // 0x59eb99..0x59ebd7.

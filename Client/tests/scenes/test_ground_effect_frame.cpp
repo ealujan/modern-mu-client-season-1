@@ -2,6 +2,7 @@
 
 #include "Crt/CrtRandom.h"
 #include "Data/Terrain/TerrainHeights.h"
+#include "Maps/MapId.h"
 #include "Render/ModelBatch.h"
 #include "Render/Pass3D.h"
 #include "Render/SpriteVertex.h"
@@ -343,7 +344,7 @@ TEST(GroundEffectFrameTest, AnEmptyOriginalSnapshotIsValidUntilReset)
 TEST(GroundEffectFrameTest, KalimaReplayOwnsTheWaterBeforeTheLaterWaterPassAndSurvivesItsRelease)
 {
     const auto heights = std::make_unique<TerrainHeights>();
-    auto water = std::make_unique<Client::MapScripts::Kalima::KalimaWorld>(24);
+    auto water = std::make_unique<Client::MapScripts::Kalima::KalimaWorld>(Client::Maps::MapId{24});
     CrtRandom random;
     ASSERT_TRUE(water->Disturb(50, 50, 3, 1000000, random).HasValue());
     std::array effects{Effect(0x6eb)};

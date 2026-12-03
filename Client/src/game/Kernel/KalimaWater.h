@@ -1,6 +1,7 @@
 #pragma once
 
 #include "Core/Expected.h"
+#include "Maps/MapId.h"
 
 #include <cstdint>
 #include <functional>
@@ -65,7 +66,7 @@ public:
     // A ground effect's decal laid over the water (MapScripts/Kalima/KalimaSurfaceDecal.h).
     [[nodiscard]] virtual Core::Expected<void, std::string>
     DrawSurfaceDecal(Render::ModelBatch& batch, const Terrain::TerrainDecal& decal) const = 0;
-    [[nodiscard]] virtual std::int32_t Map() const = 0;
+    [[nodiscard]] virtual Maps::MapId Map() const = 0;
 
 protected:
     KalimaWater() = default;

@@ -3,6 +3,7 @@
 #include "Audio/Playback.h"
 #include "Core/Expected.h"
 #include "Crt/CrtRandom.h"
+#include "Maps/MapId.h"
 #include "Tables/ItemTable.h"
 #include "Data/Terrain/TerrainGrid.h"
 #include "Models/LogicalAccess.h"
@@ -11,6 +12,7 @@
 #include "Kernel/ActorState.h"
 #include "Kernel/SceneId.h"
 #include "Kernel/WorldRuntime.h"
+#include "Kernel/WorldState.h"
 #include "Sound/SoundRequests.h"
 #include "support/PlayerActors.h"
 #include "support/SentActions.h"
@@ -18,6 +20,7 @@
 
 #include <gtest/gtest.h>
 
+#include <memory>
 #include <array>
 #include <cstddef>
 #include <cstdint>
@@ -87,7 +90,8 @@ protected:
         Client::Actors::ActionSender send{};
         if (m_withSender)
             send = Client::Tests::RecordingActions(m_sent);
-        const ActorStopContext context{.runtime = m_runtime,
+        const ActorStopContext context{.world = *m_world,
+                                       .map = m_map,
                                        .scene = m_scene,
                                        .playerSkeleton = m_skeleton,
                                        .items = m_withItems ? &m_items : nullptr,
@@ -107,12 +111,9 @@ protected:
         return actor.animation.action;
     }
 
-    Client::Kernel::WorldRuntime m_runtime = []
-    {
-        Client::Kernel::WorldRuntime runtime;
-        runtime.map = 0;
-        return runtime;
-    }();
+    std::unique_ptr<Client::Kernel::WorldState> m_world = std::make_unique<Client::Kernel::WorldState>();
+    Client::Kernel::WorldRuntime& m_runtime = m_world->Runtime();
+    Client::Maps::MapId m_map = Client::Maps::MapId{0};
     SceneId m_scene = SceneId::Game;
     Client::Models::Skeleton m_skeleton = Client::Tests::PlayerActionsSkeleton();
     Client::Models::Skeleton m_actorModelSkeleton = Client::Tests::PlayerActionsSkeleton();
@@ -151,7 +152,7 @@ TEST_F(ActorStopTest, SafeZoneOrNoWeaponStands1Or2ForTheElf)
     for (const std::int32_t map : {0, 10, 30})
     {
         SCOPED_TRACE(map);
-        m_runtime.map = map;
+        m_map = Client::Maps::MapId{map};
         EXPECT_EQ(StandOf(armedSafe), 1);
         armedSafe.characterClass = 2;
         EXPECT_EQ(StandOf(armedSafe), 2);
@@ -161,7 +162,7 @@ TEST_F(ActorStopTest, SafeZoneOrNoWeaponStands1Or2ForTheElf)
     for (const std::int32_t map : {11, 23})
     {
         SCOPED_TRACE(map);
-        m_runtime.map = map;
+        m_map = Client::Maps::MapId{map};
         EXPECT_EQ(StandOf(armedSafe), 3);
     }
 }
@@ -326,7 +327,7 @@ TEST_F(ActorStopTest, FlyingMapsOfTheGameSceneAreAFrontier)
     for (const std::int32_t map : {7, 24, 29, 36})
     {
         SCOPED_TRACE(map);
-        m_runtime.map = map;
+        m_map = Client::Maps::MapId{map};
         m_scene = SceneId::Game;
         ActorState hero = UnarmedPlayer();
         const auto stopped = Stop(hero);
@@ -341,7 +342,7 @@ TEST_F(ActorStopTest, FlyingMapsOfTheGameSceneAreAFrontier)
     for (const std::int32_t map : {6, 8, 23, 30, 35, 37})
     {
         SCOPED_TRACE(map);
-        m_runtime.map = map;
+        m_map = Client::Maps::MapId{map};
         EXPECT_EQ(StandOf(UnarmedPlayer()), 1);
     }
 }

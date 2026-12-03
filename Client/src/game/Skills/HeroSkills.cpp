@@ -1,6 +1,7 @@
 #include "Skills/HeroSkills.h"
 #include "Skills/Skill57ce80.h"
 
+#include "Skills/HeroSkillSupport.h"
 #include "Core/Expected.h"
 #include "Crt/CrtRandom.h"
 #include "Kernel/MouseState.h"
@@ -18,7 +19,6 @@
 #include "Skills/HeroSkillsTail.h"
 #include "Skills/HeroSkillsWizard.h"
 #include "Kernel/OwnCharacterRecord.h"
-#include "Kernel/WorldRuntime.h"
 #include "Kernel/WorldState.h"
 #include "Ui/GameUiState.h"
 #include "Kernel/ItemState.h"
@@ -48,7 +48,7 @@ constexpr std::uint16_t PlayerType = Tables::PlayerSkeletonModel;
 constexpr float TeleportFade = 0.1f;
 constexpr float SecondsPerMillisecond = std::bit_cast<float>(std::uint32_t{0x3a83126f}); // [0x6ba128], 0.001
 constexpr double MaximumHoldSeconds = 3600.0;                                            // [0x6ba43c]
-constexpr std::int32_t SpectatorMap = 6;
+constexpr Maps::MapId SpectatorMap = Maps::ArenaMap;
 using Kernel::BaseClassOf;
 using Kernel::CharacterClass;
 using Maps::CastleSiegeMap;
@@ -61,15 +61,10 @@ constexpr std::uint8_t ReleasedChargedSkill = 0x3a;
 constexpr std::size_t PartyOffset = Tables::SkillRecordLayout::Origin;
 constexpr std::size_t WeaponHands = 2; // 0x57d74c: +0xb6c and +0xbb4
 
-bool InRange(std::int32_t value, std::int32_t first, std::int32_t last)
-{
-    return value >= first && value <= last;
-}
-
 // 0x57d1bc..0x57d1d7 and 0x57d3ab..0x57d3c9: auto attack (0x6c8e3c), outside map 6 and Chaos Castle.
-bool AutoAttacksHere(const Kernel::WorldRuntime& runtime)
+bool AutoAttacksHere(const Kernel::WorldState& world, Maps::MapId map)
 {
-    return runtime.ui.autoAttack && runtime.map != SpectatorMap && !IsChaosCastle(runtime.map);
+    return world.GameUi().autoAttack && map != SpectatorMap && !IsChaosCastle(map);
 }
 
 // 0x57d369..0x57d3a5: what can be used from the Blood Castle and Chaos Castle safe zone.
@@ -152,12 +147,12 @@ bool Mounted(const Kernel::ActorState& hero)
 
 Models::LogicalAccess OwnAccess(const HeroSkillContext& context)
 {
-    return Models::LogicalAccess(context.world.Runtime().ownRecordDepth, context.random, Models::OwnRecordCloseRandoms);
+    return Models::LogicalAccess(context.world.OwnRecordDepth(), context.random, Models::OwnRecordCloseRandoms);
 }
 
 Models::LogicalAccess EntryAccess(const HeroSkillContext& context, std::uint8_t skill)
 {
-    return Models::LogicalAccess(context.world.Runtime().skillDepths[skill], context.random,
+    return Models::LogicalAccess(context.world.SkillDepths()[skill], context.random,
                                  static_cast<std::uint16_t>(Tables::SkillRecordSize));
 }
 
@@ -178,11 +173,11 @@ Core::Expected<std::uint8_t, std::string> PartyByteOf(std::uint8_t skill, const 
 }
 
 // 0x5a5540(skill): the siege ones (0x2c, 0x2d, 0x2e, 0x39, 0x49 and 0x4a) only on map 30 with the siege (0x4294b0).
-bool UsableOnThisMap(std::uint8_t skill, const Kernel::WorldRuntime& runtime)
+bool UsableOnThisMap(std::uint8_t skill, const Kernel::WorldState& world, Maps::MapId map)
 {
     const bool siegeSkill =
         skill == 0x2c || skill == 0x2d || skill == 0x2e || skill == 0x39 || skill == 0x49 || skill == 0x4a;
-    return !siegeSkill || (runtime.map == CastleSiegeMap && runtime.castleFlags.siegeActive);
+    return !siegeSkill || (map == CastleSiegeMap && world.CastleFlags().siegeActive);
 }
 
 // 0x420f70(hero, slot): the raven's orders. Without a raven (+0x430), without the click or the right button, or with a
@@ -199,21 +194,20 @@ Core::Expected<bool, std::string> UseTheRavenOrder(const Kernel::ActorState& her
     constexpr std::uint8_t AttackCommand = 3;
     constexpr std::uint8_t PlayerObject = 1;
     constexpr std::uint8_t MonsterObject = 2;
-    Kernel::WorldRuntime& runtime = context.world.Runtime();
-    Ui::GameUiState& ui = runtime.ui;
+    Ui::GameUiState& ui = context.world.GameUi();
     if (!hero.darkSpirit || (!ui.rightClick && !ui.rightDown) || !InRange(slot, FirstOrderSlot, AttackOrderSlot))
         return false;
     std::optional<Protocol::Pets::PetCommand> command;
     if (slot == AttackOrderSlot)
     {
-        const auto attackable = Combat::IsAttackable(context.world, context.controlDown);
+        const auto attackable = Combat::IsAttackable(context.world, context.guild, context.controlDown);
         if (!attackable.HasValue())
             return Core::Unexpected(attackable.Error());
         // 0x558bb0 already checked the −1 and the chosen target's slot.
         if (attackable.Value())
         {
             const Kernel::ActorState& chosen =
-                context.world.Actors()[static_cast<std::size_t>(runtime.selectedTargets[2])];
+                context.world.Actors()[static_cast<std::size_t>(context.world.SelectedTargets()[2])];
             if (chosen.byte88 == MonsterObject || chosen.byte88 == PlayerObject)
                 command = Protocol::Pets::PetCommand{
                     .pet = Protocol::Pets::RavenPet, .command = AttackCommand, .key = chosen.key};
@@ -249,11 +243,10 @@ Core::Expected<bool, std::string> UseTheWeaponSkill(Kernel::ActorState& hero, co
     {
         return false;
     }
-    Kernel::WorldRuntime& runtime = context.world.Runtime();
     std::uint8_t skill = 0;
     {
         const auto own = OwnAccess(context);
-        skill = Kernel::OwnSkillByte(context.world.OwnCharacter(), runtime.movement.weaponSkill.slot);
+        skill = Kernel::OwnSkillByte(context.world.OwnCharacter(), context.movement.weaponSkill.slot);
     }
     // 0x5599db..0x559afa: the listed skills and the types of the published hero's right weapon (+0x2b8, MOVSX).
     const Kernel::ActorState& published = context.world.Hero();
@@ -302,7 +295,6 @@ Core::Expected<bool, std::string> UseTheWeaponSkills(Kernel::ActorState& hero, C
 {
     static constexpr std::array<std::uint8_t, 0x22> MountedSkills{0, 1, 1, 1, 0, 1, 0, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1,
                                                                   0, 0, 0, 1, 1, 0, 1, 1, 1, 1, 1, 1, 1, 1, 0, 1, 0};
-    Kernel::WorldRuntime& runtime = context.world.Runtime();
     for (std::size_t hand = 0; hand < WeaponHands; ++hand)
     {
         if (heroClass == CharacterClass::DarkKnight || heroClass == CharacterClass::MagicGladiator ||
@@ -315,13 +307,13 @@ Core::Expected<bool, std::string> UseTheWeaponSkills(Kernel::ActorState& hero, C
                 // 0x57d582..0x57d61b: the record open, 0x7758580 at 1, the slot and the chosen target if it is
                 // attacked.
                 const auto own = OwnAccess(context);
-                Movement::WeaponSkillRequest& request = runtime.movement.weaponSkill;
+                Movement::WeaponSkillRequest& request = context.movement.weaponSkill;
                 request.active = 1;
                 request.slot = context.world.Hero().skillIndex;
-                const auto attackable = Combat::IsAttackable(context.world, context.controlDown);
+                const auto attackable = Combat::IsAttackable(context.world, context.guild, context.controlDown);
                 if (!attackable.HasValue())
                     return Core::Unexpected(attackable.Error());
-                request.target = attackable.Value() ? runtime.selectedTargets[2] : -1;
+                request.target = attackable.Value() ? context.world.SelectedTargets()[2] : -1;
                 const auto used = UseTheWeaponSkill(hero, context.world.OwnCharacter().equipment[hand], context);
                 if (!used.HasValue() || used.Value())
                     return used;
@@ -371,7 +363,7 @@ enum class RightButton : std::uint8_t
 
 RightButton StepTheRightButton(Kernel::ActorState& hero, std::uint8_t& skill, Kernel::WorldState& world)
 {
-    Ui::GameUiState& ui = world.Runtime().ui;
+    Ui::GameUiState& ui = world.GameUi();
     if (ui.rightHoldFrames != 0)
     {
         if (!ui.rightReleased)
@@ -403,10 +395,9 @@ RightButton StepTheRightButton(Kernel::ActorState& hero, std::uint8_t& skill, Ke
 Core::Expected<void, std::string> UseTheHeroSkill(Kernel::ActorState& hero, const HeroSkillContext& context)
 {
     Kernel::WorldState& world = context.world;
-    Kernel::WorldRuntime& runtime = world.Runtime();
-    Movement::GameMovementState& state = runtime.movement;
-    Kernel::MouseState& mouse = runtime.mouse;
-    Ui::GameUiState& ui = runtime.ui;
+    Movement::GameMovementState& state = context.movement;
+    Kernel::MouseState& mouse = world.Mouse();
+    Ui::GameUiState& ui = world.GameUi();
     // 0x57cfe2..0x57d00f.
     if (state.inputBlocked || ui.mouseOnUi != 0 || (hero.flags78 & FrozenHeroFlag) == FrozenHeroFlag)
         return {};
@@ -446,7 +437,8 @@ Core::Expected<void, std::string> UseTheHeroSkill(Kernel::ActorState& hero, cons
             return {};
         uses = right == RightButton::Uses;
         // 0x57d1bc..0x57d1ef: auto attack with the other choice (0x6c8e38) at 2 and a chosen target.
-        if (AutoAttacksHere(runtime) && runtime.selectedTargets[4] == 2 && runtime.selectedTargets[2] != -1)
+        if (AutoAttacksHere(world, world.CurrentMap()) && world.SelectedTargets()[4] == 2 &&
+            world.SelectedTargets()[2] != -1)
             uses = true;
         if (!uses)
         {
@@ -477,7 +469,7 @@ Core::Expected<void, std::string> UseTheHeroSkill(Kernel::ActorState& hero, cons
         if (ordered.Value())
             return {};
     }
-    if (!UsableOnThisMap(skill, runtime))
+    if (!UsableOnThisMap(skill, world, world.CurrentMap()))
         return {};
     const auto party = PartyByteOf(skill, context);
     if (!party.HasValue())
@@ -489,13 +481,14 @@ Core::Expected<void, std::string> UseTheHeroSkill(Kernel::ActorState& hero, cons
     // 0x57d33d..0x57d3a5: in the safe zone, only in Blood Castle or Chaos Castle and with the listed skills.
     if (hero.safeZone != 0)
     {
-        if (!InRange(runtime.map, FirstBloodCastleMap, LastBloodCastleMap) && !IsChaosCastle(runtime.map))
+        if (!(world.CurrentMap() >= FirstBloodCastleMap && world.CurrentMap() <= LastBloodCastleMap) &&
+            !IsChaosCastle(world.CurrentMap()))
             return {};
         if (!UsableInTheSafeZone(skill))
             return {};
     }
-    if (AutoAttacksHere(runtime))
-        runtime.selectedTargets[4] = AutoTargetOf(heroClass, skill);
+    if (AutoAttacksHere(world, world.CurrentMap()))
+        world.SelectedTargets()[4] = AutoTargetOf(heroClass, skill);
     switch (GateOfTheAction(hero))
     {
     case ActionGate::Passes:

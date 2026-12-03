@@ -1,6 +1,7 @@
 #pragma once
 
 #include "GameApi.h"
+#include "Maps/MapId.h"
 
 #include <cstdint>
 
@@ -8,8 +9,8 @@
 namespace Client::Maps
 {
 // The observed map, except the argument=observed=32 guard, which turns it into 9.
-[[nodiscard]] GAME_API std::int32_t MapAtWorldLoadStart(std::int32_t argumentMap, std::int32_t observedMap);
+[[nodiscard]] GAME_API MapId MapAtWorldLoadStart(MapId argumentMap, MapId observedMap);
 // The caller provides the independent observation after the models; if the map stays stable it matches the guard's
 // result, as in WorldFolderNumber's projection.
-[[nodiscard]] GAME_API std::int32_t WorldFolderAfterModels(std::int32_t observedMap);
+[[nodiscard]] GAME_API std::int32_t WorldFolderAfterModels(MapId observedMap);
 } // namespace Client::Maps

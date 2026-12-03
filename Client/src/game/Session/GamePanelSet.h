@@ -27,7 +27,7 @@ struct WorldEntryResources;
 } // namespace Client::Kernel
 
 // [0x576352c]'s owners in one session: each module's panel, registered once in the world's table
-// (Kernel::RuntimeModules::panelTable), so that every Ui::PanelRegistry over that world reaches them.
+// (Kernel::WorldState::PanelTable), so that every Ui::PanelRegistry over that world reaches them.
 namespace Client::Session
 {
 // What the panels send: the world packets in the clear or in C3, as each writer leaves them, and the same with the

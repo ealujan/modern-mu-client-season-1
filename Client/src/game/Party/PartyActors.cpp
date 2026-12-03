@@ -5,7 +5,6 @@
 #include "Models/LogicalAccess.h"
 #include "Kernel/ActorState.h"
 #include "Kernel/OwnCharacterRecord.h"
-#include "Kernel/WorldRuntime.h"
 #include "Kernel/WorldState.h"
 #include "Ui/PanelRegistry.h"
 #include "Ui/Widget.h"
@@ -46,7 +45,7 @@ using Math::F32;
 
 bool IsInTheParty(const Kernel::WorldState& world, const Kernel::ActorState& actor)
 {
-    return Kernel::IsInTheParty(Kernel::PartyMembers(world.Runtime()), actor);
+    return Kernel::IsInTheParty(Kernel::PartyMembers(world), actor);
 }
 
 void FindThePartyInTheViewport(Kernel::WorldState& world)
@@ -69,7 +68,6 @@ bool PickFromThePartyList(const PartyListPick& context, Ui::PanelRegistry& panel
     if (panels.IsOpen(Ui::PartyPanel))
         return false;
     Kernel::WorldState& world = context.world;
-    Kernel::WorldRuntime& runtime = world.Runtime();
     const std::int32_t width = panels.WorldWidth();
     const Kernel::ActorState& hero = world.Hero();
     const Kernel::CharacterClass heroClass = Kernel::BaseClassOf(hero.characterClass);
@@ -78,9 +76,9 @@ bool PickFromThePartyList(const PartyListPick& context, Ui::PanelRegistry& panel
     const auto mouseY = static_cast<double>(context.mouse.y);
     float top = ListTop;
     bool picked = false;
-    for (std::size_t at = 0; at < Kernel::PartyMemberCount(runtime); ++at)
+    for (std::size_t at = 0; at < Kernel::PartyMemberCount(world); ++at)
     {
-        Kernel::PartySlot& slot = runtime.party.slots[at];
+        Kernel::PartySlot& slot = world.Party().slots[at];
         if (slot.actorIndex < 0)
         {
             if (slot.actorIndex == Kernel::PartyMemberNotInView)

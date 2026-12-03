@@ -1,6 +1,7 @@
 #include "MapScripts/Kalima/KalimaSurfaceDecal.h"
 
 #include "Crt/CrtRandom.h"
+#include "Maps/MapId.h"
 #include "Render/ModelBatch.h"
 #include "Render/Pass3D.h"
 #include "Render/SpriteVertex.h"
@@ -36,7 +37,7 @@ TerrainDecal Decal()
 }
 TEST(KalimaSurfaceDecalTest, DrawsNativeFiftyUnitCellsAndKeepsTheCallersMaterial)
 {
-    KalimaWorld world(24);
+    KalimaWorld world(Client::Maps::MapId{24});
     ModelBatch batch;
     batch.Begin(Client::Render::Pass3D{});
     auto state = batch.State();
@@ -65,7 +66,7 @@ TEST(KalimaSurfaceDecalTest, DrawsNativeFiftyUnitCellsAndKeepsTheCallersMaterial
 }
 TEST(KalimaSurfaceDecalTest, UsesPlaneZeroRegardlessOfTheSelectedPlaneAndPeriodicFields)
 {
-    KalimaWorld world(24);
+    KalimaWorld world(Client::Maps::MapId{24});
     Client::Crt::CrtRandom random;
     ASSERT_TRUE(world.Disturb(50, 50, 3, 1000000, random).HasValue());
     ASSERT_EQ(world.Waves().planes[0][100 * 256 + 100], 3u);
@@ -81,7 +82,7 @@ TEST(KalimaSurfaceDecalTest, UsesPlaneZeroRegardlessOfTheSelectedPlaneAndPeriodi
 }
 TEST(KalimaSurfaceDecalTest, ClipsCellsAtBothEdgesBeforeReadingWaveCorners)
 {
-    KalimaWorld world(24);
+    KalimaWorld world(Client::Maps::MapId{24});
     ModelBatch batch;
     auto decal = Decal();
     decal.x = 0;
@@ -100,7 +101,7 @@ TEST(KalimaSurfaceDecalTest, ClipsCellsAtBothEdgesBeforeReadingWaveCorners)
 }
 TEST(KalimaSurfaceDecalTest, RotatesTextureCoordinatesAndStretchesUWithoutMovingGeometry)
 {
-    KalimaWorld world(24);
+    KalimaWorld world(Client::Maps::MapId{24});
     ModelBatch batch;
     auto decal = Decal();
     decal.angle = 90;
@@ -121,7 +122,7 @@ TEST(KalimaSurfaceDecalTest, RotatesTextureCoordinatesAndStretchesUWithoutMoving
 }
 TEST(KalimaSurfaceDecalTest, PreservesTheNativeNeg32PhysicalTextureBinding)
 {
-    KalimaWorld world(24);
+    KalimaWorld world(Client::Maps::MapId{24});
     ModelBatch batch;
     auto decal = Decal();
     for (const std::int32_t selector : {-1, std::numeric_limits<std::int32_t>::min()})
@@ -137,7 +138,7 @@ TEST(KalimaSurfaceDecalTest, PreservesTheNativeNeg32PhysicalTextureBinding)
 
 TEST(KalimaSurfaceDecalTest, RejectsTheNonProgressingNativeFloatLoopAfterPublishingItsBinding)
 {
-    KalimaWorld world(24);
+    KalimaWorld world(Client::Maps::MapId{24});
     ModelBatch batch;
     auto decal = Decal();
     decal.width = 16777215.0f; // ftol(side)+1: 2^24; adding float 1 no longer progresses at the end.
@@ -150,7 +151,7 @@ TEST(KalimaSurfaceDecalTest, RejectsTheNonProgressingNativeFloatLoopAfterPublish
 
 TEST(KalimaSurfaceDecalTest, RejectsAnUnknownPositiveSlotBeforePublishingAFalseBinding)
 {
-    KalimaWorld world(24);
+    KalimaWorld world(Client::Maps::MapId{24});
     ModelBatch batch;
     auto decal = Decal();
     decal.slot = static_cast<std::int32_t>(Client::Render::OriginalTextureSlotCount);
@@ -162,7 +163,7 @@ TEST(KalimaSurfaceDecalTest, RejectsAnUnknownPositiveSlotBeforePublishingAFalseB
 
 TEST(KalimaSurfaceDecalTest, PublishesTheBindingBeforeAConversionFailureOrAnEmptyRegion)
 {
-    KalimaWorld world(24);
+    KalimaWorld world(Client::Maps::MapId{24});
     ModelBatch batch;
     auto decal = Decal();
     decal.x = std::numeric_limits<float>::infinity();

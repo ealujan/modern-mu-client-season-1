@@ -180,7 +180,8 @@ Core::Expected<void, std::string> SystemLine(const Kernel::WorldEntryResources& 
     if (resources.textMeasure == nullptr)
         return Core::Unexpected(std::format("{}: 0x555190 sin el medidor de los textos", where));
     const Core::PixelSize screen = resources.screen ? resources.screen() : Core::PixelSize{640, 480};
-    return Chat::AddGameMessage(resources.world.Runtime(), *resources.textMeasure, screen, {}, text, Ui::SystemMessage);
+    return Chat::AddGameMessage(resources.world, resources.world.Runtime().chat, *resources.textMeasure, screen, {},
+                                text, Ui::SystemMessage);
 }
 
 Core::Expected<void, std::string> PickUpMessage(const Protocol::Items::PickUpResult& result,
@@ -219,8 +220,7 @@ Core::Expected<void, std::string> FruitBox(Kernel::WorldState& world, const Tabl
     const auto line = TextOf(texts, text, where);
     if (!line.HasValue())
         return Core::Unexpected(line.Error());
-    Kernel::WorldRuntime& runtime = world.Runtime();
-    Ui::OpenMessageBox(runtime.dialogBox, runtime.dialogs, line.Value());
+    Ui::OpenMessageBox(world.DialogBox(), world.Dialogs(), line.Value());
     return {};
 }
 
@@ -231,8 +231,7 @@ Core::Expected<void, std::string> FormattedFruitBox(Kernel::WorldState& world, c
     const auto line = TextOf(texts, text, where);
     if (!line.HasValue())
         return Core::Unexpected(line.Error());
-    Kernel::WorldRuntime& runtime = world.Runtime();
-    Ui::OpenMessageBox(runtime.dialogBox, runtime.dialogs, Crt::Sprintf(line.Value()));
+    Ui::OpenMessageBox(world.DialogBox(), world.Dialogs(), Crt::Sprintf(line.Value()));
     return {};
 }
 
@@ -246,8 +245,7 @@ Core::Expected<void, std::string> FruitFailureBox(Kernel::WorldState& world, con
         return Core::Unexpected(format.Error());
     if (!argument.HasValue())
         return Core::Unexpected(argument.Error());
-    Kernel::WorldRuntime& runtime = world.Runtime();
-    Ui::OpenMessageBox(runtime.dialogBox, runtime.dialogs, Crt::Sprintf(format.Value(), argument.Value()));
+    Ui::OpenMessageBox(world.DialogBox(), world.Dialogs(), Crt::Sprintf(format.Value(), argument.Value()));
     return {};
 }
 
@@ -257,9 +255,8 @@ Core::Expected<void, std::string> EatTheFruit(const Protocol::Items::StatFruit& 
 {
     // 0x4deb74 and 0x4deb88: the slot's stat and its text (energy, vitality, agility, strength and command).
     constexpr std::array<std::size_t, 5> StatTexts{168, 169, 167, 166, 1900};
-    Kernel::WorldRuntime& runtime = world.Runtime();
     {
-        const Models::LogicalAccess own(runtime.ownRecordDepth, random, Models::OwnRecordCloseRandoms);
+        const Models::LogicalAccess own(world.OwnRecordDepth(), random, Models::OwnRecordCloseRandoms);
         Kernel::OwnCharacterRecord& record = world.OwnCharacter();
         const std::array<std::uint16_t*, 5> stats{&record.energy, &record.vitality, &record.agility, &record.strength,
                                                   &record.leadership};
@@ -288,7 +285,7 @@ Core::Expected<void, std::string> EatTheFruit(const Protocol::Items::StatFruit& 
     if (!tail.HasValue())
         return Core::Unexpected(tail.Error());
     Ui::OpenMessageBox(
-        runtime.dialogBox, runtime.dialogs,
+        world.DialogBox(), world.Dialogs(),
         Crt::Sprintf(format.Value(), statName.Value(), static_cast<std::int32_t>(fruit.points), tail.Value()));
     return {};
 }
@@ -391,8 +388,8 @@ Core::Expected<void, std::string> ApplyFloorItemsCreate(const Protocol::Items::F
             return Terrain::TerrainHeightAt(*terrain.heights, *terrain.attributes, x, y, fixedHeight);
         },
         .clock = resources.clock != nullptr ? resources.clock->Now() : Core::Duration{},
-        .soundRequest = [&runtime = world.Runtime()](Audio::SoundId sound, const glm::vec3& position)
-        { runtime.RequestSound(sound, position); },
+        .soundRequest = [&world](Audio::SoundId sound, const glm::vec3& position)
+        { world.RequestSound(sound, position); },
         .effects = &world.Map().effects};
     auto& items = world.DrawTail().floorItems;
     for (const Protocol::Items::FloorItemEntry& entry : create.items)
@@ -433,7 +430,7 @@ Core::Expected<void, std::string> ApplyPickUpResult(const Protocol::Items::PickU
         if (result.result == Protocol::Items::ZenPickedUp)
         {
             // 0x4d0ce0..0x4d0f5f: zen in +0xecc with the record open.
-            const Models::LogicalAccess own(runtime.ownRecordDepth, resources.cloth.random,
+            const Models::LogicalAccess own(world.OwnRecordDepth(), resources.cloth.random,
                                             Models::OwnRecordCloseRandoms);
             world.OwnCharacter().zen = result.zen;
         }
@@ -447,7 +444,7 @@ Core::Expected<void, std::string> ApplyPickUpResult(const Protocol::Items::PickU
             return said;
         // 0x4d1051..0x4d10b1: the sound by the type in pkt[4]'s bytes, also with zen.
         const std::int32_t type = Protocol::Items::InventoryItemType(InventoryItemBytes(result.item));
-        runtime.RequestSound(IsAJewel(type, true) ? JewelSound : ItemPickUpSound);
+        world.RequestSound(IsAJewel(type, true) ? JewelSound : ItemPickUpSound);
     }
     // 0x4d10b9.
     runtime.items.floor.pendingPickUp = -1;
@@ -461,7 +458,7 @@ Core::Expected<void, std::string> ApplyShortZenPickUp(const Protocol::Items::Sho
     Kernel::WorldRuntime& runtime = world.Runtime();
     {
         // 0x4d0ce0..0x4d0f5f: zen in +0xecc with the record open.
-        const Models::LogicalAccess own(runtime.ownRecordDepth, resources.cloth.random, Models::OwnRecordCloseRandoms);
+        const Models::LogicalAccess own(world.OwnRecordDepth(), resources.cloth.random, Models::OwnRecordCloseRandoms);
         world.OwnCharacter().zen = result.zen;
     }
     const Protocol::Items::PickUpResult zen{.result = Protocol::Items::ZenPickedUp, .zen = result.zen};
@@ -472,10 +469,10 @@ Core::Expected<void, std::string> ApplyShortZenPickUp(const Protocol::Items::Sho
     return {};
 }
 
-void ApplyShortPickUpResult(Kernel::WorldState& world)
+void ApplyShortPickUpResult(ItemsState& items)
 {
     // 0x4d10b9.
-    world.Runtime().items.floor.pendingPickUp = -1;
+    items.floor.pendingPickUp = -1;
 }
 
 Core::Expected<void, std::string> ApplyStatFruit(const Protocol::Items::StatFruit& fruit, Kernel::WorldState& world,
@@ -520,13 +517,13 @@ Core::Expected<void, std::string> ApplyStatFruit(const Protocol::Items::StatFrui
         break;
     }
     // 0x4de7e4, 0x4de802, 0x4de838, 0x4dea4c, 0x4dea6a, 0x4deaa0 and 0x4deb0e: the wait, on every path.
-    world.Runtime().ui.field5767954 = 0;
+    world.GameUi().field5767954 = 0;
     return shown;
 }
 
 void ApplyShortStatFruit(Kernel::WorldState& world)
 {
     // 0x4de7e4, 0x4de802, 0x4de838, 0x4dea4c, 0x4dea6a, 0x4deaa0 and 0x4deb0e.
-    world.Runtime().ui.field5767954 = 0;
+    world.GameUi().field5767954 = 0;
 }
 } // namespace Client::Items::In

@@ -33,6 +33,8 @@
 #include "Terrain/WorldTerrain.h"
 #include "Session/ModuleStates.h"
 
+#include "Kernel/WorldRuntime.h"
+#include "Maps/MapId.h"
 #include "support/FakeTextureStore.h"
 #include "support/FixedRandom.h"
 #include "support/GoldenDir.h"
@@ -100,7 +102,7 @@ protected:
         EXPECT_TRUE(terrain.HasValue());
         if (terrain.HasValue())
         {
-            state.RetainTerrain(55, std::move(terrain).Value());
+            state.RetainTerrain(Client::Maps::MapId{55}, std::move(terrain).Value());
         }
         auto context = Context();
         context.dataRoot = Client::Tests::RepoDataDir();
@@ -280,7 +282,7 @@ TEST_F(SharedGameCameraTest, ReceivingSlotZeroWritesTheSharedHeroXYBeforeTheCame
     ASSERT_NO_FATAL_FAILURE(online.LogIn());
     m_cameraInput.hero = {17500.0f, 20000.0f, 165.0f};
     Client::Kernel::WorldState world;
-    Client::FrontEnd::SelectionState state(world);
+    Client::FrontEnd::SelectionState state(world, world.Runtime().guild);
     Client::Scenes::CharacterSelectScene selection(SelectionContext(state), m_data, m_models, &online.session);
     ASSERT_TRUE(selection.Enter().HasValue());
     online.ReceiveTheList({{0, "char0001"}});
@@ -305,7 +307,7 @@ TEST_F(SharedGameCameraTest, TheSlotZeroSelectionPassDoesNotDependOnInitialHeroZ
         Client::Tests::LoggedInSession online;
         ASSERT_NO_FATAL_FAILURE(online.LogIn());
         Client::Kernel::WorldState world;
-        Client::FrontEnd::SelectionState state(world);
+        Client::FrontEnd::SelectionState state(world, world.Runtime().guild);
         Client::Scenes::CharacterSelectScene selection(SelectionContext(state), m_data, m_models, &online.session);
         ASSERT_TRUE(selection.Enter().HasValue());
         online.ReceiveTheList({{0, "char0001"}});
@@ -326,7 +328,7 @@ TEST_F(SharedGameCameraTest, ReenteringWithTheSameSlotZeroRefreshesTheSharedHero
     Client::Tests::LoggedInSession online;
     ASSERT_NO_FATAL_FAILURE(online.LogIn());
     Client::Kernel::WorldState world;
-    Client::FrontEnd::SelectionState state(world);
+    Client::FrontEnd::SelectionState state(world, world.Runtime().guild);
     const auto context = SelectionContext(state);
     Client::Scenes::CharacterSelectScene selection(context, m_data, m_models, &online.session);
     ASSERT_TRUE(selection.Enter().HasValue());

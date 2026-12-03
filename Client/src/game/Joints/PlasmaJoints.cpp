@@ -90,34 +90,34 @@ void CreatePlasmaJoint(Kernel::JointState& joint, const Kernel::JointRequest& re
     joint.maximumCount = Points;
     joint.life = Life;
     constexpr float Tenth = Math::Tenth, Fifth = Math::Fifth;
-    constexpr float Third = std::bit_cast<float>(0x3e99999au), Sixth = std::bit_cast<float>(0x3f19999au);
-    constexpr float Seventh = std::bit_cast<float>(0x3f333333u), Eighth = std::bit_cast<float>(0x3f4ccccdu);
+    constexpr float ThreeTenths = std::bit_cast<float>(0x3e99999au), SixTenths = std::bit_cast<float>(0x3f19999au);
+    constexpr float SevenTenths = std::bit_cast<float>(0x3f333333u), EightTenths = std::bit_cast<float>(0x3f4ccccdu);
     constexpr std::uint16_t Lightning = 0x614, Storm = 0x632;
     switch (joint.subtype)
     {
     case 0:
         joint.texture = Lightning;
-        joint.light = {Seventh, 1, Seventh};
+        joint.light = {SevenTenths, 1, SevenTenths};
         break;
     case 1:
         joint.texture = Lightning;
-        joint.light = {1, Sixth, Sixth};
+        joint.light = {1, SixTenths, SixTenths};
         break;
     case 2:
         joint.texture = Lightning;
-        joint.light = {Seventh, Seventh, 1};
+        joint.light = {SevenTenths, SevenTenths, 1};
         break;
     case 3:
         joint.texture = Storm;
-        joint.light = {Tenth, Eighth, Tenth};
+        joint.light = {Tenth, EightTenths, Tenth};
         break;
     case 4:
         joint.texture = Storm;
-        joint.light = {1, Third, Fifth};
+        joint.light = {1, ThreeTenths, Fifth};
         break;
     case 5:
         joint.texture = Storm;
-        joint.light = {Fifth, Third, 1};
+        joint.light = {Fifth, ThreeTenths, 1};
         break;
     default:
         break;

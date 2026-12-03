@@ -8,6 +8,7 @@
 #include <cstddef>
 #include <optional>
 #include <span>
+#include <string>
 #include <string_view>
 #include <utility>
 #include <vector>
@@ -39,5 +40,14 @@ Core::Expected<TextTable, Data::DataError> LoadTextTable(std::span<const std::by
     std::ranges::copy(file.first(TextTableSize), decoded.begin());
     Crypto::Xor3(decoded);
     return TextTable(std::move(records));
+}
+
+std::string RecordName(std::span<const std::byte> record)
+{
+    const auto end = std::ranges::find(record, std::byte{0});
+    std::string name;
+    for (auto at = record.begin(); at != end; ++at)
+        name.push_back(static_cast<char>(*at));
+    return name;
 }
 } // namespace Client::Tables

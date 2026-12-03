@@ -1,4 +1,5 @@
 #include "Audio/ISoundCatalog.h"
+#include "Maps/MapId.h"
 #include "Sound/SoundCatalog.h"
 
 #include <gtest/gtest.h>
@@ -32,22 +33,22 @@ TEST(SoundCatalogTest, StartupRegistrationsFollowNativeCallOrder)
 
 TEST(SoundCatalogTest, WorldRegistrationsFollowActiveMapBranch)
 {
-    const auto bloodCastle = Sound::WorldSoundsForMap(11);
+    const auto bloodCastle = Sound::WorldSoundsForMap(Client::Maps::MapId{11});
     ASSERT_EQ(bloodCastle.size(), 1);
     EXPECT_EQ(bloodCastle[0].id, 0x8b);
 
-    const auto chaosCastle = Sound::WorldSoundsForMap(18);
+    const auto chaosCastle = Sound::WorldSoundsForMap(Client::Maps::MapId{18});
     ASSERT_EQ(chaosCastle.size(), 1);
     EXPECT_EQ(chaosCastle[0].id, 0x99);
 
-    EXPECT_EQ(Sound::WorldSoundsForMap(24).size(), 15);
-    EXPECT_EQ(Sound::WorldSoundsForMap(36).size(), 15);
-    EXPECT_EQ(Sound::WorldSoundsForMap(30).size(), 26);
-    EXPECT_EQ(Sound::WorldSoundsForMap(31).size(), 32);
-    EXPECT_EQ(Sound::WorldSoundsForMap(33).size(), 34);
-    EXPECT_EQ(Sound::WorldSoundsForMap(34).size(), 55);
-    EXPECT_TRUE(Sound::WorldSoundsForMap(35).empty());
-    EXPECT_TRUE(Sound::WorldSoundsForMap(-1).empty());
+    EXPECT_EQ(Sound::WorldSoundsForMap(Client::Maps::MapId{24}).size(), 15);
+    EXPECT_EQ(Sound::WorldSoundsForMap(Client::Maps::MapId{36}).size(), 15);
+    EXPECT_EQ(Sound::WorldSoundsForMap(Client::Maps::MapId{30}).size(), 26);
+    EXPECT_EQ(Sound::WorldSoundsForMap(Client::Maps::MapId{31}).size(), 32);
+    EXPECT_EQ(Sound::WorldSoundsForMap(Client::Maps::MapId{33}).size(), 34);
+    EXPECT_EQ(Sound::WorldSoundsForMap(Client::Maps::MapId{34}).size(), 55);
+    EXPECT_TRUE(Sound::WorldSoundsForMap(Client::Maps::MapId{35}).empty());
+    EXPECT_TRUE(Sound::WorldSoundsForMap(Client::Maps::MapId{-1}).empty());
 }
 
 TEST(SoundCatalogTest, ReturnsExactMapAlternativePath)

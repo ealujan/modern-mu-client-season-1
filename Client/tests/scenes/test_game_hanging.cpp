@@ -5,6 +5,7 @@
 
 #include "Crt/CrtRandom.h"
 #include "Data/Models/Model.h"
+#include "Maps/MapId.h"
 #include "Render/ModelBatch.h"
 #include "Math/HalfLifeMath.h"
 #include "Models/Pose.h"
@@ -629,7 +630,7 @@ TEST_F(GameHangingTest, TheAction8cSwordThrowsFourSparksFromItsFirstBone)
 
     m_random = Client::Crt::CrtRandom{seed};
     GameHangingPass pass = Pass(models);
-    pass.map = 10;
+    pass.map = Client::Maps::MapId{10};
     ASSERT_TRUE(Client::Actors::Drawing::DrawGameHanging(m_actor, pass).HasValue());
     EXPECT_EQ(m_random.State(), Skipped(seed, Before + 1).State());
 }
@@ -921,7 +922,7 @@ TEST_F(GameHangingTest, TheEventMapsSkipTheWingsAndThePet)
     const HangingModels models({Helper02});
     m_actor.pet.model = Helper02;
     GameHangingPass pass = Pass(models);
-    pass.map = 20;
+    pass.map = Client::Maps::MapId{20};
 
     const auto result = Client::Actors::Drawing::DrawGameHanging(m_actor, pass);
 
@@ -1044,7 +1045,7 @@ TEST_F(GameHangingTest, TheSignFadesInChaosCastleWithTheHerosFlag)
     m_actor.byte360 = 5;
     m_actor.layer = Client::Kernel::GameMasterLayer{};
     GameHangingPass pass = Pass(models);
-    pass.map = 20;
+    pass.map = Client::Maps::MapId{20};
 
     ASSERT_TRUE(Client::Actors::Drawing::DrawGameHanging(m_actor, pass).HasValue());
     ASSERT_TRUE(m_actor.layer.has_value());
@@ -1097,7 +1098,7 @@ TEST_F(GameHangingTest, TheBloodCastleWeaponHangsFromTheWingsPlaceOnlyInBloodCas
             m_actor.byte360 = weapon;
             m_actor.wings.animation = {.action = 0, .frame = 7.5f, .previousAction = 9, .previousKey = 5};
             GameHangingPass pass = Pass(models);
-            pass.map = map;
+            pass.map = Client::Maps::MapId{map};
 
             const auto result = Client::Actors::Drawing::DrawGameHanging(m_actor, pass);
 
@@ -1132,7 +1133,7 @@ TEST_F(GameHangingTest, AGameMasterInBloodCastleHangsTheWeaponLeftInTheBackSlot)
         m_actor.hands[0].model = Sword;
         m_actor.byte360 = 5;
         GameHangingPass pass = Pass(models);
-        pass.map = 11;
+        pass.map = Client::Maps::MapId{11};
 
         const auto result = Client::Actors::Drawing::DrawGameHanging(m_actor, pass);
 
@@ -1145,7 +1146,7 @@ TEST_F(GameHangingTest, AGameMasterInBloodCastleHangsTheWeaponLeftInTheBackSlot)
         m_actor.layer.reset();
         const HangingModels models({MuSign});
         GameHangingPass pass = Pass(models);
-        pass.map = 17;
+        pass.map = Client::Maps::MapId{17};
 
         const auto result = Client::Actors::Drawing::DrawGameHanging(m_actor, pass);
 
@@ -1166,7 +1167,7 @@ TEST_F(GameHangingTest, EverySiegeRoleCreatesItsAtlasLayerAndDrawsItsFrame)
         m_actor.layer.reset();
         m_sprites.Clear();
         GameHangingPass pass = Pass(models);
-        pass.map = 30;
+        pass.map = Client::Maps::MapId{30};
         pass.siegeActive = true;
         const auto drawn = Client::Actors::Drawing::DrawGameHanging(m_actor, pass);
         ASSERT_TRUE(drawn.HasValue()) << drawn.Error();
@@ -1255,7 +1256,7 @@ TEST_F(GameHangingTest, AMonsterSkipsTheBackTheLayerAndTheEventWeapon)
     for (std::size_t index = 0; index < Name.size(); ++index)
         m_actor.name[index] = static_cast<std::byte>(Name[index]);
     GameHangingPass pass = Pass(models);
-    pass.map = 11;
+    pass.map = Client::Maps::MapId{11};
 
     const auto result = Client::Actors::Drawing::DrawGameHanging(m_actor, pass);
 

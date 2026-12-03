@@ -5,6 +5,7 @@
 #include "Data/Terrain/TerrainAttributes.h"
 #include "Data/Terrain/TerrainGrid.h"
 #include "Kernel/ModelEffectArguments.h"
+#include "Maps/MapId.h"
 #include "Math/X87.h"
 #include "Math/OriginalRotation.h"
 #include "Effects/GameModelEffects.h"
@@ -380,7 +381,7 @@ struct StepHarness
     std::unique_ptr<Client::Particles::FrameSprites> sprites = std::make_unique<Client::Particles::FrameSprites>();
     std::unique_ptr<Client::Data::Terrain::TerrainAttributes> attributes =
         std::make_unique<Client::Data::Terrain::TerrainAttributes>();
-    std::int32_t map = 0;
+    Client::Maps::MapId map{0};
     float shake = 0.0f;
     bool withShake = true;
     std::uint8_t depth = 0;
@@ -811,7 +812,7 @@ TEST(BlastModelEffectsTest, TheSpinningItemDropsOneKalimaFallInKalima)
     {
         SCOPED_TRACE(map);
         StepHarness harness;
-        harness.map = map;
+        harness.map = Client::Maps::MapId{map};
         CrtRandom random(7);
         CrtRandom replay(7);
         const glm::vec3 owner{500, 600, 70};

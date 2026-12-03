@@ -27,6 +27,7 @@
 #include "support/AppPrinters.h"
 #include "support/Bytes.h"
 #include "support/FakeClock.h"
+#include "support/FakeSceneFrameHooks.h"
 #include "support/FakeSocket.h"
 #include "support/IdleScene.h"
 #include "support/MuClientNetFixtures.h"
@@ -89,6 +90,7 @@ using Client::Scenes::IScene;
 using Client::Scenes::SceneManager;
 using Client::Tests::AddressReply;
 using Client::Tests::Bytes;
+using Client::Tests::FakeSceneFrameHooks;
 using Client::Tests::FromTheGameServer;
 using Client::Tests::GameHello;
 using Client::Tests::GameServerEncryption;
@@ -630,8 +632,9 @@ TEST(ServerSessionTest, KeepsTheKeepaliveWhileMinimized)
     Harness tested(IdentityObfuscation::Shared());
     ASSERT_NO_FATAL_FAILURE(tested.ReachLoggedIn());
     RecordingFrameTarget frame;
+    FakeSceneFrameHooks hooks([&tested] { return tested.session.Poll(); });
     SceneManager scenes([](SceneId) -> std::unique_ptr<IScene> { return std::make_unique<IdleScene>(); }, frame,
-                        tested.clock, [&tested] { return tested.session.Poll(); }, tested.log);
+                        tested.clock, hooks, tested.log);
     ASSERT_TRUE(scenes.Start(SceneId::CharacterSelect).HasValue());
     GameLoop loop{tested.clock, scenes, PacingMode::Decoupled};
     WindowState minimized;

@@ -10,7 +10,6 @@
 #include "Protocol/Outgoing.h"
 #include "Protocol/Pets/PetInfo.h"
 
-#include "Kernel/WorldRuntime.h"
 #include "Kernel/WorldState.h"
 #include "Ui/LetterModel.h"
 #include "Ui/OldWindows.h"
@@ -191,7 +190,7 @@ TEST(ServerSessionTest, TheExitLeavesTheRoomOfEachChatWindow)
     ASSERT_EQ(sockets, 1);
     ASSERT_TRUE(session.Poll().HasValue());
     ASSERT_TRUE(session.Poll().HasValue());
-    Client::Ui::OldWindowManager& manager = world->world.Runtime().oldWindows;
+    Client::Ui::OldWindowManager& manager = world->world.OldWindows();
     Client::Ui::OldWindow chat;
     chat.kind = Client::Ui::OldWindowKind::ChatWindow;
     chat.base.id = 42;

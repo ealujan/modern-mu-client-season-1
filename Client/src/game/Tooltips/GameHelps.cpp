@@ -1,12 +1,12 @@
 #include "Tooltips/GameHelps.h"
 
 #include "Core/Expected.h"
+#include "Kernel/HudState.h"
 #include "Tables/TextTable.h"
 #include "Render/SpriteBatch.h"
 #include "Ui/GameHudContext.h"
 #include "Tooltips/GameTooltips.h"
 #include "Tooltips/TooltipLines.h"
-#include "Kernel/WorldRuntime.h"
 #include "Ui/PanelRegistry.h"
 
 #include <cstddef>

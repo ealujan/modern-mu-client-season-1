@@ -4,6 +4,7 @@
 #include "Data/Models/Model.h"
 #include "Data/Textures/TextureSet.h"
 #include "GameApi.h"
+#include "Maps/MapId.h"
 #include "Models/IModelLibrary.h"
 #include "Models/MeshTraits.h"
 #include "Models/ModelId.h"
@@ -50,7 +51,7 @@ struct FaunaModelLoadContext
     Core::Log& log;
     Models::ModelTextureSlots& slots;
     ModelTextureTable* sharedTextures = nullptr;
-    // WorldRuntime::modelSounds: 0x612d90 writes the model's sound table (0x612c80, 0x613127) after loading it with
+    // WorldState::ModelSounds(): 0x612d90 writes the model's sound table (0x612c80, 0x613127) after loading it with
     // meshes. With nullptr it does not write it.
     Sound::ModelSoundTable* sounds = nullptr;
     Audio::IPlayback* audio = nullptr;
@@ -89,7 +90,7 @@ public:
     // speeds, the factor, the first switch, action 1 that does not repeat and the third switch, with their .wav
     // (SoundFiles), the ten action sounds (SoundActions), the head bone (+0x54), byte +0x88 and the fixed textures. A
     // speed outside the model's actions (the original writes outside its array) fails.
-    [[nodiscard]] Core::Expected<void, std::string> LoadMonster(std::int32_t number, std::int32_t map,
+    [[nodiscard]] Core::Expected<void, std::string> LoadMonster(std::int32_t number, Maps::MapId map,
                                                                 FaunaModelLoadContext& context);
     // 0x612270(model): with the model already holding actions, nothing (0x612298..0x61229f). Otherwise its case (the
     // .bmd files of the Npc and Object35 folders, the parts of 0x1cb..0x1cd, their textures and their .wav) and the

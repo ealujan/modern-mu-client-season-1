@@ -29,6 +29,7 @@
 #include "FrontEnd/CreatePreview.h"
 #include "Actors/FullSetScan.h"
 #include "Tables/GameData.h"
+#include "Scenes/FrameScript.h"
 #include "Scenes/IScene.h"
 #include "Render/Frame/SceneCanvas.h"
 #include "Scenes/SceneContext.h"
@@ -52,6 +53,7 @@
 #include <cstdint>
 #include <functional>
 #include <optional>
+#include <span>
 #include <string>
 #include <string_view>
 #include <vector>
@@ -118,6 +120,22 @@ public:
     [[nodiscard]] std::optional<std::string> Failure() const override;
     [[nodiscard]] const Kernel::ActorState& PreviewActor() const;
 
+    // The step and the draw as tables of stages (Scenes/FrameScript.h), in the original's order. Their frames are
+    // defined in CharacterSelectScene.cpp.
+    struct StepFrame;
+    struct DrawFrame;
+    // The original's frame around the selection's step: the scene and the cloth's wind (0x637cec).
+    [[nodiscard]] static std::span<const FrameStage<StepFrame>> StepStages();
+    // The new UI (0x63778c, before 0x6342c0) and 0x6342c0, from the entry with the list (0x6342e5) to the mouse
+    // (0x6344d3).
+    [[nodiscard]] static std::span<const FrameStage<StepFrame>> SceneStepStages();
+    // 0x6342ef..0x634315: the objects, the helpers, the list's characters, the NewFace, the effects and the particles.
+    [[nodiscard]] static std::span<const FrameStage<StepFrame>> CharacterStepStages();
+    // 0x634680, from the camera (0x6346ca) to the cursor (0x634980), after the wait for the list.
+    [[nodiscard]] static std::span<const FrameStage<DrawFrame>> DrawStages();
+    // 0x634680's 3D pass, from the records (0x6347ba) to the eye pass (0x63490d).
+    [[nodiscard]] static std::span<const FrameStage<DrawFrame>> WorldPassStages();
+
 private:
     // A list character at its slot, with the entry it came from.
     struct Character
@@ -143,8 +161,24 @@ private:
     [[nodiscard]] Actors::CharacterStepContext CharacterContext();
     // The selection's terrain or, before it lends one, the current map's.
     [[nodiscard]] const Terrain::WorldTerrain* StepTerrain() const;
-    void StepCharacters();
-    void StepTheScene(const Input::InputState& input);
+    StageResult StepTheScene(StepFrame& step);
+    StageResult BlowTheClothWind(StepFrame& step);
+    StageResult StepTheNewUi(StepFrame& step);
+    StageResult NoticeTheSessionFailure(StepFrame& step);
+    StageResult EnterWithTheList(StepFrame& step);
+    StageResult LightTheTerrain(StepFrame& step);
+    StageResult StepTheCharacters(StepFrame& step);
+    StageResult TakeTheReplies(StepFrame& step);
+    StageResult EnterOrEscape(StepFrame& step);
+    StageResult FollowTheMouse(StepFrame& step);
+    StageResult StepThePresentation(StepFrame& step);
+    StageResult StepTheObjects(StepFrame& step);
+    StageResult StepTheHelpers(StepFrame& step);
+    StageResult StepTheListCharacters(StepFrame& step);
+    StageResult StepTheNewFace(StepFrame& step);
+    StageResult StepTheEffects(StepFrame& step);
+    StageResult StepTheParticles(StepFrame& step);
+    StageResult FollowTheAnimations(StepFrame& step);
     // Whether it opened notice 0x70 in this step.
     bool ShowTheFailure();
     // With the F3 01 reply (0x4c2290): with 1, 0x5d closes; with 0 or 2, the create window opens again with its notice
@@ -187,13 +221,37 @@ private:
     [[nodiscard]] bool HasTheWorld() const;
     // The terrain 54 height (0x5f93c0) for the butterfly and the particles; empty without terrain.
     [[nodiscard]] std::function<double(float, float)> TerrainHeight();
-    // 0x634680 from 0x6347e9 to 0x6213f0: the chosen one's light, the world, the characters, the tail, the chosen one's
-    // two 0x729 and the eye pass. Without the world, only the characters.
-    void DrawTheWorldAndTheCharacters(Render::Frame::SceneCanvas& canvas, float alpha, const Render::Pass3D& pass,
-                                      const Render::Camera3D& camera, std::uint8_t map, Kernel::PoseBuffer* poseCarry,
-                                      int scanFrames);
-    void DrawTheCharacters(Render::Frame::SceneCanvas& canvas, float alpha, std::uint8_t map,
-                           Kernel::PoseBuffer* poseCarry, int scanFrames);
+    StageResult WaitForTheList(DrawFrame& draw);
+    StageResult SyncTheDrawnCharacters(DrawFrame& draw);
+    StageResult PlaceTheCamera(DrawFrame& draw);
+    StageResult DrawTheBackgrounds(DrawFrame& draw);
+    StageResult DrawTheWorldPass(DrawFrame& draw);
+    StageResult DrawTheNotices(DrawFrame& draw);
+    StageResult DrawTheWindows(DrawFrame& draw);
+    StageResult FinishWithTheCursor(DrawFrame& draw);
+    StageResult PlaceTheRecords(DrawFrame& draw);
+    StageResult DrawWithoutTheWorld(DrawFrame& draw);
+    StageResult BeginTheWorldFrame(DrawFrame& draw);
+    StageResult LightTheChosenOne(DrawFrame& draw);
+    StageResult DrawTheTerrain(DrawFrame& draw);
+    StageResult DrawTheObjects(DrawFrame& draw);
+    StageResult DrawTheCharacters(DrawFrame& draw);
+    StageResult DrawTheHelpers(DrawFrame& draw);
+    StageResult DrawTheRibbons(DrawFrame& draw);
+    StageResult LendTheChosenLight(DrawFrame& draw);
+    StageResult DrawTheEyePass(DrawFrame& draw);
+    // A list character as 0x510d00 → 0x50ba30 draws it: its body between steps, its slot's place, its light and the
+    // outline. It leaves the step's body in the character's animation and, on the actor, the light it draws with.
+    [[nodiscard]] Actors::Drawing::DrawnCharacter DrawnCharacterOf(const DrawFrame& draw, Character& character,
+                                                                   Kernel::ActorState* actor,
+                                                                   const Kernel::CharacterAppearance& appearance);
+    // The body's bones from the character's own buffer, and what hangs to the global one, `poseCarry`.
+    void HookThePoses(Actors::Drawing::DrawnCharacter& drawn, Kernel::PoseBuffer* poseCarry, Kernel::ActorState* actor);
+    // With world 54, the same 0x50ba30 as the game: the body, the parts and the cloth, and then what hangs and the
+    // effects (0x50db57..0x510a7a), which do not look at the scene except for the light (0x50cc29, 0x50d219). An error
+    // stays in m_failure.
+    void DrawInTheWorld(DrawFrame& draw, const Character& character, Kernel::ActorState& actor,
+                        Actors::Drawing::DrawnCharacter& drawn, const Actors::FullSetScan& scan);
     // Whether Player.bmd has its skeleton with actions: without them, 0x50ba30 leaves early (0x50ba87).
     [[nodiscard]] bool HasTheSkeleton() const;
     // 0x50db57..0x510a7a with a list character, after its body; an error stays in m_failure.

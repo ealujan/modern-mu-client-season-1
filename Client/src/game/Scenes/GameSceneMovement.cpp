@@ -1,11 +1,13 @@
 #include "Events/EventsState.h"
+#include "Items/ItemsState.h"
+#include "Maps/MapId.h"
 #include "Pathfinding/PathCell.h"
 #include "Scenes/GameScene.h"
+#include "Scenes/GameStages.h"
 #include "Core/Expected.h"
 #include "Tables/PlayerModels.h"
 #include "Input/InputState.h"
 #include "Input/Key.h"
-#include "Protocol/Outgoing.h"
 #include "Input/MouseMessageState.h"
 #include "Fauna/FaunaStep.h"
 #include "Fauna/FaunaEffects.h"
@@ -49,132 +51,144 @@
 
 namespace Client::Scenes
 {
-Core::Expected<void, std::string> GameScene::StepTheHero(const Input::InputState& input)
+namespace
 {
-    Kernel::WorldState& world = *m_context.world;
-    const Ui::Point mouse = Ui::MouseIn640x480(input, m_screen);
-    const auto ticks =
-        m_context.clock ? std::chrono::duration_cast<std::chrono::milliseconds>(m_context.clock->Now()).count() : 0;
-    // The click's edge is already at 0x7d366d4 when the step starts (StepTheDialogs), and the UI could use it: MoveHero
-    // does not set it again.
-    Movement::HeroMovementContext context{
-        .world = world,
-        .random = m_context.cloth->random,
-        .playerSkeleton = m_models ? m_models->SkeletonOf(Tables::PlayerSkeletonModelId) : nullptr,
-        .items = m_items,
-        .skills = m_skills,
-        .gates = m_gates,
-        .input = {mouse.x, mouse.y, false, input.MouseMessages().leftDown, input.IsDown(Input::Key::Shift),
-                  static_cast<float>(ticks), static_cast<std::uint32_t>(ticks), input.IsDown(Input::Key::Ctrl)},
-        .fixedHeight = CameraState().fixedHeight,
-        .models = m_models};
-    context.terrain = &MapTerrain();
-    context.dynamicLighting = &DynamicLight().Lighting();
-    context.faunaModels = &LoadedFaunaModels();
-    const Session::HeroMovementHooks hooks{};
-    context.hooks = &hooks;
-    context.saveOptionsAndMacros = [this, &world]() -> Core::Expected<void, std::string>
-    {
-        std::optional<std::uint8_t> chosenSlot;
-        if (m_session != nullptr)
-            if (const auto* chosen = m_session->ChosenCharacter(); chosen != nullptr)
-                chosenSlot = chosen->slot;
-        auto body = Hud::Dialogs::OptionBodyOf(world, m_context.cloth->random, chosenSlot);
-        if (!body.HasValue())
-            return Core::Unexpected(std::move(body).Error());
-        // 0x61c210 ignores send's return: even if it fails, 0x59ad45 goes on with Macro.txt.
-        if (m_session == nullptr)
-            m_context.log.Warning("no se manda el F3 30: no hay servidor");
-        else if (auto sent = Player::Out::SendOptionData(m_session->WorldSender(), body.Value()); !sent.HasValue())
-            m_context.log.Warning("no se manda el F3 30: {}", sent.Error());
-        return Tables::WriteMacroFile(m_context.dataRoot, Tables::WrittenMacros(world.Runtime().chatInput.macros));
-    };
-    context.pickTarget = [this] { return GroundUnderTheMouse(); };
-    context.sendWalk = [&](auto cells, auto target, float angle) -> Core::Expected<void, std::string>
-    {
-        if (!m_session)
-            return Core::Unexpected(std::string("0x56acd0: no hay sesión para enviar D3"));
-        return Movement::Out::SendWalk(m_session->WorldSender(), cells, target, angle);
-    };
-    if (m_session)
-        context.requestGate = [&](std::uint8_t gate) { Movement::Out::RequestGate(m_session->WorldSender(), gate); };
-    if (m_session)
-        context.sendFacing = [&](std::uint8_t direction)
-        { return Movement::Out::SendFacing(m_session->WorldSender(), direction); };
-    // The D7 to attack on arrival (0x5650c0).
-    if (m_session)
-        context.sendAttack = [&](std::uint16_t key, std::uint8_t action, std::uint8_t direction)
-        { return Combat::Out::SendAttack(m_session->WorldSender(), key, action, direction); };
-    if (m_session)
-        context.sendElfCell = [&](std::uint8_t x, std::uint8_t y)
-        { return Combat::Out::SendElfCell(m_session->WorldSender(), x, y); };
-    if (m_session)
-    {
-        // The C1 03 97 goes through the session; SetCursorPos stays requested in GameMovementState::cursorWarpRequest.
-        context.sendEventWindowLeave = [&]() { return Events::Out::SendEventWindowLeave(m_session->WorldSender()); };
-        context.requestQuestList = [&]() { Quests::Out::RequestQuestList(m_session->WorldSender()); };
-        context.sendTalk = [&](std::int16_t key) { Npc::Out::SendTalk(m_session->WorldSender(), key); };
-        context.sendAction = [&](std::uint8_t direction, std::uint8_t action)
-        { Movement::Out::SendAction(m_session->WorldSender(), direction, action); };
-    }
-    // 0x57ceea: the skill without a chosen target aims at the terrain under the mouse: 0x5fc260(1), the sweep, and
-    // 0x5fac90, the retry on the chosen cell; the point is the one the sweep leaves (0x7d366e0..0x7d366e8). *Inferred*:
-    // the same pair as the click (PickTerrainTarget) after a PickTerrain of the step.
-    context.pickTerrainPoint = [&]() -> Core::Expected<std::optional<glm::vec3>, std::string>
-    {
-        if (!m_mouseRay)
-            return std::optional<glm::vec3>{};
-        const auto& terrain = MapTerrain();
-        Terrain::TerrainView view;
-        view.mapping = terrain.mapping.get();
-        view.heights = terrain.heights.get();
-        view.attributes = terrain.attributes.get();
-        view.lighting = &DynamicLight().Lighting();
-        view.map = static_cast<std::uint8_t>(world.Runtime().map);
-        view.fixedHeight = CameraState().fixedHeight;
-        if (auto swept =
-                Terrain::PickTerrain(m_picking, view, m_terrainRange, m_context.states->camera.trapezoid, *m_mouseRay);
-            !swept.HasValue())
-            return Core::Unexpected(std::move(swept).Error());
-        Terrain::TerrainPickingTarget target;
-        const auto picked = Terrain::PickTerrainTarget(m_picking, target, view, m_terrainRange,
-                                                       m_context.states->camera.trapezoid, *m_mouseRay);
-        if (!picked.HasValue())
-            return Core::Unexpected(picked.Error());
-        if (!picked.Value())
-            return std::optional<glm::vec3>{};
-        return std::optional{m_picking.hit};
-    };
-    if (m_session)
-    {
-        context.sendSkill = [session = m_session](Protocol::Outgoing packet)
-        { static_cast<void>(session->WorldSender().Send(std::move(packet))); };
-        context.playerKey = m_session->PlayerIndex();
-    }
-    context.texts = m_texts;
-    context.measure = m_context.textMeasure;
-    context.screen = m_screen;
-    const Items::InventoryServices inventory = InventoryContext();
-    context.inventory = &inventory;
-    return Movement::StepHeroMovement(context);
-}
-
-Core::Expected<std::optional<Pathfinding::PathCell>, std::string> GameScene::GroundUnderTheMouse()
+// The terrain the mouse picks on: the current map's, with the dynamic light and the camera's fixed height.
+Terrain::TerrainView TerrainViewOf(GameFrame& frame)
 {
-    if (!m_mouseRay)
-        return std::optional<Pathfinding::PathCell>{};
-    Kernel::WorldState& world = *m_context.world;
-    const auto& terrain = MapTerrain();
+    const auto& terrain = MapTerrain(frame);
     Terrain::TerrainView view;
     view.mapping = terrain.mapping.get();
     view.heights = terrain.heights.get();
     view.attributes = terrain.attributes.get();
-    view.lighting = &DynamicLight().Lighting();
-    view.map = static_cast<std::uint8_t>(world.Runtime().map);
-    view.fixedHeight = CameraState().fixedHeight;
+    view.lighting = &DynamicLight(frame).Lighting();
+    view.map = static_cast<std::uint8_t>(frame.context.world->CurrentMap());
+    view.fixedHeight = CameraState(frame).fixedHeight;
+    return view;
+}
+
+// 0x59ad45: the options' F3 30 and Macro.txt, when MoveHero closes the options.
+Core::Expected<void, std::string> SaveTheOptionsAndMacros(GameFrame& frame)
+{
+    Kernel::WorldState& world = *frame.context.world;
+    std::optional<std::uint8_t> chosenSlot;
+    if (frame.session != nullptr)
+        if (const auto* chosen = frame.session->ChosenCharacter(); chosen != nullptr)
+            chosenSlot = chosen->slot;
+    auto body = Hud::Dialogs::OptionBodyOf(world, world.Runtime().chat, frame.context.cloth->random, chosenSlot);
+    if (!body.HasValue())
+        return Core::Unexpected(std::move(body).Error());
+    // 0x61c210 ignores send's return: even if it fails, 0x59ad45 goes on with Macro.txt.
+    if (frame.session == nullptr)
+        frame.context.log.Warning("no se manda el F3 30: no hay servidor");
+    else if (auto sent = Player::Out::SendOptionData(frame.session->WorldSender(), body.Value()); !sent.HasValue())
+        frame.context.log.Warning("no se manda el F3 30: {}", sent.Error());
+    return Tables::WriteMacroFile(frame.context.dataRoot, Tables::WrittenMacros(world.ChatInput().macros));
+}
+
+// 0x57ceea: the skill without a chosen target aims at the terrain under the mouse: 0x5fc260(1), the sweep, and
+// 0x5fac90, the retry on the chosen cell; the point is the one the sweep leaves (0x7d366e0..0x7d366e8). *Inferred*:
+// the same pair as the click (PickTerrainTarget) after a PickTerrain of the step.
+Core::Expected<std::optional<glm::vec3>, std::string> PickTheTerrainPoint(GameFrame& frame)
+{
+    if (!frame.mouseRay)
+        return std::optional<glm::vec3>{};
+    const Terrain::TerrainView view = TerrainViewOf(frame);
+    if (auto swept = Terrain::PickTerrain(frame.picking, view, frame.terrainRange,
+                                          frame.context.states->camera.trapezoid, *frame.mouseRay);
+        !swept.HasValue())
+        return Core::Unexpected(std::move(swept).Error());
     Terrain::TerrainPickingTarget target;
-    const auto picked = Terrain::PickTerrainTarget(m_picking, target, view, m_terrainRange,
-                                                   m_context.states->camera.trapezoid, *m_mouseRay);
+    const auto picked = Terrain::PickTerrainTarget(frame.picking, target, view, frame.terrainRange,
+                                                   frame.context.states->camera.trapezoid, *frame.mouseRay);
+    if (!picked.HasValue())
+        return Core::Unexpected(picked.Error());
+    if (!picked.Value())
+        return std::optional<glm::vec3>{};
+    return std::optional{frame.picking.hit};
+}
+
+// What MoveHero sends through the session: nothing without one, except the walk, which then fails.
+void BindTheHeroSenders(Movement::HeroMovementContext& context, GameFrame& frame)
+{
+    context.sendWalk = [&frame](auto cells, auto target, float angle) -> Core::Expected<void, std::string>
+    {
+        if (!frame.session)
+            return Core::Unexpected(std::string("0x56acd0: no hay sesión para enviar D3"));
+        return Movement::Out::SendWalk(frame.session->WorldSender(), cells, target, angle);
+    };
+    if (!frame.session)
+        return;
+    Session::ServerSession* session = frame.session;
+    context.requestGate = [session](std::uint8_t gate) { Movement::Out::RequestGate(session->WorldSender(), gate); };
+    context.sendFacing = [session](std::uint8_t direction)
+    { return Movement::Out::SendFacing(session->WorldSender(), direction); };
+    // The D7 to attack on arrival (0x5650c0).
+    context.sendAttack = [session](std::uint16_t key, std::uint8_t action, std::uint8_t direction)
+    { return Combat::Out::SendAttack(session->WorldSender(), key, action, direction); };
+    context.sendElfCell = [session](std::uint8_t x, std::uint8_t y)
+    { return Combat::Out::SendElfCell(session->WorldSender(), x, y); };
+    // The C1 03 97 goes through the session; SetCursorPos stays requested in GameMovementState::cursorWarpRequest.
+    context.sendEventWindowLeave = [session]() { return Events::Out::SendEventWindowLeave(session->WorldSender()); };
+    context.requestQuestList = [session]() { Quests::Out::RequestQuestList(session->WorldSender()); };
+    context.sendTalk = [session](std::int16_t key) { Npc::Out::SendTalk(session->WorldSender(), key); };
+    context.sendAction = [session](std::uint8_t direction, std::uint8_t action)
+    { Movement::Out::SendAction(session->WorldSender(), direction, action); };
+}
+} // namespace
+
+Core::Expected<void, std::string> StepTheHero(GameFrame& frame)
+{
+    const Input::InputState& input = *frame.input;
+    Kernel::WorldState& world = *frame.context.world;
+    const Ui::Point mouse = Ui::MouseIn640x480(input, frame.screen);
+    const auto ticks = frame.context.clock
+                           ? std::chrono::duration_cast<std::chrono::milliseconds>(frame.context.clock->Now()).count()
+                           : 0;
+    // The click's edge is already at 0x7d366d4 when the step starts (StepTheDialogs), and the UI could use it: MoveHero
+    // does not set it again.
+    Movement::HeroMovementContext context{
+        .world = world,
+        .movement = world.Runtime().movement,
+        .floorItems = world.Runtime().items.floor,
+        .random = frame.context.cloth->random,
+        .playerSkeleton = frame.models ? frame.models->SkeletonOf(Tables::PlayerSkeletonModelId) : nullptr,
+        .items = frame.items,
+        .skills = frame.skills,
+        .gates = frame.gates,
+        .input = {mouse.x, mouse.y, false, input.MouseMessages().leftDown, input.IsDown(Input::Key::Shift),
+                  static_cast<float>(ticks), static_cast<std::uint32_t>(ticks), input.IsDown(Input::Key::Ctrl)},
+        .fixedHeight = CameraState(frame).fixedHeight,
+        .models = frame.models};
+    context.terrain = &MapTerrain(frame);
+    context.dynamicLighting = &DynamicLight(frame).Lighting();
+    context.faunaModels = &LoadedFaunaModels(frame);
+    const Session::HeroMovementHooks hooks{};
+    context.hooks = &hooks;
+    context.saveOptionsAndMacros = [&frame]() { return SaveTheOptionsAndMacros(frame); };
+    context.pickTarget = [&frame] { return GroundUnderTheMouse(frame); };
+    BindTheHeroSenders(context, frame);
+    context.pickTerrainPoint = [&frame]() { return PickTheTerrainPoint(frame); };
+    if (frame.session)
+    {
+        context.sendSkill = WorldSendOf(frame.session);
+        context.playerKey = frame.session->PlayerIndex();
+    }
+    context.texts = frame.texts;
+    context.measure = frame.context.textMeasure;
+    context.screen = frame.screen;
+    const Items::InventoryServices inventory = InventoryContext(frame);
+    context.inventory = &inventory;
+    return Movement::StepHeroMovement(context);
+}
+
+Core::Expected<std::optional<Pathfinding::PathCell>, std::string> GroundUnderTheMouse(GameFrame& frame)
+{
+    if (!frame.mouseRay)
+        return std::optional<Pathfinding::PathCell>{};
+    Terrain::TerrainPickingTarget target;
+    const auto picked = Terrain::PickTerrainTarget(frame.picking, target, TerrainViewOf(frame), frame.terrainRange,
+                                                   frame.context.states->camera.trapezoid, *frame.mouseRay);
     if (!picked.HasValue())
         return Core::Unexpected(picked.Error());
     if (!picked.Value())
@@ -183,83 +197,90 @@ Core::Expected<std::optional<Pathfinding::PathCell>, std::string> GameScene::Gro
         Pathfinding::PathCell{static_cast<std::uint8_t>(target.x), static_cast<std::uint8_t>(target.y)}};
 }
 
-Core::Expected<void, std::string> GameScene::StepTheFauna()
+Core::Expected<void, std::string> StepTheFauna(GameFrame& frame)
 {
-    Kernel::WorldState& world = *m_context.world;
-    if (auto loaded = LoadTheObjectModels(world.Runtime().map); !loaded.HasValue())
+    Kernel::WorldState& world = *frame.context.world;
+    if (auto loaded = LoadTheObjectModels(frame, world.CurrentMap()); !loaded.HasValue())
         return loaded;
     auto& hero = world.Hero();
     const float time =
-        m_context.clock ? static_cast<float>(std::chrono::duration<double, std::milli>(m_context.clock->Now()).count())
-                        : 0;
+        frame.context.clock
+            ? static_cast<float>(std::chrono::duration<double, std::milli>(frame.context.clock->Now()).count())
+            : 0;
     Fauna::FaunaStepContext context{world.Fauna(),
-                                    world.Runtime().map,
+                                    world.CurrentMap(),
                                     world.Runtime().events.storm,
                                     hero.position,
                                     hero.animation.action,
                                     hero.safeZone,
-                                    StepTerrain(),
-                                    m_context.states->terrain.dynamicLight.Lighting(),
-                                    LoadedFaunaModels(),
-                                    *m_context.cloth,
+                                    StepTerrain(frame),
+                                    frame.context.states->terrain.dynamicLight.Lighting(),
+                                    LoadedFaunaModels(frame),
+                                    *frame.context.cloth,
                                     time};
-    context.fixedHeight = CameraState().fixedHeight;
-    context.prefixModel = LoadedFaunaModels().PrefixModel();
-    context.runtime = &world.Runtime();
-    auto* slots = m_worldModels.TextureSlots();
+    context.fixedHeight = CameraState(frame).fixedHeight;
+    context.prefixModel = LoadedFaunaModels(frame).PrefixModel();
+    context.world = &world;
+    auto* slots = frame.worldModels.TextureSlots();
     if (!slots)
         return Core::Unexpected(std::string("612d90: falta la tabla de texturas del mundo"));
-    const Assets::FaunaModelLoadContext resources{
-        m_context.dataRoot,           m_context.textures,   m_context.log, *slots, &LoadedFaunaModels().TextureTable(),
-        &world.Runtime().modelSounds, world.Runtime().audio};
-    context.effects = Fauna::BindFaunaStepEffects(LoadedFaunaModels(), resources, world, world.Map().effects,
-                                                  m_context.cloth->random);
+    const Assets::FaunaModelLoadContext resources{frame.context.dataRoot,
+                                                  frame.context.textures,
+                                                  frame.context.log,
+                                                  *slots,
+                                                  &LoadedFaunaModels(frame).TextureTable(),
+                                                  &world.ModelSounds(),
+                                                  world.AudioPlayback()};
+    context.effects = Fauna::BindFaunaStepEffects(LoadedFaunaModels(frame), resources, world, world.Map().effects,
+                                                  frame.context.cloth->random);
     return Fauna::StepGameFauna(context);
 }
 
-const Terrain::WorldTerrain& GameScene::StepTerrain() const
+const Terrain::WorldTerrain& StepTerrain(const GameFrame& frame)
 {
-    if (m_context.world->Runtime().map == 54 && m_context.selection && m_context.selection->Terrain())
-        return *m_context.selection->Terrain();
-    return MapTerrain();
+    if (frame.context.world->CurrentMap() == Maps::CharacterSelectMap && frame.context.selection &&
+        frame.context.selection->Terrain())
+        return *frame.context.selection->Terrain();
+    return MapTerrain(frame);
 }
 
-const Terrain::WorldTerrain& GameScene::MapTerrain() const
+const Terrain::WorldTerrain& MapTerrain(const GameFrame& frame)
 {
-    return m_context.states->terrain.current;
+    return frame.context.states->terrain.current;
 }
 
-Terrain::DynamicWorldLight& GameScene::DynamicLight() const
+Terrain::DynamicWorldLight& DynamicLight(const GameFrame& frame)
 {
-    return m_context.states->terrain.dynamicLight;
+    return frame.context.states->terrain.dynamicLight;
 }
 
-Assets::FaunaModels& GameScene::LoadedFaunaModels() const
+Assets::FaunaModels& LoadedFaunaModels(const GameFrame& frame)
 {
-    return m_context.states->assets.fauna;
+    return frame.context.states->assets.fauna;
 }
 
-Core::Expected<void, std::string> GameScene::StepTheLeaves()
+Core::Expected<void, std::string> StepTheLeaves(GameFrame& frame)
 {
-    Kernel::WorldState& world = *m_context.world;
-    const auto& terrain = StepTerrain();
+    Kernel::WorldState& world = *frame.context.world;
+    const auto& terrain = StepTerrain(frame);
     if (!terrain.heights || !terrain.attributes)
         return Core::Unexpected(std::string("0x530490: falta terreno para el paso de hojas"));
     auto& hero = world.Hero();
     const float time =
-        m_context.clock ? static_cast<float>(std::chrono::duration<double, std::milli>(m_context.clock->Now()).count())
-                        : 0;
+        frame.context.clock
+            ? static_cast<float>(std::chrono::duration<double, std::milli>(frame.context.clock->Now()).count())
+            : 0;
     Weather::GameLeafContext context{world.Leaves(),
                                      world.Runtime().weather.leaves,
                                      *terrain.heights,
                                      *terrain.attributes,
                                      hero.position,
-                                     m_drawnCamera.position.y,
-                                     world.Runtime().map,
-                                     world.Runtime().heroCellLayer,
-                                     m_context.cloth->random,
+                                     frame.drawnCamera.position.y,
+                                     world.CurrentMap(),
+                                     world.HeroCellLayer(),
+                                     frame.context.cloth->random,
                                      time,
-                                     CameraState().fixedHeight,
+                                     CameraState(frame).fixedHeight,
                                      &world.Particles()};
     context.cloudHero = &hero;
     context.movementSpeed = &world.Runtime().movementSpeed;

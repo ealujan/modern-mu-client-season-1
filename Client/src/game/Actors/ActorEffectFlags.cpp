@@ -14,7 +14,6 @@
 #include "Tables/TextTable.h"
 #include "Kernel/IOnScreenMessages.h"
 #include "Kernel/WorldEntryResources.h"
-#include "Kernel/WorldRuntime.h"
 #include "Kernel/WorldState.h"
 #include "Audio/SoundId.h"
 #include "Sound/SoundIds.h"
@@ -165,7 +164,7 @@ Core::Expected<void, std::string> WrapInIce(Kernel::ActorState& actor, const Ker
 Core::Expected<void, std::string> ApplyEffectFlags(Kernel::ActorState& actor, std::uint32_t flags, bool publishedHero,
                                                    const Kernel::WorldEntryResources& resources)
 {
-    const auto requestSound = [&resources](Audio::SoundId id) { resources.world.Runtime().RequestSound(id); };
+    const auto requestSound = [&resources](Audio::SoundId id) { resources.world.RequestSound(id); };
     auto& effects = resources.world.Map().effects;
     // 0x4e6390..0x4e63b7.
     if (Has(flags, Bit800000))
@@ -307,7 +306,7 @@ Core::Expected<void, std::string> ApplyEffectFlags(Kernel::ActorState& actor, st
                     resources.effectSpawner->PutTheSkullOn(actor, resources.world, resources.cloth.random, 0x4e688c);
                 !skull.HasValue())
                 return skull;
-            resources.world.Runtime().RequestSound(SkullSound, actor.position);
+            resources.world.RequestSound(SkullSound, actor.position);
         }
         actor.flags78 |= Bit40;
     }
@@ -331,7 +330,7 @@ Core::Expected<void, std::string> ApplyEffectFlags(Kernel::ActorState& actor, st
     return {};
 }
 
-void ApplyCastleSiegeFlags(Kernel::ActorState& actor, std::uint32_t flags, std::int32_t map)
+void ApplyCastleSiegeFlags(Kernel::ActorState& actor, std::uint32_t flags, Maps::MapId map)
 {
     using Maps::CastleSiegeMap;
     if (map != CastleSiegeMap)

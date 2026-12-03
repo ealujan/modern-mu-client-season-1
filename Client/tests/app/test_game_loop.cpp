@@ -14,6 +14,7 @@
 #include "Kernel/SceneId.h"
 #include "Scenes/SceneManager.h"
 #include "support/FakeClock.h"
+#include "support/FakeSceneFrameHooks.h"
 #include "support/RecordingClient.h"
 #include "support/RecordingFrameTarget.h"
 #include "support/RecordingSink.h"
@@ -121,9 +122,7 @@ TEST(GameLoopTest, ASessionApplicationFailureStopsTheSceneInTheSameFrame)
             FakeClock clock;
             int polls = 0;
             {
-                Client::Scenes::SceneManager manager(
-                    [&calls, &clock, elapsed](Client::Kernel::SceneId)
-                    { return std::make_unique<AbortedFrameScene>(calls, clock, elapsed); }, target, clock,
+                Client::Tests::FakeSceneFrameHooks hooks(
                     [&polls]() -> Client::Core::Expected<void, std::string>
                     {
                         ++polls;
@@ -132,8 +131,10 @@ TEST(GameLoopTest, ASessionApplicationFailureStopsTheSceneInTheSameFrame)
                             return {};
                         }
                         return Client::Core::Unexpected(std::string("falló la recepción"));
-                    },
-                    log);
+                    });
+                Client::Scenes::SceneManager manager(
+                    [&calls, &clock, elapsed](Client::Kernel::SceneId)
+                    { return std::make_unique<AbortedFrameScene>(calls, clock, elapsed); }, target, clock, hooks, log);
                 ASSERT_TRUE(manager.Start(Client::Kernel::SceneId::Loading).HasValue());
                 GameLoop loop(clock, manager, mode);
                 InputState input;

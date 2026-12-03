@@ -6,7 +6,6 @@
 #include "Kernel/ActorState.h"
 #include "Fauna/FaunaState.h"
 #include "Kernel/OwnCharacterRecord.h"
-#include "Kernel/WorldRuntime.h"
 #include "Kernel/WorldState.h"
 #include "Kernel/WorldMap.h"
 #include "Kernel/SceneId.h"
@@ -38,7 +37,7 @@ constexpr int ParticleSpread = 800;
 void PlayKalimaSound(Kernel::WorldState& world, Audio::SoundId sound)
 {
     world.Fauna().Sound(sound.Value(), nullptr);
-    world.Runtime().RequestSound(sound);
+    world.RequestSound(sound);
 }
 
 void RegionSoundOf(Kernel::WorldState& world, Models::ClothWorld& cloth)
@@ -63,7 +62,7 @@ void RegionSoundOf(Kernel::WorldState& world, Models::ClothWorld& cloth)
 
 void OwnRecordSound(Kernel::WorldState& world, Models::ClothWorld& cloth)
 {
-    const Models::LogicalAccess access(world.Runtime().ownRecordDepth, cloth.random, Models::OwnRecordCloseRandoms);
+    const Models::LogicalAccess access(world.OwnRecordDepth(), cloth.random, Models::OwnRecordCloseRandoms);
     constexpr std::uint8_t LastLevel = 7;
     const auto& hero = world.Hero();
     if (KalimaLevelOf(hero.characterClass, world.OwnCharacter().level) == LastLevel)
@@ -78,13 +77,13 @@ std::uint8_t KalimaLevelOf(std::uint8_t characterClass, std::uint16_t level)
     constexpr std::array<std::uint16_t, 14> Lower{40, 131, 181, 231, 281, 331, 350, 20, 111, 161, 211, 261, 311, 350};
     constexpr std::uint16_t Upper = 999;
     constexpr std::uint8_t ClassMask = 7;
-    constexpr std::uint8_t Half = 7;
-    const auto base =
-        static_cast<std::size_t>((characterClass & ClassMask) == 3 || (characterClass & ClassMask) == 4 ? Half : 0);
-    for (std::uint8_t index = 0; index < Half; ++index)
+    constexpr std::uint8_t LevelsPerGroup = 7;
+    const auto base = static_cast<std::size_t>(
+        (characterClass & ClassMask) == 3 || (characterClass & ClassMask) == 4 ? LevelsPerGroup : 0);
+    for (std::uint8_t index = 0; index < LevelsPerGroup; ++index)
         if (level >= Lower[base + index] && level <= Upper)
             return static_cast<std::uint8_t>(index + 1);
-    return Half;
+    return LevelsPerGroup;
 }
 
 Core::Expected<std::int32_t, std::string> StepKalimaObjectPrelude(Kernel::WorldState& world, Models::ClothWorld& cloth)
@@ -94,8 +93,8 @@ Core::Expected<std::int32_t, std::string> StepKalimaObjectPrelude(Kernel::WorldS
         PlayKalimaSound(world, Audio::SoundId{PeriodicSound + cloth.random.Next() % SoundAlternatives});
     OwnRecordSound(world, cloth);
     // 0x438904: its own close before the gate. The count is read only if the gate accepts.
-    if (cloth.random.Next() % SelectorGate == 0 && world.Runtime().objectSelectionCount != 0)
-        return cloth.random.Next() % world.Runtime().objectSelectionCount;
+    if (cloth.random.Next() % SelectorGate == 0 && world.ObjectSelectionCount() != 0)
+        return cloth.random.Next() % world.ObjectSelectionCount();
     if (cloth.random.Next() % ParticleGate != 0)
         return std::int32_t{0};
     // 0x438947..0x4389ca: both draws come before the creator, even with a full pool.
@@ -111,7 +110,7 @@ Core::Expected<std::int32_t, std::string> StepKalimaObjectPrelude(Kernel::WorldS
     position.z = static_cast<float>(static_cast<double>(hero.position.z) + ParticleHeight);
     const auto created = world.Particles().CreateKalimaChecked(
         {0x5ac, position, hero.angles, light, 7, 1.0f}, 0.0f, cloth.random,
-        static_cast<std::int32_t>(Kernel::SceneId::Game), {Particles::ParticleOwnerKind::Actor, world.Runtime().hero});
+        static_cast<std::int32_t>(Kernel::SceneId::Game), {Particles::ParticleOwnerKind::Actor, world.HeroIndex()});
     if (!created.HasValue())
         return Core::Unexpected(std::string("0x4389ca: falló el alta5ac/7 del héroe"));
     if (cloth.random.Next() % EffectGate == 0)

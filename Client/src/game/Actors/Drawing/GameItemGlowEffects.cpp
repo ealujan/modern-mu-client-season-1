@@ -2,6 +2,7 @@
 
 #include "Core/Expected.h"
 #include "Core/IClock.h"
+#include "Math/Ftol.h"
 #include "Math/X87.h"
 #include "Math/OriginalRetainedMath.h"
 #include "Math/OriginalRotation.h"
@@ -16,7 +17,6 @@
 #include <glm/ext/vector_float2.hpp>
 
 #include <chrono>
-#include <bit>
 #include <cmath>
 #include <cstddef>
 #include <cstdint>
@@ -27,18 +27,10 @@
 
 namespace Client::Actors::Drawing
 {
-// 0x69fd3c: FISTP qword with truncation; the callers keep EAX, not a host int32 conversion.
+// 0x69fd3c: the callers keep EAX, not a host int32 conversion.
 std::int32_t ItemClockWord(float time)
 {
-    constexpr double Limit = 0x1p63;
-    constexpr double WordRange = 0x1p32;
-    const double value = time;
-    if (!std::isfinite(value) || value >= Limit || value < -Limit)
-        return 0; // The masked invalid 64-bit pattern has its low word at zero.
-    double low = std::fmod(std::trunc(value), WordRange);
-    if (low < 0)
-        low += WordRange;
-    return std::bit_cast<std::int32_t>(static_cast<std::uint32_t>(low));
+    return Math::FtolLow(static_cast<double>(time));
 }
 namespace
 {

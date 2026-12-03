@@ -21,12 +21,12 @@
 #include "Kernel/SceneId.h"
 #include "FrontEnd/SelectionState.h"
 #include "Kernel/WorldEntryResources.h"
-#include "Kernel/WorldRuntime.h"
 #include "Kernel/WorldState.h"
 #include "Camera/GameCamera.h"
 #include "Kernel/ItemState.h"
 #include "Session/ModuleStates.h"
 
+#include "Kernel/WorldRuntime.h"
 #include "support/Bytes.h"
 #include "support/CharacterPackets.h"
 #include "support/FakeTextureStore.h"
@@ -199,7 +199,7 @@ protected:
 
     std::unique_ptr<Client::Kernel::WorldState> m_world = std::make_unique<Client::Kernel::WorldState>();
     Client::Session::ModuleStates m_states;
-    Client::FrontEnd::SelectionState m_selection{*m_world};
+    Client::FrontEnd::SelectionState m_selection{*m_world, m_world->Runtime().guild};
     Client::Models::ClothWorld m_cloth;
     Client::Tests::WindowPanels m_windowPanels{*m_world, m_cloth.random};
     Client::Camera::GameCamera m_camera;
@@ -302,12 +302,14 @@ TEST_F(CharacterFirstWorldEntryTest, TheServerListResponseReturnsTheHeldItemBefo
     ASSERT_NO_FATAL_FAILURE(ReceiveInventory(true));
     ASSERT_NO_FATAL_FAILURE(DrawFrames());
     const auto services = Client::Items::InventoryServicesOf(m_resources);
-    const auto hero = m_world->Runtime().hero;
-    m_world->Runtime().ui.logoutRequested = true;
+    const auto hero = m_world->HeroIndex();
+    m_world->GameUi().logoutRequested = true;
     m_online.session.RequestLogout(2);
-    ASSERT_TRUE(Client::Items::PickUpFromTheGrid({.world = *m_world, .random = m_cloth.random, .services = services}, 0)
-                    .HasValue());
-    ASSERT_GT(m_world->Runtime().cursorItemCount, 0);
+    ASSERT_TRUE(
+        Client::Items::PickUpFromTheGrid(
+            {.world = *m_world, .items = m_world->Runtime().items, .random = m_cloth.random, .services = services}, 0)
+            .HasValue());
+    ASSERT_GT(m_world->Cursor().count, 0);
     m_online.socket.reads = {
         Client::Tests::FromTheGameServer(Client::Tests::Bytes({0xc1, 5, 0xf1, 2, 2}), m_serverSends)};
 
@@ -316,10 +318,10 @@ TEST_F(CharacterFirstWorldEntryTest, TheServerListResponseReturnsTheHeldItemBefo
     ASSERT_TRUE(returned.HasValue()) << returned.Error();
     EXPECT_EQ(m_online.session.State(), Client::FrontEnd::SessionState::Idle);
     EXPECT_EQ(m_online.connection.State(), Client::Network::LinkState::Closed);
-    EXPECT_EQ(m_world->Runtime().orderedScene, Client::Kernel::SceneId::Login);
-    EXPECT_EQ(m_world->Runtime().cursorItemCount, 0);
+    EXPECT_EQ(m_world->OrderedScene(), Client::Kernel::SceneId::Login);
+    EXPECT_EQ(m_world->Cursor().count, 0);
     EXPECT_EQ(m_world->Inventory().cells[0].id, 0x1c00u);
-    EXPECT_FALSE(m_world->Runtime().ui.logoutRequested);
+    EXPECT_FALSE(m_world->GameUi().logoutRequested);
     EXPECT_FALSE(m_world->Actors()[hero].alive);
 }
 } // namespace

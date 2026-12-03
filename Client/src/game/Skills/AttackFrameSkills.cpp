@@ -2,11 +2,11 @@
 
 #include "Core/Expected.h"
 #include "Kernel/ModelEffectArguments.h"
+#include "Skills/AttackStep.h"
 #include "Skills/SkillsState.h"
 #include "Tables/PlayerModels.h"
 #include "Tables/PlayerActions.h"
 #include "Math/Angles.h"
-#include "Math/HalfLifeMath.h"
 #include "Models/LogicalAccess.h"
 #include "Math/OriginalRetainedMath.h"
 #include "Math/OriginalRotation.h"
@@ -24,7 +24,6 @@
 #include "Effects/SkillBurstEffects.h"
 #include "Effects/WizardEffects.h"
 #include "Kernel/WorldMap.h"
-#include "Kernel/WorldRuntime.h"
 #include "Kernel/WorldState.h"
 #include "Kernel/JointRequest.h"
 #include "Particles/Particles.h"
@@ -135,14 +134,14 @@ const Models::Skeleton* SkeletonOf(const Kernel::ActorState& actor, const Actors
 glm::vec3 BonePoint(const Kernel::ActorState& actor, std::size_t bone, const glm::vec3& offset,
                     const Kernel::WorldState& world)
 {
-    const Math::BoneTransform matrix = bone < actor.bodyPose.size() ? actor.bodyPose[bone] : Math::BoneTransform(0.0f);
     const auto placement = world.ModelPlacement(actor.type);
-    return Math::OriginalTransformPosition(Math::OriginalMatrixOf(matrix), offset, placement.scale, placement.origin);
+    return Math::OriginalBonePoint(actor.bodyPose, bone, offset, placement.scale, placement.origin);
 }
 
 // 0x4f98a0..0x4f9bcd
 Core::Expected<void, std::string> StepTheSkill2b(Kernel::ActorState& actor, std::uint8_t skill, std::size_t slot,
-                                                 const Actors::CharacterStepContext& context)
+                                                 const Actors::CharacterStepContext& context,
+                                                 const AttackStates& states)
 {
     // 0x4f98a0..0x4f98f8: the hand bone (+0x2bd of 0x4f9780's hand) in the type's model; with byte +0x22 of its 0x8c
     // record (a bone the pose does not write) or outside the bone count (+0x22 of the model, signed JGE), it leaves.
@@ -271,7 +270,7 @@ Core::Expected<void, std::string> StepTheSkill2b(Kernel::ActorState& actor, std:
     }
     // 0x4f9ba9..0x4f9bc1: from 12, +0x381 at the byte of [0x6c88ac].
     if (step >= LastSparkStep)
-        actor.byte381 = static_cast<std::uint8_t>(context.world.Runtime().skills.threshold);
+        actor.byte381 = static_cast<std::uint8_t>(states.skills.threshold);
     return {};
 }
 
@@ -440,7 +439,8 @@ Core::Expected<void, std::string> StepTheSkill2f(Kernel::ActorState& actor, std:
 // (+0x118, which MuRet stores truncated); at 3, effect 0x621/0 and sound 0x81; [0x6c88ac] at 5, which brings the skill
 // (0x4fdbda) forward to when +0x381 reaches 5.
 Core::Expected<void, std::string> StepTheSkill34(Kernel::ActorState& actor, std::uint8_t, std::size_t,
-                                                 const Actors::CharacterStepContext& context)
+                                                 const Actors::CharacterStepContext& context,
+                                                 const AttackStates& states)
 {
     constexpr std::int16_t HeldKey = 4;
     const std::uint8_t action = ActionOf(actor);
@@ -465,20 +465,20 @@ Core::Expected<void, std::string> StepTheSkill34(Kernel::ActorState& actor, std:
             RequestTheSound(context, Audio::SoundId{0x81});
     }
     // 0x4f9ee2.
-    context.world.Runtime().skills.threshold = ShortThreshold;
+    states.skills.threshold = ShortThreshold;
     return {};
 }
 
 // 0x4f9ef3..0x4fa490: only the 0x20a in 0x3d.
 Core::Expected<void, std::string> StepTheSkill37(Kernel::ActorState& actor, std::uint8_t skill, std::size_t slot,
-                                                 const Actors::CharacterStepContext& context)
+                                                 const Actors::CharacterStepContext& context,
+                                                 const AttackStates& states)
 {
-    Kernel::WorldRuntime& runtime = context.world.Runtime();
     constexpr std::uint8_t ThrowAction = 0x3d;
     if (!IsPlayer(actor) || ActionOf(actor) != ThrowAction)
     {
         // 0x4fa47e.
-        runtime.skills.threshold = FullThreshold;
+        states.skills.threshold = FullThreshold;
         return {};
     }
     // 0x4f9f0c..0x4f9f3e: at 1 and 2, 0x518cf0(0x621, o+0x10, o+0x1c, o+0xf4, 1, o, −1, 0, 0, 0, 0).
@@ -499,11 +499,11 @@ Core::Expected<void, std::string> StepTheSkill37(Kernel::ActorState& actor, std:
     // 0x4f9f46..0x4f9f57: before frame 3, or with NaN, it leaves.
     if (!(FrameOf(actor) >= ThirdFrame))
     {
-        runtime.skills.threshold = FullThreshold;
+        states.skills.threshold = FullThreshold;
         return {};
     }
     // 0x4f9f5d..0x4f9f6f: o+0x8a = 0x558eb0(c, [0x6c8e30]).
-    const auto key = Combat::ChosenKeyOf(context.world, slot, context.controlDown);
+    const auto key = Combat::ChosenKeyOf(context.world, states.guild, slot, context.controlDown);
     if (!key.HasValue())
         return Core::Unexpected(key.Error());
     actor.word8a = static_cast<std::int16_t>(key.Value());
@@ -530,20 +530,21 @@ Core::Expected<void, std::string> StepTheSkill37(Kernel::ActorState& actor, std:
         return Core::Unexpected(std::format("{} (la habilidad {:#x} del lugar {})", made.Error(), skill, slot));
     float product = 0.0f;
     {
-        const Models::LogicalAccess own(runtime.ownRecordDepth, context.random, Models::OwnRecordCloseRandoms);
+        const Models::LogicalAccess own(context.world.OwnRecordDepth(), context.random, Models::OwnRecordCloseRandoms);
         product = static_cast<float>(static_cast<double>(context.world.OwnCharacter().attackSpeed) *
                                      static_cast<double>(0.004f));
     }
     context.world.ActionSpeeds().Set(ThrowAction,
                                      static_cast<float>(static_cast<double>(product) + static_cast<double>(0.54f)));
     actor.byte381 = AttackDone;
-    runtime.skills.threshold = FullThreshold;
+    states.skills.threshold = FullThreshold;
     return {};
 }
 
 // 0x4fa4a8..0x4fa5d3: only the 0x20a in 0x8d.
 Core::Expected<void, std::string> StepTheSkill38(Kernel::ActorState& actor, std::uint8_t skill, std::size_t slot,
-                                                 const Actors::CharacterStepContext& context)
+                                                 const Actors::CharacterStepContext& context,
+                                                 const AttackStates& states)
 {
     constexpr std::uint8_t SpinAction = 0x8d;
     if (IsPlayer(actor) && ActionOf(actor) == SpinAction)
@@ -577,7 +578,7 @@ Core::Expected<void, std::string> StepTheSkill38(Kernel::ActorState& actor, std:
         actor.byte381 = AttackDone;
     }
     // 0x4fa5c3.
-    context.world.Runtime().skills.threshold = FullThreshold;
+    states.skills.threshold = FullThreshold;
     return {};
 }
 
@@ -599,7 +600,8 @@ Core::Expected<void, std::string> CreateSkill39Bolts(Kernel::ActorState& actor,
 }
 
 // 0x4fa994..0x4faaca: any type.
-Core::Expected<void, std::string> StepTheSkill39(Kernel::ActorState& actor, const Actors::CharacterStepContext& context)
+Core::Expected<void, std::string> StepTheSkill39(Kernel::ActorState& actor, const Actors::CharacterStepContext& context,
+                                                 const AttackStates& states)
 {
     constexpr Audio::SoundId BoltSound{0x270};
     const float frame = FrameOf(actor);
@@ -620,7 +622,7 @@ Core::Expected<void, std::string> StepTheSkill39(Kernel::ActorState& actor, cons
         RequestTheSound(context, BoltSound);
     }
     // 0x4faaba.
-    context.world.Runtime().skills.threshold = FullThreshold;
+    states.skills.threshold = FullThreshold;
     return {};
 }
 
@@ -714,26 +716,27 @@ Core::Expected<bool, std::string> Handled(Core::Expected<void, std::string> resu
 } // namespace
 
 Core::Expected<bool, std::string> StepTheFrameSkill(Kernel::ActorState& actor, std::uint8_t skill, std::size_t slot,
-                                                    const Actors::CharacterStepContext& context)
+                                                    const Actors::CharacterStepContext& context,
+                                                    const AttackStates& states)
 {
     // 0x4f988d..0x4f9899: the skill − 0x28 up to 0x22 through 0x4fb10c's table; those that go to 0x4fab5d, without a
     // case.
     switch (skill)
     {
     case 0x2b:
-        return Handled(StepTheSkill2b(actor, skill, slot, context));
+        return Handled(StepTheSkill2b(actor, skill, slot, context, states));
     case 0x2c:
         return Handled(StepTheSkill2c(actor, skill, slot, context));
     case 0x2f:
         return Handled(StepTheSkill2f(actor, skill, slot, context));
     case 0x34:
-        return Handled(StepTheSkill34(actor, skill, slot, context));
+        return Handled(StepTheSkill34(actor, skill, slot, context, states));
     case 0x37:
-        return Handled(StepTheSkill37(actor, skill, slot, context));
+        return Handled(StepTheSkill37(actor, skill, slot, context, states));
     case 0x38:
-        return Handled(StepTheSkill38(actor, skill, slot, context));
+        return Handled(StepTheSkill38(actor, skill, slot, context, states));
     case 0x39:
-        return Handled(StepTheSkill39(actor, context));
+        return Handled(StepTheSkill39(actor, context, states));
     case 0x28:
     case 0x30:
     case 0x31:

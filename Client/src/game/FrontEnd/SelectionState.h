@@ -3,6 +3,7 @@
 #include "Core/Expected.h"
 #include "Crt/CrtRandom.h"
 #include "GameApi.h"
+#include "Maps/MapId.h"
 #include "Protocol/FrontEnd/CharacterList.h"
 #include "Models/Cloth.h"
 #include "Kernel/ActorState.h"
@@ -26,6 +27,11 @@ namespace Client::Camera
 struct GameCamera;
 struct GameCameraInput;
 } // namespace Client::Camera
+
+namespace Client::Guild
+{
+struct GuildState;
+} // namespace Client::Guild
 
 namespace Client::Models
 {
@@ -51,13 +57,13 @@ struct SelectionMapLoad
 using SelectionMapLoader = Core::Expected<void, std::string> (*)(std::uint8_t map, const SelectionMapLoad& load);
 
 // The selection on the durable pool (06, "Los personajes de la lista", and CL7.3 B): it builds in the
-// first five records of WorldState and writes the current world in its WorldRuntime, without another
+// first five records of WorldState and writes the current world in it, without another
 // copy. main owns both; the view uses the revisions, never the equality of the entries.
 class GAME_API SelectionState
 {
 public:
-    // `world` has to outlive this state.
-    explicit SelectionState(Kernel::WorldState& world);
+    // `world` and `guild`, whose war the list clears, have to outlive this state.
+    SelectionState(Kernel::WorldState& world, Guild::GuildState& guild);
 
     // The pool's first five records, the list's slots.
     [[nodiscard]] std::span<const Kernel::ActorState, Kernel::SelectionActorCount> Slots() const;
@@ -68,14 +74,14 @@ public:
     [[nodiscard]] bool IsInitialized() const;
     [[nodiscard]] const std::optional<std::string>& Failure() const;
     [[nodiscard]] const Terrain::WorldTerrain* Terrain() const;
-    // The current world, WorldRuntime::map.
-    [[nodiscard]] int Map() const;
+    // The current world, WorldState::CurrentMap.
+    [[nodiscard]] Maps::MapId Map() const;
     void SetScene(Terrain::CullingScene scene);
     // Both write `map` as the current world, like whoever calls 0x61a560.
     // The owner of `terrain` must keep it alive until RetainTerrain or the next BorrowTerrain.
     // If it is already the terrain this state retains, it keeps its ownership.
-    void BorrowTerrain(int map, const Terrain::WorldTerrain* terrain);
-    void RetainTerrain(int map, Terrain::WorldTerrain terrain);
+    void BorrowTerrain(Maps::MapId map, const Terrain::WorldTerrain* terrain);
+    void RetainTerrain(Maps::MapId map, Terrain::WorldTerrain terrain);
     void BeginSelection();
     void EnterLogin();
     // CL7.3 B: Hero keeps logical cell 0; it copies its live attribute without writing XYZ. After an F1 02
@@ -117,6 +123,7 @@ private:
                                                               const Models::Skeleton& playerSkeleton);
     [[nodiscard]] Core::Expected<void, std::string> Fail(std::string error);
     Kernel::WorldState& m_world;
+    Guild::GuildState& m_guild;
     Kernel::ActorState m_preview;
     // Only whoever tests the state without the loop uses this rand(); main provides the whole session's.
     Models::ClothWorld m_localCloth;

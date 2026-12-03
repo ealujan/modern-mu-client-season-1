@@ -23,6 +23,8 @@
 #include "Particles/Sprites.h"
 #include "Terrain/ITerrainAttributeQuerySource.h"
 #include "Data/Terrain/TerrainAttributes.h"
+
+#include "support/FakeModelLibraries.h"
 #include <memory>
 #include <gtest/gtest.h>
 #include <glm/ext/vector_float2.hpp>
@@ -38,55 +40,8 @@
 
 namespace
 {
-class NoModels final : public Client::Models::IModelLibrary
-{
-public:
-    const Client::Data::Models::Model* Find(Client::Models::ModelId) const override
-    {
-        return nullptr;
-    }
-    const Client::Models::Skeleton* SkeletonOf(Client::Models::ModelId) const override
-    {
-        return nullptr;
-    }
-    std::span<const Client::Render::TextureSlot> MeshTextures(Client::Models::ModelId) const override
-    {
-        return {};
-    }
-};
-class TriangleModels final : public Client::Models::IModelLibrary
-{
-public:
-    TriangleModels()
-    {
-        Client::Data::Models::Mesh mesh;
-        mesh.vertices = {{0, {0, 0, 0}}, {0, {1, 0, 0}}, {0, {0, 1, 0}}};
-        mesh.normals = {{0, {0, 0, 1}, 0}};
-        mesh.texCoords = {{0, 0}};
-        mesh.triangles = {{3, {0, 1, 2, 0}, {0, 0, 0, 0}, {0, 0, 0, 0}}};
-        mesh.textureName = "plain.jpg";
-        model.meshes = {mesh};
-        Client::Models::SkeletonBone bone;
-        bone.actions = {{Client::Models::BoneKey{}}};
-        skeleton.bones = {bone};
-        skeleton.actions = {Client::Models::ActionInfo{.keyCount = 1}};
-    }
-    const Client::Data::Models::Model* Find(Client::Models::ModelId) const override
-    {
-        return &model;
-    }
-    const Client::Models::Skeleton* SkeletonOf(Client::Models::ModelId) const override
-    {
-        return &skeleton;
-    }
-    std::span<const Client::Render::TextureSlot> MeshTextures(Client::Models::ModelId) const override
-    {
-        return textures;
-    }
-    Client::Data::Models::Model model;
-    Client::Models::Skeleton skeleton;
-    std::vector<Client::Render::TextureSlot> textures{Client::Render::TextureSlot{0x400}};
-};
+using Client::Tests::NoModels;
+using Client::Tests::TriangleModels;
 class AttributeSource final : public Client::Terrain::ITerrainAttributeQuerySource
 {
 public:

@@ -3,19 +3,20 @@
 #include "Core/Expected.h"
 #include "Core/PixelSize.h"
 #include "Crt/CrtRandom.h"
+#include "Kernel/HudState.h"
+#include "Session/SessionContexts.h"
 #include "Tables/TextTable.h"
 #include "Render/SpriteBatch.h"
 #include "Render/SpriteVertex.h"
 #include "Render/Text/FontSet.h"
 #include "Render/PackedColor.h"
-#include "Kernel/ActorState.h"
 #include "Hud/GameHud.h"
 #include "Tooltips/GameTooltips.h"
 #include "Tooltips/TooltipLines.h"
-#include "Kernel/WorldRuntime.h"
 #include "Kernel/WorldState.h"
 #include "Ui/PanelRegistry.h"
 #include "Audio/SoundId.h"
+#include "support/GameHudContexts.h"
 #include "support/RecordingTextDrawer.h"
 #include "support/SceneDataFiles.h"
 
@@ -115,36 +116,26 @@ protected:
 
     GameHudContext Context(bool projecting = false)
     {
-        Client::Kernel::WorldRuntime& runtime = m_world->Runtime();
-        Client::Kernel::ActorState& hero = m_world->Hero();
-        return GameHudContext{.world = *m_world,
-                              .random = m_random,
-                              .ownRecordDepth = runtime.ownRecordDepth,
-                              .cellXDepth = hero.cellXAccesses,
-                              .cellYDepth = hero.cellYAccesses,
-                              .hud = runtime.hud,
-                              .crywolfSandOverlay = runtime.crywolf.sandOverlay,
-                              .sound = m_sound,
-                              .projecting = projecting,
-                              .sprites = m_sprites,
-                              .text = m_text,
-                              .texts = &m_texts};
+        GameHudContext context = Client::Tests::HudContextOf(*m_world, m_random, m_sound, m_sprites, m_text);
+        context.projecting = projecting;
+        context.texts = &m_texts;
+        return context;
     }
 
     Client::Core::Expected<void, std::string> Overlays(bool projecting = false)
     {
         GameHudContext context = Context(projecting);
-        return Client::Hud::DrawTheOverlays(context);
+        return Client::Hud::DrawTheOverlays(context, Client::Session::HudModuleStatesOf(context.world));
     }
 
     [[nodiscard]] std::int32_t& Mode()
     {
-        return m_world->Runtime().panels.overlayMode;
+        return m_world->Panels().overlayMode;
     }
 
     [[nodiscard]] Client::Kernel::HudState& Hud()
     {
-        return m_world->Runtime().hud;
+        return m_world->Hud();
     }
 
     std::unique_ptr<WorldState> m_world;
@@ -257,7 +248,7 @@ TEST_F(GameHelpsTest, TheItemHelpClosesForArrowsAndUnknownItems)
     for (const std::int32_t item : {0x807, 0x80f, 0x1800, 0x1dff, 0x2000, -1})
     {
         Mode() = Client::Ui::ItemHelpMode;
-        m_world->Runtime().panels.helpItem = item;
+        m_world->Panels().helpItem = item;
         ASSERT_TRUE(Overlays().HasValue()) << item;
         EXPECT_EQ(Mode(), 0) << item;
     }
@@ -274,7 +265,7 @@ TEST_F(GameHelpsTest, TheItemHelpClosesForArrowsAndUnknownItems)
 TEST_F(GameHelpsTest, TheItemHelpCutsWhereItDraws)
 {
     Mode() = Client::Ui::ItemHelpMode;
-    m_world->Runtime().panels.helpItem = 0x10;
+    m_world->Panels().helpItem = 0x10;
     const auto drawn = Overlays();
     ASSERT_FALSE(drawn.HasValue());
     EXPECT_NE(drawn.Error().find("0x5b098f"), std::string::npos);
@@ -284,7 +275,7 @@ TEST_F(GameHelpsTest, TheItemHelpCutsWhereItDraws)
     ASSERT_FALSE(divided.HasValue());
     EXPECT_NE(divided.Error().find("0x5b097b"), std::string::npos);
 
-    m_world->Runtime().panels.helpItem = 0x1e05;
+    m_world->Panels().helpItem = 0x1e05;
     const auto fifth = Overlays();
     ASSERT_FALSE(fifth.HasValue());
     EXPECT_NE(fifth.Error().find("0x5b098f"), std::string::npos);

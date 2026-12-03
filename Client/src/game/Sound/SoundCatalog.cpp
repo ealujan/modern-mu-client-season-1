@@ -2,6 +2,7 @@
 
 #include "Audio/ISoundCatalog.h"
 #include "Audio/SoundDefinition.h"
+#include "Maps/MapId.h"
 
 #include <array>
 #include <cstddef>
@@ -580,22 +581,22 @@ constexpr std::array<Audio::SoundDefinition, 557> Catalog{{
 
 struct WorldSoundSet
 {
-    std::int32_t firstMap;
-    std::int32_t lastMap;
-    std::int32_t additionalMap;
+    Maps::MapId firstMap;
+    Maps::MapId lastMap;
+    Maps::MapId additionalMap;
     std::size_t firstSound;
     std::size_t soundCount;
 };
 
 // 0x616ec0's branches. The offsets point into Catalog; Kalima maps 24..29 and 36 share calls.
 constexpr std::array<WorldSoundSet, 7> WorldSoundSets{{
-    {11, 17, -1, 150, 1},
-    {18, 23, -1, 151, 1},
-    {24, 29, 36, 152, 15},
-    {30, 30, -1, 167, 26},
-    {31, 31, -1, 193, 32},
-    {33, 33, -1, 225, 34},
-    {34, 34, -1, 259, 55},
+    {Maps::FirstBloodCastleMap, Maps::LastBloodCastleMap, Maps::NoMap, 150, 1},
+    {Maps::FirstChaosCastleMap, Maps::LastChaosCastleMap, Maps::NoMap, 151, 1},
+    {Maps::FirstKalimaMap, Maps::LastKalimaMap, Maps::SeventhKalimaMap, 152, 15},
+    {Maps::CastleSiegeMap, Maps::CastleSiegeMap, Maps::NoMap, 167, 26},
+    {Maps::LandOfTrialsMap, Maps::LandOfTrialsMap, Maps::NoMap, 193, 32},
+    {Maps::AidaMap, Maps::AidaMap, Maps::NoMap, 225, 34},
+    {Maps::CrywolfMap, Maps::CrywolfMap, Maps::NoMap, 259, 55},
 }};
 
 [[nodiscard]] char FoldPathCharacter(char character)
@@ -648,11 +649,12 @@ std::span<const Audio::SoundDefinition> StartupSounds()
     return {Catalog.data(), StartupSoundCount};
 }
 
-std::span<const Audio::SoundDefinition> WorldSoundsForMap(std::int32_t map)
+std::span<const Audio::SoundDefinition> WorldSoundsForMap(Maps::MapId map)
 {
     for (const WorldSoundSet& set : WorldSoundSets)
     {
-        if ((map >= set.firstMap && map <= set.lastMap) || (set.additionalMap >= 0 && map == set.additionalMap))
+        if ((map >= set.firstMap && map <= set.lastMap) ||
+            (Maps::Number(set.additionalMap) >= 0 && map == set.additionalMap))
             return {Catalog.data() + set.firstSound, set.soundCount};
     }
     return {};

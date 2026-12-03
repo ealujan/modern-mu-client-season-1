@@ -29,9 +29,11 @@
 #include "support/RegisteredPanel.h"
 #include "support/SceneDataFiles.h"
 
+#include "Maps/MapId.h"
 #include "Network/Packet.h"
 #include "Protocol/Outgoing.h"
 #include "Audio/SoundId.h"
+#include "Session/SessionContexts.h"
 
 #include <gtest/gtest.h>
 
@@ -191,7 +193,7 @@ protected:
     GamePartyWindowTest() : m_world(std::make_unique<WorldState>()), m_text(m_sprites)
     {
         m_sprites.Begin(Screen640);
-        m_world->Runtime().map = GetParam();
+        m_world->CurrentMap() = Client::Maps::MapId{GetParam()};
     }
 
     Client::Kernel::WorldRuntime& Runtime()
@@ -219,7 +221,7 @@ protected:
         if (requests != nullptr)
             send = [requests](Client::Protocol::Outgoing packet) { requests->SendGamePacket(std::move(packet)); };
         const Client::Tests::RegisteredPanel<Client::Party::PartyPanels> party(*m_world, std::move(send));
-        return Client::Hud::StepTheGameUi(UiContext(x, y, requests));
+        return Client::Hud::StepTheGameUi(UiContext(x, y, requests), Client::Session::HudModuleStatesOf(*m_world));
     }
 
     Client::Core::Expected<void, std::string> Draw(std::int32_t x, std::int32_t y)
@@ -228,7 +230,7 @@ protected:
         Client::Kernel::ActorState& hero = m_world->Hero();
         GameHudContext context{.world = *m_world,
                                .random = m_random,
-                               .ownRecordDepth = runtime.ownRecordDepth,
+                               .ownRecordDepth = m_world->OwnRecordDepth(),
                                .cellXDepth = hero.cellXAccesses,
                                .cellYDepth = hero.cellYAccesses,
                                .hud = runtime.hud,
@@ -252,7 +254,7 @@ protected:
             for (std::size_t at = 0; at < text.size(); ++at)
                 name[at] = static_cast<std::byte>(text[at]);
         };
-        Client::Kernel::PartyState& party = Runtime().party;
+        Client::Kernel::PartyState& party = m_world->Party();
         setName(m_world->Hero().name, "Tejon");
         setName(party.slots[0].name, "Tejon");
         party.slots[0] = {.name = party.slots[0].name,
@@ -282,12 +284,12 @@ protected:
                           .tenths = 0,
                           .actorIndex = 4,
                           .actorFlags = 8};
-        Runtime().hud.partyCount = 3;
+        m_world->Hud().partyCount = 3;
     }
 
     void Click()
     {
-        Client::Kernel::LatchTheLeftButton(Runtime().mouse, true, true);
+        Client::Kernel::LatchTheLeftButton(m_world->Mouse(), true, true);
     }
 
     void Press(Client::Input::Key key)
@@ -298,9 +300,9 @@ protected:
     // The window as the first drawing leaves it.
     void OpenAndPlace()
     {
-        Runtime().panels.party = 1;
-        Runtime().hud.partyX = Left;
-        Runtime().hud.partyY = Top;
+        m_world->Panels().party = 1;
+        m_world->Hud().partyX = Left;
+        m_world->Hud().partyY = Top;
     }
 
     std::unique_ptr<WorldState> m_world;
@@ -319,21 +321,21 @@ protected:
 TEST_P(GamePartyWindowTest, ThePLetterOpensThePartyAndAsksForItsList)
 {
     RecordingRequests requests;
-    Runtime().hud.partyCount = -1;
+    m_world->Hud().partyCount = -1;
     Press(Client::Input::Key::P);
     const auto stepped = StepTheUi(100, 100, &requests);
     ASSERT_TRUE(stepped.HasValue()) << stepped.Error();
-    EXPECT_EQ(Runtime().panels.party, 1);
-    EXPECT_EQ(Runtime().hud.partyCount, 0);
+    EXPECT_EQ(m_world->Panels().party, 1);
+    EXPECT_EQ(m_world->Hud().partyCount, 0);
     EXPECT_EQ(requests.requests, (std::vector<std::string>{"C1 03 42 "}));
-    EXPECT_EQ(Runtime().lastSoundId, Client::Audio::SoundId{0x1c});
-    EXPECT_EQ(Runtime().ui.mouseOnUi, 0);
+    EXPECT_EQ(m_world->LastSoundId(), Client::Audio::SoundId{0x1c});
+    EXPECT_EQ(m_world->GameUi().mouseOnUi, 0);
 
     // 0x5e3cb5: the next step looks at the mouse from 0x78a7068's corner, which without a drawing is still (0, 0).
     // Below the chat log, which with the mouse over it does not let the panels run (0x5ee174).
     const auto again = StepTheUi(100, 200, &requests);
     ASSERT_TRUE(again.HasValue()) << again.Error();
-    EXPECT_EQ(Runtime().ui.mouseOnUi, 1);
+    EXPECT_EQ(m_world->GameUi().mouseOnUi, 1);
     EXPECT_EQ(requests.requests.size(), 1U);
 }
 
@@ -343,23 +345,23 @@ TEST_P(GamePartyWindowTest, TheHudButtonOpensThePartyAndWithoutTheWireItCuts)
     RecordingRequests requests;
     Click();
     ASSERT_TRUE(StepTheUi(0x15d, 0x1c5, &requests).HasValue());
-    EXPECT_EQ(Runtime().panels.party, 1);
+    EXPECT_EQ(m_world->Panels().party, 1);
     EXPECT_EQ(requests.requests, (std::vector<std::string>{"C1 03 42 "}));
 
-    Runtime().panels.party = 0;
+    m_world->Panels().party = 0;
     Press(Client::Input::Key::P);
     const auto stepped = StepTheUi(100, 100, nullptr);
     ASSERT_FALSE(stepped.HasValue());
     EXPECT_NE(stepped.Error().find("0x659aa0"), std::string::npos) << stepped.Error();
-    EXPECT_EQ(Runtime().panels.party, 0);
+    EXPECT_EQ(m_world->Panels().party, 0);
 }
 
 // 0x5e3cb5..0x5e3ceb: with the party open, the mouse in [x, x + 0xbe) × [y, y + 0x1b1) belongs to the UI. Closed, the
 // step does nothing. No rand().
 TEST_P(GamePartyWindowTest, TheMouseOverTheWindowIsOfTheUi)
 {
-    Client::Ui::GameUiState& ui = Runtime().ui;
-    Runtime().hud.partyX = Left;
+    Client::Ui::GameUiState& ui = m_world->GameUi();
+    m_world->Hud().partyX = Left;
     ASSERT_TRUE(Step(Left, Top).HasValue());
     EXPECT_EQ(ui.mouseOnUi, 0) << "cerrada";
 
@@ -374,7 +376,7 @@ TEST_P(GamePartyWindowTest, TheMouseOverTheWindowIsOfTheUi)
         EXPECT_EQ(ui.mouseOnUi, inside ? 1 : 0);
     }
     EXPECT_EQ(m_random.State(), Seed);
-    EXPECT_EQ(Runtime().panels.party, 1);
+    EXPECT_EQ(m_world->Panels().party, 1);
 }
 
 // 0x5e40d4..0x5e411d: the click in [x + 0x19, + 0x18) × [y + 0x18b, + 0x18) is spent, sets 0x77f3b10 to 0 and
@@ -383,37 +385,37 @@ TEST_P(GamePartyWindowTest, TheMouseOverTheWindowIsOfTheUi)
 TEST_P(GamePartyWindowTest, TheCloseButtonClosesTheParty)
 {
     OpenAndPlace();
-    Client::Kernel::MouseState& mouse = Runtime().mouse;
+    Client::Kernel::MouseState& mouse = m_world->Mouse();
     mouse.updateTime = 4;
     ASSERT_TRUE(Step(CloseX, CloseY).HasValue());
-    EXPECT_EQ(Runtime().panels.party, 1) << "sin el clic";
+    EXPECT_EQ(m_world->Panels().party, 1) << "sin el clic";
     for (const auto& [x, y] : {std::pair{CloseX - 1, CloseY}, std::pair{CloseX + 24, CloseY},
                                std::pair{CloseX, CloseY - 1}, std::pair{CloseX, CloseY + 24}})
     {
         SCOPED_TRACE(testing::Message() << x << ", " << y);
         Click();
         ASSERT_TRUE(Step(x, y).HasValue());
-        EXPECT_EQ(Runtime().panels.party, 1);
+        EXPECT_EQ(m_world->Panels().party, 1);
         EXPECT_TRUE(mouse.pendingClick);
     }
     ASSERT_TRUE(Step(CloseX + 23, CloseY + 23).HasValue());
-    EXPECT_EQ(Runtime().panels.party, 0);
+    EXPECT_EQ(m_world->Panels().party, 0);
     EXPECT_FALSE(mouse.pendingClick);
     EXPECT_TRUE(mouse.leftHeld);
     EXPECT_EQ(mouse.updateTime, 0);
     EXPECT_EQ(mouse.updateTimeMax, 6);
-    EXPECT_EQ(Runtime().lastSoundId, Client::Audio::SoundId{0x1c});
+    EXPECT_EQ(m_world->LastSoundId(), Client::Audio::SoundId{0x1c});
     EXPECT_EQ(m_random.State(), Seed);
 }
 
 // Before the first drawing the corner is (0, 0): the close button is at (25, 395).
 TEST_P(GamePartyWindowTest, BeforeTheFirstDrawTheCornerIsZero)
 {
-    Runtime().panels.party = 1;
+    m_world->Panels().party = 1;
     Click();
     ASSERT_TRUE(Step(30, 400).HasValue());
-    EXPECT_EQ(Runtime().ui.mouseOnUi, 1);
-    EXPECT_EQ(Runtime().panels.party, 0);
+    EXPECT_EQ(m_world->GameUi().mouseOnUi, 1);
+    EXPECT_EQ(m_world->Panels().party, 0);
 }
 
 // 0x5e3cf0..0x5e40b6: with members, the leader (the first of 0x77f3cd0) can kick anyone; the others, only themselves.
@@ -428,12 +430,12 @@ TEST_P(GamePartyWindowTest, WithMembersTheKickButtonsSendTheLeave)
         for (std::size_t at = 0; at < text.size(); ++at)
             name[at] = static_cast<std::byte>(text[at]);
     };
-    Client::Kernel::PartyState& party = Runtime().party;
+    Client::Kernel::PartyState& party = m_world->Party();
     setName(party.slots[0].name, "Arbusto");
     party.slots[0].number = 4;
     setName(party.slots[1].name, "Brezal");
     party.slots[1].number = 7;
-    Runtime().hud.partyCount = 2;
+    m_world->Hud().partyCount = 2;
     setName(m_world->Hero().name, "Arbusto");
     RecordingRequests requests;
     const auto step = [&](std::int32_t x, std::int32_t y)
@@ -445,9 +447,9 @@ TEST_P(GamePartyWindowTest, WithMembersTheKickButtonsSendTheLeave)
     Click();
     ASSERT_TRUE(step(Left + 0x8c, Top + 0x37 + 0x23).HasValue());
     EXPECT_EQ(requests.requests, (std::vector<std::string>{"C1 04 43 07 "}));
-    EXPECT_FALSE(Runtime().mouse.pendingClick);
-    EXPECT_EQ(Runtime().lastSoundId, Client::Audio::SoundId{0x19});
-    EXPECT_EQ(Runtime().ui.mouseOnUi, 1);
+    EXPECT_FALSE(m_world->Mouse().pendingClick);
+    EXPECT_EQ(m_world->LastSoundId(), Client::Audio::SoundId{0x19});
+    EXPECT_EQ(m_world->GameUi().mouseOnUi, 1);
     EXPECT_EQ(m_random.State(), Seed);
 
     // A member who is not the leader cannot kick another, but can leave.
@@ -469,7 +471,7 @@ TEST_P(GamePartyWindowTest, WithMembersTheKickButtonsSendTheLeave)
     EXPECT_NE(cut.Error().find("0x5e3ded"), std::string::npos) << cut.Error();
 
     // With a negative count, as without members.
-    Runtime().hud.partyCount = -1;
+    m_world->Hud().partyCount = -1;
     ASSERT_TRUE(Step(Left + 5, 5).HasValue());
 }
 
@@ -477,20 +479,20 @@ TEST_P(GamePartyWindowTest, WithMembersTheKickButtonsSendTheLeave)
 // members it draws nothing.
 TEST_P(GamePartyWindowTest, TheClosedPartyOnlyAsksTheWorldWidth)
 {
-    Runtime().hud.textColors = {.text = PackedColor{0xffff8080u}, .background = PackedColor{0x12345678u}};
+    m_world->Hud().textColors = {.text = PackedColor{0xffff8080u}, .background = PackedColor{0x12345678u}};
     ASSERT_TRUE(Draw(0, 0).HasValue());
     EXPECT_TRUE(QuadsOf(m_sprites).empty());
-    EXPECT_EQ(Runtime().hud.textColors.text, PackedColor{0xffffffffu});
-    EXPECT_EQ(Runtime().hud.textColors.background, PackedColor{});
+    EXPECT_EQ(m_world->Hud().textColors.text, PackedColor{0xffffffffu});
+    EXPECT_EQ(m_world->Hud().textColors.background, PackedColor{});
     EXPECT_EQ(m_random.State(), Seed);
 
-    Runtime().panels.inventory = 1;
+    m_world->Panels().inventory = 1;
     ASSERT_TRUE(Draw(0, 0).HasValue());
     CrtRandom expected(Seed);
     expected.Discard(2);
     EXPECT_EQ(m_random.State(), expected.State());
     EXPECT_TRUE(QuadsOf(m_sprites).empty());
-    EXPECT_EQ(Runtime().hud.partyX, 0) << "cerrada no pone la esquina";
+    EXPECT_EQ(m_world->Hud().partyX, 0) << "cerrada no pone la esquina";
 }
 
 // 0x5f130a..0x5f168a: closed and with members, the right-hand list from (640 − 50, 5): the background (none with +0x1c
@@ -550,7 +552,7 @@ TEST_P(GamePartyWindowTest, TheListLightsUnderTheMouseAndFollowsTheWorldWidth)
 
     m_sprites.Begin(Screen640);
     m_text.texts.clear();
-    Runtime().panels.inventory = 1;
+    m_world->Panels().inventory = 1;
     ASSERT_TRUE(Draw(0, 0).HasValue());
     quads = QuadsOf(m_sprites);
     ExpectQuadAt(quads[0], NoTexture, 397.0f, 5.0f, 50.0f, 19.0f);
@@ -559,7 +561,7 @@ TEST_P(GamePartyWindowTest, TheListLightsUnderTheMouseAndFollowsTheWorldWidth)
     expected.Discard(2);
     EXPECT_EQ(m_random.State(), expected.State());
 
-    Runtime().hud.partyCount = 6;
+    m_world->Hud().partyCount = 6;
     const auto cut = Draw(0, 0);
     ASSERT_FALSE(cut.HasValue());
     EXPECT_NE(cut.Error().find("0x5f130a"), std::string::npos) << cut.Error();
@@ -570,10 +572,10 @@ TEST_P(GamePartyWindowTest, TheListLightsUnderTheMouseAndFollowsTheWorldWidth)
 // button.
 TEST_P(GamePartyWindowTest, TheEmptyPartyDrawsItsFrameTitleAndLines)
 {
-    Runtime().panels.party = 1;
+    m_world->Panels().party = 1;
     ASSERT_TRUE(Draw(0, 0).HasValue());
-    EXPECT_EQ(Runtime().hud.partyX, Left);
-    EXPECT_EQ(Runtime().hud.partyY, Top);
+    EXPECT_EQ(m_world->Hud().partyX, Left);
+    EXPECT_EQ(m_world->Hud().partyY, Top);
 
     const std::vector<DrawnQuad> quads = QuadsOf(m_sprites);
     ASSERT_EQ(quads.size(), 10U);
@@ -618,9 +620,9 @@ TEST_P(GamePartyWindowTest, TheEmptyPartyDrawsItsFrameTitleAndLines)
         EXPECT_EQ(texts[line + 1].style.colors.background, PackedColor{});
     }
     // The last line's size, in 640 × 480.
-    EXPECT_EQ(Runtime().hud.arrowsTextWidth, 66);
-    EXPECT_EQ(Runtime().hud.arrowsTextHeight, 13);
-    EXPECT_EQ(Runtime().hud.dcFont, FontKind::Normal);
+    EXPECT_EQ(m_world->Hud().arrowsTextWidth, 66);
+    EXPECT_EQ(m_world->Hud().arrowsTextHeight, 13);
+    EXPECT_EQ(m_world->Hud().dcFont, FontKind::Normal);
     EXPECT_EQ(m_sprites.Blend(), BlendMode::Alpha);
     EXPECT_EQ(m_random.State(), Seed);
 }
@@ -629,7 +631,7 @@ TEST_P(GamePartyWindowTest, TheEmptyPartyDrawsItsFrameTitleAndLines)
 // leaves the normal font and colors −1 and 0.
 TEST_P(GamePartyWindowTest, TheCloseButtonShowsItsHelpUnderTheMouse)
 {
-    Runtime().panels.party = 1;
+    m_world->Panels().party = 1;
     for (const auto& [x, y] :
          {std::pair{CloseX - 1, CloseY}, std::pair{CloseX + 24, CloseY}, std::pair{CloseX, CloseY + 24}})
     {
@@ -649,8 +651,8 @@ TEST_P(GamePartyWindowTest, TheCloseButtonShowsItsHelpUnderTheMouse)
     EXPECT_EQ(help.style.font, FontKind::Normal);
     EXPECT_EQ(help.style.colors.text, PackedColor{0xffffffffu});
     EXPECT_EQ(help.style.colors.background, PackedColor{});
-    EXPECT_EQ(Runtime().hud.textColors.text, PackedColor{0xffffffffu});
-    EXPECT_EQ(Runtime().hud.textColors.background, PackedColor{});
+    EXPECT_EQ(m_world->Hud().textColors.text, PackedColor{0xffffffffu});
+    EXPECT_EQ(m_world->Hud().textColors.background, PackedColor{});
     // The help's frame and background, after the button, and the previous blend.
     const std::vector<DrawnQuad> quads = QuadsOf(m_sprites);
     ASSERT_EQ(quads.size(), 16U);
@@ -665,7 +667,7 @@ TEST_P(GamePartyWindowTest, TheCloseButtonShowsItsHelpUnderTheMouse)
 // with its numbers, and the kick button on each because the hero is the leader.
 TEST_P(GamePartyWindowTest, TheOpenPartyDrawsItsMembers)
 {
-    Runtime().panels.party = 1;
+    m_world->Panels().party = 1;
     ThreeMembers();
     ASSERT_TRUE(Draw(0, 0).HasValue());
     const auto& texts = m_text.texts;
@@ -716,7 +718,7 @@ TEST_P(GamePartyWindowTest, TheOpenPartyDrawsItsMembers)
 // 13 higher; when not the leader, only one's own. Without Text.bmd, it fails at the title.
 TEST_P(GamePartyWindowTest, TheKickButtonPressesAndShowsItsHelp)
 {
-    Runtime().panels.party = 1;
+    m_world->Panels().party = 1;
     ThreeMembers();
     m_leftDown = true;
     ASSERT_TRUE(Draw(Left + 140 + 23, 55 + 0x23).HasValue());
@@ -733,7 +735,7 @@ TEST_P(GamePartyWindowTest, TheKickButtonPressesAndShowsItsHelp)
 
     m_sprites.Begin(Screen640);
     m_text.texts.clear();
-    Client::Kernel::PartyState& party = Runtime().party;
+    Client::Kernel::PartyState& party = m_world->Party();
     auto& heroName = m_world->Hero().name;
     std::copy_n(party.slots[1].name.begin(), heroName.size(), heroName.begin());
     ASSERT_TRUE(Draw(0, 0).HasValue());
@@ -753,7 +755,7 @@ TEST_P(GamePartyWindowTest, TheKickButtonPressesAndShowsItsHelp)
 // (150 − 30) / 2 = 60 columns, without passing x through 640 × 480.
 TEST_P(GamePartyWindowTest, TheTitleBoxScalesWithTheScreen)
 {
-    Runtime().panels.party = 1;
+    m_world->Panels().party = 1;
     m_sprites.Begin(Screen800);
     ASSERT_TRUE(Draw(0, 0).HasValue());
     ASSERT_FALSE(m_text.texts.empty());
@@ -770,7 +772,7 @@ TEST_P(GamePartyWindowTest, AnEmptyTitleDrawsOnlyItsBox)
     std::map<std::size_t, std::string> texts = PartyTexts();
     texts[190].clear();
     m_texts = Client::Tests::MakeTextTable(texts);
-    Runtime().panels.party = 1;
+    m_world->Panels().party = 1;
     ASSERT_TRUE(Draw(0, 0).HasValue());
     ASSERT_FALSE(m_text.texts.empty());
     EXPECT_EQ(m_text.texts[0].text, "");

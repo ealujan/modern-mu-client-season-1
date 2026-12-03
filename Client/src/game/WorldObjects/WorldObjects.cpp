@@ -57,11 +57,11 @@ constexpr float DragonEffectScale = std::bit_cast<float>(0x3FCCCCCDu);
 constexpr float StreetLightScale = std::bit_cast<float>(0x3F4CCCCDu);
 constexpr float StreetLightLight = std::bit_cast<float>(0x3E4CCCCDu);
 // 0x6069bd: Bridge01 of map 0 widens its own culling margin (+0xdc).
-constexpr std::uint8_t LorenciaMap = Maps::LorenciaMap;
+constexpr std::uint8_t LorenciaMap = Maps::LowByte(Maps::LorenciaMap);
 constexpr std::int16_t LorenciaBridge = 0x50;
 constexpr float BridgeCullingMargin = std::bit_cast<float>(0xC2480000u);
 // The whirlpools of map 0x37 (0x606d03): at (8600; 25000; 5000), with scales 60 and 110.
-constexpr std::uint8_t LoginMap = Maps::LoginMap;
+constexpr std::uint8_t LoginMap = Maps::LowByte(Maps::LoginMap);
 constexpr std::int16_t RedWhirlpool = 0x56;
 constexpr std::int16_t DarkWhirlpool = 0x5a;
 constexpr glm::vec3 WhirlpoolPlace{8600.0f, 25000.0f, 5000.0f};
@@ -310,46 +310,46 @@ bool EmitNoriaTowerEffects(Kernel::WorldObject& object, IWorldObjectCreationServ
 }
 
 std::optional<WorldObjectCreationError> ApplyDirectMapCases(Kernel::WorldObject& object, std::int16_t type,
-                                                            std::int32_t& map,
+                                                            Maps::MapId& map,
                                                             Kernel::WorldObjectRegistrations* registrations,
                                                             WorldObjectCreationContext* context)
 {
     const bool projection = context == nullptr;
-    switch (map)
+    switch (Maps::Number(map))
     {
-    case LorenciaMap:
+    case Maps::Number(Maps::LorenciaMap):
         ApplyLorenciaCases(object, type, registrations);
         return std::nullopt;
-    case 1:
+    case Maps::Number(Maps::DungeonMap):
         ApplyMapOneCases(object, type, registrations);
         return std::nullopt;
-    case 2:
+    case Maps::Number(Maps::DeviasMap):
         if (!ApplyMapTwoCases(object, type, registrations))
         {
             return WorldObjectCreationError::InvalidAngle;
         }
         return std::nullopt;
-    case 3:
+    case Maps::Number(Maps::NoriaMap):
         ApplyMapThreeCases(object, type, registrations);
         if (!projection && type == 322 && !EmitNoriaTowerEffects(object, context->services))
         {
             return WorldObjectCreationError::UnsupportedEffect;
         }
         return std::nullopt;
-    case 7:
+    case Maps::Number(Maps::AtlansMap):
         if (type == 39)
         {
             RegisterAuxiliaryObject(object, registrations);
             object.state.hiddenMesh = Kernel::HiddenObject;
         }
         return std::nullopt;
-    case 8:
+    case Maps::Number(Maps::TarkanMap):
         if (type == 78)
         {
             RegisterAuxiliaryObject(object, registrations);
         }
         return std::nullopt;
-    case LoginMap:
+    case Maps::Number(Maps::LoginMap):
         if (type == RedWhirlpool || type == DarkWhirlpool)
         {
             object.transform.position = WhirlpoolPlace;
@@ -436,7 +436,7 @@ Kernel::WorldObject ObjectOf(const Data::Terrain::TerrainObject& record, int sec
     return object;
 }
 
-WorldObjectCreationResult CreateObjects(std::span<const Data::Terrain::TerrainObject> records, std::int32_t& map,
+WorldObjectCreationResult CreateObjects(std::span<const Data::Terrain::TerrainObject> records, Maps::MapId& map,
                                         ObjectScene scene, Kernel::WorldObjectRegistrations* registrations,
                                         WorldObjectCreationContext* context)
 {
@@ -474,14 +474,14 @@ WorldObjectCreationResult CreateObjects(std::span<const Data::Terrain::TerrainOb
 WorldObjectCreationResult CreateWorldObjects(std::span<const Data::Terrain::TerrainObject> records, std::uint8_t map,
                                              ObjectScene scene)
 {
-    std::int32_t mapNumber = map;
+    Maps::MapId mapNumber{map};
     return CreateObjects(records, mapNumber, scene, nullptr, nullptr);
 }
 
 WorldObjectCreationResult CreateWorldObjects(std::span<const Data::Terrain::TerrainObject> records, std::uint8_t map,
                                              ObjectScene scene, Kernel::WorldObjectRegistrations& registrations)
 {
-    std::int32_t mapNumber = map;
+    Maps::MapId mapNumber{map};
     return CreateObjects(records, mapNumber, scene, &registrations, nullptr);
 }
 
@@ -536,8 +536,8 @@ void ApplyLoginStepCases(Kernel::WorldObject& object)
 
 // 0x604bb4..0x604c1d: the roofs, before the alpha. On the 0, the tavern's (HouseWall05 and 06) go off with layer 4;
 // on the 2, its own with layer 3 or from 10 up (*inferred*: the hero under a roof).
-constexpr std::uint8_t DeviasMap = Maps::DeviasMap;
-constexpr std::uint8_t NoriaMap = Maps::NoriaMap;
+constexpr std::uint8_t DeviasMap = Maps::LowByte(Maps::DeviasMap);
+constexpr std::uint8_t NoriaMap = Maps::LowByte(Maps::NoriaMap);
 constexpr std::int32_t LorenciaRoofLayer = 4;
 constexpr std::int32_t DeviasRoofLayer = 3;
 constexpr std::int32_t DeviasHighRoofLayers = 10;
@@ -759,24 +759,24 @@ Core::Expected<void, std::string> StepWorldObjectChecked(Kernel::WorldObject& ob
                                                          const Kernel::ObjectStepGlobals& globals)
 {
     // 0x425070: the 33 (Aida) and the 54 (the selection) reach 0x4250f0 through the chain of 0x605a62.
-    constexpr std::uint8_t AidaMap = Maps::AidaMap;
-    constexpr std::uint8_t SelectionWorldMap = Maps::CharacterSelectMap;
+    constexpr std::uint8_t AidaMap = Maps::LowByte(Maps::AidaMap);
+    constexpr std::uint8_t SelectionWorldMap = Maps::LowByte(Maps::CharacterSelectMap);
     const bool aida = map == AidaMap || map == SelectionWorldMap;
-    constexpr std::uint8_t DungeonMap = Maps::DungeonMap;
-    constexpr std::uint8_t LostTowerMap = Maps::LostTowerMap;
-    constexpr std::uint8_t ArenaMap = Maps::ArenaMap;
-    constexpr std::uint8_t AtlansMap = Maps::AtlansMap;
-    constexpr std::uint8_t TarkanMap = Maps::TarkanMap;
-    constexpr std::uint8_t IcarusMap = Maps::IcarusMap;
+    constexpr std::uint8_t DungeonMap = Maps::LowByte(Maps::DungeonMap);
+    constexpr std::uint8_t LostTowerMap = Maps::LowByte(Maps::LostTowerMap);
+    constexpr std::uint8_t ArenaMap = Maps::LowByte(Maps::ArenaMap);
+    constexpr std::uint8_t AtlansMap = Maps::LowByte(Maps::AtlansMap);
+    constexpr std::uint8_t TarkanMap = Maps::LowByte(Maps::TarkanMap);
+    constexpr std::uint8_t IcarusMap = Maps::LowByte(Maps::IcarusMap);
     // 0x43ff10: the 31 (Land of Trials) reaches 0x43ffc0 through the same chain.
-    constexpr std::uint8_t LandOfTrialsMap = Maps::LandOfTrialsMap;
+    constexpr std::uint8_t LandOfTrialsMap = Maps::LowByte(Maps::LandOfTrialsMap);
     // The 30 (Castle Siege) reaches 0x42c850, the second link, earlier.
-    constexpr std::uint8_t CastleSiegeMap = Maps::CastleSiegeMap;
-    constexpr std::uint8_t DevilSquareMap = Maps::DevilSquareMap;
-    const bool bloodCastle = Maps::IsBloodCastle(map);
-    const bool chaosCastle = Maps::IsChaosCastle(map);
+    constexpr std::uint8_t CastleSiegeMap = Maps::LowByte(Maps::CastleSiegeMap);
+    constexpr std::uint8_t DevilSquareMap = Maps::LowByte(Maps::DevilSquareMap);
+    const bool bloodCastle = Maps::IsBloodCastle(Maps::MapId{map});
+    const bool chaosCastle = Maps::IsChaosCastle(Maps::MapId{map});
     // 0x4303c0: the 34 (Crywolf) reaches 0x4303e0, the last link of the chain of 0x605a62.
-    constexpr std::uint8_t CrywolfMap = Maps::CrywolfMap;
+    constexpr std::uint8_t CrywolfMap = Maps::LowByte(Maps::CrywolfMap);
     if (!ObjectLinksOf(map).stepRead)
     {
         return Core::Unexpected(
@@ -799,7 +799,7 @@ Core::Expected<void, std::string> StepWorldObjectChecked(Kernel::WorldObject& ob
     {
         return {};
     }
-    if (Maps::IsKalimaMap(map))
+    if (Maps::IsKalimaMap(Maps::MapId{map}))
     {
         // 0x605a62→0x438a90: AL1 cuts the later handlers, even without a per-type store.
         if (object.type >= MapScripts::Kalima::FirstHiddenObject && object.type <= MapScripts::Kalima::LastHiddenObject)
@@ -893,7 +893,7 @@ Kernel::ObjectDraw DrawOf(const Kernel::WorldObject& object, const glm::vec3& te
         draw.kind = Kernel::ObjectDrawKind::Waterspout;
         return draw;
     }
-    constexpr std::uint8_t TarkanMap = Maps::TarkanMap;
+    constexpr std::uint8_t TarkanMap = Maps::LowByte(Maps::TarkanMap);
     if (map == TarkanMap && object.type == MapScripts::Tarkan::ChromeObject)
     {
         draw.kind = Kernel::ObjectDrawKind::TarkanChrome;

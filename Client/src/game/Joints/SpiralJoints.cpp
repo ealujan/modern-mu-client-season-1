@@ -1,7 +1,6 @@
 #include "Core/Expected.h"
 #include "Crt/CrtRandom.h"
 #include "Math/X87.h"
-#include "Math/HalfLifeMath.h"
 #include "Math/OriginalRotation.h"
 #include "Kernel/ActorState.h"
 #include "Kernel/DrawTailState.h"
@@ -139,9 +138,8 @@ Core::Expected<void, std::string> FollowTheOwnerBone(Kernel::JointState& joint,
     // Without its own bones (before the first draw) or outside them, the matrix at zero (Q-C318), like BonePoint in
     // AttackFrameSkills.cpp.
     const auto bone = static_cast<std::size_t>(static_cast<std::uint32_t>(joint.field9ec));
-    const Math::BoneTransform pose = bone < owner->bodyPose.size() ? owner->bodyPose[bone] : Math::BoneTransform(0.0f);
-    const auto matrix = Math::OriginalMatrixOf(pose);
     constexpr glm::vec3 Above{0.0f, 20.0f, 0.0f}; // 0x53bc0d, 0x41a00000
+    const auto matrix = Math::OriginalMatrixOf(Math::BoneOrZero(owner->bodyPose, bone));
     joint.pathIncrement = Math::OriginalTransformPosition(matrix, Above, placement.scale, placement.origin);
     // 0x53bc76..0x53bcae: the position at the path, the tail empty, +0x6c at the lesser (signed against the batch byte)
     // and the +0x60 turn into +0x5c.

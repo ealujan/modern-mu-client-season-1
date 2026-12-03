@@ -47,7 +47,7 @@ protected:
         return object;
     }
 
-    [[nodiscard]] std::int32_t Pick(bool siegeActive = false, std::int32_t map = 0)
+    [[nodiscard]] std::int32_t Pick(bool siegeActive = false, Client::Maps::MapId map = Client::Maps::LorenciaMap)
     {
         return PickTheObject(m_objects, m_registrations, Origin, End, siegeActive, map);
     }
@@ -113,7 +113,7 @@ TEST_F(WorldObjectPickingTest, TheSiegeStopsThePickOnMap30)
     EXPECT_EQ(Pick(true, Client::Maps::CastleSiegeMap), -1);
     EXPECT_EQ(LightOf(0), glm::vec3(SeenLight));
     EXPECT_EQ(Pick(false, Client::Maps::CastleSiegeMap), 0);
-    EXPECT_EQ(Pick(true, 0), 0);
+    EXPECT_EQ(Pick(true), 0);
     EXPECT_EQ(LightOf(0), glm::vec3(PickedLight));
 }
 

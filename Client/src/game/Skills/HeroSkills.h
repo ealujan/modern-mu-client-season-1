@@ -44,7 +44,23 @@ struct WorldTerrain;
 namespace Client::Items
 {
 struct InventoryServices;
+struct ItemsState;
 } // namespace Client::Items
+
+namespace Client::Movement
+{
+struct GameMovementState;
+} // namespace Client::Movement
+
+namespace Client::Guild
+{
+struct GuildState;
+} // namespace Client::Guild
+
+namespace Client::Tables
+{
+struct MonsterSkillTable;
+} // namespace Client::Tables
 
 // Using a skill from the game (0x57cfc0). Contract: Client/docs/research/06-render-escenas-y-ui.md, "Usar una skill".
 // MoveHero calls it at the end of the click (0x59e255), except when the attack click leaves without arrows
@@ -55,6 +71,14 @@ namespace Client::Skills
 struct HeroSkillContext
 {
     Kernel::WorldState& world;
+    // The hero's walk: the weapon skill's request, the action brake, the gate's block and the chosen cell.
+    Movement::GameMovementState& movement;
+    // The inventory, whose arrows and mana potions the skills use.
+    Items::ItemsState& itemsState;
+    // The guild war, which decides whom the skills can attack (0x558bb0).
+    const Guild::GuildState& guild;
+    // MonsterSkill.bmd (0x7437670), which the attack of a transformed hero reads (0x4f92f0).
+    const Tables::MonsterSkillTable& monsterSkills;
     Crt::CrtRandom& random;
     // Skill.bmd (0x76bd1d8). nullptr: 0x5526f0 corta.
     const Tables::SkillTable* skills = nullptr;

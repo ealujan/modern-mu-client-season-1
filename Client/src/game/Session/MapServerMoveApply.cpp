@@ -3,13 +3,13 @@
 #include "Core/Expected.h"
 #include "Core/Log.h"
 #include "Crt/CrtRandom.h"
+#include "Kernel/WorldRuntime.h"
 #include "Models/LogicalAccess.h"
 #include "Tables/GameData.h"
 #include "Hud/Dialogs/GameDialogSteps.h"
 #include "Session/MapLoad.h"
 #include "Session/ReturnToSelection.h"
 #include "Kernel/WorldEntryResources.h"
-#include "Kernel/WorldRuntime.h"
 #include "Kernel/WorldState.h"
 #include "Tables/MacroFile.h"
 #include "Ui/ChatInput.h"
@@ -32,12 +32,13 @@ Core::Expected<void, std::string> ApplyMapServerLeave(const Kernel::WorldEntryRe
                                                       std::optional<std::uint8_t> chosenSlot)
 {
     // 0x412b63: 0x61c210. El C1 1C F3 30 va al socket que 0x4c1680 ya cerró: send falla y no sale nada.
-    auto body = Hud::Dialogs::OptionBodyOf(resources.world, resources.cloth.random, chosenSlot);
+    auto body =
+        Hud::Dialogs::OptionBodyOf(resources.world, resources.world.Runtime().chat, resources.cloth.random, chosenSlot);
     if (!body.HasValue())
         return Core::Unexpected(std::move(body).Error());
     // 0x412b6d guarda las macros y, al retornar, 0x412b77 espera antes de conectar.
     const auto saved =
-        Tables::WriteMacroFile(resources.dataRoot, Tables::WrittenMacros(resources.world.Runtime().chatInput.macros));
+        Tables::WriteMacroFile(resources.dataRoot, Tables::WrittenMacros(resources.world.ChatInput().macros));
     if (!saved.HasValue())
         resources.log.Warning("no se pudo guardar Macro.txt durante el cambio de servidor: {}", saved.Error());
     return {};

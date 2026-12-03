@@ -64,7 +64,7 @@ constexpr Client::Core::PixelSize SmallScreen{.width = 8, .height = 6};
 constexpr Client::Core::PixelSize ChatScreen{.width = 640, .height = 480};
 
 // Three pixels per letter: the tests' messages fit in one chat log line (Ui::ChatWrapWidth).
-class LetterMeasure final : public ITextMeasure
+class ThreePixelMeasure final : public ITextMeasure
 {
 public:
     [[nodiscard]] TextExtent Measure(FontKind /*font*/, std::string_view text) const override
@@ -158,7 +158,7 @@ public:
     }
 
     Client::Kernel::WorldState& world = *m_world;
-    LetterMeasure measure;
+    ThreePixelMeasure measure;
     Client::Tables::TextTable texts;
     TemporaryFolder folder{"screenshots"};
     LocalTime time{.month = 3, .day = 7, .hour = 9, .minute = 5};

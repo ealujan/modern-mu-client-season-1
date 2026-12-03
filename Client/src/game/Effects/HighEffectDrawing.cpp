@@ -48,7 +48,7 @@ constexpr std::uint16_t GlowSprite = 0x5ac, FlareSprite = 0x5fd, SpiritSprite = 
 // the world. A bone the buffer does not have yet is the BSS at 0, as in the Crywolf missile's tail.
 glm::vec3 BonePoint(std::span<const Math::BoneTransform> bones, std::size_t bone)
 {
-    const auto matrix = bone < bones.size() ? bones[bone] : Math::BoneTransform(0.0f);
+    const auto matrix = Math::BoneOrZero(bones, bone);
     return Math::OriginalVectorTransform(glm::vec3(0.0f), Math::OriginalMatrixOf(matrix));
 }
 

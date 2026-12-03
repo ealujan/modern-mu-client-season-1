@@ -13,21 +13,12 @@ namespace Client::Particles
 namespace
 {
 constexpr std::int32_t WeaponSparkLife = 30;
-constexpr double Tenth = Math::TenthAsDouble;                                        // 0x6b8a34.
-constexpr double Fade = static_cast<double>(std::bit_cast<float>(0x3f73cf3eu));      // 0x6ba264.
-constexpr double Shrink = static_cast<double>(std::bit_cast<float>(0x3d23d70au));    // 0x6b8aec.
-constexpr double Countdown = static_cast<double>(std::bit_cast<float>(0x3a83126fu)); // 0x6b89c8.
+constexpr double Tenth = Math::TenthAsDouble;                                     // 0x6b8a34.
+constexpr double Fade = static_cast<double>(std::bit_cast<float>(0x3f73cf3eu));   // 0x6ba264.
+constexpr double Shrink = static_cast<double>(std::bit_cast<float>(0x3d23d70au)); // 0x6b8aec.
 
 using Math::F32;
 
-// 0x545343..0x545363: +0x38 minus 0.001f; it dies when the difference, unrounded (fst and fcomp), is not above 0.
-void CountDown(Particle& particle)
-{
-    const double left = static_cast<double>(std::bit_cast<float>(particle.field38)) - Countdown;
-    particle.field38 = std::bit_cast<std::uint32_t>(F32(left));
-    if (!(left > 0.0))
-        particle.alive = false;
-}
 } // namespace
 
 bool IsWeaponSpark(std::int32_t type, std::int32_t subtype)
@@ -52,7 +43,7 @@ void StepWeaponSpark(Particle& particle)
     for (int axis = 0; axis < 3; ++axis)
         particle.light[axis] = F32(static_cast<double>(particle.light[axis]) * Fade);
     particle.scale = F32(static_cast<double>(particle.scale) - Shrink);
-    CountDown(particle);
+    CountDownParticle(particle);
 }
 
 bool IsFenrirSpark(std::int32_t type, std::int32_t subtype)
@@ -77,6 +68,6 @@ void StepFenrirSpark(Particle& particle)
 {
     for (int axis = 0; axis < 3; ++axis)
         particle.light[axis] = F32(static_cast<double>(particle.light[axis]) * Fade);
-    CountDown(particle);
+    CountDownParticle(particle);
 }
 } // namespace Client::Particles

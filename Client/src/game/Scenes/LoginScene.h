@@ -24,6 +24,7 @@
 #include "Kernel/HelperTable.h"
 #include "Actors/FullSetScan.h"
 #include "Tables/GameData.h"
+#include "Scenes/FrameScript.h"
 #include "Scenes/IScene.h"
 #include "Assets/LoadedWorld.h"
 #include "Session/ModuleStates.h"
@@ -161,35 +162,75 @@ public:
     // returns, which reads the full set from the effect tail.
     Actors::FullSetScan ScanTheCharacter(const Kernel::CharacterAppearance& appearance, int frames);
 
+    // The entry, the step and the draw as tables of stages (Scenes/FrameScript.h), in the original's order. Their
+    // frames are defined in LoginScene.cpp.
+    struct EnterFrame;
+    struct StepFrame;
+    struct DrawFrame;
+    // 0x6349a0, from world 55 (0x6349bc) to the commands window (0x634bf0); MuRet requests the music (0x634c31) on the
+    // first step.
+    [[nodiscard]] static std::span<const FrameStage<EnterFrame>> EnterStages();
+    // The original's frame around the login's step: the connect, the scene and the cloth's wind (0x637cec).
+    [[nodiscard]] static std::span<const FrameStage<StepFrame>> StepStages();
+    // The scene with its session: what the session changed, the new UI (0x63778c, before 0x634c60), the world, the Esc
+    // (0x634d2c) and what the scene asked of the session.
+    [[nodiscard]] static std::span<const FrameStage<StepFrame>> SceneStepStages();
+    // 0x634c60's world, from the gesture (0x634cca) to the routes (0x634d27); the open credits end it (0x634cf0).
+    [[nodiscard]] static std::span<const FrameStage<StepFrame>> WorldStepStages();
+    // 0x6350b0, from the camera (0x635101) to the cursor (0x635560).
+    [[nodiscard]] static std::span<const FrameStage<DrawFrame>> DrawStages();
+    // 0x6350b0's 3D pass, from the credits (0x6351f0), which end it, to the leaves (0x63522b).
+    [[nodiscard]] static std::span<const FrameStage<DrawFrame>> WorldPassStages();
+
 private:
     // 0x60da30 and 0x60d5f0 with the 0xa2 (LoginLogoFile), without a 0x60d530 before (Q-C92).
     [[nodiscard]] Core::Expected<void, std::string> LoadTheLogo();
-    void LoadTheWorld();
+    StageResult ResetTheEntry(EnterFrame& entry);
+    StageResult LoadTheWorld(EnterFrame& entry);
+    StageResult LoadTheTextures(EnterFrame& entry);
+    StageResult LoadTheWindowTextures(EnterFrame& entry);
+    StageResult ArmTheWindows(EnterFrame& entry);
+    StageResult ConnectToTheServer(EnterFrame& entry);
+    StageResult EmptyTheMessages(EnterFrame& entry);
+    StageResult CloseTheCommands(EnterFrame& entry);
     void LoadTheTerrain();
     void RetainTheTerrain();
     void LoadTheObjects();
     // 0x604ab0 with the 0xa2: the routes' light and the advance to +0xd8.
     void StepTheLogo(Kernel::WorldObject& logo) const;
-    [[nodiscard]] Core::Expected<void, std::string> PlaceTheModels();
+    StageResult PlaceTheModels(EnterFrame& entry);
     void DetachTheDragonOwner();
     [[nodiscard]] Core::Expected<void, std::string> PlaceTheCharacter();
-    [[nodiscard]] Core::Expected<void, std::string> StepTheCharacters();
-    void StepTheWorld();
+    StageResult FollowTheConnection(StepFrame& step);
+    StageResult StepTheScene(StepFrame& step);
+    StageResult BlowTheClothWind(StepFrame& step);
+    StageResult FollowTheSession(StepFrame& step);
+    StageResult StepTheNewUi(StepFrame& step);
+    StageResult StepTheWorld(StepFrame& step);
+    StageResult OpenTheEscapeWindowOnEsc(StepFrame& step);
+    StageResult FollowTheSessionAgain(StepFrame& step);
+    StageResult TakeTheGesture(StepFrame& step);
+    StageResult StopForTheCredits(StepFrame& step);
+    StageResult LightTheTerrain(StepFrame& step);
+    StageResult StepTheObjects(StepFrame& step);
+    StageResult StepTheHorse(StepFrame& step);
+    StageResult StepTheEmbers(StepFrame& step);
+    StageResult StepTheCharacters(StepFrame& step);
     // 0x52d220 (0x634d18): 0x44dc40(0, 0, 0) and 0x5208a0 with each live effect of the world's table, in its order,
     // with the CRT's rand(): the dragon through Effects::StepGameModelEffect and the 0x59's meteor 0xc2/9 through
     // Effects::StepWizardModelEffect.
-    [[nodiscard]] Core::Expected<void, std::string> StepTheModelEffects();
+    StageResult StepTheModelEffects(StepFrame& step);
     // 0x53c670 (0x634d1d), between the model effects and the particles: the step of the world's joints
     // (WorldState::DrawTail), with the game's globals, like the selection (SelectionWorld::StepEffects).
-    [[nodiscard]] Core::Expected<void, std::string> StepTheJoints();
+    StageResult StepTheJoints(StepFrame& step);
     // 0x5446e0 (0x634d22): the game scene's, with the owner of the particles that follow an effect (the meteor's trail
     // 0x5f2/0x24).
-    [[nodiscard]] Core::Expected<void, std::string> StepTheParticles();
+    StageResult StepTheParticles(StepFrame& step);
+    StageResult AdvanceTheRoutes(StepFrame& step);
     // 0x5f93c0 on the login's terrain, or nothing without it.
     [[nodiscard]] std::function<double(float, float)> TerrainHeight();
     // 0x5767b88: the world clock in ms, or 0 without a clock.
     [[nodiscard]] float WorldClock() const;
-    void StepTheScene(const Input::InputState& input, bool connecting);
     // 0x444010 (0x44453f..0x4445d9), after the horse's step: the breath, with `drawn`, the horse as the previous draw
     // left it (before this step).
     void BreatheTheHorse(const Kernel::DarkHorse& drawn);
@@ -200,7 +241,26 @@ private:
     // 27. Before the first draw, (0, 0, 0).
     [[nodiscard]] glm::vec3 GlobalPosePoint(std::size_t bone, const glm::vec3& offset,
                                             const Kernel::DarkHorse& drawnHorse) const;
-    void DrawTheModels(Render::Frame::SceneCanvas& canvas, float alpha);
+    StageResult PlaceTheCamera(DrawFrame& draw);
+    StageResult DrawTheBackgrounds(DrawFrame& draw);
+    StageResult CutTheTrapezoid(DrawFrame& draw);
+    StageResult DrawTheWorldPass(DrawFrame& draw);
+    StageResult DrawTheEyePass(DrawFrame& draw);
+    StageResult DrawTheSands(DrawFrame& draw);
+    StageResult DrawTheTexts(DrawFrame& draw);
+    StageResult DrawTheNotices(DrawFrame& draw);
+    StageResult DrawTheWindows(DrawFrame& draw);
+    StageResult DrawTheCursor(DrawFrame& draw);
+    StageResult SkipTheWorldForTheCredits(DrawFrame& draw);
+    StageResult DrawTheTerrain(DrawFrame& draw);
+    StageResult DrawTheCharacters(DrawFrame& draw);
+    void DrawTheCharacter(DrawFrame& draw, Kernel::ActorState& actor);
+    StageResult DrawTheHorse(DrawFrame& draw);
+    StageResult DrawTheObjects(DrawFrame& draw);
+    StageResult DrawTheJoints(DrawFrame& draw);
+    StageResult DrawTheModelEffects(DrawFrame& draw);
+    StageResult MarkTheSpritesSeen(DrawFrame& draw);
+    StageResult DrawTheLeaves(DrawFrame& draw);
     // 0x5fc35b..0x5fc36a, in 0x5fc260(0): the ground marks the game left on (Q-C233), over the terrain.
     void DrawTheGroundMarks(Render::ModelBatch& batch);
     // 0x4182f0: the raven, if it passes the trapezoid (if not, MissTheView), and its pose for the spark.

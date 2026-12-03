@@ -38,6 +38,7 @@
 #include "Terrain/TerrainLighting.h"
 #include "Terrain/WorldTerrain.h"
 
+#include "Maps/MapId.h"
 #include "support/GoldenDir.h"
 #include "support/PlayerActors.h"
 
@@ -227,8 +228,8 @@ private:
 public:
     explicit HelperWorld(std::int32_t map = 0, std::uint32_t seed = QuietSeed) : random(seed)
     {
-        world.Runtime().map = map;
-        world.Runtime().hero = HeroSlot;
+        world.CurrentMap() = Client::Maps::MapId{map};
+        world.SetHero(HeroSlot);
         terrain.attributes = std::make_unique<Client::Data::Terrain::TerrainAttributes>();
         Rider() = Client::Tests::UnarmedPlayer(1);
         Rider().alive = true;
@@ -1269,7 +1270,7 @@ TEST(HelperTableTest, AtCount0x13OutsideItsWindowTheQuakeCracksTheEarth)
     EXPECT_EQ(earthquake.owner.angles, &quake.Horse().angles);
     EXPECT_EQ(Client::Effects::OwnerTypeOf(earthquake.owner), std::optional<std::uint16_t>(DarkHorseModel));
     EXPECT_EQ(quake.world.OwnCharacter().bytef04, 1u);
-    EXPECT_EQ(quake.world.Runtime().ownRecordDepth, 0u);
+    EXPECT_EQ(quake.world.OwnRecordDepth(), 0u);
     for (int draw = 0; draw < Client::Models::OwnRecordCloseRandoms; ++draw)
     {
         static_cast<void>(expected.Next());
@@ -1630,7 +1631,7 @@ TEST(HelperTableTest, InChaosCastleTheHerosFlagFadesTheHorse)
 
     HelperWorld chaos;
     ASSERT_NO_FATAL_FAILURE(chaos.Mount());
-    chaos.world.Runtime().map = 18;
+    chaos.world.CurrentMap() = Client::Maps::MapId{18};
     chaos.Horse().horse.alpha = 1.0f;
     ModelBatch first;
     ASSERT_TRUE(chaos.Draw(first, Everything).HasValue());
@@ -1728,10 +1729,10 @@ TEST(HelperTableTest, InTheSiegeTheFlag4000HidesTheHelperOfAnotherRiderUnlessIts
         tested.Horse().horse.alpha = 1.0f;
         tested.Rider().flags78 = 0x4000;
         tested.Rider().byte370 = probe.byte370;
-        tested.world.Runtime().castleFlags.siegeActive = probe.siege;
+        tested.world.CastleFlags().siegeActive = probe.siege;
         if (!probe.riderIsHero)
         {
-            tested.world.Runtime().hero = OtherSlot;
+            tested.world.SetHero(OtherSlot);
         }
         tested.trapezoid = Everything;
         ModelBatch batch;
@@ -1972,8 +1973,8 @@ TEST(HelperTableTest, TheLetterPortraitHelperFollowsItsRiderInTheSafeCell)
             rider.animation.action = action;
             portrait.Cell(7, 9) = 1;
             HelperState helper;
-            const auto built =
-                ConstructHelper(helper, type, portrait.Rider().position, rider, ActorPoolSize, map, &portrait.random);
+            const auto built = ConstructHelper(helper, type, portrait.Rider().position, rider, ActorPoolSize,
+                                               Client::Maps::MapId{map}, &portrait.random);
             ASSERT_TRUE(built.HasValue()) << built.Error();
             ASSERT_TRUE(built.Value());
             const auto stepped = StepTheHelperOutsideTheTable(helper, rider,
@@ -2024,7 +2025,8 @@ TEST(HelperTableTest, TheLetterPortraitHelperIsAlwaysSeenAndDrawnAtItsOwnScale)
             HelperWorld tested(map);
             ActorState rider = tested.Rider();
             HelperState helper;
-            const auto built = ConstructHelper(helper, type, rider.position, rider, ActorPoolSize, map, nullptr);
+            const auto built =
+                ConstructHelper(helper, type, rider.position, rider, ActorPoolSize, Client::Maps::MapId{map}, nullptr);
             ASSERT_TRUE(built.HasValue()) << built.Error();
             helper.horse.alpha = 1.0f;
             tested.trapezoid =
@@ -2761,8 +2763,8 @@ TEST(HelperTableTest, TheOwnHelpersPortTurnsOffAndBuildsOnlyItsHelper)
         EXPECT_TRUE(tested.Horse().alive);
         ASSERT_TRUE(port.CreateTheHelper(DarkHorseModel, rider.position, ActorPoolSize).HasValue());
         HelperState expected;
-        const auto built =
-            ConstructHelper(expected, DarkHorseModel, rider.position, rider, ActorPoolSize, map, nullptr);
+        const auto built = ConstructHelper(expected, DarkHorseModel, rider.position, rider, ActorPoolSize,
+                                           Client::Maps::MapId{map}, nullptr);
         ASSERT_TRUE(built.HasValue()) << built.Error();
         EXPECT_EQ(helper.alive, built.Value());
         EXPECT_EQ(helper.type, built.Value() ? DarkHorseModel : UniriaModel);

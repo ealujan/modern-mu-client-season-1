@@ -1,5 +1,6 @@
 #include "Fauna/Birds.h"
 #include "Fauna/IBirdStepServices.h"
+#include "Maps/MapId.h"
 
 #include <gtest/gtest.h>
 #include <glm/ext/vector_float3.hpp>
@@ -60,7 +61,7 @@ struct TestModel
 class Services final : public IBirdStepServices
 {
 public:
-    std::int32_t map = 24;
+    Client::Maps::MapId map{24};
     std::int32_t mode = 0;
     int draws = 0;
     int randomValue = -1;
@@ -123,7 +124,7 @@ public:
     bool useSpawnResults = false;
     std::array<std::int32_t, 3> spawnResults{};
     bool changeMap = false;
-    std::int32_t Map() override
+    Client::Maps::MapId Map() override
     {
         return map;
     }
@@ -230,7 +231,7 @@ public:
         if (clearOnCommon && handler == BirdHandler::CommonMotion)
             bird[0] = std::byte{0};
         if (changeMap && handler == BirdHandler::Finalize)
-            map = 10;
+            map = Client::Maps::MapId{10};
         std::int32_t value = raw;
         if (useSpawnResults)
         {
@@ -379,7 +380,7 @@ TEST(BirdLifecycleTest, FinalizerMapMutationChangesNextLimit)
     for (std::size_t i = 0; i < 5; ++i)
         pool.data[i][0] = std::byte{1};
     Services services;
-    services.map = -1;
+    services.map = Client::Maps::MapId{-1};
     services.changeMap = true;
     auto result = StepBirds(pool.views, services);
     EXPECT_EQ(result.visited, 13u);
@@ -389,7 +390,7 @@ TEST(BirdLifecycleTest, ErrorKeepsPrefixAndSkipsTailAndFinalize)
     Pool pool;
     pool.data[0][0] = std::byte{1};
     Services services;
-    services.map = -1;
+    services.map = Client::Maps::MapId{-1};
     services.fail = true;
     auto result = StepBirds(pool.views, services);
     EXPECT_EQ(result.error, std::make_error_code(std::errc::io_error));
@@ -403,7 +404,7 @@ TEST(BirdLifecycleTest, SpawnRawTwoRunsGenericTailWhileOneSkipsIt)
     {
         Pool pool;
         Services services;
-        services.map = 10;
+        services.map = Client::Maps::MapId{10};
         services.raw = raw;
         auto result = StepBirds(pool.views, services);
         EXPECT_FALSE(result.error);
@@ -421,7 +422,7 @@ TEST(BirdLifecycleTest, EveryStableMapUsesIndependentExpectedCount)
     {
         Pool pool;
         Services services;
-        services.map = maps[i];
+        services.map = Client::Maps::MapId{maps[i]};
         // Keeps them all active with the default type to observe only the limit.
         for (auto& bird : pool.data)
             bird[0] = std::byte{0x80};
@@ -435,7 +436,7 @@ TEST(BirdLifecycleTest, OrdinaryBirthClearsWholeRecordAndUsesSignedRandom)
 {
     Pool pool;
     Services services;
-    services.map = 0;
+    services.map = Client::Maps::MapId{0};
     pool.data[0].fill(std::byte{0x7f});
     pool.data[0][0] = std::byte{0};
     auto result = StepBirds(pool.views, services);
@@ -451,7 +452,7 @@ TEST(BirdLifecycleTest, PoseKeepsInitialModelAndFactorButDispatchRereadsType)
 {
     Pool pool;
     Services services;
-    services.map = -1;
+    services.map = Client::Maps::MapId{-1};
     services.mutatePose = true;
     pool.data[0][0] = std::byte{1};
     const std::int16_t type = 0x173;
@@ -467,7 +468,7 @@ TEST(BirdLifecycleTest, SpecialBirthRetainsUnwrittenBytesAndUpdatesInSameStep)
 {
     Pool pool;
     Services services;
-    services.map = -1;
+    services.map = Client::Maps::MapId{-1};
     services.mode = 3;
     services.randomValue = 0;
     pool.data[0][0x1d3] = std::byte{0x55};
@@ -485,7 +486,7 @@ TEST(BirdLifecycleTest, OrdinaryAudioRunsAfterDeathAndUsesObjectPointer)
 {
     Pool pool;
     Services services;
-    services.map = -1;
+    services.map = Client::Maps::MapId{-1};
     services.near = true;
     services.randomValue = 0;
     pool.data[0][0] = std::byte{1};
@@ -518,7 +519,7 @@ TEST(BirdLifecycleTest, MapSevenBirthRejectsOtherWordsWithoutClearingSlot)
     {
         Pool pool;
         Services services;
-        services.map = 7;
+        services.map = Client::Maps::MapId{7};
         services.tile = tile;
         pool.data[0].back() = std::byte{0x66};
         auto result = StepBirds(pool.views, services);
@@ -531,7 +532,7 @@ TEST(BirdLifecycleTest, SpecialGateFailurePreservesInactiveRecord)
 {
     Pool pool;
     Services services;
-    services.map = -1;
+    services.map = Client::Maps::MapId{-1};
     services.mode = 1;
     pool.data[0].back() = std::byte{0x66};
     auto result = StepBirds(pool.views, services);
@@ -545,7 +546,7 @@ TEST(BirdLifecycleTest, SpecialExpiryStillRequestsNullAudioThenFinalizes)
 {
     Pool pool;
     Services services;
-    services.map = -1;
+    services.map = Client::Maps::MapId{-1};
     services.mode = 1;
     // The prefix fails, the audio update succeeds; the four inactive ones fail gate300.
     services.scripted = {-1, 0, -1, -1, -1, -1};
@@ -567,7 +568,7 @@ TEST(BirdLifecycleTest, CommonMotionDeactivationStillReachesTailAndFinalize)
 {
     Pool pool;
     Services services;
-    services.map = -1;
+    services.map = Client::Maps::MapId{-1};
     services.clearOnCommon = true;
     pool.data[0][0] = std::byte{1};
     auto result = StepBirds(pool.views, services);
@@ -580,7 +581,7 @@ TEST(BirdLifecycleTest, TileCoordinatesConvertYBeforeX)
 {
     Pool pool;
     Services services;
-    services.map = -1;
+    services.map = Client::Maps::MapId{-1};
     services.actor = {100, 200, 300};
     auto result = StepBirds(pool.views, services);
     EXPECT_FALSE(result.error);
@@ -592,7 +593,7 @@ TEST(BirdLifecycleTest, BcAudioUsesTileWithoutMapSevenGate)
 {
     Pool pool;
     Services services;
-    services.map = -1;
+    services.map = Client::Maps::MapId{-1};
     services.tile = 1;
     services.near = true;
     services.randomValue = 0;
@@ -610,7 +611,7 @@ TEST(BirdLifecycleTest, Pc53RoundsWaveProductBeforeCancellation)
 {
     Pool pool;
     Services services;
-    services.map = -1;
+    services.map = Client::Maps::MapId{-1};
     services.mode = 1;
     services.heightValue = 0x1p60;
     services.waveValue = 0x1.47ae147ae147bp53;
@@ -627,7 +628,7 @@ TEST(BirdLifecycleTest, CachedActorsSurviveCrossActorLookupsAndRemainLive)
 {
     Pool pool;
     Services services;
-    services.map = -1;
+    services.map = Client::Maps::MapId{-1};
     services.mode = 1;
     services.switchActors = true;
     services.scripted = {0, 1, 2};
@@ -644,7 +645,7 @@ TEST(BirdLifecycleTest, PhysicalSlotAndExcludedIndexStayPaired)
 {
     Pool pool;
     Services services;
-    services.map = 7;
+    services.map = Client::Maps::MapId{7};
     for (auto& bird : pool.data)
         bird[0] = std::byte{1};
     auto result = StepBirds(pool.views, services);
@@ -663,7 +664,7 @@ TEST(BirdLifecycleTest, RequiredSineServiceResultIsForwardedWithoutReevaluation)
 {
     Pool pool;
     Services services;
-    services.map = -1;
+    services.map = Client::Maps::MapId{-1};
     services.mode = 1;
     services.suppliedSine = 0.25f;
     pool.data[0][0] = std::byte{1};
@@ -682,7 +683,7 @@ TEST(BirdLifecycleTest, SpawnChainUsesIcarusThenAtlansThenKalimaWithFullEax)
     {
         Pool pool;
         Services services;
-        services.map = 10;
+        services.map = Client::Maps::MapId{10};
         services.useSpawnResults = true;
         services.spawnResults = {0, atlansResult, 1};
         // Only slot 0 is born: the rest, active with the default type, do not call spawn.
@@ -703,7 +704,7 @@ TEST(BirdLifecycleObservabilityTest, ZeroFallbackIsObservedBeforeGenericTail)
 {
     Pool pool;
     Services services;
-    services.map = 10;
+    services.map = Client::Maps::MapId{10};
     services.useSpawnResults = true;
     services.spawnResults = {0, 0, 0};
     for (auto& bird : pool.data)
@@ -731,7 +732,7 @@ TEST(BirdLifecycleObservabilityTest, IndexedMovementPreservesEveryPhysicalSlotAr
 {
     Pool pool;
     Services services;
-    services.map = 10;
+    services.map = Client::Maps::MapId{10};
     for (std::size_t i = 0; i < 13; ++i)
     {
         pool.data[i][0] = std::byte{1};
@@ -761,7 +762,7 @@ TEST(BirdLifecycleObservabilityTest, ModelActionAndGlobalOrderSurviveBaseChangeD
 {
     Pool pool;
     Services services;
-    services.map = -1;
+    services.map = Client::Maps::MapId{-1};
     services.mode = 1;
     services.scripted = {-1, 0};
     services.writeActionOnSelect = true;
@@ -803,7 +804,7 @@ TEST(BirdLifecycleObservabilityTest, PoseErrorKeepsWrittenPrefixAndStopsEverySuf
 {
     Pool pool;
     Services services;
-    services.map = -1;
+    services.map = Client::Maps::MapId{-1};
     services.mode = 1;
     services.failAt = Boundary::Pose;
     services.writeThenFailPose = true;
@@ -833,7 +834,7 @@ TEST(BirdLifecycleObservabilityTest, PrefixLightErrorKeepsEffectAudioOrderAndSki
     Pool pool;
     const auto before = pool.data;
     Services services;
-    services.map = -1;
+    services.map = Client::Maps::MapId{-1};
     services.mode = 1;
     services.actor = {10, 20, 30};
     services.scripted = {0, 1, 2};
@@ -859,7 +860,7 @@ TEST(BirdLifecycleObservabilityTest, PrepareErrorSeesActiveBeforeTypeAndStopsBir
 {
     Pool pool;
     Services services;
-    services.map = -1;
+    services.map = Client::Maps::MapId{-1};
     services.mode = 1;
     services.scripted = {-1, 0};
     services.preparedRecord = &pool.views[0];
@@ -886,7 +887,7 @@ TEST(BirdLifecycleObservabilityTest, HeightAdditionUsesQaPc53TieBeforeFloatStore
 {
     Pool pool;
     Services services;
-    services.map = -1;
+    services.map = Client::Maps::MapId{-1};
     services.mode = 1;
     services.heightValue = 0x1.a800040000001p7;
     pool.data[0][0] = std::byte{1};

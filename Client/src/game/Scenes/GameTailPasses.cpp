@@ -1,6 +1,7 @@
 #include "Scenes/GameTailPasses.h"
 
 #include "Core/Expected.h"
+#include "Maps/MapId.h"
 #include "Render/ModelBatch.h"
 #include "Render/Pass3D.h"
 
@@ -51,19 +52,19 @@ Core::Expected<void, std::string> Eye(const GameTailPassCallbacks& callbacks, st
 }
 } // namespace
 
-std::uint8_t GameTailFirstMode(std::int32_t map)
+std::uint8_t GameTailFirstMode(Maps::MapId map)
 {
-    constexpr std::int32_t FirstKalima = 24;
-    constexpr std::int32_t LastKalima = 29;
-    constexpr std::int32_t SeventhKalima = 36;
+    constexpr Maps::MapId FirstKalima = Maps::FirstKalimaMap;
+    constexpr Maps::MapId LastKalima = Maps::LastKalimaMap;
+    constexpr Maps::MapId SeventhKalima = Maps::SeventhKalimaMap;
     return static_cast<std::uint8_t>((map >= FirstKalima && map <= LastKalima) || map == SeventhKalima);
 }
 
-Core::Expected<void, std::string> RunGameTailPasses(std::int32_t map, std::int32_t heroCellLayer,
+Core::Expected<void, std::string> RunGameTailPasses(Maps::MapId map, std::int32_t heroCellLayer,
                                                     const GameTailPassCallbacks& callbacks)
 {
     const auto mode = GameTailFirstMode(map); // 6373dc..6373f5.
-    const bool deviasLeaves = map == 2 && heroCellLayer != 3 && heroCellLayer < 10;
+    const bool deviasLeaves = map == Maps::DeviasMap && heroCellLayer != 3 && heroCellLayer < 10;
     if (auto result = Draw(callbacks, GameTailStage::WorldLeaves); !result.HasValue())
         return result;
     if (auto result = Bodies(callbacks, mode, 0); !result.HasValue())

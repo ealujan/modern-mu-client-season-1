@@ -10,6 +10,7 @@
 #include "Terrain/TerrainHeight.h"
 #include "Terrain/WorldTerrain.h"
 
+#include "Maps/MapId.h"
 #include "support/GoldenDir.h"
 #include "support/PlayerActors.h"
 
@@ -49,8 +50,10 @@ protected:
 
     [[nodiscard]] ActorConstructionContext Context(std::int32_t map = 0) const
     {
-        return ActorConstructionContext{
-            .terrain = terrain, .map = map, .scene = Client::Terrain::CullingScene::Game, .fixedHeight = FixedHeight};
+        return ActorConstructionContext{.terrain = terrain,
+                                        .map = Client::Maps::MapId{map},
+                                        .scene = Client::Terrain::CullingScene::Game,
+                                        .fixedHeight = FixedHeight};
     }
 
     // The first Lorencia cell with the safe zone bit as `safe`.

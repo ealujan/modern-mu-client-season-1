@@ -4,6 +4,7 @@
 #include "Core/Expected.h"
 #include "Core/IClock.h"
 #include "GameApi.h"
+#include "Maps/MapId.h"
 #include "Render/ModelBatch.h"
 #include "Math/HalfLifeMath.h"
 #include "Kernel/HelperTable.h"
@@ -81,7 +82,7 @@ CreateHelper(Kernel::WorldState& world, std::uint16_t type, const glm::vec3& pos
 // ActorPoolSize for an object outside the pool (the card portrait). Unported types cut before touching it.
 [[nodiscard]] GAME_API Core::Expected<bool, std::string>
 ConstructHelper(Kernel::HelperState& helper, std::uint16_t type, const glm::vec3& position,
-                const Kernel::ActorState& rider, std::size_t riderSlot, std::int32_t map, Crt::CrtRandom* random);
+                const Kernel::ActorState& rider, std::size_t riderSlot, Maps::MapId map, Crt::CrtRandom* random);
 
 // From the world the step also uses the particles (0x743a198), the effects (0x7491fd8) and the previous draw's global
 // pose buffer (0x68b181c, WorldState::PoseCarry).

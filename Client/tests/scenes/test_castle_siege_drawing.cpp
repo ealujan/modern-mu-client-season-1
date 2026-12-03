@@ -4,6 +4,7 @@
 #include "Core/Expected.h"
 #include "Crt/CrtRandom.h"
 #include "Data/Models/Model.h"
+#include "Maps/MapId.h"
 #include "Render/ModelBatch.h"
 #include "Render/ModelVertex.h"
 #include "Math/HalfLifeMath.h"
@@ -444,7 +445,7 @@ TEST(CastleSiegeDrawingTest, OnlyTheCastleSiegeSpreadsTheShadowFurther)
     {
         SCOPED_TRACE(map);
         batch.Begin(Client::Render::Pass3D{});
-        Client::Actors::Drawing::DrawObjectShadow(batch, models, object, meshes, map);
+        Client::Actors::Drawing::DrawObjectShadow(batch, models, object, meshes, Client::Maps::MapId{map});
 
         ASSERT_EQ(batch.Vertices().size(), 3u);
         const float x = map == 30 ? 0x1.345abcp+6f : 0x1.4dabcp+6f;

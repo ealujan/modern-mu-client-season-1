@@ -6,6 +6,7 @@
 #include "Core/IClock.h"
 #include "Crt/CrtRandom.h"
 #include "Data/Models/Model.h"
+#include "Maps/MapId.h"
 #include "Tables/PlayerModels.h"
 #include "Kernel/CharacterAppearance.h"
 #include "Render/ModelBatch.h"
@@ -315,7 +316,7 @@ void DrawPlayer(ModelBatch& batch, const IModelLibrary& models, const DrawnChara
                                                         .itemContext = &context,
                                                         .frameClock = clock,
                                                         .worldClock = worldClock,
-                                                        .map = character.map};
+                                                        .map = Client::Maps::MapId{character.map}};
     const auto hung = Client::Actors::Drawing::DrawGameHanging(frames.actor, pass);
     EXPECT_TRUE(hung.HasValue()) << (hung.HasValue() ? std::string{} : hung.Error());
 }
@@ -1741,7 +1742,7 @@ ModelBatch DrawnHorseOf(const OneModel& models, const DrawnObject& horse, std::i
 {
     ModelBatch batch;
     batch.Begin(Client::Render::Pass3D{});
-    DrawDarkHorse(batch, models, horse, map, std::chrono::milliseconds{0});
+    DrawDarkHorse(batch, models, horse, Client::Maps::MapId{map}, std::chrono::milliseconds{0});
     return batch;
 }
 
@@ -1887,8 +1888,8 @@ TEST(CharacterDrawingTest, TheFenrirGoesWhiteChargesItsSecondMeshAndShadowsEvery
         ModelBatch batch;
         batch.Begin(Client::Render::Pass3D{});
 
-        const auto drawn = Client::Actors::Drawing::DrawFenrirBody(batch, models, fenrir, probe.map, probe.charging,
-                                                                   std::chrono::milliseconds{0});
+        const auto drawn = Client::Actors::Drawing::DrawFenrirBody(
+            batch, models, fenrir, Client::Maps::MapId{probe.map}, probe.charging, std::chrono::milliseconds{0});
 
         ASSERT_TRUE(drawn.HasValue()) << drawn.Error();
         const std::size_t base = 1, chrome = probe.charging ? 1 : 0, shadow = probe.shadowAlpha ? 1 : 0;

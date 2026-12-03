@@ -44,12 +44,6 @@ constexpr int FullTurn = Math::FullTurn;
 
 using Math::F32;
 
-void ScaleLight(Particle& p, double factor)
-{
-    for (int axis = 0; axis < 3; ++axis)
-        p.light[axis] = F32(static_cast<double>(p.light[axis]) * factor);
-}
-
 // 0x5435cf..0x54363b (the else of 0x622, subtype 1), and the exit 0x5435bb that clears the velocity.
 void CreateOwnedMist(Particle& p, float scaleArgument, Crt::CrtRandom& random)
 {
@@ -180,12 +174,12 @@ void StepRisingFlame(Particle& p)
     p.scale = F32(scale);
     if (!(scale > 0.0))
         p.alive = false;
-    ScaleLight(p, FlameFade);
+    ScaleParticleLight(p, FlameFade);
 }
 
 void StepChaseLight(Particle& p)
 {
-    ScaleLight(p, p.life < ChaseFadeLife ? ChaseFade : ChaseBrighten);
+    ScaleParticleLight(p, p.life < ChaseFadeLife ? ChaseFade : ChaseBrighten);
     p.position.z = F32(static_cast<double>(p.verticalSpeed) + p.position.z);
 }
 } // namespace

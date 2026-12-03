@@ -5,6 +5,7 @@
 #include "Particles/IParticleTrigonometry.h"
 #include "Particles/ParticleOwner.h"
 
+#include "Maps/MapId.h"
 #include "support/ParticleDrawRecorder.h"
 
 #include <glm/ext/vector_float2.hpp>
@@ -69,7 +70,7 @@ protected:
 
     Client::Core::Expected<void, ParticleError> Step(const Client::Particles::ParticleActorHands& hands)
     {
-        const std::int32_t map = 0;
+        const Client::Maps::MapId map{0};
         return Client::Particles::StepParticlesChecked(*m_particles, m_random, std::cref(m_clock), &map, m_sine, {}, {},
                                                        {}, {}, nullptr, hands);
     }

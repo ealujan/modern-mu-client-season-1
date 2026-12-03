@@ -3,6 +3,7 @@
 #include "Core/Expected.h"
 #include "Data/Textures/Sampling.h"
 #include "Data/Textures/TextureSet.h"
+#include "Maps/MapId.h"
 #include "Math/FloatConstants.h"
 #include "Render/ITextureStore.h"
 
@@ -93,16 +94,16 @@ void ResetTheMapBanner(MapBanner& banner, std::uint32_t now)
     banner.alpha = 1.0f;
 }
 
-void ShowTheMapBanner(MapBanner& banner, std::int32_t map)
+void ShowTheMapBanner(MapBanner& banner, Maps::MapId map)
 {
     banner.state = MapBannerState::FadingIn;
     banner.alpha = ShowAlpha;
     banner.elapsed = 0;
     // 0x65dc3c..0x65dc5b: MOVSX of word +0x14 against the int at 0x6c9dd0.
-    if (static_cast<std::int32_t>(banner.shownMap) == map)
+    if (Maps::MapId{banner.shownMap} == map)
         return;
-    banner.pendingImage = banner.files[map];
-    banner.shownMap = static_cast<std::int16_t>(map);
+    banner.pendingImage = banner.files[Maps::Number(map)];
+    banner.shownMap = static_cast<std::int16_t>(Maps::Number(map));
 }
 
 void StepTheMapBanner(MapBanner& banner, std::uint32_t now)

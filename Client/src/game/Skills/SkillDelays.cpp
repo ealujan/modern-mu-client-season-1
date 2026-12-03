@@ -5,7 +5,6 @@
 #include "Tables/SkillRecord.h"
 #include "Models/LogicalAccess.h"
 #include "Kernel/OwnCharacterRecord.h"
-#include "Kernel/WorldRuntime.h"
 #include "Kernel/WorldState.h"
 
 #include <algorithm>
@@ -27,12 +26,12 @@ constexpr std::uint8_t NoDelaySkill = 0x4c; // 0x552ee3: 0x552c50 sets no delay 
 
 Models::LogicalAccess OwnAccess(const SkillDelayContext& context)
 {
-    return Models::LogicalAccess(context.world.Runtime().ownRecordDepth, context.random, Models::OwnRecordCloseRandoms);
+    return Models::LogicalAccess(context.world.OwnRecordDepth(), context.random, Models::OwnRecordCloseRandoms);
 }
 
 Models::LogicalAccess EntryAccess(const SkillDelayContext& context, std::uint8_t skill)
 {
-    return Models::LogicalAccess(context.world.Runtime().skillDepths[skill], context.random,
+    return Models::LogicalAccess(context.world.SkillDepths()[skill], context.random,
                                  static_cast<std::uint16_t>(Tables::SkillRecordSize));
 }
 

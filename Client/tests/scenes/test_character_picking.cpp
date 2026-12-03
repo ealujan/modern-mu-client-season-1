@@ -4,6 +4,7 @@
 #include "Crt/CrtRandom.h"
 #include "Data/Terrain/TerrainGrid.h"
 #include "Data/Terrain/TerrainMapping.h"
+#include "Maps/MapId.h"
 #include "Models/LogicalAccess.h"
 #include "Models/RayPicking.h"
 #include "Kernel/ActorState.h"
@@ -14,7 +15,6 @@
 #include "Party/PartyActors.h"
 #include "Kernel/WorldMap.h"
 #include "Kernel/WorldObject.h"
-#include "Kernel/WorldRuntime.h"
 #include "Kernel/WorldState.h"
 #include "Ui/Widget.h"
 #include "Terrain/TerrainPickingSegment.h"
@@ -79,7 +79,7 @@ struct Picking
 {
     Picking()
     {
-        world->Runtime().hero = 0;
+        world->SetHero(0);
         Place(*world, 0, 500.0f, Players);
     }
     std::unique_ptr<WorldState> world = std::make_unique<WorldState>();
@@ -265,7 +265,7 @@ TEST(CharacterPickingTest, TheUpperFloorsCountOnlyOnTheHerosLayer)
         SCOPED_TRACE(tried.map);
         Picking tested;
         WorldState& world = *tested.world;
-        world.Runtime().map = tried.map;
+        world.CurrentMap() = Client::Maps::MapId{tried.map};
         auto& mapping = tested.terrain.mapping;
         mapping = std::make_unique<Client::Data::Terrain::TerrainMapping>();
         Place(world, 1, 1250.0f, Players);
@@ -273,11 +273,11 @@ TEST(CharacterPickingTest, TheUpperFloorsCountOnlyOnTheHerosLayer)
         // The first one's cell (12, 10).
         mapping->layer1[Client::Data::Terrain::CellIndex(12, 10)] = tried.upper;
         EXPECT_EQ(PickTheCharacter(world, tested.terrain, Players, Ray.origin, Ray), 2);
-        world.Runtime().heroCellLayer = tried.upper;
+        world.HeroCellLayer() = tried.upper;
         EXPECT_EQ(PickTheCharacter(world, tested.terrain, Players, Ray.origin, Ray), 1);
         // On another map the layer does not count.
-        world.Runtime().heroCellLayer = 0;
-        world.Runtime().map = 1;
+        world.HeroCellLayer() = 0;
+        world.CurrentMap() = Client::Maps::MapId{1};
         EXPECT_EQ(PickTheCharacter(world, tested.terrain, Players, Ray.origin, Ray), 1);
     }
 }
@@ -287,15 +287,15 @@ struct Frame
 {
     Frame()
     {
-        world->Runtime().hero = 0;
+        world->SetHero(0);
         Place(*world, 0, 500.0f, Players);
     }
     Client::Core::Expected<void, std::string> Pick(bool alt = false)
     {
         return Client::Hud::PickInTheFrame({.world = *world,
                                             .random = random,
-                                            .ownRecordDepth = world->Runtime().ownRecordDepth,
-                                            .targets = world->Runtime().selectedTargets,
+                                            .ownRecordDepth = world->OwnRecordDepth(),
+                                            .targets = world->SelectedTargets(),
                                             .altDown = alt,
                                             .ray = Ray,
                                             .mouse = mouse});
@@ -323,7 +323,7 @@ void Name(std::span<std::byte> name, std::string_view text)
 // The party at 0x77f3cd0 with these names, each with +0x1c at `index`.
 void Party(WorldState& world, std::initializer_list<std::string_view> names, std::int32_t index)
 {
-    Client::Kernel::PartyState& party = world.Runtime().party;
+    Client::Kernel::PartyState& party = world.Party();
     std::size_t at = 0;
     for (const std::string_view name : names)
     {
@@ -332,12 +332,12 @@ void Party(WorldState& world, std::initializer_list<std::string_view> names, std
         party.slots[at].actorFlags = 0x55;
         ++at;
     }
-    world.Runtime().hud.partyCount = static_cast<std::int32_t>(names.size());
+    world.Hud().partyCount = static_cast<std::int32_t>(names.size());
 }
 
 std::array<std::int32_t, 4> Indices(const WorldState& world)
 {
-    const auto& slots = world.Runtime().party.slots;
+    const auto& slots = world.Party().slots;
     return {slots[0].actorIndex, slots[1].actorIndex, slots[2].actorIndex, slots[3].actorIndex};
 }
 
@@ -351,7 +351,7 @@ TEST(CharacterPickingTest, ThePlayersFindTheirPartySlotsWhilePicking)
         SCOPED_TRACE(map);
         Picking tested;
         WorldState& world = *tested.world;
-        world.Runtime().map = map;
+        world.CurrentMap() = Client::Maps::MapId{map};
         Name(world.Actors()[0].name, "Tejon");
         Place(world, 3, 2000.0f, Players);
         Name(world.Actors()[3].name, "Brezal");
@@ -361,7 +361,7 @@ TEST(CharacterPickingTest, ThePlayersFindTheirPartySlotsWhilePicking)
         Party(world, {"Brezal", "Tejon", "Zorzal", "Mirlo"}, -2);
         EXPECT_EQ(PickTheCharacter(world, tested.terrain, Npcs, Ray.origin, std::nullopt), NoPick);
         EXPECT_EQ(Indices(world), (std::array<std::int32_t, 4>{3, 0, -1, -1}));
-        const auto& slots = world.Runtime().party.slots;
+        const auto& slots = world.Party().slots;
         EXPECT_EQ(slots[0].actorFlags, 0x48U);
         EXPECT_EQ(slots[2].actorFlags, 0U);
         // What was found stays: only −2 is searched.
@@ -388,7 +388,7 @@ TEST(CharacterPickingTest, IsInThePartyComparesTheNameAsAPrefix)
         SCOPED_TRACE(map);
         Picking tested;
         WorldState& world = *tested.world;
-        world.Runtime().map = map;
+        world.CurrentMap() = Client::Maps::MapId{map};
         Client::Kernel::ActorState& actor = world.Actors()[3];
         Name(actor.name, "Brezal");
         EXPECT_FALSE(Client::Party::IsInTheParty(world, actor));
@@ -402,9 +402,9 @@ TEST(CharacterPickingTest, IsInThePartyComparesTheNameAsAPrefix)
         // The third, empty slot does not count with the count at 2.
         Name(actor.name, "");
         EXPECT_FALSE(Client::Party::IsInTheParty(world, actor));
-        world.Runtime().hud.partyCount = 3;
+        world.Hud().partyCount = 3;
         EXPECT_TRUE(Client::Party::IsInTheParty(world, actor));
-        world.Runtime().hud.partyCount = -1;
+        world.Hud().partyCount = -1;
         EXPECT_FALSE(Client::Party::IsInTheParty(world, actor));
     }
 }
@@ -414,8 +414,8 @@ TEST(CharacterPickingTest, OverTheUiOnlyThePartyIsLookedFor)
 {
     Frame tested;
     WorldState& world = *tested.world;
-    world.Runtime().map = 2;
-    world.Runtime().ui.mouseOnUi = 1;
+    world.CurrentMap() = Client::Maps::MapId{2};
+    world.GameUi().mouseOnUi = 1;
     Name(world.Actors()[0].name, "Tejon");
     Place(world, 3, 2000.0f, Players);
     Name(world.Actors()[3].name, "Brezal");
@@ -425,7 +425,7 @@ TEST(CharacterPickingTest, OverTheUiOnlyThePartyIsLookedFor)
     Party(world, {"Brezal", "Tejon", "Zorzal"}, -2);
     ASSERT_TRUE(tested.Pick().HasValue());
     EXPECT_EQ(Indices(world), (std::array<std::int32_t, 4>{3, -3, -1, 0}));
-    EXPECT_EQ(world.Runtime().selectedTargets, (std::array<std::int32_t, 5>{-1, -1, -1, -1, -1}));
+    EXPECT_EQ(world.SelectedTargets(), (std::array<std::int32_t, 5>{-1, -1, -1, -1, -1}));
     EXPECT_EQ(tested.random.State(), CrtRandom().State());
 }
 
@@ -454,8 +454,8 @@ TEST(CharacterPickingTest, AltOverAFloorItemAlsoLooksForTheParty)
         }
         ASSERT_TRUE(Client::Hud::PickInTheFrame({.world = world,
                                                  .random = tested.random,
-                                                 .ownRecordDepth = world.Runtime().ownRecordDepth,
-                                                 .targets = world.Runtime().selectedTargets,
+                                                 .ownRecordDepth = world.OwnRecordDepth(),
+                                                 .targets = world.SelectedTargets(),
                                                  .altDown = true,
                                                  .ray = Ray,
                                                  .mouse = tested.mouse,
@@ -463,12 +463,12 @@ TEST(CharacterPickingTest, AltOverAFloorItemAlsoLooksForTheParty)
                         .HasValue());
         if (withItem)
         {
-            EXPECT_EQ(world.Runtime().selectedTargets[0], 6);
+            EXPECT_EQ(world.SelectedTargets()[0], 6);
             EXPECT_EQ(Indices(world)[0], 3);
             EXPECT_EQ(Indices(world)[1], -3);
         }
         else
-            EXPECT_EQ(world.Runtime().selectedTargets[0], -1);
+            EXPECT_EQ(world.SelectedTargets()[0], -1);
         EXPECT_EQ(tested.random.State(), CrtRandom().State());
     }
 }
@@ -511,8 +511,8 @@ TEST(CharacterPickingTest, WithNobodyUnderTheMouseTheObjectsArePicked)
                 Place(world, 4, 3000.0f, Npcs);
             ASSERT_TRUE(Client::Hud::PickInTheFrame({.world = world,
                                                      .random = tested.random,
-                                                     .ownRecordDepth = world.Runtime().ownRecordDepth,
-                                                     .targets = world.Runtime().selectedTargets,
+                                                     .ownRecordDepth = world.OwnRecordDepth(),
+                                                     .targets = world.SelectedTargets(),
                                                      .altDown = alt,
                                                      .ray = Ray,
                                                      .mouse = tested.mouse,
@@ -520,7 +520,7 @@ TEST(CharacterPickingTest, WithNobodyUnderTheMouseTheObjectsArePicked)
                                                      .objects = objects})
                             .HasValue());
             const bool picked = over == Over::Nothing;
-            EXPECT_EQ(world.Runtime().selectedTargets[3], picked ? 2 : -1);
+            EXPECT_EQ(world.SelectedTargets()[3], picked ? 2 : -1);
             EXPECT_EQ(objects[0].light, glm::vec3(picked ? 1.5f : 0.0f));
         }
     }
@@ -532,9 +532,9 @@ TEST(CharacterPickingTest, TheSiegeLeavesTheObjectsUnpicked)
 {
     Frame tested;
     WorldState& world = *tested.world;
-    world.Runtime().map = 30;
-    world.Runtime().castleFlags.siegeActive = true;
-    world.Runtime().selectedTargets[3] = 2;
+    world.CurrentMap() = Client::Maps::MapId{30};
+    world.CastleFlags().siegeActive = true;
+    world.SelectedTargets()[3] = 2;
     std::vector<Client::Kernel::WorldObject> objects(1);
     objects[0].identity = 5;
     objects[0].seen = true;
@@ -542,13 +542,13 @@ TEST(CharacterPickingTest, TheSiegeLeavesTheObjectsUnpicked)
     world.Map().registrations.entries[2] = {.active = 1, .object = 5};
     ASSERT_TRUE(Client::Hud::PickInTheFrame({.world = world,
                                              .random = tested.random,
-                                             .ownRecordDepth = world.Runtime().ownRecordDepth,
-                                             .targets = world.Runtime().selectedTargets,
+                                             .ownRecordDepth = world.OwnRecordDepth(),
+                                             .targets = world.SelectedTargets(),
                                              .ray = Ray,
                                              .mouse = tested.mouse,
                                              .objects = objects})
                     .HasValue());
-    EXPECT_EQ(world.Runtime().selectedTargets[3], -1);
+    EXPECT_EQ(world.SelectedTargets()[3], -1);
     EXPECT_EQ(objects[0].light, glm::vec3(0.2f));
 }
 
@@ -562,7 +562,7 @@ TEST(CharacterPickingTest, TheListOnTheRightPicksAMember)
         SCOPED_TRACE(map);
         Frame tested;
         WorldState& world = *tested.world;
-        world.Runtime().map = map;
+        world.CurrentMap() = Client::Maps::MapId{map};
         world.Actors()[0].characterClass = 2;
         world.Actors()[0].type = 0x20a;
         world.OwnCharacter().words6c[0] = 0x1a;
@@ -576,7 +576,7 @@ TEST(CharacterPickingTest, TheListOnTheRightPicksAMember)
             {world.Actors()[3].boundsMaxX, world.Actors()[3].boundsMaxY, world.Actors()[3].boundsTop});
         Name(world.Actors()[3].name, "Brezal");
         Party(world, {"Mirlo", "Tejon", "Zorzal", "Brezal"}, -1);
-        auto& slots = world.Runtime().party.slots;
+        auto& slots = world.Party().slots;
         slots[0].actorIndex = -3;
         slots[1].actorIndex = 0;
         slots[3].actorIndex = 3;
@@ -584,15 +584,15 @@ TEST(CharacterPickingTest, TheListOnTheRightPicksAMember)
         tested.mouse = {.x = 587, .y = 62};
         const CrtRandom expected = Advanced(tested.random, 3 * Client::Models::OwnRecordCloseRandoms);
         ASSERT_TRUE(tested.Pick().HasValue());
-        EXPECT_EQ(world.Runtime().selectedTargets[2], 3);
+        EXPECT_EQ(world.SelectedTargets()[2], 3);
         EXPECT_EQ(tested.random.State(), expected.State());
         EXPECT_EQ(Indices(world), (std::array<std::int32_t, 4>{-1, 0, -1, 3}));
 
         // Outside the list (x + 50 counts, x + 51 does not), it looks as always: nobody on the segment.
         tested.mouse = {.x = 641, .y = 62};
-        world.Runtime().selectedTargets = {-1, -1, -1, -1, -1};
+        world.SelectedTargets() = {-1, -1, -1, -1, -1};
         ASSERT_TRUE(tested.Pick().HasValue());
-        EXPECT_EQ(world.Runtime().selectedTargets[2], -1);
+        EXPECT_EQ(world.SelectedTargets()[2], -1);
 
         // The Dark Knight does not open the record or pick from the list.
         world.Actors()[0].characterClass = 1;
@@ -600,7 +600,7 @@ TEST(CharacterPickingTest, TheListOnTheRightPicksAMember)
         tested.mouse = {.x = 600, .y = 10};
         const CrtRandom before = tested.random;
         ASSERT_TRUE(tested.Pick().HasValue());
-        EXPECT_EQ(world.Runtime().selectedTargets[2], -1);
+        EXPECT_EQ(world.SelectedTargets()[2], -1);
         EXPECT_EQ(tested.random.State(), before.State());
     }
 }
@@ -611,7 +611,7 @@ TEST(CharacterPickingTest, TheWizardPicksAPlayerAndDrawsTheOwnRecord)
 {
     Frame tested;
     Place(*tested.world, 3, 2000.0f, Players);
-    auto& targets = tested.world->Runtime().selectedTargets;
+    auto& targets = tested.world->SelectedTargets();
     targets[4] = 9;
     const CrtRandom expected = Advanced(tested.random, Client::Models::OwnRecordCloseRandoms);
     ASSERT_TRUE(tested.Pick().HasValue());
@@ -632,7 +632,7 @@ TEST(CharacterPickingTest, TheSkillOfTheElfPutsThePlayersFirst)
         Place(world, 3, 2000.0f, Players);
         Place(world, 4, 3000.0f, 2);
         ASSERT_TRUE(tested.Pick().HasValue());
-        EXPECT_EQ(world.Runtime().selectedTargets[2], skill <= 0x1c ? 3 : 4);
+        EXPECT_EQ(world.SelectedTargets()[2], skill <= 0x1c ? 3 : 4);
     }
 }
 
@@ -645,10 +645,10 @@ TEST(CharacterPickingTest, AltLooksForTheNpcsFirst)
     Place(world, 3, 2000.0f, Players);
     Place(world, 4, 3000.0f, Npcs);
     ASSERT_TRUE(tested.Pick(true).HasValue());
-    EXPECT_EQ(world.Runtime().selectedTargets, (std::array<std::int32_t, 5>{-1, 4, -1, -1, -1}));
+    EXPECT_EQ(world.SelectedTargets(), (std::array<std::int32_t, 5>{-1, 4, -1, -1, -1}));
     world.Actors()[4].alive = false;
     ASSERT_TRUE(tested.Pick(true).HasValue());
-    EXPECT_EQ(world.Runtime().selectedTargets, (std::array<std::int32_t, 5>{-1, -1, 3, -1, -1}));
+    EXPECT_EQ(world.SelectedTargets(), (std::array<std::int32_t, 5>{-1, -1, 3, -1, -1}));
     EXPECT_EQ(tested.random.State(), CrtRandom().State());
 }
 
@@ -664,12 +664,12 @@ TEST(CharacterPickingTest, TheChosenMonsterStaysWithoutButtons)
         world.Actors()[5], world.Actors()[5].position, world.Actors()[5].boundsMin,
         {world.Actors()[5].boundsMaxX, world.Actors()[5].boundsMaxY, world.Actors()[5].boundsTop});
     Place(world, 3, 2000.0f, Players);
-    auto& targets = world.Runtime().selectedTargets;
+    auto& targets = world.SelectedTargets();
     targets = {-1, -1, 5, -1, 5};
     ASSERT_TRUE(tested.Pick().HasValue());
     EXPECT_EQ(targets[2], 5);
     EXPECT_EQ(targets[4], 5);
-    world.Runtime().mouse.leftHeld = true;
+    world.Mouse().leftHeld = true;
     ASSERT_TRUE(tested.Pick().HasValue());
     EXPECT_EQ(targets[2], 3);
     EXPECT_EQ(targets[4], 5);

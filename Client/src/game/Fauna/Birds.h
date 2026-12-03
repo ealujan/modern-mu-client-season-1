@@ -11,6 +11,7 @@
 #include <system_error>
 
 #include "Fauna/IBirdStepServices.h"
+#include "Maps/MapId.h"
 
 namespace Client::Crt
 {
@@ -38,7 +39,7 @@ struct BirdStepResult
 
 // Prefix for a stable map. Does not consume the terminal draw of Kalima's index 2: the full step must do it
 // separately before leaving, besides the gates of the two processable slots.
-[[nodiscard]] GAME_API std::size_t BirdStepCount(std::int32_t map);
+[[nodiscard]] GAME_API std::size_t BirdStepCount(Maps::MapId map);
 
 // Views of the actor's canonical fields, without another pool or copy of the animation state.
 struct BirdStepTail
@@ -52,7 +53,7 @@ struct BirdStepTail
 // Ordinary tail 0x4468df..0x44696a, AFTER 0x445ec0 and BEFORE the audio/distance/0x4e9980. Rereads map and
 // tileAttributes only with timer<=0; the turn needs map 7 and the exact word 1. Always deactivates with state>=2 and
 // decrements the timer, even after deactivating. Does not include other handlers.
-GAME_API void FinishOrdinaryBirdMotion(const BirdStepTail& bird, const std::int32_t& map,
+GAME_API void FinishOrdinaryBirdMotion(const BirdStepTail& bird, const Maps::MapId& map,
                                        const std::uint16_t& tileAttributes);
 
 // Color of the AE/BC cases after the render. BC must call it after its first transform and reuse the result for both

@@ -29,10 +29,10 @@ using Client::Ui::ChatMeasure;
 using Client::Ui::ChatModes;
 
 // Like the fake rasterizer: 6 columns per letter and 13 rows.
-class LetterMeasure final : public ITextMeasure
+class SettableLetterMeasure final : public ITextMeasure
 {
 public:
-    explicit LetterMeasure(int letter = 6) : m_letter(letter) {}
+    explicit SettableLetterMeasure(int letter = 6) : m_letter(letter) {}
 
     [[nodiscard]] TextExtent Measure(FontKind /*font*/, std::string_view text) const override
     {
@@ -63,7 +63,7 @@ ChatEntry Entry(std::string name, std::string text, std::int32_t type, std::uint
 class ChatLogTest : public ::testing::Test
 {
 protected:
-    LetterMeasure m_letters;
+    SettableLetterMeasure m_letters;
     ChatLogState m_log;
     ChatModes m_modes;
 
@@ -106,7 +106,7 @@ TEST_F(ChatLogTest, ALongMessageIsCutInTwoAt180AndTheSecondHalfLosesTheName)
 // ~len(name) + ~len(text) − 2 < 0x14: 19 bytes go in whole even if they measure more than 180.
 TEST_F(ChatLogTest, NineteenBytesBetweenNameAndTextAreNeverCut)
 {
-    const LetterMeasure wide(20);
+    const SettableLetterMeasure wide(20);
     const ChatMeasure measure{.measure = wide, .dcFont = FontKind::Normal, .screen = Screen640};
     const auto added = Client::Ui::AddToTheLog(m_log, m_modes, measure, "Ana", std::string(16, 'b'), 0, 0, false);
 
@@ -249,7 +249,7 @@ TEST_F(ChatLogTest, AnElevenByteNameRunsIntoTheText)
 // 0x555190: with an empty name or a system type, also to the old area; other people's chat, not.
 TEST(MessageLogTest, TheOldAreaTakesOnlyNamelessOrSystemMessages)
 {
-    const LetterMeasure letters;
+    const SettableLetterMeasure letters;
     ChatLogState log;
     Client::Ui::MessageAreaState area;
     const Client::Ui::MessageSink sink{
@@ -272,7 +272,7 @@ TEST(MessageLogTest, TheOldAreaTakesOnlyNamelessOrSystemMessages)
 // 0x5554b0: 151 steps from 150 to the empty message.
 TEST(MessageLogTest, TheClockAddsAnEmptyMessageEvery151Steps)
 {
-    const LetterMeasure letters;
+    const SettableLetterMeasure letters;
     ChatLogState log;
     log.entries.push_back(Entry("Ana", "hola", 0));
     Client::Ui::MessageAreaState area;

@@ -13,7 +13,6 @@
 #include "Actors/CharacterStep.h"
 #include "Kernel/DrawTailState.h"
 #include "Actors/SkillHits.h"
-#include "Kernel/WorldRuntime.h"
 #include "Kernel/WorldState.h"
 #include "Effects/BlastModelEffects.h"
 #include "Kernel/JointRequest.h"
@@ -38,7 +37,6 @@ namespace Client::Effects
 Effects::WizardEffectServices WizardEffectServicesOf(Kernel::WorldState& world, Crt::CrtRandom& random,
                                                      const WizardSceneParts& parts)
 {
-    Kernel::WorldRuntime& runtime = world.Runtime();
     std::function<double(float, float)> terrainHeight;
     const Terrain::WorldTerrain* terrain = parts.terrain;
     if (terrain != nullptr && terrain->heights && terrain->attributes)
@@ -52,9 +50,9 @@ Effects::WizardEffectServices WizardEffectServicesOf(Kernel::WorldState& world, 
         .effects = &world.Map().effects,
         .terrainHeight = terrainHeight,
         .terrainAttributes = terrain != nullptr ? terrain->attributes.get() : nullptr,
-        .map = &runtime.map,
+        .map = &world.CurrentMap(),
         .cameraShake = parts.cameraShake,
-        .siegeActive = runtime.castleFlags.siegeActive,
+        .siegeActive = world.CastleFlags().siegeActive,
         .sound = parts.sound,
         .joint = [&world, &random, joints = parts.joints](const Kernel::JointRequest& request,
                                                           bool effectOwner) -> Core::Expected<void, std::string>
@@ -99,7 +97,7 @@ Effects::WizardEffectServices WizardEffectServicesOf(Kernel::WorldState& world, 
                 return Core::Unexpected(hit.Error());
             return {};
         },
-        .ownRecordDepth = &runtime.ownRecordDepth,
+        .ownRecordDepth = &world.OwnRecordDepth(),
         .ownRecordCount = &world.OwnCharacter().bytef04,
         .publishAction =
             [&world](std::uint16_t type, std::uint8_t action)
@@ -121,8 +119,7 @@ Effects::WizardEffectServices WizardEffectServicesOf(Kernel::WorldState& world, 
                 return Core::Unexpected(
                     std::format("0x518cf0: el dueño del efecto {:#x}/{} no es un efecto de la tabla", arguments.type,
                                 arguments.subtype));
-            Kernel::WorldRuntime& state = world.Runtime();
-            const Effects::BlastEffectServices services{.ownRecordDepth = &state.ownRecordDepth,
+            const Effects::BlastEffectServices services{.ownRecordDepth = &world.OwnRecordDepth(),
                                                         .ownRecordCount = &world.OwnCharacter().bytef04,
                                                         .hero = &world.Hero(),
                                                         .sound = sound};
@@ -132,7 +129,7 @@ Effects::WizardEffectServices WizardEffectServicesOf(Kernel::WorldState& world, 
                 return Core::Unexpected(created.Error());
             return {};
         },
-        .pushAround = [&world, hero = runtime.hero, models = parts.models,
+        .pushAround = [&world, hero = world.HeroIndex(), models = parts.models,
                        faunaModels = parts.faunaModels](float x, float y) -> Core::Expected<void, std::string>
         {
             constexpr std::size_t PooledActors = 400;                      // 0x524b1b: 0x69780 / 0x438.

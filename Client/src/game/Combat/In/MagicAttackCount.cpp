@@ -16,7 +16,6 @@
 #include "Monsters/MonsterCreation.h"
 #include "Kernel/OwnCharacterRecord.h"
 #include "Kernel/WorldEntryResources.h"
-#include "Kernel/WorldRuntime.h"
 #include "Kernel/WorldState.h"
 #include "Sound/SoundIds.h"
 #include "Audio/SoundId.h"
@@ -53,7 +52,7 @@ constexpr bool DamageRises = true;
 // 0x4cf099..0x4cf17d: the own record open around the subtraction; a hit of the life or more leaves it at 0.
 void HitTheHero(Kernel::WorldState& world, std::uint16_t damage, Crt::CrtRandom& random)
 {
-    const Models::LogicalAccess own(world.Runtime().ownRecordDepth, random, Models::OwnRecordCloseRandoms);
+    const Models::LogicalAccess own(world.OwnRecordDepth(), random, Models::OwnRecordCloseRandoms);
     Kernel::OwnCharacterRecord& record = world.OwnCharacter();
     record.life = damage >= record.life ? std::uint16_t{0} : static_cast<std::uint16_t>(record.life - damage);
 }
@@ -64,17 +63,17 @@ Core::Expected<void, std::string> ApplyMagicAttackCount(const Protocol::Actors::
                                                         const Kernel::WorldEntryResources& resources)
 {
     Kernel::WorldState& world = resources.world;
-    Kernel::WorldRuntime& runtime = world.Runtime();
     Crt::CrtRandom& random = resources.cloth.random;
     // 0x4cedec..0x4cedf7.
     const std::size_t casterSlot = Kernel::ActorWithKey(world, attack.key);
-    runtime.lastAttacker = static_cast<std::int32_t>(casterSlot);
+    world.LastAttacker() = static_cast<std::int32_t>(casterSlot);
     Kernel::ActorState& caster = world.Actors()[casterSlot];
     // 0x4cee0f.
-    if (auto raised = Effects::RaiseTheHandShine(world.Actors(), runtime.hero, casterSlot, world.Particles(), random);
+    if (auto raised =
+            Effects::RaiseTheHandShine(world.Actors(), world.HeroIndex(), casterSlot, world.Particles(), random);
         !raised.HasValue())
         return raised;
-    runtime.RequestSound(MagicAttackSound);
+    world.RequestSound(MagicAttackSound);
     // 0x4cee23: 0x4ea030 reads the action count of the striker's model (+0x26 of 0x5769ad8): a monster's or an NPC's,
     // the one its creation loaded (GS 0.97 also sends a monster's 1A, user.cpp:11887). With nobody holding the key, the
     // 400 (Q-C1125): its type is memory MuRet does not model and the action is discarded, with a debug line (with the

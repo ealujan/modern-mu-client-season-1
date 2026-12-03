@@ -28,7 +28,7 @@ using Math::F32;
 
 constexpr std::int32_t ScrollPeriod = 1000;
 // 0x6ba1a4 (−0.001f) of map 1 and 0x6b89c8 (0.001f) of map 4.
-constexpr double NegativeThousandth = static_cast<double>(std::bit_cast<float>(0xba83126fu));
+constexpr double NegativeThousandth = -Math::ThousandthAsDouble;
 constexpr double Thousandth = Math::ThousandthAsDouble;
 
 // 0x60500b..0x60502b: fld of the clock, ftol, idiv by 1000 and fild of the remainder times −0.001f.

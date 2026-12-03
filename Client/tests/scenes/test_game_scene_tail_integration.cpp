@@ -1,4 +1,5 @@
 #include "Movement/GameMovementState.h"
+#include "Maps/MapId.h"
 #include "Scenes/GameScene.h"
 #include "App/GameLoop.h"
 #include "Kernel/PacingMode.h"
@@ -34,6 +35,7 @@
 #include "Session/ModuleStates.h"
 #include "WorldObjects/WorldObjectsState.h"
 #include "support/FakeClock.h"
+#include "support/FakeSceneFrameHooks.h"
 #include "support/FakeTextureStore.h"
 #include "support/GoldenDir.h"
 #include "support/KalimaWaves.h"
@@ -92,6 +94,7 @@ struct FrameFixture
     // The hero's step reads its skill from Skill.bmd (0x5526f0); these tests do not look at skills.
     Client::Tables::SkillTable skills{std::vector<std::byte>(Client::Tables::SkillTableSize)};
     Client::Tests::RecordingFrameTarget target;
+    Client::Tests::FakeSceneFrameHooks hooks;
     std::unique_ptr<Client::Scenes::GameScene> scene;
 };
 class GameSceneTailIntegrationTest : public Client::Tests::GoldenDataTest
@@ -105,11 +108,11 @@ protected:
         auto& frame = *m_frame;
         const auto models = frame.models.Load(m_dataRoot, frame.textures, frame.log);
         ASSERT_TRUE(models.HasValue()) << models.Error();
-        frame.world.Runtime().map = 0;
+        frame.world.CurrentMap() = Client::Maps::MapId{0};
         const auto loaded = Client::Session::LoadMap(
             0, {m_dataRoot, frame.world, frame.states.terrain, Client::Kernel::SceneId::Game, 0, frame.cloth.random});
         ASSERT_TRUE(loaded.HasValue()) << loaded.Error();
-        frame.world.Runtime().drawingEnabled = true;
+        frame.world.DrawingEnabled() = true;
         frame.world.Actors()[0].position = {13550, 12550, 0};
         // As the world entry (WorldEntry) leaves it: with the equipment at 0, the HUD's durability warnings (0x5aac20)
         // would read Item.bmd, which this draw does not load.
@@ -155,6 +158,7 @@ protected:
     std::unique_ptr<Client::Scenes::SceneManager> MakeManager(Client::Kernel::SceneId first)
     {
         auto& frame = *m_frame;
+        frame.hooks.beforeSceneFrame = [this](Client::Core::Duration now) { PublishFrame(now); };
         auto manager = std::make_unique<Client::Scenes::SceneManager>(
             [&](Client::Kernel::SceneId id) -> std::unique_ptr<Client::Scenes::IScene>
             {
@@ -164,9 +168,7 @@ protected:
                     return std::make_unique<Client::Scenes::WorldLoadingScene>(Context());
                 return nullptr;
             },
-            frame.target, frame.clock, []() -> Client::Core::Expected<void, std::string> { return {}; }, frame.log,
-            []() -> std::optional<Client::Kernel::SceneId> { return std::nullopt; },
-            [this](Client::Core::Duration now) { PublishFrame(now); });
+            frame.target, frame.clock, frame.hooks, frame.log);
         EXPECT_TRUE(manager->Start(first).HasValue());
         return manager;
     }
@@ -300,7 +302,7 @@ TEST_F(GameSceneTailIntegrationTest, IntermediateDrawLeavesFloorJointLightingAnd
 TEST_F(GameSceneTailIntegrationTest, KalimaWaterRunsBothModesWithAnExplicitEmptyObjectTable)
 {
     auto& frame = *m_frame;
-    frame.world.Runtime().map = 24;
+    frame.world.CurrentMap() = Client::Maps::MapId{24};
     const auto loaded = Client::Session::LoadMap(
         24, {m_dataRoot, frame.world, frame.states.terrain, Client::Kernel::SceneId::Game, 0, frame.cloth.random});
     ASSERT_TRUE(loaded.HasValue()) << loaded.Error();
@@ -415,7 +417,7 @@ TEST_F(GameSceneTailIntegrationTest, ADisabledWorldPublishesWithoutReadingTheWar
     auto& frame = *m_frame;
     Render();
     const auto frames = frame.target.frames.size();
-    frame.world.Runtime().drawingEnabled = false;
+    frame.world.DrawingEnabled() = false;
     frame.world.Runtime().movement.warpCounter = 123;
     auto manager = MakeManager(Client::Kernel::SceneId::Game);
     frame.clock.Advance(std::chrono::milliseconds{1000});

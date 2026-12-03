@@ -3,6 +3,7 @@
 #include "Core/IClock.h"
 #include "Kernel/CharacterClass.h"
 #include "Maps/ClothWind.h"
+#include "Maps/MapId.h"
 #include "Render/ModelBatch.h"
 #include "Render/ModelVertex.h"
 #include "Models/Animation.h"
@@ -40,8 +41,8 @@ constexpr std::uint32_t Still = 0x1000;
 constexpr float StepTime = 0.005f;
 constexpr int StepsPerFrame = 5;
 // Maps 0x12 to 0x17, where there is no cloth.
-constexpr std::uint8_t FirstClothlessMap = 0x12;
-constexpr std::uint8_t LastClothlessMap = 0x17;
+constexpr std::uint8_t FirstClothlessMap = Maps::LowByte(Maps::FirstChaosCastleMap);
+constexpr std::uint8_t LastClothlessMap = Maps::LowByte(Maps::LastChaosCastleMap);
 
 // The spheres of the Dark Lord's cloths: those of the 0x256 capes (bone 17) and those of the third one.
 struct Sphere

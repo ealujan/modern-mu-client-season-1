@@ -2,6 +2,7 @@
 
 #include "Core/Expected.h"
 #include "Core/IClock.h"
+#include "Maps/MapId.h"
 #include "Maps/WorldLoadIdentity.h"
 #include "Render/ITextureStore.h"
 #include "Render/ModelBatch.h"
@@ -26,7 +27,7 @@ Core::Expected<void, std::string> LoadedWorld::Load(const std::filesystem::path&
 {
     Release();
     // A local byte-stable projection; the global reads and the models of 0x61a560 do not go here.
-    const auto effectiveMap = static_cast<std::uint8_t>(Maps::MapAtWorldLoadStart(map, map));
+    const std::uint8_t effectiveMap = Maps::LowByte(Maps::MapAtWorldLoadStart(Maps::MapId{map}, Maps::MapId{map}));
     auto terrain = Terrain::LoadWorldTerrain(dataRoot, effectiveMap);
     if (!terrain.HasValue())
     {

@@ -1,6 +1,7 @@
 #pragma once
 
 #include "Session/ModuleStates.h"
+#include "Maps/MapId.h"
 #include "Session/ServerSession.h"
 #include "Network/Xor32Packet.h"
 #include "Kernel/ActorState.h"
@@ -29,6 +30,7 @@
 #include "Camera/GameCamera.h"
 #include "support/Bytes.h"
 #include "support/FakeClock.h"
+#include "support/FakeSceneFrameHooks.h"
 #include "support/FakeTextureStore.h"
 #include "support/GoldenDir.h"
 #include "support/LentWorld.h"
@@ -217,10 +219,10 @@ protected:
 
     void OpenManagedScene()
     {
-        m_manager = std::make_unique<Scenes::SceneManager>(
-            [this](Kernel::SceneId id) { return MakeScene(id); }, m_target, m_clock,
-            [this]() { return m_online->session.Poll(); }, m_log,
-            [this]() { return std::exchange(m_world->Runtime().orderedScene, std::nullopt); });
+        m_hooks.pollNetwork = [this]() { return m_online->session.Poll(); };
+        m_hooks.takeSceneOrder = [this]() { return std::exchange(m_world->OrderedScene(), std::nullopt); };
+        m_manager = std::make_unique<Scenes::SceneManager>([this](Kernel::SceneId id) { return MakeScene(id); },
+                                                           m_target, m_clock, m_hooks, m_log);
         ASSERT_TRUE(m_manager->Start(Kernel::SceneId::Game).HasValue());
     }
 
@@ -275,7 +277,7 @@ protected:
                                                              : event.kind == FrameEvent::Kind::Models && event.pass &&
                                                                    !event.modelVertices.empty();
                                         }))
-            << "mapa=" << m_world->Runtime().map << " nuevo frame=" << before;
+            << "mapa=" << Client::Maps::Number(m_world->CurrentMap()) << " nuevo frame=" << before;
         if (m_manager)
         {
             ASSERT_FALSE(m_manager->Failure().has_value()) << *m_manager->Failure();
@@ -308,7 +310,8 @@ protected:
     std::unique_ptr<Kernel::WorldState> m_world = Client::Tests::LentWorld();
     WindowPanels m_windowPanels{*m_world, m_cloth->random};
     std::unique_ptr<Session::ModuleStates> m_states = std::make_unique<Session::ModuleStates>();
-    std::unique_ptr<FrontEnd::SelectionState> m_selection = std::make_unique<FrontEnd::SelectionState>(*m_world);
+    std::unique_ptr<FrontEnd::SelectionState> m_selection =
+        std::make_unique<FrontEnd::SelectionState>(*m_world, m_world->Runtime().guild);
     std::unique_ptr<Assets::GameModels> m_models = std::make_unique<Assets::GameModels>();
     Camera::GameCamera m_camera;
     Camera::GameCameraInput m_cameraInput;
@@ -324,6 +327,7 @@ protected:
     RecordingFrameTarget m_target;
     std::unique_ptr<Scenes::GameScene> m_ownedScene;
     Scenes::GameScene* m_scene = nullptr;
+    FakeSceneFrameHooks m_hooks;
     std::unique_ptr<Scenes::SceneManager> m_manager;
 };
 } // namespace Client::Tests::T16

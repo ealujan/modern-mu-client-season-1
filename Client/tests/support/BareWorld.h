@@ -18,6 +18,8 @@
 #include "Camera/GameCamera.h"
 #include "Terrain/WorldTerrain.h"
 
+#include "Kernel/WorldRuntime.h"
+#include "Maps/MapId.h"
 #include "support/ItemSetFiles.h"
 #include "support/LetterMeasure.h"
 #include "support/PlayerActors.h"
@@ -43,7 +45,7 @@ struct BareWorld
     // (0x40c600).
     void ReadyForTransitions()
     {
-        world.Runtime().map = 0;
+        world.CurrentMap() = Client::Maps::MapId{0};
         states.terrain.current.attributes = std::make_unique<Data::Terrain::TerrainAttributes>();
         states.terrain.current.heights = std::make_unique<Data::Terrain::TerrainHeights>();
         items = std::make_unique<Tables::ItemTable>(ItemsMarking({}));
@@ -60,14 +62,14 @@ struct BareWorld
         Terrain::WorldTerrain login;
         login.heights = std::make_unique<Data::Terrain::TerrainHeights>();
         login.attributes = std::make_unique<Data::Terrain::TerrainAttributes>();
-        selection.RetainTerrain(LoginWorld, std::move(login));
+        selection.RetainTerrain(Client::Maps::MapId{LoginWorld}, std::move(login));
     }
 
     static constexpr int LoginWorld = 55;
 
     Kernel::WorldState world;
     Session::ModuleStates states;
-    FrontEnd::SelectionState selection{world};
+    FrontEnd::SelectionState selection{world, world.Runtime().guild};
     Camera::GameCamera camera;
     Camera::GameCameraInput input;
     Models::ClothWorld cloth;

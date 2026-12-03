@@ -2,6 +2,7 @@
 
 #include "Core/Expected.h"
 #include "GameApi.h"
+#include "Maps/MapId.h"
 #include "Math/OriginalRotation.h"
 #include "Particles/ParticleOwner.h"
 #include "Particles/Particles.h"
@@ -82,7 +83,7 @@ StepGameWaterspoutFrame(Kernel::WorldObject& object, Particles::Particles& parti
 // 0x5fd's owner (0x53fdb0, Particles::ParticleActorHands), and `ownerBones`, the bone of the 0x5fe's owner
 // (Particles::ParticleOwnerBones, 0x53fdb0).
 [[nodiscard]] GAME_API Core::Expected<void, std::string>
-StepGameParticles(Particles::Particles& particles, Crt::CrtRandom& random, const std::int32_t& map,
+StepGameParticles(Particles::Particles& particles, Crt::CrtRandom& random, const Maps::MapId& map,
                   const std::function<double(float, float)>& terrainHeight = {}, const float& worldClock = 0.0f,
                   const std::function<Kernel::WorldObject*(std::uint64_t)>& owners = {},
                   const std::function<std::optional<std::uint8_t>(std::uint64_t)>& actorActions = {},
@@ -94,7 +95,7 @@ StepGameParticles(Particles::Particles& particles, Crt::CrtRandom& random, const
 // `sprites` is the frame's sprite table (0x5491e0) where the 0x5fc/2 leaves its flash each step; without it, a live
 // 0x5fc/2 stops (Particles::ParticleError::MissingSprites).
 [[nodiscard]] GAME_API Core::Expected<void, std::string> StepGameParticles(
-    Particles::Particles& particles, Crt::CrtRandom& random, const std::int32_t& map,
+    Particles::Particles& particles, Crt::CrtRandom& random, const Maps::MapId& map,
     const std::function<double(float, float)>& terrainHeight, const float& worldClock,
     const std::function<Kernel::WorldObject*(std::uint64_t)>& owners,
     const std::function<std::optional<std::uint8_t>(std::uint64_t)>& actorActions,

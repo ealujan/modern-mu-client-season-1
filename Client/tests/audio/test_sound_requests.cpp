@@ -1,6 +1,8 @@
 #include "Crt/CrtRandom.h"
 #include "Kernel/WorldRuntime.h"
+#include "Kernel/WorldState.h"
 #include "Audio/Playback.h"
+#include "Maps/MapId.h"
 #include "Scenes/WinMainLoop.h"
 #include "Ui/ChatInput.h"
 #include "Ui/OldWindows.h"
@@ -13,6 +15,7 @@
 #include <gtest/gtest.h>
 
 #include <cstdint>
+#include <memory>
 #include <optional>
 #include <utility>
 #include <vector>
@@ -107,22 +110,23 @@ TEST(WorldRuntimeAudioTest, ForwardsEffectsVolumeIndependently)
 TEST(WorldRuntimeAudioTest, TheInnStopsRainAndAtlantisStartsOnlyItsOwnAmbience)
 {
     RecordingPlayback playback;
-    Kernel::WorldRuntime runtime;
+    const auto world = std::make_unique<Kernel::WorldState>();
+    Kernel::WorldRuntime& runtime = world->Runtime();
     Sound::SoundRequests requests(&playback);
-    runtime.sounds = &requests;
+    world->SoundRequests() = &requests;
     Crt::CrtRandom random(1);
-    runtime.map = 0;
-    runtime.heroCellLayer = 4;
+    world->CurrentMap() = Client::Maps::MapId{0};
+    world->HeroCellLayer() = 4;
     runtime.weather.leaves.current = 1;
-    StepWorldAmbience(runtime, random);
+    StepWorldAmbience(*world, random);
 
     EXPECT_TRUE(playback.sounds.empty());
     EXPECT_EQ(playback.stops,
               (std::vector<std::pair<std::int32_t, bool>>{
                   {0, true}, {1, true}, {3, true}, {2, true}, {5, true}, {6, true}, {7, true}, {0x14, true}}));
     playback.stops.clear();
-    runtime.map = 7;
-    StepWorldAmbience(runtime, random);
+    world->CurrentMap() = Client::Maps::MapId{7};
+    StepWorldAmbience(*world, random);
 
     EXPECT_EQ(playback.sounds, std::vector<std::int32_t>{6});
     EXPECT_EQ(playback.loops, std::vector<bool>{true});
@@ -132,18 +136,18 @@ TEST(WorldRuntimeAudioTest, TheInnStopsRainAndAtlantisStartsOnlyItsOwnAmbience)
 
 TEST(WorldRuntimeAudioTest, AmbienceDrawsEvenWithoutAnAudioSink)
 {
-    Kernel::WorldRuntime runtime;
+    const auto world = std::make_unique<Kernel::WorldState>();
     Crt::CrtRandom random(1);
     Crt::CrtRandom expected(1);
-    runtime.map = 3;
+    world->CurrentMap() = Client::Maps::MapId{3};
     expected.Discard(1);
-    StepWorldAmbience(runtime, random);
+    StepWorldAmbience(*world, random);
     EXPECT_EQ(random.State(), expected.State());
 
-    runtime.map = 10;
+    world->CurrentMap() = Client::Maps::MapId{10};
     if (expected.Next() % 100 != 0)
         expected.Discard(1);
-    StepWorldAmbience(runtime, random);
+    StepWorldAmbience(*world, random);
     EXPECT_EQ(random.State(), expected.State());
 }
 

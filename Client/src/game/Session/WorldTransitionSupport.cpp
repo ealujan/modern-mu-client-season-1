@@ -4,6 +4,7 @@
 #include "Core/Expected.h"
 #include "Core/PixelSize.h"
 #include "Kernel/ModelEffectArguments.h"
+#include "Maps/MapId.h"
 #include "Tables/PlayerModels.h"
 #include "Tables/TextTable.h"
 #include "Models/Animation.h"
@@ -21,7 +22,6 @@
 #include "Session/MapLoad.h"
 #include "Maps/MapNames.h"
 #include "Monsters/MonsterCreation.h"
-#include "Player/OwnStatHelpers.h"
 #include "Social/PersonalShopTitles.h"
 #include "Kernel/SceneId.h"
 #include "FrontEnd/SelectionState.h"
@@ -60,7 +60,7 @@ Core::Expected<void, std::string> StopTransitionHero(Kernel::ActorState& actor,
 Core::Expected<void, std::string> LoadTransitionMap(std::uint8_t map, std::uint16_t playerKey,
                                                     const Kernel::WorldEntryResources& resources)
 {
-    resources.world.Runtime().map = map;
+    resources.world.CurrentMap() = Maps::MapId{map};
     if (resources.states == nullptr)
         return Core::Unexpected(std::string("0x61a560: no hay estado del terreno para la carga"));
     Terrain::TerrainState& terrain = resources.states->terrain;
@@ -69,8 +69,8 @@ Core::Expected<void, std::string> LoadTransitionMap(std::uint8_t map, std::uint1
                       resources.cloth.random, resources.requestCastleSiegeState, &resources.states->assets.fauna});
     if (!loaded.HasValue())
         return loaded;
-    resources.selection.BorrowTerrain(resources.world.Runtime().map, &terrain.current);
-    resources.cameraInput.map = static_cast<std::uint8_t>(resources.world.Runtime().map);
+    resources.selection.BorrowTerrain(resources.world.CurrentMap(), &terrain.current);
+    resources.cameraInput.map = static_cast<std::uint8_t>(resources.world.CurrentMap());
     return {};
 }
 Core::Expected<void, std::string> RefreshTransitionHeight(Kernel::ActorState& actor,
@@ -79,7 +79,7 @@ Core::Expected<void, std::string> RefreshTransitionHeight(Kernel::ActorState& ac
     const auto& terrain = Kernel::TerrainOf(resources);
     if (!terrain.heights || !terrain.attributes)
         return Core::Unexpected(std::string("0x5f93c0: faltan alturas o atributos al trasladar al héroe"));
-    const Actors::ActorConstructionContext context{terrain, resources.world.Runtime().map, Terrain::CullingScene::Game,
+    const Actors::ActorConstructionContext context{terrain, resources.world.CurrentMap(), Terrain::CullingScene::Game,
                                                    resources.camera.fixedHeight};
     constexpr std::uint16_t Dinorant = 0x1c15;
     actor.position.z = static_cast<float>(Actors::ConstructionHeight(context, actor.position.x, actor.position.y,
@@ -127,7 +127,7 @@ Core::Expected<void, std::string> StartTheTeleportAction(Kernel::ActorState& act
     static_cast<void>(
         resources.world.Map().effects.Create(Effects::TeleportEffect, actor.position, actor.angles, actor.light, 0.0f));
     constexpr Audio::SoundId TeleportSound = Sound::MagicSound;
-    resources.world.Runtime().RequestSound(TeleportSound);
+    resources.world.RequestSound(TeleportSound);
     return {};
 }
 Core::Expected<void, std::string> AddTheWelcomeLine(const Kernel::WorldEntryResources& resources)
@@ -138,7 +138,7 @@ Core::Expected<void, std::string> AddTheWelcomeLine(const Kernel::WorldEntryReso
     if (resources.textMeasure == nullptr)
         return Core::Unexpected(std::string("0x4c4b60 y 0x4c7c4e: falta el medidor para el renglón de bienvenida"));
     Kernel::WorldRuntime& runtime = resources.world.Runtime();
-    const auto name = resources.texts->Text(Maps::MapNameText(runtime.map));
+    const auto name = resources.texts->Text(Maps::MapNameText(resources.world.CurrentMap()));
     const auto welcome = resources.texts->Text(WelcomeText);
     if (!name || !welcome)
         return Core::Unexpected(
@@ -146,7 +146,8 @@ Core::Expected<void, std::string> AddTheWelcomeLine(const Kernel::WorldEntryReso
     std::string line(*name);
     line += *welcome;
     const Core::PixelSize screen = resources.screen ? resources.screen() : Core::PixelSize{640, 480};
-    return Chat::AddGameMessage(runtime, *resources.textMeasure, screen, {}, line, Ui::SystemMessage);
+    return Chat::AddGameMessage(resources.world, runtime.chat, *resources.textMeasure, screen, {}, line,
+                                Ui::SystemMessage);
 }
 
 Core::Expected<void, std::string> CloseTransitionWindows(const Kernel::WorldEntryResources& resources)

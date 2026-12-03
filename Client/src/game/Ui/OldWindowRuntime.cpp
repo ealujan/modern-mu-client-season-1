@@ -1,10 +1,10 @@
 #include "Ui/OldWindowRuntime.h"
 
 #include "Audio/SoundId.h"
+#include "Kernel/WorldState.h"
 #include "Ui/ChatInput.h"
 #include "Ui/ChatLogWindow.h"
 #include "Kernel/MouseState.h"
-#include "Kernel/WorldRuntime.h"
 #include "Ui/GameUiState.h"
 #include "Ui/OldWindowBase.h"
 #include "Ui/OldWindows.h"
@@ -15,18 +15,18 @@
 
 namespace Client::Ui
 {
-bool GameTextInputBusy(const Kernel::WorldRuntime& runtime)
+bool GameTextInputBusy(const Kernel::WorldState& world)
 {
-    const ChatFocus focus = runtime.chatInput.focus;
-    const auto& panelDialog = runtime.panels.delegated.panelDialog;
+    const ChatFocus focus = world.ChatInput().focus;
+    const auto& panelDialog = world.Panels().delegated.panelDialog;
     const bool panelField = PanelDialogHandle(panelDialog) != 0 && (panelDialog.flags & PanelDialogTextField) != 0;
-    return runtime.ui.chatOpen || runtime.chatInput.dialogFieldOn || panelField || focus != ChatFocus::Game;
+    return world.GameUi().chatOpen || world.ChatInput().dialogFieldOn || panelField || focus != ChatFocus::Game;
 }
 
-OldWindowGlobals OldWindowGlobalsOf(Kernel::WorldRuntime& runtime)
+OldWindowGlobals OldWindowGlobalsOf(Kernel::WorldState& world)
 {
-    GameUiState& ui = runtime.ui;
-    Kernel::MouseState& mouse = runtime.mouse;
+    GameUiState& ui = world.GameUi();
+    Kernel::MouseState& mouse = world.Mouse();
     return OldWindowGlobals{.leftHeld = mouse.leftHeld,
                             .leftClick = mouse.pendingClick,
                             .releasedClick = mouse.releasedClick,
@@ -34,15 +34,15 @@ OldWindowGlobals OldWindowGlobalsOf(Kernel::WorldRuntime& runtime)
                             .hovered = ui.hovered,
                             .capture = ui.capture,
                             .pressedButton = ui.pressedButton,
-                            .keyboardFocus = runtime.chatInput.focus,
-                            .sound = runtime.lastSoundId,
+                            .keyboardFocus = world.ChatInput().focus,
+                            .sound = world.LastSoundId(),
                             .focusedList = ui.focusedList,
                             .wheel = ui.wheel,
                             .rightClick = ui.rightClick,
                             .doubleClick = ui.doubleClick,
                             .mouseUpdateTime = &mouse.updateTime,
                             .mouseUpdateTimeMax = &mouse.updateTimeMax,
-                            .soundRequest = [&runtime](Audio::SoundId sound) { runtime.RequestSound(sound); }};
+                            .soundRequest = [&world](Audio::SoundId sound) { world.RequestSound(sound); }};
 }
 
 bool PassesTheRegistryWindowGate(const OldWindowBase& base, GameUiState& ui, std::int32_t mouseX, std::int32_t mouseY)

@@ -1,6 +1,7 @@
 #include "Hud/WorldTexts.h"
 
 #include "Core/Expected.h"
+#include "Kernel/HudState.h"
 #include "Render/PackedColor.h"
 #include "Render/SpriteBatch.h"
 #include "Render/SpriteVertex.h"
@@ -8,7 +9,6 @@
 #include "Render/Text/TextStyle.h"
 #include "Kernel/GameProjection.h"
 #include "Ui/HudText.h"
-#include "Kernel/WorldRuntime.h"
 #include "Kernel/WorldTextQueue.h"
 
 #include <glm/ext/vector_float3.hpp>

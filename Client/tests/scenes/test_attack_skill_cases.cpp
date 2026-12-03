@@ -18,7 +18,6 @@
 #include "Kernel/OwnCharacterRecord.h"
 #include "Effects/SkillBurstEffects.h"
 #include "Kernel/WorldMap.h"
-#include "Kernel/WorldRuntime.h"
 #include "Kernel/WorldState.h"
 #include "Effects/ModelEffects.h"
 #include "Kernel/KalimaWater.h"
@@ -29,6 +28,7 @@
 #include "Terrain/WorldTerrain.h"
 #include "Audio/SoundId.h"
 
+#include "Maps/MapId.h"
 #include "support/KalimaWaves.h"
 #include "support/LentWorld.h"
 #include "support/PlayerActors.h"
@@ -113,9 +113,9 @@ struct SkillWorld
 {
     explicit SkillWorld(std::int32_t map = 0)
     {
-        world.Runtime().map = map;
-        world.Runtime().hero = HeroSlot;
-        world.Runtime().heroSlot = static_cast<std::int32_t>(HeroSlot);
+        world.CurrentMap() = Client::Maps::MapId{map};
+        world.SetHero(HeroSlot);
+        world.HeroSlot() = static_cast<std::int32_t>(HeroSlot);
         world.OwnCharacter().ClearEquipmentForEntry();
         Hero() = Player(1);
         Striker() = Player(0);
@@ -181,7 +181,7 @@ struct SkillWorld
 
     Client::Core::Expected<void, std::string> Head(std::uint8_t skill)
     {
-        return StepTheHeadSkill(Striker(), StrikerSlot, skill, Context());
+        return StepTheHeadSkill(Striker(), StrikerSlot, skill, Context(), world.Runtime().guild);
     }
 
     Client::Core::Expected<void, std::string> WithTarget(std::uint8_t skill)
@@ -415,7 +415,7 @@ TEST(AttackSkillCasesTest, TheBreathCaseRaisesTheFireBreathOverTheStriker)
     SkillWorld tested;
     ActorState& striker = tested.Striker();
     striker.word8a = 0x1234;
-    tested.world.Runtime().lastShotSkill = 0x1f31;
+    tested.world.LastShotSkill() = 0x1f31;
 
     ASSERT_TRUE(tested.Head(0x31).HasValue());
 
@@ -449,7 +449,7 @@ TEST(AttackSkillCasesTest, TheLightningRayLeavesFromTheHand)
     ActorState& striker = tested.Striker();
     striker.angles = {0.0f, 0.0f, 90.0f};
     striker.word8a = 0x1234;
-    tested.world.Runtime().hero = VictimSlot;
+    tested.world.SetHero(VictimSlot);
 
     ASSERT_TRUE(tested.Head(0x0c).HasValue());
 
@@ -471,8 +471,8 @@ TEST(AttackSkillCasesTest, TheLightningRayLeavesFromTheHand)
 TEST(AttackSkillCasesTest, AnOpenOwnRecordFindsTheSkillWithoutDraws)
 {
     SkillWorld tested;
-    tested.world.Runtime().ownRecordDepth = 1;
-    tested.world.Runtime().hero = VictimSlot;
+    tested.world.OwnRecordDepth() = 1;
+    tested.world.SetHero(VictimSlot);
 
     const auto stepped = tested.Head(0x0c);
 
@@ -543,7 +543,7 @@ TEST(AttackSkillCasesTest, TheFlameLightsItsJetOnTheSkillCell)
             SkillWorld tested(map);
             Flatten(tested.terrain);
             if (hero)
-                tested.world.Runtime().hero = StrikerSlot;
+                tested.world.SetHero(StrikerSlot);
             ActorState& striker = tested.Striker();
             striker.skillCellX = 120;
             striker.skillCellY = 33;
@@ -569,7 +569,7 @@ TEST(AttackSkillCasesTest, TheFlameLightsItsJetOnTheSkillCell)
             EXPECT_EQ(jet.byte89, 3);
             EXPECT_EQ(jet.word8c, 0x41);
             EXPECT_EQ(tested.world.OwnCharacter().bytef04, hero ? 0x42 : 0x41);
-            EXPECT_EQ(tested.world.Runtime().ownRecordDepth, 0);
+            EXPECT_EQ(tested.world.OwnRecordDepth(), 0);
             EXPECT_EQ(tested.sounds, (std::vector<std::int32_t>{0x79}));
         }
     }
@@ -581,7 +581,7 @@ TEST(AttackSkillCasesTest, TheFlameWithoutRoomOrGroundSkipsItsJet)
 {
     SkillWorld full;
     Flatten(full.terrain);
-    full.world.Runtime().hero = StrikerSlot;
+    full.world.SetHero(StrikerSlot);
     for (Client::Effects::ModelEffect& effect : full.world.Map().effects.Effects())
     {
         effect.alive = true;
@@ -1067,7 +1067,7 @@ TEST(AttackSkillCasesTest, TheStrikeAroundCutsWhereItReads)
         const auto skills = SkillsWithRange(3);
         SkillWorld tested;
         tested.skills = &skills;
-        tested.world.Runtime().skillDepths[0x4c] = 1;
+        tested.world.SkillDepths()[0x4c] = 1;
         tested.Monster(0, 10.0f);
         tested.Striker().skillTarget4c = -5;
         EXPECT_TRUE(HasError(tested.Head(0x4c), "0x5025b8"));
@@ -1632,8 +1632,8 @@ TEST(AttackSkillCasesTest, Skill0eRunsTheBurstBeforeTheNextCapability)
     // closes than without the hero, with the same burst.
     SkillWorld hero;
     hero.withParticles = true;
-    hero.world.Runtime().hero = StrikerSlot;
-    hero.world.Runtime().heroSlot = static_cast<std::int32_t>(StrikerSlot);
+    hero.world.SetHero(StrikerSlot);
+    hero.world.HeroSlot() = static_cast<std::int32_t>(StrikerSlot);
     hero.world.OwnCharacter().bytef04 = 0x41;
     const auto heroUsed = hero.Head(0x0e);
     ASSERT_TRUE(heroUsed.HasValue()) << heroUsed.Error();
@@ -1775,7 +1775,8 @@ TEST(AttackSkillCasesTest, TheFullPoolsPreserveEveryHeadTail)
             joint.alive = true;
         for (auto& particle : tested.world.Particles().All())
             particle.alive = true;
-        const auto used = StepTheHeadSkill(actor, HeroSlot, probe.skill, tested.Context());
+        const auto used =
+            StepTheHeadSkill(actor, HeroSlot, probe.skill, tested.Context(), tested.world.Runtime().guild);
         ASSERT_TRUE(used.HasValue()) << used.Error();
         EXPECT_EQ(DrawsSince(Seed, tested.random), probe.draws);
         EXPECT_EQ(tested.world.OwnCharacter().bytef04, probe.volley);
@@ -2028,7 +2029,8 @@ TEST(AttackSkillCasesTest, AFullEffectPoolStillDisturbsKalimaWhenItsOwnerExists)
         tested.Striker().cellX = 64;
         tested.Striker().cellY = 63;
         if (hasOwner)
-            tested.world.Map().kalima = std::make_unique<Client::MapScripts::Kalima::KalimaWorld>(24);
+            tested.world.Map().kalima =
+                std::make_unique<Client::MapScripts::Kalima::KalimaWorld>(Client::Maps::MapId{24});
         for (auto& effect : tested.world.Map().effects.Effects())
             effect.alive = true;
         const auto used = tested.Head(0x0a);
@@ -2258,7 +2260,8 @@ TEST(AttackSkillCasesTest, TheTwisterTakesTheBodyLight)
         tested.world.OwnCharacter().SetSkillAt(3, 0x08);
         tested.world.OwnCharacter().bytef04 = 0x41;
 
-        const auto stepped = StepTheHeadSkill(striker, StrikerSlot, 0x08, tested.Context(), light);
+        const auto stepped =
+            StepTheHeadSkill(striker, StrikerSlot, 0x08, tested.Context(), tested.world.Runtime().guild, light);
         ASSERT_TRUE(stepped.HasValue()) << ErrorOf(stepped);
 
         const auto storms = AliveOfType(tested.world, Client::Effects::StormEffect);

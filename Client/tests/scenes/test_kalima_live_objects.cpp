@@ -284,7 +284,7 @@ TEST_P(KalimaLiveObjectsTest, NativeStepSpawnsTheAmbientModelAndDrawsItsWholeLif
     // Seed of the 0x4385a0 contract: selection, spawn, XY, three of the 0x5ac/7, guard 15 and scale 9. The step's UI
     // draws before.
     m_world->OwnCharacter().level = 40;
-    m_world->Runtime().ownRecordDepth = 1;
+    m_world->OwnRecordDepth() = 1;
     m_cloth->logicSteps = 1;
     m_cloth->random = Client::Crt::CrtRandom(SeedBefore(335, NestedGameUiStepDraws));
     Step();

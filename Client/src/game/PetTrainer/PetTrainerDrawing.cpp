@@ -1,7 +1,6 @@
 #include "PetTrainer/PetTrainerDrawing.h"
 
 #include "Actors/ActorName.h"
-#include "CastleSiege/CastleSiegeState.h"
 #include "Core/Expected.h"
 #include "Math/X87.h"
 #include "Models/LogicalAccess.h"
@@ -17,7 +16,7 @@
 #include "Kernel/NpcGrids.h"
 #include "Kernel/OwnCharacterRecord.h"
 #include "PetTrainer/PetTrainer.h"
-#include "Kernel/WorldRuntime.h"
+#include "Kernel/CastleTaxes.h"
 #include "Kernel/CastleTaxes.h"
 #include "Kernel/WorldState.h"
 #include "Ui/GameText.h"
@@ -30,7 +29,6 @@
 #include <cstddef>
 #include <cstdint>
 #include <format>
-#include <optional>
 #include <string>
 #include <string_view>
 #include <utility>
@@ -196,10 +194,7 @@ using Math::Truncate;
 Core::Expected<std::string_view, std::string> TextOf(const Ui::GameHudContext& context, std::size_t index,
                                                      std::string_view where)
 {
-    const std::optional<std::string_view> text = Ui::TextAt(context.texts, index);
-    if (!text)
-        return Core::Unexpected(std::format("{}: sin el texto {} de Text.bmd", where, index));
-    return *text;
+    return Ui::TextOrError(context.texts, index, where);
 }
 
 // What sprintf leaves in a stack buffer of `room` bytes, if it fits with its zero.
@@ -347,7 +342,7 @@ Core::Expected<std::string, std::string> ThePriceLine(const Ui::GameHudContext& 
 }
 
 // 0x44c850: recovering the horse or the raven.
-Core::Expected<void, std::string> DrawTheRecovery(Ui::GameHudContext& context)
+Core::Expected<void, std::string> DrawTheRecovery(Ui::GameHudContext& context, Items::ItemsState& items)
 {
     DrawTheSmallBack(
         context, {static_cast<float>(RecoveryButtonTop), static_cast<float>(RecoveryButtonTop + RecoveryButtonStep)});
@@ -369,6 +364,7 @@ Core::Expected<void, std::string> DrawTheRecovery(Ui::GameHudContext& context)
         SelectFont(context, hovered ? FontKind::Bold : FontKind::Normal);
         // 0x44ca98: 0x44b190(button + 1, buffer).
         auto quote = QuoteThePetRecovery(PetQuoteContext{.world = context.world,
+                                                         .itemsState = items,
                                                          .random = context.random,
                                                          .ownRecordDepth = context.ownRecordDepth,
                                                          .items = context.items,
@@ -447,12 +443,12 @@ Core::Expected<float, std::string> DrawTheMixName(Ui::GameHudContext& context, s
 }
 
 // 0x44d680
-Core::Expected<void, std::string> DrawTheBox(Ui::GameHudContext& context)
+Core::Expected<void, std::string> DrawTheBox(Ui::GameHudContext& context, const Kernel::CastleTaxes& taxes)
 {
     Render::SpriteBatch& sprites = context.sprites;
     Kernel::HudState& hud = context.hud;
-    const Kernel::NpcGrids& grids = context.world.Runtime().npcGrids;
-    const std::uint8_t kind = context.world.Runtime().panels.delegated.field724584;
+    const Kernel::NpcGrids& grids = context.world.NpcGrids();
+    const std::uint8_t kind = context.world.Panels().delegated.field724584;
     // 0x44d913: with another mix there is no name, and the price reads past 0x6b8c68 and [EBP − 0x88] unwritten.
     if (kind > 2)
         return Core::Unexpected(
@@ -479,8 +475,7 @@ Core::Expected<void, std::string> DrawTheBox(Ui::GameHudContext& context)
     if (!mix.HasValue())
         return Core::Unexpected(mix.Error());
     DrawTitle(context, BoxTitleLeft, BoxTitleTop, title.Value());
-    auto tax =
-        Fits(Crt::Sprintf(taxFormat.Value(), context.world.Runtime().castleSiege.taxes.chaosBox), TaxRoom, "0x44d8b4");
+    auto tax = Fits(Crt::Sprintf(taxFormat.Value(), taxes.chaosBox), TaxRoom, "0x44d8b4");
     if (!tax.HasValue())
         return Core::Unexpected(tax.Error());
     DrawTitle(context, BoxTitleLeft, BoxTaxTop, tax.Value());
@@ -505,7 +500,7 @@ Core::Expected<void, std::string> DrawTheBox(Ui::GameHudContext& context)
         auto priceFormat = TextOf(context, PriceText, "0x44da80");
         if (!priceFormat.HasValue())
             return Core::Unexpected(priceFormat.Error());
-        const std::string taxed = ChaosMix::TaxedPriceText(price, context.world.Runtime().castleSiege.taxes.chaosBox);
+        const std::string taxed = ChaosMix::TaxedPriceText(price, taxes.chaosBox);
         const std::string plain = ChaosMix::ThousandsText(price);
         auto line = Fits(Crt::Sprintf(priceFormat.Value(), std::string_view(taxed), std::string_view(plain)), LineRoom,
                          "0x44da80");
@@ -539,16 +534,17 @@ Core::Expected<void, std::string> DrawTheBox(Ui::GameHudContext& context)
 }
 } // namespace
 
-Core::Expected<void, std::string> DrawTheTrainer(Ui::GameHudContext& context)
+Core::Expected<void, std::string> DrawTheTrainer(Ui::GameHudContext& context, Items::ItemsState& items,
+                                                 const Kernel::CastleTaxes& taxes)
 {
-    switch (context.world.Runtime().panels.delegated.trainer)
+    switch (context.world.Panels().delegated.trainer)
     {
     case TrainerMenuMode:
         return DrawTheMenu(context);
     case TrainerRecoveryMode:
-        return DrawTheRecovery(context);
+        return DrawTheRecovery(context, items);
     case TrainerBoxMode:
-        return DrawTheBox(context);
+        return DrawTheBox(context, taxes);
     case IdleMode:
     default:
         return {};

@@ -9,7 +9,6 @@
 #include "Render/Text/TextStyle.h"
 #include "Ui/GameHudContext.h"
 #include "Ui/GameWindowDrawing.h"
-#include "Kernel/WorldRuntime.h"
 #include "Kernel/WorldState.h"
 #include "Ui/GameText.h"
 #include "Ui/GameUiState.h"
@@ -144,8 +143,7 @@ Core::Expected<std::string_view, std::string> TextOf(const Ui::GameHudContext& c
 
 void DrawTheDuelScore(Ui::GameHudContext& context, Ui::PanelRegistry& panels)
 {
-    Kernel::WorldRuntime& runtime = context.world.Runtime();
-    const Kernel::DuelState& duel = runtime.duel;
+    const Kernel::DuelState& duel = context.world.Duel();
     if (duel.active == 0)
         return;
     Render::SpriteBatch& sprites = context.sprites;
@@ -189,8 +187,7 @@ void DrawTheDuelScore(Ui::GameHudContext& context, Ui::PanelRegistry& panels)
 
 Core::Expected<void, std::string> DrawTheDuelRequest(Ui::GameHudContext& context)
 {
-    Kernel::WorldRuntime& runtime = context.world.Runtime();
-    if (runtime.ui.field78abad9 == 0)
+    if (context.world.GameUi().field78abad9 == 0)
         return {};
     auto first = TextOf(context, FirstRequestText);
     if (!first.HasValue())
@@ -221,7 +218,7 @@ Core::Expected<void, std::string> DrawTheDuelRequest(Ui::GameHudContext& context
          ButtonDv);
     sprites.SetBlend(BlendMode::Alpha);
     // 0x5f3a3d..0x5f3ab0: sprintf("[%s]") with the rival's name (0x78abae0).
-    const std::string name = std::format("[{}]", NameView(runtime.duel.rivalName));
+    const std::string name = std::format("[{}]", NameView(context.world.Duel().rivalName));
     SelectFont(context, FontKind::BigBold);
     context.hud.textColors.background = Render::PackedColor{};
     SetTextColor(context, ShadowColor);

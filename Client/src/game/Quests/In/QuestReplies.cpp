@@ -50,12 +50,17 @@ Core::Expected<void, std::string> ShowTheNewState(const Kernel::WorldEntryResour
                                                   std::uint8_t state)
 {
     Kernel::WorldState& world = resources.world;
-    SetTheQuestState(world, index, state);
+    QuestState& quest = world.Runtime().quest;
+    SetTheQuestState(world, quest, index, state);
     Ui::PanelRegistry panels(world, resources.cloth.random);
     if (auto closed = panels.CloseAll(); !closed.HasValue())
         return closed;
-    auto opened = OpenTheQuestDialog(
-        QuestContext{.world = world, .random = resources.cloth.random, .texts = resources.texts}, -1);
+    auto opened = OpenTheQuestDialog(QuestContext{.world = world,
+                                                  .quest = quest,
+                                                  .tables = world.Runtime().tables,
+                                                  .random = resources.cloth.random,
+                                                  .texts = resources.texts},
+                                     -1);
     // Q-C842: with the current quest outside the 200 records (the 255 of the wraparound, or one from the A1 from 200
     // on), the original reads the record past the object, memory MuRet does not model. From the packet, what is missing
     // from the dialog is discarded with a warning, without cutting the session: what was written so far stays.
@@ -135,14 +140,13 @@ Core::Expected<void, std::string> DressTheNewClass(Kernel::ActorState& actor,
         return Core::Unexpected(std::format("{:#x}: {}", address, dressed.Error()));
     if (auto acted = Actors::SetMonsterAction(actor, ClassPrizeAction, 0x4de4d0, resources); !acted.HasValue())
         return acted;
-    resources.world.Runtime().RequestSound(PrizeSound);
+    resources.world.RequestSound(PrizeSound);
     return {};
 }
 } // namespace
 
-void ApplyQuestFlag(const Protocol::Quests::QuestFlag& flag, Kernel::WorldState& world)
+void ApplyQuestFlag(const Protocol::Quests::QuestFlag& flag, QuestState& quest)
 {
-    QuestState& quest = world.Runtime().quest;
     if (flag.index < quest.flags.size())
         quest.flags[flag.index] = flag.value;
 }
@@ -150,7 +154,8 @@ void ApplyQuestFlag(const Protocol::Quests::QuestFlag& flag, Kernel::WorldState&
 void ApplyQuestList(const Protocol::Quests::QuestList& list, const Kernel::WorldEntryResources& resources)
 {
     // 0x418e20: what the copy would write past the object (+0x21398) is discarded with a warning (Q-C1126).
-    if (const std::size_t outside = ApplyTheQuestList(resources.world, list.count, std::span(list.states));
+    if (const std::size_t outside =
+            ApplyTheQuestList(resources.world, resources.world.Runtime().quest, list.count, std::span(list.states));
         outside != 0)
         resources.log.Warning("el A0 copia {} bytes: se descartan los {} que pasan el objeto de las misiones (Q-C1126)",
                               list.count, outside);
@@ -174,27 +179,26 @@ Core::Expected<void, std::string> ApplyQuestResult(const Protocol::Quests::Quest
                                                    const Kernel::WorldEntryResources& resources)
 {
     Kernel::WorldState& world = resources.world;
-    Kernel::WorldRuntime& runtime = world.Runtime();
     // With a key that is not there, 0x5110d0 gives the 400, as in the 1A (Q-C1125): the class, the joints, the decal,
     // 0x513100 and the action go to it, as in the original.
     const std::size_t slot = Kernel::ActorWithKey(world, result.key);
-    runtime.RequestSound(PrizeSound);
+    world.RequestSound(PrizeSound);
     Kernel::ActorState& actor = world.Actors()[slot];
-    const bool isHero = slot == runtime.hero;
+    const bool isHero = slot == world.HeroIndex();
     switch (result.kind)
     {
     case Protocol::Quests::PointsPrize:
         // 0x4ddbd5..0x4dddf2: the own record open around the sum.
         if (isHero)
         {
-            const Models::LogicalAccess own(runtime.ownRecordDepth, resources.cloth.random,
+            const Models::LogicalAccess own(world.OwnRecordDepth(), resources.cloth.random,
                                             Models::OwnRecordCloseRandoms);
             Kernel::OwnCharacterRecord& record = world.OwnCharacter();
             record.levelUpPoints = static_cast<std::uint16_t>(record.levelUpPoints + result.value);
         }
         if (auto created = CreateThePrizeSparkles(actor, resources, false, 0x4dde20); !created.HasValue())
             return created;
-        runtime.RequestSound(PointsPrizeSound);
+        world.RequestSound(PointsPrizeSound);
         return {};
     case Protocol::Quests::ClassChangePrize:
         // 0x4dde7b..0x4dde91: the class before checking whether it is the hero.
@@ -202,7 +206,7 @@ Core::Expected<void, std::string> ApplyQuestResult(const Protocol::Quests::Quest
             static_cast<std::uint8_t>(static_cast<std::uint8_t>((result.value & 0x10u) | (result.value >> 4u)) >> 1u);
         if (isHero)
         {
-            const Models::LogicalAccess own(runtime.ownRecordDepth, resources.cloth.random,
+            const Models::LogicalAccess own(world.OwnRecordDepth(), resources.cloth.random,
                                             Models::OwnRecordCloseRandoms);
             world.OwnCharacter().characterClass = actor.characterClass;
         }
@@ -212,7 +216,7 @@ Core::Expected<void, std::string> ApplyQuestResult(const Protocol::Quests::Quest
     case Protocol::Quests::ClassPointsPrize:
         if (isHero)
         {
-            const Models::LogicalAccess own(runtime.ownRecordDepth, resources.cloth.random,
+            const Models::LogicalAccess own(world.OwnRecordDepth(), resources.cloth.random,
                                             Models::OwnRecordCloseRandoms);
             Kernel::OwnCharacterRecord& record = world.OwnCharacter();
             record.levelUpPoints = static_cast<std::uint16_t>(record.levelUpPoints + result.value);

@@ -30,7 +30,6 @@
 #include "Kernel/OwnCharacterRecord.h"
 #include "Kernel/OwnInventory.h"
 #include "Items/UiItemDrawing.h"
-#include "Kernel/WorldRuntime.h"
 #include "Kernel/WorldState.h"
 #include "Ui/ZenText.h"
 #include "Ui/GameText.h"
@@ -49,7 +48,6 @@
 #include <cstddef>
 #include <cstdint>
 #include <format>
-#include <optional>
 #include <span>
 #include <string>
 #include <string_view>
@@ -65,6 +63,8 @@ using Items::ItemSizeOf;
 using Render::BlendMode;
 using Render::Color;
 using Ui::WindowDrawing::DrawTheGridBoxes;
+using Ui::WindowDrawing::DrawTheWindowBack;
+using Ui::WindowDrawing::Quad;
 using Ui::WindowDrawing::SetWarningColor;
 
 constexpr Color White{1.0f, 1.0f, 1.0f, 1.0f};
@@ -110,37 +110,7 @@ Models::LogicalAccess OwnAccess(Ui::GameHudContext& context)
 Core::Expected<std::string_view, std::string> TextOf(const Ui::GameHudContext& context, std::size_t index,
                                                      std::string_view where)
 {
-    const std::optional<std::string_view> text = Ui::TextAt(context.texts, index);
-    if (!text)
-        return Core::Unexpected(std::format("{}: sin el texto {} de Text.bmd", where, index));
-    return *text;
-}
-
-// 0x621b60(slot, x, y, w, h, u, v, du, dv, 1, 1, 0): scaled in size and position, no alpha.
-void Quad(Render::SpriteBatch& sprites, std::uint16_t slot, float x, float y, float width, float height, float du,
-          float dv)
-{
-    sprites.Quad(Render::OriginalQuad{.slot = Render::TextureSlot{slot},
-                                      .x = x,
-                                      .y = y,
-                                      .width = width,
-                                      .height = height,
-                                      .u = 0.0f,
-                                      .v = 0.0f,
-                                      .du = du,
-                                      .dv = dv,
-                                      .scaleSize = true,
-                                      .scalePosition = true,
-                                      .alpha = 0.0f});
-}
-
-// The mouse as float against the float box: left ≤ x < left + size, with the sum on the x87.
-bool MouseInSquare(const Ui::GameHudContext& context, float left, float top, float size)
-{
-    const auto x = static_cast<double>(static_cast<float>(context.mouse.x));
-    const auto y = static_cast<double>(static_cast<float>(context.mouse.y));
-    return static_cast<double>(left) <= x && x < static_cast<double>(left) + static_cast<double>(size) &&
-           static_cast<double>(top) <= y && y < static_cast<double>(top) + static_cast<double>(size);
+    return Ui::TextOrError(context.texts, index, where);
 }
 
 // SelectObject on the text DC: the font the following texts measure and draw with.
@@ -189,17 +159,6 @@ namespace
 {
 // ---------------------------------------------------------------------------------------------------------------
 // The window (0x5f2340).
-
-// 0x5ee220(x, y, line): the 190 × 433 background in two textures and, with `line`, the trade line at y + 225.
-void DrawWindowBack(Render::SpriteBatch& sprites, std::int32_t x, std::int32_t y, bool line)
-{
-    const auto left = static_cast<float>(x);
-    const auto top = static_cast<float>(y);
-    Quad(sprites, 0x104, left, top, 190.0f, 256.0f, 0.7421875f, 1.0f);
-    Quad(sprites, 0x105, left, F32(static_cast<double>(top) + 256.0), 190.0f, 177.0f, 0.7421875f, 0.69140625f);
-    if (line)
-        Quad(sprites, 0x117, left, F32(static_cast<double>(top) + 225.0), 190.0f, 10.0f, 0.7421875f, 0.625f);
-}
 
 // 0x5e2460: the backgrounds of the twelve equipment slots, each in its item's warning color, with the own record open
 // around them (3848 rand() when closing it without other accesses) and another access inside for the class: the
@@ -261,7 +220,7 @@ Core::Expected<void, std::string> DrawFootButton(Ui::GameHudContext& context, st
                                                  std::size_t help, int above, std::string_view where)
 {
     Quad(context.sprites, slot, x, y, 24.0f, 24.0f, 0.75f, 0.75f);
-    if (!MouseInSquare(context, x, y, 24.0f))
+    if (!Ui::WindowDrawing::MouseInSquare(context, x, y, 24.0f))
         return {};
     SelectFont(context, Render::Text::FontKind::Normal);
     context.hud.textColors = Render::Text::TextColors{.text = Render::PackedColor{0xffffffffu},
@@ -306,7 +265,6 @@ Core::Expected<void, std::string> DrawTheInventory(Ui::GameHudContext& context, 
         return {};
     Render::SpriteBatch& sprites = context.sprites;
     Kernel::WorldState& world = context.world;
-    Kernel::WorldRuntime& runtime = world.Runtime();
     Kernel::HudState& hud = context.hud;
     std::int32_t x = 0x1c2;
     if (panels.IsOpen(Ui::CharacterPanel) || panels.IsOpen(Ui::PartyPanel))
@@ -314,7 +272,7 @@ Core::Expected<void, std::string> DrawTheInventory(Ui::GameHudContext& context, 
     constexpr std::int32_t y = 0;
     hud.inventoryX = x;
     hud.inventoryY = y;
-    DrawWindowBack(sprites, x, y, false);
+    DrawTheWindowBack(sprites, x, y);
     DrawTheEquipmentSlots(context, x, y);
     DrawTheGridBoxes(sprites, F32(static_cast<double>(x) + 15.0), F32(static_cast<double>(y) + 200.0),
                      world.Inventory().cells, Kernel::InventoryColumns, Kernel::InventoryColumns);
@@ -352,7 +310,7 @@ Core::Expected<void, std::string> DrawTheInventory(Ui::GameHudContext& context, 
     hud.textColors.text = Ui::ZenColor(zen);
     DrawText(context, textX + 10, textY, amount);
     // 0x5f27ff..0x5f28f5: close, without the trade and without the trainer's box.
-    const Ui::DelegatedPanels& delegated = runtime.panels.delegated;
+    const Ui::DelegatedPanels& delegated = world.Panels().delegated;
     const float footY = F32(static_cast<double>(y) + 395.0);
     if (!panels.IsOpen(Ui::TradePanel) && delegated.trainer != TrainerWithBox)
     {
@@ -371,9 +329,9 @@ Core::Expected<void, std::string> DrawTheInventory(Ui::GameHudContext& context, 
     if (!panels.IsOpen(Ui::TradePanel) && !panels.IsOpen(Ui::NpcShopPanel) && !panels.IsOpen(Ui::WarehousePanel) &&
         !panels.IsOpen(Ui::ChaosBoxPanel) && !panels.IsOpen(Ui::CastleSiegeListPanel) &&
         !panels.IsOpen(Ui::EventNpcPanel) && !panels.IsOpen(Ui::SecondEventNpcPanel) &&
-        delegated.trainer != TrainerWithBox && runtime.panels.field78abb00 == 0 && level > 0x31)
+        delegated.trainer != TrainerWithBox && world.Panels().field78abb00 == 0 && level > 0x31)
     {
-        const std::uint16_t slot = runtime.panels.repairMode == 0 ? 0x11e : 0x11f;
+        const std::uint16_t slot = world.Panels().repairMode == 0 ? 0x11e : 0x11f;
         if (auto repair = DrawFootButton(context, slot, F32(static_cast<double>(x) + 48.0), footY, RepairHelpText, 12,
                                          "0x5f2d8a");
             !repair.HasValue())
@@ -384,11 +342,11 @@ Core::Expected<void, std::string> DrawTheInventory(Ui::GameHudContext& context, 
     if (!panels.IsOpen(Ui::TradePanel) && !panels.IsOpen(Ui::NpcShopPanel) && delegated.trainer != TrainerWithBox &&
         !panels.IsOpen(Ui::WarehousePanel) && !panels.IsOpen(Ui::ChaosBoxPanel) &&
         !panels.IsOpen(Ui::CastleSiegeListPanel) && !panels.IsOpen(Ui::EventNpcPanel) &&
-        !panels.IsOpen(Ui::SecondEventNpcPanel) && runtime.panels.field78abb00 == 0 && level > 5)
+        !panels.IsOpen(Ui::SecondEventNpcPanel) && world.Panels().field78abb00 == 0 && level > 5)
     {
         const bool shopOpen = panels.IsOpen(Ui::PersonalShopPanel) || panels.IsOpen(Ui::OtherShopPanel);
         Quad(sprites, shopOpen ? 0x658 : 0x657, shopX, footY, 24.0f, 24.0f, 0.75f, 0.75f);
-        if (MouseInSquare(context, shopX, footY, 24.0f))
+        if (Ui::WindowDrawing::MouseInSquare(context, shopX, footY, 24.0f))
         {
             SelectFont(context, Render::Text::FontKind::Normal);
             hud.textColors = Render::Text::TextColors{.text = Render::PackedColor{0xffffffffu},
@@ -443,12 +401,12 @@ constexpr std::size_t NpcWindowGridRows = 15;
 
 float NpcGridLeft(const Ui::GameHudContext& context)
 {
-    return F32(static_cast<double>(context.world.Runtime().ui.npcWindowX) + 15.0);
+    return F32(static_cast<double>(context.world.GameUi().npcWindowX) + 15.0);
 }
 
 float NpcGridTop(const Ui::GameHudContext& context)
 {
-    return F32(static_cast<double>(context.world.Runtime().ui.npcWindowY) + 50.0);
+    return F32(static_cast<double>(context.world.GameUi().npcWindowY) + 50.0);
 }
 
 // 0x5e3760(x, y, grid, columns, rows, 0): each top-left cell's item (+0x3c > 0), in the cell
@@ -518,12 +476,12 @@ constexpr std::size_t ChaosBoxGridRows = 4;
 
 float ChaosBoxGridLeft(const Ui::GameHudContext& context)
 {
-    return F32(static_cast<double>(context.world.Runtime().ui.npcWindowX) + 15.0);
+    return F32(static_cast<double>(context.world.GameUi().npcWindowX) + 15.0);
 }
 
 float ChaosBoxGridTop(const Ui::GameHudContext& context)
 {
-    return F32(static_cast<double>(context.world.Runtime().ui.npcWindowY) + 110.0);
+    return F32(static_cast<double>(context.world.GameUi().npcWindowY) + 110.0);
 }
 
 // 0x44ad40(numbers): with 0x724580 at 3, 0x5e3760(275.0, 110.0, 0x723c80, 8, 4, numbers), the trainer's box at its
@@ -535,8 +493,7 @@ constexpr float TrainerBoxGridTop = 110.0f;
 Core::Expected<void, std::string> DrawTheGridItems(Ui::GameHudContext& context, Ui::PanelRegistry& panels)
 {
     Kernel::WorldState& world = context.world;
-    Kernel::WorldRuntime& runtime = world.Runtime();
-    const Ui::DelegatedPanels& delegated = runtime.panels.delegated;
+    const Ui::DelegatedPanels& delegated = world.Panels().delegated;
     if (panels.IsOpen(Ui::InventoryPanel))
     {
         // 0x5e2fc0: the equipment, with the own record open around it (each slot's accesses, 0x4e79a0 and 0x40f370 or
@@ -573,7 +530,7 @@ Core::Expected<void, std::string> DrawTheGridItems(Ui::GameHudContext& context, 
     // 0) from the corner their draw left (0x78aba28 and 0x78aba2c).
     if (panels.IsOpen(Ui::NpcShopPanel))
     {
-        if (auto shop = DrawTheGridModels(context, NpcGridLeft(context), NpcGridTop(context), runtime.npcGrids.grid,
+        if (auto shop = DrawTheGridModels(context, NpcGridLeft(context), NpcGridTop(context), world.NpcGrids().grid,
                                           NpcWindowGridColumns, NpcWindowGridRows);
             !shop.HasValue())
             return shop;
@@ -582,7 +539,7 @@ Core::Expected<void, std::string> DrawTheGridItems(Ui::GameHudContext& context, 
     {
         // 0x5f76b4..0x5f7717: the other's grid (0x78a5a20) at the corner plus 15 and 70, and the own one (0x78a92a8) at
         // 270.
-        const Kernel::TradeState& trade = runtime.trade;
+        const Kernel::TradeState& trade = world.Trade();
         const float left = F32(static_cast<double>(context.hud.tradeX) + TradeGridLeft);
         if (auto other = DrawTheGridModels(context, left, F32(static_cast<double>(context.hud.tradeY) + OtherGridTop),
                                            trade.otherGrid, TradeColumns, TradeRows);
@@ -596,7 +553,7 @@ Core::Expected<void, std::string> DrawTheGridItems(Ui::GameHudContext& context, 
     if (panels.IsOpen(Ui::WarehousePanel))
     {
         if (auto warehouse = DrawTheGridModels(context, NpcGridLeft(context), NpcGridTop(context),
-                                               runtime.npcGrids.grid, NpcWindowGridColumns, NpcWindowGridRows);
+                                               world.NpcGrids().grid, NpcWindowGridColumns, NpcWindowGridRows);
             !warehouse.HasValue())
             return warehouse;
     }
@@ -606,7 +563,7 @@ Core::Expected<void, std::string> DrawTheGridItems(Ui::GameHudContext& context, 
          Ui::HeroCanCraftAtTheCastle(context.world)))
     {
         if (auto chaos = DrawTheGridModels(context, ChaosBoxGridLeft(context), ChaosBoxGridTop(context),
-                                           runtime.npcGrids.chaosBox, ChaosBoxGridColumns, ChaosBoxGridRows);
+                                           world.NpcGrids().chaosBox, ChaosBoxGridColumns, ChaosBoxGridRows);
             !chaos.HasValue())
             return chaos;
     }
@@ -615,7 +572,7 @@ Core::Expected<void, std::string> DrawTheGridItems(Ui::GameHudContext& context, 
     {
         // 0x5f77f6..0x5f7821: the personal shops' grid (0x78ab0b8) at the corner (0x78aba58 and 0x78aba5c) plus 15 and
         // 110.
-        const Kernel::PersonalShopState& shops = runtime.personalShop;
+        const Kernel::PersonalShopState& shops = world.PersonalShop();
         if (auto shop = DrawTheGridModels(context, F32(static_cast<double>(shops.windowX) + ShopGridLeft),
                                           F32(static_cast<double>(shops.windowY) + ShopGridTop),
                                           world.Inventory().secondCells, ShopColumns, ShopRows);
@@ -624,7 +581,7 @@ Core::Expected<void, std::string> DrawTheGridItems(Ui::GameHudContext& context, 
     }
     // 0x5f782b: 0x44ad40(0).
     if (delegated.trainer == TrainerWithBox)
-        return DrawTheGridModels(context, TrainerBoxGridLeft, TrainerBoxGridTop, runtime.npcGrids.trainerBox,
+        return DrawTheGridModels(context, TrainerBoxGridLeft, TrainerBoxGridTop, world.NpcGrids().trainerBox,
                                  ChaosBoxGridColumns, ChaosBoxGridRows);
     return {};
 }
@@ -632,7 +589,7 @@ Core::Expected<void, std::string> DrawTheGridItems(Ui::GameHudContext& context, 
 Core::Expected<void, std::string> DrawTheGridNumbers(Ui::GameHudContext& context, Ui::PanelRegistry& panels)
 {
     Kernel::WorldState& world = context.world;
-    const Ui::DelegatedPanels& delegated = world.Runtime().panels.delegated;
+    const Ui::DelegatedPanels& delegated = world.Panels().delegated;
     // 0x5f7849..0x5f78e4: returns with no grid open, in this order.
     bool any = panels.IsOpen(Ui::InventoryPanel) || panels.IsOpen(Ui::NpcShopPanel) ||
                panels.IsOpen(Ui::WarehousePanel) || panels.IsOpen(Ui::ChaosBoxPanel) || panels.IsOpen(Ui::TradePanel);
@@ -649,12 +606,12 @@ Core::Expected<void, std::string> DrawTheGridNumbers(Ui::GameHudContext& context
                           Kernel::InventoryColumns, Kernel::InventoryColumns);
     // 0x5f7973 and 0x5f7a2e: the shop and the warehouse, 0x5e3760(x + 15, y + 50, 0x78a7070, 8, 15, 1).
     if (panels.IsOpen(Ui::NpcShopPanel))
-        DrawTheGridCounts(context.sprites, NpcGridLeft(context), NpcGridTop(context), world.Runtime().npcGrids.grid,
+        DrawTheGridCounts(context.sprites, NpcGridLeft(context), NpcGridTop(context), world.NpcGrids().grid,
                           NpcWindowGridColumns, NpcWindowGridRows);
     if (panels.IsOpen(Ui::TradePanel))
     {
         // 0x5f798c..0x5f79f0: the trade's two grids, like their items.
-        const Kernel::TradeState& trade = world.Runtime().trade;
+        const Kernel::TradeState& trade = world.Trade();
         const float left = F32(static_cast<double>(context.hud.tradeX) + TradeGridLeft);
         DrawTheGridCounts(context.sprites, left, F32(static_cast<double>(context.hud.tradeY) + OtherGridTop),
                           trade.otherGrid, TradeColumns, TradeRows);
@@ -662,35 +619,34 @@ Core::Expected<void, std::string> DrawTheGridNumbers(Ui::GameHudContext& context
                           trade.ownGrid, TradeColumns, TradeRows);
     }
     if (panels.IsOpen(Ui::WarehousePanel))
-        DrawTheGridCounts(context.sprites, NpcGridLeft(context), NpcGridTop(context), world.Runtime().npcGrids.grid,
+        DrawTheGridCounts(context.sprites, NpcGridLeft(context), NpcGridTop(context), world.NpcGrids().grid,
                           NpcWindowGridColumns, NpcWindowGridRows);
     // 0x5f7a9e: the chaos box, 0x5e3760(x + 15, y + 110, 0x7d2d380, 8, 4, 1).
     if (panels.IsOpen(Ui::ChaosBoxPanel) ||
         (panels.IsOpen(Ui::CastleSiegeListPanel) && delegated.castleSiegeListMode == SiegeListWithInventory &&
          Ui::HeroCanCraftAtTheCastle(context.world)))
         DrawTheGridCounts(context.sprites, ChaosBoxGridLeft(context), ChaosBoxGridTop(context),
-                          world.Runtime().npcGrids.chaosBox, ChaosBoxGridColumns, ChaosBoxGridRows);
+                          world.NpcGrids().chaosBox, ChaosBoxGridColumns, ChaosBoxGridRows);
     if (panels.IsOpen(Ui::PersonalShopPanel) || panels.IsOpen(Ui::OtherShopPanel))
     {
         // 0x5f7ace..0x5f7af9: the personal shops' grid, like its items.
-        const Kernel::PersonalShopState& shops = world.Runtime().personalShop;
+        const Kernel::PersonalShopState& shops = world.PersonalShop();
         DrawTheGridCounts(context.sprites, F32(static_cast<double>(shops.windowX) + ShopGridLeft),
                           F32(static_cast<double>(shops.windowY) + ShopGridTop), world.Inventory().secondCells,
                           ShopColumns, ShopRows);
     }
     // 0x5f7b03: 0x44ad40(1).
     if (delegated.trainer == TrainerWithBox)
-        DrawTheGridCounts(context.sprites, TrainerBoxGridLeft, TrainerBoxGridTop, world.Runtime().npcGrids.trainerBox,
+        DrawTheGridCounts(context.sprites, TrainerBoxGridLeft, TrainerBoxGridTop, world.NpcGrids().trainerBox,
                           ChaosBoxGridColumns, ChaosBoxGridRows);
     return {};
 }
 
 Core::Expected<void, std::string> DrawTheCursorItem(Ui::GameHudContext& context)
 {
-    const Kernel::WorldRuntime& runtime = context.world.Runtime();
-    if (runtime.cursorItemCount <= 0)
+    if (context.world.Cursor().count <= 0)
         return {};
-    const Kernel::ItemState& item = runtime.cursorItem;
+    const Kernel::ItemState& item = context.world.Cursor().item;
     const auto type = static_cast<std::int32_t>(static_cast<std::int16_t>(item.id));
     // Item.bmd's size, centered on the mouse: fild of the mouse minus half (0x6b882c), with the fstp.
     auto box = ItemSizeOf(context, type, "0x5f7b34");
@@ -726,15 +682,15 @@ DialogItemSource DialogItemOf(std::int32_t dialog, std::int32_t warningKind)
     return DialogItemSource::Cursor;
 }
 
-Core::Expected<void, std::string> DrawTheDialogItem(Ui::GameHudContext& context, float farPlane)
+Core::Expected<void, std::string> DrawTheDialogItem(Ui::GameHudContext& context, const Items::ItemsState& items,
+                                                    float farPlane)
 {
-    const Kernel::WorldRuntime& runtime = context.world.Runtime();
-    const DialogItemSource source = DialogItemOf(runtime.dialogs.current, runtime.trade.warningKind);
+    const DialogItemSource source = DialogItemOf(context.world.Dialogs().current, context.world.Trade().warningKind);
     if (source == DialogItemSource::None)
         return {};
     // 0x633222..0x633247 the cursor's and 0x633249..0x63326e the dialogs': the signed WORD, the DWORD +4, the byte
     // +0x1b and the DWORD +0x1c & 0xff.
-    const Kernel::ItemState& item = source == DialogItemSource::Cursor ? runtime.cursorItem : runtime.items.dialogItem;
+    const Kernel::ItemState& item = source == DialogItemSource::Cursor ? context.world.Cursor().item : items.dialogItem;
     const auto type = static_cast<std::int32_t>(static_cast<std::int16_t>(item.id));
     // 0x63326f..0x633283.
     constexpr Items::UiItemBox Box{.x = 245.0f, .y = 115.0f, .width = 40.0f, .height = 60.0f};
@@ -884,14 +840,14 @@ std::pair<std::int32_t, Render::PackedColor> LevelBracket(std::int32_t level)
 // not −1 and equals the other's guild's (0x6c9324, the one the 37 brings) upload their mark (0x5f16a0(i, 0)), draw it
 // with 0x22 at (x − 32, y + 40), 32 × 32, and write the name (+0xd) at (x, y + 30) with 0x554240, which calls 0x465950
 // like 0x554180 without the box (*static*), with the font and colors left by what came before.
-Core::Expected<void, std::string> DrawTheOthersGuild(Ui::GameHudContext& context, std::int32_t x, std::int32_t y)
+Core::Expected<void, std::string> DrawTheOthersGuild(Ui::GameHudContext& context, const Guild::GuildState& guild,
+                                                     std::int32_t x, std::int32_t y)
 {
     constexpr float MarkLeft = 32.0f;
     constexpr float MarkTop = 40.0f;
     constexpr float MarkSize = 32.0f;
     constexpr std::int32_t NameTop = 0x1e;
-    const Guild::GuildState& guild = context.world.Runtime().guild;
-    const std::int32_t other = context.world.Runtime().trade.otherGuild;
+    const std::int32_t other = context.world.Trade().otherGuild;
     for (std::size_t index = 0; index < Kernel::GuildTableSize; ++index)
     {
         const Kernel::GuildTableEntry& entry = guild.table[index];
@@ -919,14 +875,14 @@ std::string_view NameUntilZero(std::span<const std::byte> name)
 }
 } // namespace
 
-Core::Expected<void, std::string> DrawTheTradeWindow(Ui::GameHudContext& context, Ui::PanelRegistry& panels)
+Core::Expected<void, std::string> DrawTheTradeWindow(Ui::GameHudContext& context, const Guild::GuildState& guild,
+                                                     Ui::PanelRegistry& panels)
 {
     if (!panels.IsOpen(Ui::TradePanel))
         return {};
     Render::SpriteBatch& sprites = context.sprites;
     Kernel::HudState& hud = context.hud;
-    const Kernel::WorldRuntime& runtime = context.world.Runtime();
-    const Kernel::TradeState& trade = runtime.trade;
+    const Kernel::TradeState& trade = context.world.Trade();
     hud.tradeX = TradeWindowX;
     hud.tradeY = TradeWindowY;
     const std::int32_t x = hud.tradeX;
@@ -940,8 +896,8 @@ Core::Expected<void, std::string> DrawTheTradeWindow(Ui::GameHudContext& context
     DrawTheGridBoxes(sprites, gridLeft, TradePlace(y, OtherGridTop), trade.otherGrid, TradeColumns, TradeRows);
     DrawTheGridBoxes(sprites, gridLeft, TradePlace(y, OwnGridTop), trade.ownGrid, TradeColumns, TradeRows);
     sprites.SetColor(White);
-    if (auto guild = DrawTheOthersGuild(context, x, y); !guild.HasValue())
-        return guild;
+    if (auto drawn = DrawTheOthersGuild(context, guild, x, y); !drawn.HasValue())
+        return drawn;
     sprites.SetColor(White);
     // 0x5f3ca1..0x5f3cff: the title in bold, centered at 120 · W / 640.
     SelectFont(context, FontKind::Bold);
@@ -963,7 +919,7 @@ Core::Expected<void, std::string> DrawTheTradeWindow(Ui::GameHudContext& context
     const float footY = TradePlace(y, FootTop);
     const float moneyX = TradePlace(x, MoneyButtonLeft);
     TradeQuad(sprites, MoneySlot, moneyX, footY);
-    if (MouseInSquare(context, moneyX, footY, ButtonSize))
+    if (Ui::WindowDrawing::MouseInSquare(context, moneyX, footY, ButtonSize))
     {
         if (context.leftDown)
             TradeQuad(sprites, MoneyPressedSlot, moneyX, footY);
@@ -975,7 +931,7 @@ Core::Expected<void, std::string> DrawTheTradeWindow(Ui::GameHudContext& context
     sprites.SetColor(trade.okWait > 0 ? Color{1.0f, 0.0f, 0.0f, 1.0f} : White);
     TradeQuad(sprites, trade.ownOk == 0 ? OkOffSlot : OkOnSlot, okX, footY);
     sprites.SetColor(White);
-    if (MouseInSquare(context, okX, footY, ButtonSize))
+    if (Ui::WindowDrawing::MouseInSquare(context, okX, footY, ButtonSize))
     {
         if (auto help = TradeHelp(context, okX, footY, TradeOkHelpText, "0x5f3fd5"); !help.HasValue())
             return help;
@@ -983,7 +939,7 @@ Core::Expected<void, std::string> DrawTheTradeWindow(Ui::GameHudContext& context
     // 0x5f3ff8..0x5f40c9: close and its help.
     const float closeX = TradePlace(x, CloseLeft);
     TradeQuad(sprites, CloseSlot, closeX, footY);
-    if (MouseInSquare(context, closeX, footY, ButtonSize))
+    if (Ui::WindowDrawing::MouseInSquare(context, closeX, footY, ButtonSize))
     {
         if (auto help = TradeHelp(context, closeX, footY, TradeCloseHelpText, "0x5f40aa"); !help.HasValue())
             return help;
@@ -1272,13 +1228,13 @@ Core::Expected<void, std::string> DrawThePersonalShopWindow(Ui::GameHudContext& 
         return {};
     Render::SpriteBatch& sprites = context.sprites;
     Kernel::WorldState& world = context.world;
-    Kernel::PersonalShopState& shops = world.Runtime().personalShop;
+    Kernel::PersonalShopState& shops = world.PersonalShop();
     shops.windowX = ShopWindowX;
     shops.windowY = ShopWindowY;
     const std::int32_t x = shops.windowX;
     const std::int32_t y = shops.windowY;
     // 0x5f307e..0x5f30f9: 0x5ee220(x, y, 0), in white, the bold font and the title centered at 120 · W / 640.
-    DrawWindowBack(sprites, x, y, false);
+    DrawTheWindowBack(sprites, x, y);
     sprites.SetColor(White);
     SelectFont(context, FontKind::Bold);
     context.hud.textColors = ShopTitleColors;

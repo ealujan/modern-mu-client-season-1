@@ -48,7 +48,7 @@ constexpr double RedFactor = static_cast<double>(0.2f);
 constexpr double BlueFactor = static_cast<double>(0.4f);
 } // namespace
 
-std::size_t BirdStepCount(std::int32_t map)
+std::size_t BirdStepCount(Maps::MapId map)
 {
     // 0x446120 contract § Pool: the later draw visits 40, although fewer are processed here.
     if (map == AtlansMap)
@@ -60,7 +60,7 @@ std::size_t BirdStepCount(std::int32_t map)
     return OrdinaryCount;
 }
 
-void FinishOrdinaryBirdMotion(const BirdStepTail& bird, const std::int32_t& map, const std::uint16_t& tileAttributes)
+void FinishOrdinaryBirdMotion(const BirdStepTail& bird, const Maps::MapId& map, const std::uint16_t& tileAttributes)
 {
     if (bird.timer <= 0 && map == AtlansMap && tileAttributes == 1)
     {
@@ -189,7 +189,7 @@ std::error_code GenericBirth(BirdRecord b, IBirdStepServices& s)
     Write(b, Position + Z, StoreFloat(static_cast<double>(height) + z));
     return {};
 }
-std::error_code OrdinaryBirth(BirdRecord b, std::int32_t index, std::int32_t map, IBirdStepServices& s)
+std::error_code OrdinaryBirth(BirdRecord b, std::int32_t index, Maps::MapId map, IBirdStepServices& s)
 {
     std::fill(b.begin(), b.end(), std::byte{0});
     Byte(b, Active, 1);
@@ -354,7 +354,7 @@ std::error_code OrdinaryMotion(BirdRecord b, std::int32_t index, std::int32_t ti
     auto timer = Read<std::int32_t>(b, Timer);
     auto angles = Read<glm::vec3>(b, Angles);
     // Avoids map/tile queries that the original does not reach.
-    const int map = timer <= 0 ? s.Map() : 0;
+    const Maps::MapId map = timer <= 0 ? s.Map() : Maps::MapId{};
     const std::uint16_t attributes = timer <= 0 && map == AtlansMap ? s.TileAttributes(tile) : 0;
     FinishOrdinaryBirdMotion({alive, state, timer, angles}, map, attributes);
     Byte(b, Active, alive);
@@ -379,7 +379,7 @@ std::error_code Update(BirdRecord b, std::int32_t index, std::int32_t tile, IBir
         return error;
     return special ? SpecialMotion(b, s) : OrdinaryMotion(b, index, tile, s);
 }
-bool SpawnAllowed(std::int32_t map, std::int32_t tile, IBirdStepServices& s)
+bool SpawnAllowed(Maps::MapId map, std::int32_t tile, IBirdStepServices& s)
 {
     if (map == AtlansMap)
     {

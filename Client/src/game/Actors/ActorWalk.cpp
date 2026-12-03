@@ -3,6 +3,7 @@
 #include "Core/Expected.h"
 #include "Crt/CrtRandom.h"
 #include "Kernel/CharacterClass.h"
+#include "Maps/MapId.h"
 #include "Tables/PlayerModels.h"
 #include "Tables/ItemTable.h"
 #include "Tables/PlayerActions.h"
@@ -10,7 +11,7 @@
 #include "Kernel/ActorState.h"
 #include "Sound/MonsterSounds.h"
 #include "Actors/PlayerActionSpeeds.h"
-#include "Kernel/WorldRuntime.h"
+#include "Kernel/WorldState.h"
 #include "Audio/SoundId.h"
 #include "Actors/MovementSpeed.h"
 
@@ -45,16 +46,16 @@ constexpr std::uint16_t BowSentinel = 0xa19;
 constexpr std::uint16_t CrossbowSentinel = 0xa21;
 constexpr std::int32_t FastFenrirCounter = 20;
 
-bool IsSwimmingMap(std::int32_t map)
+bool IsSwimmingMap(Maps::MapId map)
 {
-    constexpr std::int32_t Atlans = 7;
-    constexpr std::int32_t FirstKalima = 24;
-    constexpr std::int32_t LastKalima = 29;
-    constexpr std::int32_t SeventhKalima = 36;
+    constexpr Maps::MapId Atlans = Maps::AtlansMap;
+    constexpr Maps::MapId FirstKalima = Maps::FirstKalimaMap;
+    constexpr Maps::MapId LastKalima = Maps::LastKalimaMap;
+    constexpr Maps::MapId SeventhKalima = Maps::SeventhKalimaMap;
     return map == Atlans || (map >= FirstKalima && map <= LastKalima) || map == SeventhKalima;
 }
 
-void UpdateRun(Kernel::ActorState& actor, Kernel::WorldRuntime& runtime)
+void UpdateRun(Kernel::ActorState& actor, MovementSpeedSharedState& speed, Maps::MapId map)
 {
     if (actor.safeZone != 0)
     {
@@ -66,12 +67,12 @@ void UpdateRun(Kernel::ActorState& actor, Kernel::WorldRuntime& runtime)
         return;
     }
     const Kernel::CharacterClass characterClass = Kernel::BaseClassOf(actor.characterClass);
-    const Kernel::ActorItemPart& part = actor.body[IsSwimmingMap(runtime.map) ? Gloves : Boots];
+    const Kernel::ActorItemPart& part = actor.body[IsSwimmingMap(map) ? Gloves : Boots];
     const bool canRun = characterClass == FirstRunningClass || characterClass == SecondRunningClass ||
                         (part.model != Kernel::NoItemModel && part.level >= RunningPartLevel);
     if (actor.pet.model == Fenrir)
     {
-        ++runtime.movementSpeed.itemCounterBits;
+        ++speed.itemCounterBits;
     }
     else if (canRun)
     {
@@ -126,8 +127,9 @@ Core::Expected<std::uint8_t, std::string> GroundAction(const Kernel::ActorState&
     const bool running = actor.run >= RunThreshold;
     const std::uint8_t unarmed =
         running ? 0x16 : (Kernel::BaseClassOf(actor.characterClass) == Kernel::CharacterClass::Elf ? 0xe : 0xd);
-    const std::int32_t map = context.stop.runtime.map;
-    if ((right == -1 && left == -1) || (actor.safeZone != 0 && (map < 11 || map > 23)))
+    const Maps::MapId map = context.stop.map;
+    if ((right == -1 && left == -1) ||
+        (actor.safeZone != 0 && (map < Maps::FirstBloodCastleMap || map > Maps::LastChaosCastleMap)))
     {
         return unarmed;
     }
@@ -206,7 +208,7 @@ Core::Expected<std::optional<std::uint8_t>, std::string> ChooseAction(const Kern
     if (actor.pet.model == Fenrir && !safe)
     {
         const bool fast =
-            std::bit_cast<std::int32_t>(context.stop.runtime.movementSpeed.itemCounterBits) >= FastFenrirCounter;
+            std::bit_cast<std::int32_t>(context.stop.world.MovementSpeed().itemCounterBits) >= FastFenrirCounter;
         return chosen(FenrirAction(actor, fast));
     }
     if (actor.pet.model == DarkHorse && !safe)
@@ -219,8 +221,8 @@ Core::Expected<std::optional<std::uint8_t>, std::string> ChooseAction(const Kern
     }
     if ((actor.pet.model == GroundMount || actor.pet.model == FlyingMount) && !safe)
     {
-        const auto map = context.stop.runtime.map;
-        if (actor.pet.model == FlyingMount && (map == 8 || map == 10))
+        const auto map = context.stop.map;
+        if (actor.pet.model == FlyingMount && (map == Maps::TarkanMap || map == Maps::IcarusMap))
         {
             return std::optional<std::uint8_t>{}; // 0x4f3a14: keeps the action, but runs the suffix.
         }
@@ -231,7 +233,7 @@ Core::Expected<std::optional<std::uint8_t>, std::string> ChooseAction(const Kern
     {
         return chosen(RightBow(Signed(actor.hands[0].model)) ? 0x1f : 0x1e);
     }
-    if (!safe && IsSwimmingMap(context.stop.runtime.map))
+    if (!safe && IsSwimmingMap(context.stop.map))
     {
         return chosen(actor.run < RunThreshold ? 0x15 : 0x1d);
     }
@@ -243,17 +245,17 @@ Core::Expected<std::optional<std::uint8_t>, std::string> ChooseAction(const Kern
     return chosen(ground.Value());
 }
 
-std::optional<std::int32_t> FootstepSound(const Kernel::ActorState& actor, std::int32_t map, std::int32_t layer)
+std::optional<std::int32_t> FootstepSound(const Kernel::ActorState& actor, Maps::MapId map, std::int32_t layer)
 {
     if (actor.animation.action == Tables::FirstFlyingAction || actor.animation.action == Tables::SecondFlyingAction)
     {
         return std::nullopt;
     }
-    if (map == 2 && layer != 3 && layer < 10)
+    if (map == Maps::DeviasMap && layer != 3 && layer < 10)
     {
         return 10;
     }
-    if ((map == 0 || map == 3) && layer == 0)
+    if ((map == Maps::LorenciaMap || map == Maps::NoriaMap) && layer == 0)
     {
         return 9;
     }
@@ -264,7 +266,7 @@ Core::Expected<ActorWalkResult, std::string> StepSound(const Kernel::ActorState&
 {
     auto& random = context.stop.random;
     const auto requestSound = [&context, &actor](Audio::SoundId sound)
-    { context.stop.runtime.RequestSound(sound, actor.position); };
+    { context.stop.world.RequestSound(sound, actor.position); };
     if (actor.type == 0x16d)
     {
         requestSound(Audio::SoundId{0x7c});
@@ -308,7 +310,7 @@ Core::Expected<ActorWalkResult, std::string> StepSound(const Kernel::ActorState&
         requestSound(Audio::SoundId{0x7b});
         result.sound = Audio::SoundId{0x7b};
     }
-    std::optional<Sound::ModelSounds> sounds = Sound::WrittenSounds(context.stop.runtime.modelSounds, actor.type);
+    std::optional<Sound::ModelSounds> sounds = Sound::WrittenSounds(context.stop.world.ModelSounds(), actor.type);
     if (context.modelSounds.size() == std::tuple_size_v<Sound::ModelSounds>)
     {
         sounds.emplace();
@@ -326,7 +328,7 @@ Core::Expected<ActorWalkResult, std::string> StepSound(const Kernel::ActorState&
 
 Core::Expected<ActorWalkResult, std::string> SetActorWalk(Kernel::ActorState& actor, const ActorWalkContext& context)
 {
-    UpdateRun(actor, context.stop.runtime);
+    UpdateRun(actor, context.stop.world.MovementSpeed(), context.stop.map);
     if (actor.type == Tables::PlayerSkeletonModel)
     {
         context.actionSpeeds.SetWalking((actor.flags78 & SlowFlag) != 0);
@@ -349,7 +351,7 @@ Core::Expected<ActorWalkResult, std::string> SetActorWalk(Kernel::ActorState& ac
     }
     return StepSound(actor, context);
 }
-std::array<std::optional<std::int32_t>, 2> TakeActorFootstepSounds(Kernel::ActorState& actor, std::int32_t map,
+std::array<std::optional<std::int32_t>, 2> TakeActorFootstepSounds(Kernel::ActorState& actor, Maps::MapId map,
                                                                    std::int32_t heroCellLayer)
 {
     constexpr std::uint8_t SpecialWalkAction = 0x8b;

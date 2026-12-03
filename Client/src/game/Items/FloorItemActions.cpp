@@ -10,7 +10,6 @@
 #include "Items/InventoryMoves.h"
 #include "Kernel/OwnCharacterRecord.h"
 #include "Kernel/OwnInventory.h"
-#include "Kernel/WorldRuntime.h"
 #include "Kernel/WorldState.h"
 #include "Ui/GameText.h"
 #include "Ui/MessageArea.h"
@@ -57,7 +56,7 @@ constexpr std::uint8_t PickUpMovement = 1;
 // 0x5667d7..0x566b40 and 0x566e90..: the request and the C1 05 22, if there is no other one.
 Core::Expected<void, std::string> RequestThePickUp(const InventoryMoveContext& context)
 {
-    FloorItemGlobals& floor = context.world.Runtime().items.floor;
+    FloorItemGlobals& floor = context.items.floor;
     if (floor.pendingPickUp != -1)
         return {};
     floor.pendingPickUp = floor.chosen;
@@ -123,8 +122,7 @@ Core::Expected<void, std::string> PickUpTheFloorItem(const InventoryMoveContext&
                                                      float fixedHeight)
 {
     Kernel::WorldState& world = context.world;
-    Kernel::WorldRuntime& runtime = world.Runtime();
-    FloorItemGlobals& floor = runtime.items.floor;
+    FloorItemGlobals& floor = context.items.floor;
     if (floor.fromSpace == 0)
     {
         // 0x56675e..0x5667ac: on the x87, with the target as a signed integer (FILD); with NaN it goes on.
@@ -134,7 +132,7 @@ Core::Expected<void, std::string> PickUpTheFloorItem(const InventoryMoveContext&
         const double dy = static_cast<double>(actor.y) - center(target.y);
         if (std::sqrt(dx * dx + dy * dy) > ArrivalDistance)
             return {};
-        runtime.mouse.updateTimeMax = PickUpMouseUpdateTimeMax;
+        world.Mouse().updateTimeMax = PickUpMouseUpdateTimeMax;
     }
     if (floor.chosen < 0 || floor.chosen >= FloorItemCount)
         return Core::Unexpected(
@@ -170,7 +168,6 @@ Core::Expected<void, std::string> PickUpTheNearestFloorItem(const InventoryMoveC
                                                             const Terrain::WorldTerrain& terrain, float fixedHeight)
 {
     Kernel::WorldState& world = context.world;
-    Kernel::WorldRuntime& runtime = world.Runtime();
     auto& items = world.DrawTail().floorItems;
     for (std::size_t index = 0; index < items.size(); ++index)
     {
@@ -187,11 +184,11 @@ Core::Expected<void, std::string> PickUpTheNearestFloorItem(const InventoryMoveC
             continue;
         // 0x5ac996..0x5ac9c2.
         world.Hero().movementType = PickUpMovement;
-        runtime.items.floor.chosen = static_cast<std::int32_t>(index);
-        runtime.items.floor.fromSpace = 1;
+        context.items.floor.chosen = static_cast<std::int32_t>(index);
+        context.items.floor.fromSpace = 1;
         // With the space bar 0x5650c0 does not read the walk target.
         auto picked = PickUpTheFloorItem(context, item.position, WalkTarget{}, terrain, fixedHeight);
-        runtime.items.floor.fromSpace = 0;
+        context.items.floor.fromSpace = 0;
         world.Hero().movementType = 0;
         return picked;
     }

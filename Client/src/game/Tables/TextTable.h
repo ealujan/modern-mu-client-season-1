@@ -7,6 +7,7 @@
 #include <cstddef>
 #include <optional>
 #include <span>
+#include <string>
 #include <string_view>
 #include <vector>
 
@@ -60,4 +61,7 @@ GAME_API Core::Expected<TextTable, Data::DataError> LoadTextTable(std::span<cons
 
 // A text of a temporary table would dangle, as with Text().
 std::string_view TextOr(const TextTable&& texts, std::size_t index, std::string_view fallback = {}) = delete;
+
+// A record's name as strcpy and sprintf("%s") read it: up to its '\0', inside the record.
+[[nodiscard]] GAME_API std::string RecordName(std::span<const std::byte> record);
 } // namespace Client::Tables

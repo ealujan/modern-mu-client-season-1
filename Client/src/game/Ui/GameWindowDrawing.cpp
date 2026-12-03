@@ -1,6 +1,7 @@
 #include "Ui/GameWindowDrawing.h"
 
 #include "Core/PixelSize.h"
+#include "Kernel/HudState.h"
 #include "Math/X87.h"
 #include "Render/OriginalQuad.h"
 #include "Render/PackedColor.h"
@@ -13,7 +14,6 @@
 #include "Render/TextureSlot.h"
 #include "Ui/GameHudContext.h"
 #include "Render/Frame/ITextDrawer.h"
-#include "Kernel/WorldRuntime.h"
 #include "Ui/HudPrimitives.h"
 #include "Ui/Widget.h"
 #include "Kernel/ItemState.h"
@@ -84,18 +84,7 @@ bool MouseInSquare(const Ui::Point mouse, float left, float top, float size)
 void Quad(Render::SpriteBatch& sprites, std::uint16_t slot, float x, float y, float width, float height, float du,
           float dv)
 {
-    sprites.Quad(Render::OriginalQuad{.slot = Render::TextureSlot{slot},
-                                      .x = x,
-                                      .y = y,
-                                      .width = width,
-                                      .height = height,
-                                      .u = 0.0f,
-                                      .v = 0.0f,
-                                      .du = du,
-                                      .dv = dv,
-                                      .scaleSize = true,
-                                      .scalePosition = true,
-                                      .alpha = 0.0f});
+    sprites.Quad(Render::ScaledQuad(Render::TextureSlot{slot}, x, y, width, height, 0.0f, 0.0f, du, dv));
 }
 
 void DrawTheFrame(Render::SpriteBatch& sprites, float x, float y, float width, float height, bool filled)
@@ -123,20 +112,7 @@ void DrawTheFrame(Render::SpriteBatch& sprites, float x, float y, float width, f
     constexpr float FrameSideDv = 0.48828125f;
     const auto quad =
         [&sprites](std::uint16_t slot, float left, float top, float w, float h, float u, float v, float du, float dv)
-    {
-        sprites.Quad(Render::OriginalQuad{.slot = Render::TextureSlot{slot},
-                                          .x = left,
-                                          .y = top,
-                                          .width = w,
-                                          .height = h,
-                                          .u = u,
-                                          .v = v,
-                                          .du = du,
-                                          .dv = dv,
-                                          .scaleSize = true,
-                                          .scalePosition = true,
-                                          .alpha = 0.0f});
-    };
+    { sprites.Quad(Render::ScaledQuad(Render::TextureSlot{slot}, left, top, w, h, u, v, du, dv)); };
     const auto f32 = [](double value) { return static_cast<float>(value); };
     quad(FrameRowSlot, x, y, width, FrameLine, FrameRowU, FrameRowV, FrameRowDu, FrameRowDv);
     quad(FrameRowSlot, x, f32(static_cast<double>(y) + static_cast<double>(height)),
@@ -313,5 +289,13 @@ void DrawTheGridBoxes(Render::SpriteBatch& sprites, float x, float y, std::span<
                 Quad(sprites, 0x116, left, top, 20.0f, 20.0f, 0.625f, 0.6666667f);
         }
     }
+}
+
+bool MouseInSquare(const Ui::GameHudContext& context, float left, float top, float size)
+{
+    const auto x = static_cast<double>(static_cast<float>(context.mouse.x));
+    const auto y = static_cast<double>(static_cast<float>(context.mouse.y));
+    return static_cast<double>(left) <= x && x < static_cast<double>(left) + static_cast<double>(size) &&
+           static_cast<double>(top) <= y && y < static_cast<double>(top) + static_cast<double>(size);
 }
 } // namespace Client::Ui::WindowDrawing

@@ -10,8 +10,6 @@
 #include "Input/Key.h"
 #include "Network/PacketSerials.h"
 #include "Models/Cloth.h"
-#include "Render/Text/FontSet.h"
-#include "Render/Text/IGlyphRasterizer.h"
 #include "Kernel/ActorState.h"
 #include "FrontEnd/LoginModels.h"
 #include "Session/MapLoad.h"
@@ -23,11 +21,13 @@
 #include "Ui/PanelRegistry.h"
 #include "Session/ModuleStates.h"
 
+#include "Maps/MapId.h"
 #include "support/Bytes.h"
 #include "support/CharacterPackets.h"
 #include "support/ChatTexts.h"
 #include "support/FakeTextureStore.h"
 #include "support/GoldenDir.h"
+#include "support/LetterMeasure.h"
 #include "support/PlayerActors.h"
 #include "support/SameBytes.h"
 #include "support/SceneDataFiles.h"
@@ -49,15 +49,7 @@
 // always loaded; in MuRet it comes through the context GameScene builds. The destination, hero and texts are made up.
 namespace
 {
-class LetterMeasure final : public Client::Render::Text::ITextMeasure
-{
-public:
-    [[nodiscard]] Client::Render::Text::TextExtent Measure(Client::Render::Text::FontKind /*font*/,
-                                                           std::string_view text) const override
-    {
-        return {static_cast<int>(text.size()) * 6, 13};
-    }
-};
+using Client::Tests::LetterMeasure;
 
 TEST(GameSceneMoveWindowTest, AClickOnADestinationSaysTheMoveTextOfTheScene)
 {
@@ -75,7 +67,7 @@ TEST(GameSceneMoveWindowTest, AClickOnADestinationSaysTheMoveTextOfTheScene)
     const std::filesystem::path dataRoot = Client::Tests::RepoDataDir();
     const Client::Tables::TextTable texts = Client::Tests::MakeTextTable(Client::Tests::ChatTexts());
     // Lorencia loaded: the step goes on after the UI (the leaves read the terrain).
-    world->Runtime().map = 0;
+    world->CurrentMap() = Client::Maps::MapId{0};
     const auto map =
         Client::Session::LoadMap(0, {dataRoot, *world, states.terrain, Client::Kernel::SceneId::Game, 0, cloth.random});
     ASSERT_TRUE(map.HasValue()) << map.Error();
@@ -101,8 +93,8 @@ TEST(GameSceneMoveWindowTest, AClickOnADestinationSaysTheMoveTextOfTheScene)
     // The window open with a destination that passes (level 10 and 100 zen against 20 and 500) in the first row: x in
     // [3, 188) and y in [40, 54) at 640 wide (test_game_move_window).
     Client::Kernel::WorldRuntime& runtime = world->Runtime();
-    runtime.drawingEnabled = true;
-    runtime.panels.overlayMode = Client::Ui::MoveOverlayMode;
+    world->DrawingEnabled() = true;
+    world->Panels().overlayMode = Client::Ui::MoveOverlayMode;
     runtime.tables.moves = {Client::Tables::MoveRequirement{
         .index = 1, .name = "Campo", .searchName = {}, .level = 10, .zen = 100, .gate = 0}};
     world->OwnCharacter().level = 20;
@@ -119,7 +111,7 @@ TEST(GameSceneMoveWindowTest, AClickOnADestinationSaysTheMoveTextOfTheScene)
     scene.Step(input);
 
     ASSERT_FALSE(scene.Failure().has_value()) << *scene.Failure();
-    EXPECT_NE(runtime.panels.overlayMode, Client::Ui::MoveOverlayMode);
+    EXPECT_NE(world->Panels().overlayMode, Client::Ui::MoveOverlayMode);
     Client::Network::PacketSerials serials;
     const auto received =
         Client::Tests::AsTheGameServerReceives(std::span(online.socket.sent).subspan(sentBefore), serials);

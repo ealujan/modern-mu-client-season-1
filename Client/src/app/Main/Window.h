@@ -1,0 +1,45 @@
+#pragma once
+
+#include "App/Config.h"
+#include "Core/Log.h"
+#include "Platform/Sdl/SdlContext.h"
+#include "Platform/Sdl/SdlLog.h"
+#include "Platform/Sdl/Window.h"
+
+#include <memory>
+#include <optional>
+
+// WinMain's window (0x4b90a0, 0x4b8ff0, 0x4b8e10): the options, the video mode, the window and its GL context.
+namespace Client::Main
+{
+// SDL, its log sent to ours and the window, owned in the order they close: the window, then the SdlLog, since SDL_Quit
+// does not restore SDL's default output (Platform/Sdl/SdlLog.h), then SDL_Quit.
+class GameWindow
+{
+public:
+    // [Video] Width and Height must be one of the original's five or a monitor mode (Platform/Resolution.h); if SDL
+    // gives no modes, the five are valid and it warns. Then the window with the config's size and VSync: if the driver
+    // refuses the VSync asked for, it warns and goes on, since the logic still runs at 25 steps per second and the
+    // drawing, faster. nullptr on an error, which goes to the log. `log` outlives it.
+    [[nodiscard]] static std::unique_ptr<GameWindow> Open(const App::ClientConfig& config, Core::Log& log);
+
+    // Without the window yet: Open opens it.
+    GameWindow(std::unique_ptr<Platform::Sdl::SdlContext> sdl, Core::Log& log);
+
+    GameWindow(const GameWindow&) = delete;
+    GameWindow& operator=(const GameWindow&) = delete;
+    GameWindow(GameWindow&&) = delete;
+    GameWindow& operator=(GameWindow&&) = delete;
+    ~GameWindow() = default;
+
+    [[nodiscard]] Platform::Sdl::Window& Window();
+
+private:
+    std::unique_ptr<Platform::Sdl::SdlContext> m_sdl;
+    Platform::Sdl::SdlLog m_sdlLog;
+    std::optional<Platform::Sdl::Window> m_window;
+};
+
+// The FPS cap applies only when the VSync ended up off, as in MuMain (App::EffectiveMaxFps).
+[[nodiscard]] int LoopMaxFps(const App::ClientConfig& config, const Platform::Sdl::Window& window, Core::Log& log);
+} // namespace Client::Main

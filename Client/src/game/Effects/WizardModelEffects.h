@@ -3,6 +3,7 @@
 #include "Core/Expected.h"
 #include "Audio/SoundId.h"
 #include "GameApi.h"
+#include "Maps/MapId.h"
 
 #include <glm/ext/vector_float3.hpp>
 
@@ -106,7 +107,7 @@ struct WizardEffectServices
     // 0x7d0d348 (0x5f82a0 and 0x5f82c0).
     const Data::Terrain::TerrainAttributes* terrainAttributes = nullptr;
     // 0x6c9dd0.
-    const std::int32_t* map = nullptr;
+    const Maps::MapId* map = nullptr;
     // 0x7d325c8
     float* cameraShake = nullptr;
     // 0x4294b0, the byte at 0x7239ec.

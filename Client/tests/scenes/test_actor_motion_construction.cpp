@@ -2,6 +2,7 @@
 
 #include "Core/Expected.h"
 #include "Data/Terrain/TerrainAttributes.h"
+#include "Maps/MapId.h"
 #include "Models/Cloth.h"
 #include "Kernel/ActorState.h"
 #include "Terrain/TerrainCulling.h"
@@ -40,7 +41,8 @@ TEST(ActorMotionConstructionTest, ResetsWrittenFieldsAndRetainsUnwrittenMotionHi
     terrain.attributes = std::make_unique<Client::Data::Terrain::TerrainAttributes>();
     Client::Models::ClothWorld cloth;
     const auto built = Client::Actors::ConstructActor(
-        actor, 0x20a, {10, 20, 0.0f}, {terrain, 0, Client::Terrain::CullingScene::Other, 1200.0f}, cloth);
+        actor, 0x20a, {10, 20, 0.0f}, {terrain, Client::Maps::MapId{0}, Client::Terrain::CullingScene::Other, 1200.0f},
+        cloth);
     ASSERT_TRUE(built.HasValue()) << (built.HasValue() ? "" : built.Error());
     EXPECT_EQ(actor.path.current, 0);
     EXPECT_EQ(actor.path.count, 0);

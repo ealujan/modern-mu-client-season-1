@@ -14,8 +14,6 @@
 #include "Protocol/Party/Party.h"
 #include "Protocol/Social/Trade.h"
 #include "Models/Cloth.h"
-#include "Render/Text/FontSet.h"
-#include "Render/Text/IGlyphRasterizer.h"
 #include "Movement/GameMovementState.h"
 #include "FrontEnd/LoginModels.h"
 #include "Kernel/OwnCharacterRecord.h"
@@ -34,7 +32,9 @@
 #include "Kernel/ItemState.h"
 #include "Audio/SoundId.h"
 
+#include "Maps/MapId.h"
 #include "support/ItemFiles.h"
+#include "support/LetterMeasure.h"
 #include "support/RecordingSink.h"
 #include "support/RegisteredPanel.h"
 #include "support/SceneDataFiles.h"
@@ -72,15 +72,7 @@ constexpr std::uint32_t Seed = 1;
 constexpr std::uint16_t TallType = 0x001;
 constexpr std::uint16_t SmallType = 0x003;
 
-class LetterMeasure final : public Client::Render::Text::ITextMeasure
-{
-public:
-    [[nodiscard]] Client::Render::Text::TextExtent Measure(Client::Render::Text::FontKind /*font*/,
-                                                           std::string_view text) const override
-    {
-        return {static_cast<int>(text.size()) * 6, 13};
-    }
-};
+using Client::Tests::LetterMeasure;
 
 int DrawsSince(const CrtRandom& random)
 {
@@ -141,8 +133,8 @@ struct Stage
     // As after entering selection (0x5bbe10 from 0x633f20): the grids and the copy empty.
     Stage()
     {
-        world->Runtime().hero = 0;
-        Client::Social::ClearTheTradeForSelection(world->Runtime().trade);
+        world->SetHero(0);
+        Client::Social::ClearTheTradeForSelection(world->Trade());
     }
     Client::Kernel::WorldEntryResources Resources()
     {
@@ -164,7 +156,7 @@ struct Stage
     }
     Client::Kernel::TradeState& Trade()
     {
-        return world->Runtime().trade;
+        return world->Trade();
     }
     const Client::Ui::ChatEntry& LastMessage()
     {
@@ -172,7 +164,7 @@ struct Stage
     }
 
     std::unique_ptr<WorldState> world = std::make_unique<WorldState>();
-    Client::FrontEnd::SelectionState selection{*world};
+    Client::FrontEnd::SelectionState selection{*world, world->Runtime().guild};
     Client::Camera::GameCamera camera;
     Client::Camera::GameCameraInput input;
     Client::Models::ClothWorld cloth;
@@ -207,7 +199,7 @@ protected:
     std::unique_ptr<Stage> MakeStage()
     {
         auto stage = std::make_unique<Stage>();
-        stage->Runtime().map = GetParam();
+        stage->world->CurrentMap() = Client::Maps::MapId{GetParam()};
         return stage;
     }
 };
@@ -251,7 +243,7 @@ void OpenTheTrade(Stage& stage)
     ASSERT_TRUE(asked.HasValue()) << asked.Error();
     ASSERT_FALSE(asked.Value().has_value());
     // Dialog 0x78's yes closes it (0x62c4ac).
-    stage.Runtime().dialogs.current = 0;
+    stage.world->Dialogs().current = 0;
     const auto opened = Client::Social::In::ApplyTradeResponse({1, NameOf<10>("Arbusto"), 50, 7}, stage.Resources());
     ASSERT_TRUE(opened.HasValue()) << opened.Error();
 }
@@ -269,7 +261,7 @@ TEST_P(SocialEventsTest, TheTradeRequestOpensTheDialogWithoutRandoms)
     const auto asked = Client::Social::In::ApplyTradeRequest({NameOf<10>("Arbusto")}, stage->Resources());
     ASSERT_TRUE(asked.HasValue()) << asked.Error();
     EXPECT_FALSE(asked.Value().has_value());
-    EXPECT_EQ(stage->Runtime().dialogs.current, 0x78);
+    EXPECT_EQ(stage->world->Dialogs().current, 0x78);
     EXPECT_EQ(TextOf(stage->Trade().otherName), "Arbusto");
     EXPECT_EQ(DrawsSince(stage->cloth.random), 0);
 }
@@ -277,13 +269,13 @@ TEST_P(SocialEventsTest, TheTradeRequestOpensTheDialogWithoutRandoms)
 TEST_P(SocialEventsTest, AnOpenPersonalShopRefusesTheTradeInClear)
 {
     auto stage = MakeStage();
-    stage->Runtime().panels.personalShop = 1;
+    stage->world->Panels().personalShop = 1;
     const auto asked = Client::Social::In::ApplyTradeRequest({NameOf<10>("Arbusto")}, stage->Resources());
     ASSERT_TRUE(asked.HasValue()) << asked.Error();
     ASSERT_TRUE(asked.Value().has_value());
     EXPECT_EQ(asked.Value()->delivery, Client::Network::Delivery::Clear);
     EXPECT_EQ(PlainBytes(*asked.Value()), (std::vector<std::uint8_t>{0xc1, 0x04, 0x37, 0x00}));
-    EXPECT_EQ(stage->Runtime().dialogs.current, 0);
+    EXPECT_EQ(stage->world->Dialogs().current, 0);
     EXPECT_TRUE(TextOf(stage->Trade().otherName).empty());
 }
 
@@ -306,7 +298,7 @@ TEST_P(SocialEventsTest, TheAcceptedTradeOpensTheWindowAndTheInventory)
     stage->Trade().okWait = 3;
     ASSERT_TRUE(
         Client::Social::In::ApplyTradeResponse({1, NameOf<10>("Brezal"), 50, 7}, stage->Resources()).HasValue());
-    const Client::Ui::PanelState& panels = stage->Runtime().panels;
+    const Client::Ui::PanelState& panels = stage->world->Panels();
     EXPECT_EQ(panels.trade, 1);
     EXPECT_EQ(panels.inventory, 1);
     EXPECT_EQ(DrawsSince(stage->cloth.random), 9);
@@ -326,24 +318,24 @@ TEST_P(SocialEventsTest, TheAcceptedTradeOpensTheWindowAndTheInventory)
 TEST_P(SocialEventsTest, TheAcceptedTradeClosesTheQuestsWithTheWindowClose)
 {
     auto stage = MakeStage();
-    stage->Runtime().panels.delegated.quest = Client::Quests::QuestListWindow;
+    stage->world->Panels().delegated.quest = Client::Quests::QuestListWindow;
     const auto cut = Client::Social::In::ApplyTradeResponse({1, NameOf<10>("Brezal"), 50, 7}, stage->Resources());
     ASSERT_FALSE(cut.HasValue());
     EXPECT_NE(cut.Error().find("0x419900"), std::string::npos) << cut.Error();
 
     auto bound = MakeStage();
-    bound->Runtime().panels.delegated.quest = Client::Quests::QuestListWindow;
+    bound->world->Panels().delegated.quest = Client::Quests::QuestListWindow;
     std::vector<Client::Protocol::Outgoing> sent;
     const Client::Tests::RegisteredPanel<Client::Quests::QuestPanels> quests(
-        *bound->world, bound->cloth.random, &bound->texts,
-        [&sent](Client::Protocol::Outgoing outgoing) { sent.push_back(std::move(outgoing)); });
+        *bound->world, bound->world->Runtime().quest, bound->world->Runtime().tables, bound->cloth.random,
+        &bound->texts, [&sent](Client::Protocol::Outgoing outgoing) { sent.push_back(std::move(outgoing)); });
     const auto opened = Client::Social::In::ApplyTradeResponse({1, NameOf<10>("Brezal"), 50, 7}, bound->Resources());
     ASSERT_TRUE(opened.HasValue()) << opened.Error();
     ASSERT_EQ(sent.size(), 1u);
     EXPECT_EQ(PlainBytes(sent[0]), (std::vector<std::uint8_t>{0xc1, 0x03, 0x31}));
-    EXPECT_EQ(bound->Runtime().panels.delegated.quest, 0);
-    EXPECT_EQ(bound->Runtime().panels.trade, 1);
-    EXPECT_EQ(bound->Runtime().panels.inventory, 1);
+    EXPECT_EQ(bound->world->Panels().delegated.quest, 0);
+    EXPECT_EQ(bound->world->Panels().trade, 1);
+    EXPECT_EQ(bound->world->Panels().inventory, 1);
 }
 
 // 0x657a90 from the teleport, the regen, the 1C and the F3 04 (CloseTransitionWindows): with the trade open, the
@@ -361,8 +353,8 @@ TEST_P(SocialEventsTest, TheTransitionClosesTheTradeWithTheCancel)
     ASSERT_EQ(sent.size(), 1u);
     EXPECT_EQ(sent[0].delivery, Client::Network::Delivery::Encrypted);
     EXPECT_EQ(PlainBytes(sent[0]), (std::vector<std::uint8_t>{0xc1, 0x03, 0x3d}));
-    EXPECT_EQ(stage->Runtime().panels.trade, 0);
-    EXPECT_EQ(stage->Runtime().panels.inventory, 0);
+    EXPECT_EQ(stage->world->Panels().trade, 0);
+    EXPECT_EQ(stage->world->Panels().inventory, 0);
 }
 
 TEST_P(SocialEventsTest, RefusedAndBusyTradesOnlySayIt)
@@ -373,7 +365,7 @@ TEST_P(SocialEventsTest, RefusedAndBusyTradesOnlySayIt)
     EXPECT_EQ(stage->LastMessage().type, Client::Ui::ErrorMessage);
     ASSERT_TRUE(Client::Social::In::ApplyTradeResponse({2, {}, 0, 0}, stage->Resources()).HasValue());
     EXPECT_EQ(stage->LastMessage().text, "ocupado");
-    EXPECT_EQ(stage->Runtime().panels.trade, 0);
+    EXPECT_EQ(stage->world->Panels().trade, 0);
     EXPECT_EQ(DrawsSince(stage->cloth.random), 0);
 }
 
@@ -385,7 +377,7 @@ TEST_P(SocialEventsTest, AWholeTradeRound)
         *stage->world, stage->cloth.random,
         [&sent](Client::Protocol::Outgoing outgoing) { sent.push_back(std::move(outgoing)); });
     OpenTheTrade(*stage);
-    ASSERT_EQ(stage->Runtime().panels.trade, 1);
+    ASSERT_EQ(stage->world->Panels().trade, 1);
 
     ASSERT_TRUE(Client::Social::In::ApplyTradeItemAdded({9, ItemBytes(TallType, 3)}, stage->Resources()).HasValue());
     const Client::Kernel::TradeState& trade = stage->Trade();
@@ -396,7 +388,7 @@ TEST_P(SocialEventsTest, AWholeTradeRound)
     EXPECT_EQ(trade.otherGrid[9].gridColumn, 1);
     EXPECT_EQ(trade.otherGrid[9].gridRow, 1);
     EXPECT_EQ((trade.otherGrid[9].scalar1Low >> 3) & 0xf, 3u);
-    EXPECT_EQ(stage->Runtime().lastSoundId, Client::Audio::SoundId{0x1d});
+    EXPECT_EQ(stage->world->LastSoundId(), Client::Audio::SoundId{0x1d});
     EXPECT_EQ(trade.changed, 0);
 
     stage->Trade().sentMoney = 1000;
@@ -406,7 +398,7 @@ TEST_P(SocialEventsTest, AWholeTradeRound)
     EXPECT_EQ(trade.otherMoney, 2500u);
     Client::Social::In::ApplyTradeOkState({1}, *stage->world);
     EXPECT_EQ(trade.otherOk, 1);
-    EXPECT_EQ(stage->Runtime().lastSoundId, Client::Audio::SoundId{0x19});
+    EXPECT_EQ(stage->world->LastSoundId(), Client::Audio::SoundId{0x19});
     stage->Trade().ownOk = 1;
     Client::Social::In::ApplyTradeOkState({2}, *stage->world);
     EXPECT_EQ(trade.ownOk, 0);
@@ -422,8 +414,8 @@ TEST_P(SocialEventsTest, AWholeTradeRound)
     expected.Discard(3);
     EXPECT_EQ(stage->cloth.random.State(), expected.State());
     EXPECT_TRUE(sent.empty());
-    EXPECT_EQ(stage->Runtime().panels.trade, 0);
-    EXPECT_EQ(stage->Runtime().panels.inventory, 0);
+    EXPECT_EQ(stage->world->Panels().trade, 0);
+    EXPECT_EQ(stage->world->Panels().inventory, 0);
     EXPECT_EQ(trade.otherGrid[9].id, Client::Kernel::EmptyOwnItemId);
     EXPECT_EQ(trade.otherGrid[17].id, Client::Kernel::EmptyOwnItemId);
 }
@@ -488,7 +480,7 @@ TEST_P(SocialEventsTest, ElevenItemsLikeTheirCopiesLoseTheEleventh)
     EXPECT_EQ(trade.otherGrid[16].warning, 99);
     EXPECT_EQ(trade.otherGrid[24].warning, 99);
 
-    stage->Runtime().lastSoundId = Client::Audio::SoundId{0};
+    stage->world->LastSoundId() = Client::Audio::SoundId{0};
     const auto eleventh = Client::Social::In::ApplyTradeItemAdded({10, ItemBytes(SmallType, 5)}, stage->Resources());
     ASSERT_TRUE(eleventh.HasValue()) << eleventh.Error();
     EXPECT_EQ(trade.otherGrid[10].id, SmallType);
@@ -496,7 +488,7 @@ TEST_P(SocialEventsTest, ElevenItemsLikeTheirCopiesLoseTheEleventh)
     EXPECT_EQ(trade.otherGrid[16].warning, 1);
     EXPECT_EQ(trade.otherGrid[24].warning, 1);
     EXPECT_EQ(trade.changed, 0);
-    EXPECT_EQ(stage->Runtime().lastSoundId, Client::Audio::SoundId{0x1d});
+    EXPECT_EQ(stage->world->LastSoundId(), Client::Audio::SoundId{0x1d});
     EXPECT_FALSE(WarnedWith(*stage, "0x5bc545"));
 }
 
@@ -515,7 +507,7 @@ TEST_P(SocialEventsTest, TwelveItemsLikeTheirCopiesDiscardTheTwelfth)
         ASSERT_TRUE(added.HasValue()) << added.Error();
     }
     EXPECT_FALSE(WarnedWith(*stage, "0x5bc545"));
-    stage->Runtime().lastSoundId = Client::Audio::SoundId{0};
+    stage->world->LastSoundId() = Client::Audio::SoundId{0};
     const TradeGrids before = GridsOf(stage->Trade());
     const CrtRandom random = stage->cloth.random;
     const auto twelfth = Client::Social::In::ApplyTradeItemAdded({11, ItemBytes(SmallType, 5)}, stage->Resources());
@@ -523,7 +515,7 @@ TEST_P(SocialEventsTest, TwelveItemsLikeTheirCopiesDiscardTheTwelfth)
     EXPECT_EQ(stage->Trade().otherGrid[11].id, Client::Kernel::EmptyOwnItemId);
     EXPECT_EQ(GridsOf(stage->Trade()), before);
     EXPECT_EQ(stage->cloth.random.State(), random.State());
-    EXPECT_EQ(stage->Runtime().lastSoundId, Client::Audio::SoundId{0});
+    EXPECT_EQ(stage->world->LastSoundId(), Client::Audio::SoundId{0});
     EXPECT_TRUE(WarnedWith(*stage, "0x5bc545"));
 }
 
@@ -539,14 +531,14 @@ TEST_P(SocialEventsTest, ARemovalThatLeavesTwelveLikeTheirCopyIsDiscarded)
         const auto added = Client::Social::In::ApplyTradeItemAdded({slot, ItemBytes(SmallType, 5)}, stage->Resources());
         ASSERT_TRUE(added.HasValue()) << added.Error();
     }
-    stage->Runtime().lastSoundId = Client::Audio::SoundId{0};
+    stage->world->LastSoundId() = Client::Audio::SoundId{0};
     const TradeGrids before = GridsOf(stage->Trade());
     const auto removed = Client::Social::In::ApplyTradeItemRemoved({12}, stage->Resources());
     ASSERT_TRUE(removed.HasValue()) << removed.Error();
     EXPECT_EQ(stage->Trade().otherGrid[12].id, SmallType);
     EXPECT_EQ(stage->Trade().backup[0].id, Client::Kernel::EmptyOwnItemId);
     EXPECT_EQ(GridsOf(stage->Trade()), before);
-    EXPECT_EQ(stage->Runtime().lastSoundId, Client::Audio::SoundId{0});
+    EXPECT_EQ(stage->world->LastSoundId(), Client::Audio::SoundId{0});
     EXPECT_TRUE(WarnedWith(*stage, "0x5bc545"));
 
     auto other = MakeStage();
@@ -567,17 +559,17 @@ TEST_P(SocialEventsTest, ARemovalPastTheGridIsDiscarded)
     auto stage = MakeStage();
     OpenTheAskedTrade(*stage);
     ASSERT_TRUE(Client::Social::In::ApplyTradeItemAdded({31, ItemBytes(SmallType, 5)}, stage->Resources()).HasValue());
-    stage->Runtime().lastSoundId = Client::Audio::SoundId{0};
+    stage->world->LastSoundId() = Client::Audio::SoundId{0};
     const TradeGrids before = GridsOf(stage->Trade());
     ASSERT_TRUE(Client::Social::In::ApplyTradeItemRemoved({32}, stage->Resources()).HasValue());
     EXPECT_EQ(GridsOf(stage->Trade()), before);
-    EXPECT_EQ(stage->Runtime().lastSoundId, Client::Audio::SoundId{0});
+    EXPECT_EQ(stage->world->LastSoundId(), Client::Audio::SoundId{0});
     EXPECT_TRUE(WarnedWith(*stage, "0x5bd750"));
 
     const std::size_t lines = stage->sink.lines.size();
     ASSERT_TRUE(Client::Social::In::ApplyTradeItemRemoved({0xff}, stage->Resources()).HasValue());
     EXPECT_EQ(GridsOf(stage->Trade()), before);
-    EXPECT_EQ(stage->Runtime().lastSoundId, Client::Audio::SoundId{0x1d});
+    EXPECT_EQ(stage->world->LastSoundId(), Client::Audio::SoundId{0x1d});
     EXPECT_EQ(stage->sink.lines.size(), lines);
 }
 
@@ -587,20 +579,20 @@ TEST_P(SocialEventsTest, AnItemPastTheGridIsDiscarded)
 {
     auto stage = MakeStage();
     OpenTheAskedTrade(*stage);
-    stage->Runtime().lastSoundId = Client::Audio::SoundId{0};
+    stage->world->LastSoundId() = Client::Audio::SoundId{0};
     const TradeGrids before = GridsOf(stage->Trade());
     const CrtRandom random = stage->cloth.random;
     ASSERT_TRUE(Client::Social::In::ApplyTradeItemAdded({28, ItemBytes(TallType, 3)}, stage->Resources()).HasValue());
     EXPECT_EQ(GridsOf(stage->Trade()), before);
     EXPECT_EQ(stage->cloth.random.State(), random.State());
-    EXPECT_EQ(stage->Runtime().lastSoundId, Client::Audio::SoundId{0});
+    EXPECT_EQ(stage->world->LastSoundId(), Client::Audio::SoundId{0});
     EXPECT_TRUE(WarnedWith(*stage, "casilla 36"));
     EXPECT_TRUE(WarnedWith(*stage, "Q-C200"));
 
     ASSERT_TRUE(Client::Social::In::ApplyTradeItemAdded({23, ItemBytes(TallType, 3)}, stage->Resources()).HasValue());
     EXPECT_EQ(stage->Trade().otherGrid[23].id, TallType);
     EXPECT_EQ(stage->Trade().otherGrid[31].id, TallType);
-    EXPECT_EQ(stage->Runtime().lastSoundId, Client::Audio::SoundId{0x1d});
+    EXPECT_EQ(stage->world->LastSoundId(), Client::Audio::SoundId{0x1d});
 }
 
 // On the asking side, the 37 arrives with a new name and 0x5bbdf0 empties the copy (type −1).
@@ -640,37 +632,37 @@ TEST_P(SocialEventsTest, TheTradeResultsSayWhatHappened)
                                                                                   Client::Social::GamePacketSender{});
     OpenTheAskedTrade(*stage);
     ASSERT_TRUE(Client::Social::In::ApplyTradeItemAdded({0, ItemBytes(TallType, 6)}, stage->Resources()).HasValue());
-    stage->Runtime().dialogs.current = 0x73;
-    stage->Runtime().chatInput.moneyField = 1;
+    stage->world->Dialogs().current = 0x73;
+    stage->world->ChatInput().moneyField = 1;
     ASSERT_TRUE(Client::Social::In::ApplyTradeResult({0, {}}, stage->Resources()).HasValue());
     EXPECT_EQ(stage->LastMessage().text, "cancelado");
     // The cancel copies what the other had.
     EXPECT_EQ(stage->Trade().backup[0].id, TallType);
-    EXPECT_EQ(stage->Runtime().dialogs.current, 0);
-    EXPECT_EQ(stage->Runtime().chatInput.dialogFieldLimit, 0x2a);
-    EXPECT_EQ(stage->Runtime().chatInput.moneyField, 0);
-    EXPECT_EQ(stage->Runtime().panels.trade, 0);
+    EXPECT_EQ(stage->world->Dialogs().current, 0);
+    EXPECT_EQ(stage->world->ChatInput().dialogFieldLimit, 0x2a);
+    EXPECT_EQ(stage->world->ChatInput().moneyField, 0);
+    EXPECT_EQ(stage->world->Panels().trade, 0);
 
     OpenTheTrade(*stage);
     ASSERT_TRUE(Client::Social::In::ApplyTradeResult({2, {}}, stage->Resources()).HasValue());
     EXPECT_EQ(stage->LastMessage().text, "sin lugar");
     OpenTheTrade(*stage);
-    stage->Runtime().dialogs.pending = 0x6e;
+    stage->world->Dialogs().pending = 0x6e;
     ASSERT_TRUE(Client::Social::In::ApplyTradeResult({3, {}}, stage->Resources()).HasValue());
     EXPECT_EQ(stage->LastMessage().text, "sin tiempo");
-    EXPECT_EQ(stage->Runtime().dialogs.current, 0x6e);
+    EXPECT_EQ(stage->world->Dialogs().current, 0x6e);
 }
 
 TEST_P(SocialEventsTest, TheItemMoveLockDefersTheFirstResult)
 {
     auto stage = MakeStage();
     OpenTheTrade(*stage);
-    stage->Runtime().ui.field78abb39 = 1;
+    stage->world->GameUi().field78abb39 = 1;
     ASSERT_TRUE(Client::Social::In::ApplyTradeResult({0, {0xc1, 0x04, 0x3d, 0x00}}, stage->Resources()).HasValue());
     ASSERT_TRUE(Client::Social::In::ApplyTradeResult({3, {0xc1, 0x04, 0x3d, 0x03}}, stage->Resources()).HasValue());
     EXPECT_EQ(stage->Trade().resultDeferred, 1);
     EXPECT_EQ(stage->Trade().deferredHead, (std::array<std::uint8_t, 4>{0xc1, 0x04, 0x3d, 0x00}));
-    EXPECT_EQ(stage->Runtime().panels.trade, 1);
+    EXPECT_EQ(stage->world->Panels().trade, 1);
 }
 
 // 0x657fb5 with aux at 0 (the close by hand): the 3D in C3 with its two rand(); with 1, nothing goes out. The two
@@ -723,7 +715,7 @@ TEST_P(SocialEventsTest, ClosingTheOpenTradeByHandWithoutTheCableCutsBeforeTheCa
     CrtRandom expected = before;
     expected.Discard(2);
     EXPECT_EQ(stage->cloth.random.State(), expected.State());
-    EXPECT_EQ(stage->Runtime().panels.trade, 1);
+    EXPECT_EQ(stage->world->Panels().trade, 1);
 }
 
 TEST_P(SocialEventsTest, CompareTradeItemsGoesFieldByField)
@@ -764,13 +756,13 @@ TEST_P(SocialEventsTest, APartyFormsAndBreaks)
 {
     auto stage = MakeStage();
     Client::Social::In::ApplyPartyRequest({0x1234}, *stage->world);
-    EXPECT_EQ(stage->Runtime().party.requestKey, 0x1234);
-    EXPECT_EQ(stage->Runtime().dialogs.current, 0x77);
+    EXPECT_EQ(stage->world->Party().requestKey, 0x1234);
+    EXPECT_EQ(stage->world->Dialogs().current, 0x77);
 
-    stage->Runtime().dialogs.pending = 0;
+    stage->world->Dialogs().pending = 0;
     ASSERT_TRUE(Client::Social::In::ApplyPartyRequestResult({1}, stage->Resources()).HasValue());
     EXPECT_EQ(stage->LastMessage().text, "party 1");
-    EXPECT_EQ(stage->Runtime().dialogs.current, 0);
+    EXPECT_EQ(stage->world->Dialogs().current, 0);
     ASSERT_TRUE(Client::Social::In::ApplyPartyRequestResult({5}, stage->Resources()).HasValue());
     EXPECT_EQ(stage->LastMessage().text, "party 5");
     const std::size_t messages = stage->Runtime().chat.log.entries.size();
@@ -781,8 +773,8 @@ TEST_P(SocialEventsTest, APartyFormsAndBreaks)
     list.members.push_back({NameOf<10>("Arbusto"), 0, 3, 120, 130, 900, 1000});
     list.members.push_back({NameOf<10>("Brezal"), 1, 3, 121, 131, 50, 600});
     Client::Social::In::ApplyPartyList(list, *stage->world, stage->log);
-    const Client::Kernel::PartyState& party = stage->Runtime().party;
-    EXPECT_EQ(stage->Runtime().hud.partyCount, 2);
+    const Client::Kernel::PartyState& party = stage->world->Party();
+    EXPECT_EQ(stage->world->Hud().partyCount, 2);
     EXPECT_EQ(TextOf(party.slots[1].name), "Brezal");
     EXPECT_EQ(party.slots[1].number, 1);
     EXPECT_EQ(party.slots[1].x, 121);
@@ -800,7 +792,7 @@ TEST_P(SocialEventsTest, APartyFormsAndBreaks)
     stage->Runtime().movement.followTarget = 1;
     ASSERT_TRUE(
         Client::Social::In::ApplyPartyLeft(Client::Protocol::Party::PartyLeft{}, stage->Resources()).HasValue());
-    EXPECT_EQ(stage->Runtime().hud.partyCount, 0);
+    EXPECT_EQ(stage->world->Hud().partyCount, 0);
     EXPECT_EQ(stage->LastMessage().text, "dejaste la party");
     EXPECT_EQ(stage->Runtime().movement.followTarget, -1);
 }
@@ -813,8 +805,8 @@ TEST_P(SocialEventsTest, SixPartyMembersAreDiscarded)
     for (std::uint8_t at = 0; at < 6; ++at)
         list.members.push_back({NameOf<10>("Arbusto"), at, 0, 0, 0, 1, 1});
     Client::Social::In::ApplyPartyList(list, *stage->world, stage->log);
-    EXPECT_EQ(stage->Runtime().hud.partyCount, 0);
-    EXPECT_TRUE(TextOf(stage->Runtime().party.slots[0].name).empty());
+    EXPECT_EQ(stage->world->Hud().partyCount, 0);
+    EXPECT_TRUE(TextOf(stage->world->Party().slots[0].name).empty());
     EXPECT_TRUE(WarnedWith(*stage, "Q-C960"));
 }
 
@@ -823,16 +815,16 @@ TEST_P(SocialEventsTest, ADuelFromRequestToEnd)
 {
     auto stage = MakeStage();
     Client::Social::In::ApplyDuelRequest({0x0102, NameOf<10>("Brezal")}, *stage->world);
-    const Client::Kernel::DuelState& duel = stage->Runtime().duel;
-    EXPECT_EQ(stage->Runtime().ui.field78abad9, 1);
+    const Client::Kernel::DuelState& duel = stage->world->Duel();
+    EXPECT_EQ(stage->world->GameUi().field78abad9, 1);
     EXPECT_EQ(duel.rivalKey, 0x0102);
     EXPECT_EQ(TextOf(duel.rivalName), "Brezal");
-    EXPECT_EQ(stage->Runtime().lastSoundId, Client::Audio::SoundId{0x8c});
+    EXPECT_EQ(stage->world->LastSoundId(), Client::Audio::SoundId{0x8c});
 
     ASSERT_TRUE(Client::Social::In::ApplyDuelStart({1, 0x0102, NameOf<10>("Brezal")}, stage->Resources()).HasValue());
     EXPECT_EQ(duel.active, 1);
     EXPECT_EQ(stage->LastMessage().text, "duelo con Brezal");
-    EXPECT_EQ(stage->Runtime().lastSoundId, Client::Audio::SoundId{0x8d});
+    EXPECT_EQ(stage->world->LastSoundId(), Client::Audio::SoundId{0x8d});
 
     Client::Social::In::ApplyDuelScore({0x0033, 0x0102, 2, 5}, *stage->world);
     EXPECT_EQ(duel.rivalScore, 5);
@@ -843,11 +835,11 @@ TEST_P(SocialEventsTest, ADuelFromRequestToEnd)
     Client::Social::In::ApplyDuelScore({0x0044, 0x0055, 9, 9}, *stage->world);
     EXPECT_EQ(duel.rivalScore, 3);
 
-    stage->Runtime().guildBattle.timeKind = 2;
-    stage->Runtime().guildBattle.timeValue = 7;
+    stage->world->GuildBattle().timeKind = 2;
+    stage->world->GuildBattle().timeValue = 7;
     ASSERT_TRUE(Client::Social::In::ApplyDuelEnd({0x0102, NameOf<10>("Brezal")}, stage->Resources()).HasValue());
     EXPECT_EQ(duel.active, 0);
-    EXPECT_EQ(stage->Runtime().guildBattle.timeValue, 0);
+    EXPECT_EQ(stage->world->GuildBattle().timeValue, 0);
     EXPECT_EQ(stage->LastMessage().text, "fin del duelo");
     EXPECT_EQ(DrawsSince(stage->cloth.random), 0);
 }
@@ -856,16 +848,16 @@ TEST_P(SocialEventsTest, ARefusedDuelOnlyKeepsTheName)
 {
     auto stage = MakeStage();
     ASSERT_TRUE(Client::Social::In::ApplyDuelStart({0, 0x0102, NameOf<10>("Brezal")}, stage->Resources()).HasValue());
-    EXPECT_EQ(stage->Runtime().duel.active, 0);
-    EXPECT_EQ(stage->Runtime().duel.rivalKey, 0);
-    EXPECT_EQ(TextOf(stage->Runtime().duel.rivalName), "Brezal");
+    EXPECT_EQ(stage->world->Duel().active, 0);
+    EXPECT_EQ(stage->world->Duel().rivalKey, 0);
+    EXPECT_EQ(TextOf(stage->world->Duel().rivalName), "Brezal");
     EXPECT_EQ(stage->LastMessage().text, "no quiso");
 
     // With dialog 0x9a open, the AC does nothing.
-    stage->Runtime().dialogs.current = 0x9a;
+    stage->world->Dialogs().current = 0x9a;
     Client::Social::In::ApplyDuelRequest({0x0203, NameOf<10>("Arbusto")}, *stage->world);
-    EXPECT_EQ(stage->Runtime().ui.field78abad9, 0);
-    EXPECT_EQ(TextOf(stage->Runtime().duel.rivalName), "Brezal");
+    EXPECT_EQ(stage->world->GameUi().field78abad9, 0);
+    EXPECT_EQ(TextOf(stage->world->Duel().rivalName), "Brezal");
 }
 
 INSTANTIATE_TEST_SUITE_P(TwoMaps, SocialEventsTest, ::testing::Values(Lorencia, Devias));

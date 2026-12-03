@@ -85,7 +85,7 @@ Core::Expected<void, std::string> AddTheExperienceMessage(std::uint32_t amount, 
         return Core::Unexpected(std::string("0x555190: no hay con qué medir el mensaje de la experiencia"));
     const std::string text = Crt::Sprintf(CString(*format), amount);
     // 0x576798c and 0x5767990, in .bss: nothing MuRet ports writes a name to them (*inferred*, P-C252 d).
-    return Chat::AddGameMessage(chat.world.Runtime(), *chat.measure, chat.screen, std::string_view{}, text,
+    return Chat::AddGameMessage(chat.world, chat.chat, *chat.measure, chat.screen, std::string_view{}, text,
                                 Ui::SystemMessage);
 }
 
@@ -131,9 +131,9 @@ void PushOffTheBridge(Kernel::ActorState& actor, std::size_t cell,
 }
 
 // 0x4d07c0 with both arguments on the same character.
-Core::Expected<void, std::string> DieInTheCastle(Kernel::ActorState& actor, const ActorCombatContext& combat)
+Core::Expected<void, std::string> DieInTheCastle(Kernel::ActorState& actor, const ActorCombatContext& combat,
+                                                 Events::EventsState& events)
 {
-    Kernel::WorldRuntime& runtime = combat.world.Runtime();
     const auto& attributes = Terrain::TerrainOrEmpty(combat.terrain).attributes;
     if (!attributes)
         return Core::Unexpected(std::string("0x4d07ff: faltan los atributos del mundo cargado"));
@@ -147,7 +147,7 @@ Core::Expected<void, std::string> DieInTheCastle(Kernel::ActorState& actor, cons
         Data::Terrain::CellIndex(static_cast<std::uint8_t>(*x & 0xff), static_cast<std::uint8_t>(*y & 0xff));
     const std::uint16_t wall = attributes->cells[cell];
     actor.byte1a1 = 0;
-    const std::int32_t map = runtime.map;
+    const Maps::MapId map = combat.world.CurrentMap();
     auto& random = combat.random;
     if (map >= FirstChaosCastleMap && map <= LastChaosCastleMap && (wall & FallWall) == FallWall)
     {
@@ -162,15 +162,15 @@ Core::Expected<void, std::string> DieInTheCastle(Kernel::ActorState& actor, cons
         actor.pushOrigin = actor.position;
         actor.floatD8 = static_cast<float>(static_cast<double>(actor.floatD8) -
                                            (static_cast<double>(drawn) + static_cast<double>(3.0f)));
-        runtime.RequestSound(ChaosCastleFallSound);
+        combat.world.RequestSound(ChaosCastleFallSound);
     }
     else if ((wall & PushWall) == PushWall)
     {
         PushOffTheBridge(actor, cell, attributes->cells, random);
     }
     // 0x4d0a0c..0x4d0a25: the hero with the event object returns it to 0x40ba20.
-    if (&actor == &combat.world.Hero() && runtime.events.eventObject)
-        Events::ResetThePlayState(*runtime.events.eventObject);
+    if (&actor == &combat.world.Hero() && events.eventObject)
+        Events::ResetThePlayState(*events.eventObject);
     return {};
 }
 } // namespace
@@ -198,7 +198,7 @@ Core::Expected<void, std::string> ApplyKillExperience(const Protocol::Combat::Ki
     dead.dying = 1;
     dead.movement = 0;
     {
-        const Models::LogicalAccess own(world.Runtime().ownRecordDepth, combat.random, Models::OwnRecordCloseRandoms);
+        const Models::LogicalAccess own(world.OwnRecordDepth(), combat.random, Models::OwnRecordCloseRandoms);
         world.OwnCharacter().experience += reply.amount;
     }
     if (reply.amount == 0)
@@ -206,16 +206,17 @@ Core::Expected<void, std::string> ApplyKillExperience(const Protocol::Combat::Ki
     return AddTheExperienceMessage(reply.amount, chat);
 }
 
-Core::Expected<void, std::string> ApplyDeath(const Protocol::Combat::Death& reply, const ActorCombatContext& combat)
+Core::Expected<void, std::string> ApplyDeath(const Protocol::Combat::Death& reply, const ActorCombatContext& combat,
+                                             Events::EventsState& events)
 {
     Kernel::WorldState& world = combat.world;
     Kernel::ActorState& actor = world.Actors()[Kernel::ActorWithKey(world, reply.key)];
     actor.dying = 1;
     actor.movement = 0;
     actor.deathSkill = reply.skill;
-    const std::int32_t map = world.Runtime().map;
+    const Maps::MapId map = world.CurrentMap();
     if (map >= FirstBloodCastleMap && map <= LastChaosCastleMap)
-        return DieInTheCastle(actor, combat);
+        return DieInTheCastle(actor, combat, events);
     actor.byte1a1 = 0;
     if (!IsPushedBySkill(reply.skill))
         return {};

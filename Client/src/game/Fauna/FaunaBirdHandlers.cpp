@@ -116,7 +116,8 @@ std::error_code SpawnIcarus(FaunaStepContext& c, FaunaObject& b, std::int32_t in
     b.position.x = F32((Random(c) % 1024 - 512) + static_cast<double>(c.heroPosition.x));
     b.position.y = F32((Random(c) % 1024 - 512) + static_cast<double>(c.heroPosition.y));
     b.position.z = c.heroPosition.z;
-    if (auto error = Effect(c, b, 0x10f, c.map >= 11 && c.map <= 17 ? 3 : 1, 25))
+    if (auto error =
+            Effect(c, b, 0x10f, c.map >= Maps::FirstBloodCastleMap && c.map <= Maps::LastBloodCastleMap ? 3 : 1, 25))
         return error;
     b.angles = glm::vec3(0);
     b.angles.z = static_cast<float>(Random(c) % FullTurn);
@@ -275,7 +276,7 @@ void MoveRidingSpear(FaunaStepContext& c, FaunaObject& b, std::int32_t index)
         b.active = 0;
     if (Random(c) % 5120 == 0)
         b.active = 0;
-    if (c.map >= 11 && c.map <= 17 && b.timer <= 0)
+    if (c.map >= Maps::FirstBloodCastleMap && c.map <= Maps::LastBloodCastleMap && b.timer <= 0)
         b.active = 0;
 }
 void CommonMotion(FaunaStepContext& c, FaunaObject& b, std::int32_t index)
@@ -286,7 +287,7 @@ void CommonMotion(FaunaStepContext& c, FaunaObject& b, std::int32_t index)
         SteerFauna(b, static_cast<std::size_t>(index), c.fauna.Birds());
     b.matrix = Math::OriginalAngleMatrix(b.angles);
     float length;
-    if (c.map == 7)
+    if (c.map == Maps::AtlansMap)
     {
         if (!(b.phase >= 5))
         {
@@ -327,11 +328,11 @@ Fauna::BirdCallResult RunFaunaBirdHandler(FaunaStepContext& c, Fauna::BirdHandle
     switch (handler)
     {
     case Fauna::BirdHandler::SpawnIcarus:
-        if (c.map != 10)
+        if (c.map != Maps::IcarusMap)
             return {0, {}};
         return {1, SpawnIcarus(c, b, index)};
     case Fauna::BirdHandler::SpawnAtlans:
-        if (c.map != 7)
+        if (c.map != Maps::AtlansMap)
             return {0, {}};
         SpawnAtlans(c, b);
         return {1, {}};

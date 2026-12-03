@@ -1,5 +1,6 @@
 #include "Social/SocialRequests.h"
 
+#include "Kernel/ActorSearch.h"
 #include "Actors/ActorName.h"
 #include "Core/Expected.h"
 #include "Crt/CrtRandom.h"
@@ -14,7 +15,6 @@
 #include "Chat/ChatBubbles.h"
 #include "Social/PersonalShopTitles.h"
 #include "Kernel/PartyMembers.h"
-#include "Kernel/WorldRuntime.h"
 #include "Kernel/GameContext.h"
 #include "Kernel/WorldState.h"
 #include "Chat/ChatCommands.h"
@@ -72,7 +72,7 @@ std::int32_t ReadCell(std::uint8_t value, std::uint8_t& depth, Crt::CrtRandom& r
 // 0x451d10 and 0x451810: the character has a personal shop sign on 0x7245c8's map.
 bool HasAPersonalShop(const Kernel::WorldState& world, std::size_t index)
 {
-    return Kernel::HasShopTitle(world.Runtime().personalShop, index);
+    return Kernel::HasShopTitle(world.PersonalShop(), index);
 }
 
 // 0x5af560: neither the own personal shop (0x800) nor another's (0x20000) open, without rand().
@@ -82,23 +82,11 @@ bool NoShopOpen(const SocialRequestContext& context)
     return !panels.IsOpen(Ui::PersonalShopPanel) && !panels.IsOpen(Ui::OtherShopPanel);
 }
 
-// 0x5110d0 with a key's MOVSX: the first of the 400 alive with the same one (both with MOVSX), or 400.
-std::size_t ActorWithTheSameKey(const Kernel::WorldState& world, std::uint16_t key)
-{
-    const auto actors = world.Actors();
-    for (std::size_t index = 0; index < SearchedActors; ++index)
-    {
-        if (actors[index].alive && actors[index].key == key)
-            return index;
-    }
-    return SearchedActors;
-}
-
 // The chosen one, if any: 0x6c8e30 other than −1. The original uses it as an index without further checks.
 Core::Expected<std::optional<std::size_t>, std::string> TheChosen(const Kernel::WorldState& world,
                                                                   std::string_view where)
 {
-    const std::int32_t chosen = world.Runtime().selectedTargets[ChosenTarget];
+    const std::int32_t chosen = world.SelectedTargets()[ChosenTarget];
     if (chosen == -1)
         return std::optional<std::size_t>{};
     if (chosen < 0 || static_cast<std::size_t>(chosen) >= Kernel::ActorPoolSize)
@@ -120,7 +108,8 @@ Core::Expected<Chat::ChatCommandNotice, std::string> NamedNotice(const SocialReq
     const auto format = Ui::TextAt(&context.texts, text);
     if (!format)
         return Core::Unexpected(std::format("{}: sin el texto {} de Text.bmd", where, text));
-    const std::string name = Actors::ChatNameOf(context.world.Actors()[ActorWithTheSameKey(context.world, key)]);
+    const std::string name =
+        Actors::ChatNameOf(context.world.Actors()[Kernel::ActorWithKey(context.world, static_cast<std::int16_t>(key))]);
     return Chat::ChatCommandNotice{.text = text, .type = Ui::SystemMessage, .formatted = Crt::Sprintf(*format, name)};
 }
 
@@ -165,7 +154,7 @@ Core::Expected<void, std::string> SendInC3(const SocialRequestContext& context, 
 Core::Expected<Chat::ChatCommandOutcome, std::string> SendATradeRequest(const SocialRequestContext& context,
                                                                         std::size_t index, std::string_view where)
 {
-    if (!NoShopOpen(context) || !context.world.Runtime().drawingEnabled)
+    if (!NoShopOpen(context) || !context.world.DrawingEnabled())
         return Handled();
     const std::uint16_t key = context.world.Actors()[index].key;
     if (auto sent = SendInC3(context, Protocol::Social::WriteTradeRequest(key), where); !sent.HasValue())
@@ -179,11 +168,10 @@ Core::Expected<Chat::ChatCommandOutcome, std::string> SendATradeRequest(const So
 Core::Expected<Chat::ChatCommandOutcome, std::string> SendAPartyRequest(const SocialRequestContext& context,
                                                                         std::size_t index, std::string_view where)
 {
-    Kernel::WorldRuntime& runtime = context.world.Runtime();
-    if (!runtime.drawingEnabled)
+    if (!context.world.DrawingEnabled())
         return Handled();
     const std::uint16_t key = context.world.Actors()[index].key;
-    runtime.party.requestKey = static_cast<std::int16_t>(key);
+    context.world.Party().requestKey = static_cast<std::int16_t>(key);
     if (auto sent = SendInC3(context, Protocol::Party::WritePartyRequest(key), where); !sent.HasValue())
         return Core::Unexpected(sent.Error());
     auto notice = NamedNotice(context, PartyRequestedText, key, where);
@@ -200,20 +188,18 @@ NoticeWithTheName(const SocialRequestContext& context, std::size_t text, std::ui
 
 bool AnotherLeadsTheParty(const Kernel::WorldState& world)
 {
-    const Kernel::WorldRuntime& runtime = world.Runtime();
-    return runtime.hud.partyCount > 0 && NameUntilZero(runtime.party.slots[0].name) != Actors::ChatNameOf(world.Hero());
+    return world.Hud().partyCount > 0 && NameUntilZero(world.Party().slots[0].name) != Actors::ChatNameOf(world.Hero());
 }
 
 bool IsInTheParty(const Kernel::WorldState& world, std::size_t index)
 {
-    const Kernel::WorldRuntime& runtime = world.Runtime();
     const std::string name = Actors::ChatNameOf(world.Actors()[index]);
-    for (std::int32_t member = 0; member < runtime.hud.partyCount; ++member)
+    for (std::int32_t member = 0; member < world.Hud().partyCount; ++member)
     {
         const auto slot = static_cast<std::size_t>(member);
-        if (slot >= runtime.party.slots.size())
+        if (slot >= world.Party().slots.size())
             break;
-        if (NameUntilZero(runtime.party.slots[slot].name) == name)
+        if (NameUntilZero(world.Party().slots[slot].name) == name)
             return true;
     }
     return false;
@@ -221,7 +207,7 @@ bool IsInTheParty(const Kernel::WorldState& world, std::size_t index)
 
 bool IsTheDuelRival(const Kernel::WorldState& world, std::size_t index)
 {
-    return Actors::ChatNameOf(world.Actors()[index]) == NameUntilZero(world.Runtime().duel.rivalName);
+    return Actors::ChatNameOf(world.Actors()[index]) == NameUntilZero(world.Duel().rivalName);
 }
 
 CellDistance CellDistanceToTheHero(Kernel::WorldState& world, Crt::CrtRandom& random, std::size_t index)
@@ -239,8 +225,7 @@ CellDistance CellDistanceToTheHero(Kernel::WorldState& world, Crt::CrtRandom& ra
 bool CanBeAsked(const Kernel::WorldState& world, std::size_t index)
 {
     const Kernel::ActorState& actor = world.Actors()[index];
-    return actor.byte88 == PlayerKind && index != world.Runtime().hero &&
-           (actor.type == PlayerType || actor.byte3e3 != 0);
+    return actor.byte88 == PlayerKind && index != world.HeroIndex() && (actor.type == PlayerType || actor.byte3e3 != 0);
 }
 
 bool NextToTheHero(Kernel::WorldState& world, Crt::CrtRandom& random, std::size_t index)
@@ -339,10 +324,10 @@ Core::Expected<void, std::string> RequestADuel(const SocialRequestContext& conte
 
 Core::Expected<Chat::ChatCommandOutcome, std::string> RequestAParty(const SocialRequestContext& context)
 {
-    Kernel::WorldRuntime& runtime = context.world.Runtime();
     const Kernel::ActorState& hero = context.world.Hero();
     // 0x56f13f..0x56f1b0. strcmp: the hero's name runs on into +0x1e3 if it fills the ten bytes.
-    if (runtime.hud.partyCount > 0 && NameUntilZero(runtime.party.slots[0].name) != Actors::ChatNameOf(hero))
+    if (context.world.Hud().partyCount > 0 &&
+        NameUntilZero(context.world.Party().slots[0].name) != Actors::ChatNameOf(hero))
         return Handled({Chat::ChatCommandNotice{.text = NotTheLeaderText, .type = Ui::SystemMessage}});
     auto chosen = TheChosen(context.world, "0x56f1b1");
     if (!chosen.HasValue())

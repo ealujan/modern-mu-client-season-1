@@ -62,4 +62,9 @@ struct GameMovementState
     // How many accesses hold the counter open: the byte after its encrypted copy.
     std::uint8_t warpDepth = 0;
 };
+
+// 0x63722e and 0x59afd6: with the counter above this, the game neither draws nor moves the hero.
+inline constexpr std::int32_t WaitDrawThreshold = 30;
+// 0x6357eb: what the world's load leaves in the counter, 0x98967f.
+inline constexpr std::int32_t WorldLoadingWait = 9'999'999;
 } // namespace Client::Movement

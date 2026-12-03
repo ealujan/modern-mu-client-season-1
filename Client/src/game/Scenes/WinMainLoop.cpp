@@ -2,6 +2,7 @@
 
 #include "Core/IClock.h"
 #include "Crt/CrtRandom.h"
+#include "Maps/MapId.h"
 #include "Models/Animation.h"
 #include "Models/LogicalAccess.h"
 #include "Kernel/ActorState.h"
@@ -38,12 +39,11 @@ void Draw(Crt::CrtRandom& random, std::uint16_t count)
 
 void StepTheGameMusic(Kernel::WorldState& world, Crt::CrtRandom& random)
 {
-    Kernel::WorldRuntime& runtime = world.Runtime();
-    StepWorldAmbience(runtime, random);
+    StepWorldAmbience(world, random);
     Kernel::ActorState& hero = world.Hero();
-    Music::StepTheMapMusic(runtime.music, runtime.map, hero.safeZone != 0, runtime.heroCellLayer,
+    Music::StepTheMapMusic(world.Music(), world.CurrentMap(), hero.safeZone != 0, world.HeroCellLayer(),
                            [&hero, &random] { return InTheDeviasChurch(hero, random); });
-    Events::Crywolf::StepTheCrywolfMusic(runtime);
+    Events::Crywolf::StepTheCrywolfMusic(world, world.CurrentMap());
 }
 } // namespace
 
@@ -91,18 +91,19 @@ bool InTheDeviasChurch(Kernel::ActorState& hero, Crt::CrtRandom& random)
            read(hero.cellY, hero.cellYAccesses, hero.cellYLeft) <= 31;
 }
 
-void StepWorldAmbience(Kernel::WorldRuntime& runtime, Crt::CrtRandom& random)
+void StepWorldAmbience(Kernel::WorldState& world, Crt::CrtRandom& random)
 {
+    Kernel::WorldRuntime& runtime = world.Runtime();
     constexpr Audio::SoundId Wind{0}, Rain{1}, Forest{2}, Dungeon{3}, Tower{5}, Atlans{6}, Tarkan{7}, Icarus{0x14};
-    const auto loop = [&runtime](Audio::SoundId id) { runtime.RequestSound(id, std::nullopt, true); };
-    const std::int32_t map = runtime.map;
-    switch (map)
+    const auto loop = [&world](Audio::SoundId id) { world.RequestSound(id, std::nullopt, true); };
+    const Maps::MapId map = world.CurrentMap();
+    switch (Maps::Number(map))
     {
-    case 0:
-        if (runtime.heroCellLayer == 4)
+    case Maps::Number(Maps::LorenciaMap):
+        if (world.HeroCellLayer() == 4)
         {
-            runtime.StopSound(Wind, true);
-            runtime.StopSound(Rain, true);
+            world.StopSound(Wind, true);
+            world.StopSound(Rain, true);
         }
         else
         {
@@ -111,30 +112,30 @@ void StepWorldAmbience(Kernel::WorldRuntime& runtime, Crt::CrtRandom& random)
                 loop(Rain);
         }
         break;
-    case 1:
+    case Maps::Number(Maps::DungeonMap):
         loop(Dungeon);
         break;
-    case 2:
-        if (runtime.heroCellLayer == 3 || runtime.heroCellLayer >= 10)
-            runtime.StopSound(Wind, true);
+    case Maps::Number(Maps::DeviasMap):
+        if (world.HeroCellLayer() == 3 || world.HeroCellLayer() >= 10)
+            world.StopSound(Wind, true);
         else
             loop(Wind);
         break;
-    case 3:
+    case Maps::Number(Maps::NoriaMap):
         loop(Wind);
         if (random.Next() % 512 == 0)
-            runtime.RequestSound(Forest);
+            world.RequestSound(Forest);
         break;
-    case 4:
+    case Maps::Number(Maps::LostTowerMap):
         loop(Tower);
         break;
-    case 7:
+    case Maps::Number(Maps::AtlansMap):
         loop(Atlans);
         break;
-    case 8:
+    case Maps::Number(Maps::TarkanMap):
         loop(Tarkan);
         break;
-    case 10:
+    case Maps::Number(Maps::IcarusMap):
         loop(Icarus);
         if (random.Next() % 100 != 0)
             random.Discard(1);
@@ -142,28 +143,28 @@ void StepWorldAmbience(Kernel::WorldRuntime& runtime, Crt::CrtRandom& random)
     default:
         break;
     }
-    if (map != 0 && map != 2 && map != 3)
-        runtime.StopSound(Wind, true);
-    if (map != 0 && map != 9)
-        runtime.StopSound(Rain, true);
-    if (map != 1)
-        runtime.StopSound(Dungeon, true);
-    if (map != 3)
-        runtime.StopSound(Forest, true);
-    if (map != 4)
-        runtime.StopSound(Tower, true);
-    if (map != 7)
-        runtime.StopSound(Atlans, true);
-    if (map != 8)
-        runtime.StopSound(Tarkan, true);
-    if (map != 10)
-        runtime.StopSound(Icarus, true);
+    if (map != Maps::LorenciaMap && map != Maps::DeviasMap && map != Maps::NoriaMap)
+        world.StopSound(Wind, true);
+    if (map != Maps::LorenciaMap && map != Maps::DevilSquareMap)
+        world.StopSound(Rain, true);
+    if (map != Maps::DungeonMap)
+        world.StopSound(Dungeon, true);
+    if (map != Maps::NoriaMap)
+        world.StopSound(Forest, true);
+    if (map != Maps::LostTowerMap)
+        world.StopSound(Tower, true);
+    if (map != Maps::AtlansMap)
+        world.StopSound(Atlans, true);
+    if (map != Maps::TarkanMap)
+        world.StopSound(Tarkan, true);
+    if (map != Maps::IcarusMap)
+        world.StopSound(Icarus, true);
 }
 
 void FinishTheWinMainLoop(WinMainLoopState& loop, Kernel::WorldState& world, Crt::CrtRandom& random, Core::Duration now,
                           Models::OriginalFramePace pace, bool gameScene)
 {
-    world.Runtime().ui.enterPressed = false;
+    world.GameUi().enterPressed = false;
     const int frames = loop.frames.FramesAt(now, pace);
     const auto systemTime =
         static_cast<std::uint32_t>(std::chrono::duration_cast<std::chrono::milliseconds>(now).count());
@@ -172,7 +173,7 @@ void FinishTheWinMainLoop(WinMainLoopState& loop, Kernel::WorldState& world, Crt
         if (gameScene)
             StepTheGameMusic(world, random);
         CloseTheFrameCounter(random);
-        Hud::RunTheSlideTimer(world, random, systemTime, gameScene);
+        Hud::RunTheSlideTimer(world, world.Runtime().chat, random, systemTime, gameScene);
         StepTheWinMainLoop(loop.counters, random);
     }
 }

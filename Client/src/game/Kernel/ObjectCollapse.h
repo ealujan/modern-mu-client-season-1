@@ -1,5 +1,7 @@
 #pragma once
 
+#include "Maps/MapId.h"
+
 #include <cstdint>
 
 // What the events' packets ask of 0x5ff960 (Events/ObjectCollapse.h), which the chaos box's price also reads.
@@ -11,7 +13,7 @@ namespace Client::Kernel
 // end of each step, also at −1.
 struct ObjectCollapse
 {
-    std::int32_t map = -1;
+    Maps::MapId map = Maps::NoMap;
     std::int32_t type = -1;
     std::int32_t counter = -1;
     float delay = -1.0f;

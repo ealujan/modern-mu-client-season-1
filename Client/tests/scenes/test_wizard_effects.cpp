@@ -12,7 +12,6 @@
 #include "Actors/Drawing/CharacterDrawing.h"
 #include "Joints/FaunaJointCreation.h"
 #include "Kernel/DrawTailState.h"
-#include "Kernel/WorldRuntime.h"
 #include "Kernel/WorldMap.h"
 #include "Kernel/GameContext.h"
 #include "Kernel/WorldState.h"
@@ -79,7 +78,7 @@ TEST(WizardEffectsTest, TheFallingFirePushesWhoIsClose)
     constexpr std::uint16_t Missing = 0x11;
     constexpr std::uint16_t Sword = 0;
     auto world = Client::Tests::LentWorld();
-    world->Runtime().hero = Hero;
+    world->SetHero(Hero);
     const PushedModels models;
     Client::Crt::CrtRandom random(1);
     const Client::Effects::WizardEffectServices services =

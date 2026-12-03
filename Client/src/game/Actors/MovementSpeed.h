@@ -1,6 +1,7 @@
 #pragma once
 
 #include "GameApi.h"
+#include "Maps/MapId.h"
 
 #include <cstdint>
 
@@ -17,7 +18,7 @@ struct MovementSpeedInput
     std::uint8_t itemVariant = 0;
     std::uint8_t safeZone = 0;
     std::uint32_t flags = 0;
-    std::int32_t map = -1;
+    Maps::MapId map = Maps::NoMap;
 };
 
 // A single instance across actors: the original's D0/D4, not per-actor state. The defaults are the DTO's; they do not

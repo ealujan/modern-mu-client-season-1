@@ -1,10 +1,11 @@
 #include "Hud/Dialogs/GameDialogDrawing.h"
 
+#include "Ui/GameWindowDrawing.h"
+#include "Kernel/ActorSearch.h"
 #include "Actors/ActorName.h"
 #include "Core/Expected.h"
 #include "Core/PixelSize.h"
 #include "Items/ItemsState.h"
-#include "Render/OriginalQuad.h"
 #include "Render/PackedColor.h"
 #include "Render/SpriteBatch.h"
 #include "Render/SpriteVertex.h"
@@ -24,7 +25,6 @@
 #include "ChaosMix/ChaosMixState.h"
 #include "Kernel/PartyMembers.h"
 #include "Social/SocialState.h"
-#include "Kernel/WorldRuntime.h"
 #include "Kernel/WorldState.h"
 #include "Ui/ChatInput.h"
 #include "Ui/Dialogs.h"
@@ -44,6 +44,7 @@
 #include "Events/EventsState.h"
 // The optional eventObject is read through, which needs the whole type.
 #include "Events/EventMapObject.h" // IWYU pragma: keep
+#include "Hud/ModuleStates.h"
 #include "Kernel/TradeState.h"
 #include "Kernel/PersonalShopState.h"
 
@@ -568,8 +569,6 @@ constexpr std::size_t WarRequestText = 430;
 constexpr std::size_t WarQuestionText = 431;
 constexpr std::size_t TypedWarQuestionText = 432;
 constexpr int WarRowStep = 6;
-// 0x5110d0: the 400 it walks; with none, 400.
-constexpr std::size_t KeySearched = 400;
 
 // 0x630af0..0x630cb8 (0x7d, CL9 milestone 8; also 0x71 and 0x95, from other waves): the number EDIT ([0x5763508])
 // shown (+4(0)) with +0x4c at 9 (0x468477's black and digits only), the background at 0 (+0x44(0, 0, 0, 0)), cap 7
@@ -604,7 +603,7 @@ constexpr int NumberRowStep = 6;
 struct Frame
 {
     Ui::GameHudContext& context;
-    Kernel::WorldRuntime& runtime;
+    const ModuleStates& states;
 };
 
 bool MouseIn(const Frame& frame, int left, int top, int right, int bottom)
@@ -616,18 +615,7 @@ bool MouseIn(const Frame& frame, int left, int top, int right, int bottom)
 // 0x621b60(slot, x, y, w, h, 0, 0, du, dv, 1, 1, 0): scaled in size and position, without alpha.
 void Quad(Frame& frame, std::uint16_t slot, float x, float y, float width, float height, float du, float dv)
 {
-    frame.context.sprites.Quad(Render::OriginalQuad{.slot = Render::TextureSlot{slot},
-                                                    .x = x,
-                                                    .y = y,
-                                                    .width = width,
-                                                    .height = height,
-                                                    .u = 0.0f,
-                                                    .v = 0.0f,
-                                                    .du = du,
-                                                    .dv = dv,
-                                                    .scaleSize = true,
-                                                    .scalePosition = true,
-                                                    .alpha = 0.0f});
+    Ui::WindowDrawing::Quad(frame.context.sprites, slot, x, y, width, height, du, dv);
 }
 
 // 0x459ec0
@@ -751,7 +739,7 @@ Core::Expected<void, std::string> DrawTheVolume(Frame& frame)
     DrawText(frame, x + CenterX, VolumeY, text.Value());
     const std::int32_t barX = x + VolumeBarOffset + width;
     const std::int32_t barY = VolumeBarTop;
-    Ui::GameUiState& ui = frame.runtime.ui;
+    Ui::GameUiState& ui = frame.context.world.GameUi();
     if (!frame.context.projecting)
     {
         ui.volumeBarX = barX;
@@ -773,7 +761,7 @@ Core::Expected<void, std::string> DrawTheVolume(Frame& frame)
 void DrawTheGlow(Frame& frame)
 {
     Render::SpriteBatch& sprites = frame.context.sprites;
-    const std::int32_t detail = frame.runtime.ui.glowDetail;
+    const std::int32_t detail = frame.context.world.GameUi().glowDetail;
     sprites.SetBlend(BlendMode::Alpha);
     sprites.SetColor(FrameGrey);
     sprites.ColorQuad(268.0f, 198.0f, 102.0f, 22.0f);
@@ -806,14 +794,15 @@ Core::Expected<void, std::string> DrawTheOptions(Frame& frame)
     frame.context.sprites.SetBlend(BlendMode::Alpha);
     if (auto drawn = DrawCenteredText(frame, OptionsTitleY, OptionsTitleText); !drawn.HasValue())
         return drawn;
-    if (auto drawn = DrawTheSwitch(frame, AutoAttackY, AutoAttackText, frame.runtime.ui.autoAttack); !drawn.HasValue())
+    if (auto drawn = DrawTheSwitch(frame, AutoAttackY, AutoAttackText, frame.context.world.GameUi().autoAttack);
+        !drawn.HasValue())
         return drawn;
-    if (auto drawn = DrawTheSwitch(frame, NoticeSoundY, NoticeSoundText, frame.runtime.chat.noticeSound);
+    if (auto drawn = DrawTheSwitch(frame, NoticeSoundY, NoticeSoundText, frame.states.chat.noticeSound);
         !drawn.HasValue())
         return drawn;
     if (auto drawn = DrawTheVolume(frame); !drawn.HasValue())
         return drawn;
-    if (auto drawn = DrawTheSwitch(frame, SlidesY, SlidesText, frame.runtime.chat.slidesOn); !drawn.HasValue())
+    if (auto drawn = DrawTheSwitch(frame, SlidesY, SlidesText, frame.states.chat.slidesOn); !drawn.HasValue())
         return drawn;
     // 0x62e2c4: 0x69fd9b(buffer, text 1840), the text as the format. MuRet copies it as is: a '%' would come out
     // different.
@@ -832,7 +821,7 @@ void DrawTheArrow(Frame& frame, bool atTheEnd, int left, int right, float x, flo
     Render::SpriteBatch& sprites = frame.context.sprites;
     const Ui::Point mouse = frame.context.mouse;
     sprites.SetColor(White);
-    bool& click = frame.runtime.mouse.pendingClick;
+    bool& click = frame.context.world.Mouse().pendingClick;
     if (atTheEnd)
         sprites.SetColor(FrameGrey);
     else if (left < mouse.x && ArrowTop < mouse.y && mouse.x < right && mouse.y < ArrowBottom)
@@ -862,13 +851,13 @@ int BoxRowsOf(const Ui::DialogBoxState& box, std::int32_t id)
 
 void DrawTheBox(Frame& frame, std::int32_t id)
 {
-    const int rows = BoxRowsOf(frame.runtime.dialogBox, id);
+    const int rows = BoxRowsOf(frame.context.world.DialogBox(), id);
     Quad(frame, BoxEdgeSlot, BoxLeft, BoxTop, BoxWidth, BoxEdgeHeight, MessageBoxDu, BoxDv);
     int y = BoxFirstRowY;
     for (int row = 0; row < rows; ++row, y += BoxRowStep)
         Quad(frame, BoxRowSlot, BoxLeft, static_cast<float>(y), BoxWidth, BoxRowHeight, MessageBoxDu, BoxDv);
     Quad(frame, BoxEdgeSlot, BoxLeft, static_cast<float>(y), BoxWidth, BoxEdgeHeight, MessageBoxDu, BoxDv);
-    for (const Ui::DialogButton& button : frame.runtime.dialogBox.buttons)
+    for (const Ui::DialogButton& button : frame.context.world.DialogBox().buttons)
     {
         if (button.state <= 0)
             continue;
@@ -879,7 +868,7 @@ void DrawTheBox(Frame& frame, std::int32_t id)
     }
     if (id != Ui::PagedDialog)
         return;
-    const Ui::DialogBoxState& box = frame.runtime.dialogBox;
+    const Ui::DialogBoxState& box = frame.context.world.DialogBox();
     frame.context.sprites.SetBlend(BlendMode::Alpha);
     DrawTheArrow(frame, box.page == 0, LeftArrowLeft, LeftArrowRight, LeftArrowX, LeftArrowDegrees);
     DrawTheArrow(frame, box.page == box.lastPage, RightArrowLeft, RightArrowRight, RightArrowX, RightArrowDegrees);
@@ -890,7 +879,7 @@ void DrawTheBox(Frame& frame, std::int32_t id)
 // its color and, if its first byte is not 0, its line (the y goes down only with those drawn). At the end, white.
 Core::Expected<void, std::string> DrawTheBoxText(Frame& frame, std::int32_t id)
 {
-    const Ui::DialogBoxState& box = frame.runtime.dialogBox;
+    const Ui::DialogBoxState& box = frame.context.world.DialogBox();
     std::int32_t y = Ui::DialogTextTop(box, id);
     for (std::int32_t row = 0; row < box.lineCount; ++row, y += Ui::DialogLineStep)
         DrawCentered(frame, y, Ui::DialogRow(box, static_cast<std::size_t>(row)));
@@ -1064,7 +1053,7 @@ Core::Expected<void, std::string> DrawTheJewelMenu(Frame& frame)
 void PaintTheJewelKind(Frame& frame, int kind, bool hovered)
 {
     Kernel::HudState& hud = frame.context.hud;
-    if (frame.runtime.chaosMix.jewels.kind == kind)
+    if (frame.states.chaosMix.jewels.kind == kind)
     {
         hud.dcFont = Render::Text::FontKind::Bold;
         frame.context.sprites.SetColor(JewelChosen);
@@ -1085,7 +1074,7 @@ Core::Expected<void, std::string> DrawTheJewelChoice(Frame& frame)
 {
     Render::SpriteBatch& sprites = frame.context.sprites;
     Kernel::HudState& hud = frame.context.hud;
-    const std::uint8_t chosen = frame.runtime.chaosMix.jewels.kind;
+    const std::uint8_t chosen = frame.states.chaosMix.jewels.kind;
     sprites.SetColor(White);
     DrawTheFrame(frame, MixModeTop, JewelChoiceRows);
     float y = JewelChoiceTop;
@@ -1158,7 +1147,7 @@ Core::Expected<void, std::string> DrawTheJewelUnmix(Frame& frame)
 {
     Render::SpriteBatch& sprites = frame.context.sprites;
     Kernel::HudState& hud = frame.context.hud;
-    const std::uint8_t chosen = frame.runtime.chaosMix.jewels.kind;
+    const std::uint8_t chosen = frame.states.chaosMix.jewels.kind;
     sprites.SetColor(White);
     DrawTheFrame(frame, MixModeTop, chosen == NoDialogItem ? JewelUnmixShortRows : JewelUnmixRows);
     float x = JewelUnmixKindLeft;
@@ -1204,8 +1193,9 @@ Core::Expected<void, std::string> DrawTheJewelUnmix(Frame& frame)
         return Core::Unexpected(std::move(list).Error());
     DrawText(frame, UnmixNotesX, UnmixListTextY, list.Value());
     // 0x62f71a..0x62f739: the list's corner (0x45a9d0) and its drawing (0x402b20 → 0x4832e0).
-    ChaosMix::JewelBundleList& bundles = frame.runtime.chaosMix.jewels.bundles;
-    if (auto drawn = ChaosMix::DrawTheBundleList(frame.context, UnmixListX, bundles.height + UnmixListBottom);
+    ChaosMix::JewelBundleList& bundles = frame.states.chaosMix.jewels.bundles;
+    if (auto drawn = ChaosMix::DrawTheBundleList(frame.context, frame.states.chaosMix.jewels, UnmixListX,
+                                                 bundles.height + UnmixListBottom);
         !drawn.HasValue())
         return drawn;
     // 0x62f73e..0x62f785: the OK, with the color and the blend the list left.
@@ -1262,7 +1252,7 @@ Core::Expected<void, std::string> DrawTheJewelResult(Frame& frame)
     Kernel::HudState& hud = frame.context.hud;
     sprites.SetColor(White);
     DrawTheFrame(frame, MixModeTop, JewelNoteRows);
-    auto title = TextOf(frame, frame.runtime.chaosMix.jewels.mode == 0 ? MixText : UnmixText);
+    auto title = TextOf(frame, frame.states.chaosMix.jewels.mode == 0 ? MixText : UnmixText);
     if (!title.HasValue())
         return Core::Unexpected(std::move(title).Error());
     auto result = TextOf(frame, JewelResultText);
@@ -1333,12 +1323,12 @@ Core::Expected<void, std::string> DrawTheWarningBox(Frame& frame, std::int32_t i
     for (int row = 0; row < rows; ++row, y += BoxRowStep)
         Quad(frame, BoxRowSlot, BoxLeft, static_cast<float>(y), BoxWidth, BoxRowHeight, MessageBoxDu, BoxDv);
     Quad(frame, BoxEdgeSlot, BoxLeft, static_cast<float>(y), BoxWidth, BoxEdgeHeight, MessageBoxDu, BoxDv);
-    const Ui::DialogBoxState& box = frame.runtime.dialogBox;
+    const Ui::DialogBoxState& box = frame.context.world.DialogBox();
     for (std::size_t index = 0; index < box.buttons.size(); ++index)
     {
         if (id == Ui::ChaosCastleDialog)
         {
-            const bool noItem = frame.runtime.items.dialogItem.scalar1Low == NoDialogItem && index == 0;
+            const bool noItem = frame.states.items.dialogItem.scalar1Low == NoDialogItem && index == 0;
             sprites.SetColor(noItem ? NoItemYesColor : White);
         }
         const Ui::DialogButton& button = box.buttons[index];
@@ -1374,7 +1364,7 @@ Core::Expected<void, std::string> DrawTheWarningBox(Frame& frame, std::int32_t i
 // it stops.
 Core::Expected<std::string, std::string> TheMixTitle(const Frame& frame)
 {
-    const ChaosMix::ChaosMixState& mix = frame.runtime.chaosMix;
+    const ChaosMix::ChaosMixState& mix = frame.states.chaosMix;
     const std::int32_t kind = mix.mixKind;
     const auto format = [&frame](std::size_t index) { return TextOf(frame, index); };
     std::size_t index = 0;
@@ -1445,7 +1435,7 @@ Core::Expected<std::string, std::string> TheMixTitle(const Frame& frame)
 // to white or the normal font. With 0x78abb14 at 2, except in 0x96 and 0x9a, the mix title goes first.
 Core::Expected<void, std::string> DrawTheWarningRows(Frame& frame, std::int32_t id)
 {
-    const std::int32_t choice = frame.runtime.trade.warningKind;
+    const std::int32_t choice = frame.context.world.Trade().warningKind;
     const int top = YesNoTopOf(id) + YesNoTextDrop;
     int x = YesNoTextX;
     int y = top + YesNoTextDrop;
@@ -1483,7 +1473,7 @@ Core::Expected<void, std::string> DrawTheWarningRows(Frame& frame, std::int32_t 
             y = top + LowerTextDrop;
         }
     }
-    const Ui::DialogBoxState& box = frame.runtime.dialogBox;
+    const Ui::DialogBoxState& box = frame.context.world.DialogBox();
     for (std::int32_t row = 0; row < box.lineCount; ++row, y += Ui::DialogLineStep)
     {
         sprites.SetColor(YesNoRowColor);
@@ -1515,7 +1505,7 @@ Core::Expected<void, std::string> DrawTheWarningRows(Frame& frame, std::int32_t 
 // 0x632a45..0x632aeb: 0xa9's lines, and at the end the normal font (without returning to white).
 void DrawTheBlessRows(Frame& frame)
 {
-    const Ui::DialogBoxState& box = frame.runtime.dialogBox;
+    const Ui::DialogBoxState& box = frame.context.world.DialogBox();
     frame.context.hud.dcFont = Render::Text::FontKind::Bold;
     frame.context.sprites.SetColor(BlessRowColor);
     int y = LowerYesNoTextY;
@@ -1549,7 +1539,7 @@ std::optional<JewelDrawing> JewelDrawingOf(std::int32_t id)
 // 0x5762ec0. An intermediate pass works on a copy and does not move the focus.
 template <typename Setup> void DrawTheDialogEdit(Frame& frame, Setup setup)
 {
-    Ui::ChatInputState& input = frame.runtime.chatInput;
+    Ui::ChatInputState& input = frame.context.world.ChatInput();
     Ui::OldEdit copy = input.dialogEdit;
     Ui::OldEdit& edit = frame.context.projecting ? copy : input.dialogEdit;
     setup(edit);
@@ -1557,7 +1547,7 @@ template <typename Setup> void DrawTheDialogEdit(Frame& frame, Setup setup)
     if (!frame.context.projecting)
     {
         input.focus = Ui::ChatFocus::Dialog;
-        frame.runtime.ui.focusedList = edit.base.id;
+        frame.context.world.GameUi().focusedList = edit.base.id;
     }
     const Ui::OldWindowDrawContext drawing{.sprites = frame.context.sprites,
                                            .text = frame.context.text,
@@ -1607,14 +1597,14 @@ void DrawTheShopBox(Frame& frame)
 // 0x631c91 (0x73) and 0x631d2f (0x91): their centered texts.
 Core::Expected<void, std::string> DrawTheMoneyText(Frame& frame)
 {
-    const std::int32_t mark = frame.runtime.trade.field78abacc;
+    const std::int32_t mark = frame.context.world.Trade().field78abacc;
     const std::size_t index = mark == 0 ? MoneyZeroText : mark == 1 ? MoneyOneText : MoneyOtherText;
     return DrawCenteredText(frame, GenericTextY, index);
 }
 
 Core::Expected<void, std::string> DrawTheShopText(Frame& frame)
 {
-    const std::int32_t mode = frame.runtime.personalShop.dialogMode;
+    const std::int32_t mode = frame.context.world.PersonalShop().dialogMode;
     if (mode == ShopTitleMode)
         return DrawCenteredText(frame, ShopTextY, ShopTitleText);
     if (mode == ShopPriceMode)
@@ -1640,7 +1630,7 @@ void DrawTheYesNoBox(Frame& frame)
 void DrawTheNumberBox(Frame& frame)
 {
     Quad(frame, MessageBoxSlot, BoxLeft, BoxTop, BoxWidth, GenericBoxHeight, MessageBoxDu, 1.0f);
-    Ui::ChatInputState& input = frame.runtime.chatInput;
+    Ui::ChatInputState& input = frame.context.world.ChatInput();
     Ui::OldEdit& field = input.numberField;
     Ui::ShowTheNumberField(input, ShownField);
     field.filter = NumberFieldFilter;
@@ -1652,7 +1642,7 @@ void DrawTheNumberBox(Frame& frame)
     field.base.y = NumberFieldY;
     Ui::FocusTheNumberField(input);
     if (input.focus == Ui::ChatFocus::NumberField)
-        frame.runtime.ui.focusedList = field.base.id;
+        frame.context.world.GameUi().focusedList = field.base.id;
     Render::SpriteBatch& sprites = frame.context.sprites;
     sprites.SetBlend(BlendMode::Alpha);
     Ui::OldEdit projected = field;
@@ -1675,8 +1665,8 @@ void DrawTheNumberBox(Frame& frame)
 // them at 24). All without blend: 0x63140b sets the normal one later, and its switch has no 0x9c.
 void DrawTheConfirmBox(Frame& frame)
 {
-    frame.runtime.dialogs.current = ConfirmDialog;
-    const Social::ConfirmBoxState& box = frame.runtime.social.confirmBox;
+    frame.context.world.Dialogs().current = ConfirmDialog;
+    const Social::ConfirmBoxState& box = frame.states.social.confirmBox;
     const std::int32_t step = Render::Text::FontStepFor(frame.context.sprites.Screen().width) + ConfirmLineGap;
     const std::int32_t height = step * static_cast<std::int32_t>(box.lines.size());
     const auto rows = static_cast<float>(height + ConfirmRowsExtra);
@@ -1712,20 +1702,6 @@ void DrawTheConfirmBox(Frame& frame)
     }
 }
 
-// 0x5110d0([0x78aba4c]): the first live one of the 400 whose +0x1f4 (MOVSX) is the stored key, which /party sets with
-// MOVSX and the 40 unsigned; with none, 400.
-std::size_t InviterOf(const Kernel::WorldState& world, std::int32_t key)
-{
-    const auto actors = world.Actors();
-    for (std::size_t index = 0; index < KeySearched; ++index)
-    {
-        const Kernel::ActorState& actor = actors[index];
-        if (actor.alive && static_cast<std::int32_t>(static_cast<std::int16_t>(actor.key)) == key)
-            return index;
-    }
-    return KeySearched;
-}
-
 // The trade partner's name (0x78aba1c, with its terminator), up to the first 0.
 std::string_view TradeNameOf(const Kernel::TradeState& trade)
 {
@@ -1744,7 +1720,8 @@ Core::Expected<void, std::string> DrawTheInvitation(Frame& frame, std::int32_t i
     if (id == PartyInviteDialog)
     {
         const Kernel::WorldState& world = frame.context.world;
-        const Kernel::ActorState& inviter = world.Actors()[InviterOf(world, frame.runtime.party.requestKey)];
+        const Kernel::ActorState& inviter =
+            world.Actors()[Kernel::ActorWithKey(world, frame.context.world.Party().requestKey)];
         DrawCentered(frame, InvitationRowY - PartyRowStep, Crt::Sprintf(format.Value(), Actors::ChatNameOf(inviter)));
         auto question = TextOf(frame, PartyQuestionText);
         if (!question.HasValue())
@@ -1753,7 +1730,8 @@ Core::Expected<void, std::string> DrawTheInvitation(Frame& frame, std::int32_t i
         return {};
     }
     frame.context.hud.dcFont = Render::Text::FontKind::BigBold;
-    DrawCentered(frame, InvitationRowY - TradeRowStep, Crt::Sprintf(format.Value(), TradeNameOf(frame.runtime.trade)));
+    DrawCentered(frame, InvitationRowY - TradeRowStep,
+                 Crt::Sprintf(format.Value(), TradeNameOf(frame.context.world.Trade())));
     frame.context.hud.dcFont = Render::Text::FontKind::Normal;
     auto question = TextOf(frame, TradeQuestionText);
     if (!question.HasValue())
@@ -1769,7 +1747,7 @@ Core::Expected<void, std::string> DrawTheWarRequest(Frame& frame)
     auto format = TextOf(frame, WarRequestText);
     if (!format.HasValue())
         return Core::Unexpected(std::move(format).Error());
-    const Guild::GuildState& guild = frame.runtime.guild;
+    const Guild::GuildState& guild = frame.states.guild;
     const auto end = std::ranges::find(guild.rival, '\0');
     const std::string_view rival(guild.rival.data(), static_cast<std::size_t>(end - guild.rival.begin()));
     DrawCentered(frame, InvitationRowY - WarRowStep, Crt::Sprintf(format.Value(), rival));
@@ -1791,9 +1769,9 @@ Core::Unexpected<std::string> CutTheDialog(std::int32_t id)
 }
 } // namespace
 
-Core::Expected<void, std::string> DrawTheGameDialogs(Ui::GameHudContext& context)
+Core::Expected<void, std::string> DrawTheGameDialogs(Ui::GameHudContext& context, const ModuleStates& states)
 {
-    Frame frame{.context = context, .runtime = context.world.Runtime()};
+    Frame frame{.context = context, .states = states};
     Render::SpriteBatch& sprites = context.sprites;
     // 0x62db60..0x62dba1: 0x6c8e70 at 0x100 (read by 0x553ae0, which does not run here), no blend, white, the normal
     // font in the DC and the text colors.
@@ -1801,7 +1779,7 @@ Core::Expected<void, std::string> DrawTheGameDialogs(Ui::GameHudContext& context
     sprites.SetColor(White);
     context.hud.dcFont = Render::Text::FontKind::Normal;
     context.hud.textColors = DialogTextColors;
-    const std::int32_t id = frame.runtime.dialogs.current;
+    const std::int32_t id = frame.context.world.Dialogs().current;
     std::optional<GenericText> generic{};
     for (const GenericText& entry : GenericTexts)
     {
@@ -1879,8 +1857,8 @@ Core::Expected<void, std::string> DrawTheGameDialogs(Ui::GameHudContext& context
     {
         // 0x632a2b: [0x723c60] + 0x10, the event object's box text (0x40bdd0, 0x40c440 or 0x405220), by its kind (CL9
         // milestone 11, Events/EventDrawing). Without the object, nothing.
-        if (frame.runtime.events.eventObject)
-            return Events::DrawTheEventBoxText(frame.context, *frame.runtime.events.eventObject);
+        if (frame.states.events.eventObject)
+            return Events::DrawTheEventBoxText(frame.context, *frame.states.events.eventObject);
     }
     else if (id == PartyInviteDialog || id == TradeInviteDialog)
         return DrawTheInvitation(frame, id);

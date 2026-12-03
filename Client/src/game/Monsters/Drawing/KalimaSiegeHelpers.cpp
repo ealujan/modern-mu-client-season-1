@@ -40,7 +40,7 @@ using Math::BoneTransform;
 using Result = Core::Expected<void, std::string>;
 
 using Maps::IsKalimaMap;
-constexpr std::int32_t CastleMap = Maps::CastleSiegeMap;
+constexpr Maps::MapId CastleMap = Maps::CastleSiegeMap;
 constexpr std::uint8_t DeadAction = 6;
 constexpr std::uint16_t NoModel = 0xffff;
 
@@ -87,18 +87,6 @@ float RandomTurn(Crt::CrtRandom& random)
     return static_cast<float>(random.Next() % Turn);
 }
 
-// 0x620a90 and 0x620b10 set the blend with its integer profile and touch neither the depth test nor the bound texture
-// (as the ground marks do, GroundMarks.cpp).
-Render::ModelDrawState Blended(Render::ModelDrawState state, Render::ModelBlend blend)
-{
-    state.blend = blend;
-    state.cullEnabled.reset();
-    state.depthWrite.reset();
-    state.alphaTest.reset();
-    state.texture2d.reset();
-    return state;
-}
-
 // The services of 0x43c150 and 0x42dfe0 over the pass.
 class Helper
 {
@@ -125,9 +113,8 @@ public:
     [[nodiscard]] glm::vec3 Point(std::size_t bone, const glm::vec3& offset) const
     {
         const Kernel::ActorState& actor = m_pass.actor;
-        const BoneTransform matrix = bone < actor.bodyPose.size() ? actor.bodyPose[bone] : BoneTransform(0.0f);
-        return Math::OriginalTransformPosition(Math::OriginalMatrixOf(matrix), offset, actor.scale,
-                                               m_pass.modelOrigin.value_or(actor.position));
+        return Math::OriginalBonePoint(actor.bodyPose, bone, offset, actor.scale,
+                                       m_pass.modelOrigin.value_or(actor.position));
     }
 
     // 0x5491e0(texture, position, scale, light, object, rotation, blend).
@@ -434,10 +421,10 @@ Result StepKundunAttacks(const Helper& helper)
         // 0x43d126..0x43d1b3: twenty-four 0x6ee/14 joints from bone 49 at height 400, every 30 degrees.
         glm::vec3 point = helper.Point(HandBone, {});
         point.z = 400.0f;
-        constexpr int FullTurn = 720;
+        constexpr int TwoTurns = 720;
         constexpr int TurnStep = 30;
         constexpr float Width = 100.0f;
-        for (int turn = 0; turn < FullTurn; turn += TurnStep)
+        for (int turn = 0; turn < TwoTurns; turn += TurnStep)
         {
             glm::vec3 angles{0.0f, 0.0f, static_cast<float>(turn)};
             if (auto made = helper.Joint({0x6ee, point, point, angles, 14, nullptr, Width, 0, 0, 0, -1}, "0x43d19f");
@@ -868,12 +855,12 @@ Core::Expected<void, std::string> DrawCastleGlow(const KalimaSiegeHelperPass& pa
     if (mode == Subtractive)
     {
         // 0x42a1de: 0x620b10, and the light at (v, v, v).
-        pass.batch.SetState(Blended(pass.batch.State(), Render::ModelBlend::Subtractive));
+        pass.batch.SetState(Render::Blended(pass.batch.State(), Render::ModelBlend::Subtractive));
         light = glm::vec3(lum);
     }
     else
     {
-        pass.batch.SetState(Blended(pass.batch.State(), Render::ModelBlend::Additive));
+        pass.batch.SetState(Render::Blended(pass.batch.State(), Render::ModelBlend::Additive));
         for (int axis = 0; axis < 3; ++axis)
             light[axis] = F32(D(lum) * D(light[axis]));
     }

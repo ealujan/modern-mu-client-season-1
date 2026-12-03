@@ -17,7 +17,7 @@
 // The selection bar (window +0x7f50 of mode 4: 0x63e820 builds it, 0x63ec00 draws it and
 // 0x63eb90 handles it; 06 § La selección de personaje, "La barra"). Not modal: it covers only its
 // rectangle, and the characters are not picked under it. The text of the first 0D with 1 that arrives at the
-// selection (+0x511) is kept by the game (WorldRuntime): the original's bar is built once. It is
+// selection (+0x511) is kept by the game (the chat's state): the original's bar is built once. It is
 // handled in the step (Q-C81). *Static*, and the place *emulated* on four screens.
 namespace Client::FrontEnd
 {

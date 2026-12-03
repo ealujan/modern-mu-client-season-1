@@ -6,6 +6,7 @@
 #include "Data/Terrain/TerrainAttributes.h"
 #include "Data/Terrain/TerrainHeights.h"
 #include "Data/Terrain/TerrainMapping.h"
+#include "Maps/MapId.h"
 #include "Models/Cloth.h"
 #include "Actors/Drawing/CharacterDrawing.h"
 #include "Fauna/FaunaObject.h"
@@ -55,7 +56,8 @@ class FaunaStepTest : public ::testing::Test
 {
 protected:
     Client::Fauna::FaunaState m_fauna;
-    std::int32_t m_map = 0, m_storm = 0;
+    Client::Maps::MapId m_map{};
+    std::int32_t m_storm = 0;
     glm::vec3 m_hero{1000, 1000, 0};
     std::uint8_t m_action = 0, m_flag = 0;
     Client::Terrain::WorldTerrain m_terrain;
@@ -125,7 +127,7 @@ TEST_F(FaunaStepTest, CommonMovementSeesLivingNeighborsOutsideTheStepPrefix)
 }
 TEST_F(FaunaStepTest, KalimaGateReadsTheSharedCounterAndSpendsItsCloseDraws)
 {
-    m_map = 24;
+    m_map = Client::Maps::MapId{24};
     m_cloth.logicSteps = 99;
     auto context = Context();
     auto& bird = m_fauna.Birds()[0];
@@ -158,7 +160,7 @@ TEST_F(FaunaStepTest, LorenciaBirthAndStepUseTheRealSharedRandomAndTerrain)
 
 TEST_F(FaunaStepTest, IcarusSpawnHasSixDrawsAndWritesTheNativeFlightFields)
 {
-    m_map = 10;
+    m_map = Client::Maps::MapId{10};
     auto context = Context();
     auto& bird = m_fauna.Birds()[0];
     const auto result = RunFaunaBirdHandler(context, Client::Fauna::BirdHandler::SpawnIcarus, bird, 0);
@@ -181,7 +183,7 @@ TEST_F(FaunaStepTest, IcarusSpawnHasSixDrawsAndWritesTheNativeFlightFields)
 }
 TEST_F(FaunaStepTest, AtlansSpawnUsesItsOwnScaleHeightAndUpperWaterGate)
 {
-    m_map = 7;
+    m_map = Client::Maps::MapId{7};
     auto context = Context();
     auto& bird = m_fauna.Birds()[0];
     const auto result = RunFaunaBirdHandler(context, Client::Fauna::BirdHandler::SpawnAtlans, bird, 0);
@@ -201,7 +203,7 @@ TEST_F(FaunaStepTest, AtlansSpawnUsesItsOwnScaleHeightAndUpperWaterGate)
 }
 TEST_F(FaunaStepTest, KalimaBirthClosesCounterBeforeSixSpawnDraws)
 {
-    m_map = 24;
+    m_map = Client::Maps::MapId{24};
     m_cloth.logicSteps = 100;
     auto context = Context();
     auto& bird = m_fauna.Birds()[0];
@@ -223,7 +225,7 @@ TEST_F(FaunaStepTest, KalimaBirthClosesCounterBeforeSixSpawnDraws)
 }
 TEST_F(FaunaStepTest, MissingJointBindingStopsAfterTheIcarusBirthPrefix)
 {
-    m_map = 10;
+    m_map = Client::Maps::MapId{10};
     auto context = Context();
     auto& bird = m_fauna.Birds()[3];
     bird.active = 1;
@@ -250,7 +252,7 @@ TEST_F(FaunaStepTest, TheOrdinaryFamiliesAndAtlansRunBothRealSteps)
     for (const std::int32_t map : {0, 1, 3, 4, 7})
     {
         m_fauna.Clear();
-        m_map = map;
+        m_map = Client::Maps::MapId{map};
         auto context = Context();
         const auto result = StepGameFauna(context);
         ASSERT_TRUE(result.HasValue()) << map << ": " << result.Error();
@@ -267,7 +269,7 @@ namespace
 {
 TEST_F(FaunaStepTest, KalimaSetActionNeedsTheExplicitSignedPrefixModelLoan)
 {
-    m_map = 24;
+    m_map = Client::Maps::MapId{24};
     m_models.missingPrefix = true;
     auto context = Context();
     context.effects.effect =
@@ -296,7 +298,7 @@ TEST_F(FaunaStepTest, RealBirdAndFishHeightServicesConsumeTheDurableFixedSurface
     bird.position = {1000, 1000, 0};
     ASSERT_FALSE(RunFaunaBirdHandler(context, Client::Fauna::BirdHandler::MoveBat, bird, 0).error);
     EXPECT_FLOAT_EQ(bird.position.z, 1551);
-    m_map = 1;
+    m_map = Client::Maps::MapId{1};
     auto& liveFish = m_fauna.Fish()[0];
     liveFish.active = 1;
     liveFish.model = 0xb0;

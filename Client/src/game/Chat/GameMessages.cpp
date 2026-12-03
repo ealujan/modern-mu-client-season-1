@@ -7,7 +7,6 @@
 #include "Render/Text/IGlyphRasterizer.h"
 #include "Kernel/ActorState.h"
 #include "Render/Frame/ITextDrawer.h"
-#include "Kernel/WorldRuntime.h"
 #include "Kernel/WorldState.h"
 #include "Ui/ChatLog.h"
 #include "Ui/MessageArea.h"
@@ -28,43 +27,42 @@
 
 namespace Client::Chat
 {
-Ui::MessageSink MessageSinkOf(Kernel::WorldRuntime& runtime, const Render::Text::ITextMeasure& measure,
+Ui::MessageSink MessageSinkOf(Kernel::WorldState& world, ChatRuntime& chat, const Render::Text::ITextMeasure& measure,
                               Core::PixelSize screen)
 {
-    Chat::ChatRuntime& chat = runtime.chat;
     return Ui::MessageSink{.log = chat.log,
                            .area = chat.area,
-                           .modes = runtime.ui.chatModes,
+                           .modes = world.GameUi().chatModes,
                            .measure =
-                               Ui::ChatMeasure{.measure = measure, .dcFont = runtime.hud.dcFont, .screen = screen},
+                               Ui::ChatMeasure{.measure = measure, .dcFont = world.Hud().dcFont, .screen = screen},
                            .noticeSound = chat.noticeSound};
 }
 
-Core::Expected<void, std::string> AddGameMessage(Kernel::WorldRuntime& runtime,
+Core::Expected<void, std::string> AddGameMessage(Kernel::WorldState& world, ChatRuntime& chat,
                                                  const Render::Text::ITextMeasure& measure, Core::PixelSize screen,
                                                  std::string_view name, std::string_view text, std::int32_t type)
 {
-    auto sound = Ui::AddMessage(MessageSinkOf(runtime, measure, screen), name, text, type);
+    auto sound = Ui::AddMessage(MessageSinkOf(world, chat, measure, screen), name, text, type);
     if (!sound.HasValue())
         return Core::Unexpected(sound.Error());
     if (sound.Value())
-        runtime.RequestSound(Audio::SoundId{*sound.Value()});
+        world.RequestSound(Audio::SoundId{*sound.Value()});
     return {};
 }
 
-ChatMessages::ChatMessages(Kernel::WorldRuntime& runtime, const Render::Text::ITextMeasure& measure,
+ChatMessages::ChatMessages(Kernel::WorldState& world, ChatRuntime& chat, const Render::Text::ITextMeasure& measure,
                            std::function<Core::PixelSize()> screen)
-    : m_runtime(runtime), m_measure(measure), m_screen(std::move(screen))
+    : m_world(world), m_chat(chat), m_measure(measure), m_screen(std::move(screen))
 {
 }
 
 Core::Expected<void, std::string> ChatMessages::Add(std::string_view name, std::string_view text, std::int32_t type)
 {
     const Core::PixelSize screen = m_screen ? m_screen() : Core::PixelSize{640, 480};
-    return AddGameMessage(m_runtime, m_measure, screen, name, text, type);
+    return AddGameMessage(m_world, m_chat, m_measure, screen, name, text, type);
 }
 
-Core::Expected<void, std::string> AddTheEmptyMessages(Kernel::WorldRuntime& runtime,
+Core::Expected<void, std::string> AddTheEmptyMessages(Kernel::WorldState& world, ChatRuntime& chat,
                                                       const Render::Text::ITextMeasure* measure)
 {
     if (measure == nullptr)
@@ -73,51 +71,51 @@ Core::Expected<void, std::string> AddTheEmptyMessages(Kernel::WorldRuntime& runt
     // 20 bytes of 0x45bb20's split.
     for (std::size_t i = 0; i < Ui::MessageAreaRows; ++i)
     {
-        if (auto added = AddGameMessage(runtime, *measure, Core::PixelSize{640, 480}, {}, {}, 0); !added.HasValue())
+        if (auto added = AddGameMessage(world, chat, *measure, Core::PixelSize{640, 480}, {}, {}, 0); !added.HasValue())
             return added;
     }
     return {};
 }
 
-Core::Expected<void, std::string>
-StepTheMessageClocks(Kernel::WorldRuntime& runtime, const Render::Text::ITextMeasure& measure, Core::PixelSize screen)
+Core::Expected<void, std::string> StepTheMessageClocks(Kernel::WorldState& world, ChatRuntime& chat,
+                                                       const Render::Text::ITextMeasure& measure,
+                                                       Core::PixelSize screen)
 {
-    Ui::StepTheNoticeClock(runtime.chat.area, measure, runtime.hud.dcFont);
-    auto sound = Ui::StepTheMessageClock(MessageSinkOf(runtime, measure, screen));
+    Ui::StepTheNoticeClock(chat.area, measure, world.Hud().dcFont);
+    auto sound = Ui::StepTheMessageClock(MessageSinkOf(world, chat, measure, screen));
     if (!sound.HasValue())
         return Core::Unexpected(sound.Error());
     if (sound.Value())
-        runtime.RequestSound(Audio::SoundId{*sound.Value()});
+        world.RequestSound(Audio::SoundId{*sound.Value()});
     // 0x637d2c and 0x637d44: the chat brake and the macros' one, by one per step (PrintScreen's 0x637cfd, between the
     // clocks and the brakes, does not look at them).
-    if (runtime.chatInput.brake > 0)
-        --runtime.chatInput.brake;
-    if (runtime.hud.macroTime > 0)
-        --runtime.hud.macroTime;
+    if (world.ChatInput().brake > 0)
+        --world.ChatInput().brake;
+    if (world.Hud().macroTime > 0)
+        --world.Hud().macroTime;
     return {};
 }
 
-void DrawTheMessages(const Kernel::WorldState& world, Kernel::HudState& hud, Render::SpriteBatch& sprites,
-                     Render::Frame::ITextDrawer& text, Ui::Point mouse, bool inTheGame)
+void DrawTheMessages(const Kernel::WorldState& world, const ChatRuntime& chat, Kernel::HudState& hud,
+                     Render::SpriteBatch& sprites, Render::Frame::ITextDrawer& text, Ui::Point mouse, bool inTheGame)
 {
-    const Kernel::WorldRuntime& runtime = world.Runtime();
     const Ui::MessageDrawContext context{.sprites = sprites,
                                          .text = text,
                                          .dcFont = hud.dcFont,
                                          .textColors = hud.textColors,
                                          .textWidth = hud.arrowsTextWidth,
                                          .textHeight = hud.arrowsTextHeight};
-    Ui::DrawTheNotices(runtime.chat.area, hud.messageFrame, context, runtime.ui.chatModes.placement);
-    if (runtime.ui.chatModes.placement != 1 && inTheGame)
+    Ui::DrawTheNotices(chat.area, hud.messageFrame, context, world.GameUi().chatModes.placement);
+    if (world.GameUi().chatModes.placement != 1 && inTheGame)
         return;
     const Kernel::ActorState& hero = world.Hero();
     const Ui::MessageAreaView view{.mouseX = mouse.x,
                                    .mouseY = mouse.y,
-                                   .chatOpen = runtime.ui.chatOpen,
+                                   .chatOpen = world.GameUi().chatOpen,
                                    .heroSafeZone = hero.safeZone != 0,
                                    .heroName = Actors::HeroNameOf(hero),
-                                   .showChat = runtime.ui.chatModes.showChat,
-                                   .crywolfStage = runtime.crywolf.stage};
-    Ui::DrawTheMessageArea(runtime.chat.area, hud.messageFrame, context, view);
+                                   .showChat = world.GameUi().chatModes.showChat,
+                                   .crywolfStage = world.Crywolf().stage};
+    Ui::DrawTheMessageArea(chat.area, hud.messageFrame, context, view);
 }
 } // namespace Client::Chat

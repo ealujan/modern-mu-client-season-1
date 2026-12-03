@@ -9,7 +9,7 @@
 #include "Player/ItemSetOptionList.h"
 #include "Kernel/OwnCharacterRecord.h"
 #include "Player/OwnItemOptions.h"
-#include "Kernel/WorldRuntime.h"
+#include "Kernel/CursorItem.h"
 #include "Math/Ftol.h"
 #include "Kernel/ItemState.h"
 
@@ -29,12 +29,12 @@
 // "Los ocho helpers de los stats propios".
 namespace Client::Player
 {
-OwnEquipmentOverride HeldItemOf(const Kernel::WorldRuntime& runtime)
+OwnEquipmentOverride HeldItemOf(const Kernel::CursorItem& cursor)
 {
-    return OwnEquipmentOverride{.dword7879fbc = runtime.cursorItemCount,
-                                .window78ab9b8Is78a9bb0 = runtime.cursorGrid == Kernel::CursorGrid::Inventory,
-                                .slot78a6758 = static_cast<std::uint32_t>(runtime.slot78a6758),
-                                .item7879f80 = runtime.cursorItem};
+    return OwnEquipmentOverride{.dword7879fbc = cursor.count,
+                                .window78ab9b8Is78a9bb0 = cursor.grid == Kernel::CursorGrid::Inventory,
+                                .slot78a6758 = static_cast<std::uint32_t>(cursor.slot78a6758),
+                                .item7879f80 = cursor.item};
 }
 
 namespace

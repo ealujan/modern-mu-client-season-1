@@ -18,6 +18,8 @@
 #include "Ui/PanelRegistry.h"
 #include "Audio/SoundId.h"
 
+#include "Maps/MapId.h"
+#include "support/GameHudContexts.h"
 #include "support/RecordingTextDrawer.h"
 #include "support/SceneDataFiles.h"
 #include "Kernel/GuildBattle.h"
@@ -133,21 +135,11 @@ protected:
 
     GameHudContext Context(bool projecting = false)
     {
-        Client::Kernel::WorldRuntime& runtime = world->Runtime();
-        Client::Kernel::ActorState& hero = world->Hero();
-        return GameHudContext{.world = *world,
-                              .random = random,
-                              .ownRecordDepth = runtime.ownRecordDepth,
-                              .cellXDepth = hero.cellXAccesses,
-                              .cellYDepth = hero.cellYAccesses,
-                              .hud = runtime.hud,
-                              .crywolfSandOverlay = runtime.crywolf.sandOverlay,
-                              .sound = sound,
-                              .projecting = projecting,
-                              .sprites = sprites,
-                              .text = text,
-                              .texts = &texts,
-                              .worldClock = worldClock};
+        GameHudContext context = Client::Tests::HudContextOf(*world, random, sound, sprites, text);
+        context.projecting = projecting;
+        context.texts = &texts;
+        context.worldClock = worldClock;
+        return context;
     }
 
     // The x of 0x623690 with the measure of the tests' ITextDrawer.
@@ -161,8 +153,8 @@ protected:
     // A new frame: the batch empty and the text globals as the HUD leaves them.
     void Restart()
     {
-        world->Runtime().hud.dcFont = FontKind::Normal;
-        world->Runtime().hud.textColors = {};
+        world->Hud().dcFont = FontKind::Normal;
+        world->Hud().textColors = {};
         text.texts.clear();
         sprites.Begin(Screen640);
     }
@@ -186,15 +178,15 @@ TEST_F(EventDrawingTest, TheEventTimeDrawsNothingWithoutTimeOrPastTenMinutes)
     for (const std::uint16_t time : {std::uint16_t{0}, std::uint16_t{660}, std::uint16_t{719}, std::uint16_t{0xffff}})
     {
         SCOPED_TRACE(time);
-        world->Runtime().guildBattle.timeValue = time;
+        world->GuildBattle().timeValue = time;
         const std::uint32_t before = random.State();
         GameHudContext context = Context();
         const auto drawn = Client::Events::DrawTheEventTime(context);
         ASSERT_TRUE(drawn.HasValue()) << drawn.Error();
         EXPECT_TRUE(text.texts.empty());
         EXPECT_EQ(random.State(), before);
-        EXPECT_EQ(world->Runtime().hud.dcFont, FontKind::Normal);
-        EXPECT_EQ(world->Runtime().hud.textColors.text, WhiteText);
+        EXPECT_EQ(world->Hud().dcFont, FontKind::Normal);
+        EXPECT_EQ(world->Hud().textColors.text, WhiteText);
     }
 }
 
@@ -219,13 +211,13 @@ TEST_F(EventDrawingTest, TheEventTimeDrawsTwiceCenteredOnTheWorld)
     for (const std::int32_t map : {0, 2, 11})
     {
         SCOPED_TRACE(map);
-        world->Runtime().map = map;
+        world->CurrentMap() = Client::Maps::MapId{map};
         for (const Case& probe : cases)
         {
             SCOPED_TRACE(probe.time);
             Restart();
-            world->Runtime().guildBattle.timeValue = probe.time;
-            world->Runtime().guildBattle.timeKind = 0;
+            world->GuildBattle().timeValue = probe.time;
+            world->GuildBattle().timeKind = 0;
             CrtRandom expected = random;
             const std::int32_t width = Client::Ui::PanelRegistry(*world, expected).WorldWidth();
             const int half = width / 2;
@@ -250,8 +242,8 @@ TEST_F(EventDrawingTest, TheEventTimeDrawsTwiceCenteredOnTheWorld)
             EXPECT_EQ(second.style.colors.text, WhiteText);
             EXPECT_EQ(random.State(), expected.State());
             // 0x5a7ff4..0x5a8006: the normal font and the white text.
-            EXPECT_EQ(world->Runtime().hud.dcFont, FontKind::Normal);
-            EXPECT_EQ(world->Runtime().hud.textColors.text, WhiteText);
+            EXPECT_EQ(world->Hud().dcFont, FontKind::Normal);
+            EXPECT_EQ(world->Hud().textColors.text, WhiteText);
         }
     }
 }
@@ -259,12 +251,12 @@ TEST_F(EventDrawingTest, TheEventTimeDrawsTwiceCenteredOnTheWorld)
 // With type 3 (0x5767814), 1392 with the seconds and always in 0xff0affff, even with more than a minute left.
 TEST_F(EventDrawingTest, TheStartKindDrawsTheSecondsInTheLastMinuteColor)
 {
-    world->Runtime().guildBattle.timeKind = 3;
+    world->GuildBattle().timeKind = 3;
     for (const std::uint16_t time : {std::uint16_t{30}, std::uint16_t{125}})
     {
         SCOPED_TRACE(time);
         Restart();
-        world->Runtime().guildBattle.timeValue = time;
+        world->GuildBattle().timeValue = time;
         GameHudContext context = Context();
         const auto drawn = Client::Events::DrawTheEventTime(context);
         ASSERT_TRUE(drawn.HasValue()) << drawn.Error();
@@ -281,7 +273,7 @@ TEST_F(EventDrawingTest, AnEventTimeLongerThanItsStackBufferCuts)
     std::map<std::size_t, std::string> longTexts = EventTexts();
     longTexts[1391] = "un tiempo demasiado largo %d:%d";
     texts = Client::Tests::MakeTextTable(longTexts);
-    world->Runtime().guildBattle.timeValue = 70;
+    world->GuildBattle().timeValue = 70;
     GameHudContext context = Context();
     const auto drawn = Client::Events::DrawTheEventTime(context);
     ASSERT_FALSE(drawn.HasValue());
@@ -321,15 +313,15 @@ TEST_F(EventDrawingTest, TheCastleTimeDrawsNothingOutsideItsMaps)
     {
         SCOPED_TRACE(static_cast<int>(probe.kind));
         SCOPED_TRACE(probe.map);
-        world->Runtime().map = probe.map;
+        world->CurrentMap() = Client::Maps::MapId{probe.map};
         sprites.SetColor(Color{0.25f, 0.5f, 0.75f, 1.0f});
         EventMapObject event = Castle(probe.kind, probe.state, 100, 10, 41);
         GameHudContext context = Context();
-        const auto drawn = Client::Events::DrawTheCastleTimeAndPoints(context, event, true);
+        const auto drawn = Client::Events::DrawTheCastleTimeAndPoints(context, event, world->Runtime().events, true);
         ASSERT_TRUE(drawn.HasValue()) << drawn.Error();
         EXPECT_TRUE(text.texts.empty());
         ExpectColor(ColorNow(sprites), Color{0.25f, 0.5f, 0.75f, 1.0f});
-        EXPECT_EQ(world->Runtime().hud.textColors.text, WhiteText);
+        EXPECT_EQ(world->Hud().textColors.text, WhiteText);
         EXPECT_EQ(world->Runtime().events.chaosCastleArea, 0xff);
     }
 }
@@ -352,19 +344,19 @@ TEST_F(EventDrawingTest, TheCastleColorsAreSetBeforeTheStateIsRead)
     {
         SCOPED_TRACE(static_cast<int>(probe.state));
         Restart();
-        world->Runtime().map = probe.map;
-        world->Runtime().hud.textColors = {.text = WhiteText, .background = PackedColor{0x80000000u}};
+        world->CurrentMap() = Client::Maps::MapId{probe.map};
+        world->Hud().textColors = {.text = WhiteText, .background = PackedColor{0x80000000u}};
         sprites.SetColor(Color{0.25f, 0.5f, 0.75f, 1.0f});
         sprites.SetBlend(BlendMode::Opaque);
         EventMapObject event = Castle(probe.kind, probe.state, probe.remaining, 10, 41);
         GameHudContext context = Context();
-        const auto drawn = Client::Events::DrawTheCastleTimeAndPoints(context, event, true);
+        const auto drawn = Client::Events::DrawTheCastleTimeAndPoints(context, event, world->Runtime().events, true);
         ASSERT_TRUE(drawn.HasValue()) << drawn.Error();
         EXPECT_TRUE(text.texts.empty());
         EXPECT_EQ(sprites.Blend(), BlendMode::Alpha);
         ExpectColor(ColorNow(sprites), White);
-        EXPECT_EQ(world->Runtime().hud.textColors.text, PackedColor{0xff0096ffu});
-        EXPECT_EQ(world->Runtime().hud.textColors.background, PackedColor{});
+        EXPECT_EQ(world->Hud().textColors.text, PackedColor{0xff0096ffu});
+        EXPECT_EQ(world->Hud().textColors.background, PackedColor{});
         EXPECT_EQ(world->Runtime().events.chaosCastleArea, 0xff);
     }
 }
@@ -382,10 +374,11 @@ TEST_F(EventDrawingTest, BloodCastleDrawsThePointsTheTitleAndTheTime)
             SCOPED_TRACE(map);
             SCOPED_TRACE(static_cast<int>(state));
             Restart();
-            world->Runtime().map = map;
+            world->CurrentMap() = Client::Maps::MapId{map};
             EventMapObject event = Castle(EventMapKind::BloodCastle, state, 125, 40, 12);
             GameHudContext context = Context();
-            const auto drawn = Client::Events::DrawTheCastleTimeAndPoints(context, event, true);
+            const auto drawn =
+                Client::Events::DrawTheCastleTimeAndPoints(context, event, world->Runtime().events, true);
             ASSERT_TRUE(drawn.HasValue()) << drawn.Error();
 
             ASSERT_EQ(text.texts.size(), 3u);
@@ -430,10 +423,10 @@ TEST_F(EventDrawingTest, TheCastleTimeWithoutATargetAndItsMinutes)
     {
         SCOPED_TRACE(probe.remaining);
         Restart();
-        world->Runtime().map = 13;
+        world->CurrentMap() = Client::Maps::MapId{13};
         EventMapObject event = Castle(EventMapKind::BloodCastle, 1, probe.remaining, 0xffff, 3);
         GameHudContext context = Context();
-        const auto drawn = Client::Events::DrawTheCastleTimeAndPoints(context, event, true);
+        const auto drawn = Client::Events::DrawTheCastleTimeAndPoints(context, event, world->Runtime().events, true);
         ASSERT_TRUE(drawn.HasValue()) << drawn.Error();
         ASSERT_EQ(text.texts.size(), 2u);
         EXPECT_EQ(text.texts[0].text, "queda");
@@ -461,11 +454,12 @@ TEST_F(EventDrawingTest, ChaosCastleDrawsItsPointsAndPicksTheTrapArea)
             SCOPED_TRACE(map);
             SCOPED_TRACE(probe.kills);
             Restart();
-            world->Runtime().map = map;
+            world->CurrentMap() = Client::Maps::MapId{map};
             world->Runtime().events.chaosCastleArea = 0xff;
             EventMapObject event = Castle(EventMapKind::ChaosCastle, 7, 1000, 70, probe.kills);
             GameHudContext context = Context();
-            const auto drawn = Client::Events::DrawTheCastleTimeAndPoints(context, event, true);
+            const auto drawn =
+                Client::Events::DrawTheCastleTimeAndPoints(context, event, world->Runtime().events, true);
             ASSERT_TRUE(drawn.HasValue()) << drawn.Error();
             ASSERT_EQ(text.texts.size(), 3u);
             EXPECT_EQ(text.texts[0].text, "rivales ( " + std::to_string(probe.kills) + "/70 )");
@@ -480,10 +474,10 @@ TEST_F(EventDrawingTest, ChaosCastleDrawsItsPointsAndPicksTheTrapArea)
 
 TEST_F(EventDrawingTest, AnIntermediateChaosCastleDrawDoesNotWriteTheArea)
 {
-    world->Runtime().map = 18;
+    world->CurrentMap() = Client::Maps::MapId{18};
     EventMapObject event = Castle(EventMapKind::ChaosCastle, 6, 1000, 70, 45);
     GameHudContext context = Context(true);
-    const auto drawn = Client::Events::DrawTheCastleTimeAndPoints(context, event, false);
+    const auto drawn = Client::Events::DrawTheCastleTimeAndPoints(context, event, world->Runtime().events, false);
     ASSERT_TRUE(drawn.HasValue()) << drawn.Error();
     EXPECT_EQ(text.texts.size(), 3u);
     EXPECT_EQ(world->Runtime().events.chaosCastleArea, 0xff);
@@ -494,10 +488,10 @@ TEST_F(EventDrawingTest, AnIntermediateChaosCastleDrawDoesNotWriteTheArea)
 TEST_F(EventDrawingTest, ACastleClockOutsideTheFtolProfileCuts)
 {
     worldClock = std::numeric_limits<float>::infinity();
-    world->Runtime().map = 11;
+    world->CurrentMap() = Client::Maps::MapId{11};
     EventMapObject event = Castle(EventMapKind::BloodCastle, 1, 100, 0xffff, 0);
     GameHudContext context = Context();
-    const auto drawn = Client::Events::DrawTheCastleTimeAndPoints(context, event, true);
+    const auto drawn = Client::Events::DrawTheCastleTimeAndPoints(context, event, world->Runtime().events, true);
     ASSERT_FALSE(drawn.HasValue());
     EXPECT_NE(drawn.Error().find("0x40bc96"), std::string::npos) << drawn.Error();
 }

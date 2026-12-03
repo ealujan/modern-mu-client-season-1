@@ -5,6 +5,8 @@
 #include "Ui/ChatLog.h"
 #include "Audio/SoundId.h"
 
+#include "support/LetterMeasure.h"
+
 #include <gtest/gtest.h>
 
 #include <cstdint>
@@ -29,14 +31,7 @@ using Client::Ui::ChatLogStepResult;
 using Client::Ui::ChatLogStepView;
 using Client::Ui::ChatModes;
 
-class LetterMeasure final : public ITextMeasure
-{
-public:
-    [[nodiscard]] TextExtent Measure(FontKind /*font*/, std::string_view text) const override
-    {
-        return {static_cast<int>(text.size()) * 6, 13};
-    }
-};
+using Client::Tests::LetterMeasure;
 
 class ChatLogWindowTest : public ::testing::Test
 {

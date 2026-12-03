@@ -34,7 +34,12 @@ TEST(CrywolfMissilesTest, TheEffectPacketCreatesAllThreeNativeDirections)
         const auto read = Client::Protocol::Events::ReadCrywolfPacket(wire);
         ASSERT_TRUE(read.HasValue());
         const auto applied =
-            Client::Events::Crywolf::In::ApplyCrywolfPacket(read.Value(), {.world = *world, .random = random});
+            Client::Events::Crywolf::In::ApplyCrywolfPacket(read.Value(), {.world = *world,
+                                                                           .events = world->Runtime().events,
+                                                                           .chat = world->Runtime().chat,
+                                                                           .chaosMix = world->Runtime().chaosMix,
+                                                                           .tables = world->Runtime().tables,
+                                                                           .random = random});
         ASSERT_TRUE(applied.HasValue()) << applied.Error();
         const auto& effect = world->Map().effects.Effects()[0];
         EXPECT_EQ(effect.type, 0xee);

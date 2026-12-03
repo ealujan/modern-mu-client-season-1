@@ -2,10 +2,10 @@
 
 #include "Core/Expected.h"
 #include "GameApi.h"
+#include "Maps/MapId.h"
 #include "Terrain/GroundMarks.h"
 
 #include <cstddef>
-#include <cstdint>
 #include <string>
 
 namespace Client::Crt
@@ -62,7 +62,7 @@ struct ModelEffectsPass
     // The frame's sprite table (0x5491e0), the one of the map effects' step.
     Particles::FrameSprites* sprites = nullptr;
     float worldClock = 0.0f;
-    std::int32_t map = 0;
+    Maps::MapId map{};
     // The ground marks the 0x182 adds to (0x507486). nullptr: it stops there.
     Terrain::GroundMarkTable* groundMarks = nullptr;
     // The dynamic light (0x7b4ccc4) 0x5f9780 adds to. nullptr: it stops there.

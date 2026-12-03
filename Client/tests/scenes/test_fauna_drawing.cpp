@@ -25,6 +25,7 @@
 #include "Terrain/TerrainLighting.h"
 #include "Terrain/WorldTerrain.h"
 
+#include "Maps/MapId.h"
 #include "support/SyntheticModels.h"
 
 #include <gtest/gtest.h>
@@ -77,7 +78,8 @@ protected:
     Client::Render::ModelBatch m_batch;
     Client::Fauna::FaunaDrawContext Context()
     {
-        return {m_fauna, m_models, m_terrain, m_light, m_polygon, m_cloth, m_sprites, m_carry, 0, 0, {}};
+        return {m_fauna, m_models, m_terrain, m_light, m_polygon, m_cloth, m_sprites, m_carry, Client::Maps::MapId{0},
+                0,       {}};
     }
     void SetUp() override
     {
@@ -237,7 +239,7 @@ TEST_F(FaunaDrawingTest, AShadowPublishesTheRetainedOriginUsedByTheNextTranspare
     m_fauna.Birds()[1].bodyScale = 7;
     m_fauna.Birds()[1].position = {2000, 2100, 900};
     auto context = Context();
-    context.map = 11;
+    context.map = Client::Maps::MapId{11};
     const auto drawn = DrawGameBirds(m_batch, context);
     ASSERT_TRUE(drawn.HasValue()) << drawn.Error();
     ASSERT_TRUE(m_sprites.Sprites()[2].alive);
@@ -266,7 +268,7 @@ TEST_F(FaunaDrawingTest, AProjectedStormBirdKeepsBothPureShinePassesWithoutCreat
     Live(m_fauna.Birds()[0], 0x171);
     m_fauna.Birds()[0].counter = 1;
     auto context = Context();
-    context.map = 10;
+    context.map = Client::Maps::MapId{10};
     ASSERT_TRUE(DrawGameBirds(m_batch, context).HasValue());
     const auto commands = m_batch.Commands().size();
     const auto vertices = m_batch.Vertices().size();

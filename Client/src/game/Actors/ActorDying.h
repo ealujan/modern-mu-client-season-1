@@ -4,9 +4,9 @@
 #include "GameApi.h"
 #include "Kernel/SceneId.h"
 #include "Audio/SoundId.h"
+#include "Maps/MapId.h"
 
 #include <cstddef>
-#include <cstdint>
 #include <functional>
 #include <string>
 
@@ -32,7 +32,7 @@ namespace Client::Actors
 
 struct ActorDyingContext
 {
-    std::int32_t map = 0;
+    Maps::MapId map{};
     // DAT_006d5dc8: the bubbles of map 7 belong to scene 5 only.
     Kernel::SceneId scene = Kernel::SceneId::Game;
     // c == [0x743a170]: the hero sinks but is not erased.

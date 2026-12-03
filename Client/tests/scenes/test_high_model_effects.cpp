@@ -18,7 +18,6 @@
 #include "Actors/Drawing/CharacterDrawing.h"
 #include "Kernel/DrawTailState.h"
 #include "Kernel/WorldMap.h"
-#include "Kernel/WorldRuntime.h"
 #include "Kernel/WorldState.h"
 #include "Effects/GameModelEffects.h"
 #include "Kernel/JointRequest.h"
@@ -29,6 +28,7 @@
 #include "Assets/FaunaModels.h"
 #include "Audio/SoundId.h"
 
+#include "Maps/MapId.h"
 #include "support/LentWorld.h"
 
 #include <glm/ext/vector_float3.hpp>
@@ -103,8 +103,8 @@ struct HighWorld
 {
     HighWorld()
     {
-        world->Runtime().map = 30;
-        world->Runtime().hero = HeroSlot;
+        world->CurrentMap() = Client::Maps::MapId{30};
+        world->SetHero(HeroSlot);
         world->Actors()[HeroSlot].alive = true;
         world->Actors()[HeroSlot].position = {5000, 5000, 0};
     }
@@ -238,7 +238,7 @@ TEST(HighModelEffectsTest, TheArrivalAuraHoldsWhileItsActorLivesAndHidesWithoutT
     {
         SCOPED_TRACE(siege);
         HighWorld tested;
-        tested.world->Runtime().castleFlags.siegeActive = siege;
+        tested.world->CastleFlags().siegeActive = siege;
         ActorState& owner = tested.world->Actors()[3];
         owner.alive = true;
         ASSERT_TRUE(CreateHighModelEffect({.type = 0x134, .position = {100, 200, 300}, .owner = &owner, .key = 120},
@@ -646,7 +646,7 @@ TEST(HighModelEffectsTest, TheRadialShardBurstsIntoChipsBelowTheTerrain)
     const auto chips = std::ranges::count_if(tested.world->Map().effects.Effects(), [](const ModelEffect& effect)
                                              { return effect.alive && (effect.type == 0xc8 || effect.type == 0xc9); });
     EXPECT_EQ(chips, 6);
-    EXPECT_EQ(tested.world->Runtime().lastSoundId, Client::Audio::SoundId{0x40});
+    EXPECT_EQ(tested.world->LastSoundId(), Client::Audio::SoundId{0x40});
     EXPECT_TRUE(
         std::ranges::any_of(tested.world->Particles().All(), [](const auto& particle)
                             { return particle.alive && particle.type == Client::Particles::ExplosionParticle; }));
@@ -665,7 +665,7 @@ TEST(HighModelEffectsTest, TheRadialShardBurstsIntoChipsBelowTheTerrain)
     ASSERT_TRUE(stepped.HasValue()) << stepped.Error();
     EXPECT_FALSE(lone.alive);
     EXPECT_EQ(full.Draws(), 1 + 6);
-    EXPECT_NE(full.world->Runtime().lastSoundId, Client::Audio::SoundId{0x40});
+    EXPECT_NE(full.world->LastSoundId(), Client::Audio::SoundId{0x40});
 
     HighWorld blind;
     ModelEffect& unseen = blind.Effect(0);
@@ -1063,7 +1063,7 @@ TEST(HighModelEffectsTest, TheFallingStarSpreadsAboveItsTarget)
         EXPECT_EQ(star.transform.position, position);
         EXPECT_EQ(star.start, position);
         EXPECT_EQ(tested.Draws(), subtype == 1 ? 5 : 4);
-        EXPECT_EQ(tested.world->Runtime().lastSoundId, Client::Audio::SoundId{0x42});
+        EXPECT_EQ(tested.world->LastSoundId(), Client::Audio::SoundId{0x42});
     }
     HighWorld full;
     full.FillTheEffects();
@@ -1071,7 +1071,7 @@ TEST(HighModelEffectsTest, TheFallingStarSpreadsAboveItsTarget)
     ASSERT_TRUE(none.HasValue()) << none.Error();
     EXPECT_FALSE(none.Value().has_value());
     EXPECT_EQ(full.Draws(), 0);
-    EXPECT_NE(full.world->Runtime().lastSoundId, Client::Audio::SoundId{0x42});
+    EXPECT_NE(full.world->LastSoundId(), Client::Audio::SoundId{0x42});
 }
 
 // A live 0x625 in slot 0, with everything else as freshly constructed.
@@ -1299,7 +1299,7 @@ TEST(HighModelEffectsTest, TheHomingPartTurnsTowardItsOwnerAndLeavesItsTrail)
     EXPECT_EQ(part.speed, static_cast<float>(10.0 + static_cast<double>(std::bit_cast<float>(0x3ecccccdu))));
     EXPECT_EQ(part.turnDirection, static_cast<float>(2.0 + static_cast<double>(std::bit_cast<float>(0x3dcccccdu))));
     EXPECT_EQ(part.life, 19);
-    EXPECT_EQ(tested.world->Runtime().lastSoundId, Client::Audio::SoundId{0x1ca});
+    EXPECT_EQ(tested.world->LastSoundId(), Client::Audio::SoundId{0x1ca});
     const ModelEffect& trail = tested.Effect(1);
     ASSERT_TRUE(trail.alive);
     EXPECT_EQ(trail.subtype, 1);
@@ -1698,7 +1698,7 @@ TEST(HighModelEffectsTest, TheFireBreathEndsInABlaze)
         EXPECT_FALSE(breath.alive);
         if (full)
         {
-            EXPECT_NE(tested.world->Runtime().lastSoundId, Client::Audio::SoundId{0x40});
+            EXPECT_NE(tested.world->LastSoundId(), Client::Audio::SoundId{0x40});
             continue;
         }
         EXPECT_EQ(AliveParticles(*tested.world, Client::Particles::FairySparkParticle, 2), 20);
@@ -1715,7 +1715,7 @@ TEST(HighModelEffectsTest, TheFireBreathEndsInABlaze)
         EXPECT_EQ(blaze->light, glm::vec3(1.0f));
         EXPECT_EQ(blaze->scale, 4.0f);
         EXPECT_EQ(blaze->life, 12);
-        EXPECT_EQ(tested.world->Runtime().lastSoundId, Client::Audio::SoundId{0x40});
+        EXPECT_EQ(tested.world->LastSoundId(), Client::Audio::SoundId{0x40});
     }
 }
 

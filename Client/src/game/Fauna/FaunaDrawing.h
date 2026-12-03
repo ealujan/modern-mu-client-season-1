@@ -3,6 +3,7 @@
 #include "Core/Expected.h"
 #include "Core/IClock.h"
 #include "GameApi.h"
+#include "Maps/MapId.h"
 
 #include <cstdint>
 #include <string>
@@ -46,7 +47,7 @@ struct FaunaDrawContext
     Models::ClothWorld& cloth;
     Particles::FrameSprites& sprites;
     Kernel::PoseBuffer& carry;
-    std::int32_t map;
+    Maps::MapId map;
     std::int32_t storm;
     Core::Duration frameClock;
     Particles::Particles* particles = nullptr;

@@ -10,9 +10,9 @@
 #include "Models/LogicalAccess.h"
 #include "Kernel/ActorState.h"
 #include "Kernel/OwnCharacterRecord.h"
-#include "Kernel/WorldRuntime.h"
 #include "Kernel/WorldState.h"
 
+#include "Maps/MapId.h"
 #include "support/SameBytes.h"
 
 #include <glm/ext/vector_float3.hpp>
@@ -61,9 +61,9 @@ struct HitsWorld
 {
     HitsWorld(std::int32_t map, std::uint8_t skill)
     {
-        world.Runtime().map = map;
-        world.Runtime().hero = HeroSlot;
-        world.Runtime().heroSlot = static_cast<std::int32_t>(HeroSlot);
+        world.CurrentMap() = Client::Maps::MapId{map};
+        world.SetHero(HeroSlot);
+        world.HeroSlot() = static_cast<std::int32_t>(HeroSlot);
         world.OwnCharacter().SetSkillAt(SkillPlace, skill);
         ActorState& hero = world.Actors()[HeroSlot];
         hero.alive = true;
@@ -221,7 +221,7 @@ TEST(SkillHitsTest, WithoutTheSessionTheDeliveryStillDraws)
 TEST(SkillHitsTest, TheSiegeRequiresAttributesAndTheOutOfRangePointCuts)
 {
     HitsWorld siege(30, 0x18);
-    siege.world.Runtime().castleFlags.siegeActive = true;
+    siege.world.CastleFlags().siegeActive = true;
     siege.Put(5, 2, 0x1005, 1.0f);
     const auto cut = siege.Hit(Request(100.0f));
     ASSERT_FALSE(cut.HasValue());
@@ -256,7 +256,7 @@ TEST(SkillHitsTest, TheSiegeReadsTheHeightsHeaderForAPointBeforeTheFirstRow)
     {
         SCOPED_TRACE(headerByte);
         HitsWorld tested(30, 0x18);
-        tested.world.Runtime().castleFlags.siegeActive = true;
+        tested.world.CastleFlags().siegeActive = true;
         tested.terrain.attributes = std::make_unique<Client::Data::Terrain::TerrainAttributes>();
         tested.terrain.heights = std::make_unique<Client::Data::Terrain::TerrainHeights>();
         tested.terrain.heights->bitmapHeader.fill(std::byte{headerByte});
@@ -268,7 +268,7 @@ TEST(SkillHitsTest, TheSiegeReadsTheHeightsHeaderForAPointBeforeTheFirstRow)
     }
 
     HitsWorld unread(30, 0x18);
-    unread.world.Runtime().castleFlags.siegeActive = true;
+    unread.world.CastleFlags().siegeActive = true;
     unread.terrain.attributes = std::make_unique<Client::Data::Terrain::TerrainAttributes>();
     const auto cut = unread.Hit(request);
     ASSERT_FALSE(cut.HasValue());
@@ -297,7 +297,7 @@ TEST(SkillHitsTest, OnlyTheFourHundredNativeSlotsCanBeHitOrMarked)
 TEST(SkillHitsTest, WarIncludesOtherPlayersAndAttribute100StopsBeforeCollectingTargets)
 {
     HitsWorld tested(30, 0x18);
-    tested.world.Runtime().castleFlags.siegeActive = true;
+    tested.world.CastleFlags().siegeActive = true;
     tested.terrain.attributes = std::make_unique<Client::Data::Terrain::TerrainAttributes>();
     tested.Put(5, 1, 0x1005, 1.0f);
     const auto hit = tested.Hit(Request(100.0f));

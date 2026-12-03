@@ -19,8 +19,14 @@ namespace Client::Ui
 struct GameHudContext;
 } // namespace Client::Ui
 
+namespace Client::Kernel
+{
+struct CastleTaxes;
+} // namespace Client::Kernel
+
 namespace Client::Npc
 {
+struct NpcWindowState;
 
 // 0x5f4720, from 0x5f7440 (0x5f75ad): with the shop open (0x10000, the protected byte: 1 rand()), the corner at
 // (0x104, 0) (0x78aba28 and 0x78aba2c), the background (0x5ee220), the cells of the 8 × 15 grid (0x5e3660), the title
@@ -29,7 +35,9 @@ namespace Client::Npc
 // click pending spends it and is drawn pressed), each with its help (231, 232, 233 and 237), and the repair-all price
 // (text 239 and 0x78ababc with commas, in its amount's color). Leaves the bold font and white.
 [[nodiscard]] GAME_API Core::Expected<void, std::string> DrawTheNpcShop(Ui::GameHudContext& context,
-                                                                        Ui::PanelRegistry& panels);
+                                                                        Ui::PanelRegistry& panels,
+                                                                        const NpcWindowState& npc,
+                                                                        const Kernel::CastleTaxes& taxes);
 
 // 0x5f4e30, from 0x5f7440 (0x5f75c6): with the warehouse open (0x40, no rand()), the corner at (0x104, 0), the
 // background, the grid cells, the title "text 234 (text 240)" (241 when locked by 0x6c932f, which also tints it

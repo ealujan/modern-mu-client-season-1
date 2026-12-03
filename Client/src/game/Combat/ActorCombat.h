@@ -42,6 +42,11 @@ namespace Client::Kernel
 struct WorldEntryResources;
 } // namespace Client::Kernel
 
+namespace Client::Tables
+{
+struct MonsterSkillTable;
+} // namespace Client::Tables
+
 namespace Client::Combat
 {
 
@@ -55,6 +60,8 @@ using ModelSoundLookup = std::function<std::optional<Sound::ModelSounds>(std::ui
 struct ActorCombatContext
 {
     Kernel::WorldState& world;
+    // MonsterSkill.bmd (0x7437670), which 0x4f92f0 reads.
+    const Tables::MonsterSkillTable& monsterSkills;
     Crt::CrtRandom& random;
     const Models::Skeleton* playerSkeleton = nullptr;
     const Models::IModelLibrary* models = nullptr;

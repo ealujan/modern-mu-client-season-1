@@ -11,7 +11,6 @@
 #include "Render/Text/FontSet.h"
 #include "Render/Text/TextStyle.h"
 #include "Render/PackedColor.h"
-#include "Kernel/ActorState.h"
 #include "Ui/GameHudContext.h"
 #include "Ui/PanelRegistry.h"
 #include "Kernel/OwnInventory.h"
@@ -21,6 +20,8 @@
 #include "Kernel/ItemState.h"
 #include "Audio/SoundId.h"
 
+#include "Maps/MapId.h"
+#include "support/GameHudContexts.h"
 #include "support/ItemFiles.h"
 #include "support/RecordingTextDrawer.h"
 #include "support/SceneDataFiles.h"
@@ -192,7 +193,7 @@ protected:
     void SetUp() override
     {
         shop = std::make_unique<ShopWorld>();
-        Runtime().map = GetParam();
+        shop->world.CurrentMap() = Client::Maps::MapId{GetParam()};
         shop->world.Inventory().ClearForInventoryReply();
         sprites.Begin(Screen640);
     }
@@ -204,35 +205,25 @@ protected:
 
     Client::Kernel::PersonalShopState& Shops()
     {
-        return Runtime().personalShop;
+        return shop->world.PersonalShop();
     }
 
     // What Open(0x800) or Open(0x20000) leaves: the byte of both (0x7d5370f) and 0x6c931c in the mode.
     void OpenTheShop(std::int32_t mode)
     {
-        Runtime().panels.personalShop = 1;
+        shop->world.Panels().personalShop = 1;
         Shops().mode = mode;
         Shops().pricesBuilt = true;
     }
 
     GameHudContext Context()
     {
-        Client::Kernel::WorldRuntime& runtime = Runtime();
-        Client::Kernel::ActorState& hero = shop->world.Hero();
-        return GameHudContext{.world = shop->world,
-                              .random = random,
-                              .ownRecordDepth = runtime.ownRecordDepth,
-                              .cellXDepth = hero.cellXAccesses,
-                              .cellYDepth = hero.cellYAccesses,
-                              .hud = runtime.hud,
-                              .crywolfSandOverlay = runtime.crywolf.sandOverlay,
-                              .sound = sound,
-                              .sprites = sprites,
-                              .text = text,
-                              .texts = withTexts ? &shop->texts : nullptr,
-                              .items = &shop->items,
-                              .worldClock = worldClock,
-                              .mouse = mouse};
+        GameHudContext context = Client::Tests::HudContextOf(shop->world, random, sound, sprites, text);
+        context.texts = withTexts ? &shop->texts : nullptr;
+        context.items = &shop->items;
+        context.worldClock = worldClock;
+        context.mouse = mouse;
+        return context;
     }
 
     Client::Core::Expected<void, std::string> Window()
@@ -431,7 +422,7 @@ TEST_P(GamePersonalShopWindowTest, WithoutTheTextsItCuts)
 TEST_P(GamePersonalShopWindowTest, TheGridDrawsItsItemsAndItsNumbers)
 {
     OpenTheShop(Client::Kernel::OwnShopView);
-    Runtime().panels.inventory = 1;
+    shop->world.Panels().inventory = 1;
     ASSERT_TRUE(Window().HasValue());
 
     CrtRandom before = random;

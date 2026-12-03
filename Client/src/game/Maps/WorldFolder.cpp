@@ -1,5 +1,6 @@
 #include "Maps/WorldFolder.h"
 
+#include "Maps/MapId.h"
 #include "Maps/WorldLoadIdentity.h"
 
 #include <cstdint>
@@ -10,7 +11,7 @@ namespace Client::Maps
 std::uint16_t WorldFolderNumber(std::uint8_t map)
 {
     // A stable byte projection: the result is between 1 and 256, with no loss when narrowing.
-    const std::int32_t effectiveMap = MapAtWorldLoadStart(map, map);
+    const MapId effectiveMap = MapAtWorldLoadStart(MapId{map}, MapId{map});
     return static_cast<std::uint16_t>(WorldFolderAfterModels(effectiveMap));
 }
 

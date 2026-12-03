@@ -3,6 +3,7 @@
 #include "Core/Expected.h"
 #include "Core/IClock.h"
 #include "GameApi.h"
+#include "Maps/MapId.h"
 #include "Math/HalfLifeMath.h"
 #include "Actors/FullSetScan.h"
 #include "Kernel/DrawTailState.h"
@@ -98,7 +99,7 @@ struct GameCharacterEffectsPass
     std::span<const Kernel::ActorState> actors{};
     // DAT_05767b88: the world clock in ms, as a float.
     float worldClock = 0.0f;
-    std::int32_t map = 0;        // 0x6c9dd0
+    Maps::MapId map{};           // 0x6c9dd0
     std::int32_t logicSteps = 0; // 0x7d3a0f0
     // 0x510a80: the scene (0x6d5dc8) is 5. In the login and the selection, 0x510ef0 does not run.
     bool gameScene = true;
@@ -139,7 +140,7 @@ struct GameRavenPass
     // The global pose buffer (0x68b181c), where 0x5ffdf0 leaves the raven's. Optional.
     Kernel::PoseBuffer* carry = nullptr;
     Core::Duration frameClock{};
-    std::int32_t map = 0;
+    Maps::MapId map{};
     // The hero's +0x1a1, which 0x5ffdf0 reads in maps 18 to 23.
     std::uint8_t heroByte1a1 = 0;
     bool originalFrame = true;

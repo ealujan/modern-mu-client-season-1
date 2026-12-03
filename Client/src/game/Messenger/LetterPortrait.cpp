@@ -5,6 +5,7 @@
 #include "Core/IClock.h"
 #include "Core/PixelSize.h"
 #include "Crt/CrtRandom.h"
+#include "Maps/MapId.h"
 #include "Tables/PlayerModels.h"
 #include "Tables/PlayerActions.h"
 #include "Kernel/CharacterAppearance.h"
@@ -40,7 +41,6 @@
 #include "Terrain/TerrainState.h"
 #include "Terrain/WorldTerrain.h"
 #include "Models/IModelLibrary.h"
-#include "Kernel/WorldRuntime.h"
 #include "Kernel/GameContext.h"
 #include "Kernel/WorldState.h"
 #include "Ui/OldWindowBase.h"
@@ -132,7 +132,8 @@ const Models::Skeleton* PlayerSkeleton(const Kernel::WorldEntryResources& resour
 Actors::ActorStopContext StopContextOf(const Kernel::WorldEntryResources& resources, const Models::Skeleton& player)
 {
     const auto& terrain = Kernel::TerrainOf(resources);
-    return Actors::ActorStopContext{.runtime = resources.world.Runtime(),
+    return Actors::ActorStopContext{.world = resources.world,
+                                    .map = resources.world.CurrentMap(),
                                     .scene = Kernel::SceneId::Game,
                                     .playerSkeleton = player,
                                     .items = resources.items,
@@ -144,20 +145,20 @@ Actors::ActorStopContext StopContextOf(const Kernel::WorldEntryResources& resour
 class MapAtZero
 {
 public:
-    explicit MapAtZero(Kernel::WorldRuntime& runtime) : m_runtime(runtime), m_map(runtime.map)
+    explicit MapAtZero(Kernel::WorldState& world) : m_current(world.CurrentMap()), m_map(world.CurrentMap())
     {
-        m_runtime.map = 0;
+        m_current = Maps::LorenciaMap;
     }
     MapAtZero(const MapAtZero&) = delete;
     MapAtZero& operator=(const MapAtZero&) = delete;
     ~MapAtZero()
     {
-        m_runtime.map = m_map;
+        m_current = m_map;
     }
 
 private:
-    Kernel::WorldRuntime& m_runtime;
-    std::int32_t m_map;
+    Maps::MapId& m_current;
+    Maps::MapId m_map;
 };
 
 Core::Expected<void, std::string> StopThePortrait(Kernel::ActorState& actor,
@@ -273,8 +274,7 @@ Differences CompareWithTheRecord(const Kernel::ActorState& actor, std::uint8_t h
                                  const Kernel::WorldEntryResources& resources)
 {
     Kernel::WorldState& world = resources.world;
-    const Models::LogicalAccess own(world.Runtime().ownRecordDepth, resources.cloth.random,
-                                    Models::OwnRecordCloseRandoms);
+    const Models::LogicalAccess own(world.OwnRecordDepth(), resources.cloth.random, Models::OwnRecordCloseRandoms);
     const auto& equipment = world.OwnCharacter().equipment;
     Differences differ;
     for (std::size_t part = 0; !differ.body && part < actor.body.size(); ++part)
@@ -316,7 +316,7 @@ void CopyFromTheRecord(LetterPortrait& portrait, std::uint8_t heroClass, const D
 {
     Kernel::ActorState& actor = portrait.actor;
     Kernel::WorldState& world = resources.world;
-    std::uint8_t& depth = world.Runtime().ownRecordDepth;
+    std::uint8_t& depth = world.OwnRecordDepth();
     Crt::CrtRandom& random = resources.cloth.random;
     const auto& equipment = world.OwnCharacter().equipment;
     if (differ.body)
@@ -385,7 +385,7 @@ Core::Expected<void, std::string> RebuildTheHelper(LetterPortrait& portrait,
     if (type)
     {
         auto built = Pets::ConstructHelper(helper, *type, actor.position, actor, Kernel::ActorPoolSize,
-                                           resources.world.Runtime().map, &resources.cloth.random);
+                                           resources.world.CurrentMap(), &resources.cloth.random);
         if (!built.HasValue())
             return Core::Unexpected(built.Error());
     }
@@ -398,7 +398,6 @@ Core::Expected<void, std::string> RebuildTheHelper(LetterPortrait& portrait,
 Actors::CharacterStepContext StepContextOf(const Kernel::WorldEntryResources& resources)
 {
     Kernel::WorldState& world = resources.world;
-    Kernel::WorldRuntime& runtime = world.Runtime();
     const float worldClock =
         resources.clock != nullptr
             ? static_cast<float>(std::chrono::duration<double, std::milli>(resources.clock->Now()).count())
@@ -419,8 +418,8 @@ Actors::CharacterStepContext StepContextOf(const Kernel::WorldEntryResources& re
         .counter = resources.cloth.logicSteps,
         .actionSpeeds = &world.ActionSpeeds(),
         .fixedHeight = resources.camera.fixedHeight,
-        .soundRequest = [&runtime](Audio::SoundId sound) { runtime.RequestSound(sound); },
-        .soundAt = [&runtime](Audio::SoundId sound, const glm::vec3& origin) { runtime.RequestSound(sound, origin); },
+        .soundRequest = [&world](Audio::SoundId sound) { world.RequestSound(sound); },
+        .soundAt = [&world](Audio::SoundId sound, const glm::vec3& origin) { world.RequestSound(sound, origin); },
         .groundMarks = terrain != nullptr ? &terrain->groundMarks : nullptr,
         .trapezoid = camera != nullptr ? &camera->trapezoid : nullptr,
         .dynamicLighting = Kernel::DynamicLightingOf(resources),
@@ -504,7 +503,7 @@ Core::Expected<void, std::string> BuildThePortrait(LetterPortrait& portrait,
     // 0x496354..0x4963e0: the published hero's logical cell, Y and then X.
     const Actors::LogicalCell cell = Actors::ReadLogicalCell(HeroOf(resources), random);
     Kernel::WorldState& world = resources.world;
-    const Actors::ActorConstructionContext construction{Kernel::TerrainOf(resources), world.Runtime().map,
+    const Actors::ActorConstructionContext construction{Kernel::TerrainOf(resources), world.CurrentMap(),
                                                         Terrain::CullingScene::Game, resources.camera.fixedHeight};
     if (auto built = Actors::ConstructActor(actor, Tables::PlayerSkeletonModel, {cell.x, cell.y, 0.0f}, construction,
                                             resources.cloth);
@@ -594,11 +593,10 @@ Core::Expected<std::int32_t, std::string> ShowThePortraitAction(LetterPortrait& 
         return next;
     const std::int32_t chosen = next.Value();
     Kernel::ActorState& actor = portrait.actor;
-    Kernel::WorldRuntime& runtime = resources.world.Runtime();
     // 0x495adb: table 0x495dd4, from 0x78 to 0x94.
     if (chosen == StopAction)
     {
-        const MapAtZero map(runtime);
+        const MapAtZero map(resources.world);
         if (auto stopped = StopThePortrait(actor, resources, "0x495aed"); !stopped.HasValue())
             return Core::Unexpected(stopped.Error());
     }
@@ -607,7 +605,7 @@ Core::Expected<std::int32_t, std::string> ShowThePortraitAction(LetterPortrait& 
         // 0x495b00..0x495b33: SetActorAttack (0x4f4a10, with its rand()) with the world at 0; with the world back,
         // +0x381 at 1, the frame (+0x114) at 0 and the target (+0x3a4) at 0xffff.
         {
-            const MapAtZero map(runtime);
+            const MapAtZero map(resources.world);
             if (auto attacked = Combat::SetActorAttack(actor, Combat::CombatContextOf(resources)); !attacked.HasValue())
                 return Core::Unexpected(attacked.Error());
         }
@@ -620,7 +618,7 @@ Core::Expected<std::int32_t, std::string> ShowThePortraitAction(LetterPortrait& 
         const auto* player = PlayerSkeleton(resources);
         if (player == nullptr)
             return Core::Unexpected(std::string("0x495b43: falta Player.bmd para 0x4f37c0"));
-        const MapAtZero map(runtime);
+        const MapAtZero map(resources.world);
         auto walked =
             Actors::SetActorWalk(actor, Actors::ActorWalkContext{.stop = StopContextOf(resources, *player),
                                                                  .actionSpeeds = resources.world.ActionSpeeds(),
@@ -745,7 +743,7 @@ Core::Expected<Render::Pass3D, std::string> PrepareThePortraitDraw(LetterPortrai
         Kernel::ReleaseTheLayer(actor);
     {
         // 0x495766..0x49579e: with the world at 0.
-        const MapAtZero map(resources.world.Runtime());
+        const MapAtZero map(resources.world);
         if (auto stepped = Actors::StepTheBodyAndEffects(actor, StepContextOf(resources)); !stepped.HasValue())
             return Core::Unexpected(stepped.Error());
         // 0x495796: 0x444010(helper, 1), alive or not.

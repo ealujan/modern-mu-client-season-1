@@ -112,9 +112,11 @@ file(GLOB_RECURSE game_sources CONFIGURE_DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/sr
 file(GLOB_RECURSE game_headers CONFIGURE_DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/src/game/*.h")
 mu_add_library(Game SOURCES ${game_sources} HEADERS ${game_headers} LINK Engine BASE_DIR src/game)
 
-# ClientLib: the app, src/app/. main.cpp is Main's.
+# ClientLib: the app, src/app/. main.cpp and src/app/Main/, what needs SDL or OpenGL, are Main's.
 file(GLOB_RECURSE client_sources CONFIGURE_DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/src/app/*.cpp")
 list(FILTER client_sources EXCLUDE REGEX "/src/app/main\\.cpp$")
+list(FILTER client_sources EXCLUDE REGEX "/src/app/Main/")
+file(GLOB main_sources CONFIGURE_DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/src/app/Main/*.cpp")
 # Each system's command line syntax (App/CommandLineSystem.h).
 list(FILTER client_sources EXCLUDE REGEX "/src/app/App/CommandLine(Posix|Windows)\\.cpp$")
 if(WIN32)
@@ -195,6 +197,7 @@ endif()
 
 add_executable(Main
     src/app/main.cpp
+    ${main_sources}
     ${MU_MAKE_OBFUSCATION_SOURCE}
 )
 # main.exe, as the original's (ADR 0028).

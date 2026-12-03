@@ -155,9 +155,9 @@ constexpr std::array<glm::vec3, 5> BootsLights{{
 }};
 
 // 0x510a7a: the maps without 0x510ef0 (Blood Castle, Chaos Castle and the siege).
-constexpr std::int32_t FirstBloodCastle = 11;
-constexpr std::int32_t LastBloodCastle = 17;
-constexpr std::int32_t CastleMap = Maps::CastleSiegeMap;
+constexpr Maps::MapId FirstBloodCastle = Maps::FirstBloodCastleMap;
+constexpr Maps::MapId LastBloodCastle = Maps::LastBloodCastleMap;
+constexpr Maps::MapId CastleMap = Maps::CastleSiegeMap;
 // 0x51e121: the guild mark follows the owner's head (+0x120 + 0x3c0).
 constexpr std::size_t GuildMarkBone = static_cast<std::size_t>(Tables::PlayerHeadBone);
 
@@ -329,7 +329,7 @@ Core::Expected<AfterTheActions, std::string> Actions(Tail& tail)
                                                      *tail.pass.world, tail.pass.random, tail.pass.worldClock);
         if (!made.HasValue())
             return Core::Unexpected(std::format("0x50f9b3: {}", made.Error()));
-        tail.pass.world->Runtime().RequestSound(GlowSound);
+        tail.pass.world->RequestSound(GlowSound);
     }
     // 0x50f9c9: below 2 (also with NaN, like the fcomp) and with a party (0x78aba48 above 0), 0x59e680. Outside the
     // party it jumps to 0x510a7a, without the flags, the counter or the set, also between frames. In the party, two
@@ -705,7 +705,7 @@ Result FullSet(Tail& tail)
 Result GuildMark(const Tail& tail)
 {
     Kernel::ActorState& actor = tail.actor;
-    const std::int32_t map = tail.pass.map;
+    const Maps::MapId map = tail.pass.map;
     // 0x510a7a: only in scene 5.
     if (!tail.pass.gameScene || actor.byte88 != 1 || (map >= FirstBloodCastle && map <= LastBloodCastle) ||
         Maps::IsChaosCastle(map) || map == CastleMap)

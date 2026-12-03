@@ -7,6 +7,7 @@
 
 #include "Crt/CrtRandom.h"
 #include "Data/Models/Model.h"
+#include "Kernel/CrywolfGlobals.h"
 #include "Render/ModelBatch.h"
 #include "Render/ModelVertex.h"
 #include "Render/Pass3D.h"
@@ -16,7 +17,6 @@
 #include "Actors/Drawing/CharacterDrawing.h"
 #include "WorldObjects/WorldObjectsDrawing.h"
 #include "Kernel/ObjectPass.h"
-#include "Kernel/WorldRuntime.h"
 #include "Particles/KalimaParticleKernels.h"
 #include "Effects/ModelEffects.h"
 #include "Kernel/WorldObject.h"

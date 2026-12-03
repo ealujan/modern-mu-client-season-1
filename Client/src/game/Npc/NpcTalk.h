@@ -5,6 +5,11 @@
 
 #include <string>
 
+namespace Client::Chat
+{
+struct ChatRuntime;
+} // namespace Client::Chat
+
 namespace Client::Kernel
 {
 struct ActorState;
@@ -14,6 +19,11 @@ namespace Client::Movement
 {
 struct HeroMovementContext;
 } // namespace Client::Movement
+
+namespace Client::Quests
+{
+struct QuestState;
+} // namespace Client::Quests
 
 // Talking to an NPC (CL9 milestone 2, P-C178): MoveHero's click on the chosen NPC (0x59da75..0x59dc59, in
 // GameMovement.cpp) takes the hero to its cell with +0x379 at 2, and the arrival (0x5650c0 with that 2,
@@ -29,5 +39,7 @@ namespace Client::Npc
 // CL9 milestone 11), which with an elf shows the altar's state instead of talking. At the end, 0x6eeda8 and 0x6c8e54
 // at −1.
 [[nodiscard]] GAME_API Core::Expected<void, std::string> TalkToTheNpc(Kernel::ActorState& hero,
-                                                                      const Movement::HeroMovementContext& context);
+                                                                      const Movement::HeroMovementContext& context,
+                                                                      Chat::ChatRuntime& chat,
+                                                                      Quests::QuestState& quest);
 } // namespace Client::Npc

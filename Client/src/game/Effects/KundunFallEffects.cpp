@@ -11,7 +11,6 @@
 #include "Effects/HighModelEffects.h"
 #include "Effects/WizardEffects.h"
 #include "Kernel/WorldMap.h"
-#include "Kernel/WorldRuntime.h"
 #include "Kernel/WorldState.h"
 #include "Effects/GameModelEffects.h"
 #include "Kernel/KalimaWater.h"
@@ -406,8 +405,7 @@ Core::Expected<void, std::string> StepTheKundunEcho(Effects::ModelEffect& effect
         yaw = F32(count * Turn + D(yaw));
     if (yaw > Facing)
         yaw = F32(D(yaw) - count * Turn);
-    const Kernel::WorldRuntime& runtime = context.world.Runtime();
-    if (runtime.hero >= context.world.Actors().size())
+    if (context.world.HeroIndex() >= context.world.Actors().size())
         return Core::Unexpected(std::string("0x527919: el héroe publicado ([0x743a170]) no está en el pool"));
     const glm::vec3& hero = context.world.Hero().position;
     constexpr double Margin = 300.0; // 0x6b8900

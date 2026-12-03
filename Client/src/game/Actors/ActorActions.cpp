@@ -14,7 +14,7 @@
 #include "Actors/ActionSend.h"
 #include "Kernel/ActorState.h"
 #include "Kernel/SceneId.h"
-#include "Kernel/WorldRuntime.h"
+#include "Kernel/WorldState.h"
 #include "Math/Ftol.h"
 #include "Pathfinding/TerrainWalls.h"
 #include "Audio/SoundId.h"
@@ -82,8 +82,8 @@ using Maps::SeventhKalimaMap;
 
 // In the safe zone of maps 11 to 23 the weapon's action is chosen; outside that range, the unarmed one
 // (0x4f2c16..0x4f2c1e).
-constexpr std::int32_t FirstArmedSafeMap = 11;
-constexpr std::int32_t LastArmedSafeMap = 23;
+constexpr Maps::MapId FirstArmedSafeMap = Maps::FirstBloodCastleMap;
+constexpr Maps::MapId LastArmedSafeMap = Maps::LastChaosCastleMap;
 
 // 0x4f2c4c: byte +0x1e of the weapon's Item.bmd record (Kernel::ItemState::byte0a).
 constexpr std::size_t WeaponMarkOffset = 0x1e;
@@ -138,7 +138,7 @@ bool IsLeftGroup4(int model)
     return (model >= 0xa12 && model < 0xa19) || model == 0xa23 || model == 0xa26 || model == 0xa27;
 }
 
-bool IsFlyingMap(std::int32_t map)
+bool IsFlyingMap(Maps::MapId map)
 {
     return map == AtlansMap || (map >= FirstKalimaMap && map <= LastKalimaMap) || map == SeventhKalimaMap;
 }
@@ -175,7 +175,7 @@ Core::Expected<std::uint8_t, std::string> ByMark(int right, const Tables::ItemTa
 }
 
 // 0x4f2bf6..0x4f2d82: with the feet on the ground, by the weapons.
-Core::Expected<std::uint8_t, std::string> GroundStand(const Kernel::ActorState& actor, std::int32_t map,
+Core::Expected<std::uint8_t, std::string> GroundStand(const Kernel::ActorState& actor, Maps::MapId map,
                                                       const Tables::ItemTable* items)
 {
     const int right = Signed(actor.hands[0].model);
@@ -222,7 +222,7 @@ std::uint8_t FenrirStand(const Kernel::ActorState& actor)
 Core::Expected<bool, std::string> IsFlying(const Kernel::ActorState& actor, const ActorStopContext& context)
 {
     bool flyingCell = false;
-    if (context.scene == Kernel::SceneId::Game && IsFlyingMap(context.runtime.map))
+    if (context.scene == Kernel::SceneId::Game && IsFlyingMap(context.map))
     {
         if (context.terrainWalls == nullptr)
         {
@@ -251,7 +251,7 @@ Core::Expected<std::optional<std::uint8_t>, std::string> ChooseStand(Kernel::Act
     const std::uint16_t pet = actor.pet.model;
     if (pet == Fenrir && !safe)
     {
-        context.runtime.movementSpeed.itemLatch = 0;
+        context.world.MovementSpeed().itemLatch = 0;
         return std::optional{FenrirStand(actor)};
     }
     if (pet == DarkHorse && !safe)
@@ -292,7 +292,7 @@ Core::Expected<std::optional<std::uint8_t>, std::string> ChooseStand(Kernel::Act
     {
         return std::optional{IsRightGroup4(Signed(actor.hands[0].model)) ? FlyingRightGroup4Stand : FlyingStand};
     }
-    const auto ground = GroundStand(actor, context.runtime.map, context.items);
+    const auto ground = GroundStand(actor, context.map, context.items);
     if (!ground.HasValue())
     {
         return Core::Unexpected(ground.Error());
@@ -328,7 +328,7 @@ Core::Expected<ActorStopResult, std::string> Suffix(const Kernel::ActorState& ac
         }
         const std::int32_t subtypeOffset = actor.subtype == 9 ? ModelSoundSubtypeNineOffset : 0;
         const std::int32_t sound = ModelSoundBase + context.modelSounds[variant] + subtypeOffset;
-        context.runtime.RequestSound(Audio::SoundId{sound}, actor.position);
+        context.world.RequestSound(Audio::SoundId{sound}, actor.position);
         return ActorStopResult{.sound = Audio::SoundId{sound}};
     }
     if (actor.pet.model != Fenrir || random.Next() % FenrirSoundChance != 0)
@@ -336,7 +336,7 @@ Core::Expected<ActorStopResult, std::string> Suffix(const Kernel::ActorState& ac
         return ActorStopResult{};
     }
     const std::int32_t sound = FenrirSoundBase + random.Next() % FenrirSoundVariants;
-    context.runtime.RequestSound(Audio::SoundId{sound}, actor.position);
+    context.world.RequestSound(Audio::SoundId{sound}, actor.position);
     return ActorStopResult{.sound = Audio::SoundId{sound}};
 }
 // 0x4cb871..0x4cbcc8: from 0x80 to 0x9b, the animation of each action and the elf's (+0x1d4 & 7 == 2).

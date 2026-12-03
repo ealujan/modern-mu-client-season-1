@@ -430,18 +430,6 @@ Result ReadCastle(const Network::Packet& packet, Network::Subcode subcode)
     }
 }
 
-// 0x4e509c and 0x4e5883: the byte after the opcode, as the Dispatcher reads it.
-std::optional<Network::Subcode> SubcodeOf(const Network::Packet& packet)
-{
-    const std::span<const std::byte> bytes = packet.Bytes();
-    const std::size_t at = Network::SubcodeOffset(packet.Type());
-    if (bytes.size() <= at)
-    {
-        return std::nullopt;
-    }
-    return Network::Subcode{std::to_integer<std::uint8_t>(bytes[at])};
-}
-
 // The original's writer for a C1 with the subcode: it encrypts from byte 3, like everything the windows send.
 Network::PacketWriter Castle(Network::Subcode subcode)
 {
@@ -460,7 +448,7 @@ Core::Expected<CastleSiegePacket, Network::ProtocolError> ReadCastleSiegePacket(
     {
     case Network::ByteOf(CastleOpcode):
     {
-        const auto subcode = SubcodeOf(packet);
+        const auto subcode = Network::SubcodeOf(packet);
         if (!subcode)
         {
             return Core::Unexpected(Network::ProtocolError::TooShort);

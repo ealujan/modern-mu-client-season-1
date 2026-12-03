@@ -60,7 +60,7 @@ constexpr PixelSize Screen800{800, 600};
 constexpr TextureSlot ScrollbarSlot{0x649};
 
 // 6 columns per letter and 13 rows, like RecordingTextDrawer.
-class LetterMeasure final : public ITextMeasure
+class DrawerMeasure final : public ITextMeasure
 {
 public:
     [[nodiscard]] TextExtent Measure(FontKind /*font*/, std::string_view text) const override
@@ -79,14 +79,14 @@ OldEdit TheBody(PixelSize screen, std::size_t limit = 1000)
     edit.base.width = 0xee;
     edit.base.height = 0x87;
     edit.text = Client::Ui::TextField(limit, false, Client::Ui::TextField::Charset::Latin1);
-    const LetterMeasure measure;
+    const DrawerMeasure measure;
     Client::Ui::MakeTheEditMultiline(edit, measure, FontKind::Normal, screen);
     return edit;
 }
 
 std::vector<std::string> LinesOf(const OldEdit& edit)
 {
-    const LetterMeasure measure;
+    const DrawerMeasure measure;
     std::vector<std::string> lines;
     for (const std::string_view line : Client::Ui::EditLines(edit, measure))
         lines.emplace_back(line);
@@ -181,7 +181,7 @@ constexpr std::string_view TwentyLetters = "abcdefghijklmnopqrst";
 // in view brings back the 3 before it.
 TEST(OldEditLinesTest, TheOneLineEditFollowsTheCaretAcross)
 {
-    const LetterMeasure measure;
+    const DrawerMeasure measure;
     OldEdit edit = TheOneLineEdit(TwentyLetters);
     EXPECT_EQ(edit.text.FirstShown(), 0u);
     Client::Ui::FollowTheCaretAcross(edit, measure, OneLineWindow);
@@ -200,7 +200,7 @@ TEST(OldEditLinesTest, TheOneLineEditFollowsTheCaretAcross)
 // Past the area in the middle of a long text, the caret ends 3 quarters of the 12 letters in: 13 − 9.
 TEST(OldEditLinesTest, TheCaretPastTheAreaEndsThreeQuartersIn)
 {
-    const LetterMeasure measure;
+    const DrawerMeasure measure;
     OldEdit edit = TheOneLineEdit("abcdefghijklmnopqrstuvwxyzabcdefghijklmn");
     edit.text.SetCursor(12);
     Client::Ui::FollowTheCaretAcross(edit, measure, OneLineWindow);
@@ -213,7 +213,7 @@ TEST(OldEditLinesTest, TheCaretPastTheAreaEndsThreeQuartersIn)
 // WM_SETTEXT and the emptied EDIT show from the first byte; the multi-line one does not scroll across.
 TEST(OldEditLinesTest, SettingTheTextShowsItFromTheStart)
 {
-    const LetterMeasure measure;
+    const DrawerMeasure measure;
     OldEdit edit = TheOneLineEdit(TwentyLetters);
     Client::Ui::FollowTheCaretAcross(edit, measure, OneLineWindow);
     ASSERT_EQ(edit.text.FirstShown(), 8u);
@@ -260,7 +260,7 @@ TEST(OldEditLinesTest, EnterBreaksTheLineOnlyInTheMultilineEdit)
 // of them ask to show the caret.
 TEST(OldEditLinesTest, TheCaretMovesByLinesAndSkipsTheWholeBreak)
 {
-    const LetterMeasure measure;
+    const DrawerMeasure measure;
     using Client::Ui::EditCaretKey;
     OldEdit edit = TheBody(Screen640);
     edit.text.SetText("ab\r\ncd");
@@ -390,7 +390,7 @@ protected:
         EXPECT_NEAR((static_cast<float>(screen.height) - last.y) / sy, bottom, 1e-3f);
     }
 
-    LetterMeasure m_letters;
+    DrawerMeasure m_letters;
     const OldWindowMeasure m_measure{.measure = m_letters, .dcFont = FontKind::Normal, .screen = Screen640};
     OldWindowManager m_manager;
     SpriteBatch m_sprites;

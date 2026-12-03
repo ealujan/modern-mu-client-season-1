@@ -1,4 +1,5 @@
 #include "Fauna/Birds.h"
+#include "Maps/MapId.h"
 
 #include <glm/ext/vector_float3.hpp>
 
@@ -15,7 +16,7 @@ using Client::Fauna::FinishOrdinaryBirdMotion;
 
 TEST(BirdMotionTailTest, WaterTurnSubtractsOnceAndDeathStillDecrementsTheResetTimer)
 {
-    const std::int32_t map = 7;
+    const Client::Maps::MapId map{7};
     const std::uint16_t attributes = 1;
     std::uint8_t alive = 0x80;
     std::int32_t state = 1;
@@ -32,12 +33,14 @@ TEST(BirdMotionTailTest, OnlyMapSevenAndExactWordOneTurnWhenTheTimerExpired)
 {
     struct Case
     {
-        std::int32_t map;
+        Client::Maps::MapId map;
         std::uint16_t attributes;
         std::int32_t timer;
     };
-    constexpr std::array Cases{Case{7, 0, 0}, Case{7, 2, 0}, Case{7, 0x101, 0}, Case{263, 1, 0},
-                               Case{0, 1, 0}, Case{7, 1, 1}, Case{-1, 1, -5}};
+    constexpr std::array Cases{Case{Client::Maps::MapId{7}, 0, 0},     Case{Client::Maps::MapId{7}, 2, 0},
+                               Case{Client::Maps::MapId{7}, 0x101, 0}, Case{Client::Maps::MapId{263}, 1, 0},
+                               Case{Client::Maps::MapId{0}, 1, 0},     Case{Client::Maps::MapId{7}, 1, 1},
+                               Case{Client::Maps::MapId{-1}, 1, -5}};
     for (const Case& sample : Cases)
     {
         std::uint8_t alive = 0x80;
@@ -54,7 +57,7 @@ TEST(BirdMotionTailTest, OnlyMapSevenAndExactWordOneTurnWhenTheTimerExpired)
 
 TEST(BirdMotionTailTest, AngleWrapIncludesEqualityAndKeepsUnordered)
 {
-    const std::int32_t map = 7;
+    const Client::Maps::MapId map{7};
     const std::uint16_t attributes = 1;
     struct Case
     {
@@ -87,7 +90,7 @@ TEST(BirdMotionTailTest, AngleWrapIncludesEqualityAndKeepsUnordered)
 
 TEST(BirdMotionTailTest, StateAndTimerUseIndependentSignedTestsAndWrap32Stores)
 {
-    const std::int32_t map = 0;
+    const Client::Maps::MapId map{0};
     const std::uint16_t attributes = 0;
     std::uint8_t alive = 0x80;
     std::int32_t state = 2;
@@ -96,7 +99,7 @@ TEST(BirdMotionTailTest, StateAndTimerUseIndependentSignedTestsAndWrap32Stores)
     FinishOrdinaryBirdMotion({alive, state, timer, angles}, map, attributes);
     EXPECT_EQ(alive, 0);
     EXPECT_EQ(timer, 2147483647);
-    const std::int32_t waterMap = 7;
+    const Client::Maps::MapId waterMap{7};
     const std::uint16_t waterAttributes = 1;
     alive = 0xff;
     state = std::numeric_limits<std::int32_t>::max();

@@ -160,14 +160,14 @@ protected:
 
     [[nodiscard]] std::int32_t Kind()
     {
-        auto kind = Client::ChaosMix::ChaosMixKind(*m_world, m_random, &m_items);
+        auto kind = Client::ChaosMix::ChaosMixKind(*m_world, m_world->Runtime().chaosMix, m_random, &m_items);
         EXPECT_TRUE(kind.HasValue()) << kind.Error();
         return kind.HasValue() ? kind.Value() : 0x7fff;
     }
 
     Client::Kernel::NpcGrids& Grids()
     {
-        return m_world->Runtime().npcGrids;
+        return m_world->NpcGrids();
     }
 
     Client::ChaosMix::ChaosMixState& Mix()

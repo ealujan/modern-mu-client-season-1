@@ -12,7 +12,6 @@
 #include "Actors/ActorActions.h"
 #include "Sound/MonsterSounds.h"
 #include "Kernel/WorldEntryResources.h"
-#include "Kernel/WorldRuntime.h"
 #include "Kernel/WorldState.h"
 #include "Particles/Particles.h"
 #include "Audio/SoundId.h"
@@ -55,7 +54,7 @@ void PlayerHitSound(const Kernel::ActorState& actor, const Kernel::WorldEntryRes
 {
     auto& random = resources.cloth.random;
     const auto requestSound = [&actor, &resources](Audio::SoundId id)
-    { resources.world.Runtime().RequestSound(id, actor.position); };
+    { resources.world.RequestSound(id, actor.position); };
     const Kernel::CharacterClass characterClass = Kernel::BaseClassOf(actor.characterClass);
     if (characterClass == Kernel::CharacterClass::Elf)
     {
@@ -75,7 +74,7 @@ void HitSound(const Kernel::ActorState& actor, const Kernel::WorldEntryResources
     if (actor.animation.frame < 0.0f || actor.animation.frame > 0.0f)
         return;
     const auto requestSound = [&actor, &resources](Audio::SoundId id)
-    { resources.world.Runtime().RequestSound(id, actor.position); };
+    { resources.world.RequestSound(id, actor.position); };
     if (actor.subtype >= 209 && actor.subtype <= 211)
     {
         requestSound(Audio::SoundId{0x7b});
@@ -93,9 +92,8 @@ void HitSound(const Kernel::ActorState& actor, const Kernel::WorldEntryResources
     // model without a table or not loaded); at −1, no sound and no rand(). Otherwise rand() & 1 picks +0xae or +0xb0,
     // and the sound is that WORD + 0xd2, + 5 with subtype 9.
     constexpr std::size_t HitSoundWord = 2;
-    if (const auto drawn =
-            Sound::DrawModelSound(Sound::WrittenSounds(resources.world.Runtime().modelSounds, actor.type), HitSoundWord,
-                                  actor.subtype, resources.cloth.random))
+    if (const auto drawn = Sound::DrawModelSound(Sound::WrittenSounds(resources.world.ModelSounds(), actor.type),
+                                                 HitSoundWord, actor.subtype, resources.cloth.random))
         requestSound(Audio::SoundId{*drawn});
 }
 // 0x4f55bb..0x4f5649: five attempts, even with the pool full, and the sound after all of them.
@@ -124,7 +122,7 @@ Core::Expected<void, std::string> CreateShockDust(const Kernel::ActorState& acto
             return Core::Unexpected(
                 std::format("0x4f5635: falla el alta de 0x5f3/0 con error {}", static_cast<unsigned>(created.Error())));
     }
-    resources.world.Runtime().RequestSound(DustSound);
+    resources.world.RequestSound(DustSound);
     return {};
 }
 } // namespace
@@ -156,8 +154,7 @@ Core::Expected<void, std::string> SetActorShock(Kernel::ActorState& actor, std::
         const bool fenrir = actor.pet.model == Fenrir;
         Models::SetAction(actor.animation, *skeleton, fenrir ? FenrirAction(actor) : PlayerShockAction);
         if (fenrir && resources.cloth.random.Next() % 3 == 0)
-            resources.world.Runtime().RequestSound(Audio::SoundId{0x27b + (resources.cloth.random.Next() & 1)},
-                                                   actor.position);
+            resources.world.RequestSound(Audio::SoundId{0x27b + (resources.cloth.random.Next() & 1)}, actor.position);
         actor.movement = 0;
     }
     HitSound(actor, resources);

@@ -20,7 +20,6 @@
 #include "Player/OwnStatHelpers.h"
 #include "Tooltips/TooltipLines.h"
 #include "Tooltips/TooltipWriter.h"
-#include "Kernel/WorldRuntime.h"
 #include "Kernel/WorldState.h"
 #include "Math/Ftol.h"
 #include "Kernel/ItemState.h"
@@ -213,7 +212,7 @@ Core::Expected<std::uint8_t, std::string> ReadTheEntryByte(Ui::GameHudContext& c
     auto entry = SkillEntryOf(context, skill, where);
     if (!entry.HasValue())
         return Core::Unexpected(entry.Error());
-    const Models::LogicalAccess access(context.world.Runtime().skillDepths[skill], context.random,
+    const Models::LogicalAccess access(context.world.SkillDepths()[skill], context.random,
                                        static_cast<std::uint16_t>(Tables::SkillRecordSize));
     return EntryByte(entry.Value(), offset);
 }
@@ -481,7 +480,7 @@ Core::Expected<void, std::string> WriteTheGiver(SkillFrame& frame, std::uint8_t 
     if (!entry.HasValue())
         return Core::Unexpected(entry.Error());
     const std::span<const std::byte, Tables::SkillRecordSize> record = entry.Value();
-    const Models::LogicalAccess access(context.world.Runtime().skillDepths[giver], context.random,
+    const Models::LogicalAccess access(context.world.SkillDepths()[giver], context.random,
                                        static_cast<std::uint16_t>(Tables::SkillRecordSize));
     std::string name;
     for (const std::byte value : record)
@@ -512,7 +511,7 @@ Core::Expected<void, std::string> WriteTheOrigin(SkillFrame& frame)
     if (!entry.HasValue())
         return Core::Unexpected(entry.Error());
     const std::span<const std::byte, Tables::SkillRecordSize> record = entry.Value();
-    const Models::LogicalAccess access(context.world.Runtime().skillDepths[frame.skill], context.random,
+    const Models::LogicalAccess access(context.world.SkillDepths()[frame.skill], context.random,
                                        static_cast<std::uint16_t>(Tables::SkillRecordSize));
     if (EntryByte(record, OriginByte) == GivenOrigin)
     {
@@ -559,12 +558,11 @@ Core::Expected<void, std::string> WriteTheSkill(Ui::GameHudContext& context, Too
                                                 std::int32_t slot, std::int32_t siegeSkill)
 {
     Kernel::WorldState& world = context.world;
-    Kernel::WorldRuntime& runtime = world.Runtime();
     const Kernel::OwnCharacterRecord& own = world.OwnCharacter();
     const std::optional<std::uint8_t> skill = slot < 0 ? std::nullopt : own.SkillAt(static_cast<std::size_t>(slot));
     if (!skill)
         return Core::Unexpected(std::format("0x5b91af: el byte +0x6c + {} del registro propio no está en MuRet", slot));
-    std::uint8_t& depth = runtime.skillDepths[*skill];
+    std::uint8_t& depth = world.SkillDepths()[*skill];
     // An intermediate drawing does not leave the marks of the set list: it works on a copy.
     Player::ItemSetOptionList projected = world.ItemSets().list;
     Player::ItemSetOptionList& setOptions = context.projecting ? projected : world.ItemSets().list;
@@ -575,8 +573,8 @@ Core::Expected<void, std::string> WriteTheSkill(Ui::GameHudContext& context, Too
     if (!damage.HasValue())
         return Core::Unexpected(damage.Error());
     // 0x5b91ee: inside the own record, its access draws nothing.
-    const Player::OwnAttackDamage attack =
-        Player::AttackDamageOf(own, heroClass, Player::HeldItemOf(runtime), context.ownRecordDepth, context.random);
+    const Player::OwnAttackDamage attack = Player::AttackDamageOf(own, heroClass, Player::HeldItemOf(world.Cursor()),
+                                                                  context.ownRecordDepth, context.random);
     auto entry = ReadTheSkillEntry(context, *skill, "0x551c70");
     if (!entry.HasValue())
         return Core::Unexpected(entry.Error());

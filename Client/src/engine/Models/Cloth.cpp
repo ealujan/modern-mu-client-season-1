@@ -5,6 +5,7 @@
 #include "Math/FloatConstants.h"
 #include "Math/X87.h"
 #include "Math/HalfLifeMath.h"
+#include "Math/OriginalRotation.h"
 #include "Math/RoundedMath.h"
 #include "Render/TextureSlot.h"
 
@@ -17,6 +18,7 @@
 #include <cstddef>
 #include <cstdint>
 #include <cstdlib>
+#include <optional>
 #include <span>
 #include <vector>
 
@@ -81,55 +83,31 @@ constexpr float F(double value)
     return static_cast<float>(value);
 }
 
-// HL m[row][column] is glm m[column][row] (HalfLifeMath.h).
-float At(const Math::BoneTransform& m, int row, int column)
-{
-    return m[column][row];
-}
-
-// 0x5fc8f0, angles in degrees: the cosine of angle 2 stays in double.
-Math::BoneTransform OriginalAngleMatrix(const glm::vec3& angles)
-{
-    const double a2 = D(angles.z) * D(Degree);
-    const float sy = F(Math::RoundedSin(a2));
-    const double cy = Math::RoundedCos(a2);
-    const double a1 = D(angles.y) * D(Degree);
-    const float sp = F(Math::RoundedSin(a1));
-    const float cp = F(Math::RoundedCos(a1));
-    const double a0 = D(angles.x) * D(Degree);
-    const float sr = F(Math::RoundedSin(a0));
-    const float cr = F(Math::RoundedCos(a0));
-    Math::BoneTransform m(0.0f);
-    m[0][0] = F(D(cp) * cy);
-    m[0][1] = F(D(cp) * D(sy));
-    m[0][2] = F(-D(sp));
-    const double t1 = D(sr) * D(sp);
-    m[1][0] = F(t1 * cy - D(cr) * D(sy));
-    m[1][1] = F(t1 * D(sy) + D(cr) * cy);
-    m[1][2] = F(D(sr) * D(cp));
-    const double t2 = D(cr) * D(sp);
-    m[2][0] = F(t2 * cy + D(sr) * D(sy));
-    m[2][1] = F(t2 * D(sy) - D(sr) * cy);
-    m[2][2] = F(D(cr) * D(cp));
-    return m;
-}
-
-// 0x5fccc0, with each row's sum order.
-glm::vec3 OriginalVectorTransform(const glm::vec3& v, const Math::BoneTransform& m)
-{
-    const float x = F(((D(At(m, 0, 1)) * D(v.y) + D(At(m, 0, 2)) * D(v.z)) + D(v.x) * D(At(m, 0, 0))) + D(At(m, 0, 3)));
-    const float y = F(((D(At(m, 1, 0)) * D(v.x) + D(At(m, 1, 1)) * D(v.y)) + D(At(m, 1, 2)) * D(v.z)) + D(At(m, 1, 3)));
-    const float z = F(((D(At(m, 2, 0)) * D(v.x) + D(At(m, 2, 1)) * D(v.y)) + D(At(m, 2, 2)) * D(v.z)) + D(At(m, 2, 3)));
-    return {x, y, z};
-}
-
-// 0x4ec110 with its fourth argument at 1: the model scale after the bone translation, without rounding s · tx before
-// adding the origin (the other two are rounded).
+// 0x4ec110 with its fourth argument at 1 (Math/OriginalRotation.h) on a bone kept as a glm matrix.
 glm::vec3 TransformPosition(const Math::BoneTransform& m, const glm::vec3& v, const ClothBody& body)
 {
-    const glm::vec3 t = OriginalVectorTransform(v, m);
-    return {F(D(body.scale) * D(t.x) + D(body.position.x)), F(D(F(D(body.scale) * D(t.y))) + D(body.position.y)),
-            F(D(F(D(body.scale) * D(t.z))) + D(body.position.z))};
+    return Math::OriginalTransformPosition(Math::OriginalMatrixOf(m), v, body.scale, body.position);
+}
+
+// The start of 0x4552a0 and 0x4565f0. The protection of 0x7d3a0f0: closing the access encrypts the counter again and
+// overwrites it with rand(). Then, with particles, the wind center: ((V / 10) · 101) mod N, with the x86 divisions and
+// the product in 32 bits.
+std::optional<std::int32_t> WindCenter(ClothWorld& world, std::size_t particles)
+{
+    if (world.openCounterAccesses == 0)
+    {
+        for (int i = 0; i < ProtectionRandoms; ++i)
+        {
+            static_cast<void>(world.random.Next());
+        }
+    }
+    const auto count = static_cast<std::int32_t>(particles);
+    if (count == 0)
+    {
+        return std::nullopt;
+    }
+    const auto product = static_cast<std::uint32_t>(world.logicSteps / 10) * 101u;
+    return static_cast<std::int32_t>(product) % count;
 }
 
 // 0x4543c0: the difference in floats and the root of (dx² + dy²) + dz² in double, with the 0.001 minimum its callers
@@ -400,7 +378,7 @@ void Cloth::BuildTheGrid(const ClothShape& shape, const ClothBody& body, Data::M
     m_dy = F(D(m_height) / static_cast<double>(m_rows - 1));
 
     // The provisional grid, with the object's angles and the bone's translation.
-    Math::BoneTransform m = OriginalAngleMatrix(body.angles);
+    Math::BoneTransform m = Math::BoneTransformOf(Math::OriginalAngleMatrix(body.angles));
     const bool hasTheBone = static_cast<std::size_t>(m_bone) < body.bones.size();
     if (hasTheBone)
     {
@@ -589,27 +567,17 @@ bool Cloth::Step(float dt, const ClothBody& body, ClothWorld& world, ClothWindSo
 // 0x4552a0 and 0x454240 per particle.
 void Cloth::AddForces(ClothWorld& world)
 {
-    // The protection of 0x7d3a0f0: closing the access encrypts the counter again and overwrites it with rand().
-    if (world.openCounterAccesses == 0)
-    {
-        for (int i = 0; i < ProtectionRandoms; ++i)
-        {
-            static_cast<void>(world.random.Next());
-        }
-    }
-    const auto count = static_cast<std::int32_t>(m_particles.size());
-    if (count == 0)
+    const std::optional<std::int32_t> center = WindCenter(world, m_particles.size());
+    if (!center)
     {
         return;
     }
-    // The wind center: ((V / 10) · 101) mod N, with the x86 divisions and the product in 32 bits.
-    const auto product = static_cast<std::uint32_t>(world.logicSteps / 10) * 101u;
-    const std::int32_t center = static_cast<std::int32_t>(product) % count;
+    const auto count = static_cast<std::int32_t>(m_particles.size());
     for (std::int32_t i = 0; i < count; ++i)
     {
         ClothParticle& particle = m_particles[static_cast<std::size_t>(i)];
         const std::int32_t distance =
-            std::abs(center % m_columns - i % m_columns) + std::abs(center / m_columns - i / m_columns);
+            std::abs(*center % m_columns - i % m_columns) + std::abs(*center / m_columns - i / m_columns);
         PushTheParticle(particle, distance, world);
     }
 }
@@ -646,21 +614,12 @@ void Cloth::PushTheParticle(ClothParticle& particle, std::int32_t distance, cons
 // |c % 10| with c = ((V / 10) · 101) mod N (0x4568af..0x4568c0).
 void Cloth::AddForcesOnTheMesh(ClothWorld& world)
 {
-    if (world.openCounterAccesses == 0)
-    {
-        for (int i = 0; i < ProtectionRandoms; ++i)
-        {
-            static_cast<void>(world.random.Next());
-        }
-    }
-    const auto count = static_cast<std::int32_t>(m_particles.size());
-    if (count == 0)
+    const std::optional<std::int32_t> center = WindCenter(world, m_particles.size());
+    if (!center)
     {
         return;
     }
-    const auto product = static_cast<std::uint32_t>(world.logicSteps / 10) * 101u;
-    const std::int32_t center = static_cast<std::int32_t>(product) % count;
-    const std::int32_t distance = std::abs(center % 10);
+    const std::int32_t distance = std::abs(*center % 10);
     for (ClothParticle& particle : m_particles)
     {
         PushTheParticle(particle, distance, world);

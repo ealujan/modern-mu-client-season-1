@@ -4,6 +4,7 @@
 #include "Crt/CrtRandom.h"
 #include "Data/Terrain/TerrainAttributes.h"
 #include "Kernel/ModelEffectArguments.h"
+#include "Maps/MapId.h"
 #include "Math/Angles.h"
 #include "Math/FloatConstants.h"
 #include "Math/X87.h"
@@ -1169,8 +1170,9 @@ Core::Expected<void, std::string> StepFire(ModelEffect& effect, float luminosity
         // 0x524c1e..0x524c5e: in Kalima (24..29 and 36) the ground is 50 higher.
         if (services.map == nullptr)
             return Core::Unexpected(std::string("0x524c1e: falta el mapa (0x6c9dd0)"));
-        const std::int32_t map = *services.map;
-        const double lift = (map >= 0x18 && map <= 0x1d) || map == 0x24 ? 50.0 : 0.0;
+        const Maps::MapId map = *services.map;
+        const double lift =
+            (map >= Maps::FirstKalimaMap && map <= Maps::LastKalimaMap) || map == Maps::SeventhKalimaMap ? 50.0 : 0.0;
         const auto height = Height(services, at.x, at.y, "0x524c4b");
         if (!height.HasValue())
             return Core::Unexpected(height.Error());

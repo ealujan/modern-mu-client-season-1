@@ -3,6 +3,7 @@
 #include "Core/Expected.h"
 #include "Core/IClock.h"
 #include "Data/Terrain/TerrainGrid.h"
+#include "Maps/MapId.h"
 #include "Render/ModelBatch.h"
 #include "Render/ModelVertex.h"
 #include "Math/RoundedMath.h"
@@ -48,7 +49,7 @@ std::array<std::size_t, 4> CornersOf(std::uint8_t x, std::uint8_t y)
 // TileWater01.
 constexpr std::uint8_t WaterTile = 5;
 // The map where the water runs backwards (0x5fa5c0).
-constexpr std::uint8_t ReversedWaterMap = 0x1e;
+constexpr std::uint8_t ReversedWaterMap = Maps::LowByte(Maps::CastleSiegeMap);
 // The wave on v: times 0.002 (0x6b89bc).
 constexpr float WaveToV = 0.002f;
 static_assert(std::bit_cast<std::uint32_t>(WaveToV) == 0x3B03126F, "la constante de 0x6b89bc");
@@ -57,7 +58,7 @@ constexpr float WaterStep = std::bit_cast<float>(0x3851B717u);
 constexpr float SlowWaterStep = std::bit_cast<float>(0x37D1B717u);
 constexpr std::int64_t WaterPeriodMs = 20000;
 constexpr std::int64_t SlowWaterPeriodMs = 40000;
-constexpr std::uint8_t SlowWaterMap = 8;
+constexpr std::uint8_t SlowWaterMap = Maps::LowByte(Maps::TarkanMap);
 // The wave of 0x5fbf60: sin(x · 5 (0x6b87f8; 50 on map 8, 0x6b86b0) + (ftol(T) % 720000) · 0.002) · 10 (0x6b87a8).
 constexpr std::int64_t WavePeriodMs = 720000;
 constexpr double WaveColumn = 5.0;
@@ -72,8 +73,8 @@ constexpr float GrassLean = 50.0f;
 static_assert(std::bit_cast<std::uint32_t>(GrassLean) == 0x42480000, "la constante de 0x6b86b0");
 constexpr float GrassTop = 0.0f;
 constexpr float GrassBottom = 1.0f;
-constexpr std::uint8_t FirstWithoutGrassCellsMap = 11;
-constexpr std::uint8_t LastWithoutGrassCellsMap = 17;
+constexpr std::uint8_t FirstWithoutGrassCellsMap = Maps::LowByte(Maps::FirstBloodCastleMap);
+constexpr std::uint8_t LastWithoutGrassCellsMap = Maps::LowByte(Maps::LastBloodCastleMap);
 // The first slot 0x61a560 does not leave empty after the grass: the wt00..31 of 0x616ec0 (0x41..0x60).
 constexpr std::uint16_t FirstUnknownGrassSlot = 0x41;
 
@@ -135,7 +136,7 @@ std::array<glm::vec2, 4> TileUvs(const TerrainView& view, std::uint8_t tile, std
 // 0x5fa830..0x5fa98e: on map 7, layer 2 at 5 with some corner in alpha goes with the water of 0x5fa4b0 (tile 0x1e +
 // DAT_07d2d360, slot 0x41 + frame) instead of layer 2's alpha pass. 0x5fa5c0 with the 5th argument at 1 takes 16
 // (0x6b8f00) instead of 64 and, with the 4th at 0, neither shifts nor waves.
-constexpr std::uint8_t AnimatedWaterMap = 7;
+constexpr std::uint8_t AnimatedWaterMap = Maps::LowByte(Maps::AtlansMap);
 constexpr std::uint8_t FirstAnimatedWaterTile = 0x1e;
 constexpr float AnimatedWaterSpan = 16.0f;
 static_assert(std::bit_cast<std::uint32_t>(AnimatedWaterSpan) == 0x41800000, "la constante de 0x6b8f00");

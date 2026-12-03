@@ -4,6 +4,8 @@
 
 #include "Core/Expected.h"
 #include "Crt/CrtRandom.h"
+#include "Kernel/NamedBone.h"
+#include "Maps/MapId.h"
 #include "Render/ModelBatch.h"
 #include "Math/HalfLifeMath.h"
 #include "Math/OriginalRotation.h"
@@ -11,7 +13,6 @@
 #include "Kernel/ActorState.h"
 #include "Actors/Drawing/CharacterDrawing.h"
 #include "Kernel/PoseBuffer.h"
-#include "Kernel/WorldRuntime.h"
 #include "Kernel/WorldState.h"
 #include "Kernel/WorldMap.h"
 #include "Effects/ModelEffects.h"
@@ -162,7 +163,7 @@ Core::Expected<void, std::string> StepGameWaterspoutFrame(Kernel::WorldObject& o
 }
 
 Core::Expected<void, std::string>
-StepGameParticles(Particles::Particles& particles, Crt::CrtRandom& random, const std::int32_t& map,
+StepGameParticles(Particles::Particles& particles, Crt::CrtRandom& random, const Maps::MapId& map,
                   const std::function<double(float, float)>& terrainHeight, const float& worldClock,
                   const std::function<Kernel::WorldObject*(std::uint64_t)>& owners,
                   const std::function<std::optional<std::uint8_t>(std::uint64_t)>& actorActions,
@@ -184,7 +185,7 @@ StepGameParticles(Particles::Particles& particles, Crt::CrtRandom& random, const
 }
 
 Core::Expected<void, std::string> StepGameParticles(
-    Particles::Particles& particles, Crt::CrtRandom& random, const std::int32_t& map,
+    Particles::Particles& particles, Crt::CrtRandom& random, const Maps::MapId& map,
     const std::function<double(float, float)>& terrainHeight, const float& worldClock,
     const std::function<Kernel::WorldObject*(std::uint64_t)>& owners,
     const std::function<std::optional<std::uint8_t>(std::uint64_t)>& actorActions,
@@ -263,15 +264,13 @@ ParticleOwnerStatesOf(Kernel::WorldState& world)
         // translating with the own bones (+0x120), times the scale (+0xc) and plus the position (+0x10).
         auto namedBone = [&world, slot](std::string_view name) -> std::optional<glm::vec3>
         {
-            const auto& bones = world.Runtime().namedBones;
+            const auto& bones = world.NamedBones();
             const auto found = std::ranges::find_if(bones, [slot, name](const Kernel::NamedBone& bone)
                                                     { return bone.actor == slot && bone.name == name; });
             if (found == bones.end())
                 return std::nullopt;
             const Kernel::ActorState& named = world.Actors()[slot];
-            const Math::BoneTransform matrix =
-                found->bone < named.bodyPose.size() ? named.bodyPose[found->bone] : Math::BoneTransform(0.0f);
-            return Math::OriginalTransformPosition(Math::OriginalMatrixOf(matrix), {}, named.scale, named.position);
+            return Math::OriginalBonePoint(named.bodyPose, found->bone, {}, named.scale, named.position);
         };
         return Particles::ParticleOwnerState{actor.alive, actor.position, std::nullopt, actor.animation.action,
                                              std::move(namedBone)};
@@ -336,8 +335,7 @@ std::optional<glm::vec3> OwnerBonePointOf(Kernel::WorldState& world, const Parti
     Kernel::SharedModelPlacement model = world.ModelPlacement(owner.type);
     model.origin = owner.position;
     world.PlaceModel(owner.type, model);
-    const Math::BoneTransform matrix = bone < owner.bodyPose.size() ? owner.bodyPose[bone] : Math::BoneTransform(0.0f);
-    return Math::OriginalTransformPosition(Math::OriginalMatrixOf(matrix), offset, model.scale, model.origin);
+    return Math::OriginalBonePoint(owner.bodyPose, bone, offset, model.scale, model.origin);
 }
 
 std::function<std::optional<glm::vec3>(const Particles::Particle&)> ParticleOwnerBonesOf(Kernel::WorldState& world)

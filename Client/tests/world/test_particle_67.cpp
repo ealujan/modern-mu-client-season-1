@@ -2,6 +2,7 @@
 
 #include "Crt/CrtRandom.h"
 
+#include "Maps/MapId.h"
 #include "support/ParticleDrawRecorder.h"
 
 #include <glm/ext/vector_float2.hpp>
@@ -56,7 +57,7 @@ TEST(Particle67Test, ExpiryStillMovesGrowsAndUsesTheMap34Color)
                         .moves = true,
                         .velocity = {4, 5, 6}};
     CrtRandom random(7);
-    const std::int32_t map = 34;
+    const Client::Maps::MapId map{34};
     const auto stepped = Client::Particles::StepParticlesChecked(particles, random, &map);
     ASSERT_TRUE(stepped.HasValue());
     EXPECT_FALSE(particle.alive);
@@ -77,7 +78,8 @@ TEST(Particle67Test, TheMapPredicateReadsAllThirtyTwoBitsAndOtherMapsSubtractWit
         Particle& particle = particles.All()[0];
         particle = Particle{.alive = true, .type = Type67, .subtype = 0, .scale = 1, .light = {0, -1, 1}, .life = 2};
         CrtRandom random(7);
-        const auto stepped = Client::Particles::StepParticlesChecked(particles, random, &map);
+        const Client::Maps::MapId mapId{map};
+        const auto stepped = Client::Particles::StepParticlesChecked(particles, random, &mapId);
         ASSERT_TRUE(stepped.HasValue());
         EXPECT_EQ(std::bit_cast<std::uint32_t>(particle.light.x), 0xbd4ccccdu) << map;
         EXPECT_EQ(std::bit_cast<std::uint32_t>(particle.light.y), 0xbf866666u) << map;
@@ -108,7 +110,7 @@ TEST(Particle67Test, ThePostMovementSubtypeOneContinuationUsesTheStoredAccumulat
     Particle& particle = particles.All()[0];
     particle = Particle{.alive = true, .type = Type67, .subtype = 1, .scale = 1, .life = 2, .verticalSpeed = 0.25f};
     CrtRandom random(7);
-    const std::int32_t map = 34;
+    const Client::Maps::MapId map{34};
     const auto stepped = Client::Particles::StepParticlesChecked(particles, random, &map);
     ASSERT_TRUE(stepped.HasValue());
     EXPECT_EQ(particle.scale, 1.25f);
@@ -121,7 +123,7 @@ TEST(Particle67Test, GrowthUsesTheBinary32ConstantRatherThanAnIdealDecimal)
     particle =
         Particle{.alive = true, .type = Type67, .subtype = 0, .scale = std::bit_cast<float>(0xbcf5c28fu), .life = 2};
     CrtRandom random(7);
-    const std::int32_t map = 34;
+    const Client::Maps::MapId map{34};
     const auto stepped = Client::Particles::StepParticlesChecked(particles, random, &map);
     ASSERT_TRUE(stepped.HasValue());
     EXPECT_EQ(std::bit_cast<std::uint32_t>(particle.scale), 0u);

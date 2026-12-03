@@ -7,7 +7,6 @@
 #include "Protocol/Outgoing.h"
 #include "Protocol/Social/Trade.h"
 #include "Ui/GameUiContext.h"
-#include "Kernel/WorldRuntime.h"
 #include "Kernel/WorldState.h"
 #include "Ui/ChatInput.h"
 #include "Ui/Dialogs.h"
@@ -88,34 +87,32 @@ Core::Expected<void, std::string> SendInC3(const Ui::GameUiContext& context, Pro
 // 0x5ece4c..0x5eceae.
 void PressTheMoneyButton(const Ui::GameUiContext& context)
 {
-    Kernel::WorldRuntime& runtime = context.world.Runtime();
-    runtime.mouse.pendingClick = false;
-    Ui::PushDialog(runtime.dialogs, MoneyDialog);
-    Ui::ResetTheTextBuffers(runtime.chatInput, false);
-    runtime.chatInput.dialogFieldLimit = MoneyFieldLimit;
-    runtime.chatInput.fieldCount = MoneyFieldCount;
-    runtime.ui.chatOpen = false;
-    runtime.chatInput.moneyField = 1;
-    runtime.chatInput.typedMoney = 0;
-    runtime.trade.field78abacc = MoneyButtonMark;
-    runtime.RequestSound(ButtonSound);
+    context.world.Mouse().pendingClick = false;
+    Ui::PushDialog(context.world.Dialogs(), MoneyDialog);
+    Ui::ResetTheTextBuffers(context.world.ChatInput(), false);
+    context.world.ChatInput().dialogFieldLimit = MoneyFieldLimit;
+    context.world.ChatInput().fieldCount = MoneyFieldCount;
+    context.world.GameUi().chatOpen = false;
+    context.world.ChatInput().moneyField = 1;
+    context.world.ChatInput().typedMoney = 0;
+    context.world.Trade().field78abacc = MoneyButtonMark;
+    context.world.RequestSound(ButtonSound);
 }
 
 // 0x5ecf2d..0x5ed476.
 Core::Expected<void, std::string> PressTheOkButton(const Ui::GameUiContext& context)
 {
-    Kernel::WorldRuntime& runtime = context.world.Runtime();
-    Kernel::TradeState& trade = runtime.trade;
-    runtime.mouse.pendingClick = false;
-    runtime.RequestSound(ButtonSound);
-    if (runtime.cursorItemCount != 0)
+    Kernel::TradeState& trade = context.world.Trade();
+    context.world.Mouse().pendingClick = false;
+    context.world.RequestSound(ButtonSound);
+    if (context.world.Cursor().count != 0)
         return {};
     if (trade.changed != 0 && trade.ownOk == 0)
     {
         trade.warningKind = ChangedWarningKind;
         trade.warningByte = ChangedWarningByte;
-        return Ui::OpenTextDialog(runtime.dialogBox, runtime.dialogs, context.texts, ChangedWarningLines,
-                                  ChangedWarningText, ChangedWarningDialog);
+        return Ui::OpenTextDialog(context.world.DialogBox(), context.world.Dialogs(), context.texts,
+                                  ChangedWarningLines, ChangedWarningText, ChangedWarningDialog);
     }
     trade.ownOk = trade.ownOk != 0 ? 0 : 1;
     trade.changed = 1;
@@ -125,16 +122,15 @@ Core::Expected<void, std::string> PressTheOkButton(const Ui::GameUiContext& cont
 // 0x5ed4cc..0x5ed936.
 Core::Expected<void, std::string> PressTheCancelButton(const Ui::GameUiContext& context)
 {
-    Kernel::WorldRuntime& runtime = context.world.Runtime();
-    runtime.mouse.pendingClick = false;
-    runtime.RequestSound(ButtonSound);
-    if (runtime.cursorItemCount != 0)
+    context.world.Mouse().pendingClick = false;
+    context.world.RequestSound(ButtonSound);
+    if (context.world.Cursor().count != 0)
         return {};
-    runtime.trade.changed = 0;
+    context.world.Trade().changed = 0;
     if (auto sent = SendInC3(context, Protocol::Social::WriteTradeCancel(), "0x5ed525"); !sent.HasValue())
         return sent;
-    runtime.mouse.updateTime = 0;
-    runtime.mouse.updateTimeMax = ButtonMouseUpdateTimeMax;
+    context.world.Mouse().updateTime = 0;
+    context.world.Mouse().updateTimeMax = ButtonMouseUpdateTimeMax;
     return {};
 }
 
@@ -150,48 +146,48 @@ Core::Expected<void, std::string> StepTheTradeWindow(const Ui::GameUiContext& co
 {
     if (!panels.IsOpen(Ui::TradePanel))
         return {};
-    Kernel::WorldRuntime& runtime = context.world.Runtime();
-    Kernel::TradeState& trade = runtime.trade;
-    const std::int32_t x = runtime.hud.tradeX;
-    const std::int32_t y = runtime.hud.tradeY;
-    if (OnTheButton(context, x, y, MoneyButtonLeft) && runtime.mouse.pendingClick)
+    Kernel::TradeState& trade = context.world.Trade();
+    const std::int32_t x = context.world.Hud().tradeX;
+    const std::int32_t y = context.world.Hud().tradeY;
+    if (OnTheButton(context, x, y, MoneyButtonLeft) && context.world.Mouse().pendingClick)
         PressTheMoneyButton(context);
     if (trade.okWait > 0)
         --trade.okWait;
-    if (trade.okWait == 0 && runtime.cursorItemCount == 0 && OnTheButton(context, x, y, OkButtonLeft) &&
-        runtime.mouse.pendingClick)
+    if (trade.okWait == 0 && context.world.Cursor().count == 0 && OnTheButton(context, x, y, OkButtonLeft) &&
+        context.world.Mouse().pendingClick)
     {
         if (auto pressed = PressTheOkButton(context); !pressed.HasValue())
             return pressed;
     }
-    if (OnTheButton(context, x, y, CancelButtonLeft) && runtime.mouse.pendingClick)
+    if (OnTheButton(context, x, y, CancelButtonLeft) && context.world.Mouse().pendingClick)
         return PressTheCancelButton(context);
     return {};
 }
 
 Core::Expected<void, std::string> StepTheDuelRequest(const Ui::GameUiContext& context)
 {
-    Kernel::WorldRuntime& runtime = context.world.Runtime();
-    if (runtime.ui.field78abad9 == 0)
+    if (context.world.GameUi().field78abad9 == 0)
         return {};
     if (InRange(context, DuelBoxLeft, DuelBoxRight, DuelBoxTop, DuelBoxBottom))
-        runtime.ui.mouseOnUi = 1;
-    const Kernel::DuelState& duel = runtime.duel;
+        context.world.GameUi().mouseOnUi = 1;
+    const Kernel::DuelState& duel = context.world.Duel();
     const auto answer = [&](std::uint8_t accepted, const char* where) -> Core::Expected<void, std::string>
     {
         const auto key = static_cast<std::uint16_t>(duel.rivalKey & 0xffff);
         if (auto sent = SendInC3(context, Protocol::Social::WriteDuelAnswer(accepted, key, RivalName(duel)), where);
             !sent.HasValue())
             return sent;
-        runtime.ui.field78abad9 = 0;
+        context.world.GameUi().field78abad9 = 0;
         return {};
     };
-    if (InRange(context, DuelYesLeft, DuelYesRight, DuelButtonTop, DuelButtonBottom) && runtime.mouse.pendingClick)
+    if (InRange(context, DuelYesLeft, DuelYesRight, DuelButtonTop, DuelButtonBottom) &&
+        context.world.Mouse().pendingClick)
     {
         if (auto yes = answer(1, "0x5ebd3f"); !yes.HasValue())
             return yes;
     }
-    if (InRange(context, DuelNoLeft, DuelNoRight, DuelButtonTop, DuelButtonBottom) && runtime.mouse.pendingClick)
+    if (InRange(context, DuelNoLeft, DuelNoRight, DuelButtonTop, DuelButtonBottom) &&
+        context.world.Mouse().pendingClick)
         return answer(0, "0x5ec55d");
     return {};
 }

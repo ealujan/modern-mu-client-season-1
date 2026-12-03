@@ -63,7 +63,7 @@ Core::Expected<void, std::string> WorldLoadingScene::Enter()
     // object, which outside this call is null (0x65ed2e, 0x635a87): 0x647650 would read it at [8 + 0xa0]. The selection
     // always lowers it before going to scene 3 and nobody else writes it, so the original does not get here; MuRet
     // should not either.
-    if (runtime.loadingOnceFlag != 0)
+    if (m_context.world->LoadingOnceFlag() != 0)
     {
         return Core::Unexpected(
             std::string("la carga del mundo encontró levantada la bandera 0x7d3a13e: el original no llega a esa "
@@ -73,10 +73,10 @@ Core::Expected<void, std::string> WorldLoadingScene::Enter()
         // 0x635723..0x635963: opens the counter, writes 0x98967f and closes it (0x412890).
         const Models::LogicalAccess access(runtime.movement.warpDepth, m_context.cloth->random,
                                            Models::SmallLogicalCloseRandoms);
-        runtime.movement.warpCounter = Kernel::WorldLoadingWait;
+        runtime.movement.warpCounter = Movement::WorldLoadingWait;
     }
     // 0x635980, before the textures.
-    runtime.loadingOnceFlag = 1;
+    m_context.world->LoadingOnceFlag() = 1;
     return m_textures.Load(m_context.dataRoot);
 }
 

@@ -9,9 +9,12 @@
 
 #include "Core/Expected.h"
 #include "Core/PixelSize.h"
+#include "Hud/ModuleStates.h"
+#include "Kernel/QueuedHealthBar.h"
 #include "Tables/PlayerModels.h"
 #include "Tables/ItemTable.h"
 #include "Tables/SkillTable.h"
+#include "Tables/TextTable.h"
 #include "Models/LogicalAccess.h"
 #include "Render/OriginalQuad.h"
 #include "Render/OriginalSkewedQuad.h"
@@ -58,7 +61,6 @@
 #include "Warehouse/WarehouseKeypad.h"
 #include "Guild/GuildDrawing.h"
 #include "Kernel/WorldObject.h"
-#include "Kernel/WorldRuntime.h"
 #include "Kernel/WorldState.h"
 #include "Kernel/WorldMap.h"
 #include "Kernel/WorldObjectPicking.h"
@@ -178,7 +180,7 @@ using Math::Truncate;
 struct Frame
 {
     Ui::GameHudContext& context;
-    Kernel::WorldRuntime& runtime;
+    const ModuleStates& states;
     Kernel::OwnCharacterRecord& own;
     Kernel::ActorState& hero;
     Ui::PanelRegistry& panels;
@@ -194,16 +196,13 @@ Models::LogicalAccess OwnAccess(const Frame& frame)
 // An access to Skill.bmd entry `skill` (0x76bd1d8 + 0x3c · skill): 60 rand() when closing it at 0 (0x40f600).
 Models::LogicalAccess SkillAccess(const Frame& frame, std::uint32_t skill)
 {
-    return Models::LogicalAccess(frame.runtime.skillDepths[skill], frame.context.random,
+    return Models::LogicalAccess(frame.context.world.SkillDepths()[skill], frame.context.random,
                                  static_cast<std::uint16_t>(Tables::SkillRecordSize));
 }
 
 Core::Expected<std::string_view, std::string> TextOf(const Frame& frame, std::size_t index, std::string_view where)
 {
-    const std::optional<std::string_view> text = Ui::TextAt(frame.context.texts, index);
-    if (!text)
-        return Core::Unexpected(std::format("{}: sin el texto {} de Text.bmd", where, index));
-    return *text;
+    return Ui::TextOrError(frame.context.texts, index, where);
 }
 
 Core::Expected<std::span<const std::byte, Tables::SkillRecordSize>, std::string>
@@ -271,18 +270,7 @@ bool MouseIn(const Frame& frame, int left, int top, int right, int bottom)
 void Quad(Render::SpriteBatch& sprites, std::uint16_t slot, float x, float y, float width, float height, float u,
           float v, float du, float dv)
 {
-    sprites.Quad(Render::OriginalQuad{.slot = Render::TextureSlot{slot},
-                                      .x = x,
-                                      .y = y,
-                                      .width = width,
-                                      .height = height,
-                                      .u = u,
-                                      .v = v,
-                                      .du = du,
-                                      .dv = dv,
-                                      .scaleSize = true,
-                                      .scalePosition = true,
-                                      .alpha = 0.0f});
+    sprites.Quad(Render::ScaledQuad(Render::TextureSlot{slot}, x, y, width, height, u, v, du, dv));
 }
 
 // 0x65dd70: 0x65dcd0 runs the fade with timeGetTime() and, if the banner has not gone out, 0x620a00(1), glColor4f(1,
@@ -369,7 +357,7 @@ void DrawSmoke(Frame& frame, Color color)
 void DrawTheSands(Frame& frame)
 {
     Render::SpriteBatch& sprites = frame.context.sprites;
-    const std::int32_t map = frame.runtime.map;
+    const Maps::MapId map = frame.context.world.CurrentMap();
     if (map == TarkanMap)
     {
         // 0x5a7539..0x5a7604: the white with alpha 0.5 of the normal blend draws nothing; the additive blend draws
@@ -390,7 +378,7 @@ void DrawTheSands(Frame& frame)
             frame.context.crywolfSandOverlay = 0;
         }
     }
-    else if (map == CastleSiegeMap && frame.runtime.castleFlags.siegeActive)
+    else if (map == CastleSiegeMap && frame.context.world.CastleFlags().siegeActive)
     {
         // 0x42b100, with 0x4294b0.
         DrawSmoke(frame, Color{0.3f, 0.3f, 0.25f, 1.0f});
@@ -427,19 +415,6 @@ void DrawStatusIcon(Frame& frame, std::int32_t icon, int x, int y, int width, in
          F32(static_cast<double>((index / 8) * 36) * Texel), 0.125f, 0.13671875f);
 }
 
-// A Skill.bmd record's name as strcpy copies it (0x551e0c): up to its '\0', inside the record.
-std::string SkillRecordName(std::span<const std::byte, Tables::SkillRecordSize> record)
-{
-    std::string name;
-    for (const std::byte value : record)
-    {
-        if (value == std::byte{0})
-            break;
-        name.push_back(static_cast<char>(std::to_integer<unsigned char>(value)));
-    }
-    return name;
-}
-
 // 0x5a6600(x, y, icon), from 0x42a735 with the mouse over the icon: its help in the tooltip box (0x5af090, with mode
 // 2 and the frame). With the own record open around it, the name of Skill.bmd entry `icon` (0x551c70, with the
 // entry's access: 60 rand() when closing it at 0) goes in blue and bold on line 1, between two "\n", and the icon's
@@ -468,7 +443,7 @@ Core::Expected<void, std::string> DrawTheStatusHelp(Frame& frame, std::int32_t x
         std::string name;
         {
             const auto entry = SkillAccess(frame, skill);
-            name = SkillRecordName(record.Value());
+            name = Tables::RecordName(record.Value()); // 0x551e0c
         }
         lines.text[0] = "\n";
         lines.text[1] = Crt::Sprintf("%s", std::string_view(name));
@@ -603,10 +578,10 @@ void DrawTheChatInput(Frame& frame)
 {
     Ui::GameHudContext& context = frame.context;
     Kernel::HudState& hud = context.hud;
-    const Ui::ChatInputState& input = frame.runtime.chatInput;
+    const Ui::ChatInputState& input = frame.context.world.ChatInput();
     context.sprites.SetColor(White);
     hud.dcFont = Render::Text::FontKind::Normal;
-    if (!frame.runtime.ui.chatOpen && !input.otherInput)
+    if (!frame.context.world.GameUi().chatOpen && !input.otherInput)
         return;
     context.sprites.SetBlend(BlendMode::Opaque);
     Quad(context.sprites, ChatBoxLeftSlot, 186.0f, 415.0f, 134.0f, 29.0f, 0.0f, 0.0f, 0.51953125f, 0.90625f);
@@ -616,8 +591,10 @@ void DrawTheChatInput(Frame& frame)
     {
         Ui::OldEdit messageCopy;
         Ui::OldEdit whisperCopy;
-        Ui::OldEdit& message = context.projecting ? (messageCopy = input.message) : frame.runtime.chatInput.message;
-        Ui::OldEdit& whisper = context.projecting ? (whisperCopy = input.whisper) : frame.runtime.chatInput.whisper;
+        Ui::OldEdit& message =
+            context.projecting ? (messageCopy = input.message) : frame.context.world.ChatInput().message;
+        Ui::OldEdit& whisper =
+            context.projecting ? (whisperCopy = input.whisper) : frame.context.world.ChatInput().whisper;
         DrawTheChatEdit(frame, message, input.focus == Ui::ChatFocus::Message);
         DrawTheChatEdit(frame, whisper, input.focus == Ui::ChatFocus::Whisper);
     }
@@ -864,9 +841,9 @@ constexpr int EventCountdownTop = 0x174;
 
 Core::Expected<void, std::string> DrawTheEventObject(Frame& frame)
 {
-    if (!frame.runtime.events.eventObject)
+    if (!frame.states.events.eventObject)
         return {};
-    Events::EventMapObject& event = *frame.runtime.events.eventObject;
+    Events::EventMapObject& event = *frame.states.events.eventObject;
     // 0x40bab0: the 30-second countdown with +8 from 1 to 14 (GetTickCount against +0xc and the entry's texts). An
     // intermediate drawing does not turn off the expired countdown: the original's next frame does it again.
     auto countdown =
@@ -884,7 +861,7 @@ Core::Expected<void, std::string> DrawTheEventObject(Frame& frame)
     }
     // Method +4: Blood Castle's (0x40c2d0), Chaos Castle's (0x405090) and Devil Square's (0x40bdb0), a ret. The 9B
     // writes the fields (CL9 milestone 11). An intermediate drawing does not choose the trap's area.
-    return Events::DrawTheCastleTimeAndPoints(frame.context, event, !frame.context.projecting);
+    return Events::DrawTheCastleTimeAndPoints(frame.context, event, frame.states.events, !frame.context.projecting);
 }
 
 // ---------------------------------------------------------------------------------------------------------------
@@ -1022,9 +999,10 @@ Core::Expected<void, std::string> DrawTheAg(Frame& frame)
 
 Core::Expected<void, std::string> DrawTheUi3DItems(Frame& frame)
 {
-    const Ui::PanelState& state = frame.runtime.panels;
+    const Ui::PanelState& state = frame.context.world.Panels();
     // 0x5ac1c7 (CL9 milestone 2): 0x41b9e0, the quest window's requested items.
-    if (auto quest = Quests::DrawTheQuestItems(frame.context); !quest.HasValue())
+    if (auto quest = Quests::DrawTheQuestItems(frame.context, frame.states.quest, frame.states.tables);
+        !quest.HasValue())
         return quest;
     // 0x5ac1cc..0x5ac1df: with 0x78abb00 other than 0 and 3, 0x5f70a0 and the jump to 0x5ac269, without the grids, the
     // cursor item or the quick slots.
@@ -1037,7 +1015,8 @@ Core::Expected<void, std::string> DrawTheUi3DItems(Frame& frame)
     // pending notice (0x78abb14 at 0: 0x633110 draws the selling one in its dialog) and without the own shop's price
     // dialog (0x78aba60 other than 2).
     constexpr std::int32_t ShopPriceDialog = 2;
-    if (frame.runtime.trade.warningKind == 0 && frame.runtime.personalShop.dialogMode != ShopPriceDialog)
+    if (frame.context.world.Trade().warningKind == 0 &&
+        frame.context.world.PersonalShop().dialogMode != ShopPriceDialog)
     {
         if (auto cursor = DrawTheCursorItem(frame.context); !cursor.HasValue())
             return cursor;
@@ -1048,7 +1027,7 @@ Core::Expected<void, std::string> DrawTheUi3DItems(Frame& frame)
     for (int slot = 0; slot < 3; ++slot)
     {
         auto found = Items::FindQuickSlotItem(frame.context.hud.quickSlots, cells, slot,
-                                              frame.runtime.movement.gateRequestBlocked != 0);
+                                              frame.states.movement.gateRequestBlocked != 0);
         if (!found.HasValue())
             return Core::Unexpected(found.Error());
         if (!found.Value())
@@ -1223,10 +1202,10 @@ Core::Expected<void, std::string> DrawTheSkillIcon(Frame& frame, std::uint32_t i
             kind = ByteAt(record.Value(), 0x31);
         }
         const auto pet = static_cast<std::int16_t>(frame.hero.pet.model);
-        const std::int32_t map = frame.runtime.map;
+        const Maps::MapId map = frame.context.world.CurrentMap();
         bool tinted = false;
         if ((skill == 0x2c || skill == 0x2d || skill == 0x2e || skill == 0x39 || skill == 0x49 || skill == 0x4a) &&
-            (map != CastleSiegeMap || !frame.runtime.castleFlags.siegeActive))
+            (map != CastleSiegeMap || !frame.context.world.CastleFlags().siegeActive))
             tinted = true;
         if ((frame.hero.flags78 & 0x200u) != 0x200u && kind == 2)
             tinted = true;
@@ -1469,14 +1448,14 @@ Core::Expected<void, std::string> DrawTheMainBar(Frame& frame)
     // come out with the blend and color it leaves (P-C63). 0x5a9ddb: 0x4a5120, the friends and letters icons of the old
     // UI (CL9 milestone 10), with the window list (the projection's copy in an intermediate drawing).
     Ui::DrawTheFriendBarIcons(
-        frame.context.oldWindows != nullptr ? *frame.context.oldWindows : frame.runtime.oldWindows, sprites);
+        frame.context.oldWindows != nullptr ? *frame.context.oldWindows : frame.context.world.OldWindows(), sprites);
     // 0x5a9de6: 0x40a5b0, the commands button.
     if (MouseIn(frame, 6, 435, 59, 454))
     {
         if (auto help = HelpWithText(frame, 6, 420, CommandsHelpText, "0x40a5f6"); !help.HasValue())
             return help;
     }
-    if (frame.runtime.panels.delegated.commands != 0)
+    if (frame.context.world.Panels().delegated.commands != 0)
         Quad(sprites, 0x65c, 6.0f, 435.0f, 53.0f, 19.0f, 0.0f, 0.0f, 0.828125f, 0.59375f);
     if (MouseIn(frame, 582, 459, 634, 477))
     {
@@ -1492,7 +1471,7 @@ Core::Expected<void, std::string> DrawTheMainBar(Frame& frame)
             sprites.SetColor(SkillColor);
             if (auto icon = DrawTheSkillIcon(frame, frame.hero.skillIndex, 304, 444, 32, 36); !icon.HasValue())
                 return icon;
-            if (frame.runtime.ui.skillListOpen != 0)
+            if (frame.context.world.GameUi().skillListOpen != 0)
             {
                 if (auto list = DrawTheSkillList(frame); !list.HasValue())
                     return list;
@@ -1568,7 +1547,7 @@ std::optional<std::string> HolderText(const std::array<std::uint8_t, CastleSiege
 
 Core::Expected<void, std::string> DrawTheSwitchHolders(Frame& frame)
 {
-    auto& storage = frame.runtime.castleSiege.castleSiegeInfo;
+    auto& storage = frame.states.castle.castleSiegeInfo;
     if (!storage)
         return {};
     // 0x5a6fdb..0x5a71aa: the hero's X (+0x41c) and Y (+0x420), each with its access to the protection table.
@@ -1629,7 +1608,7 @@ Core::Expected<void, std::string> DrawTheSwitchHolders(Frame& frame)
 // 0x5ac421..0x5ac4ea: the chosen object's, by the map (0x6c9dd0) and its type (+2): CursorLeanAgainst (8) for
 // Lorencia's 0x85, the Dungeon's 0x3c, Devias' 0x5b and Noria's 0x26, on which the hero sits (Q-C1833); CursorSitDown
 // (9) for any other.
-std::uint16_t ObjectCursorOf(std::int32_t map, std::int16_t type)
+std::uint16_t ObjectCursorOf(Maps::MapId map, std::int16_t type)
 {
     constexpr std::uint16_t LeanCursor = 8;
     constexpr std::uint16_t SitCursor = 9;
@@ -1639,19 +1618,19 @@ std::uint16_t ObjectCursorOf(std::int32_t map, std::int16_t type)
 }
 } // namespace
 
-Core::Expected<void, std::string> DrawTheHud(Ui::GameHudContext& context)
+Core::Expected<void, std::string> DrawTheHud(Ui::GameHudContext& context, const ModuleStates& states)
 {
     Kernel::WorldState& world = context.world;
-    Kernel::WorldRuntime& runtime = world.Runtime();
     Ui::PanelRegistry panels(world, context.random);
     Frame frame{
-        .context = context, .runtime = runtime, .own = world.OwnCharacter(), .hero = world.Hero(), .panels = panels};
+        .context = context, .states = states, .own = world.OwnCharacter(), .hero = world.Hero(), .panels = panels};
     Kernel::HudState& hud = context.hud;
     hud.textColors.text = Render::PackedColor{0xffffffffu};
     // 1. 0x5a7520.
     DrawTheSands(frame);
     // 2. 0x5a7640..0x5a7cbd: the war and Battle Soccer scoreboards.
-    if (auto war = Guild::DrawTheWarScore(context, frame.panels); !war.HasValue())
+    if (auto war = Guild::DrawTheWarScore(context, frame.panels, states.guild, states.events.battleScores);
+        !war.HasValue())
         return war;
     // 3. 0x5a89b0: the party's bars.
     if (auto life = Party::DrawThePartyLife(context); !life.HasValue())
@@ -1663,8 +1642,8 @@ Core::Expected<void, std::string> DrawTheHud(Ui::GameHudContext& context)
     {
         std::deque<Kernel::QueuedHealthBar> scratch;
         if (context.projecting)
-            scratch = runtime.healthBars;
-        if (auto bars = DrawTheHealthBars(context.projecting ? scratch : runtime.healthBars, context.projection,
+            scratch = world.HealthBars();
+        if (auto bars = DrawTheHealthBars(context.projecting ? scratch : world.HealthBars(), context.projection,
                                           context.sprites);
             !bars.HasValue())
             return bars;
@@ -1690,6 +1669,7 @@ Core::Expected<void, std::string> DrawTheHud(Ui::GameHudContext& context)
     // 12. 0x5a9050: the bubbles and the names over the heads (0x77e1be0, Chat/ChatBubbleDraw). It draws no rand() and
     // writes in each entry where it ended up (+0x278..+0x284), which the right click of 0x557650 reads.
     Chat::ChatBubbleDrawContext bubbles{.world = world,
+                                        .chat = states.chat,
                                         .projection = context.projection,
                                         .sprites = context.sprites,
                                         .text = context.text,
@@ -1726,21 +1706,21 @@ Core::Expected<void, std::string> DrawTheHud(Ui::GameHudContext& context)
                                                                          .textColors = hud.textColors,
                                                                          .mouseX = context.mouse.x,
                                                                          .mouseY = context.mouse.y,
-                                                                         .slidesOn = runtime.chat.slidesOn});
+                                                                         .slidesOn = states.chat.slidesOn});
         !slides.HasValue())
         return slides;
     // 16. 0x413ca0.
-    CastleSiege::DrawTheBattleClock(context);
+    CastleSiege::DrawTheBattleClock(context, states.castle);
     // 17. [[0x576350c]] + 0x14: the chat log (0x479080).
     Chat::DrawTheChatLog(
-        runtime.chat.log, hud.chatFrame, runtime.ui.chatModes,
+        states.chat.log, hud.chatFrame, world.GameUi().chatModes,
         Chat::ChatLogDrawContext{
             .sprites = context.sprites, .text = context.text, .dcFont = hud.dcFont, .textColors = hud.textColors},
         Chat::ChatLogDrawView{.mouseX = context.mouse.x,
                               .mouseY = context.mouse.y,
                               .leftDown = context.leftDown,
-                              .chatOpen = runtime.ui.chatOpen,
-                              .crywolfStage = runtime.crywolf.stage,
+                              .chatOpen = world.GameUi().chatOpen,
+                              .crywolfStage = world.Crywolf().stage,
                               .texts = context.texts});
     // 18. 0x5f7440.
     if (auto windows = DrawTheWindows(frame); !windows.HasValue())
@@ -1761,7 +1741,8 @@ Core::Expected<void, std::string> DrawTheHud(Ui::GameHudContext& context)
     if (auto ag = DrawTheAg(frame); !ag.HasValue())
         return ag;
     // 25. 0x652c90.
-    if (auto siege = CastleSiege::DrawTheBattleSkill(context, Tooltips::DrawTheSkillTooltip); !siege.HasValue())
+    if (auto siege = CastleSiege::DrawTheBattleSkill(context, states.castle, Tooltips::DrawTheSkillTooltip);
+        !siege.HasValue())
         return siege;
     // 26. 0x436240: the text color and the window of the Crywolf contract (Events/Crywolf/CrywolfInterfaceDrawing).
     if (auto contract = Events::Crywolf::DrawTheCrywolfContract(context); !contract.HasValue())
@@ -1775,16 +1756,16 @@ Core::Expected<void, std::string> DrawTheHud(Ui::GameHudContext& context)
     if (auto bar = DrawTheMainBar(frame); !bar.HasValue())
         return bar;
     // 30. 0x5e9b10, which starts with the keypad's mode (0x78abb20).
-    if (auto keypad = Warehouse::DrawTheKeypad(frame.context); !keypad.HasValue())
+    if (auto keypad = Warehouse::DrawTheKeypad(frame.context, states.npcWindows); !keypad.HasValue())
         return keypad;
     // 31. With no window, 0x4125b0.
-    return CastleSiege::DrawTheBattlePanel(context);
+    return CastleSiege::DrawTheBattlePanel(context, states.castle);
 }
 
-Core::Expected<void, std::string> DrawTheOverlays(Ui::GameHudContext& context)
+Core::Expected<void, std::string> DrawTheOverlays(Ui::GameHudContext& context, const ModuleStates& states)
 {
     Kernel::WorldState& world = context.world;
-    const std::int32_t& mode = world.Runtime().panels.overlayMode;
+    const std::int32_t& mode = world.Panels().overlayMode;
     // 0x5b0559..0x5b06ac: the first F1 help, and the mode again.
     if (mode == Ui::FirstHelpMode)
     {
@@ -1798,15 +1779,14 @@ Core::Expected<void, std::string> DrawTheOverlays(Ui::GameHudContext& context)
     // 0x5b10cf..0x5b10e0: IsOpen(2), the /move window.
     Ui::PanelRegistry panels(world, context.random);
     if (panels.IsOpen(Ui::MovePanel))
-        return DrawTheMoveWindow(context);
+        return DrawTheMoveWindow(context, states.tables);
     return {};
 }
 
-Core::Expected<void, std::string> DrawTheGameCursor(Ui::GameHudContext& context)
+Core::Expected<void, std::string> DrawTheGameCursor(Ui::GameHudContext& context, const ModuleStates& states)
 {
     Render::SpriteBatch& sprites = context.sprites;
     Kernel::WorldState& world = context.world;
-    Kernel::WorldRuntime& runtime = world.Runtime();
     sprites.SetBlend(BlendMode::Alpha);
     sprites.SetColor(White);
     // 0x5ac2ee..0x5ac33a: the talk cursor's frame, ftol(T · 0.01) % 6, in quarters of the texture.
@@ -1816,12 +1796,12 @@ Core::Expected<void, std::string> DrawTheGameCursor(Ui::GameHudContext& context)
     const float x = F32(static_cast<double>(context.mouse.x) - 2.0);
     const float y = F32(static_cast<double>(context.mouse.y) - 2.0);
     const auto cursor = [&](std::uint16_t slot) { Quad(sprites, slot, x, y, 24.0f, 24.0f, 0.0f, 0.0f, 1.0f, 1.0f); };
-    if (runtime.ui.field78abb20 != 0 || runtime.dialogs.current != 0)
+    if (world.GameUi().field78abb20 != 0 || world.Dialogs().current != 0)
     {
         cursor(2);
         return {};
     }
-    const std::array<std::int32_t, 5>& targets = runtime.selectedTargets;
+    const std::array<std::int32_t, 5>& targets = world.SelectedTargets();
     if (targets[0] != -1)
     {
         cursor(5);
@@ -1840,7 +1820,7 @@ Core::Expected<void, std::string> DrawTheGameCursor(Ui::GameHudContext& context)
             return Core::Unexpected(std::format("0x5ac42d: la entrada {} del registro (0x7d34820) no tiene un objeto "
                                                 "del mapa",
                                                 targets[3]));
-        cursor(ObjectCursorOf(runtime.map, object->type));
+        cursor(ObjectCursorOf(world.CurrentMap(), object->type));
         return {};
     }
     Ui::PanelRegistry panels(world, context.random);
@@ -1849,12 +1829,12 @@ Core::Expected<void, std::string> DrawTheGameCursor(Ui::GameHudContext& context)
     {
         // 0x5ac53c..0x5ac60b (CL9 milestone 3): attackable (0x558bb0) and the mouse outside the UI (0x775857c), the
         // attack one (4, or 0x68d in 30); otherwise, the commands one with IsOpen(0x200) or the normal one (0x5ac818).
-        const auto attackable = Combat::IsAttackable(world, context.controlDown);
+        const auto attackable = Combat::IsAttackable(world, states.guild, context.controlDown);
         if (!attackable.HasValue())
             return Core::Unexpected(attackable.Error());
-        if (attackable.Value() && runtime.ui.mouseOnUi == 0)
+        if (attackable.Value() && world.GameUi().mouseOnUi == 0)
         {
-            cursor(runtime.map == CastleSiegeMap ? 0x68d : 4);
+            cursor(world.CurrentMap() == CastleSiegeMap ? 0x68d : 4);
             return {};
         }
         cursor(panels.IsOpen(Ui::CommandsPanel) ? 0x65a : 2);
@@ -1865,7 +1845,7 @@ Core::Expected<void, std::string> DrawTheGameCursor(Ui::GameHudContext& context)
         cursor(0x65a);
         return {};
     }
-    const std::int32_t repairMode = runtime.panels.repairMode;
+    const std::int32_t repairMode = world.Panels().repairMode;
     if (repairMode == 1)
     {
         cursor(7);

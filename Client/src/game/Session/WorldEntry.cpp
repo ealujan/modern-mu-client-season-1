@@ -52,7 +52,7 @@ constexpr int HeroSlots = 400;
 constexpr double DirectionOffset = 1.0;
 constexpr double DegreesPerDirection = 45.0;
 // 0x4c48eb: el contador de la espera en 30.
-constexpr std::int32_t EntryWait = Kernel::WaitDrawThreshold;
+constexpr std::int32_t EntryWait = Movement::WaitDrawThreshold;
 // 0x4c49d6..0x4c4a11: los sonidos fuera de Blood Castle (11 a 17) y de Chaos Castle (18 a 23).
 using Maps::FirstBloodCastleMap;
 using Maps::FirstChaosCastleMap;
@@ -65,12 +65,13 @@ constexpr Audio::SoundId SecondOutsideChaosCastleSound = Sound::ChaosSound;
 Kernel::ActorState& HeroOf(const Kernel::WorldEntryResources& resources)
 {
     Kernel::WorldState& world = resources.world;
-    return world.Actors()[static_cast<std::size_t>(world.Runtime().heroSlot)];
+    return world.Actors()[static_cast<std::size_t>(world.HeroSlot())];
 }
 
 Actors::ActorStopContext StopContextOf(const Kernel::WorldEntryResources& resources, const Models::Skeleton& player)
 {
-    return Actors::ActorStopContext{.runtime = resources.world.Runtime(),
+    return Actors::ActorStopContext{.world = resources.world,
+                                    .map = resources.world.CurrentMap(),
                                     .scene = Kernel::SceneId::Game,
                                     .playerSkeleton = player,
                                     .items = resources.items,
@@ -84,8 +85,7 @@ Actors::ActorStopContext StopContextOf(const Kernel::WorldEntryResources& resour
 void ApplyTheStats(const Protocol::FrontEnd::CharacterSelectResult& reply, const Kernel::WorldEntryResources& resources)
 {
     Kernel::WorldState& world = resources.world;
-    const Models::LogicalAccess access(world.Runtime().ownRecordDepth, resources.cloth.random,
-                                       Models::OwnRecordCloseRandoms);
+    const Models::LogicalAccess access(world.OwnRecordDepth(), resources.cloth.random, Models::OwnRecordCloseRandoms);
     world.OwnCharacter().ApplyStats(reply, resources.log);
 }
 
@@ -95,7 +95,7 @@ Core::Expected<void, std::string> LoadTheWorld(std::uint8_t map, std::uint16_t p
                                                const Kernel::WorldEntryResources& resources)
 {
     Kernel::WorldState& world = resources.world;
-    world.Runtime().map = map;
+    world.CurrentMap() = Maps::MapId{map};
     if (resources.states == nullptr)
     {
         return Core::Unexpected(std::string("0x61a560: no hay estado del terreno para la carga"));
@@ -113,13 +113,13 @@ Core::Expected<void, std::string> LoadTheWorld(std::uint8_t map, std::uint16_t p
     {
         return loaded;
     }
-    if (world.Runtime().map == Maps::CrywolfMap && resources.requestCrywolfState)
+    if (world.CurrentMap() == Maps::CrywolfMap && resources.requestCrywolfState)
     {
         resources.requestCrywolfState();
     }
-    resources.selection.BorrowTerrain(world.Runtime().map, &terrain.current);
-    resources.cameraInput.map = static_cast<std::uint8_t>(world.Runtime().map);
-    ArmEventMapObject(world.Runtime().map, world.Runtime());
+    resources.selection.BorrowTerrain(world.CurrentMap(), &terrain.current);
+    resources.cameraInput.map = static_cast<std::uint8_t>(world.CurrentMap());
+    ArmEventMapObject(world.CurrentMap(), world);
     return {};
 }
 
@@ -130,12 +130,12 @@ Core::Expected<void, std::string> BuildTheHero(const Protocol::FrontEnd::Charact
                                                std::uint16_t playerKey, const Kernel::WorldEntryResources& resources)
 {
     Kernel::WorldState& world = resources.world;
-    world.Runtime().heroSlot = resources.cloth.random.Next() % HeroSlots;
+    world.HeroSlot() = resources.cloth.random.Next() % HeroSlots;
     const auto angle =
         static_cast<float>((static_cast<double>(reply.direction) - DirectionOffset) * DegreesPerDirection);
     Kernel::ActorState& hero = HeroOf(resources);
     const Actors::ActorConstructionContext construction{.terrain = Kernel::TerrainOf(resources),
-                                                        .map = world.Runtime().map,
+                                                        .map = world.CurrentMap(),
                                                         .scene = Terrain::CullingScene::Game,
                                                         .fixedHeight = resources.camera.fixedHeight};
     const auto built = Actors::ConstructActor(hero, Tables::PlayerSkeletonModel, {reply.x, reply.y, angle},
@@ -156,7 +156,7 @@ void CopyTheIdentity(const Protocol::FrontEnd::CharacterSelectResult& reply,
     Kernel::WorldState& world = resources.world;
     Kernel::ActorState& hero = HeroOf(resources);
     {
-        const Models::LogicalAccess access(world.Runtime().ownRecordDepth, resources.cloth.random,
+        const Models::LogicalAccess access(world.OwnRecordDepth(), resources.cloth.random,
                                            Models::OwnRecordCloseRandoms);
         hero.characterClass = world.OwnCharacter().characterClass;
         hero.skin = 0;
@@ -176,13 +176,13 @@ Core::Expected<void, std::string> DressTheHero(const Kernel::WorldEntryResources
 {
     Kernel::WorldState& world = resources.world;
     const Actors::ActorEquipmentContext equipment{.own = world.OwnCharacter(),
-                                                  .ownRecordAccesses = world.Runtime().ownRecordDepth,
+                                                  .ownRecordAccesses = world.OwnRecordDepth(),
                                                   .publishedHero = world.Hero(),
-                                                  .fullSetScan = world.Runtime().fullSetScan,
+                                                  .fullSetScan = world.FullSetScan(),
                                                   .stop = StopContextOf(resources, player),
                                                   .itemSetTables = resources.itemSetTables,
                                                   .itemSets = &world.ItemSets(),
-                                                  .held = Player::HeldItemOf(world.Runtime())};
+                                                  .held = Player::HeldItemOf(world.Cursor())};
     const auto dressed = Actors::ApplyActorEquipment(HeroOf(resources), equipment);
     if (!dressed.HasValue())
     {
@@ -200,7 +200,7 @@ Core::Expected<void, std::string> DressTheHero(const Kernel::WorldEntryResources
 void PublishTheHero(const Kernel::WorldEntryResources& resources)
 {
     Kernel::WorldState& world = resources.world;
-    world.Runtime().hero = static_cast<std::size_t>(world.Runtime().heroSlot);
+    world.SetHero(static_cast<std::size_t>(world.HeroSlot()));
     Kernel::ActorState& hero = HeroOf(resources);
     resources.cameraInput.hero = hero.position;
     if (const auto& attributes = Kernel::TerrainOf(resources).attributes)
@@ -208,8 +208,7 @@ void PublishTheHero(const Kernel::WorldEntryResources& resources)
         const std::size_t cell = Data::Terrain::CellIndex(hero.cellX, hero.cellY);
         resources.cameraInput.cellAttribute = static_cast<std::uint8_t>(attributes->cells[cell]);
     }
-    const Models::LogicalAccess access(world.Runtime().ownRecordDepth, resources.cloth.random,
-                                       Models::OwnRecordCloseRandoms);
+    const Models::LogicalAccess access(world.OwnRecordDepth(), resources.cloth.random, Models::OwnRecordCloseRandoms);
     Kernel::OwnCharacterRecord& own = world.OwnCharacter();
     std::copy_n(own.name.begin(), hero.name.size(), hero.name.begin());
     own.ClearEquipmentForEntry();
@@ -246,17 +245,17 @@ Core::Expected<void, std::string> CloseTheWindows(const Kernel::WorldEntryResour
 }
 
 // 0x4c49e7..0x4c4a16: detener con rewind las pistas fuera de los mapas de evento.
-void AskForTheSounds(std::int32_t map, Kernel::WorldRuntime& runtime, WorldEntryResult& result)
+void AskForTheSounds(Maps::MapId map, Kernel::WorldState& world, WorldEntryResult& result)
 {
     if (map < FirstBloodCastleMap || map > LastBloodCastleMap)
     {
-        runtime.StopSound(OutsideBloodCastleSound, true);
+        world.StopSound(OutsideBloodCastleSound, true);
         result.sounds.push_back(OutsideBloodCastleSound);
     }
     if (map < FirstChaosCastleMap || map > LastChaosCastleMap)
     {
-        runtime.StopSound(FirstOutsideChaosCastleSound, true);
-        runtime.StopSound(SecondOutsideChaosCastleSound, true);
+        world.StopSound(FirstOutsideChaosCastleSound, true);
+        world.StopSound(SecondOutsideChaosCastleSound, true);
         result.sounds.push_back(FirstOutsideChaosCastleSound);
         result.sounds.push_back(SecondOutsideChaosCastleSound);
     }
@@ -272,8 +271,8 @@ Core::Expected<void, std::string> StopTheHero(const Kernel::WorldEntryResources&
         return closed;
     Kernel::WorldRuntime& runtime = resources.world.Runtime();
     runtime.session.byte6c8e4d = 0xff;
-    runtime.selectedTargets.fill(-1);
-    runtime.panels.repairMode = 0;
+    resources.world.SelectedTargets().fill(-1);
+    resources.world.Panels().repairMode = 0;
     runtime.items.field78abb10 = 0;
     hero.movement = 0;
     const auto stopped = Actors::SetActorStop(hero, StopContextOf(resources, player));
@@ -310,7 +309,7 @@ Core::Expected<WorldEntryResult, std::string> ApplyWorldEntry(const Protocol::Fr
         return Core::Unexpected(player.Error());
     }
     // 0x4c405a: el latch izquierdo en cero antes de los stats.
-    resources.world.Runtime().mouse.pendingClick = false;
+    resources.world.Mouse().pendingClick = false;
     ApplyTheStats(reply, resources);
     if (auto loaded = LoadTheWorld(reply.map, playerKey, resources); !loaded.HasValue())
     {
@@ -354,10 +353,10 @@ SettleWorldEntry(WorldEntryResult result, const Kernel::WorldEntryResources& res
     {
         return Core::Unexpected(stopped.Error());
     }
-    AskForTheSounds(resources.world.Runtime().map, resources.world.Runtime(), result);
+    AskForTheSounds(resources.world.CurrentMap(), resources.world, result);
     // 0x4c4a19..0x4c4b0e, el chequeo de ResourceGuard, no hace nada (Q-C147). 0x4c4b22..0x4c4b28: 0x65dc30, el cartel
     // con el nombre del mapa.
-    Hud::ShowTheMapBanner(resources.world.Runtime().hud.mapBanner, resources.world.Runtime().map);
+    Hud::ShowTheMapBanner(resources.world.Hud().mapBanner, resources.world.CurrentMap());
     // 0x4c4b2d..0x4c4b60: el renglón de bienvenida, con el formato 0x6c83e0 y el nombre 0x5767978.
     if (auto welcome = AddTheWelcomeLine(resources); !welcome.HasValue())
     {

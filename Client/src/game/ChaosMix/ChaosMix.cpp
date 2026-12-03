@@ -2,6 +2,8 @@
 
 #include "Core/Expected.h"
 #include "Crt/CrtRandom.h"
+#include "Kernel/PetStats.h"
+#include "Maps/MapId.h"
 #include "Tables/ItemTable.h"
 #include "Models/LogicalAccess.h"
 #include "Items/InventoryMoves.h"
@@ -9,7 +11,6 @@
 #include "Kernel/NpcGrids.h"
 #include "ChaosMix/ChaosMixState.h"
 #include "Kernel/OwnCharacterRecord.h"
-#include "Kernel/WorldRuntime.h"
 #include "Kernel/WorldState.h"
 #include "Kernel/ItemState.h"
 
@@ -149,13 +150,13 @@ Core::Expected<std::uint8_t, std::string> OptionByte(const Kernel::ItemState& it
 }
 
 Core::Expected<std::uint32_t, std::string> PriceOf(const Kernel::ItemState& item, const Tables::ItemTable* items,
-                                                   std::int32_t mode, const Kernel::WorldRuntime& runtime,
+                                                   std::int32_t mode, const Kernel::WorldState& world,
                                                    std::string_view address)
 {
     if (items == nullptr)
         return Core::Unexpected(std::format("{}: 0x54d0f0 sin Item.bmd ([0x7758550])", address));
-    const Items::PetPriceLevels pets{.raven = runtime.pets[Kernel::RavenPetStats].level,
-                                     .horse = runtime.pets[Kernel::DarkHorsePetStats].level};
+    const Items::PetPriceLevels pets{.raven = world.PetStats()[Kernel::RavenPetStats].level,
+                                     .horse = world.PetStats()[Kernel::DarkHorsePetStats].level};
     auto price = Items::ItemPrice(item, *items, mode, pets);
     if (!price.HasValue())
         return Core::Unexpected(std::format("{}: {}", address, price.Error()));
@@ -186,7 +187,7 @@ Core::Expected<bool, std::string> WithTheFirstExcellent(const Kernel::ItemState&
 // 0x5fd9c3..0x5fda7b: what has no case of its own.
 Core::Expected<void, std::string> CountTheRest(Tally& tally, ChaosMixState& mix, const Kernel::ItemState& item,
                                                std::int32_t level, bool& checksLuck, const Tables::ItemTable* items,
-                                               const Kernel::WorldRuntime& runtime)
+                                               const Kernel::WorldState& world)
 {
     const std::int32_t type = Signed(item.id);
     bool found = false;
@@ -217,7 +218,7 @@ Core::Expected<void, std::string> CountTheRest(Tally& tally, ChaosMixState& mix,
         return {};
     }
     ++tally.excellent;
-    auto price = PriceOf(item, items, Items::ShopGridPrice, runtime, "0x5fda65");
+    auto price = PriceOf(item, items, Items::ShopGridPrice, world, "0x5fda65");
     if (!price.HasValue())
         return Core::Unexpected(price.Error());
     tally.excellentPrices += price.Value();
@@ -227,11 +228,11 @@ Core::Expected<void, std::string> CountTheRest(Tally& tally, ChaosMixState& mix,
 // 0x5fd7f7..0x5fda99: the first-level wings, with their price and the wings' option. Then it checks luck without
 // looking at [EBP − 8], in the local variable [EBP − 0x11] (and in 0x7d2dc9c if the level turned it on).
 Core::Expected<void, std::string> CountTheWings(Tally& tally, ChaosMixState& mix, const Kernel::ItemState& item,
-                                                const Tables::ItemTable* items, const Kernel::WorldRuntime& runtime)
+                                                const Tables::ItemTable* items, const Kernel::WorldState& world)
 {
     ++tally.wings;
     mix.mixWingOption = 0;
-    auto price = PriceOf(item, items, Items::ShopGridPrice, runtime, "0x5fd814");
+    auto price = PriceOf(item, items, Items::ShopGridPrice, world, "0x5fd814");
     if (!price.HasValue())
         return Core::Unexpected(price.Error());
     tally.wingsPrice = price.Value();
@@ -333,7 +334,7 @@ bool CountByType(Tally& tally, const Kernel::ItemState& item, std::int32_t level
 
 // A cell with a type and +0x3c (0x5fd5bd..0x5fd7b7).
 Core::Expected<void, std::string> CountTheItem(Tally& tally, ChaosMixState& mix, const Kernel::ItemState& item,
-                                               const Tables::ItemTable* items, const Kernel::WorldRuntime& runtime)
+                                               const Tables::ItemTable* items, const Kernel::WorldState& world)
 {
     ++tally.total;
     // 0x5fd5ca..0x5fd60d: the largest width and height.
@@ -362,7 +363,7 @@ Core::Expected<void, std::string> CountTheItem(Tally& tally, ChaosMixState& mix,
                                           ++tally.excellentWeapons;
                                       else if (type >= WeaponsEnd)
                                           ++tally.excellentArmors;
-                                      auto price = PriceOf(item, items, Items::InventoryPrice, runtime, "0x5fd671");
+                                      auto price = PriceOf(item, items, Items::InventoryPrice, world, "0x5fd671");
                                       if (!price.HasValue())
                                           return Core::Unexpected(price.Error());
                                       mix.mixExcellentValue = static_cast<std::int32_t>(
@@ -391,14 +392,14 @@ Core::Expected<void, std::string> CountTheItem(Tally& tally, ChaosMixState& mix,
     }
     if (InRange(type, FirstWings, LastFirstWings))
     {
-        if (auto wings = CountTheWings(tally, mix, item, items, runtime); !wings.HasValue())
+        if (auto wings = CountTheWings(tally, mix, item, items, world); !wings.HasValue())
             return wings;
         checksLuck = true;
         luckIsGlobal = false;
     }
     else if (!CountByType(tally, item, level))
     {
-        if (auto rest = CountTheRest(tally, mix, item, level, checksLuck, items, runtime); !rest.HasValue())
+        if (auto rest = CountTheRest(tally, mix, item, level, checksLuck, items, world); !rest.HasValue())
             return rest;
     }
     // 0x5fd785..0x5fd7b7: luck.
@@ -570,21 +571,19 @@ Core::Expected<std::int32_t, std::string> ChaosBoxValue(std::span<const Kernel::
     return chaos ? value : 0;
 }
 
-Core::Expected<std::int32_t, std::string> ChaosMixKind(Kernel::WorldState& world, Crt::CrtRandom& random,
-                                                       const Tables::ItemTable* items)
+Core::Expected<std::int32_t, std::string> ChaosMixKind(Kernel::WorldState& world, ChaosMixState& mix,
+                                                       Crt::CrtRandom& random, const Tables::ItemTable* items)
 {
-    Kernel::WorldRuntime& runtime = world.Runtime();
-    ChaosMixState& mix = runtime.chaosMix;
     // 0x5fd4fc..0x5fd552.
     mix.mixExcellentValue = 0;
     mix.mixHeight = 1;
     mix.mixWidth = 1;
     Tally tally;
-    for (const Kernel::ItemState& item : runtime.npcGrids.chaosBox)
+    for (const Kernel::ItemState& item : world.NpcGrids().chaosBox)
     {
         if (item.id == NoItem || static_cast<std::int32_t>(item.occupied) <= 0)
             continue;
-        if (auto counted = CountTheItem(tally, mix, item, items, runtime); !counted.HasValue())
+        if (auto counted = CountTheItem(tally, mix, item, items, world); !counted.HasValue())
             return Core::Unexpected(counted.Error());
     }
     if (const std::optional<std::int32_t> kind = KindByTotal(tally, mix))
@@ -599,7 +598,7 @@ Core::Expected<std::int32_t, std::string> ChaosMixKind(Kernel::WorldState& world
             // 0x5fdc6f..0x5fe12e: the own record's level, opened and closed.
             std::uint16_t level = 0;
             {
-                const Models::LogicalAccess own(runtime.ownRecordDepth, random, Models::OwnRecordCloseRandoms);
+                const Models::LogicalAccess own(world.OwnRecordDepth(), random, Models::OwnRecordCloseRandoms);
                 level = world.OwnCharacter().level;
             }
             if (level < CapeHeroLevel)
@@ -625,20 +624,19 @@ std::int32_t ChaosMixKindForMode(std::int32_t kind, std::int32_t mode)
     return kind;
 }
 
-Core::Expected<void, std::string> ScanTheChaosBox(Kernel::WorldState& world, Crt::CrtRandom& random,
+Core::Expected<void, std::string> ScanTheChaosBox(Kernel::WorldState& world, ChaosMixState& mix, Crt::CrtRandom& random,
                                                   const Tables::ItemTable* items)
 {
-    Kernel::WorldRuntime& runtime = world.Runtime();
-    const Items::PetPriceLevels pets{.raven = runtime.pets[Kernel::RavenPetStats].level,
-                                     .horse = runtime.pets[Kernel::DarkHorsePetStats].level};
-    auto value = ChaosBoxValue(runtime.npcGrids.chaosBox, items, pets);
+    const Items::PetPriceLevels pets{.raven = world.PetStats()[Kernel::RavenPetStats].level,
+                                     .horse = world.PetStats()[Kernel::DarkHorsePetStats].level};
+    auto value = ChaosBoxValue(world.NpcGrids().chaosBox, items, pets);
     if (!value.HasValue())
         return Core::Unexpected(value.Error());
-    runtime.chaosMix.chaosBoxValue = value.Value();
-    auto kind = ChaosMixKind(world, random, items);
+    mix.chaosBoxValue = value.Value();
+    auto kind = ChaosMixKind(world, mix, random, items);
     if (!kind.HasValue())
         return Core::Unexpected(kind.Error());
-    runtime.chaosMix.mixKind = ChaosMixKindForMode(kind.Value(), runtime.chaosMix.chaosMixMode);
+    mix.mixKind = ChaosMixKindForMode(kind.Value(), mix.chaosMixMode);
     return {};
 }
 
@@ -795,9 +793,9 @@ Core::Expected<MixQuote, std::string> MixQuoteOf(const ChaosMixState& mix, const
                                                                     0x25642520,
                                                                     0x25,
                                                                     data.glowDetail,
-                                                                    data.map,
+                                                                    Maps::Number(data.map),
                                                                     data.collapseType,
-                                                                    data.collapseMap,
+                                                                    Maps::Number(data.collapseMap),
                                                                     data.collapseCounter,
                                                                     std::bit_cast<std::int32_t>(data.collapseDelay)};
                 const auto past = static_cast<std::size_t>(at) - mix.chaosRates.size();

@@ -2,6 +2,7 @@
 
 #include "Core/Expected.h"
 #include "GameApi.h"
+#include "Maps/MapId.h"
 #include "Terrain/TerrainCulling.h"
 
 #include <cstdint>
@@ -33,7 +34,7 @@ struct ActorConstructionContext
     // The tables of the loaded world: the attributes and the heights.
     const Terrain::WorldTerrain& terrain;
     // DAT_006c9dd0, the current world: with −1 it does not add the pet's offset.
-    std::int32_t map;
+    Maps::MapId map;
     // DAT_006d5dc8: 0x5f93c0 does not look at the tables in scenes 0, 1 and 3.
     Terrain::CullingScene scene;
     // 0x6c9d5c, the camera's fixed height (Camera::GameCamera::fixedHeight).

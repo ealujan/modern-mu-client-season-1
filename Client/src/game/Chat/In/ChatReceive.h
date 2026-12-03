@@ -22,11 +22,10 @@ namespace Client::Kernel
 {
 class WorldState;
 struct WorldEntryResources;
-struct WorldRuntime;
 } // namespace Client::Kernel
 
 // The incoming chat (CL8 milestone 3; 04 § El chat que llega and 06 § El chat): what 0x4e2b10 and its functions do
-// with the 00, the 01, the 02, the 0C, the 0D and the F3 30, on WorldRuntime. None of them looks at the session's
+// with the 00, the 01, the 02, the 0C, the 0D and the F3 30, on the chat state. None of them looks at the session's
 // state or the encryption flag.
 namespace Client::Chat::In
 {

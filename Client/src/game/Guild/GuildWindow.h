@@ -36,6 +36,11 @@ namespace Client::Kernel
 class WorldState;
 } // namespace Client::Kernel
 
+namespace Client::Chat
+{
+struct ChatRuntime;
+} // namespace Client::Chat
+
 namespace Client::Ui
 {
 struct GameHudContext;
@@ -52,6 +57,8 @@ namespace Client::Guild
 struct GuildWindowStepContext
 {
     Kernel::WorldState& world;
+    GuildState& guild;
+    Chat::ChatRuntime& chat;
     // 0x7d3682c and 0x7d36828: the mouse in 640 × 480.
     std::int32_t mouseX = 0;
     std::int32_t mouseY = 0;
@@ -75,7 +82,7 @@ struct GuildWindowStepContext
 // name with strncpy of 0xb), with more than 0x96 drops from the end (0x47b7e0), and chooses and scrolls: 0, one more
 // of scroll with more than the rows, clamps it, 1 if it is the only one, and at the end the last (the count) with the
 // scroll to the end (−10000).
-GAME_API void AddTheGuildMember(Kernel::WorldState& world, const Kernel::GuildMemberSlot& slot);
+GAME_API void AddTheGuildMember(Kernel::WorldState& world, GuildState& guild, const Kernel::GuildMemberSlot& slot);
 
 // 0x6517d0 → 0x47a410, the vtable + 0x2c: empties it, sets +0 to 0 on all (0x47ab40, none left), chooses 0 and puts
 // the scroll back to 0.
@@ -130,7 +137,7 @@ GAME_API void ClearTheUnions(GuildWindowState& window);
 // (x + 0x14, y + 0x13) and (x + 0x14, y + 0x29) choose 0x40 or 0x20. Button 0x7d535b8 sends C1 0F E1 (1 if the chosen
 // one had no position, 2 if it had; the position and its name) and C1 03 52, and cancels the dialog (0x6603c0, with
 // `answer`); then 0x7d53640 cancels it. Without `send`, the E1 stops.
-[[nodiscard]] Core::Expected<void, std::string> StepTheGuildPositions(Kernel::WorldState& world,
+[[nodiscard]] Core::Expected<void, std::string> StepTheGuildPositions(Kernel::WorldState& world, GuildState& guild,
                                                                       const GuildSender& send, std::int32_t mouseX,
                                                                       std::int32_t mouseY,
                                                                       const Ui::PanelDialogAnswer& answer);
@@ -139,5 +146,6 @@ GAME_API void ClearTheUnions(GuildWindowState& window);
 // a guild, "%s ( Score:%d )" (0xff64ffc8) or, without one, texts 185 to 187 (the normal font, 0xffe6e6e6); the close
 // button with its help (220); with a guild, the three tabs (0x621aa0's lines under the others, 0x646 and texts 946,
 // 1330 and 1352 centered in 52 · rx) and the tab's draw.
-[[nodiscard]] GAME_API Core::Expected<void, std::string> DrawTheGuildWindow(Ui::GameHudContext& context);
+[[nodiscard]] GAME_API Core::Expected<void, std::string> DrawTheGuildWindow(Ui::GameHudContext& context,
+                                                                            GuildState& guild);
 } // namespace Client::Guild

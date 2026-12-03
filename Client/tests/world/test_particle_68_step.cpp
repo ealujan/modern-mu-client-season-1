@@ -1,6 +1,7 @@
 #include "Particles/Particles.h"
 
 #include "Crt/CrtRandom.h"
+#include "Maps/MapId.h"
 
 #include <glm/ext/vector_float3.hpp>
 
@@ -24,7 +25,7 @@ TEST(Particle68StepTest, Map34SetsBlueFirstAndThenRedAndGreenAfterScaleGrowth)
     Particle& particle = particles.All()[0];
     particle = Particle{
         .alive = true, .type = EffectType, .subtype = 0, .scale = 1.0f, .light = {2, 3, 4}, .life = 2, .moves = false};
-    const std::int32_t map = 34;
+    const Client::Maps::MapId map{34};
     CrtRandom random(7);
 
     const auto stepped = Client::Particles::StepParticlesChecked(particles, random, &map);
@@ -54,7 +55,8 @@ TEST(Particle68StepTest, OtherRawMapsSubtractEachColorWithoutClamping)
                             .moves = false};
         CrtRandom random(7);
 
-        const auto stepped = Client::Particles::StepParticlesChecked(particles, random, &map);
+        const Client::Maps::MapId mapId{map};
+        const auto stepped = Client::Particles::StepParticlesChecked(particles, random, &mapId);
 
         ASSERT_TRUE(stepped.HasValue()) << map;
         EXPECT_EQ(std::bit_cast<std::uint32_t>(particle.light.x), 0xbd4ccccdu) << map;
@@ -77,7 +79,7 @@ TEST(Particle68StepTest, ExpirationStillMovesGrowsQueriesAndChangesColor)
                         .life = 1,
                         .moves = true,
                         .velocity = {4, 5, 6}};
-    const std::int32_t map = 34;
+    const Client::Maps::MapId map{34};
     CrtRandom random(7);
 
     const auto stepped = Client::Particles::StepParticlesChecked(particles, random, &map);
@@ -120,7 +122,7 @@ TEST(Particle68StepTest, APostHelperSubtypeOneUsesTheStoredAccumulator)
                         .life = 2,
                         .moves = false,
                         .verticalSpeed = 0.25f};
-    const std::int32_t map = 34;
+    const Client::Maps::MapId map{34};
     CrtRandom random(7);
 
     const auto stepped = Client::Particles::StepParticlesChecked(particles, random, &map);

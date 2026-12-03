@@ -2,6 +2,7 @@
 
 #include "Crt/CrtRandom.h"
 #include "Data/Terrain/TerrainObjects.h"
+#include "Maps/MapId.h"
 #include "WorldObjects/IWorldObjectCreationServices.h"
 #include "Kernel/WorldObject.h"
 
@@ -43,8 +44,12 @@ TEST(WorldObjectCreationLeavesTest, AllSignedTypesUseTheCorrectCastleGroupForEve
             const Client::Data::Terrain::TerrainObject record{.type = signedType, .scale = 2.0f};
             Client::Kernel::WorldObjectRegistrations registrations;
             Client::Crt::CrtRandom random(1);
-            Client::WorldObjects::WorldObjectCreationContext context{
-                30, Client::WorldObjects::ObjectScene::Other, registrations, &services, &random, &flag};
+            Client::WorldObjects::WorldObjectCreationContext context{Client::Maps::MapId{30},
+                                                                     Client::WorldObjects::ObjectScene::Other,
+                                                                     registrations,
+                                                                     &services,
+                                                                     &random,
+                                                                     &flag};
             const auto result = Client::WorldObjects::CreateWorldObjects(std::span(&record, 1), context);
             ASSERT_FALSE(result.failure.has_value());
             ASSERT_EQ(result.objects.size(), 1u);
@@ -73,8 +78,8 @@ TEST(WorldObjectCreationLeavesTest, AllSignedTypesOnMap31ConsumeRandomOnlyFor27A
         const Client::Data::Terrain::TerrainObject record{.type = static_cast<std::int16_t>(type)};
         Client::Kernel::WorldObjectRegistrations registrations;
         Client::Crt::CrtRandom random(1);
-        Client::WorldObjects::WorldObjectCreationContext context{31, Client::WorldObjects::ObjectScene::Other,
-                                                                 registrations, nullptr, &random};
+        Client::WorldObjects::WorldObjectCreationContext context{
+            Client::Maps::MapId{31}, Client::WorldObjects::ObjectScene::Other, registrations, nullptr, &random};
         const auto result = Client::WorldObjects::CreateWorldObjects(std::span(&record, 1), context);
         ASSERT_FALSE(result.failure.has_value());
         ASSERT_EQ(result.objects.size(), 1u);
@@ -96,8 +101,12 @@ TEST(WorldObjectCreationLeavesTest, Map31PredicateDoesNotNarrowOrConfuseTheMapWi
             Client::Kernel::WorldObjectRegistrations registrations;
             Client::Crt::CrtRandom random(1);
             const std::uint8_t flag = 255;
-            Client::WorldObjects::WorldObjectCreationContext context{
-                map, Client::WorldObjects::ObjectScene::Other, registrations, nullptr, &random, &flag};
+            Client::WorldObjects::WorldObjectCreationContext context{Client::Maps::MapId{map},
+                                                                     Client::WorldObjects::ObjectScene::Other,
+                                                                     registrations,
+                                                                     nullptr,
+                                                                     &random,
+                                                                     &flag};
             const auto result = Client::WorldObjects::CreateWorldObjects(std::span(&record, 1), context);
             ASSERT_FALSE(result.failure.has_value());
             ASSERT_EQ(result.objects.size(), 1u);
@@ -112,8 +121,8 @@ TEST(WorldObjectCreationLeavesTest, MissingLiveStateNeverBecomesAnInventedZero)
     const std::array records{Client::Data::Terrain::TerrainObject{.type = 4},
                              Client::Data::Terrain::TerrainObject{.type = 4}};
     Client::Kernel::WorldObjectRegistrations registrations;
-    Client::WorldObjects::WorldObjectCreationContext context{30, Client::WorldObjects::ObjectScene::Other,
-                                                             registrations};
+    Client::WorldObjects::WorldObjectCreationContext context{Client::Maps::MapId{30},
+                                                             Client::WorldObjects::ObjectScene::Other, registrations};
     const auto result = Client::WorldObjects::CreateWorldObjects(records, context);
     ASSERT_TRUE(result.failure.has_value());
     EXPECT_EQ(result.failure->error, Client::WorldObjects::WorldObjectCreationError::UnsupportedMapHandler);
@@ -129,7 +138,7 @@ TEST(WorldObjectCreationLeavesTest, ReusingTheContextReadsTheCurrentPredicateByt
     Client::Kernel::WorldObjectRegistrations registrations;
     std::uint8_t flag = 0;
     Client::WorldObjects::WorldObjectCreationContext context{
-        30, Client::WorldObjects::ObjectScene::Other, registrations, nullptr, nullptr, &flag};
+        Client::Maps::MapId{30}, Client::WorldObjects::ObjectScene::Other, registrations, nullptr, nullptr, &flag};
     for (const std::uint8_t next : std::array<std::uint8_t, 5>{0, 255, 2, 1, 0})
     {
         flag = next;
@@ -165,7 +174,7 @@ public:
             return false;
         }
         source.type = m_transition.type;
-        m_context.map = m_transition.map;
+        m_context.map = Client::Maps::MapId{m_transition.map};
         m_state = m_transition.state;
         return true;
     }
@@ -182,7 +191,7 @@ TEST(WorldObjectCreationLeavesTest, CastleFinalLeafReadsTheTypeAndPredicateAfter
     Client::Kernel::WorldObjectRegistrations registrations;
     std::uint8_t flag = 255;
     Client::WorldObjects::WorldObjectCreationContext context{
-        30, Client::WorldObjects::ObjectScene::Other, registrations, nullptr, nullptr, &flag};
+        Client::Maps::MapId{30}, Client::WorldObjects::ObjectScene::Other, registrations, nullptr, nullptr, &flag};
     CastleTransitionServices services(context, flag, {4, 30, 0});
     context.services = &services;
     const auto result = Client::WorldObjects::CreateWorldObjects(std::span(&record, 1), context);
@@ -200,14 +209,14 @@ TEST(WorldObjectCreationLeavesTest, LaterMap31HandlerReadsTheMapAndTypeChangedBy
     Client::Crt::CrtRandom random(1);
     std::uint8_t flag = 255;
     Client::WorldObjects::WorldObjectCreationContext context{
-        30, Client::WorldObjects::ObjectScene::Other, registrations, nullptr, &random, &flag};
+        Client::Maps::MapId{30}, Client::WorldObjects::ObjectScene::Other, registrations, nullptr, &random, &flag};
     CastleTransitionServices services(context, flag, {27, 31, 2});
     context.services = &services;
     const auto result = Client::WorldObjects::CreateWorldObjects(std::span(&record, 1), context);
     ASSERT_FALSE(result.failure.has_value());
     ASSERT_EQ(result.objects.size(), 1u);
     EXPECT_EQ(result.objects[0].type, 27);
-    EXPECT_EQ(context.map, 31);
+    EXPECT_EQ(Client::Maps::Number(context.map), 31);
     EXPECT_EQ(random.State(), 0x0029E2C0u);
     EXPECT_EQ(std::bit_cast<std::uint32_t>(result.objects[0].field84), 0x3ED1EB85u);
 }

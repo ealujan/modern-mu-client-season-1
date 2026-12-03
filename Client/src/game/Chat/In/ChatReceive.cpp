@@ -13,7 +13,6 @@
 #include "Chat/GameMessages.h"
 #include "Kernel/OwnCharacterRecord.h"
 #include "Kernel/SceneId.h"
-#include "Kernel/WorldRuntime.h"
 #include "Kernel/WorldState.h"
 #include "Ui/GameText.h"
 #include "Ui/MessageArea.h"
@@ -117,7 +116,7 @@ Core::Expected<void, std::string> AddMessage(const ChatReceiveContext& context, 
     auto measure = MeasureOf(context, "0x555190");
     if (!measure.HasValue())
         return Core::Unexpected(measure.Error());
-    return AddGameMessage(context.world.Runtime(), *measure.Value(), context.screen, name, text, type);
+    return AddGameMessage(context.world, context.chat, *measure.Value(), context.screen, name, text, type);
 }
 
 Core::Expected<std::string_view, std::string> TextOf(const ChatReceiveContext& context, std::size_t index)
@@ -166,10 +165,10 @@ Core::Expected<void, std::string> ApplyChat(const Protocol::Chat::Chat& chat, co
         return AddMessage(context, name, CopiedText(raw, 1, MarkedTextBytes), Ui::GuildMessage);
     }
     if (mark == BubbleMark)
-        return AddChatBubbleByName(context.world, bubbleMeasure, name, CopiedText(raw, 1, MarkedTextBytes),
-                                   ChatBubbleMode::Log);
+        return AddChatBubbleByName(context.world, context.chat, bubbleMeasure, name,
+                                   CopiedText(raw, 1, MarkedTextBytes), ChatBubbleMode::Log);
     const std::string_view text = CopiedText(raw, 0, Protocol::Chat::SpokenTextSize);
-    if (auto bubble = AddChatBubbleByName(context.world, bubbleMeasure, name, text, ChatBubbleMode::Chat);
+    if (auto bubble = AddChatBubbleByName(context.world, context.chat, bubbleMeasure, name, text, ChatBubbleMode::Chat);
         !bubble.HasValue())
         return bubble;
     return AddMessage(context, name, text, Ui::ChatMessage);
@@ -191,28 +190,28 @@ Core::Expected<void, std::string> ApplyKeyChat(const Protocol::Chat::KeyChat& ch
     if (!measure.HasValue())
         return Core::Unexpected(measure.Error());
     return AddChatBubble(
-        world, ChatBubbleMeasure{.measure = *measure.Value(), .screen = context.screen, .texts = context.texts},
+        world, context.chat,
+        ChatBubbleMeasure{.measure = *measure.Value(), .screen = context.screen, .texts = context.texts},
         Actors::ChatNameOf(speaker), CString(chat.text), index, ChatBubbleMode::Chat);
 }
 
 Core::Expected<void, std::string> ApplyWhisper(const Protocol::Chat::Whisper& whisper,
                                                const ChatReceiveContext& context)
 {
-    Kernel::WorldRuntime& runtime = context.world.Runtime();
-    if (runtime.chat.whisperBlocked)
+    if (context.chat.whisperBlocked)
         return {};
     const std::string name = SpeakerName(whisper);
     const std::string_view text = CopiedText(whisper.text, 0, Protocol::Chat::SpokenTextSize);
     // 0x554d20(10, name): the level (+0xe) is read with the record open, and the list is looked at after closing it.
     std::uint16_t level = 0;
     {
-        const Models::LogicalAccess own(runtime.ownRecordDepth, context.random, Models::OwnRecordCloseRandoms);
+        const Models::LogicalAccess own(context.world.OwnRecordDepth(), context.random, Models::OwnRecordCloseRandoms);
         level = context.world.OwnCharacter().level;
     }
-    Chat::RememberTheWhisperSender(runtime.chat.whisperSenders, level, name);
+    Chat::RememberTheWhisperSender(context.chat.whisperSenders, level, name);
     // 0x41ed10(0x26, 0, 0).
-    if (runtime.chat.noticeSound)
-        runtime.RequestSound(WhisperSound);
+    if (context.chat.noticeSound)
+        context.world.RequestSound(WhisperSound);
     return AddMessage(context, name, text, Ui::WhisperMessage);
 }
 
@@ -224,20 +223,19 @@ Core::Expected<void, std::string> ApplyWhisperResult(const Protocol::Chat::Whisp
     auto text = TextOf(context, WhisperFailedText);
     if (!text.HasValue())
         return Core::Unexpected(text.Error());
-    const std::string target(CString(context.world.Runtime().chat.lastWhisperTarget));
+    const std::string target(CString(context.chat.lastWhisperTarget));
     return AddMessage(context, target, text.Value(), Ui::ErrorMessage);
 }
 
 Core::Expected<void, std::string> ApplyNotice(const Protocol::Chat::Notice& notice, const ChatReceiveContext& context)
 {
-    Kernel::WorldRuntime& runtime = context.world.Runtime();
     const std::string_view text = CString(notice.text);
     if (notice.type == CenterNotice)
     {
         auto measure = MeasureOf(context, "0x554610");
         if (!measure.HasValue())
             return Core::Unexpected(measure.Error());
-        Ui::AddNotice(runtime.chat.area, *measure.Value(), runtime.hud.dcFont, text, 0);
+        Ui::AddNotice(context.chat.area, *measure.Value(), context.world.Hud().dcFont, text, 0);
         return {};
     }
     if (notice.type == SystemNotice)
@@ -246,10 +244,10 @@ Core::Expected<void, std::string> ApplyNotice(const Protocol::Chat::Notice& noti
         if (context.scene != Kernel::SceneId::CharacterSelect)
             return AddMessage(context, {}, text, Ui::SystemMessage);
         // 0x4c65f9..0x4c662a: the bar's strip (+0x510), once; then, with the "" of 0x5767984.
-        if (runtime.chat.selectionNoticeTaken)
+        if (context.chat.selectionNoticeTaken)
             return AddMessage(context, {}, text, Ui::SystemMessage);
-        runtime.chat.selectionNoticeTaken = true;
-        runtime.chat.selectionNotice = std::string(text);
+        context.chat.selectionNoticeTaken = true;
+        context.chat.selectionNotice = std::string(text);
         return {};
     }
     if (notice.type == GuildNotice)
@@ -263,11 +261,11 @@ Core::Expected<void, std::string> ApplyNotice(const Protocol::Chat::Notice& noti
         // 0x4c6645: sprintf to a 100-byte buffer, without a limit (Q-C514).
         const std::array<std::string_view, 1> arguments{text};
         const std::string line = Ui::PlaceArguments(format.Value(), arguments);
-        Ui::AddNotice(runtime.chat.area, *measure.Value(), runtime.hud.dcFont, line, 1);
+        Ui::AddNotice(context.chat.area, *measure.Value(), context.world.Hud().dcFont, line, 1);
         // 0x4c665f: 0x651680 with the packet's text, to the list of the guild window's notice.
         if (context.addTheGuildNotice == nullptr)
             return Core::Unexpected(std::string("0x4c665f: el aviso del gremio sin su ventana"));
-        return context.addTheGuildNotice(runtime, *measure.Value(), context.screen, text);
+        return context.addTheGuildNotice(*measure.Value(), context.screen, text);
     }
     if (notice.type < FirstSlideNotice || notice.type > LastSlideNotice || text.empty())
         return {};
@@ -277,21 +275,20 @@ Core::Expected<void, std::string> ApplyNotice(const Protocol::Chat::Notice& noti
     if (context.scene != Kernel::SceneId::Game)
         return {};
     const auto speed = static_cast<float>(static_cast<double>(notice.speed) * static_cast<double>(SlideSpeedStep));
-    Ui::QueueTheSlide(runtime.hud.slides, notice.byte4, notice.word6, text, notice.type - FirstSlideNotice, speed,
-                      Render::PackedColor{notice.color});
+    Ui::QueueTheSlide(context.world.Hud().slides, notice.byte4, notice.word6, text, notice.type - FirstSlideNotice,
+                      speed, Render::PackedColor{notice.color});
     return {};
 }
 
 Core::Expected<void, std::string> ApplyOptionData(const Protocol::Player::OptionData& data,
                                                   const ChatReceiveContext& context)
 {
-    Kernel::WorldRuntime& runtime = context.world.Runtime();
     // 0x4dd632..0x4dd645: +0x26c + [0x6d5edc] · 0x100. With −1 it would be +0x16c..+0x26b, which MuRet does not have.
     if (!context.chosenSlot || *context.chosenSlot >= Kernel::OwnSkillKeyPlaces)
         return Core::Unexpected(std::string("0x4dd645: sin elegido (0x6d5edc), el F3 30 escribe fuera de las teclas "
                                             "de las skills (+0x16c del registro propio)"));
     {
-        const Models::LogicalAccess own(runtime.ownRecordDepth, context.random, Models::OwnRecordCloseRandoms);
+        const Models::LogicalAccess own(context.world.OwnRecordDepth(), context.random, Models::OwnRecordCloseRandoms);
         Kernel::OwnCharacterRecord& record = context.world.OwnCharacter();
         std::array<std::uint8_t, Kernel::OwnSkillKeyBytes>& keys = record.skillKeys[*context.chosenSlot];
         keys.fill(NoSkill);
@@ -310,23 +307,23 @@ Core::Expected<void, std::string> ApplyOptionData(const Protocol::Player::Option
             }
         }
     }
-    runtime.ui.autoAttack = (data.flags & AutoAttackFlag) == AutoAttackFlag;
-    runtime.chat.noticeSound = (data.flags & NoticeSoundFlag) == NoticeSoundFlag;
-    runtime.chat.slidesOn = (data.flags & SlidesOffFlag) != SlidesOffFlag;
+    context.world.GameUi().autoAttack = (data.flags & AutoAttackFlag) == AutoAttackFlag;
+    context.chat.noticeSound = (data.flags & NoticeSoundFlag) == NoticeSoundFlag;
+    context.chat.slidesOn = (data.flags & SlidesOffFlag) != SlidesOffFlag;
     for (std::size_t slot = 0; slot < data.quickSlots.size(); ++slot)
-        runtime.hud.quickSlots.types[slot] = QuickSlotBase + data.quickSlots[slot];
+        context.world.Hud().quickSlots.types[slot] = QuickSlotBase + data.quickSlots[slot];
     // 0x4dd82c..0x4dd839: a byte IMUL: (pkt[0x12] >> 4) · 3, which does not go past 45.
     const auto rows = static_cast<std::uint8_t>((data.chatWindow >> NibbleShift) * RowsPerStep);
     if (rows == 0)
-        runtime.ui.chatModes.placement = 0;
+        context.world.GameUi().chatModes.placement = 0;
     else
     {
-        runtime.ui.chatModes.placement = 1;
+        context.world.GameUi().chatModes.placement = 1;
         // The log's vtable + 0x3c: 0x472020, +0x104.
-        runtime.chat.log.rows = rows;
+        context.chat.log.rows = rows;
     }
     // 0x4dd87e: FILD, FMUL by the float and FSTP: the product is exact and is rounded once.
-    runtime.chat.log.alpha =
+    context.chat.log.alpha =
         static_cast<float>(static_cast<double>(data.chatWindow & LowNibble) * static_cast<double>(AlphaStep));
     return {};
 }

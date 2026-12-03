@@ -9,6 +9,7 @@
 #include "Kernel/WorldObject.h"
 #include "Terrain/WorldTerrain.h"
 
+#include "Maps/MapId.h"
 #include "support/GoldenDir.h"
 
 #include <glm/ext/vector_float3.hpp>
@@ -335,7 +336,7 @@ public:
         source.type = 0;
         if (context != nullptr)
         {
-            context->map = 0;
+            context->map = Client::Maps::MapId{0};
             if (changeScene)
             {
                 context->scene = Client::WorldObjects::ObjectScene::Other;
@@ -352,8 +353,8 @@ TEST(WorldObjectMapCreationTest, NoriaEmitsFiveEffectsAndRereadsTheLiveSourceBet
         .type = 322, .position = {10.0f, 20.0f, 30.0f}, .angle = {1.0f, 2.0f, 3.0f}, .scale = 2.0f};
     Client::Kernel::WorldObjectRegistrations registrations;
     MutatingCreationServices services;
-    Client::WorldObjects::WorldObjectCreationContext context{3, Client::WorldObjects::ObjectScene::Other, registrations,
-                                                             &services};
+    Client::WorldObjects::WorldObjectCreationContext context{
+        Client::Maps::MapId{3}, Client::WorldObjects::ObjectScene::Other, registrations, &services};
     const auto result = Client::WorldObjects::CreateWorldObjects(std::span(&record, 1), context);
     ASSERT_FALSE(result.failure.has_value());
     ASSERT_EQ(result.objects.size(), 1u);
@@ -385,8 +386,8 @@ TEST(WorldObjectMapCreationTest, SceneEmissionRunsBeforeReadingTheMapAndPreserve
         .type = 180, .position = {10.0f, 20.0f, 30.0f}, .angle = {1.0f, 2.0f, 3.0f}, .scale = 2.0f};
     Client::Kernel::WorldObjectRegistrations registrations;
     MutatingCreationServices services;
-    Client::WorldObjects::WorldObjectCreationContext context{4, Client::WorldObjects::ObjectScene::Login, registrations,
-                                                             &services};
+    Client::WorldObjects::WorldObjectCreationContext context{
+        Client::Maps::MapId{4}, Client::WorldObjects::ObjectScene::Login, registrations, &services};
     services.context = &context;
     const auto result = Client::WorldObjects::CreateWorldObjects(std::span(&record, 1), context);
     ASSERT_FALSE(result.failure.has_value());
@@ -400,7 +401,7 @@ TEST(WorldObjectMapCreationTest, SceneEmissionRunsBeforeReadingTheMapAndPreserve
     EXPECT_EQ(result.objects[0].type, 0);
     EXPECT_EQ(result.objects[0].boundsMaximum, glm::vec3(40.0f, 40.0f, 80.0f));
     EXPECT_EQ(result.objects[0].state.hiddenMesh, -2);
-    EXPECT_EQ(context.map, 0);
+    EXPECT_EQ(Client::Maps::Number(context.map), 0);
 }
 
 // Catches a silent fallback, a rollback of earlier effects and going on with later records after a missing binding.
@@ -412,8 +413,8 @@ TEST(WorldObjectMapCreationTest, UnsupportedEffectRetainsTheCreatedObjectsAndSto
     Client::Kernel::WorldObjectRegistrations registrations;
     MutatingCreationServices services;
     services.failAt = 3;
-    Client::WorldObjects::WorldObjectCreationContext context{3, Client::WorldObjects::ObjectScene::Other, registrations,
-                                                             &services};
+    Client::WorldObjects::WorldObjectCreationContext context{
+        Client::Maps::MapId{3}, Client::WorldObjects::ObjectScene::Other, registrations, &services};
     const auto result = Client::WorldObjects::CreateWorldObjects(records, context);
     ASSERT_TRUE(result.failure.has_value());
     EXPECT_EQ(result.failure->error, Client::WorldObjects::WorldObjectCreationError::UnsupportedEffect);
@@ -433,7 +434,7 @@ TEST(WorldObjectMapCreationTest, MissingEmissionServiceIsAnExplicitIntegrationEr
     {
         Client::Data::Terrain::TerrainObject record{.type = 180};
         Client::Kernel::WorldObjectRegistrations registrations;
-        Client::WorldObjects::WorldObjectCreationContext context{0, scene, registrations};
+        Client::WorldObjects::WorldObjectCreationContext context{Client::Maps::MapId{0}, scene, registrations};
         const auto result = Client::WorldObjects::CreateWorldObjects(std::span(&record, 1), context);
         ASSERT_TRUE(result.failure.has_value());
         EXPECT_EQ(result.failure->error, Client::WorldObjects::WorldObjectCreationError::UnsupportedEffect);
@@ -450,8 +451,8 @@ TEST(WorldObjectMapCreationTest, FullDeviasCreationRejectsTheUnverifiedFtolDomai
     {
         const Client::Data::Terrain::TerrainObject record{.type = 20, .angle = {1.0f, 2.0f, angle}};
         Client::Kernel::WorldObjectRegistrations registrations;
-        Client::WorldObjects::WorldObjectCreationContext context{2, Client::WorldObjects::ObjectScene::Other,
-                                                                 registrations};
+        Client::WorldObjects::WorldObjectCreationContext context{
+            Client::Maps::MapId{2}, Client::WorldObjects::ObjectScene::Other, registrations};
         const auto result = Client::WorldObjects::CreateWorldObjects(std::span(&record, 1), context);
         ASSERT_TRUE(result.failure.has_value());
         EXPECT_EQ(result.failure->error, Client::WorldObjects::WorldObjectCreationError::InvalidAngle);
@@ -473,8 +474,8 @@ TEST(WorldObjectMapCreationTest, ChaosCastleAcceptsEverySignedTypeAndStopsBefore
     {
         SCOPED_TRACE(map);
         Client::Kernel::WorldObjectRegistrations registrations;
-        Client::WorldObjects::WorldObjectCreationContext context{map, Client::WorldObjects::ObjectScene::Other,
-                                                                 registrations};
+        Client::WorldObjects::WorldObjectCreationContext context{
+            Client::Maps::MapId{map}, Client::WorldObjects::ObjectScene::Other, registrations};
         const auto result = Client::WorldObjects::CreateWorldObjects(records, context);
         ASSERT_FALSE(result.failure.has_value());
         ASSERT_EQ(result.objects.size(), 65536u);
@@ -497,8 +498,8 @@ TEST(WorldObjectMapCreationTest, CastleCreationPreservesKnownStoresBeforeAnyRequ
         SCOPED_TRACE(type);
         const Client::Data::Terrain::TerrainObject record{.type = type, .scale = 2.0f};
         Client::Kernel::WorldObjectRegistrations registrations;
-        Client::WorldObjects::WorldObjectCreationContext context{30, Client::WorldObjects::ObjectScene::Other,
-                                                                 registrations};
+        Client::WorldObjects::WorldObjectCreationContext context{
+            Client::Maps::MapId{30}, Client::WorldObjects::ObjectScene::Other, registrations};
         const auto result = Client::WorldObjects::CreateWorldObjects(std::span(&record, 1), context);
         const bool requiresMissingState = type == 39 || type == 84 || type == 415;
         EXPECT_EQ(result.failure.has_value(), requiresMissingState);
@@ -524,8 +525,8 @@ TEST(WorldObjectMapCreationTest, CastleRandomRunsBeforeARequiredLiveStateRead)
     const Client::Data::Terrain::TerrainObject record{.type = 41};
     Client::Kernel::WorldObjectRegistrations registrations;
     Client::Crt::CrtRandom random(1);
-    Client::WorldObjects::WorldObjectCreationContext context{30, Client::WorldObjects::ObjectScene::Other,
-                                                             registrations, nullptr, &random};
+    Client::WorldObjects::WorldObjectCreationContext context{
+        Client::Maps::MapId{30}, Client::WorldObjects::ObjectScene::Other, registrations, nullptr, &random};
     const auto result = Client::WorldObjects::CreateWorldObjects(std::span(&record, 1), context);
     ASSERT_TRUE(result.failure.has_value());
     ASSERT_EQ(result.objects.size(), 1u);
@@ -538,8 +539,8 @@ TEST(WorldObjectMapCreationTest, CastleEffectRunsBeforeTheFollowingCreationHandl
     const Client::Data::Terrain::TerrainObject record{.type = 79, .position = {10.0f, 20.0f, 30.0f}};
     Client::Kernel::WorldObjectRegistrations registrations;
     MutatingCreationServices services;
-    Client::WorldObjects::WorldObjectCreationContext context{30, Client::WorldObjects::ObjectScene::Other,
-                                                             registrations, &services};
+    Client::WorldObjects::WorldObjectCreationContext context{
+        Client::Maps::MapId{30}, Client::WorldObjects::ObjectScene::Other, registrations, &services};
     const auto result = Client::WorldObjects::CreateWorldObjects(std::span(&record, 1), context);
     ASSERT_FALSE(result.failure.has_value());
     ASSERT_EQ(services.emissions.size(), 1u);
@@ -575,8 +576,8 @@ TEST(WorldObjectMapCreationTest, InvalidSpatialRecordsNeverReachServicesRegistra
         const auto previous = registrations.entries;
         Client::Crt::CrtRandom random(123);
         MutatingCreationServices services;
-        Client::WorldObjects::WorldObjectCreationContext context{scenario.map, scenario.scene, registrations, &services,
-                                                                 &random};
+        Client::WorldObjects::WorldObjectCreationContext context{Client::Maps::MapId{scenario.map}, scenario.scene,
+                                                                 registrations, &services, &random};
         const auto result = Client::WorldObjects::CreateWorldObjects(records, context);
         EXPECT_FALSE(result.failure.has_value());
         EXPECT_TRUE(result.objects.empty());
@@ -593,8 +594,8 @@ TEST(WorldObjectMapCreationTest, EachRecordReadsTheSceneAfterThePreviousSynchron
                              Client::Data::Terrain::TerrainObject{.type = 180}};
     Client::Kernel::WorldObjectRegistrations registrations;
     MutatingCreationServices services;
-    Client::WorldObjects::WorldObjectCreationContext context{0, Client::WorldObjects::ObjectScene::Login, registrations,
-                                                             &services};
+    Client::WorldObjects::WorldObjectCreationContext context{
+        Client::Maps::MapId{0}, Client::WorldObjects::ObjectScene::Login, registrations, &services};
     services.context = &context;
     services.changeScene = true;
     const auto result = Client::WorldObjects::CreateWorldObjects(records, context);
@@ -613,8 +614,8 @@ TEST(WorldObjectMapCreationTest, EveryCatalogAndRawMapCompletesTheDefaultType)
         SCOPED_TRACE(map);
         const Client::Data::Terrain::TerrainObject record{.type = -1};
         Client::Kernel::WorldObjectRegistrations registrations;
-        Client::WorldObjects::WorldObjectCreationContext context{map, Client::WorldObjects::ObjectScene::Other,
-                                                                 registrations};
+        Client::WorldObjects::WorldObjectCreationContext context{
+            Client::Maps::MapId{map}, Client::WorldObjects::ObjectScene::Other, registrations};
         const auto result = Client::WorldObjects::CreateWorldObjects(std::span(&record, 1), context);
         EXPECT_FALSE(result.failure.has_value());
         ASSERT_EQ(result.objects.size(), 1u);
@@ -682,14 +683,14 @@ TEST(WorldObjectMapCreationTest, SceneEmissionChangesMapZeroToThirtyBeforeTheDir
     const Client::Data::Terrain::TerrainObject record{.type = 180, .position = {10, 20, 30}, .scale = 2};
     Client::Kernel::WorldObjectRegistrations registrations;
     MutatingCreationServices services;
-    Client::WorldObjects::WorldObjectCreationContext context{0, Client::WorldObjects::ObjectScene::Login, registrations,
-                                                             &services};
+    Client::WorldObjects::WorldObjectCreationContext context{
+        Client::Maps::MapId{0}, Client::WorldObjects::ObjectScene::Login, registrations, &services};
     services.onCreate = [&](const auto& request, auto& source)
     {
         EXPECT_EQ(request.position, glm::vec3(10, 20, 30));
         source.transform.position.x = 77;
         EXPECT_FLOAT_EQ(request.position.x, 77);
-        context.map = 30;
+        context.map = Client::Maps::MapId{30};
         source.type = 19;
         return true;
     };
@@ -697,7 +698,7 @@ TEST(WorldObjectMapCreationTest, SceneEmissionChangesMapZeroToThirtyBeforeTheDir
     ASSERT_FALSE(result.failure.has_value());
     ASSERT_EQ(result.objects.size(), 1u);
     ASSERT_EQ(services.emissions.size(), 1u);
-    EXPECT_EQ(context.map, 30);
+    EXPECT_EQ(Client::Maps::Number(context.map), 30);
     EXPECT_EQ(record.type, 180);
     EXPECT_EQ(result.objects[0].type, 19);
     EXPECT_FLOAT_EQ(result.objects[0].transform.scale, 1);
@@ -710,11 +711,11 @@ TEST(WorldObjectMapCreationTest, ASceneFailureSkipsTheDiscriminatingMapThirtyCas
                              Client::Data::Terrain::TerrainObject{.type = 7, .position = {40, 50, 60}}};
     Client::Kernel::WorldObjectRegistrations registrations;
     MutatingCreationServices services;
-    Client::WorldObjects::WorldObjectCreationContext context{0, Client::WorldObjects::ObjectScene::Login, registrations,
-                                                             &services};
+    Client::WorldObjects::WorldObjectCreationContext context{
+        Client::Maps::MapId{0}, Client::WorldObjects::ObjectScene::Login, registrations, &services};
     services.onCreate = [&](const auto&, auto& source)
     {
-        context.map = 30;
+        context.map = Client::Maps::MapId{30};
         source.type = 19;
         return false;
     };
@@ -737,8 +738,8 @@ TEST(WorldObjectMapCreationTest, NoriaFirstEmissionFailureKeepsTheRegisteredPref
     registrations.entries[5] = {.active = 2, .metadata = {7, 6, 5, 4, 3, 2, 1}, .object = 999};
     MutatingCreationServices services;
     services.failAt = 1;
-    Client::WorldObjects::WorldObjectCreationContext context{3, Client::WorldObjects::ObjectScene::Other, registrations,
-                                                             &services};
+    Client::WorldObjects::WorldObjectCreationContext context{
+        Client::Maps::MapId{3}, Client::WorldObjects::ObjectScene::Other, registrations, &services};
     const auto result = Client::WorldObjects::CreateWorldObjects(records, context);
     ASSERT_TRUE(result.failure.has_value());
     EXPECT_EQ(result.failure->error, Client::WorldObjects::WorldObjectCreationError::UnsupportedEffect);
@@ -764,11 +765,15 @@ TEST(WorldObjectMapCreationTest, CastleByteStoresOverwriteAndPreserveNondefaultI
         Client::Kernel::WorldObjectRegistrations registrations;
         const std::uint8_t state = 0;
         MutatingCreationServices services;
-        Client::WorldObjects::WorldObjectCreationContext context{
-            0, Client::WorldObjects::ObjectScene::Login, registrations, &services, nullptr, &state};
+        Client::WorldObjects::WorldObjectCreationContext context{Client::Maps::MapId{0},
+                                                                 Client::WorldObjects::ObjectScene::Login,
+                                                                 registrations,
+                                                                 &services,
+                                                                 nullptr,
+                                                                 &state};
         services.onCreate = [&](const auto&, auto& source)
         {
-            context.map = 30;
+            context.map = Client::Maps::MapId{30};
             source.type = type;
             source.field08 = 0xa5;
             source.field91 = 0x5a;
@@ -791,8 +796,8 @@ TEST(WorldObjectMapCreationTest, FullApiRoutesTheExistingDirectRuleTableAndPrese
         const Client::Data::Terrain::TerrainObject record{
             .type = static_cast<std::int16_t>(row.type), .position = {10, 20, 30}, .angle = {40, 50, 60}, .scale = 2};
         Client::Kernel::WorldObjectRegistrations registrations;
-        Client::WorldObjects::WorldObjectCreationContext context{row.map, Client::WorldObjects::ObjectScene::Other,
-                                                                 registrations};
+        Client::WorldObjects::WorldObjectCreationContext context{
+            Client::Maps::MapId{row.map}, Client::WorldObjects::ObjectScene::Other, registrations};
         const auto result = Client::WorldObjects::CreateWorldObjects(std::span(&record, 1), context);
         ASSERT_FALSE(result.failure.has_value());
         ASSERT_EQ(result.objects.size(), 1u);
@@ -833,8 +838,8 @@ TEST(WorldObjectMapCreationTest, FullApiCopiesAllFourMapTwoTypesIncludingTheVali
             const Client::Data::Terrain::TerrainObject record{
                 .type = type, .position = {10, 20, 30}, .angle = {40, 50, row.angle}, .scale = 2};
             Client::Kernel::WorldObjectRegistrations registrations;
-            Client::WorldObjects::WorldObjectCreationContext context{2, Client::WorldObjects::ObjectScene::Other,
-                                                                     registrations};
+            Client::WorldObjects::WorldObjectCreationContext context{
+                Client::Maps::MapId{2}, Client::WorldObjects::ObjectScene::Other, registrations};
             const auto result = Client::WorldObjects::CreateWorldObjects(std::span(&record, 1), context);
             ASSERT_FALSE(result.failure.has_value());
             ASSERT_EQ(result.objects.size(), 1u);

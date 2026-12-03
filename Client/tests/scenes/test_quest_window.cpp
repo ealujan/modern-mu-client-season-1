@@ -5,6 +5,8 @@
 #include "Core/Expected.h"
 #include "Core/PixelSize.h"
 #include "Crt/CrtRandom.h"
+#include "Maps/MapId.h"
+#include "Session/SessionContexts.h"
 #include "Tables/ItemTable.h"
 #include "Tables/QuestTable.h"
 #include "Tables/DialogTable.h"
@@ -36,6 +38,7 @@
 #include "Ui/PanelRegistry.h"
 #include "Kernel/ItemState.h"
 #include "Audio/SoundId.h"
+#include "support/GameHudContexts.h"
 #include "support/RecordingTextDrawer.h"
 #include "support/RegisteredPanel.h"
 #include "support/SceneDataFiles.h"
@@ -242,8 +245,8 @@ protected:
     {
         m_sprites.Begin(Screen640);
         Client::Kernel::WorldRuntime& runtime = Runtime();
-        runtime.map = GetParam();
-        runtime.hero = 3;
+        m_world->CurrentMap() = Client::Maps::MapId{GetParam()};
+        m_world->SetHero(3);
         Hero().alive = true;
         Hero().characterClass = 0;
         Client::Quests::QuestState& quest = Quest();
@@ -300,7 +303,7 @@ protected:
     }
     Client::Kernel::MouseState& Mouse()
     {
-        return Runtime().mouse;
+        return m_world->Mouse();
     }
 
     Client::Movement::GameMovementState& Movement()
@@ -309,7 +312,7 @@ protected:
     }
     std::uint8_t& Window()
     {
-        return Runtime().panels.delegated.quest;
+        return m_world->Panels().delegated.quest;
     }
 
     // The NPC dialog window with quest 0 in `state` and dialog 10 (0x4198b0 without its 0x419600).
@@ -318,10 +321,10 @@ protected:
         Window() = Client::Quests::QuestDialogWindow;
         Quest().current = 0;
         Quest().currentState = state;
-        ASSERT_TRUE(Client::Ui::ShowTheQuestDialog(Runtime().dialogBox, Runtime().dialogs, &Runtime().tables.dialogs,
+        ASSERT_TRUE(Client::Ui::ShowTheQuestDialog(m_world->DialogBox(), m_world->Dialogs(), &Runtime().tables.dialogs,
                                                    &m_texts, 10)
                         .HasValue());
-        Runtime().dialogs = {};
+        m_world->Dialogs() = {};
     }
 
     void GiveTheScroll()
@@ -352,35 +355,27 @@ protected:
         std::function<void(Client::Protocol::Outgoing)> send{};
         if (requests != nullptr)
             send = [requests](Client::Protocol::Outgoing /*packet*/) { requests->SendWindowClose(); };
-        Client::Tests::RegisteredPanel<Client::Quests::QuestPanels> quests(*m_world, m_random, &m_texts,
-                                                                           std::move(send));
+        Client::Tests::RegisteredPanel<Client::Quests::QuestPanels> quests(*m_world, Quest(), m_world->Runtime().tables,
+                                                                           m_random, &m_texts, std::move(send));
         Client::Ui::PanelRegistry panels(*m_world, m_random);
-        return Client::Quests::StepTheQuestWindow(UiContext(x, y, requests), panels);
+        return Client::Quests::StepTheQuestWindow(UiContext(x, y, requests), panels, Quest(),
+                                                  m_world->Runtime().tables);
     }
 
     GameHudContext HudContext(std::int32_t x, std::int32_t y, CrtRandom& random)
     {
-        Client::Kernel::WorldRuntime& runtime = Runtime();
-        return GameHudContext{.world = *m_world,
-                              .random = random,
-                              .ownRecordDepth = runtime.ownRecordDepth,
-                              .cellXDepth = Hero().cellXAccesses,
-                              .cellYDepth = Hero().cellYAccesses,
-                              .hud = runtime.hud,
-                              .crywolfSandOverlay = runtime.crywolf.sandOverlay,
-                              .sound = m_sound,
-                              .sprites = m_sprites,
-                              .text = m_text,
-                              .texts = &m_texts,
-                              .items = &m_items,
-                              .mouse = {.x = x, .y = y}};
+        GameHudContext context = Client::Tests::HudContextOf(*m_world, random, m_sound, m_sprites, m_text);
+        context.texts = &m_texts;
+        context.items = &m_items;
+        context.mouse = {.x = x, .y = y};
+        return context;
     }
 
     Client::Core::Expected<void, std::string> Draw(std::int32_t x, std::int32_t y)
     {
         GameHudContext context = HudContext(x, y, m_random);
         Client::Ui::PanelRegistry panels(*m_world, m_random);
-        return Client::Quests::DrawTheQuestWindow(context, panels);
+        return Client::Quests::DrawTheQuestWindow(context, panels, Quest(), m_world->Runtime().tables);
     }
 
     std::unique_ptr<WorldState> m_world;
@@ -402,7 +397,7 @@ TEST_P(QuestWindowTest, TheCornerFollowsTheCharacterWindow)
     ASSERT_TRUE(Step(0, 0, nullptr).HasValue());
     EXPECT_EQ(Quest().x, Alone);
     EXPECT_EQ(Quest().y, 0);
-    Runtime().panels.character = 1;
+    m_world->Panels().character = 1;
     ASSERT_TRUE(Step(0, 0, nullptr).HasValue());
     EXPECT_EQ(Quest().x, Beside);
     EXPECT_EQ(Quest().y, 0);
@@ -421,7 +416,7 @@ TEST_P(QuestWindowTest, TheCharacterButtonOpensAndClosesTheList)
     EXPECT_EQ(Window(), 0) << "sin el personaje";
     EXPECT_TRUE(Mouse().pendingClick);
 
-    Runtime().panels.character = 1;
+    m_world->Panels().character = 1;
     for (const auto& [x, y] :
          {std::pair{0x1f8, 0x18b}, std::pair{0x211, 0x18b}, std::pair{0x1f9, 0x18a}, std::pair{0x1f9, 0x1a3}})
     {
@@ -437,17 +432,17 @@ TEST_P(QuestWindowTest, TheCharacterButtonOpensAndClosesTheList)
     EXPECT_FALSE(Mouse().pendingClick);
     EXPECT_EQ(Mouse().updateTime, 0);
     EXPECT_EQ(Mouse().updateTimeMax, 6);
-    EXPECT_EQ(Runtime().lastSoundId, Client::Audio::SoundId{0x1c});
+    EXPECT_EQ(m_world->LastSoundId(), Client::Audio::SoundId{0x1c});
     // 0x419840: quest 0 available, with the conditions without the zen, and its dialog 10.
-    EXPECT_EQ(Runtime().dialogBox.dialogIndex, 10);
+    EXPECT_EQ(m_world->DialogBox().dialogIndex, 10);
     EXPECT_TRUE(requests.requests.empty());
 
-    Runtime().lastSoundId = Client::Audio::SoundId{0};
+    m_world->LastSoundId() = Client::Audio::SoundId{0};
     Click();
     ASSERT_TRUE(Step(0x1f9, 0x18b, &requests).HasValue());
     EXPECT_EQ(Window(), 0);
     EXPECT_EQ(requests.requests, (std::vector<std::string>{"31"}));
-    EXPECT_EQ(Runtime().lastSoundId, Client::Audio::SoundId{0x1c});
+    EXPECT_EQ(m_world->LastSoundId(), Client::Audio::SoundId{0x1c});
 }
 
 // 0x419bd0, action 2: the click on the second answer (the answers at 0xfa with state 3) spends the click, releases the
@@ -468,8 +463,8 @@ TEST_P(QuestWindowTest, TheCloseAnswerClosesTheWindow)
     EXPECT_FALSE(Mouse().leftHeld);
     EXPECT_EQ(Mouse().updateTime, 0);
     EXPECT_EQ(Mouse().updateTimeMax, 6);
-    EXPECT_EQ(Runtime().lastSoundId, Client::Audio::SoundId{0x1c});
-    EXPECT_EQ(Runtime().dialogBox.dialogIndex, 10);
+    EXPECT_EQ(m_world->LastSoundId(), Client::Audio::SoundId{0x1c});
+    EXPECT_EQ(m_world->DialogBox().dialogIndex, 10);
     EXPECT_EQ(m_random.State(), Seed);
 }
 
@@ -482,8 +477,8 @@ TEST_P(QuestWindowTest, TheAcceptAnswerSendsTheQuestAndShowsTheNextDialog)
     ASSERT_TRUE(Step(AnswersCenterX, AnswersTopOtherwise + 36, &requests).HasValue());
     EXPECT_EQ(requests.requests, (std::vector<std::string>{"A2 0 1"}));
     EXPECT_EQ(Window(), Client::Quests::QuestDialogWindow);
-    EXPECT_EQ(Runtime().dialogBox.dialogIndex, 12);
-    EXPECT_EQ(Runtime().lastSoundId, Client::Audio::SoundId{0x1c});
+    EXPECT_EQ(m_world->DialogBox().dialogIndex, 12);
+    EXPECT_EQ(m_world->LastSoundId(), Client::Audio::SoundId{0x1c});
     EXPECT_EQ(m_random.State(), Advanced(CrtRandom{Seed}, C3Randoms).State());
 
     // Without the wiring, the A2 cuts before drawing the rand().
@@ -505,19 +500,19 @@ TEST_P(QuestWindowTest, TheCheckingAnswerLooksAtTheConditionsWithTheZen)
     Click();
     ASSERT_TRUE(Step(AnswersCenterX, AnswersTopOtherwise, &requests).HasValue());
     EXPECT_EQ(requests.requests, (std::vector<std::string>{"A2 0 1"}));
-    EXPECT_EQ(Runtime().dialogBox.dialogIndex, 11);
+    EXPECT_EQ(m_world->DialogBox().dialogIndex, 11);
     EXPECT_EQ(m_random.State(), Advanced(CrtRandom{Seed}, 2 * OwnRecordClose + C3Randoms).State());
 
     m_world->OwnCharacter().zen = 999;
     OpenTheDialog(Client::Quests::QuestAvailable);
-    Runtime().lastSoundId = Client::Audio::SoundId{0};
+    m_world->LastSoundId() = Client::Audio::SoundId{0};
     const std::uint32_t before = m_random.State();
     Click();
     ASSERT_TRUE(Step(AnswersCenterX, AnswersTopOtherwise + 17, &requests).HasValue());
     EXPECT_EQ(requests.requests.size(), 1U);
     EXPECT_EQ(Quest().currentState, Client::Quests::QuestConditionFailed);
-    EXPECT_EQ(Runtime().dialogBox.dialogIndex, 20);
-    EXPECT_EQ(Runtime().lastSoundId, Client::Audio::SoundId{0x1c});
+    EXPECT_EQ(m_world->DialogBox().dialogIndex, 20);
+    EXPECT_EQ(m_world->LastSoundId(), Client::Audio::SoundId{0x1c});
     EXPECT_EQ(m_random.State(), Advanced(CrtRandom{before}, 2 * OwnRecordClose).State());
 }
 
@@ -534,14 +529,14 @@ TEST_P(QuestWindowTest, TheAnswerRowsAreMeasuredLikeTheOriginal)
 
     OpenTheDialog(Client::Quests::QuestInProgress);
     requests.requests.clear();
-    Runtime().lastSoundId = Client::Audio::SoundId{0};
+    m_world->LastSoundId() = Client::Audio::SoundId{0};
     const std::uint32_t before = m_random.State();
     Click();
     ASSERT_TRUE(Step(AnswersCenterX, AnswersTopInProgress - 18, &requests).HasValue());
     EXPECT_TRUE(requests.requests.empty());
     EXPECT_FALSE(Mouse().pendingClick) << "el clic se gasta igual";
     EXPECT_FALSE(Mouse().leftHeld);
-    EXPECT_EQ(Runtime().lastSoundId, Client::Audio::SoundId{0});
+    EXPECT_EQ(m_world->LastSoundId(), Client::Audio::SoundId{0});
     EXPECT_EQ(m_random.State(), before);
 
     // 0x419c62..0x419c71: |0x236 − x| up to 0x6a.
@@ -586,7 +581,7 @@ TEST_P(QuestWindowTest, TheFinishButtonNeedsTheItems)
     EXPECT_FALSE(Mouse().leftHeld);
     EXPECT_EQ(Mouse().updateTime, 4);
     EXPECT_EQ(Mouse().updateTimeMax, 12);
-    EXPECT_EQ(Runtime().lastSoundId, Client::Audio::SoundId{0x1c});
+    EXPECT_EQ(m_world->LastSoundId(), Client::Audio::SoundId{0x1c});
     EXPECT_EQ(m_random.State(), Advanced(CrtRandom{Seed}, C3Randoms).State());
 }
 
@@ -598,11 +593,11 @@ TEST_P(QuestWindowTest, TheDialogCloseButtonAndTheMouse)
     OpenTheDialog(Client::Quests::QuestAvailable);
     Mouse().releasedClick = true;
     ASSERT_TRUE(Step(Alone, 0, &requests).HasValue());
-    EXPECT_EQ(Runtime().ui.mouseOnUi, 1);
+    EXPECT_EQ(m_world->GameUi().mouseOnUi, 1);
     EXPECT_FALSE(Mouse().releasedClick);
-    Runtime().ui.mouseOnUi = 0;
+    m_world->GameUi().mouseOnUi = 0;
     ASSERT_TRUE(Step(Alone - 1, 0, &requests).HasValue());
-    EXPECT_EQ(Runtime().ui.mouseOnUi, 0);
+    EXPECT_EQ(m_world->GameUi().mouseOnUi, 0);
 
     Click();
     ASSERT_TRUE(Step(Alone + 0x19 + 0x17, 0x18b + 0x17, &requests).HasValue());
@@ -611,7 +606,7 @@ TEST_P(QuestWindowTest, TheDialogCloseButtonAndTheMouse)
     EXPECT_FALSE(Mouse().pendingClick);
     EXPECT_TRUE(Mouse().leftHeld);
     EXPECT_EQ(Mouse().updateTimeMax, 6);
-    EXPECT_EQ(Runtime().lastSoundId, std::nullopt);
+    EXPECT_EQ(m_world->LastSoundId(), std::nullopt);
 }
 
 // 0x41b170: tab 0 is chosen and spends the click, without the C1 9F (Q-C845); tabs 1 and 2 spend nothing. The chosen
@@ -637,7 +632,7 @@ TEST_P(QuestWindowTest, TheListTabsAndItsCloseButton)
     ASSERT_TRUE(Step(Alone + 0x19, 0x18b, &requests).HasValue());
     EXPECT_EQ(Window(), 0);
     EXPECT_EQ(requests.requests, (std::vector<std::string>{"31"}));
-    EXPECT_EQ(Runtime().lastSoundId, Client::Audio::SoundId{0x1c});
+    EXPECT_EQ(m_world->LastSoundId(), Client::Audio::SoundId{0x1c});
     EXPECT_EQ(m_random.State(), Seed);
 }
 
@@ -645,15 +640,16 @@ TEST_P(QuestWindowTest, TheListTabsAndItsCloseButton)
 TEST_P(QuestWindowTest, TheGameUiStepsTheWindow)
 {
     RecordingRequests requests;
-    Runtime().panels.character = 1;
+    m_world->Panels().character = 1;
     // 0x424230: the dark horse request already went out.
-    Runtime().panels.delegated.pet = 1;
+    m_world->Panels().delegated.pet = 1;
     Quest().states[0] = Client::Quests::QuestAvailable;
     const Client::Tests::RegisteredPanel<Client::Quests::QuestPanels> quests(
-        *m_world, m_random, &m_texts,
+        *m_world, Quest(), m_world->Runtime().tables, m_random, &m_texts,
         [&requests](Client::Protocol::Outgoing /*packet*/) { requests.SendWindowClose(); });
     Click();
-    const auto stepped = Client::Hud::StepTheGameUi(UiContext(0x1f9, 0x18b, &requests));
+    const auto stepped =
+        Client::Hud::StepTheGameUi(UiContext(0x1f9, 0x18b, &requests), Client::Session::HudModuleStatesOf(*m_world));
     ASSERT_TRUE(stepped.HasValue()) << stepped.Error();
     EXPECT_EQ(Window(), Client::Quests::QuestListWindow);
     EXPECT_EQ(Quest().x, Beside);
@@ -795,7 +791,7 @@ TEST_P(QuestWindowTest, ThePressedFinishButtonSpendsTheReleasedClick)
         GameHudContext context = HudContext(Alone + 154, 378, m_random);
         context.projecting = true;
         Client::Ui::PanelRegistry panels(*m_world, m_random);
-        ASSERT_TRUE(Client::Quests::DrawTheQuestWindow(context, panels).HasValue());
+        ASSERT_TRUE(Client::Quests::DrawTheQuestWindow(context, panels, Quest(), m_world->Runtime().tables).HasValue());
         EXPECT_TRUE(Mouse().pendingClick) << "proyectado";
     }
     ASSERT_TRUE(Draw(Alone + 154, 378).HasValue());
@@ -886,9 +882,9 @@ TEST_P(QuestWindowTest, TheListDrawsItsTabsAndTheState)
     Window() = Client::Quests::QuestListWindow;
     Quest().reached = 1;
     Quest().currentState = Client::Quests::QuestInProgress;
-    ASSERT_TRUE(
-        Client::Ui::ShowTheQuestDialog(Runtime().dialogBox, Runtime().dialogs, &Runtime().tables.dialogs, &m_texts, 10)
-            .HasValue());
+    ASSERT_TRUE(Client::Ui::ShowTheQuestDialog(m_world->DialogBox(), m_world->Dialogs(), &Runtime().tables.dialogs,
+                                               &m_texts, 10)
+                    .HasValue());
     ASSERT_TRUE(Draw(Alone + 25, 395).HasValue());
     const auto quads = QuadsOf(m_sprites);
     for (const auto& [tab, top, height, color] :
@@ -936,7 +932,7 @@ TEST_P(QuestWindowTest, TheCharacterWindowHasTheQuestButton)
     ASSERT_TRUE(Draw(0x1f9, 0x18b).HasValue());
     EXPECT_TRUE(QuadsOf(m_sprites).empty()) << "sin el personaje";
 
-    Runtime().panels.character = 1;
+    m_world->Panels().character = 1;
     ASSERT_TRUE(Draw(0x1f8, 0x18b).HasValue());
     const auto quads = QuadsOf(m_sprites);
     const DrawnQuad* closed = FindQuad(quads, 0x102, 505.0f, 395.0f);
@@ -950,7 +946,7 @@ TEST_P(QuestWindowTest, TheCharacterWindowHasTheQuestButton)
     ASSERT_NE(FindQuad(QuadsOf(m_sprites), 0x103, 505.0f, 395.0f), nullptr);
     const RecordedText* help = FindText(m_text.texts, "Misiones(T)");
     ASSERT_NE(help, nullptr);
-    EXPECT_EQ(Runtime().hud.textColors, (TextColors{.text = PackedColor{0xffffffffu}, .background = PackedColor{}}));
+    EXPECT_EQ(m_world->Hud().textColors, (TextColors{.text = PackedColor{0xffffffffu}, .background = PackedColor{}}));
 }
 
 // 0x41b9e0: with the dialog and the quest in progress, each requested item with 0x5e1480 at (480, 235), with its
@@ -961,14 +957,14 @@ TEST_P(QuestWindowTest, TheUi3DPassDrawsTheAskedItems)
     Quest().currentState = Client::Quests::QuestInProgress;
     {
         GameHudContext context = HudContext(0, 0, m_random);
-        ASSERT_TRUE(Client::Quests::DrawTheQuestItems(context).HasValue());
+        ASSERT_TRUE(Client::Quests::DrawTheQuestItems(context, Quest(), m_world->Runtime().tables).HasValue());
     }
     EXPECT_EQ(m_random.State(), Seed);
 
     Window() = Client::Quests::QuestDialogWindow;
     {
         GameHudContext context = HudContext(0, 0, m_random);
-        ASSERT_TRUE(Client::Quests::DrawTheQuestItems(context).HasValue());
+        ASSERT_TRUE(Client::Quests::DrawTheQuestItems(context, Quest(), m_world->Runtime().tables).HasValue());
     }
     CrtRandom expected{Seed};
     {

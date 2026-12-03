@@ -6,7 +6,6 @@
 #include "Core/Expected.h"
 #include "Kernel/ActorState.h"
 #include "Kernel/CharacterAppearance.h"
-#include "Kernel/WorldRuntime.h"
 #include "Kernel/WorldState.h"
 #include "Protocol/Actors/Viewport.h"
 #include "Assets/ModelIds.h"
@@ -187,7 +186,7 @@ Core::Expected<void, std::string> ApplyEquipmentShown(const Protocol::Actors::Eq
             return pet;
     }
     // 0x4c87d7..0x4c87de.
-    ArmForTheEventMaps(actor, world.Runtime().map);
+    ArmForTheEventMaps(actor, world.CurrentMap());
     ApplyHeadAndScale(actor);
     return {};
 }

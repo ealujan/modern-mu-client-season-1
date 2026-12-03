@@ -18,7 +18,6 @@
 #include "Ui/GameUiContext.h"
 #include "Ui/HudText.h"
 #include "Kernel/OwnCharacterRecord.h"
-#include "Kernel/WorldRuntime.h"
 #include "Kernel/WorldState.h"
 #include "Chat/ChatCommands.h"
 #include "Ui/GameText.h"
@@ -143,11 +142,11 @@ std::string DecimalOf(std::int32_t value)
 }
 
 // 0x448ef8..0x448f0e and 0x448f70..0x448f81: the window closed, the button and the edge off.
-void CloseTheWindow(Kernel::WorldRuntime& runtime)
+void CloseTheWindow(Kernel::WorldState& world)
 {
-    runtime.panels.overlayMode = 0;
-    runtime.mouse.leftHeld = false;
-    runtime.mouse.pendingClick = false;
+    world.Panels().overlayMode = 0;
+    world.Mouse().leftHeld = false;
+    world.Mouse().pendingClick = false;
 }
 
 Core::Expected<std::string_view, std::string> TextOf(const Tables::TextTable* texts, std::size_t index,
@@ -160,27 +159,26 @@ Core::Expected<std::string_view, std::string> TextOf(const Tables::TextTable* te
 }
 } // namespace
 
-Core::Expected<void, std::string> StepTheMoveWindow(const Ui::GameUiContext& context)
+Core::Expected<void, std::string> StepTheMoveWindow(const Ui::GameUiContext& context, const Tables::TablesState& tables)
 {
     Kernel::WorldState& world = context.world;
-    Kernel::WorldRuntime& runtime = world.Runtime();
     const MoveColumns columns = ColumnsOf(context.screen.width);
     const std::int32_t row = RowOf(context.screen);
     const std::int32_t rowHeight = row + 2;
-    const auto count = static_cast<std::int32_t>(runtime.tables.moves.size());
+    const auto count = static_cast<std::int32_t>(tables.moves.size());
     const std::int32_t bottom = count * rowHeight + ExtraHeight;
     const std::int32_t x = context.mouseX;
     const std::int32_t y = context.mouseY;
     // 0x448619..0x448633.
     if (x >= 1 && x < columns.width + 1 && y >= 1 && y < bottom + 1)
-        runtime.ui.mouseOnUi = 1;
+        world.GameUi().mouseOnUi = 1;
     std::int32_t rowTop = rowHeight + FirstRowTop;
-    for (const Tables::MoveRequirement& move : runtime.tables.moves)
+    for (const Tables::MoveRequirement& move : tables.moves)
     {
-        const MoveCheck check = CheckTheMove(world, runtime.ownRecordDepth, context.random, move);
+        const MoveCheck check = CheckTheMove(world, world.OwnRecordDepth(), context.random, move);
         // 0x44876c..0x4487a9.
         if (check.allowed && x >= 3 && x < columns.width - 2 && y >= rowTop && y < rowTop + rowHeight &&
-            runtime.mouse.leftHeld)
+            world.Mouse().leftHeld)
         {
             // 0x4487d7..0x4488d3: text 260, a space and the name of +4.
             if (context.chat == nullptr)
@@ -192,24 +190,23 @@ Core::Expected<void, std::string> StepTheMoveWindow(const Ui::GameUiContext& con
             const std::string said = std::format("{} {}", command.Value(), move.name);
             if (auto spoken = Chat::SayInTheChat(*context.chat, said); !spoken.HasValue())
                 return spoken;
-            CloseTheWindow(runtime);
+            CloseTheWindow(world);
             // 0x448f34..0x448f6e: the bottom row no longer sees the button.
             return {};
         }
         rowTop += rowHeight;
     }
     // 0x448f43..0x448f81: the bottom row.
-    if (x >= 3 && x < columns.width - 2 && y >= bottom - rowHeight - 6 && y < bottom - 6 && runtime.mouse.leftHeld)
-        CloseTheWindow(runtime);
+    if (x >= 3 && x < columns.width - 2 && y >= bottom - rowHeight - 6 && y < bottom - 6 && world.Mouse().leftHeld)
+        CloseTheWindow(world);
     return {};
 }
 
-Core::Expected<void, std::string> DrawTheMoveWindow(Ui::GameHudContext& context)
+Core::Expected<void, std::string> DrawTheMoveWindow(Ui::GameHudContext& context, const Tables::TablesState& tables)
 {
     Render::SpriteBatch& sprites = context.sprites;
     Kernel::HudState& hud = context.hud;
     Kernel::WorldState& world = context.world;
-    Kernel::WorldRuntime& runtime = world.Runtime();
     const Core::PixelSize screen = sprites.Screen();
     auto title = TextOf(context.texts, TitleText, "0x449142");
     if (!title.HasValue())
@@ -231,7 +228,7 @@ Core::Expected<void, std::string> DrawTheMoveWindow(Ui::GameHudContext& context)
     const MoveColumns columns = ColumnsOf(screen.width);
     const std::int32_t row = RowOf(screen);
     const std::int32_t rowHeight = row + 2;
-    const auto count = static_cast<std::int32_t>(runtime.tables.moves.size());
+    const auto count = static_cast<std::int32_t>(tables.moves.size());
     const std::int32_t height = count * rowHeight + ExtraHeight;
     const std::int32_t closeTop = height - rowHeight;
     const auto barWidth = static_cast<float>(columns.width - 5);
@@ -257,12 +254,12 @@ Core::Expected<void, std::string> DrawTheMoveWindow(Ui::GameHudContext& context)
     const std::int32_t mouseX = context.mouse.x;
     const std::int32_t mouseY = context.mouse.y;
     std::int32_t y = rowHeight + FirstRowText;
-    for (const Tables::MoveRequirement& move : runtime.tables.moves)
+    for (const Tables::MoveRequirement& move : tables.moves)
     {
         const MoveCheck check = CheckTheMove(world, context.ownRecordDepth, context.random, move);
         // 0x44955b..0x4495ef: the highlight under the mouse, if it passes and nobody grabbed the mouse (0x5762eb4).
         const bool hovered = mouseX >= 3 && mouseX < columns.width - 2 && mouseY >= y - 1 && mouseY < rowHeight - 1 + y;
-        if (hovered && check.allowed && runtime.ui.capture == 0)
+        if (hovered && check.allowed && world.GameUi().capture == 0)
         {
             sprites.SetColor(Highlight);
             sprites.ColorQuad(3.0f, static_cast<float>(y - 1), barWidth, rowSize);

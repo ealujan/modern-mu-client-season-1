@@ -11,7 +11,6 @@
 #include "Terrain/DynamicWorldLight.h"
 #include "Assets/FaunaModels.h"
 #include "Kernel/DrawTailState.h"
-#include "Kernel/WorldRuntime.h"
 #include "Kernel/WorldMap.h"
 #include "Kernel/WorldState.h"
 #include "Math/Ftol.h"
@@ -25,6 +24,7 @@
 
 #include <glm/ext/vector_float3.hpp>
 
+#include "Maps/MapId.h"
 #include "support/PlayerActors.h"
 
 #include <gtest/gtest.h>
@@ -78,7 +78,7 @@ protected:
                                                 .particles = &m_world->Particles(),
                                                 .sprites = &m_sprites,
                                                 .worldClock = m_clock,
-                                                .map = map,
+                                                .map = Client::Maps::MapId{map},
                                                 .groundMarks = m_groundMarks,
                                                 .dynamicLighting = &m_light.Lighting(),
                                                 .faunaModels = &m_faunaModels};
@@ -108,7 +108,7 @@ protected:
         for (auto& joint : m_world->DrawTail().joints)
             joint.alive = false;
         m_sprites.Clear();
-        m_world->Runtime().lastSoundId.reset();
+        m_world->LastSoundId().reset();
     }
 
     static float Brightness(std::uint32_t seed)
@@ -312,11 +312,11 @@ TEST_F(ModelEffectsTest, TheTownSoundsComeFromTheirOwnRandom)
         Clear();
         CrtRandom random(lucky);
         ASSERT_TRUE(Step(0x1d8, map, random).HasValue());
-        EXPECT_EQ(m_world->Runtime().lastSoundId, Client::Audio::SoundId{0xa1});
+        EXPECT_EQ(m_world->LastSoundId(), Client::Audio::SoundId{0xa1});
         Clear();
         CrtRandom other(lucky);
         ASSERT_TRUE(Step(0x1d3, map, other).HasValue());
-        EXPECT_EQ(m_world->Runtime().lastSoundId, Client::Audio::SoundId{0xa0});
+        EXPECT_EQ(m_world->LastSoundId(), Client::Audio::SoundId{0xa0});
         EXPECT_EQ(other.State(), AfterDraws(lucky, 2).State());
     }
 }
@@ -380,7 +380,7 @@ TEST_F(ModelEffectsTest, TheFountainSparksAtTheStartOfItsRest)
         m_actor.flags7c = 0;
         CrtRandom random(Seed);
         ASSERT_TRUE(Step(0x1ce, map, random).HasValue());
-        EXPECT_EQ(m_world->Runtime().lastSoundId, Client::Audio::SoundId{0xa0});
+        EXPECT_EQ(m_world->LastSoundId(), Client::Audio::SoundId{0xa0});
         EXPECT_EQ(m_actor.blendMeshLight, Brightness(Seed));
         EXPECT_EQ(m_actor.dword64, 4);
         EXPECT_EQ(Joints(0x617), 4);
@@ -954,11 +954,11 @@ TEST_F(ModelEffectsTest, TheCastleHelperOnlyActsInTheCastle)
         m_actor.dword58 = 7;
         ASSERT_TRUE(Step(0x1fc, map, random).HasValue());
         EXPECT_EQ(m_actor.dword58, castle ? -2 : 7);
-        m_world->Runtime().castleFlags.siegeActive = true;
-        m_world->Runtime().castleFlags.castleFlags7239e4 = 0x20000;
+        m_world->CastleFlags().siegeActive = true;
+        m_world->CastleFlags().castleFlags7239e4 = 0x20000;
         ASSERT_TRUE(Step(0x1fc, map, random).HasValue());
         EXPECT_EQ(m_actor.dword58, castle ? -1 : 7);
-        m_world->Runtime().castleFlags.siegeActive = false;
+        m_world->CastleFlags().siegeActive = false;
         EXPECT_EQ(random.State(), AfterDraws(Seed, 5).State());
     }
 }
@@ -1023,17 +1023,17 @@ TEST_F(ModelEffectsTest, TheCrywolfStageCallsTheBalgass)
         SCOPED_TRACE(map);
         m_actor.animation = {};
         m_actor.movementPhase = 0.0f;
-        m_world->Runtime().crywolf.stage = 0;
+        m_world->Crywolf().stage = 0;
         CrtRandom random(call);
         ASSERT_TRUE(Step(0x1b5, map, random).HasValue());
         EXPECT_EQ(random.State(), AfterDraws(call, 1).State());
-        m_world->Runtime().crywolf.stage = 4;
+        m_world->Crywolf().stage = 4;
         CrtRandom staged(call);
         ASSERT_TRUE(Step(0x1b5, map, staged).HasValue());
         EXPECT_EQ(m_actor.animation.action, 3);
         EXPECT_EQ(m_actor.movementPhase, 1.0f);
     }
-    m_world->Runtime().crywolf.stage = 0;
+    m_world->Crywolf().stage = 0;
 }
 
 // 0x431e86 with 0x1ab: the dust is born with a light its path does not write (Q-C1836), with the four rand() of its
@@ -1069,7 +1069,7 @@ TEST_F(ModelEffectsTest, TheBalgassLaunchesTheTourProjectileAtTheFrameGate)
             static_cast<void>(random.Next());
             return random.Next() % 100 != 0;
         });
-    m_world->Runtime().crywolf.stage = 4;
+    m_world->Crywolf().stage = 4;
     m_actor.animation.action = 3;
     m_actor.animation.frame = 5;
     m_actor.movementPhase = 1;
@@ -1096,8 +1096,8 @@ TEST_F(ModelEffectsTest, TheGlowingModelsOnlyLight)
 }
 TEST_F(ModelEffectsTest, TheWarningAltarConsumesTheFlagAndRunsWithPartialPools)
 {
-    m_world->Runtime().crywolf.stage = 4;
-    m_world->Runtime().crywolf.ui.byte723bec = 1;
+    m_world->Crywolf().stage = 4;
+    m_world->Crywolf().ui.byte723bec = 1;
     for (auto& effect : m_world->Map().effects.Effects())
         effect.alive = true;
     m_world->Map().effects.Effects()[0].alive = false;
@@ -1107,7 +1107,7 @@ TEST_F(ModelEffectsTest, TheWarningAltarConsumesTheFlagAndRunsWithPartialPools)
     CrtRandom random(7);
     const auto stepped = Step(0x1ae, 34, random);
     ASSERT_TRUE(stepped.HasValue()) << stepped.Error();
-    EXPECT_EQ(m_world->Runtime().crywolf.ui.byte723bec, 0);
+    EXPECT_EQ(m_world->Crywolf().ui.byte723bec, 0);
     const auto& crater = m_world->Map().effects.Effects()[0];
     EXPECT_EQ(crater.type, 0x636);
     EXPECT_EQ(crater.subtype, 2);

@@ -4,7 +4,35 @@
 
 #include "Tables/PlayerModels.h"
 
+#include "Audio/MusicPlayer.h"
+#include "Audio/Playback.h"
+#include "Audio/SoundId.h"
 #include "Crt/CrtRandom.h"
+#include "Kernel/CameraTour.h"
+#include "Kernel/CastleSiegeFlags.h"
+#include "Kernel/ChosenNpc.h"
+#include "Kernel/CrywolfGlobals.h"
+#include "Kernel/CursorItem.h"
+#include "Kernel/DuelState.h"
+#include "Kernel/FullSetScanGlobals.h"
+#include "Kernel/GuildBattle.h"
+#include "Kernel/GuildDirectory.h"
+#include "Kernel/HudState.h"
+#include "Kernel/ISoundRequests.h"
+#include "Kernel/ModelSounds.h"
+#include "Kernel/MouseState.h"
+#include "Kernel/NamedBone.h"
+#include "Kernel/NpcGrids.h"
+#include "Kernel/ObjectCollapse.h"
+#include "Kernel/PartyMembers.h"
+#include "Kernel/PersonalShopState.h"
+#include "Kernel/PetStats.h"
+#include "Kernel/QueuedHealthBar.h"
+#include "Kernel/SceneId.h"
+#include "Kernel/TradeState.h"
+#include "Kernel/WarehouseLock.h"
+#include "Kernel/WorldTextQueue.h"
+#include "Maps/MapId.h"
 #include "Protocol/FrontEnd/CharacterList.h"
 #include "Models/LogicalAccess.h"
 #include "Kernel/ActorState.h"
@@ -21,11 +49,14 @@
 
 #include <glm/ext/vector_float3.hpp>
 
+#include <array>
 #include <cstddef>
 #include <cstdint>
+#include <deque>
 #include <optional>
 #include <string>
 #include <span>
+#include <vector>
 
 namespace Client::Kernel
 {
@@ -79,6 +110,76 @@ const OwnInventory& WorldState::Inventory() const
     return m_context.Inventory();
 }
 
+std::size_t WorldState::HeroIndex() const
+{
+    return m_context.HeroIndex();
+}
+
+void WorldState::SetHero(std::size_t index)
+{
+    m_context.SetHero(index);
+}
+
+std::int32_t& WorldState::HeroSlot()
+{
+    return m_context.HeroSlot();
+}
+
+const std::int32_t& WorldState::HeroSlot() const
+{
+    return m_context.HeroSlot();
+}
+
+std::int32_t& WorldState::HeroCellLayer()
+{
+    return m_context.HeroCellLayer();
+}
+
+const std::int32_t& WorldState::HeroCellLayer() const
+{
+    return m_context.HeroCellLayer();
+}
+
+std::uint8_t& WorldState::OwnRecordDepth()
+{
+    return m_context.OwnRecordDepth();
+}
+
+const std::uint8_t& WorldState::OwnRecordDepth() const
+{
+    return m_context.OwnRecordDepth();
+}
+
+std::array<std::uint8_t, 256>& WorldState::SkillDepths()
+{
+    return m_context.SkillDepths();
+}
+
+const std::array<std::uint8_t, 256>& WorldState::SkillDepths() const
+{
+    return m_context.SkillDepths();
+}
+
+CursorItem& WorldState::Cursor()
+{
+    return m_context.Cursor();
+}
+
+const CursorItem& WorldState::Cursor() const
+{
+    return m_context.Cursor();
+}
+
+Maps::MapId& WorldState::CurrentMap()
+{
+    return m_context.CurrentMap();
+}
+
+const Maps::MapId& WorldState::CurrentMap() const
+{
+    return m_context.CurrentMap();
+}
+
 WorldRuntime& WorldState::Runtime()
 {
     return m_context.Runtime();
@@ -87,6 +188,461 @@ WorldRuntime& WorldState::Runtime()
 const WorldRuntime& WorldState::Runtime() const
 {
     return m_context.Runtime();
+}
+
+Ui::GameUiState& WorldState::GameUi()
+{
+    return m_context.Runtime().ui;
+}
+
+const Ui::GameUiState& WorldState::GameUi() const
+{
+    return m_context.Runtime().ui;
+}
+
+MouseState& WorldState::Mouse()
+{
+    return m_context.Runtime().mouse;
+}
+
+const MouseState& WorldState::Mouse() const
+{
+    return m_context.Runtime().mouse;
+}
+
+Ui::PanelState& WorldState::Panels()
+{
+    return m_context.Runtime().panels;
+}
+
+const Ui::PanelState& WorldState::Panels() const
+{
+    return m_context.Runtime().panels;
+}
+
+Ui::PanelTable& WorldState::PanelTable()
+{
+    return m_context.Runtime().panelTable;
+}
+
+const Ui::PanelTable& WorldState::PanelTable() const
+{
+    return m_context.Runtime().panelTable;
+}
+
+Ui::DialogState& WorldState::Dialogs()
+{
+    return m_context.Runtime().dialogs;
+}
+
+const Ui::DialogState& WorldState::Dialogs() const
+{
+    return m_context.Runtime().dialogs;
+}
+
+Ui::DialogBoxState& WorldState::DialogBox()
+{
+    return m_context.Runtime().dialogBox;
+}
+
+const Ui::DialogBoxState& WorldState::DialogBox() const
+{
+    return m_context.Runtime().dialogBox;
+}
+
+Ui::ChatInputState& WorldState::ChatInput()
+{
+    return m_context.Runtime().chatInput;
+}
+
+const Ui::ChatInputState& WorldState::ChatInput() const
+{
+    return m_context.Runtime().chatInput;
+}
+
+Ui::OldWindowManager& WorldState::OldWindows()
+{
+    return m_context.Runtime().oldWindows;
+}
+
+const Ui::OldWindowManager& WorldState::OldWindows() const
+{
+    return m_context.Runtime().oldWindows;
+}
+
+HudState& WorldState::Hud()
+{
+    return m_context.Runtime().hud;
+}
+
+const HudState& WorldState::Hud() const
+{
+    return m_context.Runtime().hud;
+}
+
+std::array<std::int32_t, 5>& WorldState::SelectedTargets()
+{
+    return m_context.Runtime().selectedTargets;
+}
+
+const std::array<std::int32_t, 5>& WorldState::SelectedTargets() const
+{
+    return m_context.Runtime().selectedTargets;
+}
+
+Kernel::ChosenNpc& WorldState::ChosenNpc()
+{
+    return m_context.Runtime().chosenNpc;
+}
+
+const Kernel::ChosenNpc& WorldState::ChosenNpc() const
+{
+    return m_context.Runtime().chosenNpc;
+}
+
+std::optional<std::string>& WorldState::FatalDataMessage()
+{
+    return m_context.Runtime().fatalDataMessage;
+}
+
+const std::optional<std::string>& WorldState::FatalDataMessage() const
+{
+    return m_context.Runtime().fatalDataMessage;
+}
+
+WorldTextQueue& WorldState::WorldTexts()
+{
+    return m_context.Runtime().worldTexts;
+}
+
+const WorldTextQueue& WorldState::WorldTexts() const
+{
+    return m_context.Runtime().worldTexts;
+}
+
+std::optional<Audio::SoundId>& WorldState::LastSoundId()
+{
+    return m_context.Runtime().lastSoundId;
+}
+
+const std::optional<Audio::SoundId>& WorldState::LastSoundId() const
+{
+    return m_context.Runtime().lastSoundId;
+}
+
+std::int32_t& WorldState::ObjectSelectionCount()
+{
+    return m_context.Runtime().objectSelectionCount;
+}
+
+const std::int32_t& WorldState::ObjectSelectionCount() const
+{
+    return m_context.Runtime().objectSelectionCount;
+}
+
+CrywolfGlobals& WorldState::Crywolf()
+{
+    return m_context.Runtime().crywolf;
+}
+
+const CrywolfGlobals& WorldState::Crywolf() const
+{
+    return m_context.Runtime().crywolf;
+}
+
+Kernel::CameraTour& WorldState::CameraTour()
+{
+    return m_context.Runtime().cameraTour;
+}
+
+const Kernel::CameraTour& WorldState::CameraTour() const
+{
+    return m_context.Runtime().cameraTour;
+}
+
+Kernel::ObjectCollapse& WorldState::ObjectCollapse()
+{
+    return m_context.Runtime().objectCollapse;
+}
+
+const Kernel::ObjectCollapse& WorldState::ObjectCollapse() const
+{
+    return m_context.Runtime().objectCollapse;
+}
+
+bool& WorldState::SerialEntry()
+{
+    return m_context.Runtime().serialEntry;
+}
+
+const bool& WorldState::SerialEntry() const
+{
+    return m_context.Runtime().serialEntry;
+}
+
+CastleSiegeFlags& WorldState::CastleFlags()
+{
+    return m_context.Runtime().castleFlags;
+}
+
+const CastleSiegeFlags& WorldState::CastleFlags() const
+{
+    return m_context.Runtime().castleFlags;
+}
+
+Kernel::GuildBattle& WorldState::GuildBattle()
+{
+    return m_context.Runtime().guildBattle;
+}
+
+const Kernel::GuildBattle& WorldState::GuildBattle() const
+{
+    return m_context.Runtime().guildBattle;
+}
+
+Kernel::NpcGrids& WorldState::NpcGrids()
+{
+    return m_context.Runtime().npcGrids;
+}
+
+const Kernel::NpcGrids& WorldState::NpcGrids() const
+{
+    return m_context.Runtime().npcGrids;
+}
+
+Kernel::WarehouseLock& WorldState::WarehouseLock()
+{
+    return m_context.Runtime().warehouseLock;
+}
+
+const Kernel::WarehouseLock& WorldState::WarehouseLock() const
+{
+    return m_context.Runtime().warehouseLock;
+}
+
+bool& WorldState::DrawingEnabled()
+{
+    return m_context.Runtime().drawingEnabled;
+}
+
+const bool& WorldState::DrawingEnabled() const
+{
+    return m_context.Runtime().drawingEnabled;
+}
+
+std::optional<SceneId>& WorldState::OrderedScene()
+{
+    return m_context.Runtime().orderedScene;
+}
+
+const std::optional<SceneId>& WorldState::OrderedScene() const
+{
+    return m_context.Runtime().orderedScene;
+}
+
+std::uint8_t& WorldState::LoadingOnceFlag()
+{
+    return m_context.Runtime().loadingOnceFlag;
+}
+
+const std::uint8_t& WorldState::LoadingOnceFlag() const
+{
+    return m_context.Runtime().loadingOnceFlag;
+}
+
+std::array<Kernel::PetStats, PetStatsCount>& WorldState::PetStats()
+{
+    return m_context.Runtime().pets;
+}
+
+const std::array<Kernel::PetStats, PetStatsCount>& WorldState::PetStats() const
+{
+    return m_context.Runtime().pets;
+}
+
+Actors::MovementSpeedSharedState& WorldState::MovementSpeed()
+{
+    return m_context.Runtime().movementSpeed;
+}
+
+const Actors::MovementSpeedSharedState& WorldState::MovementSpeed() const
+{
+    return m_context.Runtime().movementSpeed;
+}
+
+Actors::Drawing::GameItemRenderState& WorldState::ItemRender()
+{
+    return m_context.Runtime().itemRender;
+}
+
+const Actors::Drawing::GameItemRenderState& WorldState::ItemRender() const
+{
+    return m_context.Runtime().itemRender;
+}
+
+Kernel::PetTooltipQuery& WorldState::PetTooltipQuery()
+{
+    return m_context.Runtime().petTooltipQuery;
+}
+
+const Kernel::PetTooltipQuery& WorldState::PetTooltipQuery() const
+{
+    return m_context.Runtime().petTooltipQuery;
+}
+
+std::int32_t& WorldState::LastAttacker()
+{
+    return m_context.Runtime().lastAttacker;
+}
+
+const std::int32_t& WorldState::LastAttacker() const
+{
+    return m_context.Runtime().lastAttacker;
+}
+
+std::uint32_t& WorldState::LastShotSkill()
+{
+    return m_context.Runtime().lastShotSkill;
+}
+
+const std::uint32_t& WorldState::LastShotSkill() const
+{
+    return m_context.Runtime().lastShotSkill;
+}
+
+ModelSoundTable& WorldState::ModelSounds()
+{
+    return m_context.Runtime().modelSounds;
+}
+
+const ModelSoundTable& WorldState::ModelSounds() const
+{
+    return m_context.Runtime().modelSounds;
+}
+
+std::deque<QueuedHealthBar>& WorldState::HealthBars()
+{
+    return m_context.Runtime().healthBars;
+}
+
+const std::deque<QueuedHealthBar>& WorldState::HealthBars() const
+{
+    return m_context.Runtime().healthBars;
+}
+
+std::vector<NamedBone>& WorldState::NamedBones()
+{
+    return m_context.Runtime().namedBones;
+}
+
+const std::vector<NamedBone>& WorldState::NamedBones() const
+{
+    return m_context.Runtime().namedBones;
+}
+
+Audio::IPlayback*& WorldState::AudioPlayback()
+{
+    return m_context.Runtime().audio;
+}
+
+Audio::IPlayback* const& WorldState::AudioPlayback() const
+{
+    return m_context.Runtime().audio;
+}
+
+ISoundRequests*& WorldState::SoundRequests()
+{
+    return m_context.Runtime().sounds;
+}
+
+ISoundRequests* const& WorldState::SoundRequests() const
+{
+    return m_context.Runtime().sounds;
+}
+
+Audio::MusicPlayer& WorldState::Music()
+{
+    return m_context.Runtime().music;
+}
+
+const Audio::MusicPlayer& WorldState::Music() const
+{
+    return m_context.Runtime().music;
+}
+
+Kernel::GuildDirectory& WorldState::GuildDirectory()
+{
+    return m_context.Runtime().guildDirectory;
+}
+
+const Kernel::GuildDirectory& WorldState::GuildDirectory() const
+{
+    return m_context.Runtime().guildDirectory;
+}
+
+std::optional<Scan505820>& WorldState::FullSetScan()
+{
+    return m_context.Runtime().fullSetScan;
+}
+
+const std::optional<Scan505820>& WorldState::FullSetScan() const
+{
+    return m_context.Runtime().fullSetScan;
+}
+
+PartyState& WorldState::Party()
+{
+    return m_context.Runtime().party;
+}
+
+const PartyState& WorldState::Party() const
+{
+    return m_context.Runtime().party;
+}
+
+TradeState& WorldState::Trade()
+{
+    return m_context.Runtime().trade;
+}
+
+const TradeState& WorldState::Trade() const
+{
+    return m_context.Runtime().trade;
+}
+
+DuelState& WorldState::Duel()
+{
+    return m_context.Runtime().duel;
+}
+
+const DuelState& WorldState::Duel() const
+{
+    return m_context.Runtime().duel;
+}
+
+PersonalShopState& WorldState::PersonalShop()
+{
+    return m_context.Runtime().personalShop;
+}
+
+const PersonalShopState& WorldState::PersonalShop() const
+{
+    return m_context.Runtime().personalShop;
+}
+
+void WorldState::RequestSound(Audio::SoundId id, std::optional<glm::vec3> origin, bool loop)
+{
+    m_context.Runtime().RequestSound(id, origin, loop);
+}
+
+void WorldState::StopSound(Audio::SoundId id, bool rewind)
+{
+    m_context.Runtime().StopSound(id, rewind);
+}
+
+void WorldState::SetSoundVolume(std::uint8_t level)
+{
+    m_context.Runtime().SetSoundVolume(level);
 }
 
 WorldMap& WorldState::Map()
@@ -213,7 +769,7 @@ void WorldState::PrepareSelectedActor(const Protocol::FrontEnd::CharacterEntry& 
     WorldRuntime& runtime = m_context.Runtime();
     {
         OwnCharacterRecord& own = m_context.OwnCharacter();
-        const Models::LogicalAccess access(runtime.ownRecordDepth, random, Models::OwnRecordCloseRandoms);
+        const Models::LogicalAccess access(m_context.OwnRecordDepth(), random, Models::OwnRecordCloseRandoms);
         own.level = chosen.level;
         own.characterClass = Protocol::FrontEnd::CharacterClassOf(chosen.classByte);
         own.skin = 0;

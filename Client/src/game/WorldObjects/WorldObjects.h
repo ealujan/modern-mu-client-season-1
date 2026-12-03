@@ -5,6 +5,7 @@
 #include "Data/Terrain/TerrainObjects.h"
 #include "GameApi.h"
 #include "Kernel/WorldObject.h"
+#include "Maps/MapId.h"
 #include "Models/Skeleton.h"
 
 #include <glm/ext/vector_float3.hpp>
@@ -47,7 +48,7 @@ inline constexpr float InitialWorldObjectRandomFactor = std::bit_cast<float>(0x3
 struct WorldObjectCreationContext
 {
     // Borrowed and read after scene service 180, like the native global at 0x606985.
-    std::int32_t map;
+    Maps::MapId map;
     ObjectScene scene;
     Kernel::WorldObjectRegistrations& registrations;
     // The binding and the service stay alive and stable for the whole batch; their borrowed data can change. Set

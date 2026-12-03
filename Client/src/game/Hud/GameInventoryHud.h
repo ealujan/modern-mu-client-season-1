@@ -18,8 +18,14 @@ namespace Client::Ui
 class PanelRegistry;
 }
 
+namespace Client::Guild
+{
+struct GuildState;
+} // namespace Client::Guild
+
 namespace Client::Items
 {
+struct ItemsState;
 struct UiItemBox;
 } // namespace Client::Items
 
@@ -45,8 +51,8 @@ namespace Client::Hud
 // and close buttons, with their help (227 to 229), both zens (0x10f, "%d,%03d" and the color by how much), the other's
 // name, the bobbing arrow (9), their level by floor (368 and 369), the hero's name and the lines 370 (pulsing), 365,
 // 366 and 367. No more rand().
-[[nodiscard]] GAME_API Core::Expected<void, std::string> DrawTheTradeWindow(Ui::GameHudContext& context,
-                                                                            Ui::PanelRegistry& panels);
+[[nodiscard]] GAME_API Core::Expected<void, std::string>
+DrawTheTradeWindow(Ui::GameHudContext& context, const Guild::GuildState& guild, Ui::PanelRegistry& panels);
 
 // 0x5f3030 (CL9 milestone 7): with the own personal shop or another's open (0x800 or 0x20000, no rand()), the window
 // at (0x104, 0) (0x78aba58 and 0x78aba5c), in bold: the background (0x5ee220 with 0) and the title (1102); with the
@@ -88,5 +94,6 @@ enum class DialogItemSource : std::uint8_t
 // item, without looking at 0x7879fbc, with its own pass (the projection of 1°, W / H, 20 and `farPlane`, this frame's
 // world far at 0x6d5d44, and the view at identity) and 0x5e1480(245, 115, 40, 60, type, +4, D+0x1b, D+0x1c, 1): the
 // box is fixed, not Item.bmd's. The rand() are 0x5e0720's. Without the UI resources, only the rand().
-[[nodiscard]] GAME_API Core::Expected<void, std::string> DrawTheDialogItem(Ui::GameHudContext& context, float farPlane);
+[[nodiscard]] GAME_API Core::Expected<void, std::string>
+DrawTheDialogItem(Ui::GameHudContext& context, const Items::ItemsState& items, float farPlane);
 } // namespace Client::Hud

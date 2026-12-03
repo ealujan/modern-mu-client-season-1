@@ -3,11 +3,13 @@
 #include "Core/Expected.h"
 #include "Crt/CrtRandom.h"
 #include "Data/Terrain/TerrainAttributes.h"
+#include "Maps/MapId.h"
 #include "Models/ObjectState.h"
 #include "Kernel/ObjectCollapse.h"
 #include "Events/EventsState.h"
 #include "WorldObjects/WorldObjectsDrawing.h"
 #include "Kernel/WorldRuntime.h"
+#include "Kernel/WorldState.h"
 #include "Particles/Particles.h"
 #include "Kernel/WorldObject.h"
 #include "Audio/SoundId.h"
@@ -61,7 +63,9 @@ class ObjectCollapseTest : public testing::Test
 protected:
     ObjectCollapseContext Context()
     {
-        return ObjectCollapseContext{.runtime = *m_runtime,
+        return ObjectCollapseContext{.world = *m_world,
+                                     .events = m_world->Runtime().events,
+                                     .map = m_map,
                                      .random = m_random,
                                      .particles = m_particles.get(),
                                      .worldClock = WorldClock,
@@ -72,12 +76,12 @@ protected:
 
     Client::Kernel::WorldRuntime& Runtime()
     {
-        return *m_runtime;
+        return m_world->Runtime();
     }
 
     ObjectCollapse& Request()
     {
-        return m_runtime->objectCollapse;
+        return m_world->ObjectCollapse();
     }
 
     std::uint16_t& Cell(std::int32_t x, std::int32_t y)
@@ -101,7 +105,8 @@ protected:
         return Client::Events::CollapseTheObject(object, Context());
     }
 
-    std::unique_ptr<Client::Kernel::WorldRuntime> m_runtime = std::make_unique<Client::Kernel::WorldRuntime>();
+    std::unique_ptr<Client::Kernel::WorldState> m_world = std::make_unique<Client::Kernel::WorldState>();
+    Client::Maps::MapId m_map = Client::Maps::NoMap;
     std::unique_ptr<Client::Particles::Particles> m_particles = std::make_unique<Client::Particles::Particles>();
     std::unique_ptr<Client::Data::Terrain::TerrainAttributes> m_attributes =
         std::make_unique<Client::Data::Terrain::TerrainAttributes>();
@@ -113,26 +118,26 @@ protected:
 // by one per step, also from −1 (it wraps around like a 32-bit DEC).
 TEST_F(ObjectCollapseTest, TheRequestOnlyActsOnItsMap)
 {
-    Runtime().map = FirstBloodCastle;
-    EXPECT_FALSE(Client::Events::ObjectCollapseActive(Runtime()));
-    Request() = {.map = FirstBloodCastle, .type = Gate, .counter = 0, .delay = 1.0f};
-    EXPECT_TRUE(Client::Events::ObjectCollapseActive(Runtime()));
+    m_map = Client::Maps::MapId{FirstBloodCastle};
+    EXPECT_FALSE(Client::Events::ObjectCollapseActive(Request(), m_map));
+    Request() = {.map = Client::Maps::MapId{FirstBloodCastle}, .type = Gate, .counter = 0, .delay = 1.0f};
+    EXPECT_TRUE(Client::Events::ObjectCollapseActive(Request(), m_map));
     Request().type = -1;
-    EXPECT_FALSE(Client::Events::ObjectCollapseActive(Runtime()));
+    EXPECT_FALSE(Client::Events::ObjectCollapseActive(Request(), m_map));
     Request().type = Gate;
-    Client::Events::CountDownTheObjectCollapse(Runtime());
+    Client::Events::CountDownTheObjectCollapse(Request());
     EXPECT_EQ(Request().counter, -1);
-    EXPECT_FALSE(Client::Events::ObjectCollapseActive(Runtime()));
+    EXPECT_FALSE(Client::Events::ObjectCollapseActive(Request(), m_map));
     Request().counter = std::numeric_limits<std::int32_t>::min();
-    Client::Events::CountDownTheObjectCollapse(Runtime());
+    Client::Events::CountDownTheObjectCollapse(Request());
     EXPECT_EQ(Request().counter, std::numeric_limits<std::int32_t>::max());
 
     // Requested for 11 with the hero in Lorencia or Devias: neither the gate nor 9 and 10 move.
     for (const std::int32_t map : {Lorencia, Devias})
     {
         SCOPED_TRACE(map);
-        Runtime().map = map;
-        Request() = {.map = FirstBloodCastle, .type = Gate, .counter = 0, .delay = 1.0f};
+        m_map = Client::Maps::MapId{map};
+        Request() = {.map = Client::Maps::MapId{FirstBloodCastle}, .type = Gate, .counter = 0, .delay = 1.0f};
         for (const std::int16_t type : {std::int16_t{9}, std::int16_t{10}, Gate})
         {
             WorldObject object = Object(type);
@@ -150,8 +155,8 @@ TEST_F(ObjectCollapseTest, TheRequestOnlyActsOnItsMap)
 // the delay rises by 1.5.
 TEST_F(ObjectCollapseTest, TheGateStartsFallingAtTwenty)
 {
-    Runtime().map = FirstBloodCastle;
-    Request() = {.map = FirstBloodCastle, .type = Gate, .counter = 0x14, .delay = 1.0f};
+    m_map = Client::Maps::MapId{FirstBloodCastle};
+    Request() = {.map = Client::Maps::MapId{FirstBloodCastle}, .type = Gate, .counter = 0x14, .delay = 1.0f};
     WorldObject gate = Object(Gate);
     gate.state.hiddenMesh = 3;
     ASSERT_TRUE(Collapse(gate).HasValue());
@@ -164,7 +169,7 @@ TEST_F(ObjectCollapseTest, TheGateStartsFallingAtTwenty)
     WorldObject second = Object(Gate);
     second.transform.angles.x = 10.0f;
     Runtime().lastSoundId = Client::Audio::SoundId{0};
-    Client::Events::CountDownTheObjectCollapse(Runtime());
+    Client::Events::CountDownTheObjectCollapse(Request());
     ASSERT_TRUE(Collapse(second).HasValue());
     EXPECT_EQ(second.transform.angles.x, 12.5f);
     EXPECT_EQ(Request().delay, 4.0f);
@@ -176,8 +181,8 @@ TEST_F(ObjectCollapseTest, TheGateStartsFallingAtTwenty)
 // 80, ten 0x5f3/0 dusts with two rand() each, before their creation.
 TEST_F(ObjectCollapseTest, TheGateRaisesDustOnlyAtEightyExactly)
 {
-    Runtime().map = FourthBloodCastle;
-    Request() = {.map = FourthBloodCastle, .type = Gate, .counter = 10, .delay = 5.0f};
+    m_map = Client::Maps::MapId{FourthBloodCastle};
+    Request() = {.map = Client::Maps::MapId{FourthBloodCastle}, .type = Gate, .counter = 10, .delay = 5.0f};
     WorldObject gate = Object(Gate);
     gate.transform.angles.x = 85.0f;
     ASSERT_TRUE(Collapse(gate).HasValue());
@@ -219,7 +224,7 @@ TEST_F(ObjectCollapseTest, TheGateRaisesDustOnlyAtEightyExactly)
     // With the count at 9 it gives 81: no dust and no rand().
     m_particles = std::make_unique<Client::Particles::Particles>();
     const std::uint32_t before = m_random.State();
-    Request() = {.map = FourthBloodCastle, .type = Gate, .counter = 9, .delay = 5.0f};
+    Request() = {.map = Client::Maps::MapId{FourthBloodCastle}, .type = Gate, .counter = 9, .delay = 5.0f};
     gate.transform.angles.x = 85.0f;
     ASSERT_TRUE(Collapse(gate).HasValue());
     EXPECT_EQ(gate.transform.angles.x, 81.0f);
@@ -227,7 +232,7 @@ TEST_F(ObjectCollapseTest, TheGateRaisesDustOnlyAtEightyExactly)
     EXPECT_EQ(m_random.State(), before);
 
     // Below 90 it neither subtracts nor touches the delay; a NaN does not enter either (FCOMP with C0).
-    Request() = {.map = FourthBloodCastle, .type = Gate, .counter = 9, .delay = 5.0f};
+    Request() = {.map = Client::Maps::MapId{FourthBloodCastle}, .type = Gate, .counter = 9, .delay = 5.0f};
     gate.transform.angles.x = 84.0f;
     ASSERT_TRUE(Collapse(gate).HasValue());
     EXPECT_EQ(gate.transform.angles.x, 89.0f);
@@ -241,8 +246,8 @@ TEST_F(ObjectCollapseTest, TheGateRaisesDustOnlyAtEightyExactly)
 // Without the pool, the dust stops at 0x5ffb21 with the turn already done.
 TEST_F(ObjectCollapseTest, TheDustNeedsTheParticlePool)
 {
-    Runtime().map = FirstBloodCastle;
-    Request() = {.map = FirstBloodCastle, .type = Gate, .counter = 10, .delay = 5.0f};
+    m_map = Client::Maps::MapId{FirstBloodCastle};
+    Request() = {.map = Client::Maps::MapId{FirstBloodCastle}, .type = Gate, .counter = 10, .delay = 5.0f};
     WorldObject gate = Object(Gate);
     gate.transform.angles.x = 85.0f;
     ObjectCollapseContext context = Context();
@@ -257,16 +262,16 @@ TEST_F(ObjectCollapseTest, TheDustNeedsTheParticlePool)
 // (13..15, 70..75), with the other bits as they were.
 TEST_F(ObjectCollapseTest, TheGateEndsAndOpensThePassage)
 {
-    Runtime().map = FourthBloodCastle;
+    m_map = Client::Maps::MapId{FourthBloodCastle};
     for (std::int32_t y = 69; y <= 76; ++y)
         for (std::int32_t x = 12; x <= 16; ++x)
             Cell(x, y) = 0x000c;
-    Request() = {.map = FourthBloodCastle, .type = Gate, .counter = 0, .delay = 1.0f};
+    Request() = {.map = Client::Maps::MapId{FourthBloodCastle}, .type = Gate, .counter = 0, .delay = 1.0f};
     WorldObject gate = Object(Gate);
     ASSERT_TRUE(Collapse(gate).HasValue());
     EXPECT_EQ(gate.transform.angles.x, 90.0f);
     EXPECT_EQ(gate.state.hiddenMesh, Client::Kernel::HiddenObject);
-    EXPECT_EQ(Request().map, -1);
+    EXPECT_EQ(Client::Maps::Number(Request().map), -1);
     EXPECT_EQ(Request().type, -1);
     EXPECT_EQ(Request().counter, -1);
     EXPECT_EQ(Request().delay, -1.0f);
@@ -284,7 +289,7 @@ TEST_F(ObjectCollapseTest, TheGateEndsAndOpensThePassage)
     EXPECT_EQ(next.transform.angles.x, 0.0f);
 
     // Without the .att it stops at 0x5ffb54, with the object fallen and the request already cleared.
-    Request() = {.map = FourthBloodCastle, .type = Gate, .counter = 0, .delay = 1.0f};
+    Request() = {.map = Client::Maps::MapId{FourthBloodCastle}, .type = Gate, .counter = 0, .delay = 1.0f};
     ObjectCollapseContext context = Context();
     context.attributes = nullptr;
     WorldObject last = Object(Gate);
@@ -292,20 +297,20 @@ TEST_F(ObjectCollapseTest, TheGateEndsAndOpensThePassage)
     ASSERT_FALSE(cut.HasValue());
     EXPECT_NE(cut.Error().find("0x5ffb54"), std::string::npos) << cut.Error();
     EXPECT_EQ(last.state.hiddenMesh, Client::Kernel::HiddenObject);
-    EXPECT_EQ(Request().map, -1);
+    EXPECT_EQ(Client::Maps::Number(Request().map), -1);
 }
 
 // 0x5ff9c2..0x5ffa1e: 9 and 10 open with the count at 0, whether the requested type is another or the same; with
 // another count, nothing. Another type that is not the requested one, nothing.
 TEST_F(ObjectCollapseTest, TheNineAndTenOpenAtZero)
 {
-    Runtime().map = FirstBloodCastle;
+    m_map = Client::Maps::MapId{FirstBloodCastle};
     for (const std::int32_t requested : {std::int32_t{Gate}, std::int32_t{9}, std::int32_t{10}})
     {
         SCOPED_TRACE(requested);
         for (const std::int16_t type : {std::int16_t{9}, std::int16_t{10}})
         {
-            Request() = {.map = FirstBloodCastle, .type = requested, .counter = 5, .delay = 1.0f};
+            Request() = {.map = Client::Maps::MapId{FirstBloodCastle}, .type = requested, .counter = 5, .delay = 1.0f};
             WorldObject object = Object(type);
             object.state.hiddenMesh = 2;
             ASSERT_TRUE(Collapse(object).HasValue());
@@ -321,7 +326,7 @@ TEST_F(ObjectCollapseTest, TheNineAndTenOpenAtZero)
             EXPECT_EQ(Request().counter, 0);
         }
     }
-    Request() = {.map = FirstBloodCastle, .type = Gate, .counter = 0, .delay = 1.0f};
+    Request() = {.map = Client::Maps::MapId{FirstBloodCastle}, .type = Gate, .counter = 0, .delay = 1.0f};
     WorldObject other = Object(0x25);
     ASSERT_TRUE(Collapse(other).HasValue());
     EXPECT_EQ(other.transform.angles.x, 0.0f);
@@ -340,12 +345,12 @@ TEST_F(ObjectCollapseTest, TheChaosCastleStepsSinkWithTheirArea)
     for (const std::int32_t map : {FirstChaosCastle, LastChaosCastle})
     {
         SCOPED_TRACE(map);
-        Runtime().map = map;
+        m_map = Client::Maps::MapId{map};
         for (const Case step : {Case{0, 1}, Case{17, 1}, Case{24, 7}, Case{29, 7}, Case{30, 4}, Case{35, 4}})
         {
             SCOPED_TRACE(step.type);
             Runtime().events.chaosCastleArea = step.area;
-            Request() = {.map = map, .type = 0x10, .counter = 10, .delay = 2.0f};
+            Request() = {.map = Client::Maps::MapId{map}, .type = 0x10, .counter = 10, .delay = 2.0f};
             WorldObject object = Object(step.type);
             ASSERT_TRUE(Collapse(object).HasValue());
             EXPECT_EQ(object.transform.position.z, 250.0f - (20.0f * 2.0f));
@@ -358,7 +363,7 @@ TEST_F(ObjectCollapseTest, TheChaosCastleStepsSinkWithTheirArea)
             EXPECT_EQ(still.transform.position.z, 300.0f);
         }
         Runtime().events.chaosCastleArea = 1;
-        Request() = {.map = map, .type = Gate, .counter = 0, .delay = 2.0f};
+        Request() = {.map = Client::Maps::MapId{map}, .type = Gate, .counter = 0, .delay = 2.0f};
         for (const std::int16_t type :
              {std::int16_t{6}, std::int16_t{9}, std::int16_t{10}, std::int16_t{18}, Gate, std::int16_t{-1}})
         {
@@ -385,18 +390,18 @@ TEST_F(ObjectCollapseTest, TheChaosCastleStepEndsInTheNextArea)
         std::uint8_t area;
         std::uint8_t next;
     };
-    Runtime().map = 20;
+    m_map = Client::Maps::MapId{20};
     for (const Case step : {Case{13, 1, 2}, Case{26, 7, 8}, Case{33, 4, 5}})
     {
         SCOPED_TRACE(step.type);
         Runtime().events.chaosCastleArea = step.area;
-        Request() = {.map = 20, .type = 0x10, .counter = 0, .delay = 2.0f};
+        Request() = {.map = Client::Maps::MapId{20}, .type = 0x10, .counter = 0, .delay = 2.0f};
         WorldObject object = Object(step.type);
         ASSERT_TRUE(Collapse(object).HasValue());
         EXPECT_EQ(object.state.hiddenMesh, Client::Kernel::HiddenObject);
         EXPECT_EQ(object.transform.position.z, 300.0f);
         EXPECT_EQ(Runtime().events.chaosCastleArea, step.next);
-        EXPECT_EQ(Request().map, -1);
+        EXPECT_EQ(Client::Maps::Number(Request().map), -1);
         EXPECT_EQ(Request().counter, -1);
     }
 }
@@ -412,7 +417,7 @@ TEST_F(ObjectCollapseTest, TheChaosCastleStoneFallsWithItsShake)
         std::int16_t type;
         std::uint8_t area;
     };
-    Runtime().map = FirstChaosCastle;
+    m_map = Client::Maps::MapId{FirstChaosCastle};
     for (const bool full : {false, true})
         for (const Case step : {Case{2, 1}, Case{25, 7}, Case{31, 4}})
         {
@@ -427,7 +432,7 @@ TEST_F(ObjectCollapseTest, TheChaosCastleStoneFallsWithItsShake)
                     particle.alive = true;
             }
             Runtime().events.chaosCastleArea = step.area;
-            Request() = {.map = FirstChaosCastle, .type = 0x10, .counter = 40, .delay = 2.0f};
+            Request() = {.map = Client::Maps::MapId{FirstChaosCastle}, .type = 0x10, .counter = 40, .delay = 2.0f};
             CrtRandom mirror{m_random.State()};
             WorldObject object = Object(step.type);
             const auto fell = Collapse(object);
@@ -519,8 +524,8 @@ TEST_F(ObjectCollapseTest, TheWalkCollapsesTheObjectsOfSectorsThatDidNotPass)
 // opens; the request is cleared halfway through the walk and the 10 that comes after no longer opens (Q-C1339).
 TEST_F(ObjectCollapseTest, TheWalkResetsTheRequestHalfway)
 {
-    Runtime().map = FirstBloodCastle;
-    Request() = {.map = FirstBloodCastle, .type = Gate, .counter = 0, .delay = 1.0f};
+    m_map = Client::Maps::MapId{FirstBloodCastle};
+    Request() = {.map = Client::Maps::MapId{FirstBloodCastle}, .type = Gate, .counter = 0, .delay = 1.0f};
     // The 9 in sector (0, 1), which passed; the gate and the 10 in (0, 2), which did not.
     std::vector<WorldObject> objects{Object(Gate), Object(10), Object(9)};
     objects[0].sectorY = 2;
@@ -539,6 +544,6 @@ TEST_F(ObjectCollapseTest, TheWalkResetsTheRequestHalfway)
     EXPECT_EQ(objects[1].state.hiddenMesh, Client::Models::NoHiddenMesh);
     EXPECT_TRUE(objects[2].seen);
     EXPECT_FALSE(objects[1].seen);
-    EXPECT_EQ(Request().map, -1);
+    EXPECT_EQ(Client::Maps::Number(Request().map), -1);
 }
 } // namespace

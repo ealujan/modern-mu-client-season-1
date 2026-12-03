@@ -1,5 +1,6 @@
 #include "test_game_t16_support.h"
 
+#include "Maps/MapId.h"
 #include "Network/Packet.h"
 #include "Tables/GateRecord.h"
 #include "Tables/GateTable.h"
@@ -38,14 +39,14 @@ TEST_P(GameT16GateTransport, EveryArchivedEntrySendsItsOwnEncryptedRequestBefore
     ASSERT_EQ(record->flag, 1);
     const auto destination = Client::Tables::ReadGateRecord(*m_data->gates, record->target);
     ASSERT_TRUE(destination.has_value());
-    m_world->Runtime().map = record->map;
+    m_world->CurrentMap() = Client::Maps::MapId{record->map};
     m_world->Runtime().movement.warpCounter = 0;
     Hero().cellX = record->x1;
     Hero().cellY = record->y1;
     m_world->OwnCharacter().level = 400;
     m_world->OwnCharacter().equipment[7].id = 0x1800; // Wings: gate 62's requirement.
     const auto checked = Client::Movement::CheckGameGates(
-        {*m_world, *m_data->gates, m_cloth->random, 3000, [&](std::uint8_t requested)
+        {*m_world, m_world->Runtime().movement, *m_data->gates, m_cloth->random, 3000, [&](std::uint8_t requested)
          { Client::Movement::Out::RequestGate(m_online->session.WorldSender(), requested); }});
     const bool macro = destination->map == 30 || destination->map == 31;
     EXPECT_EQ(checked.HasValue(), !macro);

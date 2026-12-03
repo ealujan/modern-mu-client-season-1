@@ -1,5 +1,7 @@
 #pragma once
 
+#include "Maps/MapId.h"
+
 #include <cstdint>
 
 // The gate decision's input (06 § Los cambios de mapa). The defaults only initialize the DTO, they are not a snapshot
@@ -10,7 +12,7 @@ struct GateCheckState
 {
     std::int32_t x = 0;
     std::int32_t y = 0;
-    std::int32_t map = 0;
+    Maps::MapId map{};
     std::uint16_t level = 0;
     std::uint8_t characterClass = 0;
     // Item types of +0xdac/+0xd64, not CharacterAppearance models; -1 is empty.

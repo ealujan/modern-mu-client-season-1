@@ -1,8 +1,8 @@
 #include "Tooltips/ItemTooltips.h"
 
-#include "CastleSiege/CastleSiegeState.h"
 #include "Core/Expected.h"
 #include "Items/ItemsState.h"
+#include "Kernel/PetStats.h"
 #include "Tables/ItemTable.h"
 #include "Render/ScreenScale.h"
 #include "Render/SpriteBatch.h"
@@ -17,7 +17,7 @@
 #include "Tooltips/TooltipLines.h"
 #include "Tooltips/TooltipWriter.h"
 #include "Kernel/WorldState.h"
-#include "Kernel/WorldRuntime.h"
+#include "Items/ItemsState.h"
 #include "Kernel/CastleTaxes.h"
 #include "Ui/KitMetrics.h"
 #include "Ui/ZenText.h"
@@ -151,8 +151,10 @@ Core::Expected<void, std::string> WriteTheShopPrice(Ui::GameHudContext& context,
             auto price = Items::ItemPrice(item, *context.items, Items::ShopGridPrice, std::nullopt);
             if (!price.HasValue())
                 return Core::Unexpected(std::move(price).Error());
+            if (context.taxes == nullptr)
+                return Core::Unexpected(std::string("0x5b2d2e: el precio de la tienda sin el impuesto del castillo"));
             const std::string plain = Ui::FormatZen(price.Value());
-            const std::string taxed = PriceWithTax(price.Value(), context.world.Runtime().castleSiege.taxes.shop);
+            const std::string taxed = PriceWithTax(price.Value(), context.taxes->shop);
             lines.PrintText(BuyPriceText, std::string_view(taxed), std::string_view(plain));
         }
         else
@@ -213,15 +215,16 @@ std::int32_t RepairNameColorOf(const Kernel::ItemState& item, std::int32_t level
 Core::Expected<Items::RepairPrice, std::string> RepairTheWornItem(Ui::GameHudContext& hud,
                                                                   const Kernel::ItemState& item, std::uint16_t maximum)
 {
-    Kernel::WorldRuntime& runtime = hud.world.Runtime();
+    if (hud.itemsState == nullptr)
+        return Core::Unexpected(std::string("0x5b839b: el precio de la reparación sin la marca de 0x78abb10"));
     if (!hud.projecting)
-        runtime.panels.repairMode = 2;
-    const Items::PetPriceLevels pets{.raven = runtime.pets[Kernel::RavenPetStats].level,
-                                     .horse = runtime.pets[Kernel::DarkHorsePetStats].level};
+        hud.world.Panels().repairMode = 2;
+    const Items::PetPriceLevels pets{.raven = hud.world.PetStats()[Kernel::RavenPetStats].level,
+                                     .horse = hud.world.PetStats()[Kernel::DarkHorsePetStats].level};
     auto price = Items::ItemPrice(item, *hud.items, Items::RepairPriceMode, pets);
     if (!price.HasValue())
         return Core::Unexpected(std::move(price).Error());
-    return Items::RepairPriceOf(price.Value(), item.durability, maximum, runtime.items.field78abb10);
+    return Items::RepairPriceOf(price.Value(), item.durability, maximum, hud.itemsState->field78abb10);
 }
 
 // 0x5b8ae1..0x5b8b6d: the repair box, with the height in unsigned integers: ((N − M) · cy + M · cy / 2) · 480 / H.
@@ -343,7 +346,7 @@ Core::Expected<void, std::string> DrawTheRepairTooltip(const ItemTooltipContext&
     {
         lines.PrintText(RepairPriceText, std::string_view(FullDurabilityPrice));
         if (!hud.projecting)
-            hud.world.Runtime().panels.repairMode = 1;
+            hud.world.Panels().repairMode = 1;
     }
     lines.Color(color);
     lines.Bold(1);

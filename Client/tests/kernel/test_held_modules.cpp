@@ -13,7 +13,6 @@
 
 #include <gtest/gtest.h>
 
-#include <cstddef>
 #include <cstdint>
 #include <utility>
 
@@ -60,12 +59,10 @@ TEST(HeldModulesTest, ARuntimeStartsWithTheOriginalsValues)
 {
     const WorldRuntime runtime{};
 
-    EXPECT_EQ(runtime.map, -1);
     EXPECT_EQ(runtime.selectedTargets[0], -1);
     EXPECT_EQ(runtime.selectedTargets[4], -1);
     EXPECT_EQ(runtime.session.byte6c8e4d, 0xff);
     EXPECT_EQ(runtime.mouse.updateTimeMax, 6);
-    EXPECT_EQ(runtime.cursorGrid, Client::Kernel::CursorGrid::None);
     EXPECT_EQ(runtime.skills.threshold, 15);
     EXPECT_EQ(runtime.items.floor.pendingPickUp, -1);
     EXPECT_EQ(runtime.items.floor.pendingDrop, -1);
@@ -75,36 +72,36 @@ TEST(HeldModulesTest, ARuntimeStartsWithTheOriginalsValues)
 TEST(HeldModulesTest, ACopiedRuntimeHoldsItsOwnValues)
 {
     WorldRuntime runtime{};
-    runtime.map = 34;
-    runtime.hero = 12;
+    runtime.selectedTargets[0] = 34;
+    runtime.mouse.updateTimeMax = 12;
     runtime.items.moveTarget = 9;
 
     WorldRuntime copy(runtime);
-    copy.map = 2;
+    copy.selectedTargets[0] = 2;
     copy.items.moveTarget = 0;
 
-    EXPECT_EQ(runtime.map, 34);
+    EXPECT_EQ(runtime.selectedTargets[0], 34);
     EXPECT_EQ(runtime.items.moveTarget, 9);
-    EXPECT_EQ(copy.map, 2);
-    EXPECT_EQ(copy.hero, std::size_t{12});
+    EXPECT_EQ(copy.selectedTargets[0], 2);
+    EXPECT_EQ(copy.mouse.updateTimeMax, 12);
 
     WorldRuntime assigned{};
     assigned = runtime;
-    assigned.hero = 3;
+    assigned.mouse.updateTimeMax = 3;
 
-    EXPECT_EQ(assigned.map, 34);
-    EXPECT_EQ(runtime.hero, std::size_t{12});
+    EXPECT_EQ(assigned.selectedTargets[0], 34);
+    EXPECT_EQ(runtime.mouse.updateTimeMax, 12);
 }
 
 TEST(HeldModulesTest, AMovedRuntimeTakesTheValues)
 {
     WorldRuntime runtime{};
-    runtime.map = 34;
+    runtime.selectedTargets[0] = 34;
     runtime.mouse.pendingClick = true;
 
     const WorldRuntime moved(std::move(runtime));
 
-    EXPECT_EQ(moved.map, 34);
+    EXPECT_EQ(moved.selectedTargets[0], 34);
     EXPECT_TRUE(moved.mouse.pendingClick);
 }
 } // namespace

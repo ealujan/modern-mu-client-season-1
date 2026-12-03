@@ -22,7 +22,6 @@
 #include "Kernel/OwnInventory.h"
 #include "Tooltips/SkillTooltip.h"
 #include "Tooltips/TooltipLines.h"
-#include "Kernel/WorldRuntime.h"
 #include "Kernel/NpcGrids.h"
 #include "Kernel/WorldState.h"
 #include "Ui/GameText.h"
@@ -129,26 +128,10 @@ std::string_view TextOrEmpty(std::span<const char> bytes)
     return {bytes.data(), size};
 }
 
-// A record's name as sprintf("%s") reads it: up to its '\0', inside the record.
-std::string NameOf(std::span<const std::byte, Tables::ItemSetOptionRecordSize> record)
-{
-    std::string name;
-    for (const std::byte byte : record)
-    {
-        if (byte == std::byte{0})
-            break;
-        name.push_back(static_cast<char>(byte));
-    }
-    return name;
-}
-
 Core::Expected<std::string_view, std::string> TextOf(const Ui::GameHudContext& context, std::size_t index,
                                                      std::string_view where)
 {
-    const std::optional<std::string_view> text = Ui::TextAt(context.texts, index);
-    if (!text)
-        return Core::Unexpected(std::format("{}: sin el texto {} de Text.bmd", where, index));
-    return *text;
+    return Ui::TextOrError(context.texts, index, where);
 }
 
 // glColor3f of the switch at 0x5af368 (the table at 0x5af4f4); with a color above 10, whatever is there.
@@ -325,7 +308,7 @@ Core::Expected<void, std::string> DrawTheSetWindow(Ui::GameHudContext& context, 
 // The item of 0x78abaa8: the grid cell (the inventory's, the trade's or the personal shops') or the equipment slot.
 Kernel::ItemState* HoveredItemOf(Kernel::WorldState& world)
 {
-    const Ui::HoveredItem& hovered = world.Runtime().ui.hoveredItem;
+    const Ui::HoveredItem& hovered = world.GameUi().hoveredItem;
     switch (hovered.place)
     {
     case Ui::HoveredItem::Place::InventoryCell:
@@ -336,7 +319,7 @@ Kernel::ItemState* HoveredItemOf(Kernel::WorldState& world)
     case Ui::HoveredItem::Place::OwnTradeCell:
     case Ui::HoveredItem::Place::OtherTradeCell:
     {
-        Kernel::TradeState& trade = world.Runtime().trade;
+        Kernel::TradeState& trade = world.Trade();
         auto& cells = hovered.place == Ui::HoveredItem::Place::OwnTradeCell ? trade.ownGrid : trade.otherGrid;
         return hovered.index < cells.size() ? &cells[hovered.index] : nullptr;
     }
@@ -344,16 +327,12 @@ Kernel::ItemState* HoveredItemOf(Kernel::WorldState& world)
         return hovered.index < world.Inventory().secondCells.size() ? &world.Inventory().secondCells[hovered.index]
                                                                     : nullptr;
     case Ui::HoveredItem::Place::NpcGridCell:
-        return hovered.index < world.Runtime().npcGrids.grid.size() ? &world.Runtime().npcGrids.grid[hovered.index]
-                                                                    : nullptr;
+        return hovered.index < world.NpcGrids().grid.size() ? &world.NpcGrids().grid[hovered.index] : nullptr;
     case Ui::HoveredItem::Place::ChaosBoxCell:
-        return hovered.index < world.Runtime().npcGrids.chaosBox.size()
-                   ? &world.Runtime().npcGrids.chaosBox[hovered.index]
-                   : nullptr;
+        return hovered.index < world.NpcGrids().chaosBox.size() ? &world.NpcGrids().chaosBox[hovered.index] : nullptr;
     case Ui::HoveredItem::Place::TrainerBoxCell:
-        return hovered.index < world.Runtime().npcGrids.trainerBox.size()
-                   ? &world.Runtime().npcGrids.trainerBox[hovered.index]
-                   : nullptr;
+        return hovered.index < world.NpcGrids().trainerBox.size() ? &world.NpcGrids().trainerBox[hovered.index]
+                                                                  : nullptr;
     case Ui::HoveredItem::Place::None:
         return nullptr;
     }
@@ -489,16 +468,15 @@ Core::Expected<void, std::string> WriteTheSetOption(const Tables::TextTable* tex
 Core::Expected<void, std::string> DrawTheTooltips(Ui::GameHudContext& context)
 {
     Kernel::WorldState& world = context.world;
-    Kernel::WorldRuntime& runtime = world.Runtime();
-    const Ui::GameUiState& ui = runtime.ui;
+    const Ui::GameUiState& ui = world.GameUi();
     context.sprites.SetBlend(BlendMode::Opaque);
     context.hud.durabilityWarning = 0;
-    std::int32_t repairMode = runtime.panels.repairMode;
+    std::int32_t repairMode = world.Panels().repairMode;
     if (repairMode != 0)
     {
         repairMode = 1;
         if (!context.projecting)
-            runtime.panels.repairMode = 1;
+            world.Panels().repairMode = 1;
     }
     if (Kernel::ItemState* hovered = HoveredItemOf(world); hovered != nullptr)
     {
@@ -514,14 +492,14 @@ Core::Expected<void, std::string> DrawTheTooltips(Ui::GameHudContext& context)
         if (!drawn.HasValue())
             return drawn;
     }
-    else if (runtime.trade.warningKind == SaleWarning && context.mouse.x >= SaleItemLeft &&
+    else if (world.Trade().warningKind == SaleWarning && context.mouse.x >= SaleItemLeft &&
              context.mouse.x < SaleItemRight && context.mouse.y >= SaleItemTop && context.mouse.y < SaleItemBottom)
     {
         // 0x5f7dfe..0x5f7f12: with the sale's warning (0x78abb14 at 1, the 0x98 of 0x5df417) and the mouse over the
         // dialog's item, 0x5b2aa0(0x109, 0x78, the cursor's item, 0) with the own record open.
         const Models::LogicalAccess own(context.ownRecordDepth, context.random, Models::OwnRecordCloseRandoms);
-        Kernel::ItemState projected = runtime.cursorItem;
-        Kernel::ItemState& item = context.projecting ? projected : runtime.cursorItem;
+        Kernel::ItemState projected = world.Cursor().item;
+        Kernel::ItemState& item = context.projecting ? projected : world.Cursor().item;
         const ItemTooltipContext body{.hud = context, .x = SaleItemTooltipX, .y = SaleItemTooltipY, .item = item};
         if (auto drawn = DrawTheItemTooltip(body); !drawn.HasValue())
             return drawn;
@@ -568,7 +546,7 @@ Core::Expected<void, std::string> DrawTheSetLabel(Ui::GameHudContext& context)
         return Core::Unexpected(tail.Error());
     // 0x40ed06..0x40ed64: it does not write the bold of these four (the previous ones' stays).
     lines.text[0] = "\n";
-    lines.text[1] = Crt::Sprintf("%s %s %s", std::string_view(NameOf(set)), title.Value(), tail.Value());
+    lines.text[1] = Crt::Sprintf("%s %s %s", std::string_view(Tables::RecordName(set)), title.Value(), tail.Value());
     lines.colors[1] = TooltipGold;
     lines.text[2] = "\n";
     lines.text[3] = "\n";

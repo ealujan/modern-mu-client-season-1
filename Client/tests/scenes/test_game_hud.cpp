@@ -3,6 +3,9 @@
 #include "Core/Expected.h"
 #include "Core/PixelSize.h"
 #include "Crt/CrtRandom.h"
+#include "Kernel/QueuedHealthBar.h"
+#include "Maps/MapId.h"
+#include "Session/SessionContexts.h"
 #include "Tables/ItemTable.h"
 #include "Tables/SkillTable.h"
 #include "Protocol/Items/Inventory.h"
@@ -37,6 +40,7 @@
 #include "Kernel/ItemState.h"
 #include "Audio/SoundId.h"
 #include "support/Fnv1a.h"
+#include "support/GameHudContexts.h"
 #include "support/GoldenDir.h"
 #include "support/RecordingTextDrawer.h"
 #include "support/TableFiles.h"
@@ -489,40 +493,30 @@ protected:
 
     GameHudContext Context(bool projecting = false)
     {
-        Client::Kernel::WorldRuntime& runtime = world.Runtime();
-        Client::Kernel::ActorState& hero = Hero();
-        return GameHudContext{.world = world,
-                              .random = random,
-                              .ownRecordDepth = runtime.ownRecordDepth,
-                              .cellXDepth = hero.cellXAccesses,
-                              .cellYDepth = hero.cellYAccesses,
-                              .hud = runtime.hud,
-                              .crywolfSandOverlay = runtime.crywolf.sandOverlay,
-                              .sound = sound,
-                              .projecting = projecting,
-                              .projection = projection,
-                              .sprites = sprites,
-                              .text = text,
-                              .texts = &*data.text,
-                              .items = &data.items->table,
-                              .skills = &*data.skills,
-                              .worldClock = worldClock,
-                              .tickCount = tickCount,
-                              .mouse = mouse,
-                              .leftDown = leftDown,
-                              .controlDown = controlDown};
+        GameHudContext context = Client::Tests::HudContextOf(world, random, sound, sprites, text);
+        context.projecting = projecting;
+        context.projection = projection;
+        context.texts = &*data.text;
+        context.items = &data.items->table;
+        context.skills = &*data.skills;
+        context.worldClock = worldClock;
+        context.tickCount = tickCount;
+        context.mouse = mouse;
+        context.leftDown = leftDown;
+        context.controlDown = controlDown;
+        return context;
     }
 
     Client::Core::Expected<void, std::string> Hud(bool projecting = false)
     {
         GameHudContext context = Context(projecting);
-        return Client::Hud::DrawTheHud(context);
+        return Client::Hud::DrawTheHud(context, Client::Session::HudModuleStatesOf(context.world));
     }
 
     Client::Core::Expected<void, std::string> Cursor()
     {
         GameHudContext context = Context();
-        return Client::Hud::DrawTheGameCursor(context);
+        return Client::Hud::DrawTheGameCursor(context, Client::Session::HudModuleStatesOf(context.world));
     }
 
     Client::Kernel::ActorState& Hero()
@@ -602,8 +596,8 @@ TEST_F(GameHudTest, TheLorenciaFrameDrawsTheQuadsOfTheTrace)
     for (std::size_t i = 0; i < quads.size(); ++i)
         ExpectTheTraceQuad(quads[i], trace[i]);
     EXPECT_EQ(random.State(), expected.State());
-    EXPECT_EQ(world.Runtime().ownRecordDepth, 0);
-    EXPECT_EQ(world.Runtime().skillDepths[0x2c], 0);
+    EXPECT_EQ(world.OwnRecordDepth(), 0);
+    EXPECT_EQ(world.SkillDepths()[0x2c], 0);
     // Life below 20 %: the sound 0x22 of 0x5a97c3.
     EXPECT_EQ(sound, Client::Audio::SoundId{0x22});
     // The only text is the helper's name, which ends at x = 575 + 50.
@@ -622,13 +616,13 @@ TEST_F(GameHudTest, TheBaseStateSpendsTheRandomsOfItsAccessesAndLeavesTheTextCol
 
     ASSERT_TRUE(drawn.HasValue()) << drawn.Error();
     EXPECT_EQ(random.State(), expected.State());
-    EXPECT_EQ(world.Runtime().ownRecordDepth, 0);
+    EXPECT_EQ(world.OwnRecordDepth(), 0);
     EXPECT_EQ(Hero().cellXAccesses, 0);
     EXPECT_EQ(Hero().cellYAccesses, 0);
     EXPECT_TRUE(text.texts.empty());
     EXPECT_FALSE(sound.has_value());
     // The bottom bar leaves white on black (0x5a92a6) and turns off the durability warning.
-    const Client::Kernel::HudState& hud = world.Runtime().hud;
+    const Client::Kernel::HudState& hud = world.Hud();
     EXPECT_EQ(hud.textColors.text, PackedColor{0xffffffffu});
     EXPECT_EQ(hud.textColors.background, PackedColor{0xff000000u});
     EXPECT_EQ(hud.durabilityWarning, 0);
@@ -665,7 +659,7 @@ TEST_F(GameHudTest, TheLifeAndTheManaPacketsMoveTheOrbs)
 // one, with the clock's u: ((int) T % 100000) · speed.
 TEST_F(GameHudTest, TarkanSlidesItsTwoSandsWithTheClock)
 {
-    world.Runtime().map = 8;
+    world.CurrentMap() = Client::Maps::MapId{8};
     worldClock = 123456.75f;
     ASSERT_TRUE(Hud().HasValue());
 
@@ -686,8 +680,8 @@ TEST_F(GameHudTest, TarkanSlidesItsTwoSandsWithTheClock)
 // slow one additive, and 0x576353c at 0.
 TEST_F(GameHudTest, CrywolfDrawsItsSmokeOnce)
 {
-    world.Runtime().map = 34;
-    world.Runtime().crywolf.sandOverlay = 1;
+    world.CurrentMap() = Client::Maps::MapId{34};
+    world.Crywolf().sandOverlay = 1;
     ASSERT_TRUE(Hud().HasValue());
 
     std::vector<DrawnQuad> quads = QuadsOf(sprites);
@@ -697,7 +691,7 @@ TEST_F(GameHudTest, CrywolfDrawsItsSmokeOnce)
     EXPECT_EQ(quads[0].color, (Color{0.4f, 0.4f, 0.45f, 1.0f}));
     EXPECT_EQ(quads[1].slot, 0x5c2);
     EXPECT_EQ(quads[1].blend, BlendMode::Additive);
-    EXPECT_EQ(world.Runtime().crywolf.sandOverlay, 0);
+    EXPECT_EQ(world.Crywolf().sandOverlay, 0);
 
     sprites.Begin(Screen640);
     ASSERT_TRUE(Hud().HasValue());
@@ -769,7 +763,7 @@ TEST_F(GameHudTest, TheArrowsShowTheirCountAndPushTheHelperDown)
     EXPECT_EQ(text.texts[0].text, Client::Ui::PlaceArguments(*format, arguments));
     EXPECT_EQ(text.texts[0].x, 640 - 0x5a);
     EXPECT_EQ(text.texts[0].y, 4);
-    EXPECT_EQ(world.Runtime().hud.arrowsTextWidth,
+    EXPECT_EQ(world.Hud().arrowsTextWidth,
               static_cast<std::int32_t>(text.texts[0].text.size()) * Client::Tests::RecordingTextDrawer::LetterWidth);
     EXPECT_EQ(text.texts[1].y, 24);
 }
@@ -778,8 +772,8 @@ TEST_F(GameHudTest, TheArrowsShowTheirCountAndPushTheHelperDown)
 // field open, the box without blending (0xf8 and 0xf9) and, with the F3 mode, its indicator (0xef).
 TEST_F(GameHudTest, TheMacroTimeAndTheChatBoxAreDrawn)
 {
-    world.Runtime().hud.macroTime = Client::Ui::MacroLockSteps;
-    world.Runtime().ui.chatOpen = true;
+    world.Hud().macroTime = Client::Ui::MacroLockSteps;
+    world.GameUi().chatOpen = true;
 
     ASSERT_TRUE(Hud().HasValue());
 
@@ -839,11 +833,11 @@ TEST_F(GameHudTest, TheOpenSkillListDrawsTheNativeRowsColorsAndAccesses)
     own.energy = 100;
     Hero().skillIndex = 63;
     Hero().flags78 = 0x200;
-    world.Runtime().ui.skillListOpen = 1;
+    world.GameUi().skillListOpen = 1;
     auto context = Context();
     context.skills = &skills;
 
-    const auto drawn = Client::Hud::DrawTheHud(context);
+    const auto drawn = Client::Hud::DrawTheHud(context, Client::Session::HudModuleStatesOf(context.world));
 
     ASSERT_TRUE(drawn.HasValue()) << drawn.Error();
     std::vector<DrawnQuad> icons;
@@ -863,7 +857,7 @@ TEST_F(GameHudTest, TheOpenSkillListDrawsTheNativeRowsColorsAndAccesses)
     EXPECT_EQ(icons.back().color, (Color{1.0f, 0.9f, 0.8f, 1.0f}));
     const int listDraws = 44 * 60 + 43 * SkillIconDraws;
     EXPECT_EQ(random.State(), Advanced(CrtRandom(Seed), HudBaseDraws + SkillIconDraws + listDraws).State());
-    EXPECT_EQ(world.Runtime().ownRecordDepth, 0);
+    EXPECT_EQ(world.OwnRecordDepth(), 0);
 }
 
 TEST_F(GameHudTest, TheOpenListAddsRavenCommandsOnlyWhenTheRavenExists)
@@ -872,10 +866,10 @@ TEST_F(GameHudTest, TheOpenListAddsRavenCommandsOnlyWhenTheRavenExists)
     world.OwnCharacter().byte6a = 1;
     Hero().skillIndex = 0x79;
     Hero().darkSpirit.emplace();
-    world.Runtime().ui.skillListOpen = 1;
+    world.GameUi().skillListOpen = 1;
     auto context = Context();
     context.skills = &skills;
-    const auto drawn = Client::Hud::DrawTheHud(context);
+    const auto drawn = Client::Hud::DrawTheHud(context, Client::Session::HudModuleStatesOf(context.world));
     ASSERT_TRUE(drawn.HasValue()) << drawn.Error();
     std::vector<DrawnQuad> commands;
     for (const auto& quad : QuadsOf(sprites))
@@ -893,7 +887,7 @@ TEST_F(GameHudTest, TheOpenListAddsRavenCommandsOnlyWhenTheRavenExists)
               Advanced(CrtRandom(Seed), HudBaseDraws + OwnRecordCloseRandoms + 5 * SkillIconDraws).State());
     Hero().darkSpirit.reset();
     sprites.Begin(Screen640);
-    ASSERT_TRUE(Client::Hud::DrawTheHud(context).HasValue());
+    ASSERT_TRUE(Client::Hud::DrawTheHud(context, Client::Session::HudModuleStatesOf(context.world)).HasValue());
     for (const auto& quad : QuadsOf(sprites))
         EXPECT_FALSE(quad.slot == 300 && std::abs(quad.first.y - 150.0f) < 0.001f);
 }
@@ -909,7 +903,7 @@ TEST_F(GameHudTest, TheOrdinarySkillDrawsTheHotkeyOfTheChosenCharacter)
     auto context = Context();
     context.skills = &skills;
     context.chosenSlot = std::uint8_t{3};
-    ASSERT_TRUE(Client::Hud::DrawTheHud(context).HasValue());
+    ASSERT_TRUE(Client::Hud::DrawTheHud(context, Client::Session::HudModuleStatesOf(context.world)).HasValue());
     const auto quads = QuadsOf(sprites);
     const auto key = std::ranges::find_if(quads,
                                           [](const DrawnQuad& quad)
@@ -938,8 +932,8 @@ TEST_F(GameHudTest, TheEighteenthChildDrawsThePartyAndTheCommands)
     {
         SCOPED_TRACE(map);
         world.Runtime() = Client::Kernel::WorldRuntime{};
-        world.Runtime().map = map;
-        world.Runtime().panels.party = 1;
+        world.CurrentMap() = Client::Maps::MapId{map};
+        world.Panels().party = 1;
         sprites.Begin(Screen640);
         const auto party = Hud();
         ASSERT_TRUE(party.HasValue()) << party.Error();
@@ -949,11 +943,11 @@ TEST_F(GameHudTest, TheEighteenthChildDrawsThePartyAndTheCommands)
         ASSERT_GE(std::distance(partyWindow, partyQuads.end()), 3);
         EXPECT_EQ(std::next(partyWindow)->slot, std::uint16_t{0x105});
         EXPECT_EQ(std::next(partyWindow, 2)->slot, std::uint16_t{0x118});
-        EXPECT_EQ(world.Runtime().hud.partyX, 0x1c2);
+        EXPECT_EQ(world.Hud().partyX, 0x1c2);
 
         world.Runtime() = Client::Kernel::WorldRuntime{};
-        world.Runtime().map = map;
-        world.Runtime().panels.delegated.commands = 1;
+        world.CurrentMap() = Client::Maps::MapId{map};
+        world.Panels().delegated.commands = 1;
         sprites.Begin(Screen640);
         const auto commands = Hud();
         ASSERT_TRUE(commands.HasValue()) << commands.Error();
@@ -963,7 +957,7 @@ TEST_F(GameHudTest, TheEighteenthChildDrawsThePartyAndTheCommands)
         EXPECT_EQ(std::count_if(commandWindow, commandQuads.end(),
                                 [](const DrawnQuad& quad) { return quad.slot == std::uint16_t{0xf0}; }),
                   11);
-        EXPECT_EQ(world.Runtime().hud.commandsX, 0x1c2);
+        EXPECT_EQ(world.Hud().commandsX, 0x1c2);
     }
 }
 
@@ -980,20 +974,20 @@ TEST_F(GameHudTest, TheNpcWindowsAndTheKeypadAreDrawn)
     {
         SCOPED_TRACE(map);
         world.Runtime() = Client::Kernel::WorldRuntime{};
-        world.Runtime().map = map;
-        world.Runtime().panels.npcShop = 1;
+        world.CurrentMap() = Client::Maps::MapId{map};
+        world.Panels().npcShop = 1;
         sprites.Begin(Screen640);
         const auto shop = Hud();
         ASSERT_TRUE(shop.HasValue()) << shop.Error();
         std::vector<DrawnQuad> quads = QuadsOf(sprites);
         EXPECT_TRUE(has(quads, 0x104, 260.0f));
         EXPECT_TRUE(has(quads, 0x11b, 285.0f));
-        EXPECT_EQ(world.Runtime().ui.npcWindowX, 0x104);
+        EXPECT_EQ(world.GameUi().npcWindowX, 0x104);
 
         world.Runtime() = Client::Kernel::WorldRuntime{};
-        world.Runtime().map = map;
-        world.Runtime().panels.warehouse = 1;
-        world.Runtime().ui.field78abb20 = 1;
+        world.CurrentMap() = Client::Maps::MapId{map};
+        world.Panels().warehouse = 1;
+        world.GameUi().field78abb20 = 1;
         sprites.Begin(Screen640);
         const auto warehouse = Hud();
         ASSERT_TRUE(warehouse.HasValue()) << warehouse.Error();
@@ -1012,12 +1006,12 @@ TEST_F(GameHudTest, TheHudDrawsThePanel2000ThroughItsWindowPass)
     {
         SCOPED_TRACE(map);
         world.Runtime() = Client::Kernel::WorldRuntime{};
-        world.Runtime().map = map;
-        world.Runtime().panels.panel2000 = 1;
+        world.CurrentMap() = Client::Maps::MapId{map};
+        world.Panels().panel2000 = 1;
         sprites.Begin(Screen640);
         const auto drawn = Hud();
         ASSERT_TRUE(drawn.HasValue()) << drawn.Error();
-        EXPECT_EQ(world.Runtime().hud.inventoryX, 450);
+        EXPECT_EQ(world.Hud().inventoryX, 450);
         const auto quads = QuadsOf(sprites);
         EXPECT_TRUE(std::ranges::any_of(quads, [](const DrawnQuad& quad)
                                         { return quad.slot == 0x122 && quad.first.x == 475.0f; }));
@@ -1030,7 +1024,7 @@ TEST_F(GameHudTest, TheHudDrawsThePanel2000ThroughItsWindowPass)
 // and y = 352.00003 (ry = 768 · 0x3b088889 is 1.6000001 in float), and the top edge in GL, 768 − y = 415.99997.
 TEST_F(GameHudTest, TheNineteenthChildDrawsTheMapBannerWhileItFades)
 {
-    Client::Hud::MapBanner& banner = world.Runtime().hud.mapBanner;
+    Client::Hud::MapBanner& banner = world.Hud().mapBanner;
     Client::Hud::ResetTheMapBanner(banner, 0);
     const auto bannerQuads = [this]
     {
@@ -1045,7 +1039,7 @@ TEST_F(GameHudTest, TheNineteenthChildDrawsTheMapBannerWhileItFades)
     EXPECT_TRUE(bannerQuads().empty());
     EXPECT_EQ(banner.last, 10u);
 
-    Client::Hud::ShowTheMapBanner(banner, 0);
+    Client::Hud::ShowTheMapBanner(banner, Client::Maps::MapId{0});
     sprites.Begin(Screen1024);
     tickCount = 30;
     const auto drawn = Hud();
@@ -1101,7 +1095,7 @@ TEST_F(GameHudTest, TheTwelfthChildDrawsTheChatBubbles)
     EXPECT_TRUE(text.texts[0].box.has_value());
     EXPECT_EQ(bubble.x, 320 - 27 / 2);
     EXPECT_EQ(bubble.y, 240 - 0x24);
-    EXPECT_EQ(world.Runtime().hud.durabilityWarning, 0);
+    EXPECT_EQ(world.Hud().durabilityWarning, 0);
 }
 
 // 13. 0x451c20: the personal shop signs, after the bubbles and with the same projection (without it, a sign stops).
@@ -1123,12 +1117,12 @@ TEST_F(GameHudTest, TheThirteenthChildDrawsTheShopSigns)
     {
         SCOPED_TRACE(map);
         world.Runtime() = Client::Kernel::WorldRuntime{};
-        world.Runtime().map = map;
+        world.CurrentMap() = Client::Maps::MapId{map};
         Client::Kernel::ActorState& owner = world.Actors()[4];
         owner.alive = true;
         owner.seen = true;
         owner.boundsTop = 120.0f;
-        world.Runtime().personalShop.titles.emplace(
+        world.PersonalShop().titles.emplace(
             4, Client::Kernel::ShopTitle{.key = 0x234, .name = "Brezal", .title = "Arcos"});
         projection = nullptr;
         const auto cut = Hud();
@@ -1152,7 +1146,7 @@ TEST_F(GameHudTest, TheThirteenthChildDrawsTheShopSigns)
         EXPECT_EQ(text.texts[1].x, x + headerWidth);
         EXPECT_EQ(text.texts[2].text, "Arcos");
         EXPECT_EQ(text.texts[2].y, 240 - 36 + 12);
-        EXPECT_EQ(world.Runtime().personalShop.signBlink, 1);
+        EXPECT_EQ(world.PersonalShop().signBlink, 1);
     }
 }
 
@@ -1160,7 +1154,7 @@ TEST_F(GameHudTest, TheThirteenthChildDrawsTheShopSigns)
 // the half rounded up and leaves the rest; an intermediate drawing empties a copy.
 TEST_F(GameHudTest, TheFifthChildDrawsHalfTheHealthBars)
 {
-    std::deque<Client::Kernel::QueuedHealthBar>& bars = world.Runtime().healthBars;
+    std::deque<Client::Kernel::QueuedHealthBar>& bars = world.HealthBars();
     for (std::uint8_t stage = 0; stage < 3; ++stage)
         bars.push_back(Client::Kernel::QueuedHealthBar{.position = {0.0f, 0.0f, 0.0f}, .fill = stage});
 
@@ -1197,7 +1191,7 @@ TEST_F(GameHudTest, TheEventObjectsWithoutTheirPacketsDrawNothing)
                                     std::pair{18, Client::Events::EventMapKind::ChaosCastle}})
     {
         SCOPED_TRACE(map);
-        world.Runtime().map = map;
+        world.CurrentMap() = Client::Maps::MapId{static_cast<std::int32_t>(map)};
         world.Runtime().events.eventObject = Client::Events::EventMapObject{.kind = kind};
         const auto drawn = Hud();
         EXPECT_TRUE(drawn.HasValue()) << drawn.Error();
@@ -1232,7 +1226,7 @@ TEST_F(GameHudTest, TheCastleObjectsDrawTheirPointsAndTime)
         {
             SCOPED_TRACE(projecting);
             world.Runtime() = Client::Kernel::WorldRuntime{};
-            world.Runtime().map = probe.map;
+            world.CurrentMap() = Client::Maps::MapId{probe.map};
             world.Runtime().events.eventObject = Client::Events::EventMapObject{
                 .kind = probe.kind, .field10 = probe.state, .field14 = {900, 1000, 70, 42}};
             text.texts.clear();
@@ -1275,7 +1269,7 @@ TEST_F(GameHudTest, TheEventCountdownDrawsTheSecondsLeftAndExpires)
     {
         SCOPED_TRACE(map);
         world.Runtime() = Client::Kernel::WorldRuntime{};
-        world.Runtime().map = map;
+        world.CurrentMap() = Client::Maps::MapId{map};
         world.Runtime().events.eventObject = Client::Events::EventMapObject{.field08 = 12, .field0c = 1000};
         tickCount = 1000 + 12345;
         text.texts.clear();
@@ -1303,7 +1297,7 @@ TEST_F(GameHudTest, TheCrywolfNoticeIsDrawnOnAnyMap)
     {
         SCOPED_TRACE(map);
         world.Runtime() = Client::Kernel::WorldRuntime{};
-        world.Runtime().map = map;
+        world.CurrentMap() = Client::Maps::MapId{map};
         const auto countOf = [this](std::uint16_t slot)
         {
             const std::vector<DrawnQuad> quads = QuadsOf(sprites);
@@ -1311,18 +1305,18 @@ TEST_F(GameHudTest, TheCrywolfNoticeIsDrawnOnAnyMap)
                                  [slot](const DrawnQuad& quad) { return quad.slot == slot; });
         };
         sprites.Begin(Screen640);
-        ASSERT_EQ(world.Runtime().crywolf.ui.message, -1);
+        ASSERT_EQ(world.Crywolf().ui.message, -1);
         const auto quiet = Hud();
         ASSERT_TRUE(quiet.HasValue()) << quiet.Error();
         EXPECT_EQ(countOf(0x6c0), 0);
         EXPECT_EQ(countOf(0x6d0), 0);
         sprites.Begin(Screen640);
-        world.Runtime().crywolf.ui.message = 1;
+        world.Crywolf().ui.message = 1;
         const auto drawn = Hud();
         ASSERT_TRUE(drawn.HasValue()) << drawn.Error();
         EXPECT_EQ(countOf(0x6c0), 1);
         EXPECT_EQ(countOf(0x6d0), 1);
-        EXPECT_EQ(world.Runtime().crywolf.ui.dword6c73d8, 2);
+        EXPECT_EQ(world.Crywolf().ui.dword6c73d8, 2);
     }
 }
 
@@ -1342,22 +1336,21 @@ TEST_F(GameHudTest, TheCursorPicksItsSlot)
         EXPECT_FLOAT_EQ(quads[0].first.y, 480.0f - 198.0f);
         return quads[0].slot;
     };
-    Client::Kernel::WorldRuntime& runtime = world.Runtime();
     EXPECT_EQ(slotOf(), 2);
     leftDown = true;
     EXPECT_EQ(slotOf(), 3);
-    runtime.hud.pushCursor = 1;
+    world.Hud().pushCursor = 1;
     EXPECT_EQ(slotOf(), 0xa);
-    runtime.panels.repairMode = 1;
+    world.Panels().repairMode = 1;
     EXPECT_EQ(slotOf(), 7);
-    runtime.panels.delegated.commands = 1;
+    world.Panels().delegated.commands = 1;
     EXPECT_EQ(slotOf(), 0x65a);
     Hero().safeZone = 1;
-    runtime.selectedTargets[2] = 3;
+    world.SelectedTargets()[2] = 3;
     EXPECT_EQ(slotOf(), 0x65a) << "en la zona segura, el personaje elegido no cambia el cursor";
-    runtime.selectedTargets[0] = 7;
+    world.SelectedTargets()[0] = 7;
     EXPECT_EQ(slotOf(), 5);
-    runtime.dialogs.current = 0x6e;
+    world.Dialogs().current = 0x6e;
     EXPECT_EQ(slotOf(), 2);
 }
 
@@ -1365,7 +1358,7 @@ TEST_F(GameHudTest, TheCursorPicksItsSlot)
 // The 0.01 is a float (0x6b88d4) a bit below 0.01, so with T = 100 it is still frame 0.
 TEST_F(GameHudTest, TheTalkCursorWalksItsQuarters)
 {
-    world.Runtime().selectedTargets[1] = 4;
+    world.SelectedTargets()[1] = 4;
     for (const auto& [clock, u, v] :
          {std::tuple{0.0f, 0.0f, 0.0f}, std::tuple{100.0f, 0.0f, 0.0f}, std::tuple{150.0f, 0.5f, 0.0f},
           std::tuple{250.0f, 0.0f, 0.5f}, std::tuple{350.0f, 0.5f, 0.5f}, std::tuple{450.0f, 0.0f, 0.5f},
@@ -1388,7 +1381,7 @@ TEST_F(GameHudTest, TheTalkCursorWalksItsQuarters)
 // y + 10), centered there.
 TEST_F(GameHudTest, TheRepairCursorTurnsWithTheClock)
 {
-    world.Runtime().panels.repairMode = 2;
+    world.Panels().repairMode = 2;
     mouse = {100, 200};
     for (const auto& [clock, x, y] : {std::tuple{0.0f, 105.0f, 218.0f}, std::tuple{100.0f, 110.0f, 210.0f}})
     {
@@ -1414,8 +1407,7 @@ TEST_F(GameHudTest, TheChosenObjectDrawsTheLeanOrTheSitCursor)
     map.objects.resize(2);
     map.objects[1].identity = 7;
     map.registrations.entries[4] = {.active = 1, .object = 7};
-    Client::Kernel::WorldRuntime& runtime = world.Runtime();
-    runtime.selectedTargets[3] = 4;
+    world.SelectedTargets()[3] = 4;
     struct Case
     {
         std::int32_t map;
@@ -1425,7 +1417,7 @@ TEST_F(GameHudTest, TheChosenObjectDrawsTheLeanOrTheSitCursor)
     for (const Case object : {Case{0, 0x85, 8}, Case{1, 0x3c, 8}, Case{2, 0x5b, 8}, Case{3, 0x26, 8}, Case{0, 0x3c, 9},
                               Case{1, 0x85, 9}, Case{3, 8, 9}, Case{7, 0x27, 9}, Case{30, 0x4d, 9}})
     {
-        runtime.map = object.map;
+        world.CurrentMap() = Client::Maps::MapId{object.map};
         map.objects[1].type = object.type;
         sprites.Begin(Screen640);
         const auto drawn = Cursor();
@@ -1437,7 +1429,7 @@ TEST_F(GameHudTest, TheChosenObjectDrawsTheLeanOrTheSitCursor)
         EXPECT_FLOAT_EQ(quads[0].first.y, 480.0f - 198.0f);
     }
 
-    runtime.selectedTargets[1] = 3;
+    world.SelectedTargets()[1] = 3;
     sprites.Begin(Screen640);
     ASSERT_TRUE(Cursor().HasValue());
     EXPECT_EQ(QuadsOf(sprites)[0].slot, 6) << "the NPC's cursor goes first";
@@ -1447,7 +1439,7 @@ TEST_F(GameHudTest, TheChosenObjectDrawsTheLeanOrTheSitCursor)
 TEST_F(GameHudTest, AnEntryWithoutItsObjectCuts)
 {
     world.Map().registrations.entries[4] = {.active = 1, .object = 7};
-    world.Runtime().selectedTargets[3] = 4;
+    world.SelectedTargets()[3] = 4;
     const auto drawn = Cursor();
     ASSERT_FALSE(drawn.HasValue());
     EXPECT_NE(drawn.Error().find("0x5ac42d"), std::string::npos) << drawn.Error();
@@ -1457,10 +1449,9 @@ TEST_F(GameHudTest, AnEntryWithoutItsObjectCuts)
 // outside the UI draws the attack one (4, or 0x68d in the 30); the one that cannot be attacked, the normal one (2).
 TEST_F(GameHudTest, TheAttackCursorFollowsWhetherTheChosenCanBeAttacked)
 {
-    Client::Kernel::WorldRuntime& runtime = world.Runtime();
     Hero().safeZone = 0;
     auto& chosen = world.Actors()[7];
-    runtime.selectedTargets[2] = 7;
+    world.SelectedTargets()[2] = 7;
     struct Case
     {
         std::int32_t map;
@@ -1477,7 +1468,7 @@ TEST_F(GameHudTest, TheAttackCursorFollowsWhetherTheChosenCanBeAttacked)
     for (const Case& test : Cases)
     {
         SCOPED_TRACE(test.map);
-        runtime.map = test.map;
+        world.CurrentMap() = Client::Maps::MapId{test.map};
         chosen.byte88 = test.object;
         controlDown = test.control;
         sprites.Begin(Screen640);
@@ -1487,9 +1478,9 @@ TEST_F(GameHudTest, TheAttackCursorFollowsWhetherTheChosenCanBeAttacked)
         EXPECT_EQ(quads[0].slot, test.slot);
     }
     // The mouse over the UI does not attack.
-    runtime.map = 0;
+    world.CurrentMap() = Client::Maps::MapId{0};
     chosen.byte88 = 2;
-    runtime.ui.mouseOnUi = 1;
+    world.GameUi().mouseOnUi = 1;
     sprites.Begin(Screen640);
     ASSERT_TRUE(Cursor().HasValue());
     ASSERT_EQ(QuadsOf(sprites).size(), 1u);
@@ -1502,7 +1493,7 @@ TEST_F(GameHudTest, TheAttackCursorFollowsWhetherTheChosenCanBeAttacked)
 TEST_F(GameHudTest, TheMouseOverAStatusIconShowsItsHelp)
 {
     Hero().flags78 = 0x10000;
-    Client::Tooltips::TooltipLines& lines = world.Runtime().hud.tooltip;
+    Client::Tooltips::TooltipLines& lines = world.Hud().tooltip;
     lines.colors[3] = Client::Tooltips::TooltipWhiteOnRed;
     const CrtRandom before = random;
     mouse = {320, 300};
@@ -1517,7 +1508,7 @@ TEST_F(GameHudTest, TheMouseOverAStatusIconShowsItsHelp)
     const auto drawn = Hud();
     ASSERT_TRUE(drawn.HasValue()) << drawn.Error();
     EXPECT_EQ(random.State(), away.State());
-    EXPECT_EQ(world.Runtime().ownRecordDepth, 0);
+    EXPECT_EQ(world.OwnRecordDepth(), 0);
     const auto record = data.skills->Record(0xcc);
     ASSERT_TRUE(record.has_value());
     std::string name;
@@ -1551,7 +1542,7 @@ TEST_F(GameHudTest, TheMouseOverAStatusIconShowsItsHelp)
 TEST_F(GameHudTest, AStatusIconWithoutTextKeepsTheThirdLine)
 {
     Hero().flags78 = 0x400;
-    Client::Tooltips::TooltipLines& lines = world.Runtime().hud.tooltip;
+    Client::Tooltips::TooltipLines& lines = world.Hud().tooltip;
     lines.text[3] = "previo";
     lines.colors[3] = Client::Tooltips::TooltipRed;
     mouse = {190, 10};
@@ -1573,8 +1564,8 @@ TEST_F(GameHudTest, TheMainBarDrawsTheFriendAndLetterIcons)
     {
         SCOPED_TRACE(map);
         world.Runtime() = Client::Kernel::WorldRuntime{};
-        world.Runtime().map = map;
-        Client::Ui::OldWindowManager& windows = world.Runtime().oldWindows;
+        world.CurrentMap() = Client::Maps::MapId{map};
+        Client::Ui::OldWindowManager& windows = world.OldWindows();
         windows.windowList.list.waiting.push_back(7);
         windows.windowList.list.newLetter = 1;
         Client::Ui::AddALetter(windows.letterModel, 3, "Tordo", "Asado", "2026/11/13", "21:30", 0);
@@ -1607,7 +1598,7 @@ TEST_F(GameHudTest, TheMainBarDrawsTheFriendAndLetterIcons)
 // as the original's last frame left them.
 TEST_F(GameHudTest, AnIntermediateDrawBlinksTheCopyOfTheIcons)
 {
-    Client::Ui::OldWindowManager& windows = world.Runtime().oldWindows;
+    Client::Ui::OldWindowManager& windows = world.OldWindows();
     windows.windowList.list.waiting.push_back(7);
     windows.windowList.list.newLetter = 1;
     windows.windowList.list.barBlink = 11;
@@ -1616,7 +1607,7 @@ TEST_F(GameHudTest, AnIntermediateDrawBlinksTheCopyOfTheIcons)
     GameHudContext context = Context(true);
     context.oldWindows = &copy;
 
-    const auto drawn = Client::Hud::DrawTheHud(context);
+    const auto drawn = Client::Hud::DrawTheHud(context, Client::Session::HudModuleStatesOf(context.world));
 
     ASSERT_TRUE(drawn.HasValue()) << drawn.Error();
     // On the 11th of every 24, lit, one more blink; with the sixth, the new letter turns off and the count goes back to
@@ -1658,7 +1649,7 @@ TEST_F(GameHudTest, TheSwitchHoldersDrawOneLinePerShownHalfInsideTheZone)
     {
         SCOPED_TRACE(map);
         world.Runtime() = Client::Kernel::WorldRuntime{};
-        world.Runtime().map = map;
+        world.CurrentMap() = Client::Maps::MapId{map};
         world.Runtime().castleSiege.castleSiegeInfo = SwitchHolders();
         Hero().cellX = 150;
         Hero().cellY = 230;
@@ -1771,7 +1762,7 @@ TEST_F(GameHudTest, TheEighteenthChildAsksTheWindowsInTheirOrderAndTheDialogLast
 {
     using namespace Client::Ui;
     RecordingWindows recorder;
-    PanelTable& table = world.Runtime().panelTable;
+    PanelTable& table = world.PanelTable();
     table.RegisterTheWindows(AllPanels, recorder);
     table.RegisterTheDialog(&recorder);
     const auto drawn = Hud();
@@ -1790,7 +1781,7 @@ TEST_F(GameHudTest, AWindowWithoutItsPanelStopsTheWindows)
 {
     using namespace Client::Ui;
     RecordingWindows recorder;
-    PanelTable& table = world.Runtime().panelTable;
+    PanelTable& table = world.PanelTable();
     RecordingWindows gone;
     table.RegisterTheWindows(AllPanels, recorder);
     table.RegisterTheWindows(QuestPanel, gone);
@@ -1871,7 +1862,7 @@ std::uint64_t DigestOf(const SpriteBatch& sprites, const Client::Tests::Recordin
 // their order, and the rand() of their checks.
 TEST_F(GameHudTest, TheEighteenthChildDrawsTheWindowsInItsOrder)
 {
-    Client::Ui::PanelState& panels = world.Runtime().panels;
+    Client::Ui::PanelState& panels = world.Panels();
     panels.party = 1;
     panels.character = 1;
     panels.inventory = 1;
@@ -1897,7 +1888,7 @@ TEST_F(GameHudTest, TheEighteenthChildDrawsTheWindowsInItsOrder)
     panels.delegated.panelDialog.lines[0] = "?";
     GameHudContext context = Context();
     context.chosenServer = std::uint16_t{1};
-    const auto drawn = Client::Hud::DrawTheHud(context);
+    const auto drawn = Client::Hud::DrawTheHud(context, Client::Session::HudModuleStatesOf(context.world));
     ASSERT_TRUE(drawn.HasValue()) << drawn.Error();
     EXPECT_EQ(QuadsOf(sprites).size(), 654u);
     EXPECT_EQ(text.texts.size(), 152u);

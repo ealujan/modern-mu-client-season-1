@@ -40,11 +40,6 @@ constexpr int FlareZero = 0, FlareTrail = 1, FlareSix = 6, FlareSeven = 7, Flare
 constexpr int FlareFive = 5, FlareEight = 8;
 constexpr std::int32_t WaterfallSplash = WaterfallSplashFirst;
 using Math::F32;
-void FadeLight(Particle& p, double factor)
-{
-    for (int axis = 0; axis < 3; ++axis)
-        p.light[axis] = F32(static_cast<double>(p.light[axis]) * factor);
-}
 void Jitter(Particle& p, Crt::CrtRandom& random, int xySpan, int zSpan)
 {
     for (int axis = 0; axis < 3; ++axis)
@@ -196,14 +191,14 @@ Core::Expected<void, ParticleError> StepKundunSplash(Particle& p, IParticleTrigo
     p.rotation = F32(static_cast<double>(p.rotation) + 1.0);
     if (p.type != KalimaWaterfallLast)
     {
-        FadeLight(p, MistFade);
+        ScaleParticleLight(p, MistFade);
         return {};
     }
     constexpr int LastFade = 8;
     if (p.life < LastFade)
-        FadeLight(p, Fade);
+        ScaleParticleLight(p, Fade);
     else if (p.life > ShortLife)
-        FadeLight(p, Brighten);
+        ScaleParticleLight(p, Brighten);
     return {};
 }
 void StepFlareSix(Particle& p, Crt::CrtRandom& random)
@@ -217,7 +212,7 @@ void StepFlareSix(Particle& p, Crt::CrtRandom& random)
     p.position.z = F32(static_cast<double>(p.position.z) + Rise);
     const double scale = static_cast<double>(p.scale) * Damping;
     p.scale = F32(scale);
-    FadeLight(p, Damping);
+    ScaleParticleLight(p, Damping);
     if (!(scale > Tenth))
     {
         p.life = -1;
@@ -266,7 +261,7 @@ void StepFlareNine(Particle& p)
         p.life = 0;
     if (!(scale > 0.0))
         p.life = 0;
-    FadeLight(p, p.life >= BrightLife ? Grow : Dim);
+    ScaleParticleLight(p, p.life >= BrightLife ? Grow : Dim);
 }
 Core::Expected<void, ParticleError> StepFlareSeven(Particle& p, const float* clock, IParticleTrigonometry* trigonometry)
 {
@@ -279,7 +274,7 @@ Core::Expected<void, ParticleError> StepFlareSeven(Particle& p, const float* clo
     p.position.z = F32((sine.Value() + LifeSpan) + p.position.z);
     p.rotation = F32(static_cast<double>(p.rotation) + LongLife);
     if (p.life < LifeSpan)
-        FadeLight(p, Fade);
+        ScaleParticleLight(p, Fade);
     if (!(p.scale > Tenth))
     {
         p.life = -1;
@@ -352,10 +347,10 @@ void StepWaterfall(Particle& p, Crt::CrtRandom& random)
         const double rise = static_cast<double>(p.velocity.z) + Tenth;
         p.velocity.z = F32(rise);
         if (p.life < LifeSpan)
-            FadeLight(p, MistFade);
+            ScaleParticleLight(p, MistFade);
         // 0x54808a..0x5480ab: the /1 also fades by 0.95238101f (0x6ba264).
         if (p.subtype == ArmMistSubtype)
-            FadeLight(p, static_cast<double>(std::bit_cast<float>(0x3f73cf3eu)));
+            ScaleParticleLight(p, static_cast<double>(std::bit_cast<float>(0x3f73cf3eu)));
         if (p.subtype == BootsMistSubtype)
         {
             // 0x5480b7..0x5480ed: the scale drops 0.038f, vz is the unrounded sum minus 0.02f and the light by
@@ -365,7 +360,7 @@ void StepWaterfall(Particle& p, Crt::CrtRandom& random)
             constexpr double BootsFade = static_cast<double>(std::bit_cast<float>(0x3f7afafbu)); // 0x6ba340
             p.scale = F32(static_cast<double>(p.scale) - Shrink);
             p.velocity.z = F32(rise - Sink);
-            FadeLight(p, BootsFade);
+            ScaleParticleLight(p, BootsFade);
         }
         return;
     }
@@ -373,7 +368,7 @@ void StepWaterfall(Particle& p, Crt::CrtRandom& random)
     {
         p.scale = F32(static_cast<double>(p.scale) + SmallGrowth);
         p.velocity.z = F32(static_cast<double>(p.velocity.z) - Rise);
-        FadeLight(p, MistFade);
+        ScaleParticleLight(p, MistFade);
         return;
     }
     if (p.type == KalimaWaterfallLast && p.subtype == 1)
@@ -384,9 +379,9 @@ void StepWaterfall(Particle& p, Crt::CrtRandom& random)
             p.position[axis] = F32(static_cast<double>(random.Next() % WalkSpan - WalkCenter) + p.position[axis]);
         constexpr int FootstepFade = 8;
         if (p.life < FootstepFade)
-            FadeLight(p, Fade);
+            ScaleParticleLight(p, Fade);
         else if (p.life > ShortLife)
-            FadeLight(p, Brighten);
+            ScaleParticleLight(p, Brighten);
         return;
     }
     if (p.type == KalimaWaterfallLast && p.subtype == KundunDebrisSubtype)
@@ -413,9 +408,9 @@ void StepWaterfall(Particle& p, Crt::CrtRandom& random)
     }
     constexpr int FirstFade = 5, LastFade = 8;
     if (p.life < (p.type == KalimaWaterfallFirst ? FirstFade : LastFade))
-        FadeLight(p, Fade);
+        ScaleParticleLight(p, Fade);
     else if (p.life > ShortLife)
-        FadeLight(p, Brighten);
+        ScaleParticleLight(p, Brighten);
 }
 } // namespace
 bool IsKalimaParticle(std::int32_t type, std::int32_t subtype)
@@ -562,7 +557,7 @@ Core::Expected<void, ParticleError> StepKalimaParticle(Particle& p, Crt::CrtRand
         {
             // 0x5449e1..0x544a11 (the /5 through 0x544a19): the light by 0.9f and the scale by 0.95f.
             constexpr double TrailFade = static_cast<double>(std::bit_cast<float>(0x3f666666u));
-            FadeLight(p, TrailFade);
+            ScaleParticleLight(p, TrailFade);
             p.scale = F32(static_cast<double>(p.scale) * Damping);
         }
         else if (p.subtype == FlareSix)

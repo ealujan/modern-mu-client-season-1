@@ -3,6 +3,7 @@
 #include "Core/Expected.h"
 #include "Fauna/IFishStepServices.h"
 #include "GameApi.h"
+#include "Maps/MapId.h"
 
 #include <span>
 #include <system_error>
@@ -14,14 +15,14 @@
 namespace Client::Fauna
 {
 // Only the current map's prefix is processed; the rest of the pool keeps its fields and flags.
-[[nodiscard]] GAME_API std::size_t FishStepCount(std::int32_t map);
+[[nodiscard]] GAME_API std::size_t FishStepCount(Maps::MapId map);
 
 // Direct admission guards: surface is layer 1 and attributes the .att word. Maps 8/33/34/54 can only enter through
 // the later fallback and are not admitted here.
-[[nodiscard]] GAME_API bool FishDirectSpawnAllowed(std::int32_t map, std::uint8_t surface, std::uint16_t attributes);
+[[nodiscard]] GAME_API bool FishDirectSpawnAllowed(Maps::MapId map, std::uint8_t surface, std::uint16_t attributes);
 
 // Pure boundaries matching predicate 0x425070 and the water word 0/2.
-[[nodiscard]] GAME_API bool FishSpawnEventGate(std::int32_t map);
+[[nodiscard]] GAME_API bool FishSpawnEventGate(Maps::MapId map);
 [[nodiscard]] GAME_API bool FishOpenWaterTile(std::uint16_t attributes);
 
 enum class FishMovement : std::uint8_t

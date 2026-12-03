@@ -34,7 +34,6 @@
 #include "support/WorldEntryPackets.h"
 #include "support/ServerSessionHarness.h"
 #include "Protocol/Opcodes.h"
-#include "Kernel/WorldRuntime.h"
 #include "Ui/PanelRegistry.h"
 #include "Ui/GameUiState.h"
 
@@ -691,12 +690,12 @@ TEST(ServerSessionTest, EveryReadableLogoutResultReleasesThePendingUiRequest)
         const auto world = std::make_unique<BareWorld>();
         Harness tested(IdentityObfuscation::Shared(), Settings(), &world->resources);
         ASSERT_NO_FATAL_FAILURE(tested.ReachLoggedIn());
-        world->world.Runtime().ui.logoutRequested = true;
+        world->world.GameUi().logoutRequested = true;
         tested.socket.reads = {LogoutResult(result)};
 
         ASSERT_TRUE(tested.session.Poll().HasValue());
 
-        EXPECT_FALSE(world->world.Runtime().ui.logoutRequested);
+        EXPECT_FALSE(world->world.GameUi().logoutRequested);
     }
 }
 

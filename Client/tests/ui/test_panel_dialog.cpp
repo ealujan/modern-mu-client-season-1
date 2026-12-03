@@ -8,13 +8,14 @@
 #include "Ui/Widget.h"
 #include "Audio/SoundId.h"
 
+#include "support/LetterMeasure.h"
+
 #include <gtest/gtest.h>
 
 #include <array>
 #include <cstdint>
 #include <optional>
 #include <string>
-#include <string_view>
 #include <utility>
 #include <vector>
 
@@ -31,14 +32,7 @@ using Client::Ui::PanelDialogOwner;
 using Client::Ui::PanelDialogRequest;
 using Client::Ui::PanelDialogState;
 
-class LetterMeasure final : public ITextMeasure
-{
-public:
-    [[nodiscard]] TextExtent Measure(FontKind /*font*/, std::string_view text) const override
-    {
-        return {static_cast<int>(text.size()) * 6, 13};
-    }
-};
+using Client::Tests::LetterMeasure;
 
 constexpr std::uint32_t OpenedAt = 0x1234;
 

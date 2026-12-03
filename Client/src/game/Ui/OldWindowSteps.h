@@ -22,6 +22,8 @@ namespace Client::Ui::Steps
 [[nodiscard]] OldWindowBase MakeTheBase(OldWindowManager& manager);
 [[nodiscard]] OldButton MakeTheButton(OldWindowManager& manager);
 [[nodiscard]] OldWindow MakeTheFrame(OldWindowManager& manager);
+// 0x45a210 of a list (0x460970, 0x462010 and 0x463190): it hangs from its bottom edge; the rest, as OldList.
+[[nodiscard]] OldList MakeTheList(OldWindowManager& manager);
 
 // Neither hidden (3) nor minimized (5).
 [[nodiscard]] bool IsShowing(std::int32_t state);
@@ -40,6 +42,12 @@ namespace Client::Ui::Steps
 
 // 0x45abc0.
 void PlaceAgainstTheParent(OldWindowManager& manager, OldWindowBase& base);
+// 0x45aa50 over an EDIT or a list: the message, and its vtable + 0x28 (0x45a640 or 0x47a9d0) and 0x45abc0.
+void PostToTheEdit(OldWindowManager& manager, OldEdit& edit, std::int32_t type);
+// 0x48ee60 from a window's step, with the factory's texts and measure from the step's view.
+[[nodiscard]] Core::Expected<std::int32_t, std::string>
+CreateFromAStep(OldWindowManager& manager, const OldWindowRequest& request, const OldWindowGlobals& globals,
+                const OldWindowStepView& view, std::string_view where);
 // 0x45abc0's 9 without looking at the message: what 0x45fea0 and 0x465270 (the vtable + 0x90 of the chat rows and of
 // a letter's body) do at the start.
 void SizeAgainstTheParent(OldWindowManager& manager, OldWindowBase& base);

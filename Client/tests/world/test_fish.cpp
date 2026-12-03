@@ -1,4 +1,5 @@
 #include "Fauna/Fish.h"
+#include "Maps/MapId.h"
 
 #include <gtest/gtest.h>
 
@@ -27,29 +28,29 @@ TEST(FishTest, AllMapFamiliesSelectTheirPersistentPrefix)
     constexpr std::array<std::size_t, 37> Counts{3, 3, 3, 3, 3, 3,  3,  10, 10, 3,  3,  3, 3, 3, 3, 3,  3, 3, 3,
                                                  3, 3, 3, 3, 3, 10, 10, 10, 10, 10, 10, 3, 3, 3, 3, 10, 3, 10};
     for (std::size_t map = 0; map < Counts.size(); ++map)
-        EXPECT_EQ(FishStepCount(static_cast<std::int32_t>(map)), Counts[map]) << map;
+        EXPECT_EQ(FishStepCount(Client::Maps::MapId{static_cast<std::int32_t>(map)}), Counts[map]) << map;
     for (const std::int32_t map : {-1, 54, 55, 263})
-        EXPECT_EQ(FishStepCount(map), 3u) << map;
-    EXPECT_EQ(FishStepCount(33), 3u) << "33 comparte spawn con8 pero no el límite";
+        EXPECT_EQ(FishStepCount(Client::Maps::MapId{map}), 3u) << map;
+    EXPECT_EQ(FishStepCount(Client::Maps::MapId{33}), 3u) << "33 comparte spawn con8 pero no el límite";
 }
 
 TEST(FishTest, LorenciaRequiresWaterSurfaceAndIgnoresTheAttributeWord)
 {
-    EXPECT_TRUE(FishDirectSpawnAllowed(0, 5, 0xffff));
-    EXPECT_TRUE(FishDirectSpawnAllowed(0, 5, 1));
-    EXPECT_FALSE(FishDirectSpawnAllowed(0, 4, 0));
-    EXPECT_FALSE(FishDirectSpawnAllowed(0, 6, 2));
+    EXPECT_TRUE(FishDirectSpawnAllowed(Client::Maps::MapId{0}, 5, 0xffff));
+    EXPECT_TRUE(FishDirectSpawnAllowed(Client::Maps::MapId{0}, 5, 1));
+    EXPECT_FALSE(FishDirectSpawnAllowed(Client::Maps::MapId{0}, 4, 0));
+    EXPECT_FALSE(FishDirectSpawnAllowed(Client::Maps::MapId{0}, 6, 2));
 }
 
 TEST(FishTest, DungeonAndArenaUseTheUnsignedWordThreshold)
 {
     for (const std::int32_t map : {1, 6})
     {
-        EXPECT_TRUE(FishDirectSpawnAllowed(map, 0, 0));
-        EXPECT_TRUE(FishDirectSpawnAllowed(map, 5, 1));
-        EXPECT_TRUE(FishDirectSpawnAllowed(map, 0xff, 7));
-        EXPECT_FALSE(FishDirectSpawnAllowed(map, 5, 8));
-        EXPECT_FALSE(FishDirectSpawnAllowed(map, 5, 0xffff));
+        EXPECT_TRUE(FishDirectSpawnAllowed(Client::Maps::MapId{map}, 0, 0));
+        EXPECT_TRUE(FishDirectSpawnAllowed(Client::Maps::MapId{map}, 5, 1));
+        EXPECT_TRUE(FishDirectSpawnAllowed(Client::Maps::MapId{map}, 0xff, 7));
+        EXPECT_FALSE(FishDirectSpawnAllowed(Client::Maps::MapId{map}, 5, 8));
+        EXPECT_FALSE(FishDirectSpawnAllowed(Client::Maps::MapId{map}, 5, 0xffff));
     }
 }
 
@@ -64,18 +65,18 @@ TEST(FishTest, WaterGateIsExactlyZeroOrTwo)
 TEST(FishTest, OnlyEventMapsPassTheSpawnEventPredicate)
 {
     for (const std::int32_t map : {33, 54})
-        EXPECT_TRUE(FishSpawnEventGate(map)) << map;
+        EXPECT_TRUE(FishSpawnEventGate(Client::Maps::MapId{map})) << map;
     for (const std::int32_t map : {-1, 0, 8, 24, 34, 55, 263})
-        EXPECT_FALSE(FishSpawnEventGate(map)) << map;
+        EXPECT_FALSE(FishSpawnEventGate(Client::Maps::MapId{map})) << map;
 }
 
 TEST(FishTest, DirectWaterAdmissionDoesNotCollapseFallbackMaps)
 {
     for (const std::int32_t map : {8, 33, 34, 54})
-        EXPECT_FALSE(FishDirectSpawnAllowed(map, 0, 0)) << map;
-    EXPECT_TRUE(FishDirectSpawnAllowed(7, 0, 0));
-    EXPECT_TRUE(FishDirectSpawnAllowed(24, 0, 2));
-    EXPECT_TRUE(FishDirectSpawnAllowed(36, 0, 2));
+        EXPECT_FALSE(FishDirectSpawnAllowed(Client::Maps::MapId{map}, 0, 0)) << map;
+    EXPECT_TRUE(FishDirectSpawnAllowed(Client::Maps::MapId{7}, 0, 0));
+    EXPECT_TRUE(FishDirectSpawnAllowed(Client::Maps::MapId{24}, 0, 2));
+    EXPECT_TRUE(FishDirectSpawnAllowed(Client::Maps::MapId{36}, 0, 2));
 }
 
 TEST(FishTest, AllFishTypesUseSignedRangeAndTimerMovementDispatch)

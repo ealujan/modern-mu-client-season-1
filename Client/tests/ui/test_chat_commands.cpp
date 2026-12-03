@@ -11,6 +11,7 @@
 #include "Ui/MessageArea.h"
 #include "Ui/PanelRegistry.h"
 
+#include "Maps/MapId.h"
 #include "support/ChatTexts.h"
 #include "support/ItemSetFiles.h"
 #include "support/SceneDataFiles.h"
@@ -43,7 +44,7 @@ protected:
         return ChatCommandContext{.texts = texts,
                                   .items = items,
                                   .setOptions = setOptions,
-                                  .map = map,
+                                  .map = Client::Maps::MapId{map},
                                   .logoutRequested = logoutRequested,
                                   .warehouseOpen = warehouseOpen,
                                   .log = log,
@@ -233,7 +234,7 @@ TEST_F(Commands, PurchaseScansTheNameForTheRequest)
     ASSERT_FALSE(overflow.HasValue());
     EXPECT_NE(overflow.Error().find("0x574c92"), std::string::npos);
     EXPECT_EQ(names.size(), 5U);
-    context.map = 23;
+    context.map = Client::Maps::MapId{23};
     const auto inside = Client::Chat::RunTheChatCommand(context, "/purchase Brezal", false);
     ASSERT_TRUE(inside.HasValue()) << inside.Error();
     EXPECT_FALSE(inside.Value().handled);
@@ -481,7 +482,7 @@ TEST(SetCommands, TheNameOfASetShowsItsLabel)
     const ChatCommandContext context{.texts = texts,
                                      .items = nullptr,
                                      .setOptions = &tables.options,
-                                     .map = 0,
+                                     .map = Client::Maps::MapId{0},
                                      .logoutRequested = false,
                                      .warehouseOpen = false,
                                      .log = log,

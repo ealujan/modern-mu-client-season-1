@@ -12,11 +12,11 @@
 #include "Tooltips/GameTooltips.h"
 #include "Kernel/OwnCharacterRecord.h"
 #include "Tooltips/TooltipLines.h"
-#include "Kernel/WorldRuntime.h"
 #include "Kernel/WorldState.h"
 #include "Ui/GameUiState.h"
 #include "Kernel/ItemState.h"
 #include "Audio/SoundId.h"
+#include "support/GameHudContexts.h"
 #include "support/RecordingTextDrawer.h"
 #include "support/SceneDataFiles.h"
 #include "support/TableFiles.h"
@@ -239,20 +239,10 @@ protected:
 
     GameHudContext Context()
     {
-        Client::Kernel::WorldRuntime& runtime = world.Runtime();
-        Client::Kernel::ActorState& hero = Hero();
-        return GameHudContext{.world = world,
-                              .random = random,
-                              .ownRecordDepth = runtime.ownRecordDepth,
-                              .cellXDepth = hero.cellXAccesses,
-                              .cellYDepth = hero.cellYAccesses,
-                              .hud = runtime.hud,
-                              .crywolfSandOverlay = runtime.crywolf.sandOverlay,
-                              .sound = sound,
-                              .sprites = sprites,
-                              .text = text,
-                              .texts = withTexts ? &texts : nullptr,
-                              .skills = withSkills ? &skills : nullptr};
+        GameHudContext context = Client::Tests::HudContextOf(world, random, sound, sprites, text);
+        context.texts = withTexts ? &texts : nullptr;
+        context.skills = withSkills ? &skills : nullptr;
+        return context;
     }
 
     Client::Kernel::ActorState& Hero()
@@ -290,7 +280,7 @@ protected:
 
     TooltipLines& Lines()
     {
-        return world.Runtime().hud.tooltip;
+        return world.Hud().tooltip;
     }
 
     // The lines empty, and the colors, the bolds and the counters with what was there before.
@@ -376,8 +366,8 @@ TEST_F(SkillTooltipTest, AKnightSeesTheSkillDamagePlusTheAttack)
     lines.insert(lines.end(), {{"Golpe 26~39", 0, 0}, {"Alcance 3", 0, 0}, {"Mana 12", 0, 0}, {"\n"}});
     ExpectLines(lines);
     EXPECT_EQ(random.State(), expected.State());
-    EXPECT_EQ(world.Runtime().ownRecordDepth, 0);
-    EXPECT_EQ(world.Runtime().skillDepths[Slash], 0);
+    EXPECT_EQ(world.OwnRecordDepth(), 0);
+    EXPECT_EQ(world.SkillDepths()[Slash], 0);
     EXPECT_EQ(DrawnTexts(), (std::vector<std::string>{"Tajo", "Golpe 26~39", "Alcance 3", "Mana 12"}));
 }
 
@@ -562,7 +552,7 @@ TEST_F(SkillTooltipTest, ThePetAndThePartySkillsWriteTheirNotes)
     EXPECT_EQ(Lines().text[4], "Con grupo");
     EXPECT_EQ(Lines().colors[4], 5);
 
-    world.Runtime().hud.partyCount = 2;
+    world.Hud().partyCount = 2;
     ASSERT_TRUE(Draw(Party).HasValue());
     EXPECT_EQ(Lines().text[4], "\n");
 }
@@ -579,8 +569,8 @@ TEST_F(SkillTooltipTest, TheOriginNamesTheGiverOrTheGuildWar)
     lines.insert(lines.end(), {{"Mana 5", 0, 0}, {"Dada por Tajo", 5, 0}, {"Espera 20", 5, 0}, {"\n"}});
     ExpectLines(lines);
     EXPECT_EQ(random.State(), expected.State());
-    EXPECT_EQ(world.Runtime().skillDepths[Slash], 0);
-    EXPECT_EQ(world.Runtime().skillDepths[Given], 0);
+    EXPECT_EQ(world.SkillDepths()[Slash], 0);
+    EXPECT_EQ(world.SkillDepths()[Given], 0);
 
     HeroIs(Wizard);
     expected = Advanced(random, OwnRecordCloseRandoms + SkillAccesses);
@@ -632,7 +622,7 @@ TEST_F(SkillTooltipTest, TheDarkLordCommandsShowTheirHelpWithoutTheRecord)
 
     ExpectLines({{"Orden B", 1, 1}, {"\n", 0, StaleBold}, {"\n"}, {"Ayuda B"}});
     EXPECT_EQ(random.State(), before.State());
-    EXPECT_EQ(world.Runtime().ownRecordDepth, 0);
+    EXPECT_EQ(world.OwnRecordDepth(), 0);
     EXPECT_EQ(DrawnTexts(), (std::vector<std::string>{"Orden B", "Ayuda B"}));
     EXPECT_EQ(text.texts[0].y, FirstTextYOfABoxAt(300 - 4 * Height / 2, 4));
 
@@ -654,14 +644,14 @@ TEST_F(SkillTooltipTest, OtherSlotsReadTheSkillByteOfTheRecord)
     world.OwnCharacter().SetSkillAt(0x79, Slash);
     ASSERT_TRUE(DrawSlot(0x79).HasValue());
     EXPECT_EQ(Lines().text[1], "Tajo");
-    EXPECT_EQ(world.Runtime().ownRecordDepth, 0);
+    EXPECT_EQ(world.OwnRecordDepth(), 0);
     const auto past = DrawSlot(0x100);
     ASSERT_FALSE(past.HasValue());
     EXPECT_NE(past.Error().find("0x5b91af"), std::string::npos);
     const auto negative = DrawSlot(-2);
     ASSERT_FALSE(negative.HasValue());
     EXPECT_NE(negative.Error().find("0x5b91af"), std::string::npos);
-    EXPECT_EQ(world.Runtime().ownRecordDepth, 0);
+    EXPECT_EQ(world.OwnRecordDepth(), 0);
 }
 
 // What MuRet does not have cuts with its address: Skill.bmd, a name without '\0' in its entry (the skill's and the
@@ -687,15 +677,15 @@ TEST_F(SkillTooltipTest, WhatMuRetLacksStopsWithItsAddress)
     const auto noText = Draw(Slash);
     ASSERT_FALSE(noText.HasValue());
     EXPECT_NE(noText.Error().find("879"), std::string::npos);
-    EXPECT_EQ(world.Runtime().ownRecordDepth, 0);
-    EXPECT_EQ(world.Runtime().skillDepths[Slash], 0);
+    EXPECT_EQ(world.OwnRecordDepth(), 0);
+    EXPECT_EQ(world.SkillDepths()[Slash], 0);
 }
 
 // 0x5f7bc0: with 0x6c9320 other than −1, the skill body of that slot with the fourth argument at 0.
 TEST_F(SkillTooltipTest, TheTooltipsDrawTheSkillOfTheHoveredSlot)
 {
     SkillIn(4, Slash);
-    Client::Ui::GameUiState& ui = world.Runtime().ui;
+    Client::Ui::GameUiState& ui = world.GameUi();
     ui.skillTooltip = 4;
     ui.skillTooltipX = 320;
     ui.skillTooltipY = 300;

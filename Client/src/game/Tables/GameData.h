@@ -85,8 +85,8 @@ struct GameData
     // 0x7688ac0's 200 dialogs, which main.cpp copies to Tables::TablesState::dialogs. Without the file, 200 empty ones
     // (the original warns and closes the window, P-C170).
     DialogTable dialogs;
-    // The 200 records of [0x710148] + 0xc, which main.cpp copies to WorldRuntime::quest. Without the file, 200 zeros,
-    // as 0x418d10 leaves the .bss ones.
+    // The 200 records of [0x710148] + 0xc, which App::GameClient copies to Quests::QuestState. Without the file, 200
+    // zeros, as 0x418d10 leaves the .bss ones.
     QuestTable quests;
     // [0x7437670]'s skills, which main.cpp copies to Tables::TablesState::monsterSkills. Without the file, the .bss
     // (the original warns and closes the window, 0x54a500..0x54a549).

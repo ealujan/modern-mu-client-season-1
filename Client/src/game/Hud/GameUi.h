@@ -3,6 +3,7 @@
 #include "Core/Expected.h"
 #include "Actors/ActorPickingBox.h"
 #include "GameApi.h"
+#include "Hud/ModuleStates.h"
 #include "Ui/GameUiContext.h"
 #include "Ui/OldWindows.h"
 #include "Ui/PanelRegistry.h"
@@ -17,6 +18,11 @@
 #include <string>
 
 #include <glm/ext/vector_float3.hpp>
+
+namespace Client::Chat
+{
+struct ChatRuntime;
+} // namespace Client::Chat
 
 namespace Client::Crt
 {
@@ -53,7 +59,6 @@ namespace Client::Kernel
 class WorldState;
 struct FloorItemState;
 struct WorldObject;
-struct WorldRuntime;
 } // namespace Client::Kernel
 
 namespace Client::Hud
@@ -65,10 +70,12 @@ namespace Client::Hud
 // Ui::OldWindowDrawView::stepView), which must see the same. With `effects` false (MuRet's intermediate draw, on the
 // windows' copy), the whisper, the saved letter and the portrait do nothing. The hooks keep what of `context` they
 // use, not `context`.
-void LendTheGameHooks(Ui::OldWindowStepView& view, const Ui::GameUiContext& context, bool effects);
+void LendTheGameHooks(Ui::OldWindowStepView& view, const Ui::GameUiContext& context, Chat::ChatRuntime& chat,
+                      bool effects);
 
 // 0x491080(0x186, 0x106) with the UI step's view and the old windows' globals.
-[[nodiscard]] GAME_API Core::Expected<void, std::string> OpenTheFriendsWindow(const Ui::GameUiContext& context);
+[[nodiscard]] GAME_API Core::Expected<void, std::string> OpenTheFriendsWindow(const Ui::GameUiContext& context,
+                                                                              Chat::ChatRuntime& chat);
 
 // 0x2000000 and 1 in the session's registry: opening the character (0x65c966) with Item.bmd and the sets' tables, and
 // the friends (0x659f3d) with the UI step's view; outside the UI step, opening the friends stops. The HUD's own
@@ -80,8 +87,8 @@ public:
     static constexpr Ui::PanelId Windows =
         Ui::CharacterPanel | Ui::InventoryPanel | Ui::TradePanel | Ui::PersonalShopPanel | Ui::CommandsPanel;
 
-    HudPanels(Kernel::WorldState& world, Crt::CrtRandom& random, const Tables::ItemTable* items,
-              const Tables::ItemSetTables* itemSetTables);
+    HudPanels(Kernel::WorldState& world, const ModuleStates& states, Crt::CrtRandom& random,
+              const Tables::ItemTable* items, const Tables::ItemSetTables* itemSetTables);
 
     [[nodiscard]] Core::Expected<void, std::string> Opened(Ui::PanelId id, std::uint32_t auxiliary,
                                                            const Ui::GameUiContext* frame) override;
@@ -90,16 +97,19 @@ public:
 
 private:
     Kernel::WorldState& m_world;
+    ModuleStates m_states;
     Crt::CrtRandom& m_random;
     const Tables::ItemTable* m_items;
     const Tables::ItemSetTables* m_itemSetTables;
 };
 
 // 0x637c4a..0x637c5c → 0x623e70: Esc and the open dialog, on every step of scene 5 before its logic.
-[[nodiscard]] GAME_API Core::Expected<void, std::string> StepTheGameDialogs(const Ui::GameUiContext& context);
+[[nodiscard]] GAME_API Core::Expected<void, std::string> StepTheGameDialogs(const Ui::GameUiContext& context,
+                                                                            const ModuleStates& states);
 
 // 0x636ded..0x63705b: the step's UI block, after the water waves (0x636de8) and before the objects (0x63706a).
-[[nodiscard]] GAME_API Core::Expected<void, std::string> StepTheGameUi(const Ui::GameUiContext& context);
+[[nodiscard]] GAME_API Core::Expected<void, std::string> StepTheGameUi(const Ui::GameUiContext& context,
+                                                                       const ModuleStates& states);
 
 struct FramePickingContext
 {
@@ -133,7 +143,8 @@ struct FramePickingContext
 // the nearest floor item (Items/FloorItemActions, CL9 milestone 5); F1 (0x77f3b08's helps and the set label), F2 (the
 // normal chat in the log), F3 (the whisper mode) and F4 (the log's size and place) change their thing and sound. Print
 // Screen (0x637cff, the capture) is not from here: it goes after any scene's step (Scenes::Screenshots).
-[[nodiscard]] GAME_API Core::Expected<void, std::string> StepTheFunctionKeys(const Ui::GameUiContext& context);
+[[nodiscard]] GAME_API Core::Expected<void, std::string> StepTheFunctionKeys(const Ui::GameUiContext& context,
+                                                                             const ModuleStates& states);
 
 // 0x637641 → 0x59ec80: the frame's picking, 2D first. The previous chosen (0x6c8e30) stays if it is a monster (+0x88 at
 // 2) with auto attack and no buttons; the other places go back to −1. Off the UI, without Alt: the characters of masks

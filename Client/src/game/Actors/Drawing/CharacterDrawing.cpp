@@ -496,7 +496,7 @@ constexpr float DefaultShadowSpread = 2000.0f;
 constexpr float CastleSiegeShadowSpread = 2500.0f;
 
 // 0x4eff8d..0x4eff9f (DAT_006c9dd0)
-constexpr float ShadowSpreadOf(std::int32_t map)
+constexpr float ShadowSpreadOf(Maps::MapId map)
 {
     return map == CastleSiegeMap ? CastleSiegeShadowSpread : DefaultShadowSpread;
 }
@@ -528,7 +528,7 @@ void DrawShadow(const CharacterFrame& frame, std::span<const BoneTransform> body
         draw.mesh = &mesh;
         draw.skinned = &meshes[index];
         FlatTriangles(frame.batch, draw, ShadowState, ShadowColor, character.object.position,
-                      ShadowSpreadOf(character.map));
+                      ShadowSpreadOf(Maps::MapId{character.map}));
     }
 }
 
@@ -777,11 +777,11 @@ constexpr std::size_t DarkHorseShadowMesh = 8;
 constexpr Render::Color DarkHorseShadowColor{0.0f, 0.0f, 0.0f, 0.7f};
 // 0x60073c..0x600787: no shadow on maps 10, 24 to 29 and 36; on 7, glColor4f(0, 0, 0, 0.2).
 constexpr float DarkHorseShadowAlphaOfMapSeven = 0.2f;
-constexpr std::int32_t DarkHorseFaintShadowMap = 7;
-constexpr std::int32_t DarkHorseNoShadowMap = 10;
-constexpr std::int32_t DarkHorseFirstKalimaMap = 24;
-constexpr std::int32_t DarkHorseLastKalimaMap = 29;
-constexpr std::int32_t DarkHorseSeventhKalimaMap = 36;
+constexpr Maps::MapId DarkHorseFaintShadowMap = Maps::AtlansMap;
+constexpr Maps::MapId DarkHorseNoShadowMap = Maps::IcarusMap;
+constexpr Maps::MapId DarkHorseFirstKalimaMap = Maps::FirstKalimaMap;
+constexpr Maps::MapId DarkHorseLastKalimaMap = Maps::LastKalimaMap;
+constexpr Maps::MapId DarkHorseSeventhKalimaMap = Maps::SeventhKalimaMap;
 constexpr Render::ModelDrawState BlendedShadowState{std::nullopt, Render::ModelBlend::BlendedShadow, true};
 // Case 0xc0: the meshes it draws with the pet's level at 0, in its order, and its shadow (glColor4f(0, 0, 0, 1),
 // 0x6009eb).
@@ -935,7 +935,7 @@ void DrawObjectOutlineOfTheFirstMesh(Render::ModelBatch& batch, const Models::IM
 }
 
 void DrawObjectShadow(Render::ModelBatch& batch, const Models::IModelLibrary& models, const DrawnObject& object,
-                      std::span<const Models::SkinnedMesh> meshes, std::int32_t map)
+                      std::span<const Models::SkinnedMesh> meshes, Maps::MapId map)
 {
     const bool kalima =
         (map >= DarkHorseFirstKalimaMap && map <= DarkHorseLastKalimaMap) || map == DarkHorseSeventhKalimaMap;
@@ -1336,7 +1336,7 @@ Core::Expected<void, std::string> DrawAidaMeshPass(Render::ModelBatch& batch, co
 }
 
 void DrawDarkHorse(Render::ModelBatch& batch, const Models::IModelLibrary& models, const DrawnObject& horse,
-                   std::int32_t map, Core::Duration frameClock)
+                   Maps::MapId map, Core::Duration frameClock)
 {
     DrawnObject white = horse;
     white.color = glm::vec3(1.0f);
@@ -1384,7 +1384,7 @@ void DrawDarkHorse(Render::ModelBatch& batch, const Models::IModelLibrary& model
 }
 
 void DrawDarkSpirit(Render::ModelBatch& batch, const Models::IModelLibrary& models, const DrawnObject& spirit,
-                    float groundHeight, Core::Duration frameClock, std::int32_t map)
+                    float groundHeight, Core::Duration frameClock, Maps::MapId map)
 {
     std::vector<Models::SkinnedMesh> skinned;
     const std::vector<MeshDraw> draws = ObjectMeshDraws(models, spirit, frameClock, skinned);
@@ -1522,7 +1522,7 @@ Core::Expected<void, std::string> DrawChromeShellBody(Render::ModelBatch& batch,
 }
 
 Core::Expected<void, std::string> DrawFenrirBody(Render::ModelBatch& batch, const Models::IModelLibrary& models,
-                                                 const DrawnObject& fenrir, std::int32_t map, bool charging,
+                                                 const DrawnObject& fenrir, Maps::MapId map, bool charging,
                                                  Core::Duration frameClock)
 {
     constexpr std::uint32_t BaseFlags = 0x2, ChargeFlags = 0x46;

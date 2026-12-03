@@ -2,6 +2,7 @@
 #include "Kernel/HelperTable.h"
 
 #include "Core/Expected.h"
+#include "Maps/MapId.h"
 #include "Tables/PlayerModels.h"
 #include "Kernel/CharacterAppearance.h"
 #include "Protocol/FrontEnd/CharacterList.h"
@@ -81,7 +82,8 @@ Core::Expected<void, std::string> EquipSelectionActor(Kernel::WorldState& world,
     const auto appearance = Kernel::AppearanceOf(actor.characterClass, 0, entry.equipment);
     actor.hands[0].model = appearance.rightHand ? appearance.rightHand->model : Kernel::NoItemModel;
     actor.hands[1].model = appearance.leftHand ? appearance.leftHand->model : Kernel::NoItemModel;
-    if (actor.hands[1].model == Raven && (construction.map < 18 || construction.map > 23))
+    if (actor.hands[1].model == Raven &&
+        (construction.map < Maps::FirstChaosCastleMap || construction.map > Maps::LastChaosCastleMap))
     {
         constexpr float CellCentre = 50.0f;
         const double height =
@@ -145,7 +147,8 @@ Core::Expected<void, std::string> ConstructSelectionActor(Kernel::WorldState& wo
                                                         static_cast<std::uint8_t>(characterClass & ClassMask));
     }
     actor.head = Kernel::HeadUnder(actor.body[0].model, characterClass).value_or(Kernel::NoItemModel);
-    auto stopped = Actors::SetActorStop(actor, {.runtime = world.Runtime(),
+    auto stopped = Actors::SetActorStop(actor, {.world = world,
+                                                .map = world.CurrentMap(),
                                                 .scene = Kernel::SceneId::CharacterSelect,
                                                 .playerSkeleton = skeleton,
                                                 .random = cloth.random});

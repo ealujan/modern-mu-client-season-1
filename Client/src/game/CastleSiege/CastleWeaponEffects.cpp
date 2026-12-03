@@ -15,7 +15,6 @@
 #include "Kernel/ActorState.h"
 #include "Monsters/MonsterCreation.h"
 #include "Kernel/WorldEntryResources.h"
-#include "Kernel/WorldRuntime.h"
 #include "Kernel/WorldState.h"
 #include "Camera/GameCamera.h"
 #include "Effects/ModelEffects.h"
@@ -112,7 +111,7 @@ Core::Expected<void, std::string> ApplyTheSiegeWeaponFire(std::uint16_t key, std
                           resources);
         !fired.HasValue())
         return fired;
-    resources.world.Runtime().RequestSound(Audio::SoundId{0x1ea});
+    resources.world.RequestSound(Audio::SoundId{0x1ea});
     return {};
 }
 Core::Expected<void, std::string> ApplyTheSiegeWeaponImpact(std::uint8_t kind, std::uint8_t x, std::uint8_t y,
@@ -130,7 +129,7 @@ Core::Expected<void, std::string> ApplyTheSiegeWeaponImpact(std::uint8_t kind, s
                                             .light = {1, .3f, .1f},
                                             .subtype = 6};
     static_cast<void>(resources.world.Map().effects.CreateCastleShockWave(wave, resources.cloth.random));
-    resources.world.Runtime().RequestSound(Audio::SoundId{0x1ea});
+    resources.world.RequestSound(Audio::SoundId{0x1ea});
     return {};
 }
 Effects::SiegeStoneStepServices SiegeStoneServicesOf(const Kernel::WorldEntryResources& resources)
@@ -165,7 +164,7 @@ Effects::SiegeStoneStepServices SiegeStoneServicesOf(const Kernel::WorldEntryRes
             return Terrain::DeformTheSiegeTerrain(*terrain, x, y, tx, ty);
         },
         .sound = [&world](Audio::SoundId sound, const glm::vec3& position)
-        { world.Runtime().RequestSound(sound, position, false); }};
+        { world.RequestSound(sound, position, false); }};
     const auto& terrain = Kernel::TerrainOf(resources);
     if (terrain.heights && terrain.attributes)
         services.terrainHeight = [&terrain, &resources](float x, float y)

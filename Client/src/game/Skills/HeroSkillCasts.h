@@ -4,6 +4,7 @@
 #include "GameApi.h"
 #include "Protocol/Outgoing.h"
 #include "Skills/HeroSkills.h"
+#include "Tables/SkillTable.h"
 
 #include <cstdint>
 #include <string>
@@ -50,6 +51,8 @@ SkillCostOf(std::uint8_t skill, const HeroSkillContext& context, std::string_vie
                                                               const HeroSkillContext& context);
 // 0x5526f0(skill, 0): without `c` it does not check the 0x1c16 (skill 0x4c's loop in the attack step, 0x50243d).
 [[nodiscard]] Core::Expected<float, std::string> SkillRangeOf(std::uint8_t skill, const HeroSkillContext& context);
+[[nodiscard]] Core::Expected<float, std::string> SkillRangeOf(std::uint8_t skill, Kernel::WorldState& world,
+                                                              Crt::CrtRandom& random, const Tables::SkillTable* skills);
 
 // What the skills send by inline send(): a C1 (Delivery::Clear, the D3 and the DF) goes out with no rand(); a C3
 // (Delivery::Encrypted, the 19, the 1E and the 26) first draws the two rand() of the padding and the serial

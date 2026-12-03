@@ -45,8 +45,8 @@ namespace
 using Chained = Core::Expected<bool, std::string>;
 
 using Maps::IsKalimaMap;
-constexpr std::int32_t CastleMap = Maps::CastleSiegeMap;
-constexpr std::int32_t Map34 = Maps::CrywolfMap;
+constexpr Maps::MapId CastleMap = Maps::CastleSiegeMap;
+constexpr Maps::MapId Map34 = Maps::CrywolfMap;
 constexpr std::uint32_t BaseFlags = 0x2;
 // 0x438fe0: the Kalima water, with Water01.. from slot 0x41 plus the frame of 0x7d2d360.
 constexpr std::int32_t WaterTexture = 0x41;

@@ -2,6 +2,7 @@
 
 #include "Core/Expected.h"
 #include "Crt/CrtRandom.h"
+#include "Maps/MapId.h"
 
 #include <cstdint>
 #include <optional>
@@ -23,9 +24,9 @@ bool Runs(const MonsterStep& step, const MonsterCreationContext& context, std::i
     case MonsterStepWhen::RandomOne:
         return r == 1;
     case MonsterStepWhen::InWorlds:
-        return context.world >= step.low && context.world <= step.high;
+        return Maps::Number(context.world) >= step.low && Maps::Number(context.world) <= step.high;
     case MonsterStepWhen::OutsideWorlds:
-        return context.world < step.low || context.world > step.high;
+        return Maps::Number(context.world) < step.low || Maps::Number(context.world) > step.high;
     case MonsterStepWhen::AtEitherX:
         return context.x == step.low || context.x == step.high;
     case MonsterStepWhen::SiegeOn:
@@ -37,13 +38,13 @@ bool Runs(const MonsterStep& step, const MonsterCreationContext& context, std::i
 }
 } // namespace
 
-MonsterCreation MonsterCreationOf(std::int32_t type, std::int32_t world) noexcept
+MonsterCreation MonsterCreationOf(std::int32_t type, Maps::MapId world) noexcept
 {
     // 0x5141f6..0x5142fc: each event creator with (type, x, y, key); the first that returns a character wins. Those of
     // 0x42d070, 0x42f190 and 0x430c90 check the map on entry (30, 35 and 34: 0x42d07e, 0x42ee20 and 0x4303c0).
     for (const EventMonsterKind& event : EventMonsterKinds())
     {
-        if (event.kind.type == type && (event.world < 0 || event.world == world))
+        if (event.kind.type == type && (Maps::Number(event.world) < 0 || event.world == world))
             return {event.creator, event.kind};
     }
     // 0x514305..0x51431c: type − 1 unsigned up to 300 through the byte table; the rest go to the default.
@@ -88,11 +89,11 @@ ResolveMonsterSteps(const MonsterCreation& creation, const MonsterCreationContex
     return steps;
 }
 
-MonsterTail MonsterTailOf(std::int32_t type, std::int32_t world) noexcept
+MonsterTail MonsterTailOf(std::int32_t type, Maps::MapId world) noexcept
 {
     MonsterTail tail;
     // 0x5140cd..0x514112
-    const std::int32_t steps = world - 9;
+    const std::int32_t steps = Maps::Number(world) - 9;
     if (steps > 0 && steps <= 8 && type >= 0x54 && type <= 0x8f)
     {
         tail.clearsLevel = true;

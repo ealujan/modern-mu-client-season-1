@@ -1,13 +1,17 @@
 #include "Session/GamePanelSet.h"
 
+#include "CastleSiege/CastleReceiveContext.h"
+#include "CastleSiege/CastleSiegeState.h"
 #include "Guild/GuildPanels.h"
 #include "Items/InventoryMoves.h"
 #include "Kernel/WorldEntryResources.h"
 #include "Kernel/WorldRuntime.h"
 #include "Kernel/WorldState.h"
 #include "Models/Cloth.h"
+#include "Npc/NpcWindows.h"
 #include "Protocol/Outgoing.h"
 #include "Session/ServerSession.h"
+#include "Session/SessionContexts.h"
 #include "Ui/PanelRegistry.h"
 
 #include <initializer_list>
@@ -24,18 +28,30 @@ GamePanelWires WiresOf(Session::ServerSession& session)
 }
 
 GamePanelSet::GamePanelSet(const Kernel::WorldEntryResources& resources, GamePanelWires wires)
-    : m_world(resources.world), m_guild(resources.world, wires.send),
-      m_castle(resources.world, resources.cloth.random, wires.send, &Guild::AnswerThePanelDialog, resources.textMeasure,
-               resources.texts, resources.screen),
-      m_npc(resources.world, resources.cloth.random, Items::InventoryServicesOf(resources),
-            std::move(wires.sendNpcWindow)),
+    : m_world(resources.world),
+      m_guild(resources.world, resources.world.Runtime().guild, resources.world.Runtime().castleSiege.data,
+              resources.world.Runtime().chat, wires.send),
+      m_castle(resources.world,
+               CastleSiege::CastleStates{.castle = resources.world.Runtime().castleSiege,
+                                         .chat = resources.world.Runtime().chat},
+               resources.cloth.random, wires.send, &AnswerThePanelDialog, resources.textMeasure, resources.texts,
+               resources.screen),
+      m_npc(resources.world,
+            Npc::NpcWindowStates{.npc = resources.world.Runtime().npcWindows,
+                                 .items = resources.world.Runtime().items,
+                                 .chaosMix = resources.world.Runtime().chaosMix,
+                                 .taxes = resources.world.Runtime().castleSiege.taxes},
+            resources.cloth.random, Items::InventoryServicesOf(resources), std::move(wires.sendNpcWindow)),
       m_personalShops(resources.world, resources.cloth.random, wires.send),
       m_trade(resources.world, resources.cloth.random, wires.send),
-      m_quests(resources.world, resources.cloth.random, resources.texts, wires.send), m_pets(wires.send),
-      m_party(resources.world, wires.send), m_eventNpcs(wires.send),
-      m_hud(resources.world, resources.cloth.random, resources.items, resources.itemSetTables)
+      m_quests(resources.world, resources.world.Runtime().quest, resources.world.Runtime().tables,
+               resources.cloth.random, resources.texts, wires.send),
+      m_pets(resources.world.Runtime().petWindow, wires.send), m_party(resources.world, wires.send),
+      m_eventNpcs(resources.world.Runtime().events, resources.world.Runtime().tables, wires.send),
+      m_hud(resources.world, HudModuleStatesOf(resources.world), resources.cloth.random, resources.items,
+            resources.itemSetTables)
 {
-    Ui::PanelTable& table = m_world.Runtime().panelTable;
+    Ui::PanelTable& table = m_world.PanelTable();
     table.Register(Guild::GuildPanels::Ids, m_guild);
     table.Register(CastleSiege::CastlePanels::Ids, m_castle);
     table.Register(Npc::NpcPanels::Ids, m_npc);
@@ -59,7 +75,7 @@ GamePanelSet::GamePanelSet(const Kernel::WorldEntryResources& resources, GamePan
 
 GamePanelSet::~GamePanelSet()
 {
-    Ui::PanelTable& table = m_world.Runtime().panelTable;
+    Ui::PanelTable& table = m_world.PanelTable();
     if (table.Dialog() == &m_guild)
         table.RegisterTheDialog(nullptr);
     for (const Ui::IPanel* panel :

@@ -488,7 +488,7 @@ WornParts WornPartsOf(const Kernel::ActorState& actor)
 }
 
 // In maps 18 to 23, 0.1 / scale + 1 stored as a float and 0.04 / scale + 1.02 − 0.02 on the x87.
-std::array<ObjectOutlinePass, 2> PartOutlinePassesOf(const Kernel::ActorState& actor, std::int32_t map)
+std::array<ObjectOutlinePass, 2> PartOutlinePassesOf(const Kernel::ActorState& actor, Maps::MapId map)
 {
     using Math::D;
     using Math::F32;
@@ -553,7 +553,7 @@ ItemDrawContext CharacterContextOf(const DrawnCharacter& character, Kernel::Acto
     special.objectFlags = character.outlined ? OutlinedMode : 0;
     ItemDrawContext resources = context;
     resources.special = &special;
-    resources.map = character.map;
+    resources.map = Maps::MapId{character.map};
     resources.ownerContext = &actor;
     return resources;
 }
@@ -565,7 +565,7 @@ Core::Expected<void, std::string> DrawTheWholeBody(Render::ModelBatch& batch, co
                                                    Core::Duration frameClock, std::uint32_t flags,
                                                    const ItemDrawContext& context)
 {
-    const std::array<ObjectOutlinePass, 2> outline = PartOutlinePassesOf(actor, character.map);
+    const std::array<ObjectOutlinePass, 2> outline = PartOutlinePassesOf(actor, Maps::MapId{character.map});
     OwnerCopies copies;
     const ItemPartOwner owner = CharacterOwnerOf(character, actor, body, outline, context.originalFrame, copies);
     ItemSpecialDrawContext special;
@@ -593,7 +593,7 @@ Core::Expected<void, std::string> DrawPlayerParts(Render::ModelBatch& batch, con
     const std::vector<Math::BoneTransform> body = PoseCharacterBody(models, character);
     if (body.empty())
         return {};
-    const std::array<ObjectOutlinePass, 2> outline = PartOutlinePassesOf(actor, character.map);
+    const std::array<ObjectOutlinePass, 2> outline = PartOutlinePassesOf(actor, Maps::MapId{character.map});
     OwnerCopies copies;
     ItemPartOwner owner = CharacterOwnerOf(character, actor, body, outline, context.originalFrame, copies);
     owner.cloths = character.cloth;

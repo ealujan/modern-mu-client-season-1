@@ -3,7 +3,6 @@
 #include "Core/Expected.h"
 #include "Math/X87.h"
 #include "Protocol/Events/Events.h"
-#include "Protocol/Outgoing.h"
 #include "Math/RoundedMath.h"
 #include "Render/PackedColor.h"
 #include "Render/SpriteBatch.h"
@@ -20,7 +19,6 @@
 #include "Monsters/NpcNames.h"
 #include "Kernel/TradeState.h"
 #include "Items/UiItemDrawing.h"
-#include "Kernel/WorldRuntime.h"
 #include "Kernel/WorldState.h"
 #include "Ui/ChatInput.h"
 #include "Ui/GameDialogs.h"
@@ -186,19 +184,7 @@ bool Hovered(const Ui::GameHudContext& context, float left, float top, float wid
 Core::Expected<std::string_view, std::string> TextOf(const Tables::TextTable* texts, std::size_t index,
                                                      std::string_view where)
 {
-    const std::optional<std::string_view> text = Ui::TextAt(texts, index);
-    if (!text)
-        return Core::Unexpected(std::format("{}: sin el texto {} de Text.bmd", where, index));
-    return *text;
-}
-
-Result Send(const Ui::GameUiContext& context, Protocol::Outgoing packet, std::string_view where)
-{
-    if (context.chat == nullptr)
-        return Core::Unexpected(std::format("{}: el send() sin el contexto de la sesión", where));
-    if (context.chat->send)
-        context.chat->send(std::move(packet));
-    return {};
+    return Ui::TextOrError(texts, index, where);
 }
 
 // 0x5e6d34..0x5e6dab with 0x6c7b8c at 1: GetText of the EDIT (vtable + 0x50, up to 0xff bytes) onto the stack and the
@@ -221,67 +207,66 @@ Core::Expected<Protocol::Events::SerialPieces, std::string> SerialPiecesOf(const
 // 0x5e6cb8..0x5e7248: the serial number entry's confirm button, at (ftol(0x1c2 + 35), ftol(corner + 290)), 120 × 22.
 Result StepTheSerialNumber(const Ui::GameUiContext& context)
 {
-    Kernel::WorldRuntime& runtime = context.world.Runtime();
     const std::int32_t left = Truncate(F32(static_cast<double>(WindowLeft) + static_cast<double>(SerialShift)));
     const std::int32_t top =
-        Truncate(F32(static_cast<double>(runtime.hud.inventoryY) + static_cast<double>(ConfirmStepTop)));
+        Truncate(F32(static_cast<double>(context.world.Hud().inventoryY) + static_cast<double>(ConfirmStepTop)));
     if (!InBox(context.mouseX, context.mouseY, left, top, ButtonWidth, ChipButtonHeight) ||
-        !runtime.mouse.releasedClick)
+        !context.world.Mouse().releasedClick)
         return {};
     if (CountInventoryItems(context.world.Inventory(), AnyItem, AnyItem) == 0)
     {
         auto text = TextOf(context.texts, InventoryFullText, "0x5e6d22");
         if (!text.HasValue())
             return Core::Unexpected(std::move(text).Error());
-        Ui::OpenMessageBox(runtime.dialogBox, runtime.dialogs, text.Value());
+        Ui::OpenMessageBox(context.world.DialogBox(), context.world.Dialogs(), text.Value());
     }
     else
     {
-        auto pieces = SerialPiecesOf(runtime.chatInput.dialogEdit);
+        auto pieces = SerialPiecesOf(context.world.ChatInput().dialogEdit);
         if (!pieces.HasValue())
             return Core::Unexpected(std::move(pieces).Error());
-        if (auto sent = Send(context, Protocol::Events::WriteSerialNumber(pieces.Value()), "0x5e7184");
+        if (auto sent = Chat::SendRaw(context.chat, Protocol::Events::WriteSerialNumber(pieces.Value()), "0x5e7184");
             !sent.HasValue())
             return sent;
     }
     // 0x5e7248.
-    runtime.mouse.leftHeld = false;
+    context.world.Mouse().leftHeld = false;
     return {};
 }
 
 // 0x4dd8f2..0x4dd8fe, 0x56b719..0x56b725 and 0x5e74a3..0x5e74b0: the zen mode (0x77f3b6a), the typed zen (0x77f3b6c)
 // and 0x78abacc at 0.
-void ForgetTheMoneyField(Kernel::WorldRuntime& runtime)
+void ForgetTheMoneyField(Kernel::WorldState& world)
 {
-    runtime.chatInput.moneyField = 0;
-    runtime.chatInput.typedMoney = 0;
-    runtime.trade.field78abacc = 0;
+    world.ChatInput().moneyField = 0;
+    world.ChatInput().typedMoney = 0;
+    world.Trade().field78abacc = 0;
 }
 
 // 0x5e7255..0x5e74c6: the close button.
 Result StepTheCloseButton(const Ui::GameUiContext& context, Ui::PanelRegistry& panels)
 {
-    Kernel::WorldRuntime& runtime = context.world.Runtime();
-    Kernel::MouseState& mouse = runtime.mouse;
-    if (!InBox(context.mouseX, context.mouseY, runtime.hud.inventoryX + CloseLeft, runtime.hud.inventoryY + CloseTop,
-               CloseSize, CloseSize) ||
+    Kernel::MouseState& mouse = context.world.Mouse();
+    if (!InBox(context.mouseX, context.mouseY, context.world.Hud().inventoryX + CloseLeft,
+               context.world.Hud().inventoryY + CloseTop, CloseSize, CloseSize) ||
         !mouse.pendingClick)
         return {};
     mouse.pendingClick = false;
     mouse.updateTime = 0;
     mouse.updateTimeMax = CloseMouseUpdateTimeMax;
-    if (auto sent = Send(context, Protocol::Events::WriteEventWindowLeave(), "0x5e739e"); !sent.HasValue())
+    if (auto sent = Chat::SendRaw(context.chat, Protocol::Events::WriteEventWindowLeave(), "0x5e739e");
+        !sent.HasValue())
         return sent;
-    runtime.panels.field78abb00 = 0;
+    context.world.Panels().field78abb00 = 0;
     if (auto closed = panels.Close(Ui::InventoryPanel); !closed.HasValue())
         return Core::Unexpected(std::move(closed).Error());
-    Ui::ResetTheTextBuffers(runtime.chatInput, false);
+    Ui::ResetTheTextBuffers(context.world.ChatInput(), false);
     // 0x5e749c..0x5e74b6.
-    runtime.ui.chatOpen = false;
-    ForgetTheMoneyField(runtime);
-    runtime.serialEntry = false;
+    context.world.GameUi().chatOpen = false;
+    ForgetTheMoneyField(context.world);
+    context.world.SerialEntry() = false;
     // 0x5e74bf: SetFocus([0x5763544]), with 0x6c7b8c at 1. 0x553570 (0x5535bd) already emptied the EDIT's text.
-    runtime.chatInput.focus = Ui::ChatFocus::Game;
+    context.world.ChatInput().focus = Ui::ChatFocus::Game;
     return {};
 }
 
@@ -301,8 +286,7 @@ void DrawTheSerialEdit(Ui::GameHudContext& context, Ui::OldEdit& edit, bool focu
 // 0x5f696d..0x5f69e3: with 0x6c7b8c at 1, the EDIT of [0x5763504], reconfigured every frame and drawn.
 void DrawTheSerialField(Ui::GameHudContext& context, std::int32_t left, std::int32_t top)
 {
-    Kernel::WorldRuntime& runtime = context.world.Runtime();
-    Ui::ChatInputState& input = runtime.chatInput;
+    Ui::ChatInputState& input = context.world.ChatInput();
     Ui::OldEdit copy = input.dialogEdit;
     Ui::OldEdit& edit = context.projecting ? copy : input.dialogEdit;
     edit.base.state = Ui::ShownWindow;
@@ -318,7 +302,7 @@ void DrawTheSerialField(Ui::GameHudContext& context, std::int32_t left, std::int
     if (!context.projecting)
     {
         input.focus = Ui::ChatFocus::Dialog;
-        runtime.ui.focusedList = edit.base.id;
+        context.world.GameUi().focusedList = edit.base.id;
     }
     DrawTheSerialEdit(context, edit, true);
 }
@@ -336,7 +320,7 @@ void PressTheButton(Ui::GameHudContext& context)
 {
     Ui::WindowDrawing::SelectFont(context, FontKind::Normal);
     context.sprites.SetColor(Pressed);
-    Kernel::MouseState& mouse = context.world.Runtime().mouse;
+    Kernel::MouseState& mouse = context.world.Mouse();
     if (!mouse.releasedClick || context.projecting)
         return;
     mouse.pendingClick = false;
@@ -346,7 +330,7 @@ void PressTheButton(Ui::GameHudContext& context)
 // 0x5f6646..0x5f6865: window 4's button, or the others' except 3.
 Result DrawTheTopButton(Ui::GameHudContext& context, std::int32_t window, std::int32_t items)
 {
-    const bool click = context.world.Runtime().mouse.pendingClick;
+    const bool click = context.world.Mouse().pendingClick;
     if (window == MutoNumberWindow)
     {
         const auto top = static_cast<float>(MutoButtonTop);
@@ -411,7 +395,7 @@ Result DrawTheSerialEntry(Ui::GameHudContext& context)
     top = F32(static_cast<double>(top) + static_cast<double>(ConfirmBelow));
     if (Hovered(context, left, top, static_cast<float>(ButtonWidth), static_cast<float>(ChipButtonHeight)))
     {
-        if (context.world.Runtime().mouse.pendingClick)
+        if (context.world.Mouse().pendingClick)
             PressTheButton(context);
         else
             context.hud.textColors = HoveredConfirmColors;
@@ -428,9 +412,9 @@ Result DrawTheSerialEntry(Ui::GameHudContext& context)
 
 // 0x5f6d7e..0x5f6e55: the 9D result (0x78ab078) if its first byte is not that of 0x78abb84 (.bss at 0): a black bold
 // shadow and the text in 0xff67d2ff, in gray or white by the sign of sin(clock · 0.01f).
-void DrawTheSerialResult(Ui::GameHudContext& context, std::int32_t middle, std::int32_t top)
+void DrawTheSerialResult(Ui::GameHudContext& context, const EventsState& events, std::int32_t middle, std::int32_t top)
 {
-    const auto& serial = context.world.Runtime().events.serial;
+    const auto& serial = events.serial;
     if (serial[0] == std::byte{0})
         return;
     std::string text;
@@ -453,7 +437,7 @@ void DrawTheSerialResult(Ui::GameHudContext& context, std::int32_t middle, std::
 }
 
 // 0x5f6c6c..0x5f6eb0: the type's four texts, in steps of 15.
-Result DrawTheTypeTexts(Ui::GameHudContext& context, std::int32_t window)
+Result DrawTheTypeTexts(Ui::GameHudContext& context, const EventsState& events, std::int32_t window)
 {
     const std::array<std::size_t, 4>* texts = nullptr;
     float top = TypeTextTop;
@@ -485,7 +469,7 @@ Result DrawTheTypeTexts(Ui::GameHudContext& context, std::int32_t window)
                                             text.Value());
     }
     if (window == SerialNumberWindow)
-        DrawTheSerialResult(context, middle, first);
+        DrawTheSerialResult(context, events, middle, first);
     return {};
 }
 
@@ -515,48 +499,48 @@ Result DrawTheCount(Ui::GameHudContext& context, std::int32_t window, std::size_
 }
 } // namespace
 
-void OpenTheSerialEntry(Kernel::WorldRuntime& runtime)
+void OpenTheSerialEntry(Kernel::WorldState& world, EventsState& events)
 {
-    runtime.events.serial = {};
-    Ui::ResetTheTextBuffers(runtime.chatInput, false);
-    runtime.ui.chatOpen = false;
-    ForgetTheMoneyField(runtime);
-    runtime.chatInput.dialogFieldLimit = SerialFieldLimit;
-    runtime.chatInput.fieldCount = 1;
-    runtime.serialEntry = true;
+    events.serial = {};
+    Ui::ResetTheTextBuffers(world.ChatInput(), false);
+    world.GameUi().chatOpen = false;
+    ForgetTheMoneyField(world);
+    world.ChatInput().dialogFieldLimit = SerialFieldLimit;
+    world.ChatInput().fieldCount = 1;
+    world.SerialEntry() = true;
 }
 
-void CloseTheSerialEntry(Kernel::WorldRuntime& runtime)
+void CloseTheSerialEntry(Kernel::WorldState& world)
 {
-    Ui::ChatInputState& input = runtime.chatInput;
+    Ui::ChatInputState& input = world.ChatInput();
     input.field = Ui::MessageField;
     input.messageBuffer.fill('\0');
     input.messageLength = 0;
     // 0x56b6f6..0x56b70d: vtable + 0x4c with 0 of the two EDITs, [0x5763504] and [0x5763508].
     input.dialogEdit.text.SetText({});
     input.numberField.text.SetText({});
-    runtime.ui.chatOpen = false;
-    ForgetTheMoneyField(runtime);
-    runtime.serialEntry = false;
+    world.GameUi().chatOpen = false;
+    ForgetTheMoneyField(world);
+    world.SerialEntry() = false;
 }
 
 Core::Expected<void, std::string> StepTheEventChipWindow(const Ui::GameUiContext& context, Ui::PanelRegistry& panels)
 {
-    Kernel::WorldRuntime& runtime = context.world.Runtime();
-    const std::int32_t window = runtime.panels.field78abb00;
+    const std::int32_t window = context.world.Panels().field78abb00;
     if (window == 0)
         return {};
-    Kernel::MouseState& mouse = runtime.mouse;
+    Kernel::MouseState& mouse = context.world.Mouse();
     if (InBox(context.mouseX, context.mouseY, WindowLeft, WindowTop, WindowRight - WindowLeft,
               WindowBottom - WindowTop))
-        runtime.ui.mouseOnUi = 1;
+        context.world.GameUi().mouseOnUi = 1;
     if (window == MutoNumberWindow)
     {
         // 0x5e6594..0x5e6864.
         if (InBox(context.mouseX, context.mouseY, ButtonLeft, MutoButtonTop, ButtonWidth, MutoButtonHeight) &&
             mouse.releasedClick)
         {
-            if (auto sent = Send(context, Protocol::Events::WriteMutoNumberRequest(), "0x5e67a0"); !sent.HasValue())
+            if (auto sent = Chat::SendRaw(context.chat, Protocol::Events::WriteMutoNumberRequest(), "0x5e67a0");
+                !sent.HasValue())
                 return sent;
             mouse.releasedClick = false;
         }
@@ -573,9 +557,9 @@ Core::Expected<void, std::string> StepTheEventChipWindow(const Ui::GameUiContext
             if (place != -1)
             {
                 const auto type = static_cast<std::uint8_t>(static_cast<std::uint32_t>(window - 1) & 0xffu);
-                if (auto sent =
-                        Send(context, Protocol::Events::WriteEventChipRegister(type, static_cast<std::uint8_t>(place)),
-                             "0x5e6bc9");
+                if (auto sent = Chat::SendRaw(
+                        context.chat, Protocol::Events::WriteEventChipRegister(type, static_cast<std::uint8_t>(place)),
+                        "0x5e6bc9");
                     !sent.HasValue())
                     return sent;
             }
@@ -590,10 +574,10 @@ Core::Expected<void, std::string> StepTheEventChipWindow(const Ui::GameUiContext
     return {};
 }
 
-Core::Expected<void, std::string> DrawTheEventChipWindow(Ui::GameHudContext& context)
+Core::Expected<void, std::string> DrawTheEventChipWindow(Ui::GameHudContext& context, const EventsState& events,
+                                                         const Tables::TablesState& tables)
 {
-    Kernel::WorldRuntime& runtime = context.world.Runtime();
-    const std::int32_t window = runtime.panels.field78abb00;
+    const std::int32_t window = context.world.Panels().field78abb00;
     if (window == 0)
         return {};
     Render::SpriteBatch& sprites = context.sprites;
@@ -606,7 +590,7 @@ Core::Expected<void, std::string> DrawTheEventChipWindow(Ui::GameHudContext& con
     // 0x5f65df: 0x554180 with 0x54ebb0(0xec), the name of NPC 236 in the NpcName(%s).txt table (0x7681eb8, loaded by
     // 0x54e7f0, CL9 milestone 2). Without a record of that type, 0x54ebb0 gives NULL and 0x554180 draws nothing: it
     // measures lstrlen(NULL), 0 characters, like the quests' title (0x41be9e).
-    const std::optional<std::string> title = Monsters::NpcNameOf(runtime.tables.npcNames, TitleNpc);
+    const std::optional<std::string> title = Monsters::NpcNameOf(tables.npcNames, TitleNpc);
     if (title)
         Ui::WindowDrawing::DrawTitle(context, WindowLeft + 0x23, WindowTop + 0xc, *title);
     else
@@ -632,7 +616,7 @@ Core::Expected<void, std::string> DrawTheEventChipWindow(Ui::GameHudContext& con
     }
     Ui::WindowDrawing::SelectFont(context, FontKind::Normal);
     context.hud.textColors = BodyColors;
-    if (auto texts = DrawTheTypeTexts(context, window); !texts.HasValue())
+    if (auto texts = DrawTheTypeTexts(context, events, window); !texts.HasValue())
         return texts;
     if (auto first = DrawTheCount(context, window, RenaItemLabel, StoneItemLabel, ItemLabelTop, items, ItemCountTop,
                                   FifthItemCountTop);
@@ -640,7 +624,7 @@ Core::Expected<void, std::string> DrawTheEventChipWindow(Ui::GameHudContext& con
         return first;
     context.hud.textColors = BodyColors;
     if (auto second = DrawTheCount(context, window, RenaCountLabel, StoneCountLabel, CountLabelTop,
-                                   runtime.panels.field78abb04, ChipCountTop, FifthChipCountTop);
+                                   context.world.Panels().field78abb04, ChipCountTop, FifthChipCountTop);
         !second.HasValue())
         return second;
     sprites.SetColor(White);
@@ -649,7 +633,7 @@ Core::Expected<void, std::string> DrawTheEventChipWindow(Ui::GameHudContext& con
 
 Core::Expected<void, std::string> DrawTheEventChipItems(Ui::GameHudContext& context)
 {
-    const std::int32_t window = context.world.Runtime().panels.field78abb00;
+    const std::int32_t window = context.world.Panels().field78abb00;
     std::int32_t type = ChipItem;
     std::uint32_t level = 0;
     if (window == StoneChipWindow || window == MutoNumberWindow)

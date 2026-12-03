@@ -8,6 +8,7 @@
 #include <glm/ext/vector_float3.hpp>
 
 #include <cstddef>
+#include <span>
 
 namespace Client::Math
 {
@@ -153,5 +154,16 @@ glm::vec3 OriginalTransformPosition(const OriginalMatrix& bone, const glm::vec3&
     const float z = F32(scale * static_cast<double>(p.z));
     return {F32(x + static_cast<double>(bodyOrigin.x)), F32(static_cast<double>(y) + static_cast<double>(bodyOrigin.y)),
             F32(static_cast<double>(z) + static_cast<double>(bodyOrigin.z))};
+}
+
+BoneTransform BoneOrZero(std::span<const BoneTransform> bones, std::size_t bone)
+{
+    return bone < bones.size() ? bones[bone] : BoneTransform(0.0f);
+}
+
+glm::vec3 OriginalBonePoint(std::span<const BoneTransform> bones, std::size_t bone, const glm::vec3& offset,
+                            float bodyScale, const glm::vec3& bodyOrigin)
+{
+    return OriginalTransformPosition(OriginalMatrixOf(BoneOrZero(bones, bone)), offset, bodyScale, bodyOrigin);
 }
 } // namespace Client::Math

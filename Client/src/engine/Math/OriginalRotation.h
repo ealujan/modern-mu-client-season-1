@@ -6,6 +6,8 @@
 #include <glm/ext/vector_float3.hpp>
 
 #include <array>
+#include <cstddef>
+#include <span>
 
 // The original's rotation as the x87 does it: a float wherever the binary stores one, 53 bits elsewhere.
 // Render/Models/HalfLifeMath gives the same rotation through quaternions, but not the same bits. Verified against the
@@ -47,4 +49,12 @@ ENGINE_API void OriginalVectorRotateInPlace(glm::vec3& v, const OriginalMatrix& 
 // +0x68) plus its origin (+0x6c).
 [[nodiscard]] ENGINE_API glm::vec3 OriginalTransformPosition(const OriginalMatrix& bone, const glm::vec3& offset,
                                                              float bodyScale, const glm::vec3& bodyOrigin);
+
+// bones[bone], or the matrix at zero for a bone the buffer does not have yet (before the first draw, Q-C318).
+[[nodiscard]] ENGINE_API BoneTransform BoneOrZero(std::span<const BoneTransform> bones, std::size_t bone);
+
+// 0x4ec110 with Translate at 1 on BoneOrZero(bones, bone).
+[[nodiscard]] ENGINE_API glm::vec3 OriginalBonePoint(std::span<const BoneTransform> bones, std::size_t bone,
+                                                     const glm::vec3& offset, float bodyScale,
+                                                     const glm::vec3& bodyOrigin);
 } // namespace Client::Math

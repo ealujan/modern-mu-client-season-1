@@ -1,4 +1,5 @@
 #include "Actors/CharacterPosition.h"
+#include "Maps/MapId.h"
 #include <glm/ext/vector_float3.hpp>
 #include <gtest/gtest.h>
 #include <bit>
@@ -30,7 +31,7 @@ struct Character
     std::uint16_t type = 0;
     std::uint16_t item = 0xffff;
     std::uint8_t safeZone = 0;
-    std::int32_t map = -1;
+    Client::Maps::MapId map{-1};
     Client::Actors::CharacterPositionState View()
     {
         return {position, angles, phase, type, item, safeZone, map};
@@ -71,7 +72,7 @@ TEST(CharacterPositionTest, MatrixPrecedesSpeedAndLiveFieldsAreReadAfterIt)
             actor.angles.z = 90.0f;
             actor.position.y = 500.0f;
             actor.item = 0x1c15;
-            actor.map = 8;
+            actor.map = Client::Maps::MapId{8};
             return 12.0;
         },
         [](float, float) { return 20.0; });
@@ -85,7 +86,7 @@ TEST(CharacterPositionTest, HeightOffsetsRespectMapItemAndSafeZonePrecedence)
         for (const int safeZone : {0, 1, 2})
         {
             Character actor;
-            actor.map = map;
+            actor.map = Client::Maps::MapId{map};
             actor.item = 0x1c15;
             actor.safeZone = static_cast<std::uint8_t>(safeZone);
             Client::Actors::UpdateCharacterPosition(
@@ -104,7 +105,7 @@ TEST(CharacterPositionTest, TerrainCanChangeTypeAndPhaseBeforeTheSineCorrection)
             actor.type = 0x154;
             actor.phase = -1.0f;
             actor.item = 0x1c15;
-            actor.map = 8;
+            actor.map = Client::Maps::MapId{8};
             return 20.0;
         });
     EXPECT_EQ(std::bit_cast<std::uint32_t>(actor.position.z), 0x41f8c6b9u);
@@ -143,14 +144,14 @@ TEST(CharacterPositionTest, OtherItemsNeverReceiveTheMapHeightOffset)
 {
     Character actor;
     actor.item = 0x1c16;
-    actor.map = 8;
+    actor.map = Client::Maps::MapId{8};
     Client::Actors::UpdateCharacterPosition(actor.View(), [] { return 0.0; }, [](float, float) { return 20.0; });
     EXPECT_EQ(actor.position.z, 20.0f);
 }
 TEST(CharacterPositionTest, BobbingUsesTheFloatSpillOfTerrainPlusMapOffset)
 {
     Character actor;
-    actor.map = 8;
+    actor.map = Client::Maps::MapId{8};
     actor.item = 0x1c15;
     actor.type = 0x154;
     Client::Actors::UpdateCharacterPosition(
@@ -183,7 +184,7 @@ TEST(CharacterPositionTest, MatchingConstMetadataCanBeBorrowed)
     const std::uint16_t type = 0x154;
     const std::uint16_t item = 0x1c15;
     const std::uint8_t safeZone = 0;
-    const std::int32_t map = 8;
+    const Client::Maps::MapId map{8};
     const PositionView view{actor.position,  actor.angles,        actor.phase,   std::cref(type),
                             std::cref(item), std::cref(safeZone), std::cref(map)};
     Client::Actors::UpdateCharacterPosition(view, [] { return 0.0; }, [](float, float) { return 20.0; });

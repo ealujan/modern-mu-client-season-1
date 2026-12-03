@@ -42,8 +42,10 @@
 #include "Terrain/WorldTerrain.h"
 #include "Audio/SoundId.h"
 
+#include "Maps/MapId.h"
 #include "support/ChatTexts.h"
 #include "support/FakeTextureStore.h"
+#include "support/GameHudContexts.h"
 #include "support/GoldenDir.h"
 #include "support/ItemFiles.h"
 #include "support/ItemSetFiles.h"
@@ -209,9 +211,9 @@ struct Game
         hero.key = HeroKey;
         hero.byte88 = 1;
         Name(hero.name, "Tejon");
-        world.Runtime().hero = 0;
-        world.Runtime().drawingEnabled = true;
-        Client::Social::ClearTheTradeForSelection(world.Runtime().trade);
+        world.SetHero(0);
+        world.DrawingEnabled() = true;
+        Client::Social::ClearTheTradeForSelection(world.Trade());
     }
     Client::Kernel::WorldEntryResources Resources()
     {
@@ -229,7 +231,7 @@ struct Game
     }
     Client::Kernel::WorldState world;
     Client::Session::ModuleStates states;
-    Client::FrontEnd::SelectionState selection{world};
+    Client::FrontEnd::SelectionState selection{world, world.Runtime().guild};
     Client::Camera::GameCamera camera;
     Client::Camera::GameCameraInput input;
     Client::Models::ClothWorld cloth{.random = CrtRandom(Seed)};
@@ -253,7 +255,7 @@ protected:
         auto loaded = Client::Terrain::LoadWorldTerrain(m_dataRoot, map);
         ASSERT_TRUE(loaded.HasValue()) << loaded.Error();
         game->states.terrain.current = std::move(loaded).Value();
-        game->world.Runtime().map = map;
+        game->world.CurrentMap() = Client::Maps::MapId{map};
         TheOtherArrives();
         sprites.Begin(Screen640);
     }
@@ -296,8 +298,7 @@ protected:
     // accepted).
     void TradeWithTheOther()
     {
-        Client::Kernel::WorldRuntime& runtime = game->world.Runtime();
-        runtime.selectedTargets[Chosen] = 1;
+        game->world.SelectedTargets()[Chosen] = 1;
         std::vector<Client::Protocol::Outgoing> sent;
         const auto asked = Client::Social::RequestATrade(
             {.world = game->world,
@@ -314,42 +315,32 @@ protected:
 
         const auto opened = Client::Social::In::ApplyTradeResponse({1, NameOf("Brezal"), 150, 0}, game->Resources());
         ASSERT_TRUE(opened.HasValue()) << opened.Error();
-        ASSERT_EQ(runtime.panels.trade, 1);
+        ASSERT_EQ(game->world.Panels().trade, 1);
         const auto added = Client::Social::In::ApplyTradeItemAdded({9, ItemBytes(StaffType)}, game->Resources());
         ASSERT_TRUE(added.HasValue()) << added.Error();
         Client::Social::In::ApplyTradeOtherMoney({2500}, game->world);
-        runtime.trade.sentMoney = 1000;
+        game->world.Trade().sentMoney = 1000;
         Client::Social::In::ApplyTradeMoneyResult({1}, game->world);
         random = CrtRandom(Seed);
     }
 
     GameHudContext Context()
     {
-        Client::Kernel::WorldRuntime& runtime = game->world.Runtime();
-        ActorState& hero = game->world.Hero();
-        return GameHudContext{.world = game->world,
-                              .random = random,
-                              .ownRecordDepth = runtime.ownRecordDepth,
-                              .cellXDepth = hero.cellXAccesses,
-                              .cellYDepth = hero.cellYAccesses,
-                              .hud = runtime.hud,
-                              .crywolfSandOverlay = runtime.crywolf.sandOverlay,
-                              .sound = sound,
-                              .sprites = sprites,
-                              .text = text,
-                              .texts = &windowTexts,
-                              .items = &game->items,
-                              .worldClock = worldClock,
-                              .mouse = mouse,
-                              .leftDown = leftDown,
-                              .guildMarks = withMarks ? &marks : nullptr};
+        GameHudContext context = Client::Tests::HudContextOf(game->world, random, sound, sprites, text);
+        context.texts = &windowTexts;
+        context.items = &game->items;
+        context.worldClock = worldClock;
+        context.mouse = mouse;
+        context.leftDown = leftDown;
+        context.guildMarks = withMarks ? &marks : nullptr;
+        return context;
     }
 
     Client::Core::Expected<void, std::string> Window()
     {
         Client::Ui::PanelRegistry panels(game->world, random);
         GameHudContext context = Context();
-        return Client::Hud::DrawTheTradeWindow(context, panels);
+        return Client::Hud::DrawTheTradeWindow(context, context.world.Runtime().guild, panels);
     }
 
     Client::Core::Expected<void, std::string> GridItems()
@@ -407,7 +398,7 @@ TEST_P(GameTradeWindowTest, TheOpenTradeDrawsTheWindowOfTheOther)
     TradeWithTheOther();
     ASSERT_TRUE(Window().HasValue());
 
-    const Client::Kernel::HudState& hud = game->world.Runtime().hud;
+    const Client::Kernel::HudState& hud = game->world.Hud();
     EXPECT_EQ(hud.tradeX, 0x104);
     EXPECT_EQ(hud.tradeY, 0);
     std::vector<std::uint16_t> expected{0x104, 0x105, Line};
@@ -486,7 +477,7 @@ TEST_P(GameTradeWindowTest, TheOthersGuildDrawsItsMarkAndName)
     guild.table[0].guildName = {'O', 'm', 'b', 'u'};
     guild.table[1].guildName = {'T', 'a', 'l', 'a', 's'};
     guild.table[1].mark.fill(5);
-    game->world.Runtime().trade.otherGuild = 0x33;
+    game->world.Trade().otherGuild = 0x33;
     ASSERT_TRUE(Window().HasValue());
 
     const std::uint16_t mark = Client::Guild::GuildMarkTextures::SlotOf(1, false).value;
@@ -517,7 +508,7 @@ TEST_P(GameTradeWindowTest, TheOthersGuildDrawsItsMarkAndName)
 TEST_P(GameTradeWindowTest, TheButtonsLightAndTheArrowMoves)
 {
     TradeWithTheOther();
-    Client::Kernel::TradeState& trade = game->world.Runtime().trade;
+    Client::Kernel::TradeState& trade = game->world.Trade();
     trade.field78abac4 = 1;
     trade.okWait = 2;
     trade.otherOk = 1;
@@ -558,7 +549,7 @@ TEST_P(GameTradeWindowTest, TheButtonsLightAndTheArrowMoves)
 TEST_P(GameTradeWindowTest, TheGridsDrawTheItemsOfBoth)
 {
     TradeWithTheOther();
-    Client::Kernel::TradeState& trade = game->world.Runtime().trade;
+    Client::Kernel::TradeState& trade = game->world.Trade();
     ASSERT_TRUE(Window().HasValue());
 
     const CrtRandom beforeEmpty = random;

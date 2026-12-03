@@ -24,7 +24,6 @@
 #include "Actors/Drawing/GameItemRenderState.h"
 #include "Models/PassColors.h"
 #include "Kernel/WorldState.h"
-#include "Kernel/WorldRuntime.h"
 #include "Ui/GameHudContext.h"
 #include "Ui/KitMetrics.h"
 
@@ -809,7 +808,7 @@ void SpendUiItemRandoms(Ui::GameHudContext& context, std::int32_t model, std::ui
     // The set pass of 0x60b3d0 (0x60cbff..0x60cc29), with the x87 pulse not going through a float.
     if ((setKind == 1 || setKind == 2) &&
         Models::SetPulseIsOff(Models::SetPulseAt(static_cast<double>(context.worldClock))))
-        context.world.Runtime().itemRender.selections[static_cast<std::uint16_t>(model)] = context.random.Next() % 100;
+        context.world.ItemRender().selections[static_cast<std::uint16_t>(model)] = context.random.Next() % 100;
 }
 } // namespace
 
@@ -834,7 +833,7 @@ Core::Expected<void, std::string> DrawUiItem(Ui::GameHudContext& context, const 
                                              std::uint32_t level, std::uint8_t excellent, std::uint8_t set, bool always)
 {
     // 0x5e1486..0x5e1d69: under the mouse, the box's point and 0x620480 with it (no effects outside 0x7d36834).
-    const bool hovered = UiItemHovered(box, context.mouse, context.world.Runtime().cursorItemCount, always);
+    const bool hovered = UiItemHovered(box, context.mouse, context.world.Cursor().count, always);
     const auto anchor = UiItemAnchor(type, level, box);
     if (!anchor.HasValue())
         return Core::Unexpected(anchor.Error());

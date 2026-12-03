@@ -38,6 +38,7 @@ struct GameUiContext;
 namespace Client::Items
 {
 struct InventoryServices;
+struct ItemsState;
 } // namespace Client::Items
 
 namespace Client::PetTrainer
@@ -73,7 +74,7 @@ void ScanTheTrainerBox(Kernel::WorldState& world, Crt::CrtRandom& random);
 [[nodiscard]] GAME_API std::uint32_t TrainerMixPrice(std::uint8_t kind);
 
 // 0x421d90 (from 0x44c633): zeroes the 0x48 bytes of 0x723918..0x72395f, the last thing the pets' tooltip asked for
-// (0x422990, P-C126): the type and D+4 of WorldRuntime::petTooltipQuery. Keeps its key 0x723914 and the pet stats
+// (0x422990, P-C126): the type and D+4 of WorldState::PetTooltipQuery(). Keeps its key 0x723914 and the pet stats
 // that start at 0x723960.
 void ForgetThePetTooltipQuery(Kernel::WorldState& world);
 
@@ -100,6 +101,7 @@ struct PetRecoveryQuote
 struct PetQuoteContext
 {
     Kernel::WorldState& world;
+    Items::ItemsState& itemsState;
     Crt::CrtRandom& random;
     std::uint8_t& ownRecordDepth;
     const Tables::ItemTable* items = nullptr;
@@ -112,8 +114,8 @@ struct PetQuoteContext
                                                                                 std::size_t button);
 
 // 0x44b4e0: with 0x724580 at 0, at 4 or outside 1..3, nothing.
-[[nodiscard]] GAME_API Core::Expected<void, std::string> StepTheTrainer(const Ui::GameUiContext& context,
-                                                                        Ui::PanelRegistry& panels);
+[[nodiscard]] GAME_API Core::Expected<void, std::string>
+StepTheTrainer(const Ui::GameUiContext& context, Ui::PanelRegistry& panels, Items::ItemsState& items);
 
 // 0x44b540, mode 1. The mouse in [0xd5, 0x1aa) × [0x5a, 0x122) belongs to the UI. With the click, the three buttons
 // ([0x103, 0x17b) × [0xb4 + 0x1e · i, +0x16)) clear the click and the button: 0 goes to mode 2 (0x449960), 1 to 3 and
@@ -128,7 +130,8 @@ struct PetQuoteContext
 // price's low byte> with the XOR32 and in C3, close the trainer (0x4499b0) and call 0x421d90. Without a button, the
 // close one clears both and closes. The rand(): the 3848 of each own-record close that leaves it at 0 (one or two in
 // 0x44b190 and the step's) and the C3's two.
-[[nodiscard]] Core::Expected<void, std::string> StepThePetRecovery(const Ui::GameUiContext& context);
+[[nodiscard]] Core::Expected<void, std::string> StepThePetRecovery(const Ui::GameUiContext& context,
+                                                                   Items::ItemsState& items);
 
 // 0x44d010, mode 3. The mouse in [0x104, 0x1c2) × [0, 0x1b1) belongs to the UI. With the click, the mix button
 // ([0x14f, 0x17b) × [0x12c, 0x14c)) clears the click and the button and, with the mix the previous step's 0x44ae10

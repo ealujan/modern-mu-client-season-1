@@ -1,5 +1,6 @@
 #include "Core/Expected.h"
 #include "Crt/CrtRandom.h"
+#include "Maps/MapId.h"
 #include "Math/X87.h"
 #include "Particles/IParticleTrigonometry.h"
 #include "Particles/KalimaParticleKernels.h"
@@ -73,7 +74,7 @@ Client::Core::Expected<void, ParticleError> Step(Particles& particles, CrtRandom
                                                  RecordingSine& sine,
                                                  std::vector<Client::Kernel::WorldObject>* objects = nullptr)
 {
-    const std::int32_t map = 54;
+    const Client::Maps::MapId map{54};
     Client::Particles::ParticleObjectOwners owners;
     if (objects != nullptr)
     {

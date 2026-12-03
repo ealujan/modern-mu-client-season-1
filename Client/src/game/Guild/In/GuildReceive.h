@@ -33,17 +33,23 @@ class ITextMeasure;
 namespace Client::Kernel
 {
 class WorldState;
+struct BattleScores;
 struct WorldEntryResources;
-struct WorldRuntime;
 } // namespace Client::Kernel
 
 namespace Client::Chat
 {
 struct ChatReceiveContext;
+struct ChatRuntime;
 } // namespace Client::Chat
 
+namespace Client::Guild
+{
+struct GuildState;
+} // namespace Client::Guild
+
 // The incoming guild, union and war packets (CL9 milestone 8; 04 § El gremio, la alianza y la guerra; 06 § El
-// gremio): what 0x4e2b10 and its functions do on WorldRuntime::guild, the characters, the panels and the chat. None
+// gremio): what 0x4e2b10 and its functions do on the guild state, the characters, the panels and the chat. None
 // looks at the scene or the encryption flag.
 namespace Client::Guild::In
 {
@@ -51,6 +57,9 @@ namespace Client::Guild::In
 struct GuildReceiveContext
 {
     Kernel::WorldState& world;
+    GuildState& guild;
+    Chat::ChatRuntime& chat;
+    Kernel::BattleScores& battleScores;
     // The CRT's rand(): the panels registry's queries draw it (0x6599a0 and 0x65cae0).
     Crt::CrtRandom& random;
     // What measures the messages (0x555190, 0x554610) and the dialog's rows (0x6600d0); without it, whatever uses them
@@ -86,6 +95,6 @@ struct GuildReceiveContext
 
 // 0x4c665f: 0x651680 with the text of the chat's 0D with 2, to the list of the guild window's notice.
 [[nodiscard]] GAME_API Core::Expected<void, std::string>
-AddTheNoticeToTheGuildWindow(Kernel::WorldRuntime& runtime, const Render::Text::ITextMeasure& measure,
+AddTheNoticeToTheGuildWindow(Kernel::WorldState& world, GuildState& guild, const Render::Text::ITextMeasure& measure,
                              Core::PixelSize screen, std::string_view text);
 } // namespace Client::Guild::In

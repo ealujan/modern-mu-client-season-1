@@ -2,12 +2,13 @@
 
 #include "Core/Expected.h"
 #include "Crt/CrtRandom.h"
+#include "Maps/MapId.h"
 #include "Tables/ItemTable.h"
 #include "Models/Skeleton.h"
 #include "Kernel/ActorState.h"
 #include "Actors/PlayerActionSpeeds.h"
 #include "Kernel/SceneId.h"
-#include "Kernel/WorldRuntime.h"
+#include "Kernel/WorldState.h"
 #include "support/PlayerActors.h"
 #include "Actors/MovementSpeed.h"
 
@@ -15,6 +16,7 @@
 
 #include <array>
 #include <cstdint>
+#include <memory>
 #include <optional>
 #include <string>
 
@@ -26,15 +28,11 @@ protected:
     void Walk(Client::Kernel::ActorState& actor, bool hero = true)
     {
         auto walked = Client::Actors::SetActorWalk(
-            actor, {{m_runtime, Client::Kernel::SceneId::Game, m_skeleton, &m_items, m_random}, m_speeds, hero});
+            actor, {{*m_world, m_map, Client::Kernel::SceneId::Game, m_skeleton, &m_items, m_random}, m_speeds, hero});
         ASSERT_TRUE(walked.HasValue()) << (walked.HasValue() ? "" : walked.Error());
     }
-    Client::Kernel::WorldRuntime m_runtime = []
-    {
-        Client::Kernel::WorldRuntime value{};
-        value.map = 0;
-        return value;
-    }();
+    std::unique_ptr<Client::Kernel::WorldState> m_world = std::make_unique<Client::Kernel::WorldState>();
+    Client::Maps::MapId m_map = Client::Maps::MapId{0};
     Client::Models::Skeleton m_skeleton = Client::Tests::PlayerActionsSkeleton();
     Client::Tables::ItemTable m_items = Client::Tests::ItemsMarking({0x213, 0x227, 0xc12});
     Client::Crt::CrtRandom m_random{1};
@@ -45,7 +43,7 @@ TEST_F(ActorWalkTest, RunRequiresClassOrTheMapSpecificLevelFivePart)
 {
     for (std::int32_t map : {0, 3, 7, 24, 29, 36})
     {
-        m_runtime.map = map;
+        m_map = Client::Maps::MapId{map};
         for (int characterClass : {0, 1, 2, 3, 4, 11, 12})
         {
             auto actor = Client::Tests::UnarmedPlayer(static_cast<std::uint8_t>(characterClass));
@@ -108,15 +106,15 @@ TEST_F(ActorWalkTest, FenrirCounterGrowsInsideRunGuardAndUsesItsSoundRandom)
 {
     auto actor = Client::Tests::UnarmedPlayer();
     actor.pet.model = 0x1c37;
-    m_runtime.movementSpeed.itemCounterBits = 19;
+    m_world->MovementSpeed().itemCounterBits = 19;
     Walk(actor);
-    EXPECT_EQ(m_runtime.movementSpeed.itemCounterBits, 20U);
+    EXPECT_EQ(m_world->MovementSpeed().itemCounterBits, 20U);
     EXPECT_EQ(actor.run, 0);
     EXPECT_EQ(actor.animation.action, 0x6a);
     EXPECT_EQ(m_random.State(), Client::Tests::AfterDraws(1, 1).State());
     actor.run = 255;
     Walk(actor);
-    EXPECT_EQ(m_runtime.movementSpeed.itemCounterBits, 20U);
+    EXPECT_EQ(m_world->MovementSpeed().itemCounterBits, 20U);
 }
 
 TEST_F(ActorWalkTest, WeaponBranchesPreserveSignedRangesAndTheRunningDualHandShortcut)
@@ -182,7 +180,7 @@ TEST_F(ActorWalkTest, MountedFlyingSwimmingAndSafeRavenBranchesSelectBeforeWeapo
         actor.pet.model = sample.pet;
         actor.wings.model = sample.wings;
         actor.safeZone = static_cast<std::uint8_t>(sample.safe);
-        m_runtime.map = sample.map;
+        m_map = Client::Maps::MapId{sample.map};
         Walk(actor);
         EXPECT_EQ(actor.animation.action, sample.action);
     }
@@ -199,7 +197,7 @@ TEST_F(ActorWalkTest, MissingWeaponTableFailsAfterRunAndSharedSpeedWritesWithout
     actor.hands[0].model = 0x213;
     actor.run = 39;
     const auto walked = Client::Actors::SetActorWalk(
-        actor, {{m_runtime, Client::Kernel::SceneId::Game, m_skeleton, nullptr, m_random}, m_speeds, true});
+        actor, {{*m_world, m_map, Client::Kernel::SceneId::Game, m_skeleton, nullptr, m_random}, m_speeds, true});
     EXPECT_FALSE(walked.HasValue());
     EXPECT_EQ(actor.run, 40);
     EXPECT_FLOAT_EQ(m_speeds.Speed(22, 9.0f), 0.34f);
@@ -213,7 +211,7 @@ TEST_F(ActorWalkTest, NonplayerUsesItsOwnSkeletonWithoutWritingPlayerSpeeds)
     m_speeds.SetWalking(true);
     const auto walked = Client::Actors::SetActorWalk(
         actor,
-        {{m_runtime, Client::Kernel::SceneId::Game, m_skeleton, nullptr, m_random}, m_speeds, true, &m_skeleton});
+        {{*m_world, m_map, Client::Kernel::SceneId::Game, m_skeleton, nullptr, m_random}, m_speeds, true, &m_skeleton});
     ASSERT_TRUE(walked.HasValue()) << (walked.HasValue() ? "" : walked.Error());
     EXPECT_EQ(actor.animation.action, 2);
     EXPECT_EQ(actor.run, 1);
@@ -229,12 +227,12 @@ TEST_F(ActorWalkTest, MissingNonplayerSkeletonLeavesTheModelActionAloneAndKeepsW
     const std::array<std::int16_t, 10> fallbackSounds{};
     m_speeds.SetWalking(true);
 
-    const auto walked =
-        Client::Actors::SetActorWalk(actor, {{m_runtime, Client::Kernel::SceneId::Game, m_skeleton, nullptr, m_random},
-                                             m_speeds,
-                                             true,
-                                             nullptr,
-                                             fallbackSounds});
+    const auto walked = Client::Actors::SetActorWalk(
+        actor, {{*m_world, m_map, Client::Kernel::SceneId::Game, m_skeleton, nullptr, m_random},
+                m_speeds,
+                true,
+                nullptr,
+                fallbackSounds});
 
     ASSERT_TRUE(walked.HasValue()) << (walked.HasValue() ? "" : walked.Error());
     EXPECT_EQ(actor.animation.action, 1);
@@ -249,7 +247,7 @@ TEST_F(ActorWalkTest, Type16dRequestsItsUnconditionalSoundWithoutDrawingRandom)
     actor.type = 0x16d;
     const auto walked = Client::Actors::SetActorWalk(
         actor,
-        {{m_runtime, Client::Kernel::SceneId::Game, m_skeleton, nullptr, m_random}, m_speeds, true, &m_skeleton});
+        {{*m_world, m_map, Client::Kernel::SceneId::Game, m_skeleton, nullptr, m_random}, m_speeds, true, &m_skeleton});
     ASSERT_TRUE(walked.HasValue()) << (walked.HasValue() ? "" : walked.Error());
     ASSERT_TRUE(walked.Value().sound.has_value());
     EXPECT_EQ(*walked.Value().sound, Client::Audio::SoundId{0x7c});
@@ -272,8 +270,10 @@ TEST_F(ActorWalkTest, AMonsterChosenToSoundDrawsItsWalkWord)
         actor.type = Model;
         actor.subtype = subtype;
         return Client::Actors::SetActorWalk(
-            actor,
-            {{m_runtime, Client::Kernel::SceneId::Game, m_skeleton, nullptr, m_random}, m_speeds, false, &m_skeleton});
+            actor, {{*m_world, m_map, Client::Kernel::SceneId::Game, m_skeleton, nullptr, m_random},
+                    m_speeds,
+                    false,
+                    &m_skeleton});
     };
 
     const auto unwritten = walk(0);
@@ -281,7 +281,7 @@ TEST_F(ActorWalkTest, AMonsterChosenToSoundDrawsItsWalkWord)
     EXPECT_EQ(unwritten.Value().sound, Client::Audio::SoundId{0xd2});
     EXPECT_EQ(m_random.State(), Client::Tests::AfterDraws(seed, 2).State());
 
-    m_runtime.modelSounds[Model] = {0x30, 0x31, -1, -1, -1, -1, -1, -1, -1, -1};
+    m_world->ModelSounds()[Model] = {0x30, 0x31, -1, -1, -1, -1, -1, -1, -1, -1};
     const auto ninth = walk(9);
     ASSERT_TRUE(ninth.HasValue()) << (ninth.HasValue() ? "" : ninth.Error());
     auto expected = Client::Tests::AfterDraws(seed, 1);
@@ -289,7 +289,7 @@ TEST_F(ActorWalkTest, AMonsterChosenToSoundDrawsItsWalkWord)
     EXPECT_EQ(ninth.Value().sound, Client::Audio::SoundId{0x30 + word + 5 + 0xd2});
     EXPECT_EQ(m_random.State(), expected.State());
 
-    m_runtime.modelSounds[Model][0] = -1;
+    m_world->ModelSounds()[Model][0] = -1;
     const auto silent = walk(0);
     ASSERT_TRUE(silent.HasValue()) << (silent.HasValue() ? "" : silent.Error());
     EXPECT_FALSE(silent.Value().sound.has_value());
@@ -303,18 +303,18 @@ TEST(ActorFootstepTest, ThresholdsUsePersistentLatchesAndDoNotDrawRandom)
     auto actor = Client::Tests::UnarmedPlayer();
     actor.animation.action = 13;
     actor.animation.frame = 1.49f;
-    auto sounds = Client::Actors::TakeActorFootstepSounds(actor, 0, 0);
+    auto sounds = Client::Actors::TakeActorFootstepSounds(actor, Client::Maps::MapId{0}, 0);
     EXPECT_FALSE(sounds[0]);
     EXPECT_EQ(actor.firstFootstepSound, 0);
     actor.animation.frame = 1.5f;
-    sounds = Client::Actors::TakeActorFootstepSounds(actor, 0, 0);
+    sounds = Client::Actors::TakeActorFootstepSounds(actor, Client::Maps::MapId{0}, 0);
     EXPECT_EQ(sounds[0], 9);
     EXPECT_EQ(actor.firstFootstepSound, 1);
     EXPECT_EQ(actor.secondFootstepSound, 0);
-    sounds = Client::Actors::TakeActorFootstepSounds(actor, 0, 0);
+    sounds = Client::Actors::TakeActorFootstepSounds(actor, Client::Maps::MapId{0}, 0);
     EXPECT_FALSE(sounds[0]);
     actor.animation.frame = 4.5f;
-    sounds = Client::Actors::TakeActorFootstepSounds(actor, 2, 0);
+    sounds = Client::Actors::TakeActorFootstepSounds(actor, Client::Maps::MapId{2}, 0);
     EXPECT_FALSE(sounds[0]);
     EXPECT_EQ(sounds[1], 10);
     EXPECT_EQ(actor.secondFootstepSound, 1);
@@ -325,7 +325,7 @@ TEST(ActorFootstepTest, FlyingActionsSetTheLatchesButSuppressSounds)
     auto actor = Client::Tests::UnarmedPlayer();
     actor.animation.action = 0x1e;
     actor.animation.frame = 5.0f;
-    const auto sounds = Client::Actors::TakeActorFootstepSounds(actor, 0, 0);
+    const auto sounds = Client::Actors::TakeActorFootstepSounds(actor, Client::Maps::MapId{0}, 0);
     EXPECT_FALSE(sounds[0]);
     EXPECT_FALSE(sounds[1]);
     EXPECT_EQ(actor.firstFootstepSound, 1);
@@ -358,7 +358,8 @@ TEST(ActorFootstepTest, MapLayerAndSafeZoneChooseTheNativeSound)
         actor.animation.action = 13;
         actor.animation.frame = 5.0f;
         actor.safeZone = static_cast<std::uint8_t>(sample.safe);
-        const auto sounds = Client::Actors::TakeActorFootstepSounds(actor, sample.map, sample.layer);
+        const auto sounds =
+            Client::Actors::TakeActorFootstepSounds(actor, Client::Maps::MapId{sample.map}, sample.layer);
         EXPECT_EQ(sounds[0], sample.sound);
         EXPECT_EQ(sounds[1], sample.sound);
     }
@@ -383,7 +384,7 @@ TEST_F(ActorWalkTest, AnotherModelSoundsFromItsModelTable)
             actor.subtype = subtype;
             Client::Crt::CrtRandom random(seed);
             const auto walked = Client::Actors::SetActorWalk(
-                actor, {{m_runtime, Client::Kernel::SceneId::Game, m_skeleton, nullptr, random},
+                actor, {{*m_world, m_map, Client::Kernel::SceneId::Game, m_skeleton, nullptr, random},
                         m_speeds,
                         false,
                         &m_skeleton,
@@ -399,7 +400,7 @@ TEST_F(ActorWalkTest, AnotherModelSoundsFromItsModelTable)
 
             Client::Crt::CrtRandom quiet(seed);
             const auto muted = Client::Actors::SetActorWalk(
-                actor, {{m_runtime, Client::Kernel::SceneId::Game, m_skeleton, nullptr, quiet},
+                actor, {{*m_world, m_map, Client::Kernel::SceneId::Game, m_skeleton, nullptr, quiet},
                         m_speeds,
                         false,
                         &m_skeleton,
@@ -409,7 +410,7 @@ TEST_F(ActorWalkTest, AnotherModelSoundsFromItsModelTable)
 
             Client::Crt::CrtRandom missing(seed);
             const auto unknown = Client::Actors::SetActorWalk(
-                actor, {{m_runtime, Client::Kernel::SceneId::Game, m_skeleton, nullptr, missing},
+                actor, {{*m_world, m_map, Client::Kernel::SceneId::Game, m_skeleton, nullptr, missing},
                         m_speeds,
                         false,
                         &m_skeleton});
@@ -444,7 +445,7 @@ TEST_F(ActorWalkTest, TheSubtypes209To211AskForTheirLeadSoundBeforeTheTable)
         plain.type = 0x153;
         Client::Crt::CrtRandom reference(seed);
         const auto expected = Client::Actors::SetActorWalk(
-            plain, {{m_runtime, Client::Kernel::SceneId::Game, m_skeleton, nullptr, reference},
+            plain, {{*m_world, m_map, Client::Kernel::SceneId::Game, m_skeleton, nullptr, reference},
                     m_speeds,
                     false,
                     &m_skeleton,
@@ -458,7 +459,7 @@ TEST_F(ActorWalkTest, TheSubtypes209To211AskForTheirLeadSoundBeforeTheTable)
             actor.subtype = subtype;
             Client::Crt::CrtRandom random(seed);
             const auto walked = Client::Actors::SetActorWalk(
-                actor, {{m_runtime, Client::Kernel::SceneId::Game, m_skeleton, nullptr, random},
+                actor, {{*m_world, m_map, Client::Kernel::SceneId::Game, m_skeleton, nullptr, random},
                         m_speeds,
                         false,
                         &m_skeleton,
@@ -469,7 +470,7 @@ TEST_F(ActorWalkTest, TheSubtypes209To211AskForTheirLeadSoundBeforeTheTable)
 
             Client::Crt::CrtRandom quiet(seed);
             const auto muted = Client::Actors::SetActorWalk(
-                actor, {{m_runtime, Client::Kernel::SceneId::Game, m_skeleton, nullptr, quiet},
+                actor, {{*m_world, m_map, Client::Kernel::SceneId::Game, m_skeleton, nullptr, quiet},
                         m_speeds,
                         false,
                         &m_skeleton,

@@ -1,5 +1,6 @@
 #include "Movement/GateCheck.h"
 
+#include "Maps/MapId.h"
 #include "Tables/GateRecord.h"
 #include "Tables/GateTable.h"
 #include "Movement/GateCheckState.h"
@@ -65,7 +66,7 @@ TEST(GateCheckTest, RequestsTheEntryIndexRatherThanItsTarget)
 TEST(GateCheckTest, RequestsTheFirstAndLastIndicesOnANonzeroMap)
 {
     auto state = Ready();
-    state.map = 7;
+    state.map = Client::Maps::MapId{7};
     auto record = Entry;
     record.map = 7;
     for (const std::size_t index : {0u, 255u})
@@ -80,7 +81,7 @@ TEST(GateCheckTest, RequestsTheFirstAndLastIndicesOnANonzeroMap)
 TEST(GateCheckTest, TheCurrentMapIsComparedWithoutByteTruncation)
 {
     auto state = Ready();
-    state.map = 256;
+    state.map = Client::Maps::MapId{256};
 
     const auto decision = Check(1, state);
     ExpectNothing(decision);
@@ -128,11 +129,11 @@ TEST(GateCheckTest, OnlyFlagOneAndTheCurrentMapQualify)
         EXPECT_FALSE(decision.clearWarpPending);
     }
     auto state = Ready();
-    state.map = 1;
+    state.map = Client::Maps::MapId{1};
     const auto otherMap = Check(1, state);
     ExpectNothing(otherMap);
     EXPECT_FALSE(otherMap.clearWarpPending);
-    state.map = -1;
+    state.map = Client::Maps::MapId{-1};
     const auto negativeMap = Check(1, state);
     ExpectNothing(negativeMap);
     EXPECT_FALSE(negativeMap.clearWarpPending);

@@ -3,6 +3,7 @@
 #include "Assets/ModelIds.h"
 #include "Core/Expected.h"
 #include "Data/Models/Model.h"
+#include "Maps/MapId.h"
 #include "Math/Angles.h"
 #include "Math/X87.h"
 #include "Render/ModelBatch.h"
@@ -47,7 +48,7 @@ constexpr float QuarterTurn = Math::QuarterTurnAsFloat;
 constexpr float VisibleAlpha = .01f;
 constexpr std::int16_t InvisibleBird = Assets::RidingSpearModel;
 constexpr std::int16_t StormBird = Assets::Monster32Model;
-constexpr std::int32_t Icarus = 10;
+constexpr Maps::MapId Icarus = Maps::IcarusMap;
 using Math::F32;
 Models::AnimationState AnimationOf(const FaunaObject& object)
 {
@@ -75,12 +76,12 @@ bool Seen(const FaunaObject& object, const Terrain::TerrainPolygon& polygon)
     return Terrain::PolygonContains(polygon, F32(static_cast<double>(object.position.x) * .01f),
                                     F32(static_cast<double>(object.position.y) * .01f), -20);
 }
-glm::vec3 Flatten(const glm::vec3& world, const glm::vec3& origin, std::int32_t map)
+glm::vec3 Flatten(const glm::vec3& world, const glm::vec3& origin, Maps::MapId map)
 {
     // 0x4f0040..0x4f0089: x/z retained, the Y difference stored in f32 before restoring the origin.
     const double x = static_cast<double>(world.x) - origin.x, z = static_cast<double>(world.z) - origin.z;
     const float y = F32(static_cast<double>(world.y) - origin.y);
-    const double spread = map == 30 ? 2500 : 2000;
+    const double spread = map == Maps::CastleSiegeMap ? 2500 : 2000;
     const double projected = ((x + spread) * z) / (z - 4000);
     return {F32((projected + x) + origin.x), F32(static_cast<double>(y) + origin.y),
             F32(static_cast<double>(origin.z) + 5)};

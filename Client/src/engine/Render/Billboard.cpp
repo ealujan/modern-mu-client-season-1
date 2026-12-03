@@ -20,18 +20,6 @@ namespace
 {
 using Math::F32;
 
-// 0x5fccc0: the point times the 3 × 4 matrix plus the translation, each component in 53 bits with its sums' order.
-glm::vec3 VectorTransform(const glm::vec3& v, const Math::OriginalMatrix& m)
-{
-    const auto at = [&m](std::size_t k) { return static_cast<double>(m[k]); };
-    const double x = v.x;
-    const double y = v.y;
-    const double z = v.z;
-    return {F32((((at(1) * y) + (at(2) * z)) + (x * at(0))) + at(3)),
-            F32((((at(4) * x) + (at(5) * y)) + (at(6) * z)) + at(7)),
-            F32((((at(8) * x) + (at(9) * y)) + (at(10) * z)) + at(11))};
-}
-
 constexpr int ThreeComponents = 3;
 constexpr double Half = Math::HalfAsDouble;
 } // namespace
@@ -53,7 +41,7 @@ std::array<BillboardCorner, 4> MakeBillboardGeometry(const Math::OriginalMatrix&
                                                      float width, float height, float rotation, glm::vec2 uv,
                                                      glm::vec2 uvSize)
 {
-    const glm::vec3 eye = VectorTransform(position, view);
+    const glm::vec3 eye = Math::OriginalVectorTransform(position, view);
     // The half width stays on the x87 stack (exact) and is also stored as float; the half height, as float.
     const double halfWidth = static_cast<double>(width) * Half;
     const float halfWidthFloat = F32(halfWidth);

@@ -9,6 +9,7 @@
 #include "Terrain/TerrainLighting.h"
 #include "Terrain/DynamicWorldLight.h"
 
+#include "Maps/MapId.h"
 #include "support/ParticleDrawRecorder.h"
 #include "support/WorldObjectVectors.h"
 
@@ -424,7 +425,7 @@ TEST(ParticlesTest, TheGallopDustMovesTwiceBrakesAndSitsOnTheGround)
     dust.angles = glm::vec3(0.0f);
     Client::Particles::PortableParticleTrigonometry trigonometry;
     const float clock = 0.0f;
-    const std::int32_t map = 0;
+    const Client::Maps::MapId map{0};
     glm::vec2 asked{};
     std::int32_t textureAsked = 0;
     const auto stepped = Client::Particles::StepParticlesChecked(
@@ -480,7 +481,7 @@ TEST(ParticlesTest, TheGallopDustNeedsTheGroundAndItsTexture)
         dust.angles = glm::vec3(0.0f);
         Client::Particles::PortableParticleTrigonometry trigonometry;
         const float clock = 0.0f;
-        const std::int32_t map = 0;
+        const Client::Maps::MapId map{0};
         const Client::Particles::ParticleTerrainHeight ground =
             withGround ? Client::Particles::ParticleTerrainHeight([](float, float) { return 250.0; })
                        : Client::Particles::ParticleTerrainHeight{};
@@ -549,7 +550,7 @@ TEST(ParticlesTest, TheEarthquakeExplosionCountsItsFramesAndLightsTheGround)
 
     Client::Particles::PortableParticleTrigonometry trigonometry;
     const float clock = 0.0f;
-    const std::int32_t map = 0;
+    const Client::Maps::MapId map{0};
     CrtRandom expectedRandom(1);
     for (const std::int32_t life : {19, 18, 17})
     {

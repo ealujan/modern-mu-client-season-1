@@ -4,7 +4,6 @@
 #include "Crt/CrtRandom.h"
 #include "Kernel/ActorState.h"
 #include "Kernel/CharacterClass.h"
-#include "Kernel/WorldRuntime.h"
 #include "Kernel/WorldState.h"
 #include "Maps/MapId.h"
 #include "Models/LogicalAccess.h"
@@ -315,9 +314,8 @@ IPanelDialog* PanelTable::Dialog() const
 // 0x661b90.
 bool CastleSeniorBusy(const Kernel::WorldState& world)
 {
-    const Kernel::WorldRuntime& runtime = world.Runtime();
-    return runtime.cursorItemCount > 0 ||
-           std::ranges::any_of(runtime.npcGrids.chaosBox, [](const auto& item) { return item.id != EmptySlot; });
+    return world.Cursor().count > 0 ||
+           std::ranges::any_of(world.NpcGrids().chaosBox, [](const auto& item) { return item.id != EmptySlot; });
 }
 
 // 0x6689d0.
@@ -328,8 +326,7 @@ bool HeroCanCraftAtTheCastle(const Kernel::WorldState& world)
 }
 
 PanelRegistry::PanelRegistry(Kernel::WorldState& world, Crt::CrtRandom& random, const GameUiContext* frame)
-    : m_world(world), m_random(random), m_frame(frame), m_state(world.Runtime().panels),
-      m_dialogs(world.Runtime().dialogs)
+    : m_world(world), m_random(random), m_frame(frame), m_state(world.Panels()), m_dialogs(world.Dialogs())
 {
 }
 
@@ -337,12 +334,12 @@ PanelRegistry::PanelRegistry(const GameUiContext& frame) : PanelRegistry(frame.w
 
 IPanel* PanelRegistry::PanelOf(PanelId id) const
 {
-    return m_world.Runtime().panelTable.PanelOf(id);
+    return m_world.PanelTable().PanelOf(id);
 }
 
 PanelDialogAnswer PanelRegistry::DialogAnswer() const
 {
-    IPanelDialog* dialog = m_world.Runtime().panelTable.Dialog();
+    IPanelDialog* dialog = m_world.PanelTable().Dialog();
     if (dialog == nullptr)
         return {};
     return [dialog](PanelDialogOwner owner, std::uint32_t reason) { return dialog->Answer(owner, reason); };
@@ -381,7 +378,7 @@ bool PanelRegistry::IsOpen(PanelId id)
     case FriendsPanel:
     {
         // 0x490a00(old+0x48): the friends window in the old manager.
-        Ui::OldWindowManager& oldWindows = m_world.Runtime().oldWindows;
+        Ui::OldWindowManager& oldWindows = m_world.OldWindows();
         return FindTheOldWindow(oldWindows, oldWindows.friends) != nullptr;
     }
     case MovePanel:
@@ -453,13 +450,13 @@ bool PanelRegistry::CanOpen(PanelId id)
         return false;
     if (const auto beside = std::ranges::find(OpensOnlyBeside, id, &KeptOpen::id); beside != OpensOnlyBeside.end())
         return IsOpen(beside->kept);
-    const std::int32_t map = m_world.Runtime().map;
+    const Maps::MapId map = m_world.CurrentMap();
     return (id != FriendsPanel && id != CommandsPanel) || map < FirstChaosCastleMap || map > LastChaosCastleMap;
 }
 
 Core::Expected<bool, std::string> PanelRegistry::Open(PanelId id, std::uint32_t auxiliary)
 {
-    if (IsOpen(id) || !CanOpen(id) || m_world.Runtime().ui.logoutRequested)
+    if (IsOpen(id) || !CanOpen(id) || m_world.GameUi().logoutRequested)
         return false;
     if (m_dialogs.current != PanelFriendlyDialog)
         PushDialog(m_dialogs, 0);
@@ -871,8 +868,8 @@ Core::Expected<bool, std::string> PanelRegistry::CloseByMask(PanelId mask, bool 
         case FriendsPanel:
         {
             // 0x6584e5: 0x4914e0.
-            Kernel::WorldRuntime& runtime = m_world.Runtime();
-            if (auto closed = DropTheFriendsWindow(runtime.oldWindows, runtime.ui.pressedButton); !closed.HasValue())
+            if (auto closed = DropTheFriendsWindow(m_world.OldWindows(), m_world.GameUi().pressedButton);
+                !closed.HasValue())
                 return Core::Unexpected(std::move(closed).Error());
             break;
         }
@@ -990,7 +987,7 @@ Core::Expected<void, std::string> PanelRegistry::StepTheObjectPanels()
 {
     if (PanelDialogHandle(m_state.delegated.panelDialog) != 0)
     {
-        IPanelDialog* dialog = m_world.Runtime().panelTable.Dialog();
+        IPanelDialog* dialog = m_world.PanelTable().Dialog();
         if (dialog == nullptr || m_frame == nullptr)
             return Core::Unexpected(
                 std::string("0x6605b0: el paso del diálogo de los paneles sin el mouse ni el reloj"));
@@ -1014,7 +1011,7 @@ Core::Expected<void, std::string> PanelRegistry::StepTheObjectPanels()
 
 Core::Expected<void, std::string> PanelRegistry::DrawTheWindows(GameHudContext& context)
 {
-    const PanelTable& table = m_world.Runtime().panelTable;
+    const PanelTable& table = m_world.PanelTable();
     for (const PanelId window : WindowsInDrawOrder)
     {
         IPanel* panel = table.WindowOf(window);
@@ -1072,8 +1069,7 @@ std::int32_t PanelRegistry::WorldWidth()
 
 void PanelRegistry::PlayTheSounds() const
 {
-    Kernel::WorldRuntime& runtime = m_world.Runtime();
-    runtime.RequestSound(FirstPanelSound);
-    runtime.RequestSound(SecondPanelSound);
+    m_world.RequestSound(FirstPanelSound);
+    m_world.RequestSound(SecondPanelSound);
 }
 } // namespace Client::Ui

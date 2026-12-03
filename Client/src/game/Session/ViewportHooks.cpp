@@ -5,7 +5,6 @@
 #include "Kernel/ActorState.h"
 #include "Kernel/JointRequest.h"
 #include "Kernel/ModelEffectArguments.h"
-#include "Kernel/WorldRuntime.h"
 #include "Kernel/WorldState.h"
 #include "Combat/BlastEffectCalls.h"
 #include "CastleSiege/CastleBattleActors.h"
@@ -73,7 +72,8 @@ Core::Expected<void, std::string> ViewportHooks::CreateTheKalimaBeam(Kernel::Act
 
 Core::Expected<void, std::string> ViewportHooks::RefreshTheSiegePanel() const
 {
-    return CastleSiege::RefreshTheSiegePanel(m_resources.world.Runtime());
+    return CastleSiege::RefreshTheSiegePanel(m_resources.world.Runtime().castleSiege,
+                                             m_resources.world.GuildDirectory(), m_resources.world.CurrentMap());
 }
 
 std::uint8_t ViewportHooks::PublishedHeroClass() const
@@ -147,12 +147,12 @@ ViewportLeaveHooks::ViewportLeaveHooks(Kernel::WorldState& world) : m_world(worl
 
 void ViewportLeaveHooks::ForgetTheSwitchHolder(std::uint16_t key) const
 {
-    CastleSiege::ForgetTheSwitchHolder(m_world.Runtime(), key);
+    CastleSiege::ForgetTheSwitchHolder(m_world.Runtime().castleSiege, key);
 }
 
 void ViewportLeaveHooks::RemoveTheShopTitle(std::int32_t key) const
 {
-    Kernel::PersonalShopState& shops = m_world.Runtime().personalShop;
+    Kernel::PersonalShopState& shops = m_world.PersonalShop();
     if (const std::optional<std::size_t> owner = Social::ShopTitleWithKey(shops, key))
         Social::RemoveShopTitle(shops, *owner);
 }

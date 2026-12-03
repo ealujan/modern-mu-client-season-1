@@ -4,6 +4,7 @@
 #include "Core/Expected.h"
 #include "GameApi.h"
 #include "Kernel/CharacterAppearance.h"
+#include "Maps/MapId.h"
 #include "Render/ModelBatch.h"
 #include "Models/Animation.h"
 #include "Models/Cloth.h"
@@ -269,8 +270,7 @@ void DrawObjectOutlineOfTheFirstMesh(Render::ModelBatch& batch, const Models::IM
 // texture (+2 of the mesh), each vertex flattened from the object's position (model+0x6c..+0x74, which 0x60cf70 copied)
 // with the map's spread. The caller checks +0x1bc, +0x78 & 0x4000 and +0x92 (0x60b46f..0x60b49f).
 GAME_API void DrawObjectShadow(Render::ModelBatch& batch, const Models::IModelLibrary& models,
-                               const DrawnObject& object, std::span<const Models::SkinnedMesh> meshes,
-                               std::int32_t map);
+                               const DrawnObject& object, std::span<const Models::SkinnedMesh> meshes, Maps::MapId map);
 
 struct ItemSpecialDrawContext;
 // Globals of 0x60b3d0 lent by the frame's owner and its projected scratch.
@@ -281,7 +281,7 @@ struct ItemDrawContext
     std::map<std::uint16_t, std::int32_t>* selections = nullptr;
     bool originalFrame = true;
     Kernel::ObjectModelStepState* modelState = nullptr;
-    std::int32_t map = 0;
+    Maps::MapId map{};
     void* ownerContext = nullptr;
     std::function<std::span<const Math::BoneTransform>()> poseBones{};
     std::function<Core::Expected<void, std::string>(const Kernel::JointRequest&)> createJoint{};
@@ -399,7 +399,7 @@ void DrawTarkanChrome(Render::ModelBatch& batch, const Models::IModelLibrary& mo
 // and 36, and at 0.2 on 7 (0x60073c..0x600787). The normals carry the object's scale, for the light and for the
 // chrome's UVs.
 GAME_API void DrawDarkHorse(Render::ModelBatch& batch, const Models::IModelLibrary& models, const DrawnObject& horse,
-                            std::int32_t map, Core::Duration frameClock);
+                            Maps::MapId map, Core::Duration frameClock);
 
 // 0x602e90 with the raven's case (0xc0) of 0x6002e0, with the pet's level at 0 (the A9 that brings it does not reach
 // the login): glColor3f(1, 1, 1) and the base pass of mesh 3 (dksbody.tga) and of mesh 2 (dkonebody.jpg, the one for a
@@ -408,7 +408,7 @@ GAME_API void DrawDarkHorse(Render::ModelBatch& batch, const Models::IModelLibra
 // the terrain height under the raven (0x600a0b). On map `map` 10, 24 to 29 and 36 there is no shadow, and on 7 it goes
 // with alpha 0.2 (0x6009a9..0x6009e5).
 void DrawDarkSpirit(Render::ModelBatch& batch, const Models::IModelLibrary& models, const DrawnObject& spirit,
-                    float groundHeight, Core::Duration frameClock, std::int32_t map);
+                    float groundHeight, Core::Duration frameClock, Maps::MapId map);
 
 // 0x602e90(object, 0, 0, 10) in 0x6002e0 (0x60033c..0x600435), with `object` as 0x5ffdf0 posed it (which does not look
 // at the 10): what the helper (0x445310) and the raven (0x420e11) get with the +0x78 & 0x4000 of their rider or owner.
@@ -433,7 +433,7 @@ void DrawDarkSpirit(Render::ModelBatch& batch, const Models::IModelLibrary& mode
 // its place with the map's spread. Without the model, nothing; the error is that of 0x4ecc30.
 [[nodiscard]] GAME_API Core::Expected<void, std::string> DrawFenrirBody(Render::ModelBatch& batch,
                                                                         const Models::IModelLibrary& models,
-                                                                        const DrawnObject& fenrir, std::int32_t map,
+                                                                        const DrawnObject& fenrir, Maps::MapId map,
                                                                         bool charging, Core::Duration frameClock);
 
 // 0x600cf2..0x600daa, the 0x1c and 0x1d of maps 11 to 17 after their RenderBody: the shadow (0x4eff40(blendMesh, 2, −1,

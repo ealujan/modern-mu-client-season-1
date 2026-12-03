@@ -2,7 +2,6 @@
 
 #include "Guild/GuildWar.h"
 #include "Actors/ActorName.h"
-#include "Events/EventsState.h"
 #include "Kernel/ActorSearch.h"
 
 #include "Core/Expected.h"
@@ -19,7 +18,6 @@
 #include "Guild/GuildPanels.h"
 #include "Guild/GuildState.h"
 #include "Guild/GuildWindow.h"
-#include "Kernel/WorldRuntime.h"
 #include "Kernel/BattleScores.h"
 #include "Kernel/WorldState.h"
 #include "Ui/Dialogs.h"
@@ -155,7 +153,7 @@ Core::Expected<void, std::string> AddMessage(const GuildReceiveContext& context,
     auto measure = MeasureOf(context, "0x555190");
     if (!measure.HasValue())
         return Core::Unexpected(measure.Error());
-    return Chat::AddGameMessage(context.world.Runtime(), *measure.Value(), context.screen, {}, text, type);
+    return Chat::AddGameMessage(context.world, context.chat, *measure.Value(), context.screen, {}, text, type);
 }
 
 Core::Expected<void, std::string> AddTextMessage(const GuildReceiveContext& context, std::size_t index,
@@ -173,8 +171,7 @@ Core::Expected<void, std::string> AddHighlightedNotice(const GuildReceiveContext
     auto measure = MeasureOf(context, "0x554610");
     if (!measure.HasValue())
         return Core::Unexpected(measure.Error());
-    Kernel::WorldRuntime& runtime = context.world.Runtime();
-    Ui::AddNotice(runtime.chat.area, *measure.Value(), runtime.hud.dcFont, text, 1);
+    Ui::AddNotice(context.chat.area, *measure.Value(), context.world.Hud().dcFont, text, 1);
     return {};
 }
 
@@ -275,19 +272,19 @@ Core::Expected<std::uint32_t, std::string> OpenTheDialog(const GuildReceiveConte
     auto measure = MeasureOf(context, "0x6600d0");
     if (!measure.HasValue())
         return Core::Unexpected(measure.Error());
-    Kernel::WorldRuntime& runtime = context.world.Runtime();
-    Chat::ChatMessages messages(runtime, *measure.Value(), [screen = context.screen] { return screen; });
+    Chat::ChatMessages messages(context.world, context.chat, *measure.Value(),
+                                [screen = context.screen] { return screen; });
     return Ui::PopUpThePanelDialog(
-        runtime.panels.delegated.panelDialog,
+        context.world.Panels().delegated.panelDialog,
         Ui::PanelDialogRequest{.lines = lines, .flags = Ui::PanelDialogConfirm, .owner = owner, .placed = 0},
-        *measure.Value(), runtime.hud.dcFont, messages, context.now);
+        *measure.Value(), context.world.Hud().dcFont, messages, context.now);
 }
 
 Core::Expected<void, std::string> ApplyJoinRequest(const JoinRequest& request, const GuildReceiveContext& context)
 {
-    GuildState& guild = context.world.Runtime().guild;
+    GuildState& guild = context.guild;
     // 0x4d74e2: the key to 0x78aba40 and, with the dialog busy (0x4d74ec: 0x660340 other than 0), not.
-    if (Ui::PanelDialogHandle(context.world.Runtime().panels.delegated.panelDialog) != 0)
+    if (Ui::PanelDialogHandle(context.world.Panels().delegated.panelDialog) != 0)
     {
         guild.requester = request.key;
         return Send(context, WriteJoinAnswer(false, request.key), "0x4d754d");
@@ -321,7 +318,7 @@ Core::Expected<void, std::string> ApplyJoinResult(const JoinResult& result, cons
             return added;
     }
     // 0x4d7a3f..: 0x6236f0(0) with any result.
-    Ui::PushDialog(context.world.Runtime().dialogs, 0);
+    Ui::PushDialog(context.world.Dialogs(), 0);
     return {};
 }
 
@@ -330,7 +327,7 @@ Core::Expected<void, std::string> ApplyMemberList(const MemberList& list, const 
     // 0x4d7bc2..0x4d7c1f: member 80 onward falls on the guild table (0x787aa48, Q-C1303). MuRet drops the whole 52.
     if (list.members.size() > Kernel::GuildMemberSlots)
         return {};
-    GuildState& guild = context.world.Runtime().guild;
+    GuildState& guild = context.guild;
     guild.memberCount = list.count;
     guild.score = std::max(list.score, 0);
     GuildWindowState& window = guild.window;
@@ -349,7 +346,7 @@ Core::Expected<void, std::string> ApplyMemberList(const MemberList& list, const 
         slot.server =
             (entry.server & ConnectedBit) == 0 ? NoServer : static_cast<std::uint8_t>(entry.server & ServerMask);
         slot.status = entry.status;
-        AddTheGuildMember(context.world, slot);
+        AddTheGuildMember(context.world, context.guild, slot);
     }
     return {};
 }
@@ -367,8 +364,7 @@ Core::Expected<void, std::string> ApplyLeaveResult(const LeaveResult& result, co
         if (auto added = AddTextMessage(context, ListAgainText, Ui::ErrorMessage); !added.HasValue())
             return added;
     }
-    Kernel::WorldRuntime& runtime = context.world.Runtime();
-    GuildState& guild = runtime.guild;
+    GuildState& guild = context.guild;
     if (result.result == LeftGuild || result.result == GuildRemoved)
     {
         Kernel::ActorState& hero = HeroOf(context);
@@ -407,16 +403,15 @@ Core::Expected<void, std::string> ApplyCreateResult(const CreateResult& result, 
     // 0x4d808f..0x4d80cf: the first ten bytes of the message buffer (0x7798bf8..0x7798c01: two DWORDs and a WORD) and
     // its length (0x7758590) at 0, 0x6c8e78 at 10 (the limit of the input without an EDIT, which MuRet does not store),
     // window 2 closed (0x65cae0) and the buttons (0x77f3b10 and 0x6c8dcc).
-    Kernel::WorldRuntime& runtime = context.world.Runtime();
     constexpr std::size_t ClearedBytes = 10;
-    std::fill_n(runtime.chatInput.messageBuffer.begin(), ClearedBytes, '\0');
+    std::fill_n(context.world.ChatInput().messageBuffer.begin(), ClearedBytes, '\0');
     static_cast<void>(NoEditFieldLimit);
-    runtime.chatInput.messageLength = 0;
+    context.world.ChatInput().messageLength = 0;
     auto closed = CloseThePanel(context, Ui::SecondGuildPanel);
     if (!closed.HasValue())
         return Core::Unexpected(closed.Error());
-    runtime.mouse.updateTime = 0;
-    runtime.mouse.updateTimeMax = ButtonMouseUpdateTimeMax;
+    context.world.Mouse().updateTime = 0;
+    context.world.Mouse().updateTimeMax = ButtonMouseUpdateTimeMax;
     return {};
 }
 
@@ -428,7 +423,7 @@ Core::Expected<void, std::string> ApplyViewportGuildDelete(const ViewportGuildDe
     const std::size_t index = Kernel::ActorWithKey(context.world, deleted.key);
     if (index >= ActorCount)
         return {};
-    context.world.Runtime().guild.memberCount = -1;
+    context.guild.memberCount = -1;
     Kernel::ActorState& actor = context.world.Actors()[index];
     actor.word1f2 = static_cast<std::uint16_t>(Kernel::NoGuildIndex);
     actor.guildStatus = 0xff;
@@ -450,18 +445,17 @@ Core::Expected<void, std::string> ApplyWarRequestResult(const WarRequestResult& 
             !added.HasValue())
             return added;
     }
-    if (result.result == WarRequested || context.world.Runtime().guild.warOn != 0)
+    if (result.result == WarRequested || context.guild.warOn != 0)
         return {};
-    ClearTheWar(context.world);
+    ClearTheWar(context.world, context.guild);
     return {};
 }
 
 Core::Expected<void, std::string> ApplyWarRequest(const WarRequest& request, const GuildReceiveContext& context)
 {
-    Kernel::WorldRuntime& runtime = context.world.Runtime();
-    GuildState& guild = runtime.guild;
+    GuildState& guild = context.guild;
     CopyName(guild.rival, request.name);
-    Ui::PushDialog(runtime.dialogs, Ui::IgnoredOverChaosCastle);
+    Ui::PushDialog(context.world.Dialogs(), Ui::IgnoredOverChaosCastle);
     if (request.type == TypedWar)
         guild.warType = 1;
     return {};
@@ -469,7 +463,7 @@ Core::Expected<void, std::string> ApplyWarRequest(const WarRequest& request, con
 
 Core::Expected<void, std::string> ApplyWarStart(const WarStart& start, const GuildReceiveContext& context)
 {
-    GuildState& guild = context.world.Runtime().guild;
+    GuildState& guild = context.guild;
     CopyName(guild.rival, start.name);
     guild.warOn = 1;
     const std::size_t format = start.type == 0 ? WarStartText : TypedWarStartText;
@@ -515,11 +509,10 @@ Core::Expected<void, std::string> ApplyWarEnd(const WarEnd& end, const GuildRece
         gesture = LostGesture;
     else if (end.result == 6)
         gesture = NoGesture;
-    Kernel::WorldRuntime& runtime = context.world.Runtime();
-    GuildState& guild = runtime.guild;
+    GuildState& guild = context.guild;
     // 0x4d8958: MOV word ptr [0x5767816],BX with BX at 0, the F3 22's time that the duel's AB also sets to 0 (0x4e4d60,
     // EventGlobals::timeValue).
-    runtime.guildBattle.timeValue = 0;
+    context.world.GuildBattle().timeValue = 0;
     if (auto noticed = AddHighlightedNotice(context, line); !noticed.HasValue())
         return noticed;
     guild.warOn = 0;
@@ -537,15 +530,15 @@ Core::Expected<void, std::string> ApplyWarEnd(const WarEnd& end, const GuildRece
 
 Core::Expected<void, std::string> ApplyWarScore(const WarScore& score, const GuildReceiveContext& context)
 {
-    GuildState& guild = context.world.Runtime().guild;
+    GuildState& guild = context.guild;
     guild.warOn = 1;
-    context.world.Runtime().events.battleScores = Kernel::BattleScores{.ours = score.ours, .theirs = score.theirs};
+    context.battleScores = Kernel::BattleScores{.ours = score.ours, .theirs = score.theirs};
     return {};
 }
 
 Core::Expected<void, std::string> ApplyGuildInfo(const GuildInfo& info, const GuildReceiveContext& context)
 {
-    GuildState& guild = context.world.Runtime().guild;
+    GuildState& guild = context.guild;
     const auto index = Kernel::FindGuild(guild, info.key);
     if (!index)
         return Core::Unexpected(std::string("0x447b00: la búsqueda pasa de las 2.000 entradas de la tabla"));
@@ -591,7 +584,7 @@ std::optional<std::int32_t> RivalForTheViewport(GuildState& guild)
 Core::Expected<void, std::string> ApplyViewportGuild(const ViewportGuild& viewport, const GuildReceiveContext& context)
 {
     Kernel::WorldState& world = context.world;
-    GuildState& guild = world.Runtime().guild;
+    GuildState& guild = context.guild;
     for (const ViewportGuildEntry& entry : viewport.entries)
     {
         // 0x4d92b2: without the character, 0x5110d0 gives 400 and the original writes past the 400 records (Q-C1299).
@@ -632,7 +625,7 @@ Core::Expected<void, std::string> ApplyViewportGuild(const ViewportGuild& viewpo
             }
         }
         // 0x4d9772: the hero's, 0x412120(+0x1f2, +0x368).
-        if (index == world.Runtime().hero)
+        if (index == world.HeroIndex())
         {
             guild.heroGuildIndex = GuildIndexOf(actor);
             guild.heroGuildStatus = actor.guildStatus;
@@ -644,7 +637,7 @@ Core::Expected<void, std::string> ApplyViewportGuild(const ViewportGuild& viewpo
 Core::Expected<void, std::string> ApplyViewportUnion(const ViewportUnion& viewport, const GuildReceiveContext& context)
 {
     Kernel::WorldState& world = context.world;
-    GuildState& guild = world.Runtime().guild;
+    GuildState& guild = context.guild;
     for (const ViewportUnionEntry& entry : viewport.entries)
     {
         // 0x4e44f5: without the character, 0x5110d0 gives 400 and the original writes the relation past the 400 records
@@ -706,10 +699,9 @@ Core::Expected<void, std::string> ApplyAssignResult(const AssignResult& result, 
 Core::Expected<void, std::string> ApplyRelationshipRequest(const RelationshipRequest& request,
                                                            const GuildReceiveContext& context)
 {
-    Kernel::WorldRuntime& runtime = context.world.Runtime();
-    GuildState& guild = runtime.guild;
+    GuildState& guild = context.guild;
     // 0x656603: with the dialog busy, no (C1 08 E6 with 0).
-    if (Ui::PanelDialogHandle(runtime.panels.delegated.panelDialog) != 0)
+    if (Ui::PanelDialogHandle(context.world.Panels().delegated.panelDialog) != 0)
         return Send(context,
                     WriteRelationshipAnswer(request.relation, request.request, 0, request.keyHigh, request.keyLow),
                     "0x656616");
@@ -808,7 +800,7 @@ Core::Expected<void, std::string> ApplyRelationshipResult(const RelationshipResu
         result.request != BreakRequest)
         return {};
     // 0x4d9b2b: the first byte of the union name of the hero's guild. With −1, member 74's (Q-C1281).
-    GuildState& guild = context.world.Runtime().guild;
+    GuildState& guild = context.guild;
     const std::int16_t heroGuild = GuildIndexOf(HeroOf(context));
     if (heroGuild == Kernel::NoGuildIndex)
     {
@@ -826,7 +818,7 @@ Core::Expected<void, std::string> ApplyUnionList(const UnionList& list, const Gu
 {
     if (list.result != ListResultOk)
         return {};
-    GuildWindowState& window = context.world.Runtime().guild.window;
+    GuildWindowState& window = context.guild.window;
     for (const UnionEntry& entry : list.entries)
     {
         std::array<std::uint8_t, Kernel::GuildMarkNibbles> mark{};
@@ -855,7 +847,7 @@ Core::Expected<void, std::string> ApplyUnionListRefresh(const UnionListRefresh& 
         return AddTextMessage(context, UnionListEmptyText, Ui::SystemMessage);
     if (refresh.result != RefreshAgain)
         return {};
-    GuildWindowState& window = context.world.Runtime().guild.window;
+    GuildWindowState& window = context.guild.window;
     // 0x4d9bb2: 0x651810, the vtable + 0x9c of the union list (0x46e280: +0xa8, how many rows it has; in this instance
     // + 0x9c is not the row's y, which is + 0xa0, *static*). With more than 2, Sleep(500), which MuRet does not do
     // (P-C282), and the C1 03 E9.
@@ -929,14 +921,13 @@ Core::Expected<void, std::string> ApplyGuildPacket(const GuildPacket& packet, co
 Core::Expected<void, std::string> TalkToTheGuildMaster(const Chat::ChatReceiveContext& context)
 {
     Kernel::WorldState& world = context.world;
-    Kernel::WorldRuntime& runtime = world.Runtime();
     // 0x4e345c → 0x6599a0: opening the guild goes through the shared closes of NPC, castle and battle.
     Ui::PanelRegistry panels(world, context.random);
     if (auto opened = panels.Open(Ui::SecondGuildPanel); !opened.HasValue())
         return Core::Unexpected(std::move(opened).Error());
-    Ui::ChatInputState& input = runtime.chatInput;
+    Ui::ChatInputState& input = world.ChatInput();
     input.dialogFieldOn = true;
-    runtime.ui.chatOpen = false;
+    world.GameUi().chatOpen = false;
     Ui::ResetTheTextBuffers(input, false);
     input.fieldCount = 0;
     Kernel::ActorState& hero = world.Hero();
@@ -945,10 +936,10 @@ Core::Expected<void, std::string> TalkToTheGuildMaster(const Chat::ChatReceiveCo
     return {};
 }
 
-Core::Expected<void, std::string> AddTheNoticeToTheGuildWindow(Kernel::WorldRuntime& runtime,
+Core::Expected<void, std::string> AddTheNoticeToTheGuildWindow(Kernel::WorldState& world, GuildState& guild,
                                                                const Render::Text::ITextMeasure& measure,
                                                                Core::PixelSize screen, std::string_view text)
 {
-    return AddTheGuildNotice(runtime.guild.window, measure, runtime.hud.dcFont, screen, text);
+    return AddTheGuildNotice(guild.window, measure, world.Hud().dcFont, screen, text);
 }
 } // namespace Client::Guild::In

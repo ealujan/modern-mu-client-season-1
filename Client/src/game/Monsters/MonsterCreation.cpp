@@ -303,14 +303,14 @@ Core::Expected<void, std::string> LoadTheModel(const MonsterStep& step, const Ke
                                             "(GameScene::Enter)",
                                             step.address,
                                             step.kind == MonsterStepKind::LoadMonster ? "0x612d90" : "0x612270"));
-    context->audio = resources.world.Runtime().audio;
+    context->audio = resources.world.AudioPlayback();
     if (step.kind == MonsterStepKind::LoadMonster)
     {
         // 0x613127..0x615232: the model's sound table (0x612c80) goes to WorldRuntime::modelSounds, which the attack
         // steps read.
-        context->sounds = &resources.world.Runtime().modelSounds;
+        context->sounds = &resources.world.ModelSounds();
         if (auto loaded =
-                models->LoadMonster(static_cast<std::int32_t>(step.value), resources.world.Runtime().map, *context);
+                models->LoadMonster(static_cast<std::int32_t>(step.value), resources.world.CurrentMap(), *context);
             !loaded.HasValue())
             return Core::Unexpected(std::format("{:#x}: {}", step.address, loaded.Error()));
         return {};
@@ -342,9 +342,10 @@ public:
 
     Core::Expected<std::size_t, std::string> Run()
     {
-        Kernel::WorldRuntime& runtime = m_resources.world.Runtime();
-        const MonsterCreation creation = MonsterCreationOf(m_type, runtime.map);
-        MonsterStepResolver resolver({.world = runtime.map, .x = m_x, .siegeActive = runtime.castleFlags.siegeActive});
+        const MonsterCreation creation = MonsterCreationOf(m_type, m_resources.world.CurrentMap());
+        MonsterStepResolver resolver({.world = m_resources.world.CurrentMap(),
+                                      .x = m_x,
+                                      .siegeActive = m_resources.world.CastleFlags().siegeActive});
         for (const MonsterStep& listed : creation.kind.steps)
         {
             auto step = resolver.Next(listed, m_type, m_resources.cloth.random);
@@ -383,7 +384,7 @@ private:
             return Create(step);
         case MonsterStepKind::Sound:
             // 0x4410eb → 0x41ed10
-            m_resources.world.Runtime().RequestSound(Audio::SoundId{static_cast<std::int32_t>(step.value)});
+            m_resources.world.RequestSound(Audio::SoundId{static_cast<std::int32_t>(step.value)});
             return {};
         case MonsterStepKind::Joint:
             // 0x515f9c and the other normal cases use the same contract as 349: Actor owner and 618/2,3. 0x5165d1, NPC
@@ -438,7 +439,7 @@ private:
     Core::Expected<void, std::string> Create(const MonsterStep& step)
     {
         Kernel::WorldState& world = m_resources.world;
-        const Actors::ActorConstructionContext construction{Kernel::TerrainOf(m_resources), world.Runtime().map,
+        const Actors::ActorConstructionContext construction{Kernel::TerrainOf(m_resources), world.CurrentMap(),
                                                             Terrain::CullingScene::Game,
                                                             m_resources.camera.fixedHeight};
         const Actors::ActorPlacement placement{m_x, m_y, std::bit_cast<float>(step.extra)};
@@ -453,7 +454,6 @@ private:
     Core::Expected<void, std::string> ApplyOnTheActor(const MonsterStep& step)
     {
         Kernel::ActorState& actor = Actor();
-        Kernel::WorldRuntime& runtime = m_resources.world.Runtime();
         switch (step.kind)
         {
         case MonsterStepKind::Write:
@@ -518,7 +518,7 @@ private:
             return {};
         }
         case MonsterStepKind::BoneName:
-            Actors::NameABone(runtime, *m_index, step.text, step.value);
+            Actors::NameABone(m_resources.world, *m_index, step.text, step.value);
             return {};
         default:
             return Core::Unexpected(std::format("{:#x}: paso sin portar", step.address));
@@ -536,7 +536,7 @@ private:
     {
         Kernel::ActorState& actor = Actor();
         const Kernel::WorldRuntime& runtime = m_resources.world.Runtime();
-        const MonsterTail tail = MonsterTailOf(m_type, runtime.map);
+        const MonsterTail tail = MonsterTailOf(m_type, m_resources.world.CurrentMap());
         if (tail.clearsLevel)
         {
             actor.level = 0;
@@ -556,7 +556,7 @@ private:
         }
         actor.word376 = static_cast<std::uint16_t>(m_type);
         actor.byte8 = 0;
-        actor.attackTarget = static_cast<std::uint16_t>(runtime.heroSlot);
+        actor.attackTarget = static_cast<std::uint16_t>(m_resources.world.HeroSlot());
         actor.byte88 = tail.objectClass;
         return {};
     }

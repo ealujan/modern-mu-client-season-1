@@ -2,7 +2,6 @@
 
 #include "Core/Expected.h"
 #include "Crt/CrtRandom.h"
-#include "Math/HalfLifeMath.h"
 #include "Math/OriginalRotation.h"
 #include "Kernel/ActorState.h"
 #include "Particles/ParticleOwner.h"
@@ -34,9 +33,7 @@ constexpr std::size_t RightHand = 0;
 // 0x4ec110(model, own bones + bone · 0x30, (0, 0, 0), point, 1) with the character's scale and position.
 glm::vec3 BoneOrigin(const Kernel::ActorState& actor, std::uint8_t bone)
 {
-    const Math::BoneTransform matrix = bone < actor.bodyPose.size() ? actor.bodyPose[bone] : Math::BoneTransform(0.0f);
-    return Math::OriginalTransformPosition(Math::OriginalMatrixOf(matrix), glm::vec3(0.0f), actor.scale,
-                                           actor.position);
+    return Math::OriginalBonePoint(actor.bodyPose, bone, glm::vec3(0.0f), actor.scale, actor.position);
 }
 } // namespace
 

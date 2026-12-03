@@ -2,6 +2,7 @@
 
 #include "Data/Models/ModelFiles.h"
 #include "Assets/WorldModels.h"
+#include "Maps/MapId.h"
 
 #include <array>
 #include <cstdint>
@@ -10,31 +11,6 @@ namespace Client::Assets
 {
 namespace
 {
-enum class SpecialMap : std::uint8_t
-{
-    Lorencia = 0,
-    Dungeon = 1,
-    Devias = 2,
-    Noria = 3,
-    LostTower = 4,
-    Exile = 5,
-    Stadium = 6,
-    Atlans = 7,
-    Tarkan = 8,
-    Icarus = 10,
-    FirstBloodCastle = 11,
-    LastBloodCastle = 17,
-    FirstChaosCastle = 18,
-    LastChaosCastle = 23,
-    FirstKalima = 24,
-    LastKalima = 29,
-    LandOfTrials = 31,
-    Aida = 33,
-    Crywolf = 34,
-    SeventhKalima = 36,
-    Login = 55,
-};
-
 // Each row is 0x60da30(model, folder, name, number), in ASM order. A specials folder is not derived from Object<N>:
 // Lost Tower shares Dungeon; Angel uses Player and Npc.
 constexpr std::array<Data::Models::ModelFile, 2> Lorencia{
@@ -92,41 +68,41 @@ constexpr std::array<Data::Models::ModelFile, 1> Login{{{DragonModel, "Object56\
 
 WorldSpecialModelSet SpecialWorldModelsOf(std::uint8_t map)
 {
-    const auto world = static_cast<SpecialMap>(map);
-    if (world >= SpecialMap::FirstBloodCastle && world <= SpecialMap::LastBloodCastle)
+    const Maps::MapId world{map};
+    if (Maps::IsBloodCastle(world))
         return {BloodCastle, WorldSpecialKind::BloodCastle, {}};
-    if (world >= SpecialMap::FirstChaosCastle && world <= SpecialMap::LastChaosCastle)
+    if (Maps::IsChaosCastle(world))
         return {ChaosCastle, WorldSpecialKind::ChaosCastle, "Npc\\"};
-    if ((world >= SpecialMap::FirstKalima && world <= SpecialMap::LastKalima) || world == SpecialMap::SeventhKalima)
+    if (Maps::IsKalimaMap(world))
         return {Kalima, WorldSpecialKind::Kalima, {}};
-    switch (world)
+    switch (Maps::Number(world))
     {
-    case SpecialMap::Lorencia:
+    case Maps::Number(Maps::LorenciaMap):
         return {Lorencia, {}, {}};
-    case SpecialMap::Dungeon:
-    case SpecialMap::LostTower:
+    case Maps::Number(Maps::DungeonMap):
+    case Maps::Number(Maps::LostTowerMap):
         return {Dungeon, {}, {}};
-    case SpecialMap::Devias:
+    case Maps::Number(Maps::DeviasMap):
         return {Devias, {}, {}};
-    case SpecialMap::Noria:
+    case Maps::Number(Maps::NoriaMap):
         return {Noria, WorldSpecialKind::Noria, {}};
-    case SpecialMap::Exile:
+    case Maps::Number(Maps::ExileMap):
         return {Exile, WorldSpecialKind::Exile, {}};
-    case SpecialMap::Stadium:
+    case Maps::Number(Maps::ArenaMap):
         return {Stadium, {}, {}};
-    case SpecialMap::Atlans:
+    case Maps::Number(Maps::AtlansMap):
         return {Atlans, {}, {}};
-    case SpecialMap::Tarkan:
+    case Maps::Number(Maps::TarkanMap):
         return {Tarkan, {}, {}};
-    case SpecialMap::Icarus:
+    case Maps::Number(Maps::IcarusMap):
         return {Icarus, {}, {}};
-    case SpecialMap::LandOfTrials:
+    case Maps::Number(Maps::LandOfTrialsMap):
         return {Trials, {}, {}};
-    case SpecialMap::Aida:
+    case Maps::Number(Maps::AidaMap):
         return {Aida, {}, {}};
-    case SpecialMap::Crywolf:
+    case Maps::Number(Maps::CrywolfMap):
         return {Crywolf, {}, {}};
-    case SpecialMap::Login:
+    case Maps::Number(Maps::LoginMap):
         return {Login, {}, {}};
     default:
         return {};

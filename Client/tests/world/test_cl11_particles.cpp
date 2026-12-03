@@ -12,6 +12,7 @@
 #include "Particles/Sprites.h"
 #include "Terrain/TerrainLighting.h"
 
+#include "Maps/MapId.h"
 #include "support/ParticleDrawRecorder.h"
 #include "support/PlayerActors.h"
 
@@ -81,7 +82,7 @@ Client::Core::Expected<void, ParticleError> Step(Particles& particles, CrtRandom
                                                  Client::Terrain::TerrainLighting* lighting = nullptr)
 {
     PortableParticleTrigonometry trigonometry;
-    const std::int32_t map = 0;
+    const Client::Maps::MapId map{0};
     return Client::Particles::StepParticlesChecked(particles, random, std::cref(clock), &map, trigonometry, {}, {}, {},
                                                    {}, lighting, {}, {}, {}, owners);
 }
@@ -655,7 +656,7 @@ Client::Core::Expected<void, ParticleError> StepOverGround(Particles& particles,
 {
     PortableParticleTrigonometry trigonometry;
     const float clock = 0.0f;
-    const std::int32_t map = 0;
+    const Client::Maps::MapId map{0};
     const Client::Particles::ParticleTerrainHeight height = [ground](float, float) { return ground; };
     return Client::Particles::StepParticlesChecked(particles, random, std::cref(clock), &map, trigonometry, height, {},
                                                    {}, {}, nullptr, {}, {}, {});
@@ -1465,7 +1466,7 @@ TEST(Cl11Particles, TheFallingShineDriftsDownAndLeavesAFlareEachStep)
     EXPECT_EQ(random.State(), draws.random.State());
 
     PortableParticleTrigonometry trigonometry;
-    const std::int32_t map = 0;
+    const Client::Maps::MapId map{0};
     const float clock = 0.0f;
     const auto step = [&](Client::Particles::FrameSprites* sprites)
     {

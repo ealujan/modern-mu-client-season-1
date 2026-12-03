@@ -107,7 +107,7 @@ std::string_view ExpectedError(MapSweepCut cut)
 void SeedThePreviousMap(WorldState& world, Client::Terrain::WorldTerrain& terrain)
 {
     auto& loaded = world.Map();
-    loaded.kalima = std::make_unique<Client::MapScripts::Kalima::KalimaWorld>(24);
+    loaded.kalima = std::make_unique<Client::MapScripts::Kalima::KalimaWorld>(Client::Maps::MapId{24});
     terrain.mapping = std::make_unique<Client::Data::Terrain::TerrainMapping>();
     terrain.attributes = std::make_unique<Client::Data::Terrain::TerrainAttributes>();
     terrain.heights = std::make_unique<Client::Data::Terrain::TerrainHeights>();
@@ -144,7 +144,7 @@ void SeedTheEffectPools(WorldState& world)
     world.Particles().Wind().wind = glm::vec2(1.0f, -0.5f);
     world.Particles().Wind().change = glm::vec2(-0.25f, 0.125f);
     world.Runtime().movement.warpCounter = 123;
-    world.Runtime().drawingEnabled = true;
+    world.DrawingEnabled() = true;
 }
 
 void SeedTheActors(WorldState& world)
@@ -305,7 +305,7 @@ void ExpectEffectCleanup(const WorldState& world, const MapSweepCase& probe)
     EXPECT_EQ(world.Particles().Wind().wind, glm::vec2(1.0f, -0.5f));
     EXPECT_EQ(world.Particles().Wind().change, glm::vec2(-0.25f, 0.125f));
     EXPECT_EQ(world.Runtime().movement.warpCounter, 123);
-    EXPECT_TRUE(world.Runtime().drawingEnabled);
+    EXPECT_TRUE(world.DrawingEnabled());
 }
 
 void ExpectActorCleanup(const WorldState& world, SceneId scene)
@@ -415,7 +415,7 @@ TEST_P(MapSweep, LoadsTheNominalIdentityOrStopsAtTheDeclaredBoundary)
     SeedThePreviousMap(m_world, m_terrain.current);
     SeedTheEffectPools(m_world);
     SeedTheActors(m_world);
-    m_world.Runtime().map = probe.nominal;
+    m_world.CurrentMap() = Client::Maps::MapId{probe.nominal};
     const SceneId scene = SceneOf(probe.nominal);
 
     const auto loaded = Client::Session::LoadMap(probe.nominal, {.dataRoot = m_dataRoot,
@@ -430,12 +430,12 @@ TEST_P(MapSweep, LoadsTheNominalIdentityOrStopsAtTheDeclaredBoundary)
     {
         EXPECT_EQ(loaded.Error(), ExpectedError(probe.cut));
     }
-    EXPECT_EQ(m_world.Runtime().map, probe.effective);
+    EXPECT_EQ(Client::Maps::Number(m_world.CurrentMap()), probe.effective);
     EXPECT_EQ(static_cast<bool>(m_world.Map().kalima),
-              loaded.HasValue() ? Client::Maps::IsKalimaMap(probe.effective) : true);
+              loaded.HasValue() ? Client::Maps::IsKalimaMap(Client::Maps::MapId{probe.effective}) : true);
     if (m_world.Map().kalima)
     {
-        EXPECT_EQ(m_world.Map().kalima->Map(), loaded.HasValue() ? probe.effective : 24);
+        EXPECT_EQ(Client::Maps::Number(m_world.Map().kalima->Map()), loaded.HasValue() ? probe.effective : 24);
     }
     ExpectPublishedFiles(m_world.Map(), m_terrain.current, probe, *expected);
     ExpectObjectIdentities(m_world.Map(), probe);
@@ -444,7 +444,7 @@ TEST_P(MapSweep, LoadsTheNominalIdentityOrStopsAtTheDeclaredBoundary)
     ExpectActorCleanup(m_world, scene);
     if (loaded.HasValue())
     {
-        Client::Session::ArmEventMapObject(m_world.Runtime().map, m_world.Runtime());
+        Client::Session::ArmEventMapObject(m_world.CurrentMap(), m_world);
         EXPECT_EQ(m_world.Runtime().events.eventObject.has_value(), probe.eventObject);
     }
 }

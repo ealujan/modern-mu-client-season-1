@@ -19,7 +19,6 @@
 #include "Quests/Quests.h"
 #include "Items/UiItemDrawing.h"
 #include "Kernel/MouseState.h"
-#include "Kernel/WorldRuntime.h"
 #include "Kernel/WorldState.h"
 #include "Ui/ZenText.h"
 #include "Ui/GameDialogs.h"
@@ -135,27 +134,13 @@ using Math::Truncate;
 void Quad(Render::SpriteBatch& sprites, std::uint16_t slot, float x, float y, float width, float height, float u,
           float v, float du, float dv)
 {
-    sprites.Quad(Render::OriginalQuad{.slot = Render::TextureSlot{slot},
-                                      .x = x,
-                                      .y = y,
-                                      .width = width,
-                                      .height = height,
-                                      .u = u,
-                                      .v = v,
-                                      .du = du,
-                                      .dv = dv,
-                                      .scaleSize = true,
-                                      .scalePosition = true,
-                                      .alpha = 0.0f});
+    sprites.Quad(Render::ScaledQuad(Render::TextureSlot{slot}, x, y, width, height, u, v, du, dv));
 }
 
 Core::Expected<std::string_view, std::string> TextOf(const Ui::GameHudContext& context, std::size_t index,
                                                      std::string_view where)
 {
-    const std::optional<std::string_view> text = Ui::TextAt(context.texts, index);
-    if (!text)
-        return Core::Unexpected(std::format("{}: sin el texto {} de Text.bmd", where, index));
-    return *text;
+    return Ui::TextOrError(context.texts, index, where);
 }
 
 Core::Expected<const Tables::QuestRecord*, std::string> RecordOf(const QuestState& quest, std::size_t record,
@@ -192,7 +177,8 @@ void DrawTheHelp(Ui::GameHudContext& context, std::int32_t x, std::int32_t y, st
 // ([EBP − 0x7c]) uninitialized: if 0x5b1c70 writes nothing (the 0x1c17 or the 0x1c18 with a level other than 0 and 1,
 // and the other unnamed levels), "%s x %d" reads it anyway and MuRet cuts (Q-C874). The type, group · 0x200 + index,
 // goes past 0xffff with a group of 128 or more and reads outside Item.bmd.
-Core::Expected<std::string, std::string> QuestItemNameOf(const Ui::GameHudContext& context, std::int32_t type,
+Core::Expected<std::string, std::string> QuestItemNameOf(const Ui::GameHudContext& context,
+                                                         const Tables::TablesState& tables, std::int32_t type,
                                                          std::int32_t level)
 {
     constexpr std::int32_t FirstQuestItem = 0x1c17;
@@ -201,7 +187,7 @@ Core::Expected<std::string, std::string> QuestItemNameOf(const Ui::GameHudContex
     if (type < 0 || type > LastType)
         return Core::Unexpected(std::format("0x5b1c76: el tipo {:#x} lee fuera de Item.bmd", type));
     const auto item = static_cast<std::uint16_t>(type);
-    const Monsters::NpcNameTable* names = &context.world.Runtime().tables.npcNames;
+    const Monsters::NpcNameTable* names = &tables.npcNames;
     if (!Items::ItemNameIsWritten(item, level, names))
     {
         const char* where = type == FirstQuestItem ? "0x5b1cb1" : type == SecondQuestItem ? "0x5b1cf3" : "0x41b924";
@@ -216,11 +202,11 @@ Core::Expected<std::string, std::string> QuestItemNameOf(const Ui::GameHudContex
 // names) every 25. With the names, in bold and without background, "%s x %d" at (0x1fe, y) colored by whether they
 // are missing (0x558410); without them, the item in the box (480, y) of 20 × 20 (0x5e1480 with the level << 3). False
 // if the window is closed, if the state is not `state` or if one is missing.
-Core::Expected<bool, std::string> DrawTheAskedItems(Ui::GameHudContext& context, std::uint8_t state, bool withNames)
+Core::Expected<bool, std::string> DrawTheAskedItems(Ui::GameHudContext& context, const QuestState& quest,
+                                                    const Tables::TablesState& tables, std::uint8_t state,
+                                                    bool withNames)
 {
-    Kernel::WorldRuntime& runtime = context.world.Runtime();
-    const QuestState& quest = runtime.quest;
-    if (runtime.panels.delegated.quest == 0 || quest.currentState != state)
+    if (context.world.Panels().delegated.quest == 0 || quest.currentState != state)
         return false;
     float y = ItemsTop;
     bool result = true;
@@ -255,7 +241,7 @@ Core::Expected<bool, std::string> DrawTheAskedItems(Ui::GameHudContext& context,
                 context.hud.textColors.text = MissingItemText;
                 result = false;
             }
-            auto name = QuestItemNameOf(context, type, level);
+            auto name = QuestItemNameOf(context, tables, type, level);
             if (!name.HasValue())
                 return Core::Unexpected(std::move(name).Error());
             // 0x6c64c0, "%s x %d".
@@ -278,11 +264,9 @@ Core::Expected<bool, std::string> DrawTheAskedItems(Ui::GameHudContext& context,
 // 0x41b680(withAnswers): the dialog lines centered at x + 0x64 from ((7 − answers − lines) · 0x12) / 2 + 0x42, with
 // whatever font there is; with the answers, in bold, each non-empty one on its line, in red the one under the mouse no
 // more than 0x6a from x + 0x6a (Q-C871).
-void DrawTheQuestText(Ui::GameHudContext& context, bool withAnswers)
+void DrawTheQuestText(Ui::GameHudContext& context, const QuestState& quest, bool withAnswers)
 {
-    Kernel::WorldRuntime& runtime = context.world.Runtime();
-    const QuestState& quest = runtime.quest;
-    const Ui::DialogBoxState& box = runtime.dialogBox;
+    const Ui::DialogBoxState& box = context.world.DialogBox();
     Render::SpriteBatch& sprites = context.sprites;
     context.hud.textColors = TextColors{.text = BodyText};
     sprites.SetBlend(BlendMode::Alpha);
@@ -297,7 +281,7 @@ void DrawTheQuestText(Ui::GameHudContext& context, bool withAnswers)
     }
     if (withAnswers)
     {
-        if (quest.currentState != QuestInProgress && runtime.panels.delegated.quest == QuestDialogWindow)
+        if (quest.currentState != QuestInProgress && context.world.Panels().delegated.quest == QuestDialogWindow)
             top = TextTopWithoutTheQuest;
         // 0x41b72e..0x41b74c: the signed division, which truncates toward 0.
         const std::int32_t hovered = (context.mouse.y - top) / Ui::DialogLineStep;
@@ -318,10 +302,9 @@ void DrawTheQuestText(Ui::GameHudContext& context, bool withAnswers)
 }
 
 // 0x41ba20.
-Core::Expected<void, std::string> DrawTheQuestDialog(Ui::GameHudContext& context)
+Core::Expected<void, std::string> DrawTheQuestDialog(Ui::GameHudContext& context, const QuestState& quest,
+                                                     const Tables::TablesState& tables)
 {
-    Kernel::WorldRuntime& runtime = context.world.Runtime();
-    const QuestState& quest = runtime.quest;
     Kernel::HudState& hud = context.hud;
     Render::SpriteBatch& sprites = context.sprites;
     const std::int32_t x = quest.x;
@@ -335,7 +318,7 @@ Core::Expected<void, std::string> DrawTheQuestDialog(Ui::GameHudContext& context
         const auto left = static_cast<float>(x);
         Quad(sprites, LineSlot, left, F32(static_cast<double>(y) + 325.0), 190.0f, 10.0f, 0.0f, 0.0f, 0.7421875f,
              0.625f);
-        const auto all = DrawTheAskedItems(context, quest.currentState, true);
+        const auto all = DrawTheAskedItems(context, quest, tables, quest.currentState, true);
         if (!all.HasValue())
             return Core::Unexpected(all.Error());
         if (!all.Value())
@@ -346,7 +329,7 @@ Core::Expected<void, std::string> DrawTheQuestDialog(Ui::GameHudContext& context
         const float button = F32(static_cast<double>(left) + 35.0);
         const auto mouseX = static_cast<double>(context.mouse.x);
         const auto mouseY = static_cast<double>(context.mouse.y);
-        Kernel::MouseState& mouse = runtime.mouse;
+        Kernel::MouseState& mouse = context.world.Mouse();
         if (mouseX >= static_cast<double>(button) && mouseX < static_cast<double>(button) + 120.0 && mouseY >= 355.0 &&
             mouseY < 379.0 && mouse.pendingClick)
         {
@@ -394,12 +377,12 @@ Core::Expected<void, std::string> DrawTheQuestDialog(Ui::GameHudContext& context
     hud.textColors = TextColors{.text = NpcNameText};
     // 0x41bde0..0x41be04: the hero's whole class (+0x1d4), without the & 7.
     const std::uint8_t heroClass = context.world.Hero().characterClass;
-    const bool special = (heroClass == 4 || heroClass == 3) && runtime.quest.byte6eeda8 != 0;
+    const bool special = (heroClass == 4 || heroClass == 3) && quest.byte6eeda8 != 0;
     const auto npcRecord = RecordOf(quest, special ? SpecialNpcQuest : quest.current, "0x41be7c");
     if (!npcRecord.HasValue())
         return Core::Unexpected(npcRecord.Error());
     // 0x41be9e: 0x554180 with the NULL of 0x54ebb0 does not draw and measures lstrlen(NULL), 0 characters.
-    const std::optional<std::string> npc = Monsters::NpcNameOf(runtime.tables.npcNames, npcRecord.Value()->npcType);
+    const std::optional<std::string> npc = Monsters::NpcNameOf(tables.npcNames, npcRecord.Value()->npcType);
     if (npc)
         Ui::WindowDrawing::DrawTitle(context, x + TitleLeft, y + TitleTop, *npc);
     else
@@ -413,16 +396,14 @@ Core::Expected<void, std::string> DrawTheQuestDialog(Ui::GameHudContext& context
         Ui::WindowDrawing::DrawInBox(context, x + QuestNameOffset, y + QuestNameOffset,
                                      Tables::NameOf(*current.Value()), QuestNameBox);
     }
-    DrawTheQuestText(context, true);
+    DrawTheQuestText(context, quest, true);
     sprites.SetColor(White);
     return {};
 }
 
 // 0x41c2a0, tab 0.
-Core::Expected<void, std::string> DrawTheFirstTab(Ui::GameHudContext& context)
+Core::Expected<void, std::string> DrawTheFirstTab(Ui::GameHudContext& context, const QuestState& quest)
 {
-    Kernel::WorldRuntime& runtime = context.world.Runtime();
-    const QuestState& quest = runtime.quest;
     Kernel::HudState& hud = context.hud;
     hud.textColors = TabTitleColors;
     Ui::WindowDrawing::SelectFont(context, FontKind::Bold);
@@ -433,7 +414,7 @@ Core::Expected<void, std::string> DrawTheFirstTab(Ui::GameHudContext& context)
         return Core::Unexpected(reached.Error());
     Ui::WindowDrawing::DrawInBox(context, quest.x + QuestNameOffset, quest.y + QuestNameOffset,
                                  Tables::NameOf(*reached.Value()), QuestNameBox);
-    DrawTheQuestText(context, false);
+    DrawTheQuestText(context, quest, false);
     Ui::WindowDrawing::SelectFont(context, FontKind::BigBold);
     hud.textColors = TextColors{.text = AnswerText};
     std::size_t state = 0;
@@ -461,10 +442,9 @@ Core::Expected<void, std::string> DrawTheFirstTab(Ui::GameHudContext& context)
 }
 
 // 0x41c420 and the start of 0x41c4a0: the tab's title in bold.
-Core::Expected<void, std::string> DrawTheTabTitle(Ui::GameHudContext& context, std::size_t title,
-                                                  std::string_view where)
+Core::Expected<void, std::string> DrawTheTabTitle(Ui::GameHudContext& context, const QuestState& quest,
+                                                  std::size_t title, std::string_view where)
 {
-    const QuestState& quest = context.world.Runtime().quest;
     context.hud.textColors = TabTitleColors;
     Ui::WindowDrawing::SelectFont(context, FontKind::Bold);
     auto text = TextOf(context, title, where);
@@ -476,11 +456,10 @@ Core::Expected<void, std::string> DrawTheTabTitle(Ui::GameHudContext& context, s
 
 // 0x41c4a0, tab 2: the header (869 with 3 and texts 1146 and 1140), two lines (877 and 878) and the count at +6 + tab
 // (868), from the 9F.
-Core::Expected<void, std::string> DrawTheThirdTab(Ui::GameHudContext& context)
+Core::Expected<void, std::string> DrawTheThirdTab(Ui::GameHudContext& context, const QuestState& quest)
 {
-    const QuestState& quest = context.world.Runtime().quest;
     Kernel::HudState& hud = context.hud;
-    if (auto title = DrawTheTabTitle(context, ThirdTabTitleText, "0x41c502"); !title.HasValue())
+    if (auto title = DrawTheTabTitle(context, quest, ThirdTabTitleText, "0x41c502"); !title.HasValue())
         return title;
     hud.textColors = TextColors{.text = AnswerText};
     const std::array<std::size_t, 5> indices{ThirdTabHeaderText, ThirdTabTitleText, FirstTabText, ThirdTabFirstLineText,
@@ -512,9 +491,8 @@ Core::Expected<void, std::string> DrawTheThirdTab(Ui::GameHudContext& context)
 }
 
 // 0x41c600.
-Core::Expected<void, std::string> DrawTheQuestList(Ui::GameHudContext& context)
+Core::Expected<void, std::string> DrawTheQuestList(Ui::GameHudContext& context, const QuestState& quest)
 {
-    const QuestState& quest = context.world.Runtime().quest;
     Kernel::HudState& hud = context.hud;
     Render::SpriteBatch& sprites = context.sprites;
     const std::int32_t x = quest.x;
@@ -571,14 +549,14 @@ Core::Expected<void, std::string> DrawTheQuestList(Ui::GameHudContext& context)
     switch (quest.tab)
     {
     case 0:
-        tab = DrawTheFirstTab(context);
+        tab = DrawTheFirstTab(context, quest);
         break;
     case 1:
-        tab = DrawTheTabTitle(context, SecondTabTitleText, "0x41c479");
+        tab = DrawTheTabTitle(context, quest, SecondTabTitleText, "0x41c479");
         hud.textColors.text = QuestNameText;
         break;
     case 2:
-        tab = DrawTheThirdTab(context);
+        tab = DrawTheThirdTab(context, quest);
         break;
     default:
         break;
@@ -590,19 +568,18 @@ Core::Expected<void, std::string> DrawTheQuestList(Ui::GameHudContext& context)
 }
 } // namespace
 
-Core::Expected<void, std::string> DrawTheQuestWindow(Ui::GameHudContext& context, Ui::PanelRegistry& panels)
+Core::Expected<void, std::string> DrawTheQuestWindow(Ui::GameHudContext& context, Ui::PanelRegistry& panels,
+                                                     const QuestState& quest, const Tables::TablesState& tables)
 {
-    Kernel::WorldRuntime& runtime = context.world.Runtime();
-    const QuestState& quest = runtime.quest;
-    const std::uint8_t window = runtime.panels.delegated.quest;
+    const std::uint8_t window = context.world.Panels().delegated.quest;
     if (window == QuestDialogWindow)
     {
-        if (auto dialog = DrawTheQuestDialog(context); !dialog.HasValue())
+        if (auto dialog = DrawTheQuestDialog(context, quest, tables); !dialog.HasValue())
             return dialog;
     }
     else if (window == QuestListWindow)
     {
-        if (auto list = DrawTheQuestList(context); !list.HasValue())
+        if (auto list = DrawTheQuestList(context, quest); !list.HasValue())
             return list;
     }
     if (!panels.IsOpen(Ui::CharacterPanel))
@@ -622,21 +599,20 @@ Core::Expected<void, std::string> DrawTheQuestWindow(Ui::GameHudContext& context
     return {};
 }
 
-Core::Expected<void, std::string> DrawTheQuestItems(Ui::GameHudContext& context)
+Core::Expected<void, std::string> DrawTheQuestItems(Ui::GameHudContext& context, const QuestState& quest,
+                                                    const Tables::TablesState& tables)
 {
-    const Kernel::WorldRuntime& runtime = context.world.Runtime();
-    const QuestState& quest = runtime.quest;
-    const std::uint8_t window = runtime.panels.delegated.quest;
+    const std::uint8_t window = context.world.Panels().delegated.quest;
     Core::Expected<bool, std::string> drawn = false;
     if (window == QuestDialogWindow)
-        drawn = DrawTheAskedItems(context, QuestInProgress, false);
+        drawn = DrawTheAskedItems(context, quest, tables, QuestInProgress, false);
     else if (quest.byte21380 != 0 && window == QuestListWindow)
     {
         // 0x41ba02..0x41ba16: +0x21381 at 0 is state 1; at 1, state 2.
         if (quest.byte21381 == 0)
-            drawn = DrawTheAskedItems(context, QuestInProgress, false);
+            drawn = DrawTheAskedItems(context, quest, tables, QuestInProgress, false);
         else if (quest.byte21381 == 1)
-            drawn = DrawTheAskedItems(context, QuestDone, false);
+            drawn = DrawTheAskedItems(context, quest, tables, QuestDone, false);
     }
     if (!drawn.HasValue())
         return Core::Unexpected(drawn.Error());

@@ -15,9 +15,9 @@ class CrtRandom;
 
 namespace Client::Kernel
 {
+struct CursorItem;
 struct OwnCharacterRecord;
 struct Scan505820;
-struct WorldRuntime;
 } // namespace Client::Kernel
 
 // The eight helpers 0x550d10 calls at 0x551287..0x5512ba, in that order, all thiscall on the own record, before its
@@ -43,9 +43,9 @@ struct OwnEquipmentOverride
     Kernel::ItemState item7879f80{};
 };
 
-// WorldRuntime's four: cursorItemCount, cursorGrid on the inventory, slot78a6758 and cursorItem. The original reads
-// them from the .bss each time; MuRet copies them when it builds the context.
-[[nodiscard]] GAME_API OwnEquipmentOverride HeldItemOf(const Kernel::WorldRuntime& runtime);
+// The cursor's four: its count, its grid on the inventory, slot78a6758 and its item. The original reads them from the
+// .bss each time; MuRet copies them when it builds the context.
+[[nodiscard]] GAME_API OwnEquipmentOverride HeldItemOf(const Kernel::CursorItem& cursor);
 
 // 0x54ee00 (cdecl, returns a float): with max = Item.bmd's byte +0x2d, plus 1 for each of the first 4 levels
 // ((scalar1 >> 3) & 15) and 2 for each of the others, plus 20 with flags1c % 4 at 1 or 2 or, otherwise, 15 with

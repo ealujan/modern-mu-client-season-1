@@ -10,6 +10,7 @@
 #include "Kernel/WorldMap.h"
 #include "Kernel/KalimaWater.h"
 
+#include "Maps/MapId.h"
 #include "support/KalimaWaves.h"
 
 #include <gtest/gtest.h>
@@ -37,7 +38,7 @@ protected:
         ASSERT_EQ(static_cast<bool>(m_world->Map().kalima), expected);
         if (!expected)
             return;
-        EXPECT_EQ(m_world->Map().kalima->Map(), map);
+        EXPECT_EQ(Client::Maps::Number(m_world->Map().kalima->Map()), map);
         EXPECT_EQ(Client::Tests::WavesOf(*m_world->Map().kalima).planes.size(), 2u);
         EXPECT_EQ(Client::Tests::WavesOf(*m_world->Map().kalima).planes[0].size(), 65536u);
         EXPECT_TRUE(m_world->Map().kalima->Height(1000, 1000).has_value());
@@ -66,15 +67,15 @@ protected:
     {
         if (map == 5)
         {
-            EXPECT_EQ(m_world->Runtime().fatalDataMessage, "Data\\World6\\TerrainHeight.OZB file not found.");
+            EXPECT_EQ(m_world->FatalDataMessage(), "Data\\World6\\TerrainHeight.OZB file not found.");
         }
         else if (map == 35)
         {
-            EXPECT_EQ(m_world->Runtime().fatalDataMessage, "Data\\World36\\EncTerrain36.att file not found.");
+            EXPECT_EQ(m_world->FatalDataMessage(), "Data\\World36\\EncTerrain36.att file not found.");
         }
         else
         {
-            EXPECT_FALSE(m_world->Runtime().fatalDataMessage.has_value());
+            EXPECT_FALSE(m_world->FatalDataMessage().has_value());
         }
     }
 };
@@ -82,12 +83,12 @@ protected:
 TEST_P(GameT16Transitions, EncryptedTeleportEntersAndReturnsOrNamesItsExactBoundary)
 {
     const auto map = static_cast<std::uint8_t>(GetParam());
-    const auto hero = m_world->Runtime().hero;
+    const auto hero = m_world->HeroIndex();
     const auto boundary = TeleportBoundary(map);
     Teleport(map);
     const int effective = map == 32 ? 9 : map;
-    EXPECT_EQ(m_world->Runtime().map, effective);
-    EXPECT_EQ(m_world->Runtime().hero, hero);
+    EXPECT_EQ(Client::Maps::Number(m_world->CurrentMap()), effective);
+    EXPECT_EQ(m_world->HeroIndex(), hero);
     const auto sent = Sent();
     ASSERT_NO_FATAL_FAILURE(ExpectDataMessage(map));
     ASSERT_NO_FATAL_FAILURE(ExpectKalimaResources(effective));
@@ -129,9 +130,9 @@ TEST_P(GameT16Transitions, EncryptedTeleportEntersAndReturnsOrNamesItsExactBound
     ASSERT_NE(m_states->terrain.current.attributes, nullptr);
     Teleport(0);
     ASSERT_EQ(m_online->session.State(), Client::FrontEnd::SessionState::InWorld);
-    EXPECT_EQ(m_world->Runtime().map, 0);
+    EXPECT_EQ(Client::Maps::Number(m_world->CurrentMap()), 0);
     ASSERT_NO_FATAL_FAILURE(ExpectKalimaResources(0));
-    EXPECT_EQ(m_world->Runtime().hero, hero);
+    EXPECT_EQ(m_world->HeroIndex(), hero);
     const auto back = Sent();
     ASSERT_EQ(back.packets.size(), 1u);
     EXPECT_EQ(back.packets[0].Bytes()[3], std::byte{0x12});
@@ -142,15 +143,15 @@ TEST_P(GameT16Transitions, RegenUsesRealMapDataWithoutSendingTeleportDone)
 {
     const auto map = static_cast<std::uint8_t>(GetParam());
     m_world->Runtime().movement.warpCounter = 42;
-    const auto slot = m_world->Runtime().hero;
+    const auto slot = m_world->HeroIndex();
     Hero().guildStatus = 5;
     Hero().byte369 = 6;
     Hero().byte370 = 7;
     Hero().pk = 8;
     Hero().word1f2 = 0x1234;
     Regen(map);
-    EXPECT_EQ(m_world->Runtime().map, map == 32 ? 9 : map);
-    EXPECT_EQ(m_world->Runtime().hero, slot);
+    EXPECT_EQ(Client::Maps::Number(m_world->CurrentMap()), map == 32 ? 9 : map);
+    EXPECT_EQ(m_world->HeroIndex(), slot);
     EXPECT_EQ(m_world->Runtime().movement.warpCounter, 42);
     // The regen confirms nothing; in 30, the load asks for the siege state (B9 02, 0x42a981). 34's BD 00 belongs to the
     // 1C (0x4c785d), not to the load.
@@ -187,7 +188,7 @@ TEST_P(GameT16Transitions, RegenUsesRealMapDataWithoutSendingTeleportDone)
     EXPECT_EQ(m_world->OwnCharacter().bp, 90);
     Regen(0);
     ASSERT_EQ(m_online->session.State(), Client::FrontEnd::SessionState::InWorld);
-    EXPECT_EQ(m_world->Runtime().map, 0);
+    EXPECT_EQ(Client::Maps::Number(m_world->CurrentMap()), 0);
     ASSERT_NO_FATAL_FAILURE(ExpectKalimaResources(0));
     EXPECT_EQ(m_world->Runtime().movement.warpCounter, 42);
     EXPECT_TRUE(Sent().packets.empty());

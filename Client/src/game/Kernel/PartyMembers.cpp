@@ -2,7 +2,6 @@
 
 #include "Kernel/ActorState.h"
 #include "Kernel/PartySlot.h"
-#include "Kernel/WorldRuntime.h"
 #include "Kernel/WorldState.h"
 
 #include <algorithm>
@@ -24,14 +23,14 @@ std::string_view NameView(std::span<const std::byte> name)
 }
 } // namespace
 
-std::size_t PartyMemberCount(const WorldRuntime& runtime)
+std::size_t PartyMemberCount(const WorldState& world)
 {
-    return static_cast<std::size_t>(std::clamp<std::int32_t>(runtime.hud.partyCount, 0, PartySlots));
+    return static_cast<std::size_t>(std::clamp<std::int32_t>(world.Hud().partyCount, 0, PartySlots));
 }
 
-std::span<const PartySlot> PartyMembers(const WorldRuntime& runtime)
+std::span<const PartySlot> PartyMembers(const WorldState& world)
 {
-    return std::span<const PartySlot>(runtime.party.slots).first(PartyMemberCount(runtime));
+    return std::span<const PartySlot>(world.Party().slots).first(PartyMemberCount(world));
 }
 
 bool IsInTheParty(std::span<const PartySlot> members, const ActorState& actor)
@@ -47,12 +46,11 @@ bool IsInTheParty(std::span<const PartySlot> members, const ActorState& actor)
 
 void MatchThePartyMembers(WorldState& world, std::size_t index)
 {
-    WorldRuntime& runtime = world.Runtime();
     const ActorState& actor = world.Actors()[index];
     const std::string_view name = NameView(actor.name);
-    for (std::size_t at = 0; at < PartyMemberCount(runtime); ++at)
+    for (std::size_t at = 0; at < PartyMemberCount(world); ++at)
     {
-        PartySlot& slot = runtime.party.slots[at];
+        PartySlot& slot = world.Party().slots[at];
         if (slot.actorIndex != PartyMemberNotSearched)
             continue;
         slot.actorFlags = 0;
@@ -66,11 +64,10 @@ void MatchThePartyMembers(WorldState& world, std::size_t index)
 
 void MarkTheMissingMembers(WorldState& world)
 {
-    WorldRuntime& runtime = world.Runtime();
     const std::string_view hero = NameView(world.Hero().name);
-    for (std::size_t at = 0; at < PartyMemberCount(runtime); ++at)
+    for (std::size_t at = 0; at < PartyMemberCount(world); ++at)
     {
-        PartySlot& slot = runtime.party.slots[at];
+        PartySlot& slot = world.Party().slots[at];
         if (slot.actorIndex >= 0)
             continue;
         slot.actorFlags = 0;

@@ -31,7 +31,6 @@ class ITextMeasure;
 namespace Client::Kernel
 {
 class WorldState;
-struct WorldRuntime;
 } // namespace Client::Kernel
 
 namespace Client::Assets
@@ -56,7 +55,7 @@ enum class PanelDialogOwner : std::uint8_t;
 
 // The incoming castle packets outside the battle (CL9 milestone 12; 04 § Castle Siege, las ventanas del castillo):
 // what 0x4e2b10 and its functions do with B2 (0x00..0x10, 0x1A and 0x1F), B3, B4, B5, B6 and B8 on
-// WorldRuntime::castleSiege, the hero, the panels and the chat. None looks at the scene or the encryption flag.
+// the castle's state, the hero, the panels and the chat. None looks at the scene or the encryption flag.
 namespace Client::CastleSiege::In
 {
 // 0x4e2b10 with a castle packet: B2 00 (0x4e50bd), 01 (0x4df080), 02 (0x4df1a0), 03 (0x4e5186), 04 (0x4e51fa), 05
@@ -67,5 +66,6 @@ ApplyCastleSiegePacket(const Protocol::CastleSiege::CastleSiegePacket& packet, c
 
 // 0x64b0f0, what B2 00 with 1 or 2 stores in [0x7d536f8] after opening panel 0x80000: +4 at 1 (the open byte,
 // DelegatedPanels::castleSiege), the state, the two names with strncpy, the three dates and the rest.
-GAME_API void StoreTheCastleState(const Protocol::CastleSiege::CastleState& state, Kernel::WorldRuntime& runtime);
+GAME_API void StoreTheCastleState(const Protocol::CastleSiege::CastleState& state, Kernel::WorldState& world,
+                                  CastleSiege::CastleSiegeState& castle);
 } // namespace Client::CastleSiege::In

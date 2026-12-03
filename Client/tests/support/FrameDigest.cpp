@@ -291,7 +291,7 @@ std::uint64_t StateOf(const Kernel::WorldState& world)
 {
     Fnv1aWriter writer;
     const Kernel::WorldRuntime& runtime = world.Runtime();
-    writer.Add(runtime.map);
+    writer.Add(world.CurrentMap());
     const auto actors = world.Actors();
     for (std::size_t index = 0; index < actors.size(); ++index)
     {
@@ -310,7 +310,7 @@ std::uint64_t StateOf(const Kernel::WorldState& world)
     writer.Add(own.life);
     writer.Add(own.mana);
     writer.Add(own.zen);
-    const Ui::PanelState& panels = runtime.panels;
+    const Ui::PanelState& panels = world.Panels();
     for (const std::uint8_t open : {panels.inventory, panels.character, panels.party, panels.warehouse, panels.chaosBox,
                                     panels.personalShop, panels.npcShop, panels.trade, panels.eventNpc})
     {

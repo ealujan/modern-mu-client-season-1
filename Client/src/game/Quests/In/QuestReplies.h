@@ -16,9 +16,13 @@ struct QuestResult;
 
 namespace Client::Kernel
 {
-class WorldState;
 struct WorldEntryResources;
 } // namespace Client::Kernel
+
+namespace Client::Quests
+{
+struct QuestState;
+} // namespace Client::Quests
 
 // The incoming 9F and A0..A3 (CL9 milestone 2), over WorldRuntime's quest object. Contract: 04 § Las misiones y los
 // NPC, and 06, "Las misiones".
@@ -26,7 +30,7 @@ namespace Client::Quests::In
 {
 
 // 0x4ddaa0: with pkt[3] from 0 to 3, +6 + pkt[3] of [0x710148] = pkt[4]; otherwise, nothing.
-GAME_API void ApplyQuestFlag(const Protocol::Quests::QuestFlag& flag, Kernel::WorldState& world);
+GAME_API void ApplyQuestFlag(const Protocol::Quests::QuestFlag& flag, QuestState& quest);
 
 // 0x4ddad0 → 0x418e20 (ApplyTheQuestList). What the copy would write past the object is discarded with a warning in
 // resources.log (Q-C1126).

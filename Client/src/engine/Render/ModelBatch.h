@@ -91,6 +91,18 @@ struct ModelDrawState
     friend bool operator==(const ModelDrawState&, const ModelDrawState&) = default;
 };
 
+// 0x620a90, 0x620b10 and 0x620a00(1) set the blend with its whole profile (culling, depth mask, alpha test and
+// texture) and touch neither the depth test nor the bound texture.
+[[nodiscard]] inline ModelDrawState Blended(ModelDrawState state, ModelBlend blend)
+{
+    state.blend = blend;
+    state.cullEnabled.reset();
+    state.depthWrite.reset();
+    state.alphaTest.reset();
+    state.texture2d.reset();
+    return state;
+}
+
 struct ModelDrawCommand
 {
     ModelDrawState state;

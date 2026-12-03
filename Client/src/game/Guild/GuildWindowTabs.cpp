@@ -17,7 +17,6 @@
 #include "Guild/GuildState.h"
 #include "Render/Frame/ITextDrawer.h"
 #include "Kernel/OwnCharacterRecord.h"
-#include "Kernel/WorldRuntime.h"
 #include "Kernel/WorldState.h"
 #include "Ui/GameText.h"
 #include "Ui/OldControls.h"
@@ -139,10 +138,7 @@ using Math::Truncate;
 Core::Expected<std::string_view, std::string> TextOf(const Ui::GameHudContext& context, std::size_t index,
                                                      std::string_view where)
 {
-    const std::optional<std::string_view> text = Ui::TextAt(context.texts, index);
-    if (!text)
-        return Core::Unexpected(std::format("{}: sin el texto {} de Text.bmd", where, index));
-    return *text;
+    return Ui::TextOrError(context.texts, index, where);
 }
 
 Ui::OldWindowDrawContext OldContextOf(Ui::GameHudContext& context)
@@ -155,11 +151,10 @@ Ui::OldWindowDrawContext OldContextOf(Ui::GameHudContext& context)
 
 Ui::OldWindowDrawView OldViewOf(const Ui::GameHudContext& context)
 {
-    const Kernel::WorldRuntime& runtime = context.world.Runtime();
     return Ui::OldWindowDrawView{.mouseX = context.mouse.x,
                                  .mouseY = context.mouse.y,
-                                 .leftClick = runtime.mouse.pendingClick,
-                                 .focusedList = runtime.ui.focusedList};
+                                 .leftClick = context.world.Mouse().pendingClick,
+                                 .focusedList = context.world.GameUi().focusedList};
 }
 
 // 0x5542f0(x, y, text, box, 1, 0) → 0x467060 in mode 1 (0x467102..0x467119): the box of that width from x; if the
@@ -420,10 +415,8 @@ std::int32_t MostMembersOf(Ui::GameHudContext& context)
 }
 
 // 0x64fdf0.
-Core::Expected<void, std::string> DrawTheNoticeTab(Ui::GameHudContext& context)
+Core::Expected<void, std::string> DrawTheNoticeTab(Ui::GameHudContext& context, GuildState& guild)
 {
-    Kernel::WorldRuntime& runtime = context.world.Runtime();
-    GuildState& guild = runtime.guild;
     GuildWindowState& window = guild.window;
     Render::SpriteBatch& sprites = context.sprites;
     const std::int32_t x = window.base.x;
@@ -513,10 +506,8 @@ Core::Expected<void, std::string> DrawTheNoticeTab(Ui::GameHudContext& context)
 }
 
 // 0x6507d0.
-Core::Expected<void, std::string> DrawTheMembersTab(Ui::GameHudContext& context)
+Core::Expected<void, std::string> DrawTheMembersTab(Ui::GameHudContext& context, GuildState& guild)
 {
-    Kernel::WorldRuntime& runtime = context.world.Runtime();
-    GuildState& guild = runtime.guild;
     GuildWindowState& window = guild.window;
     if (guild.memberCount > 0)
     {
@@ -539,10 +530,8 @@ Core::Expected<void, std::string> DrawTheMembersTab(Ui::GameHudContext& context)
 }
 
 // 0x651400.
-Core::Expected<void, std::string> DrawTheUnionTab(Ui::GameHudContext& context)
+Core::Expected<void, std::string> DrawTheUnionTab(Ui::GameHudContext& context, GuildState& guild)
 {
-    Kernel::WorldRuntime& runtime = context.world.Runtime();
-    GuildState& guild = runtime.guild;
     GuildWindowState& window = guild.window;
     const std::int32_t x = window.base.x + 0xf;
     const std::int32_t y = window.base.y + 0x62;
@@ -606,16 +595,16 @@ Core::Expected<void, std::string> DrawTheUnionTab(Ui::GameHudContext& context)
 }
 } // namespace
 
-Core::Expected<void, std::string> DrawTheGuildTab(Ui::GameHudContext& context, std::int32_t tab)
+Core::Expected<void, std::string> DrawTheGuildTab(Ui::GameHudContext& context, GuildState& guild, std::int32_t tab)
 {
     switch (tab)
     {
     case NoticeTab:
-        return DrawTheNoticeTab(context);
+        return DrawTheNoticeTab(context, guild);
     case MembersTab:
-        return DrawTheMembersTab(context);
+        return DrawTheMembersTab(context, guild);
     case UnionTab:
-        return DrawTheUnionTab(context);
+        return DrawTheUnionTab(context, guild);
     default:
         return {};
     }

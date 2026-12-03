@@ -56,7 +56,7 @@ struct Replies
 {
     Replies()
     {
-        world.Runtime().hero = 7;
+        world.SetHero(7);
         // 0x4ea030 and 0x4f2250 read the Player.bmd actions (the players of 0x513100).
         models.Set(Client::Tables::PlayerSkeletonModel, {}, Client::Tests::PlayerActionsSkeleton(), {});
         Hero().alive = true;
@@ -100,7 +100,7 @@ struct Replies
     static constexpr std::uint16_t HeroKey = 0x21;
     static constexpr std::uint16_t OtherKey = 0x1234;
     Client::Kernel::WorldState world;
-    Client::FrontEnd::SelectionState selection{world};
+    Client::FrontEnd::SelectionState selection{world, world.Runtime().guild};
     Client::Camera::GameCamera camera;
     Client::Camera::GameCameraInput input;
     Client::Models::ClothWorld cloth;
@@ -109,8 +109,13 @@ struct Replies
     Client::Core::Log log{sink, Client::Core::LogLevel::Debug};
     Client::Tables::TextTable texts = Client::Tests::MakeTextTable({{609, "Cerrar"}});
     int windowCloses = 0;
-    Client::Tests::RegisteredPanel<Client::Quests::QuestPanels> quests{
-        world, cloth.random, &texts, [this](Client::Protocol::Outgoing /*packet*/) { ++windowCloses; }};
+    Client::Tests::RegisteredPanel<Client::Quests::QuestPanels> quests{world,
+                                                                       world.Runtime().quest,
+                                                                       world.Runtime().tables,
+                                                                       cloth.random,
+                                                                       &texts,
+                                                                       [this](Client::Protocol::Outgoing /*packet*/)
+                                                                       { ++windowCloses; }};
 };
 
 std::unique_ptr<Replies> MakeReplies()
@@ -122,8 +127,8 @@ TEST(QuestRepliesTest, TheFlagWritesOnlyTheFirstFour)
 {
     auto tested = MakeReplies();
     auto& flags = tested->world.Runtime().quest.flags;
-    Client::Quests::In::ApplyQuestFlag(Quest::QuestFlag{3, 0x41}, tested->world);
-    Client::Quests::In::ApplyQuestFlag(Quest::QuestFlag{4, 0x42}, tested->world);
+    Client::Quests::In::ApplyQuestFlag(Quest::QuestFlag{3, 0x41}, tested->world.Runtime().quest);
+    Client::Quests::In::ApplyQuestFlag(Quest::QuestFlag{4, 0x42}, tested->world.Runtime().quest);
     EXPECT_EQ(flags, (std::array<std::uint8_t, 4>{0, 0, 0, 0x41}));
 }
 
@@ -139,7 +144,7 @@ TEST(QuestRepliesTest, TheListSetsTheStateTheWindowReads)
     EXPECT_EQ(quest.current, 1);
     EXPECT_EQ(quest.reached, 1);
     EXPECT_EQ(quest.refreshClass, 1);
-    EXPECT_EQ(tested->world.Runtime().panels.delegated.quest, 0);
+    EXPECT_EQ(tested->world.Panels().delegated.quest, 0);
 }
 
 // Q-C1126: an A0 with more bytes than the object (up to +0x21398) writes what falls inside and discards the rest with
@@ -162,18 +167,18 @@ TEST(QuestRepliesTest, TheStateClosesTheListAndOpensTheDialog)
 {
     auto tested = MakeReplies();
     auto& runtime = tested->world.Runtime();
-    runtime.panels.delegated.quest = Client::Quests::QuestListWindow;
+    tested->world.Panels().delegated.quest = Client::Quests::QuestListWindow;
     ASSERT_TRUE(
         Client::Quests::In::ApplyQuestState(Quest::QuestStateChange{1, 0b01'00}, tested->Resources()).HasValue());
     EXPECT_EQ(tested->windowCloses, 1);
-    EXPECT_EQ(runtime.panels.delegated.quest, Client::Quests::QuestDialogWindow);
+    EXPECT_EQ(tested->world.Panels().delegated.quest, Client::Quests::QuestDialogWindow);
     EXPECT_EQ(runtime.quest.current, 1);
     EXPECT_EQ(runtime.quest.states[0], 0b01'00);
     EXPECT_EQ(runtime.quest.currentState, Client::Quests::QuestInProgress);
     EXPECT_EQ(runtime.quest.dialog, 41);
-    EXPECT_EQ(runtime.dialogBox.dialogIndex, 41);
-    EXPECT_EQ(Client::Ui::DialogRow(runtime.dialogBox, 0), "Una misión inventada");
-    EXPECT_EQ(Client::Ui::DialogAnswer(runtime.dialogBox, 0), "1) Cerrar");
+    EXPECT_EQ(tested->world.DialogBox().dialogIndex, 41);
+    EXPECT_EQ(Client::Ui::DialogRow(tested->world.DialogBox(), 0), "Una misión inventada");
+    EXPECT_EQ(Client::Ui::DialogAnswer(tested->world.DialogBox(), 0), "1) Cerrar");
 }
 
 // 0x4ddb40: with pkt[4] other than 0, nothing; with 0, like the A1 with pkt[5].
@@ -184,11 +189,11 @@ TEST(QuestRepliesTest, TheSetQuestResultActsOnlyOnZero)
     ASSERT_TRUE(
         Client::Quests::In::ApplySetQuestResult(Quest::SetQuestResult{1, 1, 0b01'00}, tested->Resources()).HasValue());
     EXPECT_EQ(runtime.quest.states[0], 0);
-    EXPECT_EQ(runtime.panels.delegated.quest, 0);
+    EXPECT_EQ(tested->world.Panels().delegated.quest, 0);
     ASSERT_TRUE(
         Client::Quests::In::ApplySetQuestResult(Quest::SetQuestResult{1, 0, 0b01'00}, tested->Resources()).HasValue());
     EXPECT_EQ(runtime.quest.states[0], 0b01'00);
-    EXPECT_EQ(runtime.panels.delegated.quest, Client::Quests::QuestDialogWindow);
+    EXPECT_EQ(tested->world.Panels().delegated.quest, Client::Quests::QuestDialogWindow);
     EXPECT_EQ(tested->windowCloses, 0);
     // 0x657a90 closes with the two protected bytes of 0x6594a3 and 0x6597f9: one rand() each.
     EXPECT_EQ(tested->cloth.random.State(), Client::Tests::AfterDraws(Seed, 2).State());
@@ -212,8 +217,8 @@ TEST(QuestRepliesTest, AQuestOutsideTheRecordsIsDiscardedFromThePacket)
                 : Client::Quests::In::ApplyQuestState(Quest::QuestStateChange{0, 0b01}, tested->Resources());
         ASSERT_TRUE(applied.HasValue()) << applied.Error();
         EXPECT_EQ(runtime.quest.current, 255);
-        EXPECT_EQ(runtime.panels.delegated.quest, Client::Quests::QuestDialogWindow);
-        EXPECT_EQ(runtime.dialogBox.dialogIndex, -1);
+        EXPECT_EQ(tested->world.Panels().delegated.quest, Client::Quests::QuestDialogWindow);
+        EXPECT_EQ(tested->world.DialogBox().dialogIndex, -1);
         ASSERT_EQ(tested->sink.lines.size(), 1u);
         EXPECT_EQ(tested->sink.levels[0], Client::Core::LogLevel::Warning);
         EXPECT_NE(tested->sink.lines[0].find("Q-C842"), std::string::npos) << tested->sink.lines[0];
@@ -232,7 +237,7 @@ TEST(QuestRepliesTest, AnA1PastTheTwoHundredWritesTheObject)
     EXPECT_EQ(runtime.quest.current, 210);
     EXPECT_EQ(runtime.quest.reached, 210);
     EXPECT_EQ(runtime.quest.currentState, Client::Quests::QuestNotStarted);
-    EXPECT_EQ(runtime.panels.delegated.quest, Client::Quests::QuestDialogWindow);
+    EXPECT_EQ(tested->world.Panels().delegated.quest, Client::Quests::QuestDialogWindow);
 }
 
 // The prize joints that a reply leaves, in order from slot `first`: fifteen 0x60f/0 at the character's position with
@@ -285,7 +290,7 @@ TEST(QuestRepliesTest, ThePointsPrizeAddsToTheHeroAndSparkles)
         Quest::QuestResult{Replies::HeroKey, Quest::PointsPrize, 0xfe}, tested->Resources());
     ASSERT_TRUE(applied.HasValue()) << applied.Error();
     EXPECT_EQ(tested->world.OwnCharacter().levelUpPoints, 7 + 0xfe);
-    EXPECT_EQ(tested->world.Runtime().lastSoundId, Client::Audio::SoundId{0x65});
+    EXPECT_EQ(tested->world.LastSoundId(), Client::Audio::SoundId{0x65});
     EXPECT_EQ(tested->cloth.random.State(), Client::Tests::AfterDraws(Seed, OwnRecordClose + 15 * 3).State());
     ExpectThePrizeSparkles(*tested, tested->Hero(), false);
     ExpectTheDecal(*tested, tested->Hero());
@@ -302,7 +307,7 @@ TEST(QuestRepliesTest, ThePointsOfAnotherCharacterLeaveTheRecord)
         Quest::QuestResult{Replies::OtherKey, Quest::ClassPointsPrize, 5}, tested->Resources());
     ASSERT_TRUE(applied.HasValue()) << applied.Error();
     EXPECT_EQ(tested->world.OwnCharacter().levelUpPoints, 0);
-    EXPECT_EQ(tested->world.Runtime().lastSoundId, Client::Audio::SoundId{0x66});
+    EXPECT_EQ(tested->world.LastSoundId(), Client::Audio::SoundId{0x66});
     EXPECT_EQ(tested->cloth.random.State(), Client::Tests::AfterDraws(Seed, 30 * 3).State());
     ExpectThePrizeSparkles(*tested, tested->Other(), true);
     ExpectTheDecal(*tested, tested->Other());
@@ -377,7 +382,7 @@ TEST(QuestRepliesTest, TheClassChangeDressesAPlayerAndSetsTheAction)
     EXPECT_EQ(hero.body[1].model, 0x221b);
     EXPECT_EQ(hero.animation.action, 0xb8);
     EXPECT_EQ(hero.animation.previousAction, 0x22);
-    EXPECT_EQ(tested->world.Runtime().lastSoundId, Client::Audio::SoundId{0x66});
+    EXPECT_EQ(tested->world.LastSoundId(), Client::Audio::SoundId{0x66});
     EXPECT_EQ(tested->cloth.random.State(), Client::Tests::AfterDraws(Seed, OwnRecordClose + 30 * 3).State());
     ExpectThePrizeSparkles(*tested, hero, true);
     ExpectTheDecal(*tested, hero);
@@ -415,7 +420,7 @@ TEST(QuestRepliesTest, AFullJointPoolSkipsOnlyTheSparkles)
         Quest::QuestResult{Replies::OtherKey, Quest::PointsPrize, 1}, tested->Resources());
     ASSERT_TRUE(applied.HasValue()) << applied.Error();
     EXPECT_EQ(tested->cloth.random.State(), Client::Crt::CrtRandom(Seed).State());
-    EXPECT_EQ(tested->world.Runtime().lastSoundId, Client::Audio::SoundId{0x65});
+    EXPECT_EQ(tested->world.LastSoundId(), Client::Audio::SoundId{0x65});
     ExpectTheDecal(*tested, tested->Other());
 }
 
@@ -428,10 +433,10 @@ TEST(QuestRepliesTest, TheEffectPrizeSparklesAndAnotherKindOnlySounds)
     EXPECT_EQ(tested->cloth.random.State(), Client::Tests::AfterDraws(Seed, 30 * 3).State());
     ExpectThePrizeSparkles(*tested, tested->Hero(), true);
     ExpectTheDecal(*tested, tested->Hero());
-    tested->world.Runtime().lastSoundId.reset();
+    tested->world.LastSoundId().reset();
     EXPECT_TRUE(Client::Quests::In::ApplyQuestResult(Quest::QuestResult{Replies::HeroKey, 0xcc, 0}, tested->Resources())
                     .HasValue());
-    EXPECT_EQ(tested->world.Runtime().lastSoundId, Client::Audio::SoundId{0x66});
+    EXPECT_EQ(tested->world.LastSoundId(), Client::Audio::SoundId{0x66});
     EXPECT_EQ(tested->cloth.random.State(), Client::Tests::AfterDraws(Seed, 30 * 3).State());
 }
 } // namespace

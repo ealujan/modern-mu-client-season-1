@@ -2,6 +2,7 @@
 
 #include "Core/Expected.h"
 #include "GameApi.h"
+#include "Maps/MapId.h"
 #include "Terrain/TerrainHeight.h"
 
 #include <glm/ext/vector_float3.hpp>
@@ -45,7 +46,7 @@ struct GameLeafContext
     const Data::Terrain::TerrainAttributes& attributes;
     const glm::vec3& hero;
     const float& cameraY;
-    const std::int32_t& map;
+    const Maps::MapId& map;
     const std::int32_t& heroCellLayer;
     Crt::CrtRandom& random;
     const float& worldClock;

@@ -29,7 +29,7 @@ namespace
 std::vector<Terrain::WorldTileTexture> WantedTextures(std::uint8_t map, GrassTextures grass)
 {
     std::vector<Terrain::WorldTileTexture> wanted{Terrain::DropTexture()};
-    if (Maps::IsKalimaMap(map))
+    if (Maps::IsKalimaMap(Maps::MapId{map}))
     {
         // 0x6189e9: the real water lives in Object25, before the jump of 0x61a92a over the ordinary tiles.
         for (const auto& texture : Terrain::KalimaWaterTextureSet())
@@ -50,7 +50,7 @@ std::vector<Terrain::WorldTileTexture> WantedTextures(std::uint8_t map, GrassTex
     const auto caustics = Terrain::CausticTextures(map);
     wanted.insert(wanted.end(), caustics.begin(), caustics.end());
     wanted.push_back(Terrain::ObjectLightTexture());
-    if (!Maps::IsKalimaMap(map))
+    if (!Maps::IsKalimaMap(Maps::MapId{map}))
     {
         const auto tiles = Terrain::WorldTileTextures(map);
         wanted.insert(wanted.end(), tiles.begin(), tiles.end());

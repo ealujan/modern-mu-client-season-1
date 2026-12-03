@@ -31,6 +31,7 @@
 #include <utility>
 #include <vector>
 #include "Assets/WorldModels.h"
+#include "Maps/MapId.h"
 #include "support/GoldenDir.h"
 #include <cstdint>
 
@@ -450,7 +451,7 @@ TEST_F(GoldenMonsterModels, EveryMonsterOfTheCasesLoadsWithItsActionTables)
     for (const std::int32_t number : numbers)
     {
         SCOPED_TRACE(number);
-        const auto loaded = models.LoadMonster(number, 0, context);
+        const auto loaded = models.LoadMonster(number, Client::Maps::MapId{0}, context);
         if (number == 0x31)
         {
             ASSERT_FALSE(loaded.HasValue());

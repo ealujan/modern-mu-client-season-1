@@ -2,8 +2,6 @@
 
 #include "Core/Expected.h"
 #include "Tables/PlayerModels.h"
-#include "Protocol/Skills/Skill.h"
-#include "Models/LogicalAccess.h"
 #include "Math/OriginalAngles.h"
 #include "Combat/ActorCombat.h"
 #include "Kernel/ActorState.h"
@@ -13,9 +11,7 @@
 #include "Skills/HeroSkillSupport.h"
 #include "Skills/HeroSkills.h"
 #include "Items/InventoryMoves.h"
-#include "Kernel/OwnCharacterRecord.h"
 #include "Skills/Skill4f5290.h"
-#include "Kernel/WorldRuntime.h"
 #include "Kernel/WorldState.h"
 
 #include <cstddef>
@@ -77,27 +73,13 @@ Core::Expected<void, std::string> SetTheShotAction(Kernel::ActorState& actor, co
     return {};
 }
 
-// The inline C1 06 19 (0x56018f.., 0x5608fd.. and 0x56109a..): without "webzen" in the published hero and with the
-// brake (which with 0x28 does not brake), with the target's key.
-Core::Expected<void, std::string> StrikeTheTarget(std::uint8_t skill, const Kernel::ActorState& target,
-                                                  const HeroSkillContext& context, std::string_view where)
-{
-    if (HasTheSilentName(context.world))
-        return {};
-    const auto passes = PassesTheSkillBrake(skill, context, where);
-    if (!passes.HasValue())
-        return Core::Unexpected(passes.Error());
-    if (passes.Value())
-        SendTheSkillPacket(context, Protocol::Skills::WriteMagicAttack(skill, target.key));
-    return {};
-}
-
 // 0x561c50 (CheckTheArrows) with the context's services, or without them.
 Core::Expected<bool, std::string> HasArrows(const HeroSkillContext& context)
 {
     static const Items::InventoryServices NoServices{};
     return Items::CheckTheArrows(
         Items::InventoryMoveContext{.world = context.world,
+                                    .items = context.itemsState,
                                     .random = context.random,
                                     .services = context.inventory != nullptr ? *context.inventory : NoServices});
 }
@@ -107,22 +89,12 @@ Core::Expected<void, std::string> UseTheElfSkillOnItsTarget(Kernel::ActorState& 
                                                             const HeroSkillContext& context)
 {
     Kernel::WorldState& world = context.world;
-    Kernel::WorldRuntime& runtime = world.Runtime();
-    const Movement::WeaponSkillRequest request = runtime.movement.weaponSkill;
+    const Movement::WeaponSkillRequest request = context.movement.weaponSkill;
     // 0x55fac2..0x55ffcf: the turning D3, before anything, with the published hero's current angle.
-    {
-        Kernel::ActorState& published = world.Hero();
-        const std::uint8_t x = ReadTheSkillCell(published.cellXAccesses, published.cellX, context.random);
-        const std::uint8_t y = ReadTheSkillCell(published.cellYAccesses, published.cellY, context.random);
-        if (auto sent = SendTheTurn(x, y, published.angles.z, context, "0x55fd72"); !sent.HasValue())
-            return sent;
-    }
+    if (auto sent = TurnThePublishedHero(context, "0x55fd72"); !sent.HasValue())
+        return sent;
     // 0x55ffd6..0x560080: the slot's skill, with the own record opened and closed.
-    std::uint8_t skill = 0;
-    {
-        const Models::LogicalAccess own(runtime.ownRecordDepth, context.random, Models::OwnRecordCloseRandoms);
-        skill = Kernel::OwnSkillByte(world.OwnCharacter(), request.slot);
-    }
+    const std::uint8_t skill = ReadTheSlotSkill(context, request.slot);
     // 0x560080..0x5600dc: the target without checking the −1, which MuRet does not read outside the pool.
     if (request.target < 0 || static_cast<std::size_t>(request.target) >= world.Actors().size())
         return Core::Unexpected(

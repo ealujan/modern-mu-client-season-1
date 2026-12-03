@@ -1,5 +1,6 @@
 #include "Actors/CharacterPosition.h"
 
+#include "Maps/MapId.h"
 #include "Math/OriginalRotation.h"
 #include "Math/RoundedMath.h"
 
@@ -18,9 +19,9 @@ namespace
 // 0x508a80; FP profile of ADR 0012.
 constexpr std::uint16_t FloatingItem = 0x1c15;
 constexpr std::uint16_t BobbingType = 0x0154;
-constexpr std::int32_t NoMap = -1;
-constexpr std::int32_t FirstHighMap = 8;
-constexpr std::int32_t SecondHighMap = 10;
+constexpr Maps::MapId NoMap = Maps::NoMap;
+constexpr Maps::MapId FirstHighMap = Maps::TarkanMap;
+constexpr Maps::MapId SecondHighMap = Maps::IcarusMap;
 constexpr double FloatingOffset = 30.0;
 constexpr double HighFloatingOffset = 90.0;
 constexpr double BobbingAmplitude = 70.0;
@@ -29,7 +30,7 @@ constexpr float PhaseIncrement = std::bit_cast<float>(0x3e19999au);
 double HeightOffset(CharacterPositionState state)
 {
     // The map is a snapshot taken after accumulating XYZ; the other two filters short-circuit.
-    const std::int32_t map = state.map.get();
+    const Maps::MapId map = state.map.get();
     if (map == NoMap || state.item.get() != FloatingItem || state.safeZone.get() != 0)
     {
         return 0.0;

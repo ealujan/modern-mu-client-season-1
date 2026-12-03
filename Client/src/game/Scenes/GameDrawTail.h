@@ -2,6 +2,7 @@
 
 #include "Core/Expected.h"
 #include "GameApi.h"
+#include "Maps/MapId.h"
 #include "Math/OriginalRotation.h"
 #include "Kernel/DrawTailState.h"
 #include "Terrain/SphereFrustum.h"
@@ -35,7 +36,7 @@ namespace Client::Scenes
 [[nodiscard]] Core::Expected<void, std::string> DrawFloorItems(std::span<Kernel::FloorItemState> items,
                                                                const Terrain::SphereFrustum& frustum);
 [[nodiscard]] GAME_API Core::Expected<void, std::string> DrawGameLeaves(Render::ModelBatch& batch,
-                                                                        const Weather::Leaves& leaves, std::int32_t map,
+                                                                        const Weather::Leaves& leaves, Maps::MapId map,
                                                                         const Math::OriginalMatrix& view,
                                                                         std::int32_t weatherState = 0);
 } // namespace Client::Scenes

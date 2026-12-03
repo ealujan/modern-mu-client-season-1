@@ -8,10 +8,10 @@
 #include "Protocol/Outgoing.h"
 #include "Skills/HeroSkills.h"
 #include "Items/InventoryMoves.h"
-#include "Kernel/WorldRuntime.h"
 #include "Kernel/WorldState.h"
 #include "Audio/SoundId.h"
 
+#include "Tables/TablesState.h"
 #include "support/TableFiles.h"
 #include "Ui/GameUiState.h"
 #include "Ui/PanelRegistry.h"
@@ -63,7 +63,13 @@ struct Casting
 
     HeroSkillContext Context()
     {
-        return HeroSkillContext{.world = world, .random = random, .skills = &skills};
+        return HeroSkillContext{.world = world,
+                                .movement = world.Runtime().movement,
+                                .itemsState = world.Runtime().items,
+                                .guild = world.Runtime().guild,
+                                .monsterSkills = world.Runtime().tables.monsterSkills,
+                                .random = random,
+                                .skills = &skills};
     }
 };
 
@@ -78,7 +84,7 @@ TEST(HeroSkillCastsTest, TheCostReadsTheManaAndTheStaminaOfTheEntry)
     EXPECT_EQ(cost.Value().stamina, 0x0a);
     EXPECT_EQ(tested->random.State(), expected.State());
     // Opened from outside, it is not encrypted again.
-    tested->world.Runtime().skillDepths[0x2b] = 1;
+    tested->world.SkillDepths()[0x2b] = 1;
     const CrtRandom open = tested->random;
     ASSERT_TRUE(SkillCostOf(0x2b, tested->Context(), "0x559b0b").HasValue());
     EXPECT_EQ(tested->random.State(), open.State());
@@ -105,7 +111,7 @@ TEST(HeroSkillCastsTest, WithoutManaTheSkillLooksForAPotion)
     auto context = tested->Context();
     std::vector<Client::Protocol::Outgoing> sent;
     context.send = [&sent](Client::Protocol::Outgoing packet) { sent.push_back(std::move(packet)); };
-    tested->world.Runtime().ui.field78abb26 = 7;
+    tested->world.GameUi().field78abb26 = 7;
     const auto potion = UseAManaPotion(context, "0x559b41");
     ASSERT_TRUE(potion.HasValue()) << potion.Error();
     ASSERT_EQ(sent.size(), 1u);
@@ -117,8 +123,8 @@ TEST(HeroSkillCastsTest, WithoutManaTheSkillLooksForAPotion)
     EXPECT_EQ(bytes[3], std::byte{32});
     EXPECT_EQ(bytes[4], std::byte{0});
     EXPECT_EQ(bytes[5], std::byte{7});
-    EXPECT_EQ(tested->world.Runtime().ui.field5767954, 10);
-    EXPECT_EQ(tested->world.Runtime().lastSoundId, Client::Audio::SoundId{0x20});
+    EXPECT_EQ(tested->world.GameUi().field5767954, 10);
+    EXPECT_EQ(tested->world.LastSoundId(), Client::Audio::SoundId{0x20});
     EXPECT_EQ(cells[20].id, 0x1c06);
     EXPECT_EQ(tested->random.State(), Advanced(before, 3).State());
     // With the wait active, only the protected trade is checked: no other send and no other sound.
@@ -133,8 +139,8 @@ TEST(HeroSkillCastsTest, ABlockedManaPotionShowsTheNativeNoticeBeforeTheWait)
     auto& potion = tested->world.Inventory().cells[12];
     potion.id = 0x1c04;
     potion.occupied = 1;
-    tested->world.Runtime().panels.warehouse = 1;
-    tested->world.Runtime().ui.field5767954 = 5;
+    tested->world.Panels().warehouse = 1;
+    tested->world.GameUi().field5767954 = 5;
     std::vector<std::size_t> notices;
     const Client::Items::InventoryServices inventory{
         .systemMessage = [&notices](std::size_t text, std::int32_t type) -> Client::Core::Expected<void, std::string>
@@ -149,7 +155,7 @@ TEST(HeroSkillCastsTest, ABlockedManaPotionShowsTheNativeNoticeBeforeTheWait)
     const auto used = UseAManaPotion(context, "0x589936");
     ASSERT_TRUE(used.HasValue()) << used.Error();
     EXPECT_EQ(notices, std::vector<std::size_t>{474});
-    EXPECT_EQ(tested->world.Runtime().ui.field5767954, 5);
+    EXPECT_EQ(tested->world.GameUi().field5767954, 5);
     EXPECT_EQ(tested->random.State(), before);
 }
 } // namespace

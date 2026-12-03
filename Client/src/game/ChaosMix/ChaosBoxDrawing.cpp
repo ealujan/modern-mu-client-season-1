@@ -1,6 +1,5 @@
 #include "ChaosMix/ChaosBoxDrawing.h"
 
-#include "CastleSiege/CastleSiegeState.h"
 #include "Core/Expected.h"
 #include "Math/X87.h"
 #include "Render/PackedColor.h"
@@ -13,7 +12,6 @@
 #include "Ui/GameWindowDrawing.h"
 #include "Kernel/NpcGrids.h"
 #include "ChaosMix/ChaosMixState.h"
-#include "Kernel/WorldRuntime.h"
 #include "Kernel/CastleTaxes.h"
 #include "Kernel/WorldState.h"
 #include "Ui/GameText.h"
@@ -127,10 +125,7 @@ using Math::Truncate;
 Core::Expected<std::string_view, std::string> TextOf(const Ui::GameHudContext& context, std::size_t index,
                                                      std::string_view where)
 {
-    const std::optional<std::string_view> text = Ui::TextAt(context.texts, index);
-    if (!text)
-        return Core::Unexpected(std::format("{}: sin el texto {} de Text.bmd", where, index));
-    return *text;
+    return Ui::TextOrError(context.texts, index, where);
 }
 
 // What sprintf leaves in [EBP − 0xac], if it fits in `room` bytes with its zero.
@@ -145,8 +140,8 @@ Core::Expected<std::string, std::string> Fits(std::string text, std::size_t room
 
 // 0x5fec8d..0x5fed95: the mode's title (0x7d3a114) in the box of 120 · W / 640; modes 0 and 1 with the tax below
 // (sprintf of text 1623 with 0x78aba34).
-Core::Expected<void, std::string> DrawTheTitle(Ui::GameHudContext& context, const ChaosMixState& mix, std::int32_t x,
-                                               std::int32_t y)
+Core::Expected<void, std::string> DrawTheTitle(Ui::GameHudContext& context, const ChaosMixState& mix,
+                                               const Kernel::CastleTaxes& taxes, std::int32_t x, std::int32_t y)
 {
     if (mix.chaosMixMode != 0 && mix.chaosMixMode != 1)
     {
@@ -163,8 +158,7 @@ Core::Expected<void, std::string> DrawTheTitle(Ui::GameHudContext& context, cons
     auto format = TextOf(context, TaxText, "0x5fed54");
     if (!format.HasValue())
         return Core::Unexpected(format.Error());
-    auto tax = Fits(Crt::Sprintf(format.Value(), context.world.Runtime().castleSiege.taxes.chaosBox), RoomOfTheFrame,
-                    "0x5fed54");
+    auto tax = Fits(Crt::Sprintf(format.Value(), taxes.chaosBox), RoomOfTheFrame, "0x5fed54");
     if (!tax.HasValue())
         return Core::Unexpected(tax.Error());
     DrawTitle(context, x + TitleLeft, y + TaxTop, tax.Value());
@@ -286,9 +280,10 @@ Core::Expected<void, std::string> DrawTheRate(Ui::GameHudContext& context, const
 // 0x5ff3e7..0x5ff497: the price with tax (0x5b12f0) and that of 0x5b1130; the 0xf and the 0x10 with text 1636 and line
 // 590 below, the others with 1622.
 Core::Expected<void, std::string> DrawThePrice(Ui::GameHudContext& context, const ChaosMixState& mix,
-                                               std::string_view priceText, std::int32_t x, std::int32_t y)
+                                               const Kernel::CastleTaxes& taxes, std::string_view priceText,
+                                               std::int32_t x, std::int32_t y)
 {
-    const std::string taxed = TaxedPriceText(mix.mixPrice, context.world.Runtime().castleSiege.taxes.chaosBox);
+    const std::string taxed = TaxedPriceText(mix.mixPrice, taxes.chaosBox);
     const bool potion = mix.mixKind == 0xf || mix.mixKind == 0x10;
     auto format = TextOf(context, potion ? PotionPriceText : PriceText, potion ? "0x5ff444" : "0x5ff423");
     if (!format.HasValue())
@@ -399,35 +394,34 @@ Core::Expected<void, std::string> DrawTheMixButton(Ui::GameHudContext& context, 
 }
 } // namespace
 
-Core::Expected<void, std::string> DrawTheChaosBox(Ui::GameHudContext& context, Ui::PanelRegistry& panels)
+Core::Expected<void, std::string> DrawTheChaosBox(Ui::GameHudContext& context, Ui::PanelRegistry& panels,
+                                                  ChaosMixState& mix, const Kernel::CastleTaxes& taxes)
 {
     if (!panels.IsOpen(Ui::ChaosBoxPanel))
         return {};
     Render::SpriteBatch& sprites = context.sprites;
     Kernel::HudState& hud = context.hud;
-    Kernel::WorldRuntime& runtime = context.world.Runtime();
-    ChaosMixState& mix = runtime.chaosMix;
-    runtime.ui.npcWindowX = WindowLeft;
-    runtime.ui.npcWindowY = WindowTop;
-    const std::int32_t x = runtime.ui.npcWindowX;
-    const std::int32_t y = runtime.ui.npcWindowY;
+    context.world.GameUi().npcWindowX = WindowLeft;
+    context.world.GameUi().npcWindowY = WindowTop;
+    const std::int32_t x = context.world.GameUi().npcWindowX;
+    const std::int32_t y = context.world.GameUi().npcWindowY;
     // 0x5fec2c: 0x5ee220(0x104, 0, 0) and the grid (0x5e3660).
     Ui::WindowDrawing::DrawTheWindowBack(sprites, x, y);
     Ui::WindowDrawing::DrawTheGridBoxes(sprites, F32(static_cast<double>(x) + GridLeft),
-                                        F32(static_cast<double>(y) + GridTop), runtime.npcGrids.chaosBox, GridColumns,
-                                        GridRows);
+                                        F32(static_cast<double>(y) + GridTop), context.world.NpcGrids().chaosBox,
+                                        GridColumns, GridRows);
     sprites.SetColor(White);
     Ui::WindowDrawing::SelectFont(context, FontKind::Bold);
     hud.textColors = TitleColors;
-    if (auto title = DrawTheTitle(context, mix, x, y); !title.HasValue())
+    if (auto title = DrawTheTitle(context, mix, taxes, x, y); !title.HasValue())
         return title;
     // 0x5fed98..0x5feda6: the price at 0, and with the mix requested (2 or more) nothing more.
     mix.mixPrice = 0;
-    if (runtime.npcGrids.chaosMixState >= 2)
+    if (context.world.NpcGrids().chaosMixState >= 2)
         return {};
-    const auto& collapse = runtime.objectCollapse;
-    auto quote = MixQuoteOf(mix, {.glowDetail = runtime.ui.glowDetail,
-                                  .map = runtime.map,
+    const auto& collapse = context.world.ObjectCollapse();
+    auto quote = MixQuoteOf(mix, {.glowDetail = context.world.GameUi().glowDetail,
+                                  .map = context.world.CurrentMap(),
                                   .collapseType = collapse.type,
                                   .collapseMap = collapse.map,
                                   .collapseCounter = collapse.counter,
@@ -453,7 +447,7 @@ Core::Expected<void, std::string> DrawTheChaosBox(Ui::GameHudContext& context, U
     DrawText(context, x + LineLeft, y + NameTop, fitted.Value());
     if (auto rate = DrawTheRate(context, mix, shown, quote.Value().rate, x, y); !rate.HasValue())
         return rate;
-    if (auto price = DrawThePrice(context, mix, quote.Value().priceText, x, y); !price.HasValue())
+    if (auto price = DrawThePrice(context, mix, taxes, quote.Value().priceText, x, y); !price.HasValue())
         return price;
     if (auto warnings = DrawTheWarnings(context, mix, x, y); !warnings.HasValue())
         return warnings;

@@ -48,8 +48,8 @@ namespace
 // 0x60d5f0(k, "Object<N>\\", 0x2901, 0x2600, 1): repeating and with GL_NEAREST.
 constexpr Data::Textures::Sampling WorldModelSampling{Data::Textures::Filter::Nearest, Data::Textures::Wrap::Repeat};
 
-constexpr std::uint8_t LorenciaMap = Maps::LorenciaMap;
-constexpr std::uint8_t CastleSiegeMap = Maps::CastleSiegeMap;
+constexpr std::uint8_t LorenciaMap = Maps::LowByte(Maps::LorenciaMap);
+constexpr std::uint8_t CastleSiegeMap = Maps::LowByte(Maps::CastleSiegeMap);
 constexpr Render::TextureSlot SpecialModelsFirstSlot{0x69};
 
 // "Object56" for map 55: the Object<N> folder of its number (Maps::WorldFolderNumber).
@@ -237,7 +237,7 @@ void WorldModels::LoadObjects(const std::filesystem::path& dataRoot, std::uint8_
 
 Core::Expected<void, std::string> WorldModels::ConfigureActions(std::uint8_t map, const WorldSpecialModelSet& specials)
 {
-    constexpr std::uint8_t DungeonMap = Maps::DungeonMap;
+    constexpr std::uint8_t DungeonMap = Maps::LowByte(Maps::DungeonMap);
     constexpr std::uint16_t DungeonModel = 40;
     constexpr std::size_t DungeonAction = 1;
     if (map == DungeonMap)

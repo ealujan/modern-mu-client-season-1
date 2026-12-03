@@ -5,7 +5,6 @@
 #include "Math/FloatConstants.h"
 #include "Math/X87.h"
 #include "Models/Animation.h"
-#include "Math/HalfLifeMath.h"
 #include "Models/LogicalAccess.h"
 #include "Math/OriginalAngles.h"
 #include "Math/OriginalRotation.h"
@@ -50,7 +49,7 @@ constexpr double FarSquared = 409600.0;
 constexpr int TurnSpan = 15;
 constexpr double TurnBase = 5.0;
 // 0x417c95: the flight height over the owner, 350 on map 0x37 and 250 on the others (Q-C131), and the upper margin.
-constexpr std::uint8_t LoginMap = Maps::LoginMap;
+constexpr std::uint8_t LoginMap = Maps::LowByte(Maps::LoginMap);
 // 0x417c95 compares the pet word with 0x1a04, the Dark Horse's index (13, 4), not its model (0x1c16): with the 0x512a30
 // equipment it never matches (Q-C413).
 constexpr std::uint16_t HorseIndex = 0x1a04;
@@ -70,7 +69,7 @@ constexpr int FarBase = 128;
 constexpr int ClimbSpan = 64;
 constexpr int ClimbCenter = 32;
 constexpr double Tenth = Math::TenthAsDouble;
-constexpr double MinusTenth = static_cast<double>(-0.1f);
+constexpr double MinusTenth = -Math::TenthAsDouble;
 constexpr double Half = Math::HalfAsDouble;
 constexpr float FastBelow = -12.0f;
 constexpr int ShoutSpan = 100;
@@ -121,18 +120,11 @@ constexpr std::uint8_t AttackCounterTop = 15;
 
 using Math::F32;
 
-// 0x4164f0, whatever the previous state.
-void SetState(DarkSpirit& spirit, std::uint8_t state)
-{
-    spirit.state = state;
-    spirit.far = 0;
-}
-
 void SetStateOf(DarkSpirit& spirit, std::uint8_t state)
 {
     if (spirit.state != state)
     {
-        SetState(spirit, state);
+        SetSpiritState(spirit, state);
     }
 }
 
@@ -140,8 +132,7 @@ void SetStateOf(DarkSpirit& spirit, std::uint8_t state)
 // matrix, like OwnBonePoint (Q-C318).
 glm::vec3 OwnerBonePoint(const DarkSpiritOwner& owner, std::size_t bone, const glm::vec3& offset)
 {
-    const Math::BoneTransform matrix = bone < owner.pose.size() ? owner.pose[bone] : Math::BoneTransform(0.0f);
-    return Math::OriginalTransformPosition(Math::OriginalMatrixOf(matrix), offset, owner.modelScale, owner.modelOrigin);
+    return Math::OriginalBonePoint(owner.pose, bone, offset, owner.modelScale, owner.modelOrigin);
 }
 
 // 0x4176f0..0x417775: in the safe zone, when neither perched nor landing, 0x4164f0(3) then 0x4164f0(4) with speed 3:
@@ -153,14 +144,14 @@ void FollowTheSafeZone(DarkSpirit& spirit, const DarkSpiritOwner& owner)
     {
         if (!resting)
         {
-            SetState(spirit, LandingState);
+            SetSpiritState(spirit, LandingState);
             spirit.speed = LandingSpeed;
         }
         return;
     }
     if (resting)
     {
-        SetState(spirit, FastState);
+        SetSpiritState(spirit, FastState);
     }
 }
 
@@ -191,7 +182,7 @@ void Land(DarkSpirit& spirit, const DarkSpiritOwner& owner)
     spirit.speed = F32(static_cast<double>(spirit.speed) + LandingAcceleration);
     if (!(distance >= PerchReach))
     {
-        SetState(spirit, PerchedState);
+        SetSpiritState(spirit, PerchedState);
     }
 }
 
@@ -289,8 +280,8 @@ bool StopTheHiddenAttack(DarkSpirit& spirit, const DarkSpiritOwner& owner, const
         return false;
     }
     spirit.target3b0 = NoAttackTarget;
-    SetState(spirit, PerchedState);
-    SetState(spirit, LandingState);
+    SetSpiritState(spirit, PerchedState);
+    SetSpiritState(spirit, LandingState);
     spirit.speed = LandingSpeed;
     return true;
 }
@@ -311,7 +302,7 @@ void Charge(DarkSpirit& spirit, const Models::Skeleton& skeleton, glm::vec3 dest
         const double distance = Math::MoveToward(spirit.position, spirit.angles, destination, spirit.speed);
         if (!(distance >= AttackReach) || spirit.far > AttackSteps)
         {
-            SetState(spirit, ReturningState);
+            SetSpiritState(spirit, ReturningState);
             spirit.angles.x = ReturnPitch;
             if (spirit.order != FollowTargetOrder)
             {
@@ -330,7 +321,7 @@ void Charge(DarkSpirit& spirit, const Models::Skeleton& skeleton, glm::vec3 dest
             (static_cast<double>(dy) * static_cast<double>(dy)) + (static_cast<double>(dx) * static_cast<double>(dx));
         if (!(squared < ReturnedSquared || std::isnan(squared)))
         {
-            SetState(spirit, FastState);
+            SetSpiritState(spirit, FastState);
         }
         spirit.speed = F32(static_cast<double>(spirit.speed) - ReturnBrake);
     }

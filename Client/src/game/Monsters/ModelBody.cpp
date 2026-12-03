@@ -6,16 +6,18 @@
 #include "Math/Angles.h"
 #include "Models/Animation.h"
 #include "Math/OriginalAngles.h"
+#include "Math/Ftol.h"
 #include "Models/Skeleton.h"
 #include "Actors/ActorConstruction.h"
 #include "Kernel/ActorState.h"
-#include "Kernel/WorldRuntime.h"
+#include "Kernel/WorldState.h"
 
 #include <array>
 #include <cmath>
 #include <cstddef>
 #include <cstdint>
 #include <format>
+#include <optional>
 #include <span>
 #include <string>
 
@@ -48,7 +50,7 @@ constexpr int TalkingNpcSpan = 16;    // 0x4fcc9f
 constexpr int TalkingNpcResting = 12; // 0x4fccab
 
 // 0x42d893..0x42d8c5: map 30 and the byte table 0x42d9f8 over the jump table 0x42d9e8, with +0x376 − 221.
-constexpr std::int32_t CastleMap = Maps::CastleSiegeMap;
+constexpr Maps::MapId CastleMap = Maps::CastleSiegeMap;
 constexpr std::uint32_t CarriedFlag = 0x20000; // 0x42d99d
 
 bool IsOneOf(std::span<const std::uint8_t> values, std::uint8_t value)
@@ -76,9 +78,10 @@ void PutTheAction(Kernel::ActorState& actor, std::uint8_t action)
 }
 
 // 0x42d890(c, c): outside map 30, 0. In map 30, by +0x376.
-bool FinishTheCastleObject(Kernel::ActorState& actor, const Models::Skeleton& skeleton, Kernel::WorldRuntime& runtime)
+bool FinishTheCastleObject(Kernel::ActorState& actor, const Models::Skeleton& skeleton, Kernel::WorldState& world,
+                           Maps::MapId map)
 {
-    if (runtime.map != CastleMap)
+    if (map != CastleMap)
         return false;
     switch (actor.word376)
     {
@@ -110,7 +113,7 @@ bool FinishTheCastleObject(Kernel::ActorState& actor, const Models::Skeleton& sk
             PutTheAction(actor, OpenedAction);
             constexpr std::uint8_t Opened = 2;
             constexpr std::int32_t OpenedTime = 0x12c;
-            runtime.castleFlags.castleByte7239d8 = Opened;
+            world.CastleFlags().castleByte7239d8 = Opened;
             actor.byte110 = 1;
             actor.dword100 = OpenedTime;
             return true;
@@ -147,7 +150,8 @@ float ModelSpeedOf(std::uint16_t type, std::uint8_t action, float frame, float s
 
 Core::Expected<ModelActionEnd, std::string> FinishTheModelAction(Kernel::ActorState& actor,
                                                                  const Models::Skeleton& skeleton,
-                                                                 Kernel::WorldRuntime& runtime, Crt::CrtRandom& random)
+                                                                 Kernel::WorldState& world, Maps::MapId map,
+                                                                 Crt::CrtRandom& random)
 {
     const std::uint16_t type = actor.type;
     if (type == NamedModel)
@@ -155,9 +159,9 @@ Core::Expected<ModelActionEnd, std::string> FinishTheModelAction(Kernel::ActorSt
         actor.animation.action = 1;
         return ModelActionEnd::Done;
     }
-    if (FinishTheCastleObject(actor, skeleton, runtime))
+    if (FinishTheCastleObject(actor, skeleton, world, map))
         return ModelActionEnd::AdvanceAgain;
-    if (runtime.map == DungeonMap && type == DungeonModel)
+    if (map == DungeonMap && type == DungeonModel)
     {
         SetModelAction(actor, skeleton, 0);
         return ModelActionEnd::Done;
@@ -255,4 +259,17 @@ SetTheModelHeadTarget(Kernel::ActorState& actor, std::span<const Kernel::ActorSt
     return {};
 }
 
+std::optional<std::int16_t> PoseKeyOf(const Models::Skeleton& skeleton, const Models::AnimationState& animation)
+{
+    const auto truncated = Math::OriginalFtolLow(static_cast<double>(animation.frame));
+    if (skeleton.actions.empty() || !truncated)
+        return std::nullopt;
+    auto key = static_cast<std::int16_t>(*truncated);
+    if (key < 0)
+        key = 0;
+    const std::size_t action = animation.action < skeleton.actions.size() ? animation.action : 0;
+    if (key >= skeleton.actions[action].keyCount)
+        key = 0;
+    return key;
+}
 } // namespace Client::Monsters

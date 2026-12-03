@@ -24,8 +24,12 @@ namespace Client::Kernel
 {
 class WorldState;
 struct OwnInventory;
-struct WorldRuntime;
 } // namespace Client::Kernel
+
+namespace Client::Tables
+{
+struct TablesState;
+} // namespace Client::Tables
 
 // The functions of the quest object [0x710148] (QuestState) that do not draw: the state arriving in the A0, the A1 and
 // the A2, the quest.bmd conditions, the requested items and the window's opening. Contract:
@@ -37,6 +41,9 @@ namespace Client::Quests
 struct QuestContext
 {
     Kernel::WorldState& world;
+    QuestState& quest;
+    // Dialog.bmd's dialogs, which the quest dialog shows.
+    const Tables::TablesState& tables;
     // The CRT rand(): the own record's closes (3848 for each one that leaves it at 0).
     Crt::CrtRandom& random;
     // Text.bmd: the 609 of 0x419710's empty answers. nullptr: a dialog without answers cuts.
@@ -56,10 +63,10 @@ struct QuestContext
 // are read where the GS writes them (Q-C841). From 200 to 255 it reads the fields that follow the 50 bytes (+0x2137e to
 // +0x2138b, with the window of +0x21383 in `runtime.panels`): the 255 of Q-C842's wraparound reads the high byte of the
 // zen at +0x21388, 0 with the real quest.bmd. A negative index or one from 256 gives 0 in MuRet.
-[[nodiscard]] GAME_API std::uint8_t QuestStateOf(const Kernel::WorldRuntime& runtime, std::int32_t index);
+[[nodiscard]] GAME_API std::uint8_t QuestStateOf(const QuestState& quest, std::uint8_t window, std::int32_t index);
 
 // 0x419560(−1): the state of the current quest (+0x2137e, unsigned) in +0x21386.
-GAME_API void ReadTheCurrentQuestState(Kernel::WorldRuntime& runtime);
+GAME_API void ReadTheCurrentQuestState(QuestState& quest, std::uint8_t window);
 
 // 0x558410(type, count, level): the 64 inventory cells with that type (the short at +0, signed), occupied (+0x3c > 0)
 // and, if the level is not −1, with an equal ((+4 >> 3) & 0xf). 0 if it reaches the count; otherwise, how many are
@@ -74,13 +81,13 @@ GAME_API void ReadTheCurrentQuestState(Kernel::WorldRuntime& runtime);
 // shorter (the GS 0.97 sends the count without the bytes, Q-C840); what is missing goes at 0 (P-C171). A count over 50
 // goes on through the object's fields (+0x2137e.., also the +0x2138d just set and the corner) up to its end, +0x21398,
 // as the original does; what would go past it is not written (Q-C1126). Returns how many bytes were left out.
-[[nodiscard]] GAME_API std::size_t ApplyTheQuestList(Kernel::WorldState& world, std::uint8_t count,
+[[nodiscard]] GAME_API std::size_t ApplyTheQuestList(Kernel::WorldState& world, QuestState& quest, std::uint8_t count,
                                                      std::span<const std::uint8_t> bytes);
 
 // 0x418ee0(index, state), from the A1 and the A2: +0x2137e = index, +0x2137f = the greater, the whole byte index >> 2
 // with `state` (the GS sends the byte with the four quests, Q-C843) and the hero's +0x390 by quest 3. From quest 200 on
 // the byte is one of the fields that follow the 50 (also the +0x2137e and +0x2137f just set, Q-C1126).
-GAME_API void SetTheQuestState(Kernel::WorldState& world, std::uint8_t index, std::uint8_t state);
+GAME_API void SetTheQuestState(Kernel::WorldState& world, QuestState& quest, std::uint8_t index, std::uint8_t state);
 
 // Whether `error` is the one of a record outside the 200 at +0xc (Q-C842): the original keeps reading past the object,
 // memory MuRet does not model. The packets that get there (the A1 and the A2) discard it with a warning.
@@ -109,7 +116,8 @@ GAME_API void SetTheQuestState(Kernel::WorldState& world, std::uint8_t index, st
 
 // 0x419b10: with +0x21386 at 1, true if there is some item request of the class and none is short. Cuts with the
 // current quest outside the 200 records (Q-C842) or more than 16 requests.
-[[nodiscard]] GAME_API Core::Expected<bool, std::string> CanCompleteTheQuest(const Kernel::WorldState& world);
+[[nodiscard]] GAME_API Core::Expected<bool, std::string> CanCompleteTheQuest(const Kernel::WorldState& world,
+                                                                             const QuestState& quest);
 
 // 0x4198b0(quest): the quest (−1: the current one), 0x78abb00 at 0, the window at 1 (the NPC dialog), 0x419600(0xff)
 // and 0x419710 with +0x21384.
@@ -129,8 +137,8 @@ public:
     static constexpr Ui::PanelId Ids = Ui::QuestPanel;
     static constexpr Ui::PanelId Windows = Ui::QuestPanel;
 
-    QuestPanels(Kernel::WorldState& world, Crt::CrtRandom& random, const Tables::TextTable* texts,
-                std::function<void(Protocol::Outgoing)> send);
+    QuestPanels(Kernel::WorldState& world, QuestState& quest, const Tables::TablesState& tables, Crt::CrtRandom& random,
+                const Tables::TextTable* texts, std::function<void(Protocol::Outgoing)> send);
 
     [[nodiscard]] Core::Expected<void, std::string> Opened(Ui::PanelId id, std::uint32_t auxiliary,
                                                            const Ui::GameUiContext* frame) override;
@@ -140,6 +148,8 @@ public:
 
 private:
     Kernel::WorldState& m_world;
+    QuestState& m_quest;
+    const Tables::TablesState& m_tables;
     Crt::CrtRandom& m_random;
     const Tables::TextTable* m_texts;
     std::function<void(Protocol::Outgoing)> m_send;

@@ -6,6 +6,7 @@
 #include "Data/Models/Model.h"
 #include "Data/Textures/Texture.h"
 #include "Kernel/ObjectPass.h"
+#include "Maps/MapId.h"
 #include "Render/ModelBatch.h"
 #include "Math/OriginalRotation.h"
 #include "Models/Skeleton.h"
@@ -278,7 +279,7 @@ TEST(GameParticlesTest, StepConsumesWindEvenWhenEmptyAndMovesTheLastDeadTick)
     Particles particles;
     CrtRandom random;
     CrtRandom expected;
-    constexpr std::int32_t Map = 0;
+    constexpr Client::Maps::MapId Map{0};
     ASSERT_TRUE(Client::Effects::StepGameParticles(particles, random, Map).HasValue());
     static_cast<void>(expected.Next());
     static_cast<void>(expected.Next());
@@ -307,7 +308,7 @@ TEST(GameParticlesTest, UnsupportedStepKeepsWindAndTheAlreadyAdvancedSlots)
     particles.All()[1].type = 0x999;
     particles.All()[2] = Smoke();
     CrtRandom random;
-    const std::int32_t map = 2;
+    const Client::Maps::MapId map{2};
     const auto failed = Client::Effects::StepGameParticles(particles, random, map);
     ASSERT_FALSE(failed.HasValue());
     EXPECT_NE(failed.Error().find("0x637128"), std::string::npos);
@@ -334,7 +335,7 @@ TEST(GameParticlesTest, TheGallopDustSitsOnTheGroundWithTheHeightOfItsTexture)
     dust.type = dust.texture = Client::Particles::DustParticle;
     dust.moves = false;
     CrtRandom random;
-    const std::int32_t map = 0;
+    const Client::Maps::MapId map{0};
     const float clock = 0.0f;
     const auto stepped = Client::Effects::StepGameParticles(
         particles, random, map, [](float, float) { return 100.0; }, clock, {}, {}, heights);
@@ -358,7 +359,7 @@ TEST(GameParticlesTest, TheFallingShineLeavesItsFlareInTheFrameSprites)
     Particles particles;
     CrtRandom random;
     ASSERT_TRUE(particles.CreateChecked({0x5fc, {10, 20, 30}, {}, glm::vec3(1.0f), 2, 0.6f}, 0.0f, random).HasValue());
-    const std::int32_t map = 0;
+    const Client::Maps::MapId map{0};
     const float clock = 0.0f;
     auto sprites = std::make_unique<Client::Particles::FrameSprites>();
     const auto stepped = Client::Effects::StepGameParticles(particles, random, map, {}, clock, {}, {}, {}, nullptr, {},
@@ -626,7 +627,7 @@ TEST(GameParticlesTest, LaterAmbientSlotReadsTheCallerClockChangedByTerrainHeigh
         return 0.0;
     };
     CrtRandom random(7);
-    const std::int32_t map = 24;
+    const Client::Maps::MapId map{24};
     const auto stepped = Client::Effects::StepGameParticles(particles, random, map, height, clock);
     ASSERT_TRUE(stepped.HasValue()) << stepped.Error();
     EXPECT_EQ(heightCalls, 1);
@@ -651,8 +652,8 @@ TEST(GameParticlesTest, TheOwnerStateOfAnActorReadsItsActionAndItsNamedBones)
     actor.animation.action = 3;
     actor.bodyPose.assign(40, Client::Math::BoneTransform(1.0f));
     actor.bodyPose[34][3] = glm::vec3(1, 2, 3);
-    Client::Actors::NameABone(world->Runtime(), 7, "Monster82_LHand", 34);
-    Client::Actors::NameABone(world->Runtime(), 8, "Monster82_RHand", 34);
+    Client::Actors::NameABone(*world, 7, "Monster82_LHand", 34);
+    Client::Actors::NameABone(*world, 8, "Monster82_RHand", 34);
     const auto states = Client::Effects::ParticleOwnerStatesOf(*world);
     const auto state = states({Client::Particles::ParticleOwnerKind::Actor, 7});
     ASSERT_TRUE(state.has_value());

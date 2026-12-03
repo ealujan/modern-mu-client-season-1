@@ -2,6 +2,7 @@
 
 #include "Core/Expected.h"
 #include "GameApi.h"
+#include "Maps/MapId.h"
 #include "Tables/ItemSetTables.h"
 #include "Tables/ItemTable.h"
 #include "Tables/TextTable.h"
@@ -98,7 +99,7 @@ struct ChatCommandContext
     const Tables::ItemTable* items = nullptr;
     const Tables::ItemSetOptionTable* setOptions = nullptr;
     // 0x6c9dd0.
-    std::int32_t map = -1;
+    Maps::MapId map = Maps::NoMap;
     // 0x576793c
     bool logoutRequested = false;
     // IsOpen(0x40), the warehouse, which skips the trade.

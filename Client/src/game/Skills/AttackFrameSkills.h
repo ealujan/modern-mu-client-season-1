@@ -21,6 +21,7 @@ struct ActorState;
 // frames del ataque".
 namespace Client::Skills
 {
+struct AttackStates;
 
 // 0x4f9899..0x4fab5c: the switch of 0x4f97b0 by skill − 0x28 (0x4fb10c's table), with `skill` already read from
 // +0x38e and [0x6c88ac] at 15 (0x4f987d). false: the skill has no case and 0x4f97b0 goes on at 0x4fab5d. true: the
@@ -31,5 +32,6 @@ namespace Client::Skills
 // model. `slot` is `actor`'s slot in the pool.
 [[nodiscard]] GAME_API Core::Expected<bool, std::string> StepTheFrameSkill(Kernel::ActorState& actor,
                                                                            std::uint8_t skill, std::size_t slot,
-                                                                           const Actors::CharacterStepContext& context);
+                                                                           const Actors::CharacterStepContext& context,
+                                                                           const AttackStates& states);
 } // namespace Client::Skills

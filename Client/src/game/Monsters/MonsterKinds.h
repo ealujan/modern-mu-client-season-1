@@ -2,6 +2,7 @@
 
 #include "Core/Expected.h"
 #include "GameApi.h"
+#include "Maps/MapId.h"
 
 #include <cstdint>
 #include <optional>
@@ -83,7 +84,7 @@ struct MonsterKind
 struct EventMonsterKind
 {
     std::uint32_t creator = 0;
-    std::int32_t world = -1;
+    Maps::MapId world = Maps::NoMap;
     MonsterKind kind;
 };
 
@@ -100,12 +101,12 @@ struct MonsterCreation
     MonsterKind kind;
 };
 
-[[nodiscard]] GAME_API MonsterCreation MonsterCreationOf(std::int32_t type, std::int32_t world) noexcept;
+[[nodiscard]] GAME_API MonsterCreation MonsterCreationOf(std::int32_t type, Maps::MapId world) noexcept;
 
 // What step resolution reads: the map (0x6c9dd0), the cell's X and the siege byte (0x7239ec, Q-C330).
 struct MonsterCreationContext
 {
-    std::int32_t world = 0;
+    Maps::MapId world{};
     std::int32_t x = 0;
     bool siegeActive = false;
 };
@@ -143,7 +144,7 @@ struct MonsterTail
     std::uint8_t objectClass = 2;
 };
 
-[[nodiscard]] GAME_API MonsterTail MonsterTailOf(std::int32_t type, std::int32_t world) noexcept;
+[[nodiscard]] GAME_API MonsterTail MonsterTailOf(std::int32_t type, Maps::MapId world) noexcept;
 
 // 0x514103..0x51410f: FILD of the steps, FMUL by 0.05f (0x6b8a48), FADD of the scale and FSTP to float.
 [[nodiscard]] GAME_API float AddTailScale(float scale, std::int32_t steps) noexcept;

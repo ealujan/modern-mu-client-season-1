@@ -5,9 +5,9 @@
 #include "Hud/GameCharacterHud.h"
 #include "Hud/GameCommandsWindow.h"
 #include "Hud/GameInventoryHud.h"
+#include "Hud/ModuleStates.h"
 #include "Kernel/ItemState.h"
 #include "Kernel/OwnCharacterRecord.h"
-#include "Kernel/WorldRuntime.h"
 #include "Kernel/WorldState.h"
 #include "Models/LogicalAccess.h"
 #include "Player/ItemSetState.h"
@@ -38,25 +38,24 @@ Core::Expected<void, std::string> OpenTheCharacter(Kernel::WorldState& world, Cr
     sets.byte9305 = 0;
     sets.byte9306 = 0;
     sets.byte9307 = 0;
-    Kernel::WorldRuntime& runtime = world.Runtime();
     Kernel::OwnCharacterRecord& own = world.OwnCharacter();
-    const Models::LogicalAccess access(runtime.ownRecordDepth, random, Models::OwnRecordCloseRandoms);
+    const Models::LogicalAccess access(world.OwnRecordDepth(), random, Models::OwnRecordCloseRandoms);
     if (std::ranges::none_of(own.equipment, [](const Kernel::ItemState& item) { return item.durability == 0; }))
         return {};
     return Player::RecalculateOwnStats(own, Player::OwnStatsContext{.itemSetTables = itemSetTables,
                                                                     .itemSets = &sets,
                                                                     .items = items,
                                                                     .publishedHero = world.Hero(),
-                                                                    .ownRecordAccesses = runtime.ownRecordDepth,
+                                                                    .ownRecordAccesses = world.OwnRecordDepth(),
                                                                     .random = random,
-                                                                    .held = Player::HeldItemOf(runtime),
-                                                                    .scan505820 = runtime.fullSetScan});
+                                                                    .held = Player::HeldItemOf(world.Cursor()),
+                                                                    .scan505820 = world.FullSetScan()});
 }
 } // namespace
 
-HudPanels::HudPanels(Kernel::WorldState& world, Crt::CrtRandom& random, const Tables::ItemTable* items,
-                     const Tables::ItemSetTables* itemSetTables)
-    : m_world(world), m_random(random), m_items(items), m_itemSetTables(itemSetTables)
+HudPanels::HudPanels(Kernel::WorldState& world, const ModuleStates& states, Crt::CrtRandom& random,
+                     const Tables::ItemTable* items, const Tables::ItemSetTables* itemSetTables)
+    : m_world(world), m_states(states), m_random(random), m_items(items), m_itemSetTables(itemSetTables)
 {
 }
 
@@ -68,7 +67,7 @@ Core::Expected<void, std::string> HudPanels::Opened(Ui::PanelId id, std::uint32_
     // 0x659f3d: 0x491080(0x186, 0x106) reads the UI step's view and the old windows' globals.
     if (frame == nullptr)
         return Core::Unexpected(std::string("0x659f3d: abrir los amigos fuera del paso de la UI"));
-    return OpenTheFriendsWindow(*frame);
+    return OpenTheFriendsWindow(*frame, m_states.chat);
 }
 
 Core::Expected<void, std::string> HudPanels::Draw(Ui::PanelId window, Ui::GameHudContext& context,
@@ -86,7 +85,7 @@ Core::Expected<void, std::string> HudPanels::Draw(Ui::PanelId window, Ui::GameHu
         return DrawTheInventory(context, panels);
     case Ui::TradePanel:
         // 0x5f3b40, which starts with its IsOpen.
-        return DrawTheTradeWindow(context, panels);
+        return DrawTheTradeWindow(context, m_states.guild, panels);
     case Ui::PersonalShopPanel:
         // 0x5f3030, which starts with its IsOpen (CL9 milestone 7).
         return DrawThePersonalShopWindow(context, panels);

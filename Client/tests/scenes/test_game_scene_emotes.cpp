@@ -13,22 +13,21 @@
 #include "Models/Cloth.h"
 #include "Models/ModelTextureSlots.h"
 #include "Models/Skeleton.h"
-#include "Render/Text/FontSet.h"
-#include "Render/Text/IGlyphRasterizer.h"
 #include "Render/TextureSlot.h"
 #include "Kernel/ActorState.h"
 #include "Assets/FaunaModels.h"
 #include "FrontEnd/LoginModels.h"
 #include "Scenes/SceneContext.h"
-#include "Kernel/WorldRuntime.h"
 #include "Kernel/WorldState.h"
 #include "Session/ModuleStates.h"
 
+#include "Maps/MapId.h"
 #include "support/Bytes.h"
 #include "support/CharacterPackets.h"
 #include "support/ChatTexts.h"
 #include "support/FakeTextureStore.h"
 #include "support/GoldenDir.h"
+#include "support/LetterMeasure.h"
 #include "support/PlayerActors.h"
 #include "support/SameBytes.h"
 #include "support/SceneDataFiles.h"
@@ -53,15 +52,7 @@ constexpr std::int32_t Monster32Resource = 0x1f;
 constexpr std::int32_t LorenciaMap = 0;
 constexpr Client::Render::TextureSlot FaunaFirstTexture{0x500};
 
-class LetterMeasure final : public Client::Render::Text::ITextMeasure
-{
-public:
-    [[nodiscard]] Client::Render::Text::TextExtent Measure(Client::Render::Text::FontKind /*font*/,
-                                                           std::string_view text) const override
-    {
-        return {static_cast<int>(text.size()) * 6, 13};
-    }
-};
+using Client::Tests::LetterMeasure;
 
 TEST(GameSceneEmoteTest, ATransformedHeroSendsBothActionsAndTheChatBeforeTheFirstDraw)
 {
@@ -95,11 +86,11 @@ TEST(GameSceneEmoteTest, ATransformedHeroSendsBothActionsAndTheChatBeforeTheFirs
     scene.Step(Client::Input::InputState{});
     ASSERT_FALSE(scene.Failure().has_value()) << *scene.Failure();
     ASSERT_EQ(online.session.State(), Client::FrontEnd::SessionState::EnteringWorld);
-    ASSERT_FALSE(world->Runtime().drawingEnabled);
+    ASSERT_FALSE(world->DrawingEnabled());
 
     Client::Models::ModelTextureSlots slots{FaunaFirstTexture};
     Client::Assets::FaunaModelLoadContext load{dataRoot, store, online.log, slots};
-    const auto loaded = states.assets.fauna.LoadMonster(Monster32Resource, LorenciaMap, load);
+    const auto loaded = states.assets.fauna.LoadMonster(Monster32Resource, Client::Maps::MapId{LorenciaMap}, load);
     ASSERT_TRUE(loaded.HasValue()) << loaded.Error();
     ASSERT_EQ(models.SkeletonOf(Client::Models::ModelId{TransformedModel}), nullptr);
     const auto* skeleton = states.assets.fauna.SkeletonOf(Client::Models::ModelId{TransformedModel});
@@ -119,7 +110,7 @@ TEST(GameSceneEmoteTest, ATransformedHeroSendsBothActionsAndTheChatBeforeTheFirs
     scene.Step(input);
 
     ASSERT_FALSE(scene.Failure().has_value()) << *scene.Failure();
-    EXPECT_FALSE(world->Runtime().drawingEnabled);
+    EXPECT_FALSE(world->DrawingEnabled());
     EXPECT_EQ(hero.animation.action, 1); // 0x4ea030 does not change to 0xaf: Monster32 has only eight actions.
     Client::Network::PacketSerials serials;
     const auto received =

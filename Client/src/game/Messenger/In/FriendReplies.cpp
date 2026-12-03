@@ -8,16 +8,12 @@
 #include "Chat/In/ChatReceive.h"
 #include "Chat/GameMessages.h"
 #include "Ui/OldWindowRuntime.h"
-#include "Kernel/WorldRuntime.h"
 #include "Ui/GameUiContext.h"
 #include "Kernel/WorldState.h"
 #include "Ui/FriendModel.h"
 #include "Ui/FriendWindows.h"
-#include "Ui/GameText.h"
 #include "Ui/LetterWindows.h"
-#include "Ui/MessageArea.h"
 #include "Ui/OldWindows.h"
-#include "Ui/SlideBanner.h"
 #include "Crt/SprintfFormat.h"
 #include "Audio/SoundId.h"
 
@@ -54,45 +50,20 @@ constexpr std::uint8_t Deleted = 1;
 // 0x41ed10(0x2a, 0, 0): the friend request.
 constexpr Audio::SoundId RequestSound{0x2a};
 
-// Up to the first '\0', as strlen and strcpy read it.
-std::string CString(std::string_view text)
-{
-    return std::string(text.substr(0, text.find('\0')));
-}
-
-Core::Expected<std::string, std::string> TextOf(const Tables::TextTable* texts, std::size_t index)
-{
-    const std::optional<std::string_view> text = Ui::TextAt(texts, index);
-    if (!text)
-        return Core::Unexpected("el texto " + std::to_string(index) + " de Text.bmd no está");
-    return CString(*text);
-}
-
-// 0x555190("", text, 1): the empty name is the string 0x6e57a4 in 0x491080 and the .bss ones 0x5767a94 and 0x5767a98
-// in 0x4dc010 and 0x4dc3d0 (*static*).
-Core::Expected<void, std::string> SystemMessage(Kernel::WorldRuntime& runtime,
-                                                const Render::Text::ITextMeasure* measure, Core::PixelSize screen,
-                                                std::string_view text, std::string_view where)
-{
-    if (measure == nullptr)
-        return Core::Unexpected(std::string(where) + ": no hay con qué medir el mensaje");
-    return Chat::AddGameMessage(runtime, *measure, screen, "", text, Ui::SystemMessage);
-}
-
 // 0x48ee60(case, −1, −1, text, aux, 0) for a box.
 Core::Expected<std::int32_t, std::string> OpenABox(const Chat::ChatReceiveContext& context, std::int32_t kind,
                                                    const std::string& text, std::int32_t aux, std::string_view where)
 {
     if (context.measure == nullptr)
         return Core::Unexpected(std::string(where) + ": la caja sin con qué medir su texto");
-    Kernel::WorldRuntime& runtime = context.world.Runtime();
     const Ui::OldWindowTexts texts = OldWindowTextsOf(context.texts);
     // 0x48f700 destroys the buttons if the cascade aborts: the received boxes also lend the real press.
-    const Ui::OldWindowGlobals globals = Ui::OldWindowGlobalsOf(runtime);
+    const Ui::OldWindowGlobals globals = Ui::OldWindowGlobalsOf(context.world);
     return Ui::CreateTheOldWindow(
-        runtime.oldWindows, Ui::OldWindowRequest{.kind = kind, .x = -1, .y = -1, .data = text, .aux = aux, .flags = 0},
-        texts,
-        Ui::OldWindowMeasure{.measure = *context.measure, .dcFont = runtime.hud.dcFont, .screen = context.screen},
+        context.world.OldWindows(),
+        Ui::OldWindowRequest{.kind = kind, .x = -1, .y = -1, .data = text, .aux = aux, .flags = 0}, texts,
+        Ui::OldWindowMeasure{
+            .measure = *context.measure, .dcFont = context.world.Hud().dcFont, .screen = context.screen},
         &globals);
 }
 
@@ -109,7 +80,7 @@ Core::Expected<void, std::string> Notice(const Chat::ChatReceiveContext& context
 Core::Expected<std::string, std::string> NoticeText(const Chat::ChatReceiveContext& context, std::size_t index,
                                                     const std::string* name)
 {
-    auto text = TextOf(context.texts, index);
+    auto text = MessengerText(context.texts, index);
     if (!text.HasValue())
         return text;
     return name != nullptr ? *name + text.Value() : text.Value();
@@ -119,8 +90,7 @@ Core::Expected<std::string, std::string> NoticeText(const Chat::ChatReceiveConte
 Core::Expected<void, std::string> ApplyFriendList(const Protocol::Messenger::FriendList& list,
                                                   const Chat::ChatReceiveContext& context)
 {
-    Kernel::WorldRuntime& runtime = context.world.Runtime();
-    Ui::OldWindowManager& manager = runtime.oldWindows;
+    Ui::OldWindowManager& manager = context.world.OldWindows();
     Ui::ClearTheFriends(manager.friendModel);
     for (const Protocol::Messenger::FriendRow& row : list.friends)
         Ui::AddAFriend(manager.friendModel, row.name, 0, row.state);
@@ -132,20 +102,19 @@ Core::Expected<void, std::string> ApplyFriendList(const Protocol::Messenger::Fri
     manager.letterLimit = list.maxLetters;
     if (list.letters == 0)
         return {};
-    auto format = TextOf(context.texts, LettersText);
+    auto format = MessengerText(context.texts, LettersText);
     if (!format.HasValue())
         return Core::Unexpected(std::move(format).Error());
     // 0x4dc38f..0x4dc395: both unsigned (AND with 0xff and MOVZX).
     const std::string text = Crt::Sprintf(format.Value(), static_cast<std::int32_t>(list.letters),
                                           static_cast<std::int32_t>(list.maxLetters));
-    return SystemMessage(runtime, context.measure, context.screen, text, "0x4dc3b5");
+    return SystemMessage(context.world, context.chat, context.measure, context.screen, text, "0x4dc3b5");
 }
 
 Core::Expected<void, std::string> ApplyFriendAddResult(const Protocol::Messenger::FriendAddResult& result,
                                                        const Chat::ChatReceiveContext& context)
 {
-    Kernel::WorldRuntime& runtime = context.world.Runtime();
-    Ui::OldWindowManager& manager = runtime.oldWindows;
+    Ui::OldWindowManager& manager = context.world.OldWindows();
     const std::string name = Ui::FriendName(result.name);
     std::size_t index = 0;
     bool withName = false;
@@ -153,10 +122,11 @@ Core::Expected<void, std::string> ApplyFriendAddResult(const Protocol::Messenger
     {
     case Added:
     {
-        auto text = TextOf(context.texts, OfflineUntilBothText);
+        auto text = MessengerText(context.texts, OfflineUntilBothText);
         if (!text.HasValue())
             return Core::Unexpected(std::move(text).Error());
-        if (auto said = SystemMessage(runtime, context.measure, context.screen, text.Value(), "0x4dc493");
+        if (auto said =
+                SystemMessage(context.world, context.chat, context.measure, context.screen, text.Value(), "0x4dc493");
             !said.HasValue())
             return said;
         Ui::AddAFriend(manager.friendModel, name, 0, result.state);
@@ -195,7 +165,6 @@ Core::Expected<void, std::string> ApplyFriendAddResult(const Protocol::Messenger
 Core::Expected<void, std::string> ApplyFriendRequest(const Protocol::Messenger::FriendRequest& request,
                                                      const Chat::ChatReceiveContext& context)
 {
-    Kernel::WorldRuntime& runtime = context.world.Runtime();
     const std::string name = Ui::FriendName(request.name);
     auto text = NoticeText(context, AsksToBeAFriendText, &name);
     if (!text.HasValue())
@@ -204,34 +173,32 @@ Core::Expected<void, std::string> ApplyFriendRequest(const Protocol::Messenger::
     if (!opened.HasValue())
         return Core::Unexpected(std::move(opened).Error());
     if (opened.Value() != 0)
-        Ui::RememberTheFriendRequest(runtime.oldWindows, opened.Value(), name);
-    runtime.RequestSound(RequestSound);
+        Ui::RememberTheFriendRequest(context.world.OldWindows(), opened.Value(), name);
+    context.world.RequestSound(RequestSound);
     return {};
 }
 
 Core::Expected<void, std::string> ApplyFriendDeleteResult(const Protocol::Messenger::FriendDeleteResult& result,
                                                           const Chat::ChatReceiveContext& context)
 {
-    Kernel::WorldRuntime& runtime = context.world.Runtime();
     if (result.result == 0)
     {
-        auto text = TextOf(context.texts, CannotDeleteText);
+        auto text = MessengerText(context.texts, CannotDeleteText);
         if (!text.HasValue())
             return Core::Unexpected(std::move(text).Error());
         return Notice(context, text.Value(), "0x4dc714");
     }
     if (result.result != Deleted)
         return {};
-    Ui::RemoveAFriend(runtime.oldWindows.friendModel, result.name);
-    Ui::RefreshTheFriendTab(runtime.oldWindows);
+    Ui::RemoveAFriend(context.world.OldWindows().friendModel, result.name);
+    Ui::RefreshTheFriendTab(context.world.OldWindows());
     return {};
 }
 
 Core::Expected<void, std::string> ApplyFriendState(const Protocol::Messenger::FriendState& state,
                                                    const Chat::ChatReceiveContext& context)
 {
-    Kernel::WorldRuntime& runtime = context.world.Runtime();
-    Ui::OldWindowManager& manager = runtime.oldWindows;
+    Ui::OldWindowManager& manager = context.world.OldWindows();
     const Ui::OldWindowTexts texts = OldWindowTextsOf(context.texts);
     if (state.state == Ui::AllOfflineState)
     {
@@ -242,7 +209,7 @@ Core::Expected<void, std::string> ApplyFriendState(const Protocol::Messenger::Fr
         std::optional<Ui::OldWindowMeasure> measure;
         if (context.measure != nullptr)
             measure.emplace(Ui::OldWindowMeasure{
-                .measure = *context.measure, .dcFont = runtime.hud.dcFont, .screen = context.screen});
+                .measure = *context.measure, .dcFont = context.world.Hud().dcFont, .screen = context.screen});
         if (auto closed = Ui::CloseTheChats(manager, texts, measure ? &*measure : nullptr); !closed.HasValue())
             return closed;
         Ui::MarkTheFriendList(manager, 0, texts);

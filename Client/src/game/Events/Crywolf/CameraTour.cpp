@@ -24,7 +24,6 @@
 #include "Assets/FaunaModels.h"
 #include "Monsters/MonsterCreation.h"
 #include "Kernel/WorldEntryResources.h"
-#include "Kernel/WorldRuntime.h"
 #include "Kernel/WorldState.h"
 #include "Math/Ftol.h"
 #include "Terrain/TerrainDefines.h"
@@ -317,7 +316,7 @@ private:
         if (sparks)
         {
             // 0x403ad5: 0x41ed10(0x243, 0, 0) (CL10).
-            m_context.world.Runtime().RequestSound(ArrivalSound);
+            m_context.world.RequestSound(ArrivalSound);
             if (auto emitted = Effects::CreateArrivalSparks(actor, m_context.world, m_context.random);
                 !emitted.HasValue())
                 return emitted;
@@ -379,10 +378,11 @@ private:
                 return Core::Unexpected(walked.Error());
             if (!m_context.height)
                 return Core::Unexpected(std::format("0x403866: 0x508a80 mueve al personaje {} sin la altura", key));
-            if (auto moved =
-                    Actors::UpdateActorPosition(actor, Actors::ActorMotionContext{.runtime = m_context.world.Runtime(),
-                                                                                  .random = m_context.random,
-                                                                                  .height = m_context.height});
+            if (auto moved = Actors::UpdateActorPosition(
+                    actor, Actors::ActorMotionContext{.movementSpeed = m_context.world.MovementSpeed(),
+                                                      .map = m_context.world.CurrentMap(),
+                                                      .random = m_context.random,
+                                                      .height = m_context.height});
                 !moved.HasValue())
                 return Core::Unexpected(moved.Error());
             return false;
@@ -807,7 +807,7 @@ void RemoveTheCameraTourActors(Kernel::WorldState& world, const Kernel::CameraTo
 
 Core::Expected<void, std::string> StepTheCameraTour(const CameraTourContext& context)
 {
-    Kernel::CameraTour& tour = context.world.Runtime().cameraTour;
+    Kernel::CameraTour& tour = context.world.CameraTour();
     // 0x4033f0.
     if (tour.stage == TourStage && tour.waiting && TourTimerFires(tour, context.now, TourDelay))
         tour.waiting = false;

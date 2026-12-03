@@ -3,6 +3,8 @@
 #include "Core/Expected.h"
 #include "Core/PixelSize.h"
 #include "Crt/CrtRandom.h"
+#include "Maps/MapId.h"
+#include "Session/SessionContexts.h"
 #include "Tables/ItemTable.h"
 #include "Tables/SkillTable.h"
 #include "Models/LogicalAccess.h"
@@ -17,13 +19,13 @@
 #include "Hud/GameHud.h"
 #include "Kernel/OwnCharacterRecord.h"
 #include "Kernel/OwnInventory.h"
-#include "Kernel/WorldRuntime.h"
 #include "Kernel/WorldState.h"
 #include "Ui/GameText.h"
 #include "Crt/SprintfFormat.h"
 #include "Ui/Widget.h"
 #include "Kernel/ItemState.h"
 #include "Audio/SoundId.h"
+#include "support/GameHudContexts.h"
 #include "support/GoldenDir.h"
 #include "support/RecordingTextDrawer.h"
 #include "support/TableFiles.h"
@@ -173,7 +175,7 @@ protected:
         own.attackSpeed = 7;
         own.magicSpeed = 9;
         world.Inventory().ClearForInventoryReply();
-        world.Runtime().panels.character = 1;
+        world.Panels().character = 1;
         SetClass(KnightClass);
         Hero().pk = 3;
         sprites.Begin(Screen640);
@@ -193,25 +195,15 @@ protected:
 
     GameHudContext Context()
     {
-        Client::Kernel::WorldRuntime& runtime = world.Runtime();
-        Client::Kernel::ActorState& hero = Hero();
-        return GameHudContext{.world = world,
-                              .random = random,
-                              .ownRecordDepth = runtime.ownRecordDepth,
-                              .cellXDepth = hero.cellXAccesses,
-                              .cellYDepth = hero.cellYAccesses,
-                              .hud = runtime.hud,
-                              .crywolfSandOverlay = runtime.crywolf.sandOverlay,
-                              .sound = sound,
-                              .sprites = sprites,
-                              .text = text,
-                              .texts = &*data.text,
-                              .items = items != nullptr ? items : &data.items->table,
-                              .skills = skills != nullptr ? skills : &*data.skills,
-                              .worldClock = worldClock,
-                              .mouse = mouse,
-                              .leftDown = leftDown,
-                              .chosenServer = chosenServer};
+        GameHudContext context = Client::Tests::HudContextOf(world, random, sound, sprites, text);
+        context.texts = &*data.text;
+        context.items = items != nullptr ? items : &data.items->table;
+        context.skills = skills != nullptr ? skills : &*data.skills;
+        context.worldClock = worldClock;
+        context.mouse = mouse;
+        context.leftDown = leftDown;
+        context.chosenServer = chosenServer;
+        return context;
     }
 
     Client::Core::Expected<void, std::string> Window()
@@ -275,8 +267,8 @@ TEST_F(GameCharacterHudTest, TheKnightWindowDrawsItsQuadsTextsAndRandomsInLorenc
     for (const std::int32_t map : {0, 2})
     {
         SCOPED_TRACE(map);
-        world.Runtime().map = map;
-        world.Runtime().hud.characterX = 0;
+        world.CurrentMap() = Client::Maps::MapId{map};
+        world.Hud().characterX = 0;
         sprites.Begin(Screen640);
         text.texts.clear();
         random = CrtRandom{Seed};
@@ -286,9 +278,9 @@ TEST_F(GameCharacterHudTest, TheKnightWindowDrawsItsQuadsTextsAndRandomsInLorenc
 
         ASSERT_TRUE(drawn.HasValue()) << drawn.Error();
         EXPECT_EQ(random.State(), expected.State());
-        EXPECT_EQ(world.Runtime().ownRecordDepth, 0);
-        EXPECT_EQ(world.Runtime().hud.characterX, Left);
-        EXPECT_EQ(world.Runtime().hud.characterY, 0);
+        EXPECT_EQ(world.OwnRecordDepth(), 0);
+        EXPECT_EQ(world.Hud().characterX, Left);
+        EXPECT_EQ(world.Hud().characterY, 0);
         EXPECT_EQ(SlotsOf(sprites), (std::vector<std::uint16_t>{0x104, 0x105, 0xf5, 0xf5, 0xf5, 0xf5, 0xf5, 0x118}));
         ASSERT_EQ(text.texts.size(), 17u);
         const std::string server = Sprintf(TextAt(461), std::string_view(TextAt(540)), 2);
@@ -370,7 +362,7 @@ TEST_F(GameCharacterHudTest, TheDarkLordAddsTheCommandAndItsButtonsInLorenciaAnd
     for (const std::int32_t map : {0, 2})
     {
         SCOPED_TRACE(map);
-        world.Runtime().map = map;
+        world.CurrentMap() = Client::Maps::MapId{map};
         sprites.Begin(Screen640);
         text.texts.clear();
         random = CrtRandom{Seed};
@@ -380,7 +372,7 @@ TEST_F(GameCharacterHudTest, TheDarkLordAddsTheCommandAndItsButtonsInLorenciaAnd
 
         ASSERT_TRUE(drawn.HasValue()) << drawn.Error();
         EXPECT_EQ(random.State(), expected.State());
-        EXPECT_EQ(world.Runtime().ownRecordDepth, 0);
+        EXPECT_EQ(world.OwnRecordDepth(), 0);
         EXPECT_EQ(SlotsOf(sprites), (std::vector<std::uint16_t>{0x104, 0x105, 0xf5, 0xf5, 0xf5, 0xf5, 0xf5, 0xf5, 0x120,
                                                                 0x121, 0x120, 0x120, 0x120, 0x118}));
         ASSERT_EQ(text.texts.size(), 19u);
@@ -452,7 +444,7 @@ TEST_F(GameCharacterHudTest, TheWizardShowsTheMagicOfItsSkill)
 
     ASSERT_TRUE(drawn.HasValue()) << drawn.Error();
     EXPECT_EQ(random.State(), expected.State());
-    EXPECT_EQ(world.Runtime().skillDepths[Skill], 0);
+    EXPECT_EQ(world.SkillDepths()[Skill], 0);
     ASSERT_EQ(text.texts.size(), 17u);
     // min = 12 + 20 and max = 30 + 20 + 10, plus 10 each; the bonus, (0.5 − 0 · 0.5) · 60.
     const std::string magic = Sprintf(TextAt(215), 42, 70, 30);
@@ -684,7 +676,7 @@ TEST_F(GameCharacterHudTest, WhatMuRetDoesNotHaveStopsWithItsAddress)
     const auto zero = Window();
     ASSERT_FALSE(zero.HasValue());
     EXPECT_NE(zero.Error().find("0x5f08ac"), std::string::npos);
-    EXPECT_EQ(world.Runtime().ownRecordDepth, 0);
+    EXPECT_EQ(world.OwnRecordDepth(), 0);
 }
 
 // The base state plus the window's closes, with no stop.
@@ -693,17 +685,17 @@ TEST_F(GameCharacterHudTest, TheHudWithTheCharacterOpenSpendsItsRandomsInLorenci
     for (const std::int32_t map : {0, 2})
     {
         SCOPED_TRACE(map);
-        world.Runtime().map = map;
+        world.CurrentMap() = Client::Maps::MapId{map};
         random = CrtRandom{Seed};
         sprites.Begin(Screen640);
         const CrtRandom expected = Advanced(random, HudBaseDraws + PlainWindowCloses * Own);
 
         GameHudContext context = Context();
-        const auto drawn = Client::Hud::DrawTheHud(context);
+        const auto drawn = Client::Hud::DrawTheHud(context, Client::Session::HudModuleStatesOf(context.world));
 
         ASSERT_TRUE(drawn.HasValue()) << drawn.Error();
         EXPECT_EQ(random.State(), expected.State());
-        EXPECT_EQ(world.Runtime().ownRecordDepth, 0);
+        EXPECT_EQ(world.OwnRecordDepth(), 0);
         EXPECT_TRUE(NthQuadOf(sprites, 0x104).has_value());
         EXPECT_TRUE(NthQuadOf(sprites, 0x118).has_value());
     }

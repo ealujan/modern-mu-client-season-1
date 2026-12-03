@@ -21,6 +21,7 @@
 #include "Ui/Widget.h"
 #include "Audio/SoundId.h"
 
+#include "Maps/MapId.h"
 #include "support/RecordingTextDrawer.h"
 #include "support/SceneDataFiles.h"
 
@@ -72,7 +73,7 @@ class SteppingTheList
 public:
     explicit SteppingTheList(std::int32_t map)
     {
-        world->Runtime().map = map;
+        world->CurrentMap() = Client::Maps::MapId{map};
         JewelBundleList& list = List();
         list.x = ListX;
         list.y = ListY;
@@ -103,20 +104,21 @@ public:
     // Without the click.
     Client::ChaosMix::BundleListStep Step(std::int32_t x, std::int32_t y)
     {
-        world->Runtime().mouse.pendingClick = false;
+        world->Mouse().pendingClick = false;
         return Run(x, y);
     }
 
     Client::ChaosMix::BundleListStep Click(std::int32_t x, std::int32_t y)
     {
-        world->Runtime().mouse.pendingClick = true;
+        world->Mouse().pendingClick = true;
         return Run(x, y);
     }
 
     Client::ChaosMix::BundleListStep Run(std::int32_t x, std::int32_t y)
     {
         return Client::ChaosMix::StepTheBundleList(
-            Client::Ui::GameUiContext{.world = *world, .random = random, .input = input, .mouseX = x, .mouseY = y});
+            Client::Ui::GameUiContext{.world = *world, .random = random, .input = input, .mouseX = x, .mouseY = y},
+            List());
     }
 
     void Press(Key key)
@@ -136,7 +138,7 @@ public:
 
     [[nodiscard]] Client::Ui::GameUiState& Ui() const
     {
-        return world->Runtime().ui;
+        return world->GameUi();
     }
 
     std::unique_ptr<WorldState> world = std::make_unique<WorldState>();
@@ -222,7 +224,7 @@ TEST(JewelBundleListTest, TheWheelScrollsOverTheList)
         static_cast<void>(tested.Step(RowX, 300));
         EXPECT_EQ(list.scroll, 4);
         EXPECT_EQ(ui.hovered, 9);
-        EXPECT_FALSE(tested.world->Runtime().lastSoundId.has_value());
+        EXPECT_FALSE(tested.world->LastSoundId().has_value());
         EXPECT_EQ(tested.random.State(), before.State());
     }
 }
@@ -245,10 +247,10 @@ TEST(JewelBundleListTest, TheBarArrowsAndTheTrackScroll)
         static_cast<void>(tested.Click(400, 241));
         EXPECT_EQ(list.scroll, 6);
         EXPECT_EQ(list.arrowRepeat, 1);
-        EXPECT_EQ(runtime.Runtime().lastSoundId, Client::Audio::SoundId{0x19});
-        EXPECT_EQ(runtime.Runtime().ui.focusedList, list.id);
-        EXPECT_TRUE(runtime.Runtime().mouse.pendingClick);
-        runtime.Runtime().lastSoundId.reset();
+        EXPECT_EQ(runtime.LastSoundId(), Client::Audio::SoundId{0x19});
+        EXPECT_EQ(runtime.GameUi().focusedList, list.id);
+        EXPECT_TRUE(runtime.Mouse().pendingClick);
+        runtime.LastSoundId().reset();
         for (int step = 0; step < 14; ++step)
             static_cast<void>(tested.Click(400, 241));
         EXPECT_EQ(list.scroll, 6);
@@ -256,14 +258,14 @@ TEST(JewelBundleListTest, TheBarArrowsAndTheTrackScroll)
         static_cast<void>(tested.Click(400, 241));
         static_cast<void>(tested.Click(400, 241));
         EXPECT_EQ(list.scroll, 7);
-        EXPECT_FALSE(runtime.Runtime().lastSoundId.has_value());
+        EXPECT_FALSE(runtime.LastSoundId().has_value());
 
         static_cast<void>(tested.Step(400, 241));
         EXPECT_EQ(list.arrowRepeat, 0);
         static_cast<void>(tested.Click(400, 340));
         EXPECT_EQ(list.scroll, 6);
-        EXPECT_EQ(runtime.Runtime().lastSoundId, Client::Audio::SoundId{0x19});
-        runtime.Runtime().lastSoundId.reset();
+        EXPECT_EQ(runtime.LastSoundId(), Client::Audio::SoundId{0x19});
+        runtime.LastSoundId().reset();
 
         tested.PlaceTheBar();
         const std::int32_t aboveThumb = static_cast<std::int32_t>(list.thumbY) - 2;
@@ -276,14 +278,14 @@ TEST(JewelBundleListTest, TheBarArrowsAndTheTrackScroll)
         const std::int32_t belowThumb = static_cast<std::int32_t>(list.thumbY + list.thumbHeight) + 2;
         static_cast<void>(tested.Click(400, belowThumb));
         EXPECT_EQ(list.scroll, 4);
-        EXPECT_FALSE(runtime.Runtime().lastSoundId.has_value());
+        EXPECT_FALSE(runtime.LastSoundId().has_value());
 
         // The thumb is not grabbed (07 Q-C1151): the click on it scrolls nothing.
         tested.PlaceTheBar();
         static_cast<void>(tested.Step(400, 300));
         static_cast<void>(tested.Click(400, static_cast<std::int32_t>(list.thumbY) + 1));
         EXPECT_EQ(list.scroll, 4);
-        EXPECT_EQ(runtime.Runtime().ui.capture, 0);
+        EXPECT_EQ(runtime.GameUi().capture, 0);
     }
 }
 
@@ -359,30 +361,29 @@ TEST(JewelBundleListTest, TheRowsTakeTheClickAndTheDoubleClick)
             Client::ChaosMix::AddTheBundle(list, cell, static_cast<std::uint8_t>(cell));
         // With 3 rows, row i at y = (3 − i) · 13 + 230.
         const std::int32_t secondRowY = 2 * 13 + 230 - 2;
-        auto& runtime = tested.world->Runtime();
         auto stepped = tested.Click(RowX, secondRowY);
         EXPECT_FALSE(stepped.asked.has_value());
         EXPECT_EQ(list.selection, 2);
         EXPECT_EQ(list.rows[1].flag, 1);
-        EXPECT_FALSE(runtime.mouse.pendingClick);
+        EXPECT_FALSE(tested.world->Mouse().pendingClick);
         static_cast<void>(tested.Click(RowX, secondRowY));
         EXPECT_EQ(list.rows[1].flag, 0);
         static_cast<void>(tested.Click(OutsideX, secondRowY));
-        EXPECT_TRUE(runtime.mouse.pendingClick);
+        EXPECT_TRUE(tested.world->Mouse().pendingClick);
 
-        runtime.ui.doubleClick = true;
+        tested.world->GameUi().doubleClick = true;
         stepped = tested.Step(RowX, 3 * 13 + 230);
         EXPECT_FALSE(stepped.asked.has_value());
         EXPECT_EQ(list.selection, 1);
-        EXPECT_FALSE(runtime.ui.doubleClick);
+        EXPECT_FALSE(tested.world->GameUi().doubleClick);
 
-        runtime.ui.doubleClick = true;
+        tested.world->GameUi().doubleClick = true;
         stepped = tested.Step(RowX, 13 + 230 + 9);
         ASSERT_TRUE(stepped.asked.has_value());
         EXPECT_EQ(stepped.asked->cell, 9);
         EXPECT_EQ(stepped.asked->level, 9);
         EXPECT_EQ(list.selection, 3);
-        EXPECT_FALSE(runtime.ui.doubleClick);
+        EXPECT_FALSE(tested.world->GameUi().doubleClick);
     }
 }
 
@@ -391,27 +392,26 @@ class DrawingTheList
 public:
     explicit DrawingTheList(std::int32_t map)
     {
-        world->Runtime().map = map;
+        world->CurrentMap() = Client::Maps::MapId{map};
         sprites.Begin(Client::Core::PixelSize{640, 480});
     }
 
     Client::Core::Expected<void, std::string> Draw(bool projecting = false, bool withTexts = true)
     {
-        Client::Kernel::WorldRuntime& runtime = world->Runtime();
         Client::Ui::GameHudContext context{.world = *world,
                                            .random = random,
-                                           .ownRecordDepth = runtime.ownRecordDepth,
+                                           .ownRecordDepth = world->OwnRecordDepth(),
                                            .cellXDepth = cellDepth,
                                            .cellYDepth = cellDepth,
-                                           .hud = runtime.hud,
-                                           .crywolfSandOverlay = runtime.crywolf.sandOverlay,
+                                           .hud = world->Hud(),
+                                           .crywolfSandOverlay = world->Crywolf().sandOverlay,
                                            .sound = sound,
                                            .projecting = projecting,
                                            .sprites = sprites,
                                            .text = text,
                                            .texts = withTexts ? &texts : nullptr,
                                            .mouse = mouse};
-        return Client::ChaosMix::DrawTheBundleList(context, ListX, ListY);
+        return Client::ChaosMix::DrawTheBundleList(context, world->Runtime().chaosMix.jewels, ListX, ListY);
     }
 
     // Quad `index` of the batch, without the texts' marks: its first vertex (top left) and the third.
@@ -474,7 +474,7 @@ TEST(JewelBundleListTest, TheListDrawsItsFrameBarAndRows)
         for (const std::int32_t cell : {4, 10, 20})
             Client::ChaosMix::AddTheBundle(list, cell, static_cast<std::uint8_t>(cell == 20 ? 15 : cell / 5));
         list.selection = 2;
-        tested.world->Runtime().hud.dcFont = Client::Render::Text::FontKind::Bold;
+        tested.world->Hud().dcFont = Client::Render::Text::FontKind::Bold;
         const CrtRandom before = tested.random;
         ASSERT_TRUE(tested.Draw().HasValue());
         EXPECT_EQ(list.x, ListX);
@@ -542,7 +542,7 @@ TEST(JewelBundleListTest, ThePressedArrowFlipsAndAnIntermediateDrawWritesNothing
         tested.world->Runtime().chaosMix.jewels.kind = 0;
         for (std::int32_t cell = 0; cell < 12; ++cell)
             Client::ChaosMix::AddTheBundle(list, cell, 0);
-        tested.world->Runtime().mouse.pendingClick = true;
+        tested.world->Mouse().pendingClick = true;
         tested.mouse = {397, 345};
         ASSERT_TRUE(tested.Draw(true).HasValue());
         EXPECT_EQ(list.x, 0);

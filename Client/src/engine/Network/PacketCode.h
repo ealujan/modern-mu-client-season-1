@@ -3,7 +3,9 @@
 #include "Network/Packet.h"
 
 #include <cstddef>
+#include <cstdint>
 #include <optional>
+#include <span>
 
 namespace Client::Network
 {
@@ -19,5 +21,17 @@ struct PacketCode
 [[nodiscard]] constexpr std::size_t SubcodeOffset(PacketType type)
 {
     return type == PacketType::C2 || type == PacketType::C4 ? 4 : 3;
+}
+
+// The byte after the opcode, as the dispatcher reads it; none in a packet that ends before it.
+[[nodiscard]] inline std::optional<Subcode> SubcodeOf(const Packet& packet)
+{
+    const std::span<const std::byte> bytes = packet.Bytes();
+    const std::size_t at = SubcodeOffset(packet.Type());
+    if (bytes.size() <= at)
+    {
+        return std::nullopt;
+    }
+    return Subcode{std::to_integer<std::uint8_t>(bytes[at])};
 }
 } // namespace Client::Network

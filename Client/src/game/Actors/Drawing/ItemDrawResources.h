@@ -1,6 +1,7 @@
 #pragma once
 
 #include "Core/IClock.h"
+#include "Maps/MapId.h"
 #include "Models/ItemGlow.h"
 #include "Kernel/DrawTailState.h"
 
@@ -50,7 +51,7 @@ struct ItemDrawResources
     Kernel::ObjectModelStepState& modelState;
     std::span<Kernel::JointState> joints;
     Effects::ModelEffects& effects;
-    std::int32_t map = 0;
+    Maps::MapId map{};
     bool originalFrame = true;
     std::uint8_t glowDetail = Models::DefaultGlowDetail;
 };

@@ -26,8 +26,6 @@
 #include "Protocol/Session/ServerList.h"
 #include "Render/SpriteBatch.h"
 #include "Models/Cloth.h"
-#include "Render/Text/FontSet.h"
-#include "Render/Text/IGlyphRasterizer.h"
 #include "Render/TextureSlot.h"
 #include "Render/SpriteVertex.h"
 #include "Tables/GameData.h"
@@ -56,6 +54,7 @@
 #include "support/ItemFiles.h"
 #include "support/ItemSetFiles.h"
 #include "support/JpegVectors.h"
+#include "support/LetterMeasure.h"
 #include "support/RecordingFrameTarget.h"
 #include "support/RecordingSink.h"
 #include "support/SameBytes.h"
@@ -251,15 +250,7 @@ int MiddleY(const Rect& rect)
     return rect.y + rect.height / 2;
 }
 
-class LetterMeasure final : public Client::Render::Text::ITextMeasure
-{
-public:
-    [[nodiscard]] Client::Render::Text::TextExtent Measure(Client::Render::Text::FontKind /*font*/,
-                                                           std::string_view text) const override
-    {
-        return {static_cast<int>(text.size()) * 6, 13};
-    }
-};
+using Client::Tests::LetterMeasure;
 
 struct Harness
 {

@@ -53,9 +53,9 @@ GAME_API void RemoveActor(Kernel::WorldState& world, std::int32_t key);
 GAME_API void RemoveActorAtSlot(Kernel::WorldState& world, Kernel::ActorState& actor, std::size_t slot);
 
 // 0x401040 → 0x401410: takes the named bones of character `actor` out of [0x6e5640].
-void ForgetNamedBones(Kernel::WorldRuntime& runtime, std::size_t actor);
+void ForgetNamedBones(Kernel::WorldState& world, std::size_t actor);
 
 // 0x401000 → 0x4011c0: bone `bone` of the model of `actor` with the name `name`; first takes out the one with the
 // same character and name (0x4016c0 and 0x401350).
-GAME_API void NameABone(Kernel::WorldRuntime& runtime, std::size_t actor, std::string_view name, std::uint32_t bone);
+GAME_API void NameABone(Kernel::WorldState& world, std::size_t actor, std::string_view name, std::uint32_t bone);
 } // namespace Client::Actors

@@ -21,6 +21,11 @@ struct GameHudContext;
 struct GameUiContext;
 } // namespace Client::Ui
 
+namespace Client::Npc
+{
+struct NpcWindowState;
+} // namespace Client::Npc
+
 namespace Client::Warehouse
 {
 
@@ -53,13 +58,14 @@ inline constexpr std::int32_t KeypadCancelKey = 12;
 // sends the C1 03 31 in the clear, closes everything (0x657a90) and sends the 99 with the typed digits (Q-C925). Then,
 // with the click the key stays pressed (0x78abb3a), the released button releases it, and the click and the button down
 // go to 0.
-[[nodiscard]] GAME_API Core::Expected<bool, std::string> StepTheKeypad(const Ui::GameUiContext& context,
-                                                                       Ui::PanelRegistry& panels);
+[[nodiscard]] GAME_API Core::Expected<bool, std::string>
+StepTheKeypad(const Ui::GameUiContext& context, Ui::PanelRegistry& panels, Npc::NpcWindowState& npcWindows);
 
 // 0x5e9b10, HUD step 30: with the mode at 0, nothing. Otherwise the frame of 0xfc and 0xfb at (213, 100), the title
 // (text 690 plus the mode − 1 between 0 and 4; 6 is 691) and the prompt (697 with modes 2, 3 and 6, 696 with 5,
 // otherwise 695) centered on 0x140, the typed bar (0xfd, 52 wide, 13 more per digit after the fourth) with a "*" per
 // byte of 0x78ab9fc, the eleven keys (with their number from 0x7879fc8, or erase), the hovered one in yellow, pressed
 // with 0x78abb3a, and the OK and cancel. No rand(). Leaves white and the big bold font.
-[[nodiscard]] GAME_API Core::Expected<void, std::string> DrawTheKeypad(Ui::GameHudContext& context);
+[[nodiscard]] GAME_API Core::Expected<void, std::string> DrawTheKeypad(Ui::GameHudContext& context,
+                                                                       const Npc::NpcWindowState& npcWindows);
 } // namespace Client::Warehouse

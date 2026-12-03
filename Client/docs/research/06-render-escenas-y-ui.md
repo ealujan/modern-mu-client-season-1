@@ -8448,7 +8448,7 @@ luces), la tabla de protección (`0x57630c8..0x57630d4`, `0x57630f0` y `0x6c78c8
 | `0x63756a` | `0x548eb0(local_8)`, sólo si437850 esfalse | números de daño | `DrawDamage`, atlas1FontTest real; paso548f40 sin apagar los slots en dibujo |
 | `0x637572` | `0x6213f0` | el `glPopMatrix` | sí |
 | `0x637577..0x6375e5` | segunda consulta437850;620db0,4378a0 y cola | segunda capa | orquestador y modos portados; backend/loader Kalima permanecen explícitos437850/4378a0/4377a0 |
-| `0x6375ea..0x63763c` | en el mapa 30, con el héroe **todavía** en el rectángulo, `0x42b0f0`: `glDisable(GL_FOG)` | apaga la niebla antes del 2D; si el héroe salió, queda prendida hasta el `0x620db0` siguiente (Q-C390) | `GameScene::DrawTheWorldPass`, con la segunda lectura |
+| `0x6375ea..0x63763c` | en el mapa 30, con el héroe **todavía** en el rectángulo, `0x42b0f0`: `glDisable(GL_FOG)` | apaga la niebla antes del 2D; si el héroe salió, queda prendida hasta el `0x620db0` siguiente (Q-C390) | `Scenes::LiftTheCastleSiegeFog` (`GameWorldPass.cpp`), con la segunda lectura |
 | `0x637641` | `0x59ec80` | qué personaje está bajo el mouse | [Caminar](#caminar) |
 | `0x637646..0x6376e6` | `0x6219b0`, `0x4383f0`, `0x5bbbc0`, `0x5a7320(1)`, `0x5a7eb0`, `0x490390`, `0x5f37f0`, `0x62db60`, `0x5f7bc0`, `0x554810`, `0x5554e0`, `0x5b0550`, `0x40eca0`, `0x65ee60`/`0x65fe00`, `0x5ac2d0` × 2, `0x633110`, `0x621a90`, `0x620fc0` y uno por vtable | el 2D: el HUD, las ventanas, el texto y el cursor ([HUD y ventanas](#hud-y-ventanas)) | CL8 |
 
@@ -9414,7 +9414,7 @@ objeto visto, en el orden de los sectores: uno por luz que titila (`0x75`, `0x7a
 la vela) y varios por fuego.
 
 **En MuRet** (CL7, hito 3). El dibujo es `Scenes::DrawGameWorldObjects`, desde
-`GameScene::DrawTheWorldPass`, con el recorrido de `DrawWorldObjects` del login (el sector, el objeto,
+la etapa `Scenes::DrawTheObjects` del pase del mundo (`GameWorldPass.cpp`), con el recorrido de `DrawWorldObjects` del login (el sector, el objeto,
 `+0x16c`, el color de `0x5ffce0` y el `RenderBody` común) y la pose del último paso, como el original
 (sin la interpolación de D-C4). Con un frame del original saca el `rand()` de `0x602ef4` y abre el
 registro propio con `LogicalAccess` en el `0x64`; en un dibujo intermedio, ninguno de los dos. El paso es
@@ -9904,8 +9904,8 @@ Tower](#los-objetos-del-dungeon-y-de-lost-tower), Q-C256). **El dibujo** (`0x600
 van por el `RenderBody` común.
 
 **En MuRet.** El nombre: `Scenes::ActorNameContains`, el mismo `0x576960` del GM de `0x413fe0`. La cámara:
-`GameScene::CameraOfTheFrame` le pasa el resultado a `World::StepGameCamera` y no lee la celda del héroe en esa
-rama; `GameScene::Render` usa el punto fijo, y `PolygonOfTheFrame` prende las dos búsquedas de `0x5fb570`. El
+`CameraOfTheFrame` (`Scenes/GameDrawStages.cpp`) le pasa el resultado a `World::StepGameCamera` y no lee la celda del héroe en esa
+rama; la etapa del trapecio (`CutTheTrapezoid`) usa el punto fijo, y `PolygonOfTheFrame` prende las dos búsquedas de `0x5fb570`. El
 paso: `World::StepArenaObject` (`DungeonObjectStep`), desde `StepWorldObjectChecked` en el 6; el frame:
 `Scenes::StepArenaObjectFrame`. Con la Data del repo, el 6 llega a un cuadro completo y camina
 (`GameT16SceneMatrix` y `GameT16MapWalk`, en (62, 47): suelo libre con once `0x15` y cuatro 9 a menos de 1.500;
@@ -9955,7 +9955,7 @@ nada (la acción de vuelo de `0x4f2250`, que mira la celda del `TerrainWall` viv
 
 **En MuRet.** El paso: `World::StepAtlansObject` (`AtlansObjectStep`), desde `StepWorldObjectChecked` en el 7; el
 frame y el dibujo, lo común. El agua: `World::DrawTerrainCell` con `TerrainView::waterFrame` (el
-`ClothWorld::waterTextureFrame` del frame) y `GameScene::DrawTheWorldPass` sin el pasto en el 7; las texturas,
+`ClothWorld::waterTextureFrame` del frame) y la etapa del terreno (`Scenes::DrawTheTerrainPass`) sin el pasto en el 7; las texturas,
 `World::DropTexture` y `World::CausticTextures`. La burbuja: `CharacterStep` con `ActorState::bodyPose`, que el
 dibujo del juego escribe en cada frame del original (`HangTheItems`) y `ConstructActor` vacía; vacía, la matriz en
 cero. Con la Data del repo, el 7 llega a un cuadro completo y camina (`GameT16SceneMatrix`; `GameT16MapWalk`, en
@@ -10275,7 +10275,8 @@ que la sesión ata a `Movement::Out::RequestCastleSiegeState`
 `Scenes::StepCastleSiegeObjectFrame` (`CastleSiegeObjectServices`). El dibujo: `Scenes::DrawCastleSiegeBody`
 (`CharacterDrawing`) desde `DrawGameWorldObjects`, y `ShadowSpreadOf` en `CharacterDrawing.cpp`. El efecto: `StepGatePlane` y
 `ModelEffects::CreateGatePlane`. La niebla: `World::InTheCastleSiegeFog` y `Render::ModelFog`, que
-`GameScene::DrawTheWorldPass` pone en el lote con `ModelBatch::SetFog` y saca después de la cola.
+`Scenes::SetTheCastleSiegeFog` pone en el lote con `ModelBatch::SetFog` y `Scenes::LiftTheCastleSiegeFog` saca después
+de la cola.
 Cada cambio de niebla llega al shader en el orden del lote, incluso si le sigue un pase sin geometría.
 `ModelBatch::Begin` con el material la apaga (`0x620db0`) y `GlModelRenderer` la aplica en el fragment shader
 con |z| del ojo, calculada con la fila z de la vista antes de la proyección (identidad para comandos Eye),
@@ -10652,7 +10653,7 @@ centro (`0x637324`) también lo pisa con `0x4034b0`, sin el nivel. El nivel elig
 100 · nivel, `0x6361d0`), el trapecio (`0x5fb570`) y el far del frame siguiente ([La cámara del
 juego](#la-cámara-del-juego)). Cortado, terminado o con otra etapa, el frame siguiente vuelve al héroe: el nivel a 0, el
 far del nivel una vez más, D baja hacia 1.000 y el trapecio sigue con el nivel hasta que D llega. MuRet:
-`World::GameCameraInput::tour`, que llena `GameScene::CameraOfTheFrame`, y `World::FollowedPointOf`
+`World::GameCameraInput::tour`, que llena `CameraOfTheFrame` (`Scenes/GameDrawStages.cpp`), y `World::FollowedPointOf`
 (`GameSceneDrawTest.TheCameraFollowsTheTourWhileItRunsAndThenTheHeroAgain`, en los mapas 0, 2 y 34).
 
 Lo que todavía corta (P-C299): las chispas de `0x4039f0` y el `0xed`; en el 34 la primera alta, la barrera 349,
@@ -16206,7 +16207,7 @@ Los llamadores portados (cada alta con su dirección en el error):
   partículas (la estela `5f2/0x24` con el meteoro de dueño, la `5f2/0x25` y el fuego `5d9/5`), la luz dinámica y la
   altura del terreno: ni joints ni sprites. Igual, el login avanza los joints en `0x634d1d → 0x53c670` (entre los
   efectos y las partículas) y los dibuja en `0x635217 → 0x53c6a0(0)` (antes de los efectos), como el juego; MuRet lo
-  hace con la tabla del mundo (`LoginScene::StepTheJoints` y `DrawTheModels`, CL11). Las partículas las
+  hace con la tabla del mundo (`LoginScene::StepTheJoints` y `DrawTheJoints`, CL11). Las partículas las
   avanza `0x634d22 → 0x5446e0` con el dueño de la estela (`ParticleOwnerStatesOf`). Lo que nace en el login no llega
   al juego: `0x61a560(54) → 0x6070a0` apaga la tabla antes del primer paso de la selección (`0x6342e5`).
 - El meteoro que cae (`0xc2/6..8`, `0x524cf3..0x524d38`): al tocar el suelo suelta el `0xf6/2` en su punto, con el

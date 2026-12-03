@@ -11,11 +11,11 @@
 #include "Kernel/ActorState.h"
 #include "Assets/FaunaModels.h"
 #include "Kernel/DrawTailState.h"
-#include "Kernel/WorldRuntime.h"
 #include "Kernel/WorldState.h"
 #include "Particles/Particles.h"
 #include "Terrain/WorldTerrain.h"
 
+#include "Maps/MapId.h"
 #include "support/PlayerActors.h"
 
 #include <gtest/gtest.h>
@@ -76,7 +76,7 @@ TEST(WeaponTrailPipelineTest, TheWholeBodyRunsEveryProducerBeforeAndAfterTheUnco
         RibbonModels models;
         Client::Assets::FaunaModels faunaModels;
         faunaModels.Bind(&models);
-        world->Runtime().map = 0;
+        world->CurrentMap() = Client::Maps::MapId{0};
         Client::Terrain::WorldTerrain terrain;
         terrain.attributes = std::make_unique<Client::Data::Terrain::TerrainAttributes>();
         Client::Kernel::ActorState actor;
@@ -128,7 +128,7 @@ TEST(WeaponTrailPipelineTest, TheKalimaWeaponTrailReturnsThroughTheCharacterStep
         RibbonModels models;
         Client::Assets::FaunaModels faunaModels;
         faunaModels.Bind(&models);
-        world->Runtime().map = 0;
+        world->CurrentMap() = Client::Maps::MapId{0};
         Client::Terrain::WorldTerrain terrain;
         terrain.attributes = std::make_unique<Client::Data::Terrain::TerrainAttributes>();
         Client::Kernel::ActorState actor;
@@ -186,7 +186,7 @@ TEST(WeaponTrailPipelineTest, AdvancingAgainUsesThePublishedActionForItsSpeed)
     models.skeleton.actions[3].speed = 2.0f;
     Client::Assets::FaunaModels faunaModels;
     faunaModels.Bind(&models);
-    world->Runtime().map = 30;
+    world->CurrentMap() = Client::Maps::MapId{30};
     Client::Terrain::WorldTerrain terrain;
     terrain.attributes = std::make_unique<Client::Data::Terrain::TerrainAttributes>();
     Client::Kernel::ActorState actor;

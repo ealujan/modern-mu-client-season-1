@@ -26,7 +26,6 @@
 #include "Kernel/OwnCharacterRecord.h"
 #include "Skills/Skill55cbc0.h"
 #include "Skills/Skill55faa0.h"
-#include "Kernel/WorldRuntime.h"
 #include "Kernel/WorldState.h"
 #include "Math/Ftol.h"
 #include "Pathfinding/TerrainWalls.h"
@@ -88,8 +87,7 @@ float AttackRange(const Kernel::ActorState& hero, const HeroArrivalContext& cont
     std::int32_t right = 0;
     std::int32_t left = 0;
     {
-        const Models::LogicalAccess own(world.Runtime().ownRecordDepth, context.combat.random,
-                                        Models::OwnRecordCloseRandoms);
+        const Models::LogicalAccess own(world.OwnRecordDepth(), context.combat.random, Models::OwnRecordCloseRandoms);
         left = std::bit_cast<std::int16_t>(world.OwnCharacter().equipment[1].id);
         right = std::bit_cast<std::int16_t>(world.OwnCharacter().equipment[0].id);
     }
@@ -124,9 +122,8 @@ Core::Expected<void, std::string> HitTheTarget(Kernel::ActorState& hero, std::in
                                                const HeroArrivalContext& context)
 {
     Kernel::WorldState& world = context.combat.world;
-    Kernel::WorldRuntime& runtime = world.Runtime();
     auto& random = context.combat.random;
-    runtime.mouse.updateTime = runtime.mouse.updateTimeMax;
+    world.Mouse().updateTime = world.Mouse().updateTimeMax;
     if (auto attacked = Combat::SetActorAttack(hero, context.combat); !attacked.HasValue())
         return attacked;
     hero.byte381 = 1;
@@ -244,6 +241,10 @@ ArrivalSkillKind ArrivalSkillKindOf(std::uint32_t skill)
 Skills::HeroSkillContext SkillContextOf(const HeroArrivalContext& context)
 {
     return Skills::HeroSkillContext{.world = context.combat.world,
+                                    .movement = context.movement,
+                                    .itemsState = context.itemsState,
+                                    .guild = context.guild,
+                                    .monsterSkills = context.combat.monsterSkills,
                                     .random = context.combat.random,
                                     .skills = context.skills,
                                     .playerSkeleton = context.combat.playerSkeleton,
@@ -263,14 +264,13 @@ Skills::HeroSkillContext SkillContextOf(const HeroArrivalContext& context)
 Core::Expected<void, std::string> UseTheSkillOnArrival(Kernel::ActorState& hero, const HeroArrivalContext& context)
 {
     Kernel::WorldState& world = context.combat.world;
-    Kernel::WorldRuntime& runtime = world.Runtime();
     auto& random = context.combat.random;
-    const Movement::WeaponSkillRequest request = runtime.movement.weaponSkill;
+    const Movement::WeaponSkillRequest request = context.movement.weaponSkill;
     // 0x56601f..0x566106: with the byte at 0x7758580, the 0x7758584 slot of the own record; otherwise 0x7758584 whole.
     // The record is opened and closed either way.
     std::uint32_t skill = 0;
     {
-        const Models::LogicalAccess own(runtime.ownRecordDepth, random, Models::OwnRecordCloseRandoms);
+        const Models::LogicalAccess own(world.OwnRecordDepth(), random, Models::OwnRecordCloseRandoms);
         skill = (request.active & 0xffu) != 0 ? Kernel::OwnSkillByte(world.OwnCharacter(), request.slot) : request.slot;
     }
     if (skill > LastSkill)
@@ -306,8 +306,8 @@ Core::Expected<void, std::string> UseTheSkillOnArrival(Kernel::ActorState& hero,
         Math::OriginalFtolLow(static_cast<double>(victim.position.y) * static_cast<double>(CellReciprocal));
     if (!cellX || !cellY)
         return Core::Unexpected(std::string("0x56617c: la celda del blanco de la skill fuera del perfil ftol"));
-    runtime.movement.targetX = std::bit_cast<std::uint32_t>(*cellX);
-    runtime.movement.targetY = std::bit_cast<std::uint32_t>(*cellY);
+    context.movement.targetX = std::bit_cast<std::uint32_t>(*cellX);
+    context.movement.targetY = std::bit_cast<std::uint32_t>(*cellY);
     // 0x566194..0x5661f0: the distance to the cell's center against the range · 120.0000076 (0x55b6f0's) or · 100, on
     // the x87. TEST AH, 1: with C0 (less or unordered) it is out; equal is in range (Q-C1216).
     const bool castsAtTheTarget = kind == ArrivalSkillKind::AtTheTarget;
@@ -348,9 +348,8 @@ Core::Expected<void, std::string> UseTheSkillOnArrival(Kernel::ActorState& hero,
 Core::Expected<void, std::string> AttackOnArrival(Kernel::ActorState& hero, const HeroArrivalContext& context)
 {
     Kernel::WorldState& world = context.combat.world;
-    Kernel::WorldRuntime& runtime = world.Runtime();
     const float range = AttackRange(hero, context);
-    const std::int32_t target = runtime.movement.attackTarget;
+    const std::int32_t target = context.movement.attackTarget;
     if (target == -1)
         return {};
     // 0x565278..0x5652a6: the second argument (the hero) already hitting does not hit again; from 0x22 to 0x97, only
@@ -376,8 +375,8 @@ Core::Expected<void, std::string> AttackOnArrival(Kernel::ActorState& hero, cons
     const auto cellY = Math::OriginalFtolLow(static_cast<double>(victim.position.y) * CellScale);
     if (!cellX || !cellY)
         return Core::Unexpected(std::string("0x5652d0: la celda del blanco fuera del perfil ftol"));
-    runtime.movement.targetX = std::bit_cast<std::uint32_t>(*cellX);
-    runtime.movement.targetY = std::bit_cast<std::uint32_t>(*cellY);
+    context.movement.targetX = std::bit_cast<std::uint32_t>(*cellX);
+    context.movement.targetY = std::bit_cast<std::uint32_t>(*cellY);
     if (hero.safeZone != 0)
         return {};
     // 0x5652fb..0x565347: the distance to the cell's center, on the x87, against the range · 100. Less, equal or
@@ -424,33 +423,33 @@ constexpr ObjectUse LeanFacing{.leans = true, .faces = true};
 // 0x569848..0x569d7b: by the map (0x6c9dd0) and the object's type (0x7798bf0); Lorencia's through tables 0x56aba8 and
 // 0x56ab98 (type − 6) and Devias' through 0x56ac50 and 0x56ac38 (type − 0x16). Noria's 0x26 and map 30's 0x4d go
 // apart.
-ObjectUse ObjectUseOf(std::int32_t map, std::int32_t type)
+ObjectUse ObjectUseOf(Maps::MapId map, std::int32_t type)
 {
-    switch (map)
+    switch (Maps::Number(map))
     {
-    case Maps::LorenciaMap:
+    case Maps::Number(Maps::LorenciaMap):
         if (type == 6 || type == 0x92)
             return Sit;
         if (type == 0x91)
             return SitFacing;
         return type == 0x85 ? LeanFacing : ObjectUse{};
-    case Maps::DungeonMap:
+    case Maps::Number(Maps::DungeonMap):
         if (type == 0x3b)
             return Sit;
         return type == 0x3c ? LeanFacing : ObjectUse{};
-    case Maps::DeviasMap:
+    case Maps::Number(Maps::DeviasMap):
         if (type == 0x2d || type == 0x49)
             return Sit;
         if (type == 0x16 || type == 0x19 || type == 0x28 || type == 0x37)
             return SitFacing;
         return type == 0x5b ? LeanFacing : ObjectUse{};
-    case Maps::NoriaMap:
+    case Maps::Number(Maps::NoriaMap):
         return type == 8 ? Sit : ObjectUse{};
-    case Maps::AtlansMap:
+    case Maps::Number(Maps::AtlansMap):
         return type == 0x27 ? LeanFacing : ObjectUse{};
-    case Maps::TarkanMap:
+    case Maps::Number(Maps::TarkanMap):
         return type == 0x4e ? Sit : ObjectUse{};
-    case Maps::CastleSiegeMap:
+    case Maps::Number(Maps::CastleSiegeMap):
         return type == 0x54 ? SitFacing : ObjectUse{};
     default:
         return {};
@@ -492,13 +491,12 @@ bool OnAMount(const Kernel::ActorState& hero)
 Core::Expected<void, std::string> UseTheObjectOnArrival(Kernel::ActorState& hero, const HeroArrivalContext& context)
 {
     Kernel::WorldState& world = context.combat.world;
-    Kernel::WorldRuntime& runtime = world.Runtime();
     auto& random = context.combat.random;
     Kernel::ActorState& published = world.Hero();
     // 0x5695b4..0x569842: the published hero's X (+0x41c) and Y (+0x420) against the object's cell (0x77e1ba8 and
     // 0x77e1bac), and again the farther axis (Y when they tie): more than one cell away, nothing.
-    const auto targetX = std::bit_cast<std::int32_t>(runtime.movement.targetX);
-    const auto targetY = std::bit_cast<std::int32_t>(runtime.movement.targetY);
+    const auto targetX = std::bit_cast<std::int32_t>(context.movement.targetX);
+    const auto targetY = std::bit_cast<std::int32_t>(context.movement.targetY);
     const std::int32_t x = ReadTheCell(published.cellXAccesses, published.cellX, random);
     const std::int32_t y = ReadTheCell(published.cellYAccesses, published.cellY, random);
     const std::int32_t distance =
@@ -507,23 +505,23 @@ Core::Expected<void, std::string> UseTheObjectOnArrival(Kernel::ActorState& hero
             : std::abs(ReadTheCell(published.cellYAccesses, published.cellY, random) - targetY);
     if (distance > 1)
         return {};
-    const std::int32_t type = runtime.chosenNpc.type;
-    const auto objectAngle = std::bit_cast<float>(runtime.chosenNpc.angle);
+    const std::int32_t type = world.ChosenNpc().type;
+    const auto objectAngle = std::bit_cast<float>(world.ChosenNpc().angle);
     // 0x5698fd..0x56a187: Noria's 0x26 faces it, seats the hero and sends the 18 with 0x82, without the D3 or the
     // sound.
-    if (runtime.map == Maps::NoriaMap && type == NoriaSeat)
+    if (world.CurrentMap() == Maps::NoriaMap && type == NoriaSeat)
     {
         published.angles.z = objectAngle;
         if (auto set = SetTheObjectAction(hero, NoriaSeatActions, context, "0x569d89"); !set.HasValue())
             return set;
         return SendTheObjectAction(published.angles.z, Protocol::Movement::SittingAction, context, "0x569e25");
     }
-    ObjectUse use = ObjectUseOf(runtime.map, type);
+    ObjectUse use = ObjectUseOf(world.CurrentMap(), type);
     // 0x569d36..0x569d69: map 30's 0x4d, with 0x42ac50 on the published hero.
-    if (runtime.map == Maps::CastleSiegeMap && type == CastleSiegeThrone)
+    if (world.CurrentMap() == Maps::CastleSiegeMap && type == CastleSiegeThrone)
     {
         const auto allowed = Kernel::IsMasterOrAllied(
-            runtime.guildDirectory, static_cast<std::int16_t>(published.word1f2), published.guildStatus);
+            world.GuildDirectory(), static_cast<std::int16_t>(published.word1f2), published.guildStatus);
         if (!allowed)
             return Core::Unexpected(std::string("0x42ac50: el gremio del héroe cae fuera de la tabla (0x787aa48)"));
         if (*allowed)
@@ -563,7 +561,7 @@ Core::Expected<void, std::string> UseTheObjectOnArrival(Kernel::ActorState& hero
             !sent.HasValue())
             return sent;
     }
-    runtime.RequestSound(ObjectSound, published.position);
+    world.RequestSound(ObjectSound, published.position);
     return {};
 }
 

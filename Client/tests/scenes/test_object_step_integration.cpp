@@ -2,9 +2,8 @@
 #include "Core/ILogSink.h"
 #include "Core/Log.h"
 #include "Crt/CrtRandom.h"
-#include "Data/Models/Model.h"
+#include "Maps/MapId.h"
 #include "Render/ModelBatch.h"
-#include "Models/IModelLibrary.h"
 #include "Actors/Drawing/PosePublishing.h"
 #include "Kernel/PoseBuffer.h"
 #include "Joints/FaunaJointCreation.h"
@@ -16,11 +15,9 @@
 #include "Kernel/WorldObject.h"
 #include "Particles/Sprites.h"
 #include "Terrain/TerrainHeight.h"
+#include "support/FakeModelLibraries.h"
 #include "support/FakeTextureStore.h"
 #include "support/RecordingSink.h"
-#include "Models/Skeleton.h"
-#include "Models/ModelId.h"
-#include "Render/TextureSlot.h"
 #include "Actors/Drawing/CharacterDrawing.h"
 #include "WorldObjects/WorldObjectsDrawing.h"
 #include "Particles/Particles.h"
@@ -46,22 +43,7 @@
 namespace
 {
 // The batch uses the production walker; the missing skeleton lets the services be isolated.
-class ObjectModels final : public Client::Models::IModelLibrary
-{
-public:
-    const Client::Data::Models::Model* Find(Client::Models::ModelId) const override
-    {
-        return nullptr;
-    }
-    const Client::Models::Skeleton* SkeletonOf(Client::Models::ModelId) const override
-    {
-        return nullptr;
-    }
-    std::span<const Client::Render::TextureSlot> MeshTextures(Client::Models::ModelId) const override
-    {
-        return {};
-    }
-};
+using ObjectModels = Client::Tests::NoModels;
 
 TEST(ObjectStepIntegrationTest, EveryRealLorenciaAndDeviasObjectCanStepWithDurableServices)
 {
@@ -177,7 +159,7 @@ TEST(ObjectStepIntegrationTest, RealNoriaObjectsDrawAndStepWithTheFairyJointsAnd
                                     [](const auto& particle) { return particle.alive && particle.type == 0x5c5; }));
     const auto terrain = Client::Terrain::LoadWorldTerrain(root, 3);
     ASSERT_TRUE(terrain.HasValue()) << terrain.Error();
-    const std::int32_t map = 3;
+    const Client::Maps::MapId map{3};
     const auto particleStep = Client::Effects::StepGameParticles(
         *particles, random, map, [&](float x, float y)
         { return Client::Terrain::TerrainHeightAt(*terrain.Value().heights, *terrain.Value().attributes, x, y); });

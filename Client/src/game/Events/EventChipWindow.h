@@ -19,8 +19,13 @@ class PanelRegistry;
 
 namespace Client::Kernel
 {
-struct WorldRuntime;
+class WorldState;
 } // namespace Client::Kernel
+
+namespace Client::Tables
+{
+struct TablesState;
+} // namespace Client::Tables
 
 namespace Client::Ui
 {
@@ -30,6 +35,7 @@ struct GameUiContext;
 
 namespace Client::Events
 {
+struct EventsState;
 
 // 0x78abb00: what 94 opens with the type + 1.
 inline constexpr std::int32_t RenaChipWindow = 1;
@@ -40,14 +46,14 @@ inline constexpr std::int32_t MutoNumberWindow = 4;
 // 0x4dd8ce..0x4dd920, 94 with type 2: the 0x40 bytes of 9D (0x78ab078) zeroed, 0x553570(0), the chat field closed
 // (0x6c8e68), the zen mode (0x77f3b6a), the typed zen (0x77f3b6c) and 0x78abacc at 0 (SocialState), the dialog field's
 // length (0x6c8e78) at 0xc, Tab with a single field (0x6c8e6c at 1) and 0x77f3b6b at 1.
-GAME_API void OpenTheSerialEntry(Kernel::WorldRuntime& runtime);
+GAME_API void OpenTheSerialEntry(Kernel::WorldState& world, EventsState& events);
 
 // 0x56b6a9..0x56b72a, SendMove with 0x78abb00 at 3 after 97: the chosen field at 0, the buffers of 0x7798bf8 zeroed
 // with their lengths except the whisper's (the second, 0x7798cf8), the EDITs of [0x5763504] and [0x5763508] emptied
 // (vtable + 0x4c with 0), the chat closed and the zen mode, the typed zen and 0x78abacc at 0, with 0x77f3b6b at 0.
 // Leaves the focus alone: the EDIT keeps it. MuRet does not have 0x6c8e74 (−1), the marks of 0x77f31c0 or the other
 // eight buffers.
-GAME_API void CloseTheSerialEntry(Kernel::WorldRuntime& runtime);
+GAME_API void CloseTheSerialEntry(Kernel::WorldState& world);
 
 // 0x5e6520, from 0x5ee1ec after the cursor item, with 0x78abb00 other than 0. The mouse over the window belongs to the
 // UI (0x775857c). With the release (0x7d366ec) over the button: with 4, C1 04 98 01; with 1, 2 or another that is not
@@ -70,7 +76,8 @@ GAME_API void CloseTheSerialEntry(Kernel::WorldRuntime& runtime);
 // result in bold, blinking with the clock; 900, 706, 901 and 902), and except with 3, the labels (245 or 819 and 246 or
 // 820) with "x%d" of the item count and of 0x78abb04 in the big font. No rand(). An intermediate drawing does not write
 // the focus, the EDIT or the click.
-[[nodiscard]] GAME_API Core::Expected<void, std::string> DrawTheEventChipWindow(Ui::GameHudContext& context);
+[[nodiscard]] GAME_API Core::Expected<void, std::string>
+DrawTheEventChipWindow(Ui::GameHudContext& context, const EventsState& events, const Tables::TablesState& tables);
 
 // 0x5f70a0, from the UI's 3D (0x5ac1da) with 0x78abb00 other than 0 and 3: the model of 0x1c15 (level 0, or 0xf in +4
 // with 2 and 4; with 5, type 0) at Item.bmd's size, at (540, 298) except with 4 and at (540, 333), with the rand() of

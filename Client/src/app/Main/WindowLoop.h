@@ -1,0 +1,23 @@
+#pragma once
+
+#include "App/CommandLine.h"
+#include "App/GameLoop.h"
+#include "Core/IClock.h"
+#include "Core/Log.h"
+#include "Input/InputState.h"
+#include "Platform/Sdl/Window.h"
+
+#include <functional>
+
+// WinMain's loop (0x63945d) over SDL: the window's events, the drawing area and one GameLoop frame per turn.
+namespace Client::Main
+{
+// Until the window closes, --frames is reached or `stop` says not to go on. `afterFrame` runs after each frame, before
+// `stop`. With --stats, the FPS and the steps per second on stdout.
+App::FrameStats RunWindowLoop(Platform::Sdl::Window& window, Core::IClock& clock, App::GameLoop& loop,
+                              Input::InputState& input, const App::CommandLine& commandLine, Core::Log& log,
+                              const std::function<bool()>& stop = {}, const std::function<void()>& afterFrame = {});
+
+// The frames and the steps the loop ran, on stdout.
+void PrintFrames(const App::FrameStats& stats);
+} // namespace Client::Main

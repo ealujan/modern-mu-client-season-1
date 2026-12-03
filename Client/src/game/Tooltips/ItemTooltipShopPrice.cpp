@@ -5,7 +5,6 @@
 #include "Kernel/OwnCharacterRecord.h"
 #include "Tooltips/TooltipLines.h"
 #include "Tooltips/TooltipWriter.h"
-#include "Kernel/WorldRuntime.h"
 #include "Kernel/WorldState.h"
 #include "Ui/ZenText.h"
 #include "Ui/GameUiState.h"
@@ -67,11 +66,10 @@ std::optional<std::int32_t> PriceAt(const Kernel::PersonalShopState& shops, std:
 Core::Expected<void, std::string> WriteThePersonalShopPrice(Ui::GameHudContext& context, TooltipWriter& lines,
                                                             const Kernel::ItemState& item)
 {
-    Kernel::WorldRuntime& runtime = context.world.Runtime();
     // 0x5b2f7f: only with the personal shop grid's item under the mouse (0x78abaa4, 0x5c4110).
-    if (runtime.ui.shopGridHovered == 0)
+    if (context.world.GameUi().shopGridHovered == 0)
         return {};
-    const Kernel::PersonalShopState& shops = runtime.personalShop;
+    const Kernel::PersonalShopState& shops = context.world.PersonalShop();
     const std::int32_t place = item.gridColumn + item.gridRow * ShopColumns + FirstShopPlace;
     const std::optional<std::int32_t> found = PriceAt(shops, place);
     if (!found)

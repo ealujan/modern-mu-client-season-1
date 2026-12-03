@@ -253,8 +253,8 @@ private:
 // 0x6689d0: the hero with +0x1f2 ≥ 0 and the guild master's status (+0x368 at 0x80).
 [[nodiscard]] GAME_API bool HeroCanCraftAtTheCastle(const Kernel::WorldState& world);
 
-// The registry's functions over the world: its bytes (Kernel::RuntimeModules::panels), the session's panels
-// (Kernel::RuntimeModules::panelTable) and what they read live, as the original reads its globals: the map (0x6c9dd0),
+// The registry's functions over the world: its bytes (Kernel::WorldState::Panels), the session's panels
+// (Kernel::WorldState::PanelTable) and what they read live, as the original reads its globals: the map (0x6c9dd0),
 // the cursor item (0x7879fbc), the hero (+0x1d4 & 7 and 0x6689d0) and the requested exit (0x576793c). `frame` is the UI
 // step's: opening the friends and the object panels' step need it.
 class GAME_API PanelRegistry

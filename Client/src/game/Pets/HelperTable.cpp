@@ -26,7 +26,6 @@
 #include "Pets/PetHelperSteps.h"
 #include "Pets/TransitionRaven.h"
 #include "Kernel/SceneId.h"
-#include "Kernel/WorldRuntime.h"
 #include "Kernel/WorldState.h"
 #include "Kernel/ChaosCastleAlpha.h"
 #include "Kernel/JointRequest.h"
@@ -187,7 +186,7 @@ Core::Expected<void, std::string> RaiseTheIcarusDust(const Kernel::HelperState& 
 Core::Expected<void, std::string> RaiseTheDust(const Kernel::HelperState& helper, const Kernel::ActorState& rider,
                                                const HelperStepContext& context)
 {
-    const std::int32_t map = context.world.Runtime().map;
+    const Maps::MapId map = context.world.CurrentMap();
     if (map == IcarusMap)
     {
         return RaiseTheIcarusDust(helper, context);
@@ -222,7 +221,7 @@ Core::Expected<void, std::string> Breathe(const Kernel::HelperState& helper, con
         return Core::Unexpected(point.Error());
     }
     const std::int32_t type =
-        context.world.Runtime().map == AtlansMap ? Particles::DropParticle : std::int32_t{Particles::BreathParticle};
+        context.world.CurrentMap() == AtlansMap ? Particles::DropParticle : std::int32_t{Particles::BreathParticle};
     return EmitHelperParticle(context, type, ParticleSubtype, point.Value(), helper.angles, HorseLight, "0x4445d9");
 }
 
@@ -325,7 +324,7 @@ Core::Expected<void, std::string> ShakeTheEarth(Kernel::HelperState& helper, con
         static_cast<void>(effects.CreateEarthquake(
             helper.position, helper.angles, helper.light, EarthquakeState,
             Effects::ModelEffectOwner{.type = &helper.type, .effect = nullptr, .angles = &helper.angles},
-            context.world.Runtime().ownRecordDepth, context.world.OwnCharacter().bytef04, context.random));
+            context.world.OwnRecordDepth(), context.world.OwnCharacter().bytef04, context.random));
         helper.horse.effectCount = EarthquakeDone;
     }
     return {};
@@ -583,7 +582,7 @@ Core::Expected<void, std::string> DrawTheFenrir(Kernel::HelperState& helper, con
     if (!sine)
         return Core::Unexpected(std::string("0x60278a: el seno del reloj del Fenrir no cabe en el perfil PC53"));
     const double pulse = static_cast<double>(F32(*sine));
-    const std::int32_t map = context.world.Runtime().map;
+    const Maps::MapId map = context.world.CurrentMap();
     auto drawn = DrawnHelper(helper, context.models.SkeletonOf(Models::ModelId{helper.type}), glm::vec3(0.0f),
                              context.stepAlpha);
     if (context.onPose)
@@ -673,7 +672,7 @@ Core::Expected<void, std::string> DrawTheFenrir(Kernel::HelperState& helper, con
 // 0x6002e0, with the helper already posed by 0x5ffdf0.
 Core::Expected<void, std::string> DrawTheBody(Kernel::HelperState& helper, const HelperDrawContext& context)
 {
-    const std::int32_t map = context.world.Runtime().map;
+    const Maps::MapId map = context.world.CurrentMap();
     if (helper.type == DarkHorseModel)
     {
         const Models::ObjectTransform place{.position = helper.position, .angles = helper.angles};
@@ -716,8 +715,7 @@ constexpr std::uint8_t ShownInTheSiege = 1;
 
 bool HiddenInTheSiege(const Kernel::WorldState& world, std::size_t rider)
 {
-    const Kernel::WorldRuntime& runtime = world.Runtime();
-    if (rider >= CharacterTableSlots || rider == runtime.hero || !runtime.castleFlags.siegeActive)
+    if (rider >= CharacterTableSlots || rider == world.HeroIndex() || !world.CastleFlags().siegeActive)
     {
         return false;
     }
@@ -760,7 +758,6 @@ Core::Expected<void, std::string> DrawHelper(Kernel::HelperState& helper, const 
                                              const HelperDrawContext& context)
 {
     Kernel::WorldState& world = context.world;
-    const Kernel::WorldRuntime& runtime = world.Runtime();
     constexpr Terrain::TerrainPolygon BssTrapezoid{};
     helper.seen = always || Actors::CharacterSeen(context.trapezoid != nullptr ? *context.trapezoid : BssTrapezoid,
                                                   helper.position);
@@ -780,7 +777,7 @@ Core::Expected<void, std::string> DrawHelper(Kernel::HelperState& helper, const 
     // 0x602e90 → 0x5ffdf0: on maps 18 to 23, with the hero's +0x1a1, alpha drops 0.15f and is stored, once per original
     // frame.
     if (context.originalFrame)
-        helper.horse.alpha = Kernel::ChaosCastlePoseAlpha(runtime.map, world.Hero().byte1a1, helper.horse.alpha);
+        helper.horse.alpha = Kernel::ChaosCastlePoseAlpha(world.CurrentMap(), world.Hero().byte1a1, helper.horse.alpha);
     // 0x5ffe2a..0x5ffe3b: below 0.01 (or unordered) it is not drawn.
     if (helper.horse.alpha >= DrawnAlpha)
     {
@@ -814,7 +811,7 @@ Core::Expected<void, std::string> DrawHelper(Kernel::HelperState& helper, const 
 
 Core::Expected<bool, std::string> ConstructHelper(Kernel::HelperState& helper, std::uint16_t type,
                                                   const glm::vec3& position, const Kernel::ActorState& rider,
-                                                  std::size_t riderSlot, std::int32_t map, Crt::CrtRandom* random)
+                                                  std::size_t riderSlot, Maps::MapId map, Crt::CrtRandom* random)
 {
     // 0x443d73..0x443d87 (returns 0).
     if (IsChaosCastle(map))
@@ -869,7 +866,7 @@ Core::Expected<std::optional<std::size_t>, std::string> CreateHelper(Kernel::Wor
                                                                      const glm::vec3& position, std::size_t rider,
                                                                      Crt::CrtRandom* random)
 {
-    const std::int32_t map = world.Runtime().map;
+    const Maps::MapId map = world.CurrentMap();
     const Kernel::ActorState& riding = world.Actors()[rider];
     if (IsChaosCastle(map) || (riding.type != Tables::PlayerSkeletonModel && type != RiderlessHelper))
     {
@@ -1012,7 +1009,7 @@ void OwnHelper::TurnOffTheHelpersOf(std::size_t /*rider*/) const
 Core::Expected<void, std::string> OwnHelper::CreateTheHelper(std::uint16_t type, const glm::vec3& position,
                                                              std::size_t rider) const
 {
-    const auto built = ConstructHelper(m_helper, type, position, m_rider, rider, m_world.Runtime().map, m_random);
+    const auto built = ConstructHelper(m_helper, type, position, m_rider, rider, m_world.CurrentMap(), m_random);
     if (!built.HasValue())
         return Core::Unexpected(built.Error());
     return {};

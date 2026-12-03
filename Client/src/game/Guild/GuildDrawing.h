@@ -8,6 +8,11 @@
 // The guild drawings (CL9 milestone 8, phase 2; 06 § El gremio en pantalla): the war score, the HUD's 2nd child
 // (0x5a7640), and the panels' dialog (0x660830), the last of 0x6579e0. In 640 × 480, with the GL state it leaves and
 // the text globals (0x6c8e5c, 0x6c8e64 and the DC's font) in HudState.
+namespace Client::Kernel
+{
+struct BattleScores;
+} // namespace Client::Kernel
+
 namespace Client::Ui
 {
 class PanelRegistry;
@@ -17,6 +22,7 @@ struct PanelDialogState;
 
 namespace Client::Guild
 {
+struct GuildState;
 
 // 0x5a7640: always 0x620980 (no blending) and the text background at 0x80000000. With the war (0x576796c) and the
 // hero in a guild (+0x1f2 other than −1): normal blending, x = world width (0x5bb8d0, once, with its queries) · 0.5 −
@@ -28,7 +34,9 @@ namespace Client::Guild
 // (0x576796f, F3 23 of 0x4d9f00) runs after, independent of the war and the hero's guild; it looks up both current
 // names in 0..1998 and uses the same score counters.
 [[nodiscard]] GAME_API Core::Expected<void, std::string> DrawTheWarScore(Ui::GameHudContext& context,
-                                                                         Ui::PanelRegistry& panels);
+                                                                         Ui::PanelRegistry& panels,
+                                                                         const GuildState& guild,
+                                                                         const Kernel::BattleScores& scores);
 
 // 0x5a7eb0, after the HUD even when hidden (0x637668): the event clock and the F3 24 outcome.
 [[nodiscard]] GAME_API Core::Expected<void, std::string> DrawTheEventTimeAndOutcome(Ui::GameHudContext& context);
@@ -40,8 +48,8 @@ namespace Client::Guild
 // and 0; each row at (0x140 − width / 2, y + 0x14 + 15 · i) with 0x5542f0, which neither draws an empty one nor
 // measures; and the buttons (0x45a9d0 and 0x45b2e0) at y + 9: Accept at 0x127, or Yes and No, or Confirm and Cancel
 // at 0x104 and 0x14a. The text field (0x10) and the clock (8) stop: no MuRet dialog opens them (P-C285). No rand().
-[[nodiscard]] GAME_API Core::Expected<void, std::string> DrawThePanelDialog(Ui::GameHudContext& context,
-                                                                            Ui::PanelDialogState& dialog);
+[[nodiscard]] GAME_API Core::Expected<void, std::string>
+DrawThePanelDialog(Ui::GameHudContext& context, Ui::PanelDialogState& dialog, GuildState& guild);
 
 // 0x64f1c0, the drawing of the positions window (+0xc of the panels' dialog, instead of everything): 0x6576a0's box,
 // 0x96 high, with its corner (0xd6, 0x37) in 0x7d536d0 and 0x7d536d4 for the step; 0x620a00(1); 0x471520's two
@@ -49,5 +57,5 @@ namespace Client::Guild
 // filled; texts 1311 (y + 0x18), 1312 (y + 0x2e), 1314 with the name from 0x7d535a8 and 1301 or 1302 (y + 0x4b) and
 // 1315 (y + 0x5d), centered in _ftol(rx · 170) from x + 0x14 (0x5542f0 in mode 2), with whatever font and colors are
 // set; and the buttons 0x7d535b8 at (x + 0x37, y + 0x75) and 0x7d53640 at (x + 0x6e, y + 0x75). No rand().
-[[nodiscard]] Core::Expected<void, std::string> DrawTheGuildPositions(Ui::GameHudContext& context);
+[[nodiscard]] Core::Expected<void, std::string> DrawTheGuildPositions(Ui::GameHudContext& context, GuildState& guild);
 } // namespace Client::Guild

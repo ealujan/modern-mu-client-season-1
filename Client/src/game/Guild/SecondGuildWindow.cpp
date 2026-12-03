@@ -23,7 +23,6 @@
 #include "Guild/GuildState.h"
 #include "Guild/GuildWindow.h"
 #include "Render/Frame/ITextDrawer.h"
-#include "Kernel/WorldRuntime.h"
 #include "Kernel/WorldState.h"
 #include "Ui/ChatInput.h"
 #include "Ui/ChatLogWindow.h"
@@ -201,10 +200,7 @@ template <std::size_t Size> std::string_view NameOf(const std::array<char, Size>
 Core::Expected<std::string_view, std::string> TextOf(const Tables::TextTable* texts, std::size_t index,
                                                      std::string_view where)
 {
-    const std::optional<std::string_view> text = Ui::TextAt(texts, index);
-    if (!text)
-        return Core::Unexpected(std::format("{}: sin el texto {} de Text.bmd", where, index));
-    return *text;
+    return Ui::TextOrError(texts, index, where);
 }
 
 Core::Expected<void, std::string> Send(const GuildSender& send, Protocol::Outgoing packet, std::string_view where)
@@ -273,11 +269,9 @@ bool MarkHasColor(const GuildState& guild)
 
 // 0x6535c0(x, y): the hero's angle; the mark grid (the left button down paints with the chosen color, the right one
 // erases: both, erases); the palette, with the click's edge, chooses the color (row · 8 + column) and plays the sound.
-void StepTheMarkEditor(Kernel::WorldState& world, std::int32_t x, std::int32_t y, std::int32_t mouseX,
-                       std::int32_t mouseY)
+void StepTheMarkEditor(Kernel::WorldState& world, GuildState& guild, std::int32_t x, std::int32_t y,
+                       std::int32_t mouseX, std::int32_t mouseY)
 {
-    Kernel::WorldRuntime& runtime = world.Runtime();
-    GuildState& guild = runtime.guild;
     world.Hero().angles.z = EditorHeroAngle;
     auto& mark = guild.table[CreatingIndex].mark;
     for (std::int32_t row = 0; row < GridSide; ++row)
@@ -290,9 +284,9 @@ void StepTheMarkEditor(Kernel::WorldState& world, std::int32_t x, std::int32_t y
                 continue;
             const auto cell = static_cast<std::size_t>(row * GridSide + column);
             // 0x65364c: the low byte of 0x78aba44.
-            if (runtime.mouse.leftHeld)
+            if (world.Mouse().leftHeld)
                 mark[cell] = static_cast<std::uint8_t>(static_cast<std::uint32_t>(guild.markColor) & 0xffu);
-            if (runtime.ui.rightDown)
+            if (world.GameUi().rightDown)
                 mark[cell] = 0;
         }
     }
@@ -303,19 +297,19 @@ void StepTheMarkEditor(Kernel::WorldState& world, std::int32_t x, std::int32_t y
         {
             const std::int32_t left = x + PaletteLeft + column * PaletteStep;
             if (mouseX < left || mouseX >= left + PaletteStep || mouseY < top || mouseY >= top + PaletteStep ||
-                !runtime.mouse.pendingClick)
+                !world.Mouse().pendingClick)
                 continue;
-            runtime.mouse.pendingClick = false;
-            runtime.RequestSound(ClickSound); // 0x41ed10 (CL10)
+            world.Mouse().pendingClick = false;
+            world.RequestSound(ClickSound); // 0x41ed10 (CL10)
             guild.markColor = row * GridSide + column;
         }
     }
 }
 
 // 0x6236f0 with the notice.
-void Notice(Kernel::WorldRuntime& runtime, std::int32_t dialog)
+void Notice(Kernel::WorldState& world, std::int32_t dialog)
 {
-    Ui::PushDialog(runtime.dialogs, dialog);
+    Ui::PushDialog(world.Dialogs(), dialog);
 }
 
 // 0x655087..0x6550b4 and 0x6550d8..0x655100: with the EDIT (0x6c7b8c at 1), SetText(0), 0x467360 (the IME mode, which
@@ -333,14 +327,13 @@ void HideTheNameField(Ui::ChatInputState& input)
 Core::Expected<void, std::string> StepTheQuestion(const SecondGuildStepContext& context,
                                                   const Ui::OldWindowGlobals& globals)
 {
-    Kernel::WorldRuntime& runtime = context.world.Runtime();
-    GuildState& guild = runtime.guild;
+    GuildState& guild = context.guild;
     SecondGuildWindowState& window = guild.secondWindow;
     if (Ui::ClickTheButton(ButtonOf(guild, SecondGuildCreateButton), globals, context.mouseX, context.mouseY))
     {
         guild.createKind = NewGuild;
         guild.createStep = NamePage;
-        runtime.chatInput.dialogFieldOn = true;
+        context.world.ChatInput().dialogFieldOn = true;
         if (auto sent = Send(context.send, Protocol::Guild::WriteMasterAnswer(CreateAnswer), "0x655dcb");
             !sent.HasValue())
             return sent;
@@ -355,27 +348,28 @@ Core::Expected<void, std::string> StepTheQuestion(const SecondGuildStepContext& 
         // 0x6560b3: what it gives, to +0x2a0; with another one open (the same one, with a second click: 0x657930 gives
         // the dialog's step and then the window's), the notice of 0x6d69a8 and 0.
         const std::array<std::string, 1> lines{std::string(text.Value())};
-        Chat::ChatMessages messages(runtime, *context.measure, [screen = context.screen] { return screen; });
+        Chat::ChatMessages messages(context.world, context.chat, *context.measure,
+                                    [screen = context.screen] { return screen; });
         auto opened = Ui::PopUpThePanelDialog(
-            runtime.panels.delegated.panelDialog,
+            context.world.Panels().delegated.panelDialog,
             Ui::PanelDialogRequest{
                 .lines = lines, .flags = Ui::PanelDialogOk, .owner = Ui::PanelDialogOwner::None, .placed = 0},
-            *context.measure, runtime.hud.dcFont, messages, context.now);
+            *context.measure, context.world.Hud().dcFont, messages, context.now);
         if (!opened.HasValue())
             return Core::Unexpected(std::move(opened).Error());
         window.dialog2a0 = opened.Value();
     }
     const Ui::OldWindowBase& base = window.base;
-    if (!runtime.mouse.pendingClick || !Ui::MouseInRect(context.mouseX, context.mouseY, base.x + CloseLeft,
-                                                        base.y + CloseTop, CloseSize, CloseSize, TopLeftRect))
+    if (!context.world.Mouse().pendingClick || !Ui::MouseInRect(context.mouseX, context.mouseY, base.x + CloseLeft,
+                                                                base.y + CloseTop, CloseSize, CloseSize, TopLeftRect))
         return {};
-    runtime.mouse.pendingClick = false;
-    runtime.mouse.updateTime = 0;
-    runtime.mouse.updateTimeMax = CloseMouseUpdateTimeMax;
+    context.world.Mouse().pendingClick = false;
+    context.world.Mouse().updateTime = 0;
+    context.world.Mouse().updateTimeMax = CloseMouseUpdateTimeMax;
     if (auto sent = Send(context.send, Protocol::Guild::WriteMasterAnswer(ClosedAnswer), "0x65610a"); !sent.HasValue())
         return sent;
-    runtime.RequestSound(ClickSound); // 0x41ed10 (CL10)
-    return CloseTheSecondGuildWindow(context.world, context.send);
+    context.world.RequestSound(ClickSound); // 0x41ed10 (CL10)
+    return CloseTheSecondGuildWindow(context.world, context.guild, context.send);
 }
 
 // 0x654f80, page 1: the editor; Next reads the EDIT into the new guild's name (0x78a597d) and the message buffer
@@ -387,11 +381,10 @@ Core::Expected<void, std::string> StepTheQuestion(const SecondGuildStepContext& 
 Core::Expected<void, std::string> StepTheName(const SecondGuildStepContext& context,
                                               const Ui::OldWindowGlobals& globals)
 {
-    Kernel::WorldRuntime& runtime = context.world.Runtime();
-    GuildState& guild = runtime.guild;
-    Ui::ChatInputState& input = runtime.chatInput;
+    GuildState& guild = context.guild;
+    Ui::ChatInputState& input = context.world.ChatInput();
     const Ui::OldWindowBase& base = guild.secondWindow.base;
-    StepTheMarkEditor(context.world, base.x, base.y, context.mouseX, context.mouseY);
+    StepTheMarkEditor(context.world, context.guild, base.x, base.y, context.mouseX, context.mouseY);
     if (Ui::ClickTheButton(ButtonOf(guild, SecondGuildNextButton), globals, context.mouseX, context.mouseY))
     {
         // 0x654fb3..0x654fda: GetText(0x78a597d, 0xff) and GetText(0x7798bf8, 0xff). The name has 9 bytes up to the
@@ -418,13 +411,13 @@ Core::Expected<void, std::string> StepTheName(const SecondGuildStepContext& cont
                                       .server = server.Value()};
         const std::string_view message = Ui::CStringOf(input.messageBuffer);
         if (Ui::IsFilteredName(message, filters))
-            Notice(runtime, FilteredNameDialog);
+            Notice(context.world, FilteredNameDialog);
         else if (Ui::HasForbiddenSymbol(std::string_view(input.messageBuffer.data(), input.messageBuffer.size())))
-            Notice(runtime, ForbiddenSymbolDialog);
+            Notice(context.world, ForbiddenSymbolDialog);
         else if (message.size() < ShortestName)
-            Notice(runtime, ShortNameDialog);
+            Notice(context.world, ShortNameDialog);
         else if (!MarkHasColor(guild))
-            Notice(runtime, EmptyMarkDialog);
+            Notice(context.world, EmptyMarkDialog);
         else
         {
             HideTheNameField(input);
@@ -447,16 +440,15 @@ Core::Expected<void, std::string> StepTheName(const SecondGuildStepContext& cont
 // one.
 void StepTheMark(const SecondGuildStepContext& context, const Ui::OldWindowGlobals& globals)
 {
-    Kernel::WorldRuntime& runtime = context.world.Runtime();
-    GuildState& guild = runtime.guild;
+    GuildState& guild = context.guild;
     const Ui::OldWindowBase& base = guild.secondWindow.base;
-    StepTheMarkEditor(context.world, base.x, base.y, context.mouseX, context.mouseY);
+    StepTheMarkEditor(context.world, context.guild, base.x, base.y, context.mouseX, context.mouseY);
     if (Ui::ClickTheButton(ButtonOf(guild, SecondGuildNextButton), globals, context.mouseX, context.mouseY))
     {
         if (MarkHasColor(guild))
             NextPage(guild);
         else
-            Notice(runtime, EmptyMarkDialog);
+            Notice(context.world, EmptyMarkDialog);
     }
     if (Ui::ClickTheButton(ButtonOf(guild, SecondGuildBackButton), globals, context.mouseX, context.mouseY))
         PreviousPage(guild);
@@ -469,8 +461,7 @@ void StepTheMark(const SecondGuildStepContext& context, const Ui::OldWindowGloba
 Core::Expected<void, std::string> StepTheConfirmation(const SecondGuildStepContext& context,
                                                       const Ui::OldWindowGlobals& globals)
 {
-    Kernel::WorldRuntime& runtime = context.world.Runtime();
-    GuildState& guild = runtime.guild;
+    GuildState& guild = context.guild;
     if (Ui::ClickTheButton(ButtonOf(guild, SecondGuildNextButton), globals, context.mouseX, context.mouseY))
     {
         const Kernel::GuildTableEntry& entry = guild.table[CreatingIndex];
@@ -489,7 +480,7 @@ Core::Expected<void, std::string> StepTheConfirmation(const SecondGuildStepConte
         if (auto sent = Send(context.send, Protocol::Guild::WriteMasterAnswer(ClosedAnswer), "0x6559bb");
             !sent.HasValue())
             return sent;
-        if (auto closed = CloseTheSecondGuildWindow(context.world, context.send); !closed.HasValue())
+        if (auto closed = CloseTheSecondGuildWindow(context.world, context.guild, context.send); !closed.HasValue())
             return closed;
     }
     if (Ui::ClickTheButton(ButtonOf(guild, SecondGuildBackButton), globals, context.mouseX, context.mouseY))
@@ -501,18 +492,7 @@ Core::Expected<void, std::string> StepTheConfirmation(const SecondGuildStepConte
 void QuadAt(Render::SpriteBatch& sprites, std::uint16_t slot, float x, float y, float width, float height, float u,
             float v, float du, float dv)
 {
-    sprites.Quad(Render::OriginalQuad{.slot = Render::TextureSlot{slot},
-                                      .x = x,
-                                      .y = y,
-                                      .width = width,
-                                      .height = height,
-                                      .u = u,
-                                      .v = v,
-                                      .du = du,
-                                      .dv = dv,
-                                      .scaleSize = true,
-                                      .scalePosition = true,
-                                      .alpha = 0.0f});
+    sprites.Quad(Render::ScaledQuad(Render::TextureSlot{slot}, x, y, width, height, u, v, du, dv));
 }
 
 // 0x5f1bb0(x, y, w, h, color): the 0x116 frame and the color's square.
@@ -597,14 +577,13 @@ void DrawInTheBox(Ui::GameHudContext& context, std::int32_t x, std::int32_t y, s
 }
 
 // The hero's guild (+0x1f2) in the table, for "%s ( Score:%d )" (0x6d67cc).
-Core::Expected<std::string, std::string> HeroGuildLine(Ui::GameHudContext& context, std::string_view where)
+Core::Expected<std::string, std::string> HeroGuildLine(Ui::GameHudContext& context, const GuildState& guild,
+                                                       std::string_view where)
 {
-    Kernel::WorldRuntime& runtime = context.world.Runtime();
     const auto index = static_cast<std::int16_t>(context.world.Hero().word1f2);
     if (index < 0 || static_cast<std::size_t>(index) >= Kernel::GuildTableSize)
         return Core::Unexpected(std::format("{}: el gremio {} del héroe cae fuera de la tabla", where, index));
-    return std::format("{} ( Score:{} )", NameOf(runtime.guild.table[static_cast<std::size_t>(index)].guildName),
-                       runtime.guild.score);
+    return std::format("{} ( Score:{} )", NameOf(guild.table[static_cast<std::size_t>(index)].guildName), guild.score);
 }
 
 // 0x5f16a0(1999, 1) without a quad: uploads the new mark and the editor's first square overwrites it (Q-C1290).
@@ -649,7 +628,7 @@ Core::Expected<void, std::string> DrawTheQuestion(Ui::GameHudContext& context, G
     }
     else
     {
-        auto line = HeroGuildLine(context, "0x65641e");
+        auto line = HeroGuildLine(context, guild, "0x65641e");
         if (!line.HasValue())
             return Core::Unexpected(std::move(line).Error());
         DrawInTheBox(context, left, top, line.Value());
@@ -688,7 +667,7 @@ Core::Expected<void, std::string> DrawTheName(Ui::GameHudContext& context, Guild
     if (!name.HasValue())
         return Core::Unexpected(std::move(name).Error());
     DrawText(context, x + PageLeft, y + PageTop, name.Value());
-    Ui::ChatInputState& input = context.world.Runtime().chatInput;
+    Ui::ChatInputState& input = context.world.ChatInput();
     Ui::OldEdit& field = input.dialogEdit;
     Ui::ShowTheDialogField(input, ShownField);
     field.filter = 0;
@@ -701,7 +680,7 @@ Core::Expected<void, std::string> DrawTheName(Ui::GameHudContext& context, Guild
     // 0x655232: the vtable + 0x30 (0x4682a0), the focus and the EDIT's id (7) in 0x5762ec0 (the list that takes the
     // arrows).
     Ui::FocusTheDialogField(input);
-    context.world.Runtime().ui.focusedList = field.base.id;
+    context.world.GameUi().focusedList = field.base.id;
     // 0x65523d: the EDIT's vtable + 0x14 (0x468320), with the cursor if it has the focus.
     Ui::OldDraw::DrawTheOldEdit(Ui::OldWindowDrawContext{.sprites = context.sprites,
                                                          .text = context.text,
@@ -729,7 +708,7 @@ Core::Expected<void, std::string> DrawTheMark(Ui::GameHudContext& context, Guild
     if (!name.HasValue())
         return Core::Unexpected(std::move(name).Error());
     DrawText(context, x + PageLeft, y + PageTop, name.Value());
-    auto line = HeroGuildLine(context, "0x655cce");
+    auto line = HeroGuildLine(context, guild, "0x655cce");
     if (!line.HasValue())
         return Core::Unexpected(std::move(line).Error());
     DrawInTheBox(context, x + PageLeft, y + PageTop, line.Value());
@@ -775,14 +754,13 @@ Core::Expected<void, std::string> DrawTheConfirmation(Ui::GameHudContext& contex
 
 Core::Expected<void, std::string> StepTheSecondGuildWindow(const SecondGuildStepContext& context)
 {
-    Kernel::WorldRuntime& runtime = context.world.Runtime();
-    GuildState& guild = runtime.guild;
+    GuildState& guild = context.guild;
     const Ui::OldWindowBase& base = guild.secondWindow.base;
-    if (!Ui::PassesTheRegistryWindowGate(base, runtime.ui, context.mouseX, context.mouseY))
+    if (!Ui::PassesTheRegistryWindowGate(base, context.world.GameUi(), context.mouseX, context.mouseY))
         return {};
     if (Ui::MouseInRect(context.mouseX, context.mouseY, base.x, base.y, base.width, MouseHeight, TopLeftRect))
-        runtime.ui.mouseOnUi = 1;
-    const Ui::OldWindowGlobals globals = Ui::OldWindowGlobalsOf(runtime);
+        context.world.GameUi().mouseOnUi = 1;
+    const Ui::OldWindowGlobals globals = Ui::OldWindowGlobalsOf(context.world);
     switch (guild.createStep)
     {
     case QuestionPage:
@@ -799,10 +777,8 @@ Core::Expected<void, std::string> StepTheSecondGuildWindow(const SecondGuildStep
     }
 }
 
-Core::Expected<void, std::string> DrawTheSecondGuildWindow(Ui::GameHudContext& context)
+Core::Expected<void, std::string> DrawTheSecondGuildWindow(Ui::GameHudContext& context, GuildState& guild)
 {
-    Kernel::WorldRuntime& runtime = context.world.Runtime();
-    GuildState& guild = runtime.guild;
     SecondGuildWindowState& window = guild.secondWindow;
     for (std::size_t button = 0; button < window.buttons.size(); ++button)
     {

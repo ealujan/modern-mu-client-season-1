@@ -35,8 +35,22 @@ class ITextMeasure;
 namespace Client::Kernel
 {
 class WorldState;
-struct WorldRuntime;
 } // namespace Client::Kernel
+
+namespace Client::Chat
+{
+struct ChatRuntime;
+} // namespace Client::Chat
+
+namespace Client::ChaosMix
+{
+struct ChaosMixState;
+} // namespace Client::ChaosMix
+
+namespace Client::Tables
+{
+struct TablesState;
+} // namespace Client::Tables
 
 namespace Client::Terrain
 {
@@ -46,19 +60,26 @@ struct WorldTerrain;
 namespace Client::Events
 {
 struct EventMapObject;
+struct EventsState;
 } // namespace Client::Events
 
 // CL9 milestone 11: what the event packets (Protocol::Events, 04 § Los eventos) do on arrival, like dispatcher 0x4e2b10
-// and its handlers, on WorldRuntime's globals: the notices (0x632e30, 0x633300), the messages (0x555190), the .att
-// (0x7d0d348), the event object of [0x723c60], the chips (0x78abb00), Crywolf and the characters. What belongs to
-// another wave or milestone stops with its address, after what the original did before; what the original does outside
-// its tables is dropped (EventPacketResult::discarded).
+// and its handlers, on the world's and the modules' states: the notices (0x632e30, 0x633300), the messages (0x555190),
+// the .att (0x7d0d348), the event object of [0x723c60], the chips (0x78abb00), Crywolf and the characters. What belongs
+// to another wave or milestone stops with its address, after what the original did before; what the original does
+// outside its tables is dropped (EventPacketResult::discarded).
 namespace Client::Events::In
 {
 
 struct EventPacketContext
 {
     Kernel::WorldState& world;
+    EventsState& events;
+    Chat::ChatRuntime& chat;
+    // The jewel choice (0x7d2dc80) and Crywolf's chaos box (0x7d2dc9d).
+    ChaosMix::ChaosMixState& chaosMix;
+    // NpcName(%s).txt and Dialog.bmd.
+    const Tables::TablesState& tables;
     // The CRT rand(), which the panel closes spend (0x657a90, 0x65cae0).
     Crt::CrtRandom& random;
     // Text.bmd: without the table, a notice stops.
@@ -85,7 +106,7 @@ struct EventPacketContext
 };
 
 // The sounds it requested, in order: 0x41ed10 (those that play) and 0x41ee00 (those that stop). The last one played
-// also stays in WorldRuntime::lastSoundId, the CL10 hook.
+// also stays in the world's LastSoundId(), the CL10 hook.
 struct EventPacketResult
 {
     std::vector<Audio::SoundId> sounds;

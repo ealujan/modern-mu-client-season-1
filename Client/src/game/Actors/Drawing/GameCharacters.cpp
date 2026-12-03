@@ -39,7 +39,7 @@
 #include "Kernel/GuildDirectory.h"
 #include "Kernel/OwnCharacterRecord.h"
 #include "Kernel/PartyMembers.h"
-#include "Kernel/WorldRuntime.h"
+#include "Kernel/CastleSiegeFlags.h"
 #include "Kernel/GameContext.h"
 #include "Kernel/EffectSpawner.h"
 #include "Kernel/ModelEffectArguments.h"
@@ -152,7 +152,7 @@ glm::vec3 HeroBodyColor(Kernel::WorldState& world, Crt::CrtRandom& random, bool 
     if (!originalFrame)
         return HeroColor(world.OwnCharacter().speedAdjustBits);
     // 0x50ccb5..0x50d219: one access, even with all the bits off.
-    const Models::LogicalAccess access(world.Runtime().ownRecordDepth, random, Models::OwnRecordCloseRandoms);
+    const Models::LogicalAccess access(world.OwnRecordDepth(), random, Models::OwnRecordCloseRandoms);
     return HeroColor(world.OwnCharacter().speedAdjustBits);
 }
 
@@ -165,9 +165,8 @@ FullSetScan ScanTheActor(Kernel::WorldState& world, const Kernel::ActorState& ac
         return FullSetScan{};
     if (originalFrame)
     {
-        FullSetScan scan =
-            ScanFullSet(ScannedCharacterOf(actor), world.OwnCharacter(), world.Runtime().ownRecordDepth, random);
-        world.Runtime().fullSetScan = scan.globals;
+        FullSetScan scan = ScanFullSet(ScannedCharacterOf(actor), world.OwnCharacter(), world.OwnRecordDepth(), random);
+        world.FullSetScan() = scan.globals;
         return scan;
     }
     // A draw between frames does not consume or publish the original's scan again.
@@ -177,7 +176,7 @@ FullSetScan ScanTheActor(Kernel::WorldState& world, const Kernel::ActorState& ac
 }
 
 DrawnCharacter CharacterToDraw(Kernel::ActorState& actor, std::size_t slot, CharacterCloth* cloth,
-                               const GameCharacterPass& pass, std::int32_t map)
+                               const GameCharacterPass& pass, Maps::MapId map)
 {
     DrawnCharacter character;
     character.appearance = AppearanceOfActor(actor);
@@ -239,7 +238,7 @@ constexpr glm::vec3 BlueCloth{0.0f, 0.2f, 1.0f};
 Core::Expected<void, std::string> DressForTheWar(const Kernel::WorldState& world, const Kernel::ActorState& actor,
                                                  ClothLook& look)
 {
-    const Kernel::GuildDirectory& guild = world.Runtime().guildDirectory;
+    const Kernel::GuildDirectory& guild = world.GuildDirectory();
     const auto index = static_cast<std::int16_t>(actor.word1f2);
     if (index == Kernel::NoGuildIndex || guild.warType == 0)
         return {};
@@ -262,11 +261,11 @@ Core::Expected<void, std::string> DressForTheWar(const Kernel::WorldState& world
 Core::Expected<void, std::string> DressForSoccer(const Kernel::WorldState& world, const Kernel::ActorState& actor,
                                                  ClothLook& look)
 {
-    const auto& soccer = world.Runtime().guildBattle.soccer;
+    const auto& soccer = world.GuildBattle().soccer;
     if (!soccer.active)
         return {};
     const auto index = static_cast<std::int16_t>(actor.word1f2);
-    const auto name = Kernel::GuildNameAt(world.Runtime().guildDirectory, index);
+    const auto name = Kernel::GuildNameAt(world.GuildDirectory(), index);
     if (!name)
         return Core::Unexpected(std::format("0x50cac6: el gremio {} cae fuera de la tabla", index));
     if (*name == Kernel::GuildTextOf(soccer.firstName))
@@ -277,10 +276,10 @@ Core::Expected<void, std::string> DressForSoccer(const Kernel::WorldState& world
 }
 
 Core::Expected<ClothLook, std::string> LookOfTheCloth(const Kernel::WorldState& world, const Kernel::ActorState& actor,
-                                                      std::int32_t map)
+                                                      Maps::MapId map)
 {
-    constexpr std::int32_t FirstClothlessMap = 0x12;
-    constexpr std::int32_t LastClothlessMap = 0x17;
+    constexpr Maps::MapId FirstClothlessMap = Maps::FirstChaosCastleMap;
+    constexpr Maps::MapId LastClothlessMap = Maps::LastChaosCastleMap;
     ClothLook look;
     const Kernel::CharacterClass base = Kernel::BaseClassOf(actor.characterClass);
     constexpr std::uint16_t ClothMonster = 0x37;
@@ -293,7 +292,7 @@ Core::Expected<ClothLook, std::string> LookOfTheCloth(const Kernel::WorldState& 
         return Core::Unexpected(std::move(war).Error());
     if (auto soccer = DressForSoccer(world, actor, look); !soccer.HasValue())
         return Core::Unexpected(std::move(soccer).Error());
-    const Kernel::DuelState& duel = world.Runtime().duel;
+    const Kernel::DuelState& duel = world.Duel();
     if (duel.active == 0)
         return look;
     const std::string name = ChatNameOf(actor);
@@ -326,7 +325,7 @@ Core::Expected<void, std::string> CheckTheEarlyBranches(const Kernel::ActorState
 constexpr std::int32_t FirstSkeletonBody = 0xd1;
 constexpr std::int32_t LastSkeletonBody = 0xd3;
 // 0x50d2b9..0x50d2bd: the branch with the level, +0x88 at 4 (an NPC) and the map [0x6c9dd0] at 0.
-constexpr std::int32_t SkeletonNpcMap = 0;
+constexpr Maps::MapId SkeletonNpcMap = Maps::LorenciaMap;
 
 bool WearsTheSkeletonBody(const Kernel::ActorState& actor)
 {
@@ -340,7 +339,7 @@ Core::Expected<void, std::string> DrawTheSkeletonBody(Render::ModelBatch& batch,
                                                       Kernel::ActorState& actor, const DrawnCharacter& character,
                                                       const GameCharacterPass& pass, const ItemDrawContext& context)
 {
-    const bool npcOfLorencia = actor.byte88 == NpcKind && character.map == SkeletonNpcMap;
+    const bool npcOfLorencia = actor.byte88 == NpcKind && Maps::MapId{character.map} == SkeletonNpcMap;
     const std::uint8_t level = npcOfLorencia ? static_cast<std::uint8_t>(actor.level & 15) : std::uint8_t{0};
     return DrawSkeletonBody(batch, models, character, actor, pass.frameClock, static_cast<std::uint16_t>(actor.subtype),
                             level, context);
@@ -421,7 +420,8 @@ Core::Expected<void, std::string> DrawTheGuildMark(Render::ModelBatch& batch, co
                                                    const GameCharacterPass& pass, const Kernel::GuildDirectory& guild)
 {
     const auto index = static_cast<std::int16_t>(actor.word1f2);
-    if (IsChaosCastle(character.map) || index < 0 || actor.type != Tables::PlayerSkeletonModel || actor.alpha == 0.0f)
+    if (IsChaosCastle(Maps::MapId{character.map}) || index < 0 || actor.type != Tables::PlayerSkeletonModel ||
+        actor.alpha == 0.0f)
         return {};
     if (index != Kernel::CreatingGuildIndex)
     {
@@ -450,7 +450,7 @@ Core::Expected<glm::vec3, std::string> LightTheBody(Kernel::WorldState& world, K
         return Core::Unexpected<std::string>("0x50cc55: falta el buffer dinámico de luz del terreno para 0x50ba30");
     const glm::vec3 terrainLight = Terrain::LightAt(*pass.dynamicLighting, actor.position.x, actor.position.y);
     actor.drawnLight = terrainLight + actor.light;
-    if (slot == world.Runtime().hero)
+    if (slot == world.HeroIndex())
         actor.drawnLight = HeroBodyColor(world, pass.clothWorld->random, originalFrame);
     return terrainLight;
 }
@@ -480,7 +480,7 @@ Core::Expected<void, std::string> DrawTheBody(Render::ModelBatch& batch, const M
     {
         // 0x50d374: in Chaos Castle, a player goes with the Angel, with the chrome if it is the hero (0x743a170), and
         // jumps to 0x50d4fb, which in those maps does not draw the guild mark.
-        if (actor.byte88 == PlayerKind && IsChaosCastle(character.map))
+        if (actor.byte88 == PlayerKind && IsChaosCastle(Maps::MapId{character.map}))
         {
             if (pass.worldModels == nullptr)
                 return Core::Unexpected<std::string>(
@@ -496,7 +496,7 @@ Core::Expected<void, std::string> DrawTheBody(Render::ModelBatch& batch, const M
                 !drawn.HasValue())
                 return drawn;
         }
-        if (auto marked = DrawTheGuildMark(batch, models, actor, character, pass, world.Runtime().guildDirectory);
+        if (auto marked = DrawTheGuildMark(batch, models, actor, character, pass, world.GuildDirectory());
             !marked.HasValue())
             return marked;
     }
@@ -535,7 +535,7 @@ Core::Expected<void, std::string> DrawTheTail(Render::ModelBatch& batch, const M
     std::optional<Crt::CrtRandom> projectedRandom;
     Kernel::ActorState& drawn = originalFrame ? actor : projectedActor.emplace(actor);
     Crt::CrtRandom& random = originalFrame ? pass.clothWorld->random : projectedRandom.emplace(pass.clothWorld->random);
-    const std::int32_t map = world.Runtime().map;
+    const Maps::MapId map = world.CurrentMap();
     const std::uint8_t heroByte1a1 = world.Hero().byte1a1;
     const float worldClock = static_cast<float>(std::chrono::duration<double, std::milli>(pass.frameClock).count());
     const GameHangingPass hangingPass{.batch = batch,
@@ -553,10 +553,10 @@ Core::Expected<void, std::string> DrawTheTail(Render::ModelBatch& batch, const M
                                       .worldClock = worldClock,
                                       .map = map,
                                       .heroByte1a1 = heroByte1a1,
-                                      .siegeActive = world.Runtime().castleFlags.siegeActive,
+                                      .siegeActive = world.CastleFlags().siegeActive,
                                       .logicSteps = pass.clothWorld->logicSteps,
                                       .originalFrame = originalFrame,
-                                      .guild = &world.Runtime().guildDirectory,
+                                      .guild = &world.GuildDirectory(),
                                       .modelOrigin = modelOrigin};
     if (auto hung = DrawGameHanging(drawn, hangingPass); !hung.HasValue())
         return hung;
@@ -570,7 +570,7 @@ Core::Expected<void, std::string> DrawTheTail(Render::ModelBatch& batch, const M
                                                .world = &world,
                                                .slot = slot,
                                                .scan = scan,
-                                               .party = Kernel::PartyMembers(world.Runtime()),
+                                               .party = Kernel::PartyMembers(world),
                                                .actors = world.Actors(),
                                                .worldClock = worldClock,
                                                .map = map,
@@ -650,7 +650,7 @@ Core::Expected<void, std::string> DrawOne(Render::ModelBatch& batch, const Model
     }
     if (auto supported = CheckTheEarlyBranches(actor); !supported.HasValue())
         return supported;
-    const std::int32_t map = world.Runtime().map;
+    const Maps::MapId map = world.CurrentMap();
     DrawnCharacter character = CharacterToDraw(actor, slot, cloth, pass, map);
     character.advanceCloth = originalFrame;
     const auto look = LookOfTheCloth(world, actor, map);
@@ -699,7 +699,7 @@ Core::Expected<void, std::string> DrawOne(Render::ModelBatch& batch, const Model
     if (!terrainLight.HasValue())
         return Core::Unexpected(terrainLight.Error());
     character.light = actor.drawnLight;
-    if (auto supported = DrawTheBody(batch, models, world, actor, character, pass, slot == world.Runtime().hero);
+    if (auto supported = DrawTheBody(batch, models, world, actor, character, pass, slot == world.HeroIndex());
         !supported.HasValue())
         return supported;
     // 0x50db94: the light of what hangs (+0x3b4), the terrain's, the PKs' red or Blood Castle's.
@@ -711,7 +711,7 @@ Core::Expected<void, std::string> DrawThePool(Render::ModelBatch& batch, const M
                                               Kernel::WorldState& world, const GameCharacterPass& pass,
                                               bool originalFrame)
 {
-    const std::size_t hero = world.Runtime().hero;
+    const std::size_t hero = world.HeroIndex();
     for (std::size_t slot = 0; slot < DrawnActorCount; ++slot)
     {
         Kernel::ActorState& actor = world.Actors()[slot];
@@ -722,15 +722,15 @@ Core::Expected<void, std::string> DrawThePool(Render::ModelBatch& batch, const M
             return Core::Unexpected(std::format("{}, en el personaje {}", drawn.Error(), slot));
         // 0x510ea9..0x510eb3: with the 0x20a, 0x42afe0, which only in map 30, with the siege and with +0x16c calls
         // 0x42ddb0(character, 380); without the siege it does nothing.
-        if (world.Runtime().map == 30 && actor.type == Tables::PlayerSkeletonModel &&
-            world.Runtime().castleFlags.siegeActive && actor.seen && originalFrame)
+        if (world.CurrentMap() == Maps::CastleSiegeMap && actor.type == Tables::PlayerSkeletonModel &&
+            world.CastleFlags().siegeActive && actor.seen && originalFrame)
         {
             if (pass.clothWorld == nullptr || pass.particles == nullptr)
                 return Core::Unexpected(std::string("0x42de7f: faltan partículas o CRT para la bendición del asedio"));
-            if (auto blessed = Actors::DrawTheCastleBlessing(
-                    actor, world.Actors()[hero].word1f2, world.Runtime().castleFlags.castleMarkX,
-                    world.Runtime().castleFlags.castleMarkY, pass.clothWorld->logicSteps, *pass.particles,
-                    pass.clothWorld->random);
+            if (auto blessed =
+                    Actors::DrawTheCastleBlessing(actor, world.Actors()[hero].word1f2, world.CastleFlags().castleMarkX,
+                                                  world.CastleFlags().castleMarkY, pass.clothWorld->logicSteps,
+                                                  *pass.particles, pass.clothWorld->random);
                 !blessed.HasValue())
                 return blessed;
         }
@@ -738,14 +738,14 @@ Core::Expected<void, std::string> DrawThePool(Render::ModelBatch& batch, const M
     const Terrain::WorldTerrain& terrain = Terrain::TerrainOrEmpty(pass.terrain);
     if (!terrain.attributes)
         return Core::Unexpected<std::string>("0x42da60: falta el TerrainWall que abre las puertas");
-    FinishTheCastleFrame(&world.Runtime(), terrain.attributes->cells);
+    FinishTheCastleFrame(&world.CastleFlags(), terrain.attributes->cells);
     return {};
 }
 } // namespace
 
-bool CastsShadow(const Kernel::ActorState& actor, std::int32_t map)
+bool CastsShadow(const Kernel::ActorState& actor, Maps::MapId map)
 {
-    constexpr std::int32_t NoShadowMap = 10;
+    constexpr Maps::MapId NoShadowMap = Maps::IcarusMap;
     using Maps::FirstKalimaMap;
     using Maps::LastKalimaMap;
     using Maps::SeventhKalimaMap;
@@ -754,19 +754,19 @@ bool CastsShadow(const Kernel::ActorState& actor, std::int32_t map)
            !(map >= FirstKalimaMap && map <= LastKalimaMap) && map != SeventhKalimaMap;
 }
 
-void FinishTheCastleFrame(Kernel::WorldRuntime* runtime, Data::Terrain::TerrainLayer<std::uint16_t>& walls)
+void FinishTheCastleFrame(Kernel::CastleSiegeFlags* castleFlags, Data::Terrain::TerrainLayer<std::uint16_t>& walls)
 {
     // 0x42da60..0x42da79: 0x42da40 opens the gates (0x42a110(0, 0, 0, 1)) only with 0x7239d9 at 0.
-    if (runtime == nullptr)
+    if (castleFlags == nullptr)
     {
         Pathfinding::OpenTheGates(walls);
         return;
     }
-    runtime->castleFlags.castleMarkX = 0.0f;
-    runtime->castleFlags.castleMarkY = 0.0f;
-    if (runtime->castleFlags.castleGatesClosed == 0)
+    castleFlags->castleMarkX = 0.0f;
+    castleFlags->castleMarkY = 0.0f;
+    if (castleFlags->castleGatesClosed == 0)
         Pathfinding::OpenTheGates(walls);
-    runtime->castleFlags.castleGatesClosed = 0;
+    castleFlags->castleGatesClosed = 0;
 }
 
 Core::Expected<void, std::string> DrawGameCharacters(Render::ModelBatch& batch, const Models::IModelLibrary& models,
@@ -834,7 +834,7 @@ Core::Expected<void, std::string> DrawCharacterTail(Render::ModelBatch& batch, c
 
 Core::Expected<void, std::string> DrawGameCharacters(std::span<Kernel::ActorState> actors, std::size_t hero,
                                                      Data::Terrain::TerrainLayer<std::uint16_t>& walls,
-                                                     Kernel::WorldRuntime* runtime,
+                                                     Kernel::CastleSiegeFlags* castleFlags,
                                                      std::span<ActorPickingBox> pickingBoxes)
 {
     for (std::size_t slot = 0; slot < std::min(actors.size(), DrawnActorCount); ++slot)
@@ -854,7 +854,7 @@ Core::Expected<void, std::string> DrawGameCharacters(std::span<Kernel::ActorStat
                                             "recursos del dibujo del juego (modelos, luz dinámica y rand global)",
                                             slot));
     }
-    FinishTheCastleFrame(runtime, walls);
+    FinishTheCastleFrame(castleFlags, walls);
     return {};
 }
 
@@ -894,14 +894,14 @@ Core::Expected<void, std::string> CheckMonsterDecorations(std::uint16_t monster)
     return {};
 }
 
-glm::vec3 HangingLightOf(const Kernel::ActorState& actor, const glm::vec3& terrainLight, std::int32_t map)
+glm::vec3 HangingLightOf(const Kernel::ActorState& actor, const glm::vec3& terrainLight, Maps::MapId map)
 {
     const float faint = std::bit_cast<float>(0x3dcccccdu);
     if (actor.pk >= RedPk)
         return {1.0f, faint, faint};
     glm::vec3 light{F32(D(terrainLight.x) + D(actor.light.x)), F32(D(terrainLight.y) + D(actor.light.y)),
                     F32(D(terrainLight.z) + D(actor.light.z))};
-    const std::int32_t level = map - 9;
+    const std::int32_t level = Maps::Number(map) - 9;
     if (level <= 0 || level > 8)
         return light;
     const std::uint16_t monster = actor.word376;
@@ -939,7 +939,7 @@ SkullStackOf(const Kernel::IEffectSpawner* spawner, Kernel::WorldState& world, K
 }
 
 Core::Expected<float, std::string> ShadowGroundOf(const GameCharacterPass& pass, const Kernel::ActorState& actor,
-                                                  std::int32_t map, std::uint32_t address)
+                                                  Maps::MapId map, std::uint32_t address)
 {
     if (!IsBloodCastle(map) || actor.byte1a1 == 0 || actor.dying == 0)
         return actor.position.z;

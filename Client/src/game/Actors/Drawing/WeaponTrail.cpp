@@ -160,7 +160,7 @@ std::array<glm::vec3, 2> OffsetsOf(int mode)
 Math::BoneTransform BoneOf(std::span<const Math::BoneTransform> bones, std::size_t index)
 {
     // Global or own matrices never posed: the .bss zeros (Q-C318), not the identity.
-    return index < bones.size() ? bones[index] : Math::BoneTransform(0.0f);
+    return Math::BoneOrZero(bones, index);
 }
 
 Result Append(Kernel::ActorState& actor, const Trail& trail, const glm::vec3& first, const glm::vec3& second,

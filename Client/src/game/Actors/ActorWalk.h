@@ -3,6 +3,7 @@
 #include "Core/Expected.h"
 #include "Actors/ActorActions.h"
 #include "GameApi.h"
+#include "Maps/MapId.h"
 
 #include <array>
 #include <cstdint>
@@ -25,7 +26,7 @@ struct ActorWalkContext
     bool hero = false;
     const Models::Skeleton* actorSkeleton = nullptr;
     // +0xaa of the character's model (0x612c80, Assets::FaunaModels::SoundActions), the sounds of its actions that
-    // 0x4f3f0f reads with a model other than 0x20a. Empty, those of WorldRuntime::modelSounds (MonsterSounds.h).
+    // 0x4f3f0f reads with a model other than 0x20a. Empty, those of the world's ModelSounds() (MonsterSounds.h).
     std::span<const std::int16_t> modelSounds{};
 };
 using ActorWalkResult = ActorStopResult;
@@ -34,5 +35,5 @@ using ActorWalkResult = ActorStopResult;
                                                                                  const ActorWalkContext& context);
 // 0x508668/0x505770: per-frame latches and sound requests. The caller selects the hero.
 [[nodiscard]] GAME_API std::array<std::optional<std::int32_t>, 2>
-TakeActorFootstepSounds(Kernel::ActorState& actor, std::int32_t map, std::int32_t heroCellLayer);
+TakeActorFootstepSounds(Kernel::ActorState& actor, Maps::MapId map, std::int32_t heroCellLayer);
 } // namespace Client::Actors

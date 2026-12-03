@@ -2,6 +2,7 @@
 
 #include "Crt/CrtRandom.h"
 #include "Data/Terrain/TerrainObjects.h"
+#include "Maps/MapId.h"
 #include "WorldObjects/IWorldObjectCreationServices.h"
 #include "Kernel/WorldObject.h"
 
@@ -34,8 +35,13 @@ TEST(WorldObjectCreationFactorTest, CastleAndMap31UseTheBorrowedFactorForANonzer
         Client::Crt::CrtRandom random(1);
         const std::uint8_t state = 0;
         float factor = 0.02f;
-        Client::WorldObjects::WorldObjectCreationContext context{
-            test.map, Client::WorldObjects::ObjectScene::Other, registrations, nullptr, &random, &state, factor};
+        Client::WorldObjects::WorldObjectCreationContext context{Client::Maps::MapId{test.map},
+                                                                 Client::WorldObjects::ObjectScene::Other,
+                                                                 registrations,
+                                                                 nullptr,
+                                                                 &random,
+                                                                 &state,
+                                                                 factor};
         const auto result = Client::WorldObjects::CreateWorldObjects(std::span(&record, 1), context);
         ASSERT_FALSE(result.failure.has_value());
         ASSERT_EQ(result.objects.size(), 1u);
@@ -50,8 +56,13 @@ TEST(WorldObjectCreationFactorTest, ReusingTheContextReadsTheChangedStorageWitho
     Client::Kernel::WorldObjectRegistrations registrations;
     Client::Crt::CrtRandom random(1);
     float factor = 0.01f;
-    Client::WorldObjects::WorldObjectCreationContext context{
-        31, Client::WorldObjects::ObjectScene::Other, registrations, nullptr, &random, nullptr, factor};
+    Client::WorldObjects::WorldObjectCreationContext context{Client::Maps::MapId{31},
+                                                             Client::WorldObjects::ObjectScene::Other,
+                                                             registrations,
+                                                             nullptr,
+                                                             &random,
+                                                             nullptr,
+                                                             factor};
     const auto first = Client::WorldObjects::CreateWorldObjects(std::span(&record, 1), context);
     ASSERT_FALSE(first.failure.has_value());
     ASSERT_EQ(first.objects.size(), 1u);
@@ -81,7 +92,7 @@ public:
             return false;
         }
         m_factor = 0.02f;
-        m_context.map = 31;
+        m_context.map = Client::Maps::MapId{31};
         source.type = 27;
         return true;
     }
@@ -97,14 +108,19 @@ TEST(WorldObjectCreationFactorTest, Map31ReadsTheFactorChangedByTheEarlier309Emi
     Client::Kernel::WorldObjectRegistrations registrations;
     Client::Crt::CrtRandom random(1);
     float factor = 0.01f;
-    Client::WorldObjects::WorldObjectCreationContext context{
-        30, Client::WorldObjects::ObjectScene::Other, registrations, nullptr, &random, nullptr, factor};
+    Client::WorldObjects::WorldObjectCreationContext context{Client::Maps::MapId{30},
+                                                             Client::WorldObjects::ObjectScene::Other,
+                                                             registrations,
+                                                             nullptr,
+                                                             &random,
+                                                             nullptr,
+                                                             factor};
     FactorChangingCastleServices services(context, factor);
     context.services = &services;
     const auto result = Client::WorldObjects::CreateWorldObjects(std::span(&record, 1), context);
     ASSERT_FALSE(result.failure.has_value());
     ASSERT_EQ(result.objects.size(), 1u);
-    EXPECT_EQ(context.map, 31);
+    EXPECT_EQ(Client::Maps::Number(context.map), 31);
     EXPECT_EQ(result.objects[0].type, 27);
     EXPECT_EQ(factor, 0.02f);
     EXPECT_EQ(random.State(), 0x0029E2C0u);
@@ -118,18 +134,18 @@ TEST(WorldObjectCreationFactorTest, BorrowedFactorAcceptsLvaluesRejectsRvaluesAn
     using Registry = Client::Kernel::WorldObjectRegistrations;
     using Services = Client::WorldObjects::IWorldObjectCreationServices;
     using Random = Client::Crt::CrtRandom;
-    EXPECT_TRUE((std::is_constructible_v<Context, std::int32_t, Scene, Registry&, Services*, Random*,
+    EXPECT_TRUE((std::is_constructible_v<Context, Client::Maps::MapId, Scene, Registry&, Services*, Random*,
                                          const std::uint8_t*, float&>));
-    EXPECT_TRUE((std::is_constructible_v<Context, std::int32_t, Scene, Registry&, Services*, Random*,
+    EXPECT_TRUE((std::is_constructible_v<Context, Client::Maps::MapId, Scene, Registry&, Services*, Random*,
                                          const std::uint8_t*, const float&>));
-    EXPECT_FALSE((std::is_constructible_v<Context, std::int32_t, Scene, Registry&, Services*, Random*,
+    EXPECT_FALSE((std::is_constructible_v<Context, Client::Maps::MapId, Scene, Registry&, Services*, Random*,
                                           const std::uint8_t*, float&&>));
-    EXPECT_FALSE((std::is_constructible_v<Context, std::int32_t, Scene, Registry&, Services*, Random*,
+    EXPECT_FALSE((std::is_constructible_v<Context, Client::Maps::MapId, Scene, Registry&, Services*, Random*,
                                           const std::uint8_t*, const float&&>));
-    EXPECT_FALSE((std::is_constructible_v<Context, std::int32_t, Scene, Registry&, Services*, Random*,
+    EXPECT_FALSE((std::is_constructible_v<Context, Client::Maps::MapId, Scene, Registry&, Services*, Random*,
                                           const std::uint8_t*, int&>));
     Registry registry;
-    Context context{31, Scene::Other, registry};
+    Context context{Client::Maps::MapId{31}, Scene::Other, registry};
     EXPECT_TRUE((
         std::is_same_v<std::remove_cvref_t<decltype(context.randomPhaseFactor)>, std::reference_wrapper<const float>>));
     EXPECT_FALSE((std::is_assignable_v<decltype((context.randomPhaseFactor)), std::reference_wrapper<const float>>));

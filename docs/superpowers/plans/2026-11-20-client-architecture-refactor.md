@@ -806,6 +806,9 @@ modules.
 
 ## Epic AR5: scenes as frame scripts
 
+The detailed plan of AR5, AR6 and AR7, measured on 2026-12-03:
+[`2026-12-03-ar5-ar7-closing-the-refactor.md`](2026-12-03-ar5-ar7-closing-the-refactor.md).
+
 - `GameScene` (3,430 lines, nine jobs) becomes the ordered list of the frame's steps and draws, each with its address,
   calling into the modules; `GameFrameProjection`, `GameAssets` and the context builders (`ChatContext`,
   `InventoryContext`, `ArrowContext`) leave it. The same for login, selection and the loading scenes.

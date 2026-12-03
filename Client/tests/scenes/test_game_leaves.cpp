@@ -6,6 +6,7 @@
 #include "Data/Terrain/TerrainHeights.h"
 #include "Actors/MovementSpeed.h"
 #include "Kernel/ActorState.h"
+#include "Maps/MapId.h"
 #include "Weather/ILeafWaveEvaluator.h"
 #include "Weather/LeafWeather.h"
 #include "Weather/Leaves.h"
@@ -51,7 +52,7 @@ protected:
     Client::Weather::LeafWeather m_weather{.firstWave = 30};
     glm::vec3 m_hero{1000, 2000, 100};
     float m_cameraY = 0;
-    std::int32_t m_map = 0;
+    Client::Maps::MapId m_map{};
     std::int32_t m_layer = 0;
     float m_clock = 0;
     CrtRandom m_random;
@@ -63,7 +64,7 @@ protected:
 
     void PrepareCloud(std::int32_t map, std::uint32_t seed, Client::Particles::Particles* particles)
     {
-        m_map = map;
+        m_map = Client::Maps::MapId{map};
         m_hero = {10000, 15000, 100};
         m_random = CrtRandom(seed);
         m_cloudHero = Client::Kernel::ActorState{};
@@ -97,7 +98,7 @@ TEST_F(GameLeavesTest, DeviasRoofsAndMapsOutsideTheCallerSetSkipTheWholePass)
 {
     for (const std::int32_t layer : {3, 10, 11})
     {
-        m_map = 2;
+        m_map = Client::Maps::MapId{2};
         m_layer = layer;
         ASSERT_TRUE(Client::Weather::StepGameLeaves(m_context).HasValue());
         EXPECT_FALSE(m_leaves.Any());
@@ -107,7 +108,7 @@ TEST_F(GameLeavesTest, DeviasRoofsAndMapsOutsideTheCallerSetSkipTheWholePass)
     m_layer = 0;
     for (const std::int32_t map : {1, 4, 8, 11, 17, 24, 29, 32, 35, 55})
     {
-        m_map = map;
+        m_map = Client::Maps::MapId{map};
         ASSERT_TRUE(Client::Weather::StepGameLeaves(m_context).HasValue());
         EXPECT_FALSE(m_leaves.Any());
         EXPECT_EQ(m_weather.phase, 0);
@@ -155,7 +156,7 @@ TEST_F(GameLeavesTest, LorenciaLivingLeavesFlutterWithSixCallsEvenBelowTheTerrai
 
 TEST_F(GameLeavesTest, DeviasCreatesSnowWithFiveCallsAndPreservesStartAndUnusedFields)
 {
-    m_map = 2;
+    m_map = Client::Maps::MapId{2};
     m_leaves.All()[0].start = {11, 12, 13};
     m_leaves.All()[0].spin = {21, 22, 23};
     ASSERT_TRUE(Client::Weather::StepGameLeaves(m_context).HasValue());
@@ -172,7 +173,7 @@ TEST_F(GameLeavesTest, DeviasCreatesSnowWithFiveCallsAndPreservesStartAndUnusedF
 
 TEST_F(GameLeavesTest, DeviasFallbackFadesOnTheGroundWithoutRandomCalls)
 {
-    m_map = 2;
+    m_map = Client::Maps::MapId{2};
     for (auto& leaf : m_leaves.All())
     {
         leaf.alive = true;
@@ -190,7 +191,7 @@ TEST_F(GameLeavesTest, NoriaAndAtlansUseTheNineCallCreatorAndGenericAirStep)
 {
     for (const std::int32_t map : {3, 7})
     {
-        m_map = map;
+        m_map = Client::Maps::MapId{map};
         m_random = CrtRandom{};
         m_leaves.Clear();
         ASSERT_TRUE(Client::Weather::StepGameLeaves(m_context).HasValue());
@@ -204,7 +205,7 @@ TEST_F(GameLeavesTest, NoriaAndAtlansUseTheNineCallCreatorAndGenericAirStep)
 
 TEST_F(GameLeavesTest, MapsWithoutACreatorKeepTheOriginalStaleFieldsAndMapThirtyUsesFortySlots)
 {
-    m_map = 30;
+    m_map = Client::Maps::MapId{30};
     m_leaves.All()[0].type = 777;
     m_leaves.All()[0].scale = 9;
     ASSERT_TRUE(Client::Weather::StepGameLeaves(m_context).HasValue());
@@ -219,7 +220,7 @@ TEST_F(GameLeavesTest, MapsThirtyThreeAndFiftyFourKeepTheOriginalEmptyCreatorCon
 {
     for (const std::int32_t map : {33, 54})
     {
-        m_map = map;
+        m_map = Client::Maps::MapId{map};
         m_random = CrtRandom{};
         m_leaves.Clear();
         auto& leaf = m_leaves.All()[0];
@@ -243,7 +244,7 @@ TEST_F(GameLeavesTest, MapsThirtyThreeAndFiftyFourKeepTheOriginalEmptyCreatorCon
 
 TEST_F(GameLeavesTest, IcarusForcesRainTargetAndOnlyBirthsTheCurrentIntensityPrefix)
 {
-    m_map = 10;
+    m_map = Client::Maps::MapId{10};
     ASSERT_TRUE(Client::Weather::StepGameLeaves(m_context).HasValue());
     EXPECT_EQ(m_weather.target, 100);
     EXPECT_EQ(m_weather.current, 1);
@@ -289,7 +290,7 @@ TEST_F(GameLeavesTest, RainSplashCreatesARealParticleAndConsumesItsCreationRando
 
 TEST_F(GameLeavesTest, MapNineCreatesTwoHundredRainSlotsWithSixCallsEach)
 {
-    m_map = 9;
+    m_map = Client::Maps::MapId{9};
     ASSERT_TRUE(Client::Weather::StepGameLeaves(m_context).HasValue());
     EXPECT_TRUE(m_leaves.All()[199].alive);
     EXPECT_EQ(m_leaves.All()[199].type, 102);
@@ -298,7 +299,7 @@ TEST_F(GameLeavesTest, MapNineCreatesTwoHundredRainSlotsWithSixCallsEach)
 
 TEST_F(GameLeavesTest, EventRainCreatesEightySlotsWithSevenCallsAndAForcedTarget)
 {
-    m_map = 18;
+    m_map = Client::Maps::MapId{18};
     ASSERT_TRUE(Client::Weather::StepGameLeaves(m_context).HasValue());
     EXPECT_EQ(m_weather.target, 100);
     EXPECT_EQ(m_weather.current, 1);
@@ -309,7 +310,7 @@ TEST_F(GameLeavesTest, EventRainCreatesEightySlotsWithSevenCallsAndAForcedTarget
 
 TEST_F(GameLeavesTest, IcarusUsesTwentyAsTheSpeedBase)
 {
-    m_map = 10;
+    m_map = Client::Maps::MapId{10};
     ASSERT_TRUE(Client::Weather::StepGameLeaves(m_context).HasValue());
     // R4=26500; 26500 % 24 + 20 = 24; the sine of -30° times that speed.
     EXPECT_NEAR(m_leaves.All()[0].velocity.y, -12, 0.00001);
@@ -319,7 +320,7 @@ TEST_F(GameLeavesTest, IcarusUsesTwentyAsTheSpeedBase)
 // lies before the table.
 TEST_F(GameLeavesTest, EventRainCannotInventAWrappedAttributeCell)
 {
-    m_map = 18;
+    m_map = Client::Maps::MapId{18};
     auto& leaf = m_leaves.All()[0];
     leaf.alive = true;
     leaf.position = {1000, -2000, -1};
@@ -334,7 +335,7 @@ TEST_F(GameLeavesTest, EventRainCannotInventAWrappedAttributeCell)
 
 TEST_F(GameLeavesTest, CrywolfUsesTheSuppliedStateForRainCount)
 {
-    m_map = 34;
+    m_map = Client::Maps::MapId{34};
     const auto missing = Client::Weather::StepGameLeaves(m_context);
     ASSERT_FALSE(missing.HasValue());
     EXPECT_NE(missing.Error().find("5304f6"), std::string::npos);
@@ -349,7 +350,7 @@ TEST_F(GameLeavesTest, CrywolfUsesTheSuppliedStateForRainCount)
 
 TEST_F(GameLeavesTest, MapThirtyOneOutsideItsRectangleKeepsAnEmptyCreatorWithoutRandomCalls)
 {
-    m_map = 31;
+    m_map = Client::Maps::MapId{31};
     ASSERT_TRUE(Client::Weather::StepGameLeaves(m_context).HasValue());
     EXPECT_TRUE(m_leaves.All()[79].alive);
     EXPECT_FALSE(m_leaves.All()[80].alive);
@@ -360,7 +361,7 @@ TEST_F(GameLeavesTest, CloudCreatorsEmitRealParticlesAndKeepTheirDifferentHeight
 {
     for (const std::int32_t map : {31, 34})
     {
-        m_map = map;
+        m_map = Client::Maps::MapId{map};
         m_hero = {10000, 15000, 100};
         m_random = CrtRandom(613);
         m_context.cloudHero = &m_cloudHero;
@@ -490,7 +491,7 @@ TEST_F(GameLeavesTest, AStationaryCloudCoinCanKillTheLeafWithoutCreatingAParticl
 
 TEST_F(GameLeavesTest, EventRainHonorsTheAttributeBitBeforeConsumingSplashRandom)
 {
-    m_map = 18;
+    m_map = Client::Maps::MapId{18};
     for (auto& leaf : m_leaves.All())
     {
         leaf.alive = true;
@@ -507,7 +508,7 @@ TEST_F(GameLeavesTest, EventRainHonorsTheAttributeBitBeforeConsumingSplashRandom
 // With the −0.01f, (1050; 2050) is cell (10; 20): that cell's bit 8 stops it, like the one of (0; 0).
 TEST_F(GameLeavesTest, EventRainReadsTheAttributeOfTheCellItFallsOn)
 {
-    m_map = 18;
+    m_map = Client::Maps::MapId{18};
     for (auto& other : m_leaves.All())
     {
         other.alive = true;
@@ -526,7 +527,7 @@ TEST_F(GameLeavesTest, MissingParticleBindingReportsTheReachedType68CallAfterIts
 {
     for (const std::int32_t map : {9, 18})
     {
-        m_map = map;
+        m_map = Client::Maps::MapId{map};
         m_random = CrtRandom{};
         m_leaves.Clear();
         auto& leaf = m_leaves.All()[0];

@@ -8,7 +8,7 @@
 
 namespace Client::Kernel
 {
-float ChaosCastlePoseAlpha(std::int32_t map, std::uint8_t heroByte1a1, float alpha)
+float ChaosCastlePoseAlpha(Maps::MapId map, std::uint8_t heroByte1a1, float alpha)
 {
     constexpr float Fade = std::bit_cast<float>(0x3e19999au);
     if (!Maps::IsChaosCastle(map) || heroByte1a1 == 0)

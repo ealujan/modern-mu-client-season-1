@@ -566,8 +566,8 @@ TEST(LoginSceneTest, TheFirstStepRequestsTheLoginThemeOnce)
     RecordingPlayback playback;
     Client::Kernel::WorldState world;
     Harness tested;
-    world.Runtime().audio = &playback;
-    world.Runtime().music.Attach(&playback);
+    world.AudioPlayback() = &playback;
+    world.Music().Attach(&playback);
     LoginScene& scene = tested.MakeWithWorld(world);
 
     const auto first = scene.Enter();
@@ -592,8 +592,8 @@ TEST(LoginSceneTest, TheLoginThemeWaitsForTheConnect)
     Client::Kernel::WorldState world;
     Session online;
     Harness tested;
-    world.Runtime().audio = &playback;
-    world.Runtime().music.Attach(&playback);
+    world.AudioPlayback() = &playback;
+    world.Music().Attach(&playback);
     online.socket.pollsUntilConnected = 1;
     LoginScene& scene = tested.MakeWithWorld(world, &online.session);
     ASSERT_TRUE(scene.Enter().HasValue());
@@ -616,8 +616,8 @@ TEST(LoginSceneTest, AFailedConnectStillStartsTheLoginTheme)
     Client::Kernel::WorldState world;
     Session online;
     Harness tested;
-    world.Runtime().audio = &playback;
-    world.Runtime().music.Attach(&playback);
+    world.AudioPlayback() = &playback;
+    world.Music().Attach(&playback);
     online.socket.connectResult = SocketError::Refused;
     LoginScene& scene = tested.MakeWithWorld(world, &online.session);
     ASSERT_TRUE(scene.Enter().HasValue());

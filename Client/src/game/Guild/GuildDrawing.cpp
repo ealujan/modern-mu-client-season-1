@@ -1,7 +1,6 @@
 #include "Guild/GuildDrawing.h"
 
 #include "Core/Expected.h"
-#include "Events/EventsState.h"
 #include "Math/X87.h"
 #include "Render/PackedColor.h"
 #include "Render/ScreenScale.h"
@@ -15,7 +14,6 @@
 #include "Kernel/IGuildMarks.h"
 #include "Guild/GuildState.h"
 #include "Render/Frame/ITextDrawer.h"
-#include "Kernel/WorldRuntime.h"
 #include "Kernel/BattleScores.h"
 #include "Kernel/WorldState.h"
 #include "Ui/GameText.h"
@@ -143,10 +141,7 @@ template <std::size_t Size> std::string_view NameOf(const std::array<char, Size>
 Core::Expected<std::string_view, std::string> PositionsTextOf(const Ui::GameHudContext& context, std::size_t index,
                                                               std::string_view where)
 {
-    const std::optional<std::string_view> text = Ui::TextAt(context.texts, index);
-    if (!text)
-        return Core::Unexpected(std::format("{}: sin el texto {} de Text.bmd", where, index));
-    return *text;
+    return Ui::TextOrError(context.texts, index, where);
 }
 
 // 0x5542f0(x, y, text, box, 2, 0): the text centered in the box (0x467060 in mode 2), without measuring.
@@ -225,12 +220,11 @@ void DrawTheLine(Ui::GameHudContext& context, std::int32_t x, std::int32_t y, st
 
 namespace
 {
-Core::Expected<void, std::string> DrawTheGuildWarScore(Ui::GameHudContext& context, Ui::PanelRegistry& panels)
+Core::Expected<void, std::string> DrawTheGuildWarScore(Ui::GameHudContext& context, Ui::PanelRegistry& panels,
+                                                       const GuildState& guild, const Kernel::BattleScores& scores)
 {
     Render::SpriteBatch& sprites = context.sprites;
     Kernel::WorldState& world = context.world;
-    const GuildState& guild = world.Runtime().guild;
-    const Kernel::BattleScores& scores = world.Runtime().events.battleScores;
     const auto heroGuild = static_cast<std::int16_t>(world.Hero().word1f2);
     if (guild.warOn == 0 || heroGuild == Kernel::NoGuildIndex)
         return {};
@@ -259,15 +253,14 @@ Core::Expected<void, std::string> DrawTheGuildWarScore(Ui::GameHudContext& conte
 }
 
 // 0x5a7a01..0x5a7cbd: the received names look up their marks in the current table, even without a war.
-Core::Expected<void, std::string> DrawTheSoccerScore(Ui::GameHudContext& context, Ui::PanelRegistry& panels)
+Core::Expected<void, std::string> DrawTheSoccerScore(Ui::GameHudContext& context, Ui::PanelRegistry& panels,
+                                                     const GuildState& guild, const Kernel::BattleScores& scores)
 {
-    const auto& soccer = context.world.Runtime().guildBattle.soccer;
+    const auto& soccer = context.world.GuildBattle().soccer;
     if (!soccer.active)
         return {};
     if (context.guildMarks == nullptr)
         return Core::Unexpected(std::string("0x5a7a81: la marca de Soccer sin la tabla de las marcas"));
-    const GuildState& guild = context.world.Runtime().guild;
-    const Kernel::BattleScores& scores = context.world.Runtime().events.battleScores;
     context.sprites.SetBlend(BlendMode::Alpha);
     const auto x = static_cast<float>(static_cast<double>(panels.WorldWidth()) * HalfOfTheWorld - ScoreLeft);
     const auto left = static_cast<std::int32_t>(x);
@@ -287,18 +280,19 @@ Core::Expected<void, std::string> DrawTheSoccerScore(Ui::GameHudContext& context
 }
 } // namespace
 
-Core::Expected<void, std::string> DrawTheWarScore(Ui::GameHudContext& context, Ui::PanelRegistry& panels)
+Core::Expected<void, std::string> DrawTheWarScore(Ui::GameHudContext& context, Ui::PanelRegistry& panels,
+                                                  const GuildState& guild, const Kernel::BattleScores& scores)
 {
     context.sprites.SetBlend(BlendMode::Opaque);
     context.hud.textColors.background = ScoreBackground;
-    if (auto war = DrawTheGuildWarScore(context, panels); !war.HasValue())
+    if (auto war = DrawTheGuildWarScore(context, panels, guild, scores); !war.HasValue())
         return war;
-    return DrawTheSoccerScore(context, panels);
+    return DrawTheSoccerScore(context, panels, guild, scores);
 }
 
 Core::Expected<void, std::string> DrawTheEventTimeAndOutcome(Ui::GameHudContext& context)
 {
-    auto& battle = context.world.Runtime().guildBattle;
+    auto& battle = context.world.GuildBattle();
     auto& hud = context.hud;
     // 0x5a7f1c..0x5a8006: both texts use the same world width and the big font; the second is the shadow.
     if (battle.timeValue != 0 && battle.timeValue / 60 <= 10)
@@ -387,9 +381,8 @@ Core::Expected<void, std::string> DrawTheEventTimeAndOutcome(Ui::GameHudContext&
     return {};
 }
 
-Core::Expected<void, std::string> DrawTheGuildPositions(Ui::GameHudContext& context)
+Core::Expected<void, std::string> DrawTheGuildPositions(Ui::GameHudContext& context, GuildState& guild)
 {
-    GuildState& guild = context.world.Runtime().guild;
     GuildPositionsState& positions = guild.positions;
     Render::SpriteBatch& sprites = context.sprites;
     DrawTheDialogBox(sprites, PositionsBoxHeight, PositionsBoxTop);
@@ -448,13 +441,14 @@ Core::Expected<void, std::string> DrawTheGuildPositions(Ui::GameHudContext& cont
     return {};
 }
 
-Core::Expected<void, std::string> DrawThePanelDialog(Ui::GameHudContext& context, Ui::PanelDialogState& dialog)
+Core::Expected<void, std::string> DrawThePanelDialog(Ui::GameHudContext& context, Ui::PanelDialogState& dialog,
+                                                     GuildState& guild)
 {
     if (Ui::PanelDialogHandle(dialog) == 0)
         return {};
     // 0x660846: +0xc, the own drawing that 0x6602b0 sets, instead of everything.
     if (dialog.hooks == Ui::PanelDialogHooks::GuildPositions)
-        return DrawTheGuildPositions(context);
+        return DrawTheGuildPositions(context, guild);
     for (std::size_t button = 0; button < dialog.buttons.size(); ++button)
     {
         // 0x65feb0 copies them when it is built, after Text.bmd (0x4b9b9f); MuRet, the first time it draws.
@@ -491,9 +485,8 @@ Core::Expected<void, std::string> DrawThePanelDialog(Ui::GameHudContext& context
         Quad(sprites, 0x10f, static_cast<float>(320 - width / 2), y, static_cast<float>(width), 18, 0.8828125f,
              0.5625f);
         y = F32(static_cast<double>(y) + 7.0);
-        auto& runtime = context.world.Runtime();
-        Ui::OldEdit projected = runtime.chatInput.dialogEdit;
-        auto& edit = context.projecting ? projected : runtime.chatInput.dialogEdit;
+        Ui::OldEdit projected = context.world.ChatInput().dialogEdit;
+        auto& edit = context.projecting ? projected : context.world.ChatInput().dialogEdit;
         edit.base.state = Ui::ShownWindow;
         edit.filter = dialog.inputFilter;
         edit.backgroundColor = Render::PackedColor{};
@@ -504,8 +497,8 @@ Core::Expected<void, std::string> DrawThePanelDialog(Ui::GameHudContext& context
         edit.base.y = static_cast<std::int32_t>(y);
         if (!context.projecting)
         {
-            Ui::FocusTheDialogField(runtime.chatInput);
-            runtime.ui.focusedList = edit.base.id;
+            Ui::FocusTheDialogField(context.world.ChatInput());
+            context.world.GameUi().focusedList = edit.base.id;
         }
         Ui::OldDraw::DrawTheOldEdit({.sprites = sprites,
                                      .text = context.text,

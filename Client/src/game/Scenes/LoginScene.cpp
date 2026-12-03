@@ -11,6 +11,7 @@
 #include "WorldObjects/WorldObjectsState.h"
 
 #include "Kernel/LoopTiming.h"
+#include "Maps/MapId.h"
 #include "Music/Tracks.h"
 #include "Audio/Playback.h"
 #include "FrontEnd/ServerAddress.h"
@@ -79,6 +80,7 @@
 #include "Camera/SceneCameras.h"
 #include "Camera/GameCamera.h"
 #include "Render/Frame/SceneCanvas.h"
+#include "Scenes/FrameScript.h"
 #include "Scenes/SceneContext.h"
 #include "Kernel/SceneId.h"
 #include "Assets/SceneTextures.h"
@@ -192,13 +194,7 @@ constexpr Render::Color TextColor{0.8f, 0.7f, 0.6f, 1.0f};
 // A background: 0x621b60(slot, x, 25, 320, 320, 0, 0, 1, 1, 1, 1, 0).
 Render::OriginalQuad Background(std::uint16_t slot, float x)
 {
-    return Render::OriginalQuad{.slot = Render::TextureSlot{slot},
-                                .x = x,
-                                .y = 25.0f,
-                                .width = 320.0f,
-                                .height = 320.0f,
-                                .scaleSize = true,
-                                .scalePosition = true};
+    return Render::ScaledQuad(Render::TextureSlot{slot}, x, 25.0f, 320.0f, 320.0f);
 }
 
 // A sand of 0x622000 at (0, 25, 640, 430), v = 0, and its speed: u is ((int) T % 100000) · speed (0x6b8a94, 0.0001,
@@ -277,9 +273,9 @@ constexpr int NoSlot = -1;
 } // namespace
 
 // The dragon: only on map 55, and its owner, the 0xb4 that 0x616ec0 creates (0x6188ae).
-constexpr std::uint8_t DragonMap = 0x37;
+constexpr std::uint8_t DragonMap = Maps::LowByte(Maps::LoginMap);
 // The login map (World56), the one of 0x530490's embers.
-constexpr std::uint8_t EmberMap = 0x37;
+constexpr std::uint8_t EmberMap = Maps::LowByte(Maps::LoginMap);
 constexpr glm::vec3 DragonOwnerPosition{5600.0f, 23000.0f, 0.0f};
 
 // The login's object models: the world's and the logo (0xa2), which the original's table keeps together with the
@@ -474,7 +470,38 @@ Models::ClothWorld& LoginScene::CharacterRandomWorld()
     return m_context.cloth != nullptr ? *m_context.cloth : m_localCloth;
 }
 
+struct LoginScene::EnterFrame
+{
+    LoginScene& scene;
+};
+
 Core::Expected<void, std::string> LoginScene::Enter()
+{
+    EnterFrame entry{.scene = *this};
+    auto entered = RunTheStages(EnterStages(), entry);
+    if (!entered.HasValue())
+        RetainTheTerrain();
+    return entered;
+}
+
+std::span<const FrameStage<LoginScene::EnterFrame>> LoginScene::EnterStages()
+{
+    static constexpr std::array<FrameStage<EnterFrame>, 9> Stages{{
+        {"reset", 0, &OnTheScene<&LoginScene::ResetTheEntry>},
+        {"world", 0x6349bc, &OnTheScene<&LoginScene::LoadTheWorld>},
+        {"textures", 0x6349c4, &OnTheScene<&LoginScene::LoadTheTextures>},
+        {"window textures", 0, &OnTheScene<&LoginScene::LoadTheWindowTextures>},
+        {"windows", 0x6349d0, &OnTheScene<&LoginScene::ArmTheWindows>},
+        {"connect", 0x6349eb, &OnTheScene<&LoginScene::ConnectToTheServer>},
+        {"models", 0x634a36, &OnTheScene<&LoginScene::PlaceTheModels>},
+        {"messages", 0x634b45, &OnTheScene<&LoginScene::EmptyTheMessages>},
+        {"commands", 0x634bf0, &OnTheScene<&LoginScene::CloseTheCommands>},
+    }};
+    return Stages;
+}
+
+// What each entry clears. 0x634c19 writes only the yaw; 0x634b60 does not clear the hero if its pointer is valid.
+StageResult LoginScene::ResetTheEntry(EnterFrame& /*entry*/)
 {
     m_failure.reset();
     m_musicRequested = false;
@@ -486,34 +513,33 @@ Core::Expected<void, std::string> LoginScene::Enter()
     Camera::GameCameraInput& cameraInput = CameraInputState();
     cameraInput.scene = Terrain::CullingScene::Login;
     cameraInput.map = m_world ? m_world->map : EmberMap;
-    // 0x634c19 writes only the yaw; 0x634b60 does not clear the hero if its pointer is valid.
     CameraState().yaw = 0.0f;
-    LoadTheWorld();
-    auto loaded = m_textures.Load(m_context.dataRoot);
-    if (!loaded.HasValue())
-    {
-        RetainTheTerrain();
-        return loaded;
-    }
-    auto logo = LoadTheLogo();
-    if (!logo.HasValue())
-    {
-        RetainTheTerrain();
-        return logo;
-    }
-    auto windows = m_windowTextures.Load(m_context.dataRoot);
-    if (!windows.HasValue())
-    {
-        RetainTheTerrain();
-        return windows;
-    }
+    return FrameFlow::Next;
+}
+
+// 0x61c7c0: LoginTextureSet, and the logo and its textures from the next slot the world leaves.
+StageResult LoginScene::LoadTheTextures(EnterFrame& /*entry*/)
+{
+    if (auto loaded = m_textures.Load(m_context.dataRoot); !loaded.HasValue())
+        return Core::Unexpected(loaded.Error());
+    return Then(LoadTheLogo());
+}
+
+// WindowTextureSet, which the original's loading reads (0x61ccb0).
+StageResult LoginScene::LoadTheWindowTextures(EnterFrame& /*entry*/)
+{
+    return Then(m_windowTextures.Load(m_context.dataRoot));
+}
+
+StageResult LoginScene::ArmTheWindows(EnterFrame& /*entry*/)
+{
     m_serverList.Arm();
     m_menuBar.Close();
     m_login.Arm(m_context.savedAccount);
     m_notice.Close();
     m_escape.Arm(Ui::NewUiMode::Login);
     // 0x644120 with the globals (0x6446e0) and 0x63f020, which reads credit.bmd (in MuRet, GameData).
-    m_options.Arm(Hud::OptionsSettingsOf(CharacterWorld().Runtime()));
+    m_options.Arm(Hud::OptionsSettingsOf(CharacterWorld(), CharacterWorld().Runtime().chat));
     m_credits.Arm();
     ReleaseTheIllustrations();
     // 0x65f300: each one at the head, in this order: the notice, the Esc one, the options, the bar, the list, the
@@ -524,30 +550,34 @@ Core::Expected<void, std::string> LoginScene::Enter()
     m_seen.reset();
     m_sawTheAddress = false;
     m_quit = false;
+    return FrameFlow::Next;
+}
+
+// 0x4c1340, the ConnectServer.
+StageResult LoginScene::ConnectToTheServer(EnterFrame& /*entry*/)
+{
     if (m_session != nullptr)
     {
         m_session->Start();
     }
+    return FrameFlow::Next;
+}
+
+// 0x634b45..0x634b5e: 120 empty messages.
+StageResult LoginScene::EmptyTheMessages(EnterFrame& /*entry*/)
+{
     m_messageFrames = {};
-    // 0x634b45..0x634b5e: 120 empty messages.
+    if (m_context.world == nullptr)
+        return FrameFlow::Next;
+    return Then(Chat::AddTheEmptyMessages(*m_context.world, m_context.world->Runtime().chat, m_context.textMeasure));
+}
+
+// 0x634bf0..0x634c2e: the commands window ([0x6e592c]) closed and without a command.
+StageResult LoginScene::CloseTheCommands(EnterFrame& /*entry*/)
+{
     if (m_context.world != nullptr)
-    {
-        if (auto emptied = Chat::AddTheEmptyMessages(m_context.world->Runtime(), m_context.textMeasure);
-            !emptied.HasValue())
-        {
-            RetainTheTerrain();
-            return emptied;
-        }
-        // 0x634bf0..0x634c2e: the commands window ([0x6e592c]) closed and without a command.
-        Ui::ResetTheCommands(m_context.world->Runtime().panels.delegated);
-    }
-    auto placed = PlaceTheModels();
-    if (!placed.HasValue())
-    {
-        RetainTheTerrain();
-        return placed;
-    }
-    return {};
+        Ui::ResetTheCommands(m_context.world->Panels().delegated);
+    return FrameFlow::Next;
 }
 
 void LoginScene::RequestTheMusic()
@@ -555,15 +585,15 @@ void LoginScene::RequestTheMusic()
     if (m_musicRequested || m_context.world == nullptr)
         return;
     m_musicRequested = true;
-    Music::Play(m_context.world->Runtime().music, Music::Track::MainTheme);
+    Music::Play(m_context.world->Music(), Music::Track::MainTheme);
 }
 
-void LoginScene::LoadTheWorld()
+StageResult LoginScene::LoadTheWorld(EnterFrame& /*entry*/)
 {
     if (m_context.selection != nullptr)
     {
         // The previous loan stops being valid before the tables are destroyed or replaced.
-        m_context.selection->BorrowTerrain(m_world ? m_world->map : EmberMap, nullptr);
+        m_context.selection->BorrowTerrain(Maps::MapId{m_world ? m_world->map : EmberMap}, nullptr);
     }
     m_terrain.Release();
     m_lighting.reset();
@@ -571,14 +601,14 @@ void LoginScene::LoadTheWorld()
     m_objectRecords.clear();
     if (!m_world)
     {
-        return;
+        return FrameFlow::Next;
     }
     // 0x6349bc → 0x61a58c: loading the login map frees the previous world's reservations.
     Kernel::WorldState& world = CharacterWorld();
     States().assets.fauna.ReleaseTheCreatureModels();
-    if (world.Runtime().audio != nullptr)
+    if (world.AudioPlayback() != nullptr)
     {
-        world.Runtime().audio->ReleaseWorldSounds();
+        world.AudioPlayback()->ReleaseWorldSounds();
         States().assets.fauna.ResetSoundRegistrationStamps();
     }
     // 0x5fbb00's initial range with the entry pass (the blocks that start at x 0..128 and y 120..248, 06 § El terreno
@@ -589,6 +619,7 @@ void LoginScene::LoadTheWorld()
         Render::MakePass3D(Core::PixelSize{640, 480}, Camera::WorldViewport, camera).view, camera);
     LoadTheTerrain();
     LoadTheObjects();
+    return FrameFlow::Next;
 }
 
 void LoginScene::LoadTheTerrain()
@@ -597,7 +628,7 @@ void LoginScene::LoadTheTerrain()
     auto loaded = m_terrain.Load(m_context.dataRoot, m_world->map, skipped);
     if (m_context.selection != nullptr)
     {
-        m_context.selection->BorrowTerrain(m_world->map, m_terrain.Terrain());
+        m_context.selection->BorrowTerrain(Maps::MapId{m_world->map}, m_terrain.Terrain());
         if (loaded.HasValue())
         {
             m_context.selection->RefreshCameraAttribute(CameraInputState());
@@ -631,7 +662,7 @@ void LoginScene::RetainTheTerrain()
     }
     if (auto terrain = m_terrain.TakeTerrain())
     {
-        m_context.selection->RetainTerrain(m_world->map, std::move(*terrain));
+        m_context.selection->RetainTerrain(Maps::MapId{m_world->map}, std::move(*terrain));
     }
 }
 
@@ -715,7 +746,7 @@ Core::Expected<void, std::string> LoginScene::LoadTheLogo()
 // 0x6349a0 with 0x606660 (in the map load, 0x61a560, the dragon's owner and the .obj objects; then the logo),
 // 0x517270 and the horse (0x443fa0(0xbf, …), invisible), and the route count at −1. The phase goes back to 0 (the
 // original does not reset it: Q-C111).
-Core::Expected<void, std::string> LoginScene::PlaceTheModels()
+StageResult LoginScene::PlaceTheModels(EnterFrame& /*entry*/)
 {
     const std::uint8_t map = m_world ? m_world->map : 0;
     DetachTheDragonOwner();
@@ -770,13 +801,13 @@ Core::Expected<void, std::string> LoginScene::PlaceTheModels()
     }
     m_routes = {};
     m_horse = {};
-    return PlaceTheCharacter();
+    return Then(PlaceTheCharacter());
 }
 
 Core::Expected<void, std::string> LoginScene::PlaceTheCharacter()
 {
     Kernel::WorldState& world = CharacterWorld();
-    world.Runtime().map = m_world ? m_world->map : EmberMap;
+    world.CurrentMap() = Maps::MapId{m_world ? m_world->map : EmberMap};
     Terrain::WorldTerrain missingTerrain;
     Terrain::WorldTerrain* terrain = m_terrain.Terrain();
     if (terrain == nullptr)
@@ -796,13 +827,12 @@ Core::Expected<void, std::string> LoginScene::PlaceTheCharacter()
     // A model not yet loaded has zero actions: 0x4ea030 does not change the action, and the step stops where it needs
     // Player.bmd (0x4f9580). So the loading tests can inspect the textures.
     const Models::Skeleton empty;
-    auto built =
-        FrontEnd::ConstructLoginActor(world.Actors()[FrontEnd::LoginActorSlot],
-                                      {.terrain = *terrain,
-                                       .map = world.Runtime().map,
-                                       .scene = Terrain::CullingScene::Login,
-                                       .fixedHeight = CameraState().fixedHeight},
-                                      world.Runtime(), CharacterRandomWorld(), skeleton != nullptr ? *skeleton : empty);
+    auto built = FrontEnd::ConstructLoginActor(world.Actors()[FrontEnd::LoginActorSlot],
+                                               {.terrain = *terrain,
+                                                .map = world.CurrentMap(),
+                                                .scene = Terrain::CullingScene::Login,
+                                                .fixedHeight = CameraState().fixedHeight},
+                                               world, CharacterRandomWorld(), skeleton != nullptr ? *skeleton : empty);
     if (built.HasValue() && m_context.selection != nullptr)
     {
         m_context.selection->EnterLogin();
@@ -810,80 +840,231 @@ Core::Expected<void, std::string> LoginScene::PlaceTheCharacter()
     return built;
 }
 
+struct LoginScene::StepFrame
+{
+    LoginScene& scene;
+    const Input::InputState& input;
+    // The original's connect blocks inside a step (Q-C85), and its time does not enter the accumulator, which measures
+    // from after the steps (02): no step runs while it connects. Here the steps go on, for the network and the UI, but
+    // neither the cloth nor the world advances: the first frame after the connect goes on where the last one stopped.
+    bool connecting = false;
+};
+
 void LoginScene::Step(const Input::InputState& input)
 {
     if (m_failure)
     {
         return;
     }
-    // The original's connect blocks inside a step (Q-C85), and its time does not enter the accumulator, which measures
-    // from after the steps (02): no step runs while it connects. Here the steps go on, for the network and the UI, but
-    // neither the cloth nor the world advances: the first frame after the connect goes on where the last one stopped.
-    const bool connecting = m_session != nullptr && IsConnecting(m_session->State());
-    m_steppedSinceEntering = true;
-    if (!connecting)
-        RequestTheMusic();
-    StepTheScene(input, connecting);
-    if (m_failure || connecting)
-    {
-        return;
-    }
-    // 0x637cab → 0x634c60; then 0x637cec moves the wind and 0x637f91 raises the counter.
-    if (m_context.cloth != nullptr)
-    {
-        Models::StepTheClothWorld(*m_context.cloth);
-    }
+    StepFrame step{
+        .scene = *this, .input = input, .connecting = m_session != nullptr && IsConnecting(m_session->State())};
+    if (auto stepped = RunTheStages(StepStages(), step); !stepped.HasValue())
+        m_failure = stepped.Error();
 }
 
-void LoginScene::StepTheScene(const Input::InputState& input, bool connecting)
+std::span<const FrameStage<LoginScene::StepFrame>> LoginScene::StepStages()
+{
+    static constexpr std::array<FrameStage<StepFrame>, 3> Stages{{
+        {"connection", 0, &OnTheScene<&LoginScene::FollowTheConnection>},
+        {"scene", 0x63778c, &OnTheScene<&LoginScene::StepTheScene>},
+        {"cloth wind", 0x637cec, &OnTheScene<&LoginScene::BlowTheClothWind>},
+    }};
+    return Stages;
+}
+
+std::span<const FrameStage<LoginScene::StepFrame>> LoginScene::SceneStepStages()
+{
+    static constexpr std::array<FrameStage<StepFrame>, 5> Stages{{
+        {"session", 0, &OnTheScene<&LoginScene::FollowTheSession>},
+        {"windows", 0x63778c, &OnTheScene<&LoginScene::StepTheNewUi>},
+        {"world", 0x634cca, &OnTheScene<&LoginScene::StepTheWorld>},
+        {"escape", 0x634d2c, &OnTheScene<&LoginScene::OpenTheEscapeWindowOnEsc>},
+        {"session again", 0, &OnTheScene<&LoginScene::FollowTheSessionAgain>},
+    }};
+    return Stages;
+}
+
+std::span<const FrameStage<LoginScene::StepFrame>> LoginScene::WorldStepStages()
+{
+    static constexpr std::array<FrameStage<StepFrame>, 11> Stages{{
+        {"gesture", 0x634cca, &OnTheScene<&LoginScene::TakeTheGesture>},
+        {"credits", 0x634cf0, &OnTheScene<&LoginScene::StopForTheCredits>},
+        {"light", 0x634cff, &OnTheScene<&LoginScene::LightTheTerrain>},
+        {"objects", 0x634d04, &OnTheScene<&LoginScene::StepTheObjects>},
+        {"helpers", 0x634d09, &OnTheScene<&LoginScene::StepTheHorse>},
+        {"embers", 0x634d0e, &OnTheScene<&LoginScene::StepTheEmbers>},
+        {"characters", 0x634d13, &OnTheScene<&LoginScene::StepTheCharacters>},
+        {"model effects", 0x634d18, &OnTheScene<&LoginScene::StepTheModelEffects>},
+        {"joints", 0x634d1d, &OnTheScene<&LoginScene::StepTheJoints>},
+        {"particles", 0x634d22, &OnTheScene<&LoginScene::StepTheParticles>},
+        {"routes", 0x634d27, &OnTheScene<&LoginScene::AdvanceTheRoutes>},
+    }};
+    return Stages;
+}
+
+StageResult LoginScene::FollowTheConnection(StepFrame& step)
+{
+    m_steppedSinceEntering = true;
+    if (!step.connecting)
+        RequestTheMusic();
+    return FrameFlow::Next;
+}
+
+// 0x637cab → 0x634c60, with the new UI before it. An open window can end it without ending the frame.
+StageResult LoginScene::StepTheScene(StepFrame& step)
+{
+    return Then(RunTheStages(SceneStepStages(), step));
+}
+
+// 0x637cec moves the wind and 0x637f91 raises the counter.
+StageResult LoginScene::BlowTheClothWind(StepFrame& step)
+{
+    if (!step.connecting && m_context.cloth != nullptr)
+        Models::StepTheClothWorld(*m_context.cloth);
+    return FrameFlow::Next;
+}
+
+// What changed with this frame's Poll.
+StageResult LoginScene::FollowTheSession(StepFrame& /*step*/)
 {
     if (m_session == nullptr)
-    {
-        StepTheWorld();
-        return;
-    }
-    // What changed with this frame's Poll.
+        return FrameFlow::Next;
     FollowSession();
     NoticeTheServerAddress();
     if (m_failure)
-    {
-        return;
-    }
+        return Core::Unexpected(*m_failure);
     // With the order to close the game, the step handles nothing, not even the world: the original runs no other step
     // after WM_DESTROY (Q-C106), and an Esc in the account would connect again.
-    if (m_session->State() == FrontEnd::SessionState::QuitOrdered)
-    {
-        return;
-    }
-    // The new UI before the scene's step (0x63778c, once per frame in the original and per step in MuRet, Q-C490): the
-    // step does not see its clicks, nor the Esc or Enter a window takes (Q-C45).
-    StepTheWindows(input);
-    if (m_failure || m_quit)
-    {
-        return;
-    }
-    if (!connecting)
-    {
-        StepTheWorld();
-    }
-    if (m_failure)
-    {
-        return;
-    }
-    // 0x634d2c: Esc (0x8001) with the notice, the account, the Esc one, the options and the credits closed, and the bar
-    // and the list open: sound 0x19 (0x41ed10) and the Esc one.
-    if (input.TakePress(Input::Key::Escape) && !m_notice.IsOpen() && !m_login.IsOpen() && !m_escape.IsOpen() &&
-        !m_options.IsOpen() && !m_credits.IsOpen() && m_menuBar.IsOpen() && m_serverList.IsOpen())
-    {
-        CharacterWorld().Runtime().RequestSound(ButtonClickSound);
-        OpenTheEscapeWindow();
-    }
-    // And what changed with what the scene asked of the session: a login rejected in the next Poll goes back to
-    // WaitingCredentials, and the scene must have seen that it left.
-    FollowSession();
+    return m_session->State() == FrontEnd::SessionState::QuitOrdered ? FrameFlow::EndHere : FrameFlow::Next;
 }
 
-Core::Expected<void, std::string> LoginScene::StepTheCharacters()
+// The new UI before the scene's step (0x63778c, once per frame in the original and per step in MuRet, Q-C490): the
+// step does not see its clicks, nor the Esc or Enter a window takes (Q-C45).
+StageResult LoginScene::StepTheNewUi(StepFrame& step)
+{
+    if (m_session == nullptr)
+        return FrameFlow::Next;
+    StepTheWindows(step.input);
+    if (m_failure)
+        return Core::Unexpected(*m_failure);
+    return m_quit ? FrameFlow::EndHere : FrameFlow::Next;
+}
+
+StageResult LoginScene::StepTheWorld(StepFrame& step)
+{
+    if (step.connecting)
+        return FrameFlow::Next;
+    return Then(RunTheStages(WorldStepStages(), step));
+}
+
+// 0x634d2c: Esc (0x8001) with the notice, the account, the Esc one, the options and the credits closed, and the bar and
+// the list open: sound 0x19 (0x41ed10) and the Esc one.
+StageResult LoginScene::OpenTheEscapeWindowOnEsc(StepFrame& step)
+{
+    if (m_session != nullptr && step.input.TakePress(Input::Key::Escape) && !m_notice.IsOpen() && !m_login.IsOpen() &&
+        !m_escape.IsOpen() && !m_options.IsOpen() && !m_credits.IsOpen() && m_menuBar.IsOpen() && m_serverList.IsOpen())
+    {
+        CharacterWorld().RequestSound(ButtonClickSound);
+        OpenTheEscapeWindow();
+    }
+    return FrameFlow::Next;
+}
+
+// And what changed with what the scene asked of the session: a login rejected in the next Poll goes back to
+// WaitingCredentials, and the scene must have seen that it left.
+StageResult LoginScene::FollowTheSessionAgain(StepFrame& /*step*/)
+{
+    if (m_session == nullptr)
+        return FrameFlow::Next;
+    FollowSession();
+    if (m_failure)
+        return Core::Unexpected(*m_failure);
+    return FrameFlow::Next;
+}
+
+// 0x634cca: the gesture goes before the waves and the whole world step.
+StageResult LoginScene::TakeTheGesture(StepFrame& /*step*/)
+{
+    const Models::Skeleton* player = m_models.SkeletonOf(Tables::PlayerSkeletonModelId);
+    if (m_context.clock == nullptr || player == nullptr)
+        return FrameFlow::Next;
+    const std::optional<std::uint8_t> action =
+        FrontEnd::LoginCharacterActionAt(m_context.clock->Now(), CharacterRandomWorld().random);
+    if (action)
+        Models::SetAction(CharacterWorld().Actors()[FrontEnd::LoginActorSlot].animation, *player, *action);
+    return FrameFlow::Next;
+}
+
+// 0x634cf0: with the credits open (+0x4584), nothing else: not the light, the objects, the horse, the embers, the
+// characters, the effects, the particles or the routes (0x5fbf60..0x633920).
+StageResult LoginScene::StopForTheCredits(StepFrame& /*step*/)
+{
+    return m_credits.IsOpen() ? FrameFlow::EndHere : FrameFlow::Next;
+}
+
+// 0x5fbf60: first copies the base into the window the last draw of any scene left.
+StageResult LoginScene::LightTheTerrain(StepFrame& /*step*/)
+{
+    const Terrain::TerrainLighting* base = m_terrain.Lighting() != nullptr ? m_terrain.Lighting() : m_lighting.get();
+    if (base != nullptr)
+        DynamicLight().Update(*base);
+    if (m_context.clock != nullptr)
+        m_terrain.Step(m_context.clock->Now(), DynamicLight().Range());
+    return FrameFlow::Next;
+}
+
+// 0x606560 → 0x604ab0, only with the objects already drawn (+0x16c, from 0x6046a0's frustum): the world's with map 55's
+// cases, and the logo with its own.
+StageResult LoginScene::StepTheObjects(StepFrame& /*step*/)
+{
+    WorldObjects::StepWorldObjects(m_objects, m_world ? m_world->map : 0, m_worldModels,
+                                   [this](Kernel::WorldObject& object)
+                                   {
+                                       if (!m_logoIndex || &object != &m_objects[*m_logoIndex])
+                                       {
+                                           return false;
+                                       }
+                                       StepTheLogo(object);
+                                       return true;
+                                   });
+    return FrameFlow::Next;
+}
+
+// 0x445230 → 0x444010: the horse, with the action the rider has in this step (the gesture's, or that of the gesture
+// that has not finished yet).
+StageResult LoginScene::StepTheHorse(StepFrame& /*step*/)
+{
+    if (const Models::Skeleton* horse = m_models.SkeletonOf(Models::ModelId{Pets::DarkHorseModel}))
+    {
+        // The breath reads the previous draw's pose: the horse from before this step (in 0x444010, 0x4ec200's advance
+        // runs after the breath; the action it looks at is this step's).
+        const Kernel::DarkHorse drawn = m_horse;
+        Pets::StepDarkHorse(m_horse, *horse, CharacterWorld().Actors()[FrontEnd::LoginActorSlot].animation.action);
+        BreatheTheHorse(drawn);
+    }
+    return FrameFlow::Next;
+}
+
+// 0x530490, after the helpers: on map 55, the 80 embers, with the CRT's rand(). They spawn around the hero (character
+// 0), whose position 0x6350b0 writes only in the draw: at startup, before the first, at (0, 0, 0) (Q-C137). The camera
+// y they look at: on entering, 0x6349a0 leaves the camera at (0, 0, 0) (0x634b80) and 0x635ae0 writes the shared camera
+// into it in the draw (0x635f7e).
+StageResult LoginScene::StepTheEmbers(StepFrame& /*step*/)
+{
+    const Terrain::WorldTerrain* terrain = m_terrain.Terrain();
+    if (m_context.cloth == nullptr || terrain == nullptr || !m_world || m_world->map != EmberMap)
+        return FrameFlow::Next;
+    const Weather::EmberWorld embers{.hero = CameraInputState().hero,
+                                     .cameraY = m_drawnSinceEntering ? m_drawnCamera.position.y : 0.0f,
+                                     .heights = terrain->heights.get(),
+                                     .attributes = terrain->attributes.get(),
+                                     .fixedHeight = CameraState().fixedHeight};
+    Weather::StepLoginEmbers(m_leaves, embers, m_context.cloth->random);
+    return FrameFlow::Next;
+}
+
+// 0x508f00: the common step includes the body, each owner's raven and its effects and head.
+StageResult LoginScene::StepTheCharacters(StepFrame& /*step*/)
 {
     if (m_context.world == nullptr && m_terrain.Terrain() == nullptr)
     {
@@ -898,7 +1079,7 @@ Core::Expected<void, std::string> LoginScene::StepTheCharacters()
                 Models::SetAction(actor.animation, *skeleton, FrontEnd::LoginCharacterStandingAction);
             }
         }
-        return {};
+        return FrameFlow::Next;
     }
     Models::ClothWorld& cloth = CharacterRandomWorld();
     const float clock =
@@ -906,119 +1087,30 @@ Core::Expected<void, std::string> LoginScene::StepTheCharacters()
             ? static_cast<float>(std::chrono::duration<double, std::milli>(m_context.clock->Now()).count())
             : 0.0f;
     const Session::CharacterStepHooks hooks{&States().monsters};
-    return Actors::StepCharacters(
-        {.world = CharacterWorld(),
-         .random = cloth.random,
-         .scene = Kernel::SceneId::Login,
-         .playerSkeleton = m_models.SkeletonOf(Tables::PlayerSkeletonModelId),
-         .terrain = m_terrain.Terrain(),
-         .darkSpiritSkeleton = m_models.SkeletonOf(Models::ModelId{Pets::DarkSpiritModel}),
-         .particles = &CharacterWorld().Particles(),
-         .worldClock = clock,
-         .counter = cloth.logicSteps,
-         .soundRequest = [this](Audio::SoundId sound) { CharacterWorld().Runtime().RequestSound(sound); },
-         .soundAt = [this](Audio::SoundId sound, const glm::vec3& origin)
-         { CharacterWorld().Runtime().RequestSound(sound, origin); },
-         .trapezoid = &SharedTerrainPolygon(),
-         .dynamicLighting = &DynamicLight().Lighting(),
-         .faunaModels = &States().assets.fauna,
-         .hooks = &hooks});
+    return Then(
+        Actors::StepCharacters({.world = CharacterWorld(),
+                                .random = cloth.random,
+                                .scene = Kernel::SceneId::Login,
+                                .playerSkeleton = m_models.SkeletonOf(Tables::PlayerSkeletonModelId),
+                                .terrain = m_terrain.Terrain(),
+                                .darkSpiritSkeleton = m_models.SkeletonOf(Models::ModelId{Pets::DarkSpiritModel}),
+                                .particles = &CharacterWorld().Particles(),
+                                .worldClock = clock,
+                                .counter = cloth.logicSteps,
+                                .soundRequest = [this](Audio::SoundId sound) { CharacterWorld().RequestSound(sound); },
+                                .soundAt = [this](Audio::SoundId sound, const glm::vec3& origin)
+                                { CharacterWorld().RequestSound(sound, origin); },
+                                .trapezoid = &SharedTerrainPolygon(),
+                                .dynamicLighting = &DynamicLight().Lighting(),
+                                .faunaModels = &States().assets.fauna,
+                                .hooks = &hooks}));
 }
 
-void LoginScene::StepTheWorld()
+// 0x633920, the last of the world step.
+StageResult LoginScene::AdvanceTheRoutes(StepFrame& /*step*/)
 {
-    const Models::Skeleton* player = m_models.SkeletonOf(Tables::PlayerSkeletonModelId);
-    if (m_context.clock != nullptr && player != nullptr)
-    {
-        // 0x634cca: the gesture goes before the waves and the whole world step.
-        const std::optional<std::uint8_t> action =
-            FrontEnd::LoginCharacterActionAt(m_context.clock->Now(), CharacterRandomWorld().random);
-        if (action)
-        {
-            Models::SetAction(CharacterWorld().Actors()[FrontEnd::LoginActorSlot].animation, *player, *action);
-        }
-    }
-    // 0x634cf0: with the credits open (+0x4584), nothing else: not the light, the objects, the horse, the embers, the
-    // characters, the effects, the particles or the routes (0x5fbf60..0x633920).
-    if (m_credits.IsOpen())
-    {
-        return;
-    }
-    // 0x5fbf60: first copies the base into the window the last draw of any scene left.
-    const Terrain::TerrainLighting* base = m_terrain.Lighting() != nullptr ? m_terrain.Lighting() : m_lighting.get();
-    if (base != nullptr)
-    {
-        DynamicLight().Update(*base);
-    }
-    if (m_context.clock != nullptr)
-    {
-        m_terrain.Step(m_context.clock->Now(), DynamicLight().Range());
-    }
-    // 0x606560 → 0x604ab0, only with the objects already drawn (+0x16c, from 0x6046a0's frustum): the world's with map
-    // 55's cases, and the logo with its own.
-    WorldObjects::StepWorldObjects(m_objects, m_world ? m_world->map : 0, m_worldModels,
-                                   [this](Kernel::WorldObject& object)
-                                   {
-                                       if (!m_logoIndex || &object != &m_objects[*m_logoIndex])
-                                       {
-                                           return false;
-                                       }
-                                       StepTheLogo(object);
-                                       return true;
-                                   });
-    // 0x445230 → 0x444010: the horse, with the action the rider has in this step (the one above, or that of the gesture
-    // that has not finished yet).
-    if (const Models::Skeleton* horse = m_models.SkeletonOf(Models::ModelId{Pets::DarkHorseModel}))
-    {
-        // The breath reads the previous draw's pose: the horse from before this step (in 0x444010, 0x4ec200's advance
-        // runs after the breath; the action it looks at is this step's).
-        const Kernel::DarkHorse drawn = m_horse;
-        Pets::StepDarkHorse(m_horse, *horse, CharacterWorld().Actors()[FrontEnd::LoginActorSlot].animation.action);
-        BreatheTheHorse(drawn);
-    }
-    // 0x530490, after the helpers (0x634d0e): on map 55, the 80 embers, with the CRT's rand(). They spawn around the
-    // hero (character 0), whose position 0x6350b0 writes only in the draw: at startup, before the first, at (0, 0, 0)
-    // (Q-C137). The camera y they look at: on entering, 0x6349a0 leaves the camera at (0, 0, 0) (0x634b80) and 0x635ae0
-    // writes the shared camera into it in the draw (0x635f7e).
-    if (const Terrain::WorldTerrain* terrain = m_terrain.Terrain();
-        m_context.cloth != nullptr && terrain != nullptr && m_world && m_world->map == EmberMap)
-    {
-        const Weather::EmberWorld embers{.hero = CameraInputState().hero,
-                                         .cameraY = m_drawnSinceEntering ? m_drawnCamera.position.y : 0.0f,
-                                         .heights = terrain->heights.get(),
-                                         .attributes = terrain->attributes.get(),
-                                         .fixedHeight = CameraState().fixedHeight};
-        Weather::StepLoginEmbers(m_leaves, embers, m_context.cloth->random);
-    }
-    // 0x634d13: the common step includes the body, each owner's raven and its effects and head.
-    if (auto stepped = StepTheCharacters(); !stepped.HasValue())
-    {
-        m_failure = stepped.Error();
-        return;
-    }
-    // 0x52d220, after the objects (0x606560), the horse (0x445230) and the characters (0x508f00): the model effects,
-    // the dragon and the 0x59's meteors.
-    if (auto stepped = StepTheModelEffects(); !stepped.HasValue())
-    {
-        m_failure = stepped.Error();
-        return;
-    }
-    // 0x53c670 (0x634d1d): the joints, after the model effects and before the particles.
-    if (auto stepped = StepTheJoints(); !stepped.HasValue())
-    {
-        m_failure = stepped.Error();
-        return;
-    }
-    // 0x5446e0, at the end (0x634d22): the wind and the particles, with the CRT's rand().
-    if (m_context.cloth != nullptr)
-    {
-        if (auto stepped = StepTheParticles(); !stepped.HasValue())
-        {
-            m_failure = stepped.Error();
-            return;
-        }
-    }
     FrontEnd::AdvanceRoutes(m_routes);
+    return FrameFlow::Next;
 }
 
 std::function<double(float, float)> LoginScene::TerrainHeight()
@@ -1037,14 +1129,14 @@ float LoginScene::WorldClock() const
                : 0.0f;
 }
 
-Core::Expected<void, std::string> LoginScene::StepTheModelEffects()
+StageResult LoginScene::StepTheModelEffects(StepFrame& /*step*/)
 {
     Kernel::WorldState& world = CharacterWorld();
     Models::ClothWorld& cloth = CharacterRandomWorld();
     const float worldClock = WorldClock();
     const std::function<double(float, float)> terrainHeight = TerrainHeight();
     const Terrain::WorldTerrain* terrain = m_terrain.Terrain();
-    const auto sound = [&world](Audio::SoundId id) { world.Runtime().RequestSound(id); };
+    const auto sound = [&world](Audio::SoundId id) { world.RequestSound(id); };
     const auto publishAction = [&world](std::uint16_t type, std::uint8_t action)
     {
         auto placement = world.ModelPlacement(type);
@@ -1052,7 +1144,7 @@ Core::Expected<void, std::string> LoginScene::StepTheModelEffects()
         world.PlaceModel(type, placement);
     };
     // What 0x5208a0 reads outside the effect, as in the game: the joints an effect drops (0x530860) go to the world's
-    // table, which the login steps (0x53c670, StepTheJoints) and draws (0x53c6a0(0), DrawTheModels).
+    // table, which the login steps (0x53c670, StepTheJoints) and draws (0x53c6a0(0), DrawTheJoints).
     const Effects::ModelEffectStepServices services{
         .terrainHeight = terrainHeight,
         .sprites = &m_sprites,
@@ -1061,7 +1153,7 @@ Core::Expected<void, std::string> LoginScene::StepTheModelEffects()
         .terrainAttributes = terrain != nullptr ? terrain->attributes.get() : nullptr,
         .attributeNeighbours = terrain != nullptr ? Terrain::TerrainAttributeNeighboursOf(*terrain)
                                                   : Terrain::TerrainAttributeNeighbours{},
-        .map = &world.Runtime().map,
+        .map = &world.CurrentMap(),
         .cameraShake = &CameraInputState().shake,
         .sound = sound,
         .joint = [&world, &cloth](const Kernel::JointRequest& request) -> Core::Expected<void, std::string>
@@ -1072,7 +1164,7 @@ Core::Expected<void, std::string> LoginScene::StepTheModelEffects()
             return {};
         },
         .publishAction = publishAction,
-        .soundAt = [&world](Audio::SoundId id, const glm::vec3& origin) { world.Runtime().RequestSound(id, origin); },
+        .soundAt = [&world](Audio::SoundId id, const glm::vec3& origin) { world.RequestSound(id, origin); },
         .hero = &world.Hero()};
     Effects::WizardEffectServices wizard =
         Effects::WizardEffectServicesOf(world, cloth.random,
@@ -1102,10 +1194,10 @@ Core::Expected<void, std::string> LoginScene::StepTheModelEffects()
         if (!stepped.HasValue())
             return Core::Unexpected(stepped.Error() + ", en el login (0x634d18 → 0x52d220)");
     }
-    return {};
+    return FrameFlow::Next;
 }
 
-Core::Expected<void, std::string> LoginScene::StepTheJoints()
+StageResult LoginScene::StepTheJoints(StepFrame& /*step*/)
 {
     Kernel::WorldState& world = CharacterWorld();
     Models::ClothWorld& cloth = CharacterRandomWorld();
@@ -1114,34 +1206,36 @@ Core::Expected<void, std::string> LoginScene::StepTheJoints()
     // shared models (0x5769ad8). Without the owner arrow's hit (0x520170), the siege or the hero's targets: the joints
     // that ask for them come from skills the login does not run; if they arrived, they stop with their address.
     const auto actors = world.Actors();
-    const std::size_t heroSlot = world.Runtime().hero;
+    const std::size_t heroSlot = world.HeroIndex();
     const Kernel::ActorState* hero = heroSlot < actors.size() ? &actors[heroSlot] : nullptr;
     const auto stepped = Joints::StepJoints(
         world.DrawTail().joints, cloth.random, &cloth, &world.Particles(), WorldClock(), &m_sprites,
-        &DynamicLight().Lighting(), [&world](Audio::SoundId id) { world.Runtime().RequestSound(id); }, TerrainHeight(),
-        actors, {}, &world.Map().effects, hero, &world);
+        &DynamicLight().Lighting(), [&world](Audio::SoundId id) { world.RequestSound(id); }, TerrainHeight(), actors,
+        {}, &world.Map().effects, hero, &world);
     if (!stepped.HasValue())
         return Core::Unexpected(stepped.Error() + ", en el login (0x634d1d → 0x53c670)");
-    return {};
+    return FrameFlow::Next;
 }
 
-Core::Expected<void, std::string> LoginScene::StepTheParticles()
+// The wind and the particles, with the CRT's rand().
+StageResult LoginScene::StepTheParticles(StepFrame& /*step*/)
 {
+    if (m_context.cloth == nullptr)
+        return FrameFlow::Next;
     Kernel::WorldState& world = CharacterWorld();
     const float worldClock = WorldClock();
     Particles::PortableParticleTrigonometry trigonometry;
     const auto stepped = Particles::StepParticlesChecked(
-        world.Particles(), m_context.cloth->random, std::cref(worldClock), &world.Runtime().map, trigonometry,
+        world.Particles(), m_context.cloth->random, std::cref(worldClock), &world.CurrentMap(), trigonometry,
         TerrainHeight(), Effects::ParticleOwnersAmong(m_objects), Effects::ParticleActorActionsAmong(world.Actors()),
         Effects::ParticleTextureHeightsOf(m_models), &DynamicLight().Lighting(),
-        Effects::ParticleActorHandsAmong(world.Actors(), world.Runtime().hero), Effects::ParticleOwnerBonesOf(world),
-        [&world](Audio::SoundId id) { world.Runtime().RequestSound(id); }, Effects::ParticleOwnerStatesOf(world),
-        &m_sprites);
+        Effects::ParticleActorHandsAmong(world.Actors(), world.HeroIndex()), Effects::ParticleOwnerBonesOf(world),
+        [&world](Audio::SoundId id) { world.RequestSound(id); }, Effects::ParticleOwnerStatesOf(world), &m_sprites);
     if (!stepped.HasValue())
         return Core::Unexpected(std::format("0x634d22 → 0x5446e0: el paso de las partículas del login falla con el "
                                             "error {}",
                                             static_cast<unsigned>(stepped.Error())));
-    return {};
+    return FrameFlow::Next;
 }
 
 void LoginScene::BreatheTheHorse(const Kernel::DarkHorse& drawn)
@@ -1302,8 +1396,8 @@ void LoginScene::AddTheMessage(std::size_t index, std::span<const std::string_vi
         return;
     }
     const std::string text = Ui::PlaceArguments(Ui::TextAt(m_texts, index).value_or(std::string_view{}), arguments);
-    if (auto added = Chat::AddGameMessage(m_context.world->Runtime(), *m_context.textMeasure, m_screen, {}, text,
-                                          Ui::SystemMessage);
+    if (auto added = Chat::AddGameMessage(*m_context.world, m_context.world->Runtime().chat, *m_context.textMeasure,
+                                          m_screen, {}, text, Ui::SystemMessage);
         !added.HasValue())
     {
         m_failure = added.Error();
@@ -1373,7 +1467,7 @@ void LoginScene::OpenTheCredits()
     FollowTheCredits(m_credits.Open());
     if (m_context.world != nullptr)
     {
-        auto& music = m_context.world->Runtime().music;
+        auto& music = m_context.world->Music();
         Music::Stop(music, Music::Track::MainTheme);
         Music::Play(music, Music::Track::MuTheme);
     }
@@ -1400,13 +1494,13 @@ void LoginScene::FollowTheCredits(const FrontEnd::CreditsStep& step)
     {
         if (step.buttonClickSound && close == step.closes - 1)
         {
-            CharacterWorld().Runtime().RequestSound(ButtonClickSound);
+            CharacterWorld().RequestSound(ButtonClickSound);
         }
         m_ui.Close(m_credits);
         m_session->SendCreditsNotice();
         if (m_context.world != nullptr)
         {
-            auto& music = m_context.world->Runtime().music;
+            auto& music = m_context.world->Music();
             Music::Stop(music, Music::Track::MuTheme);
             Music::Play(music, Music::Track::MainTheme);
         }
@@ -1507,8 +1601,9 @@ void LoginScene::StepTheWindows(const Input::InputState& input)
             }
             else if (&window == &m_options)
             {
-                if (const std::optional<FrontEnd::OptionsEvent> event = m_options.Step(
-                        input, m_screen, StepMs, Hud::OptionsSettingsOf(CharacterWorld().Runtime()), turn))
+                if (const std::optional<FrontEnd::OptionsEvent> event =
+                        m_options.Step(input, m_screen, StepMs,
+                                       Hud::OptionsSettingsOf(CharacterWorld(), CharacterWorld().Runtime().chat), turn))
                 {
                     OnOptionsEvent(*event);
                 }
@@ -1540,16 +1635,15 @@ void LoginScene::StepTheWindows(const Input::InputState& input)
                 FollowTheCredits(m_credits.Step(input, m_screen, StepMs, turn));
             }
         },
-        [&] { CharacterWorld().Runtime().RequestSound(ButtonClickSound); });
+        [&] { CharacterWorld().RequestSound(ButtonClickSound); });
 }
 
 void LoginScene::OnOptionsEvent(const FrontEnd::OptionsEvent& event)
 {
     // The close button (without sound) and Esc (with the 0x19) already closed them.
-    Kernel::WorldRuntime& runtime = CharacterWorld().Runtime();
-    Hud::ApplyOption(runtime, event);
+    Hud::ApplyOption(CharacterWorld(), CharacterWorld().Runtime().chat, event);
     if (event.kind == FrontEnd::OptionsEvent::Kind::Volume)
-        runtime.SetSoundVolume(static_cast<std::uint8_t>(event.value));
+        CharacterWorld().SetSoundVolume(static_cast<std::uint8_t>(event.value));
 }
 
 void LoginScene::OnEscapeEvent(const FrontEnd::EscapeWindowEvent& event)
@@ -1620,98 +1714,179 @@ Assets::TextureBufferSize LoginScene::BufferSize(Render::TextureSlot slot) const
     return IsWindowTexture(slot) ? m_windowTextures.BufferSize(slot) : m_textures.BufferSize(slot);
 }
 
+struct LoginScene::DrawFrame
+{
+    LoginScene& scene;
+    Render::Frame::SceneCanvas& canvas;
+    float alpha = 0.0f;
+    // The camera's 3D pass, in the viewport of 0x620db0(0, 25, 640, 430).
+    Render::Pass3D pass{};
+    // The original's frames this draw stands for (0x602ed0's), and the pose buffer the models publish to: the global
+    // one (0x68b181c) in a frame of the original, a copy between frames.
+    int nativeFrames = 0;
+    Kernel::PoseBuffer projection{};
+    Kernel::PoseBuffer* carry = nullptr;
+    Actors::Drawing::DrawnCharacter character{};
+    Actors::Drawing::DrawnObject horse{};
+    // The notices' and the old area's frames (0x554810 and 0x5554e0): with zero, the 2D draws on a copy of the HUD.
+    bool projecting = false;
+    Kernel::HudState projectedHud{};
+    Kernel::HudState* hud = nullptr;
+};
+
+// 0x6350b0 without the fade (Q-C66): it draws nothing with its color.
 void LoginScene::Render(Render::Frame::SceneCanvas& canvas, float alpha)
 {
+    DrawFrame draw{.scene = *this, .canvas = canvas, .alpha = alpha};
+    if (auto drawn = RunTheStages(DrawStages(), draw); !drawn.HasValue())
+        m_failure = drawn.Error();
+}
+
+std::span<const FrameStage<LoginScene::DrawFrame>> LoginScene::DrawStages()
+{
+    static constexpr std::array<FrameStage<DrawFrame>, 10> Stages{{
+        {"camera", 0x635101, &OnTheScene<&LoginScene::PlaceTheCamera>},
+        {"backgrounds", 0x635127, &OnTheScene<&LoginScene::DrawTheBackgrounds>},
+        {"trapezoid", 0x6351b7, &OnTheScene<&LoginScene::CutTheTrapezoid>},
+        {"world pass", 0x6351e8, &OnTheScene<&LoginScene::DrawTheWorldPass>},
+        {"eye pass", 0x635231, &OnTheScene<&LoginScene::DrawTheEyePass>},
+        {"sands", 0x6352cd, &OnTheScene<&LoginScene::DrawTheSands>},
+        {"texts", 0x6353e1, &OnTheScene<&LoginScene::DrawTheTexts>},
+        {"messages", 0x63552a, &OnTheScene<&LoginScene::DrawTheNotices>},
+        {"windows", 0x63555b, &OnTheScene<&LoginScene::DrawTheWindows>},
+        {"cursor", 0x635560, &OnTheScene<&LoginScene::DrawTheCursor>},
+    }};
+    return Stages;
+}
+
+std::span<const FrameStage<LoginScene::DrawFrame>> LoginScene::WorldPassStages()
+{
+    static constexpr std::array<FrameStage<DrawFrame>, 9> Stages{{
+        {"credits", 0x6351f0, &OnTheScene<&LoginScene::SkipTheWorldForTheCredits>},
+        {"terrain", 0x635201, &OnTheScene<&LoginScene::DrawTheTerrain>},
+        {"characters", 0x635206, &OnTheScene<&LoginScene::DrawTheCharacters>},
+        {"horse", 0x63520b, &OnTheScene<&LoginScene::DrawTheHorse>},
+        {"objects", 0x635210, &OnTheScene<&LoginScene::DrawTheObjects>},
+        {"joints", 0x635217, &OnTheScene<&LoginScene::DrawTheJoints>},
+        {"model effects", 0x63521e, &OnTheScene<&LoginScene::DrawTheModelEffects>},
+        {"sprites seen", 0x635226, &OnTheScene<&LoginScene::MarkTheSpritesSeen>},
+        {"leaves", 0x63522b, &OnTheScene<&LoginScene::DrawTheLeaves>},
+    }};
+    return Stages;
+}
+
+// Scene 2's shared camera (0x635ae0). 0x6350d3..0x6350e1: the hero is written here, not on entering or in the step.
+StageResult LoginScene::PlaceTheCamera(DrawFrame& draw)
+{
     // The windows read the next step's mouse with this screen.
-    m_screen = canvas.screen;
-    Render::SpriteBatch& sprites = canvas.sprites;
-    // 1 and 2: the normal blend, the white and the two backgrounds.
-    sprites.SetBlend(Render::BlendMode::Alpha);
-    sprites.SetColor(White);
-    sprites.Quad(Background(0x15, 0.0f));
-    sprites.Quad(Background(0x16, 320.0f));
-    // 3 and 4: the end of the 2D (0x621a90) and the 3D pass. The pass that draws nothing, from 0x620db0(0, 0, w, 48),
-    // does not go.
-    canvas.flushSprites();
-    // Scene 2's shared camera (0x635ae0), in the viewport of 0x620db0(0, 25, 640, 430).
-    // 0x6350d3..0x6350e1: the hero is written here, not on entering or in the step.
+    m_screen = draw.canvas.screen;
     Camera::GameCameraInput& cameraInput = CameraInputState();
     cameraInput.hero = Camera::LoginHeroPosition;
     cameraInput.scene = Terrain::CullingScene::Login;
     cameraInput.map = m_world ? m_world->map : EmberMap;
-    const Render::Camera3D camera = Camera::CameraForFrame(CameraState(), cameraInput, m_cameraFrames,
-                                                           canvas.frameClock, OriginalFramePaceOf(m_context.pacing));
-    m_drawnCamera = camera;
-    const Render::Pass3D pass = Render::MakePass3D(canvas.screen, Camera::WorldViewport, camera);
-    // 0x6351b7: 0x5fbb00(w · 0.0015625, &hero), the range and the trapezoid, which goes to the global (0x5fbeef →
-    // 0x5fb570). With level 0: the effective level's transition (0x5fb70e..0x5fb73d) does not run here; with the
-    // requested level at 0 after 0x635ae0 and the effective one at 0 from the .bss, it makes no difference (08 P-C41
-    // d). The login's hero, map and yaw are fixed: an intermediate draw writes the same trapezoid as the last frame.
-    m_terrainRange = Terrain::TerrainRangeOf(pass.view, camera);
+    m_drawnCamera = Camera::CameraForFrame(CameraState(), cameraInput, m_cameraFrames, draw.canvas.frameClock,
+                                           OriginalFramePaceOf(m_context.pacing));
+    draw.pass = Render::MakePass3D(draw.canvas.screen, Camera::WorldViewport, m_drawnCamera);
+    return FrameFlow::Next;
+}
+
+// 1 and 2: the normal blend, the white and the two backgrounds. 3: the end of the 2D (0x621a90); the pass that draws
+// nothing, from 0x620db0(0, 0, w, 48), does not go.
+StageResult LoginScene::DrawTheBackgrounds(DrawFrame& draw)
+{
+    Render::SpriteBatch& sprites = draw.canvas.sprites;
+    sprites.SetBlend(Render::BlendMode::Alpha);
+    sprites.SetColor(White);
+    sprites.Quad(Background(0x15, 0.0f));
+    sprites.Quad(Background(0x16, 320.0f));
+    draw.canvas.flushSprites();
+    return FrameFlow::Next;
+}
+
+// 0x6351b7: 0x5fbb00(w · 0.0015625, &hero), the range and the trapezoid, which goes to the global (0x5fbeef →
+// 0x5fb570). With level 0: the effective level's transition (0x5fb70e..0x5fb73d) does not run here; with the requested
+// level at 0 after 0x635ae0 and the effective one at 0 from the .bss, it makes no difference (08 P-C41 d). The login's
+// hero, map and yaw are fixed: an intermediate draw writes the same trapezoid as the last frame.
+StageResult LoginScene::CutTheTrapezoid(DrawFrame& draw)
+{
+    const Camera::GameCameraInput& cameraInput = CameraInputState();
+    m_terrainRange = Terrain::TerrainRangeOf(draw.pass.view, m_drawnCamera);
     DynamicLight().PublishRange(m_terrainRange);
-    Terrain::TerrainPolygon& polygon = SharedTerrainPolygon();
-    polygon =
-        Terrain::TerrainPolygonOf(Terrain::CullingScene::Login, cameraInput.map, cameraInput.hero, camera.angles.z);
-    canvas.models.Begin(pass);
-    // 0x6351f0: with the credits open (+0x4584), neither the terrain nor the models (0x5fc260..0x5306a0, with
-    // 0x549510); the sprites and the particles go on. What runs once per drawn frame runs once in the first draw after:
-    // the object effects, 0x505820, the cloth and the scepter, as with the connect.
-    const bool credits = m_credits.IsOpen();
-    if (credits)
+    SharedTerrainPolygon() = Terrain::TerrainPolygonOf(Terrain::CullingScene::Login, cameraInput.map, cameraInput.hero,
+                                                       m_drawnCamera.angles.z);
+    return FrameFlow::Next;
+}
+
+// 4: the 3D pass in 0x620db0(0, 25, 640, 430).
+StageResult LoginScene::DrawTheWorldPass(DrawFrame& draw)
+{
+    draw.canvas.models.Begin(draw.pass);
+    auto drawn = RunTheStages(WorldPassStages(), draw);
+    draw.canvas.flushModels();
+    return Then(std::move(drawn));
+}
+
+// The frame's sprites, the ones the character's draw asked for (the cloth's 30 sparkles, 0x455930, and the scepter's
+// five, 0x509340): with the modelview at identity (0x6213e0), 0x549440(0), and the particles (0x548550(0)). Without
+// any, the eye pass draws nothing and is not opened.
+StageResult LoginScene::DrawTheEyePass(DrawFrame& draw)
+{
+    if (!m_sprites.Any() && !CharacterWorld().Particles().Any())
+        return FrameFlow::Next;
+    Render::Frame::SceneCanvas& canvas = draw.canvas;
+    Render::Pass3D eye = draw.pass;
+    eye.view = glm::mat4(1.0f);
+    canvas.models.Begin(eye);
+    Particles::DrawFrameSprites(canvas.models, m_sprites, m_models, Render::ViewRows(draw.pass.view));
+    const auto clock = static_cast<float>(std::chrono::duration<double, std::milli>(canvas.frameClock).count());
+    const auto particles = Effects::DrawParticles(canvas.models, CharacterWorld().Particles(), m_models,
+                                                  Render::ViewRows(draw.pass.view), clock);
+    if (!particles.HasValue())
     {
-        m_objectEffectFrames = {};
-        m_fullSetScanFrames = {};
-        m_characterCloth.RestartTheClock();
-    }
-    else
-    {
-        // 0x5fc260(0): the terrain, before the characters.
-        m_terrain.DrawTerrain(canvas.models, canvas.frameClock, m_terrainRange, polygon, CameraState().fixedHeight,
-                              &DynamicLight().Lighting());
-        DrawTheGroundMarks(canvas.models);
-        DrawTheModels(canvas, alpha);
+        ReportParticleFailure(particles.Error());
     }
     canvas.flushModels();
-    // The frame's sprites, the ones the character's draw asked for (the cloth's 30 sparkles, 0x455930, and the
-    // scepter's five, 0x509340): 0x549510 and, with the modelview at identity (0x6213e0), 0x549440(0), and the
-    // particles (0x548550(0)). Without any, the eye pass draws nothing and is not opened.
-    if (m_sprites.Any() || CharacterWorld().Particles().Any())
-    {
-        if (!credits)
-        {
-            m_sprites.MarkSeen();
-        }
-        Render::Pass3D eye = pass;
-        eye.view = glm::mat4(1.0f);
-        canvas.models.Begin(eye);
-        Particles::DrawFrameSprites(canvas.models, m_sprites, m_models, Render::ViewRows(pass.view));
-        const auto clock = static_cast<float>(std::chrono::duration<double, std::milli>(canvas.frameClock).count());
-        const auto particles = Effects::DrawParticles(canvas.models, CharacterWorld().Particles(), m_models,
-                                                      Render::ViewRows(pass.view), clock);
-        if (!particles.HasValue())
-        {
-            ReportParticleFailure(particles.Error());
-        }
-        canvas.flushModels();
-    }
-    // 5: the two sands, additive.
+    return FrameFlow::Next;
+}
+
+// 5: the two sands, additive.
+StageResult LoginScene::DrawTheSands(DrawFrame& draw)
+{
+    Render::SpriteBatch& sprites = draw.canvas.sprites;
     sprites.SetBlend(Render::BlendMode::Alpha);
     sprites.SetColor(HalfWhite);
     sprites.SetBlend(Render::BlendMode::Additive);
     sprites.SetColor(SandColor);
-    sprites.SkewedQuad(SandQuad(SlowSand, canvas.frameClock));
-    sprites.SkewedQuad(SandQuad(FastSand, canvas.frameClock));
-    // 6: the texts, with the additive blend that remained (0x554000 does not change it).
-    sprites.SetColor(TextColor);
-    DrawTexts(canvas);
-    // 7: the fade draws nothing (Q-C66). The notices (0x554810, which sets the normal blend and the white,
-    // 0x554819..0x554845) and the old area. 8: the UI, each window with its image and its color. 9: the cursor
-    // (0x635560).
-    const bool projecting = m_messageFrames.FramesAt(canvas.frameClock, OriginalFramePaceOf(m_context.pacing)) == 0;
-    Kernel::HudState projected;
-    Kernel::HudState& hud = projecting ? (projected = CharacterWorld().Runtime().hud) : CharacterWorld().Runtime().hud;
-    DrawTheMessages(canvas, hud);
-    // 0x65fe00: from the tail to the head, the last one opened or pressed on top (Q-C84).
+    sprites.SkewedQuad(SandQuad(SlowSand, draw.canvas.frameClock));
+    sprites.SkewedQuad(SandQuad(FastSand, draw.canvas.frameClock));
+    return FrameFlow::Next;
+}
+
+// 6: the texts, with the additive blend that remained (0x554000 does not change it).
+StageResult LoginScene::DrawTheTexts(DrawFrame& draw)
+{
+    draw.canvas.sprites.SetColor(TextColor);
+    DrawTexts(draw.canvas);
+    return FrameFlow::Next;
+}
+
+// 7: the fade draws nothing (Q-C66). The notices (0x554810, which sets the normal blend and the white,
+// 0x554819..0x554845) and the old area (0x5554e0).
+StageResult LoginScene::DrawTheNotices(DrawFrame& draw)
+{
+    draw.projecting = m_messageFrames.FramesAt(draw.canvas.frameClock, OriginalFramePaceOf(m_context.pacing)) == 0;
+    Kernel::HudState& hud = CharacterWorld().Hud();
+    draw.hud = draw.projecting ? &(draw.projectedHud = hud) : &hud;
+    DrawTheMessages(draw.canvas, *draw.hud);
+    return FrameFlow::Next;
+}
+
+// 8: the UI (0x65fe00), each window with its image and its color, from the tail to the head: the last one opened or
+// pressed on top (Q-C84).
+StageResult LoginScene::DrawTheWindows(DrawFrame& draw)
+{
+    Render::Frame::SceneCanvas& canvas = draw.canvas;
+    Render::SpriteBatch& sprites = canvas.sprites;
     for (Ui::NewUiWindow* window : m_ui.DrawOrder())
     {
         if (window == &m_serverList)
@@ -1726,11 +1901,11 @@ void LoginScene::Render(Render::Frame::SceneCanvas& canvas, float alpha)
         {
             m_login.Draw(Ui::OldWindowDrawContext{.sprites = sprites,
                                                   .text = canvas.text,
-                                                  .dcFont = hud.dcFont,
-                                                  .textColors = hud.textColors,
+                                                  .dcFont = draw.hud->dcFont,
+                                                  .textColors = draw.hud->textColors,
                                                   .arrowHeld = m_context.input != nullptr &&
                                                                Ui::AnArrowIsDown(*m_context.input)},
-                         canvas.screen, projecting);
+                         canvas.screen, draw.projecting);
         }
         else if (window == &m_notice)
         {
@@ -1742,17 +1917,256 @@ void LoginScene::Render(Render::Frame::SceneCanvas& canvas, float alpha)
         }
         else if (window == &m_options)
         {
-            m_options.Draw(sprites, canvas.text, canvas.screen, Hud::OptionsSettingsOf(CharacterWorld().Runtime()));
+            m_options.Draw(sprites, canvas.text, canvas.screen,
+                           Hud::OptionsSettingsOf(CharacterWorld(), CharacterWorld().Runtime().chat));
         }
         else if (window == &m_credits)
         {
             m_credits.Draw(sprites, canvas.text, canvas.screen);
         }
     }
+    return FrameFlow::Next;
+}
+
+// 9: the cursor (0x5ac2d0).
+StageResult LoginScene::DrawTheCursor(DrawFrame& draw)
+{
     if (m_context.input != nullptr)
     {
-        Ui::DrawGameCursor(sprites, *m_context.input, canvas.screen);
+        Ui::DrawGameCursor(draw.canvas.sprites, *m_context.input, draw.canvas.screen);
     }
+    return FrameFlow::Next;
+}
+
+// 0x6351f0: with the credits open (+0x4584), neither the terrain nor the models (0x5fc260..0x5306a0, with 0x549510);
+// the sprites and the particles go on. What runs once per drawn frame runs once in the first draw after: the object
+// effects, 0x505820, the cloth and the scepter, as with the connect.
+StageResult LoginScene::SkipTheWorldForTheCredits(DrawFrame& /*draw*/)
+{
+    if (!m_credits.IsOpen())
+        return FrameFlow::Next;
+    m_objectEffectFrames = {};
+    m_fullSetScanFrames = {};
+    m_characterCloth.RestartTheClock();
+    return FrameFlow::EndHere;
+}
+
+// 0x5fc260(0): the terrain, before the characters.
+StageResult LoginScene::DrawTheTerrain(DrawFrame& draw)
+{
+    m_terrain.DrawTerrain(draw.canvas.models, draw.canvas.frameClock, m_terrainRange, SharedTerrainPolygon(),
+                          CameraState().fixedHeight, &DynamicLight().Lighting());
+    DrawTheGroundMarks(draw.canvas.models);
+    return FrameFlow::Next;
+}
+
+// The character (0x510d00 → 0x50ba30, with the terrain light at its place plus its own) and, at the end of 0x50ba30,
+// the raven (0x4182f0), if it passes the trapezoid; its bones from the step's state stay for the next one's spark
+// (Q-C133).
+StageResult LoginScene::DrawTheCharacters(DrawFrame& draw)
+{
+    draw.nativeFrames = m_objectEffectFrames.FramesAt(draw.canvas.frameClock, OriginalFramePaceOf(m_context.pacing));
+    if (draw.nativeFrames == 0)
+        draw.projection = CharacterWorld().PoseCarry();
+    draw.carry = draw.nativeFrames > 0 ? &CharacterWorld().PoseCarry() : &draw.projection;
+    Kernel::ActorState& actor = CharacterWorld().Actors()[FrontEnd::LoginActorSlot];
+    draw.character = TheCharacterToDraw(draw.alpha);
+    // Q-C410: 0x6349a0 builds the login's with 0x517270 → 0x511290, which sets its +0x11c to 1 (0x511bf7) and gives it
+    // its bone buffer (+0x120, 0x5123c4..0x5123ff). 0x510d00 → 0x50ba30 → 0x6001b0 poses the body there (0x600259),
+    // starting from what its previous draw left and not from the global; only what hangs goes to the global
+    // (0x68b181c).
+    draw.character.poseBones = [&actor, carry = draw.carry](std::uint16_t model)
+    {
+        return model == Tables::PlayerSkeletonModel ? std::span<const Math::BoneTransform>(actor.bodyPose)
+                                                    : std::span<const Math::BoneTransform>(carry->bones);
+    };
+    draw.character.onPose = [this, carry = draw.carry](std::uint16_t model, std::span<const Math::BoneTransform> bones,
+                                                       const Models::ObjectTransform& transform, bool translated)
+    {
+        if (model == Tables::PlayerSkeletonModel)
+            return;
+        if (auto result = Actors::Drawing::PublishPoseRaw(*carry, m_models, model, bones, transform, translated);
+            !result.HasValue())
+            m_failure = result.Error();
+    };
+    if (!actor.alive || !actor.seen)
+        return FrameFlow::Next;
+    DrawTheCharacter(draw, actor);
+    if (actor.darkSpirit)
+        DrawTheRaven(draw.canvas, draw.alpha, draw.carry);
+    return FrameFlow::Next;
+}
+
+// With the global flow and Player.bmd, the same 0x50ba30 as the game: the body, the parts and the cloth, and then what
+// hangs and the effects (0x50db57..0x510a7a), which do not look at the scene except 0x510ef0.
+void LoginScene::DrawTheCharacter(DrawFrame& draw, Kernel::ActorState& actor)
+{
+    Render::Frame::SceneCanvas& canvas = draw.canvas;
+    const Actors::FullSetScan scan =
+        ScanTheCharacter(draw.character.appearance,
+                         m_fullSetScanFrames.FramesAt(canvas.frameClock, OriginalFramePaceOf(m_context.pacing)));
+    const Models::Skeleton* skeleton = m_models.SkeletonOf(Tables::PlayerSkeletonModelId);
+    if (m_context.cloth == nullptr || skeleton == nullptr || skeleton->actions.empty())
+        return;
+    Kernel::WorldState& world = CharacterWorld();
+    const bool originalFrame = draw.nativeFrames > 0;
+    // Between frames, the item globals on copies, like GameScene and SelectionWorld, for the parts and for what hangs.
+    std::optional<Actors::Drawing::GameItemRenderState> projectedItems;
+    std::optional<Kernel::ObjectModelStepState> projectedModels;
+    std::optional<Crt::CrtRandom> projectedRandom;
+    const Actors::Drawing::ItemDrawResources itemResources{
+        .frameClock = canvas.frameClock,
+        .random = originalFrame ? m_context.cloth->random : projectedRandom.emplace(m_context.cloth->random),
+        .itemRender = originalFrame ? world.Runtime().itemRender : projectedItems.emplace(world.Runtime().itemRender),
+        .sprites = m_sprites,
+        .poseCarry = *draw.carry,
+        .modelState = originalFrame ? world.Runtime().worldObjects.modelState
+                                    : projectedModels.emplace(world.Runtime().worldObjects.modelState),
+        .joints = world.DrawTail().joints,
+        .effects = world.Map().effects,
+        .map = world.CurrentMap(),
+        .originalFrame = originalFrame,
+        .glowDetail = world.GameUi().glowDetail};
+    Actors::Drawing::DrawCharacter(canvas.models, m_models, draw.character, canvas.frameClock,
+                                   Actors::Drawing::CharacterDrawPass::Shadow);
+    Actors::Drawing::ItemSpecialDrawContext special;
+    Actors::Drawing::ItemDrawContext itemContext;
+    Actors::Drawing::FillItemDrawContexts(special, itemContext, itemResources);
+    Session::FillItemCreators(itemContext, itemResources);
+    // 0x50bcec: the shadow copies the scale and the position to the 0x20b (WorldState::PlaceShadowModel), only in a
+    // frame of the original.
+    if (originalFrame && Actors::Drawing::DrawsTheShadow(draw.character))
+        world.PlaceShadowModel(actor);
+    if (auto parts = Actors::Drawing::DrawPlayerParts(canvas.models, m_models, draw.character, actor, canvas.frameClock,
+                                                      itemContext);
+        !parts.HasValue())
+    {
+        m_failure = parts.Error() + ", en el personaje del login";
+        return;
+    }
+    Actors::Drawing::DrawCharacter(canvas.models, m_models, draw.character, canvas.frameClock,
+                                   Actors::Drawing::CharacterDrawPass::Cloth);
+    DrawTheTail(canvas, actor, draw.character, itemResources, scan, draw.nativeFrames);
+}
+
+// 0x4453b0 → 0x445260, with scene 2's scale.
+StageResult LoginScene::DrawTheHorse(DrawFrame& draw)
+{
+    draw.horse = Pets::DrawnDarkHorse(m_horse, m_models.SkeletonOf(Models::ModelId{Pets::DarkHorseModel}),
+                                      draw.character.object, Pets::DarkHorseLoginScale, draw.alpha);
+    if (auto result = Actors::Drawing::PublishPose(*draw.carry, m_models, draw.horse, true); !result.HasValue())
+        m_failure = result.Error();
+    draw.horse.retainedMeshes = draw.carry->meshes;
+    Actors::Drawing::DrawDarkHorse(draw.canvas.models, m_models, draw.horse,
+                                   Maps::MapId{m_world ? m_world->map : EmberMap}, draw.canvas.frameClock);
+    return FrameFlow::Next;
+}
+
+// 0x6046a0 → 0x602e90, with 0x5ffce0's color: the world objects and the logo, sector by sector, with 0x602ed0's work:
+// one rand() per object and the lantern's two sprites at bones 8 and 9 of the global pose buffer. What hangs from the
+// character overwrote it before; the horse, if drawn (0x5ffdf0, with alpha from 0.01), after.
+StageResult LoginScene::DrawTheObjects(DrawFrame& draw)
+{
+    constexpr float Drawn = 0.01f;
+    std::vector<Actors::Drawing::PosedInTheBuffer> posed;
+    if (m_horse.alpha >= Drawn)
+    {
+        posed.push_back(Actors::Drawing::PosedInTheBuffer{&m_models, draw.horse});
+    }
+    const LoginObjectModels objects(m_worldModels, m_logo);
+    Kernel::PoseBuffer* carry = draw.carry;
+    WorldObjects::DrawWorldObjects(
+        draw.canvas.models, objects, m_objects, SharedTerrainPolygon(), &DynamicLight().Lighting(),
+        m_world ? m_world->map : 0, draw.canvas.frameClock, draw.alpha,
+        WorldObjects::ObjectFrameEffects{.random = m_context.cloth != nullptr ? &m_context.cloth->random : nullptr,
+                                         .sprites = &m_sprites,
+                                         .particles = &CharacterWorld().Particles(),
+                                         .posedBefore = posed,
+                                         .scene = WorldObjects::ObjectScene::Login,
+                                         .frames = draw.nativeFrames,
+                                         .lastRandoms = m_objectEffectRandoms,
+                                         .onPose =
+                                             [this, carry, &objects](const Actors::Drawing::DrawnObject& object)
+                                         {
+                                             auto result = Actors::Drawing::PublishPose(*carry, objects, object, true);
+                                             if (!result.HasValue())
+                                                 m_failure = result.Error();
+                                             return result;
+                                         },
+                                         .retainedPose = carry,
+                                         .publishProjectedPose = true,
+                                         .objectDrawCounter = &CharacterWorld().Runtime().worldObjects.drawCounter,
+                                         .modelEffects = &CharacterWorld().Map().effects,
+                                         .onFailure = [this](const std::string& error) { m_failure = error; }});
+    return FrameFlow::Next;
+}
+
+// 0x53c6a0(0), after the objects (0x6046a0) and before the model effects: the world's joints. Only a frame of the
+// original takes the rand() of its draw (the turns of the 0x610/6 and /8); between frames they go on a copy and repeat
+// the saved turns.
+StageResult LoginScene::DrawTheJoints(DrawFrame& draw)
+{
+    const float jointClock =
+        static_cast<float>(std::chrono::duration<double, std::milli>(draw.canvas.frameClock).count());
+    Crt::CrtRandom projectedJointRandom = CharacterRandomWorld().random;
+    const Joints::JointDrawResources jointResources{draw.nativeFrames > 0 ? CharacterRandomWorld().random
+                                                                          : projectedJointRandom,
+                                                    m_sprites, draw.nativeFrames > 0, jointClock};
+    if (auto joints = Joints::DrawJoints(draw.canvas.models, CharacterWorld().DrawTail().joints, 0, jointResources);
+        !joints.HasValue())
+        m_failure = joints.Error();
+    return FrameFlow::Next;
+}
+
+// 0x52d620(0), after the joints, with the game's draw: the dragon through the generic path (0x52da92 → 0x602e90) and
+// the meteor 0xc2/9 with its +0x64 at 1 (the blendMesh, 0x51adb5; Effects/WizardEffectDrawing). The position goes
+// `alpha` of one more step (D-C4).
+StageResult LoginScene::DrawTheModelEffects(DrawFrame& draw)
+{
+    Render::Frame::SceneCanvas& canvas = draw.canvas;
+    Kernel::PoseBuffer& carry = *draw.carry;
+    const LoginEffectModels effectModels(m_worldModels, m_models);
+    const Terrain::SphereFrustum frustum = Terrain::SphereFrustumOf(canvas.models.Pass().view, m_drawnCamera);
+    const std::span<Effects::ModelEffect> table = CharacterWorld().Map().effects.Effects();
+    const Terrain::TerrainLighting* lighting = &DynamicLight().Lighting();
+    const Terrain::WorldTerrain* terrain = m_terrain.Terrain();
+    Core::Expected<void, std::string> effects;
+    if (terrain != nullptr && terrain->heights)
+    {
+        Effects::ModelEffectDrawResources resources{
+            *terrain->heights,
+            static_cast<float>(std::chrono::duration<double, std::milli>(canvas.frameClock).count())};
+        resources.onPose = [&](const Actors::Drawing::DrawnObject& object)
+        { return Actors::Drawing::PublishPose(carry, effectModels, object, true); };
+        resources.onUntranslatedPose = [&](const Actors::Drawing::DrawnObject& object)
+        { return Actors::Drawing::PublishPose(carry, effectModels, object, false); };
+        resources.posedMeshes = [&]() { return std::span<const Models::SkinnedMesh>(carry.meshes); };
+        resources.dynamicLighting = &DynamicLight().Lighting();
+        resources.originalFrame = draw.nativeFrames > 0;
+        effects = Effects::DrawGameModelEffects(canvas.models, effectModels, table, frustum, lighting,
+                                                canvas.frameClock, draw.alpha, resources, 0);
+    }
+    else
+        effects = Effects::DrawGameModelEffects(canvas.models, effectModels, table, frustum, lighting,
+                                                canvas.frameClock, draw.alpha);
+    if (!effects.HasValue())
+        m_failure = effects.Error();
+    return FrameFlow::Next;
+}
+
+// 0x549510: sets +0x16c of the live sprites, before the eye pass draws them.
+StageResult LoginScene::MarkTheSpritesSeen(DrawFrame& /*draw*/)
+{
+    m_sprites.MarkSeen();
+    return FrameFlow::Next;
+}
+
+// 0x5306a0, after 0x549510: the embers, in the world.
+StageResult LoginScene::DrawTheLeaves(DrawFrame& draw)
+{
+    Weather::DrawLeaves(draw.canvas.models, m_leaves);
+    m_drawnSinceEntering = true;
+    return FrameFlow::Next;
 }
 
 // The grass pass before them (0x5fc332..0x5fc353) draws nothing in this view: no cell of it has layer 1 at 0 or 1,
@@ -1835,7 +2249,7 @@ Actors::Drawing::DrawnCharacter LoginScene::TheCharacterToDraw(float alpha)
         // without +0x3e4, outside the maps without shadow and, with the mounted pets, in the safe zone (+0x3e2,
         // 0x50bc52).
         character.safeZone = actor.safeZone != 0;
-        character.castsShadow = Actors::Drawing::CastsShadow(actor, CharacterWorld().Runtime().map);
+        character.castsShadow = Actors::Drawing::CastsShadow(actor, CharacterWorld().CurrentMap());
     }
     character.light = TerrainLightAt(character.object.position) + actor.light;
     character.cloth = &m_characterCloth;
@@ -1844,185 +2258,6 @@ Actors::Drawing::DrawnCharacter LoginScene::TheCharacterToDraw(float alpha)
     character.sprites = &m_sprites;
     character.pace = OriginalFramePaceOf(m_context.pacing);
     return character;
-}
-
-// The character (0x510d00 → 0x50ba30, with the terrain light at its place plus its own), the horse (0x4453b0 →
-// 0x445260, with scene 2's scale) and then the world objects with the logo (0x6046a0 → 0x602e90, with 0x5ffce0's
-// color).
-void LoginScene::DrawTheModels(Render::Frame::SceneCanvas& canvas, float alpha)
-{
-    const int nativeFrames = m_objectEffectFrames.FramesAt(canvas.frameClock, OriginalFramePaceOf(m_context.pacing));
-    Kernel::PoseBuffer projection;
-    if (nativeFrames == 0)
-        projection = CharacterWorld().PoseCarry();
-    auto& carry = nativeFrames > 0 ? CharacterWorld().PoseCarry() : projection;
-    Kernel::ActorState& actor = CharacterWorld().Actors()[FrontEnd::LoginActorSlot];
-    Actors::Drawing::DrawnCharacter character = TheCharacterToDraw(alpha);
-    // Q-C410: 0x6349a0 builds the login's with 0x517270 → 0x511290, which sets its +0x11c to 1 (0x511bf7) and gives it
-    // its bone buffer (+0x120, 0x5123c4..0x5123ff). 0x510d00 → 0x50ba30 → 0x6001b0 poses the body there (0x600259),
-    // starting from what its previous draw left and not from the global; only what hangs goes to the global
-    // (0x68b181c).
-    character.poseBones = [&](std::uint16_t model)
-    {
-        return model == Tables::PlayerSkeletonModel ? std::span<const Math::BoneTransform>(actor.bodyPose)
-                                                    : std::span<const Math::BoneTransform>(carry.bones);
-    };
-    character.onPose = [&](std::uint16_t model, std::span<const Math::BoneTransform> bones,
-                           const Models::ObjectTransform& transform, bool translated)
-    {
-        if (model == Tables::PlayerSkeletonModel)
-            return;
-        if (auto result = Actors::Drawing::PublishPoseRaw(carry, m_models, model, bones, transform, translated);
-            !result.HasValue())
-            m_failure = result.Error();
-    };
-    if (actor.alive && actor.seen)
-    {
-        const Actors::FullSetScan scan =
-            ScanTheCharacter(character.appearance,
-                             m_fullSetScanFrames.FramesAt(canvas.frameClock, OriginalFramePaceOf(m_context.pacing)));
-        // With the global flow and Player.bmd, the same 0x50ba30 as the game: the body, the parts and the cloth, and
-        // then what hangs and the effects (0x50db57..0x510a7a), which do not look at the scene except 0x510ef0.
-        const Models::Skeleton* skeleton = m_models.SkeletonOf(Tables::PlayerSkeletonModelId);
-        if (m_context.cloth != nullptr && skeleton != nullptr && !skeleton->actions.empty())
-        {
-            Kernel::WorldState& world = CharacterWorld();
-            const bool originalFrame = nativeFrames > 0;
-            // Between frames, the item globals on copies, like GameScene and SelectionWorld, for the parts and for
-            // what hangs.
-            std::optional<Actors::Drawing::GameItemRenderState> projectedItems;
-            std::optional<Kernel::ObjectModelStepState> projectedModels;
-            std::optional<Crt::CrtRandom> projectedRandom;
-            const Actors::Drawing::ItemDrawResources itemResources{
-                .frameClock = canvas.frameClock,
-                .random = originalFrame ? m_context.cloth->random : projectedRandom.emplace(m_context.cloth->random),
-                .itemRender =
-                    originalFrame ? world.Runtime().itemRender : projectedItems.emplace(world.Runtime().itemRender),
-                .sprites = m_sprites,
-                .poseCarry = carry,
-                .modelState = originalFrame ? world.Runtime().worldObjects.modelState
-                                            : projectedModels.emplace(world.Runtime().worldObjects.modelState),
-                .joints = world.DrawTail().joints,
-                .effects = world.Map().effects,
-                .map = world.Runtime().map,
-                .originalFrame = originalFrame,
-                .glowDetail = world.Runtime().ui.glowDetail};
-            Actors::Drawing::DrawCharacter(canvas.models, m_models, character, canvas.frameClock,
-                                           Actors::Drawing::CharacterDrawPass::Shadow);
-            Actors::Drawing::ItemSpecialDrawContext special;
-            Actors::Drawing::ItemDrawContext itemContext;
-            Actors::Drawing::FillItemDrawContexts(special, itemContext, itemResources);
-            Session::FillItemCreators(itemContext, itemResources);
-            // 0x50bcec: the shadow copies the scale and the position to the 0x20b (WorldState::PlaceShadowModel), only
-            // in a frame of the original.
-            if (originalFrame && Actors::Drawing::DrawsTheShadow(character))
-                world.PlaceShadowModel(actor);
-            if (auto parts = Actors::Drawing::DrawPlayerParts(canvas.models, m_models, character, actor,
-                                                              canvas.frameClock, itemContext);
-                !parts.HasValue())
-            {
-                m_failure = parts.Error() + ", en el personaje del login";
-            }
-            else
-            {
-                Actors::Drawing::DrawCharacter(canvas.models, m_models, character, canvas.frameClock,
-                                               Actors::Drawing::CharacterDrawPass::Cloth);
-                DrawTheTail(canvas, actor, character, itemResources, scan, nativeFrames);
-            }
-        }
-    }
-    // 0x4182f0 at the end of 0x50ba30: the raven, if it passes the trapezoid; its bones from the step's state stay for
-    // the next one's spark (Q-C133).
-    if (actor.alive && actor.seen && actor.darkSpirit)
-    {
-        DrawTheRaven(canvas, alpha, &carry);
-    }
-
-    Actors::Drawing::DrawnObject horse =
-        Pets::DrawnDarkHorse(m_horse, m_models.SkeletonOf(Models::ModelId{Pets::DarkHorseModel}), character.object,
-                             Pets::DarkHorseLoginScale, alpha);
-    if (auto result = Actors::Drawing::PublishPose(carry, m_models, horse, true); !result.HasValue())
-        m_failure = result.Error();
-    horse.retainedMeshes = carry.meshes;
-    Actors::Drawing::DrawDarkHorse(canvas.models, m_models, horse, m_world ? m_world->map : EmberMap,
-                                   canvas.frameClock);
-
-    // 0x6046a0: the world objects and the logo, sector by sector, with 0x602ed0's work: one rand() per object and the
-    // lantern's two sprites at bones 8 and 9 of the global pose buffer. What hangs from the character overwrote it
-    // before; the horse, if drawn (0x5ffdf0, with alpha from 0.01), after.
-    constexpr float Drawn = 0.01f;
-    std::vector<Actors::Drawing::PosedInTheBuffer> posed;
-    if (m_horse.alpha >= Drawn)
-    {
-        posed.push_back(Actors::Drawing::PosedInTheBuffer{&m_models, horse});
-    }
-    const LoginObjectModels objects(m_worldModels, m_logo);
-    const Terrain::TerrainLighting* lighting = &DynamicLight().Lighting();
-    WorldObjects::DrawWorldObjects(
-        canvas.models, objects, m_objects, SharedTerrainPolygon(), lighting, m_world ? m_world->map : 0,
-        canvas.frameClock, alpha,
-        WorldObjects::ObjectFrameEffects{.random = m_context.cloth != nullptr ? &m_context.cloth->random : nullptr,
-                                         .sprites = &m_sprites,
-                                         .particles = &CharacterWorld().Particles(),
-                                         .posedBefore = posed,
-                                         .scene = WorldObjects::ObjectScene::Login,
-                                         .frames = nativeFrames,
-                                         .lastRandoms = m_objectEffectRandoms,
-                                         .onPose =
-                                             [&](const Actors::Drawing::DrawnObject& object)
-                                         {
-                                             auto result = Actors::Drawing::PublishPose(carry, objects, object, true);
-                                             if (!result.HasValue())
-                                                 m_failure = result.Error();
-                                             return result;
-                                         },
-                                         .retainedPose = &carry,
-                                         .publishProjectedPose = true,
-                                         .objectDrawCounter = &CharacterWorld().Runtime().worldObjects.drawCounter,
-                                         .modelEffects = &CharacterWorld().Map().effects,
-                                         .onFailure = [&](const std::string& error) { m_failure = error; }});
-    // 0x53c6a0(0) (0x635217), after the objects (0x6046a0) and before the model effects: the world's joints. Only a
-    // frame of the original takes the rand() of its draw (the turns of the 0x610/6 and /8); between frames they go on a
-    // copy and repeat the saved turns.
-    const float jointClock = static_cast<float>(std::chrono::duration<double, std::milli>(canvas.frameClock).count());
-    Crt::CrtRandom projectedJointRandom = CharacterRandomWorld().random;
-    const Joints::JointDrawResources jointResources{nativeFrames > 0 ? CharacterRandomWorld().random
-                                                                     : projectedJointRandom,
-                                                    m_sprites, nativeFrames > 0, jointClock};
-    if (auto joints = Joints::DrawJoints(canvas.models, CharacterWorld().DrawTail().joints, 0, jointResources);
-        !joints.HasValue())
-        m_failure = joints.Error();
-    // 0x52d620(0) (0x63521e): the model effects, after the joints, with the game's draw: the dragon through the generic
-    // path (0x52da92 → 0x602e90) and the meteor 0xc2/9 with its +0x64 at 1 (the blendMesh, 0x51adb5;
-    // Effects/WizardEffectDrawing). The position goes `alpha` of one more step (D-C4).
-    const LoginEffectModels effectModels(m_worldModels, m_models);
-    const Terrain::SphereFrustum frustum = Terrain::SphereFrustumOf(canvas.models.Pass().view, m_drawnCamera);
-    const std::span<Effects::ModelEffect> table = CharacterWorld().Map().effects.Effects();
-    const Terrain::WorldTerrain* terrain = m_terrain.Terrain();
-    Core::Expected<void, std::string> effects;
-    if (terrain != nullptr && terrain->heights)
-    {
-        Effects::ModelEffectDrawResources resources{
-            *terrain->heights,
-            static_cast<float>(std::chrono::duration<double, std::milli>(canvas.frameClock).count())};
-        resources.onPose = [&](const Actors::Drawing::DrawnObject& object)
-        { return Actors::Drawing::PublishPose(carry, effectModels, object, true); };
-        resources.onUntranslatedPose = [&](const Actors::Drawing::DrawnObject& object)
-        { return Actors::Drawing::PublishPose(carry, effectModels, object, false); };
-        resources.posedMeshes = [&]() { return std::span<const Models::SkinnedMesh>(carry.meshes); };
-        resources.dynamicLighting = &DynamicLight().Lighting();
-        resources.originalFrame = nativeFrames > 0;
-        effects = Effects::DrawGameModelEffects(canvas.models, effectModels, table, frustum, lighting,
-                                                canvas.frameClock, alpha, resources, 0);
-    }
-    else
-        effects = Effects::DrawGameModelEffects(canvas.models, effectModels, table, frustum, lighting,
-                                                canvas.frameClock, alpha);
-    if (!effects.HasValue())
-        m_failure = effects.Error();
-    // 0x5306a0, after 0x549510: the embers, in the world.
-    Weather::DrawLeaves(canvas.models, m_leaves);
-    m_drawnSinceEntering = true;
 }
 
 // 0x50db57..0x510a7a with the login's character, after its body (GameCharacters.h, DrawCharacterTail): once per frame
@@ -2124,7 +2359,7 @@ void LoginScene::DrawTheRaven(Render::Frame::SceneCanvas& canvas, float alpha, K
                                                   drawn.transform.position.y, CameraState().fixedHeight))
                                             : 0.0f;
     Actors::Drawing::DrawDarkSpirit(canvas.models, m_models, drawn, ground, canvas.frameClock,
-                                    m_world ? m_world->map : 0);
+                                    Maps::MapId{m_world ? m_world->map : 0});
     if (carry != nullptr)
         carry->models[drawn.model].position = {drawn.transform.position.x, drawn.transform.position.y, ground};
     spirit.pose =
@@ -2158,7 +2393,8 @@ void LoginScene::DrawTheMessages(Render::Frame::SceneCanvas& canvas, Kernel::Hud
         return;
     const Ui::Point mouse =
         m_context.input != nullptr ? Ui::MouseIn640x480(*m_context.input, canvas.screen) : Ui::Point{};
-    Chat::DrawTheMessages(*m_context.world, hud, canvas.sprites, canvas.text, mouse, false);
+    Chat::DrawTheMessages(*m_context.world, m_context.world->Runtime().chat, hud, canvas.sprites, canvas.text, mouse,
+                          false);
 }
 
 void LoginScene::DrawTexts(Render::Frame::SceneCanvas& canvas) const

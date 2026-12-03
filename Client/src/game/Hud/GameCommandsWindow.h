@@ -3,6 +3,7 @@
 #include "Core/Expected.h"
 #include "Chat/ChatCommands.h"
 #include "GameApi.h"
+#include "Hud/ModuleStates.h"
 
 #include <string>
 
@@ -10,6 +11,11 @@ namespace Client::Chat
 {
 struct GameChatContext;
 } // namespace Client::Chat
+
+namespace Client::Guild
+{
+struct GuildState;
+} // namespace Client::Guild
 
 namespace Client::Ui
 {
@@ -31,7 +37,8 @@ namespace Client::Hud
 // (108 × 20, every 28, edges excluded) spends it, releases the button (0x7d36874) and chooses the command (+0x20); the
 // click on the close button closes it without Close: the two sounds, 0x77f3b10 at 0, 0x6c8dcc at 6 and
 // ResetTheCommands. It draws no rand().
-[[nodiscard]] GAME_API Core::Expected<void, std::string> StepTheCommandsWindow(const Ui::GameUiContext& context);
+[[nodiscard]] GAME_API Core::Expected<void, std::string> StepTheCommandsWindow(const Ui::GameUiContext& context,
+                                                                               const ModuleStates& states);
 
 // 0x40a650, from 0x5f7440 (0x5f75fa): with +4 at 1, the corner at (0x1c2, 0), the background (0x5ee220), the title
 // (text 938), the eleven buttons (Message_box, the chosen one in gray), the close button with its help (text 927 with
@@ -43,7 +50,7 @@ namespace Client::Hud
 // one or the one in front (Social::TheOneToAsk) and, with the world loaded, 0x78aba40 with their key, the C1 05 50
 // through the `chat` cable and notice 477 with their name. Without Text.bmd or without the cable when needed, it stops.
 [[nodiscard]] GAME_API Core::Expected<Chat::ChatCommandOutcome, std::string>
-RequestAGuildJoin(const Chat::GameChatContext& chat);
+RequestAGuildJoin(const Chat::GameChatContext& chat, Guild::GuildState& guild);
 
 // 0x570d7e..0x573f48 (/union, /rival and /rivaloff outside Chaos Castle, CL9 milestone 8): without a guild, notice
 // 1355; otherwise, the chosen one or the one in front and `command`'s E5 (01 01, 02 01 or, after the 0xb7 animation and

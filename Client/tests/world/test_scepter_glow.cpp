@@ -1,19 +1,15 @@
 #include "Actors/Drawing/GameHanging.h"
 
 #include "Crt/CrtRandom.h"
-#include "Data/Models/Model.h"
 #include "Kernel/ActorState.h"
 #include "Kernel/PoseBuffer.h"
 #include "Math/X87.h"
 #include "Math/HalfLifeMath.h"
 #include "Math/OriginalRotation.h"
-#include "Models/IModelLibrary.h"
-#include "Models/ModelId.h"
-#include "Models/Skeleton.h"
 #include "Particles/Sprites.h"
 #include "Render/ModelBatch.h"
-#include "Render/TextureSlot.h"
 
+#include "support/FakeModelLibraries.h"
 #include "support/WorldObjectVectors.h"
 
 #include <glm/ext/vector_float3.hpp>
@@ -43,22 +39,7 @@ constexpr std::int32_t HdkMace = 0x620;
 constexpr std::size_t ScepterSprites = 5;
 
 // What the sprites read of the models: nothing.
-class NoModels final : public Client::Models::IModelLibrary
-{
-public:
-    [[nodiscard]] const Client::Data::Models::Model* Find(Client::Models::ModelId) const override
-    {
-        return nullptr;
-    }
-    [[nodiscard]] const Client::Models::Skeleton* SkeletonOf(Client::Models::ModelId) const override
-    {
-        return nullptr;
-    }
-    [[nodiscard]] std::span<const Client::Render::TextureSlot> MeshTextures(Client::Models::ModelId) const override
-    {
-        return {};
-    }
-};
+using Client::Tests::NoModels;
 
 // The scepter's case on bone 0 `bone`, with the character's scale `scale` at `origin`, after the rand() of the light
 // that 0x509a92 takes before every case.

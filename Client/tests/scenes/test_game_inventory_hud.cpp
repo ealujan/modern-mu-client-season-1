@@ -1,16 +1,14 @@
 #include "Items/ItemsState.h"
-#include "Models/IModelLibrary.h"
 #include "Hud/GameInventoryHud.h"
 
 #include "Core/Expected.h"
 #include "Core/PixelSize.h"
 #include "Crt/CrtRandom.h"
-#include "Data/Models/Model.h"
+#include "Maps/MapId.h"
 #include "Render/ModelBatch.h"
 #include "Math/HalfLifeMath.h"
 #include "Models/LogicalAccess.h"
 #include "Models/Skeleton.h"
-#include "Models/ModelId.h"
 #include "Render/Pass3D.h"
 #include "Render/SpriteBatch.h"
 #include "Render/SpriteVertex.h"
@@ -18,10 +16,10 @@
 #include "Render/Text/FontSet.h"
 #include "Render/Text/TextStyle.h"
 #include "Render/PackedColor.h"
-#include "Kernel/ActorState.h"
 #include "Actors/Drawing/CharacterDrawing.h"
 #include "Events/EventChipWindow.h"
 #include "Kernel/PoseBuffer.h"
+#include "Session/SessionContexts.h"
 #include "Tables/GameData.h"
 #include "Hud/GameHud.h"
 #include "Actors/Drawing/GameItemSpecialDrawing.h"
@@ -38,6 +36,8 @@
 #include "Kernel/ItemState.h"
 #include "Particles/Sprites.h"
 #include "Audio/SoundId.h"
+#include "support/FakeModelLibraries.h"
+#include "support/GameHudContexts.h"
 #include "support/GoldenDir.h"
 #include "support/RecordingTextDrawer.h"
 #include "support/WindowPanels.h"
@@ -138,39 +138,7 @@ std::optional<Corners> NthQuadOf(const SpriteBatch& sprites, std::uint16_t slot,
 }
 
 // The UI pass's made-up models: a triangle with vertex 0 at its bone's origin, which falls on the object's position.
-class UiModels final : public Client::Models::IModelLibrary
-{
-public:
-    UiModels()
-    {
-        Client::Data::Models::Mesh mesh;
-        mesh.vertices = {{0, {0, 0, 0}}, {0, {1, 0, 0}}, {0, {0, 1, 0}}};
-        mesh.normals = {{0, {0, 0, 1}, 0}};
-        mesh.texCoords = {{0, 0}};
-        mesh.triangles = {{3, {0, 1, 2, 0}, {0, 0, 0, 0}, {0, 0, 0, 0}}};
-        mesh.textureName = "plain.jpg";
-        model.meshes = {mesh};
-        Client::Models::SkeletonBone bone;
-        bone.actions = {{Client::Models::BoneKey{}}};
-        skeleton.bones = {bone};
-        skeleton.actions = {Client::Models::ActionInfo{.keyCount = 1}};
-    }
-    const Client::Data::Models::Model* Find(Client::Models::ModelId) const override
-    {
-        return &model;
-    }
-    const Client::Models::Skeleton* SkeletonOf(Client::Models::ModelId) const override
-    {
-        return &skeleton;
-    }
-    std::span<const Client::Render::TextureSlot> MeshTextures(Client::Models::ModelId) const override
-    {
-        return textures;
-    }
-    Client::Data::Models::Model model;
-    Client::Models::Skeleton skeleton;
-    std::array<Client::Render::TextureSlot, 1> textures{Client::Render::TextureSlot{0x400}};
-};
+using UiModels = Client::Tests::TriangleModels;
 
 class GameInventoryHudTest : public Client::Tests::GoldenDataTest
 {
@@ -190,29 +158,19 @@ protected:
         own.mana = 100;
         own.maxMana = 100;
         world.Inventory().ClearForInventoryReply();
-        world.Runtime().panels.inventory = 1;
+        world.Panels().inventory = 1;
         sprites.Begin(Screen640);
     }
 
     GameHudContext Context()
     {
-        Client::Kernel::WorldRuntime& runtime = world.Runtime();
-        Client::Kernel::ActorState& hero = world.Hero();
-        return GameHudContext{.world = world,
-                              .random = random,
-                              .ownRecordDepth = runtime.ownRecordDepth,
-                              .cellXDepth = hero.cellXAccesses,
-                              .cellYDepth = hero.cellYAccesses,
-                              .hud = runtime.hud,
-                              .crywolfSandOverlay = runtime.crywolf.sandOverlay,
-                              .sound = sound,
-                              .sprites = sprites,
-                              .text = text,
-                              .texts = &*data.text,
-                              .items = &data.items->table,
-                              .skills = &*data.skills,
-                              .worldClock = worldClock,
-                              .mouse = mouse};
+        GameHudContext context = Client::Tests::HudContextOf(world, random, sound, sprites, text);
+        context.texts = &*data.text;
+        context.items = &data.items->table;
+        context.skills = &*data.skills;
+        context.worldClock = worldClock;
+        context.mouse = mouse;
+        return context;
     }
 
     Client::Core::Expected<void, std::string> Window()
@@ -342,7 +300,7 @@ TEST_F(GameInventoryHudTest, TheWindowDrawsItsQuadsAndSpendsItsRandomsInLorencia
     for (const std::int32_t map : {0, 2})
     {
         SCOPED_TRACE(map);
-        world.Runtime().map = map;
+        world.CurrentMap() = Client::Maps::MapId{map};
         sprites.Begin(Screen640);
         text.texts.clear();
         random = CrtRandom{Seed};
@@ -352,14 +310,14 @@ TEST_F(GameInventoryHudTest, TheWindowDrawsItsQuadsAndSpendsItsRandomsInLorencia
 
         ASSERT_TRUE(drawn.HasValue()) << drawn.Error();
         EXPECT_EQ(random.State(), expected.State());
-        EXPECT_EQ(world.Runtime().ownRecordDepth, 0);
+        EXPECT_EQ(world.OwnRecordDepth(), 0);
         std::vector<std::uint16_t> slots{0x104, 0x105, 0x113, 0x112, 0x107, 0x108, 0x109,
                                          0x10a, 0x114, 0x10b, 0x10c, 0x10d, 0x10e, 0x10e};
         slots.insert(slots.end(), 64, std::uint16_t{0x115});
         slots.insert(slots.end(), {0x10f, 0x118, 0x652});
         EXPECT_EQ(SlotsOf(sprites), slots);
-        EXPECT_EQ(world.Runtime().hud.inventoryX, 0x1c2);
-        EXPECT_EQ(world.Runtime().hud.inventoryY, 0);
+        EXPECT_EQ(world.Hud().inventoryX, 0x1c2);
+        EXPECT_EQ(world.Hud().inventoryY, 0);
     }
     // The top background: 190 × 256 from (450, 0); the first cell at (465, 200); the zen at (500, 367.7).
     const auto back = NthQuadOf(sprites, 0x104);
@@ -431,8 +389,8 @@ TEST_F(GameInventoryHudTest, TheTitleFillsItsWholeBoxInThreeResolutions)
         {
             SCOPED_TRACE(testing::Message()
                          << "mapa " << map << ", " << probe.screen.width << " de ancho, party " << int{probe.party});
-            world.Runtime().map = map;
-            world.Runtime().panels.party = probe.party;
+            world.CurrentMap() = Client::Maps::MapId{map};
+            world.Panels().party = probe.party;
             sprites.Begin(probe.screen);
             text.texts.clear();
 
@@ -452,11 +410,11 @@ TEST_F(GameInventoryHudTest, TheTitleFillsItsWholeBoxInThreeResolutions)
 // With the character or the party open, the window goes at x = 0x104.
 TEST_F(GameInventoryHudTest, TheWindowMovesLeftWithThePartyOpen)
 {
-    world.Runtime().panels.party = 1;
+    world.Panels().party = 1;
 
     ASSERT_TRUE(Window().HasValue());
 
-    EXPECT_EQ(world.Runtime().hud.inventoryX, 0x104);
+    EXPECT_EQ(world.Hud().inventoryX, 0x104);
     const auto back = NthQuadOf(sprites, 0x104);
     ASSERT_TRUE(back.has_value());
     EXPECT_FLOAT_EQ(back->first.x, 260.0f);
@@ -511,7 +469,7 @@ TEST_F(GameInventoryHudTest, TheFootButtonsFollowTheLevel)
     {
         SCOPED_TRACE(probe.level);
         world.OwnCharacter().level = probe.level;
-        world.Runtime().panels.repairMode = probe.repairMode;
+        world.Panels().repairMode = probe.repairMode;
         sprites.Begin(Screen640);
         ASSERT_TRUE(Window().HasValue());
         const std::vector<std::uint16_t> slots = SlotsOf(sprites);
@@ -574,7 +532,7 @@ TEST_F(GameInventoryHudTest, TheGridItemsSpendTheRandomsOfTheirModels)
 
     ASSERT_TRUE(drawn.HasValue()) << drawn.Error();
     EXPECT_EQ(random.State(), expected.State());
-    EXPECT_EQ(world.Runtime().ownRecordDepth, 0);
+    EXPECT_EQ(world.OwnRecordDepth(), 0);
 }
 
 // The set pass (0x60cc29): with the set at 1 or 2, without excellent and with sin(0.001 · T) · 0.5 + 0.4 at 0.01 or
@@ -653,18 +611,18 @@ TEST_F(GameInventoryHudTest, TheWingsOfDarknessHangTheirJointsFromTheUiLocalObje
 // either.
 TEST_F(GameInventoryHudTest, TheShopAndWarehouseGridsSpendTheRandomsOfTheirItems)
 {
-    world.Runtime().ui.npcWindowX = 0x104;
+    world.GameUi().npcWindowX = 0x104;
     for (const bool shop : {true, false})
     {
         SCOPED_TRACE(shop ? "la tienda" : "el almacén");
-        world.Runtime().panels.npcShop = shop ? 1 : 0;
-        world.Runtime().panels.warehouse = shop ? 0 : 1;
-        world.Runtime().npcGrids.grid = {};
+        world.Panels().npcShop = shop ? 1 : 0;
+        world.Panels().warehouse = shop ? 0 : 1;
+        world.NpcGrids().grid = {};
         const CrtRandom before = random;
         ASSERT_TRUE(GridItems().HasValue());
         const CrtRandom empty = random;
 
-        ItemState& item = world.Runtime().npcGrids.grid[2 * 8 + 1];
+        ItemState& item = world.NpcGrids().grid[2 * 8 + 1];
         item.id = 0x0c0e;
         item.occupied = 1;
         random = before;
@@ -679,18 +637,18 @@ TEST_F(GameInventoryHudTest, TheShopAndWarehouseGridsSpendTheRandomsOfTheirItems
 // 50) from the NPC corner.
 TEST_F(GameInventoryHudTest, TheShopAndWarehouseNumbersStartAtTheNpcCorner)
 {
-    world.Runtime().panels.inventory = 0;
-    world.Runtime().ui.npcWindowX = 0x104;
-    world.Runtime().ui.npcWindowY = 0;
-    ItemState& potion = world.Runtime().npcGrids.grid[3 * 8 + 2];
+    world.Panels().inventory = 0;
+    world.GameUi().npcWindowX = 0x104;
+    world.GameUi().npcWindowY = 0;
+    ItemState& potion = world.NpcGrids().grid[3 * 8 + 2];
     potion.id = 0x1c00;
     potion.durability = 3;
     potion.occupied = 1;
     for (const bool shop : {true, false})
     {
         SCOPED_TRACE(shop ? "la tienda" : "el almacén");
-        world.Runtime().panels.npcShop = shop ? 1 : 0;
-        world.Runtime().panels.warehouse = shop ? 0 : 1;
+        world.Panels().npcShop = shop ? 1 : 0;
+        world.Panels().warehouse = shop ? 0 : 1;
         sprites.Begin(Screen640);
 
         ASSERT_TRUE(GridNumbers().HasValue());
@@ -707,7 +665,7 @@ TEST_F(GameInventoryHudTest, TheShopAndWarehouseNumbersStartAtTheNpcCorner)
 // (7 × 8, 14 to the right), in (1, 0.9, 0.7) and with alpha blending.
 TEST_F(GameInventoryHudTest, TheNumbersShowThePotionsAndTheJewelBundles)
 {
-    world.Runtime().hud.inventoryX = 0x1c2;
+    world.Hud().inventoryX = 0x1c2;
     PutItem(0, 0x1c00, 1, 1, 3);
     PutItem(1, 0x181e, 1, 1, 0, 2u << 3u);
     PutItem(2, 0x1c00, 1, 1, 1);
@@ -735,13 +693,12 @@ TEST_F(GameInventoryHudTest, TheChaosBoxGridDrawsFromTheNpcWindowCorner)
     for (const std::int32_t map : {0, 2, 3})
     {
         SCOPED_TRACE(map);
-        auto& runtime = world.Runtime();
-        runtime.map = map;
-        runtime.panels.inventory = 0;
-        runtime.panels.chaosBox = 1;
-        runtime.ui.npcWindowX = 0x104;
-        runtime.ui.npcWindowY = 0;
-        auto& box = runtime.npcGrids.chaosBox;
+        world.CurrentMap() = Client::Maps::MapId{map};
+        world.Panels().inventory = 0;
+        world.Panels().chaosBox = 1;
+        world.GameUi().npcWindowX = 0x104;
+        world.GameUi().npcWindowY = 0;
+        auto& box = world.NpcGrids().chaosBox;
         for (ItemState& cell : box)
             cell = ItemState{.id = 0xffff};
         box[0] = ItemState{.id = 0x000e, .occupied = 1};
@@ -770,13 +727,12 @@ TEST_F(GameInventoryHudTest, TheTrainerBoxGridDrawsAtItsFixedCorner)
     for (const std::int32_t map : {0, 2})
     {
         SCOPED_TRACE(map);
-        auto& runtime = world.Runtime();
-        runtime.map = map;
-        runtime.panels.inventory = 0;
-        runtime.panels.delegated.trainer = 3;
-        runtime.ui.npcWindowX = 0x40;
-        runtime.ui.npcWindowY = 0x20;
-        auto& box = runtime.npcGrids.trainerBox;
+        world.CurrentMap() = Client::Maps::MapId{map};
+        world.Panels().inventory = 0;
+        world.Panels().delegated.trainer = 3;
+        world.GameUi().npcWindowX = 0x40;
+        world.GameUi().npcWindowY = 0x20;
+        auto& box = world.NpcGrids().trainerBox;
         for (ItemState& cell : box)
             cell = ItemState{.id = 0xffff};
         box[0] = ItemState{.id = 0x000e, .occupied = 1};
@@ -797,7 +753,7 @@ TEST_F(GameInventoryHudTest, TheTrainerBoxGridDrawsAtItsFixedCorner)
         EXPECT_FALSE(NthQuadOf(sprites, DigitSlot, 1).has_value());
 
         // With mode 2, only the rand() of the shop and trade IsOpen.
-        runtime.panels.delegated.trainer = 2;
+        world.Panels().delegated.trainer = 2;
         const CrtRandom protectedOnly = Advanced(random, 2);
         ASSERT_TRUE(GridItems().HasValue());
         EXPECT_EQ(random.State(), protectedOnly.State());
@@ -807,7 +763,7 @@ TEST_F(GameInventoryHudTest, TheTrainerBoxGridDrawsAtItsFixedCorner)
 // 0x5f7b10: the cursor item draws the rand() of its model; without an item, nothing.
 TEST_F(GameInventoryHudTest, TheCursorItemSpendsTheRandomsOfItsModel)
 {
-    world.Runtime().cursorItem.id = 0x0c0e;
+    world.Cursor().item.id = 0x0c0e;
     const CrtRandom unchanged = random;
     {
         GameHudContext context = Context();
@@ -815,7 +771,7 @@ TEST_F(GameInventoryHudTest, TheCursorItemSpendsTheRandomsOfItsModel)
     }
     EXPECT_EQ(random.State(), unchanged.State());
 
-    world.Runtime().cursorItemCount = 1;
+    world.Cursor().count = 1;
     const CrtRandom expected = Advanced(random, 2);
     GameHudContext context = Context();
     ASSERT_TRUE(Client::Hud::DrawTheCursorItem(context).HasValue());
@@ -851,32 +807,32 @@ TEST(DialogItemTest, TheDialogAndItsWarningChooseTheItem)
 TEST_F(GameInventoryHudTest, TheDialogItemSpendsTheRandomsOfTheItemItShows)
 {
     Client::Kernel::WorldRuntime& runtime = world.Runtime();
-    runtime.cursorItem.id = 0x0c0e;
-    runtime.cursorItemCount = 0;
-    runtime.dialogs.current = 0x98;
-    runtime.trade.warningKind = 2;
+    world.Cursor().item.id = 0x0c0e;
+    world.Cursor().count = 0;
+    world.Dialogs().current = 0x98;
+    world.Trade().warningKind = 2;
     const CrtRandom unchanged = random;
     {
         GameHudContext context = Context();
-        ASSERT_TRUE(Client::Hud::DrawTheDialogItem(context, 2000.0f).HasValue());
+        ASSERT_TRUE(Client::Hud::DrawTheDialogItem(context, context.world.Runtime().items, 2000.0f).HasValue());
     }
     EXPECT_EQ(random.State(), unchanged.State());
 
-    runtime.trade.warningKind = 1;
+    world.Trade().warningKind = 1;
     const CrtRandom sold = Advanced(random, 2);
     {
         GameHudContext context = Context();
-        ASSERT_TRUE(Client::Hud::DrawTheDialogItem(context, 2000.0f).HasValue());
+        ASSERT_TRUE(Client::Hud::DrawTheDialogItem(context, context.world.Runtime().items, 2000.0f).HasValue());
     }
     EXPECT_EQ(random.State(), sold.State());
 
-    runtime.cursorItem.id = 0xffff;
+    world.Cursor().item.id = 0xffff;
     runtime.items.dialogItem.id = 0x0c0e;
-    runtime.dialogs.current = 0x99;
-    runtime.trade.warningKind = 0;
+    world.Dialogs().current = 0x99;
+    world.Trade().warningKind = 0;
     const CrtRandom priced = Advanced(random, 2);
     GameHudContext context = Context();
-    ASSERT_TRUE(Client::Hud::DrawTheDialogItem(context, 2000.0f).HasValue());
+    ASSERT_TRUE(Client::Hud::DrawTheDialogItem(context, context.world.Runtime().items, 2000.0f).HasValue());
     EXPECT_EQ(random.State(), priced.State());
 }
 
@@ -885,10 +841,9 @@ TEST_F(GameInventoryHudTest, TheDialogItemSpendsTheRandomsOfTheItemItShows)
 // goes in the 40 × 60 one. The earlier 2D stays below and the UI items pass goes back to its far of 2000.
 TEST_F(GameInventoryHudTest, TheDialogItemDrawsInItsFixedBox)
 {
-    Client::Kernel::WorldRuntime& runtime = world.Runtime();
-    runtime.cursorItem.id = 0x000e;
-    runtime.dialogs.current = 0x98;
-    runtime.trade.warningKind = 1;
+    world.Cursor().item.id = 0x000e;
+    world.Dialogs().current = 0x98;
+    world.Trade().warningKind = 1;
     mouse = {260, 140};
     worldClock = 4321.0f;
     for (const Client::Core::PixelSize screen : {Screen640, Client::Core::PixelSize{1024, 768}})
@@ -900,7 +855,7 @@ TEST_F(GameInventoryHudTest, TheDialogItemDrawsInItsFixedBox)
         {
             GameHudContext context = Context();
             context.uiItems = &resources;
-            const auto drawn = Client::Hud::DrawTheDialogItem(context, 3200.0f);
+            const auto drawn = Client::Hud::DrawTheDialogItem(context, context.world.Runtime().items, 3200.0f);
             ASSERT_TRUE(drawn.HasValue()) << drawn.Error();
         }
 
@@ -919,9 +874,8 @@ TEST_F(GameInventoryHudTest, TheDialogItemDrawsInItsFixedBox)
 // the dialog. With the whole HUD, the rand() of the 0x0c0e do not come out.
 TEST_F(GameInventoryHudTest, TheCursorItemWaitsWhileItsDialogIsOpen)
 {
-    Client::Kernel::WorldRuntime& runtime = world.Runtime();
-    runtime.cursorItem.id = 0x0c0e;
-    runtime.cursorItemCount = 1;
+    world.Cursor().item.id = 0x0c0e;
+    world.Cursor().count = 1;
     struct Case
     {
         std::int32_t warning = 0;
@@ -931,14 +885,14 @@ TEST_F(GameInventoryHudTest, TheCursorItemWaitsWhileItsDialogIsOpen)
     for (const Case tested : {Case{0, 0, 2}, Case{1, 0, 0}, Case{0, 2, 0}, Case{0, 1, 2}})
     {
         SCOPED_TRACE(tested.warning * 10 + tested.shopDialog);
-        runtime.trade.warningKind = tested.warning;
-        runtime.personalShop.dialogMode = tested.shopDialog;
+        world.Trade().warningKind = tested.warning;
+        world.PersonalShop().dialogMode = tested.shopDialog;
         random = CrtRandom{Seed};
         sprites.Begin(Screen640);
         const CrtRandom expected =
             Advanced(random, HudBaseDraws + WindowDraws + Own + 2 * WorldWidthDraws + tested.cursorRandoms);
         GameHudContext context = Context();
-        const auto drawn = Client::Hud::DrawTheHud(context);
+        const auto drawn = Client::Hud::DrawTheHud(context, Client::Session::HudModuleStatesOf(context.world));
         ASSERT_TRUE(drawn.HasValue()) << drawn.Error();
         EXPECT_EQ(random.State(), expected.State());
     }
@@ -952,17 +906,17 @@ TEST_F(GameInventoryHudTest, TheHudWithTheInventoryOpenSpendsItsRandomsInLorenci
     for (const std::int32_t map : {0, 2})
     {
         SCOPED_TRACE(map);
-        world.Runtime().map = map;
+        world.CurrentMap() = Client::Maps::MapId{map};
         random = CrtRandom{Seed};
         sprites.Begin(Screen640);
         const CrtRandom expected = Advanced(random, HudBaseDraws + WindowDraws + Own + 2 * WorldWidthDraws);
 
         GameHudContext context = Context();
-        const auto drawn = Client::Hud::DrawTheHud(context);
+        const auto drawn = Client::Hud::DrawTheHud(context, Client::Session::HudModuleStatesOf(context.world));
 
         ASSERT_TRUE(drawn.HasValue()) << drawn.Error();
         EXPECT_EQ(random.State(), expected.State());
-        EXPECT_EQ(world.Runtime().ownRecordDepth, 0);
+        EXPECT_EQ(world.OwnRecordDepth(), 0);
     }
 }
 
@@ -972,7 +926,7 @@ TEST_F(GameInventoryHudTest, TheHudWithTheInventoryOpenSpendsItsRandomsInLorenci
 // size: 1 × 3, 2 × 3 and 1 × 4 cells), and the rand() are the same as without drawing.
 TEST_F(GameInventoryHudTest, TheGridItemsDrawInTheUiPassInTwoMapsAndTwoResolutions)
 {
-    world.Runtime().hud.inventoryX = 0x1c2;
+    world.Hud().inventoryX = 0x1c2;
     PutItem(0, 0x000e, 1, 3);
     PutItem(1, 0x0c0e, 2, 3);
     PutItem(5, 0x0a05, 1, 4);
@@ -984,13 +938,13 @@ TEST_F(GameInventoryHudTest, TheGridItemsDrawInTheUiPassInTwoMapsAndTwoResolutio
         for (const Client::Core::PixelSize screen : {Screen640, Client::Core::PixelSize{1024, 768}})
         {
             SCOPED_TRACE(testing::Message() << map << " " << screen.width);
-            world.Runtime().map = map;
+            world.CurrentMap() = Client::Maps::MapId{map};
             random = CrtRandom{Seed};
             ASSERT_TRUE(GridItems().HasValue());
             const CrtRandom withoutModels = random;
 
             random = CrtRandom{Seed};
-            world.Runtime().hud.uiItemAngles = {};
+            world.Hud().uiItemAngles = {};
             models.Begin(Client::Render::Pass3D{});
             events.clear();
             Client::Items::UiItemResources resources = UiItems(screen);
@@ -1014,7 +968,7 @@ TEST_F(GameInventoryHudTest, TheGridItemsDrawInTheUiPassInTwoMapsAndTwoResolutio
                 PlacedAt(screen, 0x0a05, 0, {.x = 565.0f, .y = 200.0f, .width = 20.0f, .height = 80.0f}, false, angles),
             };
             EXPECT_EQ(TriangleOrigins(), expected);
-            EXPECT_EQ(world.Runtime().hud.uiItemAngles, angles);
+            EXPECT_EQ(world.Hud().uiItemAngles, angles);
         }
     }
 }
@@ -1023,8 +977,8 @@ TEST_F(GameInventoryHudTest, TheGridItemsDrawInTheUiPassInTwoMapsAndTwoResolutio
 // (the last argument of 0x5e1480 at 1).
 TEST_F(GameInventoryHudTest, TheCursorItemDrawsCenteredOnTheMouse)
 {
-    world.Runtime().cursorItem.id = 0x0c0e;
-    world.Runtime().cursorItemCount = 1;
+    world.Cursor().item.id = 0x0c0e;
+    world.Cursor().count = 1;
     mouse = {300, 200};
     worldClock = 4321.0f;
     for (const Client::Core::PixelSize screen : {Screen640, Client::Core::PixelSize{1024, 768}})
@@ -1067,7 +1021,7 @@ TEST_F(GameInventoryHudTest, TheChipWindowDrawsItsModels)
     {
         auto glow = std::make_unique<Client::Particles::FrameSprites>();
         special.sprites = glow.get();
-        world.Runtime().hud.uiItemAngles = {};
+        world.Hud().uiItemAngles = {};
         models.Begin(Client::Render::Pass3D{});
         Client::Items::UiItemResources resources = UiItems(Screen640);
         GameHudContext context = Context();
@@ -1083,8 +1037,8 @@ TEST_F(GameInventoryHudTest, TheChipWindowDrawsItsModels)
              {Case{1, 0x1c15, 0, true}, Case{2, 0x1c15, 0xf, true}, Case{4, 0x1c15, 0xf, false}, Case{5, 0, 0, true}})
         {
             SCOPED_TRACE(testing::Message() << map << " " << probe.window);
-            world.Runtime().map = map;
-            world.Runtime().panels.field78abb00 = probe.window;
+            world.CurrentMap() = Client::Maps::MapId{map};
+            world.Panels().field78abb00 = probe.window;
             const auto chips = [](GameHudContext& context) { return Client::Events::DrawTheEventChipItems(context); };
             static_cast<void>(pass(chips));
 
@@ -1128,7 +1082,7 @@ TEST_F(GameInventoryHudTest, TheHudDrawsTheUiItemsBetweenItsTwoDimensionalParts)
     for (const std::int32_t map : {0, 2})
     {
         SCOPED_TRACE(map);
-        world.Runtime().map = map;
+        world.CurrentMap() = Client::Maps::MapId{map};
         random = CrtRandom{Seed};
         sprites.Begin(Screen640);
         const CrtRandom expected = Advanced(random, HudBaseDraws + WindowDraws + Own + 2 * WorldWidthDraws + 1);
@@ -1138,7 +1092,7 @@ TEST_F(GameInventoryHudTest, TheHudDrawsTheUiItemsBetweenItsTwoDimensionalParts)
 
         GameHudContext context = Context();
         context.uiItems = &resources;
-        const auto drawn = Client::Hud::DrawTheHud(context);
+        const auto drawn = Client::Hud::DrawTheHud(context, Client::Session::HudModuleStatesOf(context.world));
 
         ASSERT_TRUE(drawn.HasValue()) << drawn.Error();
         EXPECT_EQ(random.State(), expected.State());

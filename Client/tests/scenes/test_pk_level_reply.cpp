@@ -80,7 +80,7 @@ struct Stage
     }
 
     Client::Kernel::WorldState world;
-    Client::FrontEnd::SelectionState selection{world};
+    Client::FrontEnd::SelectionState selection{world, world.Runtime().guild};
     Client::Camera::GameCamera camera;
     Client::Camera::GameCameraInput cameraInput;
     Client::Models::ClothWorld cloth{.random = CrtRandom(0x1357)};
@@ -93,7 +93,8 @@ struct Stage
     Client::Core::Log log{sink, Client::Core::LogLevel::Debug};
     Client::Render::SpriteBatch sprites;
     Client::Tests::RecordingTextDrawer text{sprites};
-    Client::Chat::ChatMessages messages{world.Runtime(), text, [] { return Client::Core::PixelSize{640, 480}; }};
+    Client::Chat::ChatMessages messages{world, world.Runtime().chat, text,
+                                        [] { return Client::Core::PixelSize{640, 480}; }};
     // Made-up texts 487 to 491 (0x76e0c90, 0x76e0dbc, 0x76e0ee8, 0x76e1014 and 0x76e1140).
     Client::Tables::TextTable texts =
         Client::Tests::MakeTextTable({{487, "heroe"}, {488, "civil"}, {489, "cuidado"}, {490, "asesino"}, {491, "!"}});

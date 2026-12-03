@@ -2,6 +2,7 @@
 
 #include "Core/Expected.h"
 #include "GameApi.h"
+#include "Maps/MapId.h"
 #include "Particles/ParticleOwner.h"
 #include "Audio/SoundId.h"
 
@@ -358,6 +359,16 @@ private:
     ParticleWind m_wind;
 };
 
+// 0x4e98d0: the position plus the speed rotated by AngleMatrix of the angles, each sum in 53 bits.
+GAME_API void MoveParticle(Particle& particle);
+
+// Each channel of the light times `factor` in 53 bits, stored as float: the fade of most kernels.
+GAME_API void ScaleParticleLight(Particle& particle, double factor);
+
+// 0x545343..0x545363: +0x38 minus 0.001f (0x6b89c8); it dies when the difference, unrounded (fst and fcomp), is not
+// above 0.
+GAME_API void CountDownParticle(Particle& particle);
+
 // 0x5446e0: the wind (two rand(), one per axis) and each live particle: life drops by one and at 0 it goes off (the
 // common movement still runs), with +0x4c it moves (0x4e98d0), and its type's case: the breath's, the raven's spark's
 // and the login mist's (0x5475b6: adds the velocity again without turning and decides growth, fade or death by the 3D
@@ -371,7 +382,7 @@ GAME_API std::optional<ParticleError> StepParticles(Particles& particles, Crt::C
 // transactional. Repeating the tick consumes wind and steps the earlier slots again. It neither copies nor owns
 // WorldState.
 [[nodiscard]] GAME_API Core::Expected<void, ParticleError>
-StepParticlesChecked(Particles& particles, Crt::CrtRandom& random, const std::int32_t* map = nullptr,
+StepParticlesChecked(Particles& particles, Crt::CrtRandom& random, const Maps::MapId* map = nullptr,
                      const ParticleTerrainHeight& terrainHeight = {});
 // Loads the clock per slot for 6 after the common movement, without a snapshot of the pass. `owners` resolves 622/1's
 // owner (0x5476f0), read and written in the step, and `actorActions` the action of orbit 60f/0's owner character
@@ -382,7 +393,7 @@ StepParticlesChecked(Particles& particles, Crt::CrtRandom& random, const std::in
 // (`actorHands`, 0x53fdb0): without it, it cuts with MissingOwner after the scale and the rotation.
 [[nodiscard]] GAME_API Core::Expected<void, ParticleError>
 StepParticlesChecked(Particles& particles, Crt::CrtRandom& random, std::reference_wrapper<const float> worldClock,
-                     const std::int32_t* map, IParticleTrigonometry& trigonometry,
+                     const Maps::MapId* map, IParticleTrigonometry& trigonometry,
                      const ParticleTerrainHeight& terrainHeight = {}, const ParticleObjectOwners& owners = {},
                      const ParticleActorActions& actorActions = {}, const ParticleTextureHeight& textureHeight = {},
                      Terrain::TerrainLighting* lighting = nullptr, const ParticleActorHands& actorHands = {},
@@ -395,7 +406,7 @@ StepParticlesChecked(Particles& particles, Crt::CrtRandom& random, std::referenc
 // fading.
 [[nodiscard]] GAME_API Core::Expected<void, ParticleError>
 StepParticlesChecked(Particles& particles, Crt::CrtRandom& random, std::reference_wrapper<const float> worldClock,
-                     const std::int32_t* map, IParticleTrigonometry& trigonometry,
+                     const Maps::MapId* map, IParticleTrigonometry& trigonometry,
                      const ParticleTerrainHeight& terrainHeight, const ParticleObjectOwners& owners,
                      const ParticleActorActions& actorActions, const ParticleTextureHeight& textureHeight,
                      Terrain::TerrainLighting* lighting, const ParticleActorHands& actorHands,

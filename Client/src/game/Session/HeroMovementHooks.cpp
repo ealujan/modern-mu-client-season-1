@@ -5,10 +5,11 @@
 #include "Events/EventChipWindow.h"
 #include "Combat/Attackable.h"
 #include "Hero/HeroAttack.h"
+#include "Kernel/WorldRuntime.h"
+#include "Tables/TablesState.h"
 #include "Ui/OldWindowRuntime.h"
 #include "Items/InventoryMoves.h"
 #include "Kernel/ActorState.h"
-#include "Kernel/WorldRuntime.h"
 #include "Kernel/WorldState.h"
 #include "Movement/GameMovement.h"
 #include "Npc/NpcTalk.h"
@@ -29,6 +30,7 @@ namespace
 Hero::HeroArrivalContext ArrivalContextOf(const Movement::HeroMovementContext& context)
 {
     return Hero::HeroArrivalContext{.combat = {.world = context.world,
+                                               .monsterSkills = context.world.Runtime().tables.monsterSkills,
                                                .random = context.random,
                                                .playerSkeleton = context.playerSkeleton,
                                                .models = context.models,
@@ -36,6 +38,9 @@ Hero::HeroArrivalContext ArrivalContextOf(const Movement::HeroMovementContext& c
                                                .terrain = context.terrain,
                                                .dynamicLighting = context.dynamicLighting,
                                                .faunaModels = context.faunaModels},
+                                    .movement = context.movement,
+                                    .itemsState = context.world.Runtime().items,
+                                    .guild = context.world.Runtime().guild,
                                     .sendWalk = context.sendWalk,
                                     .sendAttack = context.sendAttack,
                                     .sendAction = context.sendAction,
@@ -48,14 +53,14 @@ Hero::HeroArrivalContext ArrivalContextOf(const Movement::HeroMovementContext& c
 }
 } // namespace
 
-bool HeroMovementHooks::CameraTourRunning(const Kernel::WorldRuntime& runtime) const
+bool HeroMovementHooks::CameraTourRunning(const Kernel::WorldState& world) const
 {
-    return Events::Crywolf::CameraTourRunning(runtime.cameraTour);
+    return Events::Crywolf::CameraTourRunning(world.CameraTour());
 }
 
-Ui::OldWindowGlobals HeroMovementHooks::OldWindowGlobalsOf(Kernel::WorldRuntime& runtime) const
+Ui::OldWindowGlobals HeroMovementHooks::OldWindowGlobalsOf(Kernel::WorldState& world) const
 {
-    return Ui::OldWindowGlobalsOf(runtime);
+    return Ui::OldWindowGlobalsOf(world);
 }
 
 std::int32_t HeroMovementHooks::WorldWidth(const Movement::HeroMovementContext& context) const
@@ -81,22 +86,22 @@ Core::Expected<void, std::string> HeroMovementHooks::ClosePanel(const Movement::
     return {};
 }
 
-void HeroMovementHooks::CloseTheSerialEntry(Kernel::WorldRuntime& runtime) const
+void HeroMovementHooks::CloseTheSerialEntry(Kernel::WorldState& world) const
 {
-    if (runtime.panels.field78abb00 == Events::SerialNumberWindow)
-        Events::CloseTheSerialEntry(runtime);
+    if (world.Panels().field78abb00 == Events::SerialNumberWindow)
+        Events::CloseTheSerialEntry(world);
 }
 
 Core::Expected<bool, std::string> HeroMovementHooks::IsAttackable(const Kernel::WorldState& world,
                                                                   bool controlDown) const
 {
-    return Combat::IsAttackable(world, controlDown);
+    return Combat::IsAttackable(world, world.Runtime().guild, controlDown);
 }
 
 Core::Expected<void, std::string> HeroMovementHooks::TalkToTheNpc(Kernel::ActorState& hero,
                                                                   const Movement::HeroMovementContext& context) const
 {
-    return Npc::TalkToTheNpc(hero, context);
+    return Npc::TalkToTheNpc(hero, context, context.world.Runtime().chat, context.world.Runtime().quest);
 }
 
 Core::Expected<void, std::string>
@@ -110,6 +115,10 @@ Core::Expected<void, std::string> HeroMovementHooks::UseTheHeroSkill(Kernel::Act
 {
     return Skills::UseTheHeroSkill(
         hero, Skills::HeroSkillContext{.world = context.world,
+                                       .movement = context.movement,
+                                       .itemsState = context.world.Runtime().items,
+                                       .guild = context.world.Runtime().guild,
+                                       .monsterSkills = context.world.Runtime().tables.monsterSkills,
                                        .random = context.random,
                                        .skills = context.skills,
                                        .playerSkeleton = context.playerSkeleton,

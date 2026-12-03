@@ -16,7 +16,6 @@
 #include "Tooltips/ItemTooltipParts.h"
 #include "Tooltips/TooltipLines.h"
 #include "Tooltips/TooltipWriter.h"
-#include "Kernel/WorldRuntime.h"
 #include "Kernel/WorldState.h"
 #include "Ui/PanelRegistry.h"
 
@@ -470,7 +469,7 @@ Core::Expected<void, std::string> DrawTheItemHelp(Ui::GameHudContext& context)
 {
     // 0x5b0802.
     context.sprites.SetBlend(Render::BlendMode::Opaque);
-    Ui::PanelState& panels = context.world.Runtime().panels;
+    Ui::PanelState& panels = context.world.Panels();
     const std::int32_t item = panels.helpItem;
     const std::int32_t screenWidth = context.sprites.Screen().width;
     const std::optional<ItemKind> kind =

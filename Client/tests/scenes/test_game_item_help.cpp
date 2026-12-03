@@ -3,6 +3,9 @@
 #include "Core/Expected.h"
 #include "Core/PixelSize.h"
 #include "Crt/CrtRandom.h"
+#include "Kernel/HudState.h"
+#include "Maps/MapId.h"
+#include "Session/SessionContexts.h"
 #include "Tables/ItemSetTables.h"
 #include "Tables/ItemTable.h"
 #include "Tables/TextTable.h"
@@ -15,10 +18,10 @@
 #include "Tooltips/ItemHelpLevels.h"
 #include "Kernel/OwnCharacterRecord.h"
 #include "Tooltips/TooltipLines.h"
-#include "Kernel/WorldRuntime.h"
 #include "Kernel/WorldState.h"
 #include "Ui/PanelRegistry.h"
 #include "Audio/SoundId.h"
+#include "support/GameHudContexts.h"
 #include "support/ItemSetFiles.h"
 #include "support/RecordingTextDrawer.h"
 #include "support/SceneDataFiles.h"
@@ -223,9 +226,8 @@ protected:
     GameItemHelpTest() : m_world(std::make_unique<WorldState>()), m_text(m_sprites)
     {
         m_sprites.Begin(Screen640);
-        Client::Kernel::WorldRuntime& runtime = m_world->Runtime();
-        runtime.map = GetParam();
-        runtime.panels.overlayMode = Client::Ui::ItemHelpMode;
+        m_world->CurrentMap() = Client::Maps::MapId{GetParam()};
+        m_world->Panels().overlayMode = Client::Ui::ItemHelpMode;
         m_world->Hero().characterClass = 0;
         Client::Kernel::OwnCharacterRecord& own = m_world->OwnCharacter();
         own.level = 10;
@@ -237,36 +239,26 @@ protected:
 
     GameHudContext Context()
     {
-        Client::Kernel::WorldRuntime& runtime = m_world->Runtime();
-        Client::Kernel::ActorState& hero = m_world->Hero();
-        return GameHudContext{.world = *m_world,
-                              .random = m_random,
-                              .ownRecordDepth = runtime.ownRecordDepth,
-                              .cellXDepth = hero.cellXAccesses,
-                              .cellYDepth = hero.cellYAccesses,
-                              .hud = runtime.hud,
-                              .crywolfSandOverlay = runtime.crywolf.sandOverlay,
-                              .sound = m_sound,
-                              .sprites = m_sprites,
-                              .text = m_text,
-                              .texts = m_withTexts ? &m_texts : nullptr,
-                              .items = m_withItems ? &m_items : nullptr,
-                              .setOptions = &m_sets.options,
-                              .setTypes = m_withSets ? &m_sets.types : nullptr};
+        GameHudContext context = Client::Tests::HudContextOf(*m_world, m_random, m_sound, m_sprites, m_text);
+        context.texts = m_withTexts ? &m_texts : nullptr;
+        context.items = m_withItems ? &m_items : nullptr;
+        context.setOptions = &m_sets.options;
+        context.setTypes = m_withSets ? &m_sets.types : nullptr;
+        return context;
     }
 
     Client::Core::Expected<void, std::string> Help(std::uint16_t item)
     {
-        m_world->Runtime().panels.helpItem = item;
+        m_world->Panels().helpItem = item;
         m_text.texts.clear();
         m_sprites.Begin(m_sprites.Screen());
         GameHudContext context = Context();
-        return Client::Hud::DrawTheOverlays(context);
+        return Client::Hud::DrawTheOverlays(context, Client::Session::HudModuleStatesOf(context.world));
     }
 
     [[nodiscard]] Client::Kernel::HudState& Hud()
     {
-        return m_world->Runtime().hud;
+        return m_world->Hud();
     }
 
     [[nodiscard]] const ItemHelpLevels& Levels()
@@ -377,7 +369,7 @@ TEST_P(GameItemHelpTest, TheTableFillsOncePerItem)
     EXPECT_EQ(m_random.State(), expected.State());
 
     m_world->OwnCharacter().agility = 1000;
-    m_world->Runtime().ownRecordDepth = 1;
+    m_world->OwnRecordDepth() = 1;
     ASSERT_TRUE(Help(Sword).HasValue());
     EXPECT_EQ(m_random.State(), expected.State());
     EXPECT_EQ(Levels().rows[13][Client::Tooltips::ItemHelpUsable], 1);

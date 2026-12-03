@@ -1,11 +1,11 @@
 #include "Ui/HudText.h"
 
 #include "Core/PixelSize.h"
+#include "Kernel/HudState.h"
 #include "Render/Text/IGlyphRasterizer.h"
 #include "Render/Text/TextLayout.h"
 #include "Render/Text/TextStyle.h"
 #include "Render/Frame/ITextDrawer.h"
-#include "Kernel/WorldRuntime.h"
 
 #include <string_view>
 

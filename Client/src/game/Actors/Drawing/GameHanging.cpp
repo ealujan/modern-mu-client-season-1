@@ -2,6 +2,7 @@
 
 #include "Core/Expected.h"
 #include "Crt/CrtRandom.h"
+#include "Maps/MapId.h"
 #include "Tables/PlayerBones.h"
 #include "Tables/PlayerModels.h"
 #include "Math/X87.h"
@@ -86,8 +87,8 @@ constexpr std::uint8_t PetBone = static_cast<std::uint8_t>(Tables::PlayerPetBone
 // 0x6b8a44: in action 0x3e the right hand hangs nothing until frame 4 passes.
 constexpr float LateSwingFrame = 4.0f;
 // 0x50de63: Blood Castle, where +0x360 from 1 to 3 hangs the event's weapon.
-constexpr std::int32_t FirstBloodCastle = 11;
-constexpr std::int32_t LastBloodCastle = 17;
+constexpr Maps::MapId FirstBloodCastle = Maps::FirstBloodCastleMap;
+constexpr Maps::MapId LastBloodCastle = Maps::LastBloodCastleMap;
 // 0x6b88d4 (0.01f): the lowest alpha 0x414470 and 0x5ffdf0 draw.
 constexpr float DrawnLayerAlpha = std::bit_cast<float>(0x3c23d70au);
 // 0x413fe0: GMs wear layer 5; 0x41407c creates those from 5 to 13.
@@ -159,7 +160,7 @@ struct Frame
     // yet is the .bss one: all at 0.
     [[nodiscard]] glm::vec3 GlobalPoint(std::size_t bone, const glm::vec3& offset, const glm::vec3& origin) const
     {
-        const BoneTransform matrix = bone < pass.carry->bones.size() ? pass.carry->bones[bone] : BoneTransform(0.0f);
+        const BoneTransform matrix = Math::BoneOrZero(pass.carry->bones, bone);
         return Math::OriginalTransformPosition(Math::OriginalMatrixOf(matrix), offset, actor.scale, origin);
     }
 
@@ -323,7 +324,7 @@ Result ItemSprites(const Frame& frame, std::int32_t model, const glm::vec3& orig
         // 0x50a005..0x50a138: in action 0x8c, outside map 10 and with half of the rand() calls, bone 1 shifted (rand()
         // % 30 − 15, rand() % 30 − 15, +20) releases four times the 0x617/0 joint (scale 10, no owner) and the 0x5c5/0
         // particle with the white light, each pair with the angles (rand() % 60 + 150, 0, the character's z).
-        if (actor.animation.action != 0x8c || frame.pass.map == 10 || (random.Next() & 1) != 0)
+        if (actor.animation.action != 0x8c || frame.pass.map == Maps::IcarusMap || (random.Next() & 1) != 0)
             return {};
         glm::vec3 point = at(1, glm::vec3{});
         point.x = F32(D(static_cast<float>(Mod(random, 30))) - D(15.0f) + D(point.x));
@@ -804,7 +805,8 @@ Result HangTheBack(Frame& frame, bool back, std::uint8_t& petExcellent)
     std::uint8_t level = hand.level;
     petExcellent = hand.flags1b;
     // 0x50dd8f: with +0x88 at 4 in Lorencia, subtypes 0xd1 to 0xd3 carry Bow+8 (0xa1b).
-    const bool guard = actor.byte88 == 4 && frame.pass.map == 0 && actor.subtype >= 0xd1 && actor.subtype <= 0xd3;
+    const bool guard =
+        actor.byte88 == 4 && frame.pass.map == Maps::LorenciaMap && actor.subtype >= 0xd1 && actor.subtype <= 0xd3;
     if (guard)
     {
         model = 0xa1b;
@@ -1168,13 +1170,15 @@ bool SomethingHangs(const Kernel::ActorState& actor)
                                [](const Kernel::ActorItemPart& hand) { return hand.model != Kernel::NoItemModel; });
 }
 
-bool WeaponsOnTheBack(const Kernel::ActorState& actor, std::int32_t map)
+bool WeaponsOnTheBack(const Kernel::ActorState& actor, Maps::MapId map)
 {
     constexpr std::uint8_t FirstBackAction = 0x99;
     constexpr std::uint8_t LastBackAction = 0xb8;
-    const bool event = map >= 11 && map <= 23;
-    const bool restingInFlight = (map == 7 || (map >= 24 && map <= 29) || map == 36) &&
-                                 (actor.animation.action == 0x15 || actor.animation.action == 0x1d);
+    const bool event = map >= Maps::FirstBloodCastleMap && map <= Maps::LastChaosCastleMap;
+    const bool restingInFlight =
+        (map == Maps::AtlansMap || (map >= Maps::FirstKalimaMap && map <= Maps::LastKalimaMap) ||
+         map == Maps::SeventhKalimaMap) &&
+        (actor.animation.action == 0x15 || actor.animation.action == 0x1d);
     return !event && (actor.safeZone != 0 || restingInFlight ||
                       (actor.animation.action >= FirstBackAction && actor.animation.action <= LastBackAction));
 }
@@ -1382,7 +1386,7 @@ Result RaiseTheHandSpirals(Frame& frame)
         if (!made.HasValue())
             return Core::Unexpected(std::format("{:#x}: {}", Calls[index].skill, made.Error()));
     }
-    pass.world->Runtime().RequestSound(Sound::DarkCriticalSound, actor.position);
+    pass.world->RequestSound(Sound::DarkCriticalSound, actor.position);
     return {};
 }
 
@@ -1407,7 +1411,7 @@ Result HangThePlayer(Frame& frame, bool back)
         return layer;
     if (auto drawn = DrawTheLayer(frame); !drawn.HasValue())
         return drawn;
-    if (!(pass.map >= 18 && pass.map <= 23))
+    if (!(pass.map >= Maps::FirstChaosCastleMap && pass.map <= Maps::LastChaosCastleMap))
     {
         if (auto hung = HangWingsAndPet(frame, petExcellent); !hung.HasValue())
             return hung;

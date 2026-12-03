@@ -23,7 +23,6 @@
 #include "Session/CharacterStepHooks.h"
 #include "Session/ModuleStates.h"
 #include "Kernel/WorldEntryResources.h"
-#include "Kernel/WorldRuntime.h"
 #include "Kernel/WorldState.h"
 #include "Camera/GameCamera.h"
 #include "Particles/Particles.h"
@@ -32,6 +31,8 @@
 #include "Effects/WizardModelEffects.h"
 #include "Audio/SoundId.h"
 
+#include "Kernel/WorldRuntime.h"
+#include "Maps/MapId.h"
 #include "support/FakeTextureStore.h"
 #include "support/GoldenDir.h"
 #include "support/ItemSetFiles.h"
@@ -168,7 +169,7 @@ struct Game
     Client::Kernel::WorldState world;
     Client::Session::ModuleStates states;
     std::filesystem::path dataRoot;
-    Client::FrontEnd::SelectionState selection{world};
+    Client::FrontEnd::SelectionState selection{world, world.Runtime().guild};
     Client::Camera::GameCamera camera;
     Client::Camera::GameCameraInput input;
     Client::Models::ClothWorld cloth{.random = CrtRandom(Seed)};
@@ -219,7 +220,7 @@ protected:
         auto loaded = Client::Terrain::LoadWorldTerrain(m_dataRoot, terrain);
         ASSERT_TRUE(loaded.HasValue()) << loaded.Error();
         game->states.terrain.current = std::move(loaded).Value();
-        game->world.Runtime().map = map;
+        game->world.CurrentMap() = Client::Maps::MapId{map};
         game->dataRoot = m_dataRoot;
     }
     void Load(std::uint8_t map)
@@ -470,7 +471,7 @@ TEST_F(MonsterAttackCasesTest, TheKalimaMonstersLeaveWithoutTheTail)
         SCOPED_TRACE(map);
         Load(map);
         // The hero far from the monster's slot: the 0xf6/0 of 0x43b5ac compares its owner with [0x743a170].
-        game->world.Runtime().hero = HeroAway;
+        game->world.SetHero(HeroAway);
         for (const Probe& probe : probes)
             Expect(probe);
     }
@@ -487,7 +488,7 @@ TEST_F(MonsterAttackCasesTest, TheKalimaMonstersLeaveWithoutTheTail)
 TEST_F(MonsterAttackCasesTest, TheKalimaMageThrowsThreeBoltsAtItsTarget)
 {
     Load(24);
-    game->world.Runtime().hero = HeroAway;
+    game->world.SetHero(HeroAway);
     constexpr std::uint16_t VictimSlot = 7;
     ActorState& monster =
         Prepare(Probe{.type = 0x95, .step = 14, .skill = 0x11, .target = VictimSlot, .joints = JointTable});
@@ -573,7 +574,7 @@ TEST_F(MonsterAttackCasesTest, Kalima91CreatesTheStateOneEarthquakeAndTheThunder
             Load(24);
             ActorState& monster = Prepare(
                 Probe{.name = "0x91, acción 4, paso 14", .type = 0x91, .step = InitialStep, .action = 4, .target = 0});
-            game->world.Runtime().ownRecordDepth = initialDepth;
+            game->world.OwnRecordDepth() = initialDepth;
             game->world.OwnCharacter().bytef04 = InitialOwnCount;
             FillModelEffectPoolExceptLast(freeSlots);
 
@@ -584,7 +585,7 @@ TEST_F(MonsterAttackCasesTest, Kalima91CreatesTheStateOneEarthquakeAndTheThunder
 
             ASSERT_TRUE(stepped.HasValue()) << stepped.Error();
             EXPECT_EQ(monster.byte381, StoredStep);
-            EXPECT_EQ(game->world.Runtime().ownRecordDepth, initialDepth);
+            EXPECT_EQ(game->world.OwnRecordDepth(), initialDepth);
             EXPECT_EQ(game->world.OwnCharacter().bytef04,
                       static_cast<std::uint8_t>(InitialOwnCount + (freeSlots == 0 ? 0 : 1)));
             EXPECT_EQ(Draws(), SkillRead + (freeSlots == 0 ? 0 : 1 + (initialDepth == 0 ? 0xf08 : 0)));
@@ -844,7 +845,7 @@ TEST_F(MonsterAttackCasesTest, TheKalimaWardsSetTheFlagsAndEndTheCount)
     {
         SCOPED_TRACE(map);
         Load(map);
-        game->world.Runtime().hero = HeroAway;
+        game->world.SetHero(HeroAway);
         for (const Case& probe : cases)
         {
             SCOPED_TRACE(probe.name);
@@ -986,7 +987,7 @@ TEST_F(MonsterAttackCasesTest, TheSiegeEffectGatesUseTheMapAndKindFrameWithoutAn
                                                 << " frame=" << static_cast<int>(frame));
                 // The creation uses the 30; this case only varies the caller's gate, without loading other maps'
                 // worlds.
-                game->world.Runtime().map = 30;
+                game->world.CurrentMap() = Client::Maps::MapId{30};
                 ActorState& monster = Prepare(Probe{.name = "gate del efecto del asedio",
                                                     .type = kind,
                                                     .step = frame,
@@ -994,7 +995,7 @@ TEST_F(MonsterAttackCasesTest, TheSiegeEffectGatesUseTheMapAndKindFrameWithoutAn
                                                     .target = NoTarget,
                                                     .model = std::uint16_t{0x160}});
                 game->world.Map().effects.Clear();
-                game->world.Runtime().map = map;
+                game->world.CurrentMap() = Client::Maps::MapId{map};
 
                 const auto result = Step(monster);
 
@@ -1711,7 +1712,7 @@ TEST_F(MonsterAttackCasesTest, TheKind46DropsTwentyFallingStarsOnItsTarget)
     }
     EXPECT_FALSE(effects[20].alive);
     EXPECT_EQ(Draws(), 20 * 4 + Tail);
-    EXPECT_EQ(game->world.Runtime().lastSoundId, Client::Audio::SoundId{0x42});
+    EXPECT_EQ(game->world.LastSoundId(), Client::Audio::SoundId{0x42});
 
     ActorState& far = Prepare({.type = 0x46, .step = 5, .target = 400});
     const auto cut = Step(far);
@@ -2488,7 +2489,7 @@ TEST_F(MonsterAttackCasesTest, SaturatedSkillTailsCoverTheFiniteStepCases)
     }
     for (const std::size_t hero : {std::size_t{0}, std::size_t{399}})
     {
-        game->world.Runtime().hero = hero;
+        game->world.SetHero(hero);
         for (const std::uint8_t step : {std::uint8_t{7}, std::uint8_t{8}})
         {
             const int draws = step == 8 ? (hero == 0 ? 3879 : 31) : 1;
@@ -3021,7 +3022,7 @@ TEST_F(MonsterAttackCasesTest, TheSkill0x11CasesLeaveAfterTheirEffect)
         Load(map);
         // The hero far from the monster's slot: 0x53d9a0 compares o with [0x743a170] and, with the hero, reads the
         // weapons from the own record.
-        game->world.Runtime().hero = HeroAway;
+        game->world.SetHero(HeroAway);
         for (const Probe& probe : probes)
             Expect(probe);
         // Without the 0xa25 bow, in action 4 and at 8: rand() & 1 picks two 0xf5 (0x4f8227), each with its joint
@@ -3349,9 +3350,9 @@ TEST_F(MonsterAttackCasesTest, FullModelPoolContinuesPastScatterHelpersIntoFollo
             EXPECT_EQ(Draws(), scatterDraws + probe.drawsAfterScatter + (probe.storesFifthTrailPoint ? 10 : 0) + Tail);
             EXPECT_EQ(sounds, std::vector<std::int32_t>(static_cast<std::size_t>(soundCount), 0x40));
             if (soundCount == 0)
-                EXPECT_FALSE(game->world.Runtime().lastSoundId.has_value());
+                EXPECT_FALSE(game->world.LastSoundId().has_value());
             else
-                EXPECT_EQ(game->world.Runtime().lastSoundId, Client::Audio::SoundId{0x40});
+                EXPECT_EQ(game->world.LastSoundId(), Client::Audio::SoundId{0x40});
             EXPECT_EQ(monster.position, actorPosition);
             EXPECT_EQ(monster.trailOrigin, expectedTrail);
             EXPECT_EQ(game->cloth.random.State(), expectedRandom.State());
@@ -3510,7 +3511,7 @@ TEST_F(MonsterAttackCasesTest, TheKalimaInfernosLeaveTheirOwnerAndEndTheCount)
         {
             SCOPED_TRACE(testing::Message() << probe.type << ", lleno " << full);
             Load(24);
-            game->world.Runtime().hero = HeroAway;
+            game->world.SetHero(HeroAway);
             ActorState& monster = Prepare(Probe{.type = probe.type, .step = 13});
             if (full)
                 FillModelEffectPoolExceptLast(0);
@@ -3554,7 +3555,7 @@ TEST_F(MonsterAttackCasesTest, TheEvenDrawDropsTwoBlastsOnTheTarget)
     constexpr std::uint16_t TargetSlot = 7;
     constexpr int OwnRecordDraws = Client::Models::OwnRecordCloseRandoms;
     Load(0);
-    game->world.Runtime().hero = HeroAway;
+    game->world.SetHero(HeroAway);
     ActorState& target = game->world.Actors()[TargetSlot];
     target.position = glm::vec3(1234.0f, 2345.0f, 345.0f);
     const std::uint32_t seed = SeedForSecondRandomParity(false);

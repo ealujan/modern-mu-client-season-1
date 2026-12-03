@@ -2,6 +2,7 @@
 
 #include "Core/Expected.h"
 #include "GameApi.h"
+#include "Maps/MapId.h"
 
 #include <cstdint>
 #include <string>
@@ -51,5 +52,5 @@ WrapInIce(Kernel::ActorState& actor, const Kernel::WorldEntryResources& resource
 // order), +0x360 at 6, 7 or 8, freeing the layer first (0x414340) if it was at 0xc; otherwise, with 0x40000, +0x360
 // at 0xc, freeing it first if it was at 6, 7 or 8; with none, it frees the layer if +0x360 is 6, 7, 8 or 0xc. Nobody
 // reads what it returns (0x4c9250, 0x4c9396).
-void ApplyCastleSiegeFlags(Kernel::ActorState& actor, std::uint32_t flags, std::int32_t map);
+void ApplyCastleSiegeFlags(Kernel::ActorState& actor, std::uint32_t flags, Maps::MapId map);
 } // namespace Client::Actors

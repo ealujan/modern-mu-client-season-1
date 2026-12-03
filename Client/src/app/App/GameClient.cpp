@@ -119,8 +119,8 @@ struct GameClient::Online
 GameClient::GameClient(const Tables::GameData& data, const GameClientDevices& devices, GameClientOptions options,
                        std::optional<GameClientServer> server)
     : m_data(data), m_devices(devices), m_sounds(devices.playback), m_options(std::move(options)),
-      m_cloth{.random = Crt::CrtRandom(m_options.crtSeed)}, m_selection(m_world),
-      m_onScreenMessages(m_world.Runtime(), devices.textMeasure, devices.screen),
+      m_cloth{.random = Crt::CrtRandom(m_options.crtSeed)}, m_selection(m_world, m_world.Runtime().guild),
+      m_onScreenMessages(m_world, m_world.Runtime().chat, devices.textMeasure, devices.screen),
       m_worldEntry{.world = m_world,
                    .selection = m_selection,
                    .dataRoot = m_options.dataRoot,
@@ -161,24 +161,34 @@ GameClient::GameClient(const Tables::GameData& data, const GameClientDevices& de
                 .clipboard = devices.clipboard,
                 .states = &m_states,
                 .savedAccount = m_options.savedAccount},
-      m_manager([this](Kernel::SceneId id) { return MakeScene(id); }, devices.frame, devices.clock,
-                [this] { return PollNetwork(); }, devices.log, [this] { return TakeSceneOrder(); },
-                [this](Core::Duration now) { BeforeSceneFrame(now); }, [this](Core::Duration now)
-                { AfterSceneFrame(now); }, [this] { return AfterSceneStep(); }, [this] { return BeforeSceneDraw(); },
-                [this](Render::Frame::SceneCanvas& canvas) { return AfterSceneDraw(canvas); })
+      m_manager([this](Kernel::SceneId id) { return MakeScene(id); }, devices.frame, devices.clock, *this, devices.log)
 {
     m_world.LendEffectSpawner(m_effectSpawner);
-    Kernel::WorldRuntime& runtime = m_world.Runtime();
-    runtime.music.SetEnabled(m_options.music);
-    runtime.music.Attach(m_devices.music);
+    AttachTheAudio();
+    KeepTheTables(data);
+    // 0x4bada2..0x4bade0: the angle table, once, with WinMain's CRT.
+    Actors::Drawing::InitializeGameItemRenderState(m_world.Runtime().itemRender, m_cloth.random);
+}
+
+// The music with the config's switch and, with a device, the sounds at the window's volume.
+void GameClient::AttachTheAudio()
+{
+    m_world.Music().SetEnabled(m_options.music);
+    m_world.Music().Attach(m_devices.music);
     if (m_devices.playback != nullptr)
     {
-        runtime.audio = m_devices.playback;
-        runtime.sounds = &m_sounds;
-        runtime.SetSoundVolume(static_cast<std::uint8_t>(runtime.ui.volume));
+        m_world.AudioPlayback() = m_devices.playback;
+        m_world.SoundRequests() = &m_sounds;
+        m_world.SetSoundVolume(static_cast<std::uint8_t>(m_world.GameUi().volume));
     }
+}
+
+// What WinMain keeps of the data before scene 1 (0x61ee30), where the game reads it.
+void GameClient::KeepTheTables(const Tables::GameData& data)
+{
+    Kernel::WorldRuntime& runtime = m_world.Runtime();
     // 0x61ee30 → 0x61c1c0: Data\Macro.txt in 0x77f1db0.
-    runtime.chatInput.macros = data.macros;
+    m_world.ChatInput().macros = data.macros;
     // 0x61ec8f: 0x448440 keeps movereq.bmd in the list of 0x723c68.
     runtime.tables.moves = data.moves;
     // 0x61eb69 and 0x61eb7c: Dialog.bmd in 0x7688ac0, quest.bmd in the records of [0x710148].
@@ -193,10 +203,8 @@ GameClient::GameClient(const Tables::GameData& data, const GameClientDevices& de
     // 0x61ed18: 0x46b3b0 keeps Slide.bmd in the banner of [0x5763528].
     if (data.slides)
     {
-        Ui::LoadTheSlides(runtime.hud.slides, *data.slides);
+        Ui::LoadTheSlides(m_world.Hud().slides, *data.slides);
     }
-    // 0x4bada2..0x4bade0: the angle table, once, with WinMain's CRT.
-    Actors::Drawing::InitializeGameItemRenderState(runtime.itemRender, m_cloth.random);
 }
 
 // 0x4be644: WinMain's exit deletes the old windows' owner (0x4aeda0), and its chats leave their rooms.
@@ -237,7 +245,7 @@ std::optional<Core::PixelPoint> GameClient::TakeCursorWarp()
 std::optional<GameExit> GameClient::Exit() const
 {
     const Session::ServerSession* session = Session();
-    return GameExitOf(m_world.Runtime().fatalDataMessage, m_manager.Failure(), m_selection.Failure(),
+    return GameExitOf(m_world.FatalDataMessage(), m_manager.Failure(), m_selection.Failure(),
                       session != nullptr && session->State() == FrontEnd::SessionState::QuitOrdered,
                       m_manager.WantsToQuit());
 }
@@ -321,13 +329,13 @@ Core::Expected<void, std::string> GameClient::PollNetwork()
 // 0x4c363f: the scene F1 02 with 1 ordered, once.
 std::optional<Kernel::SceneId> GameClient::TakeSceneOrder()
 {
-    return std::exchange(m_world.Runtime().orderedScene, std::nullopt);
+    return std::exchange(m_world.OrderedScene(), std::nullopt);
 }
 
 bool GameClient::Destroyed() const
 {
     const Session::ServerSession* session = Session();
-    return m_world.Runtime().fatalDataMessage.has_value() ||
+    return m_world.FatalDataMessage().has_value() ||
            (session != nullptr && session->State() == FrontEnd::SessionState::QuitOrdered);
 }
 
@@ -335,7 +343,7 @@ void GameClient::FollowTheDestroy()
 {
     if (Destroyed())
     {
-        m_world.Runtime().music.SetBlocked(true);
+        m_world.Music().SetBlocked(true);
     }
 }
 
@@ -379,12 +387,13 @@ Core::Expected<void, std::string> GameClient::AfterSceneStep()
     {
         return {};
     }
-    if (auto clocks = Chat::StepTheMessageClocks(m_world.Runtime(), m_devices.textMeasure, m_devices.screen());
+    if (auto clocks =
+            Chat::StepTheMessageClocks(m_world, m_world.Runtime().chat, m_devices.textMeasure, m_devices.screen());
         !clocks.HasValue())
     {
         return clocks;
     }
-    return m_screenshots.StepTheKey(m_world.Runtime().ui, m_devices.input);
+    return m_screenshots.StepTheKey(m_world.GameUi(), m_devices.input);
 }
 
 // 0x638303: Shift is GetAsyncKeyState(0x10).
@@ -405,7 +414,7 @@ Scenes::ScreenshotFrameContext GameClient::ScreenshotFrame()
 // 0x63835d..0x6384f5, the map's glClearColor for the frame's glClear.
 Core::Expected<void, std::string> GameClient::BeforeSceneDraw()
 {
-    m_devices.frame.SetBackground(Maps::FrameBackgroundOf(m_world.Runtime().map));
+    m_devices.frame.SetBackground(Maps::FrameBackgroundOf(m_world.CurrentMap()));
     return m_screenshots.BeforeTheDraw(ScreenshotFrame());
 }
 

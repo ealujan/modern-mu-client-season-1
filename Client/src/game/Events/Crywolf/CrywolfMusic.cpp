@@ -1,10 +1,10 @@
 #include "Events/Crywolf/CrywolfMusic.h"
 
 #include "Audio/MusicPlayer.h"
+#include "Kernel/WorldState.h"
 #include "Maps/MapId.h"
 #include "Music/Tracks.h"
 #include "Protocol/Events/Events.h"
-#include "Kernel/WorldRuntime.h"
 #include "Audio/SoundId.h"
 
 #include <cstdint>
@@ -62,18 +62,17 @@ void StepTheStageTrack(Audio::MusicPlayer& music, std::uint8_t stage)
 }
 } // namespace
 
-void StepTheCrywolfMusic(Kernel::WorldRuntime& runtime)
+void StepTheCrywolfMusic(Kernel::WorldState& world, Maps::MapId map)
 {
-    if (runtime.map == CrywolfMap)
+    if (map == CrywolfMap)
     {
-        StepTheStageTrack(runtime.music, runtime.crywolf.stage);
-        if (runtime.crywolf.stage == Events::CrywolfEndStage)
-            runtime.RequestSound(
-                Audio::SoundId{runtime.crywolf.ui.dword6c73dc == FailureBanner ? LoseSound : WinSound});
+        StepTheStageTrack(world.Music(), world.Crywolf().stage);
+        if (world.Crywolf().stage == Events::CrywolfEndStage)
+            world.RequestSound(Audio::SoundId{world.Crywolf().ui.dword6c73dc == FailureBanner ? LoseSound : WinSound});
     }
     else
     {
-        Music::Stop(runtime.music, MapTrack);
+        Music::Stop(world.Music(), MapTrack);
     }
 }
 } // namespace Client::Events::Crywolf

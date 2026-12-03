@@ -2,6 +2,7 @@
 
 #include "Core/Expected.h"
 #include "GameApi.h"
+#include "Maps/MapId.h"
 
 #include <cstdint>
 #include <string>
@@ -41,7 +42,7 @@ struct RavenPlacement
 
 // 0x420cf0: releases the raven of +0x430 (0x421d60) and, outside maps 18 to 23, creates it again, without looking at
 // the hand. The F3 10 calls it when the Dark Raven (0x1a05) reaches slot 1 (0x5bca62).
-[[nodiscard]] Core::Expected<void, std::string> ReplaceTheRaven(Kernel::ActorState& actor, std::int32_t map,
+[[nodiscard]] Core::Expected<void, std::string> ReplaceTheRaven(Kernel::ActorState& actor, Maps::MapId map,
                                                                 const RavenPlacement& placement);
 
 // The placement with the resources' terrain, camera and cloth.

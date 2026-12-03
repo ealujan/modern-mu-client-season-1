@@ -28,6 +28,9 @@
 #include "Assets/FaunaModels.h"
 #include "Audio/SoundId.h"
 
+#include "Kernel/CursorItem.h"
+#include "Maps/MapId.h"
+#include "support/AttackStates.h"
 #include "support/LentWorld.h"
 #include "support/PlayerActors.h"
 #include "Kernel/DuelState.h"
@@ -110,9 +113,9 @@ struct AttackWorld
 {
     AttackWorld()
     {
-        world.Runtime().map = 0;
-        world.Runtime().hero = HeroSlot;
-        world.Runtime().heroSlot = static_cast<std::int32_t>(HeroSlot);
+        world.CurrentMap() = Client::Maps::MapId{0};
+        world.SetHero(HeroSlot);
+        world.HeroSlot() = static_cast<std::int32_t>(HeroSlot);
         world.OwnCharacter().ClearEquipmentForEntry();
         // The timers of 0x4fc450 far from 0: its helpers would read Item.bmd with a weapon in the own record.
         constexpr std::uint16_t FarTimer = 1000;
@@ -193,7 +196,7 @@ struct AttackWorld
 
     Client::Core::Expected<void, std::string> Attack(ActorState& striker, std::size_t slot)
     {
-        return StepTheAttack(striker, slot, Context());
+        return StepTheAttack(striker, slot, Context(), Client::Tests::AttackStatesOf(world));
     }
 
     std::unique_ptr<WorldState> ownedWorld = Client::Tests::LentWorld();
@@ -367,7 +370,7 @@ TEST(AttackStepTest, TheMapHelpersOfTheMonstersExitOrCut)
     {
         SCOPED_TRACE(probe.name);
         AttackWorld tested;
-        tested.world.Runtime().map = probe.map;
+        tested.world.CurrentMap() = Client::Maps::MapId{probe.map};
         ActorState& monster = tested.Monster(OtherSlot, probe.type, probe.kind, HeroSlot);
         monster.byte381 = probe.counter;
         if (probe.completesAttack)
@@ -471,11 +474,10 @@ TEST(AttackStepTest, TheStrikeSoundFollowsTheOwnHands)
         equipment[1].id = probe.left;
         if (probe.cursor)
         {
-            auto& runtime = tested.world.Runtime();
-            runtime.cursorItemCount = 1;
-            runtime.cursorGrid = Client::Kernel::CursorGrid::Inventory;
-            runtime.slot78a6758 = probe.slot;
-            runtime.cursorItem.id = *probe.cursor;
+            tested.world.Cursor().count = 1;
+            tested.world.Cursor().grid = Client::Kernel::CursorGrid::Inventory;
+            tested.world.Cursor().slot78a6758 = probe.slot;
+            tested.world.Cursor().item.id = *probe.cursor;
         }
         ActorState& other = tested.Striker(OtherSlot, 0x23, HeroSlot);
         other.byte381 = 14;
@@ -594,7 +596,8 @@ TEST(AttackStepTest, TheSkillCasesTakeTheBodyLight)
         hero.byte38e = 7;
         hero.byte381 = 14;
 
-        const auto stepped = StepTheAttack(hero, HeroSlot, tested.Context(), light);
+        const auto stepped =
+            StepTheAttack(hero, HeroSlot, tested.Context(), Client::Tests::AttackStatesOf(tested.world), light);
 
         ASSERT_TRUE(stepped.HasValue()) << ErrorOf(stepped);
         const auto ice = std::ranges::find_if(tested.world.Map().effects.Effects(), [](const auto& effect)
@@ -630,22 +633,23 @@ TEST(AttackStepTest, TheChosenKeyIsTheHerosOnly)
              [](AttackWorld& tested)
              {
                  tested.Victim().pk = 6;
-                 tested.world.Runtime().cursorItemCount = 1;
+                 tested.world.Cursor().count = 1;
              },
              HeroSlot, -1},
-        Case{"Chaos Castle", [](AttackWorld& tested) { tested.world.Runtime().map = 18; }, HeroSlot, Key},
+        Case{"Chaos Castle", [](AttackWorld& tested) { tested.world.CurrentMap() = Client::Maps::MapId{18}; }, HeroSlot,
+             Key},
         Case{"el duelo con otro",
              [](AttackWorld& tested)
              {
                  tested.Victim().pk = 6;
-                 tested.world.Runtime().duel.active = 1;
+                 tested.world.Duel().active = 1;
              },
              HeroSlot, -1},
         Case{"el duelo con el rival",
              [](AttackWorld& tested)
              {
-                 tested.world.Runtime().duel.active = 1;
-                 tested.world.Runtime().duel.rivalKey = 0x1234;
+                 tested.world.Duel().active = 1;
+                 tested.world.Duel().rivalKey = 0x1234;
              },
              HeroSlot, Key},
     };
@@ -655,17 +659,17 @@ TEST(AttackStepTest, TheChosenKeyIsTheHerosOnly)
         AttackWorld tested;
         tested.Victim().key = Key;
         if (probe.name != "sin elegido")
-            tested.world.Runtime().selectedTargets[2] = static_cast<std::int32_t>(VictimSlot);
+            tested.world.SelectedTargets()[2] = static_cast<std::int32_t>(VictimSlot);
         probe.prepare(tested);
 
-        const auto key = ChosenKeyOf(tested.world, probe.attacker, tested.controlDown);
+        const auto key = ChosenKeyOf(tested.world, tested.world.Runtime().guild, probe.attacker, tested.controlDown);
 
         ASSERT_TRUE(key.HasValue()) << key.Error();
         EXPECT_EQ(key.Value(), probe.key);
     }
 
     AttackWorld guild;
-    guild.world.Runtime().selectedTargets[2] = static_cast<std::int32_t>(VictimSlot);
+    guild.world.SelectedTargets()[2] = static_cast<std::int32_t>(VictimSlot);
     guild.world.Runtime().guild.warOn = 1;
     guild.Victim().pk = 6;
     guild.Victim().word1f2 = 2;
@@ -675,18 +679,18 @@ TEST(AttackStepTest, TheChosenKeyIsTheHerosOnly)
     // different, it goes on to the mark (+0x374 at 2) with the key.
     for (const bool controlDown : {false, true})
     {
-        const auto discarded = ChosenKeyOf(guild.world, HeroSlot, controlDown);
+        const auto discarded = ChosenKeyOf(guild.world, guild.world.Runtime().guild, HeroSlot, controlDown);
         ASSERT_TRUE(discarded.HasValue()) << discarded.Error();
         EXPECT_EQ(discarded.Value(), -1);
     }
     guild.world.Runtime().guild.table[2].guildName[0] = 'R';
-    const auto marked = ChosenKeyOf(guild.world, HeroSlot, false);
+    const auto marked = ChosenKeyOf(guild.world, guild.world.Runtime().guild, HeroSlot, false);
     ASSERT_TRUE(marked.HasValue()) << marked.Error();
     EXPECT_EQ(marked.Value(), Key);
 
     // In the skill step, the key goes to o+0x8a.
     AttackWorld stepped;
-    stepped.world.Runtime().selectedTargets[2] = static_cast<std::int32_t>(VictimSlot);
+    stepped.world.SelectedTargets()[2] = static_cast<std::int32_t>(VictimSlot);
     stepped.Victim().key = Key;
     stepped.Victim().pk = 6;
     ActorState& hero = stepped.Striker(HeroSlot, 0x23, VictimSlot);
@@ -783,7 +787,7 @@ TEST(AttackStepTest, TheStatueWithDamageThrowsStones)
     {
         SCOPED_TRACE(map);
         AttackWorld tested;
-        tested.world.Runtime().map = map;
+        tested.world.CurrentMap() = Client::Maps::MapId{map};
         tested.Victim().alive = true;
         tested.Victim().type = 0x18e;
         tested.Victim().damage = 12;
@@ -1014,7 +1018,7 @@ TEST(AttackStepTest, AMeleeAttackOfEachClassRunsItsSteps)
                     tested.world.Actors()[heroStrikes ? VictimSlot : HeroSlot].damage = 12;
                 Client::Particles::PortableParticleTrigonometry trigonometry;
                 const float clock = 0.0f;
-                const std::int32_t map = 0;
+                const Client::Maps::MapId map{0};
                 const auto heads = [&tested]
                 {
                     std::vector<glm::vec2> targets;
@@ -1072,13 +1076,13 @@ TEST(AttackStepTest, AKillOfEachClassSendsTheBeamsBackWithoutACut)
     constexpr std::int32_t HitSound = 0x23;
     const std::array cases{std::pair{0, 0x2b}, std::pair{1, 0x23}, std::pair{2, 0x22}, std::pair{3, 0x25},
                            std::pair{4, 0x24}};
-    for (const std::int32_t map : {0, 2})
+    for (const Client::Maps::MapId map : {Client::Maps::MapId{0}, Client::Maps::MapId{2}})
     {
         for (const auto& [characterClass, action] : cases)
         {
-            SCOPED_TRACE(::testing::Message() << "mapa " << map << ", clase " << characterClass);
+            SCOPED_TRACE(::testing::Message() << "mapa " << Client::Maps::Number(map) << ", clase " << characterClass);
             AttackWorld tested;
-            tested.world.Runtime().map = map;
+            tested.world.CurrentMap() = Client::Maps::MapId{map};
             tested.skeleton.actions[static_cast<std::size_t>(action)] =
                 ActionInfo{.repeats = false, .speed = 0.5f, .keyCount = 30, .lockPositions = false};
             tested.Hero().characterClass = static_cast<std::uint8_t>(characterClass);
@@ -1147,7 +1151,7 @@ TEST(AttackStepTest, TheElfBowShootsAndThenTheSkillVolley)
         }
 
         EXPECT_EQ(hero.byte381, 0);
-        EXPECT_EQ(tested.world.Runtime().lastShotSkill, 0x18u);
+        EXPECT_EQ(tested.world.LastShotSkill(), 0x18u);
         const auto& effects = tested.world.Map().effects.Effects();
         EXPECT_EQ(std::ranges::count_if(effects, [](const auto& effect) { return effect.alive; }), 5);
         for (const auto& arrow : effects)

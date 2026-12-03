@@ -15,7 +15,6 @@
 #include "Ui/GameUiContext.h"
 #include "Render/Frame/ITextDrawer.h"
 #include "ChaosMix/ChaosMixState.h"
-#include "Kernel/WorldRuntime.h"
 #include "Kernel/WorldState.h"
 #include "Ui/ChatLogWindow.h"
 #include "Ui/GameText.h"
@@ -232,14 +231,14 @@ void RepeatTheKey(ChaosMix::JewelBundleList& list, std::int32_t message)
 
 // 0x483bc0: an arrow or the track with the button held. At 0 it scrolls (the arrows, with the sound) and starts the
 // count, up to 15 it increments it (the list has no parent, +0x44 at 0) and from 16 it scrolls on every step.
-void Repeat(ChaosMix::JewelBundleList& list, Kernel::WorldRuntime& runtime, std::int32_t& counter, std::int32_t rows,
+void Repeat(ChaosMix::JewelBundleList& list, Kernel::WorldState& world, std::int32_t& counter, std::int32_t rows,
             bool sound)
 {
     if (counter == 0)
     {
         Scroll(list, rows);
         if (sound)
-            runtime.RequestSound(ArrowSound); // (CL10)
+            world.RequestSound(ArrowSound); // (CL10)
         counter = 1;
     }
     else if (counter < RepeatSteps)
@@ -250,7 +249,7 @@ void Repeat(ChaosMix::JewelBundleList& list, Kernel::WorldRuntime& runtime, std:
 
 // 0x483bc0 with the click over the list: the bar's arrows and, with more rows than visible (or as many), the thumb
 // and the track. The thumb is not grabbed: 0x402af0 left the mouse grabbed by the list (07 Q-C1151).
-void PressTheBar(const Ui::GameUiContext& context, ChaosMix::JewelBundleList& list, Kernel::WorldRuntime& runtime)
+void PressTheBar(const Ui::GameUiContext& context, ChaosMix::JewelBundleList& list, Kernel::WorldState& world)
 {
     const auto in = [&](std::int32_t x, std::int32_t y, std::int32_t width, std::int32_t height)
     { return Ui::MouseInRect(context.mouseX, context.mouseY, x, y, width, height, TopLeftRect); };
@@ -258,9 +257,9 @@ void PressTheBar(const Ui::GameUiContext& context, ChaosMix::JewelBundleList& li
     const std::int32_t margin = list.barMode != 1 ? BarModeInset : 0;
     const std::int32_t arrowX = list.x + inset - ArrowInset + list.width;
     if (in(arrowX, margin - list.height + list.y, ArrowSize, ArrowSize))
-        Repeat(list, runtime, list.arrowRepeat, -1, true);
+        Repeat(list, world, list.arrowRepeat, -1, true);
     if (in(arrowX, list.y - (margin + ArrowSize), ArrowSize, ArrowSize))
-        Repeat(list, runtime, list.arrowRepeat, 1, true);
+        Repeat(list, world, list.arrowRepeat, 1, true);
     if (list.shownRows > Count(list))
         return;
     const std::int32_t barX = list.x + inset - TrackInset + list.width;
@@ -269,11 +268,11 @@ void PressTheBar(const Ui::GameUiContext& context, ChaosMix::JewelBundleList& li
         return;
     if (in(barX, Truncate(list.barTop), thumbWidth,
            Truncate(static_cast<double>(list.thumbY) - static_cast<double>(list.barTop))))
-        Repeat(list, runtime, list.trackRepeat, -list.shownRows, false);
+        Repeat(list, world, list.trackRepeat, -list.shownRows, false);
     else if (in(barX, Truncate(static_cast<double>(list.thumbHeight) + static_cast<double>(list.thumbY)), thumbWidth,
                 Truncate(static_cast<double>(list.barBottom) - static_cast<double>(list.thumbY) -
                          static_cast<double>(list.thumbHeight))))
-        Repeat(list, runtime, list.trackRepeat, list.shownRows, false);
+        Repeat(list, world, list.trackRepeat, list.shownRows, false);
 }
 
 // 0x4845d0 (vtable + 0x74) and 0x483bc0's row with 0x46f1a0 (vtable + 0x88), from the first visible one up to
@@ -314,18 +313,7 @@ HoverTheRows(const Ui::GameUiContext& context, ChaosMix::JewelBundleList& list, 
 void Quad(Render::SpriteBatch& sprites, float x, float y, float width, float height, float u, float v, float du,
           float dv)
 {
-    sprites.Quad(Render::OriginalQuad{.slot = Render::TextureSlot{ScrollbarSlot},
-                                      .x = x,
-                                      .y = y,
-                                      .width = width,
-                                      .height = height,
-                                      .u = u,
-                                      .v = v,
-                                      .du = du,
-                                      .dv = dv,
-                                      .scaleSize = true,
-                                      .scalePosition = true,
-                                      .alpha = 0.0f});
+    sprites.Quad(Render::ScaledQuad(Render::TextureSlot{ScrollbarSlot}, x, y, width, height, u, v, du, dv));
 }
 
 // 0x491960(index, alpha).
@@ -467,12 +455,10 @@ std::optional<ChaosMix::JewelBundleList::Row> ChosenBundle(ChaosMix::JewelBundle
     return list.rows[static_cast<std::size_t>(list.selection - 1)];
 }
 
-BundleListStep StepTheBundleList(const Ui::GameUiContext& context)
+BundleListStep StepTheBundleList(const Ui::GameUiContext& context, ChaosMix::JewelBundleList& list)
 {
-    Kernel::WorldRuntime& runtime = context.world.Runtime();
-    Ui::GameUiState& ui = runtime.ui;
-    ChaosMix::JewelBundleList& list = runtime.chaosMix.jewels.bundles;
-    bool& click = runtime.mouse.pendingClick;
+    Ui::GameUiState& ui = context.world.GameUi();
+    bool& click = context.world.Mouse().pendingClick;
     ui.capture = list.id;
     // 0x45aa8c..0x45aab1: the queue, in order. vtable + 0x24 (0x45abc0) only handles 8, and + 0x1c (0x403160) does
     // nothing.
@@ -519,7 +505,7 @@ BundleListStep StepTheBundleList(const Ui::GameUiContext& context)
         else
         {
             ui.focusedList = list.id;
-            PressTheBar(context, list, runtime);
+            PressTheBar(context, list, context.world);
         }
         ui.mouseOnUi = 1;
     }
@@ -529,26 +515,26 @@ BundleListStep StepTheBundleList(const Ui::GameUiContext& context)
     return result;
 }
 
-Core::Expected<void, std::string> DrawTheBundleList(Ui::GameHudContext& context, std::int32_t x, std::int32_t y)
+Core::Expected<void, std::string> DrawTheBundleList(Ui::GameHudContext& context, ChaosMix::JewelMixState& jewels,
+                                                    std::int32_t x, std::int32_t y)
 {
-    Kernel::WorldRuntime& runtime = context.world.Runtime();
     // A MuRet intermediate draw writes neither the corner nor the bar the step reads: it draws a copy.
     ChaosMix::JewelBundleList projected{};
     if (context.projecting)
-        projected = runtime.chaosMix.jewels.bundles;
-    ChaosMix::JewelBundleList& list = context.projecting ? projected : runtime.chaosMix.jewels.bundles;
+        projected = jewels.bundles;
+    ChaosMix::JewelBundleList& list = context.projecting ? projected : jewels.bundles;
     // 0x45a9d0(x, y).
     list.x = x;
     list.y = y;
     Render::SpriteBatch& sprites = context.sprites;
-    DrawTheFrame(sprites, list, runtime.mouse.pendingClick, context.mouse);
+    DrawTheFrame(sprites, list, context.world.Mouse().pendingClick, context.mouse);
     // 0x4832ef..0x483312: glColor3f(1, 1, 1) and the normal font in the DC.
     sprites.SetColor(White);
     context.hud.dcFont = Render::Text::FontKind::Normal;
     auto at = static_cast<std::size_t>(list.scroll);
     for (std::int32_t row = 0; row < list.shownRows && at < list.rows.size(); ++row, ++at)
     {
-        if (auto drawn = DrawTheRow(context, list, row, list.rows[at], runtime.chaosMix.jewels.kind); !drawn.HasValue())
+        if (auto drawn = DrawTheRow(context, list, row, list.rows[at], jewels.kind); !drawn.HasValue())
             return drawn;
     }
     return {};

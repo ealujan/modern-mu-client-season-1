@@ -1,11 +1,12 @@
 #pragma once
 
 #include "Crt/CrtRandom.h"
+#include "Kernel/CrywolfGlobals.h"
+#include "Kernel/HudState.h"
 #include "Models/Cloth.h"
 #include "Kernel/DrawTailState.h"
 #include "Actors/ActorPickingBox.h"
 #include "Actors/Drawing/GameItemRenderState.h"
-#include "Kernel/WorldRuntime.h"
 #include "Ui/OldWindows.h"
 #include "Kernel/KalimaWater.h"
 #include "Effects/ModelEffects.h"

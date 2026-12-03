@@ -1,6 +1,7 @@
 #pragma once
 
 #include "GameApi.h"
+#include "Maps/MapId.h"
 
 #include <array>
 #include <cstdint>
@@ -82,7 +83,7 @@ struct MonsterModelCase
 
 // 0x612df4..0x612e4e: the texture folder of 0x60d5f0: Npc\ for 0x46 to 0x48 on maps 18 to 23 (Chaos Castle),
 // Object31\ for 0x4a on map 30 and Monster\ for the rest.
-[[nodiscard]] std::string_view MonsterTextureFolderOf(std::int32_t number, std::int32_t map) noexcept;
+[[nodiscard]] std::string_view MonsterTextureFolderOf(std::int32_t number, Maps::MapId map) noexcept;
 
 // What 0x612270(model) does in the model's case (byte table 0x612c2c over jump table 0x612b9c, with model − 0x1cb
 // unsigned up to 0x3d), in its order.

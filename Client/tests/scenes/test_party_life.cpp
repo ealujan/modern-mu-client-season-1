@@ -26,13 +26,14 @@
 #include "Kernel/PartyMembers.h"
 #include "Session/ModuleStates.h"
 #include "Kernel/WorldEntryResources.h"
-#include "Kernel/WorldRuntime.h"
 #include "Kernel/WorldState.h"
 #include "Ui/Widget.h"
 #include "Camera/GameCamera.h"
 #include "Terrain/WorldTerrain.h"
 #include "Audio/SoundId.h"
 
+#include "Kernel/WorldRuntime.h"
+#include "Maps/MapId.h"
 #include "support/GoldenDir.h"
 #include "support/ItemSetFiles.h"
 #include "support/PlayerActors.h"
@@ -95,7 +96,7 @@ struct Game
         hero.key = HeroKey;
         hero.characterClass = 1;
         Name(hero.name, "Tejon");
-        world.Runtime().hero = 0;
+        world.SetHero(0);
     }
     Client::Kernel::WorldEntryResources Resources()
     {
@@ -113,7 +114,7 @@ struct Game
     }
     Client::Kernel::WorldState world;
     Client::Session::ModuleStates states;
-    Client::FrontEnd::SelectionState selection{world};
+    Client::FrontEnd::SelectionState selection{world, world.Runtime().guild};
     Client::Camera::GameCamera camera;
     Client::Camera::GameCameraInput input;
     Client::Models::ClothWorld cloth{.random = CrtRandom(Seed)};
@@ -189,7 +190,7 @@ protected:
         auto loaded = Client::Terrain::LoadWorldTerrain(m_dataRoot, map);
         ASSERT_TRUE(loaded.HasValue()) << loaded.Error();
         game->states.terrain.current = std::move(loaded).Value();
-        game->world.Runtime().map = map;
+        game->world.CurrentMap() = Client::Maps::MapId{map};
         m_sprites.Begin(Client::Core::PixelSize{640, 480});
     }
 
@@ -255,11 +256,10 @@ protected:
     // 0x59ec80 before the first drawing: without a segment.
     void Pick()
     {
-        auto& runtime = game->world.Runtime();
         const auto picked = Client::Hud::PickInTheFrame({.world = game->world,
                                                          .random = m_random,
-                                                         .ownRecordDepth = runtime.ownRecordDepth,
-                                                         .targets = runtime.selectedTargets,
+                                                         .ownRecordDepth = game->world.OwnRecordDepth(),
+                                                         .targets = game->world.SelectedTargets(),
                                                          .mouse = m_mouse,
                                                          .terrain = &game->states.terrain.current});
         ASSERT_TRUE(picked.HasValue()) << picked.Error();
@@ -267,15 +267,14 @@ protected:
 
     Client::Core::Expected<void, std::string> DrawTheLife()
     {
-        auto& runtime = game->world.Runtime();
         ActorState& hero = game->world.Hero();
         Client::Ui::GameHudContext context{.world = game->world,
                                            .random = m_random,
-                                           .ownRecordDepth = runtime.ownRecordDepth,
+                                           .ownRecordDepth = game->world.OwnRecordDepth(),
                                            .cellXDepth = hero.cellXAccesses,
                                            .cellYDepth = hero.cellYAccesses,
-                                           .hud = runtime.hud,
-                                           .crywolfSandOverlay = runtime.crywolf.sandOverlay,
+                                           .hud = game->world.Hud(),
+                                           .crywolfSandOverlay = game->world.Crywolf().sandOverlay,
                                            .sound = m_sound,
                                            .projection = m_projection ? &*m_projection : nullptr,
                                            .sprites = m_sprites,
@@ -301,7 +300,7 @@ TEST_P(PartyLifeTest, TheMembersInTheViewportShowTheirLifeOverTheirHeads)
     TwoPlayersArrive();
     ThePartyArrives();
     Pick();
-    const auto& slots = game->world.Runtime().party.slots;
+    const auto& slots = game->world.Party().slots;
     EXPECT_EQ(slots[0].actorIndex, 2);
     EXPECT_EQ(slots[1].actorIndex, -3) << "el héroe de UnarmedPlayer no está a la vista";
     EXPECT_EQ(slots[2].actorIndex, 1);

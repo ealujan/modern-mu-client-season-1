@@ -4,6 +4,8 @@
 
 #include "Core/Expected.h"
 #include "Crt/CrtRandom.h"
+#include "Items/ItemsState.h"
+#include "Maps/MapId.h"
 #include "Tables/SkillTable.h"
 #include "Data/Terrain/TerrainAttributes.h"
 #include "Data/Terrain/TerrainGrid.h"
@@ -149,8 +151,8 @@ protected:
         auto skills = Client::Tables::LoadSkillTable(std::as_bytes(std::span(*bytes)));
         ASSERT_TRUE(skills.HasValue());
         m_skills = std::move(skills).Value();
-        m_world.Runtime().map = GetParam().map;
-        m_world.Runtime().hero = 0;
+        m_world.CurrentMap() = Client::Maps::MapId{GetParam().map};
+        m_world.SetHero(0);
         m_trapezoid.everything = true;
         m_world.OwnCharacter().ClearEquipmentForEntry();
         auto& terrain = m_terrain.current;
@@ -190,8 +192,12 @@ protected:
 
     Expected<void, std::string> Step(bool click = false)
     {
-        HeroMovementContext context{
-            .world = m_world, .random = m_random, .playerSkeleton = &m_skeleton, .skills = &*m_skills};
+        HeroMovementContext context{.world = m_world,
+                                    .movement = m_world.Runtime().movement,
+                                    .floorItems = m_world.Runtime().items.floor,
+                                    .random = m_random,
+                                    .playerSkeleton = &m_skeleton,
+                                    .skills = &*m_skills};
         context.hooks = &MovementHooks;
         context.terrain = &m_terrain.current;
         context.faunaModels = &m_faunaModels;
@@ -219,7 +225,7 @@ protected:
     Expected<void, std::string> Click(PathCell target)
     {
         m_target = target;
-        Client::Kernel::MouseState& mouse = m_world.Runtime().mouse;
+        Client::Kernel::MouseState& mouse = m_world.Mouse();
         mouse.updateTime = mouse.updateTimeMax;
         return Step(true);
     }
@@ -294,7 +300,7 @@ TEST_P(GameMovementMapMatrix, StraightClickPublishesD3BeforeMovingAndRetainsTheS
     EXPECT_EQ(m_world.Runtime().movement.targetY, 20U);
     EXPECT_GT(m_world.Runtime().movement.heldSince, 73.0f);
     EXPECT_EQ(m_world.Runtime().movement.arrivalYaw, 90);
-    EXPECT_EQ(m_world.Runtime().ownRecordDepth, 0);
+    EXPECT_EQ(m_world.OwnRecordDepth(), 0);
     EXPECT_EQ(m_world.Runtime().movement.warpDepth, 0);
     EXPECT_EQ(Hero().cellXAccesses, 0);
     EXPECT_EQ(Hero().cellYAccesses, 0);
@@ -382,7 +388,7 @@ TEST_P(GameMovementMapMatrix, AZeroStartAxisRetainsTheOldPathAndSendsNothing)
     EXPECT_EQ(Hero().path.cells[0].x, 9);
     EXPECT_FLOAT_EQ(Hero().position.x, CellCentre);
     EXPECT_EQ(m_world.Runtime().movement.targetX, 1U);
-    EXPECT_FALSE(m_world.Runtime().mouse.pendingClick);
+    EXPECT_FALSE(m_world.Mouse().pendingClick);
 }
 
 TEST_P(GameMovementMapMatrix, SafeZoneResetsRunBeforeTheChaosCastleSpeedOverride)
@@ -450,7 +456,7 @@ TEST_F(GameMovementMapEvidenceTest, EntryFrontiersStaySeparateFromTheSyntheticWa
         SCOPED_TRACE(boundary.map);
         Client::Kernel::WorldState world;
         Client::Terrain::TerrainState terrain;
-        world.Runtime().map = boundary.map;
+        world.CurrentMap() = Client::Maps::MapId{boundary.map};
         Client::Crt::CrtRandom random(Seed);
         const auto loaded = Client::Session::LoadMap(
             boundary.map, {m_dataRoot, world, terrain, Client::Kernel::SceneId::Game, 5, random});
@@ -464,13 +470,13 @@ TEST_F(GameMovementMapEvidenceTest, TheAliasOfDevilSquareArmsItsEventObject)
 {
     Client::Kernel::WorldState world;
     Client::Terrain::TerrainState terrain;
-    world.Runtime().map = 32;
+    world.CurrentMap() = Client::Maps::MapId{32};
     Client::Crt::CrtRandom random(Seed);
     const auto loaded =
         Client::Session::LoadMap(32, {m_dataRoot, world, terrain, Client::Kernel::SceneId::Game, 5, random});
     ASSERT_TRUE(loaded.HasValue()) << loaded.Error();
-    EXPECT_EQ(world.Runtime().map, 9);
-    Client::Session::ArmEventMapObject(world.Runtime().map, world.Runtime());
+    EXPECT_EQ(Client::Maps::Number(world.CurrentMap()), 9);
+    Client::Session::ArmEventMapObject(world.CurrentMap(), world);
     ASSERT_TRUE(world.Runtime().events.eventObject.has_value());
     EXPECT_EQ(world.Runtime().events.eventObject->kind, Client::Events::EventMapKind::DevilSquare);
 }

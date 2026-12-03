@@ -1,9 +1,11 @@
 #include "Ui/GameText.h"
 
+#include "Core/Expected.h"
 #include "Tables/TextTable.h"
 
 #include <algorithm>
 #include <cstddef>
+#include <format>
 #include <optional>
 #include <span>
 #include <string>
@@ -64,6 +66,15 @@ std::optional<std::string_view> TextAt(const Tables::TextTable* texts, std::size
         return std::nullopt;
     }
     return texts->Text(index);
+}
+
+Core::Expected<std::string_view, std::string> TextOrError(const Tables::TextTable* texts, std::size_t index,
+                                                          std::string_view where)
+{
+    const std::optional<std::string_view> text = TextAt(texts, index);
+    if (!text)
+        return Core::Unexpected(std::format("{}: sin el texto {} de Text.bmd", where, index));
+    return *text;
 }
 
 std::vector<std::string> SplitIntoLines(std::string_view text, std::size_t maxLines, std::size_t lineBytes)

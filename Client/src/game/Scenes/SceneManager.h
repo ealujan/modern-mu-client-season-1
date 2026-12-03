@@ -2,6 +2,7 @@
 
 #include "GameApi.h"
 #include "Scenes/ILoopClient.h"
+#include "Scenes/ISceneFrameHooks.h"
 #include "Core/Expected.h"
 #include "Core/IClock.h"
 #include "Core/Log.h"
@@ -9,7 +10,6 @@
 #include "Input/InputState.h"
 #include "Render/Frame/IFrameTarget.h"
 #include "Scenes/IScene.h"
-#include "Render/Frame/SceneCanvas.h"
 #include "Kernel/SceneId.h"
 
 #include <functional>
@@ -24,10 +24,11 @@
 // again: the cut frame is not presented.
 //
 // The network does not belong to a scene: the ServerSession lives on from the login to the selection and the game.
-// The SceneManager runs it on each Poll, also minimized, with `pollNetwork`. An application error keeps the first
-// diagnostic and blocks network, steps, transitions and draw until the normal close. What the network orders of the
-// scene (the F1 02 with 1, which the original writes into DAT_006d5dc8 while reading it) is taken by `takeSceneOrder`
-// after each Poll, and the next Step enters it before the step, through the same table as a scene's request.
+// The SceneManager runs it on each Poll, also minimized, with ISceneFrameHooks::PollNetwork. An application error keeps
+// the first diagnostic and blocks network, steps, transitions and draw until the normal close. What the network orders
+// of the scene (the F1 02 with 1, which the original writes into DAT_006d5dc8 while reading it) is taken with
+// TakeSceneOrder after each Poll, and the next Step enters it before the step, through the same table as a scene's
+// request.
 namespace Client::Scenes
 {
 // Builds the scene of a SceneId: main.cpp with the real ones, the tests with doubles. nullptr if it does not have
@@ -37,25 +38,9 @@ using SceneFactory = std::function<std::unique_ptr<IScene>(Kernel::SceneId)>;
 class GAME_API SceneManager final : public Scenes::ILoopClient
 {
 public:
-    // `pollNetwork` runs on each Poll: main.cpp propagates Online::Poll and, without a server, returns success without
-    // network. `takeSceneOrder` runs after a pollNetwork that succeeded and returns the scene the network ordered, once
-    // (main.cpp: WorldRuntime::orderedScene). Both can be empty. beforeSceneFrame publishes the global prefix even if
-    // the scene holds the draw; the caller decides which frames are original. afterSceneFrame runs at the end of each
-    // loop turn with the window not minimized (FinishTheLoop), drawn or held, with a scene and without an error: the
-    // tail of 0x63945d and the start of WinMain's next turn (P-C61). afterSceneStep runs after each successful scene
-    // step, before its request for another: what 0x637700 does in all scenes after their logic, like the message clocks
-    // (0x637cf3 and 0x637cf8). Its error stays in Failure, like a step's. beforeSceneDraw runs on each Render before
-    // BeginFrame, and afterSceneDraw after the scene's draw and before Present, with its canvas: what 0x637700 does in
-    // all scenes around the draw (the screenshot, 0x6381bb..0x63835a and 0x638586..0x6385da). Their errors stay in
-    // Failure and the frame is not presented. The factory, the frame, the clock and the log outlive it.
-    SceneManager(SceneFactory factory, Render::Frame::IFrameTarget& frame, Core::IClock& clock,
-                 std::function<Core::Expected<void, std::string>()> pollNetwork, Core::Log& log,
-                 std::function<std::optional<Kernel::SceneId>()> takeSceneOrder = {},
-                 std::function<void(Core::Duration)> beforeSceneFrame = {},
-                 std::function<void(Core::Duration)> afterSceneFrame = {},
-                 std::function<Core::Expected<void, std::string>()> afterSceneStep = {},
-                 std::function<Core::Expected<void, std::string>()> beforeSceneDraw = {},
-                 std::function<Core::Expected<void, std::string>(Render::Frame::SceneCanvas&)> afterSceneDraw = {});
+    // The factory, the frame, the clock, the hooks and the log outlive it.
+    SceneManager(SceneFactory factory, Render::Frame::IFrameTarget& frame, Core::IClock& clock, ISceneFrameHooks& hooks,
+                 Core::Log& log);
     ~SceneManager() override;
 
     SceneManager(const SceneManager&) = delete;
@@ -74,7 +59,7 @@ public:
     // request: if it comes back, it is reported again. If the scene failed (IScene::Failure), its error stays in
     // Failure and it asks for nothing.
     void Step(const Input::InputState& input) override;
-    // BeginFrame with the clock, the scene's Render and Present, between beforeSceneDraw and afterSceneDraw. Without a
+    // BeginFrame with the clock, the scene's Render and Present, between BeforeSceneDraw and AfterSceneDraw. Without a
     // scene, nothing. Before, the frame's IScene::PrepareFrame if nobody ran it. It does not look at HoldsTheLastFrame:
     // the GameLoop does not call it with the frame held. If the draw failed (IScene::Failure), its error stays in
     // Failure and the frame is not presented.
@@ -103,9 +88,9 @@ public:
     // Whether a Step entered another scene since the last time (Request); Start does not count, because it goes before
     // the loop.
     [[nodiscard]] bool TakeTheSceneChange() override;
-    // afterSceneFrame with the clock, with a scene and without an error.
+    // AfterSceneFrame with the clock, with a scene and without an error.
     void FinishTheLoop() override;
-    // 0x637700 with the scene's draw at 0 (0x6385e1): beforeSceneDraw, BeginFrame (its glClear), afterSceneDraw and
+    // 0x637700 with the scene's draw at 0 (0x6385e1): BeforeSceneDraw, BeginFrame (its glClear), AfterSceneDraw and
     // Discard, without the scene's draw or Present. The scenes' held frames (HoldsTheLastFrame) leave before drawing
     // anything (0x6371a0, 0x634680 and 0x6350b0 return 0 at their start). With a scene and without an error; its errors
     // stay in Failure like Render's.
@@ -124,18 +109,8 @@ private:
     SceneFactory m_factory;
     Render::Frame::IFrameTarget& m_frame;
     Core::IClock& m_clock;
-    std::function<Core::Expected<void, std::string>()> m_pollNetwork;
+    ISceneFrameHooks& m_hooks;
     Core::Log& m_log;
-    std::function<std::optional<Kernel::SceneId>()> m_takeSceneOrder;
-    // The draw's global prefix, once per frame, before the dispatch and the scene's guard.
-    std::function<void(Core::Duration)> m_beforeSceneFrame;
-    // The loop turn's work after the frame (FinishTheLoop).
-    std::function<void(Core::Duration)> m_afterSceneFrame;
-    // 0x637700's work after the step of any scene.
-    std::function<Core::Expected<void, std::string>()> m_afterSceneStep;
-    // 0x637700's work before and after the draw of any scene.
-    std::function<Core::Expected<void, std::string>()> m_beforeSceneDraw;
-    std::function<Core::Expected<void, std::string>(Render::Frame::SceneCanvas&)> m_afterSceneDraw;
     // The scene the network ordered that has not entered yet: the next Step takes it.
     std::optional<Kernel::SceneId> m_networkOrder;
     std::unique_ptr<IScene> m_scene;

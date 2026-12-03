@@ -39,6 +39,7 @@ struct GameUiContext;
 // The open flags and Senior's tab stay in DelegatedPanels, without parallel copies.
 namespace Client::CastleSiege
 {
+struct CastleData;
 
 // The castle's panels in the session's registry: the registration (0x80000: 0x64ae10 and 0x64b200), Senior and the
 // hunting zone (0x100000 and 0x200000: 0x661310/0x6487c0 and 0x661bc0/0x6487d0, their steps and Senior's lock) and
@@ -53,8 +54,8 @@ public:
     // The siege's controls draw in the weapon's turn and the castle's three windows in the registration's.
     static constexpr Ui::PanelId Windows = Ui::SiegeWeaponPanel | Ui::CastleSiegePanel;
 
-    CastlePanels(Kernel::WorldState& world, Crt::CrtRandom& random, CastleSender send, PanelDialogAnswerer answer,
-                 const Render::Text::ITextMeasure* measure, const Tables::TextTable* texts,
+    CastlePanels(Kernel::WorldState& world, CastleStates states, Crt::CrtRandom& random, CastleSender send,
+                 PanelDialogAnswerer answer, const Render::Text::ITextMeasure* measure, const Tables::TextTable* texts,
                  std::function<Core::PixelSize()> screen);
 
     [[nodiscard]] Core::Expected<void, std::string> Opened(Ui::PanelId id, std::uint32_t auxiliary,
@@ -67,6 +68,7 @@ public:
 
 private:
     Kernel::WorldState& m_world;
+    CastleStates m_states;
     Crt::CrtRandom& m_random;
     CastleSender m_send;
     PanelDialogAnswerer m_answer;
@@ -75,10 +77,12 @@ private:
     std::function<Core::PixelSize()> m_screen;
 };
 
-[[nodiscard]] GAME_API Core::Expected<void, std::string>
-StepTheCastleWindow(const Ui::GameUiContext& context, Ui::PanelId id, PanelDialogAnswerer answer);
-[[nodiscard]] GAME_API Core::Expected<void, std::string> DrawTheCastleWindows(Ui::GameHudContext& context);
-[[nodiscard]] Core::Expected<bool, std::string> AnswerTheCastleWindowDialog(Kernel::WorldState& world,
+[[nodiscard]] GAME_API Core::Expected<void, std::string> StepTheCastleWindow(const Ui::GameUiContext& context,
+                                                                             const CastleStates& states, Ui::PanelId id,
+                                                                             PanelDialogAnswerer answer);
+[[nodiscard]] GAME_API Core::Expected<void, std::string> DrawTheCastleWindows(Ui::GameHudContext& context,
+                                                                              CastleSiegeState& castle);
+[[nodiscard]] Core::Expected<bool, std::string> AnswerTheCastleWindowDialog(Kernel::WorldState& world, CastleData& data,
                                                                             const CastleSender& send,
                                                                             Ui::PanelDialogOwner owner,
                                                                             std::uint32_t reason);

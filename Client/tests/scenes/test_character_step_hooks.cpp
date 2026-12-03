@@ -8,6 +8,7 @@
 #include "Kernel/OwnCharacterRecord.h"
 #include "Kernel/WorldRuntime.h"
 #include "Kernel/WorldState.h"
+#include "Maps/MapId.h"
 #include "Models/Skeleton.h"
 #include "Terrain/WorldTerrain.h"
 #include "support/PlayerActors.h"
@@ -57,7 +58,7 @@ public:
         return m_calls;
     }
 
-    Expected<void, std::string> RefreshTheSiegePanel(WorldRuntime&) const override
+    Expected<void, std::string> RefreshTheSiegePanel(WorldState&) const override
     {
         return Record("RefreshTheSiegePanel");
     }
@@ -77,7 +78,7 @@ public:
     {
         static_cast<void>(Record("StepTheAlpha"));
     }
-    bool TurnTheNpc(ActorState&, std::int32_t) const override
+    bool TurnTheNpc(ActorState&, Client::Maps::MapId) const override
     {
         static_cast<void>(Record("TurnTheNpc"));
         return false;
@@ -106,8 +107,8 @@ public:
     {
         return Record("FinishTheTurnedNpc");
     }
-    Expected<ModelActionEnd, std::string> FinishTheModelAction(ActorState&, const Skeleton&, WorldRuntime&,
-                                                               CrtRandom&) const override
+    Expected<ModelActionEnd, std::string> FinishTheModelAction(ActorState&, const Skeleton&, WorldState&,
+                                                               Client::Maps::MapId, CrtRandom&) const override
     {
         if (auto recorded = Record("FinishTheModelAction"); !recorded.HasValue())
             return Client::Core::Unexpected(recorded.Error());
@@ -201,7 +202,7 @@ struct StepWorld
 {
     StepWorld()
     {
-        world->Runtime().hero = HeroSlot;
+        world->SetHero(HeroSlot);
         world->OwnCharacter().ClearEquipmentForEntry();
         terrain.attributes = std::make_unique<Client::Data::Terrain::TerrainAttributes>();
         Stand(HeroSlot, 1);

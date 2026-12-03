@@ -12,7 +12,6 @@
 #include "Kernel/GameProjection.h"
 #include "Kernel/ShopTitles.h"
 #include "Render/Frame/ITextDrawer.h"
-#include "Kernel/WorldRuntime.h"
 #include "Kernel/GameContext.h"
 #include "Kernel/WorldState.h"
 #include "Ui/PanelRegistry.h"
@@ -55,7 +54,7 @@ constexpr std::int32_t BoxMargin = 4;
 // 0x451c41..0x451c50: +0x10 counts from 0 to 7; 0x451c71, the chosen one blinks with 0, 1 and 2.
 constexpr std::int32_t LastBlinkStep = 6;
 constexpr std::int32_t BlinkShown = 3;
-// 0x451c6c: 0x6c8e30, the chosen one; in MuRet, slot 2 of WorldRuntime::selectedTargets.
+// 0x451c6c: 0x6c8e30, the chosen one; in MuRet, slot 2 of the world's selected targets.
 constexpr std::size_t ChosenTarget = 2;
 // 0x451c90: command 2 of the commands window (+0x20 of [0x6e592c]), the shop.
 constexpr std::int32_t ShopCommand = 2;
@@ -259,8 +258,7 @@ Ui::Point ShopSignRowAt(Ui::Point at, std::int32_t width, std::int32_t rows, Cor
 
 Core::Expected<void, std::string> DrawTheShopSigns(ShopSignDrawContext& context)
 {
-    Kernel::WorldRuntime& runtime = context.world.Runtime();
-    Kernel::PersonalShopState& shops = runtime.personalShop;
+    Kernel::PersonalShopState& shops = context.world.PersonalShop();
     // 0x451c27..0x451c2c
     if (shops.titles.empty())
         return {};
@@ -305,7 +303,7 @@ Core::Expected<void, std::string> DrawTheShopSigns(ShopSignDrawContext& context)
     // 0x451c3e..0x451c50.
     state.blink = state.blink > LastBlinkStep ? 0 : state.blink + 1;
 
-    const std::int32_t chosen = runtime.selectedTargets[ChosenTarget];
+    const std::int32_t chosen = context.world.SelectedTargets()[ChosenTarget];
     std::size_t at = 0;
     for (auto& [index, sign] : state.titles)
     {
@@ -315,7 +313,7 @@ Core::Expected<void, std::string> DrawTheShopSigns(ShopSignDrawContext& context)
         sign.y = boxes[at].y;
         // 0x451c67..0x451cc0: IsOpen(0x200) no saca rand().
         if (chosen != -1 && state.blink < BlinkShown && context.panels.IsOpen(Ui::CommandsPanel) &&
-            runtime.panels.delegated.commandsWindow.chosen == ShopCommand)
+            context.world.Panels().delegated.commandsWindow.chosen == ShopCommand)
         {
             if (static_cast<std::int64_t>(index) == chosen)
                 sign.hovered = 1;

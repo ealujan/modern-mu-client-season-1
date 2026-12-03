@@ -36,7 +36,9 @@
 #include "Terrain/WorldTerrain.h"
 #include "Session/ModuleStates.h"
 
+#include "Maps/MapId.h"
 #include "support/CharacterPackets.h"
+#include "support/FakeSceneFrameHooks.h"
 #include "support/GoldenDir.h"
 #include "support/FakeTextureStore.h"
 #include "support/RecordingFrameTarget.h"
@@ -85,7 +87,7 @@ TEST_F(InitialGameWaitTest, TheFirstGameStepKeepsSelectionTerrainAndStepsEffects
     Client::Tests::FakeTextureStore textures;
     Client::Models::ClothWorld cloth{.random = Client::Crt::CrtRandom(0x1234)};
     Client::Kernel::WorldState world;
-    Client::FrontEnd::SelectionState selection(world);
+    Client::FrontEnd::SelectionState selection(world, world.Runtime().guild);
     Client::Session::ModuleStates states;
     Client::Camera::GameCamera camera;
     Client::Camera::GameCameraInput cameraInput;
@@ -101,7 +103,7 @@ TEST_F(InitialGameWaitTest, TheFirstGameStepKeepsSelectionTerrainAndStepsEffects
     // synthetic skeleton or empty game TerrainWall is lent.
     auto loginTerrain = Client::Terrain::LoadWorldTerrain(m_dataRoot, 55);
     ASSERT_TRUE(loginTerrain.HasValue()) << loginTerrain.Error();
-    selection.RetainTerrain(55, std::move(loginTerrain).Value());
+    selection.RetainTerrain(Client::Maps::MapId{55}, std::move(loginTerrain).Value());
     selection.BeginSelection();
     const auto applied =
         selection.ApplyCharacterList(*online.session.Characters(), camera, cameraInput, &cloth, player);
@@ -123,8 +125,8 @@ TEST_F(InitialGameWaitTest, TheFirstGameStepKeepsSelectionTerrainAndStepsEffects
     ASSERT_NE(selectionTerrain->attributes, nullptr);
     // 0x633f4e loads the 54 into the world globals (0x61a560): the selection lends that terrain.
     ASSERT_EQ(selectionTerrain, &states.terrain.current);
-    ASSERT_EQ(world.Runtime().map, 54);
-    ASSERT_TRUE(world.Runtime().drawingEnabled);
+    ASSERT_EQ(Client::Maps::Number(world.CurrentMap()), 54);
+    ASSERT_TRUE(world.DrawingEnabled());
     auto& hero = world.Hero();
     ASSERT_FALSE(hero.alive);
     ASSERT_EQ(hero.type, Client::Tables::PlayerSkeletonModel);
@@ -155,6 +157,7 @@ TEST_F(InitialGameWaitTest, TheFirstGameStepKeepsSelectionTerrainAndStepsEffects
                                                .states = &states};
     Client::Scenes::GameScene* game = nullptr;
     Client::Tests::RecordingFrameTarget target;
+    Client::Tests::FakeSceneFrameHooks hooks;
     Client::Scenes::SceneManager manager(
         [&](Client::Kernel::SceneId scene) -> std::unique_ptr<Client::Scenes::IScene>
         {
@@ -166,7 +169,7 @@ TEST_F(InitialGameWaitTest, TheFirstGameStepKeepsSelectionTerrainAndStepsEffects
             game = created.get();
             return created;
         },
-        target, online.clock, nullptr, online.log);
+        target, online.clock, hooks, online.log);
     const auto started = manager.Start(Client::Kernel::SceneId::WorldLoading);
     ASSERT_TRUE(started.HasValue()) << started.Error();
     manager.Render(0);
@@ -177,7 +180,7 @@ TEST_F(InitialGameWaitTest, TheFirstGameStepKeepsSelectionTerrainAndStepsEffects
     manager.Step(input); // Scene 3's step goes to 5 after presenting the mosaic.
     ASSERT_EQ(manager.Current(), Client::Kernel::SceneId::Game);
     ASSERT_NE(game, nullptr);
-    ASSERT_EQ(world.Runtime().movement.warpCounter, Client::Kernel::WorldLoadingWait);
+    ASSERT_EQ(world.Runtime().movement.warpCounter, Client::Movement::WorldLoadingWait);
     const auto before = cloth;
     Client::Models::ClothWorld expected = before;
     // 0x447108..0x4471b2: 54 admits the fallback of 0x425070 only with attribute 0/2. The earlier CRT decides the
@@ -220,9 +223,9 @@ TEST_F(InitialGameWaitTest, TheFirstGameStepKeepsSelectionTerrainAndStepsEffects
     ASSERT_FALSE(manager.Failure().has_value()) << *manager.Failure();
     ASSERT_EQ(game->Failure(), std::nullopt);
     EXPECT_EQ(online.session.State(), Client::FrontEnd::SessionState::EnteringWorld);
-    EXPECT_EQ(world.Runtime().movement.warpCounter, Client::Kernel::WorldLoadingWait - 1);
+    EXPECT_EQ(world.Runtime().movement.warpCounter, Client::Movement::WorldLoadingWait - 1);
     EXPECT_EQ(world.Runtime().movement.warpDepth, 0);
-    EXPECT_EQ(world.Runtime().ownRecordDepth, 0);
+    EXPECT_EQ(world.OwnRecordDepth(), 0);
     EXPECT_EQ(cloth.logicSteps, before.logicSteps + 1);
     EXPECT_EQ(cloth.windBase, expected.windBase);
     EXPECT_EQ(cloth.wind, expected.wind);
@@ -250,7 +253,7 @@ TEST_F(InitialGameWaitTest, TheFirstGameStepKeepsSelectionTerrainAndStepsEffects
     EXPECT_EQ(selectionTerrain->attributes->cells[0] & Client::Pathfinding::CharacterWallBit, 0);
     EXPECT_TRUE(world.Map().objects.empty());
     EXPECT_EQ(selection.Terrain(), &states.terrain.current);
-    EXPECT_EQ(world.Runtime().map, 54);
+    EXPECT_EQ(Client::Maps::Number(world.CurrentMap()), 54);
     EXPECT_EQ(states.camera.trapezoid.x, polygon.x);
     EXPECT_EQ(states.camera.trapezoid.y, polygon.y);
     EXPECT_TRUE(manager.HoldsTheLastFrame());

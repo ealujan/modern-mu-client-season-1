@@ -2,6 +2,7 @@
 
 #include "Core/Expected.h"
 #include "Crt/CrtRandom.h"
+#include "Maps/MapId.h"
 #include "Math/Angles.h"
 #include "Math/FloatConstants.h"
 #include "Math/X87.h"
@@ -56,7 +57,7 @@ constexpr float Cloud8Fall = std::bit_cast<float>(0x3ccccccdu);
 constexpr double Cloud8RandomStep = static_cast<double>(std::bit_cast<float>(0x3c23d70au));
 constexpr float Cloud8InitialQ = std::bit_cast<float>(0x3dcccccdu);
 // 5446e0_ext_67 and the full historical contract leaf-4303c0 (predicate raw32 == 34, no calls).
-constexpr std::int32_t Particle67ColorMap = 34;
+constexpr Maps::MapId Particle67ColorMap = Maps::CrywolfMap;
 constexpr double Particle67Growth = static_cast<double>(std::bit_cast<float>(0x3cf5c28fu));
 constexpr double Particle67Fade = static_cast<double>(std::bit_cast<float>(0x3d4ccccdu));
 constexpr float Particle67Blue = std::bit_cast<float>(0x3f333333u);
@@ -195,16 +196,6 @@ float ClampLikeTheBinary(float value, float low, float high)
         return low;
     }
     return belowHigh ? value : high;
-}
-
-// 0x4e98d0: the position plus the speed rotated by AngleMatrix of the angles, each sum in 53 bits.
-void Move(Particle& particle)
-{
-    const glm::vec3 turned = Math::OriginalVectorRotate(particle.velocity, Math::OriginalAngleMatrix(particle.angles));
-    for (int k = 0; k < 3; ++k)
-    {
-        particle.position[k] = F32(static_cast<double>(turned[k]) + static_cast<double>(particle.position[k]));
-    }
 }
 
 void StepTheWind(ParticleWind& wind, Crt::CrtRandom& random)
@@ -606,8 +597,7 @@ void StepTheHole(Particle& particle)
     {
         return;
     }
-    for (int channel = 0; channel < 3; ++channel)
-        particle.light[channel] = F32(static_cast<double>(particle.light[channel]) * factor);
+    ScaleParticleLight(particle, factor);
 }
 
 // 0x542b3b..0x542bf3, the 5e4 after the prefix: life 12, the scale ((rand() & 3) + 8) · 0.05f (0x6b8a48, on the x87),
@@ -1513,7 +1503,7 @@ void CreateTheParticle68(Particle& particle, Crt::CrtRandom& random)
     }
 }
 
-std::optional<ParticleError> StepTheParticle67Or68(Particle& particle, const std::int32_t* map)
+std::optional<ParticleError> StepTheParticle67Or68(Particle& particle, const Maps::MapId* map)
 {
     if (particle.life <= 0)
     {
@@ -2043,6 +2033,30 @@ Core::Expected<void, ParticleError> StepTheOrbit(Particle& particle, IParticleTr
     return {};
 }
 } // namespace
+
+void MoveParticle(Particle& particle)
+{
+    const glm::vec3 turned = Math::OriginalVectorRotate(particle.velocity, Math::OriginalAngleMatrix(particle.angles));
+    for (int k = 0; k < 3; ++k)
+    {
+        particle.position[k] = F32(static_cast<double>(turned[k]) + static_cast<double>(particle.position[k]));
+    }
+}
+
+void ScaleParticleLight(Particle& particle, double factor)
+{
+    for (int channel = 0; channel < 3; ++channel)
+        particle.light[channel] = F32(static_cast<double>(particle.light[channel]) * factor);
+}
+
+void CountDownParticle(Particle& particle)
+{
+    constexpr double Countdown = static_cast<double>(std::bit_cast<float>(0x3a83126fu)); // 0x6b89c8, 0.001f
+    const double left = static_cast<double>(std::bit_cast<float>(particle.field38)) - Countdown;
+    particle.field38 = std::bit_cast<std::uint32_t>(F32(left));
+    if (!(left > 0.0))
+        particle.alive = false;
+}
 
 std::optional<std::size_t> Particles::Create(const ParticleSpawn& spawn, float worldClock, Crt::CrtRandom& random)
 {
@@ -2633,7 +2647,7 @@ const ParticleWind& Particles::Wind() const
 namespace
 {
 Core::Expected<void, ParticleError> StepParticlesImpl(
-    Particles& particles, Crt::CrtRandom& random, const float* worldClock, const std::int32_t* map,
+    Particles& particles, Crt::CrtRandom& random, const float* worldClock, const Maps::MapId* map,
     IParticleTrigonometry* trigonometry, const ParticleTerrainHeight& terrainHeight, const ParticleObjectOwners& owners,
     const ParticleActorActions& actorActions, const ParticleTextureHeight& textureHeight,
     Terrain::TerrainLighting* lighting, const ParticleActorHands& actorHands, const ParticleOwnerBones& ownerBones,
@@ -2655,7 +2669,7 @@ Core::Expected<void, ParticleError> StepParticlesImpl(
         }
         if (particle.moves)
         {
-            Move(particle);
+            MoveParticle(particle);
         }
         if (IsSwellLifeParticle(particle.type, particle.subtype))
         {
@@ -3008,7 +3022,7 @@ Core::Expected<void, ParticleError> StepParticlesImpl(
 } // namespace
 
 Core::Expected<void, ParticleError> StepParticlesChecked(Particles& particles, Crt::CrtRandom& random,
-                                                         const std::int32_t* map,
+                                                         const Maps::MapId* map,
                                                          const ParticleTerrainHeight& terrainHeight)
 {
     return StepParticlesImpl(particles, random, nullptr, map, nullptr, terrainHeight, {}, {}, {}, nullptr, {}, {}, {},
@@ -3017,7 +3031,7 @@ Core::Expected<void, ParticleError> StepParticlesChecked(Particles& particles, C
 
 Core::Expected<void, ParticleError>
 StepParticlesChecked(Particles& particles, Crt::CrtRandom& random, std::reference_wrapper<const float> worldClock,
-                     const std::int32_t* map, IParticleTrigonometry& trigonometry,
+                     const Maps::MapId* map, IParticleTrigonometry& trigonometry,
                      const ParticleTerrainHeight& terrainHeight, const ParticleObjectOwners& owners,
                      const ParticleActorActions& actorActions, const ParticleTextureHeight& textureHeight,
                      Terrain::TerrainLighting* lighting, const ParticleActorHands& actorHands,
@@ -3029,7 +3043,7 @@ StepParticlesChecked(Particles& particles, Crt::CrtRandom& random, std::referenc
 
 Core::Expected<void, ParticleError>
 StepParticlesChecked(Particles& particles, Crt::CrtRandom& random, std::reference_wrapper<const float> worldClock,
-                     const std::int32_t* map, IParticleTrigonometry& trigonometry,
+                     const Maps::MapId* map, IParticleTrigonometry& trigonometry,
                      const ParticleTerrainHeight& terrainHeight, const ParticleObjectOwners& owners,
                      const ParticleActorActions& actorActions, const ParticleTextureHeight& textureHeight,
                      Terrain::TerrainLighting* lighting, const ParticleActorHands& actorHands,

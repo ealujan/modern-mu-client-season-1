@@ -9,7 +9,6 @@
 #include "CastleSiege/CastleWindows.h"
 #include "CastleSiege/SiegeBattleUi.h"
 #include "Ui/PanelRegistry.h"
-#include "Kernel/WorldRuntime.h"
 #include "Kernel/WorldState.h"
 #include "CastleSiege/CastleBattleState.h"
 #include "CastleSiege/CastleSiegeState.h"
@@ -36,10 +35,9 @@ void ApplyNpcLevel(const Battle::NpcLevel& level, Kernel::WorldState& world)
 }
 
 // B9 02, 0x4e0790: byte i / 2, the even one in the high nibble (SHR 4) and the odd one in the low one (AND 0xf).
-Core::Expected<void, std::string> ApplyOwnerMark(const Battle::OwnerMark& mark, Kernel::WorldState& world,
+Core::Expected<void, std::string> ApplyOwnerMark(const Battle::OwnerMark& mark, CastleSiege::CastleBattleState& battle,
                                                  Assets::FaunaModels* faunaModels)
 {
-    auto& battle = world.Runtime().castleSiege.battle;
     for (std::size_t i = 0; i < CastleSiege::OwnerMarkColors; ++i)
     {
         const std::uint8_t packed = mark.packed[i / 2];
@@ -67,34 +65,32 @@ Core::Expected<void, std::string> ApplyMinimapMembers(const Battle::MinimapMembe
                                                       const CastleReceiveContext& context)
 {
     constexpr std::uint8_t MinimapPanelKind = 2;
-    if (context.world.Runtime().castleSiege.siegePanelKind != MinimapPanelKind || members.members.empty())
+    if (context.castle.siegePanelKind != MinimapPanelKind || members.members.empty())
     {
         return {};
     }
     for (const auto& member : members.members)
-        AppendSiegePanelMember(context.world.Runtime(), static_cast<std::uint8_t>(member.index + 1u), member.x,
-                               member.y);
+        AppendSiegePanelMember(context.castle, static_cast<std::uint8_t>(member.index + 1u), member.x, member.y);
     return {};
 }
 
 // B2 20, 0x4e04e0.
-void ApplySwitchHolder(const Battle::SwitchHolder& holder, Kernel::WorldRuntime& runtime)
+void ApplySwitchHolder(const Battle::SwitchHolder& holder, CastleSiege::CastleSiegeState& castle)
 {
     const bool first = holder.key == CastleSiege::FirstHalfKey;
     const std::size_t half = first ? 0 : CastleSiege::SwitchHolderHalf;
-    if (!runtime.castleSiege.castleSiegeInfo)
+    if (!castle.castleSiegeInfo)
     {
         // 0x4e04f3..0x4e0528: new(0x36) with +4, +5, +6, +0x1f, +0x20 and +0x21 at 0 (the rest, whatever the heap left:
         // Q-C1400) and the half the key picks, as is.
-        runtime.castleSiege.castleSiegeInfo.emplace();
-        std::ranges::copy(holder.bytes,
-                          runtime.castleSiege.castleSiegeInfo->begin() + static_cast<std::ptrdiff_t>(half));
+        castle.castleSiegeInfo.emplace();
+        std::ranges::copy(holder.bytes, castle.castleSiegeInfo->begin() + static_cast<std::ptrdiff_t>(half));
         return;
     }
     // 0x4e0558..0x4e05e4: the half as is and then, with the same, +8..+0x19 again and the last byte at 0 (DL at 0,
     // 0x4e05c7): Q-C1401.
-    std::ranges::copy(holder.bytes, runtime.castleSiege.castleSiegeInfo->begin() + static_cast<std::ptrdiff_t>(half));
-    (*runtime.castleSiege.castleSiegeInfo)[half + CastleSiege::HolderEndAt] = 0;
+    std::ranges::copy(holder.bytes, castle.castleSiegeInfo->begin() + static_cast<std::ptrdiff_t>(half));
+    (*castle.castleSiegeInfo)[half + CastleSiege::HolderEndAt] = 0;
 }
 } // namespace
 
@@ -112,7 +108,7 @@ Core::Expected<void, std::string> ApplyCastleBattlePacket(const Protocol::Castle
             }
             else if constexpr (std::is_same_v<Received, Battle::OwnerMark>)
             {
-                return ApplyOwnerMark(received, context.world, context.faunaModels);
+                return ApplyOwnerMark(received, context.castle.battle, context.faunaModels);
             }
             else if constexpr (std::is_same_v<Received, Battle::HuntZoneInfo>)
                 return ApplyHuntInformation(received.mode, received.allowed, received.fee, received.at0c, received.at10,
@@ -130,7 +126,7 @@ Core::Expected<void, std::string> ApplyCastleBattlePacket(const Protocol::Castle
                 return ApplyMinimapMembers(received, context);
             else if constexpr (std::is_same_v<Received, Battle::SwitchHolder>)
             {
-                ApplySwitchHolder(received, context.world.Runtime());
+                ApplySwitchHolder(received, context.castle);
                 return {};
             }
             else

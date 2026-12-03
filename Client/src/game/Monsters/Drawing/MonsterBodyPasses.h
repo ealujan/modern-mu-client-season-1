@@ -2,6 +2,7 @@
 
 #include "Core/Expected.h"
 #include "Core/IClock.h"
+#include "Maps/MapId.h"
 #include "Render/ModelBatch.h"
 #include "Math/HalfLifeMath.h"
 #include "Models/IModelLibrary.h"
@@ -104,7 +105,7 @@ struct MonsterBodyFrame
     // The bones 0x5ffdf0 posed in the character's own buffer (+0x120).
     std::span<const Math::BoneTransform> bones;
     // The map (0x6c9dd0) and the fourth argument of 0x602e90 (SpecialOf).
-    std::int32_t map = 0;
+    Maps::MapId map{};
     std::uint16_t special = 0;
     // The world clock (0x5767b88) in ms.
     float worldClock = 0.0f;

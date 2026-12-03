@@ -4,6 +4,7 @@
 #include "Kernel/ActorState.h"
 #include "Kernel/WorldMap.h"
 #include "Kernel/WorldState.h"
+#include "Maps/MapId.h"
 #include "Math/HalfLifeMath.h"
 #include "Math/OriginalRetainedMath.h"
 #include "Math/OriginalRotation.h"
@@ -540,9 +541,9 @@ TEST(SwellLifePipelineTest, RunsFromParentToRetainedActorBonesAndExistingFlareDr
                                                 &world->Particles(), owner)
                     .HasValue());
     const auto resolver = Client::Effects::ParticleOwnerBonesOf(*world);
-    ASSERT_TRUE(
-        Client::Effects::StepGameParticles(world->Particles(), random, 0, {}, 0, {}, {}, {}, nullptr, {}, resolver)
-            .HasValue());
+    ASSERT_TRUE(Client::Effects::StepGameParticles(world->Particles(), random, Client::Maps::MapId{0}, {}, 0, {}, {},
+                                                   {}, nullptr, {}, resolver)
+                    .HasValue());
     const auto children = LiveParticles(world->Particles());
     ASSERT_EQ(children.size(), 2u);
     EXPECT_EQ(children[0].rotation, 36.0f);

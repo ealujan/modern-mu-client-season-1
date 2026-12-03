@@ -1,4 +1,5 @@
 #include "Scenes/GameScene.h"
+#include "Scenes/GameStages.h"
 #include "WorldObjects/WorldObjectsState.h"
 
 #include "Actors/ActorPickingBox.h"
@@ -19,84 +20,85 @@
 
 namespace Client::Scenes
 {
-void GameScene::PrepareDrawProjection(int frames)
+void PrepareDrawProjection(GameFrame& frame, int frames)
 {
-    m_projectingFrame = frames == 0;
-    if (!m_projectingFrame)
+    frame.projectingFrame = frames == 0;
+    if (!frame.projectingFrame)
         return;
-    if (!m_projection)
-        m_projection = std::make_unique<GameSceneFrameProjection>();
-    auto& world = *m_context.world;
-    m_projection->tail = world.DrawTail();
+    if (!frame.projection)
+        frame.projection = std::make_unique<GameSceneFrameProjection>();
+    auto& world = *frame.context.world;
+    frame.projection->tail = world.DrawTail();
     // The joints of the UI's local object (0x1a18) die before the original's next draw (Q-C1821).
-    Items::HideUiItemJoints(m_projection->tail);
-    m_projection->lighting = DynamicLight().Lighting();
-    m_projection->modelState = world.Runtime().worldObjects.modelState;
-    m_projection->items = world.Runtime().itemRender;
-    m_projection->cloth = *m_context.cloth;
-    m_projection->effects = world.Map().effects;
-    m_projection->particles = world.Particles();
-    m_projection->objects = world.Map().objects;
-    m_projection->actorPickingBoxes.clear();
-    m_projection->actorPickingBoxes.reserve(world.Actors().size());
+    Items::HideUiItemJoints(frame.projection->tail);
+    frame.projection->lighting = DynamicLight(frame).Lighting();
+    frame.projection->modelState = world.Runtime().worldObjects.modelState;
+    frame.projection->items = world.Runtime().itemRender;
+    frame.projection->cloth = *frame.context.cloth;
+    frame.projection->effects = world.Map().effects;
+    frame.projection->particles = world.Particles();
+    frame.projection->objects = world.Map().objects;
+    frame.projection->actorPickingBoxes.clear();
+    frame.projection->actorPickingBoxes.reserve(world.Actors().size());
     for (const Kernel::ActorState& actor : world.Actors())
-        m_projection->actorPickingBoxes.push_back(Actors::PickingBoxOf(actor));
-    m_projection->kalima = world.Map().kalima ? world.Map().kalima->CloneForFrame() : nullptr;
+        frame.projection->actorPickingBoxes.push_back(Actors::PickingBoxOf(actor));
+    frame.projection->kalima = world.Map().kalima ? world.Map().kalima->CloneForFrame() : nullptr;
     const auto& hero = world.Hero();
-    m_projection->heroXDepth = hero.cellXAccesses;
-    m_projection->heroYDepth = hero.cellYAccesses;
-    m_projection->ownRecordDepth = world.Runtime().ownRecordDepth;
-    m_projection->cameraShake = CameraInputState().shake;
-    m_projection->hud = world.Runtime().hud;
-    m_projection->crywolfSandOverlay = world.Runtime().crywolf.sandOverlay;
-    m_projection->crywolfInterface = world.Runtime().crywolf.ui;
-    m_projection->sound.reset();
-    m_projection->altLatch = world.Runtime().ui.keyLatches[Ui::AltVirtualKey];
-    m_projection->altNames = world.Runtime().ui.altNames;
-    m_projection->oldWindows = world.Runtime().oldWindows;
+    frame.projection->heroXDepth = hero.cellXAccesses;
+    frame.projection->heroYDepth = hero.cellYAccesses;
+    frame.projection->ownRecordDepth = world.OwnRecordDepth();
+    frame.projection->cameraShake = CameraInputState(frame).shake;
+    frame.projection->hud = world.Hud();
+    frame.projection->crywolfSandOverlay = world.Crywolf().sandOverlay;
+    frame.projection->crywolfInterface = world.Crywolf().ui;
+    frame.projection->sound.reset();
+    frame.projection->altLatch = world.GameUi().keyLatches[Ui::AltVirtualKey];
+    frame.projection->altNames = world.GameUi().altNames;
+    frame.projection->oldWindows = world.OldWindows();
 }
-Kernel::GameDrawTailState& GameScene::FrameTail()
+Kernel::GameDrawTailState& FrameTail(GameFrame& frame)
 {
-    return m_projectingFrame ? m_projection->tail : m_context.world->DrawTail();
+    return frame.projectingFrame ? frame.projection->tail : frame.context.world->DrawTail();
 }
-Terrain::TerrainLighting& GameScene::FrameLighting()
+Terrain::TerrainLighting& FrameLighting(GameFrame& frame)
 {
-    return m_projectingFrame ? m_projection->lighting : DynamicLight().Lighting();
+    return frame.projectingFrame ? frame.projection->lighting : DynamicLight(frame).Lighting();
 }
-Models::ClothWorld& GameScene::FrameCloth()
+Models::ClothWorld& FrameCloth(GameFrame& frame)
 {
-    return m_projectingFrame ? m_projection->cloth : *m_context.cloth;
+    return frame.projectingFrame ? frame.projection->cloth : *frame.context.cloth;
 }
-Kernel::ObjectModelStepState& GameScene::FrameModelState()
+Kernel::ObjectModelStepState& FrameModelState(GameFrame& frame)
 {
-    return m_projectingFrame ? m_projection->modelState : m_context.world->Runtime().worldObjects.modelState;
+    return frame.projectingFrame ? frame.projection->modelState
+                                 : frame.context.world->Runtime().worldObjects.modelState;
 }
-Actors::Drawing::GameItemRenderState& GameScene::FrameItemRender()
+Actors::Drawing::GameItemRenderState& FrameItemRender(GameFrame& frame)
 {
-    return m_projectingFrame ? m_projection->items : m_context.world->Runtime().itemRender;
+    return frame.projectingFrame ? frame.projection->items : frame.context.world->Runtime().itemRender;
 }
-Effects::ModelEffects& GameScene::FrameEffects()
+Effects::ModelEffects& FrameEffects(GameFrame& frame)
 {
-    return m_projectingFrame ? m_projection->effects : m_context.world->Map().effects;
+    return frame.projectingFrame ? frame.projection->effects : frame.context.world->Map().effects;
 }
-Particles::Particles& GameScene::FrameParticles()
+Particles::Particles& FrameParticles(GameFrame& frame)
 {
-    return m_projectingFrame ? m_projection->particles : m_context.world->Particles();
+    return frame.projectingFrame ? frame.projection->particles : frame.context.world->Particles();
 }
-std::span<Kernel::WorldObject> GameScene::FrameObjects()
+std::span<Kernel::WorldObject> FrameObjects(GameFrame& frame)
 {
-    return m_projectingFrame ? std::span(m_projection->objects) : std::span(m_context.world->Map().objects);
+    return frame.projectingFrame ? std::span(frame.projection->objects) : std::span(frame.context.world->Map().objects);
 }
-Kernel::KalimaWater* GameScene::FrameKalima()
+Kernel::KalimaWater* FrameKalima(GameFrame& frame)
 {
-    return m_projectingFrame ? m_projection->kalima.get() : m_context.world->Map().kalima.get();
+    return frame.projectingFrame ? frame.projection->kalima.get() : frame.context.world->Map().kalima.get();
 }
-std::uint8_t GameScene::ReadFrameHeroCell(bool x)
+std::uint8_t ReadFrameHeroCell(GameFrame& frame, bool x)
 {
-    auto& hero = m_context.world->Hero();
-    auto& depth = m_projectingFrame ? (x ? m_projection->heroXDepth : m_projection->heroYDepth)
-                                    : (x ? hero.cellXAccesses : hero.cellYAccesses);
-    const Models::LogicalAccess access(depth, FrameCloth().random, Models::SmallLogicalCloseRandoms);
+    auto& hero = frame.context.world->Hero();
+    auto& depth = frame.projectingFrame ? (x ? frame.projection->heroXDepth : frame.projection->heroYDepth)
+                                        : (x ? hero.cellXAccesses : hero.cellYAccesses);
+    const Models::LogicalAccess access(depth, FrameCloth(frame).random, Models::SmallLogicalCloseRandoms);
     return x ? hero.cellX : hero.cellY;
 }
 } // namespace Client::Scenes

@@ -20,7 +20,7 @@ struct ActorConstructionContext;
 namespace Client::Kernel
 {
 struct ActorState;
-struct WorldRuntime;
+class WorldState;
 } // namespace Client::Kernel
 
 // Slot 2, which 0x6349a0 builds with 0x517270 and equips before creating its raven.
@@ -35,5 +35,5 @@ void PrepareLoginPresentationActor(Kernel::ActorState& actor, const Models::Skel
 
 [[nodiscard]] GAME_API Core::Expected<void, std::string>
 ConstructLoginActor(Kernel::ActorState& actor, const Actors::ActorConstructionContext& construction,
-                    Kernel::WorldRuntime& runtime, Models::ClothWorld& cloth, const Models::Skeleton& skeleton);
+                    Kernel::WorldState& world, Models::ClothWorld& cloth, const Models::Skeleton& skeleton);
 } // namespace Client::FrontEnd

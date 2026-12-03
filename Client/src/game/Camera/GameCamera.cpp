@@ -22,9 +22,9 @@ namespace
 // 06 § La cámara del juego: 0x635ae0's constants, with the bits of its .data.
 constexpr std::uint8_t FixedHeightAttribute = 0x40;
 constexpr std::uint8_t ZoomAttribute = 0x80;
-constexpr std::uint8_t RockingMap = 5;
-constexpr std::uint8_t WebzenMap = 6;
-constexpr std::uint8_t CastleMap = Maps::CastleSiegeMap;
+constexpr std::uint8_t RockingMap = Maps::LowByte(Maps::ExileMap);
+constexpr std::uint8_t WebzenMap = Maps::LowByte(Maps::ArenaMap);
+constexpr std::uint8_t CastleMap = Maps::LowByte(Maps::CastleSiegeMap);
 constexpr float HeightOffset = 150.0f;
 constexpr float CastleHeight = 255.0f;
 constexpr float AttributeHeight = 1201.0f;

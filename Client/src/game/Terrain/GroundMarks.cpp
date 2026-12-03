@@ -51,18 +51,6 @@ constexpr float MarkLift = 5.0f;
 
 using Math::F32;
 
-// 0x620a90 and 0x620a00(1) set the blend with its whole profile (culling, depth mask, alpha test and texture) and do
-// not touch the depth test or the bound texture.
-Render::ModelDrawState Blended(Render::ModelDrawState state, Render::ModelBlend blend)
-{
-    state.blend = blend;
-    state.cullEnabled.reset();
-    state.depthWrite.reset();
-    state.alphaTest.reset();
-    state.texture2d.reset();
-    return state;
-}
-
 // The 32-bit dec, which wraps at the minimum.
 std::int32_t Decremented(std::int32_t life)
 {
@@ -170,7 +158,7 @@ Core::Expected<void, std::string> DrawGroundMarks(Render::ModelBatch& batch, con
                                                   const SlotComponents& components)
 {
     // 0x549135: the additive blend, even if there is none.
-    batch.SetState(Blended(batch.State(), Render::ModelBlend::Additive));
+    batch.SetState(Render::Blended(batch.State(), Render::ModelBlend::Additive));
     for (const GroundMark& mark : marks)
     {
         if (!mark.live)
@@ -187,7 +175,7 @@ Core::Expected<void, std::string> DrawGroundMarks(Render::ModelBatch& batch, con
         }
         const Render::ModelBlend blend =
             *slotComponents == AdditiveComponents ? Render::ModelBlend::Additive : Render::ModelBlend::Alpha;
-        batch.SetState(Blended(batch.State(), blend));
+        batch.SetState(Render::Blended(batch.State(), blend));
         // 0x54916d..0x549198: 0x5fb2f0 with the side on both sides and the turn negated (fchs).
         const TerrainDecal decal{.slot = mark.type,
                                  .x = mark.position.x,

@@ -65,6 +65,8 @@
 #include "Terrain/TerrainState.h"
 #include "Session/ModuleStates.h"
 #include <memory>
+#include "Kernel/WorldRuntime.h"
+#include "Maps/MapId.h"
 #include "WorldObjects/WorldObjects.h"
 #include "Assets/WorldModels.h"
 
@@ -717,7 +719,7 @@ TEST_F(GoldenLoginWorld, ArrivalReusesTheVisibilityLeftByTheLoginDragon)
 {
     auto world = std::make_unique<Client::Kernel::WorldState>();
     Client::Terrain::TerrainState terrain;
-    Client::FrontEnd::SelectionState selection(*world);
+    Client::FrontEnd::SelectionState selection(*world, world->Runtime().guild);
     Client::Camera::GameCamera camera;
     Client::Camera::GameCameraInput input;
     LoginScene scene(SceneContext{.dataRoot = m_dataRoot,
@@ -1999,7 +2001,7 @@ TEST_F(GoldenLoginWorld, AFailedLoginEntryRetainsItsTerrainBeforeDestruction)
     Client::Camera::GameCamera camera;
     Client::Camera::GameCameraInput input;
     Client::Kernel::WorldState worldState;
-    Client::FrontEnd::SelectionState state(worldState);
+    Client::FrontEnd::SelectionState state(worldState, worldState.Runtime().guild);
     const SceneContext context{.dataRoot = copy.Path(),
                                .textures = m_store,
                                .log = m_log,
@@ -2015,7 +2017,7 @@ TEST_F(GoldenLoginWorld, AFailedLoginEntryRetainsItsTerrainBeforeDestruction)
     ASSERT_NE(state.Terrain(), nullptr);
     ASSERT_NE(state.Terrain()->heights, nullptr);
     ASSERT_NE(state.Terrain()->attributes, nullptr);
-    EXPECT_EQ(state.Map(), 55);
+    EXPECT_EQ(Client::Maps::Number(state.Map()), 55);
     EXPECT_EQ(Client::Terrain::TerrainHeightAt(*state.Terrain()->heights, *state.Terrain()->attributes, 50.0f, 50.0f,
                                                camera.fixedHeight),
               1200.0);
@@ -2043,7 +2045,7 @@ TEST_F(GoldenLoginWorld, ARecreatedSlotZeroSuppliesTheFirstLoginEmbersWithoutAno
     // draw targets, the frame does not fit in MSVC's 1 MB stack.
     const auto ownedWorld = std::make_unique<Client::Kernel::WorldState>();
     Client::Kernel::WorldState& worldState = *ownedWorld;
-    Client::FrontEnd::SelectionState state(worldState);
+    Client::FrontEnd::SelectionState state(worldState, worldState.Runtime().guild);
     Client::Session::ModuleStates states;
     Client::Models::ClothWorld cloth;
     const SceneContext context{.dataRoot = copy.Path(),
@@ -2061,7 +2063,7 @@ TEST_F(GoldenLoginWorld, ARecreatedSlotZeroSuppliesTheFirstLoginEmbersWithoutAno
         login.Leave();
     }
     ASSERT_NE(state.Terrain(), nullptr);
-    EXPECT_EQ(state.Map(), 55);
+    EXPECT_EQ(Client::Maps::Number(state.Map()), 55);
     Client::Tests::LoggedInSession online;
     ASSERT_NO_FATAL_FAILURE(online.LogIn());
     Client::Scenes::CharacterSelectScene selection(context, *m_data, m_models, &online.session,
@@ -2070,7 +2072,7 @@ TEST_F(GoldenLoginWorld, ARecreatedSlotZeroSuppliesTheFirstLoginEmbersWithoutAno
     online.ReceiveTheList({{0, "char0001"}});
     ASSERT_TRUE(state.ApplyCharacterList(*online.session.Characters(), camera, cameraInput).HasValue());
     EXPECT_EQ(cameraInput.hero.z, 1200.0f);
-    EXPECT_EQ(state.Map(), 55);
+    EXPECT_EQ(Client::Maps::Number(state.Map()), 55);
     RecordingFrameTarget selected;
     selection.Render(selected.BeginFrame(std::chrono::milliseconds{0}), 0.0f);
     selected.Present();
@@ -2078,7 +2080,7 @@ TEST_F(GoldenLoginWorld, ARecreatedSlotZeroSuppliesTheFirstLoginEmbersWithoutAno
     EXPECT_FALSE(state.IsInitialized());
     selection.Step(Client::Input::InputState{});
     ASSERT_TRUE(state.IsInitialized());
-    EXPECT_EQ(state.Map(), 54);
+    EXPECT_EQ(Client::Maps::Number(state.Map()), 54);
     selection.Render(selected.BeginFrame(std::chrono::milliseconds{40}), 0.0f);
     selected.Present();
     EXPECT_EQ(cameraInput.hero.z, Client::FrontEnd::CharacterSlotHeight);

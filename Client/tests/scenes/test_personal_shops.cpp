@@ -11,7 +11,6 @@
 #include "Protocol/Actors/Viewport.h"
 #include "Models/Cloth.h"
 #include "Render/Text/FontSet.h"
-#include "Render/Text/IGlyphRasterizer.h"
 #include "Kernel/ActorState.h"
 #include "Chat/ChatBubbles.h"
 #include "FrontEnd/LoginModels.h"
@@ -24,7 +23,9 @@
 #include "Ui/MessageArea.h"
 #include "Camera/GameCamera.h"
 
+#include "Maps/MapId.h"
 #include "support/ItemFiles.h"
+#include "support/LetterMeasure.h"
 #include "support/MinimumSize.h"
 #include "support/RecordingSink.h"
 #include "support/SceneDataFiles.h"
@@ -65,15 +66,7 @@ constexpr std::uint16_t SellerKey = 0x0234;
 constexpr std::uint16_t BuyerKey = 0x0345;
 constexpr std::uint16_t MonsterKey = 0x0456;
 
-class LetterMeasure final : public Client::Render::Text::ITextMeasure
-{
-public:
-    [[nodiscard]] Client::Render::Text::TextExtent Measure(Client::Render::Text::FontKind /*font*/,
-                                                           std::string_view text) const override
-    {
-        return {static_cast<int>(text.size()) * 6, 13};
-    }
-};
+using Client::Tests::LetterMeasure;
 
 std::vector<std::byte> Bytes(std::initializer_list<int> values)
 {
@@ -106,8 +99,8 @@ protected:
     PersonalShopsTest()
     {
         WorldState& world = *m_world;
-        world.Runtime().map = GetParam();
-        world.Runtime().hero = Hero;
+        world.CurrentMap() = Client::Maps::MapId{GetParam()};
+        world.SetHero(Hero);
         Place(Hero, HeroKey, "Tejon", 1);
         Place(Seller, SellerKey, "Brezal", 1);
         Place(Buyer, BuyerKey, "Cardo", 1);
@@ -128,7 +121,7 @@ protected:
 
     Client::Kernel::PersonalShopState& Shops()
     {
-        return m_world->Runtime().personalShop;
+        return m_world->PersonalShop();
     }
 
     Client::Kernel::WorldEntryResources Resources()
@@ -147,7 +140,7 @@ protected:
     }
 
     std::unique_ptr<WorldState> m_world = std::make_unique<WorldState>();
-    Client::FrontEnd::SelectionState m_selection{*m_world};
+    Client::FrontEnd::SelectionState m_selection{*m_world, m_world->Runtime().guild};
     Client::Camera::GameCamera m_camera;
     Client::Camera::GameCameraInput m_input;
     Client::Models::ClothWorld m_cloth;
@@ -240,7 +233,7 @@ TEST_P(PersonalShopsTest, TheItemListsReadTheirEntries)
 // so does 0x451770, on view.
 TEST_P(PersonalShopsTest, TheTitlesGoToThePlayersOfTheirKeys)
 {
-    m_world->Runtime().hud.dcFont = Client::Render::Text::FontKind::BigBold;
+    m_world->Hud().dcFont = Client::Render::Text::FontKind::BigBold;
     Client::Social::In::ApplyShopTitles(
         Shop::ShopTitles{
             {{SellerKey, "Espadas baratas"}, {MonsterKey, "Pieles"}, {0x0777, "Nadie"}, {BuyerKey, "Compro joyas"}}},
@@ -250,7 +243,7 @@ TEST_P(PersonalShopsTest, TheTitlesGoToThePlayersOfTheirKeys)
     EXPECT_EQ(Shops().titles.at(Seller).name, "Brezal");
     EXPECT_EQ(Shops().titles.at(Seller).title, "Espadas baratas");
     EXPECT_EQ(Shops().titles.at(Buyer).title, "Compro joyas");
-    EXPECT_EQ(m_world->Runtime().hud.dcFont, Client::Render::Text::FontKind::Normal);
+    EXPECT_EQ(m_world->Hud().dcFont, Client::Render::Text::FontKind::Normal);
     EXPECT_TRUE(Client::Kernel::HasShopTitle(Shops(), Seller));
     EXPECT_FALSE(Client::Kernel::HasShopTitle(Shops(), Monster));
     EXPECT_TRUE(Client::Social::ShopTitleShown(Shops(), Seller));
@@ -371,11 +364,11 @@ TEST_P(PersonalShopsTest, ABubbleHidesTheTitle)
     bubble.owner = Seller;
     bubble.time1 = 5;
     const Client::Chat::ChatBubbleStepInput input{.mouseX = 0, .mouseY = 0, .screen = {640, 480}};
-    ASSERT_TRUE(Client::Chat::StepTheChatBubbles(*m_world, input).HasValue());
+    ASSERT_TRUE(Client::Chat::StepTheChatBubbles(*m_world, m_world->Runtime().chat, input).HasValue());
     EXPECT_FALSE(Client::Social::ShopTitleShown(Shops(), Seller));
     EXPECT_TRUE(Client::Kernel::HasShopTitle(Shops(), Seller));
     bubble.time1 = 1;
-    ASSERT_TRUE(Client::Chat::StepTheChatBubbles(*m_world, input).HasValue());
+    ASSERT_TRUE(Client::Chat::StepTheChatBubbles(*m_world, m_world->Runtime().chat, input).HasValue());
     EXPECT_TRUE(Client::Social::ShopTitleShown(Shops(), Seller));
 }
 
@@ -385,8 +378,8 @@ TEST_P(PersonalShopsTest, TheBubbleOfAShopOwnerTakesTheShortTitle)
 {
     Client::Social::In::ApplyShopTitles(Shop::ShopTitles{{{SellerKey, "Arcos y flechas finas"}}}, *m_world);
     const Client::Chat::ChatBubbleMeasure measure{.measure = m_letters, .screen = Client::Core::PixelSize{640, 480}};
-    const auto added =
-        Client::Chat::AddChatBubble(*m_world, measure, "Brezal", "hola", Seller, Client::Chat::ChatBubbleMode::Chat);
+    const auto added = Client::Chat::AddChatBubble(*m_world, m_world->Runtime().chat, measure, "Brezal", "hola", Seller,
+                                                   Client::Chat::ChatBubbleMode::Chat);
     ASSERT_TRUE(added.HasValue()) << added.Error();
     const auto bubbleOf = [&](std::size_t owner) -> const Client::Chat::ChatBubble*
     {
@@ -400,8 +393,8 @@ TEST_P(PersonalShopsTest, TheBubbleOfAShopOwnerTakesTheShortTitle)
     ASSERT_NE(bubbleOf(Seller), nullptr);
     EXPECT_EQ(bubbleOf(Seller)->shopTitle, "Arcos y flec..");
 
-    const auto other =
-        Client::Chat::AddChatBubble(*m_world, measure, "Cardo", "hola", Buyer, Client::Chat::ChatBubbleMode::Chat);
+    const auto other = Client::Chat::AddChatBubble(*m_world, m_world->Runtime().chat, measure, "Cardo", "hola", Buyer,
+                                                   Client::Chat::ChatBubbleMode::Chat);
     ASSERT_TRUE(other.HasValue()) << other.Error();
     ASSERT_NE(bubbleOf(Buyer), nullptr);
     EXPECT_EQ(bubbleOf(Buyer)->shopTitle, "");

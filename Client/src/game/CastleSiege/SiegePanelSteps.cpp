@@ -4,7 +4,6 @@
 #include "Protocol/CastleSiege/SiegeControls.h"
 #include "Ui/GameKeys.h"
 #include "Ui/OldWindowRuntime.h"
-#include "Kernel/WorldRuntime.h"
 #include "Ui/GameUiContext.h"
 #include "Kernel/WorldState.h"
 #include "Ui/GameUiState.h"
@@ -31,36 +30,34 @@ bool Inside(std::int32_t x, std::int32_t y, std::int32_t left, std::int32_t top,
 {
     return left <= x && x <= left + width && top <= y && y <= top + height;
 }
-void ConsumeLeft(Kernel::WorldRuntime& runtime)
+void ConsumeLeft(Kernel::WorldState& world)
 {
-    runtime.mouse.pendingClick = false;
-    runtime.mouse.leftHeld = false;
+    world.Mouse().pendingClick = false;
+    world.Mouse().leftHeld = false;
 }
-Core::Expected<void, std::string> SendCommand(const Ui::GameUiContext& context)
+Core::Expected<void, std::string> SendCommand(const Ui::GameUiContext& context,
+                                              const CastleSiege::SiegePanelState& panel)
 {
     if (context.requests == nullptr)
         return Core::Unexpected(std::string("0x4108a7: sin cable para la orden del minimapa"));
-    const CastleSiege::SiegePanelState& panel = context.world.Runtime().castleSiege.siegePanel;
     context.requests->SendGamePacket(
         Protocol::CastleSiege::WriteCommand(panel.selected, panel.targetX, panel.targetY, panel.command));
     return {};
 }
 
 // 0x40f6d0: the same prefix of the three vtables.
-bool StepBase(const Ui::GameUiContext& context)
+bool StepBase(const Ui::GameUiContext& context, CastleSiege::SiegePanelState& panel)
 {
-    Kernel::WorldRuntime& runtime = context.world.Runtime();
-    CastleSiege::SiegePanelState& panel = runtime.castleSiege.siegePanel;
     // 0x40f6df..0x40f6f6: first 0x6578e0; only without another's field/focus does it check and consume Tab.
-    if (!Ui::GameTextInputBusy(runtime) && Ui::OldWindowKeyEdge(runtime.ui, context.input, 9))
+    if (!Ui::GameTextInputBusy(context.world) && Ui::OldWindowKeyEdge(context.world.GameUi(), context.input, 9))
         panel.visible ^= 1;
     if (panel.visible == 0)
         return false;
     const std::int32_t x = context.mouseX;
     const std::int32_t y = context.mouseY;
     if (panel.x < x && x <= panel.x + 151 && panel.y < y && y < panel.y + 173)
-        runtime.ui.mouseOnUi = 1;
-    if (!runtime.mouse.pendingClick)
+        context.world.GameUi().mouseOnUi = 1;
+    if (!context.world.Mouse().pendingClick)
         return true;
     if (Inside(x, y, panel.x + 127, panel.y + 13, 24, 22))
     {
@@ -82,15 +79,13 @@ bool StepBase(const Ui::GameUiContext& context)
         else if (!(sum >= 0.5))
             panel.alpha = 1.0f;
     }
-    ConsumeLeft(runtime);
+    ConsumeLeft(context.world);
     return true;
 }
 
 // 0x41066f..0x4107df: pick a row and one of its three orders. The right button on a row returns without consuming it.
-bool ChooseCommand(const Ui::GameUiContext& context)
+bool ChooseCommand(const Ui::GameUiContext& context, CastleSiege::SiegePanelState& panel)
 {
-    Kernel::WorldRuntime& runtime = context.world.Runtime();
-    CastleSiege::SiegePanelState& panel = runtime.castleSiege.siegePanel;
     const std::int32_t x = context.mouseX;
     const std::int32_t y = context.mouseY;
     for (std::uint8_t row = 0; row < 7; ++row)
@@ -98,7 +93,7 @@ bool ChooseCommand(const Ui::GameUiContext& context)
         if (!Inside(x, y, panel.x + 3, panel.y + 49 + RowStride * row, 19, 18))
             continue;
         panel.command = NoCommand;
-        if (runtime.ui.rightClick)
+        if (context.world.GameUi().rightClick)
         {
             panel.selected = 0;
             return false;
@@ -118,21 +113,19 @@ bool ChooseCommand(const Ui::GameUiContext& context)
         if (Inside(x, y, panel.x + 22, top + command * 18, 30, 18))
         {
             panel.command = command;
-            ConsumeLeft(runtime);
+            ConsumeLeft(context.world);
             break;
         }
     }
     return true;
 }
 
-Core::Expected<void, std::string> PlaceCommand(const Ui::GameUiContext& context)
+Core::Expected<void, std::string> PlaceCommand(const Ui::GameUiContext& context, CastleSiege::SiegePanelState& panel)
 {
-    Kernel::WorldRuntime& runtime = context.world.Runtime();
-    CastleSiege::SiegePanelState& panel = runtime.castleSiege.siegePanel;
     if (!Inside(context.mouseX, context.mouseY, panel.x + MapInsetX, panel.y + MapInsetY, MapSize, MapSize) ||
         panel.selected == 0 || panel.selected >= 8 || panel.command == NoCommand)
         return {};
-    if (runtime.mouse.pendingClick)
+    if (context.world.Mouse().pendingClick)
     {
         // 0x41085e..0x4108a3: map coordinates, truncated by _ftol and then to the low byte.
         const double x = static_cast<double>(panel.offsetX + context.mouseX) - static_cast<double>(panel.x + MapInsetX);
@@ -140,37 +133,36 @@ Core::Expected<void, std::string> PlaceCommand(const Ui::GameUiContext& context)
         panel.targetX = static_cast<std::uint8_t>(Math::OriginalFtolLow(x * panel.page).value_or(0));
         panel.targetY = static_cast<std::uint8_t>(Math::OriginalFtolLow(256.0 - y * panel.page).value_or(0));
         panel.targetTtl = 100;
-        if (auto sent = SendCommand(context); !sent.HasValue())
+        if (auto sent = SendCommand(context, panel); !sent.HasValue())
             return sent;
         panel.command = NoCommand;
         panel.selected = 0;
-        ConsumeLeft(runtime);
+        ConsumeLeft(context.world);
         return {};
     }
-    if (runtime.ui.rightClick)
+    if (context.world.GameUi().rightClick)
     {
         panel.command = NoCommand;
         panel.targetX = 0;
         panel.targetY = 0;
-        if (auto sent = SendCommand(context); !sent.HasValue())
+        if (auto sent = SendCommand(context, panel); !sent.HasValue())
             return sent;
         panel.selected = 0;
-        runtime.ui.rightClick = false;
-        runtime.ui.rightDown = false;
+        context.world.GameUi().rightClick = false;
+        context.world.GameUi().rightDown = false;
     }
     return {};
 }
 } // namespace
 
-Core::Expected<void, std::string> StepTheBattlePanel(const Ui::GameUiContext& context)
+Core::Expected<void, std::string> StepTheBattlePanel(const Ui::GameUiContext& context, CastleSiegeState& castle)
 {
-    Kernel::WorldRuntime& runtime = context.world.Runtime();
-    if (!runtime.castleSiege.siegePanelKind || !StepBase(context))
+    if (!castle.siegePanelKind || !StepBase(context, castle.siegePanel))
         return {};
-    if (*runtime.castleSiege.siegePanelKind != 2 || (!runtime.mouse.pendingClick && !runtime.ui.rightClick))
+    if (*castle.siegePanelKind != 2 || (!context.world.Mouse().pendingClick && !context.world.GameUi().rightClick))
         return {};
-    if (!ChooseCommand(context))
+    if (!ChooseCommand(context, castle.siegePanel))
         return {};
-    return PlaceCommand(context);
+    return PlaceCommand(context, castle.siegePanel);
 }
 } // namespace Client::CastleSiege

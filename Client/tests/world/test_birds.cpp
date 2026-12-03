@@ -1,6 +1,7 @@
 #include "Fauna/Birds.h"
 
 #include "Crt/CrtRandom.h"
+#include "Maps/MapId.h"
 
 #include <gtest/gtest.h>
 
@@ -20,9 +21,9 @@ TEST(BirdsTest, AllSupportedMapsSelectTheirStepPrefix)
     constexpr std::array<std::size_t, 37> Counts{5, 5, 5, 5, 5, 5, 5, 40, 5, 5, 13, 5, 5, 5, 5, 5, 5, 5, 5,
                                                  5, 5, 5, 5, 5, 2, 2, 2,  2, 2, 2,  5, 5, 5, 5, 5, 5, 2};
     for (std::size_t map = 0; map < Counts.size(); ++map)
-        EXPECT_EQ(BirdStepCount(static_cast<std::int32_t>(map)), Counts[map]) << map;
+        EXPECT_EQ(BirdStepCount(Client::Maps::MapId{static_cast<std::int32_t>(map)}), Counts[map]) << map;
     for (const std::int32_t map : {-1, 54, 55, 263})
-        EXPECT_EQ(BirdStepCount(map), 5u) << map;
+        EXPECT_EQ(BirdStepCount(Client::Maps::MapId{map}), 5u) << map;
 }
 
 TEST(BirdsTest, TheAeGlowUsesOneDrawAndTheRetainedProducts)

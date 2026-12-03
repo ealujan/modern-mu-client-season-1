@@ -1,6 +1,5 @@
 #pragma once
 
-#include "Kernel/WorldRuntime.h"
 #include "Kernel/WorldState.h"
 #include "Ui/PanelRegistry.h"
 
@@ -19,11 +18,11 @@ public:
     explicit RegisteredPanel(Kernel::WorldState& world, Arguments&&... arguments)
         : m_world(world), m_panel(Make(world, std::forward<Arguments>(arguments)...))
     {
-        m_world.Runtime().panelTable.Register(Panel::Ids, m_panel);
+        m_world.PanelTable().Register(Panel::Ids, m_panel);
         if constexpr (requires { Panel::Windows; })
-            m_world.Runtime().panelTable.RegisterTheWindows(Panel::Windows, m_panel);
+            m_world.PanelTable().RegisterTheWindows(Panel::Windows, m_panel);
         if constexpr (std::is_base_of_v<Ui::IPanelDialog, Panel>)
-            m_world.Runtime().panelTable.RegisterTheDialog(&m_panel);
+            m_world.PanelTable().RegisterTheDialog(&m_panel);
     }
     RegisteredPanel(const RegisteredPanel&) = delete;
     RegisteredPanel& operator=(const RegisteredPanel&) = delete;
@@ -31,7 +30,7 @@ public:
     RegisteredPanel& operator=(RegisteredPanel&&) = delete;
     ~RegisteredPanel()
     {
-        Ui::PanelTable& table = m_world.Runtime().panelTable;
+        Ui::PanelTable& table = m_world.PanelTable();
         if constexpr (std::is_base_of_v<Ui::IPanelDialog, Panel>)
             if (table.Dialog() == &m_panel)
                 table.RegisterTheDialog(nullptr);

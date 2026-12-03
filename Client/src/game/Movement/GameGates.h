@@ -22,9 +22,12 @@ class WorldState;
 // 0x599ef0: Gate.bmd sweep with the logical accesses, effects and send in order (06, Pisar un gate).
 namespace Client::Movement
 {
+struct GameMovementState;
+
 struct GameGateContext
 {
     Kernel::WorldState& world;
+    GameMovementState& movement;
     const Tables::GateTable& gates;
     Crt::CrtRandom& random;
     std::uint32_t ticksMs = 0;

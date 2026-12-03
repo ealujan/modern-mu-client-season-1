@@ -3,6 +3,7 @@
 #include "Kernel/WorldObject.h"
 #include "Terrain/WorldTerrain.h"
 
+#include "Maps/MapId.h"
 #include "support/GoldenDir.h"
 #include "support/WorldObjectVectors.h"
 
@@ -167,8 +168,8 @@ TEST_F(GoldenDeviasWorldObjects, EveryListEqualsTheOriginalsMemory)
     ASSERT_TRUE(records.HasValue()) << records.Error();
     ASSERT_EQ(records.Value().size(), DeviasRecords);
     Client::Kernel::WorldObjectRegistrations registrations;
-    Client::WorldObjects::WorldObjectCreationContext context{Devias, Client::WorldObjects::ObjectScene::Other,
-                                                             registrations};
+    Client::WorldObjects::WorldObjectCreationContext context{Client::Maps::MapId{Devias},
+                                                             Client::WorldObjects::ObjectScene::Other, registrations};
     const auto created = Client::WorldObjects::CreateWorldObjects(records.Value(), context);
     ASSERT_FALSE(created.failure.has_value());
     ASSERT_EQ(created.objects.size(), DeviasRecords) << "uno por registro: el índice del objeto es el del registro";

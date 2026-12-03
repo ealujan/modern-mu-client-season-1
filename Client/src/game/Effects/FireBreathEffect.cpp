@@ -7,7 +7,6 @@
 #include "Math/OriginalRotation.h"
 #include "Effects/HighEffectEmitters.h"
 #include "Effects/HighModelEffects.h"
-#include "Kernel/WorldRuntime.h"
 #include "Kernel/WorldState.h"
 #include "Effects/GameModelEffects.h"
 #include "Effects/ModelEffects.h"
@@ -71,7 +70,7 @@ Core::Expected<void, std::string> SparkAndBlast(const glm::vec3& position, const
     if (!made.HasValue())
         return Core::Unexpected(made.Error());
     if (made.Value().has_value())
-        context.world.Runtime().RequestSound(BlastSound);
+        context.world.RequestSound(BlastSound);
     return {};
 }
 } // namespace

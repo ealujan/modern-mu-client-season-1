@@ -21,7 +21,11 @@
 #include "Ui/MessageArea.h"
 #include "Ui/PanelRegistry.h"
 
+#include "Maps/MapId.h"
+#include "Session/SessionContexts.h"
 #include "support/Bytes.h"
+#include "support/CastleStates.h"
+#include "support/LetterMeasure.h"
 #include "support/RecordingSink.h"
 #include "support/RegisteredPanel.h"
 #include "support/SameBytes.h"
@@ -60,14 +64,7 @@ using Client::Render::Text::TextExtent;
 using Client::Tests::Bytes;
 using Client::Tests::SameBytes;
 
-class LetterMeasure final : public ITextMeasure
-{
-public:
-    [[nodiscard]] TextExtent Measure(FontKind /*font*/, std::string_view text) const override
-    {
-        return {static_cast<int>(text.size()) * 6, 13};
-    }
-};
+using Client::Tests::LetterMeasure;
 
 constexpr std::uint32_t Seed = 4242;
 
@@ -92,18 +89,20 @@ class CastleSiegeReceiveTest : public ::testing::TestWithParam<std::int32_t>
 protected:
     CastleSiegeReceiveTest() : m_world(std::make_unique<WorldState>()), m_random(Seed)
     {
-        m_world->Runtime().map = GetParam();
+        m_world->CurrentMap() = Client::Maps::MapId{GetParam()};
     }
 
     [[nodiscard]] CastleReceiveContext Context(bool withSender = true)
     {
         CastleReceiveContext context{.world = *m_world,
+                                     .castle = m_world->Runtime().castleSiege,
+                                     .chat = m_world->Runtime().chat,
                                      .random = m_random,
                                      .log = m_log,
                                      .measure = &m_letters,
                                      .screen = Client::Core::PixelSize{640, 480},
                                      .texts = &m_texts};
-        context.answerThePanelDialog = &Client::Guild::AnswerThePanelDialog;
+        context.answerThePanelDialog = &Client::Session::AnswerThePanelDialog;
         context.tick = 1234;
         if (withSender)
             context.send = [this](Client::Protocol::Outgoing packet) { m_sent.push_back(std::move(packet)); };
@@ -171,9 +170,10 @@ protected:
     std::vector<Client::Protocol::Outgoing> m_sent;
     Client::Tests::RegisteredPanel<Client::CastleSiege::CastlePanels> m_castlePanels{
         *m_world,
+        Client::Tests::CastleStatesOf(*m_world),
         m_random,
         [this](Client::Protocol::Outgoing packet) { m_sent.push_back(std::move(packet)); },
-        &Client::Guild::AnswerThePanelDialog,
+        &Client::Session::AnswerThePanelDialog,
         &m_letters,
         &m_texts,
         [] { return Client::Core::PixelSize{640, 480}; }};
@@ -204,7 +204,7 @@ Castle::CastleState OwnedState(std::uint8_t result)
 // 0x4e50f2: with panel 0x80000 already open, 0x6599a0 returns 0 without taking rand() and 0x64b0f0 stores everything.
 TEST_P(CastleSiegeReceiveTest, StateWithTheRegistrationOpenStoresTheCastleState)
 {
-    Runtime().panels.delegated.castleSiege = 1;
+    m_world->Panels().delegated.castleSiege = 1;
     Apply(OwnedState(2));
     const Client::CastleSiege::SiegeRegistrationWindow& window = Castle().registration;
     EXPECT_EQ(window.state, -2);
@@ -215,7 +215,7 @@ TEST_P(CastleSiegeReceiveTest, StateWithTheRegistrationOpenStoresTheCastleState)
     EXPECT_EQ(window.dates[1].year, 0);
     EXPECT_EQ(window.dates[2].rest, (std::array<std::uint8_t, 4>{0xff, 0x80, 0x7f, 0}));
     EXPECT_EQ(window.remaining, 0x01020304u);
-    EXPECT_EQ(Runtime().panels.delegated.castleSiege, 1);
+    EXPECT_EQ(m_world->Panels().delegated.castleSiege, 1);
     EXPECT_TRUE(Messages().empty());
     ExpectNoRandom();
 }
@@ -223,8 +223,8 @@ TEST_P(CastleSiegeReceiveTest, StateWithTheRegistrationOpenStoresTheCastleState)
 // 0x64b0f0 alone: +4 at 1 even if the panel was closed.
 TEST_P(CastleSiegeReceiveTest, StoreTheCastleStateMarksTheRegistrationOpen)
 {
-    Client::CastleSiege::In::StoreTheCastleState(OwnedState(1), Runtime());
-    EXPECT_EQ(Runtime().panels.delegated.castleSiege, 1);
+    Client::CastleSiege::In::StoreTheCastleState(OwnedState(1), *m_world, Runtime().castleSiege);
+    EXPECT_EQ(m_world->Panels().delegated.castleSiege, 1);
     EXPECT_EQ(Castle().registration.state, -2);
 }
 
@@ -234,7 +234,7 @@ TEST_P(CastleSiegeReceiveTest, StateWithTheRegistrationClosedOpensAndAsksForTheR
     const auto applied = Client::CastleSiege::In::ApplyCastleSiegePacket(OwnedState(1), Context());
     ASSERT_TRUE(applied.HasValue()) << applied.Error();
     EXPECT_EQ(Castle().registration.state, -2);
-    EXPECT_EQ(Runtime().panels.delegated.castleSiege, 1);
+    EXPECT_EQ(m_world->Panels().delegated.castleSiege, 1);
     ASSERT_EQ(m_sent.size(), 1u);
     EXPECT_TRUE(SameBytes(Xor32Decode(std::move(m_sent[0].packet)).Bytes(), Bytes({0xc1, 4, 0xb2, 3})));
 
@@ -246,12 +246,12 @@ TEST_P(CastleSiegeReceiveTest, StateWithTheRegistrationClosedOpensAndAsksForTheR
 // 0x657b76..0x657b99 calls 0x64b200: C1 03 31 before turning off the open byte.
 TEST_P(CastleSiegeReceiveTest, ClosingTheRegistrationSendsTheWindowCloseOnlyOnce)
 {
-    Runtime().panels.delegated.castleSiege = 1;
+    m_world->Panels().delegated.castleSiege = 1;
     Castle().registration.tab = 2;
     Client::Ui::PanelRegistry panels(*m_world, m_random);
     const auto closed = panels.CloseByMask(Client::Ui::CastleSiegePanel);
     ASSERT_TRUE(closed.HasValue()) << closed.Error();
-    EXPECT_EQ(Runtime().panels.delegated.castleSiege, 0);
+    EXPECT_EQ(m_world->Panels().delegated.castleSiege, 0);
     EXPECT_EQ(Castle().registration.tab, 0);
     ASSERT_EQ(m_sent.size(), 1u);
     EXPECT_TRUE(SameBytes(m_sent[0].packet.Bytes(), Bytes({0xc1, 3, 0x31})));
@@ -268,8 +268,8 @@ TEST_P(CastleSiegeReceiveTest, OpeningTheSeniorRequestsBothNpcListsAndTaxesInOrd
     Client::Ui::PanelRegistry panels(*m_world, m_random);
     const auto opened = panels.Open(Client::Ui::CastleSiegeListPanel);
     ASSERT_TRUE(opened.HasValue()) << opened.Error();
-    EXPECT_EQ(Runtime().panels.delegated.castleSiegeList, 1);
-    EXPECT_EQ(Runtime().panels.delegated.castleSiegeListMode, 0);
+    EXPECT_EQ(m_world->Panels().delegated.castleSiegeList, 1);
+    EXPECT_EQ(m_world->Panels().delegated.castleSiegeListMode, 0);
     ASSERT_EQ(m_sent.size(), 3u);
     EXPECT_TRUE(SameBytes(Xor32Decode(m_sent[0].packet).Bytes(), Bytes({0xc1, 4, 0xb3, 1})));
     EXPECT_TRUE(SameBytes(Xor32Decode(m_sent[1].packet).Bytes(), Bytes({0xc1, 4, 0xb3, 2})));
@@ -284,11 +284,11 @@ TEST_P(CastleSiegeReceiveTest, TheHuntWindowOpensWithoutARequestAndClosesWith31)
     Client::Ui::PanelRegistry panels(*m_world, m_random);
     const auto opened = panels.Open(Client::Ui::SecondCastleSiegePanel);
     ASSERT_TRUE(opened.HasValue()) << opened.Error();
-    EXPECT_EQ(Runtime().panels.delegated.secondCastleSiege, 1);
+    EXPECT_EQ(m_world->Panels().delegated.secondCastleSiege, 1);
     EXPECT_TRUE(m_sent.empty());
     const auto closed = panels.CloseByMask(Client::Ui::SecondCastleSiegePanel);
     ASSERT_TRUE(closed.HasValue()) << closed.Error();
-    EXPECT_EQ(Runtime().panels.delegated.secondCastleSiege, 0);
+    EXPECT_EQ(m_world->Panels().delegated.secondCastleSiege, 0);
     ASSERT_EQ(m_sent.size(), 1u);
     EXPECT_TRUE(SameBytes(m_sent[0].packet.Bytes(), Bytes({0xc1, 3, 0x31})));
 }
@@ -528,9 +528,9 @@ TEST_P(CastleSiegeReceiveTest, HuntZoneGateKeepsTheEntryAndReplacesTheFailureDia
     EXPECT_EQ(Castle().huntZone.allowed, 0);
     Apply(Castle::HuntZoneGateResult{.result = 3});
     Apply(Castle::HuntZoneGateResult{.result = 0});
-    EXPECT_EQ(Runtime().panels.delegated.panelDialog.lines[0], Text(860));
+    EXPECT_EQ(m_world->Panels().delegated.panelDialog.lines[0], Text(860));
     Apply(Castle::HuntZoneGateResult{.result = 2});
-    EXPECT_EQ(Runtime().panels.delegated.panelDialog.lines[0], Text(1386));
+    EXPECT_EQ(m_world->Panels().delegated.panelDialog.lines[0], Text(1386));
 }
 
 Castle::NpcRecord RecordOf(std::uint32_t type, std::uint32_t index, std::uint8_t fill)
@@ -630,7 +630,7 @@ TEST_P(CastleSiegeReceiveTest, MinimapPointsOnlyCountWithTheKindTwoPanel)
 // B8 01 (0x4e0700) on the hero: another value to +0x372; 0 returns the stored skill (+0x373) to +0x425.
 TEST_P(CastleSiegeReceiveTest, KillCountWritesTheHero)
 {
-    Runtime().hero = 17;
+    m_world->SetHero(17);
     Client::Kernel::ActorState& hero = m_world->Actors()[17];
     hero.skillIndex = 2;
     hero.byte373 = 0xff;
@@ -724,7 +724,7 @@ TEST_P(CastleSiegeReceiveTest, HuntInformationNormalizesAccessAndCopiesTheSigned
     EXPECT_EQ(hunt.editedFee, -1);
     EXPECT_EQ(hunt.max, (-2147483647 - 1));
     EXPECT_EQ(hunt.step, 7);
-    EXPECT_EQ(Runtime().panels.delegated.secondCastleSiege, 1);
+    EXPECT_EQ(m_world->Panels().delegated.secondCastleSiege, 1);
     EXPECT_TRUE(m_sent.empty());
     // 0x659860 and 0x657ab0 check trade and the NPC shop: two protected closes in each.
     CrtRandom expected(Seed);
@@ -734,49 +734,49 @@ TEST_P(CastleSiegeReceiveTest, HuntInformationNormalizesAccessAndCopiesTheSigned
     ASSERT_TRUE(applied.HasValue()) << applied.Error();
     EXPECT_EQ(hunt.mode, 3);
     EXPECT_EQ(hunt.fee, 0xffffffffu);
-    EXPECT_EQ(Runtime().panels.delegated.panelDialog.lines[0], Text(860));
+    EXPECT_EQ(m_world->Panels().delegated.panelDialog.lines[0], Text(860));
     EXPECT_EQ(m_random.State(), expected.State());
 }
 
 TEST_P(CastleSiegeReceiveTest, BusySeniorCloseReturnsTrueButKeepsTheWindowAndUsesTheSharedBusyWarning)
 {
-    for (auto& item : Runtime().npcGrids.chaosBox)
+    for (auto& item : m_world->NpcGrids().chaosBox)
         item.id = 0xffff;
-    Runtime().npcGrids.chaosBox[31].id = 0;
-    Runtime().panels.delegated.castleSiegeList = 1;
-    Runtime().panels.delegated.castleSiegeListMode = 3;
+    m_world->NpcGrids().chaosBox[31].id = 0;
+    m_world->Panels().delegated.castleSiegeList = 1;
+    m_world->Panels().delegated.castleSiegeListMode = 3;
     Client::Ui::PanelRegistry panels(*m_world, m_random);
     auto closed = panels.Close(Client::Ui::CastleSiegeListPanel);
     ASSERT_TRUE(closed.HasValue()) << closed.Error();
     EXPECT_TRUE(closed.Value());
-    EXPECT_EQ(Runtime().panels.delegated.castleSiegeList, 1);
-    EXPECT_EQ(Runtime().panels.delegated.castleSiegeListMode, 3);
+    EXPECT_EQ(m_world->Panels().delegated.castleSiegeList, 1);
+    EXPECT_EQ(m_world->Panels().delegated.castleSiegeListMode, 3);
     EXPECT_EQ(Messages(Client::Ui::ErrorMessage), (std::vector<std::string>{Text(1641)}));
     EXPECT_TRUE(m_sent.empty());
     closed = panels.CloseByMask(Client::Ui::CastleSiegeListPanel);
     ASSERT_TRUE(closed.HasValue()) << closed.Error();
     EXPECT_TRUE(closed.Value());
-    EXPECT_EQ(Runtime().panels.delegated.castleSiegeList, 1);
+    EXPECT_EQ(m_world->Panels().delegated.castleSiegeList, 1);
     ExpectNoRandom();
 }
 
 TEST_P(CastleSiegeReceiveTest, SeniorCloseChooses87Or31AndPreservesTheTabAndAnUnrelatedDialog)
 {
-    for (auto& item : Runtime().npcGrids.chaosBox)
+    for (auto& item : m_world->NpcGrids().chaosBox)
         item.id = 0xffff;
     for (const bool close87 : {false, true})
     {
-        Runtime().panels.delegated.castleSiegeList = 1;
-        Runtime().panels.delegated.castleSiegeListMode = 2;
+        m_world->Panels().delegated.castleSiegeList = 1;
+        m_world->Panels().delegated.castleSiegeListMode = 2;
         Castle().senior.closeWith87 = close87;
-        auto& dialog = Runtime().panels.delegated.panelDialog;
+        auto& dialog = m_world->Panels().delegated.panelDialog;
         dialog.opened = 18;
         Castle().senior.dialogId = 17;
         Client::Ui::PanelRegistry panels(*m_world, m_random);
         const auto closed = panels.CloseByMask(Client::Ui::CastleSiegeListPanel);
         ASSERT_TRUE(closed.HasValue()) << closed.Error();
-        EXPECT_EQ(Runtime().panels.delegated.castleSiegeList, 0);
-        EXPECT_EQ(Runtime().panels.delegated.castleSiegeListMode, 2);
+        EXPECT_EQ(m_world->Panels().delegated.castleSiegeList, 0);
+        EXPECT_EQ(m_world->Panels().delegated.castleSiegeListMode, 2);
         EXPECT_TRUE(SameBytes(m_sent.back().packet.Bytes(), Bytes({0xc1, 3, close87 ? 0x87 : 0x31})));
         EXPECT_EQ(dialog.opened, 18u);
     }

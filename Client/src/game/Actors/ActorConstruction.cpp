@@ -2,6 +2,7 @@
 
 #include "Core/Expected.h"
 #include "Crt/CrtRandom.h"
+#include "Maps/MapId.h"
 #include "Tables/PlayerBones.h"
 #include "Tables/PlayerModels.h"
 #include "Data/Terrain/TerrainGrid.h"
@@ -27,9 +28,9 @@ namespace
 constexpr std::uint16_t SafeAttribute = 1;
 constexpr double PetHeightOffset = 30.0;      // 0x6b8858
 constexpr double LargePetHeightOffset = 90.0; // 0x6b8948
-constexpr std::int32_t FirstLargeOffsetMap = 8;
-constexpr std::int32_t SecondLargeOffsetMap = 10;
-constexpr std::int32_t NoMap = -1;
+constexpr Maps::MapId FirstLargeOffsetMap = Maps::TarkanMap;
+constexpr Maps::MapId SecondLargeOffsetMap = Maps::IcarusMap;
+constexpr Maps::MapId NoMap = Maps::NoMap;
 // 0x6b86b4 and 0x6b86b0: the center of the cell, X · 100 + 50.
 using Terrain::CellSize;
 constexpr float CellCenter = 50.0f;

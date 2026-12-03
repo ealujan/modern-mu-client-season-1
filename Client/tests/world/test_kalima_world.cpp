@@ -40,7 +40,7 @@ using Client::Render::TextureSlot;
 TEST(KalimaWorldTest, MapMembershipDoesNotCreateAnOwner)
 {
     for (std::int32_t map = -1; map <= 55; ++map)
-        EXPECT_EQ(Client::Maps::IsKalimaMap(map), (map >= 24 && map <= 29) || map == 36) << map;
+        EXPECT_EQ(Client::Maps::IsKalimaMap(Client::Maps::MapId{map}), (map >= 24 && map <= 29) || map == 36) << map;
     EXPECT_FALSE(std::is_copy_constructible_v<KalimaWorld>);
     EXPECT_LT(sizeof(KalimaWorld), 64u);
 }
@@ -48,8 +48,8 @@ TEST(KalimaWorldTest, InitializesAllFourPlanesAndTheSelectedSurface)
 {
     for (const std::int32_t map : {24, 25, 26, 27, 28, 29, 36})
     {
-        KalimaWorld world(map);
-        EXPECT_EQ(world.Map(), map);
+        KalimaWorld world(Client::Maps::MapId{map});
+        EXPECT_EQ(Client::Maps::Number(world.Map()), map);
         EXPECT_FALSE(world.Waves().selected);
         for (const auto& plane : world.Waves().planes)
             EXPECT_TRUE(std::ranges::all_of(plane, [](auto value) { return value == 0; }));
@@ -64,7 +64,7 @@ TEST(KalimaWorldTest, InitializesAllFourPlanesAndTheSelectedSurface)
 // the plane's 65,536 cells MuRet has nothing to read.
 TEST(KalimaWorldTest, AColumnPastThePlaneReadsTheRowsThatFollow)
 {
-    KalimaWorld world(24);
+    KalimaWorld world(Client::Maps::MapId{24});
     CrtRandom random(1);
     ASSERT_TRUE(world.Disturb(1, 34, 4, 1000000000, random).HasValue());
     const auto& plane = world.Waves().planes[world.Waves().selected ? 1u : 0u];
@@ -80,7 +80,7 @@ TEST(KalimaWorldTest, AColumnPastThePlaneReadsTheRowsThatFollow)
 }
 TEST(KalimaWorldTest, TogglesBeforeTheRealWaveKernelAndConsumesNoRandomOutsideTheGate)
 {
-    KalimaWorld world(24);
+    KalimaWorld world(Client::Maps::MapId{24});
     CrtRandom random(17);
     ASSERT_TRUE(world.Disturb(64, 64, 4, 1000000, random).HasValue());
     auto expected = std::make_unique<Client::MapScripts::Kalima::KalimaWaveState>(world.Waves());
@@ -95,7 +95,7 @@ TEST(KalimaWorldTest, TogglesBeforeTheRealWaveKernelAndConsumesNoRandomOutsideTh
 }
 TEST(KalimaWorldTest, FortiethGateConsumesExactlyOneCrtDrawAndDisturbsBeforeToggle)
 {
-    KalimaWorld world(36);
+    KalimaWorld world(Client::Maps::MapId{36});
     CrtRandom random(1);
     CrtRandom expected(1);
     static_cast<void>(expected.Next());
@@ -108,7 +108,7 @@ TEST(KalimaWorldTest, FortiethGateConsumesExactlyOneCrtDrawAndDisturbsBeforeTogg
 }
 TEST(KalimaWorldTest, DrawsBothRealModesWithCheckerboardTrianglesAndNoSimulationStep)
 {
-    KalimaWorld world(24);
+    KalimaWorld world(Client::Maps::MapId{24});
     ModelBatch batch;
     batch.Begin(Client::Render::Pass3D{});
     ASSERT_TRUE(world.Draw(batch, 64, 64).HasValue());
@@ -138,7 +138,7 @@ TEST(KalimaWorldTest, DrawsBothRealModesWithCheckerboardTrianglesAndNoSimulation
 }
 TEST(KalimaWorldTest, HighlightKeepsTheUnspilledLightForBlueOnTheUpdatedSurface)
 {
-    KalimaWorld world(24);
+    KalimaWorld world(Client::Maps::MapId{24});
     CrtRandom random;
     ASSERT_TRUE(world.Update(KalimaFrameContext{1, 1000, 64, 64, random}).HasValue());
     ModelBatch batch;
@@ -159,7 +159,7 @@ TEST(KalimaWorldTest, HighlightKeepsTheUnspilledLightForBlueOnTheUpdatedSurface)
 }
 TEST(KalimaWorldTest, PerturbationKeepsTheSignedShiftStrictDiskAndInteriorBorders)
 {
-    KalimaWorld world(24);
+    KalimaWorld world(Client::Maps::MapId{24});
     CrtRandom random(1);
     const auto initialRandom = random.State();
     ASSERT_TRUE(world.Disturb(64, 64, 3, -1000000, random).HasValue());
@@ -178,7 +178,7 @@ TEST(KalimaWorldTest, PerturbationKeepsTheSignedShiftStrictDiskAndInteriorBorder
 
 TEST(KalimaWorldTest, NativeGateConsumesAnExtraDrawWhenThePerturbationCenterIsNegative)
 {
-    KalimaWorld world(24);
+    KalimaWorld world(Client::Maps::MapId{24});
     CrtRandom random(1);
     CrtRandom expected(1);
     ASSERT_LT(expected.Next() % 30 - 15, 0);
@@ -189,7 +189,7 @@ TEST(KalimaWorldTest, NativeGateConsumesAnExtraDrawWhenThePerturbationCenterIsNe
 
 TEST(KalimaWorldTest, PeriodicFieldsPersistOutsideTheNextHeroWindowAndSurviveProjection)
 {
-    KalimaWorld world(24);
+    KalimaWorld world(Client::Maps::MapId{24});
     CrtRandom random;
     ASSERT_TRUE(world.Update(KalimaFrameContext{1, 1000, 64, 64, random}).HasValue());
     EXPECT_EQ(world.Height(6400, 6400), 177.625f);
@@ -207,7 +207,7 @@ TEST(KalimaWorldTest, PeriodicFieldsPersistOutsideTheNextHeroWindowAndSurvivePro
 
 TEST(KalimaWorldTest, WaterReenablesTextureWithoutResettingTheOtherCameraAxes)
 {
-    KalimaWorld world(24);
+    KalimaWorld world(Client::Maps::MapId{24});
     ModelBatch batch;
     batch.Begin(Client::Render::Pass3D{});
     auto state = batch.State();
@@ -225,7 +225,7 @@ TEST(KalimaWorldTest, WaterReenablesTextureWithoutResettingTheOtherCameraAxes)
 
 TEST(KalimaWorldTest, ExplicitProjectionCopiesAllStateAndHasIndependentLifetime)
 {
-    auto world = std::make_unique<KalimaWorld>(24);
+    auto world = std::make_unique<KalimaWorld>(Client::Maps::MapId{24});
     CrtRandom random;
     ASSERT_TRUE(world->Disturb(64, 64, 4, 1000000, random).HasValue());
     auto projected = world->CloneForFrame();
@@ -238,17 +238,17 @@ TEST(KalimaWorldTest, ExplicitProjectionCopiesAllStateAndHasIndependentLifetime)
 }
 TEST(KalimaWorldTest, ReentryStartsCleanAndRejectsUndefinedCoordinates)
 {
-    KalimaWorld first(24);
+    KalimaWorld first(Client::Maps::MapId{24});
     CrtRandom random;
     ASSERT_TRUE(first.Disturb(64, 64, 4, 1000000, random).HasValue());
-    KalimaWorld second(29);
+    KalimaWorld second(Client::Maps::MapId{29});
     EXPECT_EQ(second.Height(6400, 6400), 175.0f);
     EXPECT_FALSE(second.Height(std::numeric_limits<float>::infinity(), 0));
     EXPECT_FALSE(second.Disturb(64, 64, 0, 1000, random).HasValue());
 }
 TEST(KalimaWorldTest, ReadsAndClosesTheHeroAtTheNativePointsAroundTheConditionalRandom)
 {
-    KalimaWorld world(24);
+    KalimaWorld world(Client::Maps::MapId{24});
     CrtRandom random(1);
     CrtRandom expected(1);
     static_cast<void>(expected.Next());
@@ -274,7 +274,7 @@ TEST(KalimaWorldTest, ReadsAndClosesTheHeroAtTheNativePointsAroundTheConditional
 
 TEST(KalimaWorldTest, RealLogicalHeroReadersCloseBeforeTheGateAndKeepAllFourNativeCloseCosts)
 {
-    KalimaWorld world(24);
+    KalimaWorld world(Client::Maps::MapId{24});
     CrtRandom random(1);
     CrtRandom expected(1);
     const auto close = [&]()
@@ -318,7 +318,7 @@ TEST(KalimaWorldTest, RealLogicalHeroReadersCloseBeforeTheGateAndKeepAllFourNati
 
 TEST(KalimaWorldTest, AFailedConditionalYReadKeepsItsRandomButDoesNotToggleThePlanes)
 {
-    KalimaWorld world(24);
+    KalimaWorld world(Client::Maps::MapId{24});
     CrtRandom random(1);
     CrtRandom expected(1);
     static_cast<void>(expected.Next());
@@ -336,7 +336,7 @@ TEST(KalimaWorldTest, AFailedConditionalYReadKeepsItsRandomButDoesNotToggleThePl
 
 TEST(KalimaWorldTest, AFailedPeriodicReadKeepsTheAlreadyToggledAndUpdatedWaveKernel)
 {
-    KalimaWorld world(24);
+    KalimaWorld world(Client::Maps::MapId{24});
     CrtRandom random(1);
     ASSERT_TRUE(world.Disturb(64, 64, 3, 1000000, random).HasValue());
     auto expected = std::make_unique<Client::MapScripts::Kalima::KalimaWaveState>(world.Waves());

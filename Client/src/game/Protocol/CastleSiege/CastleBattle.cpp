@@ -281,17 +281,6 @@ Result ReadWeapon(const Network::Packet& packet, Network::Subcode subcode)
     }
 }
 
-// The byte after the opcode, as the Dispatcher reads it.
-std::optional<Network::Subcode> SubcodeOf(const Network::Packet& packet)
-{
-    const std::span<const std::byte> bytes = packet.Bytes();
-    const std::size_t at = Network::SubcodeOffset(packet.Type());
-    if (bytes.size() <= at)
-    {
-        return std::nullopt;
-    }
-    return Network::Subcode{std::to_integer<std::uint8_t>(bytes[at])};
-}
 } // namespace
 
 Core::Expected<CastleBattlePacket, Network::ProtocolError> ReadCastleBattlePacket(const Network::Packet& packet)
@@ -307,7 +296,7 @@ Core::Expected<CastleBattlePacket, Network::ProtocolError> ReadCastleBattlePacke
     case Network::ByteOf(CastleOpcode):
     case Network::ByteOf(SiegeWeaponOpcode):
     {
-        const auto subcode = SubcodeOf(packet);
+        const auto subcode = Network::SubcodeOf(packet);
         if (!subcode)
         {
             return Core::Unexpected(Network::ProtocolError::TooShort);

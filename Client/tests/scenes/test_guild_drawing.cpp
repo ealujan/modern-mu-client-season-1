@@ -23,6 +23,7 @@
 #include "Ui/PanelRegistry.h"
 #include "Audio/SoundId.h"
 
+#include "Maps/MapId.h"
 #include "support/FakeTextureStore.h"
 #include "support/RecordingTextDrawer.h"
 #include "support/SceneDataFiles.h"
@@ -148,7 +149,7 @@ protected:
     GuildDrawingTest() : m_text(m_sprites)
     {
         m_sprites.Begin(Screen640);
-        Runtime().map = GetParam();
+        m_world->CurrentMap() = Client::Maps::MapId{GetParam()};
         Client::Guild::GuildState& guild = Runtime().guild;
         guild.tableCount = 6;
         guild.table[HeroGuild].key = 30;
@@ -178,7 +179,7 @@ protected:
         Client::Kernel::ActorState& hero = Hero();
         GameHudContext context{.world = *m_world,
                                .random = m_random,
-                               .ownRecordDepth = runtime.ownRecordDepth,
+                               .ownRecordDepth = m_world->OwnRecordDepth(),
                                .cellXDepth = hero.cellXAccesses,
                                .cellYDepth = hero.cellYAccesses,
                                .hud = runtime.hud,
@@ -188,7 +189,8 @@ protected:
                                .text = m_text,
                                .guildMarks = withMarks ? &m_marks : nullptr};
         Client::Ui::PanelRegistry panels(*m_world, m_random);
-        return Client::Guild::DrawTheWarScore(context, panels);
+        return Client::Guild::DrawTheWarScore(context, panels, m_world->Runtime().guild,
+                                              m_world->Runtime().events.battleScores);
     }
 
     Client::Core::Expected<void, std::string> EventSummary()
@@ -197,7 +199,7 @@ protected:
         auto& hero = Hero();
         GameHudContext context{.world = *m_world,
                                .random = m_random,
-                               .ownRecordDepth = runtime.ownRecordDepth,
+                               .ownRecordDepth = m_world->OwnRecordDepth(),
                                .cellXDepth = hero.cellXAccesses,
                                .cellYDepth = hero.cellYAccesses,
                                .hud = runtime.hud,
@@ -211,7 +213,7 @@ protected:
 
     Client::Ui::PanelDialogState& PanelDialog()
     {
-        return Runtime().panels.delegated.panelDialog;
+        return m_world->Panels().delegated.panelDialog;
     }
 
     void Open(std::vector<std::string> lines, std::uint32_t flags, std::int32_t placed)
@@ -234,7 +236,7 @@ protected:
         Client::Kernel::ActorState& hero = Hero();
         GameHudContext context{.world = *m_world,
                                .random = m_random,
-                               .ownRecordDepth = runtime.ownRecordDepth,
+                               .ownRecordDepth = m_world->OwnRecordDepth(),
                                .cellXDepth = hero.cellXAccesses,
                                .cellYDepth = hero.cellYAccesses,
                                .hud = runtime.hud,
@@ -245,7 +247,7 @@ protected:
                                .text = m_text,
                                .texts = withTexts ? &m_texts : nullptr,
                                .tickCount = tick};
-        return Client::Guild::DrawThePanelDialog(context, PanelDialog());
+        return Client::Guild::DrawThePanelDialog(context, PanelDialog(), m_world->Runtime().guild);
     }
 
     std::unique_ptr<WorldState> m_world = std::make_unique<WorldState>();
@@ -261,9 +263,9 @@ protected:
 
 TEST_P(GuildDrawingTest, TheEventClockKeepsItsNativeWindowAndShadow)
 {
-    Runtime().guildBattle.timeValue = 61;
-    Runtime().guildBattle.timeKind = 1;
-    Runtime().panels.inventory = 1;
+    m_world->GuildBattle().timeValue = 61;
+    m_world->GuildBattle().timeKind = 1;
+    m_world->Panels().inventory = 1;
     ASSERT_TRUE(EventSummary().HasValue());
     ASSERT_EQ(m_text.texts.size(), 2u);
     EXPECT_EQ(m_text.texts[0].text, "1:01");
@@ -274,10 +276,10 @@ TEST_P(GuildDrawingTest, TheEventClockKeepsItsNativeWindowAndShadow)
     EXPECT_EQ(m_text.texts[1].x, 214);
     EXPECT_EQ(m_text.texts[1].y, 351);
     EXPECT_EQ(m_text.texts[1].style.colors.text, PackedColor{0xffffffffu});
-    EXPECT_EQ(Runtime().hud.dcFont, Client::Render::Text::FontKind::Normal);
+    EXPECT_EQ(m_world->Hud().dcFont, Client::Render::Text::FontKind::Normal);
     EXPECT_EQ(Draws(m_random), 2);
     m_text.texts.clear();
-    Runtime().guildBattle.timeValue = 660;
+    m_world->GuildBattle().timeValue = 660;
     ASSERT_TRUE(EventSummary().HasValue());
     EXPECT_TRUE(m_text.texts.empty());
     EXPECT_EQ(Draws(m_random), 2);
@@ -285,13 +287,13 @@ TEST_P(GuildDrawingTest, TheEventClockKeepsItsNativeWindowAndShadow)
 
 TEST_P(GuildDrawingTest, TheOutcomeReadsTenBytesAndTheAdjacentSecondScore)
 {
-    auto& outcome = Runtime().guildBattle.guildWarOutcome;
+    auto& outcome = m_world->GuildBattle().guildWarOutcome;
     outcome.present = 0;
     outcome.firstName = {'A', 'B', 'C', 'D', 'E', 'F', 'G', 'H', 'I', 'J'};
     outcome.secondName = {'0', '1', '2', '3', '4', '5', '6', '7', '8', '9'};
     outcome.firstScore = 0x1234;
     outcome.secondScore = 65;
-    Runtime().hud.textColors.background = PackedColor{0x80000000u};
+    m_world->Hud().textColors.background = PackedColor{0x80000000u};
     ASSERT_TRUE(EventSummary().HasValue());
     ASSERT_EQ(m_text.texts.size(), 8u);
     EXPECT_EQ(m_text.texts[0].text, "Result");
@@ -305,8 +307,8 @@ TEST_P(GuildDrawingTest, TheOutcomeReadsTenBytesAndTheAdjacentSecondScore)
     EXPECT_EQ(m_text.texts[6].style.colors.text, PackedColor{0x0a0affffu});
     EXPECT_EQ(m_text.texts[7].text, "Lost");
     EXPECT_EQ(m_text.texts[7].style.colors.text, PackedColor{0xff0a0affu});
-    EXPECT_EQ(Runtime().hud.textColors.background, PackedColor{0x80000000u});
-    EXPECT_EQ(Runtime().hud.dcFont, Client::Render::Text::FontKind::Normal);
+    EXPECT_EQ(m_world->Hud().textColors.background, PackedColor{0x80000000u});
+    EXPECT_EQ(m_world->Hud().dcFont, Client::Render::Text::FontKind::Normal);
     EXPECT_EQ(Draws(m_random), 0);
     const auto quads = QuadsOf(m_sprites);
     ASSERT_EQ(quads.size(), 16u);
@@ -327,7 +329,7 @@ TEST_P(GuildDrawingTest, WithoutAWarOnlyTheStateChanges)
     EXPECT_TRUE(QuadsOf(m_sprites).empty());
     EXPECT_TRUE(m_text.texts.empty());
     EXPECT_EQ(m_sprites.Blend(), BlendMode::Opaque);
-    EXPECT_EQ(Runtime().hud.textColors.background, PackedColor{0x80000000u});
+    EXPECT_EQ(m_world->Hud().textColors.background, PackedColor{0x80000000u});
     EXPECT_EQ(m_store.loadCalls, 0);
     EXPECT_EQ(Draws(m_random), 0);
 }
@@ -371,8 +373,8 @@ TEST_P(GuildDrawingTest, TheScoreDrawsBothMarksScoresAndNames)
     ASSERT_TRUE(theirs.has_value());
     EXPECT_EQ(ours->texture.pixels[0], 0xff);
     EXPECT_EQ(theirs->texture.pixels[2], 0xff);
-    EXPECT_EQ(Runtime().hud.dcFont, Client::Render::Text::FontKind::Bold);
-    EXPECT_EQ(Runtime().hud.textColors.text, PackedColor{0xffff9600u});
+    EXPECT_EQ(m_world->Hud().dcFont, Client::Render::Text::FontKind::Bold);
+    EXPECT_EQ(m_world->Hud().textColors.text, PackedColor{0xffff9600u});
     EXPECT_EQ(m_sprites.Blend(), BlendMode::Alpha);
     EXPECT_EQ(Draws(m_random), 0);
 }
@@ -387,7 +389,7 @@ TEST_P(GuildDrawingTest, TheTeamSwapsTheColorsAndAnUnknownRivalShowsTheFirstMark
     guild.warTeam = 1;
     Fill(guild.rival, "Benteveo");
     Hero().word1f2 = HeroGuild;
-    Runtime().panels.inventory = 1;
+    m_world->Panels().inventory = 1;
     ASSERT_TRUE(Score().HasValue());
     const std::vector<DrawnQuad> quads = QuadsOf(m_sprites);
     ASSERT_EQ(quads.size(), 6u);
@@ -423,14 +425,14 @@ TEST_P(GuildDrawingTest, WithoutTheMarksTheWarIsCut)
 // even if tableCount is lower; the second name that does not exist uses mark 0.
 TEST_P(GuildDrawingTest, SoccerDrawsTheReceivedTeamsWithoutTheHeroGuild)
 {
-    auto& soccer = Runtime().guildBattle.soccer;
+    auto& soccer = m_world->GuildBattle().soccer;
     soccer.active = true;
     Fill(soccer.firstName, "Teros");
     Fill(soccer.secondName, "Ausente");
     Runtime().guild.tableCount = 0;
     Runtime().events.battleScores.ours = 27;
     Runtime().events.battleScores.theirs = 4;
-    Runtime().panels.inventory = 1;
+    m_world->Panels().inventory = 1;
     ASSERT_TRUE(Score().HasValue());
     const auto quads = QuadsOf(m_sprites);
     ASSERT_EQ(quads.size(), 6u);
@@ -454,12 +456,12 @@ TEST_P(GuildDrawingTest, SoccerFollowsTheWarAndDoesNotSearchTheLastGuild)
 {
     Runtime().guild.warOn = 1;
     Hero().word1f2 = HeroGuild;
-    auto& soccer = Runtime().guildBattle.soccer;
+    auto& soccer = m_world->GuildBattle().soccer;
     soccer.active = true;
     Fill(soccer.firstName, "Ultimo");
     Fill(soccer.secondName, "Horneros");
     Fill(Runtime().guild.table.back().guildName, "Ultimo");
-    Runtime().panels.inventory = 1;
+    m_world->Panels().inventory = 1;
     ASSERT_TRUE(Score().HasValue());
     const auto quads = QuadsOf(m_sprites);
     ASSERT_EQ(quads.size(), 12u);
@@ -476,7 +478,7 @@ TEST_P(GuildDrawingTest, ThePanelDialogDrawsItsBoxLinesAndButtons)
 {
     Open({"Una alianza", "con Teros"}, Client::Ui::PanelDialogConfirm, 0);
     ASSERT_EQ(PanelDialog().height, 93);
-    Runtime().hud.dcFont = Client::Render::Text::FontKind::Bold;
+    m_world->Hud().dcFont = Client::Render::Text::FontKind::Bold;
     ASSERT_TRUE(Dialog().HasValue());
     const std::vector<DrawnQuad> quads = QuadsOf(m_sprites);
     ASSERT_EQ(quads.size(), 11u);

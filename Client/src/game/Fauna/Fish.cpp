@@ -47,7 +47,7 @@ using Maps::TarkanMap;
 
 } // namespace
 
-std::size_t FishStepCount(std::int32_t map)
+std::size_t FishStepCount(Maps::MapId map)
 {
     // 0x447043..0x447064; 33 does not share 8's extended prefix.
     if (map == AtlansMap || map == TarkanMap || IsKalimaMap(map) || map == CrywolfMap)
@@ -55,7 +55,7 @@ std::size_t FishStepCount(std::int32_t map)
     return OrdinaryCount;
 }
 
-bool FishDirectSpawnAllowed(std::int32_t map, std::uint8_t surface, std::uint16_t attributes)
+bool FishDirectSpawnAllowed(Maps::MapId map, std::uint8_t surface, std::uint16_t attributes)
 {
     // 0x447108..0x447189. Maps 8/33/34/54 reach the fallback, with later rereads.
     if (map == LorenciaMap)
@@ -67,7 +67,7 @@ bool FishDirectSpawnAllowed(std::int32_t map, std::uint8_t surface, std::uint16_
     return false;
 }
 
-bool FishSpawnEventGate(std::int32_t map)
+bool FishSpawnEventGate(Maps::MapId map)
 {
     // 0x425070 recognizes only the two event maps and consumes no RNG.
     return map == AidaMap || map == CharacterSelectMap;
@@ -146,7 +146,7 @@ public:
 
     Core::Expected<void, std::error_code> Run()
     {
-        std::int32_t map = m_world.map;
+        Maps::MapId map = m_world.map;
         for (std::size_t i = 0; i < FishPoolSize; ++i)
         {
             if (i >= FishStepCount(map))
@@ -228,7 +228,7 @@ private:
         m_error = std::make_error_code(std::errc::result_out_of_range);
         return std::nullopt;
     }
-    std::optional<bool> Admit(std::uint32_t tile, std::int32_t& map)
+    std::optional<bool> Admit(std::uint32_t tile, Maps::MapId& map)
     {
         map = m_world.map;
         if (map == LorenciaMap)
@@ -266,7 +266,7 @@ private:
             return std::nullopt;
         return FishOpenWaterTile(*attr);
     }
-    std::optional<bool> Spawn(FishStepView& fish, std::int32_t& map)
+    std::optional<bool> Spawn(FishStepView& fish, Maps::MapId& map)
     {
         auto x = Read(m_services.Random());
         if (!x || !Hero())
@@ -291,7 +291,7 @@ private:
             return std::nullopt;
         return true;
     }
-    bool Initialize(FishStepView& fish, std::int32_t& map)
+    bool Initialize(FishStepView& fish, Maps::MapId& map)
     {
         fish.active = 1;
         fish.field174 = 0.0f;
@@ -340,7 +340,7 @@ private:
         return Accept(m_services.CreateEffect(
             {type, fish.position, fish.position, fish.angles, subtype, fish.context, scale, -1, 0, 0, -1}));
     }
-    bool Specialize(FishStepView& fish, std::int32_t& map, float initialScale)
+    bool Specialize(FishStepView& fish, Maps::MapId& map, float initialScale)
     {
         if (map == DungeonMap || map == ArenaMap)
         {
@@ -535,7 +535,7 @@ private:
     }
     bool Collision(FishStepView& fish, std::uint32_t tile)
     {
-        std::int32_t map = m_world.map;
+        Maps::MapId map = m_world.map;
         bool special = map == TarkanMap || IsKalimaMap(map);
         if (!special)
         {

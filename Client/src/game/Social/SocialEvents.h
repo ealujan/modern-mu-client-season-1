@@ -86,4 +86,14 @@ void ClearTheGrid(std::span<Kernel::ItemState> grid);
 
 // 0x5bbdf0: 0x77f3dc8's 32 entries.
 void ClearTheBackup(Kernel::TradeState& trade);
+
+// 0x555190("", text, type) through the world's text measure, at 640 × 480 without the screen.
+[[nodiscard]] Core::Expected<void, std::string> GameMessageText(const Kernel::WorldEntryResources& resources,
+                                                                std::string_view text, std::int32_t type,
+                                                                std::string_view where);
+
+// 0x555190("", text `index`, type): the names the original passes (0x576799c.., 0x57679c8..) are empty .bss buffers,
+// like InventoryServices::systemMessage's (*inferred*, 08 P-C72).
+[[nodiscard]] Core::Expected<void, std::string>
+GameMessage(const Kernel::WorldEntryResources& resources, std::size_t index, std::int32_t type, std::string_view where);
 } // namespace Client::Social

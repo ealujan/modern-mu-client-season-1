@@ -135,7 +135,7 @@ TEST(SelectionJointsTest, TheSelectionCutsWhereTheJointsAskForTheVolleyOrTheShad
         Client::Terrain::DynamicWorldLight light;
         auto cloth = std::make_unique<Client::Models::ClothWorld>();
         constexpr std::size_t HeroSlot = 3;
-        world->Runtime().hero = HeroSlot;
+        world->SetHero(HeroSlot);
         ActorState& owner = world->Actors()[HeroSlot];
         owner.alive = true;
         glm::vec3 from{1500.0f, 1600.0f, 1220.0f};

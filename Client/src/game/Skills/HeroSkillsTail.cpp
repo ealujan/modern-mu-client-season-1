@@ -18,11 +18,8 @@
 #include "Skills/Skill4f5290.h"
 #include "Skills/Skill551f40.h"
 #include "Skills/SkillDelays.h"
-#include "Kernel/WorldRuntime.h"
 #include "Kernel/WorldState.h"
-#include "Math/Ftol.h"
 
-#include <algorithm>
 #include <bit>
 #include <cstddef>
 #include <cstdint>
@@ -50,42 +47,8 @@ constexpr std::uint8_t StandingAction = 0x3f;
 constexpr std::uint8_t CancelAction = 0x87;                                       // 0x598d5b, the one of 0x44 and 0x47
 constexpr float CellReciprocal = std::bit_cast<float>(std::uint32_t{0x3c23d70a}); // [0x6b86c0], 0.01
 constexpr float DirectionScale = std::bit_cast<float>(std::uint32_t{0x3f360b61}); // [0x6ba440], 256/360
-constexpr std::int32_t MinimumOffset = -8;
-constexpr std::int32_t MaximumOffset = 7;
-constexpr std::uint8_t OffsetBias = 8;
-constexpr unsigned HighNibble = 4;
-constexpr std::uint8_t LowNibbleMask = 0xf;
 // 0x57cf90(0): with the null pointer it gives 0 without touching the counter 0x77f3bad.
 constexpr std::uint8_t NoMagicKey = 0;
-
-bool InRange(std::int32_t value, std::int32_t first, std::int32_t last)
-{
-    return value >= first && value <= last;
-}
-
-std::int32_t Minus(std::int32_t left, std::int32_t right)
-{
-    return std::bit_cast<std::int32_t>(static_cast<std::uint32_t>(left) - static_cast<std::uint32_t>(right));
-}
-
-// 0x5ae300(x, y, targetX, targetY): the target's cell minus (x, y), each axis between −8 and 7; X + 8 on top and Y − 8
-// below with the AND. The caller keeps the low byte.
-std::uint8_t TowardsTheTarget(std::int32_t x, std::int32_t y, std::int32_t targetX, std::int32_t targetY)
-{
-    const auto dx = static_cast<std::uint8_t>(std::clamp(Minus(targetX, x), MinimumOffset, MaximumOffset));
-    const auto dy = static_cast<std::uint8_t>(std::clamp(Minus(targetY, y), MinimumOffset, MaximumOffset));
-    const auto high = static_cast<std::uint8_t>(static_cast<std::uint8_t>(dx + OffsetBias) << HighNibble);
-    const auto low = static_cast<std::uint8_t>(static_cast<std::uint8_t>(dy - OffsetBias) & LowNibbleMask);
-    return static_cast<std::uint8_t>(high | low);
-}
-
-Core::Expected<std::int32_t, std::string> Ftol(double value, std::string_view where)
-{
-    const auto truncated = Math::OriginalFtolLow(value);
-    if (!truncated)
-        return Core::Unexpected(std::format("{}: fuera del perfil de ftol", where));
-    return *truncated;
-}
 
 struct MagicAttackSite
 {
@@ -118,8 +81,7 @@ class SharedTail
 {
 public:
     SharedTail(Kernel::ActorState& hero, std::uint8_t skill, const HeroSkillContext& context)
-        : m_hero(hero), m_skill(skill), m_context(context), m_world(context.world), m_runtime(context.world.Runtime()),
-          m_state(context.world.Runtime().movement)
+        : m_hero(hero), m_skill(skill), m_context(context), m_world(context.world), m_state(context.movement)
     {
     }
 
@@ -139,7 +101,6 @@ private:
     std::uint8_t m_skill;
     const HeroSkillContext& m_context;
     Kernel::WorldState& m_world;
-    Kernel::WorldRuntime& m_runtime;
     Movement::GameMovementState& m_state;
 };
 
@@ -147,7 +108,7 @@ Core::Expected<void, std::string> SharedTail::Use()
 {
     // 0x5808ef..0x5808fa: the own record (0x4e79a0), open until 0x599d4c..0x599d58 (0x40f370, the 3848 rand() if it
     // returns to 0).
-    const Models::LogicalAccess own(m_runtime.ownRecordDepth, m_context.random, Models::OwnRecordCloseRandoms);
+    const Models::LogicalAccess own(m_world.OwnRecordDepth(), m_context.random, Models::OwnRecordCloseRandoms);
     // 0x5808ff..0x580911: 0x551c70(skill, 1, 0, &mana, 0, &stamina).
     const auto cost = SkillCostOf(m_skill, m_context, "0x580911");
     if (!cost.HasValue())
@@ -227,8 +188,8 @@ Core::Expected<void, std::string> SharedTail::CastTheStern()
     std::uint16_t key = Protocol::Skills::NoSkillTargetKey;
     if (m_state.weaponSkill.target != -1)
     {
-        const auto chosen =
-            Combat::ChosenKeyOf(m_world, SlotOf(m_world, m_hero), m_state.weaponSkill.target, m_context.controlDown);
+        const auto chosen = Combat::ChosenKeyOf(m_world, m_context.guild, SlotOf(m_world, m_hero),
+                                                m_state.weaponSkill.target, m_context.controlDown);
         if (!chosen.HasValue())
             return Core::Unexpected(chosen.Error());
         key = static_cast<std::uint16_t>(static_cast<std::uint32_t>(chosen.Value()) & 0xffffu);
@@ -239,7 +200,7 @@ Core::Expected<void, std::string> SharedTail::CastTheStern()
     {
         // 0x594137..0x594de1: 0x5767948 and the 1E. 0x4e7e40 reads the logical cell while building it: X (0x5942c9)
         // before Y (0x5943c8).
-        m_context.world.Runtime().lastShotSkill = m_skill;
+        m_context.world.LastShotSkill() = m_skill;
         const std::uint8_t x = ReadTheSkillCell(m_hero.cellXAccesses, m_hero.cellX, m_context.random);
         const std::uint8_t y = ReadTheSkillCell(m_hero.cellYAccesses, m_hero.cellY, m_context.random);
         const auto direction =
@@ -269,7 +230,7 @@ Core::Expected<void, std::string> SharedTail::SendTheMagicAttack(const MagicAtta
     // building it.
     if (HasTheSilentName(m_world))
         return {};
-    const std::int32_t chosen = m_runtime.selectedTargets[2];
+    const std::int32_t chosen = m_world.SelectedTargets()[2];
     const auto passes = PassesTheSkillBrake(m_skill, m_context, chosen == -1 ? site.brake : site.chosenBrake);
     if (!passes.HasValue())
         return Core::Unexpected(passes.Error());

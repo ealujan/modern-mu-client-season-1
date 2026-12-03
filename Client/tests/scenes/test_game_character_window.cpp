@@ -25,6 +25,8 @@
 #include "Kernel/ItemState.h"
 #include "Audio/SoundId.h"
 
+#include "Maps/MapId.h"
+#include "Session/SessionContexts.h"
 #include "support/ItemSetFiles.h"
 #include "support/RegisteredPanel.h"
 #include "support/SameBytes.h"
@@ -106,11 +108,10 @@ class SteppingCharacter
 public:
     explicit SteppingCharacter(std::int32_t map)
     {
-        Client::Kernel::WorldRuntime& runtime = world.Runtime();
-        runtime.map = map;
-        runtime.fullSetScan = Client::Kernel::Scan505820{};
-        runtime.hud.characterX = WindowX;
-        runtime.hud.characterY = WindowY;
+        world.CurrentMap() = Client::Maps::MapId{map};
+        world.FullSetScan() = Client::Kernel::Scan505820{};
+        world.Hud().characterX = WindowX;
+        world.Hud().characterY = WindowY;
         Client::Kernel::ItemState empty;
         empty.id = EmptyType;
         world.OwnCharacter().equipment.fill(empty);
@@ -124,9 +125,10 @@ public:
     // The step with the session's character and pet panels over these tables, sending to `sent`.
     Client::Core::Expected<void, std::string> Step(std::int32_t x = 0, std::int32_t y = 0)
     {
-        const Client::Tests::RegisteredPanel<Client::Hud::HudPanels> hudPanels(world, random, &items, sets);
-        const Client::Tests::RegisteredPanel<Client::Pets::PetPanels> petPanels(world, [this](Outgoing packet)
-                                                                                { sent.push_back(std::move(packet)); });
+        const Client::Tests::RegisteredPanel<Client::Hud::HudPanels> hudPanels(
+            world, Client::Session::HudModuleStatesOf(world), random, &items, sets);
+        const Client::Tests::RegisteredPanel<Client::Pets::PetPanels> petPanels(
+            world, world.Runtime().petWindow, [this](Outgoing packet) { sent.push_back(std::move(packet)); });
         return Client::Hud::StepTheGameUi(GameUiContext{.world = world,
                                                         .random = random,
                                                         .input = input,
@@ -134,7 +136,8 @@ public:
                                                         .mouseY = y,
                                                         .chat = &chat,
                                                         .inventory = &inventory,
-                                                        .itemSetTables = sets});
+                                                        .itemSetTables = sets},
+                                          Client::Session::HudModuleStatesOf(world));
     }
     void Press(Key key)
     {
@@ -146,13 +149,13 @@ public:
     }
     void Click()
     {
-        Client::Kernel::LatchTheLeftButton(world.Runtime().mouse, true, true);
+        Client::Kernel::LatchTheLeftButton(world.Mouse(), true, true);
     }
     // The window already open, with the horse's request done (0x723911 at 1).
     void OpenTheWindow()
     {
-        world.Runtime().panels.character = 1;
-        world.Runtime().panels.delegated.pet = 1;
+        world.Panels().character = 1;
+        world.Panels().delegated.pet = 1;
     }
 
     WorldState world;
@@ -163,8 +166,10 @@ public:
     const Client::Tables::ItemSetTables setTables = EmptySets();
     const Client::Tables::ItemSetTables* sets = &setTables;
     const Client::Items::InventoryServices inventory{.items = &items};
-    const Client::Chat::GameChatContext chat{
-        .world = world, .random = random, .send = [this](Outgoing packet) { sent.push_back(std::move(packet)); }};
+    const Client::Chat::GameChatContext chat{.world = world,
+                                             .chat = world.Runtime().chat,
+                                             .random = random,
+                                             .send = [this](Outgoing packet) { sent.push_back(std::move(packet)); }};
 };
 
 ::testing::AssertionResult SamePacket(const Outgoing& actual, const Outgoing& expected)
@@ -200,15 +205,15 @@ TEST(GameCharacterWindowTest, TheLetterCOpensTheCharacterAndRecalculatesTheOwnSt
         const auto stepped = tested.Step(320, 240);
         ASSERT_TRUE(stepped.HasValue()) << stepped.Error();
         EXPECT_EQ(tested.random.State(), expected.State()) << map;
-        EXPECT_EQ(tested.world.Runtime().panels.character, 1);
+        EXPECT_EQ(tested.world.Panels().character, 1);
         EXPECT_EQ(sets.byte9304, 0);
         EXPECT_EQ(sets.byte9305, 0);
         EXPECT_EQ(sets.byte9306, 0);
         EXPECT_EQ(sets.names[1][0], '\0');
         // 0x550d10's tail ran: +0xef8 is a WORD subtraction at 0.
         EXPECT_EQ(tested.world.OwnCharacter().wordef8, 0);
-        EXPECT_EQ(tested.world.Runtime().ownRecordDepth, 0);
-        EXPECT_EQ(tested.world.Runtime().lastSoundId, Client::Audio::SoundId{0x1c});
+        EXPECT_EQ(tested.world.OwnRecordDepth(), 0);
+        EXPECT_EQ(tested.world.LastSoundId(), Client::Audio::SoundId{0x1c});
         EXPECT_TRUE(tested.sent.empty());
     }
 }
@@ -242,7 +247,7 @@ TEST(GameCharacterWindowTest, WithoutTheSetTablesTheOpeningIsTheCutOf0x40e1b0)
         const auto stepped = tested.Step(320, 240);
         ASSERT_FALSE(stepped.HasValue());
         EXPECT_NE(stepped.Error().find("0x40e1b0"), std::string::npos) << stepped.Error();
-        EXPECT_EQ(tested.world.Runtime().ownRecordDepth, 0);
+        EXPECT_EQ(tested.world.OwnRecordDepth(), 0);
     }
 }
 
@@ -253,7 +258,7 @@ TEST(GameCharacterWindowTest, TheDarkHorseIsAskedOncePerOpening)
     for (const std::int32_t map : Maps)
     {
         SteppingCharacter tested(map);
-        const Client::Ui::DelegatedPanels& delegated = tested.world.Runtime().panels.delegated;
+        const Client::Ui::DelegatedPanels& delegated = tested.world.Panels().delegated;
         tested.Press(Key::C);
         ASSERT_TRUE(tested.Step(320, 240).HasValue());
         EXPECT_TRUE(tested.sent.empty());
@@ -268,7 +273,7 @@ TEST(GameCharacterWindowTest, TheDarkHorseIsAskedOncePerOpening)
         ASSERT_TRUE(tested.Step(320, 240).HasValue());
         tested.Press(Key::C);
         ASSERT_TRUE(tested.Step(320, 240).HasValue());
-        EXPECT_EQ(tested.world.Runtime().panels.character, 0);
+        EXPECT_EQ(tested.world.Panels().character, 0);
         EXPECT_EQ(delegated.pet, 1);
         ASSERT_TRUE(tested.Step(320, 240).HasValue());
         EXPECT_EQ(delegated.pet, 0);
@@ -295,11 +300,11 @@ TEST(GameCharacterWindowTest, TheOpenWindowOpensTheOwnRecordInEachStep)
         const CrtRandom expected = Advanced(tested.random, BaseStepRandoms + OwnRecordCloseRandoms);
         ASSERT_TRUE(tested.Step(WindowX + 0xbd, WindowY + 0x100).HasValue());
         EXPECT_EQ(tested.random.State(), expected.State()) << map;
-        EXPECT_EQ(tested.world.Runtime().ui.mouseOnUi, 1);
+        EXPECT_EQ(tested.world.GameUi().mouseOnUi, 1);
         EXPECT_TRUE(tested.sent.empty());
 
         ASSERT_TRUE(tested.Step(WindowX - 1, WindowY + 0x100).HasValue());
-        EXPECT_EQ(tested.world.Runtime().ui.mouseOnUi, 0);
+        EXPECT_EQ(tested.world.GameUi().mouseOnUi, 0);
     }
 }
 
@@ -330,8 +335,8 @@ TEST(GameCharacterWindowTest, TheStatButtonsSendTheirPoint)
                 ASSERT_EQ(tested.sent.size(), 1u) << button;
                 EXPECT_TRUE(SamePacket(tested.sent[0],
                                        Client::Protocol::Player::WriteLevelUpPoint(static_cast<std::uint8_t>(button))));
-                EXPECT_EQ(tested.world.Runtime().lastSoundId, Client::Audio::SoundId{0x19});
-                EXPECT_FALSE(tested.world.Runtime().mouse.pendingClick);
+                EXPECT_EQ(tested.world.LastSoundId(), Client::Audio::SoundId{0x19});
+                EXPECT_FALSE(tested.world.Mouse().pendingClick);
             }
         }
     }
@@ -347,7 +352,7 @@ TEST(GameCharacterWindowTest, WithoutPointsTheStatButtonsDoNothing)
         tested.Click();
         ASSERT_TRUE(tested.Step(WindowX + 0x80, WindowY + 0x76).HasValue());
         EXPECT_TRUE(tested.sent.empty());
-        EXPECT_FALSE(tested.world.Runtime().lastSoundId.has_value());
+        EXPECT_FALSE(tested.world.LastSoundId().has_value());
     }
 }
 
@@ -359,13 +364,13 @@ TEST(GameCharacterWindowTest, TheCloseButtonClosesTheCharacter)
     {
         SteppingCharacter tested(map);
         tested.OpenTheWindow();
-        tested.world.Runtime().mouse.updateTime = 3;
+        tested.world.Mouse().updateTime = 3;
         tested.Click();
         ASSERT_TRUE(tested.Step(WindowX + 0x19, WindowY + 0x18b).HasValue());
-        EXPECT_EQ(tested.world.Runtime().panels.character, 0);
-        EXPECT_FALSE(tested.world.Runtime().mouse.pendingClick);
-        EXPECT_EQ(tested.world.Runtime().mouse.updateTime, 0);
-        EXPECT_EQ(tested.world.Runtime().mouse.updateTimeMax, 6);
+        EXPECT_EQ(tested.world.Panels().character, 0);
+        EXPECT_FALSE(tested.world.Mouse().pendingClick);
+        EXPECT_EQ(tested.world.Mouse().updateTime, 0);
+        EXPECT_EQ(tested.world.Mouse().updateTimeMax, 6);
     }
 }
 
@@ -383,7 +388,7 @@ TEST(GameCharacterWindowTest, ThePetWindowOpensChoosesItsTabAndCloses)
         Client::Kernel::WorldRuntime& runtime = tested.world.Runtime();
         tested.Click();
         ASSERT_TRUE(tested.Step(0x220, 0x190).HasValue());
-        EXPECT_EQ(runtime.panels.delegated.pet, 2);
+        EXPECT_EQ(tested.world.Panels().delegated.pet, 2);
         ASSERT_EQ(tested.sent.size(), 2u);
         EXPECT_TRUE(SamePacket(tested.sent[0], Client::Protocol::Pets::WritePetInfoRequest(
                                                    Client::Protocol::Pets::LoginScenePetInfoRequest)));
@@ -394,8 +399,8 @@ TEST(GameCharacterWindowTest, ThePetWindowOpensChoosesItsTabAndCloses)
         const CrtRandom expected = Advanced(tested.random, BaseStepRandoms - 1 + OwnRecordCloseRandoms);
         ASSERT_TRUE(tested.Step(Left + 15 + 45, 67).HasValue());
         EXPECT_EQ(runtime.petWindow.tab, 1);
-        EXPECT_FALSE(runtime.mouse.pendingClick);
-        EXPECT_EQ(runtime.ui.mouseOnUi, 1);
+        EXPECT_FALSE(tested.world.Mouse().pendingClick);
+        EXPECT_EQ(tested.world.GameUi().mouseOnUi, 1);
         EXPECT_EQ(tested.random.State(), expected.State()) << map;
 
         tested.Click();
@@ -404,14 +409,14 @@ TEST(GameCharacterWindowTest, ThePetWindowOpensChoosesItsTabAndCloses)
         tested.Click();
         ASSERT_TRUE(tested.Step(Left + 15 + 45 + 49, 63).HasValue());
         EXPECT_EQ(runtime.petWindow.tab, 1);
-        EXPECT_FALSE(runtime.mouse.pendingClick) << "la elegida se come el clic desde 63";
+        EXPECT_FALSE(tested.world.Mouse().pendingClick) << "la elegida se come el clic desde 63";
 
         tested.Click();
         ASSERT_TRUE(tested.Step(Left + 20 + 23, 395 + 23).HasValue());
-        EXPECT_EQ(runtime.panels.delegated.pet, 0);
+        EXPECT_EQ(tested.world.Panels().delegated.pet, 0);
         EXPECT_EQ(tested.sent.size(), 2u);
         ASSERT_TRUE(tested.Step(320, 240).HasValue());
-        EXPECT_EQ(runtime.panels.delegated.pet, 1);
+        EXPECT_EQ(tested.world.Panels().delegated.pet, 1);
         ASSERT_EQ(tested.sent.size(), 3u);
         EXPECT_TRUE(SamePacket(tested.sent[2], DarkHorseRequest()));
     }

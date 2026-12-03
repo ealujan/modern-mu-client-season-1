@@ -1,16 +1,12 @@
-#include "Models/IModelLibrary.h"
 #include "Effects/HighEffectDrawing.h"
 
 #include "Core/Expected.h"
 #include "Crt/CrtRandom.h"
-#include "Data/Models/Model.h"
 #include "Data/Terrain/TerrainHeights.h"
 #include "Render/ModelBatch.h"
 #include "Render/ModelVertex.h"
 #include "Math/HalfLifeMath.h"
-#include "Models/Skeleton.h"
 #include "Models/Skinning.h"
-#include "Models/ModelId.h"
 #include "Render/TextureSlot.h"
 #include "Kernel/ActorState.h"
 #include "Actors/Drawing/CharacterDrawing.h"
@@ -30,6 +26,7 @@
 #include "Particles/Sprites.h"
 #include "Terrain/TerrainLighting.h"
 
+#include "support/FakeModelLibraries.h"
 #include "support/LentWorld.h"
 
 #include <glm/ext/vector_float3.hpp>
@@ -65,39 +62,7 @@ constexpr glm::vec3 FourthBonePoint{-70.0f, 80.0f, 90.0f};
 constexpr Client::Render::TextureSlot OwnTexture{0x400};
 
 // One triangle with its texture and one bone.
-class TriangleModels final : public Client::Models::IModelLibrary
-{
-public:
-    TriangleModels()
-    {
-        Client::Data::Models::Mesh mesh;
-        mesh.vertices = {{0, {0, 0, 0}}, {0, {1, 0, 0}}, {0, {0, 1, 0}}};
-        mesh.normals = {{0, {0, 0, 1}, 0}};
-        mesh.texCoords = {{0, 0}};
-        mesh.triangles = {{3, {0, 1, 2, 0}, {0, 0, 0, 0}, {0, 0, 0, 0}}};
-        mesh.textureName = "plain.jpg";
-        model.meshes = {mesh};
-        Client::Models::SkeletonBone bone;
-        bone.actions = {{Client::Models::BoneKey{}}};
-        skeleton.bones = {bone};
-        skeleton.actions = {Client::Models::ActionInfo{.keyCount = 1}};
-    }
-    const Client::Data::Models::Model* Find(Client::Models::ModelId) const override
-    {
-        return &model;
-    }
-    const Client::Models::Skeleton* SkeletonOf(Client::Models::ModelId) const override
-    {
-        return &skeleton;
-    }
-    std::span<const Client::Render::TextureSlot> MeshTextures(Client::Models::ModelId) const override
-    {
-        return textures;
-    }
-    Client::Data::Models::Model model;
-    Client::Models::Skeleton skeleton;
-    std::array<Client::Render::TextureSlot, 1> textures{OwnTexture};
-};
+using Client::Tests::TriangleModels;
 
 BoneTransform Translation(const glm::vec3& point)
 {

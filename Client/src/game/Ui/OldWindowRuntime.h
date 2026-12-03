@@ -8,7 +8,7 @@
 
 namespace Client::Kernel
 {
-struct WorldRuntime;
+class WorldState;
 } // namespace Client::Kernel
 
 namespace Client::Ui
@@ -21,11 +21,11 @@ struct GameUiState;
 // [0x5763504] (the serial number entry, milestone 11, and the guild sign-up, CL9 milestone 8) and the 0x7d's number one
 // (CL9 milestone 8); the guild ones keep the focus when closing (Q-C1291 and Q-C1295). The panels' dialog's is CL9.5
 // (P-C285), and its window is the game's.
-[[nodiscard]] GAME_API bool GameTextInputBusy(const Kernel::WorldRuntime& runtime);
+[[nodiscard]] GAME_API bool GameTextInputBusy(const Kernel::WorldState& world);
 
 // The old windows' globals over the game's: the mouse's, the UI's, the keyboard focus (the chat input's) and the last
 // sound.
-[[nodiscard]] GAME_API OldWindowGlobals OldWindowGlobalsOf(Kernel::WorldRuntime& runtime);
+[[nodiscard]] GAME_API OldWindowGlobals OldWindowGlobalsOf(Kernel::WorldState& world);
 
 // 0x45aa80(0) on a registry window, without a parent and outside the manager (the two guild ones, like the chat log):
 // with the mouse over it and another one under the mouse or grabbing it, it does not take its step. With the left

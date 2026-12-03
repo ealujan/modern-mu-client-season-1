@@ -7,14 +7,14 @@
 
 // The pets' tooltip, 0x422990 (CL9 milestone 4; 06 § El A9 de las mascotas, "El tooltip de las mascotas"): what
 // 0x5b2aa0 (Tooltips/ItemTooltips.h) shows of the Dark Horse (0x1a04) and the Dark Raven (0x1a05), with what the A9
-// writes at 0x723960 (WorldRuntime::pets).
+// writes at 0x723960 (WorldState::PetStats).
 namespace Client::Tooltips
 {
 struct ItemTooltipContext;
 
 // 0x422990(x, y, item, grid), from 0x5b2b0d with the lines already clear. With another type it returns false and does
 // nothing. With a pet it returns true and 0x5b2aa0 exits (0x5b2b17):
-//   - if the item is not the last request's (WorldRuntime::petTooltipQuery: the box's place, the type and D+4), it
+//   - if the item is not the last request's (WorldState::PetTooltipQuery: the box's place, the type and D+4), it
 //     notes it and requests its A9 (C1 06 A9, the pet, 0x78abb28 and 0x78abb2c) through GameHudContext::send, without
 //     drawing anything; an intermediate drawing neither notes nor requests;
 //   - if it is the same, 0x4221d0 with the pet, the price (NPC or personal shop, with its queries and the format of

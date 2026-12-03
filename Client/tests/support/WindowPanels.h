@@ -1,6 +1,7 @@
 #pragma once
 
 #include "CastleSiege/In/CastleSiegeReceive.h"
+#include "CastleSiege/CastleReceiveContext.h"
 #include "CastleSiege/CastleWindows.h"
 #include "Core/PixelSize.h"
 #include "Crt/CrtRandom.h"
@@ -15,7 +16,9 @@
 #include "Pets/GamePetWindow.h"
 #include "Protocol/Outgoing.h"
 #include "Quests/Quests.h"
+#include "Session/SessionContexts.h"
 #include "Ui/PanelRegistry.h"
+#include "support/NpcStates.h"
 
 #include <functional>
 #include <initializer_list>
@@ -30,15 +33,19 @@ class WindowPanels
 public:
     WindowPanels(Kernel::WorldState& world, Crt::CrtRandom& random)
         : m_world(world), m_party(world, std::function<void(Protocol::Outgoing)>{}),
-          m_hud(world, random, nullptr, nullptr),
-          m_npc(world, random, Items::InventoryServices{}, Npc::NpcWindowSender{}),
-          m_castle(world, random, CastleSiege::CastleSender{}, nullptr, nullptr, nullptr,
-                   std::function<Core::PixelSize()>{}),
-          m_eventNpcs(std::function<void(Protocol::Outgoing)>{}),
-          m_quests(world, random, nullptr, std::function<void(Protocol::Outgoing)>{}),
-          m_pets(std::function<void(Protocol::Outgoing)>{}), m_guild(world, Guild::GuildSender{})
+          m_hud(world, Session::HudModuleStatesOf(world), random, nullptr, nullptr),
+          m_npc(world, NpcStatesOf(world), random, Items::InventoryServices{}, Npc::NpcWindowSender{}),
+          m_castle(world,
+                   CastleSiege::CastleStates{.castle = world.Runtime().castleSiege, .chat = world.Runtime().chat},
+                   random, CastleSiege::CastleSender{}, nullptr, nullptr, nullptr, std::function<Core::PixelSize()>{}),
+          m_eventNpcs(world.Runtime().events, world.Runtime().tables, std::function<void(Protocol::Outgoing)>{}),
+          m_quests(world, world.Runtime().quest, world.Runtime().tables, random, nullptr,
+                   std::function<void(Protocol::Outgoing)>{}),
+          m_pets(world.Runtime().petWindow, std::function<void(Protocol::Outgoing)>{}),
+          m_guild(world, world.Runtime().guild, world.Runtime().castleSiege.data, world.Runtime().chat,
+                  Guild::GuildSender{})
     {
-        Ui::PanelTable& table = m_world.Runtime().panelTable;
+        Ui::PanelTable& table = m_world.PanelTable();
         table.RegisterTheWindows(Party::PartyPanels::Windows, m_party);
         table.RegisterTheWindows(Hud::HudPanels::Windows, m_hud);
         table.RegisterTheWindows(Npc::NpcPanels::Windows, m_npc);
@@ -55,7 +62,7 @@ public:
     WindowPanels& operator=(WindowPanels&&) = delete;
     ~WindowPanels()
     {
-        Ui::PanelTable& table = m_world.Runtime().panelTable;
+        Ui::PanelTable& table = m_world.PanelTable();
         if (table.Dialog() == &m_guild)
             table.RegisterTheDialog(nullptr);
         for (const Ui::IPanel* panel : std::initializer_list<const Ui::IPanel*>{

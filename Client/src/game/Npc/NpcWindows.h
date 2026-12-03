@@ -22,9 +22,20 @@ namespace Client::Crt
 class CrtRandom;
 }
 
+namespace Client::ChaosMix
+{
+struct ChaosMixState;
+} // namespace Client::ChaosMix
+
+namespace Client::Items
+{
+struct ItemsState;
+} // namespace Client::Items
+
 namespace Client::Kernel
 {
 class WorldState;
+struct CastleTaxes;
 } // namespace Client::Kernel
 
 namespace Client::Kernel
@@ -34,6 +45,17 @@ struct WorldEntryResources;
 
 namespace Client::Npc
 {
+struct NpcWindowState;
+
+// The states the NPC windows read and write besides the world: their own, the inventory's, the chaos box's and the
+// castle's taxes (0x78aba30 and 0x78aba34).
+struct NpcWindowStates
+{
+    NpcWindowState& npc;
+    Items::ItemsState& items;
+    ChaosMix::ChaosMixState& chaosMix;
+    const Kernel::CastleTaxes& taxes;
+};
 
 // Sending a window packet through the session (WorldEntryResources::sendNpcWindowPacket). Whoever builds it draws the
 // C3's rand() first.
@@ -44,6 +66,7 @@ using NpcWindowSender = std::function<Core::Expected<void, std::string>(Protocol
 struct NpcWindowContext
 {
     Kernel::WorldState& world;
+    const NpcWindowStates& states;
     Crt::CrtRandom& random;
     const Items::InventoryServices& services;
     const NpcWindowSender& send;
@@ -82,8 +105,8 @@ public:
     static constexpr Ui::PanelId Windows =
         Ui::NpcShopPanel | Ui::ChaosBoxPanel | Ui::TrainerPanel | Ui::WarehousePanel | Ui::Panel2000;
 
-    NpcPanels(Kernel::WorldState& world, Crt::CrtRandom& random, Items::InventoryServices services,
-              NpcWindowSender send);
+    NpcPanels(Kernel::WorldState& world, NpcWindowStates states, Crt::CrtRandom& random,
+              Items::InventoryServices services, NpcWindowSender send);
 
     [[nodiscard]] Core::Expected<void, std::string> Opened(Ui::PanelId id, std::uint32_t auxiliary,
                                                            const Ui::GameUiContext* frame) override;
@@ -93,6 +116,7 @@ public:
 
 private:
     Kernel::WorldState& m_world;
+    NpcWindowStates m_states;
     Crt::CrtRandom& m_random;
     Items::InventoryServices m_services;
     NpcWindowSender m_send;

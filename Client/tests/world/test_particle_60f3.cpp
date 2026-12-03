@@ -1,4 +1,5 @@
 #include "Crt/CrtRandom.h"
+#include "Maps/MapId.h"
 #include "Models/IModelLibrary.h"
 #include "Particles/Particles.h"
 #include "Particles/IParticleTrigonometry.h"
@@ -773,7 +774,7 @@ TEST(Particle60f3Test, TypedOverloadRetainsExistingCreationAndStepWithoutCalling
     const auto created = particles.CreateChecked({0x68, {}, {}, {}, 0, 1}, std::cref(clock), random, 0, trig);
     ASSERT_TRUE(created.HasValue());
     ASSERT_TRUE(created.Value());
-    const std::int32_t map = 34;
+    const Client::Maps::MapId map{34};
     ASSERT_TRUE(Particles::StepParticlesChecked(particles, random, std::cref(clock), &map, trig).HasValue());
     EXPECT_EQ(particles.All()[*created.Value()].life, 19);
     EXPECT_TRUE(trig.calls.empty());

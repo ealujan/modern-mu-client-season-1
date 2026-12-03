@@ -2,8 +2,10 @@
 
 #include "Core/Expected.h"
 #include "GameApi.h"
+#include "Maps/MapId.h"
 
 #include <cstdint>
+#include <optional>
 #include <span>
 #include <string>
 
@@ -17,12 +19,14 @@ class CrtRandom;
 
 namespace Client::Models
 {
+struct AnimationState;
 struct Skeleton;
 } // namespace Client::Models
 
 namespace Client::Kernel
 {
 struct ActorState;
+class WorldState;
 struct WorldRuntime;
 } // namespace Client::Kernel
 
@@ -48,8 +52,8 @@ enum class ModelActionEnd : std::uint8_t
 // 0x52e810, CL9 milestone 3; with +0x38a at 1, nothing), actions 1, 3, 4, 5, 8, 9 and 0xb to 0; 0x1ce and 0x1cf, rand()
 // % 16 under 12 to 0 and otherwise to 1 + rand() % 2; the NewFace nothing; the others to rand() % 2.
 [[nodiscard]] GAME_API Core::Expected<ModelActionEnd, std::string>
-FinishTheModelAction(Kernel::ActorState& actor, const Models::Skeleton& skeleton, Kernel::WorldRuntime& runtime,
-                     Crt::CrtRandom& random);
+FinishTheModelAction(Kernel::ActorState& actor, const Models::Skeleton& skeleton, Kernel::WorldState& world,
+                     Maps::MapId map, Crt::CrtRandom& random);
 
 // 0x4ea190(c) from 0x5068e3, with a model other than 0x20a: action 6 does not touch the head's target; action 0 draws
 // one (rand() % 32 at 0: x = rand() % 128 − 64 and y = rand() % 48 − 16, plus 360 if negative); action 2 with +0x3a4
@@ -62,4 +66,9 @@ SetTheModelHeadTarget(Kernel::ActorState& actor, std::span<const Kernel::ActorSt
 // negative; otherwise, (0, 0).
 void LookAtTheTarget(Kernel::ActorState& actor, const Kernel::ActorState& target);
 
+// 0x4eb860 (0x4eb86d..0x4eb94c): the key it leaves in +0xa8 of the model, the frame (+0x114) through 0x69fd3c into a
+// short, at 0 if negative or if it reaches the keys of the model's action (+0xa0, at 0 if the model does not have it).
+// Without actions it does not touch it; with an infinite frame the original is not observed: neither does MuRet.
+[[nodiscard]] GAME_API std::optional<std::int16_t> PoseKeyOf(const Models::Skeleton& skeleton,
+                                                             const Models::AnimationState& animation);
 } // namespace Client::Monsters

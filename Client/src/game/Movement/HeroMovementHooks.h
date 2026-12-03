@@ -9,7 +9,6 @@
 
 namespace Client::Kernel
 {
-struct WorldRuntime;
 class WorldState;
 struct ActorState;
 } // namespace Client::Kernel
@@ -26,10 +25,10 @@ public:
     virtual ~IHeroMovementHooks() = default;
 
     // 0x59ae24: 0x4033d0, Crywolf's camera tour.
-    [[nodiscard]] virtual bool CameraTourRunning(const Kernel::WorldRuntime& runtime) const = 0;
+    [[nodiscard]] virtual bool CameraTourRunning(const Kernel::WorldState& world) const = 0;
 
     // 0x59afdf..0x59b033: the old windows' globals for 0x4682a0, the friend box EDIT's focus.
-    [[nodiscard]] virtual Ui::OldWindowGlobals OldWindowGlobalsOf(Kernel::WorldRuntime& runtime) const = 0;
+    [[nodiscard]] virtual Ui::OldWindowGlobals OldWindowGlobalsOf(Kernel::WorldState& world) const = 0;
 
     // 0x59b188: the world's width, with its queries (two rand() with the inventory open).
     [[nodiscard]] virtual std::int32_t WorldWidth(const HeroMovementContext& context) const = 0;
@@ -42,7 +41,7 @@ public:
                                                                        Ui::PanelId panel) const = 0;
 
     // 0x56b6a9..0x56b72a: the events' window, with the serial number entry open, closes it.
-    virtual void CloseTheSerialEntry(Kernel::WorldRuntime& runtime) const = 0;
+    virtual void CloseTheSerialEntry(Kernel::WorldState& world) const = 0;
 
     // 0x558bb0: whether the chosen character is attacked.
     [[nodiscard]] virtual Core::Expected<bool, std::string> IsAttackable(const Kernel::WorldState& world,

@@ -1,5 +1,6 @@
 #include "Movement/GateCheck.h"
 
+#include "Maps/MapId.h"
 #include "Tables/GateRecord.h"
 #include "Tables/GateTable.h"
 #include "Movement/GateCheckState.h"
@@ -46,8 +47,8 @@ std::uint16_t RequiredLevel(const Tables::GateRecord& gate, std::uint8_t charact
 
 bool Contains(const Tables::GateRecord& gate, const GateCheckState& state)
 {
-    return gate.flag == 1 && gate.map == state.map && state.x >= gate.x1 && state.y >= gate.y1 && state.x <= gate.x2 &&
-           state.y <= gate.y2;
+    return gate.flag == 1 && Maps::MapId{gate.map} == state.map && state.x >= gate.x1 && state.y >= gate.y1 &&
+           state.x <= gate.x2 && state.y <= gate.y2;
 }
 
 bool IsAtlansMount(std::int16_t mount)

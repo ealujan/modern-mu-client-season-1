@@ -1,0 +1,233 @@
+#include "App/Startup.h"
+
+#include "App/CommandLine.h"
+#include "Core/Expected.h"
+#include "Core/Log.h"
+#include "Core/ILogSink.h"
+#include "FrontEnd/Credentials.h"
+#include "FrontEnd/ServerAddress.h"
+#include "Protocol/Session/MainCheck.h"
+
+#include "support/GoldenDir.h"
+#include "support/RecordingSink.h"
+#include "support/TemporaryFile.h"
+#include "support/TemporaryFolder.h"
+
+#include <gtest/gtest.h>
+
+#include <array>
+#include <cstdio>
+#include <cstdlib>
+#include <filesystem>
+#include <optional>
+#include <span>
+#include <string>
+#include <string_view>
+#include <vector>
+
+// Client::App's startup phase: the command line, the config next to the executable and, with a host, the keys and the
+// environment's account. The environment is a fake that records what it is asked.
+namespace
+{
+using Client::App::CommandLine;
+using Client::App::LogPathOf;
+using Client::App::ParseArguments;
+using Client::App::PrintTheEarlyExit;
+using Client::App::RawCommandLineOf;
+using Client::App::ReadStartup;
+using Client::App::Startup;
+using Client::Core::Log;
+using Client::Core::LogLevel;
+using Client::Core::Unexpected;
+using Client::FrontEnd::EnvironmentLookup;
+using Client::FrontEnd::ServerAddress;
+using Client::Tests::RecordingSink;
+using Client::Tests::TemporaryFolder;
+
+constexpr std::string_view Version = "9.9.9";
+
+// An environment without variables, which records the names it is asked.
+EnvironmentLookup EmptyEnvironment(std::vector<std::string>& asked)
+{
+    return [&asked](std::string_view name) -> std::optional<std::string>
+    {
+        asked.emplace_back(name);
+        return std::nullopt;
+    };
+}
+
+bool Contains(const std::vector<std::string>& lines, std::string_view part)
+{
+    for (const std::string& line : lines)
+    {
+        if (line.find(part) != std::string::npos)
+            return true;
+    }
+    return false;
+}
+
+TEST(StartupTest, TheArgumentsStartAfterTheProgramsName)
+{
+    char program[] = "Main";
+    char frames[] = "--frames";
+    char five[] = "5";
+    const std::array<char*, 3> argv{program, frames, five};
+
+    const auto parsed = ParseArguments(argv, Version);
+
+    ASSERT_TRUE(parsed.HasValue());
+    EXPECT_EQ(parsed.Value().maxFrames, 5u);
+}
+
+TEST(StartupTest, TheVersionEndsTheStartWithItsText)
+{
+    char program[] = "Main";
+    char version[] = "--version";
+    const std::array<char*, 2> argv{program, version};
+
+    const auto parsed = ParseArguments(argv, Version);
+
+    ASSERT_FALSE(parsed.HasValue());
+    EXPECT_EQ(parsed.Error().exitCode, EXIT_SUCCESS);
+    EXPECT_NE(parsed.Error().text.find(Version), std::string::npos) << parsed.Error().text;
+}
+
+TEST(StartupTest, TheEarlyExitGoesToStdoutOnSuccessAndToStderrOtherwise)
+{
+    const Client::Tests::TemporaryFile output = Client::Tests::OpenTemporaryFile();
+    const Client::Tests::TemporaryFile errors = Client::Tests::OpenTemporaryFile();
+    ASSERT_NE(output, nullptr);
+    ASSERT_NE(errors, nullptr);
+
+    EXPECT_EQ(PrintTheEarlyExit({.text = "la ayuda\n", .exitCode = EXIT_SUCCESS}, output.get(), errors.get()),
+              EXIT_SUCCESS);
+    EXPECT_EQ(PrintTheEarlyExit({.text = "mal uso\n", .exitCode = 2}, output.get(), errors.get()), 2);
+
+    EXPECT_EQ(Client::Tests::ReadAll(output.get()), "la ayuda\n");
+    EXPECT_EQ(Client::Tests::ReadAll(errors.get()), "mal uso\n");
+}
+
+// 0x4ad4a0's GetCommandLineA: the program and its arguments, one space apart.
+TEST(StartupTest, TheRawCommandLineJoinsTheArgumentsWithSpaces)
+{
+    char program[] = "main.exe";
+    char connect[] = "connect";
+    char host[] = "/u127.0.0.1";
+    const std::array<char*, 3> argv{program, connect, host};
+
+    EXPECT_EQ(RawCommandLineOf(argv), "main.exe connect /u127.0.0.1");
+    EXPECT_EQ(RawCommandLineOf(std::span<char* const>(argv).first(1)), "main.exe");
+}
+
+TEST(StartupTest, WithoutAHostItReadsOnlyTheConfig)
+{
+    const TemporaryFolder folder("startup-sin-host");
+    RecordingSink sink;
+    Log log(sink, LogLevel::Debug);
+    std::vector<std::string> asked;
+
+    const auto startup = ReadStartup(CommandLine{}, folder.Path(), "main.exe", EmptyEnvironment(asked), log);
+
+    ASSERT_TRUE(startup.has_value());
+    EXPECT_EQ(startup->folder, folder.Path());
+    EXPECT_FALSE(startup->server.has_value());
+    EXPECT_TRUE(asked.empty());
+    EXPECT_TRUE(sink.lines.empty());
+}
+
+// SDL could not give the executable's folder: a warning, and the config is looked up from the current one.
+TEST(StartupTest, WithoutTheExecutablesFolderItWarnsFirst)
+{
+    RecordingSink sink;
+    Log log(sink, LogLevel::Debug);
+    std::vector<std::string> asked;
+    CommandLine commandLine;
+    const TemporaryFolder folder("startup-config");
+    commandLine.configPath = folder.Path() / "no-hay.ini";
+
+    const auto startup = ReadStartup(commandLine, Unexpected(std::string("SDL no sabe la carpeta")), "main.exe",
+                                     EmptyEnvironment(asked), log);
+
+    EXPECT_FALSE(startup.has_value());
+    ASSERT_EQ(sink.lines.size(), 2u);
+    EXPECT_EQ(sink.levels[0], LogLevel::Warning);
+    EXPECT_EQ(sink.lines[0], "[warning] SDL no sabe la carpeta; busco la config y el log en la carpeta actual");
+    EXPECT_EQ(sink.levels[1], LogLevel::Error);
+    EXPECT_NE(sink.lines[1].find("no-hay.ini"), std::string::npos) << sink.lines[1];
+}
+
+// --auto-login reads the account first: without the variables, both are named and the keys are not read.
+TEST(StartupTest, AutoLoginWithoutTheVariablesNamesBoth)
+{
+    const TemporaryFolder folder("startup-auto-login");
+    RecordingSink sink;
+    Log log(sink, LogLevel::Debug);
+    std::vector<std::string> asked;
+    CommandLine commandLine;
+    commandLine.connect = ServerAddress{"127.0.0.1", 44405};
+    commandLine.autoLogin = true;
+
+    const auto startup = ReadStartup(commandLine, folder.Path(), "main.exe", EmptyEnvironment(asked), log);
+
+    EXPECT_FALSE(startup.has_value());
+    EXPECT_FALSE(asked.empty());
+    EXPECT_TRUE(Contains(sink.lines, "falta MU_CLIENT_ACCOUNT; falta MU_CLIENT_PASSWORD"));
+}
+
+class StartupWithDataTest : public Client::Tests::GoldenDataTest
+{
+};
+
+// With a host and without --auto-login: the keys of the data folder, the main check file from the command line, and
+// the environment untouched.
+TEST_F(StartupWithDataTest, AHostReadsTheKeysAndTheMainCheckFile)
+{
+    const TemporaryFolder folder("startup-con-host");
+    RecordingSink sink;
+    Log log(sink, LogLevel::Debug);
+    std::vector<std::string> asked;
+    CommandLine commandLine;
+    commandLine.connect = ServerAddress{"127.0.0.1", 44405};
+    commandLine.dataPath = m_dataRoot;
+
+    const auto startup =
+        ReadStartup(commandLine, folder.Path(), "C:\\MU\\main.exe connect", EmptyEnvironment(asked), log);
+
+    ASSERT_TRUE(startup.has_value()) << (sink.lines.empty() ? "" : sink.lines.back());
+    ASSERT_TRUE(startup->server.has_value());
+    EXPECT_EQ(startup->server->connectServer.host, "127.0.0.1");
+    EXPECT_EQ(startup->server->connectServer.port, 44405);
+    EXPECT_FALSE(startup->server->credentials.has_value());
+    EXPECT_EQ(startup->server->mainCheckFile,
+              std::filesystem::path(Client::Protocol::Session::MainCheckFileName("C:\\MU\\main.exe connect")));
+    EXPECT_TRUE(asked.empty());
+}
+
+TEST(StartupTest, AHostWithoutTheKeysSaysWhichAreMissing)
+{
+    const TemporaryFolder folder("startup-sin-claves");
+    RecordingSink sink;
+    Log log(sink, LogLevel::Debug);
+    std::vector<std::string> asked;
+    CommandLine commandLine;
+    commandLine.connect = ServerAddress{"127.0.0.1", 44405};
+    commandLine.dataPath = folder.Path();
+
+    const auto startup = ReadStartup(commandLine, folder.Path(), "main.exe", EmptyEnvironment(asked), log);
+
+    EXPECT_FALSE(startup.has_value());
+    ASSERT_EQ(sink.lines.size(), 1u);
+    EXPECT_EQ(sink.levels[0], LogLevel::Error);
+    EXPECT_NE(sink.lines[0].find("Enc1.dat"), std::string::npos) << sink.lines[0];
+}
+
+TEST(StartupTest, TheLogGoesNextToTheExecutableUnlessTheConfigSaysWhere)
+{
+    Startup startup;
+    startup.folder = "carpeta";
+    EXPECT_EQ(LogPathOf(startup), std::filesystem::path("carpeta") / "muret-client.log");
+
+    startup.config.logPath = "otro/log.txt";
+    EXPECT_EQ(LogPathOf(startup), std::filesystem::path("otro/log.txt"));
+}
+} // namespace

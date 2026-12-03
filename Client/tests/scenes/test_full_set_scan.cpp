@@ -6,7 +6,6 @@
 #include "Models/LogicalAccess.h"
 #include "Kernel/ActorState.h"
 #include "Kernel/OwnCharacterRecord.h"
-#include "Kernel/WorldRuntime.h"
 #include "Kernel/WorldState.h"
 #include "support/PlayerActors.h"
 
@@ -251,13 +250,13 @@ TEST(FullSetScanCharacterTest, ItReadsTheClassAndTheFiveBodyParts)
 TEST(FullSetScanDrawingTest, EachOriginalFrameScansTheDrawnCharacter)
 {
     Client::Kernel::WorldState world;
-    world.Runtime().fullSetScan = std::nullopt;
+    world.FullSetScan() = std::nullopt;
     world.OwnCharacter().equipment[OwnArmorSlot].id = 0x1005;
     CrtRandom random(Seed);
 
     const auto projected = Client::Actors::ScanTheDrawnCharacter(world, WearingPlus13(MagicGladiator, 9), random, 0);
-    EXPECT_FALSE(world.Runtime().fullSetScan.has_value());
-    EXPECT_EQ(world.Runtime().ownRecordDepth, 0);
+    EXPECT_FALSE(world.FullSetScan().has_value());
+    EXPECT_EQ(world.OwnRecordDepth(), 0);
     EXPECT_EQ(random.State(), CrtRandom(Seed).State());
     EXPECT_TRUE(projected.complete);
     EXPECT_EQ(projected.globals.dword743a178, 13);
@@ -266,15 +265,15 @@ TEST(FullSetScanDrawingTest, EachOriginalFrameScansTheDrawnCharacter)
     const auto scanned = Client::Actors::ScanTheDrawnCharacter(world, WearingPlus13(MagicGladiator, 9), random, 2);
     EXPECT_TRUE(scanned.complete);
     EXPECT_EQ(scanned.globals.dword743a178, 13);
-    ASSERT_TRUE(world.Runtime().fullSetScan.has_value());
-    EXPECT_EQ(world.Runtime().fullSetScan->dword743a178, 13);
-    EXPECT_EQ(world.Runtime().fullSetScan->byte743a17c, 0);
-    EXPECT_EQ(world.Runtime().ownRecordDepth, 0);
+    ASSERT_TRUE(world.FullSetScan().has_value());
+    EXPECT_EQ(world.FullSetScan()->dword743a178, 13);
+    EXPECT_EQ(world.FullSetScan()->byte743a17c, 0);
+    EXPECT_EQ(world.OwnRecordDepth(), 0);
     EXPECT_EQ(random.State(), AfterDraws(Seed, 2 * OwnRecordCloseRandoms).State());
 
     // The next one overwrites both.
     EXPECT_FALSE(Client::Actors::ScanTheDrawnCharacter(world, Wearing(0, 9, {13, 13, 8, 13, 13}), random, 1).complete);
-    EXPECT_EQ(world.Runtime().fullSetScan->dword743a178, 0);
-    EXPECT_EQ(world.Runtime().fullSetScan->byte743a17c, 1);
+    EXPECT_EQ(world.FullSetScan()->dword743a178, 0);
+    EXPECT_EQ(world.FullSetScan()->byte743a17c, 1);
 }
 } // namespace

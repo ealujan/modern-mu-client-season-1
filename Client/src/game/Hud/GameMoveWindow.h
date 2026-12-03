@@ -11,6 +11,11 @@ struct GameHudContext;
 struct GameUiContext;
 } // namespace Client::Ui
 
+namespace Client::Tables
+{
+struct TablesState;
+} // namespace Client::Tables
+
 // The /move window (CL8 milestone 6; 06 § HUD y ventanas, "La ventana /move"): mode 4 of 0x77f3b08 (Ui::MovePanel),
 // with the destinations of movereq.bmd (Tables::TablesState::moves, the list at 0x723c68). *Static*.
 namespace Client::Hud
@@ -22,11 +27,13 @@ namespace Client::Hud
 // (0x7d36874) over its row says text 260, a space and its name like the Enter chat (Chat::SayInTheChat, inline at
 // 0x4488d3..0x448ef8), closes the window and turns off the button and the edge (0x7d366d4). Then the bottom row, with
 // the button, closes it too. Without the chat input (`context.chat`), the click on a destination stops.
-[[nodiscard]] GAME_API Core::Expected<void, std::string> StepTheMoveWindow(const Ui::GameUiContext& context);
+[[nodiscard]] GAME_API Core::Expected<void, std::string> StepTheMoveWindow(const Ui::GameUiContext& context,
+                                                                           const Tables::TablesState& tables);
 
 // 0x5b10e0 → 0x449860 → 0x448fa0, from the overlays (0x5b0550): the black background at 80 %, the red bottom row, the
 // title (933, bold) and the columns (934 to 936), and for each destination, with the own record opened and closed as
 // in the step, the highlight under the mouse if it passes (with nobody holding the mouse), its name, the level and the
 // zen in their colors; at the end, 1002 in the bottom row. Without Text.bmd, it stops.
-[[nodiscard]] Core::Expected<void, std::string> DrawTheMoveWindow(Ui::GameHudContext& context);
+[[nodiscard]] Core::Expected<void, std::string> DrawTheMoveWindow(Ui::GameHudContext& context,
+                                                                  const Tables::TablesState& tables);
 } // namespace Client::Hud

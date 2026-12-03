@@ -1,4 +1,5 @@
 #include "Actors/MovementSpeed.h"
+#include "Maps/MapId.h"
 
 #include <bit>
 #include <cstdint>
@@ -19,8 +20,8 @@ constexpr std::uint16_t FasterWings = 0x1a17;
 constexpr std::uint8_t RunningThreshold = 40;
 constexpr std::int32_t FirstItemThreshold = 10;
 constexpr std::int32_t SecondItemThreshold = 20;
-constexpr std::int32_t FirstOverrideMap = 18;
-constexpr std::int32_t LastOverrideMap = 23;
+constexpr Maps::MapId FirstOverrideMap = Maps::FirstChaosCastleMap;
+constexpr Maps::MapId LastOverrideMap = Maps::LastChaosCastleMap;
 constexpr std::uint32_t HalfSpeedFlag = 0x2;
 constexpr float WalkingSpeed = 12.0f;
 constexpr float RunningSpeed = 15.0f;

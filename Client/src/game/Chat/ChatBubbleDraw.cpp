@@ -15,7 +15,6 @@
 #include "Kernel/GameProjection.h"
 #include "Render/Frame/ITextDrawer.h"
 #include "Kernel/ShopTitles.h"
-#include "Kernel/WorldRuntime.h"
 #include "Kernel/GameContext.h"
 #include "Kernel/WorldState.h"
 #include "Chat/ChatRuntime.h"
@@ -161,7 +160,6 @@ std::string_view CString(std::string_view text)
 // 0x55627a..0x556cd2, the path with TextOut other than 1 (06 § Texto): the bubble at (x, y) in 640 × 480.
 Core::Expected<void, std::string> DrawTheBubble(ChatBubbleDrawContext& context, const ChatBubble& bubble, int fontStep)
 {
-    Kernel::WorldRuntime& runtime = context.world.Runtime();
     const std::span<const Kernel::ActorState, Kernel::ActorPoolSize> actors = context.world.Actors();
     if (!bubble.owner)
         return Core::Unexpected(std::string("0x555b0f: un globo sin dueño"));
@@ -171,7 +169,7 @@ Core::Expected<void, std::string> DrawTheBubble(ChatBubbleDrawContext& context, 
     if ((owner.flags7c & HiddenBubbleFlag) == HiddenBubbleFlag)
         return {};
     // 0x555b2a..0x555bda: 0x4294b0 reads the siege byte (0x7239ec).
-    if (ownerSlot != runtime.hero && runtime.castleFlags.siegeActive &&
+    if (ownerSlot != context.world.HeroIndex() && context.world.CastleFlags().siegeActive &&
         (owner.flags78 & SiegeSideFlag) == SiegeSideFlag && OfAnotherSiegeSide(hero.byte360, owner.byte360))
         return {};
     // 0x55627a..0x556291: 0x620a00(1) and glColor3f(1, 1, 1).
@@ -197,14 +195,14 @@ Core::Expected<void, std::string> DrawTheBubble(ChatBubbleDrawContext& context, 
     const bool clampY = context.clampBoxes != 0;
     // 0x5563a4..0x5565ef: with the owner's sign (0x451810, not +0x54), the text 1104 and the short title in bold, two
     // lines higher, and the others, one (Q-C978).
-    if (Kernel::HasShopTitle(runtime.personalShop, ownerSlot))
+    if (Kernel::HasShopTitle(context.world.PersonalShop(), ownerSlot))
     {
         const auto header = Kernel::ShopSignHeader(context.texts, "0x556421");
         if (!header.HasValue())
             return Core::Unexpected(header.Error());
         // 0x5563bc..0x556405: 0x6c8e5c, 0x6c8e60 and 0x6c8e64 with the sign's +0x60 (0x4517c0).
         const Kernel::ShopSignColors colors =
-            Kernel::ShopBubbleColorsOf(owner, Kernel::ShopSignHovered(runtime.personalShop, ownerSlot));
+            Kernel::ShopBubbleColorsOf(owner, Kernel::ShopSignHovered(context.world.PersonalShop(), ownerSlot));
         const Render::Text::TextStyle style{.font = FontKind::Bold,
                                             .colors = {.text = colors.name, .background = colors.background}};
         context.dcFont = FontKind::Bold;
@@ -230,7 +228,7 @@ Core::Expected<void, std::string> DrawTheBubble(ChatBubbleDrawContext& context, 
     Render::PackedColor text = bubble.color < NameColors.size() ? NameColors[bubble.color] : OtherNameColor;
     Render::PackedColor background{};
     Render::PackedColor prefix{};
-    if (ownerSlot == runtime.hero)
+    if (ownerSlot == context.world.HeroIndex())
     {
         background = OwnBackground;
         prefix = OwnPrefix;
@@ -246,7 +244,7 @@ Core::Expected<void, std::string> DrawTheBubble(ChatBubbleDrawContext& context, 
     const std::int32_t right = Add(Wrapped(Bits(bubble.width) * Bits(DesignWidth) / Bits(screen.width)), bubble.x);
     const std::int32_t bottom = Add(Wrapped(Bits(bubble.height) * Bits(DesignHeight) / Bits(screen.height)), bubble.y);
     if (bubble.x <= context.mouse.x && context.mouse.x < right && bubble.y <= context.mouse.y &&
-        context.mouse.y < bottom && runtime.ui.chatOpen && hero.safeZone != 0 &&
+        context.mouse.y < bottom && context.world.GameUi().chatOpen && hero.safeZone != 0 &&
         CString(bubble.name) != Actors::ChatNameOf(hero) && context.blink % BlinkCycle < BlinkSwapped)
     {
         std::swap(text, background);
@@ -325,15 +323,14 @@ Core::Expected<void, std::string> MeasureTheChatBubble(ChatBubble& bubble, const
 
 Core::Expected<void, std::string> DrawTheChatBubbles(ChatBubbleDrawContext& context)
 {
-    Kernel::WorldRuntime& runtime = context.world.Runtime();
     const std::span<const Kernel::ActorState, Kernel::ActorPoolSize> actors = context.world.Actors();
     const Core::PixelSize screen = context.sprites.Screen();
     const int fontStep = Render::Text::FontStepFor(screen.width);
     // An intermediate draw writes to a copy.
     std::optional<ChatBubbleTable> scratch;
     if (context.projecting)
-        scratch.emplace(runtime.chat.bubbles);
-    ChatBubbleTable& bubbles = scratch ? *scratch : runtime.chat.bubbles;
+        scratch.emplace(context.chat.bubbles);
+    ChatBubbleTable& bubbles = scratch ? *scratch : context.chat.bubbles;
 
     // 0x5a9056..0x5a9065: SelectObject with the normal font.
     context.dcFont = FontKind::Normal;

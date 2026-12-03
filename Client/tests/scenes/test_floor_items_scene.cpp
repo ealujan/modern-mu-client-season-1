@@ -49,6 +49,7 @@
 #include "Terrain/TerrainPickingSegment.h"
 #include "Audio/SoundId.h"
 
+#include "Maps/MapId.h"
 #include "support/Bytes.h"
 #include "support/ItemSetFiles.h"
 #include "support/PlayerActors.h"
@@ -166,7 +167,7 @@ CrtRandom Advanced(CrtRandom from, std::size_t count)
 struct Stage
 {
     explicit Stage(std::int32_t map)
-        : selection(world), cloth{.random = CrtRandom(Seed)}, text(sprites),
+        : selection(world, world.Runtime().guild), cloth{.random = CrtRandom(Seed)}, text(sprites),
           texts(Client::Tests::MakeTextTable({{224, "zen"},       {375, "no hay lugar"}, {918, "levantado"},
                                               {100, "caja A"},    {101, "caja B"},       {104, "caja C"},
                                               {106, "caja dos"},  {117, "caja trece"},   {115, "caja de la suerte"},
@@ -180,9 +181,8 @@ struct Stage
         models.Set(Client::Tables::PlayerSkeletonModel, {}, Client::Tests::PlayerActionsSkeleton(), {});
         world.OwnCharacter().ClearEquipmentForEntry();
         world.Inventory().ClearForInventoryReply();
-        Client::Kernel::WorldRuntime& runtime = world.Runtime();
-        runtime.map = map;
-        runtime.hero = HeroSlot;
+        world.CurrentMap() = Client::Maps::MapId{map};
+        world.SetHero(HeroSlot);
         Client::Kernel::ActorState& hero = world.Actors()[HeroSlot];
         hero = Client::Tests::UnarmedPlayer();
         hero.alive = true;
@@ -212,7 +212,8 @@ struct Stage
 
     [[nodiscard]] Client::Items::InventoryMoveContext Moves()
     {
-        return Client::Items::InventoryMoveContext{.world = world, .random = cloth.random, .services = services};
+        return Client::Items::InventoryMoveContext{
+            .world = world, .items = world.Runtime().items, .random = cloth.random, .services = services};
     }
 
     FloorItemState& Item(std::size_t index)
@@ -301,7 +302,7 @@ TEST(FloorItemsSceneTest, TheCreateFillsEachEntryInEveryMap)
         EXPECT_EQ(sword.boundingMin, glm::vec3(-30.0f));
         EXPECT_EQ(sword.boundingMax, glm::vec3(30.0f));
         // 0x6083a5: only the just dropped one sounds (CL10).
-        EXPECT_EQ(stage->world.Runtime().lastSoundId, Client::Audio::SoundId{0x1f});
+        EXPECT_EQ(stage->world.LastSoundId(), Client::Audio::SoundId{0x1f});
     }
 }
 
@@ -507,7 +508,7 @@ TEST(FloorItemsSceneTest, ArrivingPicksUpTheChosenItemByteByByte)
         const auto packet = Client::Protocol::Items::WritePickUp(sent.front());
         EXPECT_TRUE(SameBytes(Xor32Decode(packet.packet).Bytes(), Bytes({0xc1, 0x05, 0x22, 0x00, 0x07})));
         EXPECT_EQ(runtime.items.floor.pendingPickUp, 7);
-        EXPECT_EQ(runtime.mouse.updateTimeMax, 6);
+        EXPECT_EQ(stage->world.Mouse().updateTimeMax, 6);
 
         runtime.items.floor.chosen = 5;
         ASSERT_TRUE(Client::Items::PickUpTheFloorItem(stage->Moves(), {1100.0f, 2100.0f, 0.0f}, target,
@@ -596,7 +597,7 @@ TEST(FloorItemsSceneTest, ThePickUpResultTakesTheZenOrNamesTheItem)
     EXPECT_EQ(stage->world.OwnCharacter().zen, 123456u);
     ASSERT_EQ(runtime.chat.log.entries.size(), 1u);
     EXPECT_EQ(runtime.chat.log.entries[0].text, "66053 zen levantado");
-    EXPECT_EQ(runtime.lastSoundId, Client::Audio::SoundId{0x1d});
+    EXPECT_EQ(stage->world.LastSoundId(), Client::Audio::SoundId{0x1d});
     EXPECT_EQ(runtime.items.floor.pendingPickUp, -1);
 
     runtime.items.floor.pendingPickUp = 5;
@@ -610,7 +611,7 @@ TEST(FloorItemsSceneTest, ThePickUpResultTakesTheZenOrNamesTheItem)
     ASSERT_EQ(runtime.chat.log.entries.size(), 2u);
     // The log keeps the last one first.
     EXPECT_EQ(runtime.chat.log.entries[0].text, "Espada inventada +3 levantado");
-    EXPECT_EQ(runtime.lastSoundId, Client::Audio::SoundId{0x45});
+    EXPECT_EQ(stage->world.LastSoundId(), Client::Audio::SoundId{0x45});
 }
 
 // 0x4d10d0: refused, the cursor item returns (0x5be150); dropped from the grid, it leaves it. Both leave [0x6c82ec] at
@@ -625,22 +626,22 @@ TEST(FloorItemsSceneTest, TheDropResultReturnsOrRemovesTheCursorItem)
     cell.gridColumn = 2;
     cell.gridRow = 1;
     cell.occupied = 1;
-    stage->world.Runtime().mouse.pendingClick = true;
+    stage->world.Mouse().pendingClick = true;
     ASSERT_TRUE(Client::Items::PickUpFromTheGrid(stage->Moves(), 10).HasValue());
     stage->world.Runtime().items.floor.pendingDrop = 22;
 
     const auto rejected = Client::Items::In::ApplyDropResult({.result = 0, .slot = 22}, stage->Resources());
     ASSERT_TRUE(rejected.HasValue()) << rejected.Error();
-    EXPECT_EQ(stage->world.Runtime().cursorItemCount, 0);
+    EXPECT_EQ(stage->world.Cursor().count, 0);
     EXPECT_EQ(cell.id, Potion);
     EXPECT_EQ(stage->world.Runtime().items.floor.pendingDrop, -1);
 
-    stage->world.Runtime().mouse.pendingClick = true;
+    stage->world.Mouse().pendingClick = true;
     ASSERT_TRUE(Client::Items::PickUpFromTheGrid(stage->Moves(), 10).HasValue());
     const auto dropped = Client::Items::In::ApplyDropResult({.result = 1, .slot = 22}, stage->Resources());
     ASSERT_TRUE(dropped.HasValue()) << dropped.Error();
-    EXPECT_EQ(stage->world.Runtime().cursorItemCount, 0);
-    EXPECT_EQ(stage->world.Runtime().cursorItem.occupied, 0u);
+    EXPECT_EQ(stage->world.Cursor().count, 0);
+    EXPECT_EQ(stage->world.Cursor().item.occupied, 0u);
     EXPECT_EQ(cell.id, Client::Kernel::EmptyOwnItemId);
 }
 
@@ -651,7 +652,7 @@ TEST(FloorItemsSceneTest, TheStatFruitChangesTheStatAndWarns)
     auto stage = StageIn(0);
     Client::Kernel::OwnCharacterRecord& own = stage->world.OwnCharacter();
     own.vitality = 40;
-    stage->world.Runtime().ui.field5767954 = 10;
+    stage->world.GameUi().field5767954 = 10;
     const CrtRandom expected = Advanced(stage->cloth.random, Own);
     ASSERT_TRUE(Client::Items::In::ApplyStatFruit({.result = 0, .points = 3, .stat = 1}, stage->world,
                                                   stage->cloth.random, &stage->texts)
@@ -659,18 +660,18 @@ TEST(FloorItemsSceneTest, TheStatFruitChangesTheStatAndWarns)
     EXPECT_EQ(stage->cloth.random.State(), expected.State());
     EXPECT_EQ(own.vitality, 43);
     EXPECT_EQ(own.addedPoints, 3);
-    EXPECT_EQ(Client::Ui::DialogRow(stage->world.Runtime().dialogBox, 0), "vitalidad 3 sumados");
-    EXPECT_EQ(stage->world.Runtime().ui.field5767954, 0);
+    EXPECT_EQ(Client::Ui::DialogRow(stage->world.DialogBox(), 0), "vitalidad 3 sumados");
+    EXPECT_EQ(stage->world.GameUi().field5767954, 0);
 
     ASSERT_TRUE(Client::Items::In::ApplyStatFruit({.result = 3, .points = 2, .stat = 3}, stage->world,
                                                   stage->cloth.random, &stage->texts)
                     .HasValue());
     EXPECT_EQ(own.levelUpPoints, 2);
 
-    stage->world.Runtime().ui.field5767954 = 10;
+    stage->world.GameUi().field5767954 = 10;
     ASSERT_TRUE(
         Client::Items::In::ApplyStatFruit({.result = 1}, stage->world, stage->cloth.random, &stage->texts).HasValue());
-    EXPECT_EQ(stage->world.Runtime().ui.field5767954, 0);
+    EXPECT_EQ(stage->world.GameUi().field5767954, 0);
 }
 
 // 07 Q-C1240: of a short 22, 23 or 2C, only what the original writes on all its paths. 0x4d10b9 releases the request;
@@ -681,29 +682,29 @@ TEST(FloorItemsSceneTest, TheShortRepliesReleaseOnlyTheirWaits)
     auto stage = StageIn(0);
     Client::Kernel::WorldRuntime& runtime = stage->world.Runtime();
     runtime.items.floor.pendingPickUp = 5;
-    runtime.ui.field5767954 = 10;
-    Client::Items::In::ApplyShortPickUpResult(stage->world);
+    stage->world.GameUi().field5767954 = 10;
+    Client::Items::In::ApplyShortPickUpResult(stage->world.Runtime().items);
     EXPECT_EQ(runtime.items.floor.pendingPickUp, -1);
-    EXPECT_EQ(runtime.ui.field5767954, 10);
+    EXPECT_EQ(stage->world.GameUi().field5767954, 10);
     Client::Items::In::ApplyShortStatFruit(stage->world);
-    EXPECT_EQ(runtime.ui.field5767954, 0);
+    EXPECT_EQ(stage->world.GameUi().field5767954, 0);
 
     for (const std::optional<std::uint8_t> result :
          {std::optional<std::uint8_t>{}, std::optional<std::uint8_t>{std::uint8_t{0}}})
     {
-        runtime.cursorItemCount = 1;
-        runtime.cursorItem.occupied = 1;
+        stage->world.Cursor().count = 1;
+        stage->world.Cursor().item.occupied = 1;
         runtime.items.floor.pendingDrop = 22;
-        Client::Items::ApplyShortDropResult({.result = result}, stage->world);
+        Client::Items::ApplyShortDropResult({.result = result}, stage->world.Runtime().items, stage->world);
         EXPECT_EQ(runtime.items.floor.pendingDrop, -1);
-        EXPECT_EQ(runtime.cursorItemCount, 1);
-        EXPECT_EQ(runtime.cursorItem.occupied, 1u);
+        EXPECT_EQ(stage->world.Cursor().count, 1);
+        EXPECT_EQ(stage->world.Cursor().item.occupied, 1u);
     }
     runtime.items.floor.pendingDrop = 22;
-    Client::Items::ApplyShortDropResult({.result = std::uint8_t{1}}, stage->world);
+    Client::Items::ApplyShortDropResult({.result = std::uint8_t{1}}, stage->world.Runtime().items, stage->world);
     EXPECT_EQ(runtime.items.floor.pendingDrop, -1);
-    EXPECT_EQ(runtime.cursorItemCount, 0);
-    EXPECT_EQ(runtime.cursorItem.occupied, 0u);
+    EXPECT_EQ(stage->world.Cursor().count, 0);
+    EXPECT_EQ(stage->world.Cursor().item.occupied, 0u);
 }
 
 // 07 Q-C1240: the GameServer 0.97's C3 08 22 FE (the zen when buying, selling or repairing) carries the zen. 0x4d0cc0
@@ -718,14 +719,14 @@ TEST(FloorItemsSceneTest, TheShortZenOfThe22WritesTheZenWithoutTheSound)
     runtime.items.floor.pendingPickUp = 5;
     runtime.items.floor.chosen = 5;
     // The just dropped items' sound.
-    runtime.lastSoundId.reset();
+    stage->world.LastSoundId().reset();
     const CrtRandom expected = Advanced(stage->cloth.random, Own);
     ASSERT_TRUE(Client::Items::In::ApplyShortZenPickUp({.zen = 123456}, stage->Resources()).HasValue());
     EXPECT_EQ(stage->cloth.random.State(), expected.State());
     EXPECT_EQ(stage->world.OwnCharacter().zen, 123456u);
     ASSERT_EQ(runtime.chat.log.entries.size(), 1u);
     EXPECT_EQ(runtime.chat.log.entries[0].text, "66053 zen levantado");
-    EXPECT_FALSE(runtime.lastSoundId.has_value());
+    EXPECT_FALSE(stage->world.LastSoundId().has_value());
     EXPECT_EQ(runtime.items.floor.pendingPickUp, -1);
 
     // With the picked one without an item (0x77f4714 at 0), the zen without the notice.
@@ -742,10 +743,10 @@ TEST(FloorItemsSceneTest, TheReturnToSelectionClearsThePickUpRequest)
 {
     auto stage = StageIn(0);
     stage->world.Runtime().items.floor.pendingPickUp = 7;
-    stage->world.Runtime().ui.field5767954 = 10;
+    stage->world.GameUi().field5767954 = 10;
     ASSERT_TRUE(Client::Session::ApplyReturnToSelection(stage->Resources()).HasValue());
     EXPECT_EQ(stage->world.Runtime().items.floor.pendingPickUp, -1);
-    EXPECT_EQ(stage->world.Runtime().ui.field5767954, 0);
+    EXPECT_EQ(stage->world.GameUi().field5767954, 0);
 }
 
 // The floor name (0x5ba790) on a GameHudContext with synthetic Item.bmd and Text.bmd.
@@ -771,6 +772,7 @@ protected:
                                           .items = &stage.items,
                                           .setOptions = &stage.sets.options,
                                           .setTypes = &stage.sets.types,
+                                          .tables = &stage.world.Runtime().tables,
                                           .mouse = {300, 200}};
     }
 
@@ -911,6 +913,15 @@ TEST_F(FloorItemNameTest, TheTransformationRingNamesItsFirstMonster)
     EXPECT_NE(unwritten.Error().find("0x5bb30f"), std::string::npos) << unwritten.Error();
 }
 
+TEST_F(FloorItemNameTest, TheTransformationRingStopsWithoutTheMonsters)
+{
+    Client::Ui::GameHudContext context = Context();
+    context.tables = nullptr;
+    const auto drawn = Client::Tooltips::DrawTheFloorItemName(context, Item(0x1a0a, 1 << 3), false);
+    ASSERT_FALSE(drawn.HasValue());
+    EXPECT_NE(drawn.Error().find("0x7681eb8"), std::string::npos) << drawn.Error();
+}
+
 // 0x60848b..0x608491: the box of luck of level 13 writes model 0x2240 and goes on into the case below, which
 // overwrites it with 0x223f; the name is 0x223f's (the 106), and 0x2240's level 13 (0x5bac43, the 117) is not reached
 // from the floor (07 Q-C1243).
@@ -938,6 +949,7 @@ TEST_F(FloorItemNameTest, TheHoverNamesThePickedItemAndAltTheOthers)
     std::uint8_t names = 0;
     Client::Ui::GameHudContext context = Context();
     Client::Hud::GameHoverContext hover{.world = m_stage->world,
+                                        .chat = m_stage->world.Runtime().chat,
                                         .tail = *tail,
                                         .random = m_stage->cloth.random,
                                         .targets = targets,

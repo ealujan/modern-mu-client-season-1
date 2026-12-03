@@ -18,7 +18,6 @@
 #include "Kernel/SceneId.h"
 #include "Kernel/WorldEntryResources.h"
 #include "Terrain/WorldTerrain.h"
-#include "Kernel/WorldRuntime.h"
 #include "Kernel/WorldState.h"
 #include "Assets/FaunaModels.h"
 #include "Terrain/TerrainDefines.h"
@@ -72,7 +71,8 @@ Core::Expected<ActorStopContext, std::string> StopContext(const Kernel::ActorSta
     const Models::Skeleton* actorSkeleton =
         actor.type == Tables::PlayerSkeletonModel ? nullptr : MonsterSkeletonOf(resources, actor.type);
     return ActorStopContext{
-        .runtime = resources.world.Runtime(),
+        .world = resources.world,
+        .map = resources.world.CurrentMap(),
         .scene = Kernel::SceneId::Game,
         .playerSkeleton = *playerSkeleton,
         .items = resources.items,
@@ -146,7 +146,7 @@ void CreateRisingDamage(const DamageReplyCreators& creators, Kernel::WorldState&
 }
 void SubtractHeroLife(std::uint16_t amount, const Kernel::WorldEntryResources& resources)
 {
-    const Models::LogicalAccess access(resources.world.Runtime().ownRecordDepth, resources.cloth.random,
+    const Models::LogicalAccess access(resources.world.OwnRecordDepth(), resources.cloth.random,
                                        Models::OwnRecordCloseRandoms);
     auto& life = resources.world.OwnCharacter().life;
     life = amount >= life ? 0 : static_cast<std::uint16_t>(life - amount);
@@ -185,7 +185,7 @@ Core::Expected<void, std::string> RaiseTheShield(Kernel::ActorState& hero, const
     constexpr double FacingSpan = 10.0; // 0x6b8d30
     constexpr double Behind = 180.0;    // 0x6b86bc
     Kernel::WorldState& world = resources.world;
-    const std::int32_t source = world.Runtime().lastAttacker;
+    const std::int32_t source = world.LastAttacker();
     const auto actors = world.Actors();
     if (source < 0 || static_cast<std::size_t>(source) >= actors.size())
         return Core::Unexpected(

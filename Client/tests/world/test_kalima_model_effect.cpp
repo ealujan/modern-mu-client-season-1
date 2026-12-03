@@ -5,6 +5,7 @@
 #include "Effects/GameModelEffects.h"
 #include "Particles/Particles.h"
 
+#include "Maps/MapId.h"
 #include "support/KalimaWaves.h"
 #include <gtest/gtest.h>
 #include <glm/ext/vector_float3.hpp>
@@ -35,7 +36,7 @@ TEST(KalimaModelEffectTest, NativeNineUsesItsOwnRandomScaleAndTwoMovements)
 TEST(KalimaModelEffectTest, ImpactWritesTheNativePlaneOnceBeforeTheSecondMovement)
 {
     auto effects = std::make_unique<Client::Effects::ModelEffects>();
-    auto water = std::make_unique<Client::MapScripts::Kalima::KalimaWorld>(24);
+    auto water = std::make_unique<Client::MapScripts::Kalima::KalimaWorld>(Client::Maps::MapId{24});
     Client::Crt::CrtRandom random(7);
     ASSERT_EQ(effects->CreateKalimaEffect({6400, 6400, 351}, {}, {0.3f, 0.8f, 1}, random), 0u);
     auto& effect = effects->Effects()[0];

@@ -23,15 +23,16 @@ namespace Detail
 [[nodiscard]] consteval std::array<MapObjectLinks, MapIdCount> ReadMapObjectLinks()
 {
     std::array<MapObjectLinks, MapIdCount> links{};
-    const auto read = [&links](std::int32_t map, bool step, bool draw)
-    { links[static_cast<std::size_t>(map)] = {.stepRead = step, .drawRead = draw}; };
-    for (const std::int32_t map :
+    const auto read = [&links](Maps::MapId map, bool step, bool draw)
+    { links[static_cast<std::size_t>(Maps::Number(map))] = {.stepRead = step, .drawRead = draw}; };
+    for (const Maps::MapId map :
          {Maps::LorenciaMap, Maps::DungeonMap, Maps::DeviasMap, Maps::NoriaMap, Maps::LostTowerMap, Maps::ArenaMap,
           Maps::AtlansMap, Maps::TarkanMap, Maps::DevilSquareMap, Maps::IcarusMap, Maps::CastleSiegeMap,
           Maps::LandOfTrialsMap, Maps::AidaMap, Maps::CrywolfMap, Maps::CharacterSelectMap})
         read(map, true, true);
-    for (std::int32_t map = 0; map < static_cast<std::int32_t>(MapIdCount); ++map)
+    for (std::int32_t number = 0; number < static_cast<std::int32_t>(MapIdCount); ++number)
     {
+        const Maps::MapId map{number};
         if (Maps::IsBloodCastle(map) || Maps::IsChaosCastle(map) || Maps::IsKalimaMap(map))
             read(map, true, true);
     }

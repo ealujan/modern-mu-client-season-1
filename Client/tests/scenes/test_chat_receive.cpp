@@ -32,6 +32,7 @@
 #include "Core/ILogSink.h"
 #include "Protocol/Outgoing.h"
 #include "Ui/PanelRegistry.h"
+#include "support/CastleStates.h"
 #include "support/RecordingSink.h"
 #include "support/RegisteredPanel.h"
 #include "support/Bytes.h"
@@ -41,6 +42,8 @@
 #include "Chat/WhisperSenders.h"
 #include "Audio/SoundId.h"
 
+#include "Session/SessionContexts.h"
+#include "support/NpcStates.h"
 #include "support/SceneDataFiles.h"
 #include "Chat/ChatRuntime.h"
 #include "Kernel/QuickSlots.h"
@@ -88,7 +91,8 @@ using Client::Render::Text::ITextMeasure;
 using Client::Render::Text::TextExtent;
 using RegisteredCastle = std::unique_ptr<Client::Tests::RegisteredPanel<Client::CastleSiege::CastlePanels>>;
 
-class LetterMeasure final : public ITextMeasure
+// LetterMeasure's six pixels per letter, which a test can change.
+class SettableLetterMeasure final : public ITextMeasure
 {
 public:
     [[nodiscard]] TextExtent Measure(FontKind /*font*/, std::string_view text) const override
@@ -125,13 +129,18 @@ protected:
     [[nodiscard]] ChatReceiveContext Context(std::optional<SceneId> scene = SceneId::Game)
     {
         return ChatReceiveContext{.world = *m_world,
+                                  .chat = m_world->Runtime().chat,
                                   .random = m_random,
                                   .measure = &m_letters,
                                   .screen = Client::Core::PixelSize{640, 480},
                                   .scene = scene,
                                   .chosenSlot = std::uint8_t{1},
                                   .talkToTheGuildMaster = &Client::Guild::In::TalkToTheGuildMaster,
-                                  .addTheGuildNotice = &Client::Guild::In::AddTheNoticeToTheGuildWindow};
+                                  .addTheGuildNotice = [this](const Client::Render::Text::ITextMeasure& measure,
+                                                              Client::Core::PixelSize screen, std::string_view text) {
+                                      return Client::Guild::In::AddTheNoticeToTheGuildWindow(
+                                          *m_world, m_world->Runtime().guild, measure, screen, text);
+                                  }};
     }
 
     // A live player in view at `index`.
@@ -164,12 +173,13 @@ protected:
     [[nodiscard]] RegisteredCastle CastlePanels(std::function<void(Client::Protocol::Outgoing)> send)
     {
         return std::make_unique<Client::Tests::RegisteredPanel<Client::CastleSiege::CastlePanels>>(
-            *m_world, m_random, std::move(send), &Client::Guild::AnswerThePanelDialog, &m_letters, nullptr, nullptr);
+            *m_world, Client::Tests::CastleStatesOf(*m_world), m_random, std::move(send),
+            &Client::Session::AnswerThePanelDialog, &m_letters, nullptr, nullptr);
     }
 
     std::unique_ptr<WorldState> m_world;
     CrtRandom m_random;
-    LetterMeasure m_letters;
+    SettableLetterMeasure m_letters;
 };
 
 // 0x4c6386: the normal chat goes to a bubble (0x557560 with 0) and to the chat (type 3), with 60 bytes from pkt[0xd].
@@ -265,7 +275,7 @@ TEST_F(ChatReceiveTest, AWhisperClosesTheOwnRecordAndRemembersTheSender)
 
     EXPECT_EQ(m_random.State(), After(Client::Models::OwnRecordCloseRandoms));
     EXPECT_EQ(Client::Chat::WhisperSenderAt(Runtime().chat.whisperSenders, 0), "Benteveo");
-    EXPECT_EQ(Runtime().lastSoundId, Client::Audio::SoundId{0x26});
+    EXPECT_EQ(m_world->LastSoundId(), Client::Audio::SoundId{0x26});
     ASSERT_EQ(Runtime().chat.log.entries.size(), 1u);
     EXPECT_EQ(Runtime().chat.log.entries[0].type, Client::Ui::WhisperMessage);
     EXPECT_EQ(Runtime().chat.log.entries[0].text, "psst");
@@ -275,7 +285,7 @@ TEST_F(ChatReceiveTest, AWhisperClosesTheOwnRecordAndRemembersTheSender)
 TEST_F(ChatReceiveTest, AWhisperAtLevelTenWithTheRecordOpenTakesNoRandoms)
 {
     m_world->OwnCharacter().level = 10;
-    Runtime().ownRecordDepth = 1;
+    m_world->OwnRecordDepth() = 1;
     ASSERT_TRUE(Client::Chat::In::ApplyWhisper(SpokenBy<Whisper>("Benteveo", "psst"), Context()).HasValue());
 
     EXPECT_EQ(m_random.State(), After(0));
@@ -329,16 +339,16 @@ TEST_F(ChatReceiveTest, TheGuildMasterKeyChatOpensTheSecondGuildWindow)
     ActorState& hero = m_world->Hero();
     hero.guildStatus = 0x80;
     hero.word1f2 = 0xffff;
-    Client::Ui::ChatInputState& input = Runtime().chatInput;
-    Runtime().ui.chatOpen = true;
+    Client::Ui::ChatInputState& input = m_world->ChatInput();
+    m_world->GameUi().chatOpen = true;
     input.fieldCount = 2;
     Client::Ui::CopyIntoTheBuffer(input.messageBuffer, "algo");
     input.messageLength = 4;
     ASSERT_TRUE(Client::Chat::In::ApplyKeyChat(KeyChat{.key = 0x0042, .text = "hola"}, Context()).HasValue());
 
-    EXPECT_EQ(Runtime().panels.delegated.secondGuild, 1);
+    EXPECT_EQ(m_world->Panels().delegated.secondGuild, 1);
     EXPECT_TRUE(input.dialogFieldOn);
-    EXPECT_FALSE(Runtime().ui.chatOpen);
+    EXPECT_FALSE(m_world->GameUi().chatOpen);
     EXPECT_EQ(input.fieldCount, 0);
     EXPECT_EQ(input.messageLength, 0);
     EXPECT_EQ(input.messageBuffer[0], '\0');
@@ -350,7 +360,7 @@ TEST_F(ChatReceiveTest, TheGuildMasterKeyChatOpensTheSecondGuildWindow)
 // 0x4e345c → 0x6599a0: opening the guild also closes Senior, Hunt and the three battle controls.
 TEST_F(ChatReceiveTest, TheGuildMasterUsesTheSharedCastleAndBattleClosers)
 {
-    Client::FrontEnd::ClearSelectionInventory(*m_world, m_random);
+    Client::FrontEnd::ClearSelectionInventory(*m_world, m_world->Runtime().chaosMix, m_random);
     ActorState& master = Player(20, "");
     constexpr std::array<std::uint8_t, 10> GuildMaster{0xb1, 0xe6, 0xb5, 0xe5, 0x20, 0xb8, 0xb6, 0xbd, 0xba, 0xc5};
     for (std::size_t i = 0; i < GuildMaster.size(); ++i)
@@ -360,7 +370,7 @@ TEST_F(ChatReceiveTest, TheGuildMasterUsesTheSharedCastleAndBattleClosers)
     m_world->Hero().guildStatus = 0x80;
     for (int kind = 0; kind < 5; ++kind)
     {
-        auto& delegated = Runtime().panels.delegated;
+        auto& delegated = m_world->Panels().delegated;
         delegated = {};
         delegated.castleSiegeList = kind == 0 ? 1 : 0;
         delegated.secondCastleSiege = kind == 1 ? 1 : 0;
@@ -406,10 +416,10 @@ TEST_F(ChatReceiveTest, TheGuildMasterUsesTheSharedCastleAndBattleClosers)
     }
 
     // 0x659933→0x661b90: even occupied=0 blocks CanOpen if the WORD of the Senior's box is not 0xffff.
-    auto& delegated = Runtime().panels.delegated;
+    auto& delegated = m_world->Panels().delegated;
     delegated = {};
     delegated.castleSiegeList = 1;
-    auto& ghost = Runtime().npcGrids.chaosBox[31];
+    auto& ghost = m_world->NpcGrids().chaosBox[31];
     ghost.id = 7;
     ghost.occupied = 0;
     std::vector<Client::Protocol::Outgoing> sent;
@@ -437,7 +447,7 @@ TEST_F(ChatReceiveTest, TheGuildMasterKeepsTheWarehouseWhenTheNativeGuardRefuses
     master.byte1e3 = 0xcd;
     master.key = 0x0042;
     m_world->Hero().guildStatus = 0x80;
-    Client::FrontEnd::SelectionState selection(*m_world);
+    Client::FrontEnd::SelectionState selection(*m_world, m_world->Runtime().guild);
     Client::Models::ClothWorld cloth;
     Client::Camera::GameCamera camera;
     Client::Camera::GameCameraInput cameraInput;
@@ -452,15 +462,15 @@ TEST_F(ChatReceiveTest, TheGuildMasterKeepsTheWarehouseWhenTheNativeGuardRefuses
                                                   .cameraInput = cameraInput,
                                                   .models = models,
                                                   .log = log};
-    Runtime().panels.warehouse = 1;
-    Runtime().warehouseLock.locked = 1;
-    Runtime().npcGrids.grid[0].id = 3;
-    Runtime().npcGrids.grid[0].occupied = 1;
+    m_world->Panels().warehouse = 1;
+    m_world->WarehouseLock().locked = 1;
+    m_world->NpcGrids().grid[0].id = 3;
+    m_world->NpcGrids().grid[0].occupied = 1;
     std::vector<Client::Protocol::Outgoing> sent;
     const RegisteredCastle castle =
         CastlePanels([&](Client::Protocol::Outgoing packet) { sent.push_back(std::move(packet)); });
     const Client::Tests::RegisteredPanel<Client::Npc::NpcPanels> npcs(
-        *m_world, m_random, Client::Items::InventoryServicesOf(resources),
+        *m_world, Client::Tests::NpcStatesOf(*m_world), m_random, Client::Items::InventoryServicesOf(resources),
         [&](Client::Protocol::Outgoing packet)
         {
             sent.push_back(std::move(packet));
@@ -475,14 +485,14 @@ TEST_F(ChatReceiveTest, TheGuildMasterKeepsTheWarehouseWhenTheNativeGuardRefuses
 
     ASSERT_TRUE(result.HasValue()) << result.Error();
     EXPECT_TRUE(sent.empty());
-    EXPECT_EQ(Runtime().panels.warehouse, 1);
-    EXPECT_EQ(Runtime().warehouseLock.locked, 1);
-    EXPECT_EQ(Runtime().npcGrids.grid[0].id, 3);
-    EXPECT_EQ(Runtime().npcGrids.grid[0].occupied, 1u);
-    EXPECT_EQ(Runtime().panels.delegated.secondGuild, 0);
-    EXPECT_TRUE(Runtime().chatInput.dialogFieldOn);
-    EXPECT_FALSE(Runtime().ui.chatOpen);
-    EXPECT_EQ(Runtime().chatInput.fieldCount, 0);
+    EXPECT_EQ(m_world->Panels().warehouse, 1);
+    EXPECT_EQ(m_world->WarehouseLock().locked, 1);
+    EXPECT_EQ(m_world->NpcGrids().grid[0].id, 3);
+    EXPECT_EQ(m_world->NpcGrids().grid[0].occupied, 1u);
+    EXPECT_EQ(m_world->Panels().delegated.secondGuild, 0);
+    EXPECT_TRUE(m_world->ChatInput().dialogFieldOn);
+    EXPECT_FALSE(m_world->GameUi().chatOpen);
+    EXPECT_EQ(m_world->ChatInput().fieldCount, 0);
     EXPECT_EQ(m_random.State(), expected.State());
 }
 
@@ -500,7 +510,7 @@ TEST_F(ChatReceiveTest, TheGuildMasterKeepsTheHerosGuild)
     hero.word1f2 = 12;
     ASSERT_TRUE(Client::Chat::In::ApplyKeyChat(KeyChat{.key = 0x0042, .text = "hola"}, Context()).HasValue());
     EXPECT_EQ(hero.word1f2, 12);
-    EXPECT_EQ(Runtime().panels.delegated.secondGuild, 1);
+    EXPECT_EQ(m_world->Panels().delegated.secondGuild, 1);
 }
 
 // 0x4c65b0: the 0 to the centered notice; the 1 to the chat outside the selection.
@@ -570,7 +580,7 @@ TEST_F(ChatReceiveTest, AfterTheBarsReleaseTheNextSystemNoticeReplacesTheStrip)
 // 0x46b720(pkt[4], pkt[6..7], text, type − 10, pkt[0xc] · 0.1f, pkt[8..0xb]), without rand().
 TEST_F(ChatReceiveTest, TheSlideNoticeQueuesOnlyInTheGame)
 {
-    const auto& slides = m_world->Runtime().hud.slides;
+    const auto& slides = m_world->Hud().slides;
     EXPECT_TRUE(Client::Chat::In::ApplyNotice(Notice{.type = 11, .byte4 = 1, .text = "evento"},
                                               Context(SceneId::CharacterSelect))
                     .HasValue());
@@ -624,12 +634,12 @@ TEST_F(ChatReceiveTest, TheOptionDataFillsTheKeysAndTheOptions)
     EXPECT_EQ(keys[2], 2);
     EXPECT_EQ(keys[3], 0xff);
     EXPECT_EQ(own.skillKeys[0][2], 0);
-    EXPECT_TRUE(Runtime().ui.autoAttack);
+    EXPECT_TRUE(m_world->GameUi().autoAttack);
     EXPECT_FALSE(Runtime().chat.noticeSound);
     EXPECT_FALSE(Runtime().chat.slidesOn);
-    EXPECT_EQ(Runtime().hud.quickSlots.types[0], 0x1c01);
-    EXPECT_EQ(Runtime().hud.quickSlots.types[2], 0x1c09);
-    EXPECT_EQ(Runtime().ui.chatModes.placement, 1);
+    EXPECT_EQ(m_world->Hud().quickSlots.types[0], 0x1c01);
+    EXPECT_EQ(m_world->Hud().quickSlots.types[2], 0x1c09);
+    EXPECT_EQ(m_world->GameUi().chatModes.placement, 1);
     EXPECT_EQ(Runtime().chat.log.rows, 9);
     EXPECT_EQ(Runtime().chat.log.alpha, 0.7f);
 }
@@ -637,15 +647,15 @@ TEST_F(ChatReceiveTest, TheOptionDataFillsTheKeysAndTheOptions)
 // Without lines, the log leaves its window and the lines stay.
 TEST_F(ChatReceiveTest, ZeroRowsTakeTheLogOutOfItsWindow)
 {
-    Runtime().ui.chatModes.placement = 1;
+    m_world->GameUi().chatModes.placement = 1;
     OptionData data;
     data.skillKeys.fill(0xff);
     data.chatWindow = 0x04;
     ASSERT_TRUE(Client::Chat::In::ApplyOptionData(data, Context()).HasValue());
 
-    EXPECT_EQ(Runtime().ui.chatModes.placement, 0);
+    EXPECT_EQ(m_world->GameUi().chatModes.placement, 0);
     EXPECT_EQ(Runtime().chat.log.rows, 6);
-    EXPECT_FALSE(Runtime().ui.autoAttack);
+    EXPECT_FALSE(m_world->GameUi().autoAttack);
     EXPECT_TRUE(Runtime().chat.slidesOn);
 }
 

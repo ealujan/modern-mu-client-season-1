@@ -63,7 +63,7 @@ struct OwnStatsContext
     // nothing, like [0x7879fbc] in the .bss (0 at start). Picking up an item (the 0x48-byte copies to 0x7879f80, CL8
     // milestone 4) and the incoming 24 and F3 14 (0x4d1c89 and 0x4d29cb) write it.
     OwnEquipmentOverride held{};
-    // [0x743a178] and [0x743a17c], which 0x550990 reads: what the last 0x505820 left (WorldRuntime::fullSetScan).
+    // [0x743a178] and [0x743a17c], which 0x550990 reads: what the last 0x505820 left (WorldState::FullSetScan()).
     // From 0x512a30 with the published hero, that same call's; otherwise the last player that a frame of the original
     // drew (0x50ba30, at 0x50c91e): an in-between drawing does not change it. nullopt if the caller does not give it:
     // 0x550990 stops with an error.

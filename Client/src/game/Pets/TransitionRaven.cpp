@@ -4,7 +4,6 @@
 #include "Core/Expected.h"
 #include "Kernel/ActorState.h"
 #include "Kernel/WorldEntryResources.h"
-#include "Kernel/WorldRuntime.h"
 #include "Kernel/WorldState.h"
 #include "Models/Cloth.h"
 #include "Maps/MapId.h"
@@ -50,7 +49,7 @@ Core::Expected<void, std::string> RecreateTheRaven(Kernel::ActorState& actor, co
     return CreateTheRaven(actor, placement, "0x420d60");
 }
 
-Core::Expected<void, std::string> ReplaceTheRaven(Kernel::ActorState& actor, std::int32_t map,
+Core::Expected<void, std::string> ReplaceTheRaven(Kernel::ActorState& actor, Maps::MapId map,
                                                   const RavenPlacement& placement)
 {
     actor.darkSpirit.reset();
@@ -72,6 +71,6 @@ RavenPlacement RavenPlacementOf(const Kernel::WorldEntryResources& resources)
 Core::Expected<void, std::string> ReplaceTheRaven(Kernel::ActorState& actor,
                                                   const Kernel::WorldEntryResources& resources)
 {
-    return ReplaceTheRaven(actor, resources.world.Runtime().map, RavenPlacementOf(resources));
+    return ReplaceTheRaven(actor, resources.world.CurrentMap(), RavenPlacementOf(resources));
 }
 } // namespace Client::Pets

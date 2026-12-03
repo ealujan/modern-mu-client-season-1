@@ -1,4 +1,5 @@
 #include "Crt/CrtRandom.h"
+#include "Maps/MapId.h"
 #include "Models/IModelLibrary.h"
 #include "Effects/ModelEffectDrawing.h"
 #include "Particles/SpriteDrawing.h"
@@ -203,7 +204,7 @@ TEST(GameDrawTailTest, LorenciaLeavesIgnoreScaleAndPublishTheEmptyPassBlend)
     Client::Render::ModelBatch batch;
     Client::Weather::Leaves leaves;
     const auto view = Client::Render::ViewRows(glm::mat4(1.0f));
-    ASSERT_TRUE(Client::Scenes::DrawGameLeaves(batch, leaves, 0, view).HasValue());
+    ASSERT_TRUE(Client::Scenes::DrawGameLeaves(batch, leaves, Client::Maps::MapId{0}, view).HasValue());
     EXPECT_EQ(batch.State().blend, Client::Render::ModelBlend::Alpha);
     ASSERT_FALSE(batch.Commands().empty());
     EXPECT_EQ(batch.Commands().size(), 5u);
@@ -211,7 +212,7 @@ TEST(GameDrawTailTest, LorenciaLeavesIgnoreScaleAndPublishTheEmptyPassBlend)
     leaf.alive = true;
     leaf.type = 100;
     leaf.scale = 99.0f;
-    ASSERT_TRUE(Client::Scenes::DrawGameLeaves(batch, leaves, 0, view).HasValue());
+    ASSERT_TRUE(Client::Scenes::DrawGameLeaves(batch, leaves, Client::Maps::MapId{0}, view).HasValue());
     ASSERT_EQ(batch.Vertices().size(), 6u);
     EXPECT_FLOAT_EQ(batch.Vertices()[0].position.x, -3.0f);
     EXPECT_FLOAT_EQ(batch.Vertices()[0].position.z, -3.0f);
@@ -227,7 +228,7 @@ TEST(GameDrawTailTest, DeviasLeavesUseTheWorldViewAndTheirOwnLight)
     leaf.light = {0.2f, 0.3f, 0.4f};
     auto view = Client::Render::ViewRows(glm::mat4(1.0f));
     view[3] = 20;
-    ASSERT_TRUE(Client::Scenes::DrawGameLeaves(batch, leaves, 2, view).HasValue());
+    ASSERT_TRUE(Client::Scenes::DrawGameLeaves(batch, leaves, Client::Maps::MapId{2}, view).HasValue());
     ASSERT_EQ(batch.Vertices().size(), 6u);
     EXPECT_FLOAT_EQ(batch.Vertices()[0].position.x, 16);
     EXPECT_FLOAT_EQ(batch.Vertices()[0].color.red, 0.2f);
@@ -635,13 +636,13 @@ TEST(GameDrawTailTest, FirstDeviasSnowPassKeepsTheActiveWorldModelview)
     leaf.alive = true;
     leaf.scale = 8;
     const auto view = Client::Render::ViewRows(world.view);
-    ASSERT_TRUE(Client::Scenes::DrawGameLeaves(batch, leaves, 2, view).HasValue());
+    ASSERT_TRUE(Client::Scenes::DrawGameLeaves(batch, leaves, Client::Maps::MapId{2}, view).HasValue());
     EXPECT_EQ(batch.State().space, Client::Render::ModelCoordinateSpace::World);
     EXPECT_FLOAT_EQ(batch.Vertices()[0].position.x, 16);
     const auto transformed = world.view * glm::vec4(batch.Vertices()[0].position, 1);
     EXPECT_FLOAT_EQ(transformed.x, 36); // 0x621400 does no LoadIdentity; the first pass applies view again.
     batch.Begin(Client::Render::Pass3D{});
-    ASSERT_TRUE(Client::Scenes::DrawGameLeaves(batch, leaves, 2, view).HasValue());
+    ASSERT_TRUE(Client::Scenes::DrawGameLeaves(batch, leaves, Client::Maps::MapId{2}, view).HasValue());
     EXPECT_FLOAT_EQ(batch.Vertices()[0].position.x, 16);
 }
 

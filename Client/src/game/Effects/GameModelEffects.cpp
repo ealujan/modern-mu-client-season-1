@@ -1469,7 +1469,7 @@ Core::Expected<void, std::string> SwingTheEarthquake(ModelEffect& effect)
     constexpr std::int32_t FirstSlowLife = 10, LastSlowLife = 15;
     constexpr float SlowPhase = 12.5f, SlowPace = 18.0f, Pace = 15.0f;              // 0x5224b2, 0x5224b9 and 0x52249e.
     constexpr double Top = 20.0;                                                    // 0x6b86d0
-    constexpr double Pi = std::bit_cast<double>(0x400921fafc8b007aull);             // 0x6ba288: 3.141592.
+    constexpr double OriginalPi = std::bit_cast<double>(0x400921fafc8b007aull);     // 0x6ba288: 3.141592.
     constexpr double InverseDegrees = std::bit_cast<double>(0x3f76c16c16c16c17ull); // 0x6ba280.
     constexpr double SlowPhaseDouble = 12.5;                                        // 0x6ba278
     constexpr float Swing = 260.0f;                                                 // 0x6b88f0
@@ -1487,7 +1487,8 @@ Core::Expected<void, std::string> SwingTheEarthquake(ModelEffect& effect)
     }
     glm::vec3& angles = effect.transform.angles;
     angles.x = F32(static_cast<double>(angles.x) + Pitch);
-    const double argument = (((Top - static_cast<double>(phase)) * static_cast<double>(pace)) * Pi) * InverseDegrees;
+    const double argument =
+        (((Top - static_cast<double>(phase)) * static_cast<double>(pace)) * OriginalPi) * InverseDegrees;
     const auto swing = Math::Detail::SineProductPC53(argument, Swing);
     if (!swing)
         return Core::Unexpected(std::string("0x522696: el seno del terremoto no cabe en el perfil PC53"));

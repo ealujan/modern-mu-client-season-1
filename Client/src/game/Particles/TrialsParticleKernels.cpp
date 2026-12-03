@@ -22,12 +22,6 @@ constexpr int FullTurn = Math::FullTurn;
 
 using Math::F32;
 
-void ScaleLight(Particle& p, double factor)
-{
-    for (int axis = 0; axis < 3; ++axis)
-        p.light[axis] = F32(static_cast<double>(p.light[axis]) * factor);
-}
-
 // 0x544319..0x5443a6: the five rand() in the ASM's order; the scale multiplies the argument's (+0x10, still the
 // prefix's) before the 0.02f, and the position sums are the x87's, stored as float.
 void CreateSplash(Particle& p, Crt::CrtRandom& random)
@@ -64,7 +58,7 @@ void StepSplash(Particle& p)
     constexpr double Fade = static_cast<double>(std::bit_cast<float>(0x3f7851ecu));   // 0x6ba33c.
     p.scale = F32(static_cast<double>(p.scale) + Growth);
     p.velocity.z = F32(static_cast<double>(p.velocity.z) - Fall);
-    ScaleLight(p, Fade);
+    ScaleParticleLight(p, Fade);
 }
 
 Core::Expected<void, ParticleError> StepSmoke(Particle& p, const float* clock)

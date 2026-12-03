@@ -34,6 +34,7 @@
 #include "Particles/Sprites.h"
 #include "Terrain/WorldTerrain.h"
 
+#include "Maps/MapId.h"
 #include "support/FakeTextureStore.h"
 #include "support/PlayerActors.h"
 #include "Joints/EffectSpawner.h"
@@ -225,8 +226,8 @@ protected:
     void SetUp() override
     {
         m_world = std::make_unique<Client::Kernel::WorldState>();
-        m_world->Runtime().map = 2;
-        m_world->Runtime().hero = Hero;
+        m_world->CurrentMap() = Client::Maps::MapId{2};
+        m_world->SetHero(Hero);
         m_terrain.attributes = std::make_unique<Client::Data::Terrain::TerrainAttributes>();
         m_terrain.attributes->cells = *GateWalls();
         m_light = std::make_unique<Client::Terrain::TerrainLighting>();
@@ -307,7 +308,7 @@ TEST_F(UnarmedGameCharacterTest, AnotherPlayerWithAGuildWearsItsMarkOnBoneTwenty
     const Client::Render::TextureSlot slot = Client::Guild::GuildMarkTextures::SlotOf(3, true);
     const auto draw = [&](std::int32_t map, Client::Render::TextureSlot drawn)
     {
-        m_world->Runtime().map = map;
+        m_world->CurrentMap() = Client::Maps::MapId{map};
         m_cloth.random = Client::Crt::CrtRandom(1);
         m_batch.Begin({});
         auto pass = Pass();
@@ -398,7 +399,7 @@ TEST_F(UnarmedGameCharacterTest, WalkingUnarmedClosesBothHandBytesAfterTheBodyRa
 // three CRT calls of the body and the hands come before the two of the blessing's jitter (0x53fe70).
 TEST_F(UnarmedGameCharacterTest, TheCastleSiegeBlessingFollowsTheCompletedCharacterAndItsRandoms)
 {
-    m_world->Runtime().map = 30;
+    m_world->CurrentMap() = Client::Maps::MapId{30};
     Actor().position = {8200.0f, 13000.0f, 10.0f};
     Actor().flags78 |= 0x40000;
     auto pass = Pass();
@@ -409,7 +410,7 @@ TEST_F(UnarmedGameCharacterTest, TheCastleSiegeBlessingFollowsTheCompletedCharac
     EXPECT_EQ(m_cloth.random.State(), 0x18be873au);
     EXPECT_FALSE(m_world->Particles().All().front().alive);
 
-    m_world->Runtime().castleFlags.siegeActive = true;
+    m_world->CastleFlags().siegeActive = true;
     m_cloth.random = Client::Crt::CrtRandom(1);
     m_batch.Begin({});
     const auto siege = Client::Actors::Drawing::DrawGameCharacters(m_batch, m_models, *m_world, pass);
@@ -429,8 +430,8 @@ TEST_F(UnarmedGameCharacterTest, TheCastleSiegeBlessingFollowsTheCompletedCharac
 
 TEST_F(UnarmedGameCharacterTest, TheCastleSiegeRequiresTheParticlePoolAfterTheBodyPrefix)
 {
-    m_world->Runtime().map = 30;
-    m_world->Runtime().castleFlags.siegeActive = true;
+    m_world->CurrentMap() = Client::Maps::MapId{30};
+    m_world->CastleFlags().siegeActive = true;
 
     const auto result = Client::Actors::Drawing::DrawGameCharacters(m_batch, m_models, *m_world, Pass());
 
@@ -470,12 +471,12 @@ TEST_F(UnarmedGameCharacterTest, TheHeroClosesItsOwnRecordBeforeTheBodyAndTheTwo
     // 0x50ccb5..0x50d219: 3848 rand calls of the own record; then 0x50db57 and the two closes of +0x38e.
     constexpr std::array cases{Case{0, 0, 0x059c5342}, Case{1, 0, 0x18be873a}, Case{0, 1, 0x46d18088},
                                Case{1, 1, 0x0029e2c0}, Case{255, 255, 0x0029e2c0}};
-    m_world->Runtime().hero = 7;
+    m_world->SetHero(7);
     for (const Case& probe : cases)
     {
         SCOPED_TRACE(static_cast<int>(probe.ownDepth));
         SCOPED_TRACE(static_cast<int>(probe.handDepth));
-        m_world->Runtime().ownRecordDepth = probe.ownDepth;
+        m_world->OwnRecordDepth() = probe.ownDepth;
         Actor().byte38eAccesses = probe.handDepth;
         m_cloth.random = Client::Crt::CrtRandom(1);
         m_batch.Begin({});
@@ -484,7 +485,7 @@ TEST_F(UnarmedGameCharacterTest, TheHeroClosesItsOwnRecordBeforeTheBodyAndTheTwo
 
         ASSERT_TRUE(result.HasValue()) << result.Error();
         EXPECT_EQ(m_cloth.random.State(), probe.random);
-        EXPECT_EQ(m_world->Runtime().ownRecordDepth, probe.ownDepth);
+        EXPECT_EQ(m_world->OwnRecordDepth(), probe.ownDepth);
         EXPECT_EQ(Actor().byte38eAccesses, probe.handDepth);
         EXPECT_EQ(m_batch.Vertices().size(), 6u);
     }
@@ -536,7 +537,7 @@ TEST_F(UnarmedGameCharacterTest, OnlyTheNativeBackCasesSkipTheTwoHandByteReads)
     {
         SCOPED_TRACE(probe.map);
         SCOPED_TRACE(static_cast<int>(probe.action));
-        m_world->Runtime().map = probe.map;
+        m_world->CurrentMap() = Client::Maps::MapId{probe.map};
         Actor().safeZone = probe.safeZone;
         Actor().animation.action = probe.action;
         m_cloth.random = Client::Crt::CrtRandom(1);
@@ -551,7 +552,7 @@ TEST_F(UnarmedGameCharacterTest, OnlyTheNativeBackCasesSkipTheTwoHandByteReads)
 
 TEST_F(UnarmedGameCharacterTest, AnIntermediateDrawDoesNotOpenTheHandBytesOrAdvanceTheActor)
 {
-    m_world->Runtime().hero = 7;
+    m_world->SetHero(7);
     auto pass = Pass();
     pass.originalFrames = 0;
     const ActorState before = Actor();
@@ -662,7 +663,7 @@ TEST_F(UnarmedGameCharacterTest, TheDyingOfBloodCastleSinkToTheGroundUnderTheirS
         SCOPED_TRACE(::testing::Message() << "mapa " << probe.map << ", +0x1a1 " << int{probe.byte1a1} << ", +0x389 "
                                           << int{probe.dying} << ", z " << probe.z << ", terreno " << probe.height);
         m_terrain.heights->cells.fill(probe.height);
-        m_world->Runtime().map = probe.map;
+        m_world->CurrentMap() = Client::Maps::MapId{probe.map};
         // In Chaos Castle, without the Angel (+0x88 other than 1).
         Actor().byte88 = probe.map == 0x12 ? std::uint8_t{0} : kind;
         Actor().byte1a1 = probe.byte1a1;
@@ -703,7 +704,7 @@ TEST_F(UnarmedGameCharacterTest, TheDyingOfBloodCastleSinkToTheGroundUnderTheirS
                             Guard{1.0f, 1, noPet, 0, 10.0f},  Guard{1.0f, 0, 0x1c14, 0, 10.0f},
                             Guard{1.0f, 0, 0x1c15, 0, 10.0f}, Guard{1.0f, 0, 0x1c14, 1, 4.0f}};
     m_terrain.heights->cells.fill(4.0f);
-    m_world->Runtime().map = 0xb;
+    m_world->CurrentMap() = Client::Maps::MapId{0xb};
     Actor().byte1a1 = 1;
     Actor().dying = 1;
     for (const Guard& guard : guards)
@@ -766,7 +767,7 @@ TEST_F(UnarmedGameCharacterTest, TheTailOfTheDyingOfBloodCastleHangsFromWhereThe
     m_models.GrowTo(20);
     m_terrain.heights = std::make_unique<Client::Data::Terrain::TerrainHeights>();
     m_terrain.heights->cells.fill(4.0f);
-    m_world->Runtime().map = 0xb;
+    m_world->CurrentMap() = Client::Maps::MapId{0xb};
     ActorState& actor = Actor();
     actor.characterClass = 0; // the wizard: 0x50ea38 looks for class & 7 at 0
     actor.skin = 8;           // 0x50ea51: the skin & 0xf8 at 8
@@ -823,7 +824,7 @@ TEST_F(UnarmedGameCharacterTest, OutsideThePoolTheLetterPortraitDrawsWithoutItsS
     for (const std::int32_t map : {0, 2})
     {
         SCOPED_TRACE(map);
-        m_world->Runtime().map = map;
+        m_world->CurrentMap() = Client::Maps::MapId{map};
         const ActorState pooled = Actor();
         for (const std::uint8_t portrait : {std::uint8_t{0}, std::uint8_t{1}})
         {
@@ -870,7 +871,7 @@ TEST_F(UnarmedGameCharacterTest, ThePeriodicEffectOfTheFlag800RunsBeforeTheHandB
         SCOPED_TRACE(testing::Message() << probe.counter << ' ' << int{probe.byte88} << ' ' << probe.flags);
         m_cloth.logicSteps = probe.counter;
         m_cloth.random = Client::Crt::CrtRandom(1);
-        m_world->Runtime().lastSoundId.reset();
+        m_world->LastSoundId().reset();
         Actor().byte88 = probe.byte88;
         Actor().flags78 = probe.flags;
         m_batch.Begin({});
@@ -884,7 +885,7 @@ TEST_F(UnarmedGameCharacterTest, ThePeriodicEffectOfTheFlag800RunsBeforeTheHandB
         {
             EXPECT_EQ(m_cloth.random.State(), 0x18be873au);
         }
-        EXPECT_EQ(m_world->Runtime().lastSoundId.has_value(), probe.raised);
+        EXPECT_EQ(m_world->LastSoundId().has_value(), probe.raised);
         EXPECT_EQ(Actor().byte38eAccesses, 0);
         EXPECT_EQ(m_terrain.attributes->cells[Client::Data::Terrain::CellIndex(119, 115)], 1);
         m_terrain.attributes->cells = *GateWalls();
@@ -946,7 +947,7 @@ TEST_F(UnarmedGameCharacterTest, TheFlag800RaisesTheSpiralsOfBothHands)
             followers.push_back(joint.subtype);
         }
         EXPECT_EQ(followers, (std::vector<std::int32_t>{5, 6, 7, 5, 6, 7}));
-        EXPECT_EQ(m_world->Runtime().lastSoundId, Client::Audio::SoundId{0x1cf});
+        EXPECT_EQ(m_world->LastSoundId(), Client::Audio::SoundId{0x1cf});
     }
 }
 

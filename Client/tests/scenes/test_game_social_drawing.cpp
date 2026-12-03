@@ -3,6 +3,7 @@
 #include "Core/Expected.h"
 #include "Core/PixelSize.h"
 #include "Crt/CrtRandom.h"
+#include "Maps/MapId.h"
 #include "Tables/TextTable.h"
 #include "Render/SpriteBatch.h"
 #include "Render/SpriteVertex.h"
@@ -15,6 +16,7 @@
 #include "Ui/GameUiState.h"
 #include "Ui/PanelRegistry.h"
 #include "Audio/SoundId.h"
+#include "support/GameHudContexts.h"
 #include "support/RecordingTextDrawer.h"
 #include "support/SceneDataFiles.h"
 #include "Kernel/DuelState.h"
@@ -117,9 +119,9 @@ protected:
     GameSocialDrawingTest() : m_text(m_sprites)
     {
         m_sprites.Begin(Screen640);
-        Runtime().map = GetParam();
+        m_world->CurrentMap() = Client::Maps::MapId{GetParam()};
         Write(m_world->Hero().name, "Tejon");
-        Write(Runtime().duel.rivalName, "Brezal");
+        Write(m_world->Duel().rivalName, "Brezal");
     }
 
     Client::Kernel::WorldRuntime& Runtime()
@@ -129,20 +131,10 @@ protected:
 
     GameHudContext Context(std::int32_t x = 0, std::int32_t y = 0)
     {
-        Client::Kernel::WorldRuntime& runtime = Runtime();
-        Client::Kernel::ActorState& hero = m_world->Hero();
-        return GameHudContext{.world = *m_world,
-                              .random = m_random,
-                              .ownRecordDepth = runtime.ownRecordDepth,
-                              .cellXDepth = hero.cellXAccesses,
-                              .cellYDepth = hero.cellYAccesses,
-                              .hud = runtime.hud,
-                              .crywolfSandOverlay = runtime.crywolf.sandOverlay,
-                              .sound = m_sound,
-                              .sprites = m_sprites,
-                              .text = m_text,
-                              .texts = &m_texts,
-                              .mouse = {.x = x, .y = y}};
+        GameHudContext context = Client::Tests::HudContextOf(*m_world, m_random, m_sound, m_sprites, m_text);
+        context.texts = &m_texts;
+        context.mouse = {.x = x, .y = y};
+        return context;
     }
 
     void Score()
@@ -168,7 +160,7 @@ protected:
 
 TEST_P(GameSocialDrawingTest, WithoutADuelTheScoreDrawsNothing)
 {
-    Runtime().panels.inventory = 1;
+    m_world->Panels().inventory = 1;
     Score();
     EXPECT_TRUE(QuadsOf(m_sprites).empty());
     EXPECT_EQ(Draws(m_random), 0);
@@ -178,7 +170,7 @@ TEST_P(GameSocialDrawingTest, WithoutADuelTheScoreDrawsNothing)
 // nothing.
 TEST_P(GameSocialDrawingTest, TheScoreDrawsTheBandTheNamesAndThePoints)
 {
-    Client::Kernel::DuelState& duel = Runtime().duel;
+    Client::Kernel::DuelState& duel = m_world->Duel();
     duel.active = 1;
     duel.ownScore = 3;
     duel.rivalScore = 12;
@@ -212,8 +204,8 @@ TEST_P(GameSocialDrawingTest, TheScoreDrawsTheBandTheNamesAndThePoints)
         EXPECT_EQ(texts[at].style.font,
                   at < 5 ? Client::Render::Text::FontKind::BigBold : Client::Render::Text::FontKind::Normal);
     }
-    EXPECT_EQ(Runtime().hud.dcFont, Client::Render::Text::FontKind::Normal);
-    EXPECT_EQ(Runtime().hud.textColors.text, PackedColor{0xff1919ffu});
+    EXPECT_EQ(m_world->Hud().dcFont, Client::Render::Text::FontKind::Normal);
+    EXPECT_EQ(m_world->Hud().textColors.text, PackedColor{0xff1919ffu});
     EXPECT_EQ(m_sprites.Blend(), BlendMode::Opaque);
     EXPECT_EQ(Draws(m_random), 0);
 }
@@ -222,8 +214,8 @@ TEST_P(GameSocialDrawingTest, TheScoreDrawsTheBandTheNamesAndThePoints)
 // NPC shop (0x10000) and the trade (0x20): 16 rand().
 TEST_P(GameSocialDrawingTest, EachWorldWidthOfTheScoreDrawsItsQueries)
 {
-    Runtime().duel.active = 1;
-    Runtime().panels.inventory = 1;
+    m_world->Duel().active = 1;
+    m_world->Panels().inventory = 1;
     Score();
     const std::vector<DrawnQuad> quads = QuadsOf(m_sprites);
     ASSERT_FALSE(quads.empty());
@@ -238,7 +230,7 @@ TEST_P(GameSocialDrawingTest, TheRequestDrawsTheBoxTheImageAndTheButtons)
     ASSERT_TRUE(Request(0, 0).HasValue());
     EXPECT_TRUE(QuadsOf(m_sprites).empty());
 
-    Runtime().ui.field78abad9 = 1;
+    m_world->GameUi().field78abad9 = 1;
     ASSERT_TRUE(Request(0xed, 0xfa).HasValue());
     const std::vector<DrawnQuad> quads = QuadsOf(m_sprites);
     ASSERT_EQ(quads.size(), 6u + 1u + 2u + 6u);
@@ -263,7 +255,7 @@ TEST_P(GameSocialDrawingTest, TheRequestDrawsTheBoxTheImageAndTheButtons)
     EXPECT_EQ(texts[4].style.colors.text, PackedColor{0xffdcdcdcu});
     EXPECT_EQ(texts[5].y, 0xc8);
     EXPECT_EQ(texts[5].style.font, Client::Render::Text::FontKind::Bold);
-    EXPECT_EQ(Runtime().hud.dcFont, Client::Render::Text::FontKind::Bold);
+    EXPECT_EQ(m_world->Hud().dcFont, Client::Render::Text::FontKind::Bold);
     EXPECT_EQ(m_sprites.Blend(), BlendMode::Opaque);
     EXPECT_EQ(Draws(m_random), 0);
 }
@@ -271,7 +263,7 @@ TEST_P(GameSocialDrawingTest, TheRequestDrawsTheBoxTheImageAndTheButtons)
 // The no with the mouse over it (0x14c..0x192) and, without Text.bmd, the cut.
 TEST_P(GameSocialDrawingTest, TheNoButtonLightsAndMissingTextsCut)
 {
-    Runtime().ui.field78abad9 = 1;
+    m_world->GameUi().field78abad9 = 1;
     ASSERT_TRUE(Request(0x191, 0x10e).HasValue());
     const std::vector<DrawnQuad> quads = QuadsOf(m_sprites);
     ASSERT_GE(quads.size(), 9u);

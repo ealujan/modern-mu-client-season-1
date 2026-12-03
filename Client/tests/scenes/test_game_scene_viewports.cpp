@@ -35,6 +35,7 @@
 #include "Terrain/TerrainPickingSegment.h"
 
 #include "support/FakeClock.h"
+#include "support/FakeSceneFrameHooks.h"
 #include "support/FakeTextureStore.h"
 #include "support/GoldenDir.h"
 #include "support/LetterMeasure.h"
@@ -171,7 +172,7 @@ protected:
         const auto entered = Client::Session::ApplyWorldEntry(reply, 5, resources, publisher);
         ASSERT_TRUE(entered.HasValue()) << entered.Error();
         ASSERT_EQ(publisher.calls, 1);
-        ASSERT_EQ(m_world.Runtime().hero, static_cast<std::size_t>(m_world.Runtime().heroSlot));
+        ASSERT_EQ(m_world.HeroIndex(), static_cast<std::size_t>(m_world.HeroSlot()));
         // The actor comes from 0x511290/0x512a30; the double only provides Player.bmd's 205 actions.
         ASSERT_EQ(Hero().type, Client::Tables::PlayerSkeletonModel);
         ASSERT_EQ(Hero().word376, 0xffff);
@@ -181,7 +182,7 @@ protected:
         EXPECT_EQ(m_world.Runtime().movement.warpCounter, 30);
         ExpectSelectedPolygon();
         // The selection already left 0x7d3a101 at 1; F3 03 does not write it.
-        m_world.Runtime().drawingEnabled = true;
+        m_world.DrawingEnabled() = true;
     }
 
     void StartGame()
@@ -206,7 +207,7 @@ protected:
                 m_game = game.get();
                 return game;
             },
-            m_target, m_clock, nullptr, m_log);
+            m_target, m_clock, m_hooks, m_log);
         const auto started = m_manager->Start(Client::Kernel::SceneId::Game);
         ASSERT_TRUE(started.HasValue()) << started.Error();
     }
@@ -267,7 +268,7 @@ protected:
     Client::Kernel::WorldState m_world;
     Client::Tests::WindowPanels m_windowPanels{m_world, m_cloth.random};
     Client::Session::ModuleStates m_states;
-    Client::FrontEnd::SelectionState m_selection{m_world};
+    Client::FrontEnd::SelectionState m_selection{m_world, m_world.Runtime().guild};
     Client::Camera::GameCamera m_camera;
     Client::Camera::GameCameraInput m_cameraInput;
     Client::Assets::GameModels m_models;
@@ -275,6 +276,7 @@ protected:
     // The F3 03 welcome line (0x4c4b60).
     Client::Tests::LetterMeasure m_letters;
     Client::Tests::RecordingFrameTarget m_target;
+    Client::Tests::FakeSceneFrameHooks m_hooks;
     Client::Scenes::GameScene* m_game = nullptr;
     std::unique_ptr<Client::Scenes::SceneManager> m_manager;
 };
@@ -364,7 +366,7 @@ TEST_P(GameSceneViewportTest, TheInventoryNarrowsTheWorldPass)
     ASSERT_NO_FATAL_FAILURE(EnterWorld());
     ASSERT_NO_FATAL_FAILURE(StartGame());
     ASSERT_NO_FATAL_FAILURE(RunSteps(steps));
-    m_world.Runtime().panels.inventory = 1;
+    m_world.Panels().inventory = 1;
 
     m_manager->Render(0.5f);
 
@@ -397,7 +399,7 @@ TEST_P(GameSceneViewportTest, TheInventoryItemsGoInTheUiPassAfterTheWorld)
     ASSERT_NO_FATAL_FAILURE(EnterWorld());
     ASSERT_NO_FATAL_FAILURE(StartGame());
     ASSERT_NO_FATAL_FAILURE(RunSteps(steps));
-    m_world.Runtime().panels.inventory = 1;
+    m_world.Panels().inventory = 1;
     Client::Kernel::ItemState& weapon = m_world.OwnCharacter().equipment[0];
     weapon.id = 0x0000;
     weapon.occupied = 1;

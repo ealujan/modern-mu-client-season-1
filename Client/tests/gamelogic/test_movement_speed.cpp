@@ -1,4 +1,5 @@
 #include "Actors/MovementSpeed.h"
+#include "Maps/MapId.h"
 
 #include <gtest/gtest.h>
 
@@ -21,7 +22,7 @@ MovementSpeedInput PlayerInput()
     input.type = 0x020a;
     input.movementMode = 1;
     input.baseSpeed = 321;
-    input.map = 0;
+    input.map = Client::Maps::MapId{0};
     return input;
 }
 
@@ -305,13 +306,13 @@ TEST(MovementSpeedTest, MapOverrideUsesTheFullWidthAndInclusiveRangeForOtherType
         input.type = 0xffff;
         input.item = 0x1c37;
         input.flags = 2;
-        input.map = map;
+        input.map = Client::Maps::MapId{map};
         ExpectOutcome(input, 7, {0, 100}, speed, run, 0, 100);
     }
     auto input = PlayerInput();
     input.item = 0x1c37;
     input.movementMode = 2;
-    input.map = 23;
+    input.map = Client::Maps::MapId{23};
     ExpectOutcome(input, 7, {0, 100}, 15.0f, 40, 0, 100);
 }
 
@@ -319,7 +320,7 @@ TEST(MovementSpeedTest, MapOverrideWritesRunInsideSafeZonesWithoutInitializingIt
 {
     auto input = PlayerInput();
     input.safeZone = 0xff;
-    input.map = 18;
+    input.map = Client::Maps::MapId{18};
     input.item = 0x1c37;
     ExpectOutcome(input, 7, {0, 100}, 15.0f, 40, 0, 100);
     input.item = 0x1c16;
@@ -333,7 +334,7 @@ TEST(MovementSpeedTest, MapOverridePreservesEarlierItemEffectsBeforeFinalHalving
 {
     auto input = PlayerInput();
     input.item = 0x1c37;
-    input.map = 18;
+    input.map = Client::Maps::MapId{18};
     input.flags = 2;
     ExpectOutcome(input, 7, {0, 100}, 7.5f, 40, 1, 0);
     input.itemVariant = 0x80;

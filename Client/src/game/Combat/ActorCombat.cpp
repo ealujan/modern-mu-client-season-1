@@ -299,10 +299,10 @@ Core::Expected<bool, std::string> AttackOfKalima(Kernel::ActorState& actor, cons
 // (0x44382a..0x443897); then it closes the entry (0x443946..0x443974). It always handles the actor.
 Core::Expected<bool, std::string> AttackOfTheTrials(Kernel::ActorState& actor, const ActorCombatContext& context)
 {
-    constexpr std::int32_t TrialsMap = Maps::LandOfTrialsMap;
+    constexpr Maps::MapId TrialsMap = Maps::LandOfTrialsMap;
     constexpr std::uint16_t TrialsKind = 0x123;
     constexpr std::uint8_t FirstActionSkill = 0x32;
-    if (context.world.Runtime().map != TrialsMap || actor.word376 != TrialsKind)
+    if (context.world.CurrentMap() != TrialsMap || actor.word376 != TrialsKind)
         return false;
     const Models::LogicalAccess access(actor.byte38eAccesses, context.random, ByteCloseRandoms);
     if (auto set = SetTheAction(actor, context, actor.byte38e == FirstActionSkill ? FirstAttack : SecondAttack);
@@ -319,7 +319,7 @@ Core::Expected<bool, std::string> AttackFromTheSkillTable(Kernel::ActorState& ac
     constexpr std::array<std::uint8_t, Tables::MonsterSkillCount> SkillActions{3, 4, 8, 9, 0xb};
     constexpr std::uint8_t UsedSkill = 0xff;
     const Models::LogicalAccess access(actor.byte42eAccesses, context.random, ByteCloseRandoms);
-    const Tables::MonsterSkills listed = context.world.Runtime().tables.monsterSkills.Of(actor.word376);
+    const Tables::MonsterSkills listed = context.monsterSkills.Of(actor.word376);
     const auto found = std::ranges::find(listed.skills, static_cast<std::int32_t>(actor.byte42e));
     const bool matched = found != listed.skills.end();
     if (matched)
@@ -338,9 +338,10 @@ Core::Expected<bool, std::string> AttackOfTheSkillMaps(Kernel::ActorState& actor
 {
     constexpr std::array<std::uint16_t, 3> DoppelgangerKinds{0x130, 0x131, 0x135};
     constexpr std::array<std::uint16_t, 5> CrywolfKinds{0x154, 0x155, 0x158, 0x159, 0x15d};
-    const std::int32_t map = context.world.Runtime().map;
-    const bool doppelganger = (map == 0x21 || map == 0x36) && IsOneOf(DoppelgangerKinds, actor.word376);
-    const bool crywolf = map == 0x22 && IsOneOf(CrywolfKinds, actor.word376);
+    const Maps::MapId map = context.world.CurrentMap();
+    const bool doppelganger =
+        (map == Maps::AidaMap || map == Maps::CharacterSelectMap) && IsOneOf(DoppelgangerKinds, actor.word376);
+    const bool crywolf = map == Maps::CrywolfMap && IsOneOf(CrywolfKinds, actor.word376);
     if (!doppelganger && !crywolf)
         return false;
     return AttackFromTheSkillTable(actor, context);
@@ -379,8 +380,7 @@ Core::Expected<void, std::string> MonsterAttack(Kernel::ActorState& actor, const
 // 0x4f50cf..0x4f51bb: by the weapon.
 void PlayerAttackSound(const Kernel::ActorState& actor, const ActorCombatContext& context)
 {
-    const auto requestSound = [&actor, &context](Audio::SoundId id)
-    { context.world.Runtime().RequestSound(id, actor.position); };
+    const auto requestSound = [&actor, &context](Audio::SoundId id) { context.world.RequestSound(id, actor.position); };
     const int left = Signed(actor.hands[1].model);
     const int right = Signed(actor.hands[0].model);
     if (IsLeftGroup4(left))
@@ -407,7 +407,7 @@ std::optional<Sound::ModelSounds> SoundsOf(const Kernel::ActorState& actor, cons
 {
     if (context.modelSounds)
         return context.modelSounds(actor.type);
-    return Sound::WrittenSounds(context.world.Runtime().modelSounds, actor.type);
+    return Sound::WrittenSounds(context.world.ModelSounds(), actor.type);
 }
 
 void AttackSound(const Kernel::ActorState& actor, const ActorCombatContext& context)
@@ -419,8 +419,7 @@ void AttackSound(const Kernel::ActorState& actor, const ActorCombatContext& cont
         PlayerAttackSound(actor, context);
         return;
     }
-    const auto requestSound = [&actor, &context](Audio::SoundId id)
-    { context.world.Runtime().RequestSound(id, actor.position); };
+    const auto requestSound = [&actor, &context](Audio::SoundId id) { context.world.RequestSound(id, actor.position); };
     // 0x4f51c0..0x4f51ee
     if (HasModelSoundSubtype(actor))
         requestSound(Audio::SoundId{static_cast<std::int32_t>((context.random.Next() & 1) + 0x3c)});
@@ -435,8 +434,8 @@ void AttackSound(const Kernel::ActorState& actor, const ActorCombatContext& cont
 void DeathSound(const Kernel::ActorState& actor, const ActorCombatContext& context)
 {
     // 0x4f5a8b and 0x4f5ae8 get the actor as the origin.
-    const auto requestSound = [&](Audio::SoundId id) { context.world.Runtime().RequestSound(id, actor.position); };
-    const std::int32_t map = context.world.Runtime().map;
+    const auto requestSound = [&](Audio::SoundId id) { context.world.RequestSound(id, actor.position); };
+    const Maps::MapId map = context.world.CurrentMap();
     if (map >= FirstChaosCastleMap && map <= LastChaosCastleMap)
     {
         requestSound(Audio::SoundId{static_cast<std::int32_t>((context.random.Next() & 1) + 0x5e)});
@@ -500,6 +499,7 @@ Core::Expected<void, std::string> ScatterTheBones(Kernel::ActorState& actor, con
 ActorCombatContext CombatContextOf(const Kernel::WorldEntryResources& resources)
 {
     return ActorCombatContext{.world = resources.world,
+                              .monsterSkills = resources.world.Runtime().tables.monsterSkills,
                               .random = resources.cloth.random,
                               .playerSkeleton = resources.models.SkeletonOf(Tables::PlayerSkeletonModelId),
                               .models = &resources.models,
@@ -533,13 +533,13 @@ Core::Expected<void, std::string> SetActorAttack(Kernel::ActorState& actor, cons
             WizardServicesOf(context));
         if (!sawed.HasValue())
             return Core::Unexpected(std::format("0x4f4f5b: la sierra 0xd4 del 0x27: {}", sawed.Error()));
-        context.world.Runtime().RequestSound(Audio::SoundId{0x10}, actor.position);
+        context.world.RequestSound(Audio::SoundId{0x10}, actor.position);
         break;
     }
     case 0x28:
         if (auto set = SetTheAction(actor, context, 1); !set.HasValue())
             return set;
-        context.world.Runtime().RequestSound(Audio::SoundId{0x10}, actor.position);
+        context.world.RequestSound(Audio::SoundId{0x10}, actor.position);
         break;
     case 0x33:
     {
@@ -557,7 +557,7 @@ Core::Expected<void, std::string> SetActorAttack(Kernel::ActorState& actor, cons
                                                                       .faunaModels = context.faunaModels});
         if (!struck.HasValue())
             return Core::Unexpected(std::format("0x4f4fb9: {}", struck.Error()));
-        context.world.Runtime().RequestSound(Audio::SoundId{0x79});
+        context.world.RequestSound(Audio::SoundId{0x79});
         break;
     }
     case 0x172:
@@ -585,8 +585,7 @@ Core::Expected<void, std::string> SetActorDie(Kernel::ActorState& actor, const A
     // 0x4f5682..0x4f587b: the hero opens the own record, sets the life (+0x22) to 0 and closes it.
     if (IsHero(actor, context.world))
     {
-        const Models::LogicalAccess own(context.world.Runtime().ownRecordDepth, context.random,
-                                        Models::OwnRecordCloseRandoms);
+        const Models::LogicalAccess own(context.world.OwnRecordDepth(), context.random, Models::OwnRecordCloseRandoms);
         context.world.OwnCharacter().life = 0;
     }
     if (actor.type == Tables::PlayerSkeletonModel && !HasModelSoundSubtype(actor))
@@ -621,7 +620,7 @@ Core::Expected<void, std::string> SetActorDie(Kernel::ActorState& actor, const A
                 !bones.HasValue())
                 return bones;
         }
-        context.world.Runtime().RequestSound(Audio::SoundId{0x7c}, actor.position); // 0x4f59fe
+        context.world.RequestSound(Audio::SoundId{0x7c}, actor.position); // 0x4f59fe
     }
     else if (auto set = SetTheAction(actor, context, 6); !set.HasValue())
     {

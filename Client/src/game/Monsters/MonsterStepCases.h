@@ -3,6 +3,7 @@
 #include "Core/Expected.h"
 #include "GameApi.h"
 #include "Kernel/WorldTextQueue.h"
+#include "Maps/MapId.h"
 
 #include <cstdint>
 #include <functional>
@@ -22,7 +23,7 @@ struct Skeleton;
 namespace Client::Kernel
 {
 struct ActorState;
-struct WorldRuntime;
+struct CastleSiegeFlags;
 } // namespace Client::Kernel
 
 // The per-type cases of the character step that are not the 0x20a (0x4fd5f0 and 0x508ea0): the name of the 0xc5, the
@@ -50,7 +51,10 @@ GAME_API void StepTheFallingBall(Kernel::ActorState& actor, const std::function<
 
 struct CastleObjectStep
 {
-    Kernel::WorldRuntime& runtime;
+    // 0x7239d8..0x7239e4: the castle's gates, mark and flags.
+    Kernel::CastleSiegeFlags& castleFlags;
+    // The current world (DAT_006c9dd0).
+    Maps::MapId map;
     // The pool of 0x743a16c, for 0x42a020.
     std::span<const Kernel::ActorState> pool;
     // 0x5f93c0(x, y); empty, the 216 cuts.

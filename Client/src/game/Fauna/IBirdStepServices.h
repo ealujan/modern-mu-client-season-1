@@ -1,5 +1,7 @@
 #pragma once
 
+#include "Maps/MapId.h"
+
 #include <glm/ext/vector_float3.hpp>
 
 #include <cstddef>
@@ -56,7 +58,7 @@ class IBirdStepServices
 {
 public:
     virtual ~IBirdStepServices() = default;
-    virtual std::int32_t Map() = 0;
+    virtual Maps::MapId Map() = 0;
     virtual std::int32_t Mode() = 0;
     // Selects the current global actor. Each reference identifies the live storage of that CANONICAL object until
     // StepBirds ends, even after Random, effects and new queries. Querying another actor does not recycle/invalidate

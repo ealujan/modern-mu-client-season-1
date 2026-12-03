@@ -28,54 +28,59 @@ protected:
         return m_world->Runtime();
     }
 
+    Client::Kernel::WorldState& World()
+    {
+        return *m_world;
+    }
+
 private:
     std::unique_ptr<Client::Kernel::WorldState> m_world = std::make_unique<Client::Kernel::WorldState>();
 };
 
 TEST_F(OldWindowRuntimeTest, NoTextFieldIsBusyAtFirst)
 {
-    EXPECT_FALSE(Client::Ui::GameTextInputBusy(Runtime()));
+    EXPECT_FALSE(Client::Ui::GameTextInputBusy(World()));
 }
 
 TEST_F(OldWindowRuntimeTest, TheOpenChatIsBusy)
 {
-    Runtime().ui.chatOpen = true;
+    World().GameUi().chatOpen = true;
 
-    EXPECT_TRUE(Client::Ui::GameTextInputBusy(Runtime()));
+    EXPECT_TRUE(Client::Ui::GameTextInputBusy(World()));
 }
 
 TEST_F(OldWindowRuntimeTest, AFocusOtherThanTheGameIsBusy)
 {
-    Runtime().chatInput.focus = ChatFocus::OldWindow;
+    World().ChatInput().focus = ChatFocus::OldWindow;
 
-    EXPECT_TRUE(Client::Ui::GameTextInputBusy(Runtime()));
+    EXPECT_TRUE(Client::Ui::GameTextInputBusy(World()));
 }
 
 TEST_F(OldWindowRuntimeTest, TheDialogsFieldIsBusy)
 {
-    Runtime().chatInput.dialogFieldOn = true;
+    World().ChatInput().dialogFieldOn = true;
 
-    EXPECT_TRUE(Client::Ui::GameTextInputBusy(Runtime()));
+    EXPECT_TRUE(Client::Ui::GameTextInputBusy(World()));
 }
 
 // The panels' dialog is busy only open and with its text field.
 TEST_F(OldWindowRuntimeTest, ThePanelDialogIsBusyOnlyOpenWithItsTextField)
 {
-    Client::Ui::PanelDialogState& dialog = Runtime().panels.delegated.panelDialog;
+    Client::Ui::PanelDialogState& dialog = World().Panels().delegated.panelDialog;
     dialog.flags = Client::Ui::PanelDialogTextField;
-    EXPECT_FALSE(Client::Ui::GameTextInputBusy(Runtime()));
+    EXPECT_FALSE(Client::Ui::GameTextInputBusy(World()));
 
     dialog.opened = 1;
-    EXPECT_TRUE(Client::Ui::GameTextInputBusy(Runtime()));
+    EXPECT_TRUE(Client::Ui::GameTextInputBusy(World()));
 
     dialog.flags = 0;
-    EXPECT_FALSE(Client::Ui::GameTextInputBusy(Runtime()));
+    EXPECT_FALSE(Client::Ui::GameTextInputBusy(World()));
 }
 
 TEST_F(OldWindowRuntimeTest, TheGlobalsAreTheRuntimes)
 {
     Client::Kernel::WorldRuntime& runtime = Runtime();
-    const Client::Ui::OldWindowGlobals globals = Client::Ui::OldWindowGlobalsOf(runtime);
+    const Client::Ui::OldWindowGlobals globals = Client::Ui::OldWindowGlobalsOf(World());
 
     EXPECT_EQ(&globals.leftHeld, &runtime.mouse.leftHeld);
     EXPECT_EQ(&globals.leftClick, &runtime.mouse.pendingClick);
@@ -98,7 +103,7 @@ TEST_F(OldWindowRuntimeTest, TheGlobalsAreTheRuntimes)
 TEST_F(OldWindowRuntimeTest, AWindowsSoundGoesToTheGame)
 {
     Client::Kernel::WorldRuntime& runtime = Runtime();
-    const Client::Ui::OldWindowGlobals globals = Client::Ui::OldWindowGlobalsOf(runtime);
+    const Client::Ui::OldWindowGlobals globals = Client::Ui::OldWindowGlobalsOf(World());
     constexpr Client::Audio::SoundId Click{0x19};
 
     globals.soundRequest(Click);

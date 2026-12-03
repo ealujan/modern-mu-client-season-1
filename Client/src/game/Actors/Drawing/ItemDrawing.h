@@ -3,6 +3,7 @@
 #include "Core/Expected.h"
 #include "Core/IClock.h"
 #include "GameApi.h"
+#include "Maps/MapId.h"
 #include "Render/ModelBatch.h"
 #include "Math/HalfLifeMath.h"
 #include "Models/IModelLibrary.h"
@@ -101,7 +102,7 @@ GAME_API WornParts WornPartsOf(const Kernel::ActorState& actor);
 // 0x60cf70 in its mode 1: the two 0x60cd60 passes of each part (0x60d056..0x60d14c), with the scale of +0x94 and the
 // colors by +0x88 (with 4, the NPC's: 0x60d069 and 0x60d0dd) and the second 0.02f (0x6b8b90) smaller; in maps 18 to 23,
 // other colors and the scales by the object's (+0xc). They are not the body's (0x5ffdf0).
-GAME_API std::array<ObjectOutlinePass, 2> PartOutlinePassesOf(const Kernel::ActorState& actor, std::int32_t map);
+GAME_API std::array<ObjectOutlinePass, 2> PartOutlinePassesOf(const Kernel::ActorState& actor, Maps::MapId map);
 
 // 0x50d3dc..0x50d4f5 on a player (0x50d4e0): its parts with 0x60cf70(c, model, part, &c+0x3b4, c+0x174, level · 8, +3,
 // +4, 0, 0, 1, mode, 2), the character itself as their owner, on the body posed as DrawCharacter poses it. The place,

@@ -9,7 +9,6 @@
 #include "Kernel/OwnInventory.h"
 #include "Items/OwnItemPlacement.h"
 #include "Kernel/WorldEntryResources.h"
-#include "Kernel/WorldRuntime.h"
 #include "Kernel/WorldState.h"
 
 #include <cstddef>
@@ -23,7 +22,7 @@ void ClearForInventoryReply(const Kernel::WorldEntryResources& resources)
     Kernel::WorldState& world = resources.world;
     {
         // 0x4c55c4..0x4c563c opens it and 0x4c5661..0x4c56a3 closes it (0x40b4d0).
-        const Models::LogicalAccess access(world.Runtime().ownRecordDepth, resources.cloth.random,
+        const Models::LogicalAccess access(world.OwnRecordDepth(), resources.cloth.random,
                                            Models::OwnRecordCloseRandoms);
         world.OwnCharacter().ClearEquipmentForInventory();
     }
@@ -37,7 +36,7 @@ Core::Expected<InventoryReplyResult, std::string> ApplyInventory(const Protocol:
     ClearForInventoryReply(resources);
     // 0x4c5e4f..0x4c5e61: 0x443d40 turns off the live entries of 0x7d335d0's table whose rider (+0x108) is the
     // published hero, and 0x421d60 releases its raven (+0x430), which MuRet does not have in the world.
-    Kernel::TurnOffHelpersOf(resources.world.Helpers(), resources.world.Runtime().hero);
+    Kernel::TurnOffHelpersOf(resources.world.Helpers(), resources.world.HeroIndex());
     // 0x4c5e6c..0x4c5e9f: the count from p+5, read again after each 0x5bc740, which does not write the packet.
     InventoryReplyResult result;
     for (std::size_t index = 0; index < list.items.size(); ++index)

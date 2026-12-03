@@ -282,6 +282,28 @@ std::optional<std::filesystem::path>& PathField(ClientConfig& config, Key key)
     }
 }
 
+// Reads `value` with `parse` and hands what it read to `assign`; otherwise, why it cannot be read.
+template <class Parse, class Assign>
+std::optional<std::string> StoreParsed(std::string_view value, Parse parse, Assign assign)
+{
+    auto parsed = parse(value);
+    if (!parsed.HasValue())
+    {
+        return parsed.Error();
+    }
+    assign(std::move(parsed).Value());
+    return std::nullopt;
+}
+
+FrontEnd::ServerAddress& ServerOf(ClientConfig& config)
+{
+    if (!config.server.has_value())
+    {
+        config.server.emplace();
+    }
+    return *config.server;
+}
+
 // Returns why the value cannot be read, if it cannot.
 std::optional<std::string> Store(ClientConfig& config, Key key, std::string_view value)
 {
@@ -291,106 +313,31 @@ std::optional<std::string> Store(ClientConfig& config, Key key, std::string_view
     case Key::VideoFontFile:
     case Key::VideoBoldFontFile:
     case Key::LogPath:
-    {
-        const auto path = ParsePath(value);
-        if (!path.HasValue())
-        {
-            return path.Error();
-        }
-        PathField(config, key) = path.Value();
-        return std::nullopt;
-    }
+        return StoreParsed(value, ParsePath,
+                           [&](std::filesystem::path path) { PathField(config, key) = std::move(path); });
     case Key::ServerHost:
-    {
         // ParseHost accepts only ASCII, so UTF-8 needs no check here.
-        const auto host = FrontEnd::ParseHost(WithoutQuotes(value));
-        if (!host.HasValue())
-        {
-            return host.Error();
-        }
-        if (!config.server.has_value())
-        {
-            config.server.emplace();
-        }
-        config.server->host = host.Value();
-        return std::nullopt;
-    }
+        return StoreParsed(WithoutQuotes(value), FrontEnd::ParseHost,
+                           [&](std::string host) { ServerOf(config).host = std::move(host); });
     case Key::ServerPort:
-    {
-        const auto port = FrontEnd::ParsePort(value);
-        if (!port.HasValue())
-        {
-            return port.Error();
-        }
-        if (!config.server.has_value())
-        {
-            config.server.emplace();
-        }
-        config.server->port = port.Value();
-        return std::nullopt;
-    }
+        return StoreParsed(value, FrontEnd::ParsePort, [&](std::uint16_t port) { ServerOf(config).port = port; });
     case Key::VideoWidth:
     case Key::VideoHeight:
-    {
-        const auto size = ParseSize(value);
-        if (!size.HasValue())
-        {
-            return size.Error();
-        }
-        (key == Key::VideoWidth ? config.width : config.height) = size.Value();
-        return std::nullopt;
-    }
+        return StoreParsed(value, ParseSize,
+                           [&](int size) { (key == Key::VideoWidth ? config.width : config.height) = size; });
     case Key::VideoMaxFps:
-    {
-        const auto maxFps = ParseMaxFps(value);
-        if (!maxFps.HasValue())
-        {
-            return maxFps.Error();
-        }
-        config.maxFps = maxFps.Value();
-        return std::nullopt;
-    }
+        return StoreParsed(value, ParseMaxFps, [&](int maxFps) { config.maxFps = maxFps; });
     case Key::VideoVSync:
-    {
-        const auto vsync = ParseVSync(value);
-        if (!vsync.HasValue())
-        {
-            return vsync.Error();
-        }
-        config.vsync = vsync.Value();
-        return std::nullopt;
-    }
+        return StoreParsed(value, ParseVSync, [&](Platform::VSyncMode vsync) { config.vsync = vsync; });
     case Key::VideoPacing:
-    {
-        const auto pacing = ParsePacing(value);
-        if (!pacing.HasValue())
-        {
-            return pacing.Error();
-        }
-        config.pacing = pacing.Value();
-        return std::nullopt;
-    }
+        return StoreParsed(value, ParsePacing, [&](Kernel::PacingMode pacing) { config.pacing = pacing; });
     case Key::AudioSoundOnOff:
     case Key::AudioMusicOnOff:
-    {
-        const auto enabled = ParseOnOff(value);
-        if (!enabled.HasValue())
-        {
-            return enabled.Error();
-        }
-        (key == Key::AudioSoundOnOff ? config.soundOnOff : config.musicOnOff) = enabled.Value();
-        return std::nullopt;
-    }
+        return StoreParsed(value, ParseOnOff, [&](bool enabled)
+                           { (key == Key::AudioSoundOnOff ? config.soundOnOff : config.musicOnOff) = enabled; });
     case Key::LoginId:
-    {
-        auto account = ParseSavedAccount(value);
-        if (!account.HasValue())
-        {
-            return account.Error();
-        }
-        config.savedAccount = std::move(account).Value();
-        return std::nullopt;
-    }
+        return StoreParsed(value, ParseSavedAccount,
+                           [&](std::string account) { config.savedAccount = std::move(account); });
     }
     return std::nullopt;
 }
@@ -447,6 +394,184 @@ Core::Expected<std::optional<std::string>, std::string> ReadConfigFile(const std
     text.resize(static_cast<std::size_t>(file.gcount()));
     return std::optional<std::string>(std::move(text));
 }
+
+// What ParseConfig carries from one line to the next.
+struct ConfigReading
+{
+    ClientConfig config;
+    std::string_view section;
+    std::array<bool, KnownKeys.size()> seen{};
+};
+
+// A [Section] line: the section it opens, or why it cannot be read.
+Core::Expected<std::string_view, std::string> ReadSection(std::string_view line)
+{
+    const std::size_t close = line.find(']');
+    if (close == std::string_view::npos)
+    {
+        return Unexpected(std::string("a la sección le falta el ]"));
+    }
+    if (close != line.size() - 1)
+    {
+        return Unexpected(std::string("hay texto después del ] de la sección"));
+    }
+    const std::string_view section = Trim(line.substr(1, line.size() - 2));
+    if (!IsKnownSection(section))
+    {
+        return Unexpected(std::format("no existe la sección [{}]", section));
+    }
+    return section;
+}
+
+// A Key = value line of the current section, stored in the config; otherwise, why it cannot be read.
+std::optional<std::string> ReadKey(ConfigReading& reading, std::string_view line)
+{
+    const std::size_t equals = line.find('=');
+    if (equals == std::string_view::npos)
+    {
+        return "se esperaba [Sección] o Clave = valor";
+    }
+    const std::string_view name = Trim(line.substr(0, equals));
+    const std::string_view value = Trim(line.substr(equals + 1));
+    if (name.empty())
+    {
+        return "falta el nombre de la clave";
+    }
+    if (reading.section.empty())
+    {
+        return std::format("{} está antes de la primera sección", name);
+    }
+    const std::size_t index = FindKey(reading.section, name);
+    if (index == KnownKeys.size() && IsRemovedObfuscationKey(reading.section, name))
+    {
+        return "Obfuscation no longer exists: the server's packet shape is chosen when building (-DMU_XOR_REMAP=OFF "
+               "for a server that speaks like main.exe)";
+    }
+    if (index == KnownKeys.size())
+    {
+        return std::format("no existe la clave {} en [{}]", name, reading.section);
+    }
+    const KnownKey& known = KnownKeys[index];
+    if (reading.seen[index])
+    {
+        return std::format("[{}] {} está repetida", known.section, known.name);
+    }
+    reading.seen[index] = true;
+    if (value.empty())
+    {
+        return std::format("[{}] {} no tiene valor", known.section, known.name);
+    }
+    if (const auto error = Store(reading.config, known.key, value))
+    {
+        return std::format("[{}] {}: {}", known.section, known.name, *error);
+    }
+    return std::nullopt;
+}
+
+// The config file, the command line's or the one next to the executable, with its paths taken from the executable's
+// folder. A missing default file gives the defaults.
+Core::Expected<ClientConfig, std::string> ReadTheConfig(const std::filesystem::path& exeFolder,
+                                                        const CommandLine& commandLine)
+{
+    const std::filesystem::path configPath = commandLine.configPath.value_or(exeFolder / DefaultConfigFileName);
+    const auto text = ReadConfigFile(configPath, commandLine.configPath.has_value());
+    if (!text.HasValue())
+    {
+        return Unexpected(text.Error());
+    }
+    if (!text.Value())
+    {
+        return ClientConfig{};
+    }
+    auto parsed = ParseConfig(*text.Value());
+    if (!parsed.HasValue())
+    {
+        return Unexpected(
+            std::format("{}, línea {}: {}", Core::PathText(configPath), parsed.Error().line, parsed.Error().message));
+    }
+    ClientConfig config = std::move(parsed).Value();
+    for (std::optional<std::filesystem::path>* path :
+         {&config.dataPath, &config.logPath, &config.fontFile, &config.boldFontFile})
+    {
+        if (*path)
+        {
+            *path = FromFolder(exeFolder, **path);
+        }
+    }
+    return config;
+}
+
+// The command line wins over the config.
+void ApplyTheCommandLine(ClientConfig& config, const CommandLine& commandLine)
+{
+    if (commandLine.connect)
+    {
+        config.server = commandLine.connect;
+    }
+    if (commandLine.dataPath)
+    {
+        config.dataPath = commandLine.dataPath;
+    }
+    if (commandLine.pacing)
+    {
+        config.pacing = *commandLine.pacing;
+    }
+    if (commandLine.vsync)
+    {
+        config.vsync = commandLine.vsync;
+    }
+    if (commandLine.maxFps)
+    {
+        config.maxFps = *commandLine.maxFps;
+    }
+}
+
+// In faithful mode VSync is off, like the original (CL3.2), and there is no FPS cap; in normal mode it is On unless
+// given. Otherwise, why the two do not go together.
+std::optional<std::string> ChooseTheVSync(ClientConfig& config)
+{
+    if (config.pacing != Kernel::PacingMode::Faithful)
+    {
+        if (!config.vsync)
+        {
+            config.vsync = Platform::VSyncMode::On;
+        }
+        return std::nullopt;
+    }
+    if (config.vsync && *config.vsync != Platform::VSyncMode::Off)
+    {
+        return "el modo fiel (Pacing o --pacing faithful) necesita VSync off (VSync o --vsync): el original no pide "
+               "VSync";
+    }
+    config.vsync = Platform::VSyncMode::Off;
+    if (config.maxFps != 0)
+    {
+        return "el modo fiel (Pacing o --pacing faithful) no lleva tope de FPS (MaxFps o --max-fps): espera como el "
+               "original";
+    }
+    return std::nullopt;
+}
+
+// The data folder, only if given (Q-C35: the original exited without a warning): why it cannot be used, if it cannot.
+std::optional<std::string> CheckTheDataFolder(const std::filesystem::path& dataPath)
+{
+    const std::string folder = Core::PathText(dataPath);
+    std::error_code error;
+    const std::filesystem::file_status status = std::filesystem::status(dataPath, error);
+    if (status.type() == std::filesystem::file_type::not_found)
+    {
+        return std::format("no existe la carpeta de datos {}", folder);
+    }
+    if (error)
+    {
+        return std::format("no se pudo leer la carpeta de datos {}: {}", folder, error.message());
+    }
+    if (!std::filesystem::is_directory(status))
+    {
+        return std::format("la carpeta de datos {} no es una carpeta", folder);
+    }
+    return std::nullopt;
+}
 } // namespace
 
 Core::Expected<ClientConfig, ConfigError> ParseConfig(std::string_view text)
@@ -455,9 +580,7 @@ Core::Expected<ClientConfig, ConfigError> ParseConfig(std::string_view text)
     {
         text.remove_prefix(Utf8Bom.size());
     }
-    ClientConfig config;
-    std::string_view section;
-    std::array<bool, KnownKeys.size()> seen{};
+    ConfigReading reading;
     std::size_t lineNumber = 0;
     while (!text.empty())
     {
@@ -483,134 +606,35 @@ Core::Expected<ClientConfig, ConfigError> ParseConfig(std::string_view text)
         }
         if (line.front() == '[')
         {
-            const std::size_t close = line.find(']');
-            if (close == std::string_view::npos)
+            const auto section = ReadSection(line);
+            if (!section.HasValue())
             {
-                return Unexpected(ErrorAt(lineNumber, "a la sección le falta el ]"));
+                return Unexpected(ErrorAt(lineNumber, section.Error()));
             }
-            if (close != line.size() - 1)
-            {
-                return Unexpected(ErrorAt(lineNumber, "hay texto después del ] de la sección"));
-            }
-            section = Trim(line.substr(1, line.size() - 2));
-            if (!IsKnownSection(section))
-            {
-                return Unexpected(ErrorAt(lineNumber, std::format("no existe la sección [{}]", section)));
-            }
+            reading.section = section.Value();
             continue;
         }
-        const std::size_t equals = line.find('=');
-        if (equals == std::string_view::npos)
+        if (auto error = ReadKey(reading, line))
         {
-            return Unexpected(ErrorAt(lineNumber, "se esperaba [Sección] o Clave = valor"));
-        }
-        const std::string_view name = Trim(line.substr(0, equals));
-        const std::string_view value = Trim(line.substr(equals + 1));
-        if (name.empty())
-        {
-            return Unexpected(ErrorAt(lineNumber, "falta el nombre de la clave"));
-        }
-        if (section.empty())
-        {
-            return Unexpected(ErrorAt(lineNumber, std::format("{} está antes de la primera sección", name)));
-        }
-        const std::size_t index = FindKey(section, name);
-        if (index == KnownKeys.size() && IsRemovedObfuscationKey(section, name))
-        {
-            return Unexpected(ErrorAt(lineNumber, "Obfuscation no longer exists: the server's packet shape is chosen "
-                                                  "when building (-DMU_XOR_REMAP=OFF for a server that speaks like "
-                                                  "main.exe)"));
-        }
-        if (index == KnownKeys.size())
-        {
-            return Unexpected(ErrorAt(lineNumber, std::format("no existe la clave {} en [{}]", name, section)));
-        }
-        const KnownKey& known = KnownKeys[index];
-        if (seen[index])
-        {
-            return Unexpected(ErrorAt(lineNumber, std::format("[{}] {} está repetida", known.section, known.name)));
-        }
-        seen[index] = true;
-        if (value.empty())
-        {
-            return Unexpected(ErrorAt(lineNumber, std::format("[{}] {} no tiene valor", known.section, known.name)));
-        }
-        if (const auto error = Store(config, known.key, value))
-        {
-            return Unexpected(ErrorAt(lineNumber, std::format("[{}] {}: {}", known.section, known.name, *error)));
+            return Unexpected(ErrorAt(lineNumber, std::move(*error)));
         }
     }
-    return config;
+    return std::move(reading.config);
 }
 
 Core::Expected<ClientConfig, std::string> Resolve(const std::filesystem::path& exeFolder,
                                                   const CommandLine& commandLine)
 {
-    const std::filesystem::path configPath = commandLine.configPath.value_or(exeFolder / DefaultConfigFileName);
-    const auto text = ReadConfigFile(configPath, commandLine.configPath.has_value());
-    if (!text.HasValue())
+    auto read = ReadTheConfig(exeFolder, commandLine);
+    if (!read.HasValue())
     {
-        return Unexpected(text.Error());
+        return read;
     }
-    ClientConfig config;
-    if (text.Value())
+    ClientConfig config = std::move(read).Value();
+    ApplyTheCommandLine(config, commandLine);
+    if (auto error = ChooseTheVSync(config))
     {
-        auto parsed = ParseConfig(*text.Value());
-        if (!parsed.HasValue())
-        {
-            return Unexpected(std::format("{}, línea {}: {}", Core::PathText(configPath), parsed.Error().line,
-                                          parsed.Error().message));
-        }
-        config = std::move(parsed).Value();
-        for (std::optional<std::filesystem::path>* path :
-             {&config.dataPath, &config.logPath, &config.fontFile, &config.boldFontFile})
-        {
-            if (*path)
-            {
-                *path = FromFolder(exeFolder, **path);
-            }
-        }
-    }
-    if (commandLine.connect)
-    {
-        config.server = commandLine.connect;
-    }
-    if (commandLine.dataPath)
-    {
-        config.dataPath = commandLine.dataPath;
-    }
-    if (commandLine.pacing)
-    {
-        config.pacing = *commandLine.pacing;
-    }
-    if (commandLine.vsync)
-    {
-        config.vsync = commandLine.vsync;
-    }
-    if (commandLine.maxFps)
-    {
-        config.maxFps = *commandLine.maxFps;
-    }
-    // In faithful mode VSync is off, like the original (CL3.2).
-    if (config.pacing == Kernel::PacingMode::Faithful)
-    {
-        if (config.vsync && *config.vsync != Platform::VSyncMode::Off)
-        {
-            return Unexpected(
-                std::string("el modo fiel (Pacing o --pacing faithful) necesita VSync off (VSync o --vsync): "
-                            "el original no pide VSync"));
-        }
-        config.vsync = Platform::VSyncMode::Off;
-        if (config.maxFps != 0)
-        {
-            return Unexpected(
-                std::string("el modo fiel (Pacing o --pacing faithful) no lleva tope de FPS (MaxFps o --max-fps): "
-                            "espera como el original"));
-        }
-    }
-    else if (!config.vsync)
-    {
-        config.vsync = Platform::VSyncMode::On;
+        return Unexpected(std::move(*error));
     }
     // --auto-login enters a server (CL5.5): without a host there is none to enter.
     if (commandLine.autoLogin && !HasServerHost(config))
@@ -618,23 +642,11 @@ Core::Expected<ClientConfig, std::string> Resolve(const std::filesystem::path& e
         return Unexpected(
             std::string("--auto-login needs a server: --host and --port, or [Server] Host in the config"));
     }
-    // The data folder, only if given (Q-C35: the original exited without a warning).
     if (config.dataPath)
     {
-        const std::string folder = Core::PathText(*config.dataPath);
-        std::error_code error;
-        const std::filesystem::file_status status = std::filesystem::status(*config.dataPath, error);
-        if (status.type() == std::filesystem::file_type::not_found)
+        if (auto error = CheckTheDataFolder(*config.dataPath))
         {
-            return Unexpected(std::format("no existe la carpeta de datos {}", folder));
-        }
-        if (error)
-        {
-            return Unexpected(std::format("no se pudo leer la carpeta de datos {}: {}", folder, error.message()));
-        }
-        if (!std::filesystem::is_directory(status))
-        {
-            return Unexpected(std::format("la carpeta de datos {} no es una carpeta", folder));
+            return Unexpected(std::move(*error));
         }
     }
     return config;

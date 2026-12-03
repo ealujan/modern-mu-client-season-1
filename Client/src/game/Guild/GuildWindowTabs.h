@@ -15,6 +15,7 @@ struct GameHudContext;
 // Ui::OldList and their template draw (0x47a810 and its equivalents 0x480520 and 0x481bf0).
 namespace Client::Guild
 {
+struct GuildState;
 
 // 0x652291..0x6522c0: the draw of tab `tab` after the tabs (0x651f1c..0x652275), with the bold in white on 0 they
 // left.
@@ -35,5 +36,6 @@ namespace Client::Guild
 // x + 0x19 from y + 0x6a (0x554180), the last six in white on 0xff0000cc; with a union, list +0x2f8, 0xa0 × 0x50, at
 // x + 0xf, hanging from y + 0x6e plus the notice list's height (+0x224, not its own: Q-C1293) and, with the hero as
 // master, +0x64c with 1324 and +0x6d4 visible if it is the union master, or +0x64c with 1325 and +0x6d4 off (6).
-[[nodiscard]] Core::Expected<void, std::string> DrawTheGuildTab(Ui::GameHudContext& context, std::int32_t tab);
+[[nodiscard]] Core::Expected<void, std::string> DrawTheGuildTab(Ui::GameHudContext& context, GuildState& guild,
+                                                                std::int32_t tab);
 } // namespace Client::Guild

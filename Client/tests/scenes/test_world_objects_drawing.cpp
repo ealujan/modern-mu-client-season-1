@@ -1,5 +1,6 @@
 #include "Models/IModelLibrary.h"
 #include "support/CheckedWorldObjectProjection.h"
+#include "support/FakeModelLibraries.h"
 
 #include "Kernel/WorldObject.h"
 #include "WorldObjects/WorldObjectsDrawing.h"
@@ -12,6 +13,7 @@
 #include "Crt/CrtRandom.h"
 #include "Data/Models/Model.h"
 #include "Data/Terrain/TerrainObjects.h"
+#include "Maps/MapId.h"
 #include "Render/ModelBatch.h"
 #include "Render/TextureEnvMode.h"
 #include "Particles/BloodCastleParticleKernels.h"
@@ -815,7 +817,7 @@ TEST(WorldObjectsDrawingTest, RejectedKalimaDecalKeepsTheCommonPrefixAndDisabled
     effects[0].transform.scale = 1;
     effects[0].transform.position.x = std::numeric_limits<float>::infinity();
     auto heights = std::make_unique<Client::Data::Terrain::TerrainHeights>();
-    Client::MapScripts::Kalima::KalimaWorld water(24);
+    Client::MapScripts::Kalima::KalimaWorld water(Client::Maps::MapId{24});
     Client::Crt::CrtRandom random;
     ModelBatch batch;
     batch.Begin(Client::Render::Pass3D{});
@@ -2021,22 +2023,7 @@ TEST(ParticlesDrawingTest, ABreathIsDrawnWithItsTextureTimesItsScale)
     EXPECT_TRUE(particles.All()[*index].alive);
 }
 
-class NoEffectTextures final : public Client::Models::IModelLibrary
-{
-public:
-    [[nodiscard]] const Model* Find(Client::Models::ModelId) const override
-    {
-        return nullptr;
-    }
-    [[nodiscard]] const Skeleton* SkeletonOf(Client::Models::ModelId) const override
-    {
-        return nullptr;
-    }
-    [[nodiscard]] std::span<const TextureSlot> MeshTextures(Client::Models::ModelId) const override
-    {
-        return {};
-    }
-};
+using NoEffectTextures = Client::Tests::NoModels;
 
 // Without its texture's size (a library that did not upload it), the pass cuts at that place with the error, at the
 // first boundary (the resource's +20/+24), before any service: it is not skipped silently.

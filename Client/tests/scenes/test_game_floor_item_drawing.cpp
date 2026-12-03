@@ -2,6 +2,7 @@
 #include "Core/Log.h"
 #include "Core/ILogSink.h"
 #include "Crt/CrtRandom.h"
+#include "Maps/MapId.h"
 #include "Models/IModelLibrary.h"
 #include "Assets/GameModels.h"
 #include "Actors/Drawing/PosePublishing.h"
@@ -219,7 +220,7 @@ TEST(GameFloorItemDrawingTest, KalimaSkinUsesWaterButProjectionUsesRestoredPosit
     auto item = Item(0x612);
     item.position = {100, 200, 300};
     Client::Items::FloorItemDrawContext context{.batch = batch, .models = models, .frustum = frustum};
-    context.map = 24;
+    context.map = Client::Maps::MapId{24};
     context.waterHeight = [](float x, float y) -> Client::Core::Expected<float, std::string>
     {
         EXPECT_FLOAT_EQ(x, 100);
@@ -305,7 +306,7 @@ TEST_F(GoldenGameFloorItemDrawing, RealWeaponsArmorAndMoneyUseTheSharedPoseAndTh
         {
             auto item = Item(type);
             Client::Items::FloorItemDrawContext context{.batch = batch, .models = models, .frustum = frustum};
-            context.map = map;
+            context.map = Client::Maps::MapId{map};
             context.worldClock = 1250;
             context.randomTable = table;
             context.waterHeight = [](float, float) -> Client::Core::Expected<float, std::string> { return 20; };
@@ -541,7 +542,7 @@ TEST(GameFloorItemDrawingTest, FailedWaterSkinKeepsItsTemporaryPositionAndTheNex
     items[0].position.z = 300;
     items[1].screenX = 17;
     Client::Items::FloorItemDrawContext context{.batch = batch, .models = models, .frustum = frustum};
-    context.map = 24;
+    context.map = Client::Maps::MapId{24};
     context.project = Project;
     context.waterHeight = [](float, float) -> Client::Core::Expected<float, std::string> { return 600; };
     context.onSkin = [](const Client::Actors::Drawing::DrawnObject&) -> Client::Core::Expected<void, std::string>
@@ -565,7 +566,7 @@ TEST(GameFloorItemDrawingTest, WaterCannotReuseTheUnshiftedMeshWithoutTheSkinBin
     mesh.normals.assign(1, glm::vec3(0, 0, 1));
     auto item = Item(0x212);
     Client::Items::FloorItemDrawContext context{.batch = batch, .models = models, .frustum = frustum};
-    context.map = 24;
+    context.map = Client::Maps::MapId{24};
     context.project = Project;
     context.waterHeight = [](float, float) -> Client::Core::Expected<float, std::string> { return 600; };
     context.onPose = [](const Client::Actors::Drawing::DrawnObject&) -> Client::Core::Expected<void, std::string>

@@ -41,12 +41,12 @@ TEST_P(GameT16SceneMatrix, RealEntryReachesACompleteSceneFrameOrAnExplicitMapBou
         {
             const std::string expected = map == 5 ? "Data\\World6\\TerrainHeight.OZB file not found."
                                                   : "Data\\World36\\EncTerrain36.att file not found.";
-            EXPECT_EQ(m_world->Runtime().fatalDataMessage, expected);
+            EXPECT_EQ(m_world->FatalDataMessage(), expected);
             RecordProperty("blocked_phase", "fatal data: " + expected);
         }
         else
         {
-            EXPECT_FALSE(m_world->Runtime().fatalDataMessage.has_value());
+            EXPECT_FALSE(m_world->FatalDataMessage().has_value());
             RecordProperty("blocked_phase", "unsupported 1C: " + std::string(transition));
         }
         return;

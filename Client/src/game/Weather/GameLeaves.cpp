@@ -34,15 +34,15 @@ using Maps::AtlansMap;
 using Maps::DeviasMap;
 using Maps::LorenciaMap;
 using Maps::NoriaMap;
-constexpr std::int32_t RainMap = 9;
+constexpr Maps::MapId RainMap = Maps::DevilSquareMap;
 using Maps::IcarusMap;
-constexpr std::int32_t FirstEventRainMap = 18;
-constexpr std::int32_t LastEventRainMap = 23;
-constexpr std::int32_t ReducedLeafMap = 30;
-constexpr std::int32_t SpecialLeafMap = 31;
-constexpr std::int32_t FirstExternalEffectMap = 33;
+constexpr Maps::MapId FirstEventRainMap = Maps::FirstChaosCastleMap;
+constexpr Maps::MapId LastEventRainMap = Maps::LastChaosCastleMap;
+constexpr Maps::MapId ReducedLeafMap = Maps::CastleSiegeMap;
+constexpr Maps::MapId SpecialLeafMap = Maps::LandOfTrialsMap;
+constexpr Maps::MapId FirstExternalEffectMap = Maps::AidaMap;
 using Maps::CrywolfMap;
-constexpr std::int32_t SecondExternalEffectMap = 54;
+constexpr Maps::MapId SecondExternalEffectMap = Maps::CharacterSelectMap;
 constexpr std::int32_t CrywolfRainState = 1;
 constexpr std::int32_t CrywolfEffectState = 2;
 constexpr std::size_t CrywolfRainCount = 60;
@@ -125,7 +125,7 @@ private:
 
 using Math::F32;
 
-bool EventRain(std::int32_t map)
+bool EventRain(Maps::MapId map)
 {
     return map >= FirstEventRainMap && map <= LastEventRainMap;
 }

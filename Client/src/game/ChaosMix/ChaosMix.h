@@ -2,6 +2,7 @@
 
 #include "Core/Expected.h"
 #include "GameApi.h"
+#include "Maps/MapId.h"
 #include "Tables/ItemTable.h"
 #include "Items/ItemPrice.h"
 #include "Kernel/ItemState.h"
@@ -42,7 +43,7 @@ struct ChaosMixState;
 // (0x7d2dc84) and the wings' chance (0x7d2dc94). The second-level wings (and the 0x18 cape) open the own record to
 // read the level (+0xe): 3848 rand() on closing it without other accesses.
 [[nodiscard]] GAME_API Core::Expected<std::int32_t, std::string>
-ChaosMixKind(Kernel::WorldState& world, Crt::CrtRandom& random, const Tables::ItemTable* items);
+ChaosMixKind(Kernel::WorldState& world, ChaosMixState& mix, Crt::CrtRandom& random, const Tables::ItemTable* items);
 
 // 0x5fd4b0: the kind of 0x5fd4f0 filtered by the box mode (0x7d3a114): in mode 0, mix 1 (the chaos weapon) gives 0;
 // in mode 1, only mix 1; in the others, any.
@@ -50,8 +51,8 @@ ChaosMixKind(Kernel::WorldState& world, Crt::CrtRandom& random, const Tables::It
 
 // 0x5d8db6..0x5d8dda: with the box open, in each step of 0x5d8d50, what the box is worth (0x7d2d378) and the mix kind
 // (0x7d2dc98).
-[[nodiscard]] Core::Expected<void, std::string> ScanTheChaosBox(Kernel::WorldState& world, Crt::CrtRandom& random,
-                                                                const Tables::ItemTable* items);
+[[nodiscard]] Core::Expected<void, std::string> ScanTheChaosBox(Kernel::WorldState& world, ChaosMixState& mix,
+                                                                Crt::CrtRandom& random, const Tables::ItemTable* items);
 
 // 0x5fd200(grid, columns, rows, width, height): whether there is a width × height place with every cell typeless
 // (0xffff). With the height at 0 or less, yes.
@@ -92,10 +93,10 @@ struct MixQuote
 // .data; the drawing lends the current world's globals.
 struct MixQuoteData
 {
-    std::int32_t glowDetail = 4; // 0x6c9dcc.
-    std::int32_t map = -1;       // 0x6c9dd0.
+    std::int32_t glowDetail = 4;   // 0x6c9dcc.
+    Maps::MapId map = Maps::NoMap; // 0x6c9dd0.
     std::int32_t collapseType = -1;
-    std::int32_t collapseMap = -1;
+    Maps::MapId collapseMap = Maps::NoMap;
     std::int32_t collapseCounter = -1;
     float collapseDelay = -1.0f;
 };

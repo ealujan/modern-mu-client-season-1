@@ -5,6 +5,7 @@
 #include "Core/Log.h"
 #include "Crt/CrtRandom.h"
 #include "Kernel/CharacterClass.h"
+#include "Maps/MapId.h"
 #include "Tables/PlayerModels.h"
 #include "Tables/SkillTable.h"
 #include "Tables/SkillRecord.h"
@@ -116,7 +117,7 @@ Core::Expected<void, std::string> AttackAndSettle(Kernel::ActorState& actor,
 // 0x41ed10(id, …): the caller dispatches the sound after checking the optional.
 void Sound(const Kernel::WorldEntryResources& resources, Audio::SoundId id)
 {
-    resources.world.Runtime().RequestSound(id);
+    resources.world.RequestSound(id);
 }
 
 // 0x4f5290: on a player, the speeds (0x4f3f80) and the hit action by mount, class or a rand(); on another, 3 and 4
@@ -385,7 +386,7 @@ Core::Expected<void, std::string> CastTheSkill(const Cast& cast)
             return came;
         if (cast.sourceIsHero)
             world.Runtime().movement.gateRequestBlocked = 0;
-        world.Runtime().RequestSound(Audio::SoundId{0x83}, source.position); // 0x4cd43a
+        world.RequestSound(Audio::SoundId{0x83}, source.position); // 0x4cd43a
         return {};
     }
     case 0x6:
@@ -446,7 +447,7 @@ Core::Expected<void, std::string> CastTheSkill(const Cast& cast)
         {
             if (auto skull = Effects::PutTheSkullOn(target, world, resources.cloth.random, 0x4cd664); !skull.HasValue())
                 return skull;
-            world.Runtime().RequestSound(Audio::SoundId{0x85}, target.position);
+            world.RequestSound(Audio::SoundId{0x85}, target.position);
             target.flags78 |= 0x40;
         }
         if (IsPlayer(source))
@@ -598,8 +599,9 @@ Core::Expected<void, std::string> CastTheSkill(const Cast& cast)
     // 0x4cdda4: on maps 8 and 10 (Atlans and the sky), 0x41.
     case 0x31:
     {
-        const std::int32_t map = world.Runtime().map;
-        return ActAndSettle(cast, map == 8 || map == 10 ? std::uint8_t{0x41} : std::uint8_t{0x40});
+        const Maps::MapId map = world.CurrentMap();
+        return ActAndSettle(cast,
+                            map == Maps::TarkanMap || map == Maps::IcarusMap ? std::uint8_t{0x41} : std::uint8_t{0x40});
     }
     // 0x4cddd3..0x4cde03: 0x518cf0(0x112, +0x10, +0x1c, +0xf4, 0, no owner, −1, 0, 0, 0, 0) on the source, with its
     // sixty 0x5ac/0 joints (Effects/BlastModelEffects), and sound 0x94.
@@ -634,7 +636,7 @@ Core::Expected<void, std::string> CastTheSkill(const Cast& cast)
             return acted;
         if (cast.sourceIsHero)
         {
-            Ui::GameUiState& ui = world.Runtime().ui;
+            Ui::GameUiState& ui = world.GameUi();
             ui.rightReleased = false;
             ui.rightClick = false;
             ui.rightDown = false;
@@ -720,16 +722,15 @@ Core::Expected<void, std::string> ApplyMagicAttack(const MagicAttack& attack,
                                                    const Kernel::WorldEntryResources& resources)
 {
     Kernel::WorldState& world = resources.world;
-    Kernel::WorldRuntime& runtime = world.Runtime();
     const std::size_t sourceIndex = Kernel::ActorWithKey(world, attack.source);
     const std::size_t targetIndex = Kernel::ActorWithKey(world, attack.target);
     if (targetIndex == NoActor)
         return {};
-    runtime.lastAttacker = static_cast<std::int32_t>(sourceIndex);
+    world.LastAttacker() = static_cast<std::int32_t>(sourceIndex);
     const auto actors = world.Actors();
     Kernel::ActorState& source = actors[sourceIndex];
     Kernel::ActorState& target = actors[targetIndex];
-    const bool sourceIsHero = sourceIndex == runtime.hero;
+    const bool sourceIsHero = sourceIndex == world.HeroIndex();
     // 0x4ccea1: 0x3b goes straight to the table.
     if (attack.skill != 0x3b)
     {
@@ -784,7 +785,7 @@ Core::Expected<void, std::string> ApplyDurationMagic(const DurationMagic& magic,
             return attacked;
         actor.animation.frame = 0.0f;
     }
-    else if (index != world.Runtime().hero)
+    else if (index != world.HeroIndex())
     {
         if (auto acted = DurationAction(actor, magic.skill, resources); !acted.HasValue())
             return acted;
@@ -895,7 +896,7 @@ Core::Expected<void, std::string> ApplySkillTarget(const SkillTarget& target,
     const std::size_t targetIndex = Kernel::ActorWithKey(world, target.target);
     if (targetIndex == NoActor)
         return {};
-    world.Runtime().lastAttacker = static_cast<std::int32_t>(sourceIndex);
+    world.LastAttacker() = static_cast<std::int32_t>(sourceIndex);
     Kernel::ActorState& source = world.Actors()[sourceIndex];
     {
         const Models::LogicalAccess access(source.byte42eAccesses, resources.cloth.random, ActorByteCloseRandoms);
@@ -937,9 +938,8 @@ Core::Expected<void, std::string> ApplyLevelUp(const Protocol::Skills::LevelUp& 
                                                const Kernel::WorldEntryResources& resources)
 {
     Kernel::WorldState& world = resources.world;
-    Kernel::WorldRuntime& runtime = world.Runtime();
     {
-        const Models::LogicalAccess access(runtime.ownRecordDepth, resources.cloth.random,
+        const Models::LogicalAccess access(world.OwnRecordDepth(), resources.cloth.random,
                                            Models::OwnRecordCloseRandoms);
         Kernel::OwnCharacterRecord& own = world.OwnCharacter();
         own.level = reply.level;
@@ -968,11 +968,10 @@ Core::Expected<void, std::string> ApplyLevelUp(const Protocol::Skills::LevelUp& 
 Core::Expected<void, std::string> ApplySkillList(const SkillList& list, const Kernel::WorldEntryResources& resources)
 {
     Kernel::WorldState& world = resources.world;
-    Kernel::WorldRuntime& runtime = world.Runtime();
     Kernel::OwnCharacterRecord& own = world.OwnCharacter();
     Crt::CrtRandom& random = resources.cloth.random;
     {
-        const Models::LogicalAccess access(runtime.ownRecordDepth, random, Models::OwnRecordCloseRandoms);
+        const Models::LogicalAccess access(world.OwnRecordDepth(), random, Models::OwnRecordCloseRandoms);
         if (list.count == Protocol::Skills::SkillListRemoveOne)
             own.SetSkillAt(list.slot, 0);
         else if (list.count == Protocol::Skills::SkillListAddOne)
@@ -1001,7 +1000,7 @@ Core::Expected<void, std::string> ApplySkillList(const SkillList& list, const Ke
         }
     }
     // 0x4c53f6..0x4c5595: open again, the counts and the hero's +0x425.
-    const Models::LogicalAccess access(runtime.ownRecordDepth, random, Models::OwnRecordCloseRandoms);
+    const Models::LogicalAccess access(world.OwnRecordDepth(), random, Models::OwnRecordCloseRandoms);
     own.byte6a = 0;
     own.byte6b = 0;
     constexpr std::size_t CountedSlots = 0x40;
@@ -1019,7 +1018,7 @@ Core::Expected<void, std::string> ApplySkillList(const SkillList& list, const Ke
         std::uint8_t hidden = 0;
         {
             // 0x4c549a..0x4c54fa: opens the entry and closes it with 0x4e7c40.
-            const Models::LogicalAccess entry(runtime.skillDepths[skill], random,
+            const Models::LogicalAccess entry(world.SkillDepths()[skill], random,
                                               static_cast<std::uint16_t>(Tables::SkillRecordSize));
             constexpr std::size_t HiddenOffset = Tables::SkillRecordLayout::Origin;
             hidden = std::to_integer<std::uint8_t>((*record)[HiddenOffset]);
@@ -1048,6 +1047,6 @@ Core::Expected<void, std::string> ApplySkillList(const SkillList& list, const Ke
 
 void ApplySummonLife(const SummonLife& summon, const Kernel::WorldEntryResources& resources)
 {
-    resources.world.Runtime().hud.summonLife = summon.life;
+    resources.world.Hud().summonLife = summon.life;
 }
 } // namespace Client::Skills::In

@@ -2,7 +2,6 @@
 
 #include "Core/Expected.h"
 #include "Maps/MapId.h"
-#include "Kernel/WorldRuntime.h"
 #include "Kernel/WorldState.h"
 #include "Terrain/WorldTerrain.h"
 
@@ -16,11 +15,10 @@ Core::Expected<void, std::string> SetTheSiegeActive(std::uint8_t value, Kernel::
                                                     Terrain::WorldTerrain* terrain,
                                                     const std::filesystem::path& dataRoot)
 {
-    Kernel::WorldRuntime& runtime = world.Runtime();
-    runtime.castleFlags.previousSiegeActive = runtime.castleFlags.siegeActive;
-    runtime.castleFlags.siegeActive = value != 0;
-    constexpr std::int32_t CastleMap = Maps::CastleSiegeMap;
-    if (runtime.map != CastleMap)
+    world.CastleFlags().previousSiegeActive = world.CastleFlags().siegeActive;
+    world.CastleFlags().siegeActive = value != 0;
+    constexpr Maps::MapId CastleMap = Maps::CastleSiegeMap;
+    if (world.CurrentMap() != CastleMap)
         return {};
     if (terrain == nullptr)
         return Core::Unexpected(std::string("0x4294c0: no hay terreno para los archivos del asedio"));
@@ -28,12 +26,12 @@ Core::Expected<void, std::string> SetTheSiegeActive(std::uint8_t value, Kernel::
     constexpr std::int32_t PeaceAttributes = 31;
     constexpr std::int32_t WarAttributes = 312;
     const auto attributes = Terrain::ReloadWorldTerrainAttributes(
-        dataRoot, Folder, runtime.castleFlags.siegeActive ? WarAttributes : PeaceAttributes, *terrain,
-        runtime.fatalDataMessage);
+        dataRoot, Folder, world.CastleFlags().siegeActive ? WarAttributes : PeaceAttributes, *terrain,
+        world.FatalDataMessage());
     const auto light = Terrain::ReloadWorldTerrainLight(
-        dataRoot, Folder, runtime.castleFlags.siegeActive ? "TerrainLight2" : "TerrainLight", CastleMap, *terrain,
-        runtime.fatalDataMessage);
-    runtime.castleFlags.siegeMusicTime = 0.0f;
+        dataRoot, Folder, world.CastleFlags().siegeActive ? "TerrainLight2" : "TerrainLight", Maps::LowByte(CastleMap),
+        *terrain, world.FatalDataMessage());
+    world.CastleFlags().siegeMusicTime = 0.0f;
     if (!attributes.HasValue())
         return attributes;
     return light;

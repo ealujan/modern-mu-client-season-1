@@ -10,13 +10,14 @@
 #include "Render/Text/TextLayout.h"
 #include "Render/Text/TextStyle.h"
 #include "Render/PackedColor.h"
-#include "Kernel/ActorState.h"
 #include "Ui/GameHudContext.h"
 #include "Kernel/WorldRuntime.h"
 #include "Kernel/WorldState.h"
 #include "Ui/Widget.h"
 #include "Audio/SoundId.h"
 
+#include "Maps/MapId.h"
+#include "support/GameHudContexts.h"
 #include "support/RecordingTextDrawer.h"
 #include "support/SceneDataFiles.h"
 
@@ -128,22 +129,12 @@ protected:
 
     GameHudContext Context(CrywolfInterface* copy = nullptr)
     {
-        Client::Kernel::WorldRuntime& runtime = world->Runtime();
-        Client::Kernel::ActorState& hero = world->Hero();
-        return GameHudContext{.world = *world,
-                              .random = random,
-                              .ownRecordDepth = runtime.ownRecordDepth,
-                              .cellXDepth = hero.cellXAccesses,
-                              .cellYDepth = hero.cellYAccesses,
-                              .hud = runtime.hud,
-                              .crywolfSandOverlay = runtime.crywolf.sandOverlay,
-                              .crywolfInterface = copy,
-                              .sound = sound,
-                              .sprites = sprites,
-                              .text = text,
-                              .texts = &texts,
-                              .tickCount = tickCount,
-                              .mouse = mouse};
+        GameHudContext context = Client::Tests::HudContextOf(*world, random, sound, sprites, text);
+        context.crywolfInterface = copy;
+        context.texts = &texts;
+        context.tickCount = tickCount;
+        context.mouse = mouse;
+        return context;
     }
 
     // A frame: the batch empty, the texts cleared and 0x4365c0.
@@ -172,14 +163,14 @@ protected:
 
     CrywolfInterface& Ui()
     {
-        return world->Runtime().crywolf.ui;
+        return world->Crywolf().ui;
     }
 
     void Enter(std::int32_t map, std::uint8_t stage)
     {
         world->Runtime() = Client::Kernel::WorldRuntime{};
-        world->Runtime().map = map;
-        world->Runtime().crywolf.stage = stage;
+        world->CurrentMap() = Client::Maps::MapId{map};
+        world->Crywolf().stage = stage;
     }
 
     std::unique_ptr<WorldState> world = std::make_unique<WorldState>();
@@ -541,14 +532,14 @@ TEST_F(CrywolfInterfaceTest, TheContractStepOnlyLeavesTheTitleColorInTheDefense)
             SCOPED_TRACE(map);
             SCOPED_TRACE(static_cast<int>(stage));
             Enter(map, stage);
-            world->Runtime().hud.textColors = before;
+            world->Hud().textColors = before;
             sprites.Begin(Screen640);
             GameHudContext context = Context();
             ASSERT_TRUE(Client::Events::Crywolf::DrawTheCrywolfContract(context).HasValue());
             EXPECT_TRUE(QuadsOf(sprites).empty());
             const bool defense = map == CrywolfMap && stage != 2;
-            EXPECT_EQ(world->Runtime().hud.textColors.text, defense ? PackedColor{0xff1594ffu} : before.text);
-            EXPECT_EQ(world->Runtime().hud.textColors.background, defense ? PackedColor{} : before.background);
+            EXPECT_EQ(world->Hud().textColors.text, defense ? PackedColor{0xff1594ffu} : before.text);
+            EXPECT_EQ(world->Hud().textColors.background, defense ? PackedColor{} : before.background);
         }
     }
     for (const std::int32_t map : {0, 2})
@@ -599,7 +590,7 @@ TEST_F(CrywolfInterfaceTest, TheQuestionDrawsBothButtonsAndCloses)
     EXPECT_EQ(text.texts[0].y, 0xe3);
     EXPECT_EQ(text.texts[1].text, "firmas?");
     EXPECT_EQ(text.texts[1].y, 0xee);
-    EXPECT_EQ(world->Runtime().hud.textColors.text, PackedColor{0xff1594ffu});
+    EXPECT_EQ(world->Hud().textColors.text, PackedColor{0xff1594ffu});
 
     mouse = {0x14b, 0xfb};
     draw();

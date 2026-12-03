@@ -16,7 +16,6 @@
 #include "Ui/GameHudContext.h"
 #include "Ui/PanelRegistry.h"
 #include "Ui/HudText.h"
-#include "Kernel/WorldRuntime.h"
 #include "Kernel/WorldState.h"
 #include "Ui/GameText.h"
 #include "Ui/KitColors.h"
@@ -234,10 +233,7 @@ void DrawLine(Ui::GameHudContext& context, int x, int y, std::string_view text)
 Core::Expected<std::string_view, std::string> TextOf(const Ui::GameHudContext& context, std::size_t index,
                                                      std::string_view where)
 {
-    const std::optional<std::string_view> text = Ui::TextAt(context.texts, index);
-    if (!text)
-        return Core::Unexpected(std::format("{}: sin el texto {} de Text.bmd", where, index));
-    return *text;
+    return Ui::TextOrError(context.texts, index, where);
 }
 
 // Dword `offset` of the 0x108 bytes of +0x2c (the 24-byte records that 93 copies).
@@ -438,7 +434,7 @@ Result DrawTheCastleResult(Ui::GameHudContext& context, const EventMapObject& ev
 
 Result DrawTheEventTime(Ui::GameHudContext& context)
 {
-    const Kernel::GuildBattle& battle = context.world.Runtime().guildBattle;
+    const Kernel::GuildBattle& battle = context.world.GuildBattle();
     const std::uint16_t time = battle.timeValue;
     if (time == 0)
         return {};
@@ -480,15 +476,14 @@ Result DrawTheEventTime(Ui::GameHudContext& context)
     return {};
 }
 
-Result DrawTheCastleTimeAndPoints(Ui::GameHudContext& context, EventMapObject& event, bool write)
+Result DrawTheCastleTimeAndPoints(Ui::GameHudContext& context, EventMapObject& event, EventsState& events, bool write)
 {
     const bool bloodCastle = event.kind == EventMapKind::BloodCastle;
     if (!bloodCastle && event.kind != EventMapKind::ChaosCastle)
         return {};
     if (event.field10 == 0)
         return {};
-    Kernel::WorldRuntime& runtime = context.world.Runtime();
-    const std::int32_t map = runtime.map;
+    const Maps::MapId map = context.world.CurrentMap();
     if (bloodCastle ? map < FirstBloodCastleMap || map > LastBloodCastleMap
                     : map < FirstChaosCastleMap || map > LastChaosCastleMap)
         return {};
@@ -539,7 +534,7 @@ Result DrawTheCastleTimeAndPoints(Ui::GameHudContext& context, EventMapObject& e
     {
         if (kills > trap.above && kills <= trap.upTo)
         {
-            runtime.events.chaosCastleArea = trap.area;
+            events.chaosCastleArea = trap.area;
             break;
         }
     }

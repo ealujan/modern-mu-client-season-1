@@ -4,6 +4,7 @@
 #include "GameApi.h"
 #include "Kernel/DrawTailState.h"
 #include "Audio/SoundId.h"
+#include "Maps/MapId.h"
 
 #include <glm/ext/vector_float3.hpp>
 
@@ -83,7 +84,7 @@ struct KalimaSiegeHelperPass
     std::function<void(Audio::SoundId)> soundRequest{};
     // 0x5767b88, in ms.
     float worldClock = 0.0f;
-    std::int32_t map = 0;
+    Maps::MapId map{};
     // 0x4294b0 (0x7239ec).
     bool siegeActive = false;
     // +0x6c..+0x74 of the model (+0x10 of 0x43c150, [ebp−0x14] of 0x50ba30): the position the shadow's 0x60cf70 copied

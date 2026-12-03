@@ -23,8 +23,14 @@ struct GameHudContext;
 struct GameUiContext;
 } // namespace Client::Ui
 
+namespace Client::Tables
+{
+struct TablesState;
+} // namespace Client::Tables
+
 namespace Client::Events
 {
+struct EventsState;
 
 // 0x5f58f0, from 0x5f7440 unconditionally: with 0x1000, the background (0x5ee220), the six buttons (0xf0 of 140 × 35
 // from (x + 25, 187), in steps of 40) with 645 or 646 and the levels of table 0x6ba4c8 (0x6ba4f8 with class 3 or 4 of
@@ -32,15 +38,15 @@ namespace Client::Events
 // (140 × 30 from 170, in steps of 35) with 847 or 848 and table 0x6ba528 (seven more with the hero's class 3 or 4),
 // those not of the own record's level in gray, title 846 and 832 in 26-byte lines. A MuRet drawing that projects does
 // not write the corner or the Devil Square levels.
-[[nodiscard]] GAME_API Core::Expected<void, std::string> DrawTheEventNpcWindow(Ui::GameHudContext& context,
-                                                                               Ui::PanelRegistry& panels);
+[[nodiscard]] GAME_API Core::Expected<void, std::string>
+DrawTheEventNpcWindow(Ui::GameHudContext& context, EventsState& events, Ui::PanelRegistry& panels);
 
 // 0x5e5920, one of the inventory's siblings (0x5ee1a3): with the click on a square, the level against those the
 // drawing left (686 or 687 and the inventory closed) or invitation 0x1c13 of level 0 or the square's (677 without it)
 // and C1 05 90; on a bridge of its level, the bridge's cloak 0x1a12 (7 also accepts the level 6 one; 854 without it)
 // and C1 05 9A. Both with XOR32, in the clear.
-[[nodiscard]] GAME_API Core::Expected<void, std::string> StepTheEventNpcWindow(const Ui::GameUiContext& context,
-                                                                               Ui::PanelRegistry& panels);
+[[nodiscard]] GAME_API Core::Expected<void, std::string>
+StepTheEventNpcWindow(const Ui::GameUiContext& context, const EventsState& events, Ui::PanelRegistry& panels);
 
 // 0x5583a0(type, level): the inventory slot (0 to 63) of an item of the type with +0x3c above 0 and the level ((+4 >>
 // 3) & 0xf), or any with −1, walking from column 7 to 0 and in each from row 7 to 0; −1 if none.
@@ -59,13 +65,16 @@ public:
     // Both kinds and the chips (0x78abb00) draw in the first one's turn.
     static constexpr Ui::PanelId Windows = Ui::EventNpcPanel;
 
-    explicit EventNpcPanels(std::function<void(Protocol::Outgoing)> send);
+    EventNpcPanels(EventsState& events, const Tables::TablesState& tables,
+                   std::function<void(Protocol::Outgoing)> send);
 
     [[nodiscard]] Core::Expected<bool, std::string> Closing(Ui::PanelId id, bool aux) override;
     [[nodiscard]] Core::Expected<void, std::string> Draw(Ui::PanelId window, Ui::GameHudContext& context,
                                                          Ui::PanelRegistry& panels) override;
 
 private:
+    EventsState& m_events;
+    const Tables::TablesState& m_tables;
     std::function<void(Protocol::Outgoing)> m_send;
 };
 

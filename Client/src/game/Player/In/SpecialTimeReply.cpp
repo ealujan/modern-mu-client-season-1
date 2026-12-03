@@ -3,7 +3,6 @@
 #include "Core/Expected.h"
 #include "Crt/CrtRandom.h"
 #include "Kernel/OwnCharacterRecord.h"
-#include "Kernel/WorldRuntime.h"
 #include "Kernel/WorldState.h"
 #include "Models/LogicalAccess.h"
 #include "Player/ItemSetOptionList.h"
@@ -50,14 +49,13 @@ constexpr std::uint8_t SetOptionsTimer = 1;
 Core::Expected<void, std::string> TurnOnTheTimer(Kernel::WorldState& world, std::uint8_t timer,
                                                  const Tables::ItemTable* items, Crt::CrtRandom& random)
 {
-    Kernel::WorldRuntime& runtime = world.Runtime();
     OwnCharacterRecord& own = world.OwnCharacter();
-    const OwnEquipmentOverride held = HeldItemOf(runtime);
-    const Models::LogicalAccess access(runtime.ownRecordDepth, random, Models::OwnRecordCloseRandoms);
+    const OwnEquipmentOverride held = HeldItemOf(world.Cursor());
+    const Models::LogicalAccess access(world.OwnRecordDepth(), random, Models::OwnRecordCloseRandoms);
     own.speedAdjustBits = static_cast<std::uint8_t>(own.speedAdjustBits | Timers.at(timer).bit);
     if (timer != SetOptionsTimer)
     {
-        return UpdateOwnAttackAndMagicSpeeds(own, held, runtime.ownRecordDepth, random);
+        return UpdateOwnAttackAndMagicSpeeds(own, held, world.OwnRecordDepth(), random);
     }
     ItemSetOptionList& setOptions = world.ItemSets().list;
     if (auto updated = UpdateOwnWords50To56(own, held, items, &setOptions); !updated.HasValue())
@@ -77,10 +75,9 @@ Core::Expected<void, std::string> ApplyItemSpecialTime(const Protocol::Player::I
         return Core::Unexpected(std::format("0x4d47f5: timer {} of the 29 writes +0x{:x} of the own record", time.timer,
                                             FirstTimerOffset + 2 * time.timer));
     }
-    Kernel::WorldRuntime& runtime = world.Runtime();
     {
         // 0x4d475f..0x4d47d4 opens the record and 0x4d47fa..0x4d483e closes it.
-        const Models::LogicalAccess access(runtime.ownRecordDepth, random, Models::OwnRecordCloseRandoms);
+        const Models::LogicalAccess access(world.OwnRecordDepth(), random, Models::OwnRecordCloseRandoms);
         world.OwnCharacter().*Timers.at(time.timer).word = static_cast<std::uint16_t>(time.time * TimeScale);
     }
     if (auto turnedOn = TurnOnTheTimer(world, time.timer, items, random); !turnedOn.HasValue())
@@ -88,7 +85,7 @@ Core::Expected<void, std::string> ApplyItemSpecialTime(const Protocol::Player::I
         return turnedOn;
     }
     // 0x4d4a2b
-    runtime.ui.field5767954 = 0;
+    world.GameUi().field5767954 = 0;
     return {};
 }
 

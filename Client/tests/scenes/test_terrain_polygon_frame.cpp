@@ -2,6 +2,7 @@
 
 #include "Camera/CameraState.h"
 #include "Camera/GameCamera.h"
+#include "Maps/MapId.h"
 #include "Terrain/TerrainCulling.h"
 
 #include <gtest/gtest.h>
@@ -30,7 +31,7 @@ TerrainPolygonInput GameInput()
 {
     TerrainPolygonInput input;
     input.scene = static_cast<std::int32_t>(Client::Terrain::CullingScene::Game);
-    input.map = 0;
+    input.map = Client::Maps::MapId{0};
     input.translation = {13350.0f, 12750.0f, 165.0f};
     input.objectPosition = {13350.0f, 12750.0f};
     input.cameraYaw = -45.0f;

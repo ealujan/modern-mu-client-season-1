@@ -13,8 +13,6 @@
 #include "Protocol/Outgoing.h"
 #include "Protocol/PersonalShop/PersonalShop.h"
 #include "Models/Cloth.h"
-#include "Render/Text/FontSet.h"
-#include "Render/Text/IGlyphRasterizer.h"
 #include "Kernel/ActorState.h"
 #include "Items/InventoryMoves.h"
 #include "Items/In/ItemReplies.h"
@@ -34,7 +32,9 @@
 #include "Kernel/ItemState.h"
 #include "Audio/SoundId.h"
 
+#include "Maps/MapId.h"
 #include "support/ItemFiles.h"
+#include "support/LetterMeasure.h"
 #include "support/PlayerActors.h"
 #include "support/RecordingSink.h"
 #include "support/RegisteredPanel.h"
@@ -78,15 +78,7 @@ constexpr std::uint8_t FirstShopSlot = 0x4c;
 // The queries of the protected bytes of 0x10000 and 0x20 (one rand() each) and the padding and serial of a C3.
 constexpr std::uint32_t C3Randoms = 2;
 
-class LetterMeasure final : public Client::Render::Text::ITextMeasure
-{
-public:
-    [[nodiscard]] Client::Render::Text::TextExtent Measure(Client::Render::Text::FontKind /*font*/,
-                                                           std::string_view text) const override
-    {
-        return {static_cast<int>(text.size()) * 6, 13};
-    }
-};
+using Client::Tests::LetterMeasure;
 
 Client::Protocol::Items::ItemData ItemBytes(std::uint16_t type, std::uint8_t level = 0)
 {
@@ -122,9 +114,9 @@ protected:
     PersonalShopListsTest()
     {
         WorldState& world = *m_world;
-        Client::FrontEnd::ClearSelectionInventory(world, m_cloth.random);
-        world.Runtime().map = GetParam();
-        world.Runtime().hero = Hero;
+        Client::FrontEnd::ClearSelectionInventory(world, world.Runtime().chaosMix, m_cloth.random);
+        world.CurrentMap() = Client::Maps::MapId{GetParam()};
+        world.SetHero(Hero);
         Place(Hero, HeroKey, "Tejon");
         Place(Seller, SellerKey, "Brezal");
         // 0x5be150 dresses the hero at the end (0x512a30), which reads Player.bmd's actions.
@@ -132,15 +124,15 @@ protected:
         world.OwnCharacter().ClearEquipmentForEntry();
         // The own record open around everything: 0x5bc740 with the last argument at 0 opens and closes it on each item
         // (3848 rand() if left without accesses), and here only the panels and the sends count.
-        world.Runtime().ownRecordDepth = 1;
+        world.OwnRecordDepth() = 1;
         // The inventory open (0x7d53717), as Open(0x800) requires (0x6598a0).
-        world.Runtime().panels.inventory = 1;
+        world.Panels().inventory = 1;
         for (ItemState& cell : world.Inventory().cells)
             cell.id = Client::Kernel::EmptyOwnItemId;
         for (ItemState& cell : world.Inventory().secondCells)
             cell.id = Client::Kernel::EmptyOwnItemId;
         // 0x78a6758 outside the equipment: 0x5bc740 does not open the record for the speeds.
-        world.Runtime().slot78a6758 = FirstShopSlot;
+        world.Cursor().slot78a6758 = FirstShopSlot;
     }
 
     void Place(std::size_t index, std::uint16_t key, std::string_view name)
@@ -176,7 +168,7 @@ protected:
 
     Client::Kernel::PersonalShopState& Shops()
     {
-        return m_world->Runtime().personalShop;
+        return m_world->PersonalShop();
     }
 
     // Open or Close of a panel as the original calls it (0x6599a0 and 0x65cae0), with the wire.
@@ -202,7 +194,7 @@ protected:
     }
 
     std::unique_ptr<WorldState> m_world = std::make_unique<WorldState>();
-    Client::FrontEnd::SelectionState m_selection{*m_world};
+    Client::FrontEnd::SelectionState m_selection{*m_world, m_world->Runtime().guild};
     Client::Camera::GameCamera m_camera;
     Client::Camera::GameCameraInput m_input;
     Client::Models::ClothWorld m_cloth;
@@ -223,7 +215,6 @@ protected:
 TEST_P(PersonalShopListsTest, OpenTheOwnShopAndViewAnother)
 {
     WorldState& world = *m_world;
-    Client::Kernel::WorldRuntime& runtime = world.Runtime();
     Client::Kernel::PersonalShopState& shops = Shops();
     // An own item in the shop's first cell (slot 0x4c) and the hero's sign (3F 02).
     ASSERT_TRUE(Client::Items::PlaceInventoryItem(FirstShopSlot, ItemBytes(SmallType), Resources()).HasValue());
@@ -235,8 +226,8 @@ TEST_P(PersonalShopListsTest, OpenTheOwnShopAndViewAnother)
     CrtRandom before = m_cloth.random;
     OpenPanel(Client::Ui::PersonalShopPanel);
     ExpectDraws(before, 4);
-    EXPECT_EQ(runtime.panels.personalShop, 1);
-    EXPECT_EQ(runtime.panels.inventory, 1);
+    EXPECT_EQ(world.Panels().personalShop, 1);
+    EXPECT_EQ(world.Panels().inventory, 1);
     EXPECT_EQ(shops.mode, Client::Kernel::OwnShopView);
     EXPECT_TRUE(shops.pricesBuilt);
     EXPECT_TRUE(m_sent.empty());
@@ -259,9 +250,9 @@ TEST_P(PersonalShopListsTest, OpenTheOwnShopAndViewAnother)
     before = m_cloth.random;
     ClosePanel(Client::Ui::PersonalShopPanel);
     ExpectDraws(before, 0);
-    EXPECT_EQ(runtime.panels.personalShop, 0);
+    EXPECT_EQ(world.Panels().personalShop, 0);
     EXPECT_EQ(shops.mode, Client::Kernel::NoShopView);
-    EXPECT_EQ(runtime.panels.inventory, 1);
+    EXPECT_EQ(world.Panels().inventory, 1);
 
     // 0x4db890 (3F 05) from the seller, with two items. Close(0x4000000): its companions (0x657ab0 with 0x11d9e0, which
     // queries 0x10000 and 0x20) and the inventory; Open(0x20000): CanOpen and CloseByMask (four queries) and
@@ -277,8 +268,8 @@ TEST_P(PersonalShopListsTest, OpenTheOwnShopAndViewAnother)
     ASSERT_TRUE(viewed.HasValue()) << viewed.Error();
     ExpectDraws(before, 10);
     EXPECT_EQ(m_sent.size(), 1u);
-    EXPECT_EQ(runtime.panels.personalShop, 1);
-    EXPECT_EQ(runtime.panels.inventory, 1);
+    EXPECT_EQ(world.Panels().personalShop, 1);
+    EXPECT_EQ(world.Panels().inventory, 1);
     EXPECT_EQ(shops.mode, Client::Kernel::OtherShopView);
     EXPECT_EQ(shops.ownTitle, "Cosas baratas");
     EXPECT_EQ(shops.ownGridBackup[0].id, SmallType);
@@ -298,7 +289,7 @@ TEST_P(PersonalShopListsTest, OpenTheOwnShopAndViewAnother)
 
     // 0x4dbcb0 (3F 06) with 1 and 0x6c931c at 2: the chosen slot (0x78a6758) leaves the map and the grid and the bought
     // item goes to its inventory slot (12 + 5).
-    runtime.slot78a6758 = FirstShopSlot + 3;
+    world.Cursor().slot78a6758 = FirstShopSlot + 3;
     before = m_cloth.random;
     const auto bought = Client::PersonalShop::In::ApplyShopPurchase(
         {.result = 1, .item = ItemBytes(SmallType), .slot = 12 + 5}, Resources());
@@ -321,7 +312,7 @@ TEST_P(PersonalShopListsTest, OpenTheOwnShopAndViewAnother)
     before = m_cloth.random;
     ClosePanel(Client::Ui::OtherShopPanel);
     ExpectDraws(before, C3Randoms);
-    EXPECT_EQ(runtime.panels.personalShop, 0);
+    EXPECT_EQ(world.Panels().personalShop, 0);
     EXPECT_EQ(shops.mode, Client::Kernel::NoShopView);
     EXPECT_EQ(grid[0].id, SmallType);
     EXPECT_EQ(grid[1].id, Client::Kernel::EmptyOwnItemId);
@@ -351,7 +342,7 @@ TEST_P(PersonalShopListsTest, ABadListClosesTheShopOrSaysIt)
     EXPECT_EQ(grid[0].id, Client::Kernel::EmptyOwnItemId);
     EXPECT_EQ(grid[5].id, SmallType);
     EXPECT_EQ(Shops().otherPrices, (std::map<std::int32_t, std::int32_t>{{FirstShopSlot, 100}}));
-    EXPECT_EQ(m_world->Runtime().panels.personalShop, 0);
+    EXPECT_EQ(m_world->Panels().personalShop, 0);
     EXPECT_EQ(Shops().mode, Client::Kernel::NoShopView);
     // The owner was never copied: 0x5eb020 does not send the 3F 07.
     EXPECT_TRUE(m_sent.empty());
@@ -405,13 +396,13 @@ TEST_P(PersonalShopListsTest, WithoutTheMapsThePricesAreLost)
     ASSERT_TRUE(
         Client::PersonalShop::In::ApplyPriceResult({.result = 0, .slot = FirstShopSlot}, Resources(), {}).HasValue());
 
-    m_world->Runtime().panels.trade = 1;
+    m_world->Panels().trade = 1;
     Shop::ShopItemList list{};
     list.result = Shop::ListedResult;
     list.key = SellerKey;
     list.entries = {{.slot = FirstShopSlot + 6, .item = ItemBytes(SmallType), .price = 70}};
     // With the trade open (and the inventory closed), CanOpen does not let 0x20000 open.
-    m_world->Runtime().panels.inventory = 0;
+    m_world->Panels().inventory = 0;
     const auto listed = Client::PersonalShop::In::ApplyShopItemList(list, Resources());
     ASSERT_TRUE(listed.HasValue()) << listed.Error();
     EXPECT_EQ(m_world->Inventory().secondCells[6].id, SmallType);
@@ -426,7 +417,6 @@ TEST_P(PersonalShopListsTest, WithoutTheMapsThePricesAreLost)
 TEST_P(PersonalShopListsTest, TheDeleteOfAShopSlotLooksAtTheMode)
 {
     WorldState& world = *m_world;
-    Client::Kernel::WorldRuntime& runtime = world.Runtime();
     Client::Kernel::PersonalShopState& shops = Shops();
     shops.ownGridBackup[10].id = TallType;
     shops.ownGridBackup[10].gridColumn = 2;
@@ -442,49 +432,49 @@ TEST_P(PersonalShopListsTest, TheDeleteOfAShopSlotLooksAtTheMode)
 
     // Lifted from the shop's cell 4: it goes back (0x5be3eb) and the 28 empties it.
     shops.mode = Client::Kernel::NoShopView;
-    runtime.cursorItem.id = SmallType;
-    runtime.cursorItem.gridColumn = 4;
-    runtime.cursorItem.gridRow = 0;
-    runtime.cursorItemCount = 1;
-    runtime.cursorGrid = Client::Kernel::CursorGrid::PersonalShop;
-    runtime.slot78a6758 = FirstShopSlot + 4;
+    world.Cursor().item.id = SmallType;
+    world.Cursor().item.gridColumn = 4;
+    world.Cursor().item.gridRow = 0;
+    world.Cursor().count = 1;
+    world.Cursor().grid = Client::Kernel::CursorGrid::PersonalShop;
+    world.Cursor().slot78a6758 = FirstShopSlot + 4;
     const auto deleted = Client::Items::In::ApplyItemDelete(
         Inventory::ItemDelete{.slot = FirstShopSlot + 4, .endsTheWait = 1}, Resources());
     ASSERT_TRUE(deleted.HasValue()) << deleted.Error();
-    EXPECT_EQ(runtime.cursorItemCount, 0);
+    EXPECT_EQ(world.Cursor().count, 0);
     EXPECT_EQ(world.Inventory().secondCells[4].id, Client::Kernel::EmptyOwnItemId);
-    EXPECT_EQ(runtime.lastSoundId, Client::Audio::SoundId{0x1d});
+    EXPECT_EQ(world.LastSoundId(), Client::Audio::SoundId{0x1d});
 }
 
 // 0x5be150 with the shop's grid (0x5be3eb, from the slot − 0x4c) and the trade's own one (0x5be191).
 TEST_P(PersonalShopListsTest, TheCursorItemGoesBackToItsGrid)
 {
     WorldState& world = *m_world;
-    Client::Kernel::WorldRuntime& runtime = world.Runtime();
     // The services keep references to the resources: they must live the whole test.
     const Client::Kernel::WorldEntryResources resources = Resources();
     const auto services = Client::Items::InventoryServicesOf(resources);
-    const Client::Items::InventoryMoveContext context{.world = world, .random = m_cloth.random, .services = services};
-    runtime.cursorItem.id = TallType;
-    runtime.cursorItem.gridColumn = 5;
-    runtime.cursorItem.gridRow = 2;
-    runtime.cursorItemCount = 1;
-    runtime.cursorGrid = Client::Kernel::CursorGrid::PersonalShop;
-    runtime.slot78a6758 = FirstShopSlot + 21;
+    const Client::Items::InventoryMoveContext context{
+        .world = world, .items = world.Runtime().items, .random = m_cloth.random, .services = services};
+    world.Cursor().item.id = TallType;
+    world.Cursor().item.gridColumn = 5;
+    world.Cursor().item.gridRow = 2;
+    world.Cursor().count = 1;
+    world.Cursor().grid = Client::Kernel::CursorGrid::PersonalShop;
+    world.Cursor().slot78a6758 = FirstShopSlot + 21;
     ASSERT_TRUE(Client::Items::ReturnTheCursorItem(context).HasValue());
     EXPECT_EQ(world.Inventory().secondCells[21].id, TallType);
     EXPECT_EQ(world.Inventory().secondCells[21].occupied, 1u);
     EXPECT_EQ(world.Inventory().secondCells[29].occupied, 0u);
-    EXPECT_EQ(runtime.cursorItemCount, 0);
+    EXPECT_EQ(world.Cursor().count, 0);
 
-    Client::Kernel::TradeState& trade = runtime.trade;
+    Client::Kernel::TradeState& trade = world.Trade();
     for (ItemState& cell : trade.ownGrid)
         cell.id = Client::Kernel::EmptyOwnItemId;
-    runtime.cursorItem.gridColumn = 1;
-    runtime.cursorItem.gridRow = 0;
-    runtime.cursorItemCount = 1;
-    runtime.cursorGrid = Client::Kernel::CursorGrid::OwnTrade;
-    runtime.slot78a6758 = 1;
+    world.Cursor().item.gridColumn = 1;
+    world.Cursor().item.gridRow = 0;
+    world.Cursor().count = 1;
+    world.Cursor().grid = Client::Kernel::CursorGrid::OwnTrade;
+    world.Cursor().slot78a6758 = 1;
     ASSERT_TRUE(Client::Items::ReturnTheCursorItem(context).HasValue());
     EXPECT_EQ(trade.ownGrid[1].id, TallType);
     EXPECT_EQ(trade.ownGrid[1].occupied, 1u);
@@ -509,8 +499,8 @@ TEST_P(PersonalShopListsTest, AnEntryPastItsGridDiscardsThePacket)
     const auto listed = Client::PersonalShop::In::ApplyShopItemList(list, Resources());
     ASSERT_TRUE(listed.HasValue()) << listed.Error();
     ExpectDraws(before, 0);
-    EXPECT_EQ(world.Runtime().panels.personalShop, 0);
-    EXPECT_EQ(world.Runtime().panels.inventory, 1);
+    EXPECT_EQ(world.Panels().personalShop, 0);
+    EXPECT_EQ(world.Panels().inventory, 1);
     EXPECT_EQ(Shops().mode, Client::Kernel::NoShopView);
     EXPECT_TRUE(Shops().ownTitle.empty());
     EXPECT_EQ(world.Inventory().secondCells[0].id, Client::Kernel::EmptyOwnItemId);

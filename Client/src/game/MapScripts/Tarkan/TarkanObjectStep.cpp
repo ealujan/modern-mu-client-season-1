@@ -91,7 +91,7 @@ Core::Expected<void, std::string> ScrollV(Kernel::WorldObject& object, float wor
 
 void SeedTarkanModelState(std::uint8_t map, Kernel::ObjectModelStepState& state)
 {
-    constexpr std::uint8_t TarkanMap = Maps::TarkanMap;
+    constexpr std::uint8_t TarkanMap = Maps::LowByte(Maps::TarkanMap);
     if (map != TarkanMap)
         return;
     // 0x61a150..0x61a18f: bytes 11 · 0xe0 + 0x88 to 79 · 0xe0 + 0x88 of table 0x5769ad8.

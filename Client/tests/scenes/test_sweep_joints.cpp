@@ -14,13 +14,13 @@
 #include "Joints/JointKernels.h"
 #include "Kernel/OwnCharacterRecord.h"
 #include "Actors/SkillHits.h"
-#include "Kernel/WorldRuntime.h"
 #include "Kernel/WorldState.h"
 #include "Kernel/JointRequest.h"
 #include "Particles/Particles.h"
 #include "Terrain/TerrainAttributeNeighbours.h"
 #include "Terrain/WorldTerrain.h"
 
+#include "Maps/MapId.h"
 #include "support/SameBytes.h"
 
 #include <glm/ext/vector_float3.hpp>
@@ -105,9 +105,9 @@ struct HeroWorld
 {
     HeroWorld()
     {
-        world.Runtime().map = 0;
-        world.Runtime().hero = HeroSlot;
-        world.Runtime().heroSlot = static_cast<std::int32_t>(HeroSlot);
+        world.CurrentMap() = Client::Maps::MapId{0};
+        world.SetHero(HeroSlot);
+        world.HeroSlot() = static_cast<std::int32_t>(HeroSlot);
         world.OwnCharacter().SetSkillAt(SkillPlace, Skill);
         ActorState& hero = world.Actors()[HeroSlot];
         hero.alive = true;
@@ -146,7 +146,7 @@ void Attach(SweepWorld& sweep, HeroWorld& hero)
 {
     sweep.volley =
         std::make_unique<Client::Joints::JointKernels::VolleyServices>(Client::Joints::JointKernels::VolleyServices{
-            .siegeActive = hero.world.Runtime().castleFlags.siegeActive,
+            .siegeActive = hero.world.CastleFlags().siegeActive,
             .attributes = hero.terrain.attributes.get(),
             .neighbours = Client::Terrain::TerrainAttributeNeighboursOf(hero.terrain),
             .skillHits = [&sweep, &hero](const Client::Actors::SkillHitsRequest& request)
@@ -451,7 +451,7 @@ TEST(SweepJointsTest, TheSiegeStopsTheHeroSweepOnTheMarkedCells)
     {
         SCOPED_TRACE(attribute);
         HeroWorld hero;
-        hero.world.Runtime().castleFlags.siegeActive = true;
+        hero.world.CastleFlags().siegeActive = true;
         hero.terrain.attributes = std::make_unique<Client::Data::Terrain::TerrainAttributes>();
         hero.terrain.attributes->cells.fill(static_cast<std::uint16_t>(attribute));
         SweepWorld tested;
@@ -499,7 +499,7 @@ TEST(SweepJointsTest, TheSiegeReadsTheHeightsHeaderForASegmentBeforeTheFirstRow)
     {
         SCOPED_TRACE(headerByte);
         HeroWorld hero;
-        hero.world.Runtime().castleFlags.siegeActive = true;
+        hero.world.CastleFlags().siegeActive = true;
         hero.terrain.attributes = std::make_unique<Client::Data::Terrain::TerrainAttributes>();
         hero.terrain.heights = std::make_unique<Client::Data::Terrain::TerrainHeights>();
         hero.terrain.heights->bitmapHeader.fill(std::byte{headerByte});
@@ -530,7 +530,7 @@ TEST(SweepJointsTest, TheSiegeReadsTheHeightsHeaderForASegmentBeforeTheFirstRow)
     }
 
     HeroWorld hero;
-    hero.world.Runtime().castleFlags.siegeActive = true;
+    hero.world.CastleFlags().siegeActive = true;
     hero.terrain.attributes = std::make_unique<Client::Data::Terrain::TerrainAttributes>();
     SweepWorld unread;
     unread.start = Edge;

@@ -32,6 +32,9 @@
 #include "Terrain/WorldTerrain.h"
 #include "Audio/SoundId.h"
 
+#include "Items/ItemsState.h"
+#include "Maps/MapId.h"
+#include "Tables/TablesState.h"
 #include "support/LentWorld.h"
 #include "support/PlayerActors.h"
 #include "support/TableFiles.h"
@@ -143,8 +146,7 @@ struct SkillHero
 {
     explicit SkillHero(std::uint8_t skill, std::uint8_t heroClass = Knight, std::int32_t map = 0)
     {
-        auto& runtime = world.Runtime();
-        runtime.map = map;
+        world.CurrentMap() = Client::Maps::MapId{map};
         terrain.attributes = std::make_unique<Client::Data::Terrain::TerrainAttributes>();
         auto& hero = Hero();
         hero.alive = true;
@@ -169,11 +171,11 @@ struct SkillHero
     }
     Client::Ui::GameUiState& Ui()
     {
-        return world.Runtime().ui;
+        return world.GameUi();
     }
     Client::Kernel::MouseState& Mouse()
     {
-        return world.Runtime().mouse;
+        return world.Mouse();
     }
 
     Client::Movement::GameMovementState& Movement()
@@ -183,6 +185,10 @@ struct SkillHero
     HeroSkillContext Context()
     {
         return HeroSkillContext{.world = world,
+                                .movement = world.Runtime().movement,
+                                .itemsState = world.Runtime().items,
+                                .guild = world.Runtime().guild,
+                                .monsterSkills = world.Runtime().tables.monsterSkills,
                                 .random = random,
                                 .skills = &skills,
                                 .playerSkeleton = &skeleton,
@@ -230,7 +236,7 @@ std::unique_ptr<SkillHero> AHeroClicking(std::uint8_t skill, std::uint8_t heroCl
 {
     auto tested = std::make_unique<SkillHero>(skill, heroClass, map);
     tested->Ui().rightClick = true;
-    tested->world.Runtime().selectedTargets[2] = static_cast<std::int32_t>(ChosenSlot);
+    tested->world.SelectedTargets()[2] = static_cast<std::int32_t>(ChosenSlot);
     return tested;
 }
 
@@ -343,7 +349,7 @@ TEST(HeroSkillsTest, TheRightClickChargesTheSkill28As3a)
         EXPECT_EQ(tested->Ui().rightHoldFrames, 1);
         EXPECT_EQ(tested->Hero().byte1bc, 0);
         // 0x57d419: the Wizard's is already 0x3a; the range is 0x28's (0x57d114, before charging it).
-        EXPECT_EQ(tested->world.Runtime().selectedTargets[4], -1);
+        EXPECT_EQ(tested->world.SelectedTargets()[4], -1);
         EXPECT_FLOAT_EQ(tested->Movement().selectedSkillRange, 7.0f);
     }
     {
@@ -392,7 +398,7 @@ TEST(HeroSkillsTest, TheAutoAttackUsesTheSkillWithTheOtherChosenInTwo)
         SCOPED_TRACE(map);
         auto tested = std::make_unique<SkillHero>(std::uint8_t{0x13}, Wizard, map);
         tested->Ui().autoAttack = true;
-        auto& targets = tested->world.Runtime().selectedTargets;
+        auto& targets = tested->world.SelectedTargets();
         targets[2] = static_cast<std::int32_t>(ChosenSlot);
         targets[4] = 2;
         const auto result = tested->Use();
@@ -411,7 +417,7 @@ TEST(HeroSkillsTest, TheAutoAttackUsesTheSkillWithTheOtherChosenInTwo)
     {
         auto tested = std::make_unique<SkillHero>(std::uint8_t{0x13}, Wizard);
         tested->Ui().autoAttack = true;
-        tested->world.Runtime().selectedTargets[4] = 2;
+        tested->world.SelectedTargets()[4] = 2;
         ASSERT_TRUE(tested->Use().HasValue());
     }
 }
@@ -487,7 +493,7 @@ TEST(HeroSkillsTest, TheSiegeSkillsNeedTheSiege)
         EXPECT_EQ(tested->Movement().followTarget, -1);
     }
     const auto tested = AHeroClicking(0x2c, Wizard, 30);
-    tested->world.Runtime().castleFlags.siegeActive = true;
+    tested->world.CastleFlags().siegeActive = true;
     const auto result = tested->Use();
     ASSERT_TRUE(result.HasValue()) << result.Error();
     ExpectTheWizardAimed(*tested);
@@ -577,14 +583,14 @@ TEST(HeroSkillsTest, TheAutoAttackChoosesTheOtherTargetByClassAndSkill)
             const auto tested = AHeroClicking(tried.skill, tried.heroClass, map);
             tested->Ui().autoAttack = true;
             static_cast<void>(tested->Use());
-            EXPECT_EQ(tested->world.Runtime().selectedTargets[4], tried.target);
+            EXPECT_EQ(tested->world.SelectedTargets()[4], tried.target);
         }
     }
     // In Chaos Castle nothing is chosen.
     const auto tested = AHeroClicking(0x13, Wizard, 18);
     tested->Ui().autoAttack = true;
     static_cast<void>(tested->Use());
-    EXPECT_EQ(tested->world.Runtime().selectedTargets[4], -1);
+    EXPECT_EQ(tested->world.SelectedTargets()[4], -1);
 }
 
 // 0x57d45d..0x57d4b0: a player with an action off the list does not use it and forgets the right button's frames (the
@@ -659,7 +665,7 @@ TEST(HeroSkillsTest, AKnightAimsAtTheChosenAndAsksForTheWeaponSkill)
             EXPECT_EQ(movement.weaponSkill.active, 1u);
             EXPECT_EQ(movement.weaponSkill.slot, 0u);
             EXPECT_EQ(movement.weaponSkill.target, static_cast<std::int32_t>(ChosenSlot));
-            EXPECT_EQ(tested->world.Runtime().ownRecordDepth, 0);
+            EXPECT_EQ(tested->world.OwnRecordDepth(), 0);
         }
     }
     // 0x57d617: a chosen one that 0x558bb0 does not let be attacked (an NPC) goes as −1.
@@ -691,7 +697,7 @@ TEST(HeroSkillsTest, TheMagicGladiatorGoesOnThroughTheKnightIntoTheWizardBranch)
         ASSERT_EQ(tested->sent.size(), 1u);
         EXPECT_EQ(ClearBytesOf(tested->sent[0]),
                   (std::vector<std::uint8_t>{0xc1, 0x0c, 0x1e, 0x0a, 182, 115, 0, 0, 0, 0xff, 0xff, 0}));
-        EXPECT_EQ(tested->world.Runtime().lastShotSkill, 0xau);
+        EXPECT_EQ(tested->world.LastShotSkill(), 0xau);
         EXPECT_EQ(tested->Hero().animation.action, 0x96);
         EXPECT_EQ(tested->Hero().movement, 0);
     }
@@ -748,7 +754,7 @@ TEST(HeroSkillsTest, TheWeaponSkillsGoToTheirTails)
         // 0x559a84..0x559a9f: 0x39 with a right-hand weapon from 0x212 to 0x411; its range of 0 leaves the chosen one
         // far and 0x559510 builds the path (case 5 of the arrival).
         const auto tested = AHeroClicking(0x13, Knight, 30);
-        tested->world.Runtime().castleFlags.siegeActive = true;
+        tested->world.CastleFlags().siegeActive = true;
         tested->world.OwnCharacter().SetSkillAt(0, 0x39);
         tested->Hero().hands[0].model = 0x300;
         const auto result = tested->Use();
@@ -834,7 +840,7 @@ TEST(HeroSkillsTest, WithoutAChosenTheSkillAimsAtTheTerrain)
 {
     {
         const auto tested = AHeroClicking(0x13, Knight);
-        tested->world.Runtime().selectedTargets[2] = -1;
+        tested->world.SelectedTargets()[2] = -1;
         auto context = tested->Context();
         context.pickTerrainPoint = []() -> Client::Core::Expected<std::optional<glm::vec3>, std::string>
         { return std::optional<glm::vec3>(glm::vec3(18399.0f, 11401.0f, 30.0f)); };
@@ -847,7 +853,7 @@ TEST(HeroSkillsTest, WithoutAChosenTheSkillAimsAtTheTerrain)
     }
     {
         const auto tested = AHeroClicking(0x13, Knight);
-        tested->world.Runtime().selectedTargets[2] = -1;
+        tested->world.SelectedTargets()[2] = -1;
         tested->Movement().targetX = 182;
         tested->Movement().targetY = 115;
         auto context = tested->Context();
@@ -859,7 +865,7 @@ TEST(HeroSkillsTest, WithoutAChosenTheSkillAimsAtTheTerrain)
     }
     {
         const auto tested = AHeroClicking(0x13, Knight);
-        tested->world.Runtime().selectedTargets[2] = -1;
+        tested->world.SelectedTargets()[2] = -1;
         const auto result = tested->Use();
         ASSERT_FALSE(result.HasValue());
         EXPECT_TRUE(Contains(result.Error(), "0x57ceea")) << result.Error();
@@ -961,7 +967,7 @@ TEST(HeroSkillsTest, TheRavenAttackOrderNeedsAnAttackableChosen)
         SCOPED_TRACE(chosen);
         RavenHero raven(0x7b);
         raven.tested->world.Actors()[ChosenSlot].byte88 = 4;
-        raven.tested->world.Runtime().selectedTargets[2] = chosen;
+        raven.tested->world.SelectedTargets()[2] = chosen;
         const auto result = raven.Use();
         ASSERT_TRUE(result.HasValue()) << result.Error();
         EXPECT_TRUE(raven.sent.empty());
@@ -1052,7 +1058,7 @@ TEST(HeroSkillsTest, AWeaponSkillShinesOnTheHero)
         const auto result = tested->Use();
         ASSERT_TRUE(result.HasValue()) << result.Error();
         EXPECT_EQ(tested->random.State(), expected.State());
-        EXPECT_EQ(tested->world.Runtime().lastSoundId, Client::Audio::SoundId{sound});
+        EXPECT_EQ(tested->world.LastSoundId(), Client::Audio::SoundId{sound});
         const auto& shine = tested->world.Particles().All()[0];
         EXPECT_TRUE(shine.alive);
         EXPECT_EQ(shine.type, 0x5fe);
@@ -1091,8 +1097,8 @@ TEST(HeroSkillsTest, TheShineOfATransformedHeroUsesItsSharedModel)
         ASSERT_TRUE(used.HasValue()) << used.Error();
         ASSERT_EQ(tested->sent.size(), 2u);
         EXPECT_EQ(ClearBytesOf(tested->sent[1])[2], 0x19);
-        EXPECT_TRUE(tested->world.Runtime().lastSoundId == Client::Audio::SoundId{0x3c} ||
-                    tested->world.Runtime().lastSoundId == Client::Audio::SoundId{0x3d});
+        EXPECT_TRUE(tested->world.LastSoundId() == Client::Audio::SoundId{0x3c} ||
+                    tested->world.LastSoundId() == Client::Audio::SoundId{0x3d});
         if (!full)
         {
             const auto& shine = tested->world.Particles().All()[0];
@@ -1261,7 +1267,7 @@ TEST(HeroSkillsTest, TheElfTripleShotSendsA1E)
         EXPECT_EQ(ClearBytesOf(tested->sent[0]),
                   (std::vector<std::uint8_t>{0xc1, 0x0c, 0x1e, 0x18, 182, 115, 0x60, 0, 0, 0x0a, 0x1b, 0}));
         EXPECT_FLOAT_EQ(tested->Hero().angles.z, 135.0f);
-        EXPECT_EQ(tested->world.Runtime().lastShotSkill, 0x18u);
+        EXPECT_EQ(tested->world.LastShotSkill(), 0x18u);
     }
 }
 
@@ -1298,7 +1304,7 @@ TEST(HeroSkillsTest, TheElfShotNeedsTheNameAndTheReach)
         ASSERT_TRUE(tested->Use().HasValue());
         EXPECT_EQ(tested->random.State(), expected.State());
         EXPECT_TRUE(tested->sent.empty());
-        EXPECT_EQ(tested->world.Runtime().lastShotSkill, 0u);
+        EXPECT_EQ(tested->world.LastShotSkill(), 0u);
     }
     {
         const auto tested = AnElfWithTheOption(0x36, 2);
@@ -1346,8 +1352,8 @@ TEST(HeroSkillsTest, TheTransformedElfShootsThroughTheArrowOf53e2b0)
             EXPECT_EQ(tested->random.State(), expected.State());
             ASSERT_EQ(tested->sent.size(), 1u);
             EXPECT_EQ(tested->Hero().animation.action, 1);
-            EXPECT_EQ(tested->world.Runtime().lastSoundId, Client::Audio::SoundId{0xd2});
-            EXPECT_EQ(tested->world.Runtime().lastShotSkill, 0u);
+            EXPECT_EQ(tested->world.LastSoundId(), Client::Audio::SoundId{0xd2});
+            EXPECT_EQ(tested->world.LastShotSkill(), 0u);
             EXPECT_EQ(tested->world.OwnCharacter().bytef04, probe.volleys);
             // The three shots of flag 1 turn the heading by 15, −30 and 15: it returns to the one of 0x5629b6.
             EXPECT_EQ(tested->Hero().angles.z, 135.0f);
@@ -1424,7 +1430,7 @@ TEST(HeroSkillsTest, TheElfShotWithoutMana)
         ASSERT_TRUE(again.HasValue()) << again.Error();
         ASSERT_EQ(tested->sent.size(), 1u);
         EXPECT_EQ(ClearBytesOf(tested->sent[0]), (std::vector<std::uint8_t>{0xc1, 6, 0x26, 42, 0, 0}));
-        EXPECT_EQ(tested->world.Runtime().ui.field5767954, 10);
+        EXPECT_EQ(tested->world.GameUi().field5767954, 10);
     }
 }
 
@@ -1452,7 +1458,10 @@ TEST(HeroSkillsTest, MovementForwardsTheModelOfTheTransformedElfShot)
     tested->Hero().type = 0x28;
     tested->Hero().animation.action = 0;
     const Client::Session::HeroMovementHooks hooks{};
-    Client::Movement::HeroMovementContext context{.world = tested->world, .random = tested->random};
+    Client::Movement::HeroMovementContext context{.world = tested->world,
+                                                  .movement = tested->world.Runtime().movement,
+                                                  .floorItems = tested->world.Runtime().items.floor,
+                                                  .random = tested->random};
     context.hooks = &hooks;
     context.input.ticksMs = tested->ticks;
     context.input.worldTime = tested->worldTime;
@@ -1464,7 +1473,7 @@ TEST(HeroSkillsTest, MovementForwardsTheModelOfTheTransformedElfShot)
     const auto used = Client::Movement::StepHeroMovement(context);
     ASSERT_TRUE(used.HasValue()) << used.Error();
     EXPECT_EQ(tested->Hero().animation.action, 1);
-    EXPECT_EQ(tested->world.Runtime().lastSoundId, Client::Audio::SoundId{0xd2});
+    EXPECT_EQ(tested->world.LastSoundId(), Client::Audio::SoundId{0xd2});
     EXPECT_EQ(tested->world.OwnCharacter().bytef04, 1);
     ASSERT_EQ(tested->sent.size(), 1u);
     EXPECT_EQ(tested->sent[0].packet.Opcode(), Client::Network::Opcode{0x1e});
@@ -1479,8 +1488,8 @@ TEST(HeroSkillsTest, TheWeaponApproachWalksTheSameWithACrywolfAltar)
     {
         auto tested = AHeroClicking(0x3c, Knight, 34);
         tested->world.Actors()[ChosenSlot].position = {19250.0f, 11550.0f, 0.0f};
-        tested->world.Runtime().crywolf.stage = 3;
-        tested->world.Runtime().chosenNpc.index = 30;
+        tested->world.Crywolf().stage = 3;
+        tested->world.ChosenNpc().index = 30;
         tested->world.Actors()[30].type = chosenType;
         const auto used = tested->Use();
         EXPECT_TRUE(used.HasValue()) << used.Error();

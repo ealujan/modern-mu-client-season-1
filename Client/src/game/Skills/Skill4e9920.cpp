@@ -1,8 +1,8 @@
 #include "Skills/Skill4e9920.h"
 
+#include "Math/FloatConstants.h"
 #include "Math/Ftol.h"
 
-#include <bit>
 #include <cstdint>
 #include <optional>
 
@@ -10,7 +10,7 @@ namespace Client::Skills
 {
 namespace
 {
-constexpr double NegativeHundredth = static_cast<double>(std::bit_cast<float>(std::uint32_t{0xbc23d70a})); // −0.01
+constexpr double NegativeHundredth = -Math::HundredthAsDouble;
 constexpr std::uint8_t NibbleBias = 8;
 constexpr unsigned HighNibble = 4;
 } // namespace

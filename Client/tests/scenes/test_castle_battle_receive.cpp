@@ -24,6 +24,9 @@
 #include "CastleSiege/CastleBattleState.h"
 #include "CastleSiege/CastleSiegeState.h"
 
+#include "Maps/MapId.h"
+#include "Session/SessionContexts.h"
+#include "support/CastleStates.h"
 #include "support/RecordingSink.h"
 #include "support/RegisteredPanel.h"
 #include "support/FakeTextureStore.h"
@@ -83,19 +86,21 @@ class CastleBattleReceiveTest : public ::testing::TestWithParam<std::int32_t>
 protected:
     CastleBattleReceiveTest() : m_world(std::make_unique<WorldState>()), m_random(Seed)
     {
-        m_world->Runtime().map = GetParam();
+        m_world->CurrentMap() = Client::Maps::MapId{GetParam()};
     }
 
     [[nodiscard]] CastleReceiveContext Context()
     {
         return CastleReceiveContext{.world = *m_world,
+                                    .castle = m_world->Runtime().castleSiege,
+                                    .chat = m_world->Runtime().chat,
                                     .random = m_random,
                                     .log = m_log,
                                     .measure = &m_measure,
                                     .texts = &m_texts,
                                     .send = [this](Client::Protocol::Outgoing packet)
                                     { m_sent.push_back(std::move(packet)); },
-                                    .answerThePanelDialog = &Client::Guild::AnswerThePanelDialog,
+                                    .answerThePanelDialog = &Client::Session::AnswerThePanelDialog,
                                     .tick = 77,
                                     .faunaModels = &m_faunaModels};
     }
@@ -139,9 +144,10 @@ protected:
     Client::Core::Log m_log{m_sink, Client::Core::LogLevel::Debug};
     Client::Tests::RegisteredPanel<Client::CastleSiege::CastlePanels> m_castlePanels{
         *m_world,
+        Client::Tests::CastleStatesOf(*m_world),
         m_random,
         [this](Client::Protocol::Outgoing packet) { m_sent.push_back(std::move(packet)); },
-        &Client::Guild::AnswerThePanelDialog,
+        &Client::Session::AnswerThePanelDialog,
         &m_measure,
         &m_texts,
         [] { return Client::Core::PixelSize{640, 480}; }};
@@ -197,7 +203,7 @@ TEST_P(CastleBattleReceiveTest, OwnerMarkUnpacksTheNibblesHighFirst)
 TEST_P(CastleBattleReceiveTest, HuntZoneInfoWritesTheWindowBeforeOpeningIt)
 {
     Apply(Battle::HuntZoneInfo{.mode = 2, .allowed = 9, .fee = 7000, .at0c = 11, .at10 = 22});
-    EXPECT_EQ(m_world->Runtime().panels.delegated.secondCastleSiege, 1);
+    EXPECT_EQ(m_world->Panels().delegated.secondCastleSiege, 1);
     const auto& window = Castle().huntZone;
     EXPECT_EQ(window.mode, 2);
     EXPECT_EQ(window.allowed, 1);
@@ -212,7 +218,7 @@ TEST_P(CastleBattleReceiveTest, HuntZoneInfoAndEntryWithZeroOpenTheFailureDialog
 {
     Castle().huntZone.fee = 5;
     Apply(Battle::HuntZoneInfo{.mode = 0});
-    auto& dialog = m_world->Runtime().panels.delegated.panelDialog;
+    auto& dialog = m_world->Panels().delegated.panelDialog;
     EXPECT_EQ(dialog.lines[0], "denegado");
     EXPECT_EQ(dialog.flags, Client::Ui::PanelDialogOk);
     EXPECT_EQ(Castle().huntZone.fee, 5u);
@@ -308,14 +314,14 @@ TEST_P(CastleBattleReceiveTest, SwitchHolderUpdatesItsHalfWithTheLastByteInZero)
 // 0x4ca799: the 0x14 clears +4..+6 with key 0x13d and +0x1f..+0x21 with any other; without an object, nothing.
 TEST_P(CastleBattleReceiveTest, ForgetTheSwitchHolderClearsTheKeyAndTheShownByte)
 {
-    auto& runtime = m_world->Runtime();
-    Client::CastleSiege::ForgetTheSwitchHolder(runtime, 0x013d);
-    EXPECT_FALSE(runtime.castleSiege.castleSiegeInfo.has_value());
+    auto& castle = Castle();
+    Client::CastleSiege::ForgetTheSwitchHolder(castle, 0x013d);
+    EXPECT_FALSE(castle.castleSiegeInfo.has_value());
 
     Apply(Holder(0x013d, 0x10));
     Apply(Holder(0x0002, 0x60));
-    Client::CastleSiege::ForgetTheSwitchHolder(runtime, 0x0777);
-    const auto& holders = *runtime.castleSiege.castleSiegeInfo;
+    Client::CastleSiege::ForgetTheSwitchHolder(castle, 0x0777);
+    const auto& holders = *castle.castleSiegeInfo;
     EXPECT_EQ(holders.at(3), 0x13);
     for (const std::size_t at : {std::size_t{4}, std::size_t{5}, std::size_t{6}})
     {
@@ -324,9 +330,9 @@ TEST_P(CastleBattleReceiveTest, ForgetTheSwitchHolderClearsTheKeyAndTheShownByte
     }
     EXPECT_EQ(holders.at(SwitchHolderHalf + 7), 0x67);
     // With the top bit, the whole key is not 0x13d.
-    Client::CastleSiege::ForgetTheSwitchHolder(runtime, 0x813d);
+    Client::CastleSiege::ForgetTheSwitchHolder(castle, 0x813d);
     EXPECT_EQ(holders.at(6), 0x16);
-    Client::CastleSiege::ForgetTheSwitchHolder(runtime, 0x013d);
+    Client::CastleSiege::ForgetTheSwitchHolder(castle, 0x013d);
     for (const std::size_t at : {std::size_t{4}, std::size_t{5}, std::size_t{6}})
         EXPECT_EQ(holders.at(at), 0) << at;
     EXPECT_EQ(holders.at(7), 0x17);
@@ -352,21 +358,20 @@ TEST_P(CastleBattleReceiveTest, CrownRegistrationKeepsUnsignedDurationWrapAndThe
     for (const auto& [elapsed, duration] : cases)
     {
         Apply(Battle::CrownRegistration{.result = 0, .elapsed = elapsed});
-        const auto& dialog = m_world->Runtime().panels.delegated.panelDialog;
+        const auto& dialog = m_world->Panels().delegated.panelDialog;
         EXPECT_EQ(dialog.timerMs, duration);
         EXPECT_EQ(dialog.owner, Client::Ui::PanelDialogOwner::CastleCrownRegistration);
         EXPECT_EQ(dialog.flags, Client::Ui::PanelDialogTimed);
         EXPECT_EQ(dialog.placed, 0);
     }
     Apply(Battle::CrownRegistration{.result = 255});
-    EXPECT_EQ(m_world->Runtime().panels.delegated.panelDialog.opened, 0u);
+    EXPECT_EQ(m_world->Panels().delegated.panelDialog.opened, 0u);
     ExpectNoRandom();
 }
 
 TEST_P(CastleBattleReceiveTest, SiegeSideClearsOnlyTheFirstOpposingBitAndZeroPreservesFlags)
 {
-    auto& runtime = m_world->Runtime();
-    auto& hero = Actor(runtime.hero);
+    auto& hero = Actor(m_world->HeroIndex());
     hero.flags78 = 0x80000u | 0x400000u | 0x800000u | 0x10u;
     Apply(Battle::SiegeSide{.side = 1});
     EXPECT_EQ(hero.flags78, 0xc40010u);

@@ -3,6 +3,7 @@
 
 #include "App/GameLoop.h"
 #include "Kernel/PacingMode.h"
+#include "Maps/MapId.h"
 #include "Platform/WindowState.h"
 #include "Core/Expected.h"
 #include "Core/IClock.h"
@@ -35,6 +36,7 @@
 #include "Camera/GameCamera.h"
 #include "Session/ModuleStates.h"
 #include "support/FakeClock.h"
+#include "support/FakeSceneFrameHooks.h"
 #include "support/GoldenDir.h"
 #include "support/FakeTextureStore.h"
 #include "support/LetterMeasure.h"
@@ -81,6 +83,7 @@ using Client::Scenes::IScene;
 using Client::Scenes::SceneFactory;
 using Client::Scenes::SceneManager;
 using Client::Tests::FakeClock;
+using Client::Tests::FakeSceneFrameHooks;
 using Client::Tests::FakeTextureStore;
 using Client::Tests::RecordingFrameTarget;
 using Client::Tests::RecordingSink;
@@ -231,48 +234,45 @@ private:
 };
 
 // The SceneManager with the test scenes, the fake clock, the recording canvas and a log that keeps its lines.
-// `polls` counts the times pollNetwork ran.
+// `polls` counts the times PollNetwork ran.
 struct Harness
 {
-    Harness()
-        : log(sink, LogLevel::Debug),
-          manager(
-              Factory(), stage.target, clock,
-              [this]() -> Expected<void, std::string>
-              {
-                  ++polls;
-                  if (pollFailure)
-                      return Unexpected(*pollFailure);
-                  return {};
-              },
-              log, [this]() { return std::exchange(order, std::nullopt); }, {},
-              [this](Duration now) { afterFrames.push_back(now); },
-              [this]() -> Expected<void, std::string>
-              {
-                  afterSteps.push_back(stage.journal.size());
-                  if (afterStepFailure)
-                      return Unexpected(*afterStepFailure);
-                  return {};
-              },
-              [this]() -> Expected<void, std::string>
-              {
-                  drawHooks.push_back(
-                      DrawHook{.after = false, .frameOpen = stage.target.FrameOpen(), .journal = stage.journal.size()});
-                  if (beforeDrawFailure)
-                      return Unexpected(*beforeDrawFailure);
-                  return {};
-              },
-              [this](SceneCanvas& canvas) -> Expected<void, std::string>
-              {
-                  drawHooks.push_back(DrawHook{.after = true,
-                                               .frameOpen = stage.target.FrameOpen(),
-                                               .journal = stage.journal.size(),
-                                               .screen = canvas.screen});
-                  if (afterDrawFailure)
-                      return Unexpected(*afterDrawFailure);
-                  return {};
-              })
+    Harness() : log(sink, LogLevel::Debug), manager(Factory(), stage.target, clock, hooks, log)
     {
+        hooks.pollNetwork = [this]() -> Expected<void, std::string>
+        {
+            ++polls;
+            if (pollFailure)
+                return Unexpected(*pollFailure);
+            return {};
+        };
+        hooks.takeSceneOrder = [this]() { return std::exchange(order, std::nullopt); };
+        hooks.afterSceneFrame = [this](Duration now) { afterFrames.push_back(now); };
+        hooks.afterSceneStep = [this]() -> Expected<void, std::string>
+        {
+            afterSteps.push_back(stage.journal.size());
+            if (afterStepFailure)
+                return Unexpected(*afterStepFailure);
+            return {};
+        };
+        hooks.beforeSceneDraw = [this]() -> Expected<void, std::string>
+        {
+            drawHooks.push_back(
+                DrawHook{.after = false, .frameOpen = stage.target.FrameOpen(), .journal = stage.journal.size()});
+            if (beforeDrawFailure)
+                return Unexpected(*beforeDrawFailure);
+            return {};
+        };
+        hooks.afterSceneDraw = [this](SceneCanvas& canvas) -> Expected<void, std::string>
+        {
+            drawHooks.push_back(DrawHook{.after = true,
+                                         .frameOpen = stage.target.FrameOpen(),
+                                         .journal = stage.journal.size(),
+                                         .screen = canvas.screen});
+            if (afterDrawFailure)
+                return Unexpected(*afterDrawFailure);
+            return {};
+        };
     }
 
     SceneFactory Factory()
@@ -326,6 +326,7 @@ struct Harness
     std::vector<DrawHook> drawHooks;
     std::optional<std::string> beforeDrawFailure;
     std::optional<std::string> afterDrawFailure;
+    FakeSceneFrameHooks hooks;
     SceneManager manager;
     InputState input;
 };
@@ -369,19 +370,19 @@ TEST(SceneManagerTest, APollFailureBeforeStartCannotBeClearedByStart)
     Log log(sink, LogLevel::Debug);
     int polls = 0;
     {
+        FakeSceneFrameHooks hooks(
+            [&polls]() -> Expected<void, std::string>
+            {
+                ++polls;
+                return Unexpected(std::string(polls == 1 ? "primero" : "segundo"));
+            });
         SceneManager manager(
             [&stage](SceneId id) -> std::unique_ptr<IScene>
             {
                 ++stage.created[id];
                 return std::make_unique<ProbeScene>(id, stage);
             },
-            stage.target, clock,
-            [&polls]() -> Expected<void, std::string>
-            {
-                ++polls;
-                return Unexpected(std::string(polls == 1 ? "primero" : "segundo"));
-            },
-            log);
+            stage.target, clock, hooks, log);
         manager.Poll();
         ASSERT_EQ(manager.Failure(), "primero");
         const auto started = manager.Start(FirstScene);
@@ -414,14 +415,13 @@ TEST(SceneManagerTest, PollFailureInGameLoopLeavesExactlyOnceWithoutDrawing)
     tested.pollFailure = "falló la aplicación";
     tested.stage.slots[SceneId::Loading] = {0x71e, 0x723};
     {
-        SceneManager manager(
-            tested.Factory(), tested.stage.target, tested.clock,
+        FakeSceneFrameHooks hooks(
             [&tested]() -> Expected<void, std::string>
             {
                 ++tested.polls;
                 return Unexpected(*tested.pollFailure);
-            },
-            tested.log);
+            });
+        SceneManager manager(tested.Factory(), tested.stage.target, tested.clock, hooks, tested.log);
         ASSERT_TRUE(manager.Start(SceneId::Loading).HasValue());
         EXPECT_EQ(tested.stage.textures.loaded, (std::vector<std::uint16_t>{0x71e, 0x723}));
         GameLoop loop(tested.clock, manager, PacingMode::Decoupled);
@@ -882,7 +882,8 @@ TEST(SceneManagerTest, TheSceneLeavesWhenTheManagerCloses)
     Harness tested;
     tested.stage.slots[SceneId::Loading] = {0x71e, 0x723};
     {
-        SceneManager closing(tested.Factory(), tested.stage.target, tested.clock, {}, tested.log);
+        FakeSceneFrameHooks hooks;
+        SceneManager closing(tested.Factory(), tested.stage.target, tested.clock, hooks, tested.log);
         ASSERT_TRUE(closing.Start(FirstScene).HasValue());
         ASSERT_EQ(tested.stage.textures.Size(), 2u);
     }
@@ -1104,7 +1105,8 @@ struct ManagerGameResources
         data = std::move(loadedData).Value();
         if (auto loadedModels = models.Load(dataRoot, textures, log); !loadedModels.HasValue())
             return loadedModels;
-        world.Runtime().map = 0; // The caller writes the world before 0x61a560, which keeps the observed one.
+        world.CurrentMap() =
+            Client::Maps::MapId{0}; // The caller writes the world before 0x61a560, which keeps the observed one.
         return Client::Session::LoadMap(0, {dataRoot, world, terrain, SceneId::Game, 0, cloth.random});
     }
     std::filesystem::path dataRoot = Client::Tests::GoldenDir();
@@ -1138,7 +1140,7 @@ TEST(SceneManagerTest, TheMosaicStaysUntilTheCounterIsThirty)
     const auto loaded = gameResources.Load(world, states.terrain, cloth, textures, log);
     ASSERT_TRUE(loaded.HasValue()) << loaded.Error();
     // 0x633f30: the selection already marked the world loaded.
-    world.Runtime().drawingEnabled = true;
+    world.DrawingEnabled() = true;
     const Client::Scenes::SceneContext context{.dataRoot = gameResources.dataRoot,
                                                .textures = textures,
                                                .log = log,
@@ -1146,6 +1148,7 @@ TEST(SceneManagerTest, TheMosaicStaysUntilTheCounterIsThirty)
                                                .world = &world,
                                                .states = &states};
     RecordingFrameTarget target({800, 600});
+    FakeSceneFrameHooks hooks;
     SceneManager manager(
         [&](SceneId id) -> std::unique_ptr<IScene>
         {
@@ -1161,7 +1164,7 @@ TEST(SceneManagerTest, TheMosaicStaysUntilTheCounterIsThirty)
             }
             return nullptr;
         },
-        target, clock, nullptr, log);
+        target, clock, hooks, log);
     const InputState input;
     // The draw of a GameLoop frame, which may have no steps: the network and the draw, if it does not hold.
     const auto draw = [&]()
@@ -1173,7 +1176,7 @@ TEST(SceneManagerTest, TheMosaicStaysUntilTheCounterIsThirty)
         }
     };
     ASSERT_TRUE(manager.Start(SceneId::WorldLoading).HasValue());
-    EXPECT_EQ(world.Runtime().movement.warpCounter, Client::Kernel::WorldLoadingWait);
+    EXPECT_EQ(world.Runtime().movement.warpCounter, Client::Movement::WorldLoadingWait);
     draw();
     ASSERT_EQ(target.frames.size(), 1u);
     EXPECT_EQ(target.frames[0].events.size(), 4u) << "el mosaico";
@@ -1275,7 +1278,7 @@ public:
 
     Expected<void, std::string> Enter() override
     {
-        m_world.Runtime().drawingEnabled = true;
+        m_world.DrawingEnabled() = true;
         return {};
     }
 
@@ -1332,14 +1335,14 @@ TEST(SceneManagerTest, GameSelectionGameHoldsAndReloadsAgain)
     Client::Kernel::WorldState world;
     Client::Tests::WindowPanels windowPanels{world, cloth.random};
     Client::Session::ModuleStates states;
-    Client::FrontEnd::SelectionState selection(world);
+    Client::FrontEnd::SelectionState selection(world, world.Runtime().guild);
     Client::Camera::GameCamera camera;
     Client::Camera::GameCameraInput cameraInput;
     ManagerGameResources gameResources;
     const auto loaded = gameResources.Load(world, states.terrain, cloth, textures, log);
     ASSERT_TRUE(loaded.HasValue()) << loaded.Error();
     // 0x633f30: the selection already marked the world loaded.
-    world.Runtime().drawingEnabled = true;
+    world.DrawingEnabled() = true;
     const Client::Scenes::SceneContext context{.dataRoot = gameResources.dataRoot,
                                                .textures = textures,
                                                .log = log,
@@ -1368,6 +1371,16 @@ TEST(SceneManagerTest, GameSelectionGameHoldsAndReloadsAgain)
     bool returning = false;
     bool choose = false;
     std::map<SceneId, int> created;
+    FakeSceneFrameHooks hooks(
+        [&]() -> Expected<void, std::string>
+        {
+            if (std::exchange(returning, false))
+            {
+                return Client::Session::ApplyReturnToSelection(resources);
+            }
+            return {};
+        });
+    hooks.takeSceneOrder = [&world]() { return std::exchange(world.OrderedScene(), std::nullopt); };
     SceneManager manager(
         [&](SceneId id) -> std::unique_ptr<IScene>
         {
@@ -1388,16 +1401,7 @@ TEST(SceneManagerTest, GameSelectionGameHoldsAndReloadsAgain)
             }
             return nullptr;
         },
-        target, clock,
-        [&]() -> Expected<void, std::string>
-        {
-            if (std::exchange(returning, false))
-            {
-                return Client::Session::ApplyReturnToSelection(resources);
-            }
-            return {};
-        },
-        log, [&world]() { return std::exchange(world.Runtime().orderedScene, std::nullopt); });
+        target, clock, hooks, log);
     const InputState input;
     const auto draw = [&]()
     {
@@ -1418,8 +1422,8 @@ TEST(SceneManagerTest, GameSelectionGameHoldsAndReloadsAgain)
     draw();
 
     EXPECT_EQ(manager.Current(), SceneId::Game) << "la orden entra en el próximo paso";
-    EXPECT_FALSE(world.Runtime().drawingEnabled);
-    EXPECT_EQ(world.Runtime().map, -1);
+    EXPECT_FALSE(world.DrawingEnabled());
+    EXPECT_EQ(Client::Maps::Number(world.CurrentMap()), -1);
     EXPECT_EQ(target.frames.size(), 1u) << "sin el mundo cargado, el juego no dibuja";
 
     manager.Step(input);
@@ -1432,7 +1436,7 @@ TEST(SceneManagerTest, GameSelectionGameHoldsAndReloadsAgain)
     choose = true;
     manager.Step(input);
     ASSERT_EQ(manager.Current(), SceneId::WorldLoading);
-    EXPECT_EQ(world.Runtime().movement.warpCounter, Client::Kernel::WorldLoadingWait);
+    EXPECT_EQ(world.Runtime().movement.warpCounter, Client::Movement::WorldLoadingWait);
     draw();
     ASSERT_EQ(target.frames.size(), 3u);
     EXPECT_EQ(target.frames[2].events.size(), 4u) << "el mosaico, otra vez";

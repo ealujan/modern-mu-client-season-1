@@ -7,14 +7,14 @@
 #include "Network/Packet.h"
 #include "Protocol/Events/Events.h"
 #include "Protocol/Outgoing.h"
-#include "Render/Text/FontSet.h"
-#include "Render/Text/IGlyphRasterizer.h"
 #include "ChaosMix/ChaosMixState.h"
 #include "Kernel/WorldRuntime.h"
 #include "Kernel/WorldState.h"
 #include "Ui/MessageArea.h"
 
+#include "Maps/MapId.h"
 #include "support/Bytes.h"
+#include "support/LetterMeasure.h"
 #include "support/SameBytes.h"
 #include "support/SceneDataFiles.h"
 #include "Protocol/Opcodes.h"
@@ -51,23 +51,15 @@ constexpr std::int32_t ChoiceDialog = 0xa2;
 constexpr std::int32_t UnmixDialog = 0xa4;
 constexpr std::int32_t ResultDialog = 0xa6;
 
-class LetterMeasure final : public Client::Render::Text::ITextMeasure
-{
-public:
-    [[nodiscard]] Client::Render::Text::TextExtent Measure(Client::Render::Text::FontKind,
-                                                           std::string_view text) const override
-    {
-        return {static_cast<int>(text.size()) * 6, 13};
-    }
-};
+using Client::Tests::LetterMeasure;
 
 struct Stage
 {
     explicit Stage(std::int32_t map, std::int32_t mode)
     {
         auto& runtime = world.Runtime();
-        runtime.map = map;
-        runtime.dialogs.current = WaitingDialog;
+        world.CurrentMap() = Client::Maps::MapId{map};
+        world.Dialogs().current = WaitingDialog;
         Client::ChaosMix::ChaosMixState& mix = runtime.chaosMix;
         mix.field6e5798 = 1;
         mix.jewels.mode = mode;
@@ -79,6 +71,10 @@ struct Stage
     [[nodiscard]] Client::Core::Expected<void, std::string> Answer(Client::Network::Subcode subcode, int result)
     {
         const Client::Events::In::EventPacketContext context{.world = world,
+                                                             .events = world.Runtime().events,
+                                                             .chat = world.Runtime().chat,
+                                                             .chaosMix = world.Runtime().chaosMix,
+                                                             .tables = world.Runtime().tables,
                                                              .random = random,
                                                              .texts = &texts,
                                                              .measure = &measure,
@@ -136,8 +132,8 @@ void ExpectTheChoice(Stage& stage, std::int32_t dialog)
     EXPECT_EQ(mix.jewels.refusal, 0);
     EXPECT_EQ(mix.jewels.kind, 0xff);
     EXPECT_EQ(mix.jewels.count, 20);
-    EXPECT_EQ(stage.world.Runtime().dialogs.current, dialog);
-    EXPECT_EQ(stage.world.Runtime().dialogs.pending, 0);
+    EXPECT_EQ(stage.world.Dialogs().current, dialog);
+    EXPECT_EQ(stage.world.Dialogs().pending, 0);
     EXPECT_TRUE(stage.sent.empty());
 }
 
@@ -185,7 +181,7 @@ TEST(JewelMixAnswersTest, TheSuccessOpensTheResultDialog)
         {
             auto stage = StageIn(map, Client::Network::ByteOf(subcode));
             ASSERT_TRUE(stage->Answer(subcode, 1).HasValue());
-            EXPECT_EQ(stage->world.Runtime().dialogs.current, ResultDialog);
+            EXPECT_EQ(stage->world.Dialogs().current, ResultDialog);
             EXPECT_TRUE(stage->Messages().empty());
             EXPECT_EQ(stage->Mix().field6e5798, 1);
             EXPECT_EQ(stage->Mix().jewels.refusal, 5);
@@ -231,7 +227,7 @@ TEST(JewelMixAnswersTest, OutOfTheTablesNothingHappens)
         auto stage = StageIn(0);
         ASSERT_TRUE(stage->Answer(subcode, result).HasValue());
         EXPECT_TRUE(stage->Messages().empty());
-        EXPECT_EQ(stage->world.Runtime().dialogs.current, WaitingDialog);
+        EXPECT_EQ(stage->world.Dialogs().current, WaitingDialog);
         EXPECT_EQ(stage->Mix().field6e5798, 1);
         EXPECT_TRUE(stage->sent.empty());
     }
@@ -249,7 +245,7 @@ TEST(JewelMixAnswersTest, WithAnotherModeTheReturnClosesTheMix)
     EXPECT_EQ(stage->Mix().jewels.mode, 0);
     EXPECT_EQ(stage->Mix().jewels.count, 0xff);
     EXPECT_EQ(stage->Mix().jewels.price, -1);
-    EXPECT_EQ(stage->world.Runtime().dialogs.current, 0);
+    EXPECT_EQ(stage->world.Dialogs().current, 0);
 }
 
 // The sprintf of 0x4e45ad writes into 0x100 bytes: a sentence of 0x100 or more (with its 0) stops.

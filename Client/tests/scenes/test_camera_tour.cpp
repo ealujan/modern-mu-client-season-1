@@ -16,7 +16,6 @@
 #include "FrontEnd/SelectionState.h"
 #include "Session/ModuleStates.h"
 #include "Kernel/WorldEntryResources.h"
-#include "Kernel/WorldRuntime.h"
 #include "Kernel/WorldState.h"
 #include "Camera/GameCamera.h"
 #include "Particles/Particles.h"
@@ -25,6 +24,8 @@
 #include "Terrain/WorldTerrain.h"
 #include "Audio/SoundId.h"
 
+#include "Kernel/WorldRuntime.h"
+#include "Maps/MapId.h"
 #include "support/FakeTextureStore.h"
 #include "support/GoldenDir.h"
 #include "support/PlayerActors.h"
@@ -76,12 +77,12 @@ struct Tour
         hero = Client::Tests::UnarmedPlayer();
         hero.alive = true;
         hero.key = 7;
-        world.Runtime().hero = 0;
+        world.SetHero(0);
     }
 
     [[nodiscard]] CameraTour& State()
     {
-        return world.Runtime().cameraTour;
+        return world.CameraTour();
     }
 
     // The tour running from script stage `scriptStage`, with the camera still.
@@ -142,7 +143,7 @@ struct Tour
     Client::Kernel::WorldState world;
     Client::Session::ModuleStates states;
     std::filesystem::path dataRoot;
-    Client::FrontEnd::SelectionState selection{world};
+    Client::FrontEnd::SelectionState selection{world, world.Runtime().guild};
     Client::Camera::GameCamera camera;
     Client::Camera::GameCameraInput input;
     Client::Models::ClothWorld cloth{.random = CrtRandom(Seed)};
@@ -163,7 +164,7 @@ TEST(CameraTourTest, TheSecondStageStartsTheTourFiveSecondsLater)
     {
         SCOPED_TRACE(map);
         auto tested = std::make_unique<Tour>();
-        tested->world.Runtime().map = map;
+        tested->world.CurrentMap() = Client::Maps::MapId{map};
         CameraTour& tour = tested->State();
         tour.stage = 2;
         ASSERT_TRUE(tested->Step(1000).HasValue());
@@ -246,7 +247,7 @@ TEST(CameraTourTest, TheCameraLeavesFromTheHeroAndArrivesAtTheCell)
     {
         SCOPED_TRACE(map);
         auto tested = std::make_unique<Tour>();
-        tested->world.Runtime().map = map;
+        tested->world.CurrentMap() = Client::Maps::MapId{map};
         tested->withResources = false;
         const glm::vec3 hero{CellCenter(0x71), CellCenter(0xe8) - 900.0f, 50.0f};
         tested->world.Actors()[0].position = hero;
@@ -354,7 +355,7 @@ TEST(CameraTourTest, TheScriptActorsTurnThenWalkToTheirCell)
     {
         SCOPED_TRACE(map);
         auto tested = std::make_unique<Tour>();
-        tested->world.Runtime().map = map;
+        tested->world.CurrentMap() = Client::Maps::MapId{map};
         tested->Running(1, true, 4);
         ActorState& there = tested->ScriptActor(1, 10000, {0x72 * 100 + 20.0f, 0xea * 100 + 70.0f, 0.0f}, 45.0f);
         ActorState& turning = tested->ScriptActor(2, 0x2711, {CellCenter(0x70), CellCenter(0xe8) - 500.0f, 0.0f});
@@ -364,9 +365,10 @@ TEST(CameraTourTest, TheScriptActorsTurnThenWalkToTheirCell)
         tour.turning[2] = true;
         ActorState walked = facing;
         walked.baseMovementSpeed = 0xc;
-        ASSERT_TRUE(Client::Actors::UpdateActorPosition(
-                        walked, {tested->world.Runtime(), tested->cloth.random, [](float, float) { return 0.0; }})
-                        .HasValue());
+        ASSERT_TRUE(
+            Client::Actors::UpdateActorPosition(walked, {tested->world.MovementSpeed(), tested->world.CurrentMap(),
+                                                         tested->cloth.random, [](float, float) { return 0.0; }})
+                .HasValue());
         const auto before = tested->cloth.random.State();
         ASSERT_TRUE(tested->Step().HasValue());
         EXPECT_EQ(tested->cloth.random.State(), before);
@@ -435,7 +437,7 @@ protected:
         EXPECT_TRUE(loaded.HasValue()) << loaded.Error();
         if (loaded.HasValue())
             tour->states.terrain.current = std::move(loaded).Value();
-        tour->world.Runtime().map = map;
+        tour->world.CurrentMap() = Client::Maps::MapId{map};
         tour->dataRoot = m_dataRoot;
         return tour;
     }
@@ -529,7 +531,7 @@ TEST_F(CameraTourActorsTest, TheGuardsCompleteTheirArrivalInCrywolf)
         EXPECT_EQ(tested->State().step, map == CrywolfMap ? 2 : 1);
         if (map != CrywolfMap)
             continue;
-        EXPECT_EQ(tested->world.Runtime().lastSoundId, Client::Audio::SoundId{0x243});
+        EXPECT_EQ(tested->world.LastSoundId(), Client::Audio::SoundId{0x243});
         const auto* skeleton = tested->states.assets.fauna.SkeletonOf(Client::Models::ModelId{0x1ae});
         ASSERT_NE(skeleton, nullptr);
         ASSERT_GT(skeleton->actions.size(), 2u);
@@ -570,7 +572,7 @@ TEST_F(CameraTourActorsTest, TheBarrierArrivalContinuesAcrossPartialAndFullPools
         ASSERT_TRUE(stepped.HasValue()) << stepped.Error();
         EXPECT_EQ(tested->State().step, 1);
         EXPECT_EQ(tested->State().nextActorKey, 10001);
-        EXPECT_EQ(tested->world.Runtime().lastSoundId, Client::Audio::SoundId{0x243});
+        EXPECT_EQ(tested->world.LastSoundId(), Client::Audio::SoundId{0x243});
         EXPECT_EQ(tested->cloth.random.State(), expected.State());
         if (capacity.joints >= 10)
         {

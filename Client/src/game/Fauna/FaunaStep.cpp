@@ -6,6 +6,7 @@
 #include "Data/Terrain/TerrainAttributes.h"
 #include "Data/Terrain/TerrainLight.h"
 #include "Data/Terrain/TerrainMapping.h"
+#include "Maps/MapId.h"
 #include "Math/OriginalRetainedMath.h"
 #include "Math/OriginalRotation.h"
 #include "Models/Skeleton.h"
@@ -13,7 +14,7 @@
 #include "Fauna/FaunaMotion.h"
 #include "Fauna/FaunaObject.h"
 #include "Fauna/FaunaState.h"
-#include "Kernel/WorldRuntime.h"
+#include "Kernel/WorldState.h"
 #include "Fauna/Birds.h"
 #include "Fauna/Fish.h"
 #include "Math/Ftol.h"
@@ -57,7 +58,7 @@ class BirdServices final : public Fauna::IBirdStepServices
 {
 public:
     explicit BirdServices(FaunaStepContext& context) : m_context(context) {}
-    std::int32_t Map() override
+    Maps::MapId Map() override
     {
         return m_context.map;
     }
@@ -97,11 +98,11 @@ public:
     std::error_code Audio(std::int32_t id, std::byte* owner) override
     {
         m_context.fauna.Sound(id, owner);
-        if (m_context.runtime != nullptr)
+        if (m_context.world != nullptr)
         {
             const auto* bird = reinterpret_cast<const FaunaObject*>(owner);
-            m_context.runtime->RequestSound(Audio::SoundId{id},
-                                            bird != nullptr ? std::optional{bird->position} : std::nullopt);
+            m_context.world->RequestSound(Audio::SoundId{id},
+                                          bird != nullptr ? std::optional{bird->position} : std::nullopt);
         }
         return {};
     }
@@ -233,11 +234,11 @@ public:
     Core::Expected<std::int32_t, std::error_code> Sound(std::int32_t id, void* owner, std::int32_t loop) override
     {
         m_context.fauna.Sound(id, owner);
-        if (m_context.runtime != nullptr)
+        if (m_context.world != nullptr)
         {
             const auto* fish = static_cast<const FaunaObject*>(owner);
-            m_context.runtime->RequestSound(Audio::SoundId{id},
-                                            fish != nullptr ? std::optional{fish->position} : std::nullopt, loop != 0);
+            m_context.world->RequestSound(Audio::SoundId{id},
+                                          fish != nullptr ? std::optional{fish->position} : std::nullopt, loop != 0);
         }
         return std::int32_t{0};
     }

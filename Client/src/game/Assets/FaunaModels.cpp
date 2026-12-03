@@ -11,6 +11,7 @@
 #include "Data/Models/ModelFiles.h"
 #include "Data/Textures/Sampling.h"
 #include "Data/Textures/TextureSet.h"
+#include "Maps/MapId.h"
 #include "Render/ITextureStore.h"
 #include "Models/ModelTextureSlots.h"
 #include "Models/Skeleton.h"
@@ -100,7 +101,7 @@ Core::Expected<void, std::string> FaunaModels::Prepare(std::int32_t monster, Fau
     if (monster != IcarusMonster && monster != KalimaMonster)
         return Core::Unexpected(std::string("612d90: familia de recurso de fauna no admitida"));
     // The texture folder only changes with 0x46..0x48 and 0x4a: the one of 0x1f and 0x21 is the monsters' on every map.
-    constexpr std::int32_t AnyMap = 0;
+    constexpr Maps::MapId AnyMap = Maps::LorenciaMap;
     return LoadMonster(monster, AnyMap, context);
 }
 
@@ -286,7 +287,7 @@ Core::Expected<void, std::string> FaunaModels::ApplyMonsterTables(std::int32_t n
     return {};
 }
 
-Core::Expected<void, std::string> FaunaModels::LoadMonster(std::int32_t number, std::int32_t map,
+Core::Expected<void, std::string> FaunaModels::LoadMonster(std::int32_t number, Maps::MapId map,
                                                            FaunaModelLoadContext& context)
 {
     const auto model = static_cast<std::uint16_t>(FirstMonsterModel + number);
@@ -316,7 +317,7 @@ Core::Expected<void, std::string> FaunaModels::LoadMonster(std::int32_t number, 
     if (auto applied = ApplyMonsterTables(number, entry, context); !applied.HasValue())
         return applied;
     // 0x613127: the case of the `number` switch with its sound table (0x612c80), also in the table of the attack steps
-    // (WorldRuntime::modelSounds).
+    // (WorldState::ModelSounds()).
     if (context.sounds != nullptr)
         Sound::WriteMonsterSounds(number, *context.sounds);
     return {};

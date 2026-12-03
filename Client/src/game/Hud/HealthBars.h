@@ -2,7 +2,7 @@
 
 #include "Core/Expected.h"
 #include "GameApi.h"
-#include "Kernel/WorldRuntime.h"
+#include "Kernel/QueuedHealthBar.h"
 
 #include <deque>
 #include <string>

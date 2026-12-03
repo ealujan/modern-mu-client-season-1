@@ -9,7 +9,6 @@
 #include "CastleSiege/SiegeBattleUi.h"
 #include "CastleSiege/CastleWindowSupport.h"
 #include "CastleSiege/CastleWindows.h"
-#include "Kernel/WorldRuntime.h"
 #include "Kernel/CastleTaxes.h"
 #include "Kernel/WorldState.h"
 #include "CastleSiege/CastleSiegeState.h"
@@ -68,13 +67,13 @@ Core::Expected<void, std::string> ShowMessage(const CastleReceiveContext& contex
     {
         return Core::Unexpected("el texto " + std::to_string(index) + " de Text.bmd no está");
     }
-    return Chat::AddGameMessage(context.world.Runtime(), *context.measure, context.screen, std::string_view{},
+    return Chat::AddGameMessage(context.world, context.chat, *context.measure, context.screen, std::string_view{},
                                 CString(*text), Ui::SystemMessage);
 } // namespace Client::CastleSiege::In
 
 CastleSiege::CastleSiegeState& CastleOf(const CastleReceiveContext& context)
 {
-    return context.world.Runtime().castleSiege;
+    return context.castle;
 }
 
 // What falls outside 0x7d5c504..0x7d5c658: the original writes anyway (Q-C1360); MuRet discards the whole packet.
@@ -159,7 +158,7 @@ Core::Expected<void, std::string> ApplyState(const Castle::CastleState& state, c
         {
             return Core::Unexpected(std::move(opened).Error());
         }
-        StoreTheCastleState(state, context.world.Runtime());
+        StoreTheCastleState(state, context.world, context.castle);
         return {};
     }
     case 3:
@@ -433,15 +432,15 @@ Core::Expected<void, std::string> ApplyMoneyOut(const Castle::MoneyOutResult& ou
 }
 
 // B2 1A, 0x4e54f6.
-void ApplySiegeFlags(const Castle::SiegeFlags& flags, Kernel::WorldRuntime& runtime)
+void ApplySiegeFlags(const Castle::SiegeFlags& flags, CastleSiege::CastleSiegeState& castle)
 {
     if (flags.which == 1)
     {
-        runtime.castleSiege.taxes.chaosBox = flags.value;
+        castle.taxes.chaosBox = flags.value;
     }
     else if (flags.which == 2)
     {
-        runtime.castleSiege.taxes.shop = flags.value;
+        castle.taxes.shop = flags.value;
     }
 }
 
@@ -561,16 +560,15 @@ Core::Expected<void, std::string> ApplyMinimapPoints(const Castle::MinimapPoints
                                                      const CastleReceiveContext& context)
 {
     constexpr std::uint8_t MinimapPanelKind = 2;
-    if (context.world.Runtime().castleSiege.siegePanelKind != MinimapPanelKind)
+    if (context.castle.siegePanelKind != MinimapPanelKind)
     {
         return {};
     }
     // 0x411e80: clears the vector before the loop, even without points; +0x20 goes back to 1.
-    auto& runtime = context.world.Runtime();
-    runtime.castleSiege.siegePanel.members.clear();
-    runtime.castleSiege.siegePanel.membersHidden = 1;
+    context.castle.siegePanel.members.clear();
+    context.castle.siegePanel.membersHidden = 1;
     for (const auto& point : points.points)
-        AppendSiegePanelMember(runtime, 0, point.x, point.y);
+        AppendSiegePanelMember(context.castle, 0, point.x, point.y);
     return {};
 }
 
@@ -605,10 +603,11 @@ void StrNCopy(const std::array<std::byte, Size>& from, std::array<std::uint8_t, 
 }
 } // namespace
 
-void StoreTheCastleState(const Protocol::CastleSiege::CastleState& state, Kernel::WorldRuntime& runtime)
+void StoreTheCastleState(const Protocol::CastleSiege::CastleState& state, Kernel::WorldState& world,
+                         CastleSiege::CastleSiegeState& castle)
 {
-    CastleSiege::SiegeRegistrationWindow& window = runtime.castleSiege.registration;
-    runtime.panels.delegated.castleSiege = 1;
+    CastleSiege::SiegeRegistrationWindow& window = castle.registration;
+    world.Panels().delegated.castleSiege = 1;
     window.state = state.state;
     StrNCopy(state.ownerGuild, window.ownerGuild);
     StrNCopy(state.ownerMaster, window.ownerMaster);
@@ -653,7 +652,7 @@ Core::Expected<void, std::string> ApplyCastleSiegePacket(const Protocol::CastleS
                 return ApplyMoneyOut(received, context);
             else if constexpr (std::is_same_v<Received, Castle::SiegeFlags>)
             {
-                ApplySiegeFlags(received, context.world.Runtime());
+                ApplySiegeFlags(received, context.castle);
                 return {};
             }
             else if constexpr (std::is_same_v<Received, Castle::HuntZoneGateResult>)

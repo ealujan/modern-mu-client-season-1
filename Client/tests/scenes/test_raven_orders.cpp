@@ -11,11 +11,11 @@
 #include "FrontEnd/LoginModels.h"
 #include "FrontEnd/SelectionState.h"
 #include "Kernel/WorldEntryResources.h"
-#include "Kernel/WorldRuntime.h"
 #include "Kernel/WorldState.h"
 #include "Camera/GameCamera.h"
 #include "Audio/SoundId.h"
 
+#include "Kernel/WorldRuntime.h"
 #include "support/PlayerActors.h"
 #include "support/RecordingSink.h"
 
@@ -44,7 +44,7 @@ struct Ravens
 {
     Ravens()
     {
-        world.Runtime().hero = LordIndex;
+        world.SetHero(LordIndex);
         ActorState lord = Client::Tests::UnarmedPlayer(4);
         lord.alive = true;
         lord.key = LordKey;
@@ -76,7 +76,7 @@ struct Ravens
     }
 
     Client::Kernel::WorldState world;
-    Client::FrontEnd::SelectionState selection{world};
+    Client::FrontEnd::SelectionState selection{world, world.Runtime().guild};
     Client::Camera::GameCamera camera;
     Client::Camera::GameCameraInput input;
     Client::Models::ClothWorld cloth;
@@ -146,7 +146,7 @@ TEST(RavenOrdersTest, TheAttackOfKindZeroCharges)
     EXPECT_EQ(raven.speed, static_cast<float>(roll) + 20.0f);
     EXPECT_EQ(raven.target, MonsterIndex);
     EXPECT_EQ(raven.target3b0, MonsterIndex);
-    EXPECT_EQ(tested->world.Runtime().lastSoundId, Client::Audio::SoundId{0x1d2});
+    EXPECT_EQ(tested->world.LastSoundId(), Client::Audio::SoundId{0x1d2});
     EXPECT_EQ(tested->cloth.random.State(), expected.State());
 }
 
@@ -157,7 +157,7 @@ TEST(RavenOrdersTest, TheAttackOfKindOneShouts)
     tested->Attack(1);
     EXPECT_EQ(tested->Raven().state, 6);
     EXPECT_EQ(tested->Raven().byte1ad, 0);
-    EXPECT_EQ(tested->world.Runtime().lastSoundId, Client::Audio::SoundId{0x1d0});
+    EXPECT_EQ(tested->world.LastSoundId(), Client::Audio::SoundId{0x1d0});
     EXPECT_EQ(tested->cloth.random.State(), 1u);
 }
 
@@ -167,7 +167,7 @@ TEST(RavenOrdersTest, TheKindWrapsIntoTheState)
     auto tested = std::make_unique<Ravens>();
     tested->Attack(0xfd);
     EXPECT_EQ(tested->Raven().state, 2);
-    EXPECT_FALSE(tested->world.Runtime().lastSoundId.has_value());
+    EXPECT_FALSE(tested->world.LastSoundId().has_value());
     EXPECT_EQ(tested->cloth.random.State(), 1u);
 }
 
@@ -196,7 +196,7 @@ TEST(RavenOrdersTest, TheOwnerFlagsCutTheAttackShort)
 TEST(RavenOrdersTest, TheAttackReachesTheRavenOfAnotherLord)
 {
     auto tested = std::make_unique<Ravens>();
-    tested->world.Runtime().hero = 0;
+    tested->world.SetHero(0);
     tested->Attack(1);
     EXPECT_EQ(tested->Raven().state, 6);
 }

@@ -3,10 +3,10 @@
 #include "Core/Expected.h"
 #include "Crt/CrtRandom.h"
 #include "Items/ItemsState.h"
+#include "Kernel/PetStats.h"
 #include "Tables/ItemTable.h"
 #include "Protocol/Session/Logout.h"
 #include "Protocol/Npc/NpcWindows.h"
-#include "Protocol/Outgoing.h"
 #include "Models/LogicalAccess.h"
 #include "ChaosMix/ChaosMix.h"
 #include "Ui/GameUiContext.h"
@@ -16,11 +16,12 @@
 #include "Kernel/NpcGrids.h"
 #include "Kernel/MouseState.h"
 #include "Kernel/OwnCharacterRecord.h"
-#include "Kernel/WorldRuntime.h"
+#include "Items/ItemsState.h"
 #include "Kernel/WorldState.h"
 #include "Ui/GameUiState.h"
 #include "Ui/MessageArea.h"
 #include "Ui/PanelRegistry.h"
+#include "Ui/WindowSends.h"
 #include "Kernel/ItemState.h"
 
 #include <algorithm>
@@ -129,7 +130,7 @@ void ConsumeTheClick(Kernel::MouseState& mouse)
 // them.
 std::optional<std::size_t> PressedButton(const Ui::GameUiContext& context, std::int32_t firstTop, std::int32_t step)
 {
-    if (!context.world.Runtime().mouse.pendingClick)
+    if (!context.world.Mouse().pendingClick)
         return std::nullopt;
     std::size_t button = 0;
     for (std::int32_t top = firstTop; top < ButtonsEnd; top += step, ++button)
@@ -138,13 +139,6 @@ std::optional<std::size_t> PressedButton(const Ui::GameUiContext& context, std::
             return button;
     }
     return std::nullopt;
-}
-
-Core::Expected<void, std::string> Send(const TrainerSender& send, Protocol::Outgoing packet, std::string_view what)
-{
-    if (!send)
-        return Core::Unexpected(std::format("{} sin la sesión", what));
-    return send(std::move(packet));
 }
 
 // 0x555190(0x6e57a4, text 1211, 2).
@@ -160,7 +154,6 @@ Core::Expected<void, std::string> WarnTheBoxIsNotEmpty(const Items::InventorySer
 Core::Expected<std::optional<Items::RepairPrice>, std::string> PriceThePet(const PetQuoteContext& context,
                                                                            const Pet& pet, bool& found)
 {
-    Kernel::WorldRuntime& runtime = context.world.Runtime();
     const Kernel::ItemState& item = context.world.OwnCharacter().equipment[pet.slot];
     const Models::LogicalAccess own(context.ownRecordDepth, context.random, Models::OwnRecordCloseRandoms);
     found = item.id == pet.type;
@@ -175,8 +168,8 @@ Core::Expected<std::optional<Items::RepairPrice>, std::string> PriceThePet(const
     const std::uint16_t maximum = Items::MaxDurability(item, *record, level);
     if (item.durability >= maximum)
         return std::optional<Items::RepairPrice>{};
-    const Items::PetPriceLevels pets{.raven = runtime.pets[Kernel::RavenPetStats].level,
-                                     .horse = runtime.pets[Kernel::DarkHorsePetStats].level};
+    const Items::PetPriceLevels pets{.raven = context.world.PetStats()[Kernel::RavenPetStats].level,
+                                     .horse = context.world.PetStats()[Kernel::DarkHorsePetStats].level};
     auto price = Items::ItemPrice(item, *context.items, Items::RepairPriceMode, pets);
     if (!price.HasValue())
         return Core::Unexpected(std::move(price).Error());
@@ -187,14 +180,13 @@ Core::Expected<std::optional<Items::RepairPrice>, std::string> PriceThePet(const
 
 void OpenTheTrainer(Kernel::WorldState& world, std::int32_t mode)
 {
-    Kernel::WorldRuntime& runtime = world.Runtime();
-    runtime.panels.delegated.trainer = mode;
-    runtime.npcGrids.trainerBox = Kernel::EmptyTrainerBox();
+    world.Panels().delegated.trainer = mode;
+    world.NpcGrids().trainerBox = Kernel::EmptyTrainerBox();
 }
 
 bool TrainerBoxHasItems(const Kernel::WorldState& world)
 {
-    return std::ranges::any_of(world.Runtime().npcGrids.trainerBox,
+    return std::ranges::any_of(world.NpcGrids().trainerBox,
                                [](const Kernel::ItemState& cell) { return cell.id != EmptyCell; });
 }
 
@@ -207,10 +199,11 @@ Core::Expected<bool, std::string> CloseTheTrainer(Kernel::WorldState& world, con
             return Core::Unexpected(std::move(warned).Error());
         return false;
     }
-    Ui::DelegatedPanels& delegated = world.Runtime().panels.delegated;
+    Ui::DelegatedPanels& delegated = world.Panels().delegated;
     delegated.field724584 = 0;
     delegated.trainer = 0;
-    if (auto sent = Send(send, Protocol::Session::WriteWindowClose(), "0x449ad1: el C1 03 31"); !sent.HasValue())
+    if (auto sent = Ui::SendThrough(send, Protocol::Session::WriteWindowClose(), "0x449ad1: el C1 03 31");
+        !sent.HasValue())
         return Core::Unexpected(std::move(sent).Error());
     return true;
 }
@@ -222,16 +215,15 @@ std::uint32_t TrainerMixPrice(std::uint8_t kind)
 
 void ScanTheTrainerBox(Kernel::WorldState& world, Crt::CrtRandom& random)
 {
-    Kernel::WorldRuntime& runtime = world.Runtime();
-    runtime.panels.delegated.field724584 = 0;
-    runtime.panels.delegated.trainerZenShort = 0;
+    world.Panels().delegated.field724584 = 0;
+    world.Panels().delegated.trainerZenShort = 0;
     std::int32_t bless = 0;
     std::int32_t soul = 0;
     std::int32_t creation = 0;
     std::int32_t chaos = 0;
     std::int32_t horse = 0;
     std::int32_t raven = 0;
-    for (const Kernel::ItemState& cell : runtime.npcGrids.trainerBox)
+    for (const Kernel::ItemState& cell : world.NpcGrids().trainerBox)
     {
         if (cell.id == EmptyCell || cell.occupied == 0)
             continue;
@@ -260,17 +252,17 @@ void ScanTheTrainerBox(Kernel::WorldState& world, Crt::CrtRandom& random)
         kind = RavenMix;
     else
         return;
-    runtime.panels.delegated.field724584 = kind;
+    world.Panels().delegated.field724584 = kind;
     // 0x44af07..0x44b185: the own record opened to read the zen.
-    const Models::LogicalAccess own(runtime.ownRecordDepth, random, Models::OwnRecordCloseRandoms);
+    const Models::LogicalAccess own(world.OwnRecordDepth(), random, Models::OwnRecordCloseRandoms);
     if (world.OwnCharacter().zen < MixPrices[kind])
-        runtime.panels.delegated.trainerZenShort = 1;
+        world.Panels().delegated.trainerZenShort = 1;
 }
 
 void ForgetThePetTooltipQuery(Kernel::WorldState& world)
 {
     // 0x421d90: REP STOSD of 18 DWORDs from 0x723918. The key 0x723914 and the stats 0x723960 stay out.
-    Kernel::PetTooltipQuery& query = world.Runtime().petTooltipQuery;
+    Kernel::PetTooltipQuery& query = world.PetTooltipQuery();
     query.type = 0;
     query.scalar = 0;
 }
@@ -281,7 +273,7 @@ Core::Expected<PetRecoveryQuote, std::string> QuoteThePetRecovery(const PetQuote
         return Core::Unexpected(std::format("0x44b306: 0x44b190 con {} lee la mascota del buffer", button + 1));
     const Pet& pet = Pets[button];
     if (context.writesGlobals)
-        context.world.Runtime().items.field78abb10 = 0;
+        context.itemsState.field78abb10 = 0;
     bool found = false;
     auto repair = PriceThePet(context, pet, found);
     if (!repair.HasValue())
@@ -306,14 +298,15 @@ Core::Expected<PetRecoveryQuote, std::string> QuoteThePetRecovery(const PetQuote
         .price = price, .line = PetQuoteLine::Cost, .number = priced ? priced->text : std::string{}};
 }
 
-Core::Expected<void, std::string> StepTheTrainer(const Ui::GameUiContext& context, Ui::PanelRegistry& panels)
+Core::Expected<void, std::string> StepTheTrainer(const Ui::GameUiContext& context, Ui::PanelRegistry& panels,
+                                                 Items::ItemsState& items)
 {
-    switch (context.world.Runtime().panels.delegated.trainer)
+    switch (context.world.Panels().delegated.trainer)
     {
     case TrainerMenuMode:
         return StepTheTrainerMenu(context, panels);
     case TrainerRecoveryMode:
-        return StepThePetRecovery(context);
+        return StepThePetRecovery(context, items);
     case TrainerBoxMode:
         return StepTheTrainerBox(context, panels);
     case IdleMode:
@@ -324,43 +317,41 @@ Core::Expected<void, std::string> StepTheTrainer(const Ui::GameUiContext& contex
 
 Core::Expected<void, std::string> StepTheTrainerMenu(const Ui::GameUiContext& context, Ui::PanelRegistry& panels)
 {
-    Kernel::WorldRuntime& runtime = context.world.Runtime();
     if (Inside(context, SmallWindow))
-        runtime.ui.mouseOnUi = 1;
+        context.world.GameUi().mouseOnUi = 1;
     const std::optional<std::size_t> pressed = PressedButton(context, MenuFirstTop, MenuStep);
     if (!pressed)
     {
-        if (!Inside(context, SmallClose) || !runtime.mouse.pendingClick)
+        if (!Inside(context, SmallClose) || !context.world.Mouse().pendingClick)
             return {};
-        ConsumeTheClick(runtime.mouse);
+        ConsumeTheClick(context.world.Mouse());
         auto closed = CloseTheTrainer(context.world, context.inventory, context.sendNpcWindow);
         if (!closed.HasValue())
             return Core::Unexpected(std::move(closed).Error());
         return {};
     }
-    ConsumeTheClick(runtime.mouse);
+    ConsumeTheClick(context.world.Mouse());
     if (*pressed == RecoveryButton)
     {
         // 0x449960.
-        runtime.panels.delegated.trainer = TrainerRecoveryMode;
+        context.world.Panels().delegated.trainer = TrainerRecoveryMode;
         return {};
     }
     if (*pressed != BoxButton)
         return {};
     // 0x449970: mode 3 and 0x6599a0(0x4000000, 0), which with mode 3 does not close the trainer.
-    runtime.panels.delegated.trainer = TrainerBoxMode;
+    context.world.Panels().delegated.trainer = TrainerBoxMode;
     auto opened = panels.Open(Ui::InventoryPanel);
     if (!opened.HasValue())
         return Core::Unexpected(std::move(opened).Error());
     return {};
 }
 
-Core::Expected<void, std::string> StepThePetRecovery(const Ui::GameUiContext& context)
+Core::Expected<void, std::string> StepThePetRecovery(const Ui::GameUiContext& context, Items::ItemsState& items)
 {
-    Kernel::WorldRuntime& runtime = context.world.Runtime();
-    Kernel::MouseState& mouse = runtime.mouse;
+    Kernel::MouseState& mouse = context.world.Mouse();
     if (Inside(context, SmallWindow))
-        runtime.ui.mouseOnUi = 1;
+        context.world.GameUi().mouseOnUi = 1;
     const std::optional<std::size_t> pressed = PressedButton(context, RecoveryFirstTop, RecoveryStep);
     if (!pressed)
     {
@@ -376,22 +367,23 @@ Core::Expected<void, std::string> StepThePetRecovery(const Ui::GameUiContext& co
     const Pet& pet = Pets[*pressed];
     auto quoted =
         QuoteThePetRecovery(PetQuoteContext{.world = context.world,
+                                            .itemsState = items,
                                             .random = context.random,
-                                            .ownRecordDepth = runtime.ownRecordDepth,
+                                            .ownRecordDepth = context.world.OwnRecordDepth(),
                                             .items = context.inventory != nullptr ? context.inventory->items : nullptr},
                             *pressed);
     if (!quoted.HasValue())
         return Core::Unexpected(std::move(quoted).Error());
     const std::uint32_t price = quoted.Value().price;
     // 0x44ba0e..0x44ba84 and 0x44c638..: the own record open until the end of the step.
-    const Models::LogicalAccess own(runtime.ownRecordDepth, context.random, Models::OwnRecordCloseRandoms);
+    const Models::LogicalAccess own(context.world.OwnRecordDepth(), context.random, Models::OwnRecordCloseRandoms);
     if (context.world.OwnCharacter().zen < price || price == NoPet)
         return {};
     // 0x44ba9d..0x44c627: C1 05 34 <slot> <the price's low byte> in C3 (Q-C948).
     context.random.Discard(C3SendRandoms);
-    if (auto sent =
-            Send(context.sendNpcWindow, Protocol::Npc::WriteRepair(pet.slot, static_cast<std::uint8_t>(price & 0xffu)),
-                 "0x44c3c4: el C1 05 34 del entrenador");
+    if (auto sent = Ui::SendThrough(context.sendNpcWindow,
+                                    Protocol::Npc::WriteRepair(pet.slot, static_cast<std::uint8_t>(price & 0xffu)),
+                                    "0x44c3c4: el C1 05 34 del entrenador");
         !sent.HasValue())
         return sent;
     // 0x44c62e: 0x4499b0, without checking whether it closed. 0x44c633: 0x421d90.
@@ -404,20 +396,19 @@ Core::Expected<void, std::string> StepThePetRecovery(const Ui::GameUiContext& co
 
 Core::Expected<void, std::string> StepTheTrainerBox(const Ui::GameUiContext& context, Ui::PanelRegistry& panels)
 {
-    Kernel::WorldRuntime& runtime = context.world.Runtime();
-    Kernel::MouseState& mouse = runtime.mouse;
+    Kernel::MouseState& mouse = context.world.Mouse();
     if (Inside(context, BoxWindow))
-        runtime.ui.mouseOnUi = 1;
+        context.world.GameUi().mouseOnUi = 1;
     if (Inside(context, MixButton) && mouse.pendingClick)
     {
         ConsumeTheClick(mouse);
-        const std::uint8_t kind = runtime.panels.delegated.field724584;
+        const std::uint8_t kind = context.world.Panels().delegated.field724584;
         if (kind == HorseMix || kind == RavenMix)
         {
             // 0x44d0c7..0x44d363 and 0x44d379..0x44d608: the C1 04 86 built byte by byte with the XOR32, in the clear.
-            if (auto sent = Send(context.sendNpcWindow,
-                                 Protocol::Npc::WriteChaosMix(kind == HorseMix ? HorseMixKind : RavenMixKind),
-                                 "0x44d29c: el C1 04 86 del entrenador");
+            if (auto sent = Ui::SendThrough(
+                    context.sendNpcWindow, Protocol::Npc::WriteChaosMix(kind == HorseMix ? HorseMixKind : RavenMixKind),
+                    "0x44d29c: el C1 04 86 del entrenador");
                 !sent.HasValue())
                 return sent;
         }

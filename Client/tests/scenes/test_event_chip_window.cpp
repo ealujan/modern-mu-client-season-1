@@ -33,6 +33,7 @@
 #include "Kernel/ItemState.h"
 #include "Audio/SoundId.h"
 
+#include "Maps/MapId.h"
 #include "support/RecordingTextDrawer.h"
 #include "support/SameBytes.h"
 #include "support/SceneDataFiles.h"
@@ -168,10 +169,10 @@ protected:
     {
         world = std::make_unique<WorldState>();
         // The game arrives after 0x5bbe10: the chaos box has types 0xffff, not the BSS zero.
-        Client::FrontEnd::ClearSelectionInventory(*world, random);
+        Client::FrontEnd::ClearSelectionInventory(*world, world->Runtime().chaosMix, random);
         world->Inventory().ClearForInventoryReply();
-        Runtime().map = map;
-        Runtime().panels.inventory = 1;
+        world->CurrentMap() = Client::Maps::MapId{map};
+        world->Panels().inventory = 1;
         sprites.Begin(Screen640);
         text.texts.clear();
         sent.clear();
@@ -189,7 +190,7 @@ protected:
         Client::Kernel::ActorState& hero = world->Hero();
         GameHudContext context{.world = *world,
                                .random = random,
-                               .ownRecordDepth = runtime.ownRecordDepth,
+                               .ownRecordDepth = world->OwnRecordDepth(),
                                .cellXDepth = hero.cellXAccesses,
                                .cellYDepth = hero.cellYAccesses,
                                .hud = runtime.hud,
@@ -209,15 +210,16 @@ protected:
             record.type = 236;
             std::ranges::copy(InventedNpc, record.name.begin());
         }
-        return Client::Events::DrawTheEventChipWindow(context);
+        return Client::Events::DrawTheEventChipWindow(context, runtime.events, runtime.tables);
     }
 
     Client::Core::Expected<void, std::string> Step(std::int32_t x, std::int32_t y)
     {
-        const Client::Chat::GameChatContext chat{
-            .world = *world, .random = random, .send = [this](Client::Protocol::Outgoing packet) {
-                sent.push_back(std::move(packet));
-            }};
+        const Client::Chat::GameChatContext chat{.world = *world,
+                                                 .chat = world->Runtime().chat,
+                                                 .random = random,
+                                                 .send = [this](Client::Protocol::Outgoing packet)
+                                                 { sent.push_back(std::move(packet)); }};
         const GameUiContext context{.world = *world,
                                     .random = random,
                                     .input = input,
@@ -233,9 +235,9 @@ protected:
     std::uint32_t AfterClosingTheInventory()
     {
         auto other = std::make_unique<WorldState>();
-        other->Runtime().panels = Runtime().panels;
-        other->Runtime().cursorItemCount = Runtime().cursorItemCount;
-        other->Runtime().npcGrids.chaosBox = Runtime().npcGrids.chaosBox;
+        other->Panels() = world->Panels();
+        other->Cursor().count = world->Cursor().count;
+        other->NpcGrids().chaosBox = world->NpcGrids().chaosBox;
         CrtRandom expected = random;
         Client::Ui::PanelRegistry panels(*other, expected);
         EXPECT_TRUE(panels.Close(Client::Ui::InventoryPanel).HasValue());
@@ -272,32 +274,32 @@ TEST_F(EventChipWindowTest, TheMutoButtonAsksForTheNumber)
     {
         SCOPED_TRACE(map);
         Reset(map);
-        Runtime().panels.field78abb00 = Client::Events::MutoNumberWindow;
+        world->Panels().field78abb00 = Client::Events::MutoNumberWindow;
         const std::uint32_t before = random.State();
         ASSERT_TRUE(Step(0x1e5, 0xdc).HasValue());
         EXPECT_TRUE(sent.empty());
-        EXPECT_EQ(Runtime().ui.mouseOnUi, 1);
+        EXPECT_EQ(world->GameUi().mouseOnUi, 1);
 
-        Runtime().mouse.releasedClick = true;
+        world->Mouse().releasedClick = true;
         const auto stepped = Step(0x25c, 0xf3);
         ASSERT_TRUE(stepped.HasValue()) << stepped.Error();
         ASSERT_EQ(sent.size(), 1u);
         EXPECT_TRUE(Client::Tests::SameBytes(sent[0].packet.Bytes(), Bytes({0xC1, 0x04, 0x98, 0x10})));
         EXPECT_TRUE(Client::Tests::SameBytes(Decoded(sent[0]), Bytes({0xC1, 0x04, 0x98, 0x01})));
-        EXPECT_FALSE(Runtime().mouse.releasedClick);
+        EXPECT_FALSE(world->Mouse().releasedClick);
         EXPECT_EQ(random.State(), before);
 
         // Outside the button (0xf4), the release is cleared anyway at the end (0x5e74cc).
         sent.clear();
-        Runtime().mouse.releasedClick = true;
-        Runtime().ui.mouseOnUi = 0;
+        world->Mouse().releasedClick = true;
+        world->GameUi().mouseOnUi = 0;
         ASSERT_TRUE(Step(0x1e5, 0xf4).HasValue());
         EXPECT_TRUE(sent.empty());
-        EXPECT_FALSE(Runtime().mouse.releasedClick);
+        EXPECT_FALSE(world->Mouse().releasedClick);
         // 0x1b1 no longer belongs to the UI.
-        Runtime().ui.mouseOnUi = 0;
+        world->GameUi().mouseOnUi = 0;
         ASSERT_TRUE(Step(0x1e5, 0x1b1).HasValue());
-        EXPECT_EQ(Runtime().ui.mouseOnUi, 0);
+        EXPECT_EQ(world->GameUi().mouseOnUi, 0);
     }
 }
 
@@ -314,24 +316,24 @@ TEST_F(EventChipWindowTest, TheChipButtonRegistersTheRenaOrTheStone)
         PutItem(5, 0x1c15, 1);
         const std::uint32_t before = random.State();
 
-        Runtime().panels.field78abb00 = Client::Events::RenaChipWindow;
-        Runtime().mouse.releasedClick = true;
+        world->Panels().field78abb00 = Client::Events::RenaChipWindow;
+        world->Mouse().releasedClick = true;
         ASSERT_TRUE(Step(0x1e5, 0xe7).HasValue());
         ASSERT_EQ(sent.size(), 1u);
         EXPECT_TRUE(Client::Tests::SameBytes(sent[0].packet.Bytes(), Bytes({0xC1, 0x05, 0x95, 0x1C, 0xBF})));
         EXPECT_TRUE(Client::Tests::SameBytes(Decoded(sent[0]), Bytes({0xC1, 0x05, 0x95, 0x00, 0x1F})));
-        EXPECT_FALSE(Runtime().mouse.releasedClick);
+        EXPECT_FALSE(world->Mouse().releasedClick);
 
-        Runtime().panels.field78abb00 = Client::Events::StoneChipWindow;
-        Runtime().mouse.releasedClick = true;
+        world->Panels().field78abb00 = Client::Events::StoneChipWindow;
+        world->Mouse().releasedClick = true;
         ASSERT_TRUE(Step(0x25c, 0xfc).HasValue());
         ASSERT_EQ(sent.size(), 2u);
         EXPECT_TRUE(Client::Tests::SameBytes(sent[1].packet.Bytes(), Bytes({0xC1, 0x05, 0x95, 0x1D, 0xA4})));
         EXPECT_TRUE(Client::Tests::SameBytes(Decoded(sent[1]), Bytes({0xC1, 0x05, 0x95, 0x01, 0x05})));
 
         // With 5 it looks for the level 0 Rena and sends type 4.
-        Runtime().panels.field78abb00 = 5;
-        Runtime().mouse.releasedClick = true;
+        world->Panels().field78abb00 = 5;
+        world->Mouse().releasedClick = true;
         ASSERT_TRUE(Step(0x1e5, 0xe7).HasValue());
         ASSERT_EQ(sent.size(), 3u);
         EXPECT_TRUE(Client::Tests::SameBytes(Decoded(sent[2]), Bytes({0xC1, 0x05, 0x95, 0x04, 0x1F})));
@@ -339,11 +341,11 @@ TEST_F(EventChipWindowTest, TheChipButtonRegistersTheRenaOrTheStone)
 
         // Without the Rena, the release is spent without sending.
         world->Inventory().cells[31].occupied = 0;
-        Runtime().panels.field78abb00 = Client::Events::RenaChipWindow;
-        Runtime().mouse.releasedClick = true;
+        world->Panels().field78abb00 = Client::Events::RenaChipWindow;
+        world->Mouse().releasedClick = true;
         ASSERT_TRUE(Step(0x1e5, 0xe7).HasValue());
         EXPECT_EQ(sent.size(), 3u);
-        EXPECT_FALSE(Runtime().mouse.releasedClick);
+        EXPECT_FALSE(world->Mouse().releasedClick);
     }
 }
 
@@ -356,10 +358,10 @@ TEST_F(EventChipWindowTest, TheSerialButtonSendsTheNumber)
     {
         SCOPED_TRACE(map);
         Reset(map);
-        Runtime().panels.field78abb00 = Client::Events::SerialNumberWindow;
-        Runtime().chatInput.dialogEdit.text.SetText("AB12CD34EF56");
-        Runtime().mouse.releasedClick = true;
-        Runtime().mouse.leftHeld = true;
+        world->Panels().field78abb00 = Client::Events::SerialNumberWindow;
+        world->ChatInput().dialogEdit.text.SetText("AB12CD34EF56");
+        world->Mouse().releasedClick = true;
+        world->Mouse().leftHeld = true;
         const std::uint32_t before = random.State();
         const auto stepped = Step(485, 290);
         ASSERT_TRUE(stepped.HasValue()) << stepped.Error();
@@ -367,23 +369,23 @@ TEST_F(EventChipWindowTest, TheSerialButtonSendsTheNumber)
         EXPECT_TRUE(Client::Tests::SameBytes(sent[0].packet.Bytes(),
                                              Bytes({0xC1, 0x12, 0x9D, 0x55, 0xAB, 0x28, 0x85, 0xF6, 0x96, 0x7A, 0xB7,
                                                     0x35, 0x7C, 0x64, 0x1B, 0x73, 0xCF, 0x04})));
-        EXPECT_FALSE(Runtime().mouse.leftHeld);
-        EXPECT_FALSE(Runtime().mouse.releasedClick);
+        EXPECT_FALSE(world->Mouse().leftHeld);
+        EXPECT_FALSE(world->Mouse().releasedClick);
         EXPECT_EQ(random.State(), before);
 
-        Runtime().chatInput.dialogEdit.text.SetText("Q7X");
-        Runtime().mouse.releasedClick = true;
+        world->ChatInput().dialogEdit.text.SetText("Q7X");
+        world->Mouse().releasedClick = true;
         ASSERT_TRUE(Step(485 + 119, 290 + 21).HasValue());
         ASSERT_EQ(sent.size(), 2u);
         EXPECT_TRUE(Client::Tests::SameBytes(
             Decoded(sent[1]), Bytes({0xC1, 0x12, 0x9D, 'Q', '7', 'X', 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0})));
 
         // Outside the button (y + 22), nothing, and the left button stays.
-        Runtime().mouse.releasedClick = true;
-        Runtime().mouse.leftHeld = true;
+        world->Mouse().releasedClick = true;
+        world->Mouse().leftHeld = true;
         ASSERT_TRUE(Step(485, 290 + 22).HasValue());
         EXPECT_EQ(sent.size(), 2u);
-        EXPECT_TRUE(Runtime().mouse.leftHeld);
+        EXPECT_TRUE(world->Mouse().leftHeld);
     }
 }
 
@@ -396,20 +398,20 @@ TEST_F(EventChipWindowTest, TheSerialButtonWarnsWithAFullInventory)
         item.id = 0x0001;
         item.occupied = 1;
     }
-    Runtime().panels.field78abb00 = Client::Events::SerialNumberWindow;
-    Runtime().chatInput.dialogEdit.text.SetText("AB12");
-    Runtime().mouse.releasedClick = true;
-    Runtime().mouse.leftHeld = true;
+    world->Panels().field78abb00 = Client::Events::SerialNumberWindow;
+    world->ChatInput().dialogEdit.text.SetText("AB12");
+    world->Mouse().releasedClick = true;
+    world->Mouse().leftHeld = true;
     ASSERT_TRUE(Step(500, 300).HasValue());
     EXPECT_TRUE(sent.empty());
-    EXPECT_EQ(Runtime().dialogs.current, Client::Ui::MessageBoxDialog);
-    EXPECT_EQ(std::string_view(Runtime().dialogBox.rows.data()), "sin lugar");
-    EXPECT_FALSE(Runtime().mouse.leftHeld);
+    EXPECT_EQ(world->Dialogs().current, Client::Ui::MessageBoxDialog);
+    EXPECT_EQ(std::string_view(world->DialogBox().rows.data()), "sin lugar");
+    EXPECT_FALSE(world->Mouse().leftHeld);
 
     Reset(0);
-    Runtime().panels.field78abb00 = Client::Events::SerialNumberWindow;
-    Runtime().chatInput.dialogEdit.text.SetText("ABCDEFGHIJKLM");
-    Runtime().mouse.releasedClick = true;
+    world->Panels().field78abb00 = Client::Events::SerialNumberWindow;
+    world->ChatInput().dialogEdit.text.SetText("ABCDEFGHIJKLM");
+    world->Mouse().releasedClick = true;
     const auto cut = Step(500, 300);
     ASSERT_FALSE(cut.HasValue());
     EXPECT_NE(cut.Error().find("0x5e6d68"), std::string::npos) << cut.Error();
@@ -428,22 +430,22 @@ TEST_F(EventChipWindowTest, TheCloseButtonLeavesTheWindow)
         {
             SCOPED_TRACE(map * 10 + window);
             Reset(map);
-            Runtime().panels.field78abb00 = window;
-            Runtime().panels.field78abb04 = 9;
-            Runtime().hud.inventoryX = 0x1c2;
-            Runtime().hud.inventoryY = 0;
-            Runtime().serialEntry = window == Client::Events::SerialNumberWindow;
-            Client::Ui::ChatInputState& chat = Runtime().chatInput;
+            world->Panels().field78abb00 = window;
+            world->Panels().field78abb04 = 9;
+            world->Hud().inventoryX = 0x1c2;
+            world->Hud().inventoryY = 0;
+            world->SerialEntry() = window == Client::Events::SerialNumberWindow;
+            Client::Ui::ChatInputState& chat = world->ChatInput();
             chat.focus = Client::Ui::ChatFocus::Dialog;
             chat.dialogEdit.text.SetText("AB12");
             chat.messageBuffer[0] = 'm';
             chat.messageLength = 1;
-            Runtime().ui.chatOpen = true;
-            Runtime().chatInput.moneyField = 1;
-            Runtime().chatInput.typedMoney = 500;
-            Runtime().trade.field78abacc = 2;
-            Runtime().mouse.pendingClick = true;
-            Runtime().mouse.updateTime = 3;
+            world->GameUi().chatOpen = true;
+            world->ChatInput().moneyField = 1;
+            world->ChatInput().typedMoney = 500;
+            world->Trade().field78abacc = 2;
+            world->Mouse().pendingClick = true;
+            world->Mouse().updateTime = 3;
             const std::uint32_t closed = AfterClosingTheInventory();
 
             const auto stepped = Step(0x1c2 + 0x19 + 23, 0x18b + 23);
@@ -452,17 +454,17 @@ TEST_F(EventChipWindowTest, TheCloseButtonLeavesTheWindow)
             EXPECT_TRUE(Client::Tests::SameBytes(sent[0].packet.Bytes(),
                                                  Client::Protocol::Events::WriteEventWindowLeave().packet.Bytes()));
             EXPECT_EQ(random.State(), closed);
-            EXPECT_EQ(Runtime().panels.field78abb00, 0);
-            EXPECT_EQ(Runtime().panels.field78abb04, 0);
-            EXPECT_EQ(Runtime().panels.inventory, 0);
-            EXPECT_FALSE(Runtime().mouse.pendingClick);
-            EXPECT_EQ(Runtime().mouse.updateTime, 0);
-            EXPECT_EQ(Runtime().mouse.updateTimeMax, 6);
-            EXPECT_FALSE(Runtime().ui.chatOpen);
-            EXPECT_FALSE(Runtime().serialEntry);
-            EXPECT_EQ(Runtime().chatInput.moneyField, 0);
-            EXPECT_EQ(Runtime().chatInput.typedMoney, 0);
-            EXPECT_EQ(Runtime().trade.field78abacc, 0);
+            EXPECT_EQ(world->Panels().field78abb00, 0);
+            EXPECT_EQ(world->Panels().field78abb04, 0);
+            EXPECT_EQ(world->Panels().inventory, 0);
+            EXPECT_FALSE(world->Mouse().pendingClick);
+            EXPECT_EQ(world->Mouse().updateTime, 0);
+            EXPECT_EQ(world->Mouse().updateTimeMax, 6);
+            EXPECT_FALSE(world->GameUi().chatOpen);
+            EXPECT_FALSE(world->SerialEntry());
+            EXPECT_EQ(world->ChatInput().moneyField, 0);
+            EXPECT_EQ(world->ChatInput().typedMoney, 0);
+            EXPECT_EQ(world->Trade().field78abacc, 0);
             EXPECT_EQ(chat.focus, Client::Ui::ChatFocus::Game);
             EXPECT_EQ(chat.messageBuffer[0], '\0');
             EXPECT_EQ(chat.messageLength, 0);
@@ -475,8 +477,8 @@ TEST_F(EventChipWindowTest, TheCloseButtonLeavesTheWindow)
 // 0x7d53710): two with the inventory open.
 TEST_F(EventChipWindowTest, TheCloseButtonDrawsTheInventoryCloseRandoms)
 {
-    Runtime().panels.field78abb00 = Client::Events::RenaChipWindow;
-    Runtime().mouse.pendingClick = true;
+    world->Panels().field78abb00 = Client::Events::RenaChipWindow;
+    world->Mouse().pendingClick = true;
     const CrtRandom before = random;
     ASSERT_TRUE(Step(0x19, 0x18b).HasValue());
     EXPECT_EQ(DrawsBetween(before, random.State()), 2u);
@@ -491,20 +493,20 @@ TEST_F(EventChipWindowTest, TheCloseButtonDrawsTheInventoryCloseRandoms)
 // the focus.
 TEST_F(EventChipWindowTest, TheSerialEntryOpensAndCloses)
 {
-    Client::Ui::ChatInputState& chat = Runtime().chatInput;
+    Client::Ui::ChatInputState& chat = world->ChatInput();
     Runtime().events.serial[0] = std::byte{0x41};
-    Runtime().ui.chatOpen = true;
+    world->GameUi().chatOpen = true;
     chat.messageBuffer[0] = 'm';
     chat.messageLength = 1;
     chat.whisperBuffer[0] = 'w';
     chat.fieldCount = 2;
-    Client::Kernel::TradeState& trade = Runtime().trade;
+    Client::Kernel::TradeState& trade = world->Trade();
     chat.moneyField = 1;
     chat.typedMoney = 500;
     trade.field78abacc = 2;
-    Client::Events::OpenTheSerialEntry(Runtime());
+    Client::Events::OpenTheSerialEntry(*world, Runtime().events);
     EXPECT_EQ(Runtime().events.serial[0], std::byte{0});
-    EXPECT_FALSE(Runtime().ui.chatOpen);
+    EXPECT_FALSE(world->GameUi().chatOpen);
     EXPECT_EQ(chat.messageBuffer[0], '\0');
     EXPECT_EQ(chat.whisperBuffer[0], 'w');
     EXPECT_EQ(chat.fieldCount, 1);
@@ -512,7 +514,7 @@ TEST_F(EventChipWindowTest, TheSerialEntryOpensAndCloses)
     EXPECT_EQ(chat.typedMoney, 0);
     EXPECT_EQ(trade.field78abacc, 0);
     EXPECT_EQ(chat.dialogFieldLimit, 0xc);
-    EXPECT_TRUE(Runtime().serialEntry);
+    EXPECT_TRUE(world->SerialEntry());
 
     chat.dialogEdit.text.SetText("AB12");
     chat.numberField.text.SetText("1234");
@@ -520,22 +522,22 @@ TEST_F(EventChipWindowTest, TheSerialEntryOpensAndCloses)
     chat.field = 1;
     chat.messageBuffer[0] = 'm';
     chat.whisperBuffer[0] = 'w';
-    Runtime().ui.chatOpen = true;
+    world->GameUi().chatOpen = true;
     chat.moneyField = 1;
     chat.typedMoney = 500;
     trade.field78abacc = 2;
-    Client::Events::CloseTheSerialEntry(Runtime());
+    Client::Events::CloseTheSerialEntry(*world);
     EXPECT_EQ(chat.field, Client::Ui::MessageField);
     EXPECT_EQ(chat.messageBuffer[0], '\0');
     EXPECT_EQ(chat.whisperBuffer[0], 'w');
     EXPECT_EQ(chat.dialogEdit.text.Value(), "");
     EXPECT_EQ(chat.numberField.text.Value(), "");
     EXPECT_EQ(chat.focus, Client::Ui::ChatFocus::Dialog);
-    EXPECT_FALSE(Runtime().ui.chatOpen);
+    EXPECT_FALSE(world->GameUi().chatOpen);
     EXPECT_EQ(chat.moneyField, 0);
     EXPECT_EQ(chat.typedMoney, 0);
     EXPECT_EQ(trade.field78abacc, 0);
-    EXPECT_FALSE(Runtime().serialEntry);
+    EXPECT_FALSE(world->SerialEntry());
 }
 
 // Subclass 0x467b10 with +0x4c at 2: digits and letters, lowercase to uppercase; nothing else.
@@ -571,7 +573,7 @@ TEST_F(EventChipWindowTest, WithoutTheNpcInTheTableTheTitleIsNotDrawn)
     {
         SCOPED_TRACE(map);
         Reset(map);
-        Runtime().panels.field78abb00 = Client::Events::RenaChipWindow;
+        world->Panels().field78abb00 = Client::Events::RenaChipWindow;
         const auto drawn = Draw({0, 0}, false, false);
         ASSERT_TRUE(drawn.HasValue()) << drawn.Error();
         const auto& lines = text.texts;
@@ -594,14 +596,14 @@ TEST_F(EventChipWindowTest, TheRenaWindowDrawsItsCounts)
         PutItem(3, 0x1c15, 0);
         PutItem(4, 0x1c15, 0);
         PutItem(5, 0x1c15, 1);
-        Runtime().panels.field78abb00 = Client::Events::RenaChipWindow;
-        Runtime().panels.field78abb04 = 7;
+        world->Panels().field78abb00 = Client::Events::RenaChipWindow;
+        world->Panels().field78abb04 = 7;
         const std::uint32_t before = random.State();
         const auto drawn = Draw({0, 0});
         ASSERT_TRUE(drawn.HasValue()) << drawn.Error();
         EXPECT_EQ(random.State(), before);
-        EXPECT_EQ(Runtime().hud.inventoryX, 0x1c2);
-        EXPECT_EQ(Runtime().hud.inventoryY, 0);
+        EXPECT_EQ(world->Hud().inventoryX, 0x1c2);
+        EXPECT_EQ(world->Hud().inventoryY, 0);
 
         const std::vector<DrawnQuad> quads = QuadsOf(sprites);
         ASSERT_EQ(quads.size(), 4u);
@@ -656,7 +658,7 @@ TEST_F(EventChipWindowTest, TheRenaWindowDrawsItsCounts)
 TEST_F(EventChipWindowTest, TheStoneWindowWithoutStonesIsGrey)
 {
     PutItem(3, 0x1c15, 0);
-    Runtime().panels.field78abb00 = Client::Events::StoneChipWindow;
+    world->Panels().field78abb00 = Client::Events::StoneChipWindow;
     ASSERT_TRUE(Draw({0, 0}).HasValue());
     const std::vector<DrawnQuad> quads = QuadsOf(sprites);
     ASSERT_GE(quads.size(), 3u);
@@ -673,16 +675,16 @@ TEST_F(EventChipWindowTest, TheStoneWindowWithoutStonesIsGrey)
 // left button; one that projects does not.
 TEST_F(EventChipWindowTest, ThePressedButtonTakesTheClick)
 {
-    Runtime().panels.field78abb00 = Client::Events::MutoNumberWindow;
-    Runtime().mouse.pendingClick = true;
-    Runtime().mouse.releasedClick = true;
-    Runtime().mouse.leftHeld = true;
+    world->Panels().field78abb00 = Client::Events::MutoNumberWindow;
+    world->Mouse().pendingClick = true;
+    world->Mouse().releasedClick = true;
+    world->Mouse().leftHeld = true;
     ASSERT_TRUE(Draw({0x1e5, 0xdc}, true).HasValue());
-    EXPECT_TRUE(Runtime().mouse.pendingClick);
-    EXPECT_TRUE(Runtime().mouse.leftHeld);
+    EXPECT_TRUE(world->Mouse().pendingClick);
+    EXPECT_TRUE(world->Mouse().leftHeld);
     ASSERT_TRUE(Draw({0x1e5, 0xdc}).HasValue());
-    EXPECT_FALSE(Runtime().mouse.pendingClick);
-    EXPECT_FALSE(Runtime().mouse.leftHeld);
+    EXPECT_FALSE(world->Mouse().pendingClick);
+    EXPECT_FALSE(world->Mouse().leftHeld);
     const std::vector<DrawnQuad> quads = QuadsOf(sprites);
     bool pressed = false;
     for (const DrawnQuad& quad : quads)
@@ -696,13 +698,13 @@ TEST_F(EventChipWindowTest, ThePressedButtonTakesTheClick)
 // that projects does not touch the EDIT or the focus.
 TEST_F(EventChipWindowTest, TheSerialWindowDrawsTheEntry)
 {
-    Runtime().panels.field78abb00 = Client::Events::SerialNumberWindow;
+    world->Panels().field78abb00 = Client::Events::SerialNumberWindow;
     const std::string_view result = "R3SULT0";
     for (std::size_t at = 0; at < result.size(); ++at)
         Runtime().events.serial[at] = static_cast<std::byte>(result[at]);
     ASSERT_TRUE(Draw({0, 0}, true).HasValue());
-    EXPECT_EQ(Runtime().chatInput.focus, Client::Ui::ChatFocus::Game);
-    EXPECT_EQ(Runtime().chatInput.dialogEdit.filter, 0);
+    EXPECT_EQ(world->ChatInput().focus, Client::Ui::ChatFocus::Game);
+    EXPECT_EQ(world->ChatInput().dialogEdit.filter, 0);
 
     sprites.Begin(Screen640);
     text.texts.clear();
@@ -710,9 +712,9 @@ TEST_F(EventChipWindowTest, TheSerialWindowDrawsTheEntry)
     const auto drawn = Draw({0, 0});
     ASSERT_TRUE(drawn.HasValue()) << drawn.Error();
     EXPECT_EQ(random.State(), before);
-    const Client::Ui::OldEdit& edit = Runtime().chatInput.dialogEdit;
-    EXPECT_EQ(Runtime().chatInput.focus, Client::Ui::ChatFocus::Dialog);
-    EXPECT_EQ(Runtime().ui.focusedList, Client::Ui::DialogFieldId);
+    const Client::Ui::OldEdit& edit = world->ChatInput().dialogEdit;
+    EXPECT_EQ(world->ChatInput().focus, Client::Ui::ChatFocus::Dialog);
+    EXPECT_EQ(world->GameUi().focusedList, Client::Ui::DialogFieldId);
     EXPECT_EQ(edit.filter, Client::Ui::UppercaseLettersAndDigitsEdit);
     EXPECT_EQ(edit.backgroundColor, PackedColor{});
     EXPECT_EQ(edit.base.x, 495);
@@ -764,8 +766,8 @@ TEST_F(EventChipWindowTest, TheSerialWindowDrawsTheEntry)
 // With 4: button 903 at y 220 (text at 0xe1), texts 900, 706, 901 and 902 from y 70 and the two counts without labels.
 TEST_F(EventChipWindowTest, TheMutoWindowDrawsItsButton)
 {
-    Runtime().panels.field78abb00 = Client::Events::MutoNumberWindow;
-    Runtime().panels.field78abb04 = 3;
+    world->Panels().field78abb00 = Client::Events::MutoNumberWindow;
+    world->Panels().field78abb04 = 3;
     ASSERT_TRUE(Draw({0, 0}).HasValue());
     std::vector<std::string> said;
     for (const Client::Tests::RecordedText& line : text.texts)

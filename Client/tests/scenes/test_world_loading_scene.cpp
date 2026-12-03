@@ -36,10 +36,10 @@ namespace
 using Client::Assets::WorldLoadingTextureSet;
 using Client::Crt::CrtRandom;
 using Client::Kernel::SceneId;
-using Client::Kernel::WorldLoadingWait;
 using Client::Kernel::WorldRuntime;
 using Client::Kernel::WorldState;
 using Client::Models::ClothWorld;
+using Client::Movement::WorldLoadingWait;
 using Client::Render::TextureSlot;
 using Client::Scenes::SceneContext;
 using Client::Scenes::WorldLoadingScene;
@@ -139,7 +139,7 @@ TEST(WorldLoadingSceneTest, TheFirstLoadArmsTheCounterAndTheFlag)
         ASSERT_TRUE(tested.scene.Enter().HasValue());
 
         EXPECT_EQ(tested.Runtime().movement.warpCounter, WorldLoadingWait);
-        EXPECT_EQ(tested.Runtime().loadingOnceFlag, 1);
+        EXPECT_EQ(tested.world.LoadingOnceFlag(), 1);
         EXPECT_EQ(tested.Runtime().movement.warpDepth, probe.depth);
         EXPECT_EQ(tested.cloth.random.State(), StateAfter(probe.draws));
         EXPECT_EQ(tested.store.loaded, (std::vector<std::uint16_t>{0x71e, 0x71f, 0x720, 0x721}));
@@ -153,14 +153,14 @@ TEST(WorldLoadingSceneTest, ARaisedFlagKeepsTheCounter)
 {
     Harness tested;
     tested.Runtime().movement.warpCounter = 30;
-    tested.Runtime().loadingOnceFlag = 1;
+    tested.world.LoadingOnceFlag() = 1;
 
     const auto entered = tested.scene.Enter();
 
     ASSERT_FALSE(entered.HasValue());
     EXPECT_NE(entered.Error().find("0x7d3a13e"), std::string::npos);
     EXPECT_EQ(tested.Runtime().movement.warpCounter, 30);
-    EXPECT_EQ(tested.Runtime().loadingOnceFlag, 1);
+    EXPECT_EQ(tested.world.LoadingOnceFlag(), 1);
     EXPECT_EQ(tested.Runtime().movement.warpDepth, 0);
     EXPECT_EQ(tested.cloth.random.State(), StateAfter(0));
     EXPECT_EQ(tested.store.loadCalls, 0);
@@ -178,7 +178,7 @@ TEST(WorldLoadingSceneTest, DoesNotEnterWithoutTheWorldOrTheRandom)
 
     EXPECT_FALSE(withoutWorld.Enter().HasValue());
     EXPECT_FALSE(withoutRandom.Enter().HasValue());
-    EXPECT_EQ(tested.Runtime().loadingOnceFlag, 0);
+    EXPECT_EQ(tested.world.LoadingOnceFlag(), 0);
     EXPECT_EQ(tested.store.loadCalls, 0);
 }
 } // namespace

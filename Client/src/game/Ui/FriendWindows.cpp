@@ -168,33 +168,12 @@ void DrainTheButton(Ui::OldWindowManager& manager, Ui::OldButton& button)
     }
 }
 
-// 0x45aa50 over the EDIT: its vtable + 0x28 is 0x45a640, which returns 0.
-void PostToTheEdit(Ui::OldWindowManager& manager, Ui::OldEdit& edit, std::int32_t type)
-{
-    edit.base.queue.push_back(Ui::OldMessage{.type = type, .a = 0, .b = 0, .text = {}});
-    while (!edit.base.queue.empty())
-    {
-        edit.base.current = edit.base.queue.front();
-        edit.base.queue.pop_front();
-        Ui::Steps::PlaceAgainstTheParent(manager, edit.base);
-    }
-}
-
-// 0x45a210 of a list (0x460970, 0x462010 and 0x463190): it hangs from its bottom edge; the rest, as OldList.
-Ui::OldList MakeTheList(Ui::OldWindowManager& manager)
-{
-    Ui::OldList list;
-    list.base = Ui::Steps::MakeTheBase(manager);
-    list.base.rectMode = 2;
-    return list;
-}
-
 // A tab: the frame (0x491ca0), the list and the buttons, in their fields' order.
 Ui::OldWindow MakeTheTab(Ui::OldWindowManager& manager, Ui::OldWindowKind kind, std::size_t buttons)
 {
     Ui::OldWindow tab = Ui::Steps::MakeTheFrame(manager);
     tab.kind = kind;
-    tab.tab.list = MakeTheList(manager);
+    tab.tab.list = Ui::Steps::MakeTheList(manager);
     for (std::size_t at = 0; at < buttons; ++at)
         tab.tab.buttons.push_back(Ui::Steps::MakeTheButton(manager));
     return tab;
@@ -291,16 +270,6 @@ void RefreshTheTab(Ui::OldWindowManager& manager, Ui::OldWindow& tab)
 Core::Expected<void, std::string> Cut(std::string what)
 {
     return Core::Unexpected(std::move(what));
-}
-
-Core::Expected<std::int32_t, std::string> CreateFromAStep(Ui::OldWindowManager& manager,
-                                                          const Ui::OldWindowRequest& request,
-                                                          const Ui::OldWindowGlobals& globals,
-                                                          const Ui::OldWindowStepView& view, std::string_view where)
-{
-    if (view.texts == nullptr || view.measure == nullptr)
-        return Core::Unexpected(std::string(where) + ": la fábrica de las ventanas viejas sin los textos ni la medida");
-    return Ui::CreateTheOldWindow(manager, request, *view.texts, *view.measure, &globals, &view);
 }
 
 Core::Expected<void, std::string> Send(const Ui::OldWindowStepView& view, Ui::FriendSend packet, std::string_view where)
@@ -482,7 +451,7 @@ Core::Expected<void, std::string> HandleTheFriendTabMessage(Ui::OldWindowManager
     {
         // Add: the box (0x48ee60(4)) with text 1023, from the tab; its id to +0xf0.
         const std::string title = view.texts != nullptr ? view.texts->At(TypeTheNameText) : std::string();
-        auto created = CreateFromAStep(
+        auto created = Ui::Steps::CreateFromAStep(
             manager,
             Ui::OldWindowRequest{
                 .kind = Ui::AddFriendCase, .x = -1, .y = -1, .data = title, .aux = tab.base.id, .flags = 0},
@@ -500,7 +469,7 @@ Core::Expected<void, std::string> HandleTheFriendTabMessage(Ui::OldWindowManager
             return {};
         const std::string question =
             selected->name + (view.texts != nullptr ? view.texts->At(ReallyDeleteText) : std::string());
-        auto created = CreateFromAStep(
+        auto created = Ui::Steps::CreateFromAStep(
             manager,
             Ui::OldWindowRequest{
                 .kind = Ui::ModalQuestionCase, .x = -1, .y = -1, .data = question, .aux = tab.base.id, .flags = 0},
@@ -613,14 +582,14 @@ Core::Expected<void, std::string> AfterTheFriendsWindowMove(Ui::OldWindowManager
         {
             // "Go offline?": the answer comes back to the window as the 12 (0x4a2be0).
             const std::string question = view.texts->At(GoOfflineText);
-            auto created = CreateFromAStep(manager,
-                                           Ui::OldWindowRequest{.kind = Ui::ModalQuestionCase,
-                                                                .x = -1,
-                                                                .y = -1,
-                                                                .data = question,
-                                                                .aux = window.base.id,
-                                                                .flags = 0},
-                                           globals, view, "0x4a3030");
+            auto created = Ui::Steps::CreateFromAStep(manager,
+                                                      Ui::OldWindowRequest{.kind = Ui::ModalQuestionCase,
+                                                                           .x = -1,
+                                                                           .y = -1,
+                                                                           .data = question,
+                                                                           .aux = window.base.id,
+                                                                           .flags = 0},
+                                                      globals, view, "0x4a3030");
             if (!created.HasValue())
                 return Core::Unexpected(std::move(created).Error());
             globals.releasedClick = false;
@@ -896,7 +865,7 @@ Core::Expected<void, std::string> SettleTheFriendsKinds(OldWindowManager& manage
         // 0x4a3700: the buttons and the EDIT, the focus to the EDIT and +0x9c at 1.
         for (OldButton& button : window.add.buttons)
             PostAndSettle(manager, button, PlaceMessage);
-        Ui::PostToTheEdit(manager, window.add.edit, PlaceMessage);
+        Ui::Steps::PostToTheEdit(manager, window.add.edit, PlaceMessage);
         Steps::FocusTheEdit(manager, window.add.edit, globals);
         window.frame.editField = 1;
         return {};
@@ -1197,7 +1166,7 @@ Core::Expected<void, std::string> SettleTheFriendsForTheDraw(Ui::OldWindowManage
             return {};
         for (Ui::OldButton& button : window.add.buttons)
             Ui::Steps::PostAndSettle(manager, button, Ui::PlaceMessage);
-        PostToTheEdit(manager, window.add.edit, Ui::PlaceMessage);
+        Ui::Steps::PostToTheEdit(manager, window.add.edit, Ui::PlaceMessage);
         return {};
     }
     if (window.kind != Ui::OldWindowKind::FriendsWindow)

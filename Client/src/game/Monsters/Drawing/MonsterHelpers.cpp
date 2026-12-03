@@ -2,6 +2,7 @@
 
 #include "Core/Expected.h"
 #include "Crt/CrtRandom.h"
+#include "Kernel/NamedBone.h"
 #include "Maps/MapId.h"
 #include "Math/FloatConstants.h"
 #include "Math/X87.h"
@@ -21,7 +22,6 @@
 #include "Joints/JointFamilies.h"
 #include "Effects/MeteorEffects.h"
 #include "Actors/Drawing/PosePublishing.h"
-#include "Kernel/WorldRuntime.h"
 #include "Tables/PlayerModels.h"
 #include "Render/TextureSlot.h"
 #include "Kernel/WorldState.h"
@@ -107,18 +107,6 @@ std::int32_t Coin(Crt::CrtRandom& random)
     return random.Next() & 1;
 }
 
-// 0x620a90: the additive blend with its integer profile, without touching the depth test or the bound texture (as the
-// ground marks do, GroundMarks.cpp).
-Render::ModelDrawState Blended(Render::ModelDrawState state, Render::ModelBlend blend)
-{
-    state.blend = blend;
-    state.cullEnabled.reset();
-    state.depthWrite.reset();
-    state.alphaTest.reset();
-    state.texture2d.reset();
-    return state;
-}
-
 Core::Unexpected<std::string> Cut(std::uint32_t address, std::string_view what, const Kernel::ActorState& actor)
 {
     return Core::Unexpected(std::format("{:#x}: {} (el tipo {:#x} en la acción {:#x}) no está portado", address, what,
@@ -133,7 +121,7 @@ Core::Expected<glm::vec3, std::string> NamedBonePoint(const Kernel::WorldState& 
                                                       std::size_t slot, std::string_view name, const glm::vec3& offset,
                                                       std::uint32_t call)
 {
-    const auto& bones = world.Runtime().namedBones;
+    const auto& bones = world.NamedBones();
     const auto found = std::ranges::find_if(bones, [slot, name](const Kernel::NamedBone& bone)
                                             { return bone.actor == slot && bone.name == name; });
     if (found == bones.end())
@@ -142,8 +130,7 @@ Core::Expected<glm::vec3, std::string> NamedBonePoint(const Kernel::WorldState& 
                                             "el punto queda sin escribir",
                                             call, name, slot, actor.type));
     }
-    const BoneTransform matrix =
-        found->bone < actor.bodyPose.size() ? actor.bodyPose[found->bone] : BoneTransform(0.0f);
+    const BoneTransform matrix = Math::BoneOrZero(actor.bodyPose, found->bone);
     return Math::OriginalTransformPosition(Math::OriginalMatrixOf(matrix), offset, actor.scale, actor.position);
 }
 
@@ -258,7 +245,7 @@ Core::Expected<double, std::string> ClockSine(const MonsterHelperPass& pass, flo
 void Sound(const MonsterHelperPass& pass, Audio::SoundId sound)
 {
     if (pass.originalFrame)
-        pass.world.Runtime().RequestSound(sound);
+        pass.world.RequestSound(sound);
 }
 
 void SoundOnce(const MonsterHelperPass& pass, std::int32_t sound, bool pair)
@@ -810,7 +797,7 @@ Result DrawTheCrywolfMark(MonsterHelperPass& pass)
         return Cut(0x4341de, "el seno del reloj fuera del perfil PC53", actor);
     const float b = F32(*bright + D(BrightBase));
     const float g = F32(*soft + D(SoftBase));
-    pass.batch->SetState(Blended(pass.batch->State(), Render::ModelBlend::Additive));
+    pass.batch->SetState(Render::Blended(pass.batch->State(), Render::ModelBlend::Additive));
     const std::uint32_t flags = actor.flags7c;
     const auto has = [flags](std::uint32_t bit) { return (flags & bit) == bit; };
     // [ebp−0x18], [ebp−0x14] and [ebp−0x10] (the light), [ebp−0x20] (the first one's turn) and [ebp−0x1c] (the
@@ -864,7 +851,7 @@ Result DrawTheCrywolfMark(MonsterHelperPass& pass)
         mark.height = Large;
     }
     // 0x4343a2: 0x620980.
-    pass.batch->SetState(Blended(pass.batch->State(), Render::ModelBlend::Opaque));
+    pass.batch->SetState(Render::Blended(pass.batch->State(), Render::ModelBlend::Opaque));
     return {};
 }
 
@@ -1438,8 +1425,8 @@ Result EmitSwing(Kernel::WorldState& world, Assets::FaunaModels* faunaModels, co
         {
             const std::uint8_t firstBone = weaponBone ? bone : leg.firstBone;
             const std::uint8_t secondBone = weaponBone ? bone : leg.secondBone;
-            const auto& firstMatrix = firstBone < bones.size() ? bones[firstBone] : BoneTransform(0.0f);
-            const auto& secondMatrix = secondBone < bones.size() ? bones[secondBone] : BoneTransform(0.0f);
+            const auto& firstMatrix = Math::BoneOrZero(bones, firstBone);
+            const auto& secondMatrix = Math::BoneOrZero(bones, secondBone);
             const glm::vec3 first = Math::OriginalVectorTransform(leg.first, Math::OriginalMatrixOf(firstMatrix));
             const glm::vec3 second = Math::OriginalVectorTransform(leg.second, Math::OriginalMatrixOf(secondMatrix));
             if (particle640 && actor.animation.frame > 3.5f && actor.animation.frame < 4.5f)
@@ -1492,7 +1479,7 @@ Result SwingThe1b0(Kernel::WorldState& world, Assets::FaunaModels* faunaModels, 
         if (sparks)
         {
             const auto& bones = world.PoseCarry().bones;
-            const BoneTransform matrix = SparkBone < bones.size() ? bones[SparkBone] : BoneTransform(0.0f);
+            const BoneTransform matrix = Math::BoneOrZero(bones, SparkBone);
             const glm::vec3 point = Math::OriginalVectorTransform(SparkOffset, Math::OriginalMatrixOf(matrix));
             if (auto made = CreateParticle(particles, actor, Fire, 0, point, angles, glm::vec3(1.0f), 1.0f, worldClock,
                                            random, 0x432d07);

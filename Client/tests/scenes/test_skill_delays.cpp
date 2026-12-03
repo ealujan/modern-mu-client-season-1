@@ -4,7 +4,6 @@
 #include "Tables/SkillTable.h"
 #include "Models/LogicalAccess.h"
 #include "Kernel/OwnCharacterRecord.h"
-#include "Kernel/WorldRuntime.h"
 #include "Kernel/WorldState.h"
 
 #include "support/TableFiles.h"
@@ -108,7 +107,7 @@ TEST(SkillDelaysTest, StartingPutsTheDelayWhenTheRequirementIsMet)
     ASSERT_TRUE(Client::Skills::StartSkillDelay(0, tested->Context()).HasValue());
     EXPECT_EQ(tested->Own().skillDelays[0], 3000);
     EXPECT_EQ(tested->random.State(), expected.State());
-    EXPECT_EQ(tested->world.Runtime().ownRecordDepth, 0);
+    EXPECT_EQ(tested->world.OwnRecordDepth(), 0);
 }
 
 // With the requirement unmet (16 > 15), it does not set it.

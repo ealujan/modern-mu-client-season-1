@@ -11,7 +11,6 @@
 #include "Kernel/GuildDirectory.h"
 #include "Monsters/MonsterCreation.h"
 #include "Kernel/WorldEntryResources.h"
-#include "Kernel/WorldRuntime.h"
 #include "CastleSiege/CastleBattleState.h"
 #include "CastleSiege/CastleSiegeState.h"
 #include "Kernel/WorldState.h"
@@ -89,13 +88,13 @@ Core::Expected<void, std::string> SetTheCastleGate(Kernel::ActorState& cellsActo
     gate.flags78 = open ? OpenGate : 0;
     if (auto wall = ChangeTheGateWall(cellsActor, open, resources); !wall.HasValue())
         return wall;
-    resources.world.Runtime().RequestSound(GateSound);
+    resources.world.RequestSound(GateSound);
     return {};
 }
 
 Core::Expected<void, std::string> ApplyTheCastleOwner(std::string_view name, Kernel::WorldState& world)
 {
-    return ApplyTheCastleOwner(name, world.Actors().first<CastleBattleActorCount>(), world.Runtime().guildDirectory);
+    return ApplyTheCastleOwner(name, world.Actors().first<CastleBattleActorCount>(), world.GuildDirectory());
 }
 
 Core::Expected<void, std::string> ApplyTheCastleOwner(std::string_view name,
@@ -131,16 +130,16 @@ Core::Expected<void, std::string> ApplyTheCastleOwner(std::string_view name,
     return {};
 }
 
-void ForgetTheSwitchHolder(Kernel::WorldRuntime& runtime, std::uint16_t key)
+void ForgetTheSwitchHolder(CastleSiegeState& castle, std::uint16_t key)
 {
-    if (!runtime.castleSiege.castleSiegeInfo)
+    if (!castle.castleSiegeInfo)
     {
         return;
     }
     const std::size_t half = key == CastleSiege::FirstHalfKey ? 0 : CastleSiege::SwitchHolderHalf;
     for (const std::size_t at : {CastleSiege::HolderShownAt, std::size_t{4}, std::size_t{5}})
     {
-        (*runtime.castleSiege.castleSiegeInfo)[half + at] = 0;
+        (*castle.castleSiegeInfo)[half + at] = 0;
     }
 }
 } // namespace Client::CastleSiege

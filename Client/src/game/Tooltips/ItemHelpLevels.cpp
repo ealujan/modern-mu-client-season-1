@@ -4,7 +4,6 @@
 #include "Models/LogicalAccess.h"
 #include "Ui/GameHudContext.h"
 #include "Kernel/OwnCharacterRecord.h"
-#include "Kernel/WorldRuntime.h"
 #include "Kernel/WorldState.h"
 
 #include <algorithm>

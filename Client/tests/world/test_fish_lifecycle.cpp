@@ -2,6 +2,7 @@
 #include "Kernel/JointRequest.h"
 #include "Fauna/IFishStepServices.h"
 #include "Core/Expected.h"
+#include "Maps/MapId.h"
 #include "Math/OriginalRotation.h"
 
 #include <gtest/gtest.h>
@@ -203,7 +204,7 @@ class FishLifecycleTest : public ::testing::Test
 {
 protected:
     std::array<Storage, 10> m_slots;
-    std::int32_t m_map = 2;
+    Client::Maps::MapId m_map{2};
     glm::vec3 m_position{0, 0, 0};
     std::uint8_t m_flag = 0;
     FishHeroView m_heroView{m_position, m_flag};
@@ -321,7 +322,7 @@ TEST_F(FishLifecycleTest, FinalizerMapMutationExtendsVisitedPrefix)
     m_services.hook = [&](const std::string& name)
     {
         if (name == "final")
-            m_map = 8;
+            m_map = Client::Maps::MapId{8};
     };
     ASSERT_TRUE(Step().HasValue());
     EXPECT_EQ(m_services.calls.size(), 40U);
@@ -372,7 +373,7 @@ TEST_F(FishLifecycleTest, SpawnDispatchAllMapFamiliesAndSignedDefault)
     for (const auto& row : rows)
     {
         SCOPED_TRACE(row.map);
-        m_map = row.map;
+        m_map = Client::Maps::MapId{row.map};
         m_services = Services{};
         m_services.gate = 0x80;
         m_surfaces.fill(5);
@@ -400,7 +401,7 @@ TEST_F(FishLifecycleTest, SpawnDispatchAllMapFamiliesAndSignedDefault)
             EXPECT_EQ(m_slots[0].field174, 0);
             EXPECT_EQ(m_slots[0].light.x, 0.5f);
             EXPECT_EQ(m_slots[0].field8f, 1);
-            m_map = 2;
+            m_map = Client::Maps::MapId{2};
         };
         ASSERT_TRUE(Step().HasValue());
         EXPECT_TRUE(observed);
@@ -408,7 +409,7 @@ TEST_F(FishLifecycleTest, SpawnDispatchAllMapFamiliesAndSignedDefault)
 }
 TEST_F(FishLifecycleTest, Map34FlagOneConsumesOnlyCommonDrawsAndSkipsUpdate)
 {
-    m_map = 34;
+    m_map = Client::Maps::MapId{34};
     m_flag = 1;
     m_services.gate = 0;
     for (auto& f : m_slots)
@@ -522,7 +523,7 @@ TEST_F(FishLifecycleTest, SpawnReadsHeroAgainAfterEachRandomDraw)
 }
 TEST_F(FishLifecycleTest, EffectChangingMapRunsKalimaSupplementWithoutEarlyCopy)
 {
-    m_map = 8;
+    m_map = Client::Maps::MapId{8};
     m_services.gate = 0x80;
     m_services.random = {512, 512, 3, 0, 0, 1, 0};
     for (auto& f : m_slots)
@@ -536,7 +537,7 @@ TEST_F(FishLifecycleTest, EffectChangingMapRunsKalimaSupplementWithoutEarlyCopy)
     {
         if (name == "effect1560")
         {
-            m_map = 24;
+            m_map = Client::Maps::MapId{24};
             m_slots[0].position.z = 91;
         }
         if (name == "effect1552")
@@ -545,7 +546,7 @@ TEST_F(FishLifecycleTest, EffectChangingMapRunsKalimaSupplementWithoutEarlyCopy)
             EXPECT_EQ(m_slots[0].position.z, 91);
         }
         if (name == "final")
-            m_map = 2;
+            m_map = Client::Maps::MapId{2};
     };
     ASSERT_TRUE(Step().HasValue());
     EXPECT_EQ(m_slots[0].type, -1);
@@ -554,7 +555,7 @@ TEST_F(FishLifecycleTest, EffectChangingMapRunsKalimaSupplementWithoutEarlyCopy)
 }
 TEST_F(FishLifecycleTest, MapSevenUpperBranchInitializesOscillationBeforeSameStepUpdate)
 {
-    m_map = 7;
+    m_map = Client::Maps::MapId{7};
     m_position.y = 12801;
     m_attributes.fill(0);
     for (auto& f : m_slots)
@@ -568,7 +569,7 @@ TEST_F(FishLifecycleTest, MapSevenUpperBranchInitializesOscillationBeforeSameSte
     m_services.hook = [&](const std::string& name)
     {
         if (name == "final")
-            m_map = 2;
+            m_map = Client::Maps::MapId{2};
     };
     ASSERT_TRUE(Step().HasValue());
     EXPECT_EQ(m_slots[0].type, 0xba);
@@ -592,7 +593,7 @@ TEST_F(FishLifecycleTest, ReachedSineErrorLeavesPhaseAndEarlierModelSideEffects)
 }
 TEST_F(FishLifecycleTest, DirectAdmissionShortCircuitsFallbackAndSurfaceNeedsNoAttributes)
 {
-    m_map = 0;
+    m_map = Client::Maps::MapId{0};
     m_surfaces.fill(5);
     m_services.failure = "gate";
     m_services.random = {512, 512, 3, 0, 0, 0};
@@ -631,7 +632,7 @@ TEST_F(FishLifecycleTest, RejectedAdmissionBypassesUpdateEvenIfGateActivatesSlot
 
 TEST_F(FishLifecycleTest, ContextRetainedByEffectsSurvivesTemporaryViewsAndRequests)
 {
-    m_map = 8;
+    m_map = Client::Maps::MapId{8};
     m_services.gate = 0x80;
     m_services.random = {512, 512, 3, 0, 0, 0};
     for (auto& f : m_slots)
@@ -644,7 +645,7 @@ TEST_F(FishLifecycleTest, ContextRetainedByEffectsSurvivesTemporaryViewsAndReque
     m_services.hook = [&](const std::string& name)
     {
         if (name == "final")
-            m_map = 2;
+            m_map = Client::Maps::MapId{2};
     };
     ASSERT_TRUE(Step().HasValue());
     ASSERT_EQ(m_services.retainedContexts.size(), 1U);
@@ -787,7 +788,7 @@ TEST_F(FishLifecycleTest, SpawnFamiliesHaveExactNumericOutputsAndEffectPayloads)
     {
         SCOPED_TRACE(row.map);
         SCOPED_TRACE(row.upper);
-        m_map = row.map;
+        m_map = Client::Maps::MapId{row.map};
         m_position = {100, row.upper ? 12801.0f : 200.0f, 300};
         m_services = Services{};
         m_services.gate = 1;

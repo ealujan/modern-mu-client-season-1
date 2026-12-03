@@ -39,6 +39,7 @@
 #include "Ui/OldWindows.h"
 #include "Audio/SoundId.h"
 
+#include "Maps/MapId.h"
 #include "support/RecordingTextDrawer.h"
 #include "support/SceneDataFiles.h"
 #include "Chat/ChatRuntime.h"
@@ -159,7 +160,8 @@ public:
     std::vector<Call> calls;
 };
 
-class LetterMeasure final : public ITextMeasure
+// Two pixels per letter: the positions these tests expect are measured with it.
+class TwoPixelMeasure final : public ITextMeasure
 {
 public:
     [[nodiscard]] TextExtent Measure(FontKind /*font*/, std::string_view text) const override
@@ -234,6 +236,7 @@ protected:
     [[nodiscard]] ChatReceiveContext Context()
     {
         return ChatReceiveContext{.world = *m_world,
+                                  .chat = m_world->Runtime().chat,
                                   .random = m_random,
                                   .measure = &m_letters,
                                   .screen = Client::Core::PixelSize{640, 480},
@@ -281,7 +284,7 @@ protected:
 
     [[nodiscard]] Client::Ui::OldWindowGlobals Globals()
     {
-        return Client::Ui::OldWindowGlobalsOf(Runtime());
+        return Client::Ui::OldWindowGlobalsOf(*m_world);
     }
 
     Client::Core::Expected<void, std::string> Step(std::int32_t x = 639, std::int32_t y = 479)
@@ -367,7 +370,7 @@ protected:
 
     [[nodiscard]] Client::Ui::OldWindowManager& Manager()
     {
-        return Runtime().oldWindows;
+        return m_world->OldWindows();
     }
 
     [[nodiscard]] static std::uint32_t After(std::uint32_t count)
@@ -379,7 +382,7 @@ protected:
 
     std::unique_ptr<WorldState> m_world;
     CrtRandom m_random;
-    LetterMeasure m_letters;
+    TwoPixelMeasure m_letters;
     Client::Tables::TextTable m_texts;
     Client::Ui::OldWindowTexts m_oldTexts = Client::Messenger::OldWindowTextsOf(&m_texts);
     Client::Ui::OldWindowMeasure m_oldMeasure{
@@ -455,21 +458,21 @@ TEST_F(GameLettersTest, AChatWithAFriendInvitesAnother)
     // look at the focus but at the EDIT's +0xb4 (0x49455e), which only the closed chat sets.
     Client::Ui::PostToTheWindow(Manager(), chatId, Client::Ui::RaisedMessage, 0, 0);
     ASSERT_TRUE(Step().HasValue());
-    EXPECT_EQ(Runtime().chatInput.focus, Client::Ui::ChatFocus::OldWindow);
+    EXPECT_EQ(m_world->ChatInput().focus, Client::Ui::ChatFocus::OldWindow);
     EXPECT_EQ(Manager().focusedEdit, chat->chat.edit.base.id);
     // 0x461f00 on Calandria's row (13 high, 3 above its y): the click chooses it and the double click is the 0xd to the
     // chat, which 0x4944d9 turns into the 10 with 2.
     chat = &Manager().windows.at(chatId);
     const std::int32_t rowX = chat->chat.invite.base.x + 4;
     const std::int32_t rowY = Client::Ui::ListRowY(chat->chat.invite, chat->chat.invitable.size(), 0) + 3;
-    Runtime().mouse.pendingClick = true;
+    m_world->Mouse().pendingClick = true;
     ASSERT_TRUE(Step(rowX, rowY).HasValue());
     chat = &Manager().windows.at(chatId);
     EXPECT_EQ(Client::Ui::SelectedInTheList(chat->chat.invite, chat->chat.invitable.size()),
               std::optional<std::size_t>(0));
     EXPECT_EQ(chat->chat.invitable[0].selected, 1);
     EXPECT_EQ(m_sent.size(), 1u);
-    Runtime().ui.doubleClick = true;
+    m_world->GameUi().doubleClick = true;
     ASSERT_TRUE(Step(rowX, rowY).HasValue());
     ASSERT_TRUE(Step().HasValue());
     ASSERT_EQ(m_sent.size(), 2u);
@@ -919,7 +922,7 @@ TEST_F(GameLettersTest, AnArrivingLetterIsReadAndDeleted)
                 .index = 7, .name = "Tordo", .date = "2026/11/13", .time = "10:20", .subject = "Saludos", .type = 2},
             Context())
             .HasValue());
-    EXPECT_EQ(Runtime().lastSoundId, Client::Audio::SoundId{0x29});
+    EXPECT_EQ(m_world->LastSoundId(), Client::Audio::SoundId{0x29});
     EXPECT_EQ(Manager().windowList.list.newLetter, 1);
     EXPECT_EQ(Runtime().chat.log.entries.back().text, "carta nueva");
     ASSERT_EQ(Manager().letterModel.letters.size(), 1u);
@@ -1052,7 +1055,7 @@ class GameLettersMapsTest : public GameLettersTest, public ::testing::WithParamI
 // 0x637680), without drawing rand().
 TEST_P(GameLettersMapsTest, TheChatAndItsRowInTheWindowListAreDrawnInEveryMap)
 {
-    Runtime().map = GetParam();
+    m_world->CurrentMap() = Client::Maps::MapId{GetParam()};
     const std::int32_t chatId = JoinARoomWithTordo();
     ASSERT_NE(chatId, 0);
     ASSERT_TRUE(Client::Messenger::In::ApplyFriendState(
@@ -1069,7 +1072,7 @@ TEST_P(GameLettersMapsTest, TheChatAndItsRowInTheWindowListAreDrawnInEveryMap)
     const Client::Ui::OldWindowDrawContext context{
         .sprites = sprites, .text = text, .dcFont = font, .textColors = colors};
     const Client::Ui::OldWindowDrawView view{
-        .friendsOpen = true, .texts = &m_oldTexts, .chatPlacement = Runtime().ui.chatModes.placement};
+        .friendsOpen = true, .texts = &m_oldTexts, .chatPlacement = m_world->GameUi().chatModes.placement};
     const auto windows = Client::Ui::DrawTheOldWindows(Manager(), context, view);
     ASSERT_TRUE(windows.HasValue()) << windows.Error();
     const auto list = Client::Ui::DrawTheWindowList(Manager(), context, view);
@@ -1104,7 +1107,7 @@ TEST_P(GameLettersMapsTest, TheChatAndItsRowInTheWindowListAreDrawnInEveryMap)
 // drawing rand().
 TEST_P(GameLettersMapsTest, TheLongLinesOfAChatAndOfALetterAreWrappedInEveryMap)
 {
-    Runtime().map = GetParam();
+    m_world->CurrentMap() = Client::Maps::MapId{GetParam()};
     const std::int32_t chatId = JoinARoomWithTordo();
     ASSERT_NE(chatId, 0);
     constexpr std::string_view Said =
@@ -1136,7 +1139,7 @@ TEST_P(GameLettersMapsTest, TheLongLinesOfAChatAndOfALetterAreWrappedInEveryMap)
     const Client::Ui::OldWindowDrawContext context{
         .sprites = sprites, .text = text, .dcFont = font, .textColors = colors};
     const Client::Ui::OldWindowDrawView drawView{
-        .friendsOpen = true, .texts = &m_oldTexts, .chatPlacement = Runtime().ui.chatModes.placement};
+        .friendsOpen = true, .texts = &m_oldTexts, .chatPlacement = m_world->GameUi().chatModes.placement};
     const auto windows = Client::Ui::DrawTheOldWindows(Manager(), context, drawView);
     ASSERT_TRUE(windows.HasValue()) << windows.Error();
     const auto drawn = [&](std::string_view what)

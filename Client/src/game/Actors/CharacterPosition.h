@@ -1,6 +1,7 @@
 #pragma once
 
 #include "GameApi.h"
+#include "Maps/MapId.h"
 
 #include <glm/ext/vector_float3.hpp>
 
@@ -18,7 +19,7 @@ struct CharacterPositionState
     std::reference_wrapper<const std::uint16_t> type;
     std::reference_wrapper<const std::uint16_t> item;
     std::reference_wrapper<const std::uint8_t> safeZone;
-    std::reference_wrapper<const std::int32_t> map;
+    std::reference_wrapper<const Maps::MapId> map;
 };
 // 0x508a80. Disjoint, live referents; actor/buffers not relocated during the call. Synchronous callbacks, not empty
 // when invoked; do not reassign the callback that is running. Speed gets the live actor by capture; terrain sees the

@@ -8,6 +8,7 @@
 #include "Render/Frame/IFrameTarget.h"
 #include "Render/Frame/SceneCanvas.h"
 #include "Kernel/SceneId.h"
+#include "Scenes/ISceneFrameHooks.h"
 #include "Scenes/SceneTransitions.h"
 
 #include <format>
@@ -29,17 +30,8 @@ std::string Describe(Kernel::SceneId scene)
 } // namespace
 
 SceneManager::SceneManager(SceneFactory factory, Render::Frame::IFrameTarget& frame, Core::IClock& clock,
-                           std::function<Core::Expected<void, std::string>()> pollNetwork, Core::Log& log,
-                           std::function<std::optional<Kernel::SceneId>()> takeSceneOrder,
-                           std::function<void(Core::Duration)> beforeSceneFrame,
-                           std::function<void(Core::Duration)> afterSceneFrame,
-                           std::function<Core::Expected<void, std::string>()> afterSceneStep,
-                           std::function<Core::Expected<void, std::string>()> beforeSceneDraw,
-                           std::function<Core::Expected<void, std::string>(Render::Frame::SceneCanvas&)> afterSceneDraw)
-    : m_factory(std::move(factory)), m_frame(frame), m_clock(clock), m_pollNetwork(std::move(pollNetwork)), m_log(log),
-      m_takeSceneOrder(std::move(takeSceneOrder)), m_beforeSceneFrame(std::move(beforeSceneFrame)),
-      m_afterSceneFrame(std::move(afterSceneFrame)), m_afterSceneStep(std::move(afterSceneStep)),
-      m_beforeSceneDraw(std::move(beforeSceneDraw)), m_afterSceneDraw(std::move(afterSceneDraw))
+                           ISceneFrameHooks& hooks, Core::Log& log)
+    : m_factory(std::move(factory)), m_frame(frame), m_clock(clock), m_hooks(hooks), m_log(log)
 {
 }
 
@@ -74,11 +66,11 @@ void SceneManager::Poll()
 {
     // The GameLoop starts each frame with Poll: what the network brings can change what the draw reads.
     m_framePrepared = false;
-    if (m_pollFailed || !m_pollNetwork)
+    if (m_pollFailed)
     {
         return;
     }
-    const auto polled = m_pollNetwork();
+    const auto polled = m_hooks.PollNetwork();
     if (!polled.HasValue())
     {
         m_failure = polled.Error();
@@ -86,11 +78,7 @@ void SceneManager::Poll()
         m_log.Error("no se pudo aplicar la recepción de la sesión: {}", *m_failure);
         return;
     }
-    if (!m_takeSceneOrder)
-    {
-        return;
-    }
-    if (const std::optional<Kernel::SceneId> order = m_takeSceneOrder())
+    if (const std::optional<Kernel::SceneId> order = m_hooks.TakeSceneOrder())
     {
         // Two orders before a step: the original only sees the last write.
         m_networkOrder = order;
@@ -118,14 +106,11 @@ void SceneManager::Step(const Input::InputState& input)
     {
         return;
     }
-    if (m_afterSceneStep)
+    if (auto after = m_hooks.AfterSceneStep(); !after.HasValue())
     {
-        if (auto after = m_afterSceneStep(); !after.HasValue())
-        {
-            m_failure = after.Error();
-            m_log.Error("no se pudo terminar el paso de la escena {}: {}", Describe(*m_current), *m_failure);
-            return;
-        }
+        m_failure = after.Error();
+        m_log.Error("no se pudo terminar el paso de la escena {}: {}", Describe(*m_current), *m_failure);
+        return;
     }
     const std::optional<Kernel::SceneId> next = m_scene->Next();
     if (!next)
@@ -145,7 +130,7 @@ void SceneManager::Render(float alpha)
     }
     // What the draw reads at its start (IScene::PrepareFrame), if nobody asked before in this frame.
     PrepareFrame();
-    if (m_beforeSceneDraw && TakeTheDrawFailure(m_beforeSceneDraw()))
+    if (TakeTheDrawFailure(m_hooks.BeforeSceneDraw()))
     {
         return;
     }
@@ -155,7 +140,7 @@ void SceneManager::Render(float alpha)
     {
         return;
     }
-    if (m_afterSceneDraw && TakeTheDrawFailure(m_afterSceneDraw(canvas)))
+    if (TakeTheDrawFailure(m_hooks.AfterSceneDraw(canvas)))
     {
         return;
     }
@@ -222,12 +207,12 @@ void SceneManager::RenderTheHeldFrame()
     {
         return;
     }
-    if (m_beforeSceneDraw && TakeTheDrawFailure(m_beforeSceneDraw()))
+    if (TakeTheDrawFailure(m_hooks.BeforeSceneDraw()))
     {
         return;
     }
     Render::Frame::SceneCanvas& canvas = m_frame.BeginFrame(m_clock.Now());
-    if (m_afterSceneDraw && TakeTheDrawFailure(m_afterSceneDraw(canvas)))
+    if (TakeTheDrawFailure(m_hooks.AfterSceneDraw(canvas)))
     {
         return;
     }
@@ -236,11 +221,11 @@ void SceneManager::RenderTheHeldFrame()
 
 void SceneManager::FinishTheLoop()
 {
-    if (m_failure || !m_scene || !m_afterSceneFrame)
+    if (m_failure || !m_scene)
     {
         return;
     }
-    m_afterSceneFrame(m_clock.Now());
+    m_hooks.AfterSceneFrame(m_clock.Now());
 }
 
 bool SceneManager::HoldsTheLastFrame() const
@@ -265,8 +250,7 @@ void SceneManager::PrepareFrame() const
     {
         return;
     }
-    if (m_beforeSceneFrame)
-        m_beforeSceneFrame(m_clock.Now());
+    m_hooks.BeforeSceneFrame(m_clock.Now());
     m_scene->PrepareFrame();
     m_framePrepared = true;
 }

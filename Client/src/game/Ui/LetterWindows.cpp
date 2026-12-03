@@ -154,28 +154,6 @@ Core::Expected<void, std::string> CallThePortrait(const Ui::OldWindowStepView* v
     return view->portrait(portrait, call, delta);
 }
 
-Core::Expected<std::int32_t, std::string> CreateFromAStep(Ui::OldWindowManager& manager,
-                                                          const Ui::OldWindowRequest& request,
-                                                          const Ui::OldWindowGlobals& globals,
-                                                          const Ui::OldWindowStepView& view, std::string_view where)
-{
-    if (view.texts == nullptr || view.measure == nullptr)
-        return Core::Unexpected(std::string(where) + ": la fábrica de las ventanas viejas sin los textos ni la medida");
-    return Ui::CreateTheOldWindow(manager, request, *view.texts, *view.measure, &globals, &view);
-}
-
-// 0x45aa50 over an EDIT or a list: the message, and its vtable + 0x28 (0x45a640 or 0x47a9d0) and 0x45abc0.
-void PostToTheEdit(Ui::OldWindowManager& manager, Ui::OldEdit& edit, std::int32_t type)
-{
-    edit.base.queue.push_back(Ui::OldMessage{.type = type, .a = 0, .b = 0, .text = {}});
-    while (!edit.base.queue.empty())
-    {
-        edit.base.current = edit.base.queue.front();
-        edit.base.queue.pop_front();
-        Ui::Steps::PlaceAgainstTheParent(manager, edit.base);
-    }
-}
-
 // 0x45aa50 over the portrait: its vtable + 0x28 (0x45a640) returns 0 and 0x45abc0 remains; the + 0x1c (0x403160)
 // does nothing.
 void PostToTheBase(Ui::OldWindowManager& manager, Ui::OldWindowBase& base, std::int32_t type)
@@ -550,19 +528,11 @@ Core::Expected<void, std::string> StepTheWrappedList(Ui::OldWindowManager& manag
     return {};
 }
 
-Ui::OldList MakeTheList(Ui::OldWindowManager& manager)
-{
-    Ui::OldList list;
-    list.base = Ui::Steps::MakeTheBase(manager);
-    list.base.rectMode = 2;
-    return list;
-}
-
 // 0x45f240 and 0x464620: what they change from the base list (0x45e2e0): no arrows (+0xbc at 0), the count at +0xf8
 // (+0xc8 at 1) and, a letter body's, the bottom kept in view when the lines change (+0x128 at 1).
 Ui::OldList MakeTheWrappedList(Ui::OldWindowManager& manager, std::int32_t keepBottom)
 {
-    Ui::OldList list = MakeTheList(manager);
+    Ui::OldList list = Ui::Steps::MakeTheList(manager);
     list.keyboard = 0;
     list.fixedCount = 1;
     list.keepBottom = keepBottom;
@@ -661,7 +631,7 @@ Core::Expected<std::int32_t, std::string> OpenTheWriteWindow(Ui::OldWindowManage
     const std::array<Crt::SprintfArgument, 1> cost{Crt::SprintfArgument(LetterCost)};
     const std::string title = Crt::FormatLikeSprintf(TextOf(view, WriteTitleText), cost);
     constexpr std::int32_t WritePlace = 100;
-    return CreateFromAStep(
+    return Ui::Steps::CreateFromAStep(
         manager,
         Ui::OldWindowRequest{
             .kind = Ui::LetterWriteCase, .x = WritePlace, .y = WritePlace, .data = title, .aux = 0, .flags = 0},
@@ -719,7 +689,7 @@ Core::Expected<void, std::string> SendTheLetter(Ui::OldWindowManager& manager, U
     const auto missing = [&](std::size_t text, Ui::OldEdit& edit,
                              std::int32_t field) -> Core::Expected<void, std::string>
     {
-        auto created = CreateFromAStep(
+        auto created = Ui::Steps::CreateFromAStep(
             manager,
             Ui::OldWindowRequest{
                 .kind = Ui::ModalNoticeCase, .x = -1, .y = -1, .data = TextOf(view, text), .aux = 0, .flags = 0},
@@ -806,14 +776,14 @@ Core::Expected<bool, std::string> MayCloseTheLetter(Ui::OldWindowManager& manage
     if (write.letter.subject.text.Value().substr(0, Peek).empty() &&
         write.letter.text.text.Value().substr(0, Peek).empty())
         return true;
-    auto created = CreateFromAStep(manager,
-                                   Ui::OldWindowRequest{.kind = Ui::ModalQuestionCase,
-                                                        .x = -1,
-                                                        .y = -1,
-                                                        .data = TextOf(view, DiscardText),
-                                                        .aux = write.base.id,
-                                                        .flags = 0},
-                                   globals, view, "0x499840");
+    auto created = Ui::Steps::CreateFromAStep(manager,
+                                              Ui::OldWindowRequest{.kind = Ui::ModalQuestionCase,
+                                                                   .x = -1,
+                                                                   .y = -1,
+                                                                   .data = TextOf(view, DiscardText),
+                                                                   .aux = write.base.id,
+                                                                   .flags = 0},
+                                              globals, view, "0x499840");
     if (!created.HasValue())
         return Core::Unexpected(std::move(created).Error());
     return false;
@@ -1183,14 +1153,14 @@ Core::Expected<void, std::string> HandleTheReadMessage(Ui::OldWindowManager& man
     case 2:
     {
         // 0x49a702: the 1017 question, with itself as owner.
-        auto created = CreateFromAStep(manager,
-                                       Ui::OldWindowRequest{.kind = Ui::ModalQuestionCase,
-                                                            .x = -1,
-                                                            .y = -1,
-                                                            .data = TextOf(view, ReallyDeleteLettersText),
-                                                            .aux = read.base.id,
-                                                            .flags = 0},
-                                       globals, view, "0x49a1f0(2)");
+        auto created = Ui::Steps::CreateFromAStep(manager,
+                                                  Ui::OldWindowRequest{.kind = Ui::ModalQuestionCase,
+                                                                       .x = -1,
+                                                                       .y = -1,
+                                                                       .data = TextOf(view, ReallyDeleteLettersText),
+                                                                       .aux = read.base.id,
+                                                                       .flags = 0},
+                                                  globals, view, "0x49a1f0(2)");
         if (!created.HasValue())
             return Core::Unexpected(std::move(created).Error());
         return {};
@@ -1233,9 +1203,9 @@ Core::Expected<OldWindow, std::string> MakeTheLetterKind(OldWindowManager& manag
         OldChatPart& chat = window.chat;
         chat.edit = Ui::MakeTheEdit(manager, Ui::ChatEditLimit);
         chat.lines = Ui::MakeTheWrappedList(manager, 0);
-        chat.users = Ui::MakeTheList(manager);
+        chat.users = Ui::Steps::MakeTheList(manager);
         chat.inviteButton = MakeTheButton(manager);
-        chat.invite = Ui::MakeTheList(manager);
+        chat.invite = Ui::Steps::MakeTheList(manager);
         chat.sendButton = MakeTheButton(manager);
         chat.mode = 1;
         // 0x493220.
@@ -1457,7 +1427,7 @@ Core::Expected<void, std::string> SettleTheLetterKinds(OldWindowManager& manager
         Ui::PostToTheList(manager, chat.invite, chat.invitable.size(), Ui::PlaceType);
         Steps::PostAndSettle(manager, chat.inviteButton, Ui::PlaceType);
         Steps::PostAndSettle(manager, chat.sendButton, Ui::PlaceType);
-        Ui::PostToTheEdit(manager, chat.edit, Ui::PlaceType);
+        Ui::Steps::PostToTheEdit(manager, chat.edit, Ui::PlaceType);
         for (std::int32_t twice = 0; twice < 2; ++twice)
         {
             if (auto posted = Ui::PostToTheWrappedList(manager, chat, Ui::SizeType, view.measure); !posted.HasValue())
@@ -1491,9 +1461,9 @@ Core::Expected<void, std::string> SettleTheLetterKinds(OldWindowManager& manager
         return {};
     }
     // 0x498350: the 8 to the three EDITs, the four buttons and the portrait.
-    Ui::PostToTheEdit(manager, letter.to, Ui::PlaceType);
-    Ui::PostToTheEdit(manager, letter.subject, Ui::PlaceType);
-    Ui::PostToTheEdit(manager, letter.text, Ui::PlaceType);
+    Ui::Steps::PostToTheEdit(manager, letter.to, Ui::PlaceType);
+    Ui::Steps::PostToTheEdit(manager, letter.subject, Ui::PlaceType);
+    Ui::Steps::PostToTheEdit(manager, letter.text, Ui::PlaceType);
     for (OldButton& button : letter.buttons)
         Steps::PostAndSettle(manager, button, Ui::PlaceType);
     Ui::PostToTheBase(manager, letter.portrait.base, Ui::PlaceType);
@@ -1607,7 +1577,7 @@ Core::Expected<void, std::string> HandleTheLettersTabMessage(OldWindowManager& m
         const bool anyChecked =
             std::ranges::any_of(tab.tab.letters, [](const Ui::LetterEntry& letter) { return letter.selected == 1; });
         const bool question = anyChecked;
-        auto created = Ui::CreateFromAStep(
+        auto created = Ui::Steps::CreateFromAStep(
             manager,
             OldWindowRequest{.kind = question ? ModalQuestionCase : ModalNoticeCase,
                              .x = -1,
@@ -2056,7 +2026,7 @@ Core::Expected<void, std::string> SettleTheLetterKindsForTheDraw(Ui::OldWindowMa
         PostToTheList(manager, chat.invite, chat.invitable.size(), PlaceType);
         Ui::Steps::PostAndSettle(manager, chat.inviteButton, PlaceType);
         Ui::Steps::PostAndSettle(manager, chat.sendButton, PlaceType);
-        PostToTheEdit(manager, chat.edit, PlaceType);
+        Ui::Steps::PostToTheEdit(manager, chat.edit, PlaceType);
         if (state != Ui::ResizedWindow)
             return {};
         if (auto posted = PostToTheWrappedList(manager, chat, SizeType, &measure); !posted.HasValue())
@@ -2089,9 +2059,9 @@ Core::Expected<void, std::string> SettleTheLetterKindsForTheDraw(Ui::OldWindowMa
     // (+0xb4). No 9, not even while resizing.
     Ui::Steps::PostAndSettle(manager, letter.buttons[0], PlaceType);
     Ui::Steps::PostAndSettle(manager, letter.buttons[1], PlaceType);
-    PostToTheEdit(manager, letter.to, PlaceType);
-    PostToTheEdit(manager, letter.subject, PlaceType);
-    PostToTheEdit(manager, letter.text, PlaceType);
+    Ui::Steps::PostToTheEdit(manager, letter.to, PlaceType);
+    Ui::Steps::PostToTheEdit(manager, letter.subject, PlaceType);
+    Ui::Steps::PostToTheEdit(manager, letter.text, PlaceType);
     Ui::Steps::PostAndSettle(manager, letter.buttons[2], PlaceType);
     Ui::Steps::PostAndSettle(manager, letter.buttons[3], PlaceType);
     PostToTheBase(manager, letter.portrait.base, PlaceType);

@@ -6,7 +6,6 @@
 #include "Kernel/OwnInventory.h"
 #include "Kernel/NpcGrids.h"
 #include "ChaosMix/JewelMix.h"
-#include "Kernel/WorldRuntime.h"
 #include "Kernel/WorldState.h"
 #include "Kernel/ItemState.h"
 
@@ -27,18 +26,18 @@ void Clear(std::span<Kernel::ItemState> items)
 }
 } // namespace
 
-void ClearSelectionInventory(Kernel::WorldState& world, Crt::CrtRandom& random)
+void ClearSelectionInventory(Kernel::WorldState& world, ChaosMix::ChaosMixState& chaosMix, Crt::CrtRandom& random)
 {
     {
         // The close of 0x5bc092 comes before the independent access of 0x633f96.
-        const Models::LogicalAccess access(world.Runtime().ownRecordDepth, random, Models::OwnRecordCloseRandoms);
+        const Models::LogicalAccess access(world.OwnRecordDepth(), random, Models::OwnRecordCloseRandoms);
         Clear(world.OwnCharacter().equipment);
     }
     Clear(world.Inventory().cells);
-    Clear(world.Runtime().npcGrids.grid);
-    Clear(world.Runtime().npcGrids.chaosBox);
-    Clear(world.Runtime().npcGrids.trainerBox);
-    ChaosMix::ResetTheJewelMix(world.Runtime().chaosMix);
+    Clear(world.NpcGrids().grid);
+    Clear(world.NpcGrids().chaosBox);
+    Clear(world.NpcGrids().trainerBox);
+    ChaosMix::ResetTheJewelMix(chaosMix);
     // 0x78ab0b8 does exist, but it is not one of the grids this function of the original empties.
 }
 } // namespace Client::FrontEnd

@@ -18,7 +18,6 @@
 #include "MapScripts/Crywolf/Crywolf.h"
 #include "MapScripts/Kalima/Kalima.h"
 #include "MapScripts/Crywolf/CrywolfAltarDrawing.h"
-#include "Kernel/WorldRuntime.h"
 #include "MapScripts/Kalima/KalimaObjectServices.h"
 #include "MapScripts/CastleSiege/CastleSiegeObjectServices.h"
 #include "MapScripts/LandOfTrials/LandOfTrialsObjectServices.h"
@@ -29,6 +28,7 @@
 #include "Core/IClock.h"
 #include "Crt/CrtRandom.h"
 #include "Kernel/CharacterClass.h"
+#include "Kernel/CrywolfGlobals.h"
 #include "Kernel/ModelEffectArguments.h"
 #include "Render/ModelBatch.h"
 #include "Render/ModelBatchParticleBackend.h"
@@ -78,7 +78,7 @@ constexpr double SectorMargin = -180.0;
 constexpr double CellsPerUnit = static_cast<double>(0.01f);
 constexpr int CellsPerSector = 16;
 constexpr double SectorCenter = 8.0;
-constexpr std::uint8_t LoginCloudMap = Maps::LoginMap;
+constexpr std::uint8_t LoginCloudMap = Maps::LowByte(Maps::LoginMap);
 constexpr std::int16_t LoginCloudMarker = 0x54;
 constexpr int LoginCloudChance = 5;
 constexpr std::int16_t LoginMeteorMarker = 0x59;
@@ -130,7 +130,7 @@ Actors::Drawing::DrawnObject Drawn(const Kernel::WorldObject& object, const Kern
 // 0x6046b2..0x6046c3: each object's extra margin, −10 in Icarus (map 10) and 0 in the others.
 float ExtraObjectMargin(std::uint8_t map)
 {
-    constexpr std::uint8_t IcarusMap = Maps::IcarusMap;
+    constexpr std::uint8_t IcarusMap = Maps::LowByte(Maps::IcarusMap);
     constexpr float IcarusMargin = -10.0f;
     return map == IcarusMap ? IcarusMargin : 0.0f;
 }
@@ -471,19 +471,19 @@ void DrawWorldObjects(Render::ModelBatch& batch, const Models::IModelLibrary& mo
 
 namespace
 {
-constexpr std::uint8_t LorenciaMap = Maps::LorenciaMap;
-constexpr std::uint8_t DeviasMap = Maps::DeviasMap;
-constexpr std::uint8_t NoriaMap = Maps::NoriaMap;
-constexpr std::uint8_t LostTowerMap = Maps::LostTowerMap;
-constexpr std::uint8_t ArenaMap = Maps::ArenaMap;
-constexpr std::uint8_t TarkanMap = Maps::TarkanMap;
-constexpr std::uint8_t DevilSquareMap = Maps::DevilSquareMap;
-constexpr std::uint8_t IcarusMap = Maps::IcarusMap;
-constexpr std::uint8_t CastleSiegeMap = Maps::CastleSiegeMap;
-constexpr std::uint8_t LandOfTrialsMap = Maps::LandOfTrialsMap;
-constexpr std::uint8_t AidaMap = Maps::AidaMap;
-constexpr std::uint8_t CrywolfMap = Maps::CrywolfMap;
-constexpr std::uint8_t SelectionWorldMap = Maps::CharacterSelectMap;
+constexpr std::uint8_t LorenciaMap = Maps::LowByte(Maps::LorenciaMap);
+constexpr std::uint8_t DeviasMap = Maps::LowByte(Maps::DeviasMap);
+constexpr std::uint8_t NoriaMap = Maps::LowByte(Maps::NoriaMap);
+constexpr std::uint8_t LostTowerMap = Maps::LowByte(Maps::LostTowerMap);
+constexpr std::uint8_t ArenaMap = Maps::LowByte(Maps::ArenaMap);
+constexpr std::uint8_t TarkanMap = Maps::LowByte(Maps::TarkanMap);
+constexpr std::uint8_t DevilSquareMap = Maps::LowByte(Maps::DevilSquareMap);
+constexpr std::uint8_t IcarusMap = Maps::LowByte(Maps::IcarusMap);
+constexpr std::uint8_t CastleSiegeMap = Maps::LowByte(Maps::CastleSiegeMap);
+constexpr std::uint8_t LandOfTrialsMap = Maps::LowByte(Maps::LandOfTrialsMap);
+constexpr std::uint8_t AidaMap = Maps::LowByte(Maps::AidaMap);
+constexpr std::uint8_t CrywolfMap = Maps::LowByte(Maps::CrywolfMap);
+constexpr std::uint8_t SelectionWorldMap = Maps::LowByte(Maps::CharacterSelectMap);
 // 0x60479c: Devias' 0x64 is drawn by the own record's level (0x604944..0x604957, signed jl): from 0x35 with the
 // hero's class (+0x1d4 & 7) at 3 or 4, and from 0x50 with the others.
 constexpr std::int16_t DeviasLeveledObject = 0x64;
@@ -562,7 +562,7 @@ Core::Expected<void, std::string> FrameCaseOf(Kernel::WorldObject& object, const
                                               const Actors::Drawing::DrawnObject& drawn, int commonRandom, bool posed)
 {
     const std::uint8_t map = pass.map;
-    if (Maps::IsKalimaMap(map))
+    if (Maps::IsKalimaMap(Maps::MapId{map}))
         return MapScripts::Kalima::StepKalimaObjectFrame(object, pass);
     if (map == NoriaMap)
         return MapScripts::Noria::StepNoriaObjectFrame(object, commonRandom, pass);
@@ -584,9 +584,9 @@ Core::Expected<void, std::string> FrameCaseOf(Kernel::WorldObject& object, const
         return MapScripts::Icarus::StepIcarusObjectFrame(object, pass);
     if (map == DevilSquareMap)
         return StepDevilSquareObjectFrame(object, pass);
-    if (Maps::IsBloodCastle(map))
+    if (Maps::IsBloodCastle(Maps::MapId{map}))
         return StepBloodCastleObjectFrame(object, pass);
-    if (Maps::IsChaosCastle(map))
+    if (Maps::IsChaosCastle(Maps::MapId{map}))
         return StepChaosCastleObjectFrame(object, pass);
     if (map == LorenciaMap && object.type == 0x38)
         return StepMerchantAnimalFrame(object, commonRandom, pass, posed);
@@ -648,7 +648,7 @@ Core::Expected<void, std::string> DrawGameWorldObjects(Render::ModelBatch& batch
         // 0x5ffdff..0x5ffe24: on maps 18 to 23, with the hero's +0x1a1 (only packets write it), the object's alpha
         // drops 0.15f and stays stored, once per original frame.
         if (pass.originalFrame && pass.hero != nullptr)
-            object.alpha = Kernel::ChaosCastlePoseAlpha(pass.map, pass.hero->byte1a1, object.alpha);
+            object.alpha = Kernel::ChaosCastlePoseAlpha(Maps::MapId{pass.map}, pass.hero->byte1a1, object.alpha);
         // 0x602e90: 0x5ffdf0 and, if it posed it, 0x6002e0 (on the 0, the 0x69 with its four 0x4ecc30).
         Kernel::ObjectDraw draw = ObjectDrawAt(object, lighting, pass.map);
         if (draw.posed)
@@ -664,7 +664,7 @@ Core::Expected<void, std::string> DrawGameWorldObjects(Render::ModelBatch& batch
                 return published;
         }
         const auto* retained = (pass.originalFrame || pass.publishProjectedPose) ? pass.retainedPose : nullptr;
-        if (Maps::IsKalimaMap(pass.map) && draw.kind != Kernel::ObjectDrawKind::Hidden)
+        if (Maps::IsKalimaMap(Maps::MapId{pass.map}) && draw.kind != Kernel::ObjectDrawKind::Hidden)
         {
             // 0x438fe0 has global cases outside the public domain 0x43948d: do not use the body as a fallback for a
             // type that still needs its own handler.
@@ -750,7 +750,7 @@ Core::Expected<void, std::string> DrawGameWorldObjects(Render::ModelBatch& batch
             DrawTheObject(batch, models, object, draw, frameClock, 0.0f, pass.modelState, retained);
         // 0x600cf2..0x600db0: the 0x1c and the 0x1d of 11 to 17, after their RenderBody, the shadow with the terrain
         // height; +0x58 stays at −1.
-        if (Maps::IsBloodCastle(pass.map) &&
+        if (Maps::IsBloodCastle(Maps::MapId{pass.map}) &&
             (object.type == BloodCastleShadowedFirst || object.type == BloodCastleShadowedSecond) &&
             draw.kind == Kernel::ObjectDrawKind::Body)
         {
@@ -762,7 +762,7 @@ Core::Expected<void, std::string> DrawGameWorldObjects(Render::ModelBatch& batch
                 frameClock);
             object.state.hiddenMesh = Models::NoHiddenMesh;
         }
-        if (Maps::IsKalimaMap(pass.map) && draw.kind != Kernel::ObjectDrawKind::Hidden)
+        if (Maps::IsKalimaMap(Maps::MapId{pass.map}) && draw.kind != Kernel::ObjectDrawKind::Hidden)
         {
             if (auto tail = MapScripts::Kalima::DrawKalimaObjectTail(batch, models, object, drawn, frameClock, pass);
                 !tail.HasValue())

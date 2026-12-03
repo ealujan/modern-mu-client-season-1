@@ -22,6 +22,7 @@
 #include "Audio/SoundId.h"
 #include <limits>
 #include <cmath>
+#include "Maps/MapId.h"
 #include "WorldObjects/WorldObjects.h"
 
 #include <glm/ext/vector_float3.hpp>
@@ -270,7 +271,7 @@ TEST(KalimaObjectServicesTest, HeightWrapperClampsUnorderedAndNegativeCoordinate
     auto object = Object(15);
     object.transform.position = {std::numeric_limits<float>::quiet_NaN(), -100, 999};
     const Client::Kernel::ActorState hero;
-    Client::MapScripts::Kalima::KalimaWorld water(24);
+    Client::MapScripts::Kalima::KalimaWorld water(Client::Maps::MapId{24});
     const auto result =
         Client::MapScripts::Kalima::StepKalimaObjectFrame(object, {.map = 24, .hero = &hero, .kalima = &water});
     ASSERT_TRUE(result.HasValue()) << result.Error();

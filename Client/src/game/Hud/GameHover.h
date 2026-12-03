@@ -17,6 +17,11 @@ namespace Client::Tables
 class TextTable;
 }
 
+namespace Client::Chat
+{
+struct ChatRuntime;
+} // namespace Client::Chat
+
 namespace Client::Crt
 {
 class CrtRandom;
@@ -48,6 +53,8 @@ namespace Client::Hud
 struct GameHoverContext
 {
     Kernel::WorldState& world;
+    // The bubbles' table, which a hovered name writes.
+    Chat::ChatRuntime& chat;
     // The floor items (0x77f46d0, 1000 of 0x220 bytes) of this frame's drawing.
     const Kernel::GameDrawTailState& tail;
     // The frame's rand(), for the world width (0x5bb8d0) of a monster's name.

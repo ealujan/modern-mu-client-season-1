@@ -1,4 +1,5 @@
 #include "Movement/GameMovementState.h"
+#include "Maps/MapId.h"
 #include "Scenes/GameScene.h"
 #include "Tables/GameData.h"
 #include "Assets/GameModels.h"
@@ -17,6 +18,7 @@
 #include "Protocol/FrontEnd/CharacterSelectResult.h"
 #include "Input/InputState.h"
 #include "Camera/GameCamera.h"
+#include "Effects/ModelEffects.h"
 #include "Models/Cloth.h"
 #include "Render/ModelVertex.h"
 #include "Render/TextureSlot.h"
@@ -89,11 +91,11 @@ TEST_F(CompleteGameFrameTest, EmptyTailPoolsAllowTheWholeWorldPassInBothReferenc
         Client::Assets::GameModels models;
         const auto modelsLoaded = models.Load(m_dataRoot, textures, log);
         ASSERT_TRUE(modelsLoaded.HasValue()) << modelsLoaded.Error();
-        world.Runtime().map = map;
+        world.CurrentMap() = Client::Maps::MapId{map};
         const auto loaded = Client::Session::LoadMap(
             map, {m_dataRoot, world, states.terrain, Client::Kernel::SceneId::Game, 0, cloth.random});
         ASSERT_TRUE(loaded.HasValue()) << loaded.Error();
-        world.Runtime().drawingEnabled = true;
+        world.DrawingEnabled() = true;
         world.Actors()[0].position = {13550.0f, 12550.0f, 0.0f};
         auto& butterfly = world.Fauna().Birds()[0];
         butterfly.active = 1;
@@ -187,7 +189,7 @@ TEST_P(CompleteWorldEntryTest, ARealWorldEntryRunsLogicBetweenCompleteFrames)
     Client::Kernel::WorldState world;
     Client::Tests::WindowPanels windowPanels{world, cloth.random};
     Client::Session::ModuleStates states;
-    Client::FrontEnd::SelectionState selection(world);
+    Client::FrontEnd::SelectionState selection(world, world.Runtime().guild);
     Client::Camera::GameCamera camera;
     Client::Camera::GameCameraInput cameraInput;
     auto data = Client::Tables::LoadGameData(m_dataRoot);
@@ -220,7 +222,7 @@ TEST_P(CompleteWorldEntryTest, ARealWorldEntryRunsLogicBetweenCompleteFrames)
     resources.states = &states;
     const auto entered = Client::Session::ApplyWorldEntry(reply, 1, resources, publisher);
     ASSERT_TRUE(entered.HasValue()) << entered.Error();
-    world.Runtime().drawingEnabled = true;
+    world.DrawingEnabled() = true;
     Client::Input::InputState input;
     const Client::Scenes::SceneContext context{.dataRoot = m_dataRoot,
                                                .textures = textures,
@@ -266,15 +268,15 @@ TEST_P(CompleteWorldEntryTest, ARealWorldEntryRunsLogicBetweenCompleteFrames)
     EXPECT_TRUE(scene.HoldsTheLastFrame());
     if (GetParam() == 0)
     {
-        const auto hero = world.Runtime().hero;
+        const auto hero = world.HeroIndex();
         for (const std::uint8_t destination : {std::uint8_t{3}, std::uint8_t{0}})
         {
             SCOPED_TRACE(static_cast<int>(destination));
             const Client::Protocol::Movement::Teleport teleport{1, destination, 135, 125, 1};
             const auto changed = Client::Session::ApplyTeleport(teleport, 1, resources, publisher);
             ASSERT_TRUE(changed.HasValue()) << changed.Error();
-            EXPECT_EQ(world.Runtime().hero, hero);
-            EXPECT_EQ(world.Runtime().map, destination);
+            EXPECT_EQ(world.HeroIndex(), hero);
+            EXPECT_EQ(Client::Maps::Number(world.CurrentMap()), destination);
             EXPECT_EQ(world.Runtime().movement.warpCounter, 30);
             clock.Advance(std::chrono::milliseconds(47));
             scene.Step(input);

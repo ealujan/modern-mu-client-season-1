@@ -2,11 +2,11 @@
 
 #include "Core/Expected.h"
 #include "Core/PixelSize.h"
+#include "Kernel/QueuedHealthBar.h"
 #include "Render/SpriteBatch.h"
 #include "Render/SpriteVertex.h"
 #include "Kernel/ActorState.h"
 #include "Kernel/GameProjection.h"
-#include "Kernel/WorldRuntime.h"
 #include "Ui/HudPrimitives.h"
 
 #include <glm/ext/vector_float3.hpp>

@@ -20,13 +20,20 @@ namespace Client::Ui
 struct GameHudContext;
 } // namespace Client::Ui
 
+namespace Client::Kernel
+{
+struct CastleTaxes;
+} // namespace Client::Kernel
+
 namespace Client::ChaosMix
 {
+struct ChaosMixState;
 
 // 0x5febf0: without the box open (IsOpen(0x100), which draws no rand()), nothing. Open, it sets the NPC window's
 // corner (0x78aba28 and 0x78aba2c) to (0x104, 0) and draws. Leaves the bold font and the last line's colors, or, with
 // the mouse over the mix button, the normal font and the white on transparent of its help (0x554340). A missing
 // Text.bmd text, or one that overflows its stack buffer, cuts.
 [[nodiscard]] GAME_API Core::Expected<void, std::string> DrawTheChaosBox(Ui::GameHudContext& context,
-                                                                         Ui::PanelRegistry& panels);
+                                                                         Ui::PanelRegistry& panels, ChaosMixState& mix,
+                                                                         const Kernel::CastleTaxes& taxes);
 } // namespace Client::ChaosMix

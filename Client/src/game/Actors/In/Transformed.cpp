@@ -5,7 +5,6 @@
 #include "Actors/ViewportRecord.h"
 #include "Core/Expected.h"
 #include "Kernel/ActorState.h"
-#include "Kernel/WorldRuntime.h"
 #include "Kernel/WorldState.h"
 #include "Protocol/Actors/Viewport.h"
 #include "Kernel/WorldEntryResources.h"
@@ -47,7 +46,6 @@ FinishTheTransformed(std::size_t index, const Protocol::Actors::TransformedRecor
                      const Kernel::WorldEntryResources& resources, const IViewportHooks& hooks)
 {
     Kernel::WorldState& world = resources.world;
-    Kernel::WorldRuntime& runtime = world.Runtime();
     auto& random = resources.cloth.random;
     Kernel::ActorState& actor = world.Actors()[index];
     // 0x4c9356..0x4c9385.
@@ -59,9 +57,10 @@ FinishTheTransformed(std::size_t index, const Protocol::Actors::TransformedRecor
     actor.byte88 = 1;
     actor.byte3e3 = 1;
     // 0x4c938c..0x4c9396.
-    if (auto flagged = ApplyEffectFlags(actor, record.effects, index == runtime.hero, resources); !flagged.HasValue())
+    if (auto flagged = ApplyEffectFlags(actor, record.effects, index == world.HeroIndex(), resources);
+        !flagged.HasValue())
         return flagged;
-    ApplyCastleSiegeFlags(actor, record.effects, runtime.map);
+    ApplyCastleSiegeFlags(actor, record.effects, world.CurrentMap());
     WriteTheCells(actor, record.x, record.y, random);
     actor.angles.z = AngleOf(record.directionAndPk);
     if (record.isNew)

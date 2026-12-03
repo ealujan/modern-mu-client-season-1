@@ -10,7 +10,6 @@
 #include "Kernel/ActorState.h"
 #include "Actors/CharacterStep.h"
 #include "Chat/ChatBubbles.h"
-#include "Kernel/WorldRuntime.h"
 #include "Kernel/WorldState.h"
 #include "Ui/GameText.h"
 
@@ -37,7 +36,7 @@ constexpr std::int32_t LastTurnedSubtype = 0xd3;
 // 0x4fcd49: 0x42b40000 into +0x24 in Lorencia.
 constexpr float LorenciaTurn = 90.0f;
 // 0x4fc7dc: the 0x1cd does not talk on map 30.
-constexpr std::int32_t CastleMap = Maps::CastleSiegeMap;
+constexpr Maps::MapId CastleMap = Maps::CastleSiegeMap;
 // 0x4fc846: +0x376 of the talking 0x20a.
 constexpr std::uint16_t TalkingNpcClass = 0x101;
 // 0x6c88b0: the 11 EUC-KR bytes that 0x4fcda2 compares with the name (+0x1d9) via strcmp.
@@ -82,7 +81,8 @@ constexpr std::array<TurnedChoice, 5> TurnedChoices{{{80, 904, 2, RestingAction,
 
 // 0x557170(+0x1d9, Text[index], c, 0, −1).
 Core::Expected<void, std::string> Say(const Kernel::ActorState& actor, std::size_t slot, std::size_t index,
-                                      const Actors::CharacterStepContext& context, std::uintptr_t address)
+                                      const Actors::CharacterStepContext& context, Chat::ChatRuntime& chat,
+                                      std::uintptr_t address)
 {
     const std::optional<std::string_view> text = Ui::TextAt(context.texts, index);
     if (!text)
@@ -90,7 +90,7 @@ Core::Expected<void, std::string> Say(const Kernel::ActorState& actor, std::size
             std::format("{:#x}: el Text {} del globo del lugar {} no está en Text.bmd", address, index, slot));
     if (context.textMeasure == nullptr)
         return Core::Unexpected(std::format("{:#x}: el globo del lugar {} no tiene medidor", address, slot));
-    return Chat::AddChatBubble(context.world,
+    return Chat::AddChatBubble(context.world, chat,
                                Chat::ChatBubbleMeasure{.measure = *context.textMeasure, .screen = context.screen},
                                Actors::ChatNameOf(actor), *text, slot, Chat::ChatBubbleMode::Chat);
 }
@@ -108,7 +108,7 @@ bool HasTheMessageName(const Kernel::ActorState& actor)
     return actor.byte1e3 == MessageName[actor.name.size()] && actor.nameSpill[0] == std::byte{0};
 }
 
-bool TurnTheNpc(Kernel::ActorState& actor, std::int32_t map)
+bool TurnTheNpc(Kernel::ActorState& actor, Maps::MapId map)
 {
     if (actor.byte88 != NpcKind || (map != LorenciaMap && map != DeviasMap) ||
         actor.type != Tables::PlayerSkeletonModel || actor.subtype < FirstTurnedSubtype ||
@@ -119,14 +119,14 @@ bool TurnTheNpc(Kernel::ActorState& actor, std::int32_t map)
 }
 
 Core::Expected<void, std::string> SayTheNpcLine(const Kernel::ActorState& actor, std::size_t slot,
-                                                const Actors::CharacterStepContext& context)
+                                                const Actors::CharacterStepContext& context, Chat::ChatRuntime& chat)
 {
     if (actor.byte88 != NpcKind)
         return {};
     // 0x4fc7a4..0x4fc7b5
     if (context.random.Next() % 2 != 0)
         return {};
-    const std::int32_t map = context.world.Runtime().map;
+    const Maps::MapId map = context.world.CurrentMap();
     for (const NpcLine& line : NpcLines)
     {
         if (actor.type != line.type)
@@ -135,13 +135,14 @@ Core::Expected<void, std::string> SayTheNpcLine(const Kernel::ActorState& actor,
             return {};
         if (line.type == Tables::PlayerSkeletonModel && actor.word376 != TalkingNpcClass)
             return {};
-        return Say(actor, slot, line.text, context, line.address);
+        return Say(actor, slot, line.text, context, chat, line.address);
     }
     return {};
 }
 
 Core::Expected<void, std::string> SayTheNamedLine(const Kernel::ActorState& actor, std::size_t slot,
-                                                  const Actors::CharacterStepContext& context, MonstersState* monsters)
+                                                  const Actors::CharacterStepContext& context, Chat::ChatRuntime& chat,
+                                                  MonstersState* monsters)
 {
     if (!context.systemTime)
     {
@@ -159,7 +160,8 @@ Core::Expected<void, std::string> SayTheNamedLine(const Kernel::ActorState& acto
     if (now - *monsters->namedLineTime <= NamedLineGap || !HasTheMessageName(actor))
         return {};
     const bool first = monsters->namedLineFirst;
-    if (auto said = Say(actor, slot, first ? FirstNamedText : SecondNamedText, context, 0x4fcdfb); !said.HasValue())
+    if (auto said = Say(actor, slot, first ? FirstNamedText : SecondNamedText, context, chat, 0x4fcdfb);
+        !said.HasValue())
         return said;
     monsters->namedLineTime = now;
     monsters->namedLineFirst = !first;
@@ -167,7 +169,8 @@ Core::Expected<void, std::string> SayTheNamedLine(const Kernel::ActorState& acto
 }
 
 Core::Expected<void, std::string> FinishTheTurnedNpc(Kernel::ActorState& actor, std::size_t slot,
-                                                     const Actors::CharacterStepContext& context)
+                                                     const Actors::CharacterStepContext& context,
+                                                     Chat::ChatRuntime& chat)
 {
     if (context.playerSkeleton == nullptr)
         return Core::Unexpected(
@@ -179,14 +182,14 @@ Core::Expected<void, std::string> FinishTheTurnedNpc(Kernel::ActorState& actor, 
         Models::SetAction(actor.animation, skeleton, RestingAction);
         return {};
     }
-    const bool devias = context.world.Runtime().map == DeviasMap;
+    const bool devias = context.world.CurrentMap() == DeviasMap;
     for (const TurnedChoice& turned : TurnedChoices)
     {
         if (choice >= turned.below)
             continue;
         if (context.random.Next() % turned.oneIn == 0 && devias)
         {
-            if (auto said = Say(actor, slot, turned.text, context, turned.address); !said.HasValue())
+            if (auto said = Say(actor, slot, turned.text, context, chat, turned.address); !said.HasValue())
                 return said;
         }
         Models::SetAction(actor.animation, skeleton, turned.action);

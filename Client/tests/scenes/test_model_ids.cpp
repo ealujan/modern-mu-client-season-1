@@ -53,26 +53,26 @@ TEST(ModelIdsTest, EachFaunaModelHasTheSlotOfTheOriginal)
 
 TEST(ModelIdsTest, EachMapLoadsTheFileOfTheName)
 {
-    EXPECT_EQ(FileOfMap(Maps::LorenciaMap, Assets::BirdModel), "Object1\\Bird01.bmd");
-    EXPECT_EQ(FileOfMap(Maps::NoriaMap, Assets::ButterflyModel), "Object1\\Butterfly01.bmd");
-    EXPECT_EQ(FileOfMap(Maps::DungeonMap, Assets::BatModel), "Object2\\Bat01.bmd");
-    EXPECT_EQ(FileOfMap(Maps::LostTowerMap, Assets::BatModel), "Object2\\Bat01.bmd");
-    EXPECT_EQ(FileOfMap(Maps::DungeonMap, Assets::RatModel), "Object2\\Rat01.bmd");
-    EXPECT_EQ(FileOfMap(Maps::ArenaMap, Assets::Bug01Model), "Object7\\Bug01.bmd");
-    EXPECT_EQ(FileOfMap(Maps::LorenciaMap, Assets::Fish01Model), "Object1\\Fish01.bmd");
-    EXPECT_EQ(FileOfMap(Maps::AtlansMap, Assets::Fish02Model), "Object8\\Fish02.bmd");
-    EXPECT_EQ(FileOfMap(Maps::AtlansMap, Assets::Fish04Model), "Object8\\Fish04.bmd");
-    EXPECT_EQ(FileOfMap(Maps::AtlansMap, Assets::Fish08Model), "Object8\\Fish08.bmd");
-    EXPECT_EQ(FileOfMap(Maps::AtlansMap, Assets::Fish09Model), "Object8\\Fish09.bmd");
-    EXPECT_EQ(FileOfMap(Maps::FirstBloodCastleMap, Assets::CrowModel), "Object12\\Crow01.bmd");
-    EXPECT_EQ(FileOfMap(Maps::LastBloodCastleMap, Assets::CrowModel), "Object12\\Crow01.bmd");
-    EXPECT_EQ(FileOfMap(Maps::CrywolfMap, Assets::ScorpionModel), "Object35\\scorpion.bmd");
+    EXPECT_EQ(FileOfMap(Client::Maps::Number(Maps::LorenciaMap), Assets::BirdModel), "Object1\\Bird01.bmd");
+    EXPECT_EQ(FileOfMap(Client::Maps::Number(Maps::NoriaMap), Assets::ButterflyModel), "Object1\\Butterfly01.bmd");
+    EXPECT_EQ(FileOfMap(Client::Maps::Number(Maps::DungeonMap), Assets::BatModel), "Object2\\Bat01.bmd");
+    EXPECT_EQ(FileOfMap(Client::Maps::Number(Maps::LostTowerMap), Assets::BatModel), "Object2\\Bat01.bmd");
+    EXPECT_EQ(FileOfMap(Client::Maps::Number(Maps::DungeonMap), Assets::RatModel), "Object2\\Rat01.bmd");
+    EXPECT_EQ(FileOfMap(Client::Maps::Number(Maps::ArenaMap), Assets::Bug01Model), "Object7\\Bug01.bmd");
+    EXPECT_EQ(FileOfMap(Client::Maps::Number(Maps::LorenciaMap), Assets::Fish01Model), "Object1\\Fish01.bmd");
+    EXPECT_EQ(FileOfMap(Client::Maps::Number(Maps::AtlansMap), Assets::Fish02Model), "Object8\\Fish02.bmd");
+    EXPECT_EQ(FileOfMap(Client::Maps::Number(Maps::AtlansMap), Assets::Fish04Model), "Object8\\Fish04.bmd");
+    EXPECT_EQ(FileOfMap(Client::Maps::Number(Maps::AtlansMap), Assets::Fish08Model), "Object8\\Fish08.bmd");
+    EXPECT_EQ(FileOfMap(Client::Maps::Number(Maps::AtlansMap), Assets::Fish09Model), "Object8\\Fish09.bmd");
+    EXPECT_EQ(FileOfMap(Client::Maps::Number(Maps::FirstBloodCastleMap), Assets::CrowModel), "Object12\\Crow01.bmd");
+    EXPECT_EQ(FileOfMap(Client::Maps::Number(Maps::LastBloodCastleMap), Assets::CrowModel), "Object12\\Crow01.bmd");
+    EXPECT_EQ(FileOfMap(Client::Maps::Number(Maps::CrywolfMap), Assets::ScorpionModel), "Object35\\scorpion.bmd");
 }
 
 TEST(ModelIdsTest, TarkanAndAidaLoadTheSecondBugInTheSlotOfTheFirstFish)
 {
-    EXPECT_EQ(FileOfMap(Maps::TarkanMap, Assets::Bug02Model), "Object9\\Bug02.bmd");
-    EXPECT_EQ(FileOfMap(Maps::AidaMap, Assets::Bug02Model), "Object9\\Bug02.bmd");
+    EXPECT_EQ(FileOfMap(Client::Maps::Number(Maps::TarkanMap), Assets::Bug02Model), "Object9\\Bug02.bmd");
+    EXPECT_EQ(FileOfMap(Client::Maps::Number(Maps::AidaMap), Assets::Bug02Model), "Object9\\Bug02.bmd");
 }
 
 TEST(ModelIdsTest, TheRidingSpearIsASkillModel)

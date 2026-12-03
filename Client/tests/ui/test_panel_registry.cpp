@@ -6,6 +6,7 @@
 #include "Kernel/ISoundRequests.h"
 #include "Kernel/WorldRuntime.h"
 #include "Kernel/WorldState.h"
+#include "Maps/MapId.h"
 #include "Ui/Dialogs.h"
 #include "Ui/GameUiContext.h"
 #include "Ui/GameUiState.h"
@@ -86,21 +87,21 @@ struct Tested
 {
     Tested()
     {
-        world->Runtime().sounds = &recorder;
-        for (auto& item : world->Runtime().npcGrids.chaosBox)
+        world->SoundRequests() = &recorder;
+        for (auto& item : world->NpcGrids().chaosBox)
             item.id = 0xffff;
     }
 
     void Register(PanelId ids, IPanel& panel) const
     {
-        world->Runtime().panelTable.Register(ids, panel);
+        world->PanelTable().Register(ids, panel);
     }
 
     std::unique_ptr<Client::Kernel::WorldState> world = std::make_unique<Client::Kernel::WorldState>();
     Client::Kernel::WorldRuntime& runtime = world->Runtime();
     CrtRandom random{Seed};
-    PanelState& state = runtime.panels;
-    DialogState& dialogs = runtime.dialogs;
+    PanelState& state = world->Panels();
+    DialogState& dialogs = world->Dialogs();
     RecordingSounds recorder;
     std::vector<std::int32_t>& sounds = recorder.ids;
     PanelRegistry panels{*world, random};
@@ -213,7 +214,7 @@ TEST(PanelRegistryTest, AnItemOnTheCursorKeepsTheInventoryOpen)
 {
     Tested tested;
     tested.state.inventory = 1;
-    tested.runtime.cursorItemCount = 1;
+    tested.world->Cursor().count = 1;
     const auto closed = tested.panels.Close(InventoryPanel);
     ASSERT_TRUE(closed.HasValue());
     EXPECT_TRUE(closed.Value());
@@ -279,14 +280,14 @@ TEST(PanelRegistryTest, CanOpenKeepsItsPerIdRules)
     EXPECT_TRUE(tested.panels.CanOpen(PersonalShopPanel));
     for (const std::int32_t map : {18, 23})
     {
-        tested.runtime.map = map;
+        tested.world->CurrentMap() = Client::Maps::MapId{map};
         EXPECT_FALSE(tested.panels.CanOpen(FriendsPanel)) << map;
         EXPECT_FALSE(tested.panels.CanOpen(CommandsPanel)) << map;
         EXPECT_TRUE(tested.panels.CanOpen(PartyPanel)) << map;
     }
-    tested.runtime.map = 17;
+    tested.world->CurrentMap() = Client::Maps::MapId{17};
     EXPECT_TRUE(tested.panels.CanOpen(FriendsPanel));
-    tested.runtime.map = 24;
+    tested.world->CurrentMap() = Client::Maps::MapId{24};
     EXPECT_TRUE(tested.panels.CanOpen(CommandsPanel));
 }
 
@@ -588,7 +589,7 @@ TEST(PanelRegistryTest, OpeningPanel2000ClosesItsMaskAndResetsAcceptance)
     for (const std::int32_t map : {0, 2, 3})
     {
         Tested tested;
-        tested.runtime.map = map;
+        tested.world->CurrentMap() = Client::Maps::MapId{map};
         tested.state.inventory = 1;
         tested.state.party = 1;
         tested.state.field78abb08 = 1;
@@ -721,7 +722,7 @@ TEST(PanelRegistryTest, OpeningTheCommandsSetsTheirByte)
     EXPECT_EQ(tested.sounds, (std::vector<std::int32_t>{0x19, 0x1c}));
 
     Tested chaosCastle;
-    chaosCastle.runtime.map = 20;
+    chaosCastle.world->CurrentMap() = Client::Maps::MapId{20};
     const auto refused = chaosCastle.panels.Open(CommandsPanel);
     ASSERT_TRUE(refused.HasValue());
     EXPECT_FALSE(refused.Value());
@@ -1003,7 +1004,7 @@ TEST(PanelRegistryTest, TheObjectPanelsStepTheSecondGuildWindowFirst)
         order += id == SecondGuildPanel ? "2" : "1";
         return {};
     };
-    tested.world->Runtime().panelTable.Unregister(secondGuild);
+    tested.world->PanelTable().Unregister(secondGuild);
     tested.Register(GuildPanel | SecondGuildPanel, guilds);
     ASSERT_TRUE(stepped.StepTheObjectPanels().HasValue());
     EXPECT_EQ(order, "21");

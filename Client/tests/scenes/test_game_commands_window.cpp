@@ -4,6 +4,8 @@
 #include "Core/Expected.h"
 #include "Core/PixelSize.h"
 #include "Crt/CrtRandom.h"
+#include "Maps/MapId.h"
+#include "Session/SessionContexts.h"
 #include "Tables/TextTable.h"
 #include "Input/InputEvent.h"
 #include "Input/InputState.h"
@@ -142,7 +144,7 @@ protected:
     GameCommandsWindowTest() : m_world(std::make_unique<WorldState>()), m_text(m_sprites)
     {
         m_sprites.Begin(Screen640);
-        m_world->Runtime().map = GetParam();
+        m_world->CurrentMap() = Client::Maps::MapId{GetParam()};
     }
 
     Client::Kernel::WorldRuntime& Runtime()
@@ -152,7 +154,7 @@ protected:
 
     Client::Ui::CommandsWindowState& Window()
     {
-        return Runtime().panels.delegated.commandsWindow;
+        return m_world->Panels().delegated.commandsWindow;
     }
 
     GameUiContext UiContext(std::int32_t x, std::int32_t y)
@@ -162,7 +164,7 @@ protected:
 
     Client::Core::Expected<void, std::string> Step(std::int32_t x, std::int32_t y)
     {
-        return Client::Hud::StepTheCommandsWindow(UiContext(x, y));
+        return Client::Hud::StepTheCommandsWindow(UiContext(x, y), Client::Session::HudModuleStatesOf(*m_world));
     }
 
     Client::Core::Expected<void, std::string> Draw(std::int32_t x, std::int32_t y)
@@ -171,7 +173,7 @@ protected:
         Client::Kernel::ActorState& hero = m_world->Hero();
         GameHudContext context{.world = *m_world,
                                .random = m_random,
-                               .ownRecordDepth = runtime.ownRecordDepth,
+                               .ownRecordDepth = m_world->OwnRecordDepth(),
                                .cellXDepth = hero.cellXAccesses,
                                .cellYDepth = hero.cellYAccesses,
                                .hud = runtime.hud,
@@ -195,7 +197,7 @@ protected:
 
     void Click()
     {
-        Client::Kernel::LatchTheLeftButton(Runtime().mouse, true, true);
+        Client::Kernel::LatchTheLeftButton(m_world->Mouse(), true, true);
     }
 
     void Press(Client::Input::Key key)
@@ -206,9 +208,9 @@ protected:
     // The window as the first drawing leaves it.
     void OpenAndPlace()
     {
-        Runtime().panels.delegated.commands = 1;
-        Runtime().hud.commandsX = Left;
-        Runtime().hud.commandsY = 0;
+        m_world->Panels().delegated.commands = 1;
+        m_world->Hud().commandsX = Left;
+        m_world->Hud().commandsY = 0;
     }
 
     std::unique_ptr<WorldState> m_world;
@@ -225,40 +227,42 @@ protected:
 TEST_P(GameCommandsWindowTest, TheDLetterOpensTheCommands)
 {
     Press(Client::Input::Key::D);
-    const auto stepped = Client::Hud::StepTheGameUi(UiContext(300, 300));
+    const auto stepped = Client::Hud::StepTheGameUi(UiContext(300, 300), Client::Session::HudModuleStatesOf(*m_world));
     ASSERT_TRUE(stepped.HasValue()) << stepped.Error();
-    EXPECT_EQ(Runtime().panels.delegated.commands, 1);
-    EXPECT_EQ(Runtime().lastSoundId, Client::Audio::SoundId{0x1c});
-    EXPECT_EQ(Runtime().ui.mouseOnUi, 0);
+    EXPECT_EQ(m_world->Panels().delegated.commands, 1);
+    EXPECT_EQ(m_world->LastSoundId(), Client::Audio::SoundId{0x1c});
+    EXPECT_EQ(m_world->GameUi().mouseOnUi, 0);
     // Below the chat log, which with the mouse over it does not let the panels run (0x5ee174).
-    const auto again = Client::Hud::StepTheGameUi(UiContext(100, 200));
+    const auto again = Client::Hud::StepTheGameUi(UiContext(100, 200), Client::Session::HudModuleStatesOf(*m_world));
     ASSERT_TRUE(again.HasValue()) << again.Error();
-    EXPECT_EQ(Runtime().ui.mouseOnUi, 1);
-    EXPECT_EQ(Runtime().panels.delegated.commands, 1);
+    EXPECT_EQ(m_world->GameUi().mouseOnUi, 1);
+    EXPECT_EQ(m_world->Panels().delegated.commands, 1);
 
     // The HUD's commands button closes it.
     Click();
-    ASSERT_TRUE(Client::Hud::StepTheGameUi(UiContext(8, 0x1b4)).HasValue());
-    EXPECT_EQ(Runtime().panels.delegated.commands, 0);
+    ASSERT_TRUE(
+        Client::Hud::StepTheGameUi(UiContext(8, 0x1b4), Client::Session::HudModuleStatesOf(*m_world)).HasValue());
+    EXPECT_EQ(m_world->Panels().delegated.commands, 0);
 
     auto chaosCastle = std::make_unique<WorldState>();
-    chaosCastle->Runtime().map = ChaosCastle;
+    chaosCastle->CurrentMap() = Client::Maps::MapId{ChaosCastle};
     Client::Input::InputState input;
     input.Apply(
         Client::Input::InputEvent{.kind = Client::Input::InputEvent::Kind::KeyDown, .key = Client::Input::Key::D});
     CrtRandom random(Seed);
     ASSERT_TRUE(
         Client::Hud::StepTheGameUi(
-            GameUiContext{.world = *chaosCastle, .random = random, .input = input, .mouseX = 300, .mouseY = 300})
+            GameUiContext{.world = *chaosCastle, .random = random, .input = input, .mouseX = 300, .mouseY = 300},
+            Client::Session::HudModuleStatesOf(*chaosCastle))
             .HasValue());
-    EXPECT_EQ(chaosCastle->Runtime().panels.delegated.commands, 0);
+    EXPECT_EQ(chaosCastle->Panels().delegated.commands, 0);
 }
 
 // 0x40a463..0x40a495: with +4 at 1, the mouse in [x, x + 0xbe) × [y, y + 0x1b1) belongs to the UI; 0x406050 sets the
 // twelve states to 1 on every step. Without +4, nothing. It draws no rand().
 TEST_P(GameCommandsWindowTest, TheStepTakesTheMouseAndResetsTheStates)
 {
-    Client::Ui::GameUiState& ui = Runtime().ui;
+    Client::Ui::GameUiState& ui = m_world->GameUi();
     Window().states[3] = 0;
     ASSERT_TRUE(Step(Left, 0).HasValue());
     EXPECT_EQ(ui.mouseOnUi, 0);
@@ -288,7 +292,7 @@ TEST_P(GameCommandsWindowTest, TheStepTakesTheMouseAndResetsTheStates)
 TEST_P(GameCommandsWindowTest, AChosenCommandOnAChosenCharacterReadsTheCells)
 {
     OpenAndPlace();
-    Runtime().selectedTargets[2] = 5;
+    m_world->SelectedTargets()[2] = 5;
     ASSERT_TRUE(Step(0, 0).HasValue());
     EXPECT_EQ(m_random.State(), Seed);
     Window().chosen = 2;
@@ -303,7 +307,7 @@ TEST_P(GameCommandsWindowTest, AChosenCommandOnAChosenCharacterReadsTheCells)
 TEST_P(GameCommandsWindowTest, AClickInsideAButtonChoosesItsCommand)
 {
     OpenAndPlace();
-    Client::Kernel::MouseState& mouse = Runtime().mouse;
+    Client::Kernel::MouseState& mouse = m_world->Mouse();
     for (const auto& [x, y] : {std::pair{ButtonsLeft, RowTop(3) + 1}, std::pair{ButtonsLeft + 108, RowTop(3) + 1},
                                std::pair{ButtonsLeft + 1, RowTop(3)}, std::pair{ButtonsLeft + 1, RowTop(3) + 20},
                                std::pair{ButtonsLeft + 1, RowTop(0) + 1}})
@@ -333,7 +337,7 @@ TEST_P(GameCommandsWindowTest, AClickInsideAButtonChoosesItsCommand)
 TEST_P(GameCommandsWindowTest, TheCloseButtonResetsTheCommands)
 {
     OpenAndPlace();
-    Client::Kernel::MouseState& mouse = Runtime().mouse;
+    Client::Kernel::MouseState& mouse = m_world->Mouse();
     mouse.updateTime = 5;
     Window().chosen = 4;
     Window().target = 9;
@@ -343,31 +347,31 @@ TEST_P(GameCommandsWindowTest, TheCloseButtonResetsTheCommands)
         SCOPED_TRACE(testing::Message() << x << ", " << y);
         Click();
         ASSERT_TRUE(Step(x, y).HasValue());
-        EXPECT_EQ(Runtime().panels.delegated.commands, 1);
+        EXPECT_EQ(m_world->Panels().delegated.commands, 1);
     }
     ASSERT_TRUE(Step(CloseX + 23, CloseY + 23).HasValue());
-    EXPECT_EQ(Runtime().panels.delegated.commands, 0);
+    EXPECT_EQ(m_world->Panels().delegated.commands, 0);
     EXPECT_EQ(Window().chosen, -1);
     EXPECT_EQ(Window().target, -1);
     EXPECT_FALSE(mouse.pendingClick);
     EXPECT_TRUE(mouse.leftHeld);
     EXPECT_EQ(mouse.updateTime, 0);
     EXPECT_EQ(mouse.updateTimeMax, 6);
-    EXPECT_EQ(Runtime().lastSoundId, Client::Audio::SoundId{0x1c});
+    EXPECT_EQ(m_world->LastSoundId(), Client::Audio::SoundId{0x1c});
     EXPECT_EQ(m_random.State(), Seed);
 }
 
 // Before the first drawing the corner is (0, 0): the buttons go at x 45 and the close one at (25, 395).
 TEST_P(GameCommandsWindowTest, BeforeTheFirstDrawTheCornerIsZero)
 {
-    Runtime().panels.delegated.commands = 1;
+    m_world->Panels().delegated.commands = 1;
     Click();
     ASSERT_TRUE(Step(50, RowTop(2) + 5).HasValue());
-    EXPECT_EQ(Runtime().ui.mouseOnUi, 1);
+    EXPECT_EQ(m_world->GameUi().mouseOnUi, 1);
     EXPECT_EQ(Window().chosen, 2);
     Click();
     ASSERT_TRUE(Step(30, 400).HasValue());
-    EXPECT_EQ(Runtime().panels.delegated.commands, 0);
+    EXPECT_EQ(m_world->Panels().delegated.commands, 0);
 }
 
 // 0x40a650: the corner (0x1c2, 0), the background with whatever blending is on, the bold title centered in the box,
@@ -375,10 +379,10 @@ TEST_P(GameCommandsWindowTest, BeforeTheFirstDrawTheCornerIsZero)
 // sides of 0x92 0x86 0x79 without texture). At the end the big font and blending off. It draws no rand().
 TEST_P(GameCommandsWindowTest, TheWindowDrawsItsButtonsAndNames)
 {
-    Runtime().panels.delegated.commands = 1;
+    m_world->Panels().delegated.commands = 1;
     ASSERT_TRUE(Redraw(0, 0).HasValue());
-    EXPECT_EQ(Runtime().hud.commandsX, Left);
-    EXPECT_EQ(Runtime().hud.commandsY, 0);
+    EXPECT_EQ(m_world->Hud().commandsX, Left);
+    EXPECT_EQ(m_world->Hud().commandsY, 0);
 
     const std::vector<DrawnQuad> quads = QuadsOf(m_sprites);
     ASSERT_EQ(quads.size(), FirstNameQuad + 11 * QuadsPerName);
@@ -432,7 +436,7 @@ TEST_P(GameCommandsWindowTest, TheWindowDrawsItsButtonsAndNames)
     EXPECT_EQ(texts[11].x, 545 - 24);
     EXPECT_EQ(texts[11].y, RowTop(11) + 8);
 
-    EXPECT_EQ(Runtime().hud.dcFont, FontKind::BigBold);
+    EXPECT_EQ(m_world->Hud().dcFont, FontKind::BigBold);
     EXPECT_EQ(m_sprites.Blend(), BlendMode::Opaque);
     EXPECT_EQ(m_random.State(), Seed);
 }
@@ -441,7 +445,7 @@ TEST_P(GameCommandsWindowTest, TheWindowDrawsItsButtonsAndNames)
 // With the mouse over it (strictly inside 108 × 20) another name goes bold and orange, and with the click, gray.
 TEST_P(GameCommandsWindowTest, TheChosenAndTheHoveredStandOut)
 {
-    Runtime().panels.delegated.commands = 1;
+    m_world->Panels().delegated.commands = 1;
     Window().chosen = 4;
     ASSERT_TRUE(Redraw(ButtonsLeft + 1, RowTop(7) + 1).HasValue());
     const std::vector<DrawnQuad> quads = QuadsOf(m_sprites);
@@ -476,7 +480,7 @@ TEST_P(GameCommandsWindowTest, TheChosenAndTheHoveredStandOut)
 // without background. With the state at 1 there is no notice.
 TEST_P(GameCommandsWindowTest, TheChosenStateGivesItsNotice)
 {
-    Runtime().panels.delegated.commands = 1;
+    m_world->Panels().delegated.commands = 1;
     for (const auto& [chosen, state, notice] :
          {std::tuple{5, 0, "aviso cinco"}, std::tuple{6, 0, "aviso seis"}, std::tuple{10, 0, "aviso diez"},
           std::tuple{3, 0, "aviso tres"}, std::tuple{2, 0, ""}, std::tuple{2, 0xff, "sin jefe"},
@@ -491,7 +495,7 @@ TEST_P(GameCommandsWindowTest, TheChosenStateGivesItsNotice)
         if (expected.empty())
         {
             EXPECT_EQ(m_text.texts.size(), 12U);
-            EXPECT_EQ(Runtime().hud.dcFont, FontKind::BigBold);
+            EXPECT_EQ(m_world->Hud().dcFont, FontKind::BigBold);
             continue;
         }
         ASSERT_EQ(m_text.texts.size(), 13U);
@@ -502,7 +506,7 @@ TEST_P(GameCommandsWindowTest, TheChosenStateGivesItsNotice)
         EXPECT_EQ(drawn.style.font, FontKind::Bold);
         EXPECT_EQ(drawn.style.colors.background, PackedColor{});
         EXPECT_EQ(QuadsOf(m_sprites).back().color, Black);
-        EXPECT_EQ(Runtime().hud.dcFont, FontKind::Bold);
+        EXPECT_EQ(m_world->Hud().dcFont, FontKind::Bold);
     }
 }
 
@@ -510,7 +514,7 @@ TEST_P(GameCommandsWindowTest, TheChosenStateGivesItsNotice)
 // MuRet does not use the text as a format: with a '%' or with 100 bytes or more, it stops.
 TEST_P(GameCommandsWindowTest, TheCloseHelpIsTheTextWithoutAFormat)
 {
-    Runtime().panels.delegated.commands = 1;
+    m_world->Panels().delegated.commands = 1;
     ASSERT_TRUE(Redraw(CloseX + 23, CloseY + 23).HasValue());
     ASSERT_EQ(m_text.texts.size(), 13U);
     EXPECT_EQ(m_text.texts[1].text, "Cerrar (D)");
@@ -550,8 +554,8 @@ TEST_P(GameCommandsWindowTest, TheChosenPlayerGoesNextToTheMouse)
     constexpr std::string_view Name = "Brezal";
     for (std::size_t letter = 0; letter < Name.size(); ++letter)
         player.name[letter] = static_cast<std::byte>(Name[letter]);
-    Runtime().panels.delegated.commands = 1;
-    Runtime().selectedTargets[2] = static_cast<std::int32_t>(Chosen);
+    m_world->Panels().delegated.commands = 1;
+    m_world->SelectedTargets()[2] = static_cast<std::int32_t>(Chosen);
 
     ASSERT_TRUE(Redraw(MouseX, MouseY).HasValue());
     std::vector<DrawnQuad> quads = QuadsOf(m_sprites);
@@ -604,7 +608,7 @@ TEST_P(GameCommandsWindowTest, TheChosenPlayerGoesNextToTheMouse)
     EXPECT_EQ(m_text.texts.size(), 14U);
     for (const auto& [type, kind, chosen] : {std::tuple{std::uint16_t{0x10}, std::uint8_t{1}, Chosen},
                                              std::tuple{std::uint16_t{0x20a}, std::uint8_t{2}, Chosen},
-                                             std::tuple{std::uint16_t{0x20a}, std::uint8_t{1}, Runtime().hero}})
+                                             std::tuple{std::uint16_t{0x20a}, std::uint8_t{1}, m_world->HeroIndex()}})
     {
         SCOPED_TRACE(testing::Message() << type << ", " << int{kind} << ", " << chosen);
         player.type = type;
@@ -613,7 +617,7 @@ TEST_P(GameCommandsWindowTest, TheChosenPlayerGoesNextToTheMouse)
         Client::Kernel::ActorState& actor = m_world->Actors()[chosen];
         actor.type = type;
         actor.byte88 = kind;
-        Runtime().selectedTargets[2] = static_cast<std::int32_t>(chosen);
+        m_world->SelectedTargets()[2] = static_cast<std::int32_t>(chosen);
         ASSERT_TRUE(Redraw(MouseX, MouseY).HasValue());
         EXPECT_EQ(m_text.texts.size(), 12U);
         EXPECT_EQ(QuadsOf(m_sprites).size(), FirstNameQuad + 11 * QuadsPerName);
@@ -625,8 +629,8 @@ TEST_P(GameCommandsWindowTest, TheChosenPlayerGoesNextToTheMouse)
 // table.
 TEST_P(GameCommandsWindowTest, AStrayChosenOrCommandCuts)
 {
-    Runtime().panels.delegated.commands = 1;
-    Runtime().selectedTargets[2] = static_cast<std::int32_t>(m_world->Actors().size());
+    m_world->Panels().delegated.commands = 1;
+    m_world->SelectedTargets()[2] = static_cast<std::int32_t>(m_world->Actors().size());
     const auto outside = Redraw(0, 0);
     ASSERT_FALSE(outside.HasValue());
     EXPECT_NE(outside.Error().find("0x40aa8d"), std::string::npos) << outside.Error();
@@ -634,14 +638,14 @@ TEST_P(GameCommandsWindowTest, AStrayChosenOrCommandCuts)
     Client::Kernel::ActorState& player = m_world->Actors()[5];
     player.byte88 = 1;
     player.type = 0x20a;
-    Runtime().selectedTargets[2] = 5;
+    m_world->SelectedTargets()[2] = 5;
     Window().target = 5;
     Window().chosen = 12;
     const auto strayForHim = Redraw(0, 0);
     ASSERT_FALSE(strayForHim.HasValue());
     EXPECT_NE(strayForHim.Error().find("0x40ab87"), std::string::npos) << strayForHim.Error();
 
-    Runtime().selectedTargets[2] = -1;
+    m_world->SelectedTargets()[2] = -1;
     const auto stray = Redraw(0, 0);
     ASSERT_FALSE(stray.HasValue());
     EXPECT_NE(stray.Error().find("0x40abe5"), std::string::npos) << stray.Error();
@@ -652,7 +656,7 @@ TEST_P(GameCommandsWindowTest, ClosedItDrawsNothing)
 {
     ASSERT_TRUE(Redraw(0, 0).HasValue());
     EXPECT_TRUE(QuadsOf(m_sprites).empty());
-    EXPECT_EQ(Runtime().hud.commandsX, 0);
+    EXPECT_EQ(m_world->Hud().commandsX, 0);
 }
 
 INSTANTIATE_TEST_SUITE_P(TwoMaps, GameCommandsWindowTest, ::testing::Values(Lorencia, Devias));

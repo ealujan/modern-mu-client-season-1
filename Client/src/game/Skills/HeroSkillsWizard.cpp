@@ -29,7 +29,6 @@
 #include "Skills/Skill57cf90.h"
 #include "Skills/Skill57ce80.h"
 #include "Skills/SkillDelays.h"
-#include "Kernel/WorldRuntime.h"
 #include "Kernel/WorldState.h"
 #include "Ui/GameUiState.h"
 #include "Math/Ftol.h"
@@ -64,11 +63,6 @@ constexpr float VisibleAlpha = std::bit_cast<float>(std::uint32_t{0x3f333333}); 
 constexpr std::uint32_t TeleportWaitMs = 3000;                                    // 0x593146
 constexpr std::int32_t MaximumTries = 10;
 
-bool InRange(std::int32_t value, std::int32_t first, std::int32_t last)
-{
-    return value >= first && value <= last;
-}
-
 bool IsPlayer(const Kernel::ActorState& actor)
 {
     return actor.type == Tables::PlayerSkeletonModel;
@@ -79,14 +73,6 @@ Core::Expected<void, std::string> Act(Kernel::ActorState& actor, std::uint8_t ac
     return SetTheActorAction(actor, action, CombatContextOf(context));
 }
 
-std::optional<std::uint8_t> LowByteOf(double value)
-{
-    const auto truncated = Math::OriginalFtolLow(value);
-    if (!truncated)
-        return std::nullopt;
-    return static_cast<std::uint8_t>(*truncated & 0xff);
-}
-
 // The 1E's heading: ftol(+0x24 · 0.7111) (0x58c610 and the others), the low byte.
 Core::Expected<std::uint8_t, std::string> DirectionOf(const Kernel::ActorState& hero, std::string_view where)
 {
@@ -94,20 +80,6 @@ Core::Expected<std::uint8_t, std::string> DirectionOf(const Kernel::ActorState& 
     if (!direction)
         return Core::Unexpected(std::format("{}: el rumbo del 1E fuera del perfil ftol", where));
     return *direction;
-}
-
-struct SkillCell
-{
-    std::uint8_t x = 0;
-    std::uint8_t y = 0;
-};
-
-// The hero's logical cell for the 1E and the path: Y (+0x420) before X (+0x41c), 4 + 4 rand().
-SkillCell ReadTheHeroCell(Kernel::ActorState& hero, const HeroSkillContext& context)
-{
-    const std::uint8_t y = ReadTheSkillCell(hero.cellYAccesses, hero.cellY, context.random);
-    const std::uint8_t x = ReadTheSkillCell(hero.cellXAccesses, hero.cellX, context.random);
-    return {x, y};
 }
 
 // The cell of +0x3a8/+0x3ac (ftol · 0.01, X first), no rand(): that of 5, 0x26 and 0x27.
@@ -135,34 +107,6 @@ bool InReach(const Kernel::ActorState& hero, const Movement::GameMovementState& 
     return !(distance > limit);
 }
 
-// 0x4eac00(X, Y, x, y, +0x3e8, distance) from the hero's cell: Y and X opened and closed first (8 rand()). With a
-// path, +0x378 at 1; `withType` also sets +0x379 to 5 (the arrival's 0x55cbc0, 0x5650c0). Without a path, nothing.
-// With the goal outside 0..255, which PathFinding2 takes as a linear index (the next row, or past the 65536 WORDs),
-// MuRet drops the path after the reads of the hero's cell, as with no path (08, P-C256).
-Core::Expected<void, std::string> WalkToward(Kernel::ActorState& hero, std::int32_t goalX, std::int32_t goalY,
-                                             float distance, bool withType, const HeroSkillContext& context,
-                                             std::string_view where)
-{
-    const SkillCell start = ReadTheHeroCell(hero, context);
-    constexpr std::int32_t LastCell = 0xff;
-    if (!InRange(goalX, 0, LastCell) || !InRange(goalY, 0, LastCell))
-        return {};
-    const Terrain::WorldTerrain& terrain = Terrain::TerrainOrEmpty(context.terrain);
-    if (!terrain.attributes)
-        return Core::Unexpected(std::format("{}: falta TerrainWall para el camino de la skill", where));
-    // 0x4eac0a..0x4eac41: the Crywolf altar flag, which does not count with a nonzero distance (0x4eadd4).
-    const auto path =
-        Actors::FindThePath(context.world, terrain.attributes->cells, {start.x, start.y},
-                            {static_cast<std::uint8_t>(goalX), static_cast<std::uint8_t>(goalY)}, distance);
-    if (!path)
-        return {};
-    hero.path = *path;
-    hero.movement = 1;
-    if (withType)
-        hero.movementType = 5;
-    return {};
-}
-
 // 0x4f5370: 0x4ea030 with 0x93 on a player and 5 on another.
 Core::Expected<void, std::string> ActTheTeleport(Kernel::ActorState& actor, const HeroSkillContext& context)
 {
@@ -185,8 +129,7 @@ class WizardBranch
 {
 public:
     WizardBranch(Kernel::ActorState& hero, std::uint8_t skill, const HeroSkillContext& context)
-        : m_hero(hero), m_skill(skill), m_context(context), m_world(context.world), m_runtime(context.world.Runtime()),
-          m_state(context.world.Runtime().movement)
+        : m_hero(hero), m_skill(skill), m_context(context), m_world(context.world), m_state(context.movement)
     {
     }
 
@@ -196,7 +139,7 @@ private:
     Core::Expected<bool, std::string> PassesTheHead();
     Core::Expected<bool, std::string> Attackable() const
     {
-        return Combat::IsAttackable(m_world, m_context.controlDown);
+        return Combat::IsAttackable(m_world, m_context.guild, m_context.controlDown);
     }
     Core::Expected<Kernel::ActorState*, std::string> ChosenActor(std::string_view where) const;
     Core::Expected<void, std::string> SendTheMagicAttack(std::uint16_t key, std::string_view brake);
@@ -219,7 +162,6 @@ private:
     std::uint8_t m_skill;
     const HeroSkillContext& m_context;
     Kernel::WorldState& m_world;
-    Kernel::WorldRuntime& m_runtime;
     Movement::GameMovementState& m_state;
     Kernel::CharacterClass m_class = Kernel::CharacterClass::DarkWizard;
     bool m_aimed = false;
@@ -227,7 +169,7 @@ private:
 
 Core::Expected<Kernel::ActorState*, std::string> WizardBranch::ChosenActor(std::string_view where) const
 {
-    const std::int32_t chosen = m_runtime.selectedTargets[2];
+    const std::int32_t chosen = m_world.SelectedTargets()[2];
     if (chosen < 0 || static_cast<std::size_t>(chosen) >= m_world.Actors().size())
         return Core::Unexpected(std::format("{}: el elegido {} está fuera del pool", where, chosen));
     return &m_world.Actors()[static_cast<std::size_t>(chosen)];
@@ -250,7 +192,7 @@ Core::Expected<void, std::string> WizardBranch::SendTheMagicAttack(std::uint16_t
 // 0x5897b7..0x58a117: true if it continues to 0x57ce80, with the own record already closed.
 Core::Expected<bool, std::string> WizardBranch::PassesTheHead()
 {
-    const Models::LogicalAccess own(m_runtime.ownRecordDepth, m_context.random, Models::OwnRecordCloseRandoms);
+    const Models::LogicalAccess own(m_world.OwnRecordDepth(), m_context.random, Models::OwnRecordCloseRandoms);
     // 0x58982d..0x58987d: 0x3a and 0x28 cost what 0x28 costs, and 0x28 without stamina.
     const bool charged = m_skill == ReleasedChargedSkill || m_skill == ChargedSkill;
     const auto cost = SkillCostOf(charged ? ChargedSkill : m_skill, m_context, charged ? "0x589866" : "0x58984c");
@@ -278,7 +220,7 @@ Core::Expected<bool, std::string> WizardBranch::PassesTheHead()
     {
         if (charged)
         {
-            Ui::GameUiState& ui = m_runtime.ui;
+            Ui::GameUiState& ui = m_world.GameUi();
             ui.rightReleased = false;
             ui.rightClick = false;
             ui.rightDown = false;
@@ -360,8 +302,8 @@ Core::Expected<void, std::string> WizardBranch::ShootTheCharge()
 {
     if (!IsPlayer(m_hero))
         return {};
-    const auto chosenKey =
-        Combat::ChosenKeyOf(m_world, SlotOf(m_world, m_hero), m_runtime.selectedTargets[2], m_context.controlDown);
+    const auto chosenKey = Combat::ChosenKeyOf(m_world, m_context.guild, SlotOf(m_world, m_hero),
+                                               m_world.SelectedTargets()[2], m_context.controlDown);
     if (!chosenKey.HasValue())
         return Core::Unexpected(chosenKey.Error());
     const std::uint16_t key =
@@ -381,7 +323,7 @@ Core::Expected<void, std::string> WizardBranch::ShootTheCharge()
 // and it continues like the others (0x58c15e).
 Core::Expected<void, std::string> WizardBranch::RaiseTheSoulBarrier()
 {
-    const std::int32_t chosen = m_runtime.selectedTargets[2];
+    const std::int32_t chosen = m_world.SelectedTargets()[2];
     if (chosen == -1)
     {
         if (auto sent = SendTheMagicAttack(m_context.playerKey, "0x58ba54"); !sent.HasValue())
@@ -394,7 +336,7 @@ Core::Expected<void, std::string> WizardBranch::RaiseTheSoulBarrier()
             return Core::Unexpected(target.Error());
         if (target.Value()->byte88 != PlayerObject)
         {
-            m_runtime.selectedTargets[4] = -1;
+            m_world.SelectedTargets()[4] = -1;
             return {};
         }
         // 0x58b06e: 0x59e680, the chosen target's name among the party's (0x77f3cd0, in steps of 0x24); outside it or
@@ -435,7 +377,7 @@ Core::Expected<void, std::string> WizardBranch::CastAround(std::uint8_t action, 
         return {};
     if (!HasTheSilentName(m_world))
     {
-        m_context.world.Runtime().lastShotSkill = m_skill;
+        m_context.world.LastShotSkill() = m_skill;
         const SkillCell cell = ReadTheHeroCell(m_hero, m_context);
         const auto direction = DirectionOf(m_hero, where);
         if (!direction.HasValue())
@@ -477,9 +419,9 @@ Core::Expected<void, std::string> WizardBranch::CastTheSkill4c()
     if (!casts)
     {
         // 0x58ebaa..0x58eca3.
-        if (m_runtime.selectedTargets[2] == -1)
+        if (m_world.SelectedTargets()[2] == -1)
         {
-            m_runtime.selectedTargets[4] = -1;
+            m_world.SelectedTargets()[4] = -1;
             return {};
         }
         // 0x58ec44..0x58ec5a: FMUL and FSTP to a float on the stack.
@@ -495,7 +437,7 @@ Core::Expected<void, std::string> WizardBranch::CastTheSkill4c()
     const auto relative = RelativeTargetCell(m_hero.position.x, m_hero.position.y, *wholeX, *wholeY);
     if (!relative)
         return Core::Unexpected(std::string("0x58dd70: un ftol de la celda relativa de la 0x4c fuera de su perfil"));
-    const std::int32_t chosen = m_runtime.selectedTargets[2];
+    const std::int32_t chosen = m_world.SelectedTargets()[2];
     if (chosen == -1)
     {
         m_hero.skillTarget4c = -1;
@@ -508,13 +450,14 @@ Core::Expected<void, std::string> WizardBranch::CastTheSkill4c()
             SkillDelayContext{.world = m_world, .random = m_context.random, .skills = m_context.skills});
         !delayed.HasValue())
         return delayed;
-    const auto key = Combat::ChosenKeyOf(m_world, SlotOf(m_world, m_hero), chosen, m_context.controlDown);
+    const auto key =
+        Combat::ChosenKeyOf(m_world, m_context.guild, SlotOf(m_world, m_hero), chosen, m_context.controlDown);
     if (!key.HasValue())
         return Core::Unexpected(key.Error());
     m_hero.skillTarget4c = chosen;
     if (!HasTheSilentName(m_world))
     {
-        m_context.world.Runtime().lastShotSkill = m_skill;
+        m_context.world.LastShotSkill() = m_skill;
         const SkillCell cell = ReadTheHeroCell(m_hero, m_context);
         const auto direction = DirectionOf(m_hero, "0x58e232");
         if (!direction.HasValue())
@@ -540,7 +483,7 @@ Core::Expected<void, std::string> WizardBranch::CastTheSkill4c()
 // 0x58c15e..0x58ef17: the others by reach.
 Core::Expected<void, std::string> WizardBranch::UseByReach()
 {
-    const std::int32_t chosen = m_runtime.selectedTargets[2];
+    const std::int32_t chosen = m_world.SelectedTargets()[2];
     if (chosen != -1)
     {
         // 0x58c16e..0x58c1b1.
@@ -584,7 +527,7 @@ Core::Expected<void, std::string> WizardBranch::UseByReach()
     if (!seen)
         return UseTheWizardOnly();
     // 0x58eeb8..0x58eecc.
-    if (m_runtime.selectedTargets[2] != -1)
+    if (m_world.SelectedTargets()[2] != -1)
     {
         const auto attackable = Attackable();
         if (!attackable.HasValue())
@@ -623,7 +566,7 @@ Core::Expected<void, std::string> WizardBranch::CastTheMagicKey()
 {
     if (!HasTheSilentName(m_world))
     {
-        m_context.world.Runtime().lastShotSkill = m_skill;
+        m_context.world.LastShotSkill() = m_skill;
         const SkillCell cell = ReadTheHeroCell(m_hero, m_context);
         const auto direction = DirectionOf(m_hero, "0x58f371");
         if (!direction.HasValue())
@@ -657,7 +600,7 @@ Core::Expected<void, std::string> WizardBranch::CastTheFlame()
 {
     if (!HasTheSilentName(m_world))
     {
-        m_context.world.Runtime().lastShotSkill = m_skill;
+        m_context.world.LastShotSkill() = m_skill;
         const auto cell = AttackCellOf(m_hero, "0x590d01");
         if (!cell.HasValue())
             return Core::Unexpected(cell.Error());
@@ -683,15 +626,15 @@ Core::Expected<void, std::string> WizardBranch::CastAtTheWeaponTarget()
     std::uint16_t key = Protocol::Skills::NoSkillTargetKey;
     if (m_state.weaponSkill.target != -1)
     {
-        const auto chosenKey =
-            Combat::ChosenKeyOf(m_world, SlotOf(m_world, m_hero), m_state.weaponSkill.target, m_context.controlDown);
+        const auto chosenKey = Combat::ChosenKeyOf(m_world, m_context.guild, SlotOf(m_world, m_hero),
+                                                   m_state.weaponSkill.target, m_context.controlDown);
         if (!chosenKey.HasValue())
             return Core::Unexpected(chosenKey.Error());
         key = static_cast<std::uint16_t>(chosenKey.Value());
     }
     if (!HasTheSilentName(m_world))
     {
-        m_context.world.Runtime().lastShotSkill = m_skill;
+        m_context.world.LastShotSkill() = m_skill;
         const auto cell = AttackCellOf(m_hero, "0x591a6c");
         if (!cell.HasValue())
             return Core::Unexpected(cell.Error());
@@ -725,7 +668,7 @@ Core::Expected<void, std::string> WizardBranch::UseTheWizardOnly()
 // 0x593051..0x593873: Teleport (6) to the target's cell (0x77e1ba8, 0x77e1bac).
 Core::Expected<void, std::string> WizardBranch::Teleport()
 {
-    if (m_runtime.cursorItemCount > 0 || (m_hero.flags78 & FrozenHeroFlag) == FrozenHeroFlag || CannotTeleport(m_hero))
+    if (m_world.Cursor().count > 0 || (m_hero.flags78 & FrozenHeroFlag) == FrozenHeroFlag || CannotTeleport(m_hero))
         return {};
     // 0x5930be..0x5930f9: the TerrainWall of 0x5f82a0 (both with & 0xff) without 0x20 or 0x40.
     const Terrain::WorldTerrain& terrain = Terrain::TerrainOrEmpty(m_context.terrain);
@@ -759,13 +702,13 @@ Core::Expected<void, std::string> WizardBranch::Teleport()
 // 0x5925d9..0x593050: Teleport Ally (0xf) of the chosen target to a free cell next to the hero.
 Core::Expected<void, std::string> WizardBranch::TeleportTheAlly()
 {
-    if (m_runtime.selectedTargets[2] == -1)
+    if (m_world.SelectedTargets()[2] == -1)
         return {};
     const auto chosen = ChosenActor("0x59266d");
     if (!chosen.HasValue())
         return Core::Unexpected(chosen.Error());
     Kernel::ActorState& target = *chosen.Value();
-    if (m_runtime.castleFlags.siegeActive)
+    if (m_world.CastleFlags().siegeActive)
     {
         // 0x5925f3..0x5926c8: the siege post (+0x360) of the published hero and of the hero, in the same pair.
         const std::uint8_t published = m_world.Hero().byte360;
@@ -793,7 +736,7 @@ Core::Expected<void, std::string> WizardBranch::TeleportTheAlly()
             return {};
     }
     // 0x592660..0x592799.
-    if (m_runtime.cursorItemCount > 0 || CannotTeleport(target))
+    if (m_world.Cursor().count > 0 || CannotTeleport(target))
         return {};
     const auto heroX =
         Math::OriginalFtolLow(static_cast<double>(m_hero.position.x) * static_cast<double>(CellReciprocal));
@@ -831,7 +774,7 @@ Core::Expected<void, std::string> WizardBranch::TeleportTheAlly()
         std::uint32_t wall = terrain.attributes->cells[static_cast<std::size_t>(index)];
         if ((wall & 0x20u) == 0x20u)
             wall -= 0x20u;
-        if (m_runtime.map == CastleSiegeMap)
+        if (m_world.CurrentMap() == CastleSiegeMap)
         {
             // 0x59283b..0x5928de: the published hero's X (0x412810/0x40b800) and Y (0x4e7e40).
             Kernel::ActorState& published = m_world.Hero();

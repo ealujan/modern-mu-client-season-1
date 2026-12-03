@@ -1,13 +1,14 @@
 #include "Monsters/MonsterStepCases.h"
 
 #include "Core/Expected.h"
+#include "Kernel/CastleSiegeFlags.h"
+#include "Maps/MapId.h"
 #include "Tables/PlayerModels.h"
 #include "Data/Terrain/TerrainGrid.h"
 #include "Models/Skeleton.h"
 #include "Kernel/ActorState.h"
 #include "Actors/Drawing/GameCharacters.h"
 #include "Monsters/MonsterCreation.h"
-#include "Kernel/WorldRuntime.h"
 #include "Kernel/WorldTextQueue.h"
 #include "Pathfinding/TerrainWalls.h"
 #include "support/SceneDataFiles.h"
@@ -35,7 +36,6 @@
 namespace
 {
 using Client::Kernel::ActorState;
-using Client::Kernel::WorldRuntime;
 using Client::Monsters::CastleObjectStep;
 
 constexpr std::size_t LevelText = 1176;
@@ -242,15 +242,16 @@ class CastleObjectTest : public ::testing::Test
 protected:
     void SetUp() override
     {
-        m_runtime = std::make_unique<WorldRuntime>();
-        m_runtime->map = 30;
+        m_flags = {};
+        m_map = Client::Maps::MapId{30};
         m_pool = std::make_unique<std::array<ActorState, 400>>();
         m_skeleton.actions.assign(6, Client::Models::ActionInfo{.repeats = true, .speed = 0.25f, .keyCount = 10});
     }
 
     CastleObjectStep Step()
     {
-        return {.runtime = *m_runtime,
+        return {.castleFlags = m_flags,
+                .map = m_map,
                 .pool = *m_pool,
                 .height = [](float x, float y) { return static_cast<double>(x + y) * 0.5; },
                 .skeleton = &m_skeleton};
@@ -266,7 +267,8 @@ protected:
         return object;
     }
 
-    std::unique_ptr<WorldRuntime> m_runtime;
+    Client::Kernel::CastleSiegeFlags m_flags{};
+    Client::Maps::MapId m_map = Client::Maps::NoMap;
     std::unique_ptr<std::array<ActorState, 400>> m_pool;
     Client::Models::Skeleton m_skeleton;
 };
@@ -276,7 +278,7 @@ TEST_F(CastleObjectTest, OutsideTheCastleMapNothingMoves)
 {
     for (const std::int32_t map : {0, 2, 24})
     {
-        m_runtime->map = map;
+        m_map = Client::Maps::MapId{map};
         for (const std::uint16_t monster : std::array<std::uint16_t, 6>{216, 277, 278, 283, 286, 287})
         {
             SCOPED_TRACE(testing::Message() << map << ' ' << monster);
@@ -289,9 +291,9 @@ TEST_F(CastleObjectTest, OutsideTheCastleMapNothingMoves)
             EXPECT_EQ(object.position, before.position);
             EXPECT_EQ(object.dword100, before.dword100);
             EXPECT_EQ(object.byte42c, before.byte42c);
-            EXPECT_EQ(m_runtime->castleFlags.castleGatesClosed, 0);
-            EXPECT_EQ(m_runtime->castleFlags.castleMarkX, 0.0f);
-            EXPECT_EQ(m_runtime->castleFlags.castleFlags7239e4, 0u);
+            EXPECT_EQ(m_flags.castleGatesClosed, 0);
+            EXPECT_EQ(m_flags.castleMarkX, 0.0f);
+            EXPECT_EQ(m_flags.castleFlags7239e4, 0u);
         }
     }
 }
@@ -304,12 +306,12 @@ TEST_F(CastleObjectTest, TheBannerStandsOnTheGroundAndCopiesItsFlags)
     banner.flags78 = 0x40;
     ASSERT_TRUE(Client::Monsters::StepTheCastleObject(banner, Step()).HasValue());
     EXPECT_EQ(banner.position.z, 600.0f);
-    EXPECT_EQ(m_runtime->castleFlags.castleFlags7239e4, 0x40u);
+    EXPECT_EQ(m_flags.castleFlags7239e4, 0x40u);
     EXPECT_EQ(banner.byte42c, 1);
 
     banner.flags78 = 0;
     ASSERT_TRUE(Client::Monsters::StepTheCastleObject(banner, Step()).HasValue());
-    EXPECT_EQ(m_runtime->castleFlags.castleFlags7239e4, 0u);
+    EXPECT_EQ(m_flags.castleFlags7239e4, 0u);
     EXPECT_EQ(banner.byte42c, 0);
 
     CastleObjectStep flat = Step();
@@ -324,22 +326,22 @@ TEST_F(CastleObjectTest, TheGateLockTheMarkAndTheSiegeSwitch)
 {
     ActorState lock = Object(277);
     ASSERT_TRUE(Client::Monsters::StepTheCastleObject(lock, Step()).HasValue());
-    EXPECT_EQ(m_runtime->castleFlags.castleGatesClosed, 1);
+    EXPECT_EQ(m_flags.castleGatesClosed, 1);
 
     ActorState mark = Object(278);
     mark.byte42d = 0x40;
     ASSERT_TRUE(Client::Monsters::StepTheCastleObject(mark, Step()).HasValue());
-    EXPECT_EQ(m_runtime->castleFlags.castleMarkX, 0.0f);
+    EXPECT_EQ(m_flags.castleMarkX, 0.0f);
     mark.byte42d = 0x80;
     ASSERT_TRUE(Client::Monsters::StepTheCastleObject(mark, Step()).HasValue());
-    EXPECT_EQ(m_runtime->castleFlags.castleMarkX, 300.0f);
-    EXPECT_EQ(m_runtime->castleFlags.castleMarkY, 500.0f);
+    EXPECT_EQ(m_flags.castleMarkX, 300.0f);
+    EXPECT_EQ(m_flags.castleMarkY, 500.0f);
 
     ActorState lever = Object(283);
     ASSERT_TRUE(Client::Monsters::StepTheCastleObject(lever, Step()).HasValue());
     EXPECT_EQ(lever.dword58, -2);
     EXPECT_EQ(lever.byte42c, 0);
-    m_runtime->castleFlags.siegeActive = true;
+    m_flags.siegeActive = true;
     ASSERT_TRUE(Client::Monsters::StepTheCastleObject(lever, Step()).HasValue());
     EXPECT_EQ(lever.dword58, -1);
     EXPECT_EQ(lever.byte42c, 1);
@@ -364,7 +366,7 @@ TEST_F(CastleObjectTest, TheGatesOpenForAPlayerInFrontAndCloseWhenTheTimeRunsOut
         (*m_pool)[12] = Player({300.0f, 200.0f, 0.0f});
         ASSERT_TRUE(Client::Monsters::StepTheCastleObject(gate, Step()).HasValue());
         EXPECT_EQ(gate.animation.action, 4);
-        EXPECT_EQ(m_runtime->castleFlags.castleByte7239d8, 2);
+        EXPECT_EQ(m_flags.castleByte7239d8, 2);
         EXPECT_EQ(gate.byte110, 1);
         EXPECT_EQ(gate.dword100, 299);
 
@@ -379,11 +381,11 @@ TEST_F(CastleObjectTest, TheGatesOpenForAPlayerInFrontAndCloseWhenTheTimeRunsOut
         ASSERT_TRUE(Client::Monsters::StepTheCastleObject(gate, Step()).HasValue());
         EXPECT_EQ(gate.animation.action, 0);
         EXPECT_EQ(gate.byte110, 0);
-        EXPECT_EQ(m_runtime->castleFlags.castleByte7239d8, 0);
+        EXPECT_EQ(m_flags.castleByte7239d8, 0);
         EXPECT_EQ(gate.dword100, -2);
 
         // Another open gate (0x7239d8 at 2) opens this one too.
-        m_runtime->castleFlags.castleByte7239d8 = 2;
+        m_flags.castleByte7239d8 = 2;
         ASSERT_TRUE(Client::Monsters::StepTheCastleObject(gate, Step()).HasValue());
         EXPECT_EQ(gate.animation.action, 4);
         EXPECT_EQ(gate.dword100, 299);
@@ -404,7 +406,7 @@ TEST_F(CastleObjectTest, TheGateEdges)
 
     gate.animation.action = 4;
     gate.dword100 = 100;
-    m_runtime->castleFlags.castleByte7239d8 = 0;
+    m_flags.castleByte7239d8 = 0;
     ASSERT_TRUE(Client::Monsters::StepTheCastleObject(gate, Step()).HasValue());
     EXPECT_EQ(gate.byte110, 0);
     EXPECT_EQ(gate.animation.action, 0);
@@ -418,7 +420,7 @@ TEST_F(CastleObjectTest, TheGateEdges)
     CastleObjectStep bare = Step();
     bare.skeleton = nullptr;
     ActorState closed = Object(287);
-    m_runtime->castleFlags.castleByte7239d8 = 2;
+    m_flags.castleByte7239d8 = 2;
     const auto cut = Client::Monsters::StepTheCastleObject(closed, bare);
     ASSERT_FALSE(cut.HasValue());
     EXPECT_NE(cut.Error().find("0x42db87"), std::string::npos) << cut.Error();
@@ -431,19 +433,19 @@ TEST(MonsterStepCasesTest, TheEndOfTheFrameOpensTheGatesUnlessTheLockStepped)
     const Client::Pathfinding::GateCell gate = Client::Pathfinding::GateCells.front();
     const auto cell = Client::Data::Terrain::CellIndex(gate.x, static_cast<std::uint8_t>(gate.y + 1));
     auto walls = std::make_unique<Client::Data::Terrain::TerrainLayer<std::uint16_t>>();
-    WorldRuntime runtime;
+    Client::Kernel::CastleSiegeFlags flags{};
 
     walls->fill(4);
-    runtime.castleFlags.castleGatesClosed = 1;
-    runtime.castleFlags.castleMarkX = 12.0f;
-    runtime.castleFlags.castleMarkY = 34.0f;
-    Client::Actors::Drawing::FinishTheCastleFrame(&runtime, *walls);
+    flags.castleGatesClosed = 1;
+    flags.castleMarkX = 12.0f;
+    flags.castleMarkY = 34.0f;
+    Client::Actors::Drawing::FinishTheCastleFrame(&flags, *walls);
     EXPECT_EQ((*walls)[cell], 4);
-    EXPECT_EQ(runtime.castleFlags.castleGatesClosed, 0);
-    EXPECT_EQ(runtime.castleFlags.castleMarkX, 0.0f);
-    EXPECT_EQ(runtime.castleFlags.castleMarkY, 0.0f);
+    EXPECT_EQ(flags.castleGatesClosed, 0);
+    EXPECT_EQ(flags.castleMarkX, 0.0f);
+    EXPECT_EQ(flags.castleMarkY, 0.0f);
 
-    Client::Actors::Drawing::FinishTheCastleFrame(&runtime, *walls);
+    Client::Actors::Drawing::FinishTheCastleFrame(&flags, *walls);
     EXPECT_EQ((*walls)[cell], 0);
 
     walls->fill(4);

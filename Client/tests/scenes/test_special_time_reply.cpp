@@ -4,7 +4,6 @@
 #include "Kernel/OwnCharacterRecord.h"
 #include "Network/Delivery.h"
 #include "Network/Xor32Packet.h"
-#include "Kernel/WorldRuntime.h"
 #include "Kernel/WorldState.h"
 #include "Models/LogicalAccess.h"
 #include "Player/ItemSetOptionList.h"
@@ -49,7 +48,7 @@ struct SpecialTime
         Own().agility = 40;
         Own().strength = 30;
         Own().energy = 20;
-        world->Runtime().ui.field5767954 = UseWait;
+        world->GameUi().field5767954 = UseWait;
     }
 
     OwnCharacterRecord& Own()
@@ -143,20 +142,20 @@ TEST(SpecialTimeReplyTest, TheRecordClosesTwiceAndTheUseWaitEnds)
 
     special.Apply(0, 1);
 
-    EXPECT_EQ(special.world->Runtime().ownRecordDepth, 0);
+    EXPECT_EQ(special.world->OwnRecordDepth(), 0);
     EXPECT_EQ(special.random.State(), AfterDraws(Seed, 2 * OwnRecordCloseRandoms).State());
-    EXPECT_EQ(special.world->Runtime().ui.field5767954, 0);
+    EXPECT_EQ(special.world->GameUi().field5767954, 0);
 }
 
 // With the record already open, neither close leaves it without accesses: no rand().
 TEST(SpecialTimeReplyTest, AnOpenRecordSpendsNoRandoms)
 {
     SpecialTime special;
-    special.world->Runtime().ownRecordDepth = 1;
+    special.world->OwnRecordDepth() = 1;
 
     special.Apply(2, 1);
 
-    EXPECT_EQ(special.world->Runtime().ownRecordDepth, 1);
+    EXPECT_EQ(special.world->OwnRecordDepth(), 1);
     EXPECT_EQ(special.random.State(), CrtRandom(Seed).State());
 }
 
@@ -172,7 +171,7 @@ TEST(SpecialTimeReplyTest, ATimerPastTwoStopsAtItsWrite)
     EXPECT_NE(applied.Error().find("0x4d47f5"), std::string::npos) << applied.Error();
     EXPECT_NE(applied.Error().find("+0x44"), std::string::npos) << applied.Error();
     EXPECT_EQ(special.Own().addedPoints, 0);
-    EXPECT_EQ(special.world->Runtime().ui.field5767954, UseWait);
+    EXPECT_EQ(special.world->GameUi().field5767954, UseWait);
 }
 
 // 0x4d404a..0x4d4706: in clear, the report draws the padding's and the serial's rand() from the world's CRT.

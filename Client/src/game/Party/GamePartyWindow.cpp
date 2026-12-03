@@ -1,6 +1,7 @@
 #include "Party/GamePartyWindow.h"
 
 #include "Core/Expected.h"
+#include "Maps/MapId.h"
 #include "Math/X87.h"
 #include "Protocol/Party/Party.h"
 #include "Render/PackedColor.h"
@@ -15,7 +16,6 @@
 #include "Ui/GameWindowDrawing.h"
 #include "Maps/MapNames.h"
 #include "Kernel/PartyMembers.h"
-#include "Kernel/WorldRuntime.h"
 #include "Kernel/WorldState.h"
 #include "Ui/GameText.h"
 #include "Ui/GameUiState.h"
@@ -35,7 +35,6 @@
 #include <cstdint>
 #include <format>
 #include <functional>
-#include <optional>
 #include <span>
 #include <string>
 #include <string_view>
@@ -186,10 +185,7 @@ constexpr Render::Text::TextColors KickHelpColors{.text = Render::PackedColor{0x
 Core::Expected<std::string_view, std::string> TextOf(const Ui::GameHudContext& context, std::size_t index,
                                                      std::string_view where)
 {
-    const std::optional<std::string_view> text = Ui::TextAt(context.texts, index);
-    if (!text)
-        return Core::Unexpected(std::format("{}: sin el texto {} de Text.bmd", where, index));
-    return *text;
+    return Ui::TextOrError(context.texts, index, where);
 }
 // A ten-byte name up to its first 0 (strcmp between the hero's +0x1d9 and 0x77f3cd0's slot; *inferred* with ten
 // letters, where strcmp goes on into the hero's +0x1e3 against the 0 at the slot's +0xa).
@@ -229,7 +225,7 @@ Core::Expected<void, std::string> DrawThePartyList(Ui::GameHudContext& context, 
     if (!counted.HasValue())
         return Core::Unexpected(std::move(counted).Error());
     Render::SpriteBatch& sprites = context.sprites;
-    const Kernel::PartyState& party = context.world.Runtime().party;
+    const Kernel::PartyState& party = context.world.Party();
     const float left = F32(static_cast<double>(width) - ListFromTheRight);
     const auto mouseX = static_cast<double>(context.mouse.x);
     const auto mouseY = static_cast<double>(context.mouse.y);
@@ -295,7 +291,7 @@ Core::Expected<void, std::string> DrawTheMembers(Ui::GameHudContext& context, st
         return Core::Unexpected(std::move(counted).Error());
     Render::SpriteBatch& sprites = context.sprites;
     Kernel::WorldState& world = context.world;
-    const Kernel::PartyState& party = world.Runtime().party;
+    const Kernel::PartyState& party = world.Party();
     const std::string_view hero = NameView(world.Hero().name);
     const bool leader = NameView(party.slots[0].name) == hero;
     for (std::size_t at = 0; at < counted.Value(); ++at)
@@ -307,7 +303,7 @@ Core::Expected<void, std::string> DrawTheMembers(Ui::GameHudContext& context, st
         Ui::WindowDrawing::DrawText(context, x + MemberLeft, row + y + MemberNameTop, NameView(slot.name));
         hud.textColors = MemberDataColors;
         Ui::WindowDrawing::SelectFont(context, FontKind::Normal);
-        auto map = TextOf(context, Maps::MapNameText(slot.map), "0x5f0ec8");
+        auto map = TextOf(context, Maps::MapNameText(Maps::MapId{slot.map}), "0x5f0ec8");
         if (!map.HasValue())
             return Core::Unexpected(std::move(map).Error());
         Ui::WindowDrawing::DrawText(context, x + MemberLeft, row + y + MemberMapTop, map.Value());
@@ -355,14 +351,13 @@ Core::Expected<void, std::string> DrawTheMembers(Ui::GameHudContext& context, st
 Core::Expected<void, std::string> StepTheKickButtons(const Ui::GameUiContext& context)
 {
     Kernel::WorldState& world = context.world;
-    Kernel::WorldRuntime& runtime = world.Runtime();
-    const std::int32_t count = runtime.hud.partyCount;
+    const std::int32_t count = world.Hud().partyCount;
     if (count <= 0)
         return {};
     if (count > static_cast<std::int32_t>(Kernel::PartySlots))
         return Core::Unexpected(
             std::format("0x5e3d03: {} miembros pasan los cinco lugares de 0x77f3cd0 (Q-C960)", count));
-    const Kernel::PartyState& party = runtime.party;
+    const Kernel::PartyState& party = world.Party();
     const std::string_view hero = NameView(world.Hero().name);
     const std::string_view leader = NameView(party.slots[0].name);
     for (std::int32_t at = 0; at < count; ++at)
@@ -370,13 +365,13 @@ Core::Expected<void, std::string> StepTheKickButtons(const Ui::GameUiContext& co
         const Kernel::PartySlot& slot = party.slots[static_cast<std::size_t>(at)];
         if (hero != leader && hero != NameView(slot.name))
             continue;
-        const std::int32_t left = runtime.hud.partyX + KickLeft;
-        const std::int32_t top = runtime.hud.partyY + KickTop + at * KickStep;
+        const std::int32_t left = world.Hud().partyX + KickLeft;
+        const std::int32_t top = world.Hud().partyY + KickTop + at * KickStep;
         if (context.mouseX < left || context.mouseX >= left + KickSize || context.mouseY < top ||
-            context.mouseY >= top + KickSize || !runtime.mouse.pendingClick)
+            context.mouseY >= top + KickSize || !world.Mouse().pendingClick)
             continue;
-        runtime.mouse.pendingClick = false;
-        runtime.RequestSound(KickSound);
+        world.Mouse().pendingClick = false;
+        world.RequestSound(KickSound);
         if (context.requests == nullptr)
             return Core::Unexpected(std::string("0x5e3ded: echar de la party (C1 04 43) sin el cable"));
         context.requests->SendGamePacket(Protocol::Party::WritePartyLeave(slot.number));
@@ -389,24 +384,23 @@ Core::Expected<void, std::string> StepThePartyWindow(const Ui::GameUiContext& co
 {
     if (!panels.IsOpen(Ui::PartyPanel))
         return {};
-    Kernel::WorldRuntime& runtime = context.world.Runtime();
-    const std::int32_t x = runtime.hud.partyX;
-    const std::int32_t y = runtime.hud.partyY;
+    const std::int32_t x = context.world.Hud().partyX;
+    const std::int32_t y = context.world.Hud().partyY;
     const std::int32_t mouseX = context.mouseX;
     const std::int32_t mouseY = context.mouseY;
     if (mouseX >= x && mouseX < x + WindowWidth && mouseY >= y && mouseY < y + WindowHeight)
-        runtime.ui.mouseOnUi = 1;
+        context.world.GameUi().mouseOnUi = 1;
     // 0x5e3cf0..0x5e40b6: with members, each one's kick button, if the hero is the first (the leader) or that member:
     // it spends the click, plays the sound and sends the C1 04 43 with its number, with the XOR32 and without C3. The
     // loop goes on with the click spent.
     if (auto kicked = StepTheKickButtons(context); !kicked.HasValue())
         return kicked;
     if (mouseX < x + CloseLeft || mouseX >= x + CloseLeft + CloseSize || mouseY < y + CloseTop ||
-        mouseY >= y + CloseTop + CloseSize || !runtime.mouse.pendingClick)
+        mouseY >= y + CloseTop + CloseSize || !context.world.Mouse().pendingClick)
         return {};
-    runtime.mouse.pendingClick = false;
-    runtime.mouse.updateTime = 0;
-    runtime.mouse.updateTimeMax = CloseMouseUpdateTimeMax;
+    context.world.Mouse().pendingClick = false;
+    context.world.Mouse().updateTime = 0;
+    context.world.Mouse().updateTimeMax = CloseMouseUpdateTimeMax;
     auto closed = panels.Close(Ui::PartyPanel);
     if (!closed.HasValue())
         return Core::Unexpected(std::move(closed).Error());
@@ -475,7 +469,7 @@ Core::Expected<void, std::string> DrawThePartyLife(Ui::GameHudContext& context)
     Render::SpriteBatch& sprites = context.sprites;
     Kernel::WorldState& world = context.world;
     const auto actors = world.Actors();
-    const Kernel::PartyState& party = world.Runtime().party;
+    const Kernel::PartyState& party = world.Party();
     for (std::size_t at = 0; at < counted.Value(); ++at)
     {
         const Kernel::PartySlot& slot = party.slots[at];
@@ -533,7 +527,7 @@ Core::Expected<void, std::string> PartyPanels::Opened(Ui::PanelId /*id*/, std::u
 {
     if (!m_send)
         return Core::Unexpected(std::string("0x659aa0: abrir la party pide la lista (C1 03 42) sin el cable"));
-    m_world.Runtime().hud.partyCount = 0;
+    m_world.Hud().partyCount = 0;
     m_send(Protocol::Party::WritePartyListRequest());
     return {};
 }

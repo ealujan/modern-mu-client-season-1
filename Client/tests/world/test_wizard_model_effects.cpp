@@ -18,6 +18,7 @@
 #include "Data/Terrain/TerrainLight.h"
 #include "Audio/SoundId.h"
 
+#include "Maps/MapId.h"
 #include "support/PlayerActors.h"
 
 #include <glm/ext/vector_float3.hpp>
@@ -78,7 +79,7 @@ struct Harness
     std::vector<float> hits;
     std::uint8_t depth = 0;
     std::uint8_t count = 7;
-    std::int32_t map = 0;
+    Client::Maps::MapId map{0};
     float shake = 0.0f;
     double ground = 0.0;
     std::optional<WizardOwnerView> owner;

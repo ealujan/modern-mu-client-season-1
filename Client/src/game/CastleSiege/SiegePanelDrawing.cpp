@@ -10,7 +10,6 @@
 #include "Render/TextureSlot.h"
 #include "Kernel/ActorState.h"
 #include "Ui/GameHudContext.h"
-#include "Kernel/WorldRuntime.h"
 #include "Kernel/GameContext.h"
 #include "Kernel/WorldState.h"
 #include "Ui/HudPrimitives.h"
@@ -40,17 +39,7 @@ constexpr std::uint16_t FirstCommandSlot = 0x6a0;
 void Quad(Render::SpriteBatch& sprites, std::uint16_t slot, float x, float y, float width, float height, float u = 0.0f,
           float v = 0.0f, float du = 1.0f, float dv = 1.0f)
 {
-    sprites.Quad(Render::OriginalQuad{.slot = Render::TextureSlot{slot},
-                                      .x = x,
-                                      .y = y,
-                                      .width = width,
-                                      .height = height,
-                                      .u = u,
-                                      .v = v,
-                                      .du = du,
-                                      .dv = dv,
-                                      .scaleSize = true,
-                                      .scalePosition = true});
+    sprites.Quad(Render::ScaledQuad(Render::TextureSlot{slot}, x, y, width, height, u, v, du, dv));
 }
 std::int32_t ReadCell(Kernel::ActorState& actor, Crt::CrtRandom& random, bool x, std::uint8_t& depth)
 {
@@ -75,7 +64,6 @@ bool InMap(float x, float y, float left, float top)
 Core::Expected<void, std::string> DrawBase(Ui::GameHudContext& context, CastleSiege::SiegePanelState& panel,
                                            std::uint8_t kind)
 {
-    Kernel::WorldRuntime& runtime = context.world.Runtime();
     Kernel::ActorState& hero = context.world.Hero();
     Render::SpriteBatch& sprites = context.sprites;
     sprites.SetColor({1.0f, 1.0f, 1.0f, panel.alpha});
@@ -97,7 +85,8 @@ Core::Expected<void, std::string> DrawBase(Ui::GameHudContext& context, CastleSi
     for (std::size_t index = 0; index + 1 < Kernel::ActorPoolSize; ++index)
     {
         Kernel::ActorState& actor = context.world.Actors()[index];
-        if (!actor.alive || index == runtime.hero || (actor.byte88 != 1 && actor.byte88 != 2 && actor.byte88 != 4))
+        if (!actor.alive || index == context.world.HeroIndex() ||
+            (actor.byte88 != 1 && actor.byte88 != 2 && actor.byte88 != 4))
             continue;
         const bool friendly = (actor.flags78 & side) == side;
         const bool npc = actor.byte88 == 4 || (actor.byte88 == 2 && actor.type == 0x1a8);
@@ -292,20 +281,17 @@ Core::Expected<void, std::string> DrawCommands(Ui::GameHudContext& context, Cast
 }
 } // namespace
 
-Core::Expected<void, std::string> DrawTheBattlePanel(Ui::GameHudContext& context)
+Core::Expected<void, std::string> DrawTheBattlePanel(Ui::GameHudContext& context, CastleSiegeState& castle)
 {
-    Kernel::WorldRuntime& runtime = context.world.Runtime();
     Ui::PanelRegistry panels(context.world, context.random);
-    if (panels.IsOpen(Ui::AnyPanel) || !runtime.castleSiege.siegePanelKind ||
-        runtime.castleSiege.siegePanel.visible == 0)
+    if (panels.IsOpen(Ui::AnyPanel) || !castle.siegePanelKind || castle.siegePanel.visible == 0)
         return {};
     // The changes the original makes while drawing last until the next frame; a projected frame uses its copy.
     CastleSiege::SiegePanelState copy;
-    CastleSiege::SiegePanelState& panel =
-        context.projecting ? (copy = runtime.castleSiege.siegePanel) : runtime.castleSiege.siegePanel;
+    CastleSiege::SiegePanelState& panel = context.projecting ? (copy = castle.siegePanel) : castle.siegePanel;
     if (panel.page <= 0)
         return Core::Unexpected(std::string("0x40fba8: la escala del minimapa dividiría por cero o sería negativa"));
-    const std::uint8_t kind = *runtime.castleSiege.siegePanelKind;
+    const std::uint8_t kind = *castle.siegePanelKind;
     if (auto base = DrawBase(context, panel, kind); !base.HasValue())
         return base;
     if (kind == 1)

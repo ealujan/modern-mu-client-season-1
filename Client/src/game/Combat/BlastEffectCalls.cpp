@@ -8,7 +8,6 @@
 #include "Joints/FaunaJointCreation.h"
 #include "Kernel/DrawTailState.h"
 #include "Actors/SkillHits.h"
-#include "Kernel/WorldRuntime.h"
 #include "Kernel/WorldState.h"
 #include "Terrain/WorldTerrain.h"
 #include "Effects/BlastModelEffects.h"
@@ -61,7 +60,7 @@ Core::Expected<std::optional<std::size_t>, std::string> CreateBlastEffect(const 
 {
     Kernel::WorldState& world = context.world;
     const Effects::BlastEffectServices services{
-        .ownRecordDepth = &world.Runtime().ownRecordDepth,
+        .ownRecordDepth = &world.OwnRecordDepth(),
         .ownRecordCount = &world.OwnCharacter().bytef04,
         .hero = &world.Hero(),
         .skillHits = [&](const Effects::ModelEffect& effect, float radius) -> Core::Expected<void, std::string>

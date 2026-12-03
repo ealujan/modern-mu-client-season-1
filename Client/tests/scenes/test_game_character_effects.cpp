@@ -6,6 +6,7 @@
 #include "Data/Models/Model.h"
 #include "Data/Terrain/TerrainAttributes.h"
 #include "Data/Terrain/TerrainHeights.h"
+#include "Maps/MapId.h"
 #include "Render/ModelBatch.h"
 #include "Render/ModelVertex.h"
 #include "Math/HalfLifeMath.h"
@@ -26,7 +27,6 @@
 #include "Effects/GameParticles.h"
 #include "Kernel/WorldState.h"
 #include "Kernel/WorldMap.h"
-#include "Kernel/WorldRuntime.h"
 #include "Kernel/JointRequest.h"
 #include "Effects/ModelEffects.h"
 #include "Particles/ParticleOwner.h"
@@ -185,7 +185,7 @@ protected:
                 .scan = {},
                 .actors = m_actors,
                 .worldClock = 1000.0f,
-                .map = 0,
+                .map = Client::Maps::MapId{0},
                 .logicSteps = 1,
                 .originalFrame = true};
     }
@@ -343,7 +343,7 @@ TEST_F(GameCharacterEffectsTest, TheActionWindowsCreateTheirEffectsOnlyInsideThe
             EXPECT_EQ(effects[0].transform.angles, m_actor.angles);
             EXPECT_EQ(effects[0].light, m_actor.light);
             EXPECT_EQ(effects[0].ownerContext, &m_actor);
-            EXPECT_EQ(world->Runtime().lastSoundId, Client::Audio::SoundId{0x1cc});
+            EXPECT_EQ(world->LastSoundId(), Client::Audio::SoundId{0x1cc});
         }
         else if (probe.window == Window::Skills)
         {
@@ -361,12 +361,12 @@ TEST_F(GameCharacterEffectsTest, TheActionWindowsCreateTheirEffectsOnlyInsideThe
                 EXPECT_EQ(effects[index].light, glm::vec3(Float(0x3f4ccccdu), 0.5f, 1.0f));
                 EXPECT_EQ(effects[index].ownerContext, nullptr);
             }
-            EXPECT_FALSE(world->Runtime().lastSoundId.has_value());
+            EXPECT_FALSE(world->LastSoundId().has_value());
         }
         else
         {
             EXPECT_EQ(alive, 0);
-            EXPECT_FALSE(world->Runtime().lastSoundId.has_value());
+            EXPECT_FALSE(world->LastSoundId().has_value());
         }
 
         // Without the world, the windows stop with their address; outside them, nothing.
@@ -622,7 +622,7 @@ TEST_F(GameCharacterEffectsTest, ChaosCastleSkipsTheCounterAndTheFullSet)
     m_actor.byte358 = 1;
     m_actor.counter35c = 100;
     GameCharacterEffectsPass pass = Pass();
-    pass.map = 18;
+    pass.map = Client::Maps::MapId{18};
     pass.scan = {.complete = true, .globals = {.dword743a178 = 13}};
 
     const auto result = Client::Actors::Drawing::DrawGameCharacterEffects(m_actor, pass);
@@ -1039,7 +1039,7 @@ TEST_F(GameCharacterEffectsTest, TheGuildMarkRisesWithPlus369OutsideTheEventMaps
         for (auto& particle : m_particles.All())
             particle.alive = false;
         GameCharacterEffectsPass pass = Pass();
-        pass.map = probe.map;
+        pass.map = Client::Maps::MapId{probe.map};
         pass.originalFrame = probe.originalFrame;
 
         const auto result = Client::Actors::Drawing::DrawGameCharacterEffects(m_actor, pass);
@@ -1172,7 +1172,7 @@ protected:
                 .fixedHeight = 1200.0f,
                 .carry = nullptr,
                 .frameClock = Client::Core::Duration{},
-                .map = map,
+                .map = Client::Maps::MapId{map},
                 .heroByte1a1 = 0,
                 .originalFrame = true,
                 .random = &m_random,

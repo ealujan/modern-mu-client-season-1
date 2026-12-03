@@ -34,10 +34,10 @@ struct PartyState
 
 // 0x78aba48. More than five never arrives: the 42 that brings them is discarded (0x4d67e0, Q-C960); negative, the
 // loops do not run.
-[[nodiscard]] std::size_t PartyMemberCount(const WorldRuntime& runtime);
+[[nodiscard]] std::size_t PartyMemberCount(const WorldState& world);
 
 // The slots of 0x77f3cd0 up to the count (0x78aba48, signed: none with 0 or less).
-[[nodiscard]] std::span<const PartySlot> PartyMembers(const WorldRuntime& runtime);
+[[nodiscard]] std::span<const PartySlot> PartyMembers(const WorldState& world);
 
 // 0x59e680 over the slots PartyMembers gives (the effects' drawing, 0x50f9ee): whether some slot gives 0 in
 // strncmp(slot, +0x1d9, n), with n the name's length or 1 if empty: the slot starts with the name (with the empty name,

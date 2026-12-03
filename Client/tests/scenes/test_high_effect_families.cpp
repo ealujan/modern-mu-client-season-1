@@ -19,7 +19,6 @@
 #include "Effects/SkillBurstEffects.h"
 #include "Effects/WizardEffects.h"
 #include "Kernel/WorldMap.h"
-#include "Kernel/WorldRuntime.h"
 #include "Kernel/WorldState.h"
 #include "Effects/GameModelEffects.h"
 #include "Effects/ModelEffects.h"
@@ -2042,7 +2041,7 @@ TEST(HighEffectFamiliesTest, TheLooseKundunEchoCallsFireAroundTheHero)
     ModelEffect& calm = LooseEcho(shakeless, {}, 0.0f);
     EXPECT_TRUE(HasError(Client::Effects::StepHighModelEffect(calm, nullptr, shakeless.StepContext()), "0x527acb"));
     FamilyWorld heroless;
-    heroless.world->Runtime().hero = heroless.world->Actors().size();
+    heroless.world->SetHero(heroless.world->Actors().size());
     ModelEffect& lost = LooseEcho(heroless, {}, 0.0f);
     EXPECT_TRUE(HasError(Client::Effects::StepHighModelEffect(lost, nullptr, heroless.StepContext()), "0x527919"));
 }

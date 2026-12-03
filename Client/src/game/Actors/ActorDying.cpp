@@ -35,7 +35,7 @@ constexpr std::uint32_t Flag4000 = 0x4000;
 constexpr std::uint32_t LockedFlag = 0x20;
 // 0x4fba46..0x4fba89: how much +0x3c8 rises per step (0x6b8a48 and 0x6b8b90).
 constexpr std::uint16_t FastDyingType = 0x172;
-constexpr std::int32_t FastDyingMap = 7;
+constexpr Maps::MapId FastDyingMap = Maps::AtlansMap;
 constexpr float FastDyingStep = 0.05f;
 constexpr float DyingStep = 0.02f;
 constexpr std::uint16_t SlowDyingType = 0x192;
@@ -58,7 +58,7 @@ constexpr std::uint8_t SecondPushSkill = 0x3b;
 constexpr std::uint8_t LastFlightStep = 14;
 constexpr std::uint8_t LastSparkStep = 30;
 // 0x4fbd45..0x4fbdf5: four 0x607 bubbles on map 7.
-constexpr std::int32_t BubbleMap = 7;
+constexpr Maps::MapId BubbleMap = Maps::AtlansMap;
 constexpr int Bubbles = 4;
 constexpr std::int32_t BubbleParticle = 0x607;
 // 0x4fb343: the X angle the castle flight loses (0x6b87f8).
@@ -222,7 +222,7 @@ Core::Expected<void, std::string> StepActorDying(Kernel::ActorState& actor, std:
             actor.byte1a1 = 0;
             actor.byte1bc = 0;
             if (context.world != nullptr)
-                ForgetNamedBones(context.world->Runtime(), slot);
+                ForgetNamedBones(*context.world, slot);
         }
         if (context.world != nullptr && slot < Kernel::ActorPoolSize)
         {
@@ -230,7 +230,7 @@ Core::Expected<void, std::string> StepActorDying(Kernel::ActorState& actor, std:
             cloth.ReleaseResources();
         }
     }
-    const std::int32_t map = context.map;
+    const Maps::MapId map = context.map;
     if (map >= FirstBloodCastleMap && map <= LastBloodCastleMap && actor.byte1a1 != 0)
     {
         FlyFromTheCastle(actor);

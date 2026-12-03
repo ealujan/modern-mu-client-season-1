@@ -49,19 +49,6 @@ bool EqualsIgnoringCase(std::string_view left, std::string_view right)
     return std::ranges::equal(left, right, [&](char a, char b) { return lower(a) == lower(b); });
 }
 
-// A record's name as sprintf("%s") reads it: up to its '\0', within the record.
-template <std::size_t Size> std::string NameOf(std::span<const std::byte, Size> record)
-{
-    std::string name;
-    for (const std::byte byte : record)
-    {
-        if (byte == std::byte{0})
-            break;
-        name.push_back(static_cast<char>(byte));
-    }
-    return name;
-}
-
 // 0x573f49 (/guild) and 0x570d48 (/union, /rival and /rivaloff): in Chaos Castle, the notice 1150 and it returns 0
 // (the text goes out as chat); if not, the scene's request.
 Core::Expected<ChatCommandOutcome, std::string> GuildCommand(const ChatCommandContext& context, std::string_view text)
@@ -190,7 +177,7 @@ Core::Expected<ChatCommandOutcome, std::string> TheNamesTail(const ChatCommandCo
             const auto record = context.items->Record(index);
             if (!record || (*record)[ItemNamedByte] == std::byte{0})
                 continue;
-            if (text != "/" + NameOf(*record))
+            if (text != "/" + Tables::RecordName(*record))
                 continue;
             // 0x576923..0x576952: without the set's label (0x5ae360), the item's help (mode 3), the 0x19 and 1.
             if (context.setLabel != nullptr)
@@ -210,7 +197,7 @@ Core::Expected<ChatCommandOutcome, std::string> TheNamesTail(const ChatCommandCo
             continue;
         if (context.setLabel != nullptr)
             *context.setLabel = 0;
-        if (text == "/" + NameOf(*record))
+        if (text == "/" + Tables::RecordName(*record))
         {
             context.overlayMode = 0;
             if (context.setLabel != nullptr)

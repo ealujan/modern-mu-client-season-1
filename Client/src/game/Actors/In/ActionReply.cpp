@@ -82,7 +82,8 @@ Core::Expected<void, std::string> StopTheActor(Kernel::ActorState& actor, const 
     const Models::Skeleton* actorSkeleton =
         actor.type == Tables::PlayerSkeletonModel ? nullptr : MonsterSkeletonOf(resources, actor.type);
     const ActorStopContext context{
-        .runtime = resources.world.Runtime(),
+        .world = resources.world,
+        .map = resources.world.CurrentMap(),
         .scene = Kernel::SceneId::Game,
         .playerSkeleton = *playerSkeleton,
         .items = resources.items,
@@ -107,11 +108,10 @@ Core::Expected<void, std::string> Strike(Kernel::ActorState& actor, std::size_t 
         return Core::Unexpected(std::string("0x4cb820: falta quien empiece el ataque de 0x4f4a10"));
     if (auto attacked = startTheAttack(actor, resources); !attacked.HasValue())
         return attacked;
-    Kernel::WorldRuntime& runtime = resources.world.Runtime();
     actor.byte381 = 1;
     actor.animation.frame = 0.0f;
-    actor.attackTarget = static_cast<std::uint16_t>(runtime.heroSlot);
-    runtime.lastAttacker = static_cast<std::int32_t>(index);
+    actor.attackTarget = static_cast<std::uint16_t>(resources.world.HeroSlot());
+    resources.world.LastAttacker() = static_cast<std::int32_t>(index);
     return {};
 }
 } // namespace
@@ -154,7 +154,7 @@ Core::Expected<void, std::string> ApplyActionReply(const Protocol::Movement::Act
     }
     // 0x4cb864: 0x41ed10(0x6f, 0, 0).
     if (action == ShieldAction)
-        resources.world.Runtime().RequestSound(ShieldSound);
+        resources.world.RequestSound(ShieldSound);
     return {};
 }
 

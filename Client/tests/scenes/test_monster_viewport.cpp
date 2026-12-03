@@ -50,7 +50,11 @@
 #include "Session/ModuleStates.h"
 #include "Audio/SoundId.h"
 
+#include "Items/ItemsState.h"
+#include "Maps/MapId.h"
+#include "Session/SessionContexts.h"
 #include "support/Bytes.h"
+#include "support/CastleStates.h"
 #include "support/FakeTextureStore.h"
 #include "support/FileBytes.h"
 #include "support/GoldenDir.h"
@@ -122,8 +126,8 @@ struct Game
         hero = Client::Tests::UnarmedPlayer();
         hero.alive = true;
         hero.key = HeroKey;
-        world.Runtime().hero = 0;
-        world.Runtime().heroSlot = HeroSlot;
+        world.SetHero(0);
+        world.HeroSlot() = HeroSlot;
     }
     Client::Kernel::WorldEntryResources Resources()
     {
@@ -145,7 +149,7 @@ struct Game
     Client::Kernel::WorldState world;
     Client::Session::ModuleStates states;
     std::filesystem::path dataRoot;
-    Client::FrontEnd::SelectionState selection{world};
+    Client::FrontEnd::SelectionState selection{world, world.Runtime().guild};
     Client::Camera::GameCamera camera;
     Client::Camera::GameCameraInput input;
     Client::Models::ClothWorld cloth{.random = CrtRandom(Seed)};
@@ -205,7 +209,7 @@ protected:
         auto loaded = Client::Terrain::LoadWorldTerrain(m_dataRoot, map);
         ASSERT_TRUE(loaded.HasValue()) << loaded.Error();
         game->states.terrain.current = std::move(loaded).Value();
-        game->world.Runtime().map = map;
+        game->world.CurrentMap() = Client::Maps::MapId{map};
         game->dataRoot = m_dataRoot;
     }
 
@@ -241,7 +245,6 @@ protected:
 
     void ClickVisibleSiegeNpc(const Client::Tables::SkillTable& skills, std::int16_t key)
     {
-        auto& runtime = game->world.Runtime();
         auto& npc = Actor(1);
         auto& hero = Actor(0);
         hero.position = npc.position;
@@ -257,17 +260,19 @@ protected:
         const auto picked = Client::Hud::PickInTheFrame(
             {.world = game->world,
              .random = game->cloth.random,
-             .ownRecordDepth = runtime.ownRecordDepth,
-             .targets = runtime.selectedTargets,
+             .ownRecordDepth = game->world.OwnRecordDepth(),
+             .targets = game->world.SelectedTargets(),
              .ray = Client::Terrain::TerrainPickingSegment{npc.position + offset, npc.position - offset},
              .terrain = &game->states.terrain.current});
         ASSERT_TRUE(picked.HasValue()) << picked.Error();
-        ASSERT_EQ(runtime.selectedTargets[1], 1);
-        ASSERT_EQ(runtime.selectedTargets[3], -1);
+        ASSERT_EQ(game->world.SelectedTargets()[1], 1);
+        ASSERT_EQ(game->world.SelectedTargets()[3], -1);
         std::vector<std::int16_t> talkKeys;
-        runtime.mouse.updateTime = 6;
+        game->world.Mouse().updateTime = 6;
         const auto clicked = Client::Movement::StepHeroMovement(
             {.world = game->world,
+             .movement = game->world.Runtime().movement,
+             .floorItems = game->world.Runtime().items.floor,
              .random = game->cloth.random,
              .playerSkeleton = game->models.SkeletonOf(Client::Models::ModelId{PlayerSkeletonModel}),
              .items = &game->items,
@@ -367,8 +372,8 @@ TEST_F(MonsterViewportTest, AChosenCrywolfAltarAlsoClearsTheGoalOfAMonster)
     {
         SCOPED_TRACE(static_cast<int>(map));
         Load(map);
-        game->world.Runtime().crywolf.stage = 4;
-        game->world.Runtime().chosenNpc.index = 9;
+        game->world.Crywolf().stage = 4;
+        game->world.ChosenNpc().index = 9;
         Actor(9).type = 0x205;
         const Cell cell = FreeRow();
         const Cell target{Byte(cell.x + 4), cell.y};
@@ -568,7 +573,7 @@ TEST_F(MonsterViewportTest, ANewNpcStartsTransparentWithItsClass)
 // 28 and before the cells, and the subtype is 10 plus the remainder.
 TEST_F(MonsterViewportTest, TheCastleSiegeCreatorDrawsAfterTheCreation)
 {
-    ASSERT_EQ(Client::Monsters::MonsterCreationOf(224, 30).creator, 0x42d070u);
+    ASSERT_EQ(Client::Monsters::MonsterCreationOf(224, Client::Maps::MapId{30}).creator, 0x42d070u);
     for (const int wanted : {0, 1})
     {
         SCOPED_TRACE(wanted);
@@ -620,7 +625,7 @@ TEST_F(MonsterViewportTest, TheSiegeSwitchAndBothCatapultsCanBePickedForTalkAndO
         SCOPED_TRACE(type);
         Load(30);
         auto& runtime = game->world.Runtime();
-        runtime.castleFlags.siegeActive = true;
+        game->world.CastleFlags().siegeActive = true;
         runtime.quest.characterClass = 0;
         const Cell cell = FreeRow();
         const std::array<MonsterRecordBytes, 1> records{
@@ -628,8 +633,8 @@ TEST_F(MonsterViewportTest, TheSiegeSwitchAndBothCatapultsCanBePickedForTalkAndO
         const auto created = Monsters(records);
         ASSERT_TRUE(created.HasValue()) << created.Error();
         ASSERT_NO_FATAL_FAILURE(ClickVisibleSiegeNpc(skills.Value(), key));
-        ASSERT_EQ(runtime.panels.delegated.siegeGate, 0);
-        ASSERT_EQ(runtime.panels.delegated.siegeWeapon, 0);
+        ASSERT_EQ(game->world.Panels().delegated.siegeGate, 0);
+        ASSERT_EQ(game->world.Panels().delegated.siegeWeapon, 0);
         if (mode == 0)
         {
             const std::uint8_t x = Byte(cell.x + 3);
@@ -651,17 +656,19 @@ TEST_F(MonsterViewportTest, TheSiegeSwitchAndBothCatapultsCanBePickedForTalkAndO
         ASSERT_TRUE(reply.HasValue());
         std::size_t extraSends = 0;
         const Client::Tests::RegisteredPanel<Client::CastleSiege::CastlePanels> castlePanels(
-            game->world, game->cloth.random, [&](Client::Protocol::Outgoing) { ++extraSends; },
-            &Client::Guild::AnswerThePanelDialog, nullptr, nullptr, nullptr);
+            game->world, Client::Tests::CastleStatesOf(game->world), game->cloth.random, [&](Client::Protocol::Outgoing)
+            { ++extraSends; }, &Client::Session::AnswerThePanelDialog, nullptr, nullptr, nullptr);
         const auto opened = Client::CastleSiege::In::ApplyCastleBattlePacket(
             reply.Value(), {.world = game->world,
+                            .castle = game->world.Runtime().castleSiege,
+                            .chat = game->world.Runtime().chat,
                             .random = game->cloth.random,
                             .log = game->log,
                             .send = [&](Client::Protocol::Outgoing) { ++extraSends; }});
         EXPECT_EQ(extraSends, 0u);
         ASSERT_TRUE(opened.HasValue()) << opened.Error();
-        EXPECT_EQ(runtime.panels.delegated.siegeGate, mode == 0 ? 1 : 0);
-        EXPECT_EQ(runtime.panels.delegated.siegeWeapon, mode);
+        EXPECT_EQ(game->world.Panels().delegated.siegeGate, mode == 0 ? 1 : 0);
+        EXPECT_EQ(game->world.Panels().delegated.siegeWeapon, mode);
         if (mode == 0)
         {
             EXPECT_EQ(runtime.castleSiege.siegeBattleUi.gateKey, gateKey);
@@ -781,7 +788,7 @@ TEST_F(MonsterViewportTest, TheCrywolfStatueNamesItsBonesUntilItLeaves)
     EXPECT_EQ(actor.type, 0x1b2);
     EXPECT_EQ(actor.word376, 312);
     EXPECT_EQ(actor.scale, Real(0x3f99999a));
-    const auto& bones = game->world.Runtime().namedBones;
+    const auto& bones = game->world.NamedBones();
     ASSERT_EQ(bones.size(), 3u);
     EXPECT_EQ(bones[0].actor, 1u);
     EXPECT_EQ(bones[0].name, "Monster96_Top");
@@ -792,7 +799,7 @@ TEST_F(MonsterViewportTest, TheCrywolfStatueNamesItsBonesUntilItLeaves)
     EXPECT_EQ(bones[2].bone, 29u);
 
     Client::Actors::RemoveActor(game->world, 0x0500);
-    EXPECT_TRUE(game->world.Runtime().namedBones.empty());
+    EXPECT_TRUE(game->world.NamedBones().empty());
 }
 
 // Crywolf's 348 (0x4313a2): the creation turns it 180 and, with the argument's X at 62 or 183, writes 90 to +0x24. The
@@ -956,7 +963,7 @@ TEST_F(MonsterViewportTest, TheNewArrivalsAskForTheirSoundOrAction)
     ASSERT_TRUE(applied.HasValue()) << applied.Error();
     EXPECT_EQ(Actor(1).type, 0x180);
     EXPECT_EQ(Actor(1).hands[1].model, 0xa15);
-    EXPECT_EQ(game->world.Runtime().lastSoundId, Client::Audio::SoundId{0x173});
+    EXPECT_EQ(game->world.LastSoundId(), Client::Audio::SoundId{0x173});
     EXPECT_EQ(Actor(1).alpha, 1.0f);
     EXPECT_EQ(game->cloth.random.State(), AfterDraws(Seed, ArrivingRecordDraws).State());
 
@@ -968,7 +975,7 @@ TEST_F(MonsterViewportTest, TheNewArrivalsAskForTheirSoundOrAction)
     EXPECT_EQ(Actor(2).animation.action, 1);
     EXPECT_EQ(Actor(2).animation.previousAction, 1);
     EXPECT_EQ(Actor(2).alpha, 1.0f);
-    EXPECT_EQ(game->world.Runtime().lastSoundId, Client::Audio::SoundId{0x13});
+    EXPECT_EQ(game->world.LastSoundId(), Client::Audio::SoundId{0x13});
     // Loading draws no rand(): the creation and the cells, like 85.
     EXPECT_EQ(game->cloth.random.State(), AfterDraws(Seed, 2 * ArrivingRecordDraws).State());
 
@@ -977,14 +984,14 @@ TEST_F(MonsterViewportTest, TheNewArrivalsAskForTheirSoundOrAction)
     arriving.alpha = 0.0f;
     arriving.animation.action = 0;
     arriving.animation.previousAction = 0;
-    game->world.Runtime().lastSoundId.reset();
+    game->world.LastSoundId().reset();
     auto arrived = Client::Monsters::In::ArriveAsNew(arriving, game->Resources());
     ASSERT_TRUE(arrived.HasValue()) << arrived.Error();
     EXPECT_EQ(arriving.movementCooldown, 0x3c);
     EXPECT_EQ(arriving.animation.action, 1);
     EXPECT_EQ(arriving.animation.previousAction, 1);
     EXPECT_EQ(arriving.alpha, 1.0f);
-    EXPECT_FALSE(game->world.Runtime().lastSoundId.has_value());
+    EXPECT_FALSE(game->world.LastSoundId().has_value());
     EXPECT_EQ(game->cloth.random.State(), AfterDraws(Seed, 2 * ArrivingRecordDraws).State());
     arriving.word376 = 0x154;
     arrived = Client::Monsters::In::ArriveAsNew(arriving, game->Resources());
@@ -1094,13 +1101,13 @@ TEST_F(MonsterViewportTest, CrywolfArrivalsUseTheTourStageAndPreserveTheJointWid
         ActorState& actor = Actor(1);
         actor.word376 = type;
         actor.position = {100, 200, 300};
-        game->world.Runtime().cameraTour.stage = 3;
+        game->world.CameraTour().stage = 3;
         ASSERT_TRUE(Client::Monsters::In::ArriveAsNew(actor, game->Resources()).HasValue());
         EXPECT_EQ(actor.alpha, 1.0f);
         EXPECT_FALSE(game->world.DrawTail().joints[0].alive);
         EXPECT_FALSE(game->world.Particles().Any());
         EXPECT_EQ(game->cloth.random.State(), Seed);
-        game->world.Runtime().cameraTour.stage = 2;
+        game->world.CameraTour().stage = 2;
         ASSERT_TRUE(Client::Monsters::In::ArriveAsNew(actor, game->Resources()).HasValue());
         EXPECT_EQ(actor.alpha, 0.0f);
         const auto& joints = game->world.DrawTail().joints;
@@ -1258,7 +1265,7 @@ TEST_F(MonsterViewportTest, ANewSummonDropsFourBoltsAfterItsName)
         EXPECT_TRUE(summon.alive);
         EXPECT_EQ(summon.level, 3);
         EXPECT_EQ(summon.animation.frame, 0.0f);
-        EXPECT_EQ(game->world.Runtime().lastSoundId, Client::Audio::SoundId{0x61});
+        EXPECT_EQ(game->world.LastSoundId(), Client::Audio::SoundId{0x61});
         const auto effects = std::as_const(game->world.Map().effects).Effects();
         const auto circle = std::ranges::find_if(effects, [](const Client::Effects::ModelEffect& effect)
                                                  { return effect.alive && effect.type == 0xec; });
@@ -1337,7 +1344,7 @@ TEST_F(MonsterViewportTest, TheOtherSummonsTakeTheOwnersName)
     EXPECT_EQ(spilled.key, 0x0c00);
 
     records[0] = {.key = 0x0c01, .isNew = true, .type = 3, .x = cell.x, .y = cell.y, .owner = "Carpincho"};
-    const std::optional<Client::Audio::SoundId> lastSound = game->world.Runtime().lastSoundId;
+    const std::optional<Client::Audio::SoundId> lastSound = game->world.LastSoundId();
     CrtRandom expected = game->cloth.random;
     expected.Discard(ArrivingRecordDraws);
     applied = Summons(records);
@@ -1359,7 +1366,7 @@ TEST_F(MonsterViewportTest, TheOtherSummonsTakeTheOwnersName)
     ASSERT_NE(bolt, particles.end());
     EXPECT_EQ(bolt->subtype, 2);
     EXPECT_EQ(bolt->typedOwner, (Client::Particles::ParticleOwner{Client::Particles::ParticleOwnerKind::Actor, 3}));
-    EXPECT_EQ(game->world.Runtime().lastSoundId, lastSound);
+    EXPECT_EQ(game->world.LastSoundId(), lastSound);
 }
 
 // 0x51743f..0x517466 with NpcName(Eng).txt loaded: the tail leaves "Magic stone of %s " for 152 to 157 (0x98..0x9d) and

@@ -7,6 +7,7 @@
 #include "Particles/Particles.h"
 #include "Particles/PortableParticleTrigonometry.h"
 
+#include "Maps/MapId.h"
 #include "support/ParticleDrawRecorder.h"
 #include "support/PlayerActors.h"
 
@@ -71,7 +72,7 @@ Client::Core::Expected<void, ParticleError> Step(Particles& particles, CrtRandom
 {
     PortableParticleTrigonometry trigonometry;
     const float clock = 0.0f;
-    const std::int32_t map = 0;
+    const Client::Maps::MapId map{0};
     return Client::Particles::StepParticlesChecked(particles, random, std::cref(clock), &map, trigonometry, {}, {}, {},
                                                    {}, nullptr, {}, {}, {}, owners);
 }

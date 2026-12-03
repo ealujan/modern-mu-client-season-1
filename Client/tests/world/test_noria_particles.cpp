@@ -1,4 +1,5 @@
 #include "Crt/CrtRandom.h"
+#include "Maps/MapId.h"
 #include "Math/OriginalRotation.h"
 #include "support/ParticleDrawRecorder.h"
 #include "Particles/ParticleOwner.h"
@@ -345,7 +346,7 @@ TEST(NoriaParticlesTest, TheOwnerBirthFairySparkMovesWithItsOwner)
     const glm::vec3 moved{6.0f, 7.0f, 8.0f};
     Client::Particles::PortableParticleTrigonometry trigonometry;
     const float clock = 0.0f;
-    const std::int32_t map = 0;
+    const Client::Maps::MapId map{0};
     const auto step = [&](const Client::Particles::ParticleOwnerStates& owners)
     {
         Client::Crt::CrtRandom random(7);
@@ -450,7 +451,7 @@ TEST(NoriaParticlesTest, TheOwnedFairySparkMovesWithItsOwner)
     const glm::vec3 moved{6.0f, 7.0f, 8.0f};
     Client::Particles::PortableParticleTrigonometry trigonometry;
     const float clock = 0.0f;
-    const std::int32_t map = 0;
+    const Client::Maps::MapId map{0};
     const auto step = [&](const Client::Particles::ParticleOwnerStates& owners)
     {
         Client::Crt::CrtRandom random(7);

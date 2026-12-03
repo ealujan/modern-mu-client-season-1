@@ -1,6 +1,7 @@
 #include "Items/GameFloorItemDrawing.h"
 
 #include "Core/Expected.h"
+#include "Maps/MapId.h"
 #include "Math/X87.h"
 #include "Math/OriginalRotation.h"
 #include "Math/HalfLifeMath.h"
@@ -116,7 +117,9 @@ Core::Expected<void, std::string> Body(Kernel::PoseBuffer& local, Kernel::FloorI
     if (!model)
         return Core::Unexpected(std::format("0x60cfc8: falta el modelo del ítem {:#x}", object.model));
     const bool separateSkin = (item.type >= FirstArmor && item.type < EndArmor) || item.type == Money ||
-                              context.map == 10 || (context.map >= 24 && context.map <= 29) || context.map == 36;
+                              context.map == Maps::IcarusMap ||
+                              (context.map >= Maps::FirstKalimaMap && context.map <= Maps::LastKalimaMap) ||
+                              context.map == Maps::SeventhKalimaMap;
     if (separateSkin && context.onPose && !context.onSkin)
         return Core::Unexpected(std::string("0x60d186: falta el skin separado de la pose del piso"));
     if (context.onSkin)
@@ -184,7 +187,7 @@ Core::Expected<void, std::string> Coins(Kernel::PoseBuffer& local, Kernel::Floor
 Core::Expected<void, std::string> Water(Actors::Drawing::DrawnObject& object, const FloorItemDrawContext& context,
                                         std::size_t slot)
 {
-    if (context.map == 10)
+    if (context.map == Maps::IcarusMap)
     {
         constexpr float Frequency = 0.002f;
         constexpr float Amplitude = 10;
@@ -196,7 +199,8 @@ Core::Expected<void, std::string> Water(Actors::Drawing::DrawnObject& object, co
         object.transform.position.z = F32(*wave + object.transform.position.z);
         return {};
     }
-    if ((context.map < 24 || context.map > 29) && context.map != 36)
+    if ((context.map < Maps::FirstKalimaMap || context.map > Maps::LastKalimaMap) &&
+        context.map != Maps::SeventhKalimaMap)
         return {};
     if (!context.waterHeight)
         return Core::Unexpected(std::string("0x608d29: falta la altura de agua Kalima"));

@@ -2,6 +2,7 @@
 
 #include "Core/Expected.h"
 #include "GameApi.h"
+#include "Hud/ModuleStates.h"
 #include "Protocol/Player/OptionData.h"
 
 #include <cstdint>
@@ -13,6 +14,11 @@
 // The game dialogs in the step (06 § HUD y ventanas, "Los diálogos del juego", CL8 milestone 6): what 0x623e70 does
 // with the open dialog (0x7d3a10c) after Esc, from 0x623f78. Each id goes through its range of the dispatch table: the
 // Esc menu, the options, the boxes with buttons, the generic OK, or its wave's stop with the range's address.
+namespace Client::Chat
+{
+struct ChatRuntime;
+} // namespace Client::Chat
+
 namespace Client::Crt
 {
 class CrtRandom;
@@ -82,7 +88,8 @@ struct DialogRoute
 
 // 0x623f78: with a dialog open, its range. With none, nothing. `escape` is 0x623e70's [EBP−0x7d]: Esc read
 // (0x553520(0x1b)) with the friends window closed, which 0x62c50e's no and 0x628409's yes/no dialogs look at.
-[[nodiscard]] Core::Expected<void, std::string> StepTheOpenDialog(const Ui::GameUiContext& context, bool escape);
+[[nodiscard]] Core::Expected<void, std::string> StepTheOpenDialog(const Ui::GameUiContext& context,
+                                                                  const ModuleStates& states, bool escape);
 
 // 0x61c210 up to the packet: the 24 bytes of its stack. It opens and closes the own record (0xf08 rand() of the
 // protection table, 0x61c26a..0x61c34f) and, for each slot `at` from 0 to 0x71 with a key (+0x26c + chosen · 0x100 +
@@ -91,5 +98,6 @@ struct DialogRoute
 // [14] the log rows / 3 (0 with its place at 0) in the high nibble and, in the low one, the transparency · 10 truncated
 // (0x69fd3c). Without a chosen one, or with a key of 24 or more (it would overwrite the stack), it stops with an error.
 [[nodiscard]] GAME_API Core::Expected<Protocol::Player::OptionBody, std::string>
-OptionBodyOf(Kernel::WorldState& world, Crt::CrtRandom& random, std::optional<std::uint8_t> chosenSlot);
+OptionBodyOf(Kernel::WorldState& world, const Chat::ChatRuntime& chat, Crt::CrtRandom& random,
+             std::optional<std::uint8_t> chosenSlot);
 } // namespace Client::Hud::Dialogs

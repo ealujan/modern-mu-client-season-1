@@ -73,7 +73,7 @@ std::vector<std::uint8_t> MapsOf(std::uint8_t world)
     for (const std::uint8_t map : Maps::OriginalMaps)
     {
         // The selection's and the login's maps, 54 and 55, are no install's world.
-        if (map < Maps::CharacterSelectMap && Maps::WorldFolderNumber(map) == world)
+        if (Maps::MapId{map} < Maps::CharacterSelectMap && Maps::WorldFolderNumber(map) == world)
         {
             maps.push_back(map);
         }

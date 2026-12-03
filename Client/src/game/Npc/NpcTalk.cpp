@@ -16,7 +16,6 @@
 #include "Kernel/OwnCharacterRecord.h"
 #include "Quests/QuestState.h"
 #include "Kernel/SceneId.h"
-#include "Kernel/WorldRuntime.h"
 #include "Kernel/WorldState.h"
 #include "Ui/GameText.h"
 #include "Ui/MessageArea.h"
@@ -29,7 +28,6 @@
 #include <cstddef>
 #include <cstdint>
 #include <format>
-#include <optional>
 #include <string>
 #include <string_view>
 #include <utility>
@@ -92,21 +90,18 @@ Core::Expected<void, std::string> SendTheTalk(const Movement::HeroMovementContex
 }
 
 // 0x555190("", text, type) with the empty .bss names (0x77f3bf0 and 0x77f3bf4, which nobody writes).
-Core::Expected<void, std::string> SayIt(const Movement::HeroMovementContext& context, std::string_view text,
-                                        std::int32_t type, std::string_view where)
+Core::Expected<void, std::string> SayIt(const Movement::HeroMovementContext& context, Chat::ChatRuntime& chat,
+                                        std::string_view text, std::int32_t type, std::string_view where)
 {
     if (context.measure == nullptr)
         return Core::Unexpected(std::format("{}: el aviso sin medidor", where));
-    return Chat::AddGameMessage(context.world.Runtime(), *context.measure, context.screen, {}, text, type);
+    return Chat::AddGameMessage(context.world, chat, *context.measure, context.screen, {}, text, type);
 }
 
 Core::Expected<std::string_view, std::string> TextOf(const Movement::HeroMovementContext& context, std::size_t index,
                                                      std::string_view where)
 {
-    const std::optional<std::string_view> text = Ui::TextAt(context.texts, index);
-    if (!text)
-        return Core::Unexpected(std::format("{}: sin el texto {} de Text.bmd", where, index));
-    return *text;
+    return Ui::TextOrError(context.texts, index, where);
 }
 
 Core::Expected<Actors::ActorStopContext, std::string> StopContextForHero(const Kernel::ActorState& hero,
@@ -128,7 +123,8 @@ Core::Expected<Actors::ActorStopContext, std::string> StopContextForHero(const K
             actorSkeleton = context.models->SkeletonOf(Models::ModelId{hero.type});
     }
     const Terrain::WorldTerrain& terrain = Terrain::TerrainOrEmpty(context.terrain);
-    return Actors::ActorStopContext{.runtime = context.world.Runtime(),
+    return Actors::ActorStopContext{.world = context.world,
+                                    .map = context.world.CurrentMap(),
                                     .scene = Kernel::SceneId::Game,
                                     .playerSkeleton = *playerSkeleton,
                                     .items = context.items,
@@ -140,14 +136,14 @@ Core::Expected<Actors::ActorStopContext, std::string> StopContextForHero(const K
 }
 } // namespace
 
-Core::Expected<void, std::string> TalkToTheNpc(Kernel::ActorState& hero, const Movement::HeroMovementContext& context)
+Core::Expected<void, std::string> TalkToTheNpc(Kernel::ActorState& hero, const Movement::HeroMovementContext& context,
+                                               Chat::ChatRuntime& chat, Quests::QuestState& quest)
 {
-    Kernel::WorldRuntime& runtime = context.world.Runtime();
-    Kernel::MouseState& mouse = runtime.mouse;
+    Kernel::MouseState& mouse = context.world.Mouse();
     mouse.updateTimeMax = ArrivalMouseUpdateTimeMax;
     // 0x5674d2..0x5674ed: outside an active Crywolf (0x435a00 && 0x4303c0), 0x4f2250 and +0x378 at 0 (on MoveHero's
     // arrival the hero is already stopped: 0x4f2250 picks the action again and spends its rand() suffix).
-    const bool crywolf = Events::Crywolf::InTheCrywolfDefense(runtime);
+    const bool crywolf = Events::Crywolf::InTheCrywolfDefense(context.world.Crywolf(), context.world.CurrentMap());
     if (!crywolf)
     {
         const auto stop = StopContextForHero(hero, context);
@@ -159,23 +155,23 @@ Core::Expected<void, std::string> TalkToTheNpc(Kernel::ActorState& hero, const M
         hero.movement = 0;
     }
     // 0x5674f4: with no chosen NPC, nothing more (0x56ab0c).
-    if (runtime.chosenNpc.index == -1)
+    if (context.world.ChosenNpc().index == -1)
         return {};
-    if (runtime.chosenNpc.index < 0 ||
-        static_cast<std::size_t>(runtime.chosenNpc.index) >= context.world.Actors().size())
-        return Core::Unexpected(
-            std::format("0x567502: el NPC elegido {} está fuera de la tabla de personajes", runtime.chosenNpc.index));
-    const Kernel::ActorState& npc = context.world.Actors()[static_cast<std::size_t>(runtime.chosenNpc.index)];
+    if (context.world.ChosenNpc().index < 0 ||
+        static_cast<std::size_t>(context.world.ChosenNpc().index) >= context.world.Actors().size())
+        return Core::Unexpected(std::format("0x567502: el NPC elegido {} está fuera de la tabla de personajes",
+                                            context.world.ChosenNpc().index));
+    const Kernel::ActorState& npc = context.world.Actors()[static_cast<std::size_t>(context.world.ChosenNpc().index)];
     // 0x56751b: a +0x376 below 0xcd goes straight to 0x569599 (0x6c8e54 at −1, without touching 0x6eeda8).
     if (npc.word376 < FirstTalkingNpc)
     {
-        runtime.chosenNpc.index = -1;
+        context.world.ChosenNpc().index = -1;
         return {};
     }
     // 0x567521..0x5675ed: the level (+0xe, unsigned) of the own record, opened and closed through the table.
     std::int32_t level = 0;
     {
-        const Models::LogicalAccess own(runtime.ownRecordDepth, context.random, Models::OwnRecordCloseRandoms);
+        const Models::LogicalAccess own(context.world.OwnRecordDepth(), context.random, Models::OwnRecordCloseRandoms);
         level = context.world.OwnCharacter().level;
     }
     // 0x567618..0x567651: the warning and the exit, without setting 0x6c8e54 to −1.
@@ -184,12 +180,12 @@ Core::Expected<void, std::string> TalkToTheNpc(Kernel::ActorState& hero, const M
         auto format = TextOf(context, LevelLimitText, "0x567618");
         if (!format.HasValue())
             return Core::Unexpected(std::move(format).Error());
-        return SayIt(context, Crt::Sprintf(format.Value(), LevelLimit), Ui::SystemMessage, "0x567639");
+        return SayIt(context, chat, Crt::Sprintf(format.Value(), LevelLimit), Ui::SystemMessage, "0x567639");
     }
     const std::uint16_t word = npc.word376;
-    runtime.panels.field78abb09 =
+    context.world.Panels().field78abb09 =
         (word == FirstFlaggedNpc || word == SecondFlaggedNpc || word == ThirdFlaggedNpc) ? 1 : 0;
-    runtime.panels.repairMode = 0;
+    context.world.Panels().repairMode = 0;
     // 0x567672..0x567697: the quest window (panel 8) closes with 0x65cae0(8, 0), which sends the C1 03 31.
     {
         Ui::PanelRegistry panels(context.world, context.random);
@@ -200,7 +196,7 @@ Core::Expected<void, std::string> TalkToTheNpc(Kernel::ActorState& hero, const M
         }
     }
     // 0x56769c..0x567a85: the C3 A0 if the quests do not have the class yet ([0x710148] + 4 at 0xff).
-    if (runtime.quest.characterClass == Quests::QuestClassUnknown)
+    if (quest.characterClass == Quests::QuestClassUnknown)
     {
         if (!context.requestQuestList)
             return Core::Unexpected(std::string("0x5676b0: falta el servicio del C3 A0"));
@@ -213,9 +209,9 @@ Core::Expected<void, std::string> TalkToTheNpc(Kernel::ActorState& hero, const M
         auto text = TextOf(context, FlagLimitText, "0x567ad3");
         if (!text.HasValue())
             return Core::Unexpected(std::move(text).Error());
-        if (auto said = SayIt(context, text.Value(), Ui::ErrorMessage, "0x567add"); !said.HasValue())
+        if (auto said = SayIt(context, chat, text.Value(), Ui::ErrorMessage, "0x567add"); !said.HasValue())
             return said;
-        runtime.chosenNpc.index = -1;
+        context.world.ChosenNpc().index = -1;
         return {};
     }
     if (crywolf)
@@ -223,7 +219,8 @@ Core::Expected<void, std::string> TalkToTheNpc(Kernel::ActorState& hero, const M
         // 0x567b00..0x567c23 (CL9 milestone 11): the click on an altar. With an elf, 0x4365a0 and 0x435b00 show the
         // altar's state and go on at 0x569573, without the C1 30; without an elf, the C1 30 of 0x567c2d; another
         // target, 0x568288's.
-        const auto click = Events::Crywolf::ClickTheCrywolfAltar(runtime, context.texts, hero, npc);
+        const auto click =
+            Events::Crywolf::ClickTheCrywolfAltar(context.world, context.world.CurrentMap(), context.texts, hero, npc);
         if (!click.HasValue())
             return Core::Unexpected(click.Error());
         if (click.Value() != Events::Crywolf::AltarClick::Contract)
@@ -233,7 +230,7 @@ Core::Expected<void, std::string> TalkToTheNpc(Kernel::ActorState& hero, const M
                 return sent;
         }
     }
-    else if (runtime.map == CrywolfMap)
+    else if (context.world.CurrentMap() == CrywolfMap)
     {
         // 0x5688ca..0x5688fd: on map 34 without the event, an altar does not talk.
         if (!IsACrywolfAltar(npc))
@@ -245,8 +242,8 @@ Core::Expected<void, std::string> TalkToTheNpc(Kernel::ActorState& hero, const M
     else if (auto sent = SendTheTalk(context, npc, "0x568f54"); !sent.HasValue())
         return sent;
     // 0x569573..0x56959b.
-    runtime.quest.byte6eeda8 = npc.word376 == QuestDialogNpc ? 1 : 0;
-    runtime.chosenNpc.index = -1;
+    quest.byte6eeda8 = npc.word376 == QuestDialogNpc ? 1 : 0;
+    context.world.ChosenNpc().index = -1;
     return {};
 }
 } // namespace Client::Npc

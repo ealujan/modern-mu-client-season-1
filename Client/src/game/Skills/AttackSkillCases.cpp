@@ -28,7 +28,6 @@
 #include "Effects/SkillBurstEffects.h"
 #include "Effects/WizardEffects.h"
 #include "Kernel/WorldMap.h"
-#include "Kernel/WorldRuntime.h"
 #include "Kernel/WorldState.h"
 #include "Effects/ColoredDecals.h"
 #include "Kernel/JointRequest.h"
@@ -126,7 +125,7 @@ CreateTheSpirit(Kernel::ActorState& actor, const Actors::CharacterStepContext& c
     const Joints::JointKernels::CreationServices services{.playerBonePoint = {},
                                                           .soundRequest = [&context](Audio::SoundId sound)
                                                           { RequestTheSound(context, sound); },
-                                                          .ownRecordDepth = &context.world.Runtime().ownRecordDepth,
+                                                          .ownRecordDepth = &context.world.OwnRecordDepth(),
                                                           .ownVolley = &context.world.OwnCharacter().bytef04};
     const Kernel::JointRequest request{.type = Joints::JointFamilies::SpiritJoint,
                                        .firstPosition = spirit.from,
@@ -448,8 +447,7 @@ void CountHeroVolley(const Kernel::ActorState& actor, const Actors::CharacterSte
 {
     if (&actor != &context.world.Hero())
         return;
-    const Models::LogicalAccess own(context.world.Runtime().ownRecordDepth, context.random,
-                                    Models::OwnRecordCloseRandoms);
+    const Models::LogicalAccess own(context.world.OwnRecordDepth(), context.random, Models::OwnRecordCloseRandoms);
     ++context.world.OwnCharacter().bytef04;
 }
 
@@ -522,7 +520,7 @@ Core::Expected<void, std::string> ShakeTheGround(Kernel::ActorState& actor, cons
     const auto created = effects.CreateEarthquake(
         actor.position, actor.angles, actor.light, 0,
         Effects::ModelEffectOwner{.type = &actor.type, .effect = nullptr, .angles = &actor.angles},
-        context.world.Runtime().ownRecordDepth, context.world.OwnCharacter().bytef04, context.random);
+        context.world.OwnRecordDepth(), context.world.OwnCharacter().bytef04, context.random);
     if (created.has_value())
     {
         Effects::ModelEffect& quake = effects.Effects()[*created];
@@ -552,7 +550,6 @@ Core::Expected<void, std::string> CastTheFlame(Kernel::ActorState& actor, const 
     constexpr double CellCentre = 0.5;                     // 0x6b882c
     constexpr double CellSize = Terrain::CellSizeAsDouble; // 0x6b86b4
     Kernel::WorldState& world = context.world;
-    Kernel::WorldRuntime& runtime = world.Runtime();
     const Terrain::WorldTerrain& terrain = Terrain::TerrainOrEmpty(context.terrain);
     if (!terrain.heights || !terrain.attributes)
         return Core::Unexpected(std::string("0x5004ea: falta la altura del terreno (0x5f93c0) del chorro de la Flame"));
@@ -570,11 +567,11 @@ Core::Expected<void, std::string> CastTheFlame(Kernel::ActorState& actor, const 
                                                  .owner = &actor,
                                                  .key = static_cast<std::uint16_t>(actor.word8a),
                                                  .byte89 = static_cast<std::uint8_t>(index & 0xff)};
-    static_cast<void>(world.Map().effects.CreateOwnedFlameJet(arguments, runtime.ownRecordDepth,
+    static_cast<void>(world.Map().effects.CreateOwnedFlameJet(arguments, world.OwnRecordDepth(),
                                                               world.OwnCharacter().bytef04, context.random));
     if (&actor == &world.Hero())
     {
-        const Models::LogicalAccess own(runtime.ownRecordDepth, context.random, Models::OwnRecordCloseRandoms);
+        const Models::LogicalAccess own(world.OwnRecordDepth(), context.random, Models::OwnRecordCloseRandoms);
         ++world.OwnCharacter().bytef04;
     }
     RequestTheSound(context, FlameSound);
@@ -814,7 +811,8 @@ std::int32_t FenrirShade(const Kernel::ActorState& actor)
 // subtype of 0x4f2230(o) plus 0xb, from the point of 0x4f5b10(o, 0, rand() % 40 − 20 + 10, 130) towards itself, with
 // the angles (rand() % 360, 0, rand() % 360). With the pool full, 0x530860 creates nothing and draws no rand().
 Core::Expected<void, std::string> StrikeAround(const Kernel::ActorState& actor, std::size_t slot, std::uint8_t skill,
-                                               const Actors::CharacterStepContext& context)
+                                               const Actors::CharacterStepContext& context,
+                                               const Guild::GuildState& guild)
 {
     constexpr Audio::SoundId AroundSound{0x27d};
     constexpr std::size_t MostTargets = 10;
@@ -823,7 +821,6 @@ Core::Expected<void, std::string> StrikeAround(const Kernel::ActorState& actor, 
     constexpr std::uint8_t MonsterFallAction = 6;
     constexpr std::uint8_t PlayerFallAction = 0xc3;
     RequestTheSound(context, AroundSound);
-    const HeroSkillContext ranges{.world = context.world, .random = context.random, .skills = context.skills};
     std::size_t gathered = 0;
     // [ebp−0x214]: the gathered ones, in their order (0x50245e, 0x502553).
     std::array<Kernel::ActorState*, MostTargets> found{};
@@ -832,7 +829,7 @@ Core::Expected<void, std::string> StrikeAround(const Kernel::ActorState& actor, 
         bool candidate = other.alive && other.byte88 == MonsterObject && other.animation.action != MonsterFallAction;
         if (!candidate && other.alive && other.byte88 == PlayerObject && other.animation.action != PlayerFallAction)
         {
-            const auto attackable = Combat::IsAttackableActor(context.world, other, context.controlDown);
+            const auto attackable = Combat::IsAttackableActor(context.world, guild, other, context.controlDown);
             if (!attackable.HasValue())
                 return Core::Unexpected(attackable.Error());
             candidate = attackable.Value();
@@ -840,7 +837,7 @@ Core::Expected<void, std::string> StrikeAround(const Kernel::ActorState& actor, 
         if (candidate)
         {
             const float cells = CellsBetween(actor, other);
-            const auto range = SkillRangeOf(skill, ranges);
+            const auto range = SkillRangeOf(skill, context.world, context.random, context.skills);
             if (!range.HasValue())
                 return Core::Unexpected(std::format("0x50243d: {} (la 0x4c del lugar {})", range.Error(), slot));
             if (range.Value() >= cells)
@@ -1007,7 +1004,8 @@ Core::Expected<void, std::string> RainTheMeteors(Kernel::ActorState& actor, std:
 } // namespace
 
 Core::Expected<void, std::string> StepTheHeadSkill(Kernel::ActorState& actor, std::size_t slot, std::uint8_t skill,
-                                                   const Actors::CharacterStepContext& context, const glm::vec3& light)
+                                                   const Actors::CharacterStepContext& context,
+                                                   const Guild::GuildState& guild, const glm::vec3& light)
 {
     switch (skill)
     {
@@ -1067,15 +1065,14 @@ Core::Expected<void, std::string> StepTheHeadSkill(Kernel::ActorState& actor, st
         // 0x4febdb..0x4fec2b: 0x518cf0(0x6ac, o+0x10, o+0x1c, o+0xf4, 0, o, o+0x8a, [0x5767948], 0, 0, 0) with no
         // 0x59fb80 before (Effects::FireBreathEffect: its forty 0x617/1 joints) and sound 0x72.
         constexpr Audio::SoundId BreathSound = Sound::KnightSkill3Sound;
-        if (auto made =
-                CreateHighEffect({.type = Effects::FireBreathEffect,
-                                  .position = actor.position,
-                                  .angles = actor.angles,
-                                  .light = actor.light,
-                                  .owner = &actor,
-                                  .key = static_cast<std::uint16_t>(actor.word8a),
-                                  .byte89 = static_cast<std::uint8_t>(context.world.Runtime().lastShotSkill & 0xffu)},
-                                 skill, slot, context);
+        if (auto made = CreateHighEffect({.type = Effects::FireBreathEffect,
+                                          .position = actor.position,
+                                          .angles = actor.angles,
+                                          .light = actor.light,
+                                          .owner = &actor,
+                                          .key = static_cast<std::uint16_t>(actor.word8a),
+                                          .byte89 = static_cast<std::uint8_t>(context.world.LastShotSkill() & 0xffu)},
+                                         skill, slot, context);
             !made.HasValue())
             return made;
         RequestTheSound(context, BreathSound);
@@ -1095,7 +1092,7 @@ Core::Expected<void, std::string> StepTheHeadSkill(Kernel::ActorState& actor, st
         if (auto lit = LightTheHellfire(actor, slot, skill, context); !lit.HasValue())
             return lit;
         // 0x4fed2d..0x4ff4a8: Y, X and 0x437860(x, y, 2, -1500); a null 0x723c48 pointer is a no-op, not a boundary.
-        if (Maps::IsKalimaMap(context.world.Runtime().map))
+        if (Maps::IsKalimaMap(context.world.CurrentMap()))
         {
             const Actors::LogicalCell cell = Actors::ReadLogicalCell(actor, context.random);
             constexpr std::int32_t WaveRadius = 2, WaveAmplitude = -1500;
@@ -1116,7 +1113,7 @@ Core::Expected<void, std::string> StepTheHeadSkill(Kernel::ActorState& actor, st
                                        skill, slot, context);
             !circle.HasValue())
             return circle;
-        context.world.Runtime().StopSound(Audio::SoundId{0x92}, true); // 0x4ff4fe: rebobina antes de pedir 0x93.
+        context.world.StopSound(Audio::SoundId{0x92}, true); // 0x4ff4fe: rebobina antes de pedir 0x93.
         RequestTheSound(context, Audio::SoundId{0x93});
         return {};
     case 0x26:
@@ -1229,7 +1226,7 @@ Core::Expected<void, std::string> StepTheHeadSkill(Kernel::ActorState& actor, st
         return {};
     }
     case 0x4c:
-        return StrikeAround(actor, slot, skill, context);
+        return StrikeAround(actor, slot, skill, context, guild);
     case 0x2c:
     {
         // 0x50294e..0x50298e: 0x518cf0(0x13b, o+0x10, o+0x1c, the step's light, 0, o, −1, 0, 0, 0, 0), the siege flame
@@ -1266,7 +1263,7 @@ Core::Expected<void, std::string> LaunchThePierParts(const Kernel::ActorState& a
 {
     constexpr glm::vec3 LaunchOffset{80.0f, 0.0f, 20.0f}; // 0x42a00000 and 0x41a00000
     constexpr std::size_t LaunchBone = 0;
-    constexpr double Turn = 90.0, Half = 2.0, Whole = 1.0; // 0x6b8948, 0x6b8818 and 0x6b87d4
+    constexpr double Turn = 90.0, Halving = 2.0, Whole = 1.0; // 0x6b8948, 0x6b8818 and 0x6b87d4
     constexpr std::int16_t PierPart = 0x116, DarkLordSkill = 0x117;
     const glm::vec3 point = Effects::ActorBonePoint(actor, LaunchBone, LaunchOffset, context.world);
     const double yaw = static_cast<double>(actor.angles.z);
@@ -1282,7 +1279,7 @@ Core::Expected<void, std::string> LaunchThePierParts(const Kernel::ActorState& a
     };
     if (auto made = launch(static_cast<float>(yaw + Turn), 0x504e40); !made.HasValue())
         return made;
-    aim.z = static_cast<float>(static_cast<double>(aim.z) - static_cast<double>(victim.boundsTop) / Half);
+    aim.z = static_cast<float>(static_cast<double>(aim.z) - static_cast<double>(victim.boundsTop) / Halving);
     if (auto made = launch(actor.angles.z, 0x504e9c); !made.HasValue())
         return made;
     if (auto made = launch(static_cast<float>(yaw - Turn), 0x504ee0); !made.HasValue())

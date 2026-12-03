@@ -14,7 +14,6 @@
 #include "Social/PersonalShopTitles.h"
 #include "Social/SocialEvents.h"
 #include "Kernel/WorldEntryResources.h"
-#include "Kernel/WorldRuntime.h"
 #include "Kernel/WorldState.h"
 #include "Ui/MessageArea.h"
 #include "Ui/PanelRegistry.h"
@@ -59,8 +58,10 @@ constexpr std::size_t KeysSearched = 400;
 Core::Expected<void, std::string> ReturnTheCursor(const Kernel::WorldEntryResources& resources)
 {
     const Items::InventoryServices services = Items::InventoryServicesOf(resources);
-    return Items::ReturnTheCursorItem(
-        Items::InventoryMoveContext{.world = resources.world, .random = resources.cloth.random, .services = services});
+    return Items::ReturnTheCursorItem(Items::InventoryMoveContext{.world = resources.world,
+                                                                  .items = resources.world.Runtime().items,
+                                                                  .random = resources.cloth.random,
+                                                                  .services = services});
 }
 
 // 0x4db933..0x4db951 and 0x4dbb64..0x4dbb82: in the 32 cells of 0x78ab0b8, the type at −1, +0x3c and +0x1b at 0.
@@ -81,7 +82,7 @@ Core::Expected<void, std::string> PlaceTheEntry(const Shop::ShopListEntry& entry
 {
     if (auto placed = Items::PlaceMovedItem(entry.slot, entry.item, resources); !placed.HasValue())
         return placed;
-    Kernel::PersonalShopState& shops = resources.world.Runtime().personalShop;
+    Kernel::PersonalShopState& shops = resources.world.PersonalShop();
     if (shops.pricesBuilt)
         shops.otherPrices[entry.slot] = entry.price;
     return {};
@@ -136,11 +137,10 @@ Core::Expected<void, std::string> ApplyPriceResult(const Shop::PriceResult& resu
                                                    const Kernel::WorldEntryResources& resources,
                                                    const Social::GamePacketSender& send)
 {
-    Kernel::WorldRuntime& runtime = resources.world.Runtime();
-    Kernel::PersonalShopState& shops = runtime.personalShop;
+    Kernel::PersonalShopState& shops = resources.world.PersonalShop();
     if (result.result == 1 || shops.mode != Kernel::OwnShopView)
         return {};
-    if (runtime.cursorItemCount > 0)
+    if (resources.world.Cursor().count > 0)
     {
         if (auto returned = ReturnTheCursor(resources); !returned.HasValue())
             return returned;
@@ -172,7 +172,7 @@ Core::Expected<void, std::string> ApplyShopItemList(const Shop::ShopItemList& li
         return {};
     }
     Kernel::WorldState& world = resources.world;
-    Kernel::PersonalShopState& shops = world.Runtime().personalShop;
+    Kernel::PersonalShopState& shops = world.PersonalShop();
     // Opening someone else's shop (0x65b319) closes the rest: the trade with the 3D and the quests with the 31.
     Ui::PanelRegistry registry(world, resources.cloth.random);
     // 0x4db8a7..0x4db8e8: the warehouse and the inventory, if they are open (IsOpen of both without rand()).
@@ -219,8 +219,7 @@ Core::Expected<void, std::string> ApplyShopPurchase(const Shop::ShopPurchase& pu
                                                     const Kernel::WorldEntryResources& resources)
 {
     Kernel::WorldState& world = resources.world;
-    Kernel::WorldRuntime& runtime = world.Runtime();
-    Kernel::PersonalShopState& shops = runtime.personalShop;
+    Kernel::PersonalShopState& shops = world.PersonalShop();
     if (purchase.result == Bought)
     {
         if (const auto past =
@@ -233,11 +232,13 @@ Core::Expected<void, std::string> ApplyShopPurchase(const Shop::ShopPurchase& pu
         {
             // 0x4dbccf..0x4dbd14: 0x78a6758's slot leaves the map and the grid (0x5bd750 with 0x78a9bb0).
             if (shops.pricesBuilt)
-                shops.otherPrices.erase(runtime.slot78a6758);
+                shops.otherPrices.erase(world.Cursor().slot78a6758);
             const Items::InventoryServices services = Items::InventoryServicesOf(resources);
-            if (auto removed = Items::RemoveInventoryItem(
-                    Items::InventoryMoveContext{.world = world, .random = resources.cloth.random, .services = services},
-                    runtime.slot78a6758);
+            if (auto removed = Items::RemoveInventoryItem(Items::InventoryMoveContext{.world = world,
+                                                                                      .items = world.Runtime().items,
+                                                                                      .random = resources.cloth.random,
+                                                                                      .services = services},
+                                                          world.Cursor().slot78a6758);
                 !removed.HasValue())
                 return removed;
         }
@@ -270,7 +271,7 @@ Core::Expected<void, std::string> ApplyShopRefresh(const Shop::ShopRefresh& refr
                                                    const Kernel::WorldEntryResources& resources)
 {
     Kernel::WorldState& world = resources.world;
-    Kernel::PersonalShopState& shops = world.Runtime().personalShop;
+    Kernel::PersonalShopState& shops = world.PersonalShop();
     // 0x4dbc8f: otherwise, the log 0x6c85b0.
     if (refresh.result != Shop::ListedResult || shops.mode != Kernel::OtherShopView)
         return {};

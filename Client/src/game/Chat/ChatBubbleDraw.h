@@ -37,6 +37,7 @@ struct GameProjection;
 namespace Client::Chat
 {
 struct ChatBubble;
+struct ChatRuntime;
 
 // 0x555840(entry) with the normal font in the DC: the width (+0x280) is the largest of the name's plus 3, the guild's
 // and the post's, with the lower line if either of the two has time and the upper one if the upper one has; the height
@@ -51,6 +52,7 @@ struct ChatBubble;
 struct ChatBubbleDrawContext
 {
     Kernel::WorldState& world;
+    ChatRuntime& chat;
     // 0x6203c0 of this frame's world pass, the one 0x6205b0 reads. Without it, a live bubble stops.
     const Kernel::GameProjection* projection = nullptr;
     Render::SpriteBatch& sprites;

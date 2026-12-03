@@ -8,7 +8,6 @@
 #include "Kernel/OwnInventory.h"
 #include "Quests/QuestState.h"
 #include "Quests/QuestWindow.h"
-#include "Kernel/WorldRuntime.h"
 #include "Kernel/WorldState.h"
 #include "Tables/TablesState.h"
 #include "Ui/GameDialogs.h"
@@ -45,22 +44,17 @@ constexpr std::size_t DialogSlots = Tables::QuestDialogCount;
 // 0x558445: the level that is not checked.
 constexpr std::int32_t AnyLevel = -1;
 
-QuestState& QuestOf(Kernel::WorldState& world)
-{
-    return world.Runtime().quest;
-}
-
 Kernel::ActorState& HeroOf(Kernel::WorldState& world)
 {
     return world.Hero();
 }
 
 // The hero's +0x390: 0 and, with quest 3 done, 1 (0x418e76..0x418e8d and 0x418f0e..0x418f25).
-void MarkTheHero(Kernel::WorldState& world)
+void MarkTheHero(Kernel::WorldState& world, const QuestState& quest)
 {
     Kernel::ActorState& hero = HeroOf(world);
     hero.byte390 = 0;
-    if (QuestStateOf(world.Runtime(), HeroFlagQuest) == QuestDone)
+    if (QuestStateOf(quest, world.Panels().delegated.quest, HeroFlagQuest) == QuestDone)
         hero.byte390 = 1;
 }
 
@@ -152,9 +146,8 @@ std::uint8_t ConditionByteOf(const Tables::QuestCondition& condition, std::size_
 constexpr std::size_t QuestObjectBytes = 64;
 constexpr std::size_t QuestObjectEnd = 76;
 
-std::uint8_t QuestObjectByteOf(const Kernel::WorldRuntime& runtime, std::size_t index)
+std::uint8_t QuestObjectByteOf(const QuestState& quest, std::uint8_t window, std::size_t index)
 {
-    const QuestState& quest = runtime.quest;
     if (index < quest.states.size())
         return quest.states[index];
     switch (index)
@@ -170,7 +163,7 @@ std::uint8_t QuestObjectByteOf(const Kernel::WorldRuntime& runtime, std::size_t 
     case 54:
         return quest.byte21382;
     case 55:
-        return runtime.panels.delegated.quest;
+        return window;
     case 56:
     case 57:
         return ByteOfValue(static_cast<std::uint16_t>(quest.dialog), index - 56);
@@ -197,9 +190,8 @@ std::uint32_t WithByte(std::uint32_t value, std::size_t index, std::uint8_t byte
 
 // The write of QuestObjectByteOf, up to the end of the object (Q-C1126): 0x418ee0 writes the byte index >> 2 and
 // 0x418e20 copies the A0's count from +0x2134c. Nobody reads the padding at +0x2138e and +0x2138f and it is not kept.
-void SetQuestObjectByte(Kernel::WorldRuntime& runtime, std::size_t index, std::uint8_t value)
+void SetQuestObjectByte(QuestState& quest, std::uint8_t& window, std::size_t index, std::uint8_t value)
 {
-    QuestState& quest = runtime.quest;
     if (index < quest.states.size())
     {
         quest.states[index] = value;
@@ -223,7 +215,7 @@ void SetQuestObjectByte(Kernel::WorldRuntime& runtime, std::size_t index, std::u
         quest.byte21382 = value;
         break;
     case 55:
-        runtime.panels.delegated.quest = value;
+        window = value;
         break;
     case 56:
     case 57:
@@ -276,8 +268,8 @@ Core::Expected<std::size_t, std::string> EntryCountOf(const Tables::QuestRecord&
 
 Core::Expected<void, std::string> ShowTheDialog(const QuestContext& context, std::int32_t dialog)
 {
-    Kernel::WorldRuntime& runtime = context.world.Runtime();
-    return Ui::ShowTheQuestDialog(runtime.dialogBox, runtime.dialogs, &runtime.tables.dialogs, context.texts, dialog);
+    return Ui::ShowTheQuestDialog(context.world.DialogBox(), context.world.Dialogs(), &context.tables.dialogs,
+                                  context.texts, dialog);
 }
 } // namespace
 
@@ -300,23 +292,23 @@ std::uint8_t QuestClassFlagOf(const Tables::QuestRecord& quest, std::size_t entr
     return ConditionByteOf(quest.conditions[inConditions / PartSize], inConditions % PartSize);
 }
 
-std::uint8_t QuestStateOf(const Kernel::WorldRuntime& runtime, std::int32_t index)
+std::uint8_t QuestStateOf(const QuestState& quest, std::uint8_t window, std::int32_t index)
 {
     // 0x41957e..0x419588: CDQ, AND 3 and SAR 2, the signed division.
     const std::int32_t byteIndex = index / 4;
     if (byteIndex < 0 || static_cast<std::size_t>(byteIndex) >= QuestObjectBytes)
         return 0;
-    const std::uint8_t value = QuestObjectByteOf(runtime, static_cast<std::size_t>(byteIndex));
+    const std::uint8_t value = QuestObjectByteOf(quest, window, static_cast<std::size_t>(byteIndex));
     // 0x41958b..0x41959a: SHL CL,1 over the low byte of the subtraction; SHR AL,CL takes CL & 0x1f.
     const auto shift = static_cast<std::uint32_t>(((static_cast<std::uint32_t>(index - byteIndex) & 0xfu) << 1));
     const std::uint32_t shifted = shift >= 8 ? 0u : (static_cast<std::uint32_t>(value) >> shift);
     return static_cast<std::uint8_t>(shifted & 3u);
 }
 
-void ReadTheCurrentQuestState(Kernel::WorldRuntime& runtime)
+void ReadTheCurrentQuestState(QuestState& quest, std::uint8_t window)
 {
     // 0x41956f..0x41957c: the index unsigned and SHR 2.
-    runtime.quest.currentState = QuestStateOf(runtime, runtime.quest.current);
+    quest.currentState = QuestStateOf(quest, window, quest.current);
 }
 
 std::int32_t MissingQuestItems(const Kernel::OwnInventory& inventory, std::int32_t type, std::int32_t count,
@@ -337,48 +329,45 @@ std::int32_t MissingQuestItems(const Kernel::OwnInventory& inventory, std::int32
     return count - found;
 }
 
-std::size_t ApplyTheQuestList(Kernel::WorldState& world, std::uint8_t count, std::span<const std::uint8_t> bytes)
+std::size_t ApplyTheQuestList(Kernel::WorldState& world, QuestState& quest, std::uint8_t count,
+                              std::span<const std::uint8_t> bytes)
 {
-    Kernel::WorldRuntime& runtime = world.Runtime();
-    QuestState& quest = runtime.quest;
     // 0x418e2e..0x418e47: the hero's class, unsigned.
     const std::uint8_t heroClass = HeroOf(world).characterClass;
     quest.refreshClass = 1;
-    runtime.quest.byte6eeda8 = 0;
+    quest.byte6eeda8 = 0;
     quest.characterClass = static_cast<std::uint8_t>(heroClass & 7u);
     quest.evolution = static_cast<std::uint8_t>(heroClass >> 3);
     // 0x418e4b..0x418e75: the 50 at 0 and the packet's `count` on top, which from the 51st overwrite the fields that
     // follow (also the +0x2138d just set) up to the end of the object; what goes past it is not written (Q-C1126).
     quest.states.fill(0);
     for (std::size_t i = 0; i < std::min<std::size_t>(count, QuestObjectEnd); ++i)
-        SetQuestObjectByte(runtime, i, i < bytes.size() ? bytes[i] : 0);
+        SetQuestObjectByte(quest, world.Panels().delegated.quest, i, i < bytes.size() ? bytes[i] : 0);
     // 0x418e77..0x418eaa: the first one that is not done, with what the copy left.
     std::int32_t first = 0;
-    while (first < count && QuestStateOf(runtime, first) == QuestDone)
+    while (first < count && QuestStateOf(quest, world.Panels().delegated.quest, first) == QuestDone)
         ++first;
     quest.current = static_cast<std::uint8_t>(first);
     quest.reached = static_cast<std::uint8_t>(first);
-    MarkTheHero(world);
+    MarkTheHero(world, quest);
     return count > QuestObjectEnd ? count - QuestObjectEnd : 0;
 }
 
-void SetTheQuestState(Kernel::WorldState& world, std::uint8_t index, std::uint8_t state)
+void SetTheQuestState(Kernel::WorldState& world, QuestState& quest, std::uint8_t index, std::uint8_t state)
 {
-    Kernel::WorldRuntime& runtime = world.Runtime();
-    QuestState& quest = runtime.quest;
     // 0x418ef1..0x418f04: the signed maximum of the index and +0x2137f.
     quest.current = index;
     quest.reached = std::max(quest.reached, index);
     // 0x418f12: the byte index >> 2 (0 to 63, inside the object): from quest 200 on, one of the fields that follow the
     // 50, also the +0x2137e and +0x2137f just set (Q-C1126).
-    SetQuestObjectByte(runtime, static_cast<std::size_t>(index >> 2u), state);
-    MarkTheHero(world);
+    SetQuestObjectByte(quest, world.Panels().delegated.quest, static_cast<std::size_t>(index >> 2u), state);
+    MarkTheHero(world, quest);
 }
 
 Core::Expected<std::int16_t, std::string> QuestDialogOf(const QuestContext& context, std::size_t record,
                                                         std::size_t slot)
 {
-    QuestState& quest = QuestOf(context.world);
+    QuestState& quest = context.quest;
     if (slot >= DialogSlots)
         return Core::Unexpected(std::format("0x418f40: el lugar {} pasa los 4 diálogos del pedido", slot));
     const auto read = RecordOf(quest, record, "0x418f40");
@@ -403,7 +392,7 @@ Core::Expected<std::int16_t, std::string> QuestDialogOf(const QuestContext& cont
 
 Core::Expected<bool, std::string> HasTheQuestItems(const QuestContext& context, std::size_t record)
 {
-    QuestState& quest = QuestOf(context.world);
+    QuestState& quest = context.quest;
     const auto read = RecordOf(quest, record, "0x4194c0");
     if (!read.HasValue())
         return Core::Unexpected(read.Error());
@@ -431,8 +420,7 @@ Core::Expected<bool, std::string> HasTheQuestItems(const QuestContext& context, 
 Core::Expected<bool, std::string> CheckTheQuestConditions(const QuestContext& context, std::size_t record,
                                                           bool checkZen)
 {
-    Kernel::WorldRuntime& runtime = context.world.Runtime();
-    QuestState& quest = runtime.quest;
+    QuestState& quest = context.quest;
     const auto read = RecordOf(quest, record, "0x418fb0");
     if (!read.HasValue())
         return Core::Unexpected(read.Error());
@@ -461,14 +449,15 @@ Core::Expected<bool, std::string> CheckTheQuestConditions(const QuestContext& co
                 continue;
             // 0x41902b..0x419044: the required quest, unsigned (0xffff is none).
             if (static_cast<std::uint16_t>(condition.needQuest) != 0xffffu &&
-                QuestStateOf(runtime, static_cast<std::uint16_t>(condition.needQuest)) != QuestDone)
+                QuestStateOf(quest, context.world.Panels().delegated.quest,
+                             static_cast<std::uint16_t>(condition.needQuest)) != QuestDone)
                 return fail(condition);
             // 0x41904a..0x41922a: the level with the own record open; the minimum is compared unsigned (JA).
             if (condition.minLevel != 0)
             {
                 std::uint16_t level = 0;
                 {
-                    const Models::LogicalAccess own(runtime.ownRecordDepth, context.random,
+                    const Models::LogicalAccess own(context.world.OwnRecordDepth(), context.random,
                                                     Models::OwnRecordCloseRandoms);
                     level = context.world.OwnCharacter().level;
                 }
@@ -480,7 +469,7 @@ Core::Expected<bool, std::string> CheckTheQuestConditions(const QuestContext& co
             {
                 std::uint16_t level = 0;
                 {
-                    const Models::LogicalAccess own(runtime.ownRecordDepth, context.random,
+                    const Models::LogicalAccess own(context.world.OwnRecordDepth(), context.random,
                                                     Models::OwnRecordCloseRandoms);
                     level = context.world.OwnCharacter().level;
                 }
@@ -497,7 +486,7 @@ Core::Expected<bool, std::string> CheckTheQuestConditions(const QuestContext& co
                 }
                 std::uint32_t money = 0;
                 {
-                    const Models::LogicalAccess own(runtime.ownRecordDepth, context.random,
+                    const Models::LogicalAccess own(context.world.OwnRecordDepth(), context.random,
                                                     Models::OwnRecordCloseRandoms);
                     money = context.world.OwnCharacter().zen;
                 }
@@ -512,7 +501,7 @@ Core::Expected<bool, std::string> CheckTheQuestConditions(const QuestContext& co
 
 Core::Expected<std::uint8_t, std::string> RefreshTheQuest(const QuestContext& context, std::uint8_t state)
 {
-    QuestState& quest = QuestOf(context.world);
+    QuestState& quest = context.quest;
     // 0x419606..0x41964b: the MOV AL and the CMP EAX,−1 are never equal (Q-C844).
     if (quest.refreshClass != 0)
     {
@@ -523,7 +512,7 @@ Core::Expected<std::uint8_t, std::string> RefreshTheQuest(const QuestContext& co
     }
     const std::size_t record = quest.current;
     if (state == 0xff)
-        ReadTheCurrentQuestState(context.world.Runtime());
+        ReadTheCurrentQuestState(quest, context.world.Panels().delegated.quest);
     else
         quest.currentState = state;
     switch (quest.currentState)
@@ -571,9 +560,8 @@ Core::Expected<std::uint8_t, std::string> RefreshTheQuest(const QuestContext& co
     return quest.currentState;
 }
 
-Core::Expected<bool, std::string> CanCompleteTheQuest(const Kernel::WorldState& world)
+Core::Expected<bool, std::string> CanCompleteTheQuest(const Kernel::WorldState& world, const QuestState& quest)
 {
-    const QuestState& quest = world.Runtime().quest;
     if (quest.currentState != QuestInProgress)
         return false;
     const auto read = RecordOf(quest, quest.current, "0x419b10");
@@ -600,26 +588,24 @@ Core::Expected<bool, std::string> CanCompleteTheQuest(const Kernel::WorldState& 
 
 Core::Expected<void, std::string> OpenTheQuestDialog(const QuestContext& context, std::int32_t quest)
 {
-    Kernel::WorldRuntime& runtime = context.world.Runtime();
     if (quest != -1)
-        runtime.quest.current = static_cast<std::uint8_t>(quest);
-    runtime.panels.field78abb00 = 0;
-    runtime.panels.delegated.quest = QuestDialogWindow;
+        context.quest.current = static_cast<std::uint8_t>(quest);
+    context.world.Panels().field78abb00 = 0;
+    context.world.Panels().delegated.quest = QuestDialogWindow;
     if (auto refreshed = RefreshTheQuest(context, 0xff); !refreshed.HasValue())
         return Core::Unexpected(refreshed.Error());
-    return ShowTheDialog(context, runtime.quest.dialog);
+    return ShowTheDialog(context, context.quest.dialog);
 }
 
 Core::Expected<void, std::string> OpenTheQuestList(const QuestContext& context, std::int32_t quest)
 {
-    Kernel::WorldRuntime& runtime = context.world.Runtime();
-    QuestState& state = runtime.quest;
+    QuestState& state = context.quest;
     if (quest != -1)
         state.current = static_cast<std::uint8_t>(quest);
     const std::uint8_t before = state.current;
     state.byte21380 = 0;
     state.byte21381 = 0;
-    runtime.panels.delegated.quest = QuestListWindow;
+    context.world.Panels().delegated.quest = QuestListWindow;
     state.current = state.reached;
     if (auto refreshed = RefreshTheQuest(context, 0xff); !refreshed.HasValue())
         return Core::Unexpected(refreshed.Error());
@@ -643,16 +629,18 @@ void ResetTheQuests(QuestState& quest, std::uint8_t& window)
     quest.flags[1] = 0;
     quest.flags[2] = 0;
 }
-QuestPanels::QuestPanels(Kernel::WorldState& world, Crt::CrtRandom& random, const Tables::TextTable* texts,
+QuestPanels::QuestPanels(Kernel::WorldState& world, QuestState& quest, const Tables::TablesState& tables,
+                         Crt::CrtRandom& random, const Tables::TextTable* texts,
                          std::function<void(Protocol::Outgoing)> send)
-    : m_world(world), m_random(random), m_texts(texts), m_send(std::move(send))
+    : m_world(world), m_quest(quest), m_tables(tables), m_random(random), m_texts(texts), m_send(std::move(send))
 {
 }
 
 Core::Expected<void, std::string> QuestPanels::Opened(Ui::PanelId /*id*/, std::uint32_t /*auxiliary*/,
                                                       const Ui::GameUiContext* /*frame*/)
 {
-    return OpenTheQuestList(QuestContext{.world = m_world, .random = m_random, .texts = m_texts}, -1);
+    return OpenTheQuestList(
+        QuestContext{.world = m_world, .quest = m_quest, .tables = m_tables, .random = m_random, .texts = m_texts}, -1);
 }
 
 Core::Expected<bool, std::string> QuestPanels::Closing(Ui::PanelId /*id*/, bool /*aux*/)
@@ -667,6 +655,6 @@ Core::Expected<void, std::string> QuestPanels::Draw(Ui::PanelId /*window*/, Ui::
                                                     Ui::PanelRegistry& panels)
 {
     // 0x5f75db (CL9 milestone 2): 0x41ca40, the quest window and the character window's button.
-    return DrawTheQuestWindow(context, panels);
+    return DrawTheQuestWindow(context, panels, m_quest, m_tables);
 }
 } // namespace Client::Quests

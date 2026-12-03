@@ -4,6 +4,7 @@
 #include "Core/Expected.h"
 #include "Core/IClock.h"
 #include "Data/Models/Model.h"
+#include "Maps/MapId.h"
 #include "Render/ModelBatch.h"
 #include "Render/Pass3D.h"
 #include "Models/Skeleton.h"
@@ -93,7 +94,7 @@ constexpr Call Query{std::nullopt, 0};
 TEST(GameSceneKalimaTailTest, OrdinaryWorldRunsDamageBetweenTheTwoNativeWorldQueries)
 {
     TailRecorder recorder;
-    ASSERT_TRUE(Client::Scenes::RunGameTailPasses(0, 0, recorder.Callbacks()).HasValue());
+    ASSERT_TRUE(Client::Scenes::RunGameTailPasses(Client::Maps::MapId{0}, 0, recorder.Callbacks()).HasValue());
     const std::vector<Call> expected{{GameTailStage::WorldLeaves, 0},
                                      {GameTailStage::Joints, 0},
                                      {GameTailStage::ModelEffects, 0},
@@ -121,7 +122,8 @@ TEST(GameSceneKalimaTailTest, MapFlagControlsTheFirstModesIndependentlyOfTheWorl
     for (const auto& sample : cases)
     {
         TailRecorder recorder;
-        ASSERT_TRUE(Client::Scenes::RunGameTailPasses(sample.map, 0, recorder.Callbacks()).HasValue());
+        ASSERT_TRUE(
+            Client::Scenes::RunGameTailPasses(Client::Maps::MapId{sample.map}, 0, recorder.Callbacks()).HasValue());
         EXPECT_EQ(recorder.calls[1], (Call{GameTailStage::Joints, sample.mode}));
         EXPECT_EQ(recorder.calls[2], (Call{GameTailStage::ModelEffects, 0}));
         EXPECT_EQ(recorder.calls[4], (Call{GameTailStage::MarkSpritesSeen, sample.mode}));
@@ -135,7 +137,7 @@ TEST(GameSceneKalimaTailTest, LoadedWorldRunsTheWaterAndBothTailLayersInNativeOr
 {
     TailRecorder recorder;
     recorder.states = {true, true};
-    ASSERT_TRUE(Client::Scenes::RunGameTailPasses(24, 0, recorder.Callbacks()).HasValue());
+    ASSERT_TRUE(Client::Scenes::RunGameTailPasses(Client::Maps::MapId{24}, 0, recorder.Callbacks()).HasValue());
     const std::vector<Call> expected{{GameTailStage::WorldLeaves, 0},
                                      {GameTailStage::Joints, 1},
                                      {GameTailStage::ModelEffects, 0},
@@ -165,7 +167,7 @@ TEST(GameSceneKalimaTailTest, DeviasRepeatsItsEyeLeavesInBothLayersOnlyUnderTheS
     {
         TailRecorder recorder;
         recorder.states = {true, true};
-        ASSERT_TRUE(Client::Scenes::RunGameTailPasses(2, layer, recorder.Callbacks()).HasValue());
+        ASSERT_TRUE(Client::Scenes::RunGameTailPasses(Client::Maps::MapId{2}, layer, recorder.Callbacks()).HasValue());
         std::size_t eyeLeaves = 0;
         std::size_t worldLeaves = 0;
         for (const auto& call : recorder.calls)
@@ -183,7 +185,7 @@ TEST(GameSceneKalimaTailTest, MissingWaterBackendStopsAfterResettingTheWorldPass
     TailRecorder recorder;
     recorder.states = {true, true};
     recorder.failingMode = 0;
-    const auto result = Client::Scenes::RunGameTailPasses(24, 0, recorder.Callbacks());
+    const auto result = Client::Scenes::RunGameTailPasses(Client::Maps::MapId{24}, 0, recorder.Callbacks());
     ASSERT_FALSE(result.HasValue());
     EXPECT_EQ(result.Error(), "surface missing");
     ASSERT_EQ(recorder.calls.size(), 12u);
@@ -195,7 +197,7 @@ TEST(GameSceneKalimaTailTest, MissingNativeWorldStateFailsAfterTheFirstParticleP
 {
     TailRecorder recorder;
     recorder.failingRead = 0;
-    const auto result = Client::Scenes::RunGameTailPasses(24, 0, recorder.Callbacks());
+    const auto result = Client::Scenes::RunGameTailPasses(Client::Maps::MapId{24}, 0, recorder.Callbacks());
     ASSERT_FALSE(result.HasValue());
     EXPECT_NE(result.Error().find("0x437850"), std::string::npos);
     ASSERT_EQ(recorder.calls.size(), 9u);
@@ -207,7 +209,7 @@ TEST(GameSceneKalimaTailTest, TheSecondNativeWorldQueryIsReadAgainAfterDamage)
 {
     TailRecorder recorder;
     recorder.states = {false, true};
-    ASSERT_TRUE(Client::Scenes::RunGameTailPasses(0, 0, recorder.Callbacks()).HasValue());
+    ASSERT_TRUE(Client::Scenes::RunGameTailPasses(Client::Maps::MapId{0}, 0, recorder.Callbacks()).HasValue());
     EXPECT_EQ(recorder.calls[9], (Call{GameTailStage::Damage, 0}));
     EXPECT_EQ(recorder.calls[10], Query);
     EXPECT_EQ(recorder.calls[11], (Call{GameTailStage::BeginWorld, 2}));
@@ -302,7 +304,7 @@ TEST(GameSceneKalimaTailTest, RealSpritesOverlapBothBandsWhileDamageOnlyUsesTheS
             return {};
         },
         []() -> Client::Core::Expected<bool, std::string> { return true; }};
-    ASSERT_TRUE(Client::Scenes::RunGameTailPasses(24, 0, callbacks).HasValue());
+    ASSERT_TRUE(Client::Scenes::RunGameTailPasses(Client::Maps::MapId{24}, 0, callbacks).HasValue());
     EXPECT_EQ(spriteModes, (std::array<std::uint8_t, 2>{1, 2}));
     EXPECT_EQ(spriteVertices, (std::array<std::size_t, 2>{12, 12}));
     EXPECT_FALSE(sprites.Any());

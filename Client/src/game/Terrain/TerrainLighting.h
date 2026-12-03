@@ -5,6 +5,7 @@
 #include "Data/Terrain/TerrainHeights.h"
 #include "Data/Terrain/TerrainLight.h"
 #include "GameApi.h"
+#include "Maps/MapId.h"
 
 #include <glm/ext/vector_float3.hpp>
 
@@ -19,7 +20,7 @@
 namespace Client::Terrain
 {
 // Map 30 (0x1e) shades with −1 and 1 (0x6b8b9c and 0x6b87d4) where the others use −0.5 and 0.5.
-inline constexpr std::uint8_t BrightShadingMap = 30;
+inline constexpr std::uint8_t BrightShadingMap = Maps::LowByte(Maps::CastleSiegeMap);
 
 // A 256 × 256 RGB table: the shaded base of 0x7c0ccc4 or an explicit destination for the window and the sums of
 // 0x7b4ccc4. The type does not decide when it is initialized or updated.

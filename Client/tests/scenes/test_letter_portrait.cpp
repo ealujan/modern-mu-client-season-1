@@ -45,7 +45,6 @@
 #include "Session/CharacterStepHooks.h"
 #include "Session/ModuleStates.h"
 #include "Kernel/WorldEntryResources.h"
-#include "Kernel/WorldRuntime.h"
 #include "Kernel/GameContext.h"
 #include "Kernel/WorldState.h"
 #include "Camera/GameCamera.h"
@@ -57,6 +56,8 @@
 #include "Terrain/WorldTerrain.h"
 #include "Audio/SoundId.h"
 
+#include "Kernel/WorldRuntime.h"
+#include "Maps/MapId.h"
 #include "support/GoldenDir.h"
 #include "support/ItemSetFiles.h"
 #include "support/PlayerActors.h"
@@ -204,7 +205,7 @@ struct Game
         hero.head = ClassPartModel(BodyPart::Helm, DarkKnight);
         for (std::size_t part = 0; part < hero.body.size(); ++part)
             hero.body[part].model = ClassPartModel(static_cast<BodyPart>(part), DarkKnight);
-        world.Runtime().hero = 0;
+        world.SetHero(0);
         for (auto& item : world.OwnCharacter().equipment)
             item.id = NoItemModel;
     }
@@ -231,7 +232,7 @@ struct Game
     Client::Kernel::WorldState world;
     Client::Session::ModuleStates states;
     Client::Session::CharacterStepHooks stepHooks;
-    Client::FrontEnd::SelectionState selection{world};
+    Client::FrontEnd::SelectionState selection{world, world.Runtime().guild};
     Client::Camera::GameCamera camera;
     Client::Camera::GameCameraInput input;
     Client::Models::ClothWorld cloth{.random = CrtRandom(Seed)};
@@ -258,7 +259,7 @@ protected:
         EXPECT_TRUE(loaded.HasValue()) << loaded.Error();
         if (loaded.HasValue())
             game->states.terrain.current = std::move(loaded).Value();
-        game->world.Runtime().map = map;
+        game->world.CurrentMap() = Client::Maps::MapId{map};
         return game;
     }
 
@@ -518,7 +519,7 @@ TEST_F(LetterPortraitTest, TurningWalksTheGestureList)
         EXPECT_EQ(next.Value(), 0x83);
         EXPECT_EQ(game->portrait.shownAction, 0x83);
         EXPECT_EQ(game->portrait.actor.animation.action, 0x99);
-        EXPECT_EQ(game->world.Runtime().map, map);
+        EXPECT_EQ(Client::Maps::Number(game->world.CurrentMap()), map);
         game->portrait.actor.animation.frame = 3.0f;
         const auto previous = Client::Messenger::ShowThePortraitAction(game->portrait, 0x7a, -1, resources);
         ASSERT_TRUE(previous.HasValue()) << previous.Error();
@@ -528,7 +529,7 @@ TEST_F(LetterPortraitTest, TurningWalksTheGestureList)
         EXPECT_EQ(game->portrait.actor.byte381, 2);
         EXPECT_EQ(game->portrait.actor.animation.frame, 0.0f);
         EXPECT_EQ(game->portrait.actor.attackTarget, 0xffff);
-        EXPECT_EQ(game->world.Runtime().map, map);
+        EXPECT_EQ(Client::Maps::Number(game->world.CurrentMap()), map);
     }
 }
 
@@ -610,7 +611,7 @@ TEST_F(LetterPortraitTest, PreparingTheDrawStepsTheCharacter)
         EXPECT_EQ(portrait.shownAction, 0x7a);
         EXPECT_EQ(part.action, 0x83);
         EXPECT_EQ(portrait.frameMark, 0);
-        EXPECT_EQ(game->world.Runtime().map, map);
+        EXPECT_EQ(Client::Maps::Number(game->world.CurrentMap()), map);
         EXPECT_EQ(portrait.actor.angles.z, 45.0f);
         EXPECT_EQ(portrait.actor.scale, static_cast<float>(0.9 * static_cast<double>(0.7f)));
         EXPECT_EQ(portrait.actor.light, glm::vec3(1.0f));
@@ -657,7 +658,7 @@ TEST_F(LetterPortraitTest, PreparingTheDrawStepsTheLiveHelperAfterTheCharacter)
         ASSERT_TRUE(
             Client::Messenger::PrepareThePortraitDraw(twin->portrait, part, {640, 480}, twinResources).HasValue());
         twin->portrait.helper.alive = true;
-        twin->world.Runtime().map = 0;
+        twin->world.CurrentMap() = Client::Maps::MapId{0};
         const auto stepped = Client::Pets::StepTheHelperOutsideTheTable(
             twin->portrait.helper, twin->portrait.actor,
             Client::Pets::HelperStepContext{.world = twin->world,
@@ -668,7 +669,7 @@ TEST_F(LetterPortraitTest, PreparingTheDrawStepsTheLiveHelperAfterTheCharacter)
                                             .terrain = &twin->states.terrain.current,
                                             .logicSteps = twin->cloth.logicSteps,
                                             .cameraShake = &twin->input.shake});
-        twin->world.Runtime().map = map;
+        twin->world.CurrentMap() = Client::Maps::MapId{map};
         ASSERT_TRUE(stepped.HasValue()) << stepped.Error();
 
         const auto& helper = game->portrait.helper;
@@ -679,7 +680,7 @@ TEST_F(LetterPortraitTest, PreparingTheDrawStepsTheLiveHelperAfterTheCharacter)
         EXPECT_EQ(helper.horse.animation.action, twin->portrait.helper.horse.animation.action);
         EXPECT_EQ(helper.horse.animation.frame, twin->portrait.helper.horse.animation.frame);
         EXPECT_EQ(game->cloth.random.State(), twin->cloth.random.State());
-        EXPECT_EQ(game->world.Runtime().map, map);
+        EXPECT_EQ(Client::Maps::Number(game->world.CurrentMap()), map);
     }
 }
 
@@ -704,15 +705,14 @@ public:
     // With `cloth` of the frame's rand(): the game's or, between frames, its copy.
     Client::Messenger::LetterPortraitDraw Draw(Client::Models::ClothWorld& cloth, bool originalFrame)
     {
-        Client::Kernel::WorldRuntime& runtime = m_game.world.Runtime();
         ActorState& hero = m_game.Hero();
         m_hud.emplace(Client::Ui::GameHudContext{.world = m_game.world,
                                                  .random = cloth.random,
-                                                 .ownRecordDepth = runtime.ownRecordDepth,
+                                                 .ownRecordDepth = m_game.world.OwnRecordDepth(),
                                                  .cellXDepth = hero.cellXAccesses,
                                                  .cellYDepth = hero.cellYAccesses,
-                                                 .hud = runtime.hud,
-                                                 .crywolfSandOverlay = runtime.crywolf.sandOverlay,
+                                                 .hud = m_game.world.Hud(),
+                                                 .crywolfSandOverlay = m_game.world.Crywolf().sandOverlay,
                                                  .sound = sound,
                                                  .sprites = sprites,
                                                  .text = text,
@@ -944,7 +944,7 @@ TEST_F(LetterPortraitTest, TheWholePortraitDrawsTheModelAndThenItsHelp)
                 EXPECT_EQ(text.firstColumn, 0);
                 EXPECT_EQ(text.columns, 86);
             }
-            EXPECT_EQ(game->world.Runtime().hud.tooltip.next, 3);
+            EXPECT_EQ(game->world.Hud().tooltip.next, 3);
         }
     }
 }
@@ -983,7 +983,7 @@ TEST_F(LetterPortraitTest, AnIntermediateDrawLeavesThePortraitAsTheLastFrameLeft
 
 // The letter windows with the game's hook (LetterPortraitHook): the texts, the measure of 2 per character and the old
 // windows' step.
-class LetterMeasure final : public Client::Render::Text::ITextMeasure
+class TwoPixelMeasure final : public Client::Render::Text::ITextMeasure
 {
 public:
     [[nodiscard]] Client::Render::Text::TextExtent Measure(Client::Render::Text::FontKind /*font*/,
@@ -1007,7 +1007,7 @@ protected:
     {
         Client::Ui::OldWindowStepView view{.texts = &m_oldTexts, .measure = &m_oldMeasure};
         view.portrait = Client::Messenger::LetterPortraitHook(resources);
-        view.field78abaac = game.world.Runtime().ui.field78abaac;
+        view.field78abaac = game.world.GameUi().field78abaac;
         view.heroName = "Benteveo";
         return view;
     }
@@ -1016,16 +1016,16 @@ protected:
     Client::Ui::OldWindow* OpenTheWriteWindow(Game& game, const Client::Kernel::WorldEntryResources& resources)
     {
         auto view = View(game, resources);
-        auto globals = Client::Ui::OldWindowGlobalsOf(game.world.Runtime());
+        auto globals = Client::Ui::OldWindowGlobalsOf(game.world);
         auto created = Client::Ui::CreateTheOldWindow(
-            game.world.Runtime().oldWindows,
+            game.world.OldWindows(),
             Client::Ui::OldWindowRequest{
                 .kind = Client::Ui::LetterWriteCase, .x = 100, .y = 100, .data = "Carta", .aux = 0, .flags = 0},
             m_oldTexts, m_oldMeasure, &globals, &view);
         EXPECT_TRUE(created.HasValue()) << created.Error();
         if (!created.HasValue())
             return nullptr;
-        return &game.world.Runtime().oldWindows.windows.at(created.Value());
+        return &game.world.OldWindows().windows.at(created.Value());
     }
 
     static LetterPortrait& PortraitOf(Client::Ui::OldWindow& window)
@@ -1033,7 +1033,7 @@ protected:
         return *std::static_pointer_cast<LetterPortrait>(window.letter.portrait.actor);
     }
 
-    LetterMeasure m_letters;
+    TwoPixelMeasure m_letters;
     Client::Tables::TextTable m_texts = Client::Tests::MakeTextTable(LetterTexts());
     Client::Ui::OldWindowTexts m_oldTexts = Client::Messenger::OldWindowTextsOf(&m_texts);
     Client::Ui::OldWindowMeasure m_oldMeasure{.measure = m_letters,
@@ -1087,7 +1087,7 @@ TEST_F(LetterPortraitWindowsTest, ReceivingALetterDressesThePortrait)
         auto game = Load(map);
         auto twin = Load(map);
         const auto resources = game->Resources();
-        Client::Ui::OldWindowManager& manager = game->world.Runtime().oldWindows;
+        Client::Ui::OldWindowManager& manager = game->world.OldWindows();
         Client::Ui::AddALetter(manager.letterModel, 7, "Tordo", "Saludos", "2026/11/13", "10:20", 0);
         Equipment equipment = NothingWorn();
         equipment[4] = std::byte{0xfe};
@@ -1100,6 +1100,7 @@ TEST_F(LetterPortraitWindowsTest, ReceivingALetterDressesThePortrait)
                                                            .body = "Hola che",
                                                            .copy = {}};
         const Client::Chat::ChatReceiveContext context{.world = game->world,
+                                                       .chat = game->world.Runtime().chat,
                                                        .random = game->cloth.random,
                                                        .measure = &m_letters,
                                                        .screen = Client::Core::PixelSize{640, 480},
@@ -1146,10 +1147,10 @@ TEST_F(LetterPortraitWindowsTest, TheStepFollowsZoomsAndTurns)
     Client::Ui::OldWindow* write = OpenTheWriteWindow(*game, resources);
     ASSERT_NE(write, nullptr);
     Client::Ui::OldPortraitPart& part = write->letter.portrait;
-    Client::Ui::OldWindowManager& manager = game->world.Runtime().oldWindows;
+    Client::Ui::OldWindowManager& manager = game->world.OldWindows();
     game->Hero().byte360 = 4;
-    game->world.Runtime().ui.field78abaac = 1;
-    const auto globals = Client::Ui::OldWindowGlobalsOf(game->world.Runtime());
+    game->world.GameUi().field78abaac = 1;
+    const auto globals = Client::Ui::OldWindowGlobalsOf(game->world);
     auto view = View(*game, resources);
     view.mouseX = part.base.x + part.base.width / 2;
     view.mouseY = part.base.y + part.base.height / 3;

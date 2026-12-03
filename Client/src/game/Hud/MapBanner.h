@@ -2,6 +2,7 @@
 
 #include "Core/Expected.h"
 #include "GameApi.h"
+#include "Maps/MapId.h"
 
 #include <cstdint>
 #include <filesystem>
@@ -66,7 +67,7 @@ GAME_API void ResetTheMapBanner(MapBanner& banner, std::uint32_t now);
 // 0x65dc30: comes in (1) with the alpha at 0.2 (0x3e4ccccd) and the count at 0. With `map` (the map of 0x6c9dd0)
 // other than +0x14 (the signed word against the int), operator[] gives its image (with no string, the empty one at
 // 0x6b85ec), which goes to slot 0x66a with 0x63bd00(image, 0x66a, GL_NEAREST, GL_CLAMP, 0, 1), and +0x14 keeps the map.
-GAME_API void ShowTheMapBanner(MapBanner& banner, std::int32_t map);
+GAME_API void ShowTheMapBanner(MapBanner& banner, Maps::MapId map);
 
 // 0x65dcd0, on each draw of 0x65dd70: comes in by 0.015 (0x6b8a24) until the x87 sum reaches 1 (0x6b87d4), where it
 // stays (2) with the alpha at 1; it stays until 5000 ms of timeGetTime (unsigned) pass and goes out (3) by 0.015 until

@@ -19,6 +19,8 @@
 #include "Kernel/WorldState.h"
 #include "Terrain/WorldTerrain.h"
 
+#include "Maps/MapId.h"
+#include "Tables/TablesState.h"
 #include "support/PlayerActors.h"
 #include "support/TableFiles.h"
 
@@ -117,7 +119,7 @@ struct ElfHero
     explicit ElfHero(std::uint8_t used, std::int32_t map = 0) : skill(used)
     {
         auto& runtime = world.Runtime();
-        runtime.map = map;
+        world.CurrentMap() = Client::Maps::MapId{map};
         terrain.attributes = std::make_unique<Client::Data::Terrain::TerrainAttributes>();
         auto& hero = Hero();
         hero.alive = true;
@@ -139,7 +141,7 @@ struct ElfHero
         chosen.key = ChosenKey;
         chosen.alpha = 1.0f;
         chosen.position = {18450.0f, 11750.0f, 0.0f};
-        runtime.selectedTargets[2] = static_cast<std::int32_t>(ChosenSlot);
+        world.SelectedTargets()[2] = static_cast<std::int32_t>(ChosenSlot);
         runtime.movement.selectedSkillRange = 4.0f;
     }
     Client::Kernel::ActorState& Hero()
@@ -166,7 +168,7 @@ struct ElfHero
     // Without a chosen one, 0x57ce80 aims at the terrain, at (183, 116).
     void AimAtTheTerrain()
     {
-        world.Runtime().selectedTargets[2] = -1;
+        world.SelectedTargets()[2] = -1;
         terrainPoint = glm::vec3{18350.0f, 11650.0f, 0.0f};
     }
     void CallIt(const std::string& name)
@@ -177,6 +179,10 @@ struct ElfHero
     HeroSkillContext Context()
     {
         HeroSkillContext context{.world = world,
+                                 .movement = world.Runtime().movement,
+                                 .itemsState = world.Runtime().items,
+                                 .guild = world.Runtime().guild,
+                                 .monsterSkills = world.Runtime().tables.monsterSkills,
                                  .random = random,
                                  .skills = &skills,
                                  .playerSkeleton = &skeleton,
@@ -336,7 +342,7 @@ TEST(HeroSkillsElfTest, Skill34ShootsAtTheChosen)
         EXPECT_EQ(tested->Sent(0),
                   (std::vector<std::uint8_t>{0xc1, 0x0c, 0x1e, 0x34, 182, 115, 0x60, 0, 0, 0x0a, 0x1b, 0}));
         EXPECT_FLOAT_EQ(tested->Hero().angles.z, 135.0f);
-        EXPECT_EQ(tested->world.Runtime().lastShotSkill, 0x34u);
+        EXPECT_EQ(tested->world.LastShotSkill(), 0x34u);
         EXPECT_EQ(tested->Movement().weaponSkill.active, 1u);
     }
     {
@@ -370,7 +376,7 @@ TEST(HeroSkillsElfTest, Skill34ShootsAtTheChosen)
         tested->CallIt("webzen");
         ASSERT_TRUE(tested->Use().HasValue());
         EXPECT_TRUE(tested->sent.empty());
-        EXPECT_EQ(tested->world.Runtime().lastShotSkill, 0u);
+        EXPECT_EQ(tested->world.LastShotSkill(), 0u);
         EXPECT_FLOAT_EQ(tested->Hero().angles.z, 135.0f);
     }
 }
@@ -507,7 +513,7 @@ TEST(HeroSkillsElfTest, TheSkill4cCastsWithThePositionAndTheMagicKey)
         EXPECT_EQ(tested->Hero().magicKey, 1);
         EXPECT_EQ(tested->Hero().animation.action, 0x62);
         EXPECT_EQ(tested->Hero().movement, 0);
-        EXPECT_EQ(tested->world.Runtime().lastShotSkill, 0x4cu);
+        EXPECT_EQ(tested->world.LastShotSkill(), 0x4cu);
     }
     {
         const auto tested = AnElf(0x4c, 2);
@@ -524,11 +530,11 @@ TEST(HeroSkillsElfTest, TheSkill4cCastsWithThePositionAndTheMagicKey)
     tested->AimAtTheTerrain();
     tested->Movement().selectedSkillRange = 1.0f;
     tested->terrainPoint = glm::vec3{18850.0f, 11550.0f, 0.0f};
-    tested->world.Runtime().selectedTargets[4] = 2;
+    tested->world.SelectedTargets()[4] = 2;
     const CrtRandom expected = Advanced(tested->random, HeadDraws + HeroCellDraws);
     ASSERT_TRUE(tested->Use().HasValue());
     EXPECT_EQ(tested->random.State(), expected.State());
-    EXPECT_EQ(tested->world.Runtime().selectedTargets[4], -1);
+    EXPECT_EQ(tested->world.SelectedTargets()[4], -1);
     EXPECT_EQ(tested->Hero().movement, 0);
 }
 
@@ -652,8 +658,8 @@ TEST(HeroSkillsElfTest, TheApproachWalksTheSameWithACrywolfAltar)
     {
         auto tested = AnElf(0x4c, 34);
         tested->Movement().selectedSkillRange = 1.0f;
-        tested->world.Runtime().crywolf.stage = 3;
-        tested->world.Runtime().chosenNpc.index = 30;
+        tested->world.Crywolf().stage = 3;
+        tested->world.ChosenNpc().index = 30;
         tested->world.Actors()[30].type = chosenType;
         const auto expected = Advanced(tested->random, HeadDraws + 2 * HeroCellDraws);
         const auto used = tested->Use();

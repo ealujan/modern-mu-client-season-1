@@ -1,12 +1,13 @@
 #include "Events/Crywolf/CrywolfContract.h"
 
 #include "Core/Expected.h"
+#include "Kernel/CrywolfGlobals.h"
+#include "Kernel/WorldState.h"
 #include "Maps/MapId.h"
 #include "Protocol/Events/Events.h"
 #include "Kernel/MouseState.h"
 #include "Kernel/ActorState.h"
 #include "Actors/WalkPath.h"
-#include "Kernel/WorldRuntime.h"
 #include "Ui/GameText.h"
 #include "Crt/OriginalFormat.h"
 #include "Kernel/CharacterClass.h"
@@ -82,17 +83,17 @@ bool Contracted(const Kernel::CrywolfInterface& ui, std::size_t altar)
 }
 } // namespace
 
-bool InTheCrywolfDefense(const Kernel::WorldRuntime& runtime)
+bool InTheCrywolfDefense(const Kernel::CrywolfGlobals& crywolf, Maps::MapId map)
 {
-    return Protocol::Events::CrywolfIsReadyOrStarted(runtime.crywolf.stage) && runtime.map == CrywolfMap;
+    return Protocol::Events::CrywolfIsReadyOrStarted(crywolf.stage) && map == CrywolfMap;
 }
 
-Result ShowTheContractMessage(Kernel::WorldRuntime& runtime, const Tables::TextTable* texts,
+Result ShowTheContractMessage(Kernel::WorldState& world, Maps::MapId map, const Tables::TextTable* texts,
                               const ContractMessage& message)
 {
-    if (!InTheCrywolfDefense(runtime) || runtime.ui.logoutRequested)
+    if (!InTheCrywolfDefense(world.Crywolf(), map) || world.GameUi().logoutRequested)
         return {};
-    Kernel::CrywolfInterface& ui = runtime.crywolf.ui;
+    Kernel::CrywolfInterface& ui = world.Crywolf().ui;
     if (message.line < 0 || static_cast<std::size_t>(message.line) >= ui.contractLines.size())
         return Core::Unexpected(std::format("0x435b00: el renglón {} escribe fuera de 0x723a48", message.line));
     std::array<char, 200>& line = ui.contractLines[static_cast<std::size_t>(message.line)];
@@ -139,11 +140,11 @@ Result ShowTheContractMessage(Kernel::WorldRuntime& runtime, const Tables::TextT
     return {};
 }
 
-bool SetTheAltar(Kernel::WorldRuntime& runtime, std::int32_t altar, std::uint8_t value)
+bool SetTheAltar(Kernel::WorldState& world, Maps::MapId map, std::int32_t altar, std::uint8_t value)
 {
-    if (!InTheCrywolfDefense(runtime))
+    if (!InTheCrywolfDefense(world.Crywolf(), map))
         return true;
-    Kernel::CrywolfInterface& ui = runtime.crywolf.ui;
+    Kernel::CrywolfInterface& ui = world.Crywolf().ui;
     // 0x435aeb: no bound in the original (Q-C1347).
     if (altar < 0 || static_cast<std::size_t>(altar) >= ui.altars.size())
         return false;
@@ -153,9 +154,9 @@ bool SetTheAltar(Kernel::WorldRuntime& runtime, std::int32_t altar, std::uint8_t
 
 Result StepTheContractWindow(const ContractWindowContext& context)
 {
-    Kernel::WorldRuntime& runtime = context.runtime;
-    Kernel::CrywolfInterface& ui = runtime.crywolf.ui;
-    Kernel::MouseState& mouse = runtime.mouse;
+    Kernel::WorldState& world = context.world;
+    Kernel::CrywolfInterface& ui = world.Crywolf().ui;
+    Kernel::MouseState& mouse = world.Mouse();
     const std::int32_t x = context.mouseX;
     const std::int32_t y = context.mouseY;
     if (ui.byte723a44 == QuestionWindow)
@@ -164,7 +165,8 @@ Result StepTheContractWindow(const ContractWindowContext& context)
         if (Inside(RefuseBox, x, y) && mouse.leftHeld)
         {
             ui.dwords723bdc[0] = RefusePushed;
-            if (auto shown = ShowTheContractMessage(runtime, context.texts, {.message = ContractRefusedMessage});
+            if (auto shown =
+                    ShowTheContractMessage(world, context.map, context.texts, {.message = ContractRefusedMessage});
                 !shown.HasValue())
                 return shown;
         }
@@ -176,7 +178,8 @@ Result StepTheContractWindow(const ContractWindowContext& context)
             if (std::ranges::find(RefusedPets, context.heroPet) != RefusedPets.end())
             {
                 // 0x4361a4.
-                if (auto shown = ShowTheContractMessage(runtime, context.texts, {.message = ContractWithPetMessage});
+                if (auto shown =
+                        ShowTheContractMessage(world, context.map, context.texts, {.message = ContractWithPetMessage});
                     !shown.HasValue())
                     return shown;
             }
@@ -207,39 +210,40 @@ Result StepTheContractWindow(const ContractWindowContext& context)
     return {};
 }
 
-Core::Expected<AltarClick, std::string> ClickTheCrywolfAltar(Kernel::WorldRuntime& runtime,
+Core::Expected<AltarClick, std::string> ClickTheCrywolfAltar(Kernel::WorldState& world, Maps::MapId map,
                                                              const Tables::TextTable* texts,
                                                              const Kernel::ActorState& hero,
                                                              const Kernel::ActorState& target)
 {
-    if (!InTheCrywolfDefense(runtime))
+    if (!InTheCrywolfDefense(world.Crywolf(), map))
         return AltarClick::NotAnAltar;
     if (target.type < FirstAltarType || target.type > LastAltarType)
         return AltarClick::NotAnAltar;
     if (Kernel::BaseClassOf(hero.characterClass) != Kernel::CharacterClass::Elf)
         return AltarClick::Talk;
     const std::size_t altar = target.type - FirstAltarType;
-    const Kernel::CrywolfInterface& ui = runtime.crywolf.ui;
+    const Kernel::CrywolfInterface& ui = world.Crywolf().ui;
     Result shown;
     if (Contracted(ui, altar))
     {
         // 0x567bed..0x567c23.
-        shown = ShowTheContractMessage(runtime, texts, {.message = AltarTakenMessage});
+        shown = ShowTheContractMessage(world, map, texts, {.message = AltarTakenMessage});
     }
     else if ((ui.altars[altar] & AltarLowBits) == 0)
     {
         // 0x567bd8..0x567be8.
-        shown = ShowTheContractMessage(runtime, texts, {.message = AltarSpentMessage});
+        shown = ShowTheContractMessage(world, map, texts, {.message = AltarSpentMessage});
     }
     else
     {
         // 0x567b83..0x567bd3: the key with MOVSX.
         const std::int32_t key = static_cast<std::int16_t>(target.key);
         shown = ShowTheContractMessage(
-            runtime, texts,
+            world, map, texts,
             {.message = AltarOfferMessage, .line = 0, .value = key, .altar = static_cast<std::int32_t>(altar)});
         if (shown.HasValue())
-            shown = ShowTheContractMessage(runtime, texts, {.message = AltarQuestionMessage, .line = 1, .value = key});
+            shown =
+                ShowTheContractMessage(world, map, texts, {.message = AltarQuestionMessage, .line = 1, .value = key});
     }
     if (!shown.HasValue())
         return Core::Unexpected(std::move(shown).Error());

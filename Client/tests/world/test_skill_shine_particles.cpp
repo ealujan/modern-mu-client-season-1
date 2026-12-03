@@ -5,6 +5,7 @@
 #include "Particles/ParticleOwner.h"
 #include "Particles/PortableParticleTrigonometry.h"
 
+#include "Maps/MapId.h"
 #include "support/ParticleDrawRecorder.h"
 
 #include <glm/ext/vector_float2.hpp>
@@ -97,7 +98,7 @@ TEST(SkillShineParticlesTest, TheShineSwellsWithItsLifeAndFollowsTheBone)
     const Particle& shine = particles.All()[0];
     Client::Particles::PortableParticleTrigonometry trigonometry;
     const float clock = 0.0f;
-    const std::int32_t map = 2;
+    const Client::Maps::MapId map{2};
     const double frequency = static_cast<double>(std::bit_cast<float>(0x3e32b8c2u));
     for (int step = 1; step <= 18; ++step)
     {

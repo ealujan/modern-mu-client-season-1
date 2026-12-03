@@ -4,6 +4,7 @@
 #include "GameApi.h"
 #include "Kernel/SceneId.h"
 #include "Kernel/WorldState.h"
+#include "Maps/MapId.h"
 
 #include <cstdint>
 #include <filesystem>
@@ -29,6 +30,7 @@ namespace Client::Kernel
 {
 struct WorldMap;
 struct WorldRuntime;
+class WorldState;
 } // namespace Client::Kernel
 
 namespace Client::Terrain
@@ -102,5 +104,5 @@ GAME_API void ReleaseTheFrontEndWorld(Kernel::WorldState& world);
 // 0x447d70(mapa): arma el objeto de evento (WorldRuntime::eventObject) de Blood Castle (11 a 17 por el
 // argumento), Chaos Castle (18 a 23 por el mundo en curso, 0x6c9dd0) o Devil Square (9 por el argumento),
 // soltando antes el anterior; en los demás no hace nada y el anterior queda (Q-C320).
-GAME_API void ArmEventMapObject(std::int32_t map, Kernel::WorldRuntime& runtime);
+GAME_API void ArmEventMapObject(Maps::MapId map, Kernel::WorldState& world);
 } // namespace Client::Session

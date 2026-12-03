@@ -28,13 +28,13 @@ namespace Client::Session
 class GAME_API HeroMovementHooks final : public Movement::IHeroMovementHooks
 {
 public:
-    [[nodiscard]] bool CameraTourRunning(const Kernel::WorldRuntime& runtime) const override;
-    [[nodiscard]] Ui::OldWindowGlobals OldWindowGlobalsOf(Kernel::WorldRuntime& runtime) const override;
+    [[nodiscard]] bool CameraTourRunning(const Kernel::WorldState& world) const override;
+    [[nodiscard]] Ui::OldWindowGlobals OldWindowGlobalsOf(Kernel::WorldState& world) const override;
     [[nodiscard]] std::int32_t WorldWidth(const Movement::HeroMovementContext& context) const override;
     [[nodiscard]] bool IsPanelOpen(const Movement::HeroMovementContext& context, Ui::PanelId panel) const override;
     [[nodiscard]] Core::Expected<void, std::string> ClosePanel(const Movement::HeroMovementContext& context,
                                                                Ui::PanelId panel) const override;
-    void CloseTheSerialEntry(Kernel::WorldRuntime& runtime) const override;
+    void CloseTheSerialEntry(Kernel::WorldState& world) const override;
     [[nodiscard]] Core::Expected<bool, std::string> IsAttackable(const Kernel::WorldState& world,
                                                                  bool controlDown) const override;
     [[nodiscard]] Core::Expected<void, std::string>

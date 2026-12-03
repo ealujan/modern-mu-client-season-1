@@ -46,16 +46,8 @@ constexpr std::int32_t CounterModulus = 10000;
 // (like GameUi.cpp's KeyEdge). The key down is also the press of the frame that arrived with its release (Q-C630).
 bool PrintScreenEdge(Ui::GameUiState& ui, const Input::InputState& input)
 {
-    std::int32_t& latch = ui.keyLatches[PrintScreenVirtualKey];
-    if (!input.IsDown(Input::Key::PrintScreen) && !input.WasPressed(Input::Key::PrintScreen))
-    {
-        latch = 0;
-        return false;
-    }
-    if (latch != 0)
-        return false;
-    latch = 1;
-    return true;
+    return Ui::LatchTheKey(ui.keyLatches[PrintScreenVirtualKey],
+                           input.IsDown(Input::Key::PrintScreen) || input.WasPressed(Input::Key::PrintScreen));
 }
 
 // 0x638232..0x6382ae: 0x7d36bb0 + 0x21e · 0x6d5ec4 (the chosen group's place, clamped between 0 and 30), where
@@ -114,8 +106,8 @@ Core::Expected<void, std::string> Screenshots::BeforeTheDraw(const ScreenshotFra
     // 0x6382f9..0x63835a: without Shift, the message goes before the draw and shows in the screenshot.
     if (!context.shiftDown)
     {
-        if (auto added =
-                Chat::AddGameMessage(runtime, context.measure, context.screen, {}, message, ScreenshotMessageType);
+        if (auto added = Chat::AddGameMessage(world, runtime.chat, context.measure, context.screen, {}, message,
+                                              ScreenshotMessageType);
             !added.HasValue())
             return added;
     }
@@ -147,8 +139,8 @@ Core::Expected<void, std::string> Screenshots::AfterTheDraw(const ScreenshotFram
     // 0x6385af..0x6385d7: with Shift, the message goes after the read.
     if (pending.shiftDown)
     {
-        if (auto added = Chat::AddGameMessage(context.world.Runtime(), context.measure, context.screen, {},
-                                              pending.message, ScreenshotMessageType);
+        if (auto added = Chat::AddGameMessage(context.world, context.world.Runtime().chat, context.measure,
+                                              context.screen, {}, pending.message, ScreenshotMessageType);
             !added.HasValue())
             return added;
     }

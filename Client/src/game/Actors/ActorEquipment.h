@@ -3,6 +3,7 @@
 #include "Core/Expected.h"
 #include "Actors/ActorActions.h"
 #include "GameApi.h"
+#include "Maps/MapId.h"
 #include "Player/OwnStatHelpers.h"
 
 #include <cstdint>
@@ -61,7 +62,7 @@ struct ActorEquipmentContext
 // 0x4053f0: on maps 18 to 23 (`map`), 0x4053a0 (the hands, the wings and the pet without an item, with the level at
 // 0) and the event weapon by class (+0x1d4 & 7): the staff 5 5 in the right hand of 0, the crossbow 4 19 in that of
 // 2 and the sword 0 16 in both hands of 1, 3 and 4. On the other maps, nothing.
-void ArmForTheEventMaps(Kernel::ActorState& actor, std::int32_t map);
+void ArmForTheEventMaps(Kernel::ActorState& actor, Maps::MapId map);
 
 // 0x512930: with +0x3e3 at 0, the class's head under an open helmet (+0x1f8) and the scale by class and skin;
 // with +0x3e3 other than 0, nothing.

@@ -1,5 +1,6 @@
 #include "Skills/HeroSkillsKnight.h"
 
+#include "Skills/HeroSkillSupport.h"
 #include "Core/Expected.h"
 #include "Crt/CrtRandom.h"
 #include "Data/Terrain/TerrainAttributes.h"
@@ -24,15 +25,12 @@
 #include "Skills/Skill551f40.h"
 #include "Skills/Skill57cf90.h"
 #include "Skills/SkillDelays.h"
-#include "Kernel/WorldRuntime.h"
 #include "Kernel/WorldState.h"
-#include "Math/Ftol.h"
 #include "Terrain/WorldTerrain.h"
 #include "Terrain/TerrainDefines.h"
 #include "Tables/PlayerModels.h"
 #include "Audio/SoundId.h"
 
-#include <algorithm>
 #include <bit>
 #include <cmath>
 #include <cstddef>
@@ -58,13 +56,8 @@ constexpr std::size_t DarkHorseSlot = 8; // [0x7681eb4] + 0xb6c + 8 · 0x48 (+0x
 using Maps::FirstChaosCastleMap;
 using Maps::LastChaosCastleMap;
 constexpr std::uint16_t NoKey = 0xffff;
-constexpr std::string_view GameMasterName = "webzen"; // 0x6c915c..0x6c91a4, one per skill
-constexpr std::int32_t MinimumOffset = -8;
-constexpr std::int32_t MaximumOffset = 7;
-constexpr std::uint8_t OffsetBias = 8;
-constexpr unsigned HighNibble = 4;
-constexpr std::uint8_t LowNibbleMask = 0xf;
-constexpr double CellSize = Terrain::CellSizeAsDouble;                                                  // [0x6b86b4]
+constexpr std::string_view GameMasterName = "webzen";  // 0x6c915c..0x6c91a4, one per skill
+constexpr double CellSize = Terrain::CellSizeAsDouble; // [0x6b86b4]
 constexpr double HalfCell = static_cast<double>(std::bit_cast<float>(std::uint32_t{0x42480000}));       // [0x6b86b0]
 constexpr double CellReciprocal = static_cast<double>(std::bit_cast<float>(std::uint32_t{0x3c23d70a})); // [0x6b86c0]
 constexpr double TurnsOf256 = static_cast<double>(std::bit_cast<float>(std::uint32_t{0x3f360b61}));     // [0x6ba440]
@@ -73,14 +66,9 @@ constexpr double ByteScale = static_cast<double>(std::bit_cast<float>(std::uint3
 constexpr double HalfTurn = Math::HalfTurnAsDouble;                                                     // [0x6b86bc]
 constexpr double WalkReach = static_cast<double>(std::bit_cast<float>(std::uint32_t{0x3f99999a}));      // [0x6b8bb0]
 
-bool InRange(std::int32_t value, std::int32_t first, std::int32_t last)
-{
-    return value >= first && value <= last;
-}
-
 Models::LogicalAccess OwnAccess(const HeroSkillContext& context)
 {
-    return Models::LogicalAccess(context.world.Runtime().ownRecordDepth, context.random, Models::OwnRecordCloseRandoms);
+    return Models::LogicalAccess(context.world.OwnRecordDepth(), context.random, Models::OwnRecordCloseRandoms);
 }
 
 SkillDelayContext DelaysOf(const HeroSkillContext& context)
@@ -137,16 +125,15 @@ std::uint8_t HorseDurability(const HeroSkillContext& context)
 // 0x58197f..0x581b6c: [ebp−0x3d], whether it can be used, before the mana.
 bool UsableHere(std::uint8_t skill, const Kernel::ActorState& published, const HeroSkillContext& context)
 {
-    const Kernel::WorldRuntime& runtime = context.world.Runtime();
     bool usable = true;
     if (skill == 0x3f)
-        usable = runtime.hud.partyCount > 0;
+        usable = context.world.Hud().partyCount > 0;
     else if (skill == 0x4c)
         usable = published.pet.model == FenrirModel;
     else if (skill == 0x3e && HorseDurability(context) == 0)
         usable = false;
     // 0x581a71..0x581ab1: in Chaos Castle, the listed ones cannot; outside, 0x3e checks the horse again.
-    if (InRange(runtime.map, FirstChaosCastleMap, LastChaosCastleMap))
+    if (context.world.CurrentMap() >= FirstChaosCastleMap && context.world.CurrentMap() <= LastChaosCastleMap)
     {
         if (skill == 0x3e || skill == 0x31 || InRange(skill, 0x78, 0x7b) || skill == 0x4c)
             usable = false;
@@ -243,30 +230,6 @@ bool OutOfRange(const Kernel::ActorState& hero, const Movement::GameMovementStat
     return distance > static_cast<double>(state.selectedSkillRange) * CellSize;
 }
 
-std::int32_t Minus(std::int32_t left, std::int32_t right)
-{
-    return std::bit_cast<std::int32_t>(static_cast<std::uint32_t>(left) - static_cast<std::uint32_t>(right));
-}
-
-// 0x58314f..0x58319c: the target's cell minus the hero's, each between −8 and 7: X + 8 on top and Y − 8 below, with
-// the AND.
-std::uint8_t TargetPosition(std::int32_t dx, std::int32_t dy)
-{
-    const auto x = static_cast<std::uint8_t>(std::clamp(dx, MinimumOffset, MaximumOffset));
-    const auto y = static_cast<std::uint8_t>(std::clamp(dy, MinimumOffset, MaximumOffset));
-    const auto high = static_cast<std::uint8_t>(static_cast<std::uint8_t>(x + OffsetBias) << HighNibble);
-    const auto low = static_cast<std::uint8_t>(static_cast<std::uint8_t>(y - OffsetBias) & LowNibbleMask);
-    return static_cast<std::uint8_t>(high | low);
-}
-
-Core::Expected<std::int32_t, std::string> Ftol(double value, std::string_view where)
-{
-    const auto truncated = Math::OriginalFtolLow(value);
-    if (!truncated)
-        return Core::Unexpected(std::format("{}: fuera del perfil de ftol", where));
-    return *truncated;
-}
-
 Core::Expected<std::uint8_t, std::string> LowByte(double value, std::string_view where)
 {
     const auto truncated = Ftol(value, where);
@@ -306,7 +269,8 @@ Core::Expected<std::uint8_t, std::string> RelativeCellOf(const Kernel::ActorStat
 Core::Expected<std::uint16_t, std::string> ChosenKey(const Kernel::ActorState& hero, std::int32_t target,
                                                      const HeroSkillContext& context)
 {
-    const auto key = Combat::ChosenKeyOf(context.world, SlotOf(context.world, hero), target, context.controlDown);
+    const auto key =
+        Combat::ChosenKeyOf(context.world, context.guild, SlotOf(context.world, hero), target, context.controlDown);
     if (!key.HasValue())
         return Core::Unexpected(key.Error());
     return static_cast<std::uint16_t>(static_cast<std::uint32_t>(key.Value()));
@@ -316,7 +280,7 @@ Core::Expected<std::uint16_t, std::string> ChosenKey(const Kernel::ActorState& h
 Core::Expected<std::uint16_t, std::string> WeaponTargetKey(const Kernel::ActorState& hero,
                                                            const HeroSkillContext& context)
 {
-    const std::int32_t target = context.world.Runtime().movement.weaponSkill.target;
+    const std::int32_t target = context.movement.weaponSkill.target;
     if (target == -1)
         return NoKey;
     return ChosenKey(hero, target, context);
@@ -342,7 +306,7 @@ struct DurationBytes
 void SendTheDurationMagic(Kernel::ActorState& hero, std::uint8_t skill, const DurationBytes& bytes,
                           const HeroSkillContext& context)
 {
-    context.world.Runtime().lastShotSkill = skill;
+    context.world.LastShotSkill() = skill;
     const Cells cells = ReadTheCells(hero, context.random);
     // A C3: the padding (0x69fd70) and the serial (0x40ae60 and 0x40b0a0) draw two rand() before checking the socket.
     SendTheSkillPacket(context, Protocol::Skills::WriteDurationMagic({.skill = skill,
@@ -394,7 +358,7 @@ Core::Expected<void, std::string> ActAndStop(Kernel::ActorState& hero, std::uint
 // 0x58977e: out of reach, the other choice (0x6c8e38) at −1.
 Core::Expected<void, std::string> ForgetTheOtherTarget(const HeroSkillContext& context)
 {
-    context.world.Runtime().selectedTargets[4] = -1;
+    context.world.SelectedTargets()[4] = -1;
     return {};
 }
 
@@ -424,7 +388,7 @@ Core::Expected<void, std::string> UseSkill2a(Kernel::ActorState& hero, std::uint
                                              const HeroSkillContext& context)
 {
     FaceTheTarget(hero);
-    if (OutOfRange(hero, context.world.Runtime().movement))
+    if (OutOfRange(hero, context.movement))
         return ForgetTheOtherTarget(context);
     const auto relative = RelativeCellOf(hero, "0x587b2c");
     if (!relative.HasValue())
@@ -447,11 +411,11 @@ Core::Expected<void, std::string> UseSkill2a(Kernel::ActorState& hero, std::uint
 Core::Expected<void, std::string> UseSkill37(Kernel::ActorState& hero, std::uint8_t skill,
                                              const HeroSkillContext& context)
 {
-    const Movement::GameMovementState& state = context.world.Runtime().movement;
+    const Movement::GameMovementState& state = context.movement;
     FaceTheTarget(hero);
     const Cells cells = ReadTheCells(hero, context.random);
-    const std::uint8_t position = TargetPosition(Minus(std::bit_cast<std::int32_t>(state.targetX), cells.x),
-                                                 Minus(std::bit_cast<std::int32_t>(state.targetY), cells.y));
+    const std::uint8_t position = TowardsTheTarget(cells.x, cells.y, std::bit_cast<std::int32_t>(state.targetX),
+                                                   std::bit_cast<std::int32_t>(state.targetY));
     const auto key = WeaponTargetKey(hero, context);
     if (!key.HasValue())
         return Core::Unexpected(key.Error());
@@ -477,13 +441,13 @@ Core::Expected<void, std::string> UseSkill38(Kernel::ActorState& hero, std::uint
     if ((pet >= static_cast<std::int16_t>(UniriaModel) && pet <= static_cast<std::int16_t>(DarkHorseModel)) ||
         pet == static_cast<std::int16_t>(FenrirModel))
         return {};
-    const Movement::GameMovementState& state = context.world.Runtime().movement;
+    const Movement::GameMovementState& state = context.movement;
     FaceTheTarget(hero);
     if (OutOfRange(hero, state))
         return {};
     const Cells cells = ReadTheCells(hero, context.random);
-    const std::uint8_t position = TargetPosition(Minus(std::bit_cast<std::int32_t>(state.targetX), cells.x),
-                                                 Minus(std::bit_cast<std::int32_t>(state.targetY), cells.y));
+    const std::uint8_t position = TowardsTheTarget(cells.x, cells.y, std::bit_cast<std::int32_t>(state.targetX),
+                                                   std::bit_cast<std::int32_t>(state.targetY));
     const auto opposite =
         LowByte((static_cast<double>(hero.angles.z) + HalfTurn) * TurnFraction * ByteScale, "0x584017");
     if (!opposite.HasValue())
@@ -515,7 +479,7 @@ Core::Expected<void, std::string> UseSkill3eOr41(Kernel::ActorState& hero, std::
 {
     if (skill == 0x3e && (hero.pet.model != DarkHorseModel || hero.safeZone != 0))
         return {};
-    if (OutOfRange(hero, context.world.Runtime().movement))
+    if (OutOfRange(hero, context.movement))
         return ForgetTheOtherTarget(context);
     const auto targetX = CellOf(hero.attackPosition.x, "0x586497");
     if (!targetX.HasValue())
@@ -524,7 +488,7 @@ Core::Expected<void, std::string> UseSkill3eOr41(Kernel::ActorState& hero, std::
     if (!targetY.HasValue())
         return Core::Unexpected(targetY.Error());
     const Cells cells = ReadTheCells(hero, context.random);
-    const std::uint8_t position = TargetPosition(Minus(targetX.Value(), cells.x), Minus(targetY.Value(), cells.y));
+    const std::uint8_t position = TowardsTheTarget(cells.x, cells.y, targetX.Value(), targetY.Value());
     const auto relative = RelativeCellOf(hero, "0x58657c");
     if (!relative.HasValue())
         return Core::Unexpected(relative.Error());
@@ -547,7 +511,7 @@ Core::Expected<void, std::string> UseSkill3eOr41(Kernel::ActorState& hero, std::
     {
         if (auto put = PutTheAction(hero, 0x53, context); !put.HasValue())
             return put;
-        context.world.Runtime().RequestSound(Audio::SoundId{0x1ce}); // 0x41ed10(0x1ce, 0, 0) (CL10)
+        context.world.RequestSound(Audio::SoundId{0x1ce}); // 0x41ed10(0x1ce, 0, 0) (CL10)
         hero.movement = 0;
         return {};
     }
@@ -586,8 +550,7 @@ Core::Expected<void, std::string> WalkTowardsTheTarget(Kernel::ActorState& hero,
                                                        std::int32_t targetY, const HeroSkillContext& context)
 {
     const Cells cells = ReadTheCells(hero, context.random);
-    const auto reach =
-        static_cast<float>(static_cast<double>(context.world.Runtime().movement.selectedSkillRange) * WalkReach);
+    const auto reach = static_cast<float>(static_cast<double>(context.movement.selectedSkillRange) * WalkReach);
     if (!InRange(targetX, 0, 0xff) || !InRange(targetY, 0, 0xff))
         return {};
     const Terrain::WorldTerrain& terrain = Terrain::TerrainOrEmpty(context.terrain);
@@ -612,7 +575,7 @@ Core::Expected<void, std::string> WalkTowardsTheTarget(Kernel::ActorState& hero,
 Core::Expected<void, std::string> UseSkill4c(Kernel::ActorState& hero, std::uint8_t skill,
                                              const HeroSkillContext& context)
 {
-    Movement::GameMovementState& state = context.world.Runtime().movement;
+    Movement::GameMovementState& state = context.movement;
     const auto targetX = CellOf(hero.attackPosition.x, "0x588880");
     if (!targetX.HasValue())
         return Core::Unexpected(targetX.Error());

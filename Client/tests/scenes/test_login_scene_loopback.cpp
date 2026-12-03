@@ -22,6 +22,7 @@
 #include "Assets/TextureSets.h"
 #include "support/AppPrinters.h"
 #include "support/FakeClock.h"
+#include "support/FakeSceneFrameHooks.h"
 #include "support/IdleScene.h"
 #include "support/FakeServers.h"
 #include "support/FakeTextureStore.h"
@@ -80,6 +81,7 @@ using Client::Session::ServerSession;
 using Client::Session::SessionSettings;
 using Client::Tables::GameData;
 using Client::Tests::FakeClock;
+using Client::Tests::FakeSceneFrameHooks;
 using Client::Tests::FakeServers;
 using Client::Tests::FakeTextureStore;
 using Client::Tests::FixedSeed;
@@ -116,7 +118,7 @@ TEST(LoginSceneLoopbackTest, GoesToTheSelectionWhenTheLoginIsAccepted)
     Connection connection(socket, xorRemap, clock, log, PaddingSeed);
     ServerSession session(connection, clock, log, GameClientKeys(),
                           SessionSettings{ServerAddress{std::string(Loopback), servers.ConnectServerPort()}}, nullptr);
-    // Like Main with --auto-login: after the session, in the same pollNetwork (CL5.5).
+    // Like Main with --auto-login: after the session, in the same PollNetwork (CL5.5).
     AutoLogin autoLogin(session, Credentials{std::string(Account), std::string(Password)}, log);
     TemporaryFolder folder{"login-scene-loopback"};
     WriteTextureSet(folder.Path(), LoginTextureSet);
@@ -126,6 +128,17 @@ TEST(LoginSceneLoopbackTest, GoesToTheSelectionWhenTheLoginIsAccepted)
     const Client::FrontEnd::SingleModelLibrary models;
     RecordingFrameTarget target;
     std::vector<SceneId> built;
+    FakeSceneFrameHooks hooks(
+        [&session, &autoLogin]
+        {
+            const auto polled = session.Poll();
+            if (!polled.HasValue())
+            {
+                return polled;
+            }
+            autoLogin.Poll();
+            return polled;
+        });
     SceneManager manager(
         [&](SceneId id) -> std::unique_ptr<IScene>
         {
@@ -141,18 +154,7 @@ TEST(LoginSceneLoopbackTest, GoesToTheSelectionWhenTheLoginIsAccepted)
             }
             return nullptr;
         },
-        target, clock,
-        [&session, &autoLogin]
-        {
-            const auto polled = session.Poll();
-            if (!polled.HasValue())
-            {
-                return polled;
-            }
-            autoLogin.Poll();
-            return polled;
-        },
-        log);
+        target, clock, hooks, log);
     const InputState input;
 
     ASSERT_TRUE(manager.Start(SceneId::Login).HasValue());

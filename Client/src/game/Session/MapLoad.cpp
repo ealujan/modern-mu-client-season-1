@@ -72,7 +72,7 @@ constexpr int GrassSteps = 4;
 constexpr float GrassStep = 0.25f;
 
 // Los especiales de 0x616ec0 (el segundo switch, 0x61733e) que crea con 0x606660. El 0 no tiene.
-std::vector<Data::Terrain::TerrainObject> SpecialObjectsOf(std::int32_t map)
+std::vector<Data::Terrain::TerrainObject> SpecialObjectsOf(Maps::MapId map)
 {
     constexpr std::array<float, 3> NoAngle{};
     if (map == DeviasMap)
@@ -132,13 +132,13 @@ WorldObjects::ObjectScene ObjectSceneOf(Kernel::SceneId scene)
 }
 
 Core::Expected<void, std::string> CreateTheObjects(std::span<const Data::Terrain::TerrainObject> records,
-                                                   const char* source, Kernel::WorldMap& loaded, std::int32_t map,
+                                                   const char* source, Kernel::WorldMap& loaded, Maps::MapId map,
                                                    const MapLoadContext& context)
 {
     Crt::CrtRandom& random = context.random;
     WorldObjects::MapModelEffectServices services(loaded.effects, random);
     // 0x4294b0 lee el byte 0x7239ec en cada objeto del 30 (0x42b480); ningún paquete corre durante la carga.
-    const std::uint8_t siegeState = context.world.Runtime().castleFlags.siegeActive ? 1 : 0;
+    const std::uint8_t siegeState = context.world.CastleFlags().siegeActive ? 1 : 0;
     WorldObjects::WorldObjectCreationContext creation{.map = map,
                                                       .scene = ObjectSceneOf(context.scene),
                                                       .registrations = loaded.registrations,
@@ -174,12 +174,11 @@ void FillTheGrassOffsets(std::vector<float>& offsets, Crt::CrtRandom& random)
 // objetos con 0x606660 (0x42aa70..0x42ab27), en (x; 11.300; 270), ángulos en 0 y escala 1. El byte 0x7239d8
 // (CastleSiegeFlags::castleByte7239d8), que también pone en 0 (0x42a78e), lo escribe 0x42d890 y lo lee 0x42da90 con los
 // monstruos 0x11e y 0x11f.
-Core::Expected<void, std::string> PrepareTheCastleSiege(Kernel::WorldMap& loaded, std::int32_t map,
+Core::Expected<void, std::string> PrepareTheCastleSiege(Kernel::WorldMap& loaded, Maps::MapId map,
                                                         const MapLoadContext& context)
 {
-    Kernel::WorldRuntime& runtime = context.world.Runtime();
-    runtime.castleFlags.siegeMusicTime = 0.0f;
-    runtime.castleFlags.castleByte7239d8 = 0;
+    context.world.CastleFlags().siegeMusicTime = 0.0f;
+    context.world.CastleFlags().castleByte7239d8 = 0;
     // 0x42a981: el B9 02 sale solo con el socket del GS abierto (0x6c82a0 + 0xc distinto de −1).
     if (context.requestCastleSiegeState)
         context.requestCastleSiegeState();
@@ -204,11 +203,11 @@ struct TerrainFileNames
 };
 
 // Lo que no depende de un mapa de frontera: el terreno, el .obj y sus objetos.
-Core::Expected<void, std::string> LoadTheFiles(const MapLoadContext& context, Kernel::WorldMap& loaded,
-                                               std::int32_t map, const TerrainFileNames& names)
+Core::Expected<void, std::string> LoadTheFiles(const MapLoadContext& context, Kernel::WorldMap& loaded, Maps::MapId map,
+                                               const TerrainFileNames& names)
 {
     const auto folderMap = static_cast<std::uint8_t>(map);
-    auto& fatalMessage = context.world.Runtime().fatalDataMessage;
+    auto& fatalMessage = context.world.FatalDataMessage();
     auto terrain = Terrain::LoadWorldTerrainLayout(context.dataRoot, folderMap, context.terrain.current, fatalMessage,
                                                    names.attributesNumber, names.reusePreviousPaths);
     if (!terrain.HasValue())
@@ -240,7 +239,7 @@ void KillOtherActors(Kernel::WorldState& world, std::int32_t key)
         {
             actor.alive = false;
             // 0x510f99: 0x401040, los huesos con nombre del registro.
-            Actors::ForgetNamedBones(world.Runtime(), slot);
+            Actors::ForgetNamedBones(world, slot);
             Kernel::TurnOffHelpersOf(world.Helpers(), slot);
         }
         // 0x510fc2..0x510fc3: 0x421d60 también con los muertos y los que conservan su clave, y después
@@ -286,20 +285,19 @@ void ReleaseTheFrontEndWorld(Kernel::WorldState& world)
 
 Core::Expected<void, std::string> LoadMap(std::uint8_t argumentMap, const MapLoadContext& context)
 {
-    Kernel::WorldRuntime& runtime = context.world.Runtime();
-    if (runtime.audio != nullptr)
+    if (context.world.AudioPlayback() != nullptr)
     {
-        runtime.audio->ReleaseWorldSounds();
+        context.world.AudioPlayback()->ReleaseWorldSounds();
         if (context.faunaModels == nullptr)
             return Core::Unexpected(std::string("0x61a560: no fauna models (0x5769ad8)"));
         context.faunaModels->ResetSoundRegistrationStamps();
     }
-    runtime.map = Maps::MapAtWorldLoadStart(argumentMap, runtime.map);
-    const std::int32_t map = runtime.map;
-    if (runtime.audio != nullptr)
+    context.world.CurrentMap() = Maps::MapAtWorldLoadStart(Maps::MapId{argumentMap}, context.world.CurrentMap());
+    const Maps::MapId map = context.world.CurrentMap();
+    if (context.world.AudioPlayback() != nullptr)
         for (const Audio::SoundDefinition& sound : Sound::WorldSoundsForMap(map))
-            runtime.audio->RegisterSound(sound.id, sound.path);
-    const std::uint8_t crywolfState = runtime.crywolf.state;
+            context.world.AudioPlayback()->RegisterSound(sound.id, sound.path);
+    const std::uint8_t crywolfState = context.world.Crywolf().state;
     const bool reusePreviousPaths = map == CrywolfMap && crywolfState > Protocol::Events::CrywolfWarState;
     Kernel::WorldMap& loaded = context.world.Map();
     // Invalidación interna por intento, también si falla antes de alcanzar4377a0. No consume CRT.
@@ -347,13 +345,14 @@ Core::Expected<void, std::string> LoadMap(std::uint8_t argumentMap, const MapLoa
         }
         else if (crywolfState != Protocol::Events::CrywolfPeaceState)
         {
-            names.attributesNumber = static_cast<std::int32_t>(Maps::WorldFolderNumber(CrywolfMap)) * 10 + crywolfState;
+            names.attributesNumber =
+                static_cast<std::int32_t>(Maps::WorldFolderNumber(Maps::LowByte(CrywolfMap))) * 10 + crywolfState;
             names.lightName =
                 crywolfState == Protocol::Events::CrywolfOccupiedState ? "TerrainLight1" : "TerrainLight2";
         }
     }
     // 61a6ea/61a8af: el estado activo elige312 yTerrainLight2; elMAP yOBJ conservan el mundo31.
-    if (map == CastleSiegeMap && context.world.Runtime().castleFlags.siegeActive)
+    if (map == CastleSiegeMap && context.world.CastleFlags().siegeActive)
     {
         constexpr std::int32_t WarAttributes = 312;
         names.attributesNumber = WarAttributes;
@@ -390,8 +389,9 @@ Core::Expected<void, std::string> LoadTheSelectionMap(std::uint8_t map, const Fr
                          .faunaModels = load.faunaModels});
 }
 
-void ArmEventMapObject(std::int32_t map, Kernel::WorldRuntime& runtime)
+void ArmEventMapObject(Maps::MapId map, Kernel::WorldState& world)
 {
+    Kernel::WorldRuntime& runtime = world.Runtime();
     // 0x447d84..0x447de2: el argumento entre 11 y 17, la vtable 0x6b8c30.
     if (map >= FirstBloodCastleMap && map <= LastBloodCastleMap)
     {
@@ -399,7 +399,7 @@ void ArmEventMapObject(std::int32_t map, Kernel::WorldRuntime& runtime)
         return;
     }
     // 0x447de7..0x447e1b: el mundo en curso (no el argumento) entre 18 y 23; 0x404d60 pone 0x6c634c en 0xff.
-    if (runtime.map >= FirstChaosCastleMap && runtime.map <= LastChaosCastleMap)
+    if (world.CurrentMap() >= FirstChaosCastleMap && world.CurrentMap() <= LastChaosCastleMap)
     {
         runtime.events.eventObject = Events::EventMapObject{.kind = Events::EventMapKind::ChaosCastle};
         runtime.events.chaosCastleArea = ChaosCastleAreaReset;

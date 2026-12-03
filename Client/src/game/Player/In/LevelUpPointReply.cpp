@@ -8,7 +8,6 @@
 #include "Player/OwnDerivedStats.h"
 #include "Player/OwnStatHelpers.h"
 #include "Kernel/WorldEntryResources.h"
-#include "Kernel/WorldRuntime.h"
 #include "Kernel/WorldState.h"
 #include "Models/Cloth.h"
 
@@ -31,12 +30,11 @@ Core::Expected<void, std::string> ApplyLevelUpPointResult(const Player::LevelUpP
                                                           const Kernel::WorldEntryResources& resources)
 {
     Kernel::WorldState& world = resources.world;
-    Kernel::WorldRuntime& runtime = world.Runtime();
     Crt::CrtRandom& random = resources.cloth.random;
     if ((reply.result & AddedBits) != 0)
     {
         // 0x4d3216..0x4d32cd: the inline opening; 0x4d335a..0x4d3415, the closing.
-        const Models::LogicalAccess access(runtime.ownRecordDepth, random, Models::OwnRecordCloseRandoms);
+        const Models::LogicalAccess access(world.OwnRecordDepth(), random, Models::OwnRecordCloseRandoms);
         Kernel::OwnCharacterRecord& own = world.OwnCharacter();
         // 0x4d32d8: DEC word [+0x68], before the switch.
         --own.levelUpPoints;
@@ -67,14 +65,14 @@ Core::Expected<void, std::string> ApplyLevelUpPointResult(const Player::LevelUpP
     }
     // 0x4d341a..0x4d34ed: 0x550d10 between an opening (0x40b240, or 0x40ad90 with a new entry) and a closing
     // (0x40b4d0).
-    const Models::LogicalAccess access(runtime.ownRecordDepth, random, Models::OwnRecordCloseRandoms);
+    const Models::LogicalAccess access(world.OwnRecordDepth(), random, Models::OwnRecordCloseRandoms);
     return RecalculateOwnStats(world.OwnCharacter(), OwnStatsContext{.itemSetTables = resources.itemSetTables,
                                                                      .itemSets = &world.ItemSets(),
                                                                      .items = resources.items,
                                                                      .publishedHero = world.Hero(),
-                                                                     .ownRecordAccesses = runtime.ownRecordDepth,
+                                                                     .ownRecordAccesses = world.OwnRecordDepth(),
                                                                      .random = random,
-                                                                     .held = HeldItemOf(runtime),
-                                                                     .scan505820 = runtime.fullSetScan});
+                                                                     .held = HeldItemOf(world.Cursor()),
+                                                                     .scan505820 = world.FullSetScan()});
 } // namespace Client::Player::In
 } // namespace Client::Player::In

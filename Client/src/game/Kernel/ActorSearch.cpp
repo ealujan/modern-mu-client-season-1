@@ -8,7 +8,7 @@
 
 namespace Client::Kernel
 {
-std::size_t ActorWithKey(const WorldState& world, std::uint16_t key)
+std::size_t ActorWithKey(const WorldState& world, std::int32_t key)
 {
     const auto actors = world.Actors();
     for (std::size_t index = 0; index < SearchedActors; ++index)

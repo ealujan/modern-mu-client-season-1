@@ -53,7 +53,7 @@ struct Quests
 {
     Quests()
     {
-        world.Runtime().hero = 3;
+        world.SetHero(3);
         Hero().alive = true;
         Hero().characterClass = 0;
         // Quest 0: an item request for class 0 with condition 0 (level 10 to 0 and 1000 zen).
@@ -103,7 +103,11 @@ struct Quests
     }
     QuestContext Context()
     {
-        return QuestContext{.world = world, .random = random, .texts = &texts};
+        return QuestContext{.world = world,
+                            .quest = world.Runtime().quest,
+                            .tables = world.Runtime().tables,
+                            .random = random,
+                            .texts = &texts};
     }
     void GiveTheScroll(std::size_t cell, std::uint32_t level)
     {
@@ -129,24 +133,24 @@ TEST(Quests, TheStateOfAQuestIsReadShiftedLikeTheOriginal)
     // Byte 0: quests 0 to 3 where the GS writes them (2 bits each, quest 0 at the bottom).
     quest.states[0] = 0b10'01'11'00;
     quest.states[1] = 0b11'00'00'10;
-    EXPECT_EQ(QuestStateOf(*runtime, 0), 0);
-    EXPECT_EQ(QuestStateOf(*runtime, 1), 3);
-    EXPECT_EQ(QuestStateOf(*runtime, 2), 1);
-    EXPECT_EQ(QuestStateOf(*runtime, 3), 2);
+    EXPECT_EQ(QuestStateOf(quest, runtime->panels.delegated.quest, 0), 0);
+    EXPECT_EQ(QuestStateOf(quest, runtime->panels.delegated.quest, 1), 3);
+    EXPECT_EQ(QuestStateOf(quest, runtime->panels.delegated.quest, 2), 1);
+    EXPECT_EQ(QuestStateOf(quest, runtime->panels.delegated.quest, 3), 2);
     // Q-C841: quest 4 reads byte 1 shifted (4 − 1) · 2 = 6 bits; from quest 5, the count reaches 8 and gives 0.
-    EXPECT_EQ(QuestStateOf(*runtime, 4), 3);
-    EXPECT_EQ(QuestStateOf(*runtime, 5), 0);
-    EXPECT_EQ(QuestStateOf(*runtime, 8), 0);
+    EXPECT_EQ(QuestStateOf(quest, runtime->panels.delegated.quest, 4), 3);
+    EXPECT_EQ(QuestStateOf(quest, runtime->panels.delegated.quest, 5), 0);
+    EXPECT_EQ(QuestStateOf(quest, runtime->panels.delegated.quest, 8), 0);
     // −1: byte 0 (the signed division) shifted 30 bits; outside the 64 bytes, 0.
-    EXPECT_EQ(QuestStateOf(*runtime, -1), 0);
-    EXPECT_EQ(QuestStateOf(*runtime, 200), 0);
-    EXPECT_EQ(QuestStateOf(*runtime, -5), 0);
+    EXPECT_EQ(QuestStateOf(quest, runtime->panels.delegated.quest, -1), 0);
+    EXPECT_EQ(QuestStateOf(quest, runtime->panels.delegated.quest, 200), 0);
+    EXPECT_EQ(QuestStateOf(quest, runtime->panels.delegated.quest, -5), 0);
     // Quest 236 reads the padding at +0x21387 (byte 59) shifted (236 − 59) & 0xf · 2 = 2 bits.
     quest.byte21387 = 0b0000'1100;
-    EXPECT_EQ(QuestStateOf(*runtime, 236), 3);
+    EXPECT_EQ(QuestStateOf(quest, runtime->panels.delegated.quest, 236), 3);
 
     quest.current = 3;
-    Client::Quests::ReadTheCurrentQuestState(*runtime);
+    Client::Quests::ReadTheCurrentQuestState(quest, runtime->panels.delegated.quest);
     EXPECT_EQ(quest.currentState, 2);
 }
 
@@ -175,7 +179,7 @@ TEST(Quests, TheListOfTheA0CopiesTheStatesAndFindsTheFirstUnfinished)
     tested->Hero().byte390 = 1;
     tested->world.Runtime().quest.byte6eeda8 = 1;
     const std::array<std::uint8_t, 2> bytes{0b00'00'10'10, 0x40};
-    EXPECT_EQ(Client::Quests::ApplyTheQuestList(tested->world, 2, bytes), 0u);
+    EXPECT_EQ(Client::Quests::ApplyTheQuestList(tested->world, tested->Quest(), 2, bytes), 0u);
     EXPECT_EQ(quest.characterClass, 3);
     EXPECT_EQ(quest.evolution, 2);
     EXPECT_EQ(quest.refreshClass, 1);
@@ -195,7 +199,7 @@ TEST(Quests, TheThirdQuestDoneMarksTheHeroAndAShortA0IsFilledWithZeros)
     QuestState& quest = tested->Quest();
     // Q-C840 and P-C171: the count asks for 3 bytes and the packet carries 1; what is missing goes at 0.
     const std::array<std::uint8_t, 1> bytes{0b10'10'10'10};
-    EXPECT_EQ(Client::Quests::ApplyTheQuestList(tested->world, 3, bytes), 0u);
+    EXPECT_EQ(Client::Quests::ApplyTheQuestList(tested->world, tested->Quest(), 3, bytes), 0u);
     EXPECT_EQ(quest.states[0], 0b10'10'10'10);
     EXPECT_EQ(quest.states[1], 0);
     EXPECT_EQ(quest.states[2], 0);
@@ -217,14 +221,14 @@ TEST(Quests, AnA0OfMoreThanFiftyBytesWritesTheObjectUpToItsEnd)
     std::fill_n(bytes.begin(), 50, std::uint8_t{0xaa});
     for (std::size_t i = 50; i < bytes.size(); ++i)
         bytes[i] = static_cast<std::uint8_t>(i);
-    EXPECT_EQ(Client::Quests::ApplyTheQuestList(tested->world, 80, bytes), 4u);
+    EXPECT_EQ(Client::Quests::ApplyTheQuestList(tested->world, tested->Quest(), 80, bytes), 4u);
     EXPECT_EQ(quest.states[49], 0xaa);
     EXPECT_EQ(quest.current, 5);
     EXPECT_EQ(quest.reached, 5);
     EXPECT_EQ(quest.byte21380, 52);
     EXPECT_EQ(quest.byte21381, 53);
     EXPECT_EQ(quest.byte21382, 54);
-    EXPECT_EQ(tested->world.Runtime().panels.delegated.quest, 55);
+    EXPECT_EQ(tested->world.Panels().delegated.quest, 55);
     EXPECT_EQ(quest.dialog, 0x3938);
     EXPECT_EQ(quest.currentState, 58);
     EXPECT_EQ(quest.byte21387, 59);
@@ -235,7 +239,7 @@ TEST(Quests, AnA0OfMoreThanFiftyBytesWritesTheObjectUpToItsEnd)
     EXPECT_EQ(quest.y, 0x4b4a4948);
     EXPECT_EQ(tested->Hero().byte390, 1);
     // Up to the exact end, nothing outside.
-    EXPECT_EQ(Client::Quests::ApplyTheQuestList(tested->world, 76, bytes), 0u);
+    EXPECT_EQ(Client::Quests::ApplyTheQuestList(tested->world, tested->Quest(), 76, bytes), 0u);
 }
 
 TEST(Quests, TheA1WritesTheWholeByteAndKeepsTheHighest)
@@ -245,14 +249,14 @@ TEST(Quests, TheA1WritesTheWholeByteAndKeepsTheHighest)
     quest.reached = 9;
     quest.states[1] = 0xff;
     // Q-C843: the whole byte of the four quests, not quest 5's two bits.
-    Client::Quests::SetTheQuestState(tested->world, 5, 0x04);
+    Client::Quests::SetTheQuestState(tested->world, tested->Quest(), 5, 0x04);
     EXPECT_EQ(quest.current, 5);
     EXPECT_EQ(quest.reached, 9);
     EXPECT_EQ(quest.states[1], 0x04);
-    Client::Quests::SetTheQuestState(tested->world, 12, 0x80);
+    Client::Quests::SetTheQuestState(tested->world, tested->Quest(), 12, 0x80);
     EXPECT_EQ(quest.reached, 12);
     EXPECT_EQ(tested->Hero().byte390, 0);
-    Client::Quests::SetTheQuestState(tested->world, 3, 0x80);
+    Client::Quests::SetTheQuestState(tested->world, tested->Quest(), 3, 0x80);
     EXPECT_EQ(tested->Hero().byte390, 1);
 }
 
@@ -263,19 +267,19 @@ TEST(Quests, TheA1PastTheTwoHundredWritesTheFieldsThatFollow)
 {
     auto tested = MakeQuests();
     QuestState& quest = tested->Quest();
-    Client::Quests::SetTheQuestState(tested->world, 201, 7);
+    Client::Quests::SetTheQuestState(tested->world, tested->Quest(), 201, 7);
     EXPECT_EQ(quest.current, 7);
     EXPECT_EQ(quest.reached, 201);
-    Client::Quests::SetTheQuestState(tested->world, 204, 3);
+    Client::Quests::SetTheQuestState(tested->world, tested->Quest(), 204, 3);
     EXPECT_EQ(quest.current, 204);
     EXPECT_EQ(quest.reached, 3);
-    Client::Quests::SetTheQuestState(tested->world, 222, 2);
-    EXPECT_EQ(tested->world.Runtime().panels.delegated.quest, 2);
+    Client::Quests::SetTheQuestState(tested->world, tested->Quest(), 222, 2);
+    EXPECT_EQ(tested->world.Panels().delegated.quest, 2);
     EXPECT_EQ(quest.reached, 222);
     quest.zen = 0x00123456;
-    Client::Quests::SetTheQuestState(tested->world, 255, 0x01);
+    Client::Quests::SetTheQuestState(tested->world, tested->Quest(), 255, 0x01);
     EXPECT_EQ(quest.zen, 0x01123456u);
-    EXPECT_EQ(QuestStateOf(tested->world.Runtime(), 255), 1);
+    EXPECT_EQ(QuestStateOf(quest, tested->world.Panels().delegated.quest, 255), 1);
 }
 
 TEST(Quests, AnAvailableQuestChecksItsConditionsWithTheOwnRecordOpen)
@@ -360,7 +364,7 @@ TEST(Quests, AQuestInProgressShowsWhetherTheItemsAreThere)
     const auto missing = Client::Quests::RefreshTheQuest(tested->Context(), Client::Quests::QuestInProgress);
     ASSERT_TRUE(missing.HasValue());
     EXPECT_EQ(quest.dialog, 11);
-    const auto none = Client::Quests::CanCompleteTheQuest(tested->world);
+    const auto none = Client::Quests::CanCompleteTheQuest(tested->world, quest);
     ASSERT_TRUE(none.HasValue());
     EXPECT_FALSE(none.Value());
 
@@ -369,12 +373,12 @@ TEST(Quests, AQuestInProgressShowsWhetherTheItemsAreThere)
     ASSERT_TRUE(found.HasValue());
     EXPECT_EQ(found.Value(), Client::Quests::QuestInProgress);
     EXPECT_EQ(quest.dialog, 12);
-    const auto complete = Client::Quests::CanCompleteTheQuest(tested->world);
+    const auto complete = Client::Quests::CanCompleteTheQuest(tested->world, quest);
     ASSERT_TRUE(complete.HasValue());
     EXPECT_TRUE(complete.Value());
     // Without item requests for the class, no.
     quest.records[0].entries[0].kind = 0;
-    const auto noItems = Client::Quests::CanCompleteTheQuest(tested->world);
+    const auto noItems = Client::Quests::CanCompleteTheQuest(tested->world, quest);
     ASSERT_TRUE(noItems.HasValue());
     EXPECT_FALSE(noItems.Value());
     EXPECT_EQ(tested->random.State(), Client::Crt::CrtRandom(Seed).State());
@@ -463,50 +467,47 @@ TEST(Quests, OpeningTheDialogShowsTheQuestWithItsAnswers)
 {
     auto tested = MakeQuests();
     QuestState& quest = tested->Quest();
-    Client::Kernel::WorldRuntime& runtime = tested->world.Runtime();
     quest.characterClass = 0;
     quest.states[0] = Client::Quests::QuestAvailable;
-    runtime.panels.field78abb00 = 7;
+    tested->world.Panels().field78abb00 = 7;
     ASSERT_TRUE(Client::Quests::OpenTheQuestDialog(tested->Context(), -1).HasValue());
-    EXPECT_EQ(runtime.panels.delegated.quest, Client::Quests::QuestDialogWindow);
-    EXPECT_EQ(runtime.panels.field78abb00, 0);
-    EXPECT_EQ(runtime.dialogBox.dialogIndex, 10);
-    EXPECT_EQ(Client::Ui::DialogRow(runtime.dialogBox, 0), "Un texto inventado");
-    EXPECT_EQ(runtime.dialogBox.answerCount, 2);
-    EXPECT_EQ(Client::Ui::DialogAnswer(runtime.dialogBox, 0), "1) Acepto");
-    EXPECT_EQ(Client::Ui::DialogAnswer(runtime.dialogBox, 1), "2) Ahora no");
+    EXPECT_EQ(tested->world.Panels().delegated.quest, Client::Quests::QuestDialogWindow);
+    EXPECT_EQ(tested->world.Panels().field78abb00, 0);
+    EXPECT_EQ(tested->world.DialogBox().dialogIndex, 10);
+    EXPECT_EQ(Client::Ui::DialogRow(tested->world.DialogBox(), 0), "Un texto inventado");
+    EXPECT_EQ(tested->world.DialogBox().answerCount, 2);
+    EXPECT_EQ(Client::Ui::DialogAnswer(tested->world.DialogBox(), 0), "1) Acepto");
+    EXPECT_EQ(Client::Ui::DialogAnswer(tested->world.DialogBox(), 1), "2) Ahora no");
 }
 
 TEST(Quests, ADialogWithoutAnswersShowsTheCloseText)
 {
     auto tested = MakeQuests();
     QuestState& quest = tested->Quest();
-    Client::Kernel::WorldRuntime& runtime = tested->world.Runtime();
     quest.characterClass = 0;
     ASSERT_TRUE(Client::Quests::OpenTheQuestDialog(tested->Context(), 0).HasValue());
     // State 0: no case; +0x21384 stays as it was (0), and dialog 0 has no text or answers.
-    EXPECT_EQ(runtime.dialogBox.dialogIndex, 0);
-    EXPECT_EQ(runtime.dialogBox.answerCount, 1);
-    EXPECT_EQ(Client::Ui::DialogAnswer(runtime.dialogBox, 0), "1) Cerrar");
+    EXPECT_EQ(tested->world.DialogBox().dialogIndex, 0);
+    EXPECT_EQ(tested->world.DialogBox().answerCount, 1);
+    EXPECT_EQ(Client::Ui::DialogAnswer(tested->world.DialogBox(), 0), "1) Cerrar");
 }
 
 TEST(Quests, TheListShowsTheHighestAndGoesBackToTheCurrent)
 {
     auto tested = MakeQuests();
     QuestState& quest = tested->Quest();
-    Client::Kernel::WorldRuntime& runtime = tested->world.Runtime();
     quest.characterClass = 1;
     quest.reached = 1;
     quest.byte21380 = 4;
     quest.byte21381 = 5;
     quest.states[0] = 0b00'00'10'00;
     ASSERT_TRUE(Client::Quests::OpenTheQuestList(tested->Context(), 0).HasValue());
-    EXPECT_EQ(runtime.panels.delegated.quest, Client::Quests::QuestListWindow);
+    EXPECT_EQ(tested->world.Panels().delegated.quest, Client::Quests::QuestListWindow);
     EXPECT_EQ(quest.byte21380, 0);
     EXPECT_EQ(quest.byte21381, 0);
     // Quest 1 read with the 2-bit shift: done, dialog 33.
     EXPECT_EQ(quest.dialog, 33);
-    EXPECT_EQ(runtime.dialogBox.dialogIndex, 33);
+    EXPECT_EQ(tested->world.DialogBox().dialogIndex, 33);
     EXPECT_EQ(quest.current, 0);
 }
 

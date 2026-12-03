@@ -6,7 +6,6 @@
 #include "Kernel/ActorState.h"
 #include "Pets/DarkSpirit.h"
 #include "Kernel/WorldEntryResources.h"
-#include "Kernel/WorldRuntime.h"
 #include "Kernel/WorldState.h"
 #include "Audio/SoundId.h"
 #include "Models/Cloth.h"
@@ -20,13 +19,6 @@ namespace
 {
 constexpr std::uint8_t ChargingState = 5;
 constexpr std::uint8_t ShoutingState = 6;
-
-// 0x4164f0(state); the far count is +0x6c.
-void SetRavenState(DarkSpirit& spirit, std::uint8_t state)
-{
-    spirit.far = 0;
-    spirit.state = state;
-}
 } // namespace
 
 void ApplyPetOrder(const Protocol::Pets::PetOrder& order, Kernel::WorldState& world)
@@ -62,11 +54,11 @@ void ApplyPetAttack(const Protocol::Pets::PetAttack& attack, const Kernel::World
     const auto state = static_cast<std::uint8_t>(attack.kind + 5);
     if ((owner.flags78 & Hidden) == Hidden)
     {
-        SetRavenState(spirit, state);
+        SetSpiritState(spirit, state);
         return;
     }
     spirit.byte38d = 0;
-    SetRavenState(spirit, state);
+    SetSpiritState(spirit, state);
     if (spirit.state == ChargingState)
     {
         spirit.byte1ad = 1;
@@ -74,10 +66,10 @@ void ApplyPetAttack(const Protocol::Pets::PetAttack& attack, const Kernel::World
         const int roll = resources.cloth.random.Next() % 10;
         spirit.floatF0 = 0.5f;
         spirit.speed = static_cast<float>(roll) + 20.0f;
-        world.Runtime().RequestSound(Audio::SoundId{0x1d2});
+        world.RequestSound(Audio::SoundId{0x1d2});
         return;
     }
     if (spirit.state == ShoutingState)
-        world.Runtime().RequestSound(Audio::SoundId{0x1d0});
+        world.RequestSound(Audio::SoundId{0x1d0});
 }
 } // namespace Client::Pets::In

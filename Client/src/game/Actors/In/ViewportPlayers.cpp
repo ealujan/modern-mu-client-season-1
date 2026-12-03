@@ -13,7 +13,6 @@
 #include "Kernel/ActorSearch.h"
 #include "Kernel/ActorState.h"
 #include "Kernel/CharacterClass.h"
-#include "Kernel/WorldRuntime.h"
 #include "Kernel/WorldState.h"
 #include "Maps/MapId.h"
 #include "Models/Animation.h"
@@ -146,7 +145,6 @@ Core::Expected<void, std::string> ApplyPlayerRecord(const Protocol::Actors::Play
                                                     const IViewportHooks& hooks)
 {
     Kernel::WorldState& world = resources.world;
-    Kernel::WorldRuntime& runtime = world.Runtime();
     constexpr std::uint8_t StateMask = 0xf;
     const std::uint8_t state = record.classAndState & StateMask;
     // 0x4c88e2..0x4c8965.
@@ -158,8 +156,8 @@ Core::Expected<void, std::string> ApplyPlayerRecord(const Protocol::Actors::Play
             kept = KeepFrom(world.Actors()[previous]);
     }
     // 0x4c8968..0x4c8992.
-    const ActorConstructionContext construction{Kernel::TerrainOf(resources), runtime.map, Terrain::CullingScene::Game,
-                                                resources.camera.fixedHeight};
+    const ActorConstructionContext construction{Kernel::TerrainOf(resources), world.CurrentMap(),
+                                                Terrain::CullingScene::Game, resources.camera.fixedHeight};
     const auto created = CreateActor(world, record.key, Tables::PlayerSkeletonModel, {record.x, record.y, 0.0f},
                                      construction, resources.cloth);
     if (!created.HasValue())
@@ -176,7 +174,8 @@ Core::Expected<void, std::string> ApplyPlayerRecord(const Protocol::Actors::Play
     if (auto started = StartTheState(actor, state, packet, resources, hooks); !started.HasValue())
         return started;
     // 0x4c8adc..0x4c8aec.
-    if (auto flagged = ApplyEffectFlags(actor, record.effects, index == runtime.hero, resources); !flagged.HasValue())
+    if (auto flagged = ApplyEffectFlags(actor, record.effects, index == world.HeroIndex(), resources);
+        !flagged.HasValue())
         return flagged;
     WriteTheCells(actor, record.x, record.y, resources.cloth.random);
     actor.angles.z = AngleOf(record.directionAndPk);
@@ -185,7 +184,7 @@ Core::Expected<void, std::string> ApplyPlayerRecord(const Protocol::Actors::Play
     // 0x4c91aa..0x4c91e1: in Kalima (24..29 and 36), 0x530860(0x610, position, position, angles, 8, player, 20, −1, 0,
     // 0, −1), without rand(): the class of the Atlans fish with the ActorState as owner. With the joints full it
     // creates nothing and goes on.
-    if (IsKalimaMap(runtime.map))
+    if (IsKalimaMap(world.CurrentMap()))
     {
         if (auto beam = hooks.CreateTheKalimaBeam(actor); !beam.HasValue())
             return Core::Unexpected(std::format("0x4c91dc: {}", beam.Error()));
@@ -203,7 +202,7 @@ Core::Expected<void, std::string> ApplyPlayerRecord(const Protocol::Actors::Play
         actor.flags78 = kept->flags78;
     }
     // 0x4c9249..0x4c9256.
-    ApplyCastleSiegeFlags(actor, record.effects, runtime.map);
+    ApplyCastleSiegeFlags(actor, record.effects, world.CurrentMap());
     return hooks.RefreshTheSiegePanel();
 }
 } // namespace

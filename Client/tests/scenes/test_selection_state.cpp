@@ -5,6 +5,7 @@
 #include "Crt/CrtRandom.h"
 #include "Data/Terrain/TerrainAttributes.h"
 #include "Data/Terrain/TerrainHeights.h"
+#include "Maps/MapId.h"
 #include "Protocol/FrontEnd/CharacterList.h"
 #include "Models/Cloth.h"
 #include "Guild/GuildState.h"
@@ -76,7 +77,7 @@ protected:
     void SetUp() override
     {
         m_state.BeginSelection();
-        m_state.RetainTerrain(55, TerrainOf(100.0f));
+        m_state.RetainTerrain(Client::Maps::MapId{55}, TerrainOf(100.0f));
     }
 
     Client::Core::Expected<void, std::string> ApplyList(const CharacterList& list)
@@ -91,7 +92,7 @@ protected:
 
     WorldState m_world;
     Client::Terrain::TerrainState m_terrain;
-    SelectionState m_state{m_world};
+    SelectionState m_state{m_world, m_world.Runtime().guild};
     Client::Camera::GameCamera m_camera;
     Client::Camera::GameCameraInput m_input;
 };
@@ -104,7 +105,7 @@ TEST_F(SelectionStateTest, ConstructionReadsTheInitialCellBeforePlacingTheSlot)
     {
         terrain.heights->cells[cell] = 100.0f;
     }
-    m_state.RetainTerrain(55, std::move(terrain));
+    m_state.RetainTerrain(Client::Maps::MapId{55}, std::move(terrain));
     ASSERT_TRUE(ApplyList(List({Entry()})).HasValue());
     EXPECT_EQ(m_state.Slots()[0].position.x, 12880.0f);
     EXPECT_EQ(m_state.Slots()[0].position.y, 15046.0f);
@@ -124,7 +125,7 @@ TEST_F(SelectionStateTest, TheListEndsTheWarAndMarksTheHerosGuild)
     guild.warType = 1;
     guild.rivalIndex = 4;
     guild.rival = {'R', 'i', 'v', 'a', 'l', '\0', '\0', '\0', '\0'};
-    m_world.Runtime().hero = 7;
+    m_world.SetHero(7);
     m_world.Actors()[7].alive = true;
     m_world.Actors()[7].word1f2 = 2;
     auto& partner = m_world.Actors()[20];
@@ -280,7 +281,7 @@ TEST_F(SelectionStateTest, AnEmptyListIsReceivedWithoutAConstructor)
     ASSERT_TRUE(ApplyList(List({})).HasValue());
     EXPECT_TRUE(m_state.HasReceivedList());
     EXPECT_FALSE(m_state.IsInitialized());
-    EXPECT_EQ(m_state.Map(), 55);
+    EXPECT_EQ(Client::Maps::Number(m_state.Map()), 55);
     EXPECT_EQ(m_state.Slots()[0].revision, 0u);
 }
 
@@ -322,9 +323,9 @@ TEST_F(SelectionStateTest, TheOffsetUsesTheExactWorldGuardAndWorldEightOrTen)
     {
         SCOPED_TRACE(test.map);
         WorldState world;
-        SelectionState state(world);
+        SelectionState state(world, world.Runtime().guild);
         state.BeginSelection();
-        state.RetainTerrain(test.map, TerrainOf(100.0f));
+        state.RetainTerrain(Client::Maps::MapId{test.map}, TerrainOf(100.0f));
         ASSERT_TRUE(state.ApplyCharacterList(List({Entry(0, true)}), m_camera, m_input).HasValue());
         ASSERT_TRUE(state.ApplyCreatedCharacter(Entry(), m_camera, m_input).HasValue());
         EXPECT_EQ(state.Slots()[0].position.z, test.expected);
@@ -336,7 +337,7 @@ TEST_F(SelectionStateTest, NewSafetyComesFromAttributeZeroAndCancelsTheOldPetOff
     ASSERT_TRUE(ApplyList(List({Entry(0, true)})).HasValue());
     auto terrain = TerrainOf(200.0f);
     terrain.attributes->cells[0] = 1;
-    m_state.RetainTerrain(8, std::move(terrain));
+    m_state.RetainTerrain(Client::Maps::MapId{8}, std::move(terrain));
     ASSERT_TRUE(Create(Entry()).HasValue());
     EXPECT_EQ(m_state.Slots()[0].position.z, 200.0f);
 }
@@ -362,7 +363,7 @@ TEST_F(SelectionStateTest, HeightIsSkippedOnlyInScenesZeroOneAndThree)
 TEST_F(SelectionStateTest, FixedHeightIsLiveAndIsNotResetToItsPeInitializer)
 {
     m_camera.fixedHeight = 87.25f;
-    m_state.RetainTerrain(55, TerrainOf(400.0f, 0x40));
+    m_state.RetainTerrain(Client::Maps::MapId{55}, TerrainOf(400.0f, 0x40));
     ASSERT_TRUE(ApplyList(List({Entry(0, true)})).HasValue());
     ASSERT_TRUE(Create(Entry()).HasValue());
     EXPECT_EQ(m_state.Slots()[0].position.z, 117.25f);
@@ -372,7 +373,7 @@ TEST_F(SelectionStateTest, FixedHeightIsLiveAndIsNotResetToItsPeInitializer)
 TEST_F(SelectionStateTest, TheBranchWithoutAnOffsetPreservesNegativeZero)
 {
     m_camera.fixedHeight = -0.0f;
-    m_state.RetainTerrain(55, TerrainOf(400.0f, 0x40));
+    m_state.RetainTerrain(Client::Maps::MapId{55}, TerrainOf(400.0f, 0x40));
     ASSERT_TRUE(ApplyList(List({Entry()})).HasValue());
     EXPECT_EQ(std::bit_cast<std::uint32_t>(m_state.Slots()[0].position.z), 0x80000000u);
     EXPECT_EQ(std::bit_cast<std::uint32_t>(m_input.hero.z), 0x80000000u);
@@ -383,7 +384,7 @@ TEST_F(SelectionStateTest, TheHeightIsStoredAsFloatOnlyAfterAddingThePetOffset)
     ASSERT_TRUE(ApplyList(List({Entry(0, true)})).HasValue());
     auto terrain = TerrainOf(1.00000095367431640625f);
     terrain.heights->cells[0] = 1.00000107288360595703125f;
-    m_state.RetainTerrain(55, std::move(terrain));
+    m_state.RetainTerrain(Client::Maps::MapId{55}, std::move(terrain));
     ASSERT_TRUE(Create(Entry()).HasValue());
     // h=1+2^-20+2^-25; h+30 rounds to 31+2^-19. Rounding h first would give 31.
     EXPECT_EQ(std::bit_cast<std::uint32_t>(m_state.Slots()[0].position.z), 0x41f80001u);
@@ -413,14 +414,14 @@ TEST_F(SelectionStateTest, DrawingWritesAllFiveHeightsAndLeavesTheirPositionsAnd
 // outside them, the construction does not move it and the draw does not give it the selection's Z.
 TEST_F(SelectionStateTest, TheCameraFollowsAHeroPublishedByTheGame)
 {
-    m_world.Runtime().hero = 4;
+    m_world.SetHero(4);
     m_input.hero = {7.0f, 8.0f, 9.0f};
     ASSERT_TRUE(ApplyList(List({Entry(0), Entry(4)})).HasValue());
     EXPECT_EQ(m_input.hero, m_state.Slots()[4].position);
     m_state.DrawSelection(m_input);
     EXPECT_EQ(m_input.hero.z, 163.0f);
 
-    m_world.Runtime().hero = 237;
+    m_world.SetHero(237);
     m_input.hero = {7.0f, 8.0f, 9.0f};
     ASSERT_TRUE(ApplyList(List({Entry(0), Entry(4)})).HasValue());
     EXPECT_EQ(m_input.hero, (glm::vec3{7.0f, 8.0f, 9.0f}));
@@ -494,19 +495,19 @@ TEST_F(SelectionStateTest, TheFiveSlotsAreTheFirstRecordsOfTheDurablePool)
 // leave it in the pool's WorldRuntime, not in a copy of the selection.
 TEST_F(SelectionStateTest, TheTablesWriteTheLiveMapOfTheWorldState)
 {
-    EXPECT_EQ(m_world.Runtime().map, 55);
-    m_state.BorrowTerrain(8, nullptr);
-    EXPECT_EQ(m_world.Runtime().map, 8);
-    EXPECT_EQ(m_state.Map(), 8);
-    m_state.RetainTerrain(54, TerrainOf(100.0f));
-    EXPECT_EQ(m_world.Runtime().map, 54);
-    EXPECT_EQ(m_state.Map(), 54);
+    EXPECT_EQ(Client::Maps::Number(m_world.CurrentMap()), 55);
+    m_state.BorrowTerrain(Client::Maps::MapId{8}, nullptr);
+    EXPECT_EQ(Client::Maps::Number(m_world.CurrentMap()), 8);
+    EXPECT_EQ(Client::Maps::Number(m_state.Map()), 8);
+    m_state.RetainTerrain(Client::Maps::MapId{54}, TerrainOf(100.0f));
+    EXPECT_EQ(Client::Maps::Number(m_world.CurrentMap()), 54);
+    EXPECT_EQ(Client::Maps::Number(m_state.Map()), 54);
 }
 
 TEST_F(SelectionStateTest, MissingTablesFailExplicitlyEvenWhenTheSceneSkipsHeight)
 {
     WorldState world;
-    SelectionState state(world);
+    SelectionState state(world, world.Runtime().guild);
     state.SetScene(CullingScene::Other);
     const CharacterList events = List({Entry()});
     const auto applied = state.ApplyCharacterList(events, m_camera, m_input);
@@ -522,7 +523,7 @@ TEST_F(SelectionStateTest, MissingTablesKeepTheNativeConstructorRandomsAndPartia
 {
     constexpr std::uint32_t Seed = 0x12345678;
     Client::Models::ClothWorld cloth{.random = Client::Crt::CrtRandom(Seed)};
-    m_state.BorrowTerrain(55, nullptr);
+    m_state.BorrowTerrain(Client::Maps::MapId{55}, nullptr);
     const CharacterList events = List({Entry(3)});
 
     const auto applied = m_state.ApplyCharacterList(events, m_camera, m_input, &cloth);
@@ -539,7 +540,7 @@ TEST_F(SelectionStateTest, BorrowingTheOwnedTerrainDoesNotDestroyItsTables)
 {
     const auto* terrain = m_state.Terrain();
     ASSERT_NE(terrain, nullptr);
-    m_state.BorrowTerrain(8, terrain);
+    m_state.BorrowTerrain(Client::Maps::MapId{8}, terrain);
     EXPECT_EQ(m_state.Terrain(), terrain);
     ASSERT_TRUE(ApplyList(List({Entry()})).HasValue());
     EXPECT_EQ(m_input.hero.z, 100.0f);
@@ -548,11 +549,11 @@ TEST_F(SelectionStateTest, BorrowingTheOwnedTerrainDoesNotDestroyItsTables)
 TEST_F(SelectionStateTest, BorrowedTablesStayLiveUntilOwnershipIsTransferred)
 {
     auto terrain = TerrainOf(200.0f);
-    m_state.BorrowTerrain(55, &terrain);
+    m_state.BorrowTerrain(Client::Maps::MapId{55}, &terrain);
     terrain.heights->cells.fill(300.0f);
     ASSERT_TRUE(ApplyList(List({Entry()})).HasValue());
     EXPECT_EQ(m_input.hero.z, 300.0f);
-    m_state.RetainTerrain(55, std::move(terrain));
+    m_state.RetainTerrain(Client::Maps::MapId{55}, std::move(terrain));
     ASSERT_TRUE(Create(Entry()).HasValue());
     EXPECT_EQ(m_input.hero.z, 300.0f);
 }
@@ -561,7 +562,7 @@ TEST_F(SelectionStateTest, AnEmptyListRefreshesTheLiveLogicalZeroAttributeWithou
 {
     m_input.cellAttribute = 7;
     m_input.hero = {7.0f, 8.0f, 9.0f};
-    m_state.RetainTerrain(55, TerrainOf(200.0f, 0x140));
+    m_state.RetainTerrain(Client::Maps::MapId{55}, TerrainOf(200.0f, 0x140));
     ASSERT_TRUE(ApplyList(List({})).HasValue());
     EXPECT_EQ(m_input.cellAttribute, 0x40u);
     EXPECT_EQ(m_input.hero.z, 9.0f);
@@ -570,13 +571,13 @@ TEST_F(SelectionStateTest, AnEmptyListRefreshesTheLiveLogicalZeroAttributeWithou
 TEST_F(SelectionStateTest, RefreshReadsBorrowedAttributeChangesAndPreservesInputWhenTablesAreMissing)
 {
     auto terrain = TerrainOf(200.0f, 0x140);
-    m_state.BorrowTerrain(55, &terrain);
+    m_state.BorrowTerrain(Client::Maps::MapId{55}, &terrain);
     m_state.RefreshCameraAttribute(m_input);
     EXPECT_EQ(m_input.cellAttribute, 0x40u);
     terrain.attributes->cells[0] = 0x104;
     m_state.RefreshCameraAttribute(m_input);
     EXPECT_EQ(m_input.cellAttribute, 4u);
-    m_state.BorrowTerrain(55, nullptr);
+    m_state.BorrowTerrain(Client::Maps::MapId{55}, nullptr);
     m_state.RefreshCameraAttribute(m_input);
     EXPECT_EQ(m_input.cellAttribute, 4u);
 }
@@ -587,7 +588,7 @@ TEST_F(SelectionStateTest, InitializationWaitsForAListAndReturnsLoadFailures)
     ASSERT_TRUE(m_state.InitializeSelection(&Client::Session::LoadTheSelectionMap, empty.Path(), m_terrain, m_input)
                     .HasValue());
     EXPECT_FALSE(m_state.IsInitialized());
-    EXPECT_EQ(m_state.Map(), 55);
+    EXPECT_EQ(Client::Maps::Number(m_state.Map()), 55);
     ASSERT_TRUE(ApplyList(List({})).HasValue());
     const auto initialized =
         m_state.InitializeSelection(&Client::Session::LoadTheSelectionMap, empty.Path(), m_terrain, m_input);
@@ -595,10 +596,10 @@ TEST_F(SelectionStateTest, InitializationWaitsForAListAndReturnsLoadFailures)
     EXPECT_FALSE(initialized.Error().empty());
     EXPECT_FALSE(m_state.IsInitialized());
     // 0x633f44 writes the 54 into 0x6c9dd0 before the load (0x61a560), which is the one that fails.
-    EXPECT_EQ(m_state.Map(), 54);
+    EXPECT_EQ(Client::Maps::Number(m_state.Map()), 54);
     ASSERT_TRUE(m_state.Failure().has_value());
     const CharacterEntry missing = Entry();
-    m_state.BorrowTerrain(55, nullptr);
+    m_state.BorrowTerrain(Client::Maps::MapId{55}, nullptr);
     EXPECT_FALSE(m_state.ApplyCreatedCharacter(missing, m_camera, m_input).HasValue());
     EXPECT_EQ(*m_state.Failure(), initialized.Error());
 }
@@ -607,18 +608,18 @@ TEST_F(SelectionStateTest, InitializationWaitsForAListAndReturnsLoadFailures)
 // (BeginSelection, 0x6342cb). Without the list it is neither loaded nor marked.
 TEST_F(SelectionStateTest, TheWorld54LoadMarksTheLoadedWorld)
 {
-    EXPECT_FALSE(m_world.Runtime().drawingEnabled);
+    EXPECT_FALSE(m_world.DrawingEnabled());
     const Client::Tests::TemporaryFolder empty("selection-state-drawing");
     ASSERT_TRUE(m_state.InitializeSelection(&Client::Session::LoadTheSelectionMap, empty.Path(), m_terrain, m_input)
                     .HasValue());
-    EXPECT_FALSE(m_world.Runtime().drawingEnabled);
+    EXPECT_FALSE(m_world.DrawingEnabled());
     ASSERT_TRUE(ApplyList(List({})).HasValue());
 
     // The empty folder makes the load fail, which comes after the mark.
     EXPECT_FALSE(m_state.InitializeSelection(&Client::Session::LoadTheSelectionMap, empty.Path(), m_terrain, m_input)
                      .HasValue());
 
-    EXPECT_TRUE(m_world.Runtime().drawingEnabled);
+    EXPECT_TRUE(m_world.DrawingEnabled());
 }
 
 TEST_F(SelectionStateTest, TheWorld54LoadClearsLiveEffectsBeforeAFileFailure)
@@ -661,11 +662,11 @@ TEST_F(GoldenSelectionStateTest, TheFirstListUsesLoginTablesAndOnlyTheNextConstr
 {
     WorldState world;
     Client::Terrain::TerrainState terrain;
-    SelectionState state(world);
+    SelectionState state(world, world.Runtime().guild);
     Client::Camera::GameCamera camera;
     Client::Camera::GameCameraInput input;
     state.BeginSelection();
-    state.RetainTerrain(55, TerrainOf(987.0f));
+    state.RetainTerrain(Client::Maps::MapId{55}, TerrainOf(987.0f));
     const CharacterList events = List({Entry()});
     ASSERT_TRUE(state.ApplyCharacterList(events, camera, input).HasValue());
     EXPECT_EQ(input.hero.z, 987.0f);
@@ -673,9 +674,9 @@ TEST_F(GoldenSelectionStateTest, TheFirstListUsesLoginTablesAndOnlyTheNextConstr
         state.InitializeSelection(&Client::Session::LoadTheSelectionMap, m_dataRoot, terrain, input);
     ASSERT_TRUE(initialized.HasValue()) << initialized.Error();
     ASSERT_TRUE(state.IsInitialized());
-    EXPECT_EQ(state.Map(), 54);
+    EXPECT_EQ(Client::Maps::Number(state.Map()), 54);
     // 0x633f20 leaves the 54 as the WorldState's current world (06, "Al entrar").
-    EXPECT_EQ(world.Runtime().map, 54);
+    EXPECT_EQ(Client::Maps::Number(world.CurrentMap()), 54);
     EXPECT_EQ(input.map, 54u);
     EXPECT_EQ(input.hero.z, 987.0f);
     EXPECT_EQ(state.Slots()[0].revision, 1u);
@@ -690,12 +691,12 @@ TEST_F(GoldenSelectionStateTest, AnEmptyListLoads54WithoutInventingHeroConstruct
 {
     WorldState world;
     Client::Terrain::TerrainState terrain;
-    SelectionState state(world);
+    SelectionState state(world, world.Runtime().guild);
     Client::Camera::GameCamera camera;
     Client::Camera::GameCameraInput input;
     input.hero = {7.0f, 8.0f, 9.0f};
     state.BeginSelection();
-    state.RetainTerrain(55, TerrainOf(900.0f, 0x40));
+    state.RetainTerrain(Client::Maps::MapId{55}, TerrainOf(900.0f, 0x40));
     const CharacterList events = List({});
     ASSERT_TRUE(state.ApplyCharacterList(events, camera, input).HasValue());
     EXPECT_EQ(input.cellAttribute, 0x40u);

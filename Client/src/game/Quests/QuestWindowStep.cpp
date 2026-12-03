@@ -8,7 +8,6 @@
 #include "Quests/QuestState.h"
 #include "Quests/Quests.h"
 #include "Kernel/MouseState.h"
-#include "Kernel/WorldRuntime.h"
 #include "Kernel/WorldState.h"
 #include "Ui/GameDialogs.h"
 #include "Ui/GameUiState.h"
@@ -86,7 +85,8 @@ bool MouseIn(const Ui::GameUiContext& context, std::int32_t left, std::int32_t t
 // The C3 A2 of 0x419bd0 (0x419d13.. and 0x41a35b..) and of 0x41a9e0 (0x41aaa1..): C1 05 A2 with +0x2137e and 1, the
 // XOR32 and the delivery in C3, with the padding rand() (0x419fc1, 0x41a60d, 0x41ad4f) and the serial (0x5767913)
 // through the protection table, which draws another on closing.
-Core::Expected<void, std::string> SendTheQuestState(const Ui::GameUiContext& context, std::string_view where)
+Core::Expected<void, std::string> SendTheQuestState(const Ui::GameUiContext& context, const QuestState& quest,
+                                                    std::string_view where)
 {
     if (context.requests == nullptr)
         return Core::Unexpected(std::format("{}: el C3 A2 sin el cable", where));
@@ -95,7 +95,7 @@ Core::Expected<void, std::string> SendTheQuestState(const Ui::GameUiContext& con
     {
         const Models::LogicalAccess serial(serialDepth, context.random, Models::SerialCloseRandoms);
     }
-    context.requests->SendSetQuest(context.world.Runtime().quest.current, QuestInProgress);
+    context.requests->SendSetQuest(quest.current, QuestInProgress);
     return {};
 }
 
@@ -104,15 +104,14 @@ Core::Expected<void, std::string> CloseTheQuestWindow(const Ui::GameUiContext& c
 {
     if (context.requests == nullptr)
         return Core::Unexpected(std::format("{}: 0x419900 manda el C1 03 31 sin el cable", where));
-    context.world.Runtime().panels.delegated.quest = 0;
+    context.world.Panels().delegated.quest = 0;
     context.requests->SendWindowClose();
     return {};
 }
 
 Core::Expected<const Tables::DialogRecord*, std::string>
-DialogRecordOf(const Kernel::WorldRuntime& runtime, std::int32_t index, std::int32_t answer, std::string_view where)
+DialogRecordOf(const Tables::DialogTable& table, std::int32_t index, std::int32_t answer, std::string_view where)
 {
-    const Tables::DialogTable& table = runtime.tables.dialogs;
     if (index < 0 || static_cast<std::size_t>(index) >= table.size() ||
         static_cast<std::size_t>(answer) >= Tables::DialogAnswerCount)
     {
@@ -123,18 +122,17 @@ DialogRecordOf(const Kernel::WorldRuntime& runtime, std::int32_t index, std::int
 }
 
 // 0x419bd0.
-Core::Expected<void, std::string> StepTheQuestAnswers(const Ui::GameUiContext& context)
+Core::Expected<void, std::string> StepTheQuestAnswers(const Ui::GameUiContext& context, QuestState& quest,
+                                                      const Tables::TablesState& tables)
 {
-    Kernel::WorldRuntime& runtime = context.world.Runtime();
-    QuestState& quest = runtime.quest;
-    Ui::DialogBoxState& box = runtime.dialogBox;
-    Kernel::MouseState& mouse = runtime.mouse;
+    Ui::DialogBoxState& box = context.world.DialogBox();
+    Kernel::MouseState& mouse = context.world.Mouse();
     // 0x419bf7..0x419c22: ((7 − (answers + lines)) · 0x12) / 2 + lines · 0x12 + 0x42, the signed division.
     const std::int32_t answers = box.answerCount;
     std::int32_t top =
         ((static_cast<std::int32_t>(Ui::DialogRowCount) - (answers + box.lineCount)) * Ui::DialogLineStep) / 2 +
         box.lineCount * Ui::DialogLineStep + AnswersTop;
-    if (quest.currentState != QuestInProgress && runtime.panels.delegated.quest == QuestDialogWindow)
+    if (quest.currentState != QuestInProgress && context.world.Panels().delegated.quest == QuestDialogWindow)
         top = AnswersTopWithoutTheQuest;
     // 0x419c3f..0x419c7e: leaves with nothing.
     if (context.mouseY < 0)
@@ -156,10 +154,11 @@ Core::Expected<void, std::string> StepTheQuestAnswers(const Ui::GameUiContext& c
     if (row < 0)
         return {};
     // 0x419cbd..0x419cc7: the answer's action, [0x6d5e28] · 0x100 + row dwords from 0x7688c18.
-    const auto record = DialogRecordOf(runtime, box.dialogIndex, row, "0x419cc7");
+    const auto record = DialogRecordOf(tables.dialogs, box.dialogIndex, row, "0x419cc7");
     if (!record.HasValue())
         return Core::Unexpected(record.Error());
-    const QuestContext questContext{.world = context.world, .random = context.random, .texts = context.texts};
+    const QuestContext questContext{
+        .world = context.world, .quest = quest, .tables = tables, .random = context.random, .texts = context.texts};
     bool failed = false;
     switch (record.Value()->actions[static_cast<std::size_t>(row)])
     {
@@ -173,12 +172,12 @@ Core::Expected<void, std::string> StepTheQuestAnswers(const Ui::GameUiContext& c
         {
             failed = true;
             if (auto shown =
-                    Ui::ShowTheQuestDialog(box, runtime.dialogs, &runtime.tables.dialogs, context.texts, quest.dialog);
+                    Ui::ShowTheQuestDialog(box, context.world.Dialogs(), &tables.dialogs, context.texts, quest.dialog);
                 !shown.HasValue())
                 return shown;
             break;
         }
-        if (auto sent = SendTheQuestState(context, "0x419d13"); !sent.HasValue())
+        if (auto sent = SendTheQuestState(context, quest, "0x419d13"); !sent.HasValue())
             return sent;
         break;
     }
@@ -190,36 +189,35 @@ Core::Expected<void, std::string> StepTheQuestAnswers(const Ui::GameUiContext& c
         break;
     case static_cast<std::int32_t>(Tables::DialogAction::Accept):
         SpendTheClick(mouse);
-        if (auto sent = SendTheQuestState(context, "0x41a35b"); !sent.HasValue())
+        if (auto sent = SendTheQuestState(context, quest, "0x41a35b"); !sent.HasValue())
             return sent;
         break;
     default:
         break;
     }
     // 0x41a996..0x41a99a: with any action.
-    runtime.RequestSound(ButtonSound);
+    context.world.RequestSound(ButtonSound);
     // 0x41a99f..0x41a9c5: the dialog it leads to, with [0x6d5e28] read again.
-    const auto now = DialogRecordOf(runtime, box.dialogIndex, row, "0x41a9b0");
+    const auto now = DialogRecordOf(tables.dialogs, box.dialogIndex, row, "0x41a9b0");
     if (!now.HasValue())
         return Core::Unexpected(now.Error());
     const std::int32_t next = now.Value()->next[static_cast<std::size_t>(row)];
     if (next <= 0 || failed)
         return {};
-    return Ui::ShowTheQuestDialog(box, runtime.dialogs, &runtime.tables.dialogs, context.texts, next);
+    return Ui::ShowTheQuestDialog(box, context.world.Dialogs(), &tables.dialogs, context.texts, next);
 }
 
 // 0x41a9e0.
-Core::Expected<void, std::string> StepTheQuestDialog(const Ui::GameUiContext& context)
+Core::Expected<void, std::string> StepTheQuestDialog(const Ui::GameUiContext& context, QuestState& quest,
+                                                     const Tables::TablesState& tables)
 {
-    Kernel::WorldRuntime& runtime = context.world.Runtime();
-    const QuestState& quest = runtime.quest;
-    Kernel::MouseState& mouse = runtime.mouse;
+    Kernel::MouseState& mouse = context.world.Mouse();
     if (MouseIn(context, quest.x, quest.y, quest.x + WindowWidth, quest.y + WindowHeight))
-        runtime.ui.mouseOnUi = 1;
-    if (auto answered = StepTheQuestAnswers(context); !answered.HasValue())
+        context.world.GameUi().mouseOnUi = 1;
+    if (auto answered = StepTheQuestAnswers(context, quest, tables); !answered.HasValue())
         return answered;
     // 0x41aa4a: 0x419b10.
-    const auto complete = CanCompleteTheQuest(context.world);
+    const auto complete = CanCompleteTheQuest(context.world, quest);
     if (!complete.HasValue())
         return Core::Unexpected(complete.Error());
     if (complete.Value() &&
@@ -227,11 +225,11 @@ Core::Expected<void, std::string> StepTheQuestDialog(const Ui::GameUiContext& co
         mouse.pendingClick)
     {
         // 0x41aaa1..0x41b0cc: the A2, the click and the button down at 0 (0x77f3b10 and 0x6c8dcc stay) and the sound.
-        if (auto sent = SendTheQuestState(context, "0x41aaa1"); !sent.HasValue())
+        if (auto sent = SendTheQuestState(context, quest, "0x41aaa1"); !sent.HasValue())
             return sent;
         mouse.pendingClick = false;
         mouse.leftHeld = false;
-        runtime.RequestSound(ButtonSound);
+        context.world.RequestSound(ButtonSound);
     }
     if (MouseIn(context, quest.x + CloseLeft, quest.y + CloseTop, quest.x + CloseLeft + CloseSize,
                 quest.y + CloseTop + CloseSize) &&
@@ -247,13 +245,12 @@ Core::Expected<void, std::string> StepTheQuestDialog(const Ui::GameUiContext& co
 }
 
 // 0x41b170.
-Core::Expected<void, std::string> StepTheQuestList(const Ui::GameUiContext& context, Ui::PanelRegistry& panels)
+Core::Expected<void, std::string> StepTheQuestList(const Ui::GameUiContext& context, Ui::PanelRegistry& panels,
+                                                   QuestState& quest)
 {
-    Kernel::WorldRuntime& runtime = context.world.Runtime();
-    QuestState& quest = runtime.quest;
-    Kernel::MouseState& mouse = runtime.mouse;
+    Kernel::MouseState& mouse = context.world.Mouse();
     if (MouseIn(context, quest.x, quest.y, quest.x + WindowWidth, quest.y + WindowHeight))
-        runtime.ui.mouseOnUi = 1;
+        context.world.GameUi().mouseOnUi = 1;
     for (std::int32_t tab = 0; tab < TabCount; ++tab)
     {
         const bool chosen = tab == static_cast<std::int32_t>(quest.tab);
@@ -284,18 +281,17 @@ Core::Expected<void, std::string> StepTheQuestList(const Ui::GameUiContext& cont
 }
 } // namespace
 
-Core::Expected<void, std::string> StepTheQuestWindow(const Ui::GameUiContext& context, Ui::PanelRegistry& panels)
+Core::Expected<void, std::string> StepTheQuestWindow(const Ui::GameUiContext& context, Ui::PanelRegistry& panels,
+                                                     QuestState& quest, const Tables::TablesState& tables)
 {
-    Kernel::WorldRuntime& runtime = context.world.Runtime();
-    QuestState& quest = runtime.quest;
     if (panels.IsOpen(Ui::CharacterPanel))
     {
         quest.x = BesideTheCharacterX;
         quest.y = 0;
         if (MouseIn(context, QuestButtonLeft, QuestButtonTop, QuestButtonRight, QuestButtonBottom) &&
-            runtime.mouse.pendingClick)
+            context.world.Mouse().pendingClick)
         {
-            SpendTheClick(runtime.mouse);
+            SpendTheClick(context.world.Mouse());
             // 0x41b621..0x41b63b: Close(8) or Open(8), both with 0 as the second argument.
             auto toggled = panels.IsOpen(Ui::QuestPanel) ? panels.Close(Ui::QuestPanel) : panels.Open(Ui::QuestPanel);
             if (!toggled.HasValue())
@@ -308,12 +304,12 @@ Core::Expected<void, std::string> StepTheQuestWindow(const Ui::GameUiContext& co
         quest.y = 0;
     }
     // 0x41b656..0x41b671: the window, read after opening or closing it.
-    switch (runtime.panels.delegated.quest)
+    switch (context.world.Panels().delegated.quest)
     {
     case QuestDialogWindow:
-        return StepTheQuestDialog(context);
+        return StepTheQuestDialog(context, quest, tables);
     case QuestListWindow:
-        return StepTheQuestList(context, panels);
+        return StepTheQuestList(context, panels, quest);
     default:
         return {};
     }

@@ -19,6 +19,7 @@
 #include <deque>
 #include <iterator>
 #include <string>
+#include <string_view>
 #include <utility>
 
 namespace Client::Ui
@@ -1061,6 +1062,34 @@ Core::Expected<void, std::string> HandleTheMessage(OldWindowManager& manager, co
     default:
         return {};
     }
+}
+
+OldList MakeTheList(OldWindowManager& manager)
+{
+    OldList list;
+    list.base = MakeTheBase(manager);
+    list.base.rectMode = 2;
+    return list;
+}
+
+void PostToTheEdit(OldWindowManager& manager, OldEdit& edit, std::int32_t type)
+{
+    edit.base.queue.push_back(OldMessage{.type = type, .a = 0, .b = 0, .text = {}});
+    while (!edit.base.queue.empty())
+    {
+        edit.base.current = edit.base.queue.front();
+        edit.base.queue.pop_front();
+        PlaceAgainstTheParent(manager, edit.base);
+    }
+}
+
+Core::Expected<std::int32_t, std::string> CreateFromAStep(OldWindowManager& manager, const OldWindowRequest& request,
+                                                          const OldWindowGlobals& globals,
+                                                          const OldWindowStepView& view, std::string_view where)
+{
+    if (view.texts == nullptr || view.measure == nullptr)
+        return Core::Unexpected(std::string(where) + ": la fábrica de las ventanas viejas sin los textos ni la medida");
+    return CreateTheOldWindow(manager, request, *view.texts, *view.measure, &globals, &view);
 }
 } // namespace Steps
 

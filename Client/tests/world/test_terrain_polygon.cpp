@@ -1,6 +1,7 @@
 #include "Terrain/TerrainCulling.h"
 
 #include "Core/Expected.h"
+#include "Maps/MapId.h"
 
 #include <glm/ext/vector_float2.hpp>
 #include <glm/ext/vector_float3.hpp>
@@ -60,7 +61,7 @@ void ExpectBits(const TerrainPolygon& actual, const TerrainPolygon& expected)
 TerrainPolygonInput IdentityInput()
 {
     TerrainPolygonInput input;
-    input.map = 55;
+    input.map = Client::Maps::MapId{55};
     return input;
 }
 
@@ -96,7 +97,7 @@ TEST(TerrainPolygonTest, TenProfilesKeepTheirDimensionsAndCornerOrder)
         SCOPED_TRACE(row.scene);
         SCOPED_TRACE(row.level);
         auto input = IdentityInput();
-        input.map = row.map;
+        input.map = Client::Maps::MapId{row.map};
         input.scene = row.scene;
         input.objectPosition = {row.objectX, 20000};
         input.translation = {128, -64, 333};
@@ -181,7 +182,7 @@ TEST(TerrainPolygonTest, SpecialAndLevelZeroWidthsHaveTheirOwnIntermediateStore)
         const auto normal = TerrainPolygonOf(input, 0);
         ASSERT_TRUE(normal.HasValue());
         ExpectBits(normal.Value(), AnalyticalPolygon(row.normalFar, row.near, 1272, -672));
-        input.map = 6;
+        input.map = Client::Maps::MapId{6};
         input.webzenProfile = true;
         input.webzenYaw = true;
         const auto special = TerrainPolygonOf(input, 9);
@@ -319,7 +320,7 @@ TEST(TerrainPolygonTest, InterleavedSpecialsPreserveStateWithoutConsumingInvalid
         TerrainPolygonState state{initial};
         for (const std::int32_t map : {6, 30, 30})
         {
-            input.map = map;
+            input.map = Client::Maps::MapId{map};
             input.webzenProfile = true;
             input.objectPosition = {input.objectPosition.x == 16500 ? 17700 : 16500, 20000};
             const auto frame = TerrainPolygonFrameOf(state, input, invalid);
@@ -330,7 +331,7 @@ TEST(TerrainPolygonTest, InterleavedSpecialsPreserveStateWithoutConsumingInvalid
             ExpectBits(frame.Value().polygon, query.Value());
             state = frame.Value().nextState;
         }
-        input.map = 55;
+        input.map = Client::Maps::MapId{55};
         const auto normal = TerrainPolygonFrameOf(state, input, {2, 0, 0});
         ASSERT_TRUE(normal.HasValue());
         EXPECT_EQ(normal.Value().nextState.effectiveLevel, 2);
@@ -360,7 +361,7 @@ TEST(TerrainPolygonTest, CastleBandsObserveEachAdjacentFloatAtAllSixBounds)
             SCOPED_TRACE(bound.coordinate);
             SCOPED_TRACE(i);
             TerrainPolygonInput input;
-            input.map = 30;
+            input.map = Client::Maps::MapId{30};
             input.objectPosition = bound.x ? glm::vec2{values[i], 20000} : glm::vec2{16500, values[i]};
             input.cameraYaw = std::numeric_limits<float>::quiet_NaN(); // Not read on map 30.
             const auto polygon = TerrainPolygonOf(input, -1);
@@ -370,7 +371,7 @@ TEST(TerrainPolygonTest, CastleBandsObserveEachAdjacentFloatAtAllSixBounds)
         }
     }
     TerrainPolygonInput input;
-    input.map = 30;
+    input.map = Client::Maps::MapId{30};
     input.objectPosition = {18500, 20000};
     const auto rightBand = TerrainPolygonOf(input, -1);
     ASSERT_TRUE(rightBand.HasValue());
@@ -385,7 +386,7 @@ TEST(TerrainPolygonTest, CastleUnorderedAndInfiniteSelectorsUseSmallProfile)
         for (const bool x : {true, false})
         {
             TerrainPolygonInput input;
-            input.map = 30;
+            input.map = Client::Maps::MapId{30};
             input.objectPosition = x ? glm::vec2{coordinate, 20000} : glm::vec2{16500, coordinate};
             const auto polygon = TerrainPolygonOf(input, 9);
             ASSERT_TRUE(polygon.HasValue());
@@ -397,7 +398,7 @@ TEST(TerrainPolygonTest, CastleUnorderedAndInfiniteSelectorsUseSmallProfile)
 TEST(TerrainPolygonTest, ObjectSelectorAndTranslationAreIndependentAndZDoesNotSelect)
 {
     TerrainPolygonInput input;
-    input.map = 30;
+    input.map = Client::Maps::MapId{30};
     input.objectPosition = {16500, 20000};
     input.translation = {-10, 20, 1};
     const auto original = TerrainPolygonOf(input, 0);
@@ -420,7 +421,7 @@ TEST(TerrainPolygonTest, WebzenObservationsIndependentlyChooseProfileAndYaw)
         for (const bool yaw : {false, true})
         {
             auto input = IdentityInput();
-            input.map = 6;
+            input.map = Client::Maps::MapId{6};
             input.cameraYaw = 45;
             input.webzenProfile = profile;
             input.webzenYaw = yaw;
@@ -438,7 +439,7 @@ TEST(TerrainPolygonTest, WebzenIsIrrelevantOutsideMapSixAndCastleRequiresSceneFi
     for (const std::int32_t map : {0, 30, 55})
     {
         auto input = IdentityInput();
-        input.map = map;
+        input.map = Client::Maps::MapId{map};
         input.scene = 4;
         input.cameraYaw = 45;
         const auto plain = TerrainPolygonFrameOf({3}, input, {0, 0, 0});
@@ -459,7 +460,7 @@ TEST(TerrainPolygonTest, FullWidthMapAndSceneIdentitiesDoNotAliasLowBytes)
     for (const std::int32_t map : {262, 286, 311})
     {
         TerrainPolygonInput input;
-        input.map = map;
+        input.map = Client::Maps::MapId{map};
         input.webzenProfile = true;
         input.webzenYaw = true;
         input.objectPosition = {16500, 20000};
@@ -472,7 +473,7 @@ TEST(TerrainPolygonTest, FullWidthMapAndSceneIdentitiesDoNotAliasLowBytes)
     {
         auto input = IdentityInput();
         input.scene = scene;
-        input.map = 30;
+        input.map = Client::Maps::MapId{30};
         input.objectPosition = {16500, 20000};
         const auto frame = TerrainPolygonFrameOf({3}, input, {0, 0, 0});
         ASSERT_TRUE(frame.HasValue());

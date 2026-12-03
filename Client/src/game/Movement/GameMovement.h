@@ -54,12 +54,14 @@ struct WorldTerrain;
 
 namespace Client::Items
 {
+struct FloorItemGlobals;
 struct InventoryServices;
 } // namespace Client::Items
 
 namespace Client::Movement
 {
 class IHeroMovementHooks;
+struct GameMovementState;
 
 // +0x379 at 2: the arrival talks to the NPC of 0x6c8e54.
 inline constexpr std::uint8_t NpcTalkMovement = 2;
@@ -82,6 +84,8 @@ struct HeroMovementInput
 struct HeroMovementContext
 {
     Kernel::WorldState& world;
+    GameMovementState& movement;
+    Items::FloorItemGlobals& floorItems;
     Crt::CrtRandom& random;
     const Models::Skeleton* playerSkeleton = nullptr;
     const Tables::ItemTable* items = nullptr;

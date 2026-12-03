@@ -1,6 +1,7 @@
 #include "Monsters/MonsterKinds.h"
 
 #include "Crt/CrtRandom.h"
+#include "Maps/MapId.h"
 #include "Math/X87.h"
 
 #include <gtest/gtest.h>
@@ -35,7 +36,8 @@ constexpr std::int32_t Crywolf = 34;
 
 std::vector<MonsterStep> Resolve(std::int32_t type, std::int32_t world, CrtRandom& random, std::int32_t x = 0)
 {
-    auto steps = ResolveMonsterSteps(MonsterCreationOf(type, world), MonsterCreationContext{world, x, false}, random);
+    auto steps = ResolveMonsterSteps(MonsterCreationOf(type, Client::Maps::MapId{world}),
+                                     MonsterCreationContext{Client::Maps::MapId{world}, x, false}, random);
     EXPECT_TRUE(steps.HasValue()) << (steps.HasValue() ? "" : steps.Error());
     return steps.HasValue() ? steps.Value() : std::vector<MonsterStep>{};
 }
@@ -126,7 +128,7 @@ TEST(MonsterKindsTest, TheDefaultCreatesMonster01AndOnlyTheZeroFourAndEightAddMo
     ASSERT_EQ(plain.size(), 2u);
     EXPECT_EQ(plain[0].value, 0u);
     EXPECT_EQ(plain[1].value, 0x152u);
-    EXPECT_EQ(MonsterCreationOf(76, Devias).kind.address, 0x516e2au);
+    EXPECT_EQ(MonsterCreationOf(76, Client::Maps::MapId{Devias}).kind.address, 0x516e2au);
     EXPECT_EQ(Resolve(76, Devias).size(), 2u);
     const auto four = Resolve(4, Lorencia);
     EXPECT_EQ(Find(four, MonsterStepKind::Write, 0x2b8)->value, 0x819u);
@@ -161,7 +163,7 @@ TEST(MonsterKindsTest, KalimaMonstersComeFromTheirCreatorInEveryMap)
 {
     for (const std::int32_t world : {Lorencia, Devias, 24})
     {
-        const auto creation = MonsterCreationOf(144, world);
+        const auto creation = MonsterCreationOf(144, Client::Maps::MapId{world});
         EXPECT_EQ(creation.creator, 0x439df0u);
         EXPECT_EQ(creation.kind.address, 0x439e1eu);
     }
@@ -173,12 +175,12 @@ TEST(MonsterKindsTest, KalimaMonstersComeFromTheirCreatorInEveryMap)
 // 0x42d070 only on map 30: 104 creates model 0xb; on another map it goes to the default.
 TEST(MonsterKindsTest, TheSiegeCreatorOnlyRunsInMapThirty)
 {
-    EXPECT_EQ(MonsterCreationOf(104, CastleSiege).creator, 0x42d070u);
+    EXPECT_EQ(MonsterCreationOf(104, Client::Maps::MapId{CastleSiege}).creator, 0x42d070u);
     const auto siege = Resolve(104, CastleSiege);
     ASSERT_EQ(siege.size(), 3u);
     EXPECT_EQ(siege[0].value, 0xbu);
-    EXPECT_EQ(MonsterCreationOf(104, Lorencia).creator, 0x5141e0u);
-    EXPECT_EQ(MonsterCreationOf(104, Lorencia).kind.address, 0x516e2au);
+    EXPECT_EQ(MonsterCreationOf(104, Client::Maps::MapId{Lorencia}).creator, 0x5141e0u);
+    EXPECT_EQ(MonsterCreationOf(104, Client::Maps::MapId{Lorencia}).kind.address, 0x516e2au);
 }
 
 // 0x42d244: war keeps the height of 217/218; in peace it lowers 100. No rand().
@@ -187,8 +189,8 @@ TEST(MonsterKindsTest, TheSiegeGateRetainsItsHeightDuringWar)
     for (const std::int32_t type : {217, 218})
     {
         CrtRandom random(1);
-        const auto on = ResolveMonsterSteps(MonsterCreationOf(type, CastleSiege),
-                                            MonsterCreationContext{CastleSiege, 0, true}, random);
+        const auto on = ResolveMonsterSteps(MonsterCreationOf(type, Client::Maps::MapId{CastleSiege}),
+                                            MonsterCreationContext{Client::Maps::MapId{CastleSiege}, 0, true}, random);
         ASSERT_TRUE(on.HasValue()) << on.Error();
         EXPECT_EQ(Find(on.Value(), MonsterStepKind::Lower), nullptr);
         EXPECT_EQ(random.State(), 1u);
@@ -206,8 +208,9 @@ TEST(MonsterKindsTest, TheSiegeMonstersSelectTheirNativeVisibility)
         CrtRandom random(1);
         for (const std::int32_t type : {283, 288})
         {
-            const auto steps = ResolveMonsterSteps(MonsterCreationOf(type, CastleSiege),
-                                                   MonsterCreationContext{CastleSiege, 0, war}, random);
+            const auto steps =
+                ResolveMonsterSteps(MonsterCreationOf(type, Client::Maps::MapId{CastleSiege}),
+                                    MonsterCreationContext{Client::Maps::MapId{CastleSiege}, 0, war}, random);
             ASSERT_TRUE(steps.HasValue()) << steps.Error();
             std::uint32_t visibility = 0;
             for (const auto& step : steps.Value())
@@ -232,7 +235,7 @@ TEST(MonsterKindsTest, TheCrywolfStatueTurnsAtTwoColumns)
     }
     CrtRandom random(1);
     EXPECT_EQ(Find(Resolve(348, Crywolf, random, 100), MonsterStepKind::Write, 0x24), nullptr);
-    EXPECT_EQ(MonsterCreationOf(348, Lorencia).kind.address, 0x516e2au);
+    EXPECT_EQ(MonsterCreationOf(348, Client::Maps::MapId{Lorencia}).kind.address, 0x516e2au);
 }
 
 // 0x51443f: one rand() before loading; with r even, Monster72 (0x47), model 0x199 and weapon 0xa25; with r odd,
@@ -288,20 +291,20 @@ TEST(MonsterKindsTest, TypeSixtyEightAsksForMonster50)
 TEST(MonsterKindsTest, TheTailLevelsBloodCastleAndClassifiesTheObject)
 {
     using Client::Monsters::MonsterTailOf;
-    EXPECT_FALSE(MonsterTailOf(0x54, DevilSquare).clearsLevel);
-    EXPECT_TRUE(MonsterTailOf(0x54, 10).clearsLevel);
-    EXPECT_EQ(MonsterTailOf(0x54, 10).scaleSteps, 0);
-    EXPECT_EQ(MonsterTailOf(0x8f, BloodCastle7).scaleSteps, 2);
-    EXPECT_FALSE(MonsterTailOf(0x90, BloodCastle7).clearsLevel);
-    EXPECT_FALSE(MonsterTailOf(0x54, 18).clearsLevel);
-    EXPECT_EQ(MonsterTailOf(200, Lorencia).objectClass, 2);
-    EXPECT_EQ(MonsterTailOf(201, Lorencia).objectClass, 4);
-    EXPECT_EQ(MonsterTailOf(259, Lorencia).objectClass, 4);
-    EXPECT_EQ(MonsterTailOf(260, Lorencia).objectClass, 2);
-    EXPECT_EQ(MonsterTailOf(100, Lorencia).objectClass, 8);
-    EXPECT_EQ(MonsterTailOf(110, Lorencia).objectClass, 8);
-    EXPECT_EQ(MonsterTailOf(111, Lorencia).objectClass, 2);
-    EXPECT_EQ(MonsterTailOf(99, Lorencia).objectClass, 2);
+    EXPECT_FALSE(MonsterTailOf(0x54, Client::Maps::MapId{DevilSquare}).clearsLevel);
+    EXPECT_TRUE(MonsterTailOf(0x54, Client::Maps::MapId{10}).clearsLevel);
+    EXPECT_EQ(MonsterTailOf(0x54, Client::Maps::MapId{10}).scaleSteps, 0);
+    EXPECT_EQ(MonsterTailOf(0x8f, Client::Maps::MapId{BloodCastle7}).scaleSteps, 2);
+    EXPECT_FALSE(MonsterTailOf(0x90, Client::Maps::MapId{BloodCastle7}).clearsLevel);
+    EXPECT_FALSE(MonsterTailOf(0x54, Client::Maps::MapId{18}).clearsLevel);
+    EXPECT_EQ(MonsterTailOf(200, Client::Maps::MapId{Lorencia}).objectClass, 2);
+    EXPECT_EQ(MonsterTailOf(201, Client::Maps::MapId{Lorencia}).objectClass, 4);
+    EXPECT_EQ(MonsterTailOf(259, Client::Maps::MapId{Lorencia}).objectClass, 4);
+    EXPECT_EQ(MonsterTailOf(260, Client::Maps::MapId{Lorencia}).objectClass, 2);
+    EXPECT_EQ(MonsterTailOf(100, Client::Maps::MapId{Lorencia}).objectClass, 8);
+    EXPECT_EQ(MonsterTailOf(110, Client::Maps::MapId{Lorencia}).objectClass, 8);
+    EXPECT_EQ(MonsterTailOf(111, Client::Maps::MapId{Lorencia}).objectClass, 2);
+    EXPECT_EQ(MonsterTailOf(99, Client::Maps::MapId{Lorencia}).objectClass, 2);
     const float expected = static_cast<float>(2.0 * static_cast<double>(0.05f) + 1.25);
     EXPECT_EQ(Client::Monsters::AddTailScale(1.25f, 2), expected);
 }

@@ -6,6 +6,7 @@
 #include "Core/Log.h"
 #include "Crt/CrtRandom.h"
 #include "Data/Models/Model.h"
+#include "Maps/MapId.h"
 #include "Tables/PlayerModels.h"
 #include "Data/Terrain/TerrainHeights.h"
 #include "Input/InputState.h"
@@ -15,8 +16,6 @@
 #include "Math/HalfLifeMath.h"
 #include "Models/ItemGlow.h"
 #include "Models/Skeleton.h"
-#include "Render/Text/FontSet.h"
-#include "Render/Text/IGlyphRasterizer.h"
 #include "Render/TextureSlot.h"
 #include "Kernel/ActorState.h"
 #include "Actors/Drawing/CharacterDrawing.h"
@@ -47,6 +46,7 @@
 #include "support/FakeTextureStore.h"
 #include "support/FixedRandom.h"
 #include "support/JpegVectors.h"
+#include "support/LetterMeasure.h"
 #include "support/LoginLogoFiles.h"
 #include "support/RecordingFrameTarget.h"
 #include "support/RecordingSink.h"
@@ -194,16 +194,7 @@ private:
     std::array<TextureSlot, 1> m_horseSlots{TextureSlot{0x3bc}};
 };
 
-// Six pixels per byte: the tests' texts do not reach the 256 where 0x555190 cuts.
-class LetterMeasure final : public Client::Render::Text::ITextMeasure
-{
-public:
-    [[nodiscard]] Client::Render::Text::TextExtent Measure(Client::Render::Text::FontKind /*font*/,
-                                                           std::string_view text) const override
-    {
-        return {static_cast<int>(text.size()) * 6, 13};
-    }
-};
+using Client::Tests::LetterMeasure;
 
 struct Harness
 {
@@ -769,7 +760,7 @@ TEST(LoginSceneModelsTest, TheRealBranchPlacesTheShadowModelBehindItsGuards)
     Harness tested;
     Client::Models::ClothWorld cloth;
     ASSERT_NO_FATAL_FAILURE(EnterTheLoginWithItsWorld(tested, *world, &cloth));
-    ASSERT_EQ(world->Runtime().map, 55);
+    ASSERT_EQ(Client::Maps::Number(world->CurrentMap()), 55);
     auto& actor = world->Actors()[Client::FrontEnd::LoginActorSlot];
     ASSERT_TRUE(actor.alive && actor.seen);
     // Without the scepter: its model is not in the synthetic library and what hangs would stop at 0x50a169.

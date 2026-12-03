@@ -38,6 +38,11 @@ struct FloorItemState;
 struct WorldEntryResources;
 } // namespace Client::Kernel
 
+namespace Client::Items
+{
+struct ItemsState;
+} // namespace Client::Items
+
 namespace Client::Items::In
 {
 // What 0x608350 reads from outside.
@@ -89,7 +94,7 @@ ApplyShortZenPickUp(const Protocol::Items::ShortZenPickUp& result, const Kernel:
 
 // A short 22 (07 Q-C1240): of 0x4d0cc0, only the request (0x6c82e8) at −1, which 0x4d10b9 writes on every path.
 // Without it, RequestThePickUp (0x5667d7, 0x566e90) never requests again.
-GAME_API void ApplyShortPickUpResult(Kernel::WorldState& world);
+GAME_API void ApplyShortPickUpResult(ItemsState& items);
 
 // 0x4de500, the 2C: with 0 and a stat from 0 to 4, the own record's stat and +0x44 go up by the points; with 3, the
 // stat goes down and +0x68 and +0x48 go up; each with its notice (0x632e30) built from texts 379, the stat's and 1412

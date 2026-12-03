@@ -4,7 +4,6 @@
 #include "Kernel/ActorState.h"
 #include "Movement/GameMovementState.h"
 #include "Skills/HeroSkills.h"
-#include "Kernel/WorldRuntime.h"
 #include "Kernel/WorldState.h"
 #include "Math/Ftol.h"
 
@@ -24,9 +23,8 @@ constexpr float CellReciprocal = std::bit_cast<float>(std::uint32_t{0x3c23d70a})
 
 Core::Expected<bool, std::string> AimTheHeroSkill(Kernel::ActorState& hero, const HeroSkillContext& context)
 {
-    Kernel::WorldRuntime& runtime = context.world.Runtime();
     glm::vec3 point{};
-    const std::int32_t chosen = runtime.selectedTargets[2];
+    const std::int32_t chosen = context.world.SelectedTargets()[2];
     if (chosen != -1)
     {
         if (chosen < 0 || static_cast<std::size_t>(chosen) >= context.world.Actors().size())
@@ -48,8 +46,8 @@ Core::Expected<bool, std::string> AimTheHeroSkill(Kernel::ActorState& hero, cons
     const auto y = Math::OriginalFtolLow(static_cast<double>(point.y) * static_cast<double>(CellReciprocal));
     if (!x || !y)
         return Core::Unexpected(std::string("0x57ceaa: la celda del blanco fuera del perfil ftol"));
-    runtime.movement.targetX = std::bit_cast<std::uint32_t>(*x);
-    runtime.movement.targetY = std::bit_cast<std::uint32_t>(*y);
+    context.movement.targetX = std::bit_cast<std::uint32_t>(*x);
+    context.movement.targetY = std::bit_cast<std::uint32_t>(*y);
     hero.attackPosition = point;
     return true;
 }

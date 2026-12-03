@@ -4,6 +4,7 @@
 #include "Core/Expected.h"
 #include "Core/Log.h"
 #include "Crt/CrtRandom.h"
+#include "Kernel/PetStats.h"
 #include "Tables/PlayerModels.h"
 #include "Tables/ItemTable.h"
 #include "Maps/MapId.h"
@@ -23,7 +24,6 @@
 #include "Kernel/SceneId.h"
 #include "Kernel/WorldEntryResources.h"
 #include "Kernel/WorldMap.h"
-#include "Kernel/WorldRuntime.h"
 #include "Kernel/WorldState.h"
 #include "Kernel/ItemState.h"
 #include "Effects/ModelEffects.h"
@@ -124,7 +124,7 @@ std::uint8_t DarkHorseOptionPlace(const ItemState& item)
 
 void AddTheDarkHorseOption(ItemState& item, const Kernel::WorldEntryResources& resources)
 {
-    AddTheDarkHorseOption(item, resources.world, resources.world.Runtime().ownRecordDepth, resources.cloth.random);
+    AddTheDarkHorseOption(item, resources.world, resources.world.OwnRecordDepth(), resources.cloth.random);
 }
 
 // 0x4225d0(item) from 0x54cc5c, with the Dark Horse (0x4225dc). It looks for option 0x96 from the first; at the first
@@ -142,7 +142,7 @@ void AddTheDarkHorseOption(ItemState& item, const Kernel::WorldState& world, std
         // OptionTag stops with a diagnostic if the index goes past the nine ItemState keeps.
         static_cast<void>(item.OptionTag(index));
         const std::uint32_t agility = world.OwnCharacter().agility;
-        const auto level = static_cast<std::uint8_t>(world.Runtime().pets[Kernel::DarkHorsePetStats].level);
+        const auto level = static_cast<std::uint8_t>(world.PetStats()[Kernel::DarkHorsePetStats].level);
         item.optionBytes[Kernel::ItemOptionValueOffset + index] =
             static_cast<std::uint8_t>((agility / AgilityDivisor) + (HorseLevelFactor * level) + DarkHorseOptionBase);
     }
@@ -167,9 +167,8 @@ Core::Expected<void, std::string> InitializeInventoryItem(ItemState& item, Kerne
     {
         return Core::Unexpected(record.Error());
     }
-    const Kernel::WorldRuntime& runtime = resources.world.Runtime();
     std::uint16_t level = resources.world.OwnCharacter().level;
-    if (Kernel::ReadsTheContextWord(item.id, scalars.b3) && runtime.ownRecordDepth == 0)
+    if (Kernel::ReadsTheContextWord(item.id, scalars.b3) && resources.world.OwnRecordDepth() == 0)
     {
         constexpr std::uint16_t LevelOffset = 0xe;
         const std::optional<std::uint16_t> left = Models::OwnRecordWordLeftAt(resources.cloth.random, LevelOffset);
@@ -227,9 +226,8 @@ Core::Expected<void, std::string> AfterTheDressing(std::uint8_t slot, const Item
                                                    const Kernel::WorldEntryResources& resources)
 {
     Kernel::WorldState& world = resources.world;
-    const Kernel::WorldRuntime& runtime = world.Runtime();
     Kernel::ActorState& hero = world.Hero();
-    const std::int32_t map = runtime.map;
+    const Maps::MapId map = world.CurrentMap();
     const std::uint16_t type = item.id;
     if (slot == PetSlot && !IsChaosCastle(map))
     {
@@ -249,7 +247,7 @@ Core::Expected<void, std::string> AfterTheDressing(std::uint8_t slot, const Item
         {
             return Core::Unexpected(std::string("0x5bc740 (0x5bc8cc): 0x443fa0 sin las mascotas que lo prestan"));
         }
-        if (auto created = resources.helperHooks->CreateTheHelper(*helper, hero.position, runtime.hero);
+        if (auto created = resources.helperHooks->CreateTheHelper(*helper, hero.position, world.HeroIndex());
             !created.HasValue())
         {
             return Core::Unexpected(std::format("0x5bc740 (0x5bc8cc), 0x443fa0: {}", created.Error()));
@@ -295,8 +293,7 @@ Core::Expected<Actors::ActorStopResult, std::string> PlaceInEquipment(std::uint8
                                                                       const Kernel::WorldEntryResources& resources)
 {
     Kernel::WorldState& world = resources.world;
-    Kernel::WorldRuntime& runtime = world.Runtime();
-    const Models::LogicalAccess access(runtime.ownRecordDepth, resources.cloth.random, Models::OwnRecordCloseRandoms);
+    const Models::LogicalAccess access(world.OwnRecordDepth(), resources.cloth.random, Models::OwnRecordCloseRandoms);
     ItemState& item = world.OwnCharacter().equipment[slot];
     WriteEquipmentFields(item, type, bytes);
     // 0x5bc866..0x5bc86b: B1 and B4 with the upper 24 bits of [0x7681eb4], which 0x54bf40 does not read, and B3 with
@@ -322,12 +319,13 @@ Core::Expected<Actors::ActorStopResult, std::string> PlaceInEquipment(std::uint8
     const Terrain::WorldTerrain& terrain = Kernel::TerrainOf(resources);
     const Actors::ActorEquipmentContext equipment{
         .own = world.OwnCharacter(),
-        .ownRecordAccesses = runtime.ownRecordDepth,
+        .ownRecordAccesses = world.OwnRecordDepth(),
         .publishedHero = hero,
-        .fullSetScan = runtime.fullSetScan,
+        .fullSetScan = world.FullSetScan(),
         .stop =
             Actors::ActorStopContext{
-                .runtime = runtime,
+                .world = world,
+                .map = world.CurrentMap(),
                 .scene = Kernel::SceneId::Game,
                 .playerSkeleton = *playerSkeleton,
                 .items = resources.items,
@@ -337,7 +335,7 @@ Core::Expected<Actors::ActorStopResult, std::string> PlaceInEquipment(std::uint8
                 .modelSounds = Assets::FaunaModelsOrEmpty(Kernel::FaunaModelsOf(resources)).SoundActions(hero.type)},
         .itemSetTables = resources.itemSetTables,
         .itemSets = &world.ItemSets(),
-        .held = Player::HeldItemOf(runtime)};
+        .held = Player::HeldItemOf(world.Cursor())};
     const auto dressed = Actors::ApplyActorEquipment(hero, equipment);
     if (!dressed.HasValue())
     {
@@ -435,12 +433,12 @@ Core::Expected<void, std::string> PlaceInGrid(std::span<ItemState> cells, std::i
 // (0x5bcf8f). 0x54fe10 reads the cursor item with its globals (HeldItemOf).
 Core::Expected<void, std::string> UpdateTheSpeedsAfterTheGrid(const Kernel::WorldEntryResources& resources)
 {
-    Kernel::WorldRuntime& runtime = resources.world.Runtime();
-    if (runtime.slot78a6758 >= static_cast<std::int32_t>(FirstInventoryGridSlot))
+    if (resources.world.Cursor().slot78a6758 >= static_cast<std::int32_t>(FirstInventoryGridSlot))
     {
         return {};
     }
-    const Models::LogicalAccess access(runtime.ownRecordDepth, resources.cloth.random, Models::OwnRecordCloseRandoms);
+    const Models::LogicalAccess access(resources.world.OwnRecordDepth(), resources.cloth.random,
+                                       Models::OwnRecordCloseRandoms);
     Kernel::OwnCharacterRecord& own = resources.world.OwnCharacter();
     for (const std::uint16_t* word : {&own.word3e, &own.word42})
     {
@@ -448,8 +446,9 @@ Core::Expected<void, std::string> UpdateTheSpeedsAfterTheGrid(const Kernel::Worl
         {
             continue;
         }
-        if (auto updated = Player::UpdateOwnAttackAndMagicSpeeds(own, Player::HeldItemOf(runtime),
-                                                                 runtime.ownRecordDepth, resources.cloth.random);
+        if (auto updated =
+                Player::UpdateOwnAttackAndMagicSpeeds(own, Player::HeldItemOf(resources.world.Cursor()),
+                                                      resources.world.OwnRecordDepth(), resources.cloth.random);
             !updated.HasValue())
         {
             return updated;

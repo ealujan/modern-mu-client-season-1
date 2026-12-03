@@ -3,6 +3,7 @@
 #include "Core/Expected.h"
 #include "Core/PixelSize.h"
 #include "Crt/CrtRandom.h"
+#include "Maps/MapId.h"
 #include "Render/SpriteBatch.h"
 #include "Render/Text/TextStyle.h"
 #include "Render/PackedColor.h"
@@ -57,7 +58,7 @@ protected:
         : m_world(std::make_unique<WorldState>()), m_tail(std::make_unique<GameDrawTailState>()), m_text(m_sprites)
     {
         m_sprites.Begin(Client::Core::PixelSize{640, 480});
-        m_world->Runtime().hero = Hero;
+        m_world->SetHero(Hero);
         Actor(Hero, "Heroe", PlayerKind);
         Actor(Guard, "Guardia", NpcKind);
         Actor(Player, "Viajero", PlayerKind);
@@ -86,6 +87,7 @@ protected:
     Client::Core::Expected<void, std::string> Draw(bool altDown = false, bool projecting = false)
     {
         GameHoverContext context{.world = *m_world,
+                                 .chat = m_world->Runtime().chat,
                                  .tail = *m_tail,
                                  .random = m_random,
                                  .targets = m_targets,
@@ -204,20 +206,20 @@ TEST_F(GameHoverTest, TheFloorItemUnderTheMouseCuts)
 // nothing.
 TEST_F(GameHoverTest, ChaosCastleHidesTheNamesOfThePicked)
 {
-    m_world->Runtime().map = 0x12;
+    m_world->CurrentMap() = Client::Maps::MapId{0x12};
     m_targets[1] = static_cast<std::int32_t>(Guard);
     ASSERT_TRUE(Draw().HasValue());
     EXPECT_EQ(m_hud.durabilityWarning, 0);
     EXPECT_FALSE(Bubbles()[0].owner.has_value());
 
-    m_world->Runtime().map = 0x17;
+    m_world->CurrentMap() = Client::Maps::MapId{0x17};
     m_targets[1] = None;
     m_targets[2] = static_cast<std::int32_t>(Monster);
     ASSERT_TRUE(Draw().HasValue());
     EXPECT_TRUE(m_text.texts.empty());
 
     // Outside the two, the gate lets it through.
-    m_world->Runtime().map = 0x18;
+    m_world->CurrentMap() = Client::Maps::MapId{0x18};
     ASSERT_TRUE(Draw().HasValue());
     EXPECT_EQ(m_text.texts.size(), 1U);
 }
@@ -225,7 +227,7 @@ TEST_F(GameHoverTest, ChaosCastleHidesTheNamesOfThePicked)
 // 0x5bbbec: "webzen" in the hero's name.
 TEST_F(GameHoverTest, WebzenSeesTheNamesInChaosCastle)
 {
-    m_world->Runtime().map = 0x14;
+    m_world->CurrentMap() = Client::Maps::MapId{0x14};
     Actor(Hero, "xwebzenx", PlayerKind);
     m_targets[1] = static_cast<std::int32_t>(Guard);
     ASSERT_TRUE(Draw().HasValue());

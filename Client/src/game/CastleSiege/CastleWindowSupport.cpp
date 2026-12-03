@@ -9,7 +9,6 @@
 #include "Ui/GameUiContext.h"
 #include "Chat/GameMessages.h"
 #include "Kernel/GuildDirectory.h"
-#include "Kernel/WorldRuntime.h"
 #include "Kernel/WorldState.h"
 #include "Ui/GameText.h"
 #include "CastleSiege/CastleSiegeState.h"
@@ -51,19 +50,19 @@ CastleSender SenderOf(const Ui::GameUiContext& context)
     return [requests = context.requests](Protocol::Outgoing packet) { requests->SendGamePacket(std::move(packet)); };
 }
 
-Core::Expected<std::uint32_t, std::string> Popup(const Ui::GameUiContext& context, std::span<const std::string> lines,
-                                                 Ui::PanelDialogOwner owner, std::uint32_t flags, std::int32_t placed)
+Core::Expected<std::uint32_t, std::string> Popup(const Ui::GameUiContext& context, Chat::ChatRuntime& chat,
+                                                 std::span<const std::string> lines, Ui::PanelDialogOwner owner,
+                                                 std::uint32_t flags, std::int32_t placed)
 {
     if (context.measure == nullptr)
         return Core::Unexpected(std::string("0x6600d0: el diálogo del castillo sin medidor"));
-    Kernel::WorldRuntime& runtime = context.world.Runtime();
-    Chat::ChatMessages messages(runtime, *context.measure, [screen = context.screen] { return screen; });
-    return Ui::PopUpThePanelDialog(runtime.panels.delegated.panelDialog,
+    Chat::ChatMessages messages(context.world, chat, *context.measure, [screen = context.screen] { return screen; });
+    return Ui::PopUpThePanelDialog(context.world.Panels().delegated.panelDialog,
                                    {.lines = lines, .flags = flags, .owner = owner, .placed = placed}, *context.measure,
-                                   runtime.hud.dcFont, messages, context.systemTime);
+                                   context.world.Hud().dcFont, messages, context.systemTime);
 }
 
-Core::Expected<std::uint32_t, std::string> PopupAt(const Ui::GameUiContext& context,
+Core::Expected<std::uint32_t, std::string> PopupAt(const Ui::GameUiContext& context, Chat::ChatRuntime& chat,
                                                    std::initializer_list<std::uint32_t> addresses,
                                                    Ui::PanelDialogOwner owner, std::uint32_t flags, std::int32_t placed)
 {
@@ -75,7 +74,7 @@ Core::Expected<std::uint32_t, std::string> PopupAt(const Ui::GameUiContext& cont
             return Core::Unexpected(std::move(line).Error());
         lines.push_back(std::move(line).Value());
     }
-    return Popup(context, lines, owner, flags, placed);
+    return Popup(context, chat, lines, owner, flags, placed);
 }
 
 Core::Expected<void, std::string> CancelPopup(Kernel::WorldState& world, const CastleSender& send,
@@ -85,14 +84,14 @@ Core::Expected<void, std::string> CancelPopup(Kernel::WorldState& world, const C
     if (answer != nullptr)
         answerer = [&world, &send, answer](Ui::PanelDialogOwner owner, std::uint32_t reason)
         { return answer(world, send, owner, reason); };
-    return Ui::CancelThePanelDialog(world.Runtime().panels.delegated.panelDialog, answerer);
+    return Ui::CancelThePanelDialog(world.Panels().delegated.panelDialog, answerer);
 }
 
-void ConsumeClick(Kernel::WorldRuntime& runtime)
+void ConsumeClick(Kernel::WorldState& world)
 {
-    runtime.mouse.pendingClick = false;
-    runtime.mouse.updateTime = 0;
-    runtime.mouse.updateTimeMax = 6;
+    world.Mouse().pendingClick = false;
+    world.Mouse().updateTime = 0;
+    world.Mouse().updateTimeMax = 6;
 }
 
 // 0x64b400, through 0x64b700.
@@ -100,7 +99,7 @@ bool HeroCanRegister(Kernel::WorldState& world, Crt::CrtRandom& random)
 {
     if (world.Hero().guildStatus != Master)
         return false;
-    const Models::LogicalAccess access(world.Runtime().ownRecordDepth, random, Models::OwnRecordCloseRandoms);
+    const Models::LogicalAccess access(world.OwnRecordDepth(), random, Models::OwnRecordCloseRandoms);
     return world.OwnCharacter().level >= 200;
 }
 
@@ -134,7 +133,7 @@ std::int32_t FirstMark(Kernel::WorldState& world, Crt::CrtRandom& random, std::u
 Core::Expected<std::pair<std::string_view, std::string_view>, std::string> GuildNames(const Kernel::WorldState& world)
 {
     const auto index = static_cast<std::int16_t>(world.Hero().word1f2);
-    const auto& state = world.Runtime().guildDirectory;
+    const auto& state = world.GuildDirectory();
     const auto guild = Kernel::GuildNameAt(state, index);
     const auto alliance = Kernel::UnionNameAt(state, index);
     if (!guild || !alliance)

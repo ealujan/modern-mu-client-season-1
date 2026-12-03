@@ -1,5 +1,6 @@
 #include "App/GameClient.h"
 
+#include "Maps/MapId.h"
 #include "Scenes/ILoopClient.h"
 #include "Core/Expected.h"
 #include "Core/ILogSink.h"
@@ -8,7 +9,6 @@
 #include "Core/PixelSize.h"
 #include "Input/InputState.h"
 #include "Input/Key.h"
-#include "Kernel/WorldRuntime.h"
 #include "Tables/GameData.h"
 #include "support/BlackScreenReader.h"
 #include "support/FakeClock.h"
@@ -138,7 +138,7 @@ TEST_F(GameClientTest, TheFrameClearsWithTheMapsColor)
     Scenes::ILoopClient& loop = client.Loop();
     const auto background = [&](std::int32_t map)
     {
-        client.World().Runtime().map = map;
+        client.World().CurrentMap() = Client::Maps::MapId{map};
         loop.Render(0.0f);
         return m_frame.frames.back().background;
     };
@@ -238,12 +238,11 @@ TEST_F(GameClientTest, ADataErrorBlocksTheMusic)
         std::nullopt);
     ASSERT_TRUE(client.Start().HasValue());
     RunFrame(client);
-    Kernel::WorldRuntime& runtime = client.World().Runtime();
-    runtime.fatalDataMessage = "Data\\World6\\TerrainHeight.OZB";
+    client.World().FatalDataMessage() = "Data\\World6\\TerrainHeight.OZB";
 
     RunFrame(client);
     stream.played.clear();
-    runtime.music.Play("Music\\Mutheme.mp3");
+    client.World().Music().Play("Music\\Mutheme.mp3");
 
     EXPECT_TRUE(stream.played.empty());
     ASSERT_TRUE(client.Exit().has_value());

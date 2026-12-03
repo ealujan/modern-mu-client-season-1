@@ -8,7 +8,6 @@
 #include "Core/StderrSink.h"
 #include "Protocol/CastleSiege/CastleSiege.h"
 #include "CastleSiege/CastleSeniorAnswers.h"
-#include "Kernel/WorldRuntime.h"
 #include "Kernel/WorldState.h"
 #include "Ui/PanelDialog.h"
 #include "CastleSiege/CastleSiegeState.h"
@@ -19,8 +18,9 @@
 
 namespace Client::CastleSiege
 {
-Core::Expected<bool, std::string> AnswerTheCastleWindowDialog(Kernel::WorldState& world, const CastleSender& send,
-                                                              Ui::PanelDialogOwner owner, std::uint32_t reason)
+Core::Expected<bool, std::string> AnswerTheCastleWindowDialog(Kernel::WorldState& world, CastleData& data,
+                                                              const CastleSender& send, Ui::PanelDialogOwner owner,
+                                                              std::uint32_t reason)
 {
     if (owner == Ui::PanelDialogOwner::CastleGiveUp)
     {
@@ -72,10 +72,9 @@ Core::Expected<bool, std::string> AnswerTheCastleWindowDialog(Kernel::WorldState
         return Core::Unexpected(std::string("la respuesta del castillo sin el cable"));
     Core::StderrSink sink;
     Core::Log log(sink, Core::LogLevel::Warning);
-    const CastleAnswerContext context{.data = world.Runtime().castleSiege.data, .log = log, .send = send};
+    const CastleAnswerContext context{.data = data, .log = log, .send = send};
     if (owner == Ui::PanelDialogOwner::CastleMoney)
-        AnswerTheMoneyDialog(static_cast<std::int32_t>(reason), world.Runtime().chatInput.dialogEdit.text.Value(),
-                             context);
+        AnswerTheMoneyDialog(static_cast<std::int32_t>(reason), world.ChatInput().dialogEdit.text.Value(), context);
     else
         answer(static_cast<std::int32_t>(reason), context);
     return true;

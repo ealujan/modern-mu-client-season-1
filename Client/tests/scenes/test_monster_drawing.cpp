@@ -32,7 +32,6 @@
 #include "Skills/In/SkillReplies.h"
 #include "Kernel/WorldEntryResources.h"
 #include "Kernel/WorldMap.h"
-#include "Kernel/WorldRuntime.h"
 #include "Kernel/WorldState.h"
 #include "Camera/GameCamera.h"
 #include "Effects/ModelEffects.h"
@@ -43,6 +42,7 @@
 #include "Terrain/WorldTerrain.h"
 #include "Audio/SoundId.h"
 
+#include "Maps/MapId.h"
 #include "support/PlayerActors.h"
 #include "support/RecordingSink.h"
 #include "Joints/EffectSpawner.h"
@@ -191,8 +191,8 @@ protected:
     {
         m_world = std::make_unique<Client::Kernel::WorldState>();
         m_faunaModels.Bind(&m_models);
-        m_world->Runtime().map = 0;
-        m_world->Runtime().hero = 42;
+        m_world->CurrentMap() = Client::Maps::MapId{0};
+        m_world->SetHero(42);
         m_terrain.attributes = std::make_unique<Client::Data::Terrain::TerrainAttributes>();
         m_terrain.attributes->cells.fill(0);
         m_light = std::make_unique<Client::Terrain::TerrainLighting>();
@@ -411,7 +411,7 @@ TEST_F(MonsterDrawingTest, TheDyingOfBloodCastleSinkToTheGroundUnderTheirShadow)
         SCOPED_TRACE(::testing::Message() << "mapa " << probe.map << ", +0x1a1 " << int{probe.byte1a1} << ", +0x389 "
                                           << int{probe.dying} << ", z " << probe.z << ", terreno " << probe.height);
         m_terrain.heights->cells.fill(probe.height);
-        m_world->Runtime().map = probe.map;
+        m_world->CurrentMap() = Client::Maps::MapId{probe.map};
         ActorState& spider = Monster(5, Spider, 3);
         spider.byte1a1 = probe.byte1a1;
         spider.dying = probe.dying;
@@ -449,7 +449,7 @@ TEST_F(MonsterDrawingTest, TheDyingOfBloodCastleSinkToTheGroundUnderTheirShadow)
     const std::array guards{Guard{0.29f, 2, 3, 10.0f}, Guard{shadowAlpha, 2, 3, 4.0f}, Guard{1.0f, 8, 3, 10.0f},
                             Guard{1.0f, 2, 0x19, 10.0f}};
     m_terrain.heights->cells.fill(4.0f);
-    m_world->Runtime().map = 0xb;
+    m_world->CurrentMap() = Client::Maps::MapId{0xb};
     for (const Guard& guard : guards)
     {
         SCOPED_TRACE(::testing::Message()
@@ -490,7 +490,7 @@ TEST_F(MonsterDrawingTest, TheTailOfTheDyingOfBloodCastleHangsFromTheRegisterOfT
 {
     m_terrain.heights = std::make_unique<Client::Data::Terrain::TerrainHeights>();
     m_terrain.heights->cells.fill(4.0f);
-    m_world->Runtime().map = 0xb;
+    m_world->CurrentMap() = Client::Maps::MapId{0xb};
     struct Case
     {
         std::uint16_t type;
@@ -538,7 +538,7 @@ TEST_F(MonsterDrawingTest, TheShinesOfTheDyingOfBloodCastleRepeatTheMeshesOfTheL
 {
     m_terrain.heights = std::make_unique<Client::Data::Terrain::TerrainHeights>();
     m_terrain.heights->cells.fill(4.0f);
-    m_world->Runtime().map = 0xb;
+    m_world->CurrentMap() = Client::Maps::MapId{0xb};
     struct Case
     {
         std::uint16_t type;
@@ -572,7 +572,7 @@ TEST_F(MonsterDrawingTest, TheShinesOfTheDyingOfBloodCastleRepeatTheMeshesOfTheL
 
 TEST_F(MonsterDrawingTest, ADeviasYetiWithVertexLightTakesTheWholeTerrainLight)
 {
-    m_world->Runtime().map = 2;
+    m_world->CurrentMap() = Client::Maps::MapId{2};
     ActorState& yeti = Monster(3, Yeti, 19);
     yeti.byteE8 = 1;
 
@@ -596,7 +596,7 @@ TEST_F(MonsterDrawingTest, TheShadowFollowsTheMapsOf0x60b3d0)
     for (const Case& value : cases)
     {
         SCOPED_TRACE(value.map);
-        m_world->Runtime().map = value.map;
+        m_world->CurrentMap() = Client::Maps::MapId{value.map};
         Monster(5, Spider, 3);
         m_batch.Begin(Client::Render::Pass3D{});
         const auto result = Draw(Pass());
@@ -640,7 +640,7 @@ TEST_F(MonsterDrawingTest, TheArchangelsMarkTheFloorUnderThem)
         SetUp();
         m_clothWorld.random = Client::Crt::CrtRandom{1};
         m_terrain.heights = std::make_unique<Client::Data::Terrain::TerrainHeights>();
-        m_world->Runtime().map = value.map;
+        m_world->CurrentMap() = Client::Maps::MapId{value.map};
         ActorState& archangel = Monster(6, Spider, value.monster);
         archangel.position = {12850.0f, 12850.0f, 10.0f};
         archangel.angles.z = 30.0f;
@@ -680,7 +680,7 @@ TEST_F(MonsterDrawingTest, TheFloorMarkNeedsTheTerrainHeights)
 
 TEST_F(MonsterDrawingTest, TheOutlineGoesBeforeTheBodyWithTheMonsterOrTheNpcColors)
 {
-    m_world->Runtime().map = 2;
+    m_world->CurrentMap() = Client::Maps::MapId{2};
     Monster(4, Spider, 3);
     ActorState& npc = Monster(9, DeviasNpc, 241);
     npc.byte88 = 4;
@@ -714,7 +714,7 @@ TEST_F(MonsterDrawingTest, TheKalimaGateOutlinesOnlyItsFirstMesh)
         SCOPED_TRACE(map);
         m_world = std::make_unique<Client::Kernel::WorldState>();
         SetUp();
-        m_world->Runtime().map = map;
+        m_world->CurrentMap() = Client::Maps::MapId{map};
         Monster(4, Gate, 152);
         GameCharacterPass pass = Pass();
         pass.hovered = 4;
@@ -729,7 +729,7 @@ TEST_F(MonsterDrawingTest, TheKalimaGateOutlinesOnlyItsFirstMesh)
 
         m_world = std::make_unique<Client::Kernel::WorldState>();
         SetUp();
-        m_world->Runtime().map = map;
+        m_world->CurrentMap() = Client::Maps::MapId{map};
         Monster(4, Spider, 3);
         // SetUp rebuilt the light: the pass is rebuilt so it does not point at the previous one.
         pass = Pass();
@@ -763,7 +763,7 @@ TEST_F(MonsterDrawingTest, TheBodyLeadsToTheKalimaAndSiegeHelpers)
         m_world = std::make_unique<Client::Kernel::WorldState>();
         SetUp();
         m_clothWorld.random = Client::Crt::CrtRandom{1};
-        m_world->Runtime().map = map;
+        m_world->CurrentMap() = Client::Maps::MapId{map};
         ActorState& gate = Monster(4, 0xc5, 152);
         gate.animation.action = 1;
         gate.dword60 = 2;
@@ -776,7 +776,7 @@ TEST_F(MonsterDrawingTest, TheBodyLeadsToTheKalimaAndSiegeHelpers)
     m_world = std::make_unique<Client::Kernel::WorldState>();
     SetUp();
     m_clothWorld.random = Client::Crt::CrtRandom{1};
-    m_world->Runtime().map = 30;
+    m_world->CurrentMap() = Client::Maps::MapId{30};
     ActorState& castle = Monster(4, 0x1a1, 3);
     castle.byte42c = 1;
     const auto drawn = Draw(Pass());
@@ -808,7 +808,7 @@ TEST_F(MonsterDrawingTest, The1a4DiesInStonesOverItsPosedBody)
     const auto drawn = Draw(Pass());
     ASSERT_TRUE(drawn.HasValue()) << drawn.Error();
     EXPECT_FALSE(golem.alive);
-    EXPECT_EQ(m_world->Runtime().lastSoundId, Client::Audio::SoundId{0x209});
+    EXPECT_EQ(m_world->LastSoundId(), Client::Audio::SoundId{0x209});
     Client::Crt::CrtRandom expected{seed};
     for (int draw = 0; draw < 3; ++draw)
         static_cast<void>(expected.Next());
@@ -1025,7 +1025,7 @@ TEST_F(MonsterDrawingTest, TheGlowingMonstersAddTheirShinePasses)
             m_world = std::make_unique<Client::Kernel::WorldState>();
             SetUp();
             m_clothWorld.random = Client::Crt::CrtRandom{1};
-            m_world->Runtime().map = map;
+            m_world->CurrentMap() = Client::Maps::MapId{map};
             Monster(0, value.type, value.monster);
 
             const auto result = Draw(Pass());
@@ -1100,7 +1100,7 @@ TEST_F(MonsterDrawingTest, TheMonster0x37WearsItsClothOutsideChaosCastle)
         m_world = std::make_unique<Client::Kernel::WorldState>();
         SetUp();
         m_clothWorld.random = Client::Crt::CrtRandom{1};
-        m_world->Runtime().map = value.map;
+        m_world->CurrentMap() = Client::Maps::MapId{value.map};
         ActorState& monster = Monster(3, Spider, 0x37);
         std::vector<Client::Actors::Drawing::CharacterCloth> cloths(4);
         GameCharacterPass pass = Pass();
@@ -1166,7 +1166,7 @@ TEST_F(MonsterDrawingTest, ThePhoenixDrawsItsWiderBodiesItsSecondModelAndItsClot
         m_world = std::make_unique<Client::Kernel::WorldState>();
         SetUp();
         m_clothWorld.random = Client::Crt::CrtRandom{1};
-        m_world->Runtime().map = map;
+        m_world->CurrentMap() = Client::Maps::MapId{map};
         ActorState& phoenix = Monster(3, Phoenix, 0x4d);
         std::vector<Client::Actors::Drawing::CharacterCloth> cloths(4);
         GameCharacterPass pass = Pass();
@@ -1258,7 +1258,7 @@ TEST_F(MonsterDrawingTest, TheCrustsWearTheirGridClothWithTheirTexture)
             m_world = std::make_unique<Client::Kernel::WorldState>();
             SetUp();
             m_clothWorld.random = Client::Crt::CrtRandom{1};
-            m_world->Runtime().map = map;
+            m_world->CurrentMap() = Client::Maps::MapId{map};
             ActorState& crust = Monster(5, Spider, value.monster);
             std::vector<Client::Actors::Drawing::CharacterCloth> cloths(6);
             GameCharacterPass pass = Pass();
@@ -1365,7 +1365,7 @@ TEST_F(MonsterDrawingTest, The0x2aCarriesTheHeadAndThePrincessFromTheWingsSlot)
         m_models.SetBoneCount(64);
         m_models.SetActionCount(2);
         m_clothWorld.random = Client::Crt::CrtRandom{1};
-        m_world->Runtime().map = map;
+        m_world->CurrentMap() = Client::Maps::MapId{map};
         ActorState& carrier = Monster(4, Spider, 0x2a);
         carrier.scale = 1.25f;
         carrier.drawnLight = {0.5f, 0.25f, 0.125f};
@@ -1428,7 +1428,7 @@ TEST_F(MonsterDrawingTest, TheBloodCastleStatuesHoldTheirWeaponInPlace)
             SetUp();
             m_models.SetActionCount(2);
             m_clothWorld.random = Client::Crt::CrtRandom{1};
-            m_world->Runtime().map = map;
+            m_world->CurrentMap() = Client::Maps::MapId{map};
             ActorState& statue = Monster(6, Spider, value.monster);
             const std::size_t before = LiveSprites().size();
 
@@ -1556,7 +1556,7 @@ TEST_F(MonsterDrawingTest, The0x45LightsItsNineFlaresAndItsThreeSparks)
         SetUp();
         m_clothWorld.random = Client::Crt::CrtRandom{1};
         m_sprites.Clear();
-        m_world->Runtime().map = map;
+        m_world->CurrentMap() = Client::Maps::MapId{map};
         Monster(3, ModelOf69, 0x45);
         auto particles = std::make_unique<Client::Particles::Particles>();
         GameCharacterPass pass = Pass();
@@ -1721,7 +1721,7 @@ TEST_F(MonsterDrawingTest, The0x46LightsOneFlareOnItsBone20)
         SetUp();
         m_clothWorld.random = Client::Crt::CrtRandom{1};
         m_sprites.Clear();
-        m_world->Runtime().map = map;
+        m_world->CurrentMap() = Client::Maps::MapId{map};
         Monster(3, Spider, 0x46);
 
         const auto result = Draw(Pass());
@@ -1830,7 +1830,7 @@ TEST_F(MonsterDrawingTest, TheBoneSparksOf0x16eGoOverEachBoneOutsideTheTwoGaps)
 
 TEST_F(MonsterDrawingTest, BetweenOriginalFramesNothingIsStored)
 {
-    m_world->Runtime().map = 20;
+    m_world->CurrentMap() = Client::Maps::MapId{20};
     m_world->Actors()[42].byte1a1 = 1;
     ActorState& spider = Monster(2, Spider, 3);
     m_faunaModels.RecordAnimation(Spider, 6.25f, 7);
@@ -1901,7 +1901,7 @@ TEST_F(MonsterDrawingTest, TheMagicCancelLeavesThe197sStonesOnItsNextDraw)
     constexpr std::uint16_t GlowKey = 0x1234;
     for (int mesh = 1; mesh <= 6; ++mesh)
         m_models.AddMesh();
-    auto selection = std::make_unique<Client::FrontEnd::SelectionState>(*m_world);
+    auto selection = std::make_unique<Client::FrontEnd::SelectionState>(*m_world, m_world->Runtime().guild);
     Client::Camera::GameCamera camera;
     Client::Camera::GameCameraInput input;
     Client::Tests::RecordingSink sink;
@@ -1923,7 +1923,7 @@ TEST_F(MonsterDrawingTest, TheMagicCancelLeavesThe197sStonesOnItsNextDraw)
         glow.flags78 = flag;
         glow.byte110 = 0;
         m_world->Map().effects.Clear();
-        m_world->Runtime().lastSoundId.reset();
+        m_world->LastSoundId().reset();
 
         ASSERT_TRUE(
             Client::Skills::In::ApplyMagicCancel(Client::Protocol::Skills::MagicCancel{skill, GlowKey}, resources)
@@ -1939,7 +1939,7 @@ TEST_F(MonsterDrawingTest, TheMagicCancelLeavesThe197sStonesOnItsNextDraw)
         const auto drawn = Draw(pass);
         ASSERT_TRUE(drawn.HasValue()) << drawn.Error();
         EXPECT_EQ(glow.byte110, 0);
-        EXPECT_EQ(m_world->Runtime().lastSoundId, Client::Audio::SoundId{0x88});
+        EXPECT_EQ(m_world->LastSoundId(), Client::Audio::SoundId{0x88});
         const auto& first = m_world->Map().effects.Effects()[0];
         EXPECT_TRUE(first.alive);
         EXPECT_EQ(first.type, 0x10b);
@@ -2023,7 +2023,7 @@ TEST_F(MonsterDrawingTest, TheBodyPublishesItsSharedModelPlacementOnOriginalFram
 
 TEST_F(MonsterDrawingTest, InChaosCastleTheHeroFlagFadesTheStoredAlpha)
 {
-    m_world->Runtime().map = 20;
+    m_world->CurrentMap() = Client::Maps::MapId{20};
     m_world->Actors()[42].byte1a1 = 1;
     ActorState& spider = Monster(2, Spider, 3);
 
@@ -2131,7 +2131,7 @@ TEST_F(MonsterPartsTest, TheTownNpcsDrawTheirPartsFromTheBootsToTheHelm)
             if (npc.type >= 253 && map != 0)
                 continue;
             SCOPED_TRACE(std::to_string(npc.type) + " en el mapa " + std::to_string(map));
-            m_world->Runtime().map = map;
+            m_world->CurrentMap() = Client::Maps::MapId{map};
             m_batch.Begin(Client::Render::Pass3D{});
             m_clothWorld.random = Client::Crt::CrtRandom{1};
             Npc(npc);
@@ -2242,7 +2242,7 @@ TEST_F(MonsterPartsTest, ALongNameOverTheGuildWordDrawsAsUsual)
     for (const std::int32_t map : {0, 2})
     {
         SCOPED_TRACE(map);
-        m_world->Runtime().map = map;
+        m_world->CurrentMap() = Client::Maps::MapId{map};
         m_batch.Begin(Client::Render::Pass3D{});
         m_clothWorld.random = Client::Crt::CrtRandom{1};
         ActorState& npc = Npc(DressedNpcs[1]);
@@ -2264,16 +2264,18 @@ TEST(MonsterHangingLight, BloodCastleKeepersRedAndOrdinaryLight)
     const glm::vec3 terrain{0.2f, 0.4f, 0.6f};
     actor.word376 = 0x57;
     // Map 15: (15 − 9) / 3 = 2, times 0.5.
-    EXPECT_EQ(Client::Actors::Drawing::HangingLightOf(actor, terrain, 15), glm::vec3(1.0f, 0.1f, 0.1f));
+    EXPECT_EQ(Client::Actors::Drawing::HangingLightOf(actor, terrain, Client::Maps::MapId{15}),
+              glm::vec3(1.0f, 0.1f, 0.1f));
     // Map 10 (Blood Castle 1): the quotient gives 0 and the terrain's remains.
-    EXPECT_EQ(Client::Actors::Drawing::HangingLightOf(actor, terrain, 10), terrain + actor.light);
+    EXPECT_EQ(Client::Actors::Drawing::HangingLightOf(actor, terrain, Client::Maps::MapId{10}), terrain + actor.light);
     // Lorencia and Devias: the terrain's plus its own.
-    EXPECT_EQ(Client::Actors::Drawing::HangingLightOf(actor, terrain, 0), terrain + actor.light);
-    EXPECT_EQ(Client::Actors::Drawing::HangingLightOf(actor, terrain, 2), terrain + actor.light);
+    EXPECT_EQ(Client::Actors::Drawing::HangingLightOf(actor, terrain, Client::Maps::MapId{0}), terrain + actor.light);
+    EXPECT_EQ(Client::Actors::Drawing::HangingLightOf(actor, terrain, Client::Maps::MapId{2}), terrain + actor.light);
     actor.word376 = 0x5a;
-    EXPECT_EQ(Client::Actors::Drawing::HangingLightOf(actor, terrain, 15), terrain + actor.light);
+    EXPECT_EQ(Client::Actors::Drawing::HangingLightOf(actor, terrain, Client::Maps::MapId{15}), terrain + actor.light);
     actor.pk = 6;
-    EXPECT_EQ(Client::Actors::Drawing::HangingLightOf(actor, terrain, 0), glm::vec3(1.0f, 0.1f, 0.1f));
+    EXPECT_EQ(Client::Actors::Drawing::HangingLightOf(actor, terrain, Client::Maps::MapId{0}),
+              glm::vec3(1.0f, 0.1f, 0.1f));
 }
 
 TEST(MonsterDecorations, EachListedMonsterCutsWithItsBranch)

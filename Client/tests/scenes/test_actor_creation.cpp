@@ -2,7 +2,6 @@
 
 #include "Kernel/ActorState.h"
 #include "Pets/HelperTable.h"
-#include "Kernel/WorldRuntime.h"
 #include "Kernel/WorldState.h"
 
 #include <glm/ext/vector_float3.hpp>
@@ -31,7 +30,7 @@ TEST(ActorCreationTest, RemovesTheRequestedSlotWithoutResettingItsOtherState)
     duplicateKey.key = 77;
     world.Helpers()[0] = {.alive = true, .type = 0xbf, .rider = 1};
     world.Helpers()[1] = {.alive = true, .type = 0xbf, .rider = 2};
-    world.Runtime().namedBones = {{1, "RightHand", 3}, {1, "LeftHand", 4}, {2, "LeftHand", 4}};
+    world.NamedBones() = {{1, "RightHand", 3}, {1, "LeftHand", 4}, {2, "LeftHand", 4}};
 
     RemoveActorAtSlot(world, actor, 1);
 
@@ -45,8 +44,8 @@ TEST(ActorCreationTest, RemovesTheRequestedSlotWithoutResettingItsOtherState)
     EXPECT_FALSE(world.Helpers()[0].alive);
     EXPECT_TRUE(world.Helpers()[1].alive);
     EXPECT_TRUE(duplicateKey.alive);
-    ASSERT_EQ(world.Runtime().namedBones.size(), 1u);
-    EXPECT_EQ(world.Runtime().namedBones[0].actor, 2u);
+    ASSERT_EQ(world.NamedBones().size(), 1u);
+    EXPECT_EQ(world.NamedBones()[0].actor, 2u);
 }
 
 TEST(ActorCreationTest, LeavesTheLayerByteAloneWhenTheSlotHasNoLayer)
@@ -71,7 +70,7 @@ TEST(ActorCreationTest, CleansTheDirectReferenceWithoutIndexingWorldResourcesAtT
     sentinel.darkSpirit.emplace();
     sentinel.layer.emplace();
     world.Helpers()[0] = {.alive = true, .type = 0xbf, .rider = Client::Actors::CreatedActorSearch};
-    world.Runtime().namedBones = {{Client::Actors::CreatedActorSearch, "RightHand", 3}};
+    world.NamedBones() = {{Client::Actors::CreatedActorSearch, "RightHand", 3}};
 
     RemoveActorAtSlot(world, sentinel, Client::Actors::CreatedActorSearch);
 
@@ -79,6 +78,6 @@ TEST(ActorCreationTest, CleansTheDirectReferenceWithoutIndexingWorldResourcesAtT
     EXPECT_FALSE(sentinel.darkSpirit.has_value());
     EXPECT_FALSE(sentinel.layer.has_value());
     EXPECT_TRUE(world.Helpers()[0].alive);
-    ASSERT_EQ(world.Runtime().namedBones.size(), 1u);
+    ASSERT_EQ(world.NamedBones().size(), 1u);
 }
 } // namespace

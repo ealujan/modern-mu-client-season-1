@@ -22,6 +22,8 @@
 #include "Particles/Sprites.h"
 #include "Audio/SoundId.h"
 
+#include "support/FakeModelLibraries.h"
+
 #include <glm/ext/quaternion_float.hpp>
 #include <glm/ext/vector_float3.hpp>
 
@@ -563,22 +565,7 @@ public:
 };
 
 // Without the 0x20b: neither model nor skeleton.
-class NoModels final : public Client::Models::IModelLibrary
-{
-public:
-    const Client::Data::Models::Model* Find(Client::Models::ModelId) const override
-    {
-        return nullptr;
-    }
-    const Client::Models::Skeleton* SkeletonOf(Client::Models::ModelId) const override
-    {
-        return nullptr;
-    }
-    std::span<const Client::Render::TextureSlot> MeshTextures(Client::Models::ModelId) const override
-    {
-        return {};
-    }
-};
+using Client::Tests::NoModels;
 } // namespace
 
 // 0x534bcb..0x534cb6 with the /0..3: 10 points, life 40, the width, +0x9f1 at rand() & 1, the key at 0, speed 70 and

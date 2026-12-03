@@ -1,31 +1,32 @@
 #include "Maps/MapNames.h"
+#include "Maps/MapId.h"
 
 #include <cstddef>
 #include <cstdint>
 
 namespace Client::Maps
 {
-std::size_t MapNameText(std::int32_t map)
+std::size_t MapNameText(MapId map)
 {
     constexpr std::int32_t FirstMapText = 30;
-    if (map == 0x22)
+    if (map == CrywolfMap)
         return 1851;
-    if (map == 0x21)
+    if (map == AidaMap)
         return 1850;
-    if (map == 0x1e)
+    if (map == CastleSiegeMap)
         return 669;
-    if (map == 0x1f)
+    if (map == LandOfTrialsMap)
         return 59;
-    if (map >= 0x12 && map <= 0x17)
+    if (map >= FirstChaosCastleMap && map <= LastChaosCastleMap)
         return 57;
-    if ((map >= 0x18 && map <= 0x1d) || map == 0x24)
+    if ((map >= FirstKalimaMap && map <= LastKalimaMap) || map == SeventhKalimaMap)
         return 58;
-    if (map >= 0x0b && map <= 0x11)
+    if (map >= FirstBloodCastleMap && map <= LastBloodCastleMap)
         return 56;
-    if (map == 0x0a)
+    if (map == IcarusMap)
         return 55;
-    if (map == 0x20)
+    if (map == SecondDevilSquareMap)
         return 39;
-    return static_cast<std::size_t>(FirstMapText + map);
+    return static_cast<std::size_t>(FirstMapText + Number(map));
 }
 } // namespace Client::Maps

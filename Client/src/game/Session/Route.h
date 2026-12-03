@@ -23,6 +23,7 @@
 #include "Chat/In/ChatReceive.h"
 #include "Guild/In/GuildReceive.h"
 #include "Items/InventoryMoves.h"
+#include "Items/ItemsState.h"
 #include "FrontEnd/ISessionLink.h"
 #include "Social/SocialEvents.h"
 #include "Social/In/SocialReplies.h"
@@ -32,6 +33,8 @@
 #include "Session/SessionPacketSender.h"
 #include "Session/ViewportHooks.h"
 #include "Kernel/WorldEntryResources.h"
+#include "Quests/QuestState.h"
+#include "Events/EventsState.h"
 #include "Weather/LeafWeather.h"
 #include "Weather/WeatherState.h"
 #include "CastleSiege/CastleReceiveContext.h"
@@ -178,6 +181,30 @@ template <> struct RoutedPart<Weather::LeafWeather&>
     static Weather::LeafWeather& Of(const Kernel::WorldEntryResources& world, Session::ServerSession&)
     {
         return world.world.Runtime().weather.leaves;
+    }
+};
+
+template <> struct RoutedPart<Items::ItemsState&>
+{
+    static Items::ItemsState& Of(const Kernel::WorldEntryResources& world, Session::ServerSession&)
+    {
+        return world.world.Runtime().items;
+    }
+};
+
+template <> struct RoutedPart<Quests::QuestState&>
+{
+    static Quests::QuestState& Of(const Kernel::WorldEntryResources& world, Session::ServerSession&)
+    {
+        return world.world.Runtime().quest;
+    }
+};
+
+template <> struct RoutedPart<Events::EventsState&>
+{
+    static Events::EventsState& Of(const Kernel::WorldEntryResources& world, Session::ServerSession&)
+    {
+        return world.world.Runtime().events;
     }
 };
 

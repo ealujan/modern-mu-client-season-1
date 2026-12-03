@@ -2,6 +2,7 @@
 
 #include "Core/Expected.h"
 #include "GameApi.h"
+#include "Maps/MapId.h"
 
 #include <cstddef>
 #include <cstdint>
@@ -68,7 +69,7 @@ struct MonsterHelperPass
     Particles::FrameSprites* sprites = nullptr;
     Particles::Particles* particles = nullptr;
     float worldClock = 0.0f;
-    std::int32_t map = 0;
+    Maps::MapId map{};
     bool originalFrame = true;
     Render::ModelBatch* batch = nullptr;
     const Data::Terrain::TerrainHeights* heights = nullptr;

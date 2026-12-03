@@ -4,6 +4,7 @@
 #include "Core/Expected.h"
 #include "Kernel/CharacterClass.h"
 #include "Tables/ItemTable.h"
+#include "Tables/TextTable.h"
 #include "Kernel/OwnInventory.h"
 #include "Kernel/ItemState.h"
 
@@ -216,13 +217,6 @@ std::uint16_t MaxDurability(const Kernel::ItemState& item, std::span<const std::
 
 std::string ItemRecordName(std::span<const std::byte, Tables::ItemRecordSize> record)
 {
-    std::string name;
-    for (const std::byte value : record)
-    {
-        if (value == std::byte{0})
-            break;
-        name.push_back(static_cast<char>(std::to_integer<unsigned char>(value)));
-    }
-    return name;
+    return Tables::RecordName(record);
 }
 } // namespace Client::Items

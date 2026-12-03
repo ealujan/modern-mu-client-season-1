@@ -4,7 +4,6 @@
 #include "Render/Text/FontSet.h"
 #include "Kernel/ActorState.h"
 #include "Chat/ChatBubbles.h"
-#include "Kernel/WorldRuntime.h"
 #include "Kernel/WorldState.h"
 #include "Kernel/PersonalShopState.h"
 
@@ -37,8 +36,7 @@ void AddShopTitle(Kernel::WorldState& world, std::int32_t key, std::size_t index
     // 0x45122a: "AddShopTitle: there is NOT player" to the log, nothing else.
     if (actor.byte88 != PlayerKind)
         return;
-    Kernel::WorldRuntime& runtime = world.Runtime();
-    Kernel::PersonalShopState& shops = runtime.personalShop;
+    Kernel::PersonalShopState& shops = world.PersonalShop();
     const auto found = shops.titles.find(index);
     if (found == shops.titles.end())
     {
@@ -64,7 +62,7 @@ void AddShopTitle(Kernel::WorldState& world, std::int32_t key, std::size_t index
         return;
     }
     // 0x4531f7: after the name in bold, the lines with the normal font, which stays.
-    runtime.hud.dcFont = Render::Text::FontKind::Normal;
+    world.Hud().dcFont = Render::Text::FontKind::Normal;
 }
 
 void RemoveShopTitle(Kernel::PersonalShopState& shops, std::size_t index)
@@ -90,7 +88,7 @@ std::optional<std::size_t> ShopTitleWithKey(const Kernel::PersonalShopState& sho
 
 void CheckTheShopKeys(Kernel::WorldState& world)
 {
-    Kernel::PersonalShopState& shops = world.Runtime().personalShop;
+    Kernel::PersonalShopState& shops = world.PersonalShop();
     const auto actors = world.Actors();
     for (auto shop = shops.titles.begin(); shop != shops.titles.end();)
     {
@@ -105,7 +103,7 @@ void CheckTheShopKeys(Kernel::WorldState& world)
 void KeepTheHeroShopTitle(Kernel::WorldState& world)
 {
     const std::int32_t heroKey = KeyOf(world.Hero());
-    Kernel::PersonalShopState& shops = world.Runtime().personalShop;
+    Kernel::PersonalShopState& shops = world.PersonalShop();
     for (auto shop = shops.titles.begin(); shop != shops.titles.end();)
     {
         if (shop->second.key == heroKey)

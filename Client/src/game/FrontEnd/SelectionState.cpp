@@ -3,6 +3,7 @@
 #include "Core/Expected.h"
 #include "Crt/CrtRandom.h"
 #include "Data/Terrain/TerrainAttributes.h"
+#include "Maps/MapId.h"
 #include "Protocol/FrontEnd/CharacterList.h"
 #include "Models/Cloth.h"
 #include "Models/Skeleton.h"
@@ -36,7 +37,7 @@ namespace
 constexpr std::size_t LoginActorSlot = 2;
 } // namespace
 
-SelectionState::SelectionState(Kernel::WorldState& world) : m_world(world) {}
+SelectionState::SelectionState(Kernel::WorldState& world, Guild::GuildState& guild) : m_world(world), m_guild(guild) {}
 
 std::span<const Kernel::ActorState, Kernel::SelectionActorCount> SelectionState::Slots() const
 {
@@ -73,9 +74,9 @@ const Terrain::WorldTerrain* SelectionState::Terrain() const
     return m_ownedTerrain ? &*m_ownedTerrain : m_borrowedTerrain;
 }
 
-int SelectionState::Map() const
+Maps::MapId SelectionState::Map() const
 {
-    return m_world.Runtime().map;
+    return m_world.CurrentMap();
 }
 
 void SelectionState::SetScene(Terrain::CullingScene scene)
@@ -83,9 +84,9 @@ void SelectionState::SetScene(Terrain::CullingScene scene)
     m_scene = scene;
 }
 
-void SelectionState::BorrowTerrain(int map, const Terrain::WorldTerrain* terrain)
+void SelectionState::BorrowTerrain(Maps::MapId map, const Terrain::WorldTerrain* terrain)
 {
-    m_world.Runtime().map = map;
+    m_world.CurrentMap() = map;
     if (m_ownedTerrain && terrain == &*m_ownedTerrain)
     {
         return;
@@ -94,9 +95,9 @@ void SelectionState::BorrowTerrain(int map, const Terrain::WorldTerrain* terrain
     m_borrowedTerrain = terrain;
 }
 
-void SelectionState::RetainTerrain(int map, Terrain::WorldTerrain terrain)
+void SelectionState::RetainTerrain(Maps::MapId map, Terrain::WorldTerrain terrain)
 {
-    m_world.Runtime().map = map;
+    m_world.CurrentMap() = map;
     m_ownedTerrain = std::move(terrain);
     m_borrowedTerrain = nullptr;
 }
@@ -147,11 +148,11 @@ SelectionState::InitializeSelection(SelectionMapLoader load, const std::filesyst
     // Before loading it, it marks the world loaded (0x633f30): with that the game that follows runs and draws
     // (06, "La entrada al mundo", step 1). It is this load and not the entry to scene 4, which the
     // selection does before it has the list (0x6342cb).
-    m_world.Runtime().drawingEnabled = true;
+    m_world.DrawingEnabled() = true;
     constexpr std::uint8_t SelectionMap = FrontEnd::WorldOf(Kernel::SceneId::CharacterSelect)->map;
     // 0x633f44: 54 is the current world before 0x61a560, even if the load fails. The previous loan
     // stops being valid before the load overwrites the world's terrain.
-    BorrowTerrain(SelectionMap, nullptr);
+    BorrowTerrain(Maps::MapId{SelectionMap}, nullptr);
     // 0x61a560(54) → 0x6070a0: kills the effects, the particles and the other pools before opening the
     // files (it keeps +0x16c and the wind); without 0x510f70 in scene 4.
     if (load == nullptr)
@@ -167,7 +168,7 @@ SelectionState::InitializeSelection(SelectionMapLoader load, const std::filesyst
     {
         return Fail(loaded.Error());
     }
-    BorrowTerrain(SelectionMap, &terrain.current);
+    BorrowTerrain(Maps::MapId{SelectionMap}, &terrain.current);
     input.map = SelectionMap;
     RefreshCameraAttribute(input);
     m_initialized = true;
@@ -188,7 +189,7 @@ Core::Expected<void, std::string> SelectionState::Construct(const Protocol::Fron
     Kernel::ActorState& slot = m_world.Actors()[entry.slot];
     // 0x511290: queries Height with XY 50/50, before the final XY and the reset of 318.
     const Actors::ActorConstructionContext construction{.terrain = terrain != nullptr ? *terrain : emptyTerrain,
-                                                        .map = m_world.Runtime().map,
+                                                        .map = m_world.CurrentMap(),
                                                         .scene = m_scene,
                                                         .fixedHeight = camera.fixedHeight};
     const auto built = ConstructSelectionActor(m_world, entry, construction, cloth, playerSkeleton);
@@ -199,7 +200,7 @@ Core::Expected<void, std::string> SelectionState::Construct(const Protocol::Fron
     // The camera reads the published hero (DAT_0743a170): slot 0 of WinMain until the first world
     // entry, and after an F1 02 with 1, the game's slot, which the list only builds if it falls among the
     // five (Q-C213).
-    if (static_cast<std::size_t>(entry.slot) == m_world.Runtime().hero)
+    if (static_cast<std::size_t>(entry.slot) == m_world.HeroIndex())
     {
         input.hero = slot.position;
     }
@@ -217,7 +218,7 @@ Core::Expected<void, std::string> SelectionState::ApplyCharacterList(const Proto
     const Models::Skeleton& skeleton = playerSkeleton != nullptr ? *playerSkeleton : emptySkeleton;
     // 0x4c20b3..0x4c2101: before the characters, no war and no rival (0x576796c, 0x6c82f0 and 0x5767804) and +0x374 of
     // the 400 by the published hero's guild, like 0x4c1800 (CL9 milestone 8).
-    Guild::ClearTheWar(m_world);
+    Guild::ClearTheWar(m_world, m_guild);
     for (const Protocol::FrontEnd::CharacterEntry& entry : list.characters)
     {
         const auto constructed = Construct(entry, camera, input, sharedCloth, skeleton);
@@ -262,7 +263,7 @@ void SelectionState::DrawSelection(Camera::GameCameraInput& input)
         slot.light = {};
     }
     // Outside the five (a game hero, Q-C213), its Z stays.
-    if (m_world.Runtime().hero < Kernel::SelectionActorCount)
+    if (m_world.HeroIndex() < Kernel::SelectionActorCount)
     {
         input.hero.z = CharacterSlotHeight;
     }

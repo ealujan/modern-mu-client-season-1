@@ -1,6 +1,8 @@
 #include "Kernel/GameContext.h"
 
+#include "Kernel/CursorItem.h"
 #include "Kernel/WorldState.h"
+#include "Maps/MapId.h"
 
 #include <gtest/gtest.h>
 
@@ -23,7 +25,7 @@ TEST(GameContextTest, SetHeroMakesThatActorTheHero)
     GameContext context;
     context.SetHero(5);
     EXPECT_EQ(&context.Hero(), &context.Actors()[5]);
-    EXPECT_EQ(context.Runtime().hero, std::size_t{5});
+    EXPECT_EQ(context.HeroIndex(), std::size_t{5});
 }
 
 TEST(GameContextTest, ThePoolHoldsTheOriginalsFourHundredAndOneActors)
@@ -41,6 +43,16 @@ TEST(GameContextTest, TheWorldStateForwardsTheSharedCoreToItsContext)
     EXPECT_EQ(&world.Inventory(), &context.Inventory());
     EXPECT_EQ(&world.Map(), &context.Map());
     EXPECT_EQ(&world.Runtime(), &context.Runtime());
+    EXPECT_EQ(&world.CurrentMap(), &context.CurrentMap());
+    EXPECT_EQ(&world.Cursor(), &context.Cursor());
+}
+
+TEST(GameContextTest, TheMapAndTheCursorStartAsTheOriginalLeavesThem)
+{
+    const GameContext context;
+    EXPECT_EQ(Client::Maps::Number(context.CurrentMap()), -1);
+    EXPECT_EQ(context.Cursor().grid, Client::Kernel::CursorGrid::None);
+    EXPECT_EQ(context.Cursor().count, 0);
 }
 
 TEST(GameContextTest, TheWorldStatesHeroIsItsContextsHero)

@@ -2,10 +2,10 @@
 
 #include "Core/IClock.h"
 #include "Crt/CrtRandom.h"
+#include "Maps/MapId.h"
 #include "Models/Animation.h"
 #include "Models/LogicalAccess.h"
 #include "Kernel/ActorState.h"
-#include "Kernel/WorldRuntime.h"
 #include "Kernel/WorldState.h"
 #include "Ui/SlideBanner.h"
 #include "Audio/SoundId.h"
@@ -180,26 +180,26 @@ constexpr std::int32_t SuccessBanner = 0xb;
 TEST(WinMainLoopTest, ATurnOutsideTheGameClosesTheFrameAndStartsTheNextTurn)
 {
     LoopTail tail;
-    tail.world->Runtime().ui.enterPressed = true;
+    tail.world->GameUi().enterPressed = true;
 
     tail.FinishAt(FirstTurn);
 
     EXPECT_EQ(tail.random.State(), After(9).State());
     EXPECT_EQ(tail.loop.counters.loops, 1);
-    EXPECT_FALSE(tail.world->Runtime().ui.enterPressed);
+    EXPECT_FALSE(tail.world->GameUi().enterPressed);
 }
 
 TEST(WinMainLoopTest, ATurnShorterThanAnOriginalFrameRunsNoTail)
 {
     LoopTail tail;
     tail.FinishAt(FirstTurn);
-    tail.world->Runtime().ui.enterPressed = true;
+    tail.world->GameUi().enterPressed = true;
 
     tail.FinishAt(std::chrono::milliseconds(10));
 
     EXPECT_EQ(tail.random.State(), After(9).State());
     EXPECT_EQ(tail.loop.counters.loops, 1);
-    EXPECT_FALSE(tail.world->Runtime().ui.enterPressed);
+    EXPECT_FALSE(tail.world->GameUi().enterPressed);
 }
 
 TEST(WinMainLoopTest, ATurnOfTwoOriginalFramesRunsTheTailTwice)
@@ -236,28 +236,26 @@ TEST(WinMainLoopTest, CrywolfAtStageFiveRequestsItsSound)
     for (const auto [banner, sound] : {Case{SuccessBanner, 0x244}, Case{FailureBanner, 0x245}})
     {
         LoopTail tail;
-        auto& runtime = tail.world->Runtime();
-        runtime.map = CrywolfMap;
-        runtime.crywolf.stage = CrywolfResultStage;
-        runtime.crywolf.ui.dword6c73dc = banner;
+        tail.world->CurrentMap() = Client::Maps::MapId{CrywolfMap};
+        tail.world->Crywolf().stage = CrywolfResultStage;
+        tail.world->Crywolf().ui.dword6c73dc = banner;
 
         tail.FinishAt(FirstTurn, OriginalFramePace::ByTheClock, true);
 
-        EXPECT_EQ(runtime.lastSoundId, Client::Audio::SoundId{sound});
+        EXPECT_EQ(tail.world->LastSoundId(), Client::Audio::SoundId{sound});
     }
 }
 
 TEST(WinMainLoopTest, OutsideTheGameSceneTheMusicDoesNotStep)
 {
     LoopTail tail;
-    auto& runtime = tail.world->Runtime();
-    runtime.map = CrywolfMap;
-    runtime.crywolf.stage = CrywolfResultStage;
-    runtime.crywolf.ui.dword6c73dc = SuccessBanner;
+    tail.world->CurrentMap() = Client::Maps::MapId{CrywolfMap};
+    tail.world->Crywolf().stage = CrywolfResultStage;
+    tail.world->Crywolf().ui.dword6c73dc = SuccessBanner;
 
     tail.FinishAt(FirstTurn, OriginalFramePace::ByTheClock, false);
 
-    EXPECT_FALSE(runtime.lastSoundId.has_value());
+    EXPECT_FALSE(tail.world->LastSoundId().has_value());
 }
 
 // Noria's ambience requests the forest sound when its rand() is a multiple of 512. With this seed the first rand()
@@ -268,11 +266,11 @@ TEST(WinMainLoopTest, TheGameMusicStepsBeforeTheFrameCounterCloses)
     constexpr std::int32_t NoriaMap = 3;
     constexpr std::int32_t ForestSound = 2;
     LoopTail tail(SeedOfAForestSound);
-    tail.world->Runtime().map = NoriaMap;
+    tail.world->CurrentMap() = Client::Maps::MapId{NoriaMap};
 
     tail.FinishAt(FirstTurn, OriginalFramePace::ByTheClock, true);
 
-    EXPECT_EQ(tail.world->Runtime().lastSoundId, Client::Audio::SoundId{ForestSound});
+    EXPECT_EQ(tail.world->LastSoundId(), Client::Audio::SoundId{ForestSound});
 }
 
 TEST(WinMainLoopTest, TheCrywolfSoundNeedsItsMapAndItsStage)
@@ -286,13 +284,12 @@ TEST(WinMainLoopTest, TheCrywolfSoundNeedsItsMapAndItsStage)
     for (const auto [map, stage] : {Case{CrywolfMap, 4}, Case{CrywolfMap, 6}, Case{AidaMap, CrywolfResultStage}})
     {
         LoopTail tail;
-        auto& runtime = tail.world->Runtime();
-        runtime.map = map;
-        runtime.crywolf.stage = stage;
+        tail.world->CurrentMap() = Client::Maps::MapId{map};
+        tail.world->Crywolf().stage = stage;
 
         tail.FinishAt(FirstTurn, OriginalFramePace::ByTheClock, true);
 
-        EXPECT_FALSE(runtime.lastSoundId.has_value());
+        EXPECT_FALSE(tail.world->LastSoundId().has_value());
     }
 }
 
@@ -309,8 +306,7 @@ TEST(WinMainLoopTest, TheMapMusicReadsTheDeviasChurchWithTheLoopsRandom)
     for (const auto [safeZone, draws] : {Case{1, 16 + 9}, Case{0, 9}})
     {
         LoopTail tail;
-        auto& runtime = tail.world->Runtime();
-        runtime.map = DeviasMap;
+        tail.world->CurrentMap() = Client::Maps::MapId{DeviasMap};
         auto& hero = tail.world->Hero();
         hero.safeZone = safeZone;
         hero.cellX = 205;
@@ -331,7 +327,7 @@ TEST(WinMainLoopTest, TheSlideTimerRunsBetweenTheFrameCounterAndTheNextTurn)
     constexpr std::uint32_t Period = 60'000;
     constexpr int UntilThePick = 9 + 4 + 1 + Client::Models::OwnRecordCloseRandoms;
     LoopTail tail;
-    auto& banner = tail.world->Runtime().hud.slides;
+    auto& banner = tail.world->Hud().slides;
     banner.maxLevels[0] = 15;
     banner.counts[0] = Texts;
     for (int text = 0; text < Texts; ++text)
@@ -353,7 +349,7 @@ TEST(WinMainLoopTest, TheSlideTimerRunsBetweenTheFrameCounterAndTheNextTurn)
 TEST(WinMainLoopTest, OutsideTheGameADueSlideTimerOnlyReadsTheFocus)
 {
     LoopTail tail;
-    auto& banner = tail.world->Runtime().hud.slides;
+    auto& banner = tail.world->Hud().slides;
     banner.maxLevels[0] = 15;
     banner.counts[0] = 1;
     banner.texts[0].emplace_back("text");

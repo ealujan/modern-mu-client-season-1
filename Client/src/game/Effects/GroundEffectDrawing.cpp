@@ -4,6 +4,7 @@
 #include "Crt/CrtRandom.h"
 #include "Kernel/KalimaWater.h"
 #include "Kernel/ModelEffectArguments.h"
+#include "Maps/MapId.h"
 #include "Math/FloatConstants.h"
 #include "Math/X87.h"
 #include "Render/ModelBatch.h"
@@ -336,9 +337,9 @@ Core::Expected<void, std::string> DrawColoredDecal(Render::ModelBatch& batch, Ef
 Core::Expected<void, std::string> DrawMapDecal(Render::ModelBatch& batch, const Effects::ModelEffect& effect,
                                                const GroundEffectResources& resources)
 {
-    constexpr std::uint8_t FirstSpecialMap = 24;
-    constexpr std::uint8_t LastSpecialMap = 29;
-    constexpr std::uint8_t LastMap = 36;
+    constexpr std::uint8_t FirstSpecialMap = Maps::LowByte(Maps::FirstKalimaMap);
+    constexpr std::uint8_t LastSpecialMap = Maps::LowByte(Maps::LastKalimaMap);
+    constexpr std::uint8_t LastMap = Maps::LowByte(Maps::SeventhKalimaMap);
     const bool specialMap =
         (resources.map >= FirstSpecialMap && resources.map <= LastSpecialMap) || resources.map == LastMap;
     if (specialMap && effect.subtype != 6)

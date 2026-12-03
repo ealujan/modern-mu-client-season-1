@@ -1,6 +1,7 @@
 #include "Hud/MapBanner.h"
 
 #include "Data/Textures/Sampling.h"
+#include "Maps/MapId.h"
 #include "Render/TextureSlot.h"
 #include "support/FakeTextureStore.h"
 #include "support/SceneDataFiles.h"
@@ -65,7 +66,7 @@ TEST(MapBannerTest, ShowingAskForTheImageOfANewMapOnce)
     MapBanner banner = Client::Hud::MakeTheMapBanner();
     Client::Hud::ResetTheMapBanner(banner, 0);
 
-    Client::Hud::ShowTheMapBanner(banner, 2);
+    Client::Hud::ShowTheMapBanner(banner, Client::Maps::MapId{2});
     EXPECT_EQ(banner.state, MapBannerState::FadingIn);
     EXPECT_EQ(banner.alpha, 0.2f);
     EXPECT_EQ(banner.elapsed, 0u);
@@ -75,11 +76,11 @@ TEST(MapBannerTest, ShowingAskForTheImageOfANewMapOnce)
 
     banner.pendingImage.reset();
     banner.state = MapBannerState::Holding;
-    Client::Hud::ShowTheMapBanner(banner, 2);
+    Client::Hud::ShowTheMapBanner(banner, Client::Maps::MapId{2});
     EXPECT_EQ(banner.state, MapBannerState::FadingIn);
     EXPECT_FALSE(banner.pendingImage.has_value());
 
-    Client::Hud::ShowTheMapBanner(banner, 5);
+    Client::Hud::ShowTheMapBanner(banner, Client::Maps::MapId{5});
     ASSERT_TRUE(banner.pendingImage.has_value());
     EXPECT_EQ(*banner.pendingImage, "");
     EXPECT_TRUE(banner.files.contains(5));
@@ -93,7 +94,7 @@ TEST(MapBannerTest, ItFadesInHoldsFiveSecondsAndFadesOut)
 {
     MapBanner banner = Client::Hud::MakeTheMapBanner();
     Client::Hud::ResetTheMapBanner(banner, 0);
-    Client::Hud::ShowTheMapBanner(banner, 0);
+    Client::Hud::ShowTheMapBanner(banner, Client::Maps::MapId{0});
     std::uint32_t now = 0;
     int steps = 0;
     while (banner.state == MapBannerState::FadingIn && steps < 1000)
@@ -147,7 +148,7 @@ TEST(MapBannerTest, TheImageGoesToItsSlotAndAMissingOneCuts)
     ASSERT_TRUE(upload().HasValue());
     EXPECT_EQ(store.loadCalls, 0);
 
-    Client::Hud::ShowTheMapBanner(banner, 0);
+    Client::Hud::ShowTheMapBanner(banner, Client::Maps::MapId{0});
     const auto lorencia = upload();
     ASSERT_TRUE(lorencia.HasValue()) << lorencia.Error();
     EXPECT_FALSE(banner.pendingImage.has_value());
@@ -157,26 +158,26 @@ TEST(MapBannerTest, TheImageGoesToItsSlotAndAMissingOneCuts)
     EXPECT_EQ(first->sampling.filter, Client::Data::Textures::Filter::Nearest);
     EXPECT_EQ(first->sampling.wrap, Client::Data::Textures::Wrap::Clamp);
 
-    Client::Hud::ShowTheMapBanner(banner, 3);
+    Client::Hud::ShowTheMapBanner(banner, Client::Maps::MapId{3});
     const auto noria = upload();
     ASSERT_TRUE(noria.HasValue()) << noria.Error();
     const auto second = store.Find(slot);
     ASSERT_TRUE(second.has_value());
     EXPECT_EQ(second->texture.width, 8);
 
-    Client::Hud::ShowTheMapBanner(banner, 2);
+    Client::Hud::ShowTheMapBanner(banner, Client::Maps::MapId{2});
     const auto devias = upload();
     ASSERT_TRUE(devias.HasValue()) << devias.Error();
     EXPECT_FALSE(banner.pendingImage.has_value());
     EXPECT_EQ(store.Find(slot)->texture.width, 8);
     EXPECT_EQ(store.loadCalls, 2);
 
-    Client::Hud::ShowTheMapBanner(banner, 1);
+    Client::Hud::ShowTheMapBanner(banner, Client::Maps::MapId{1});
     const auto dungeon = upload();
     ASSERT_FALSE(dungeon.HasValue());
     EXPECT_NE(dungeon.Error().find("dungeun"), std::string::npos) << dungeon.Error();
 
-    Client::Hud::ShowTheMapBanner(banner, 5);
+    Client::Hud::ShowTheMapBanner(banner, Client::Maps::MapId{5});
     EXPECT_FALSE(upload().HasValue());
     EXPECT_EQ(store.loadCalls, 2);
 }

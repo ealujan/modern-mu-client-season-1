@@ -5,6 +5,7 @@
 #include "Actors/ActorWalk.h"
 #include "Actors/ActorCooldownServices.h"
 #include "GameApi.h"
+#include "Maps/MapId.h"
 
 #include <cstdint>
 #include <functional>
@@ -17,14 +18,18 @@ class CrtRandom;
 namespace Client::Kernel
 {
 struct ActorState;
-struct WorldRuntime;
 } // namespace Client::Kernel
 
 namespace Client::Actors
 {
+struct MovementSpeedSharedState;
+
 struct ActorMotionContext
 {
-    Kernel::WorldRuntime& runtime;
+    // Fenrir's speed (0x7d3a0d0 and 0x7d3a0d4).
+    MovementSpeedSharedState& movementSpeed;
+    // The current world (DAT_006c9dd0).
+    Maps::MapId map;
     Crt::CrtRandom& random;
     std::function<double(float, float)> height;
     // 0x4eac0a..0x4eac41: the A* flag 0x4eac00 computes on entry (Actors::CrywolfAltarGoal) for the path

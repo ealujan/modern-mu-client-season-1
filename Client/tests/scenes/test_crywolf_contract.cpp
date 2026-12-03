@@ -9,6 +9,8 @@
 #include "Kernel/WorldRuntime.h"
 #include "Kernel/WorldState.h"
 
+#include "Kernel/CrywolfGlobals.h"
+#include "Maps/MapId.h"
 #include "support/Bytes.h"
 #include "support/SameBytes.h"
 #include "support/SceneDataFiles.h"
@@ -68,25 +70,26 @@ protected:
 
     CrywolfInterface& Ui()
     {
-        return Runtime().crywolf.ui;
+        return world->Crywolf().ui;
     }
 
     void Enter(std::int32_t map, std::uint8_t stage)
     {
         Runtime() = WorldRuntime{};
-        Runtime().map = map;
-        Runtime().crywolf.stage = stage;
+        world->CurrentMap() = Client::Maps::MapId{map};
+        world->Crywolf().stage = stage;
     }
 
     Client::Core::Expected<void, std::string> Show(const ContractMessage& message)
     {
-        return Client::Events::Crywolf::ShowTheContractMessage(Runtime(), &texts, message);
+        return Client::Events::Crywolf::ShowTheContractMessage(*world, world->CurrentMap(), &texts, message);
     }
 
     Client::Core::Expected<void, std::string> Step(std::int32_t x, std::int32_t y, std::uint16_t pet = 0xffff)
     {
         return Client::Events::Crywolf::StepTheContractWindow(Client::Events::Crywolf::ContractWindowContext{
-            .runtime = Runtime(),
+            .world = *world,
+            .map = world->CurrentMap(),
             .texts = &texts,
             .heroPet = pet,
             .mouseX = x,
@@ -96,8 +99,8 @@ protected:
 
     void Click()
     {
-        Runtime().mouse.leftHeld = true;
-        Runtime().mouse.pendingClick = true;
+        world->Mouse().leftHeld = true;
+        world->Mouse().pendingClick = true;
     }
 
     std::unique_ptr<WorldState> world = std::make_unique<WorldState>();
@@ -113,7 +116,8 @@ TEST_F(CrywolfContractTest, TheDefenseNeedsTheStageAndTheMap)
     for (int stage = 0; stage <= 0xff; ++stage)
     {
         Enter(CrywolfMap, static_cast<std::uint8_t>(stage));
-        EXPECT_EQ(Client::Events::Crywolf::InTheCrywolfDefense(Runtime()), stage == 3 || stage == 4)
+        EXPECT_EQ(Client::Events::Crywolf::InTheCrywolfDefense(world->Crywolf(), world->CurrentMap()),
+                  stage == 3 || stage == 4)
             << "stage " << stage;
     }
     for (const std::int32_t map : {0, AidaMap, MapAfterCrywolf})
@@ -121,7 +125,7 @@ TEST_F(CrywolfContractTest, TheDefenseNeedsTheStageAndTheMap)
         for (const std::uint8_t stage : std::initializer_list<std::uint8_t>{3, 4})
         {
             Enter(map, stage);
-            EXPECT_FALSE(Client::Events::Crywolf::InTheCrywolfDefense(Runtime()))
+            EXPECT_FALSE(Client::Events::Crywolf::InTheCrywolfDefense(world->Crywolf(), world->CurrentMap()))
                 << "map " << map << ", stage " << int{stage};
         }
     }
@@ -148,7 +152,7 @@ TEST_F(CrywolfContractTest, TheMessageNeedsTheDefenseInCrywolf)
         }
     }
     Enter(CrywolfMap, 3);
-    Runtime().ui.logoutRequested = true;
+    world->GameUi().logoutRequested = true;
     ASSERT_TRUE(Show({.message = Client::Events::Crywolf::ContractRefusedMessage}).HasValue());
     EXPECT_EQ(Ui().byte723a44, 0);
 }
@@ -191,7 +195,7 @@ TEST_F(CrywolfContractTest, WhatDoesNotFitIsCut)
     ASSERT_FALSE(altar.HasValue());
     EXPECT_NE(altar.Error().find("0x435b39"), std::string::npos) << altar.Error();
     const auto missing = Client::Events::Crywolf::ShowTheContractMessage(
-        Runtime(), nullptr, {.message = Client::Events::Crywolf::ContractLevelMessage});
+        *world, world->CurrentMap(), nullptr, {.message = Client::Events::Crywolf::ContractLevelMessage});
     ASSERT_FALSE(missing.HasValue());
     EXPECT_NE(missing.Error().find("2008"), std::string::npos) << missing.Error();
 }
@@ -204,19 +208,19 @@ TEST_F(CrywolfContractTest, TheAltarIsSetOnlyInTheDefense)
     {
         SCOPED_TRACE(map);
         Enter(map, 3);
-        Runtime().ui.logoutRequested = true;
+        world->GameUi().logoutRequested = true;
         const auto before = Ui().altars;
-        EXPECT_TRUE(Client::Events::Crywolf::SetTheAltar(Runtime(), 4, 0x13));
+        EXPECT_TRUE(Client::Events::Crywolf::SetTheAltar(*world, world->CurrentMap(), 4, 0x13));
         EXPECT_EQ(Ui().altars[4], map == CrywolfMap ? 0x13 : 0x02);
-        EXPECT_EQ(Client::Events::Crywolf::SetTheAltar(Runtime(), 5, 1), map != CrywolfMap);
-        EXPECT_EQ(Client::Events::Crywolf::SetTheAltar(Runtime(), -1, 1), map != CrywolfMap);
+        EXPECT_EQ(Client::Events::Crywolf::SetTheAltar(*world, world->CurrentMap(), 5, 1), map != CrywolfMap);
+        EXPECT_EQ(Client::Events::Crywolf::SetTheAltar(*world, world->CurrentMap(), -1, 1), map != CrywolfMap);
         auto expected = before;
         if (map == CrywolfMap)
             expected[4] = 0x13;
         EXPECT_EQ(Ui().altars, expected);
     }
     Enter(CrywolfMap, 5);
-    EXPECT_TRUE(Client::Events::Crywolf::SetTheAltar(Runtime(), -1, 1));
+    EXPECT_TRUE(Client::Events::Crywolf::SetTheAltar(*world, world->CurrentMap(), -1, 1));
 }
 
 // 0x435c6b..0x435cb4 and 0x4361b4: the No leaves 0x723bdc at 1 and goes to window 2 with 1952; window 1 keeps any
@@ -236,15 +240,15 @@ TEST_F(CrywolfContractTest, TheQuestionTakesEveryClick)
         EXPECT_EQ(Ui().dwords723bdc[0], refused ? 1 : 0);
         EXPECT_EQ(Ui().byte723a44, refused ? 2 : 1);
         EXPECT_EQ(LineOf(Ui().contractLines[0]), refused ? "no se firmo" : "");
-        EXPECT_FALSE(Runtime().mouse.leftHeld);
-        EXPECT_FALSE(Runtime().mouse.pendingClick);
+        EXPECT_FALSE(world->Mouse().leftHeld);
+        EXPECT_FALSE(world->Mouse().pendingClick);
         EXPECT_TRUE(sent.empty());
     }
     Enter(CrywolfMap, 3);
     Ui().byte723a44 = 1;
-    Runtime().mouse.pendingClick = true;
+    world->Mouse().pendingClick = true;
     ASSERT_TRUE(Step(0x150, 0x100).HasValue());
-    EXPECT_TRUE(Runtime().mouse.pendingClick);
+    EXPECT_TRUE(world->Mouse().pendingClick);
     EXPECT_EQ(Ui().dwords723bdc[0], 0);
 }
 
@@ -260,7 +264,7 @@ TEST_F(CrywolfContractTest, TheAcceptSendsTheAltarKey)
     ASSERT_TRUE(Step(0xfb, 0x117).HasValue());
     EXPECT_EQ(Ui().dwords723bdc[0], 2);
     EXPECT_EQ(Ui().byte723a44, 1);
-    EXPECT_FALSE(Runtime().mouse.leftHeld);
+    EXPECT_FALSE(world->Mouse().leftHeld);
     ASSERT_EQ(sent.size(), 1u);
     EXPECT_TRUE(SameBytes(sent[0].packet.Bytes(), Bytes({0xC1, 0x06, 0xBD, 0x37, 0x8A, 0x05})));
     EXPECT_TRUE(SameBytes(Xor32Decode(sent[0].packet).Bytes(), Bytes({0xC1, 0x06, 0xBD, 0x03, 0x01, 0x3D})));
@@ -276,14 +280,14 @@ TEST_F(CrywolfContractTest, TheAcceptSendsTheAltarKey)
         EXPECT_EQ(Ui().dwords723bdc[0], 0);
         EXPECT_EQ(Ui().byte723a44, 2);
         EXPECT_EQ(LineOf(Ui().contractLines[0]), "sin mascota");
-        EXPECT_FALSE(Runtime().mouse.pendingClick);
+        EXPECT_FALSE(world->Mouse().pendingClick);
     }
     sent.clear();
     Enter(CrywolfMap, 4);
     Ui().byte723a44 = 1;
-    Runtime().mouse.pendingClick = true;
+    world->Mouse().pendingClick = true;
     ASSERT_TRUE(Step(0x100, 0x100).HasValue());
-    EXPECT_TRUE(Runtime().mouse.pendingClick);
+    EXPECT_TRUE(world->Mouse().pendingClick);
     EXPECT_TRUE(sent.empty());
 }
 
@@ -300,8 +304,8 @@ TEST_F(CrywolfContractTest, TheNoticeOnlyTakesTheOk)
         Click();
         ASSERT_TRUE(Step(x, y).HasValue());
         EXPECT_EQ(Ui().dwords723bdc[0], confirmed ? 3 : 0);
-        EXPECT_EQ(Runtime().mouse.leftHeld, !confirmed);
-        EXPECT_EQ(Runtime().mouse.pendingClick, !confirmed);
+        EXPECT_EQ(world->Mouse().leftHeld, !confirmed);
+        EXPECT_EQ(world->Mouse().pendingClick, !confirmed);
         EXPECT_EQ(Ui().byte723a44, 2);
     }
 }
@@ -319,7 +323,8 @@ TEST_F(CrywolfContractTest, TheAltarClickShowsTheOfferToAnElf)
     {
         SCOPED_TRACE(map);
         Enter(map, 3);
-        const auto click = Client::Events::Crywolf::ClickTheCrywolfAltar(Runtime(), &texts, hero, altar);
+        const auto click =
+            Client::Events::Crywolf::ClickTheCrywolfAltar(*world, world->CurrentMap(), &texts, hero, altar);
         ASSERT_TRUE(click.HasValue());
         EXPECT_EQ(click.Value(), AltarClick::NotAnAltar);
     }
@@ -328,24 +333,25 @@ TEST_F(CrywolfContractTest, TheAltarClickShowsTheOfferToAnElf)
     for (const std::uint16_t type : {std::uint16_t{0x203}, std::uint16_t{0x209}})
     {
         other.type = type;
-        EXPECT_EQ(Client::Events::Crywolf::ClickTheCrywolfAltar(Runtime(), &texts, hero, other).Value(),
-                  AltarClick::NotAnAltar);
+        EXPECT_EQ(
+            Client::Events::Crywolf::ClickTheCrywolfAltar(*world, world->CurrentMap(), &texts, hero, other).Value(),
+            AltarClick::NotAnAltar);
     }
     ActorState knight;
     knight.characterClass = 1;
-    EXPECT_EQ(Client::Events::Crywolf::ClickTheCrywolfAltar(Runtime(), &texts, knight, altar).Value(),
+    EXPECT_EQ(Client::Events::Crywolf::ClickTheCrywolfAltar(*world, world->CurrentMap(), &texts, knight, altar).Value(),
               AltarClick::Talk);
     EXPECT_EQ(Ui().byte723a44, 0);
 
     Ui().altars[2] = 0x13;
-    EXPECT_EQ(Client::Events::Crywolf::ClickTheCrywolfAltar(Runtime(), &texts, hero, altar).Value(),
+    EXPECT_EQ(Client::Events::Crywolf::ClickTheCrywolfAltar(*world, world->CurrentMap(), &texts, hero, altar).Value(),
               AltarClick::Contract);
     EXPECT_EQ(LineOf(Ui().contractLines[0]), "altar ocupado");
     EXPECT_EQ(Ui().byte723a44, 2);
 
     Enter(CrywolfMap, 4);
     Ui().altars[2] = 0x20;
-    EXPECT_EQ(Client::Events::Crywolf::ClickTheCrywolfAltar(Runtime(), &texts, hero, altar).Value(),
+    EXPECT_EQ(Client::Events::Crywolf::ClickTheCrywolfAltar(*world, world->CurrentMap(), &texts, hero, altar).Value(),
               AltarClick::Contract);
     EXPECT_EQ(LineOf(Ui().contractLines[0]), "altar agotado");
     EXPECT_EQ(Ui().byte723a44, 2);
@@ -353,7 +359,7 @@ TEST_F(CrywolfContractTest, TheAltarClickShowsTheOfferToAnElf)
     Enter(CrywolfMap, 4);
     Ui().altars[2] = 0x02;
     altar.key = 0x8140;
-    EXPECT_EQ(Client::Events::Crywolf::ClickTheCrywolfAltar(Runtime(), &texts, hero, altar).Value(),
+    EXPECT_EQ(Client::Events::Crywolf::ClickTheCrywolfAltar(*world, world->CurrentMap(), &texts, hero, altar).Value(),
               AltarClick::Contract);
     EXPECT_EQ(LineOf(Ui().contractLines[0]), "quedan 2 contratos");
     EXPECT_EQ(LineOf(Ui().contractLines[1]), "firmas el contrato?");
@@ -362,8 +368,8 @@ TEST_F(CrywolfContractTest, TheAltarClickShowsTheOfferToAnElf)
 
     // With the requested exit, 0x435b00 does nothing but the click goes on at 0x569573.
     Enter(CrywolfMap, 4);
-    Runtime().ui.logoutRequested = true;
-    EXPECT_EQ(Client::Events::Crywolf::ClickTheCrywolfAltar(Runtime(), &texts, hero, altar).Value(),
+    world->GameUi().logoutRequested = true;
+    EXPECT_EQ(Client::Events::Crywolf::ClickTheCrywolfAltar(*world, world->CurrentMap(), &texts, hero, altar).Value(),
               AltarClick::Contract);
     EXPECT_EQ(Ui().byte723a44, 0);
 }
@@ -376,7 +382,7 @@ TEST_F(CrywolfContractTest, TheAltarGoalNeedsTheDefenseInCrywolfAndAChosenAltar)
     const auto goal = [this](std::int32_t map, std::uint8_t stage, std::int32_t chosen, std::uint16_t type)
     {
         Enter(map, stage);
-        Runtime().chosenNpc.index = chosen;
+        world->ChosenNpc().index = chosen;
         world->Actors()[AltarSlot] = ActorState{};
         world->Actors()[AltarSlot].type = type;
         return Client::Actors::CrywolfAltarGoal(*world);

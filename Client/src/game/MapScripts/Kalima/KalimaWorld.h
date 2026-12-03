@@ -4,6 +4,7 @@
 #include "GameApi.h"
 #include "Kernel/KalimaWater.h"
 #include "MapScripts/Kalima/KalimaWaves.h"
+#include "Maps/MapId.h"
 
 #include <cstdint>
 #include <memory>
@@ -31,7 +32,7 @@ namespace Client::MapScripts::Kalima
 class GAME_API KalimaWorld final : public Kernel::KalimaWater
 {
 public:
-    explicit KalimaWorld(std::int32_t map);
+    explicit KalimaWorld(Maps::MapId map);
     ~KalimaWorld() override;
     KalimaWorld(const KalimaWorld&) = delete;
     KalimaWorld& operator=(const KalimaWorld&) = delete;
@@ -46,7 +47,7 @@ public:
     [[nodiscard]] std::optional<float> Height(float x, float y) const override;
     [[nodiscard]] Core::Expected<void, std::string> DrawSurfaceDecal(Render::ModelBatch& batch,
                                                                      const Terrain::TerrainDecal& decal) const override;
-    [[nodiscard]] std::int32_t Map() const override;
+    [[nodiscard]] Maps::MapId Map() const override;
     [[nodiscard]] const KalimaWaveState& Waves() const;
 
 private:

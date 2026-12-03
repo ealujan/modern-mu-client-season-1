@@ -24,7 +24,7 @@ void PlayOrStop(Audio::MusicPlayer& player, Track track, bool play)
 }
 } // namespace
 
-void StepTheMapMusic(Audio::MusicPlayer& player, std::int32_t map, bool safeZone, std::int32_t heroCellLayer,
+void StepTheMapMusic(Audio::MusicPlayer& player, Maps::MapId map, bool safeZone, std::int32_t heroCellLayer,
                      const std::function<bool()>& inTheDeviasChurch)
 {
     // A play replaces the stream at once, so a group's stops must run before the next group's play.

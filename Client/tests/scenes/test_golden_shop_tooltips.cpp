@@ -17,9 +17,6 @@
 #include "Models/LogicalAccess.h"
 #include "Render/Pass3D.h"
 #include "Render/SpriteBatch.h"
-#include "Render/Text/FontSet.h"
-#include "Render/Text/IGlyphRasterizer.h"
-#include "Kernel/ActorState.h"
 #include "Kernel/PoseBuffer.h"
 #include "Ui/GameHudContext.h"
 #include "Hud/GameInventoryHud.h"
@@ -49,7 +46,9 @@
 #include "Audio/SoundId.h"
 #include "support/FakeTextureStore.h"
 #include "support/FileBytes.h"
+#include "support/GameHudContexts.h"
 #include "support/GoldenDir.h"
+#include "support/LetterMeasure.h"
 #include "support/PlayerActors.h"
 #include "support/RecordingSink.h"
 #include "support/RecordingTextDrawer.h"
@@ -539,15 +538,7 @@ std::optional<std::string_view> KnownCut(const ShopItem& entry)
     return std::nullopt;
 }
 
-class LetterMeasure final : public Client::Render::Text::ITextMeasure
-{
-public:
-    [[nodiscard]] Client::Render::Text::TextExtent Measure(Client::Render::Text::FontKind,
-                                                           std::string_view text) const override
-    {
-        return {static_cast<int>(text.size()) * 6, 13};
-    }
-};
+using Client::Tests::LetterMeasure;
 
 class GoldenShopTooltipsTest : public Client::Tests::GoldenDataTest
 {
@@ -591,7 +582,7 @@ protected:
         m_models.Set(Client::Tables::PlayerSkeletonModel, {}, Client::Tests::PlayerActionsSkeleton(), {});
         m_world.OwnCharacter().ClearEquipmentForEntry();
         m_world.Inventory().ClearForInventoryReply();
-        m_world.Runtime().hero = HeroSlot;
+        m_world.SetHero(HeroSlot);
         m_world.Actors()[HeroSlot] = Client::Tests::UnarmedPlayer();
         m_world.Actors()[HeroSlot].alive = true;
         m_world.Actors()[HeroSlot].characterClass = Knight;
@@ -622,31 +613,21 @@ protected:
 
     GameHudContext Context()
     {
-        Client::Kernel::WorldRuntime& runtime = m_world.Runtime();
-        Client::Kernel::ActorState& hero = m_world.Hero();
-        return GameHudContext{.world = m_world,
-                              .random = m_random,
-                              .ownRecordDepth = runtime.ownRecordDepth,
-                              .cellXDepth = hero.cellXAccesses,
-                              .cellYDepth = hero.cellYAccesses,
-                              .hud = runtime.hud,
-                              .crywolfSandOverlay = runtime.crywolf.sandOverlay,
-                              .sound = m_sound,
-                              .projecting = m_projecting,
-                              .sprites = m_sprites,
-                              .text = m_text,
-                              .texts = &*m_texts,
-                              .items = &*m_items,
-                              .skills = &*m_skills,
-                              .setOptions = &m_sets->options,
-                              .setTypes = &m_sets->types,
-                              .mouse = m_mouse};
+        GameHudContext context = Client::Tests::HudContextOf(m_world, m_random, m_sound, m_sprites, m_text);
+        context.projecting = m_projecting;
+        context.texts = &*m_texts;
+        context.items = &*m_items;
+        context.skills = &*m_skills;
+        context.setOptions = &m_sets->options;
+        context.setTypes = &m_sets->types;
+        context.mouse = m_mouse;
+        return context;
     }
 
     // The item in cell 0 of the shop's empty grid, as the 31 leaves it.
     Client::Core::Expected<ItemState, std::string> Placed(const ShopItem& entry)
     {
-        auto& grid = m_world.Runtime().npcGrids.grid;
+        auto& grid = m_world.NpcGrids().grid;
         for (ItemState& cell : grid)
         {
             cell.id = Client::Kernel::EmptyOwnItemId;
@@ -663,9 +644,8 @@ protected:
     // horse and the raven ask for the pet in the first (0x4229d4) and are drawn in the second.
     Client::Core::Expected<void, std::string> Hover(Client::Ui::HoveredItem::Place place, std::uint8_t fromTheShop)
     {
-        Client::Kernel::WorldRuntime& runtime = m_world.Runtime();
-        runtime.panels.npcShop = 1;
-        Client::Ui::GameUiState& ui = runtime.ui;
+        m_world.Panels().npcShop = 1;
+        Client::Ui::GameUiState& ui = m_world.GameUi();
         for (int frame = 0; frame < 2; ++frame)
         {
             ui.hoveredItem = Client::Ui::HoveredItem{.place = place, .index = 0};
@@ -680,7 +660,7 @@ protected:
     }
 
     Client::Kernel::WorldState m_world;
-    Client::FrontEnd::SelectionState m_selection{m_world};
+    Client::FrontEnd::SelectionState m_selection{m_world, m_world.Runtime().guild};
     Client::Camera::GameCamera m_camera;
     Client::Camera::GameCameraInput m_cameraInput;
     Client::Models::ClothWorld m_cloth{.random = CrtRandom(0x1357)};
@@ -738,7 +718,7 @@ TEST_F(GoldenShopTooltipsTest, EveryShopItemDrawsItsTooltipFromTheGridAndFromThe
         check(which.str(), "en el inventario", Hover(Client::Ui::HoveredItem::Place::InventoryCell, 0), cut);
     }
     EXPECT_EQ(failed, 0) << failures.str();
-    EXPECT_EQ(m_world.Runtime().ownRecordDepth, 0);
+    EXPECT_EQ(m_world.OwnRecordDepth(), 0);
 
     // 0x5b41d0..0x5b421a: the ring +1 (13 10 1 of shop1) is monster 7 of 0x6c9338, the Giant of NpcName(Eng).txt, with
     // the 103; from the shop's grid it goes after the price.
@@ -747,7 +727,7 @@ TEST_F(GoldenShopTooltipsTest, EveryShopItemDrawsItsTooltipFromTheGridAndFromThe
     ASSERT_NE(ring, ShopItems.end());
     ASSERT_TRUE(Placed(*ring).HasValue());
     ASSERT_TRUE(Hover(Client::Ui::HoveredItem::Place::NpcGridCell, 1).HasValue());
-    const auto& text = m_world.Runtime().hud.tooltip.text;
+    const auto& text = m_world.Hud().tooltip.text;
     EXPECT_NE(std::ranges::find(text, std::string("Giant Anillo de transformacion")), text.end());
 }
 // The same sweep with the repo's models: each item in the open shop's grid, drawn as the UI's 3D pass draws it
@@ -778,7 +758,7 @@ TEST_F(GoldenShopTooltipsTest, EveryShopItemDrawsItsModelInTheShopGrid)
         ++joints;
         return Client::Core::Expected<void, std::string>{};
     };
-    m_world.Runtime().panels.npcShop = 1;
+    m_world.Panels().npcShop = 1;
     std::ostringstream failures;
     int failed = 0;
     for (const ShopItem& entry : ShopItems)
@@ -814,6 +794,6 @@ TEST_F(GoldenShopTooltipsTest, EveryShopItemDrawsItsModelInTheShopGrid)
     // The Potion Girl's (12, 6) wings (shop5): 20 joints each time they are drawn.
     EXPECT_GT(joints, 0u);
     EXPECT_EQ(joints % 20, 0u);
-    EXPECT_EQ(m_world.Runtime().ownRecordDepth, 0);
+    EXPECT_EQ(m_world.OwnRecordDepth(), 0);
 }
 } // namespace

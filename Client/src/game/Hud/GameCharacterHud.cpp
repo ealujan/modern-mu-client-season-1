@@ -5,7 +5,6 @@
 #include "Math/X87.h"
 #include "Models/LogicalAccess.h"
 #include "Math/RoundedMath.h"
-#include "Render/OriginalQuad.h"
 #include "Render/PackedColor.h"
 #include "Render/SpriteBatch.h"
 #include "Render/SpriteVertex.h"
@@ -13,7 +12,6 @@
 #include "Render/Text/IGlyphRasterizer.h"
 #include "Render/Text/TextLayout.h"
 #include "Render/Text/TextStyle.h"
-#include "Render/TextureSlot.h"
 #include "Kernel/ActorState.h"
 #include "Ui/GameHudContext.h"
 #include "Player/ItemSetOptionList.h"
@@ -21,7 +19,6 @@
 #include "Kernel/OwnCharacterRecord.h"
 #include "Player/OwnDamage.h"
 #include "Player/OwnStatHelpers.h"
-#include "Kernel/WorldRuntime.h"
 #include "Kernel/WorldState.h"
 #include "Ui/GameText.h"
 #include "Ui/GameWindowDrawing.h"
@@ -109,6 +106,7 @@ using Crt::Sprintf;
 
 using Math::F32;
 using Math::Truncate;
+using Ui::WindowDrawing::Quad;
 
 Models::LogicalAccess OwnAccess(Ui::GameHudContext& context)
 {
@@ -118,37 +116,7 @@ Models::LogicalAccess OwnAccess(Ui::GameHudContext& context)
 Core::Expected<std::string_view, std::string> TextOf(const Ui::GameHudContext& context, std::size_t index,
                                                      std::string_view where)
 {
-    const std::optional<std::string_view> text = Ui::TextAt(context.texts, index);
-    if (!text)
-        return Core::Unexpected(std::format("{}: sin el texto {} de Text.bmd", where, index));
-    return *text;
-}
-
-// 0x621b60(slot, x, y, w, h, 0, 0, du, dv, 1, 1, 0): scaled in size and position, without alpha.
-void Quad(Render::SpriteBatch& sprites, std::uint16_t slot, float x, float y, float width, float height, float du,
-          float dv)
-{
-    sprites.Quad(Render::OriginalQuad{.slot = Render::TextureSlot{slot},
-                                      .x = x,
-                                      .y = y,
-                                      .width = width,
-                                      .height = height,
-                                      .u = 0.0f,
-                                      .v = 0.0f,
-                                      .du = du,
-                                      .dv = dv,
-                                      .scaleSize = true,
-                                      .scalePosition = true,
-                                      .alpha = 0.0f});
-}
-
-// The mouse's FILD against the box in float: left ≤ x < left + size, with the sum on the x87.
-bool MouseInSquare(const Ui::GameHudContext& context, float left, float top, float size)
-{
-    const auto x = static_cast<double>(static_cast<float>(context.mouse.x));
-    const auto y = static_cast<double>(static_cast<float>(context.mouse.y));
-    return static_cast<double>(left) <= x && x < static_cast<double>(left) + static_cast<double>(size) &&
-           static_cast<double>(top) <= y && y < static_cast<double>(top) + static_cast<double>(size);
+    return Ui::TextOrError(context.texts, index, where);
 }
 
 void SelectFont(Ui::GameHudContext& context, FontKind font)
@@ -402,7 +370,7 @@ Core::Expected<bool, std::string> DrawTheStrength(Window& window)
         const auto access = OwnAccess(context);
     }
     const Player::OwnAttackDamage attack = Player::AttackDamageOf(
-        own, window.heroClass, Player::HeldItemOf(context.world.Runtime()), context.ownRecordDepth, context.random);
+        own, window.heroClass, Player::HeldItemOf(context.world.Cursor()), context.ownRecordDepth, context.random);
     {
         // Access 7 (0x5ef450..0x5ef55f).
         const auto access = OwnAccess(context);
@@ -535,7 +503,6 @@ Core::Expected<void, std::string> DrawTheMagic(Window& window)
     Ui::GameHudContext& context = window.context;
     const Kernel::OwnCharacterRecord& own = window.own;
     Kernel::WorldState& world = context.world;
-    Kernel::WorldRuntime& runtime = world.Runtime();
     const std::optional<std::uint8_t> skill = own.SkillAt(window.hero.skillIndex);
     if (!skill)
         return Core::Unexpected(
@@ -548,7 +515,7 @@ Core::Expected<void, std::string> DrawTheMagic(Window& window)
         // Access 13, inside access 12: it draws nothing when it closes.
         const auto access = OwnAccess(context);
         auto magic =
-            Player::MagicDamageOf(own, *skill, context.skills, runtime.skillDepths[*skill], context.random, setOptions);
+            Player::MagicDamageOf(own, *skill, context.skills, world.SkillDepths()[*skill], context.random, setOptions);
         if (!magic.HasValue())
             return Core::Unexpected(magic.Error());
         damage = magic.Value();
@@ -681,7 +648,7 @@ Core::Expected<void, std::string> DrawTheVitality(Window& window)
         for (std::int32_t i = 0; i < buttons; ++i)
         {
             const float top = F32(static_cast<double>(i * 60) + static_cast<double>(static_cast<float>(y)) + 115.0);
-            const bool pressed = context.leftDown && MouseInSquare(context, left, top, 24.0f);
+            const bool pressed = context.leftDown && Ui::WindowDrawing::MouseInSquare(context, left, top, 24.0f);
             Quad(context.sprites, pressed ? 0x121 : 0x120, left, top, 24.0f, 24.0f, 0.75f, 0.75f);
         }
     }
@@ -738,7 +705,7 @@ Core::Expected<void, std::string> DrawTheCloseButton(Ui::GameHudContext& context
     const float left = F32(static_cast<double>(context.hud.characterX) + 25.0);
     const float top = F32(static_cast<double>(context.hud.characterY) + 395.0);
     Quad(context.sprites, 0x118, left, top, 24.0f, 24.0f, 0.75f, 0.75f);
-    if (!MouseInSquare(context, left, top, 24.0f))
+    if (!Ui::WindowDrawing::MouseInSquare(context, left, top, 24.0f))
         return {};
     SelectFont(context, FontKind::Normal);
     SetColors(context, Render::PackedColor{0xffffffffu}, Render::PackedColor{0xff000000u});

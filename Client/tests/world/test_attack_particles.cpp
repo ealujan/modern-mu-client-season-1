@@ -8,6 +8,7 @@
 #include "Terrain/TerrainLighting.h"
 #include "Terrain/DynamicWorldLight.h"
 
+#include "Maps/MapId.h"
 #include "support/ParticleDrawRecorder.h"
 
 #include <glm/ext/vector_float2.hpp>
@@ -103,7 +104,7 @@ TEST(AttackParticlesTest, TheBowSparkFlickersShrinksAndDiesAtForty)
     Particle& spark = particles.All()[0];
     Client::Particles::PortableParticleTrigonometry trigonometry;
     const float clock = 0.0f;
-    const std::int32_t map = 0;
+    const Client::Maps::MapId map{0};
     for (int step = 1; step <= 40; ++step)
     {
         SCOPED_TRACE(step);
@@ -156,7 +157,7 @@ TEST(AttackParticlesTest, TheLightningTakesNoDrawsAndLightsTheGround)
 
         Client::Particles::PortableParticleTrigonometry trigonometry;
         const float clock = 123456.75f;
-        const std::int32_t map = 0;
+        const Client::Maps::MapId map{0};
         auto lighting = std::make_unique<Client::Terrain::TerrainLighting>();
         ASSERT_TRUE(Client::Particles::StepParticlesChecked(particles, random, std::cref(clock), &map, trigonometry, {},
                                                             {}, {}, {}, lighting.get())

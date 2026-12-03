@@ -5,6 +5,7 @@
 #include "Session/CharacterStepHooks.h"
 #include "FrontEnd/Credentials.h"
 #include "Scenes/ILoopClient.h"
+#include "Scenes/ISceneFrameHooks.h"
 #include "Kernel/PacingMode.h"
 #include "Session/ServerSession.h"
 #include "Core/Expected.h"
@@ -134,12 +135,12 @@ struct GameExit
                                                  const std::optional<std::string>& selectionFailure,
                                                  bool serverOrderedTheQuit, bool sceneWantsToQuit);
 
-class GameClient
+class GameClient final : private Scenes::ISceneFrameHooks
 {
 public:
     GameClient(const Tables::GameData& data, const GameClientDevices& devices, GameClientOptions options,
                std::optional<GameClientServer> server);
-    ~GameClient();
+    ~GameClient() override;
     GameClient(const GameClient&) = delete;
     GameClient& operator=(const GameClient&) = delete;
 
@@ -164,20 +165,22 @@ private:
     struct Online;
 
     [[nodiscard]] Session::ServerSession* MutableSession();
+    void AttachTheAudio();
+    void KeepTheTables(const Tables::GameData& data);
     [[nodiscard]] std::unique_ptr<Scenes::IScene> MakeScene(Kernel::SceneId id);
-    [[nodiscard]] Core::Expected<void, std::string> PollNetwork();
-    [[nodiscard]] std::optional<Kernel::SceneId> TakeSceneOrder();
+    [[nodiscard]] Core::Expected<void, std::string> PollNetwork() override;
+    [[nodiscard]] std::optional<Kernel::SceneId> TakeSceneOrder() override;
     [[nodiscard]] bool Connecting() const;
     // 0x4b32be: WM_DESTROY, sent in the middle of a frame by the F1 02 with 0 (0x4c391b, Q-C106) or by a map the
     // original does not survive (0x5f91bb, Q-C180), blocks the music for good (0x4acfd3).
     [[nodiscard]] bool Destroyed() const;
     void FollowTheDestroy();
-    void BeforeSceneFrame(Core::Duration now);
-    void AfterSceneFrame(Core::Duration now);
-    [[nodiscard]] Core::Expected<void, std::string> AfterSceneStep();
+    void BeforeSceneFrame(Core::Duration now) override;
+    void AfterSceneFrame(Core::Duration now) override;
+    [[nodiscard]] Core::Expected<void, std::string> AfterSceneStep() override;
     [[nodiscard]] Scenes::ScreenshotFrameContext ScreenshotFrame();
-    [[nodiscard]] Core::Expected<void, std::string> BeforeSceneDraw();
-    [[nodiscard]] Core::Expected<void, std::string> AfterSceneDraw(Render::Frame::SceneCanvas& canvas);
+    [[nodiscard]] Core::Expected<void, std::string> BeforeSceneDraw() override;
+    [[nodiscard]] Core::Expected<void, std::string> AfterSceneDraw(Render::Frame::SceneCanvas& canvas) override;
 
     const Tables::GameData& m_data;
     GameClientDevices m_devices;

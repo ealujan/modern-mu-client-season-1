@@ -4,6 +4,7 @@
 #include "Core/Expected.h"
 #include "Core/PixelSize.h"
 #include "Crt/CrtRandom.h"
+#include "Maps/MapId.h"
 #include "Tables/TextTable.h"
 #include "Render/SpriteBatch.h"
 #include "Render/SpriteVertex.h"
@@ -123,7 +124,7 @@ protected:
     ChaosBoxDrawingTest() : m_world(std::make_unique<WorldState>()), m_text(m_sprites)
     {
         m_sprites.Begin(Screen640);
-        Runtime().panels.chaosBox = 1;
+        m_world->Panels().chaosBox = 1;
         for (ItemState& cell : Grids().chaosBox)
             cell = ItemState{.id = 0xffff};
     }
@@ -135,7 +136,7 @@ protected:
 
     Client::Kernel::NpcGrids& Grids()
     {
-        return Runtime().npcGrids;
+        return m_world->NpcGrids();
     }
 
     Client::ChaosMix::ChaosMixState& Mix()
@@ -149,7 +150,7 @@ protected:
         Client::Kernel::ActorState& hero = m_world->Hero();
         GameHudContext context{.world = *m_world,
                                .random = m_random,
-                               .ownRecordDepth = runtime.ownRecordDepth,
+                               .ownRecordDepth = m_world->OwnRecordDepth(),
                                .cellXDepth = hero.cellXAccesses,
                                .cellYDepth = hero.cellYAccesses,
                                .hud = runtime.hud,
@@ -161,7 +162,7 @@ protected:
                                .mouse = {.x = x, .y = y},
                                .leftDown = leftDown};
         Client::Ui::PanelRegistry panels(*m_world, m_random);
-        return Client::ChaosMix::DrawTheChaosBox(context, panels);
+        return Client::ChaosMix::DrawTheChaosBox(context, panels, Runtime().chaosMix, Runtime().castleSiege.taxes);
     }
 
     // What was drawn from the name's row on, without the title.
@@ -211,8 +212,8 @@ TEST_F(ChaosBoxDrawingTest, TheUpgradeShowsItsNameRateAndTaxedPrice)
     {
         SCOPED_TRACE(map);
         Restart();
-        Runtime().map = map;
-        Runtime().ui.npcWindowX = 0;
+        m_world->CurrentMap() = Client::Maps::MapId{map};
+        m_world->GameUi().npcWindowX = 0;
         Grids().chaosBox[0] = ItemState{.id = 0x0001, .occupied = 1};
         Grids().chaosBox[8] = ItemState{.id = 0x0001};
         Mix().mixKind = 3;
@@ -224,8 +225,8 @@ TEST_F(ChaosBoxDrawingTest, TheUpgradeShowsItsNameRateAndTaxedPrice)
         ASSERT_TRUE(drawn.HasValue()) << drawn.Error();
 
         EXPECT_EQ(m_random.State(), Seed);
-        EXPECT_EQ(Runtime().ui.npcWindowX, Left);
-        EXPECT_EQ(Runtime().ui.npcWindowY, 0);
+        EXPECT_EQ(m_world->GameUi().npcWindowX, Left);
+        EXPECT_EQ(m_world->GameUi().npcWindowY, 0);
         EXPECT_EQ(Mix().mixPrice, 2'000'000u);
         const std::vector<int> slots = SlotsOf(m_sprites);
         ASSERT_GE(slots.size(), 34u);
@@ -283,9 +284,9 @@ TEST_F(ChaosBoxDrawingTest, TheMixButtonPressesAndShowsItsHelp)
     EXPECT_EQ(help.x, ButtonX);
     EXPECT_EQ(help.y, ButtonY - 13);
     EXPECT_EQ(help.style.font, FontKind::Normal);
-    EXPECT_EQ(Runtime().hud.dcFont, FontKind::Normal);
-    EXPECT_EQ(Runtime().hud.textColors.text, PackedColor{0xffffffffu});
-    EXPECT_EQ(Runtime().hud.textColors.background, PackedColor{});
+    EXPECT_EQ(m_world->Hud().dcFont, FontKind::Normal);
+    EXPECT_EQ(m_world->Hud().textColors.text, PackedColor{0xffffffffu});
+    EXPECT_EQ(m_world->Hud().textColors.background, PackedColor{});
 
     Restart();
     ASSERT_TRUE(Draw(ButtonX + 10, ButtonY + 10, false).HasValue());
@@ -299,7 +300,7 @@ TEST_F(ChaosBoxDrawingTest, TheMixButtonPressesAndShowsItsHelp)
         Restart();
         ASSERT_TRUE(Draw(x, y, true).HasValue());
         EXPECT_EQ(SlotsOf(m_sprites).back(), 0x124);
-        EXPECT_EQ(Runtime().hud.dcFont, FontKind::Bold);
+        EXPECT_EQ(m_world->Hud().dcFont, FontKind::Bold);
     }
 }
 
@@ -401,11 +402,11 @@ TEST_F(ChaosBoxDrawingTest, TheOtherModesAndTheRequestedMix)
     EXPECT_EQ(SlotsOf(m_sprites).size(), 2u + 32u + 1u);
 
     Restart();
-    Runtime().panels.chaosBox = 0;
-    Runtime().ui.npcWindowX = 7;
+    m_world->Panels().chaosBox = 0;
+    m_world->GameUi().npcWindowX = 7;
     ASSERT_TRUE(Draw().HasValue());
     EXPECT_TRUE(SlotsOf(m_sprites).empty());
-    EXPECT_EQ(Runtime().ui.npcWindowX, 7);
+    EXPECT_EQ(m_world->GameUi().npcWindowX, 7);
 }
 
 // 0x5fee3a: the level-8 2 reads the first dword of 0x6c9dc0's format and keeps drawing; without Text.bmd, the error
@@ -432,9 +433,9 @@ TEST_F(ChaosBoxDrawingTest, TheNativeDataPastTheRatesStillDrawsItsQuote)
 
 TEST_F(ChaosBoxDrawingTest, HighInvitationsReadTheLiveGlowMapAndCollapseGlobals)
 {
-    Runtime().ui.glowDetail = 2;
-    Runtime().map = 3;
-    Runtime().objectCollapse = {.map = 18, .type = 77, .counter = 99, .delay = 1.25f};
+    m_world->GameUi().glowDetail = 2;
+    m_world->CurrentMap() = Client::Maps::MapId{3};
+    m_world->ObjectCollapse() = {.map = Client::Maps::MapId{18}, .type = 77, .counter = 99, .delay = 1.25f};
     Mix().mixKind = 2;
     const std::array<std::string_view, 6> expected{"mezcla: 2%",  "mezcla: 3%",  "mezcla: 77%",
                                                    "mezcla: 18%", "mezcla: 99%", "mezcla: 1067450368%"};

@@ -4,6 +4,8 @@
 #include "Core/Expected.h"
 #include "Core/PixelSize.h"
 #include "Crt/CrtRandom.h"
+#include "Kernel/PetStats.h"
+#include "Maps/MapId.h"
 #include "Tables/ItemTable.h"
 #include "Tables/SkillTable.h"
 #include "Tables/TextTable.h"
@@ -12,7 +14,6 @@
 #include "Protocol/Pets/PetInfo.h"
 #include "Models/LogicalAccess.h"
 #include "Render/SpriteBatch.h"
-#include "Kernel/ActorState.h"
 #include "Ui/GameHudContext.h"
 #include "Tooltips/GameTooltips.h"
 #include "Tooltips/ItemTooltips.h"
@@ -25,6 +26,7 @@
 #include "Kernel/ItemState.h"
 #include "Audio/SoundId.h"
 #include "support/Bytes.h"
+#include "support/GameHudContexts.h"
 #include "support/RecordingTextDrawer.h"
 #include "support/SameBytes.h"
 #include "support/SceneDataFiles.h"
@@ -159,7 +161,7 @@ protected:
     {
         m_sprites.Begin(Screen640);
         Client::Kernel::WorldRuntime& runtime = Runtime();
-        runtime.map = GetParam();
+        m_world->CurrentMap() = Client::Maps::MapId{GetParam()};
         runtime.ui.field78abb28 = 0;
         runtime.ui.field78abb2c = HoveredSlot;
         for (std::int32_t& bold : Lines().bold)
@@ -186,36 +188,25 @@ protected:
 
     TooltipLines& Lines()
     {
-        return Runtime().hud.tooltip;
+        return m_world->Hud().tooltip;
     }
 
     GameHudContext Context()
     {
-        Client::Kernel::WorldRuntime& runtime = Runtime();
-        Client::Kernel::ActorState& hero = m_world->Hero();
-        return GameHudContext{.world = *m_world,
-                              .random = m_random,
-                              .ownRecordDepth = runtime.ownRecordDepth,
-                              .cellXDepth = hero.cellXAccesses,
-                              .cellYDepth = hero.cellYAccesses,
-                              .hud = runtime.hud,
-                              .crywolfSandOverlay = runtime.crywolf.sandOverlay,
-                              .sound = m_sound,
-                              .projecting = m_projecting,
-                              .sprites = m_sprites,
-                              .text = m_text,
-                              .texts = &m_texts,
-                              .items = &m_items,
-                              .skills = &m_skills,
-                              .send = [this](Client::Protocol::Outgoing packet)
-                              { m_sent.push_back(std::move(packet)); }};
+        GameHudContext context = Client::Tests::HudContextOf(*m_world, m_random, m_sound, m_sprites, m_text);
+        context.projecting = m_projecting;
+        context.texts = &m_texts;
+        context.items = &m_items;
+        context.skills = &m_skills;
+        context.send = [this](Client::Protocol::Outgoing packet) { m_sent.push_back(std::move(packet)); };
+        return context;
     }
 
     // 0x5f7bc0: the item body (0x5b2aa0) with the own record open around it.
     Client::Core::Expected<void, std::string> Hover(ItemState& item, std::int32_t y = BoxY)
     {
         GameHudContext context = Context();
-        const Client::Models::LogicalAccess own(Runtime().ownRecordDepth, m_random, OwnRecordCloseRandoms);
+        const Client::Models::LogicalAccess own(m_world->OwnRecordDepth(), m_random, OwnRecordCloseRandoms);
         return Client::Tooltips::DrawTheItemTooltip(
             Client::Tooltips::ItemTooltipContext{.hud = context, .x = BoxX, .y = y, .item = item});
     }
@@ -285,7 +276,7 @@ TEST_P(PetTooltipTest, TheFirstHoverAsksForThePetAndDrawsNothing)
     ASSERT_TRUE(drawn.HasValue()) << drawn.Error();
     ASSERT_EQ(m_sent.size(), 1u);
     EXPECT_TRUE(Client::Tests::SameBytes(SentBytes(0), Client::Tests::Bytes({0xc1, 0x06, 0xa9, 0x01, 0x00, 20})));
-    const Client::Kernel::PetTooltipQuery& query = Runtime().petTooltipQuery;
+    const Client::Kernel::PetTooltipQuery& query = m_world->PetTooltipQuery();
     EXPECT_EQ(query.key, (static_cast<std::uint32_t>(BoxY) << 16) | static_cast<std::uint32_t>(BoxX));
     EXPECT_EQ(query.type, DarkHorse);
     EXPECT_EQ(query.scalar, 0x80u);
@@ -293,7 +284,7 @@ TEST_P(PetTooltipTest, TheFirstHoverAsksForThePetAndDrawsNothing)
     EXPECT_TRUE(m_text.texts.empty());
     EXPECT_EQ(m_random.State(), expected.State());
     // Without the 0x4221d0 or the 0x4225d0 of the drawing pass.
-    EXPECT_EQ(Runtime().pets[Client::Kernel::DarkHorsePetStats].nextExperience, 0u);
+    EXPECT_EQ(m_world->PetStats()[Client::Kernel::DarkHorsePetStats].nextExperience, 0u);
     EXPECT_EQ(horse.optionBytes[Client::Kernel::ItemOptionValueOffset + 1], 99);
 }
 
@@ -311,7 +302,7 @@ TEST_P(PetTooltipTest, AnotherPlaceTypeOrScalarAsksAgain)
     ASSERT_EQ(m_sent.size(), 4u);
     EXPECT_TRUE(Client::Tests::SameBytes(SentBytes(3), Client::Tests::Bytes({0xc1, 0x06, 0xa9, 0x00, 0x00, 20})));
     EXPECT_TRUE(m_text.texts.empty());
-    EXPECT_EQ(Runtime().petTooltipQuery.type, DarkRaven);
+    EXPECT_EQ(m_world->PetTooltipQuery().type, DarkRaven);
 }
 
 // The horse's second pass: 0x4221d0, the name, the experience, the level, the durability, the required level (3 · 2 +
@@ -343,10 +334,10 @@ TEST_P(PetTooltipTest, TheSecondHoverDrawsTheHorse)
                  {"Habilidad 2", 1, 0}});
     EXPECT_EQ(horse.optionCount, 2);
     EXPECT_EQ(horse.optionBytes[Client::Kernel::ItemOptionValueOffset + 1], 13);
-    EXPECT_EQ(Runtime().pets[Client::Kernel::DarkHorsePetStats].nextExperience, 89600u);
+    EXPECT_EQ(m_world->PetStats()[Client::Kernel::DarkHorsePetStats].nextExperience, 89600u);
     EXPECT_EQ(m_random.State(), expected.State());
-    EXPECT_EQ(Runtime().ownRecordDepth, 0);
-    EXPECT_EQ(Runtime().skillDepths[HorseSkill], 0);
+    EXPECT_EQ(m_world->OwnRecordDepth(), 0);
+    EXPECT_EQ(m_world->SkillDepths()[HorseSkill], 0);
     // 0x423c0f..0x423c3d: 14 lines and 11 halves, (14 − 11) · 13 + 11 · 13 / 2 = 110 above y.
     ASSERT_FALSE(m_text.texts.empty());
     EXPECT_EQ(m_text.texts[0].text, "Corcel");
@@ -464,7 +455,7 @@ TEST_P(PetTooltipTest, TheNpcShopShowsThePetPriceBeforeItsName)
     for (const bool horse : {true, false})
     {
         SCOPED_TRACE(horse);
-        Runtime().panels.npcShop = 1;
+        m_world->Panels().npcShop = 1;
         ItemState item = horse ? TheHorse() : TheRaven();
         ASSERT_TRUE(Hover(item).HasValue());
         const CrtRandom expected = Advanced(m_random, OwnRecordCloseRandoms + NpcShopQuery + (horse ? SkillAccess : 0));
@@ -484,11 +475,11 @@ TEST_P(PetTooltipTest, TheNpcShopShowsThePetPriceBeforeItsName)
 // 0x422ad9..0x42303d: the pet uses the same maps as the personal price, with local counters.
 TEST_P(PetTooltipTest, TheOtherShopPetPriceWarnsWhenZenIsMissing)
 {
-    Runtime().panels.personalShop = 1;
-    Runtime().personalShop.mode = 2;
-    Runtime().personalShop.pricesBuilt = true;
-    Runtime().personalShop.otherPrices[0x4c] = 1'234'567;
-    Runtime().ui.shopGridHovered = 1;
+    m_world->Panels().personalShop = 1;
+    m_world->PersonalShop().mode = 2;
+    m_world->PersonalShop().pricesBuilt = true;
+    m_world->PersonalShop().otherPrices[0x4c] = 1'234'567;
+    m_world->GameUi().shopGridHovered = 1;
     ItemState horse = TheHorse();
     const auto drawn = HoverTwice(horse);
     ASSERT_TRUE(drawn.HasValue()) << drawn.Error();
@@ -510,7 +501,7 @@ TEST_P(PetTooltipTest, AProjectedDrawNeitherAsksNorWrites)
 {
     ItemState& cell = m_world->Inventory().cells[3];
     cell = TheHorse();
-    Client::Ui::GameUiState& ui = Runtime().ui;
+    Client::Ui::GameUiState& ui = m_world->GameUi();
     ui.hoveredItem = Client::Ui::HoveredItem{.place = Client::Ui::HoveredItem::Place::InventoryCell, .index = 3};
     ui.skillTooltipX = BoxX;
     ui.skillTooltipY = BoxY;
@@ -523,7 +514,7 @@ TEST_P(PetTooltipTest, AProjectedDrawNeitherAsksNorWrites)
 
     ASSERT_TRUE(draw(true).HasValue());
     EXPECT_TRUE(m_sent.empty());
-    EXPECT_EQ(Runtime().petTooltipQuery.type, 0);
+    EXPECT_EQ(m_world->PetTooltipQuery().type, 0);
     ASSERT_TRUE(draw(false).HasValue());
     ASSERT_EQ(m_sent.size(), 1u);
     const auto projected = draw(true);
@@ -531,10 +522,10 @@ TEST_P(PetTooltipTest, AProjectedDrawNeitherAsksNorWrites)
     ASSERT_TRUE(projected.HasValue()) << projected.Error();
     EXPECT_EQ(m_sent.size(), 1u);
     EXPECT_EQ(Lines().text[0], "Corcel");
-    EXPECT_EQ(Runtime().pets[Client::Kernel::DarkHorsePetStats].nextExperience, 0u);
+    EXPECT_EQ(m_world->PetStats()[Client::Kernel::DarkHorsePetStats].nextExperience, 0u);
     EXPECT_EQ(cell.optionBytes[Client::Kernel::ItemOptionValueOffset + 1], 99);
     ASSERT_TRUE(draw(false).HasValue());
-    EXPECT_EQ(Runtime().pets[Client::Kernel::DarkHorsePetStats].nextExperience, 89600u);
+    EXPECT_EQ(m_world->PetStats()[Client::Kernel::DarkHorsePetStats].nextExperience, 89600u);
     EXPECT_EQ(cell.optionBytes[Client::Kernel::ItemOptionValueOffset + 1], 13);
 }
 
@@ -551,7 +542,7 @@ TEST_P(PetTooltipTest, AnotherTypeIsNotAPet)
     ASSERT_TRUE(pet.HasValue()) << pet.Error();
     EXPECT_FALSE(pet.Value());
     EXPECT_TRUE(m_sent.empty());
-    EXPECT_EQ(Runtime().petTooltipQuery.type, 0);
+    EXPECT_EQ(m_world->PetTooltipQuery().type, 0);
 }
 
 INSTANTIATE_TEST_SUITE_P(Maps, PetTooltipTest, ::testing::Values(Lorencia, Devias, 3));

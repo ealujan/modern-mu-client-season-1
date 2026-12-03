@@ -3,6 +3,7 @@
 #include "Core/Expected.h"
 #include "Audio/SoundId.h"
 #include "GameApi.h"
+#include "Maps/MapId.h"
 #include "Terrain/TerrainAttributeNeighbours.h"
 
 #include <glm/ext/vector_float3.hpp>
@@ -72,7 +73,7 @@ struct ModelEffectStepServices
     const Data::Terrain::TerrainAttributes* terrainAttributes = nullptr;
     // 0x7d0ced8 and 0x7ccccc4: what 0x5f8290 reads with a cell of the earthquake outside the map (Q-C1837).
     Terrain::TerrainAttributeNeighbours attributeNeighbours{};
-    const std::int32_t* map = nullptr;
+    const Maps::MapId* map = nullptr;
     float* cameraShake = nullptr;
     std::function<void(Audio::SoundId)> sound{};
     std::function<Core::Expected<void, std::string>(const Kernel::JointRequest&)> joint{};

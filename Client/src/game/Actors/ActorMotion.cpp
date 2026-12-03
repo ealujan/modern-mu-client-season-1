@@ -13,7 +13,6 @@
 #include "Actors/ActorCooldownServices.h"
 #include "Kernel/ActorState.h"
 #include "Actors/ActorWalk.h"
-#include "Kernel/WorldRuntime.h"
 
 #include <cstdint>
 #include <functional>
@@ -95,12 +94,12 @@ Core::Expected<void, std::string> UpdateActorPosition(Kernel::ActorState& actor,
                                                .itemVariant = actor.pet.flags1b,
                                                .safeZone = actor.safeZone,
                                                .flags = actor.flags78,
-                                               .map = context.runtime.map};
-        return static_cast<double>(Actors::UpdateMovementSpeed(actor.run, context.runtime.movementSpeed, input));
+                                               .map = context.map};
+        return static_cast<double>(Actors::UpdateMovementSpeed(actor.run, context.movementSpeed, input));
     };
     const bool updated = Actors::TryUpdateCharacterPosition({actor.position, actor.angles, actor.movementPhase,
                                                              std::cref(actor.type), std::cref(actor.pet.model),
-                                                             std::cref(actor.safeZone), std::cref(context.runtime.map)},
+                                                             std::cref(actor.safeZone), std::cref(context.map)},
                                                             speed, context.height);
     if (!updated)
     {

@@ -50,7 +50,7 @@ constexpr Data::Textures::Sampling TileSampling{Data::Textures::Filter::Nearest,
 // The maps that build their tiles in 0x4377a0: 0x18 to 0x1d and 0x24.
 bool HasOwnTiles(std::uint8_t map)
 {
-    return (map >= 0x18 && map <= 0x1d) || map == 0x24;
+    return Maps::IsKalimaMap(Maps::MapId{map});
 }
 
 std::string FileError(const std::string& relative, Data::DataError error)
@@ -328,7 +328,7 @@ std::vector<WorldTileTexture> WorldWeatherTextures(std::uint8_t map)
     // 0x61ac64/0x61ac92 load the TGA first and then the JPG into the SAME slot 0x64. All take a sixth argument of 0:
     // missing or failing to read does not remove the earlier alternative.
     constexpr Data::Textures::Sampling sampling{Data::Textures::Filter::Nearest, Data::Textures::Wrap::Clamp};
-    constexpr std::uint8_t CrywolfMap = Maps::CrywolfMap;
+    constexpr std::uint8_t CrywolfMap = Maps::LowByte(Maps::CrywolfMap);
     const std::string folder = Maps::WorldFolder(map) + "\\";
     return {{folder + "leaf01.tga", 0x64, sampling, false},
             {folder + "leaf01.jpg", 0x64, sampling, false},
@@ -384,7 +384,7 @@ WorldTileTexture ObjectLightTexture()
 
 std::vector<WorldTileTexture> TarkanObjectTextures(std::uint8_t map)
 {
-    constexpr std::uint8_t TarkanMap = Maps::TarkanMap;
+    constexpr std::uint8_t TarkanMap = Maps::LowByte(Maps::TarkanMap);
     if (map != TarkanMap)
         return {};
     constexpr Data::Textures::Sampling Repeat{Data::Textures::Filter::Linear, Data::Textures::Wrap::Repeat};
@@ -396,7 +396,7 @@ std::vector<WorldTileTexture> TarkanObjectTextures(std::uint8_t map)
 
 std::vector<WorldTileTexture> IcarusObjectTextures(std::uint8_t map)
 {
-    constexpr std::uint8_t IcarusMap = Maps::IcarusMap;
+    constexpr std::uint8_t IcarusMap = Maps::LowByte(Maps::IcarusMap);
     if (map != IcarusMap)
         return {};
     constexpr Data::Textures::Sampling Clamp{Data::Textures::Filter::Linear, Data::Textures::Wrap::Clamp};
@@ -413,7 +413,7 @@ std::span<const Data::Textures::TextureSetEntry> KalimaWaterTextureSet()
 
 std::vector<WorldTileTexture> CastleSiegeTextures(std::uint8_t map)
 {
-    constexpr std::uint8_t CastleMap = Maps::CastleSiegeMap;
+    constexpr std::uint8_t CastleMap = Maps::LowByte(Maps::CastleSiegeMap);
     if (map != CastleMap)
         return {};
     constexpr Data::Textures::Sampling Clamp{Data::Textures::Filter::Linear, Data::Textures::Wrap::Clamp};

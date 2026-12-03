@@ -55,7 +55,7 @@ struct RibbonLeg
 Math::BoneTransform BoneAt(const Kernel::WorldState& world, std::size_t index)
 {
     const auto& bones = world.PoseCarry().bones;
-    return index < bones.size() ? bones[index] : Math::BoneTransform(0.0f);
+    return Math::BoneOrZero(bones, index);
 }
 
 using Math::F32;

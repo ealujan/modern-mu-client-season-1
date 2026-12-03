@@ -5,7 +5,6 @@
 #include "Kernel/ActorState.h"
 #include "Actors/CharacterStep.h"
 #include "Kernel/OwnCharacterRecord.h"
-#include "Kernel/WorldRuntime.h"
 #include "Kernel/WorldState.h"
 
 #include <cstddef>
@@ -22,8 +21,7 @@ std::uint8_t ReadTheSkill(Kernel::ActorState& actor, Crt::CrtRandom& random)
 std::int32_t OwnSkillIndex(const Actors::CharacterStepContext& context, std::uint8_t skill)
 {
     constexpr std::size_t OwnSkills = 64;
-    Kernel::WorldRuntime& runtime = context.world.Runtime();
-    const Models::LogicalAccess own(runtime.ownRecordDepth, context.random, Models::OwnRecordCloseRandoms);
+    const Models::LogicalAccess own(context.world.OwnRecordDepth(), context.random, Models::OwnRecordCloseRandoms);
     for (std::size_t index = 0; index < OwnSkills; ++index)
     {
         if (context.world.OwnCharacter().SkillAt(index) == skill)

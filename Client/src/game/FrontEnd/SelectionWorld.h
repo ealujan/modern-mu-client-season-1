@@ -54,12 +54,22 @@ namespace Client::Actors::Drawing
 struct GameItemRenderState;
 } // namespace Client::Actors::Drawing
 
+namespace Client::Events
+{
+struct EventsState;
+} // namespace Client::Events
+
 namespace Client::Kernel
 {
 struct ObjectModelStepState;
 struct PoseBuffer;
 class WorldState;
 } // namespace Client::Kernel
+
+namespace Client::WorldObjects
+{
+struct WorldObjectsState;
+} // namespace Client::WorldObjects
 
 namespace Client::FrontEnd
 {
@@ -84,6 +94,13 @@ public:
 private:
     const Models::IModelLibrary& m_world;
     const Assets::SceneTextures& m_scene;
+};
+
+// The other modules' states that the selection's world steps and draws.
+struct SelectionWorldStates
+{
+    WorldObjects::WorldObjectsState& objects;
+    Events::EventsState& events;
 };
 
 // What a selection draw needs lent for the world.
@@ -123,10 +140,9 @@ public:
     // 0x606560 in the selection: the objects seen in the last draw, with the dynamic light, the particle pool
     // and the world's sound request. `terrain` is the current map's (Terrain::TerrainState::current), and
     // `dynamicLighting` the dynamic light (Terrain::TerrainState::dynamicLight).
-    [[nodiscard]] Core::Expected<void, std::string> StepObjects(Kernel::WorldState& world,
-                                                                const Terrain::WorldTerrain& terrain,
-                                                                Terrain::TerrainLighting& dynamicLighting,
-                                                                Crt::CrtRandom& random, float worldClock);
+    [[nodiscard]] Core::Expected<void, std::string>
+    StepObjects(Kernel::WorldState& world, const SelectionWorldStates& states, const Terrain::WorldTerrain& terrain,
+                Terrain::TerrainLighting& dynamicLighting, Crt::CrtRandom& random, float worldClock);
     // 0x52d220 and 0x53c670, after the preview: the model effects (the butterfly, with the terrain height
     // and the frame's sprites, the Fenrir's decal 0x14e, with timeGetTime() in `systemTime`, and the full set's
     // 0x5ac/3) and the joints.
@@ -143,8 +159,8 @@ public:
     // At the start of a draw: with zero frames it copies what the draw changes (the dynamic light, the rand(), the
     // particles, the effects, the objects, the tail, the items' globals and the unlit meshes); with frames,
     // it lends the world's. The list's characters (0x50ba30) use the same ones.
-    void BeginFrame(Kernel::WorldState& world, Terrain::TerrainLighting& dynamicLighting, Models::ClothWorld& cloth,
-                    int frames);
+    void BeginFrame(Kernel::WorldState& world, const SelectionWorldStates& states,
+                    Terrain::TerrainLighting& dynamicLighting, Models::ClothWorld& cloth, int frames);
     [[nodiscard]] Terrain::TerrainLighting& FrameLighting();
     [[nodiscard]] Crt::CrtRandom& FrameRandom();
     [[nodiscard]] Models::ClothWorld& FrameCloth();
@@ -164,8 +180,10 @@ public:
                                                                 const Terrain::SlotComponents& components,
                                                                 const SelectionWorldFrame& frame);
     // 0x6046a0 with the cases of 0x602ed0 → 0x425260. `poseCarry` is the frame's global pose buffer.
-    [[nodiscard]] Core::Expected<void, std::string>
-    DrawObjects(Kernel::WorldState& world, const SelectionWorldFrame& frame, Kernel::PoseBuffer& poseCarry);
+    [[nodiscard]] Core::Expected<void, std::string> DrawObjects(Kernel::WorldState& world,
+                                                                WorldObjects::WorldObjectsState& objects,
+                                                                const SelectionWorldFrame& frame,
+                                                                Kernel::PoseBuffer& poseCarry);
     // 0x52e590, 0x53c6a0(0), 0x52d620(0) and 0x549510, after the characters.
     [[nodiscard]] Core::Expected<void, std::string> DrawAfterCharacters(Kernel::WorldState& world,
                                                                         const Terrain::WorldTerrain& terrain,
@@ -195,6 +213,7 @@ private:
     std::unique_ptr<Projection> m_projection;
     bool m_projecting = false;
     Kernel::WorldState* m_world = nullptr;
+    WorldObjects::WorldObjectsState* m_objects = nullptr;
     Terrain::TerrainLighting* m_dynamicLighting = nullptr;
     Models::ClothWorld* m_cloth = nullptr;
 };

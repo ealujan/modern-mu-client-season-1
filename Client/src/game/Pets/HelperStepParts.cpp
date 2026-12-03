@@ -9,7 +9,6 @@
 #include "Math/OriginalRotation.h"
 #include "Kernel/ActorState.h"
 #include "Pets/HelperTable.h"
-#include "Kernel/WorldRuntime.h"
 #include "Kernel/WorldState.h"
 #include "Math/Ftol.h"
 #include "Particles/Particles.h"
@@ -141,7 +140,7 @@ Core::Expected<void, std::string> ScatterTheDust(const Kernel::HelperState& help
     const int y = (random.Next() % DustSpread) - DustSpreadCentre;
     const int z = (random.Next() % DustHeight) - DustHeightCentre;
     const glm::vec3 place(Shifted(x, helper.position.x), Shifted(y, helper.position.y), Shifted(z, helper.position.z));
-    const std::int32_t map = context.world.Runtime().map;
+    const Maps::MapId map = context.world.CurrentMap();
     if (map == IcarusMap)
     {
         return {};

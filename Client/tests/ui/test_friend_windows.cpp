@@ -13,6 +13,8 @@
 #include "Ui/OldWindows.h"
 #include "Audio/SoundId.h"
 
+#include "support/LetterMeasure.h"
+
 #include <gtest/gtest.h>
 
 #include <cstddef>
@@ -58,14 +60,7 @@ constexpr std::int32_t FriendListBottom = 0x16;
 constexpr std::int32_t CascadeLimitX = 639;
 constexpr std::int32_t CascadeLimitY = 479;
 
-class LetterMeasure final : public ITextMeasure
-{
-public:
-    [[nodiscard]] TextExtent Measure(FontKind /*font*/, std::string_view text) const override
-    {
-        return {static_cast<int>(text.size()) * 6, 13};
-    }
-};
+using Client::Tests::LetterMeasure;
 
 std::string TextOf(std::size_t index)
 {

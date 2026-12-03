@@ -2,6 +2,7 @@
 
 #include "Core/Expected.h"
 #include "Core/PixelSize.h"
+#include "Kernel/HudState.h"
 #include "Tables/ItemTable.h"
 #include "Render/PackedColor.h"
 #include "Render/SpriteBatch.h"
@@ -18,8 +19,7 @@
 #include "Items/ItemNames.h"
 #include "Tooltips/ItemTooltipParts.h"
 #include "Monsters/NpcNames.h"
-#include "Kernel/WorldRuntime.h"
-#include "Kernel/WorldState.h"
+#include "Tables/TablesState.h"
 #include "Ui/GameText.h"
 #include "Crt/SprintfFormat.h"
 
@@ -262,8 +262,10 @@ Name TransformationRingName(const NameFrame& frame)
         return Core::Unexpected(std::format("0x5bb2ed: el nivel {} del anillo de transformación lee 0x6c9338 fuera de "
                                             "lo que MuRet tiene de la .data",
                                             frame.level));
+    if (frame.context.tables == nullptr)
+        return Core::Unexpected(std::string("0x5bb2ed: el anillo de transformación sin los monstruos (0x7681eb8)"));
     const std::optional<std::string> name =
-        Monsters::NpcNameOf(frame.context.world.Runtime().tables.npcNames, static_cast<std::int32_t>(*monster));
+        Monsters::NpcNameOf(frame.context.tables->npcNames, static_cast<std::int32_t>(*monster));
     if (!name)
         return Unwritten(frame, 0x5bb30f);
     constexpr std::size_t TransformationRingText = 103;

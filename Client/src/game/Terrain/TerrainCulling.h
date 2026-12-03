@@ -2,6 +2,7 @@
 
 #include "Core/Expected.h"
 #include "GameApi.h"
+#include "Maps/MapId.h"
 #include "Render/ModelBatch.h"
 #include "Render/Pass3D.h"
 #include "Terrain/TerrainCells.h"
@@ -61,7 +62,7 @@ struct TerrainPolygonState
 struct TerrainPolygonInput
 {
     std::int32_t scene = 5;
-    std::int32_t map = 0;
+    Maps::MapId map{};
     glm::vec3 translation{};
     glm::vec2 objectPosition{};
     float cameraYaw = 0.0f;

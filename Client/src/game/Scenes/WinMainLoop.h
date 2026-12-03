@@ -53,7 +53,7 @@ GAME_API void CloseTheFrameCounter(Crt::CrtRandom& random);
 [[nodiscard]] GAME_API bool InTheDeviasChurch(Kernel::ActorState& hero, Crt::CrtRandom& random);
 
 // 0x63869c..0x6388a8: the world scene's ambience and stops precede the music selection.
-GAME_API void StepWorldAmbience(Kernel::WorldRuntime& runtime, Crt::CrtRandom& random);
+GAME_API void StepWorldAmbience(Kernel::WorldState& world, Crt::CrtRandom& random);
 
 // The end of a loop turn. 0x63b0b7: the tail of 0x63945d switches off the dialogs' Enter (0x5763588). Then, once per
 // frame of the original in this turn: in the game scene the ambience, the map's music and Crywolf's (0x430250); the

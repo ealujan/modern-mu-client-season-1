@@ -2,7 +2,6 @@
 
 #include "Crt/CrtRandom.h"
 #include "Kernel/OwnCharacterRecord.h"
-#include "Kernel/WorldRuntime.h"
 #include "Kernel/WorldState.h"
 #include "Models/LogicalAccess.h"
 #include "Player/ItemSetOptionList.h"
@@ -78,7 +77,7 @@ TEST(OwnTimersTest, TheOwnRecordClosesOnceWithItsRandoms)
 
     timers.Step();
 
-    EXPECT_EQ(timers.world->Runtime().ownRecordDepth, 0);
+    EXPECT_EQ(timers.world->OwnRecordDepth(), 0);
     EXPECT_EQ(timers.random.State(), AfterDraws(Seed, OwnRecordCloseRandoms).State());
 }
 

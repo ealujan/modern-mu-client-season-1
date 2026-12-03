@@ -12,8 +12,8 @@ namespace
 {
 struct LoadedMaps
 {
-    int first = 0;
-    int last = 0;
+    Maps::MapId first{};
+    Maps::MapId last{};
     std::uint8_t number = 0;
 };
 
@@ -30,13 +30,14 @@ constexpr std::array<LoadedMaps, 7> SharedFiles{{
 
 std::optional<std::uint8_t> ServerAttributesNumber(int map) noexcept
 {
-    if (map >= Maps::LorenciaMap && map <= Maps::IcarusMap)
+    const Maps::MapId id{map};
+    if (id >= Maps::LorenciaMap && id <= Maps::IcarusMap)
     {
         return static_cast<std::uint8_t>(map + 1);
     }
     for (const LoadedMaps& maps : SharedFiles)
     {
-        if (map >= maps.first && map <= maps.last)
+        if (id >= maps.first && id <= maps.last)
         {
             return maps.number;
         }

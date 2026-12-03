@@ -3,6 +3,7 @@
 #include "Core/Expected.h"
 #include "Crt/CrtRandom.h"
 #include "Data/Terrain/TerrainHeights.h"
+#include "Maps/MapId.h"
 #include "Math/X87.h"
 #include "Render/ModelBatch.h"
 #include "Math/HalfLifeMath.h"
@@ -107,7 +108,7 @@ protected:
                 .heights = m_heights.get(),
                 .sound = &m_sound,
                 .worldClock = Clock,
-                .map = map,
+                .map = Client::Maps::MapId{map},
                 .siegeActive = m_siege};
     }
 
@@ -475,7 +476,7 @@ TEST_F(KalimaSiegeHelperTest, KundunRoarsShakesAndDropsStonesInKalima)
         SetUp();
         const bool kalima = map == 24 || map == 36;
         if (kalima)
-            m_kalima = std::make_unique<Client::MapScripts::Kalima::KalimaWorld>(map);
+            m_kalima = std::make_unique<Client::MapScripts::Kalima::KalimaWorld>(Client::Maps::MapId{map});
         ActorState& roaring = Actor(0x192, 5, 5.0f);
         roaring.dword60 = 100;
         roaring.cellX = 40;
@@ -627,7 +628,7 @@ TEST_F(KalimaSiegeHelperTest, KundunAttacksCallTheirEffectsAndCutInTheirJoints)
         SetUp();
         const bool kalima = map == 24;
         if (kalima)
-            m_kalima = std::make_unique<Client::MapScripts::Kalima::KalimaWorld>(map);
+            m_kalima = std::make_unique<Client::MapScripts::Kalima::KalimaWorld>(Client::Maps::MapId{map});
         ActorState& striking = Actor(0x192, 4, 9.5f);
         striking.dword60 = 0x65;
         striking.cellX = 12;

@@ -2,6 +2,7 @@
 
 #include "GameApi.h"
 #include "Kernel/WorldObject.h"
+#include "Maps/MapId.h"
 
 #include <glm/ext/vector_float3.hpp>
 
@@ -25,5 +26,5 @@ namespace Client::Kernel
 [[nodiscard]] GAME_API std::int32_t PickTheObject(std::span<WorldObject> objects,
                                                   const WorldObjectRegistrations& registrations,
                                                   const glm::vec3& origin, const glm::vec3& end, bool siegeActive,
-                                                  std::int32_t map);
+                                                  Maps::MapId map);
 } // namespace Client::Kernel

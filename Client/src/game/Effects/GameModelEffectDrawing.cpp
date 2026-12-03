@@ -369,7 +369,8 @@ DrawPlainModelEffect(Render::ModelBatch& batch, Effects::ModelEffect& effect, co
     // it returns al = 0 without posing, and 0x602eb0 skips 0x6002e0: neither the pose, nor the body, nor the own case
     // (0x438fe0 of 0x125, its sprites, nor 0x11b's rand() calls).
     if (resources != nullptr && resources->originalFrame && resources->kalimaPass != nullptr)
-        effect.alpha = Kernel::ChaosCastlePoseAlpha(resources->kalimaPass->map, resources->heroByte1a1, effect.alpha);
+        effect.alpha =
+            Kernel::ChaosCastlePoseAlpha(Maps::MapId{resources->kalimaPass->map}, resources->heroByte1a1, effect.alpha);
     constexpr float VisibleAlpha = 0.01f; // 0x6b88d4
     if (!(effect.alpha >= VisibleAlpha))
         return {};
@@ -509,7 +510,7 @@ DrawPlainModelEffect(Render::ModelBatch& batch, Effects::ModelEffect& effect, co
     }
     constexpr std::int16_t KalimaType = 9;
     if (effect.type == KalimaType && resources != nullptr && resources->kalimaPass != nullptr &&
-        Maps::IsKalimaMap(resources->kalimaPass->map))
+        Maps::IsKalimaMap(Maps::MapId{resources->kalimaPass->map}))
     {
         if (resources->kalimaTail == nullptr)
             return Core::Unexpected(std::string("0x438fe0: falta quien dibuje la cola de los objetos de Kalima"));

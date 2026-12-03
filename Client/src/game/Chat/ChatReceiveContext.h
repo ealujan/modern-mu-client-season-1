@@ -26,14 +26,16 @@ namespace Client::Kernel
 {
 class WorldState;
 struct WorldEntryResources;
-struct WorldRuntime;
 } // namespace Client::Kernel
 
 namespace Client::Chat
 {
+struct ChatRuntime;
+
 struct ChatReceiveContext
 {
     Kernel::WorldState& world;
+    ChatRuntime& chat;
     // The CRT's rand(): drawn by the closes of the own record in 0x554d20 and in 0x4dd570.
     Crt::CrtRandom& random;
     // What the messages are measured with; without a measurer, the ones that go to the chat stop with an error.
@@ -50,9 +52,9 @@ struct ChatReceiveContext
     Core::Expected<void, std::string> (*talkToTheGuildMaster)(const ChatReceiveContext& context) = nullptr;
     // 0x4c665f, the 0D with 2 to the guild window's notice (Guild::In::AddTheNoticeToTheGuildWindow), which the guild
     // lends. Without it, that 0D stops after its notice.
-    Core::Expected<void, std::string> (*addTheGuildNotice)(Kernel::WorldRuntime& runtime,
-                                                           const Render::Text::ITextMeasure& measure,
-                                                           Core::PixelSize screen, std::string_view text) = nullptr;
+    std::function<Core::Expected<void, std::string>(const Render::Text::ITextMeasure& measure, Core::PixelSize screen,
+                                                    std::string_view text)>
+        addTheGuildNotice{};
     // 0x4c6098: at the login scene the 00 asks the ConnectServer for the list again through the open socket.
     std::function<void()> requestServerList{};
     // The connections of the rooms of the chat with a friend (the session); without them, the CA that enters one stops.

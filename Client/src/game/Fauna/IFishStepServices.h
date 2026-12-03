@@ -2,6 +2,7 @@
 
 #include "Core/Expected.h"
 #include "Kernel/JointRequest.h"
+#include "Maps/MapId.h"
 #include "Math/OriginalRotation.h"
 
 #include <glm/ext/vector_float3.hpp>
@@ -58,7 +59,7 @@ struct FishHeroView
 
 struct FishStepWorld
 {
-    const std::int32_t& map;
+    const Maps::MapId& map;
     const FishHeroView* const& hero;
     std::span<const std::uint8_t> surfaces;
     std::span<const std::uint16_t> attributes;

@@ -181,7 +181,7 @@ struct GameUiState
     // 0x7d3a128
     std::uint8_t volumeDragging = 0;
     // 0x41eed0(v): what the menu asks DirectSound for when the volume changes (0x6257e5 and 0x6257fa), −10000 at 0 or
-    // −2000 · log10(10 / v). The CL10 hook, like WorldRuntime::lastSoundId's sound.
+    // −2000 · log10(10 / v). The CL10 hook, like WorldState::LastSoundId's sound.
     std::optional<std::int32_t> volumeRequest{};
 };
 

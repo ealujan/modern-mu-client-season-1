@@ -2,6 +2,7 @@
 #include "Kernel/JointRequest.h"
 #include "Joints/FaunaJointCreation.h"
 #include "Kernel/DrawTailState.h"
+#include "Maps/MapId.h"
 #include "Scenes/GameDrawTail.h"
 #include "Joints/JointDrawing.h"
 #include "Core/Expected.h"
@@ -144,7 +145,7 @@ TEST(CrywolfArrowDependenciesTest, TheFallingOrbitDescendsAndMovesOnlyItsAnchorX
     Client::Crt::CrtRandom random(7);
     Trigonometry trig;
     const float clock = 0;
-    const std::int32_t map = 34;
+    const Client::Maps::MapId map{34};
     ASSERT_TRUE(Client::Particles::StepParticlesChecked(*particles, random, std::cref(clock), &map, trig).HasValue());
     EXPECT_EQ(p.life, 20);
     EXPECT_EQ(p.position, (glm::vec3{102, 197, 297}));

@@ -1,0 +1,81 @@
+#pragma once
+
+namespace Client::CastleSiege
+{
+struct CastleSiegeState;
+} // namespace Client::CastleSiege
+
+namespace Client::ChaosMix
+{
+struct ChaosMixState;
+} // namespace Client::ChaosMix
+
+namespace Client::Chat
+{
+struct ChatRuntime;
+} // namespace Client::Chat
+
+namespace Client::Events
+{
+struct EventsState;
+} // namespace Client::Events
+
+namespace Client::Guild
+{
+struct GuildState;
+} // namespace Client::Guild
+
+namespace Client::Items
+{
+struct ItemsState;
+} // namespace Client::Items
+
+namespace Client::Movement
+{
+struct GameMovementState;
+} // namespace Client::Movement
+
+namespace Client::Npc
+{
+struct NpcWindowState;
+} // namespace Client::Npc
+
+namespace Client::Pets
+{
+struct PetWindowState;
+} // namespace Client::Pets
+
+namespace Client::Quests
+{
+struct QuestState;
+} // namespace Client::Quests
+
+namespace Client::Social
+{
+struct SocialState;
+} // namespace Client::Social
+
+namespace Client::Tables
+{
+struct TablesState;
+} // namespace Client::Tables
+
+namespace Client::Hud
+{
+// The other modules' states that the HUD steps and draws.
+struct ModuleStates
+{
+    Chat::ChatRuntime& chat;
+    ChaosMix::ChaosMixState& chaosMix;
+    Items::ItemsState& items;
+    CastleSiege::CastleSiegeState& castle;
+    Guild::GuildState& guild;
+    Npc::NpcWindowState& npcWindows;
+    Events::EventsState& events;
+    Social::SocialState& social;
+    Quests::QuestState& quest;
+    Pets::PetWindowState& petWindow;
+    Movement::GameMovementState& movement;
+    const Tables::TablesState& tables;
+};
+} // namespace Client::Hud

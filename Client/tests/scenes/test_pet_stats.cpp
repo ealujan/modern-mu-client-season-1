@@ -28,6 +28,7 @@
 #include "Camera/GameCamera.h"
 #include "Kernel/ItemState.h"
 
+#include "Kernel/PetStats.h"
 #include "support/ItemSetFiles.h"
 #include "support/PlayerActors.h"
 #include "support/RecordingSink.h"
@@ -100,8 +101,8 @@ struct Pets
     Pets()
     {
         Client::Kernel::WorldRuntime& runtime = world.Runtime();
-        runtime.hero = HeroIndex;
-        runtime.fullSetScan = Client::Kernel::Scan505820{};
+        world.SetHero(HeroIndex);
+        world.FullSetScan() = Client::Kernel::Scan505820{};
         runtime.items.hoveredCopy.id = 0xffff;
         ActorState lord = Client::Tests::UnarmedPlayer(4);
         lord.alive = true;
@@ -144,7 +145,7 @@ struct Pets
     }
     PetStats& Pet(std::size_t index)
     {
-        return world.Runtime().pets[index];
+        return world.PetStats()[index];
     }
     int Draws() const
     {
@@ -154,26 +155,26 @@ struct Pets
     // separately), measured on this same equipment.
     int RecalculationDraws()
     {
-        Client::Kernel::WorldRuntime& runtime = world.Runtime();
         const CrtRandom before = cloth.random;
         {
-            const Client::Models::LogicalAccess access(runtime.ownRecordDepth, cloth.random, OwnRecordCloseRandoms);
+            const Client::Models::LogicalAccess access(world.OwnRecordDepth(), cloth.random, OwnRecordCloseRandoms);
             const auto recalculated = Client::Player::RecalculateOwnStats(
-                world.OwnCharacter(), Client::Player::OwnStatsContext{.itemSetTables = sets,
-                                                                      .itemSets = &world.ItemSets(),
-                                                                      .items = &items,
-                                                                      .publishedHero = world.Hero(),
-                                                                      .ownRecordAccesses = runtime.ownRecordDepth,
-                                                                      .random = cloth.random,
-                                                                      .held = Client::Player::HeldItemOf(runtime),
-                                                                      .scan505820 = runtime.fullSetScan});
+                world.OwnCharacter(),
+                Client::Player::OwnStatsContext{.itemSetTables = sets,
+                                                .itemSets = &world.ItemSets(),
+                                                .items = &items,
+                                                .publishedHero = world.Hero(),
+                                                .ownRecordAccesses = world.OwnRecordDepth(),
+                                                .random = cloth.random,
+                                                .held = Client::Player::HeldItemOf(world.Cursor()),
+                                                .scan505820 = world.FullSetScan()});
             EXPECT_TRUE(recalculated.HasValue()) << recalculated.Error();
         }
         return DrawsBetween(before, cloth.random.State());
     }
 
     Client::Kernel::WorldState world;
-    Client::FrontEnd::SelectionState selection{world};
+    Client::FrontEnd::SelectionState selection{world, world.Runtime().guild};
     Client::Camera::GameCamera camera;
     Client::Camera::GameCameraInput input;
     Client::Models::ClothWorld cloth{.random = CrtRandom(Seed)};
@@ -217,7 +218,7 @@ TEST(PetStatsTest, TheRavenReplyFillsTheRavenOfTheHero)
     EXPECT_EQ(table.word10, 40);
     EXPECT_EQ(table.word12, 1000);
     EXPECT_EQ(tested->Draws(), 3 * OwnRecordCloseRandoms + std::make_unique<Pets>()->RecalculationDraws());
-    EXPECT_EQ(tested->world.Runtime().ownRecordDepth, 0);
+    EXPECT_EQ(tested->world.OwnRecordDepth(), 0);
 }
 
 // 0x421f62..0x421f6a: the hero's raven only with slot 1, and a class other than 0, 0xfe and 0xff does not touch it.
@@ -244,7 +245,7 @@ TEST(PetStatsTest, TheHoveredItemWritesTheTableUnlessTheTrainerHasTheEquipment)
             auto tested = std::make_unique<Pets>();
             tested->world.Runtime().items.hoveredCopy.id = 0x1a05;
             tested->world.Runtime().items.hoveredCopy.durability = 77;
-            tested->world.Runtime().panels.delegated.trainer = trainer;
+            tested->world.Panels().delegated.trainer = trainer;
             ASSERT_TRUE(tested->Reply({.pet = 0, .kind = 9, .slot = slot, .level = 7, .experience = 42}).HasValue());
             const bool written = trainer == 0 || slot >= 12;
             const PetStats& table = tested->Pet(0);
@@ -275,10 +276,10 @@ TEST(PetStatsTest, APetBeyondTheThirdIsDiscardedWhenItWrites)
         hovered->world.Runtime().items.hoveredCopy.id = 0x1a05;
         ASSERT_TRUE(hovered->Reply({.pet = pet, .kind = 0, .slot = 20, .level = 3, .experience = 9}).HasValue());
         EXPECT_EQ(hovered->Draws(), 0);
-        EXPECT_EQ(hovered->world.Runtime().ownRecordDepth, 0);
+        EXPECT_EQ(hovered->world.OwnRecordDepth(), 0);
 
         auto open = std::make_unique<Pets>();
-        open->world.Runtime().panels.delegated.pet = 2;
+        open->world.Panels().delegated.pet = 2;
         ASSERT_TRUE(open->Reply({.pet = pet, .kind = 0, .slot = 1, .level = 3, .experience = 9}).HasValue());
         EXPECT_EQ(open->Draws(), 0);
         EXPECT_EQ(open->Raven().level, 0);
@@ -289,10 +290,10 @@ TEST(PetStatsTest, APetBeyondTheThirdIsDiscardedWhenItWrites)
 
         auto trainer = std::make_unique<Pets>();
         trainer->world.Runtime().items.hoveredCopy.id = 0x1a05;
-        trainer->world.Runtime().panels.delegated.trainer = 1;
+        trainer->world.Panels().delegated.trainer = 1;
         ASSERT_TRUE(trainer->Reply({.pet = pet, .kind = 0, .slot = 1, .level = 3, .experience = 9}).HasValue());
         EXPECT_EQ(trainer->Draws(), OwnRecordCloseRandoms + std::make_unique<Pets>()->RecalculationDraws());
-        for (const PetStats& entry : trainer->world.Runtime().pets)
+        for (const PetStats& entry : trainer->world.PetStats())
             EXPECT_EQ(entry.level, 0);
     }
 }
@@ -338,7 +339,7 @@ TEST(PetStatsTest, TheRavenSparksItsOrderJointsAfterItsInfo)
         EXPECT_FALSE(joints[static_cast<std::size_t>(count)].alive);
         EXPECT_EQ(tested->Draws(),
                   3 * OwnRecordCloseRandoms + 3 * count + std::make_unique<Pets>()->RecalculationDraws());
-        EXPECT_EQ(tested->world.Runtime().ownRecordDepth, 0);
+        EXPECT_EQ(tested->world.OwnRecordDepth(), 0);
     }
 }
 
@@ -388,7 +389,7 @@ TEST(PetStatsTest, TheHorseReplyWritesItsStatsTheRiderAndTheOption)
 TEST(PetStatsTest, TheOpenWindowFillsTheRavenAndTheTableWithTheHorseDurability)
 {
     auto tested = std::make_unique<Pets>();
-    tested->world.Runtime().panels.delegated.pet = 2;
+    tested->world.Panels().delegated.pet = 2;
     const auto applied = tested->Reply({.pet = 0, .kind = 0xfe, .slot = 5, .level = 7, .experience = 5000});
     ASSERT_TRUE(applied.HasValue()) << applied.Error();
     ExpectTheRavenOfLevelSeven(tested->Raven(), 5000);
@@ -403,7 +404,7 @@ TEST(PetStatsTest, TheOpenWindowFillsTheRavenAndTheTableWithTheHorseDurability)
     EXPECT_EQ(tested->Draws(), 4 * OwnRecordCloseRandoms + std::make_unique<Pets>()->RecalculationDraws());
 
     auto horse = std::make_unique<Pets>();
-    horse->world.Runtime().panels.delegated.pet = 2;
+    horse->world.Panels().delegated.pet = 2;
     ASSERT_TRUE(horse->Reply({.pet = 1, .kind = 0xff, .slot = 8, .level = 10, .experience = 1}).HasValue());
     EXPECT_EQ(horse->Pet(1).level, 10);
     EXPECT_EQ(horse->Raven().level, 0);
@@ -416,12 +417,12 @@ TEST(PetStatsTest, WithoutTheSetTablesTheRecalculationCuts)
 {
     auto tested = std::make_unique<Pets>();
     tested->sets = nullptr;
-    tested->world.Runtime().panels.delegated.pet = 2;
+    tested->world.Panels().delegated.pet = 2;
     const auto cut = tested->Reply({.pet = 0, .kind = 0, .slot = 1, .level = 7, .experience = 5000});
     ASSERT_FALSE(cut.HasValue());
     EXPECT_NE(cut.Error().find("0x40e1b0"), std::string::npos) << cut.Error();
     EXPECT_EQ(tested->Pet(0).level, 7);
-    EXPECT_EQ(tested->world.Runtime().ownRecordDepth, 0);
+    EXPECT_EQ(tested->world.OwnRecordDepth(), 0);
 }
 
 // 0x420cd0: the tab, 0x723911 and the three pets at 0, without rand().
@@ -433,7 +434,7 @@ TEST(PetStatsTest, ResettingThePetsZeroesTheTableTheTabAndTheWindow)
     runtime.panels.delegated.pet = 2;
     runtime.pets[2].experience = 5;
     runtime.pets[0].word12 = 9;
-    Client::Pets::ResetThePets(runtime);
+    Client::Pets::ResetThePets(runtime.petWindow, runtime.panels.delegated.pet, runtime.pets);
     EXPECT_EQ(runtime.petWindow.tab, 0);
     EXPECT_EQ(runtime.panels.delegated.pet, 0);
     EXPECT_EQ(runtime.pets[2].experience, 0u);

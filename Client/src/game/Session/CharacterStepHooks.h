@@ -3,6 +3,7 @@
 #include "Actors/CharacterStepHooks.h"
 #include "Core/Expected.h"
 #include "GameApi.h"
+#include "Maps/MapId.h"
 
 #include <glm/ext/vector_float3.hpp>
 
@@ -47,7 +48,7 @@ public:
     // nullptr: the name message's clock (0x4fcd65) and the phoenix's attack cases (0x4f840e, 0x4f8b92) stop.
     explicit CharacterStepHooks(Monsters::MonstersState* monsters = nullptr) : m_monsters(monsters) {}
 
-    [[nodiscard]] Core::Expected<void, std::string> RefreshTheSiegePanel(Kernel::WorldRuntime& runtime) const override;
+    [[nodiscard]] Core::Expected<void, std::string> RefreshTheSiegePanel(Kernel::WorldState& world) const override;
 
     [[nodiscard]] Core::Expected<void, std::string>
     QueueTheGateName(const Kernel::ActorState& actor, const Actors::CharacterStepContext& context) const override;
@@ -57,7 +58,7 @@ public:
                             const std::function<double(float, float)>& height) const override;
     void StepTheAlpha(Kernel::ActorState& actor) const override;
 
-    [[nodiscard]] bool TurnTheNpc(Kernel::ActorState& actor, std::int32_t map) const override;
+    [[nodiscard]] bool TurnTheNpc(Kernel::ActorState& actor, Maps::MapId map) const override;
     [[nodiscard]] Core::Expected<void, std::string>
     SayTheNpcLine(const Kernel::ActorState& actor, std::size_t slot,
                   const Actors::CharacterStepContext& context) const override;
@@ -70,8 +71,8 @@ public:
     FinishTheTurnedNpc(Kernel::ActorState& actor, std::size_t slot,
                        const Actors::CharacterStepContext& context) const override;
     [[nodiscard]] Core::Expected<Actors::ModelActionEnd, std::string>
-    FinishTheModelAction(Kernel::ActorState& actor, const Models::Skeleton& skeleton, Kernel::WorldRuntime& runtime,
-                         Crt::CrtRandom& random) const override;
+    FinishTheModelAction(Kernel::ActorState& actor, const Models::Skeleton& skeleton, Kernel::WorldState& world,
+                         Maps::MapId map, Crt::CrtRandom& random) const override;
 
     [[nodiscard]] Core::Expected<void, std::string>
     SetActorDie(Kernel::ActorState& actor, const Actors::CharacterStepContext& context) const override;

@@ -11,6 +11,7 @@
 #include "Kernel/WorldState.h"
 #include "Kernel/ItemState.h"
 
+#include "Session/SessionContexts.h"
 #include "support/Bytes.h"
 #include "support/ItemFiles.h"
 #include "support/SameBytes.h"
@@ -42,9 +43,9 @@ TEST(EventTicketsTest, TheRightClickRequestsEachEventAndKeepsOnlyTheChaosTicket)
         auto world = std::make_unique<Client::Kernel::WorldState>();
         world->Inventory().ClearForInventoryReply();
         auto& runtime = world->Runtime();
-        runtime.panels.inventory = 1;
-        runtime.ui.rightClick = true;
-        runtime.slot78a6758 = 99;
+        world->Panels().inventory = 1;
+        world->GameUi().rightClick = true;
+        world->Cursor().slot78a6758 = 99;
         runtime.items.dialogItem.id = 0x4321;
         auto& item = world->Inventory().cells[9];
         item.id = type;
@@ -61,16 +62,17 @@ TEST(EventTicketsTest, TheRightClickRequestsEachEventAndKeepsOnlyTheChaosTicket)
         const auto stepped = Client::Hud::StepTheGameUi({.world = *world,
                                                          .random = random,
                                                          .input = input,
-                                                         .mouseX = runtime.hud.inventoryX + 15 + 20 + 5,
-                                                         .mouseY = runtime.hud.inventoryY + 200 + 20 + 5,
-                                                         .inventory = &services});
+                                                         .mouseX = world->Hud().inventoryX + 15 + 20 + 5,
+                                                         .mouseY = world->Hud().inventoryY + 200 + 20 + 5,
+                                                         .inventory = &services},
+                                                        Client::Session::HudModuleStatesOf(*world));
         ASSERT_TRUE(stepped.HasValue()) << stepped.Error();
         ASSERT_EQ(sent.size(), 1u);
         const auto decoded = Client::Network::Xor32Decode(sent[0].packet);
         EXPECT_TRUE(Client::Tests::SameBytes(decoded.Bytes(), Client::Tests::Bytes({0xc1, 4, 0x91, kind})));
-        EXPECT_FALSE(runtime.ui.rightClick);
+        EXPECT_FALSE(world->GameUi().rightClick);
         EXPECT_EQ(item.id, type);
-        EXPECT_EQ(runtime.slot78a6758, kind == 4 ? 21 : 99);
+        EXPECT_EQ(world->Cursor().slot78a6758, kind == 4 ? 21 : 99);
         EXPECT_EQ(runtime.items.dialogItem.id, kind == 4 ? 0x1a1d : 0x4321);
         if (kind == 4)
         {

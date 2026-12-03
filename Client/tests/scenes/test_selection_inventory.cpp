@@ -26,9 +26,9 @@ TEST(SelectionInventoryTest, TheNpcGridsClearOnlyTheirTypeAndOccupation)
             cell.scalar1Low = 0x1234;
         }
     };
-    prepare(world->Runtime().npcGrids.grid);
-    prepare(world->Runtime().npcGrids.chaosBox);
-    prepare(world->Runtime().npcGrids.trainerBox);
+    prepare(world->NpcGrids().grid);
+    prepare(world->NpcGrids().chaosBox);
+    prepare(world->NpcGrids().trainerBox);
     world->Runtime().chaosMix.jewels.mode = 1;
     world->Runtime().chaosMix.jewels.kind = 0;
     world->Runtime().chaosMix.jewels.count = 10;
@@ -37,7 +37,7 @@ TEST(SelectionInventoryTest, TheNpcGridsClearOnlyTheirTypeAndOccupation)
     Client::Crt::CrtRandom random(42);
     auto expected = random;
     expected.Discard(Client::Models::OwnRecordCloseRandoms);
-    Client::FrontEnd::ClearSelectionInventory(*world, random);
+    Client::FrontEnd::ClearSelectionInventory(*world, world->Runtime().chaosMix, random);
     const auto check = [](std::span<const Client::Kernel::ItemState> cells)
     {
         for (const auto& cell : cells)
@@ -47,9 +47,9 @@ TEST(SelectionInventoryTest, TheNpcGridsClearOnlyTheirTypeAndOccupation)
             EXPECT_EQ(cell.scalar1Low, 0x1234u);
         }
     };
-    check(world->Runtime().npcGrids.grid);
-    check(world->Runtime().npcGrids.chaosBox);
-    check(world->Runtime().npcGrids.trainerBox);
+    check(world->NpcGrids().grid);
+    check(world->NpcGrids().chaosBox);
+    check(world->NpcGrids().trainerBox);
     EXPECT_EQ(world->Runtime().chaosMix.jewels.mode, 0);
     EXPECT_EQ(world->Runtime().chaosMix.jewels.kind, 0xff);
     EXPECT_EQ(world->Runtime().chaosMix.jewels.count, 0xff);

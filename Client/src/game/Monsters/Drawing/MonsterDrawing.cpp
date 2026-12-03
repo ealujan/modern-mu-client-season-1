@@ -1,6 +1,7 @@
 #include "Monsters/Drawing/MonsterDrawing.h"
 
 #include "Monsters/MonstersState.h"
+#include "Monsters/ModelBody.h"
 #include "Actors/Drawing/CharacterDrawHooks.h"
 #include "Core/Expected.h"
 #include "Core/IClock.h"
@@ -41,7 +42,6 @@
 #include "Actors/Drawing/MonsterCloth.h"
 #include "Monsters/Drawing/MonsterHelpers.h"
 #include "Kernel/WorldMap.h"
-#include "Kernel/WorldRuntime.h"
 #include "Actors/Drawing/VertexEffects.h"
 #include "Kernel/WorldState.h"
 #include "Math/Ftol.h"
@@ -83,8 +83,8 @@ constexpr std::uint8_t NpcKind = 4;
 constexpr std::uint8_t UnwalledKind = 8;
 using Maps::IsBloodCastle;
 using Maps::IsChaosCastle;
-constexpr std::int32_t CastleMap = Maps::CastleSiegeMap;
-constexpr std::int32_t NoShadowMap = 10;
+constexpr Maps::MapId CastleMap = Maps::CastleSiegeMap;
+constexpr Maps::MapId NoShadowMap = Maps::IcarusMap;
 // 0x5ffdf0: below 0.01f (0x6b88d4) it neither poses nor draws; in Chaos Castle, with the hero's +0x1a1, 0.15f less
 // (0x6b8ae8) on each call.
 constexpr float DrawnAlpha = std::bit_cast<float>(0x3c23d70au);
@@ -197,7 +197,7 @@ ModelLight ModelLightOf(const Kernel::ActorState& actor, const Terrain::TerrainL
 
 // 0x5fffbd..0x600135: the two outline passes of 0x5ffdf0, with the NPC's colors (+0x88 at 4, outside Chaos Castle) or
 // the others', and the scale of +0x94 or the object's (+0xc). 0x622150 is the larger of the two (on a tie, the second).
-std::array<Actors::Drawing::ObjectOutlinePass, 2> OutlinePassesOf(const Kernel::ActorState& actor, std::int32_t map)
+std::array<Actors::Drawing::ObjectOutlinePass, 2> OutlinePassesOf(const Kernel::ActorState& actor, Maps::MapId map)
 {
     const float scale94 = actor.float94;
     const auto atLeast = [](float value) { return value > MinimumOutline ? value : MinimumOutline; };
@@ -228,23 +228,6 @@ std::function<double(float, float)> BodyTerrainHeight(const Actors::Drawing::Gam
     { return Terrain::TerrainHeightAt(*terrain.heights, *terrain.attributes, x, y, fixed); };
 }
 
-// 0x4eb860 (0x4eb86d..0x4eb94c): the key it leaves in +0xa8 of the model, the frame (+0x114) through 0x69fd3c into a
-// short, at 0 if negative or if it reaches the keys of the model's action (+0xa0, at 0 if the model does not have it).
-// Without actions it does not touch it; with an infinite frame the original is not observed: neither does MuRet.
-std::optional<std::int16_t> PoseKeyOf(const Models::Skeleton& skeleton, const Models::AnimationState& animation)
-{
-    const auto truncated = Math::OriginalFtolLow(D(animation.frame));
-    if (skeleton.actions.empty() || !truncated)
-        return std::nullopt;
-    auto key = static_cast<std::int16_t>(*truncated);
-    if (key < 0)
-        key = 0;
-    const std::size_t action = animation.action < skeleton.actions.size() ? animation.action : 0;
-    if (key >= skeleton.actions[action].keyCount)
-        key = 0;
-    return key;
-}
-
 // What a monster draws in a frame: the character (the record or its copy), the rand() and the resources.
 struct MonsterFrame
 {
@@ -257,7 +240,7 @@ struct MonsterFrame
     Models::SkinningBuffers& buffers;
     Crt::CrtRandom& random;
     std::size_t slot = 0;
-    std::int32_t map = 0;
+    Maps::MapId map{};
     float worldClock = 0.0f;
     bool originalFrame = true;
     // The third argument of 0x50ba30 (0x510ea1: the slot in 0x6c8e30 or 0x6c8e2c): Outlined or Plain.
@@ -422,9 +405,8 @@ Result DrawTheBody(MonsterFrame& frame, const Models::Skeleton& skeleton, std::u
                           .worldClock = frame.worldClock,
                           .random = frame.random,
                           .cloth = *frame.pass.clothWorld,
-                          .siegeActive = frame.world.Runtime().castleFlags.siegeActive,
-                          .soundRequest = [&runtime = frame.world.Runtime()](Audio::SoundId sound)
-                          { runtime.RequestSound(sound); },
+                          .siegeActive = frame.world.CastleFlags().siegeActive,
+                          .soundRequest = [&world = frame.world](Audio::SoundId sound) { world.RequestSound(sound); },
                           .originalFrame = frame.originalFrame,
                           .cameraShake = frame.pass.cameraShake,
                           .effects = frame.pass.effects,
@@ -482,9 +464,7 @@ Result DrawTheFloorMark(MonsterFrame& frame)
 // origin (MonsterFrame::modelOrigin: the shadow's, already on the floor, or 0x5ffdf0's without it).
 glm::vec3 PointOnTheBone(const MonsterFrame& frame, std::size_t bone, const glm::vec3& offset)
 {
-    const Kernel::ActorState& actor = frame.actor;
-    const BoneTransform matrix = bone < actor.bodyPose.size() ? actor.bodyPose[bone] : BoneTransform(0.0f);
-    return Math::OriginalTransformPosition(Math::OriginalMatrixOf(matrix), offset, actor.scale, frame.modelOrigin);
+    return Math::OriginalBonePoint(frame.actor.bodyPose, bone, offset, frame.actor.scale, frame.modelOrigin);
 }
 
 // 0x50bf98..0x50c0f0, +0x376 at 0x45: x = (rand() % 30 + 70) · 0.01f on the x87; nine flare01 (0x5ac) of 0.6f with the
@@ -894,7 +874,7 @@ Actors::Drawing::GameHangingPass HangingPassOf(MonsterFrame& frame, const Models
                                             .worldClock = frame.worldClock,
                                             .map = frame.map,
                                             .heroByte1a1 = frame.world.Hero().byte1a1,
-                                            .siegeActive = frame.world.Runtime().castleFlags.siegeActive,
+                                            .siegeActive = frame.world.CastleFlags().siegeActive,
                                             .logicSteps = pass.clothWorld->logicSteps,
                                             .originalFrame = frame.originalFrame,
                                             .modelOrigin = frame.modelOrigin};
@@ -1220,14 +1200,13 @@ KalimaSiegeHelperPass HelperPassOf(MonsterFrame& frame)
             .kalima = frame.pass.kalima,
             .cameraShake = frame.pass.cameraShake,
             .heights = terrain.heights.get(),
-            .soundRequest =
-                frame.originalFrame
-                    ? std::function<void(Audio::SoundId)>{[&runtime = frame.world.Runtime()](Audio::SoundId sound)
-                                                          { runtime.RequestSound(sound); }}
-                    : std::function<void(Audio::SoundId)>{},
+            .soundRequest = frame.originalFrame
+                                ? std::function<void(Audio::SoundId)>{[&world = frame.world](Audio::SoundId sound)
+                                                                      { world.RequestSound(sound); }}
+                                : std::function<void(Audio::SoundId)>{},
             .worldClock = frame.worldClock,
             .map = frame.map,
-            .siegeActive = frame.world.Runtime().castleFlags.siegeActive,
+            .siegeActive = frame.world.CastleFlags().siegeActive,
             .modelOrigin = frame.modelOrigin};
 }
 
@@ -1439,7 +1418,7 @@ Core::Expected<void, std::string> DrawGameMonster(Render::ModelBatch& batch, con
                        .buffers = pass.drawBuffers != nullptr ? *pass.drawBuffers : ownBuffers,
                        .random = random,
                        .slot = slot,
-                       .map = world.Runtime().map,
+                       .map = world.CurrentMap(),
                        .worldClock =
                            static_cast<float>(std::chrono::duration<double, std::milli>(pass.frameClock).count()),
                        .originalFrame = originalFrame,

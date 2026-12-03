@@ -2,6 +2,7 @@
 
 #include "Core/Expected.h"
 #include "GameApi.h"
+#include "Maps/MapId.h"
 
 #include <string>
 
@@ -24,20 +25,25 @@ namespace Client::Kernel
 {
 struct ObjectCollapse;
 struct WorldObject;
-struct WorldRuntime;
+class WorldState;
 } // namespace Client::Kernel
 
 // The collapse of the Blood Castle and Chaos Castle objects (CL9 milestone 11, phase 3; 06 § El derrumbe de los
-// objetos): 0x5ff930 requests it from the event packets (WorldRuntime::objectCollapse) and 0x5ff960 performs it on
+// objetos): 0x5ff930 requests it from the event packets (the world's ObjectCollapse()) and 0x5ff960 performs it on
 // each object the object step walks (0x606560).
 namespace Client::Events
 {
+struct EventsState;
+
 // What 0x5ff960 and 0x405630 read and write outside the object.
 struct ObjectCollapseContext
 {
-    // The request (0x6c9dd4..0x6c9de0), the current map (0x6c9dd0), the Chaos Castle area (0x6c634c) and the last sound
-    // (0x41ed10, CL10).
-    Kernel::WorldRuntime& runtime;
+    // The request (0x6c9dd4..0x6c9de0) and the sounds (0x41ed10, CL10).
+    Kernel::WorldState& world;
+    // The Chaos Castle area (0x6c634c).
+    EventsState& events;
+    // The current map (0x6c9dd0).
+    Maps::MapId map;
     Crt::CrtRandom& random;
     // 0x53fe70: the Blood Castle gate's 0x5f3/0 dust and the Chaos Castle 0x5f6/0 stone. Without the pool, stops where
     // it asks for it.
@@ -54,14 +60,14 @@ struct ObjectCollapseContext
 
 // 0x5ff966..0x5ff997: the request holds with the map, the type and the count at 0 or more and the requested map equal
 // to the current one.
-[[nodiscard]] GAME_API bool ObjectCollapseActive(const Kernel::WorldRuntime& runtime);
+[[nodiscard]] GAME_API bool ObjectCollapseActive(const Kernel::ObjectCollapse& collapse, Maps::MapId map);
 
 // 0x5ff910: the request to −1, −1, −1 and −1.0f.
 void ResetTheObjectCollapse(Kernel::ObjectCollapse& collapse);
 
 // 0x606610..0x606618: the collapse count drops by one at the end of each object step, also from −1 (a 32-bit DEC,
 // which wraps around).
-GAME_API void CountDownTheObjectCollapse(Kernel::WorldRuntime& runtime);
+GAME_API void CountDownTheObjectCollapse(Kernel::ObjectCollapse& collapse);
 
 // 0x5ff960(object): without an active request, nothing. In maps 18 to 23, 0x405630 (the Chaos Castle steps by the area
 // of 0x6c634c, never going on); otherwise objects 9 and 10 with the count at 0 and those of the requested type (the

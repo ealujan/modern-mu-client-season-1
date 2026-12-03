@@ -4,6 +4,7 @@
 #include "Core/IClock.h"
 #include "Data/Terrain/TerrainGrid.h"
 #include "GameApi.h"
+#include "Maps/MapId.h"
 #include "Models/Animation.h"
 #include "Math/HalfLifeMath.h"
 #include "Models/Pose.h"
@@ -74,7 +75,7 @@ namespace Client::Kernel
 {
 class IGuildMarks;
 struct PoseBuffer;
-struct WorldRuntime;
+struct CastleSiegeFlags;
 class WorldState;
 } // namespace Client::Kernel
 
@@ -198,7 +199,7 @@ DrawCharacterTail(Render::ModelBatch& batch, const Models::IModelLibrary& models
 // 17: map − 9 between 1 and 8) with the +0x376 in 0x56..0x59, 0x5c..0x5f, 0x73..0x76, 0x79..0x7c, 0x7f..0x82 or
 // 0x8a..0x8f, if (map − 9) / 3 (signed) is not 0, (that quotient · 0.5, 0.1, 0.1).
 [[nodiscard]] GAME_API glm::vec3 HangingLightOf(const Kernel::ActorState& actor, const glm::vec3& terrainLight,
-                                                std::int32_t map);
+                                                Maps::MapId map);
 
 // 0x60c6a5..0x60c6d0 with `actor` as the object of 0x60b3d0, its parts' and its skeleton body's
 // (ItemDrawContext::stackTheSkull): its 0x628/5 turned off (0x518ac0) and created again (0x518cf0; with the table full,
@@ -214,14 +215,14 @@ SkullStackOf(const Kernel::IEffectSpawner* spawner, Kernel::WorldState& world, K
 // or the height NaN it writes it too). Otherwise the z of `actor`. Without the heights, it stops at `address` (the
 // call to 0x5f93c0).
 [[nodiscard]] Core::Expected<float, std::string>
-ShadowGroundOf(const GameCharacterPass& pass, const Kernel::ActorState& actor, std::int32_t map, std::uint32_t address);
+ShadowGroundOf(const GameCharacterPass& pass, const Kernel::ActorState& actor, Maps::MapId map, std::uint32_t address);
 
 // The shadow guards of 0x50ba30 that look at the object and the map (0x50bbff..0x50bc71, DrawnCharacter::castsShadow):
 // the alpha (+0x174) from 0.5 (not with NaN), without +0x3e4 (the cards' portrait) and outside map 10, Kalima (24 to
 // 29) and 36. The game (CharacterToDraw), the login (LoginScene::TheCharacterToDraw, 0x635206 → 0x510d00) and the
 // selection (0x634851 → 0x510d00) ask for them, with the pool's actor; the one for the pets that are ridden is
 // DrawsTheShadow. Without Chaos Castle's fade of 0x6001bc..0x6001e1 (P-C535).
-[[nodiscard]] bool CastsShadow(const Kernel::ActorState& actor, std::int32_t map);
+[[nodiscard]] bool CastsShadow(const Kernel::ActorState& actor, Maps::MapId map);
 
 // 0x510d00: the CtlCode bit (+0x1d8) with which the hero is not drawn in scene 5.
 inline constexpr std::uint8_t UndrawnHeroControlBit = 0x04;
@@ -232,12 +233,13 @@ inline constexpr std::uint8_t UndrawnHeroControlBit = 0x04;
 // others, alive and seen (+0x16c), need the resources of the previous overload: it stops there (0x510ea1), with the
 // earlier ones already looked at. At the end, 0x42da60 (FinishTheCastleFrame): 0x7239dc and 0x7239e0 at 0 and, with
 // 0x7239d9 at 0 (only the 277 of map 30 sets it to 1, 0x42db10), Pathfinding::OpenTheGates on `walls` (Q-C276); then
-// 0x7239d9 at 0. Without `runtime`, as with the three at 0.
+// 0x7239d9 at 0. Without `castleFlags`, as with the three at 0.
 [[nodiscard]] GAME_API Core::Expected<void, std::string>
 DrawGameCharacters(std::span<Kernel::ActorState> actors, std::size_t hero,
-                   Data::Terrain::TerrainLayer<std::uint16_t>& walls, Kernel::WorldRuntime* runtime = nullptr,
+                   Data::Terrain::TerrainLayer<std::uint16_t>& walls, Kernel::CastleSiegeFlags* castleFlags = nullptr,
                    std::span<ActorPickingBox> pickingBoxes = {});
 
 // 0x42da60, at the end of 0x510d00.
-GAME_API void FinishTheCastleFrame(Kernel::WorldRuntime* runtime, Data::Terrain::TerrainLayer<std::uint16_t>& walls);
+GAME_API void FinishTheCastleFrame(Kernel::CastleSiegeFlags* castleFlags,
+                                   Data::Terrain::TerrainLayer<std::uint16_t>& walls);
 } // namespace Client::Actors::Drawing

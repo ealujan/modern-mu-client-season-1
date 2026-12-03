@@ -566,13 +566,13 @@ Core::Expected<void, std::string> StepTheSplash(Kernel::JointState& joint, const
     joint.angles.x = F32(D(joint.angles.x) - Tilt);
     constexpr std::int32_t Choices = 5;
     const std::int32_t pick = random.Value()->Next() % Choices;
-    constexpr std::int32_t First = 0x6f2, Second = 0x6f3, Third = 0x6f4;
+    constexpr std::int32_t FirstSplash = 0x6f2, SecondSplash = 0x6f3, ThirdSplash = 0x6f4;
     constexpr std::int32_t SplashSubtype = 2, LastSubtype = 4;
     if (pick == 0)
-        return Particle(joint, services, 0x5390e6, First, SplashSubtype, joint.position, joint.light, 1.0f);
+        return Particle(joint, services, 0x5390e6, FirstSplash, SplashSubtype, joint.position, joint.light, 1.0f);
     if (pick <= 2)
-        return Particle(joint, services, 0x539109, Second, SplashSubtype, joint.position, joint.light, 1.0f);
-    return Particle(joint, services, 0x539120, Third, LastSubtype, joint.position, joint.light, 1.0f);
+        return Particle(joint, services, 0x539109, SecondSplash, SplashSubtype, joint.position, joint.light, 1.0f);
+    return Particle(joint, services, 0x539120, ThirdSplash, LastSubtype, joint.position, joint.light, 1.0f);
 }
 
 // 0x539249..0x5392e6: the /0xf's owner (Kundun's 0x126, 0x51cf45: an effect with a model). The x of its angles at 0 if

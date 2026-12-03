@@ -4,6 +4,7 @@
 #include "Data/Models/Model.h"
 #include "Data/Models/ModelTextures.h"
 #include "Data/Textures/TextureSet.h"
+#include "Maps/MapId.h"
 #include "Math/FloatConstants.h"
 #include "Math/X87.h"
 #include "Math/OriginalRetainedMath.h"
@@ -33,8 +34,8 @@ namespace
 {
 using Result = Core::Expected<void, std::string>;
 
-constexpr std::int32_t FirstBloodCastle = 11;
-constexpr std::int32_t LastBloodCastle = 17;
+constexpr Maps::MapId FirstBloodCastle = Maps::FirstBloodCastleMap;
+constexpr Maps::MapId LastBloodCastle = Maps::LastBloodCastleMap;
 constexpr std::int32_t ChromeTexture = 0x5c0;
 constexpr std::uint32_t BaseFlags = 0x2;
 constexpr std::uint32_t AdditiveFlags = 0x42;
@@ -90,31 +91,32 @@ Core::Expected<float, std::string> PulseOf(float worldClock, float swing, float 
 
 // The cases of 0x6002e0 and its chain for types no monster spawn gives (MonsterKinds: their models are world objects):
 // the case's address, or nothing.
-std::optional<std::string_view> UnreachableCaseOf(const Kernel::ActorState& actor, std::int32_t map)
+std::optional<std::string_view> UnreachableCaseOf(const Kernel::ActorState& actor, Maps::MapId map)
 {
     const std::uint16_t type = actor.type;
     const std::int32_t subtype = actor.subtype;
     constexpr std::array<std::uint16_t, 9> Own{0x110, 0x137, 0x136, 0xbf, 0x14a, 0x14b, 0x14c, 0x117, 0xc0};
     if (OneOf(type, Own) || Within(type, 0xa8, 0xac))
         return "0x6004ed";
-    const bool byMap = (map == 0 && type == 0x69) ||
-                       (map == 4 && (type == 0x17 || type == 0x13 || type == 0x14 || type == 3 || type == 4)) ||
-                       (map == 8 && type == 0x51) ||
-                       (map >= FirstBloodCastle && map <= LastBloodCastle && (type == 0x1c || type == 0x1d)) ||
-                       (map == 3 && type == 0x144) || (map == 0x37 && type == 0x5a);
+    const bool byMap =
+        (map == Maps::LorenciaMap && type == 0x69) ||
+        (map == Maps::LostTowerMap && (type == 0x17 || type == 0x13 || type == 0x14 || type == 3 || type == 4)) ||
+        (map == Maps::TarkanMap && type == 0x51) ||
+        (map >= FirstBloodCastle && map <= LastBloodCastle && (type == 0x1c || type == 0x1d)) ||
+        (map == Maps::NoriaMap && type == 0x144) || (map == Maps::LoginMap && type == 0x5a);
     if (byMap)
         return "0x600a4a";
     if (type == 0x125 || type == 0x127)
         return "0x438fe0";
     if (Within(type, 0x11d, 0x121) || type == 0x124)
         return "0x43ed20";
-    if (map == 0x1f && (type == 10 || type == 0x1b || type == 0x34 || type == 0x36))
+    if (map == Maps::LandOfTrialsMap && (type == 10 || type == 0x1b || type == 0x34 || type == 0x36))
         return "0x4403b0";
     if (type == 0x13d || type == 0x13e)
         return "0x442e10";
     constexpr std::array<std::uint16_t, 12> Map34{0x24, 0x29, 0x38, 0x39, 0x47, 0x48,
                                                   0x49, 0x4a, 0x4d, 0x4e, 0x51, 0xfa};
-    if (map == 0x22 && OneOf(type, Map34))
+    if (map == Maps::CrywolfMap && OneOf(type, Map34))
         return "0x4306a0";
     // No spawn gives type 0x18a, but +0x376 at 0x4d draws it with the type + 1 (0x50c244): it has its case.
     constexpr std::array<std::uint16_t, 14> Late{0x10a, 0x10b, 0x12b, 0x12c, 0x12d, 0x12e, 0x12f,
@@ -129,12 +131,12 @@ std::optional<std::string_view> UnreachableCaseOf(const Kernel::ActorState& acto
 }
 
 // 0x600436..0x6004a4: 0x171 in map 10, 0x164 in map 9 and 0x16d with the fourth argument.
-glm::vec3 EarlyColorOf(const Kernel::ActorState& actor, std::int32_t map, std::uint16_t special, glm::vec3 color)
+glm::vec3 EarlyColorOf(const Kernel::ActorState& actor, Maps::MapId map, std::uint16_t special, glm::vec3 color)
 {
-    if (map == 10 && actor.type == 0x171)
+    if (map == Maps::IcarusMap && actor.type == 0x171)
         color = {std::bit_cast<float>(0x3ca3d70au), std::bit_cast<float>(0x3d4ccccdu),
                  std::bit_cast<float>(0x3e19999au)};
-    if (map == 9 && actor.type == 0x164)
+    if (map == Maps::DevilSquareMap && actor.type == 0x164)
         color = {0.0f, ThreeTenths, 1.0f};
     if (special != 0 && actor.type == 0x16d)
         color = {0.0f, 0.0f, 1.0f};

@@ -3,10 +3,10 @@
 #include "Actors/ActorPickingBox.h"
 #include "Data/Terrain/TerrainGrid.h"
 #include "Data/Terrain/TerrainMapping.h"
+#include "Maps/MapId.h"
 #include "Models/RayPicking.h"
 #include "Kernel/ActorState.h"
 #include "Kernel/PartyMembers.h"
-#include "Kernel/WorldRuntime.h"
 #include "Kernel/WorldState.h"
 #include "Terrain/TerrainPickingSegment.h"
 #include "Terrain/WorldTerrain.h"
@@ -76,10 +76,9 @@ void Tint(Kernel::ActorState& actor)
 bool OnTheHeroLayer(const Kernel::ActorState& actor, const Kernel::WorldState& world,
                     const Terrain::WorldTerrain& terrain)
 {
-    const Kernel::WorldRuntime& runtime = world.Runtime();
-    constexpr std::int32_t Lorencia = 0;
-    constexpr std::int32_t Devias = 2;
-    if (runtime.map != Lorencia && runtime.map != Devias)
+    constexpr Maps::MapId Lorencia = Maps::LorenciaMap;
+    constexpr Maps::MapId Devias = Maps::DeviasMap;
+    if (world.CurrentMap() != Lorencia && world.CurrentMap() != Devias)
         return true;
     const auto& mapping = terrain.mapping;
     if (!mapping)
@@ -93,8 +92,8 @@ bool OnTheHeroLayer(const Kernel::ActorState& actor, const Kernel::WorldState& w
     const std::uint8_t layer = mapping->layer1[static_cast<std::size_t>(index)];
     constexpr std::uint8_t LorenciaUpper = 4;
     constexpr std::uint8_t DeviasUpper = 3;
-    const std::uint8_t upper = runtime.map == Lorencia ? LorenciaUpper : DeviasUpper;
-    return layer != upper || static_cast<std::int32_t>(layer) == runtime.heroCellLayer;
+    const std::uint8_t upper = world.CurrentMap() == Lorencia ? LorenciaUpper : DeviasUpper;
+    return layer != upper || static_cast<std::int32_t>(layer) == world.HeroCellLayer();
 }
 
 // 0x59e9ad..0x59e9dc: (dz² + dy²) + dx² on the x87 with the PC53 of main.exe's startup (0x6a4b73..0x6adf2c); MuRet
@@ -113,7 +112,7 @@ std::int32_t PickTheCharacter(Kernel::WorldState& world, const Terrain::WorldTer
                               std::span<const ActorPickingBox> pickingBoxes)
 {
     const auto actors = world.Actors();
-    const std::size_t hero = world.Runtime().hero;
+    const std::size_t hero = world.HeroIndex();
     // 0x59e737..0x59e7f6.
     for (std::size_t slot = 0; slot < PickedActors; ++slot)
     {

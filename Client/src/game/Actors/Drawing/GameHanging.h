@@ -3,6 +3,7 @@
 #include "Core/Expected.h"
 #include "Core/IClock.h"
 #include "GameApi.h"
+#include "Maps/MapId.h"
 #include "Math/HalfLifeMath.h"
 #include "Kernel/DrawTailState.h"
 
@@ -76,7 +77,7 @@ struct GameHangingPass
     Core::Duration frameClock{};
     // DAT_05767b88: the world clock in ms, as a float.
     float worldClock = 0.0f;
-    std::int32_t map = 0; // 0x6c9dd0
+    Maps::MapId map{}; // 0x6c9dd0
     // The hero's +0x1a1 (0x743a170), which 0x5ffdf0 reads in maps 18 to 23.
     std::uint8_t heroByte1a1 = 0;
     // 0x4294b0, the siege byte (0x7239ec), which 0x4142f0 looks at with layers 6 to 13.

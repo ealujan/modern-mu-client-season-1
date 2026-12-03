@@ -1,4 +1,5 @@
 #include "Audio/ISoundCatalog.h"
+#include "Maps/MapId.h"
 #include "Sound/SoundCatalog.h"
 #include "Audio/SoundDefinition.h"
 #include "Audio/Sdl/SdlAudio.h"
@@ -187,7 +188,7 @@ TEST(SdlAudioTest, WritesLoopedSyntheticAudioToDiskDriver)
     ASSERT_TRUE(sound);
     const std::filesystem::path root = UniqueTemporaryRoot("muret-sdl-audio-");
     WriteTestWave(root / std::filesystem::path(sound->path));
-    const auto mapSounds = Client::Sound::WorldSoundsForMap(11);
+    const auto mapSounds = Client::Sound::WorldSoundsForMap(Client::Maps::MapId{11});
     ASSERT_FALSE(mapSounds.empty());
     const auto mapSound = mapSounds.front();
     WriteTestWave(root / std::filesystem::path(mapSound.path));

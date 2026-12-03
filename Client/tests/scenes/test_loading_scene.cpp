@@ -19,6 +19,7 @@
 #include "Scenes/SceneManager.h"
 #include "Assets/TextureSets.h"
 #include "support/FakeClock.h"
+#include "support/FakeSceneFrameHooks.h"
 #include "support/FakeTextureStore.h"
 #include "support/RecordingFrameTarget.h"
 #include "support/RecordingSink.h"
@@ -66,6 +67,7 @@ using Client::Scenes::LoginScene;
 using Client::Scenes::SceneContext;
 using Client::Scenes::SceneManager;
 using Client::Tests::FakeClock;
+using Client::Tests::FakeSceneFrameHooks;
 using Client::Tests::FakeTextureStore;
 using Client::Tests::FixedSeed;
 using Client::Tests::FrameEvent;
@@ -325,6 +327,7 @@ TEST(LoadingSceneTest, ReleasesItsSlotsBeforeTheLoginLoadsItsOwn)
     const Client::Tables::GameData data;
     const Client::FrontEnd::SingleModelLibrary models;
     const SceneContext context{folder.Path(), store, log};
+    FakeSceneFrameHooks hooks;
     SceneManager manager(
         [&](SceneId id) -> std::unique_ptr<Client::Scenes::IScene>
         {
@@ -338,7 +341,7 @@ TEST(LoadingSceneTest, ReleasesItsSlotsBeforeTheLoginLoadsItsOwn)
             }
             return nullptr;
         },
-        target, clock, {}, log);
+        target, clock, hooks, log);
     ASSERT_TRUE(manager.Start(SceneId::Loading).HasValue());
     const InputState input;
 

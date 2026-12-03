@@ -25,6 +25,16 @@ namespace Client::Kernel
 class WorldState;
 } // namespace Client::Kernel
 
+namespace Client::Chat
+{
+struct ChatRuntime;
+} // namespace Client::Chat
+
+namespace Client::Guild
+{
+struct GuildState;
+} // namespace Client::Guild
+
 namespace Client::Ui
 {
 struct GameHudContext;
@@ -43,6 +53,8 @@ namespace Client::Guild
 struct SecondGuildStepContext
 {
     Kernel::WorldState& world;
+    GuildState& guild;
+    Chat::ChatRuntime& chat;
     // 0x7d3682c and 0x7d36828: the mouse in 640 × 480.
     std::int32_t mouseX = 0;
     std::int32_t mouseY = 0;
@@ -72,5 +84,6 @@ StepTheSecondGuildWindow(const SecondGuildStepContext& context);
 // 0x656e70: glColor3f(1, 1, 1), the window's background (0x104 and 0x105) without blending, blending, the title in
 // bold (0x554180 at (x + 0x23, y + 0xc) with a box of 120 · W / 640, colors 0xffdcdcdc on 0xff141414: 180, 1303, 1304
 // or 228 depending on the page) and the page's draw.
-[[nodiscard]] GAME_API Core::Expected<void, std::string> DrawTheSecondGuildWindow(Ui::GameHudContext& context);
+[[nodiscard]] GAME_API Core::Expected<void, std::string> DrawTheSecondGuildWindow(Ui::GameHudContext& context,
+                                                                                  GuildState& guild);
 } // namespace Client::Guild

@@ -1,5 +1,7 @@
 #include "Monsters/ModelEffects.h"
 
+#include "Kernel/NamedBone.h"
+#include "Monsters/ModelBody.h"
 #include "Core/Expected.h"
 #include "Crt/CrtRandom.h"
 #include "Kernel/ModelEffectArguments.h"
@@ -25,7 +27,6 @@
 #include "Joints/FaunaJointCreation.h"
 #include "Assets/FaunaModels.h"
 #include "Kernel/DrawTailState.h"
-#include "Kernel/WorldRuntime.h"
 #include "Kernel/WorldState.h"
 #include "Terrain/GroundMarks.h"
 #include "Kernel/JointRequest.h"
@@ -77,8 +78,7 @@ const glm::vec3 NoOffset{0.0f, 0.0f, 0.0f};
 // 0x505ec6 copied from the character to the model. Before the first draw, a zero matrix (Q-C318).
 glm::vec3 BonePoint(const Kernel::ActorState& actor, std::size_t bone, const glm::vec3& offset)
 {
-    const Math::BoneTransform matrix = bone < actor.bodyPose.size() ? actor.bodyPose[bone] : Math::BoneTransform(0.0f);
-    return Math::OriginalTransformPosition(Math::OriginalMatrixOf(matrix), offset, actor.scale, actor.position);
+    return Math::OriginalBonePoint(actor.bodyPose, bone, offset, actor.scale, actor.position);
 }
 
 // 0x53fe70(type, position, angles, light, subtype, 1, 0). With the pool full it creates nothing and does not cut; with
@@ -130,7 +130,7 @@ Result Joint(ModelEffectsPass& pass, std::uint32_t address, std::int32_t type, s
 // 0x41ed10(sonido, 0, 0) (CL10).
 void Sound(ModelEffectsPass& pass, Audio::SoundId sound)
 {
-    pass.world.Runtime().RequestSound(sound);
+    pass.world.RequestSound(sound);
 }
 
 // FLD of the world clock, _ftol and IDIV: the signed remainder.
@@ -208,21 +208,6 @@ Result BurstTheDust(ModelEffectsPass& pass)
             return emitted;
     }
     return {};
-}
-
-// 0x4eb860 (0x4eb86d..0x4eb94c): the key it leaves in +0xa8 of the model, as MonsterDrawing's PoseKeyOf.
-std::optional<std::int16_t> PoseKeyOf(const Models::Skeleton& skeleton, const Models::AnimationState& animation)
-{
-    const auto truncated = Math::OriginalFtolLow(D(animation.frame));
-    if (skeleton.actions.empty() || !truncated)
-        return std::nullopt;
-    auto key = static_cast<std::int16_t>(*truncated);
-    if (key < 0)
-        key = 0;
-    const std::size_t action = animation.action < skeleton.actions.size() ? animation.action : 0;
-    if (key >= skeleton.actions[action].keyCount)
-        key = 0;
-    return key;
 }
 
 // The speed of the character's action in its model (+0x30 + action · 0x10 + 4).
@@ -544,7 +529,7 @@ Result StepThe155(ModelEffectsPass& pass, float brightness)
     if (actor.dying != 0 || Roll(pass, 4) != 0)
         return {};
     const glm::vec3 position = Scatter(pass);
-    constexpr std::int32_t Devias = 2;
+    constexpr Maps::MapId Devias = Maps::DeviasMap;
     if (pass.map == Devias)
         return Emit(pass, 0x508394, Particles::BreathParticle, 0, position, actor.angles, light);
     return Emit(pass, 0x508451, Particles::DustParticle, 0, position, actor.angles, light);
@@ -999,7 +984,7 @@ CaseResult StepTheKalimaHelper(ModelEffectsPass& pass)
 // 0x42de90(c, model), only in map 30 ([0x6c9dd0]), the table 0x42df78 over 0x42df64 from 0x19b.
 CaseResult StepTheCastleHelper(ModelEffectsPass& pass)
 {
-    constexpr std::int32_t CastleMap = Maps::CastleSiegeMap;
+    constexpr Maps::MapId CastleMap = Maps::CastleSiegeMap;
     if (pass.map != CastleMap)
         return false;
     Kernel::ActorState& actor = pass.actor;
@@ -1036,9 +1021,8 @@ CaseResult StepTheCastleHelper(ModelEffectsPass& pass)
     {
         // 0x42dec1..0x42dee4: +0x58 at −2; with the siege (0x4294b0) and [0x7239e4] at 0x20000, at −1. Returns 0.
         actor.dword58 = -2;
-        const Kernel::WorldRuntime& runtime = pass.world.Runtime();
         constexpr std::uint32_t CrownOpen = 0x20000;
-        if (runtime.castleFlags.siegeActive && runtime.castleFlags.castleFlags7239e4 == CrownOpen)
+        if (pass.world.CastleFlags().siegeActive && pass.world.CastleFlags().castleFlags7239e4 == CrownOpen)
             actor.dword58 = -1;
         return false;
     }
@@ -1065,7 +1049,7 @@ constexpr glm::vec3 UnwrittenDustLight{0.0f, 0.0f, 0.0f};
 Core::Expected<glm::vec3, std::string> CrywolfNamedPoint(ModelEffectsPass& pass, std::string_view name,
                                                          std::uint32_t address)
 {
-    const auto& bones = pass.world.Runtime().namedBones;
+    const auto& bones = pass.world.NamedBones();
     const auto found = std::ranges::find_if(bones, [&](const Kernel::NamedBone& bone)
                                             { return bone.actor == pass.slot && bone.name == name; });
     if (found == bones.end())
@@ -1077,7 +1061,7 @@ Core::Expected<glm::vec3, std::string> CrywolfNamedPoint(ModelEffectsPass& pass,
 glm::vec3 CrywolfGlobalPoint(ModelEffectsPass& pass, std::size_t bone)
 {
     const auto& bones = pass.world.PoseCarry().bones;
-    const auto matrix = bone < bones.size() ? bones[bone] : Math::BoneTransform(0.0f);
+    const auto matrix = Math::BoneOrZero(bones, bone);
     return Math::OriginalVectorTransform(NoOffset, Math::OriginalMatrixOf(matrix));
 }
 
@@ -1191,7 +1175,7 @@ Result StepTheCrywolfHelper(ModelEffectsPass& pass)
     const std::uint8_t action = actor.animation.action;
     const float frame = actor.animation.frame;
     const glm::vec3 ember{Bits(0x3f666666u), Bits(0x3e4ccccdu), Tenth};
-    const std::uint8_t stage = pass.world.Runtime().crywolf.stage;
+    const std::uint8_t stage = pass.world.Crywolf().stage;
     constexpr std::uint8_t Siege = Protocol::Events::CrywolfStartStage;
     switch (actor.type)
     {
@@ -1218,7 +1202,7 @@ Result StepTheCrywolfHelper(ModelEffectsPass& pass)
     case 0x1ae:
     {
         // 0x431a3c..0x431bd2: the notice is consumed before every spawn, also with the pools full.
-        auto& flag = pass.world.Runtime().crywolf.ui.byte723bec;
+        auto& flag = pass.world.Crywolf().ui.byte723bec;
         if (stage != Siege || flag == 0)
             return {};
         flag = 0;
@@ -1276,7 +1260,7 @@ Result StepTheCrywolfHelper(ModelEffectsPass& pass)
                 {
                     const auto created = pass.world.Map().effects.CreateEarthquake(
                         point, actor.angles, White, 1, {.type = &actor.type, .angles = &actor.angles},
-                        pass.world.Runtime().ownRecordDepth, pass.world.OwnCharacter().bytef04, pass.random);
+                        pass.world.OwnRecordDepth(), pass.world.OwnCharacter().bytef04, pass.random);
                     if (created)
                         pass.world.Map().effects.Effects()[*created].ownerContext = &actor;
                 }
@@ -1352,7 +1336,7 @@ Result StepTheCrywolfHelper(ModelEffectsPass& pass)
 // 0x42f550: the map 35 helper ends with 0, so 0x431470 also runs afterwards.
 Result StepTheKanturuHelper(ModelEffectsPass& pass)
 {
-    if (pass.map != 35)
+    if (pass.map != Maps::SecondCrywolfMap)
         return {};
     const auto action = pass.actor.animation.action;
     const float frame = pass.actor.animation.frame;

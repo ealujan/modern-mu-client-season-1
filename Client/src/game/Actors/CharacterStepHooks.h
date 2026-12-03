@@ -1,6 +1,7 @@
 #pragma once
 
 #include "Core/Expected.h"
+#include "Maps/MapId.h"
 
 #include <glm/ext/vector_float3.hpp>
 
@@ -18,7 +19,6 @@ class CrtRandom;
 
 namespace Client::Kernel
 {
-struct WorldRuntime;
 class WorldState;
 struct ActorState;
 struct ModelEffectArguments;
@@ -65,8 +65,7 @@ public:
     virtual ~ICharacterStepHooks() = default;
 
     // 0x508f06: 0x412140, the siege's panel, before the loop.
-    [[nodiscard]] virtual Core::Expected<void, std::string>
-    RefreshTheSiegePanel(Kernel::WorldRuntime& runtime) const = 0;
+    [[nodiscard]] virtual Core::Expected<void, std::string> RefreshTheSiegePanel(Kernel::WorldState& world) const = 0;
 
     // The body (0x4fd5f0).
     // 0x4fd603..0x4fd698: the 0xc5's name to 0x4381f0.
@@ -83,7 +82,7 @@ public:
 
     // The animation (0x4fcd00).
     // 0x4fcd0c..0x4fcd55: the NPC that turns on maps 0 and 2.
-    [[nodiscard]] virtual bool TurnTheNpc(Kernel::ActorState& actor, std::int32_t map) const = 0;
+    [[nodiscard]] virtual bool TurnTheNpc(Kernel::ActorState& actor, Maps::MapId map) const = 0;
     // 0x4fcd60: 0x4fc790, the NPC's message.
     [[nodiscard]] virtual Core::Expected<void, std::string>
     SayTheNpcLine(const Kernel::ActorState& actor, std::size_t slot, const CharacterStepContext& context) const = 0;
@@ -100,8 +99,8 @@ public:
     FinishTheTurnedNpc(Kernel::ActorState& actor, std::size_t slot, const CharacterStepContext& context) const = 0;
     // 0x4fce5e: 0x4fcbb0, the end of another model's action.
     [[nodiscard]] virtual Core::Expected<ModelActionEnd, std::string>
-    FinishTheModelAction(Kernel::ActorState& actor, const Models::Skeleton& skeleton, Kernel::WorldRuntime& runtime,
-                         Crt::CrtRandom& random) const = 0;
+    FinishTheModelAction(Kernel::ActorState& actor, const Models::Skeleton& skeleton, Kernel::WorldState& world,
+                         Maps::MapId map, Crt::CrtRandom& random) const = 0;
 
     // The body again.
     // 0x4fd77b..0x4fd7dc: 0x4f5660, dying again.

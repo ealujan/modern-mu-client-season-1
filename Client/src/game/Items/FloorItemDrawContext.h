@@ -3,6 +3,7 @@
 #include "Actors/Drawing/ModelPoseCallbacks.h"
 #include "Core/Expected.h"
 #include "Core/IClock.h"
+#include "Maps/MapId.h"
 #include "Terrain/SphereFrustum.h"
 
 #include <glm/ext/vector_float3.hpp>
@@ -42,7 +43,7 @@ struct FloorItemDrawContext
     const Terrain::SphereFrustum& frustum;
     const Terrain::TerrainLighting* lighting = nullptr;
     Core::Duration frameClock{};
-    std::int32_t map = 0;
+    Maps::MapId map{};
     // 0x6205b0; its absence stops after the draw without inventing coordinates.
     std::function<Core::Expected<glm::ivec2, std::string>(const glm::vec3&)> project{};
     Actors::Drawing::TailPoseObserver onPose{};

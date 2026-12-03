@@ -31,12 +31,6 @@ constexpr double Shrink = static_cast<double>(std::bit_cast<float>(0x3da3d70au))
 
 using Math::F32;
 
-void ScaleLight(Particle& particle, double factor)
-{
-    for (int channel = 0; channel < 3; ++channel)
-        particle.light[channel] = F32(static_cast<double>(particle.light[channel]) * factor);
-}
-
 // The requested light stays in +0x60..+0x68 (0x5418b1, 0x54228c).
 void KeepTheLight(Particle& particle)
 {
@@ -137,7 +131,7 @@ void StepTheBackTrail(Particle& particle)
         F32(static_cast<double>(particle.position.y) - static_cast<double>(particle.field64.x) * FourFifths);
     particle.scale = F32(static_cast<double>(particle.scale) + Shrink);
     particle.rotation = F32(static_cast<double>(particle.rotation) + Hundredth);
-    ScaleLight(particle, Fade);
+    ScaleParticleLight(particle, Fade);
 }
 
 // 0x546905..0x546952: the light fades by 0.9090909f; with the unrounded scale at 0 or less and the stored blue at 0 or
@@ -147,7 +141,7 @@ void StepTheShrinking(Particle& particle)
     constexpr double Fade = static_cast<double>(std::bit_cast<float>(0x3f68ba2eu)); // 0x6ba26c
     const double shrunk = static_cast<double>(particle.scale) - Twentieth;
     particle.scale = F32(shrunk);
-    ScaleLight(particle, Fade);
+    ScaleParticleLight(particle, Fade);
     if (!(shrunk > 0.0) && !(particle.light.z > 0.0f))
         particle.alive = false;
 }
@@ -218,7 +212,7 @@ void StepTheStormMist(Particle& particle)
     const double scale = static_cast<double>(particle.scale);
     particle.scale = F32(particle.life >= ShrinkingLife ? scale - Brake : scale * Swell);
     if (particle.subtype == StormMistSubtype)
-        ScaleLight(particle, Dim);
+        ScaleParticleLight(particle, Dim);
     else
         particle.light = glm::vec3(1.0f);
 }
@@ -462,7 +456,7 @@ Core::Expected<void, ParticleError> StepSmokeParticle(Particle& particle, Crt::C
     }
     case FadingSmokeSubtype:
         // 0x5467ed..0x546815
-        ScaleLight(particle, static_cast<double>(particle.life) * Twentieth);
+        ScaleParticleLight(particle, static_cast<double>(particle.life) * Twentieth);
         particle.scale = F32(static_cast<double>(particle.scale) + FadingGrowth);
         return {};
     case ShrinkingSmokeSubtype:

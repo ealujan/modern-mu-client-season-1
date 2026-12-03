@@ -5,6 +5,7 @@
 #include "Scenes/GameScene.h"
 #include "support/Bytes.h"
 
+#include "Maps/MapId.h"
 #include "Tables/GateRecord.h"
 #include "FrontEnd/CharacterSlots.h"
 #include "Input/Key.h"
@@ -122,7 +123,7 @@ protected:
         Receive(Client::Tests::Bytes({0xc1, 5, 0xf1, 2, 1}));
         ASSERT_FALSE(m_manager->Failure().has_value()) << *m_manager->Failure();
         ASSERT_EQ(m_online->session.State(), Client::FrontEnd::SessionState::WaitingCharacterList);
-        EXPECT_EQ(m_world->Runtime().map, -1);
+        EXPECT_EQ(Client::Maps::Number(m_world->CurrentMap()), -1);
         EXPECT_EQ(m_manager->Current(), Client::Kernel::SceneId::Game);
         Step();
         ASSERT_EQ(m_manager->Current(), Client::Kernel::SceneId::CharacterSelect);
@@ -164,7 +165,7 @@ protected:
         ASSERT_EQ(m_online->session.State(), Client::FrontEnd::SessionState::InWorld);
         Step();
         ASSERT_NO_FATAL_FAILURE(DrawCompleteFrame());
-        EXPECT_EQ(m_world->Runtime().map, 0);
+        EXPECT_EQ(Client::Maps::Number(m_world->CurrentMap()), 0);
         EXPECT_TRUE(Hero().alive);
     }
 
@@ -194,7 +195,7 @@ protected:
         ASSERT_NE(walk, clicked.packets.end())
             << "target=" << m_world->Runtime().movement.targetX << "," << m_world->Runtime().movement.targetY
             << " hero=" << static_cast<int>(Hero().cellX) << "," << static_cast<int>(Hero().cellY)
-            << " window=" << m_world->Runtime().mouse.updateTime << " max=" << m_world->Runtime().mouse.updateTimeMax;
+            << " window=" << m_world->Mouse().updateTime << " max=" << m_world->Mouse().updateTimeMax;
         // Literal oracle from 04 § Caminar: the two chosen stretches are straight on real Data.
         const auto expected = gate == 23 ? Client::Tests::Bytes({0xc1, 7, 0xd3, 215, 244, 0x52, 0x55})
                                          : Client::Tests::Bytes({0xc1, 8, 0xd3, 151, 6, 0x13, 0x11, 0x10});
@@ -244,7 +245,7 @@ TEST_F(GameT16Journey, RealClicksEchoesAndGateRectanglesTravelToNoriaAndBackBefo
     Teleport(3, gateCentreX, static_cast<std::uint8_t>(noriaGate->y2 + 2), 23);
     ASSERT_EQ(m_online->session.State(), Client::FrontEnd::SessionState::InWorld);
     ASSERT_EQ(Sent().packets.size(), 1u);
-    ASSERT_EQ(m_world->Runtime().map, 3);
+    ASSERT_EQ(Client::Maps::Number(m_world->CurrentMap()), 3);
     WaitForInput();
     ASSERT_NO_FATAL_FAILURE(ExpectWalkThenGate(25, gateCentreX, noriaGate->y1));
     Teleport(0, Client::Tests::T16::HomeX, Client::Tests::T16::HomeY, 25);
@@ -408,7 +409,7 @@ TEST_F(GameT16Journey, CastleSiegeAsksForItsStateBeforeConfirmingTheTeleport)
     static_cast<void>(Sent());
     Teleport(30, 92, 98);
     ASSERT_EQ(m_online->session.State(), Client::FrontEnd::SessionState::InWorld);
-    ASSERT_EQ(m_world->Runtime().map, 30);
+    ASSERT_EQ(Client::Maps::Number(m_world->CurrentMap()), 30);
     const auto sent = Sent();
     ASSERT_EQ(sent.packets.size(), 2u);
     EXPECT_EQ(std::vector<std::byte>(sent.packets[0].Bytes().begin(), sent.packets[0].Bytes().end()),
@@ -469,7 +470,7 @@ TEST_F(GameT16Journey, AWebzenNameWatchesTheArenaFromTheSpectatorCamera)
     EXPECT_EQ(m_camera.distance, 3200.0f);
     Client::Terrain::TerrainPolygonInput input;
     input.scene = 5;
-    input.map = 6;
+    input.map = Client::Maps::MapId{6};
     input.translation = {6400.0f, 15400.0f, Hero().position.z};
     input.objectPosition = {6400.0f, 15400.0f};
     input.cameraYaw = -40.0f;
@@ -545,7 +546,7 @@ TEST_P(GameT16ChaosCastleWalk, RegenWalksInsideTheCastleAndTheArmedTrapFires)
     Regen(map, X, Y);
     ASSERT_FALSE(m_pollFailure) << *m_pollFailure;
     ASSERT_EQ(m_online->session.State(), Client::FrontEnd::SessionState::InWorld);
-    ASSERT_EQ(m_world->Runtime().map, map);
+    ASSERT_EQ(Client::Maps::Number(m_world->CurrentMap()), map);
     OpenScene();
     ASSERT_NO_FATAL_FAILURE(WaitForInput());
     ASSERT_EQ(Hero().safeZone, 1);
@@ -598,8 +599,8 @@ TEST_P(GameT16KalimaWalk, RealPickingLiteralD3AndEchoAdvanceTheHeroAndEmitNative
                                            { return packet.Opcode() == Client::Network::Opcode{0xd3}; });
     ASSERT_NE(walk, sent.packets.end()) << "picked=" << m_world->Runtime().movement.targetX << ","
                                         << m_world->Runtime().movement.targetY
-                                        << " time=" << m_world->Runtime().mouse.updateTime << "/"
-                                        << m_world->Runtime().mouse.updateTimeMax
+                                        << " time=" << m_world->Mouse().updateTime << "/"
+                                        << m_world->Mouse().updateTimeMax
                                         << " block=" << m_world->Runtime().movement.movementBlocked
                                         << " walls=" << m_states->terrain.current.attributes->cells[64 * 256 + 64]
                                         << "," << m_states->terrain.current.attributes->cells[64 * 256 + 65] << ","

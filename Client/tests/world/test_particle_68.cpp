@@ -2,6 +2,7 @@
 
 #include "Crt/CrtRandom.h"
 
+#include "Maps/MapId.h"
 #include "support/ParticleDrawRecorder.h"
 
 #include <glm/ext/vector_float2.hpp>
@@ -76,7 +77,7 @@ TEST(Particle68CreateTest, StepRunsAndUnsupportedCreationSubtypeRemainsAnError)
     ASSERT_TRUE(created.HasValue());
     ASSERT_TRUE(created.Value().has_value());
 
-    const std::int32_t map = 34;
+    const Client::Maps::MapId map{34};
     const auto stepped = Client::Particles::StepParticlesChecked(particles, random, &map);
     ASSERT_TRUE(stepped.HasValue());
     EXPECT_EQ(particles.All()[*created.Value()].life, 19);

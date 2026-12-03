@@ -6,6 +6,8 @@
 #include "Data/Terrain/TerrainAttributes.h"
 #include "Data/Terrain/TerrainHeights.h"
 #include "Data/Terrain/TerrainMapping.h"
+#include "Items/ItemsState.h"
+#include "Maps/MapId.h"
 #include "Ui/OldWindowRuntime.h"
 #include "Kernel/ActorState.h"
 #include "Kernel/WorldRuntime.h"
@@ -66,15 +68,15 @@ public:
         return m_calls;
     }
 
-    bool CameraTourRunning(const WorldRuntime&) const override
+    bool CameraTourRunning(const WorldState&) const override
     {
         static_cast<void>(Record("CameraTourRunning"));
         return m_tourRunning;
     }
-    Client::Ui::OldWindowGlobals OldWindowGlobalsOf(WorldRuntime& runtime) const override
+    Client::Ui::OldWindowGlobals OldWindowGlobalsOf(WorldState& world) const override
     {
         static_cast<void>(Record("OldWindowGlobalsOf"));
-        return Client::Ui::OldWindowGlobalsOf(runtime);
+        return Client::Ui::OldWindowGlobalsOf(world);
     }
     std::int32_t WorldWidth(const HeroMovementContext&) const override
     {
@@ -90,7 +92,7 @@ public:
     {
         return Record(PanelCall("ClosePanel", panel));
     }
-    void CloseTheSerialEntry(WorldRuntime&) const override
+    void CloseTheSerialEntry(WorldState&) const override
     {
         static_cast<void>(Record("CloseTheSerialEntry"));
     }
@@ -133,7 +135,7 @@ class HeroOnTheGround
 public:
     HeroOnTheGround()
     {
-        world->Runtime().map = 0;
+        world->CurrentMap() = Client::Maps::MapId{0};
         terrain.attributes = std::make_unique<Client::Data::Terrain::TerrainAttributes>();
         terrain.heights = std::make_unique<Client::Data::Terrain::TerrainHeights>();
         terrain.mapping = std::make_unique<Client::Data::Terrain::TerrainMapping>();
@@ -155,6 +157,8 @@ public:
     [[nodiscard]] HeroMovementContext Context(const Client::Movement::IHeroMovementHooks* hooks)
     {
         return {.world = *world,
+                .movement = world->Runtime().movement,
+                .floorItems = world->Runtime().items.floor,
                 .random = random,
                 .playerSkeleton = &skeleton,
                 .skills = &skills,
@@ -165,7 +169,7 @@ public:
     // A click on 179, 116 that the window takes (0x6c8dcc already reached), with a walk that is sent.
     [[nodiscard]] HeroMovementContext GroundClick(const Client::Movement::IHeroMovementHooks* hooks)
     {
-        world->Runtime().mouse.updateTime = 6;
+        world->Mouse().updateTime = 6;
         HeroMovementContext context = Context(hooks);
         context.input.leftPressed = true;
         context.input.leftDown = true;
@@ -258,6 +262,6 @@ TEST(HeroMovementHooksTest, WithoutHooksTheStepDoesNotStart)
     ASSERT_FALSE(stepped.HasValue());
     EXPECT_NE(stepped.Error().find(NoHooksAddress), std::string::npos) << stepped.Error();
     EXPECT_EQ(tested.random.State(), before);
-    EXPECT_FALSE(tested.world->Runtime().mouse.pendingClick);
+    EXPECT_FALSE(tested.world->Mouse().pendingClick);
 }
 } // namespace

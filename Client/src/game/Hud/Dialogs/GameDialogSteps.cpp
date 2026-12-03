@@ -1,9 +1,12 @@
 #include "Hud/Dialogs/GameDialogSteps.h"
 
+#include "Crt/Atoi.h"
 #include "Core/Expected.h"
 #include "Crt/CrtRandom.h"
+#include "Hud/ModuleStates.h"
 #include "Items/ItemsState.h"
 #include "Protocol/FrontEnd/CharacterName.h"
+#include "Social/SocialState.h"
 #include "Tables/DialogTable.h"
 #include "Protocol/Session/Logout.h"
 #include "Protocol/Npc/DialogAnswers.h"
@@ -11,7 +14,6 @@
 #include "Protocol/Items/FloorItems.h"
 #include "Protocol/Npc/NpcWindows.h"
 #include "Protocol/Player/OptionData.h"
-#include "Protocol/Outgoing.h"
 #include "Protocol/Party/Party.h"
 #include "Protocol/Social/Trade.h"
 #include "Models/LogicalAccess.h"
@@ -32,7 +34,6 @@
 #include "Items/OwnItemPlacement.h"
 #include "PersonalShop/PersonalShopWindow.h"
 #include "Kernel/PartyMembers.h"
-#include "Kernel/WorldRuntime.h"
 #include "Kernel/WorldState.h"
 #include "Ui/ChatInput.h"
 #include "Ui/ChatLog.h"
@@ -44,6 +45,7 @@
 #include "Ui/MessageArea.h"
 #include "Ui/PanelRegistry.h"
 #include "Ui/Widget.h"
+#include "Ui/WindowSends.h"
 #include "Sound/SoundIds.h"
 #include "Audio/SoundId.h"
 #include "Chat/ChatRuntime.h"
@@ -272,20 +274,20 @@ bool InBox(const Ui::GameUiContext& context, std::int32_t left, std::int32_t top
 }
 
 // What the buttons leave: MouseUpdateTime (0x77f3b10) at 0, its max at 6 and the sound.
-void PressTheButton(Kernel::WorldRuntime& runtime, bool sound = true)
+void PressTheButton(Kernel::WorldState& world, bool sound = true)
 {
-    runtime.mouse.updateTime = 0;
-    runtime.mouse.updateTimeMax = DialogMouseUpdateTimeMax;
+    world.Mouse().updateTime = 0;
+    world.Mouse().updateTimeMax = DialogMouseUpdateTimeMax;
     if (sound)
-        runtime.RequestSound(DialogSound);
+        world.RequestSound(DialogSound);
 }
 
 // 0x62da70 and 0x628280: the waiting one becomes open.
-void CloseTheDialog(Kernel::WorldRuntime& runtime, bool sound = true)
+void CloseTheDialog(Kernel::WorldState& world, bool sound = true)
 {
-    runtime.dialogs.current = runtime.dialogs.pending;
-    runtime.dialogs.pending = 0;
-    PressTheButton(runtime, sound);
+    world.Dialogs().current = world.Dialogs().pending;
+    world.Dialogs().pending = 0;
+    PressTheButton(world, sound);
 }
 
 Core::Expected<Ui::IGameUiRequests*, std::string> RequestsOf(const Ui::GameUiContext& context, std::string_view where)
@@ -296,16 +298,17 @@ Core::Expected<Ui::IGameUiRequests*, std::string> RequestsOf(const Ui::GameUiCon
 }
 
 // 0x61c210 and 0x61c170(Macro.txt): the options to the GS and the macros to disk.
-Core::Expected<void, std::string> SaveTheOptions(const Ui::GameUiContext& context, std::string_view where)
+Core::Expected<void, std::string> SaveTheOptions(const Ui::GameUiContext& context, const ModuleStates& states,
+                                                 std::string_view where)
 {
     auto requests = RequestsOf(context, where);
     if (!requests.HasValue())
         return Core::Unexpected(std::move(requests).Error());
-    auto body = OptionBodyOf(context.world, context.random, context.chosenSlot);
+    auto body = OptionBodyOf(context.world, states.chat, context.random, context.chosenSlot);
     if (!body.HasValue())
         return Core::Unexpected(std::move(body).Error());
     requests.Value()->SendOptionData(body.Value());
-    return requests.Value()->SaveMacros(Tables::WrittenMacros(context.world.Runtime().chatInput.macros));
+    return requests.Value()->SaveMacros(Tables::WrittenMacros(context.world.ChatInput().macros));
 }
 
 // 0x659290(0x100), without rand().
@@ -316,14 +319,16 @@ bool ChaosBoxOpen(const Ui::GameUiContext& context)
 }
 
 // 0x555190(0x7d3a14c, Text[592], 2): the name is an empty .bss string.
-Core::Expected<void, std::string> SayTheChaosBoxIsOpen(const Ui::GameUiContext& context, std::string_view where)
+Core::Expected<void, std::string> SayTheChaosBoxIsOpen(const Ui::GameUiContext& context, const ModuleStates& states,
+                                                       std::string_view where)
 {
     const std::optional<std::string_view> text = Ui::TextAt(context.texts, ChaosBoxOpenText);
     if (!text)
         return Core::Unexpected(std::format("{}: sin el texto {} de Text.bmd", where, ChaosBoxOpenText));
     if (context.measure == nullptr)
         return Core::Unexpected(std::format("{}: el mensaje del texto {} sin medidor", where, ChaosBoxOpenText));
-    return Chat::AddGameMessage(context.world.Runtime(), *context.measure, context.screen, {}, *text, Ui::ErrorMessage);
+    return Chat::AddGameMessage(context.world, states.chat, *context.measure, context.screen, {}, *text,
+                                Ui::ErrorMessage);
 }
 
 // 0x62411c..: 0x576793c at 1 and the C3 F1 02 with `kind`: one rand() for the padding (0x62449a) and the serial
@@ -334,7 +339,7 @@ Core::Expected<void, std::string> RequestTheLogout(const Ui::GameUiContext& cont
     auto requests = RequestsOf(context, where);
     if (!requests.HasValue())
         return Core::Unexpected(std::move(requests).Error());
-    context.world.Runtime().ui.logoutRequested = true;
+    context.world.GameUi().logoutRequested = true;
     static_cast<void>(context.random.Next());
     std::uint8_t serialDepth = 0;
     {
@@ -344,10 +349,10 @@ Core::Expected<void, std::string> RequestTheLogout(const Ui::GameUiContext& cont
     return {};
 }
 
-Core::Expected<void, std::string> PressTheEscapeMenuButton(const Ui::GameUiContext& context, std::int32_t button)
+Core::Expected<void, std::string> PressTheEscapeMenuButton(const Ui::GameUiContext& context, const ModuleStates& states,
+                                                           std::int32_t button)
 {
-    Kernel::WorldRuntime& runtime = context.world.Runtime();
-    Ui::DialogState& dialogs = runtime.dialogs;
+    Ui::DialogState& dialogs = context.world.Dialogs();
     switch (button)
     {
     case ExitGameButton:
@@ -355,10 +360,10 @@ Core::Expected<void, std::string> PressTheEscapeMenuButton(const Ui::GameUiConte
         // 0x624036: the log (0x41fa40 and 0x41fc10(1)); in scene 5, the F3 30, Macro.txt (0x6d6220) and the chaos box.
         if (auto requests = RequestsOf(context, "0x624036"); requests.HasValue())
             requests.Value()->Log("> Menu - Exit game.");
-        if (auto saved = SaveTheOptions(context, "0x62405d"); !saved.HasValue())
+        if (auto saved = SaveTheOptions(context, states, "0x62405d"); !saved.HasValue())
             return saved;
         if (ChaosBoxOpen(context))
-            return SayTheChaosBoxIsOpen(context, "0x624093");
+            return SayTheChaosBoxIsOpen(context, states, "0x624093");
         return RequestTheLogout(context, Protocol::Session::LogoutQuitsTheGame, "0x62411c");
     }
     case AnotherServerButton:
@@ -369,23 +374,23 @@ Core::Expected<void, std::string> PressTheEscapeMenuButton(const Ui::GameUiConte
             requests.Value()->Log("> Menu - Join another server.");
         if (ChaosBoxOpen(context))
         {
-            if (auto said = SayTheChaosBoxIsOpen(context, "0x624844"); !said.HasValue())
+            if (auto said = SayTheChaosBoxIsOpen(context, states, "0x624844"); !said.HasValue())
                 return said;
         }
         else if (auto logout = RequestTheLogout(context, Protocol::Session::LogoutReturnsToServerList, "0x624851");
                  !logout.HasValue())
             return logout;
-        return SaveTheOptions(context, "0x624ed5");
+        return SaveTheOptions(context, states, "0x624ed5");
     }
     case AnotherCharacterButton:
     {
         // 0x624eec: the log; in scene 5, the F3 30 and Macro.txt (0x6d6288); the chaos box or the F1 02 with 1.
         if (auto requests = RequestsOf(context, "0x624eec"); requests.HasValue())
             requests.Value()->Log("> Menu - Join with another character.");
-        if (auto saved = SaveTheOptions(context, "0x624f13"); !saved.HasValue())
+        if (auto saved = SaveTheOptions(context, states, "0x624f13"); !saved.HasValue())
             return saved;
         if (ChaosBoxOpen(context))
-            return SayTheChaosBoxIsOpen(context, "0x624f45");
+            return SayTheChaosBoxIsOpen(context, states, "0x624f45");
         return RequestTheLogout(context, Protocol::Session::LogoutReturnsToSelection, "0x624f4a");
     }
     case OptionsButton:
@@ -402,23 +407,22 @@ Core::Expected<void, std::string> PressTheEscapeMenuButton(const Ui::GameUiConte
 }
 
 // 0x623f90..0x62410b: the Esc menu (dialog 0x6e) in scene 5, with five buttons.
-Core::Expected<void, std::string> StepTheEscapeMenu(const Ui::GameUiContext& context)
+Core::Expected<void, std::string> StepTheEscapeMenu(const Ui::GameUiContext& context, const ModuleStates& states)
 {
-    Kernel::WorldRuntime& runtime = context.world.Runtime();
-    Ui::DialogState& dialogs = runtime.dialogs;
-    if (runtime.cursorItemCount > 0)
+    Ui::DialogState& dialogs = context.world.Dialogs();
+    if (context.world.Cursor().count > 0)
         return {};
     for (std::int32_t button = 0; button < EscapeMenuButtons; ++button)
     {
         // 0x623fdf..0x623fe6: (6 + 3i) · 10.
         const std::int32_t top = (6 + 3 * button) * 10;
         if (!InBox(context, EscapeMenuLeft, top, EscapeMenuRight - EscapeMenuLeft, EscapeMenuButtonHeight) ||
-            !runtime.mouse.pendingClick)
+            !context.world.Mouse().pendingClick)
             continue;
-        runtime.mouse.pendingClick = false;
+        context.world.Mouse().pendingClick = false;
         // 0x62402f: the table 0x62dac4 for the first four; the three that request something come back to 0x62409b.
         const bool openedTheOptions = button == OptionsButton && dialogs.current == 0;
-        if (auto pressed = PressTheEscapeMenuButton(context, button); !pressed.HasValue())
+        if (auto pressed = PressTheEscapeMenuButton(context, states, button); !pressed.HasValue())
             return pressed;
         // 0x6240a1: with another than the options, the waiting one becomes open. 0x625554 jumps to 0x6240bf.
         if (!openedTheOptions && dialogs.current != Ui::OptionsDialog)
@@ -426,7 +430,7 @@ Core::Expected<void, std::string> StepTheEscapeMenu(const Ui::GameUiContext& con
             dialogs.current = dialogs.pending;
             dialogs.pending = 0;
         }
-        PressTheButton(runtime);
+        PressTheButton(context.world);
     }
     return {};
 }
@@ -443,9 +447,8 @@ std::int32_t DirectSoundVolume(std::int32_t volume)
 // 0x62568a..0x625804
 void StepTheVolume(const Ui::GameUiContext& context)
 {
-    Kernel::WorldRuntime& runtime = context.world.Runtime();
-    Ui::GameUiState& ui = runtime.ui;
-    bool& click = runtime.mouse.pendingClick;
+    Ui::GameUiState& ui = context.world.GameUi();
+    bool& click = context.world.Mouse().pendingClick;
     if (!InBox(context, OptionsLeft, VolumeRowY, OptionsWidth, OptionsRowHeight))
         return;
     std::int32_t volume = ui.volume;
@@ -465,10 +468,10 @@ void StepTheVolume(const Ui::GameUiContext& context)
     if (click)
     {
         click = false;
-        runtime.mouse.updateTime = 0;
-        runtime.mouse.updateTimeMax = DialogMouseUpdateTimeMax;
+        context.world.Mouse().updateTime = 0;
+        context.world.Mouse().updateTimeMax = DialogMouseUpdateTimeMax;
         if (wasNotDragging)
-            runtime.RequestSound(DialogSound);
+            context.world.RequestSound(DialogSound);
         if (onTheBar(true))
             grab();
         else if (ui.volumeDragging != 0)
@@ -495,24 +498,23 @@ void StepTheVolume(const Ui::GameUiContext& context)
         return;
     ui.volume = volume;
     ui.volumeRequest = DirectSoundVolume(volume);
-    runtime.SetSoundVolume(static_cast<std::uint8_t>(volume));
+    context.world.SetSoundVolume(static_cast<std::uint8_t>(volume));
 }
 
 // 0x625563..0x62590f (dialog 0x93).
-Core::Expected<void, std::string> StepTheOptions(const Ui::GameUiContext& context)
+Core::Expected<void, std::string> StepTheOptions(const Ui::GameUiContext& context, const ModuleStates& states)
 {
-    Kernel::WorldRuntime& runtime = context.world.Runtime();
-    Ui::GameUiState& ui = runtime.ui;
-    Ui::DialogState& dialogs = runtime.dialogs;
-    bool& click = runtime.mouse.pendingClick;
-    if (runtime.cursorItemCount > 0)
+    Ui::GameUiState& ui = context.world.GameUi();
+    Ui::DialogState& dialogs = context.world.Dialogs();
+    bool& click = context.world.Mouse().pendingClick;
+    if (context.world.Cursor().count > 0)
         return {};
     const auto pressed = [&](std::int32_t y)
     {
         if (!InBox(context, OptionsLeft, y, OptionsWidth, OptionsRowHeight) || !click)
             return false;
         click = false;
-        PressTheButton(runtime);
+        PressTheButton(context.world);
         return true;
     };
     // 0x6255ca..0x6255de: going back leaves the menu waiting and the options open (Q-C550).
@@ -521,10 +523,10 @@ Core::Expected<void, std::string> StepTheOptions(const Ui::GameUiContext& contex
     if (pressed(AutoAttackRowY))
         ui.autoAttack = !ui.autoAttack;
     if (pressed(NoticeSoundRowY))
-        runtime.chat.noticeSound = !runtime.chat.noticeSound;
+        states.chat.noticeSound = !states.chat.noticeSound;
     StepTheVolume(context);
     if (pressed(SlidesRowY))
-        runtime.chat.slidesOn = !runtime.chat.slidesOn;
+        states.chat.slidesOn = !states.chat.slidesOn;
     // 0x625856..0x62589b: the first glow box with the mouse and the click, without spending it or sounding.
     std::uint8_t box = 0;
     for (std::int32_t x = GlowBoxFirstX; x < GlowBoxEndX; x += GlowBoxStep, ++box)
@@ -541,9 +543,9 @@ Core::Expected<void, std::string> StepTheOptions(const Ui::GameUiContext& contex
     {
         click = false;
         // 0x6258e7: the sound comes before reading the pending dialog (0x6258ec).
-        PressTheButton(runtime);
-        runtime.dialogs.current = runtime.dialogs.pending;
-        runtime.dialogs.pending = 0;
+        PressTheButton(context.world);
+        context.world.Dialogs().current = context.world.Dialogs().pending;
+        context.world.Dialogs().pending = 0;
     }
     return {};
 }
@@ -551,10 +553,9 @@ Core::Expected<void, std::string> StepTheOptions(const Ui::GameUiContext& contex
 // 0x62d91d..0x62da57: 0x8d's answers. With the mouse over one (no more than 0x6a from x = 0x13f) and the click, the
 // click goes off, the buttons leave their part and the waiting dialog becomes open; with the answer's +0x130 in
 // Dialog.bmd at 0 or more, 0x632f70 shows it.
-Core::Expected<void, std::string> StepTheAnswers(const Ui::GameUiContext& context)
+Core::Expected<void, std::string> StepTheAnswers(const Ui::GameUiContext& context, const ModuleStates& states)
 {
-    Kernel::WorldRuntime& runtime = context.world.Runtime();
-    const Ui::DialogBoxState& box = runtime.dialogBox;
+    const Ui::DialogBoxState& box = context.world.DialogBox();
     const std::int32_t answersTop =
         Ui::DialogTextTop(box, Ui::AnswersDialog) + box.lineCount * Ui::DialogLineStep; // 0x62d943..0x62d94a
     // 0x62d948: a negative mouse y returns.
@@ -565,7 +566,7 @@ Core::Expected<void, std::string> StepTheAnswers(const Ui::GameUiContext& contex
         return {};
     if (std::abs(Ui::AnswersCenterX - context.mouseX) > Ui::AnswersHalfWidth)
         return {};
-    bool& click = runtime.mouse.pendingClick;
+    bool& click = context.world.Mouse().pendingClick;
     if (!click)
         return {};
     // 0x62d98c..0x62d9a9: signed division, toward zero; a negative offset returns.
@@ -573,7 +574,7 @@ Core::Expected<void, std::string> StepTheAnswers(const Ui::GameUiContext& contex
     if (offset < 0 || answer < 0)
         return {};
     // 0x62d9af..0x62d9ca: the count of 0x6d5e28's record in Dialog.bmd (+0x12c), with 1 as the minimum.
-    const Tables::DialogTable& table = runtime.tables.dialogs;
+    const Tables::DialogTable& table = states.tables.dialogs;
     if (box.dialogIndex < 0 || static_cast<std::size_t>(box.dialogIndex) >= table.size())
         return Core::Unexpected(std::format("0x62d9b8: el diálogo {} no está en Dialog.bmd", box.dialogIndex));
     const Tables::DialogRecord& dialog = table[static_cast<std::size_t>(box.dialogIndex)];
@@ -582,49 +583,47 @@ Core::Expected<void, std::string> StepTheAnswers(const Ui::GameUiContext& contex
     if (static_cast<std::size_t>(answer) >= dialog.next.size())
         return Core::Unexpected(std::format("0x62d9fe: la respuesta {} pasa las 10 de Dialog.bmd", answer));
     click = false;
-    PressTheButton(runtime);
+    PressTheButton(context.world);
     const std::int32_t next = dialog.next[static_cast<std::size_t>(answer)];
-    runtime.dialogs.current = runtime.dialogs.pending;
-    runtime.dialogs.pending = 0;
+    context.world.Dialogs().current = context.world.Dialogs().pending;
+    context.world.Dialogs().pending = 0;
     if (next < 0)
         return {};
-    return Ui::OpenTheAnswersDialog(runtime.dialogBox, runtime.dialogs, &table, context.texts, next);
+    return Ui::OpenTheAnswersDialog(context.world.DialogBox(), context.world.Dialogs(), &table, context.texts, next);
 }
 
 // 0x62d756..0x62da57: the boxes with buttons; Enter or a button closes them, except 0x8d, which goes on to its answers.
-Core::Expected<void, std::string> StepTheButtons(const Ui::GameUiContext& context)
+Core::Expected<void, std::string> StepTheButtons(const Ui::GameUiContext& context, const ModuleStates& states)
 {
-    Kernel::WorldRuntime& runtime = context.world.Runtime();
-    Ui::DialogBoxState& box = runtime.dialogBox;
+    Ui::DialogBoxState& box = context.world.DialogBox();
     const Ui::Point mouse{context.mouseX, context.mouseY};
     const std::int32_t selected =
-        Ui::StepTheDialogButtons(box, mouse, runtime.mouse.pendingClick, runtime.mouse.leftHeld);
+        Ui::StepTheDialogButtons(box, mouse, context.world.Mouse().pendingClick, context.world.Mouse().leftHeld);
     // 0x62d7eb: the arrows read the click after the buttons.
-    if (runtime.dialogs.current == Ui::PagedDialog)
+    if (context.world.Dialogs().current == Ui::PagedDialog)
     {
-        if (auto paged = Ui::StepTheDialogPages(box, context.texts, mouse, runtime.mouse.pendingClick);
+        if (auto paged = Ui::StepTheDialogPages(box, context.texts, mouse, context.world.Mouse().pendingClick);
             !paged.HasValue())
             return paged;
     }
     // 0x62d911: 0x8d does not reach 0x62da58's close (neither Enter nor its buttons close it).
-    if (runtime.dialogs.current == Ui::AnswersDialog)
-        return StepTheAnswers(context);
+    if (context.world.Dialogs().current == Ui::AnswersDialog)
+        return StepTheAnswers(context, states);
     // 0x62da58..0x62da94.
-    if (runtime.ui.enterPressed)
-        runtime.ui.enterPressed = false;
+    if (context.world.GameUi().enterPressed)
+        context.world.GameUi().enterPressed = false;
     else if (selected == -1)
         return {};
-    CloseTheDialog(runtime);
+    CloseTheDialog(context.world);
     return {};
 }
 
 // 0x625910..0x6259c5: the chaos box mode (0x8e). With the click, which it does not turn off, the button under the
 // mouse leaves its number in 0x7d3a114 (the mode 0x5fd4b0 and the box's drawing read) and closes, without sound or
 // MouseUpdateTime. The drawing puts the buttons 10 pixels lower (Q-C945).
-Core::Expected<void, std::string> StepTheChaosMixMode(const Ui::GameUiContext& context)
+Core::Expected<void, std::string> StepTheChaosMixMode(const Ui::GameUiContext& context, const ModuleStates& states)
 {
-    Kernel::WorldRuntime& runtime = context.world.Runtime();
-    if (!runtime.mouse.pendingClick)
+    if (!context.world.Mouse().pendingClick)
         return {};
     for (std::int32_t mode = 0; mode < MixModes; ++mode)
     {
@@ -632,9 +631,9 @@ Core::Expected<void, std::string> StepTheChaosMixMode(const Ui::GameUiContext& c
         if (context.mouseY < top || context.mouseY > top + MixModeHeight || context.mouseX < MixModeLeft ||
             context.mouseX > MixModeRight)
             continue;
-        runtime.chaosMix.chaosMixMode = mode;
-        runtime.dialogs.current = runtime.dialogs.pending;
-        runtime.dialogs.pending = 0;
+        states.chaosMix.chaosMixMode = mode;
+        context.world.Dialogs().current = context.world.Dialogs().pending;
+        context.world.Dialogs().pending = 0;
         return {};
     }
     return {};
@@ -647,14 +646,13 @@ Core::Expected<void, std::string> StepTheChaosMixMode(const Ui::GameUiContext& c
 // 0x96; the zen goes to 0x57678ac and in the C1 08 3A with the XOR32, without C3 (0x626b2a..0x626eaf); and 0x73 closes.
 Core::Expected<void, std::string> OfferTheTypedMoney(const Ui::GameUiContext& context)
 {
-    Kernel::WorldRuntime& runtime = context.world.Runtime();
-    Kernel::TradeState& trade = runtime.trade;
-    const auto typed = static_cast<std::uint32_t>(runtime.chatInput.typedMoney);
-    const Models::LogicalAccess own(runtime.ownRecordDepth, context.random, Models::OwnRecordCloseRandoms);
+    Kernel::TradeState& trade = context.world.Trade();
+    const auto typed = static_cast<std::uint32_t>(context.world.ChatInput().typedMoney);
+    const Models::LogicalAccess own(context.world.OwnRecordDepth(), context.random, Models::OwnRecordCloseRandoms);
     if (typed > context.world.OwnCharacter().zen + trade.ownMoney)
     {
-        Ui::PushDialog(runtime.dialogs, 0);
-        Ui::PushDialog(runtime.dialogs, NotEnoughMoneyDialog);
+        Ui::PushDialog(context.world.Dialogs(), 0);
+        Ui::PushDialog(context.world.Dialogs(), NotEnoughMoneyDialog);
         return {};
     }
     auto requests = RequestsOf(context, "0x626b07");
@@ -670,7 +668,7 @@ Core::Expected<void, std::string> OfferTheTypedMoney(const Ui::GameUiContext& co
         trade.okWait = Kernel::TradeOkWait;
     trade.sentMoney = typed;
     requests.Value()->SendGamePacket(Protocol::Social::WriteTradeMoney(typed));
-    Ui::PushDialog(runtime.dialogs, 0);
+    Ui::PushDialog(context.world.Dialogs(), 0);
     return {};
 }
 
@@ -678,13 +676,12 @@ Core::Expected<void, std::string> OfferTheTypedMoney(const Ui::GameUiContext& co
 // 0x75 in its place (0x6236f0(0) and 0x6236f0(0x75) inline); otherwise, with the trade open, the zen; without the
 // trade, the warehouse's (0x6270ed, the 81 by 0x78abacc, Npc::MoveTheWarehouseMoney). At the end, the text fields
 // empty (0x553570(0)), length 0x2a, two Tab fields, the zen mode and the chat field at 0, and the button.
-Core::Expected<void, std::string> StepTheMoneyOk(const Ui::GameUiContext& context)
+Core::Expected<void, std::string> StepTheMoneyOk(const Ui::GameUiContext& context, const ModuleStates& states)
 {
-    Kernel::WorldRuntime& runtime = context.world.Runtime();
-    if (runtime.chatInput.typedMoney > MaxTypedMoney)
+    if (context.world.ChatInput().typedMoney > MaxTypedMoney)
     {
-        Ui::PushDialog(runtime.dialogs, 0);
-        Ui::PushDialog(runtime.dialogs, TooMuchMoneyDialog);
+        Ui::PushDialog(context.world.Dialogs(), 0);
+        Ui::PushDialog(context.world.Dialogs(), TooMuchMoneyDialog);
     }
     else
     {
@@ -694,26 +691,25 @@ Core::Expected<void, std::string> StepTheMoneyOk(const Ui::GameUiContext& contex
             if (auto offered = OfferTheTypedMoney(context); !offered.HasValue())
                 return offered;
         }
-        else if (auto moved = Npc::MoveTheWarehouseMoney(context); !moved.HasValue())
+        else if (auto moved = Npc::MoveTheWarehouseMoney(context, states.items); !moved.HasValue())
             return moved;
     }
-    Ui::ResetTheTextBuffers(runtime.chatInput, false);
-    runtime.chatInput.dialogFieldLimit = ClosedDialogFieldLimit;
-    runtime.chatInput.fieldCount = Ui::ChatFieldCount;
-    runtime.chatInput.moneyField = 0;
-    runtime.ui.chatOpen = false;
-    PressTheButton(runtime);
+    Ui::ResetTheTextBuffers(context.world.ChatInput(), false);
+    context.world.ChatInput().dialogFieldLimit = ClosedDialogFieldLimit;
+    context.world.ChatInput().fieldCount = Ui::ChatFieldCount;
+    context.world.ChatInput().moneyField = 0;
+    context.world.GameUi().chatOpen = false;
+    PressTheButton(context.world);
     return {};
 }
 
 // 0x6263df..0x62645a and 0x62825c..0x6282c8
-Core::Expected<void, std::string> StepTheGenericOk(const Ui::GameUiContext& context)
+Core::Expected<void, std::string> StepTheGenericOk(const Ui::GameUiContext& context, const ModuleStates& states)
 {
-    Kernel::WorldRuntime& runtime = context.world.Runtime();
-    const std::int32_t id = runtime.dialogs.current;
-    const bool enter = runtime.ui.enterPressed;
-    runtime.ui.enterPressed = false;
-    bool& click = runtime.mouse.pendingClick;
+    const std::int32_t id = context.world.Dialogs().current;
+    const bool enter = context.world.GameUi().enterPressed;
+    context.world.GameUi().enterPressed = false;
+    bool& click = context.world.Mouse().pendingClick;
     if (id != EnterOnlyDialog && InBox(context, OkLeft, OkTop, OkRight - OkLeft, OkBottom - OkTop) && click)
         click = false;
     else if (!enter)
@@ -721,23 +717,23 @@ Core::Expected<void, std::string> StepTheGenericOk(const Ui::GameUiContext& cont
     if (std::ranges::find(QuittingDialogs, id) != QuittingDialogs.end())
     {
         // 0x628299: WM_DESTROY frees the audio (0x4b32fd..0x4b3307) before 0x6282c3's sound.
-        runtime.ui.destroyRequested = true;
-        CloseTheDialog(runtime, false);
+        context.world.GameUi().destroyRequested = true;
+        CloseTheDialog(context.world, false);
         return {};
     }
     // 0x626460..0x6282c8: the trade or warehouse zen, with its tail.
     if (id == EnterOnlyDialog)
-        return StepTheMoneyOk(context);
+        return StepTheMoneyOk(context, states);
     if (id == ReopeningDialog)
     {
         // 0x628264..0x62827b: it closes and opens the warehouse keypad at 6.
-        runtime.dialogs.current = runtime.dialogs.pending;
-        runtime.dialogs.pending = 0;
-        Npc::OpenTheKeypad(runtime, context.random, ReopenedKeypadMode);
-        PressTheButton(runtime);
+        context.world.Dialogs().current = context.world.Dialogs().pending;
+        context.world.Dialogs().pending = 0;
+        Npc::OpenTheKeypad(context.world, context.random, ReopenedKeypadMode);
+        PressTheButton(context.world);
         return {};
     }
-    CloseTheDialog(runtime);
+    CloseTheDialog(context.world);
     return {};
 }
 
@@ -755,9 +751,8 @@ bool OverTheWarningButton(const Ui::GameUiContext& context, const Ui::DialogButt
 // 0x62841e). It returns each one's choice: 0 the yes, 1 the no, 2 0xa8's third and −1 nothing.
 std::array<std::int32_t, 2> StepTheWarningButtons(const Ui::GameUiContext& context, bool escape)
 {
-    Kernel::WorldRuntime& runtime = context.world.Runtime();
-    Ui::DialogBoxState& box = runtime.dialogBox;
-    const std::int32_t id = runtime.dialogs.current;
+    Ui::DialogBoxState& box = context.world.DialogBox();
+    const std::int32_t id = context.world.Dialogs().current;
     const std::int32_t top = id == Ui::ServerTimeDialog ? ServerTimeButtonsY : WarningButtonsY;
     std::array<std::int32_t, 2> chosen{-1, -1};
     for (std::size_t index = 0; index < chosen.size(); ++index)
@@ -766,22 +761,23 @@ std::array<std::int32_t, 2> StepTheWarningButtons(const Ui::GameUiContext& conte
         button.state = static_cast<std::int32_t>(1 + 2 * index);
         if (!OverTheWarningButton(context, button, top))
             continue;
-        if (runtime.mouse.pendingClick)
+        if (context.world.Mouse().pendingClick)
             chosen[index] = static_cast<std::int32_t>(index);
         ++button.state;
     }
     if (id == Ui::ItemNameWithLuckDialog && OverTheWarningButton(context, box.thirdButton, top) &&
-        runtime.mouse.pendingClick)
+        context.world.Mouse().pendingClick)
         chosen[0] = ThirdChoice;
-    runtime.mouse.pendingClick = false;
-    runtime.mouse.leftHeld = false;
+    context.world.Mouse().pendingClick = false;
+    context.world.Mouse().leftHeld = false;
     if (escape)
         chosen[1] = id == Ui::ItemNameWithLuckDialog ? ThirdChoice : 1;
     return chosen;
 }
 
 // 0x628c11, 0x6293ea and 0x629c85: the dialogs' 26 uses the inventory's same checks, wait and C3.
-Core::Expected<void, std::string> UseTheDialogItem(const Ui::GameUiContext& context, const Items::InventoryUse& use)
+Core::Expected<void, std::string> UseTheDialogItem(const Ui::GameUiContext& context, const ModuleStates& states,
+                                                   const Items::InventoryUse& use)
 {
     Items::InventoryServices services = context.inventory != nullptr ? *context.inventory : Items::InventoryServices{};
     services.sendUseItem = [&context, where = use.where](const Protocol::Items::UseItem& item)
@@ -792,83 +788,76 @@ Core::Expected<void, std::string> UseTheDialogItem(const Ui::GameUiContext& cont
     };
     Ui::PanelRegistry panels(context);
     const auto used = Items::UseInventoryItemOn(
-        Items::InventoryMoveContext{.world = context.world, .random = context.random, .services = services}, panels,
-        use);
+        Items::InventoryMoveContext{
+            .world = context.world, .items = states.items, .random = context.random, .services = services},
+        panels, use);
     if (!used.HasValue())
         return used;
-    CloseTheDialog(context.world.Runtime());
+    CloseTheDialog(context.world);
     return {};
 }
 
-Core::Expected<void, std::string> SendTheAnswer(const Ui::GameUiContext& context, Protocol::Outgoing packet,
-                                                std::string_view what)
-{
-    if (!context.sendNpcWindow)
-        return Core::Unexpected(std::format("{} sin la sesión", what));
-    return context.sendNpcWindow(std::move(packet));
-}
-
 // 0x628521..0x628ac7: 0x9a. The no closes; the yes, with the dialogs' item, sends the AF 01 and closes.
-Core::Expected<void, std::string> AnswerTheChaosCastle(const Ui::GameUiContext& context, std::int32_t entry)
+Core::Expected<void, std::string> AnswerTheChaosCastle(const Ui::GameUiContext& context, const ModuleStates& states,
+                                                       std::int32_t entry)
 {
-    Kernel::WorldRuntime& runtime = context.world.Runtime();
     if (entry == 1)
     {
-        CloseTheDialog(runtime);
+        CloseTheDialog(context.world);
         return {};
     }
-    const std::uint32_t item = runtime.items.dialogItem.scalar1Low;
+    const std::uint32_t item = states.items.dialogItem.scalar1Low;
     if (item == NoDialogItem)
         return {};
     const auto level = static_cast<std::uint8_t>((item >> ItemLevelShift) & ItemLevelMask);
-    const auto slot = static_cast<std::uint8_t>(runtime.slot78a6758 & 0xff);
-    if (auto sent =
-            SendTheAnswer(context, Protocol::Npc::WriteChaosCastleEntry(level, slot), "0x6289b9: el C1 06 AF 01");
+    const auto slot = static_cast<std::uint8_t>(context.world.Cursor().slot78a6758 & 0xff);
+    if (auto sent = Ui::SendToTheNpcWindow(context, Protocol::Npc::WriteChaosCastleEntry(level, slot),
+                                           "0x6289b9: el C1 06 AF 01");
         !sent.HasValue())
         return sent;
-    CloseTheDialog(runtime);
+    CloseTheDialog(context.world);
     return {};
 }
 
 // 0x628b8f..0x629bfd: 0xa8. The 2 (the third or Esc) closes without the sound; 0 and 1 stay in 0x78abb26 and use the
 // item.
-Core::Expected<void, std::string> AnswerTheLuck(const Ui::GameUiContext& context, std::int32_t entry)
+Core::Expected<void, std::string> AnswerTheLuck(const Ui::GameUiContext& context, const ModuleStates& states,
+                                                std::int32_t entry)
 {
-    Kernel::WorldRuntime& runtime = context.world.Runtime();
     if (entry == ThirdChoice)
     {
-        runtime.dialogs.current = runtime.dialogs.pending;
-        runtime.dialogs.pending = 0;
-        runtime.mouse.updateTime = 0;
-        runtime.mouse.updateTimeMax = DialogMouseUpdateTimeMax;
+        context.world.Dialogs().current = context.world.Dialogs().pending;
+        context.world.Dialogs().pending = 0;
+        context.world.Mouse().updateTime = 0;
+        context.world.Mouse().updateTimeMax = DialogMouseUpdateTimeMax;
         return {};
     }
-    runtime.ui.field78abb26 = static_cast<std::uint8_t>(entry);
-    return UseTheDialogItem(context, {.slot = runtime.items.dialogItemCell + Items::FirstInventoryGridSlot,
-                                      .where = entry == 0 ? "0x6293ea" : "0x628c11"});
+    context.world.GameUi().field78abb26 = static_cast<std::uint8_t>(entry);
+    return UseTheDialogItem(context, states,
+                            {.slot = states.items.dialogItemCell + Items::FirstInventoryGridSlot,
+                             .where = entry == 0 ? "0x6293ea" : "0x628c11"});
 }
 
 // 0x62a42b..0x62a771: 0xaa. The no closes; the yes sends the D0 00 and closes.
 Core::Expected<void, std::string> AnswerTheNotice(const Ui::GameUiContext& context, std::int32_t entry)
 {
-    Kernel::WorldRuntime& runtime = context.world.Runtime();
     if (entry == 0)
     {
-        if (auto sent = SendTheAnswer(context, Protocol::Npc::WriteNoticeYes(), "0x62a65a: el C1 04 D0 00");
+        if (auto sent = Ui::SendToTheNpcWindow(context, Protocol::Npc::WriteNoticeYes(), "0x62a65a: el C1 04 D0 00");
             !sent.HasValue())
             return sent;
     }
-    CloseTheDialog(runtime);
+    CloseTheDialog(context.world);
     return {};
 }
 
 // 0x6282dc..0x62a7f6: the yes/no dialogs of 0x6282dc, each choice in the buttons' order. 0x94, 0x98 and 0x99 set
 // 0x6c932e to 1 with the first and to 2 with the second, each with the close (the waiting one becomes open) and the
 // sound; with both, both in that order.
-Core::Expected<void, std::string> StepTheWarning(const Ui::GameUiContext& context, bool escape)
+Core::Expected<void, std::string> StepTheWarning(const Ui::GameUiContext& context, const ModuleStates& states,
+                                                 bool escape)
 {
-    Kernel::WorldRuntime& runtime = context.world.Runtime();
-    const std::int32_t id = runtime.dialogs.current;
+    const std::int32_t id = context.world.Dialogs().current;
     const std::array<std::int32_t, 2> chosen = StepTheWarningButtons(context, escape);
     for (const std::int32_t entry : chosen)
     {
@@ -876,7 +865,7 @@ Core::Expected<void, std::string> StepTheWarning(const Ui::GameUiContext& contex
         {
             if (entry < 0 || entry > ThirdChoice)
                 continue;
-            if (auto answered = AnswerTheLuck(context, entry); !answered.HasValue())
+            if (auto answered = AnswerTheLuck(context, states, entry); !answered.HasValue())
                 return answered;
             continue;
         }
@@ -885,7 +874,7 @@ Core::Expected<void, std::string> StepTheWarning(const Ui::GameUiContext& contex
         const bool yes = entry == 0;
         if (id == Ui::ChaosCastleDialog)
         {
-            if (auto answered = AnswerTheChaosCastle(context, entry); !answered.HasValue())
+            if (auto answered = AnswerTheChaosCastle(context, states, entry); !answered.HasValue())
                 return answered;
         }
         else if (id == Ui::NoticeQuestionDialog)
@@ -896,53 +885,55 @@ Core::Expected<void, std::string> StepTheWarning(const Ui::GameUiContext& contex
         else if (id == WarningDialog || id == ConfirmDialog || id == Ui::MoneyTextDialog)
         {
             // 0x62a779..0x62a7e6.
-            runtime.trade.warningByte = yes ? WarningYes : WarningNo;
-            CloseTheDialog(runtime);
+            context.world.Trade().warningByte = yes ? WarningYes : WarningNo;
+            CloseTheDialog(context.world);
         }
         else if (id == Ui::ItemNameDialog)
         {
             // 0x628ae4..0x628b63: the yes closes and opens 0xa8 with the dialogs' item.
             if (!yes)
             {
-                CloseTheDialog(runtime);
+                CloseTheDialog(context.world);
                 continue;
             }
-            runtime.dialogs.current = runtime.dialogs.pending;
-            runtime.dialogs.pending = 0;
-            if (auto opened = Ui::OpenTextDialog(runtime.dialogBox, runtime.dialogs, context.texts, LuckDialogLines,
-                                                 LuckDialogText, Ui::ItemNameWithLuckDialog, &runtime.items.dialogItem);
+            context.world.Dialogs().current = context.world.Dialogs().pending;
+            context.world.Dialogs().pending = 0;
+            if (auto opened = Ui::OpenTextDialog(context.world.DialogBox(), context.world.Dialogs(), context.texts,
+                                                 LuckDialogLines, LuckDialogText, Ui::ItemNameWithLuckDialog,
+                                                 &states.items.dialogItem);
                 !opened.HasValue())
                 return opened;
-            PressTheButton(runtime);
+            PressTheButton(context.world);
         }
         else if (id == Ui::ServerTimeDialog)
         {
             // 0x62846f..0x628500: the jewel mix question.
-            if (auto answered = ChaosMix::AnswerTheJewelMix(context, yes); !answered.HasValue())
+            if (auto answered = ChaosMix::AnswerTheJewelMix(context, states.chaosMix, yes); !answered.HasValue())
                 return answered;
         }
         else if (yes)
         {
             // 0x629c57..0x629c85.
             if (auto used =
-                    UseTheDialogItem(context, {.slot = runtime.dialogBox.jewelCell + Items::FirstInventoryGridSlot,
-                                               .target = runtime.dialogBox.jewelTarget,
-                                               .where = "0x629c85"});
+                    UseTheDialogItem(context, states,
+                                     {.slot = context.world.DialogBox().jewelCell + Items::FirstInventoryGridSlot,
+                                      .target = context.world.DialogBox().jewelTarget,
+                                      .where = "0x629c85"});
                 !used.HasValue())
                 return used;
         }
         else
         {
             // 0x629c41..0x629c4d: the no drops the jewel and puts it back in its place.
-            runtime.dialogBox.jewelCell = 0;
-            runtime.dialogBox.jewelTarget = 0;
+            context.world.DialogBox().jewelCell = 0;
+            context.world.DialogBox().jewelTarget = 0;
             const Items::InventoryServices none{};
             const Items::InventoryServices& services = context.inventory != nullptr ? *context.inventory : none;
             if (auto returned = Items::ReturnTheCursorItem(Items::InventoryMoveContext{
-                    .world = context.world, .random = context.random, .services = services});
+                    .world = context.world, .items = states.items, .random = context.random, .services = services});
                 !returned.HasValue())
                 return returned;
-            CloseTheDialog(runtime);
+            CloseTheDialog(context.world);
         }
     }
     return {};
@@ -956,11 +947,10 @@ Core::Expected<void, std::string> Answer(const Ui::GameUiContext& context, std::
     auto requests = RequestsOf(context, where);
     if (!requests.HasValue())
         return Core::Unexpected(std::move(requests).Error());
-    Kernel::WorldRuntime& runtime = context.world.Runtime();
     if (id == PartyRequestDialog)
     {
         context.random.Discard(C3Randoms);
-        const auto key = static_cast<std::uint16_t>(runtime.party.requestKey & 0xffff);
+        const auto key = static_cast<std::uint16_t>(context.world.Party().requestKey & 0xffff);
         requests.Value()->SendGamePacket(Protocol::Party::WritePartyRequestResult(accepted, key));
         return {};
     }
@@ -979,19 +969,18 @@ void ClearTheTypedNumber(Ui::ChatInputState& input)
 // and SetText(0); the C1 17 53 with the ten bytes of slot 0x6d5e2c of 0x787a5e8 (of 0xe) and the ten of 0x7798bf8,
 // with the XOR32 and in clear through the socket (no rand()), and those ten bytes and their length at 0. The EDIT
 // stays shown and focused (Q-C1295).
-Core::Expected<void, std::string> SendTheLeave(const Ui::GameUiContext& context)
+Core::Expected<void, std::string> SendTheLeave(const Ui::GameUiContext& context, const ModuleStates& states)
 {
     auto requests = RequestsOf(context, "0x62a878");
     if (!requests.HasValue())
         return Core::Unexpected(std::move(requests).Error());
-    Kernel::WorldRuntime& runtime = context.world.Runtime();
-    Ui::ChatInputState& input = runtime.chatInput;
+    Ui::ChatInputState& input = context.world.ChatInput();
     Ui::ReadTheNumberField(input, input.messageBuffer);
     Ui::ClearTheNumberField(input);
     // 0x62a91c: 0x6d5e2c is −1 in the .data and 0x64faa0 sets it (−1 without the name). The slot −1 is the ten bytes
     // from 0x787a5da, which nothing writes: the name goes in zeros. Any other slot outside the 80 reads other memory
     // (Q-C1296).
-    const std::int32_t member = runtime.guild.kickMember;
+    const std::int32_t member = states.guild.kickMember;
     if (member < -1 || member >= static_cast<std::int32_t>(Kernel::GuildMemberSlots))
         return Core::Unexpected(std::format("0x62a91c: el lugar {} de 0x6d5e2c lee fuera de los {} miembros de "
                                             "0x787a5e8 (Q-C1296)",
@@ -999,7 +988,7 @@ Core::Expected<void, std::string> SendTheLeave(const Ui::GameUiContext& context)
     Protocol::FrontEnd::NameBytes name{};
     if (member >= 0)
     {
-        const Kernel::GuildMemberSlot& slot = runtime.guild.members[static_cast<std::size_t>(member)];
+        const Kernel::GuildMemberSlot& slot = states.guild.members[static_cast<std::size_t>(member)];
         for (std::size_t index = 0; index < name.size(); ++index)
             name[index] = static_cast<std::byte>(slot.name[index]);
     }
@@ -1028,26 +1017,26 @@ Core::Expected<void, std::string> SendTheWarehouseConfirmation(const Ui::GameUiC
     auto requests = RequestsOf(context, "0x62aca2");
     if (!requests.HasValue())
         return Core::Unexpected(requests.Error());
-    const auto& runtime = context.world.Runtime();
-    const auto& typed = runtime.warehouseLock.typedNumber;
-    const auto password = static_cast<std::uint16_t>(static_cast<std::uint32_t>(Chat::AtoiLikeTheCrt(std::string_view(
+    const auto& typed = context.world.WarehouseLock().typedNumber;
+    const auto password = static_cast<std::uint16_t>(static_cast<std::uint32_t>(Crt::Atoi(std::string_view(
                                                          reinterpret_cast<const char*>(typed.data()), typed.size()))) &
                                                      0xffff);
     Protocol::Npc::WarehouseNumber number{};
     for (std::size_t index = 0; index < number.size(); ++index)
-        number[index] = static_cast<std::byte>(runtime.chatInput.messageBuffer[index]);
+        number[index] = static_cast<std::byte>(context.world.ChatInput().messageBuffer[index]);
     context.random.Discard(C3Randoms);
     requests.Value()->SendGamePacket(Protocol::Npc::WriteWarehousePassword(1, password, number));
-    ClearTheTypedNumber(context.world.Runtime().chatInput);
+    ClearTheTypedNumber(context.world.ChatInput());
     return {};
 }
 
 // The yes (0x62a86b, the table 0x62daf4): the party invitation (0x62bb1d), the trade request (0x62c20a), 0x7d's
 // number (0x62a878) and 0x7f's war request (0x62b39c).
-Core::Expected<void, std::string> AnswerYes(const Ui::GameUiContext& context, std::int32_t id)
+Core::Expected<void, std::string> AnswerYes(const Ui::GameUiContext& context, const ModuleStates& states,
+                                            std::int32_t id)
 {
     if (id == LeaveNumberDialog)
-        return SendTheLeave(context);
+        return SendTheLeave(context, states);
     if (id == 0x95)
         return SendTheWarehouseConfirmation(context);
     if (id == Ui::IgnoredOverChaosCastle)
@@ -1057,21 +1046,21 @@ Core::Expected<void, std::string> AnswerYes(const Ui::GameUiContext& context, st
 
 // 0x62a7f7..0x62d745: the yes, which spends the click and closes (0x62c4ac), and then the no with the dialog left,
 // which also enters with Esc. With another case of the no table, its range stops; with no case, only the close.
-Core::Expected<void, std::string> StepTheYesNo(const Ui::GameUiContext& context, bool escape)
+Core::Expected<void, std::string> StepTheYesNo(const Ui::GameUiContext& context, const ModuleStates& states,
+                                               bool escape)
 {
-    Kernel::WorldRuntime& runtime = context.world.Runtime();
-    bool& click = runtime.mouse.pendingClick;
-    std::int32_t id = runtime.dialogs.current;
+    bool& click = context.world.Mouse().pendingClick;
+    std::int32_t id = context.world.Dialogs().current;
     const auto inButton = [&context](std::int32_t left, std::int32_t width)
     { return InBox(context, left, YesNoTop, width, YesNoBottom - YesNoTop); };
     const auto narrowYes = id == 0x7d || id == 0x95;
     if (inButton(narrowYes ? NarrowYesLeft : YesLeft, narrowYes ? NarrowWidth : YesNoWidth) && click)
     {
         click = false;
-        if (auto said = AnswerYes(context, id); !said.HasValue())
+        if (auto said = AnswerYes(context, states, id); !said.HasValue())
             return said;
-        CloseTheDialog(runtime);
-        id = runtime.dialogs.current;
+        CloseTheDialog(context.world);
+        id = context.world.Dialogs().current;
     }
     const bool narrowNo = id == 0x71 || id == 0x7d || id == 0x95;
     if (inButton(narrowNo ? NarrowNoLeft : NoLeft, narrowNo ? NarrowWidth : YesNoWidth) && click)
@@ -1083,37 +1072,36 @@ Core::Expected<void, std::string> StepTheYesNo(const Ui::GameUiContext& context,
             std::format("0x62c560: el no del diálogo {:#x} ({}) es {} (08 P-C363)", id, other->address, other->owner));
     // 0x62c567: 0x7d's no clears 0x7798bf8's number, but not the EDIT (Q-C1295).
     if (id == LeaveNumberDialog || id == 0x95)
-        ClearTheTypedNumber(runtime.chatInput);
+        ClearTheTypedNumber(context.world.ChatInput());
     // 0x62c5c2: 0x7f's no sends the C1 04 61 00 and leaves the guild without war or rival (0x4c1800, which it calls
     // twice at 0x62c854 and 0x62c86a; the second changes nothing).
     if (id == Ui::IgnoredOverChaosCastle)
     {
         if (auto said = AnswerTheWar(context, false); !said.HasValue())
             return said;
-        Guild::ClearTheWar(context.world);
+        Guild::ClearTheWar(context.world, states.guild);
     }
     if (id == PartyRequestDialog || id == Ui::ForcedDialog)
     {
         if (auto said = Answer(context, id, 0, id == PartyRequestDialog ? "0x62cd52" : "0x62d4a2"); !said.HasValue())
             return said;
     }
-    CloseTheDialog(runtime);
+    CloseTheDialog(context.world);
     return {};
 }
 // 0x62601e..0x6260d0: inclusive edges, without sound, MouseUpdateTime or consuming the click.
 void StepTheWarOutcome(const Ui::GameUiContext& context)
 {
-    Kernel::WorldRuntime& runtime = context.world.Runtime();
     constexpr std::int32_t Left = 0x11d;
     constexpr std::int32_t Right = 0x163;
     constexpr std::int32_t Top = 0x106;
     constexpr std::int32_t Bottom = 0x11a;
-    if (!runtime.mouse.pendingClick || context.mouseX < Left || context.mouseX > Right || context.mouseY < Top ||
-        context.mouseY > Bottom)
+    if (!context.world.Mouse().pendingClick || context.mouseX < Left || context.mouseX > Right ||
+        context.mouseY < Top || context.mouseY > Bottom)
         return;
-    runtime.guildBattle.guildWarOutcome = {};
-    runtime.guildBattle.timeValue = 0;
-    Ui::PushDialog(runtime.dialogs, 0);
+    context.world.GuildBattle().guildWarOutcome = {};
+    context.world.GuildBattle().timeValue = 0;
+    Ui::PushDialog(context.world.Dialogs(), 0);
 }
 } // namespace
 
@@ -1130,40 +1118,41 @@ DialogRoute DialogRouteOf(std::int32_t id)
     return DialogRoute{.id = id, .step = DialogStep::GenericOk, .address = "0x6263df", .wave = ""};
 }
 
-Core::Expected<void, std::string> StepTheOpenDialog(const Ui::GameUiContext& context, bool escape)
+Core::Expected<void, std::string> StepTheOpenDialog(const Ui::GameUiContext& context, const ModuleStates& states,
+                                                    bool escape)
 {
-    const std::int32_t id = context.world.Runtime().dialogs.current;
+    const std::int32_t id = context.world.Dialogs().current;
     if (id == 0)
         return {};
     const DialogRoute route = DialogRouteOf(id);
     switch (route.step)
     {
     case DialogStep::EscapeMenu:
-        return StepTheEscapeMenu(context);
+        return StepTheEscapeMenu(context, states);
     case DialogStep::Options:
-        return StepTheOptions(context);
+        return StepTheOptions(context, states);
     case DialogStep::Buttons:
-        return StepTheButtons(context);
+        return StepTheButtons(context, states);
     case DialogStep::GenericOk:
-        return StepTheGenericOk(context);
+        return StepTheGenericOk(context, states);
     case DialogStep::YesNo:
-        return StepTheYesNo(context, escape);
+        return StepTheYesNo(context, states, escape);
     case DialogStep::ChaosMixMode:
-        return StepTheChaosMixMode(context);
+        return StepTheChaosMixMode(context, states);
     case DialogStep::JewelMenu:
-        return ChaosMix::StepTheJewelMenu(context);
+        return ChaosMix::StepTheJewelMenu(context, states.chaosMix);
     case DialogStep::JewelChoice:
-        return ChaosMix::StepTheJewelChoice(context);
+        return ChaosMix::StepTheJewelChoice(context, states.chaosMix, states.chat);
     case DialogStep::JewelUnmix:
-        return ChaosMix::StepTheJewelUnmix(context);
+        return ChaosMix::StepTheJewelUnmix(context, states.chaosMix, states.chat);
     case DialogStep::JewelResult:
-        return ChaosMix::StepTheJewelResult(context);
+        return ChaosMix::StepTheJewelResult(context, states.chaosMix);
     case DialogStep::ConfirmBox:
-        return PersonalShop::StepTheConfirmBox(context);
+        return PersonalShop::StepTheConfirmBox(context, states.social.confirmBox);
     case DialogStep::ShopDialog:
-        return PersonalShop::StepTheShopDialog(context);
+        return PersonalShop::StepTheShopDialog(context, states.chat);
     case DialogStep::Warning:
-        return StepTheWarning(context, escape);
+        return StepTheWarning(context, states, escape);
     case DialogStep::WarOutcome:
         StepTheWarOutcome(context);
         return {};
@@ -1173,16 +1162,17 @@ Core::Expected<void, std::string> StepTheOpenDialog(const Ui::GameUiContext& con
     return Core::Unexpected(std::format("{}: el diálogo {:#x} es de la {}", route.address, id, route.wave));
 }
 
-Core::Expected<Protocol::Player::OptionBody, std::string>
-OptionBodyOf(Kernel::WorldState& world, Crt::CrtRandom& random, std::optional<std::uint8_t> chosenSlot)
+Core::Expected<Protocol::Player::OptionBody, std::string> OptionBodyOf(Kernel::WorldState& world,
+                                                                       const Chat::ChatRuntime& chat,
+                                                                       Crt::CrtRandom& random,
+                                                                       std::optional<std::uint8_t> chosenSlot)
 {
-    Kernel::WorldRuntime& runtime = world.Runtime();
     if (!chosenSlot || *chosenSlot >= Kernel::OwnSkillKeyPlaces)
         return Core::Unexpected(std::string("0x61c2c6: sin elegido (0x6d5edc), el F3 30 lee fuera de las teclas de "
                                             "las skills (+0x16c del registro propio)"));
     Protocol::Player::OptionBody body{};
     {
-        const Models::LogicalAccess own(runtime.ownRecordDepth, random, Models::OwnRecordCloseRandoms);
+        const Models::LogicalAccess own(world.OwnRecordDepth(), random, Models::OwnRecordCloseRandoms);
         const Kernel::OwnCharacterRecord& record = world.OwnCharacter();
         const auto& keys = record.skillKeys[*chosenSlot];
         for (std::size_t at = 0; at < OptionKeyPlaces; ++at)
@@ -1197,22 +1187,22 @@ OptionBodyOf(Kernel::WorldState& world, Crt::CrtRandom& random, std::optional<st
             body[key] = Kernel::OwnSkillByte(record, at);
         }
     }
-    const Ui::GameUiState& ui = runtime.ui;
+    const Ui::GameUiState& ui = world.GameUi();
     std::uint8_t flags = body[FlagsByte];
     flags = static_cast<std::uint8_t>(flags | (ui.autoAttack ? AutoAttackOn : AutoAttackOff));
-    flags = static_cast<std::uint8_t>(flags | (runtime.chat.noticeSound ? NoticeSoundOn : NoticeSoundOff));
-    if (!runtime.chat.slidesOn)
+    flags = static_cast<std::uint8_t>(flags | (chat.noticeSound ? NoticeSoundOn : NoticeSoundOff));
+    if (!chat.slidesOn)
         flags = static_cast<std::uint8_t>(flags | SlidesOff);
     body[FlagsByte] = flags;
-    for (std::size_t slot = 0; slot < runtime.hud.quickSlots.types.size(); ++slot)
-        body[FirstQuickSlotByte + slot] = static_cast<std::uint8_t>(runtime.hud.quickSlots.types[slot] & 0xff);
+    for (std::size_t slot = 0; slot < world.Hud().quickSlots.types.size(); ++slot)
+        body[FirstQuickSlotByte + slot] = static_cast<std::uint8_t>(world.Hud().quickSlots.types[slot] & 0xff);
     // 0x61c3ad: the log's vtable + 0x38 (0x472010, +0x104), divided signed.
-    std::uint8_t rows = static_cast<std::uint8_t>((runtime.chat.log.rows / RowsPerStep) & 0xff);
+    std::uint8_t rows = static_cast<std::uint8_t>((chat.log.rows / RowsPerStep) & 0xff);
     if (ui.chatModes.placement == 0)
         rows = 0;
     // 0x61c3d3..0x61c3df: FLD of the float, FMUL by 10.0f and _ftol: the product is exact and is truncated.
-    const auto alpha = static_cast<std::uint8_t>(
-        static_cast<std::int32_t>(static_cast<double>(runtime.chat.log.alpha) * AlphaSteps) & 0xff);
+    const auto alpha =
+        static_cast<std::uint8_t>(static_cast<std::int32_t>(static_cast<double>(chat.log.alpha) * AlphaSteps) & 0xff);
     body[ChatWindowByte] = static_cast<std::uint8_t>(static_cast<std::uint8_t>(rows << NibbleShift) | alpha);
     return body;
 }

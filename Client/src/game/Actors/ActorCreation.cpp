@@ -5,7 +5,7 @@
 #include "Kernel/ActorState.h"
 #include "Actors/Drawing/CharacterCloth.h"
 #include "Kernel/HelperTable.h"
-#include "Kernel/WorldRuntime.h"
+#include "Kernel/NamedBone.h"
 #include "Kernel/WorldState.h"
 
 #include <cstddef>
@@ -24,16 +24,16 @@ bool HasTheKey(const Kernel::ActorState& actor, std::int32_t key)
 }
 } // namespace
 
-void ForgetNamedBones(Kernel::WorldRuntime& runtime, std::size_t actor)
+void ForgetNamedBones(Kernel::WorldState& world, std::size_t actor)
 {
-    std::erase_if(runtime.namedBones, [actor](const Kernel::NamedBone& bone) { return bone.actor == actor; });
+    std::erase_if(world.NamedBones(), [actor](const Kernel::NamedBone& bone) { return bone.actor == actor; });
 }
 
-void NameABone(Kernel::WorldRuntime& runtime, std::size_t actor, std::string_view name, std::uint32_t bone)
+void NameABone(Kernel::WorldState& world, std::size_t actor, std::string_view name, std::uint32_t bone)
 {
-    std::erase_if(runtime.namedBones,
+    std::erase_if(world.NamedBones(),
                   [actor, name](const Kernel::NamedBone& node) { return node.actor == actor && node.name == name; });
-    runtime.namedBones.push_back({actor, std::string(name), bone});
+    world.NamedBones().push_back({actor, std::string(name), bone});
 }
 
 Core::Expected<std::size_t, std::string> CreateActor(Kernel::WorldState& world, std::int32_t key, std::uint16_t type,
@@ -59,7 +59,7 @@ Core::Expected<std::size_t, std::string> CreateActor(Kernel::WorldState& world, 
         Kernel::ActorState& actor = actors[slot];
         if (actor.alive)
             continue;
-        ForgetNamedBones(world.Runtime(), slot);
+        ForgetNamedBones(world, slot);
         actor.darkSpirit.reset();
         Kernel::ReleaseTheLayer(actor);
         world.ActorCloths()[slot] = {};
@@ -83,7 +83,7 @@ void RemoveActor(Kernel::WorldState& world, std::int32_t key)
         if (!HasTheKey(actor, key))
             continue;
         actor.alive = false;
-        ForgetNamedBones(world.Runtime(), slot);
+        ForgetNamedBones(world, slot);
         Kernel::TurnOffHelpersOf(world.Helpers(), slot);
         actor.darkSpirit.reset();
         Kernel::ReleaseTheLayer(actor);
@@ -97,7 +97,7 @@ void RemoveActorAtSlot(Kernel::WorldState& world, Kernel::ActorState& actor, std
     actor.alive = false;
     if (slot < CreatedActorSearch)
     {
-        ForgetNamedBones(world.Runtime(), slot);
+        ForgetNamedBones(world, slot);
         Kernel::TurnOffHelpersOf(world.Helpers(), slot);
     }
     actor.darkSpirit.reset();

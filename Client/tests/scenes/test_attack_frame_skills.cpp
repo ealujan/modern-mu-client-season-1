@@ -25,6 +25,8 @@
 #include "Terrain/WorldTerrain.h"
 #include "Audio/SoundId.h"
 
+#include "Maps/MapId.h"
+#include "support/AttackStates.h"
 #include "support/PlayerActors.h"
 
 #include <glm/ext/vector_float3.hpp>
@@ -107,9 +109,9 @@ struct FrameWorld
 {
     explicit FrameWorld(std::int32_t map)
     {
-        world.Runtime().map = map;
-        world.Runtime().hero = HeroSlot;
-        world.Runtime().heroSlot = static_cast<std::int32_t>(HeroSlot);
+        world.CurrentMap() = Client::Maps::MapId{map};
+        world.SetHero(HeroSlot);
+        world.HeroSlot() = static_cast<std::int32_t>(HeroSlot);
         world.Runtime().skills.threshold = FullThreshold;
         world.OwnCharacter().ClearEquipmentForEntry();
         // 0x4fc450's timers far from 0, as in test_attack_step.cpp.
@@ -148,7 +150,7 @@ struct FrameWorld
 
     Client::Core::Expected<bool, std::string> Step(ActorState& actor, std::uint8_t skill)
     {
-        return StepTheFrameSkill(actor, skill, HeroSlot, Context());
+        return StepTheFrameSkill(actor, skill, HeroSlot, Context(), Client::Tests::AttackStatesOf(world));
     }
 
     std::int32_t Threshold()
@@ -748,12 +750,14 @@ TEST(AttackFrameSkillsTest, ThePiercingShotReachesTheArrowThroughTheAttack)
         striker.byte38e = 0x34;
         for (const std::uint8_t next : std::vector<std::uint8_t>{2, 3})
         {
-            const auto stepped = StepTheAttack(striker, HeroSlot, counting.Context());
+            const auto stepped =
+                StepTheAttack(striker, HeroSlot, counting.Context(), Client::Tests::AttackStatesOf(counting.world));
             ASSERT_TRUE(stepped.HasValue()) << stepped.Error();
             EXPECT_EQ(striker.byte381, next);
             EXPECT_EQ(counting.Threshold(), 5);
         }
-        const auto glowing = StepTheAttack(striker, HeroSlot, counting.Context());
+        const auto glowing =
+            StepTheAttack(striker, HeroSlot, counting.Context(), Client::Tests::AttackStatesOf(counting.world));
         ASSERT_TRUE(glowing.HasValue()) << ErrorOf(glowing);
         EXPECT_EQ(striker.byte381, 4);
         EXPECT_EQ(counting.sounds, (std::vector<std::int32_t>{0x81}));
@@ -764,11 +768,12 @@ TEST(AttackFrameSkillsTest, ThePiercingShotReachesTheArrowThroughTheAttack)
         FrameWorld shooting(map);
         ActorState& archer = shooting.Striker(0x2e, 0.0f, 4);
         archer.byte38e = 0x34;
-        const auto shot = StepTheAttack(archer, HeroSlot, shooting.Context());
+        const auto shot =
+            StepTheAttack(archer, HeroSlot, shooting.Context(), Client::Tests::AttackStatesOf(shooting.world));
         ASSERT_TRUE(shot.HasValue()) << shot.Error();
         EXPECT_EQ(archer.byte381, 0);
         EXPECT_EQ(archer.byte38e, 0);
-        EXPECT_EQ(shooting.world.Runtime().lastShotSkill, 0x34u);
+        EXPECT_EQ(shooting.world.LastShotSkill(), 0x34u);
         EXPECT_EQ(shooting.sounds, std::vector<std::int32_t>{0x55});
         EXPECT_EQ(shooting.world.OwnCharacter().bytef04, 1);
         // 0x4f97b0 and 0x4f5b97; the head, the flag of 0x502b12 and the shot's two reads; the slot of 0x59fb80, the
@@ -1022,7 +1027,8 @@ TEST(AttackFrameSkillsTest, TheHandBoltsOfTheTail)
             hero.hands[0].bone = probe.bone;
             hero.attackTarget = static_cast<std::uint16_t>(VictimSlot);
 
-            const auto stepped = StepTheAttack(hero, HeroSlot, tested.Context());
+            const auto stepped =
+                StepTheAttack(hero, HeroSlot, tested.Context(), Client::Tests::AttackStatesOf(tested.world));
 
             ASSERT_TRUE(stepped.HasValue()) << stepped.Error();
             EXPECT_EQ(hero.byte381, 2);

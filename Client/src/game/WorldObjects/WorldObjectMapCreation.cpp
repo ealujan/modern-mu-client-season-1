@@ -15,7 +15,7 @@ namespace Client::WorldObjects
 {
 namespace
 {
-std::uint8_t CreateChaosCastleObject(Kernel::WorldObject& object, std::int32_t map)
+std::uint8_t CreateChaosCastleObject(Kernel::WorldObject& object, Maps::MapId map)
 {
     // 0x405950: the accepted map returns AL = 1 even if the type writes nothing.
     if (!Maps::IsChaosCastle(map))
@@ -145,7 +145,7 @@ std::optional<WorldObjectCreationError> CreateMapObject43FF70(Kernel::WorldObjec
                                                               WorldObjectCreationContext& context)
 {
     // 0x43ff10 reads the live DWORD here, after C/H; do not reuse the initial dispatch's map.
-    constexpr std::int32_t LandOfTrialMap = Maps::LandOfTrialsMap;
+    constexpr Maps::MapId LandOfTrialMap = Maps::LandOfTrialsMap;
     if (context.map != LandOfTrialMap)
     {
         return std::nullopt;
@@ -162,23 +162,23 @@ std::optional<WorldObjectCreationError> CreateMapObject43FF70(Kernel::WorldObjec
 std::uint8_t CreateMapObject42EE30(const WorldObjectCreationContext& context)
 {
     // 0x42ee20: a live DWORD equal to 35; the wrapper normalizes AL without effects or RNG.
-    constexpr std::int32_t Map35 = Maps::SecondCrywolfMap;
+    constexpr Maps::MapId Map35 = Maps::SecondCrywolfMap;
     return static_cast<std::uint8_t>(context.map == Map35);
 }
 
 std::uint8_t CreateMapObject4250E0(const WorldObjectCreationContext& context)
 {
     // 0x425070: a single 32-bit read for both equalities; the wrapper keeps AL 0/1.
-    constexpr std::int32_t Map33 = Maps::AidaMap;
+    constexpr Maps::MapId Map33 = Maps::AidaMap;
     using Maps::CharacterSelectMap;
-    const std::int32_t map = context.map;
+    const Maps::MapId map = context.map;
     return static_cast<std::uint8_t>(map == Map33 || map == CharacterSelectMap);
 }
 
 std::uint8_t CreateMapObject4303D0(const WorldObjectCreationContext& context)
 {
     // 0x4303c0: a live DWORD equal to 34; the wrapper normalizes AL without effects or RNG.
-    constexpr std::int32_t Map34 = Maps::CrywolfMap;
+    constexpr Maps::MapId Map34 = Maps::CrywolfMap;
     return static_cast<std::uint8_t>(context.map == Map34);
 }
 } // namespace

@@ -1,0 +1,147 @@
+#include "Main/SceneRuns.h"
+
+#include "App/Config.h"
+#include "App/ExitCode.h"
+#include "App/GameClient.h"
+#include "App/GameLoop.h"
+#include "App/GameVersion.h"
+#include "App/MakeObfuscation.h"
+#include "App/SceneStartup.h"
+#include "App/Startup.h"
+#include "Audio/Sdl/SdlAudio.h"
+#include "Core/IClock.h"
+#include "Core/Log.h"
+#include "Core/PixelPoint.h"
+#include "Input/InputState.h"
+#include "Main/AudioDevice.h"
+#include "Main/HostDevices.h"
+#include "Main/TextInputFollower.h"
+#include "Main/Window.h"
+#include "Main/WindowLoop.h"
+#include "Network/IObfuscation.h"
+#include "Platform/Sdl/Clipboard.h"
+#include "Platform/Sdl/GlLoader.h"
+#include "Platform/Sdl/LocalTime.h"
+#include "Platform/Sdl/Window.h"
+#include "Render/Gl/GlFrameTarget.h"
+#include "Render/Gl/GlScreenReader.h"
+#include "Render/Gl/TextureTable.h"
+#include "Scenes/TestScene.h"
+
+#include <cstdint>
+#include <cstdlib>
+#include <ctime>
+#include <memory>
+#include <optional>
+#include <random>
+#include <string>
+#include <utility>
+
+namespace Client::Main
+{
+namespace
+{
+App::GameClientOptions OptionsOf(const App::ClientConfig& config)
+{
+    return App::GameClientOptions{.dataRoot = *config.dataPath,
+                                  .version = App::LoginVersionOf(App::MainExeFileVersion),
+                                  .savedAccount = config.savedAccount,
+                                  .pacing = config.pacing,
+                                  .music = config.musicOnOff,
+                                  .crtSeed = static_cast<std::uint32_t>(std::time(nullptr)),
+                                  .loginSeed = [] { return static_cast<std::uint32_t>(std::random_device{}()); },
+                                  .screenshotFolder = {}};
+}
+
+// After Start: the loop with text input while the scene asks for it, and the exit code of what stopped it.
+int RunTheClient(App::GameClient& client, const App::Startup& startup, Platform::Sdl::Window& window,
+                 Core::IClock& clock, Input::InputState& input, Core::Log& log)
+{
+    App::GameLoop loop{clock, client.Loop(), startup.config.pacing, LoopMaxFps(startup.config, window, log)};
+    TextInputFollower textInput(window, log);
+    // The SetCursorPos of the frame's steps (0x6b84f4: the 30, the 37 and SendMove), after the frame.
+    const auto afterFrame = [&textInput, &client, &window]
+    {
+        textInput.Follow(client.WantsTextInput());
+        if (const std::optional<Core::PixelPoint> warp = client.TakeCursorWarp())
+            window.WarpMouse(*warp);
+    };
+    const App::FrameStats stats = RunWindowLoop(
+        window, clock, loop, input, startup.commandLine, log, [&client] { return client.Exit().has_value(); },
+        afterFrame);
+    // Off on every exit from the loop: the window, --frames, the failing scene, the OK or the GameServer's order.
+    textInput.Follow(false);
+    PrintFrames(stats);
+    return App::ExitCodeOf(
+        client.Exit(), [&window](const std::string& message) { return window.ShowErrorMessage(message); }, log);
+}
+
+void Present(Platform::Sdl::Window& window, const Scenes::TestScene::Color& color)
+{
+    const Platform::Sdl::GlFunctions& gl = window.Gl();
+    gl.clearColor(color.red, color.green, color.blue, 1.0f);
+    gl.clear(GL_COLOR_BUFFER_BIT);
+    window.Swap();
+}
+} // namespace
+
+int RunScenes(const App::Startup& startup, const App::SceneStartup& scenes, Platform::Sdl::Window& window,
+              Core::IClock& clock, Core::Log& log)
+{
+    Render::Gl::TextureTable textures(window.Gl());
+    auto frame = Render::Gl::GlFrameTarget::Create(
+        window.Gl(), textures, App::FontFactory(startup.config, scenes.fonts), [&window] { return window.PixelSize(); },
+        [&window] { window.Swap(); }, log);
+    if (!frame.HasValue())
+    {
+        log.Error("{}", frame.Error());
+        return EXIT_FAILURE;
+    }
+    Input::InputState input;
+    const std::unique_ptr<Audio::Sdl::SdlAudio> audio = OpenAudio(startup.config, log);
+    Platform::Sdl::Clipboard clipboard;
+    Render::Gl::GlScreenReader screenReader(window.Gl());
+    // The server's packet shape is chosen when building (MU_XOR_REMAP); it outlives the connection.
+    const std::unique_ptr<const Network::IObfuscation> obfuscation = App::MakeObfuscation();
+    std::optional<HostDevices> host;
+    std::optional<App::GameClientServer> server;
+    if (startup.server)
+    {
+        host.emplace();
+        server.emplace(ServerOf(*startup.server, *host, *obfuscation));
+    }
+    App::GameClient client(scenes.data,
+                           App::GameClientDevices{.frame = *frame.Value(),
+                                                  .textures = textures,
+                                                  .textMeasure = frame.Value()->TextMeasure(),
+                                                  .screenReader = screenReader,
+                                                  .clock = clock,
+                                                  .log = log,
+                                                  .input = input,
+                                                  .screen = [&window] { return window.PixelSize(); },
+                                                  .localTime = Platform::Sdl::ReadLocalTime,
+                                                  .playback = audio.get(),
+                                                  .music = audio.get(),
+                                                  .clipboard = &clipboard},
+                           OptionsOf(startup.config), std::move(server));
+    // The game draws the cursor: the system one is hidden over the window (0x4ba238). If SDL cannot hide it, both show.
+    if (const auto hidden = window.HideSystemCursor(); !hidden.HasValue())
+    {
+        log.Warning("{}", hidden.Error());
+    }
+    if (!client.Start().HasValue())
+    {
+        return EXIT_FAILURE;
+    }
+    return RunTheClient(client, startup, window, clock, input, log);
+}
+
+int RunTheTestScene(const App::Startup& startup, Platform::Sdl::Window& window, Core::IClock& clock, Core::Log& log)
+{
+    Scenes::TestScene scene{[&window](const Scenes::TestScene::Color& color) { Present(window, color); }};
+    App::GameLoop loop{clock, scene, startup.config.pacing, LoopMaxFps(startup.config, window, log)};
+    Input::InputState input;
+    PrintFrames(RunWindowLoop(window, clock, loop, input, startup.commandLine, log));
+    return EXIT_SUCCESS;
+}
+} // namespace Client::Main

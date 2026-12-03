@@ -56,6 +56,7 @@
 #include "Session/ViewportHooks.h"
 #include "Audio/SoundId.h"
 
+#include "Maps/MapId.h"
 #include "support/DamageCreators.h"
 #include "support/FakeTextureStore.h"
 #include "support/GoldenDir.h"
@@ -117,7 +118,7 @@ struct Game
         hero = Client::Tests::UnarmedPlayer();
         hero.alive = true;
         hero.key = HeroKey;
-        world.Runtime().hero = 0;
+        world.SetHero(0);
     }
     Client::Kernel::WorldEntryResources Resources()
     {
@@ -141,7 +142,7 @@ struct Game
     // The lab's Data folder, for the Monster*.bmd that the creation of 0x5141e0 looks at; empty outside the tests with
     // data.
     std::filesystem::path dataRoot;
-    Client::FrontEnd::SelectionState selection{world};
+    Client::FrontEnd::SelectionState selection{world, world.Runtime().guild};
     Client::Camera::GameCamera camera;
     Client::Camera::GameCameraInput input;
     Client::Models::ClothWorld cloth{.random = CrtRandom(Seed)};
@@ -184,7 +185,7 @@ protected:
         auto loaded = Client::Terrain::LoadWorldTerrain(m_dataRoot, map);
         ASSERT_TRUE(loaded.HasValue()) << loaded.Error();
         game->states.terrain.current = std::move(loaded).Value();
-        game->world.Runtime().map = map;
+        game->world.CurrentMap() = Client::Maps::MapId{map};
         game->dataRoot = m_dataRoot;
     }
 
@@ -449,7 +450,7 @@ TEST_F(ViewportPlayersTest, TheTeleportStateKeepsWhatTheOldOneHad)
     EXPECT_EQ(actor.byte80, 3);
     EXPECT_EQ(actor.alphaTarget, 1.0f);
     EXPECT_EQ(actor.alpha, 0.0f);
-    EXPECT_EQ(game->world.Runtime().lastSoundId, Client::Audio::SoundId{0x76});
+    EXPECT_EQ(game->world.LastSoundId(), Client::Audio::SoundId{0x76});
     const auto effects = game->world.Map().effects.Effects();
     EXPECT_EQ(effects[0].type, Client::Effects::TeleportEffect);
     EXPECT_EQ(effects[1].type, Client::Effects::ArrivalEffect);
@@ -509,7 +510,7 @@ TEST_F(ViewportPlayersTest, InKalimaTheEnteringPlayerTakesTheJoint0x610Of8)
     {
         SCOPED_TRACE(map);
         Load(map == 2 ? std::uint8_t{2} : std::uint8_t{0});
-        game->world.Runtime().map = map;
+        game->world.CurrentMap() = Client::Maps::MapId{map};
         const Cell cell = FreeRow();
         const std::array<ViewportPlayerRecord, 1> records{
             {{.key = 0x0040, .isNew = true, .x = cell.x, .y = cell.y, .name = "Hornero", .directionAndPk = 0x30}}};
@@ -552,7 +553,7 @@ TEST_F(ViewportPlayersTest, InKalimaTheEnteringPlayerTakesTheJoint0x610Of8)
 TEST_F(ViewportPlayersTest, TheKalimaJointFollowsItsPlayerAndDiesWithIt)
 {
     Load(0);
-    game->world.Runtime().map = 36;
+    game->world.CurrentMap() = Client::Maps::MapId{36};
     const Cell cell = FreeRow();
     const std::array<ViewportPlayerRecord, 1> records{
         {{.key = 0x0041, .isNew = true, .x = cell.x, .y = cell.y, .name = "Hornero"}}};
@@ -574,7 +575,7 @@ TEST_F(ViewportPlayersTest, TheKalimaJointFollowsItsPlayerAndDiesWithIt)
 TEST_F(ViewportPlayersTest, InKalimaWithTheJointsFullThePlayerStillEnters)
 {
     Load(0);
-    game->world.Runtime().map = 24;
+    game->world.CurrentMap() = Client::Maps::MapId{24};
     auto& joints = game->world.DrawTail().joints;
     for (auto& joint : joints)
     {
@@ -753,8 +754,9 @@ TEST_F(ViewportPlayersTest, FinishingTheTransformedWalksOrRaisesItsCircleWhenItA
 {
     Load(0);
     const Cell cell = FreeRow();
-    const Client::Actors::ActorConstructionContext construction{
-        game->states.terrain.current, 0, Client::Terrain::CullingScene::Game, game->camera.fixedHeight};
+    const Client::Actors::ActorConstructionContext construction{game->states.terrain.current, Client::Maps::MapId{0},
+                                                                Client::Terrain::CullingScene::Game,
+                                                                game->camera.fixedHeight};
     auto created = Client::Actors::CreateActor(game->world, 0x0456, PlayerSkeletonModel, {cell.x, cell.y, 0.0f},
                                                construction, game->cloth);
     ASSERT_TRUE(created.HasValue()) << created.Error();
@@ -825,7 +827,7 @@ TEST_F(ViewportPlayersTest, TheHeroesBlessingFlagShowsText1828OnEveryApplication
     Client::Tests::RecordingTextDrawer measure{sprites};
     auto resources = game->Resources();
     resources.texts = &texts;
-    Client::Chat::ChatMessages messages{game->world.Runtime(), measure,
+    Client::Chat::ChatMessages messages{game->world, game->world.Runtime().chat, measure,
                                         [] { return Client::Core::PixelSize{640, 480}; }};
     resources.onScreenMessages = &messages;
     constexpr std::uint32_t BlessingFlag = 0x2000000;
@@ -884,7 +886,7 @@ TEST_F(ViewportPlayersTest, AnEmptyBlessingTextStillUpdatesTheMessageAreaAndTheL
     Client::Tests::RecordingTextDrawer measure{sprites};
     auto resources = game->Resources();
     resources.texts = &texts;
-    Client::Chat::ChatMessages messages{game->world.Runtime(), measure, resources.screen};
+    Client::Chat::ChatMessages messages{game->world, game->world.Runtime().chat, measure, resources.screen};
     resources.onScreenMessages = &messages;
     auto& chat = game->world.Runtime().chat;
     chat.log.entries.push_back({.name = "", .text = "previo"});
@@ -1040,7 +1042,7 @@ TEST_F(ShownEquipmentTest, ThePushedTypeCreatesTwentySparksWithoutMovingItsCell)
     EXPECT_EQ(Other().floatE4, 20.0f);
     EXPECT_EQ(Other().floatD0, 800.0f);
     EXPECT_EQ(Other().floatCC, 800.0f);
-    EXPECT_EQ(game->world.Runtime().lastSoundId, Client::Audio::SoundId{0x1b});
+    EXPECT_EQ(game->world.LastSoundId(), Client::Audio::SoundId{0x1b});
     EXPECT_EQ(Other().cellX, 138);
     EXPECT_EQ(Other().cellY, 143);
     EXPECT_EQ(game->cloth.random.State(), AfterDraws(Seed, CellDraws + 20 * 7).State());
@@ -1145,7 +1147,7 @@ TEST_F(ViewportPlayersTest, ACreatedPlayerStrikesWithTheEighteen)
     {
         SCOPED_TRACE(map);
         Load(map);
-        game->world.Runtime().heroSlot = 0;
+        game->world.HeroSlot() = 0;
         const Cell cell = FreeRow();
         const std::array<ViewportPlayerRecord, 1> records{
             {{.key = 0x0456, .isNew = true, .x = cell.x, .y = cell.y, .name = "Hornero"}}};
@@ -1164,25 +1166,25 @@ TEST_F(ViewportPlayersTest, ACreatedPlayerStrikesWithTheEighteen)
         EXPECT_EQ(actor.byte381, 1);
         EXPECT_EQ(actor.attackCount, 1);
         EXPECT_EQ(actor.attackTarget, 0);
-        EXPECT_EQ(game->world.Runtime().lastAttacker, 1);
+        EXPECT_EQ(game->world.LastAttacker(), 1);
         EXPECT_EQ(actor.hands[0].model, 0x1211);
         EXPECT_EQ(actor.hands[1].model, 0x1211);
         auto encoded = AfterDraws(created, OwnRecordDraws);
         const std::int32_t encodedSound = (encoded.Next() & 1) + 0x3c;
-        EXPECT_EQ(game->world.Runtime().lastSoundId, Client::Audio::SoundId{encodedSound});
+        EXPECT_EQ(game->world.LastSoundId(), Client::Audio::SoundId{encodedSound});
         EXPECT_EQ(game->cloth.random.State(), encoded.State());
 
         // 0x4f5181/0x4f5186: only both WORDs at 0xffff skip the rand() and the sound.
         actor.hands[0].model = Client::Kernel::NoItemModel;
         actor.hands[1].model = Client::Kernel::NoItemModel;
-        game->world.Runtime().lastSoundId.reset();
+        game->world.LastSoundId().reset();
         const auto unarmed = AfterDraws(encoded.State(), OwnRecordDraws);
         applied = Client::Actors::In::ApplyActionReply(
             Client::Protocol::Movement::Action{.key = 0x0456, .direction = 5, .action = 0x78}, game->Resources(), {},
             &Client::Combat::StartTheAttack);
         ASSERT_TRUE(applied.HasValue()) << applied.Error();
         EXPECT_EQ(actor.animation.action, 0x22);
-        EXPECT_FALSE(game->world.Runtime().lastSoundId.has_value());
+        EXPECT_FALSE(game->world.LastSoundId().has_value());
         EXPECT_EQ(game->cloth.random.State(), unarmed.State());
 
         actor.hands[0].model = Sword;
@@ -1196,7 +1198,7 @@ TEST_F(ViewportPlayersTest, ACreatedPlayerStrikesWithTheEighteen)
         // +0x38f at 2 after the two attacks: (2 & 1) + 0x23.
         EXPECT_EQ(actor.animation.action, 0x23);
         EXPECT_EQ(actor.attackCount, 3);
-        EXPECT_EQ(game->world.Runtime().lastSoundId, Client::Audio::SoundId{sound});
+        EXPECT_EQ(game->world.LastSoundId(), Client::Audio::SoundId{sound});
         EXPECT_EQ(game->cloth.random.State(), expected.State());
     }
 }
@@ -1296,7 +1298,7 @@ private:
 TEST_F(ViewportPlayersTest, TheEnteringPlayerAsksItsSlotsInTheOriginalsOrder)
 {
     Load(0);
-    game->world.Runtime().map = 24;
+    game->world.CurrentMap() = Client::Maps::MapId{24};
     const Cell cell = FreeRow();
     const std::array<ViewportPlayerRecord, 1> records{
         {{.key = 0x0050, .isNew = true, .x = cell.x, .y = cell.y, .classAndState = 0x01, .name = "Hornero"}}};

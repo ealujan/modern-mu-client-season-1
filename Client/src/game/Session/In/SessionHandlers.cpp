@@ -20,7 +20,6 @@
 #include "Social/SocialEvents.h"
 #include "Social/In/SocialReplies.h"
 #include "Kernel/IPacketSender.h"
-#include "Kernel/WorldState.h"
 #include "Session/Route.h"
 #include "Session/ServerSession.h"
 #include "Session/SessionContexts.h"
@@ -36,12 +35,18 @@ namespace Client::Session::In
 {
 namespace
 {
-template <void (*Release)(Kernel::WorldState&)> void Released(Session::ServerSession& session)
+template <typename Release> struct ReleasedPart;
+template <typename Part> struct ReleasedPart<void (*)(Part)>
+{
+    using Type = Part;
+};
+
+template <auto Release> void Released(Session::ServerSession& session)
 {
     const Kernel::WorldEntryResources* const world = session.RoutedWorld();
     if (world == nullptr)
         return;
-    Release(world->world);
+    Release(Detail::RoutedPart<typename ReleasedPart<decltype(Release)>::Type>::Of(*world, session));
     session.FinishRoutedReception({});
 }
 } // namespace

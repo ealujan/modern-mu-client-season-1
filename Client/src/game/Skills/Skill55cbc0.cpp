@@ -2,7 +2,6 @@
 
 #include "Core/Expected.h"
 #include "Protocol/Skills/Skill.h"
-#include "Models/LogicalAccess.h"
 #include "Math/OriginalAngles.h"
 #include "Combat/ActorCombat.h"
 #include "Kernel/ActorState.h"
@@ -12,11 +11,8 @@
 #include "Skills/HeroSkillCasts.h"
 #include "Skills/HeroSkillSupport.h"
 #include "Skills/HeroSkills.h"
-#include "Kernel/OwnCharacterRecord.h"
 #include "Skills/Skill4f5290.h"
-#include "Kernel/WorldRuntime.h"
 #include "Kernel/WorldState.h"
-#include "Math/Ftol.h"
 
 #include <bit>
 #include <cstddef>
@@ -66,52 +62,15 @@ ReachedCase CaseOf(std::uint8_t skill)
     }
 }
 
-std::optional<std::uint8_t> LowByteOf(double value)
-{
-    const auto truncated = Math::OriginalFtolLow(value);
-    if (!truncated)
-        return std::nullopt;
-    return static_cast<std::uint8_t>(*truncated & 0xff);
-}
-
-// 0x55d4a9..0x55d4e4 (and 0x55e150.., 0x55f409..): the published hero's X (+0x41c) and Y (+0x420), each opened and
-// closed, and the turning D3 with its angle.
-Core::Expected<void, std::string> TurnThePublishedHero(const HeroSkillContext& context, std::string_view where)
-{
-    Kernel::ActorState& published = context.world.Hero();
-    const std::uint8_t x = ReadTheSkillCell(published.cellXAccesses, published.cellX, context.random);
-    const std::uint8_t y = ReadTheSkillCell(published.cellYAccesses, published.cellY, context.random);
-    return SendTheTurn(x, y, published.angles.z, context, where);
-}
-
-// 0x55cd47..0x55d499 and 0x55d9da..0x55e133: without "webzen" and with the brake (which with 0x28 does not brake), the
-// C1 06 19.
-Core::Expected<void, std::string> StrikeTheTarget(std::uint8_t skill, const Kernel::ActorState& target,
-                                                  const HeroSkillContext& context, std::string_view where)
-{
-    if (HasTheSilentName(context.world))
-        return {};
-    const auto passes = PassesTheSkillBrake(skill, context, where);
-    if (!passes.HasValue())
-        return Core::Unexpected(passes.Error());
-    if (passes.Value())
-        SendTheSkillPacket(context, Protocol::Skills::WriteMagicAttack(skill, target.key));
-    return {};
-}
 } // namespace
 
 Core::Expected<void, std::string> UseTheSkillOnItsTarget(Kernel::ActorState& user, Kernel::ActorState& turned,
                                                          const HeroSkillContext& context)
 {
     Kernel::WorldState& world = context.world;
-    Kernel::WorldRuntime& runtime = world.Runtime();
-    const Movement::WeaponSkillRequest& request = runtime.movement.weaponSkill;
+    const Movement::WeaponSkillRequest& request = context.movement.weaponSkill;
     // 0x55cbe4..0x55cc9a: the slot's skill, with the own record opened and closed.
-    std::uint8_t skill = 0;
-    {
-        const Models::LogicalAccess own(runtime.ownRecordDepth, context.random, Models::OwnRecordCloseRandoms);
-        skill = Kernel::OwnSkillByte(world.OwnCharacter(), request.slot);
-    }
+    const std::uint8_t skill = ReadTheSlotSkill(context, request.slot);
     if (skill == 0x2b || skill == 0x2f)
         return {};
     if (skill == ThrustSkill)
@@ -156,13 +115,14 @@ Core::Expected<void, std::string> UseTheSkillOnItsTarget(Kernel::ActorState& use
     {
         // 0x55e67e..0x55e699: the key through 0x558eb0(p1, target), no rand(). With the target at −1 the original
         // leaves 0xffff, but that −1 already cut at 0x55ccd2 (Q-C1239): here the target is always in the pool.
-        const auto chosen = Combat::ChosenKeyOf(world, SlotOf(world, user), request.target, context.controlDown);
+        const auto chosen =
+            Combat::ChosenKeyOf(world, context.guild, SlotOf(world, user), request.target, context.controlDown);
         if (!chosen.HasValue())
             return Core::Unexpected(chosen.Error());
         const auto key = static_cast<std::uint16_t>(chosen.Value());
         if (!HasTheSilentName(world))
         {
-            runtime.lastShotSkill = skill;
+            world.LastShotSkill() = skill;
             // 0x55e881..0x55ea8e: the cell of p1's +0x3a8/+0x3ac and p2's heading, each the low byte of the ftol.
             const auto x = LowByteOf(static_cast<double>(user.attackPosition.x) * static_cast<double>(CellReciprocal));
             const auto y = LowByteOf(static_cast<double>(user.attackPosition.y) * static_cast<double>(CellReciprocal));

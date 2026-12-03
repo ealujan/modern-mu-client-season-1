@@ -45,9 +45,11 @@
 #include "Audio/SoundId.h"
 #include "support/TestGameServer.h"
 
+#include "Maps/MapId.h"
 #include "support/Bytes.h"
 #include "support/CharacterPackets.h"
 #include "support/EffectTextures.h"
+#include "support/FakeSceneFrameHooks.h"
 #include "support/FakeTextureStore.h"
 #include "support/GoldenDir.h"
 #include "support/PlayerActors.h"
@@ -144,11 +146,12 @@ protected:
         ASSERT_TRUE(terrain.HasValue()) << terrain.Error();
         m_loginConstructorHeight = static_cast<float>(Client::Terrain::TerrainHeightAt(
             *terrain.Value().heights, *terrain.Value().attributes, 50.0f, 50.0f, m_camera.fixedHeight));
-        m_state.RetainTerrain(LoginMap, std::move(terrain).Value());
+        m_state.RetainTerrain(Client::Maps::MapId{LoginMap}, std::move(terrain).Value());
         m_cameraInput.map = LoginMap;
         ASSERT_NO_FATAL_FAILURE(m_online.LogIn());
-        m_manager.emplace([this](SceneId id) { return MakeScene(id); }, m_target, m_online.clock,
-                          [this] { return m_online.session.Poll(); }, m_online.log);
+        m_hooks.pollNetwork = [this] { return m_online.session.Poll(); };
+        m_manager.emplace([this](SceneId id) { return MakeScene(id); }, m_target, m_online.clock, m_hooks,
+                          m_online.log);
     }
 
     std::unique_ptr<Client::Scenes::IScene> MakeScene(SceneId id)
@@ -205,7 +208,7 @@ protected:
     Client::Models::ClothWorld m_cloth;
     Client::Kernel::WorldState m_world;
     Client::Session::ModuleStates m_states;
-    Client::FrontEnd::SelectionState m_state{m_world};
+    Client::FrontEnd::SelectionState m_state{m_world, m_world.Runtime().guild};
     Client::Tests::RecordingSink m_entrySink;
     Client::Core::Log m_entryLog{m_entrySink, Client::Core::LogLevel::Debug};
     Client::Kernel::WorldEntryResources m_resources{.world = m_world,
@@ -219,6 +222,7 @@ protected:
     Client::Tests::LoggedInSession m_online{&m_resources};
     float m_loginConstructorHeight = 0.0f;
     // Destroyed first: Leave keeps the tables before the state and the store go away.
+    Client::Tests::FakeSceneFrameHooks m_hooks;
     std::optional<Client::Scenes::SceneManager> m_manager;
 };
 
@@ -233,11 +237,11 @@ TEST_F(SelectionPipelineTest, AListBeforeSelectionEnterIsOutOfTurnAndTheRequeste
     ASSERT_NO_FATAL_FAILURE(StartSelect());
     ASSERT_NO_FATAL_FAILURE(ReceiveList({WithoutPet(0)}));
     EXPECT_EQ(m_state.Slots()[0].revision, 1u);
-    EXPECT_EQ(m_state.Map(), LoginMap);
+    EXPECT_EQ(Client::Maps::Number(m_state.Map()), LoginMap);
     EXPECT_FALSE(m_state.IsInitialized());
     m_manager->Step(Client::Input::InputState{});
     EXPECT_TRUE(m_state.IsInitialized());
-    EXPECT_EQ(m_state.Map(), SelectionMap);
+    EXPECT_EQ(Client::Maps::Number(m_state.Map()), SelectionMap);
 }
 
 TEST_F(SelectionPipelineTest, RestartingTheSessionHoldsSelectionUntilAnotherListExists)
@@ -269,18 +273,18 @@ TEST_F(SelectionPipelineTest, SelectionForwardsTheLastFireworkSound)
     firework.life = 1;
     firework.light = glm::vec3(1);
     firework.transform.position = {1000, 2000, 100};
-    m_world.Runtime().lastSoundId.reset();
+    m_world.LastSoundId().reset();
 
     m_manager->Step(Client::Input::InputState{});
 
-    EXPECT_EQ(m_world.Runtime().lastSoundId, Client::Audio::SoundId{0x59});
+    EXPECT_EQ(m_world.LastSoundId(), Client::Audio::SoundId{0x59});
     EXPECT_FALSE(firework.alive);
 }
 
 TEST_F(SelectionPipelineTest, MissingWorldTablesAbortTheManagerWithoutInventingAHeight)
 {
     ASSERT_NO_FATAL_FAILURE(StartSelect());
-    m_state.BorrowTerrain(LoginMap, nullptr);
+    m_state.BorrowTerrain(Client::Maps::MapId{LoginMap}, nullptr);
     m_cameraInput.hero.z = 777.0f;
     m_online.socket.reads = {Client::Tests::CharacterListBytes({{0, "char0001"}})};
     m_manager->Poll();
@@ -303,7 +307,7 @@ TEST_F(SelectionPipelineTest, TheSelectorDrawsTheLiveRibbonAfterCharactersAndBef
     ASSERT_NO_FATAL_FAILURE(ReceiveList({Bare(0)}));
     m_manager->Step(Client::Input::InputState{});
     ASSERT_TRUE(m_state.IsInitialized());
-    ASSERT_EQ(m_state.Map(), SelectionMap);
+    ASSERT_EQ(Client::Maps::Number(m_state.Map()), SelectionMap);
     auto& ribbon = m_world.DrawTail().ribbons[0];
     ribbon.alive = true;
     ribbon.life = 3;
@@ -377,7 +381,7 @@ TEST_F(SelectionPipelineTest, PollConstructsBeforeLogicAndTheRenderGuardKeepsThe
     ASSERT_NO_FATAL_FAILURE(ReceiveList({WithoutPet(0)}));
 
     EXPECT_TRUE(m_target.frames.empty());
-    EXPECT_EQ(m_state.Map(), LoginMap);
+    EXPECT_EQ(Client::Maps::Number(m_state.Map()), LoginMap);
     EXPECT_EQ(m_cameraInput.map, LoginMap);
     EXPECT_FALSE(m_state.IsInitialized());
     EXPECT_EQ(m_state.Slots()[0].revision, 1u);
@@ -392,13 +396,13 @@ TEST_F(SelectionPipelineTest, PollConstructsBeforeLogicAndTheRenderGuardKeepsThe
     EXPECT_TRUE(m_target.frames.back().events.empty());
     EXPECT_EQ(m_state.Slots()[0].position, constructed);
     EXPECT_EQ(m_cameraInput.hero, constructed);
-    EXPECT_EQ(m_state.Map(), LoginMap);
+    EXPECT_EQ(Client::Maps::Number(m_state.Map()), LoginMap);
     EXPECT_FALSE(m_state.IsInitialized());
 
     m_manager->Step(Client::Input::InputState{});
 
     EXPECT_TRUE(m_state.IsInitialized());
-    EXPECT_EQ(m_state.Map(), SelectionMap);
+    EXPECT_EQ(Client::Maps::Number(m_state.Map()), SelectionMap);
     EXPECT_EQ(m_cameraInput.map, SelectionMap);
     EXPECT_EQ(m_state.Slots()[0].position, constructed);
     m_manager->Render(0.0f);
@@ -538,7 +542,7 @@ TEST_F(SelectionPipelineTest, TwoIdenticalAcceptedCreationsApplyBeforeTheSceneRe
     EXPECT_EQ(m_state.Slots()[0].revision, 2u);
     EXPECT_EQ(m_state.Slots()[0].position, (glm::vec3(CharacterSlots[0].position, m_loginConstructorHeight)));
     EXPECT_EQ(m_cameraInput.hero, m_state.Slots()[0].position);
-    EXPECT_EQ(m_state.Map(), LoginMap);
+    EXPECT_EQ(Client::Maps::Number(m_state.Map()), LoginMap);
     EXPECT_FALSE(m_state.IsInitialized());
     m_manager->Poll();
     EXPECT_EQ(m_state.Slots()[0].revision, 2u);
@@ -554,12 +558,12 @@ TEST_F(SelectionPipelineTest, TheLiveMapIsFiftyFourOnTheSelectionAndStaysForTheW
 {
     ASSERT_NO_FATAL_FAILURE(StartSelect());
     ASSERT_NO_FATAL_FAILURE(ReceiveList({WithoutPet(0)}));
-    EXPECT_EQ(m_world.Runtime().map, LoginMap);
+    EXPECT_EQ(Client::Maps::Number(m_world.CurrentMap()), LoginMap);
 
     m_manager->Step(Client::Input::InputState{});
 
     ASSERT_TRUE(m_state.IsInitialized());
-    EXPECT_EQ(m_world.Runtime().map, SelectionMap);
+    EXPECT_EQ(Client::Maps::Number(m_world.CurrentMap()), SelectionMap);
     const glm::vec3 constructed = m_world.Actors()[0].position;
     m_online.session.ChooseCharacter(std::uint8_t{0});
     Client::Input::InputState enter;
@@ -569,12 +573,12 @@ TEST_F(SelectionPipelineTest, TheLiveMapIsFiftyFourOnTheSelectionAndStaysForTheW
 
     ASSERT_EQ(m_manager->Current(), SceneId::WorldLoading);
     ASSERT_FALSE(m_manager->Failure().has_value());
-    EXPECT_EQ(m_world.Runtime().map, SelectionMap);
+    EXPECT_EQ(Client::Maps::Number(m_world.CurrentMap()), SelectionMap);
     EXPECT_EQ(m_world.Actors()[0].revision, 1u);
     EXPECT_EQ(m_world.Actors()[0].position, constructed);
-    EXPECT_TRUE(m_world.Runtime().drawingEnabled);
-    EXPECT_EQ(m_world.Runtime().movement.warpCounter, Client::Kernel::WorldLoadingWait);
-    EXPECT_EQ(m_world.Runtime().loadingOnceFlag, 1);
+    EXPECT_TRUE(m_world.DrawingEnabled());
+    EXPECT_EQ(m_world.Runtime().movement.warpCounter, Client::Movement::WorldLoadingWait);
+    EXPECT_EQ(m_world.LoadingOnceFlag(), 1);
     EXPECT_EQ(m_world.OwnCharacter().level, m_online.session.ChosenCharacter()->level);
 }
 
@@ -590,7 +594,7 @@ TEST_F(SelectionPipelineTest, TheCallbackAppliesAnAcceptedReceptionEvenWhenTheSa
     EXPECT_EQ(m_online.session.Failure(), SessionFailure::GameServerLost);
     EXPECT_FALSE(m_state.Failure().has_value());
     EXPECT_TRUE(m_state.HasReceivedList());
-    EXPECT_EQ(m_state.Map(), LoginMap);
+    EXPECT_EQ(Client::Maps::Number(m_state.Map()), LoginMap);
     EXPECT_FALSE(m_state.IsInitialized());
     EXPECT_EQ(m_state.Slots()[0].revision, 1u);
     const glm::vec3 constructed(CharacterSlots[0].position, m_loginConstructorHeight);
@@ -647,14 +651,14 @@ TEST_F(SelectionPipelineTest, MixedWorldFailureBeforeCharacterPreventsTheCharact
 // the FFF hands keep 0x1211 (Q-C102), so they also need their anchors' bones.
 TEST_F(SelectionPipelineTest, TheSelectionDrawingLeavesTheScanOfTheLastCharacter)
 {
-    m_world.Runtime().fullSetScan = std::nullopt;
+    m_world.FullSetScan() = std::nullopt;
     ASSERT_NO_FATAL_FAILURE(StartSelect());
     ASSERT_NO_FATAL_FAILURE(ReceiveList({Bare(0)}));
     m_manager->Step(Client::Input::InputState{});
     // The common step already needed the skeleton: it is removed only to observe the draw's guard.
     m_models.Clear();
     m_manager->Render(0.0f);
-    EXPECT_FALSE(m_world.Runtime().fullSetScan.has_value());
+    EXPECT_FALSE(m_world.FullSetScan().has_value());
 
     // One more original frame: the one from the draw without the skeleton was lost.
     auto skeleton = Client::Tests::PlayerActionsSkeleton();
@@ -672,9 +676,9 @@ TEST_F(SelectionPipelineTest, TheSelectionDrawingLeavesTheScanOfTheLastCharacter
     m_manager->Render(0.0f);
 
     ASSERT_FALSE(m_manager->Failure().has_value()) << *m_manager->Failure();
-    ASSERT_TRUE(m_world.Runtime().fullSetScan.has_value());
-    EXPECT_EQ(m_world.Runtime().fullSetScan->dword743a178, 0);
-    EXPECT_EQ(m_world.Runtime().fullSetScan->byte743a17c, 1);
+    ASSERT_TRUE(m_world.FullSetScan().has_value());
+    EXPECT_EQ(m_world.FullSetScan()->dword743a178, 0);
+    EXPECT_EQ(m_world.FullSetScan()->byte743a17c, 1);
 }
 
 // 06 § Los globos: with the list, 0x65f4b0 builds the balloons (0x63ce70) and updates them (0x63cfb0), and 0x65fe00

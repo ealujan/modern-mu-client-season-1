@@ -7,9 +7,9 @@
 #include "Events/In/EventPackets.h"
 #include "Kernel/ActorState.h"
 #include "Kernel/CameraTour.h"
+#include "Kernel/CrywolfGlobals.h"
 #include "Kernel/OwnCharacterRecord.h"
 #include "Kernel/WorldMap.h"
-#include "Kernel/WorldRuntime.h"
 #include "Kernel/WorldState.h"
 #include "Maps/MapId.h"
 #include "Models/Animation.h"
@@ -62,8 +62,7 @@ constexpr std::size_t CrywolfRankingPlaces = 5;
 class Applier
 {
 public:
-    explicit Applier(const Client::Events::In::EventPacketContext& context)
-        : m_context(context), m_world(context.world), m_runtime(context.world.Runtime())
+    explicit Applier(const Client::Events::In::EventPacketContext& context) : m_context(context), m_world(context.world)
     {
     }
 
@@ -91,14 +90,14 @@ private:
         if (auto changed = ChangeTheCrywolfState(packet.state, packet.stage); !changed.HasValue() || m_result.discarded)
             return changed;
         // 0x4033b0: +0x154 of the camera tour, which starts with 2 (Events/Crywolf/CameraTour.h).
-        m_runtime.cameraTour.stage = packet.stage;
+        m_world.CameraTour().stage = packet.stage;
         return {};
     }
 
     // 0x42fe80(estado, etapa).
     Applied ChangeTheCrywolfState(std::uint8_t state, std::uint8_t stage)
     {
-        Kernel::CrywolfGlobals& crywolf = m_runtime.crywolf;
+        Kernel::CrywolfGlobals& crywolf = m_world.Crywolf();
         Kernel::CrywolfInterface& ui = crywolf.ui;
         if (crywolf.state == state && crywolf.stage == stage)
             return {};
@@ -122,7 +121,7 @@ private:
                 }
             }
             else if (stage == Events::CrywolfEndCycleStage)
-                ResetTheCrywolfInterface(m_runtime);
+                ResetTheCrywolfInterface(m_world);
         }
         if (crywolf.state == state)
             return {};
@@ -143,19 +142,21 @@ private:
         if (m_context.dataRoot.empty())
             return Core::Unexpected(std::format("0x42ff81: la luz y el .att de World{} con el estado {} de Crywolf "
                                                 "se leen de la carpeta Data, que no llegó",
-                                                m_runtime.map + 1, static_cast<int>(state)));
+                                                Maps::Number(m_world.CurrentMap()) + 1, static_cast<int>(state)));
         static constexpr std::array<std::string_view, 3> LightNames{"TerrainLight", "TerrainLight1", "TerrainLight2"};
-        const std::int32_t map = m_runtime.map;
-        const std::string folder = std::format("World{}", map + 1);
+        const Maps::MapId map = m_world.CurrentMap();
+        const std::string folder = std::format("World{}", Maps::Number(map) + 1);
         if (m_context.terrain == nullptr)
-            return Core::Unexpected(std::format("0x42ff81: no hay terreno para la luz y el .att de World{}", map + 1));
+            return Core::Unexpected(
+                std::format("0x42ff81: no hay terreno para la luz y el .att de World{}", Maps::Number(map) + 1));
         Terrain::WorldTerrain& terrain = *m_context.terrain;
-        std::optional<std::string>& fatal = m_runtime.fatalDataMessage;
+        std::optional<std::string>& fatal = m_world.FatalDataMessage();
         if (auto light = Terrain::ReloadWorldTerrainLight(m_context.dataRoot, folder, LightNames[state],
                                                           static_cast<std::uint8_t>(map), terrain, fatal);
             !light.HasValue())
             return light;
-        const std::int32_t number = state == Events::CrywolfPeaceState ? map + 1 : map * 10 + 0xa + state;
+        const std::int32_t number =
+            state == Events::CrywolfPeaceState ? Maps::Number(map) + 1 : Maps::Number(map) * 10 + 0xa + state;
         return Terrain::ReloadWorldTerrainAttributes(m_context.dataRoot, folder, number, terrain, fatal);
     }
 
@@ -163,7 +164,7 @@ private:
 
     Applied On(const Events::CrywolfAltars& packet)
     {
-        Kernel::CrywolfInterface& ui = m_runtime.crywolf.ui;
+        Kernel::CrywolfInterface& ui = m_world.Crywolf().ui;
         ui.light = packet.light;
         ui.altars = packet.altars;
         return {};
@@ -183,34 +184,34 @@ private:
             // 0x4e1071..0x4e1142: the level (+0xe) with the own record open.
             std::int32_t level = 0;
             {
-                const Models::LogicalAccess own(m_runtime.ownRecordDepth, m_context.random,
+                const Models::LogicalAccess own(m_world.OwnRecordDepth(), m_context.random,
                                                 Models::OwnRecordCloseRandoms);
                 level = m_world.OwnCharacter().level;
             }
             if (level >= ContractLevel)
-                return Crywolf::ShowTheContractMessage(m_runtime, m_context.texts,
+                return Crywolf::ShowTheContractMessage(m_world, m_world.CurrentMap(), m_context.texts,
                                                        {.message = Crywolf::ContractLevelMessage});
-            if (auto shown = Crywolf::ShowTheContractMessage(m_runtime, m_context.texts,
+            if (auto shown = Crywolf::ShowTheContractMessage(m_world, m_world.CurrentMap(), m_context.texts,
                                                              {.message = Crywolf::ContractFailedMessage});
                 !shown.HasValue())
                 return shown;
-            return Crywolf::ShowTheContractMessage(m_runtime, m_context.texts,
+            return Crywolf::ShowTheContractMessage(m_world, m_world.CurrentMap(), m_context.texts,
                                                    {.message = Crywolf::ContractFailedSecondMessage, .line = 1});
         }
         if (packet.result != ContractSigned)
             return {};
         // 0x4e119b..0x4e11d9: the two lines, the key's altar, the hero seated and its action 0xca.
-        if (auto shown = Crywolf::ShowTheContractMessage(m_runtime, m_context.texts,
+        if (auto shown = Crywolf::ShowTheContractMessage(m_world, m_world.CurrentMap(), m_context.texts,
                                                          {.message = Crywolf::ContractSignedMessage});
             !shown.HasValue())
             return shown;
-        if (auto shown = Crywolf::ShowTheContractMessage(m_runtime, m_context.texts,
+        if (auto shown = Crywolf::ShowTheContractMessage(m_world, m_world.CurrentMap(), m_context.texts,
                                                          {.message = Crywolf::ContractSignedSecondMessage, .line = 1});
             !shown.HasValue())
             return shown;
         // 0x4e11b5..0x4e11c2: the key − 0x13c with no bound (Q-C1347).
         const std::int32_t altar = static_cast<std::int32_t>(packet.key) - FirstAltarKey;
-        if (!Crywolf::SetTheAltar(m_runtime, altar, packet.value))
+        if (!Crywolf::SetTheAltar(m_world, m_world.CurrentMap(), altar, packet.value))
             return Discard(std::format("0x435aeb: el altar {} (la clave {:#x} − 0x13c) escribe fuera de "
                                        "0x6c73cc..0x6c73d0 (Q-C1347)",
                                        altar, packet.key));
@@ -265,8 +266,8 @@ private:
 
     Applied On(const Events::CrywolfTimer& packet)
     {
-        Kernel::CrywolfGlobals& crywolf = m_runtime.crywolf;
-        if (crywolf.stage != Events::CrywolfStartStage || m_runtime.map != CrywolfMap)
+        Kernel::CrywolfGlobals& crywolf = m_world.Crywolf();
+        if (crywolf.stage != Events::CrywolfStartStage || m_world.CurrentMap() != CrywolfMap)
             return {};
         crywolf.ui.dwords723bdc[2] = packet.value4;
         crywolf.ui.dwords723bdc[3] = packet.minutes;
@@ -280,8 +281,8 @@ private:
 
     Applied On(const Events::CrywolfBoss& packet)
     {
-        Kernel::CrywolfGlobals& crywolf = m_runtime.crywolf;
-        if (!Crywolf::InTheCrywolfDefense(m_runtime))
+        Kernel::CrywolfGlobals& crywolf = m_world.Crywolf();
+        if (!Crywolf::InTheCrywolfDefense(m_world.Crywolf(), m_world.CurrentMap()))
             return {};
         Kernel::CrywolfInterface& ui = crywolf.ui;
         ui.dword723bd8 = packet.count;
@@ -300,7 +301,7 @@ private:
 
     Applied On(const Events::CrywolfRank& packet)
     {
-        Kernel::CrywolfInterface& ui = m_runtime.crywolf.ui;
+        Kernel::CrywolfInterface& ui = m_world.Crywolf().ui;
         ui.byte723bed = packet.rank;
         ui.dword723bf0 = packet.experience;
         return {};
@@ -312,7 +313,7 @@ private:
 
     Applied On(const Events::CrywolfRanking& packet)
     {
-        Kernel::CrywolfInterface& ui = m_runtime.crywolf.ui;
+        Kernel::CrywolfInterface& ui = m_world.Crywolf().ui;
         for (const Events::CrywolfRankingEntry& entry : packet.entries)
         {
             if (entry.place >= CrywolfRankingPlaces)
@@ -333,13 +334,12 @@ private:
 
     Applied On(const Events::CrywolfChaosBox& packet)
     {
-        m_runtime.chaosMix.field7d2dc9d = packet.value;
+        m_context.chaosMix.field7d2dc9d = packet.value;
         return {};
     }
 
     const Client::Events::In::EventPacketContext& m_context;
     Kernel::WorldState& m_world;
-    Kernel::WorldRuntime& m_runtime;
     Client::Events::In::EventPacketResult m_result{};
 };
 } // namespace
@@ -350,16 +350,16 @@ ApplyCrywolfPacket(const Protocol::Events::CrywolfPacket& packet, const Client::
     return Applier(context).Apply(packet);
 }
 
-void ResetTheCrywolfInterface(Kernel::WorldRuntime& runtime)
+void ResetTheCrywolfInterface(Kernel::WorldState& world)
 {
-    Kernel::CrywolfInterface& ui = runtime.crywolf.ui;
+    Kernel::CrywolfInterface& ui = world.Crywolf().ui;
     ui.float723a40 = 0.0f;
     ui.byte723ca0 = 0;
     ui.dwords723bdc = {};
     ui.dword7239f4 = -1;
     ui.dword6c73dc = 0x0a;
     // 0x42fdf8: the arrival's chosen NPC (0x6c8e54), which belongs to GameMovementState.
-    runtime.chosenNpc.index = -1;
+    world.ChosenNpc().index = -1;
     ui.dword6c73d8 = 1;
     ui.byte723bec = 0;
     // 0x42fe0d: only the first of the six.
@@ -369,10 +369,10 @@ void ResetTheCrywolfInterface(Kernel::WorldRuntime& runtime)
     ui.byte723a44 = 0;
     ui.dword723bd8 = 0;
     ui.dword6c73d4 = 0x64;
-    runtime.crywolf.state = Events::CrywolfPeaceState;
-    runtime.crywolf.stage = Events::CrywolfNoStage;
+    world.Crywolf().state = Events::CrywolfPeaceState;
+    world.Crywolf().stage = Events::CrywolfNoStage;
     ui.light = 0;
     // 0x42fe41: 0x6c8e2c, the second of the chosen targets.
-    runtime.selectedTargets[1] = -1;
+    world.SelectedTargets()[1] = -1;
 }
 } // namespace Client::Events::Crywolf::In

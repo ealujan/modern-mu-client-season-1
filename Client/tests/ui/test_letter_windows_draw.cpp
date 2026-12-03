@@ -80,7 +80,8 @@ constexpr std::string_view Hero = "Heroico";
 constexpr std::int32_t ChatX = 100;
 constexpr std::int32_t ChatY = 80;
 
-class LetterMeasure final : public ITextMeasure
+// RecordingTextDrawer's letter size, so that what is measured is what it draws.
+class DrawerMeasure final : public ITextMeasure
 {
 public:
     [[nodiscard]] TextExtent Measure(FontKind /*font*/, std::string_view text) const override
@@ -345,7 +346,7 @@ protected:
         }
     }
 
-    LetterMeasure m_letters;
+    DrawerMeasure m_letters;
     const OldWindowTexts m_texts{.notice = "Aviso", .question = "Pregunta", .yes = "Si", .no = "No", .lookup = TextOf};
     OldWindowMeasure m_measure{.measure = m_letters, .dcFont = FontKind::Normal, .screen = Screen640};
     OldWindowManager m_manager;

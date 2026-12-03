@@ -13,7 +13,6 @@
 #include "Protocol/Outgoing.h"
 #include "Protocol/CastleSiege/CastleSiege.h"
 #include "Render/Text/FontSet.h"
-#include "Render/Text/IGlyphRasterizer.h"
 #include "Ui/GameUiContext.h"
 #include "Ui/GameHudContext.h"
 #include "Chat/GameChat.h"
@@ -33,7 +32,10 @@
 #include "Ui/OldWindowBase.h"
 #include "Ui/PanelRegistry.h"
 
+#include "Session/SessionContexts.h"
 #include "support/Bytes.h"
+#include "support/CastleStates.h"
+#include "support/LetterMeasure.h"
 #include "support/SameBytes.h"
 #include "support/SceneDataFiles.h"
 #include "support/RecordingTextDrawer.h"
@@ -86,14 +88,7 @@ public:
     void Log(std::string_view) override {}
     std::vector<Client::Protocol::Outgoing> sent;
 };
-class LetterMeasure final : public Client::Render::Text::ITextMeasure
-{
-public:
-    Client::Render::Text::TextExtent Measure(Client::Render::Text::FontKind, std::string_view text) const override
-    {
-        return {static_cast<int>(text.size()) * 6, 13};
-    }
-};
+using Client::Tests::LetterMeasure;
 Client::Tables::TextTable Texts()
 {
     std::map<std::size_t, std::string> texts;
@@ -122,8 +117,8 @@ protected:
     {
         button.base.x = 10;
         button.base.y = 10;
-        m_world->Runtime().ui.pressedButton = button.base.id;
-        m_world->Runtime().mouse.releasedClick = true;
+        m_world->GameUi().pressedButton = button.base.id;
+        m_world->Mouse().releasedClick = true;
     }
     void ExpectRandoms(int count)
     {
@@ -134,21 +129,20 @@ protected:
     }
     Client::Core::Expected<void, std::string> Draw(Client::Core::PixelSize screen = {640, 480})
     {
-        auto& runtime = m_world->Runtime();
         auto& hero = m_world->Hero();
         m_sprites.Begin(screen);
         Client::Ui::GameHudContext context{.world = *m_world,
                                            .random = m_random,
-                                           .ownRecordDepth = runtime.ownRecordDepth,
+                                           .ownRecordDepth = m_world->OwnRecordDepth(),
                                            .cellXDepth = hero.cellXAccesses,
                                            .cellYDepth = hero.cellYAccesses,
-                                           .hud = runtime.hud,
-                                           .crywolfSandOverlay = runtime.crywolf.sandOverlay,
-                                           .sound = runtime.lastSoundId,
+                                           .hud = m_world->Hud(),
+                                           .crywolfSandOverlay = m_world->Crywolf().sandOverlay,
+                                           .sound = m_world->LastSoundId(),
                                            .sprites = m_sprites,
                                            .text = m_text,
                                            .texts = &m_texts};
-        return Client::CastleSiege::DrawTheCastleWindows(context);
+        return Client::CastleSiege::DrawTheCastleWindows(context, m_world->Runtime().castleSiege);
     }
     const Client::Render::DrawCommand* QuadAt(float x, float y) const
     {
@@ -201,14 +195,16 @@ protected:
     // The session's castle panels and the panels' dialog (the guild's), sending as the UI's requests.
     Client::Tests::RegisteredPanel<Client::CastleSiege::CastlePanels> m_castlePanels{
         *m_world,
+        Client::Tests::CastleStatesOf(*m_world),
         m_random,
         [this](Client::Protocol::Outgoing packet) { m_requests.SendGamePacket(std::move(packet)); },
-        &Client::Guild::AnswerThePanelDialog,
+        &Client::Session::AnswerThePanelDialog,
         &m_measure,
         &m_texts,
         nullptr};
     Client::Tests::RegisteredPanel<Client::Guild::GuildPanels> m_guildPanels{
-        *m_world, [this](Client::Protocol::Outgoing packet) { m_requests.SendGuildPacket(std::move(packet)); }};
+        *m_world, m_world->Runtime().guild, m_world->Runtime().castleSiege.data, m_world->Runtime().chat,
+        [this](Client::Protocol::Outgoing packet) { m_requests.SendGuildPacket(std::move(packet)); }};
 };
 
 TEST_F(CastleWindowsTest, RegistrationTabTwoRequestsOnlyTheNativeStates)
@@ -221,20 +217,22 @@ TEST_F(CastleWindowsTest, RegistrationTabTwoRequestsOnlyTheNativeStates)
         window.tab = 0;
         window.state = state;
         m_requests.sent.clear();
-        m_world->Runtime().mouse.leftHeld = true;
-        const auto stepped = Client::CastleSiege::StepTheCastleWindow(Context(580, 95), Client::Ui::CastleSiegePanel,
-                                                                      &Client::Guild::AnswerThePanelDialog);
+        m_world->Mouse().leftHeld = true;
+        const auto stepped = Client::CastleSiege::StepTheCastleWindow(
+            Context(580, 95), Client::Tests::CastleStatesOf(*m_world), Client::Ui::CastleSiegePanel,
+            &Client::Session::AnswerThePanelDialog);
         ASSERT_TRUE(stepped.HasValue()) << stepped.Error();
         EXPECT_EQ(window.tab, 2);
-        EXPECT_TRUE(m_world->Runtime().mouse.leftHeld);
+        EXPECT_TRUE(m_world->Mouse().leftHeld);
         const bool request = state == 1 || state == 3 || state == 5 || state == 6;
         ASSERT_EQ(m_requests.sent.size(), request ? 1u : 0u);
         if (request)
         {
             EXPECT_TRUE(SameBytes(m_requests.sent[0].packet.Bytes(), Bytes({0xc1, 3, state < 4 ? 0xb4 : 0xb5})));
         }
-        const auto repeated = Client::CastleSiege::StepTheCastleWindow(Context(580, 95), Client::Ui::CastleSiegePanel,
-                                                                       &Client::Guild::AnswerThePanelDialog);
+        const auto repeated = Client::CastleSiege::StepTheCastleWindow(
+            Context(580, 95), Client::Tests::CastleStatesOf(*m_world), Client::Ui::CastleSiegePanel,
+            &Client::Session::AnswerThePanelDialog);
         ASSERT_TRUE(repeated.HasValue()) << repeated.Error();
         EXPECT_EQ(m_requests.sent.size(), request ? 1u : 0u);
     }
@@ -247,24 +245,26 @@ TEST_F(CastleWindowsTest, HuntEntryWithExactlyTheFeeIsDeniedButOneMoreIsAccepted
     window.mode = 1;
     window.allowed = 1;
     window.fee = 100;
-    m_world->Runtime().panels.delegated.secondCastleSiege = 1;
+    m_world->Panels().delegated.secondCastleSiege = 1;
     m_world->OwnCharacter().zen = 100;
     Release(window.enter);
-    auto stepped = Client::CastleSiege::StepTheCastleWindow(Context(11, 11), Client::Ui::SecondCastleSiegePanel,
-                                                            &Client::Guild::AnswerThePanelDialog);
+    auto stepped = Client::CastleSiege::StepTheCastleWindow(Context(11, 11), Client::Tests::CastleStatesOf(*m_world),
+                                                            Client::Ui::SecondCastleSiegePanel,
+                                                            &Client::Session::AnswerThePanelDialog);
     ASSERT_TRUE(stepped.HasValue()) << stepped.Error();
     EXPECT_TRUE(m_requests.sent.empty());
-    EXPECT_EQ(m_world->Runtime().panels.delegated.panelDialog.lineCount, 2);
-    EXPECT_EQ(m_world->Runtime().panels.delegated.secondCastleSiege, 1);
+    EXPECT_EQ(m_world->Panels().delegated.panelDialog.lineCount, 2);
+    EXPECT_EQ(m_world->Panels().delegated.secondCastleSiege, 1);
     m_world->OwnCharacter().zen = 101;
     Release(window.enter);
-    stepped = Client::CastleSiege::StepTheCastleWindow(Context(11, 11), Client::Ui::SecondCastleSiegePanel,
-                                                       &Client::Guild::AnswerThePanelDialog);
+    stepped = Client::CastleSiege::StepTheCastleWindow(Context(11, 11), Client::Tests::CastleStatesOf(*m_world),
+                                                       Client::Ui::SecondCastleSiegePanel,
+                                                       &Client::Session::AnswerThePanelDialog);
     ASSERT_TRUE(stepped.HasValue()) << stepped.Error();
     ASSERT_EQ(m_requests.sent.size(), 1u);
     EXPECT_TRUE(SameBytes(Client::Network::Xor32Decode(m_requests.sent[0].packet).Bytes(),
                           Bytes({0xc1, 8, 0xb9, 5, 100, 0, 0, 0})));
-    EXPECT_EQ(m_world->Runtime().panels.delegated.secondCastleSiege, 1);
+    EXPECT_EQ(m_world->Panels().delegated.secondCastleSiege, 1);
     ExpectRandoms(3848 * 2);
 }
 
@@ -273,16 +273,17 @@ TEST_F(CastleWindowsTest, TheOtherHuntModeEntersBeforeClosingWithoutReadingMoney
     auto& window = m_world->Runtime().castleSiege.huntZone;
     window.mode = 2;
     window.fee = 0x01020304;
-    m_world->Runtime().panels.delegated.secondCastleSiege = 1;
+    m_world->Panels().delegated.secondCastleSiege = 1;
     Release(window.enter);
-    const auto stepped = Client::CastleSiege::StepTheCastleWindow(Context(11, 11), Client::Ui::SecondCastleSiegePanel,
-                                                                  &Client::Guild::AnswerThePanelDialog);
+    const auto stepped = Client::CastleSiege::StepTheCastleWindow(
+        Context(11, 11), Client::Tests::CastleStatesOf(*m_world), Client::Ui::SecondCastleSiegePanel,
+        &Client::Session::AnswerThePanelDialog);
     ASSERT_TRUE(stepped.HasValue()) << stepped.Error();
     ASSERT_EQ(m_requests.sent.size(), 2u);
     EXPECT_TRUE(SameBytes(Client::Network::Xor32Decode(m_requests.sent[0].packet).Bytes(),
                           Bytes({0xc1, 8, 0xb9, 5, 4, 3, 2, 1})));
     EXPECT_TRUE(SameBytes(m_requests.sent[1].packet.Bytes(), Bytes({0xc1, 3, 0x31})));
-    EXPECT_EQ(m_world->Runtime().panels.delegated.secondCastleSiege, 0);
+    EXPECT_EQ(m_world->Panels().delegated.secondCastleSiege, 0);
     ExpectRandoms(0);
 }
 
@@ -294,15 +295,17 @@ TEST_F(CastleWindowsTest, RegistrationChecksTheUnsignedLevelInsideItsLogicalAcce
     m_world->Actors()[0].guildStatus = 0x80;
     m_world->OwnCharacter().level = 199;
     Release(window.button);
-    auto stepped = Client::CastleSiege::StepTheCastleWindow(Context(11, 11), Client::Ui::CastleSiegePanel,
-                                                            &Client::Guild::AnswerThePanelDialog);
+    auto stepped =
+        Client::CastleSiege::StepTheCastleWindow(Context(11, 11), Client::Tests::CastleStatesOf(*m_world),
+                                                 Client::Ui::CastleSiegePanel, &Client::Session::AnswerThePanelDialog);
     ASSERT_TRUE(stepped.HasValue()) << stepped.Error();
     EXPECT_TRUE(m_requests.sent.empty());
-    EXPECT_EQ(m_world->Runtime().panels.delegated.panelDialog.lineCount, 2);
+    EXPECT_EQ(m_world->Panels().delegated.panelDialog.lineCount, 2);
     m_world->OwnCharacter().level = 200;
     Release(window.button);
-    stepped = Client::CastleSiege::StepTheCastleWindow(Context(11, 11), Client::Ui::CastleSiegePanel,
-                                                       &Client::Guild::AnswerThePanelDialog);
+    stepped =
+        Client::CastleSiege::StepTheCastleWindow(Context(11, 11), Client::Tests::CastleStatesOf(*m_world),
+                                                 Client::Ui::CastleSiegePanel, &Client::Session::AnswerThePanelDialog);
     ASSERT_TRUE(stepped.HasValue()) << stepped.Error();
     ASSERT_EQ(m_requests.sent.size(), 1u);
     EXPECT_TRUE(SameBytes(Client::Network::Xor32Decode(m_requests.sent[0].packet).Bytes(), Bytes({0xc1, 4, 0xb2, 1})));
@@ -312,15 +315,16 @@ TEST_F(CastleWindowsTest, RegistrationChecksTheUnsignedLevelInsideItsLogicalAcce
 TEST_F(CastleWindowsTest, SeniorModalBlocksTabsAndCloseAfterMarkingHover)
 {
     auto& runtime = m_world->Runtime();
-    runtime.panels.delegated.castleSiegeList = 1;
-    runtime.panels.delegated.panelDialog.opened = 5;
+    m_world->Panels().delegated.castleSiegeList = 1;
+    m_world->Panels().delegated.panelDialog.opened = 5;
     runtime.castleSiege.senior.x = 450;
-    runtime.mouse.leftHeld = true;
-    const auto stepped = Client::CastleSiege::StepTheCastleWindow(Context(590, 55), Client::Ui::CastleSiegeListPanel,
-                                                                  &Client::Guild::AnswerThePanelDialog);
+    m_world->Mouse().leftHeld = true;
+    const auto stepped = Client::CastleSiege::StepTheCastleWindow(
+        Context(590, 55), Client::Tests::CastleStatesOf(*m_world), Client::Ui::CastleSiegeListPanel,
+        &Client::Session::AnswerThePanelDialog);
     ASSERT_TRUE(stepped.HasValue()) << stepped.Error();
-    EXPECT_EQ(runtime.panels.delegated.castleSiegeListMode, 0);
-    EXPECT_EQ(runtime.ui.mouseOnUi, 1);
+    EXPECT_EQ(m_world->Panels().delegated.castleSiegeListMode, 0);
+    EXPECT_EQ(m_world->GameUi().mouseOnUi, 1);
     EXPECT_TRUE(m_requests.sent.empty());
     ExpectRandoms(0);
 }
@@ -328,7 +332,7 @@ TEST_F(CastleWindowsTest, SeniorModalBlocksTabsAndCloseAfterMarkingHover)
 TEST_F(CastleWindowsTest, RegistrationDrawCountsMarksAndUpdatesTheButtonDisabledState)
 {
     auto& runtime = m_world->Runtime();
-    runtime.panels.delegated.castleSiege = 1;
+    m_world->Panels().delegated.castleSiege = 1;
     auto& window = runtime.castleSiege.registration;
     window.tab = 1;
     window.state = 3;
@@ -351,46 +355,47 @@ TEST_F(CastleWindowsTest, RegistrationDrawCountsMarksAndUpdatesTheButtonDisabled
 TEST_F(CastleWindowsTest, SeniorTaxArrowsModifyOnlyOnTheReleasedSignalDuringDraw)
 {
     auto& runtime = m_world->Runtime();
-    runtime.panels.delegated.castleSiegeList = 1;
-    runtime.panels.delegated.castleSiegeListMode = 2;
-    runtime.mouse.pendingClick = true;
+    m_world->Panels().delegated.castleSiegeList = 1;
+    m_world->Panels().delegated.castleSiegeListMode = 2;
+    m_world->Mouse().pendingClick = true;
     runtime.castleSiege.data.SetU32(Client::CastleSiege::ChaosTaxAt, 2);
     // Draw uses its own mouse, the same as GameScene's. This test passes the position in the context below.
     m_sprites.Begin({640, 480});
     auto& hero = m_world->Actors()[0];
     Client::Ui::GameHudContext context{.world = *m_world,
                                        .random = m_random,
-                                       .ownRecordDepth = runtime.ownRecordDepth,
+                                       .ownRecordDepth = m_world->OwnRecordDepth(),
                                        .cellXDepth = hero.cellXAccesses,
                                        .cellYDepth = hero.cellYAccesses,
-                                       .hud = runtime.hud,
-                                       .crywolfSandOverlay = runtime.crywolf.sandOverlay,
-                                       .sound = runtime.lastSoundId,
+                                       .hud = m_world->Hud(),
+                                       .crywolfSandOverlay = m_world->Crywolf().sandOverlay,
+                                       .sound = m_world->LastSoundId(),
                                        .sprites = m_sprites,
                                        .text = m_text,
                                        .texts = &m_texts,
                                        .mouse = {608, 88}};
-    auto drawn = Client::CastleSiege::DrawTheCastleWindows(context);
+    auto drawn = Client::CastleSiege::DrawTheCastleWindows(context, m_world->Runtime().castleSiege);
     ASSERT_TRUE(drawn.HasValue()) << drawn.Error();
     EXPECT_EQ(runtime.castleSiege.data.U32(Client::CastleSiege::ChaosTaxAt), 2u);
-    runtime.mouse.releasedClick = true;
-    drawn = Client::CastleSiege::DrawTheCastleWindows(context);
+    m_world->Mouse().releasedClick = true;
+    drawn = Client::CastleSiege::DrawTheCastleWindows(context, m_world->Runtime().castleSiege);
     ASSERT_TRUE(drawn.HasValue()) << drawn.Error();
     EXPECT_EQ(runtime.castleSiege.data.U32(Client::CastleSiege::ChaosTaxAt), 3u);
-    EXPECT_FALSE(runtime.mouse.releasedClick);
+    EXPECT_FALSE(m_world->Mouse().releasedClick);
     ExpectRandoms(0);
 }
 
 TEST_F(CastleWindowsTest, SeniorMoneyRunsFromItsButtonThroughTheSharedEditAndEnterBeforeCleanup)
 {
     auto& runtime = m_world->Runtime();
-    runtime.panels.delegated.castleSiegeList = 1;
-    runtime.panels.delegated.castleSiegeListMode = 2;
+    m_world->Panels().delegated.castleSiegeList = 1;
+    m_world->Panels().delegated.castleSiegeListMode = 2;
     Release(runtime.castleSiege.senior.buttons[5]);
-    const auto stepped = Client::CastleSiege::StepTheCastleWindow(Context(11, 11), Client::Ui::CastleSiegeListPanel,
-                                                                  &Client::Guild::AnswerThePanelDialog);
+    const auto stepped = Client::CastleSiege::StepTheCastleWindow(
+        Context(11, 11), Client::Tests::CastleStatesOf(*m_world), Client::Ui::CastleSiegeListPanel,
+        &Client::Session::AnswerThePanelDialog);
     ASSERT_TRUE(stepped.HasValue()) << stepped.Error();
-    auto& dialog = runtime.panels.delegated.panelDialog;
+    auto& dialog = m_world->Panels().delegated.panelDialog;
     ASSERT_EQ(dialog.owner, Client::Ui::PanelDialogOwner::CastleMoney);
     ASSERT_EQ(dialog.flags, 0x12u);
     ASSERT_EQ(dialog.opened, 1234u);
@@ -398,35 +403,36 @@ TEST_F(CastleWindowsTest, SeniorMoneyRunsFromItsButtonThroughTheSharedEditAndEnt
     auto& hero = m_world->Actors()[0];
     Client::Ui::GameHudContext hud{.world = *m_world,
                                    .random = m_random,
-                                   .ownRecordDepth = runtime.ownRecordDepth,
+                                   .ownRecordDepth = m_world->OwnRecordDepth(),
                                    .cellXDepth = hero.cellXAccesses,
                                    .cellYDepth = hero.cellYAccesses,
-                                   .hud = runtime.hud,
-                                   .crywolfSandOverlay = runtime.crywolf.sandOverlay,
-                                   .sound = runtime.lastSoundId,
+                                   .hud = m_world->Hud(),
+                                   .crywolfSandOverlay = m_world->Crywolf().sandOverlay,
+                                   .sound = m_world->LastSoundId(),
                                    .sprites = m_sprites,
                                    .text = m_text,
                                    .texts = &m_texts};
-    const auto drawn = Client::Guild::DrawThePanelDialog(hud, dialog);
+    const auto drawn = Client::Guild::DrawThePanelDialog(hud, dialog, m_world->Runtime().guild);
     ASSERT_TRUE(drawn.HasValue()) << drawn.Error();
-    EXPECT_EQ(runtime.chatInput.focus, Client::Ui::ChatFocus::Dialog);
-    EXPECT_EQ(runtime.chatInput.dialogEdit.base.x, 290);
-    EXPECT_EQ(runtime.chatInput.dialogEdit.base.width, 70);
-    EXPECT_EQ(runtime.chatInput.dialogEdit.filter, 1);
-    runtime.chatInput.dialogEdit.text.SetText("16909060");
-    const Client::Chat::GameChatContext chat{
-        .world = *m_world, .random = m_random, .send = [this](Client::Protocol::Outgoing packet) {
-            m_requests.sent.push_back(std::move(packet));
-        }};
+    EXPECT_EQ(m_world->ChatInput().focus, Client::Ui::ChatFocus::Dialog);
+    EXPECT_EQ(m_world->ChatInput().dialogEdit.base.x, 290);
+    EXPECT_EQ(m_world->ChatInput().dialogEdit.base.width, 70);
+    EXPECT_EQ(m_world->ChatInput().dialogEdit.filter, 1);
+    m_world->ChatInput().dialogEdit.text.SetText("16909060");
+    const Client::Chat::GameChatContext chat{.world = *m_world,
+                                             .chat = m_world->Runtime().chat,
+                                             .random = m_random,
+                                             .send = [this](Client::Protocol::Outgoing packet)
+                                             { m_requests.sent.push_back(std::move(packet)); }};
     const auto entered = Client::Chat::PressEnterInTheGame(chat);
     ASSERT_TRUE(entered.HasValue()) << entered.Error();
     ASSERT_EQ(m_requests.sent.size(), 1u);
     EXPECT_TRUE(SameBytes(Client::Network::Xor32Decode(m_requests.sent[0].packet).Bytes(),
                           Bytes({0xc1, 8, 0xb2, 0x10, 4, 3, 2, 1})));
     EXPECT_EQ(dialog.opened, 0u);
-    EXPECT_TRUE(runtime.chatInput.dialogEdit.text.Value().empty());
-    EXPECT_EQ(runtime.chatInput.dialogEdit.base.state, Client::Ui::HiddenWindow);
-    EXPECT_EQ(runtime.chatInput.focus, Client::Ui::ChatFocus::Game);
+    EXPECT_TRUE(m_world->ChatInput().dialogEdit.text.Value().empty());
+    EXPECT_EQ(m_world->ChatInput().dialogEdit.base.state, Client::Ui::HiddenWindow);
+    EXPECT_EQ(m_world->ChatInput().focus, Client::Ui::ChatFocus::Game);
     ExpectRandoms(0);
 }
 TEST_F(CastleWindowsTest, RegisteringAMarkUsesTheFirstMatchingSlotEvenWithZeroDurabilityAndWithoutMasterStatus)
@@ -442,8 +448,9 @@ TEST_F(CastleWindowsTest, RegisteringAMarkUsesTheFirstMatchingSlotEvenWithZeroDu
     mark.durability = 0;
     m_world->Actors()[0].guildStatus = 0;
     Release(window.button);
-    const auto stepped = Client::CastleSiege::StepTheCastleWindow(Context(11, 11), Client::Ui::CastleSiegePanel,
-                                                                  &Client::Guild::AnswerThePanelDialog);
+    const auto stepped =
+        Client::CastleSiege::StepTheCastleWindow(Context(11, 11), Client::Tests::CastleStatesOf(*m_world),
+                                                 Client::Ui::CastleSiegePanel, &Client::Session::AnswerThePanelDialog);
     ASSERT_TRUE(stepped.HasValue()) << stepped.Error();
     ASSERT_EQ(m_requests.sent.size(), 1u);
     EXPECT_TRUE(
@@ -454,7 +461,7 @@ TEST_F(CastleWindowsTest, RegisteringAMarkUsesTheFirstMatchingSlotEvenWithZeroDu
 TEST_F(CastleWindowsTest, SeniorCraftFindsTheLastFourByFiveRectangleUsingTypeInsteadOfOccupied)
 {
     auto& runtime = m_world->Runtime();
-    runtime.panels.delegated.castleSiegeListMode = 3;
+    m_world->Panels().delegated.castleSiegeListMode = 3;
     m_world->Actors()[0].word1f2 = 0;
     m_world->Actors()[0].guildStatus = 0x80;
     for (auto& cell : m_world->Inventory().cells)
@@ -470,16 +477,18 @@ TEST_F(CastleWindowsTest, SeniorCraftFindsTheLastFourByFiveRectangleUsingTypeIns
             cell.occupied = 1;
         }
     Release(runtime.castleSiege.senior.buttons[6]);
-    auto stepped = Client::CastleSiege::StepTheCastleWindow(Context(11, 11), Client::Ui::CastleSiegeListPanel,
-                                                            &Client::Guild::AnswerThePanelDialog);
+    auto stepped = Client::CastleSiege::StepTheCastleWindow(Context(11, 11), Client::Tests::CastleStatesOf(*m_world),
+                                                            Client::Ui::CastleSiegeListPanel,
+                                                            &Client::Session::AnswerThePanelDialog);
     ASSERT_TRUE(stepped.HasValue()) << stepped.Error();
     ASSERT_EQ(m_requests.sent.size(), 1u);
     EXPECT_TRUE(
         SameBytes(Client::Network::Xor32Decode(m_requests.sent[0].packet).Bytes(), Bytes({0xc1, 4, 0x86, 0x12})));
     m_world->Inventory().cells[63].id = 0;
     Release(runtime.castleSiege.senior.buttons[6]);
-    stepped = Client::CastleSiege::StepTheCastleWindow(Context(11, 11), Client::Ui::CastleSiegeListPanel,
-                                                       &Client::Guild::AnswerThePanelDialog);
+    stepped = Client::CastleSiege::StepTheCastleWindow(Context(11, 11), Client::Tests::CastleStatesOf(*m_world),
+                                                       Client::Ui::CastleSiegeListPanel,
+                                                       &Client::Session::AnswerThePanelDialog);
     ASSERT_TRUE(stepped.HasValue()) << stepped.Error();
     EXPECT_EQ(m_requests.sent.size(), 1u);
     EXPECT_FALSE(runtime.chat.log.entries.empty());
@@ -489,7 +498,7 @@ TEST_F(CastleWindowsTest, SeniorCraftFindsTheLastFourByFiveRectangleUsingTypeIns
 TEST_F(CastleWindowsTest, SiegeListDrawFiltersGuildsButTheMouseTogglesTheUnfilteredNativeRow)
 {
     auto& runtime = m_world->Runtime();
-    runtime.panels.delegated.castleSiege = 1;
+    m_world->Panels().delegated.castleSiege = 1;
     m_world->Actors()[0].word1f2 = 0xffff;
     // Q-C1281: the alliance of entry −1 matches member 74's name; the index is not rejected.
     runtime.guild.members[Client::Kernel::MemberBeforeTheTable].name = {'H', 'E', 'R', 'O'};
@@ -505,14 +514,15 @@ TEST_F(CastleWindowsTest, SiegeListDrawFiltersGuildsButTheMouseTogglesTheUnfilte
     EXPECT_EQ(other, m_text.texts.end());
     ASSERT_NE(hero, m_text.texts.end());
     EXPECT_EQ(hero->y, 141);
-    runtime.mouse.pendingClick = true;
-    const auto stepped = Client::CastleSiege::StepTheCastleWindow(Context(480, 139), Client::Ui::CastleSiegePanel,
-                                                                  &Client::Guild::AnswerThePanelDialog);
+    m_world->Mouse().pendingClick = true;
+    const auto stepped =
+        Client::CastleSiege::StepTheCastleWindow(Context(480, 139), Client::Tests::CastleStatesOf(*m_world),
+                                                 Client::Ui::CastleSiegePanel, &Client::Session::AnswerThePanelDialog);
     ASSERT_TRUE(stepped.HasValue()) << stepped.Error();
     EXPECT_EQ(window.siegeGuilds[0].toggled, 1);
     EXPECT_EQ(window.siegeGuilds[1].toggled, 0);
     EXPECT_EQ(window.siegeGuildList.selection, 1);
-    EXPECT_FALSE(runtime.mouse.pendingClick);
+    EXPECT_FALSE(m_world->Mouse().pendingClick);
     EXPECT_TRUE(m_requests.sent.empty());
     ExpectRandoms(0);
 }
@@ -522,7 +532,7 @@ TEST_F(CastleWindowsTest, SiegeListDrawFiltersGuildsButTheMouseTogglesTheUnfilte
 TEST_F(CastleWindowsTest, SiegeGuildColumnsEndAtTheNativeAnchorsAtBothScreenWidths)
 {
     auto& runtime = m_world->Runtime();
-    runtime.panels.delegated.castleSiege = 1;
+    m_world->Panels().delegated.castleSiege = 1;
     m_world->Actors()[0].word1f2 = 0xffff;
     runtime.guild.members[Client::Kernel::MemberBeforeTheTable].name = {'G', 'U', 'I', 'L', 'D'};
     auto& window = runtime.castleSiege.registration;
@@ -556,7 +566,7 @@ TEST_F(CastleWindowsTest, SiegeGuildColumnsEndAtTheNativeAnchorsAtBothScreenWidt
 TEST_F(CastleWindowsTest, RegisteredGuildColumnsEndAtTheirOwnNativeAnchors)
 {
     auto& runtime = m_world->Runtime();
-    runtime.panels.delegated.castleSiege = 1;
+    m_world->Panels().delegated.castleSiege = 1;
     auto& window = runtime.castleSiege.registration;
     window.tab = 2;
     window.state = 5;
@@ -585,7 +595,7 @@ TEST_F(CastleWindowsTest, RegisteredGuildColumnsEndAtTheirOwnNativeAnchors)
 TEST_F(CastleWindowsTest, RegistrationRestoresTextureAfterItsTabUnderlinesBeforeDatesAndClose)
 {
     auto& runtime = m_world->Runtime();
-    runtime.panels.delegated.castleSiege = 1;
+    m_world->Panels().delegated.castleSiege = 1;
     runtime.castleSiege.registration.state = 1;
     runtime.castleSiege.registration.tab = 0;
     const auto drawn = Draw();
@@ -601,7 +611,7 @@ TEST_F(CastleWindowsTest, RegistrationRestoresTextureAfterItsTabUnderlinesBefore
 TEST_F(CastleWindowsTest, HuntAdminRestoresAlphaAfterTheAmountBackgroundAndBothButtonGroups)
 {
     auto& runtime = m_world->Runtime();
-    runtime.panels.delegated.secondCastleSiege = 1;
+    m_world->Panels().delegated.secondCastleSiege = 1;
     runtime.castleSiege.huntZone.mode = 3;
     const auto drawn = Draw();
     ASSERT_TRUE(drawn.HasValue()) << drawn.Error();
@@ -617,9 +627,8 @@ TEST_F(CastleWindowsTest, HuntAdminRestoresAlphaAfterTheAmountBackgroundAndBothB
 
 TEST_F(CastleWindowsTest, SeniorTaxesRestoreAlphaForBothInstructionsAndTheBalanceAfterTheirButtons)
 {
-    auto& runtime = m_world->Runtime();
-    runtime.panels.delegated.castleSiegeList = 1;
-    runtime.panels.delegated.castleSiegeListMode = 2;
+    m_world->Panels().delegated.castleSiegeList = 1;
+    m_world->Panels().delegated.castleSiegeListMode = 2;
     const auto drawn = Draw();
     ASSERT_TRUE(drawn.HasValue()) << drawn.Error();
     ExpectTextRow(201, true);
@@ -632,9 +641,8 @@ TEST_F(CastleWindowsTest, SeniorTaxesRestoreAlphaForBothInstructionsAndTheBalanc
 
 TEST_F(CastleWindowsTest, SeniorCraftWritesItsIntroductionInWhiteNormalAndItsStepsInBlackBold)
 {
-    auto& runtime = m_world->Runtime();
-    runtime.panels.delegated.castleSiegeList = 1;
-    runtime.panels.delegated.castleSiegeListMode = 3;
+    m_world->Panels().delegated.castleSiegeList = 1;
+    m_world->Panels().delegated.castleSiegeListMode = 3;
     m_world->Actors()[0].word1f2 = 0;
     m_world->Actors()[0].guildStatus = 0x80;
     const auto drawn = Draw();
@@ -662,9 +670,8 @@ TEST_F(CastleWindowsTest, SeniorCraftWritesItsIntroductionInWhiteNormalAndItsSte
 
 TEST_F(CastleWindowsTest, SeniorCraftWithoutTheMasterWritesOnlyItsRefusalInBoldPink)
 {
-    auto& runtime = m_world->Runtime();
-    runtime.panels.delegated.castleSiegeList = 1;
-    runtime.panels.delegated.castleSiegeListMode = 3;
+    m_world->Panels().delegated.castleSiegeList = 1;
+    m_world->Panels().delegated.castleSiegeListMode = 3;
     m_world->Actors()[0].word1f2 = 0;
     m_world->Actors()[0].guildStatus = 0;
     const auto drawn = Draw();
@@ -679,23 +686,23 @@ TEST_F(CastleWindowsTest, SeniorCraftWithoutTheMasterWritesOnlyItsRefusalInBoldP
 TEST_F(CastleWindowsTest, SeniorAndRegistrationTextsKeepTheLastMeasure)
 {
     auto& runtime = m_world->Runtime();
-    runtime.hud.arrowsTextWidth = 77;
-    runtime.hud.arrowsTextHeight = 9;
-    runtime.panels.delegated.castleSiege = 1;
+    m_world->Hud().arrowsTextWidth = 77;
+    m_world->Hud().arrowsTextHeight = 9;
+    m_world->Panels().delegated.castleSiege = 1;
     runtime.castleSiege.registration.state = 1;
-    runtime.panels.delegated.castleSiegeList = 1;
-    runtime.panels.delegated.castleSiegeListMode = 2;
+    m_world->Panels().delegated.castleSiegeList = 1;
+    m_world->Panels().delegated.castleSiegeListMode = 2;
     const auto drawn = Draw();
     ASSERT_TRUE(drawn.HasValue()) << drawn.Error();
     EXPECT_TRUE(std::ranges::any_of(m_text.texts, [](const auto& text) { return text.y == 140; }));
-    EXPECT_EQ(runtime.hud.arrowsTextWidth, 77);
-    EXPECT_EQ(runtime.hud.arrowsTextHeight, 9);
+    EXPECT_EQ(m_world->Hud().arrowsTextWidth, 77);
+    EXPECT_EQ(m_world->Hud().arrowsTextHeight, 9);
 }
 
 TEST_F(CastleWindowsTest, HuntAdminArrowsAreTwelveHigh)
 {
     auto& runtime = m_world->Runtime();
-    runtime.panels.delegated.secondCastleSiege = 1;
+    m_world->Panels().delegated.secondCastleSiege = 1;
     runtime.castleSiege.huntZone.mode = 3;
     const auto drawn = Draw();
     ASSERT_TRUE(drawn.HasValue()) << drawn.Error();
@@ -720,7 +727,7 @@ TEST_F(CastleWindowsTest, HuntVisitorWithoutEntryDrawsItsDisabledButtonTenLowerT
 {
     auto& runtime = m_world->Runtime();
     auto& window = runtime.castleSiege.huntZone;
-    runtime.panels.delegated.secondCastleSiege = 1;
+    m_world->Panels().delegated.secondCastleSiege = 1;
     window.mode = 1;
     window.allowed = 0;
     auto drawn = Draw();
@@ -748,14 +755,18 @@ TEST_F(CastleWindowsTest, TheStatueRecoveryGainKeepsTheTypeOfTheGateRecordReceiv
     record[Client::CastleSiege::RecordAlive] = std::byte{1};
     Client::Core::StderrSink sink;
     Client::Core::Log log(sink, Client::Core::LogLevel::Warning);
-    const Client::CastleSiege::CastleReceiveContext receive{.world = *m_world, .random = m_random, .log = log};
+    const Client::CastleSiege::CastleReceiveContext receive{.world = *m_world,
+                                                            .castle = m_world->Runtime().castleSiege,
+                                                            .chat = m_world->Runtime().chat,
+                                                            .random = m_random,
+                                                            .log = log};
     const auto applied =
         Client::CastleSiege::In::ApplyCastleSiegePacket(Castle::NpcList{.result = 1, .records = {record}}, receive);
     ASSERT_TRUE(applied.HasValue()) << applied.Error();
     auto& runtime = m_world->Runtime();
     ASSERT_EQ(runtime.castleSiege.data.U32(Client::CastleSiege::FirstStatueAt), Client::CastleSiege::GateType);
-    runtime.panels.delegated.castleSiegeList = 1;
-    runtime.panels.delegated.castleSiegeListMode = 1;
+    m_world->Panels().delegated.castleSiegeList = 1;
+    m_world->Panels().delegated.castleSiegeListMode = 1;
     const auto drawn = Draw();
     ASSERT_TRUE(drawn.HasValue()) << drawn.Error();
     EXPECT_TRUE(std::ranges::any_of(m_text.texts, [](const auto& text) { return text.text == "recuperación 0"; }));

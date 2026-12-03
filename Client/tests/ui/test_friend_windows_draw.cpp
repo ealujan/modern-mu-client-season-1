@@ -86,7 +86,8 @@ constexpr PackedColor White{0xffffffffu};
 constexpr PackedColor Black{0xff000000u};
 constexpr std::uint8_t EnterKey = 0x0d;
 
-class LetterMeasure final : public ITextMeasure
+// RecordingTextDrawer's letter size, so that what is measured is what it draws.
+class DrawerMeasure final : public ITextMeasure
 {
 public:
     [[nodiscard]] TextExtent Measure(FontKind /*font*/, std::string_view text) const override
@@ -328,7 +329,7 @@ protected:
     bool m_enterHeld = false;
     std::int32_t m_enterLatch = 0;
     std::vector<FriendSend> m_sent;
-    LetterMeasure m_letters;
+    DrawerMeasure m_letters;
     const OldWindowTexts m_texts{.notice = "Aviso", .question = "Pregunta", .yes = "Si", .no = "No", .lookup = TextOf};
     const OldWindowMeasure m_measure{.measure = m_letters, .dcFont = FontKind::Normal, .screen = Screen640};
     OldWindowManager m_manager;

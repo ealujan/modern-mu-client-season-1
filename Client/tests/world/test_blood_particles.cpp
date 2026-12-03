@@ -5,6 +5,7 @@
 #include "Math/OriginalRotation.h"
 #include "Particles/PortableParticleTrigonometry.h"
 
+#include "Maps/MapId.h"
 #include "support/ParticleDrawRecorder.h"
 
 #include <glm/ext/vector_float2.hpp>
@@ -92,7 +93,7 @@ TEST(BloodParticlesTest, TheBloodBrakesCountsItsFramesAndDiesAtTwelve)
     Particle& blood = particles.All()[0];
     Client::Particles::PortableParticleTrigonometry trigonometry;
     const float clock = 0.0f;
-    const std::int32_t map = 0;
+    const Client::Maps::MapId map{0};
     for (int step = 1; step <= 12; ++step)
     {
         SCOPED_TRACE(step);

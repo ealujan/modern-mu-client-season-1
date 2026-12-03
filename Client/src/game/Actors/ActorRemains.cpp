@@ -2,7 +2,6 @@
 
 #include "Core/Expected.h"
 #include "Crt/CrtRandom.h"
-#include "Math/HalfLifeMath.h"
 #include "Math/OriginalRotation.h"
 #include "Models/Skeleton.h"
 #include "Kernel/ActorState.h"
@@ -52,9 +51,7 @@ bool IsClean(std::uint16_t type)
 glm::vec3 BonePoint(const Kernel::ActorState& actor, std::size_t bone, const glm::vec3& offset,
                     const ActorRemainsContext& context)
 {
-    const Math::BoneTransform matrix = bone < actor.bodyPose.size() ? actor.bodyPose[bone] : Math::BoneTransform(0.0f);
-    return Math::OriginalTransformPosition(Math::OriginalMatrixOf(matrix), offset, context.modelScale,
-                                           context.modelOrigin);
+    return Math::OriginalBonePoint(actor.bodyPose, bone, offset, context.modelScale, context.modelOrigin);
 }
 } // namespace
 

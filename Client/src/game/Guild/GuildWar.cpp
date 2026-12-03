@@ -10,7 +10,6 @@
 #include "Guild/GuildPanels.h"
 #include "Guild/GuildState.h"
 #include "Guild/GuildWindow.h"
-#include "Kernel/WorldRuntime.h"
 #include "Kernel/WorldState.h"
 #include "Ui/PanelRegistry.h"
 #include "Kernel/GuildDirectory.h"
@@ -53,9 +52,8 @@ void MarkTheGuilds(Kernel::WorldState& world, std::optional<std::int32_t> rival)
     }
 }
 
-void ClearTheWar(Kernel::WorldState& world)
+void ClearTheWar(Kernel::WorldState& world, GuildState& guild)
 {
-    GuildState& guild = world.Runtime().guild;
     guild.warOn = 0;
     guild.rivalIndex = -1;
     guild.rival[0] = '\0';

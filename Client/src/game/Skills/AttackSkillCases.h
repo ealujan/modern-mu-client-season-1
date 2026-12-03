@@ -19,6 +19,11 @@ namespace Client::Kernel
 struct ActorState;
 } // namespace Client::Kernel
 
+namespace Client::Guild
+{
+struct GuildState;
+} // namespace Client::Guild
+
 // The skill cases of the attack step (0x4fd5f0; 08, P-C258): the head's switch (0x4fdeeb), the first with a target
 // (0x504372) and actions 0x38 to 0x3c (0x5042ce, 0x52e740). 06, "El paso del ataque". Each case runs until it creates
 // a model effect, a joint or a particle MuRet lacks (CL11), with the rand() before it; those that create what Effects
@@ -39,6 +44,7 @@ inline constexpr glm::vec3 BodyLight{1.0f, 1.0f, 1.0f};
 [[nodiscard]] GAME_API Core::Expected<void, std::string> StepTheHeadSkill(Kernel::ActorState& actor, std::size_t slot,
                                                                           std::uint8_t skill,
                                                                           const Actors::CharacterStepContext& context,
+                                                                          const Guild::GuildState& guild,
                                                                           const glm::vec3& light = BodyLight);
 
 // 0x504372 and its cases, with `skill` the read of +0x38e of 0x50432a and `victim` the target of +0x3a4: 1, 2, 4, 7,

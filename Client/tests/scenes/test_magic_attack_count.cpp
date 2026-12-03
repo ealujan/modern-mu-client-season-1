@@ -21,12 +21,13 @@
 #include "Kernel/OwnCharacterRecord.h"
 #include "FrontEnd/SelectionState.h"
 #include "Kernel/WorldEntryResources.h"
-#include "Kernel/WorldRuntime.h"
 #include "Kernel/WorldState.h"
 #include "Camera/GameCamera.h"
 #include "Particles/ParticleOwner.h"
 #include "Particles/Particles.h"
 
+#include "Kernel/WorldRuntime.h"
+#include "Maps/MapId.h"
 #include "support/PlayerActors.h"
 #include "support/RecordingSink.h"
 #include "Session/ModuleStates.h"
@@ -145,8 +146,7 @@ class MagicAttackCountTest : public ::testing::Test
 protected:
     MagicAttackCountTest()
     {
-        auto& runtime = m_world->Runtime();
-        runtime.hero = HeroSlot;
+        m_world->SetHero(HeroSlot);
         Caster() = Client::Tests::UnarmedPlayer();
         Caster().alive = true;
         Caster().key = CasterKey;
@@ -225,7 +225,7 @@ protected:
     MonsterModels m_fauna;
     Client::Session::ModuleStates m_states;
     std::unique_ptr<Client::Kernel::WorldState> m_world = std::make_unique<Client::Kernel::WorldState>();
-    Client::FrontEnd::SelectionState m_selection{*m_world};
+    Client::FrontEnd::SelectionState m_selection{*m_world, m_world->Runtime().guild};
     Client::Camera::GameCamera m_camera;
     Client::Camera::GameCameraInput m_input;
     Client::Models::ClothWorld m_cloth;
@@ -242,7 +242,7 @@ TEST_F(MagicAttackCountTest, TheCasterRaisesTheShineAndKeepsTheSkill)
 {
     const auto seed = m_cloth.random.State();
     ASSERT_TRUE(Apply({}).HasValue());
-    EXPECT_EQ(m_world->Runtime().lastAttacker, static_cast<std::int32_t>(CasterSlot));
+    EXPECT_EQ(m_world->LastAttacker(), static_cast<std::int32_t>(CasterSlot));
     const auto shines = Shines();
     ASSERT_EQ(shines.size(), 2u);
     for (std::size_t index = 0; index < shines.size(); ++index)
@@ -257,7 +257,7 @@ TEST_F(MagicAttackCountTest, TheCasterRaisesTheShineAndKeepsTheSkill)
         EXPECT_EQ(shine.typedOwner,
                   (Client::Particles::ParticleOwner{Client::Particles::ParticleOwnerKind::Actor, CasterSlot}));
     }
-    EXPECT_EQ(m_world->Runtime().lastSoundId, Client::Audio::SoundId{0x76});
+    EXPECT_EQ(m_world->LastSoundId(), Client::Audio::SoundId{0x76});
     EXPECT_EQ(Caster().animation.action, 0x96);
     EXPECT_EQ(Caster().byte38e, Magic);
     EXPECT_EQ(Caster().byte38eAccesses, 0);
@@ -307,7 +307,7 @@ TEST_F(MagicAttackCountTest, ThePlayerLosesItsLifeDownToZero)
     m_cloth.random = Client::Crt::CrtRandom(seed);
     ASSERT_TRUE(Apply({PlayerKey}).HasValue());
     EXPECT_EQ(m_world->OwnCharacter().life, 100 - 0x30);
-    EXPECT_EQ(m_world->Runtime().ownRecordDepth, 0);
+    EXPECT_EQ(m_world->OwnRecordDepth(), 0);
     Client::Crt::CrtRandom expected(seed);
     expected.Discard(SkillCloseRandoms + 1 + OwnRecordCloseRandoms);
     EXPECT_EQ(m_cloth.random.State(), expected.State());
@@ -328,7 +328,7 @@ TEST_F(MagicAttackCountTest, AnUnknownCasterIsTheGhostSlot)
     for (const std::int32_t map : {0, 2})
     {
         SCOPED_TRACE(map);
-        m_world->Runtime().map = map;
+        m_world->CurrentMap() = Client::Maps::MapId{map};
         m_world->DrawTail().damage = {};
         m_world->Actors()[Ghost] = ActorState{};
         Target(FirstSlot).animation.action = 0;
@@ -341,7 +341,7 @@ TEST_F(MagicAttackCountTest, AnUnknownCasterIsTheGhostSlot)
         const auto applied = Apply({FirstKey}, 0x0999);
         ASSERT_TRUE(applied.HasValue()) << applied.Error();
         const ActorState& ghost = m_world->Actors()[Ghost];
-        EXPECT_EQ(m_world->Runtime().lastAttacker, static_cast<std::int32_t>(Ghost));
+        EXPECT_EQ(m_world->LastAttacker(), static_cast<std::int32_t>(Ghost));
         EXPECT_EQ(Shines().size(), shinesBefore + 2);
         EXPECT_EQ(ghost.animation.action, 0);
         EXPECT_EQ(ghost.byte38e, Magic);
@@ -366,7 +366,7 @@ TEST_F(MagicAttackCountTest, AMonsterCasterTakesTheActionOfItsModel)
     for (const std::int32_t map : {0, 2})
     {
         SCOPED_TRACE(map);
-        m_world->Runtime().map = map;
+        m_world->CurrentMap() = Client::Maps::MapId{map};
         Caster().type = MonsterModel;
         Caster().animation = {};
         Caster().byte381 = 0;

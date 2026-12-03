@@ -45,6 +45,11 @@ namespace Client::Assets
 class FaunaModels;
 } // namespace Client::Assets
 
+namespace Client::Chat
+{
+struct ChatRuntime;
+} // namespace Client::Chat
+
 namespace Client::Terrain
 {
 struct WorldTerrain;
@@ -52,6 +57,15 @@ struct WorldTerrain;
 
 namespace Client::CastleSiege
 {
+struct CastleSiegeState;
+
+// The castle's own state and the chat its messages go to.
+struct CastleStates
+{
+    CastleSiegeState& castle;
+    Chat::ChatRuntime& chat;
+};
+
 // The GameServer: the C1 that B2 02 with 1 sends (0x4df1a0).
 using CastleSender = std::function<void(Protocol::Outgoing)>;
 
@@ -63,6 +77,8 @@ using PanelDialogAnswerer = Core::Expected<bool, std::string> (*)(Kernel::WorldS
 struct CastleReceiveContext
 {
     Kernel::WorldState& world;
+    CastleSiegeState& castle;
+    Chat::ChatRuntime& chat;
     // The CRT's rand(): what B2 00 opens (0x6599a0) goes through the panel registry.
     Crt::CrtRandom& random;
     // What is discarded (a record that would fall outside 0x7d5c504..0x7d5c658, Q-C1360) goes to the log.

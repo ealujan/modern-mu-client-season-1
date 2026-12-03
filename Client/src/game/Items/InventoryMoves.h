@@ -58,7 +58,6 @@ enum class CursorGrid : std::uint8_t;
 namespace Client::Kernel
 {
 struct WorldEntryResources;
-struct WorldRuntime;
 } // namespace Client::Kernel
 
 namespace Client::Protocol::Social
@@ -68,6 +67,7 @@ struct TradeResult;
 
 namespace Client::Items
 {
+struct ItemsState;
 
 // What the UI steps and MoveHero ask from outside to move items. Empty or nullptr: what needs it stops.
 struct InventoryServices
@@ -143,6 +143,7 @@ struct GridCell
 struct InventoryMoveContext
 {
     Kernel::WorldState& world;
+    ItemsState& items;
     Crt::CrtRandom& random;
     const InventoryServices& services;
 };
@@ -321,7 +322,7 @@ struct OtherGridDrop
 // with the shop open, the C1 04 3F 03 in C3 and, with the lock released, the 24 from grid 4 to 4. `inventoryOpen` and
 // `panels` are not used.
 // What opens the own shop's price dialog, 0x5eba70(2), which the shop lends (PersonalShop::OpenTheShopDialog).
-using PriceDialogOpener = void (*)(Kernel::WorldRuntime& runtime);
+using PriceDialogOpener = void (*)(Kernel::WorldState& world);
 
 [[nodiscard]] Core::Expected<bool, std::string>
 DropOnTheShopGrid(const InventoryMoveContext& context, const GridDrop& drop, PriceDialogOpener openThePriceDialog);
@@ -381,7 +382,8 @@ using TradeResultApplier = Core::Expected<void, std::string> (*)(const Protocol:
 
 // A short 23 (07 Q-C1240): of 0x4d10d0, the dropped slot (0x6c82ec) at −1, which it writes on every path, and with
 // pkt[3] other than 0 the cursor emptied (0x7879fbc at 0, 0x4d13c7), also on every path that reads pkt[4].
-GAME_API void ApplyShortDropResult(const Protocol::Items::ShortDropResult& result, Kernel::WorldState& world);
+GAME_API void ApplyShortDropResult(const Protocol::Items::ShortDropResult& result, ItemsState& items,
+                                   Kernel::WorldState& world);
 
 // 0x5bd750 on the grid (0x5bde68.. and 0x5bdfcc..): the footprint of `origin`'s item, from its column and its row.
 Core::Expected<void, std::string> RemoveFromTheGrid(const InventoryMoveContext& context,

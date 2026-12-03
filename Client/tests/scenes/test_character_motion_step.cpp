@@ -5,11 +5,11 @@
 #include "Crt/CrtRandom.h"
 #include "Data/Terrain/TerrainAttributes.h"
 #include "Data/Terrain/TerrainHeights.h"
+#include "Maps/MapId.h"
 #include "Models/Skeleton.h"
 #include "Kernel/ActorState.h"
 #include "Actors/PlayerActionSpeeds.h"
 #include "Kernel/OwnCharacterRecord.h"
-#include "Kernel/WorldRuntime.h"
 #include "Kernel/WorldState.h"
 #include "Terrain/TerrainCulling.h"
 #include "Terrain/WorldTerrain.h"
@@ -33,8 +33,8 @@ class CharacterMotionStepTest : public ::testing::Test
 protected:
     void SetUp() override
     {
-        m_world.Runtime().map = 0;
-        m_world.Runtime().hero = 0;
+        m_world.CurrentMap() = Client::Maps::MapId{0};
+        m_world.SetHero(0);
         m_trapezoid.everything = true;
         m_terrain.attributes = std::make_unique<Client::Data::Terrain::TerrainAttributes>();
         m_terrain.heights = std::make_unique<Client::Data::Terrain::TerrainHeights>();
@@ -129,8 +129,8 @@ TEST_F(GoldenCharacterMotionStep, RealWalkUpdatesSafeZoneFromTheCellAheadInLoren
     {
         SCOPED_TRACE(border.map);
         Client::Kernel::WorldState world;
-        world.Runtime().map = border.map;
-        world.Runtime().hero = 0;
+        world.CurrentMap() = Client::Maps::MapId{border.map};
+        world.SetHero(0);
         const Client::Terrain::TerrainPolygon trapezoid{.everything = true};
         auto loaded = Client::Terrain::LoadWorldTerrain(m_dataRoot, border.map);
         ASSERT_TRUE(loaded.HasValue()) << (loaded.HasValue() ? "" : loaded.Error());
@@ -170,7 +170,7 @@ TEST_F(GoldenCharacterMotionStep, RealWalkUpdatesSafeZoneFromTheCellAheadInLoren
 
 TEST_F(CharacterMotionStepTest, WalkingHeroRequestsItsSoundWithoutStoppingTheWorldStep)
 {
-    m_world.Runtime().hero = 1;
+    m_world.SetHero(1);
     m_world.OwnCharacter().ClearEquipmentForEntry();
     auto& actor = Actor();
     actor.animation.action = 13;

@@ -6,7 +6,6 @@
 #include "Render/Text/TextLayout.h"
 #include "CastleSiege/CastleWindowSupport.h"
 #include "Ui/GameHudContext.h"
-#include "Kernel/WorldRuntime.h"
 #include "Kernel/WorldState.h"
 #include "CastleSiege/CastleSiegeState.h"
 #include "Ui/OldControls.h"
@@ -45,10 +44,9 @@ Core::Expected<void, std::string> Head(Ui::GameHudContext& context, Ui::OldList&
     sprites.ColorQuad(static_cast<float>(base.x - 1), static_cast<float>(base.y - base.height - 1),
                       static_cast<float>(base.width + 1), static_cast<float>(base.height + 2));
     Ui::OldDraw::WhiteWithTexture(sprites);
-    Ui::OldDraw::DrawTheListBar(sprites, list, count,
-                                {.mouseX = context.mouse.x,
-                                 .mouseY = context.mouse.y,
-                                 .leftClick = context.world.Runtime().mouse.pendingClick});
+    Ui::OldDraw::DrawTheListBar(
+        sprites, list, count,
+        {.mouseX = context.mouse.x, .mouseY = context.mouse.y, .leftClick = context.world.Mouse().pendingClick});
     constexpr std::array<std::uint32_t, 4> SiegeHeaders{0x76ca724, 0x772d07c, 0x772d1a8, 0x772d2d4};
     constexpr std::array<std::uint32_t, 3> RegisteredHeaders{0x76ca724, 0x7732860, 0x773298c};
     constexpr std::array<std::int32_t, 4> SiegeLeft{5, 63, 98, 123};

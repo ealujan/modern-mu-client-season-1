@@ -1,5 +1,6 @@
 #include "Core/Expected.h"
 #include "Crt/CrtRandom.h"
+#include "Maps/MapId.h"
 #include "Math/OriginalRotation.h"
 #include "Actors/ActorDying.h"
 #include "Kernel/ActorState.h"
@@ -115,7 +116,9 @@ TEST(ActorDyingTest, TheFastOneAndTheSlowOne)
         ActorState fast = Dying();
         fast.type = 0x172;
         ASSERT_TRUE(
-            StepActorDying(fast, Slot, {.map = map, .scene = SceneId::CharacterSelect, .random = random}).HasValue());
+            StepActorDying(fast, Slot,
+                           {.map = Client::Maps::MapId{map}, .scene = SceneId::CharacterSelect, .random = random})
+                .HasValue());
         EXPECT_FLOAT_EQ(fast.dyingTime, map == 7 ? 0.05f : 0.02f);
     }
     for (const std::int32_t level : {100, 250, 99, -5})
@@ -152,8 +155,8 @@ TEST(ActorDyingTest, TheBloodCastleFlight)
     ActorState still = flying;
     still.byte1a1 = 0;
 
-    ASSERT_TRUE(StepActorDying(flying, Slot, {.map = 11, .random = random}).HasValue());
-    ASSERT_TRUE(StepActorDying(still, Slot, {.map = 11, .random = random}).HasValue());
+    ASSERT_TRUE(StepActorDying(flying, Slot, {.map = Client::Maps::MapId{11}, .random = random}).HasValue());
+    ASSERT_TRUE(StepActorDying(still, Slot, {.map = Client::Maps::MapId{11}, .random = random}).HasValue());
 
     EXPECT_EQ(flying.floatD0, 12.0f);
     EXPECT_EQ(flying.floatE4, 8.0f);
@@ -196,7 +199,8 @@ TEST(ActorDyingTest, ChaosCastleSparksOnTheOddSteps)
             ++soundRequests;
         };
         const auto stepped = StepActorDying(
-            actor, Slot, {.map = 18, .random = random, .particles = &particles, .soundRequest = requestSound});
+            actor, Slot,
+            {.map = Client::Maps::MapId{18}, .random = random, .particles = &particles, .soundRequest = requestSound});
         if (probe.sparks)
         {
             ASSERT_TRUE(stepped.HasValue()) << stepped.Error();
@@ -239,7 +243,7 @@ TEST(ActorDyingTest, MissingChaosCastleParticlesKeepsTheOffsetAndFirstSparkDraws
     actor.dying = 15;
     CrtRandom random(Seed);
 
-    const auto stepped = StepActorDying(actor, Slot, {.map = 18, .random = random});
+    const auto stepped = StepActorDying(actor, Slot, {.map = Client::Maps::MapId{18}, .random = random});
 
     EXPECT_TRUE(CutsAt(stepped, "0x4fbba8"));
     EXPECT_EQ(random.State(), After(Seed, 5).State());
@@ -260,7 +264,7 @@ TEST(ActorDyingTest, AFullChaosCastlePoolSkipsTheExplosionAndItsSound)
 
     const auto stepped =
         StepActorDying(actor, Slot,
-                       {.map = 18,
+                       {.map = Client::Maps::MapId{18},
                         .random = random,
                         .particles = &particles,
                         .soundRequest = [&soundRequests](Client::Audio::SoundId) { ++soundRequests; }});
@@ -370,7 +374,8 @@ TEST(ActorDyingTest, AtlansBlowsFourBubbles)
     const auto y = static_cast<float>((expected.Next() & 0x7f) - 0x40);
     const auto z = static_cast<float>(expected.Next() & 0xff);
 
-    ASSERT_TRUE(StepActorDying(actor, Slot, {.map = 7, .random = random, .particles = &particles}).HasValue());
+    ASSERT_TRUE(StepActorDying(actor, Slot, {.map = Client::Maps::MapId{7}, .random = random, .particles = &particles})
+                    .HasValue());
 
     EXPECT_EQ(random.State(), After(Seed, 4 * (3 + 2)).State());
     for (std::size_t bubble = 0; bubble < 4; ++bubble)
@@ -384,10 +389,11 @@ TEST(ActorDyingTest, AtlansBlowsFourBubbles)
 
     CrtRandom other(Seed);
     ActorState elsewhere = Dying();
-    ASSERT_TRUE(
-        StepActorDying(elsewhere, Slot, {.map = 7, .scene = SceneId::CharacterSelect, .random = other}).HasValue());
+    ASSERT_TRUE(StepActorDying(elsewhere, Slot,
+                               {.map = Client::Maps::MapId{7}, .scene = SceneId::CharacterSelect, .random = other})
+                    .HasValue());
     EXPECT_EQ(other.State(), Seed);
-    const auto cut = StepActorDying(elsewhere, Slot, {.map = 7, .random = other});
+    const auto cut = StepActorDying(elsewhere, Slot, {.map = Client::Maps::MapId{7}, .random = other});
     EXPECT_TRUE(CutsAt(cut, "0x4fbdec")) << (cut.HasValue() ? "" : cut.Error());
 }
 } // namespace

@@ -3,6 +3,7 @@
 #include "Core/Expected.h"
 #include "Core/PixelSize.h"
 #include "GameApi.h"
+#include "Tables/AddedEmotes.h"
 #include "Tables/ItemSetTables.h"
 #include "Tables/ItemTable.h"
 #include "Tables/TextTable.h"
@@ -12,7 +13,6 @@
 #include "Tables/MacroFile.h"
 
 #include <array>
-#include <cstdint>
 #include <functional>
 #include <optional>
 #include <span>
@@ -56,6 +56,7 @@ class WorldState;
 // whom they whisper to does not go to the log. *Static*.
 namespace Client::Chat
 {
+struct ChatRuntime;
 
 // Who sends the chat packets (Session::ServerSession::WorldSender). Empty, nothing is sent.
 using ChatSender = std::function<void(Protocol::Outgoing)>;
@@ -63,6 +64,7 @@ using ChatSender = std::function<void(Protocol::Outgoing)>;
 struct GameChatContext
 {
     Kernel::WorldState& world;
+    ChatRuntime& chat;
     // The cloth's rand(): 0x554a40's own record spends it on closing.
     Crt::CrtRandom& random;
     // Text.bmd: the commands, the notices and the filter's "...". Without it, the first one read is the error.
@@ -74,6 +76,8 @@ struct GameChatContext
     std::span<const std::string> filter{};
     // Those of FilterName.bmd, which 0x622c70 checks with Filter.bmd in the new guild's name (0x654f80).
     std::span<const std::string> filterName{};
+    // MuRet's added emotes (Tables::TablesState::addedEmotes), tried after the original's.
+    std::span<const Tables::AddedEmote> addedEmotes{};
     // GetTextExtentPointA on the texts' DC, which 0x555190 uses when splitting. Without it, a notice is the error.
     const Render::Text::ITextMeasure* measure = nullptr;
     Core::PixelSize screen{640, 480};
@@ -99,10 +103,11 @@ struct GameChatContext
         requestShopItems{};
 };
 
-// 0x6a0c01 (atoi) → 0x6a0b76 (the CRT's atol) with the "C" locale: the blanks (the space and 0x09 to 0x0d), a '-' or
-// a '+' and the digits, with the count in 32 bits that wraps around silently; with '-', negated. Used by Enter with
-// the zen typed (0x4b5574) and by the shop price's OK (0x6261ea).
-[[nodiscard]] std::int32_t AtoiLikeTheCrt(std::string_view text);
+// Sends a packet over the game socket with send(), without the queue (0x5e494b, 0x424610). With the socket at −1
+// (`send` empty) it sends nothing and goes on, like the original; without the session context (the tests that do not
+// check it), it stops.
+[[nodiscard]] GAME_API Core::Expected<void, std::string> SendRaw(const GameChatContext* chat, Protocol::Outgoing packet,
+                                                                 std::string_view where);
 
 // The step's WM_CHAR messages, in their order: Tab (TabChar) to the WndProc (0x4b4f12), Enter (EnterChar) to the
 // WndProc (PressEnterInTheGame), and the rest to the focused EDIT (Backspace erases; without a focused EDIT, the game

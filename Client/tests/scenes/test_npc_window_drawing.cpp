@@ -4,6 +4,7 @@
 #include "Core/Expected.h"
 #include "Core/PixelSize.h"
 #include "Crt/CrtRandom.h"
+#include "Maps/MapId.h"
 #include "Tables/TextTable.h"
 #include "Models/LogicalAccess.h"
 #include "Render/SpriteBatch.h"
@@ -11,7 +12,6 @@
 #include "Render/Text/FontSet.h"
 #include "Render/Text/TextStyle.h"
 #include "Render/PackedColor.h"
-#include "Kernel/ActorState.h"
 #include "Ui/GameHudContext.h"
 #include "Npc/NpcWindowState.h"
 #include "Kernel/NpcGrids.h"
@@ -24,6 +24,7 @@
 #include "Ui/PanelRegistry.h"
 #include "Kernel/ItemState.h"
 #include "Audio/SoundId.h"
+#include "support/GameHudContexts.h"
 #include "support/RecordingTextDrawer.h"
 #include "support/SceneDataFiles.h"
 
@@ -151,7 +152,7 @@ protected:
     NpcWindowDrawingTest() : m_world(std::make_unique<WorldState>()), m_text(m_sprites)
     {
         m_sprites.Begin(Screen640);
-        m_world->Runtime().map = GetParam();
+        m_world->CurrentMap() = Client::Maps::MapId{GetParam()};
     }
 
     Client::Kernel::WorldRuntime& Runtime()
@@ -161,29 +162,19 @@ protected:
 
     GameHudContext Context(std::int32_t x, std::int32_t y, bool projecting = false, bool leftDown = false)
     {
-        Client::Kernel::WorldRuntime& runtime = Runtime();
-        Client::Kernel::ActorState& hero = m_world->Hero();
-        return GameHudContext{.world = *m_world,
-                              .random = m_random,
-                              .ownRecordDepth = runtime.ownRecordDepth,
-                              .cellXDepth = hero.cellXAccesses,
-                              .cellYDepth = hero.cellYAccesses,
-                              .hud = runtime.hud,
-                              .crywolfSandOverlay = runtime.crywolf.sandOverlay,
-                              .sound = m_sound,
-                              .projecting = projecting,
-                              .sprites = m_sprites,
-                              .text = m_text,
-                              .texts = m_drawnTexts,
-                              .mouse = {.x = x, .y = y},
-                              .leftDown = leftDown};
+        GameHudContext context = Client::Tests::HudContextOf(*m_world, m_random, m_sound, m_sprites, m_text);
+        context.projecting = projecting;
+        context.texts = m_drawnTexts;
+        context.mouse = {.x = x, .y = y};
+        context.leftDown = leftDown;
+        return context;
     }
 
     Client::Core::Expected<void, std::string> DrawTheShop(std::int32_t x, std::int32_t y, bool projecting = false)
     {
         GameHudContext context = Context(x, y, projecting);
         Client::Ui::PanelRegistry panels(*m_world, m_random);
-        return Client::Npc::DrawTheNpcShop(context, panels);
+        return Client::Npc::DrawTheNpcShop(context, panels, Runtime().npcWindows, Runtime().castleSiege.taxes);
     }
 
     Client::Core::Expected<void, std::string> DrawTheWarehouse(std::int32_t x, std::int32_t y, bool leftDown = false)
@@ -197,16 +188,16 @@ protected:
     // grid (the type at 0xffff) leave it.
     void Open()
     {
-        Runtime().panels.npcShop = 1;
-        for (Client::Kernel::ItemState& cell : Runtime().npcGrids.grid)
+        m_world->Panels().npcShop = 1;
+        for (Client::Kernel::ItemState& cell : m_world->NpcGrids().grid)
             cell.id = Client::Kernel::EmptyOwnItemId;
     }
 
     // The warehouse open as the 31 with the empty grid leaves it, with the level and the stored zen.
     void OpenTheWarehouse(std::uint16_t level, std::uint32_t zen)
     {
-        Runtime().panels.warehouse = 1;
-        for (Client::Kernel::ItemState& cell : Runtime().npcGrids.grid)
+        m_world->Panels().warehouse = 1;
+        for (Client::Kernel::ItemState& cell : m_world->NpcGrids().grid)
             cell.id = Client::Kernel::EmptyOwnItemId;
         m_world->OwnCharacter().level = level;
         m_world->OwnCharacter().warehouseZen = zen;
@@ -232,7 +223,7 @@ protected:
 // 0x5f7180: position, instructions and buttons kept on every map of the NPC window.
 TEST_P(NpcWindowDrawingTest, ThePanel2000DrawsTheAcceptanceAndBothButtons)
 {
-    Runtime().panels.panel2000 = 1;
+    m_world->Panels().panel2000 = 1;
     std::map<std::size_t, std::string> texts;
     for (std::size_t index = 462; index < 470; ++index)
         texts[index] = "Instruccion";
@@ -243,15 +234,15 @@ TEST_P(NpcWindowDrawingTest, ThePanel2000DrawsTheAcceptanceAndBothButtons)
     m_drawnTexts = &table;
     for (const bool accepted : {false, true})
     {
-        Runtime().panels.field78abb08 = accepted ? 1 : 0;
+        m_world->Panels().field78abb08 = accepted ? 1 : 0;
         m_sprites.Begin(Screen640);
         m_text.texts.clear();
         GameHudContext context = Context(0, 0, false);
         Client::Ui::PanelRegistry panels(*m_world, m_random);
         const auto drawn = Client::Npc::DrawThePanel2000(context, panels);
         ASSERT_TRUE(drawn.HasValue()) << drawn.Error();
-        EXPECT_EQ(Runtime().hud.inventoryX, 450);
-        EXPECT_EQ(Runtime().hud.inventoryY, 0);
+        EXPECT_EQ(m_world->Hud().inventoryX, 450);
+        EXPECT_EQ(m_world->Hud().inventoryY, 0);
         const auto quads = TexturedQuadsOf(m_sprites);
         ASSERT_EQ(quads.size(), 6u);
         ExpectQuadAt(quads[0], 0x104, 450, 0, 190, 256);
@@ -275,14 +266,14 @@ TEST_P(NpcWindowDrawingTest, ThePanel2000DrawsTheAcceptanceAndBothButtons)
 // 0x5f4736..0x5f473d: closed, only the query of the protected byte (1 rand()); the corner stays as it was.
 TEST_P(NpcWindowDrawingTest, TheClosedShopOnlySpendsItsQuery)
 {
-    Runtime().ui.npcWindowX = 7;
+    m_world->GameUi().npcWindowX = 7;
     const CrtRandom expected = Advanced(m_random, 1);
 
     ASSERT_TRUE(DrawTheShop(0, 0).HasValue());
 
     EXPECT_EQ(m_random.State(), expected.State());
     EXPECT_TRUE(QuadsOf(m_sprites).empty());
-    EXPECT_EQ(Runtime().ui.npcWindowX, 7);
+    EXPECT_EQ(m_world->GameUi().npcWindowX, 7);
 }
 
 // 0x5f4743..0x5f4a40: the corner (0x104, 0), the background, the 120 cells, the title and the tax (sprintf with
@@ -292,15 +283,15 @@ TEST_P(NpcWindowDrawingTest, TheShopDrawsItsBackGridTitleTaxAndTwoButtons)
 {
     Open();
     Runtime().castleSiege.taxes.shop = 3;
-    Runtime().npcGrids.grid[8 + 3].id = 0x0c0e;
+    m_world->NpcGrids().grid[8 + 3].id = 0x0c0e;
     const CrtRandom expected = Advanced(m_random, 1);
 
     const auto drawn = DrawTheShop(0, 0);
 
     ASSERT_TRUE(drawn.HasValue()) << drawn.Error();
     EXPECT_EQ(m_random.State(), expected.State());
-    EXPECT_EQ(Runtime().ui.npcWindowX, 0x104);
-    EXPECT_EQ(Runtime().ui.npcWindowY, 0);
+    EXPECT_EQ(m_world->GameUi().npcWindowX, 0x104);
+    EXPECT_EQ(m_world->GameUi().npcWindowY, 0);
     const std::vector<DrawnQuad> quads = TexturedQuadsOf(m_sprites);
     ASSERT_EQ(quads.size(), 2 + GridCells + 2);
     ExpectQuadAt(quads[0], 0x104, Left, 0.0f, 190.0f, 256.0f);
@@ -323,14 +314,14 @@ TEST_P(NpcWindowDrawingTest, TheShopDrawsItsBackGridTitleTaxAndTwoButtons)
     EXPECT_EQ(texts[1].text, "Impuesto 3%");
     EXPECT_EQ(std::tuple(texts[1].x, texts[1].y), std::tuple(0x104 + 0x23, 0x14));
     EXPECT_TRUE(texts[1].windowed);
-    EXPECT_EQ(Runtime().hud.dcFont, FontKind::Bold);
+    EXPECT_EQ(m_world->Hud().dcFont, FontKind::Bold);
 }
 
 // 0x5f4882..0x5f49af: with the shop mode at 1 (sell), buy is drawn pressed and sell released.
 TEST_P(NpcWindowDrawingTest, TheShopModePressesBuyOrSell)
 {
     Open();
-    Runtime().panels.repairCursor = 1;
+    m_world->Panels().repairCursor = 1;
 
     ASSERT_TRUE(DrawTheShop(0, 0).HasValue());
 
@@ -346,7 +337,7 @@ TEST_P(NpcWindowDrawingTest, TheShopModePressesBuyOrSell)
 TEST_P(NpcWindowDrawingTest, TheRepairingShopDrawsRepairAndItsPrice)
 {
     Open();
-    Runtime().panels.field78abb09 = 1;
+    m_world->Panels().field78abb09 = 1;
     Runtime().npcWindows.repairAllPrice = 1234567;
     const CrtRandom expected = Advanced(m_random, 1);
 
@@ -383,8 +374,8 @@ TEST_P(NpcWindowDrawingTest, TheRepairingShopDrawsRepairAndItsPrice)
 TEST_P(NpcWindowDrawingTest, TheRepairModePressesRepairAndBigPricesAreRed)
 {
     Open();
-    Runtime().panels.field78abb09 = 1;
-    Runtime().panels.repairMode = 1;
+    m_world->Panels().field78abb09 = 1;
+    m_world->Panels().repairMode = 1;
     Runtime().npcWindows.repairAllPrice = -1;
 
     ASSERT_TRUE(DrawTheShop(0, 0).HasValue());
@@ -403,7 +394,7 @@ TEST_P(NpcWindowDrawingTest, TheRepairModePressesRepairAndBigPricesAreRed)
 TEST_P(NpcWindowDrawingTest, AButtonUnderTheMouseShowsItsHelp)
 {
     Open();
-    Runtime().panels.field78abb09 = 1;
+    m_world->Panels().field78abb09 = 1;
     for (const auto& [x, y, help] :
          {std::tuple{285, 365, "Comprar"}, std::tuple{308, 388, "Comprar"}, std::tuple{315, 370, "Vender"},
           std::tuple{345, 365, "Reparar"}, std::tuple{284, 365, ""}, std::tuple{309, 365, ""}, std::tuple{285, 389, ""},
@@ -442,17 +433,17 @@ TEST_P(NpcWindowDrawingTest, AButtonUnderTheMouseShowsItsHelp)
 TEST_P(NpcWindowDrawingTest, RepairAllSpendsThePendingClick)
 {
     Open();
-    Runtime().panels.field78abb09 = 1;
-    Runtime().mouse.pendingClick = true;
+    m_world->Panels().field78abb09 = 1;
+    m_world->Mouse().pendingClick = true;
 
     ASSERT_TRUE(DrawTheShop(375, 380, true).HasValue());
-    EXPECT_TRUE(Runtime().mouse.pendingClick);
+    EXPECT_TRUE(m_world->Mouse().pendingClick);
 
     m_text.texts.clear();
     m_sprites.Begin(Screen640);
     ASSERT_TRUE(DrawTheShop(375, 380).HasValue());
 
-    EXPECT_FALSE(Runtime().mouse.pendingClick);
+    EXPECT_FALSE(m_world->Mouse().pendingClick);
     std::vector<DrawnQuad> quads = TexturedQuadsOf(m_sprites);
     ASSERT_EQ(quads.size(), 2 + GridCells + 6);
     ExpectQuadAt(quads[6 + GridCells], 0x11f, RepairAllX, FootY, 24.0f, 24.0f);
@@ -485,13 +476,13 @@ TEST_P(NpcWindowDrawingTest, AMissingTextStopsWithItsAddress)
 // 0x5f4e3f..0x5f4e48: the closed warehouse draws nothing and draws no rand() (0x40 is an unprotected byte).
 TEST_P(NpcWindowDrawingTest, TheClosedWarehouseDrawsNothing)
 {
-    Runtime().ui.npcWindowX = 7;
+    m_world->GameUi().npcWindowX = 7;
 
     ASSERT_TRUE(DrawTheWarehouse(0, 0).HasValue());
 
     EXPECT_EQ(m_random.State(), Seed);
     EXPECT_TRUE(QuadsOf(m_sprites).empty());
-    EXPECT_EQ(Runtime().ui.npcWindowX, 7);
+    EXPECT_EQ(m_world->GameUi().npcWindowX, 7);
 }
 
 // 0x5f4e4e..0x5f58e6: the corner (0x104, 0), the background, the cells, the title "%s (%s)" with text 240, the stored
@@ -506,9 +497,9 @@ TEST_P(NpcWindowDrawingTest, TheWarehouseDrawsItsZenItsFeeAndItsButtons)
 
     ASSERT_TRUE(drawn.HasValue()) << drawn.Error();
     EXPECT_EQ(m_random.State(), expected.State());
-    EXPECT_EQ(Runtime().ownRecordDepth, 0);
-    EXPECT_EQ(Runtime().ui.npcWindowX, 0x104);
-    EXPECT_EQ(Runtime().ui.npcWindowY, 0);
+    EXPECT_EQ(m_world->OwnRecordDepth(), 0);
+    EXPECT_EQ(m_world->GameUi().npcWindowX, 0x104);
+    EXPECT_EQ(m_world->GameUi().npcWindowY, 0);
     const std::vector<DrawnQuad> quads = TexturedQuadsOf(m_sprites);
     ASSERT_EQ(quads.size(), 2 + GridCells + 4);
     ExpectQuadAt(quads[0], 0x104, Left, 0.0f, 190.0f, 256.0f);
@@ -550,7 +541,7 @@ TEST_P(NpcWindowDrawingTest, TheWarehouseFeeRoundsByItsSize)
     {
         SCOPED_TRACE(testing::Message() << level << (locked ? " trabado" : ""));
         OpenTheWarehouse(level, 0);
-        Runtime().warehouseLock.locked = locked ? 1 : 0;
+        m_world->WarehouseLock().locked = locked ? 1 : 0;
         m_text.texts.clear();
         m_sprites.Begin(Screen640);
 
@@ -566,7 +557,7 @@ TEST_P(NpcWindowDrawingTest, TheWarehouseFeeRoundsByItsSize)
 TEST_P(NpcWindowDrawingTest, TheLockedWarehouseTintsItsTitleAndShowsTheLock)
 {
     OpenTheWarehouse(60, 5);
-    Runtime().warehouseLock.locked = 1;
+    m_world->WarehouseLock().locked = 1;
 
     ASSERT_TRUE(DrawTheWarehouse(0, 0).HasValue());
 
@@ -612,8 +603,8 @@ TEST_P(NpcWindowDrawingTest, TheWarehouseButtonsPressAndShowTheirHelp)
     EXPECT_EQ(m_text.texts.size(), 5U);
 
     // With the keypad open and the lock, lock_04 (0x129) over lock_03.
-    Runtime().warehouseLock.locked = 1;
-    Runtime().ui.field78abb20 = 1;
+    m_world->WarehouseLock().locked = 1;
+    m_world->GameUi().field78abb20 = 1;
     m_text.texts.clear();
     m_sprites.Begin(Screen640);
     ASSERT_TRUE(DrawTheWarehouse(0, 0).HasValue());

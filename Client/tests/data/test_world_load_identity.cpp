@@ -1,5 +1,6 @@
 #include "Maps/WorldLoadIdentity.h"
 
+#include "Maps/MapId.h"
 #include "Maps/WorldFolder.h"
 
 #include <gtest/gtest.h>
@@ -12,8 +13,18 @@
 
 namespace
 {
-using Client::Maps::MapAtWorldLoadStart;
-using Client::Maps::WorldFolderAfterModels;
+using Client::Maps::MapId;
+
+// The original's ints in and out, so that each case keeps its numbers.
+std::int32_t MapAtWorldLoadStart(std::int32_t argumentMap, std::int32_t observedMap)
+{
+    return Client::Maps::Number(Client::Maps::MapAtWorldLoadStart(MapId{argumentMap}, MapId{observedMap}));
+}
+
+std::int32_t WorldFolderAfterModels(std::int32_t observedMap)
+{
+    return Client::Maps::WorldFolderAfterModels(MapId{observedMap});
+}
 
 // Setting only one of the operands to 32 does not enable the native write (05 § La carpeta de cada mapa).
 TEST(WorldLoadIdentityTest, OnlyRemapsWhenBothDwordObservationsAreThirtyTwo)

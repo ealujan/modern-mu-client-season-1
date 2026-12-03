@@ -21,13 +21,20 @@ class CrtRandom;
 
 namespace Client::Items
 {
+struct ItemsState;
 struct UiItemResources;
 } // namespace Client::Items
+
+namespace Client::Tables
+{
+struct TablesState;
+} // namespace Client::Tables
 
 namespace Client::Kernel
 {
 class IGuildMarks;
 class WorldState;
+struct CastleTaxes;
 struct CrywolfInterface;
 struct GameProjection;
 struct HudState;
@@ -51,8 +58,8 @@ struct GameHudContext
     // which 0x5a7520 turns off after drawing it once). In an intermediate draw, copies nobody reads again.
     Kernel::HudState& hud;
     std::uint8_t& crywolfSandOverlay;
-    // What Crywolf's interface writes (0x4365c0): in an intermediate draw, the copy nobody reads again; nullptr,
-    // WorldRuntime's.
+    // What Crywolf's interface writes (0x4365c0): in an intermediate draw, the copy nobody reads again; nullptr, the
+    // world's.
     Kernel::CrywolfInterface* crywolfInterface = nullptr;
     // 0x41ed10(id, 0, 0): the sound the main bar asks for (0x22, low life), the CL10 hook.
     std::optional<Audio::SoundId>& sound;
@@ -66,7 +73,7 @@ struct GameHudContext
             sound = id;
     }
     // The old UI that 0x4a5120 reads and writes, the bar's icons (the window list of [0x5763524]: +0x144, the new
-    // letter, and +0x148 and +0x14c, the drawings and blinks). Without it, WorldRuntime's; in an intermediate draw, the
+    // letter, and +0x148 and +0x14c, the drawings and blinks). Without it, the world's; in an intermediate draw, the
     // projection's copy, which nobody reads again.
     Ui::OldWindowManager* oldWindows = nullptr;
     // A MuRet intermediate draw does not write the worn items' warnings (D+0x44): they go to a copy nobody reads, and
@@ -86,6 +93,11 @@ struct GameHudContext
     // [0x6eed3c] + 4, ItemSetType.bmd: each type's set, read by an item's name and options in its tooltip (0x40cf30,
     // 0x40eee0); without it, a set item stops.
     const Tables::ItemSetTypeTable* setTypes = nullptr;
+    // What the tooltips read from other modules: the monsters' names (0x7681eb8) of the transformation ring, the
+    // castle's shop tax (B2 1A) and the inventory's repair flag ([0x78abb10]). Without one, whatever reads it stops.
+    const Tables::TablesState* tables = nullptr;
+    const Kernel::CastleTaxes* taxes = nullptr;
+    const Items::ItemsState* itemsState = nullptr;
     // 0x5767b88, in ms.
     float worldClock = 0.0f;
     // The frame's GetTickCount (Kernel::TickCountMs), read by the events' countdown (0x40bab0) and Crywolf's interface

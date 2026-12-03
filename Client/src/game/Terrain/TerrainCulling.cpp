@@ -48,8 +48,8 @@ constexpr float NearWidth = std::bit_cast<float>(0x44070000u);
 // OriginalRotation keeps the existing angular contract.
 constexpr float DefaultAngle = 45.0f;
 using Maps::LoginMap;
-constexpr std::int32_t WebzenMap = 6;
-constexpr std::int32_t CastleMap = Maps::CastleSiegeMap;
+constexpr Maps::MapId WebzenMap = Maps::ArenaMap;
+constexpr Maps::MapId CastleMap = Maps::CastleSiegeMap;
 constexpr std::int32_t LoginScene = 2;
 constexpr std::int32_t SelectionScene = 4;
 constexpr std::int32_t GameScene = 5;
@@ -283,7 +283,7 @@ TerrainPolygon TerrainPolygonOf(CullingScene scene, std::uint8_t map, const glm:
     }
     TerrainPolygonInput input;
     input.scene = static_cast<std::int32_t>(scene);
-    input.map = map;
+    input.map = Maps::MapId{map};
     input.translation = hero;
     input.objectPosition = {hero.x, hero.y};
     input.cameraYaw = cameraYaw;

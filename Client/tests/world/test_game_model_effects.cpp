@@ -35,6 +35,7 @@
 #include "Terrain/DynamicWorldLight.h"
 #include "Audio/SoundId.h"
 
+#include "Maps/MapId.h"
 #include "support/KalimaWaves.h"
 #include "support/PlayerActors.h"
 
@@ -77,7 +78,7 @@ TEST(GameModelEffectsTest, TheVolleyPulseStepsLikeTheTrailAndRetiresWithItsArrow
     pulse.transform.position = {1, 2, 3};
     pulse.owner.effect = &projectile;
     Client::Crt::CrtRandom random(1);
-    const std::int32_t map = 34;
+    const Client::Maps::MapId map{34};
     const Client::Effects::ModelEffectStepServices services{.map = &map};
 
     auto result = Client::Effects::StepGameModelEffect(pulse, nullptr, *particles, 0, random, nullptr, services);
@@ -116,7 +117,7 @@ TEST(GameModelEffectsTest, TheShortBowTrailFollowsThePhysicalArrowSlotAndRunsIts
     trail.transform.position = {1, 2, 3};
     trail.owner.effect = &arrow;
     Client::Crt::CrtRandom random(1);
-    const std::int32_t map = 0;
+    const Client::Maps::MapId map{0};
     const Client::Effects::ModelEffectStepServices services{.map = &map};
     auto result = Client::Effects::StepGameModelEffect(trail, nullptr, particles, 0, random, nullptr, services);
     ASSERT_TRUE(result.HasValue()) << result.Error();
@@ -160,7 +161,7 @@ TEST(GameModelEffectsTest, TheShortBowTrailPublishesAndAdvancesAnimationEvenOnIt
     Client::Models::Skeleton skeleton;
     skeleton.actions.resize(1, {.repeats = false, .speed = 1, .keyCount = 2});
     Client::Crt::CrtRandom random(1);
-    const std::int32_t map = 0;
+    const Client::Maps::MapId map{0};
     int published = 0;
     Client::Effects::ModelEffectStepServices services{.map = &map};
     services.publishAction = [&](std::uint16_t type, std::uint8_t action)
@@ -260,7 +261,7 @@ TEST(GameModelEffectsTest, TheShortBowTrailOnlyDisturbsKalimaForThePublishedHero
         {
             SCOPED_TRACE(map);
             Client::Particles::Particles particles;
-            auto water = std::make_unique<Client::MapScripts::Kalima::KalimaWorld>(map);
+            auto water = std::make_unique<Client::MapScripts::Kalima::KalimaWorld>(Client::Maps::MapId{map});
             auto expectedWater = water->CloneForFrame();
             int hero = 0;
             int other = 0;
@@ -280,7 +281,8 @@ TEST(GameModelEffectsTest, TheShortBowTrailOnlyDisturbsKalimaForThePublishedHero
             {
                 ASSERT_TRUE(expectedWater->Disturb(10, 20, 2, -200, expected).HasValue());
             }
-            const Client::Effects::ModelEffectStepServices services{.map = &map, .hero = &hero};
+            const Client::Maps::MapId mapId{map};
+            const Client::Effects::ModelEffectStepServices services{.map = &mapId, .hero = &hero};
             const auto stepped =
                 Client::Effects::StepGameModelEffect(trail, nullptr, particles, 0, random, water.get(), services);
             ASSERT_TRUE(stepped.HasValue()) << stepped.Error();
@@ -1687,7 +1689,7 @@ struct QuakeScene
     std::unique_ptr<Client::Data::Terrain::TerrainAttributes> attributes =
         std::make_unique<Client::Data::Terrain::TerrainAttributes>();
     std::unique_ptr<Client::Terrain::TerrainLighting> lighting = std::make_unique<Client::Terrain::TerrainLighting>();
-    std::int32_t map = 0;
+    Client::Maps::MapId map{0};
     float shake = 0.0f;
     std::vector<std::int32_t> sounds;
 
@@ -1925,8 +1927,8 @@ TEST(GameModelEffectsTest, TheEarthquakeInKalimaDisturbsTheWaterOrRisesHigher)
         const ModelEffectOwner horse{.type = &horseType, .effect = nullptr, .angles = &horseAngles};
         ModelEffect quake = Earthquake(state, 11, horse);
         QuakeScene scene;
-        scene.map = 24;
-        auto water = std::make_unique<Client::MapScripts::Kalima::KalimaWorld>(24);
+        scene.map = Client::Maps::MapId{24};
+        auto water = std::make_unique<Client::MapScripts::Kalima::KalimaWorld>(Client::Maps::MapId{24});
         auto stillWater = water->CloneForFrame();
         Client::Particles::Particles particles;
         Client::Crt::CrtRandom random(3);
@@ -1937,7 +1939,7 @@ TEST(GameModelEffectsTest, TheEarthquakeInKalimaDisturbsTheWaterOrRisesHigher)
         Client::Crt::CrtRandom draws(3);
         static_cast<void>(draws.Next());
         glm::vec3 start = state == 2 ? glm::vec3{4975.5f, 5920.25f, 0.0f} : glm::vec3{5000.5f, 6000.25f, 0.0f};
-        auto expectedWater = std::make_unique<Client::MapScripts::Kalima::KalimaWorld>(24);
+        auto expectedWater = std::make_unique<Client::MapScripts::Kalima::KalimaWorld>(Client::Maps::FirstKalimaMap);
         if (state == 2)
         {
             ASSERT_TRUE(expectedWater->Disturb(49, 59, 2, -1000, draws).HasValue());
@@ -1969,7 +1971,7 @@ TEST(GameModelEffectsTest, TheEarthquakeInKalimaDisturbsTheWaterOrRisesHigher)
         {
             ModelEffect dry = Earthquake(state, 11, horse);
             QuakeScene other;
-            other.map = 24;
+            other.map = Client::Maps::MapId{24};
             const auto cut =
                 Client::Effects::StepGameModelEffect(dry, nullptr, particles, 0.0f, random, nullptr, other.Services());
             ASSERT_FALSE(cut.HasValue());

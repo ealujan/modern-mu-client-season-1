@@ -5,7 +5,6 @@
 #include "Math/Angles.h"
 #include "Math/FloatConstants.h"
 #include "Math/X87.h"
-#include "Math/OriginalRotation.h"
 #include "Particles/IParticleTrigonometry.h"
 #include "Particles/NoriaParticleKernels.h"
 #include "Particles/Particles.h"
@@ -30,28 +29,13 @@ constexpr double Fifth = Math::FifthAsDouble;                                   
 constexpr double FourFifths = static_cast<double>(std::bit_cast<float>(0x3f4ccccdu)); // 0x6b8a38, 0.8f
 constexpr double Brake = static_cast<double>(std::bit_cast<float>(0x3ecccccdu));      // 0x6b87b4, 0.4f
 constexpr double Twentieth = Math::TwentiethAsDouble;                                 // 0x6b8a48, 0.05f
-constexpr double Countdown = static_cast<double>(std::bit_cast<float>(0x3a83126fu));  // 0x6b89c8, 0.001f
 
 using Math::F32;
-
-void ScaleLight(Particle& particle, double factor)
-{
-    for (int channel = 0; channel < 3; ++channel)
-        particle.light[channel] = F32(static_cast<double>(particle.light[channel]) * factor);
-}
 
 void SubtractLight(Particle& particle, double amount)
 {
     for (int channel = 0; channel < 3; ++channel)
         particle.light[channel] = F32(static_cast<double>(particle.light[channel]) - amount);
-}
-
-// 0x4e98d0: the position plus the speed rotated by AngleMatrix of the angles, each sum in 53 bits.
-void Move(Particle& particle)
-{
-    const glm::vec3 turned = Math::OriginalVectorRotate(particle.velocity, Math::OriginalAngleMatrix(particle.angles));
-    for (int axis = 0; axis < 3; ++axis)
-        particle.position[axis] = F32(static_cast<double>(turned[axis]) + static_cast<double>(particle.position[axis]));
 }
 
 bool IsSmoke(std::int32_t type, std::int32_t subtype)
@@ -182,7 +166,7 @@ Core::Expected<void, ParticleError> CreateTheFlame(Particle& particle, Crt::CrtR
         particle.velocity.x = 0.0f;
         particle.velocity.z = 0.0f;
         particle.velocity.y = jump;
-        Move(particle);
+        MoveParticle(particle);
         particle.velocity.x = 0.0f;
         particle.velocity.z = 0.0f;
         particle.velocity.y = F32((static_cast<double>(red) - static_cast<double>(jump)) * TossBack);
@@ -338,7 +322,7 @@ Core::Expected<void, ParticleError> StepTheRing(Particle& particle, IParticleTri
     if (sum > BurstLimit)
         particle.verticalSpeed = static_cast<float>(BurstLimit);
     if (particle.life < DimLife)
-        ScaleLight(particle, Half);
+        ScaleParticleLight(particle, Half);
     return {};
 }
 
@@ -416,15 +400,6 @@ Core::Expected<void, ParticleError> StepTheFlame(Particle& particle, Crt::CrtRan
     }
 }
 
-// +0x38 drops 0.001f; it dies when the unrounded subtraction is not greater than 0 (fst and fcomp with test ah,0x41).
-void CountDown(Particle& particle)
-{
-    const double left = static_cast<double>(std::bit_cast<float>(particle.field38)) - Countdown;
-    particle.field38 = std::bit_cast<std::uint32_t>(F32(left));
-    if (!(left > 0.0))
-        particle.alive = false;
-}
-
 // The 0x548204 table for the sparks without their own kernel.
 Core::Expected<void, ParticleError> StepTheSpark(Particle& particle, Crt::CrtRandom& random,
                                                  const ParticleOwnerStates& ownerStates)
@@ -497,7 +472,7 @@ Core::Expected<void, ParticleError> StepTheSpark(Particle& particle, Crt::CrtRan
         // 0x54526c..0x5452c4: the scale drops 0.02f, +0x38 counts down, it falls with +0x50 and the light is (0;
         // (rand() % 50) · 0.01f + 0.2f; 0).
         particle.scale = F32(static_cast<double>(particle.scale) - GreenShrink);
-        CountDown(particle);
+        CountDownParticle(particle);
         particle.position.z = F32(static_cast<double>(particle.position.z) - particle.verticalSpeed);
         const int green = random.Next() % GreenSpan;
         particle.light.x = 0.0f;
@@ -507,9 +482,9 @@ Core::Expected<void, ParticleError> StepTheSpark(Particle& particle, Crt::CrtRan
     }
     case BurstSparkSubtype:
         // 0x545313..0x545363: the light by 0.9259259f, the scale drops 0.03f and +0x38 counts down.
-        ScaleLight(particle, BurstFade);
+        ScaleParticleLight(particle, BurstFade);
         particle.scale = F32(static_cast<double>(particle.scale) - BurstShrink);
-        CountDown(particle);
+        CountDownParticle(particle);
         return {};
     default:
         // The /14 and those outside 0..15 (0x5481df).

@@ -24,9 +24,23 @@ namespace Client::Monsters
 struct MonstersState;
 } // namespace Client::Monsters
 
+namespace Client::Guild
+{
+struct GuildState;
+} // namespace Client::Guild
+
 // What a character's body (0x4fd5f0) does after striking. 06, "El paso del ataque".
 namespace Client::Skills
 {
+struct SkillsState;
+
+// What the attack step reads besides its context: [0x6c88ac] (SkillsState::threshold) and the guild war that decides
+// the chosen one's key (0x558eb0).
+struct AttackStates
+{
+    SkillsState& skills;
+    const Guild::GuildState& guild;
+};
 
 // 0x4fdb9a..0x50539e, the skill of the body step. With +0x381 nonzero, 0x4f97b0 (the attack frames, with +0x38e and
 // the own record), 0x4f5b70 (the rand() and the monster helpers) and +0x381 += 1. From [0x6c88ac]
@@ -38,5 +52,6 @@ namespace Client::Skills
 // particle's, 0x4fdb3f) that the skill cases read. `monsters` goes to the monster cases (Monsters::StepTheAttackCases).
 [[nodiscard]] GAME_API Core::Expected<void, std::string>
 StepTheAttack(Kernel::ActorState& actor, std::size_t slot, const Actors::CharacterStepContext& context,
-              const glm::vec3& light = Skills::BodyLight, const Monsters::MonstersState* monsters = nullptr);
+              const AttackStates& states, const glm::vec3& light = Skills::BodyLight,
+              const Monsters::MonstersState* monsters = nullptr);
 } // namespace Client::Skills

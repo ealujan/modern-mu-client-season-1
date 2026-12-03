@@ -41,6 +41,13 @@ inline constexpr std::uint16_t DarkSpiritModel = Assets::DarkSpiritModel;
 
 using Kernel::DarkSpirit;
 
+// 0x4164f0, whatever the previous state: the state, and the far count (+0x6c) at 0.
+inline void SetSpiritState(DarkSpirit& spirit, std::uint8_t state)
+{
+    spirit.state = state;
+    spirit.far = 0;
+}
+
 // The owner's position (+0x10) and flags (+0x78): with 0x1000 the step does nothing; with 0x4000 there is no spark. In
 // the safe zone (+0x3e2 at 1), also its angles (+0x1c), own bones (+0x120, the last draw's; empty before the first,
 // Q-C318) and its type's shared model scale and position (+0x68 and +0x6c of 0x5769ad8 + type · 0xe0): those of the

@@ -30,7 +30,6 @@
 #include "Actors/SkillHits.h"
 #include "Effects/WaveEffects.h"
 #include "Kernel/WorldMap.h"
-#include "Kernel/WorldRuntime.h"
 #include "Kernel/WorldState.h"
 #include "Effects/GameModelEffects.h"
 #include "Effects/ColoredDecals.h"
@@ -339,7 +338,7 @@ void BeginTheFallingStar(Effects::ModelEffect& effect, const HighEffectContext& 
     position.z = F32(D(position.z) + Height);
     position.x = F32(D(position.x) + Lead);
     effect.start = position;
-    context.world.Runtime().RequestSound(FallingSound);
+    context.world.RequestSound(FallingSound);
 }
 
 // 0x51ca31..0x51cb46, the 0x116 (Skill\PierPart). The /0 (the three of skill 0x3d, 0x504e40): life 20, +0xe4 (how many
@@ -582,8 +581,7 @@ Core::Expected<void, std::string> StepTheSiegeAura(Effects::ModelEffect& effect,
     const double clock = D(context.worldClock);
     if (owner != nullptr && owner->alive)
     {
-        effect.objectState.hiddenMesh =
-            context.world.Runtime().castleFlags.siegeActive ? std::int16_t{-1} : std::int16_t{-2};
+        effect.objectState.hiddenMesh = context.world.CastleFlags().siegeActive ? std::int16_t{-1} : std::int16_t{-2};
         effect.life = HeldLife;
         const auto wave = Math::Detail::SineProductPC53(clock * WaveRate, WaveDepth);
         if (!wave)
@@ -895,7 +893,7 @@ Core::Expected<void, std::string> StepTheHomingPart(Effects::ModelEffect& effect
     constexpr double MoreBursts = static_cast<double>(std::bit_cast<float>(0x3dcccccdu)); // 0x6b87b8, 0.1f
     constexpr Audio::SoundId PartSound{0x1ca};
     effect.turnDirection = F32(D(effect.turnDirection) + MoreBursts);
-    context.world.Runtime().RequestSound(PartSound);
+    context.world.RequestSound(PartSound);
     return {};
 }
 
@@ -1129,7 +1127,7 @@ Core::Expected<void, std::string> StepTheRadialShard(Effects::ModelEffect& effec
             return Core::Unexpected(made.Error());
         constexpr Audio::SoundId BlastSound = Sound::ExplosionSound;
         if (made.Value().has_value())
-            context.world.Runtime().RequestSound(BlastSound);
+            context.world.RequestSound(BlastSound);
         constexpr int Chips = 6;
         for (int chip = 0; chip < Chips; ++chip)
         {
@@ -1183,8 +1181,7 @@ Core::Expected<void, std::string> StepTheBindingDecal(Effects::ModelEffect& effe
         offset.y = static_cast<float>(context.random.Next() % DepthSpan - DepthCenter);
         offset.z = static_cast<float>(context.random.Next() % DepthSpan - DepthCenter);
         // Without own bones (before the owner's first draw), the matrix at zero, as HandShinePoint (Q-C318).
-        const Math::BoneTransform matrix =
-            bone < owner->bodyPose.size() ? owner->bodyPose[bone] : Math::BoneTransform(0.0f);
+        const Math::BoneTransform matrix = Math::BoneOrZero(owner->bodyPose, bone);
         const glm::vec3 point =
             Math::OriginalTransformPosition(Math::OriginalMatrixOf(matrix), offset, placement.scale, placement.origin);
         if (auto made =
@@ -1228,9 +1225,8 @@ HighEffectContext HighContextOf(const Actors::CharacterStepContext& context)
 glm::vec3 ActorBonePoint(const Kernel::ActorState& actor, std::size_t bone, const glm::vec3& offset,
                          const Kernel::WorldState& world)
 {
-    const Math::BoneTransform matrix = bone < actor.bodyPose.size() ? actor.bodyPose[bone] : Math::BoneTransform(0.0f);
     const auto placement = world.ModelPlacement(actor.type);
-    return Math::OriginalTransformPosition(Math::OriginalMatrixOf(matrix), offset, placement.scale, placement.origin);
+    return Math::OriginalBonePoint(actor.bodyPose, bone, offset, placement.scale, placement.origin);
 }
 
 bool IsHighModelEffect(std::int16_t type)

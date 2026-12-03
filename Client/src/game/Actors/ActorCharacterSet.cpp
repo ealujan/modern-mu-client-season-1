@@ -8,7 +8,6 @@
 #include "Actors/HelperHooks.h"
 #include "Assets/ModelIds.h"
 #include "Kernel/WorldEntryResources.h"
-#include "Kernel/WorldRuntime.h"
 #include "Kernel/GameContext.h"
 #include "Kernel/WorldState.h"
 
@@ -204,7 +203,7 @@ Core::Expected<void, std::string> ApplyTheSet(const PetTarget& target, Kernel::E
         return {};
     PutTheBody(actor, appearance, equipment);
     // 0x5140a1 and 0x5140a7.
-    ArmForTheEventMaps(actor, world.Runtime().map);
+    ArmForTheEventMaps(actor, world.CurrentMap());
     ApplyHeadAndScale(actor);
     return {};
 }

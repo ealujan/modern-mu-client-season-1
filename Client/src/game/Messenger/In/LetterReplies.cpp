@@ -12,7 +12,6 @@
 #include "Messenger/GameFriends.h"
 #include "Chat/GameMessages.h"
 #include "Ui/OldWindowRuntime.h"
-#include "Kernel/WorldRuntime.h"
 #include "Kernel/WorldState.h"
 #include "Ui/FriendModel.h"
 #include "Ui/GameText.h"
@@ -107,7 +106,8 @@ Core::Expected<void, std::string> SystemMessage(const Chat::ChatReceiveContext& 
 {
     if (context.measure == nullptr)
         return Core::Unexpected(std::string(where) + ": no hay con qué medir el mensaje");
-    return Chat::AddGameMessage(context.world.Runtime(), *context.measure, context.screen, "", text, Ui::SystemMessage);
+    return Chat::AddGameMessage(context.world, context.chat, *context.measure, context.screen, "", text,
+                                Ui::SystemMessage);
 }
 
 // GetTextExtentPointA over the DC with its font, if there is something to measure with.
@@ -116,7 +116,7 @@ std::optional<Ui::OldWindowMeasure> OldWindowMeasureOf(const Chat::ChatReceiveCo
     if (context.measure == nullptr)
         return std::nullopt;
     return Ui::OldWindowMeasure{
-        .measure = *context.measure, .dcFont = context.world.Runtime().hud.dcFont, .screen = context.screen};
+        .measure = *context.measure, .dcFont = context.world.Hud().dcFont, .screen = context.screen};
 }
 
 // What the factory and the old windows' steps read from the game from a packet: the texts, the measure, the globals
@@ -126,16 +126,15 @@ class OldWindowsFromAPacket
 public:
     explicit OldWindowsFromAPacket(const Chat::ChatReceiveContext& context)
         : m_texts(OldWindowTextsOf(context.texts)), m_measure(OldWindowMeasureOf(context)),
-          m_globals(Ui::OldWindowGlobalsOf(context.world.Runtime()))
+          m_globals(Ui::OldWindowGlobalsOf(context.world))
     {
-        Kernel::WorldRuntime& runtime = context.world.Runtime();
         m_view.texts = &m_texts;
         m_view.measure = m_measure ? &*m_measure : nullptr;
         m_view.heroName = std::string(Actors::HeroNameOf(context.world.Hero()));
         // CL9 milestone 10: the portrait's character (0x4dcd0e..0x4dcd69).
         if (context.worldEntry != nullptr)
             m_view.portrait = LetterPortraitHook(*context.worldEntry);
-        m_view.field78abaac = runtime.ui.field78abaac;
+        m_view.field78abaac = context.world.GameUi().field78abaac;
     }
     OldWindowsFromAPacket(const OldWindowsFromAPacket&) = delete;
     OldWindowsFromAPacket& operator=(const OldWindowsFromAPacket&) = delete;
@@ -189,7 +188,7 @@ Core::Expected<void, std::string> Notice(const Chat::ChatReceiveContext& context
         return Core::Unexpected(std::move(text).Error());
     const OldWindowsFromAPacket windows(context);
     auto created =
-        windows.Create(context.world.Runtime().oldWindows, Ui::NoticeCase, -1, -1, std::move(text).Value(), 0, where);
+        windows.Create(context.world.OldWindows(), Ui::NoticeCase, -1, -1, std::move(text).Value(), 0, where);
     if (!created.HasValue())
         return Core::Unexpected(std::move(created).Error());
     return {};
@@ -210,7 +209,7 @@ void RefreshTheTab(Ui::OldWindowManager& manager)
 Core::Expected<void, std::string> JoinTheRoom(const Chat::ChatReceiveContext& context, Ui::OldWindow& chat,
                                               const Protocol::Messenger::RoomAnswer& answer)
 {
-    Ui::OldWindowManager& manager = context.world.Runtime().oldWindows;
+    Ui::OldWindowManager& manager = context.world.OldWindows();
     chat.chat.room = answer.room;
     if (!Ui::TakeAChatSlot(manager.chatRooms, answer.room))
         return SystemMessage(context, MaxChatCountOver, "0x49e280");
@@ -235,7 +234,7 @@ Ui::OldWindow* ChatOf(Ui::OldWindowManager& manager, std::int32_t id)
 Core::Expected<void, std::string> ApplyLetterSendResult(const Protocol::Messenger::LetterSendResult& result,
                                                         const Chat::ChatReceiveContext& context)
 {
-    Ui::OldWindowManager& manager = context.world.Runtime().oldWindows;
+    Ui::OldWindowManager& manager = context.world.OldWindows();
     const auto window = static_cast<std::int32_t>(result.window);
     std::size_t text = 0;
     switch (result.result)
@@ -285,8 +284,7 @@ Core::Expected<void, std::string> ApplyLetterSendResult(const Protocol::Messenge
 Core::Expected<void, std::string> ApplyLetterRow(const Protocol::Messenger::LetterRow& row,
                                                  const Chat::ChatReceiveContext& context)
 {
-    Kernel::WorldRuntime& runtime = context.world.Runtime();
-    Ui::OldWindowManager& manager = runtime.oldWindows;
+    Ui::OldWindowManager& manager = context.world.OldWindows();
     if (row.type < 2)
     {
         Ui::AddALetter(manager.letterModel, row.index, row.name, row.subject, row.date, row.time, row.type);
@@ -295,7 +293,7 @@ Core::Expected<void, std::string> ApplyLetterRow(const Protocol::Messenger::Lett
     else if (row.type == 2)
     {
         // (CL10) The sound stays requested.
-        runtime.RequestSound(NewLetterSound);
+        context.world.RequestSound(NewLetterSound);
         manager.windowList.list.newLetter = 1;
         auto text = TextOf(context, NewLetterText, "0x4dcaa4");
         if (!text.HasValue())
@@ -319,7 +317,7 @@ Core::Expected<void, std::string> ApplyLetterRow(const Protocol::Messenger::Lett
 Core::Expected<void, std::string> ApplyLetterRead(const Protocol::Messenger::LetterRead& letter,
                                                   const Chat::ChatReceiveContext& context)
 {
-    Ui::OldWindowManager& manager = context.world.Runtime().oldWindows;
+    Ui::OldWindowManager& manager = context.world.OldWindows();
     Ui::KeepTheLetter(manager.letterModel, letter.index, letter.copy);
     Ui::LetterEntry* entry = Ui::FindALetter(manager.letterModel, letter.index);
     if (entry == nullptr)
@@ -391,7 +389,7 @@ Core::Expected<void, std::string> ApplyLetterRead(const Protocol::Messenger::Let
 Core::Expected<void, std::string> ApplyLetterDeleteResult(const Protocol::Messenger::LetterDeleteResult& result,
                                                           const Chat::ChatReceiveContext& context)
 {
-    Ui::OldWindowManager& manager = context.world.Runtime().oldWindows;
+    Ui::OldWindowManager& manager = context.world.OldWindows();
     if (result.result == 0)
     {
         if (auto shown = Notice(context, DeleteFailedText, "0x4dcd90"); !shown.HasValue())
@@ -409,7 +407,7 @@ Core::Expected<void, std::string> ApplyLetterDeleteResult(const Protocol::Messen
 Core::Expected<void, std::string> ApplyRoomAnswer(const Protocol::Messenger::RoomAnswer& answer,
                                                   const Chat::ChatReceiveContext& context)
 {
-    Ui::OldWindowManager& manager = context.world.Runtime().oldWindows;
+    Ui::OldWindowManager& manager = context.world.OldWindows();
     if (answer.result == 0 || answer.result == 2)
     {
         Ui::ForgetAPendingChat(manager, answer.name);
@@ -473,7 +471,7 @@ Core::Expected<void, std::string> ApplyRoomAnswer(const Protocol::Messenger::Roo
 Core::Expected<void, std::string> ApplyInviteResult(const Protocol::Messenger::InviteResult& result,
                                                     const Chat::ChatReceiveContext& context)
 {
-    Ui::OldWindowManager& manager = context.world.Runtime().oldWindows;
+    Ui::OldWindowManager& manager = context.world.OldWindows();
     Ui::OldWindow* chat = ChatOf(manager, static_cast<std::int32_t>(result.window));
     if (chat == nullptr)
         return {};
@@ -512,8 +510,7 @@ Core::Expected<void, std::string> ApplyInviteResult(const Protocol::Messenger::I
 Core::Expected<void, std::string> ApplyRoomPacket(std::int32_t window, const Network::Packet& packet,
                                                   const Chat::ChatReceiveContext& context)
 {
-    Kernel::WorldRuntime& runtime = context.world.Runtime();
-    Ui::OldWindowManager& manager = runtime.oldWindows;
+    Ui::OldWindowManager& manager = context.world.OldWindows();
     namespace Chat = Protocol::Messenger;
     const std::optional<Network::Opcode> opcode = packet.Opcode();
     if (!opcode)
@@ -612,8 +609,8 @@ Core::Expected<void, std::string> ApplyRoomPacket(std::int32_t window, const Net
             return {};
         if (chat->base.state == MinimizedState)
         {
-            Ui::MarkTheChatWaiting(manager, window, runtime.lastSoundId,
-                                   [&runtime](Audio::SoundId sound) { runtime.RequestSound(sound); });
+            Ui::MarkTheChatWaiting(manager, window, context.world.LastSoundId(),
+                                   [&world = context.world](Audio::SoundId sound) { world.RequestSound(sound); });
             auto text = TextOf(context, ChatWaitingText, "0x4dd47c");
             if (!text.HasValue())
                 return Core::Unexpected(std::move(text).Error());
@@ -623,8 +620,8 @@ Core::Expected<void, std::string> ApplyRoomPacket(std::int32_t window, const Net
             Ui::Steps::AddTheWindowRow(manager, window, chat->frame.title.value_or(std::string()));
         }
         else if (chat->base.state == HiddenState || Ui::LastOldWindow(manager) != window)
-            Ui::MarkTheChatWaiting(manager, window, runtime.lastSoundId,
-                                   [&runtime](Audio::SoundId sound) { runtime.RequestSound(sound); });
+            Ui::MarkTheChatWaiting(manager, window, context.world.LastSoundId(),
+                                   [&world = context.world](Audio::SoundId sound) { world.RequestSound(sound); });
         return Ui::AddAChatLine(manager, *chat, message.Value().index, message.Value().text, MemberLine, 0,
                                 windows.Measure());
     }
@@ -646,7 +643,7 @@ Core::Expected<void, std::string> ApplyRoomPacket(std::int32_t window, const Net
 Core::Expected<void, std::string> ApplyChatRoomClosed(const ChatRoomClosed& closed,
                                                       const Chat::ChatReceiveContext& context)
 {
-    Ui::OldWindowManager& manager = context.world.Runtime().oldWindows;
+    Ui::OldWindowManager& manager = context.world.OldWindows();
     if (!closed.opened)
     {
         Ui::ForgetTheChatRoom(manager.chatRooms, closed.room);
