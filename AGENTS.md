@@ -102,6 +102,8 @@ The client is moving to modules ([ADR 0023](docs/adr/0023-client-module-architec
    and a rotation or a projection from `RoundedTransforms.h`
    ([ADR 0027](docs/adr/0027-correctly-rounded-math.md), `CODING_RULES.md` §10). In CI,
    `check_rounded_math.py` rejects `std::sin`, `sinf`, `glm::rotate` and their kind.
+7. Comments go in English (`CODING_RULES.md` §9). In CI, `check_comment_language.py` rejects a Spanish character
+   outside a cited research title (`06 § El paso del juego`, `04 § «Castle Siege, la batalla»`).
 
 The [`muret-module`](.claude/skills/muret-module/SKILL.md) skill has these steps.
 

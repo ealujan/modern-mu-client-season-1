@@ -259,6 +259,11 @@ jobs:
           python3 -I Client/tools/architecture/check_rounded_math.py --src Client/src Client/tests \
             --exceptions Client/tools/architecture/rounded-math-exceptions.tsv
 
+      # CODING_RULES §9 (AR7.2): a comment with a Spanish character outside a cited research title fails.
+      - name: Client comments in English
+        if: matrix.kind == 'includes'
+        run: python3 -I Client/tools/architecture/check_comment_language.py --src Client/src Client/tests
+
       # Client refactor (AR0.2): in a PR titled type(ARn) or type(ARn.m), a moved file may only change its includes;
       # in a docs(ARn.m) PR, only comments may change and every cited address stays cited. HEAD^1 is the base.
       - name: Refactor moves and comments

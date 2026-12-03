@@ -376,11 +376,16 @@ The groups, fixed when AR6.4 started (files that name `WorldRuntime` today in pa
 
 ### AR7.2 (comments): the last comments
 
-**Branch** `docs/ar7.2-comments`, on AR7.1. Title `docs(AR7.2): …`, so `check_comments_only.py` runs.
+**Branches** `docs/ar7.2-comments`, on AR7.1, and `refactor/ar7.2-comment-check` on it. A `docs(AR7.2): …` title lets
+only comments change (`check_comments_only.py`), so the check and its CI step go in the second PR.
 
-- [ ] Every comment no move touched, tests included, in English and on one line (CODING_RULES §9).
-- [ ] A CI step that rejects a `Client/` comment with Spanish characters (`ñ`, accented vowels, `¿`, `¡`), except
-      inside a cited research title (Decision 3).
+- [x] Every comment no move touched, tests included, in English and on one line where it can be (CODING_RULES §9):
+      184 files, every cited address kept. A research title with a comma or a colon goes in « » or quotes
+      (`04 § «Castle Siege, la batalla»`).
+- [x] A CI step that rejects a `Client/` comment with Spanish characters (`ñ`, accented vowels, `ü`, `¿`, `¡`),
+      except inside a cited research title (Decision 3): `Client/tools/architecture/check_comment_language.py`, on
+      `Client/src` and `Client/tests`. A title is the text in « » or quotes, or after `§` up to the next comma,
+      semicolon, colon, period or parenthesis, and it may wrap onto the next `//` line.
 
 **AR7 is done when** the layer and named-value checks run without a baseline, the size ratchet runs in CI, no comment
 is in Spanish, and ADR 0023 is accepted.

@@ -607,6 +607,8 @@ CI checks the boundaries with the tools in [`tools/architecture/`](tools/archite
 - `check_function_size.py`: a function over 60 lines fails unless the baseline lists it at its size or more; the
   switches transcribed from the original are listed exceptions.
 - `check_rounded_math.py`: math the C library or glm rounds is taken from `Math/RoundedMath.h` (ADR 0027).
+- `check_comment_language.py`: a comment in `src/` or `tests/` with a Spanish character outside a cited research title
+  fails (CODING_RULES §9).
 
 Outside `src/`: `tests/` (GoogleTest), `tools/` (the architecture checks and `mutools`), `assets/` (the original's
 `Data\`, as is, with its hash manifest) and `docs/research/` (what the original does, byte by byte).

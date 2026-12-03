@@ -430,6 +430,10 @@ design PRs, never in a move or comments PR. The plan is
   - un porqué que el código no puede decir: un quirk del original que se copia a propósito, un
     orden que no se puede cambiar.
 - Nada de comentarios que repiten el código, bloques de prosa ni código comentado.
+- **Checked in CI** (AR7.2): `Client/tools/architecture/check_comment_language.py` fails on a comment in `Client/src`
+  or `Client/tests` with ñ, an accented vowel, ü, ¿ or ¡ outside a cited research title. A title goes after `§` up to
+  the next punctuation, or in « » or quotes when it holds a comma or a colon (`06 § «El personaje, vértice a
+  vértice»`).
 
 ## 10. Pensar antes de agregar
 
