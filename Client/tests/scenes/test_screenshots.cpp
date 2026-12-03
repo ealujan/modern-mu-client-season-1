@@ -327,38 +327,36 @@ TEST(ScreenshotsTest, WithoutAChosenServerTheGroupIsEmpty)
     EXPECT_EQ(shooting.Messages(), (std::vector<std::string>{"Guardada Screen(03_07-09_05)-0000.jpg [ / Rolo]"}));
 }
 
-// P-C110: a frame the scene holds with the screenshot requested stops in the step or the draw that follow; while it
-// connects, the request waits for the next draw.
-TEST(ScreenshotsTest, AHeldFrameWithTheRequestCuts)
+// 0x6385aa..0x6385e1 (P-C110): a loop turn without a draw and with the screenshot requested wants the held frame,
+// which is still read (the glClear alone) and written, and leaves the request off; while it connects (Q-C85), or once
+// the frame was drawn, it does not.
+TEST(ScreenshotsTest, AHeldFrameWithTheRequestIsStillRead)
 {
-    {
-        const std::unique_ptr<Shooting> shootingOnHeap = std::make_unique<Shooting>();
-        Shooting& shooting = *shootingOnHeap;
-        Screenshots screenshots(ScreenshotState{.requested = true});
-        screenshots.FinishTheLoop(true);
-        ASSERT_TRUE(shooting.Frame(screenshots).HasValue());
-        EXPECT_EQ(shooting.reader.reads.size(), 1u);
-        screenshots.FinishTheLoop(false);
-        EXPECT_TRUE(screenshots.StepTheKey(shooting.ui, shooting.input).HasValue()) << "un frame dibujado no corta";
-    }
     const std::unique_ptr<Shooting> shootingOnHeap = std::make_unique<Shooting>();
     Shooting& shooting = *shootingOnHeap;
     Screenshots screenshots(ScreenshotState{.requested = true});
-    screenshots.FinishTheLoop(false);
-    const auto step = screenshots.StepTheKey(shooting.ui, shooting.input);
-    ASSERT_FALSE(step.HasValue());
-    EXPECT_NE(step.Error().find("0x6385aa"), std::string::npos) << step.Error();
-    const auto before = screenshots.BeforeTheDraw(shooting.Context());
-    ASSERT_FALSE(before.HasValue());
-    EXPECT_TRUE(shooting.reader.reads.empty());
-    EXPECT_TRUE(shooting.Messages().empty());
+    EXPECT_FALSE(screenshots.WantsTheHeldFrame(true));
+    ASSERT_TRUE(screenshots.WantsTheHeldFrame(false));
+    // SceneManager::RenderTheHeldFrame: the hooks around BeginFrame, without the scene's draw or the Present.
+    ASSERT_TRUE(screenshots.BeforeTheDraw(shooting.Context()).HasValue());
+    EXPECT_FALSE(screenshots.WantsTheHeldFrame(false));
+    Client::Render::Frame::SceneCanvas& canvas = shooting.target.BeginFrame({});
+    ASSERT_TRUE(screenshots.AfterTheDraw(shooting.Context(), canvas, shooting.reader).HasValue());
+    screenshots.FinishTheLoop();
+    EXPECT_EQ(shooting.reader.reads.size(), 1u);
+    EXPECT_TRUE(std::filesystem::exists(shooting.folder.Path() / "Screen(03_07-09_05)-0000.jpg"));
+    EXPECT_FALSE(screenshots.State().requested);
+    EXPECT_EQ(screenshots.State().counter, 1);
+    EXPECT_FALSE(screenshots.WantsTheHeldFrame(false));
+    EXPECT_TRUE(screenshots.StepTheKey(shooting.ui, shooting.input).HasValue());
 }
 
 TEST(ScreenshotsTest, AHeldFrameWithoutTheRequestGoesOn)
 {
     Shooting shooting;
     Screenshots screenshots;
-    screenshots.FinishTheLoop(false);
+    EXPECT_FALSE(screenshots.WantsTheHeldFrame(false));
+    screenshots.FinishTheLoop();
     EXPECT_TRUE(screenshots.StepTheKey(shooting.ui, shooting.input).HasValue());
     EXPECT_TRUE(screenshots.BeforeTheDraw(shooting.Context()).HasValue());
 }

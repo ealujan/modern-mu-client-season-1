@@ -17,12 +17,15 @@
 #include "Render/Frame/SceneCanvas.h"
 #include "Render/Frame/SceneText.h"
 
+#include <glm/ext/vector_float3.hpp>
+
 #include <functional>
 #include <memory>
 #include <optional>
 #include <string>
 
-// BeginFrame clears to black, like the login's glClearColor(0, 0, 0, 1) and 0x65f200's color and depth glClear.
+// BeginFrame clears to the background (black until SetBackground, like the login's glClearColor(0, 0, 0, 1)), with
+// 0x65f200's color and depth glClear.
 // Needs a live context and leaves no GL errors: the texture table uploads with a clean glGetError.
 namespace Client::Render::Gl
 {
@@ -40,8 +43,10 @@ public:
     GlFrameTarget& operator=(GlFrameTarget&&) = delete;
     ~GlFrameTarget() override = default;
 
+    void SetBackground(const glm::vec3& color) override;
     Frame::SceneCanvas& BeginFrame(Core::Duration frameClock) override;
     void Present() override;
+    void Discard() override;
 
     // The text DC's GetTextExtentPointA outside drawing (the step and the network): SceneText's, with the last frame's
     // fonts. Lives as long as the frame target.
@@ -63,6 +68,7 @@ private:
     GlModelRenderer m_modelRenderer;
     std::function<Core::PixelSize()> m_screen;
     std::function<void()> m_present;
+    glm::vec3 m_background{0.0f, 0.0f, 0.0f};
     Core::Log& m_log;
     SpriteBatch m_sprites;
     ModelBatch m_models;

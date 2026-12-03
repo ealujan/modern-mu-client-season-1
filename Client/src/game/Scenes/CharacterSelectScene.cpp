@@ -50,7 +50,9 @@
 #include "Actors/Drawing/CharacterDrawing.h"
 #include "FrontEnd/CharacterSlots.h"
 #include "FrontEnd/CreatePreview.h"
+#include "Assets/FaunaModels.h"
 #include "Assets/GameModels.h"
+#include "Assets/ModelTextureTable.h"
 #include "Kernel/GameProjection.h"
 #include "Actors/FullSetScan.h"
 #include "Actors/Drawing/GameCharacters.h"
@@ -1506,8 +1508,15 @@ void CharacterSelectScene::DrawTheWorldAndTheCharacters(Render::Frame::SceneCanv
                                  Data::Terrain::TerrainLightColor{1.0f, 1.0f, 1.0f}, 1);
     }
     const Terrain::WorldTerrain& terrain = *m_context.selection->Terrain();
-    // 0x634844: 0x5fc260(0), the terrain, the grass and the marks.
-    if (auto drawn = m_world.DrawTerrain(world, terrain, m_context.states->terrain.groundMarks, frame);
+    // 0x634844: 0x5fc260(0), the terrain, the grass and the marks, with the byte +0x28 of their slot in the shared
+    // texture table: Effect\blood01.tga (0x5e3), which the return from the game does not release.
+    const Assets::ModelTextureTable& textureTable = m_context.states->assets.fauna.TextureTable();
+    const auto components = [&textureTable](std::int32_t slot) -> std::optional<std::uint8_t>
+    {
+        const auto metadata = textureTable.Metadata(static_cast<std::uint32_t>(slot));
+        return metadata ? std::optional(metadata->components) : std::nullopt;
+    };
+    if (auto drawn = m_world.DrawTerrain(world, terrain, m_context.states->terrain.groundMarks, components, frame);
         !drawn.HasValue())
     {
         m_failure = drawn.Error();

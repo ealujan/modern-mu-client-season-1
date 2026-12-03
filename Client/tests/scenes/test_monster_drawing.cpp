@@ -306,6 +306,19 @@ TEST_F(MonsterDrawingTest, ALorenciaSpiderDrawsItsBodyThenItsShadowWithTheOneAtt
     EXPECT_EQ(m_clothWorld.random.State(), AfterRandoms(3));
 }
 
+// 0x60b46f..0x60b478: a monster with +0x1bc at 3 (the BA 0x28) draws its body and no shadow.
+TEST_F(MonsterDrawingTest, TheStateThreeOfTheBA28HidesAMonstersShadow)
+{
+    ActorState& spider = Monster(7, Spider, 3);
+    spider.byte1bc = Client::Actors::Drawing::ShadowlessState;
+
+    const auto result = Draw(Pass());
+
+    ASSERT_TRUE(result.HasValue()) << result.Error();
+    ASSERT_EQ(m_batch.Commands().size(), 1u);
+    EXPECT_NE(m_batch.Commands()[0].state.blend, Client::Render::ModelBlend::Shadow);
+}
+
 // The buffers the frame's owner lends keep what a bigger model skinned: a monster of one mesh drawn in the buffers of
 // one of two draws its body and its shadow as it draws them with buffers of its own.
 TEST_F(MonsterDrawingTest, AMonsterDrawnInTheBuffersOfABiggerOneDrawsAsWithItsOwn)
@@ -911,10 +924,8 @@ TEST_F(MonsterDrawingTest, UnportedBranchesCutWithTheirAddress)
         std::size_t randoms;
     };
     // The cloth over the mesh without the slot's persistent cloth cuts before the body; the 0x1b6 of 0x4271d0, after
-    // what hangs and its rand() % 30, at the first named bone its creation did not register (0x427291); the one of
-    // 0x50bf45, after the shadow.
-    constexpr std::array cases{Case{Spider, 0x59, "0x50bb96", 0, 0}, Case{HelperType, 0x20, "0x427291", 6, 4},
-                               Case{Spider, 0x49, "0x50c595", 9, 0}};
+    // what hangs and its rand() % 30, at the first named bone its creation did not register (0x427291).
+    constexpr std::array cases{Case{Spider, 0x59, "0x50bb96", 0, 0}, Case{HelperType, 0x20, "0x427291", 6, 4}};
     for (const Case& value : cases)
     {
         SCOPED_TRACE(value.address);
@@ -1553,15 +1564,14 @@ TEST_F(MonsterDrawingTest, The0x45LightsItsNineFlaresAndItsThreeSparks)
 }
 
 // 0x50c3ed..0x50c50e: the +0x376 0x49 sets fourteen flare01 of 0.8 with (0.1, 0.1, 1) on bones 13 to 26 and seven on
-// 52 to 58, and links bones 13 to 16 and 22 to 23 with four 0x614/7 joints of width 20 without rand(); its 0x44 pass
-// and then it cuts at 0x60b300 (0x50c595). 0x50c37e..0x50c3e8: the 0x4b drops the 0x5d9/0 of 0.3 on its bone 18 and
+// 52 to 58, and links bones 13 to 16 and 22 to 23 with four 0x614/7 joints of width 20 without rand(); then its 0x44
+// pass and the 0x250 of 0x60b300 (0x50c595). 0x50c37e..0x50c3e8: the 0x4b drops the 0x5d9/0 of 0.3 on its bone 18 and
 // goes on.
 TEST_F(MonsterDrawingTest, The0x49ChainsItsBonesAndThe0x4bSparksItsEighteenth)
 {
     Monster(0, Spider, 0x49);
     const auto chained = Draw(Pass());
-    ASSERT_FALSE(chained.HasValue());
-    EXPECT_NE(chained.Error().find("0x50c595"), std::string::npos) << chained.Error();
+    ASSERT_TRUE(chained.HasValue()) << chained.Error();
     const auto sprites = LiveSprites();
     ASSERT_EQ(sprites.size(), 21u);
     EXPECT_EQ(sprites[0].texture, 0x5ac);
@@ -1589,7 +1599,8 @@ TEST_F(MonsterDrawingTest, The0x49ChainsItsBonesAndThe0x4bSparksItsEighteenth)
     EXPECT_EQ(links[0]->targetPosition, glm::vec3(150.0f, 150.0f, 24.0f));
     EXPECT_EQ(links[3]->position, glm::vec3(150.0f, 150.0f, 32.0f));
     EXPECT_EQ(links[3]->targetPosition, glm::vec3(150.0f, 150.0f, 33.0f));
-    EXPECT_EQ(m_clothWorld.random.State(), AfterRandoms(0));
+    // The chains draw no rand(); the rest of 0x50ba30 draws its three.
+    EXPECT_EQ(m_clothWorld.random.State(), AfterRandoms(TailDraws));
 
     m_world = std::make_unique<Client::Kernel::WorldState>();
     TearDown();
@@ -1612,6 +1623,53 @@ TEST_F(MonsterDrawingTest, The0x49ChainsItsBonesAndThe0x4bSparksItsEighteenth)
     EXPECT_EQ(fires[0]->position, glm::vec3(150.0f, 150.0f, 28.0f));
     EXPECT_EQ(fires[0]->light, glm::vec3(1.0f));
     EXPECT_TRUE(LiveSprites().empty());
+}
+
+// 0x60b15e..0x60b1bb: the Drakan (+0x376 0x49) and the Giant Drakan (0x4b) are the model 0x188, whose 0x44 pass skips
+// 0x608e00 and its alpha · factor: (0.2, 0.2, 0.8), or (1, 0.1, 0.1) with the 0x100 of the 0x4b; RenderBody then takes
+// the alpha once. The 0x49 goes on with the 0x250 of 0x60b300 (0x50c559..0x50c59a), the model's color at (1, 1, 1).
+TEST_F(MonsterDrawingTest, TheDrakansShineInTheirOwnColors)
+{
+    struct ShinePass
+    {
+        float red;
+        float green;
+        float blue;
+    };
+    struct Case
+    {
+        std::uint16_t monster;
+        std::vector<ShinePass> passes;
+    };
+    constexpr std::uint16_t Drakan = 0x188;
+    const std::vector<Case> cases{{0x49, {{0.1f, 0.1f, 0.4f}, {0.5f, 0.5f, 0.5f}}}, {0x4b, {{0.5f, 0.05f, 0.05f}}}};
+    for (const Case& value : cases)
+    {
+        SCOPED_TRACE(value.monster);
+        m_world = std::make_unique<Client::Kernel::WorldState>();
+        SetUp();
+        m_sprites.Clear();
+        ActorState& actor = Monster(0, Drakan, value.monster);
+        actor.alpha = 0.5f;
+        auto particles = std::make_unique<Client::Particles::Particles>();
+        GameCharacterPass pass = Pass();
+        pass.particles = particles.get();
+
+        const auto drawn = Draw(pass);
+
+        ASSERT_TRUE(drawn.HasValue()) << drawn.Error();
+        const auto& commands = m_batch.Commands();
+        // The body and the shadow, then the passes.
+        ASSERT_EQ(commands.size(), 2 + value.passes.size());
+        for (std::size_t index = 0; index < value.passes.size(); ++index)
+        {
+            const auto& command = commands[2 + index];
+            EXPECT_EQ(command.state.blend, Client::Render::ModelBlend::Additive);
+            const ShinePass& expected = value.passes[index];
+            ExpectColor(m_batch.Vertices()[command.firstVertex], expected.red, expected.green, expected.blue, 1.0f);
+        }
+        TearDown();
+    }
 }
 
 // 0x50c0fb: the +0x376 0x46 sets one white flare01 of 0.8 on its bone 20, no rand(), and goes on.

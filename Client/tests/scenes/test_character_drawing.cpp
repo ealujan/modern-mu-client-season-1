@@ -752,6 +752,20 @@ TEST(CharacterDrawingTest, ARiddenPetHasNoShadow)
     }
 }
 
+// 0x60b46f..0x60b478: with +0x1bc at 3 (the BA 0x28), 0x60b3d0 does not draw the shadow; with any other value it does.
+TEST(CharacterDrawingTest, TheStateThreeOfTheBA28HidesTheShadow)
+{
+    DrawnCharacter character;
+    character.appearance = Client::Kernel::ClassAppearance(0, 0);
+    const OneModel models(Client::Tables::PlayerShadowModel);
+    character.byte1bc = 2;
+    EXPECT_FALSE(Drawn(models, character).Vertices().empty());
+
+    character.byte1bc = Client::Actors::Drawing::ShadowlessState;
+
+    EXPECT_TRUE(Drawn(models, character).Vertices().empty());
+}
+
 // Without the mouse over it, the part alone.
 TEST(CharacterDrawingTest, WithoutTheMouseThereIsNoOutline)
 {

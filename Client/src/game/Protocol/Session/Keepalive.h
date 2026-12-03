@@ -1,6 +1,9 @@
 #pragma once
 
+#include "Core/Expected.h"
 #include "GameApi.h"
+#include "Network/Packet.h"
+#include "Network/ProtocolError.h"
 #include "Protocol/Outgoing.h"
 
 #include <cstdint>
@@ -37,4 +40,13 @@ struct Keepalive
 // 0E: C1 0C 0E 00, el tick (u32 little-endian) y las dos velocidades (u16 little-endian); con el
 // XOR32 y para cifrar. El 00 alinea el tick a 4 bytes en el struct del GameServer.
 [[nodiscard]] GAME_API Outgoing WriteKeepalive(const Keepalive& keepalive);
+
+// The GameServer's 71 (0x4e465b): C1 03 71, of which nothing past the opcode is read.
+struct Ping
+{
+};
+[[nodiscard]] GAME_API Core::Expected<Ping, Network::ProtocolError> ReadPing(const Network::Packet& packet);
+
+// 0x4d5910's answer: the same C1 03 71, in clear and without the XOR32, straight to send().
+[[nodiscard]] GAME_API Outgoing WritePingReply();
 } // namespace Client::Protocol::Session

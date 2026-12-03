@@ -7,21 +7,26 @@
 #include "Core/Log.h"
 #include "Core/PixelSize.h"
 #include "Input/InputState.h"
+#include "Input/Key.h"
 #include "Kernel/WorldRuntime.h"
 #include "Tables/GameData.h"
 #include "support/BlackScreenReader.h"
 #include "support/FakeClock.h"
 #include "support/FakeTextureStore.h"
 #include "support/GoldenDir.h"
+#include "support/UiInput.h"
 #include "support/LetterMeasure.h"
 #include "support/RecordingFrameTarget.h"
 #include "support/RecordingMusicStream.h"
 #include "support/RecordingSink.h"
 #include "support/ScenePrinters.h"
+#include "support/TemporaryFolder.h"
 
+#include <glm/ext/vector_float3.hpp>
 #include <gtest/gtest.h>
 
 #include <chrono>
+#include <cstddef>
 #include <cstdint>
 #include <memory>
 #include <optional>
@@ -119,6 +124,105 @@ TEST_F(GameClientTest, RunsWithoutAServer)
     EXPECT_TRUE(client.CurrentScene().has_value());
     EXPECT_EQ(client.Session(), nullptr);
     EXPECT_FALSE(client.Exit().has_value());
+}
+
+// 0x63835d..0x6384f5: the frame's glClear takes the map's color: Icarus's, Kalima's, and black in the rest.
+TEST_F(GameClientTest, TheFrameClearsWithTheMapsColor)
+{
+    GameClient client(
+        *m_data, m_devices,
+        GameClientOptions{
+            .dataRoot = m_dataRoot, .version = "0.0.0", .crtSeed = 1, .loginSeed = [] { return std::uint32_t{1}; }},
+        std::nullopt);
+    ASSERT_TRUE(client.Start().HasValue());
+    Scenes::ILoopClient& loop = client.Loop();
+    const auto background = [&](std::int32_t map)
+    {
+        client.World().Runtime().map = map;
+        loop.Render(0.0f);
+        return m_frame.frames.back().background;
+    };
+    EXPECT_EQ(background(0), (glm::vec3{0.0f, 0.0f, 0.0f}));
+    EXPECT_EQ(background(10), (glm::vec3{0.01171875f, 0.09765625f, 0.171875f}));
+    EXPECT_EQ(background(24), (glm::vec3{0.1171875f, 0.15625f, 0.15625f}));
+    EXPECT_EQ(background(36), (glm::vec3{0.1171875f, 0.15625f, 0.15625f}));
+    EXPECT_EQ(background(30), (glm::vec3{0.0f, 0.0f, 0.0f}));
+}
+
+// 0x6385aa..0x6385e1 (P-C110): with the screenshot requested and the scene holding its frame (the login before its
+// first step, 0x6350b0), the frame is cleared and read without the scene's draw or the swap, and the game goes on.
+TEST_F(GameClientTest, AHeldFrameWithTheScreenshotRequestedIsReadWithoutThePresent)
+{
+    const Tests::TemporaryFolder folder{"held-screenshot"};
+    const GameClientOptions options{.dataRoot = m_dataRoot,
+                                    .version = "0.0.0",
+                                    .crtSeed = 1,
+                                    .loginSeed = [] { return std::uint32_t{1}; },
+                                    .screenshotFolder = folder.Path()};
+    // One frame up to the draw; whether the scene held it. `tap` presses Print Screen before the step.
+    const auto frameUpToTheDraw = [this](Scenes::ILoopClient& loop, bool tap)
+    {
+        loop.Poll();
+        if (tap)
+        {
+            Tests::TapKey(m_input, Input::Key::PrintScreen);
+        }
+        loop.Step(m_input);
+        m_input.ConsumeEdges();
+        static_cast<void>(loop.TakeTheSceneChange());
+        const bool held = loop.HoldsTheLastFrame();
+        if (!held)
+        {
+            loop.Render(0.0f);
+        }
+        return held;
+    };
+    // The first frame a scene holds, without the request.
+    int heldFrame = -1;
+    {
+        GameClient client(*m_data, m_devices, options, std::nullopt);
+        ASSERT_TRUE(client.Start().HasValue());
+        for (int frame = 0; frame < 200 && heldFrame < 0; ++frame)
+        {
+            if (frameUpToTheDraw(client.Loop(), false))
+            {
+                heldFrame = frame;
+            }
+            client.Loop().FinishTheLoop();
+            m_clock.Advance(std::chrono::milliseconds{40});
+        }
+        ASSERT_GE(heldFrame, 0) << "ninguna escena retuvo su frame";
+        EXPECT_EQ(m_screenReader.reads, 0);
+    }
+    GameClient client(*m_data, m_devices, options, std::nullopt);
+    ASSERT_TRUE(client.Start().HasValue());
+    Scenes::ILoopClient& loop = client.Loop();
+    for (int frame = 0; frame < heldFrame; ++frame)
+    {
+        ASSERT_FALSE(frameUpToTheDraw(loop, false)) << frame;
+        loop.FinishTheLoop();
+        m_clock.Advance(std::chrono::milliseconds{40});
+    }
+    const std::size_t frames = m_frame.frames.size();
+    ASSERT_TRUE(frameUpToTheDraw(loop, true));
+    EXPECT_EQ(m_frame.frames.size(), frames);
+    loop.FinishTheLoop();
+
+    EXPECT_EQ(m_screenReader.reads, 1);
+    ASSERT_EQ(m_frame.frames.size(), frames + 1);
+    EXPECT_FALSE(m_frame.frames.back().presented);
+    EXPECT_TRUE(m_frame.frames.back().discarded);
+    // Only the two ends of the screenshot's read (flushModels and flushSprites): the scene drew nothing.
+    for (const Tests::FrameEvent& event : m_frame.frames.back().events)
+    {
+        EXPECT_TRUE(event.kind == Tests::FrameEvent::Kind::Flush || event.kind == Tests::FrameEvent::Kind::Models);
+        EXPECT_TRUE(event.modelVertices.empty());
+    }
+    EXPECT_FALSE(client.Exit().has_value());
+    m_clock.Advance(std::chrono::milliseconds{40});
+    RunFrame(client);
+    EXPECT_FALSE(client.Exit().has_value());
+    EXPECT_EQ(m_screenReader.reads, 1);
 }
 
 // 0x4b32be: a map the original does not survive sends WM_DESTROY in the middle of the frame (0x5f91bb, Q-C180), which

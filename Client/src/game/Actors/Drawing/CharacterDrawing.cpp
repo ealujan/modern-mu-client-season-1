@@ -506,7 +506,7 @@ constexpr float ShadowSpreadOf(std::int32_t map)
 void DrawShadow(const CharacterFrame& frame, std::span<const BoneTransform> body)
 {
     const DrawnCharacter& character = frame.character;
-    if (!DrawsTheShadow(character))
+    if (!DrawsTheShadow(character) || character.byte1bc == ShadowlessState)
     {
         return;
     }

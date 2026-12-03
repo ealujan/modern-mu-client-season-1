@@ -70,6 +70,8 @@ struct DrawnCharacter
     float alpha = 1.0f;
     bool castsShadow = true;
     bool safeZone = false;
+    // +0x1bc, which the BA 0x28 writes: at ShadowlessState, 0x60b3d0 skips the shadow (0x60b46f).
+    std::uint8_t byte1bc = 0;
     // +0x78: the cloth is neither simulated nor drawn with 0x4000; with 0x1000 the dt is 0.
     std::uint32_t objectFlags = 0;
     // The one under the mouse (DAT_006c8e30 in 0x510d00): its parts carry the outline.
@@ -145,6 +147,9 @@ GAME_API void DrawCharacter(Render::ModelBatch& batch, const Models::IModelLibra
 // 0x60cf70 with 0x20b, which copies the character's scale and position to it even if it does not draw it
 // (WorldState::PlaceShadowModel).
 [[nodiscard]] bool DrawsTheShadow(const DrawnCharacter& character);
+
+// The +0x1bc with which 0x60b3d0 (0x60b46f..0x60b478) does not draw a character's shadow.
+inline constexpr std::uint8_t ShadowlessState = 3;
 
 // The body bones of `character` as DrawCharacter poses them (0x4eb860 with the head): the character's own buffer,
 // +0x120. Without the 0x20a skeleton or if the pose fails, empty.

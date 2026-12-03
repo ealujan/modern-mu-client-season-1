@@ -12,6 +12,7 @@
 #include "Tables/TextTable.h"
 #include "Models/LogicalAccess.h"
 #include "Render/SpriteBatch.h"
+#include "Kernel/TradeState.h"
 #include "Kernel/ActorState.h"
 #include "Ui/GameHudContext.h"
 #include "Tooltips/GameTooltips.h"
@@ -813,6 +814,32 @@ TEST_F(ItemTooltipsTest, TheTooltipsDrawTheBodyOfTheHoveredItemWithTheOwnRecordO
     EXPECT_EQ(DrawnTexts(), (std::vector<std::string>{"Gema Uno", "Gema para mejorar"}));
     EXPECT_EQ(random.State(), expected.State());
     EXPECT_EQ(world.Runtime().ownRecordDepth, 0);
+}
+
+// 0x5f7dfe..0x5f7f12: with no hovered item, the sale's warning (0x78abb14 at 1) and the mouse over the dialog's item
+// (x from 245 to 284, y from 115 to 174), the cursor's item at (0x109, 0x78) with the own record open; at x 285,
+// nothing.
+TEST_F(ItemTooltipsTest, TheSaleWarningShowsTheCursorItemUnderTheMouse)
+{
+    Client::Kernel::WorldRuntime& runtime = world.Runtime();
+    runtime.cursorItem.id = Jewel;
+    runtime.trade.warningKind = 1;
+    mouse = {.x = 245, .y = 174};
+    const CrtRandom expected = Advanced(random, OwnRecordCloseRandoms + NpcShopQuery + SkillAccess);
+    GameHudContext context = Context();
+
+    const auto drawn = Client::Tooltips::DrawTheTooltips(context);
+
+    ASSERT_TRUE(drawn.HasValue()) << drawn.Error();
+    EXPECT_EQ(DrawnTexts(), (std::vector<std::string>{"Gema Uno", "Gema para mejorar"}));
+    EXPECT_EQ(random.State(), expected.State());
+    EXPECT_EQ(runtime.ownRecordDepth, 0);
+
+    text.texts.clear();
+    mouse = {.x = 285, .y = 174};
+    GameHudContext outside = Context();
+    ASSERT_TRUE(Client::Tooltips::DrawTheTooltips(outside).HasValue());
+    EXPECT_TRUE(text.texts.empty());
 }
 
 TEST_F(ItemTooltipsTest, TheBoxGoesAboveTheItemOrBelowItWithoutRoom)

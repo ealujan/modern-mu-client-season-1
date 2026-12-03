@@ -156,10 +156,12 @@ public:
     [[nodiscard]] Actors::Drawing::GameItemRenderState& FrameItemRender();
     [[nodiscard]] Kernel::ObjectModelStepState& FrameModelState();
 
-    // 0x5fc260(0): the terrain, the grass and the ground marks.
+    // 0x5fc260(0): the terrain, the grass and the ground marks, which the return from the game leaves on (Q-C233), with
+    // their slot's components (+0x28).
     [[nodiscard]] Core::Expected<void, std::string> DrawTerrain(Kernel::WorldState& world,
                                                                 const Terrain::WorldTerrain& terrain,
                                                                 const Terrain::GroundMarkTable& groundMarks,
+                                                                const Terrain::SlotComponents& components,
                                                                 const SelectionWorldFrame& frame);
     // 0x6046a0 with the cases of 0x602ed0 → 0x425260. `poseCarry` is the frame's global pose buffer.
     [[nodiscard]] Core::Expected<void, std::string>

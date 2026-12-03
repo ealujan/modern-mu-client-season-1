@@ -115,6 +115,28 @@ TEST(ServerSessionTest, TheEncryptedSkillsAreReadByTheirRows)
     EXPECT_EQ(tested.session.State(), SessionState::LoggedIn);
 }
 
+// 0x4e465b → 0x4d5910: the 71, in clear or encrypted, is answered with a C1 03 71 in clear and without the XOR32.
+TEST(ServerSessionTest, ThePingIsAnsweredInClear)
+{
+    for (const bool encrypted : {false, true})
+    {
+        const auto world = std::make_unique<BareWorld>();
+        Harness tested(IdentityObfuscation::Shared(), Settings(), &world->resources);
+        ASSERT_NO_FATAL_FAILURE(tested.ReachLoggedIn());
+        const std::size_t sentBefore = tested.GameServerReads().packets.size();
+        const auto ping = Bytes({0xC1, 0x03, 0x71});
+        tested.socket.reads = {encrypted ? FromTheGameServer(ping, tested.gameServerSends) : ping};
+        const auto polled = tested.session.Poll();
+        ASSERT_TRUE(polled.HasValue()) << polled.Error();
+        const GameServerReceived received = tested.GameServerReads();
+        ASSERT_EQ(received.packets.size(), sentBefore + 1) << encrypted;
+        EXPECT_FALSE(received.packets.back().WasDecrypted());
+        EXPECT_TRUE(SameBytes(received.packets.back().Bytes(), Bytes({0xC1, 0x03, 0x71})));
+        EXPECT_EQ(tested.RoutedReceptions(), 1u);
+        EXPECT_EQ(tested.session.State(), SessionState::LoggedIn);
+    }
+}
+
 // 0x4cc562, 0x4ce032 and 0x4d5d8c: the unencrypted 19, 1E and 73 do not enter and report with the F1 03 00 [head].
 TEST(ServerSessionTest, TheClearSkillsAreReportedWithF103)
 {

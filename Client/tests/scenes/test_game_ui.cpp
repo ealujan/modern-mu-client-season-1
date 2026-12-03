@@ -1116,6 +1116,37 @@ TEST(GameUiTest, TheDigitsWithTheChatOpenDoNotPickASkill)
     ASSERT_TRUE(stepped.HasValue()) << stepped.Error();
 }
 
+// 0x468dab..0x468eb7 (P-C86, Q-C1009): the click on the arrow at the right edge of the chat field plays the 0x19 on
+// its first step only; held, the counter climbs, and without the click it goes back to 0. The field's middle is silent.
+TEST(GameUiTest, TheChatFieldsArrowSoundsOnTheFirstStepOfTheClick)
+{
+    SteppingUi tested;
+    tested.Ui().chatOpen = true;
+    Client::Ui::ChatInputState& input = tested.world.Runtime().chatInput;
+    Client::Ui::ShowTheChatFields(input, 0);
+    // The message EDIT at (0xc1, 0x1a6), 0xb4 × 0xe: its upper arrow from (0x166, 0x1a2), 13 × 13.
+    constexpr std::int32_t ArrowX = 0x168;
+    constexpr std::int32_t ArrowY = 0x1a9;
+    tested.Click();
+    ASSERT_TRUE(tested.Step(ArrowX, ArrowY).HasValue());
+    EXPECT_EQ(tested.world.Runtime().lastSoundId, Client::Audio::SoundId{0x19});
+    EXPECT_EQ(input.message.arrowRepeat, 1);
+
+    tested.world.Runtime().lastSoundId.reset();
+    ASSERT_TRUE(tested.Step(ArrowX, ArrowY).HasValue());
+    EXPECT_FALSE(tested.world.Runtime().lastSoundId.has_value());
+    EXPECT_EQ(input.message.arrowRepeat, 2);
+
+    Client::Kernel::LatchTheLeftButton(tested.world.Runtime().mouse, false, false);
+    ASSERT_TRUE(tested.Step(ArrowX, ArrowY).HasValue());
+    EXPECT_EQ(input.message.arrowRepeat, 0);
+
+    tested.Click();
+    ASSERT_TRUE(tested.Step(0x100, ArrowY).HasValue());
+    EXPECT_FALSE(tested.world.Runtime().lastSoundId.has_value());
+    EXPECT_EQ(input.message.arrowRepeat, 0);
+}
+
 // 0x5ac8d0: F2 changes the log's normal chat, F3 the whisper mode and F4 the log's size and corner, each with 0x19.
 TEST(GameUiTest, TheFunctionKeysChangeTheChatModes)
 {

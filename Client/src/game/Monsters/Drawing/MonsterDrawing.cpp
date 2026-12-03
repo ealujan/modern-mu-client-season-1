@@ -553,9 +553,10 @@ Result DrawTheFlareOf0x46(MonsterFrame& frame)
 }
 
 // 0x60b130(model, object, type, +0x174, flags, factor, texture) with a monster's model. Without 0x10 and with a type
-// that is neither 0x188 (0x60b15e) nor one of the items of 0x60b1dd..0x60b2cf, 0x608e00(type, +0x174, factor, +0x48,
-// flags >> 8 & 1) leaves in the model's color k = +0x174 · factor (on the x87) times the type's color: the one of
-// Models::ShineColorOf, except 0x16d with 0x100, which goes through case 8 of 0x60936c, (0.8k, 0.8k, k). Then
+// that is not one of the items of 0x60b1dd..0x60b2cf, 0x608e00(type, +0x174, factor, +0x48, flags >> 8 & 1) leaves in
+// the model's color k = +0x174 · factor (on the x87) times the type's color: the one of Models::ShineColorOf, except
+// 0x16d with 0x100, which goes through case 8 of 0x60936c, (0.8k, 0.8k, k). The 0x188 (0x60b15e..0x60b1bb) skips
+// 0x608e00 and takes (0.2, 0.2, 0.8), or (1, 0.1, 0.1) with 0x100, without the alpha or the factor. Then
 // RenderBody(flags, +0x174, +0x64, +0x68, +0x6c, +0x70, −1, texture), which does not look at 0x100.
 Result DrawTheShinePass(MonsterFrame& frame, MonsterBodyModel& model, std::uint32_t flags, float factor,
                         std::int32_t texture)
@@ -565,22 +566,44 @@ Result DrawTheShinePass(MonsterFrame& frame, MonsterBodyModel& model, std::uint3
     constexpr std::uint32_t SecondColor = 0x100;
     const auto special = [](std::uint16_t type)
     {
-        constexpr std::array<std::uint16_t, 9> Items{0x188, 0x619, 0xc17, 0x226, 0x227, 0x231, 0x81c, 0xe22, 0x61a};
+        constexpr std::array<std::uint16_t, 8> Items{0x619, 0xc17, 0x226, 0x227, 0x231, 0x81c, 0xe22, 0x61a};
         return OneOf(type, Items) || Within(type, 0x61a, 0x61f);
     };
     if ((flags & Lit) != 0 || special(actor.type))
         return Cut("0x60b130", "el pase de brillo con el 0x10 o con un modelo de ítem", actor.type);
-    const double k = D(actor.alpha) * D(factor);
-    constexpr std::uint16_t Gorgon = 0x16d;
-    const Render::Color base =
-        (flags & SecondColor) != 0 && actor.type == Gorgon
-            ? Render::Color{std::bit_cast<float>(0x3f4ccccdu), std::bit_cast<float>(0x3f4ccccdu), 1.0f, 1.0f}
-            : Models::ShineColorOf(actor.type);
-    model.object.color = {F32(k * D(base.red)), F32(k * D(base.green)), F32(k * D(base.blue))};
+    constexpr std::uint16_t Drakan = 0x188;
+    if (actor.type == Drakan)
+    {
+        model.object.color = (flags & SecondColor) != 0 ? glm::vec3(1.0f, 0.1f, 0.1f) : glm::vec3(0.2f, 0.2f, 0.8f);
+    }
+    else
+    {
+        const double k = D(actor.alpha) * D(factor);
+        constexpr std::uint16_t Gorgon = 0x16d;
+        const Render::Color base =
+            (flags & SecondColor) != 0 && actor.type == Gorgon
+                ? Render::Color{std::bit_cast<float>(0x3f4ccccdu), std::bit_cast<float>(0x3f4ccccdu), 1.0f, 1.0f}
+                : Models::ShineColorOf(actor.type);
+        model.object.color = {F32(k * D(base.red)), F32(k * D(base.green)), F32(k * D(base.blue))};
+    }
     BodyPassArgs args = ActorPassArgs(actor);
     args.hiddenMesh = -1;
     args.texture = texture;
     return DrawBodyPass(model, flags & ~SecondColor, args);
+}
+
+// 0x60b300(model, object, type, +0x174, flags, factor, texture) with 0x10 in the flags, the only one a monster asks for
+// (0x50c595): the model's color at (1, 1, 1), and RenderBody(flags, +0x174, +0x64, +0x68, +0x6c, +0x70, −1, texture).
+Result DrawTheLitPass(MonsterFrame& frame, MonsterBodyModel& model, std::uint32_t flags, std::int32_t texture)
+{
+    constexpr std::uint32_t Lit = 0x10;
+    if ((flags & Lit) == 0)
+        return Cut("0x60b300", "el pase sin el 0x10", frame.actor.type);
+    model.object.color = glm::vec3(1.0f);
+    BodyPassArgs args = ActorPassArgs(frame.actor);
+    args.hiddenMesh = -1;
+    args.texture = texture;
+    return DrawBodyPass(model, flags, args);
 }
 
 // 0x50c671..0x50c705: +0x376 at 0x26, 0x2b, 0x34, 0x3b, 0x43 and 0x4e to 0x53, with the factor at 1 (0.5 for 0x3b):
@@ -660,8 +683,8 @@ Result DrawTheShines(MonsterFrame& frame)
 // actor's angles on bones 14, 15, 16 and 23 (+0x2a0..+0x300 and +0x450); then seven more flare01 on bones 52 to
 // 58 (+0x9c0..+0xb10). 0x4b (0x50c37e..0x50c3e8): particle 0x5d9/0 of 0.3f (0x3e99999a) with the light (1, 1, 1) on
 // bone 18 (+0x360). Between original frames they do not create the joints or the particle. Then 0x60b130 with pass 0x44
-// (0x4b with 0x100: 0x50c51d..0x50c53c) over the stored pose, like MonsterShines; 0x49 goes on with 0x60b300
-// (0x50c595), which cuts.
+// (0x4b with 0x100: 0x50c51d..0x50c53c) over the stored pose, like MonsterShines; 0x49 goes on with 0x60b300 and pass
+// 0x250 (0x50c559..0x50c59a).
 Result DrawTheChainsOf0x49And0x4b(MonsterFrame& frame)
 {
     const Kernel::ActorState& actor = frame.actor;
@@ -741,9 +764,10 @@ Result DrawTheChainsOf0x49And0x4b(MonsterFrame& frame)
         const std::uint32_t flags = monster == Chained ? ChromePass : ChromePass | SecondColor;
         if (auto shone = DrawTheShinePass(frame, model, flags, 1.0f, OwnTexture); !shone.HasValue())
             return shone;
+        constexpr std::uint32_t LitChromePass = 0x250;
+        if (monster == Chained)
+            return DrawTheLitPass(frame, model, LitChromePass, OwnTexture);
     }
-    if (monster == Chained)
-        return Cut("0x50c595", "el pase 0x250 de 0x60b300 del +0x376 0x49", actor.type);
     return {};
 }
 
@@ -931,7 +955,7 @@ Result HangTheStatueWeapon(MonsterFrame& frame)
 
 // 0x50bf45..0x50c904: what is added by +0x376. 0x45 with its particles, 0x46, 0x4d, the cloths of 0x47, 0x4a and 0x12d
 // (0x50c59f, with any type: all three are 0x186's), the shine passes (MonsterShines), what 0x2a and the statues 0x84 to
-// 0x86 hang, and the chains of 0x49 and 0x4b (0x49 cuts at 0x60b300); the others cut.
+// 0x86 hang, and the chains of 0x49 and 0x4b; the others cut.
 Result DrawTheDecorations(MonsterFrame& frame)
 {
     const std::uint16_t monster = frame.actor.word376;
@@ -980,9 +1004,9 @@ Result DrawTheShadow(MonsterFrame& frame)
         // passes the meshes of 0x5786f9c again with that origin: the tail reads it. Between original frames, on the
         // copy.
         frame.modelOrigin = actor.position;
-        // 0x60d44b → 0x60b3d0 with +0x98 at 1, without +0x1bc at 3 (MuRet does not have it: 0, *inferred*), without
-        // +0x78 & 0x4000 and with +0x92.
-        if ((actor.flags78 & RiderFlag) == 0 && actor.byte92 != 0 && actor.bodyPose.size() > 0)
+        // 0x60d44b → 0x60b3d0 with +0x98 at 1, without +0x1bc at 3 (0x60b46f), without +0x78 & 0x4000 and with +0x92.
+        if ((actor.flags78 & RiderFlag) == 0 && actor.byte1bc != Actors::Drawing::ShadowlessState &&
+            actor.byte92 != 0 && actor.bodyPose.size() > 0)
         {
             Actors::Drawing::DrawnObject object;
             object.model = actor.type;

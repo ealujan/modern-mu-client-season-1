@@ -1,4 +1,12 @@
+#include "Events/EventMapObject.h"
 #include "Events/EventsState.h"
+#include "Chat/ChatRuntime.h"
+#include "Items/ItemsState.h"
+#include "Kernel/DuelState.h"
+#include "Kernel/GuildBattle.h"
+#include "Session/SessionGlobals.h"
+#include "Ui/GameUiState.h"
+#include "Ui/PanelRegistry.h"
 #include "Pets/PetWindowState.h"
 #include "Session/ReturnToSelection.h"
 #include "Kernel/HelperTable.h"
@@ -492,16 +500,21 @@ TEST(ReturnToSelectionWithoutDataTest, TheReturnRestartsTheSiegeClockAndKeepsThe
     EXPECT_EQ(runtime.castleSiege.battle.ownerMarkRevision, 14u);
 }
 
-// 0x4c2480 empties only the personal shops of the social state: the trade, the party and the duel stay.
-TEST(ReturnToSelectionWithoutDataTest, TheReturnKeepsTheTradeThePartyAndTheDuel)
+// 0x4c2480 keeps the trade, the confirmation box and the dialog field; it empties the party (0x5e3c70) and the duel
+// (0x5ecda0).
+TEST(ReturnToSelectionWithoutDataTest, TheReturnKeepsTheTradeAndEmptiesThePartyAndTheDuel)
 {
     const auto tested = std::make_unique<Returning>(std::filesystem::path{}, Seed);
     Client::Kernel::WorldRuntime& runtime = tested->world.Runtime();
     runtime.trade.otherLevel = 1;
     runtime.trade.ownMoney = 2;
     runtime.trade.ownOk = 1;
+    runtime.hud.partyCount = 2;
     runtime.party.requestKey = 3;
+    runtime.ui.field78abad9 = 1;
     runtime.duel.active = 1;
+    runtime.duel.rivalKey = 7;
+    runtime.duel.ownScore = 9;
     runtime.duel.rivalScore = 4;
     runtime.social.confirmBox.id = 5;
     runtime.social.confirmBox.lines.emplace_back("line");
@@ -514,14 +527,72 @@ TEST(ReturnToSelectionWithoutDataTest, TheReturnKeepsTheTradeThePartyAndTheDuel)
     EXPECT_EQ(runtime.trade.otherLevel, 1u);
     EXPECT_EQ(runtime.trade.ownMoney, 2u);
     EXPECT_EQ(runtime.trade.ownOk, 1);
-    EXPECT_EQ(runtime.party.requestKey, 3);
-    EXPECT_EQ(runtime.duel.active, 1);
-    EXPECT_EQ(runtime.duel.rivalScore, 4);
+    EXPECT_EQ(runtime.hud.partyCount, 0);
+    EXPECT_EQ(runtime.party.requestKey, 0);
+    EXPECT_EQ(runtime.ui.field78abad9, 0);
+    EXPECT_EQ(runtime.duel.active, 0);
+    EXPECT_EQ(runtime.duel.rivalKey, 7);
+    EXPECT_EQ(runtime.duel.ownScore, 0);
+    EXPECT_EQ(runtime.duel.rivalScore, 0);
     EXPECT_EQ(runtime.social.confirmBox.id, 5);
     EXPECT_EQ(runtime.social.confirmBox.lines.size(), 1u);
     EXPECT_EQ(runtime.chatInput.dialogFieldLimit, 8);
     EXPECT_EQ(runtime.chatInput.moneyField, 1);
     EXPECT_EQ(runtime.chatInput.typedMoney, 6);
+}
+
+// 0x4c2480's other globals: the F3 24 result and the F3 22's time, the summon's life, the item under the mouse, the
+// repair, 0x6c8e4d, the skill tooltip, the six notices (0x5545f0, which keeps their count), the help's overlay, the
+// chips' count, Muto's numbers and the event object's play state (0x40ba20).
+TEST(ReturnToSelectionWithoutDataTest, TheReturnResetsTheGlobalsOf0x4c2480)
+{
+    const auto tested = std::make_unique<Returning>(std::filesystem::path{}, Seed);
+    Client::Kernel::WorldRuntime& runtime = tested->world.Runtime();
+    runtime.guildBattle.guildWarOutcome.present = 1;
+    runtime.guildBattle.guildWarOutcome.firstName[0] = 'A';
+    runtime.guildBattle.guildWarOutcome.secondScore = 3;
+    runtime.guildBattle.timeKind = 1;
+    runtime.guildBattle.timeValue = 5;
+    runtime.hud.summonLife = 60;
+    runtime.ui.hoveredItem.place = Client::Ui::HoveredItem::Place::InventoryCell;
+    runtime.panels.repairMode = 1;
+    runtime.items.field78abb10 = 1;
+    runtime.session.byte6c8e4d = 0;
+    runtime.ui.skillTooltip = 4;
+    runtime.chat.area.notices[2].text = "aviso";
+    runtime.chat.area.notices[2].highlighted = 1;
+    runtime.chat.area.noticeCount = 3;
+    runtime.panels.overlayMode = 4;
+    runtime.panels.field78abb04 = 12;
+    runtime.events.mutoNumbers = {1, 2, 3};
+    runtime.events.eventObject = Client::Events::EventMapObject{.kind = Client::Events::EventMapKind::BloodCastle};
+    runtime.events.eventObject->field10 = 2;
+    runtime.events.eventObject->field14 = {1, 2, 3, 4};
+    runtime.events.eventObject->field24 = 6;
+
+    ASSERT_TRUE(ApplyReturnToSelection(tested->Resources()).HasValue());
+
+    EXPECT_EQ(runtime.guildBattle.guildWarOutcome.present, 0);
+    EXPECT_EQ(runtime.guildBattle.guildWarOutcome.firstName[0], '\0');
+    EXPECT_EQ(runtime.guildBattle.guildWarOutcome.secondScore, 0);
+    EXPECT_EQ(runtime.guildBattle.timeKind, 1);
+    EXPECT_EQ(runtime.guildBattle.timeValue, 0);
+    EXPECT_EQ(runtime.hud.summonLife, 0);
+    EXPECT_EQ(runtime.ui.hoveredItem.place, Client::Ui::HoveredItem::Place::None);
+    EXPECT_EQ(runtime.panels.repairMode, 0);
+    EXPECT_EQ(runtime.items.field78abb10, 0);
+    EXPECT_EQ(runtime.session.byte6c8e4d, 0xff);
+    EXPECT_EQ(runtime.ui.skillTooltip, -1);
+    EXPECT_TRUE(runtime.chat.area.notices[2].text.empty());
+    EXPECT_EQ(runtime.chat.area.notices[2].highlighted, 0);
+    EXPECT_EQ(runtime.chat.area.noticeCount, 3);
+    EXPECT_EQ(runtime.panels.overlayMode, 0);
+    EXPECT_EQ(runtime.panels.field78abb04, 0);
+    EXPECT_EQ(runtime.events.mutoNumbers, (std::array<std::uint16_t, 3>{0xffff, 0xffff, 0xffff}));
+    ASSERT_TRUE(runtime.events.eventObject.has_value());
+    EXPECT_EQ(runtime.events.eventObject->field10, 0);
+    EXPECT_EQ(runtime.events.eventObject->field14, (std::array<std::int32_t, 4>{-1, -1, -1, -1}));
+    EXPECT_EQ(runtime.events.eventObject->field24, 6);
 }
 
 // With the trainer's box empty, 0x4c2480 leaves the NPC windows' grids and globals as they were.

@@ -26,9 +26,13 @@
 #include "Kernel/GuildDirectory.h"
 #include "Kernel/ChaosCastleAlpha.h"
 #include "Kernel/JointRequest.h"
+#include "Kernel/WorldMap.h"
+#include "Kernel/ModelEffectArguments.h"
+#include "Kernel/WorldState.h"
 #include "Particles/Particles.h"
 #include "Particles/Sprites.h"
 #include "Particles/WeaponSparkKernels.h"
+#include "Sound/SoundIds.h"
 
 #include <glm/ext/vector_float3.hpp>
 
@@ -1306,6 +1310,79 @@ Result DrawTheLayer(const Frame& frame)
     return DrawMuSign(frame, *actor.layer);
 }
 
+// 0x50e0c0..0x50e283, the effect of +0x78 & 0x800 on a 0x20a: rand() % 20 and, for each hand (the right unless it
+// holds arrows; the left unless it holds bolts or a shield, signed), the point of its bone (0x4ec110 with (0, 0, 0))
+// and 0x518cf0(0x62c, point, angles, light, 1, o, key, bone, 0, 0, 0), whose case (0x51f32e) drops the 0x62c/5, /6
+// and /7 of width 20 that follow that bone. The key is −1 until a hand holds a bow or a crossbow (0xa12..0xc11) and
+// then stays at 1. With the rand() at 0, also 0x518cf0(0x117, point, angles, (1, 0.6f, 0.3f), the hand, no owner, −1,
+// 0, 0, 0, 0). Then sound 0x1cf on o.
+Result RaiseTheHandSpirals(Frame& frame)
+{
+    constexpr std::int16_t SpiralEffect = 0x62c;
+    constexpr std::int16_t FlashEffect = 0x117;
+    constexpr std::int32_t BoneSubtype = 1;                                 // 0x50e174
+    constexpr int SkillChance = 20;                                         // 0x50e0c6
+    constexpr glm::vec3 SkillLight{1.0f, std::bit_cast<float>(0x3f19999au), // 0x50e0ec..0x50e0fa
+                                   std::bit_cast<float>(0x3e99999au)};
+    struct Hand
+    {
+        std::uint32_t point, spiral, skill;
+    };
+    constexpr std::array<Hand, 2> Calls{{{0x50e13a, 0x50e181, 0x50e1ac}, {0x50e1f9, 0x50e240, 0x50e26b}}};
+    Kernel::ActorState& actor = frame.actor;
+    const GameHangingPass& pass = frame.pass;
+    if (pass.world == nullptr || pass.effectSpawner == nullptr || pass.joints.empty())
+        return Core::Unexpected<std::string>(
+            "0x50e181: faltan el mundo, quien crea los efectos o los joints del frame (0x518cf0, 0x530860)");
+    const bool skill = Mod(pass.random, SkillChance) == 0;
+    std::int32_t key = -1; // [ebp−0x1c]
+    for (std::size_t index = 0; index < actor.hands.size(); ++index)
+    {
+        const Kernel::ActorItemPart& hand = actor.hands[index];
+        const auto model = static_cast<std::int16_t>(hand.model);
+        const bool skipped =
+            index == 0 ? model == Arrows : model == Bolts || (model >= 0xe12 && model < 0x1012); // 0x50e1c5
+        if (skipped)
+            continue;
+        if (hand.bone >= pass.body.size())
+            return Core::Unexpected(std::format("{:#x}: el hueso {:#x} del cuerpo no existe", Calls[index].point,
+                                                static_cast<int>(hand.bone)));
+        const glm::vec3 point = frame.BodyPoint(hand.bone, {});
+        if (model >= 0xa12 && model < 0xc12) // 0x50e146
+            key = 1;
+        const Kernel::ModelEffectArguments spiral{.type = SpiralEffect,
+                                                  .position = point,
+                                                  .angles = actor.angles,
+                                                  .light = actor.light,
+                                                  .subtype = BoneSubtype,
+                                                  .owner = &actor,
+                                                  .key = static_cast<std::uint16_t>(key),
+                                                  .byte89 = hand.bone,
+                                                  .byte88 = 0,
+                                                  .byte1bd = 0,
+                                                  .scale = 0.0f};
+        if (auto spirals = pass.effectSpawner->SpawnBoneSpirals(pass.world->Map().effects, pass.joints, spiral, key,
+                                                                hand.bone, pass.random);
+            !spirals.HasValue())
+            return Core::Unexpected(std::format("{:#x}: {}", Calls[index].spiral, spirals.Error()));
+        if (!skill)
+            continue;
+        const auto made = pass.effectSpawner->SpawnHighEffect(
+            Kernel::ModelEffectArguments{.type = FlashEffect,
+                                         .position = point,
+                                         .angles = actor.angles,
+                                         .light = SkillLight,
+                                         .subtype = static_cast<std::int32_t>(index),
+                                         .owner = nullptr,
+                                         .key = 0xffff},
+            *pass.world, pass.random, pass.worldClock);
+        if (!made.HasValue())
+            return Core::Unexpected(std::format("{:#x}: {}", Calls[index].skill, made.Error()));
+    }
+    pass.world->Runtime().RequestSound(Sound::DarkCriticalSound, actor.position);
+    return {};
+}
+
 // 0x50dcce..0x50e05d, only with a 0x20a: the back, Blood Castle's event weapon, the GMs' layer and, outside Chaos
 // Castle, the wings and Helper02.
 Result HangThePlayer(Frame& frame, bool back)
@@ -1370,11 +1447,13 @@ Core::Expected<void, std::string> DrawGameHanging(Kernel::ActorState& actor, con
     }
     if (back)
         return {};
-    // 0x50e060..0x50e0c0: before the hands, except the back and +0x4000, an effect of a 0x20a every 30 steps.
+    // 0x50e06b..0x50e0ba: before the hands, except the back and +0x4000, an effect of a 0x20a every 30 steps.
     if (player && pass.originalFrame && (actor.flags78 & 0x4800u) == 0x800u && actor.byte88 == 1 &&
         pass.logicSteps % 30 == 0)
-        return Core::Unexpected<std::string>(
-            "0x50e0c0: el efecto periódico de la bandera +0x78 & 0x800 no está portado");
+    {
+        if (auto raised = RaiseTheHandSpirals(frame); !raised.HasValue())
+            return raised;
+    }
     for (std::size_t index = 0; index < actor.hands.size(); ++index)
     {
         if (auto hung = HangTheHand(frame, index); !hung.HasValue())

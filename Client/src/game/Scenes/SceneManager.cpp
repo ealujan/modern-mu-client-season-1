@@ -216,6 +216,24 @@ std::optional<Core::PixelPoint> SceneManager::TakeCursorWarp()
     return m_scene ? m_scene->TakeCursorWarp() : std::nullopt;
 }
 
+void SceneManager::RenderTheHeldFrame()
+{
+    if (m_failure || !m_scene)
+    {
+        return;
+    }
+    if (m_beforeSceneDraw && TakeTheDrawFailure(m_beforeSceneDraw()))
+    {
+        return;
+    }
+    Render::Frame::SceneCanvas& canvas = m_frame.BeginFrame(m_clock.Now());
+    if (m_afterSceneDraw && TakeTheDrawFailure(m_afterSceneDraw(canvas)))
+    {
+        return;
+    }
+    m_frame.Discard();
+}
+
 void SceneManager::FinishTheLoop()
 {
     if (m_failure || !m_scene || !m_afterSceneFrame)

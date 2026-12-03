@@ -76,6 +76,7 @@
 #include "Ui/OldWindowRuntime.h"
 #include "Ui/MessageArea.h"
 #include "Ui/NameChecks.h"
+#include "Ui/OldControls.h"
 #include "Ui/OldWindows.h"
 #include "Ui/PanelRegistry.h"
 #include "Ui/SlideBanner.h"
@@ -190,6 +191,12 @@ constexpr std::array<ChatEditPlace, 2> ChatEdits{{
     {Ui::MessageField, Ui::ChatMessageEditId, 0xc1, 0x1a6, 0xb4, 0xe},
     {Ui::WhisperField, Ui::ChatWhisperEditId, 0x178, 0x1a6, 0x32, 0xe},
 }};
+// 0x468d50: the 13 × 13 arrows at x + w − 0xf, from y − 4 and from y + h − 9; after 0xf steps the counter repeats.
+constexpr std::int32_t ChatEditArrowInset = 0xf;
+constexpr std::int32_t ChatEditArrowRise = 4;
+constexpr std::int32_t ChatEditArrowDrop = 9;
+constexpr std::int32_t ChatEditArrowSize = 0xd;
+constexpr std::int32_t ChatEditRepeatSteps = 0xf;
 // 0x5a33dc..0x5a343a: the F3 button, next to the whisper EDIT.
 constexpr std::int32_t WhisperModeLeft = 0x1b2;
 constexpr std::int32_t WhisperModeTop = 0x19f;
@@ -1078,9 +1085,11 @@ Core::Expected<void, std::string> StepTheFootButtons(const Ui::GameUiContext& co
                 return toggled;
         }
     }
-    // 0x5e5643..0x5e5717: the S, with level 6 or more and without the chat field. MuRet does not have 0x77f3b69 (a
-    // milestone 6 field), and the 0x73 dialog with 0x6c7b8c cannot be up: 0x5ee140 does not get here with a dialog.
-    if (level < PersonalShopLevel || runtime.ui.chatOpen || !KeyEdge(runtime.ui, context.input, Letter('S')))
+    // 0x5e5643..0x5e5717: the S, with level 6 or more, without the chat field (0x6c8e68) and without 0x77f3b69
+    // (0x5e5653, the chat box the Tab leaves up). The 0x73 dialog with 0x6c7b8c cannot be up: 0x5ee140 does not get
+    // here with a dialog.
+    if (level < PersonalShopLevel || runtime.ui.chatOpen || runtime.chatInput.otherInput ||
+        !KeyEdge(runtime.ui, context.input, Letter('S')))
         return {};
     return toggleThePersonalShop();
 }
@@ -1941,14 +1950,30 @@ void StepTheArrowKey(const Ui::GameUiContext& context, GameKey key, std::int32_t
         runtime.RequestSound(ButtonSound);
 }
 
+// 0x468dab..0x468eb7: one arrow of a chat EDIT under the click. The first step EM_SCROLL and sound 0x19, then the
+// counter (+0xc8) climbs, since the chat EDITs have no parent, and after 0xf EM_SCROLL alone. In a one-line EDIT
+// EM_SCROLL does nothing, so only the sound is left (Q-C1009).
+void StepTheChatEditArrow(Kernel::WorldRuntime& runtime, std::int32_t& counter)
+{
+    if (counter == 0)
+    {
+        runtime.RequestSound(ButtonSound);
+        counter = 1;
+    }
+    else if (counter <= ChatEditRepeatSteps)
+        ++counter;
+}
+
 // 0x45aa80(0) and 0x468d50 on a chat EDIT: the mouse over it makes it the window under the mouse (if nobody grabbed
-// the mouse or it grabbed it) and, inside (x, y − 4, w, h + 8), it belongs to the UI; with the click, the EDIT takes
-// the focus (0x4682a0(1)). The arrows and the bar that 0x468d50 checks with the click (EM_SCROLL, the grabbed bar) are
-// not ported (P-C86). Returns what 0x468d50 does: the mouse in the big rectangle.
+// the mouse or it grabbed it) and, inside (x, y − 4, w, h + 8), it belongs to the UI. With the click, the two arrows
+// (both, where they overlap) and the bar, which in a one-line EDIT is 0 × 0 (+0xd4.. without 0x468970); without it,
+// the counters go back to 0 (0x4690b2). Then the click gives the EDIT the focus (0x4682a0(1)). Returns what 0x468d50
+// does: the mouse in the big rectangle.
 bool StepTheChatEdit(const Ui::GameUiContext& context, const ChatEditPlace& edit)
 {
     Kernel::WorldRuntime& runtime = context.world.Runtime();
     Ui::GameUiState& ui = runtime.ui;
+    Ui::OldEdit& control = edit.field == Ui::WhisperField ? runtime.chatInput.whisper : runtime.chatInput.message;
     if (InRect(context, edit.x, edit.y, edit.x + edit.width, edit.y + edit.height))
     {
         if (ui.hovered == 0)
@@ -1962,8 +1987,24 @@ bool StepTheChatEdit(const Ui::GameUiContext& context, const ChatEditPlace& edit
         if (ui.hovered != edit.id && ui.capture != edit.id)
             return false;
     }
-    if (!InRect(context, edit.x, edit.y - 4, edit.x + edit.width, edit.y + edit.height + 4))
+    if (!InRect(context, edit.x, edit.y - ChatEditArrowRise, edit.x + edit.width,
+                edit.y + edit.height + ChatEditArrowRise))
         return false;
+    if (runtime.mouse.pendingClick)
+    {
+        const std::int32_t arrowLeft = edit.x + edit.width - ChatEditArrowInset;
+        const std::int32_t upTop = edit.y - ChatEditArrowRise;
+        const std::int32_t downTop = edit.y + edit.height - ChatEditArrowDrop;
+        if (InRect(context, arrowLeft, upTop, arrowLeft + ChatEditArrowSize, upTop + ChatEditArrowSize))
+            StepTheChatEditArrow(runtime, control.arrowRepeat);
+        if (InRect(context, arrowLeft, downTop, arrowLeft + ChatEditArrowSize, downTop + ChatEditArrowSize))
+            StepTheChatEditArrow(runtime, control.arrowRepeat);
+    }
+    else
+    {
+        control.arrowRepeat = 0;
+        control.trackRepeat = 0;
+    }
     ui.mouseOnUi = 1;
     if (runtime.mouse.pendingClick)
     {

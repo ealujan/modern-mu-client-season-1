@@ -13,6 +13,8 @@
 #include "Render/Frame/SceneCanvas.h"
 #include "Render/Frame/SceneText.h"
 
+#include <glm/ext/vector_float3.hpp>
+
 #include <functional>
 #include <memory>
 #include <string>
@@ -56,11 +58,16 @@ GlFrameTarget::GlFrameTarget(const Platform::Sdl::GlFunctions& gl, TextureTable&
 {
 }
 
+void GlFrameTarget::SetBackground(const glm::vec3& color)
+{
+    m_background = color;
+}
+
 Frame::SceneCanvas& GlFrameTarget::BeginFrame(Core::Duration frameClock)
 {
     const Core::PixelSize screen = m_screen();
     m_text->FollowScreenWidth(screen.width);
-    m_gl->clearColor(0.0f, 0.0f, 0.0f, 1.0f);
+    m_gl->clearColor(m_background.x, m_background.y, m_background.z, 1.0f);
     // The depth glClear honors the mask, which the previous frame's additive blend may have left off. In the original
     // the first pass of 0x637700, 0x620db0(0, 0, 640, 480), turns it on; it runs before the glClear and draws nothing
     // (06 § Cámara, las dos trazas).
@@ -85,6 +92,13 @@ void GlFrameTarget::Present()
     FlushModels();
     FlushSprites();
     m_present();
+}
+
+void GlFrameTarget::Discard()
+{
+    m_sprites.Begin(m_sprites.Screen());
+    m_models.Begin(Render::Pass3D{}, false);
+    m_canvas.reset();
 }
 
 const Render::Text::ITextMeasure& GlFrameTarget::TextMeasure() const

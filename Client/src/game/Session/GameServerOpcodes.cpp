@@ -26,6 +26,7 @@
 #include "Protocol/Player/PkLevel.h"
 #include "Protocol/Player/SpecialTime.h"
 #include "Protocol/Quests/Quest.h"
+#include "Protocol/Session/Keepalive.h"
 #include "Protocol/Skills/Skill.h"
 #include "Protocol/Social/Duel.h"
 #include "Protocol/Social/Trade.h"
@@ -333,7 +334,8 @@ std::span<const OpcodeRow> GameServerOpcodes()
         Row(SkillTargetOpcode, std::nullopt, 0x4e39e2, "SkillTarget",
             &Route<"se ignora el blanco de la skill (69)", &Protocol::Skills::ReadSkillTarget,
                    &Client::Skills::In::ApplySkillTarget>),
-        Row(PingOpcode, std::nullopt, 0x4e465b, "Ping", Unported{}),
+        Row(PingOpcode, std::nullopt, 0x4e465b, "Ping",
+            &Route<"ignoring the ping (71)", &Protocol::Session::ReadPing, &In::AnswerThePing>),
         // 0x4d5b10: encrypted, nothing; in clear, the F1 03 with 0xf1 (static, 08, P-C263).
         Row(Report73Opcode, std::nullopt, 0x4e4673, "Report73",
             &OnlyTheEncryption<InClear<"el 73 no llegó cifrado", &Written<&Protocol::Skills::WriteClearSkillReport,

@@ -2,6 +2,7 @@
 
 #include "Core/Expected.h"
 #include "Joints/FaunaJointCreation.h"
+#include "Joints/JointFamilies.h"
 #include "Kernel/DrawTailState.h"
 #include "Kernel/EffectSpawner.h"
 #include "Kernel/JointRequest.h"
@@ -20,8 +21,11 @@
 
 #include <glm/ext/vector_float3.hpp>
 
+#include <array>
+#include <bit>
 #include <cstddef>
 #include <cstdint>
+#include <format>
 #include <optional>
 #include <span>
 #include <string>
@@ -98,6 +102,38 @@ EffectSpawner::SpawnBlastEffect(Effects::ModelEffects& effects, const Kernel::Mo
 {
     return Effects::CreateBlastModelEffect(effects, arguments, Effects::ModelEffectOwner{}, random,
                                            Effects::BlastEffectServices{});
+}
+
+Core::Expected<std::optional<std::size_t>, std::string>
+EffectSpawner::SpawnBoneSpirals(Effects::ModelEffects& effects, std::span<Kernel::JointState> joints,
+                                const Kernel::ModelEffectArguments& arguments, std::int32_t key, std::int32_t bone,
+                                Crt::CrtRandom& random) const
+{
+    constexpr float Width = std::bit_cast<float>(0x41a00000u); // 0x51f33f, 20
+    constexpr std::int32_t FirstSubtype = 5;
+    constexpr std::array<std::uint32_t, 3> Calls{0x51f358, 0x51f381, 0x51f3ad};
+    const std::optional<std::size_t> slot = effects.Begin(arguments);
+    if (!slot)
+        return slot;
+    Effects::ModelEffect& effect = effects.Effects()[*slot];
+    for (std::size_t index = 0; index < Calls.size(); ++index)
+    {
+        const Kernel::JointRequest request{.type = JointFamilies::SpiralJoint,
+                                           .firstPosition = effect.transform.position,
+                                           .secondPosition = effect.transform.position,
+                                           .angles = effect.transform.angles,
+                                           .subtype = FirstSubtype + static_cast<std::int32_t>(index),
+                                           .ownerContext = arguments.owner,
+                                           .scale = Width,
+                                           .key = key,
+                                           .skill = bone,
+                                           .skillSerial = 0,
+                                           .target = -1};
+        if (auto created = CreateFaunaJoint(joints, request, random, Kernel::JointOwnerKind::Actor);
+            !created.HasValue())
+            return Core::Unexpected(std::format("{:#x}: {}", Calls[index], created.Error()));
+    }
+    return slot;
 }
 
 Core::Expected<std::optional<std::size_t>, std::string>

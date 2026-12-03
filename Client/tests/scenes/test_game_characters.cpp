@@ -26,6 +26,9 @@
 #include "Guild/GuildState.h"
 #include "Kernel/WorldRuntime.h"
 #include "Kernel/WorldState.h"
+#include "Audio/SoundId.h"
+#include "Kernel/DrawTailState.h"
+#include "Effects/ModelEffects.h"
 #include "Terrain/TerrainLighting.h"
 #include "Particles/Particles.h"
 #include "Particles/Sprites.h"
@@ -42,6 +45,7 @@
 #include <gtest/gtest.h>
 
 #include <array>
+#include <bit>
 #include <cmath>
 #include <cstddef>
 #include <cstdint>
@@ -843,50 +847,106 @@ TEST_F(UnarmedGameCharacterTest, OutsideThePoolTheLetterPortraitDrawsWithoutItsS
     }
 }
 
-TEST_F(UnarmedGameCharacterTest, TheUnportedPeriodicStatusEffectStopsBeforeTheHandByteReads)
+// 0x50e06b..0x50e0ba: the effect of +0x78 & 0x800 only with 0x800 without 0x4000, +0x88 at 1 and the step counter a
+// multiple of 30; otherwise its rand() does not run. It comes before the first access to +0x38e, and the draw ends
+// (0x42da60 opens the gates at the end of the pass: the cell loses the 0x04).
+TEST_F(UnarmedGameCharacterTest, ThePeriodicEffectOfTheFlag800RunsBeforeTheHandByteReads)
 {
     struct Case
     {
         std::int32_t counter;
         std::uint8_t byte88;
         std::uint32_t flags;
-        const char* cut;
-        std::uint32_t random;
+        bool raised;
     };
-    // 0x50e060 skips the back; 0x50e06b..0x50e0ba chooses the effect before the first access to +0x38e. Without the
-    // effect, +0x78 at 0x800 or 0x4800 has neither 4 nor 0x2000000: 0x50fba4 does not run and the draw ends.
     constexpr std::array cases{
-        Case{30, 1, 0x800, "0x50e0c0", 0x0029e2c0},
-        Case{31, 1, 0x800, nullptr, 0x18be873a},
-        Case{30, 0, 0x800, nullptr, 0x18be873a},
-        Case{30, 1, 0x4800, nullptr, 0x18be873a},
+        Case{30, 1, 0x800, true},
+        Case{31, 1, 0x800, false},
+        Case{30, 0, 0x800, false},
+        Case{30, 1, 0x4800, false},
     };
     for (const Case& probe : cases)
     {
         SCOPED_TRACE(testing::Message() << probe.counter << ' ' << int{probe.byte88} << ' ' << probe.flags);
         m_cloth.logicSteps = probe.counter;
         m_cloth.random = Client::Crt::CrtRandom(1);
+        m_world->Runtime().lastSoundId.reset();
         Actor().byte88 = probe.byte88;
         Actor().flags78 = probe.flags;
         m_batch.Begin({});
+        auto pass = Pass();
+        pass.joints = m_world->DrawTail().joints;
 
-        const auto result = Client::Actors::Drawing::DrawGameCharacters(m_batch, m_models, *m_world, Pass());
+        const auto result = Client::Actors::Drawing::DrawGameCharacters(m_batch, m_models, *m_world, pass);
 
-        if (probe.cut == nullptr)
+        ASSERT_TRUE(result.HasValue()) << result.Error();
+        if (!probe.raised)
         {
-            ASSERT_TRUE(result.HasValue()) << result.Error();
+            EXPECT_EQ(m_cloth.random.State(), 0x18be873au);
         }
-        else
-        {
-            ASSERT_FALSE(result.HasValue());
-            EXPECT_NE(result.Error().find(probe.cut), std::string::npos) << result.Error();
-        }
-        EXPECT_EQ(m_cloth.random.State(), probe.random);
+        EXPECT_EQ(m_world->Runtime().lastSoundId.has_value(), probe.raised);
         EXPECT_EQ(Actor().byte38eAccesses, 0);
-        // Without a stop, 0x42da60 opens the gates at the end of the pass: the cell loses the 0x04.
-        EXPECT_EQ(m_terrain.attributes->cells[Client::Data::Terrain::CellIndex(119, 115)],
-                  probe.cut == nullptr ? 1 : 5);
+        EXPECT_EQ(m_terrain.attributes->cells[Client::Data::Terrain::CellIndex(119, 115)], 1);
         m_terrain.attributes->cells = *GateWalls();
+    }
+}
+
+// 0x50e0c0..0x50e283: rand() % 20 and, for each hand (unarmed, both), 0x518cf0(0x62c, the hand bone's point, the
+// angles, the light, 1, o, −1, the bone, 0, 0, 0), whose case (0x51f32e) drops the 0x62c/5, /6 and /7 of width 20 with
+// o as owner, the key −1 and the bone; with the rand() at 0 (the second of seed 21), also a 0x117 per hand with the
+// hand as subtype and no owner. Then sound 0x1cf.
+TEST_F(UnarmedGameCharacterTest, TheFlag800RaisesTheSpiralsOfBothHands)
+{
+    for (const std::uint32_t seed : {1u, 21u})
+    {
+        SCOPED_TRACE(seed);
+        SetUp();
+        m_cloth.logicSteps = 30;
+        m_cloth.random = Client::Crt::CrtRandom(seed);
+        Actor().byte88 = 1;
+        Actor().flags78 = 0x800;
+        auto pass = Pass();
+        pass.joints = m_world->DrawTail().joints;
+
+        const auto result = Client::Actors::Drawing::DrawGameCharacters(m_batch, m_models, *m_world, pass);
+
+        ASSERT_TRUE(result.HasValue()) << result.Error();
+        std::vector<std::int32_t> spirals;
+        std::vector<std::int32_t> skills;
+        for (const auto& effect : m_world->Map().effects.Effects())
+        {
+            if (!effect.alive)
+                continue;
+            if (effect.type == 0x62c)
+            {
+                EXPECT_EQ(effect.ownerContext, &Actor());
+                EXPECT_EQ(effect.disturbanceState, 0xffff);
+                spirals.push_back(effect.subtype);
+            }
+            else if (effect.type == 0x117)
+            {
+                EXPECT_EQ(effect.ownerContext, nullptr);
+                EXPECT_EQ(effect.light,
+                          (glm::vec3{1.0f, std::bit_cast<float>(0x3f19999au), std::bit_cast<float>(0x3e99999au)}));
+                skills.push_back(effect.subtype);
+            }
+        }
+        EXPECT_EQ(spirals, (std::vector<std::int32_t>{1, 1}));
+        EXPECT_EQ(skills, seed == 21u ? (std::vector<std::int32_t>{0, 1}) : std::vector<std::int32_t>{});
+        std::vector<std::int32_t> followers;
+        for (const auto& joint : m_world->DrawTail().joints)
+        {
+            if (!joint.alive)
+                continue;
+            ASSERT_EQ(joint.type, 0x62c);
+            EXPECT_EQ(joint.ownerContext, &Actor());
+            EXPECT_EQ(joint.key, -1);
+            EXPECT_EQ(joint.field9ec, 0);
+            EXPECT_EQ(joint.width, 20.0f);
+            followers.push_back(joint.subtype);
+        }
+        EXPECT_EQ(followers, (std::vector<std::int32_t>{5, 6, 7, 5, 6, 7}));
+        EXPECT_EQ(m_world->Runtime().lastSoundId, Client::Audio::SoundId{0x1cf});
     }
 }
 

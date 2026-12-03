@@ -87,8 +87,6 @@ Screenshots::Screenshots(const ScreenshotState& state) : m_state(state) {}
 
 Core::Expected<void, std::string> Screenshots::StepTheKey(Ui::GameUiState& ui, const Input::InputState& input)
 {
-    if (m_heldFrame)
-        return Core::Unexpected(*m_heldFrame);
     // 0x637d10..0x637d25: a second edge before the frame undoes the request (Q-C634).
     if (PrintScreenEdge(ui, input))
         m_state.requested = !m_state.requested;
@@ -98,8 +96,6 @@ Core::Expected<void, std::string> Screenshots::StepTheKey(Ui::GameUiState& ui, c
 Core::Expected<void, std::string> Screenshots::BeforeTheDraw(const ScreenshotFrameContext& context)
 {
     m_drawn = true;
-    if (m_heldFrame)
-        return Core::Unexpected(*m_heldFrame);
     m_pending.reset();
     if (!m_state.requested)
         return {};
@@ -161,13 +157,14 @@ Core::Expected<void, std::string> Screenshots::AfterTheDraw(const ScreenshotFram
     return {};
 }
 
-void Screenshots::FinishTheLoop(bool connecting)
+bool Screenshots::WantsTheHeldFrame(bool connecting) const
 {
-    const bool drawn = std::exchange(m_drawn, false);
-    if (drawn || connecting || !m_state.requested || m_heldFrame)
-        return;
-    m_heldFrame = std::string("0x6385aa: la captura de un frame que la escena no presenta (0x6385e1), con el glClear y "
-                              "lo que dibujó la escena antes de salir con 0, es de P-C110");
+    return !m_drawn && !connecting && m_state.requested;
+}
+
+void Screenshots::FinishTheLoop()
+{
+    m_drawn = false;
 }
 
 const ScreenshotState& Screenshots::State() const

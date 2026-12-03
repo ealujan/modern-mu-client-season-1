@@ -948,13 +948,6 @@ private:
         }
     }
 
-    // 0x40ba20: +0x10 at 0 and +0x14..+0x20 at −1.
-    static void ResetThePlayState(EventMapObject& event)
-    {
-        event.field10 = 0;
-        event.field14 = {-1, -1, -1, -1};
-    }
-
     // 0x404e20, by pkt[3] from 5 to 10 (table 0x405070).
     Applied PlayChaosCastle(EventMapObject& event, const Events::EventPlayState& packet)
     {

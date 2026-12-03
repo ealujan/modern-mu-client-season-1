@@ -47,10 +47,10 @@ struct GameMovementState
     // CL9 milestone 4. 0x77f3ba4 (.bss 0): the Wizard's Aqua Beam sets it to 0 (0x590afd). Who else writes and reads it
     // is not read yet.
     std::int32_t dword77f3ba4 = 0;
-    // 0x6c8e50 (.data −1): the character MoveHero walks toward (0x59b94b, not ported). Set by the D window's follow
+    // 0x6c8e50 (.data −1): the character MoveHero walks toward without a click (0x59b94b). Set by the D window's follow
     // command (0x40a3e0, GameCommandsWindow) and set back to −1 by 0x57cfc0 on using a skill (0x57d294), the 43 that
-    // empties the party (0x4e415e), the return to the selection (0x4c254b), the click (0x59b8f3, 0x59b972) and
-    // 0x4d6977, these two not ported.
+    // empties the party (0x4e415e), the return to the selection (0x4c254b), the click (0x59b8f3), its death (0x59b972)
+    // and 0x4d6977, in 0x4d68b0, a copy of the 43's that nothing in main.exe calls or points to.
     std::int32_t followTarget = -1;
     WeaponSkillRequest weaponSkill{};
     // 0x77f3bad (.bss 0): the magic key counter (0x57cf90, Skill57cf90.h), from 1 to 0x32.

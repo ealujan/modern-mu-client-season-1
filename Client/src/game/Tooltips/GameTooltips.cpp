@@ -62,6 +62,15 @@ constexpr std::int32_t LeftAlignedMode = 1;
 constexpr std::int32_t CenteredMode = 2;
 constexpr std::int32_t RightAlignedMode = 3;
 // 0x40e850: the set window, 0x78 wide, at (x + 0x5f, y + 0x28) of the inventory, with background 0x64.
+// 0x5f7dfe: the warning of selling something valuable, and the dialog's item box (0x6ba6ac, 0x6ba458, 0x6ba630 and
+// 0x6ba6a8) where the mouse shows the cursor item's tooltip at (0x109, 0x78).
+constexpr std::int32_t SaleWarning = 1;
+constexpr std::int32_t SaleItemLeft = 245;
+constexpr std::int32_t SaleItemRight = 285;
+constexpr std::int32_t SaleItemTop = 115;
+constexpr std::int32_t SaleItemBottom = 175;
+constexpr std::int32_t SaleItemTooltipX = 0x109;
+constexpr std::int32_t SaleItemTooltipY = 0x78;
 constexpr std::int32_t SetWindowWidth = 0x78;
 constexpr std::int32_t SetWindowDx = 0x5f;
 constexpr std::int32_t SetWindowDy = 0x28;
@@ -505,8 +514,18 @@ Core::Expected<void, std::string> DrawTheTooltips(Ui::GameHudContext& context)
         if (!drawn.HasValue())
             return drawn;
     }
-    // 0x5f7dfe: with 0x78abb14 at 1 (written by the windows of CL9.3 and CL9.4: 0x5d8d50, 0x5e74f0, 0x5ecde0, 0x5fe610
-    // and 0x5c5181), the cursor's item at (0x109, 0x78). MuRet does not write it: it stays at 0.
+    else if (runtime.trade.warningKind == SaleWarning && context.mouse.x >= SaleItemLeft &&
+             context.mouse.x < SaleItemRight && context.mouse.y >= SaleItemTop && context.mouse.y < SaleItemBottom)
+    {
+        // 0x5f7dfe..0x5f7f12: with the sale's warning (0x78abb14 at 1, the 0x98 of 0x5df417) and the mouse over the
+        // dialog's item, 0x5b2aa0(0x109, 0x78, the cursor's item, 0) with the own record open.
+        const Models::LogicalAccess own(context.ownRecordDepth, context.random, Models::OwnRecordCloseRandoms);
+        Kernel::ItemState projected = runtime.cursorItem;
+        Kernel::ItemState& item = context.projecting ? projected : runtime.cursorItem;
+        const ItemTooltipContext body{.hud = context, .x = SaleItemTooltipX, .y = SaleItemTooltipY, .item = item};
+        if (auto drawn = DrawTheItemTooltip(body); !drawn.HasValue())
+            return drawn;
+    }
     if (ui.skillTooltip != -1)
     {
         if (auto drawn = DrawTheSkillTooltip(context, ui.skillTooltipX, ui.skillTooltipY, ui.skillTooltip, 0);

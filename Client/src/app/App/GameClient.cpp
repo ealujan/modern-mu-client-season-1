@@ -6,6 +6,7 @@
 #include "Session/GamePanelSet.h"
 #include "Session/ServerSession.h"
 #include "FrontEnd/SessionState.h"
+#include "Maps/FrameBackground.h"
 #include "Core/Expected.h"
 #include "Core/IClock.h"
 #include "Core/Log.h"
@@ -354,8 +355,12 @@ void GameClient::AfterSceneFrame(Core::Duration now)
     Scenes::FinishTheWinMainLoop(m_winMainLoop, m_world, m_cloth.random, now,
                                  Scenes::OriginalFramePaceOf(m_options.pacing),
                                  m_manager.Current() == Kernel::SceneId::Game && !Destroyed());
-    // P-C110: a held frame with the screenshot requested stops at the next step or draw.
-    m_screenshots.FinishTheLoop(Connecting());
+    // 0x6385aa..0x6385e1: a held frame with the screenshot requested is still cleared and read, without the swap.
+    if (m_screenshots.WantsTheHeldFrame(Connecting()))
+    {
+        m_manager.RenderTheHeldFrame();
+    }
+    m_screenshots.FinishTheLoop();
 }
 
 // 0x637cf3 and 0x637cf8: the message clocks, and 0x637cfd: Print Screen, after the step of every scene.
@@ -388,9 +393,11 @@ Scenes::ScreenshotFrameContext GameClient::ScreenshotFrame()
                                           .folder = m_options.screenshotFolder};
 }
 
-// 0x6381bb..0x63835a and 0x638586..0x6385da: the screenshot around the scene's draw, in every scene (0x637700).
+// 0x6381bb..0x63835a and 0x638586..0x6385da: the screenshot around the scene's draw, in every scene (0x637700), and
+// 0x63835d..0x6384f5, the map's glClearColor for the frame's glClear.
 Core::Expected<void, std::string> GameClient::BeforeSceneDraw()
 {
+    m_devices.frame.SetBackground(Maps::FrameBackgroundOf(m_world.Runtime().map));
     return m_screenshots.BeforeTheDraw(ScreenshotFrame());
 }
 

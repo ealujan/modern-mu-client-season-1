@@ -96,7 +96,7 @@ inline constexpr Network::Opcode GuildInfoOpcode{0x66};
 inline constexpr Network::Opcode ViewportUnionOpcode{0x67};
 inline constexpr Network::Opcode ViewportObjectsOpcode{0x68};
 inline constexpr Network::Opcode SkillTargetOpcode{0x69};
-inline constexpr Network::Opcode PingOpcode{0x71}; // 0x4e465b: MuRet does not port it.
+inline constexpr Network::Opcode PingOpcode{0x71};
 inline constexpr Network::Opcode Report73Opcode{0x73};
 inline constexpr Network::Opcode WarehouseMoneyOpcode{0x81};
 inline constexpr Network::Opcode WarehouseCloseOpcode{0x82};

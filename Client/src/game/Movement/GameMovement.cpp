@@ -607,6 +607,46 @@ Core::Expected<void, std::string> WalkToTheFloorItem(Kernel::ActorState& hero, c
     return picked;
 }
 
+// 0x59b94b..0x59bab9: toward the character the D window's follow chose (0x6c8e50). Dead, it is forgotten; alive, +0x379
+// at 0, the target (0x6c8ebc) is it, its cell (the position · 0.01) is the destination (0x77e1ba8 and 0x77e1bac), the
+// hero's cells (y, then x) and the path (0x4eac00): with it, 0x56acd0.
+Core::Expected<void, std::string> FollowTheChosen(Kernel::ActorState& hero, const HeroMovementContext& context)
+{
+    GameMovementState& state = context.world.Runtime().movement;
+    const std::int32_t followed = state.followTarget;
+    if (followed == -1)
+        return {};
+    if (followed < 0 || static_cast<std::size_t>(followed) >= context.world.Actors().size())
+        return Core::Unexpected(std::format("0x59b959: el seguido {} está fuera de los personajes", followed));
+    const Kernel::ActorState& actor = context.world.Actors()[static_cast<std::size_t>(followed)];
+    if (!actor.alive)
+    {
+        state.followTarget = -1;
+        return {};
+    }
+    hero.movementType = 0;
+    state.attackTarget = followed;
+    const auto x = Math::OriginalFtolLow(static_cast<double>(actor.position.x) * CellReciprocal);
+    const auto y = Math::OriginalFtolLow(static_cast<double>(actor.position.y) * CellReciprocal);
+    if (!x || !y)
+        return Core::Unexpected(std::string("0x59b996: la celda del seguido fuera del perfil ftol"));
+    state.targetX = std::bit_cast<std::uint32_t>(*x);
+    state.targetY = std::bit_cast<std::uint32_t>(*y);
+    const Terrain::WorldTerrain& terrain = Terrain::TerrainOrEmpty(context.terrain);
+    if (!terrain.attributes)
+        return Core::Unexpected(std::string("0x4eac00: falta TerrainWall para caminar"));
+    const auto startY = ReadCell(hero.cellYAccesses, hero.cellY, context.random);
+    const auto startX = ReadCell(hero.cellXAccesses, hero.cellX, context.random);
+    const Pathfinding::PathCell target{static_cast<std::uint8_t>(*x & 0xff), static_cast<std::uint8_t>(*y & 0xff)};
+    if (*x != target.x || *y != target.y)
+        return Core::Unexpected(std::format("0x59ba9c: la celda ({}, {}) del seguido sale del mapa", *x, *y));
+    const auto path = Actors::FindThePath(context.world, terrain.attributes->cells, {startX, startY}, target);
+    if (!path)
+        return {};
+    hero.path = *path;
+    return SendThePath(hero, target, context);
+}
+
 Core::Expected<MoveHeroEnd, std::string> ProcessInput(Kernel::ActorState& hero, const HeroMovementContext& context)
 {
     Kernel::WorldRuntime& runtime = context.world.Runtime();
@@ -615,11 +655,12 @@ Core::Expected<MoveHeroEnd, std::string> ProcessInput(Kernel::ActorState& hero, 
     // 0x59b846..0x59b85a: the editor mode (0x77f3b18) and the UI mouse (0x775857c) also skip the sum.
     if (state.inputBlocked || runtime.ui.mouseOnUi != 0)
         return MoveHeroEnd::Continue;
+    bool clicked = false;
     if (mouse.updateTime >= mouse.updateTimeMax && !state.movementBlocked)
     {
         // 0x59b882..0x59b8cd: the pending click (which is consumed), the held button or the auto attack with the other
         // chosen (0x6c8e38) at 1, which the attack click leaves, and a chosen one (0x6c8e30).
-        bool clicked = mouse.leftHeld;
+        clicked = mouse.leftHeld;
         if (mouse.pendingClick)
         {
             mouse.pendingClick = false;
@@ -634,8 +675,11 @@ Core::Expected<MoveHeroEnd, std::string> ProcessInput(Kernel::ActorState& hero, 
         }
         else
         {
+            // 0x59b8d8: the +0x78 & 0x1000 that skips this never gets here, because MoveHero leaves before with it.
             const double elapsed = (static_cast<double>(context.input.worldTime) - state.heldSince) *
                                    static_cast<double>(HoldSecondsPerMillisecond);
+            // 0x59b8f3: a click forgets the followed one.
+            state.followTarget = -1;
             state.heldElapsed = static_cast<float>(elapsed);
             if (elapsed >= MaximumHoldSeconds)
                 mouse.leftHeld = false;
@@ -699,6 +743,12 @@ Core::Expected<MoveHeroEnd, std::string> ProcessInput(Kernel::ActorState& hero, 
                 }
             }
         }
+    }
+    // 0x59b948 and 0x59b92d: without a click (or before the counter, or with the movement blocked), the followed one.
+    if (!clicked)
+    {
+        if (auto followed = FollowTheChosen(hero, context); !followed.HasValue())
+            return Core::Unexpected(followed.Error());
     }
     // 0x59e248: the native counter is a DWORD: keep the wrap without signed overflow in C++.
     mouse.updateTime = std::bit_cast<std::int32_t>(std::bit_cast<std::uint32_t>(mouse.updateTime) + 1u);

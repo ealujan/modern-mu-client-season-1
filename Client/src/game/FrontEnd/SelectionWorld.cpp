@@ -85,11 +85,6 @@ float Milliseconds(Core::Duration clock)
     return static_cast<float>(std::chrono::duration<double, std::milli>(clock).count());
 }
 
-// 0x5fc365: MuRet does not upload Effect\blood01.tga (P-C49); with a mark on, DrawGroundMarks stops.
-std::optional<std::uint8_t> NoSlotComponents(std::int32_t /*slot*/)
-{
-    return std::nullopt;
-}
 } // namespace
 
 const Data::Models::Model* SelectionTextureLibrary::Find(Models::ModelId model) const
@@ -425,6 +420,7 @@ Particles::FrameSprites& SelectionWorld::FrameSprites()
 Core::Expected<void, std::string> SelectionWorld::DrawTerrain(Kernel::WorldState& world,
                                                               const Terrain::WorldTerrain& terrain,
                                                               const Terrain::GroundMarkTable& groundMarks,
+                                                              const Terrain::SlotComponents& components,
                                                               const SelectionWorldFrame& frame)
 {
     if (!terrain.mapping || !terrain.heights || !terrain.attributes)
@@ -455,7 +451,7 @@ Core::Expected<void, std::string> SelectionWorld::DrawTerrain(Kernel::WorldState
     marksState.depthTest = false;
     marksState.cullEnabled = true;
     frame.batch.SetState(marksState);
-    if (auto marked = Terrain::DrawGroundMarks(frame.batch, groundMarks, *terrain.heights, NoSlotComponents);
+    if (auto marked = Terrain::DrawGroundMarks(frame.batch, groundMarks, *terrain.heights, components);
         !marked.HasValue())
     {
         return Core::Unexpected(marked.Error() + ", en la selección");

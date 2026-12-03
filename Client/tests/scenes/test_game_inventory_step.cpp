@@ -279,6 +279,23 @@ TEST_F(InventoryStepTest, WhatIsStillCutStopsWithItsAddress)
     ExpectCut(Step(15 + 5 * 20 + 5, 0x46 + 2 * 20 + 5), "0x5c420a");
 }
 
+// 0x5e5653: with 0x77f3b69 (the chat box the Tab leaves up) the S does not reach its latch; the next step without it
+// opens the shop with the same press.
+TEST_F(InventoryStepTest, TheChatBoxTheTabLeavesUpKeepsTheSFromTheShop)
+{
+    world.OwnCharacter().level = 6;
+    world.Runtime().chatInput.otherInput = true;
+    input.Apply(InputEvent{.kind = InputEvent::Kind::KeyDown, .key = Key::S});
+    const auto kept = Step(100, 300);
+    ASSERT_TRUE(kept.HasValue()) << kept.Error();
+    EXPECT_EQ(world.Runtime().panels.personalShop, 0);
+
+    world.Runtime().chatInput.otherInput = false;
+    const auto opened = Step(100, 300);
+    ASSERT_TRUE(opened.HasValue()) << opened.Error();
+    EXPECT_EQ(world.Runtime().panels.personalShop, 1);
+}
+
 // 0x5c2c56 → 0x5c35ad: the mouse over an occupied slot, without the click, turns on 0x78abaac (and 0x5d8d50 does not
 // run), marks the slot with 2 and leaves the banner's item and its help's corner. It draws no more rand() than the
 // quiet step.

@@ -773,10 +773,9 @@ Core::Expected<void, std::string> SwingTheHands(const Kernel::ActorState& actor,
             !made.HasValue())
             return Core::Unexpected("0x502ae6: " + made.Error());
     }
-    constexpr std::int32_t RaiseSound = 0x1cf;
     constexpr std::int32_t OtherSwingSound = 0x272;
     // 0x4feaae: skill 0x40 keeps o as origin.
-    RequestTheSound(context, Audio::SoundId{skill == RaiseSkill ? RaiseSound : OtherSwingSound},
+    RequestTheSound(context, skill == RaiseSkill ? Sound::DarkCriticalSound : Audio::SoundId{OtherSwingSound},
                     skill == RaiseSkill ? &actor : nullptr);
     return {};
 }

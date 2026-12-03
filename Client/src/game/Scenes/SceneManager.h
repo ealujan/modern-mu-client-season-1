@@ -105,6 +105,11 @@ public:
     [[nodiscard]] bool TakeTheSceneChange() override;
     // afterSceneFrame with the clock, with a scene and without an error.
     void FinishTheLoop() override;
+    // 0x637700 with the scene's draw at 0 (0x6385e1): beforeSceneDraw, BeginFrame (its glClear), afterSceneDraw and
+    // Discard, without the scene's draw or Present. The scenes' held frames (HoldsTheLastFrame) leave before drawing
+    // anything (0x6371a0, 0x634680 and 0x6350b0 return 0 at their start). With a scene and without an error; its errors
+    // stay in Failure like Render's.
+    void RenderTheHeldFrame();
 
 private:
     // The factory and the Enter of `id`; if it fails, it stays without a scene and with the error.

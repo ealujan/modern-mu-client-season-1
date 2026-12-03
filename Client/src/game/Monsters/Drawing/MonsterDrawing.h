@@ -63,8 +63,8 @@ namespace Client::Monsters::Drawing
 //   it, it cuts at 0x50c59f); what 0x2a (0x50c762: 0xef from bone 9 and 0xf0 from 0x3d at 0.9f with the light at 1) and
 //   the statues 0x84 to 0x86 (0x50c83b: 0xc1c, 0x225 or 0xa24 from bone 1 with the flag) hang from the wings slot, with
 //   HangFromTheWingsSlot (GameHanging.h) and the fauna library; 0x49 (0x50c3ed: twenty-one flare01 and four 0x614/7
-//   joints between its bones, the 0x44 pass and the cut at 0x60b300) and 0x4b (0x50c37e: the 0x5d9/0 of its bone 18 and
-//   the 0x144 pass); the others, CheckMonsterDecorations;
+//   joints between its bones, the 0x44 pass and the 0x250 of 0x60b300) and 0x4b (0x50c37e: the 0x5d9/0 of its bone 18
+//   and the 0x144 pass); the others, CheckMonsterDecorations;
 // - the guild war and duel block (0x50c972..0x50cc29), which MuRet does not run for these draws: the duel does not
 //   reach a monster and the war only an NPC with +0x1f2 overwritten (08 P-C352);
 // - without +0x3e3, parts 5 down to 0 with 0x60cf70 (0x50d3e3: the parts' outline with mode 1, the pose on the own

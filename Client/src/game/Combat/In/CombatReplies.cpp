@@ -170,10 +170,7 @@ Core::Expected<void, std::string> DieInTheCastle(Kernel::ActorState& actor, cons
     }
     // 0x4d0a0c..0x4d0a25: the hero with the event object returns it to 0x40ba20.
     if (&actor == &combat.world.Hero() && runtime.events.eventObject)
-    {
-        runtime.events.eventObject->field10 = 0;
-        runtime.events.eventObject->field14 = {-1, -1, -1, -1};
-    }
+        Events::ResetThePlayState(*runtime.events.eventObject);
     return {};
 }
 } // namespace

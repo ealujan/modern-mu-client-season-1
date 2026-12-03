@@ -237,6 +237,7 @@ engine/Input/MouseMessageState.h	16	engine/Input	engine/Input	high	engine or pro
 engine/Input/TextInputEvent.h	29	engine/Input	engine/Input	high	engine or protocol layer, no game state
 game/Maps/ClothWind.h	16	game/Maps	game/Maps	high	(addr.) the login map selects the fallback wind for cloth (AR1.1)
 game/Maps/MapId.h	48	game/Maps	game/Maps	high	(addr.) the Blood Castle, Chaos Castle and Kalima map ranges and their predicates (AR1.1)
+game/Maps/FrameBackground.h	24	game/Maps	game/Maps	high	(addr.) the glClearColor of each map for the frame (0x63835d..0x6384f5)
 engine/Math/Angles.h	23	engine/Math	engine/Math	high	the turns in degrees in each type the original computes with, and its two degree-to-radian factors (AR1.1)
 engine/Math/FloatConstants.h	29	engine/Math	engine/Math	high	the fractions the original keeps as floats, and each one widened to a double (AR1.1)
 engine/Math/X87.h	31	engine/Math	engine/Math	high	(addr.) the original's x87 conversions: the float store, the float load, 0x69fd3c's truncation and a float's bits (AR1.1)

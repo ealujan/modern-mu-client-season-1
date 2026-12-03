@@ -135,8 +135,9 @@ CreateStormJoint(Kernel::JointState& joint, const Kernel::JointRequest& request,
 
 // The 0x62c (SpiralJoints.cpp): creation 0x5346d8..0x534954 and step 0x53b93f..0x53be71, without the common move
 // (0x5358a3). The /0 rises straight; the /1..4 and /0xb..0xd rise spinning (the 0x41's 0x62c/0 effect, 0x51f25e, and
-// the 0x4c's six, 0x50293c); the /5..7 follow the owner's bone with its shared model (0x53bc71). Their only creator,
-// the 0x62c/1 effect (0x51f32e), is created behind the 0x50e0c0 cut (the effect of +0x78 & 0x800).
+// the 0x4c's six, 0x50293c); the /5..7 follow the owner's bone with its shared model (0x53bc71). Their only creator is
+// the 0x62c/1 effect (0x51f32e, IEffectSpawner::SpawnBoneSpirals), which the effect of +0x78 & 0x800 creates
+// (0x50e0c0).
 inline constexpr std::int32_t SpiralJoint = 0x62c;
 [[nodiscard]] Core::Expected<void, std::string>
 CreateSpiralJoint(Kernel::JointState& joint, const Kernel::JointRequest& request, Crt::CrtRandom& random);

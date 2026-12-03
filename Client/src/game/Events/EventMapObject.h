@@ -32,4 +32,11 @@ struct EventMapObject
     // +0x2c..+0x133: rep stos of 0x42 dwords at 0.
     std::array<std::int32_t, 0x42> field2c{};
 };
+
+// 0x40ba20: +0x10 at 0 and +0x14..+0x20 at −1.
+inline void ResetThePlayState(EventMapObject& event)
+{
+    event.field10 = 0;
+    event.field14 = {-1, -1, -1, -1};
+}
 } // namespace Client::Events

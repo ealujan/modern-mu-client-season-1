@@ -2165,7 +2165,8 @@ cuesta reparar). `0x661b90` dice si el senior está ocupado (un ítem en el curs
 - **Después del dibujo** (`0x638586..0x6385da`, antes del `glFlush` y el `SwapBuffers` de `0x6385e1`, que corren
   solo si la escena dibujó). Con el pedido: si `0x7d366bc`, un modo de editor que nadie prende, `0x517570` escribe
   `Data2\MonsterSetBase2.txt` (`0x6d6504`); después `0x6202e0` (`0x6385aa`), también cuando la escena salió con 0 y
-  el frame no se presenta (P-C110). Con el pedido y Shift, `0x555190(0x7d3a194, mensaje, 1)` (`0x6385c4..0x6385d7`): el
+  el frame no se presenta: los tres dibujos salen con 0 antes de dibujar nada, y lo que se lee es el `glClear` del
+  frame. Con el pedido y Shift, `0x555190(0x7d3a194, mensaje, 1)` (`0x6385c4..0x6385d7`): el
   mensaje va después de la lectura y no sale. `0x6385da` apaga el pedido.
 - **La lectura, `0x6202e0`.** `0x7d368b0 = 1`; `new(ancho · alto · 3)` con la pantalla de `0x6d5d60` y `0x6d5d64`;
   `glReadPixels(0, 0, ancho, alto, GL_RGB, GL_UNSIGNED_BYTE)` (`0x62031f`), sin tocar `GL_PACK_ALIGNMENT` (Q-C631);
@@ -2186,9 +2187,11 @@ nombre y el mensaje se arman solo con el pedido: nadie más los lee. La lectura 
 ventana antes del swap; el JPEG (`Data::Textures::WriteJpegFile`) usa la libjpeg-turbo por la misma API y da los
 mismos bytes que la 6b (`tools/shot6b.c`, los vectores `screenshot-13x11` y `screenshot-40x24`). El archivo va a la
 carpeta de trabajo con el nombre solo, como el `fopen`, y la hora es la local de SDL (`Platform::ReadLocalTime`). Lo
-que no hace igual: la lectura con `GL_PACK_ALIGNMENT` en 1 (Q-C631), el lugar del grupo por el servidor elegido de
-la sesión (Q-C632) y el frame retenido con el pedido, que corta (P-C110). Los tests: `ScreenshotsTest`,
-`JpegWriterTest`, `GlScreenReaderTest` y los ganchos del dibujo en `SceneManagerTest`.
+que no hace igual: la lectura con `GL_PACK_ALIGNMENT` en 1 (Q-C631) y el lugar del grupo por el servidor elegido de
+la sesión (Q-C632). El frame retenido con el pedido se lee sin presentarlo: `GameClient::AfterSceneFrame` pide
+`SceneManager::RenderTheHeldFrame`, que corre los dos ganchos entre un `BeginFrame` (el `glClear` con el color del
+mapa) y un `Discard`, sin la escena. Los tests: `ScreenshotsTest`, `JpegWriterTest`, `GlScreenReaderTest`, los ganchos
+del dibujo en `SceneManagerTest` y el frame retenido en `GameClientTest`.
 
 ### El chat
 
@@ -2351,7 +2354,7 @@ viejo; no se declara equivalente al EDIT completo. Los ids de los dos EDIT (1 y 
   buffer; PgUp y PgDn corren el registro tantos renglones como muestra (la vtable `+0x38` y
   `+0x34`); arriba y abajo recorren el historial con el foco en un EDIT y el campo par, y si no el nombre del susurro
   de `0x77f31cc` (cinco de `0x100`, desde el 2 de `0x6c8ea8`). Con un campo de texto, el mouse sobre un EDIT lo
-  elige (`0x469500`) y es de la UI, el clic le da el foco (`0x468d50` → `0x4682a0(1)`; sus flechas y su barra no,
+  elige (`0x469500`) y es de la UI, el clic le da el foco (`0x468d50` → `0x4682a0(1)`, con el `0x19` de sus flechas:
   P-C86) y el botón de F3 (`0x5a33dc`) cambia `0x6c8dd0`. Las macros (`0x5a116f..0x5a2b47`): con `0x77f3b74` en 0,
   fuera de Chaos Castle y con Alt, cada número abajo (Q-C451) corre `0x56c440(texto, 1)` (Q-C452), los emotes, el
   filtro y lo mismo que el chat de Enter; la que pasa los comandos deja `0x77f3b74` en `0x64` (`0x5a1ea1`).
@@ -8482,7 +8485,9 @@ hojas (`0x64`), 2 sprites `0x5ac` y 23 partículas `0x5d9` y `0x5f2`.
 el único `glClear` del frame (`0x6384f5`, `0x638516`, en `0x637700`), y después el `glClearColor`
 de `0x6371a0`, que nadie usa hasta que el frame que viene lo pisa (*verificado*). El color del
 frame lo pone `0x637700` (`0x63835d..0x6384f5`): Icarus (10), (0,0117; 0,0977; 0,1719); Kalima (24
-a 29 y 36), (0,1172; 0,1563; 0,1563); y negro en los demás (*estático*). No hay cielo: Icarus no
+a 29 y 36), (0,1172; 0,1563; 0,1563); y negro en los demás (*estático*). En MuRet es
+`Maps::FrameBackgroundOf`, que `GameClient::BeforeSceneDraw` le pasa al frame (`IFrameTarget::SetBackground`) antes
+de cada dibujo (`GameClientTest.TheFrameClearsWithTheMapsColor`). No hay cielo: Icarus no
 dibuja el terreno y pone las nubes (`0xbb`, `0x622`, `0x623`), y Kalima dibuja su agua en un pase
 aparte (`0x4378a0` → `0x41cca0`, `0x41cf00`).
 
@@ -9145,9 +9150,15 @@ avanzar; sus joints y partículas van a la copia de la cola, que no avanza. El o
 y el lugar de los monstruos `0x84` a `0x86` (`0x5093f3`) están portados con lo que cuelgan esos monstruos (CL9 hito 2,
 fase 8, [El dibujo de los monstruos y los NPC](#el-dibujo-de-los-monstruos-y-los-npc)); con otro modelo en ese lugar,
 la matriz sin iniciar de `0x5095e0` corta. Un modelo cuya acción no está corta en `0x4ec200` si `0x509340` lo avanza
-(Q-C1119). Cortan con su dirección: las capas del 6 al 13 (`0x4140d5`), la de los GM en
-Chaos Castle (`0x5ffe09`) y el efecto cada 30 pasos de
-`+0x78 & 0x800` (`0x50e0c0`). **El arma del evento de Blood Castle** (`0x50de84..0x50defd`, CL9 hito 11): en los
+(Q-C1119). Cortan con su dirección: las capas del 6 al 13 (`0x4140d5`) y la de los GM en
+Chaos Castle (`0x5ffe09`). **El efecto cada 30 pasos de `+0x78 & 0x800`** (`0x50e06b..0x50e283`, portado el
+2026-12-02): en un `0x20a`, fuera de la espalda, con `0x800` sin `0x4000`, `+0x88` en 1 y `0x7d3a0f0 % 30` en 0, un
+`rand() % 20` y, por cada mano (la derecha salvo con flechas `0xa21`; la izquierda salvo con virotes `0xa19` o un
+escudo, `0xe12..0x1011`, con signo), el punto de su hueso (`0x4ec110` con (0, 0, 0)) y `0x518cf0(0x62c, punto, +0x1c,
++0xf4, 1, o, clave, hueso, 0, 0, 0)`: su caso (`0x51f32e`) suelta los `0x62c/5`, `/6` y `/7` de ancho 20 que siguen
+ese hueso. La clave es −1 hasta que una mano tiene un arco o una ballesta (`0xa12..0xc11`) y después queda en 1. Con el
+`rand()` en 0, además `0x518cf0(0x117, punto, +0x1c, (1, 0,6f, 0,3f), la mano, sin dueño, −1, 0, 0, 0, 0)`. Al final,
+el sonido `0x1cf` en o. **El arma del evento de Blood Castle** (`0x50de84..0x50defd`, CL9 hito 11): en los
 mapas 11 a 17 con `+0x360` distinto de 0 (lo escribe el `9B`, 04), `0x509340(0, 0, 15, c, +0x2f8, modelo, 0, 0, 1,
 1, 0)` en el lugar de las alas (hueso 47, la velocidad de las alas de la acción), con el modelo `0xc1c`, `0x225` o
 `0xa24` para el 1, 2 y 3, y con otro valor el del lugar que eligió la espalda (`[ebp-0x18]`, `0x50dd97`); sin el paso
@@ -12960,11 +12971,15 @@ está conectada en la CL9; se detalla abajo.
 | `0x4c269d` | `[0x710148] + 4` en `0xff`: la próxima entrada al mundo vuelve a mandar el `A0` | MuRet no manda el `A0` (Q-C215) |
 | `0x4c26da..0x4c26e7` | con `[0x576352c]` (el objeto que crea WinMain en `0x4bb993` y suelta al cerrar, `0x4af319`), `0x657670`, cuyo `0x4499b0`, si la caja de `0x723c80` está vacía (`0x449c10`: los 32 lugares de `0x48` bytes con el WORD en `0xffff`), pone en 0 `0x724580` y `0x724584` y manda otro `C1 03 31` (`0x449ad1`) | la sesión: el segundo `WriteWindowClose` (Q-C214) |
 
-Lo demás que escriben `0x4c2480` y `0x4c2710` son globales de la interfaz, del chat, del gremio y
-del juego que MuRet no tiene (`0x57678ed..0x5767960`, `0x6c82e8`, `0x6c8e3d..0x6c8e50`,
-`0x78abaa8`, `0x77f3b67`, `0x78abb04..0x78abb10`, `0x6c9320..0x6c932c`, `0x77f3b78`, `0x77f3b08`,
-`+0x2134c..+0x21385` de `[0x710148]`), y las llamadas `0x5545f0`, `0x555030`, `0x40ba20` (con
-`[0x723c60]`), `0x5e3c70`, `0x5ecda0`, `0x403300` y `0x403d60`. Ninguna de esas llamadas, ni
+`0x4c2480` también deja en su valor inicial el resultado del F3 24 (`0x57678ec..0x5767905`), la hora
+del F3 22 (`0x5767816`), la vida del invocado (`0x5767960`), el ítem bajo el mouse (`0x78abaa8`), la
+reparación (`0x78abb0c`, `0x78abb10`), `0x6c8e4d`, la ayuda de la habilidad (`0x6c9320`), el modo de
+la ayuda (`0x77f3b08`), las fichas (`0x78abb04`), los números de Muto (`0x6c9328..0x6c932c`), y llama
+a `0x5545f0` (los seis avisos, sin su cuenta `0x77f3b88`), `0x40ba20` (con `[0x723c60]`), `0x5e3c70`
+(la party y la clave del pedido) y `0x5ecda0` (el pedido de duelo, el duelo y sus puntos): MuRet los
+sigue en `ResetAfterLogout`. Los que MuRet no tiene son `0x5767818` y `0x5767920`, que nadie lee o
+nadie enciende, y `0x77f3b67`, del IME. `0x4c2710` pone en 0 el pedido de salida (`0x576793c`), que
+MuRet sigue en `ServerSession`. Ninguna de esas llamadas, ni
 `0x622b00`, `0x41ee50`, `0x61eef0`, `0x42fdc0`, `0x419900` y `0x657670`, llega a `rand()` por
 llamadas directas; `0x5be150` sí, y no lo saca sin el ítem. Sin ítem en el cursor, la vuelta saca solo
 los 3.848 del cierre del registro (`ReturnToSelectionTest`). Lo que **queda**: el terreno y el pasto del juego

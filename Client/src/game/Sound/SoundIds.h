@@ -24,4 +24,5 @@ inline constexpr Audio::SoundId HitCristalSound{0x88};
 inline constexpr Audio::SoundId BloodCastleSound{0x8b};
 inline constexpr Audio::SoundId ChaosCastleSound{0x99};
 inline constexpr Audio::SoundId ChaosSound{0x9e};
+inline constexpr Audio::SoundId DarkCriticalSound{0x1cf};
 } // namespace Client::Sound

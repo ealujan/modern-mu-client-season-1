@@ -746,6 +746,37 @@ TEST(SceneManagerTest, ADrawHookFailureStopsTheSceneWithoutPresenting)
     EXPECT_EQ(tested.drawHooks.size(), 2u);
 }
 
+// 0x6385aa..0x6385e1 (P-C110): the held frame runs the hooks around BeginFrame (its glClear), without the scene's
+// draw or the Present; an error of the after hook stays in Failure. Without a scene, nothing.
+TEST(SceneManagerTest, TheHeldFrameRunsTheDrawHooksWithoutTheSceneOrThePresent)
+{
+    {
+        Harness tested;
+        tested.manager.RenderTheHeldFrame();
+        EXPECT_TRUE(tested.drawHooks.empty());
+        ASSERT_TRUE(tested.manager.Start(FirstScene).HasValue());
+        tested.manager.RenderTheHeldFrame();
+        ASSERT_EQ(tested.drawHooks.size(), 2u);
+        EXPECT_FALSE(tested.drawHooks[0].after);
+        EXPECT_FALSE(tested.drawHooks[0].frameOpen);
+        EXPECT_TRUE(tested.drawHooks[1].after);
+        EXPECT_TRUE(tested.drawHooks[1].frameOpen);
+        EXPECT_EQ(tested.stage.journal, (std::vector<std::string>{"enter Loading"}));
+        ASSERT_EQ(tested.stage.target.frames.size(), 1u);
+        EXPECT_FALSE(tested.stage.target.frames[0].presented);
+        EXPECT_TRUE(tested.stage.target.frames[0].discarded);
+        EXPECT_FALSE(tested.manager.Failure().has_value());
+        tested.manager.Render(0.0f);
+        ASSERT_EQ(tested.stage.target.frames.size(), 2u);
+        EXPECT_TRUE(tested.stage.target.frames[1].presented);
+    }
+    Harness tested;
+    ASSERT_TRUE(tested.manager.Start(FirstScene).HasValue());
+    tested.afterDrawFailure = "0x63b150: sin disco";
+    tested.manager.RenderTheHeldFrame();
+    EXPECT_EQ(tested.manager.Failure(), std::optional<std::string>("0x63b150: sin disco"));
+}
+
 // An Enter error does not stop the independent session while the host decides to retry.
 TEST(SceneManagerTest, PollContinuesAfterFailedEnterAndAnEnterRetryStillSucceeds)
 {

@@ -179,6 +179,10 @@ mínima (`analysis/foxanti/minimal/src/packet.c`):
   es un `JMP` (era un `JE`), así que siempre va al else y no mira las velocidades. La
   reconstrucción del GS lo llama `PMSG_CLIENTTIME { Time; AttackSpeed; MagicSpeed; }`. El byte 3
   es el relleno que deja el alineado del struct, y el cliente lo manda en 0.
+- **`0x71`, el ping del GameServer** (el caso `0x4e465b` de `0x4e2b10`, *estático*): `0x4d5910` no lee el paquete ni
+  mira el cifrado, y contesta en el acto con el mismo `C1 03 71`, en claro y sin el XOR32, directo a `send()` (con
+  `WSAEWOULDBLOCK` lo encola). Si el GS 1.02 lo manda no está leído. **MuRet**: `Protocol::Session::ReadPing` y
+  `WritePingReply`, y la fila `Ping` con `Session::In::AnswerThePing`.
 - **Quién manda el keepalive y cuándo** (CL4.R, *estático* en el desensamblado salvo lo que dice
   *verificado*). Hay dos emisores, y los dos miran solo `DAT_05767918`:
   - **El timer.** `WinMain` llama `SetTimer(ventana, 1000, 20000, NULL)` en `0x4bad89`, después de

@@ -7,6 +7,8 @@
 #include "Protocol/Events/Events.h"
 #include "Session/SessionContexts.h"
 #include "Kernel/WorldEntryResources.h"
+#include "Kernel/IPacketSender.h"
+#include "Protocol/Session/Keepalive.h"
 
 #include <string>
 #include <string_view>
@@ -53,6 +55,9 @@ namespace Client::Session::In
 [[nodiscard]] Core::Expected<void, std::string> ReceiveShopItemList(const Protocol::PersonalShop::ShopItemList& list,
                                                                     Session::ServerSession& session,
                                                                     const Kernel::WorldEntryResources& resources);
+
+// 0x4e465b → 0x4d5910: the 71 is answered with a C1 03 71 in clear; without a GameServer open, a warning.
+GAME_API void AnswerThePing(const Protocol::Session::Ping& ping, const Kernel::IPacketSender& gameServer);
 
 // What the original does outside its tables is discarded with a warning, and the session goes on (Q-C174, Q-C778).
 [[nodiscard]] GAME_API Core::Expected<void, std::string>

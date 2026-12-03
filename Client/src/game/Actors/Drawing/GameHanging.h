@@ -40,6 +40,7 @@ struct ActorState;
 struct GuildDirectory;
 class IEffectSpawner;
 struct PoseBuffer;
+class WorldState;
 } // namespace Client::Kernel
 
 // What hangs from a player in the game's draw (0x50ba30, from 0x50db57 to 0x50e9fa): the weapon on the back, the GMs'
@@ -67,6 +68,9 @@ struct GameHangingPass
     std::span<Kernel::JointState> joints{};
     const Kernel::IEffectSpawner* effectSpawner = nullptr;
     Particles::Particles* particles = nullptr;
+    // The world whose model effects (0x518cf0) and sound (0x41ed10) the effect of +0x78 & 0x800 uses
+    // (0x50e181..0x50e27b).
+    Kernel::WorldState* world = nullptr;
     // The globals of 0x60b3d0 the frame's owner lends (without it, those of an empty ItemDrawContext).
     const ItemDrawContext* itemContext = nullptr;
     Core::Duration frameClock{};
@@ -97,7 +101,7 @@ struct GameHangingPass
 // +0x38e opened and closed first. It writes the bone, the action, the speed and the animation of each hanging part,
 // like the original, and +0x3b4 must already have the light of what hangs (0x50db94). With a monster or an NPC
 // (0x50dcc2 jumps to 0x50e060), only the rand(), the back (which stops what follows) and the hands, without the effect
-// of +0x78 & 0x800, which belongs to the 0x20a; `body` is its own bones.
+// of +0x78 & 0x800, which belongs to the 0x20a (0x50e09f); `body` is its own bones.
 [[nodiscard]] GAME_API Core::Expected<void, std::string> DrawGameHanging(Kernel::ActorState& actor,
                                                                          const GameHangingPass& pass);
 

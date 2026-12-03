@@ -76,6 +76,10 @@ public:
     SpawnBlastEffect(Effects::ModelEffects& effects, const Kernel::ModelEffectArguments& arguments,
                      Crt::CrtRandom& random) const override;
     [[nodiscard]] Core::Expected<std::optional<std::size_t>, std::string>
+    SpawnBoneSpirals(Effects::ModelEffects& effects, std::span<Kernel::JointState> joints,
+                     const Kernel::ModelEffectArguments& arguments, std::int32_t key, std::int32_t bone,
+                     Crt::CrtRandom& random) const override;
+    [[nodiscard]] Core::Expected<std::optional<std::size_t>, std::string>
     SpawnHighEffect(const Kernel::ModelEffectArguments& arguments, Kernel::WorldState& world, Crt::CrtRandom& random,
                     float worldClock) const override;
     [[nodiscard]] Core::Expected<std::optional<std::size_t>, std::string>

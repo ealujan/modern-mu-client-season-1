@@ -8,6 +8,8 @@
 #include "Models/LogicalAccess.h"
 #include "Events/Crywolf/CameraTour.h"
 #include "Events/Crywolf/In/CrywolfPackets.h"
+#include "Events/EventMapObject.h"
+#include "Events/EventsState.h"
 #include "Kernel/DrawTailState.h"
 #include "Guild/GuildState.h"
 #include "Guild/GuildWindow.h"
@@ -33,6 +35,9 @@
 #include "Audio/SoundId.h"
 #include "Chat/ChatRuntime.h"
 #include "Kernel/GuildBattle.h"
+#include "Kernel/DuelState.h"
+#include "Kernel/PartyMembers.h"
+#include "Session/SessionGlobals.h"
 #include "Movement/GameMovementState.h"
 #include "Ui/GameUiState.h"
 
@@ -86,11 +91,16 @@ Core::Expected<void, std::string> ResetAfterLogout(const Kernel::WorldEntryResou
     Kernel::WorldRuntime& runtime = world.Runtime();
     CastleSiege::ResetSiegeClock(runtime);     // 0x4c2480..0x4c249c: conserva hora, minuto y tick.
     runtime.guildBattle.soccer.active = false; // 0x4c24e1.
+    // 0x4c24a1..0x4c24fb: the F3 24 result; 0x4c2501, the F3 22's time; 0x4c24d5, the summon's life.
+    runtime.guildBattle.guildWarOutcome = {};
+    runtime.guildBattle.timeValue = 0;
+    runtime.hud.summonLife = 0;
     runtime.ui.field5767954 = 0;
     runtime.items.floor.pendingPickUp = -1;
     resources.camera.level = 0;
     runtime.selectedTargets.fill(-1);
     runtime.ui.autoAttack = true;
+    runtime.ui.hoveredItem = {}; // 0x4c253a
     runtime.map = NoMap;
     // 0x4c2546→0x419900: primero cierra el byte de la misión; el resto del reset todavía no corrió.
     runtime.panels.delegated.quest = 0;
@@ -98,6 +108,14 @@ Core::Expected<void, std::string> ResetAfterLogout(const Kernel::WorldEntryResou
         resources.sendWindowClose();
     // 0x4c254b: el personaje que se sigue (0x6c8e50) en −1.
     runtime.movement.followTarget = -1;
+    // 0x4c2557..0x4c2581: the repair, 0x6c8e4d, the HUD's skill tooltip, the six notices (0x5545f0, without their
+    // count) and the help's overlay.
+    runtime.panels.repairMode = 0;
+    runtime.items.field78abb10 = 0;
+    runtime.session.byte6c8e4d = 0xff;
+    runtime.ui.skillTooltip = -1;
+    runtime.chat.area.notices = {};
+    runtime.panels.overlayMode = 0;
     {
         // 0x4c2575..0x4c264b: cierre independiente de 3.848 rand() cuando no quedan accesos.
         const Models::LogicalAccess access(runtime.ownRecordDepth, resources.cloth.random,
@@ -108,9 +126,23 @@ Core::Expected<void, std::string> ResetAfterLogout(const Kernel::WorldEntryResou
         own.word40 = 0;
         own.word42 = 0;
     }
+    // 0x4c2650..0x4c2664: the chips' count and Muto's three numbers.
+    runtime.panels.field78abb04 = 0;
+    runtime.events.mutoNumbers.fill(0xffff);
     runtime.chat.noticeSound = false;
     Chat::ClearTheWhisperSenders(runtime.chat.whisperSenders);
+    // 0x4c2676..0x4c2680: with the event object, 0x40ba20.
+    if (runtime.events.eventObject)
+        Events::ResetThePlayState(*runtime.events.eventObject);
+    // 0x4c2685 → 0x5e3c70: the party's count and the invitation's key.
+    runtime.hud.partyCount = 0;
+    runtime.party.requestKey = 0;
     Quests::ResetTheQuests(runtime.quest, runtime.panels.delegated.quest);
+    // 0x4c26d5 → 0x5ecda0: the duel's request, the duel and its two scores.
+    runtime.ui.field78abad9 = 0;
+    runtime.duel.active = 0;
+    runtime.duel.ownScore = 0;
+    runtime.duel.rivalScore = 0;
     // 0x657670: reset silencioso de660090, sin callback ni cleanup del EDIT.
     Ui::ResetThePanelDialog(runtime.panels.delegated.panelDialog);
     Guild::ClearTheGuildNotice(runtime.guild.window);

@@ -108,6 +108,13 @@ public:
     [[nodiscard]] virtual Core::Expected<std::optional<std::size_t>, std::string>
     SpawnBlastEffect(Effects::ModelEffects& effects, const ModelEffectArguments& arguments,
                      Crt::CrtRandom& random) const = 0;
+    // 0x518cf0 with the 0x62c/1 (0x51f32e): the prefix (Effects::ModelEffects::Begin) and three 0x62c joints, /5, /6
+    // and /7 of width 20, from the effect's position and angles, owned by `arguments.owner` (an ActorState), with the
+    // seventh and eighth arguments whole as key and skill (the bone they follow). With the table full, nothing.
+    [[nodiscard]] virtual Core::Expected<std::optional<std::size_t>, std::string>
+    SpawnBoneSpirals(Effects::ModelEffects& effects, std::span<JointState> joints,
+                     const ModelEffectArguments& arguments, std::int32_t key, std::int32_t bone,
+                     Crt::CrtRandom& random) const = 0;
     // Effects::CreateHighModelEffect, with the world, its rand() and its clock.
     [[nodiscard]] virtual Core::Expected<std::optional<std::size_t>, std::string>
     SpawnHighEffect(const ModelEffectArguments& arguments, WorldState& world, Crt::CrtRandom& random,

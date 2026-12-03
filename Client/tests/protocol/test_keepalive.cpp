@@ -5,9 +5,12 @@
 #include "Network/EncryptedPacket.h"
 #include "Network/Packet.h"
 #include "Network/PacketSerials.h"
+#include "Network/ProtocolError.h"
 #include "Protocol/Outgoing.h"
 
 #include "support/Bytes.h"
+#include "support/ExpectedError.h"
+#include "support/Packets.h"
 #include "support/MuClientNetFixtures.h"
 #include "support/NetworkPrinters.h"
 #include "support/SameBytes.h"
@@ -154,5 +157,20 @@ TEST(KeepaliveTest, PutsEachFieldAtItsOffset)
 
     EXPECT_TRUE(
         SameBytes(plain.Bytes(), Bytes({0xC1, 0x0C, 0x0E, 0x00, 0xD0, 0xC0, 0xB0, 0xA0, 0x28, 0x03, 0x68, 0x02})));
+}
+
+// 0x4e465b → 0x4d5910: the 71 reads nothing past its opcode, and its answer is the same C1 03 71, in clear and without
+// the XOR32.
+TEST(KeepaliveTest, ThePingIsAnsweredWithItsOwnThreeBytesInClear)
+{
+    using Client::Protocol::Session::ReadPing;
+    EXPECT_TRUE(ReadPing(Client::Tests::PacketOf(Bytes({0xC1, 0x03, 0x71}))).HasValue());
+    EXPECT_TRUE(ReadPing(Client::Tests::PacketOf(Bytes({0xC1, 0x05, 0x71, 0x12, 0x34}))).HasValue());
+    EXPECT_EQ(Client::Tests::ErrorOf(ReadPing(Client::Tests::PacketOf(Bytes({0xC1, 0x03, 0x73})))),
+              Client::Network::ProtocolError::WrongPacket);
+
+    const Outgoing reply = Client::Protocol::Session::WritePingReply();
+    EXPECT_EQ(reply.delivery, Delivery::Clear);
+    EXPECT_TRUE(SameBytes(reply.packet.Bytes(), Bytes({0xC1, 0x03, 0x71})));
 }
 } // namespace

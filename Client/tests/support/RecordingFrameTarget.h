@@ -14,6 +14,7 @@
 #include "Render/Frame/SceneCanvas.h"
 #include "support/RecordingTextDrawer.h"
 
+#include <glm/ext/vector_float3.hpp>
 #include <gtest/gtest.h>
 
 #include <array>
@@ -64,7 +65,10 @@ struct FrameEvent
 struct RecordedFrame
 {
     Core::Duration clock{};
+    // What SetBackground left when the frame began.
+    glm::vec3 background{0.0f, 0.0f, 0.0f};
     bool presented = false;
+    bool discarded = false;
     std::vector<FrameEvent> events;
 };
 
@@ -81,6 +85,11 @@ public:
     RecordingFrameTarget(const RecordingFrameTarget&) = delete;
     RecordingFrameTarget& operator=(const RecordingFrameTarget&) = delete;
 
+    void SetBackground(const glm::vec3& color) override
+    {
+        m_background = color;
+    }
+
     Render::Frame::SceneCanvas& BeginFrame(Core::Duration frameClock) override
     {
         if (FrameOpen())
@@ -89,6 +98,7 @@ public:
         }
         RecordedFrame frame;
         frame.clock = frameClock;
+        frame.background = m_background;
         frames.push_back(std::move(frame));
         m_sprites.Begin(m_screen);
         m_models.Begin(Render::Pass3D{}, false);
@@ -119,10 +129,20 @@ public:
         frames.back().presented = true;
     }
 
-    // Whether a frame is between its BeginFrame and its Present.
+    void Discard() override
+    {
+        if (!FrameOpen())
+        {
+            ADD_FAILURE() << "Discard sin BeginFrame";
+            return;
+        }
+        frames.back().discarded = true;
+    }
+
+    // Whether a frame is between its BeginFrame and its Present or Discard.
     [[nodiscard]] bool FrameOpen() const
     {
-        return !frames.empty() && !frames.back().presented;
+        return !frames.empty() && !frames.back().presented && !frames.back().discarded;
     }
 
     // The drawing area of the following frames, as when the window changes.
@@ -243,6 +263,7 @@ private:
     }
 
     Core::PixelSize m_screen;
+    glm::vec3 m_background{0.0f, 0.0f, 0.0f};
     Render::SpriteBatch m_sprites;
     Render::ModelBatch m_models;
     RecordingTextDrawer m_text;

@@ -55,8 +55,12 @@
 #include "Models/Cloth.h"
 #include "Protocol/Outgoing.h"
 #include "Models/TextureMetadata.h"
+#include "Terrain/GroundMarks.h"
 #include "Models/ModelId.h"
+#include "Assets/ModelTextureTable.h"
 #include "Assets/TextureSets.h"
+#include "Data/Textures/Texture.h"
+#include "Data/Textures/TextureSet.h"
 #include "FrontEnd/CreateCharacterWindow.h"
 #include "FrontEnd/EscapeWindow.h"
 #include "Ui/MessageArea.h"
@@ -745,6 +749,40 @@ TEST(CharacterSelectSceneTest, PlacesEachCharacterInItsSlot)
         EXPECT_NEAR(position.y, CharacterSlots[slot].position.y, 1e-3f) << slot;
         EXPECT_NEAR(position.z, with.selection.Slots()[slot].position.z + raised, 1e-3f) << slot;
     }
+}
+
+// Q-C233: the return from the game leaves the ground marks on, and the selection draws them on its terrain (0x634844 →
+// 0x5fc260(0) → 0x549130) with their slot's components: Effect\blood01.tga (0x5e3), which the return keeps.
+TEST(CharacterSelectSceneTest, DrawsTheGroundMarksTheGameLeftOn)
+{
+    SelectionWithItsWorld with;
+    Harness tested(true, false, false, &with.selection, &with.world, &with.cloth);
+    ASSERT_NO_FATAL_FAILURE(tested.ReachTheChoiceWith(Bare(TwoCharacters())));
+    auto& table = tested.states.assets.fauna.TextureTable();
+    table.Bind(tested.store);
+    ASSERT_TRUE(table
+                    .Upload(Client::Data::Textures::LoadedTexture{
+                        .slot = 0x5e3,
+                        .texture = {.width = 4,
+                                    .height = 4,
+                                    .textureWidth = 4,
+                                    .textureHeight = 4,
+                                    .format = Client::Data::Textures::PixelFormat::Rgba,
+                                    .pixels = std::vector<std::uint8_t>(4 * 4 * 4)}})
+                    .HasValue());
+    tested.states.terrain.groundMarks[17] = Client::Terrain::GroundMark{.live = true,
+                                                                        .type = 0x5e3,
+                                                                        .size = 0.65f,
+                                                                        .position = with.selection.Slots()[0].position,
+                                                                        .color = glm::vec3(0.1f, 0.0f, 0.0f),
+                                                                        .alpha = 1.0f,
+                                                                        .life = 60};
+
+    const std::vector<FrameEvent> events = tested.Frame();
+
+    ASSERT_FALSE(tested.scene->Failure().has_value()) << *tested.scene->Failure();
+    EXPECT_FALSE(VerticesOf(events, TextureSlot{0x5e3}).empty());
+    EXPECT_EQ(tested.states.terrain.groundMarks[17].life, 60);
 }
 
 // The click picks the one under the mouse (the picking with the pass's ray), and one over nobody, none (0x6342c0's

@@ -187,6 +187,7 @@ DrawnCharacter CharacterToDraw(Kernel::ActorState& actor, std::size_t slot, Char
     character.light = actor.drawnLight;
     character.alpha = actor.alpha;
     character.castsShadow = CastsShadow(actor, map);
+    character.byte1bc = actor.byte1bc;
     character.safeZone = actor.safeZone != 0;
     character.objectFlags = actor.flags78;
     character.outlined =
@@ -546,6 +547,7 @@ Core::Expected<void, std::string> DrawTheTail(Render::ModelBatch& batch, const M
                                       .joints = pass.joints,
                                       .effectSpawner = pass.effectSpawner,
                                       .particles = pass.particles,
+                                      .world = &world,
                                       .itemContext = pass.itemContext,
                                       .frameClock = pass.frameClock,
                                       .worldClock = worldClock,

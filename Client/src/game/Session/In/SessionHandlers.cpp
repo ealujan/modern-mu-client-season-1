@@ -9,6 +9,7 @@
 #include "Protocol/Movement/World.h"
 #include "Protocol/Outgoing.h"
 #include "Protocol/PersonalShop/PersonalShop.h"
+#include "Protocol/Session/Keepalive.h"
 #include "Protocol/Social/Trade.h"
 #include "Events/Crywolf/In/CrywolfPackets.h"
 #include "Events/In/EventPackets.h"
@@ -18,6 +19,7 @@
 #include "PersonalShop/In/ShopReplies.h"
 #include "Social/SocialEvents.h"
 #include "Social/In/SocialReplies.h"
+#include "Kernel/IPacketSender.h"
 #include "Kernel/WorldState.h"
 #include "Session/Route.h"
 #include "Session/ServerSession.h"
@@ -139,5 +141,9 @@ Core::Expected<void, std::string> ReceiveShopItemList(const Protocol::PersonalSh
                                                       const Kernel::WorldEntryResources& resources)
 {
     return PersonalShop::In::ApplyShopItemList(list, WithTheSession(resources, session));
+}
+void AnswerThePing(const Protocol::Session::Ping& /*ping*/, const Kernel::IPacketSender& gameServer)
+{
+    static_cast<void>(gameServer.Send(Protocol::Session::WritePingReply()));
 }
 } // namespace Client::Session::In

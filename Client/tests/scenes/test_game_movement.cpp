@@ -1045,6 +1045,73 @@ TEST(GameMovementTest, AClickOnAPlayerWithCtrlWalksToItAndRemembersIt)
     }
 }
 
+// 0x59b94b..0x59bab9: without a click, MoveHero walks toward the followed one (0x6c8e50): +0x379 at 0, the target
+// (0x6c8ebc), its cell as the destination and the path with SendMove. A dead one is forgotten (0x59b972), and a click
+// forgets it (0x59b8f3) and walks where it points.
+TEST(GameMovementTest, WithoutAClickTheHeroWalksTowardTheFollowedOne)
+{
+    enum class Case
+    {
+        Alive,
+        Dead,
+        Clicked
+    };
+    for (const Case probe : {Case::Alive, Case::Dead, Case::Clicked})
+    {
+        SCOPED_TRACE(static_cast<int>(probe));
+        const auto tested = AHeroClickingAPlayer(185);
+        auto& runtime = tested->world.Runtime();
+        runtime.selectedTargets[2] = -1;
+        runtime.movement.followTarget = static_cast<std::int32_t>(ChosenSlot);
+        tested->world.Actors()[0].movementType = 3;
+        tested->world.Actors()[ChosenSlot].alive = probe != Case::Dead;
+        auto context = tested->Context();
+        context.input.leftPressed = probe == Case::Clicked;
+        context.input.leftDown = probe == Case::Clicked;
+        context.pickTarget = []() -> Client::Core::Expected<std::optional<Client::Pathfinding::PathCell>, std::string>
+        { return std::optional{Client::Pathfinding::PathCell{179, 116}}; };
+        Walk walk;
+        context.sendWalk = [&](std::span<const Client::Protocol::Movement::Cell>,
+                               Client::Protocol::Movement::Cell target,
+                               float) -> Client::Core::Expected<void, std::string>
+        {
+            ++walk.count;
+            walk.target = target;
+            return {};
+        };
+
+        const auto result = StepHeroMovement(context);
+
+        ASSERT_TRUE(result.HasValue()) << result.Error();
+        const auto& hero = tested->world.Actors()[0];
+        switch (probe)
+        {
+        case Case::Alive:
+            EXPECT_EQ(walk.count, 1);
+            EXPECT_EQ(walk.target.x, 185);
+            EXPECT_EQ(walk.target.y, 115);
+            EXPECT_EQ(hero.movementType, 0);
+            EXPECT_EQ(runtime.movement.attackTarget, static_cast<std::int32_t>(ChosenSlot));
+            EXPECT_EQ(runtime.movement.targetX, 185u);
+            EXPECT_EQ(runtime.movement.followTarget, static_cast<std::int32_t>(ChosenSlot));
+            EXPECT_EQ(runtime.mouse.updateTime, 7);
+            break;
+        case Case::Dead:
+            EXPECT_EQ(walk.count, 0);
+            EXPECT_EQ(hero.movementType, 3);
+            EXPECT_EQ(runtime.movement.followTarget, -1);
+            EXPECT_EQ(runtime.mouse.updateTime, 7);
+            break;
+        case Case::Clicked:
+            EXPECT_EQ(walk.count, 1);
+            EXPECT_EQ(walk.target.x, 179);
+            EXPECT_EQ(walk.target.y, 116);
+            EXPECT_EQ(runtime.movement.followTarget, -1);
+            break;
+        }
+    }
+}
+
 // 0x558800: a cell with the WORD at 4 or more and without 0x20, 0x40 or 0x80 between the hero and the chosen one
 // blocks: the target is already noted, but there is no path and the click ends as always (0x59e248). With 0x20 it is
 // seen.

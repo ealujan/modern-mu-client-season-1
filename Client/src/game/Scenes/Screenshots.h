@@ -98,13 +98,13 @@ public:
 
     // 0x637cfd..0x637d25, after any scene's step: with the Print Screen edge (0x553520(0x2c), with its latch in
     // ui.keyLatches), toggles the request. A press that arrives with its release in the same frame is also the edge
-    // (Q-C630). If a held frame had the screenshot requested, its error (FinishTheLoop).
+    // (Q-C630).
     [[nodiscard]] Core::Expected<void, std::string> StepTheKey(Ui::GameUiState& ui, const Input::InputState& input);
 
     // 0x6381bb..0x63835a, before the scene's draw: with the screenshot requested, the name and the message, and without
     // Shift, the message in the chat (0x555190 with the 0x7d3a190 empty and type 1), which shows in the screenshot. The
     // original builds them every frame; nobody else reads them (only 0x637700 and 0x6202e0 read 0x7d36724), so MuRet
-    // builds them only with the screenshot requested. If a held frame had the screenshot requested, its error.
+    // builds them only with the screenshot requested.
     [[nodiscard]] Core::Expected<void, std::string> BeforeTheDraw(const ScreenshotFrameContext& context);
 
     // 0x638586..0x6385da, after the draw and before the swap: with the screenshot requested, what the canvas gathered
@@ -115,11 +115,13 @@ public:
                                                                  Render::Frame::SceneCanvas& canvas,
                                                                  Render::Frame::IScreenReader& reader);
 
-    // The end of a loop turn without minimizing (SceneManager::FinishTheLoop). If there was no draw and the screenshot
-    // is requested, the original takes it anyway from a frame it does not present (0x6385aa with the scene draw's 0,
-    // 0x6385e1): MuRet does not build that frame and stops at the next StepTheKey or BeforeTheDraw (P-C110). While
-    // connecting (`connecting`), the original runs no frame (Q-C85): the request waits for the next draw.
-    void FinishTheLoop(bool connecting);
+    // Whether this loop turn had no draw while the screenshot is requested: the original takes it anyway from the
+    // frame it does not present (0x6385aa with the scene draw's 0, 0x6385e1), with the glClear alone, because the
+    // scenes' draws leave at their start (SceneManager::RenderTheHeldFrame). While connecting (`connecting`), the
+    // original runs no frame (Q-C85): the request waits for the next draw.
+    [[nodiscard]] bool WantsTheHeldFrame(bool connecting) const;
+    // The end of a loop turn without minimizing (SceneManager::FinishTheLoop).
+    void FinishTheLoop();
 
     [[nodiscard]] const ScreenshotState& State() const;
 
@@ -137,7 +139,5 @@ private:
     std::optional<Pending> m_pending;
     // Whether BeforeTheDraw ran since the last FinishTheLoop.
     bool m_drawn = false;
-    // The cut of a held frame with the screenshot requested.
-    std::optional<std::string> m_heldFrame;
 };
 } // namespace Client::Scenes
