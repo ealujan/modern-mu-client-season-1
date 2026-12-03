@@ -16,6 +16,7 @@
 #include "Models/Skeleton.h"
 #include "Math/Ftol.h"
 #include "Particles/Sprites.h"
+#include "Terrain/TerrainAttributeNeighbours.h"
 
 #include <glm/ext/vector_float3.hpp>
 
@@ -539,7 +540,9 @@ std::optional<std::size_t> ModelEffects::CreateStompShockWave(const glm::vec3& p
 }
 
 Core::Expected<std::uint16_t, std::string> UnmaskedCellAttribute(const Data::Terrain::TerrainAttributes* attributes,
-                                                                 const glm::vec3& position, std::string_view address)
+                                                                 const Terrain::TerrainAttributeNeighbours& neighbours,
+                                                                 const glm::vec3& position, std::uint16_t tested,
+                                                                 std::string_view address)
 {
     // 0x6b86c0: the 0.01f of both fmul; the product of two floats fits whole in the double.
     constexpr double CellsPerUnit = static_cast<double>(std::bit_cast<float>(0x3c23d70au));
@@ -554,16 +557,23 @@ Core::Expected<std::uint16_t, std::string> UnmaskedCellAttribute(const Data::Ter
         return Core::Unexpected(std::format("{}: falta la tabla de atributos (0x7d0d348) para 0x5f8290", address));
     // 0x5f8290: shl eax, 8 and add, in 32 bits; the signed index only lands in the table between 0 and 0xffff.
     const std::uint32_t index = (static_cast<std::uint32_t>(*y) << RowShift) + static_cast<std::uint32_t>(*x);
-    if (index >= Data::Terrain::TerrainCellCount)
+    if (index < Data::Terrain::TerrainCellCount)
+        return attributes->cells[index];
+    // 0x51cc90, 0x51cd40, 0x522122 and 0x52237d: [eax*2 + 0x7d0d348].
+    constexpr std::uint32_t AttributeBase = 0x07d0d348;
+    const std::uint32_t wordAddress = AttributeBase + (index << 1);
+    const auto word = Terrain::TerrainAttributeNeighbourAt(neighbours, wordAddress, tested);
+    if (!word.HasValue())
         return Core::Unexpected(
-            std::format("{}: la celda ({}, {}) de 0x5f8290 cae fuera de los atributos (0x7d0d348)", address, *x, *y));
-    return attributes->cells[index];
+            std::format("{}: la celda ({}, {}) de 0x5f8290 cae fuera de los atributos (0x7d0d348), en {:#x}: {}",
+                        address, *x, *y, wordAddress, Terrain::TextOf(word.Error())));
+    return word.Value();
 }
 
 Core::Expected<std::optional<std::size_t>, std::string>
 ModelEffects::CreateGroundStone(std::int16_t type, const glm::vec3& position, const glm::vec3& angles,
                                 const glm::vec3& light, const Data::Terrain::TerrainAttributes* attributes,
-                                Crt::CrtRandom& random)
+                                const Terrain::TerrainAttributeNeighbours& neighbours, Crt::CrtRandom& random)
 {
     if (type != FirstGroundStoneEffect && type != SecondGroundStoneEffect)
         return std::optional<std::size_t>{};
@@ -581,8 +591,8 @@ ModelEffects::CreateGroundStone(std::int16_t type, const glm::vec3& position, co
         if (effect.alive)
             continue;
         InitializeOwnerlessEffect(effect, type, position, angles, light);
-        const auto attribute =
-            UnmaskedCellAttribute(attributes, effect.transform.position, first ? "0x51cc8b" : "0x51cd3b");
+        const auto attribute = UnmaskedCellAttribute(attributes, neighbours, effect.transform.position, BlockingBits,
+                                                     first ? "0x51cc8b" : "0x51cd3b");
         if (!attribute.HasValue())
             return Core::Unexpected(attribute.Error());
         if ((attribute.Value() & BlockingBits) != 0)

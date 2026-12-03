@@ -374,11 +374,20 @@ Core::Expected<void, std::string> EquipTheArrows(const InventoryMoveContext& con
     return Message(context.services, EquippedArrowsText, Ui::SystemMessage, where);
 }
 
+// 0x561b13..0x561bcd: a hand's type as 0x561840 reads it after its close. With the record still open, the field;
+// with no accesses, what that close left at its offset (0x561aed, Q-C202).
+std::int32_t HandAfterTheClose(const InventoryMoveContext& context, std::uint16_t field, std::uint16_t offset)
+{
+    if (context.world.Runtime().ownRecordDepth != 0)
+        return Signed(field);
+    return Signed(Models::OwnRecordWordLeftAt(context.random, offset).value_or(field));
+}
+
 // 0x561840: with −1 from 0x5579e0, text 251 with type 2 (0x561c31). Otherwise it opens the record, checks whether it
 // is an elf with an empty cursor and closes it (3848 rand() if left with no accesses, inlined), and only then reads
 // the hands: with the bow on the left and the right empty, the arrows go to the right (0); with a crossbow from 0x808
 // to 0x80e on the right, or from 0x810 to 0x9ff with the left empty, to the left (1), even if it is taken. If the
-// close left the record with no accesses, the hands are what it left in it (Q-C202): it stops.
+// close left the record with no accesses, the hands are what it left in it (Q-C202).
 Core::Expected<void, std::string> UpdateTheArrows(const InventoryMoveContext& context)
 {
     const auto found = FindTheArrows(context);
@@ -396,12 +405,10 @@ Core::Expected<void, std::string> UpdateTheArrows(const InventoryMoveContext& co
     }
     if (!equips)
         return {};
-    if (runtime.ownRecordDepth == 0)
-        return Core::Unexpected(std::string("0x561b13: 0x561840 lee las manos de [0x7681eb4] (+0xb6c y +0xbb4) con el "
-                                            "registro propio cerrado, lo que dejó su último cierre (Q-C202)"));
+    constexpr std::uint16_t RightHandOffset = 0xb6c, LeftHandOffset = 0xbb4;
     const Kernel::OwnCharacterRecord& record = world.OwnCharacter();
-    const std::int32_t right = Signed(record.equipment[RightHandSlot].id);
-    const std::int32_t left = Signed(record.equipment[LeftHandSlot].id);
+    const std::int32_t right = HandAfterTheClose(context, record.equipment[RightHandSlot].id, RightHandOffset);
+    const std::int32_t left = HandAfterTheClose(context, record.equipment[LeftHandSlot].id, LeftHandOffset);
     if (IsABowOfTheLeft(left) && right == EmptyHand)
         return EquipTheArrows(context, found.Value(), static_cast<std::uint8_t>(RightHandSlot), "0x561b99");
     if (InRange(right, FirstCrossbow, LastCrossbow) ||

@@ -5,6 +5,7 @@
 #include "Data/Terrain/TerrainGrid.h"
 #include "EngineApi.h"
 
+#include <array>
 #include <cstddef>
 #include <cstdint>
 #include <memory>
@@ -22,8 +23,7 @@ namespace Client::Data::Terrain
 // The original skips them with fseek before reading the BMP (0x5f91d3).
 inline constexpr std::size_t TerrainHeightsPrefixSize = 4;
 // What the original copies as the BMP header: 0x10e dwords (005f9020 §2). An 8-bit BMP with a palette has 0x436
-// (14 + 40 + 256 colors of 4 bytes); the original takes 2 bytes more. Nothing of it is kept: in the original only the
-// saver at 0x5f92b0, a development tool, reads it (005f9020 §2).
+// (14 + 40 + 256 colors of 4 bytes); the original takes 2 bytes more.
 inline constexpr std::size_t TerrainHeightsBitmapHeaderSize = 0x438;
 inline constexpr std::size_t TerrainHeightsValuesOffset = TerrainHeightsPrefixSize + TerrainHeightsBitmapHeaderSize;
 static_assert(TerrainHeightsValuesOffset == 0x43C, "el origen que mide el research (005f9020 §2)");
@@ -42,6 +42,9 @@ struct TerrainHeights
 {
     // In world units: the byte times TerrainHeightsScale.
     TerrainLayer<float> cells;
+    // 0x7d0ced8, copied at 0x5f9212. The saver at 0x5f92b0 writes it back, and it lies 0x38 bytes before the attribute
+    // table (0x7d0d348): the readers without a mask reach it with a cell outside the map (Q-C425).
+    std::array<std::byte, TerrainHeightsBitmapHeaderSize> bitmapHeader{};
 };
 
 // The heights take 256 KB and go on the heap, like the .map mapping (TerrainMapping.h). The BMP header is not checked,

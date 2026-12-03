@@ -1,5 +1,6 @@
 #include "Actors/SkillHits.h"
 #include "Data/Terrain/TerrainAttributes.h"
+#include "Data/Terrain/TerrainHeights.h"
 #include "Terrain/WorldTerrain.h"
 
 #include "Core/Expected.h"
@@ -242,6 +243,37 @@ TEST(SkillHitsTest, TheSiegeRequiresAttributesAndTheOutOfRangePointCuts)
     ASSERT_FALSE(outside.HasValue());
     EXPECT_NE(outside.Error().find("0x517deb"), std::string::npos) << outside.Error();
     EXPECT_TRUE(far.sent.empty());
+}
+
+// 0x517b1e with a point before the first row, which the 0x613 and the 0x61c/0 pass (Q-C1837): the WORD is one of the
+// heights file's header (0x7d0ced8). With its bit 0x100 nobody is hit; without it the siege lets a player in.
+TEST(SkillHitsTest, TheSiegeReadsTheHeightsHeaderForAPointBeforeTheFirstRow)
+{
+    constexpr glm::vec3 Before{100.0f, -200.0f, 150.0f};
+    SkillHitsRequest request = Request(100.0f);
+    request.point = Before;
+    for (const std::uint8_t headerByte : {std::uint8_t{0x01}, std::uint8_t{0xfe}})
+    {
+        SCOPED_TRACE(headerByte);
+        HitsWorld tested(30, 0x18);
+        tested.world.Runtime().castleFlags.siegeActive = true;
+        tested.terrain.attributes = std::make_unique<Client::Data::Terrain::TerrainAttributes>();
+        tested.terrain.heights = std::make_unique<Client::Data::Terrain::TerrainHeights>();
+        tested.terrain.heights->bitmapHeader.fill(std::byte{headerByte});
+        tested.Put(5, 1, 0x1005, 1.0f).position = {Before.x + 1.0f, Before.y, 0.0f};
+        const auto hit = tested.Hit(request);
+        ASSERT_TRUE(hit.HasValue()) << hit.Error();
+        EXPECT_EQ(hit.Value(), headerByte != 0x01);
+        EXPECT_EQ(tested.sent.size(), headerByte != 0x01 ? 1u : 0u);
+    }
+
+    HitsWorld unread(30, 0x18);
+    unread.world.Runtime().castleFlags.siegeActive = true;
+    unread.terrain.attributes = std::make_unique<Client::Data::Terrain::TerrainAttributes>();
+    const auto cut = unread.Hit(request);
+    ASSERT_FALSE(cut.HasValue());
+    EXPECT_NE(cut.Error().find("0x517b1e"), std::string::npos) << cut.Error();
+    EXPECT_NE(cut.Error().find("Q-C1837"), std::string::npos) << cut.Error();
 }
 
 // 0x517bf3..0x517c00: EBX < 0x190. MuRet's slot 400 is a spare, not one of the 400 native actors.

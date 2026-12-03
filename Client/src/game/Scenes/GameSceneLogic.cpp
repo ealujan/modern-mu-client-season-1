@@ -52,6 +52,7 @@
 #include "Terrain/GroundMarks.h"
 #include "Terrain/TerrainHeight.h"
 #include "Effects/WizardModelEffects.h"
+#include "Terrain/TerrainAttributeNeighbours.h"
 #include "Terrain/WorldTerrain.h"
 #include "Audio/SoundId.h"
 
@@ -172,6 +173,7 @@ GameScene::StepTheModelEffects(float worldClock, const std::function<double(floa
         },
         // 0x5f8290/0x7d0d348 and 0x6c9dd0: the cell and the map the earthquake 0xfa reads for its cracks.
         .terrainAttributes = StepTerrain().attributes.get(),
+        .attributeNeighbours = Terrain::TerrainAttributeNeighboursOf(StepTerrain()),
         .map = &m_context.world->Runtime().map,
         // 0x5227ca: the crack 0xfb writes the logic step's camera shake.
         .cameraShake = &CameraInputState().shake,
@@ -410,6 +412,7 @@ Core::Expected<void, std::string> GameScene::StepTheEffects(float worldClock)
     const Joints::JointKernels::VolleyServices volley{
         .siegeActive = runtime.castleFlags.siegeActive,
         .attributes = terrain.attributes.get(),
+        .neighbours = Terrain::TerrainAttributeNeighboursOf(terrain),
         .skillHits = [this](const Actors::SkillHitsRequest& request) -> Core::Expected<void, std::string>
         {
             const auto send = m_session != nullptr

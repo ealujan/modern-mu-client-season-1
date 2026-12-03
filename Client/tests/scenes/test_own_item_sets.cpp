@@ -607,17 +607,21 @@ TEST_F(OwnItemSetsFixture, StatCopiesTakeTheItemBonusesAndTheSetOptions)
     EXPECT_EQ(m_random.State(), Client::Tests::AfterDraws(3, 12 * OwnRecordCloseRandoms).State());
 }
 
-// Q-C184 from 0x40de10: an emptied place with durability stops, with the access closed.
-TEST_F(OwnItemSetsFixture, AnEmptySlotWithDurabilityStopsTheStatCopies)
+// Q-C184 from 0x40de10: an emptied place with durability and bonus bits reads kind 0 before the table (0x4bae87) and
+// changes no copy.
+TEST_F(OwnItemSetsFixture, AnEmptySlotWithDurabilityAndBonusBitsChangesNoStatCopy)
 {
     OwnCharacterRecord own = Unequipped();
     own.equipment[4].durability = 1;
-    own.equipment[4].flags1c = 4; // Value 1: the unknown byte can change the copies.
+    own.equipment[4].flags1c = 4;
     OwnStatCopies copies;
+    const OwnStatCopies before = copies;
     const auto added = Client::Player::AddOwnBonusesToStatCopies(copies, own, Context(nullptr));
-    ASSERT_FALSE(added.HasValue());
-    EXPECT_NE(added.Error().find("0x40de10, lugar 4"), std::string::npos);
-    EXPECT_NE(added.Error().find("Q-C184"), std::string::npos);
+    ASSERT_TRUE(added.HasValue()) << added.Error();
+    EXPECT_EQ(copies.strength, before.strength);
+    EXPECT_EQ(copies.agility, before.agility);
+    EXPECT_EQ(copies.energy, before.energy);
+    EXPECT_EQ(copies.vitality, before.vitality);
     EXPECT_EQ(m_accesses, 1);
 }
 

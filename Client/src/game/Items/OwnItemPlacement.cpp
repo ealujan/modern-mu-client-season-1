@@ -28,6 +28,7 @@
 #include "Kernel/ItemState.h"
 #include "Effects/ModelEffects.h"
 #include "Assets/FaunaModels.h"
+#include "Terrain/WorldTerrain.h"
 
 #include <cstddef>
 #include <cstdint>
@@ -155,8 +156,8 @@ void AddTheDarkHorseOption(ItemState& item, const Kernel::WorldState& world, std
 namespace
 {
 // 0x54bf40(item, B1, B3, B4) from 0x5bc740. contextWord is [0x7681eb0] + 0xe, the own record's level, which is only
-// valid with the record open: closed, the last close left rand() & 0xff in each byte (Q-C125), and MuRet does not
-// have it (Q-C202).
+// valid with the record open: closed, the last close left rand() & 0xff in each byte (Q-C125), and the level is those
+// of +0xe (Q-C202).
 Core::Expected<void, std::string> InitializeInventoryItem(ItemState& item, Kernel::ItemInitializationScalars scalars,
                                                           const Kernel::WorldEntryResources& resources,
                                                           std::string_view where)
@@ -167,13 +168,21 @@ Core::Expected<void, std::string> InitializeInventoryItem(ItemState& item, Kerne
         return Core::Unexpected(record.Error());
     }
     const Kernel::WorldRuntime& runtime = resources.world.Runtime();
+    std::uint16_t level = resources.world.OwnCharacter().level;
     if (Kernel::ReadsTheContextWord(item.id, scalars.b3) && runtime.ownRecordDepth == 0)
     {
-        return Core::Unexpected(std::format("{}: 0x54bf40 lee el nivel de [0x7681eb0] + 0xe (0x54cd97) con el registro "
-                                            "propio cerrado, lo que dejó su último cierre (Q-C202): no corre 0x54bf40",
-                                            where));
+        constexpr std::uint16_t LevelOffset = 0xe;
+        const std::optional<std::uint16_t> left = Models::OwnRecordWordLeftAt(resources.cloth.random, LevelOffset);
+        if (!left)
+        {
+            return Core::Unexpected(std::format("{}: 0x54bf40 lee el nivel de [0x7681eb0] + 0xe (0x54cd97) con el "
+                                                "registro propio cerrado y sin un cierre que lo haya dejado (Q-C202): "
+                                                "no corre 0x54bf40",
+                                                where));
+        }
+        level = *left;
     }
-    Kernel::InitializeItemState(item, record.Value(), scalars, resources.world.OwnCharacter().level,
+    Kernel::InitializeItemState(item, record.Value(), scalars, level,
                                 [&resources](ItemState& horse) { AddTheDarkHorseOption(horse, resources); });
     return {};
 }
@@ -309,6 +318,8 @@ Core::Expected<Actors::ActorStopResult, std::string> PlaceInEquipment(std::uint8
     static const Models::Skeleton EmptySkeleton;
     const Models::Skeleton* playerSkeleton = player != nullptr ? player : &EmptySkeleton;
     const Models::Skeleton* actorSkeleton = isPlayer ? nullptr : Actors::MonsterSkeletonOf(resources, hero.type);
+    // 0x4f23c1: on the flying maps the stand reads the hero's cell in the live TerrainWall.
+    const Terrain::WorldTerrain& terrain = Kernel::TerrainOf(resources);
     const Actors::ActorEquipmentContext equipment{
         .own = world.OwnCharacter(),
         .ownRecordAccesses = runtime.ownRecordDepth,
@@ -321,6 +332,7 @@ Core::Expected<Actors::ActorStopResult, std::string> PlaceInEquipment(std::uint8
                 .playerSkeleton = *playerSkeleton,
                 .items = resources.items,
                 .random = resources.cloth.random,
+                .terrainWalls = terrain.attributes ? &terrain.attributes->cells : nullptr,
                 .actorSkeleton = actorSkeleton,
                 .modelSounds = Assets::FaunaModelsOrEmpty(Kernel::FaunaModelsOf(resources)).SoundActions(hero.type)},
         .itemSetTables = resources.itemSetTables,

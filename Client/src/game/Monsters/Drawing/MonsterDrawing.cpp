@@ -1395,7 +1395,12 @@ Result DrawTheTail(MonsterFrame& frame, const glm::vec3& terrainLight)
                                               .frameClock = pass.frameClock,
                                               .map = frame.map,
                                               .heroByte1a1 = frame.world.Hero().byte1a1,
-                                              .originalFrame = frame.originalFrame});
+                                              .originalFrame = frame.originalFrame,
+                                              .random = &frame.random,
+                                              .particles = pass.particles,
+                                              .worldClock = frame.worldClock,
+                                              .world = &frame.world,
+                                              .effectSpawner = pass.effectSpawner});
 }
 } // namespace
 

@@ -788,7 +788,8 @@ TEST(FullSetJointsTest, TheSkillEnergyCirclesItsOwnerAndClimbsWithItsLife)
     }
 }
 
-// The pet decal's 619/1 and the summons decal's 619/3 (0x518900), owned by the hero.
+// The pet decal's 619/1, the 0x1b decal's 619/2 and the summons decal's 619/3 (0x518900), owned by the decal's
+// character.
 namespace
 {
 // 0x4e9810 with the target: yaw and pitch turn by `turn` (what SteerJoint does in the step).
@@ -806,11 +807,12 @@ void Steer(JointState& expected, const glm::vec3& target, float turn)
 }
 } // namespace
 
-// 0x5323d3..0x5323f8 and 0x5325ca: the 619/1 and 619/3 only have the common 0x619 part: speed 0, life 12, the width and
-// 2 points. No rand(); the position is the first point and the target is not written, because it has an owner.
+// 0x5323d3..0x5323f8 and 0x5325ca: the 619/1, 619/2 and 619/3 only have the common 0x619 part: speed 0, life 12, the
+// width and 2 points. No rand(); the position is the first point and the target is not written, because it has an
+// owner.
 TEST(FullSetJointsTest, TheSummonEnergyIsBornWithTheCommonFieldsOfThe619)
 {
-    for (const std::int32_t subtype : {1, 3})
+    for (const std::int32_t subtype : {1, 2, 3})
     {
         SCOPED_TRACE(subtype);
         ActorState hero;
@@ -843,7 +845,7 @@ TEST(FullSetJointsTest, TheSummonEnergyIsBornWithTheCommonFieldsOfThe619)
 
 namespace
 {
-// 0x538a52..0x538d28 with the 619/1 or 619/3 (the test below checks it).
+// 0x538a52..0x538d28 with the 619/1, 619/2 or 619/3 (the test below checks it).
 void ClimbTowardsTheOwner(std::int32_t subtype)
 {
     ActorState hero;
@@ -878,6 +880,9 @@ void ClimbTowardsTheOwner(std::int32_t subtype)
         if (subtype == 3)
             expected.light = {F32(brightness), F32(brightness * D(Float(0x3f19999au))),
                               F32(brightness * D(Float(0x3ecccccdu)))};
+        else if (subtype == 2)
+            expected.light = {F32(brightness * D(Float(0x3ecccccdu))), F32(brightness),
+                              F32(brightness * D(Float(0x3f19999au)))};
         else
             expected.light = {F32(brightness * D(Float(0x3ecccccdu))), F32(brightness * D(Float(0x3f19999au))),
                               F32(brightness)};
@@ -914,12 +919,13 @@ void ClimbTowardsTheOwner(std::int32_t subtype)
 } // namespace
 
 // 0x538a52..0x538d28: after the common advance with the earlier speed, the speed rises 4; it turns 10 at a time toward
-// the hero 120 higher, read live; the light is (12 − life) · 0.1f times (0.4f; 0.6f; 1) for the /1 and times (1; 0.6f;
-// 0.4f) for the /3 (0x538bc8) and, with life at 1, the 0x5fd sprite at that target with a rand() % 360 turn and scale
-// ((rand() & 7) + 8) · 0.2f. The common tail with the matrix from the start of the step; it dies at step 13.
+// the hero 120 higher, read live; the light is (12 − life) · 0.1f times (0.4f; 0.6f; 1) for the /1, times (0.4f; 1;
+// 0.6f) for the /2 (0x538baf) and times (1; 0.6f; 0.4f) for the /3 (0x538bc8) and, with life at 1, the 0x5fd sprite at
+// that target with a rand() % 360 turn and scale ((rand() & 7) + 8) · 0.2f. The common tail with the matrix from the
+// start of the step; it dies at step 13.
 TEST(FullSetJointsTest, TheSummonEnergyClimbsTowardsItsOwnerAndShinesOnItsLastLife)
 {
-    for (const std::int32_t subtype : {1, 3})
+    for (const std::int32_t subtype : {1, 2, 3})
     {
         SCOPED_TRACE(subtype);
         ClimbTowardsTheOwner(subtype);

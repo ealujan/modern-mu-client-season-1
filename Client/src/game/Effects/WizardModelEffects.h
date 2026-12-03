@@ -113,8 +113,8 @@ struct WizardEffectServices
     bool siegeActive = false;
     // 0x41ed10(id, 0, 0).
     std::function<void(Audio::SoundId)> sound{};
-    // 0x530860.
-    std::function<Core::Expected<void, std::string>(const Kernel::JointRequest&)> joint{};
+    // 0x530860. `effectOwner`: the request's owner is the effect that creates the joint, not a character.
+    std::function<Core::Expected<void, std::string>(const Kernel::JointRequest&, bool effectOwner)> joint{};
     // The owner (+0x108) read live; nothing if it is not a character.
     std::function<std::optional<WizardOwnerView>(const void*)> ownerOf{};
     // [0x743a170], the published hero.

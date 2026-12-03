@@ -42,6 +42,7 @@ Hero::HeroArrivalContext ArrivalContextOf(const Movement::HeroMovementContext& c
                                     .skills = context.skills,
                                     .tickCount = [ticks = context.input.ticksMs] { return ticks; },
                                     .inventory = context.inventory,
+                                    .worldTime = context.input.worldTime,
                                     .controlDown = context.input.controlDown,
                                     .sendSkill = context.sendSkill};
 }

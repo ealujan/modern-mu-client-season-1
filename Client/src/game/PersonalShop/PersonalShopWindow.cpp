@@ -300,8 +300,10 @@ Core::Expected<bool, std::string> AnswerThePriceDialog(const Ui::GameUiContext& 
         trade.warningByte = NoAnswer;
         if (moves.services.items == nullptr)
             return Core::Unexpected(std::string("0x5dc7c3: 0x54d0f0 sin Item.bmd"));
-        // 0x5dc7c3: the value of 0x78a59c8's item; the raven and the horse, without 0x723968's levels, stop.
-        auto value = Items::ItemPrice(runtime.items.dialogItem, *moves.services.items, PriceValueMode, std::nullopt);
+        // 0x5dc7c3: the value of 0x78a59c8's item; the raven and the horse take it from their levels (0x54db28).
+        const Items::PetPriceLevels pets{.raven = runtime.pets[Kernel::RavenPetStats].level,
+                                         .horse = runtime.pets[Kernel::DarkHorsePetStats].level};
+        auto value = Items::ItemPrice(runtime.items.dialogItem, *moves.services.items, PriceValueMode, pets);
         if (!value.HasValue())
             return Core::Unexpected(std::move(value).Error());
         if (static_cast<std::uint32_t>(runtime.chatInput.typedMoney) < value.Value())

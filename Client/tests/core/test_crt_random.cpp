@@ -49,3 +49,23 @@ TEST(CrtRandomTest, DiscardMatchesThatManyNextCalls)
         EXPECT_EQ(discarded.State(), AfterNextCalls(12345, count).State()) << count;
     }
 }
+
+// Keep() discards like Discard() and remembers where it started: Kept() gives those calls again, and only the last.
+TEST(CrtRandomTest, KeepDiscardsAndRemembersWhereItStarted)
+{
+    CrtRandom random(12345);
+    EXPECT_FALSE(random.Kept().has_value());
+    static_cast<void>(random.Next());
+    const CrtRandom first = random;
+
+    random.Keep(100);
+
+    EXPECT_EQ(random.State(), AfterNextCalls(12345, 101).State());
+    ASSERT_TRUE(random.Kept().has_value());
+    EXPECT_EQ(random.Kept()->State(), first.State());
+
+    static_cast<void>(random.Next());
+    const CrtRandom second = random;
+    random.Keep(7);
+    EXPECT_EQ(random.Kept()->State(), second.State());
+}

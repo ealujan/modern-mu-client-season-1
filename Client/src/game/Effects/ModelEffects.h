@@ -23,6 +23,11 @@ namespace Client::Data::Terrain
 struct TerrainAttributes;
 }
 
+namespace Client::Terrain
+{
+struct TerrainAttributeNeighbours;
+}
+
 namespace Client::Crt
 {
 class CrtRandom;
@@ -392,11 +397,13 @@ public:
     // or 0x51cd3b): with bit 0x04, 0x08 or 0x10 the slot stays written with the live byte at 0, and none, no rand().
     // Otherwise, life 40, the scale rand() % 30 · 0.01f + 1.2f (0x118) or + 1 (0x119) on the x87, +0xd8 at 0.3f and the
     // yaw rand() % 360; 0x4ea030(effect, 0) does nothing, because the prefix already left the action at 0. Two rand().
-    // Without the attributes table, or with a cell outside it, it cuts after the prefix, with the slot alive as the
-    // original left it at that point. Another type or the table full, none and no rand().
+    // Without the attributes table, or with a cell outside it that `neighbours` does not hold either, it cuts after the
+    // prefix, with the slot alive as the original left it at that point. Another type or the table full, none and no
+    // rand().
     [[nodiscard]] Core::Expected<std::optional<std::size_t>, std::string>
     CreateGroundStone(std::int16_t type, const glm::vec3& position, const glm::vec3& angles, const glm::vec3& light,
-                      const Data::Terrain::TerrainAttributes* attributes, Crt::CrtRandom& random);
+                      const Data::Terrain::TerrainAttributes* attributes,
+                      const Terrain::TerrainAttributeNeighbours& neighbours, Crt::CrtRandom& random);
     // 0x518cf0(0xc8 or 0xc9, …, 10, 0, −1, 0, 0, 0, 0) → 0x51b432, the pebble the stone 0x118/0x119 drops: the common
     // prefix, subtype 10 and five rand(): the push ((& 255) + 64) · 0.2 (the double 0x6ba1e8) in y, the life
     // (& 15) + 32, the scale ((& 3) + 15) · 0.05f, the yaw rand() % 360 and the fall (& 15) + 28 in +0xe4; the speed is
@@ -462,12 +469,14 @@ private:
 bool KillModelEffectsOf(ModelEffects& effects, std::int16_t type, const void* owner, std::int32_t subtype);
 
 // 0x5f8290(ftol(x · 0.01f), ftol(y · 0.01f)) and the WORD of 0x7d0d348 at that index, as the creations of the stones
-// 0x118/0x119 read it: y · 256 + x in 32 bits, without 0x5f82a0's mask. Without the table, with a coordinate that
-// 0x69fd3c's ftol cannot represent or with an index outside the 65536 cells (the original would read other memory), it
-// cuts with `address`.
+// 0x118/0x119 read it: y · 256 + x in 32 bits, without 0x5f82a0's mask. An index outside the 65536 cells reads what
+// the original has before the table (`neighbours`, Q-C1837), of which the caller looks at the bits `tested`. Without
+// the table, with a coordinate that 0x69fd3c's ftol cannot represent or with an index that `neighbours` does not hold,
+// it cuts with `address`.
 [[nodiscard]] GAME_API Core::Expected<std::uint16_t, std::string>
-UnmaskedCellAttribute(const Data::Terrain::TerrainAttributes* attributes, const glm::vec3& position,
-                      std::string_view address);
+UnmaskedCellAttribute(const Data::Terrain::TerrainAttributes* attributes,
+                      const Terrain::TerrainAttributeNeighbours& neighbours, const glm::vec3& position,
+                      std::uint16_t tested, std::string_view address);
 
 // 0x5208a0 on a live effect, with its model's skeleton (for the advance, or nullptr): the type's case (the 0xb4:
 // 0x52096c..0x520b72) and the common tail (0x52cb98): the animation at +0xd8 (0x4ec200; if the action ends, the frame

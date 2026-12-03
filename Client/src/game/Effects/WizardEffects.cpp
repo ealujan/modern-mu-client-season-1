@@ -56,11 +56,12 @@ Effects::WizardEffectServices WizardEffectServicesOf(Kernel::WorldState& world, 
         .cameraShake = parts.cameraShake,
         .siegeActive = runtime.castleFlags.siegeActive,
         .sound = parts.sound,
-        .joint = [&world, &random,
-                  joints = parts.joints](const Kernel::JointRequest& request) -> Core::Expected<void, std::string>
+        .joint = [&world, &random, joints = parts.joints](const Kernel::JointRequest& request,
+                                                          bool effectOwner) -> Core::Expected<void, std::string>
         {
             const auto created = world.CreateJoint(
-                joints.empty() ? std::span<Kernel::JointState>(world.DrawTail().joints) : joints, request, random);
+                joints.empty() ? std::span<Kernel::JointState>(world.DrawTail().joints) : joints, request, random,
+                effectOwner ? Kernel::JointOwnerKind::ModelEffect : Kernel::JointOwnerKind::ByType);
             if (!created.HasValue())
                 return Core::Unexpected(created.Error());
             return {};

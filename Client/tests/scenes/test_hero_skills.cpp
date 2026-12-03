@@ -32,6 +32,7 @@
 #include "Terrain/WorldTerrain.h"
 #include "Audio/SoundId.h"
 
+#include "support/LentWorld.h"
 #include "support/PlayerActors.h"
 #include "support/TableFiles.h"
 
@@ -1359,6 +1360,49 @@ TEST(HeroSkillsTest, TheTransformedElfShootsThroughTheArrowOf53e2b0)
     ASSERT_TRUE(result.HasValue()) << result.Error();
     // H3 keeps the no-op of 0x4ea030 when the model record has no actions.
     EXPECT_EQ(cut->Hero().animation.action, 0);
+}
+
+// 0x53e630..0x53e73a from 0x564f2f: with the 0xa25 in +0x2b8 the shot goes on with the hand's shine, in the world's
+// particles and joints: fifteen 0x5c5/0, and a 0x617/3 for each even rand().
+TEST(HeroSkillsTest, TheTransformedElfWithTheReignCrossbowShinesItsHand)
+{
+    constexpr std::uint16_t TransformedModel = 0x28, ReignCrossbow = 0xa25;
+    constexpr std::int32_t FairySpark = 0x5c5, ShineJoint = 0x617, ShineSubtype = 3;
+    constexpr std::size_t Samples = 15;
+    const AnyModels library;
+    const auto tested = AnElfWithTheOption(0x36);
+    tested->models = &library;
+    tested->Hero().type = TransformedModel;
+    tested->Hero().hands[0].model = ReignCrossbow;
+    tested->Movement().weaponSkill.target = -1;
+    Client::Tests::LendTheWorldPorts(tested->world);
+
+    const auto result = tested->Use();
+
+    ASSERT_TRUE(result.HasValue()) << result.Error();
+    std::size_t sparks = 0;
+    for (const auto& particle : tested->world.Particles().All())
+    {
+        if (particle.alive)
+        {
+            EXPECT_EQ(particle.type, FairySpark);
+            EXPECT_EQ(particle.subtype, 0);
+            ++sparks;
+        }
+    }
+    EXPECT_EQ(sparks, Samples);
+    std::size_t shines = 0;
+    for (const auto& joint : tested->world.DrawTail().joints)
+    {
+        if (joint.alive)
+        {
+            EXPECT_EQ(joint.type, ShineJoint);
+            EXPECT_EQ(joint.subtype, ShineSubtype);
+            ++shines;
+        }
+    }
+    EXPECT_GT(shines, 0u);
+    EXPECT_LE(shines, Samples);
 }
 
 // 0x56205f..0x562092: without mana and without a potion, the next option (and the class branch, which without mana or

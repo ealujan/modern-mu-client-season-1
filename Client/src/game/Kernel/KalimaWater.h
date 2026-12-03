@@ -59,7 +59,8 @@ public:
     [[nodiscard]] virtual Core::Expected<void, std::string> Disturb(std::int32_t tileX, std::int32_t tileY,
                                                                     std::int32_t radius, std::int32_t amplitude,
                                                                     Crt::CrtRandom& random) = 0;
-    // 0x4378e0/0x41dc80: clamps negatives; outside the defined plane it does not invent an alias.
+    // 0x4378e0/0x41dc80: clamps negatives and reads cell row · 256 + column, the column unbounded; past the plane's
+    // last cell it does not invent what the original reads.
     [[nodiscard]] virtual std::optional<float> Height(float x, float y) const = 0;
     // A ground effect's decal laid over the water (MapScripts/Kalima/KalimaSurfaceDecal.h).
     [[nodiscard]] virtual Core::Expected<void, std::string>

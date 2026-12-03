@@ -814,7 +814,7 @@ Core::Expected<bool, std::string> VolleyFromTheSky(Kernel::JointState& joint,
 {
     constexpr std::int32_t ShieldSubtype = 5;
     constexpr std::int32_t FallingRay = 3; // 0x539a2f
-    constexpr std::uint32_t SiegeCell = 0x100;
+    constexpr std::uint16_t SiegeCell = 0x100;
     constexpr double Shrink = static_cast<double>(std::bit_cast<float>(0x3e4ccccdu)); // 0x6b8cfc: 0.2f
     constexpr std::int32_t HitEvery = 15;                                             // 0x539aa0
     constexpr float HitRadius = 150.0f;                                               // 0x539ad6: 0x43160000
@@ -841,10 +841,11 @@ Core::Expected<bool, std::string> VolleyFromTheSky(Kernel::JointState& joint,
     {
         if (services.volley->attributes == nullptr)
             return Core::Unexpected(std::string("0x539a60: faltan los atributos de las celdas (0x7d0d348)"));
-        const auto cell =
-            Terrain::TerrainAttributeQueryAt(*services.volley->attributes, joint.position.x, joint.position.y);
+        const auto cell = Terrain::TerrainAttributeQueryAt(*services.volley->attributes, services.volley->neighbours,
+                                                           joint.position.x, joint.position.y, SiegeCell);
         if (!cell.HasValue())
-            return Core::Unexpected(std::string("0x539a60: 0x5f82c0 lee fuera de la tabla de atributos"));
+            return Core::Unexpected(std::string("0x539a60: 0x5f82c0 lee fuera de la tabla de atributos y de lo que "
+                                                "MuRet representa antes de ella (Q-C1837)"));
         if ((cell.Value() & SiegeCell) == SiegeCell)
         {
             joint.speed = 0.0f;

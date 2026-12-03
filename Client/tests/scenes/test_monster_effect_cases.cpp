@@ -965,7 +965,7 @@ TEST_F(ModelEffectsTest, TheCastleHelperOnlyActsInTheCastle)
 
 // 0x42f550 and 0x431470: 0x1b2 draws its rand() % 360 and cuts at the named bones (in 35, at the first one); 0x1b1 in
 // action 6 does nothing; 0x1ad with rand() % 10 == 0 raises its dust; 0x1b4 at rest poses without cutting, and in
-// action 2 its dust reads a light it does not write.
+// action 2 it raises its dust with a light it does not write, which the dust's step replaces (Q-C1836).
 TEST_F(ModelEffectsTest, TheCrywolfHelpersCutOnlyAtTheirEffects)
 {
     const std::uint32_t dust = FirstSeedWhere(
@@ -998,9 +998,13 @@ TEST_F(ModelEffectsTest, TheCrywolfHelpersCutOnlyAtTheirEffects)
         EXPECT_FLOAT_EQ(m_faunaModels.PoseFrame(0x1b4), 2.75f);
         EXPECT_EQ(m_faunaModels.PoseKey(0x1b4), 2);
         EXPECT_EQ(posed.State(), AfterDraws(Seed, 1).State());
+        Clear();
         m_actor.animation.action = 2;
-        CrtRandom undefined(dust);
-        EXPECT_TRUE(CutAt(Step(0x1b4, map, undefined), "0x431e86"));
+        CrtRandom unwritten(dust);
+        const auto raised = Step(0x1b4, map, unwritten);
+        ASSERT_TRUE(raised.HasValue()) << raised.Error();
+        EXPECT_EQ(Alive(Client::Particles::DustParticle, 0), 1);
+        EXPECT_EQ(unwritten.State(), kicked.State());
     }
 }
 
@@ -1032,9 +1036,9 @@ TEST_F(ModelEffectsTest, TheCrywolfStageCallsTheBalgass)
     m_world->Runtime().crywolf.stage = 0;
 }
 
-// 0x53fe83 looks for a dead slot before reading the light. The dust of a path with an indeterminate light does not read
-// it if the pool is really full; the caller's draw already happened.
-TEST_F(ModelEffectsTest, TheBarrierDustDoesNotReadItsIndeterminateLightWithAFullPool)
+// 0x431e86 with 0x1ab: the dust is born with a light its path does not write (Q-C1836), with the four rand() of its
+// creation. 0x53fe83 looks for a dead slot first: with the pool full, only the caller's draws.
+TEST_F(ModelEffectsTest, TheBarrierDustIsBornWithALightItsPathDoesNotWrite)
 {
     const std::uint32_t dust = FirstSeedWhere(
         [](CrtRandom& random)
@@ -1042,9 +1046,15 @@ TEST_F(ModelEffectsTest, TheBarrierDustDoesNotReadItsIndeterminateLightWithAFull
             static_cast<void>(random.Next());
             return random.Next() % 10 == 0;
         });
+    m_actor.animation.action = 2;
+    CrtRandom born(dust);
+    const auto raised = Step(0x1ab, 34, born);
+    ASSERT_TRUE(raised.HasValue()) << raised.Error();
+    EXPECT_EQ(Alive(Client::Particles::DustParticle, 0), 1);
+    EXPECT_EQ(born.State(), AfterDraws(dust, 6).State());
+
     for (auto& particle : m_world->Particles().All())
         particle.alive = true;
-    m_actor.animation.action = 2;
     CrtRandom random(dust);
     const auto stepped = Step(0x1ab, 34, random);
     ASSERT_TRUE(stepped.HasValue()) << stepped.Error();

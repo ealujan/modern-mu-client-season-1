@@ -137,4 +137,41 @@ TEST(LogicalAccessTest, TheLastCloseLeavesItsRandomBytes)
     EXPECT_EQ(plain, 0x3eu);
     EXPECT_EQ(random.State(), expected.State());
 }
+
+// 0x40b52e..0x40b545: the own record's close leaves in byte i the rand() & 0xff of its call i. The WORD at an offset is
+// read back from the CRT that drew them: none before the first close, the last close's after another, and a nested
+// close or a 4-byte variable's changes nothing.
+TEST(LogicalAccessTest, TheOwnRecordsLastCloseIsReadBack)
+{
+    using Client::Models::OwnRecordWordLeftAt;
+    constexpr std::uint16_t LevelOffset = 0xe;
+    const auto wordAfter = [](int calls)
+    {
+        CrtRandom expected(Seed);
+        expected.Discard(static_cast<std::uint32_t>(calls));
+        const std::uint32_t low = static_cast<std::uint32_t>(expected.Next()) & 0xffu;
+        return static_cast<std::uint16_t>(low | ((static_cast<std::uint32_t>(expected.Next()) & 0xffu) << 8u));
+    };
+    std::uint8_t depth = 0;
+    CrtRandom random(Seed);
+    EXPECT_FALSE(OwnRecordWordLeftAt(random, LevelOffset).has_value());
+    {
+        const LogicalAccess access(depth, random, OwnRecordCloseRandoms);
+    }
+    EXPECT_EQ(OwnRecordWordLeftAt(random, LevelOffset), wordAfter(LevelOffset));
+    EXPECT_EQ(OwnRecordWordLeftAt(random, 0xf06), wordAfter(0xf06));
+    EXPECT_FALSE(OwnRecordWordLeftAt(random, 0xf07).has_value());
+
+    std::uint8_t counter = 0;
+    {
+        const LogicalAccess outer(depth, random, OwnRecordCloseRandoms);
+        {
+            const LogicalAccess inner(depth, random, OwnRecordCloseRandoms);
+            const LogicalAccess small(counter, random, SmallLogicalCloseRandoms);
+        }
+        EXPECT_EQ(OwnRecordWordLeftAt(random, LevelOffset), wordAfter(LevelOffset));
+    }
+    EXPECT_EQ(OwnRecordWordLeftAt(random, LevelOffset),
+              wordAfter(OwnRecordRandoms + SmallVariableRandoms + LevelOffset));
+}
 } // namespace

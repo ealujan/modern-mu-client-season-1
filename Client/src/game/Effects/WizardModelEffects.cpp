@@ -174,6 +174,8 @@ struct JointArguments
     float scale = 0.0f;
     std::int32_t key = -1;
     std::int32_t target = NoTarget;
+    // The joint reads `owner` as the effect itself (JointOwnerKind::ModelEffect), not by its type.
+    bool effectOwner = false;
 };
 
 Core::Expected<void, std::string> Joint(const WizardEffectServices& services, std::string_view address,
@@ -192,7 +194,7 @@ Core::Expected<void, std::string> Joint(const WizardEffectServices& services, st
                                        .skill = 0,
                                        .skillSerial = 0,
                                        .target = arguments.target};
-    if (auto created = services.joint(request); !created.HasValue())
+    if (auto created = services.joint(request, arguments.effectOwner); !created.HasValue())
         return Core::Unexpected(std::format("{}: el joint {:#x}/{} ({}) (CL11)", address, arguments.type,
                                             arguments.subtype, created.Error()));
     return {};
@@ -1406,7 +1408,8 @@ Core::Expected<void, std::string> StepStorm(ModelEffect& effect, float luminosit
                                     .subtype = 0,
                                     .owner = &effect,
                                     .scale = 10.0f,
-                                    .key = -1});
+                                    .key = -1,
+                                    .effectOwner = true});
                 !joint.HasValue())
                 return joint;
         }

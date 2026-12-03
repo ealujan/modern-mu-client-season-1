@@ -42,6 +42,8 @@ struct HeroArrivalContext
     const Tables::SkillTable* skills = nullptr;
     std::function<std::uint32_t()> tickCount{};
     const Items::InventoryServices* inventory = nullptr;
+    // [0x5767b88], the world clock in ms, for the particles of the 0xa25's shine (0x53e72b).
+    float worldTime = 0.0f;
     bool controlDown = false;
     std::function<void(Protocol::Outgoing)> sendSkill{};
 };

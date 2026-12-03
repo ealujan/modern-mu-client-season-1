@@ -344,9 +344,14 @@ constexpr std::int32_t SetTrailJoint = 0x610, SetTrailSubtype = 7;
 // same creation (0x531ff2) and step (0x537ee6) case.
 constexpr std::int32_t ArrowTrailFirst = 0xc, ArrowTrailLast = 0xe;
 constexpr std::int32_t EnergyJoint = 0x619, SetEnergySubtype = 9, SkillEnergySubtype = 0xa;
-// The 619/1 that the pet's 0x61e/1 decal releases (0x518900), owned by the hero (+0x54), and the 619/3 that the /3
-// decal of the 0x1c and of summons releases (0x5189cc), owned by the summoning character.
-constexpr std::int32_t SummonEnergySubtype = 1, SummonDecalEnergySubtype = 3;
+// The 619/1 that the pet's 0x61e/1 decal releases (0x518900), owned by the hero (+0x54), the 619/2 of the 0x1b's /2
+// decal (0x50455c), owned by the skill's target, and the 619/3 that the /3 decal of the 0x1c and of summons releases
+// (0x5189cc), owned by the summoning character.
+constexpr std::int32_t SummonEnergySubtype = 1, TargetDecalEnergySubtype = 2, SummonDecalEnergySubtype = 3;
+constexpr bool RisesTowardItsOwner(std::int32_t subtype)
+{
+    return subtype >= SummonEnergySubtype && subtype <= SummonDecalEnergySubtype;
+}
 // The 619/6 that the 0x813 releases three times per step (0x52cb85), ownerless.
 constexpr std::int32_t BoltEnergySubtype = 6;
 // The 619/8 of the wizard's charged skill (0x5189f0): three per step of a 0x20a in action 0x44 or 0x45, owned by the
@@ -613,8 +618,8 @@ Core::Expected<void, std::string> CreateSetEnergy(Kernel::JointState& joint, con
     return {};
 }
 
-// 0x5323d3..0x5323f8, 0x532552..0x5325ca and 0x534cb6: the 619/1 and 619/3 of the 0x61e decals (0x518900). The common
-// 0x619 part (speed 0, life 12, the width and 2 points); subtypes 1 and 3 have no case. No rand().
+// 0x5323d3..0x5323f8, 0x532552..0x5325ca and 0x534cb6: the 619/1, 619/2 and 619/3 of the 0x61e decals (0x518900). The
+// common 0x619 part (speed 0, life 12, the width and 2 points); subtypes 1, 2 and 3 have no case. No rand().
 void CreateSummonEnergy(Kernel::JointState& joint, const Kernel::JointRequest& request)
 {
     constexpr std::int32_t SharedLife = 12, SharedPoints = 2;
@@ -965,8 +970,7 @@ Core::Expected<void, std::string> CreateCase(Kernel::JointState& joint, const Ke
         return CreateSetTrail(joint, request, random);
     if (request.type == EnergyJoint && (request.subtype == SetEnergySubtype || request.subtype == SkillEnergySubtype))
         return CreateSetEnergy(joint, request);
-    if (request.type == EnergyJoint &&
-        (request.subtype == SummonEnergySubtype || request.subtype == SummonDecalEnergySubtype))
+    if (request.type == EnergyJoint && RisesTowardItsOwner(request.subtype))
     {
         CreateSummonEnergy(joint, request);
         return {};
@@ -1088,6 +1092,10 @@ CreateFaunaJoint(std::span<Kernel::JointState> joints, const Kernel::JointReques
     // (0x53b18a).
     const bool whirl =
         JointFamilies::IsOrbit(request.type, request.subtype) && request.subtype != JointFamilies::ColumnSubtype;
+    // The two 0x614/0 of the storm 0xcf/0 (0x522e69 and 0x522ebf), which aim at it (0x536982), and the /1 that they
+    // branch with their owner (0x53703d).
+    const bool stormBolt =
+        request.type == JointFamilies::LightningJoint && (request.subtype == 0 || request.subtype == 1);
     for (std::size_t i = 0; i < joints.size(); ++i)
     {
         if (joints[i].alive)
@@ -1107,7 +1115,7 @@ CreateFaunaJoint(std::span<Kernel::JointState> joints, const Kernel::JointReques
               (request.type == 0x610 && ((request.subtype >= ArrowTrailFirst && request.subtype <= ArrowTrailLast) ||
                                          (request.subtype >= 0 && request.subtype <= 3))) ||
               (request.type == SparkleJoint && request.subtype == 6) || effectBeam || pulseJoint || kundunSpirit ||
-              whirl || request.type == JointFamilies::FireTrailJoint))
+              whirl || stormBolt || request.type == JointFamilies::FireTrailJoint))
             return Core::Unexpected(
                 std::string("0x530860: el dueño ModelEffect no está portado para este tipo y subtipo"));
         Prefix(joints[i], request, ownerKind);
@@ -1805,11 +1813,12 @@ Core::Expected<void, std::string> StepArrowTrail(Kernel::JointState& joint, Crt:
     return Terrain::AddDynamicLight(lighting, joint.position, color, 2, "0x538011");
 }
 
-// 0x538a52..0x538a70, 0x538b17..0x538b4a, 0x538b5d..0x538bdf and 0x538cc9..0x538d28: the 619/1 and 619/3, after the
-// common advance. The speed rises 4 (0x6b8a44); it turns 10 at a time (0x4e9810) toward the owner (+0x54, read live),
-// 120 higher (0x6b86c8); the light is (12 − life) · 0.1f times (0.4f; 0.6f; 1) for the /1 and times (1; 0.6f; 0.4f)
-// for the /3, with the product unrounded; with life at 1, the 0x5fd sprite at that target with the light, a rand() %
-// 360 turn and scale ((rand() & 7) + 8) · 0.2f. The common tail follows (0x53c393).
+// 0x538a52..0x538a70, 0x538b17..0x538b4a, 0x538b5d..0x538bdf and 0x538cc9..0x538d28: the 619/1, 619/2 and 619/3, after
+// the common advance. The speed rises 4 (0x6b8a44); it turns 10 at a time (0x4e9810) toward the owner (+0x54, read
+// live), 120 higher (0x6b86c8); the light is (12 − life) · 0.1f times (0.4f; 0.6f; 1) for the /1, times (0.4f; 1; 0.6f)
+// for the /2 (0x538baf) and times (1; 0.6f; 0.4f) for the /3, with the product unrounded; with life at 1, the 0x5fd
+// sprite at that target with the light, a rand() % 360 turn and scale ((rand() & 7) + 8) · 0.2f. The common tail
+// follows (0x53c393).
 Core::Expected<void, std::string> StepSummonEnergy(Kernel::JointState& joint, std::size_t index, Crt::CrtRandom* random,
                                                    Particles::FrameSprites* sprites)
 {
@@ -1832,6 +1841,8 @@ Core::Expected<void, std::string> StepSummonEnergy(Kernel::JointState& joint, st
     const double brightness = static_cast<double>(FullLife - joint.life) * D(Tenth);
     if (joint.subtype == SummonDecalEnergySubtype)
         joint.light = {F32(brightness), F32(brightness * D(Middle)), F32(brightness * D(Low))};
+    else if (joint.subtype == TargetDecalEnergySubtype)
+        joint.light = {F32(brightness * D(Low)), F32(brightness), F32(brightness * D(Middle))};
     else
         joint.light = {F32(brightness * D(Low)), F32(brightness * D(Middle)), F32(brightness)};
     if (joint.life != LastLife)
@@ -2233,9 +2244,8 @@ StepJointsChecked(std::span<Kernel::JointState> joints, Crt::CrtRandom* random, 
         const bool setEnergy =
             joint.type == EnergyJoint && (joint.subtype == SetEnergySubtype || joint.subtype == SkillEnergySubtype);
         const bool fullSet = sparkle || fallenSparkle || setTrail || setEnergy;
-        // The pet decal's (0x518900), owned by the hero.
-        const bool summonEnergy = joint.type == EnergyJoint &&
-                                  (joint.subtype == SummonEnergySubtype || joint.subtype == SummonDecalEnergySubtype);
+        // The 0x61e decals' (0x518900), owned by the decal's character.
+        const bool summonEnergy = joint.type == EnergyJoint && RisesTowardItsOwner(joint.subtype);
         // The 0x813's bolts (0x52cb85), ownerless.
         const bool boltEnergy = joint.type == EnergyJoint && joint.subtype == BoltEnergySubtype;
         // The charged skill's (0x5189f0), owned by the character, which the step does not read.

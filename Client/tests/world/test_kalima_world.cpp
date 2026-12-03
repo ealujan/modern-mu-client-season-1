@@ -55,8 +55,28 @@ TEST(KalimaWorldTest, InitializesAllFourPlanesAndTheSelectedSurface)
             EXPECT_TRUE(std::ranges::all_of(plane, [](auto value) { return value == 0; }));
         EXPECT_EQ(world.Height(6400, 6400), 175.0f);
         EXPECT_EQ(world.Height(-10, -30), 175.0f);
-        EXPECT_FALSE(world.Height(12850, 6400));
+        EXPECT_FALSE(world.Height(6400, 12850));
     }
+}
+
+// 0x41dc86..0x41dcc2: column and row are x · 0.02 and y · 0.02 through ftol, and the cell is row · 256 + column with
+// no bound on the column: World25's object 29 at (12856.3, 3406.3) reads column 257 of row 68, cell 1 of row 69. Past
+// the plane's 65,536 cells MuRet has nothing to read.
+TEST(KalimaWorldTest, AColumnPastThePlaneReadsTheRowsThatFollow)
+{
+    KalimaWorld world(24);
+    CrtRandom random(1);
+    ASSERT_TRUE(world.Disturb(1, 34, 4, 1000000000, random).HasValue());
+    const auto& plane = world.Waves().planes[world.Waves().selected ? 1u : 0u];
+    const std::size_t cell = 69u * 256u + 1u;
+    ASSERT_NE(plane[cell], 0u);
+
+    const auto height = world.Height(12856.30859375f, 3406.328857421875f);
+
+    ASSERT_TRUE(height.has_value());
+    EXPECT_EQ(height, world.Height(60.0f, 3460.0f));
+    EXPECT_NE(height, 175.0f);
+    EXPECT_FALSE(world.Height(12856.30859375f, 12790.0f));
 }
 TEST(KalimaWorldTest, TogglesBeforeTheRealWaveKernelAndConsumesNoRandomOutsideTheGate)
 {

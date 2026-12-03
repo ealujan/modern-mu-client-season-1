@@ -143,6 +143,21 @@ public:
         }
     }
 
+    // `count` keys equal to the first in every action.
+    void SetKeyCount(std::int16_t count)
+    {
+        for (auto& action : m_skeleton.actions)
+            action.keyCount = count;
+        for (auto& bone : m_skeleton.bones)
+        {
+            for (auto& keys : bone.actions)
+            {
+                const auto first = keys.front();
+                keys.assign(static_cast<std::size_t>(count), first);
+            }
+        }
+    }
+
     // A second mesh equal to the first, with its texture.
     void AddMesh()
     {
@@ -1462,25 +1477,49 @@ TEST_F(MonsterDrawingTest, TheBloodCastleStatuesHoldTheirWeaponInPlace)
     }
 }
 
-// Q-C1119: Staff11 (0xc1c) and Sword20 (0x225) have a single action, and the statue hangs them with action 1: 0x4ec200
-// reads it past the array and MuRet cuts, after the close of +0x38e. Bow19 (0xa24) does not advance (a weapon from
-// 0xa12 to 0xc11 with the flag) and 0x4eb860 takes the action to 0: it is drawn.
-TEST_F(MonsterDrawingTest, TheStatueStaffAndSwordReadAnActionTheirModelLacks)
+// Q-C1119: Staff11 (0xc1c) and Sword20 (0x225) have a single action of one key, and the statue hangs them with action
+// 1: 0x4ec200 reads it past the array, which only moves the part's frame, and 0x4eb860 poses the one key. Bow19
+// (0xa24) does not advance (a weapon from 0xa12 to 0xc11 with the flag). The three are drawn as with a model that has
+// the action, and the part stays.
+TEST_F(MonsterDrawingTest, TheStatuesHangTheirWeaponsWithAnActionTheirModelsLack)
 {
+    for (const auto statue : {std::uint16_t{0x84}, std::uint16_t{0x85}, std::uint16_t{0x86}})
+    {
+        SCOPED_TRACE(statue);
+        m_world = std::make_unique<Client::Kernel::WorldState>();
+        SetUp();
+        m_models.SetActionCount(2);
+        m_clothWorld.random = Client::Crt::CrtRandom{1};
+        Monster(6, Spider, statue);
+        const auto withTheAction = Draw(Pass());
+        ASSERT_TRUE(withTheAction.HasValue()) << withTheAction.Error();
+        const std::uint32_t draws = m_clothWorld.random.State();
+        const std::size_t vertices = m_batch.Vertices().size();
+
+        m_world = std::make_unique<Client::Kernel::WorldState>();
+        SetUp();
+        m_models.SetActionCount(1);
+        m_clothWorld.random = Client::Crt::CrtRandom{1};
+        ActorState& actor = Monster(6, Spider, statue);
+        const auto drawn = Draw(Pass());
+        ASSERT_TRUE(drawn.HasValue()) << drawn.Error();
+        EXPECT_GE(m_batch.Vertices().size(), 9u);
+        EXPECT_EQ(m_batch.Vertices().size(), vertices);
+        EXPECT_EQ(m_clothWorld.random.State(), draws);
+        EXPECT_EQ(actor.wings.animation.frame, 0.0f);
+        EXPECT_EQ(actor.wings.animation.previousAction, 1);
+    }
+}
+
+// With more than one key the pose depends on what 0x4ec200 reads past the array: it cuts, after the close of +0x38e.
+TEST_F(MonsterDrawingTest, AStatueWeaponOfSeveralKeysReadsAnActionItsModelLacks)
+{
+    m_models.SetKeyCount(2);
     Monster(6, Spider, 0x84);
     const auto staff = Draw(Pass());
     ASSERT_FALSE(staff.HasValue());
     EXPECT_NE(staff.Error().find("0x4ec200: el modelo 0xc1c no tiene la acción 1"), std::string::npos) << staff.Error();
     EXPECT_EQ(m_clothWorld.random.State(), AfterRandoms(1));
-
-    m_world = std::make_unique<Client::Kernel::WorldState>();
-    SetUp();
-    m_clothWorld.random = Client::Crt::CrtRandom{1};
-    Monster(6, Spider, 0x86);
-    const auto bow = Draw(Pass());
-    ASSERT_TRUE(bow.HasValue()) << bow.Error();
-    EXPECT_GE(m_batch.Vertices().size(), 9u);
-    EXPECT_EQ(m_clothWorld.random.State(), AfterRandoms(5));
 }
 
 // Between the original's frames the 0x2a hangs the same on the copy: it does not store the wings slot or draw rand();
@@ -1721,6 +1760,26 @@ TEST_F(MonsterDrawingTest, AMonsterWithARavenDrawsItAfterItsTail)
     const auto drawn = Draw(pass);
     ASSERT_TRUE(drawn.HasValue()) << drawn.Error();
     EXPECT_GT(m_batch.Vertices().size(), 6u);
+}
+
+// 0x41835a: the raven's orders (0x418920) run for any owner, with the frame's rand() and the world. The end of the
+// shout (state 6 with +0x38d at 15) without a target leaves +0x38d at 0.
+TEST_F(MonsterDrawingTest, ARavenInAnOrderStateRunsItsAttackForAnyOwner)
+{
+    constexpr std::uint8_t SecondOrderState = 6, ShoutEnd = 15;
+    m_terrain.heights = std::make_unique<Client::Data::Terrain::TerrainHeights>();
+    ActorState& owner = Monster(3, Spider, 3);
+    owner.darkSpirit.emplace();
+    owner.darkSpirit->state = SecondOrderState;
+    owner.darkSpirit->byte38d = ShoutEnd;
+    const Client::Terrain::TerrainPolygon everything{.everything = true};
+    GameCharacterPass pass = Pass();
+    pass.polygon = &everything;
+
+    const auto drawn = Draw(pass);
+
+    ASSERT_TRUE(drawn.HasValue()) << drawn.Error();
+    EXPECT_EQ(owner.darkSpirit->byte38d, 0);
 }
 
 // 0x5108b6..0x510a1c, the 0x16e: for each non-dummy bone outside 15..20 and 27..32 (36 of the 48), the 0x5fd of 2.5

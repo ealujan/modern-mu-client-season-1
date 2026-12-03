@@ -206,6 +206,13 @@ Core::Expected<ItemStatBonus, std::string> ItemStatBonusOf(const Kernel::ItemSta
     // The value is written before the table is read (0x40dc6e); the type, signed (movsx, 0x40dc77).
     const std::uint16_t value = ItemStatBonusValueOf(item);
     const auto type = static_cast<std::int16_t>(item.id);
+    // 0x4bae4a..0x4bae87: the table starts (rand() & 0x3ff) records into a block of 0xbd000 bytes that the loader
+    // (0x54b9e0) writes from the table on. The record before it, the one of an emptied place, is the block's untouched
+    // start: kind 0 (Q-C184).
+    if (item.id == Kernel::EmptyOwnItemId)
+    {
+        return ItemStatBonus{.kind = 0, .value = value};
+    }
     const std::optional<std::span<const std::byte, Tables::ItemRecordSize>> record =
         type < 0 ? std::nullopt : items.Record(static_cast<std::size_t>(type));
     if (!record)
@@ -220,8 +227,8 @@ Core::Expected<void, std::string> AddOwnItemStatBonuses(Kernel::OwnCharacterReco
     for (std::size_t slot = 0; slot < own.equipment.size(); ++slot)
     {
         const Kernel::ItemState& item = own.equipment[slot];
-        // 0x550d72..0x550da9: for value 0, the 256 selectors produce the same WORDs. The byte before Item.bmd is not
-        // invented and the place's leftover data is not erased.
+        // 0x550d72..0x550da9: for value 0, the 256 selectors produce the same WORDs. The place's leftover data is not
+        // erased.
         if (item.durability == 0 || (item.id == Kernel::EmptyOwnItemId && ItemStatBonusValueOf(item) == 0))
         {
             continue;

@@ -421,6 +421,22 @@ TEST(GameDrawTailTest, ProjectionTruncatesBeforeAddingTheCenterAndScalingToVirtu
     EXPECT_EQ(p.Value().y, 236); // (384 + trunc(-5.8)) *480/768
 }
 
+TEST(GameDrawTailTest, ProjectionOfAPointOnTheEyesPlaneLandsOnTheCenter)
+{
+    Client::Kernel::GameProjection projection;
+    projection.view = Client::Render::ViewRows(glm::mat4(1.0f));
+    projection.horizontalScale = 0.5f;
+    projection.verticalScale = 0.25f;
+    projection.centerX = 512;
+    projection.centerY = 384;
+    projection.screenWidth = 1024;
+    projection.screenHeight = 768;
+    const auto p = Client::Kernel::ProjectGamePoint(projection, {1.9f, -2.9f, 0});
+    ASSERT_TRUE(p.HasValue());
+    EXPECT_EQ(p.Value().x, 320);
+    EXPECT_EQ(p.Value().y, 240);
+}
+
 TEST(GameDrawTailTest, ParticleModesFilterBeforeLookingUpUnsupportedResources)
 {
     Client::Render::ModelBatch batch;

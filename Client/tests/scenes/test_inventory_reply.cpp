@@ -9,11 +9,13 @@
 #include "Tables/ItemSetTables.h"
 #include "Tables/ItemTable.h"
 #include "Data/Terrain/TerrainAttributes.h"
+#include "Data/Terrain/TerrainGrid.h"
 #include "Data/Terrain/TerrainHeights.h"
 #include "Network/PacketSerials.h"
 #include "Protocol/Items/InventoryList.h"
 #include "Protocol/Items/Inventory.h"
 #include "Models/Cloth.h"
+#include "Pathfinding/TerrainWalls.h"
 #include "Math/HalfLifeMath.h"
 #include "Models/LogicalAccess.h"
 #include "Kernel/ActorState.h"
@@ -350,22 +352,22 @@ TEST_F(InventoryReplyTest, AnEquipmentSlotDressesThePublishedHero)
     EXPECT_EQ(tested.cloth.random.State(), AfterDraws(Seed, OwnRecordClose + EquipmentEntry).State());
 }
 
-// Q-C203: the common emptying keeps the durability. With an equipment slot in the same F3 10, the 0x550d10 of 0x512a30
-// reads Item.bmd with the emptied slot's type −1 (Q-C184), and MuRet cuts there with the record closed.
-TEST_F(InventoryReplyTest, AnEmptiedSlotKeepsItsDurabilityUntilQC184)
+// Q-C203: the common emptying keeps the durability and the bonus bits of +0x1c. With an equipment slot in the same F3
+// 10, the 0x550d10 of 0x512a30 reads Item.bmd with the emptied slot's type −1: the untouched record before the table
+// (0x4bae87, Q-C184), which adds nothing.
+TEST_F(InventoryReplyTest, AnEmptiedSlotWithALeftoverBonusAddsNothing)
 {
     Stage tested = Fresh();
     tested.PublishedHero();
     tested.world.OwnCharacter().equipment[5].durability = 10;
-    tested.world.OwnCharacter().equipment[5].flags1c = 4; // Non-zero bonus: Q-C184 still needs the prefix.
+    tested.world.OwnCharacter().equipment[5].flags1c = 4;
 
     const auto applied = ApplyInventory(ListOf({Entry(0, Kris)}), tested.Resources());
 
-    ASSERT_FALSE(applied.HasValue());
-    EXPECT_NE(applied.Error().find("Q-C184"), std::string::npos) << applied.Error();
-    EXPECT_NE(applied.Error().find("lugar 0"), std::string::npos) << applied.Error();
+    ASSERT_TRUE(applied.HasValue()) << applied.Error();
     EXPECT_EQ(tested.world.OwnCharacter().equipment[5].id, EmptyOwnItemId);
     EXPECT_EQ(tested.world.OwnCharacter().equipment[5].durability, 10);
+    EXPECT_EQ(tested.world.OwnCharacter().equipment[5].flags1c, 4);
     EXPECT_EQ(tested.world.Runtime().ownRecordDepth, 0);
 }
 
@@ -514,8 +516,9 @@ TEST_F(InventoryReplyTest, EachNonZeroWord3eOr42RunsTheSpeeds)
 }
 
 // Q-C202: in the grid 0x54bf40 runs with the record closed, and the late weapon family with bit 0x10 of B3 reads its
-// level, which the last close left at rand() & 0xff. Open, it is the level.
-TEST_F(InventoryReplyTest, ALateWeaponReadsTheLevelOnlyWithTheRecordOpen)
+// level, which the last close left at rand() & 0xff: the WORD of its calls 0xe and 0xf (0x40b545), divided by 20 in a
+// byte. Before any close MuRet has nothing to read. Open, it is the level.
+TEST_F(InventoryReplyTest, ALateWeaponReadsTheLevelTheLastCloseLeft)
 {
     const std::unique_ptr<Stage> closedOnHeap = FreshOnTheHeap();
     Stage& closed = *closedOnHeap;
@@ -524,6 +527,29 @@ TEST_F(InventoryReplyTest, ALateWeaponReadsTheLevelOnlyWithTheRecordOpen)
     EXPECT_NE(cut.Error().find("Q-C202"), std::string::npos) << cut.Error();
     EXPECT_EQ(closed.Cell(0).id, Kris);
     EXPECT_EQ(closed.Cell(8).id, 0);
+
+    const std::unique_ptr<Stage> leftOnHeap = FreshOnTheHeap();
+    Stage& left = *leftOnHeap;
+    left.world.OwnCharacter().level = 200;
+    CrtRandom close = left.cloth.random;
+    {
+        const Client::Models::LogicalAccess earlier(left.world.Runtime().ownRecordDepth, left.cloth.random,
+                                                    Client::Models::OwnRecordCloseRandoms);
+    }
+    close.Discard(0xe);
+    const std::uint32_t low = static_cast<std::uint32_t>(close.Next()) & 0xffu;
+    const std::uint32_t garbage = low | ((static_cast<std::uint32_t>(close.Next()) & 0xffu) << 8u);
+    const auto read = Client::Items::PlaceInventoryItem(12, ItemBytes(Kris, 0, 20, 0x10), left.Resources());
+    ASSERT_TRUE(read.HasValue()) << read.Error();
+    std::optional<std::uint8_t> leftOption;
+    for (std::uint8_t option = 0; option < left.Cell(0).optionCount; ++option)
+    {
+        if (left.Cell(0).OptionTag(option) == 0x5d)
+        {
+            leftOption = left.Cell(0).OptionValue(option);
+        }
+    }
+    EXPECT_EQ(leftOption, std::optional<std::uint8_t>(static_cast<std::uint8_t>(garbage / 20u)));
 
     const std::unique_ptr<Stage> heldOnHeap = FreshOnTheHeap();
     Stage& held = *heldOnHeap;
@@ -759,6 +785,32 @@ TEST_F(InventoryReplyTest, TheDarkRavenOfSlot1ReplacesTheRavenAt420cf0)
     ASSERT_TRUE(withShield.HasValue()) << withShield.Error();
     EXPECT_FALSE(rider.darkSpirit.has_value());
     EXPECT_EQ(chaos.cloth.random.State(), shielded.cloth.random.State());
+}
+
+// 0x4f23a2..0x4f23dd: on the flying maps of scene 5 the stand of 0x512a30 reads the hero's cell in the live
+// TerrainWall. Outside the safe zone the hero flies; on a safe cell it stands on the ground.
+TEST_F(InventoryReplyTest, AnEquipmentSlotInAtlansReadsTheHerosCellForTheStand)
+{
+    constexpr std::uint8_t AtlansMap = 7;
+    constexpr std::uint8_t FlyingStand = 9;
+    const auto testedStage = FreshOnTheHeap();
+    Stage& tested = *testedStage;
+    tested.states.terrain.current.attributes = std::make_unique<Client::Data::Terrain::TerrainAttributes>();
+    ActorState& hero = tested.PublishedHero();
+    tested.world.Runtime().map = AtlansMap;
+    hero.position = {13350.0f, 12750.0f, 0.0f};
+
+    const auto flying = Client::Items::PlaceInventoryItem(0, ItemBytes(Kris), tested.Resources());
+
+    ASSERT_TRUE(flying.HasValue()) << flying.Error();
+    EXPECT_EQ(hero.animation.action, FlyingStand);
+
+    tested.states.terrain.current.attributes->cells[Client::Data::Terrain::CellIndex(133, 127)] =
+        Client::Pathfinding::SafeZoneWallBit;
+    const auto standing = Client::Items::PlaceInventoryItem(0, ItemBytes(Kris), tested.Resources());
+
+    ASSERT_TRUE(standing.HasValue()) << standing.Error();
+    EXPECT_NE(hero.animation.action, FlyingStand);
 }
 
 // 0x5bca6c..0x5bcaa7: a level 3 Wizard's Ring in slot 11, or in 10 with +0x360 outside 1 to 3, releases the layer

@@ -344,15 +344,16 @@ std::optional<float> KalimaWorld::Height(float x, float y) const
     if (!std::isfinite(x) || !std::isfinite(y))
         return std::nullopt;
     constexpr float CoordinateScale = 0.02f;
-    const double columnValue = static_cast<double>(std::max(x, 0.0f)) * CoordinateScale;
-    const double rowValue = static_cast<double>(std::max(y, 0.0f)) * CoordinateScale;
-    if (columnValue >= WaveSide || rowValue >= WaveSide)
+    const auto column = Math::OriginalFtolLow(static_cast<double>(std::max(x, 0.0f)) * CoordinateScale);
+    const auto row = Math::OriginalFtolLow(static_cast<double>(std::max(y, 0.0f)) * CoordinateScale);
+    if (!column || !row || *column < 0 || *row < 0)
         return std::nullopt;
-    const auto column = Math::OriginalFtolLow(columnValue);
-    const auto row = Math::OriginalFtolLow(rowValue);
-    if (!column || !row)
+    // 0x41dcaf..0x41dcc2: row · 256 + column, with no bound on either: a column past 255 is a cell of the rows that
+    // follow. Past the plane's last cell the original reads the next plane, and after the last one what follows them.
+    const std::int64_t index = static_cast<std::int64_t>(*row) * WaveSide + *column;
+    if (index >= static_cast<std::int64_t>(KalimaWaveCellCount))
         return std::nullopt;
-    const auto cell = static_cast<std::size_t>(*row * WaveSide + *column);
+    const auto cell = static_cast<std::size_t>(index);
     const auto& plane = m_storage->waves.planes[m_storage->waves.selected ? 1u : 0u];
     const double wave = std::bit_cast<std::int32_t>(plane[cell]);
     const double first = m_storage->periodic[0][cell];

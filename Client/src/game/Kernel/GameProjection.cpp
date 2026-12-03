@@ -61,14 +61,11 @@ Core::Expected<glm::ivec2, std::string> ProjectGamePoint(const GameProjection& p
     if (projection.screenWidth <= 0 || projection.screenHeight <= 0)
         return Core::Unexpected(std::string("0x620610: pantalla sin divisores positivos"));
     const auto eye = Math::OriginalVectorTransform(point, projection.view);
-    const auto x = Math::OriginalFtolLow((static_cast<double>(eye.x) / projection.horizontalScale) / eye.z);
-    if (!x)
-        return Core::Unexpected(std::string("0x6205d8: proyección x no representable"));
-    const auto y = Math::OriginalFtolLow((static_cast<double>(eye.y) / projection.verticalScale) / eye.z);
-    if (!y)
-        return Core::Unexpected(std::string("0x6205f6: proyección y no representable"));
-    const auto screenX = WrappedSubtract(projection.centerX, *x);
-    const auto screenY = WrappedAdd(projection.centerY, *y);
+    // 0x6205d8, 0x6205f6: a point on the eye's plane divides by zero and FISTP stores the masked indefinite (Q-C1835).
+    const auto x = Math::FtolLow((static_cast<double>(eye.x) / projection.horizontalScale) / eye.z);
+    const auto y = Math::FtolLow((static_cast<double>(eye.y) / projection.verticalScale) / eye.z);
+    const auto screenX = WrappedSubtract(projection.centerX, x);
+    const auto screenY = WrappedAdd(projection.centerY, y);
     constexpr std::uint32_t VirtualWidth = 640;
     constexpr std::uint32_t VirtualHeight = 480;
     return glm::ivec2(WrappedProduct(screenX, VirtualWidth) / projection.screenWidth,

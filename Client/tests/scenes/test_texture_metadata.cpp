@@ -211,6 +211,23 @@ TEST_F(TextureMetadataTest, OnlyUploadedEffectsPublishTheSlotOfTheirSelector)
     EXPECT_FALSE(library.TextureSlotOf(0x5d8).has_value());
 }
 
+// 0x61d753..0x61d78e: smoke01, smoke02 and smoke05 go to 0x5f2, 0x5f3 and 0x5f6, and nothing goes to the 0x5f5 that
+// the particle of that type reads (0x5485a3..0x5485d3): no size, no components and GL's name 0.
+TEST_F(TextureMetadataTest, TheSmokePlaceNobodyUploadsKeepsTheTablesZeros)
+{
+    Client::Assets::GameModels models;
+    EXPECT_FALSE(models.TextureMetadataOf(0x5f5).has_value()) << "before the load";
+    ASSERT_TRUE(models.Load(m_folder.Path(), m_store, m_log).HasValue());
+    const Client::Models::IModelLibrary& library = models;
+    const auto place = library.TextureMetadataOf(0x5f5);
+    ASSERT_TRUE(place.has_value());
+    EXPECT_EQ(place->size, (glm::vec2{0, 0}));
+    EXPECT_EQ(place->components, 0);
+    EXPECT_EQ(library.TextureSlotOf(0x5f5), std::optional(Client::Render::TextureSlot{0x5f5}));
+    EXPECT_FALSE(m_store.stored.Find({0x5f5}).has_value());
+    EXPECT_FALSE(library.TextureMetadataOf(0x5f4).has_value());
+}
+
 TEST_F(TextureMetadataTest, MissingRuntimeImagesPublishNeitherMetadataNorPhysicalHandles)
 {
     ASSERT_TRUE(std::filesystem::remove(m_folder.Path() / "Effect/Fire01.OZJ"));

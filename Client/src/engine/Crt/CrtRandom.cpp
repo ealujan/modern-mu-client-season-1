@@ -1,6 +1,7 @@
 #include "Crt/CrtRandom.h"
 
 #include <cstdint>
+#include <optional>
 
 namespace Client::Crt
 {
@@ -45,5 +46,19 @@ void CrtRandom::Discard(std::uint32_t count) noexcept
         step = step.Twice();
         count >>= 1u;
     }
+}
+
+void CrtRandom::Keep(std::uint32_t count) noexcept
+{
+    m_keptStart = m_state;
+    m_keeps = true;
+    Discard(count);
+}
+
+std::optional<CrtRandom> CrtRandom::Kept() const noexcept
+{
+    if (!m_keeps)
+        return std::nullopt;
+    return CrtRandom(m_keptStart);
 }
 } // namespace Client::Crt

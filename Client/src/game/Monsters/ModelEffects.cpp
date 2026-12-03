@@ -1048,23 +1048,19 @@ CaseResult StepTheCastleHelper(ModelEffectsPass& pass)
 }
 
 // 0x431470 in actions 2 and 0xa: with rand() % 10 at 0, the 0x5f3/0 at the position with the case's light (0x431e86).
-Result KickTheDust(ModelEffectsPass& pass, const glm::vec3* light, std::uint32_t local)
+Result KickTheDust(ModelEffectsPass& pass, const glm::vec3& light)
 {
     const std::uint8_t action = pass.actor.animation.action;
     if (action != 2 && action != 0xa)
         return {};
     if (Roll(pass, 10) != 0)
         return {};
-    if (pass.particles != nullptr &&
-        std::ranges::all_of(pass.particles->All(), [](const Particles::Particle& particle) { return particle.alive; }))
-        return {};
-    if (light == nullptr)
-        return Core::Unexpected(std::format("0x431e86: la luz del polvo 0x5f3/0 del modelo {:#x} (lugar {}) es "
-                                            "[EBP−{:#x}], que ese camino de 0x431470 no escribe (comportamiento "
-                                            "indefinido)",
-                                            pass.actor.type, pass.slot, local));
-    return Emit(pass, 0x431e86, Particles::DustParticle, 0, pass.actor.position, pass.actor.angles, *light);
+    return Emit(pass, 0x431e86, Particles::DustParticle, 0, pass.actor.position, pass.actor.angles, light);
 }
+
+// 0x431e86 with 0x1ab ([EBP−0x18]) and 0x1b4 ([EBP−0x24]): their paths of 0x431470 do not write the light they pass.
+// The dust's step writes it from the life (0x546b66) in the same logic step, before any draw (Q-C1836).
+constexpr glm::vec3 UnwrittenDustLight{0.0f, 0.0f, 0.0f};
 
 Core::Expected<glm::vec3, std::string> CrywolfNamedPoint(ModelEffectsPass& pass, std::string_view name,
                                                          std::uint32_t address)
@@ -1213,12 +1209,12 @@ Result StepTheCrywolfHelper(ModelEffectsPass& pass)
                 return CrywolfHeavyStrike(pass);
             return {};
         }
-        return KickTheDust(pass, nullptr, 0x18);
+        return KickTheDust(pass, UnwrittenDustLight);
     }
     case 0x1ad:
     case 0x1af:
         // 0x4319f1 and 0x431bdd: the light (0.9, 0.2, 0.1).
-        return KickTheDust(pass, &ember, 0);
+        return KickTheDust(pass, ember);
     case 0x1ae:
     {
         // 0x431a3c..0x431bd2: the notice is consumed before every spawn, also with the pools full.
@@ -1259,7 +1255,7 @@ Result StepTheCrywolfHelper(ModelEffectsPass& pass)
                 return CrywolfWaveStrike(pass);
             return {};
         }
-        return KickTheDust(pass, &White, 0);
+        return KickTheDust(pass, White);
     }
     case 0x1b1:
     {
@@ -1287,7 +1283,7 @@ Result StepTheCrywolfHelper(ModelEffectsPass& pass)
             }
             return {};
         }
-        return KickTheDust(pass, &White, 0);
+        return KickTheDust(pass, White);
     }
     case 0x1b2:
         return CrywolfNamedSprites(pass, 0x431fa4);
@@ -1316,7 +1312,7 @@ Result StepTheCrywolfHelper(ModelEffectsPass& pass)
             }
             return {};
         }
-        return KickTheDust(pass, nullptr, 0x24);
+        return KickTheDust(pass, UnwrittenDustLight);
     }
     case 0x1b5:
     {
@@ -1376,7 +1372,7 @@ Result StepTheKanturuHelper(ModelEffectsPass& pass)
         }
         {
             const glm::vec3 ember{0.9f, 0.2f, 0.1f};
-            return KickTheDust(pass, &ember, 0);
+            return KickTheDust(pass, ember);
         }
     default:
         return {};

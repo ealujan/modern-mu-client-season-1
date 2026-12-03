@@ -702,15 +702,18 @@ Result HangItem(const Frame& frame, const glm::vec3& offset, Kernel::ActorItemPa
     const std::uint8_t action = part.model == 0x1a18 && actor.safeZone != 0 ? 1 : part.animation.action;
     // 0x5099a2..0x5099ed: 0x4ec200 advances the animation except with the flag on a weapon from 0xa12 to 0xc11 or with
     // +0x78 & 0x1000, and without actions (+0x26) it does nothing. It reads the action of +0xa0 without looking at how
-    // many the model has: with one too many, it reads the heap after its array (Q-C1119), and it stops. 0x4eb860 takes
-    // it to 0 (ChooseKeys).
+    // many the model has: with one too many, it reads the heap after its array (Q-C1119). What it reads there only
+    // moves the part's frame, and in a model of one action with one key 0x4eb860 poses that key with any frame: the
+    // part stays as it was. With more keys the pose depends on that read, and it stops.
     const bool still = placed && model >= 0xa12 && model < 0xc12;
-    const bool advances =
+    const bool moves =
         !still && (actor.flags78 & FrozenAnimationFlag) != FrozenAnimationFlag && !skeleton->actions.empty();
-    if (advances && action >= skeleton->actions.size())
+    const bool readsPastTheActions = moves && action >= skeleton->actions.size();
+    if (readsPastTheActions && (skeleton->actions.size() != 1 || skeleton->actions.front().keyCount > 1))
         return Core::Unexpected(std::format("0x4ec200: el modelo {:#x} no tiene la acción {}, que lee fuera de su "
                                             "arreglo (Q-C1119)",
                                             model, static_cast<int>(action)));
+    const bool advances = moves && !readsPastTheActions;
     Models::AnimationState animation = part.animation;
     animation.action = action;
     if (pass.originalFrame && advances)

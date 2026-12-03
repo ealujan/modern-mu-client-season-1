@@ -3107,6 +3107,9 @@ un arco en la izquierda y la derecha vacía, las flechas van a la derecha; con u
 derecha, o de `0x810` a `0x9ff` con la izquierda vacía, a la izquierda (Q-C774). Para eso copia la casilla al cursor,
 deja `0x78a6758` en la casilla + 12, la saca con `0x5bd750`, pone el destino en `0x77f3cc8`, llama a `0x449d80`
 (que con la traba puesta no hace nada) y avisa con el 250 y el tipo 1. La grilla del cursor (`0x78ab9b8`) no la toca.
+Con el registro sin accesos, MuRet lee las manos de lo que dejó ese cierre (`0x561aed`): los `rand() & 0xff` de sus
+llamadas `0xb6c` y `0xb6d` (la derecha) y `0xbb4` y `0xbb5` (la izquierda), con `Models::OwnRecordWordLeftAt`
+(2026-12-02).
 
 **Lo que porta MuRet**: la ventana entera; los ítems 3D, el del cursor y los de las ranuras, dibujados en el pase de
 la UI con sus `rand()` (`Scenes/UiItemDrawing.h`, `test_ui_item_drawing.cpp` y `test_game_inventory_hud.cpp`; el
@@ -3983,7 +3986,7 @@ clase `0x4674c0`, `0x4bb395`): WinMain lo arma con `+0x2c([0x5763544], 9, 1)` (`
   oculta el `EDIT` ni le saca el foco (Q-C1295; el sí del `0x71`, `0x622fb0`, sí lo oculta).
 - **MuRet**: `UI::ChatInputState::numberField` (con `ChatFocus::NumberField` y el filtro de la subclase en
   `TypeInTheChat`), `DrawTheNumberBox` en `GameDialogDrawing.cpp`, `SendTheLeave` en `GameDialogSteps.cpp` y el `*` en
-  `UI::OldDraw::DrawTheOldEdit`. Con `0x6d5e2c` fuera de los 80 lugares corta (`0x62a91c`, Q-C1296). Tests:
+  `UI::OldDraw::DrawTheOldEdit`. Con `0x6d5e2c` en −1 el nombre va en ceros; con otro lugar fuera de los 80 corta (`0x62a91c`, Q-C1296). Tests:
   `LeaveNumberTest` y `TheLeaveNumberDrawsItsEditAndTheNarrowButtons` en Lorencia y en Devias,
   `ChatInputTest.TheNumberFieldTakesOnlyDigits` y `FriendWindowsDrawTest.AMaskedEditDrawsStarsAndLeavesTheNormalFont`.
 
@@ -4427,7 +4430,8 @@ de `0x443d70` en el mapa 55 y la escena 2; los slots, **verificados** en `lor_sl
     `0x61641d` y `0x616442`: 2 mallas, `DhorSS.jpg` y `DhorSS_R.jpg`, 3 huesos y una acción de 5 keys).
     Su alta (`0x51cc6b` y `0x51cd1b`), después del prefijo común, lee el atributo de su celda con
     `0x5f8290(ftol(x · 0,01f), ftol(y · 0,01f))`, que es `y · 256 + x` sin la máscara de `0x5f82a0`
-    (Q-C431): con el bit `0x04`, el `0x08` o el `0x10` deja el lugar escrito con el byte vivo en 0 y sin
+    (Q-C431; con una fila negativa lee la cabecera del archivo de alturas, que está antes de la tabla,
+    Q-C1837): con el bit `0x04`, el `0x08` o el `0x10` deja el lugar escrito con el byte vivo en 0 y sin
     `rand()`. Si no, vida 40, la escala `rand() % 30 · 0,01f + 1,2f` (`0x118`) o `+ 1` (`0x119`), +0xd8 en
     0,3f y el yaw `rand() % 360`; `0x4ea030(efecto, 0)` no hace nada (Q-C432). Su paso (`0x5275ca`): con
     la vida entre 33 y 36, el polvo `0x5f2`/11 en (x + 60; y − 60; z + 50) con la luz (1; 0,8f; 0,6f) y
@@ -4635,7 +4639,9 @@ tipo.
   puntos. Su paso (`0x538a52..0x538d28`), después del avance común con la velocidad de antes: la velocidad sube 4,
   gira de a 10 (`0x4e9810`) hacia el dueño (`+0x54`, leído en vivo) 120 más arriba, la luz es `(12 − vida) · 0,1f`
   por (0,4f; 0,6f; 1), con el producto sin redondear, y con la vida en 1 el sprite `0x5fd` en ese destino con el giro
-  `rand() % 360` y la escala `((rand() & 7) + 8) · 0,2f`; la cola común con la matriz del principio del paso. El
+  `rand() % 360` y la escala `((rand() & 7) + 8) · 0,2f`; la cola común con la matriz del principio del paso. La luz
+  sale de la tabla de `0x53c628` por subtipo: el 1 a `0x538b94`, el 2 a `0x538baf`, el 3 a `0x538bc8`, el `0xb` a
+  `0x538be1`, el `0xc` a `0x538c02` y del 4 al `0xa` a `0x538c23`, que descarta el producto. El
   pase del suelo dibuja el calco (`Effect\Magic_Ground2`, `0x61e`) con el color del subtipo 1 y el lado de la
   llegada, y `0x53c6a0` dibuja los joints con `JointEnergy01` (`0x619`) sin casos para el subtipo 1.
 - **La carga** (`0x615700`): `Skill\Rider01.bmd` (`0xc6`, `0x615eca`), `Rider02.bmd` (`0x110`, `0x615f30`; el
@@ -7009,10 +7015,13 @@ devuelve en `eax` no lo lee nadie: `0x512a30` lo pisa en `0x512efa`. En orden:
    tabla de saltos de `0x5513b4`); con otro valor, nada. En el `Item.bmd` del repo, el `+0x44` vale
    1 en 57 registros (los grupos 0 a 3, como `Kris`, y 3 del 13), 2 en 20 (el grupo 4 y 3 del 13), 3
    en 12 (el grupo 5, `Rune Blade` y 2 del 13) y 4 en 161 (los grupos 6 a 11 y 2 del 13); en los
-   demás, 0. Con el tipo en −1 y la durabilidad distinta de 0 lee fuera de la tabla (Q-C184).
-   En MuRet, sólo para IDffff con valor 0, el consumidor resuelve la contribución nula: las cuatro
-   ramas sumarían 0 y las otras no sumarían. No necesita inventar el selector leído antes de la tabla;
-   `ItemStatBonusOf` conserva el error al pedir ese selector real.
+   demás, 0. Con el tipo en −1 y la durabilidad distinta de 0 lee el registro anterior a la tabla
+   (Q-C184): `*[0x7758550]` no es el principio de un bloque, sino `rand() & 0x3ff` registros adentro
+   de uno de `0xbd000` bytes (`0x4bae4a..0x4bae87`), y el cargador (`0x54b9e0`) sólo escribe los
+   8.192 de la tabla. Ese registro es margen que nadie escribe, memoria recién pedida al sistema: el
+   selector vale 0 y no suma (*estático*, 2026-12-02). En MuRet, `ItemStatBonusOf` da el selector 0
+   para el tipo −1; con valor 0 los consumidores ni lo piden. Otro tipo fuera de la tabla conserva el
+   error.
 5. `0x40da20` sobre `[0x6eed3c]` cinco veces (`0x550dc2..0x550e12`; 151 bytes): `+0x2a` con `0x8c`,
    `+0x2c` con `0x8d`, `+0x30` con `0x8e`, `+0x2e` con `0x8f` y `+0x36` con `0x90`. Suma al WORD,
    una sola vez cada uno, los valores de la lista que dejó `0x40e1b0` (de a 3 bytes desde `+0x934c`,
@@ -7355,8 +7364,9 @@ crea de nuevo con `CreateDarkSpirit` en el centro de la celda del héroe, con lo
 de la zona segura, las que no son el `0x1c12` dejan el calco `0x61e/1` en el héroe (`0x5bca46`,
 `World::ModelEffects::CreatePetSummon`).
 Cortan con error, nombrando la dirección y después de lo que el original hace antes (el registro se
-cierra igual): el anillo de nivel 3 (`0x414340` y `+0x360`), la lectura del nivel con el registro cerrado (Q-C202), una casilla
-fuera de su grilla (Q-C200) y `Item.bmd` sin cargar.
+cierra igual): el anillo de nivel 3 (`0x414340` y `+0x360`), una casilla fuera de su grilla (Q-C200) y `Item.bmd`
+sin cargar. El nivel leído con el registro cerrado es el WORD que dejó en `+0xe` el último cierre (Q-C202,
+2026-12-02); sólo sin ningún cierre antes corta.
 
 **`0x4225d0`, la defensa del Dark Horse** (*estático*, ASM c32bbd5f; desde la auditoría del cierre de la CL7,
 2026-11-12). `0x54bf40` la llama en `0x54cc5c`, después de las opciones de magnitud y antes de las tardías de
@@ -7407,6 +7417,12 @@ La perturbación conserva el SAR19 y los límites estrictos del disco.
 
 Las alturas tienen consumidores distintos: la malla inicial queda a350, mientras la consulta
 `0x4378e0` devuelve175. El calco tiene su propio plano y escala; no se deduce de esos175.
+La consulta (`0x41dc80`) saca la columna y la fila con `ftol` de x · 0,02 e y · 0,02 y lee la celda
+`fila · 256 + columna` sin tope en ninguna de las dos: una columna de 256 o más es una celda de las
+filas que siguen. Pasa con los siete objetos 29 del borde este de `World25` (x de 12.824 a 12.860,
+columnas 256 y 257, celdas 17.665 a 27.904). `KalimaWorld::Height` lee esa celda; pasada la última
+del plano (65.536) el original lee el plano siguiente y, después del último, lo que haya, y MuRet
+corta (2026-12-02).
 El dibujo emite las diagonales alternadas de la grilla42×42, suma las normales en el orden
 nativo y no adelanta ondas ni CRT. La capa base usa alpha y la segunda aditiva. En el brillo,
 `0x41d257` guarda una copia float de la luz sin sacar ST0: rojo y verde usan esa copia; azul
@@ -8233,7 +8249,7 @@ escenas 2, 4 y 5: todo *estático*. Es la misma función para todos: el héroe y
 | `0x183`, `0x184`, `0x188` | `0x50862f` | — | nada |
 | los demás | `0x5085db` | — | `0x43bdd0`, `0x42de90`, `0x441210`, `0x42f550`, `0x431470` y `0x426ce0`, en ese orden, hasta que uno devuelva verdadero: cada uno mira el tipo o el mapa |
 
-MuRet (revisión B, 2026-11-14): `Scenes::StepTheModelEffects` (`ModelEffects.h`), desde `CharacterStep` con otro modelo que el `0x20a`, saca el `& 7` y corre el caso o los helpers con lo que escriben (la U y la V de `+0x6c` y `+0x70`, `+0x68`, `+0x64`, `+0x58`, el ángulo z, `+0x84`, la acción, los puntos de `0x505bc0` en `+0x4c` y `+0x40`), sus luces (`World::AddDynamicLight`), sus sonidos (`lastSoundId`), las partículas que el pool conoce (`0x5f2/0`, `0x5f3/0`, `0x5d9/0` y `/1`, `0x5ca/0`, `0x5c5/0` y, desde el lote de partículas, las `0x5de/1..3` del `0x17e`), los joints `0x617/0`, el sprite del `0x166` (la tabla del paso de los efectos, `CharacterStepContext::sprites`), la marca del `0x182` y las poses de `0x431470` (el `0x1ab` y el `0x1b4`, en `WorldState::PoseCarry`). Cortan con su dirección, después de sus `rand()`: el joint `0x614/7` del `0x185` (con un lugar libre), ~~el `0x5de` del `0x17e` (`0x50758a` o `0x50780d`, también con el pool lleno)~~ (portado en el lote de partículas, P-C440; abajo, **El `0x17e`**), ~~el `0x5f3/1` de `0x505c50` (`0x505d2c`)~~ (CL11, lote de las partículas: veinte, con la luz propia en 1), ~~el `0x5f2/0x11` del `0x192` y el `0x197` (`0x43bf75`, `0x43c04b`)~~ (hecho en el lote de partículas, P-C440), los efectos de `0x518cf0` (el `0xc5` en la 0, `0x43bea5`; el `0x1b3` en la 4 con el frame en [4, 6], `0x42f63b` o `0x431f37`; el `0x1ab`, el `0x1b0` y el `0x1b4` en su ventana de ataque, `0x43195f`, `0x4316db` y `0x4315b4`; el `0x1b5` en la 3 con `+0x84` en 1 desde el frame 5, `0x432460`), los huesos por nombre de `0x4292e0` con sus sprites (el `0x1b2` después de su `rand() % 360`, `0x42f6ce` o `0x431fa4`; el `0x1b1` fuera de la 6, `0x42f946` o `0x431d5c`) y el polvo del `0x1ab` y del `0x1b4` en la 2 y la `0xa`, que lee una luz que ese camino no escribe (`0x431e86`, comportamiento indefinido). El `0x1ae` mira además `[0x723bec]`, que MuRet no modela (en 0): no hace nada. Tests: `ModelEffectsTest` (`test_monster_effect_cases.cpp`, en los mapas 0 y 2 y los del caso: 30, 34, 35, 24).
+MuRet (revisión B, 2026-11-14): `Scenes::StepTheModelEffects` (`ModelEffects.h`), desde `CharacterStep` con otro modelo que el `0x20a`, saca el `& 7` y corre el caso o los helpers con lo que escriben (la U y la V de `+0x6c` y `+0x70`, `+0x68`, `+0x64`, `+0x58`, el ángulo z, `+0x84`, la acción, los puntos de `0x505bc0` en `+0x4c` y `+0x40`), sus luces (`World::AddDynamicLight`), sus sonidos (`lastSoundId`), las partículas que el pool conoce (`0x5f2/0`, `0x5f3/0`, `0x5d9/0` y `/1`, `0x5ca/0`, `0x5c5/0` y, desde el lote de partículas, las `0x5de/1..3` del `0x17e`), los joints `0x617/0`, el sprite del `0x166` (la tabla del paso de los efectos, `CharacterStepContext::sprites`), la marca del `0x182` y las poses de `0x431470` (el `0x1ab` y el `0x1b4`, en `WorldState::PoseCarry`). Cortan con su dirección, después de sus `rand()`: el joint `0x614/7` del `0x185` (con un lugar libre), ~~el `0x5de` del `0x17e` (`0x50758a` o `0x50780d`, también con el pool lleno)~~ (portado en el lote de partículas, P-C440; abajo, **El `0x17e`**), ~~el `0x5f3/1` de `0x505c50` (`0x505d2c`)~~ (CL11, lote de las partículas: veinte, con la luz propia en 1), ~~el `0x5f2/0x11` del `0x192` y el `0x197` (`0x43bf75`, `0x43c04b`)~~ (hecho en el lote de partículas, P-C440), los efectos de `0x518cf0` (el `0xc5` en la 0, `0x43bea5`; el `0x1b3` en la 4 con el frame en [4, 6], `0x42f63b` o `0x431f37`; el `0x1ab`, el `0x1b0` y el `0x1b4` en su ventana de ataque, `0x43195f`, `0x4316db` y `0x4315b4`; el `0x1b5` en la 3 con `+0x84` en 1 desde el frame 5, `0x432460`), los huesos por nombre de `0x4292e0` con sus sprites (el `0x1b2` después de su `rand() % 360`, `0x42f6ce` o `0x431fa4`; el `0x1b1` fuera de la 6, `0x42f946` o `0x431d5c`) y ~~el polvo del `0x1ab` y del `0x1b4` en la 2 y la `0xa`~~ (portado el 2026-12-03: nace con una luz que ese camino no escribe y que el paso del polvo pisa antes de cualquier dibujo, `0x431e86`, Q-C1836). El `0x1ae` mira además `[0x723bec]`, que MuRet no modela (en 0): no hace nada. Tests: `ModelEffectsTest` (`test_monster_effect_cases.cpp`, en los mapas 0 y 2 y los del caso: 30, 34, 35, 24).
 
 **El `0x17e`** (`0x50749c..0x507897`, *estático*; `StepThe17e` en `Scenes/ModelEffects.cpp`, lote de partículas de
 la CL11). `0x505bc0(c, o, 8, 9)` y el `WORD` `+0x376` contra `0x3f`:
@@ -8897,7 +8913,17 @@ dibujo: la /29 resta (`0x54872d` → `0x620b10`) y las tres van al billboard del
 guardan la luz, viven 55, 30 y 55, sacan el ángulo x `(rand() & 3) − 2` (que el paso le suma al giro) y giran
 `_ftol(reloj) % 360`; su paso baja el rojo guardado (la /0; 0,005f más mientras el verde pasa de 0,1f, otra vez sobre
 el rojo) o el verde y el azul (la /2), apaga la luz con vida · 0,0181818f, sube 0,2f (la /1, 0,1f) y crece 0,03f. Los
-demás subtipos sólo tienen el prefijo; `0x548895` la dibuja con `0x620c10` y el billboard común.
+demás subtipos sólo tienen el prefijo; `0x548895` la dibuja con `0x620c10` y el billboard común. **Nadie carga su
+textura** (Q-C1834): `0x61d753..0x61d78e` suben smoke01, smoke02 y smoke05 a `0x5f2`, `0x5f3` y `0x5f6`, y ninguna de
+las 414 llamadas a `0x63b870` y `0x63bd00` del binario toma el `0x5f5`: las de lugar inmediato no lo tienen, y las
+demás son las de los modelos, por su contador (`0x60d70c`, `0x60d72e`), los pisos (`0x617788` y `0x618e1d`, desde
+`0x41`) y `0x63fd99` (desde `0x6f8`). Su lugar en `0x7d3a198`
+queda con los ceros de `0x622e40`: en el volcado de la VM en Lorencia (`lor_slots.bin`) sus `0x38` bytes están en 0.
+El dibujo lee de ahí el ancho y el alto (`0x5485a3..0x5485c7`) y las componentes (`0x5485d3`): con 0 toma
+`0x620a00(0)`, ata el nombre 0 (`0x620780`) y deja un billboard sin tamaño, que no se ve. La sueltan la caída de Kundun
+(`0x52a5f1`, la /2) y el joint `0x613/0xc` (`0x539058`, la /0). `GameModels` publica ese lugar con sus ceros
+(`TextureMetadataTest.TheSmokePlaceNobodyUploadsKeepsTheTablesZeros`) y el dibujo sigue
+(`ParticleDrawingTest.TheSmokeOfThePlaceNobodyUploadsIsABillboardWithNoSize`); antes cortaba en `0x5485a3`.
 
 **El fuego `0x5da`** (`World/MissileFireParticleKernels.h`; la /8 y la /9 siguen en `Particles.cpp`): el alta
 (`0x540d13..0x54109e`) es una cadena de `cmp` y todos terminan con el giro `rand() % 360` de `0x54107f` (los subtipos
@@ -9149,8 +9175,8 @@ Entre frames del original, lo que cuelga se dibuja con una copia del personaje y
 avanzar; sus joints y partículas van a la copia de la cola, que no avanza. El origen y el giro del `0xef` (`0x5096ac`)
 y el lugar de los monstruos `0x84` a `0x86` (`0x5093f3`) están portados con lo que cuelgan esos monstruos (CL9 hito 2,
 fase 8, [El dibujo de los monstruos y los NPC](#el-dibujo-de-los-monstruos-y-los-npc)); con otro modelo en ese lugar,
-la matriz sin iniciar de `0x5095e0` corta. Un modelo cuya acción no está corta en `0x4ec200` si `0x509340` lo avanza
-(Q-C1119). Cortan con su dirección: las capas del 6 al 13 (`0x4140d5`) y la de los GM en
+la matriz sin iniciar de `0x5095e0` corta. Un modelo cuya acción no está corta en `0x4ec200` si `0x509340` lo avanza,
+salvo el de una sola acción con una key, que se posa igual con cualquier frame (Q-C1119). Cortan con su dirección: las capas del 6 al 13 (`0x4140d5`) y la de los GM en
 Chaos Castle (`0x5ffe09`). **El efecto cada 30 pasos de `+0x78 & 0x800`** (`0x50e06b..0x50e283`, portado el
 2026-12-02): en un `0x20a`, fuera de la espalda, con `0x800` sin `0x4000`, `+0x88` en 1 y `0x7d3a0f0 % 30` en 0, un
 `rand() % 20` y, por cada mano (la derecha salvo con flechas `0xa21`; la izquierda salvo con virotes `0xa19` o un
@@ -11278,7 +11304,7 @@ de Lorencia verifican el componente; `GameScene`, reglas del clic y caminar sigu
   con el lugar de ahora del historial de los susurros (`0x77f31cc + 0x6c8ea8 · 0x100`), **antes** de las copias
   (Q-C804); el nombre al buffer del susurro (`0x7798cf8`), del buffer al lugar, el buffer en 0 (0x100 bytes) y del
   lugar al buffer; su largo en `0x7758594` y el sonido `0x19`. Sin `rand()`. MuRet: `NameTheChosen`
-  (`GameMovement.cpp`); desde el 2026-11-20 también el nombre a la caja de agregar un amigo, salvo sin elegido (el −1 lee antes de la tabla de personajes: corta con `0x59b020`, VM).
+  (`GameMovement.cpp`); desde el 2026-11-20 también el nombre a la caja de agregar un amigo, y sin elegido (el −1) el nombre vacío, del relleno de antes de la tabla de personajes, que nadie escribe (Q-C1826; desde el 2026-12-03).
 - **Si el héroe camina** (`+0x378`, `0x59b295..0x59b304`; *verificado* el cuerpo, abajo): con
   `+0x78 & 0x20`, `SetPlayerStop` (`0x4f2250`); si no, `SetPlayerWalk` (`0x4f37c0`) y
   `MovePath(héroe, 1)` (`0x4ea270`). Al llegar, `+0x378 = 0`, `SetPlayerStop`, `0x77f3ba8 =
@@ -14435,7 +14461,8 @@ con el modelo de `0x5769ad8 + tipo · 0xe0` (sin acciones, nada: `0x50ba82`), en
    `0xc1c` y el `0x225` van con los ángulos (90, 0, 90) y la traslación (0, 80, 120), y el `0xa24` con (10, 0, 0) y
    (0, 110, 80), desde la posición del personaje (los ceros de los ángulos, de `0x6b86a0`); con otro modelo
    (`0x5095e0`) la matriz queda como estaba en la pila, sin iniciar, y no se alcanza. Staff11 (`0xc1c`) y Sword20
-   (`0x225`) tienen una sola acción: `0x4ec200` lee la 1 fuera de su arreglo (Q-C1119). Bow19 (`0xa24`), con la
+   (`0x225`) tienen una sola acción de una key: `0x4ec200` lee la 1 fuera de su arreglo y `0x4eb860` posa esa key con
+   cualquier frame (Q-C1119). Bow19 (`0xa24`), con la
    bandera y entre `0xa12` y `0xc11`, no avanza, y `0x4eb860` lleva su acción a la 0.
 5. **El gremio** (`0x50c972`, con `+0x1f2` distinto de `0xffff`, que en un monstruo nunca pasa), **la luz** (`0x50cc55`:
    el terreno más la propia en `+0x3b4`, el `0x189` en 0,6), **las partes** (`0x50d363`: con `+0x3e3` en 0, el Angel de
@@ -14471,7 +14498,7 @@ partículas); del `0x46`, su sprite; del `0x4d`, todo (`DrawGameMonster` con el 
 quedó; sin `GameCharacterPass::cloths`, corta en `0x50c283`); del `0x47`, el `0x4a` y el `0x12d`, su tela, igual (sin
 `GameCharacterPass::cloths`, corta en `0x50c59f`); del `0x2a` y de las estatuas, lo que cuelgan, con
 `Scenes::HangFromTheWingsSlot` (`GameHanging.h`) y la biblioteca de la fauna, que sigue con la del mapa y la global como
-la tabla única del original (el `0xc1c` y el `0x225` cortan en `0x4ec200`, Q-C1119). Las partes de un NPC (`0x50d3e3..0x50d4f5`, revisión B, 2026-11-14) van de las botas al casco y la cabeza al final, cada una con `0x60cf70` en el modo del cuadro: con el contorno, dos pases con la escala de `+0x94` (el segundo 0,02f más chico) y los colores del NPC o del monstruo, otros en Chaos Castle (`PartOutlinePassesOf`), y su cuerpo con los efectos por nivel de `DrawItemFromMeshes` (el 0x1e1e con el nivel 0 o 2 cambia de modelo). El bloque del gremio y del duelo (`0x50c972..0x50cc29`) no hace nada: sus globales (`[0x576796d]`, `[0x576796f]`, `[0x78abad8]`) quedan en 0 hasta los hitos 7 y 8. Cortan con su dirección: los casos de `0x6002e0` y de su cadena, lo demás de `0x50bf45`, el Angel (`0x50d383`), una parte con un modelo fuera de los registros que `0x60dbe0` pone en 0 o con la piel de una clase (`0x50d431`), el joint `0x618/6` en
+la tabla única del original (el `0xc1c` y el `0x225` se dibujan con su única key, Q-C1119). Las partes de un NPC (`0x50d3e3..0x50d4f5`, revisión B, 2026-11-14) van de las botas al casco y la cabeza al final, cada una con `0x60cf70` en el modo del cuadro: con el contorno, dos pases con la escala de `+0x94` (el segundo 0,02f más chico) y los colores del NPC o del monstruo, otros en Chaos Castle (`PartOutlinePassesOf`), y su cuerpo con los efectos por nivel de `DrawItemFromMeshes` (el 0x1e1e con el nivel 0 o 2 cambia de modelo). El bloque del gremio y del duelo (`0x50c972..0x50cc29`) no hace nada: sus globales (`[0x576796d]`, `[0x576796f]`, `[0x78abad8]`) quedan en 0 hasta los hitos 7 y 8. Cortan con su dirección: los casos de `0x6002e0` y de su cadena, lo demás de `0x50bf45`, el Angel (`0x50d383`), una parte con un modelo fuera de los registros que `0x60dbe0` pone en 0 o con la piel de una clase (`0x50d431`), el joint `0x618/6` en
 `CreateFaunaJoint` (`0x530c18`), los efectos de la CL11 del `0x16e`, de `0x43c150` y de `0x42dfe0` ([Los helpers
 de Kalima y del asedio](#los-helpers-de-kalima-y-del-asedio-0x43c150-y-0x42dfe0)) y de los otros helpers de `0x510a1e`
 (`Scenes::DrawTheMonsterHelpers`, que sigue) y `0x510f4d` (`0x518cf0`, CL11); 08, P-C179.
@@ -14961,7 +14988,12 @@ a la cola común (`0x53c393`: `0x535520` con la matriz del principio del paso y 
 en un lugar de más adelante pasa en la misma vuelta de `0x53c670`.
 
 - **`0x614`** (`LightningJoints.cpp`): alta `0x5309d6` (subtipos 0 a 0x11) y paso `0x53683e..0x537278`, con la rama
-  /1 de `0x53703d`. La /0xc (`0x531356`) nace roja ((1; 0,1; 0,1), vida 10) y su paso pone la posición en el punto
+  /1 de `0x53703d`. La /0, la /1, la /2 y la /0x10 apuntan 80 por encima de la posición del dueño (`0x536982`: su
+  `+0x10`, `+0x14` y `+0x18` más `0x6b9ffc`), sea lo que sea: un personaje o la tormenta `0xcf/0`, que suelta sus dos
+  rayos con ella misma de dueño (`0x522e69` y `0x522ebf`: `0x530860(0x614, punto 700 arriba y 200 al costado, +0x10,
+  (90; 0; +0x24), 0, el efecto, 10, −1, 0, 0, −1)`, cada uno con un `rand()` par). MuRet lo lleva como
+  `JointOwnerKind::ModelEffect` (`LightningJointsTest.TheStormsBoltAimsOverTheStorm`,
+  `WizardModelEffectsTest.TheStormsBoltsCarryItAsTheirOwner`); antes leía el efecto como un personaje. La /0xc (`0x531356`) nace roja ((1; 0,1; 0,1), vida 10) y su paso pone la posición en el punto
   (0, −100, 0) de la matriz `0x743751c` del modelo del tipo del dueño (`0x536adf..0x536b1d`, `0x4ec110` con Translate
   en 1): en c32bbd5f nadie escribe `0x743751c` (`0x50c232..0x50c281` escriben `0x74374ec`, `0x743748c` y `0x74374bc`),
   queda la del BSS en cero y el punto es la posición del modelo compartido (`WorldState::ModelPlacement`). Ese camino
@@ -15234,6 +15266,11 @@ en un lugar de más adelante pasa en la misma vuelta de `0x53c670`.
   tres el `0x813` (`0x52cb85`), sin dueño: la luz (1; 1; 0,5) y 4 puntos (`0x5323fa`); su paso sube la velocidad 2 sin
   girar ni cambiar la luz y, con 10 de vida o menos, deja el sprite `0x5fd` en su destino con la luz gris
   (6 − |vida − 6|) · 0,15f, `rand() % 360` y la escala ((`rand() & 7`) + 8) · 0,05f (`0x538c25..0x538ca9`).
+- **`0x619/2`** (`FaunaJointCreation.cpp`, junto al `0x619/1`, 2026-12-02): lo sueltan de a tres los calcos `0x61e/2`
+  de la skill `0x1b` (`0x50455c`), con el blanco de la skill de dueño. Como el /1 y el /3, sólo lo común del `0x619`
+  en el alta y el mismo paso, con la luz (12 − vida) · 0,1f por (0,4f; 1; 0,6f) (`0x538baf`: el verde guarda el
+  producto sin el factor). El dibujo (`0x53c6a0`) no tiene caso para el subtipo. El `0xb`, que `0x518900` pediría
+  para un calco `0x61e/5`, no tiene quien lo cree: ningún `0x518cf0` de `main.exe` pasa el 5 con el `0x61e`.
 - **`0x619/8`** (`FaunaJointCreation.cpp`, junto al `0x619/1`, cierre de la CL11): los tres que `0x5189f0` suelta en
   cada paso de un `0x20a` en la acción `0x44` o `0x45` (la skill cargada del mago, `0x506f5a`; `Scenes::
   EmitChargedSkillJoints`), con el personaje de dueño, que ni el alta ni el paso leen. Cada uno saca antes, también
@@ -15429,6 +15466,13 @@ paso o por frame (*estático*; el de la cámara, *emulado*):
 El mismo gasto lo tienen los otros accesos a `+0x41c` y `+0x420` (en `MoveHero`, `MovePath` y el
 `D3`, 4 por cierre) y el contador de pasos (Q-C125). Ese azar no se usa para nada, pero corre la
 serie de la CRT que usan los efectos, la tela y el cuervo: Q-C183 y P-C22 a.
+
+Lo que el cierre deja en el registro sí se lee: `0x40b545` (y cada copia en línea, como `0x561aed`)
+escribe en el byte i el `rand() & 0xff` de la llamada i de ese cierre, del 0 al `0xf07`, y quien lee
+el registro sin accesos lee eso: las manos de `0x561840` (Q-C773) y el nivel de `0x54bf40` en una
+grilla (Q-C202). MuRet no guarda los 3.848 bytes: `CrtRandom::Keep` recuerda dónde empezó el último
+cierre del registro propio y `Models::OwnRecordWordLeftAt` vuelve a sacar de ahí el WORD de un
+desplazamiento (2026-12-02).
 
 **La fase del contador, contraste estático CL7.P:** en `0x637700`, el paso lógico se repite mientras
 el acumulador cumple el umbral firmado de 40 ms. El snapshot del contador `0x7d3a0f0` se toma antes
@@ -15793,6 +15837,9 @@ esquina de las dos ventanas (las escriben en (0x104, 0) el paso, solo con la pro
   con el sí pone el precio y con el no `0x5eba70(2)`; el 1, el 2 y el 4 son de las ventanas de NPC (CL9.3). El diálogo
   del precio (`0x5dc79e`): con el sí, el precio escrito (sin signo) contra el valor del ítem de `0x78a59c8`
   (`0x54d0f0` con el modo 2): menor, `0x633300(2, 1132, 0x99)` y el aviso 6; si no, el precio. Con el no, `0x5be150`.
+  El valor del `0x1a04` y del `0x1a05` sale del nivel de la mascota en cualquier modo (`0x54db15..0x54db3a`:
+  `0x422930(1)` el caballo y `0x422930(0)` el cuervo), y MuRet le pasa los del `A9`
+  (`PersonalShopWindowTest.TheDarkHorsesValueComesFromItsLevel`); antes cortaba en `0x54db28`.
   El `0x99` (`0x63332f..0x6333a3`) escribe el primer renglón con `sprintf` del 1132 y el zen escrito con las comas de
   `0x5b1130`, sin tope (lo largo sigue en el renglón de abajo, que pisa el `strcpy` del 1133), y abre con los dos
   botones; su paso es el del `0x94` (`0x62845d` salta al mismo final, `0x62a779`) y su marco y su texto también

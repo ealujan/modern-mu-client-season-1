@@ -44,6 +44,26 @@ TEST(TerrainHeightsTest, EachByteTimes1Point5)
     ExpectThePattern(*loaded.Value(), 1.5f);
 }
 
+// 0x5f9212: the 0x438 bytes after the prefix stay at 0x7d0ced8.
+TEST(TerrainHeightsTest, TheLoadKeepsTheBitmapHeader)
+{
+    std::vector<std::byte> file = PlainTerrainHeights();
+    for (std::size_t at = 0; at < TerrainHeightsValuesOffset; ++at)
+    {
+        file[at] = static_cast<std::byte>((at * 5 + 1) & 0xff);
+    }
+
+    const auto loaded = LoadTerrainHeights(file, Devias);
+
+    ASSERT_TRUE(loaded.HasValue());
+    const auto& header = loaded.Value()->bitmapHeader;
+    ASSERT_EQ(header.size(), TerrainHeightsValuesOffset - TerrainHeightsPrefixSize);
+    for (std::size_t at = 0; at < header.size(); ++at)
+    {
+        ASSERT_EQ(header[at], file[TerrainHeightsPrefixSize + at]) << "byte " << at;
+    }
+}
+
 // Only World56 (the original's 0x37) multiplies by 3; all others by 1.5.
 TEST(TerrainHeightsTest, OnlyWorld56TimesThree)
 {

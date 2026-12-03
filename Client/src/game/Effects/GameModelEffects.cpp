@@ -1209,13 +1209,14 @@ Core::Expected<double, std::string> QuakeHeight(const ModelEffectStepServices& s
 
 // 0x5f8290(ftol(x · 0.01f), ftol(y · 0.01f)) is y · 256 + x, without 0x5f82a0's mask, and the WORD of 0x7d0d348 at
 // that slot (the same reader as the stones, UnmaskedCellAttribute): outside the 256 × 256 cells the original reads
-// outside the table, and MuRet stops (Q-C425).
+// what lies before the table (Q-C425, Q-C1837).
 Core::Expected<std::uint16_t, std::string> QuakeCellAttribute(const ModelEffectStepServices& services,
-                                                              const glm::vec3& point, std::string_view address)
+                                                              const glm::vec3& point, std::uint16_t tested,
+                                                              std::string_view address)
 {
     if (services.terrainAttributes == nullptr)
         return Core::Unexpected(std::format("{}: el terremoto lee los atributos de las celdas (0x7d0d348)", address));
-    return UnmaskedCellAttribute(services.terrainAttributes, point, address);
+    return UnmaskedCellAttribute(services.terrainAttributes, services.attributeNeighbours, point, tested, address);
 }
 
 // 0x518cf0(type, point, angles, light, 0, owner, size, 0, 0, 0, 0) from the earthquake's step.
@@ -1366,7 +1367,7 @@ Core::Expected<void, std::string> StepEarthquakeAtEleven(ModelEffect& effect, Pa
                         F32((static_cast<double>(ray.z) + static_cast<double>(start.z)) + Rise)};
         const auto size = static_cast<std::int16_t>(random.Next() % SizeSpan + SizeBase);
         local = {0.0f, 0.0f, F32(static_cast<double>(random.Next() % TiltSpan - TiltCentre) + Tilt)};
-        const auto attribute = QuakeCellAttribute(services, point, "0x52211d");
+        const auto attribute = QuakeCellAttribute(services, point, Blocked, "0x52211d");
         if (!attribute.HasValue())
             return Core::Unexpected(attribute.Error());
         // 0x52212d..0x52214d: any of the low byte's three bits leaves it without a crack.
@@ -1424,7 +1425,7 @@ Core::Expected<void, std::string> StepEarthquakeAtTen(ModelEffect& effect, Crt::
             glm::vec3& point = points[crack];
             for (int axis = 0; axis < 3; ++axis)
                 point[axis] = F32(static_cast<double>(step[axis]) + static_cast<double>(point[axis]));
-            const auto attribute = QuakeCellAttribute(services, point, "0x522378");
+            const auto attribute = QuakeCellAttribute(services, point, Blocked, "0x522378");
             if (!attribute.HasValue())
                 return Core::Unexpected(attribute.Error());
             // 0x522388..0x5223a0: only the three bits together leave it without a crack (at life 11, any of them;

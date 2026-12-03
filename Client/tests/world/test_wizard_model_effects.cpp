@@ -61,6 +61,7 @@ struct RecordedJoint
     float scale = 0.0f;
     std::int32_t key = 0;
     std::int32_t target = 0;
+    bool effectOwner = false;
 };
 
 // The world's tables on the heap, and the services that lend them.
@@ -101,10 +102,12 @@ struct Harness
             .cameraShake = &shake,
             .siegeActive = false,
             .sound = [this](Client::Audio::SoundId id) { sounds.push_back(id.Value()); },
-            .joint = [this](const Client::Kernel::JointRequest& request) -> Client::Core::Expected<void, std::string>
+            .joint = [this](const Client::Kernel::JointRequest& request,
+                            bool effectOwner) -> Client::Core::Expected<void, std::string>
             {
                 joints.push_back({request.type, request.firstPosition, request.secondPosition, request.angles,
-                                  request.subtype, request.ownerContext, request.scale, request.key, request.target});
+                                  request.subtype, request.ownerContext, request.scale, request.key, request.target,
+                                  effectOwner});
                 return {};
             },
             .ownerOf = [this](const void*) { return owner; },
@@ -672,6 +675,40 @@ TEST(WizardModelEffectsTest, TheStormAndTheMagicLeaveTheirSmoke)
     const auto smoked = Client::Effects::StepWizardModelEffect(magic, nullptr, random, world.Services());
     ASSERT_TRUE(smoked.HasValue()) << smoked.Error();
     EXPECT_EQ(smokes(world), 1 + 4);
+}
+
+// 0x522e1b..0x522ebf: for each side (200 to the left, then to the right) with an even rand(), the 0xcf/0 drops a
+// 0x614/0 of width 10 from 700 over that side to its position, pointing down, with the storm itself as its owner.
+TEST(WizardModelEffectsTest, TheStormsBoltsCarryItAsTheirOwner)
+{
+    std::size_t bolts = 0;
+    for (std::uint32_t seed = 1; seed <= 8; ++seed)
+    {
+        SCOPED_TRACE(seed);
+        Harness world;
+        CrtRandom random(seed);
+        ModelEffect& storm = world.At(Create(world, Arguments(0xcf, 0), random));
+        const glm::vec3 at = storm.transform.position;
+        const auto stepped = Client::Effects::StepWizardModelEffect(storm, nullptr, random, world.Services());
+        ASSERT_TRUE(stepped.HasValue()) << stepped.Error();
+        for (const RecordedJoint& joint : world.joints)
+        {
+            ASSERT_EQ(joint.type, 0x614);
+            EXPECT_EQ(joint.subtype, 0);
+            EXPECT_EQ(joint.owner, &storm);
+            EXPECT_TRUE(joint.effectOwner);
+            EXPECT_EQ(joint.scale, 10.0f);
+            EXPECT_EQ(joint.key, -1);
+            EXPECT_TRUE(joint.first.x == at.x - 200.0f || joint.first.x == at.x + 200.0f);
+            EXPECT_EQ(joint.first.y, at.y);
+            EXPECT_EQ(joint.first.z, at.z + 700.0f);
+            EXPECT_EQ(joint.second.x, at.x);
+            EXPECT_EQ(joint.second.y, at.y);
+            EXPECT_EQ(joint.angles, glm::vec3(90.0f, 0.0f, storm.transform.angles.z));
+            ++bolts;
+        }
+    }
+    EXPECT_GT(bolts, 0U);
 }
 
 // 0x52303b..0x5230be: the 0xcf/1 releases its 0x5f2/3 smoke and its 0x607/3 drop (with the particle table full,

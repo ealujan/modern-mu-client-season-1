@@ -833,7 +833,8 @@ Core::Expected<void, std::string> NameTheChosen(Kernel::WorldState& world, const
     // back to 0; JBE: unsigned) and the right click, if 0x490a00 finds it, the chosen one's name (+0x1d9, without
     // checking −1) goes to its EDIT (+0xb4): the vtable + 0x4c (0x467ee0: SetWindowTextA with fewer than 0x100 bytes)
     // and + 0x30 with 1 (0x4682a0: the focus, the EDIT id in 0x5762ec0 and EM_SETSEL(−2, −1), the cursor at the end).
-    // It does not consume the right click and goes on at 0x59b036.
+    // It does not consume the right click and goes on at 0x59b036. With nobody chosen (−1) the name is the record
+    // before the table's, the padding of 0x4baf54 that nothing writes: empty (Q-C1826).
     if (runtime.oldWindows.letter != 0 && runtime.ui.rightClick)
     {
         if (Ui::OldWindow* box = Ui::FindTheOldWindow(runtime.oldWindows, runtime.oldWindows.letter); box != nullptr)
@@ -842,7 +843,7 @@ Core::Expected<void, std::string> NameTheChosen(Kernel::WorldState& world, const
                 return Core::Unexpected(std::string("0x59b00f: +0xf0 es una ventana que no es la caja de agregar un "
                                                     "amigo: su +0xb4 no es el EDIT"));
             const std::int32_t named = runtime.selectedTargets[2];
-            if (named < 0 || static_cast<std::size_t>(named) >= world.Actors().size())
+            if (named < -1 || (named >= 0 && static_cast<std::size_t>(named) >= world.Actors().size()))
                 return Core::Unexpected(
                     std::format("0x59b020: el nombre del elegido {} se lee de +0x1d9 de su registro, "
                                 "fuera de la tabla de personajes ([0x743a16c] + elegido · 0x438): "
@@ -850,7 +851,8 @@ Core::Expected<void, std::string> NameTheChosen(Kernel::WorldState& world, const
                                 named));
             constexpr std::size_t SetTextLimit = 0x100;
             Ui::OldEdit& edit = box->add.edit;
-            const std::string name = Actors::ChatNameOf(world.Actors()[static_cast<std::size_t>(named)]);
+            const std::string name =
+                named < 0 ? std::string() : Actors::ChatNameOf(world.Actors()[static_cast<std::size_t>(named)]);
             if (name.size() < SetTextLimit)
                 edit.text.SetText(name);
             Ui::Steps::FocusTheEdit(runtime.oldWindows, edit, hooks.OldWindowGlobalsOf(runtime));

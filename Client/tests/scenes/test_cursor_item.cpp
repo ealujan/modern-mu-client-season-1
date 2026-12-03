@@ -1273,8 +1273,9 @@ TEST_F(CursorItemTest, AnElfWithACrossbowTakesTheBoltsIntoTheLeftHand)
 }
 
 // Without what it looks for, 251; with the cursor taken, 0x561840 closes its access and does nothing else. With the
-// record closed by everyone, 0x561840's close leaves the hands as it left them (Q-C202) and stops; without bow or
-// crossbow, the type is the count the protection table left (Q-C772) and it stops if any cell could be it.
+// record closed by everyone, the hands are what 0x561840's close left (Q-C202): with this series neither is a ranged
+// weapon and nothing moves. Without bow or crossbow, the type is the count the protection table left (Q-C772) and it
+// stops if any cell could be it.
 TEST_F(CursorItemTest, TheArrowsStopWhereTheOriginalReadsWhatMuRetDoesNotHave)
 {
     world.OwnCharacter().characterClass = Elf;
@@ -1298,9 +1299,11 @@ TEST_F(CursorItemTest, TheArrowsStopWhereTheOriginalReadsWhatMuRetDoesNotHave)
     right = Invented(Arrows);
     expected = Advanced(random, 3 * Own);
     const auto closed = Client::Items::RemoveInventoryItem(Moves(), 0);
-    ASSERT_FALSE(closed.HasValue());
-    EXPECT_TRUE(closed.Error().starts_with("0x561b13:")) << closed.Error();
+    ASSERT_TRUE(closed.HasValue()) << closed.Error();
     EXPECT_EQ(random.State(), expected.State());
+    EXPECT_EQ(Cell(0, 0).id, Arrows);
+    EXPECT_TRUE(outside.sent.empty());
+    EXPECT_EQ(outside.messages.size(), 1u);
 
     left = Invented(Shield);
     right = Invented(Sword);
@@ -1313,6 +1316,35 @@ TEST_F(CursorItemTest, TheArrowsStopWhereTheOriginalReadsWhatMuRetDoesNotHave)
     ASSERT_TRUE(Client::Items::RemoveInventoryItem(Moves(), 0).HasValue());
     EXPECT_EQ(outside.messages.size(), 2u);
     EXPECT_EQ(outside.messages.back(), NoArrowsText);
+}
+
+// 0x561aed and 0x561b13..0x561bcd: with the record closed by everyone, 0x561840 reads the hands its own close left,
+// the rand() & 0xff of its calls 0xb6c and 0xb6d (the right) and 0xbb4 and 0xbb5 (the left). With seed 5854 the third
+// close of the removal leaves 0x809 on the right, a crossbow: the arrows the bow asked for go to the left hand
+// (Q-C202).
+TEST_F(CursorItemTest, WithTheRecordClosedTheArrowsReadTheHandsItsCloseLeft)
+{
+    constexpr std::uint32_t CrossbowSeed = 5854;
+    world.OwnCharacter().characterClass = Elf;
+    world.OwnCharacter().equipment[0] = Invented(Arrows);
+    world.OwnCharacter().equipment[1] = Invented(Bow);
+    Put(Arrows, 6, 2);
+    random = CrtRandom(CrossbowSeed);
+    const CrtRandom close = Advanced(random, 2 * Own);
+    const auto leftAt = [&close](int offset) { return Advanced(close, offset).Next() & 0xff; };
+    ASSERT_EQ(leftAt(0xb6c) | (leftAt(0xb6d) << 8), 0x809);
+
+    ASSERT_TRUE(Client::Items::RemoveInventoryItem(Moves(), 0).HasValue());
+
+    const Client::Kernel::WorldRuntime& runtime = world.Runtime();
+    EXPECT_EQ(runtime.cursorItem.id, Arrows);
+    EXPECT_EQ(runtime.items.moveTarget, 1);
+    EXPECT_EQ(Cell(6, 2).id, EmptyOwnItemId);
+    ASSERT_EQ(outside.sent.size(), 1u);
+    EXPECT_EQ(outside.sent.front().sourceSlot, 12 + 2 * 8 + 6);
+    EXPECT_EQ(outside.sent.front().targetSlot, 1);
+    EXPECT_EQ(outside.messages, std::vector<std::size_t>{EquippedArrowsText});
+    EXPECT_EQ(random.State(), Advanced(CrtRandom(CrossbowSeed), 3 * Own + SendRandoms).State());
 }
 
 // 0x561c50 (the attack click, CL9 milestone 3): without a ranged weapon, one access and true; with a crossbow and its

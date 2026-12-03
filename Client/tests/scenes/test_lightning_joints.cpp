@@ -15,6 +15,7 @@
 #include "Joints/JointKernels.h"
 #include "Kernel/WorldState.h"
 #include "Kernel/JointRequest.h"
+#include "Effects/ModelEffects.h"
 #include "Particles/Particles.h"
 #include "Terrain/TerrainLighting.h"
 
@@ -428,6 +429,26 @@ TEST(LightningJointsTest, TheMonsterBoltFollowsItsOwnerAndStopsWhenItArrives)
     EXPECT_EQ(joint.life, 1);
     EXPECT_EQ(joint.count, 2);
     EXPECT_EQ(AliveParticles(pool.particles, Client::Particles::ThunderParticle), 0);
+}
+
+// 0x522e69, 0x522ebf and 0x536982: the storm 0xcf/0 is the owner of its two bolts, and the step reads its position
+// (+0x10) as it reads a character's: they aim 80 over the storm. The /1 that they branch (0x53703d) has it too.
+TEST(LightningJointsTest, TheStormsBoltAimsOverTheStorm)
+{
+    const auto storm = std::make_unique<Client::Effects::ModelEffect>();
+    storm->alive = true;
+    storm->transform.position = {1000, 1000, 0};
+    Pool pool;
+    const auto bolt = pool.Create(0x614, 0, {1000, 1040, 80}, {}, 10.0f, storm.get(), JointOwnerKind::ModelEffect);
+    ASSERT_TRUE(bolt.HasValue()) << bolt.Error();
+    ASSERT_EQ(bolt.Value(), std::optional<std::size_t>(0));
+    const auto branch = pool.Create(0x614, 1, {1000, 1040, 80}, {}, 8.0f, storm.get(), JointOwnerKind::ModelEffect);
+    ASSERT_TRUE(branch.HasValue()) << branch.Error();
+    ASSERT_EQ(branch.Value(), std::optional<std::size_t>(1));
+    const auto stepped = pool.Step(600.0f);
+    ASSERT_TRUE(stepped.HasValue()) << stepped.Error();
+    EXPECT_EQ(pool.joints[0].targetPosition, (glm::vec3{1000, 1000, 80}));
+    EXPECT_EQ(pool.joints[1].targetPosition, (glm::vec3{1000, 1000, 80}));
 }
 
 // 0x536f71..0x53703d: with the width at 50, in the first half of the second and with rand() % 16 at 0, the /0 drops a

@@ -122,6 +122,7 @@
 #include "Terrain/TerrainLighting.h"
 #include "Effects/WizardModelEffects.h"
 #include "WorldObjects/WorldObjects.h"
+#include "Terrain/TerrainAttributeNeighbours.h"
 #include "Terrain/WorldTerrain.h"
 #include "Audio/SoundId.h"
 #include "Sound/SoundIds.h"
@@ -1052,6 +1053,8 @@ Core::Expected<void, std::string> LoginScene::StepTheModelEffects()
         .effects = &world.Map().effects,
         .lighting = &DynamicLight().Lighting(),
         .terrainAttributes = terrain != nullptr ? terrain->attributes.get() : nullptr,
+        .attributeNeighbours = terrain != nullptr ? Terrain::TerrainAttributeNeighboursOf(*terrain)
+                                                  : Terrain::TerrainAttributeNeighbours{},
         .map = &world.Runtime().map,
         .cameraShake = &CameraInputState().shake,
         .sound = sound,

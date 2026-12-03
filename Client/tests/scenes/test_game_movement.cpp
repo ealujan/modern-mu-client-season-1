@@ -925,14 +925,34 @@ TEST(GameMovementTest, TheRightClickWithTheAddFriendBoxPutsTheChosenNameInItsEdi
 }
 
 // 0x59b003..0x59b020: without checking −1, a right click with no chosen one reads the name of record −1, before the
-// character table ([0x743a16c] − 0x438 + 0x1d9): what is there depends on the heap (VM). It stops, and the EDIT stays
-// as it was.
-TEST(GameMovementTest, TheRightClickWithTheAddFriendBoxAndNoChosenIsCut)
+// character table ([0x743a16c] − 0x438 + 0x1d9): the padding of 0x4baf54, which nothing writes (Q-C1826). The EDIT
+// gets the empty name and the focus.
+TEST(GameMovementTest, TheRightClickWithTheAddFriendBoxAndNoChosenEmptiesItsEdit)
+{
+    const auto tested = AHeroRightClickingTheChosen(0);
+    auto& runtime = tested->world.Runtime();
+    runtime.ui.chatOpen = false;
+    OpenTheAddFriendBox(runtime, Client::Ui::OldWindowKind::AddFriendBox);
+    runtime.selectedTargets[2] = -1;
+
+    const auto result = StepHeroMovement(tested->Context());
+
+    ASSERT_TRUE(result.HasValue()) << result.Error();
+    const Client::Ui::OldEdit& edit = runtime.oldWindows.windows.at(AddBoxId).add.edit;
+    EXPECT_EQ(edit.text.Value(), "");
+    EXPECT_EQ(edit.text.Cursor(), 0u);
+    EXPECT_FALSE(edit.text.HasSelection());
+    EXPECT_EQ(runtime.chatInput.focus, Client::Ui::ChatFocus::OldWindow);
+    EXPECT_EQ(runtime.oldWindows.focusedEdit, AddBoxEditId);
+}
+
+// Another index outside the table reads memory nobody describes: it stops, and the EDIT stays as it was.
+TEST(GameMovementTest, TheRightClickWithTheAddFriendBoxAndAChosenOutsideTheTableIsCut)
 {
     const auto tested = AHeroRightClickingTheChosen(0);
     auto& runtime = tested->world.Runtime();
     OpenTheAddFriendBox(runtime, Client::Ui::OldWindowKind::AddFriendBox);
-    runtime.selectedTargets[2] = -1;
+    runtime.selectedTargets[2] = -2;
 
     const auto result = StepHeroMovement(tested->Context());
 

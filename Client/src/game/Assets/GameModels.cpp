@@ -49,6 +49,10 @@ constexpr Render::TextureSlot SkillTexturesStart{0x3b8};
 constexpr Render::TextureSlot FenrirTexturesStart{0x371};
 // 0x61634e..0x616370: Gate02 before the 0x3b8 block; Blood Castle reassigns both Gates in the map.
 constexpr Render::TextureSlot GateTexturesStart{0x69};
+// 0x61d753..0x61d78e upload smoke01, smoke02 and smoke05 to 0x5f2, 0x5f3 and 0x5f6, and no call of 0x63b870 or of
+// 0x63bd00 takes the 0x5f5 that the particle of that type reads as its size and its components (0x5485a3..0x5485d3):
+// the place keeps its zeros, and the particle is a billboard with no size.
+constexpr std::uint32_t UnloadedSmokeSlot = 0x5f5;
 // Uploads those of `entries` one by one: one that does not load leaves its line in the log, and the rest go on.
 std::size_t UploadEach(const std::filesystem::path& dataRoot, std::span<const Data::Textures::TextureSetEntry> entries,
                        Render::ITextureStore& textures, Core::Log& log,
@@ -192,6 +196,7 @@ Core::Expected<void, std::string> GameModels::LoadResources(const std::filesyste
     UploadEach(dataRoot, GlowTextureSet, textures, log, &m_textureMetadata);
     UploadEach(dataRoot, ClothTextureSet, textures, log);
     UploadEach(dataRoot, EffectTextureSet, textures, log, &m_textureMetadata);
+    m_textureMetadata.insert_or_assign(UnloadedSmokeSlot, Models::TextureMetadata{});
     if (UploadEach(dataRoot, StartupSelectionTextureSet, textures, log, &m_textureMetadata) != 0)
         m_startupTextureStore = &textures;
     UploadEach(dataRoot, FaunaJointTextureSet, textures, log, &m_textureMetadata);
@@ -242,7 +247,8 @@ std::optional<Models::TextureMetadata> GameModels::TextureMetadataOf(std::uint32
 
 std::optional<Render::TextureSlot> GameModels::TextureSlotOf(std::uint32_t selector) const
 {
-    // Only those that were uploaded: the key came from the 16-bit slot of its entry, so nothing is truncated.
+    // Only those that were uploaded, and the smoke's place, whose name is GL's 0: the key came from the 16-bit slot of
+    // its entry, so nothing is truncated.
     if (!m_textureMetadata.contains(selector))
     {
         return std::nullopt;

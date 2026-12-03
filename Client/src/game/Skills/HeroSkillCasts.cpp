@@ -223,13 +223,17 @@ Core::Expected<void, std::string> ShootTheArrow(Kernel::ActorState& caster, std:
             }
         }
     }
-    // 0x564f2f (P-C269 c): 0x53e2b0(c, c, 0, slot, `count`, 0), with the sounds in WorldRuntime::lastSoundId (CL10).
+    // 0x564f2f (P-C269 c): 0x53e2b0(c, c, 0, slot, `count`, 0), with the sounds in WorldRuntime::lastSoundId (CL10) and
+    // the world's particles and joints for the 0xa25's shine (0x53e630..0x53e73a).
     Kernel::WorldState& world = context.world;
     const Actors::CharacterStepContext shot{.world = world,
                                             .random = context.random,
                                             .playerSkeleton = context.playerSkeleton,
                                             .items = context.items,
                                             .terrain = context.terrain,
+                                            .particles = &world.Particles(),
+                                            .joints = world.DrawTail().joints,
+                                            .worldClock = context.worldTime,
                                             .soundRequest = [&world](Audio::SoundId sound)
                                             { world.Runtime().RequestSound(sound); },
                                             .soundAt = [&world](Audio::SoundId sound, const glm::vec3& origin)

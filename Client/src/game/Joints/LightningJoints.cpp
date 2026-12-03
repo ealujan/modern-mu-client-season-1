@@ -13,6 +13,7 @@
 #include "Kernel/WorldState.h"
 #include "Math/Ftol.h"
 #include "Kernel/JointRequest.h"
+#include "Effects/ModelEffects.h"
 #include "Particles/Particles.h"
 #include "Particles/Sprites.h"
 #include "Terrain/DynamicWorldLight.h"
@@ -220,16 +221,21 @@ Core::Expected<void, std::string> CreateLightningJoint(Kernel::JointState& joint
 
 namespace
 {
-// 0x536982: the owner of the /0, /1, /2 and /0x10 is a character; without an owner it aims at what it already had.
+// 0x536982: the /0, /1, /2 and /0x10 aim 80 over their owner's position (+0x10), whatever it is: a character, or the
+// storm 0xcf/0 of its two bolts (0x522e69 and 0x522ebf). Without an owner they aim at what they already had.
 Core::Expected<void, std::string> FollowTheOwner(Kernel::JointState& joint)
 {
     if (joint.ownerContext == nullptr)
         return {};
-    const Kernel::ActorState* owner = JointKernels::ActorOwner(joint);
-    if (owner == nullptr)
+    const glm::vec3* position = nullptr;
+    if (joint.ownerKind == Kernel::JointOwnerKind::ModelEffect)
+        position = &static_cast<const Effects::ModelEffect*>(joint.ownerContext)->transform.position;
+    else if (const Kernel::ActorState* owner = JointKernels::ActorOwner(joint))
+        position = &owner->position;
+    if (position == nullptr)
         return Core::Unexpected(
-            std::format("0x536989: el dueño del joint 0x614/{:#x} no es un personaje", joint.subtype));
-    joint.targetPosition = {owner->position.x, owner->position.y, F32(D(owner->position.z) + 80.0)};
+            std::format("0x536989: el dueño del joint 0x614/{:#x} no es un personaje ni un efecto", joint.subtype));
+    joint.targetPosition = {position->x, position->y, F32(D(position->z) + 80.0)};
     return {};
 }
 

@@ -92,8 +92,9 @@ struct ItemStatBonus
 // The WORD 0x40dc6e writes, independent of the Item.bmd selector it reads afterwards.
 [[nodiscard]] std::uint16_t ItemStatBonusValueOf(const Kernel::ItemState& item);
 
-// 0x40dc50. It indexes Item.bmd with the signed type: with one outside the table (−1 in an empty place), the original
-// reads memory that is not the table's; MuRet returns an error (Q-C184).
+// 0x40dc50. It indexes Item.bmd with the signed type: −1, an emptied place, reads the untouched start of the table's
+// block, kind 0; with another type outside the table the original reads memory that is not the table's and MuRet
+// returns an error (Q-C184).
 [[nodiscard]] GAME_API Core::Expected<ItemStatBonus, std::string> ItemStatBonusOf(const Kernel::ItemState& item,
                                                                                   const Tables::ItemTable& items);
 

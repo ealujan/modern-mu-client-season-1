@@ -251,6 +251,7 @@ Skills::HeroSkillContext SkillContextOf(const HeroArrivalContext& context)
                                     .models = context.combat.models,
                                     .tickCount = context.tickCount,
                                     .inventory = context.inventory,
+                                    .worldTime = context.worldTime,
                                     .controlDown = context.controlDown,
                                     .send = context.sendSkill,
                                     .terrain = context.combat.terrain,

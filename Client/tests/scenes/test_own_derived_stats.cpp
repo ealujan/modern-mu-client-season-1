@@ -299,8 +299,22 @@ TEST(OwnDerivedStatsTest, TheItemBonusIsBits2And3OfByte1cAndTheKindAt44)
     EXPECT_EQ(bonus.Value().value, 2);
 }
 
-// Q-C184: movsx and the 8,192-entry table: with −1 (an emptied place), a negative type or one of 8,192 or more, the
-// original reads memory that is not the table's. MuRet does not invent that byte.
+// Q-C184 and 0x4bae4a..0x4bae87: the table starts (rand() & 0x3ff) records into a block of 0xbd000 bytes that only the
+// loader writes, from the table on. The record of type −1, an emptied place, is the block's untouched start: kind 0,
+// with the value of the place's leftover byte.
+TEST(OwnDerivedStatsTest, AnEmptiedPlaceReadsTheUntouchedRecordBeforeTheTable)
+{
+    const auto items = ItemsWithKinds({{0, 1}, {0x1fff, 4}});
+
+    const auto bonus = Client::Player::ItemStatBonusOf(Worn(EmptyType, 3), items);
+
+    ASSERT_TRUE(bonus.HasValue()) << bonus.Error();
+    EXPECT_EQ(bonus.Value().kind, 0);
+    EXPECT_EQ(bonus.Value().value, 3);
+}
+
+// Q-C184: movsx and the 8,192-entry table: with another negative type or one of 8,192 or more, the original reads
+// memory that is not the table's. MuRet does not invent that byte.
 TEST(OwnDerivedStatsTest, ATypeOutsideItemBmdIsAnExplicitError)
 {
     const auto items = ItemsWithKinds({});
@@ -309,8 +323,7 @@ TEST(OwnDerivedStatsTest, ATypeOutsideItemBmdIsAnExplicitError)
         std::uint16_t type;
         std::string shown;
     };
-    for (const Outside& outside :
-         {Outside{EmptyType, "el tipo -1 "}, Outside{0x8000, "el tipo -32768 "}, Outside{0x2000, "el tipo 8192 "}})
+    for (const Outside& outside : {Outside{0x8000, "el tipo -32768 "}, Outside{0x2000, "el tipo 8192 "}})
     {
         SCOPED_TRACE(outside.shown);
         const auto bonus = Client::Player::ItemStatBonusOf(Worn(outside.type, 1), items);
@@ -390,7 +403,7 @@ TEST(OwnDerivedStatsTest, ABonusErrorKeepsWhatTheEarlierSlotsAdded)
     OwnCharacterRecord own;
     own.equipment.fill(Worn(EmptyType, 0, 0));
     own.equipment[0] = Worn(1, 1);
-    own.equipment[1] = Worn(EmptyType, 1);
+    own.equipment[1] = Worn(0x2000, 1);
     own.equipment[2] = Worn(2, 1);
 
     const auto added = Client::Player::AddOwnItemStatBonuses(own, &items);
@@ -400,6 +413,15 @@ TEST(OwnDerivedStatsTest, ABonusErrorKeepsWhatTheEarlierSlotsAdded)
     EXPECT_NE(added.Error().find("Q-C184"), std::string::npos);
     EXPECT_EQ(own.word2a, 5);
     EXPECT_EQ(own.word2c, 0);
+
+    // An emptied place that kept its durability and its bonus bits reads kind 0: it adds nothing and the next go on.
+    own.equipment[1] = Worn(EmptyType, 1);
+    Client::Player::ClearOwnItemStatWords(own);
+    ASSERT_TRUE(Client::Player::AddOwnItemStatBonuses(own, &items).HasValue());
+    EXPECT_EQ(own.word2a, 5);
+    EXPECT_EQ(own.word2c, 5);
+    EXPECT_EQ(own.word2e, 0);
+    EXPECT_EQ(own.word30, 0);
 
     OwnCharacterRecord bare;
     bare.equipment.fill(Worn(1, 3, 0));

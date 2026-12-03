@@ -532,6 +532,32 @@ TEST_F(ParticleDrawingTest, Color3BorrowsTheCanonicalReferenceAndZeroSizeStillEm
     for (const auto& corner : m_backend.corners)
         EXPECT_EQ(corner.position, p);
 }
+// 0x5485a3..0x5485f2 and 0x548895: the 0x5f5 reads its own place, which nobody uploads: with no size and components 0
+// it takes 0x620a00(0) and 0x620c10, and its billboard (0x621400) has no size.
+TEST_F(ParticleDrawingTest, TheSmokeOfThePlaceNobodyUploadsIsABillboardWithNoSize)
+{
+    constexpr std::int32_t Puff = 0x5f5;
+    constexpr glm::vec3 At{10, 20, 30};
+    m_particles.All()[0] = Particle{.alive = true,
+                                    .type = Puff,
+                                    .texture = Puff,
+                                    .subtype = 2,
+                                    .scale = 1.5f,
+                                    .position = At,
+                                    .light = {0.5f, 0.5f, 0.5f}};
+    m_library.Put(Puff, {0, 0}, std::uint8_t{0});
+    const auto drawn = Draw();
+    ASSERT_TRUE(drawn.HasValue());
+    ASSERT_GE(m_events.size(), 9u);
+    EXPECT_EQ((std::vector<std::string>(m_events.begin(), m_events.begin() + 9)),
+              (std::vector<std::string>{"metadata:1525", "metadata:1525", "alpha0", "blend-prefix", "helper-f0",
+                                        "helper-b0", "blend-tail", "bind", "begin"}));
+    EXPECT_EQ(m_backend.selector, Puff);
+    EXPECT_EQ(m_backend.completed, 1u);
+    ASSERT_EQ(m_backend.corners.size(), 4u);
+    for (const auto& corner : m_backend.corners)
+        EXPECT_EQ(corner.position, At);
+}
 TEST_F(ParticleDrawingTest, EveryHeightModeUsesOnlyItsNativeComparison)
 {
     struct Case

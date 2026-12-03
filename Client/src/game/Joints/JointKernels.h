@@ -5,6 +5,7 @@
 #include "Math/OriginalRotation.h"
 #include "Kernel/DrawTailState.h"
 #include "Audio/SoundId.h"
+#include "Terrain/TerrainAttributeNeighbours.h"
 
 #include <glm/ext/vector_float3.hpp>
 
@@ -110,6 +111,8 @@ struct VolleyServices
 {
     bool siegeActive = false;
     const Data::Terrain::TerrainAttributes* attributes = nullptr;
+    // What 0x5f82c0 reads before the table with a joint outside the map (Q-C1837).
+    Terrain::TerrainAttributeNeighbours neighbours{};
     std::function<Core::Expected<void, std::string>(const Actors::SkillHitsRequest&)> skillHits{};
 };
 

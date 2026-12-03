@@ -331,6 +331,32 @@ TEST_F(CharacterEffectStepsTest, TheSummonDecalDropsThreeEnergyJoints)
     EXPECT_EQ(summon.life, 18);
 }
 
+// 0x52b9a6 → 0x518900 with the /2 of the 0x1b (0x50455c): three 0x619/2 joints (0x5189bd passes the decal's subtype),
+// with the skill's target as owner.
+TEST_F(CharacterEffectStepsTest, TheTargetDecalOfThe1bDropsThreeEnergyJoints)
+{
+    ASSERT_TRUE(m_effects.CreatePetSummon(m_actor.position, {}, glm::vec3(0.5f), &m_actor, 2).has_value());
+    Client::Effects::ModelEffect& decal = m_effects.Effects()[0];
+
+    const auto stepped = Client::Effects::StepPetSummon(decal, m_joints, &Spawner, m_random);
+
+    ASSERT_TRUE(stepped.HasValue()) << stepped.Error();
+    EXPECT_EQ(m_random.State(), AfterRandoms(7));
+    EXPECT_EQ(decal.life, 19);
+    const auto joints = LiveJoints(m_joints);
+    ASSERT_EQ(joints.size(), 3u);
+    for (std::size_t index = 0; index < joints.size(); ++index)
+    {
+        SCOPED_TRACE(index);
+        EXPECT_EQ(joints[index].type, 0x619);
+        EXPECT_EQ(joints[index].subtype, 2);
+        EXPECT_EQ(joints[index].ownerContext, &m_actor);
+        EXPECT_EQ(joints[index].width, 5.0f);
+        EXPECT_EQ(joints[index].life, 12);
+        EXPECT_EQ(joints[index].maximumCount, 2);
+    }
+}
+
 // 0x52a8a7: the 0x5ac/2 of the 0x35 draws the light's rand(), leaves the life at 10 with the owner alive with 0x400 (at
 // 0 otherwise) and raises +0xd8; every 50 it turns 50 in z, places itself at 80 from the owner (the sine of the
 // unrounded sum, the cosine of the stored float) and 50 higher, and releases a 0x619/9 of width 15 there. The tail

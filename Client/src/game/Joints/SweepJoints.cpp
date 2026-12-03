@@ -106,10 +106,12 @@ Core::Expected<bool, std::string> HitAroundTheHero(Kernel::JointState& joint,
     {
         if (volley.attributes == nullptr)
             return Core::Unexpected(std::string("0x53b57a: faltan los atributos de las celdas (0x7d0d348)"));
-        const auto cell = Terrain::TerrainAttributeQueryAt(*volley.attributes, joint.position.x, joint.position.y);
+        constexpr std::uint16_t Blocked = 0x100;
+        const auto cell = Terrain::TerrainAttributeQueryAt(*volley.attributes, volley.neighbours, joint.position.x,
+                                                           joint.position.y, Blocked);
         if (!cell.HasValue())
-            return Core::Unexpected(std::string("0x53b57a: 0x5f82c0 lee fuera de la tabla de atributos"));
-        constexpr std::uint32_t Blocked = 0x100;
+            return Core::Unexpected(std::string("0x53b57a: 0x5f82c0 lee fuera de la tabla de atributos y de lo que "
+                                                "MuRet representa antes de ella (Q-C1837)"));
         if ((cell.Value() & Blocked) == Blocked)
         {
             constexpr double Cut = static_cast<double>(std::bit_cast<float>(0x3e4ccccdu)); // 0x6b8cfc, 0.2f

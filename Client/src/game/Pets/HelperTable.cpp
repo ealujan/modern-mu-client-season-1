@@ -33,6 +33,7 @@
 #include "Effects/ModelEffects.h"
 #include "Particles/Particles.h"
 #include "Particles/Sprites.h"
+#include "Terrain/TerrainAttributeNeighbours.h"
 #include "Terrain/TerrainCulling.h"
 #include "Terrain/TerrainLighting.h"
 #include "Particles/WeaponSparkKernels.h"
@@ -302,8 +303,9 @@ Core::Expected<void, std::string> ShakeTheEarth(Kernel::HelperState& helper, con
                                       F32(static_cast<double>(offset.z) + static_cast<double>(helper.position.z)));
                 const auto type =
                     static_cast<std::int16_t>(Effects::FirstGroundStoneEffect + (context.random.Next() & 1));
-                const auto created = effects.CreateGroundStone(type, place, helper.angles, helper.light,
-                                                               terrain.attributes.get(), context.random);
+                const auto created =
+                    effects.CreateGroundStone(type, place, helper.angles, helper.light, terrain.attributes.get(),
+                                              Terrain::TerrainAttributeNeighboursOf(terrain), context.random);
                 if (!created.HasValue())
                 {
                     return Core::Unexpected("0x44554a → " + created.Error());

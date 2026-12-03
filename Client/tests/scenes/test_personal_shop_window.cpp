@@ -81,6 +81,7 @@ constexpr std::uint32_t Seed = 0x5a0e;
 // A 1 × 3 staff, a 1 × 1 potion and one that cannot be traded (0x1c17), 1 × 1.
 constexpr std::uint16_t StaffType = 0x0a05;
 constexpr std::uint16_t PotionType = 0x1c00;
+constexpr std::uint16_t DarkHorseType = 0x1a04;
 constexpr std::uint16_t UntradableType = 0x1c17;
 // The inventory window at (0x1c2, 0), with its grid at (x + 15, y + 200), and the shop's at (0x104, 0), with its grid
 // at (x + 15, y + 0x6e).
@@ -217,8 +218,8 @@ public:
 struct ShopWorld
 {
     Client::Kernel::WorldState world;
-    Client::Tables::ItemTable items =
-        Client::Tests::ItemTableOf({{StaffType, 1, 3, 0}, {PotionType, 1, 1, 0xff}, {UntradableType, 1, 1, 0xff}});
+    Client::Tables::ItemTable items = Client::Tests::ItemTableOf(
+        {{StaffType, 1, 3, 0}, {PotionType, 1, 1, 0xff}, {UntradableType, 1, 1, 0xff}, {DarkHorseType, 1, 1, 0xff}});
     Client::Tables::TextTable texts = Client::Tests::MakeTextTable(ShopTexts());
 };
 
@@ -911,6 +912,29 @@ TEST_P(PersonalShopWindowTest, DroppingOnTheShopAsksForThePrice)
     EXPECT_EQ(Runtime().lastSoundId, Client::Audio::SoundId{0x1d});
     EXPECT_EQ(Shops().dialogMode, 0);
     EXPECT_TRUE(sent.empty());
+}
+
+// 0x5dc7c3 → 0x54db15..0x54db3a: the horse's value is its level (0x72397c, which the A9 writes) by 0x422930, in any
+// mode. A typed price below it opens warning 0x99.
+TEST_P(PersonalShopWindowTest, TheDarkHorsesValueComesFromItsLevel)
+{
+    OpenTheShop(Client::Ui::PersonalShopPanel);
+    Runtime().items.dialogItem.id = DarkHorseType;
+    Runtime().pets[Client::Kernel::DarkHorsePetStats].level = 3;
+    const auto value = Client::Items::ItemPrice(Runtime().items.dialogItem, shop->items, 2,
+                                                Client::Items::PetPriceLevels{.raven = 0, .horse = 3});
+    ASSERT_TRUE(value.HasValue()) << value.Error();
+    ASSERT_GT(value.Value(), 0U);
+    Shops().dialogMode = Client::PersonalShop::ShopPriceMode;
+    ThePriceIsTyped(static_cast<std::int32_t>(value.Value() - 1));
+
+    const auto stepped = Step(NowhereX, NowhereY, false);
+
+    ASSERT_TRUE(stepped.HasValue()) << stepped.Error();
+    EXPECT_EQ(Runtime().dialogs.current, Client::Ui::MoneyTextDialog);
+    EXPECT_EQ(Client::Ui::DialogRow(Runtime().dialogBox, 0),
+              "precio " + Client::Ui::FormatZen(value.Value() - 1) + " zen");
+    EXPECT_EQ(Runtime().trade.warningKind, 6);
 }
 
 // Warning 6 (0x5dc7e9, the low price one) with its answer: the no opens the price dialog again; the yes sets the price

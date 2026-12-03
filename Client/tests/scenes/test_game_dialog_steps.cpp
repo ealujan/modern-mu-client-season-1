@@ -1143,17 +1143,34 @@ TEST_P(LeaveNumberTest, NoClearsTheBufferButNotTheEdit)
     EXPECT_EQ(Client::Ui::CStringOf(Input().messageBuffer), "");
 }
 
-// 0x62a91c: 0x6d5e2c at −1 (the .data one) reads before 0x787a5e8 (Q-C1296), and without a sender it stops.
-TEST_P(LeaveNumberTest, WithoutAMemberOrRequestsItCuts)
+// 0x62a91c: 0x6d5e2c at −1 (the .data one) reads the ten bytes before 0x787a5e8, which nothing writes (Q-C1296): the
+// name goes in zeros.
+TEST_P(LeaveNumberTest, WithoutAMemberItSendsANameOfZeros)
 {
     Runtime().guild.kickMember = -1;
-    const auto outside = m_tested->Click(YesX, ButtonY);
-    ASSERT_FALSE(outside.HasValue());
-    EXPECT_NE(outside.Error().find("0x62a91c"), std::string::npos) << outside.Error();
-    EXPECT_TRUE(m_tested->requests.requests.empty());
+    ASSERT_TRUE(m_tested->Click(YesX, ButtonY).HasValue());
+    ASSERT_EQ(m_tested->requests.requests.size(), 1u);
+    EXPECT_EQ(m_tested->requests.requests[0].bytes, LeaveBytes("", std::string_view("1234567\0 t", 10)));
+    EXPECT_EQ(Runtime().dialogs.current, 0);
+    EXPECT_EQ(Input().numberField.text.Value(), "");
+}
+
+// Any other slot outside the 80 reads other memory (Q-C1296), and without a sender it stops.
+TEST_P(LeaveNumberTest, WithASlotOutsideTheTableOrWithoutRequestsItCuts)
+{
+    for (const std::int32_t member : {-2, 80})
+    {
+        Runtime().dialogs.current = LeaveDialog;
+        Runtime().guild.kickMember = member;
+        const auto outside = m_tested->Click(YesX, ButtonY);
+        ASSERT_FALSE(outside.HasValue()) << member;
+        EXPECT_NE(outside.Error().find("0x62a91c"), std::string::npos) << outside.Error();
+        EXPECT_TRUE(m_tested->requests.requests.empty());
+    }
 
     // The stop leaves the EDIT already empty (GetText and SetText(0) go before the name).
     EXPECT_EQ(Input().numberField.text.Value(), "");
+    Runtime().dialogs.current = LeaveDialog;
     Runtime().guild.kickMember = KickedSlot;
     Client::Kernel::LatchTheLeftButton(Runtime().mouse, true, true);
     const auto withoutRequests = Client::Hud::StepTheGameDialogs(GameUiContext{.world = m_tested->world,

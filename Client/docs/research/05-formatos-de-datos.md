@@ -398,7 +398,10 @@ que lo traen (World6 no tiene). Se lee un byte por celda desde el byte `0x43C` d
 1,5 (por 3 en el mundo `0x37`, World56), sin dar vuelta las filas y sin mirar la cabecera del BMP
 (Q-C02). Contra la memoria de Devias, desde `0x43C` dan las 65.536 alturas de `s31_height.bin`;
 desde donde dice `bfOffBits` (el byte `0x43A` del archivo, en los 17 de 8 bits), 52.139 de ellas
-salen distintas.
+salen distintas. La cabecera, los bytes 4 a `0x43b` del archivo, queda copiada en `0x7d0ced8`
+(`0x5f9212`), `0x38` bytes antes de la tabla de atributos: MuRet la guarda
+(`TerrainHeights::bitmapHeader`) porque los lectores sin máscara de la tabla la alcanzan con una
+celda fuera del mapa (07 Q-C1837).
 
 **El corrimiento del pasto** (`0x5f8300`, que llama el cargador del `.map`; *estático*). Antes de
 leer el archivo pone las capas en sus valores por defecto (la capa 1 en 0, la 2 en `0xFF` y el alfa
