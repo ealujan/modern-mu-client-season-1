@@ -32,6 +32,8 @@
 //   [Audio]
 //   SoundOnOff = 1              ; 1 for effects, 0 to turn them off
 //   MusicOnOff = 1              ; 1 for music, 0 to turn it off
+//   [Login]
+//   ID = cuenta                 ; the saved account the login starts with (the registry's ID, 0x4b928c)
 //   [Log]
 //   Path = muret-client.log
 //
@@ -40,8 +42,9 @@
 // Windows line end are accepted. A pair of double quotes around a path or the host is stripped (what Explorer's
 // "Copy as path" gives); a lone quote stays part of the value. Errors, naming their line: a line that is neither
 // `[Section]` nor `Key = value`, a section or key that does not exist, a repeated key or one without a value, a value
-// that cannot be read, a \r without \n, a path with control characters or that is not UTF-8, and a host that is not
-// visible ASCII (ParseHost).
+// that cannot be read, a \r without \n, a path with control characters or that is not UTF-8, a host that is not
+// visible ASCII (ParseHost), and a saved account that is not UTF-8, has control characters or passes
+// FrontEnd::MaxCredentialBytes in the code page.
 //
 // The parser is our own, not inih (CODING_RULES §10; step 1 of CL3.4 in the CL3 plan). The vcpkg port (inih 62)
 // builds with its meson defaults. What rules it out: the line length is fixed at build time (max_line_length = 200)
@@ -84,6 +87,10 @@ struct ClientConfig
     // [Audio] SoundOnOff and MusicOnOff. The official launcher starts them on.
     bool soundOnOff = true;
     bool musicOnOff = true;
+    // [Login] ID, in the bytes of the code page (Core::EncodeWindows1252Xp): the 10 that fit, with their 0, in the 11
+    // of 0x57630a0 (RegQueryValueExA with 0xb at 0x4b92cd). Nothing in main.exe writes the registry's value: the
+    // launcher does (02). Empty: not given.
+    std::string savedAccount;
     // [Log] Path. Empty: muret-client.log next to the executable.
     std::optional<std::filesystem::path> logPath;
 };

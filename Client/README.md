@@ -77,7 +77,7 @@ cliente dibuja texto desde la CL5.4, que conecta todo esto en `main.cpp`.
 Desde la CL5.4, con una carpeta de datos (`--data` o `[Data] Path`), `Main` corre las escenas del
 original en un `Scenes::SceneManager`, con la tabla de transiciones de `DAT_006d5dc8`: la carga
 (`LoadingScene`, con su UI de 800 × 600 y la barra), el login (`LoginScene`: los fondos, la arena
-y los tres textos de abajo, con la versión de MuRet) y una selección vacía, adonde va el login
+y los tres textos de abajo, con la versión del original, 1.02i) y una selección vacía, adonde va el login
 aceptado. Antes de la ventana lee `Text.bmd` y elige la fuente, como `WinMain`. El mundo detrás
 del login es un dato de la escena (el mapa 55, `World56`), que dibuja la CL7; hasta entonces, ahí
 queda el negro. Sin carpeta de datos, `Main` sigue con la escena de prueba, como en CI.
@@ -245,8 +245,8 @@ FontFile = /usr/share/fonts/truetype/dejavu/DejaVuSans.ttf
 
 Se ve la carga (cinco imágenes y la barra, que avanza una vez por paso, así que dura menos de
 medio segundo) y el login: los fondos, la arena que corre y los tres textos de abajo, con la
-versión de MuRet en vez de la del original. Una textura que falta corta `Main` con su nombre. Con
-un host, además, la escena de login conecta al entrar y muestra su UI: la lista de servidores, un
+versión del original, "1.02i" (la de MuRet la da `Main --version`). Una textura que falta corta
+`Main` con su nombre. Con un host, además, la escena de login conecta al entrar y muestra su UI: la lista de servidores, un
 clic en un grupo y otro en un servidor, y la ventana de la cuenta y la clave (Tab cambia de campo
 y Enter manda). Con el login aceptado pasa a la selección, que pide la lista de personajes y los
 muestra en sus lugares (CL6.3).
@@ -399,6 +399,9 @@ BoldFontFile = negrita.ttf ; su negrita (sin darla, se ensancha la de FontFile)
 SoundOnOff = 1           ; efectos: 1 encendidos, 0 apagados
 MusicOnOff = 1           ; música: 1 encendida, 0 apagada
 
+[Login]
+ID = micuenta            ; la cuenta guardada con la que arranca el login
+
 [Log]
 Path = muret-client.log
 ```
@@ -416,6 +419,7 @@ Path = muret-client.log
 | `[Video] BoldFontFile` | ninguna | la de la negrita. Sin darla, la negrita es la de `FontFile` ensanchada un píxel, como la que simula Windows |
 | `[Audio] SoundOnOff` | 1 | efectos de sonido; `0` los apaga sin cambiar el volumen configurado en las opciones |
 | `[Audio] MusicOnOff` | 1 | música de fondo; `0` la apaga. Si música y efectos están apagados, no se abre el dispositivo de audio |
+| `[Login] ID` | ninguna | la cuenta guardada, el valor `ID` del registro del original: el login arranca con ella en la cuenta y el foco en la clave. Hasta 10 bytes en la página de códigos (CP1252); la clave no se guarda nunca |
 | `[Log] Path` | `muret-client.log` junto al ejecutable | el archivo del log |
 
 Una ruta relativa de la config (`[Data] Path`, `[Log] Path` y las dos fuentes) se toma desde la

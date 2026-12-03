@@ -50,6 +50,14 @@ void SubmitCredentials(const Credentials& credentials, LoginFlow& flow, ISession
         session.Log().Warning("se ignoran la cuenta y la clave: {}", NotAwaitedPlural);
         return;
     }
+    // 0x641caf: only with [0x57678c0] at 2, and an F1 03, 04, 05 or 12 leaves another value there.
+    if (flow.accountReplyState)
+    {
+        session.Log().Warning("the account and the password are ignored: an account reply left the session state at "
+                              "{:#04x} (0x641caf)",
+                              *flow.accountReplyState);
+        return;
+    }
     // Un envío periódico puede haber cerrado el GS en el Poll de este mismo frame.
     // Su Closed se despacha en el siguiente: hasta entonces se conservan estado y resultado.
     if (!session.IsOpen())

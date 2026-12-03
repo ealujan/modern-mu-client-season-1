@@ -27,6 +27,7 @@
 #include <optional>
 #include <span>
 #include <string>
+#include <string_view>
 #include <utility>
 
 namespace Client::FrontEnd
@@ -73,10 +74,11 @@ constexpr int TitleTop = 80;
 constexpr Render::Text::TextStyle LabelStyle{Render::Text::FontKind::OtherFace12,
                                              Render::Text::TextColors{.text = Render::PackedColor{0xffffffff}}};
 
+// Without a filter (+0x4c at 0, 0x45a210): every WM_CHAR of the code page goes in.
 Ui::OldEdit CredentialEdit(bool password)
 {
     Ui::OldEdit edit;
-    edit.text = Ui::TextField(FrontEnd::MaxCredentialBytes, password);
+    edit.text = Ui::TextField(FrontEnd::MaxCredentialBytes, password, Ui::TextField::Charset::Windows1252Xp);
     edit.base.width = EditWidth;
     edit.base.height = EditHeight;
     edit.textColor = EditTextColor;
@@ -109,12 +111,17 @@ LoginWindow::LoginWindow(Ui::TextureSizes sizes, const Tables::TextTable* texts)
 {
 }
 
-void LoginWindow::Arm()
+void LoginWindow::Arm(std::string_view savedAccount)
 {
     m_open = false;
-    m_account.text.SetText({});
-    m_password.text.SetText({});
     m_focus = LoginFocus::Account;
+    m_account.text.SetText(savedAccount);
+    m_password.text.SetText({});
+    // 0x641696..0x6416bb: by the saved account's strlen.
+    if (!savedAccount.empty())
+    {
+        FocusOn(LoginFocus::Password);
+    }
 }
 
 void LoginWindow::Open()

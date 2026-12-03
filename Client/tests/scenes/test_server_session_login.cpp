@@ -41,6 +41,7 @@
 #include <gtest/gtest.h>
 
 #include <algorithm>
+#include <array>
 #include <chrono>
 #include <cstddef>
 #include <cstdint>
@@ -373,6 +374,77 @@ TEST(ServerSessionTest, WhatDoesNotReadFromTheGameServerIsIgnored)
 
     EXPECT_EQ(tested.Warnings(), (Lines{"[warning] se ignora el saludo del GameServer (F1 00): no se puede leer",
                                         "[warning] se ignora el resultado del login (F1 01): no se puede leer"}));
+}
+
+// The rows of 0x4e2d9c, 0x4e2df4, 0x4e2e74 and 0x4e2f24: the F1 12, 03, 04 and 05 reach the session in any state,
+// in clear too, and each leaves in [0x57678c0] its value, which the session's own state does not show.
+TEST(ServerSessionTest, TheAccountRepliesLeaveTheirState)
+{
+    Harness tested(IdentityObfuscation::Shared());
+    ASSERT_NO_FATAL_FAILURE(tested.ReachWaitingCredentials());
+    EXPECT_EQ(tested.session.AccountReplyState(), std::nullopt);
+    // A struct and not a std::pair, which MSVC warns about (C4242) when built from int literals.
+    struct Reply
+    {
+        std::uint8_t subcode;
+        std::uint8_t state;
+    };
+    const std::array<Reply, 4> replies{{{0x12, 0x0c}, {0x03, 0x3f}, {0x04, 0x41}, {0x05, 0x45}}};
+
+    for (const auto& [subcode, state] : replies)
+    {
+        tested.socket.reads = {Bytes({0xC1, 0x05, 0xF1, subcode, 0x00})};
+        static_cast<void>(tested.session.Poll());
+        EXPECT_EQ(tested.session.AccountReplyState(), std::optional<std::uint8_t>{state}) << static_cast<int>(subcode);
+    }
+
+    EXPECT_EQ(tested.session.State(), SessionState::WaitingCredentials);
+    EXPECT_TRUE(tested.Warnings().empty());
+}
+
+// 0x641caf: the login goes out only with [0x57678c0] at 2, and an account reply leaves another value there: the OK
+// sends nothing, until the OK of a notice that opens the account again writes the 2 (0x6435ff).
+TEST(ServerSessionTest, AnAccountReplyHoldsTheLoginUntilANoticeWritesTheStateAgain)
+{
+    Harness tested(IdentityObfuscation::Shared());
+    ASSERT_NO_FATAL_FAILURE(tested.ReachWaitingCredentials());
+    tested.socket.reads = {Bytes({0xC1, 0x05, 0xF1, 0x12, 0x01})};
+    static_cast<void>(tested.session.Poll());
+
+    tested.session.SubmitCredentials(TheCredentials());
+    EXPECT_EQ(tested.session.State(), SessionState::WaitingCredentials);
+    EXPECT_EQ(tested.GameServerReads().packets.size(), 0u);
+    EXPECT_EQ(tested.Warnings(), Lines{"[warning] the account and the password are ignored: an account reply left "
+                                       "the session state at 0x0b (0x641caf)"});
+    EXPECT_FALSE(tested.LoggedTheCredentials());
+
+    tested.session.AwaitCredentialsAgain();
+    EXPECT_EQ(tested.session.AccountReplyState(), std::nullopt);
+    tested.session.SubmitCredentials(TheCredentials());
+    EXPECT_EQ(tested.session.State(), SessionState::WaitingLoginResult);
+    EXPECT_EQ(tested.GameServerReads().packets.size(), 1u);
+}
+
+// Every write of the state takes the place of what an account reply left: the accepted login's 0x14 (0x4e2ba9), and
+// the 0 of a new round (0x6349e5).
+TEST(ServerSessionTest, TheNextStateWriteReplacesTheAccountReply)
+{
+    Harness tested(IdentityObfuscation::Shared());
+    ASSERT_NO_FATAL_FAILURE(tested.ReachLoginResult());
+    tested.socket.reads = {Bytes({0xC1, 0x05, 0xF1, 0x05, 0x01})};
+    static_cast<void>(tested.session.Poll());
+    ASSERT_EQ(tested.session.AccountReplyState(), std::optional<std::uint8_t>{std::uint8_t{0x44}});
+
+    tested.socket.reads = {FromTheGameServer(LoginResult(1), tested.gameServerSends)};
+    static_cast<void>(tested.session.Poll());
+    EXPECT_EQ(tested.session.State(), SessionState::LoggedIn);
+    EXPECT_EQ(tested.session.AccountReplyState(), std::nullopt);
+
+    tested.socket.reads = {Bytes({0xC1, 0x05, 0xF1, 0x05, 0x01})};
+    static_cast<void>(tested.session.Poll());
+    ASSERT_EQ(tested.session.AccountReplyState(), std::optional<std::uint8_t>{std::uint8_t{0x44}});
+    tested.session.Start();
+    EXPECT_EQ(tested.session.AccountReplyState(), std::nullopt);
 }
 
 // An 11-byte account does not fit in the login (neither ReadCredentials nor the TextField let it through): the

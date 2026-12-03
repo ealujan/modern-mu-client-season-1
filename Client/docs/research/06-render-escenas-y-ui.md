@@ -4222,7 +4222,8 @@ la cuenta (abajo).
    ni `0x554000` la cambian, así que el fondo con alfa `0x80` no oscurece nada (Q-C80). Van
    apoyados abajo: y = `479 − cy · 640 / W` (con W, no con H:
    Q-C60). El 454 termina en x = 335 (`335 − cx · 640 / W`), el 455 empieza ahí y el 456, armado con
-   la versión (`DAT_057630ac`, 02), va en x = 0. Las divisiones son enteras y sin signo, y los
+   la versión (`DAT_057630ac`, "1.02i" en este ejecutable, [02](02-arranque-y-ciclo-de-vida.md);
+   MuRet: `App::LoginVersionOf`), va en x = 0. Las divisiones son enteras y sin signo, y los
    textos se copian a un buffer de 100 bytes de la pila (Q-C61);
 7. el fundido: con `DAT_07d3a0cc` en 1 y la cuenta `DAT_006d5e30` debajo de 16, `glColor3f(k;
    0,9 k; 0,8 k)` con k = (16 − cuenta) / 16 (el 1/16 de `0x6b8850`); con 16, la bandera pasa a 2.
@@ -5958,8 +5959,11 @@ CL4.R). Si no, el aviso `0x70`. Con la versión distinta, cierra la ventana de l
   campos: ni mostrar la ventana (`0x641830`, con el `F1 00`), ni el emisor (`0x641bf0`), ni
   cancelar (`0x642810`), ni el OK de un aviso (`0x643560`) los tocan, y mostrarla tampoco mueve el
   foco: la clave tecleada queda en su `EDIT` hasta que el login se arma de nuevo (Q-C1838). MuRet:
-  `LoginWindow::Arm` (los dos vacíos y el foco en la cuenta; la cuenta guardada no se modela,
-  P-C547), `Open`, `FocusOn` y `Close`.
+  `LoginWindow::Arm` con la cuenta guardada (`SceneContext::savedAccount`, que sale de `[Login] ID`
+  de `muret-client.ini`, [02](02-arranque-y-ciclo-de-vida.md): sin la clave, los dos vacíos y el foco
+  en la cuenta; `LoginWindowTest.ArmingWritesTheSavedAccountAndFocusesThePassword` y
+  `LoginSceneSessionTest.TheSavedAccountFillsTheLoginOnEachEntry`; P-C547 cerrado), `Open`, `FocusOn`
+  y `Close`.
 - **Los campos** son dos controles `EDIT` de Win32 de verdad, hijos de la ventana del juego
   (`0x467fe0`, `CreateWindowExA` con `WS_CHILD | WS_VISIBLE`), dibujados a un DIB y de ahí al juego;
   viven en el objeto de `DAT_057634fc` (`+4` la cuenta, `+0xf0` la clave), que arma `WinMain` y
@@ -5980,7 +5984,11 @@ CL4.R). Si no, el aviso `0x70`. Con la versión distinta, cierra la ventana de l
   madre del campo (`+0x84`), como `WM_CHAR`; con `+0x44` prendido, Tab pasa el foco al control de
   `+0x98` (`0x467cdf`) y Enter llama a `0x490b40` (sin seguir). Si en el login `+0x44` está
   prendido, sin leer. Los filtros de solo dígitos o de letras y dígitos en mayúscula (`+0x4c`)
-  quedan en 0 en estos campos (los pone en 0 la base, `0x45a210`), así que el resto pasa. El
+  quedan en 0 en estos campos (los pone en 0 la base, `0x45a210`), así que el resto pasa: cualquier
+  letra de la página de códigos, un byte cada una, que el emisor copia al `F1 01` tal cual
+  (`0x641bf0` con `0x4c1690`). MuRet: los dos campos son `TextField::Charset::Windows1252Xp`, como los
+  demás `EDIT` (`LoginWindowTest.TheFieldsTakeTheLettersOfTheCodePage` y
+  `LoginSceneSessionTest.AnAccountWithAccentsTravelsInTheBytesOfTheCodePage`; P-C549 cerrado). El
   carácter de la clave no se cambia (`EM_SETPASSWORDCHAR` no aparece): el de Windows (*inferido*:
   asteriscos). El IME queda apagado al arrancar (`ImmSetConversionStatus(…, 0, 0)` en `WinMain`).
 - **Por frame** (`0x6418b0`): un clic sobre un campo le da el foco; OK (`+0x23a`) o Enter (`==
@@ -10557,13 +10565,18 @@ lado, el color y el alfa del último paso del juego, quietas (Q-C233).
 - **`0x549130` y `0x5fb2f0`.** `World::DrawGroundMarks` y `World::DrawTerrainDecal`, en `0x5fc365`, entre
   el estado de `0x5fc35b..0x5fc360` y el depth test de `0x5fc36a`. El juego sube `Effect\blood01.tga` al
   `0x5e3` con las texturas de efectos (`0x61d7aa`, `EffectTextureSet`, CL9 hito 3) y el byte `+0x28` sale de
-  los componentes que guardó `GameModels`; un slot que no subió corta en `0x549152`. La selección no lo sube y
-  el login no dibuja las marcas (P-C49 c).
+  los componentes que guardó `GameModels`; un slot que no subió corta en `0x549152`. La selección y el login
+  no lo suben: dibujan las marcas con los componentes de la tabla compartida, que `0x61cc50` no suelta
+  (`CharacterSelectScene` desde el 2026-12-02; `LoginScene::DrawTheGroundMarks`, en `0x635201`, desde el
+  2026-12-03, sin depth test y con el depth test de vuelta para los modelos; P-C49 c cerrado). El pase del pasto
+  que `0x5fc260(0)` corre antes no dibuja nada en el login ([El terreno del login](#el-terreno-del-login)).
 
 Tests: `GroundMarksTest` y `TerrainDecalTest`;
 `GameSceneDrawTest.TheReferenceMapsDrawTheTerrainTheGrassTheGroundMarksAndTheObjects`,
 `ALiveGroundMarkStopsWhereMuRetDoesNotKnowItsTexture` y `TheStepAgesTheGroundMarksAfterTheCharacters`,
-en Lorencia y Devias; y `MapLoadTest.TheGroundMarksSurviveTheMapLoad`.
+en Lorencia y Devias; `MapLoadTest.TheGroundMarksSurviveTheMapLoad`; y
+`CharacterSelectSceneTest.DrawsTheGroundMarksTheGameLeftOn` y
+`LoginSceneModelsTest.DrawsTheGroundMarksTheGameLeftOn`.
 
 ### El recorrido de la cámara
 

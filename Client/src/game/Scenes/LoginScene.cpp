@@ -40,6 +40,7 @@
 #include "Render/OriginalQuad.h"
 #include "Render/OriginalSkewedQuad.h"
 #include "Render/Billboard.h"
+#include "Render/ModelBatch.h"
 #include "Render/PackedColor.h"
 #include "Render/Pass3D.h"
 #include "Render/SpriteBatch.h"
@@ -127,6 +128,8 @@
 #include "WorldObjects/WorldObjects.h"
 #include "Terrain/TerrainAttributeNeighbours.h"
 #include "Terrain/WorldTerrain.h"
+#include "Terrain/GroundMarks.h"
+#include "Assets/ModelTextureTable.h"
 #include "Audio/SoundId.h"
 #include "Sound/SoundIds.h"
 #include "Kernel/JointRequest.h"
@@ -506,7 +509,7 @@ Core::Expected<void, std::string> LoginScene::Enter()
     }
     m_serverList.Arm();
     m_menuBar.Close();
-    m_login.Arm();
+    m_login.Arm(m_context.savedAccount);
     m_notice.Close();
     m_escape.Arm(Ui::NewUiMode::Login);
     // 0x644120 with the globals (0x6446e0) and 0x63f020, which reads credit.bmd (in MuRet, GameData).
@@ -1437,6 +1440,8 @@ void LoginScene::OnNoticeClosed(Ui::NoticeId notice)
         {
             OpenLogin(followUp == Ui::NoticeFollowUp::ReopenAtPassword ? FrontEnd::LoginFocus::Password
                                                                        : FrontEnd::LoginFocus::Account);
+            // 0x6435ff: and the state goes back to 2.
+            m_session->AwaitCredentialsAgain();
         }
         return;
     case Ui::NoticeFollowUp::Quit:
@@ -1663,6 +1668,7 @@ void LoginScene::Render(Render::Frame::SceneCanvas& canvas, float alpha)
         // 0x5fc260(0): the terrain, before the characters.
         m_terrain.DrawTerrain(canvas.models, canvas.frameClock, m_terrainRange, polygon, CameraState().fixedHeight,
                               &DynamicLight().Lighting());
+        DrawTheGroundMarks(canvas.models);
         DrawTheModels(canvas, alpha);
     }
     canvas.flushModels();
@@ -1747,6 +1753,38 @@ void LoginScene::Render(Render::Frame::SceneCanvas& canvas, float alpha)
     {
         Ui::DrawGameCursor(sprites, *m_context.input, canvas.screen);
     }
+}
+
+// The grass pass before them (0x5fc332..0x5fc353) draws nothing in this view: no cell of it has layer 1 at 0 or 1,
+// the only ones with a texture in World56 (06 § El terreno del login).
+void LoginScene::DrawTheGroundMarks(Render::ModelBatch& batch)
+{
+    const Terrain::WorldTerrain* terrain = m_terrain.Terrain();
+    if (terrain == nullptr || !terrain->heights)
+    {
+        return;
+    }
+    // 0x620870 and 0x6208d0: without depth test and with culling, which 0x549130's blending turns off.
+    Render::ModelDrawState marksState = batch.State();
+    marksState.depthTest = false;
+    marksState.cullEnabled = true;
+    batch.SetState(marksState);
+    // The byte +0x28 of their slot in the shared texture table: Effect\blood01.tga (0x5e3), which 0x61cc50 keeps.
+    const Assets::ModelTextureTable& textureTable = States().assets.fauna.TextureTable();
+    const auto components = [&textureTable](std::int32_t slot) -> std::optional<std::uint8_t>
+    {
+        const auto metadata = textureTable.Metadata(static_cast<std::uint32_t>(slot));
+        return metadata ? std::optional(metadata->components) : std::nullopt;
+    };
+    if (auto marked = Terrain::DrawGroundMarks(batch, States().terrain.groundMarks, *terrain->heights, components);
+        !marked.HasValue())
+    {
+        m_failure = marked.Error() + ", en el login";
+    }
+    // 0x620850: the depth test back.
+    Render::ModelDrawState afterMarks = batch.State();
+    afterMarks.depthTest = true;
+    batch.SetState(afterMarks);
 }
 
 void LoginScene::ReportParticleFailure(const Particles::ParticleDrawingFailure& failure)
@@ -2178,7 +2216,10 @@ void LoginScene::Leave()
 
 std::optional<Kernel::SceneId> LoginScene::Next() const
 {
-    if (m_session != nullptr && m_session->State() == FrontEnd::SessionState::LoggedIn)
+    // 0x634daf: only with [0x57678c0] at 0x14, which an F1 03, 04, 05 or 12 that arrives after the login's result
+    // overwrites: the login stays.
+    if (m_session != nullptr && m_session->State() == FrontEnd::SessionState::LoggedIn &&
+        !m_session->AccountReplyState())
     {
         return Kernel::SceneId::CharacterSelect;
     }

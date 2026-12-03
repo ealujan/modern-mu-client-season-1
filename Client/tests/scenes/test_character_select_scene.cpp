@@ -634,6 +634,52 @@ TEST(CharacterSelectSceneTest, DrawsNothingBeforeTheList)
     EXPECT_TRUE(tested.Frame().empty());
 }
 
+// 0x6342cb and 0x63469c compare [0x57678c0] with 0x33: an F1 12 leaves it below (0x0b..0x0d) and the selection, with
+// its list and its characters, stops stepping and drawing; an F1 03 leaves it above (0x3f) and it goes on.
+TEST(CharacterSelectSceneTest, AnAccountReplyBelowTheListsStateSleepsTheSelection)
+{
+    Harness tested;
+    ASSERT_NO_FATAL_FAILURE(tested.ReachTheChoice());
+    ASSERT_FALSE(tested.Frame().empty());
+
+    tested.Receive(Client::Tests::Bytes({0xC1, 0x05, 0xF1, 0x12, 0x01}));
+
+    EXPECT_EQ(tested.online.session.State(), SessionState::ChoosingCharacter);
+    EXPECT_TRUE(tested.Frame().empty());
+    EXPECT_TRUE(tested.scene->HoldsTheLastFrame());
+
+    tested.Receive(Client::Tests::Bytes({0xC1, 0x05, 0xF1, 0x03, 0x00}));
+
+    EXPECT_FALSE(tested.Frame().empty());
+    EXPECT_FALSE(tested.scene->HoldsTheLastFrame());
+}
+
+// And from 0x33 on without the list: an F1 03 that arrives ahead of the F3 00 wakes the selection, which loads its
+// world (0x6342d5 → 0x633f20) and draws it without characters; the list then builds them in it.
+TEST(CharacterSelectSceneTest, AnAccountReplyAboveTheListsStateWakesTheSelectionWithoutItsList)
+{
+    SelectionWithItsWorld with;
+    Harness tested(true, false, false, &with.selection, &with.world, &with.cloth);
+    ASSERT_NO_FATAL_FAILURE(tested.Enter());
+    tested.Step();
+    ASSERT_TRUE(tested.Frame().empty());
+
+    tested.Receive(Client::Tests::Bytes({0xC1, 0x05, 0xF1, 0x03, 0x00}));
+
+    ASSERT_FALSE(tested.scene->Failure().has_value()) << *tested.scene->Failure();
+    EXPECT_EQ(tested.online.session.State(), SessionState::WaitingCharacterList);
+    EXPECT_TRUE(with.selection.IsInitialized());
+    EXPECT_FALSE(tested.Frame().empty());
+    EXPECT_TRUE(PartVertices(tested.Frame()).empty());
+
+    tested.online.ReceiveTheList(Bare(TwoCharacters()));
+    tested.Step();
+
+    ASSERT_FALSE(tested.scene->Failure().has_value()) << *tested.scene->Failure();
+    EXPECT_EQ(tested.online.session.AccountReplyState(), std::nullopt);
+    EXPECT_FALSE(PartVertices(tested.Frame()).empty());
+}
+
 // And without 0x634680's true, 0x637700 does not present the frame (0x6385e1..0x6385f7): the clear is not seen and
 // the login's last one stays. The scene holds the frame until a step saw the list, like the login with the connect
 // (Q-C85): the list that arrived in a Poll without a step has not placed the characters yet.

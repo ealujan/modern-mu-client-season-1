@@ -105,7 +105,13 @@ void SelectionState::BeginSelection()
 {
     m_scene = Terrain::CullingScene::CharacterSelect;
     m_receivedList = false;
+    m_awakeWithoutTheList = false;
     m_initialized = false;
+}
+
+void SelectionState::WakeWithoutTheList()
+{
+    m_awakeWithoutTheList = true;
 }
 
 void SelectionState::EnterLogin()
@@ -133,7 +139,7 @@ SelectionState::InitializeSelection(SelectionMapLoader load, const std::filesyst
                                     Terrain::TerrainState& terrain, Camera::GameCameraInput& input,
                                     Crt::CrtRandom* random, Assets::FaunaModels* faunaModels)
 {
-    if (m_initialized || !m_receivedList)
+    if (m_initialized || !(m_receivedList || m_awakeWithoutTheList))
     {
         return {};
     }

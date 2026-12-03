@@ -35,7 +35,19 @@ struct LoginFlow
     std::optional<std::uint8_t> createResult;
     std::optional<std::uint8_t> deleteResult;
     std::optional<std::uint8_t> deletingSlot; // the slot of the F3 02 that went out
+    // [0x57678c0] while it holds what an F1 03, 04, 05 or 12 wrote there (0x0b..0x0d and 0x3e..0x47), a value no
+    // SessionState stands for, until the next write of the state. Its readers: the login's sender (0x641caf, only with
+    // 2), the login's step (0x634daf, only with 0x14) and the selection's step and draw (0x6342cb and 0x63469c, from
+    // 0x33 on).
+    std::optional<std::uint8_t> accountReplyState;
+    // 0x57677e4 and 0x57635b0: the texts of an F1 03 and of an F1 04 with result 1. Nobody reads them and nothing
+    // empties them; they do not go to the log.
+    std::string passwordQuestion;
+    std::string passwordAnswer;
 };
+
+// [0x57678c0] from which the selection steps and draws (0x6342cb and 0x63469c): the 0x33 of its list.
+inline constexpr std::uint8_t SelectionAwakeState = 0x33;
 
 // A new round from the ConnectServer forgets all but the player's key.
 void ForgetTheRound(LoginFlow& flow);

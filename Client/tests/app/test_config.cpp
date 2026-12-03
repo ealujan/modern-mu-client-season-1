@@ -128,6 +128,43 @@ TEST(ConfigTest, RejectsAnInvalidAudioPreference)
     EXPECT_EQ(error.message, "[Audio] SoundOnOff: tiene que ser 0 o 1");
 }
 
+// [Login] ID is the registry's ID (0x4b928c): the saved account, as the bytes of the code page that the login's EDIT
+// gets (0x6415c0). Without the key, none.
+TEST(ConfigTest, ReadsTheSavedAccount)
+{
+    const auto config = ParseConfig("[Login]\nID = user0003\n");
+    ASSERT_TRUE(config.HasValue());
+    EXPECT_EQ(config.Value().savedAccount, "user0003");
+
+    const auto accented = ParseConfig("[login]\nid = \xc3\xb1"
+                                      "and\xc3\xba\n");
+    ASSERT_TRUE(accented.HasValue());
+    EXPECT_EQ(accented.Value().savedAccount, "\xf1"
+                                             "and\xfa");
+
+    const auto without = ParseConfig("[Audio]\nSoundOnOff = 0\n");
+    ASSERT_TRUE(without.HasValue());
+    EXPECT_TRUE(without.Value().savedAccount.empty());
+}
+
+// The 11 bytes of 0x57630a0 hold an account of 10 and its 0 (RegQueryValueExA with 0xb, 0x4b92cd): the limit counts
+// the bytes of the code page, not the UTF-8 of the file.
+TEST(ConfigTest, RejectsASavedAccountThatDoesNotFit)
+{
+    const auto tenLetters = ParseConfig("[Login]\nID = \xc3\xb1\xc3\xb1\xc3\xb1\xc3\xb1\xc3\xb1"
+                                        "\xc3\xb1\xc3\xb1\xc3\xb1\xc3\xb1\xc3\xb1\n");
+    ASSERT_TRUE(tenLetters.HasValue());
+    EXPECT_EQ(tenLetters.Value().savedAccount.size(), 10u);
+
+    const ConfigError tooLong = ErrorOf("[Login]\nID = user0001234\n");
+    EXPECT_EQ(tooLong.line, 2u);
+    EXPECT_EQ(tooLong.message, "[Login] ID: the account has more than 10 bytes");
+
+    const ConfigError notUtf8 = ErrorOf("[Login]\nID = user\xff\n");
+    EXPECT_EQ(notUtf8.line, 2u);
+    EXPECT_EQ(notUtf8.message, "[Login] ID: it is not UTF-8");
+}
+
 TEST(ConfigTest, ReportsTheLineOfAnError)
 {
     const ConfigError error = ErrorOf("[Video]\nWidth = 800\nHeight 600\nVSync = on\n");

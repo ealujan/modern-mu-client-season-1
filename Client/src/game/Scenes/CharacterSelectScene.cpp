@@ -13,6 +13,7 @@
 #include "Kernel/LoopTiming.h"
 #include "Session/ModuleStates.h"
 #include "Session/ServerSession.h"
+#include "FrontEnd/LoginFlow.h"
 #include "FrontEnd/SessionState.h"
 #include "Core/Expected.h"
 #include "Tables/PlayerModels.h"
@@ -325,6 +326,12 @@ bool CharacterSelectScene::WaitingForTheList() const
     if (m_session == nullptr)
     {
         return false;
+    }
+    // 0x6342cb and 0x63469c compare [0x57678c0] with 0x33, the list's: what an F1 03, 04, 05 or 12 left there sleeps
+    // the selection with its list (0x0b..0x0d) or wakes it without one (0x3e..0x47).
+    if (const std::optional<std::uint8_t> reply = m_session->AccountReplyState())
+    {
+        return *reply < FrontEnd::SelectionAwakeState;
     }
     return !m_session->Characters().has_value() ||
            (m_context.selection != nullptr && !m_context.selection->HasReceivedList());
@@ -925,6 +932,11 @@ void CharacterSelectScene::StepTheScene(const Input::InputState& input)
         {
             m_failure = "0x633f20: la selección no carga su mundo sin los estados de los módulos";
             return;
+        }
+        // Only what an F1 03, 04 or 05 left in the state gets here without the list.
+        if (!m_context.selection->HasReceivedList())
+        {
+            m_context.selection->WakeWithoutTheList();
         }
         if (auto initialized = m_context.selection->InitializeSelection(
                 &Session::LoadTheSelectionMap, m_context.dataRoot, m_context.states->terrain, CameraInputState(),

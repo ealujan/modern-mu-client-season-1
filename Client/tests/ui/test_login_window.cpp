@@ -299,6 +299,58 @@ TEST(LoginWindowTest, ArmingEmptiesBothFieldsAndFocusesTheAccount)
     EXPECT_EQ(window.Focus(), LoginFocus::Account);
 }
 
+// 0x641682..0x6416bb: the build writes the saved account (0x57630a0) in the account's EDIT and nothing in the
+// password's (0x4694c0) and, with a saved account, passes the focus to the password (0x469370(1), DAT_077f3b70 = 1).
+TEST(LoginWindowTest, ArmingWritesTheSavedAccountAndFocusesThePassword)
+{
+    LoginWindow window(LabSizes(), nullptr);
+    window.Open();
+    InputState input;
+    TypeBoth(window, input);
+
+    window.Arm("user0003");
+
+    EXPECT_FALSE(window.IsOpen());
+    EXPECT_EQ(window.Account().Value(), "user0003");
+    EXPECT_EQ(window.Password().Size(), 0u);
+    EXPECT_EQ(window.Focus(), LoginFocus::Password);
+    window.Open();
+    TypeText(input, "pass0004");
+    TapKey(input, Key::Enter);
+    const std::optional<LoginRequest> request = StepOnce(window, input);
+    ASSERT_TRUE(request.has_value());
+    EXPECT_EQ(request->kind, LoginRequest::Kind::Submit);
+    EXPECT_TRUE(request->credentials.account == "user0003");
+    EXPECT_TRUE(request->credentials.password == "pass0004");
+}
+
+// The EDITs have no filter (+0x4c at 0, 0x45a210): they take every WM_CHAR of the code page, a byte per letter, and
+// EM_LIMITTEXT counts those bytes.
+TEST(LoginWindowTest, TheFieldsTakeTheLettersOfTheCodePage)
+{
+    // Eleven letters with their accents, in the UTF-8 the text input brings, and the first ten in the code page.
+    constexpr std::string_view typedAccount = "\xc3\xb1"
+                                              "and\xc3\xba\xc3\xb1"
+                                              "and\xc3\xba\xc3\xb1";
+    constexpr std::string_view accountBytes = "\xf1"
+                                              "and\xfa\xf1"
+                                              "and\xfa";
+    LoginWindow window(LabSizes(), nullptr);
+    window.Open();
+    InputState input;
+
+    TypeText(input, std::string(typedAccount));
+    StepOnce(window, input);
+    TapKey(input, Key::Tab);
+    StepOnce(window, input);
+    TypeText(input, "cl\xc3\xa1ve");
+    StepOnce(window, input);
+
+    EXPECT_TRUE(window.Account().Value() == accountBytes);
+    EXPECT_TRUE(window.Password().Value() == "cl\xe1ve");
+    EXPECT_EQ(window.Password().Shown(), "*****");
+}
+
 TEST(LoginWindowTest, BackspaceErasesInTheFocusedField)
 {
     LoginWindow window(LabSizes(), nullptr);

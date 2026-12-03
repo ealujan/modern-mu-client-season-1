@@ -238,7 +238,11 @@ namespace Join
 inline constexpr Network::Subcode HelloSubcode{0x00};
 inline constexpr Network::Subcode LoginSubcode{0x01};
 inline constexpr Network::Subcode LogoutSubcode{0x02};
+// The report the client sends, and the password question's reply it reads (Session/AccountReplies.h).
 inline constexpr Network::Subcode DecryptErrorSubcode{0x03};
+inline constexpr Network::Subcode PasswordAnswerSubcode{0x04};  // 0x4e2e74
+inline constexpr Network::Subcode PasswordChangeSubcode{0x05};  // 0x4e2f24
+inline constexpr Network::Subcode AccountCreationSubcode{0x12}; // 0x4e2d9c
 } // namespace Join
 inline constexpr Network::Opcode CharacterOpcode{0xf3};
 namespace Character

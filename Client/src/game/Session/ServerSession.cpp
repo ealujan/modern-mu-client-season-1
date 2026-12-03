@@ -196,7 +196,7 @@ void ServerSession::PublishWorldEntry()
         return;
     }
     m_log.Info("se aplicó la entrada al mundo: la sesión está en el mundo");
-    m_link.SetState(FrontEnd::SessionState::InWorld);
+    SetState(FrontEnd::SessionState::InWorld);
 }
 
 bool ServerSession::JoinedWorld() const
@@ -260,6 +260,19 @@ void ServerSession::ChooseServer(std::uint16_t code)
 std::optional<std::uint16_t> ServerSession::ChosenServer() const
 {
     return m_flow.chosenServer;
+}
+
+std::optional<std::uint8_t> ServerSession::AccountReplyState() const
+{
+    return m_flow.accountReplyState;
+}
+
+void ServerSession::AwaitCredentialsAgain()
+{
+    if (m_link.State() == FrontEnd::SessionState::WaitingCredentials)
+    {
+        m_flow.accountReplyState.reset();
+    }
 }
 
 void ServerSession::SubmitCredentials(const FrontEnd::Credentials& credentials)
@@ -501,6 +514,8 @@ bool ServerSession::CheckApplication(Core::Expected<void, std::string> applied)
 
 void ServerSession::SetState(FrontEnd::SessionState state)
 {
+    // Every write of [0x57678c0] takes the place of what an F1 03, 04, 05 or 12 left there.
+    m_flow.accountReplyState.reset();
     m_link.SetState(state);
 }
 

@@ -53,6 +53,13 @@ arranca solo. *Estático*, salvo donde se dice otra cosa:
    el juego sale (Q-C35), y `0x4aece0` lee su versión: la del log
    (`Mu online %s (%s) executed.`, o `unknown` si no puede) y la que se dibuja en pantalla
    (`0x6350b0`), que si no puede sale de `config.ini` (`[LOGIN] Version`, en la carpeta actual).
+   La de pantalla la arma el lector de opciones (`0x4b91ad..0x4b9271`, *estático*, 2026-12-03) en
+   `DAT_057630ac` con los números del `VS_FIXEDFILEINFO` (`dwFileVersionMS` y `LS`, de a dos
+   palabras): `"%d.%02d"` (`0x6c7f88`) con los dos primeros y, si el tercero no es 0, una letra:
+   `'a'` (`0x6c7f84`) más el tercero menos 1 hasta 26 y, con más, el byte bajo del tercero más
+   `0x26` y un `+`. El cuarto no se lee. El `VS_VERSION_INFO` de `c32bbd5f` dice 1.2.9.0, así que
+   el login dice **"1.02i"**. MuRet (2026-12-03): `App::LoginVersionOf(App::MainExeFileVersion)`,
+   con la versión de este ejecutable escrita en el código; la de MuRet queda para `--version`.
    Hay un parser de opciones, `0x4b9890`, que entiende `/y<host> /z<puerto>` codificados, como los
    arma el launcher, o `/u<ip> /p<puerto>`, pero nadie lo llama (Q-C36). El laboratorio lanza el
    juego como `main.exe connect /u172.16.198.1 /p44405` (`mu-client/CHECKPOINT.md`), y eso no
@@ -138,7 +145,9 @@ Leído en la CL5.R; todo *estático*.
   ([06](06-render-escenas-y-ui.md#texto)).
 - **La cuenta guardada:** `ID` se lee a `DAT_057630a0` con un tope de 11 bytes, y nadie en
   `main.exe` lo escribe (*inferido*: lo deja el launcher). La ventana de la cuenta la pone en su
-  campo ([06](06-render-escenas-y-ui.md#la-cuenta-y-la-clave)).
+  campo ([06](06-render-escenas-y-ui.md#la-cuenta-y-la-clave)). MuRet la lee de `[Login] ID` de
+  `muret-client.ini` (2026-12-03), en los bytes de la página de códigos y hasta 10, los que entran
+  con su 0 en los 11.
 
 ## El manejador de caídas
 
@@ -705,6 +714,7 @@ arranque hasta el cierre, también antes de conectar. Los otros: el 1001 en `0x4
 | El servidor: el compilado, o el que deja el launcher en el registro (`wzPopLaunchInfo`); la config en el registro; los argumentos no se leen | a config file and arguments, by each system's convention (AR1.3): on Windows `connect /u<ip> /p<port>` is accepted, what the original's unused parser understands (Q-C36) and how the lab starts it; on Linux the server is `--host`/`--port` | CL3 |
 | Sin el servidor del launcher, el original vuelve a abrir `Mu.exe` y sale; en el laboratorio, ese salto está anulado (Q-C34) | arranca solo, como el del laboratorio: no hay launcher | — |
 | Se abre a sí mismo por el nombre de la línea de comandos, en la carpeta actual, y si no está, sale sin avisar (Q-C35); copia ese nombre y el host del launcher sin mirar el largo (Q-C37) | no se abre a sí mismo; la carpeta de datos sale de la config, y el host y el puerto se validan | CL3 |
+| La versión del login sale del `VERSIONINFO` de su ejecutable o, sin él, de `config.ini` | la del `main.exe` que porta, "1.02i", armada como el original (`App::LoginVersionOf`); la de MuRet, solo en `--version` | CL5.4, 2026-12-03 |
 | Lógica en pasos de 40 ms; dibujo esperando 40 ms con `GetTickCount`, que en la práctica da 46,875 ms | la lógica sigue en pasos de 40 ms con el mismo bucle de alcanzar; el dibujo deja de esperar e interpola entre pasos (D-C4 del roadmap); el modo fiel restaura la espera con un reloj de 15,625 ms, para dar los mismos 21,33 FPS | CL3 |
 | Teclado por `GetAsyncKeyState`, casi todo leído en el paso; "se apretó" por el bit bajo o por un flanco propio, que pierden un apretón corto (Q-C45); el mouse por mensajes y, para la UI nueva, consultado en cada frame | estado del teclado y del mouse armado con eventos, detrás de `Input`; un apretón lo ve un solo paso | CL3 |
 | Sin foco no corre el frame: ni pasos, ni dibujo, ni la espera (Q-C46) | los pasos siguen sin foco y minimizada; minimizada no se dibuja, y tampoco mientras el login conecta, que en el original bloquea el bucle (Q-C85) | CL3, CL5.5 |

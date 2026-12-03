@@ -10,6 +10,7 @@
 #include "Render/Text/IGlyphRasterizer.h"
 
 #include <filesystem>
+#include <string>
 
 namespace Client::Camera
 {
@@ -91,6 +92,9 @@ struct SceneContext
     // What each module owns of the original's globals, beside `world` (ADR 0029). nullptr in the tests that do not
     // look at it: the selection and the game do not enter, as without `world`.
     Session::ModuleStates* states = nullptr;
+    // 0x57630a0: the saved account WinMain's options reader leaves (the registry's ID, 0x4b928c) and the login's build
+    // writes in its EDIT (0x6415c0), in the bytes of the code page. MuRet's comes from the config. Empty: none.
+    std::string savedAccount{};
 };
 
 // How the cloth and the scepter count the original's frames with the pace `pacing`.

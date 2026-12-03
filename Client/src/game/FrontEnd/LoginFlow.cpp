@@ -20,6 +20,8 @@ void ForgetTheRound(LoginFlow& flow)
     flow.loginSent = false;
     flow.account.clear();
     flow.mapServerMove.reset();
+    // 0x6349e5, 0x64282a and 0x4c2f40: the round starts with the state at 0.
+    flow.accountReplyState.reset();
 }
 
 const Protocol::FrontEnd::CharacterEntry* ChosenCharacter(const LoginFlow& flow)

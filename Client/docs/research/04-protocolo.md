@@ -243,6 +243,56 @@ mínima (`analysis/foxanti/minimal/src/packet.c`):
   Q-C214). Sin cifrar no limpia ni cambia la escena: solo manda `C1 06 F1 03 00 F1` en C3, como el
   `F3 03` y el `F3 10` en claro (Q-C211). Los pasos, en
   [06](06-render-escenas-y-ui.md#la-vuelta-a-la-selección).
+- **Las respuestas de la cuenta: `F1 03`, `04`, `05` y `12`**, S->C (`0x4e2df4`, `0x4e2e74`,
+  `0x4e2f24` y `0x4e2d9c`, en línea en el dispatcher; *estático*, ASM de `c32bbd5f`, 2026-12-03).
+  Ninguno mira el tamaño ni el flag de cifrado. Lo único que hacen es escribir el estado de la
+  conexión, `DAT_057678c0`, según el resultado de `pkt[4]`, y dos guardan además un texto:
+
+  | Paquete | `pkt[4]` y el estado que deja | El texto |
+  | --- | --- | --- |
+  | `F1 12` | 0, `0x0c`; 1, `0x0b`; 2, `0x0d`; con otro, nada (`0x4e2dac`) | no tiene |
+  | `F1 03` | 0, `0x3f`; 1, `0x3e`; con otro, nada (`0x4e2dff`) | con 1, los 30 bytes de `pkt[5]` con el XOR de `FC CF AB` (`0x6c82e4`, por el índice % 3) y la copia a `0x57677e4` |
+  | `F1 04` | 1, `0x40`; 0, `0x41`; 2, `0x42`; 3, `0x43` (la tabla de `0x4e5fd8`); con más de 3, nada | con 1, los 10 bytes de `pkt[5]` con el mismo XOR y la copia a `0x57635b0` |
+  | `F1 05` | 1, `0x44`; 0, `0x45`; 2, `0x46`; 3, `0x47` (la tabla de `0x4e5fe8`); con más de 3, nada | no tiene |
+
+  La copia es un `strlen` desde `pkt[5]` que no corta en los bytes descifrados: sin un 0 entre
+  ellos sigue con lo que haya después, tal como llegó (Q-C1841). **Nadie lee los dos textos**:
+  `0x4c1f20`, `0x4c1fa0` y `0x4c2040` son copias sueltas de estos manejadores, sin llamadores. Y
+  **nadie compara el estado con estos valores**: no hay aviso ni pantalla. Lo que se nota es el
+  efecto de costado en los tres lugares que lo comparan con otros (Q-C1840):
+  - el emisor del login (`0x641bf0`) solo manda con el estado en 2 (`0x641caf`): con otro, el OK
+    cierra la ventana de la cuenta, pasa los avisos de campo vacío y no manda nada, hasta que el
+    OK de un aviso que reabre la cuenta vuelve a escribir el 2 (`0x6435ff`);
+  - el paso del login solo pasa a la selección con `0x14` (`0x634daf`);
+  - el paso y el dibujo de la selección corren con `0x33` o más (`0x6342cb` y `0x63469c`): debajo,
+    la selección no avanza ni presenta el frame, y con `0x33` o más antes de la lista se arma igual
+    (`0x633f20`).
+
+  Por la forma (códigos de resultado, un texto de 30 y otro de 10, el largo de la clave) parecen
+  los trámites de cuenta de una edición anterior del cliente: crear la cuenta, la pregunta y la
+  respuesta de la clave, y cambiarla. Los nombres son *inferidos*: el binario solo tiene los
+  códigos.
+
+  **El GameServer 1.02 nunca los manda.** De sus funciones, solo tres mandan un `F1`: el `00`
+  (`0x416960`), el `01` (`0x417140`) y el `02` (`0x417280`), en
+  `gameserver/src/reconstructed/win32-vc6/protocol.cpp` del research del servidor. El `F1 03` que
+  el GS *recibe* es otra cosa: el aviso del cliente (`CGClientHackLogRecv`, `0x4172e0`). Con ese
+  servidor, los cuatro casos son código que no corre.
+
+  MuRet (**fiel al original**, 2026-12-03): los lectores `Protocol::Session::ReadAccountCreationResult`,
+  `ReadPasswordQuestion`, `ReadPasswordAnswer` y `ReadPasswordChangeResult`
+  (`Protocol/Session/AccountReplies.h`) y los manejadores `FrontEnd::In::OnAccountCreationResult`,
+  `OnPasswordQuestion`, `OnPasswordAnswer` y `OnPasswordChangeResult`, que dejan el estado en
+  `LoginFlow::accountReplyState` y los textos en `passwordQuestion` y `passwordAnswer`, sin
+  mandarlos al log. Lo miran los mismos tres lugares: `Out::SubmitCredentials`, `LoginScene::Next`
+  y `CharacterSelectScene::WaitingForTheList` con `SelectionState::WakeWithoutTheList`; y cada
+  escritura del estado lo reemplaza (`ServerSession::SetState`, `ForgetTheRound` y
+  `AwaitCredentialsAgain`, el `0x6435ff`). **La restricción:** nada de esto se ve jugando contra el
+  GameServer 1.02, que no manda ninguno de los cuatro. El comportamiento solo aparece con un
+  servidor que los mande, y lo cubren los tests con paquetes armados a mano
+  (`AccountRepliesTest`, `LoginRepliesTest`, `ServerSessionTest.TheAccountRepliesLeaveTheirState`
+  y los de `LoginSceneSessionTest` y `CharacterSelectSceneTest` que nombran la respuesta de la
+  cuenta).
 - **`C1 03 31`, C->S** (`0x419900` en `0x419a0e`, `0x4499b0` en `0x449ad1`): tres bytes, sin
   cuerpo, en claro y sin el XOR32. `0x419900` pone en 0 `+0x21383` de `[0x710148]` antes de
   mandarlo, y `0x4499b0` sale sin mandar si la caja de `0x723c80` tiene algo (`0x449c10`) y, si no,

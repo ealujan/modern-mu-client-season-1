@@ -29,6 +29,8 @@ app/App/GameClient.cpp	378	app/App	app/App	high	composition root: builds the gam
 app/App/GameClient.h	196	app/App	app/App	high	composition root: builds the game's pieces in WinMain's order (AR1.4)
 app/App/GameLoop.cpp	166	app/App	app/App	high	engine or protocol layer, no game state
 app/App/GameLoop.h	82	app/App	app/App	high	engine or protocol layer, no game state
+app/App/GameVersion.cpp	40	app/App	app/App	high	the login's version text, from the ported executable's file version (addr.)
+app/App/GameVersion.h	27	app/App	app/App	high	the login's version text, from the ported executable's file version (addr.)
 game/Chat/IChatRoomLinks.h	38	game/Chat	game/Chat	high	the chat rooms' connections the Messenger rooms use and the session implements (Task 31)
 game/Scenes/ILoopClient.h	40	game/Scenes	game/Scenes	high	what the app's loop calls; the scene manager implements it (AR4.5 Step 0)
 app/App/LabXorRemapTables.h	46	app/App	app/App	high	composition root: the lab server's values for the XOR and remap layer (AR1.1)
@@ -343,6 +345,8 @@ game/Protocol/Chat/ChatSend.cpp	42	game/Protocol/Chat	game/Protocol/Chat	high	th
 game/Protocol/Chat/ChatSend.h	35	game/Protocol/Chat	game/Protocol/Chat	high	the packets of Chat
 game/Protocol/Combat/Combat.cpp	98	game/Protocol/Combat	game/Protocol/Combat	high	the packets of Combat
 game/Protocol/Combat/Combat.h	62	game/Protocol/Combat	game/Protocol/Combat	high	the packets of Combat
+game/Protocol/Session/AccountReplies.cpp	142	game/Protocol/Session	game/Protocol/Session	high	the packets of Session
+game/Protocol/Session/AccountReplies.h	51	game/Protocol/Session	game/Protocol/Session	high	the packets of Session
 game/Protocol/Session/Hello.cpp	45	game/Protocol/Session	game/Protocol/Session	high	the packets of Session
 game/Protocol/Session/Hello.h	30	game/Protocol/Session	game/Protocol/Session	high	the packets of Session
 game/Protocol/Session/Keepalive.cpp	50	game/Protocol/Session	game/Protocol/Session	high	the packets of Session

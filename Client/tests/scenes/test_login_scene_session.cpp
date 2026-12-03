@@ -265,9 +265,9 @@ struct Harness
 {
     // With `withTheCloth`, the cloth's globals in the context (the wind, the step counter and the rand()). With
     // `world`, the world chat and a six-pixels-per-byte measurer. With `credits`, that credit.bmd; without it, the
-    // credits table stays empty.
+    // credits table stays empty. With `savedAccount`, the one the build writes in the account's EDIT.
     explicit Harness(bool withTheCloth = false, Client::Kernel::WorldState* world = nullptr,
-                     std::span<const std::byte> credits = {})
+                     std::span<const std::byte> credits = {}, std::string_view savedAccount = {})
         : log(sink, LogLevel::Debug), connection(socket, IdentityObfuscation::Shared(), clock, log, 1),
           session(connection, clock, log, GameClientKeys(), SessionSettings{ServerAddress{"10.0.0.1", 44405}}, nullptr)
     {
@@ -294,7 +294,8 @@ struct Harness
                                    .log = log,
                                    .cloth = withTheCloth ? &cloth : nullptr,
                                    .world = world,
-                                   .textMeasure = &letters},
+                                   .textMeasure = &letters,
+                                   .savedAccount = std::string(savedAccount)},
                       data, models, &session, "0.0.0", FixedSeed);
     }
 
@@ -1526,6 +1527,68 @@ TEST(LoginSceneSessionTest, EnteringAgainEmptiesTheLoginAndForgetsTheGroup)
     EXPECT_FALSE(Harness::Drew(events, "********"));
 }
 
+// 0x641682..0x6416bb, in the build of each entry: the saved account (0x57630a0) in the account's EDIT and the focus
+// on the password, so the password and Enter send both; entering again writes it again over what was typed.
+TEST(LoginSceneSessionTest, TheSavedAccountFillsTheLoginOnEachEntry)
+{
+    Harness tested(false, nullptr, {}, Account);
+    ASSERT_NO_FATAL_FAILURE(tested.ReachTheLogin());
+    EXPECT_TRUE(Harness::Drew(tested.Frame(), Account));
+
+    tested.Type(Password);
+    tested.Tap(Key::Enter);
+
+    ASSERT_EQ(tested.session.State(), SessionState::WaitingLoginResult);
+    const auto expected = WriteLoginRequest(LoginRequest{Account, Password, TickCountMs(tested.clock.Now())});
+    ASSERT_TRUE(expected.HasValue());
+    const GameServerReceived received = tested.GameServerReads();
+    ASSERT_EQ(received.packets.size(), 1u);
+    EXPECT_TRUE(std::ranges::equal(received.packets[0].Bytes(), expected.Value().packet.Bytes()));
+
+    ASSERT_TRUE(tested.scene->Enter().HasValue());
+    tested.Step();
+    tested.socket.reads = {Hello()};
+    tested.Step();
+    tested.socket.reads = {ServerList({400})};
+    tested.Step();
+    ASSERT_EQ(tested.session.State(), SessionState::ChoosingServer);
+    const ServerListLayout layout = tested.ListLayout(1);
+    tested.ClickOn(layout.groupButtons[0]);
+    tested.ClickOn(layout.serverButtons[0]);
+    tested.socket.reads = {AddressReply(GameHost, GamePort)};
+    tested.Step();
+    tested.Step();
+    tested.socket.reads = {GameHello(1, ClientVersion)};
+    tested.Step();
+    ASSERT_EQ(tested.session.State(), SessionState::WaitingCredentials);
+    const std::vector<FrameEvent> events = tested.Frame();
+    EXPECT_TRUE(Harness::Drew(events, Account));
+    EXPECT_FALSE(Harness::Drew(events, "********"));
+}
+
+// The EDITs take the letters of the code page (no filter, +0x4c at 0) and the sender copies their bytes as they are
+// (0x641bf0 with 0x4c1690): the F1 01 carries one byte per letter, under its XOR.
+TEST(LoginSceneSessionTest, AnAccountWithAccentsTravelsInTheBytesOfTheCodePage)
+{
+    Harness tested;
+    ASSERT_NO_FATAL_FAILURE(tested.ReachTheLogin());
+
+    tested.Type("\xc3\xb1"
+                "and\xc3\xba");
+    tested.Tap(Key::Tab);
+    tested.Type("cl\xc3\xa1ve");
+    tested.Tap(Key::Enter);
+
+    ASSERT_EQ(tested.session.State(), SessionState::WaitingLoginResult);
+    const auto expected = WriteLoginRequest(LoginRequest{"\xf1"
+                                                         "and\xfa",
+                                                         "cl\xe1ve", TickCountMs(tested.clock.Now())});
+    ASSERT_TRUE(expected.HasValue());
+    const GameServerReceived received = tested.GameServerReads();
+    ASSERT_EQ(received.packets.size(), 1u);
+    EXPECT_TRUE(std::ranges::equal(received.packets[0].Bytes(), expected.Value().packet.Bytes()));
+}
+
 TEST(LoginSceneSessionTest, LoggedInGoesToCharacterSelect)
 {
     Harness tested;
@@ -1538,6 +1601,63 @@ TEST(LoginSceneSessionTest, LoggedInGoesToCharacterSelect)
 
     EXPECT_EQ(tested.session.State(), SessionState::LoggedIn);
     EXPECT_EQ(tested.scene->Next(), SceneId::CharacterSelect);
+}
+
+// 0x634daf: the login moves on only with [0x57678c0] at 0x14, and an F1 05 that arrives after the accepted login
+// leaves 0x44 there: the login stays, logged in.
+TEST(LoginSceneSessionTest, AnAccountReplyAfterTheAcceptedLoginKeepsTheLogin)
+{
+    Harness tested;
+    ASSERT_NO_FATAL_FAILURE(tested.ReachTheLogin());
+    tested.TypeTheCredentials();
+
+    tested.socket.reads = {LoginResult(1), Client::Tests::Bytes({0xC1, 0x05, 0xF1, 0x05, 0x01})};
+    tested.Step();
+
+    EXPECT_EQ(tested.session.State(), SessionState::LoggedIn);
+    EXPECT_EQ(tested.scene->Next(), std::nullopt);
+}
+
+// 0x641caf and 0x6435ff: with what an F1 12 left in the state, the OK closes the account and sends nothing; without
+// the account, its notice opens all the same (0x641c62), and the OK of that notice opens the account and writes the 2
+// again: the next login goes out.
+TEST(LoginSceneSessionTest, AnAccountReplyHoldsTheLoginUntilANoticeOpensTheAccountAgain)
+{
+    Harness tested;
+    ASSERT_NO_FATAL_FAILURE(tested.ReachTheLogin());
+    tested.socket.reads = {Client::Tests::Bytes({0xC1, 0x05, 0xF1, 0x12, 0x01})};
+    tested.Step();
+
+    tested.Tap(Key::Enter);
+    EXPECT_EQ(Harness::QuadsOf(tested.Frame(), NoticeBoxSlot), 1u);
+    EXPECT_EQ(tested.session.AccountReplyState(), std::optional<std::uint8_t>{std::uint8_t{0x0b}});
+    tested.Tap(Key::Enter);
+    EXPECT_EQ(tested.session.AccountReplyState(), std::nullopt);
+    tested.TypeTheCredentials();
+    EXPECT_EQ(tested.session.State(), SessionState::WaitingLoginResult);
+
+    tested.socket.reads = {LoginResult(0), Client::Tests::Bytes({0xC1, 0x05, 0xF1, 0x12, 0x01})};
+    tested.Step();
+    tested.Tap(Key::Enter);
+    ASSERT_EQ(tested.session.State(), SessionState::WaitingCredentials);
+    EXPECT_EQ(tested.session.AccountReplyState(), std::nullopt);
+}
+
+// And with both fields typed, nothing opens the account again: it stays closed, with nothing sent.
+TEST(LoginSceneSessionTest, WithAnAccountReplyTheOkClosesTheAccountAndSendsNothing)
+{
+    Harness tested;
+    ASSERT_NO_FATAL_FAILURE(tested.ReachTheLogin());
+    tested.socket.reads = {Client::Tests::Bytes({0xC1, 0x05, 0xF1, 0x12, 0x01})};
+    tested.Step();
+
+    tested.TypeTheCredentials();
+
+    EXPECT_EQ(tested.session.State(), SessionState::WaitingCredentials);
+    EXPECT_EQ(tested.socket.sent.size(), tested.gameServerStart);
+    const std::vector<FrameEvent> events = tested.Frame();
+    EXPECT_EQ(Harness::QuadsOf(events, LoginBackgroundSlot), 0u);
+    EXPECT_EQ(Harness::QuadsOf(events, NoticeBoxSlot), 0u);
 }
 
 // The windows follow the last frame's screen: at 1024 × 768 the account goes where LayoutLogin says for 1024 × 768,

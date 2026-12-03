@@ -7,7 +7,9 @@
 #include "Kernel/FaithfulPacer.h"
 #include "Network/Packet.h"
 #include "Network/PacketFields.h"
+#include "Network/ProtocolError.h"
 #include "Protocol/FrontEnd/CharacterList.h"
+#include "Protocol/Session/AccountReplies.h"
 #include "Protocol/Session/BuildConstants.h"
 #include "Protocol/Session/Hello.h"
 #include "Protocol/Session/Login.h"
@@ -169,6 +171,28 @@ void ReturnToSelection(bool encrypted, LoginFlow& flow, ISessionLink& session)
     // 0x4c3900 precede al reset; sus envíos31 se producen desde el mundo en sus sitios nativos.
     session.SetState(FrontEnd::SessionState::WaitingCharacterList);
     static_cast<void>(session.Apply(WorldStep::ResetSelectionWorld));
+}
+
+using AccountReplyReader =
+    Core::Expected<Protocol::Session::AccountReply, Network::ProtocolError> (*)(const Network::Packet& packet);
+
+// The state goes to the log; the text does not: the F1 04's is a password.
+std::optional<std::string> TakeAccountReply(AccountReplyReader read, std::string_view what,
+                                            const Network::Packet& packet, LoginFlow& flow, ISessionLink& session)
+{
+    auto reply = read(packet);
+    if (!reply.HasValue())
+    {
+        session.Log().Warning("ignoring {}: {}", what, Unreadable);
+        return std::nullopt;
+    }
+    if (!reply.Value().state)
+    {
+        return std::nullopt;
+    }
+    flow.accountReplyState = reply.Value().state;
+    session.Log().Info("the GameServer sent {}: the session state takes {:#04x}", what, *reply.Value().state);
+    return std::move(reply).Value().text;
 }
 } // namespace
 
@@ -350,5 +374,34 @@ void OnMainCheck(const Network::Packet& packet, LoginFlow&, ISessionLink& sessio
     }
     session.Send(Protocol::Session::WriteMainCheckReply(sum));
     session.Log().Info("se contestó la suma del ejecutable (03)");
+}
+void OnAccountCreationResult(const Network::Packet& packet, LoginFlow& flow, ISessionLink& session)
+{
+    static_cast<void>(TakeAccountReply(&Protocol::Session::ReadAccountCreationResult,
+                                       "the account creation's result (F1 12)", packet, flow, session));
+}
+
+void OnPasswordQuestion(const Network::Packet& packet, LoginFlow& flow, ISessionLink& session)
+{
+    if (auto text = TakeAccountReply(&Protocol::Session::ReadPasswordQuestion, "the password's question (F1 03)",
+                                     packet, flow, session))
+    {
+        flow.passwordQuestion = std::move(*text);
+    }
+}
+
+void OnPasswordAnswer(const Network::Packet& packet, LoginFlow& flow, ISessionLink& session)
+{
+    if (auto text = TakeAccountReply(&Protocol::Session::ReadPasswordAnswer, "the password's answer (F1 04)", packet,
+                                     flow, session))
+    {
+        flow.passwordAnswer = std::move(*text);
+    }
+}
+
+void OnPasswordChangeResult(const Network::Packet& packet, LoginFlow& flow, ISessionLink& session)
+{
+    static_cast<void>(TakeAccountReply(&Protocol::Session::ReadPasswordChangeResult,
+                                       "the password change's result (F1 05)", packet, flow, session));
 }
 } // namespace Client::FrontEnd::In

@@ -92,6 +92,9 @@ public:
     InitializeSelection(SelectionMapLoader load, const std::filesystem::path& dataRoot, Terrain::TerrainState& terrain,
                         Camera::GameCameraInput& input, Crt::CrtRandom* random = nullptr,
                         Assets::FaunaModels* faunaModels = nullptr);
+    // 0x6342cb with [0x57678c0] at 0x33 or more before the list (an F1 03, 04 or 05 that arrives ahead of the F3 00):
+    // 0x6342d5 initializes the selection all the same, and the list builds its characters afterwards.
+    void WakeWithoutTheList();
     // The F3 00's characters, each in its slot.
     [[nodiscard]] Core::Expected<void, std::string>
     ApplyCharacterList(const Protocol::FrontEnd::CharacterList& list, Camera::GameCamera& camera,
@@ -121,6 +124,7 @@ private:
     const Terrain::WorldTerrain* m_borrowedTerrain = nullptr;
     Terrain::CullingScene m_scene = Terrain::CullingScene::Other;
     bool m_receivedList = false;
+    bool m_awakeWithoutTheList = false;
     bool m_initialized = false;
     std::optional<std::string> m_failure;
 };

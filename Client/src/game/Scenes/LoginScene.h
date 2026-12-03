@@ -102,11 +102,11 @@ class GAME_API LoginScene final : public IScene
 {
 public:
     // `data`, `models` and `session` must outlive the scene. `session` is nullptr without a server (Main without host):
-    // the scene draws and does not connect. `version` is MuRet's (MU_VERSION). `models` has the character's
-    // (GameModels). `seed` is the one of the rand() of the character's action (0x634c60) without the context's
-    // ClothWorld, which brings the CRT's rand() that Main uses: the tests fix it. `gameSlots` is the loading's slot
-    // table (GameModels::TextureSlots), which the world continues from 0x41c like the original's global; without it, an
-    // empty one.
+    // the scene draws and does not connect. `version` is the game's, as WinMain builds it (0x4b91ad). `models` has the
+    // character's (GameModels). `seed` is the one of the rand() of the character's action (0x634c60) without the
+    // context's ClothWorld, which brings the CRT's rand() that Main uses: the tests fix it. `gameSlots` is the
+    // loading's slot table (GameModels::TextureSlots), which the world continues from 0x41c like the original's global;
+    // without it, an empty one.
     LoginScene(const SceneContext& context, const Tables::GameData& data, const Models::IModelLibrary& models,
                Session::ServerSession* session, std::string_view version, std::mt19937::result_type seed,
                const Models::ModelTextureSlots* gameSlots = nullptr);
@@ -201,6 +201,8 @@ private:
     [[nodiscard]] glm::vec3 GlobalPosePoint(std::size_t bone, const glm::vec3& offset,
                                             const Kernel::DarkHorse& drawnHorse) const;
     void DrawTheModels(Render::Frame::SceneCanvas& canvas, float alpha);
+    // 0x5fc35b..0x5fc36a, in 0x5fc260(0): the ground marks the game left on (Q-C233), over the terrain.
+    void DrawTheGroundMarks(Render::ModelBatch& batch);
     // 0x4182f0: the raven, if it passes the trapezoid (if not, MissTheView), and its pose for the spark.
     void DrawTheRaven(Render::Frame::SceneCanvas& canvas, float alpha, Kernel::PoseBuffer* carry = nullptr);
     // 0x50db57..0x510a7a with the character, after its body, `frames` times (with zero, once between frames), with the

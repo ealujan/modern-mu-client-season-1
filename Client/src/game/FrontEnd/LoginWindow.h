@@ -16,6 +16,7 @@
 #include <optional>
 #include <span>
 #include <string>
+#include <string_view>
 
 namespace Client::Platform
 {
@@ -86,9 +87,10 @@ public:
     // `texts` can be nullptr (no labels) and has to outlive the window.
     LoginWindow(Ui::TextureSizes sizes, const Tables::TextTable* texts);
 
-    // 0x6415c0, the build on entering the login: closed, both fields empty (0x4694c0) and the focus on the
-    // account (0x469450(0)). The saved account it writes (the registry's ID, 0x57630a0) is not modelled: empty.
-    void Arm();
+    // 0x6415c0, the build on entering the login: closed, the focus on the account (0x469450(0)), `savedAccount`
+    // (0x57630a0) in the account's EDIT and nothing in the password's (0x4694c0); with a saved account, the focus
+    // passes to the password (0x469370(1)). `savedAccount` goes in as its bytes, without the EDIT's limit.
+    void Arm(std::string_view savedAccount = {});
     // 0x4c1e20 with the F1 00 (0x641830): shows it. The fields and the focus stay as they were.
     void Open();
     // 0x469370, from the OK of a notice (0x643560), a click on the field (0x6418e1) and Tab (0x4b4f80): the focus
@@ -122,8 +124,8 @@ public:
 
 private:
     [[nodiscard]] Ui::OldEdit& Focused();
-    // In order: the text to the focused EDIT (TextField drops what is not printable ASCII), Tab to the other
-    // field and the editing keys to the EDIT. Enter is the window's.
+    // In order: the text to the focused EDIT, Tab to the other field and the editing keys to the EDIT. Enter is the
+    // window's.
     void TypeInOrder(std::span<const Input::TextInputEvent> events, const Ui::NewUiTurn& turn,
                      Platform::IClipboard* clipboard);
     void Place(Core::PixelSize screen);

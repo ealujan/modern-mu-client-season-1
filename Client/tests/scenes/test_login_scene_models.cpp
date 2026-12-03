@@ -39,6 +39,10 @@
 #include "Effects/WizardModelEffects.h"
 #include "Ui/MessageArea.h"
 #include "Terrain/TerrainLighting.h"
+#include "Terrain/GroundMarks.h"
+#include "Session/ModuleStates.h"
+#include "Data/Textures/Texture.h"
+#include "Data/Textures/TextureSet.h"
 #include "support/FakeClock.h"
 #include "support/FakeTextureStore.h"
 #include "support/FixedRandom.h"
@@ -63,6 +67,7 @@
 #include <cstddef>
 #include <cstdint>
 #include <filesystem>
+#include <iterator>
 #include <memory>
 #include <optional>
 #include <random>
@@ -222,6 +227,7 @@ struct Harness
     {
         SceneContext context{folder.Path(), store, log, sceneClock, cloth};
         context.world = world;
+        context.states = states;
         context.textMeasure = &letters;
         return scene.emplace(context, data, models, nullptr, "0.0.0", seed);
     }
@@ -255,6 +261,8 @@ struct Harness
     RecordingFrameTarget target;
     std::optional<LoginScene> scene;
     InputState input;
+    // The session's module states, for the test that reads what another scene left in them.
+    Client::Session::ModuleStates* states = nullptr;
 };
 
 // The logo's two slots with a world without models: those that 0x60d530(0x41c) of 0x616ec0 leaves.
@@ -796,6 +804,54 @@ TEST(LoginSceneModelsTest, TheRealBranchPlacesTheShadowModelBehindItsGuards)
     actor.byte3e4 = 0;
     drawAt(OriginalFrameTime * 4);
     EXPECT_EQ(world->ModelPlacement(Shadow).origin, actor.position);
+    tested.scene->Leave();
+}
+
+// Q-C233: the game's exit to the server list (0x4c2f0f) leaves the ground marks on, and the login draws them on its
+// terrain (0x635201 → 0x5fc260(0) → 0x549130) between the terrain and the models, without depth test and with
+// their slot's components: Effect\blood01.tga (0x5e3), which 0x61cc50 keeps. Nobody ages them here (0x549090 runs
+// only in the game step, 0x63712d).
+TEST(LoginSceneModelsTest, DrawsTheGroundMarksTheGameLeftOn)
+{
+    const TextureSlot blood{0x5e3};
+    auto world = std::make_unique<Client::Kernel::WorldState>();
+    auto states = std::make_unique<Client::Session::ModuleStates>();
+    Harness tested;
+    tested.states = states.get();
+    ASSERT_NO_FATAL_FAILURE(EnterTheLoginWithItsWorld(tested, *world));
+    auto& table = states->assets.fauna.TextureTable();
+    table.Bind(tested.store);
+    ASSERT_TRUE(table
+                    .Upload(Client::Data::Textures::LoadedTexture{
+                        .slot = blood.value,
+                        .texture = {.width = 4,
+                                    .height = 4,
+                                    .textureWidth = 4,
+                                    .textureHeight = 4,
+                                    .format = Client::Data::Textures::PixelFormat::Rgba,
+                                    .pixels = std::vector<std::uint8_t>(4 * 4 * 4)}})
+                    .HasValue());
+    states->terrain.groundMarks[17] = Client::Terrain::GroundMark{.live = true,
+                                                                  .type = 0x5e3,
+                                                                  .size = 0.65f,
+                                                                  .position = {5600.0f, 23000.0f, 0.0f},
+                                                                  .color = glm::vec3(0.1f, 0.0f, 0.0f),
+                                                                  .alpha = 1.0f,
+                                                                  .life = 60};
+
+    const FrameEvent models = tested.ModelsOfAFrame();
+
+    ASSERT_EQ(tested.scene->Failure(), std::nullopt);
+    const auto textureOf = [](const Client::Render::ModelDrawCommand& command) { return command.state.texture; };
+    const auto mark = std::ranges::find(models.modelCommands, std::optional{blood}, textureOf);
+    ASSERT_NE(mark, models.modelCommands.end());
+    EXPECT_FALSE(mark->state.depthTest);
+    // The horse (0x3bc), the first model after the terrain, with the depth test back (0x5fc36a).
+    const auto horse = std::next(mark);
+    ASSERT_NE(horse, models.modelCommands.end());
+    EXPECT_EQ(horse->state.texture, std::optional{TextureSlot{0x3bc}});
+    EXPECT_TRUE(horse->state.depthTest);
+    EXPECT_EQ(states->terrain.groundMarks[17].life, 60);
     tested.scene->Leave();
 }
 

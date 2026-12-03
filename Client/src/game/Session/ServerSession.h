@@ -295,6 +295,14 @@ public:
     // el resultado anterior. No las guarda.
     void SubmitCredentials(const FrontEnd::Credentials& credentials);
 
+    // What an F1 03, 04, 05 or 12 left in [0x57678c0] (0x0b..0x0d and 0x3e..0x47), until the next write of the state:
+    // with it the login does not go out (0x641caf), the login does not move on to the selection (0x634daf) and the
+    // selection steps and draws by it and not by its list (0x6342cb and 0x63469c).
+    [[nodiscard]] std::optional<std::uint8_t> AccountReplyState() const;
+    // 0x6435ff: the OK of a notice that opens the account again writes the 2. Here the state already is
+    // WaitingCredentials, so it only takes away what an account reply left; in another state, nothing.
+    void AwaitCredentialsAgain();
+
     // Por qué falló; std::nullopt si no está en Failed.
     [[nodiscard]] std::optional<FrontEnd::SessionFailure> Failure() const;
 

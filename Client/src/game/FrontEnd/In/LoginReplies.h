@@ -16,4 +16,11 @@ GAME_API void OnLoginResult(const Network::Packet& packet, LoginFlow& flow, ISes
 GAME_API void OnMapServerMove(const Network::Packet& packet, LoginFlow& flow, ISessionLink& session);
 GAME_API void OnLogoutResult(const Network::Packet& packet, LoginFlow& flow, ISessionLink& session);
 GAME_API void OnMainCheck(const Network::Packet& packet, LoginFlow& flow, ISessionLink& session);
+// The F1 12, 03, 04 and 05 (0x4e2d9c, 0x4e2df4, 0x4e2e74 and 0x4e2f24), in any state and encrypted or not: each leaves
+// in LoginFlow::accountReplyState what the dispatcher writes to [0x57678c0], and the 03 and the 04 with result 1 keep
+// their text. A result without a case writes nothing.
+GAME_API void OnAccountCreationResult(const Network::Packet& packet, LoginFlow& flow, ISessionLink& session);
+GAME_API void OnPasswordQuestion(const Network::Packet& packet, LoginFlow& flow, ISessionLink& session);
+GAME_API void OnPasswordAnswer(const Network::Packet& packet, LoginFlow& flow, ISessionLink& session);
+GAME_API void OnPasswordChangeResult(const Network::Packet& packet, LoginFlow& flow, ISessionLink& session);
 } // namespace Client::FrontEnd::In

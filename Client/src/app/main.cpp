@@ -5,6 +5,7 @@
 #include "App/FontFiles.h"
 #include "App/FrameRateMeter.h"
 #include "App/GameClient.h"
+#include "App/GameVersion.h"
 #include "App/GameLoop.h"
 #include "Kernel/LoopTiming.h"
 #include "App/MakeObfuscation.h"
@@ -118,7 +119,7 @@ namespace Scenes = Client::Scenes;
 // Next to the executable, unless [Log] Path says otherwise.
 constexpr std::string_view LogFileName = "muret-client.log";
 
-// The version the login shows in text 456 (02 § Del launcher al juego): the project's, from CMake.
+// MuRet's own version, the one of --version: the project's, from CMake. The login's is App/GameVersion.h's.
 #ifndef MU_VERSION
 #error "MU_VERSION la define el CMake de Main"
 #endif
@@ -619,7 +620,8 @@ int RunScenes(const Startup& startup, const SceneStartup& scenes, Platform::Sdl:
                                .music = audio.get(),
                                .clipboard = &clipboard},
         App::GameClientOptions{.dataRoot = *startup.config.dataPath,
-                               .version = std::string(Version),
+                               .version = App::LoginVersionOf(App::MainExeFileVersion),
+                               .savedAccount = startup.config.savedAccount,
                                .pacing = startup.config.pacing,
                                .music = startup.config.musicOnOff,
                                .crtSeed = static_cast<std::uint32_t>(std::time(nullptr)),

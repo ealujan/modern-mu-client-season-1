@@ -159,7 +159,8 @@ GameClient::GameClient(const Tables::GameData& data, const GameClientDevices& de
                 .textMeasure = &devices.textMeasure,
                 .worldEntry = &m_worldEntry,
                 .clipboard = devices.clipboard,
-                .states = &m_states},
+                .states = &m_states,
+                .savedAccount = m_options.savedAccount},
       m_manager([this](Kernel::SceneId id) { return MakeScene(id); }, devices.frame, devices.clock,
                 [this] { return PollNetwork(); }, devices.log, [this] { return TakeSceneOrder(); },
                 [this](Core::Duration now) { BeforeSceneFrame(now); }, [this](Core::Duration now)

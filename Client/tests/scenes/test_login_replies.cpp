@@ -14,11 +14,14 @@
 
 #include <gtest/gtest.h>
 
+#include <array>
 #include <chrono>
 #include <cstddef>
 #include <cstdint>
+#include <optional>
 #include <span>
 #include <string>
+#include <string_view>
 #include <utility>
 #include <vector>
 
@@ -31,9 +34,13 @@ using Client::FrontEnd::LoginFlow;
 using Client::FrontEnd::SessionHandler;
 using Client::FrontEnd::SessionState;
 using Client::FrontEnd::WorldStep;
+using Client::FrontEnd::In::OnAccountCreationResult;
 using Client::FrontEnd::In::OnGameHello;
 using Client::FrontEnd::In::OnLogoutResult;
 using Client::FrontEnd::In::OnMapServerMove;
+using Client::FrontEnd::In::OnPasswordAnswer;
+using Client::FrontEnd::In::OnPasswordChangeResult;
+using Client::FrontEnd::In::OnPasswordQuestion;
 using Client::Network::Packet;
 using Client::Network::Xor32Decode;
 using Client::Tests::Bytes;
@@ -198,5 +205,70 @@ TEST(LoginRepliesTest, TheMapServerLoginReadsItsTickAfterTheWorldReset)
                       (std::to_integer<std::uint32_t>(auth[47]) << 24u);
     EXPECT_EQ(tick, Client::Kernel::TickCountMs(std::chrono::milliseconds(17)));
     EXPECT_EQ(replies.session.state, SessionState::EnteringWorld);
+}
+// `text` and zeros up to `size` bytes with the XOR of FC CF AB by its place % 3 (0x6c82e4), after `head`.
+std::vector<std::byte> WithTheText(std::vector<std::byte> head, std::string_view text, std::size_t size)
+{
+    constexpr std::array<std::uint8_t, 3> key{0xfc, 0xcf, 0xab};
+    for (std::size_t place = 0; place < size; ++place)
+    {
+        const auto clear = place < text.size() ? static_cast<std::uint8_t>(text[place]) : std::uint8_t{0};
+        head.push_back(static_cast<std::byte>(clear ^ key[place % 3]));
+    }
+    head[1] = static_cast<std::byte>(head.size());
+    return head;
+}
+
+// 0x4e2d9c and 0x4e2f24: the F1 12 and the F1 05 only write [0x57678c0], in any state and without looking at the
+// encryption: the session's own state does not move and nothing goes out.
+TEST(LoginRepliesTest, TheCreationAndTheChangeResultsOnlyLeaveTheirState)
+{
+    Replies replies;
+    replies.session.state = SessionState::WaitingCredentials;
+
+    ASSERT_NO_FATAL_FAILURE(replies.Receive(OnAccountCreationResult, Bytes({0xC1, 0x05, 0xF1, 0x12, 0x01}), false));
+    EXPECT_EQ(replies.flow.accountReplyState, std::optional<std::uint8_t>{std::uint8_t{0x0b}});
+    ASSERT_NO_FATAL_FAILURE(replies.Receive(OnPasswordChangeResult, Bytes({0xC1, 0x05, 0xF1, 0x05, 0x02}), true));
+    EXPECT_EQ(replies.flow.accountReplyState, std::optional<std::uint8_t>{std::uint8_t{0x46}});
+
+    EXPECT_EQ(replies.session.state, SessionState::WaitingCredentials);
+    EXPECT_TRUE(replies.session.trace.empty());
+    EXPECT_TRUE(replies.flow.passwordQuestion.empty());
+    EXPECT_TRUE(replies.flow.passwordAnswer.empty());
+}
+
+// 0x4e2e33..0x4e2e55 and 0x4e2eb7..0x4e2ed9: with 1, the F1 03 keeps its text (0x57677e4) and the F1 04 its own
+// (0x57635b0), each with its state; with another result the text stays as it was.
+TEST(LoginRepliesTest, TheQuestionAndTheAnswerKeepTheirTexts)
+{
+    Replies replies;
+
+    ASSERT_NO_FATAL_FAILURE(
+        replies.Receive(OnPasswordQuestion, WithTheText(Bytes({0xC1, 0, 0xF1, 0x03, 0x01}), "Mascota?", 30), false));
+    EXPECT_EQ(replies.flow.accountReplyState, std::optional<std::uint8_t>{std::uint8_t{0x3e}});
+    ASSERT_NO_FATAL_FAILURE(
+        replies.Receive(OnPasswordAnswer, WithTheText(Bytes({0xC1, 0, 0xF1, 0x04, 0x01}), "clave", 10), false));
+    EXPECT_EQ(replies.flow.accountReplyState, std::optional<std::uint8_t>{std::uint8_t{0x40}});
+    ASSERT_NO_FATAL_FAILURE(replies.Receive(OnPasswordQuestion, Bytes({0xC1, 0x05, 0xF1, 0x03, 0x00}), false));
+    EXPECT_EQ(replies.flow.accountReplyState, std::optional<std::uint8_t>{std::uint8_t{0x3f}});
+
+    EXPECT_EQ(replies.flow.passwordQuestion, "Mascota?");
+    EXPECT_EQ(replies.flow.passwordAnswer, "clave");
+}
+
+// A result without a case (0x4e2dac, 0x4e2dff, 0x4e2e7c and 0x4e2f2e) writes nothing, and one that does not read is
+// ignored with its warning.
+TEST(LoginRepliesTest, AnAccountReplyWithoutACaseOrThatDoesNotReadLeavesTheStateAsItWas)
+{
+    Replies replies;
+    replies.flow.accountReplyState = std::uint8_t{0x0c};
+
+    ASSERT_NO_FATAL_FAILURE(replies.Receive(OnAccountCreationResult, Bytes({0xC1, 0x05, 0xF1, 0x12, 0x03}), false));
+    ASSERT_NO_FATAL_FAILURE(replies.Receive(OnPasswordAnswer, Bytes({0xC1, 0x05, 0xF1, 0x04, 0x04}), false));
+    ASSERT_NO_FATAL_FAILURE(replies.Receive(OnPasswordChangeResult, Bytes({0xC1, 0x04, 0xF1, 0x05}), false));
+
+    EXPECT_EQ(replies.flow.accountReplyState, std::optional<std::uint8_t>{std::uint8_t{0x0c}});
+    EXPECT_EQ(replies.session.sink.lines,
+              Lines{"[warning] ignoring the password change's result (F1 05): no se puede leer"});
 }
 } // namespace

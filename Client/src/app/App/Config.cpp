@@ -4,11 +4,13 @@
 #include "App/ConfigError.h"
 #include "Kernel/LoopTiming.h"
 #include "Kernel/PacingMode.h"
+#include "FrontEnd/Credentials.h"
 #include "FrontEnd/ServerAddress.h"
 #include "Platform/VSyncMode.h"
 #include "Core/Ascii.h"
 #include "Core/Expected.h"
 #include "Core/PathText.h"
+#include "Core/Windows1252BestFit.h"
 
 #include <algorithm>
 #include <array>
@@ -49,6 +51,7 @@ enum class Key : std::uint8_t
     VideoBoldFontFile,
     AudioSoundOnOff,
     AudioMusicOnOff,
+    LoginId,
     LogPath,
 };
 
@@ -72,6 +75,7 @@ constexpr std::array KnownKeys = {
     KnownKey{"Video", "BoldFontFile", Key::VideoBoldFontFile},
     KnownKey{"Audio", "SoundOnOff", Key::AudioSoundOnOff},
     KnownKey{"Audio", "MusicOnOff", Key::AudioMusicOnOff},
+    KnownKey{"Login", "ID", Key::LoginId},
     KnownKey{"Log", "Path", Key::LogPath},
 };
 
@@ -244,6 +248,25 @@ Core::Expected<std::filesystem::path, std::string> ParsePath(std::string_view va
     return std::move(*path);
 }
 
+// The account as the EDIT gets it from the registry's ANSI read: in the code page, a byte per letter.
+Core::Expected<std::string, std::string> ParseSavedAccount(std::string_view value)
+{
+    if (std::ranges::any_of(value, IsControl))
+    {
+        return Unexpected(std::string("the account cannot have control characters"));
+    }
+    auto account = Core::EncodeWindows1252Xp(value);
+    if (!account)
+    {
+        return Unexpected(std::string("it is not UTF-8"));
+    }
+    if (account->size() > FrontEnd::MaxCredentialBytes)
+    {
+        return Unexpected(std::format("the account has more than {} bytes", FrontEnd::MaxCredentialBytes));
+    }
+    return std::move(*account);
+}
+
 std::optional<std::filesystem::path>& PathField(ClientConfig& config, Key key)
 {
     switch (key)
@@ -356,6 +379,16 @@ std::optional<std::string> Store(ClientConfig& config, Key key, std::string_view
             return enabled.Error();
         }
         (key == Key::AudioSoundOnOff ? config.soundOnOff : config.musicOnOff) = enabled.Value();
+        return std::nullopt;
+    }
+    case Key::LoginId:
+    {
+        auto account = ParseSavedAccount(value);
+        if (!account.HasValue())
+        {
+            return account.Error();
+        }
+        config.savedAccount = std::move(account).Value();
         return std::nullopt;
     }
     }
