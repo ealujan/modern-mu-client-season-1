@@ -17,7 +17,7 @@
 #include "Kernel/GuildDirectory.h"
 #include "Kernel/SceneId.h"
 #include "Kernel/TradeState.h"
-#include "Kernel/WorldRuntime.h"
+#include "Session/RuntimeStates.h"
 #include "Kernel/WorldState.h"
 #include "MapScripts/Tarkan/TarkanObjectStep.h"
 #include "Maps/MapId.h"
@@ -112,7 +112,7 @@ Core::Expected<void, std::string> GameScene::Enter()
     return m_frame->sandTextures.Load(m_frame->context.dataRoot);
 }
 
-std::optional<Core::PixelPoint> TakeTheCursorRequests(Kernel::WorldRuntime& runtime, std::int32_t mouseX,
+std::optional<Core::PixelPoint> TakeTheCursorRequests(Session::RuntimeStates& runtime, std::int32_t mouseX,
                                                       std::int32_t mouseY, Core::PixelSize screen)
 {
     std::optional<Core::PixelPoint> warp;
@@ -147,7 +147,7 @@ Core::Expected<void, std::string> FollowTheLostConnection(GameFrame& frame)
     if (frame.session == nullptr || frame.context.world == nullptr ||
         frame.session->State() != FrontEnd::SessionState::Failed)
         return {};
-    Kernel::WorldRuntime& runtime = frame.context.world->Runtime();
+    Session::RuntimeStates& runtime = frame.context.world->States();
     if (!frame.connectionLost)
     {
         frame.connectionLost = true;
@@ -185,7 +185,7 @@ Core::Expected<void, std::string> StepEntry(GameFrame& frame)
         // too (0x45db50).
         if (frame.context.world != nullptr)
         {
-            Kernel::WorldRuntime& runtime = frame.context.world->Runtime();
+            Session::RuntimeStates& runtime = frame.context.world->States();
             Ui::ChatInputState& input = frame.context.world->ChatInput();
             Ui::ResetTheTextBuffers(input, true);
             frame.context.world->GameUi().chatOpen = false;
@@ -232,7 +232,7 @@ void GameScene::PrepareFrame()
         return;
     }
     ObserveMapLoad(*m_frame);
-    Kernel::WorldRuntime& runtime = m_frame->context.world->Runtime();
+    Session::RuntimeStates& runtime = m_frame->context.world->States();
     // 0x6371a6: without the world loaded it returns 0 without reading the counter.
     if (!m_frame->context.world->DrawingEnabled())
     {
@@ -273,7 +273,7 @@ void ObserveMapLoad(GameFrame& frame)
     frame.tiles.Release();
     frame.worldModels.Release();
     frame.worldModelsMap.reset();
-    frame.context.world->Runtime().worldObjects.modelState.unlitMeshes.clear();
+    frame.context.world->States().worldObjects.modelState.unlitMeshes.clear();
     frame.projection.reset();
     frame.projectingFrame = false;
     frame.framePoseCarry = nullptr;
@@ -311,7 +311,7 @@ Core::Expected<void, std::string> LoadTheObjectModels(GameFrame& frame, Maps::Ma
     frame.worldModels.Release();
     frame.worldModelsMap.reset();
     // The load recreates durable BMDs, even if a projected draw asked for it.
-    frame.context.world->Runtime().worldObjects.modelState.unlitMeshes.clear();
+    frame.context.world->States().worldObjects.modelState.unlitMeshes.clear();
     if (frame.projectingFrame)
         FrameModelState(frame).unlitMeshes.clear();
     if (auto loaded = frame.worldModels.Load(frame.context.dataRoot, static_cast<std::uint8_t>(map),
@@ -335,7 +335,7 @@ Core::Expected<void, std::string> LoadTheObjectModels(GameFrame& frame, Maps::Ma
     }
     frame.worldModelsMap = map;
     MapScripts::Tarkan::SeedTarkanModelState(static_cast<std::uint8_t>(map),
-                                             frame.context.world->Runtime().worldObjects.modelState);
+                                             frame.context.world->States().worldObjects.modelState);
     if (frame.projectingFrame)
         MapScripts::Tarkan::SeedTarkanModelState(static_cast<std::uint8_t>(map), FrameModelState(frame));
     LoadedFaunaModels(frame).Bind(&frame.worldModels);

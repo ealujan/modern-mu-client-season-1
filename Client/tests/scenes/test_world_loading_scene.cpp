@@ -10,7 +10,7 @@
 #include "Scenes/SceneContext.h"
 #include "Kernel/SceneId.h"
 #include "Assets/TextureSets.h"
-#include "Kernel/WorldRuntime.h"
+#include "Session/RuntimeStates.h"
 #include "Kernel/WorldState.h"
 
 #include "support/FakeTextureStore.h"
@@ -36,13 +36,13 @@ namespace
 using Client::Assets::WorldLoadingTextureSet;
 using Client::Crt::CrtRandom;
 using Client::Kernel::SceneId;
-using Client::Kernel::WorldRuntime;
 using Client::Kernel::WorldState;
 using Client::Models::ClothWorld;
 using Client::Movement::WorldLoadingWait;
 using Client::Render::TextureSlot;
 using Client::Scenes::SceneContext;
 using Client::Scenes::WorldLoadingScene;
+using Client::Session::RuntimeStates;
 using Client::Tests::FakeTextureStore;
 using Client::Tests::FrameEvent;
 using Client::Tests::RecordingFrameTarget;
@@ -70,9 +70,9 @@ struct Harness
         Client::Tests::WriteTextureSet(folder.Path(), WorldLoadingTextureSet);
     }
 
-    [[nodiscard]] WorldRuntime& Runtime()
+    [[nodiscard]] RuntimeStates& States()
     {
-        return world.Runtime();
+        return world.States();
     }
 
     TemporaryFolder folder{"world-loading-scene"};
@@ -133,14 +133,14 @@ TEST(WorldLoadingSceneTest, TheFirstLoadArmsTheCounterAndTheFlag)
     {
         SCOPED_TRACE(static_cast<int>(probe.depth));
         Harness tested;
-        tested.Runtime().movement.warpCounter = 12;
-        tested.Runtime().movement.warpDepth = probe.depth;
+        tested.States().movement.warpCounter = 12;
+        tested.States().movement.warpDepth = probe.depth;
 
         ASSERT_TRUE(tested.scene.Enter().HasValue());
 
-        EXPECT_EQ(tested.Runtime().movement.warpCounter, WorldLoadingWait);
+        EXPECT_EQ(tested.States().movement.warpCounter, WorldLoadingWait);
         EXPECT_EQ(tested.world.LoadingOnceFlag(), 1);
-        EXPECT_EQ(tested.Runtime().movement.warpDepth, probe.depth);
+        EXPECT_EQ(tested.States().movement.warpDepth, probe.depth);
         EXPECT_EQ(tested.cloth.random.State(), StateAfter(probe.draws));
         EXPECT_EQ(tested.store.loaded, (std::vector<std::uint16_t>{0x71e, 0x71f, 0x720, 0x721}));
     }
@@ -152,16 +152,16 @@ TEST(WorldLoadingSceneTest, TheFirstLoadArmsTheCounterAndTheFlag)
 TEST(WorldLoadingSceneTest, ARaisedFlagKeepsTheCounter)
 {
     Harness tested;
-    tested.Runtime().movement.warpCounter = 30;
+    tested.States().movement.warpCounter = 30;
     tested.world.LoadingOnceFlag() = 1;
 
     const auto entered = tested.scene.Enter();
 
     ASSERT_FALSE(entered.HasValue());
     EXPECT_NE(entered.Error().find("0x7d3a13e"), std::string::npos);
-    EXPECT_EQ(tested.Runtime().movement.warpCounter, 30);
+    EXPECT_EQ(tested.States().movement.warpCounter, 30);
     EXPECT_EQ(tested.world.LoadingOnceFlag(), 1);
-    EXPECT_EQ(tested.Runtime().movement.warpDepth, 0);
+    EXPECT_EQ(tested.States().movement.warpDepth, 0);
     EXPECT_EQ(tested.cloth.random.State(), StateAfter(0));
     EXPECT_EQ(tested.store.loadCalls, 0);
 }

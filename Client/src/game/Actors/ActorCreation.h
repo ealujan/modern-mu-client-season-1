@@ -17,7 +17,6 @@ struct ClothWorld;
 namespace Client::Kernel
 {
 class WorldState;
-struct WorldRuntime;
 struct ActorState;
 } // namespace Client::Kernel
 

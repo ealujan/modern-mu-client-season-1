@@ -21,7 +21,7 @@
 #include "Ui/GameUiContext.h"
 #include "Hud/GameUi.h"
 #include "Kernel/PartyMembers.h"
-#include "Kernel/WorldRuntime.h"
+#include "Session/RuntimeStates.h"
 #include "Kernel/WorldState.h"
 #include "Ui/GameUiState.h"
 #include "Ui/PanelRegistry.h"
@@ -196,9 +196,9 @@ protected:
         m_world->CurrentMap() = Client::Maps::MapId{GetParam()};
     }
 
-    Client::Kernel::WorldRuntime& Runtime()
+    Client::Session::RuntimeStates& States()
     {
-        return m_world->Runtime();
+        return m_world->States();
     }
 
     GameUiContext UiContext(std::int32_t x, std::int32_t y, Client::Ui::IGameUiRequests* requests = nullptr)
@@ -226,7 +226,7 @@ protected:
 
     Client::Core::Expected<void, std::string> Draw(std::int32_t x, std::int32_t y)
     {
-        Client::Kernel::WorldRuntime& runtime = Runtime();
+        Client::Session::RuntimeStates& runtime = States();
         Client::Kernel::ActorState& hero = m_world->Hero();
         GameHudContext context{.world = *m_world,
                                .random = m_random,

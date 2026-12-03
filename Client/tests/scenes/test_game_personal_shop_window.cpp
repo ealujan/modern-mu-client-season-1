@@ -14,7 +14,7 @@
 #include "Ui/GameHudContext.h"
 #include "Ui/PanelRegistry.h"
 #include "Kernel/OwnInventory.h"
-#include "Kernel/WorldRuntime.h"
+#include "Session/RuntimeStates.h"
 #include "Kernel/WorldState.h"
 #include "Ui/Widget.h"
 #include "Kernel/ItemState.h"
@@ -198,9 +198,9 @@ protected:
         sprites.Begin(Screen640);
     }
 
-    Client::Kernel::WorldRuntime& Runtime()
+    Client::Session::RuntimeStates& States()
     {
-        return shop->world.Runtime();
+        return shop->world.States();
     }
 
     Client::Kernel::PersonalShopState& Shops()

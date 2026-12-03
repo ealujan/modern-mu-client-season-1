@@ -15,7 +15,7 @@
 #include "Pets/HelperTable.h"
 #include "Kernel/SceneId.h"
 #include "Kernel/WorldMap.h"
-#include "Kernel/WorldRuntime.h"
+#include "Session/RuntimeStates.h"
 #include "Kernel/WorldState.h"
 #include "Effects/ModelEffects.h"
 #include "Kernel/KalimaWater.h"
@@ -143,7 +143,7 @@ void SeedTheEffectPools(WorldState& world)
     }
     world.Particles().Wind().wind = glm::vec2(1.0f, -0.5f);
     world.Particles().Wind().change = glm::vec2(-0.25f, 0.125f);
-    world.Runtime().movement.warpCounter = 123;
+    world.States().movement.warpCounter = 123;
     world.DrawingEnabled() = true;
 }
 
@@ -304,7 +304,7 @@ void ExpectEffectCleanup(const WorldState& world, const MapSweepCase& probe)
     }
     EXPECT_EQ(world.Particles().Wind().wind, glm::vec2(1.0f, -0.5f));
     EXPECT_EQ(world.Particles().Wind().change, glm::vec2(-0.25f, 0.125f));
-    EXPECT_EQ(world.Runtime().movement.warpCounter, 123);
+    EXPECT_EQ(world.States().movement.warpCounter, 123);
     EXPECT_TRUE(world.DrawingEnabled());
 }
 
@@ -445,7 +445,7 @@ TEST_P(MapSweep, LoadsTheNominalIdentityOrStopsAtTheDeclaredBoundary)
     if (loaded.HasValue())
     {
         Client::Session::ArmEventMapObject(m_world.CurrentMap(), m_world);
-        EXPECT_EQ(m_world.Runtime().events.eventObject.has_value(), probe.eventObject);
+        EXPECT_EQ(m_world.States().events.eventObject.has_value(), probe.eventObject);
     }
 }
 

@@ -19,7 +19,7 @@
 #include "ChaosMix/ChaosMixState.h"
 #include "Kernel/PartyMembers.h"
 #include "Social/SocialState.h"
-#include "Kernel/WorldRuntime.h"
+#include "Session/RuntimeStates.h"
 #include "Kernel/WorldState.h"
 #include "Ui/ChatInput.h"
 #include "Ui/Dialogs.h"
@@ -271,7 +271,7 @@ TEST(GameDialogDrawingTest, TheOptionsDrawTheVolumeBarAndTheGlow)
     for (const std::int32_t map : {Lorencia, Devias})
     {
         DrawingDialogs tested(map);
-        Client::Kernel::WorldRuntime& runtime = tested.world.Runtime();
+        Client::Session::RuntimeStates& runtime = tested.world.States();
         tested.world.Dialogs().current = Client::Ui::OptionsDialog;
         tested.world.GameUi().autoAttack = true;
         runtime.chat.noticeSound = false;
@@ -385,7 +385,7 @@ TEST(GameDialogDrawingTest, TheEventBoxesDrawTheTextOfTheEventObject)
     {
         SCOPED_TRACE(map);
         DrawingDialogs tested(map);
-        Client::Kernel::WorldRuntime& runtime = tested.world.Runtime();
+        Client::Session::RuntimeStates& runtime = tested.world.States();
         tested.world.Dialogs().current = 0x97;
         ASSERT_TRUE(tested.Draw().HasValue());
         EXPECT_EQ(QuadsOf(tested.sprites).size(), 9u);
@@ -636,7 +636,7 @@ TEST(GameDialogDrawingTest, TheWarRequestNamesTheRivalAndAsksByWarType)
     {
         SCOPED_TRACE(map);
         auto tested = std::make_unique<DrawingDialogs>(map);
-        Client::Kernel::WorldRuntime& runtime = tested->world.Runtime();
+        Client::Session::RuntimeStates& runtime = tested->world.States();
         tested->world.Dialogs().current = 0x7f;
         runtime.guild.rival = {'T', 'e', 'r', 'o', 's', '\0', 'x', 'x', '\0'};
         tested->mouse = {0xea, 0x62};
@@ -801,7 +801,7 @@ TEST(GameDialogDrawingTest, TheConfirmBoxDrawsItsTwoButtonsAndItsRows)
     {
         SCOPED_TRACE(map);
         auto tested = std::make_unique<DrawingDialogs>(map);
-        Client::Kernel::WorldRuntime& runtime = tested->world.Runtime();
+        Client::Session::RuntimeStates& runtime = tested->world.States();
         tested->world.Dialogs().current = 0x9c;
         runtime.social.confirmBox = {.id = 1000, .type = 2, .lines = {"abrir la tienda con", "estos precios"}};
         constexpr int Height = 2 * (12 + 2);
@@ -845,7 +845,7 @@ TEST(GameDialogDrawingTest, TheConfirmBoxLightsTheButtonUnderTheMouse)
     {
         SCOPED_TRACE(map);
         auto tested = std::make_unique<DrawingDialogs>(map);
-        Client::Kernel::WorldRuntime& runtime = tested->world.Runtime();
+        Client::Session::RuntimeStates& runtime = tested->world.States();
         tested->world.Dialogs().current = 0x9c;
         runtime.social.confirmBox = {.id = 1000, .type = 2, .lines = {"una"}};
         constexpr int Height = 12 + 2;
@@ -873,7 +873,7 @@ TEST(GameDialogDrawingTest, TheConfirmBoxWithOneButtonOrNone)
     {
         SCOPED_TRACE(map);
         auto tested = std::make_unique<DrawingDialogs>(map);
-        Client::Kernel::WorldRuntime& runtime = tested->world.Runtime();
+        Client::Session::RuntimeStates& runtime = tested->world.States();
         tested->world.Dialogs().current = 0x9c;
         runtime.social.confirmBox = {.id = 7, .type = 1, .lines = {"una"}};
         constexpr int Height = 12 + 2;
@@ -1220,7 +1220,7 @@ void SetRows(Client::Ui::DialogBoxState& box, std::initializer_list<std::string_
 
 // A yes/no dialog as 0x633300 and its step (0x6282dc) leave it: the yes with the mouse over it (2) and the no outside
 // (3).
-void OpenYesNo(Client::Kernel::WorldRuntime& runtime, std::int32_t id)
+void OpenYesNo(Client::Session::RuntimeStates& runtime, std::int32_t id)
 {
     runtime.dialogs.current = id;
     runtime.dialogBox.buttons[0] = {.state = 2, .x = 0x15, .y = 0x5a, .width = 0x46, .height = 0x15};
@@ -1244,7 +1244,7 @@ TEST(GameDialogDrawingTest, TheYesNoDialogsDrawTheirFrameAndButtons)
         {
             SCOPED_TRACE(testing::Message() << "mapa " << map << ", diálogo " << id);
             const auto tested = std::make_unique<DrawingDialogs>(map);
-            OpenYesNo(tested->world.Runtime(), id);
+            OpenYesNo(tested->world.States(), id);
             const std::uint32_t before = tested->random.State();
 
             ASSERT_TRUE(tested->Draw().HasValue());
@@ -1286,7 +1286,7 @@ TEST(GameDialogDrawingTest, TheYesNoDialogsDrawTheirFrameAndButtons)
 TEST(GameDialogDrawingTest, TheYesNoButtonsGoFromOneToFour)
 {
     const auto tested = std::make_unique<DrawingDialogs>(Noria);
-    Client::Kernel::WorldRuntime& runtime = tested->world.Runtime();
+    Client::Session::RuntimeStates& runtime = tested->world.States();
     OpenYesNo(runtime, 0x98);
     tested->world.DialogBox().buttons[0].state = 5;
     tested->world.DialogBox().buttons[1].state = 4;
@@ -1310,7 +1310,7 @@ TEST(GameDialogDrawingTest, TheYesNoRowsAreBoldAndOrange)
     {
         SCOPED_TRACE(map);
         const auto tested = std::make_unique<DrawingDialogs>(map);
-        Client::Kernel::WorldRuntime& runtime = tested->world.Runtime();
+        Client::Session::RuntimeStates& runtime = tested->world.States();
         OpenYesNo(runtime, 0x94);
         SetRows(tested->world.DialogBox(), {"una pregunta", "larga"});
 
@@ -1390,7 +1390,7 @@ TEST(GameDialogDrawingTest, TheCursorChoiceMovesAndPaintsTheYesNoRows)
             SCOPED_TRACE(testing::Message()
                          << "mapa " << map << ", diálogo " << expected.id << ", elección " << expected.choice);
             const auto tested = std::make_unique<DrawingDialogs>(map);
-            Client::Kernel::WorldRuntime& runtime = tested->world.Runtime();
+            Client::Session::RuntimeStates& runtime = tested->world.States();
             OpenYesNo(runtime, expected.id);
             tested->world.Trade().warningKind = expected.choice;
             SetRows(tested->world.DialogBox(), {"uno", "dos", "tres", "cuatro"});
@@ -1459,7 +1459,7 @@ TEST(GameDialogDrawingTest, TheMixTitleGoesBeforeTheRows)
                                                               {1923, "capa"},
                                                               {1924, "lord"},
                                                               {1925, "otra"}});
-                Client::Kernel::WorldRuntime& runtime = tested->world.Runtime();
+                Client::Session::RuntimeStates& runtime = tested->world.States();
                 OpenYesNo(runtime, id);
                 tested->world.Trade().warningKind = 2;
                 runtime.chaosMix.mixKind = expected.kind;
@@ -1498,7 +1498,7 @@ TEST(GameDialogDrawingTest, TheMixTitleCutsWhatTheOriginalCannotWrite)
     {
         const auto tested = std::make_unique<DrawingDialogs>(Devias);
         tested->texts = Client::Tests::MakeTextTable({{613, std::string(100, 'a')}});
-        Client::Kernel::WorldRuntime& runtime = tested->world.Runtime();
+        Client::Session::RuntimeStates& runtime = tested->world.States();
         OpenYesNo(runtime, 0x98);
         tested->world.Trade().warningKind = 2;
         runtime.chaosMix.mixKind = kind;
@@ -1521,7 +1521,7 @@ TEST(GameDialogDrawingTest, TheJewelMixQuestionGoesLower)
     {
         SCOPED_TRACE(map);
         const auto tested = std::make_unique<DrawingDialogs>(map);
-        Client::Kernel::WorldRuntime& runtime = tested->world.Runtime();
+        Client::Session::RuntimeStates& runtime = tested->world.States();
         OpenYesNo(runtime, 0xa3);
         SetRows(tested->world.DialogBox(), {"juntar", "diez"});
 
@@ -1557,7 +1557,7 @@ TEST(GameDialogDrawingTest, TheChaosCastleQuestionShowsTheMissingItem)
         {
             SCOPED_TRACE(testing::Message() << "mapa " << map << ", ítem " << item);
             const auto tested = std::make_unique<DrawingDialogs>(map);
-            Client::Kernel::WorldRuntime& runtime = tested->world.Runtime();
+            Client::Session::RuntimeStates& runtime = tested->world.States();
             OpenYesNo(runtime, 0x9a);
             runtime.items.dialogItem.scalar1Low = item;
             tested->world.Trade().warningKind = 3;
@@ -1637,7 +1637,7 @@ TEST(GameDialogDrawingTest, TheNoticeQuestionUsesTheBoxRows)
     {
         SCOPED_TRACE(map);
         const auto tested = std::make_unique<DrawingDialogs>(map);
-        Client::Kernel::WorldRuntime& runtime = tested->world.Runtime();
+        Client::Session::RuntimeStates& runtime = tested->world.States();
         OpenYesNo(runtime, 0xaa);
         SetRows(tested->world.DialogBox(), {"una pregunta", "del servidor"});
 
@@ -1660,7 +1660,7 @@ TEST(GameDialogDrawingTest, TheBlessRowsAreYellow)
     {
         SCOPED_TRACE(map);
         const auto tested = std::make_unique<DrawingDialogs>(map);
-        Client::Kernel::WorldRuntime& runtime = tested->world.Runtime();
+        Client::Session::RuntimeStates& runtime = tested->world.States();
         OpenYesNo(runtime, 0xa9);
         tested->world.Trade().warningKind = 6;
         SetRows(tested->world.DialogBox(), {"bendecir", "este item"});
@@ -1843,7 +1843,7 @@ TEST(GameDialogDrawingTest, TheJewelChoiceMarksTheChosenKindAndItsBundles)
         auto tested = std::make_unique<DrawingDialogs>(map);
         tested->texts = JewelTexts();
         tested->world.Dialogs().current = 0xa2;
-        tested->world.Runtime().chaosMix.jewels.kind = 0;
+        tested->world.States().chaosMix.jewels.kind = 0;
         tested->mouse = {405, 210};
         ASSERT_TRUE(tested->Draw().HasValue());
         std::vector<DrawnQuad> quads = QuadsOf(tested->sprites);
@@ -1949,7 +1949,7 @@ TEST(GameDialogDrawingTest, TheJewelUnmixWithAKindDrawsTheListAndItsButtons)
         SCOPED_TRACE(map);
         auto tested = std::make_unique<DrawingDialogs>(map);
         tested->texts = JewelTexts();
-        auto& runtime = tested->world.Runtime();
+        auto& runtime = tested->world.States();
         tested->world.Dialogs().current = 0xa4;
         runtime.chaosMix.jewels.kind = 1;
         for (const std::size_t cell : {3u, 9u, 63u})
@@ -2011,7 +2011,7 @@ TEST(GameDialogDrawingTest, TheJewelUnmixOkIsGreyWithoutAChoice)
         SCOPED_TRACE(map);
         auto tested = std::make_unique<DrawingDialogs>(map);
         tested->texts = JewelTexts();
-        auto& runtime = tested->world.Runtime();
+        auto& runtime = tested->world.States();
         tested->world.Dialogs().current = 0xa4;
         runtime.chaosMix.jewels.kind = 0;
         ASSERT_TRUE(tested->Draw().HasValue());
@@ -2053,7 +2053,7 @@ TEST(GameDialogDrawingTest, TheJewelWaitAndResultDrawTheirTexts)
             auto result = std::make_unique<DrawingDialogs>(map);
             result->texts = JewelTexts();
             result->world.Dialogs().current = 0xa6;
-            result->world.Runtime().chaosMix.jewels.mode = mode;
+            result->world.States().chaosMix.jewels.mode = mode;
             result->mouse = mode == 0 ? Client::Ui::Point{352, 195} : Client::Ui::Point{353, 195};
             ASSERT_TRUE(result->Draw().HasValue());
             const std::vector<DrawnQuad> quads = QuadsOf(result->sprites);

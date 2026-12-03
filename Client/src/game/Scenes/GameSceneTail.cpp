@@ -37,7 +37,7 @@
 #include "Render/Frame/SceneCanvas.h"
 #include "Kernel/SceneId.h"
 #include "Session/ModuleStates.h"
-#include "Kernel/WorldRuntime.h"
+#include "Session/RuntimeStates.h"
 #include "Weather/WeatherState.h"
 #include "Kernel/WorldState.h"
 #include "Particles/SpriteDrawing.h"
@@ -119,7 +119,7 @@ Fauna::FaunaDrawContext FaunaDrawContextOf(GameFrame& frame)
                                    FrameSpritesForDraw(frame),
                                    FramePoseCarry(frame),
                                    world.CurrentMap(),
-                                   world.Runtime().events.storm,
+                                   world.States().events.storm,
                                    frame.canvas->frameClock,
                                    &FrameParticles(frame),
                                    frame.drawFrames > 0,
@@ -221,7 +221,7 @@ StageResult RunTheEyePasses(GameFrame& frame)
     const Render::Pass3D& pass = frame.drawPass;
     const int frames = frame.drawFrames;
     Kernel::WorldState& world = *frame.context.world;
-    Kernel::WorldRuntime& runtime = world.Runtime();
+    Session::RuntimeStates& runtime = world.States();
     Kernel::GameDrawTailState& tail = FrameTail(frame);
     const float clock = static_cast<float>(std::chrono::duration<double, std::milli>(canvas.frameClock).count());
     Actors::Drawing::ItemSpecialDrawContext special;

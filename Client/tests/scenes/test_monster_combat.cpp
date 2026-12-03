@@ -37,7 +37,7 @@
 #include "Session/ModuleStates.h"
 #include "Session/ViewportHooks.h"
 #include "Kernel/WorldEntryResources.h"
-#include "Kernel/WorldRuntime.h"
+#include "Session/RuntimeStates.h"
 #include "Kernel/WorldState.h"
 #include "Camera/GameCamera.h"
 #include "Particles/Particles.h"
@@ -183,7 +183,7 @@ struct Game
     Client::Session::ModuleStates states;
     Client::Session::CharacterStepHooks stepHooks;
     std::filesystem::path dataRoot;
-    Client::FrontEnd::SelectionState selection{world, world.Runtime().guild};
+    Client::FrontEnd::SelectionState selection{world, world.States().guild};
     Client::Camera::GameCamera camera;
     Client::Camera::GameCameraInput input;
     Client::Models::ClothWorld cloth{.random = CrtRandom(Seed)};
@@ -329,7 +329,7 @@ TEST_F(MonsterCombatTest, AMonsterIsHurtKilledAndDies)
     game->world.LastSoundId().reset();
 
     Client::Chat::ChatReceiveContext chat{
-        .world = game->world, .chat = game->world.Runtime().chat, .random = game->cloth.random};
+        .world = game->world, .chat = game->world.States().chat, .random = game->cloth.random};
     const Client::Protocol::Combat::KillExperience kill{.key = MonsterKey, .shock = true, .amount = 0, .damage = 12};
     const auto killed =
         Client::Combat::In::ApplyKillExperience(kill, Client::Combat::CombatContextOf(game->Resources()), chat);
@@ -338,7 +338,7 @@ TEST_F(MonsterCombatTest, AMonsterIsHurtKilledAndDies)
 
     const Client::Protocol::Combat::Death death{.key = MonsterKey, .skill = 0, .killer = HeroKey};
     const auto died = Client::Combat::In::ApplyDeath(death, Client::Combat::CombatContextOf(game->Resources()),
-                                                     game->world.Runtime().events);
+                                                     game->world.States().events);
     ASSERT_TRUE(died.HasValue()) << died.Error();
     EXPECT_NE(monster.dying, 0);
 
@@ -388,7 +388,7 @@ TEST_F(MonsterCombatTest, APlainDeathThenKillExperienceReplyFinishesTheMonster)
     EXPECT_EQ(experience.Value().damage, 4630);
 
     const auto appliedDeath = Client::Combat::In::ApplyDeath(
-        death.Value(), Client::Combat::CombatContextOf(game->Resources()), game->world.Runtime().events);
+        death.Value(), Client::Combat::CombatContextOf(game->Resources()), game->world.States().events);
     ASSERT_TRUE(appliedDeath.HasValue()) << appliedDeath.Error();
     EXPECT_EQ(monster.dying, 1);
     EXPECT_EQ(monster.movement, 0);
@@ -397,7 +397,7 @@ TEST_F(MonsterCombatTest, APlainDeathThenKillExperienceReplyFinishesTheMonster)
     Client::Tables::TextTable texts = Client::Tests::MakeTextTable({{486, "Experiencia %d"}});
     CombatMessageMeasure measure;
     Client::Chat::ChatReceiveContext chat{.world = game->world,
-                                          .chat = game->world.Runtime().chat,
+                                          .chat = game->world.States().chat,
                                           .random = game->cloth.random,
                                           .measure = &measure,
                                           .texts = &texts};
@@ -417,8 +417,8 @@ TEST_F(MonsterCombatTest, APlainDeathThenKillExperienceReplyFinishesTheMonster)
     ASSERT_NE(damage, damageNumbers.end());
     EXPECT_EQ(damage->position, glm::vec3(1000.0f, 2000.0f, 170.0f));
     EXPECT_EQ(game->world.OwnCharacter().experience, 13964u);
-    ASSERT_EQ(game->world.Runtime().chat.log.entries.size(), 1u);
-    EXPECT_EQ(game->world.Runtime().chat.log.entries[0].text, "Experiencia 13964");
+    ASSERT_EQ(game->world.States().chat.log.entries.size(), 1u);
+    EXPECT_EQ(game->world.States().chat.log.entries[0].text, "Experiencia 13964");
 
     int steps = 0;
     while (monster.alive && steps < 200)
@@ -527,7 +527,7 @@ TEST_F(MonsterCombatTest, TheBlackSkullKeepsItsSparkLoopAcrossFreePartialAndFull
 }
 
 // 0x612d90 loads the same model and sound record that the attack and the death use. A write to
-// WorldRuntime.modelSounds after the creation is the canonical table for the hit (0x4f553d..0x4f55a7).
+// WorldState::ModelSounds after the creation is the canonical table for the hit (0x4f553d..0x4f55a7).
 TEST_F(MonsterCombatTest, AMonsterHitUsesTheCanonicalRuntimeSoundRecord)
 {
     Load(0);

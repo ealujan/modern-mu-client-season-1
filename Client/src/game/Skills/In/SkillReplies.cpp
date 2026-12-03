@@ -28,7 +28,6 @@
 #include "Kernel/WorldEntryResources.h"
 #include "Models/IModelLibrary.h"
 #include "Kernel/WorldMap.h"
-#include "Kernel/WorldRuntime.h"
 #include "Kernel/WorldState.h"
 #include "Actors/TransitionHero.h"
 #include "Ui/GameUiState.h"
@@ -385,7 +384,7 @@ Core::Expected<void, std::string> CastTheSkill(const Cast& cast)
         if (auto came = Vanish(source, true, resources); !came.HasValue())
             return came;
         if (cast.sourceIsHero)
-            world.Runtime().movement.gateRequestBlocked = 0;
+            Kernel::MovementOf(resources).gateRequestBlocked = 0;
         world.RequestSound(Audio::SoundId{0x83}, source.position); // 0x4cd43a
         return {};
     }

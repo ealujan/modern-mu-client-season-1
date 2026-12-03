@@ -19,7 +19,6 @@
 #include "Monsters/MonsterKinds.h"
 #include "Monsters/NpcNames.h"
 #include "Kernel/WorldEntryResources.h"
-#include "Kernel/WorldRuntime.h"
 #include "Kernel/WorldState.h"
 #include "Camera/GameCamera.h"
 #include "Effects/ModelEffects.h"
@@ -306,7 +305,7 @@ Core::Expected<void, std::string> LoadTheModel(const MonsterStep& step, const Ke
     context->audio = resources.world.AudioPlayback();
     if (step.kind == MonsterStepKind::LoadMonster)
     {
-        // 0x613127..0x615232: the model's sound table (0x612c80) goes to WorldRuntime::modelSounds, which the attack
+        // 0x613127..0x615232: the model's sound table (0x612c80) goes to WorldState::ModelSounds, which the attack
         // steps read.
         context->sounds = &resources.world.ModelSounds();
         if (auto loaded =
@@ -535,7 +534,6 @@ private:
     Core::Expected<void, std::string> ApplyTheTail()
     {
         Kernel::ActorState& actor = Actor();
-        const Kernel::WorldRuntime& runtime = m_resources.world.Runtime();
         const MonsterTail tail = MonsterTailOf(m_type, m_resources.world.CurrentMap());
         if (tail.clearsLevel)
         {
@@ -545,7 +543,7 @@ private:
         // 0x51411f..0x51416b: strcpy to +0x1d9 of the name of the first record in 0x7681eb8 with the type (the word
         // against the dword), if there is one. One longer than 24 letters (three in the lab's NpcName(%s).txt) runs
         // into the WORD at +0x1f2, the key, +0x1f6, the head and what follows, as in the original (Q-C847, P-C352).
-        if (const std::optional<std::string> name = NpcNameOf(runtime.tables.npcNames, m_type))
+        if (const std::optional<std::string> name = NpcNameOf(Kernel::TablesOf(m_resources).npcNames, m_type))
         {
             std::vector<std::byte> bytes(std::as_bytes(std::span(*name)).begin(),
                                          std::as_bytes(std::span(*name)).end());

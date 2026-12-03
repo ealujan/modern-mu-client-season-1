@@ -29,7 +29,6 @@ struct SelectionMapLoad;
 namespace Client::Kernel
 {
 struct WorldMap;
-struct WorldRuntime;
 class WorldState;
 } // namespace Client::Kernel
 
@@ -72,7 +71,7 @@ struct MapLoadContext
 // luz de siempre con 0x7239ec en 0. Corta con error, con lo que el original hizo antes, en lo que MuRet no tiene: los
 // especiales del 55, el .att y la luz del 30 con el asedio prendido (0x4294b0), el 34 con un estado de Crywolf
 // distinto de 0 (0x42fe50) y un objeto que pide un servicio de efectos. Cada error conserva el diagnóstico del
-// archivo; sólo los casos que piden aviso/cierre en ASM publican WorldRuntime::fatalDataMessage (Q-C27/Q-C180), sin UI
+// archivo; sólo los casos que piden aviso/cierre en ASM publican WorldState::FatalDataMessage (Q-C27/Q-C180), sin UI
 // aquí. El ATT de tamaño inválido, los archivos cortos y unsupported-map no piden cierre nativo. 4377a0 reemplaza el
 // dueño de Kalima recién después de leer los archivos: un error anterior conserva el del mapa previo.
 [[nodiscard]] GAME_API Core::Expected<void, std::string> LoadMap(std::uint8_t argumentMap,
@@ -101,7 +100,7 @@ void ClearWorldTransientPools(Kernel::WorldState& world);
 // (0x61cc7c and 0x61cca1..0x61cca3, in 0x61cc50): the map's objects, the pools and every actor but one keyed 0xffff.
 GAME_API void ReleaseTheFrontEndWorld(Kernel::WorldState& world);
 
-// 0x447d70(mapa): arma el objeto de evento (WorldRuntime::eventObject) de Blood Castle (11 a 17 por el
+// 0x447d70(mapa): arma el objeto de evento (EventsState::eventObject) de Blood Castle (11 a 17 por el
 // argumento), Chaos Castle (18 a 23 por el mundo en curso, 0x6c9dd0) o Devil Square (9 por el argumento),
 // soltando antes el anterior; en los demás no hace nada y el anterior queda (Q-C320).
 GAME_API void ArmEventMapObject(Maps::MapId map, Kernel::WorldState& world);

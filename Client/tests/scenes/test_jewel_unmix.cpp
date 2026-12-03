@@ -10,7 +10,7 @@
 #include "Hud/GameUi.h"
 #include "ChaosMix/ChaosMixState.h"
 #include "Kernel/OwnInventory.h"
-#include "Kernel/WorldRuntime.h"
+#include "Session/RuntimeStates.h"
 #include "Kernel/WorldState.h"
 #include "Ui/GameDialogs.h"
 #include "Ui/MessageArea.h"
@@ -72,7 +72,7 @@ class UnmixingJewels
 public:
     explicit UnmixingJewels(std::int32_t map)
     {
-        auto& runtime = world->Runtime();
+        auto& runtime = world->States();
         world->CurrentMap() = Client::Maps::MapId{map};
         world->Dialogs().current = UnmixDialog;
         runtime.chaosMix.jewels.mode = 1;
@@ -114,7 +114,7 @@ public:
     [[nodiscard]] std::vector<std::string> Errors() const
     {
         std::vector<std::string> errors;
-        for (const Client::Ui::MessageAreaRow& row : world->Runtime().chat.area.rows)
+        for (const Client::Ui::MessageAreaRow& row : world->States().chat.area.rows)
         {
             if (row.type == 2 && !row.text.empty())
                 errors.push_back(row.text);
@@ -122,13 +122,13 @@ public:
         return errors;
     }
 
-    [[nodiscard]] Client::Kernel::WorldRuntime& Runtime() const
+    [[nodiscard]] Client::Session::RuntimeStates& States() const
     {
-        return world->Runtime();
+        return world->States();
     }
     [[nodiscard]] JewelMixState& Jewels() const
     {
-        return world->Runtime().chaosMix.jewels;
+        return world->States().chaosMix.jewels;
     }
 
     std::unique_ptr<WorldState> world = std::make_unique<WorldState>();

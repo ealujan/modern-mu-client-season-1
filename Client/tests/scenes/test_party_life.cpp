@@ -32,7 +32,7 @@
 #include "Terrain/WorldTerrain.h"
 #include "Audio/SoundId.h"
 
-#include "Kernel/WorldRuntime.h"
+#include "Session/RuntimeStates.h"
 #include "Maps/MapId.h"
 #include "support/GoldenDir.h"
 #include "support/ItemSetFiles.h"
@@ -114,7 +114,7 @@ struct Game
     }
     Client::Kernel::WorldState world;
     Client::Session::ModuleStates states;
-    Client::FrontEnd::SelectionState selection{world, world.Runtime().guild};
+    Client::FrontEnd::SelectionState selection{world, world.States().guild};
     Client::Camera::GameCamera camera;
     Client::Camera::GameCameraInput input;
     Client::Models::ClothWorld cloth{.random = CrtRandom(Seed)};

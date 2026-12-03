@@ -4,7 +4,7 @@
 #include <cstdint>
 #include <map>
 
-// What 0x612d90 writes with 0x612c80 (06-render-escenas-y-ui.md, "Los sonidos del modelo"), which WorldRuntime holds
+// What 0x612d90 writes with 0x612c80 (06-render-escenas-y-ui.md, "Los sonidos del modelo"), which WorldState holds
 // and Sound reads. *Static*.
 namespace Client::Kernel
 {

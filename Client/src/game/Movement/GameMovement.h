@@ -54,8 +54,8 @@ struct WorldTerrain;
 
 namespace Client::Items
 {
-struct FloorItemGlobals;
 struct InventoryServices;
+struct ItemsState;
 } // namespace Client::Items
 
 namespace Client::Movement
@@ -85,7 +85,7 @@ struct HeroMovementContext
 {
     Kernel::WorldState& world;
     GameMovementState& movement;
-    Items::FloorItemGlobals& floorItems;
+    Items::ItemsState& itemsState;
     Crt::CrtRandom& random;
     const Models::Skeleton* playerSkeleton = nullptr;
     const Tables::ItemTable* items = nullptr;

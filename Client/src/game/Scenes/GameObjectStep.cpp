@@ -17,7 +17,7 @@
 #include "Kernel/ModelEffectArguments.h"
 #include "Kernel/ObjectPass.h"
 #include "Kernel/WorldObject.h"
-#include "Kernel/WorldRuntime.h"
+#include "Session/RuntimeStates.h"
 #include "Kernel/WorldState.h"
 #include "MapScripts/CastleSiege/CastleSiegeObjectStep.h"
 #include "MapScripts/Icarus/IcarusObjectStep.h"
@@ -243,13 +243,13 @@ Kernel::ObjectStepGlobals ObjectStepGlobalsOf(GameFrame& frame, float worldClock
         .sound = [&world](Audio::SoundId id) { world.RequestSound(id); },
         // The 9's ambience sounds in a loop (0x41ed10(1, 0, 1)).
         .loopedSound = [&world](Audio::SoundId id) { world.RequestSound(id, std::nullopt, true); },
-        .modelState = &world.Runtime().worldObjects.modelState,
+        .modelState = &world.States().worldObjects.modelState,
         .effects = &world.Map().effects,
         .ownRecordDepth = &world.OwnRecordDepth(),
         .heroAction = &hero.animation.action,
         // Q-C304: the 31 reads timeGetTime (0x6b8544) in the step; MuRet lends it the same clock in ms.
         .systemTime = [&frame]() { return SystemTimeOf(frame); },
-        .trialsAmbientTime = &world.Runtime().worldObjects.trialsAmbientTime,
+        .trialsAmbientTime = &world.States().worldObjects.trialsAmbientTime,
         .siegeActive = &world.CastleFlags().siegeActive,
         .siegeCrownFlags = &world.CastleFlags().castleFlags7239e4};
 }
@@ -283,7 +283,7 @@ WorldObjects::AfterObjectStep AfterTheSeenObject(Kernel::WorldState& world, Obje
         {
             Events::ChaosCastle::StepChaosCastleSeenObject(object, preludes.chaosCastleSelector,
                                                            world.ObjectSelectionCount(),
-                                                           world.Runtime().events.chaosCastleTrapArmed);
+                                                           world.States().events.chaosCastleTrapArmed);
             return {};
         };
     if (preludes.icarus)
@@ -309,7 +309,7 @@ Core::Expected<void, std::string> StepTheObjects(GameFrame& frame)
     // seen ones of a sector that passed after its step and all of one that did not pass; the Chaos Castle stone comes
     // out with the hero's z and the shake is the camera's (0x7d325c8).
     const Events::ObjectCollapseContext collapseContext{.world = world,
-                                                        .events = world.Runtime().events,
+                                                        .events = world.States().events,
                                                         .map = world.CurrentMap(),
                                                         .random = frame.context.cloth->random,
                                                         .particles = &world.Particles(),

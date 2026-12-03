@@ -6,7 +6,7 @@
 #include "Scenes/GameSceneFrameProjection.h"
 #include "Items/UiItemDrawing.h"
 #include "Kernel/WorldState.h"
-#include "Kernel/WorldRuntime.h"
+#include "Session/RuntimeStates.h"
 #include "Kernel/ActorState.h"
 #include "Terrain/DynamicWorldLight.h"
 #include "Kernel/ActorState.h"
@@ -32,8 +32,8 @@ void PrepareDrawProjection(GameFrame& frame, int frames)
     // The joints of the UI's local object (0x1a18) die before the original's next draw (Q-C1821).
     Items::HideUiItemJoints(frame.projection->tail);
     frame.projection->lighting = DynamicLight(frame).Lighting();
-    frame.projection->modelState = world.Runtime().worldObjects.modelState;
-    frame.projection->items = world.Runtime().itemRender;
+    frame.projection->modelState = world.States().worldObjects.modelState;
+    frame.projection->items = world.States().itemRender;
     frame.projection->cloth = *frame.context.cloth;
     frame.projection->effects = world.Map().effects;
     frame.projection->particles = world.Particles();
@@ -70,12 +70,11 @@ Models::ClothWorld& FrameCloth(GameFrame& frame)
 }
 Kernel::ObjectModelStepState& FrameModelState(GameFrame& frame)
 {
-    return frame.projectingFrame ? frame.projection->modelState
-                                 : frame.context.world->Runtime().worldObjects.modelState;
+    return frame.projectingFrame ? frame.projection->modelState : frame.context.world->States().worldObjects.modelState;
 }
 Actors::Drawing::GameItemRenderState& FrameItemRender(GameFrame& frame)
 {
-    return frame.projectingFrame ? frame.projection->items : frame.context.world->Runtime().itemRender;
+    return frame.projectingFrame ? frame.projection->items : frame.context.world->States().itemRender;
 }
 Effects::ModelEffects& FrameEffects(GameFrame& frame)
 {

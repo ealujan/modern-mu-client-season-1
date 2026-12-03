@@ -6,6 +6,7 @@
 #include "support/Bytes.h"
 
 #include "Maps/MapId.h"
+#include "Session/RuntimeStates.h"
 #include "Tables/GateRecord.h"
 #include "FrontEnd/CharacterSlots.h"
 #include "Input/Key.h"
@@ -52,7 +53,7 @@ protected:
             Step();
             ASSERT_FALSE(m_scene->Failure().has_value()) << *m_scene->Failure();
         }
-        ASSERT_LE(m_world->Runtime().movement.warpCounter, 0);
+        ASSERT_LE(m_world->States().movement.warpCounter, 0);
         static_cast<void>(Sent());
         HideTheSiegePanel();
     }
@@ -193,7 +194,7 @@ protected:
         const auto walk = std::ranges::find_if(clicked.packets, [](const auto& packet)
                                                { return packet.Opcode() == Client::Network::Opcode{0xd3}; });
         ASSERT_NE(walk, clicked.packets.end())
-            << "target=" << m_world->Runtime().movement.targetX << "," << m_world->Runtime().movement.targetY
+            << "target=" << m_world->States().movement.targetX << "," << m_world->States().movement.targetY
             << " hero=" << static_cast<int>(Hero().cellX) << "," << static_cast<int>(Hero().cellY)
             << " window=" << m_world->Mouse().updateTime << " max=" << m_world->Mouse().updateTimeMax;
         // Literal oracle from 04 § Caminar: the two chosen stretches are straight on real Data.
@@ -221,7 +222,7 @@ protected:
         }
         ASSERT_TRUE(requested);
         EXPECT_NE(Hero().position, start);
-        EXPECT_GT(m_world->Runtime().movement.warpCounter, 30);
+        EXPECT_GT(m_world->States().movement.warpCounter, 30);
         m_scene->PrepareFrame();
         EXPECT_TRUE(m_scene->HoldsTheLastFrame());
     }
@@ -556,7 +557,7 @@ TEST_P(GameT16ChaosCastleWalk, RegenWalksInsideTheCastleAndTheArmedTrapFires)
     ASSERT_NO_FATAL_FAILURE(ClickCell(X + 3, Y + 3));
     ASSERT_NO_FATAL_FAILURE(ExpectWalkPacket());
     ASSERT_NO_FATAL_FAILURE(FinishWalk(X + 3, Y + 3));
-    EXPECT_EQ(m_world->Runtime().events.chaosCastleTrapArmed, 0);
+    EXPECT_EQ(m_world->States().events.chaosCastleTrapArmed, 0);
     // A 3 that fired lowers +0x60 from 10 each frame; the prelude picks one of the seen ones again.
     EXPECT_TRUE(std::ranges::any_of(
         m_world->Map().objects, [](const auto& object)
@@ -597,11 +598,10 @@ TEST_P(GameT16KalimaWalk, RealPickingLiteralD3AndEchoAdvanceTheHeroAndEmitNative
     const auto sent = Sent();
     const auto walk = std::ranges::find_if(sent.packets, [](const auto& packet)
                                            { return packet.Opcode() == Client::Network::Opcode{0xd3}; });
-    ASSERT_NE(walk, sent.packets.end()) << "picked=" << m_world->Runtime().movement.targetX << ","
-                                        << m_world->Runtime().movement.targetY
-                                        << " time=" << m_world->Mouse().updateTime << "/"
-                                        << m_world->Mouse().updateTimeMax
-                                        << " block=" << m_world->Runtime().movement.movementBlocked
+    ASSERT_NE(walk, sent.packets.end()) << "picked=" << m_world->States().movement.targetX << ","
+                                        << m_world->States().movement.targetY << " time=" << m_world->Mouse().updateTime
+                                        << "/" << m_world->Mouse().updateTimeMax
+                                        << " block=" << m_world->States().movement.movementBlocked
                                         << " walls=" << m_states->terrain.current.attributes->cells[64 * 256 + 64]
                                         << "," << m_states->terrain.current.attributes->cells[64 * 256 + 65] << ","
                                         << m_states->terrain.current.attributes->cells[64 * 256 + 66];

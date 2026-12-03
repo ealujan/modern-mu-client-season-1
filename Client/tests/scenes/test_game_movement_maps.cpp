@@ -4,7 +4,6 @@
 
 #include "Core/Expected.h"
 #include "Crt/CrtRandom.h"
-#include "Items/ItemsState.h"
 #include "Maps/MapId.h"
 #include "Tables/SkillTable.h"
 #include "Data/Terrain/TerrainAttributes.h"
@@ -28,7 +27,7 @@
 #include "Kernel/OwnCharacterRecord.h"
 #include "Actors/PlayerActionSpeeds.h"
 #include "Kernel/SceneId.h"
-#include "Kernel/WorldRuntime.h"
+#include "Session/RuntimeStates.h"
 #include "Kernel/WorldState.h"
 #include "Particles/Particles.h"
 #include "Terrain/TerrainCulling.h"
@@ -193,8 +192,8 @@ protected:
     Expected<void, std::string> Step(bool click = false)
     {
         HeroMovementContext context{.world = m_world,
-                                    .movement = m_world.Runtime().movement,
-                                    .floorItems = m_world.Runtime().items.floor,
+                                    .movement = m_world.States().movement,
+                                    .itemsState = m_world.States().items,
                                     .random = m_random,
                                     .playerSkeleton = &m_skeleton,
                                     .skills = &*m_skills};
@@ -265,7 +264,7 @@ protected:
 TEST_P(GameMovementMapMatrix, StraightClickPublishesD3BeforeMovingAndRetainsTheSameActor)
 {
     ActorState* const actor = &Hero();
-    m_world.Runtime().movement.heldSince = 73.0f;
+    m_world.States().movement.heldSince = 73.0f;
     const auto clicked = Click({13, 20});
     ASSERT_TRUE(clicked.HasValue()) << clicked.Error();
     ASSERT_EQ(m_packets.size(), 1U);
@@ -296,17 +295,17 @@ TEST_P(GameMovementMapMatrix, StraightClickPublishesD3BeforeMovingAndRetainsTheS
     EXPECT_EQ(Hero().cellX, 13);
     EXPECT_EQ(Hero().cellY, 20);
     EXPECT_EQ(m_packets.size(), 1U);
-    EXPECT_EQ(m_world.Runtime().movement.targetX, 13U);
-    EXPECT_EQ(m_world.Runtime().movement.targetY, 20U);
-    EXPECT_GT(m_world.Runtime().movement.heldSince, 73.0f);
-    EXPECT_EQ(m_world.Runtime().movement.arrivalYaw, 90);
+    EXPECT_EQ(m_world.States().movement.targetX, 13U);
+    EXPECT_EQ(m_world.States().movement.targetY, 20U);
+    EXPECT_GT(m_world.States().movement.heldSince, 73.0f);
+    EXPECT_EQ(m_world.States().movement.arrivalYaw, 90);
     EXPECT_EQ(m_world.OwnRecordDepth(), 0);
-    EXPECT_EQ(m_world.Runtime().movement.warpDepth, 0);
+    EXPECT_EQ(m_world.States().movement.warpDepth, 0);
     EXPECT_EQ(Hero().cellXAccesses, 0);
     EXPECT_EQ(Hero().cellYAccesses, 0);
     const auto skill = m_skills->Record(0);
     ASSERT_TRUE(skill.has_value());
-    EXPECT_FLOAT_EQ(m_world.Runtime().movement.selectedSkillRange,
+    EXPECT_FLOAT_EQ(m_world.States().movement.selectedSkillRange,
                     static_cast<float>(std::to_integer<std::uint8_t>((*skill)[0x26])));
     EXPECT_FLOAT_EQ(m_world.ActionSpeeds().Speed(13, 99.0f), 0.33f);
     EXPECT_FLOAT_EQ(m_skeleton.actions[13].speed, 0.0f);
@@ -387,7 +386,7 @@ TEST_P(GameMovementMapMatrix, AZeroStartAxisRetainsTheOldPathAndSendsNothing)
     EXPECT_EQ(Hero().path.count, 1);
     EXPECT_EQ(Hero().path.cells[0].x, 9);
     EXPECT_FLOAT_EQ(Hero().position.x, CellCentre);
-    EXPECT_EQ(m_world.Runtime().movement.targetX, 1U);
+    EXPECT_EQ(m_world.States().movement.targetX, 1U);
     EXPECT_FALSE(m_world.Mouse().pendingClick);
 }
 
@@ -477,8 +476,8 @@ TEST_F(GameMovementMapEvidenceTest, TheAliasOfDevilSquareArmsItsEventObject)
     ASSERT_TRUE(loaded.HasValue()) << loaded.Error();
     EXPECT_EQ(Client::Maps::Number(world.CurrentMap()), 9);
     Client::Session::ArmEventMapObject(world.CurrentMap(), world);
-    ASSERT_TRUE(world.Runtime().events.eventObject.has_value());
-    EXPECT_EQ(world.Runtime().events.eventObject->kind, Client::Events::EventMapKind::DevilSquare);
+    ASSERT_TRUE(world.States().events.eventObject.has_value());
+    EXPECT_EQ(world.States().events.eventObject->kind, Client::Events::EventMapKind::DevilSquare);
 }
 
 TEST_F(GameMovementMapEvidenceTest, TheTwoSceneMapsExposeTerrainHeightsWithoutClaimingHeroMovement)

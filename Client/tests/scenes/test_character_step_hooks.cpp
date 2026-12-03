@@ -6,7 +6,7 @@
 #include "Data/Terrain/TerrainAttributes.h"
 #include "Kernel/ActorState.h"
 #include "Kernel/OwnCharacterRecord.h"
-#include "Kernel/WorldRuntime.h"
+#include "Session/RuntimeStates.h"
 #include "Kernel/WorldState.h"
 #include "Maps/MapId.h"
 #include "Models/Skeleton.h"
@@ -38,9 +38,9 @@ using Client::Actors::StepJoint;
 using Client::Core::Expected;
 using Client::Crt::CrtRandom;
 using Client::Kernel::ActorState;
-using Client::Kernel::WorldRuntime;
 using Client::Kernel::WorldState;
 using Client::Models::Skeleton;
+using Client::Session::RuntimeStates;
 
 constexpr std::uint32_t Seed = 0x508f00;
 constexpr std::size_t HeroSlot = 0;

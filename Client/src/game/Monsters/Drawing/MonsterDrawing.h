@@ -57,7 +57,7 @@ namespace Client::Monsters::Drawing
 //   0x60b130 shine passes (MonsterShines: the color of 0x608e00 times the alpha and the factor, and RenderBody with
 //   0x48, 0x44, 0x144 or 0x140 over the stored pose; Q-C863); 0x4d (0x50c177: its 0x44 pass with the clock's factor,
 //   +0x64 at 0 and +0x68 stored, its body again with 0x602e90 in modes 2 and 3, at 1.2 and 1.4 around its bones, the
-//   type + 1 (0x18a) with the outline, bones 24, 23 and 14 in WorldRuntime::phoenixBones and the 0x4d grid cloth of
+//   type + 1 (0x18a) with the outline, bones 24, 23 and 14 in MonstersState::phoenixBones and the 0x4d grid cloth of
 //   pass.cloths[slot] (CharacterCloth::FrameTheMonsterCloth; without it, it cuts at 0x50c283), with the type at 0x18a;
 //   Q-C864); the grid cloths of 0x47, 0x4a and 0x12d (0x50c59f), with the same slot cloth over the stored pose (without
 //   it, it cuts at 0x50c59f); what 0x2a (0x50c762: 0xef from bone 9 and 0xf0 from 0x3d at 0.9f with the light at 1) and

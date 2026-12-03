@@ -6,7 +6,6 @@
 #include "Kernel/OwnCharacterRecord.h"
 #include "Kernel/OwnInventory.h"
 #include "Kernel/WorldMap.h"
-#include "Kernel/WorldRuntime.h"
 #include "Maps/MapId.h"
 
 #include <array>
@@ -15,8 +14,14 @@
 #include <memory>
 #include <span>
 
+namespace Client::Session
+{
+struct RuntimeStates;
+} // namespace Client::Session
+
 // The state every module reads: the actor pool and the hero in it, the player's own record and inventory, what the
-// last map load left and the world's runtime. WorldState forwards to it while AR3 and AR4 move the rest.
+// last map load left and the modules' states the world holds (Session/RuntimeStates.h, which Session defines and builds
+// in Session/HeldModules.cpp). WorldState forwards to it.
 namespace Client::Kernel
 {
 inline constexpr std::size_t ActorPoolSize = 401;
@@ -24,8 +29,8 @@ inline constexpr std::size_t ActorPoolSize = 401;
 class GAME_API GameContext
 {
 public:
-    GameContext() = default;
-    ~GameContext() = default;
+    GameContext();
+    ~GameContext();
     GameContext(const GameContext&) = delete;
     GameContext& operator=(const GameContext&) = delete;
     GameContext(GameContext&&) = delete;
@@ -72,9 +77,8 @@ public:
     // 0x511290 does not add the pet's shift (06, CL7.3 B).
     [[nodiscard]] Maps::MapId& CurrentMap();
     [[nodiscard]] const Maps::MapId& CurrentMap() const;
-    // Until AR6 empties it.
-    [[nodiscard]] Kernel::WorldRuntime& Runtime();
-    [[nodiscard]] const Kernel::WorldRuntime& Runtime() const;
+    [[nodiscard]] Session::RuntimeStates& States();
+    [[nodiscard]] const Session::RuntimeStates& States() const;
 
 private:
     // On the heap: with the pool inside, a local WorldState (main.cpp, the tests) passed 900 KB and overflowed the
@@ -90,7 +94,7 @@ private:
     Kernel::CursorItem m_cursor;
     Kernel::OwnInventory m_inventory;
     Maps::MapId m_currentMap = Maps::NoMap;
-    Kernel::WorldRuntime m_runtime;
+    std::unique_ptr<Session::RuntimeStates> m_states;
     Kernel::WorldMap m_map;
 };
 } // namespace Client::Kernel

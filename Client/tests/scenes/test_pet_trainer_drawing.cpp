@@ -18,7 +18,7 @@
 #include "Ui/GameHudContext.h"
 #include "Kernel/NpcGrids.h"
 #include "Kernel/OwnCharacterRecord.h"
-#include "Kernel/WorldRuntime.h"
+#include "Session/RuntimeStates.h"
 #include "Kernel/CastleTaxes.h"
 #include "Kernel/WorldState.h"
 #include "Kernel/ItemState.h"
@@ -135,22 +135,22 @@ protected:
         m_sprites.Begin(Screen640);
         m_world->OwnCharacter().ClearEquipmentForEntry();
         m_world->PetStats()[Client::Kernel::DarkHorsePetStats].level = 3;
-        Runtime().items.field78abb10 = 1;
+        States().items.field78abb10 = 1;
         auto& name = m_world->Hero().name;
         const std::string_view hero = "Domador";
         for (std::size_t i = 0; i < hero.size(); ++i)
             name[i] = static_cast<std::byte>(hero[i]);
     }
 
-    Client::Kernel::WorldRuntime& Runtime()
+    Client::Session::RuntimeStates& States()
     {
-        return m_world->Runtime();
+        return m_world->States();
     }
 
     Client::Core::Expected<void, std::string> Draw(std::int32_t mode, std::int32_t x = 0, std::int32_t y = 0,
                                                    bool leftDown = false, bool projecting = false)
     {
-        Client::Kernel::WorldRuntime& runtime = Runtime();
+        Client::Session::RuntimeStates& runtime = States();
         runtime.panels.delegated.trainer = mode;
         Client::Kernel::ActorState& hero = m_world->Hero();
         GameHudContext context{.world = *m_world,
@@ -168,7 +168,7 @@ protected:
                                .items = &m_items,
                                .mouse = {.x = x, .y = y},
                                .leftDown = leftDown};
-        return Client::PetTrainer::DrawTheTrainer(context, Runtime().items, Runtime().castleSiege.taxes);
+        return Client::PetTrainer::DrawTheTrainer(context, States().items, States().castleSiege.taxes);
     }
 
     void Restart()
@@ -271,7 +271,7 @@ TEST_F(PetTrainerDrawingTest, TheRecoveryQuotesEachPetWithItsRecordCloses)
         SCOPED_TRACE(map);
         Restart();
         m_world->CurrentMap() = Client::Maps::MapId{map};
-        Runtime().items.field78abb10 = 1;
+        States().items.field78abb10 = 1;
         m_world->OwnCharacter().equipment[HorseSlot] = ItemState{.id = Horse, .durability = 100, .occupied = 1};
         m_world->OwnCharacter().zen = 0;
         const CrtRandom expected = Advanced(m_random, 5 * Own);
@@ -279,7 +279,7 @@ TEST_F(PetTrainerDrawingTest, TheRecoveryQuotesEachPetWithItsRecordCloses)
         ASSERT_TRUE(drawn.HasValue()) << drawn.Error();
         EXPECT_EQ(m_random.State(), expected.State());
         EXPECT_EQ(m_world->OwnRecordDepth(), 0);
-        EXPECT_EQ(Runtime().items.field78abb10, 0);
+        EXPECT_EQ(States().items.field78abb10, 0);
         EXPECT_EQ(QuadsOf(m_sprites), (std::vector<int>{0xfb, 0xfb, 0xfb, 0xfb, 0xfb, 0xfc, 0xfc, 0xf0, 0xf0, 0x118}));
         ASSERT_EQ(m_text.texts.size(), 6u);
         EXPECT_EQ(m_text.texts[0].text, "Entrenador");
@@ -302,7 +302,7 @@ TEST_F(PetTrainerDrawingTest, TheRecoveryWithZenShowsTheCost)
     const CrtRandom expected = Advanced(m_random, 5 * Own);
     ASSERT_TRUE(Draw(2, 0, 0, false, true).HasValue());
     EXPECT_EQ(m_random.State(), expected.State());
-    EXPECT_EQ(Runtime().items.field78abb10, 1);
+    EXPECT_EQ(States().items.field78abb10, 1);
     ExpectCentered(m_text.texts[3], 0x13f, 0xb4, "cuesta 221,000", PackedColor{0xff67bfdfu}, FontKind::Normal);
     EXPECT_EQ(m_text.texts[3].style.colors.background, PackedColor{});
 
@@ -325,7 +325,7 @@ TEST_F(PetTrainerDrawingTest, TheBoxWithoutAMixShowsTheEmptyName)
         Restart();
         m_world->CurrentMap() = Client::Maps::MapId{map};
         m_world->NpcGrids().trainerBox[1] = ItemState{.id = 0x1c0d, .occupied = 1};
-        Runtime().castleSiege.taxes.chaosBox = 4;
+        States().castleSiege.taxes.chaosBox = 4;
         m_world->Panels().delegated.field724584 = 0;
         ASSERT_TRUE(Draw(3).HasValue());
         EXPECT_EQ(m_random.State(), Seed);
@@ -356,7 +356,7 @@ TEST_F(PetTrainerDrawingTest, TheBoxWithoutAMixShowsTheEmptyName)
 // 1000000 at 4%) at 80. With another mix it fails.
 TEST_F(PetTrainerDrawingTest, TheBoxShowsTheMixOfTheLastStep)
 {
-    Runtime().castleSiege.taxes.chaosBox = 4;
+    States().castleSiege.taxes.chaosBox = 4;
     m_world->Panels().delegated.field724584 = 1;
     ASSERT_TRUE(Draw(3).HasValue());
     ASSERT_EQ(m_text.texts.size(), 7u);

@@ -3,7 +3,7 @@
 #include "Core/PixelSize.h"
 #include "Render/Text/FontSet.h"
 #include "Render/Text/IGlyphRasterizer.h"
-#include "Kernel/WorldRuntime.h"
+#include "Session/RuntimeStates.h"
 #include "Kernel/WorldState.h"
 #include "Ui/ChatLog.h"
 #include "Ui/MessageArea.h"
@@ -21,11 +21,11 @@
 // are made up.
 namespace
 {
-using Client::Kernel::WorldRuntime;
 using Client::Kernel::WorldState;
 using Client::Render::Text::FontKind;
 using Client::Render::Text::ITextMeasure;
 using Client::Render::Text::TextExtent;
+using Client::Session::RuntimeStates;
 
 using Client::Tests::LetterMeasure;
 
@@ -36,7 +36,7 @@ constexpr Client::Core::PixelSize Screen1280{1280, 960};
 TEST(GameMessagesTest, AMessageGoesToTheLogAndTheOldArea)
 {
     const auto world = std::make_unique<WorldState>();
-    WorldRuntime& runtime = world->Runtime();
+    RuntimeStates& runtime = world->States();
     const LetterMeasure letters;
     ASSERT_TRUE(Client::Chat::AddGameMessage(*world, runtime.chat, letters, Screen640, "", "hola", 1).HasValue());
     ASSERT_EQ(runtime.chat.log.entries.size(), 1u);
@@ -52,7 +52,7 @@ TEST(GameMessagesTest, TheModulesMessagesAreMeasuredOnTheScreenOfTheMoment)
     constexpr std::string_view Long = "uno dos tres cuatro cinco seis siete ocho nueve";
     const LetterMeasure letters;
     const auto askedWorld = std::make_unique<WorldState>();
-    WorldRuntime& asked = askedWorld->Runtime();
+    RuntimeStates& asked = askedWorld->States();
     int screens = 0;
     Client::Chat::ChatMessages messages{*askedWorld, asked.chat, letters, [&screens]
                                         {
@@ -64,7 +64,7 @@ TEST(GameMessagesTest, TheModulesMessagesAreMeasuredOnTheScreenOfTheMoment)
 
     EXPECT_EQ(screens, 1);
     const auto directWorld = std::make_unique<WorldState>();
-    WorldRuntime& direct = directWorld->Runtime();
+    RuntimeStates& direct = directWorld->States();
     ASSERT_TRUE(
         Client::Chat::AddGameMessage(*directWorld, direct.chat, letters, Screen1280, "Ana", Long, 1).HasValue());
     EXPECT_EQ(asked.chat.log.entries, direct.chat.log.entries);
@@ -77,13 +77,13 @@ TEST(GameMessagesTest, TheModulesMessagesWithoutAScreenAreMeasuredAt640)
     constexpr std::string_view Long = "uno dos tres cuatro cinco seis siete ocho nueve";
     const LetterMeasure letters;
     const auto askedWorld = std::make_unique<WorldState>();
-    WorldRuntime& asked = askedWorld->Runtime();
+    RuntimeStates& asked = askedWorld->States();
     Client::Chat::ChatMessages messages{*askedWorld, asked.chat, letters, {}};
 
     ASSERT_TRUE(messages.Add("Ana", Long, 1).HasValue());
 
     const auto directWorld = std::make_unique<WorldState>();
-    WorldRuntime& direct = directWorld->Runtime();
+    RuntimeStates& direct = directWorld->States();
     ASSERT_TRUE(Client::Chat::AddGameMessage(*directWorld, direct.chat, letters, Screen640, "Ana", Long, 1).HasValue());
     EXPECT_EQ(asked.chat.log.entries, direct.chat.log.entries);
     EXPECT_EQ(asked.chat.log.entries.size(), 2u);
@@ -94,7 +94,7 @@ TEST(GameMessagesTest, TheModulesMessagesWithoutAScreenAreMeasuredAt640)
 TEST(GameMessagesTest, TheClocksAddEmptyNoticesAndMessagesWhenTheyRunOut)
 {
     const auto world = std::make_unique<WorldState>();
-    WorldRuntime& runtime = world->Runtime();
+    RuntimeStates& runtime = world->States();
     const LetterMeasure letters;
     runtime.chat.log.entries.push_back(Client::Ui::ChatEntry{.name = "Ana", .text = "hola", .type = 0});
     runtime.chat.area.clock = 0;
@@ -117,7 +117,7 @@ TEST(GameMessagesTest, TheClocksAddEmptyNoticesAndMessagesWhenTheyRunOut)
 TEST(GameMessagesTest, TheBrakesGoDownOnePerStep)
 {
     const auto world = std::make_unique<WorldState>();
-    WorldRuntime& runtime = world->Runtime();
+    RuntimeStates& runtime = world->States();
     const LetterMeasure letters;
     runtime.chatInput.brake = 2;
     runtime.hud.macroTime = 1;

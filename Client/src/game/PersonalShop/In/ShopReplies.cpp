@@ -59,7 +59,7 @@ Core::Expected<void, std::string> ReturnTheCursor(const Kernel::WorldEntryResour
 {
     const Items::InventoryServices services = Items::InventoryServicesOf(resources);
     return Items::ReturnTheCursorItem(Items::InventoryMoveContext{.world = resources.world,
-                                                                  .items = resources.world.Runtime().items,
+                                                                  .items = Kernel::ItemsOf(resources),
                                                                   .random = resources.cloth.random,
                                                                   .services = services});
 }
@@ -234,11 +234,12 @@ Core::Expected<void, std::string> ApplyShopPurchase(const Shop::ShopPurchase& pu
             if (shops.pricesBuilt)
                 shops.otherPrices.erase(world.Cursor().slot78a6758);
             const Items::InventoryServices services = Items::InventoryServicesOf(resources);
-            if (auto removed = Items::RemoveInventoryItem(Items::InventoryMoveContext{.world = world,
-                                                                                      .items = world.Runtime().items,
-                                                                                      .random = resources.cloth.random,
-                                                                                      .services = services},
-                                                          world.Cursor().slot78a6758);
+            if (auto removed =
+                    Items::RemoveInventoryItem(Items::InventoryMoveContext{.world = world,
+                                                                           .items = Kernel::ItemsOf(resources),
+                                                                           .random = resources.cloth.random,
+                                                                           .services = services},
+                                               world.Cursor().slot78a6758);
                 !removed.HasValue())
                 return removed;
         }

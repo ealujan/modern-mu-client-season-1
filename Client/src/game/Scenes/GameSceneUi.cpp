@@ -8,7 +8,7 @@
 #include "Items/InventoryMoves.h"
 #include "Items/Out/ItemRequests.h"
 #include "Kernel/MouseState.h"
-#include "Kernel/WorldRuntime.h"
+#include "Session/RuntimeStates.h"
 #include "Kernel/WorldState.h"
 #include "Npc/NpcWindows.h"
 #include "Protocol/FrontEnd/CharacterList.h"
@@ -147,14 +147,14 @@ Chat::GameChatContext ChatContext(GameFrame& frame)
     Session::ServerSession* session = frame.session;
     return Chat::GameChatContext{
         .world = *frame.context.world,
-        .chat = frame.context.world->Runtime().chat,
+        .chat = frame.context.world->States().chat,
         .random = frame.context.cloth->random,
         .texts = frame.texts,
         .items = frame.items,
         .setOptions = frame.chatTables.setOptions,
         .filter = frame.chatTables.filter,
         .filterName = frame.chatTables.filterName,
-        .addedEmotes = frame.context.world->Runtime().tables.addedEmotes,
+        .addedEmotes = frame.context.world->States().tables.addedEmotes,
         .measure = frame.context.textMeasure,
         .screen = frame.screen,
         .send = session != nullptr
@@ -164,7 +164,7 @@ Chat::GameChatContext ChatContext(GameFrame& frame)
         .clipboard = frame.context.clipboard,
         .models = frame.models,
         .faunaModels = &LoadedFaunaModels(frame),
-        .requestAGuildJoin = [&guild = frame.context.world->Runtime().guild](const Chat::GameChatContext& chat)
+        .requestAGuildJoin = [&guild = frame.context.world->States().guild](const Chat::GameChatContext& chat)
         { return Hud::RequestAGuildJoin(chat, guild); },
         .requestAGuildRelation = Hud::RequestAGuildRelation,
         .requestATrade = Social::RequestATradeFromTheChat,

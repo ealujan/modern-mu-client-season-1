@@ -17,7 +17,7 @@
 #include "Kernel/NpcGrids.h"
 #include "Kernel/WarehouseLock.h"
 #include "Kernel/OwnCharacterRecord.h"
-#include "Kernel/WorldRuntime.h"
+#include "Session/RuntimeStates.h"
 #include "Kernel/CastleTaxes.h"
 #include "Kernel/WorldState.h"
 #include "Ui/GameUiState.h"
@@ -155,9 +155,9 @@ protected:
         m_world->CurrentMap() = Client::Maps::MapId{GetParam()};
     }
 
-    Client::Kernel::WorldRuntime& Runtime()
+    Client::Session::RuntimeStates& States()
     {
-        return m_world->Runtime();
+        return m_world->States();
     }
 
     GameHudContext Context(std::int32_t x, std::int32_t y, bool projecting = false, bool leftDown = false)
@@ -174,7 +174,7 @@ protected:
     {
         GameHudContext context = Context(x, y, projecting);
         Client::Ui::PanelRegistry panels(*m_world, m_random);
-        return Client::Npc::DrawTheNpcShop(context, panels, Runtime().npcWindows, Runtime().castleSiege.taxes);
+        return Client::Npc::DrawTheNpcShop(context, panels, States().npcWindows, States().castleSiege.taxes);
     }
 
     Client::Core::Expected<void, std::string> DrawTheWarehouse(std::int32_t x, std::int32_t y, bool leftDown = false)
@@ -282,7 +282,7 @@ TEST_P(NpcWindowDrawingTest, TheClosedShopOnlySpendsItsQuery)
 TEST_P(NpcWindowDrawingTest, TheShopDrawsItsBackGridTitleTaxAndTwoButtons)
 {
     Open();
-    Runtime().castleSiege.taxes.shop = 3;
+    States().castleSiege.taxes.shop = 3;
     m_world->NpcGrids().grid[8 + 3].id = 0x0c0e;
     const CrtRandom expected = Advanced(m_random, 1);
 
@@ -338,7 +338,7 @@ TEST_P(NpcWindowDrawingTest, TheRepairingShopDrawsRepairAndItsPrice)
 {
     Open();
     m_world->Panels().field78abb09 = 1;
-    Runtime().npcWindows.repairAllPrice = 1234567;
+    States().npcWindows.repairAllPrice = 1234567;
     const CrtRandom expected = Advanced(m_random, 1);
 
     const auto drawn = DrawTheShop(0, 0);
@@ -376,7 +376,7 @@ TEST_P(NpcWindowDrawingTest, TheRepairModePressesRepairAndBigPricesAreRed)
     Open();
     m_world->Panels().field78abb09 = 1;
     m_world->Panels().repairMode = 1;
-    Runtime().npcWindows.repairAllPrice = -1;
+    States().npcWindows.repairAllPrice = -1;
 
     ASSERT_TRUE(DrawTheShop(0, 0).HasValue());
 

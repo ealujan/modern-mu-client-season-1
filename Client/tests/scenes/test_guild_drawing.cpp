@@ -15,7 +15,7 @@
 #include "Ui/GameHudContext.h"
 #include "Guild/GuildMarks.h"
 #include "Guild/GuildState.h"
-#include "Kernel/WorldRuntime.h"
+#include "Session/RuntimeStates.h"
 #include "Kernel/BattleScores.h"
 #include "Kernel/WorldState.h"
 #include "Ui/OldWindowDraw.h"
@@ -150,7 +150,7 @@ protected:
     {
         m_sprites.Begin(Screen640);
         m_world->CurrentMap() = Client::Maps::MapId{GetParam()};
-        Client::Guild::GuildState& guild = Runtime().guild;
+        Client::Guild::GuildState& guild = States().guild;
         guild.tableCount = 6;
         guild.table[HeroGuild].key = 30;
         Fill(guild.table[HeroGuild].guildName, "Horneros");
@@ -159,13 +159,13 @@ protected:
         Fill(guild.table[RivalGuild].guildName, "Teros");
         guild.table[RivalGuild].mark.fill(12);
         Fill(guild.rival, "Teros");
-        Runtime().events.battleScores = Client::Kernel::BattleScores{.ours = 3, .theirs = 12};
+        States().events.battleScores = Client::Kernel::BattleScores{.ours = 3, .theirs = 12};
         Hero().word1f2 = 0xffff;
     }
 
-    Client::Kernel::WorldRuntime& Runtime()
+    Client::Session::RuntimeStates& States()
     {
-        return m_world->Runtime();
+        return m_world->States();
     }
 
     Client::Kernel::ActorState& Hero()
@@ -175,7 +175,7 @@ protected:
 
     Client::Core::Expected<void, std::string> Score(bool withMarks = true)
     {
-        Client::Kernel::WorldRuntime& runtime = Runtime();
+        Client::Session::RuntimeStates& runtime = States();
         Client::Kernel::ActorState& hero = Hero();
         GameHudContext context{.world = *m_world,
                                .random = m_random,
@@ -189,13 +189,13 @@ protected:
                                .text = m_text,
                                .guildMarks = withMarks ? &m_marks : nullptr};
         Client::Ui::PanelRegistry panels(*m_world, m_random);
-        return Client::Guild::DrawTheWarScore(context, panels, m_world->Runtime().guild,
-                                              m_world->Runtime().events.battleScores);
+        return Client::Guild::DrawTheWarScore(context, panels, m_world->States().guild,
+                                              m_world->States().events.battleScores);
     }
 
     Client::Core::Expected<void, std::string> EventSummary()
     {
-        auto& runtime = Runtime();
+        auto& runtime = States();
         auto& hero = Hero();
         GameHudContext context{.world = *m_world,
                                .random = m_random,
@@ -232,7 +232,7 @@ protected:
     Client::Core::Expected<void, std::string> Dialog(bool withTexts = true, std::uint32_t tick = 0,
                                                      bool projecting = false)
     {
-        Client::Kernel::WorldRuntime& runtime = Runtime();
+        Client::Session::RuntimeStates& runtime = States();
         Client::Kernel::ActorState& hero = Hero();
         GameHudContext context{.world = *m_world,
                                .random = m_random,
@@ -247,7 +247,7 @@ protected:
                                .text = m_text,
                                .texts = withTexts ? &m_texts : nullptr,
                                .tickCount = tick};
-        return Client::Guild::DrawThePanelDialog(context, PanelDialog(), m_world->Runtime().guild);
+        return Client::Guild::DrawThePanelDialog(context, PanelDialog(), m_world->States().guild);
     }
 
     std::unique_ptr<WorldState> m_world = std::make_unique<WorldState>();
@@ -323,7 +323,7 @@ TEST_P(GuildDrawingTest, WithoutAWarOnlyTheStateChanges)
     m_sprites.SetBlend(BlendMode::Additive);
     Hero().word1f2 = HeroGuild;
     ASSERT_TRUE(Score().HasValue());
-    Runtime().guild.warOn = 1;
+    States().guild.warOn = 1;
     Hero().word1f2 = 0xffff;
     ASSERT_TRUE(Score().HasValue());
     EXPECT_TRUE(QuadsOf(m_sprites).empty());
@@ -339,7 +339,7 @@ TEST_P(GuildDrawingTest, WithoutAWarOnlyTheStateChanges)
 // inventory, 0x5bb8d0 queries nothing.
 TEST_P(GuildDrawingTest, TheScoreDrawsBothMarksScoresAndNames)
 {
-    Runtime().guild.warOn = 1;
+    States().guild.warOn = 1;
     Hero().word1f2 = HeroGuild;
     ASSERT_TRUE(Score().HasValue());
     const std::vector<DrawnQuad> quads = QuadsOf(m_sprites);
@@ -384,7 +384,7 @@ TEST_P(GuildDrawingTest, TheScoreDrawsBothMarksScoresAndNames)
 // and the trade: 2 rand().
 TEST_P(GuildDrawingTest, TheTeamSwapsTheColorsAndAnUnknownRivalShowsTheFirstMark)
 {
-    Client::Guild::GuildState& guild = Runtime().guild;
+    Client::Guild::GuildState& guild = States().guild;
     guild.warOn = 1;
     guild.warTeam = 1;
     Fill(guild.rival, "Benteveo");
@@ -415,7 +415,7 @@ TEST_P(GuildDrawingTest, WithoutTheMarksTheWarIsCut)
 {
     Hero().word1f2 = HeroGuild;
     ASSERT_TRUE(Score(false).HasValue());
-    Runtime().guild.warOn = 1;
+    States().guild.warOn = 1;
     const auto cut = Score(false);
     ASSERT_FALSE(cut.HasValue());
     EXPECT_NE(cut.Error().find("0x5a76d8"), std::string::npos);
@@ -429,9 +429,9 @@ TEST_P(GuildDrawingTest, SoccerDrawsTheReceivedTeamsWithoutTheHeroGuild)
     soccer.active = true;
     Fill(soccer.firstName, "Teros");
     Fill(soccer.secondName, "Ausente");
-    Runtime().guild.tableCount = 0;
-    Runtime().events.battleScores.ours = 27;
-    Runtime().events.battleScores.theirs = 4;
+    States().guild.tableCount = 0;
+    States().events.battleScores.ours = 27;
+    States().events.battleScores.theirs = 4;
     m_world->Panels().inventory = 1;
     ASSERT_TRUE(Score().HasValue());
     const auto quads = QuadsOf(m_sprites);
@@ -454,13 +454,13 @@ TEST_P(GuildDrawingTest, SoccerDrawsTheReceivedTeamsWithoutTheHeroGuild)
 
 TEST_P(GuildDrawingTest, SoccerFollowsTheWarAndDoesNotSearchTheLastGuild)
 {
-    Runtime().guild.warOn = 1;
+    States().guild.warOn = 1;
     Hero().word1f2 = HeroGuild;
     auto& soccer = m_world->GuildBattle().soccer;
     soccer.active = true;
     Fill(soccer.firstName, "Ultimo");
     Fill(soccer.secondName, "Horneros");
-    Fill(Runtime().guild.table.back().guildName, "Ultimo");
+    Fill(States().guild.table.back().guildName, "Ultimo");
     m_world->Panels().inventory = 1;
     ASSERT_TRUE(Score().HasValue());
     const auto quads = QuadsOf(m_sprites);

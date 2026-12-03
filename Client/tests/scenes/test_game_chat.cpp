@@ -20,7 +20,7 @@
 #include "Kernel/ActorState.h"
 #include "Assets/FaunaModels.h"
 #include "FrontEnd/LoginModels.h"
-#include "Kernel/WorldRuntime.h"
+#include "Session/RuntimeStates.h"
 #include "Kernel/WorldState.h"
 #include "Ui/ChatInput.h"
 #include "Tables/MacroFile.h"
@@ -153,13 +153,13 @@ protected:
     GameChatContext Context()
     {
         return GameChatContext{.world = world,
-                               .chat = world.Runtime().chat,
+                               .chat = world.States().chat,
                                .random = random,
                                .texts = &texts,
                                .items = nullptr,
                                .setOptions = nullptr,
                                .filter = filter,
-                               .addedEmotes = world.Runtime().tables.addedEmotes,
+                               .addedEmotes = world.States().tables.addedEmotes,
                                .measure = &letters,
                                .screen = {640, 480},
                                .send = [this](Client::Protocol::Outgoing packet) { sent.push_back(std::move(packet)); },
@@ -339,7 +339,7 @@ TEST_P(GameChatOnTheMaps, TheShopTitleModeKeepsOrRefusesTheTitle)
     // Two blanks in a row at the end: 0x5ebbd0 does not allow it and the title stays.
     ASSERT_TRUE(Type("\rOtra  \r").HasValue());
     EXPECT_EQ(shop.ownTitle, "Tienda inventada");
-    const auto& entries = world.Runtime().chat.log.entries;
+    const auto& entries = world.States().chat.log.entries;
     EXPECT_TRUE(
         std::ranges::any_of(entries, [](const Client::Ui::ChatEntry& entry)
                             { return entry.text == "aviso titulo" && entry.type == Client::Ui::SystemMessage; }));
@@ -351,7 +351,7 @@ TEST_P(GameChatOnTheMaps, TheShopTitleModeKeepsOrRefusesTheTitle)
 TEST_P(GameChatOnTheMaps, TheSignCommandsReachTheShopSigns)
 {
     auto& shops = world.PersonalShop();
-    const auto& entries = world.Runtime().chat.log.entries;
+    const auto& entries = world.States().chat.log.entries;
     ASSERT_TRUE(Type("\r/no ver puestos\r").HasValue());
     EXPECT_EQ(shops.signsShown, 0);
     ASSERT_FALSE(entries.empty());
@@ -375,7 +375,7 @@ INSTANTIATE_TEST_SUITE_P(TwoMaps, GameChatOnTheMaps, ::testing::Values(Lorencia,
 // draws no rand().
 TEST_F(GameChat, EnterSaysWhatWasTyped)
 {
-    world.Runtime().chat.area.firstShown = 0;
+    world.States().chat.area.firstShown = 0;
     ASSERT_TRUE(Type("\r").HasValue());
     const auto before = random.State();
     const auto said = Type("hox\bla\r");
@@ -389,7 +389,7 @@ TEST_F(GameChat, EnterSaysWhatWasTyped)
     EXPECT_EQ(random.State(), before);
     EXPECT_EQ(Input().brake, 0x46);
     EXPECT_EQ(Input().history.said.front(), "hola");
-    EXPECT_EQ(world.Runtime().chat.area.firstShown, Client::Ui::FirstShownRow);
+    EXPECT_EQ(world.States().chat.area.firstShown, Client::Ui::FirstShownRow);
     EXPECT_FALSE(world.GameUi().chatOpen);
     EXPECT_FALSE(Input().shown);
     EXPECT_EQ(Input().message.text.Value(), "");
@@ -1072,7 +1072,7 @@ TEST_F(GameChat, AnAddedEmoteSendsItsActionBeforeTheChat)
     Client::Models::Skeleton player = Client::Tests::PlayerActionsSkeleton();
     player.actions.resize(210);
     models.Set(Client::Tables::PlayerSkeletonModel, {}, player, {});
-    world.Runtime().tables.addedEmotes = {
+    world.States().tables.addedEmotes = {
         {.action = 205, .elfAction = 205, .keysPerStep = 0.32f, .repeats = true, .triggers = {"wave"}}};
     auto& hero = world.Hero();
     hero.animation.action = 1;
@@ -1092,7 +1092,7 @@ TEST_F(GameChat, AnAddedEmoteSendsItsActionBeforeTheChat)
 // The original's 95 come first: an added emote with one of their triggers is not reached.
 TEST_F(GameChat, TheOriginalEmotesComeBeforeTheAddedOnes)
 {
-    world.Runtime().tables.addedEmotes = {
+    world.States().tables.addedEmotes = {
         {.action = 205, .elfAction = 205, .keysPerStep = 0.32f, .repeats = true, .triggers = {"^^"}}};
     world.Hero().animation.action = 1;
     world.Hero().angles.z = 100.0f;
@@ -1199,8 +1199,8 @@ TEST_F(GameChat, TheWhisperGoesToTheNameOfTheSecondField)
     EXPECT_EQ(whisper.opcode, 0x02);
     EXPECT_EQ(whisper.name, "Alguien");
     EXPECT_EQ(whisper.text, "psst");
-    EXPECT_EQ(world.Runtime().chat.lastWhisperTarget, "Alguien");
-    const auto& entries = world.Runtime().chat.log.entries;
+    EXPECT_EQ(world.States().chat.lastWhisperTarget, "Alguien");
+    const auto& entries = world.States().chat.log.entries;
     ASSERT_FALSE(entries.empty());
     EXPECT_EQ(entries.front().name, "Heroe");
     EXPECT_EQ(entries.front().text, "psst");
@@ -1217,16 +1217,16 @@ TEST_F(GameChat, ALowLevelCannotWhisper)
     ASSERT_TRUE(Type("\r").HasValue());
     EXPECT_EQ(random.State(), expected.State());
     EXPECT_TRUE(sent.empty());
-    ASSERT_FALSE(world.Runtime().chat.log.entries.empty());
-    EXPECT_EQ(world.Runtime().chat.log.entries.front().text, "aviso nivel");
-    EXPECT_EQ(world.Runtime().chat.log.entries.front().type, Client::Ui::SystemMessage);
+    ASSERT_FALSE(world.States().chat.log.entries.empty());
+    EXPECT_EQ(world.States().chat.log.entries.front().text, "aviso nivel");
+    EXPECT_EQ(world.States().chat.log.entries.front().type, Client::Ui::SystemMessage);
 }
 
 // With the name among those who whispered (0x77997f8, which the incoming 02 fills), the low level does not stop it.
 TEST_F(GameChat, ALowLevelMayAnswerWhoWhispered)
 {
     world.OwnCharacter().level = 5;
-    Client::Chat::RememberTheWhisperSender(world.Runtime().chat.whisperSenders, 5, "Alguien");
+    Client::Chat::RememberTheWhisperSender(world.States().chat.whisperSenders, 5, "Alguien");
     ASSERT_TRUE(Type("\rpsst\tAlguien\r").HasValue());
     ASSERT_EQ(sent.size(), 1u);
     EXPECT_EQ(Decode(sent[0]).opcode, 0x02);
@@ -1245,12 +1245,12 @@ TEST_F(GameChat, WithoutTheWhisperModeItGoesToTheChat)
 TEST_F(GameChat, TheWhisperSwitchesWarnWithoutSending)
 {
     ASSERT_TRUE(Type("\r/callar\r").HasValue());
-    EXPECT_TRUE(world.Runtime().chat.whisperBlocked);
-    EXPECT_EQ(world.Runtime().chat.log.entries.front().text, "aviso callar");
+    EXPECT_TRUE(world.States().chat.whisperBlocked);
+    EXPECT_EQ(world.States().chat.log.entries.front().text, "aviso callar");
     Input().brake = 0;
     ASSERT_TRUE(Type("\r/escuchar\r").HasValue());
-    EXPECT_FALSE(world.Runtime().chat.whisperBlocked);
-    EXPECT_EQ(world.Runtime().chat.log.entries.front().text, "aviso escuchar");
+    EXPECT_FALSE(world.States().chat.whisperBlocked);
+    EXPECT_EQ(world.States().chat.log.entries.front().text, "aviso escuchar");
     EXPECT_TRUE(sent.empty());
 }
 
@@ -1351,11 +1351,11 @@ TEST_F(GameChat, AStuckSerialEntrySwallowsEnter)
 // A command that is handled (/1) sends nothing and does not bring back the old area, but closes the field.
 TEST_F(GameChat, AHandledCommandOnlyClosesTheField)
 {
-    world.Runtime().chat.area.firstShown = 0;
+    world.States().chat.area.firstShown = 0;
     ASSERT_TRUE(Type("\r/1 hola\r").HasValue());
     EXPECT_TRUE(sent.empty());
     EXPECT_EQ(Input().macros[0], "hola");
-    EXPECT_EQ(world.Runtime().chat.area.firstShown, 0);
+    EXPECT_EQ(world.States().chat.area.firstShown, 0);
     EXPECT_FALSE(world.GameUi().chatOpen);
     EXPECT_EQ(world.LastSoundId(), Client::Ui::ChatButtonSound);
 }
@@ -1364,7 +1364,7 @@ TEST_F(GameChat, AHandledCommandOnlyClosesTheField)
 // goes out built with its name (0x69fd9b) in the log.
 TEST_F(GameChat, TradeWithTheChosenSaysWhoWasAsked)
 {
-    auto& runtime = world.Runtime();
+    auto& runtime = world.States();
     world.DrawingEnabled() = true;
     auto& other = world.Actors()[world.HeroIndex() + 1];
     other.alive = true;

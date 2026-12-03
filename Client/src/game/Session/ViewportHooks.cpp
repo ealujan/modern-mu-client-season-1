@@ -12,6 +12,7 @@
 #include "Kernel/DrawTailState.h"
 #include "Pets/HelperTable.h"
 #include "Monsters/MonsterCreation.h"
+#include "Session/RuntimeStates.h"
 #include "Social/PersonalShopTitles.h"
 #include "CastleSiege/SiegeBattleUi.h"
 #include "Kernel/WorldEntryResources.h"
@@ -72,8 +73,8 @@ Core::Expected<void, std::string> ViewportHooks::CreateTheKalimaBeam(Kernel::Act
 
 Core::Expected<void, std::string> ViewportHooks::RefreshTheSiegePanel() const
 {
-    return CastleSiege::RefreshTheSiegePanel(m_resources.world.Runtime().castleSiege,
-                                             m_resources.world.GuildDirectory(), m_resources.world.CurrentMap());
+    return CastleSiege::RefreshTheSiegePanel(m_resources.world.States().castleSiege, m_resources.world.GuildDirectory(),
+                                             m_resources.world.CurrentMap());
 }
 
 std::uint8_t ViewportHooks::PublishedHeroClass() const
@@ -147,7 +148,7 @@ ViewportLeaveHooks::ViewportLeaveHooks(Kernel::WorldState& world) : m_world(worl
 
 void ViewportLeaveHooks::ForgetTheSwitchHolder(std::uint16_t key) const
 {
-    CastleSiege::ForgetTheSwitchHolder(m_world.Runtime().castleSiege, key);
+    CastleSiege::ForgetTheSwitchHolder(m_world.States().castleSiege, key);
 }
 
 void ViewportLeaveHooks::RemoveTheShopTitle(std::int32_t key) const

@@ -5,7 +5,7 @@
 #include "Guild/GuildPanels.h"
 #include "Items/InventoryMoves.h"
 #include "Kernel/WorldEntryResources.h"
-#include "Kernel/WorldRuntime.h"
+#include "Session/RuntimeStates.h"
 #include "Kernel/WorldState.h"
 #include "Models/Cloth.h"
 #include "Npc/NpcWindows.h"
@@ -29,25 +29,25 @@ GamePanelWires WiresOf(Session::ServerSession& session)
 
 GamePanelSet::GamePanelSet(const Kernel::WorldEntryResources& resources, GamePanelWires wires)
     : m_world(resources.world),
-      m_guild(resources.world, resources.world.Runtime().guild, resources.world.Runtime().castleSiege.data,
-              resources.world.Runtime().chat, wires.send),
+      m_guild(resources.world, resources.world.States().guild, resources.world.States().castleSiege.data,
+              resources.world.States().chat, wires.send),
       m_castle(resources.world,
-               CastleSiege::CastleStates{.castle = resources.world.Runtime().castleSiege,
-                                         .chat = resources.world.Runtime().chat},
+               CastleSiege::CastleStates{.castle = resources.world.States().castleSiege,
+                                         .chat = resources.world.States().chat},
                resources.cloth.random, wires.send, &AnswerThePanelDialog, resources.textMeasure, resources.texts,
                resources.screen),
       m_npc(resources.world,
-            Npc::NpcWindowStates{.npc = resources.world.Runtime().npcWindows,
-                                 .items = resources.world.Runtime().items,
-                                 .chaosMix = resources.world.Runtime().chaosMix,
-                                 .taxes = resources.world.Runtime().castleSiege.taxes},
+            Npc::NpcWindowStates{.npc = resources.world.States().npcWindows,
+                                 .items = resources.world.States().items,
+                                 .chaosMix = resources.world.States().chaosMix,
+                                 .taxes = resources.world.States().castleSiege.taxes},
             resources.cloth.random, Items::InventoryServicesOf(resources), std::move(wires.sendNpcWindow)),
       m_personalShops(resources.world, resources.cloth.random, wires.send),
       m_trade(resources.world, resources.cloth.random, wires.send),
-      m_quests(resources.world, resources.world.Runtime().quest, resources.world.Runtime().tables,
-               resources.cloth.random, resources.texts, wires.send),
-      m_pets(resources.world.Runtime().petWindow, wires.send), m_party(resources.world, wires.send),
-      m_eventNpcs(resources.world.Runtime().events, resources.world.Runtime().tables, wires.send),
+      m_quests(resources.world, resources.world.States().quest, resources.world.States().tables, resources.cloth.random,
+               resources.texts, wires.send),
+      m_pets(resources.world.States().petWindow, wires.send), m_party(resources.world, wires.send),
+      m_eventNpcs(resources.world.States().events, resources.world.States().tables, wires.send),
       m_hud(resources.world, HudModuleStatesOf(resources.world), resources.cloth.random, resources.items,
             resources.itemSetTables)
 {

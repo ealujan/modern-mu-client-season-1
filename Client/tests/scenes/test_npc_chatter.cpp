@@ -9,7 +9,7 @@
 #include "Actors/CharacterStep.h"
 #include "Chat/ChatBubbles.h"
 #include "Kernel/SceneId.h"
-#include "Kernel/WorldRuntime.h"
+#include "Session/RuntimeStates.h"
 #include "Kernel/WorldState.h"
 #include "Monsters/MonstersState.h"
 
@@ -123,13 +123,13 @@ protected:
 
     Client::Chat::ChatRuntime& ChatState()
     {
-        return m_world->Runtime().chat;
+        return m_world->States().chat;
     }
 
     // The bottom line of the NPC's bubble; empty if it has none.
     [[nodiscard]] std::optional<std::string> Said() const
     {
-        for (const ChatBubble& bubble : m_world->Runtime().chat.bubbles)
+        for (const ChatBubble& bubble : m_world->States().chat.bubbles)
         {
             if (bubble.owner == NpcSlot && bubble.time1 > 0)
                 return bubble.line1;
@@ -217,7 +217,7 @@ TEST_F(NpcChatterTest, AnEvenRandomSaysTheLineOfTheType)
     for (const Case& probe : cases)
     {
         SCOPED_TRACE(probe.type);
-        m_world->Runtime().chat.bubbles = {};
+        m_world->States().chat.bubbles = {};
         UseTheSeed(even);
         Npc().type = probe.type;
         Npc().word376 = probe.npcClass;
@@ -287,7 +287,7 @@ TEST_F(NpcChatterTest, TheNamedLineTakesTurnsEveryFourSeconds)
     EXPECT_EQ(m_monsters.namedLineTime, 1000u);
     EXPECT_TRUE(m_monsters.namedLineFirst);
 
-    m_world->Runtime().chat.bubbles = {};
+    m_world->States().chat.bubbles = {};
     m_now = 5000;
     ASSERT_TRUE(Client::Monsters::SayTheNamedLine(Npc(), NpcSlot, Context(), ChatState(), &m_monsters).HasValue());
     EXPECT_EQ(m_clockReads, 3);
@@ -395,7 +395,7 @@ TEST_F(NpcChatterTest, TheRestingArcherDrawsItsNextAction)
                         return choice >= probe.low && choice < probe.high &&
                                (random.Next() % probe.oneIn == 0) == speaks;
                     });
-                m_world->Runtime().chat.bubbles = {};
+                m_world->States().chat.bubbles = {};
                 m_world->CurrentMap() = Client::Maps::MapId{map};
                 Npc().animation.action = 1;
                 UseTheSeed(seed);

@@ -3,7 +3,7 @@
 #include "Core/Expected.h"
 #include "Core/Log.h"
 #include "Crt/CrtRandom.h"
-#include "Kernel/WorldRuntime.h"
+#include "Session/RuntimeStates.h"
 #include "Models/LogicalAccess.h"
 #include "Tables/GameData.h"
 #include "Hud/Dialogs/GameDialogSteps.h"
@@ -33,7 +33,7 @@ Core::Expected<void, std::string> ApplyMapServerLeave(const Kernel::WorldEntryRe
 {
     // 0x412b63: 0x61c210. El C1 1C F3 30 va al socket que 0x4c1680 ya cerró: send falla y no sale nada.
     auto body =
-        Hud::Dialogs::OptionBodyOf(resources.world, resources.world.Runtime().chat, resources.cloth.random, chosenSlot);
+        Hud::Dialogs::OptionBodyOf(resources.world, resources.world.States().chat, resources.cloth.random, chosenSlot);
     if (!body.HasValue())
         return Core::Unexpected(std::move(body).Error());
     // 0x412b6d guarda las macros y, al retornar, 0x412b77 espera antes de conectar.

@@ -18,7 +18,6 @@
 #include "Quests/QuestState.h"
 #include "Quests/Quests.h"
 #include "Kernel/WorldEntryResources.h"
-#include "Kernel/WorldRuntime.h"
 #include "Kernel/WorldState.h"
 #include "Actors/TransitionHero.h"
 #include "Kernel/JointRequest.h"
@@ -50,14 +49,14 @@ Core::Expected<void, std::string> ShowTheNewState(const Kernel::WorldEntryResour
                                                   std::uint8_t state)
 {
     Kernel::WorldState& world = resources.world;
-    QuestState& quest = world.Runtime().quest;
+    QuestState& quest = Kernel::QuestOf(resources);
     SetTheQuestState(world, quest, index, state);
     Ui::PanelRegistry panels(world, resources.cloth.random);
     if (auto closed = panels.CloseAll(); !closed.HasValue())
         return closed;
     auto opened = OpenTheQuestDialog(QuestContext{.world = world,
                                                   .quest = quest,
-                                                  .tables = world.Runtime().tables,
+                                                  .tables = Kernel::TablesOf(resources),
                                                   .random = resources.cloth.random,
                                                   .texts = resources.texts},
                                      -1);
@@ -155,7 +154,7 @@ void ApplyQuestList(const Protocol::Quests::QuestList& list, const Kernel::World
 {
     // 0x418e20: what the copy would write past the object (+0x21398) is discarded with a warning (Q-C1126).
     if (const std::size_t outside =
-            ApplyTheQuestList(resources.world, resources.world.Runtime().quest, list.count, std::span(list.states));
+            ApplyTheQuestList(resources.world, Kernel::QuestOf(resources), list.count, std::span(list.states));
         outside != 0)
         resources.log.Warning("el A0 copia {} bytes: se descartan los {} que pasan el objeto de las misiones (Q-C1126)",
                               list.count, outside);

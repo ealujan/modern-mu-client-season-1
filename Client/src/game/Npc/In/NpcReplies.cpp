@@ -19,7 +19,6 @@
 #include "Player/OwnStatHelpers.h"
 #include "PetTrainer/PetTrainer.h"
 #include "Kernel/WorldEntryResources.h"
-#include "Kernel/WorldRuntime.h"
 #include "Kernel/WorldState.h"
 #include "Ui/ChatInput.h"
 #include "Ui/Dialogs.h"
@@ -49,7 +48,7 @@ namespace Client::Npc::In
 namespace
 {
 namespace Npc = Protocol::Npc;
-// 0x41ed10 (CL10): what they leave in WorldRuntime::lastSoundId.
+// 0x41ed10 (CL10): what they leave in WorldState::LastSoundId.
 constexpr Audio::SoundId FirstTalkSound = Sound::ButtonClickSound;   // 0x4d2899
 constexpr Audio::SoundId FirstChaosSound{0x57};                      // 0x4c5f7f, 0x4c5fcb and 0x4da31b
 constexpr Audio::SoundId SecondTalkSound = Sound::CreateWindowSound; // 0x4d28a2, after the 0x19
@@ -121,7 +120,7 @@ Items::InventoryMoveContext MovesOf(const Kernel::WorldEntryResources& resources
                                     const Items::InventoryServices& services)
 {
     return Items::InventoryMoveContext{.world = resources.world,
-                                       .items = resources.world.Runtime().items,
+                                       .items = Kernel::ItemsOf(resources),
                                        .random = resources.cloth.random,
                                        .services = services};
 }
@@ -130,7 +129,7 @@ Items::InventoryMoveContext MovesOf(const Kernel::WorldEntryResources& resources
 Core::Expected<void, std::string> ApplyTalkResult(const Npc::TalkResult& talk,
                                                   const Kernel::WorldEntryResources& resources)
 {
-    Kernel::WorldRuntime& runtime = resources.world.Runtime();
+    ChaosMix::ChaosMixState& chaosMix = Kernel::ChaosMixOf(resources);
     Ui::PanelRegistry registry(resources.world, resources.cloth.random);
     // 0x4d250c..0x4d2512: 0x657a90.
     if (auto closed = registry.CloseAll(); !closed.HasValue())
@@ -151,7 +150,7 @@ Core::Expected<void, std::string> ApplyTalkResult(const Npc::TalkResult& talk,
         // 0x4d253b..0x4d2566: opens the box and copies pkt[4..9] to 0x6c9da8, each byte into an int.
         done = open(Ui::ChaosBoxPanel);
         if (done.HasValue())
-            std::ranges::copy(talk.rates, runtime.chaosMix.chaosRates.begin());
+            std::ranges::copy(talk.rates, chaosMix.chaosRates.begin());
         break;
     case TalkEventNpc:
         done = open(Ui::EventNpcPanel);
@@ -167,12 +166,12 @@ Core::Expected<void, std::string> ApplyTalkResult(const Npc::TalkResult& talk,
         break;
     case TalkBloodCastle:
         // 0x4d259d..0x4d25b4: without opening anything.
-        if (runtime.chaosMix.field6e5798 == 0)
+        if (chaosMix.field6e5798 == 0)
             Ui::PushDialog(resources.world.Dialogs(), BloodCastleDialog);
         break;
     case TalkCastleSiegeList:
         // 0x4d25bc: the byte is written BEFORE the open; only the 1 selects the 87 on closing.
-        runtime.castleSiege.senior.closeWith87 = talk.rates[0] == 1;
+        Kernel::CastleSiegeOf(resources).senior.closeWith87 = talk.rates[0] == 1;
         done = open(Ui::CastleSiegeListPanel);
         break;
     case TalkCastleSiegeRequest:
@@ -189,7 +188,7 @@ Core::Expected<void, std::string> ApplyTalkResult(const Npc::TalkResult& talk,
     // 0x4d2893..0x4d28f6: the two sounds and the SetCursorPos.
     resources.world.RequestSound(FirstTalkSound);
     resources.world.RequestSound(SecondTalkSound);
-    runtime.npcWindows.cursorWarpRequested = true;
+    Kernel::NpcWindowsOf(resources).cursorWarpRequested = true;
     return {};
 }
 
@@ -246,18 +245,18 @@ Core::Expected<void, std::string> ApplyBuyResult(const Npc::BuyResult& result,
     if (result.slot != Npc::BuyRejected &&
         Items::DiscardInventoryOverflow(result.slot, Items::InventoryItemBytes(result.item), resources))
         return {};
-    Kernel::WorldRuntime& runtime = resources.world.Runtime();
+    Client::Npc::NpcWindowState& npcWindows = Kernel::NpcWindowsOf(resources);
     if (result.slot != Npc::BuyRejected)
     {
         const Protocol::Items::ItemData& item = result.item;
         if (auto placed = Items::PlaceMovedItem(result.slot, item, resources); !placed.HasValue())
         {
-            runtime.npcWindows.buyLock = 0;
+            npcWindows.buyLock = 0;
             return placed;
         }
         resources.world.RequestSound(ItemSound);
     }
-    runtime.npcWindows.buyLock = 0;
+    npcWindows.buyLock = 0;
     return {};
 }
 

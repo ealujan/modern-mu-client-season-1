@@ -19,7 +19,7 @@
 #include "Player/ItemSetState.h"
 #include "Kernel/OwnCharacterRecord.h"
 #include "Pets/GamePetWindow.h"
-#include "Kernel/WorldRuntime.h"
+#include "Session/RuntimeStates.h"
 #include "Kernel/WorldState.h"
 #include "Ui/PanelRegistry.h"
 #include "Kernel/ItemState.h"
@@ -128,7 +128,7 @@ public:
         const Client::Tests::RegisteredPanel<Client::Hud::HudPanels> hudPanels(
             world, Client::Session::HudModuleStatesOf(world), random, &items, sets);
         const Client::Tests::RegisteredPanel<Client::Pets::PetPanels> petPanels(
-            world, world.Runtime().petWindow, [this](Outgoing packet) { sent.push_back(std::move(packet)); });
+            world, world.States().petWindow, [this](Outgoing packet) { sent.push_back(std::move(packet)); });
         return Client::Hud::StepTheGameUi(GameUiContext{.world = world,
                                                         .random = random,
                                                         .input = input,
@@ -167,7 +167,7 @@ public:
     const Client::Tables::ItemSetTables* sets = &setTables;
     const Client::Items::InventoryServices inventory{.items = &items};
     const Client::Chat::GameChatContext chat{.world = world,
-                                             .chat = world.Runtime().chat,
+                                             .chat = world.States().chat,
                                              .random = random,
                                              .send = [this](Outgoing packet) { sent.push_back(std::move(packet)); }};
 };
@@ -385,7 +385,7 @@ TEST(GameCharacterWindowTest, ThePetWindowOpensChoosesItsTabAndCloses)
     {
         SteppingCharacter tested(map);
         tested.OpenTheWindow();
-        Client::Kernel::WorldRuntime& runtime = tested.world.Runtime();
+        Client::Session::RuntimeStates& runtime = tested.world.States();
         tested.Click();
         ASSERT_TRUE(tested.Step(0x220, 0x190).HasValue());
         EXPECT_EQ(tested.world.Panels().delegated.pet, 2);

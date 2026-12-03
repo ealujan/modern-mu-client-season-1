@@ -5,7 +5,6 @@
 #include "Kernel/OwnCharacterRecord.h"
 #include "Kernel/OwnInventory.h"
 #include "Kernel/WorldMap.h"
-#include "Kernel/WorldRuntime.h"
 #include "Maps/MapId.h"
 
 #include <array>
@@ -135,13 +134,13 @@ const Kernel::WorldMap& GameContext::Map() const
     return m_map;
 }
 
-Kernel::WorldRuntime& GameContext::Runtime()
+Session::RuntimeStates& GameContext::States()
 {
-    return m_runtime;
+    return *m_states;
 }
 
-const Kernel::WorldRuntime& GameContext::Runtime() const
+const Session::RuntimeStates& GameContext::States() const
 {
-    return m_runtime;
+    return *m_states;
 }
 } // namespace Client::Kernel

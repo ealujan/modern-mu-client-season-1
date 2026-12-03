@@ -21,6 +21,7 @@
 
 #include "Session/CharacterStepHooks.h"
 #include "Session/ModuleStates.h"
+#include "Session/RuntimeStates.h"
 #include "Session/ServerSession.h"
 #include "Core/Expected.h"
 #include "Core/IClock.h"
@@ -431,7 +432,7 @@ Core::Expected<void, std::string> StepTheCameraTour(GameFrame& frame)
         Kernel::WorldState& world = *frame.context.world;
         if (auto returned =
                 Items::ReturnTheCursorItem(Items::InventoryMoveContext{.world = world,
-                                                                       .items = world.Runtime().items,
+                                                                       .items = world.States().items,
                                                                        .random = frame.context.cloth->random,
                                                                        .services = inventory});
             !returned.HasValue())

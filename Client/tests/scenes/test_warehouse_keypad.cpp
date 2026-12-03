@@ -23,7 +23,7 @@
 #include "Npc/NpcWindowState.h"
 #include "Npc/NpcWindows.h"
 #include "Kernel/WarehouseLock.h"
-#include "Kernel/WorldRuntime.h"
+#include "Session/RuntimeStates.h"
 #include "Kernel/WorldState.h"
 #include "Ui/GameUiState.h"
 #include "Ui/PanelRegistry.h"
@@ -159,16 +159,16 @@ protected:
         m_world->WarehouseLock().keypad = {7, 3, 9, 0, 5, 1, 8, 2, 6, 4};
     }
 
-    Client::Kernel::WorldRuntime& Runtime()
+    Client::Session::RuntimeStates& States()
     {
-        return m_world->Runtime();
+        return m_world->States();
     }
 
     Client::Core::Expected<void, std::string> Draw(std::int32_t x, std::int32_t y)
     {
         m_text.texts.clear();
         m_sprites.Begin(Screen640);
-        Client::Kernel::WorldRuntime& runtime = Runtime();
+        Client::Session::RuntimeStates& runtime = States();
         Client::Kernel::ActorState& hero = m_world->Hero();
         GameHudContext context{.world = *m_world,
                                .random = m_random,
@@ -182,7 +182,7 @@ protected:
                                .text = m_text,
                                .texts = m_drawnTexts,
                                .mouse = {.x = x, .y = y}};
-        return Client::Warehouse::DrawTheKeypad(context, m_world->Runtime().npcWindows);
+        return Client::Warehouse::DrawTheKeypad(context, m_world->States().npcWindows);
     }
 
     void Type(std::string_view digits)
@@ -205,7 +205,7 @@ protected:
         Client::Ui::PanelRegistry panels(*m_world, m_random);
         const Client::Ui::GameUiContext context{
             .world = *m_world, .random = m_random, .input = m_input, .mouseX = x, .mouseY = y, .sendNpcWindow = send};
-        return Client::Warehouse::StepTheKeypad(context, panels, m_world->Runtime().npcWindows);
+        return Client::Warehouse::StepTheKeypad(context, panels, m_world->States().npcWindows);
     }
 
     // The click on key `key` (0 to 12), inside what 0x5e7b50 hits.
@@ -395,7 +395,7 @@ TEST_P(WarehouseKeypadTest, TheKeyUnderTheMouseLightsUpAndPresses)
     EXPECT_EQ(m_text.texts[2 + key].y, 192 + 6);
     EXPECT_EQ(m_text.texts[2 + key].style.colors.text, PackedColor{0xff00c4c4u});
 
-    Runtime().npcWindows.keypadPressed = 1;
+    States().npcWindows.keypadPressed = 1;
     ASSERT_TRUE(Draw(mouseX, mouseY).HasValue());
     quads = TexturedQuadsOf(m_sprites);
     ExpectQuadAt(quads[8 + 2 * key], 0x116, x, y, 32.0f, 32.0f);
@@ -414,7 +414,7 @@ TEST_P(WarehouseKeypadTest, TheEraseKeyAndTheButtonsLightUp)
     ExpectQuadAt(quads[28], 0xff, 223.0f, 230.0f, 32.0f, 32.0f);
     EXPECT_EQ(quads[27].color, HoveredKey);
 
-    Runtime().npcWindows.keypadPressed = 1;
+    States().npcWindows.keypadPressed = 1;
     ASSERT_TRUE(Draw(0xdf, 0x96 + 80).HasValue());
     quads = TexturedQuadsOf(m_sprites);
     ExpectQuadAt(quads[28], 0x100, 223.0f, 230.0f, 32.0f, 32.0f);
@@ -452,7 +452,7 @@ TEST_P(WarehouseKeypadTest, ClosedTheStepLetsTheClickThrough)
     EXPECT_FALSE(stepped.Value());
     EXPECT_TRUE(m_world->Mouse().pendingClick);
     EXPECT_TRUE(m_world->Mouse().leftHeld);
-    EXPECT_EQ(Runtime().npcWindows.keypadPressed, 0);
+    EXPECT_EQ(States().npcWindows.keypadPressed, 0);
     EXPECT_FALSE(m_world->LastSoundId().has_value());
 }
 
@@ -466,7 +466,7 @@ TEST_P(WarehouseKeypadTest, TheKeysTypeEraseAndPress)
     PressDigits("90");
     EXPECT_EQ(Typed(), "90");
     EXPECT_EQ(m_world->LastSoundId(), Client::Audio::SoundId{0x19});
-    EXPECT_EQ(Runtime().npcWindows.keypadPressed, 1);
+    EXPECT_EQ(States().npcWindows.keypadPressed, 1);
     EXPECT_FALSE(m_world->Mouse().pendingClick);
     EXPECT_FALSE(m_world->Mouse().leftHeld);
 
@@ -484,14 +484,14 @@ TEST_P(WarehouseKeypadTest, TheKeysTypeEraseAndPress)
     const auto released = Step(0, 0);
     ASSERT_TRUE(released.HasValue()) << released.Error();
     EXPECT_TRUE(released.Value());
-    EXPECT_EQ(Runtime().npcWindows.keypadPressed, 0);
+    EXPECT_EQ(States().npcWindows.keypadPressed, 0);
     EXPECT_EQ(m_world->GameUi().field78abb20, 1);
 
     // The click outside the keys also presses it and is spent.
     m_world->Mouse().releasedClick = false;
     Client::Kernel::LatchTheLeftButton(m_world->Mouse(), true, true);
     ASSERT_TRUE(Step(0, 0).HasValue());
-    EXPECT_EQ(Runtime().npcWindows.keypadPressed, 1);
+    EXPECT_EQ(States().npcWindows.keypadPressed, 1);
     EXPECT_FALSE(m_world->Mouse().pendingClick);
     EXPECT_EQ(m_random.State(), Seed);
     EXPECT_TRUE(m_sent.empty());
@@ -571,14 +571,14 @@ TEST_P(WarehouseKeypadTest, SettingAPasswordSends83WithOne)
     EXPECT_EQ(m_world->WarehouseLock().keypad, keypad);
     EXPECT_EQ(m_world->GameUi().field78abb20, 5);
     EXPECT_EQ(Typed(), "");
-    EXPECT_EQ(Runtime().npcWindows.newPassword, (std::array<std::uint8_t, 4>{'2', '5', '8', '0'}));
+    EXPECT_EQ(States().npcWindows.newPassword, (std::array<std::uint8_t, 4>{'2', '5', '8', '0'}));
 
     PressDigits("2580");
     ASSERT_TRUE(Press(OkKey).HasValue());
     EXPECT_EQ(m_random.State(), keys.State());
     EXPECT_EQ(m_world->WarehouseLock().keypad, keypad);
     EXPECT_EQ(m_world->GameUi().field78abb20, 2);
-    EXPECT_EQ(Runtime().npcWindows.warehousePassword, 2580);
+    EXPECT_EQ(States().npcWindows.warehousePassword, 2580);
     EXPECT_EQ(Typed(), "");
 
     PressDigits("1234567");
@@ -596,14 +596,14 @@ TEST_P(WarehouseKeypadTest, SettingAPasswordSends83WithOne)
 TEST_P(WarehouseKeypadTest, ADifferentRepeatOpensTheDialog)
 {
     m_world->GameUi().field78abb20 = 5;
-    Runtime().npcWindows.newPassword = {'2', '5', '8', '0'};
+    States().npcWindows.newPassword = {'2', '5', '8', '0'};
     PressDigits("2581");
 
     ASSERT_TRUE(Press(OkKey).HasValue());
 
     EXPECT_EQ(m_world->Dialogs().current, 0x88);
     EXPECT_EQ(m_world->GameUi().field78abb20, 0);
-    EXPECT_EQ(Runtime().npcWindows.warehousePassword, 0);
+    EXPECT_EQ(States().npcWindows.warehousePassword, 0);
     EXPECT_EQ(Typed(), "2581");
     EXPECT_TRUE(m_sent.empty());
     EXPECT_EQ(m_random.State(), Seed);
@@ -613,7 +613,7 @@ TEST_P(WarehouseKeypadTest, ADifferentRepeatOpensTheDialog)
 TEST_P(WarehouseKeypadTest, RemovingThePasswordSends83WithTwo)
 {
     m_world->GameUi().field78abb20 = 3;
-    Runtime().npcWindows.warehousePassword = 2580;
+    States().npcWindows.warehousePassword = 2580;
     PressDigits("7654321");
     const CrtRandom expected = Advanced(m_random, C3);
 

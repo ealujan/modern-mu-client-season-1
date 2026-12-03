@@ -4,7 +4,7 @@
 #include "Kernel/ActorState.h"
 #include "Kernel/CharacterClass.h"
 #include "Kernel/ISoundRequests.h"
-#include "Kernel/WorldRuntime.h"
+#include "Session/RuntimeStates.h"
 #include "Kernel/WorldState.h"
 #include "Maps/MapId.h"
 #include "Ui/Dialogs.h"
@@ -98,7 +98,7 @@ struct Tested
     }
 
     std::unique_ptr<Client::Kernel::WorldState> world = std::make_unique<Client::Kernel::WorldState>();
-    Client::Kernel::WorldRuntime& runtime = world->Runtime();
+    Client::Session::RuntimeStates& runtime = world->States();
     CrtRandom random{Seed};
     PanelState& state = world->Panels();
     DialogState& dialogs = world->Dialogs();

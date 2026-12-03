@@ -19,7 +19,7 @@
 #include "Actors/Drawing/GameItemRenderState.h"
 #include "Session/MapLoad.h"
 #include "Kernel/WorldState.h"
-#include "Kernel/WorldRuntime.h"
+#include "Session/RuntimeStates.h"
 #include "Terrain/DynamicWorldLight.h"
 #include "Fauna/FaunaState.h"
 #include "Core/Log.h"
@@ -134,7 +134,7 @@ protected:
         if (frame.itemFrames.FramesAt(now, Client::Models::OriginalFramePace::ByTheClock) == 0)
             return;
         const float clock = static_cast<float>(std::chrono::duration<double, std::milli>(now).count());
-        Client::Actors::Drawing::UpdateGameItemGlowPulse(frame.world.Runtime().itemRender, clock);
+        Client::Actors::Drawing::UpdateGameItemGlowPulse(frame.world.States().itemRender, clock);
     }
     void Render()
     {
@@ -247,7 +247,7 @@ TEST_F(GameSceneTailIntegrationTest, LiveMovingLightReceivesTheRealSpriteAndLigh
 TEST_F(GameSceneTailIntegrationTest, TheFramePulsePrecedesEvenAFailingWorldDraw)
 {
     auto& frame = *m_frame;
-    auto& items = frame.world.Runtime().itemRender;
+    auto& items = frame.world.States().itemRender;
     EXPECT_EQ(items.glowPulse, 0);
     // Without the mapping, 0x6371a0 stops (the map is not loaded) after the publisher 0x639482.
     frame.states.terrain.current.mapping.reset();
@@ -284,7 +284,7 @@ TEST_F(GameSceneTailIntegrationTest, IntermediateDrawLeavesFloorJointLightingAnd
     floor.screenX = -12345;
     floor.seen = false;
     const auto color = joint.light;
-    frame.world.Runtime().itemRender.glowPulse = 0.125f;
+    frame.world.States().itemRender.glowPulse = 0.125f;
     const auto light = std::make_unique<Client::Terrain::TerrainLighting>(frame.states.terrain.dynamicLight.Lighting());
     frame.scene->PrepareFrame();
     const auto random = frame.cloth.random.State();
@@ -294,7 +294,7 @@ TEST_F(GameSceneTailIntegrationTest, IntermediateDrawLeavesFloorJointLightingAnd
     EXPECT_EQ(floor.screenX, -12345);
     EXPECT_FALSE(floor.seen);
     EXPECT_EQ(joint.light, color);
-    EXPECT_EQ(frame.world.Runtime().itemRender.glowPulse, 0.125f);
+    EXPECT_EQ(frame.world.States().itemRender.glowPulse, 0.125f);
     EXPECT_EQ(frame.cloth.random.State(), random);
     EXPECT_EQ(frame.states.terrain.dynamicLight.Lighting().cells, light->cells);
 }
@@ -373,7 +373,7 @@ TEST_F(GameSceneTailIntegrationTest, ReloadInvalidatesDurableNoriaMaterialsBefor
         ASSERT_TRUE(Client::Session::LoadMap(3, {m_dataRoot, frame.world, frame.states.terrain,
                                                  Client::Kernel::SceneId::Game, 0, frame.cloth.random})
                         .HasValue());
-        auto& state = frame.world.Runtime().worldObjects.modelState;
+        auto& state = frame.world.States().worldObjects.modelState;
         for (const std::int16_t type : std::array<std::int16_t, 2>{0x2a, 0x2b})
         {
             Client::Kernel::WorldObject object;
@@ -400,7 +400,7 @@ TEST_F(GameSceneTailIntegrationTest, HeldGameLoopFramePublishesThePulseBeforeThe
     Render();
     const auto frames = frame.target.frames.size();
     ASSERT_GT(frames, 0u);
-    frame.world.Runtime().movement.warpCounter = 31;
+    frame.world.States().movement.warpCounter = 31;
     auto manager = MakeManager(Client::Kernel::SceneId::Game);
     frame.clock.Advance(std::chrono::milliseconds{1000});
     Client::Input::InputState input;
@@ -409,7 +409,7 @@ TEST_F(GameSceneTailIntegrationTest, HeldGameLoopFramePublishesThePulseBeforeThe
     EXPECT_EQ(frame.target.frames.size(), frames);
     EXPECT_TRUE(manager->HoldsTheLastFrame());
     EXPECT_FALSE(manager->Failure());
-    EXPECT_EQ(std::bit_cast<std::uint32_t>(frame.world.Runtime().itemRender.glowPulse), 0x3ef913dcu);
+    EXPECT_EQ(std::bit_cast<std::uint32_t>(frame.world.States().itemRender.glowPulse), 0x3ef913dcu);
 }
 
 TEST_F(GameSceneTailIntegrationTest, ADisabledWorldPublishesWithoutReadingTheWarpCounterOrRendering)
@@ -418,7 +418,7 @@ TEST_F(GameSceneTailIntegrationTest, ADisabledWorldPublishesWithoutReadingTheWar
     Render();
     const auto frames = frame.target.frames.size();
     frame.world.DrawingEnabled() = false;
-    frame.world.Runtime().movement.warpCounter = 123;
+    frame.world.States().movement.warpCounter = 123;
     auto manager = MakeManager(Client::Kernel::SceneId::Game);
     frame.clock.Advance(std::chrono::milliseconds{1000});
     const auto random = frame.cloth.random.State();
@@ -428,8 +428,8 @@ TEST_F(GameSceneTailIntegrationTest, ADisabledWorldPublishesWithoutReadingTheWar
     EXPECT_TRUE(manager->HoldsTheLastFrame());
     EXPECT_EQ(frame.target.frames.size(), frames);
     EXPECT_EQ(frame.cloth.random.State(), random);
-    EXPECT_EQ(frame.world.Runtime().movement.warpCounter, 123);
-    EXPECT_EQ(std::bit_cast<std::uint32_t>(frame.world.Runtime().itemRender.glowPulse), 0x3ef913dcu);
+    EXPECT_EQ(frame.world.States().movement.warpCounter, 123);
+    EXPECT_EQ(std::bit_cast<std::uint32_t>(frame.world.States().itemRender.glowPulse), 0x3ef913dcu);
 }
 
 TEST_F(GameSceneTailIntegrationTest, TheOrchestratorPublishesDuringTheRealWorldLoadingSceneToo)
@@ -443,7 +443,7 @@ TEST_F(GameSceneTailIntegrationTest, TheOrchestratorPublishesDuringTheRealWorldL
     ASSERT_EQ(frame.target.frames.size(), 1u);
     EXPECT_TRUE(frame.target.frames[0].presented);
     EXPECT_EQ(frame.target.frames[0].events.size(), 4u);
-    EXPECT_EQ(std::bit_cast<std::uint32_t>(frame.world.Runtime().itemRender.glowPulse), 0x3ef913dcu);
+    EXPECT_EQ(std::bit_cast<std::uint32_t>(frame.world.States().itemRender.glowPulse), 0x3ef913dcu);
 }
 
 TEST_F(GameSceneTailIntegrationTest, ReloadedProjectedMovingLightKeepsItsSpritesWithoutDuplicatingTheReplay)
@@ -493,20 +493,20 @@ TEST_F(GameSceneTailIntegrationTest, FreshProjectedMovingLightSurvivesTheSecondK
 TEST_F(GameSceneTailIntegrationTest, TheGlobalPrefixKeepsTheDurablePulseDuringAHeldIntermediateFrame)
 {
     auto& frame = *m_frame;
-    frame.world.Runtime().movement.warpCounter = 31;
+    frame.world.States().movement.warpCounter = 31;
     auto manager = MakeManager(Client::Kernel::SceneId::Game);
     ASSERT_TRUE(manager->HoldsTheLastFrame());
-    EXPECT_FLOAT_EQ(frame.world.Runtime().itemRender.glowPulse, 0.6f);
-    frame.world.Runtime().itemRender.glowPulse = 0.125f;
+    EXPECT_FLOAT_EQ(frame.world.States().itemRender.glowPulse, 0.6f);
+    frame.world.States().itemRender.glowPulse = 0.125f;
     frame.clock.Advance(std::chrono::milliseconds{1});
     manager->Poll();
     ASSERT_TRUE(manager->HoldsTheLastFrame());
-    EXPECT_FLOAT_EQ(frame.world.Runtime().itemRender.glowPulse, 0.125f);
+    EXPECT_FLOAT_EQ(frame.world.States().itemRender.glowPulse, 0.125f);
     static_cast<void>(manager->HoldsTheLastFrame()); // Asking again in the same frame does not publish twice either.
-    EXPECT_FLOAT_EQ(frame.world.Runtime().itemRender.glowPulse, 0.125f);
+    EXPECT_FLOAT_EQ(frame.world.States().itemRender.glowPulse, 0.125f);
     frame.clock.Advance(Client::Models::OriginalFrameTime - std::chrono::milliseconds{1});
     manager->Poll();
     ASSERT_TRUE(manager->HoldsTheLastFrame());
-    EXPECT_NE(frame.world.Runtime().itemRender.glowPulse, 0.125f);
+    EXPECT_NE(frame.world.States().itemRender.glowPulse, 0.125f);
     EXPECT_TRUE(frame.target.frames.empty());
 }

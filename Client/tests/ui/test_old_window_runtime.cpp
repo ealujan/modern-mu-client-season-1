@@ -1,7 +1,7 @@
 #include "Audio/SoundId.h"
 #include "Ui/ChatInput.h"
 #include "Kernel/MouseState.h"
-#include "Kernel/WorldRuntime.h"
+#include "Session/RuntimeStates.h"
 #include "Kernel/WorldState.h"
 #include "Ui/GameUiState.h"
 #include "Ui/OldWindowRuntime.h"
@@ -23,9 +23,9 @@ using Client::Ui::ChatFocus;
 class OldWindowRuntimeTest : public ::testing::Test
 {
 protected:
-    Client::Kernel::WorldRuntime& Runtime()
+    Client::Session::RuntimeStates& States()
     {
-        return m_world->Runtime();
+        return m_world->States();
     }
 
     Client::Kernel::WorldState& World()
@@ -79,7 +79,7 @@ TEST_F(OldWindowRuntimeTest, ThePanelDialogIsBusyOnlyOpenWithItsTextField)
 
 TEST_F(OldWindowRuntimeTest, TheGlobalsAreTheRuntimes)
 {
-    Client::Kernel::WorldRuntime& runtime = Runtime();
+    Client::Session::RuntimeStates& runtime = States();
     const Client::Ui::OldWindowGlobals globals = Client::Ui::OldWindowGlobalsOf(World());
 
     EXPECT_EQ(&globals.leftHeld, &runtime.mouse.leftHeld);
@@ -102,7 +102,7 @@ TEST_F(OldWindowRuntimeTest, TheGlobalsAreTheRuntimes)
 // A sound the windows ask for is the game's request, which keeps it as the last one.
 TEST_F(OldWindowRuntimeTest, AWindowsSoundGoesToTheGame)
 {
-    Client::Kernel::WorldRuntime& runtime = Runtime();
+    Client::Session::RuntimeStates& runtime = States();
     const Client::Ui::OldWindowGlobals globals = Client::Ui::OldWindowGlobalsOf(World());
     constexpr Client::Audio::SoundId Click{0x19};
 

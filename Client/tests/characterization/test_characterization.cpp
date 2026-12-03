@@ -24,7 +24,7 @@
 #include "Tables/GameData.h"
 #include "Kernel/OwnCharacterRecord.h"
 #include "Kernel/SceneId.h"
-#include "Kernel/WorldRuntime.h"
+#include "Session/RuntimeStates.h"
 #include "Kernel/WorldState.h"
 #include "Ui/ChatLog.h"
 #include "Ui/PanelRegistry.h"
@@ -500,7 +500,7 @@ private:
     std::string WorldTrace()
     {
         const Kernel::WorldState& world = m_client.World();
-        const Kernel::WorldRuntime& runtime = world.Runtime();
+        const Session::RuntimeStates& runtime = world.States();
         const Kernel::OwnCharacterRecord& own = world.OwnCharacter();
         const Ui::PanelState& panels = world.Panels();
         std::string trace = std::format("\n  map {} life {} mana {} zen {} panels inventory {} npc shop {} event {}",

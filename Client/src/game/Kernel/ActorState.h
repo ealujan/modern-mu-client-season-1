@@ -111,7 +111,7 @@ struct ActorState
     // +0x38a (0, 0x511c0c), +0x394 (0, 0x511ceb) and +0x42d (bit 7 of the 13's high type, 0x4c9ee3): the monsters'
     // creations write them. Who reads them, unread. +0x3e4 (also written) is byte3e4, below. +0x38f (0x42d7f0 sets it
     // to 0 with 0x19b) is attackCount and +0x3a4 (tail 0x5140c0 copies [0x57678b0]'s WORD into it,
-    // WorldRuntime::heroSlot) is attackTarget, below.
+    // WorldState::HeroSlot) is attackTarget, below.
     std::uint8_t byte38a = 0;
     std::int32_t dword394 = 0;
     std::uint8_t byte42d = 0;

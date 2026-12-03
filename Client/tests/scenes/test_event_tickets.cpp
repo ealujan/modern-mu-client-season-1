@@ -7,7 +7,7 @@
 #include "Protocol/Outgoing.h"
 #include "Items/InventoryMoves.h"
 #include "Kernel/OwnInventory.h"
-#include "Kernel/WorldRuntime.h"
+#include "Session/RuntimeStates.h"
 #include "Kernel/WorldState.h"
 #include "Kernel/ItemState.h"
 
@@ -42,7 +42,7 @@ TEST(EventTicketsTest, TheRightClickRequestsEachEventAndKeepsOnlyTheChaosTicket)
         SCOPED_TRACE(type);
         auto world = std::make_unique<Client::Kernel::WorldState>();
         world->Inventory().ClearForInventoryReply();
-        auto& runtime = world->Runtime();
+        auto& runtime = world->States();
         world->Panels().inventory = 1;
         world->GameUi().rightClick = true;
         world->Cursor().slot78a6758 = 99;

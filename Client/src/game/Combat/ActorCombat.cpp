@@ -17,7 +17,6 @@
 #include "Effects/SkillBurstEffects.h"
 #include "Effects/WizardEffects.h"
 #include "Kernel/WorldEntryResources.h"
-#include "Kernel/WorldRuntime.h"
 #include "Kernel/WorldState.h"
 #include "Effects/ModelEffects.h"
 #include "Effects/WizardModelEffects.h"
@@ -402,7 +401,7 @@ std::int32_t SubtypeOffset(const Kernel::ActorState& actor)
     return actor.subtype == NinthSubtype ? 5 : 0;
 }
 
-// The model's table: the context's or, without it, the one 0x612c80 wrote (WorldRuntime::modelSounds).
+// The model's table: the context's or, without it, the one 0x612c80 wrote (WorldState::ModelSounds).
 std::optional<Sound::ModelSounds> SoundsOf(const Kernel::ActorState& actor, const ActorCombatContext& context)
 {
     if (context.modelSounds)
@@ -499,7 +498,7 @@ Core::Expected<void, std::string> ScatterTheBones(Kernel::ActorState& actor, con
 ActorCombatContext CombatContextOf(const Kernel::WorldEntryResources& resources)
 {
     return ActorCombatContext{.world = resources.world,
-                              .monsterSkills = resources.world.Runtime().tables.monsterSkills,
+                              .monsterSkills = Kernel::TablesOf(resources).monsterSkills,
                               .random = resources.cloth.random,
                               .playerSkeleton = resources.models.SkeletonOf(Tables::PlayerSkeletonModelId),
                               .models = &resources.models,

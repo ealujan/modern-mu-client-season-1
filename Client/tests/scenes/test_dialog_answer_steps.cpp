@@ -12,7 +12,7 @@
 #include "Protocol/Outgoing.h"
 #include "Hud/GameUi.h"
 #include "Items/InventoryMoves.h"
-#include "Kernel/WorldRuntime.h"
+#include "Session/RuntimeStates.h"
 #include "Kernel/WorldState.h"
 #include "Ui/Dialogs.h"
 #include "Ui/GameDialogs.h"
@@ -161,9 +161,9 @@ public:
         return quiet.random;
     }
 
-    [[nodiscard]] Client::Kernel::WorldRuntime& Runtime() const
+    [[nodiscard]] Client::Session::RuntimeStates& States() const
     {
-        return world->Runtime();
+        return world->States();
     }
 
     std::unique_ptr<WorldState> world = std::make_unique<WorldState>();
@@ -195,7 +195,7 @@ TEST(DialogAnswerStepsTest, TheChaosCastleYesSendsTheEntryWithTheItemLevelAndSlo
         SCOPED_TRACE(map);
         AnsweringDialogs tested(Client::Maps::MapId{map}, Client::Ui::ChaosCastleDialog);
         tested.OpenWithTheButtons();
-        tested.Runtime().items.dialogItem.scalar1Low = (5u << 3) | 2u;
+        tested.States().items.dialogItem.scalar1Low = (5u << 3) | 2u;
         tested.world->Cursor().slot78a6758 = 0x114;
         const CrtRandom quiet = tested.QuietStep();
 
@@ -217,7 +217,7 @@ TEST(DialogAnswerStepsTest, TheChaosCastleWithoutItemStaysAndItsNoCloses)
         SCOPED_TRACE(map);
         AnsweringDialogs tested(Client::Maps::MapId{map}, Client::Ui::ChaosCastleDialog);
         tested.OpenWithTheButtons();
-        tested.Runtime().items.dialogItem.scalar1Low = 0xff;
+        tested.States().items.dialogItem.scalar1Low = 0xff;
         ASSERT_TRUE(tested.Click(YesX, ChaosCastleY).HasValue());
         EXPECT_TRUE(tested.sent.empty());
         EXPECT_EQ(tested.world->Dialogs().current, Client::Ui::ChaosCastleDialog);
@@ -328,7 +328,7 @@ TEST(DialogAnswerStepsTest, TheLuckAnswersUseTheItemOrSayWhyNot)
 
             AnsweringDialogs used(Client::Maps::MapId{map}, Client::Ui::ItemNameWithLuckDialog);
             used.OpenWithTheButtons();
-            used.Runtime().items.dialogItemCell = LuckItemCell;
+            used.States().items.dialogItemCell = LuckItemCell;
             used.world->Cursor().slot78a6758 = 0x73;
             used.world->GameUi().field78abb26 = 7;
             const CrtRandom usedQuiet = used.QuietStep();

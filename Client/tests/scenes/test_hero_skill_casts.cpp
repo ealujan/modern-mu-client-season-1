@@ -11,6 +11,7 @@
 #include "Kernel/WorldState.h"
 #include "Audio/SoundId.h"
 
+#include "Session/RuntimeStates.h"
 #include "Tables/TablesState.h"
 #include "support/TableFiles.h"
 #include "Ui/GameUiState.h"
@@ -64,10 +65,10 @@ struct Casting
     HeroSkillContext Context()
     {
         return HeroSkillContext{.world = world,
-                                .movement = world.Runtime().movement,
-                                .itemsState = world.Runtime().items,
-                                .guild = world.Runtime().guild,
-                                .monsterSkills = world.Runtime().tables.monsterSkills,
+                                .movement = world.States().movement,
+                                .itemsState = world.States().items,
+                                .guild = world.States().guild,
+                                .monsterSkills = world.States().tables.monsterSkills,
                                 .random = random,
                                 .skills = &skills};
     }

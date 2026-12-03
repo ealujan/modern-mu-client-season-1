@@ -18,7 +18,7 @@
 #include "Kernel/OwnInventory.h"
 #include "PersonalShop/PersonalShopLists.h"
 #include "Social/SocialEvents.h"
-#include "Kernel/WorldRuntime.h"
+#include "Session/RuntimeStates.h"
 #include "Kernel/WorldState.h"
 #include "FrontEnd/SelectionInventory.h"
 #include "Ui/GameUiState.h"
@@ -81,7 +81,7 @@ class InventoryStepTest : public ::testing::Test
 protected:
     void SetUp() override
     {
-        Client::FrontEnd::ClearSelectionInventory(world, world.Runtime().chaosMix, random);
+        Client::FrontEnd::ClearSelectionInventory(world, world.States().chaosMix, random);
         world.OwnCharacter().ClearEquipmentForEntry();
         world.Inventory().ClearForInventoryReply();
         world.Panels().inventory = 1;
@@ -199,7 +199,7 @@ TEST_F(InventoryStepTest, TheCloseButtonWaitsForTheChaosBoxTypesToBeClearedBySel
         EXPECT_EQ(item.occupied, 0u);
         EXPECT_FALSE(world.Mouse().pendingClick);
 
-        Client::FrontEnd::ClearSelectionInventory(world, world.Runtime().chaosMix, random);
+        Client::FrontEnd::ClearSelectionInventory(world, world.States().chaosMix, random);
         EXPECT_EQ(item.id, Client::Kernel::EmptyOwnItemId);
         EXPECT_EQ(item.scalar1Low, 0x1234u);
         Click();
@@ -217,13 +217,13 @@ TEST_F(InventoryStepTest, TheRepairButtonWorksFromLevelFifty)
     Click();
     ASSERT_TRUE(Step(WindowX + 0x30, 0x18b).HasValue());
     EXPECT_EQ(world.Panels().repairMode, 0);
-    EXPECT_EQ(world.Runtime().items.field78abb10, 0);
+    EXPECT_EQ(world.States().items.field78abb10, 0);
     EXPECT_TRUE(world.Mouse().pendingClick);
 
     world.OwnCharacter().level = 50;
     ASSERT_TRUE(Step(WindowX + 0x30, 0x18b).HasValue());
     EXPECT_EQ(world.Panels().repairMode, 1);
-    EXPECT_EQ(world.Runtime().items.field78abb10, 1);
+    EXPECT_EQ(world.States().items.field78abb10, 1);
     EXPECT_FALSE(world.Mouse().pendingClick);
 }
 
@@ -363,7 +363,7 @@ TEST_F(InventoryMovesStepTest, AGridItemUnderTheMouseIsMarkedAndCtrlPutsItInAQui
     ASSERT_TRUE(Step(PotionX, PotionY, &services).HasValue());
     EXPECT_EQ(world.Inventory().cells[PotionCell].warning, 2);
     EXPECT_EQ(world.GameUi().hoveredItem.index, PotionCell);
-    EXPECT_EQ(world.Runtime().items.hoveredCopy.id, Potion);
+    EXPECT_EQ(world.States().items.hoveredCopy.id, Potion);
     EXPECT_EQ(world.GameUi().field78abb2c, static_cast<std::int32_t>(PotionCell) + 12);
     EXPECT_EQ(world.GameUi().skillTooltipX, WindowX + 15 + 10 + 20);
     EXPECT_EQ(world.GameUi().skillTooltipY, 200 + 40);
@@ -414,14 +414,14 @@ TEST_F(InventoryMovesStepTest, AWornItemStaysOnWhileTheGateRequestWaits)
 {
     world.OwnCharacter().equipment[0].id = Sword;
     world.OwnCharacter().equipment[0].occupied = 1;
-    world.Runtime().movement.gateRequestBlocked = 1;
+    world.States().movement.gateRequestBlocked = 1;
     Click();
     ASSERT_TRUE(Step(WindowX + 15, 89, &services).HasValue());
     EXPECT_EQ(world.Cursor().count, 0);
     EXPECT_EQ(world.OwnCharacter().equipment[0].id, Sword);
     EXPECT_EQ(dressed, 0);
 
-    world.Runtime().movement.gateRequestBlocked = 0;
+    world.States().movement.gateRequestBlocked = 0;
     Click();
     const auto stepped = Step(WindowX + 15, 89, &services);
     ASSERT_TRUE(stepped.HasValue()) << stepped.Error();
@@ -466,7 +466,7 @@ TEST_F(InventoryMovesStepTest, TheRightClickOnThe1a1dRequestsTheEventAndKeepsThe
     Client::Kernel::ItemState& ticket = world.Inventory().cells[PotionCell];
     ticket.id = EventTicket;
     ticket.scalar1Low = 0x12345678u;
-    auto& runtime = world.Runtime();
+    auto& runtime = world.States();
     runtime.items.dialogItem.id = 0x4321;
     world.Cursor().slot78a6758 = 99;
     world.LastSoundId() = Client::Audio::SoundId{-1};
@@ -569,7 +569,7 @@ TEST_F(InventoryMovesStepTest, RepairModeSendsTheItemsPlaceByteByByte)
     EXPECT_TRUE(sent.empty());
 
     world.Inventory().cells[PotionCell].id = 0x0001;
-    world.Runtime().items.field78abb10 = 1;
+    world.States().items.field78abb10 = 1;
     world.Mouse().pendingClick = true;
     const CrtRandom expected = Advanced(random, BaseStepRandoms + InventoryStepRandoms + 2);
     const auto stepped = step();

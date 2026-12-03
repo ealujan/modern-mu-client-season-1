@@ -4,7 +4,9 @@
 #include "Assets/AssetsState.h"
 #include "Camera/CameraState.h"
 #include "Monsters/MonstersState.h"
+#include "Kernel/WorldState.h"
 #include "Session/ModuleStates.h"
+#include "Session/RuntimeStates.h"
 #include "Terrain/TerrainLighting.h"
 #include "Terrain/TerrainState.h"
 #include "Terrain/WorldTerrain.h"
@@ -49,5 +51,45 @@ Terrain::TerrainState* TerrainStateOf(const WorldEntryResources& resources)
 Camera::CameraState* CameraStateOf(const WorldEntryResources& resources)
 {
     return resources.states != nullptr ? &resources.states->camera : nullptr;
+}
+
+Chat::ChatRuntime& ChatOf(const WorldEntryResources& resources)
+{
+    return resources.world.States().chat;
+}
+
+Items::ItemsState& ItemsOf(const WorldEntryResources& resources)
+{
+    return resources.world.States().items;
+}
+
+Movement::GameMovementState& MovementOf(const WorldEntryResources& resources)
+{
+    return resources.world.States().movement;
+}
+
+Npc::NpcWindowState& NpcWindowsOf(const WorldEntryResources& resources)
+{
+    return resources.world.States().npcWindows;
+}
+
+ChaosMix::ChaosMixState& ChaosMixOf(const WorldEntryResources& resources)
+{
+    return resources.world.States().chaosMix;
+}
+
+CastleSiege::CastleSiegeState& CastleSiegeOf(const WorldEntryResources& resources)
+{
+    return resources.world.States().castleSiege;
+}
+
+Quests::QuestState& QuestOf(const WorldEntryResources& resources)
+{
+    return resources.world.States().quest;
+}
+
+Tables::TablesState& TablesOf(const WorldEntryResources& resources)
+{
+    return resources.world.States().tables;
 }
 } // namespace Client::Kernel

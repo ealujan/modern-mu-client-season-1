@@ -47,8 +47,8 @@ Core::Expected<void, std::string> GameMessageText(const Kernel::WorldEntryResour
     if (resources.textMeasure == nullptr)
         return Core::Unexpected(std::format("{}: el mensaje sin el medidor de los textos", where));
     const Core::PixelSize screen = resources.screen ? resources.screen() : Core::PixelSize{640, 480};
-    return Chat::AddGameMessage(resources.world, resources.world.Runtime().chat, *resources.textMeasure, screen, {},
-                                text, type);
+    return Chat::AddGameMessage(resources.world, Kernel::ChatOf(resources), *resources.textMeasure, screen, {}, text,
+                                type);
 }
 
 Core::Expected<void, std::string> GameMessage(const Kernel::WorldEntryResources& resources, std::size_t index,

@@ -44,7 +44,7 @@ struct TerrainLighting;
 // personajes (0x505de0)"): the case of its type (the byte table 0x508884 over the jump table 0x50880c) or, without a
 // case, the six helpers of 0x5085db in order up to the first that returns 1 (0x43bdd0, 0x42de90, 0x441210, 0x42f550,
 // 0x431470 and 0x426ce0). What they write to the character, its lights, its rand(), its sounds (in
-// WorldRuntime::lastSoundId, CL10) and the particles, joints and sprites MuRet already has; it cuts with the address of
+// WorldState::LastSoundId, CL10) and the particles, joints and sprites MuRet already has; it cuts with the address of
 // the rest (the effects of 0x518cf0 and the particles and joints the pool does not know, CL11; the bones by name, the
 // original's undefined behavior), always after the rand() the original takes before.
 namespace Client::Monsters

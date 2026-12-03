@@ -26,6 +26,7 @@ class IClock;
 namespace Client::Tables
 {
 struct ItemSetTables;
+struct TablesState;
 class TextTable;
 } // namespace Client::Tables
 
@@ -75,6 +76,41 @@ namespace Client::FrontEnd
 {
 class SelectionState;
 } // namespace Client::FrontEnd
+
+namespace Client::CastleSiege
+{
+struct CastleSiegeState;
+} // namespace Client::CastleSiege
+
+namespace Client::ChaosMix
+{
+struct ChaosMixState;
+} // namespace Client::ChaosMix
+
+namespace Client::Chat
+{
+struct ChatRuntime;
+} // namespace Client::Chat
+
+namespace Client::Items
+{
+struct ItemsState;
+} // namespace Client::Items
+
+namespace Client::Movement
+{
+struct GameMovementState;
+} // namespace Client::Movement
+
+namespace Client::Npc
+{
+struct NpcWindowState;
+} // namespace Client::Npc
+
+namespace Client::Quests
+{
+struct QuestState;
+} // namespace Client::Quests
 
 namespace Client::Session
 {
@@ -168,4 +204,14 @@ struct WorldEntryResources
 [[nodiscard]] Terrain::TerrainState* TerrainStateOf(const WorldEntryResources& resources);
 // The trapezoid the last 0x5fb570 left (Camera::CameraState). nullptr without `states`.
 [[nodiscard]] Camera::CameraState* CameraStateOf(const WorldEntryResources& resources);
+// The modules' states the world holds (Session/RuntimeStates.h) that the bag's appliers read: the chat, the inventory,
+// the hero's walk, the NPC windows, the chaos box, the castle, the quests and the tables.
+[[nodiscard]] Chat::ChatRuntime& ChatOf(const WorldEntryResources& resources);
+[[nodiscard]] Items::ItemsState& ItemsOf(const WorldEntryResources& resources);
+[[nodiscard]] Movement::GameMovementState& MovementOf(const WorldEntryResources& resources);
+[[nodiscard]] Npc::NpcWindowState& NpcWindowsOf(const WorldEntryResources& resources);
+[[nodiscard]] ChaosMix::ChaosMixState& ChaosMixOf(const WorldEntryResources& resources);
+[[nodiscard]] CastleSiege::CastleSiegeState& CastleSiegeOf(const WorldEntryResources& resources);
+[[nodiscard]] Quests::QuestState& QuestOf(const WorldEntryResources& resources);
+[[nodiscard]] Tables::TablesState& TablesOf(const WorldEntryResources& resources);
 } // namespace Client::Kernel

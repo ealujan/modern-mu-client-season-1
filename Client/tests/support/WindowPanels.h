@@ -9,7 +9,7 @@
 #include "Guild/GuildPanels.h"
 #include "Hud/GameUi.h"
 #include "Items/InventoryMoves.h"
-#include "Kernel/WorldRuntime.h"
+#include "Session/RuntimeStates.h"
 #include "Kernel/WorldState.h"
 #include "Npc/NpcWindows.h"
 #include "Party/GamePartyWindow.h"
@@ -35,14 +35,13 @@ public:
         : m_world(world), m_party(world, std::function<void(Protocol::Outgoing)>{}),
           m_hud(world, Session::HudModuleStatesOf(world), random, nullptr, nullptr),
           m_npc(world, NpcStatesOf(world), random, Items::InventoryServices{}, Npc::NpcWindowSender{}),
-          m_castle(world,
-                   CastleSiege::CastleStates{.castle = world.Runtime().castleSiege, .chat = world.Runtime().chat},
+          m_castle(world, CastleSiege::CastleStates{.castle = world.States().castleSiege, .chat = world.States().chat},
                    random, CastleSiege::CastleSender{}, nullptr, nullptr, nullptr, std::function<Core::PixelSize()>{}),
-          m_eventNpcs(world.Runtime().events, world.Runtime().tables, std::function<void(Protocol::Outgoing)>{}),
-          m_quests(world, world.Runtime().quest, world.Runtime().tables, random, nullptr,
+          m_eventNpcs(world.States().events, world.States().tables, std::function<void(Protocol::Outgoing)>{}),
+          m_quests(world, world.States().quest, world.States().tables, random, nullptr,
                    std::function<void(Protocol::Outgoing)>{}),
-          m_pets(world.Runtime().petWindow, std::function<void(Protocol::Outgoing)>{}),
-          m_guild(world, world.Runtime().guild, world.Runtime().castleSiege.data, world.Runtime().chat,
+          m_pets(world.States().petWindow, std::function<void(Protocol::Outgoing)>{}),
+          m_guild(world, world.States().guild, world.States().castleSiege.data, world.States().chat,
                   Guild::GuildSender{})
     {
         Ui::PanelTable& table = m_world.PanelTable();

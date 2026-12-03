@@ -102,7 +102,7 @@ std::size_t HandOf(const Kernel::ActorState& actor)
     return left ? 1 : 0;
 }
 
-// 0x41ed10(sound, ...): CL10 decides how it sounds (WorldRuntime::lastSoundId in the game).
+// 0x41ed10(sound, ...): CL10 decides how it sounds (WorldState::LastSoundId in the game).
 void RequestTheSound(const Actors::CharacterStepContext& context, Audio::SoundId sound)
 {
     if (context.soundRequest)

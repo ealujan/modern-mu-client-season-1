@@ -14,7 +14,7 @@
 #include "Movement/GameMovementState.h"
 #include "Skills/HeroSkills.h"
 #include "Kernel/OwnCharacterRecord.h"
-#include "Kernel/WorldRuntime.h"
+#include "Session/RuntimeStates.h"
 #include "Kernel/WorldState.h"
 #include "Ui/GameUiState.h"
 #include "Terrain/WorldTerrain.h"
@@ -131,7 +131,7 @@ struct TailHero
 {
     explicit TailHero(std::uint8_t used, std::int32_t map = 0, std::uint8_t heroClass = 5) : skill(used)
     {
-        auto& runtime = world.Runtime();
+        auto& runtime = world.States();
         world.CurrentMap() = Client::Maps::MapId{map};
         terrain.attributes = std::make_unique<Client::Data::Terrain::TerrainAttributes>();
         auto& hero = Hero();
@@ -170,7 +170,7 @@ struct TailHero
     }
     Client::Movement::GameMovementState& Movement()
     {
-        return world.Runtime().movement;
+        return world.States().movement;
     }
     void CallIt(const std::string& name)
     {
@@ -180,10 +180,10 @@ struct TailHero
     HeroSkillContext Context()
     {
         return HeroSkillContext{.world = world,
-                                .movement = world.Runtime().movement,
-                                .itemsState = world.Runtime().items,
-                                .guild = world.Runtime().guild,
-                                .monsterSkills = world.Runtime().tables.monsterSkills,
+                                .movement = world.States().movement,
+                                .itemsState = world.States().items,
+                                .guild = world.States().guild,
+                                .monsterSkills = world.States().tables.monsterSkills,
                                 .random = random,
                                 .skills = &skills,
                                 .playerSkeleton = &skeleton,

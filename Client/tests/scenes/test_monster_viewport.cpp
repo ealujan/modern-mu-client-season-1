@@ -39,7 +39,7 @@
 #include "Session/ViewportHooks.h"
 #include "Hud/GameUi.h"
 #include "Kernel/WorldEntryResources.h"
-#include "Kernel/WorldRuntime.h"
+#include "Session/RuntimeStates.h"
 #include "Kernel/WorldState.h"
 #include "Camera/GameCamera.h"
 #include "Effects/ModelEffects.h"
@@ -50,7 +50,6 @@
 #include "Session/ModuleStates.h"
 #include "Audio/SoundId.h"
 
-#include "Items/ItemsState.h"
 #include "Maps/MapId.h"
 #include "Session/SessionContexts.h"
 #include "support/Bytes.h"
@@ -149,7 +148,7 @@ struct Game
     Client::Kernel::WorldState world;
     Client::Session::ModuleStates states;
     std::filesystem::path dataRoot;
-    Client::FrontEnd::SelectionState selection{world, world.Runtime().guild};
+    Client::FrontEnd::SelectionState selection{world, world.States().guild};
     Client::Camera::GameCamera camera;
     Client::Camera::GameCameraInput input;
     Client::Models::ClothWorld cloth{.random = CrtRandom(Seed)};
@@ -271,8 +270,8 @@ protected:
         game->world.Mouse().updateTime = 6;
         const auto clicked = Client::Movement::StepHeroMovement(
             {.world = game->world,
-             .movement = game->world.Runtime().movement,
-             .floorItems = game->world.Runtime().items.floor,
+             .movement = game->world.States().movement,
+             .itemsState = game->world.States().items,
              .random = game->cloth.random,
              .playerSkeleton = game->models.SkeletonOf(Client::Models::ModelId{PlayerSkeletonModel}),
              .items = &game->items,
@@ -432,7 +431,7 @@ TEST_F(MonsterViewportTest, TheTailCopiesTheNameOfTheTable)
     {
         SCOPED_TRACE(tested.map);
         Load(tested.map);
-        auto& names = game->world.Runtime().tables.npcNames;
+        auto& names = game->world.States().tables.npcNames;
         // The tail's 0x54ebb0 compares the unsigned word with the type's dword: the first one wins.
         put(names[4], tested.type, "Bicho");
         put(names[9], tested.type, "Otro bicho");
@@ -501,7 +500,7 @@ TEST_F(MonsterViewportTest, TheLongNamesOfTheTableSpillIntoTheKey)
     {
         SCOPED_TRACE(map);
         Load(map);
-        game->world.Runtime().tables.npcNames = Client::Monsters::NpcNameTableOf(names.Value());
+        game->world.States().tables.npcNames = Client::Monsters::NpcNameTableOf(names.Value());
         const Cell cell = FreeRow();
         const auto monster = [&cell](std::uint16_t key, std::uint8_t type)
         {
@@ -624,7 +623,7 @@ TEST_F(MonsterViewportTest, TheSiegeSwitchAndBothCatapultsCanBePickedForTalkAndO
     {
         SCOPED_TRACE(type);
         Load(30);
-        auto& runtime = game->world.Runtime();
+        auto& runtime = game->world.States();
         game->world.CastleFlags().siegeActive = true;
         runtime.quest.characterClass = 0;
         const Cell cell = FreeRow();
@@ -660,8 +659,8 @@ TEST_F(MonsterViewportTest, TheSiegeSwitchAndBothCatapultsCanBePickedForTalkAndO
             { ++extraSends; }, &Client::Session::AnswerThePanelDialog, nullptr, nullptr, nullptr);
         const auto opened = Client::CastleSiege::In::ApplyCastleBattlePacket(
             reply.Value(), {.world = game->world,
-                            .castle = game->world.Runtime().castleSiege,
-                            .chat = game->world.Runtime().chat,
+                            .castle = game->world.States().castleSiege,
+                            .chat = game->world.States().chat,
                             .random = game->cloth.random,
                             .log = game->log,
                             .send = [&](Client::Protocol::Outgoing) { ++extraSends; }});
@@ -1384,7 +1383,7 @@ TEST_F(MonsterViewportTest, TheMagicStonesFormatTheOwnersName)
     {
         SCOPED_TRACE(map);
         Load(map);
-        game->world.Runtime().tables.npcNames = Client::Monsters::NpcNameTableOf(names.Value());
+        game->world.States().tables.npcNames = Client::Monsters::NpcNameTableOf(names.Value());
         const Cell cell = FreeRow();
         const auto summon = [&cell](std::uint16_t key, std::uint8_t type, std::string_view owner)
         {
@@ -1424,7 +1423,7 @@ TEST_F(MonsterViewportTest, TheSummonFormatsThatReadMoreCut)
     {
         SCOPED_TRACE(map);
         Load(map);
-        auto& names = game->world.Runtime().tables.npcNames;
+        auto& names = game->world.States().tables.npcNames;
         const auto put = [&names](std::size_t at, std::uint16_t type, std::string_view name)
         {
             names[at].type = type;

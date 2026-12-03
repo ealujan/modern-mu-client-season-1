@@ -1,5 +1,5 @@
 #include "Crt/CrtRandom.h"
-#include "Kernel/WorldRuntime.h"
+#include "Session/RuntimeStates.h"
 #include "Network/Xor32Packet.h"
 #include "Models/IModelLibrary.h"
 #include "CastleSiege/CastleWeaponEffects.h"
@@ -60,7 +60,7 @@ class CastleWeaponEffectsTest : public testing::Test
 {
 protected:
     std::unique_ptr<Client::Kernel::WorldState> world = std::make_unique<Client::Kernel::WorldState>();
-    Client::FrontEnd::SelectionState selection{*world, world->Runtime().guild};
+    Client::FrontEnd::SelectionState selection{*world, world->States().guild};
     Client::Models::ClothWorld cloth{.random = Client::Crt::CrtRandom{}};
     Client::Camera::GameCamera camera;
     Client::Camera::GameCameraInput input;
@@ -127,8 +127,8 @@ TEST_F(CastleWeaponEffectsTest, ThePacketAimsTheIceProjectileAndKeepsBothKeyByte
     const auto resources = Resources();
     const auto applied =
         Client::CastleSiege::In::ApplyCastleBattlePacket(read.Value(), {.world = *world,
-                                                                        .castle = world->Runtime().castleSiege,
-                                                                        .chat = world->Runtime().chat,
+                                                                        .castle = world->States().castleSiege,
+                                                                        .chat = world->States().chat,
                                                                         .random = cloth.random,
                                                                         .log = log,
                                                                         .entryResources = &resources});

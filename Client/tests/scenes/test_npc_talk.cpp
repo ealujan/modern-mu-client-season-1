@@ -25,7 +25,7 @@
 #include "Session/HeroMovementHooks.h"
 #include "Movement/GameMovementState.h"
 #include "Kernel/SceneId.h"
-#include "Kernel/WorldRuntime.h"
+#include "Session/RuntimeStates.h"
 #include "Kernel/WorldState.h"
 #include "Ui/MessageArea.h"
 #include "Ui/PanelRegistry.h"
@@ -104,7 +104,7 @@ class TalkingHero
 public:
     explicit TalkingHero(std::uint8_t map = 0)
     {
-        Client::Kernel::WorldRuntime& runtime = world.Runtime();
+        Client::Session::RuntimeStates& runtime = world.States();
         world.CurrentMap() = Client::Maps::MapId{map};
         // The quests already have the class: no A0.
         runtime.quest.characterClass = 0;
@@ -145,8 +145,8 @@ public:
     HeroMovementContext Context()
     {
         HeroMovementContext context{.world = world,
-                                    .movement = world.Runtime().movement,
-                                    .floorItems = world.Runtime().items.floor,
+                                    .movement = world.States().movement,
+                                    .itemsState = world.States().items,
                                     .random = random,
                                     .playerSkeleton = &skeleton,
                                     .skills = &skills};
@@ -190,12 +190,12 @@ public:
     {
         world.ChosenNpc().index = static_cast<std::int32_t>(NpcSlot);
         Hero().movement = 1;
-        return Client::Npc::TalkToTheNpc(Hero(), Context(), world.Runtime().chat, world.Runtime().quest);
+        return Client::Npc::TalkToTheNpc(Hero(), Context(), world.States().chat, world.States().quest);
     }
 
     bool Said(std::string_view text, std::int32_t type)
     {
-        return std::ranges::any_of(world.Runtime().chat.area.rows, [&](const Client::Ui::MessageAreaRow& row)
+        return std::ranges::any_of(world.States().chat.area.rows, [&](const Client::Ui::MessageAreaRow& row)
                                    { return row.text == text && row.type == type; });
     }
 
@@ -210,8 +210,8 @@ public:
         Client::Tests::MakeTextTable({{LevelText, "hace falta el nivel %d"}, {FlagText, "no con eso puesto"}});
     std::vector<std::string> events;
     Client::Tests::RegisteredPanel<Client::Quests::QuestPanels> quests{world,
-                                                                       world.Runtime().quest,
-                                                                       world.Runtime().tables,
+                                                                       world.States().quest,
+                                                                       world.States().tables,
                                                                        random,
                                                                        &texts,
                                                                        [this](Client::Protocol::Outgoing /*packet*/)
@@ -250,7 +250,7 @@ TEST(NpcTalkTest, AClickOnTheChosenNpcWalksToItsCell)
         ASSERT_TRUE(tested->randomAtTheWalk.has_value());
         EXPECT_EQ(tested->randomAtTheWalk->State(), Advanced(start, BeforeTheClickRandoms + 1 + 8).State());
         EXPECT_EQ(tested->random.State(), Advanced(start, BeforeTheClickRandoms + 1 + 8 + AfterTheWalkRandoms).State());
-        const auto& movement = tested->world.Runtime().movement;
+        const auto& movement = tested->world.States().movement;
         const Client::Kernel::MouseState& mouse = tested->world.Mouse();
         EXPECT_EQ(tested->Hero().movementType, Client::Movement::NpcTalkMovement);
         EXPECT_EQ(tested->Hero().movement, 1);
@@ -291,7 +291,7 @@ TEST(NpcTalkTest, TheShopOrTheWarehouseSendTheClickToTheGround)
         ASSERT_TRUE(clicked.HasValue()) << clicked.Error();
         EXPECT_EQ(tested->events, (std::vector<std::string>{"pick"}));
         EXPECT_EQ(tested->world.ChosenNpc().index, -1);
-        EXPECT_EQ(tested->world.Runtime().movement.attackTarget, -1);
+        EXPECT_EQ(tested->world.States().movement.attackTarget, -1);
     }
 }
 
@@ -430,7 +430,7 @@ TEST(NpcTalkTest, TheWalkToAFloorItemWithAChosenAltarAlsoClearsItsCell)
     {
         SCOPED_TRACE(map);
         const auto tested = std::make_unique<TalkingHero>();
-        auto& runtime = tested->world.Runtime();
+        auto& runtime = tested->world.States();
         tested->world.CurrentMap() = Client::Maps::MapId{map};
         tested->world.Crywolf().stage = 4;
         tested->world.ChosenNpc().index = static_cast<std::int32_t>(NpcSlot);
@@ -472,7 +472,7 @@ TEST(NpcTalkTest, TheArrivalStopsTheHeroAndSendsTheTalk)
     {
         SCOPED_TRACE(map);
         const auto tested = std::make_unique<TalkingHero>(map);
-        auto& runtime = tested->world.Runtime();
+        auto& runtime = tested->world.States();
         tested->world.Panels().repairMode = 2;
         tested->world.Panels().field78abb09 = 1;
         runtime.quest.byte6eeda8 = 1;
@@ -497,8 +497,8 @@ TEST(NpcTalkTest, WithoutANpcOrWithAnotherWordTheArrivalOnlyStops)
         const auto tested = std::make_unique<TalkingHero>();
         const CrtRandom expected = AfterTheStop(tested->random);
         tested->Hero().movement = 1;
-        ASSERT_TRUE(Client::Npc::TalkToTheNpc(tested->Hero(), tested->Context(), tested->world.Runtime().chat,
-                                              tested->world.Runtime().quest)
+        ASSERT_TRUE(Client::Npc::TalkToTheNpc(tested->Hero(), tested->Context(), tested->world.States().chat,
+                                              tested->world.States().quest)
                         .HasValue());
         EXPECT_TRUE(tested->events.empty());
         EXPECT_EQ(tested->random.State(), expected.State());
@@ -510,8 +510,8 @@ TEST(NpcTalkTest, WithoutANpcOrWithAnotherWordTheArrivalOnlyStops)
         tested->Hero().animation.action = 2;
         tested->Hero().movement = 1;
         const CrtRandom expected = Advanced(tested->random, 2 * Client::Models::SmallLogicalCloseRandoms + 1);
-        const auto stopped = Client::Npc::TalkToTheNpc(tested->Hero(), tested->Context(), tested->world.Runtime().chat,
-                                                       tested->world.Runtime().quest);
+        const auto stopped = Client::Npc::TalkToTheNpc(tested->Hero(), tested->Context(), tested->world.States().chat,
+                                                       tested->world.States().quest);
         ASSERT_TRUE(stopped.HasValue()) << stopped.Error();
         EXPECT_TRUE(tested->events.empty());
         EXPECT_EQ(tested->random.State(), expected.State());
@@ -521,13 +521,13 @@ TEST(NpcTalkTest, WithoutANpcOrWithAnotherWordTheArrivalOnlyStops)
     {
         const auto tested = std::make_unique<TalkingHero>();
         tested->Npc().word376 = 0xcc;
-        tested->world.Runtime().quest.byte6eeda8 = 1;
+        tested->world.States().quest.byte6eeda8 = 1;
         const CrtRandom expected = AfterTheStop(tested->random);
         ASSERT_TRUE(tested->Arrive().HasValue());
         EXPECT_TRUE(tested->events.empty());
         EXPECT_EQ(tested->random.State(), expected.State());
         EXPECT_EQ(tested->world.ChosenNpc().index, -1);
-        EXPECT_EQ(tested->world.Runtime().quest.byte6eeda8, 1);
+        EXPECT_EQ(tested->world.States().quest.byte6eeda8, 1);
     }
 }
 
@@ -562,12 +562,12 @@ TEST(NpcTalkTest, TheFlagLimitedNpcRefusesTheFlaggedHero)
     const auto tested = std::make_unique<TalkingHero>();
     tested->Npc().word376 = 0x101;
     tested->Hero().flags78 = 0x2000000;
-    tested->world.Runtime().quest.byte6eeda8 = 1;
+    tested->world.States().quest.byte6eeda8 = 1;
     ASSERT_TRUE(tested->Arrive().HasValue());
     EXPECT_TRUE(tested->events.empty());
     EXPECT_TRUE(tested->Said("no con eso puesto", Client::Ui::ErrorMessage));
     EXPECT_EQ(tested->world.ChosenNpc().index, -1);
-    EXPECT_EQ(tested->world.Runtime().quest.byte6eeda8, 1);
+    EXPECT_EQ(tested->world.States().quest.byte6eeda8, 1);
 }
 
 // 0x567652..0x56766b and 0x569586: 0x78abb09 with 0xf3, 0xf6 and 0xfb; 0x6eeda8 with 0xe5.
@@ -579,7 +579,7 @@ TEST(NpcTalkTest, SomeWordsLeaveTheirFlags)
         const auto tested = std::make_unique<TalkingHero>();
         tested->Npc().word376 = word;
         ASSERT_TRUE(tested->Arrive().HasValue());
-        const auto& runtime = tested->world.Runtime();
+        const auto& runtime = tested->world.States();
         EXPECT_EQ(tested->world.Panels().field78abb09, word == 0xf3 || word == 0xf6 || word == 0xfb ? 1 : 0);
         EXPECT_EQ(runtime.quest.byte6eeda8, word == 0xe5 ? 1 : 0);
         EXPECT_EQ(tested->events, (std::vector<std::string>{"30 8123"}));
@@ -594,7 +594,7 @@ TEST(NpcTalkTest, TheQuestWindowClosesAndTheQuestListGoesFirst)
     {
         SCOPED_TRACE(map);
         const auto tested = std::make_unique<TalkingHero>(map);
-        auto& runtime = tested->world.Runtime();
+        auto& runtime = tested->world.States();
         tested->world.Panels().delegated.quest = 1;
         runtime.quest.characterClass = 0xff;
         const CrtRandom expected = Advanced(AfterTheStop(tested->random), OwnRecordRandoms + C3Randoms + C3Randoms);
@@ -667,7 +667,7 @@ TEST(NpcTalkTest, AnElfAtACrywolfAltarSeesItsStateInsteadOfTalking)
         {
             SCOPED_TRACE(stage);
             const auto hero = std::make_unique<TalkingHero>();
-            auto& runtime = hero->world.Runtime();
+            auto& runtime = hero->world.States();
             hero->world.CurrentMap() = Client::Maps::MapId{34};
             hero->world.Crywolf().stage = stage;
             hero->world.Crywolf().ui.altars[2] = tested.altar;

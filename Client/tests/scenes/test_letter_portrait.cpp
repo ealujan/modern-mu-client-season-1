@@ -56,7 +56,7 @@
 #include "Terrain/WorldTerrain.h"
 #include "Audio/SoundId.h"
 
-#include "Kernel/WorldRuntime.h"
+#include "Session/RuntimeStates.h"
 #include "Maps/MapId.h"
 #include "support/GoldenDir.h"
 #include "support/ItemSetFiles.h"
@@ -232,7 +232,7 @@ struct Game
     Client::Kernel::WorldState world;
     Client::Session::ModuleStates states;
     Client::Session::CharacterStepHooks stepHooks;
-    Client::FrontEnd::SelectionState selection{world, world.Runtime().guild};
+    Client::FrontEnd::SelectionState selection{world, world.States().guild};
     Client::Camera::GameCamera camera;
     Client::Camera::GameCameraInput input;
     Client::Models::ClothWorld cloth{.random = CrtRandom(Seed)};
@@ -1100,7 +1100,7 @@ TEST_F(LetterPortraitWindowsTest, ReceivingALetterDressesThePortrait)
                                                            .body = "Hola che",
                                                            .copy = {}};
         const Client::Chat::ChatReceiveContext context{.world = game->world,
-                                                       .chat = game->world.Runtime().chat,
+                                                       .chat = game->world.States().chat,
                                                        .random = game->cloth.random,
                                                        .measure = &m_letters,
                                                        .screen = Client::Core::PixelSize{640, 480},

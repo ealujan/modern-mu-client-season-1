@@ -22,7 +22,7 @@
 #include "CastleSiege/CastleWindows.h"
 #include "Guild/GuildPanels.h"
 #include "Guild/GuildState.h"
-#include "Kernel/WorldRuntime.h"
+#include "Session/RuntimeStates.h"
 #include "Kernel/BattleScores.h"
 #include "Kernel/WorldState.h"
 #include "Kernel/WorldEntryResources.h"
@@ -220,9 +220,9 @@ protected:
     [[nodiscard]] GuildReceiveContext Context(bool withModels = true)
     {
         return GuildReceiveContext{.world = *m_world,
-                                   .guild = m_world->Runtime().guild,
-                                   .chat = m_world->Runtime().chat,
-                                   .battleScores = m_world->Runtime().events.battleScores,
+                                   .guild = m_world->States().guild,
+                                   .chat = m_world->States().chat,
+                                   .battleScores = m_world->States().events.battleScores,
                                    .random = m_random,
                                    .measure = &m_letters,
                                    .screen = Client::Core::PixelSize{640, 480},
@@ -239,14 +239,14 @@ protected:
         return Client::Guild::In::ApplyGuildPacket(packet, Context(withModels));
     }
 
-    [[nodiscard]] Client::Kernel::WorldRuntime& Runtime()
+    [[nodiscard]] Client::Session::RuntimeStates& States()
     {
-        return m_world->Runtime();
+        return m_world->States();
     }
 
     [[nodiscard]] Client::Guild::GuildState& GuildOf()
     {
-        return Runtime().guild;
+        return States().guild;
     }
 
     [[nodiscard]] Client::Ui::PanelDialogState& Dialog()
@@ -258,7 +258,7 @@ protected:
     [[nodiscard]] std::vector<std::pair<std::int32_t, std::string>> Messages() const
     {
         std::vector<std::pair<std::int32_t, std::string>> messages;
-        const auto& entries = m_world->Runtime().chat.log.entries;
+        const auto& entries = m_world->States().chat.log.entries;
         for (auto entry = entries.rbegin(); entry != entries.rend(); ++entry)
             messages.emplace_back(entry->type, entry->text);
         return messages;
@@ -266,7 +266,7 @@ protected:
 
     [[nodiscard]] std::string LastNotice() const
     {
-        const auto& area = m_world->Runtime().chat.area;
+        const auto& area = m_world->States().chat.area;
         if (area.noticeCount == 0)
             return {};
         return area.notices[static_cast<std::size_t>(area.noticeCount - 1)].text;
@@ -305,7 +305,7 @@ TEST_F(GuildReceiveTest, TheMasterQuestionBorrowsBothCastleAndTrainerClosersFrom
     for (const bool trainer : {false, true})
     {
         Reset(0);
-        Client::FrontEnd::SelectionState selection(*m_world, m_world->Runtime().guild);
+        Client::FrontEnd::SelectionState selection(*m_world, m_world->States().guild);
         Client::Models::ClothWorld cloth;
         Client::Camera::GameCamera camera;
         Client::Camera::GameCameraInput cameraInput;
@@ -361,9 +361,9 @@ TEST_F(GuildReceiveTest, CreatingAGuildOpensTheSecondWindowAndTheResultClosesIt)
     {
         SCOPED_TRACE(map);
         Reset(map);
-        const Client::Tests::RegisteredPanel<Client::Guild::GuildPanels> guild(*m_world, m_world->Runtime().guild,
-                                                                               m_world->Runtime().castleSiege.data,
-                                                                               m_world->Runtime().chat, Context().send);
+        const Client::Tests::RegisteredPanel<Client::Guild::GuildPanels> guild(*m_world, m_world->States().guild,
+                                                                               m_world->States().castleSiege.data,
+                                                                               m_world->States().chat, Context().send);
         ASSERT_TRUE(Apply(Guild::MasterQuestion{}).HasValue());
         EXPECT_EQ(m_world->Panels().delegated.secondGuild, 1);
         EXPECT_EQ(DrawsSince(), 4);
@@ -425,7 +425,7 @@ TEST_F(GuildReceiveTest, AJoinRequestAsksAndTheAnswerCarriesTheKey)
 
         // Confirm answers with the stored key (0x78aba40), the last one's.
         const auto answered =
-            Client::Guild::AnswerThePanelDialog(*m_world, m_world->Runtime().guild, m_world->Runtime().castleSiege.data,
+            Client::Guild::AnswerThePanelDialog(*m_world, m_world->States().guild, m_world->States().castleSiege.data,
                                                 Context().send, Client::Ui::PanelDialogOwner::GuildJoin, 8);
         ASSERT_TRUE(answered.HasValue()) << answered.Error();
         EXPECT_TRUE(answered.Value());
@@ -433,9 +433,9 @@ TEST_F(GuildReceiveTest, AJoinRequestAsksAndTheAnswerCarriesTheKey)
         m_sent.clear();
 
         // Esc through the registry (0x657880 → 0x660410): 0x50, the no, and the dialog closed.
-        Client::Tests::RegisteredPanel<Client::Guild::GuildPanels> guild(*m_world, m_world->Runtime().guild,
-                                                                         m_world->Runtime().castleSiege.data,
-                                                                         m_world->Runtime().chat, Context().send);
+        Client::Tests::RegisteredPanel<Client::Guild::GuildPanels> guild(*m_world, m_world->States().guild,
+                                                                         m_world->States().castleSiege.data,
+                                                                         m_world->States().chat, Context().send);
         Client::Ui::PanelRegistry panels(*m_world, m_random);
         const auto key = panels.PanelKey(0x1b);
         ASSERT_TRUE(key.HasValue()) << key.Error();
@@ -554,9 +554,9 @@ TEST_F(GuildReceiveTest, LeavingTheGuildClosesTheWindow)
         GuildOf().warOn = 1;
         GuildOf().window.tab = 3;
         m_world->Panels().delegated.guild = 1;
-        const Client::Tests::RegisteredPanel<Client::Guild::GuildPanels> guild(*m_world, m_world->Runtime().guild,
-                                                                               m_world->Runtime().castleSiege.data,
-                                                                               m_world->Runtime().chat, Context().send);
+        const Client::Tests::RegisteredPanel<Client::Guild::GuildPanels> guild(*m_world, m_world->States().guild,
+                                                                               m_world->States().castleSiege.data,
+                                                                               m_world->States().chat, Context().send);
 
         ASSERT_TRUE(Apply(Guild::LeaveResult{4}).HasValue());
         EXPECT_EQ(hero.word1f2, 0xffff);
@@ -588,9 +588,9 @@ TEST_F(GuildReceiveTest, OpeningTheGuildAsksForTheList)
     {
         SCOPED_TRACE(map);
         Reset(map);
-        Client::Tests::RegisteredPanel<Client::Guild::GuildPanels> guild(*m_world, m_world->Runtime().guild,
-                                                                         m_world->Runtime().castleSiege.data,
-                                                                         m_world->Runtime().chat, Context().send);
+        Client::Tests::RegisteredPanel<Client::Guild::GuildPanels> guild(*m_world, m_world->States().guild,
+                                                                         m_world->States().castleSiege.data,
+                                                                         m_world->States().chat, Context().send);
         Client::Ui::PanelRegistry panels(*m_world, m_random);
         const auto opened = panels.Open(Client::Ui::GuildPanel);
         ASSERT_TRUE(opened.HasValue()) << opened.Error();
@@ -824,14 +824,14 @@ TEST_F(GuildReceiveTest, AnAllianceRequestAsksAndTheAnswerGoesBack)
         m_sent.clear();
 
         const auto answered =
-            Client::Guild::AnswerThePanelDialog(*m_world, m_world->Runtime().guild, m_world->Runtime().castleSiege.data,
+            Client::Guild::AnswerThePanelDialog(*m_world, m_world->States().guild, m_world->States().castleSiege.data,
                                                 Context().send, Client::Ui::PanelDialogOwner::Relationship, 8);
         ASSERT_TRUE(answered.HasValue()) << answered.Error();
         EXPECT_EQ(m_sent, (std::vector<std::vector<std::uint8_t>>{{0xc1, 0x08, 0xe6, 0x01, 0x01, 0x01, 0x01, 0x23}}));
         m_sent.clear();
         // 0x654289: anything other than Confirm or Cancel sends nothing.
-        ASSERT_TRUE(Client::Guild::AnswerThePanelDialog(*m_world, m_world->Runtime().guild,
-                                                        m_world->Runtime().castleSiege.data, Context().send,
+        ASSERT_TRUE(Client::Guild::AnswerThePanelDialog(*m_world, m_world->States().guild,
+                                                        m_world->States().castleSiege.data, Context().send,
                                                         Client::Ui::PanelDialogOwner::Relationship, 0x50)
                         .HasValue());
         EXPECT_TRUE(m_sent.empty());
@@ -992,8 +992,8 @@ TEST_F(GuildReceiveTest, AWarStartsScoresAndEndsWithTwoActions)
         EXPECT_EQ(m_sent, (std::vector<std::vector<std::uint8_t>>{started, started}));
 
         ASSERT_TRUE(Apply(Guild::WarScore{.ours = 3, .theirs = 1}).HasValue());
-        EXPECT_EQ(Runtime().events.battleScores.ours, 3);
-        EXPECT_EQ(Runtime().events.battleScores.theirs, 1);
+        EXPECT_EQ(States().events.battleScores.ours, 3);
+        EXPECT_EQ(States().events.battleScores.theirs, 1);
 
         // The gesture's animation ended: the hero is standing again. 0x4d8958 sets the WORD 0x5767816 to 0, the F3 22's
         // time that the duel's AB also clears (0x4e4d60).

@@ -12,7 +12,7 @@
 #include "Protocol/Player/OptionData.h"
 #include "Protocol/Outgoing.h"
 #include "Ui/GameUiContext.h"
-#include "Kernel/WorldRuntime.h"
+#include "Session/RuntimeStates.h"
 #include "Kernel/WorldState.h"
 #include "Ui/ChatInput.h"
 #include "Ui/PanelRegistry.h"
@@ -100,9 +100,9 @@ protected:
         m_world->Hud().tradeY = 0;
     }
 
-    Client::Kernel::WorldRuntime& Runtime()
+    Client::Session::RuntimeStates& States()
     {
-        return m_world->Runtime();
+        return m_world->States();
     }
 
     GameUiContext Context(std::int32_t x, std::int32_t y)
@@ -283,7 +283,7 @@ TEST_P(GameSocialStepsTest, ADarkLordOpeningTheInventoryAsksForBothPets)
 {
     m_world->Panels().trade = 0;
     m_world->Hero().characterClass = 4;
-    Client::Tests::RegisteredPanel<Client::Pets::PetPanels> pets(*m_world, m_world->Runtime().petWindow,
+    Client::Tests::RegisteredPanel<Client::Pets::PetPanels> pets(*m_world, m_world->States().petWindow,
                                                                  [this](Client::Protocol::Outgoing packet)
                                                                  { m_requests.SendGamePacket(std::move(packet)); });
     Client::Ui::PanelRegistry panels(*m_world, m_random);
@@ -306,7 +306,7 @@ TEST_P(GameSocialStepsTest, TheSessionClosesBothGuildWindows)
     delegated.guild = 1;
     delegated.secondGuild = 1;
     Client::Tests::RegisteredPanel<Client::Guild::GuildPanels> guild(
-        *m_world, m_world->Runtime().guild, m_world->Runtime().castleSiege.data, m_world->Runtime().chat,
+        *m_world, m_world->States().guild, m_world->States().castleSiege.data, m_world->States().chat,
         [this](Client::Protocol::Outgoing packet) { m_requests.SendGuildPacket(std::move(packet)); });
     Client::Ui::PanelRegistry panels(*m_world, m_random);
 

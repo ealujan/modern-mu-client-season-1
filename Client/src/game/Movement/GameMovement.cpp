@@ -159,7 +159,7 @@ Core::Expected<void, std::string> CloseTheClickRecord(const HeroMovementContext&
         static const Items::InventoryServices NoServices{};
         return Items::MoveTheLeftWeaponToTheRight(
             Items::InventoryMoveContext{.world = context.world,
-                                        .items = context.world.Runtime().items,
+                                        .items = context.itemsState,
                                         .random = context.random,
                                         .services = context.inventory != nullptr ? *context.inventory : NoServices});
     }
@@ -439,7 +439,7 @@ Core::Expected<MoveHeroEnd, std::string> AttackTheChosen(Kernel::ActorState& her
     static const Items::InventoryServices NoServices{};
     const auto arrows = Items::CheckTheArrows(
         Items::InventoryMoveContext{.world = context.world,
-                                    .items = context.world.Runtime().items,
+                                    .items = context.itemsState,
                                     .random = context.random,
                                     .services = context.inventory != nullptr ? *context.inventory : NoServices});
     if (!arrows.HasValue())
@@ -464,7 +464,7 @@ Core::Expected<void, std::string> ArriveAtTheTarget(Kernel::ActorState& hero, co
         static const Items::InventoryServices NoServices{};
         return Items::PickUpTheFloorItem(
             Items::InventoryMoveContext{.world = context.world,
-                                        .items = context.world.Runtime().items,
+                                        .items = context.itemsState,
                                         .random = context.random,
                                         .services = context.inventory != nullptr ? *context.inventory : NoServices},
             hero.position, WalkTargetOf(context.movement), Terrain::TerrainOrEmpty(context.terrain),
@@ -568,7 +568,7 @@ Core::Expected<void, std::string> WalkToTheFloorItem(Kernel::ActorState& hero, c
     if (index < 0 || index >= Items::FloorItemCount)
         return Core::Unexpected(std::format("0x59dc82: el ítem del piso {} está fuera de la tabla 0x77f46c8", index));
     hero.movementType = PickUpMovement;
-    context.floorItems.chosen = index;
+    context.itemsState.floor.chosen = index;
     const glm::vec3& position = context.world.DrawTail().floorItems[static_cast<std::size_t>(index)].position;
     const auto x = Math::OriginalFtolLow(static_cast<double>(position.x) * CellReciprocal);
     const auto y = Math::OriginalFtolLow(static_cast<double>(position.y) * CellReciprocal);
@@ -594,7 +594,7 @@ Core::Expected<void, std::string> WalkToTheFloorItem(Kernel::ActorState& hero, c
     static const Items::InventoryServices NoServices{};
     auto picked = Items::PickUpTheFloorItem(
         Items::InventoryMoveContext{.world = context.world,
-                                    .items = context.world.Runtime().items,
+                                    .items = context.itemsState,
                                     .random = context.random,
                                     .services = context.inventory != nullptr ? *context.inventory : NoServices},
         hero.position, WalkTargetOf(context.movement), Terrain::TerrainOrEmpty(context.terrain), context.fixedHeight);

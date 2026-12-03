@@ -105,7 +105,7 @@ public:
     // 0x634680 without the terrain, the objects or the effects: with a session, nothing until the list; the one under
     // the mouse, with the outline. Then, the UI: the bar, the create window (its base, the preview in its own 3D pass,
     // which is not darkened, and the rest) and the notice. On each original frame, the camera and 0x5fbb00's trapezoid
-    // (0x63475c), which it leaves in WorldRuntime for the game's first step; if the trapezoid errors, the frame stops
+    // (0x63475c), which it leaves in RuntimeStates for the game's first step; if the trapezoid errors, the frame stops
     // and the scene stays in Failure.
     void Render(Render::Frame::SceneCanvas& canvas, float alpha) override;
     // Releases its slots.

@@ -19,7 +19,6 @@
 #include "Items/OwnItemPlacement.h"
 #include "Kernel/WorldEntryResources.h"
 #include "Kernel/WorldMap.h"
-#include "Kernel/WorldRuntime.h"
 #include "Kernel/WorldState.h"
 #include "Tables/TablesState.h"
 #include "Ui/GameDialogs.h"
@@ -180,19 +179,19 @@ Core::Expected<void, std::string> SystemLine(const Kernel::WorldEntryResources& 
     if (resources.textMeasure == nullptr)
         return Core::Unexpected(std::format("{}: 0x555190 sin el medidor de los textos", where));
     const Core::PixelSize screen = resources.screen ? resources.screen() : Core::PixelSize{640, 480};
-    return Chat::AddGameMessage(resources.world, resources.world.Runtime().chat, *resources.textMeasure, screen, {},
-                                text, Ui::SystemMessage);
+    return Chat::AddGameMessage(resources.world, Kernel::ChatOf(resources), *resources.textMeasure, screen, {}, text,
+                                Ui::SystemMessage);
 }
 
 Core::Expected<void, std::string> PickUpMessage(const Protocol::Items::PickUpResult& result,
                                                 const Kernel::WorldEntryResources& resources)
 {
-    const Kernel::WorldRuntime& runtime = resources.world.Runtime();
-    if (runtime.items.floor.chosen < 0 || runtime.items.floor.chosen >= FloorItemCount)
+    const Items::ItemsState& items = Kernel::ItemsOf(resources);
+    if (items.floor.chosen < 0 || items.floor.chosen >= FloorItemCount)
         return Core::Unexpected(
-            std::format("0x4d0f5f: el elegido {} está fuera de la tabla 0x77f46c8", runtime.items.floor.chosen));
+            std::format("0x4d0f5f: el elegido {} está fuera de la tabla 0x77f46c8", items.floor.chosen));
     const Kernel::FloorItemState& chosen =
-        resources.world.DrawTail().floorItems[static_cast<std::size_t>(runtime.items.floor.chosen)];
+        resources.world.DrawTail().floorItems[static_cast<std::size_t>(items.floor.chosen)];
     const auto picked = TextOf(resources.texts, PickedUpText, "0x4d0f85");
     if (!picked.HasValue())
         return Core::Unexpected(picked.Error());
@@ -207,7 +206,7 @@ Core::Expected<void, std::string> PickUpMessage(const Protocol::Items::PickUpRes
         return SystemLine(resources, Crt::Sprintf("%d %s %s", chosen.value, zen.Value(), picked.Value()), "0x4d0faf");
     }
     // 0x4d0fdd..0x4d1049: the picked one's name by its type and level, alive or not.
-    const auto name = ItemNameOf(resources.items, resources.texts, &resources.world.Runtime().tables.npcNames,
+    const auto name = ItemNameOf(resources.items, resources.texts, &Kernel::TablesOf(resources).npcNames,
                                  static_cast<std::uint16_t>(chosen.itemType), (chosen.value >> 3) & 15);
     if (!name.HasValue())
         return Core::Unexpected(std::format("0x4d1019: {}", name.Error()));
@@ -424,7 +423,6 @@ Core::Expected<void, std::string> ApplyPickUpResult(const Protocol::Items::PickU
                                                     const Kernel::WorldEntryResources& resources)
 {
     Kernel::WorldState& world = resources.world;
-    Kernel::WorldRuntime& runtime = world.Runtime();
     if (result.result != Protocol::Items::NothingPickedUp)
     {
         if (result.result == Protocol::Items::ZenPickedUp)
@@ -447,7 +445,7 @@ Core::Expected<void, std::string> ApplyPickUpResult(const Protocol::Items::PickU
         world.RequestSound(IsAJewel(type, true) ? JewelSound : ItemPickUpSound);
     }
     // 0x4d10b9.
-    runtime.items.floor.pendingPickUp = -1;
+    Kernel::ItemsOf(resources).floor.pendingPickUp = -1;
     return {};
 }
 
@@ -455,7 +453,6 @@ Core::Expected<void, std::string> ApplyShortZenPickUp(const Protocol::Items::Sho
                                                       const Kernel::WorldEntryResources& resources)
 {
     Kernel::WorldState& world = resources.world;
-    Kernel::WorldRuntime& runtime = world.Runtime();
     {
         // 0x4d0ce0..0x4d0f5f: zen in +0xecc with the record open.
         const Models::LogicalAccess own(world.OwnRecordDepth(), resources.cloth.random, Models::OwnRecordCloseRandoms);
@@ -465,7 +462,7 @@ Core::Expected<void, std::string> ApplyShortZenPickUp(const Protocol::Items::Sho
     if (auto said = PickUpMessage(zen, resources); !said.HasValue())
         return said;
     // 0x4d10b9.
-    runtime.items.floor.pendingPickUp = -1;
+    Kernel::ItemsOf(resources).floor.pendingPickUp = -1;
     return {};
 }
 

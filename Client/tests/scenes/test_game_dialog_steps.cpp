@@ -29,7 +29,7 @@
 #include "Quests/Quests.h"
 #include "Social/SocialEvents.h"
 #include "Kernel/PartyMembers.h"
-#include "Kernel/WorldRuntime.h"
+#include "Session/RuntimeStates.h"
 #include "Kernel/WorldState.h"
 #include "Ui/ChatInput.h"
 #include "Ui/ChatLog.h"
@@ -246,7 +246,7 @@ public:
     RecordingRequests requests;
     // The session's panels that Esc closes, sending as the UI's requests.
     Client::Tests::RegisteredPanel<Client::Quests::QuestPanels> quests{
-        world, world.Runtime().quest, world.Runtime().tables, random, &texts, Sender()};
+        world, world.States().quest, world.States().tables, random, &texts, Sender()};
     Client::Tests::RegisteredPanel<Client::Social::TradePanels> trade{world, random, Sender()};
     Client::Tests::RegisteredPanel<Client::PersonalShop::PersonalShopPanels> shops{world, random, Sender()};
 
@@ -261,7 +261,7 @@ private:
 TEST(GameDialogStepsTest, TheOptionBodyCarriesTheKeysTheFlagsTheSlotsAndTheChatWindow)
 {
     SteppingDialogs tested(Lorencia);
-    auto& runtime = tested.world.Runtime();
+    auto& runtime = tested.world.States();
     tested.world.GameUi().autoAttack = false;
     runtime.chat.noticeSound = true;
     runtime.chat.slidesOn = false;
@@ -271,7 +271,7 @@ TEST(GameDialogStepsTest, TheOptionBodyCarriesTheKeysTheFlagsTheSlotsAndTheChatW
     runtime.chat.log.alpha = 0.5f;
     const CrtRandom expected = Advanced(tested.random, OptionDataRandoms);
 
-    const auto body = Client::Hud::Dialogs::OptionBodyOf(tested.world, tested.world.Runtime().chat, tested.random,
+    const auto body = Client::Hud::Dialogs::OptionBodyOf(tested.world, tested.world.States().chat, tested.random,
                                                          std::uint8_t{ChosenSlot});
 
     ASSERT_TRUE(body.HasValue()) << body.Error();
@@ -293,12 +293,12 @@ TEST(GameDialogStepsTest, TheOptionBodyCarriesTheKeysTheFlagsTheSlotsAndTheChatW
 TEST(GameDialogStepsTest, TheChatWindowLosesItsRowsWithoutPlaceAndTruncatesTheAlpha)
 {
     SteppingDialogs tested(Devias);
-    auto& runtime = tested.world.Runtime();
+    auto& runtime = tested.world.States();
     tested.world.GameUi().chatModes.placement = 0;
     runtime.chat.log.rows = 9;
     runtime.chat.log.alpha = static_cast<float>(7.0 * static_cast<double>(0.1f));
 
-    const auto body = Client::Hud::Dialogs::OptionBodyOf(tested.world, tested.world.Runtime().chat, tested.random,
+    const auto body = Client::Hud::Dialogs::OptionBodyOf(tested.world, tested.world.States().chat, tested.random,
                                                          std::uint8_t{ChosenSlot});
 
     ASSERT_TRUE(body.HasValue()) << body.Error();
@@ -310,11 +310,11 @@ TEST(GameDialogStepsTest, TheOptionBodyCutsWithoutAChosenSlotOrWithAKeyOutsideTh
 {
     SteppingDialogs tested(Lorencia);
     const auto unchosen =
-        Client::Hud::Dialogs::OptionBodyOf(tested.world, tested.world.Runtime().chat, tested.random, std::nullopt);
+        Client::Hud::Dialogs::OptionBodyOf(tested.world, tested.world.States().chat, tested.random, std::nullopt);
     ASSERT_FALSE(unchosen.HasValue());
     EXPECT_NE(unchosen.Error().find("0x61c2c6"), std::string::npos);
     tested.world.OwnCharacter().skillKeys[ChosenSlot][5] = 24;
-    const auto outside = Client::Hud::Dialogs::OptionBodyOf(tested.world, tested.world.Runtime().chat, tested.random,
+    const auto outside = Client::Hud::Dialogs::OptionBodyOf(tested.world, tested.world.States().chat, tested.random,
                                                             std::uint8_t{ChosenSlot});
     ASSERT_FALSE(outside.HasValue());
     EXPECT_NE(outside.Error().find("0x61c2e8"), std::string::npos);
@@ -377,7 +377,7 @@ TEST(GameDialogStepsTest, TheChaosBoxKeepsThePlayerInTheGame)
     for (const std::int32_t map : {Lorencia, Devias})
     {
         SteppingDialogs tested(map);
-        auto& runtime = tested.world.Runtime();
+        auto& runtime = tested.world.States();
         tested.world.Panels().chaosBox = 1;
         const CrtRandom expected = Advanced(tested.random, OptionDataRandoms);
 
@@ -406,7 +406,7 @@ TEST(GameDialogStepsTest, TheOptionsButtonOpensTheOptions)
 TEST(GameDialogStepsTest, TheOptionRowsToggleTheirSettings)
 {
     SteppingDialogs tested(Devias);
-    auto& runtime = tested.world.Runtime();
+    auto& runtime = tested.world.States();
     tested.world.Dialogs().current = Client::Ui::OptionsDialog;
     ASSERT_TRUE(tested.Click(0x104, 0x3c).HasValue());
     EXPECT_FALSE(tested.world.GameUi().autoAttack);
@@ -754,7 +754,7 @@ protected:
 
     WarRequestTest() : m_tested(std::make_unique<SteppingDialogs>(GetParam()))
     {
-        Client::Kernel::WorldRuntime& runtime = Runtime();
+        Client::Session::RuntimeStates& runtime = States();
         runtime.dialogs.current = 0x7f;
         Client::Guild::GuildState& guild = runtime.guild;
         guild.warOn = 0;
@@ -773,9 +773,9 @@ protected:
         mark(7, 0xffff, 0);
     }
 
-    Client::Kernel::WorldRuntime& Runtime()
+    Client::Session::RuntimeStates& States()
     {
-        return m_tested->world.Runtime();
+        return m_tested->world.States();
     }
     std::uint8_t MarkOf(std::size_t index)
     {
@@ -795,15 +795,15 @@ protected:
     // 0x4c1800 did not run: the rival and the marks, as they were.
     void ExpectTheRivalKept()
     {
-        EXPECT_EQ(Runtime().guild.rivalIndex, 2);
-        EXPECT_EQ(Runtime().guild.rival[0], 'T');
+        EXPECT_EQ(States().guild.rivalIndex, 2);
+        EXPECT_EQ(States().guild.rival[0], 'T');
         EXPECT_EQ(MarkOf(6), 2);
     }
 
     // 0x4c1800: no war and no rival; +0x374 at 1 for the hero's guild and at 0 for the others.
     void ExpectTheWarCleared()
     {
-        const Client::Guild::GuildState& guild = Runtime().guild;
+        const Client::Guild::GuildState& guild = States().guild;
         EXPECT_EQ(guild.warOn, 0);
         EXPECT_EQ(guild.rivalIndex, -1);
         EXPECT_EQ(guild.rival[0], '\0');
@@ -881,7 +881,7 @@ protected:
     MoneyOkTest() : m_tested(std::make_unique<SteppingDialogs>(GetParam()))
     {
         m_tested->random = CrtRandom(Seed);
-        Client::Kernel::WorldRuntime& runtime = Runtime();
+        Client::Session::RuntimeStates& runtime = States();
         runtime.dialogs.current = 0x73;
         runtime.panels.trade = 1;
         runtime.chatInput.dialogFieldLimit = 8;
@@ -890,9 +890,9 @@ protected:
         m_tested->world.OwnCharacter().zen = 1000;
     }
 
-    Client::Kernel::WorldRuntime& Runtime()
+    Client::Session::RuntimeStates& States()
     {
-        return m_tested->world.Runtime();
+        return m_tested->world.States();
     }
 
     Client::Core::Expected<void, std::string> Enter(std::int32_t typed)
@@ -905,7 +905,7 @@ protected:
     // 0x628215..0x6282c3: what the OK leaves in every case.
     void ExpectTheDialogFieldsReset()
     {
-        Client::Kernel::WorldRuntime& runtime = Runtime();
+        Client::Session::RuntimeStates& runtime = States();
         EXPECT_FALSE(runtime.ui.enterPressed);
         EXPECT_EQ(runtime.chatInput.dialogFieldLimit, 0x2a);
         EXPECT_EQ(runtime.chatInput.fieldCount, 2);
@@ -1024,7 +1024,7 @@ protected:
 
     LeaveNumberTest() : m_tested(std::make_unique<SteppingDialogs>(GetParam()))
     {
-        Client::Kernel::WorldRuntime& runtime = Runtime();
+        Client::Session::RuntimeStates& runtime = States();
         runtime.dialogs.current = LeaveDialog;
         auto& slot = runtime.guild.members[KickedSlot];
         std::ranges::copy(std::string_view("Tala"), slot.name.begin());
@@ -1039,9 +1039,9 @@ protected:
         Client::Ui::TypeInTheChat(input, "1234567");
     }
 
-    Client::Kernel::WorldRuntime& Runtime()
+    Client::Session::RuntimeStates& States()
     {
-        return m_tested->world.Runtime();
+        return m_tested->world.States();
     }
     Client::Ui::ChatInputState& Input()
     {
@@ -1100,8 +1100,8 @@ TEST_P(LeaveNumberTest, YesSendsTheLeaveWithTheTypedNumber)
 // nothing.
 TEST_P(LeaveNumberTest, TheDisbandSendsTheFirstSlot)
 {
-    std::ranges::copy(std::string_view("Ceibal"), Runtime().guild.members[0].name.begin());
-    Runtime().guild.kickMember = 0;
+    std::ranges::copy(std::string_view("Ceibal"), States().guild.members[0].name.begin());
+    States().guild.kickMember = 0;
     ASSERT_TRUE(m_tested->Click(YesX + 0x28, ButtonY).HasValue());
     EXPECT_TRUE(m_tested->requests.requests.empty());
     EXPECT_EQ(m_tested->world.Dialogs().current, LeaveDialog);
@@ -1143,7 +1143,7 @@ TEST_P(LeaveNumberTest, NoClearsTheBufferButNotTheEdit)
 // name goes in zeros.
 TEST_P(LeaveNumberTest, WithoutAMemberItSendsANameOfZeros)
 {
-    Runtime().guild.kickMember = -1;
+    States().guild.kickMember = -1;
     ASSERT_TRUE(m_tested->Click(YesX, ButtonY).HasValue());
     ASSERT_EQ(m_tested->requests.requests.size(), 1u);
     EXPECT_EQ(m_tested->requests.requests[0].bytes, LeaveBytes("", std::string_view("1234567\0 t", 10)));
@@ -1157,7 +1157,7 @@ TEST_P(LeaveNumberTest, WithASlotOutsideTheTableOrWithoutRequestsItCuts)
     for (const std::int32_t member : {-2, 80})
     {
         m_tested->world.Dialogs().current = LeaveDialog;
-        Runtime().guild.kickMember = member;
+        States().guild.kickMember = member;
         const auto outside = m_tested->Click(YesX, ButtonY);
         ASSERT_FALSE(outside.HasValue()) << member;
         EXPECT_NE(outside.Error().find("0x62a91c"), std::string::npos) << outside.Error();
@@ -1167,7 +1167,7 @@ TEST_P(LeaveNumberTest, WithASlotOutsideTheTableOrWithoutRequestsItCuts)
     // The stop leaves the EDIT already empty (GetText and SetText(0) go before the name).
     EXPECT_EQ(Input().numberField.text.Value(), "");
     m_tested->world.Dialogs().current = LeaveDialog;
-    Runtime().guild.kickMember = KickedSlot;
+    States().guild.kickMember = KickedSlot;
     Client::Kernel::LatchTheLeftButton(m_tested->world.Mouse(), true, true);
     const auto withoutRequests = Client::Hud::StepTheGameDialogs(GameUiContext{.world = m_tested->world,
                                                                                .random = m_tested->random,
@@ -1207,7 +1207,7 @@ Client::Tables::DialogTable AnswersTable()
 TEST(GameDialogStepsTest, TheAnswersLeadToTheirNextDialog)
 {
     const auto tested = std::make_unique<SteppingDialogs>(Lorencia);
-    auto& runtime = tested->world.Runtime();
+    auto& runtime = tested->world.States();
     runtime.tables.dialogs = AnswersTable();
     tested->texts = Client::Tests::MakeTextTable({{Client::Ui::NoAnswersText, "nada mas"}});
     tested->world.Dialogs().current = 0;
@@ -1274,7 +1274,7 @@ TEST(GameDialogStepsTest, AnAnswerWithoutItsDialogIsCut)
 // The stretches of other waves stop with their address; an id not in the table goes to the generic OK.
 // 0x94 opened by 0x633300(4, 0x173, 0x94), with the buttons (1, 0x15, 0x5a, 0x46, 0x15) and (3, 0x78, 0x5a, 0x46,
 // 0x15) and notice 3 of 0x78abb14 (the trade).
-void OpenTheWarning(Client::Kernel::WorldRuntime& runtime, std::int32_t id = 0x94)
+void OpenTheWarning(Client::Session::RuntimeStates& runtime, std::int32_t id = 0x94)
 {
     runtime.dialogs.current = id;
     runtime.dialogs.pending = 0;
@@ -1293,7 +1293,7 @@ TEST(GameDialogStepsTest, TheWarningAnswersWithItsTwoButtons)
     {
         SCOPED_TRACE(map);
         SteppingDialogs tested(map);
-        auto& runtime = tested.world.Runtime();
+        auto& runtime = tested.world.States();
         OpenTheWarning(runtime);
         tested.world.LastSoundId() = Client::Audio::SoundId{0};
         ASSERT_TRUE(tested.Click(0x15 + 0xd5, 0x5a + 0x64).HasValue());
@@ -1330,7 +1330,7 @@ TEST(GameDialogStepsTest, TheWarningAnswersWithItsTwoButtons)
 TEST(GameDialogStepsTest, TheLowPriceWarningAnswersLikeTheWarning)
 {
     SteppingDialogs tested(Devias);
-    auto& runtime = tested.world.Runtime();
+    auto& runtime = tested.world.States();
     OpenTheWarning(runtime, Client::Ui::MoneyTextDialog);
     ASSERT_TRUE(tested.Click(0x15 + 0xd5 + 0x46, 0x5a + 0x64).HasValue());
     EXPECT_EQ(tested.world.Trade().warningByte, 1);
@@ -1349,7 +1349,7 @@ TEST(GameDialogStepsTest, TheLowPriceWarningAnswersLikeTheWarning)
 TEST(GameDialogStepsTest, EscapeAnswersNoToTheWarning)
 {
     SteppingDialogs tested(Lorencia);
-    auto& runtime = tested.world.Runtime();
+    auto& runtime = tested.world.States();
     OpenTheWarning(runtime);
     tested.input.Apply(
         Client::Input::InputEvent{.kind = Client::Input::InputEvent::Kind::KeyDown, .key = Client::Input::Key::Escape});

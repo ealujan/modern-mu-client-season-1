@@ -46,7 +46,7 @@ struct BundleListStep
 // 0x402af0: 0x5762eb4 at the list's id, its step (0x45aa80(0): the queue with vtable + 0x28, 0x4834a0, the mouse over
 // the list like the one below and vtable + 0x20, 0x483bc0) and 0x5762eb4 at 0. With the mouse grabbed by the list
 // itself during the step, the bar's thumb is never grabbed (07 Q-C1151). The sounds (0x41ed10(0x19)) stay in
-// WorldRuntime::lastSoundId (CL10).
+// WorldState::LastSoundId (CL10).
 [[nodiscard]] GAME_API BundleListStep StepTheBundleList(const Ui::GameUiContext& context,
                                                         ChaosMix::JewelBundleList& list);
 

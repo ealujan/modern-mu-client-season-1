@@ -11,7 +11,6 @@ namespace Client::Kernel
 {
 class WorldState;
 struct ActorState;
-struct WorldRuntime;
 } // namespace Client::Kernel
 
 // The party's slots (CL9 milestone 7, 04 § La party), in the .bss: the packets write them (Social/SocialEvents), the

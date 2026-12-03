@@ -10,7 +10,7 @@
 #include "Kernel/ActorState.h"
 #include "Chat/ChatBubbles.h"
 #include "Kernel/DrawTailState.h"
-#include "Kernel/WorldRuntime.h"
+#include "Session/RuntimeStates.h"
 #include "Kernel/WorldState.h"
 #include "support/RecordingTextDrawer.h"
 #include "Chat/ChatRuntime.h"
@@ -87,7 +87,7 @@ protected:
     Client::Core::Expected<void, std::string> Draw(bool altDown = false, bool projecting = false)
     {
         GameHoverContext context{.world = *m_world,
-                                 .chat = m_world->Runtime().chat,
+                                 .chat = m_world->States().chat,
                                  .tail = *m_tail,
                                  .random = m_random,
                                  .targets = m_targets,
@@ -103,7 +103,7 @@ protected:
 
     [[nodiscard]] Client::Chat::ChatBubbleTable& Bubbles()
     {
-        return m_world->Runtime().chat.bubbles;
+        return m_world->States().chat.bubbles;
     }
 
     std::unique_ptr<WorldState> m_world;

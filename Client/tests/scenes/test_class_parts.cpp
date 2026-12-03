@@ -6,7 +6,7 @@
 #include "Actors/ActorActions.h"
 #include "Kernel/ActorState.h"
 #include "Kernel/SceneId.h"
-#include "Kernel/WorldRuntime.h"
+#include "Session/RuntimeStates.h"
 #include "Kernel/WorldState.h"
 
 #include "Maps/MapId.h"
@@ -75,7 +75,7 @@ protected:
     }
 
     std::unique_ptr<Client::Kernel::WorldState> m_world = std::make_unique<Client::Kernel::WorldState>();
-    Client::Kernel::WorldRuntime& m_runtime = m_world->Runtime();
+    Client::Session::RuntimeStates& m_runtime = m_world->States();
     Client::Maps::MapId m_map = Client::Maps::MapId{0};
     Client::Models::Skeleton m_skeleton = Client::Tests::PlayerActionsSkeleton();
     CrtRandom m_random{1};

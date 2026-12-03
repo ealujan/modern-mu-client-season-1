@@ -21,7 +21,7 @@
 #include "Session/SessionGlobals.h"
 #include "Items/InventoryMoves.h"
 #include "Kernel/WorldEntryResources.h"
-#include "Kernel/WorldRuntime.h"
+#include "Session/RuntimeStates.h"
 #include "Kernel/WorldState.h"
 #include "Actors/TransitionHero.h"
 #include "Session/WorldTransitionSupport.h"
@@ -117,7 +117,7 @@ Core::Expected<void, std::string> ChangeTeleportMap(std::uint8_t map, std::uint1
 Core::Expected<void, std::string> FinishTeleport(const Kernel::WorldEntryResources& resources,
                                                  IWorldTransitionPublisher& publisher)
 {
-    auto& runtime = resources.world.Runtime();
+    auto& runtime = resources.world.States();
     publisher.ConfirmTeleport();
     if (resources.clock != nullptr)
         runtime.movement.lastTeleportMs = static_cast<std::uint32_t>(
@@ -226,7 +226,7 @@ Core::Expected<void, std::string> ApplyTeleport(const Protocol::Movement::Telepo
     // 0x4c7523: 0x5be150 va antes de leer/mover al héroe, también con el gate0 de Teleport.
     const Items::InventoryServices inventory = Items::InventoryServicesOf(resources);
     if (auto returned = Items::ReturnTheCursorItem(
-            {resources.world, resources.world.Runtime().items, resources.cloth.random, inventory});
+            {resources.world, resources.world.States().items, resources.cloth.random, inventory});
         !returned.HasValue())
         return returned;
     auto& hero = Actors::PublishedHero(resources);
@@ -238,7 +238,7 @@ Core::Expected<void, std::string> ApplyTeleport(const Protocol::Movement::Telepo
     {
         if (auto teleported = StartTheTeleportAction(hero, resources); !teleported.HasValue())
             return teleported;
-        resources.world.Runtime().movement.gateRequestBlocked = 0;
+        resources.world.States().movement.gateRequestBlocked = 0;
         return StopTransitionHero(hero, resources);
     }
     ClearTransitionActorsAndItems(playerKey, resources);
@@ -255,7 +255,7 @@ Core::Expected<void, std::string> ApplyRegen(const Protocol::Movement::Regen& re
 {
     auto& world = resources.world;
     world.Mouse().pendingClick = false;
-    world.Runtime().movement.gateRequestBlocked = 0;
+    world.States().movement.gateRequestBlocked = 0;
     Actors::PublishedHero(resources).alive = false;
     ApplyRegenStats(reply, resources);
     if (auto rebuilt = RebuildRegenHero(reply, playerKey, resources); !rebuilt.HasValue())

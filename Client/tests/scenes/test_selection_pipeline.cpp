@@ -34,7 +34,7 @@
 #include "Scenes/SceneManager.h"
 #include "Scenes/WorldLoadingScene.h"
 #include "Kernel/WorldEntryResources.h"
-#include "Kernel/WorldRuntime.h"
+#include "Session/RuntimeStates.h"
 #include "Kernel/WorldState.h"
 #include "Ui/GameText.h"
 #include "Camera/GameCamera.h"
@@ -208,7 +208,7 @@ protected:
     Client::Models::ClothWorld m_cloth;
     Client::Kernel::WorldState m_world;
     Client::Session::ModuleStates m_states;
-    Client::FrontEnd::SelectionState m_state{m_world, m_world.Runtime().guild};
+    Client::FrontEnd::SelectionState m_state{m_world, m_world.States().guild};
     Client::Tests::RecordingSink m_entrySink;
     Client::Core::Log m_entryLog{m_entrySink, Client::Core::LogLevel::Debug};
     Client::Kernel::WorldEntryResources m_resources{.world = m_world,
@@ -550,7 +550,7 @@ TEST_F(SelectionPipelineTest, TwoIdenticalAcceptedCreationsApplyBeforeTheSceneRe
     EXPECT_EQ(m_state.Slots()[0].revision, 2u);
 }
 
-// 0x633f20 leaves the 54 as the current world (06, "Al entrar"), in the durable pool's WorldRuntime. Scene 3 runs with
+// 0x633f20 leaves the 54 as the current world (06, "Al entrar"), in the durable pool's world. Scene 3 runs with
 // it: entering the world does not set it back to −1 or touch the selection's records. And it leaves the wait set up
 // (06, "La entrada al mundo", steps 1 and 2): the world loaded (0x633f30), the chosen one's level in the own record,
 // the counter at 9999999 and scene 3's flag.
@@ -577,7 +577,7 @@ TEST_F(SelectionPipelineTest, TheLiveMapIsFiftyFourOnTheSelectionAndStaysForTheW
     EXPECT_EQ(m_world.Actors()[0].revision, 1u);
     EXPECT_EQ(m_world.Actors()[0].position, constructed);
     EXPECT_TRUE(m_world.DrawingEnabled());
-    EXPECT_EQ(m_world.Runtime().movement.warpCounter, Client::Movement::WorldLoadingWait);
+    EXPECT_EQ(m_world.States().movement.warpCounter, Client::Movement::WorldLoadingWait);
     EXPECT_EQ(m_world.LoadingOnceFlag(), 1);
     EXPECT_EQ(m_world.OwnCharacter().level, m_online.session.ChosenCharacter()->level);
 }
@@ -645,7 +645,7 @@ TEST_F(SelectionPipelineTest, MixedWorldFailureBeforeCharacterPreventsTheCharact
 }
 
 // 0x50ba30 with each character of the list, at 0x50c91e, once per original frame: the selection's draw leaves in
-// WorldRuntime::fullSetScan what 0x505820 leaves with the last one, even if MuRet did not know what was there (06, "El
+// WorldState::FullSetScan what 0x505820 leaves with the last one, even if MuRet did not know what was there (06, "El
 // conjunto completo de 0x505820"). One without equipment carries the class parts, which are not a set: [0x743a178] at
 // 0 and [0x743a17c] at 1. Without Player.bmd's actions it leaves early (0x50ba87). With nothing that draws meshes:
 // the FFF hands keep 0x1211 (Q-C102), so they also need their anchors' bones.

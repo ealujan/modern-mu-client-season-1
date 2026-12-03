@@ -18,7 +18,7 @@
 #include "Quests/Quests.h"
 #include "FrontEnd/SelectionState.h"
 #include "Kernel/WorldEntryResources.h"
-#include "Kernel/WorldRuntime.h"
+#include "Session/RuntimeStates.h"
 #include "Kernel/WorldState.h"
 #include "Ui/GameDialogs.h"
 #include "Camera/GameCamera.h"
@@ -65,7 +65,7 @@ struct Replies
         Other().key = OtherKey;
         cloth.random = Client::Crt::CrtRandom(Seed);
         // Quest 1, an item for class 0: dialog 40 before accepting and 41 in progress without the item.
-        auto& record = world.Runtime().quest.records[1];
+        auto& record = world.States().quest.records[1];
         record.entryCount = 1;
         record.entries[0].kind = 1;
         record.entries[0].itemGroup = 14;
@@ -73,9 +73,9 @@ struct Replies
         record.entries[0].itemCount = 1;
         record.entries[0].classes = {1, 0, 0, 0, 0};
         record.entries[0].dialogs = {40, 41, 42, 43};
-        world.Runtime().quest.characterClass = 0;
-        world.Runtime().tables.dialogs.assign(Client::Tables::DialogCount, {});
-        std::ranges::copy(std::string_view("Una misión inventada"), world.Runtime().tables.dialogs[41].text.begin());
+        world.States().quest.characterClass = 0;
+        world.States().tables.dialogs.assign(Client::Tables::DialogCount, {});
+        std::ranges::copy(std::string_view("Una misión inventada"), world.States().tables.dialogs[41].text.begin());
     }
     Client::Kernel::ActorState& Hero()
     {
@@ -100,7 +100,7 @@ struct Replies
     static constexpr std::uint16_t HeroKey = 0x21;
     static constexpr std::uint16_t OtherKey = 0x1234;
     Client::Kernel::WorldState world;
-    Client::FrontEnd::SelectionState selection{world, world.Runtime().guild};
+    Client::FrontEnd::SelectionState selection{world, world.States().guild};
     Client::Camera::GameCamera camera;
     Client::Camera::GameCameraInput input;
     Client::Models::ClothWorld cloth;
@@ -110,8 +110,8 @@ struct Replies
     Client::Tables::TextTable texts = Client::Tests::MakeTextTable({{609, "Cerrar"}});
     int windowCloses = 0;
     Client::Tests::RegisteredPanel<Client::Quests::QuestPanels> quests{world,
-                                                                       world.Runtime().quest,
-                                                                       world.Runtime().tables,
+                                                                       world.States().quest,
+                                                                       world.States().tables,
                                                                        cloth.random,
                                                                        &texts,
                                                                        [this](Client::Protocol::Outgoing /*packet*/)
@@ -126,9 +126,9 @@ std::unique_ptr<Replies> MakeReplies()
 TEST(QuestRepliesTest, TheFlagWritesOnlyTheFirstFour)
 {
     auto tested = MakeReplies();
-    auto& flags = tested->world.Runtime().quest.flags;
-    Client::Quests::In::ApplyQuestFlag(Quest::QuestFlag{3, 0x41}, tested->world.Runtime().quest);
-    Client::Quests::In::ApplyQuestFlag(Quest::QuestFlag{4, 0x42}, tested->world.Runtime().quest);
+    auto& flags = tested->world.States().quest.flags;
+    Client::Quests::In::ApplyQuestFlag(Quest::QuestFlag{3, 0x41}, tested->world.States().quest);
+    Client::Quests::In::ApplyQuestFlag(Quest::QuestFlag{4, 0x42}, tested->world.States().quest);
     EXPECT_EQ(flags, (std::array<std::uint8_t, 4>{0, 0, 0, 0x41}));
 }
 
@@ -138,7 +138,7 @@ TEST(QuestRepliesTest, TheListSetsTheStateTheWindowReads)
     auto tested = MakeReplies();
     tested->Hero().characterClass = 0x10;
     Client::Quests::In::ApplyQuestList(Quest::QuestList{.count = 1, .states = {0x02}}, tested->Resources());
-    const auto& quest = tested->world.Runtime().quest;
+    const auto& quest = tested->world.States().quest;
     EXPECT_EQ(quest.characterClass, 0);
     EXPECT_EQ(quest.evolution, 2);
     EXPECT_EQ(quest.current, 1);
@@ -154,7 +154,7 @@ TEST(QuestRepliesTest, AnA0PastTheObjectDiscardsTheRestWithAWarning)
     auto tested = MakeReplies();
     Client::Quests::In::ApplyQuestList(Quest::QuestList{.count = 0x80, .states = std::vector<std::uint8_t>(0x80, 0x11)},
                                        tested->Resources());
-    const auto& quest = tested->world.Runtime().quest;
+    const auto& quest = tested->world.States().quest;
     EXPECT_EQ(quest.states[49], 0x11);
     EXPECT_EQ(quest.y, 0x11111111);
     ASSERT_EQ(tested->sink.lines.size(), 1u);
@@ -166,7 +166,7 @@ TEST(QuestRepliesTest, AnA0PastTheObjectDiscardsTheRestWithAWarning)
 TEST(QuestRepliesTest, TheStateClosesTheListAndOpensTheDialog)
 {
     auto tested = MakeReplies();
-    auto& runtime = tested->world.Runtime();
+    auto& runtime = tested->world.States();
     tested->world.Panels().delegated.quest = Client::Quests::QuestListWindow;
     ASSERT_TRUE(
         Client::Quests::In::ApplyQuestState(Quest::QuestStateChange{1, 0b01'00}, tested->Resources()).HasValue());
@@ -185,7 +185,7 @@ TEST(QuestRepliesTest, TheStateClosesTheListAndOpensTheDialog)
 TEST(QuestRepliesTest, TheSetQuestResultActsOnlyOnZero)
 {
     auto tested = MakeReplies();
-    auto& runtime = tested->world.Runtime();
+    auto& runtime = tested->world.States();
     ASSERT_TRUE(
         Client::Quests::In::ApplySetQuestResult(Quest::SetQuestResult{1, 1, 0b01'00}, tested->Resources()).HasValue());
     EXPECT_EQ(runtime.quest.states[0], 0);
@@ -209,7 +209,7 @@ TEST(QuestRepliesTest, AQuestOutsideTheRecordsIsDiscardedFromThePacket)
     {
         SCOPED_TRACE(fromSetQuest);
         auto tested = MakeReplies();
-        auto& runtime = tested->world.Runtime();
+        auto& runtime = tested->world.States();
         runtime.quest.zen = 0x01000000;
         const auto applied =
             fromSetQuest
@@ -230,7 +230,7 @@ TEST(QuestRepliesTest, AQuestOutsideTheRecordsIsDiscardedFromThePacket)
 TEST(QuestRepliesTest, AnA1PastTheTwoHundredWritesTheObject)
 {
     auto tested = MakeReplies();
-    auto& runtime = tested->world.Runtime();
+    auto& runtime = tested->world.States();
     ASSERT_TRUE(
         Client::Quests::In::ApplyQuestState(Quest::QuestStateChange{210, 0x55}, tested->Resources()).HasValue());
     EXPECT_EQ(runtime.quest.byte21380, 0x55);

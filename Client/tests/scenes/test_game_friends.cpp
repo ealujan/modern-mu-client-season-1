@@ -13,7 +13,7 @@
 #include "Chat/In/ChatReceive.h"
 #include "Ui/OldWindowRuntime.h"
 #include "Kernel/SceneId.h"
-#include "Kernel/WorldRuntime.h"
+#include "Session/RuntimeStates.h"
 #include "Kernel/WorldState.h"
 #include "Ui/ChatLog.h"
 #include "Ui/FriendModel.h"
@@ -114,7 +114,7 @@ protected:
     [[nodiscard]] ChatReceiveContext Context()
     {
         return ChatReceiveContext{.world = *m_world,
-                                  .chat = m_world->Runtime().chat,
+                                  .chat = m_world->States().chat,
                                   .random = m_random,
                                   .measure = &m_letters,
                                   .screen = Client::Core::PixelSize{640, 480},
@@ -140,7 +140,7 @@ protected:
     Client::Core::Expected<void, std::string> Open()
     {
         return Client::Messenger::OpenTheFriends(FriendsOpenContext{.world = *m_world,
-                                                                    .chat = m_world->Runtime().chat,
+                                                                    .chat = m_world->States().chat,
                                                                     .random = m_random,
                                                                     .measure = &m_letters,
                                                                     .screen = Client::Core::PixelSize{640, 480},
@@ -153,9 +153,9 @@ protected:
         return Client::Ui::StepTheOldWindows(Manager(), Client::Ui::OldWindowGlobalsOf(*m_world), View());
     }
 
-    [[nodiscard]] Client::Kernel::WorldRuntime& Runtime()
+    [[nodiscard]] Client::Session::RuntimeStates& States()
     {
-        return m_world->Runtime();
+        return m_world->States();
     }
 
     [[nodiscard]] Client::Ui::OldWindowManager& Manager()
@@ -237,14 +237,14 @@ TEST_F(GameFriendsTest, BelowLevelSixOpeningSaysTheLevelText)
     ASSERT_TRUE(opened.HasValue()) << opened.Error();
     EXPECT_EQ(m_random.State(), After(Client::Models::OwnRecordCloseRandoms));
     EXPECT_EQ(Manager().friends, 0);
-    ASSERT_EQ(Runtime().chat.log.entries.size(), 1u);
-    EXPECT_EQ(Runtime().chat.log.entries[0].text, "falta nivel");
-    EXPECT_EQ(Runtime().chat.log.entries[0].type, Client::Ui::SystemMessage);
+    ASSERT_EQ(States().chat.log.entries.size(), 1u);
+    EXPECT_EQ(States().chat.log.entries[0].text, "falta nivel");
+    EXPECT_EQ(States().chat.log.entries[0].type, Client::Ui::SystemMessage);
 
     opened = Open();
     ASSERT_TRUE(opened.HasValue()) << opened.Error();
     EXPECT_EQ(m_random.State(), After(2 * Client::Models::OwnRecordCloseRandoms));
-    EXPECT_EQ(Runtime().chat.log.entries.size(), 1u);
+    EXPECT_EQ(States().chat.log.entries.size(), 1u);
 }
 
 // At level 6, the window, the same 3848 rand() and, with the banner's two queues still, the 1244 in the normal (type
@@ -261,7 +261,7 @@ TEST_F(GameFriendsTest, AtLevelSixOpeningBuildsTheWindowAndTheHelpBanner)
     EXPECT_EQ(m_world->Hud().slides.normal.entries.begin()->second.text, "ayuda de amigos");
     EXPECT_EQ(m_world->Hud().slides.normal.entries.begin()->second.kind, 1);
     EXPECT_TRUE(m_world->Hud().slides.bold.entries.empty());
-    EXPECT_TRUE(Runtime().chat.log.entries.empty());
+    EXPECT_TRUE(States().chat.log.entries.empty());
 }
 
 TEST_F(GameFriendsTest, OpeningAgainWithTheRecordOpenDropsTheWindowWithoutRandoms)
@@ -299,8 +299,8 @@ TEST_F(GameFriendsTest, TheListFillsTheModelSortedAndSaysTheLetters)
     EXPECT_EQ(Manager().titleText, 990);
     EXPECT_EQ(Manager().windows.at(Manager().friends).frame.title, std::optional<std::string>("Amigos"));
     EXPECT_EQ(Manager().letterLimit, 50);
-    ASSERT_EQ(Runtime().chat.log.entries.size(), 1u);
-    EXPECT_EQ(Runtime().chat.log.entries[0].text, "cartas 2 de 50");
+    ASSERT_EQ(States().chat.log.entries.size(), 1u);
+    EXPECT_EQ(States().chat.log.entries[0].text, "cartas 2 de 50");
 }
 
 // 0x4dc38a: with 0 letters, nothing; the counts are unsigned.
@@ -309,13 +309,13 @@ TEST_F(GameFriendsTest, AListWithoutLettersSaysNothingAndTheLettersHaveNoSign)
     ASSERT_TRUE(
         Client::Messenger::In::ApplyFriendList(FriendList{.letters = 0, .maxLetters = 10, .friends = {}}, Context())
             .HasValue());
-    EXPECT_TRUE(Runtime().chat.log.entries.empty());
+    EXPECT_TRUE(States().chat.log.entries.empty());
     EXPECT_TRUE(Manager().friendModel.entries.empty());
     ASSERT_TRUE(
         Client::Messenger::In::ApplyFriendList(FriendList{.letters = 0xff, .maxLetters = 10, .friends = {}}, Context())
             .HasValue());
-    ASSERT_EQ(Runtime().chat.log.entries.size(), 1u);
-    EXPECT_EQ(Runtime().chat.log.entries[0].text, "cartas 255 de 10");
+    ASSERT_EQ(States().chat.log.entries.size(), 1u);
+    EXPECT_EQ(States().chat.log.entries[0].text, "cartas 255 de 10");
 }
 
 // 0x4dc3d0 with 1: the 1075 to the chat and the friend at the end, sorted with the previous order.
@@ -330,8 +330,8 @@ TEST_F(GameFriendsTest, AnAddedFriendJoinsTheListInTheSameOrder)
         FriendAddResult{.result = 1, .name = "Hornero", .state = 5}, Context());
     ASSERT_TRUE(applied.HasValue()) << applied.Error();
     EXPECT_EQ(ModelNames(), (std::vector<std::string>{"Hornero", "Zorzal", "Tero"}));
-    ASSERT_EQ(Runtime().chat.log.entries.size(), 1u);
-    EXPECT_EQ(Runtime().chat.log.entries[0].text, "agregado");
+    ASSERT_EQ(States().chat.log.entries.size(), 1u);
+    EXPECT_EQ(States().chat.log.entries[0].text, "agregado");
     EXPECT_TRUE(BoxLines().empty());
 }
 

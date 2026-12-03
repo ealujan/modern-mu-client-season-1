@@ -28,7 +28,7 @@
 #include "CastleSiege/SiegeBattleUi.h"
 #include "FrontEnd/SelectionState.h"
 #include "Kernel/WorldEntryResources.h"
-#include "Kernel/WorldRuntime.h"
+#include "Session/RuntimeStates.h"
 #include "Kernel/WorldState.h"
 #include "Music/MapMusic.h"
 #include "Chat/WhisperSenders.h"
@@ -89,7 +89,7 @@ void ResetTheInterface(Kernel::WorldState& world)
 Core::Expected<void, std::string> ResetAfterLogout(const Kernel::WorldEntryResources& resources)
 {
     Kernel::WorldState& world = resources.world;
-    Kernel::WorldRuntime& runtime = world.Runtime();
+    Session::RuntimeStates& runtime = world.States();
     CastleSiege::ResetSiegeClock(runtime.castleSiege); // 0x4c2480..0x4c249c: conserva hora, minuto y tick.
     world.GuildBattle().soccer.active = false;         // 0x4c24e1.
     // 0x4c24a1..0x4c24fb: the F3 24 result; 0x4c2501, the F3 22's time; 0x4c24d5, the summon's life.
@@ -173,7 +173,7 @@ Core::Expected<void, std::string> RestoreTheCursor(const Kernel::WorldEntryResou
 {
     const Items::InventoryServices services = Items::InventoryServicesOf(resources);
     return Items::ReturnTheCursorItem({.world = resources.world,
-                                       .items = resources.world.Runtime().items,
+                                       .items = resources.world.States().items,
                                        .random = resources.cloth.random,
                                        .services = services});
 }

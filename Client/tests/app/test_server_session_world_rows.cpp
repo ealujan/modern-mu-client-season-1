@@ -40,7 +40,7 @@
 #include "Kernel/GuildBattle.h"
 #include "Guild/GuildState.h"
 #include "Kernel/ActorState.h"
-#include "Kernel/WorldRuntime.h"
+#include "Session/RuntimeStates.h"
 #include "Tables/TextTable.h"
 #include "Ui/PanelDialog.h"
 #include "Ui/PanelRegistry.h"
@@ -224,7 +224,7 @@ TEST(ServerSessionTest, TheCrywolfPacketsAreReadByTheirRows)
     EXPECT_EQ(ui.altars, (std::array<std::uint8_t, 5>{0x11, 0x12, 0x13, 0x14, 0x15}));
     EXPECT_EQ(ui.byte723bed, 3);
     EXPECT_EQ(ui.dword723bf0, 1000000);
-    EXPECT_EQ(world->world.Runtime().chaosMix.field7d2dc9d, 0x21);
+    EXPECT_EQ(world->world.States().chaosMix.field7d2dc9d, 0x21);
 }
 
 // 0x4c665f: the session's chat reaches the guild window's notice (0x651680) with the 0D of 2.
@@ -241,7 +241,7 @@ TEST(ServerSessionTest, TheGuildNoticeReachesTheGuildWindow)
     const auto polled = tested.session.Poll();
     ASSERT_TRUE(polled.HasValue()) << polled.Error();
     EXPECT_EQ(tested.RoutedReceptions(), 1u);
-    const auto& notice = world->world.Runtime().guild.window.notice;
+    const auto& notice = world->world.States().guild.window.notice;
     ASSERT_EQ(notice.size(), 1u);
     EXPECT_EQ(notice[0].text, "hoy");
 }
@@ -278,7 +278,7 @@ TEST(ServerSessionTest, TheCrownRegistrationRefusesAnOpenGuildJoin)
     const auto world = std::make_unique<BareWorld>();
     Harness tested(IdentityObfuscation::Shared(), Settings(), &world->resources);
     ASSERT_NO_FATAL_FAILURE(tested.ReachLoggedIn());
-    Client::Kernel::WorldRuntime& runtime = world->world.Runtime();
+    Client::Session::RuntimeStates& runtime = world->world.States();
     runtime.guild.requester = 0x0456;
     Client::Ui::PanelDialogState& dialog = world->world.Panels().delegated.panelDialog;
     dialog.opened = 1;
@@ -578,7 +578,7 @@ TEST(ServerSessionTest, TheShortFloorItemRepliesStillReleaseTheirWaits)
     const auto world = std::make_unique<BareWorld>();
     Harness tested(IdentityObfuscation::Shared(), Settings(), &world->resources);
     ASSERT_NO_FATAL_FAILURE(tested.ReachLoggedIn());
-    Client::Kernel::WorldRuntime& runtime = world->world.Runtime();
+    Client::Session::RuntimeStates& runtime = world->world.States();
     runtime.items.floor.pendingPickUp = 5;
     runtime.items.floor.pendingDrop = 22;
     world->world.GameUi().field5767954 = 10;
@@ -613,7 +613,7 @@ TEST(ServerSessionTest, TheShortZenOfThe22ReachesTheWorld)
     ASSERT_NO_FATAL_FAILURE(tested.ReachLoggedIn());
     const auto texts = Client::Tests::MakeTextTable({{918, "levantado"}});
     world->resources.texts = &texts;
-    world->world.Runtime().items.floor.pendingPickUp = 5;
+    world->world.States().items.floor.pendingPickUp = 5;
     tested.socket.reads = {
         FromTheGameServer(Bytes({0xc1, 0x08, 0x22, 0xfe, 0x00, 0x01, 0x86, 0xa0}), tested.gameServerSends)};
     const auto polled = tested.session.Poll();
@@ -622,7 +622,7 @@ TEST(ServerSessionTest, TheShortZenOfThe22ReachesTheWorld)
     EXPECT_EQ(tested.CountLogged(LogLevel::Warning, "no se puede leer"), 0u);
     EXPECT_EQ(tested.CountLogged(LogLevel::Debug, "el 22 con el zen llegó corto"), 1u);
     EXPECT_EQ(world->world.OwnCharacter().zen, 100000u);
-    EXPECT_EQ(world->world.Runtime().items.floor.pendingPickUp, -1);
+    EXPECT_EQ(world->world.States().items.floor.pendingPickUp, -1);
 }
 
 // The F3 06's reply (0x4d3200, 0x4e30cd in the F3 sub-dispatcher) is read by its row; a short one, a warning.
@@ -882,7 +882,7 @@ TEST(ServerSessionTest, TheQuestPacketsAreReadByTheirRows)
     Harness tested(IdentityObfuscation::Shared(), Settings(), &world->resources);
     ASSERT_NO_FATAL_FAILURE(tested.ReachLoggedIn());
     // The A1 and the A2 open the quest's dialog (0x419710): Dialog.bmd and, with no answers, the text 609.
-    world->world.Runtime().tables.dialogs.assign(Client::Tables::DialogCount, {});
+    world->world.States().tables.dialogs.assign(Client::Tables::DialogCount, {});
     const auto texts = Client::Tests::MakeTextTable({{609, "Cerrar"}});
     world->resources.texts = &texts;
     const Client::Session::GamePanelSet panels(world->resources, Client::Session::WiresOf(tested.session));
@@ -894,7 +894,7 @@ TEST(ServerSessionTest, TheQuestPacketsAreReadByTheirRows)
     EXPECT_EQ(tested.RoutedReceptions(), 5u);
     EXPECT_EQ(tested.CountLogged(LogLevel::Warning, "no se puede leer"), 1u);
     EXPECT_EQ(tested.CountLogged(LogLevel::Warning, "se ignora el estado de una misión (A1): no se puede leer"), 1u);
-    EXPECT_EQ(world->world.Runtime().quest.flags[1], 0x22);
+    EXPECT_EQ(world->world.States().quest.flags[1], 0x22);
 }
 
 // 0x4e4547: the BC 00 and the BC 01 are event packets read by their rows; a short one leaves a warning and nothing

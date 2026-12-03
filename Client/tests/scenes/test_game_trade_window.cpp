@@ -35,7 +35,7 @@
 #include "Social/SocialRequests.h"
 #include "Session/ModuleStates.h"
 #include "Kernel/WorldEntryResources.h"
-#include "Kernel/WorldRuntime.h"
+#include "Session/RuntimeStates.h"
 #include "Kernel/WorldState.h"
 #include "Ui/Widget.h"
 #include "Camera/GameCamera.h"
@@ -231,7 +231,7 @@ struct Game
     }
     Client::Kernel::WorldState world;
     Client::Session::ModuleStates states;
-    Client::FrontEnd::SelectionState selection{world, world.Runtime().guild};
+    Client::FrontEnd::SelectionState selection{world, world.States().guild};
     Client::Camera::GameCamera camera;
     Client::Camera::GameCameraInput input;
     Client::Models::ClothWorld cloth{.random = CrtRandom(Seed)};
@@ -340,7 +340,7 @@ protected:
     {
         Client::Ui::PanelRegistry panels(game->world, random);
         GameHudContext context = Context();
-        return Client::Hud::DrawTheTradeWindow(context, context.world.Runtime().guild, panels);
+        return Client::Hud::DrawTheTradeWindow(context, context.world.States().guild, panels);
     }
 
     Client::Core::Expected<void, std::string> GridItems()
@@ -471,7 +471,7 @@ TEST_P(GameTradeWindowTest, TheOpenTradeDrawsTheWindowOfTheOther)
 TEST_P(GameTradeWindowTest, TheOthersGuildDrawsItsMarkAndName)
 {
     TradeWithTheOther();
-    Client::Guild::GuildState& guild = game->world.Runtime().guild;
+    Client::Guild::GuildState& guild = game->world.States().guild;
     ASSERT_EQ(Client::Kernel::AddGuild(guild, 0x21), 0);
     ASSERT_EQ(Client::Kernel::AddGuild(guild, 0x33), 1);
     guild.table[0].guildName = {'O', 'm', 'b', 'u'};

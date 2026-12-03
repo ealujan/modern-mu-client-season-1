@@ -11,7 +11,7 @@
 #include "Render/PackedColor.h"
 #include "Kernel/ActorState.h"
 #include "Ui/GameHudContext.h"
-#include "Kernel/WorldRuntime.h"
+#include "Session/RuntimeStates.h"
 #include "Kernel/WorldState.h"
 #include "Ui/GameUiState.h"
 #include "Ui/PanelRegistry.h"
@@ -124,9 +124,9 @@ protected:
         Write(m_world->Duel().rivalName, "Brezal");
     }
 
-    Client::Kernel::WorldRuntime& Runtime()
+    Client::Session::RuntimeStates& States()
     {
-        return m_world->Runtime();
+        return m_world->States();
     }
 
     GameHudContext Context(std::int32_t x = 0, std::int32_t y = 0)

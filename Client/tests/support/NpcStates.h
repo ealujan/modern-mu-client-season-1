@@ -1,7 +1,7 @@
 #pragma once
 
 #include "CastleSiege/CastleSiegeState.h"
-#include "Kernel/WorldRuntime.h"
+#include "Session/RuntimeStates.h"
 #include "Kernel/WorldState.h"
 #include "Npc/NpcWindows.h"
 
@@ -10,7 +10,7 @@ namespace Client::Tests
 // The NPC windows' states of `world`, as Session::GamePanelSet hands them over.
 inline Npc::NpcWindowStates NpcStatesOf(Kernel::WorldState& world)
 {
-    Kernel::WorldRuntime& runtime = world.Runtime();
+    Session::RuntimeStates& runtime = world.States();
     return Npc::NpcWindowStates{.npc = runtime.npcWindows,
                                 .items = runtime.items,
                                 .chaosMix = runtime.chaosMix,

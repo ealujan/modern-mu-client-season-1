@@ -25,6 +25,7 @@
 #include "Scenes/GameStages.h"
 #include "Scenes/SceneContext.h"
 #include "Session/ModuleStates.h"
+#include "Session/RuntimeStates.h"
 #include "Session/ServerSession.h"
 #include "Session/SessionContexts.h"
 #include "Skills/SkillDelays.h"
@@ -91,7 +92,7 @@ StageResult PlaceTheCursorRequests(GameFrame& frame)
         return FrameFlow::Next;
     const Ui::Point mouse = Ui::MouseIn640x480(*frame.input, frame.screen);
     if (const std::optional<Core::PixelPoint> warp =
-            TakeTheCursorRequests(frame.context.world->Runtime(), mouse.x, mouse.y, frame.screen))
+            TakeTheCursorRequests(frame.context.world->States(), mouse.x, mouse.y, frame.screen))
         frame.cursorWarp = warp;
     return FrameFlow::Next;
 }
@@ -186,7 +187,7 @@ StageResult StepTheChatBubbles(GameFrame& frame)
 {
     const Ui::Point mouse = Ui::MouseIn640x480(*frame.input, frame.screen);
     return Then(Chat::StepTheChatBubbles(
-        *frame.context.world, frame.context.world->Runtime().chat,
+        *frame.context.world, frame.context.world->States().chat,
         Chat::ChatBubbleStepInput{.mouseX = mouse.x, .mouseY = mouse.y, .screen = frame.screen}));
 }
 

@@ -6,7 +6,7 @@
 #include "Core/Expected.h"
 #include "Kernel/ActorSpirit.h"
 #include "Kernel/ActorState.h"
-#include "Kernel/WorldRuntime.h"
+#include "Session/RuntimeStates.h"
 #include "Kernel/WorldState.h"
 #include "Maps/MapId.h"
 #include "Player/OwnTimers.h"
@@ -99,7 +99,7 @@ Actors::ModelActionEnd StepEndOf(Monsters::ModelActionEnd end)
 
 Core::Expected<void, std::string> CharacterStepHooks::RefreshTheSiegePanel(Kernel::WorldState& world) const
 {
-    return CastleSiege::RefreshTheSiegePanel(world.Runtime().castleSiege, world.GuildDirectory(), world.CurrentMap());
+    return CastleSiege::RefreshTheSiegePanel(world.States().castleSiege, world.GuildDirectory(), world.CurrentMap());
 }
 
 Core::Expected<void, std::string>
@@ -133,13 +133,13 @@ bool CharacterStepHooks::TurnTheNpc(Kernel::ActorState& actor, Maps::MapId map) 
 Core::Expected<void, std::string> CharacterStepHooks::SayTheNpcLine(const Kernel::ActorState& actor, std::size_t slot,
                                                                     const Actors::CharacterStepContext& context) const
 {
-    return Monsters::SayTheNpcLine(actor, slot, context, context.world.Runtime().chat);
+    return Monsters::SayTheNpcLine(actor, slot, context, context.world.States().chat);
 }
 
 Core::Expected<void, std::string> CharacterStepHooks::SayTheNamedLine(const Kernel::ActorState& actor, std::size_t slot,
                                                                       const Actors::CharacterStepContext& context) const
 {
-    return Monsters::SayTheNamedLine(actor, slot, context, context.world.Runtime().chat, m_monsters);
+    return Monsters::SayTheNamedLine(actor, slot, context, context.world.States().chat, m_monsters);
 }
 
 bool CharacterStepHooks::IsInTheParty(const Kernel::WorldState& world, const Kernel::ActorState& actor) const
@@ -156,7 +156,7 @@ Core::Expected<void, std::string>
 CharacterStepHooks::FinishTheTurnedNpc(Kernel::ActorState& actor, std::size_t slot,
                                        const Actors::CharacterStepContext& context) const
 {
-    return Monsters::FinishTheTurnedNpc(actor, slot, context, context.world.Runtime().chat);
+    return Monsters::FinishTheTurnedNpc(actor, slot, context, context.world.States().chat);
 }
 
 Core::Expected<Actors::ModelActionEnd, std::string>
@@ -174,7 +174,7 @@ Core::Expected<void, std::string> CharacterStepHooks::SetActorDie(Kernel::ActorS
 {
     return Combat::SetActorDie(actor,
                                Combat::ActorCombatContext{.world = context.world,
-                                                          .monsterSkills = context.world.Runtime().tables.monsterSkills,
+                                                          .monsterSkills = context.world.States().tables.monsterSkills,
                                                           .random = context.random,
                                                           .playerSkeleton = context.playerSkeleton,
                                                           .models = context.models,
@@ -209,7 +209,7 @@ Core::Expected<void, std::string> CharacterStepHooks::StepTheAttack(Kernel::Acto
                                                                     const Actors::CharacterStepContext& context,
                                                                     const std::optional<glm::vec3>& flareLight) const
 {
-    const Skills::AttackStates states{.skills = context.world.Runtime().skills, .guild = context.world.Runtime().guild};
+    const Skills::AttackStates states{.skills = context.world.States().skills, .guild = context.world.States().guild};
     return Skills::StepTheAttack(actor, slot, context, states, flareLight.value_or(Skills::BodyLight), m_monsters);
 }
 

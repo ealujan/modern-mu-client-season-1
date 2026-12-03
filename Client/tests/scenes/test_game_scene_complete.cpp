@@ -7,7 +7,7 @@
 #include "Kernel/SceneId.h"
 #include "Session/MapLoad.h"
 #include "Kernel/WorldState.h"
-#include "Kernel/WorldRuntime.h"
+#include "Session/RuntimeStates.h"
 #include "Kernel/WorldMap.h"
 #include "Session/WorldEntry.h"
 #include "Session/IWorldEntryPublisher.h"
@@ -189,7 +189,7 @@ TEST_P(CompleteWorldEntryTest, ARealWorldEntryRunsLogicBetweenCompleteFrames)
     Client::Kernel::WorldState world;
     Client::Tests::WindowPanels windowPanels{world, cloth.random};
     Client::Session::ModuleStates states;
-    Client::FrontEnd::SelectionState selection(world, world.Runtime().guild);
+    Client::FrontEnd::SelectionState selection(world, world.States().guild);
     Client::Camera::GameCamera camera;
     Client::Camera::GameCameraInput cameraInput;
     auto data = Client::Tables::LoadGameData(m_dataRoot);
@@ -258,10 +258,10 @@ TEST_P(CompleteWorldEntryTest, ARealWorldEntryRunsLogicBetweenCompleteFrames)
     auto& arrival = world.Map().effects.Effects()[0];
     ASSERT_TRUE(arrival.alive);
     const auto life = arrival.life;
-    world.Runtime().movement.warpCounter = 100;
+    world.States().movement.warpCounter = 100;
     scene.Step(input);
     ASSERT_FALSE(scene.Failure().has_value()) << *scene.Failure();
-    EXPECT_EQ(world.Runtime().movement.warpCounter, 99);
+    EXPECT_EQ(world.States().movement.warpCounter, 99);
     EXPECT_EQ(arrival.life, life - 1);
     EXPECT_EQ(cloth.logicSteps, 5);
     scene.PrepareFrame();
@@ -277,7 +277,7 @@ TEST_P(CompleteWorldEntryTest, ARealWorldEntryRunsLogicBetweenCompleteFrames)
             ASSERT_TRUE(changed.HasValue()) << changed.Error();
             EXPECT_EQ(world.HeroIndex(), hero);
             EXPECT_EQ(Client::Maps::Number(world.CurrentMap()), destination);
-            EXPECT_EQ(world.Runtime().movement.warpCounter, 30);
+            EXPECT_EQ(world.States().movement.warpCounter, 30);
             clock.Advance(std::chrono::milliseconds(47));
             scene.Step(input);
             ASSERT_FALSE(scene.Failure().has_value()) << *scene.Failure();

@@ -18,7 +18,6 @@
 #include "Items/OwnItemPlacement.h"
 #include "Player/OwnStatHelpers.h"
 #include "Kernel/WorldEntryResources.h"
-#include "Kernel/WorldRuntime.h"
 #include "Kernel/WorldState.h"
 #include "Ui/PanelRegistry.h"
 #include "Kernel/ItemState.h"
@@ -158,7 +157,7 @@ Core::Expected<void, std::string> WithTheWindowClosed(const Protocol::Pets::PetI
                                                       const Kernel::WorldEntryResources& resources)
 {
     Kernel::WorldState& world = resources.world;
-    const Items::ItemsState& items = resources.world.Runtime().items;
+    const Items::ItemsState& items = Kernel::ItemsOf(resources);
     Crt::CrtRandom& random = resources.cloth.random;
     // 0x421f18..0x421f40. ApplyPetInfo already dropped a pet outside the table.
     if (WritesTheTable(reply, world, items, random, false))
@@ -198,7 +197,7 @@ Core::Expected<void, std::string> ApplyPetInfo(const Protocol::Pets::PetInfoRepl
     // 0x421dfd and 0x421f2c: a pet of 3 or more writes outside the three 0x723960 entries (0x14 bytes each) and goes
     // on. MuRet drops the whole A9, before any rand() (07, Q-C1208).
     if (reply.pet >= resources.world.PetStats().size() &&
-        WritesTheTable(reply, resources.world, resources.world.Runtime().items, resources.cloth.random, windowOpen))
+        WritesTheTable(reply, resources.world, Kernel::ItemsOf(resources), resources.cloth.random, windowOpen))
     {
         resources.log.Warning("se descarta un A9 con la mascota {}: el original escribe fuera de la tabla de 0x723960",
                               reply.pet);

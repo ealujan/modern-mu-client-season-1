@@ -2,6 +2,7 @@
 
 #include "Maps/MapId.h"
 #include "Network/Packet.h"
+#include "Session/RuntimeStates.h"
 #include "Tables/GateRecord.h"
 #include "Tables/GateTable.h"
 #include "Kernel/ActorState.h"
@@ -40,13 +41,13 @@ TEST_P(GameT16GateTransport, EveryArchivedEntrySendsItsOwnEncryptedRequestBefore
     const auto destination = Client::Tables::ReadGateRecord(*m_data->gates, record->target);
     ASSERT_TRUE(destination.has_value());
     m_world->CurrentMap() = Client::Maps::MapId{record->map};
-    m_world->Runtime().movement.warpCounter = 0;
+    m_world->States().movement.warpCounter = 0;
     Hero().cellX = record->x1;
     Hero().cellY = record->y1;
     m_world->OwnCharacter().level = 400;
     m_world->OwnCharacter().equipment[7].id = 0x1800; // Wings: gate 62's requirement.
     const auto checked = Client::Movement::CheckGameGates(
-        {*m_world, m_world->Runtime().movement, *m_data->gates, m_cloth->random, 3000, [&](std::uint8_t requested)
+        {*m_world, m_world->States().movement, *m_data->gates, m_cloth->random, 3000, [&](std::uint8_t requested)
          { Client::Movement::Out::RequestGate(m_online->session.WorldSender(), requested); }});
     const bool macro = destination->map == 30 || destination->map == 31;
     EXPECT_EQ(checked.HasValue(), !macro);
@@ -60,8 +61,8 @@ TEST_P(GameT16GateTransport, EveryArchivedEntrySendsItsOwnEncryptedRequestBefore
     EXPECT_EQ(sent.packets[0].Opcode(), Client::Network::Opcode{0x1c});
     ASSERT_EQ(sent.packets[0].Bytes().size(), 6u);
     EXPECT_EQ(sent.packets[0].Bytes()[3], std::byte{index});
-    EXPECT_EQ(m_world->Runtime().movement.warpCounter, 9'999'999);
-    EXPECT_EQ(m_world->Runtime().movement.warpPending, !macro);
+    EXPECT_EQ(m_world->States().movement.warpCounter, 9'999'999);
+    EXPECT_EQ(m_world->States().movement.warpPending, !macro);
     RecordProperty("scope", "real Gate.bmd consumer plus session transport; scene boundaries in GameT16SceneMatrix");
 }
 

@@ -27,7 +27,7 @@
 #include "FrontEnd/SelectionState.h"
 #include "Kernel/WorldEntryResources.h"
 #include "Session/ModuleStates.h"
-#include "Kernel/WorldRuntime.h"
+#include "Session/RuntimeStates.h"
 #include "Kernel/WorldState.h"
 #include "Ui/MessageArea.h"
 #include "Camera/GameCamera.h"
@@ -137,7 +137,7 @@ Core::Expected<void, std::string> AddTheWelcomeLine(const Kernel::WorldEntryReso
         return Core::Unexpected(std::string("0x4c4b38 y 0x4c7c26: falta Text.bmd para el renglón de bienvenida"));
     if (resources.textMeasure == nullptr)
         return Core::Unexpected(std::string("0x4c4b60 y 0x4c7c4e: falta el medidor para el renglón de bienvenida"));
-    Kernel::WorldRuntime& runtime = resources.world.Runtime();
+    Session::RuntimeStates& runtime = resources.world.States();
     const auto name = resources.texts->Text(Maps::MapNameText(resources.world.CurrentMap()));
     const auto welcome = resources.texts->Text(WelcomeText);
     if (!name || !welcome)

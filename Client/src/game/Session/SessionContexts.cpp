@@ -7,7 +7,7 @@
 #include "Kernel/FaithfulPacer.h"
 #include "Core/IClock.h"
 #include "Core/PixelSize.h"
-#include "Kernel/WorldRuntime.h"
+#include "Session/RuntimeStates.h"
 #include "Kernel/WorldState.h"
 #include "Models/Cloth.h"
 #include "Models/IModelLibrary.h"
@@ -60,7 +60,7 @@ Chat::ChatReceiveContext ChatContextOf(const Kernel::WorldEntryResources& resour
     Kernel::WorldState& world = resources.world;
     return Chat::ChatReceiveContext{
         .world = world,
-        .chat = world.Runtime().chat,
+        .chat = world.States().chat,
         .random = resources.cloth.random,
         .measure = resources.textMeasure,
         .screen = resources.screen ? resources.screen() : ScreenWithoutAWindow,
@@ -70,7 +70,7 @@ Chat::ChatReceiveContext ChatContextOf(const Kernel::WorldEntryResources& resour
         .talkToTheGuildMaster = &Guild::In::TalkToTheGuildMaster,
         .addTheGuildNotice =
             [&world](const Render::Text::ITextMeasure& measure, Core::PixelSize screen, std::string_view text)
-        { return Guild::In::AddTheNoticeToTheGuildWindow(world, world.Runtime().guild, measure, screen, text); },
+        { return Guild::In::AddTheNoticeToTheGuildWindow(world, world.States().guild, measure, screen, text); },
         .requestServerList = [&session]
         { FrontEnd::Out::ResendServerListRequest(session.WorldSender(), session.Log()); },
         .rooms = &session,
@@ -85,7 +85,7 @@ Guild::In::GuildReceiveContext GuildContextOf(const Kernel::WorldEntryResources&
             ? static_cast<std::uint32_t>(
                   std::chrono::duration_cast<std::chrono::milliseconds>(resources.clock->Now()).count())
             : 0U;
-    Kernel::WorldRuntime& runtime = resources.world.Runtime();
+    Session::RuntimeStates& runtime = resources.world.States();
     return Guild::In::GuildReceiveContext{.world = resources.world,
                                           .guild = runtime.guild,
                                           .chat = runtime.chat,
@@ -105,13 +105,13 @@ Guild::In::GuildReceiveContext GuildContextOf(const Kernel::WorldEntryResources&
 Core::Expected<bool, std::string> AnswerThePanelDialog(Kernel::WorldState& world, const Guild::GuildSender& send,
                                                        Ui::PanelDialogOwner owner, std::uint32_t reason)
 {
-    return Guild::AnswerThePanelDialog(world, world.Runtime().guild, world.Runtime().castleSiege.data, send, owner,
+    return Guild::AnswerThePanelDialog(world, world.States().guild, world.States().castleSiege.data, send, owner,
                                        reason);
 }
 
 Hud::ModuleStates HudModuleStatesOf(Kernel::WorldState& world)
 {
-    Kernel::WorldRuntime& runtime = world.Runtime();
+    Session::RuntimeStates& runtime = world.States();
     return Hud::ModuleStates{.chat = runtime.chat,
                              .chaosMix = runtime.chaosMix,
                              .items = runtime.items,
@@ -131,8 +131,8 @@ CastleSiege::CastleReceiveContext CastleContextOf(const Kernel::WorldEntryResour
 {
     return CastleSiege::CastleReceiveContext{
         .world = resources.world,
-        .castle = resources.world.Runtime().castleSiege,
-        .chat = resources.world.Runtime().chat,
+        .castle = resources.world.States().castleSiege,
+        .chat = resources.world.States().chat,
         .random = resources.cloth.random,
         .log = resources.log,
         .measure = resources.textMeasure,
@@ -153,10 +153,10 @@ Events::In::EventPacketContext EventContextOf(const Kernel::WorldEntryResources&
 {
     return Events::In::EventPacketContext{
         .world = resources.world,
-        .events = resources.world.Runtime().events,
-        .chat = resources.world.Runtime().chat,
-        .chaosMix = resources.world.Runtime().chaosMix,
-        .tables = resources.world.Runtime().tables,
+        .events = resources.world.States().events,
+        .chat = resources.world.States().chat,
+        .chaosMix = resources.world.States().chaosMix,
+        .tables = resources.world.States().tables,
         .random = resources.cloth.random,
         .texts = resources.texts,
         .items = resources.items,

@@ -11,6 +11,7 @@
 #include "Kernel/KalimaWater.h"
 
 #include "Maps/MapId.h"
+#include "Session/RuntimeStates.h"
 #include "support/KalimaWaves.h"
 
 #include <gtest/gtest.h>
@@ -123,7 +124,7 @@ TEST_P(GameT16Transitions, EncryptedTeleportEntersAndReturnsOrNamesItsExactBound
     EXPECT_EQ(sent.packets.back().Bytes().size(), 4u);
     EXPECT_EQ(sent.packets.back().Opcode(), Client::Network::Opcode{0xf3});
     EXPECT_EQ(sent.packets.back().Bytes()[3], std::byte{0x12});
-    EXPECT_EQ(m_world->Runtime().movement.warpCounter, 30);
+    EXPECT_EQ(m_world->States().movement.warpCounter, 30);
     EXPECT_EQ(Hero().cellX, Client::Tests::T16::HomeX);
     EXPECT_EQ(Hero().cellY, Client::Tests::T16::HomeY);
     ASSERT_NE(m_states->terrain.current.heights, nullptr);
@@ -142,7 +143,7 @@ TEST_P(GameT16Transitions, EncryptedTeleportEntersAndReturnsOrNamesItsExactBound
 TEST_P(GameT16Transitions, RegenUsesRealMapDataWithoutSendingTeleportDone)
 {
     const auto map = static_cast<std::uint8_t>(GetParam());
-    m_world->Runtime().movement.warpCounter = 42;
+    m_world->States().movement.warpCounter = 42;
     const auto slot = m_world->HeroIndex();
     Hero().guildStatus = 5;
     Hero().byte369 = 6;
@@ -152,7 +153,7 @@ TEST_P(GameT16Transitions, RegenUsesRealMapDataWithoutSendingTeleportDone)
     Regen(map);
     EXPECT_EQ(Client::Maps::Number(m_world->CurrentMap()), map == 32 ? 9 : map);
     EXPECT_EQ(m_world->HeroIndex(), slot);
-    EXPECT_EQ(m_world->Runtime().movement.warpCounter, 42);
+    EXPECT_EQ(m_world->States().movement.warpCounter, 42);
     // The regen confirms nothing; in 30, the load asks for the siege state (B9 02, 0x42a981). 34's BD 00 belongs to the
     // 1C (0x4c785d), not to the load.
     const auto regenSent = Sent();
@@ -190,7 +191,7 @@ TEST_P(GameT16Transitions, RegenUsesRealMapDataWithoutSendingTeleportDone)
     ASSERT_EQ(m_online->session.State(), Client::FrontEnd::SessionState::InWorld);
     EXPECT_EQ(Client::Maps::Number(m_world->CurrentMap()), 0);
     ASSERT_NO_FATAL_FAILURE(ExpectKalimaResources(0));
-    EXPECT_EQ(m_world->Runtime().movement.warpCounter, 42);
+    EXPECT_EQ(m_world->States().movement.warpCounter, 42);
     EXPECT_TRUE(Sent().packets.empty());
 }
 

@@ -14,7 +14,7 @@
 #include "Ui/GameHudContext.h"
 #include "Ui/GameUiContext.h"
 #include "ChaosMix/ChaosMixState.h"
-#include "Kernel/WorldRuntime.h"
+#include "Session/RuntimeStates.h"
 #include "Kernel/WorldState.h"
 #include "Ui/ChatLogWindow.h"
 #include "Ui/GameUiState.h"
@@ -133,7 +133,7 @@ public:
 
     [[nodiscard]] JewelBundleList& List() const
     {
-        return world->Runtime().chaosMix.jewels.bundles;
+        return world->States().chaosMix.jewels.bundles;
     }
 
     [[nodiscard]] Client::Ui::GameUiState& Ui() const
@@ -411,7 +411,7 @@ public:
                                            .text = text,
                                            .texts = withTexts ? &texts : nullptr,
                                            .mouse = mouse};
-        return Client::ChaosMix::DrawTheBundleList(context, world->Runtime().chaosMix.jewels, ListX, ListY);
+        return Client::ChaosMix::DrawTheBundleList(context, world->States().chaosMix.jewels, ListX, ListY);
     }
 
     // Quad `index` of the batch, without the texts' marks: its first vertex (top left) and the third.
@@ -445,7 +445,7 @@ public:
 
     [[nodiscard]] JewelBundleList& List() const
     {
-        return world->Runtime().chaosMix.jewels.bundles;
+        return world->States().chaosMix.jewels.bundles;
     }
 
     std::unique_ptr<WorldState> world = std::make_unique<WorldState>();
@@ -470,7 +470,7 @@ TEST(JewelBundleListTest, TheListDrawsItsFrameBarAndRows)
         SCOPED_TRACE(map);
         DrawingTheList tested(map);
         JewelBundleList& list = tested.List();
-        tested.world->Runtime().chaosMix.jewels.kind = 1;
+        tested.world->States().chaosMix.jewels.kind = 1;
         for (const std::int32_t cell : {4, 10, 20})
             Client::ChaosMix::AddTheBundle(list, cell, static_cast<std::uint8_t>(cell == 20 ? 15 : cell / 5));
         list.selection = 2;
@@ -539,7 +539,7 @@ TEST(JewelBundleListTest, ThePressedArrowFlipsAndAnIntermediateDrawWritesNothing
         SCOPED_TRACE(map);
         DrawingTheList tested(map);
         JewelBundleList& list = tested.List();
-        tested.world->Runtime().chaosMix.jewels.kind = 0;
+        tested.world->States().chaosMix.jewels.kind = 0;
         for (std::int32_t cell = 0; cell < 12; ++cell)
             Client::ChaosMix::AddTheBundle(list, cell, 0);
         tested.world->Mouse().pendingClick = true;

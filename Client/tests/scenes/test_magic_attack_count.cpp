@@ -26,7 +26,7 @@
 #include "Particles/ParticleOwner.h"
 #include "Particles/Particles.h"
 
-#include "Kernel/WorldRuntime.h"
+#include "Session/RuntimeStates.h"
 #include "Maps/MapId.h"
 #include "support/PlayerActors.h"
 #include "support/RecordingSink.h"
@@ -225,7 +225,7 @@ protected:
     MonsterModels m_fauna;
     Client::Session::ModuleStates m_states;
     std::unique_ptr<Client::Kernel::WorldState> m_world = std::make_unique<Client::Kernel::WorldState>();
-    Client::FrontEnd::SelectionState m_selection{*m_world, m_world->Runtime().guild};
+    Client::FrontEnd::SelectionState m_selection{*m_world, m_world->States().guild};
     Client::Camera::GameCamera m_camera;
     Client::Camera::GameCameraInput m_input;
     Client::Models::ClothWorld m_cloth;

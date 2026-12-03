@@ -39,7 +39,6 @@
 #include "Kernel/OwnCharacterRecord.h"
 #include "Kernel/OwnInventory.h"
 #include "Kernel/WorldMap.h"
-#include "Kernel/WorldRuntime.h"
 #include "Maps/MapId.h"
 
 #include <glm/ext/vector_float3.hpp>
@@ -105,16 +104,17 @@ class Leaves;
 
 namespace Client::Session
 {
+struct RuntimeStates;
 struct WorldStates;
 } // namespace Client::Session
 
 // What WinMain zeroes and lasts from one scene to another: the pool of 401 character records (REP STOSD at
 // 0x4bafa6..0x4bafb3, with the hero in the first, 0x4bafdf), the own record ([0x7681eb0], 0x4bafbc..0x4bafc2), the own
 // inventory's grids (0x78a9bb0 and 0x78ab0b8, in the .bss), the 10 helpers of 0x7d335d0 (also in the .bss:
-// HelperTable.h) and the plain globals (WorldRuntime). Also what 0x550d10 leaves in the sets' object ([0x6eed3c], the
-// static of 0x6e5930), which starts at zero and nobody clears again. main is its only owner and lends it: it is
-// neither copied nor moved, so there is no other copy of the history.
-// Contract: Client/docs/research/06-render-escenas-y-ui.md, "Los personajes de la lista".
+// HelperTable.h) and the plain globals (Session/RuntimeStates.h). Also what 0x550d10 leaves in the sets' object
+// ([0x6eed3c], the static of 0x6e5930), which starts at zero and nobody clears again. main is its only owner and lends
+// it: it is neither copied nor moved, so there is no other copy of the history. Contract:
+// Client/docs/research/06-render-escenas-y-ui.md, "Los personajes de la lista".
 namespace Client::Kernel
 {
 class IEffectSpawner;
@@ -174,8 +174,10 @@ public:
     // What the F3 10 fills outside the equipment (06, "El F3 10, el inventario").
     [[nodiscard]] OwnInventory& Inventory();
     [[nodiscard]] const OwnInventory& Inventory() const;
-    [[nodiscard]] WorldRuntime& Runtime();
-    [[nodiscard]] const WorldRuntime& Runtime() const;
+    // The modules' states the world holds, whole (Session/RuntimeStates.h): the composition root hands each module its
+    // own.
+    [[nodiscard]] Session::RuntimeStates& States();
+    [[nodiscard]] const Session::RuntimeStates& States() const;
     // The states every module reads: the UI's, the mouse's, the panels', the dialogs', the chat input's, the old
     // windows', the HUD's, the five mouse selectors and the chosen NPC.
     [[nodiscard]] Ui::GameUiState& GameUi();

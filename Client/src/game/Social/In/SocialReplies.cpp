@@ -21,7 +21,6 @@
 #include "Social/PersonalShopTitles.h"
 #include "Kernel/PartyMembers.h"
 #include "Kernel/WorldEntryResources.h"
-#include "Kernel/WorldRuntime.h"
 #include "Kernel/WorldState.h"
 #include "Ui/ChatInput.h"
 #include "Ui/Dialogs.h"
@@ -372,7 +371,7 @@ ApplyTradeRequest(const Protocol::Social::TradeRequest& request, const Kernel::W
     {
         const Items::InventoryServices services = Items::InventoryServicesOf(resources);
         if (auto returned = Items::ReturnTheCursorItem(
-                Items::InventoryMoveContext{world, world.Runtime().items, resources.cloth.random, services});
+                Items::InventoryMoveContext{world, Kernel::ItemsOf(resources), resources.cloth.random, services});
             !returned.HasValue())
             return Core::Unexpected(std::move(returned).Error());
     }
@@ -616,13 +615,12 @@ void ApplyPartyList(const Protocol::Party::PartyList& list, Kernel::WorldState& 
 Core::Expected<void, std::string> ApplyPartyLeft(const Protocol::Party::PartyLeft&,
                                                  const Kernel::WorldEntryResources& resources)
 {
-    Kernel::WorldRuntime& runtime = resources.world.Runtime();
     resources.world.Hud().partyCount = 0;
     if (auto shown = GameMessage(resources, PartyLeftText, Ui::ErrorMessage, "0x4e40b1"); !shown.HasValue())
         return shown;
     // 0x4e40b6..0x4e415e: with the count already at 0, the name search does not run and 0x6c8e50 stays at −1.
-    if (runtime.movement.followTarget >= 0)
-        runtime.movement.followTarget = -1;
+    if (Movement::GameMovementState& movement = Kernel::MovementOf(resources); movement.followTarget >= 0)
+        movement.followTarget = -1;
     return {};
 }
 

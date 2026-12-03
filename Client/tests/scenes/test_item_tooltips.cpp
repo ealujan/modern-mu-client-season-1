@@ -23,7 +23,7 @@
 #include "Kernel/OwnCharacterRecord.h"
 #include "Kernel/OwnInventory.h"
 #include "Tooltips/TooltipLines.h"
-#include "Kernel/WorldRuntime.h"
+#include "Session/RuntimeStates.h"
 #include "Kernel/CastleTaxes.h"
 #include "Kernel/WorldState.h"
 #include "Ui/ZenText.h"
@@ -769,7 +769,7 @@ TEST_F(ItemTooltipsTest, TheTicketOfLevelTwoNamesThePrizeOfItsDurability)
 // it jumps to 0x5b459d without writing the line, which 0x5b2aa0 emptied at the start.
 TEST_F(ItemTooltipsTest, TheTransformationRingNamesItsFirstMonster)
 {
-    Client::Monsters::NpcNameTable& names = world.Runtime().tables.npcNames;
+    Client::Monsters::NpcNameTable& names = world.States().tables.npcNames;
     names[3].type = 7;
     std::ranges::copy(std::string_view("Gigante A"), names[3].name.begin());
     names[10].type = 7;
@@ -897,7 +897,7 @@ TEST_F(ItemTooltipsTest, TheNpcShopGridShowsTheBuyingPriceWithTheTax)
         SCOPED_TRACE(map);
         world.CurrentMap() = Client::Maps::MapId{map};
         world.Panels().npcShop = 1;
-        world.Runtime().castleSiege.taxes.shop = 3;
+        world.States().castleSiege.taxes.shop = 3;
         const ItemState item = ExcellentWeapon();
         const auto price = Client::Items::ItemPrice(item, items, Client::Items::ShopGridPrice, std::nullopt);
         ASSERT_TRUE(price.HasValue()) << price.Error();
@@ -926,7 +926,7 @@ TEST_F(ItemTooltipsTest, TheNpcShopGridShowsTheBuyingPriceWithTheTax)
 TEST_F(ItemTooltipsTest, TheInventoryShowsTheSellingPriceWithTheShopOpen)
 {
     world.Panels().npcShop = 1;
-    world.Runtime().castleSiege.taxes.shop = 50;
+    world.States().castleSiege.taxes.shop = 50;
     const ItemState item = ExcellentWeapon();
     const auto price = Client::Items::ItemPrice(item, items, Client::Items::InventoryPrice, std::nullopt);
     ASSERT_TRUE(price.HasValue()) << price.Error();
@@ -1241,7 +1241,7 @@ TEST_F(ItemTooltipsTest, TheRepairTooltipOfADamagedWeaponHasItsPrice)
 TEST_F(ItemTooltipsTest, TheRepairPriceOfADamagedWeaponReadsTheSelfRepairFlag)
 {
     // With the low byte of [0x78abb10] at 1, 0x5b13e0 adds 0.05f · 16055.
-    world.Runtime().items.field78abb10 = 0x101;
+    world.States().items.field78abb10 = 0x101;
 
     ASSERT_TRUE(Repair(ExcellentWeapon()).HasValue());
 

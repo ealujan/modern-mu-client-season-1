@@ -27,7 +27,7 @@
 #include "FrontEnd/ISessionLink.h"
 #include "Social/SocialEvents.h"
 #include "Social/In/SocialReplies.h"
-#include "Kernel/WorldRuntime.h"
+#include "Session/RuntimeStates.h"
 #include "Kernel/WorldState.h"
 #include "Session/ServerSession.h"
 #include "Session/SessionPacketSender.h"
@@ -180,7 +180,7 @@ template <> struct RoutedPart<Weather::LeafWeather&>
 {
     static Weather::LeafWeather& Of(const Kernel::WorldEntryResources& world, Session::ServerSession&)
     {
-        return world.world.Runtime().weather.leaves;
+        return world.world.States().weather.leaves;
     }
 };
 
@@ -188,7 +188,7 @@ template <> struct RoutedPart<Items::ItemsState&>
 {
     static Items::ItemsState& Of(const Kernel::WorldEntryResources& world, Session::ServerSession&)
     {
-        return world.world.Runtime().items;
+        return world.world.States().items;
     }
 };
 
@@ -196,7 +196,7 @@ template <> struct RoutedPart<Quests::QuestState&>
 {
     static Quests::QuestState& Of(const Kernel::WorldEntryResources& world, Session::ServerSession&)
     {
-        return world.world.Runtime().quest;
+        return world.world.States().quest;
     }
 };
 
@@ -204,7 +204,7 @@ template <> struct RoutedPart<Events::EventsState&>
 {
     static Events::EventsState& Of(const Kernel::WorldEntryResources& world, Session::ServerSession&)
     {
-        return world.world.Runtime().events;
+        return world.world.States().events;
     }
 };
 

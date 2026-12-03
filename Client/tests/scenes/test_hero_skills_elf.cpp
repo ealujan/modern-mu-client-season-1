@@ -15,7 +15,7 @@
 #include "Skills/HeroSkills.h"
 #include "Kernel/OwnCharacterRecord.h"
 #include "Skills/Skill55faa0.h"
-#include "Kernel/WorldRuntime.h"
+#include "Session/RuntimeStates.h"
 #include "Kernel/WorldState.h"
 #include "Terrain/WorldTerrain.h"
 
@@ -118,7 +118,7 @@ struct ElfHero
 {
     explicit ElfHero(std::uint8_t used, std::int32_t map = 0) : skill(used)
     {
-        auto& runtime = world.Runtime();
+        auto& runtime = world.States();
         world.CurrentMap() = Client::Maps::MapId{map};
         terrain.attributes = std::make_unique<Client::Data::Terrain::TerrainAttributes>();
         auto& hero = Hero();
@@ -154,7 +154,7 @@ struct ElfHero
     }
     Client::Movement::GameMovementState& Movement()
     {
-        return world.Runtime().movement;
+        return world.States().movement;
     }
     // An ally: a player that 0x558bb0 does not let be attacked.
     void ChooseAnAlly()
@@ -179,10 +179,10 @@ struct ElfHero
     HeroSkillContext Context()
     {
         HeroSkillContext context{.world = world,
-                                 .movement = world.Runtime().movement,
-                                 .itemsState = world.Runtime().items,
-                                 .guild = world.Runtime().guild,
-                                 .monsterSkills = world.Runtime().tables.monsterSkills,
+                                 .movement = world.States().movement,
+                                 .itemsState = world.States().items,
+                                 .guild = world.States().guild,
+                                 .monsterSkills = world.States().tables.monsterSkills,
                                  .random = random,
                                  .skills = &skills,
                                  .playerSkeleton = &skeleton,

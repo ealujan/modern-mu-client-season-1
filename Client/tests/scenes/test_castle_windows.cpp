@@ -27,7 +27,7 @@
 #include "Render/SpriteBatch.h"
 #include "Render/ScreenScale.h"
 #include "Render/TextureSlot.h"
-#include "Kernel/WorldRuntime.h"
+#include "Session/RuntimeStates.h"
 #include "Kernel/WorldState.h"
 #include "Ui/OldWindowBase.h"
 #include "Ui/PanelRegistry.h"
@@ -142,7 +142,7 @@ protected:
                                            .sprites = m_sprites,
                                            .text = m_text,
                                            .texts = &m_texts};
-        return Client::CastleSiege::DrawTheCastleWindows(context, m_world->Runtime().castleSiege);
+        return Client::CastleSiege::DrawTheCastleWindows(context, m_world->States().castleSiege);
     }
     const Client::Render::DrawCommand* QuadAt(float x, float y) const
     {
@@ -203,13 +203,13 @@ protected:
         &m_texts,
         nullptr};
     Client::Tests::RegisteredPanel<Client::Guild::GuildPanels> m_guildPanels{
-        *m_world, m_world->Runtime().guild, m_world->Runtime().castleSiege.data, m_world->Runtime().chat,
+        *m_world, m_world->States().guild, m_world->States().castleSiege.data, m_world->States().chat,
         [this](Client::Protocol::Outgoing packet) { m_requests.SendGuildPacket(std::move(packet)); }};
 };
 
 TEST_F(CastleWindowsTest, RegistrationTabTwoRequestsOnlyTheNativeStates)
 {
-    auto& window = m_world->Runtime().castleSiege.registration;
+    auto& window = m_world->States().castleSiege.registration;
     window.x = 450;
     window.button.base.state = 6;
     for (const std::int32_t state : {1, 2, 3, 5, 6, 9, -1})
@@ -241,7 +241,7 @@ TEST_F(CastleWindowsTest, RegistrationTabTwoRequestsOnlyTheNativeStates)
 
 TEST_F(CastleWindowsTest, HuntEntryWithExactlyTheFeeIsDeniedButOneMoreIsAccepted)
 {
-    auto& window = m_world->Runtime().castleSiege.huntZone;
+    auto& window = m_world->States().castleSiege.huntZone;
     window.mode = 1;
     window.allowed = 1;
     window.fee = 100;
@@ -270,7 +270,7 @@ TEST_F(CastleWindowsTest, HuntEntryWithExactlyTheFeeIsDeniedButOneMoreIsAccepted
 
 TEST_F(CastleWindowsTest, TheOtherHuntModeEntersBeforeClosingWithoutReadingMoney)
 {
-    auto& window = m_world->Runtime().castleSiege.huntZone;
+    auto& window = m_world->States().castleSiege.huntZone;
     window.mode = 2;
     window.fee = 0x01020304;
     m_world->Panels().delegated.secondCastleSiege = 1;
@@ -289,7 +289,7 @@ TEST_F(CastleWindowsTest, TheOtherHuntModeEntersBeforeClosingWithoutReadingMoney
 
 TEST_F(CastleWindowsTest, RegistrationChecksTheUnsignedLevelInsideItsLogicalAccess)
 {
-    auto& window = m_world->Runtime().castleSiege.registration;
+    auto& window = m_world->States().castleSiege.registration;
     window.tab = 1;
     window.state = 1;
     m_world->Actors()[0].guildStatus = 0x80;
@@ -314,7 +314,7 @@ TEST_F(CastleWindowsTest, RegistrationChecksTheUnsignedLevelInsideItsLogicalAcce
 
 TEST_F(CastleWindowsTest, SeniorModalBlocksTabsAndCloseAfterMarkingHover)
 {
-    auto& runtime = m_world->Runtime();
+    auto& runtime = m_world->States();
     m_world->Panels().delegated.castleSiegeList = 1;
     m_world->Panels().delegated.panelDialog.opened = 5;
     runtime.castleSiege.senior.x = 450;
@@ -331,7 +331,7 @@ TEST_F(CastleWindowsTest, SeniorModalBlocksTabsAndCloseAfterMarkingHover)
 
 TEST_F(CastleWindowsTest, RegistrationDrawCountsMarksAndUpdatesTheButtonDisabledState)
 {
-    auto& runtime = m_world->Runtime();
+    auto& runtime = m_world->States();
     m_world->Panels().delegated.castleSiege = 1;
     auto& window = runtime.castleSiege.registration;
     window.tab = 1;
@@ -354,7 +354,7 @@ TEST_F(CastleWindowsTest, RegistrationDrawCountsMarksAndUpdatesTheButtonDisabled
 
 TEST_F(CastleWindowsTest, SeniorTaxArrowsModifyOnlyOnTheReleasedSignalDuringDraw)
 {
-    auto& runtime = m_world->Runtime();
+    auto& runtime = m_world->States();
     m_world->Panels().delegated.castleSiegeList = 1;
     m_world->Panels().delegated.castleSiegeListMode = 2;
     m_world->Mouse().pendingClick = true;
@@ -374,11 +374,11 @@ TEST_F(CastleWindowsTest, SeniorTaxArrowsModifyOnlyOnTheReleasedSignalDuringDraw
                                        .text = m_text,
                                        .texts = &m_texts,
                                        .mouse = {608, 88}};
-    auto drawn = Client::CastleSiege::DrawTheCastleWindows(context, m_world->Runtime().castleSiege);
+    auto drawn = Client::CastleSiege::DrawTheCastleWindows(context, m_world->States().castleSiege);
     ASSERT_TRUE(drawn.HasValue()) << drawn.Error();
     EXPECT_EQ(runtime.castleSiege.data.U32(Client::CastleSiege::ChaosTaxAt), 2u);
     m_world->Mouse().releasedClick = true;
-    drawn = Client::CastleSiege::DrawTheCastleWindows(context, m_world->Runtime().castleSiege);
+    drawn = Client::CastleSiege::DrawTheCastleWindows(context, m_world->States().castleSiege);
     ASSERT_TRUE(drawn.HasValue()) << drawn.Error();
     EXPECT_EQ(runtime.castleSiege.data.U32(Client::CastleSiege::ChaosTaxAt), 3u);
     EXPECT_FALSE(m_world->Mouse().releasedClick);
@@ -387,7 +387,7 @@ TEST_F(CastleWindowsTest, SeniorTaxArrowsModifyOnlyOnTheReleasedSignalDuringDraw
 
 TEST_F(CastleWindowsTest, SeniorMoneyRunsFromItsButtonThroughTheSharedEditAndEnterBeforeCleanup)
 {
-    auto& runtime = m_world->Runtime();
+    auto& runtime = m_world->States();
     m_world->Panels().delegated.castleSiegeList = 1;
     m_world->Panels().delegated.castleSiegeListMode = 2;
     Release(runtime.castleSiege.senior.buttons[5]);
@@ -412,7 +412,7 @@ TEST_F(CastleWindowsTest, SeniorMoneyRunsFromItsButtonThroughTheSharedEditAndEnt
                                    .sprites = m_sprites,
                                    .text = m_text,
                                    .texts = &m_texts};
-    const auto drawn = Client::Guild::DrawThePanelDialog(hud, dialog, m_world->Runtime().guild);
+    const auto drawn = Client::Guild::DrawThePanelDialog(hud, dialog, m_world->States().guild);
     ASSERT_TRUE(drawn.HasValue()) << drawn.Error();
     EXPECT_EQ(m_world->ChatInput().focus, Client::Ui::ChatFocus::Dialog);
     EXPECT_EQ(m_world->ChatInput().dialogEdit.base.x, 290);
@@ -420,7 +420,7 @@ TEST_F(CastleWindowsTest, SeniorMoneyRunsFromItsButtonThroughTheSharedEditAndEnt
     EXPECT_EQ(m_world->ChatInput().dialogEdit.filter, 1);
     m_world->ChatInput().dialogEdit.text.SetText("16909060");
     const Client::Chat::GameChatContext chat{.world = *m_world,
-                                             .chat = m_world->Runtime().chat,
+                                             .chat = m_world->States().chat,
                                              .random = m_random,
                                              .send = [this](Client::Protocol::Outgoing packet)
                                              { m_requests.sent.push_back(std::move(packet)); }};
@@ -437,7 +437,7 @@ TEST_F(CastleWindowsTest, SeniorMoneyRunsFromItsButtonThroughTheSharedEditAndEnt
 }
 TEST_F(CastleWindowsTest, RegisteringAMarkUsesTheFirstMatchingSlotEvenWithZeroDurabilityAndWithoutMasterStatus)
 {
-    auto& runtime = m_world->Runtime();
+    auto& runtime = m_world->States();
     auto& window = runtime.castleSiege.registration;
     window.tab = 1;
     window.state = 3;
@@ -460,7 +460,7 @@ TEST_F(CastleWindowsTest, RegisteringAMarkUsesTheFirstMatchingSlotEvenWithZeroDu
 
 TEST_F(CastleWindowsTest, SeniorCraftFindsTheLastFourByFiveRectangleUsingTypeInsteadOfOccupied)
 {
-    auto& runtime = m_world->Runtime();
+    auto& runtime = m_world->States();
     m_world->Panels().delegated.castleSiegeListMode = 3;
     m_world->Actors()[0].word1f2 = 0;
     m_world->Actors()[0].guildStatus = 0x80;
@@ -497,7 +497,7 @@ TEST_F(CastleWindowsTest, SeniorCraftFindsTheLastFourByFiveRectangleUsingTypeIns
 
 TEST_F(CastleWindowsTest, SiegeListDrawFiltersGuildsButTheMouseTogglesTheUnfilteredNativeRow)
 {
-    auto& runtime = m_world->Runtime();
+    auto& runtime = m_world->States();
     m_world->Panels().delegated.castleSiege = 1;
     m_world->Actors()[0].word1f2 = 0xffff;
     // Q-C1281: the alliance of entry −1 matches member 74's name; the index is not rejected.
@@ -531,7 +531,7 @@ TEST_F(CastleWindowsTest, SiegeListDrawFiltersGuildsButTheMouseTogglesTheUnfilte
 // At 800px, 559−12/1.25 truncates to 549: it is not 559−trunc(12/1.25).
 TEST_F(CastleWindowsTest, SiegeGuildColumnsEndAtTheNativeAnchorsAtBothScreenWidths)
 {
-    auto& runtime = m_world->Runtime();
+    auto& runtime = m_world->States();
     m_world->Panels().delegated.castleSiege = 1;
     m_world->Actors()[0].word1f2 = 0xffff;
     runtime.guild.members[Client::Kernel::MemberBeforeTheTable].name = {'G', 'U', 'I', 'L', 'D'};
@@ -565,7 +565,7 @@ TEST_F(CastleWindowsTest, SiegeGuildColumnsEndAtTheNativeAnchorsAtBothScreenWidt
 // 0x47139b..0x471465: left name; the two states use mode 4 with anchors x+104 and x+141.
 TEST_F(CastleWindowsTest, RegisteredGuildColumnsEndAtTheirOwnNativeAnchors)
 {
-    auto& runtime = m_world->Runtime();
+    auto& runtime = m_world->States();
     m_world->Panels().delegated.castleSiege = 1;
     auto& window = runtime.castleSiege.registration;
     window.tab = 2;
@@ -594,7 +594,7 @@ TEST_F(CastleWindowsTest, RegisteredGuildColumnsEndAtTheirOwnNativeAnchors)
 
 TEST_F(CastleWindowsTest, RegistrationRestoresTextureAfterItsTabUnderlinesBeforeDatesAndClose)
 {
-    auto& runtime = m_world->Runtime();
+    auto& runtime = m_world->States();
     m_world->Panels().delegated.castleSiege = 1;
     runtime.castleSiege.registration.state = 1;
     runtime.castleSiege.registration.tab = 0;
@@ -610,7 +610,7 @@ TEST_F(CastleWindowsTest, RegistrationRestoresTextureAfterItsTabUnderlinesBefore
 
 TEST_F(CastleWindowsTest, HuntAdminRestoresAlphaAfterTheAmountBackgroundAndBothButtonGroups)
 {
-    auto& runtime = m_world->Runtime();
+    auto& runtime = m_world->States();
     m_world->Panels().delegated.secondCastleSiege = 1;
     runtime.castleSiege.huntZone.mode = 3;
     const auto drawn = Draw();
@@ -685,7 +685,7 @@ TEST_F(CastleWindowsTest, SeniorCraftWithoutTheMasterWritesOnlyItsRefusalInBoldP
 
 TEST_F(CastleWindowsTest, SeniorAndRegistrationTextsKeepTheLastMeasure)
 {
-    auto& runtime = m_world->Runtime();
+    auto& runtime = m_world->States();
     m_world->Hud().arrowsTextWidth = 77;
     m_world->Hud().arrowsTextHeight = 9;
     m_world->Panels().delegated.castleSiege = 1;
@@ -701,7 +701,7 @@ TEST_F(CastleWindowsTest, SeniorAndRegistrationTextsKeepTheLastMeasure)
 
 TEST_F(CastleWindowsTest, HuntAdminArrowsAreTwelveHigh)
 {
-    auto& runtime = m_world->Runtime();
+    auto& runtime = m_world->States();
     m_world->Panels().delegated.secondCastleSiege = 1;
     runtime.castleSiege.huntZone.mode = 3;
     const auto drawn = Draw();
@@ -725,7 +725,7 @@ TEST_F(CastleWindowsTest, HuntAdminArrowsAreTwelveHigh)
 
 TEST_F(CastleWindowsTest, HuntVisitorWithoutEntryDrawsItsDisabledButtonTenLowerThanTheOpenOne)
 {
-    auto& runtime = m_world->Runtime();
+    auto& runtime = m_world->States();
     auto& window = runtime.castleSiege.huntZone;
     m_world->Panels().delegated.secondCastleSiege = 1;
     window.mode = 1;
@@ -756,14 +756,14 @@ TEST_F(CastleWindowsTest, TheStatueRecoveryGainKeepsTheTypeOfTheGateRecordReceiv
     Client::Core::StderrSink sink;
     Client::Core::Log log(sink, Client::Core::LogLevel::Warning);
     const Client::CastleSiege::CastleReceiveContext receive{.world = *m_world,
-                                                            .castle = m_world->Runtime().castleSiege,
-                                                            .chat = m_world->Runtime().chat,
+                                                            .castle = m_world->States().castleSiege,
+                                                            .chat = m_world->States().chat,
                                                             .random = m_random,
                                                             .log = log};
     const auto applied =
         Client::CastleSiege::In::ApplyCastleSiegePacket(Castle::NpcList{.result = 1, .records = {record}}, receive);
     ASSERT_TRUE(applied.HasValue()) << applied.Error();
-    auto& runtime = m_world->Runtime();
+    auto& runtime = m_world->States();
     ASSERT_EQ(runtime.castleSiege.data.U32(Client::CastleSiege::FirstStatueAt), Client::CastleSiege::GateType);
     m_world->Panels().delegated.castleSiegeList = 1;
     m_world->Panels().delegated.castleSiegeListMode = 1;

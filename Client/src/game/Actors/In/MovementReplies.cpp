@@ -172,7 +172,7 @@ glm::vec3 DamageLight(std::uint8_t type, bool hero)
     }
 }
 // 0x4cb30b..0x4cb3b0: the 0x20a hero with +0x78 & 0x100 (the shield of the wizard's skill, 0x4e641a) that takes a hit
-// without a shake. The character of slot [0x5767964] (WorldRuntime::lastAttacker: that of the last 18 with 0x78 or
+// without a shake. The character of slot [0x5767964] (WorldState::LastAttacker: that of the last 18 with 0x78 or
 // 0x79, or the source of the last 19, 69 or 1A, with 400, the slot after the table's 400, if it was not there; 0
 // before the first) is the one striking: 0x4e93f0 gives the heading from it to the hero and, if it differs from its
 // own (+0x24) by less than 10 (0x6b8d30, a double; also unordered, with NaN), 0x518cf0(0x109, the hero's +0x10,

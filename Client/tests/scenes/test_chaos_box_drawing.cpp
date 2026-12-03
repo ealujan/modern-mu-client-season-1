@@ -16,7 +16,7 @@
 #include "Ui/PanelRegistry.h"
 #include "ChaosMix/ChaosMixState.h"
 #include "Kernel/NpcGrids.h"
-#include "Kernel/WorldRuntime.h"
+#include "Session/RuntimeStates.h"
 #include "Kernel/CastleTaxes.h"
 #include "Kernel/WorldState.h"
 #include "Kernel/ItemState.h"
@@ -129,9 +129,9 @@ protected:
             cell = ItemState{.id = 0xffff};
     }
 
-    Client::Kernel::WorldRuntime& Runtime()
+    Client::Session::RuntimeStates& States()
     {
-        return m_world->Runtime();
+        return m_world->States();
     }
 
     Client::Kernel::NpcGrids& Grids()
@@ -141,12 +141,12 @@ protected:
 
     Client::ChaosMix::ChaosMixState& Mix()
     {
-        return Runtime().chaosMix;
+        return States().chaosMix;
     }
 
     Client::Core::Expected<void, std::string> Draw(std::int32_t x = 0, std::int32_t y = 0, bool leftDown = false)
     {
-        Client::Kernel::WorldRuntime& runtime = Runtime();
+        Client::Session::RuntimeStates& runtime = States();
         Client::Kernel::ActorState& hero = m_world->Hero();
         GameHudContext context{.world = *m_world,
                                .random = m_random,
@@ -162,7 +162,7 @@ protected:
                                .mouse = {.x = x, .y = y},
                                .leftDown = leftDown};
         Client::Ui::PanelRegistry panels(*m_world, m_random);
-        return Client::ChaosMix::DrawTheChaosBox(context, panels, Runtime().chaosMix, Runtime().castleSiege.taxes);
+        return Client::ChaosMix::DrawTheChaosBox(context, panels, States().chaosMix, States().castleSiege.taxes);
     }
 
     // What was drawn from the name's row on, without the title.
@@ -219,7 +219,7 @@ TEST_F(ChaosBoxDrawingTest, TheUpgradeShowsItsNameRateAndTaxedPrice)
         Mix().mixKind = 3;
         Mix().mixLuck = 1;
         Mix().chaosMixMode = 0;
-        Runtime().castleSiege.taxes.chaosBox = 3;
+        States().castleSiege.taxes.chaosBox = 3;
 
         const auto drawn = Draw();
         ASSERT_TRUE(drawn.HasValue()) << drawn.Error();

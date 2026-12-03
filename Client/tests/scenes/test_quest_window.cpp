@@ -29,7 +29,7 @@
 #include "Quests/QuestState.h"
 #include "Quests/Quests.h"
 #include "Items/UiItemDrawing.h"
-#include "Kernel/WorldRuntime.h"
+#include "Session/RuntimeStates.h"
 #include "Kernel/WorldState.h"
 #include "Ui/ZenText.h"
 #include "Ui/GameDialogs.h"
@@ -244,7 +244,7 @@ protected:
     QuestWindowTest() : m_world(std::make_unique<WorldState>()), m_text(m_sprites)
     {
         m_sprites.Begin(Screen640);
-        Client::Kernel::WorldRuntime& runtime = Runtime();
+        Client::Session::RuntimeStates& runtime = States();
         m_world->CurrentMap() = Client::Maps::MapId{GetParam()};
         m_world->SetHero(3);
         Hero().alive = true;
@@ -289,13 +289,13 @@ protected:
         m_world->OwnCharacter().zen = 5000;
     }
 
-    Client::Kernel::WorldRuntime& Runtime()
+    Client::Session::RuntimeStates& States()
     {
-        return m_world->Runtime();
+        return m_world->States();
     }
     Client::Quests::QuestState& Quest()
     {
-        return Runtime().quest;
+        return States().quest;
     }
     Client::Kernel::ActorState& Hero()
     {
@@ -308,7 +308,7 @@ protected:
 
     Client::Movement::GameMovementState& Movement()
     {
-        return Runtime().movement;
+        return States().movement;
     }
     std::uint8_t& Window()
     {
@@ -321,7 +321,7 @@ protected:
         Window() = Client::Quests::QuestDialogWindow;
         Quest().current = 0;
         Quest().currentState = state;
-        ASSERT_TRUE(Client::Ui::ShowTheQuestDialog(m_world->DialogBox(), m_world->Dialogs(), &Runtime().tables.dialogs,
+        ASSERT_TRUE(Client::Ui::ShowTheQuestDialog(m_world->DialogBox(), m_world->Dialogs(), &States().tables.dialogs,
                                                    &m_texts, 10)
                         .HasValue());
         m_world->Dialogs() = {};
@@ -355,11 +355,10 @@ protected:
         std::function<void(Client::Protocol::Outgoing)> send{};
         if (requests != nullptr)
             send = [requests](Client::Protocol::Outgoing /*packet*/) { requests->SendWindowClose(); };
-        Client::Tests::RegisteredPanel<Client::Quests::QuestPanels> quests(*m_world, Quest(), m_world->Runtime().tables,
+        Client::Tests::RegisteredPanel<Client::Quests::QuestPanels> quests(*m_world, Quest(), m_world->States().tables,
                                                                            m_random, &m_texts, std::move(send));
         Client::Ui::PanelRegistry panels(*m_world, m_random);
-        return Client::Quests::StepTheQuestWindow(UiContext(x, y, requests), panels, Quest(),
-                                                  m_world->Runtime().tables);
+        return Client::Quests::StepTheQuestWindow(UiContext(x, y, requests), panels, Quest(), m_world->States().tables);
     }
 
     GameHudContext HudContext(std::int32_t x, std::int32_t y, CrtRandom& random)
@@ -375,7 +374,7 @@ protected:
     {
         GameHudContext context = HudContext(x, y, m_random);
         Client::Ui::PanelRegistry panels(*m_world, m_random);
-        return Client::Quests::DrawTheQuestWindow(context, panels, Quest(), m_world->Runtime().tables);
+        return Client::Quests::DrawTheQuestWindow(context, panels, Quest(), m_world->States().tables);
     }
 
     std::unique_ptr<WorldState> m_world;
@@ -645,7 +644,7 @@ TEST_P(QuestWindowTest, TheGameUiStepsTheWindow)
     m_world->Panels().delegated.pet = 1;
     Quest().states[0] = Client::Quests::QuestAvailable;
     const Client::Tests::RegisteredPanel<Client::Quests::QuestPanels> quests(
-        *m_world, Quest(), m_world->Runtime().tables, m_random, &m_texts,
+        *m_world, Quest(), m_world->States().tables, m_random, &m_texts,
         [&requests](Client::Protocol::Outgoing /*packet*/) { requests.SendWindowClose(); });
     Click();
     const auto stepped =
@@ -791,7 +790,7 @@ TEST_P(QuestWindowTest, ThePressedFinishButtonSpendsTheReleasedClick)
         GameHudContext context = HudContext(Alone + 154, 378, m_random);
         context.projecting = true;
         Client::Ui::PanelRegistry panels(*m_world, m_random);
-        ASSERT_TRUE(Client::Quests::DrawTheQuestWindow(context, panels, Quest(), m_world->Runtime().tables).HasValue());
+        ASSERT_TRUE(Client::Quests::DrawTheQuestWindow(context, panels, Quest(), m_world->States().tables).HasValue());
         EXPECT_TRUE(Mouse().pendingClick) << "proyectado";
     }
     ASSERT_TRUE(Draw(Alone + 154, 378).HasValue());
@@ -846,10 +845,10 @@ TEST_P(QuestWindowTest, TheAnswerUnderTheMouseIsRed)
 TEST_P(QuestWindowTest, TheTitleIsTheNameOfTheNpc)
 {
     OpenTheDialog(Client::Quests::QuestAvailable);
-    Runtime().tables.npcNames[7].type = NpcType;
-    PutText(Runtime().tables.npcNames[7].name, "Guardia inventado");
-    Runtime().tables.npcNames[9].type = 0xe5;
-    PutText(Runtime().tables.npcNames[9].name, "Elfa inventada");
+    States().tables.npcNames[7].type = NpcType;
+    PutText(States().tables.npcNames[7].name, "Guardia inventado");
+    States().tables.npcNames[9].type = 0xe5;
+    PutText(States().tables.npcNames[9].name, "Elfa inventada");
     ASSERT_TRUE(Draw(0, 0).HasValue());
     const RecordedText* npc = FindText(m_text.texts, "Guardia inventado");
     ASSERT_NE(npc, nullptr);
@@ -862,7 +861,7 @@ TEST_P(QuestWindowTest, TheTitleIsTheNameOfTheNpc)
 
     m_text.texts.clear();
     Hero().characterClass = 4;
-    Runtime().quest.byte6eeda8 = 1;
+    States().quest.byte6eeda8 = 1;
     ASSERT_TRUE(Draw(0, 0).HasValue());
     EXPECT_NE(FindText(m_text.texts, "Elfa inventada"), nullptr);
     EXPECT_EQ(FindText(m_text.texts, "La primera"), nullptr);
@@ -882,9 +881,9 @@ TEST_P(QuestWindowTest, TheListDrawsItsTabsAndTheState)
     Window() = Client::Quests::QuestListWindow;
     Quest().reached = 1;
     Quest().currentState = Client::Quests::QuestInProgress;
-    ASSERT_TRUE(Client::Ui::ShowTheQuestDialog(m_world->DialogBox(), m_world->Dialogs(), &Runtime().tables.dialogs,
-                                               &m_texts, 10)
-                    .HasValue());
+    ASSERT_TRUE(
+        Client::Ui::ShowTheQuestDialog(m_world->DialogBox(), m_world->Dialogs(), &States().tables.dialogs, &m_texts, 10)
+            .HasValue());
     ASSERT_TRUE(Draw(Alone + 25, 395).HasValue());
     const auto quads = QuadsOf(m_sprites);
     for (const auto& [tab, top, height, color] :
@@ -957,14 +956,14 @@ TEST_P(QuestWindowTest, TheUi3DPassDrawsTheAskedItems)
     Quest().currentState = Client::Quests::QuestInProgress;
     {
         GameHudContext context = HudContext(0, 0, m_random);
-        ASSERT_TRUE(Client::Quests::DrawTheQuestItems(context, Quest(), m_world->Runtime().tables).HasValue());
+        ASSERT_TRUE(Client::Quests::DrawTheQuestItems(context, Quest(), m_world->States().tables).HasValue());
     }
     EXPECT_EQ(m_random.State(), Seed);
 
     Window() = Client::Quests::QuestDialogWindow;
     {
         GameHudContext context = HudContext(0, 0, m_random);
-        ASSERT_TRUE(Client::Quests::DrawTheQuestItems(context, Quest(), m_world->Runtime().tables).HasValue());
+        ASSERT_TRUE(Client::Quests::DrawTheQuestItems(context, Quest(), m_world->States().tables).HasValue());
     }
     CrtRandom expected{Seed};
     {

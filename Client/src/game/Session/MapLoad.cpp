@@ -22,7 +22,7 @@
 #include "Social/PersonalShopTitles.h"
 #include "Kernel/SceneId.h"
 #include "Kernel/WorldMap.h"
-#include "Kernel/WorldRuntime.h"
+#include "Session/RuntimeStates.h"
 #include "Kernel/GameContext.h"
 #include "Kernel/WorldState.h"
 #include "Weather/Leaves.h"
@@ -391,7 +391,7 @@ Core::Expected<void, std::string> LoadTheSelectionMap(std::uint8_t map, const Fr
 
 void ArmEventMapObject(Maps::MapId map, Kernel::WorldState& world)
 {
-    Kernel::WorldRuntime& runtime = world.Runtime();
+    Session::RuntimeStates& runtime = world.States();
     // 0x447d84..0x447de2: el argumento entre 11 y 17, la vtable 0x6b8c30.
     if (map >= FirstBloodCastleMap && map <= LastBloodCastleMap)
     {

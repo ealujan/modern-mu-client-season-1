@@ -19,7 +19,7 @@
 #include "Ui/GameHudContext.h"
 #include "Ui/PanelRegistry.h"
 #include "Kernel/OwnCharacterRecord.h"
-#include "Kernel/WorldRuntime.h"
+#include "Session/RuntimeStates.h"
 #include "Kernel/WorldState.h"
 #include "Audio/SoundId.h"
 #include "support/RecordingTextDrawer.h"
@@ -154,9 +154,9 @@ protected:
         Own().equipment[0].id = Client::Kernel::EmptyOwnItemId;
     }
 
-    Client::Kernel::WorldRuntime& Runtime()
+    Client::Session::RuntimeStates& States()
     {
-        return m_world->Runtime();
+        return m_world->States();
     }
 
     Client::Kernel::ActorState& Hero()
@@ -171,7 +171,7 @@ protected:
 
     Client::Core::Expected<void, std::string> Draw(std::int32_t x = 0, std::int32_t y = 0, bool projecting = false)
     {
-        Client::Kernel::WorldRuntime& runtime = Runtime();
+        Client::Session::RuntimeStates& runtime = States();
         Client::Kernel::ActorState& hero = Hero();
         GameHudContext context{.world = *m_world,
                                .random = m_random,
@@ -188,7 +188,7 @@ protected:
                                .skills = &m_skills,
                                .mouse = {.x = x, .y = y}};
         Client::Ui::PanelRegistry panels(*m_world, m_random);
-        return Client::Pets::DrawThePetWindow(context, panels, Runtime().petWindow);
+        return Client::Pets::DrawThePetWindow(context, panels, States().petWindow);
     }
 
     // The character window and the pet window open (0x723911 at 2), on tab `tab`.
@@ -196,7 +196,7 @@ protected:
     {
         m_world->Panels().character = 1;
         m_world->Panels().delegated.pet = 2;
-        Runtime().petWindow.tab = tab;
+        States().petWindow.tab = tab;
     }
 
     void GiveTheHorse()
@@ -636,7 +636,7 @@ TEST_P(GamePetWindowTest, MissingTablesCut)
     OpenTheWindow(0);
     GiveTheHorse();
     m_world->Hud().partyCount = 0;
-    Client::Kernel::WorldRuntime& runtime = Runtime();
+    Client::Session::RuntimeStates& runtime = States();
     Client::Kernel::ActorState& hero = Hero();
     GameHudContext context{.world = *m_world,
                            .random = m_random,
@@ -650,13 +650,13 @@ TEST_P(GamePetWindowTest, MissingTablesCut)
                            .text = m_text,
                            .texts = &m_texts};
     Client::Ui::PanelRegistry panels(*m_world, m_random);
-    const auto drawn = Client::Pets::DrawThePetWindow(context, panels, Runtime().petWindow);
+    const auto drawn = Client::Pets::DrawThePetWindow(context, panels, States().petWindow);
     ASSERT_FALSE(drawn.HasValue());
     EXPECT_NE(drawn.Error().find("0x414fd6"), std::string::npos) << drawn.Error();
 
     context.texts = nullptr;
     context.skills = &m_skills;
-    const auto noTexts = Client::Pets::DrawThePetWindow(context, panels, Runtime().petWindow);
+    const auto noTexts = Client::Pets::DrawThePetWindow(context, panels, States().petWindow);
     ASSERT_FALSE(noTexts.HasValue());
     EXPECT_NE(noTexts.Error().find("0x424dfb"), std::string::npos) << noTexts.Error();
 }

@@ -31,7 +31,7 @@
 #include "Scenes/Screenshots.h"
 #include "Scenes/WinMainLoop.h"
 #include "Scenes/WorldLoadingScene.h"
-#include "Kernel/WorldRuntime.h"
+#include "Session/RuntimeStates.h"
 #include "Protocol/Outgoing.h"
 #include "Tables/GameData.h"
 #include "Tables/TablesState.h"
@@ -119,8 +119,8 @@ struct GameClient::Online
 GameClient::GameClient(const Tables::GameData& data, const GameClientDevices& devices, GameClientOptions options,
                        std::optional<GameClientServer> server)
     : m_data(data), m_devices(devices), m_sounds(devices.playback), m_options(std::move(options)),
-      m_cloth{.random = Crt::CrtRandom(m_options.crtSeed)}, m_selection(m_world, m_world.Runtime().guild),
-      m_onScreenMessages(m_world, m_world.Runtime().chat, devices.textMeasure, devices.screen),
+      m_cloth{.random = Crt::CrtRandom(m_options.crtSeed)}, m_selection(m_world, m_world.States().guild),
+      m_onScreenMessages(m_world, m_world.States().chat, devices.textMeasure, devices.screen),
       m_worldEntry{.world = m_world,
                    .selection = m_selection,
                    .dataRoot = m_options.dataRoot,
@@ -167,7 +167,7 @@ GameClient::GameClient(const Tables::GameData& data, const GameClientDevices& de
     AttachTheAudio();
     KeepTheTables(data);
     // 0x4bada2..0x4bade0: the angle table, once, with WinMain's CRT.
-    Actors::Drawing::InitializeGameItemRenderState(m_world.Runtime().itemRender, m_cloth.random);
+    Actors::Drawing::InitializeGameItemRenderState(m_world.States().itemRender, m_cloth.random);
 }
 
 // The music with the config's switch and, with a device, the sounds at the window's volume.
@@ -186,7 +186,7 @@ void GameClient::AttachTheAudio()
 // What WinMain keeps of the data before scene 1 (0x61ee30), where the game reads it.
 void GameClient::KeepTheTables(const Tables::GameData& data)
 {
-    Kernel::WorldRuntime& runtime = m_world.Runtime();
+    Session::RuntimeStates& runtime = m_world.States();
     // 0x61ee30 → 0x61c1c0: Data\Macro.txt in 0x77f1db0.
     m_world.ChatInput().macros = data.macros;
     // 0x61ec8f: 0x448440 keeps movereq.bmd in the list of 0x723c68.
@@ -362,7 +362,7 @@ void GameClient::BeforeSceneFrame(Core::Duration now)
         return;
     }
     const float worldClock = static_cast<float>(std::chrono::duration<double, std::milli>(now).count());
-    Actors::Drawing::UpdateGameItemGlowPulse(m_world.Runtime().itemRender, worldClock);
+    Actors::Drawing::UpdateGameItemGlowPulse(m_world.States().itemRender, worldClock);
 }
 
 void GameClient::AfterSceneFrame(Core::Duration now)
@@ -388,7 +388,7 @@ Core::Expected<void, std::string> GameClient::AfterSceneStep()
         return {};
     }
     if (auto clocks =
-            Chat::StepTheMessageClocks(m_world, m_world.Runtime().chat, m_devices.textMeasure, m_devices.screen());
+            Chat::StepTheMessageClocks(m_world, m_world.States().chat, m_devices.textMeasure, m_devices.screen());
         !clocks.HasValue())
     {
         return clocks;

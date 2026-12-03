@@ -15,7 +15,7 @@
 #include "FrontEnd/LoginModels.h"
 #include "FrontEnd/SelectionState.h"
 #include "Kernel/WorldEntryResources.h"
-#include "Kernel/WorldRuntime.h"
+#include "Session/RuntimeStates.h"
 #include "Kernel/WorldState.h"
 #include "Ui/MessageArea.h"
 #include "Camera/GameCamera.h"
@@ -80,7 +80,7 @@ struct Stage
     }
 
     Client::Kernel::WorldState world;
-    Client::FrontEnd::SelectionState selection{world, world.Runtime().guild};
+    Client::FrontEnd::SelectionState selection{world, world.States().guild};
     Client::Camera::GameCamera camera;
     Client::Camera::GameCameraInput cameraInput;
     Client::Models::ClothWorld cloth{.random = CrtRandom(0x1357)};
@@ -93,7 +93,7 @@ struct Stage
     Client::Core::Log log{sink, Client::Core::LogLevel::Debug};
     Client::Render::SpriteBatch sprites;
     Client::Tests::RecordingTextDrawer text{sprites};
-    Client::Chat::ChatMessages messages{world, world.Runtime().chat, text,
+    Client::Chat::ChatMessages messages{world, world.States().chat, text,
                                         [] { return Client::Core::PixelSize{640, 480}; }};
     // Made-up texts 487 to 491 (0x76e0c90, 0x76e0dbc, 0x76e0ee8, 0x76e1014 and 0x76e1140).
     Client::Tables::TextTable texts =
@@ -130,7 +130,7 @@ TEST(PkLevelReplyTest, EachLevelKeepsItsStateAndNamesItInTheChat)
         const Client::Kernel::ActorState& actor = stage->world.Actors()[ChosenSlot];
         EXPECT_EQ(actor.pk, tested.level);
         EXPECT_EQ(actor.level, tested.word1d6);
-        const auto& entries = stage->world.Runtime().chat.log.entries;
+        const auto& entries = stage->world.States().chat.log.entries;
         if (tested.type < 0)
         {
             EXPECT_TRUE(entries.empty());
@@ -152,8 +152,8 @@ TEST(PkLevelReplyTest, AnUnknownKeyWritesThePhantomRecord)
     ASSERT_TRUE(applied.HasValue()) << applied.Error();
     EXPECT_EQ(stage->world.Actors()[ChosenSlot].pk, 0);
     EXPECT_EQ(stage->world.Actors()[400].pk, 3);
-    ASSERT_EQ(stage->world.Runtime().chat.log.entries.size(), 1u);
-    EXPECT_EQ(stage->world.Runtime().chat.log.entries[0].text, "civil");
+    ASSERT_EQ(stage->world.States().chat.log.entries.size(), 1u);
+    EXPECT_EQ(stage->world.States().chat.log.entries[0].text, "civil");
 }
 
 // 0x555190 is the chat's (Kernel::IOnScreenMessages): without it the state is kept and the notice stops.
@@ -168,7 +168,7 @@ TEST(PkLevelReplyTest, WithoutTheOnScreenMessagesTheNoticeStops)
     ASSERT_FALSE(applied.HasValue());
     EXPECT_NE(applied.Error().find("0x4d3bf6"), std::string::npos) << applied.Error();
     EXPECT_EQ(stage->world.Actors()[ChosenSlot].pk, 3);
-    EXPECT_TRUE(stage->world.Runtime().chat.log.entries.empty());
+    EXPECT_TRUE(stage->world.States().chat.log.entries.empty());
 }
 
 // 0x4d3c19 and 0x4d3c6a: the sprintf of 5 and 6 goes to a 0x20-byte stack buffer ([EBP − 0x20]): one that does not fit

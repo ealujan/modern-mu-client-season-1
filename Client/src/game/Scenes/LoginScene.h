@@ -352,7 +352,7 @@ private:
     std::optional<Render::Frame::SceneWorld> m_world;
     Assets::LoadedWorld m_terrain;
     // The terrain's block range with the login camera (0x5fbb00): the loading initializes it; each draw updates it for
-    // the next step. The trapezoid (0x5fb570) is WorldRuntime's global.
+    // the next step. The trapezoid (0x5fb570) is the world's global.
     Terrain::TerrainRange m_terrainRange;
     Render::Camera3D m_drawnCamera;
     // The light alone, if the terrain could not be read and its light could (Terrain::LoadTerrainLighting).

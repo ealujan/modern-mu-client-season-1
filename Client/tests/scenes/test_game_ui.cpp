@@ -18,7 +18,7 @@
 #include "Items/InventoryMoves.h"
 #include "Player/ItemSetState.h"
 #include "Kernel/OwnInventory.h"
-#include "Kernel/WorldRuntime.h"
+#include "Session/RuntimeStates.h"
 #include "Kernel/WorldState.h"
 #include "Ui/ChatInput.h"
 #include "Ui/ChatLog.h"
@@ -763,7 +763,7 @@ TEST(GameUiTest, TheDigitsDoNotChooseWithTheMoneyDialog)
 TEST(GameUiTest, TheSiegePanelTogglesWithTabAndTakesTheMouse)
 {
     SteppingUi tested;
-    auto& runtime = tested.world.Runtime();
+    auto& runtime = tested.world.States();
     runtime.castleSiege.siegePanelKind = std::uint8_t{0};
     ASSERT_TRUE(tested.Step(0x1ea, 0x104).HasValue());
     EXPECT_EQ(tested.Ui().mouseOnUi, 1);
@@ -787,7 +787,7 @@ TEST(GameUiTest, TheSiegeTabWaitsForTheCanonicalTextInputGateWithoutConsumingIts
     for (int blocked = 0; blocked < 8; ++blocked)
     {
         auto tested = std::make_unique<SteppingUi>();
-        auto& runtime = tested->world.Runtime();
+        auto& runtime = tested->world.States();
         runtime.castleSiege.siegePanelKind = std::uint8_t{0};
         auto& field = tested->world.Panels().delegated.panelDialog;
         if (blocked == 0)
@@ -829,7 +829,7 @@ TEST(GameUiTest, TheSiegeTabWaitsForTheCanonicalTextInputGateWithoutConsumingIts
 TEST(GameUiTest, APanelDialogWithoutTextStillAllowsTheSiegeTab)
 {
     auto tested = std::make_unique<SteppingUi>();
-    auto& runtime = tested->world.Runtime();
+    auto& runtime = tested->world.States();
     runtime.castleSiege.siegePanelKind = std::uint8_t{0};
     tested->world.Panels().delegated.panelDialog.opened = 1;
     tested->world.Panels().delegated.panelDialog.flags = Client::Ui::PanelDialogTimed;
@@ -844,7 +844,7 @@ TEST(GameUiTest, APanelDialogWithoutTextStillAllowsTheSiegeTab)
 TEST(GameUiTest, TheSiegePanelPagesAndFades)
 {
     SteppingUi tested;
-    auto& runtime = tested.world.Runtime();
+    auto& runtime = tested.world.States();
     runtime.castleSiege.siegePanelKind = std::uint8_t{0};
     const auto& panel = runtime.castleSiege.siegePanel;
     tested.Click();
@@ -1070,7 +1070,7 @@ TEST(GameUiTest, TheMouseOverTheSetLabelOpensTheSetWindow)
 TEST(GameUiTest, PageUpAndPageDownScrollTheChatLog)
 {
     SteppingUi tested;
-    auto& log = tested.world.Runtime().chat.log;
+    auto& log = tested.world.States().chat.log;
     tested.Ui().chatModes.placement = 1;
     for (int i = 0; i < 20; ++i)
         log.entries.push_back(Client::Ui::ChatEntry{.name = "", .text = "x", .type = 0});
@@ -1174,7 +1174,7 @@ TEST(GameUiTest, TheFunctionKeysChangeTheChatModes)
     Press(tested.input, Key::F4);
     ASSERT_TRUE(keys().HasValue());
     EXPECT_EQ(tested.Ui().chatModes.placement, 1);
-    EXPECT_EQ(tested.world.Runtime().chat.log.rows, 3);
+    EXPECT_EQ(tested.world.States().chat.log.rows, 3);
     EXPECT_EQ(tested.world.Hud().chatFrame.x, 0xba);
     EXPECT_EQ(tested.world.Hud().chatFrame.y, 0x1a4);
 }
@@ -1261,7 +1261,7 @@ TEST(GameUiTest, AltAndADigitSayTheMacro)
     const TypedLetters letters;
     std::vector<Client::Protocol::Outgoing> sent;
     const Client::Chat::GameChatContext chat{.world = tested.world,
-                                             .chat = tested.world.Runtime().chat,
+                                             .chat = tested.world.States().chat,
                                              .random = tested.random,
                                              .texts = &texts,
                                              .measure = &letters,

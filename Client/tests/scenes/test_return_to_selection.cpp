@@ -44,7 +44,7 @@
 #include "Social/SocialState.h"
 #include "Session/WorldEntry.h"
 #include "Kernel/WorldMap.h"
-#include "Kernel/WorldRuntime.h"
+#include "Session/RuntimeStates.h"
 #include "Kernel/BattleScores.h"
 #include "Kernel/GameContext.h"
 #include "Kernel/WorldState.h"
@@ -144,7 +144,7 @@ struct Returning
     std::filesystem::path dataRoot;
     Client::Kernel::WorldState world;
     Client::Session::ModuleStates states;
-    Client::FrontEnd::SelectionState selection{world, world.Runtime().guild};
+    Client::FrontEnd::SelectionState selection{world, world.States().guild};
     Client::Camera::GameCamera camera;
     Client::Camera::GameCameraInput cameraInput;
     Client::Models::ClothWorld cloth;
@@ -297,7 +297,7 @@ TEST(ReturnToSelectionWithoutDataTest, WithTheOwnRecordOpenTheReturnDrawsNoRand)
 TEST(ReturnToSelectionWithoutDataTest, TheReturnForgetsThePets)
 {
     const auto tested = std::make_unique<Returning>(std::filesystem::path{}, Seed);
-    Client::Kernel::WorldRuntime& runtime = tested->world.Runtime();
+    Client::Session::RuntimeStates& runtime = tested->world.States();
     runtime.petWindow.tab = 1;
     tested->world.Panels().delegated.pet = 2;
     tested->world.PetStats()[1].level = 30;
@@ -352,7 +352,7 @@ TEST(ReturnToSelectionWithoutDataTest, TheReturnEmptiesThePersonalShops)
 TEST(ReturnToSelectionWithoutDataTest, TheQuestsGoBackToTheirStart)
 {
     const auto tested = std::make_unique<Returning>(std::filesystem::path{}, Seed);
-    auto& runtime = tested->world.Runtime();
+    auto& runtime = tested->world.States();
     runtime.quest.characterClass = 1;
     runtime.quest.current = 2;
     runtime.quest.states[0] = 0xaa;
@@ -366,11 +366,11 @@ TEST(ReturnToSelectionWithoutDataTest, TheQuestsGoBackToTheirStart)
     EXPECT_EQ(tested->world.Panels().delegated.quest, 0);
 }
 
-// 0x4c268a..0x4c26d2: what the quest reset leaves (AR3.2 moves the quests out of WorldRuntime).
+// 0x4c268a..0x4c26d2: what the quest reset leaves (AR3.2 moved the quests out of the world).
 TEST(ReturnToSelectionWithoutDataTest, TheQuestResetLeavesTheEvolutionTheRecordsAndTheZen)
 {
     const auto tested = std::make_unique<Returning>(std::filesystem::path{}, Seed);
-    Client::Quests::QuestState& quest = tested->world.Runtime().quest;
+    Client::Quests::QuestState& quest = tested->world.States().quest;
     quest.evolution = 1;
     quest.flags = {1, 2, 3, 4};
     quest.reached = 5;
@@ -402,7 +402,7 @@ TEST(ReturnToSelectionWithoutDataTest, TheQuestResetLeavesTheEvolutionTheRecords
 TEST(ReturnToSelectionWithoutDataTest, TheReturnEmptiesOnlyTheGuildNotice)
 {
     const auto tested = std::make_unique<Returning>(std::filesystem::path{}, Seed);
-    Client::Guild::GuildState& guild = tested->world.Runtime().guild;
+    Client::Guild::GuildState& guild = tested->world.States().guild;
     guild.tableCount = 1;
     guild.memberCount = 2;
     guild.score = 3;
@@ -411,7 +411,7 @@ TEST(ReturnToSelectionWithoutDataTest, TheReturnEmptiesOnlyTheGuildNotice)
     guild.warType = 1;
     guild.warTeam = 2;
     guild.rival[0] = 'R';
-    tested->world.Runtime().events.battleScores = Client::Kernel::BattleScores{.ours = 5, .theirs = 6};
+    tested->world.States().events.battleScores = Client::Kernel::BattleScores{.ours = 5, .theirs = 6};
     guild.rivalIndex = 7;
     guild.heroGuildIndex = 8;
     guild.heroGuildStatus = 9;
@@ -437,8 +437,8 @@ TEST(ReturnToSelectionWithoutDataTest, TheReturnEmptiesOnlyTheGuildNotice)
     EXPECT_EQ(guild.warType, 1);
     EXPECT_EQ(guild.warTeam, 2);
     EXPECT_EQ(guild.rival[0], 'R');
-    EXPECT_EQ(tested->world.Runtime().events.battleScores.ours, 5);
-    EXPECT_EQ(tested->world.Runtime().events.battleScores.theirs, 6);
+    EXPECT_EQ(tested->world.States().events.battleScores.ours, 5);
+    EXPECT_EQ(tested->world.States().events.battleScores.theirs, 6);
     EXPECT_EQ(guild.rivalIndex, 7);
     EXPECT_EQ(guild.heroGuildIndex, 8);
     EXPECT_EQ(guild.heroGuildStatus, 9);
@@ -455,7 +455,7 @@ TEST(ReturnToSelectionWithoutDataTest, TheReturnEmptiesOnlyTheGuildNotice)
 TEST(ReturnToSelectionWithoutDataTest, TheReturnRestartsTheSiegeClockAndKeepsTheCastle)
 {
     const auto tested = std::make_unique<Returning>(std::filesystem::path{}, Seed);
-    Client::Kernel::WorldRuntime& runtime = tested->world.Runtime();
+    Client::Session::RuntimeStates& runtime = tested->world.States();
     auto& clock = runtime.castleSiege.siegeBattleUi.clock;
     clock = {.blink = 0, .x = 1, .y = 2, .hours = 3, .minutes = 4, .blinkTime = 5.0f, .tick = 6};
     runtime.castleSiege.siegeBattleUi.gateKey = 7;
@@ -505,7 +505,7 @@ TEST(ReturnToSelectionWithoutDataTest, TheReturnRestartsTheSiegeClockAndKeepsThe
 TEST(ReturnToSelectionWithoutDataTest, TheReturnKeepsTheTradeAndEmptiesThePartyAndTheDuel)
 {
     const auto tested = std::make_unique<Returning>(std::filesystem::path{}, Seed);
-    Client::Kernel::WorldRuntime& runtime = tested->world.Runtime();
+    Client::Session::RuntimeStates& runtime = tested->world.States();
     tested->world.Trade().otherLevel = 1;
     tested->world.Trade().ownMoney = 2;
     tested->world.Trade().ownOk = 1;
@@ -547,7 +547,7 @@ TEST(ReturnToSelectionWithoutDataTest, TheReturnKeepsTheTradeAndEmptiesThePartyA
 TEST(ReturnToSelectionWithoutDataTest, TheReturnResetsTheGlobalsOf0x4c2480)
 {
     const auto tested = std::make_unique<Returning>(std::filesystem::path{}, Seed);
-    Client::Kernel::WorldRuntime& runtime = tested->world.Runtime();
+    Client::Session::RuntimeStates& runtime = tested->world.States();
     tested->world.GuildBattle().guildWarOutcome.present = 1;
     tested->world.GuildBattle().guildWarOutcome.firstName[0] = 'A';
     tested->world.GuildBattle().guildWarOutcome.secondScore = 3;
@@ -599,17 +599,17 @@ TEST(ReturnToSelectionWithoutDataTest, TheReturnResetsTheGlobalsOf0x4c2480)
 TEST(ReturnToSelectionWithoutDataTest, TheReturnKeepsTheNpcWindows)
 {
     const auto tested = std::make_unique<Returning>(std::filesystem::path{}, Seed);
-    tested->world.Runtime().chaosMix.chaosRates[0] = 1;
+    tested->world.States().chaosMix.chaosRates[0] = 1;
     tested->world.NpcGrids().chaosMixState = 2;
-    tested->world.Runtime().chaosMix.field7d2dc9d = 3;
+    tested->world.States().chaosMix.field7d2dc9d = 3;
     tested->world.WarehouseLock().locked = 1;
     tested->world.WarehouseLock().field78abb1c = 4;
 
     ASSERT_TRUE(ApplyReturnToSelection(tested->Resources()).HasValue());
 
-    EXPECT_EQ(tested->world.Runtime().chaosMix.chaosRates[0], 1);
+    EXPECT_EQ(tested->world.States().chaosMix.chaosRates[0], 1);
     EXPECT_EQ(tested->world.NpcGrids().chaosMixState, 2);
-    EXPECT_EQ(tested->world.Runtime().chaosMix.field7d2dc9d, 3);
+    EXPECT_EQ(tested->world.States().chaosMix.field7d2dc9d, 3);
     EXPECT_EQ(tested->world.WarehouseLock().locked, 1);
     EXPECT_EQ(tested->world.WarehouseLock().field78abb1c, 4);
 }
@@ -620,12 +620,12 @@ TEST(ReturnToSelectionWithoutDataTest, TheReturnForgetsThePickedTargets)
 {
     const auto tested = std::make_unique<Returning>(std::filesystem::path{}, Seed);
     tested->world.SelectedTargets() = {3, 4, 5, 6, 1};
-    tested->world.Runtime().movement.followTarget = 7;
+    tested->world.States().movement.followTarget = 7;
 
     ASSERT_TRUE(ApplyReturnToSelection(tested->Resources()).HasValue());
 
     EXPECT_EQ(tested->world.SelectedTargets(), (std::array<std::int32_t, 5>{-1, -1, -1, -1, -1}));
-    EXPECT_EQ(tested->world.Runtime().movement.followTarget, -1);
+    EXPECT_EQ(tested->world.States().movement.followTarget, -1);
 }
 
 // 0x510f70 compares the key signed (movsx at 0x510f8a): with −1, key 0x7fff dies and 0xffff does not; the dead stay
@@ -676,7 +676,7 @@ TEST(ReturnToSelectionPoolsTest, ReleasesTheLiveFlagsWithoutReplacingRetainedRec
 TEST(ReturnToSelectionWithoutDataTest, TheTwoClosesObserveTheirOwnNativeResetCheckpoints)
 {
     const auto tested = std::make_unique<Returning>(std::filesystem::path{}, Seed);
-    auto& runtime = tested->world.Runtime();
+    auto& runtime = tested->world.States();
     tested->world.CurrentMap() = Client::Maps::MapId{30};
     runtime.movement.followTarget = 17;
     runtime.quest.current = 2;
@@ -738,7 +738,7 @@ public:
 TEST(ReturnToSelectionWithoutDataTest, AnOccupiedTrainerWarnsSkipsTheSecondCloseAndContinuesTheReset)
 {
     const auto tested = std::make_unique<Returning>(std::filesystem::path{}, Seed);
-    auto& runtime = tested->world.Runtime();
+    auto& runtime = tested->world.States();
     tested->world.NpcGrids().trainerBox[31].id = 1;
     tested->world.NpcGrids().trainerBox[31].occupied = 0; // 449c10 mira eltipo, no occupied.
     tested->world.Panels().delegated.trainer = 3;

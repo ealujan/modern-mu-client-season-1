@@ -19,7 +19,7 @@
 #include "Hud/GameHud.h"
 #include "Ui/GameUiContext.h"
 #include "Kernel/OwnCharacterRecord.h"
-#include "Kernel/WorldRuntime.h"
+#include "Session/RuntimeStates.h"
 #include "Kernel/WorldState.h"
 #include "Ui/GameUiState.h"
 #include "Ui/PanelRegistry.h"
@@ -122,7 +122,7 @@ protected:
     GameMoveWindowTest() : m_world(std::make_unique<WorldState>()), m_text(m_sprites)
     {
         m_sprites.Begin(Screen640);
-        Client::Kernel::WorldRuntime& runtime = m_world->Runtime();
+        Client::Session::RuntimeStates& runtime = m_world->States();
         m_world->Panels().overlayMode = Client::Ui::MoveOverlayMode;
         // Three destinations: the first passes; the second asks for more level; the third, more zen.
         runtime.tables.moves = {Destination(1, "Campo", 10, 100), Destination(2, "Bosque", 50, 100),
@@ -135,7 +135,7 @@ protected:
     Client::Core::Expected<void, std::string> Step(std::int32_t x, std::int32_t y, bool withChat = true)
     {
         const Client::Chat::GameChatContext chat{.world = *m_world,
-                                                 .chat = m_world->Runtime().chat,
+                                                 .chat = m_world->States().chat,
                                                  .random = m_random,
                                                  .texts = &m_texts,
                                                  .send = [this](Client::Protocol::Outgoing packet)
@@ -148,7 +148,7 @@ protected:
                                                             .screen = Screen640,
                                                             .chat = withChat ? &chat : nullptr,
                                                             .texts = &m_texts},
-                                              m_world->Runtime().tables);
+                                              m_world->States().tables);
     }
 
     Client::Core::Expected<void, std::string> Draw(std::int32_t x, std::int32_t y)
@@ -350,7 +350,7 @@ TEST_F(GameMoveWindowTest, TheWindowDrawsItsDestinations)
 // signed (_itoa).
 TEST_F(GameMoveWindowTest, TheHighlightNeedsAnAllowedRowAndAFreeMouse)
 {
-    m_world->Runtime().tables.moves[1].zen = 0x80000000u;
+    m_world->States().tables.moves[1].zen = 0x80000000u;
     ASSERT_TRUE(Draw(50, 60).HasValue());
     EXPECT_EQ(ColorQuadsOf(m_sprites).size(), 2U);
     EXPECT_EQ(m_text.texts[9].text, "-2147483648");
@@ -364,7 +364,7 @@ TEST_F(GameMoveWindowTest, TheHighlightNeedsAnAllowedRowAndAFreeMouse)
 // With no destinations, the background 60 high and the 1002 at 60 − 14 − 5; without Text.bmd, it stops.
 TEST_F(GameMoveWindowTest, AnEmptyListDrawsTheFrameAndTheClose)
 {
-    m_world->Runtime().tables.moves.clear();
+    m_world->States().tables.moves.clear();
     ASSERT_TRUE(Draw(0, 0).HasValue());
     ASSERT_EQ(m_text.texts.size(), 5U);
     EXPECT_EQ(m_text.texts[4].text, "Salir");

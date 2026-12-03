@@ -4,7 +4,7 @@
 #include "CastleSiege/CastleSiegeState.h"
 #include "Crt/CrtRandom.h"
 #include "Kernel/ActorState.h"
-#include "Kernel/WorldRuntime.h"
+#include "Session/RuntimeStates.h"
 #include "Kernel/WorldState.h"
 #include "Render/Frame/ITextDrawer.h"
 #include "Render/SpriteBatch.h"
@@ -21,7 +21,7 @@ inline Ui::GameHudContext HudContextOf(Kernel::WorldState& world, Crt::CrtRandom
                                        Render::Frame::ITextDrawer& text)
 {
     Kernel::ActorState& hero = world.Hero();
-    Kernel::WorldRuntime& runtime = world.Runtime();
+    Session::RuntimeStates& runtime = world.States();
     return Ui::GameHudContext{.world = world,
                               .random = random,
                               .ownRecordDepth = world.OwnRecordDepth(),

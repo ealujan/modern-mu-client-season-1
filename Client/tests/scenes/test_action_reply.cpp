@@ -21,7 +21,7 @@
 #include "Monsters/ModelBody.h"
 #include "FrontEnd/SelectionState.h"
 #include "Kernel/WorldEntryResources.h"
-#include "Kernel/WorldRuntime.h"
+#include "Session/RuntimeStates.h"
 #include "Kernel/WorldState.h"
 #include "Actors/Emote.h"
 #include "Camera/GameCamera.h"
@@ -167,7 +167,7 @@ protected:
 
     std::unique_ptr<Client::Kernel::WorldState> m_world = std::make_unique<Client::Kernel::WorldState>();
     Client::Session::ModuleStates m_states;
-    Client::FrontEnd::SelectionState m_selection{*m_world, m_world->Runtime().guild};
+    Client::FrontEnd::SelectionState m_selection{*m_world, m_world->States().guild};
     Client::Camera::GameCamera m_camera;
     Client::Camera::GameCameraInput m_input;
     Client::Models::ClothWorld m_cloth;
@@ -678,7 +678,7 @@ TEST_F(ActionReplyTest, AnElfTakesTheElfActionOfAnAddedEmote)
         std::uint8_t action;
     };
     m_models.player.actions.resize(210);
-    m_world->Runtime().tables.addedEmotes = {
+    m_world->States().tables.addedEmotes = {
         {.action = 205, .elfAction = 207, .keysPerStep = 0.32f, .repeats = true, .triggers = {"wave"}}};
     const std::vector<Played> cases = {{0, 205}, {ElfClass, 207}};
     for (const auto& [characterClass, played] : cases)

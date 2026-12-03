@@ -9,7 +9,7 @@
 #include "Protocol/FrontEnd/CharacterList.h"
 #include "Models/Cloth.h"
 #include "Guild/GuildState.h"
-#include "Kernel/WorldRuntime.h"
+#include "Session/RuntimeStates.h"
 #include "Kernel/WorldState.h"
 #include "Particles/Particles.h"
 #include "Camera/GameCamera.h"
@@ -92,7 +92,7 @@ protected:
 
     WorldState m_world;
     Client::Terrain::TerrainState m_terrain;
-    SelectionState m_state{m_world, m_world.Runtime().guild};
+    SelectionState m_state{m_world, m_world.States().guild};
     Client::Camera::GameCamera m_camera;
     Client::Camera::GameCameraInput m_input;
 };
@@ -120,7 +120,7 @@ TEST_F(SelectionStateTest, ConstructionReadsTheInitialCellBeforePlacingTheSlot)
 // by the published hero's guild, before building the characters (0x4c1800 inline).
 TEST_F(SelectionStateTest, TheListEndsTheWarAndMarksTheHerosGuild)
 {
-    Client::Guild::GuildState& guild = m_world.Runtime().guild;
+    Client::Guild::GuildState& guild = m_world.States().guild;
     guild.warOn = 1;
     guild.warType = 1;
     guild.rivalIndex = 4;
@@ -323,7 +323,7 @@ TEST_F(SelectionStateTest, TheOffsetUsesTheExactWorldGuardAndWorldEightOrTen)
     {
         SCOPED_TRACE(test.map);
         WorldState world;
-        SelectionState state(world, world.Runtime().guild);
+        SelectionState state(world, world.States().guild);
         state.BeginSelection();
         state.RetainTerrain(Client::Maps::MapId{test.map}, TerrainOf(100.0f));
         ASSERT_TRUE(state.ApplyCharacterList(List({Entry(0, true)}), m_camera, m_input).HasValue());
@@ -492,7 +492,7 @@ TEST_F(SelectionStateTest, TheFiveSlotsAreTheFirstRecordsOfTheDurablePool)
 }
 
 // Whoever calls 0x61a560 first writes the current world (DAT_006c9dd0, 05 "La carpeta de cada mapa"): the tables
-// leave it in the pool's WorldRuntime, not in a copy of the selection.
+// leave it in the pool's world, not in a copy of the selection.
 TEST_F(SelectionStateTest, TheTablesWriteTheLiveMapOfTheWorldState)
 {
     EXPECT_EQ(Client::Maps::Number(m_world.CurrentMap()), 55);
@@ -507,7 +507,7 @@ TEST_F(SelectionStateTest, TheTablesWriteTheLiveMapOfTheWorldState)
 TEST_F(SelectionStateTest, MissingTablesFailExplicitlyEvenWhenTheSceneSkipsHeight)
 {
     WorldState world;
-    SelectionState state(world, world.Runtime().guild);
+    SelectionState state(world, world.States().guild);
     state.SetScene(CullingScene::Other);
     const CharacterList events = List({Entry()});
     const auto applied = state.ApplyCharacterList(events, m_camera, m_input);
@@ -662,7 +662,7 @@ TEST_F(GoldenSelectionStateTest, TheFirstListUsesLoginTablesAndOnlyTheNextConstr
 {
     WorldState world;
     Client::Terrain::TerrainState terrain;
-    SelectionState state(world, world.Runtime().guild);
+    SelectionState state(world, world.States().guild);
     Client::Camera::GameCamera camera;
     Client::Camera::GameCameraInput input;
     state.BeginSelection();
@@ -691,7 +691,7 @@ TEST_F(GoldenSelectionStateTest, AnEmptyListLoads54WithoutInventingHeroConstruct
 {
     WorldState world;
     Client::Terrain::TerrainState terrain;
-    SelectionState state(world, world.Runtime().guild);
+    SelectionState state(world, world.States().guild);
     Client::Camera::GameCamera camera;
     Client::Camera::GameCameraInput input;
     input.hero = {7.0f, 8.0f, 9.0f};

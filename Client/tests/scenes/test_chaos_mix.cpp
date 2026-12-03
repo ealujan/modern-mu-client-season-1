@@ -8,7 +8,7 @@
 #include "Kernel/NpcGrids.h"
 #include "Kernel/OwnCharacterRecord.h"
 #include "Kernel/OwnInventory.h"
-#include "Kernel/WorldRuntime.h"
+#include "Session/RuntimeStates.h"
 #include "Kernel/WorldState.h"
 #include "Kernel/ItemState.h"
 
@@ -160,7 +160,7 @@ protected:
 
     [[nodiscard]] std::int32_t Kind()
     {
-        auto kind = Client::ChaosMix::ChaosMixKind(*m_world, m_world->Runtime().chaosMix, m_random, &m_items);
+        auto kind = Client::ChaosMix::ChaosMixKind(*m_world, m_world->States().chaosMix, m_random, &m_items);
         EXPECT_TRUE(kind.HasValue()) << kind.Error();
         return kind.HasValue() ? kind.Value() : 0x7fff;
     }
@@ -172,7 +172,7 @@ protected:
 
     Client::ChaosMix::ChaosMixState& Mix()
     {
-        return m_world->Runtime().chaosMix;
+        return m_world->States().chaosMix;
     }
 
     std::unique_ptr<WorldState> m_world;

@@ -8,7 +8,7 @@
 #include "Protocol/Events/Events.h"
 #include "Protocol/Outgoing.h"
 #include "ChaosMix/ChaosMixState.h"
-#include "Kernel/WorldRuntime.h"
+#include "Session/RuntimeStates.h"
 #include "Kernel/WorldState.h"
 #include "Ui/MessageArea.h"
 
@@ -57,7 +57,7 @@ struct Stage
 {
     explicit Stage(std::int32_t map, std::int32_t mode)
     {
-        auto& runtime = world.Runtime();
+        auto& runtime = world.States();
         world.CurrentMap() = Client::Maps::MapId{map};
         world.Dialogs().current = WaitingDialog;
         Client::ChaosMix::ChaosMixState& mix = runtime.chaosMix;
@@ -71,10 +71,10 @@ struct Stage
     [[nodiscard]] Client::Core::Expected<void, std::string> Answer(Client::Network::Subcode subcode, int result)
     {
         const Client::Events::In::EventPacketContext context{.world = world,
-                                                             .events = world.Runtime().events,
-                                                             .chat = world.Runtime().chat,
-                                                             .chaosMix = world.Runtime().chaosMix,
-                                                             .tables = world.Runtime().tables,
+                                                             .events = world.States().events,
+                                                             .chat = world.States().chat,
+                                                             .chaosMix = world.States().chaosMix,
+                                                             .tables = world.States().tables,
                                                              .random = random,
                                                              .texts = &texts,
                                                              .measure = &measure,
@@ -91,7 +91,7 @@ struct Stage
     [[nodiscard]] std::vector<std::string> Messages() const
     {
         std::vector<std::string> messages;
-        for (const Client::Ui::MessageAreaRow& row : world.Runtime().chat.area.rows)
+        for (const Client::Ui::MessageAreaRow& row : world.States().chat.area.rows)
         {
             if (row.type == Client::Ui::SystemMessage && !row.text.empty())
                 messages.push_back(row.text);
@@ -101,7 +101,7 @@ struct Stage
 
     [[nodiscard]] Client::ChaosMix::ChaosMixState& Mix()
     {
-        return world.Runtime().chaosMix;
+        return world.States().chaosMix;
     }
 
     Client::Kernel::WorldState world;

@@ -92,7 +92,7 @@
 #include "Effects/ParticleDrawServices.h"
 #include "Particles/SpriteDrawing.h"
 #include "Weather/LeafDrawing.h"
-#include "Kernel/WorldRuntime.h"
+#include "Session/RuntimeStates.h"
 #include "Kernel/WorldState.h"
 #include "Effects/WizardEffects.h"
 #include "Terrain/DynamicWorldLight.h"
@@ -539,7 +539,7 @@ StageResult LoginScene::ArmTheWindows(EnterFrame& /*entry*/)
     m_notice.Close();
     m_escape.Arm(Ui::NewUiMode::Login);
     // 0x644120 with the globals (0x6446e0) and 0x63f020, which reads credit.bmd (in MuRet, GameData).
-    m_options.Arm(Hud::OptionsSettingsOf(CharacterWorld(), CharacterWorld().Runtime().chat));
+    m_options.Arm(Hud::OptionsSettingsOf(CharacterWorld(), CharacterWorld().States().chat));
     m_credits.Arm();
     ReleaseTheIllustrations();
     // 0x65f300: each one at the head, in this order: the notice, the Esc one, the options, the bar, the list, the
@@ -569,7 +569,7 @@ StageResult LoginScene::EmptyTheMessages(EnterFrame& /*entry*/)
     m_messageFrames = {};
     if (m_context.world == nullptr)
         return FrameFlow::Next;
-    return Then(Chat::AddTheEmptyMessages(*m_context.world, m_context.world->Runtime().chat, m_context.textMeasure));
+    return Then(Chat::AddTheEmptyMessages(*m_context.world, m_context.world->States().chat, m_context.textMeasure));
 }
 
 // 0x634bf0..0x634c2e: the commands window ([0x6e592c]) closed and without a command.
@@ -1396,7 +1396,7 @@ void LoginScene::AddTheMessage(std::size_t index, std::span<const std::string_vi
         return;
     }
     const std::string text = Ui::PlaceArguments(Ui::TextAt(m_texts, index).value_or(std::string_view{}), arguments);
-    if (auto added = Chat::AddGameMessage(*m_context.world, m_context.world->Runtime().chat, *m_context.textMeasure,
+    if (auto added = Chat::AddGameMessage(*m_context.world, m_context.world->States().chat, *m_context.textMeasure,
                                           m_screen, {}, text, Ui::SystemMessage);
         !added.HasValue())
     {
@@ -1603,7 +1603,7 @@ void LoginScene::StepTheWindows(const Input::InputState& input)
             {
                 if (const std::optional<FrontEnd::OptionsEvent> event =
                         m_options.Step(input, m_screen, StepMs,
-                                       Hud::OptionsSettingsOf(CharacterWorld(), CharacterWorld().Runtime().chat), turn))
+                                       Hud::OptionsSettingsOf(CharacterWorld(), CharacterWorld().States().chat), turn))
                 {
                     OnOptionsEvent(*event);
                 }
@@ -1641,7 +1641,7 @@ void LoginScene::StepTheWindows(const Input::InputState& input)
 void LoginScene::OnOptionsEvent(const FrontEnd::OptionsEvent& event)
 {
     // The close button (without sound) and Esc (with the 0x19) already closed them.
-    Hud::ApplyOption(CharacterWorld(), CharacterWorld().Runtime().chat, event);
+    Hud::ApplyOption(CharacterWorld(), CharacterWorld().States().chat, event);
     if (event.kind == FrontEnd::OptionsEvent::Kind::Volume)
         CharacterWorld().SetSoundVolume(static_cast<std::uint8_t>(event.value));
 }
@@ -1918,7 +1918,7 @@ StageResult LoginScene::DrawTheWindows(DrawFrame& draw)
         else if (window == &m_options)
         {
             m_options.Draw(sprites, canvas.text, canvas.screen,
-                           Hud::OptionsSettingsOf(CharacterWorld(), CharacterWorld().Runtime().chat));
+                           Hud::OptionsSettingsOf(CharacterWorld(), CharacterWorld().States().chat));
         }
         else if (window == &m_credits)
         {
@@ -2017,11 +2017,11 @@ void LoginScene::DrawTheCharacter(DrawFrame& draw, Kernel::ActorState& actor)
     const Actors::Drawing::ItemDrawResources itemResources{
         .frameClock = canvas.frameClock,
         .random = originalFrame ? m_context.cloth->random : projectedRandom.emplace(m_context.cloth->random),
-        .itemRender = originalFrame ? world.Runtime().itemRender : projectedItems.emplace(world.Runtime().itemRender),
+        .itemRender = originalFrame ? world.States().itemRender : projectedItems.emplace(world.States().itemRender),
         .sprites = m_sprites,
         .poseCarry = *draw.carry,
-        .modelState = originalFrame ? world.Runtime().worldObjects.modelState
-                                    : projectedModels.emplace(world.Runtime().worldObjects.modelState),
+        .modelState = originalFrame ? world.States().worldObjects.modelState
+                                    : projectedModels.emplace(world.States().worldObjects.modelState),
         .joints = world.DrawTail().joints,
         .effects = world.Map().effects,
         .map = world.CurrentMap(),
@@ -2095,7 +2095,7 @@ StageResult LoginScene::DrawTheObjects(DrawFrame& draw)
                                          },
                                          .retainedPose = carry,
                                          .publishProjectedPose = true,
-                                         .objectDrawCounter = &CharacterWorld().Runtime().worldObjects.drawCounter,
+                                         .objectDrawCounter = &CharacterWorld().States().worldObjects.drawCounter,
                                          .modelEffects = &CharacterWorld().Map().effects,
                                          .onFailure = [this](const std::string& error) { m_failure = error; }});
     return FrameFlow::Next;
@@ -2393,7 +2393,7 @@ void LoginScene::DrawTheMessages(Render::Frame::SceneCanvas& canvas, Kernel::Hud
         return;
     const Ui::Point mouse =
         m_context.input != nullptr ? Ui::MouseIn640x480(*m_context.input, canvas.screen) : Ui::Point{};
-    Chat::DrawTheMessages(*m_context.world, m_context.world->Runtime().chat, hud, canvas.sprites, canvas.text, mouse,
+    Chat::DrawTheMessages(*m_context.world, m_context.world->States().chat, hud, canvas.sprites, canvas.text, mouse,
                           false);
 }
 

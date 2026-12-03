@@ -12,7 +12,7 @@
 #include "Hud/GameUi.h"
 #include "ChaosMix/ChaosMixState.h"
 #include "Kernel/OwnInventory.h"
-#include "Kernel/WorldRuntime.h"
+#include "Session/RuntimeStates.h"
 #include "Kernel/WorldState.h"
 #include "Ui/Dialogs.h"
 #include "Ui/GameDialogs.h"
@@ -115,7 +115,7 @@ public:
     [[nodiscard]] std::vector<std::string> Errors() const
     {
         std::vector<std::string> errors;
-        for (const Client::Ui::MessageAreaRow& row : world->Runtime().chat.area.rows)
+        for (const Client::Ui::MessageAreaRow& row : world->States().chat.area.rows)
         {
             if (row.type == 2 && !row.text.empty())
                 errors.push_back(row.text);
@@ -123,13 +123,13 @@ public:
         return errors;
     }
 
-    [[nodiscard]] Client::Kernel::WorldRuntime& Runtime()
+    [[nodiscard]] Client::Session::RuntimeStates& States()
     {
-        return world->Runtime();
+        return world->States();
     }
     [[nodiscard]] Client::ChaosMix::JewelMixState& Jewels()
     {
-        return world->Runtime().chaosMix.jewels;
+        return world->States().chaosMix.jewels;
     }
 
     std::unique_ptr<WorldState> world = std::make_unique<WorldState>();
@@ -155,7 +155,7 @@ TEST(JewelMixDialogsTest, TheChaosMixModeButtonsLeaveTheModeAndClose)
     for (const std::int32_t map : Maps)
     {
         JewelMixDialogs tested(map);
-        auto& runtime = tested.Runtime();
+        auto& runtime = tested.States();
         const CrtRandom before = tested.random;
         tested.world->Dialogs().current = 0x8e;
         ASSERT_TRUE(tested.Click(MixButtonX, 240).HasValue());
@@ -184,7 +184,7 @@ TEST(JewelMixDialogsTest, TheMenuChoosesMixingOrUnmixingAndTheCloseSends31)
     for (const std::int32_t map : Maps)
     {
         JewelMixDialogs tested(map);
-        auto& runtime = tested.Runtime();
+        auto& runtime = tested.States();
         const CrtRandom before = tested.random;
         tested.world->Dialogs().current = 0xa1;
         tested.world->Mouse().updateTime = 3;
@@ -225,7 +225,7 @@ TEST(JewelMixDialogsTest, ChoosingTheSoulAndTwentyAsksAndTheYesSendsBc00)
     for (const std::int32_t map : Maps)
     {
         JewelMixDialogs tested(map);
-        auto& runtime = tested.Runtime();
+        auto& runtime = tested.States();
         const CrtRandom before = tested.random;
         tested.Fill(BlessJewel, 0, 5);
         tested.Fill(SoulJewel, 10, 20);
@@ -298,7 +298,7 @@ TEST(JewelMixDialogsTest, UnmixingSendsBc01WithTheSlotAndTheResultReturns)
     for (const std::int32_t map : Maps)
     {
         JewelMixDialogs tested(map);
-        auto& runtime = tested.Runtime();
+        auto& runtime = tested.States();
         tested.world->Inventory().cells[17].id = SoulBundle;
         auto& jewels = tested.Jewels();
         jewels.mode = 1;

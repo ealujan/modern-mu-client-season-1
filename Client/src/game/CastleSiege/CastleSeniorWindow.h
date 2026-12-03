@@ -1,5 +1,6 @@
 #pragma once
 
+#include "GameApi.h"
 #include "Ui/OldWindowBase.h"
 
 #include <array>
@@ -9,7 +10,7 @@
 // taxes and treasury live in CastleData. Here only the remaining own fields.
 namespace Client::CastleSiege
 {
-struct CastleSeniorWindow
+struct GAME_API CastleSeniorWindow
 {
     std::int32_t x = 0;
     std::int32_t y = 0;

@@ -9,7 +9,7 @@
 #include "Kernel/OwnCharacterRecord.h"
 #include "Kernel/OwnInventory.h"
 #include "Quests/QuestState.h"
-#include "Kernel/WorldRuntime.h"
+#include "Session/RuntimeStates.h"
 #include "Kernel/WorldState.h"
 #include "Ui/GameDialogs.h"
 #include "Kernel/ItemState.h"
@@ -83,10 +83,10 @@ struct Quests
         second.entries[0].classes = {0, 1, 0, 0, 0};
         second.entries[0].dialogs = {30, 31, 32, 33};
 
-        world.Runtime().tables.dialogs.assign(Client::Tables::DialogCount, {});
+        world.States().tables.dialogs.assign(Client::Tables::DialogCount, {});
         for (const std::int32_t index : {10, 11, 12, 13, 20, 30, 33})
-            PutText(world.Runtime().tables.dialogs[static_cast<std::size_t>(index)].text, "Un texto inventado");
-        auto& withAnswers = world.Runtime().tables.dialogs[10];
+            PutText(world.States().tables.dialogs[static_cast<std::size_t>(index)].text, "Un texto inventado");
+        auto& withAnswers = world.States().tables.dialogs[10];
         withAnswers.answerCount = 2;
         std::ranges::copy(std::string_view("Acepto"), withAnswers.answers[0].begin());
         std::ranges::copy(std::string_view("Ahora no"), withAnswers.answers[1].begin());
@@ -99,13 +99,13 @@ struct Quests
     }
     QuestState& Quest()
     {
-        return world.Runtime().quest;
+        return world.States().quest;
     }
     QuestContext Context()
     {
         return QuestContext{.world = world,
-                            .quest = world.Runtime().quest,
-                            .tables = world.Runtime().tables,
+                            .quest = world.States().quest,
+                            .tables = world.States().tables,
                             .random = random,
                             .texts = &texts};
     }
@@ -128,7 +128,7 @@ std::unique_ptr<Quests> MakeQuests()
 
 TEST(Quests, TheStateOfAQuestIsReadShiftedLikeTheOriginal)
 {
-    const auto runtime = std::make_unique<Client::Kernel::WorldRuntime>();
+    const auto runtime = std::make_unique<Client::Session::RuntimeStates>();
     QuestState& quest = runtime->quest;
     // Byte 0: quests 0 to 3 where the GS writes them (2 bits each, quest 0 at the bottom).
     quest.states[0] = 0b10'01'11'00;
@@ -177,13 +177,13 @@ TEST(Quests, TheListOfTheA0CopiesTheStatesAndFindsTheFirstUnfinished)
     quest.states.fill(0xff);
     tested->Hero().characterClass = 0x13;
     tested->Hero().byte390 = 1;
-    tested->world.Runtime().quest.byte6eeda8 = 1;
+    tested->world.States().quest.byte6eeda8 = 1;
     const std::array<std::uint8_t, 2> bytes{0b00'00'10'10, 0x40};
     EXPECT_EQ(Client::Quests::ApplyTheQuestList(tested->world, tested->Quest(), 2, bytes), 0u);
     EXPECT_EQ(quest.characterClass, 3);
     EXPECT_EQ(quest.evolution, 2);
     EXPECT_EQ(quest.refreshClass, 1);
-    EXPECT_EQ(tested->world.Runtime().quest.byte6eeda8, 0);
+    EXPECT_EQ(tested->world.States().quest.byte6eeda8, 0);
     EXPECT_EQ(quest.states[0], 0b00'00'10'10);
     EXPECT_EQ(quest.states[1], 0x40);
     EXPECT_TRUE(std::ranges::all_of(std::span(quest.states).subspan(2), [](std::uint8_t b) { return b == 0; }));

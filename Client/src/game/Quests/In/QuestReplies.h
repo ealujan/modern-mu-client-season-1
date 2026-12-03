@@ -24,8 +24,8 @@ namespace Client::Quests
 struct QuestState;
 } // namespace Client::Quests
 
-// The incoming 9F and A0..A3 (CL9 milestone 2), over WorldRuntime's quest object. Contract: 04 § Las misiones y los
-// NPC, and 06, "Las misiones".
+// The incoming 9F and A0..A3 (CL9 milestone 2), over the quest object (Quests::QuestState). Contract: 04 § Las misiones
+// y los NPC, and 06, "Las misiones".
 namespace Client::Quests::In
 {
 

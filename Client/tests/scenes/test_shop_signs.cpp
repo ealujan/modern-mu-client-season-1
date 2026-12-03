@@ -13,7 +13,7 @@
 #include "Kernel/ActorState.h"
 #include "Ui/PanelRegistry.h"
 #include "Kernel/GameProjection.h"
-#include "Kernel/WorldRuntime.h"
+#include "Session/RuntimeStates.h"
 #include "Kernel/WorldState.h"
 #include "Ui/Widget.h"
 #include "support/RecordingTextDrawer.h"
@@ -140,9 +140,9 @@ protected:
         Actor(Buyer, glm::vec3(100.0f, 7.0f, 10.0f));
     }
 
-    Client::Kernel::WorldRuntime& Runtime()
+    Client::Session::RuntimeStates& States()
     {
-        return m_world->Runtime();
+        return m_world->States();
     }
 
     Client::Kernel::PersonalShopState& Shops()

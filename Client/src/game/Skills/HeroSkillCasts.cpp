@@ -207,7 +207,7 @@ Core::Expected<void, std::string> ShootTheArrow(Kernel::ActorState& caster, std:
             }
         }
     }
-    // 0x564f2f (P-C269 c): 0x53e2b0(c, c, 0, slot, `count`, 0), with the sounds in WorldRuntime::lastSoundId (CL10) and
+    // 0x564f2f (P-C269 c): 0x53e2b0(c, c, 0, slot, `count`, 0), with the sounds in WorldState::LastSoundId (CL10) and
     // the world's particles and joints for the 0xa25's shine (0x53e630..0x53e73a).
     Kernel::WorldState& world = context.world;
     const Actors::CharacterStepContext shot{

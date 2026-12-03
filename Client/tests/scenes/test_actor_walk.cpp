@@ -367,7 +367,7 @@ TEST(ActorFootstepTest, MapLayerAndSafeZoneChooseTheNativeSound)
 
 // 0x4f3efa..0x4f3f67: a model other than 0x20a, chosen with rand() & 15, sounds with its model's table (+0xaa, that of
 // 0x612c80): one of the first two by rand() & 1, plus 0xd2 (and 5 with subtype 9). With the first at −1, nothing;
-// without the table or WorldRuntime::modelSounds, the zeroed WORDs of 0x60dc80: the rand() and 0xd2 (0xd7 with 9).
+// without the table or WorldState::ModelSounds, the zeroed WORDs of 0x60dc80: the rand() and 0xd2 (0xd7 with 9).
 TEST_F(ActorWalkTest, AnotherModelSoundsFromItsModelTable)
 {
     const std::array<std::int16_t, 10> table{0x10, 0x11, 0x12, 0x13, 0x14, -1, -1, -1, -1, -1};

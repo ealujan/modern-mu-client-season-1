@@ -27,7 +27,7 @@
 #include "Kernel/OwnCharacterRecord.h"
 #include "Kernel/OwnInventory.h"
 #include "PersonalShop/PersonalShopWindow.h"
-#include "Kernel/WorldRuntime.h"
+#include "Session/RuntimeStates.h"
 #include "Kernel/WorldState.h"
 #include "Ui/GameDialogs.h"
 #include "Ui/GameUiState.h"
@@ -272,7 +272,7 @@ protected:
 
     [[nodiscard]] Client::Npc::NpcWindowState& Npc()
     {
-        return world.Runtime().npcWindows;
+        return world.States().npcWindows;
     }
 
     [[nodiscard]] Client::Kernel::NpcGrids& Grids()
@@ -287,7 +287,7 @@ protected:
 
     [[nodiscard]] Client::ChaosMix::ChaosMixState& Mix()
     {
-        return world.Runtime().chaosMix;
+        return world.States().chaosMix;
     }
 
     // 0x78abb14 and 0x6c932e, the cursor item's warning and its answer.
@@ -302,15 +302,15 @@ protected:
         return Client::PersonalShop::StepTheWarningAnswers(
             Context(0, 0),
             Client::Items::InventoryMoveContext{
-                .world = world, .items = world.Runtime().items, .random = random, .services = services},
-            world.Runtime().items, world.Runtime().chaosMix);
+                .world = world, .items = world.States().items, .random = random, .services = services},
+            world.States().items, world.States().chaosMix);
     }
 
     // What 0x555190 warned with type 2, in order.
     [[nodiscard]] std::vector<std::string> Errors() const
     {
         std::vector<std::string> errors;
-        for (const Client::Ui::MessageAreaRow& row : world.Runtime().chat.area.rows)
+        for (const Client::Ui::MessageAreaRow& row : world.States().chat.area.rows)
         {
             if (row.type == 2 && !row.text.empty())
                 errors.push_back(row.text);
@@ -530,7 +530,7 @@ TEST_F(NpcWindowStepsTest, RepairingEverythingSendsFfAndPricesTheWornItems)
 // in C3 and with the record of 0x5bec50 open.
 TEST_F(NpcWindowStepsTest, RepairModeRepairsAnEquipmentPlace)
 {
-    auto& runtime = world.Runtime();
+    auto& runtime = world.States();
     world.OwnCharacter().equipment[0] = ItemState{.id = Sword};
     world.Panels().repairMode = 1;
     runtime.items.field78abb10 = 1;
@@ -555,7 +555,7 @@ TEST_F(NpcWindowStepsTest, StoringAnItemInTheWarehouseSendsTheMove)
         SCOPED_TRACE(map);
         SetUp();
         sent.clear();
-        auto& runtime = world.Runtime();
+        auto& runtime = world.States();
         world.CurrentMap() = Client::Maps::MapId{map};
         world.Cursor().count = 0;
         world.GameUi().field78abb39 = 0;
@@ -587,7 +587,7 @@ TEST_F(NpcWindowStepsTest, StoringAnItemInTheWarehouseSendsTheMove)
 // left click.
 TEST_F(NpcWindowStepsTest, TheWarehouseRightClickMovesThroughTheWholeUiStep)
 {
-    auto& runtime = world.Runtime();
+    auto& runtime = world.States();
     world.Panels().warehouse = 1;
     Place(world.Inventory().cells, ItemState{.id = Sword, .scalar1Low = 0x18, .durability = 25}, 1, 1, 1, 3);
     world.GameUi().rightClick = true;
@@ -842,8 +842,7 @@ TEST_F(NpcWindowStepsTest, ThePanel2000CheckboxAndConfirmationReachTheKeypad)
     EXPECT_EQ(world.Dialogs().current, 0x98);
     EXPECT_EQ(random.State(), before);
     world.Trade().warningByte = 1;
-    ASSERT_TRUE(
-        Client::Npc::AnswerTheNpcWarning(context, world.Runtime().items, world.Runtime().chaosMix, 4).HasValue());
+    ASSERT_TRUE(Client::Npc::AnswerTheNpcWarning(context, world.States().items, world.States().chaosMix, 4).HasValue());
     EXPECT_EQ(world.GameUi().field78abb20, 6);
 }
 
@@ -894,7 +893,7 @@ TEST_F(NpcWindowStepsTest, BothPanel2000ExitButtonsSend31BeforeClosing)
 // close's 3848). More than the warehouse zen opens the 0x74.
 TEST_F(NpcWindowStepsTest, WithdrawingZenSends81OrWaitsForThePassword)
 {
-    auto& runtime = world.Runtime();
+    auto& runtime = world.States();
     world.Panels().warehouse = 1;
     world.OwnCharacter().zen = 100;
     world.OwnCharacter().warehouseZen = 3000;
@@ -1183,7 +1182,7 @@ TEST_F(NpcWindowStepsTest, TheMixButtonWarnsWithoutZenRoomOrAMix)
 // with "( %s%s )" and the 1901, text 0x76e below and its three buttons. Another item goes without a name.
 TEST_F(NpcWindowStepsTest, TheFruitDialogsNameTheItem)
 {
-    auto& runtime = world.Runtime();
+    auto& runtime = world.States();
     runtime.items.dialogItem = ItemState{.id = Fruit, .scalar1Low = 2u << 3};
     ASSERT_TRUE(Client::Ui::OpenTextDialog(world.DialogBox(), world.Dialogs(), &texts, 1, 0x178, 0x96,
                                            &runtime.items.dialogItem)
@@ -1258,7 +1257,7 @@ TEST_F(NpcWindowStepsTest, TheYesNoDialogsLeaveTheirAnswer)
 
 TEST_F(NpcWindowStepsTest, ARightClickedFruitOpensBothNamedConfirmations)
 {
-    auto& runtime = world.Runtime();
+    auto& runtime = world.States();
     services.texts = &texts;
     world.OwnCharacter().level = 200;
     Place(world.Inventory().cells, ItemState{.id = Fruit, .scalar1Low = 2u << 3}, 1, 1, 1, 1);
@@ -1277,7 +1276,7 @@ TEST_F(NpcWindowStepsTest, ARightClickedFruitOpensBothNamedConfirmations)
 
 TEST_F(NpcWindowStepsTest, TheFruitAndJewelConfirmationsSendTheOriginal26)
 {
-    auto& runtime = world.Runtime();
+    auto& runtime = world.States();
     for (const std::int32_t choice : {0, 1, 2})
     {
         world.Dialogs() = {};

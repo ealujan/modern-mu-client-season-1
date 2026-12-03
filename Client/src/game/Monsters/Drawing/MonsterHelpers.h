@@ -51,14 +51,14 @@ class WorldState;
 // goes on, and MuRet goes on with it. The effects (0x518cf0), joints (0x530860), trails (0x52e470) and 0x51fe10 still
 // unported belong to CL11 and cut with the call's address, without checking whether their table is full (the pass does
 // not carry it, P-C336); the deaths of 0x1a4 and 0x1a6 (0x4ee770) and the 0x12e/3 stone of 0x1a6 (0x442397) are done. A
-// named bone (0x4010b0 and 0x4010d0 → 0x4016c0) that the monster's spawn did not register in WorldRuntime::namedBones
+// named bone (0x4010b0 and 0x4010d0 → 0x4016c0) that the monster's spawn did not register in WorldState::NamedBones
 // also cuts: the original would leave the point unwritten, with whatever was on the stack.
 namespace Client::Monsters::Drawing
 {
 
 // What the draw helpers read: the character (the record or its copy between original frames), its pool slot (the key of
 // 0x4016c0), the draw's rand(), the frame's sprites (0x5491e0) and particles (0x53fe70) and the world
-// clock ([0x5767b88], in ms). The sounds (0x41ed10, in WorldRuntime::lastSoundId for CL10) are requested only in an
+// clock ([0x5767b88], in ms). The sounds (0x41ed10, in WorldState::LastSoundId for CL10) are requested only in an
 // original frame. The batch and the .OZB heights are those of the 0x69b floor marks (0x5fb2f0) of 0x204 to 0x208.
 struct MonsterHelperPass
 {

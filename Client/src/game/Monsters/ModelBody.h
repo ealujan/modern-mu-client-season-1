@@ -27,7 +27,6 @@ namespace Client::Kernel
 {
 struct ActorState;
 class WorldState;
-struct WorldRuntime;
 } // namespace Client::Kernel
 
 namespace Client::Monsters

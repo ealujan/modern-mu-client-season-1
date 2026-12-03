@@ -19,7 +19,7 @@
 #include "CastleSiege/In/CastleSiegeReceive.h"
 #include "CastleSiege/CastleWindows.h"
 #include "Guild/GuildPanels.h"
-#include "Kernel/WorldRuntime.h"
+#include "Session/RuntimeStates.h"
 #include "Kernel/WorldState.h"
 #include "CastleSiege/CastleBattleState.h"
 #include "CastleSiege/CastleSiegeState.h"
@@ -92,8 +92,8 @@ protected:
     [[nodiscard]] CastleReceiveContext Context()
     {
         return CastleReceiveContext{.world = *m_world,
-                                    .castle = m_world->Runtime().castleSiege,
-                                    .chat = m_world->Runtime().chat,
+                                    .castle = m_world->States().castleSiege,
+                                    .chat = m_world->States().chat,
                                     .random = m_random,
                                     .log = m_log,
                                     .measure = &m_measure,
@@ -113,7 +113,7 @@ protected:
 
     [[nodiscard]] Client::CastleSiege::CastleSiegeState& Castle()
     {
-        return m_world->Runtime().castleSiege;
+        return m_world->States().castleSiege;
     }
 
     [[nodiscard]] Client::Kernel::ActorState& Actor(std::size_t index)
@@ -249,7 +249,7 @@ TEST_P(CastleBattleReceiveTest, MinimapMembersAppendOnlyToTheClassTwoPanelAndWra
 {
     const Battle::MinimapMembers some{.members = {{.index = 0, .x = 10, .y = 20}}};
     Apply(some);
-    auto& runtime = m_world->Runtime();
+    auto& runtime = m_world->States();
     runtime.castleSiege.siegePanelKind = std::uint8_t{1};
     Apply(some);
     EXPECT_TRUE(runtime.castleSiege.siegePanel.members.empty());
@@ -277,16 +277,16 @@ Battle::SwitchHolder Holder(std::uint16_t key, std::uint8_t fill)
 TEST_P(CastleBattleReceiveTest, SwitchHolderCreatesTheObjectWithItsHalf)
 {
     Apply(Holder(0x013d, 0x40));
-    ASSERT_TRUE(m_world->Runtime().castleSiege.castleSiegeInfo.has_value());
-    const auto& first = *m_world->Runtime().castleSiege.castleSiegeInfo;
+    ASSERT_TRUE(m_world->States().castleSiege.castleSiegeInfo.has_value());
+    const auto& first = *m_world->States().castleSiege.castleSiegeInfo;
     for (std::size_t i = 0; i < SwitchHolderHalf; ++i)
         EXPECT_EQ(first.at(i), 0x40 + i) << i;
     for (std::size_t i = SwitchHolderHalf; i < SwitchHoldersSize; ++i)
         EXPECT_EQ(first.at(i), 0) << i;
 
-    m_world->Runtime().castleSiege.castleSiegeInfo.reset();
+    m_world->States().castleSiege.castleSiegeInfo.reset();
     Apply(Holder(0x013e, 0x80));
-    const auto& second = *m_world->Runtime().castleSiege.castleSiegeInfo;
+    const auto& second = *m_world->States().castleSiege.castleSiegeInfo;
     for (std::size_t i = 0; i < SwitchHolderHalf; ++i)
     {
         EXPECT_EQ(second.at(i), 0) << i;
@@ -301,7 +301,7 @@ TEST_P(CastleBattleReceiveTest, SwitchHolderUpdatesItsHalfWithTheLastByteInZero)
     Apply(Holder(0x013d, 0x10));
     Apply(Holder(0x0001, 0x60));
     Apply(Holder(0x013d, 0x20));
-    const auto& holders = *m_world->Runtime().castleSiege.castleSiegeInfo;
+    const auto& holders = *m_world->States().castleSiege.castleSiegeInfo;
     for (std::size_t i = 0; i + 1 < SwitchHolderHalf; ++i)
     {
         EXPECT_EQ(holders.at(i), 0x20 + i) << i;
@@ -343,7 +343,7 @@ TEST_P(CastleBattleReceiveTest, AViewportLeaveClearsTheReceivedHolderUsingTheFul
     Apply(Holder(0x013d, 0x10));
     Apply(Holder(0x0002, 0x60));
     Client::Tests::ApplyViewportLeave(Client::Protocol::Actors::Leave{.keys = {0x813d}}, *m_world);
-    auto& holders = *m_world->Runtime().castleSiege.castleSiegeInfo;
+    auto& holders = *m_world->States().castleSiege.castleSiegeInfo;
     EXPECT_EQ(holders[6], 0x16);
     EXPECT_EQ(holders[0x1b + 6], 0);
     Client::Tests::ApplyViewportLeave(Client::Protocol::Actors::Leave{.keys = {0x013d}}, *m_world);
@@ -384,7 +384,7 @@ TEST_P(CastleBattleReceiveTest, SiegeSideClearsOnlyTheFirstOpposingBitAndZeroPre
 
 TEST_P(CastleBattleReceiveTest, TheBattleClockStoresRawHoursAndMinutesAndTheReceiveTick)
 {
-    auto& clock = m_world->Runtime().castleSiege.siegeBattleUi.clock;
+    auto& clock = m_world->States().castleSiege.siegeBattleUi.clock;
     clock.blink = 1;
     clock.blinkTime = 123.0f;
     Apply(Battle::SiegeTime{.hours = 255, .minutes = 255});

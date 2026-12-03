@@ -8,22 +8,18 @@
 #include "Audio/MusicPlayer.h"
 #include "Audio/Playback.h"
 #include "Audio/SoundId.h"
-#include "CastleSiege/CastleSiegeState.h"
-#include "ChaosMix/ChaosMixState.h"
 #include "Kernel/CrywolfGlobals.h"
+#include "Kernel/FullSetScanGlobals.h"
+#include "Kernel/GuildDirectory.h"
 #include "Kernel/HudState.h"
 #include "Kernel/NamedBone.h"
 #include "Kernel/PetStats.h"
 #include "Kernel/QueuedHealthBar.h"
 #include "Ui/ChatInput.h"
 #include "Ui/ChatLog.h"
-#include "Chat/ChatRuntime.h"
 #include "Effects/ModelEffects.h"
-#include "Events/EventsState.h"
 #include "Fauna/FaunaState.h"
-#include "Guild/GuildState.h"
 #include "Hud/MapBanner.h"
-#include "Items/ItemsState.h"
 #include "Kernel/CameraTour.h"
 #include "Kernel/CastleSiegeFlags.h"
 #include "Kernel/ChosenNpc.h"
@@ -41,19 +37,11 @@
 #include "Kernel/TradeState.h"
 #include "Kernel/PartyMembers.h"
 #include "Kernel/WarehouseLock.h"
-#include "Kernel/WorldRuntime.h"
+#include "Session/RuntimeStates.h"
 #include "Kernel/WorldState.h"
 #include "Kernel/WorldTextQueue.h"
-#include "Movement/GameMovementState.h"
-#include "Npc/NpcWindowState.h"
 #include "Particles/Particles.h"
-#include "Pets/PetWindowState.h"
 #include "Player/ItemSetState.h"
-#include "Quests/QuestState.h"
-#include "Session/SessionGlobals.h"
-#include "Skills/SkillsState.h"
-#include "Social/SocialState.h"
-#include "Tables/TablesState.h"
 #include "Tooltips/ItemHelpLevels.h"
 #include "Tooltips/TooltipLines.h"
 #include "Ui/Dialogs.h"
@@ -63,10 +51,9 @@
 #include "Ui/OldWindows.h"
 #include "Ui/PanelRegistry.h"
 #include "Ui/SlideBanner.h"
-#include "Weather/WeatherState.h"
 #include "Weather/Leaves.h"
-#include "WorldObjects/WorldObjectsState.h"
-#include "MapScripts/Crywolf/CrywolfObjectState.h"
+
+#include <glm/ext/vector_float3.hpp>
 
 #include <array>
 #include <cstdint>
@@ -91,70 +78,6 @@ struct HudStates
     Hud::MapBanner mapBanner = Hud::MakeTheMapBanner();
     Tooltips::TooltipLines tooltip{};
     Tooltips::ItemHelpLevels itemHelp{};
-};
-
-struct RuntimeStates
-{
-    Actors::Drawing::GameItemRenderState itemRender{};
-    Ui::PanelState panels{};
-    Ui::PanelTable panelTable{};
-    Ui::DialogState dialogs{};
-    CastleSiege::CastleSiegeState castleSiege{};
-    Guild::GuildState guild{};
-    Ui::DialogBoxState dialogBox{};
-    Ui::GameUiState ui{};
-    Npc::NpcWindowState npcWindows{};
-    ChaosMix::ChaosMixState chaosMix{};
-    Ui::OldWindowManager oldWindows{};
-    Ui::ChatInputState chatInput{};
-    Chat::ChatRuntime chat{};
-    Movement::GameMovementState movement{};
-    Quests::QuestState quest{};
-    Events::EventsState events{};
-    Actors::MovementSpeedSharedState movementSpeed;
-    std::optional<Kernel::Scan505820> fullSetScan = Kernel::Scan505820{};
-    Social::SocialState social{};
-    Kernel::PartyState party{};
-    Kernel::TradeState trade{};
-    Kernel::DuelState duel{};
-    Kernel::PersonalShopState personalShop{};
-    Weather::WeatherState weather{.leaves = {.firstWave = Kernel::InitialLeafCount}};
-    Items::ItemsState items{};
-    Tables::TablesState tables{};
-    Pets::PetWindowState petWindow{};
-    Skills::SkillsState skills{};
-    WorldObjects::WorldObjectsState worldObjects{};
-    MapScripts::Crywolf::CrywolfObjectState crywolfObjects{};
-    SessionGlobals session{};
-    std::optional<std::string> fatalDataMessage{};
-    Kernel::HudState hud{};
-    Kernel::MouseState mouse{};
-    std::array<std::int32_t, 5> selectedTargets{-1, -1, -1, -1, -1};
-    Kernel::ChosenNpc chosenNpc{};
-    Kernel::WorldTextQueue worldTexts{};
-    std::optional<Audio::SoundId> lastSoundId{};
-    std::int32_t objectSelectionCount = 0;
-    Kernel::CrywolfGlobals crywolf{};
-    Kernel::CameraTour cameraTour{};
-    Kernel::ObjectCollapse objectCollapse{};
-    bool serialEntry = false;
-    Kernel::CastleSiegeFlags castleFlags{};
-    Kernel::GuildBattle guildBattle{};
-    Kernel::NpcGrids npcGrids{};
-    Kernel::WarehouseLock warehouseLock{};
-    bool drawingEnabled = false;
-    std::optional<Kernel::SceneId> orderedScene{};
-    std::uint8_t loadingOnceFlag = 0;
-    std::array<Kernel::PetStats, Kernel::PetStatsCount> pets{};
-    Kernel::PetTooltipQuery petTooltipQuery{};
-    std::int32_t lastAttacker = 0;
-    std::uint32_t lastShotSkill = 0;
-    Kernel::ModelSoundTable modelSounds{};
-    std::deque<Kernel::QueuedHealthBar> healthBars{};
-    std::vector<Kernel::NamedBone> namedBones{};
-    Audio::IPlayback* audio = nullptr;
-    Kernel::ISoundRequests* sounds = nullptr;
-    Audio::MusicPlayer music{};
 };
 
 struct MapStates
@@ -206,98 +129,6 @@ HudModules::HudModules(std::unique_ptr<Session::HudStates> states)
 {
 }
 
-RuntimeModules::RuntimeModules() : RuntimeModules(std::make_unique<Session::RuntimeStates>()) {}
-
-RuntimeModules::RuntimeModules(const RuntimeModules& other)
-    : RuntimeModules(std::make_unique<Session::RuntimeStates>(*other.m_states))
-{
-}
-
-RuntimeModules::RuntimeModules(RuntimeModules&& other)
-    : RuntimeModules(std::make_unique<Session::RuntimeStates>(std::move(*other.m_states)))
-{
-}
-
-RuntimeModules& RuntimeModules::operator=(const RuntimeModules& other)
-{
-    *m_states = *other.m_states;
-    return *this;
-}
-
-RuntimeModules& RuntimeModules::operator=(RuntimeModules&& other)
-{
-    if (this != &other)
-        *m_states = std::move(*other.m_states);
-    return *this;
-}
-
-RuntimeModules::~RuntimeModules() = default;
-
-RuntimeModules::RuntimeModules(std::unique_ptr<Session::RuntimeStates> states)
-    : m_states(std::move(states)), itemRender(m_states->itemRender), panels(m_states->panels),
-      panelTable(m_states->panelTable), dialogs(m_states->dialogs), castleSiege(m_states->castleSiege),
-      guild(m_states->guild), guildDirectory(m_states->guild), dialogBox(m_states->dialogBox), ui(m_states->ui),
-      npcWindows(m_states->npcWindows), chaosMix(m_states->chaosMix), oldWindows(m_states->oldWindows),
-      chatInput(m_states->chatInput), chat(m_states->chat), movement(m_states->movement), quest(m_states->quest),
-      events(m_states->events), movementSpeed(m_states->movementSpeed), fullSetScan(m_states->fullSetScan),
-      social(m_states->social), party(m_states->party), trade(m_states->trade), duel(m_states->duel),
-      personalShop(m_states->personalShop), weather(m_states->weather), items(m_states->items),
-      tables(m_states->tables), petWindow(m_states->petWindow), skills(m_states->skills),
-      worldObjects(m_states->worldObjects), crywolfObjects(m_states->crywolfObjects), session(m_states->session)
-{
-}
-
-Session::RuntimeStates& RuntimeModules::States()
-{
-    return *m_states;
-}
-
-const Session::RuntimeStates& RuntimeModules::States() const
-{
-    return *m_states;
-}
-
-WorldRuntime::WorldRuntime() : WorldRuntime(std::make_unique<Session::RuntimeStates>()) {}
-
-WorldRuntime::WorldRuntime(const WorldRuntime& other)
-    : WorldRuntime(std::make_unique<Session::RuntimeStates>(other.States()))
-{
-}
-
-WorldRuntime::WorldRuntime(WorldRuntime&& other)
-    : WorldRuntime(std::make_unique<Session::RuntimeStates>(std::move(other.States())))
-{
-}
-
-WorldRuntime& WorldRuntime::operator=(const WorldRuntime& other)
-{
-    RuntimeModules::operator=(other);
-    return *this;
-}
-
-WorldRuntime& WorldRuntime::operator=(WorldRuntime&& other)
-{
-    RuntimeModules::operator=(std::move(other));
-    return *this;
-}
-
-WorldRuntime::~WorldRuntime() = default;
-
-WorldRuntime::WorldRuntime(std::unique_ptr<Session::RuntimeStates> states)
-    : RuntimeModules(std::move(states)), fatalDataMessage(States().fatalDataMessage), hud(States().hud),
-      mouse(States().mouse), selectedTargets(States().selectedTargets), chosenNpc(States().chosenNpc),
-      worldTexts(States().worldTexts), lastSoundId(States().lastSoundId),
-      objectSelectionCount(States().objectSelectionCount), crywolf(States().crywolf), cameraTour(States().cameraTour),
-      objectCollapse(States().objectCollapse), serialEntry(States().serialEntry), castleFlags(States().castleFlags),
-      guildBattle(States().guildBattle), npcGrids(States().npcGrids), warehouseLock(States().warehouseLock),
-      drawingEnabled(States().drawingEnabled), orderedScene(States().orderedScene),
-      loadingOnceFlag(States().loadingOnceFlag), pets(States().pets), petTooltipQuery(States().petTooltipQuery),
-      lastAttacker(States().lastAttacker), lastShotSkill(States().lastShotSkill), modelSounds(States().modelSounds),
-      healthBars(States().healthBars), namedBones(States().namedBones), audio(States().audio), sounds(States().sounds),
-      music(States().music)
-{
-}
-
 MapModules::MapModules() : MapModules(std::make_unique<Session::MapStates>()) {}
 
 MapModules::~MapModules() = default;
@@ -306,6 +137,10 @@ MapModules::MapModules(std::unique_ptr<Session::MapStates> states)
     : m_states(std::move(states)), effects(m_states->effects)
 {
 }
+
+GameContext::GameContext() : m_states(std::make_unique<Session::RuntimeStates>()) {}
+
+GameContext::~GameContext() = default;
 
 WorldState::WorldState() : m_modules(std::make_unique<Session::WorldStates>()) {}
 
@@ -369,5 +204,466 @@ Weather::Leaves& WorldState::Leaves()
 const Weather::Leaves& WorldState::Leaves() const
 {
     return m_modules->leaves;
+}
+
+Ui::GameUiState& WorldState::GameUi()
+{
+    return m_context.States().ui;
+}
+
+const Ui::GameUiState& WorldState::GameUi() const
+{
+    return m_context.States().ui;
+}
+
+MouseState& WorldState::Mouse()
+{
+    return m_context.States().mouse;
+}
+
+const MouseState& WorldState::Mouse() const
+{
+    return m_context.States().mouse;
+}
+
+Ui::PanelState& WorldState::Panels()
+{
+    return m_context.States().panels;
+}
+
+const Ui::PanelState& WorldState::Panels() const
+{
+    return m_context.States().panels;
+}
+
+Ui::PanelTable& WorldState::PanelTable()
+{
+    return m_context.States().panelTable;
+}
+
+const Ui::PanelTable& WorldState::PanelTable() const
+{
+    return m_context.States().panelTable;
+}
+
+Ui::DialogState& WorldState::Dialogs()
+{
+    return m_context.States().dialogs;
+}
+
+const Ui::DialogState& WorldState::Dialogs() const
+{
+    return m_context.States().dialogs;
+}
+
+Ui::DialogBoxState& WorldState::DialogBox()
+{
+    return m_context.States().dialogBox;
+}
+
+const Ui::DialogBoxState& WorldState::DialogBox() const
+{
+    return m_context.States().dialogBox;
+}
+
+Ui::ChatInputState& WorldState::ChatInput()
+{
+    return m_context.States().chatInput;
+}
+
+const Ui::ChatInputState& WorldState::ChatInput() const
+{
+    return m_context.States().chatInput;
+}
+
+Ui::OldWindowManager& WorldState::OldWindows()
+{
+    return m_context.States().oldWindows;
+}
+
+const Ui::OldWindowManager& WorldState::OldWindows() const
+{
+    return m_context.States().oldWindows;
+}
+
+HudState& WorldState::Hud()
+{
+    return m_context.States().hud;
+}
+
+const HudState& WorldState::Hud() const
+{
+    return m_context.States().hud;
+}
+
+std::array<std::int32_t, 5>& WorldState::SelectedTargets()
+{
+    return m_context.States().selectedTargets;
+}
+
+const std::array<std::int32_t, 5>& WorldState::SelectedTargets() const
+{
+    return m_context.States().selectedTargets;
+}
+
+Kernel::ChosenNpc& WorldState::ChosenNpc()
+{
+    return m_context.States().chosenNpc;
+}
+
+const Kernel::ChosenNpc& WorldState::ChosenNpc() const
+{
+    return m_context.States().chosenNpc;
+}
+
+std::optional<std::string>& WorldState::FatalDataMessage()
+{
+    return m_context.States().fatalDataMessage;
+}
+
+const std::optional<std::string>& WorldState::FatalDataMessage() const
+{
+    return m_context.States().fatalDataMessage;
+}
+
+WorldTextQueue& WorldState::WorldTexts()
+{
+    return m_context.States().worldTexts;
+}
+
+const WorldTextQueue& WorldState::WorldTexts() const
+{
+    return m_context.States().worldTexts;
+}
+
+std::optional<Audio::SoundId>& WorldState::LastSoundId()
+{
+    return m_context.States().lastSoundId;
+}
+
+const std::optional<Audio::SoundId>& WorldState::LastSoundId() const
+{
+    return m_context.States().lastSoundId;
+}
+
+std::int32_t& WorldState::ObjectSelectionCount()
+{
+    return m_context.States().objectSelectionCount;
+}
+
+const std::int32_t& WorldState::ObjectSelectionCount() const
+{
+    return m_context.States().objectSelectionCount;
+}
+
+CrywolfGlobals& WorldState::Crywolf()
+{
+    return m_context.States().crywolf;
+}
+
+const CrywolfGlobals& WorldState::Crywolf() const
+{
+    return m_context.States().crywolf;
+}
+
+Kernel::CameraTour& WorldState::CameraTour()
+{
+    return m_context.States().cameraTour;
+}
+
+const Kernel::CameraTour& WorldState::CameraTour() const
+{
+    return m_context.States().cameraTour;
+}
+
+Kernel::ObjectCollapse& WorldState::ObjectCollapse()
+{
+    return m_context.States().objectCollapse;
+}
+
+const Kernel::ObjectCollapse& WorldState::ObjectCollapse() const
+{
+    return m_context.States().objectCollapse;
+}
+
+bool& WorldState::SerialEntry()
+{
+    return m_context.States().serialEntry;
+}
+
+const bool& WorldState::SerialEntry() const
+{
+    return m_context.States().serialEntry;
+}
+
+CastleSiegeFlags& WorldState::CastleFlags()
+{
+    return m_context.States().castleFlags;
+}
+
+const CastleSiegeFlags& WorldState::CastleFlags() const
+{
+    return m_context.States().castleFlags;
+}
+
+Kernel::GuildBattle& WorldState::GuildBattle()
+{
+    return m_context.States().guildBattle;
+}
+
+const Kernel::GuildBattle& WorldState::GuildBattle() const
+{
+    return m_context.States().guildBattle;
+}
+
+Kernel::NpcGrids& WorldState::NpcGrids()
+{
+    return m_context.States().npcGrids;
+}
+
+const Kernel::NpcGrids& WorldState::NpcGrids() const
+{
+    return m_context.States().npcGrids;
+}
+
+Kernel::WarehouseLock& WorldState::WarehouseLock()
+{
+    return m_context.States().warehouseLock;
+}
+
+const Kernel::WarehouseLock& WorldState::WarehouseLock() const
+{
+    return m_context.States().warehouseLock;
+}
+
+bool& WorldState::DrawingEnabled()
+{
+    return m_context.States().drawingEnabled;
+}
+
+const bool& WorldState::DrawingEnabled() const
+{
+    return m_context.States().drawingEnabled;
+}
+
+std::optional<SceneId>& WorldState::OrderedScene()
+{
+    return m_context.States().orderedScene;
+}
+
+const std::optional<SceneId>& WorldState::OrderedScene() const
+{
+    return m_context.States().orderedScene;
+}
+
+std::uint8_t& WorldState::LoadingOnceFlag()
+{
+    return m_context.States().loadingOnceFlag;
+}
+
+const std::uint8_t& WorldState::LoadingOnceFlag() const
+{
+    return m_context.States().loadingOnceFlag;
+}
+
+std::array<Kernel::PetStats, PetStatsCount>& WorldState::PetStats()
+{
+    return m_context.States().pets;
+}
+
+const std::array<Kernel::PetStats, PetStatsCount>& WorldState::PetStats() const
+{
+    return m_context.States().pets;
+}
+
+Actors::MovementSpeedSharedState& WorldState::MovementSpeed()
+{
+    return m_context.States().movementSpeed;
+}
+
+const Actors::MovementSpeedSharedState& WorldState::MovementSpeed() const
+{
+    return m_context.States().movementSpeed;
+}
+
+Actors::Drawing::GameItemRenderState& WorldState::ItemRender()
+{
+    return m_context.States().itemRender;
+}
+
+const Actors::Drawing::GameItemRenderState& WorldState::ItemRender() const
+{
+    return m_context.States().itemRender;
+}
+
+Kernel::PetTooltipQuery& WorldState::PetTooltipQuery()
+{
+    return m_context.States().petTooltipQuery;
+}
+
+const Kernel::PetTooltipQuery& WorldState::PetTooltipQuery() const
+{
+    return m_context.States().petTooltipQuery;
+}
+
+std::int32_t& WorldState::LastAttacker()
+{
+    return m_context.States().lastAttacker;
+}
+
+const std::int32_t& WorldState::LastAttacker() const
+{
+    return m_context.States().lastAttacker;
+}
+
+std::uint32_t& WorldState::LastShotSkill()
+{
+    return m_context.States().lastShotSkill;
+}
+
+const std::uint32_t& WorldState::LastShotSkill() const
+{
+    return m_context.States().lastShotSkill;
+}
+
+ModelSoundTable& WorldState::ModelSounds()
+{
+    return m_context.States().modelSounds;
+}
+
+const ModelSoundTable& WorldState::ModelSounds() const
+{
+    return m_context.States().modelSounds;
+}
+
+std::deque<QueuedHealthBar>& WorldState::HealthBars()
+{
+    return m_context.States().healthBars;
+}
+
+const std::deque<QueuedHealthBar>& WorldState::HealthBars() const
+{
+    return m_context.States().healthBars;
+}
+
+std::vector<NamedBone>& WorldState::NamedBones()
+{
+    return m_context.States().namedBones;
+}
+
+const std::vector<NamedBone>& WorldState::NamedBones() const
+{
+    return m_context.States().namedBones;
+}
+
+Audio::IPlayback*& WorldState::AudioPlayback()
+{
+    return m_context.States().audio;
+}
+
+Audio::IPlayback* const& WorldState::AudioPlayback() const
+{
+    return m_context.States().audio;
+}
+
+ISoundRequests*& WorldState::SoundRequests()
+{
+    return m_context.States().sounds;
+}
+
+ISoundRequests* const& WorldState::SoundRequests() const
+{
+    return m_context.States().sounds;
+}
+
+Audio::MusicPlayer& WorldState::Music()
+{
+    return m_context.States().music;
+}
+
+const Audio::MusicPlayer& WorldState::Music() const
+{
+    return m_context.States().music;
+}
+
+Kernel::GuildDirectory& WorldState::GuildDirectory()
+{
+    return m_context.States().guild;
+}
+
+const Kernel::GuildDirectory& WorldState::GuildDirectory() const
+{
+    return m_context.States().guild;
+}
+
+std::optional<Scan505820>& WorldState::FullSetScan()
+{
+    return m_context.States().fullSetScan;
+}
+
+const std::optional<Scan505820>& WorldState::FullSetScan() const
+{
+    return m_context.States().fullSetScan;
+}
+
+PartyState& WorldState::Party()
+{
+    return m_context.States().party;
+}
+
+const PartyState& WorldState::Party() const
+{
+    return m_context.States().party;
+}
+
+TradeState& WorldState::Trade()
+{
+    return m_context.States().trade;
+}
+
+const TradeState& WorldState::Trade() const
+{
+    return m_context.States().trade;
+}
+
+DuelState& WorldState::Duel()
+{
+    return m_context.States().duel;
+}
+
+const DuelState& WorldState::Duel() const
+{
+    return m_context.States().duel;
+}
+
+PersonalShopState& WorldState::PersonalShop()
+{
+    return m_context.States().personalShop;
+}
+
+const PersonalShopState& WorldState::PersonalShop() const
+{
+    return m_context.States().personalShop;
+}
+
+// 0x41ed10: the request goes to Sound through the port, and lastSoundId keeps it (CL10).
+void WorldState::RequestSound(Audio::SoundId id, std::optional<glm::vec3> origin, bool loop)
+{
+    Session::RuntimeStates& states = m_context.States();
+    states.lastSoundId = id;
+    if (states.sounds != nullptr)
+        states.sounds->Request(id, origin, loop);
+}
+
+void WorldState::StopSound(Audio::SoundId id, bool rewind)
+{
+    if (Kernel::ISoundRequests* sounds = m_context.States().sounds; sounds != nullptr)
+        sounds->Stop(id, rewind);
+}
+
+void WorldState::SetSoundVolume(std::uint8_t level)
+{
+    if (Kernel::ISoundRequests* sounds = m_context.States().sounds; sounds != nullptr)
+        sounds->SetEffectsVolume(level);
 }
 } // namespace Client::Kernel

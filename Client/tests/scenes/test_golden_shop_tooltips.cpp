@@ -34,7 +34,7 @@
 #include "FrontEnd/SelectionState.h"
 #include "Items/UiItemDrawing.h"
 #include "Kernel/WorldEntryResources.h"
-#include "Kernel/WorldRuntime.h"
+#include "Session/RuntimeStates.h"
 #include "Kernel/CastleTaxes.h"
 #include "Kernel/WorldState.h"
 #include "Ui/GameUiState.h"
@@ -577,7 +577,7 @@ protected:
         const std::vector<char> npcFile = read("Local\\NpcName(Eng).txt");
         auto npcs = Client::Tables::LoadNpcNames(std::as_bytes(std::span(npcFile)));
         ASSERT_TRUE(npcs.HasValue());
-        m_world.Runtime().tables.npcNames = Client::Monsters::NpcNameTableOf(npcs.Value());
+        m_world.States().tables.npcNames = Client::Monsters::NpcNameTableOf(npcs.Value());
 
         m_models.Set(Client::Tables::PlayerSkeletonModel, {}, Client::Tests::PlayerActionsSkeleton(), {});
         m_world.OwnCharacter().ClearEquipmentForEntry();
@@ -590,7 +590,7 @@ protected:
         own.level = 150;
         own.strength = 200;
         own.agility = 100;
-        m_world.Runtime().castleSiege.taxes.shop = LorenciaTax;
+        m_world.States().castleSiege.taxes.shop = LorenciaTax;
         m_sprites.Begin(Screen640);
     }
 
@@ -660,7 +660,7 @@ protected:
     }
 
     Client::Kernel::WorldState m_world;
-    Client::FrontEnd::SelectionState m_selection{m_world, m_world.Runtime().guild};
+    Client::FrontEnd::SelectionState m_selection{m_world, m_world.States().guild};
     Client::Camera::GameCamera m_camera;
     Client::Camera::GameCameraInput m_cameraInput;
     Client::Models::ClothWorld m_cloth{.random = CrtRandom(0x1357)};
@@ -748,7 +748,7 @@ TEST_F(GoldenShopTooltipsTest, EveryShopItemDrawsItsModelInTheShopGrid)
     special.sprites = &sprites;
     Client::Actors::Drawing::ItemDrawContext itemContext;
     itemContext.special = &special;
-    itemContext.selections = &m_world.Runtime().itemRender.selections;
+    itemContext.selections = &m_world.States().itemRender.selections;
     itemContext.originalFrame = true;
     itemContext.poseBones = [&poseCarry]() { return std::span<const Client::Math::BoneTransform>(poseCarry.bones); };
     std::size_t joints = 0;

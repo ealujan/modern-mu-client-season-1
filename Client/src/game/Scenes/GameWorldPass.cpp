@@ -28,6 +28,7 @@
 #include "Scenes/GameStages.h"
 #include "Scenes/SceneContext.h"
 #include "Session/ModuleStates.h"
+#include "Session/RuntimeStates.h"
 #include "Terrain/GroundMarks.h"
 #include "Terrain/TerrainCells.h"
 #include "Terrain/TerrainCulling.h"
@@ -132,7 +133,7 @@ Core::Expected<void, std::string> DrawTheTerrainCells(GameFrame& frame, const Te
     {
         const float frameClock = FrameMillisecondsOf(canvas);
         const Events::ChaosCastle::ChaosCastleCellContext cellContext{
-            .area = frame.context.world->Runtime().events.chaosCastleArea,
+            .area = frame.context.world->States().events.chaosCastleArea,
             .heroZ = frame.context.world->Hero().position.z,
             .random = &FrameCloth(frame).random,
             .particles = &FrameParticles(frame),
@@ -185,7 +186,7 @@ Core::Expected<void, std::string> DrawTheGrass(GameFrame& frame, const Terrain::
     return {};
 }
 
-// 0x5fc35b..0x5fc36a: 0x549130, WorldRuntime's ground marks, which the map load does not empty (Q-C228), without depth
+// 0x5fc35b..0x5fc36a: 0x549130, the world's ground marks, which the map load does not empty (Q-C228), without depth
 // test (0x620870) and with culling (0x6208d0), which 0x549130's blending turns off; then the depth test back
 // (0x620850).
 Core::Expected<void, std::string> DrawTheGroundMarks(GameFrame& frame)
@@ -276,12 +277,12 @@ Kernel::GameObjectPass ObjectPassOf(GameFrame& frame)
             return static_cast<float>(
                 Terrain::TerrainHeightAt(*terrain.heights, *terrain.attributes, x, y, CameraState(frame).fixedHeight));
         },
-        .chaosCastleArea = world.Runtime().events.chaosCastleArea,
+        .chaosCastleArea = world.States().events.chaosCastleArea,
         .siegeActive = world.CastleFlags().siegeActive,
-        .objectDrawCounter = &world.Runtime().worldObjects.drawCounter,
+        .objectDrawCounter = &world.States().worldObjects.drawCounter,
         .crywolf = &world.Crywolf(),
-        .crywolfWeather = &world.Runtime().weather.crywolf,
-        .crywolfObjects = &world.Runtime().crywolfObjects};
+        .crywolfWeather = &world.States().weather.crywolf,
+        .crywolfObjects = &world.States().crywolfObjects};
 }
 
 // 0x510d00 with the frame's trapezoid and copies; without the models, only the picking boxes and the doors.

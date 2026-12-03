@@ -6,12 +6,13 @@
 #include "Tables/TextTable.h"
 #include "Protocol/Outgoing.h"
 #include "Kernel/ActorState.h"
-#include "Kernel/WorldRuntime.h"
+#include "Session/RuntimeStates.h"
 #include "Kernel/WorldState.h"
 
 #include "Kernel/CrywolfGlobals.h"
 #include "Maps/MapId.h"
 #include "support/Bytes.h"
+#include "support/ResetStates.h"
 #include "support/SameBytes.h"
 #include "support/SceneDataFiles.h"
 #include "Ui/GameUiState.h"
@@ -39,9 +40,9 @@ using Client::Events::Crywolf::AltarClick;
 using Client::Events::Crywolf::ContractMessage;
 using Client::Kernel::ActorState;
 using Client::Kernel::CrywolfInterface;
-using Client::Kernel::WorldRuntime;
 using Client::Kernel::WorldState;
 using Client::Network::Xor32Decode;
+using Client::Session::RuntimeStates;
 using Client::Tests::Bytes;
 using Client::Tests::SameBytes;
 
@@ -63,9 +64,9 @@ std::string LineOf(const std::array<char, 200>& line)
 class CrywolfContractTest : public ::testing::Test
 {
 protected:
-    WorldRuntime& Runtime()
+    RuntimeStates& States()
     {
-        return world->Runtime();
+        return world->States();
     }
 
     CrywolfInterface& Ui()
@@ -75,7 +76,7 @@ protected:
 
     void Enter(std::int32_t map, std::uint8_t stage)
     {
-        Runtime() = WorldRuntime{};
+        Client::Tests::ResetStates(*world);
         world->CurrentMap() = Client::Maps::MapId{map};
         world->Crywolf().stage = stage;
     }

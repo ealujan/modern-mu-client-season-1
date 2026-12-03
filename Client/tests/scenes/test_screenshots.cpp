@@ -12,7 +12,7 @@
 #include "Render/Text/IGlyphRasterizer.h"
 #include "Kernel/ActorState.h"
 #include "Render/Frame/SceneCanvas.h"
-#include "Kernel/WorldRuntime.h"
+#include "Session/RuntimeStates.h"
 #include "Kernel/WorldState.h"
 #include "Ui/GameUiState.h"
 #include "support/FileBytes.h"
@@ -86,7 +86,7 @@ public:
     [[nodiscard]] std::vector<std::uint8_t> ReadTheScreen(Client::Core::PixelSize screen) override
     {
         reads.push_back(Read{.screen = screen,
-                             .chatEntries = m_world.Runtime().chat.log.entries.size(),
+                             .chatEntries = m_world.States().chat.log.entries.size(),
                              .events = m_target != nullptr && !m_target->frames.empty() ? m_target->frames.back().events
                                                                                         : std::vector<FrameEvent>{}});
         return std::vector<std::uint8_t>(
@@ -152,7 +152,7 @@ public:
     [[nodiscard]] std::vector<std::string> Messages() const
     {
         std::vector<std::string> lines;
-        for (const auto& entry : world.Runtime().chat.log.entries)
+        for (const auto& entry : world.States().chat.log.entries)
             lines.push_back(entry.text);
         return lines;
     }
@@ -249,7 +249,7 @@ TEST(ScreenshotsTest, TheFrameWritesTheJpegAfterTheMessage)
 
     const std::string name = "Screen(03_07-09_05)-0041.jpg";
     EXPECT_EQ(shooting.Messages(), (std::vector<std::string>{"Guardada " + name + " [Grupo Uno / Rolo]"}));
-    EXPECT_EQ(shooting.world.Runtime().chat.log.entries[0].type, 1);
+    EXPECT_EQ(shooting.world.States().chat.log.entries[0].type, 1);
     ASSERT_EQ(shooting.reader.reads.size(), 1u);
     EXPECT_EQ(shooting.reader.reads[0].chatEntries, 1u) << "el mensaje ya estaba";
     EXPECT_EQ(shooting.reader.reads[0].screen.width, SmallScreen.width);

@@ -5,7 +5,7 @@
 #include "Events/EventChipWindow.h"
 #include "Combat/Attackable.h"
 #include "Hero/HeroAttack.h"
-#include "Kernel/WorldRuntime.h"
+#include "Session/RuntimeStates.h"
 #include "Tables/TablesState.h"
 #include "Ui/OldWindowRuntime.h"
 #include "Items/InventoryMoves.h"
@@ -30,7 +30,7 @@ namespace
 Hero::HeroArrivalContext ArrivalContextOf(const Movement::HeroMovementContext& context)
 {
     return Hero::HeroArrivalContext{.combat = {.world = context.world,
-                                               .monsterSkills = context.world.Runtime().tables.monsterSkills,
+                                               .monsterSkills = context.world.States().tables.monsterSkills,
                                                .random = context.random,
                                                .playerSkeleton = context.playerSkeleton,
                                                .models = context.models,
@@ -39,8 +39,8 @@ Hero::HeroArrivalContext ArrivalContextOf(const Movement::HeroMovementContext& c
                                                .dynamicLighting = context.dynamicLighting,
                                                .faunaModels = context.faunaModels},
                                     .movement = context.movement,
-                                    .itemsState = context.world.Runtime().items,
-                                    .guild = context.world.Runtime().guild,
+                                    .itemsState = context.world.States().items,
+                                    .guild = context.world.States().guild,
                                     .sendWalk = context.sendWalk,
                                     .sendAttack = context.sendAttack,
                                     .sendAction = context.sendAction,
@@ -95,13 +95,13 @@ void HeroMovementHooks::CloseTheSerialEntry(Kernel::WorldState& world) const
 Core::Expected<bool, std::string> HeroMovementHooks::IsAttackable(const Kernel::WorldState& world,
                                                                   bool controlDown) const
 {
-    return Combat::IsAttackable(world, world.Runtime().guild, controlDown);
+    return Combat::IsAttackable(world, world.States().guild, controlDown);
 }
 
 Core::Expected<void, std::string> HeroMovementHooks::TalkToTheNpc(Kernel::ActorState& hero,
                                                                   const Movement::HeroMovementContext& context) const
 {
-    return Npc::TalkToTheNpc(hero, context, context.world.Runtime().chat, context.world.Runtime().quest);
+    return Npc::TalkToTheNpc(hero, context, context.world.States().chat, context.world.States().quest);
 }
 
 Core::Expected<void, std::string>
@@ -116,9 +116,9 @@ Core::Expected<void, std::string> HeroMovementHooks::UseTheHeroSkill(Kernel::Act
     return Skills::UseTheHeroSkill(
         hero, Skills::HeroSkillContext{.world = context.world,
                                        .movement = context.movement,
-                                       .itemsState = context.world.Runtime().items,
-                                       .guild = context.world.Runtime().guild,
-                                       .monsterSkills = context.world.Runtime().tables.monsterSkills,
+                                       .itemsState = context.world.States().items,
+                                       .guild = context.world.States().guild,
+                                       .monsterSkills = context.world.States().tables.monsterSkills,
                                        .random = context.random,
                                        .skills = context.skills,
                                        .playerSkeleton = context.playerSkeleton,

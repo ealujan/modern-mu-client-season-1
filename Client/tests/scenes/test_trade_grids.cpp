@@ -31,7 +31,7 @@
 #include "Social/SocialRequests.h"
 #include "Session/ModuleStates.h"
 #include "Kernel/WorldEntryResources.h"
-#include "Kernel/WorldRuntime.h"
+#include "Session/RuntimeStates.h"
 #include "Kernel/WorldState.h"
 #include "Ui/GameUiState.h"
 #include "Ui/PanelRegistry.h"
@@ -192,7 +192,7 @@ struct Game
     }
     Client::Kernel::WorldState world;
     Client::Session::ModuleStates states;
-    Client::FrontEnd::SelectionState selection{world, world.Runtime().guild};
+    Client::FrontEnd::SelectionState selection{world, world.States().guild};
     Client::Camera::GameCamera camera;
     Client::Camera::GameCameraInput input;
     Client::Models::ClothWorld cloth{.random = CrtRandom(Seed)};
@@ -330,7 +330,7 @@ protected:
 // inventory.
 TEST_P(TradeGridsTest, PutAnItemInTheTradeAndTakeItOut)
 {
-    Client::Kernel::WorldRuntime& runtime = game->world.Runtime();
+    Client::Session::RuntimeStates& runtime = game->world.States();
     Client::Kernel::TradeState& trade = game->world.Trade();
     auto& inventory = game->world.Inventory().cells;
 

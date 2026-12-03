@@ -29,6 +29,7 @@
 #include "Audio/SoundId.h"
 
 #include "Maps/MapId.h"
+#include "Session/RuntimeStates.h"
 #include "support/KalimaWaves.h"
 #include "support/LentWorld.h"
 #include "support/PlayerActors.h"
@@ -181,7 +182,7 @@ struct SkillWorld
 
     Client::Core::Expected<void, std::string> Head(std::uint8_t skill)
     {
-        return StepTheHeadSkill(Striker(), StrikerSlot, skill, Context(), world.Runtime().guild);
+        return StepTheHeadSkill(Striker(), StrikerSlot, skill, Context(), world.States().guild);
     }
 
     Client::Core::Expected<void, std::string> WithTarget(std::uint8_t skill)
@@ -1775,8 +1776,7 @@ TEST(AttackSkillCasesTest, TheFullPoolsPreserveEveryHeadTail)
             joint.alive = true;
         for (auto& particle : tested.world.Particles().All())
             particle.alive = true;
-        const auto used =
-            StepTheHeadSkill(actor, HeroSlot, probe.skill, tested.Context(), tested.world.Runtime().guild);
+        const auto used = StepTheHeadSkill(actor, HeroSlot, probe.skill, tested.Context(), tested.world.States().guild);
         ASSERT_TRUE(used.HasValue()) << used.Error();
         EXPECT_EQ(DrawsSince(Seed, tested.random), probe.draws);
         EXPECT_EQ(tested.world.OwnCharacter().bytef04, probe.volley);
@@ -2261,7 +2261,7 @@ TEST(AttackSkillCasesTest, TheTwisterTakesTheBodyLight)
         tested.world.OwnCharacter().bytef04 = 0x41;
 
         const auto stepped =
-            StepTheHeadSkill(striker, StrikerSlot, 0x08, tested.Context(), tested.world.Runtime().guild, light);
+            StepTheHeadSkill(striker, StrikerSlot, 0x08, tested.Context(), tested.world.States().guild, light);
         ASSERT_TRUE(stepped.HasValue()) << ErrorOf(stepped);
 
         const auto storms = AliveOfType(tested.world, Client::Effects::StormEffect);

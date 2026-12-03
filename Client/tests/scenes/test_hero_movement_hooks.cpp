@@ -6,11 +6,10 @@
 #include "Data/Terrain/TerrainAttributes.h"
 #include "Data/Terrain/TerrainHeights.h"
 #include "Data/Terrain/TerrainMapping.h"
-#include "Items/ItemsState.h"
 #include "Maps/MapId.h"
 #include "Ui/OldWindowRuntime.h"
 #include "Kernel/ActorState.h"
-#include "Kernel/WorldRuntime.h"
+#include "Session/RuntimeStates.h"
 #include "Kernel/WorldState.h"
 #include "Models/Skeleton.h"
 #include "Pathfinding/PathCell.h"
@@ -40,10 +39,10 @@ namespace
 using Client::Core::Expected;
 using Client::Crt::CrtRandom;
 using Client::Kernel::ActorState;
-using Client::Kernel::WorldRuntime;
 using Client::Kernel::WorldState;
 using Client::Movement::HeroMovementContext;
 using Client::Movement::StepHeroMovement;
+using Client::Session::RuntimeStates;
 using Client::Ui::PanelId;
 
 constexpr std::int32_t ScreenWorldWidth = 640;
@@ -157,8 +156,8 @@ public:
     [[nodiscard]] HeroMovementContext Context(const Client::Movement::IHeroMovementHooks* hooks)
     {
         return {.world = *world,
-                .movement = world->Runtime().movement,
-                .floorItems = world->Runtime().items.floor,
+                .movement = world->States().movement,
+                .itemsState = world->States().items,
                 .random = random,
                 .playerSkeleton = &skeleton,
                 .skills = &skills,

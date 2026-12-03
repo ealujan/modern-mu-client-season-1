@@ -72,7 +72,7 @@ constexpr std::uint32_t QuietFlag = 0x4000;
 // The joint of the decals that 0x534f90 removes (0x4fe3ce, 0x504876).
 constexpr std::int32_t FlameJoint = 0x10f;
 
-// 0x41ed10(sound, …): CL10 decides how it sounds (WorldRuntime::lastSoundId in the game).
+// 0x41ed10(sound, …): CL10 decides how it sounds (WorldState::LastSoundId in the game).
 void RequestTheSound(const Actors::CharacterStepContext& context, Audio::SoundId sound,
                      const Kernel::ActorState* actor = nullptr)
 {

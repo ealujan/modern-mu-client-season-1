@@ -28,7 +28,7 @@
 #include "Render/Frame/SceneCanvas.h"
 #include "Scenes/SceneContext.h"
 #include "Assets/TextureSets.h"
-#include "Kernel/WorldRuntime.h"
+#include "Session/RuntimeStates.h"
 #include "Data/Terrain/TerrainObjects.h"
 #include "Models/Animation.h"
 #include "Models/ModelId.h"
@@ -852,13 +852,13 @@ TEST(LoginSceneModelsTest, EnteringEmptiesTheOldMessageArea)
     // Before the scene, which reads it on leaving.
     Client::Kernel::WorldState world;
     Harness tested;
-    world.Runtime().chat.area.rows[0].text = "viejo";
-    world.Runtime().chat.area.count = 1;
+    world.States().chat.area.rows[0].text = "viejo";
+    world.States().chat.area.count = 1;
 
     ASSERT_NO_FATAL_FAILURE(EnterTheLoginWithItsWorld(tested, world));
 
-    EXPECT_EQ(world.Runtime().chat.area.rows[0].text, "");
-    EXPECT_EQ(world.Runtime().chat.area.count, static_cast<std::int32_t>(Client::Ui::MessageAreaRows));
+    EXPECT_EQ(world.States().chat.area.rows[0].text, "");
+    EXPECT_EQ(world.States().chat.area.count, static_cast<std::int32_t>(Client::Ui::MessageAreaRows));
 }
 
 // 0x61c9f0 (0x63508e, on going to the selection): 0x6070a0 (0x61ca1c) and 0x510f70(−1) (0x61ca23). The login's

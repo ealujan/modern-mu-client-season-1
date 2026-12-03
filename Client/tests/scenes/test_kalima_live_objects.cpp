@@ -6,7 +6,7 @@
 #include "Actors/Drawing/GameItemRenderState.h"
 #include "Scenes/LoadingScene.h"
 #include "Scenes/SceneContext.h"
-#include "Kernel/WorldRuntime.h"
+#include "Session/RuntimeStates.h"
 #include "Kernel/WorldMap.h"
 #include "Kernel/WorldState.h"
 #include "Render/ModelBatch.h"
@@ -77,7 +77,7 @@ protected:
         Client::Tests::GoldenDataTest::SetUp();
         if (HasFatalFailure())
             return;
-        Client::Actors::Drawing::InitializeGameItemRenderState(m_world->Runtime().itemRender, m_cloth->random);
+        Client::Actors::Drawing::InitializeGameItemRenderState(m_world->States().itemRender, m_cloth->random);
         Client::Scenes::LoadingScene loading({.dataRoot = m_dataRoot,
                                               .textures = m_textures,
                                               .log = m_log,

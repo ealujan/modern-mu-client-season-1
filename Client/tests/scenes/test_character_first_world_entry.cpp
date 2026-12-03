@@ -26,7 +26,7 @@
 #include "Kernel/ItemState.h"
 #include "Session/ModuleStates.h"
 
-#include "Kernel/WorldRuntime.h"
+#include "Session/RuntimeStates.h"
 #include "support/Bytes.h"
 #include "support/CharacterPackets.h"
 #include "support/FakeTextureStore.h"
@@ -199,7 +199,7 @@ protected:
 
     std::unique_ptr<Client::Kernel::WorldState> m_world = std::make_unique<Client::Kernel::WorldState>();
     Client::Session::ModuleStates m_states;
-    Client::FrontEnd::SelectionState m_selection{*m_world, m_world->Runtime().guild};
+    Client::FrontEnd::SelectionState m_selection{*m_world, m_world->States().guild};
     Client::Models::ClothWorld m_cloth;
     Client::Tests::WindowPanels m_windowPanels{*m_world, m_cloth.random};
     Client::Camera::GameCamera m_camera;
@@ -307,7 +307,7 @@ TEST_F(CharacterFirstWorldEntryTest, TheServerListResponseReturnsTheHeldItemBefo
     m_online.session.RequestLogout(2);
     ASSERT_TRUE(
         Client::Items::PickUpFromTheGrid(
-            {.world = *m_world, .items = m_world->Runtime().items, .random = m_cloth.random, .services = services}, 0)
+            {.world = *m_world, .items = m_world->States().items, .random = m_cloth.random, .services = services}, 0)
             .HasValue());
     ASSERT_GT(m_world->Cursor().count, 0);
     m_online.socket.reads = {

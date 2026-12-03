@@ -5,7 +5,7 @@
 #include "Kernel/NpcGrids.h"
 #include "ChaosMix/ChaosMixState.h"
 #include "Kernel/OwnCharacterRecord.h"
-#include "Kernel/WorldRuntime.h"
+#include "Session/RuntimeStates.h"
 #include "Kernel/WorldState.h"
 #include "Kernel/ItemState.h"
 
@@ -29,15 +29,15 @@ TEST(SelectionInventoryTest, TheNpcGridsClearOnlyTheirTypeAndOccupation)
     prepare(world->NpcGrids().grid);
     prepare(world->NpcGrids().chaosBox);
     prepare(world->NpcGrids().trainerBox);
-    world->Runtime().chaosMix.jewels.mode = 1;
-    world->Runtime().chaosMix.jewels.kind = 0;
-    world->Runtime().chaosMix.jewels.count = 10;
-    world->Runtime().chaosMix.field6e5798 = 1;
-    world->Runtime().chaosMix.jewels.bundles.rows.push_back({1, 9, 2});
+    world->States().chaosMix.jewels.mode = 1;
+    world->States().chaosMix.jewels.kind = 0;
+    world->States().chaosMix.jewels.count = 10;
+    world->States().chaosMix.field6e5798 = 1;
+    world->States().chaosMix.jewels.bundles.rows.push_back({1, 9, 2});
     Client::Crt::CrtRandom random(42);
     auto expected = random;
     expected.Discard(Client::Models::OwnRecordCloseRandoms);
-    Client::FrontEnd::ClearSelectionInventory(*world, world->Runtime().chaosMix, random);
+    Client::FrontEnd::ClearSelectionInventory(*world, world->States().chaosMix, random);
     const auto check = [](std::span<const Client::Kernel::ItemState> cells)
     {
         for (const auto& cell : cells)
@@ -50,11 +50,11 @@ TEST(SelectionInventoryTest, TheNpcGridsClearOnlyTheirTypeAndOccupation)
     check(world->NpcGrids().grid);
     check(world->NpcGrids().chaosBox);
     check(world->NpcGrids().trainerBox);
-    EXPECT_EQ(world->Runtime().chaosMix.jewels.mode, 0);
-    EXPECT_EQ(world->Runtime().chaosMix.jewels.kind, 0xff);
-    EXPECT_EQ(world->Runtime().chaosMix.jewels.count, 0xff);
-    EXPECT_EQ(world->Runtime().chaosMix.field6e5798, 0);
-    ASSERT_EQ(world->Runtime().chaosMix.jewels.bundles.rows.size(), 1u);
-    EXPECT_EQ(world->Runtime().chaosMix.jewels.bundles.rows[0].cell, 9);
+    EXPECT_EQ(world->States().chaosMix.jewels.mode, 0);
+    EXPECT_EQ(world->States().chaosMix.jewels.kind, 0xff);
+    EXPECT_EQ(world->States().chaosMix.jewels.count, 0xff);
+    EXPECT_EQ(world->States().chaosMix.field6e5798, 0);
+    ASSERT_EQ(world->States().chaosMix.jewels.bundles.rows.size(), 1u);
+    EXPECT_EQ(world->States().chaosMix.jewels.bundles.rows[0].cell, 9);
     EXPECT_EQ(random.State(), expected.State());
 }

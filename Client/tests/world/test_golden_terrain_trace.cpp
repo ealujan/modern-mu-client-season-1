@@ -22,7 +22,7 @@
 #include "Scenes/GameScene.h"
 #include "Camera/SceneCameras.h"
 #include "Scenes/SceneContext.h"
-#include "Kernel/WorldRuntime.h"
+#include "Session/RuntimeStates.h"
 #include "Kernel/WorldState.h"
 #include "Session/ModuleStates.h"
 
@@ -424,7 +424,7 @@ TEST_F(GoldenTerrainTrace, TheGameSceneDrawsTheCellsOfLorencia)
     world.CurrentMap() = Client::Maps::MapId{Lorencia};
     world.SetHero(HeroSlot);
     world.DrawingEnabled() = true;
-    world.Runtime().movement.warpCounter = Client::Movement::WaitDrawThreshold;
+    world.States().movement.warpCounter = Client::Movement::WaitDrawThreshold;
     Client::Models::ClothWorld cloth;
     Client::Camera::GameCamera cameraState;
     Client::Camera::GameCameraInput cameraInput;

@@ -8,7 +8,7 @@
 #include "Kernel/ActorState.h"
 #include "Events/Crywolf/CrywolfMusic.h"
 #include "Hud/Slides.h"
-#include "Kernel/WorldRuntime.h"
+#include "Session/RuntimeStates.h"
 #include "Kernel/WorldState.h"
 #include "Music/MapMusic.h"
 #include "Audio/SoundId.h"
@@ -93,7 +93,7 @@ bool InTheDeviasChurch(Kernel::ActorState& hero, Crt::CrtRandom& random)
 
 void StepWorldAmbience(Kernel::WorldState& world, Crt::CrtRandom& random)
 {
-    Kernel::WorldRuntime& runtime = world.Runtime();
+    Session::RuntimeStates& runtime = world.States();
     constexpr Audio::SoundId Wind{0}, Rain{1}, Forest{2}, Dungeon{3}, Tower{5}, Atlans{6}, Tarkan{7}, Icarus{0x14};
     const auto loop = [&world](Audio::SoundId id) { world.RequestSound(id, std::nullopt, true); };
     const Maps::MapId map = world.CurrentMap();
@@ -173,7 +173,7 @@ void FinishTheWinMainLoop(WinMainLoopState& loop, Kernel::WorldState& world, Crt
         if (gameScene)
             StepTheGameMusic(world, random);
         CloseTheFrameCounter(random);
-        Hud::RunTheSlideTimer(world, world.Runtime().chat, random, systemTime, gameScene);
+        Hud::RunTheSlideTimer(world, world.States().chat, random, systemTime, gameScene);
         StepTheWinMainLoop(loop.counters, random);
     }
 }

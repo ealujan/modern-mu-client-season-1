@@ -193,7 +193,7 @@ struct CastleSiegeState
     SiegeRegistrationWindow registration{};
     HuntZoneWindow huntZone{};
     CastleSeniorWindow senior{};
-    // The battle owner's mark (milestone 13); holders has its canonical owner in WorldRuntime.
+    // The battle owner's mark (milestone 13).
     CastleBattleState battle{};
     // 0x5763530: the class (+0x18) of the siege panel 0x412140 builds on map 30 and 0x412560 releases elsewhere: 0
     // without a guild (0x20 bytes, vtable 0x6b88a8), 1 and 2 with one. 0x59ff10 and 0x5a7320 draw it.

@@ -244,7 +244,7 @@ TEST(FullSetScanCharacterTest, ItReadsTheClassAndTheFiveBodyParts)
     }
 }
 
-// 0x50c904..0x50c926 once per frame of the original: leaves the last one's result in WorldRuntime::fullSetScan, even if
+// 0x50c904..0x50c926 once per frame of the original: leaves the last one's result in WorldState::FullSetScan, even if
 // MuRet did not know what was there, and class 3 with the set opens and closes WorldState's record in each one, and
 // returns the last one's result. Without frames, it returns the same without drawing or publishing anything.
 TEST(FullSetScanDrawingTest, EachOriginalFrameScansTheDrawnCharacter)

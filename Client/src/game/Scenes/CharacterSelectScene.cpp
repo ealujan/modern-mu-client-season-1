@@ -83,7 +83,7 @@
 #include "Social/SocialEvents.h"
 #include "Camera/TerrainPolygonFrame.h"
 #include "Assets/TextureSets.h"
-#include "Kernel/WorldRuntime.h"
+#include "Session/RuntimeStates.h"
 #include "Kernel/WorldState.h"
 #include "Terrain/DynamicWorldLight.h"
 #include "Data/Terrain/TerrainLight.h"
@@ -189,7 +189,7 @@ Render::OriginalQuad Background(std::uint16_t slot, float x)
 
 FrontEnd::SelectionWorldStates SelectionWorldStatesOf(Kernel::WorldState& world)
 {
-    Kernel::WorldRuntime& runtime = world.Runtime();
+    Session::RuntimeStates& runtime = world.States();
     return {.objects = runtime.worldObjects, .events = runtime.events};
 }
 } // namespace
@@ -447,7 +447,7 @@ bool CharacterSelectScene::PrepareTheCharacters()
         return false;
     }
     // 0x633f91: emptying before the partial reset; not the F3/10 one, which touches other fields and grids.
-    FrontEnd::ClearSelectionInventory(*m_context.world, m_context.world->Runtime().chaosMix, m_context.cloth->random);
+    FrontEnd::ClearSelectionInventory(*m_context.world, m_context.world->States().chaosMix, m_context.cloth->random);
     // 0x5bc0e5..0x5bc102: first it closes 0x400000, then 0x800000, with aux0; the trade is emptied only afterwards.
     // Both windows share mode 1/2 and their close sends the 31 before lowering that mode (0x657ba7/0x657dc1).
     Ui::PanelRegistry panels(*m_context.world, m_context.cloth->random);
@@ -471,7 +471,7 @@ bool CharacterSelectScene::PrepareTheCharacters()
     // 0x77f3b6a the zen mode, CL9 milestone 8), the chat field open (0x6c8e68), the 120 entries empty and, if either of
     // the list's two pkt[5] numbers (0x5767958 and 0x576795c, 0x4c20a0) is not 0, 1240 with them, as system and without
     // a name (nobody writes the name at 0x7d3a17c). Emptying the fields (0x553570) belongs to the chat input.
-    Kernel::WorldRuntime& runtime = m_context.world->Runtime();
+    Session::RuntimeStates& runtime = m_context.world->States();
     m_context.world->ChatInput().dialogFieldOn = false;
     m_context.world->ChatInput().otherInput = false;
     m_context.world->ChatInput().moneyField = 0;
@@ -507,7 +507,7 @@ Core::Expected<void, std::string> CharacterSelectScene::AddTheAccountNotice()
     // The original uses the text as the sprintf format (Q-C61): MuRet puts the two numbers in their marks.
     const std::string text =
         Ui::PlaceArguments(Ui::TextAt(m_texts, AccountNoticeText).value_or(std::string_view{}), arguments);
-    return Chat::AddGameMessage(*m_context.world, m_context.world->Runtime().chat, *m_context.textMeasure, m_screen, {},
+    return Chat::AddGameMessage(*m_context.world, m_context.world->States().chat, *m_context.textMeasure, m_screen, {},
                                 text, Ui::SystemMessage);
 }
 
@@ -638,7 +638,7 @@ void CharacterSelectScene::OpenTheOptions()
 
 FrontEnd::OptionsSettings CharacterSelectScene::CurrentOptions() const
 {
-    return m_context.world != nullptr ? Hud::OptionsSettingsOf(*m_context.world, m_context.world->Runtime().chat)
+    return m_context.world != nullptr ? Hud::OptionsSettingsOf(*m_context.world, m_context.world->States().chat)
                                       : m_localOptions;
 }
 
@@ -647,7 +647,7 @@ void CharacterSelectScene::OnOptionsEvent(const FrontEnd::OptionsEvent& event)
     // The close button (without sound) and Esc (with 0x19, from CL10) already closed them.
     if (m_context.world != nullptr)
     {
-        Hud::ApplyOption(*m_context.world, m_context.world->Runtime().chat, event);
+        Hud::ApplyOption(*m_context.world, m_context.world->States().chat, event);
         if (event.kind == FrontEnd::OptionsEvent::Kind::Volume)
             m_context.world->SetSoundVolume(static_cast<std::uint8_t>(event.value));
         return;
@@ -1205,7 +1205,7 @@ void CharacterSelectScene::AddTheCountdown(int seconds)
     const std::array<std::string_view, 1> arguments{left};
     const std::string text =
         Ui::PlaceArguments(Ui::TextAt(m_texts, FrontEnd::LeavingTheGameText).value_or(std::string_view{}), arguments);
-    if (auto added = Chat::AddGameMessage(*m_context.world, m_context.world->Runtime().chat, *m_context.textMeasure,
+    if (auto added = Chat::AddGameMessage(*m_context.world, m_context.world->States().chat, *m_context.textMeasure,
                                           m_screen, {}, text, Ui::SystemMessage);
         !added.HasValue())
     {
@@ -1513,8 +1513,8 @@ StageResult CharacterSelectScene::DrawTheWindows(DrawFrame& draw)
         return Core::Unexpected(*m_failure);
     // +0x511: the first 0D with 1 that arrived in the selection, which the game keeps.
     std::string_view serverNotice;
-    if (m_context.world != nullptr && m_context.world->Runtime().chat.selectionNotice)
-        serverNotice = *m_context.world->Runtime().chat.selectionNotice;
+    if (m_context.world != nullptr && m_context.world->States().chat.selectionNotice)
+        serverNotice = *m_context.world->States().chat.selectionNotice;
     Render::SpriteBatch& sprites = canvas.sprites;
     for (Ui::NewUiWindow* window : m_ui.DrawOrder())
     {
@@ -1636,7 +1636,7 @@ StageResult CharacterSelectScene::DrawTheObjects(DrawFrame& draw)
     if (draw.poseCarry == nullptr)
         return FrameFlow::Next;
     return Then(
-        m_world.DrawObjects(*m_context.world, m_context.world->Runtime().worldObjects, *draw.frame, *draw.poseCarry));
+        m_world.DrawObjects(*m_context.world, m_context.world->States().worldObjects, *draw.frame, *draw.poseCarry));
 }
 
 // 0x634851: 0x510d00, the characters (and 0x59ec80's outline with the one under the mouse).
@@ -2039,7 +2039,7 @@ void CharacterSelectScene::DrawTheMessages(Render::Frame::SceneCanvas& canvas)
     Kernel::HudState& hud = frames > 0 ? m_context.world->Hud() : (projected = m_context.world->Hud());
     const Ui::Point mouse =
         m_context.input != nullptr ? Ui::MouseIn640x480(*m_context.input, canvas.screen) : Ui::Point{};
-    Chat::DrawTheMessages(*m_context.world, m_context.world->Runtime().chat, hud, canvas.sprites, canvas.text, mouse,
+    Chat::DrawTheMessages(*m_context.world, m_context.world->States().chat, hud, canvas.sprites, canvas.text, mouse,
                           false);
 }
 
@@ -2058,7 +2058,7 @@ void CharacterSelectScene::Leave()
     m_ui.Clear();
     // 0x63e9ce: the bar, released with its window list (0x669d55, from 0x65f2b0), takes the next first notice again.
     if (m_context.world != nullptr)
-        m_context.world->Runtime().chat.selectionNoticeTaken = false;
+        m_context.world->States().chat.selectionNoticeTaken = false;
     m_world.Release();
     m_textures.Release();
     m_windowTextures.Release();

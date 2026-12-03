@@ -29,7 +29,7 @@
 #include "Camera/GameCamera.h"
 #include "Effects/ModelEffects.h"
 
-#include "Kernel/WorldRuntime.h"
+#include "Session/RuntimeStates.h"
 #include "Maps/MapId.h"
 #include "support/DamageCreators.h"
 #include "support/PlayerActors.h"
@@ -106,7 +106,7 @@ struct Replies
     }
     static constexpr std::uint16_t PlayerKey = 33;
     Client::Kernel::WorldState world;
-    Client::FrontEnd::SelectionState selection{world, world.Runtime().guild};
+    Client::FrontEnd::SelectionState selection{world, world.States().guild};
     Client::Session::ModuleStates states;
     Client::Camera::GameCamera camera;
     Client::Camera::GameCameraInput input;
@@ -365,7 +365,7 @@ TEST(MovementRepliesTest, ShockSoundClassesPreserveTheirDistinctRandomCounts)
     }
 }
 // 0x4cb30b..0x4cb3b0: the 0x20a hero with +0x78 & 0x100 that takes a hit without a shake, after subtracting the life
-// and before the numbers. The striker is the character in slot [0x5767964] (WorldRuntime::lastAttacker); 0x4e93f0
+// and before the numbers. The striker is the character in slot [0x5767964] (WorldState::LastAttacker); 0x4e93f0
 // gives the heading from (1000, 1000) to the hero at (1300, 1400): atan(4/3) · 57.2957763671875f + 90 =
 // 143.1300994…, less than 10 from its 140, so 0x518cf0(0x109, the hero's +0x10, (0, 0, heading + 180), +0xf4, 0,
 // hero, −1, 0, 0, 0, 0): the shield 0x109/0 with the angles' z at 0x43a190a7 (computed apart from the port), life 20

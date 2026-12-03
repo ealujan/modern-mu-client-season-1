@@ -8,6 +8,7 @@
 #include "Effects/GameModelEffects.h"
 #include "Particles/Particles.h"
 #include "Particles/ParticleOwner.h"
+#include "Session/RuntimeStates.h"
 #include "Terrain/TerrainLighting.h"
 #include "Audio/SoundId.h"
 #include "support/Bytes.h"
@@ -35,10 +36,10 @@ TEST(CrywolfMissilesTest, TheEffectPacketCreatesAllThreeNativeDirections)
         ASSERT_TRUE(read.HasValue());
         const auto applied =
             Client::Events::Crywolf::In::ApplyCrywolfPacket(read.Value(), {.world = *world,
-                                                                           .events = world->Runtime().events,
-                                                                           .chat = world->Runtime().chat,
-                                                                           .chaosMix = world->Runtime().chaosMix,
-                                                                           .tables = world->Runtime().tables,
+                                                                           .events = world->States().events,
+                                                                           .chat = world->States().chat,
+                                                                           .chaosMix = world->States().chaosMix,
+                                                                           .tables = world->States().tables,
                                                                            .random = random});
         ASSERT_TRUE(applied.HasValue()) << applied.Error();
         const auto& effect = world->Map().effects.Effects()[0];

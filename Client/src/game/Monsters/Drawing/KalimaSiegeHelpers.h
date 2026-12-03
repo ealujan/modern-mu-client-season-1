@@ -79,7 +79,7 @@ struct KalimaSiegeHelperPass
     float* cameraShake = nullptr;
     // The .OZB heights of 0x5fb2f0, for the decals of 0x42a1b0.
     const Data::Terrain::TerrainHeights* heights = nullptr;
-    // 0x41ed10 (CL10): WorldRuntime::lastSoundId in the original's frame; between frames, nullptr.
+    // 0x41ed10 (CL10): WorldState::LastSoundId in the original's frame; between frames, nullptr.
     std::optional<Audio::SoundId>* sound = nullptr;
     std::function<void(Audio::SoundId)> soundRequest{};
     // 0x5767b88, in ms.

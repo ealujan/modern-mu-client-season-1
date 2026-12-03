@@ -14,7 +14,6 @@ class CrtRandom;
 namespace Client::Kernel
 {
 struct ActorState;
-struct WorldRuntime;
 class WorldState;
 } // namespace Client::Kernel
 

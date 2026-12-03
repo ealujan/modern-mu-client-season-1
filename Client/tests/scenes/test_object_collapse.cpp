@@ -8,7 +8,7 @@
 #include "Kernel/ObjectCollapse.h"
 #include "Events/EventsState.h"
 #include "WorldObjects/WorldObjectsDrawing.h"
-#include "Kernel/WorldRuntime.h"
+#include "Session/RuntimeStates.h"
 #include "Kernel/WorldState.h"
 #include "Particles/Particles.h"
 #include "Kernel/WorldObject.h"
@@ -64,7 +64,7 @@ protected:
     ObjectCollapseContext Context()
     {
         return ObjectCollapseContext{.world = *m_world,
-                                     .events = m_world->Runtime().events,
+                                     .events = m_world->States().events,
                                      .map = m_map,
                                      .random = m_random,
                                      .particles = m_particles.get(),
@@ -74,9 +74,9 @@ protected:
                                      .attributes = m_attributes.get()};
     }
 
-    Client::Kernel::WorldRuntime& Runtime()
+    Client::Session::RuntimeStates& States()
     {
-        return m_world->Runtime();
+        return m_world->States();
     }
 
     ObjectCollapse& Request()
@@ -162,18 +162,18 @@ TEST_F(ObjectCollapseTest, TheGateStartsFallingAtTwenty)
     ASSERT_TRUE(Collapse(gate).HasValue());
     EXPECT_EQ(gate.transform.angles.x, 36.0f);
     EXPECT_EQ(gate.state.hiddenMesh, Client::Models::NoHiddenMesh);
-    EXPECT_EQ(Runtime().lastSoundId, Client::Audio::SoundId{0x89});
+    EXPECT_EQ(States().lastSoundId, Client::Audio::SoundId{0x89});
     EXPECT_EQ(Request().delay, 2.5f);
 
     // Each object of the type adds the request's delay, which is a single one: the second falls faster (Q-C1338).
     WorldObject second = Object(Gate);
     second.transform.angles.x = 10.0f;
-    Runtime().lastSoundId = Client::Audio::SoundId{0};
+    States().lastSoundId = Client::Audio::SoundId{0};
     Client::Events::CountDownTheObjectCollapse(Request());
     ASSERT_TRUE(Collapse(second).HasValue());
     EXPECT_EQ(second.transform.angles.x, 12.5f);
     EXPECT_EQ(Request().delay, 4.0f);
-    EXPECT_EQ(Runtime().lastSoundId, Client::Audio::SoundId{0});
+    EXPECT_EQ(States().lastSoundId, Client::Audio::SoundId{0});
     EXPECT_EQ(m_random.State(), CrtRandom{7}.State());
 }
 
@@ -349,20 +349,20 @@ TEST_F(ObjectCollapseTest, TheChaosCastleStepsSinkWithTheirArea)
         for (const Case step : {Case{0, 1}, Case{17, 1}, Case{24, 7}, Case{29, 7}, Case{30, 4}, Case{35, 4}})
         {
             SCOPED_TRACE(step.type);
-            Runtime().events.chaosCastleArea = step.area;
+            States().events.chaosCastleArea = step.area;
             Request() = {.map = Client::Maps::MapId{map}, .type = 0x10, .counter = 10, .delay = 2.0f};
             WorldObject object = Object(step.type);
             ASSERT_TRUE(Collapse(object).HasValue());
             EXPECT_EQ(object.transform.position.z, 250.0f - (20.0f * 2.0f));
             EXPECT_EQ(Request().delay, static_cast<float>(2.0 + static_cast<double>(0.4f)));
-            EXPECT_EQ(Runtime().events.chaosCastleArea, step.area);
+            EXPECT_EQ(States().events.chaosCastleArea, step.area);
 
-            Runtime().events.chaosCastleArea = static_cast<std::uint8_t>(step.area + 1);
+            States().events.chaosCastleArea = static_cast<std::uint8_t>(step.area + 1);
             WorldObject still = Object(step.type);
             ASSERT_TRUE(Collapse(still).HasValue());
             EXPECT_EQ(still.transform.position.z, 300.0f);
         }
-        Runtime().events.chaosCastleArea = 1;
+        States().events.chaosCastleArea = 1;
         Request() = {.map = Client::Maps::MapId{map}, .type = Gate, .counter = 0, .delay = 2.0f};
         for (const std::int16_t type :
              {std::int16_t{6}, std::int16_t{9}, std::int16_t{10}, std::int16_t{18}, Gate, std::int16_t{-1}})
@@ -394,13 +394,13 @@ TEST_F(ObjectCollapseTest, TheChaosCastleStepEndsInTheNextArea)
     for (const Case step : {Case{13, 1, 2}, Case{26, 7, 8}, Case{33, 4, 5}})
     {
         SCOPED_TRACE(step.type);
-        Runtime().events.chaosCastleArea = step.area;
+        States().events.chaosCastleArea = step.area;
         Request() = {.map = Client::Maps::MapId{20}, .type = 0x10, .counter = 0, .delay = 2.0f};
         WorldObject object = Object(step.type);
         ASSERT_TRUE(Collapse(object).HasValue());
         EXPECT_EQ(object.state.hiddenMesh, Client::Kernel::HiddenObject);
         EXPECT_EQ(object.transform.position.z, 300.0f);
-        EXPECT_EQ(Runtime().events.chaosCastleArea, step.next);
+        EXPECT_EQ(States().events.chaosCastleArea, step.next);
         EXPECT_EQ(Client::Maps::Number(Request().map), -1);
         EXPECT_EQ(Request().counter, -1);
     }
@@ -431,7 +431,7 @@ TEST_F(ObjectCollapseTest, TheChaosCastleStoneFallsWithItsShake)
                 for (auto& particle : twin->All())
                     particle.alive = true;
             }
-            Runtime().events.chaosCastleArea = step.area;
+            States().events.chaosCastleArea = step.area;
             Request() = {.map = Client::Maps::MapId{FirstChaosCastle}, .type = 0x10, .counter = 40, .delay = 2.0f};
             CrtRandom mirror{m_random.State()};
             WorldObject object = Object(step.type);
@@ -463,7 +463,7 @@ TEST_F(ObjectCollapseTest, TheChaosCastleStoneFallsWithItsShake)
             }
             EXPECT_EQ(object.transform.position.z, 300.0f);
             EXPECT_EQ(Request().delay, 2.0f);
-            EXPECT_EQ(Runtime().events.chaosCastleArea, step.area);
+            EXPECT_EQ(States().events.chaosCastleArea, step.area);
         }
 }
 

@@ -27,7 +27,7 @@ struct WorldEntryResources;
 // Client/docs/research/06-render-escenas-y-ui.md, "Las skills que llegan". What MuRet lacks cuts with an error after
 // what the original does first: the attack action of 0x4f4a10 (milestone 3), the flags of 0x4e6380 (milestone 1), the
 // 0x518cf0 effects of types MuRet does not create and the joints of 0x530860 (CL11). The sounds stay in
-// WorldRuntime::lastSoundId (CL10). The close rand() of +0x38e and +0x42e, and those of 0x4f2250 and 0x4f5290, in
+// WorldState::LastSoundId (CL10). The close rand() of +0x38e and +0x42e, and those of 0x4f2250 and 0x4f5290, in
 // their order.
 namespace Client::Skills::In
 {

@@ -48,14 +48,14 @@ inline constexpr std::size_t ActorTextReach = 0x218 - 0x1d9;
 [[nodiscard]] Core::Expected<std::string, std::string> ActorCString(const Kernel::ActorState& actor,
                                                                     std::uint32_t address);
 
-// 0x5141e0 with its tail 0x5140c0: the event creator or the switch case (MonsterCreationOf with WorldRuntime::map) runs
+// 0x5141e0 with its tail 0x5140c0: the event creator or the switch case (MonsterCreationOf with WorldState::Map) runs
 // its steps in order, each rand() in its place among the creation's (0x511290 and its cells):
 // - LoadMonster and LoadNpc load the model into Assets::AssetsState::fauna (0x612d90, 0x612270): without
 //   Monster{n + 1}.bmd the original exits (0x612dd6..0x612de1, Q-C23) and MuRet cuts. LoadMonster also writes the
-//   model's sound table into WorldRuntime::modelSounds (MonsterSounds.h).
+//   model's sound table into WorldState::ModelSounds (MonsterSounds.h).
 // - Write, Name, Dress (0x512930), Box (0x5133b0), Ground, Lower and CopyHeight write the character; MeshFlag and
 //   ModelByte go to Monsters::MonstersState::modelPatches (without the modules' states they stop), BoneName to
-//   WorldRuntime::namedBones (0x401000), Sound to WorldRuntime::lastSoundId (CL10).
+//   WorldState::NamedBones (0x401000), Sound to WorldState::LastSoundId (CL10).
 // - The siege-dependent writes use 0x4294b0. Joint618/2,3 use ActorState as owner in every native case; the other Joint
 //   families and Arrival still cut with their address. Action (0x4ea030) uses the loaded model's actions.
 // Then the tail (MonsterTailOf), which copies the type's name from Tables::TablesState::npcNames (0x7681eb8) to +0x1d9

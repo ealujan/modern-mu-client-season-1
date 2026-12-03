@@ -14,7 +14,7 @@
 #include "Kernel/ActorState.h"
 #include "Movement/GameMovementState.h"
 #include "Guild/GuildState.h"
-#include "Kernel/WorldRuntime.h"
+#include "Session/RuntimeStates.h"
 #include "Kernel/WorldState.h"
 #include "Terrain/WorldTerrain.h"
 
@@ -101,14 +101,14 @@ protected:
         target.key = TargetKey;
         target.byte88 = 2;
         target.position = {18350.0f, 11550.0f, 0.0f};
-        Runtime().movement.attackTarget = TargetIndex;
+        States().movement.attackTarget = TargetIndex;
         m_world->Mouse().updateTime = 0;
         m_world->Mouse().updateTimeMax = 16;
     }
 
-    [[nodiscard]] Client::Kernel::WorldRuntime& Runtime()
+    [[nodiscard]] Client::Session::RuntimeStates& States()
     {
-        return m_world->Runtime();
+        return m_world->States();
     }
     [[nodiscard]] ActorState& Hero()
     {
@@ -122,13 +122,13 @@ protected:
     [[nodiscard]] Client::Hero::HeroArrivalContext Arrival()
     {
         return {.combat = {.world = *m_world,
-                           .monsterSkills = m_world->Runtime().tables.monsterSkills,
+                           .monsterSkills = m_world->States().tables.monsterSkills,
                            .random = m_random,
                            .playerSkeleton = &m_skeleton,
                            .terrain = &m_terrain},
-                .movement = m_world->Runtime().movement,
-                .itemsState = m_world->Runtime().items,
-                .guild = m_world->Runtime().guild,
+                .movement = m_world->States().movement,
+                .itemsState = m_world->States().items,
+                .guild = m_world->States().guild,
                 .sendWalk = [this](std::span<const Client::Protocol::Movement::Cell> path,
                                    Client::Protocol::Movement::Cell target,
                                    float angle) -> Client::Core::Expected<void, std::string>
@@ -155,8 +155,8 @@ protected:
         Reset(map);
         Hero().movementType = 4;
         Hero().path.count = 5;
-        Runtime().movement.targetX = x;
-        Runtime().movement.targetY = y;
+        States().movement.targetX = x;
+        States().movement.targetY = y;
         m_world->ChosenNpc().type = type;
         m_world->ChosenNpc().angle = std::bit_cast<std::uint32_t>(angle);
         m_world->LastSoundId().reset();
@@ -170,7 +170,7 @@ protected:
     // The name (+0xd) of entry `index` of the guild table (0x787aa48).
     void GuildName(std::size_t index, std::string_view name)
     {
-        auto& text = Runtime().guild.table[index].guildName;
+        auto& text = States().guild.table[index].guildName;
         text.fill('\0');
         name.copy(text.data(), text.size() - 1);
     }
@@ -214,8 +214,8 @@ TEST_F(HeroAttackTest, InRangeTheHeroTurnsAndSendsTheD3AndTheD7)
         EXPECT_EQ(Hero().attackTarget, TargetIndex);
         EXPECT_EQ(Hero().movement, 0);
         EXPECT_EQ(m_world->Mouse().updateTime, 16);
-        EXPECT_EQ(Runtime().movement.targetX, 183u);
-        EXPECT_EQ(Runtime().movement.targetY, 115u);
+        EXPECT_EQ(States().movement.targetX, 183u);
+        EXPECT_EQ(States().movement.targetY, 115u);
         EXPECT_EQ(m_random.State(), After(2 * OwnRecordDraws + 4 * CellDraws));
     }
 }
@@ -307,7 +307,7 @@ TEST_F(HeroAttackTest, TheRangeFollowsTheOwnWeapons)
     ASSERT_TRUE(Client::Hero::InteractOnArrival(Hero(), Arrival()).HasValue());
     EXPECT_TRUE(m_sent.empty());
     EXPECT_EQ(Hero().byte381, 0);
-    EXPECT_EQ(Runtime().movement.targetX, 184u);
+    EXPECT_EQ(States().movement.targetX, 184u);
     EXPECT_EQ(m_random.State(), After(OwnRecordDraws));
 
     m_world->OwnCharacter().equipment[0].id = 0x600;
@@ -388,7 +388,7 @@ TEST_F(HeroAttackTest, TheElfDiscardsATargetOffTheGridAndWalksTheSameWithACrywol
             EXPECT_EQ(m_random.State(), After(OwnRecordDraws + 2 * CellDraws));
             EXPECT_TRUE(m_sent.empty());
             ASSERT_TRUE(arrived.HasValue()) << arrived.Error();
-            EXPECT_EQ(Runtime().movement.targetX, offTheGrid ? 256u : 192u);
+            EXPECT_EQ(States().movement.targetX, offTheGrid ? 256u : 192u);
             EXPECT_EQ(Hero().movement, offTheGrid ? 0 : 1);
             EXPECT_EQ(Hero().path.count, offTheGrid ? 0u : 10u);
             if (!offTheGrid)
@@ -404,19 +404,19 @@ TEST_F(HeroAttackTest, TheElfDiscardsATargetOffTheGridAndWalksTheSameWithACrywol
 // it is not a player) and the safe zone (after storing the target's cell).
 TEST_F(HeroAttackTest, TheEarlyExitsDoNotHit)
 {
-    Runtime().movement.attackTarget = -1;
+    States().movement.attackTarget = -1;
     ASSERT_TRUE(Client::Hero::InteractOnArrival(Hero(), Arrival()).HasValue());
     EXPECT_EQ(m_random.State(), After(OwnRecordDraws));
 
-    Runtime().movement.attackTarget = TargetIndex;
+    States().movement.attackTarget = TargetIndex;
     Hero().animation.action = 0x8d;
     ASSERT_TRUE(Client::Hero::InteractOnArrival(Hero(), Arrival()).HasValue());
-    EXPECT_EQ(Runtime().movement.targetX, 0u);
+    EXPECT_EQ(States().movement.targetX, 0u);
 
     Hero().animation.action = 0;
     Hero().safeZone = 1;
     ASSERT_TRUE(Client::Hero::InteractOnArrival(Hero(), Arrival()).HasValue());
-    EXPECT_EQ(Runtime().movement.targetX, 183u);
+    EXPECT_EQ(States().movement.targetX, 183u);
     EXPECT_TRUE(m_sent.empty());
     EXPECT_EQ(Hero().byte381, 0);
 }
@@ -661,7 +661,7 @@ TEST_F(HeroAttackTest, TheSiegeThroneSeatsOnlyAMasterOrAnAlly)
         Hero().word1f2 = 5;
         Hero().guildStatus = throne.status;
         GuildName(5, throne.guild);
-        auto& alliance = Runtime().guild.table[5].unionName;
+        auto& alliance = States().guild.table[5].unionName;
         alliance.fill('\0');
         throne.alliance.copy(alliance.data(), alliance.size() - 1);
         ASSERT_TRUE(Client::Hero::InteractOnArrival(Hero(), Arrival()).HasValue());
@@ -728,15 +728,15 @@ TEST(ActionBrakeTest, TheSkill28SkipsTheBrake)
 // 0x558bb0: with an item on the cursor or with none chosen, no; in Chaos Castle, anyone who is not the hero.
 TEST_F(HeroAttackTest, NothingIsAttackableWithAnItemOnTheCursorOrWithoutAChosen)
 {
-    EXPECT_FALSE(Client::Combat::IsAttackable(*m_world, m_world->Runtime().guild, true).Value());
+    EXPECT_FALSE(Client::Combat::IsAttackable(*m_world, m_world->States().guild, true).Value());
     Chosen(TargetIndex);
     m_world->Cursor().count = 1;
-    EXPECT_FALSE(Client::Combat::IsAttackable(*m_world, m_world->Runtime().guild, true).Value());
+    EXPECT_FALSE(Client::Combat::IsAttackable(*m_world, m_world->States().guild, true).Value());
     m_world->Cursor().count = -1;
-    EXPECT_TRUE(Client::Combat::IsAttackable(*m_world, m_world->Runtime().guild, false).Value());
+    EXPECT_TRUE(Client::Combat::IsAttackable(*m_world, m_world->States().guild, false).Value());
 
     m_world->SelectedTargets()[2] = 401;
-    EXPECT_FALSE(Client::Combat::IsAttackable(*m_world, m_world->Runtime().guild, false).HasValue());
+    EXPECT_FALSE(Client::Combat::IsAttackable(*m_world, m_world->States().guild, false).HasValue());
 }
 
 TEST_F(HeroAttackTest, InChaosCastleEveryoneButTheHeroIsAttackable)
@@ -746,9 +746,9 @@ TEST_F(HeroAttackTest, InChaosCastleEveryoneButTheHeroIsAttackable)
         m_world->CurrentMap() = Client::Maps::MapId{map};
         ActorState& other = Chosen(20);
         other.byte88 = 0;
-        EXPECT_TRUE(Client::Combat::IsAttackable(*m_world, m_world->Runtime().guild, false).Value());
+        EXPECT_TRUE(Client::Combat::IsAttackable(*m_world, m_world->States().guild, false).Value());
         Chosen(HeroIndex);
-        EXPECT_FALSE(Client::Combat::IsAttackable(*m_world, m_world->Runtime().guild, true).Value());
+        EXPECT_FALSE(Client::Combat::IsAttackable(*m_world, m_world->States().guild, true).Value());
     }
 }
 
@@ -760,29 +760,29 @@ TEST_F(HeroAttackTest, MonstersAndPlayersFollowTheRules)
     for (const std::int32_t map : {0, 2})
     {
         m_world->CurrentMap() = Client::Maps::MapId{map};
-        EXPECT_TRUE(Client::Combat::IsAttackable(*m_world, m_world->Runtime().guild, false).Value());
+        EXPECT_TRUE(Client::Combat::IsAttackable(*m_world, m_world->States().guild, false).Value());
     }
-    Runtime().guild.warOn = 1;
-    EXPECT_FALSE(Client::Combat::IsAttackable(*m_world, m_world->Runtime().guild, false).Value());
-    Runtime().guild.warType = 1;
-    EXPECT_TRUE(Client::Combat::IsAttackable(*m_world, m_world->Runtime().guild, false).Value());
-    Runtime().guild.warOn = 0;
-    Runtime().guild.warType = 0;
+    States().guild.warOn = 1;
+    EXPECT_FALSE(Client::Combat::IsAttackable(*m_world, m_world->States().guild, false).Value());
+    States().guild.warType = 1;
+    EXPECT_TRUE(Client::Combat::IsAttackable(*m_world, m_world->States().guild, false).Value());
+    States().guild.warOn = 0;
+    States().guild.warType = 0;
 
     ActorState& player = Chosen(20);
     player = Client::Tests::UnarmedPlayer();
     player.byte88 = 1;
     player.pk = 3;
-    EXPECT_FALSE(Client::Combat::IsAttackable(*m_world, m_world->Runtime().guild, false).Value());
-    EXPECT_TRUE(Client::Combat::IsAttackable(*m_world, m_world->Runtime().guild, true).Value());
+    EXPECT_FALSE(Client::Combat::IsAttackable(*m_world, m_world->States().guild, false).Value());
+    EXPECT_TRUE(Client::Combat::IsAttackable(*m_world, m_world->States().guild, true).Value());
     player.pk = 6;
-    EXPECT_TRUE(Client::Combat::IsAttackable(*m_world, m_world->Runtime().guild, false).Value());
+    EXPECT_TRUE(Client::Combat::IsAttackable(*m_world, m_world->States().guild, false).Value());
     player.pk = 3;
     player.byte370 = 8;
-    EXPECT_TRUE(Client::Combat::IsAttackable(*m_world, m_world->Runtime().guild, false).Value());
+    EXPECT_TRUE(Client::Combat::IsAttackable(*m_world, m_world->States().guild, false).Value());
 
     Chosen(HeroIndex);
-    EXPECT_FALSE(Client::Combat::IsAttackable(*m_world, m_world->Runtime().guild, true).Value());
+    EXPECT_FALSE(Client::Combat::IsAttackable(*m_world, m_world->States().guild, true).Value());
 }
 
 // 0x558e74..0x558e7b: with 5, not even with Ctrl.
@@ -790,12 +790,12 @@ TEST_F(HeroAttackTest, TheOutlawThresholdAllowsTheHeroAtSixButNotFive)
 {
     Chosen(HeroIndex);
     Hero().pk = 5;
-    EXPECT_FALSE(Client::Combat::IsAttackable(*m_world, m_world->Runtime().guild, false).Value());
-    EXPECT_FALSE(Client::Combat::IsAttackable(*m_world, m_world->Runtime().guild, true).Value());
+    EXPECT_FALSE(Client::Combat::IsAttackable(*m_world, m_world->States().guild, false).Value());
+    EXPECT_FALSE(Client::Combat::IsAttackable(*m_world, m_world->States().guild, true).Value());
 
     Hero().pk = 6;
-    EXPECT_TRUE(Client::Combat::IsAttackable(*m_world, m_world->Runtime().guild, false).Value());
-    EXPECT_TRUE(Client::Combat::IsAttackable(*m_world, m_world->Runtime().guild, true).Value());
+    EXPECT_TRUE(Client::Combat::IsAttackable(*m_world, m_world->States().guild, false).Value());
+    EXPECT_TRUE(Client::Combat::IsAttackable(*m_world, m_world->States().guild, true).Value());
 }
 
 // 0x558d6e..0x558d7e: +0x370 at 2/8 comes before the guild, duel and PK filters.
@@ -807,7 +807,7 @@ TEST_F(HeroAttackTest, Byte370OverridesGuildDuelAndPkFilters)
     player.pk = 6;
     player.word1f2 = 3;
     Name(player, "not-rival");
-    Runtime().guild.warOn = 1;
+    States().guild.warOn = 1;
     m_world->Duel().active = 1;
     m_world->Duel().rivalKey = 0x7777;
 
@@ -815,7 +815,7 @@ TEST_F(HeroAttackTest, Byte370OverridesGuildDuelAndPkFilters)
     {
         SCOPED_TRACE(byte370);
         player.byte370 = byte370;
-        EXPECT_TRUE(Client::Combat::IsAttackable(*m_world, m_world->Runtime().guild, false).Value());
+        EXPECT_TRUE(Client::Combat::IsAttackable(*m_world, m_world->States().guild, false).Value());
     }
 }
 
@@ -824,13 +824,13 @@ TEST_F(HeroAttackTest, Byte370OverridesGuildDuelAndPkFilters)
 // mark.
 TEST_F(HeroAttackTest, TheGuildWarLooksAtTheEnemyMark)
 {
-    Runtime().guild.warOn = 1;
+    States().guild.warOn = 1;
     ActorState& player = Chosen(20);
     player = Client::Tests::UnarmedPlayer();
     player.byte88 = 1;
-    EXPECT_FALSE(Client::Combat::IsAttackable(*m_world, m_world->Runtime().guild, true).Value());
+    EXPECT_FALSE(Client::Combat::IsAttackable(*m_world, m_world->States().guild, true).Value());
     player.byte374 = 2;
-    EXPECT_TRUE(Client::Combat::IsAttackable(*m_world, m_world->Runtime().guild, false).Value());
+    EXPECT_TRUE(Client::Combat::IsAttackable(*m_world, m_world->States().guild, false).Value());
     player.pk = 6;
     player.word1f2 = 3;
     Hero().word1f2 = 5;
@@ -838,22 +838,22 @@ TEST_F(HeroAttackTest, TheGuildWarLooksAtTheEnemyMark)
     GuildName(5, "Rojos");
     for (const bool controlDown : {false, true})
     {
-        const auto attackable = Client::Combat::IsAttackable(*m_world, m_world->Runtime().guild, controlDown);
+        const auto attackable = Client::Combat::IsAttackable(*m_world, m_world->States().guild, controlDown);
         ASSERT_TRUE(attackable.HasValue()) << attackable.Error();
         EXPECT_FALSE(attackable.Value());
     }
     GuildName(5, "Azules");
-    EXPECT_TRUE(Client::Combat::IsAttackable(*m_world, m_world->Runtime().guild, false).Value());
+    EXPECT_TRUE(Client::Combat::IsAttackable(*m_world, m_world->States().guild, false).Value());
     player.byte374 = 0;
-    EXPECT_FALSE(Client::Combat::IsAttackable(*m_world, m_world->Runtime().guild, true).Value());
+    EXPECT_FALSE(Client::Combat::IsAttackable(*m_world, m_world->States().guild, true).Value());
 
     // A hero without a guild (−1) compares with what lies before the table (Q-C1281): byte 9 of member 74.
     Hero().word1f2 = 0xffff;
     player.byte374 = 2;
-    EXPECT_TRUE(Client::Combat::IsAttackable(*m_world, m_world->Runtime().guild, false).Value());
+    EXPECT_TRUE(Client::Combat::IsAttackable(*m_world, m_world->States().guild, false).Value());
     // An index outside the table would read other memory: it cuts.
     player.word1f2 = 2000;
-    const auto outside = Client::Combat::IsAttackable(*m_world, m_world->Runtime().guild, false);
+    const auto outside = Client::Combat::IsAttackable(*m_world, m_world->States().guild, false);
     ASSERT_FALSE(outside.HasValue());
     EXPECT_NE(outside.Error().find("0x558da4"), std::string::npos);
 }
@@ -873,11 +873,11 @@ TEST_F(HeroAttackTest, InADuelOnlyTheRivalIsAttackable)
     duel.rivalKey = 0x77;
     for (std::size_t i = 0; i < 5; ++i)
         duel.rivalName[i] = static_cast<std::byte>(std::string_view("rival")[i]);
-    EXPECT_TRUE(Client::Combat::IsAttackable(*m_world, m_world->Runtime().guild, false).Value());
-    EXPECT_EQ(Client::Combat::ChosenKeyOf(*m_world, m_world->Runtime().guild, HeroIndex, false).Value(), 0x77);
+    EXPECT_TRUE(Client::Combat::IsAttackable(*m_world, m_world->States().guild, false).Value());
+    EXPECT_EQ(Client::Combat::ChosenKeyOf(*m_world, m_world->States().guild, HeroIndex, false).Value(), 0x77);
     duel.rivalKey = 0x78;
-    EXPECT_FALSE(Client::Combat::IsAttackable(*m_world, m_world->Runtime().guild, true).Value());
-    EXPECT_EQ(Client::Combat::ChosenKeyOf(*m_world, m_world->Runtime().guild, HeroIndex, true).Value(), -1);
+    EXPECT_FALSE(Client::Combat::IsAttackable(*m_world, m_world->States().guild, true).Value());
+    EXPECT_EQ(Client::Combat::ChosenKeyOf(*m_world, m_world->States().guild, HeroIndex, true).Value(), -1);
 }
 
 // 0x558e0f and 0x558f94: the character's key goes with MOVSX against the DWORD at 0x78abadc, which the duel writes
@@ -894,11 +894,11 @@ TEST_F(HeroAttackTest, ARivalKeyFrom0x8000NeverMatches)
     duel.rivalKey = 0x8001;
     for (std::size_t i = 0; i < 5; ++i)
         duel.rivalName[i] = static_cast<std::byte>(std::string_view("rival")[i]);
-    EXPECT_FALSE(Client::Combat::IsAttackable(*m_world, m_world->Runtime().guild, true).Value());
-    EXPECT_EQ(Client::Combat::ChosenKeyOf(*m_world, m_world->Runtime().guild, HeroIndex, true).Value(), -1);
+    EXPECT_FALSE(Client::Combat::IsAttackable(*m_world, m_world->States().guild, true).Value());
+    EXPECT_EQ(Client::Combat::ChosenKeyOf(*m_world, m_world->States().guild, HeroIndex, true).Value(), -1);
     duel.rivalKey = -0x7fff;
-    EXPECT_TRUE(Client::Combat::IsAttackable(*m_world, m_world->Runtime().guild, false).Value());
-    EXPECT_EQ(Client::Combat::ChosenKeyOf(*m_world, m_world->Runtime().guild, HeroIndex, false).Value(), -0x7fff);
+    EXPECT_TRUE(Client::Combat::IsAttackable(*m_world, m_world->States().guild, false).Value());
+    EXPECT_EQ(Client::Combat::ChosenKeyOf(*m_world, m_world->States().guild, HeroIndex, false).Value(), -0x7fff);
 }
 
 // 0x558c2a..0x558d6d: in the siege, an attacker (+0x360 at 6 to 11) against a defender (12 or 13) decides by the
@@ -911,15 +911,15 @@ TEST_F(HeroAttackTest, InTheSiegeTheSidesDecideByTheShield)
     player = Client::Tests::UnarmedPlayer();
     player.byte88 = 1;
     player.byte360 = 13;
-    EXPECT_TRUE(Client::Combat::IsAttackable(*m_world, m_world->Runtime().guild, false).Value());
+    EXPECT_TRUE(Client::Combat::IsAttackable(*m_world, m_world->States().guild, false).Value());
     player.flags78 = 0x4000;
-    EXPECT_FALSE(Client::Combat::IsAttackable(*m_world, m_world->Runtime().guild, true).Value());
+    EXPECT_FALSE(Client::Combat::IsAttackable(*m_world, m_world->States().guild, true).Value());
 
     // On the same side it does not decide: it goes on as without the siege.
     player.flags78 = 0;
     player.byte360 = 9;
-    EXPECT_FALSE(Client::Combat::IsAttackable(*m_world, m_world->Runtime().guild, false).Value());
-    EXPECT_TRUE(Client::Combat::IsAttackable(*m_world, m_world->Runtime().guild, true).Value());
+    EXPECT_FALSE(Client::Combat::IsAttackable(*m_world, m_world->States().guild, false).Value());
+    EXPECT_TRUE(Client::Combat::IsAttackable(*m_world, m_world->States().guild, true).Value());
 }
 
 // 0x558c5b..0x558c7e: the defender can also attack the attacker; the target's 0x4000 shield blocks both ways.
@@ -931,9 +931,9 @@ TEST_F(HeroAttackTest, InTheSiegeDefendersCanAttackUnshieldedAttackers)
     player = Client::Tests::UnarmedPlayer();
     player.byte88 = 1;
     player.byte360 = 6;
-    EXPECT_TRUE(Client::Combat::IsAttackable(*m_world, m_world->Runtime().guild, false).Value());
+    EXPECT_TRUE(Client::Combat::IsAttackable(*m_world, m_world->States().guild, false).Value());
     player.flags78 = 0x4000;
-    EXPECT_FALSE(Client::Combat::IsAttackable(*m_world, m_world->Runtime().guild, true).Value());
+    EXPECT_FALSE(Client::Combat::IsAttackable(*m_world, m_world->States().guild, true).Value());
 }
 
 // 0x558cc1..0x558d59: marks 0x80000/0x400000/0x800000 compare against an unmarked target; if both have a mark, it
@@ -947,19 +947,19 @@ TEST_F(HeroAttackTest, SiegeMarksUseTheShieldAndBothMarkedSidesContinue)
     player.pk = 3;
     Hero().flags78 = 0x80000;
     player.flags78 = 0;
-    EXPECT_TRUE(Client::Combat::IsAttackable(*m_world, m_world->Runtime().guild, false).Value());
+    EXPECT_TRUE(Client::Combat::IsAttackable(*m_world, m_world->States().guild, false).Value());
     player.flags78 = 0x4000;
-    EXPECT_FALSE(Client::Combat::IsAttackable(*m_world, m_world->Runtime().guild, true).Value());
+    EXPECT_FALSE(Client::Combat::IsAttackable(*m_world, m_world->States().guild, true).Value());
 
     player.pk = 6;
     player.flags78 = 0x400000 | 0x4000;
-    EXPECT_TRUE(Client::Combat::IsAttackable(*m_world, m_world->Runtime().guild, false).Value());
+    EXPECT_TRUE(Client::Combat::IsAttackable(*m_world, m_world->States().guild, false).Value());
 
     Hero().flags78 = 0x40000;
     player.pk = 3;
     player.flags78 = 0;
-    EXPECT_TRUE(Client::Combat::IsAttackable(*m_world, m_world->Runtime().guild, false).Value());
+    EXPECT_TRUE(Client::Combat::IsAttackable(*m_world, m_world->States().guild, false).Value());
     player.flags78 = 0x4000;
-    EXPECT_FALSE(Client::Combat::IsAttackable(*m_world, m_world->Runtime().guild, false).Value());
+    EXPECT_FALSE(Client::Combat::IsAttackable(*m_world, m_world->States().guild, false).Value());
 }
 } // namespace

@@ -13,7 +13,7 @@
 #include "Player/ItemSetState.h"
 #include "Kernel/OwnCharacterRecord.h"
 #include "Kernel/SceneId.h"
-#include "Kernel/WorldRuntime.h"
+#include "Session/RuntimeStates.h"
 #include "Kernel/WorldState.h"
 #include "Kernel/ItemState.h"
 #include "support/ItemSetFiles.h"
@@ -126,7 +126,7 @@ protected:
     std::uint8_t m_accesses = 0;
     ActorState m_hero;
     std::unique_ptr<Client::Kernel::WorldState> m_world = std::make_unique<Client::Kernel::WorldState>();
-    Client::Kernel::WorldRuntime& m_runtime = m_world->Runtime();
+    Client::Session::RuntimeStates& m_runtime = m_world->States();
     Client::Maps::MapId m_map = Client::Maps::MapId{0};
     Client::Models::Skeleton m_skeleton = Client::Tests::PlayerActionsSkeleton();
     Client::Tables::ItemTable m_items = Client::Tests::ItemsMarking({});

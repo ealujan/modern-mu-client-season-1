@@ -10,7 +10,7 @@
 #include "Models/Cloth.h"
 #include "FrontEnd/SelectionState.h"
 #include "Kernel/WorldEntryResources.h"
-#include "Kernel/WorldRuntime.h"
+#include "Session/RuntimeStates.h"
 #include "Kernel/WorldState.h"
 #include "Weather/LeafWeather.h"
 #include "Weather/In/WeatherReply.h"
@@ -84,7 +84,7 @@ struct WeatherHarness
         online.sink.onLine = [this](std::string_view line)
         {
             if (line == "[debug] se aplicó un paquete del mundo")
-                targets.push_back(world.Runtime().weather.leaves.target);
+                targets.push_back(world.States().weather.leaves.target);
         };
     }
 
@@ -96,12 +96,12 @@ struct WeatherHarness
 
 TEST(WeatherApplierTest, StartsWithTheStaticTargetAndCounterAndTheDataLeafCount)
 {
-    const Client::Kernel::WorldRuntime runtime;
-    EXPECT_EQ(runtime.weather.leaves.target, 0);
-    EXPECT_EQ(runtime.weather.leaves.current, 0);
-    EXPECT_EQ(runtime.weather.leaves.firstWave, 30); // .data[6c8c5c] = 1e 00 00 00.
-    EXPECT_EQ(runtime.weather.leaves.secondWave, 0);
-    EXPECT_EQ(runtime.weather.leaves.phase, 0);
+    const auto runtime = std::make_unique<const Client::Session::RuntimeStates>();
+    EXPECT_EQ(runtime->weather.leaves.target, 0);
+    EXPECT_EQ(runtime->weather.leaves.current, 0);
+    EXPECT_EQ(runtime->weather.leaves.firstWave, 30); // .data[6c8c5c] = 1e 00 00 00.
+    EXPECT_EQ(runtime->weather.leaves.secondWave, 0);
+    EXPECT_EQ(runtime->weather.leaves.phase, 0);
 }
 
 // 0x4e36c4/0x4e36ed write a single DWORD; 0x4e36dd jumps to the default for the other 224 bytes.
@@ -166,8 +166,8 @@ TEST(WeatherSessionTest, AppliesTheThreeBranchesInWireOrderWithoutAdvancingTheRa
 {
     WeatherHarness tested;
     ASSERT_NO_FATAL_FAILURE(tested.online.LogIn());
-    tested.world.Runtime().weather.leaves.target = 77;
-    tested.world.Runtime().weather.leaves.current = 19;
+    tested.world.States().weather.leaves.target = 77;
+    tested.world.States().weather.leaves.current = 19;
     const auto sentBefore = tested.online.socket.sent.size();
     tested.online.socket.reads = {Client::Tests::Join({Bytes({0xc1, 4, 0x0f, 0x17}), Bytes({0xc1, 4, 0x0f, 0x27}),
                                                        Bytes({0xc1, 4, 0x0f, 0x1f}), Bytes({0xc1, 4, 0x0f, 0x0f})})};
@@ -175,7 +175,7 @@ TEST(WeatherSessionTest, AppliesTheThreeBranchesInWireOrderWithoutAdvancingTheRa
     ASSERT_TRUE(tested.online.session.Poll().HasValue());
 
     EXPECT_EQ(tested.targets, (std::vector<std::int32_t>{42, 42, 90, 0}));
-    EXPECT_EQ(tested.world.Runtime().weather.leaves.current, 19);
+    EXPECT_EQ(tested.world.States().weather.leaves.current, 19);
     EXPECT_EQ(tested.online.session.State(), Client::FrontEnd::SessionState::LoggedIn);
     EXPECT_EQ(tested.online.socket.sent.size(), sentBefore);
 }
@@ -184,14 +184,14 @@ TEST(WeatherSessionTest, DiscardsMalformedWeatherAndContinuesTheSameBatch)
 {
     WeatherHarness tested;
     ASSERT_NO_FATAL_FAILURE(tested.online.LogIn());
-    tested.world.Runtime().weather.leaves.target = 77;
+    tested.world.States().weather.leaves.target = 77;
     tested.online.socket.reads = {
         Client::Tests::Join({Bytes({0xc1, 3, 0x0f}), Bytes({0xc2, 0, 5, 0x0f, 0x17}), Bytes({0xc1, 4, 0x0f, 0x11})})};
 
     ASSERT_TRUE(tested.online.session.Poll().HasValue());
 
     EXPECT_EQ(tested.targets, (std::vector<std::int32_t>{6}));
-    EXPECT_EQ(tested.world.Runtime().weather.leaves.target, 6);
+    EXPECT_EQ(tested.world.States().weather.leaves.target, 6);
     EXPECT_EQ(tested.online.session.State(), Client::FrontEnd::SessionState::LoggedIn);
 }
 
@@ -225,20 +225,20 @@ TEST(WeatherSessionTest, AppliesBeforeTheGameHelloWithoutChangingTheSessionState
 
     ASSERT_TRUE(online.session.Poll().HasValue());
 
-    EXPECT_EQ(tested.world.Runtime().weather.leaves.target, 42);
+    EXPECT_EQ(tested.world.States().weather.leaves.target, 42);
     EXPECT_EQ(online.session.State(), Client::FrontEnd::SessionState::WaitingGameHello);
 }
 
 TEST(WeatherSessionTest, DoesNotRegisterWeatherWithTheConnectServer)
 {
     WeatherHarness tested;
-    tested.world.Runtime().weather.leaves.target = 77;
+    tested.world.States().weather.leaves.target = 77;
     tested.online.session.Start();
     tested.online.socket.reads = {Client::Tests::Join({Client::Tests::Hello(), Bytes({0xc1, 4, 0x0f, 0x17})})};
 
     ASSERT_TRUE(tested.online.session.Poll().HasValue());
 
-    EXPECT_EQ(tested.world.Runtime().weather.leaves.target, 77);
+    EXPECT_EQ(tested.world.States().weather.leaves.target, 77);
     EXPECT_TRUE(tested.targets.empty());
     EXPECT_EQ(tested.online.session.State(), Client::FrontEnd::SessionState::WaitingServerList);
 }
@@ -261,14 +261,14 @@ TEST(WeatherSessionTest, KeepsTheAppliedPrefixAndStopsAtTheFirstFailure)
     ASSERT_FALSE(polled.HasValue());
     EXPECT_NE(polled.Error().find("0x5be150"), std::string::npos) << polled.Error();
     EXPECT_EQ(tested.targets, (std::vector<std::int32_t>{42, 90, 90}));
-    EXPECT_EQ(tested.world.Runtime().weather.leaves.target, 90);
+    EXPECT_EQ(tested.world.States().weather.leaves.target, 90);
     EXPECT_EQ(tested.online.session.Failure(), Client::FrontEnd::SessionFailure::ApplicationFailed);
     EXPECT_EQ(tested.online.connection.State(), Client::Network::LinkState::Closed);
     const auto again = tested.online.session.Poll();
     ASSERT_FALSE(again.HasValue());
     EXPECT_EQ(again.Error(), polled.Error());
     EXPECT_EQ(tested.targets.size(), 3u);
-    EXPECT_EQ(tested.world.Runtime().weather.leaves.target, 90);
+    EXPECT_EQ(tested.world.States().weather.leaves.target, 90);
 }
 
 TEST(WeatherSessionTest, AppliesThePacketBeforeARemoteCloseAlreadyObservedByThePoll)
@@ -280,7 +280,7 @@ TEST(WeatherSessionTest, AppliesThePacketBeforeARemoteCloseAlreadyObservedByTheP
 
     ASSERT_TRUE(tested.online.session.Poll().HasValue());
 
-    EXPECT_EQ(tested.world.Runtime().weather.leaves.target, 42);
+    EXPECT_EQ(tested.world.States().weather.leaves.target, 42);
     EXPECT_EQ(tested.targets, (std::vector<std::int32_t>{42}));
     EXPECT_EQ(tested.online.session.Failure(), Client::FrontEnd::SessionFailure::GameServerLost);
 }

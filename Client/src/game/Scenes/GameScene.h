@@ -35,10 +35,10 @@ namespace Client::Models
 class IModelLibrary;
 } // namespace Client::Models
 
-namespace Client::Kernel
+namespace Client::Session
 {
-struct WorldRuntime;
-} // namespace Client::Kernel
+struct RuntimeStates;
+} // namespace Client::Session
 
 namespace Client::Scenes
 {
@@ -50,8 +50,9 @@ inline constexpr Render::ViewportRect GameWorldViewport{0, 0, 640, 432};
 // The SetCursorPos (0x6b84f4) that the step's packets and logic requested, in screen pixels, and none left: the 30's
 // (0x4d28f6) and the 37's (0x4d562b), which the packets leave requested, placed with the step's mouse in 640 × 480
 // and `screen` (Npc::NpcTalkCursorWarp); then SendMove's (0x56b77f), which the step placed. The last one wins.
-[[nodiscard]] GAME_API std::optional<Core::PixelPoint>
-TakeTheCursorRequests(Kernel::WorldRuntime& runtime, std::int32_t mouseX, std::int32_t mouseY, Core::PixelSize screen);
+[[nodiscard]] GAME_API std::optional<Core::PixelPoint> TakeTheCursorRequests(Session::RuntimeStates& runtime,
+                                                                             std::int32_t mouseX, std::int32_t mouseY,
+                                                                             Core::PixelSize screen);
 
 // What the chat input reads from the load (GameData): the Filter.bmd words (0x622b40) and the ItemSetOption.bmd sets
 // (the tail of 0x56c440's names). They must outlive the scene.

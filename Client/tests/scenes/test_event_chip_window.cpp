@@ -21,7 +21,7 @@
 #include "Ui/GameUiContext.h"
 #include "Monsters/NpcNames.h"
 #include "Kernel/OwnInventory.h"
-#include "Kernel/WorldRuntime.h"
+#include "Session/RuntimeStates.h"
 #include "Kernel/NpcGrids.h"
 #include "Kernel/WorldState.h"
 #include "FrontEnd/SelectionInventory.h"
@@ -169,7 +169,7 @@ protected:
     {
         world = std::make_unique<WorldState>();
         // The game arrives after 0x5bbe10: the chaos box has types 0xffff, not the BSS zero.
-        Client::FrontEnd::ClearSelectionInventory(*world, world->Runtime().chaosMix, random);
+        Client::FrontEnd::ClearSelectionInventory(*world, world->States().chaosMix, random);
         world->Inventory().ClearForInventoryReply();
         world->CurrentMap() = Client::Maps::MapId{map};
         world->Panels().inventory = 1;
@@ -178,15 +178,15 @@ protected:
         sent.clear();
     }
 
-    Client::Kernel::WorldRuntime& Runtime()
+    Client::Session::RuntimeStates& States()
     {
-        return world->Runtime();
+        return world->States();
     }
 
     Client::Core::Expected<void, std::string> Draw(Client::Ui::Point mouse, bool projecting = false,
                                                    bool withNames = true)
     {
-        Client::Kernel::WorldRuntime& runtime = Runtime();
+        Client::Session::RuntimeStates& runtime = States();
         Client::Kernel::ActorState& hero = world->Hero();
         GameHudContext context{.world = *world,
                                .random = random,
@@ -216,7 +216,7 @@ protected:
     Client::Core::Expected<void, std::string> Step(std::int32_t x, std::int32_t y)
     {
         const Client::Chat::GameChatContext chat{.world = *world,
-                                                 .chat = world->Runtime().chat,
+                                                 .chat = world->States().chat,
                                                  .random = random,
                                                  .send = [this](Client::Protocol::Outgoing packet)
                                                  { sent.push_back(std::move(packet)); }};
@@ -494,7 +494,7 @@ TEST_F(EventChipWindowTest, TheCloseButtonDrawsTheInventoryCloseRandoms)
 TEST_F(EventChipWindowTest, TheSerialEntryOpensAndCloses)
 {
     Client::Ui::ChatInputState& chat = world->ChatInput();
-    Runtime().events.serial[0] = std::byte{0x41};
+    States().events.serial[0] = std::byte{0x41};
     world->GameUi().chatOpen = true;
     chat.messageBuffer[0] = 'm';
     chat.messageLength = 1;
@@ -504,8 +504,8 @@ TEST_F(EventChipWindowTest, TheSerialEntryOpensAndCloses)
     chat.moneyField = 1;
     chat.typedMoney = 500;
     trade.field78abacc = 2;
-    Client::Events::OpenTheSerialEntry(*world, Runtime().events);
-    EXPECT_EQ(Runtime().events.serial[0], std::byte{0});
+    Client::Events::OpenTheSerialEntry(*world, States().events);
+    EXPECT_EQ(States().events.serial[0], std::byte{0});
     EXPECT_FALSE(world->GameUi().chatOpen);
     EXPECT_EQ(chat.messageBuffer[0], '\0');
     EXPECT_EQ(chat.whisperBuffer[0], 'w');
@@ -701,7 +701,7 @@ TEST_F(EventChipWindowTest, TheSerialWindowDrawsTheEntry)
     world->Panels().field78abb00 = Client::Events::SerialNumberWindow;
     const std::string_view result = "R3SULT0";
     for (std::size_t at = 0; at < result.size(); ++at)
-        Runtime().events.serial[at] = static_cast<std::byte>(result[at]);
+        States().events.serial[at] = static_cast<std::byte>(result[at]);
     ASSERT_TRUE(Draw({0, 0}, true).HasValue());
     EXPECT_EQ(world->ChatInput().focus, Client::Ui::ChatFocus::Game);
     EXPECT_EQ(world->ChatInput().dialogEdit.filter, 0);

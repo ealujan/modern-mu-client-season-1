@@ -20,7 +20,7 @@
 #include "Guild/GuildPanels.h"
 #include "Guild/In/GuildReceive.h"
 #include "Guild/GuildState.h"
-#include "Kernel/WorldRuntime.h"
+#include "Session/RuntimeStates.h"
 #include "Kernel/WorldState.h"
 #include "Ui/ChatInput.h"
 #include "Ui/ChatLog.h"
@@ -187,9 +187,9 @@ protected:
         Hero().word1f2 = 0xffff;
     }
 
-    Client::Kernel::WorldRuntime& Runtime()
+    Client::Session::RuntimeStates& States()
     {
-        return m_world->Runtime();
+        return m_world->States();
     }
 
     Client::Kernel::ActorState& Hero()
@@ -199,7 +199,7 @@ protected:
 
     GuildState& Guild()
     {
-        return Runtime().guild;
+        return States().guild;
     }
 
     Client::Ui::ChatInputState& Input()
@@ -216,7 +216,7 @@ protected:
     void OpenIt()
     {
         Client::Tests::RegisteredPanel<Client::Guild::GuildPanels> guild(
-            *m_world, m_world->Runtime().guild, m_world->Runtime().castleSiege.data, m_world->Runtime().chat, Sender());
+            *m_world, m_world->States().guild, m_world->States().castleSiege.data, m_world->States().chat, Sender());
         Client::Ui::PanelRegistry panels(*m_world, m_random);
         auto opened = panels.Open(Client::Ui::SecondGuildPanel);
         ASSERT_TRUE(opened.HasValue()) << opened.Error();
@@ -227,8 +227,8 @@ protected:
     {
         return Client::Guild::StepTheSecondGuildWindow(
             Client::Guild::SecondGuildStepContext{.world = *m_world,
-                                                  .guild = m_world->Runtime().guild,
-                                                  .chat = m_world->Runtime().chat,
+                                                  .guild = m_world->States().guild,
+                                                  .chat = m_world->States().chat,
                                                   .mouseX = m_mouseX,
                                                   .mouseY = m_mouseY,
                                                   .now = Now,
@@ -242,7 +242,7 @@ protected:
 
     Client::Core::Expected<void, std::string> Draw(bool withMarks = true)
     {
-        Client::Kernel::WorldRuntime& runtime = Runtime();
+        Client::Session::RuntimeStates& runtime = States();
         Client::Kernel::ActorState& hero = Hero();
         GameHudContext context{.world = *m_world,
                                .random = m_random,
@@ -257,7 +257,7 @@ protected:
                                .texts = &m_texts,
                                .mouse = {m_mouseX, m_mouseY},
                                .guildMarks = withMarks ? &m_marks : nullptr};
-        return Client::Guild::DrawTheSecondGuildWindow(context, m_world->Runtime().guild);
+        return Client::Guild::DrawTheSecondGuildWindow(context, m_world->States().guild);
     }
 
     // A scene frame: the UI step and the draw, with the batch empty.
@@ -441,7 +441,7 @@ TEST_P(SecondGuildWindowTest, ASecondClickOnTheMarkGetsTheBusyNotice)
     Click(Client::Guild::SecondGuildMarkButton);
     const Client::Ui::PanelDialogState& dialog = m_world->Panels().delegated.panelDialog;
     ASSERT_EQ(Guild().secondWindow.dialog2a0, Now);
-    ASSERT_TRUE(Runtime().chat.log.entries.empty());
+    ASSERT_TRUE(States().chat.log.entries.empty());
 
     Click(Client::Guild::SecondGuildMarkButton);
     constexpr std::array<std::uint8_t, 26> Binary{0xc0, 0xcc, 0xb9, 0xcc, 0x20, 0xc6, 0xcb, 0xbe, 0xf7,
@@ -450,9 +450,9 @@ TEST_P(SecondGuildWindowTest, ASecondClickOnTheMarkGetsTheBusyNotice)
     std::string notice;
     for (const std::uint8_t byte : Binary)
         notice.push_back(static_cast<char>(byte));
-    ASSERT_EQ(Runtime().chat.log.entries.size(), 1U);
-    EXPECT_EQ(Runtime().chat.log.entries.front().text, notice);
-    EXPECT_EQ(Runtime().chat.log.entries.front().type, Client::Ui::SystemMessage);
+    ASSERT_EQ(States().chat.log.entries.size(), 1U);
+    EXPECT_EQ(States().chat.log.entries.front().text, notice);
+    EXPECT_EQ(States().chat.log.entries.front().type, Client::Ui::SystemMessage);
     EXPECT_EQ(Guild().secondWindow.dialog2a0, 0U);
     EXPECT_EQ(dialog.opened, Now);
     EXPECT_EQ(dialog.lines[0], "Todavia no");
@@ -708,7 +708,7 @@ TEST_P(SecondGuildWindowTest, WithoutTheMarksOrTheTextsTheDrawIsCut)
                            .sound = m_sound,
                            .sprites = m_sprites,
                            .text = m_text};
-    EXPECT_FALSE(Client::Guild::DrawTheSecondGuildWindow(context, m_world->Runtime().guild).HasValue());
+    EXPECT_FALSE(Client::Guild::DrawTheSecondGuildWindow(context, m_world->States().guild).HasValue());
 }
 
 // The creation end to end: the 54 opens the window; Create sends 54 01; the typed name (the chat does not take the
@@ -718,9 +718,9 @@ TEST_P(SecondGuildWindowTest, WithoutTheMarksOrTheTextsTheDrawIsCut)
 TEST_P(SecondGuildWindowTest, CreatesAGuildFromTheQuestionToTheCreatePacket)
 {
     Client::Guild::In::GuildReceiveContext receive{.world = *m_world,
-                                                   .guild = m_world->Runtime().guild,
-                                                   .chat = m_world->Runtime().chat,
-                                                   .battleScores = m_world->Runtime().events.battleScores,
+                                                   .guild = m_world->States().guild,
+                                                   .chat = m_world->States().chat,
+                                                   .battleScores = m_world->States().events.battleScores,
                                                    .random = m_random,
                                                    .measure = &m_text,
                                                    .texts = &m_texts,
@@ -740,7 +740,7 @@ TEST_P(SecondGuildWindowTest, CreatesAGuildFromTheQuestionToTheCreatePacket)
     Frame();
     EXPECT_GE(Input().dialogEdit.draws, 2);
     Client::Chat::GameChatContext chat{
-        .world = *m_world, .chat = m_world->Runtime().chat, .random = m_random, .texts = &m_texts};
+        .world = *m_world, .chat = m_world->States().chat, .random = m_random, .texts = &m_texts};
     ASSERT_TRUE(Client::Chat::TypeInTheGameChat(chat, "Ceibo\r").HasValue());
     EXPECT_EQ(Input().dialogEdit.draws, 0);
     EXPECT_EQ(Input().dialogEdit.text.Value(), "Ceibo");

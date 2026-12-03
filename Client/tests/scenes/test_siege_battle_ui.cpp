@@ -15,7 +15,7 @@
 #include "Kernel/ActorState.h"
 #include "Ui/GameHudContext.h"
 #include "Ui/GameUiContext.h"
-#include "Kernel/WorldRuntime.h"
+#include "Session/RuntimeStates.h"
 #include "Kernel/WorldState.h"
 #include "Ui/PanelRegistry.h"
 #include "Ui/HudPrimitives.h"
@@ -130,7 +130,7 @@ protected:
     }
     [[nodiscard]] Client::CastleSiege::CastleSiegeState& Castle()
     {
-        return world->Runtime().castleSiege;
+        return world->States().castleSiege;
     }
     void Click()
     {
@@ -181,7 +181,7 @@ CrtRandom After(CrtRandom random, std::int32_t count)
 // 0x412140: uses the global pair 0x412120 writes, not the actor's current post.
 TEST_F(SiegeUiTest, TheGuildPostSelectsAndPreservesTheSamePanelObject)
 {
-    auto& runtime = world->Runtime();
+    auto& runtime = world->States();
     world->CurrentMap() = Client::Maps::MapId{30};
     runtime.guild.heroGuildIndex = 0;
     constexpr std::array<std::array<std::uint8_t, 2>, 5> posts{{{0xff, 0}, {0, 1}, {0x20, 1}, {0x40, 1}, {0x80, 2}}};
@@ -212,7 +212,7 @@ TEST_F(SiegeUiTest, TheGuildPostSelectsAndPreservesTheSamePanelObject)
 
 TEST_F(SiegeUiTest, OnlyTheGuildMasterWithoutUnionOrLeadingItsUnionGetsTheCommanderPanel)
 {
-    auto& runtime = world->Runtime();
+    auto& runtime = world->States();
     world->CurrentMap() = Client::Maps::MapId{30};
     runtime.guild.heroGuildIndex = 0;
     runtime.guild.heroGuildStatus = 0x80;
@@ -231,7 +231,7 @@ TEST_F(SiegeUiTest, OnlyTheGuildMasterWithoutUnionOrLeadingItsUnionGetsTheComman
 
 TEST_F(SiegeUiTest, TheStatusTableAndTheMemberVectorHaveIndependentStorage)
 {
-    auto& runtime = world->Runtime();
+    auto& runtime = world->States();
     runtime.castleSiege.siegePanelKind = std::uint8_t{2};
     Client::CastleSiege::AppendSiegePanelMember(Castle(), 255, 11, 12);
     Client::CastleSiege::AppendSiegePanelMember(Castle(), 0, 13, 14);
@@ -253,7 +253,7 @@ TEST_F(SiegeUiTest, TheStatusTableAndTheMemberVectorHaveIndependentStorage)
 
 TEST_F(SiegeUiTest, ResettingTheClockPreservesTheRawServerTimeAndTick)
 {
-    auto& runtime = world->Runtime();
+    auto& runtime = world->States();
     Client::CastleSiege::SetSiegeClock(Castle(), 255, 254, 0xfffffff0u);
     runtime.castleSiege.siegeBattleUi.clock.blinkTime = 750.0f;
     Client::CastleSiege::ResetSiegeClock(Castle());
@@ -269,7 +269,7 @@ TEST_F(SiegeUiTest, ResettingTheClockPreservesTheRawServerTimeAndTick)
 
 TEST_F(SiegeUiTest, TheWeaponChoiceAndConfirmationProduceTheLiteralB7Then31)
 {
-    auto& runtime = world->Runtime();
+    auto& runtime = world->States();
     world->Panels().delegated.siegeWeapon = 1;
     runtime.castleSiege.siegeBattleUi.weaponKey = 0xabcd;
     Click();
@@ -290,7 +290,7 @@ TEST_F(SiegeUiTest, TheWeaponChoiceAndConfirmationProduceTheLiteralB7Then31)
 
 TEST_F(SiegeUiTest, CancelTheWeaponConsumesTheClickAndSendsOnly31)
 {
-    auto& runtime = world->Runtime();
+    auto& runtime = world->States();
     world->Panels().delegated.siegeWeapon = 2;
     runtime.castleSiege.siegeBattleUi.weaponChoice = 3;
     Click();
@@ -303,7 +303,7 @@ TEST_F(SiegeUiTest, CancelTheWeaponConsumesTheClickAndSendsOnly31)
 
 TEST_F(SiegeUiTest, OpeningTheGateReadsTheActorAndTheWideActionRectangleUsesStrictRightBorder)
 {
-    auto& runtime = world->Runtime();
+    auto& runtime = world->States();
     world->Actors()[5].alive = true;
     world->Actors()[5].key = 0x1234;
     world->Actors()[5].flags78 = 0x20000;
@@ -323,7 +323,7 @@ TEST_F(SiegeUiTest, OpeningTheGateReadsTheActorAndTheWideActionRectangleUsesStri
 
 TEST_F(SiegeUiTest, TheCommanderChoosesAnOrderThenSendsCoordinatesFromTheLastMapCrop)
 {
-    auto& runtime = world->Runtime();
+    auto& runtime = world->States();
     runtime.castleSiege.siegePanelKind = std::uint8_t{2};
     auto& panel = runtime.castleSiege.siegePanel;
     panel.page = 2;
@@ -348,7 +348,7 @@ TEST_F(SiegeUiTest, TheCommanderChoosesAnOrderThenSendsCoordinatesFromTheLastMap
 
 TEST_F(SiegeUiTest, ARightClickOnTheCommanderRowCancelsWithoutConsumingTheRightClick)
 {
-    auto& runtime = world->Runtime();
+    auto& runtime = world->States();
     runtime.castleSiege.siegePanelKind = std::uint8_t{2};
     runtime.castleSiege.siegePanel.selected = 3;
     runtime.castleSiege.siegePanel.command = 0;
@@ -421,7 +421,7 @@ TEST_F(SiegeUiTest, TheSkillDrawConsumesSixtyRandomsAndResetsThePressedArrowOnly
 {
     BattleRole();
     Cost(10);
-    auto& runtime = world->Runtime();
+    auto& runtime = world->States();
     runtime.castleSiege.siegeBattleUi.skillPressed = 1;
     auto context = DrawContext(true);
     const CrtRandom expected = After(random, 60);
@@ -480,7 +480,7 @@ TEST_F(SiegeUiTest, TheSkillTooltipGetsItsPlaceTheSlotAndTheSkillAfterTheSlotLoo
 
 TEST_F(SiegeUiTest, TheClockUsesOneMinuteBorrowAndTheOriginalTickWrap)
 {
-    auto& runtime = world->Runtime();
+    auto& runtime = world->States();
     world->CastleFlags().siegeActive = true;
     world->CurrentMap() = Client::Maps::MapId{30};
     Client::CastleSiege::ResetSiegeClock(Castle());
@@ -510,7 +510,7 @@ TEST_F(SiegeUiTest, TheClockUsesOneMinuteBorrowAndTheOriginalTickWrap)
 
 TEST_F(SiegeUiTest, TheMapReadsEachVisibleActorEvenWhenItsDotEndsOutsideTheMap)
 {
-    auto& runtime = world->Runtime();
+    auto& runtime = world->States();
     runtime.castleSiege.siegePanelKind = std::uint8_t{0};
     auto& hero = world->Hero();
     hero.cellX = 255;
@@ -533,7 +533,7 @@ TEST_F(SiegeUiTest, TheMapReadsEachVisibleActorEvenWhenItsDotEndsOutsideTheMap)
 
 TEST_F(SiegeUiTest, TheCommanderWithoutSideBitsUsesTheMapOffsetAsItsFriendlyMask)
 {
-    auto& runtime = world->Runtime();
+    auto& runtime = world->States();
     runtime.castleSiege.siegePanelKind = std::uint8_t{2};
     auto& hero = world->Hero();
     hero.cellY = 0;
@@ -552,7 +552,7 @@ TEST_F(SiegeUiTest, TheCommanderWithoutSideBitsUsesTheMapOffsetAsItsFriendlyMask
 // 0x411c12/0x411ce5/0x411db8: dv=0x3f100000. The menu icons use their full rectangles.
 TEST_F(SiegeUiTest, TheCommandMenuUsesTheNativeAtlasRectangles)
 {
-    auto& runtime = world->Runtime();
+    auto& runtime = world->States();
     runtime.castleSiege.siegePanelKind = std::uint8_t{2};
     runtime.castleSiege.siegePanel.selected = 1;
     auto draw = DrawContext();
@@ -590,7 +590,7 @@ TEST_F(SiegeUiTest, TheCommandMenuUsesTheNativeAtlasRectangles)
 // 0x410434..0x410478 and 0x4119a2..0x4119e6: a status without a case keeps the three metrics of the previous row.
 TEST_F(SiegeUiTest, TheStatusMetricsSurviveAnUnrecognizedFollowingStatus)
 {
-    auto& runtime = world->Runtime();
+    auto& runtime = world->States();
     auto& hero = world->Hero();
     hero.cellX = 64;
     hero.cellY = 192;
@@ -633,7 +633,7 @@ TEST_F(SiegeUiTest, TheStatusMetricsSurviveAnUnrecognizedFollowingStatus)
 
 TEST_F(SiegeUiTest, AFirstUnrecognizedStatusDoesNotInventUninitializedStackMetrics)
 {
-    auto& runtime = world->Runtime();
+    auto& runtime = world->States();
     runtime.castleSiege.siegePanelKind = std::uint8_t{1};
     auto& hero = world->Hero();
     hero.cellX = 64;
@@ -650,7 +650,7 @@ TEST_F(SiegeUiTest, AFirstUnrecognizedStatusDoesNotInventUninitializedStackMetri
 // 0x411c20/0x411cf3/0x411dc6: height 18; the three backgrounds match the input rows of 0x410773.
 TEST_F(SiegeUiTest, EveryCommanderMenuBackgroundUsesItsNativeEighteenPixelHeight)
 {
-    auto& runtime = world->Runtime();
+    auto& runtime = world->States();
     runtime.castleSiege.siegePanelKind = std::uint8_t{2};
     for (const std::uint8_t row : {std::uint8_t{1}, std::uint8_t{6}, std::uint8_t{7}})
     {
@@ -683,7 +683,7 @@ TEST_F(SiegeUiTest, EveryCommanderMenuBackgroundUsesItsNativeEighteenPixelHeight
 // 0x40f7ff..0x40f827: unordered passes the first test, and the C0 of the second sets alpha to 1.
 TEST_F(SiegeUiTest, TheOpacityClickRestoresOneOnTheNativeUnorderedComparison)
 {
-    auto& runtime = world->Runtime();
+    auto& runtime = world->States();
     for (const std::uint8_t kind : {std::uint8_t{0}, std::uint8_t{1}, std::uint8_t{2}})
     {
         SCOPED_TRACE(kind);
@@ -704,7 +704,7 @@ TEST_F(SiegeUiTest, TheOpacityClickRestoresOneOnTheNativeUnorderedComparison)
 // 0x410261..0x410274: FISTP m64 of NaN leaves its low dword at 0, like OriginalFtolLow (Q-C186).
 TEST_F(SiegeUiTest, TheOpacityPercentageUsesTheNativeFtolLowDwordForNan)
 {
-    auto& runtime = world->Runtime();
+    auto& runtime = world->States();
     runtime.castleSiege.siegePanelKind = std::uint8_t{0};
     runtime.castleSiege.siegePanel.alpha = std::numeric_limits<float>::quiet_NaN();
     const auto expected = After(random, 10);
@@ -723,7 +723,7 @@ TEST_F(SiegeUiTest, TheOpacityPercentageUsesTheNativeFtolLowDwordForNan)
 
 TEST_F(SiegeUiTest, AnUnresolvedOpacityFtolKeepsTheBasePrefixAndReportsItsAddress)
 {
-    auto& runtime = world->Runtime();
+    auto& runtime = world->States();
     runtime.castleSiege.siegePanelKind = std::uint8_t{0};
     runtime.castleSiege.siegePanel.alpha = std::numeric_limits<float>::infinity();
     const auto expected = After(random, 10);
@@ -752,7 +752,7 @@ TEST_F(SiegeUiTest, AnUnresolvedOpacityFtolKeepsTheBasePrefixAndReportsItsAddres
 // The preview initializes width/height, but not the atlas the loop reads from [ebp-20] (0x411aa0).
 TEST_F(SiegeUiTest, TheCommanderPreviewDoesNotInventTheFirstUnknownStatusAtlas)
 {
-    auto& runtime = world->Runtime();
+    auto& runtime = world->States();
     runtime.castleSiege.siegePanelKind = std::uint8_t{2};
     auto& hero = world->Hero();
     hero.cellX = 64;
@@ -775,7 +775,7 @@ TEST_F(SiegeUiTest, TheCommanderPreviewDoesNotInventTheFirstUnknownStatusAtlas)
 
 TEST_F(SiegeUiTest, AStatusOutsideTheCropDoesNotSeedMetricsOrConsumeItsFlashBeforeAnUnknownStatus)
 {
-    auto& runtime = world->Runtime();
+    auto& runtime = world->States();
     auto& hero = world->Hero();
     hero.cellX = 64;
     hero.cellY = 192;

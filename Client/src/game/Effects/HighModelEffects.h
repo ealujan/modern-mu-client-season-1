@@ -60,10 +60,11 @@ namespace Client::Effects
 {
 
 // What these types' creations read and write outside their slot: the effects table (Effects::ModelEffects), the joints
-// (0x530860, GameDrawTailState::joints), the particles (0x53fe70), the sound (0x41ed10, which stays in WorldRuntime),
-// the hero ([0x743a170]) and the own record, all from `world`, and the world clock (0x5767b88). `send` is what 0x517a20
-// sends (the C1 10) from the 0x5e8's creation; if empty, nothing goes out (its rand() still run). `models`, if present,
-// gives the BMD that 0x4ea030 does not find in `faunaModels` (the map's models), as MonsterSkeletonOf.
+// (0x530860, GameDrawTailState::joints), the particles (0x53fe70), the sound (0x41ed10, which stays in
+// WorldState::LastSoundId), the hero ([0x743a170]) and the own record, all from `world`, and the world clock
+// (0x5767b88). `send` is what 0x517a20 sends (the C1 10) from the 0x5e8's creation; if empty, nothing goes out (its
+// rand() still run). `models`, if present, gives the BMD that 0x4ea030 does not find in `faunaModels` (the map's
+// models), as MonsterSkeletonOf.
 struct HighEffectContext
 {
     Kernel::WorldState& world;

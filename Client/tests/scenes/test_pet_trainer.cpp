@@ -18,7 +18,7 @@
 #include "Npc/NpcWindows.h"
 #include "Kernel/MouseState.h"
 #include "Kernel/OwnCharacterRecord.h"
-#include "Kernel/WorldRuntime.h"
+#include "Session/RuntimeStates.h"
 #include "Kernel/WorldState.h"
 #include "Ui/GameUiState.h"
 #include "Ui/PanelRegistry.h"
@@ -116,7 +116,7 @@ class PetTrainer
 public:
     explicit PetTrainer(std::int32_t map, std::int32_t mode = Client::PetTrainer::TrainerRecoveryMode)
     {
-        auto& runtime = world->Runtime();
+        auto& runtime = world->States();
         world->CurrentMap() = Client::Maps::MapId{map};
         world->Panels().delegated.trainer = mode;
         world->Panels().delegated.field724584 = 7;
@@ -167,7 +167,7 @@ public:
                                                                            .mouseY = y,
                                                                            .inventory = &services,
                                                                            .sendNpcWindow = Sender()},
-                                                             panels, world->Runtime().items);
+                                                             panels, world->States().items);
             });
         return stepped;
     }
@@ -221,9 +221,9 @@ public:
         return Xor32Decode(sent[index].packet);
     }
 
-    [[nodiscard]] Client::Kernel::WorldRuntime& Runtime()
+    [[nodiscard]] Client::Session::RuntimeStates& States()
     {
-        return world->Runtime();
+        return world->States();
     }
 
     std::unique_ptr<WorldState> world = std::make_unique<WorldState>();
@@ -260,7 +260,7 @@ TEST(PetTrainerTest, TheHorseButtonSendsTheRepairOfThePetSlotAndClosesTheTrainer
             SameBytes(trainer.Plain(0).Bytes(), Bytes({0xc1, 0x05, 0x34, 0x08, static_cast<int>(price & 0xffu)})));
         EXPECT_EQ(trainer.sent[1].delivery, Delivery::Clear);
         EXPECT_TRUE(SameBytes(trainer.sent[1].packet.Bytes(), Bytes({0xc1, 0x03, 0x31})));
-        auto& runtime = trainer.Runtime();
+        auto& runtime = trainer.States();
         EXPECT_EQ(trainer.world->Panels().delegated.trainer, 0);
         EXPECT_EQ(trainer.world->Panels().delegated.field724584, 0);
         EXPECT_EQ(runtime.items.field78abb10, 0);

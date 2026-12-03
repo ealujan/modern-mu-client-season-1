@@ -12,7 +12,7 @@
 #include "Items/InventoryMoves.h"
 #include "Kernel/OwnCharacterRecord.h"
 #include "Kernel/OwnInventory.h"
-#include "Kernel/WorldRuntime.h"
+#include "Session/RuntimeStates.h"
 #include "Kernel/WorldState.h"
 #include "Ui/GameDialogs.h"
 #include "Ui/GameUiState.h"
@@ -127,7 +127,7 @@ protected:
     [[nodiscard]] InventoryMoveContext Moves()
     {
         return InventoryMoveContext{
-            .world = world, .items = world.Runtime().items, .random = random, .services = services};
+            .world = world, .items = world.States().items, .random = random, .services = services};
     }
 
     // The item `type` from cell (column, row), as 0x5bc740 leaves it: the copy in each cell, with the origin.
@@ -457,7 +457,7 @@ TEST_F(GridItemUseTest, TheFruitAsksTheLevelAndThenTheEmptyEquipment)
     EXPECT_EQ(random.State(), expected.State());
     EXPECT_EQ(Client::Ui::DialogRow(world.DialogBox(), 0), "desde el nivel diez");
     EXPECT_EQ(world.Dialogs().current, Client::Ui::MessageBoxDialog);
-    EXPECT_EQ(world.Runtime().items.dialogItem.id, 0);
+    EXPECT_EQ(world.States().items.dialogItem.id, 0);
 
     world.Dialogs().current = 0;
     world.OwnCharacter().level = 10;
@@ -466,9 +466,9 @@ TEST_F(GridItemUseTest, TheFruitAsksTheLevelAndThenTheEmptyEquipment)
     ASSERT_TRUE(RightClick(6, 3).HasValue());
     EXPECT_EQ(random.State(), expected.State());
     EXPECT_EQ(Client::Ui::DialogRow(world.DialogBox(), 0), "sin equipo");
-    EXPECT_EQ(world.Runtime().items.dialogItem.id, Fruit);
-    EXPECT_EQ(world.Runtime().items.dialogItem.occupied, 1u);
-    EXPECT_EQ(world.Runtime().items.dialogItemCell, 3 * 8 + 6);
+    EXPECT_EQ(world.States().items.dialogItem.id, Fruit);
+    EXPECT_EQ(world.States().items.dialogItem.occupied, 1u);
+    EXPECT_EQ(world.States().items.dialogItemCell, 3 * 8 + 6);
     EXPECT_EQ(world.OwnRecordDepth(), 0);
     EXPECT_TRUE(sent.empty());
 }
@@ -663,7 +663,7 @@ TEST_F(JewelTest, TheBlessOnASwordSendsItsPlaceAndTheSwordsByteByByte)
     EXPECT_EQ(random.State(), expected.State());
     ASSERT_EQ(sent.size(), 1u);
     EXPECT_TRUE(SameBytes(SentBytes(0), Bytes({0xc1, 0x06, 0x26, JewelCell + 12, 1 * 8 + 2 + 12, Kind})));
-    EXPECT_EQ(world.Runtime().items.moveTarget, 1 * 8 + 2 + 12);
+    EXPECT_EQ(world.States().items.moveTarget, 1 * 8 + 2 + 12);
     EXPECT_EQ(world.GameUi().field5767954, 10);
     EXPECT_EQ(world.Cursor().count, 1);
     EXPECT_FALSE(world.LastSoundId().has_value());
@@ -733,7 +733,7 @@ TEST_F(JewelTest, TheWarehouseWarnsAndCreationOrAClosedInventoryDoNotEnter)
     ASSERT_TRUE(warned.HasValue()) << warned.Error();
     EXPECT_TRUE(warned.Value());
     EXPECT_EQ(messages, std::vector<std::size_t>{474});
-    EXPECT_EQ(world.Runtime().items.moveTarget, 12);
+    EXPECT_EQ(world.States().items.moveTarget, 12);
     EXPECT_TRUE(sent.empty());
 
     world.Panels().warehouse = 0;

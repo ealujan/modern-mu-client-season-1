@@ -193,7 +193,7 @@ StageResult CutTheTrapezoid(GameFrame& frame)
     // 0x63734d: the 0x620db0(0, 0, w, 48) pass does not draw; its modelview is the world pass's.
     const glm::mat4 view = Render::MakePass3D(canvas.screen, GameWorldViewport, camera).view;
     // 0x637352..0x637366: 0x5fbb00(w · 0.0015625f, &p), the five planes, the block range and the trapezoid; with w at
-    // 640, 1. The trapezoid and its level stay in WorldRuntime's globals, which 0x5fba90 reads on the next step.
+    // 640, 1. The trapezoid and its level stay in the world's globals, which 0x5fba90 reads on the next step.
     const float widthFactor = F32(static_cast<double>(worldWidth) * static_cast<double>(WorldWidthFactor));
     frame.frustum = Terrain::SphereFrustumOf(view, camera, widthFactor);
     frame.terrainRange = Terrain::TerrainRangeOf(view, camera, widthFactor);

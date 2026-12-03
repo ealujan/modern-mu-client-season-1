@@ -56,7 +56,7 @@ struct JointState;
 
 // CL11, wizards batch: Effects::WizardModelEffects' services from the scene's world. The effects' owner (+0x108) is a
 // pool character (ActorState: the live byte, +0x2, the position, +0x78, the action +0x111, +0x16c and +0x1bc), the hero
-// is [0x743a170], the own record is WorldRuntime's and OwnCharacterRecord (+0xf04), the siege is
+// is [0x743a170], the own record is WorldState's OwnCharacterRecord (+0xf04), the siege is
 // CastleSiegeState::siegeActive (0x4294b0), the joints go to the world's table (0x530860, Joints/FaunaJointCreation)
 // and 0x517a20 is Actors::HitTheTargetsAround.
 namespace Client::Effects

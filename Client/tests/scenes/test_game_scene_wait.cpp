@@ -26,7 +26,7 @@
 #include "FrontEnd/SelectionState.h"
 #include "Session/MapLoad.h"
 #include "Scenes/WorldLoadingScene.h"
-#include "Kernel/WorldRuntime.h"
+#include "Session/RuntimeStates.h"
 #include "Kernel/WorldState.h"
 #include "Camera/GameCamera.h"
 #include "Weather/Leaves.h"
@@ -87,7 +87,7 @@ TEST_F(InitialGameWaitTest, TheFirstGameStepKeepsSelectionTerrainAndStepsEffects
     Client::Tests::FakeTextureStore textures;
     Client::Models::ClothWorld cloth{.random = Client::Crt::CrtRandom(0x1234)};
     Client::Kernel::WorldState world;
-    Client::FrontEnd::SelectionState selection(world, world.Runtime().guild);
+    Client::FrontEnd::SelectionState selection(world, world.States().guild);
     Client::Session::ModuleStates states;
     Client::Camera::GameCamera camera;
     Client::Camera::GameCameraInput cameraInput;
@@ -180,7 +180,7 @@ TEST_F(InitialGameWaitTest, TheFirstGameStepKeepsSelectionTerrainAndStepsEffects
     manager.Step(input); // Scene 3's step goes to 5 after presenting the mosaic.
     ASSERT_EQ(manager.Current(), Client::Kernel::SceneId::Game);
     ASSERT_NE(game, nullptr);
-    ASSERT_EQ(world.Runtime().movement.warpCounter, Client::Movement::WorldLoadingWait);
+    ASSERT_EQ(world.States().movement.warpCounter, Client::Movement::WorldLoadingWait);
     const auto before = cloth;
     Client::Models::ClothWorld expected = before;
     // 0x447108..0x4471b2: 54 admits the fallback of 0x425070 only with attribute 0/2. The earlier CRT decides the
@@ -223,8 +223,8 @@ TEST_F(InitialGameWaitTest, TheFirstGameStepKeepsSelectionTerrainAndStepsEffects
     ASSERT_FALSE(manager.Failure().has_value()) << *manager.Failure();
     ASSERT_EQ(game->Failure(), std::nullopt);
     EXPECT_EQ(online.session.State(), Client::FrontEnd::SessionState::EnteringWorld);
-    EXPECT_EQ(world.Runtime().movement.warpCounter, Client::Movement::WorldLoadingWait - 1);
-    EXPECT_EQ(world.Runtime().movement.warpDepth, 0);
+    EXPECT_EQ(world.States().movement.warpCounter, Client::Movement::WorldLoadingWait - 1);
+    EXPECT_EQ(world.States().movement.warpDepth, 0);
     EXPECT_EQ(world.OwnRecordDepth(), 0);
     EXPECT_EQ(cloth.logicSteps, before.logicSteps + 1);
     EXPECT_EQ(cloth.windBase, expected.windBase);
@@ -245,7 +245,7 @@ TEST_F(InitialGameWaitTest, TheFirstGameStepKeepsSelectionTerrainAndStepsEffects
     }
     EXPECT_EQ(effect.life, 19);
     EXPECT_TRUE(effect.alive);
-    EXPECT_EQ(world.Runtime().weather.leaves.phase, 20); // 530564..530585: phase=(phase+20)%2000.
+    EXPECT_EQ(world.States().weather.leaves.phase, 20); // 530564..530585: phase=(phase+20)%2000.
     EXPECT_EQ(std::ranges::count_if(world.Leaves().All(), [](const auto& leaf) { return leaf.alive; }), 80);
     EXPECT_EQ(selection.Terrain(), selectionTerrain);
     EXPECT_EQ(selectionTerrain->heights->cells[0], heightBefore);

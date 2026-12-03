@@ -10,7 +10,7 @@
 #include <string>
 
 // The Dark Lord's pet window and the raven's label (06 § El A9 de las mascotas, "La ventana de la mascota"). The window
-// step (0x424759) is in Hud/GameUi; what it draws comes from the 0x723960 table (WorldRuntime::pets) and the hero's
+// step (0x424759) is in Hud/GameUi; what it draws comes from the 0x723960 table (WorldState::PetStats) and the hero's
 // raven (ActorState::darkSpirit), which the A9 writes.
 namespace Client::Ui
 {

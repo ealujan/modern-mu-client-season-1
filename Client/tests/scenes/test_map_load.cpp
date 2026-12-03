@@ -18,7 +18,7 @@
 #include "Pets/HelperTable.h"
 #include "Kernel/SceneId.h"
 #include "Kernel/WorldMap.h"
-#include "Kernel/WorldRuntime.h"
+#include "Session/RuntimeStates.h"
 #include "Kernel/WorldState.h"
 #include "Terrain/GroundMarks.h"
 #include "Terrain/TerrainLighting.h"
@@ -59,11 +59,11 @@ using Client::Crt::CrtRandom;
 using Client::Events::EventMapKind;
 using Client::Events::EventMapObject;
 using Client::Kernel::SceneId;
-using Client::Kernel::WorldRuntime;
 using Client::Kernel::WorldState;
 using Client::Session::ArmEventMapObject;
 using Client::Session::LoadMap;
 using Client::Session::MapLoadContext;
+using Client::Session::RuntimeStates;
 
 constexpr std::uint32_t Seed = 0x5eed;
 constexpr std::uint16_t PlayerKey = 5;
@@ -260,7 +260,7 @@ TEST(MapLoadEventTest, AnEventMapArmsItsObjectAndTheOthersKeepThePreviousOne)
     {
         SCOPED_TRACE(map);
         const auto world = std::make_unique<WorldState>();
-        WorldRuntime& runtime = world->Runtime();
+        RuntimeStates& runtime = world->States();
         world->CurrentMap() = Client::Maps::MapId{map};
         runtime.events.chaosCastleArea = 3;
         ArmEventMapObject(Client::Maps::MapId{map}, *world);
@@ -284,7 +284,7 @@ TEST(MapLoadEventTest, AnEventMapArmsItsObjectAndTheOthersKeepThePreviousOne)
     }
 
     const auto world = std::make_unique<WorldState>();
-    WorldRuntime& leaving = world->Runtime();
+    RuntimeStates& leaving = world->States();
     world->CurrentMap() = Client::Maps::MapId{11};
     ArmEventMapObject(Client::Maps::MapId{11}, *world);
     leaving.events.eventObject->field0c = 7;
@@ -300,7 +300,7 @@ TEST(MapLoadEventTest, AnEventMapArmsItsObjectAndTheOthersKeepThePreviousOne)
 TEST(MapLoadEventTest, ChaosCastleReadsTheCurrentWorldInsteadOfTheArgument)
 {
     const auto world = std::make_unique<WorldState>();
-    WorldRuntime& runtime = world->Runtime();
+    RuntimeStates& runtime = world->States();
     world->CurrentMap() = Client::Maps::MapId{20};
     ArmEventMapObject(Client::Maps::MapId{9}, *world);
     ASSERT_TRUE(runtime.events.eventObject.has_value());
@@ -309,7 +309,7 @@ TEST(MapLoadEventTest, ChaosCastleReadsTheCurrentWorldInsteadOfTheArgument)
     EXPECT_EQ(runtime.events.eventObject->kind, EventMapKind::BloodCastle);
 
     const auto other = std::make_unique<WorldState>();
-    WorldRuntime& elsewhere = other->Runtime();
+    RuntimeStates& elsewhere = other->States();
     other->CurrentMap() = Client::Maps::MapId{0};
     ArmEventMapObject(Client::Maps::MapId{20}, *other);
     EXPECT_FALSE(elsewhere.events.eventObject.has_value());

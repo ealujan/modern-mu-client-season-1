@@ -34,7 +34,7 @@
 #include "Kernel/SceneId.h"
 #include "Assets/SceneTextures.h"
 #include "Assets/TextureSets.h"
-#include "Kernel/WorldRuntime.h"
+#include "Session/RuntimeStates.h"
 #include "Kernel/WorldState.h"
 #include "FrontEnd/EscapeWindow.h"
 #include "FrontEnd/LoginWindow.h"
@@ -762,7 +762,7 @@ TEST(LoginSceneSessionTest, TheLoginWritesItsStepsInTheMessageArea)
     for (const char* texture : {"Interface/accept_box01.OZJ", "World56/TileGrass01.OZJ", "Object8/drop01.OZJ"})
         Client::Tests::WriteSceneFile(root, texture,
                                       Client::Tests::OzjOf(Client::Tests::ReadJpegVector("baseline-420.jpg")));
-    const Client::Ui::MessageAreaState& area = world.Runtime().chat.area;
+    const Client::Ui::MessageAreaState& area = world.States().chat.area;
     const auto row = [&area](std::int32_t back) -> const Client::Ui::MessageAreaRow&
     { return area.rows[static_cast<std::size_t>(area.count - back)]; };
 

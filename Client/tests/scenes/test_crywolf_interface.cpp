@@ -11,7 +11,6 @@
 #include "Render/Text/TextStyle.h"
 #include "Render/PackedColor.h"
 #include "Ui/GameHudContext.h"
-#include "Kernel/WorldRuntime.h"
 #include "Kernel/WorldState.h"
 #include "Ui/Widget.h"
 #include "Audio/SoundId.h"
@@ -19,6 +18,7 @@
 #include "Maps/MapId.h"
 #include "support/GameHudContexts.h"
 #include "support/RecordingTextDrawer.h"
+#include "support/ResetStates.h"
 #include "support/SceneDataFiles.h"
 
 #include <gtest/gtest.h>
@@ -168,7 +168,7 @@ protected:
 
     void Enter(std::int32_t map, std::uint8_t stage)
     {
-        world->Runtime() = Client::Kernel::WorldRuntime{};
+        Client::Tests::ResetStates(*world);
         world->CurrentMap() = Client::Maps::MapId{map};
         world->Crywolf().stage = stage;
     }
@@ -503,7 +503,7 @@ TEST_F(CrywolfInterfaceTest, TheResultsButtonClosesWithTheUiMark)
     EXPECT_EQ(ui.dwords723bdc[0], 0);
 }
 
-// An intermediate MuRet drawing writes into its copy: WorldRuntime's stays.
+// An intermediate MuRet drawing writes into its copy: the world's stays.
 TEST_F(CrywolfInterfaceTest, AProjectionWritesItsCopy)
 {
     Enter(CrywolfMap, 3);

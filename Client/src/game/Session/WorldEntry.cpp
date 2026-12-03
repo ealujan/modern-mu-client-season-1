@@ -24,7 +24,7 @@
 #include "Kernel/SceneId.h"
 #include "FrontEnd/SelectionState.h"
 #include "Kernel/WorldMap.h"
-#include "Kernel/WorldRuntime.h"
+#include "Session/RuntimeStates.h"
 #include "Kernel/WorldEntryResources.h"
 #include "Kernel/WorldState.h"
 #include "Session/WorldTransitionSupport.h"
@@ -230,7 +230,7 @@ void CreateTheArrival(const Kernel::WorldEntryResources& resources)
 // 0x4c486d..0x4c4935: abre el contador, lo pone en 30 y lo cierra (0x412890).
 void StartTheWait(const Kernel::WorldEntryResources& resources)
 {
-    Kernel::WorldRuntime& runtime = resources.world.Runtime();
+    Session::RuntimeStates& runtime = resources.world.States();
     const Models::LogicalAccess access(runtime.movement.warpDepth, resources.cloth.random,
                                        Models::SmallLogicalCloseRandoms);
     runtime.movement.warpCounter = EntryWait;
@@ -269,7 +269,7 @@ Core::Expected<void, std::string> StopTheHero(const Kernel::WorldEntryResources&
     hero.alpha = 0.0f;
     if (auto closed = CloseTheWindows(resources); !closed.HasValue())
         return closed;
-    Kernel::WorldRuntime& runtime = resources.world.Runtime();
+    Session::RuntimeStates& runtime = resources.world.States();
     runtime.session.byte6c8e4d = 0xff;
     resources.world.SelectedTargets().fill(-1);
     resources.world.Panels().repairMode = 0;

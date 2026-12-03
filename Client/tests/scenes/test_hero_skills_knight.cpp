@@ -20,7 +20,7 @@
 #include "Skills/Skill551f40.h"
 #include "Skills/Skill57cf90.h"
 #include "Skills/SkillDelays.h"
-#include "Kernel/WorldRuntime.h"
+#include "Session/RuntimeStates.h"
 #include "Kernel/WorldState.h"
 #include "Math/Ftol.h"
 #include "Terrain/WorldTerrain.h"
@@ -169,15 +169,15 @@ struct KnightHero
     }
     Client::Movement::GameMovementState& Movement()
     {
-        return world.Runtime().movement;
+        return world.States().movement;
     }
     HeroSkillContext Context()
     {
         return HeroSkillContext{.world = world,
-                                .movement = world.Runtime().movement,
-                                .itemsState = world.Runtime().items,
-                                .guild = world.Runtime().guild,
-                                .monsterSkills = world.Runtime().tables.monsterSkills,
+                                .movement = world.States().movement,
+                                .itemsState = world.States().items,
+                                .guild = world.States().guild,
+                                .monsterSkills = world.States().tables.monsterSkills,
                                 .random = random,
                                 .skills = &skills,
                                 .playerSkeleton = &skeleton,

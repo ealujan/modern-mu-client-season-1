@@ -42,7 +42,7 @@ TEST(GameContextTest, TheWorldStateForwardsTheSharedCoreToItsContext)
     EXPECT_EQ(&world.OwnCharacter(), &context.OwnCharacter());
     EXPECT_EQ(&world.Inventory(), &context.Inventory());
     EXPECT_EQ(&world.Map(), &context.Map());
-    EXPECT_EQ(&world.Runtime(), &context.Runtime());
+    EXPECT_EQ(&world.States(), &context.States());
     EXPECT_EQ(&world.CurrentMap(), &context.CurrentMap());
     EXPECT_EQ(&world.Cursor(), &context.Cursor());
 }

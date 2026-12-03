@@ -7,7 +7,7 @@
 
 // The quest window (CL9 milestone 2; 06 § Las misiones, "La ventana"): the step (0x41b5a0, with 0x41a9e0 and 0x419bd0
 // for the NPC dialog and 0x41b170 for the list) and the drawing (0x41ca40, with 0x41ba20 and 0x41c600), of the object
-// [0x710148] (WorldRuntime::quest) with its window at +0x21383 (Ui::DelegatedPanels::quest: 1 the dialog, 2 the
+// [0x710148] (Quests::QuestState) with its window at +0x21383 (Ui::DelegatedPanels::quest: 1 the dialog, 2 the
 // list). They send the C3 A2 (accept or finish the quest, with the C3's two rand()) and the C1 03 31 (0x419900, close
 // it).
 namespace Client::Ui

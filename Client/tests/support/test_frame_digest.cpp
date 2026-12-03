@@ -2,6 +2,7 @@
 
 #include "Kernel/WorldState.h"
 #include "Maps/MapId.h"
+#include "Session/RuntimeStates.h"
 #include "Ui/ChatLog.h"
 #include "support/Fnv1a.h"
 #include "support/RecordingFrameTarget.h"
@@ -88,7 +89,7 @@ TEST_F(FrameDigestTest, StateFollowsTheOwnCharacterTheMapThePanelsAndTheChat)
         {
             Client::Ui::ChatEntry entry;
             entry.text = "hello";
-            m_world->Runtime().chat.log.entries.push_front(entry);
+            m_world->States().chat.log.entries.push_front(entry);
         }));
 }
 } // namespace

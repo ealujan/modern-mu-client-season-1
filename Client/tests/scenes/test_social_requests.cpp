@@ -33,7 +33,7 @@
 #include "Kernel/PartyMembers.h"
 #include "Session/ModuleStates.h"
 #include "Kernel/WorldEntryResources.h"
-#include "Kernel/WorldRuntime.h"
+#include "Session/RuntimeStates.h"
 #include "Kernel/WorldState.h"
 #include "Chat/ChatCommands.h"
 #include "Ui/ChatInput.h"
@@ -139,7 +139,7 @@ struct Game
     }
     Client::Kernel::WorldState world;
     Client::Session::ModuleStates states;
-    Client::FrontEnd::SelectionState selection{world, world.Runtime().guild};
+    Client::FrontEnd::SelectionState selection{world, world.States().guild};
     Client::Camera::GameCamera camera;
     Client::Camera::GameCameraInput input;
     Client::Models::ClothWorld cloth{.random = CrtRandom(Seed)};
@@ -516,7 +516,7 @@ protected:
     Client::Chat::GameChatContext ChatContext()
     {
         return {.world = game->world,
-                .chat = game->world.Runtime().chat,
+                .chat = game->world.States().chat,
                 .random = m_random,
                 .texts = &m_texts,
                 .measure = &m_letters,
@@ -544,7 +544,7 @@ protected:
 
     [[nodiscard]] std::string LastMessage() const
     {
-        const auto& entries = game->world.Runtime().chat.log.entries;
+        const auto& entries = game->world.States().chat.log.entries;
         return entries.empty() ? std::string{} : entries.front().text;
     }
 
@@ -591,7 +591,7 @@ TEST_P(CommandsWindowTest, TheTradeCommandRefusesALowLevelOrAShop)
     game->world.OwnCharacter().level = 6;
     Client::Social::AddShopTitle(game->world, NearKey, 1, "Arcos");
     ASSERT_TRUE(RightClick(1, 1).HasValue());
-    EXPECT_EQ(game->world.Runtime().chat.log.entries.front().type, Client::Ui::ErrorMessage);
+    EXPECT_EQ(game->world.States().chat.log.entries.front().type, Client::Ui::ErrorMessage);
     EXPECT_EQ(Window().chosen, -1);
     EXPECT_TRUE(m_sent.empty());
 }
@@ -610,14 +610,14 @@ TEST_P(CommandsWindowTest, ThePartyCommandsInviteOrFollow)
 {
     ASSERT_TRUE(RightClick(10, 1).HasValue());
     EXPECT_EQ(Window().states[10], 0);
-    EXPECT_EQ(game->world.Runtime().movement.followTarget, -1);
+    EXPECT_EQ(game->world.States().movement.followTarget, -1);
     ASSERT_TRUE(RightClick(3, 1).HasValue());
     ExpectSent(0, {0xc1, 0x05, 0x40, 0x04, 0x56});
     EXPECT_EQ(LastMessage(), "invitaste a Brezal");
     EXPECT_EQ(Window().chosen, 3);
     EXPECT_EQ(game->world.Panels().delegated.commands, 1);
 
-    Client::Kernel::WorldRuntime& runtime = game->world.Runtime();
+    Client::Session::RuntimeStates& runtime = game->world.States();
     game->world.Hud().partyCount = 2;
     Name(game->world.Party().slots[0].name, "Tejon");
     Name(game->world.Party().slots[1].name, "Brezal");
@@ -740,7 +740,7 @@ TEST_P(GuildCommandsTest, TheGuildCommandAsksToJoin)
     ASSERT_TRUE(asked.HasValue()) << asked.Error();
     ASSERT_EQ(m_sent.size(), 1U);
     ExpectSentInTheClear(0, {0xc1, 0x05, 0x50, 0x04, 0x56});
-    EXPECT_EQ(game->world.Runtime().guild.requester, 0x0456);
+    EXPECT_EQ(game->world.States().guild.requester, 0x0456);
     EXPECT_EQ(LastMessage(), "pediste el gremio a Brezal");
     EXPECT_EQ(Window().chosen, 5);
     EXPECT_EQ(m_random.State(), Client::Tests::AfterDraws(Seed, 4 * CellRandoms).State());
@@ -768,7 +768,7 @@ TEST_P(GuildCommandsTest, TheAllianceCommandReadsTheGuildTable)
     ExpectSentInTheClear(0, {0xc1, 0x07, 0xe5, 0x01, 0x01, 0x04, 0x56});
     EXPECT_EQ(LastMessage(), "alianza con Brezal");
 
-    auto& unionName = game->world.Runtime().guild.table[3].unionName;
+    auto& unionName = game->world.States().guild.table[3].unionName;
     unionName[0] = 'C';
     unionName[1] = 'e';
     ASSERT_TRUE(RightClick(6, 1).HasValue());
@@ -816,7 +816,7 @@ TEST_P(GuildCommandsTest, TheHostilityCommandsSendTheirRequests)
 TEST_P(GuildCommandsTest, TheGuildChatCommandAsksTheChosenOrTheOneInFront)
 {
     Choose(1);
-    auto asked = Client::Hud::RequestAGuildJoin(ChatContext(), game->world.Runtime().guild);
+    auto asked = Client::Hud::RequestAGuildJoin(ChatContext(), game->world.States().guild);
     ASSERT_TRUE(asked.HasValue()) << asked.Error();
     EXPECT_TRUE(asked.Value().handled);
     ASSERT_EQ(asked.Value().notices.size(), 1U);
@@ -824,20 +824,20 @@ TEST_P(GuildCommandsTest, TheGuildChatCommandAsksTheChosenOrTheOneInFront)
     EXPECT_EQ(asked.Value().notices[0].formatted, "pediste el gremio a Brezal");
     ASSERT_EQ(m_sent.size(), 1U);
     ExpectSentInTheClear(0, {0xc1, 0x05, 0x50, 0x04, 0x56});
-    EXPECT_EQ(game->world.Runtime().guild.requester, 0x0456);
+    EXPECT_EQ(game->world.States().guild.requester, 0x0456);
     EXPECT_EQ(m_random.State(), Client::Tests::AfterDraws(Seed, 4 * CellRandoms).State());
 
     Choose(-1);
-    game->world.Runtime().guild.requester = 0;
+    game->world.States().guild.requester = 0;
     m_random = CrtRandom(Seed);
-    asked = Client::Hud::RequestAGuildJoin(ChatContext(), game->world.Runtime().guild);
+    asked = Client::Hud::RequestAGuildJoin(ChatContext(), game->world.States().guild);
     ASSERT_TRUE(asked.HasValue()) << asked.Error();
     ASSERT_EQ(m_sent.size(), 2U);
     ExpectSentInTheClear(1, {0xc1, 0x05, 0x50, 0x04, 0x56});
-    EXPECT_EQ(game->world.Runtime().guild.requester, 0x0456);
+    EXPECT_EQ(game->world.States().guild.requester, 0x0456);
 
     game->world.DrawingEnabled() = false;
-    asked = Client::Hud::RequestAGuildJoin(ChatContext(), game->world.Runtime().guild);
+    asked = Client::Hud::RequestAGuildJoin(ChatContext(), game->world.States().guild);
     ASSERT_TRUE(asked.HasValue()) << asked.Error();
     EXPECT_TRUE(asked.Value().handled);
     EXPECT_TRUE(asked.Value().notices.empty());
@@ -845,7 +845,7 @@ TEST_P(GuildCommandsTest, TheGuildChatCommandAsksTheChosenOrTheOneInFront)
 
     Hero().guildStatus = 0x00;
     m_random = CrtRandom(Seed);
-    asked = Client::Hud::RequestAGuildJoin(ChatContext(), game->world.Runtime().guild);
+    asked = Client::Hud::RequestAGuildJoin(ChatContext(), game->world.States().guild);
     ASSERT_TRUE(asked.HasValue()) << asked.Error();
     EXPECT_EQ(asked.Value().notices, (std::vector<Client::Chat::ChatCommandNotice>{{255, Client::Ui::SystemMessage}}));
     EXPECT_EQ(m_sent.size(), 2U);

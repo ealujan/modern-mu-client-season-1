@@ -22,7 +22,6 @@
 #include "Kernel/OwnInventory.h"
 #include "Items/OwnItemPlacement.h"
 #include "Kernel/WorldEntryResources.h"
-#include "Kernel/WorldRuntime.h"
 #include "Kernel/WorldState.h"
 #include "Actors/TransitionHero.h"
 #include "Ui/GameUiState.h"
@@ -135,7 +134,7 @@ Core::Expected<void, std::string> PlaceTheMovedItem(const Protocol::Items::ItemM
     {
         const InventoryServices services = InventoryServicesOf(resources);
         return ReturnTheCursorItem(InventoryMoveContext{.world = resources.world,
-                                                        .items = resources.world.Runtime().items,
+                                                        .items = Kernel::ItemsOf(resources),
                                                         .random = resources.cloth.random,
                                                         .services = services});
     }
@@ -213,7 +212,7 @@ Core::Expected<void, std::string> ApplyItemDelete(const Protocol::Items::ItemDel
     {
         const InventoryServices services = InventoryServicesOf(resources);
         const InventoryMoveContext context{.world = resources.world,
-                                           .items = resources.world.Runtime().items,
+                                           .items = Kernel::ItemsOf(resources),
                                            .random = resources.cloth.random,
                                            .services = services};
         if (deleted.slot >= FirstSecondGridSlot && resources.world.PersonalShop().mode == Kernel::OtherShopView)
@@ -339,7 +338,7 @@ Core::Expected<void, std::string> ApplyDropResult(const Protocol::Items::DropRes
     Kernel::WorldState& world = resources.world;
     const InventoryServices services = InventoryServicesOf(resources);
     const InventoryMoveContext context{
-        .world = world, .items = world.Runtime().items, .random = resources.cloth.random, .services = services};
+        .world = world, .items = Kernel::ItemsOf(resources), .random = resources.cloth.random, .services = services};
     if (result.result == Protocol::Items::DropRejected)
     {
         // 0x4d13e0..0x4d13e5.

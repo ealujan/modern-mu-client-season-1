@@ -88,7 +88,7 @@ Core::Expected<std::optional<std::size_t>, std::string> CreateBlastEffect(const 
                 return Core::Unexpected(made.Error());
             return {};
         },
-        // 0x41ed10(id, 0, 0): the step's sound request (WorldRuntime::RequestSound in the game).
+        // 0x41ed10(id, 0, 0): the step's sound request (WorldState::RequestSound in the game).
         .sound =
             [&](Audio::SoundId id)
         {

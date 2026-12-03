@@ -20,7 +20,7 @@
 #include "Kernel/OwnCharacterRecord.h"
 #include "Kernel/OwnInventory.h"
 #include "Tooltips/TooltipLines.h"
-#include "Kernel/WorldRuntime.h"
+#include "Session/RuntimeStates.h"
 #include "Kernel/WorldState.h"
 #include "Ui/GameUiState.h"
 #include "Kernel/ItemState.h"
@@ -160,7 +160,7 @@ protected:
     PetTooltipTest() : m_world(std::make_unique<WorldState>()), m_text(m_sprites)
     {
         m_sprites.Begin(Screen640);
-        Client::Kernel::WorldRuntime& runtime = Runtime();
+        Client::Session::RuntimeStates& runtime = States();
         m_world->CurrentMap() = Client::Maps::MapId{GetParam()};
         runtime.ui.field78abb28 = 0;
         runtime.ui.field78abb2c = HoveredSlot;
@@ -181,9 +181,9 @@ protected:
         raven.durability = 150;
     }
 
-    Client::Kernel::WorldRuntime& Runtime()
+    Client::Session::RuntimeStates& States()
     {
-        return m_world->Runtime();
+        return m_world->States();
     }
 
     TooltipLines& Lines()

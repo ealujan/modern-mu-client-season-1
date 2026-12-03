@@ -24,7 +24,7 @@
 #include "Hud/GameUi.h"
 #include "Ui/OldWindowRuntime.h"
 #include "Kernel/SceneId.h"
-#include "Kernel/WorldRuntime.h"
+#include "Session/RuntimeStates.h"
 #include "Kernel/WorldState.h"
 #include "Ui/ChatInput.h"
 #include "Ui/FriendModel.h"
@@ -236,7 +236,7 @@ protected:
     [[nodiscard]] ChatReceiveContext Context()
     {
         return ChatReceiveContext{.world = *m_world,
-                                  .chat = m_world->Runtime().chat,
+                                  .chat = m_world->States().chat,
                                   .random = m_random,
                                   .measure = &m_letters,
                                   .screen = Client::Core::PixelSize{640, 480},
@@ -363,9 +363,9 @@ protected:
         return false;
     }
 
-    [[nodiscard]] Client::Kernel::WorldRuntime& Runtime()
+    [[nodiscard]] Client::Session::RuntimeStates& States()
     {
-        return m_world->Runtime();
+        return m_world->States();
     }
 
     [[nodiscard]] Client::Ui::OldWindowManager& Manager()
@@ -564,7 +564,7 @@ TEST_F(GameLettersTest, AShortRoomPacketDoesNothing)
     const OldWindow& chat = Manager().windows.at(chatId);
     const std::size_t windows = Manager().windows.size();
     const std::size_t members = chat.chat.members.size();
-    const std::size_t logged = Runtime().chat.log.entries.size();
+    const std::size_t logged = States().chat.log.entries.size();
     // 00 without pkt[3]; 01 with the name without its '\0'; 02 with two and a half members; 04 with 10 bytes of length
     // and 2 of text; 0D without the '\0' before the end.
     ASSERT_TRUE(apply(Bytes({0xc1, 0, 0x00})));
@@ -578,7 +578,7 @@ TEST_F(GameLettersTest, AShortRoomPacketDoesNothing)
     ASSERT_TRUE(apply(Joined(Bytes({0xc1, 0, 0x0d, 0x00, 0x00}), Bytes({'a', 'v', 'i', 's', 'o'}))));
     EXPECT_EQ(Manager().windows.size(), windows);
     EXPECT_EQ(chat.chat.members.size(), members);
-    EXPECT_EQ(Runtime().chat.log.entries.size(), logged);
+    EXPECT_EQ(States().chat.log.entries.size(), logged);
     EXPECT_TRUE(chat.chat.lineRows.empty());
 
     // With the '\0' inside: Tero joins, with the 1059 after his name (3 members), and the 0D goes to the game's chat.
@@ -589,8 +589,8 @@ TEST_F(GameLettersTest, AShortRoomPacketDoesNothing)
     ASSERT_FALSE(chat.chat.lineRows.empty());
     EXPECT_EQ(chat.chat.lineRows.back().text, "Tero entro");
     ASSERT_TRUE(apply(Joined(Bytes({0xc1, 0, 0x0d, 0x00, 0x00}), Bytes({'a', 'v', 'i', 's', 'o', 0}))));
-    ASSERT_EQ(Runtime().chat.log.entries.size(), logged + 1);
-    EXPECT_EQ(Runtime().chat.log.entries.back().text, "aviso");
+    ASSERT_EQ(States().chat.log.entries.size(), logged + 1);
+    EXPECT_EQ(States().chat.log.entries.back().text, "aviso");
     EXPECT_EQ(m_random.State(), After(0));
 }
 
@@ -806,8 +806,8 @@ TEST_F(GameLettersTest, WritingALetterSendsItByteByByte)
             Context())
             .HasValue());
     EXPECT_TRUE(ClosePosted(writeId));
-    ASSERT_FALSE(Runtime().chat.log.entries.empty());
-    EXPECT_EQ(Runtime().chat.log.entries.back().text, "Carta mandada, costo 1000");
+    ASSERT_FALSE(States().chat.log.entries.empty());
+    EXPECT_EQ(States().chat.log.entries.back().text, "Carta mandada, costo 1000");
 }
 
 // 0x49817a..0x498192: Tab moves the focus from To to Subject, to Body and back to To (0x467d07 and 0x4682a0(1): the
@@ -924,7 +924,7 @@ TEST_F(GameLettersTest, AnArrivingLetterIsReadAndDeleted)
             .HasValue());
     EXPECT_EQ(m_world->LastSoundId(), Client::Audio::SoundId{0x29});
     EXPECT_EQ(Manager().windowList.list.newLetter, 1);
-    EXPECT_EQ(Runtime().chat.log.entries.back().text, "carta nueva");
+    EXPECT_EQ(States().chat.log.entries.back().text, "carta nueva");
     ASSERT_EQ(Manager().letterModel.letters.size(), 1u);
     EXPECT_EQ(Manager().letterModel.letters[0].type, 0);
 

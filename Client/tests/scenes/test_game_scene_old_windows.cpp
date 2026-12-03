@@ -15,7 +15,7 @@
 #include "Session/MapLoad.h"
 #include "Scenes/SceneContext.h"
 #include "Kernel/SceneId.h"
-#include "Kernel/WorldRuntime.h"
+#include "Session/RuntimeStates.h"
 #include "Kernel/WorldState.h"
 #include "Ui/ChatInput.h"
 #include "Ui/FriendModel.h"
@@ -109,7 +109,7 @@ protected:
         m_scene->Step(m_input);
         ASSERT_FALSE(m_scene->Failure().has_value()) << *m_scene->Failure();
         m_world->DrawingEnabled() = true;
-        m_world->Runtime().movement.warpCounter = 0;
+        m_world->States().movement.warpCounter = 0;
         ASSERT_TRUE(m_online.session.Poll().HasValue());
         m_online.socket.sent.clear();
     }

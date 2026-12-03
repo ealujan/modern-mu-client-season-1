@@ -45,7 +45,7 @@
 #include "Effects/ModelEffects.h"
 
 #include "Kernel/PetStats.h"
-#include "Kernel/WorldRuntime.h"
+#include "Session/RuntimeStates.h"
 #include "Maps/MapId.h"
 #include "Tables/TextTable.h"
 #include "Audio/SoundId.h"
@@ -205,7 +205,7 @@ public:
 
     std::filesystem::path dataRoot;
     Client::Kernel::WorldState& world = *m_world;
-    Client::FrontEnd::SelectionState selection{world, world.Runtime().guild};
+    Client::FrontEnd::SelectionState selection{world, world.States().guild};
     Client::Session::ModuleStates states;
     Client::Camera::GameCamera camera;
     Client::Camera::GameCameraInput cameraInput;
@@ -868,7 +868,7 @@ TEST_F(InventoryReplyTest, WithoutItemBmdBothPathsStop)
     EXPECT_EQ(tested.world.Actors()[PublishedSlot].hands[0].model, Client::Kernel::NoItemModel);
 }
 
-// Q-C204: 0x5bc740 dresses the published hero (0x743a170), not the one at WorldRuntime::heroSlot. Before the F3 03
+// Q-C204: 0x5bc740 dresses the published hero (0x743a170), not the one at WorldState::HeroSlot. Before the F3 03
 // reply it is WinMain's record 0, which is not a player: 0x512a30 does nothing to it.
 TEST_F(InventoryReplyTest, BeforeTheEntryTheEquipmentGoesToTheRecordOnly)
 {

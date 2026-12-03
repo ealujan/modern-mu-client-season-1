@@ -41,7 +41,7 @@
 #include "Actors/ActorsState.h"
 #include "Actors/ViewportPacketRing.h"
 #include "Kernel/WorldEntryResources.h"
-#include "Kernel/WorldRuntime.h"
+#include "Session/RuntimeStates.h"
 #include "Kernel/WorldState.h"
 #include "Actors/TransitionHero.h"
 #include "Camera/GameCamera.h"
@@ -142,7 +142,7 @@ struct Game
     // The lab's Data folder, for the Monster*.bmd that the creation of 0x5141e0 looks at; empty outside the tests with
     // data.
     std::filesystem::path dataRoot;
-    Client::FrontEnd::SelectionState selection{world, world.Runtime().guild};
+    Client::FrontEnd::SelectionState selection{world, world.States().guild};
     Client::Camera::GameCamera camera;
     Client::Camera::GameCameraInput input;
     Client::Models::ClothWorld cloth{.random = CrtRandom(Seed)};
@@ -671,7 +671,7 @@ TEST(ViewportLeaveTest, TheLeaveRemovesWithoutTheNewBitAndClearsTheSiegeHalf)
     const auto helper = Client::Pets::CreateHelper(world, 0xc6, leaving.position, 2);
     ASSERT_TRUE(helper.HasValue()) << helper.Error();
     ASSERT_TRUE(helper.Value().has_value());
-    auto& info = world.Runtime().castleSiege.castleSiegeInfo;
+    auto& info = world.States().castleSiege.castleSiegeInfo;
     info.emplace();
     info->fill(0xff);
 
@@ -827,7 +827,7 @@ TEST_F(ViewportPlayersTest, TheHeroesBlessingFlagShowsText1828OnEveryApplication
     Client::Tests::RecordingTextDrawer measure{sprites};
     auto resources = game->Resources();
     resources.texts = &texts;
-    Client::Chat::ChatMessages messages{game->world, game->world.Runtime().chat, measure,
+    Client::Chat::ChatMessages messages{game->world, game->world.States().chat, measure,
                                         [] { return Client::Core::PixelSize{640, 480}; }};
     resources.onScreenMessages = &messages;
     constexpr std::uint32_t BlessingFlag = 0x2000000;
@@ -837,7 +837,7 @@ TEST_F(ViewportPlayersTest, TheHeroesBlessingFlagShowsText1828OnEveryApplication
     {
         const auto applied = Client::Tests::FinishTheTransformed(0, record, 0, resources);
         ASSERT_TRUE(applied.HasValue()) << applied.Error();
-        const auto& entries = game->world.Runtime().chat.log.entries;
+        const auto& entries = game->world.States().chat.log.entries;
         ASSERT_EQ(entries.size(), count);
         EXPECT_TRUE(entries.front().name.empty());
         EXPECT_EQ(entries.front().text, "Bendicion");
@@ -858,7 +858,7 @@ TEST_F(ViewportPlayersTest, TheBlessingFlagOnAnotherActorNeedsNoMessageResources
     const auto applied = Client::Tests::FinishTheTransformed(1, record, 0, game->Resources());
     ASSERT_TRUE(applied.HasValue()) << applied.Error();
     EXPECT_EQ(Actor(1).flags78 & BlessingFlag, BlessingFlag);
-    EXPECT_TRUE(game->world.Runtime().chat.log.entries.empty());
+    EXPECT_TRUE(game->world.States().chat.log.entries.empty());
 }
 
 TEST_F(ViewportPlayersTest, AMissingBlessingTextKeepsThePrefixAndLeavesTheFinalFlagUnset)
@@ -873,7 +873,7 @@ TEST_F(ViewportPlayersTest, AMissingBlessingTextKeepsThePrefixAndLeavesTheFinalF
     EXPECT_NE(applied.Error().find("Text.bmd"), std::string::npos) << applied.Error();
     EXPECT_EQ(Actor(0).flags78 & 1u, 1u);
     EXPECT_EQ(Actor(0).flags78 & BlessingFlag, 0u);
-    EXPECT_TRUE(game->world.Runtime().chat.log.entries.empty());
+    EXPECT_TRUE(game->world.States().chat.log.entries.empty());
 }
 
 // An empty Text[1828] still goes through 0x555190: it ages the log and adds a row to the old area.
@@ -886,9 +886,9 @@ TEST_F(ViewportPlayersTest, AnEmptyBlessingTextStillUpdatesTheMessageAreaAndTheL
     Client::Tests::RecordingTextDrawer measure{sprites};
     auto resources = game->Resources();
     resources.texts = &texts;
-    Client::Chat::ChatMessages messages{game->world, game->world.Runtime().chat, measure, resources.screen};
+    Client::Chat::ChatMessages messages{game->world, game->world.States().chat, measure, resources.screen};
     resources.onScreenMessages = &messages;
-    auto& chat = game->world.Runtime().chat;
+    auto& chat = game->world.States().chat;
     chat.log.entries.push_back({.name = "", .text = "previo"});
     const Client::Protocol::Actors::TransformedRecord record{
         .key = HeroKey, .x = cell.x, .y = cell.y, .effects = 0x2000000, .targetX = cell.x, .targetY = cell.y};

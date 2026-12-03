@@ -16,7 +16,7 @@
 #include "Kernel/OwnCharacterRecord.h"
 #include "Scenes/SceneContext.h"
 #include "Kernel/SceneId.h"
-#include "Kernel/WorldRuntime.h"
+#include "Session/RuntimeStates.h"
 #include "Kernel/WorldState.h"
 #include "Ui/PanelRegistry.h"
 #include "Session/ModuleStates.h"
@@ -92,7 +92,7 @@ TEST(GameSceneMoveWindowTest, AClickOnADestinationSaysTheMoveTextOfTheScene)
 
     // The window open with a destination that passes (level 10 and 100 zen against 20 and 500) in the first row: x in
     // [3, 188) and y in [40, 54) at 640 wide (test_game_move_window).
-    Client::Kernel::WorldRuntime& runtime = world->Runtime();
+    Client::Session::RuntimeStates& runtime = world->States();
     world->DrawingEnabled() = true;
     world->Panels().overlayMode = Client::Ui::MoveOverlayMode;
     runtime.tables.moves = {Client::Tables::MoveRequirement{

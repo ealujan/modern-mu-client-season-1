@@ -13,7 +13,7 @@
 #include "Scenes/SceneContext.h"
 #include "Kernel/SceneId.h"
 #include "Assets/TextureSets.h"
-#include "Kernel/WorldRuntime.h"
+#include "Session/RuntimeStates.h"
 #include "Kernel/WorldState.h"
 
 #include <array>
@@ -58,7 +58,7 @@ Core::Expected<void, std::string> WorldLoadingScene::Enter()
             std::string("la carga del mundo no entra sin el WorldState y el rand() de la CRT: el contador de la "
                         "espera vive ahí y su cierre gasta rand()"));
     }
-    Kernel::WorldRuntime& runtime = m_context.world->Runtime();
+    Session::RuntimeStates& runtime = m_context.world->States();
     // 0x63571d: with the flag up it skips the counter, the flag and the textures, and draws with the UI's mosaic
     // object, which outside this call is null (0x65ed2e, 0x635a87): 0x647650 would read it at [8 + 0xa0]. The selection
     // always lowers it before going to scene 3 and nobody else writes it, so the original does not get here; MuRet

@@ -22,7 +22,7 @@
 #include "Events/EventMapObject.h"
 #include "Kernel/DrawTailState.h"
 #include "Sound/MonsterSounds.h"
-#include "Kernel/WorldRuntime.h"
+#include "Session/RuntimeStates.h"
 #include "Kernel/WorldState.h"
 #include "Ui/MessageArea.h"
 #include "Effects/ModelEffects.h"
@@ -105,9 +105,9 @@ protected:
         m_world->OwnCharacter().life = 50;
     }
 
-    [[nodiscard]] Client::Kernel::WorldRuntime& Runtime()
+    [[nodiscard]] Client::Session::RuntimeStates& States()
     {
-        return m_world->Runtime();
+        return m_world->States();
     }
     [[nodiscard]] ActorState& Hero()
     {
@@ -138,7 +138,7 @@ protected:
     [[nodiscard]] ActorCombatContext Combat()
     {
         return ActorCombatContext{.world = *m_world,
-                                  .monsterSkills = m_world->Runtime().tables.monsterSkills,
+                                  .monsterSkills = m_world->States().tables.monsterSkills,
                                   .random = m_random,
                                   .playerSkeleton = &m_playerSkeleton,
                                   .models = &m_models,
@@ -160,7 +160,7 @@ protected:
     [[nodiscard]] Client::Chat::ChatReceiveContext Chat()
     {
         return Client::Chat::ChatReceiveContext{.world = *m_world,
-                                                .chat = m_world->Runtime().chat,
+                                                .chat = m_world->States().chat,
                                                 .random = m_random,
                                                 .measure = &m_letters,
                                                 .texts = &m_texts};
@@ -233,9 +233,9 @@ TEST_F(CombatRepliesTest, AKillWithoutShockMarksTheVictimOnTheHeroAndAddsTheExpe
     EXPECT_EQ(number.speed, 10.0f);
     EXPECT_TRUE(number.rise);
     EXPECT_EQ(m_world->OwnCharacter().experience, 1500u);
-    ASSERT_EQ(Runtime().chat.log.entries.size(), 1u);
-    EXPECT_EQ(Runtime().chat.log.entries[0].text, "Experiencia 500");
-    EXPECT_EQ(Runtime().chat.log.entries[0].type, Client::Ui::SystemMessage);
+    ASSERT_EQ(States().chat.log.entries.size(), 1u);
+    EXPECT_EQ(States().chat.log.entries[0].text, "Experiencia 500");
+    EXPECT_EQ(States().chat.log.entries[0].type, Client::Ui::SystemMessage);
     EXPECT_EQ(m_random.State(), After(OwnRecordDraws));
 }
 
@@ -246,7 +246,7 @@ TEST_F(CombatRepliesTest, AKillWithoutExperienceStillClosesTheOwnRecordAndAddsNo
     const auto applied = Client::Combat::In::ApplyKillExperience(
         {.key = 0x123, .shock = false, .amount = 0, .damage = 3}, Combat(), Chat());
     ASSERT_TRUE(applied.HasValue()) << applied.Error();
-    EXPECT_TRUE(Runtime().chat.log.entries.empty());
+    EXPECT_TRUE(States().chat.log.entries.empty());
     EXPECT_EQ(m_world->OwnCharacter().experience, 0u);
     EXPECT_EQ(m_random.State(), After(OwnRecordDraws));
 }
@@ -261,7 +261,7 @@ TEST_F(CombatRepliesTest, TheExtendedKillAddsTheWholeThirtyTwoBitExperience)
         {.key = 0x456, .shock = false, .amount = 0x10000u + 20000u, .damage = 9}, Combat(), Chat());
     ASSERT_TRUE(applied.HasValue()) << applied.Error();
     EXPECT_EQ(m_world->OwnCharacter().experience, 7u + 0x10000u + 20000u);
-    EXPECT_EQ(Runtime().chat.log.entries.at(0).text, "Experiencia 85536");
+    EXPECT_EQ(States().chat.log.entries.at(0).text, "Experiencia 85536");
     EXPECT_EQ(Hero().attackTarget, 30);
 }
 
@@ -667,7 +667,7 @@ TEST_F(CombatRepliesTest, AnOrdinaryDeathOnlyMarksTheActor)
         dead.movement = 1;
         dead.byte1a1 = 1;
         ASSERT_TRUE(Client::Combat::In::ApplyDeath({.key = 0x123, .skill = 0x10, .killer = 0}, Combat(),
-                                                   m_world->Runtime().events)
+                                                   m_world->States().events)
                         .HasValue());
         EXPECT_EQ(dead.dying, 1);
         EXPECT_EQ(dead.movement, 0);
@@ -691,7 +691,7 @@ TEST_F(CombatRepliesTest, APushingSkillThrowsTheDeadAwayFromTheKiller)
         ActorState& killer = PlayerAt(20, 0x55);
         killer.position = {1300.0f, 2400.0f, 0.0f};
         ASSERT_TRUE(Client::Combat::In::ApplyDeath({.key = 0x123, .skill = skill, .killer = 0x55}, Combat(),
-                                                   m_world->Runtime().events)
+                                                   m_world->States().events)
                         .HasValue());
 
         CrtRandom expected = DrawnAfter(0);
@@ -722,9 +722,9 @@ TEST_F(CombatRepliesTest, AnotherPlayerPushedToDeathFliesThroughItsDyingSteps)
     dead.position = {1000.0f, 2000.0f, 0.0f};
     ActorState& killer = PlayerAt(21, 0x55);
     killer.position = {1300.0f, 2000.0f, 0.0f};
-    ASSERT_TRUE(Client::Combat::In::ApplyDeath({.key = 0x77, .skill = 0x3b, .killer = 0x55}, Combat(),
-                                               m_world->Runtime().events)
-                    .HasValue());
+    ASSERT_TRUE(
+        Client::Combat::In::ApplyDeath({.key = 0x77, .skill = 0x3b, .killer = 0x55}, Combat(), m_world->States().events)
+            .HasValue());
     ASSERT_EQ(dead.dying, 1);
     const std::uint32_t afterTheDeath = m_random.State();
     const Client::Actors::ActorDyingContext dying{.map = Client::Maps::MapId{0}, .hero = false, .random = m_random};
@@ -762,7 +762,7 @@ TEST_F(CombatRepliesTest, OnTheBloodCastleBridgeTheDeadIsPushedTowardsTheFall)
     Wall(12, 23) = 0x20;
     Wall(13, 23) = 0x08;
     ASSERT_TRUE(
-        Client::Combat::In::ApplyDeath({.key = 0x123, .skill = 0, .killer = 0}, Combat(), m_world->Runtime().events)
+        Client::Combat::In::ApplyDeath({.key = 0x123, .skill = 0, .killer = 0}, Combat(), m_world->States().events)
             .HasValue());
 
     CrtRandom expected = DrawnAfter(0);
@@ -787,7 +787,7 @@ TEST_F(CombatRepliesTest, OnTheBloodCastleBridgeTheDeadIsPushedTowardsTheFall)
     Wall(13, 23) = 0;
     Wall(11, 23) = 0x08;
     ASSERT_TRUE(
-        Client::Combat::In::ApplyDeath({.key = 0x123, .skill = 0, .killer = 0}, Combat(), m_world->Runtime().events)
+        Client::Combat::In::ApplyDeath({.key = 0x123, .skill = 0, .killer = 0}, Combat(), m_world->States().events)
             .HasValue());
     EXPECT_EQ(dead.push, glm::vec3(0.0f, 0.0f, static_cast<float>(push + 85.0)));
 }
@@ -826,8 +826,8 @@ TEST_F(CombatRepliesTest, OnTheEdgeOfTheGridTheBridgePushIsDiscarded)
         Wall(probe.x, probe.y) = 0x20;
         Wall(1, 0) = probe.rightFalls ? std::uint16_t{0x08} : std::uint16_t{0};
 
-        const auto died = Client::Combat::In::ApplyDeath({.key = 0x123, .skill = 0, .killer = 0}, Combat(),
-                                                         m_world->Runtime().events);
+        const auto died =
+            Client::Combat::In::ApplyDeath({.key = 0x123, .skill = 0, .killer = 0}, Combat(), m_world->States().events);
 
         ASSERT_TRUE(died.HasValue()) << died.Error();
         EXPECT_EQ(dead.dying, 1);
@@ -854,7 +854,7 @@ TEST_F(CombatRepliesTest, InChaosCastleTheDeadFallsIntoTheVoid)
     dead.floatD8 = 1.0f;
     Wall(12, 23) = 0x08;
     ASSERT_TRUE(
-        Client::Combat::In::ApplyDeath({.key = 0x123, .skill = 0x28, .killer = 0}, Combat(), m_world->Runtime().events)
+        Client::Combat::In::ApplyDeath({.key = 0x123, .skill = 0x28, .killer = 0}, Combat(), m_world->States().events)
             .HasValue());
 
     CrtRandom expected = DrawnAfter(0);
@@ -872,7 +872,7 @@ TEST_F(CombatRepliesTest, InChaosCastleTheDeadFallsIntoTheVoid)
     m_world->CurrentMap() = Client::Maps::MapId{11};
     m_world->LastSoundId().reset();
     ASSERT_TRUE(
-        Client::Combat::In::ApplyDeath({.key = 0x123, .skill = 0x28, .killer = 0}, Combat(), m_world->Runtime().events)
+        Client::Combat::In::ApplyDeath({.key = 0x123, .skill = 0x28, .killer = 0}, Combat(), m_world->States().events)
             .HasValue());
     EXPECT_EQ(dead.byte1a1, 0);
     EXPECT_FALSE(m_world->LastSoundId().has_value());
@@ -887,20 +887,20 @@ TEST_F(CombatRepliesTest, TheHeroDyingInACastleResetsTheEventObject)
     Client::Events::EventMapObject object;
     object.field10 = 5;
     object.field14 = {1, 2, 3, 4};
-    Runtime().events.eventObject = object;
+    States().events.eventObject = object;
     ASSERT_TRUE(
-        Client::Combat::In::ApplyDeath({.key = HeroKey, .skill = 0, .killer = 0}, Combat(), m_world->Runtime().events)
+        Client::Combat::In::ApplyDeath({.key = HeroKey, .skill = 0, .killer = 0}, Combat(), m_world->States().events)
             .HasValue());
-    EXPECT_EQ(Runtime().events.eventObject->field10, 0);
-    EXPECT_EQ(Runtime().events.eventObject->field14, (std::array<std::int32_t, 4>{-1, -1, -1, -1}));
+    EXPECT_EQ(States().events.eventObject->field10, 0);
+    EXPECT_EQ(States().events.eventObject->field14, (std::array<std::int32_t, 4>{-1, -1, -1, -1}));
     EXPECT_EQ(Hero().dying, 1);
 
-    Runtime().events.eventObject = object;
+    States().events.eventObject = object;
     MonsterAt(12, 0x123);
     ASSERT_TRUE(
-        Client::Combat::In::ApplyDeath({.key = 0x123, .skill = 0, .killer = 0}, Combat(), m_world->Runtime().events)
+        Client::Combat::In::ApplyDeath({.key = 0x123, .skill = 0, .killer = 0}, Combat(), m_world->States().events)
             .HasValue());
-    EXPECT_EQ(Runtime().events.eventObject->field10, 5);
+    EXPECT_EQ(States().events.eventObject->field10, 5);
 }
 
 // Without the loaded world's attributes, 0x4d07c0 has no TerrainWall to read.
@@ -909,7 +909,7 @@ TEST_F(CombatRepliesTest, ACastleDeathWithoutAttributesCuts)
     m_world->CurrentMap() = Client::Maps::MapId{23};
     MonsterAt(12, 0x123);
     const auto cut =
-        Client::Combat::In::ApplyDeath({.key = 0x123, .skill = 0, .killer = 0}, Combat(), m_world->Runtime().events);
+        Client::Combat::In::ApplyDeath({.key = 0x123, .skill = 0, .killer = 0}, Combat(), m_world->States().events);
     EXPECT_TRUE(HasError(cut, "0x4d07ff"));
 }
 
@@ -1193,7 +1193,7 @@ TEST_F(CombatRepliesTest, TheSkillMonstersLookTheirSkillUpInTheTable)
 {
     Client::Tables::MonsterSkills crywolf;
     crywolf.skills = {6, 7, 8, 0xc8, -1};
-    Runtime().tables.monsterSkills.records[0x154] = crywolf;
+    States().tables.monsterSkills.records[0x154] = crywolf;
     m_world->CurrentMap() = Client::Maps::MapId{0x22};
     struct Case
     {
@@ -1421,7 +1421,7 @@ TEST_F(CombatRepliesTest, TheFlameOf33GoesOutWithTheStrike)
     EXPECT_EQ(m_random.State(), expected.State());
 }
 
-// The sound table the creation wrote (WorldRuntime::modelSounds) is 0x4f4a10's when the context carries none.
+// The sound table the creation wrote (WorldState::ModelSounds) is 0x4f4a10's when the context carries none.
 TEST_F(CombatRepliesTest, TheModelSoundsComeFromTheRuntimeTable)
 {
     Client::Sound::ModelSounds sounds{};

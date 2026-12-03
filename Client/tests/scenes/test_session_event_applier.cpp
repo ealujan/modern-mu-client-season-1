@@ -22,7 +22,7 @@
 #include "Actors/ActorsState.h"
 #include "Actors/ViewportPacketRing.h"
 #include "Kernel/WorldEntryResources.h"
-#include "Kernel/WorldRuntime.h"
+#include "Session/RuntimeStates.h"
 #include "Kernel/WorldState.h"
 #include "Data/Terrain/TerrainAttributes.h"
 #include "Data/Terrain/TerrainHeights.h"
@@ -99,7 +99,7 @@ struct SessionWorld
 
     Client::Kernel::WorldState world;
     Client::Session::ModuleStates states;
-    Client::FrontEnd::SelectionState selection{world, world.Runtime().guild};
+    Client::FrontEnd::SelectionState selection{world, world.States().guild};
     Client::Camera::GameCamera camera;
     Client::Camera::GameCameraInput input;
     Client::Models::ClothWorld cloth;
@@ -615,7 +615,7 @@ TEST(SessionWorldTest, EveryPostLoginHelloClearsOnlyGuildKeysAndTheCount)
     const auto tested = std::make_unique<SessionWorld>();
     Client::Tests::LoggedInSession online(&tested->resources);
     ASSERT_NO_FATAL_FAILURE(online.LogIn());
-    auto& guild = tested->world.Runtime().guild;
+    auto& guild = tested->world.States().guild;
     guild.tableCount = 2;
     guild.table[0].key = 42;
     guild.table[1999].key = 77;
@@ -686,7 +686,7 @@ TEST(SessionWorldTest, TheMapJoinResetsTheWorldBeforeTheAuthenticationRandoms)
     static_cast<void>(online.session.Poll());
     static_cast<void>(online.session.Poll());
     ASSERT_EQ(online.session.State(), Client::FrontEnd::SessionState::WaitingGameHello);
-    auto& runtime = tested->world.Runtime();
+    auto& runtime = tested->world.States();
     tested->world.CurrentMap() = Client::Maps::MapId{30};
     tested->world.GuildBattle().soccer.active = true;
     runtime.castleSiege.siegeBattleUi.clock.hours = 3;

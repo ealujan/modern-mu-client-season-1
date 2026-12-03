@@ -17,7 +17,7 @@ namespace Client::Crt
 class CrtRandom;
 }
 
-// What the pets' A9 brings: the 0x723960 table (WorldRuntime::pets), the hero's raven and the own record's horse.
+// What the pets' A9 brings: the 0x723960 table (WorldState::PetStats), the hero's raven and the own record's horse.
 // Contract: Client/docs/research/06-render-escenas-y-ui.md, "El A9 de las mascotas". Each own-record access spends its
 // 3848 rand() when it closes at 0.
 namespace Client::Kernel
@@ -44,7 +44,7 @@ GAME_API void ResetThePets(PetWindowState& petWindow, std::uint8_t& window,
 // (+0x18) and +0x2a; then, with type 0 or 1, that pet's next experience and +0xc..+0x12. With another type, only the
 // access.
 void UpdatePetStats(std::uint8_t pet, Kernel::WorldState& world, Crt::CrtRandom& random);
-// The same on `pets` (WorldRuntime::pets or a copy) with the given own-record access count: the pets' tooltip
+// The same on `pets` (WorldState::PetStats or a copy) with the given own-record access count: the pets' tooltip
 // (0x422a35) calls it with the record open around it (0x5f7bc0), or with an in-between draw's copies.
 void UpdatePetStats(std::uint8_t pet, const Kernel::WorldState& world,
                     std::array<Kernel::PetStats, Kernel::PetStatsCount>& pets, std::uint8_t& ownRecordDepth,

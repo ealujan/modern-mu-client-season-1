@@ -24,7 +24,7 @@
 #include "Kernel/FaithfulPacer.h"
 #include "Kernel/GameProjection.h"
 #include "Kernel/MouseState.h"
-#include "Kernel/WorldRuntime.h"
+#include "Session/RuntimeStates.h"
 #include "Kernel/WorldState.h"
 #include "Math/HalfLifeMath.h"
 #include "Messenger/GameFriends.h"
@@ -158,7 +158,7 @@ Ui::GameHudContext HudContextOf(GameFrame& frame, const Kernel::GameProjection* 
     Render::Frame::SceneCanvas& canvas = *frame.canvas;
     const Input::InputState& input = DrawInputOf(frame);
     Kernel::ActorState& hero = frame.context.world->Hero();
-    Kernel::WorldRuntime& runtime = frame.context.world->Runtime();
+    Session::RuntimeStates& runtime = frame.context.world->States();
     Ui::GameHudContext hud{
         .world = *frame.context.world,
         .random = FrameCloth(frame).random,

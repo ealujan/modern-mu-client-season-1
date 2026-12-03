@@ -17,7 +17,6 @@
 #include "Kernel/SceneId.h"
 #include "Kernel/WorldEntryResources.h"
 #include "Terrain/WorldTerrain.h"
-#include "Kernel/WorldRuntime.h"
 #include "Kernel/WorldState.h"
 #include "Assets/FaunaModels.h"
 #include "Terrain/TerrainDefines.h"
@@ -139,7 +138,7 @@ Core::Expected<void, std::string> ApplyActionReply(const Protocol::Movement::Act
     // 0x4ea030 reads the actions of the character's model (0x5769ad8 + type · 0xe0): for a monster or an NPC, the one
     // its creation loaded; a model that is not there is the record without actions and sets nothing (0x4ea056).
     // Without Player.bmd, the player is a contract guard.
-    const std::vector<Tables::AddedEmote>& addedEmotes = resources.world.Runtime().tables.addedEmotes;
+    const std::vector<Tables::AddedEmote>& addedEmotes = Kernel::TablesOf(resources).addedEmotes;
     if (actor.type == Tables::PlayerSkeletonModel)
     {
         const auto* player = resources.models.SkeletonOf(Tables::PlayerSkeletonModelId);

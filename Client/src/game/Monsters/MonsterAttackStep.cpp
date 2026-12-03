@@ -283,7 +283,7 @@ glm::vec3 BonePoint(const Kernel::ActorState& actor, std::size_t bone, const glm
 }
 
 // 0x4ec110 with a matrix that is not one of the actor's bones: the phoenix ones the last draw stored
-// (WorldRuntime::phoenixBones, 0x743748c..0x74374ec).
+// (MonstersState::phoenixBones, 0x743748c..0x74374ec).
 glm::vec3 MatrixPoint(const Kernel::ActorState& actor, const Math::BoneTransform& matrix, const glm::vec3& offset,
                       const Actors::CharacterStepContext& context)
 {

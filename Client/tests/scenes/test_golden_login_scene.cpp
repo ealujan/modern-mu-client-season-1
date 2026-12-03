@@ -65,7 +65,7 @@
 #include "Terrain/TerrainState.h"
 #include "Session/ModuleStates.h"
 #include <memory>
-#include "Kernel/WorldRuntime.h"
+#include "Session/RuntimeStates.h"
 #include "Maps/MapId.h"
 #include "WorldObjects/WorldObjects.h"
 #include "Assets/WorldModels.h"
@@ -719,7 +719,7 @@ TEST_F(GoldenLoginWorld, ArrivalReusesTheVisibilityLeftByTheLoginDragon)
 {
     auto world = std::make_unique<Client::Kernel::WorldState>();
     Client::Terrain::TerrainState terrain;
-    Client::FrontEnd::SelectionState selection(*world, world->Runtime().guild);
+    Client::FrontEnd::SelectionState selection(*world, world->States().guild);
     Client::Camera::GameCamera camera;
     Client::Camera::GameCameraInput input;
     LoginScene scene(SceneContext{.dataRoot = m_dataRoot,
@@ -2001,7 +2001,7 @@ TEST_F(GoldenLoginWorld, AFailedLoginEntryRetainsItsTerrainBeforeDestruction)
     Client::Camera::GameCamera camera;
     Client::Camera::GameCameraInput input;
     Client::Kernel::WorldState worldState;
-    Client::FrontEnd::SelectionState state(worldState, worldState.Runtime().guild);
+    Client::FrontEnd::SelectionState state(worldState, worldState.States().guild);
     const SceneContext context{.dataRoot = copy.Path(),
                                .textures = m_store,
                                .log = m_log,
@@ -2045,7 +2045,7 @@ TEST_F(GoldenLoginWorld, ARecreatedSlotZeroSuppliesTheFirstLoginEmbersWithoutAno
     // draw targets, the frame does not fit in MSVC's 1 MB stack.
     const auto ownedWorld = std::make_unique<Client::Kernel::WorldState>();
     Client::Kernel::WorldState& worldState = *ownedWorld;
-    Client::FrontEnd::SelectionState state(worldState, worldState.Runtime().guild);
+    Client::FrontEnd::SelectionState state(worldState, worldState.States().guild);
     Client::Session::ModuleStates states;
     Client::Models::ClothWorld cloth;
     const SceneContext context{.dataRoot = copy.Path(),

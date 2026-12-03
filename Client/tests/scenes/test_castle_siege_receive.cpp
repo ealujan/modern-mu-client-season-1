@@ -13,7 +13,7 @@
 #include "Render/Text/FontSet.h"
 #include "Render/Text/IGlyphRasterizer.h"
 #include "Kernel/ActorState.h"
-#include "Kernel/WorldRuntime.h"
+#include "Session/RuntimeStates.h"
 #include "Kernel/NpcGrids.h"
 #include "Kernel/CastleTaxes.h"
 #include "Kernel/WorldState.h"
@@ -95,8 +95,8 @@ protected:
     [[nodiscard]] CastleReceiveContext Context(bool withSender = true)
     {
         CastleReceiveContext context{.world = *m_world,
-                                     .castle = m_world->Runtime().castleSiege,
-                                     .chat = m_world->Runtime().chat,
+                                     .castle = m_world->States().castleSiege,
+                                     .chat = m_world->States().chat,
                                      .random = m_random,
                                      .log = m_log,
                                      .measure = &m_letters,
@@ -123,21 +123,21 @@ protected:
         return applied.HasValue() ? std::string{} : applied.Error();
     }
 
-    [[nodiscard]] Client::Kernel::WorldRuntime& Runtime()
+    [[nodiscard]] Client::Session::RuntimeStates& States()
     {
-        return m_world->Runtime();
+        return m_world->States();
     }
 
     [[nodiscard]] Client::CastleSiege::CastleSiegeState& Castle()
     {
-        return Runtime().castleSiege;
+        return States().castleSiege;
     }
 
     // The chat messages in the order they arrived (the log keeps the last one first).
     [[nodiscard]] std::vector<std::string> Messages(std::int32_t type = Client::Ui::SystemMessage)
     {
         std::vector<std::string> texts;
-        const auto& entries = Runtime().chat.log.entries;
+        const auto& entries = States().chat.log.entries;
         for (auto entry = entries.rbegin(); entry != entries.rend(); ++entry)
         {
             EXPECT_EQ(entry->type, type);
@@ -223,7 +223,7 @@ TEST_P(CastleSiegeReceiveTest, StateWithTheRegistrationOpenStoresTheCastleState)
 // 0x64b0f0 alone: +4 at 1 even if the panel was closed.
 TEST_P(CastleSiegeReceiveTest, StoreTheCastleStateMarksTheRegistrationOpen)
 {
-    Client::CastleSiege::In::StoreTheCastleState(OwnedState(1), *m_world, Runtime().castleSiege);
+    Client::CastleSiege::In::StoreTheCastleState(OwnedState(1), *m_world, States().castleSiege);
     EXPECT_EQ(m_world->Panels().delegated.castleSiege, 1);
     EXPECT_EQ(Castle().registration.state, -2);
 }
@@ -508,14 +508,14 @@ TEST_P(CastleSiegeReceiveTest, MoneyOutWritesTheMoney)
 // B2 1A (0x4e54f6): pkt[4] at 1 to 0x78aba34, at 2 to 0x78aba30.
 TEST_P(CastleSiegeReceiveTest, SiegeFlagsUpdateTheCanonicalNpcTaxesWithoutChangingTheOtherRate)
 {
-    Runtime().castleSiege.taxes.shop = 0x1234;
-    Runtime().castleSiege.taxes.chaosBox = 0x5678;
+    States().castleSiege.taxes.shop = 0x1234;
+    States().castleSiege.taxes.chaosBox = 0x5678;
     Apply(Castle::SiegeFlags{.which = 1, .value = 0x81});
-    EXPECT_EQ(Runtime().castleSiege.taxes.shop, 0x1234);
+    EXPECT_EQ(States().castleSiege.taxes.shop, 0x1234);
     Apply(Castle::SiegeFlags{.which = 2, .value = 4});
     Apply(Castle::SiegeFlags{.which = 3, .value = 9});
-    EXPECT_EQ(Runtime().castleSiege.taxes.chaosBox, 0x81);
-    EXPECT_EQ(Runtime().castleSiege.taxes.shop, 4);
+    EXPECT_EQ(States().castleSiege.taxes.chaosBox, 0x81);
+    EXPECT_EQ(States().castleSiege.taxes.shop, 4);
     ExpectNoRandom();
 }
 
@@ -611,19 +611,19 @@ TEST_P(CastleSiegeReceiveTest, MinimapPointsOnlyCountWithTheKindTwoPanel)
 {
     const Castle::MinimapPoints points{.points = {{.x = 1, .y = 2}}};
     Apply(points);
-    Runtime().castleSiege.siegePanelKind = std::uint8_t{0};
+    States().castleSiege.siegePanelKind = std::uint8_t{0};
     Apply(points);
-    Runtime().castleSiege.siegePanelKind = std::uint8_t{1};
+    States().castleSiege.siegePanelKind = std::uint8_t{1};
     Apply(points);
-    Runtime().castleSiege.siegePanelKind = std::uint8_t{2};
-    Runtime().castleSiege.siegePanel.members.push_back({7, 8, 9});
+    States().castleSiege.siegePanelKind = std::uint8_t{2};
+    States().castleSiege.siegePanel.members.push_back({7, 8, 9});
     Apply(points);
-    ASSERT_EQ(Runtime().castleSiege.siegePanel.members.size(), 1u);
-    EXPECT_EQ(Runtime().castleSiege.siegePanel.members[0], (std::array<std::uint8_t, 3>{0, 1, 2}));
-    EXPECT_EQ(Runtime().castleSiege.siegePanel.membersHidden, 0);
+    ASSERT_EQ(States().castleSiege.siegePanel.members.size(), 1u);
+    EXPECT_EQ(States().castleSiege.siegePanel.members[0], (std::array<std::uint8_t, 3>{0, 1, 2}));
+    EXPECT_EQ(States().castleSiege.siegePanel.membersHidden, 0);
     Apply(Castle::MinimapPoints{.points = {}});
-    EXPECT_TRUE(Runtime().castleSiege.siegePanel.members.empty());
-    EXPECT_EQ(Runtime().castleSiege.siegePanel.membersHidden, 1);
+    EXPECT_TRUE(States().castleSiege.siegePanel.members.empty());
+    EXPECT_EQ(States().castleSiege.siegePanel.membersHidden, 1);
     ExpectNoRandom();
 }
 

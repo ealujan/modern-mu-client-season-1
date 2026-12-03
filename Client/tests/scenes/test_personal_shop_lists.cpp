@@ -22,7 +22,7 @@
 #include "FrontEnd/SelectionState.h"
 #include "Social/SocialEvents.h"
 #include "Kernel/WorldEntryResources.h"
-#include "Kernel/WorldRuntime.h"
+#include "Session/RuntimeStates.h"
 #include "Kernel/WorldState.h"
 #include "FrontEnd/SelectionInventory.h"
 #include "Ui/ChatLog.h"
@@ -114,7 +114,7 @@ protected:
     PersonalShopListsTest()
     {
         WorldState& world = *m_world;
-        Client::FrontEnd::ClearSelectionInventory(world, world.Runtime().chaosMix, m_cloth.random);
+        Client::FrontEnd::ClearSelectionInventory(world, world.States().chaosMix, m_cloth.random);
         world.CurrentMap() = Client::Maps::MapId{GetParam()};
         world.SetHero(Hero);
         Place(Hero, HeroKey, "Tejon");
@@ -194,7 +194,7 @@ protected:
     }
 
     std::unique_ptr<WorldState> m_world = std::make_unique<WorldState>();
-    Client::FrontEnd::SelectionState m_selection{*m_world, m_world->Runtime().guild};
+    Client::FrontEnd::SelectionState m_selection{*m_world, m_world->States().guild};
     Client::Camera::GameCamera m_camera;
     Client::Camera::GameCameraInput m_input;
     Client::Models::ClothWorld m_cloth;
@@ -349,7 +349,7 @@ TEST_P(PersonalShopListsTest, ABadListClosesTheShopOrSaysIt)
 
     list.result = 3;
     ASSERT_TRUE(Client::PersonalShop::In::ApplyShopItemList(list, Resources()).HasValue());
-    const auto& entries = m_world->Runtime().chat.log.entries;
+    const auto& entries = m_world->States().chat.log.entries;
     ASSERT_FALSE(entries.empty());
     EXPECT_EQ(entries.front().text, "la tienda no se puede ver");
     EXPECT_EQ(entries.front().type, Client::Ui::ErrorMessage);
@@ -372,7 +372,7 @@ TEST_P(PersonalShopListsTest, AFullTitleKeepsItsThirtySixBytes)
 // 0x4dbcb0: 6 warns and closes; 7 and 8 warn and return the cursor item; another only returns it.
 TEST_P(PersonalShopListsTest, TheFailedPurchasesSayWhy)
 {
-    const auto& entries = m_world->Runtime().chat.log.entries;
+    const auto& entries = m_world->States().chat.log.entries;
     ASSERT_TRUE(Client::PersonalShop::In::ApplyShopPurchase({.result = 7}, Resources()).HasValue());
     EXPECT_EQ(entries.front().text, "no hay lugar");
     ASSERT_TRUE(Client::PersonalShop::In::ApplyShopPurchase({.result = 8}, Resources()).HasValue());
@@ -454,7 +454,7 @@ TEST_P(PersonalShopListsTest, TheCursorItemGoesBackToItsGrid)
     const Client::Kernel::WorldEntryResources resources = Resources();
     const auto services = Client::Items::InventoryServicesOf(resources);
     const Client::Items::InventoryMoveContext context{
-        .world = world, .items = world.Runtime().items, .random = m_cloth.random, .services = services};
+        .world = world, .items = world.States().items, .random = m_cloth.random, .services = services};
     world.Cursor().item.id = TallType;
     world.Cursor().item.gridColumn = 5;
     world.Cursor().item.gridRow = 2;

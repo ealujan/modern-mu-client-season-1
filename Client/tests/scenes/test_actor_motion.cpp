@@ -13,7 +13,7 @@
 #include "Actors/ActorWalk.h"
 #include "Actors/PlayerActionSpeeds.h"
 #include "Kernel/SceneId.h"
-#include "Kernel/WorldRuntime.h"
+#include "Session/RuntimeStates.h"
 #include "Kernel/WorldState.h"
 #include "Pathfinding/TerrainWalls.h"
 #include "support/PlayerActors.h"
@@ -38,7 +38,7 @@ protected:
         ASSERT_TRUE(result.HasValue()) << (result.HasValue() ? "" : result.Error());
     }
     std::unique_ptr<Client::Kernel::WorldState> m_world = std::make_unique<Client::Kernel::WorldState>();
-    Client::Kernel::WorldRuntime& m_runtime = m_world->Runtime();
+    Client::Session::RuntimeStates& m_runtime = m_world->States();
     Client::Maps::MapId m_map = Client::Maps::MapId{0};
     Client::Models::Skeleton m_skeleton = Client::Tests::PlayerActionsSkeleton();
     Client::Crt::CrtRandom m_random{1};

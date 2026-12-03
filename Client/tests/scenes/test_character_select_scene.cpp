@@ -47,7 +47,7 @@
 #include "Kernel/ActorState.h"
 #include "Kernel/OwnInventory.h"
 #include "Kernel/OwnCharacterRecord.h"
-#include "Kernel/WorldRuntime.h"
+#include "Session/RuntimeStates.h"
 #include "Kernel/WorldState.h"
 #include "Session/GamePanelSet.h"
 #include "Session/ModuleStates.h"
@@ -292,7 +292,7 @@ struct SelectionWithItsWorld
     }
 
     Client::Kernel::WorldState world;
-    Client::FrontEnd::SelectionState selection{world, world.Runtime().guild};
+    Client::FrontEnd::SelectionState selection{world, world.States().guild};
     Client::Models::ClothWorld cloth;
 };
 
@@ -894,7 +894,7 @@ TEST(CharacterSelectSceneTest, EnterGoesToWorldLoading)
 TEST(CharacterSelectSceneTest, EnteringTheWorldReleasesTheSelectionsObjectsPoolsAndActors)
 {
     Client::Kernel::WorldState world;
-    Client::FrontEnd::SelectionState selection(world, world.Runtime().guild);
+    Client::FrontEnd::SelectionState selection(world, world.States().guild);
     Client::Models::ClothWorld cloth;
     ASSERT_NO_FATAL_FAILURE(RetainLoginTerrain(selection));
     Harness tested(true, false, false, &selection, &world, &cloth);
@@ -924,18 +924,18 @@ TEST(CharacterSelectSceneTest, EnteringTheWorldReleasesTheSelectionsObjectsPools
 TEST(CharacterSelectSceneTest, LeavingReleasesTheBarsNoticeFlagAndKeepsItsText)
 {
     Client::Kernel::WorldState world;
-    Client::FrontEnd::SelectionState selection(world, world.Runtime().guild);
+    Client::FrontEnd::SelectionState selection(world, world.States().guild);
     Client::Models::ClothWorld cloth;
     ASSERT_NO_FATAL_FAILURE(RetainLoginTerrain(selection));
     Harness tested(true, false, false, &selection, &world, &cloth);
     ASSERT_NO_FATAL_FAILURE(tested.Enter());
-    world.Runtime().chat.selectionNoticeTaken = true;
-    world.Runtime().chat.selectionNotice = "aviso";
+    world.States().chat.selectionNoticeTaken = true;
+    world.States().chat.selectionNotice = "aviso";
 
     tested.scene->Leave();
 
-    EXPECT_FALSE(world.Runtime().chat.selectionNoticeTaken);
-    EXPECT_EQ(world.Runtime().chat.selectionNotice, std::optional<std::string>("aviso"));
+    EXPECT_FALSE(world.States().chat.selectionNoticeTaken);
+    EXPECT_EQ(world.States().chat.selectionNotice, std::optional<std::string>("aviso"));
 }
 
 // Q-C45: a short Enter, pressed and released in the same step, also enters. The original loses it if it falls between
@@ -1411,7 +1411,7 @@ Client::Terrain::TerrainPolygon SelectionPolygon()
 TEST(CharacterSelectSceneTest, EachFrameLeavesTheTrapezoidOfItsFixedPoint)
 {
     Client::Kernel::WorldState world;
-    Client::FrontEnd::SelectionState selection(world, world.Runtime().guild);
+    Client::FrontEnd::SelectionState selection(world, world.States().guild);
     ASSERT_NO_FATAL_FAILURE(RetainLoginTerrain(selection));
     Harness tested(true, false, false, &selection, &world);
     ASSERT_NO_FATAL_FAILURE(tested.ReachTheChoice());
@@ -1438,7 +1438,7 @@ TEST(CharacterSelectSceneTest, EachFrameLeavesTheTrapezoidOfItsFixedPoint)
 TEST(CharacterSelectSceneTest, TheCommonStepVisitsLivingActorsOutsideTheList)
 {
     Client::Kernel::WorldState world;
-    Client::FrontEnd::SelectionState selection(world, world.Runtime().guild);
+    Client::FrontEnd::SelectionState selection(world, world.States().guild);
     Client::Models::ClothWorld cloth;
     ASSERT_NO_FATAL_FAILURE(RetainLoginTerrain(selection));
     Harness tested(true, false, false, &selection, &world, &cloth);
@@ -1466,7 +1466,7 @@ TEST(CharacterSelectSceneTest, TheCommonStepVisitsLivingActorsOutsideTheList)
 TEST(CharacterSelectSceneTest, TheFirstNativeStepConstructsBothPreviewsAndResetsOnlyEightOwnLevels)
 {
     Client::Kernel::WorldState world;
-    Client::FrontEnd::SelectionState selection(world, world.Runtime().guild);
+    Client::FrontEnd::SelectionState selection(world, world.States().guild);
     Client::Models::ClothWorld cloth;
     auto& own = world.OwnCharacter();
     own.byte6a = 3;
@@ -1528,7 +1528,7 @@ TEST(CharacterSelectSceneTest, TheFirstStepClosesEitherSiegeWeaponBetweenInvento
     for (const std::uint8_t mode : {std::uint8_t{1}, std::uint8_t{2}})
     {
         auto world = std::make_unique<Client::Kernel::WorldState>();
-        Client::FrontEnd::SelectionState selection(*world, world->Runtime().guild);
+        Client::FrontEnd::SelectionState selection(*world, world->States().guild);
         Client::Models::ClothWorld cloth;
         ASSERT_NO_FATAL_FAILURE(RetainLoginTerrain(selection));
         FlatModels models;
@@ -1544,7 +1544,7 @@ TEST(CharacterSelectSceneTest, TheFirstStepClosesEitherSiegeWeaponBetweenInvento
                                                       .cameraInput = cameraInput,
                                                       .models = models,
                                                       .log = log};
-        auto& runtime = world->Runtime();
+        auto& runtime = world->States();
         world->Panels().delegated.siegeWeapon = mode;
         world->Panels().delegated.siegeGate = 1;
         runtime.castleSiege.siegeBattleUi.weaponChoice = 2;
@@ -1589,11 +1589,11 @@ TEST(CharacterSelectSceneTest, TheFirstStepClosesEitherSiegeWeaponBetweenInvento
 TEST(CharacterSelectSceneTest, TheFirstStepEmptiesTheMessagesAndWritesTheAccountNotice)
 {
     Client::Kernel::WorldState world;
-    Client::FrontEnd::SelectionState selection(world, world.Runtime().guild);
+    Client::FrontEnd::SelectionState selection(world, world.States().guild);
     Client::Models::ClothWorld cloth;
     ASSERT_NO_FATAL_FAILURE(RetainLoginTerrain(selection));
     Harness tested(true, false, false, &selection, &world, &cloth);
-    Client::Kernel::WorldRuntime& runtime = world.Runtime();
+    Client::Session::RuntimeStates& runtime = world.States();
     runtime.chat.area.rows[3].text = "viejo";
     runtime.chat.area.count = 4;
     world.ChatInput().dialogFieldOn = true;
@@ -1621,7 +1621,7 @@ TEST(CharacterSelectSceneTest, TheFirstStepEmptiesTheMessagesAndWritesTheAccount
 TEST(CharacterSelectSceneTest, WithoutNumbersThereIsNoAccountNotice)
 {
     Client::Kernel::WorldState world;
-    Client::FrontEnd::SelectionState selection(world, world.Runtime().guild);
+    Client::FrontEnd::SelectionState selection(world, world.States().guild);
     Client::Models::ClothWorld cloth;
     ASSERT_NO_FATAL_FAILURE(RetainLoginTerrain(selection));
     Harness tested(true, false, false, &selection, &world, &cloth);
@@ -1630,14 +1630,14 @@ TEST(CharacterSelectSceneTest, WithoutNumbersThereIsNoAccountNotice)
 
     ASSERT_FALSE(tested.scene->Failure().has_value()) << *tested.scene->Failure();
     EXPECT_TRUE(world.GameUi().chatOpen);
-    EXPECT_EQ(world.Runtime().chat.area.rows.back().text, "");
+    EXPECT_EQ(world.States().chat.area.rows.back().text, "");
 }
 
 // 0x633f91 empties slot 7 before 0x4fd5f0 queries its item at 0x54efe0.
 TEST(CharacterSelectSceneTest, TheFirstSelectionEmptiesTheEquipmentBeforeTheBodyReadsItemBmd)
 {
     Client::Kernel::WorldState world;
-    Client::FrontEnd::SelectionState selection(world, world.Runtime().guild);
+    Client::FrontEnd::SelectionState selection(world, world.States().guild);
     Client::Models::ClothWorld cloth;
     ASSERT_NO_FATAL_FAILURE(RetainLoginTerrain(selection));
     Harness tested(true, false, false, &selection, &world, &cloth, false);
@@ -1654,7 +1654,7 @@ TEST(CharacterSelectSceneTest, TheFirstSelectionEmptiesTheEquipmentBeforeTheBody
 TEST(CharacterSelectSceneTest, TheLoadedItemTableLetsTheFirstHeroReachThePreviewStep)
 {
     Client::Kernel::WorldState world;
-    Client::FrontEnd::SelectionState selection(world, world.Runtime().guild);
+    Client::FrontEnd::SelectionState selection(world, world.States().guild);
     Client::Models::ClothWorld cloth;
     ASSERT_NO_FATAL_FAILURE(RetainLoginTerrain(selection));
     Harness tested(true, false, false, &selection, &world, &cloth);
@@ -1672,7 +1672,7 @@ TEST(CharacterSelectSceneTest, TheLoadedItemTableLetsTheFirstHeroReachThePreview
 TEST(CharacterSelectSceneTest, ThePreviewAdvancesClosedTwiceUnderItsWindowAndOnceUnderANotice)
 {
     Client::Kernel::WorldState world;
-    Client::FrontEnd::SelectionState selection(world, world.Runtime().guild);
+    Client::FrontEnd::SelectionState selection(world, world.States().guild);
     Client::Models::ClothWorld cloth;
     ASSERT_NO_FATAL_FAILURE(RetainLoginTerrain(selection));
     Harness tested(true, true, false, &selection, &world, &cloth);
@@ -1698,7 +1698,7 @@ TEST(CharacterSelectSceneTest, ThePreviewAdvancesClosedTwiceUnderItsWindowAndOnc
 TEST(CharacterSelectSceneTest, ThePreviewHeadBelongsToTheDurableSelectionBeforeTheNextList)
 {
     Client::Kernel::WorldState world;
-    Client::FrontEnd::SelectionState selection(world, world.Runtime().guild);
+    Client::FrontEnd::SelectionState selection(world, world.States().guild);
     Client::Models::ClothWorld cloth;
     selection.PreviewActor().headTurn.angles = {17.0f, 23.0f};
     selection.PreviewActor().headTurn.target = {61.0f, 83.0f};
@@ -1715,7 +1715,7 @@ TEST(CharacterSelectSceneTest, ThePreviewHeadBelongsToTheDurableSelectionBeforeT
 TEST(CharacterSelectSceneTest, ThePreviewSortsBeforeBothGlobalWindsAndTheStepCounter)
 {
     Client::Kernel::WorldState world;
-    Client::FrontEnd::SelectionState selection(world, world.Runtime().guild);
+    Client::FrontEnd::SelectionState selection(world, world.States().guild);
     Client::Models::ClothWorld cloth;
     ASSERT_NO_FATAL_FAILURE(RetainLoginTerrain(selection));
     Harness tested(true, false, false, &selection, &world, &cloth);
@@ -1743,7 +1743,7 @@ TEST(CharacterSelectSceneTest, ThePreviewSortsBeforeBothGlobalWindsAndTheStepCou
 TEST(CharacterSelectSceneTest, RavenSparksAgeAfterThePreviewAndTheirSlotsAreReused)
 {
     Client::Kernel::WorldState world;
-    Client::FrontEnd::SelectionState selection(world, world.Runtime().guild);
+    Client::FrontEnd::SelectionState selection(world, world.States().guild);
     Client::Models::ClothWorld cloth;
     ASSERT_NO_FATAL_FAILURE(RetainLoginTerrain(selection));
     Harness tested(true, false, false, &selection, &world, &cloth);
@@ -1779,7 +1779,7 @@ TEST(CharacterSelectSceneTest, RavenSparksAgeAfterThePreviewAndTheirSlotsAreReus
 TEST(CharacterSelectSceneTest, ASelectionHelperRunsItsBodyWithoutTheGameGuard)
 {
     Client::Kernel::WorldState world;
-    Client::FrontEnd::SelectionState selection(world, world.Runtime().guild);
+    Client::FrontEnd::SelectionState selection(world, world.States().guild);
     Client::Models::ClothWorld cloth;
     ASSERT_NO_FATAL_FAILURE(RetainLoginTerrain(selection));
     Harness tested(true, false, false, &selection, &world, &cloth);
@@ -1807,7 +1807,7 @@ TEST(CharacterSelectSceneTest, ASelectionHelperRunsItsBodyWithoutTheGameGuard)
 TEST(CharacterSelectSceneTest, TheSelectionDrawsTheUniriaOfItsCharacter)
 {
     Client::Kernel::WorldState world;
-    Client::FrontEnd::SelectionState selection(world, world.Runtime().guild);
+    Client::FrontEnd::SelectionState selection(world, world.States().guild);
     Client::Models::ClothWorld cloth;
     ASSERT_NO_FATAL_FAILURE(RetainLoginTerrain(selection));
     Harness tested(true, false, false, &selection, &world, &cloth);
@@ -1841,7 +1841,7 @@ TEST(CharacterSelectSceneTest, TheSelectionDrawsTheUniriaOfItsCharacter)
 TEST(CharacterSelectSceneTest, ASelectionHelperFailureKeepsItsPrefixBeforeThePool)
 {
     Client::Kernel::WorldState world;
-    Client::FrontEnd::SelectionState selection(world, world.Runtime().guild);
+    Client::FrontEnd::SelectionState selection(world, world.States().guild);
     Client::Models::ClothWorld cloth;
     ASSERT_NO_FATAL_FAILURE(RetainLoginTerrain(selection));
     Harness tested(true, false, false, &selection, &world, &cloth);
@@ -1875,7 +1875,7 @@ TEST(CharacterSelectSceneTest, ASelectionHelperFailureKeepsItsPrefixBeforeThePoo
 TEST(CharacterSelectSceneTest, AParticleBindingFailureKeepsItsPrefixAndSkipsClothAndLaterSlots)
 {
     Client::Kernel::WorldState world;
-    Client::FrontEnd::SelectionState selection(world, world.Runtime().guild);
+    Client::FrontEnd::SelectionState selection(world, world.States().guild);
     Client::Models::ClothWorld cloth;
     ASSERT_NO_FATAL_FAILURE(RetainLoginTerrain(selection));
     Harness tested(true, false, false, &selection, &world, &cloth);
@@ -1915,7 +1915,7 @@ TEST(CharacterSelectSceneTest, AParticleBindingFailureKeepsItsPrefixAndSkipsClot
 TEST(CharacterSelectSceneTest, TheSetOrbitReadsItsOwnersActionInTheSelection)
 {
     Client::Kernel::WorldState world;
-    Client::FrontEnd::SelectionState selection(world, world.Runtime().guild);
+    Client::FrontEnd::SelectionState selection(world, world.States().guild);
     Client::Models::ClothWorld cloth;
     ASSERT_NO_FATAL_FAILURE(RetainLoginTerrain(selection));
     Harness tested(true, false, false, &selection, &world, &cloth);
@@ -1950,7 +1950,7 @@ TEST(CharacterSelectSceneTest, TheSetOrbitReadsItsOwnersActionInTheSelection)
 TEST(CharacterSelectSceneTest, ATrapezoidErrorCutsTheFrame)
 {
     Client::Kernel::WorldState world;
-    Client::FrontEnd::SelectionState selection(world, world.Runtime().guild);
+    Client::FrontEnd::SelectionState selection(world, world.States().guild);
     ASSERT_NO_FATAL_FAILURE(RetainLoginTerrain(selection));
     Harness tested(true, false, false, &selection, &world);
     ASSERT_NO_FATAL_FAILURE(tested.ReachTheChoice());
@@ -2720,7 +2720,7 @@ namespace
 TEST(CharacterSelectSceneTest, SelectionPosesUseTheSharedWorldCarryOnlyOnNativeFrames)
 {
     Client::Kernel::WorldState world;
-    Client::FrontEnd::SelectionState selection(world, world.Runtime().guild);
+    Client::FrontEnd::SelectionState selection(world, world.States().guild);
     Client::Models::ClothWorld cloth;
     ASSERT_NO_FATAL_FAILURE(RetainLoginTerrain(selection));
     Harness tested(true, true, false, &selection, &world, &cloth);
@@ -2739,7 +2739,7 @@ TEST(CharacterSelectSceneTest, SelectionPosesUseTheSharedWorldCarryOnlyOnNativeF
 TEST(CharacterSelectSceneTest, AListReceivedBeforeSceneEntryDoesNotLeaveTheLastFrameHeld)
 {
     auto world = std::make_unique<Client::Kernel::WorldState>();
-    Client::FrontEnd::SelectionState selection(*world, world->Runtime().guild);
+    Client::FrontEnd::SelectionState selection(*world, world->States().guild);
     Client::Models::ClothWorld cloth;
     ASSERT_NO_FATAL_FAILURE(RetainLoginTerrain(selection));
     Harness tested(true, false, false, &selection, world.get(), &cloth);
@@ -2772,7 +2772,7 @@ TEST(CharacterSelectSceneTest, AListReceivedBeforeSceneEntryDoesNotLeaveTheLastF
 TEST(CharacterSelectSceneTest, TheBodyGoesToItsOwnBonesAndNeverToTheGlobalPose)
 {
     Client::Kernel::WorldState world;
-    Client::FrontEnd::SelectionState selection(world, world.Runtime().guild);
+    Client::FrontEnd::SelectionState selection(world, world.States().guild);
     Client::Models::ClothWorld cloth;
     ASSERT_NO_FATAL_FAILURE(RetainLoginTerrain(selection));
     Harness tested(true, true, false, &selection, &world, &cloth);
@@ -2814,7 +2814,7 @@ TEST(CharacterSelectSceneTest, TheShadowsOfTheListPlaceTheSharedShadowModel)
     using Client::Models::OriginalFrameTime;
     constexpr std::uint16_t Shadow = Client::Tables::PlayerShadowModel;
     auto world = std::make_unique<Client::Kernel::WorldState>();
-    Client::FrontEnd::SelectionState selection(*world, world->Runtime().guild);
+    Client::FrontEnd::SelectionState selection(*world, world->States().guild);
     Client::Models::ClothWorld cloth;
     ASSERT_NO_FATAL_FAILURE(RetainLoginTerrain(selection));
     Harness tested(true, true, false, &selection, world.get(), &cloth);
@@ -2852,7 +2852,7 @@ TEST(CharacterSelectSceneTest, TheShadowsOfTheListPlaceTheSharedShadowModel)
 TEST(CharacterSelectSceneTest, TheListRunsTheTailOfTheGameWithTheLightOfSceneFour)
 {
     Client::Kernel::WorldState world;
-    Client::FrontEnd::SelectionState selection(world, world.Runtime().guild);
+    Client::FrontEnd::SelectionState selection(world, world.States().guild);
     Client::Models::ClothWorld cloth;
     ASSERT_NO_FATAL_FAILURE(RetainLoginTerrain(selection));
     Harness tested(true, true, false, &selection, &world, &cloth);
@@ -2890,7 +2890,7 @@ TEST(CharacterSelectSceneTest, TheHeroOfTheListClosesTheOwnRecordForItsColor)
 {
     using Client::Models::OriginalFrameTime;
     Client::Kernel::WorldState world;
-    Client::FrontEnd::SelectionState selection(world, world.Runtime().guild);
+    Client::FrontEnd::SelectionState selection(world, world.States().guild);
     Client::Models::ClothWorld cloth;
     ASSERT_NO_FATAL_FAILURE(RetainLoginTerrain(selection));
     Harness tested(true, true, false, &selection, &world, &cloth);
@@ -2932,7 +2932,7 @@ TEST(CharacterSelectSceneTest, TheHeroOfTheListClosesTheOwnRecordForItsColor)
 TEST(CharacterSelectSceneTest, TheRavenOfALordInTheListIsDrawnAfterHim)
 {
     Client::Kernel::WorldState world;
-    Client::FrontEnd::SelectionState selection(world, world.Runtime().guild);
+    Client::FrontEnd::SelectionState selection(world, world.States().guild);
     Client::Models::ClothWorld cloth;
     ASSERT_NO_FATAL_FAILURE(RetainLoginTerrain(selection));
     Harness tested(true, true, false, &selection, &world, &cloth);
@@ -2962,7 +2962,7 @@ TEST(CharacterSelectSceneTest, TheRavenOfALordInTheListIsDrawnAfterHim)
 TEST(CharacterSelectSceneTest, ThePreviewGoesToItsOwnBonesAndNeverToTheGlobalPose)
 {
     Client::Kernel::WorldState world;
-    Client::FrontEnd::SelectionState selection(world, world.Runtime().guild);
+    Client::FrontEnd::SelectionState selection(world, world.States().guild);
     Client::Models::ClothWorld cloth;
     ASSERT_NO_FATAL_FAILURE(RetainLoginTerrain(selection));
     Harness tested(true, false, false, &selection, &world, &cloth);
@@ -2996,7 +2996,7 @@ TEST(CharacterSelectSceneTest, ThePreviewGoesToItsOwnBonesAndNeverToTheGlobalPos
 TEST(CharacterSelectSceneTest, ThePreviewPosesInItsModelAndLightsItsUnscaledNormals)
 {
     Client::Kernel::WorldState world;
-    Client::FrontEnd::SelectionState selection(world, world.Runtime().guild);
+    Client::FrontEnd::SelectionState selection(world, world.States().guild);
     Client::Models::ClothWorld cloth;
     ASSERT_NO_FATAL_FAILURE(RetainLoginTerrain(selection));
     Harness tested(true, false, false, &selection, &world, &cloth);
@@ -3052,7 +3052,7 @@ TEST(CharacterSelectSceneTest, ThePreviewPosesInItsModelAndLightsItsUnscaledNorm
 TEST(CharacterSelectSceneTest, TheChosenOneGlowsAndRaisesItsTwoChaseLightsOnNativeFrames)
 {
     Client::Kernel::WorldState world;
-    Client::FrontEnd::SelectionState selection(world, world.Runtime().guild);
+    Client::FrontEnd::SelectionState selection(world, world.States().guild);
     Client::Models::ClothWorld cloth;
     ASSERT_NO_FATAL_FAILURE(RetainLoginTerrain(selection));
     Harness tested(true, true, false, &selection, &world, &cloth);

@@ -62,7 +62,7 @@ struct GameObjectPass
     bool originalFrame = true;
     Crt::CrtRandom* random = nullptr;
     // What Devias' 0x64 looks at: the hero's class (+0x1d4), the own record's level (+0xe) and the count of that
-    // record's open accesses (WorldRuntime::ownRecordDepth).
+    // record's open accesses (WorldState::OwnRecordDepth).
     std::uint8_t heroClass = 0;
     std::uint16_t ownLevel = 0;
     std::uint8_t* ownRecordDepth = nullptr;
@@ -100,7 +100,7 @@ struct GameObjectPass
     // 0x5763538 (WorldObjects::WorldObjectsState::drawCounter): with an original frame, 0x6046a0 sets it to 1 after 41
     // and adds 1 before looking at an object (0x6046be..0x6046ce). Without it nothing is counted.
     std::int32_t* objectDrawCounter = nullptr;
-    // Crywolf's globals (WorldRuntime::crywolf), which 0x430510 and 0x4306a0 read and write on the 34.
+    // Crywolf's globals (WorldState::Crywolf), which 0x430510 and 0x4306a0 read and write on the 34.
     CrywolfGlobals* crywolf = nullptr;
     // 0x5763358 (Weather::WeatherState::crywolf), which 0x430510 rolls and 0x4306a0 reads.
     std::int32_t* crywolfWeather = nullptr;

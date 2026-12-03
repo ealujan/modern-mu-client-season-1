@@ -275,10 +275,10 @@ test files that copied them.
 - [x] So are the states whose types the Kernel defines, because several modules read them (Crywolf's globals, the
       NPC windows' grids, the pets' stats, the party, the trade, the duel, the personal shops, the guild directory, the
       characters' shared lists and the scenes' and the sound's globals); their types leave `WorldRuntime.h`.
-- [ ] Per module, its functions take its own state (and the other modules' states they read) as parameters instead of
+- [x] Per module, its functions take its own state (and the other modules' states they read) as parameters instead of
       `Kernel::WorldRuntime&`; the composition root (`Session` and `App`) hands them over.
-- [ ] When no file includes `Kernel/WorldRuntime.h`, it is deleted (ADR 0029's amendment).
-- [ ] This is AR6's largest part: 1,160 uses in 220 source files. Its PRs go by layer 9's order (Particles and Player
+- [x] When no file includes `Kernel/WorldRuntime.h`, it is deleted (ADR 0029's amendment).
+- [x] This is AR6's largest part: 1,160 uses in 220 source files. Its PRs go by layer 9's order (Particles and Player
       first, Hud last), so each one leaves `main` complete.
 
 The groups, fixed when AR6.4 started (files that name `WorldRuntime` today in parentheses):
@@ -344,6 +344,12 @@ The groups, fixed when AR6.4 started (files that name `WorldRuntime` today in pa
       of an item reads, go through the world (`WorldState::PanelTable`, `WorldState::ItemRender`); the selection's world
       takes the objects' and the events' states, the selection state the guild's and the selection's inventory reset
       the chaos box's.
+- [x] AR6.4k: the session. `Kernel::GameContext` owns the modules' states (`Session::RuntimeStates`, out of
+      `Session/HeldModules.cpp` into `Session/RuntimeStates.h`) and `WorldState::States` hands them whole to the
+      composition root and the tests; `WorldRuntime` and `RuntimeModules` are deleted with `Kernel/WorldRuntime.h`. The
+      bag's appliers read their states through `Kernel::ChatOf`, `ItemsOf`, `MovementOf`, `NpcWindowsOf`, `ChaosMixOf`,
+      `CastleSiegeOf`, `QuestOf` and `TablesOf`, which Session defines; the hero's walk carries the inventory's
+      `ItemsState`, and the tests reset the states with `Tests::ResetStates`.
 
 **AR6 is done when** every real double port is one, the copied test helpers are shared, `MapId` is opaque and
 `WorldRuntime.h` is gone (if Decision 2 keeps it in).

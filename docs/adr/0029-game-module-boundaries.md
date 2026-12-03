@@ -165,6 +165,11 @@ wrong layer.
 - Passing each module its state as a parameter, so its files stop including `WorldRuntime.h`, is AR6's. Task 38 still
   moves the plain fields of `WorldRuntime` to their owners, and `WorldRuntime.h` stays with only the references until
   AR6.
+- AR6.4k (2026-12-03) ends `WorldRuntime`: `Kernel::GameContext` owns the box (`Session::RuntimeStates`, which
+  `Session/RuntimeStates.h` declares), `WorldState::States` hands it whole to the composition root (Session, Scenes,
+  App) and the tests, and the bag's appliers in the modules reach their states through `Kernel::ChatOf`, `ItemsOf` and
+  the rest (`Kernel/WorldEntryResources.h`, defined in Session). `RuntimeModules` and `Kernel/WorldRuntime.h` are
+  deleted; `HudModules` and `MapModules` stay.
 
 ## Consequences
 

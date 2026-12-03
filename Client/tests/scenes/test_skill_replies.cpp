@@ -26,7 +26,7 @@
 #include "FrontEnd/SelectionState.h"
 #include "Kernel/WorldEntryResources.h"
 #include "Kernel/WorldMap.h"
-#include "Kernel/WorldRuntime.h"
+#include "Session/RuntimeStates.h"
 #include "Kernel/WorldState.h"
 #include "Actors/TransitionHero.h"
 #include "Camera/GameCamera.h"
@@ -171,7 +171,7 @@ struct Replies
     }
 
     Client::Kernel::WorldState world;
-    Client::FrontEnd::SelectionState selection{world, world.Runtime().guild};
+    Client::FrontEnd::SelectionState selection{world, world.States().guild};
     Client::Camera::GameCamera camera;
     Client::Camera::GameCameraInput input;
     Client::Models::ClothWorld cloth;
@@ -401,7 +401,7 @@ TEST(SkillRepliesTest, TheMountChoosesTheActionOfTheLordSkills)
 TEST(SkillRepliesTest, TheTeleportSkillSwapsTheVanishing)
 {
     auto tested = std::make_unique<Replies>();
-    tested->world.Runtime().movement.gateRequestBlocked = 1;
+    tested->world.States().movement.gateRequestBlocked = 1;
     tested->Actor(HeroIndex).position = {1000.0f, 1000.0f, 0.0f};
     ASSERT_TRUE(tested->Attack(0xf, HeroKey).HasValue());
     const ActorState& hero = tested->Actor(HeroIndex);
@@ -416,7 +416,7 @@ TEST(SkillRepliesTest, TheTeleportSkillSwapsTheVanishing)
     // 0x4cd442 jumps to 0x4cde69, past the +0x381 of 0x4cde62.
     EXPECT_EQ(hero.byte381, 0);
     EXPECT_EQ(tested->AliveEffects(0x5c6), 2u);
-    EXPECT_EQ(tested->world.Runtime().movement.gateRequestBlocked, 0);
+    EXPECT_EQ(tested->world.States().movement.gateRequestBlocked, 0);
     EXPECT_EQ(tested->world.LastSoundId(), Client::Audio::SoundId{0x83});
 }
 

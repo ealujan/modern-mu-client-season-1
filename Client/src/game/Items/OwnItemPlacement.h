@@ -44,7 +44,7 @@ inline constexpr std::uint8_t FirstSecondGridSlot = 0x4c;
 // (inline, 0x5bc77f..0x5bc93c): the durability, D+0x1c, the type, D+0x1b, occupied, 0x54bf40 and 0x512a30 on the
 // published hero; then the pets' part (slot 8), the raven (1) and the ring 0x1a14 (10 and 11), and the inline close,
 // with 3848 rand() if left with no accesses. From 12 on, in a grid, with the width and height of the Item.bmd record,
-// and then, with WorldRuntime::slot78a6758 under 12, the record open for 0x54fe10 if the WORDs +0x3e or +0x42 are not
+// and then, with CursorItem::slot78a6758 under 12, the record open for 0x54fe10 if the WORDs +0x3e or +0x42 are not
 // 0. What MuRet does not have stops with an error after what the original does before, and the record is closed
 // anyway. Returns what 0x4f2250 asked for inside 0x512a30, if it ran.
 [[nodiscard]] GAME_API Core::Expected<Actors::ActorStopResult, std::string>
@@ -89,7 +89,7 @@ InventoryPlacementPastTheGrid(std::uint8_t slot, InventoryItemBytes bytes,
                                             const Kernel::WorldEntryResources& resources);
 
 // 0x4225d0, the Dark Horse's defense, which 0x54bf40 calls at 0x54cc5c with the 0x1a04: option 0x96 with 5 + the own
-// record's agility / 20 + 2 · the horse's level (WorldRuntime::pets), in one byte, computed with the record open
+// record's agility / 20 + 2 · the horse's level (WorldState::PetStats), in one byte, computed with the record open
 // (3848 rand() when closing it if left with no accesses). If it already has a 0x96 from the second option on, it
 // rewrites its value; otherwise, or if it is the first (Q-C415), it appends it at the end.
 GAME_API void AddTheDarkHorseOption(Kernel::ItemState& item, const Kernel::WorldEntryResources& resources);

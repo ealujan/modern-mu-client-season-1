@@ -23,7 +23,7 @@
 #include "Pets/DarkSpirit.h"
 #include "Movement/GameMovementState.h"
 #include "Kernel/OwnCharacterRecord.h"
-#include "Kernel/WorldRuntime.h"
+#include "Session/RuntimeStates.h"
 #include "Kernel/WorldState.h"
 #include "Ui/GameUiState.h"
 #include "Kernel/ItemState.h"
@@ -32,7 +32,6 @@
 #include "Terrain/WorldTerrain.h"
 #include "Audio/SoundId.h"
 
-#include "Items/ItemsState.h"
 #include "Maps/MapId.h"
 #include "Tables/TablesState.h"
 #include "support/LentWorld.h"
@@ -180,15 +179,15 @@ struct SkillHero
 
     Client::Movement::GameMovementState& Movement()
     {
-        return world.Runtime().movement;
+        return world.States().movement;
     }
     HeroSkillContext Context()
     {
         return HeroSkillContext{.world = world,
-                                .movement = world.Runtime().movement,
-                                .itemsState = world.Runtime().items,
-                                .guild = world.Runtime().guild,
-                                .monsterSkills = world.Runtime().tables.monsterSkills,
+                                .movement = world.States().movement,
+                                .itemsState = world.States().items,
+                                .guild = world.States().guild,
+                                .monsterSkills = world.States().tables.monsterSkills,
                                 .random = random,
                                 .skills = &skills,
                                 .playerSkeleton = &skeleton,
@@ -1459,8 +1458,8 @@ TEST(HeroSkillsTest, MovementForwardsTheModelOfTheTransformedElfShot)
     tested->Hero().animation.action = 0;
     const Client::Session::HeroMovementHooks hooks{};
     Client::Movement::HeroMovementContext context{.world = tested->world,
-                                                  .movement = tested->world.Runtime().movement,
-                                                  .floorItems = tested->world.Runtime().items.floor,
+                                                  .movement = tested->world.States().movement,
+                                                  .itemsState = tested->world.States().items,
                                                   .random = tested->random};
     context.hooks = &hooks;
     context.input.ticksMs = tested->ticks;

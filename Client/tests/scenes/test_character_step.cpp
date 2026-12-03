@@ -34,7 +34,7 @@
 #include "Camera/SceneCameras.h"
 #include "Kernel/SceneId.h"
 #include "Kernel/PartyMembers.h"
-#include "Kernel/WorldRuntime.h"
+#include "Session/RuntimeStates.h"
 #include "Kernel/WorldState.h"
 #include "Terrain/GroundMarks.h"
 #include "Terrain/TerrainCulling.h"
@@ -1249,22 +1249,22 @@ TEST(CharacterStepTest, TheCastleSiegePanelAndAnUnloadedMapComeBeforeTheWalls)
     const auto inCastle = castle.Step(Everything);
     ASSERT_TRUE(inCastle.HasValue()) << ErrorOf(inCastle);
     ASSERT_TRUE(lorencia.Step(Everything).HasValue());
-    EXPECT_EQ(castle.world.Runtime().castleSiege.siegePanelKind, std::optional<std::uint8_t>{std::uint8_t{0}});
-    EXPECT_FALSE(lorencia.world.Runtime().castleSiege.siegePanelKind.has_value());
+    EXPECT_EQ(castle.world.States().castleSiege.siegePanelKind, std::optional<std::uint8_t>{std::uint8_t{0}});
+    EXPECT_FALSE(lorencia.world.States().castleSiege.siegePanelKind.has_value());
     EXPECT_EQ(castle.Cell(5, 5), lorencia.Cell(5, 5));
     EXPECT_EQ(castle.random.State(), lorencia.random.State());
 
     castle.world.CurrentMap() = Client::Maps::MapId{0};
     ASSERT_TRUE(castle.Step(Everything).HasValue());
-    EXPECT_FALSE(castle.world.Runtime().castleSiege.siegePanelKind.has_value());
+    EXPECT_FALSE(castle.world.States().castleSiege.siegePanelKind.has_value());
 
     GameWorld guild(30);
-    guild.world.Runtime().guild.heroGuildStatus = 0x80;
-    guild.world.Runtime().guild.heroGuildIndex = 0;
+    guild.world.States().guild.heroGuildStatus = 0x80;
+    guild.world.States().guild.heroGuildIndex = 0;
     guild.Cell(5, 5) = Client::Pathfinding::CharacterWallBit;
     const auto inGuild = guild.Step(Everything);
     ASSERT_TRUE(inGuild.HasValue()) << ErrorOf(inGuild);
-    EXPECT_EQ(guild.world.Runtime().castleSiege.siegePanelKind, std::optional<std::uint8_t>{std::uint8_t{2}});
+    EXPECT_EQ(guild.world.States().castleSiege.siegePanelKind, std::optional<std::uint8_t>{std::uint8_t{2}});
     EXPECT_EQ(guild.Cell(5, 5), castle.Cell(5, 5));
     EXPECT_EQ(guild.random.State(), lorencia.random.State());
 

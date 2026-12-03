@@ -17,7 +17,7 @@
 #include "Kernel/OwnCharacterRecord.h"
 #include "Actors/PlayerActionSpeeds.h"
 #include "Kernel/WorldMap.h"
-#include "Kernel/WorldRuntime.h"
+#include "Session/RuntimeStates.h"
 #include "Kernel/WorldState.h"
 #include "Particles/Particles.h"
 #include "Effects/ModelEffects.h"
@@ -112,7 +112,7 @@ struct FrameWorld
         world.CurrentMap() = Client::Maps::MapId{map};
         world.SetHero(HeroSlot);
         world.HeroSlot() = static_cast<std::int32_t>(HeroSlot);
-        world.Runtime().skills.threshold = FullThreshold;
+        world.States().skills.threshold = FullThreshold;
         world.OwnCharacter().ClearEquipmentForEntry();
         // 0x4fc450's timers far from 0, as in test_attack_step.cpp.
         constexpr std::uint16_t FarTimer = 1000;
@@ -155,7 +155,7 @@ struct FrameWorld
 
     std::int32_t Threshold()
     {
-        return world.Runtime().skills.threshold;
+        return world.States().skills.threshold;
     }
 
     std::unique_ptr<WorldState> ownedWorld = std::make_unique<WorldState>();
@@ -262,7 +262,7 @@ TEST(AttackFrameSkillsTest, TheQuietSkillsEndTheAttackAtTheirFrame)
             FrameWorld tested(map);
             ActorState& hero = tested.Striker(probe.action, probe.frame, probe.step);
             hero.type = probe.type;
-            tested.world.Runtime().skills.threshold = UntouchedThreshold;
+            tested.world.States().skills.threshold = UntouchedThreshold;
 
             const auto stepped = tested.Step(hero, probe.skill);
 
@@ -819,7 +819,7 @@ TEST(AttackFrameSkillsTest, TheThrowOf37)
             hero.position = {1000.0f, 2000.0f, 300.0f};
             hero.angles = {0.0f, 0.0f, 30.0f};
             tested.world.OwnCharacter().SetSkillAt(ThrowIndex, 0x37);
-            tested.world.Runtime().skills.threshold = UntouchedThreshold;
+            tested.world.States().skills.threshold = UntouchedThreshold;
 
             const auto stepped = tested.Step(hero, 0x37);
 
@@ -869,7 +869,7 @@ TEST(AttackFrameSkillsTest, Skill39AttemptsEveryKeyAcrossPartialAndFullPools)
             ActorState& actor = tested.Striker(0x84, frame, 4);
             actor.position = {100, 200, 300};
             actor.angles = {10, 20, 30};
-            tested.world.Runtime().skills.threshold = UntouchedThreshold;
+            tested.world.States().skills.threshold = UntouchedThreshold;
             for (auto& joint : tested.joints)
                 joint.alive = true;
             for (int index = 0; index < capacity; ++index)
@@ -935,7 +935,7 @@ TEST(AttackFrameSkillsTest, TheSpinOf38AndTheBoltsOf39)
             FrameWorld tested(map);
             ActorState& hero = tested.Striker(probe.action, probe.frame, 4);
             hero.type = probe.type;
-            tested.world.Runtime().skills.threshold = UntouchedThreshold;
+            tested.world.States().skills.threshold = UntouchedThreshold;
 
             const auto stepped = tested.Step(hero, probe.skill);
 
@@ -969,7 +969,7 @@ TEST(AttackFrameSkillsTest, TheSpinOf38ThrowsFiveWaves)
     hero.angles = glm::vec3(0.0f, 0.0f, 100.0f);
     hero.light = glm::vec3(0.5f, 0.25f, 1.0f);
     tested.world.OwnCharacter().bytef04 = 7;
-    tested.world.Runtime().skills.threshold = UntouchedThreshold;
+    tested.world.States().skills.threshold = UntouchedThreshold;
 
     const auto stepped = tested.Step(hero, 0x38);
 

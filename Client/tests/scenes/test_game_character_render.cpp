@@ -26,7 +26,7 @@
 #include "Guild/GuildMarks.h"
 #include "Guild/GuildState.h"
 #include "Kernel/OwnCharacterRecord.h"
-#include "Kernel/WorldRuntime.h"
+#include "Session/RuntimeStates.h"
 #include "Kernel/WorldState.h"
 #include "Terrain/TerrainLighting.h"
 #include "Particles/Sprites.h"
@@ -719,7 +719,7 @@ TEST_F(GameCharacterRenderTest, TheGuildWarDressesBothGuildsInTheirTeamColors)
     for (const std::int32_t map : {0, 2, 0x12})
     {
         SCOPED_TRACE(map);
-        Client::Kernel::WorldRuntime& runtime = m_world->Runtime();
+        Client::Session::RuntimeStates& runtime = m_world->States();
         m_world->CurrentMap() = Client::Maps::MapId{map};
         Client::Guild::GuildState& guild = runtime.guild;
         guild.table[3].guildName = {'T', 'a', 'l', 'a', 's'};
@@ -800,7 +800,7 @@ TEST_F(GameCharacterRenderTest, TheGuildWarDressesBothGuildsInTheirTeamColors)
 // 0x50caaa..0x50cb5c: Soccer overrides the war colors, and the second name wins if both are equal.
 TEST_F(GameCharacterRenderTest, SoccerDressesTheCurrentGuildNamesAndTheSecondTeamWins)
 {
-    auto& runtime = m_world->Runtime();
+    auto& runtime = m_world->States();
     m_world->CurrentMap() = Client::Maps::MapId{0x12};
     m_world->SetHero(5);
     m_world->Actors()[5].word1f2 = 3;

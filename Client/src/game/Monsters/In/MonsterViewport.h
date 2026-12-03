@@ -34,7 +34,7 @@ namespace Client::Monsters::In
 // 0x505de0), action 1, +0x112 at 1 and alpha at 1, no sound; 0x55, 0x5b, 0x61, 0x72, 0x78 and 0x7e request sound
 // 0x173; 0x154, 0x155, 0x158 and 0x159 cut at 0x4c9883 (they read [0x6e5904], P-C60 g, and drop CL11 joints). The rest:
 // with model 0x20a, action 0xc1, +0x112 at 0xc1 and alpha at 1; otherwise alpha at 0. The sounds go to
-// WorldRuntime::lastSoundId (CL10).
+// WorldState::LastSoundId (CL10).
 [[nodiscard]] GAME_API Core::Expected<void, std::string> ArriveAsNew(Kernel::ActorState& actor,
                                                                      const Kernel::WorldEntryResources& resources);
 

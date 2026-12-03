@@ -18,7 +18,7 @@
 #include "Camera/GameCamera.h"
 #include "Terrain/WorldTerrain.h"
 
-#include "Kernel/WorldRuntime.h"
+#include "Session/RuntimeStates.h"
 #include "Maps/MapId.h"
 #include "support/ItemSetFiles.h"
 #include "support/LetterMeasure.h"
@@ -69,7 +69,7 @@ struct BareWorld
 
     Kernel::WorldState world;
     Session::ModuleStates states;
-    FrontEnd::SelectionState selection{world, world.Runtime().guild};
+    FrontEnd::SelectionState selection{world, world.States().guild};
     Camera::GameCamera camera;
     Camera::GameCameraInput input;
     Models::ClothWorld cloth;

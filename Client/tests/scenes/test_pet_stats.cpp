@@ -23,7 +23,7 @@
 #include "Player/OwnStatHelpers.h"
 #include "FrontEnd/SelectionState.h"
 #include "Kernel/WorldEntryResources.h"
-#include "Kernel/WorldRuntime.h"
+#include "Session/RuntimeStates.h"
 #include "Kernel/WorldState.h"
 #include "Camera/GameCamera.h"
 #include "Kernel/ItemState.h"
@@ -100,7 +100,7 @@ struct Pets
 {
     Pets()
     {
-        Client::Kernel::WorldRuntime& runtime = world.Runtime();
+        Client::Session::RuntimeStates& runtime = world.States();
         world.SetHero(HeroIndex);
         world.FullSetScan() = Client::Kernel::Scan505820{};
         runtime.items.hoveredCopy.id = 0xffff;
@@ -174,7 +174,7 @@ struct Pets
     }
 
     Client::Kernel::WorldState world;
-    Client::FrontEnd::SelectionState selection{world, world.Runtime().guild};
+    Client::FrontEnd::SelectionState selection{world, world.States().guild};
     Client::Camera::GameCamera camera;
     Client::Camera::GameCameraInput input;
     Client::Models::ClothWorld cloth{.random = CrtRandom(Seed)};
@@ -243,8 +243,8 @@ TEST(PetStatsTest, TheHoveredItemWritesTheTableUnlessTheTrainerHasTheEquipment)
         for (const std::int32_t trainer : {0, 1})
         {
             auto tested = std::make_unique<Pets>();
-            tested->world.Runtime().items.hoveredCopy.id = 0x1a05;
-            tested->world.Runtime().items.hoveredCopy.durability = 77;
+            tested->world.States().items.hoveredCopy.id = 0x1a05;
+            tested->world.States().items.hoveredCopy.durability = 77;
             tested->world.Panels().delegated.trainer = trainer;
             ASSERT_TRUE(tested->Reply({.pet = 0, .kind = 9, .slot = slot, .level = 7, .experience = 42}).HasValue());
             const bool written = trainer == 0 || slot >= 12;
@@ -257,7 +257,7 @@ TEST(PetStatsTest, TheHoveredItemWritesTheTableUnlessTheTrainerHasTheEquipment)
         }
     }
     auto third = std::make_unique<Pets>();
-    third->world.Runtime().items.hoveredCopy.id = 0x1a04;
+    third->world.States().items.hoveredCopy.id = 0x1a04;
     ASSERT_TRUE(third->Reply({.pet = 2, .kind = 0, .slot = 20, .level = 3, .experience = 9}).HasValue());
     EXPECT_EQ(third->Pet(2).level, 3);
     EXPECT_EQ(third->Pet(2).nextExperience, 0u);
@@ -273,7 +273,7 @@ TEST(PetStatsTest, APetBeyondTheThirdIsDiscardedWhenItWrites)
     {
         SCOPED_TRACE(int{pet});
         auto hovered = std::make_unique<Pets>();
-        hovered->world.Runtime().items.hoveredCopy.id = 0x1a05;
+        hovered->world.States().items.hoveredCopy.id = 0x1a05;
         ASSERT_TRUE(hovered->Reply({.pet = pet, .kind = 0, .slot = 20, .level = 3, .experience = 9}).HasValue());
         EXPECT_EQ(hovered->Draws(), 0);
         EXPECT_EQ(hovered->world.OwnRecordDepth(), 0);
@@ -289,7 +289,7 @@ TEST(PetStatsTest, APetBeyondTheThirdIsDiscardedWhenItWrites)
         EXPECT_EQ(quiet->Draws(), OwnRecordCloseRandoms + std::make_unique<Pets>()->RecalculationDraws());
 
         auto trainer = std::make_unique<Pets>();
-        trainer->world.Runtime().items.hoveredCopy.id = 0x1a05;
+        trainer->world.States().items.hoveredCopy.id = 0x1a05;
         trainer->world.Panels().delegated.trainer = 1;
         ASSERT_TRUE(trainer->Reply({.pet = pet, .kind = 0, .slot = 1, .level = 3, .experience = 9}).HasValue());
         EXPECT_EQ(trainer->Draws(), OwnRecordCloseRandoms + std::make_unique<Pets>()->RecalculationDraws());
@@ -428,8 +428,8 @@ TEST(PetStatsTest, WithoutTheSetTablesTheRecalculationCuts)
 // 0x420cd0: the tab, 0x723911 and the three pets at 0, without rand().
 TEST(PetStatsTest, ResettingThePetsZeroesTheTableTheTabAndTheWindow)
 {
-    const auto owned = std::make_unique<Client::Kernel::WorldRuntime>();
-    Client::Kernel::WorldRuntime& runtime = *owned;
+    const auto owned = std::make_unique<Client::Session::RuntimeStates>();
+    Client::Session::RuntimeStates& runtime = *owned;
     runtime.petWindow.tab = 1;
     runtime.panels.delegated.pet = 2;
     runtime.pets[2].experience = 5;

@@ -10,7 +10,7 @@
 #include "Render/TextureSlot.h"
 #include "Kernel/ActorState.h"
 #include "Kernel/OwnCharacterRecord.h"
-#include "Kernel/WorldRuntime.h"
+#include "Session/RuntimeStates.h"
 #include "Kernel/WorldState.h"
 #include "Ui/ChatLog.h"
 #include "Ui/PanelRegistry.h"
@@ -290,7 +290,7 @@ std::uint64_t DrawOf(const RecordedFrame& frame)
 std::uint64_t StateOf(const Kernel::WorldState& world)
 {
     Fnv1aWriter writer;
-    const Kernel::WorldRuntime& runtime = world.Runtime();
+    const Session::RuntimeStates& runtime = world.States();
     writer.Add(world.CurrentMap());
     const auto actors = world.Actors();
     for (std::size_t index = 0; index < actors.size(); ++index)

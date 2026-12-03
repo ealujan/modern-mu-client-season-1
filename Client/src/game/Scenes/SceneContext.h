@@ -76,7 +76,7 @@ struct SceneContext
     // and they outlive all the scenes; it keeps the login's tables after its Leave.
     FrontEnd::SelectionState* selection = nullptr;
     // What WinMain zeroes and lasts until closing (WorldState.h): the own record and the globals of the world entry
-    // wait (WorldRuntime). It is the same one `selection` lends. nullptr in the tests that do not look at it: the
+    // wait (WorldState::States). It is the same one `selection` lends. nullptr in the tests that do not look at it: the
     // selection enters without preparing the own record, and the world loading and the game do not enter (their Enter
     // gives the error), because the wait lives there.
     Kernel::WorldState* world = nullptr;

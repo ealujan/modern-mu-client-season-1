@@ -108,7 +108,7 @@ struct WorldEntryResult
 ApplyWorldEntry(const Protocol::FrontEnd::CharacterSelectResult& reply, std::uint16_t playerKey,
                 const Kernel::WorldEntryResources& resources, IWorldEntryPublisher& publisher);
 
-// Lo que sigue a 0x512a30 (0x4c4725..0x4c4b60) sobre el héroe de WorldRuntime::heroSlot, ya vestido:
+// Lo que sigue a 0x512a30 (0x4c4725..0x4c4b60) sobre el héroe de WorldState::HeroSlot, ya vestido:
 // lo publica (0x743a170) y le copia el nombre, vacía el equipo del registro, crea el primer efecto de
 // llegada, publica el 0x3d en la sesión, pone el contador en 30 (4 rand() al cerrar), mira el cuervo
 // (0x420d60), crea el segundo efecto, baja el alpha a 0, cierra las ventanas (0x657a90: 2 rand() con

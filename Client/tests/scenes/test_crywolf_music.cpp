@@ -2,7 +2,7 @@
 
 #include "Audio/IMusicStream.h"
 #include "Audio/Playback.h"
-#include "Kernel/WorldRuntime.h"
+#include "Session/RuntimeStates.h"
 #include "Audio/SoundId.h"
 #include "Kernel/WorldState.h"
 #include "Maps/MapId.h"
@@ -25,7 +25,7 @@
 namespace
 {
 using Client::Events::Crywolf::StepTheCrywolfMusic;
-using Client::Kernel::WorldRuntime;
+using Client::Session::RuntimeStates;
 
 constexpr std::int32_t CrywolfMap = 34;
 constexpr std::int32_t AidaMap = 33;
@@ -106,7 +106,7 @@ struct Frame
     Client::Sound::SoundRequests sounds{&playback};
     std::unique_ptr<Client::Kernel::WorldState> owned = std::make_unique<Client::Kernel::WorldState>();
     Client::Kernel::WorldState& world = *owned;
-    WorldRuntime& runtime = world.Runtime();
+    RuntimeStates& runtime = world.States();
     Client::Maps::MapId current = Client::Maps::NoMap;
 };
 

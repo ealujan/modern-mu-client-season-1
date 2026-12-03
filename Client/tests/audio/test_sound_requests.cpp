@@ -1,9 +1,9 @@
 #include "Crt/CrtRandom.h"
-#include "Kernel/WorldRuntime.h"
 #include "Kernel/WorldState.h"
 #include "Audio/Playback.h"
 #include "Maps/MapId.h"
 #include "Scenes/WinMainLoop.h"
+#include "Session/RuntimeStates.h"
 #include "Ui/ChatInput.h"
 #include "Ui/OldWindows.h"
 #include "Audio/SoundId.h"
@@ -65,15 +65,15 @@ TEST(SoundRequestsTest, EachRequestReachesTheDeviceWithTheCatalogsId)
     EXPECT_EQ(playback.volume, 3);
 }
 
-TEST(WorldRuntimeAudioTest, DispatchesEverySoundSynchronouslyInOrder)
+TEST(WorldStateAudioTest, DispatchesEverySoundSynchronouslyInOrder)
 {
     RecordingPlayback playback;
-    Kernel::WorldRuntime runtime;
+    const auto world = std::make_unique<Kernel::WorldState>();
     Sound::SoundRequests requests(&playback);
-    runtime.sounds = &requests;
+    world->SoundRequests() = &requests;
 
-    runtime.RequestSound(Client::Audio::SoundId{0x19});
-    runtime.RequestSound(Client::Audio::SoundId{0x86}, glm::vec3{1.0f, 2.0f, 3.0f}, true);
+    world->RequestSound(Client::Audio::SoundId{0x19});
+    world->RequestSound(Client::Audio::SoundId{0x86}, glm::vec3{1.0f, 2.0f, 3.0f}, true);
 
     EXPECT_EQ(playback.sounds, (std::vector<std::int32_t>{0x19, 0x86}));
     EXPECT_FALSE(playback.origins[0].has_value());
@@ -82,42 +82,41 @@ TEST(WorldRuntimeAudioTest, DispatchesEverySoundSynchronouslyInOrder)
     EXPECT_EQ(playback.origins[1]->y, 2.0f);
     EXPECT_EQ(playback.origins[1]->z, 3.0f);
     EXPECT_EQ(playback.loops, (std::vector<bool>{false, true}));
-    EXPECT_EQ(runtime.lastSoundId, Client::Audio::SoundId{0x86});
+    EXPECT_EQ(world->LastSoundId(), Client::Audio::SoundId{0x86});
 }
 
-TEST(WorldRuntimeAudioTest, UpdatesDiagnosticWithoutAnAudioSink)
+TEST(WorldStateAudioTest, UpdatesDiagnosticWithoutAnAudioSink)
 {
-    Kernel::WorldRuntime runtime;
+    const auto world = std::make_unique<Kernel::WorldState>();
 
-    runtime.RequestSound(Client::Audio::SoundId{0x19});
-    runtime.SetSoundVolume(0);
+    world->RequestSound(Client::Audio::SoundId{0x19});
+    world->SetSoundVolume(0);
 
-    EXPECT_EQ(runtime.lastSoundId, Client::Audio::SoundId{0x19});
+    EXPECT_EQ(world->LastSoundId(), Client::Audio::SoundId{0x19});
 }
 
-TEST(WorldRuntimeAudioTest, ForwardsEffectsVolumeIndependently)
+TEST(WorldStateAudioTest, ForwardsEffectsVolumeIndependently)
 {
     RecordingPlayback playback;
-    Kernel::WorldRuntime runtime;
+    const auto world = std::make_unique<Kernel::WorldState>();
     Sound::SoundRequests requests(&playback);
-    runtime.sounds = &requests;
+    world->SoundRequests() = &requests;
 
-    runtime.SetSoundVolume(9);
+    world->SetSoundVolume(9);
 
     EXPECT_EQ(playback.volume, 9);
 }
 
-TEST(WorldRuntimeAudioTest, TheInnStopsRainAndAtlantisStartsOnlyItsOwnAmbience)
+TEST(WorldStateAudioTest, TheInnStopsRainAndAtlantisStartsOnlyItsOwnAmbience)
 {
     RecordingPlayback playback;
     const auto world = std::make_unique<Kernel::WorldState>();
-    Kernel::WorldRuntime& runtime = world->Runtime();
     Sound::SoundRequests requests(&playback);
     world->SoundRequests() = &requests;
     Crt::CrtRandom random(1);
     world->CurrentMap() = Client::Maps::MapId{0};
     world->HeroCellLayer() = 4;
-    runtime.weather.leaves.current = 1;
+    world->States().weather.leaves.current = 1;
     StepWorldAmbience(*world, random);
 
     EXPECT_TRUE(playback.sounds.empty());
@@ -134,7 +133,7 @@ TEST(WorldRuntimeAudioTest, TheInnStopsRainAndAtlantisStartsOnlyItsOwnAmbience)
                                   {0, true}, {1, true}, {3, true}, {2, true}, {5, true}, {7, true}, {0x14, true}}));
 }
 
-TEST(WorldRuntimeAudioTest, AmbienceDrawsEvenWithoutAnAudioSink)
+TEST(WorldStateAudioTest, AmbienceDrawsEvenWithoutAnAudioSink)
 {
     const auto world = std::make_unique<Kernel::WorldState>();
     Crt::CrtRandom random(1);
@@ -151,12 +150,12 @@ TEST(WorldRuntimeAudioTest, AmbienceDrawsEvenWithoutAnAudioSink)
     EXPECT_EQ(random.State(), expected.State());
 }
 
-TEST(WorldRuntimeAudioTest, RoutesNestedWindowSoundsInOrderAndKeepsProjectionLocal)
+TEST(WorldStateAudioTest, RoutesNestedWindowSoundsInOrderAndKeepsProjectionLocal)
 {
     RecordingPlayback playback;
-    Kernel::WorldRuntime runtime;
+    const auto world = std::make_unique<Kernel::WorldState>();
     Sound::SoundRequests requests(&playback);
-    runtime.sounds = &requests;
+    world->SoundRequests() = &requests;
     bool leftHeld = false;
     bool leftClick = false;
     bool releasedClick = false;
@@ -177,19 +176,19 @@ TEST(WorldRuntimeAudioTest, RoutesNestedWindowSoundsInOrderAndKeepsProjectionLoc
                                  .capture = capture,
                                  .pressedButton = pressedButton,
                                  .keyboardFocus = keyboardFocus,
-                                 .sound = runtime.lastSoundId,
+                                 .sound = world->LastSoundId(),
                                  .focusedList = focusedList,
                                  .wheel = wheel,
                                  .rightClick = rightClick,
                                  .doubleClick = doubleClick,
-                                 .soundRequest = [&runtime](Client::Audio::SoundId sound)
-                                 { runtime.RequestSound(sound); }};
+                                 .soundRequest = [&world](Client::Audio::SoundId sound)
+                                 { world->RequestSound(sound); }};
 
     globals.RequestSound(Client::Audio::SoundId{0x19});
     globals.RequestSound(Client::Audio::SoundId{0x1c});
 
     EXPECT_EQ(playback.sounds, (std::vector<std::int32_t>{0x19, 0x1c}));
-    EXPECT_EQ(runtime.lastSoundId, Client::Audio::SoundId{0x1c});
+    EXPECT_EQ(world->LastSoundId(), Client::Audio::SoundId{0x1c});
 
     std::optional<Client::Audio::SoundId> projectedSound{};
     Ui::OldWindowGlobals projected{.leftHeld = leftHeld,

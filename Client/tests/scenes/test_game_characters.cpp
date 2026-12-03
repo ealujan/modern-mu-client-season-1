@@ -24,7 +24,7 @@
 #include "Actors/FullSetScan.h"
 #include "Guild/GuildMarks.h"
 #include "Guild/GuildState.h"
-#include "Kernel/WorldRuntime.h"
+#include "Session/RuntimeStates.h"
 #include "Kernel/WorldState.h"
 #include "Audio/SoundId.h"
 #include "Kernel/DrawTailState.h"
@@ -301,7 +301,7 @@ TEST_F(UnarmedGameCharacterTest, AnotherPlayerWithAGuildWearsItsMarkOnBoneTwenty
     m_models.GrowTo(27);
     Client::Tests::FakeTextureStore store;
     Client::Guild::GuildMarkTextures marks(store);
-    Client::Guild::GuildState& guild = m_world->Runtime().guild;
+    Client::Guild::GuildState& guild = m_world->States().guild;
     guild.tableCount = 4;
     guild.table[3].key = 77;
     guild.table[3].mark.fill(4);

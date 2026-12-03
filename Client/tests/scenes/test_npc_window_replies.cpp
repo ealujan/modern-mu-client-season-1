@@ -32,7 +32,7 @@
 #include "Kernel/WarehouseLock.h"
 #include "FrontEnd/SelectionState.h"
 #include "Kernel/WorldEntryResources.h"
-#include "Kernel/WorldRuntime.h"
+#include "Session/RuntimeStates.h"
 #include "Kernel/WorldState.h"
 #include "Ui/Dialogs.h"
 #include "Ui/PanelRegistry.h"
@@ -175,7 +175,7 @@ struct Stage
     }
 
     Client::Kernel::WorldState world;
-    Client::FrontEnd::SelectionState selection{world, world.Runtime().guild};
+    Client::FrontEnd::SelectionState selection{world, world.States().guild};
     Client::Camera::GameCamera camera;
     Client::Camera::GameCameraInput cameraInput;
     Client::Models::ClothWorld cloth{.random = CrtRandom(Seed)};
@@ -219,7 +219,7 @@ protected:
 
     [[nodiscard]] NpcWindowState& Npc()
     {
-        return stage->world.Runtime().npcWindows;
+        return stage->world.States().npcWindows;
     }
 
     [[nodiscard]] Client::Kernel::NpcGrids& Grids()
@@ -234,7 +234,7 @@ protected:
 
     [[nodiscard]] Client::ChaosMix::ChaosMixState& Mix()
     {
-        return stage->world.Runtime().chaosMix;
+        return stage->world.States().chaosMix;
     }
 
     // On the heap: WorldState weighs about 350 KB (the MSVC stack is 1 MB).
@@ -275,7 +275,7 @@ TEST_F(NpcWindowRepliesTest, SeniorTalkWritesTheCloseModeBeforeOpeningAndRequest
             stage->world, Client::Tests::CastleStatesOf(stage->world), stage->cloth.random,
             [&](Client::Protocol::Outgoing packet)
             {
-                EXPECT_EQ(stage->world.Runtime().castleSiege.senior.closeWith87, mode == 1);
+                EXPECT_EQ(stage->world.States().castleSiege.senior.closeWith87, mode == 1);
                 EXPECT_EQ(stage->world.Panels().delegated.castleSiegeList, 1);
                 checkedBeforeSend = true;
                 stage->sent.push_back(std::move(packet));
@@ -425,8 +425,8 @@ TEST_F(NpcWindowRepliesTest, TheLockAndAFullChaosBoxKeepTheirWindowsOpen)
                   { ASSERT_TRUE(panels.Close(Client::Ui::ChaosBoxPanel).HasValue()); });
     EXPECT_EQ(stage->world.Panels().chaosBox, 1);
     EXPECT_TRUE(stage->sent.empty());
-    ASSERT_FALSE(stage->world.Runtime().chat.log.entries.empty());
-    EXPECT_EQ(stage->world.Runtime().chat.log.entries.back().text, "la caja tiene algo");
+    ASSERT_FALSE(stage->world.States().chat.log.entries.empty());
+    EXPECT_EQ(stage->world.States().chat.log.entries.back().text, "la caja tiene algo");
 
     Grids().chaosBox[3].id = Client::Kernel::EmptyOwnItemId;
     WithThePanels([](Client::Ui::PanelRegistry& panels)
@@ -495,7 +495,7 @@ TEST_F(NpcWindowRepliesTest, TheListFillsTheTrainerBoxWithTheTailOfEachItem)
     EXPECT_EQ(box[21].occupied, 0);
     EXPECT_EQ(Grids().chaosMixState, 1);
     EXPECT_EQ(stage->world.LastSoundId(), Client::Audio::SoundId{0x44});
-    const auto& entry = stage->world.Runtime().chat.log.entries.back();
+    const auto& entry = stage->world.States().chat.log.entries.back();
     EXPECT_EQ(entry.text, "pone la mascota");
     EXPECT_EQ(entry.type, 2);
     EXPECT_TRUE(entry.name.empty());
@@ -712,7 +712,7 @@ TEST_F(NpcWindowRepliesTest, ASuccessfulMixLeavesTheNewItemInTheChaosBox)
     EXPECT_EQ(Grids().chaosBox[20].id, Client::Kernel::EmptyOwnItemId);
     for (const std::size_t cell : {0u, 8u, 16u})
         EXPECT_EQ(Grids().chaosBox[cell].id, Sword) << cell;
-    EXPECT_EQ(stage->world.Runtime().chat.log.entries.back().text, "salio");
+    EXPECT_EQ(stage->world.States().chat.log.entries.back().text, "salio");
 
     ASSERT_TRUE(Client::Npc::In::ApplyChaosMixResult({.result = 2, .item = {}}, stage->Resources()).HasValue());
     EXPECT_EQ(Grids().chaosMixState, 0);

@@ -25,7 +25,7 @@
 #include "Scenes/SceneContext.h"
 #include "FrontEnd/SelectionState.h"
 #include "Kernel/WorldEntryResources.h"
-#include "Kernel/WorldRuntime.h"
+#include "Session/RuntimeStates.h"
 #include "Kernel/WorldState.h"
 #include "Camera/GameCamera.h"
 #include "support/Bytes.h"
@@ -87,7 +87,7 @@ protected:
         ASSERT_TRUE(data.HasValue()) << data.Error();
         m_data = std::move(data).Value();
         // The same initializers as WinMain and loading advance 1, without inventing the BMD offset.
-        Actors::Drawing::InitializeGameItemRenderState(m_world->Runtime().itemRender, m_cloth->random);
+        Actors::Drawing::InitializeGameItemRenderState(m_world->States().itemRender, m_cloth->random);
         Scenes::LoadingScene loading(Context(), m_models.get());
         const auto entered = loading.Enter();
         ASSERT_TRUE(entered.HasValue()) << entered.Error();
@@ -206,8 +206,8 @@ protected:
     // in its draw (0x40f850, the minimap with the characters, from CL9.5; GameHudTest tests it).
     void HideTheSiegePanel()
     {
-        if (m_world->Runtime().castleSiege.siegePanelKind == std::uint8_t{0})
-            m_world->Runtime().castleSiege.siegePanel.visible = 0;
+        if (m_world->States().castleSiege.siegePanelKind == std::uint8_t{0})
+            m_world->States().castleSiege.siegePanel.visible = 0;
     }
 
     void OpenScene()
@@ -311,7 +311,7 @@ protected:
     WindowPanels m_windowPanels{*m_world, m_cloth->random};
     std::unique_ptr<Session::ModuleStates> m_states = std::make_unique<Session::ModuleStates>();
     std::unique_ptr<FrontEnd::SelectionState> m_selection =
-        std::make_unique<FrontEnd::SelectionState>(*m_world, m_world->Runtime().guild);
+        std::make_unique<FrontEnd::SelectionState>(*m_world, m_world->States().guild);
     std::unique_ptr<Assets::GameModels> m_models = std::make_unique<Assets::GameModels>();
     Camera::GameCamera m_camera;
     Camera::GameCameraInput m_cameraInput;

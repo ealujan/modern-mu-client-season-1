@@ -22,7 +22,7 @@
 #include "FrontEnd/SelectionState.h"
 #include "Kernel/PartyMembers.h"
 #include "Kernel/WorldEntryResources.h"
-#include "Kernel/WorldRuntime.h"
+#include "Session/RuntimeStates.h"
 #include "Kernel/WorldState.h"
 #include "Session/WorldTransitionSupport.h"
 #include "Ui/ChatLog.h"
@@ -150,9 +150,9 @@ struct Stage
                 .textMeasure = &letters,
                 .texts = &texts};
     }
-    Client::Kernel::WorldRuntime& Runtime()
+    Client::Session::RuntimeStates& States()
     {
-        return world->Runtime();
+        return world->States();
     }
     Client::Kernel::TradeState& Trade()
     {
@@ -160,11 +160,11 @@ struct Stage
     }
     const Client::Ui::ChatEntry& LastMessage()
     {
-        return world->Runtime().chat.log.entries.front();
+        return world->States().chat.log.entries.front();
     }
 
     std::unique_ptr<WorldState> world = std::make_unique<WorldState>();
-    Client::FrontEnd::SelectionState selection{*world, world->Runtime().guild};
+    Client::FrontEnd::SelectionState selection{*world, world->States().guild};
     Client::Camera::GameCamera camera;
     Client::Camera::GameCameraInput input;
     Client::Models::ClothWorld cloth;
@@ -327,8 +327,8 @@ TEST_P(SocialEventsTest, TheAcceptedTradeClosesTheQuestsWithTheWindowClose)
     bound->world->Panels().delegated.quest = Client::Quests::QuestListWindow;
     std::vector<Client::Protocol::Outgoing> sent;
     const Client::Tests::RegisteredPanel<Client::Quests::QuestPanels> quests(
-        *bound->world, bound->world->Runtime().quest, bound->world->Runtime().tables, bound->cloth.random,
-        &bound->texts, [&sent](Client::Protocol::Outgoing outgoing) { sent.push_back(std::move(outgoing)); });
+        *bound->world, bound->world->States().quest, bound->world->States().tables, bound->cloth.random, &bound->texts,
+        [&sent](Client::Protocol::Outgoing outgoing) { sent.push_back(std::move(outgoing)); });
     const auto opened = Client::Social::In::ApplyTradeResponse({1, NameOf<10>("Brezal"), 50, 7}, bound->Resources());
     ASSERT_TRUE(opened.HasValue()) << opened.Error();
     ASSERT_EQ(sent.size(), 1u);
@@ -765,9 +765,9 @@ TEST_P(SocialEventsTest, APartyFormsAndBreaks)
     EXPECT_EQ(stage->world->Dialogs().current, 0);
     ASSERT_TRUE(Client::Social::In::ApplyPartyRequestResult({5}, stage->Resources()).HasValue());
     EXPECT_EQ(stage->LastMessage().text, "party 5");
-    const std::size_t messages = stage->Runtime().chat.log.entries.size();
+    const std::size_t messages = stage->States().chat.log.entries.size();
     ASSERT_TRUE(Client::Social::In::ApplyPartyRequestResult({6}, stage->Resources()).HasValue());
-    EXPECT_EQ(stage->Runtime().chat.log.entries.size(), messages);
+    EXPECT_EQ(stage->States().chat.log.entries.size(), messages);
 
     Client::Protocol::Party::PartyList list{.result = 1, .members = {}};
     list.members.push_back({NameOf<10>("Arbusto"), 0, 3, 120, 130, 900, 1000});
@@ -789,12 +789,12 @@ TEST_P(SocialEventsTest, APartyFormsAndBreaks)
     EXPECT_EQ(party.slots[0].tenths, 7);
     EXPECT_TRUE(WarnedWith(*stage, "Q-C960"));
 
-    stage->Runtime().movement.followTarget = 1;
+    stage->States().movement.followTarget = 1;
     ASSERT_TRUE(
         Client::Social::In::ApplyPartyLeft(Client::Protocol::Party::PartyLeft{}, stage->Resources()).HasValue());
     EXPECT_EQ(stage->world->Hud().partyCount, 0);
     EXPECT_EQ(stage->LastMessage().text, "dejaste la party");
-    EXPECT_EQ(stage->Runtime().movement.followTarget, -1);
+    EXPECT_EQ(stage->States().movement.followTarget, -1);
 }
 
 // 0x4d67e0 with six members would write past the array (Q-C960): the 42 is discarded whole, the count included.

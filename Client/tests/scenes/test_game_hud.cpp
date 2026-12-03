@@ -27,7 +27,7 @@
 #include "Kernel/OwnCharacterRecord.h"
 #include "Tooltips/TooltipLines.h"
 #include "Kernel/WorldMap.h"
-#include "Kernel/WorldRuntime.h"
+#include "Session/RuntimeStates.h"
 #include "Kernel/WorldState.h"
 #include "CastleSiege/CastleBattleState.h"
 #include "Ui/ChatInput.h"
@@ -43,6 +43,7 @@
 #include "support/GameHudContexts.h"
 #include "support/GoldenDir.h"
 #include "support/RecordingTextDrawer.h"
+#include "support/ResetStates.h"
 #include "support/TableFiles.h"
 #include "support/WindowPanels.h"
 #include "CastleSiege/CastleSiegeState.h"
@@ -931,7 +932,7 @@ TEST_F(GameHudTest, TheEighteenthChildDrawsThePartyAndTheCommands)
     for (const std::int32_t map : {0, 2})
     {
         SCOPED_TRACE(map);
-        world.Runtime() = Client::Kernel::WorldRuntime{};
+        Client::Tests::ResetStates(world);
         world.CurrentMap() = Client::Maps::MapId{map};
         world.Panels().party = 1;
         sprites.Begin(Screen640);
@@ -945,7 +946,7 @@ TEST_F(GameHudTest, TheEighteenthChildDrawsThePartyAndTheCommands)
         EXPECT_EQ(std::next(partyWindow, 2)->slot, std::uint16_t{0x118});
         EXPECT_EQ(world.Hud().partyX, 0x1c2);
 
-        world.Runtime() = Client::Kernel::WorldRuntime{};
+        Client::Tests::ResetStates(world);
         world.CurrentMap() = Client::Maps::MapId{map};
         world.Panels().delegated.commands = 1;
         sprites.Begin(Screen640);
@@ -973,7 +974,7 @@ TEST_F(GameHudTest, TheNpcWindowsAndTheKeypadAreDrawn)
     for (const std::int32_t map : {0, 2, 3})
     {
         SCOPED_TRACE(map);
-        world.Runtime() = Client::Kernel::WorldRuntime{};
+        Client::Tests::ResetStates(world);
         world.CurrentMap() = Client::Maps::MapId{map};
         world.Panels().npcShop = 1;
         sprites.Begin(Screen640);
@@ -984,7 +985,7 @@ TEST_F(GameHudTest, TheNpcWindowsAndTheKeypadAreDrawn)
         EXPECT_TRUE(has(quads, 0x11b, 285.0f));
         EXPECT_EQ(world.GameUi().npcWindowX, 0x104);
 
-        world.Runtime() = Client::Kernel::WorldRuntime{};
+        Client::Tests::ResetStates(world);
         world.CurrentMap() = Client::Maps::MapId{map};
         world.Panels().warehouse = 1;
         world.GameUi().field78abb20 = 1;
@@ -1005,7 +1006,7 @@ TEST_F(GameHudTest, TheHudDrawsThePanel2000ThroughItsWindowPass)
     for (const std::int32_t map : {0, 2, 3})
     {
         SCOPED_TRACE(map);
-        world.Runtime() = Client::Kernel::WorldRuntime{};
+        Client::Tests::ResetStates(world);
         world.CurrentMap() = Client::Maps::MapId{map};
         world.Panels().panel2000 = 1;
         sprites.Begin(Screen640);
@@ -1067,7 +1068,7 @@ TEST_F(GameHudTest, TheTwelfthChildDrawsTheChatBubbles)
     owner.alive = true;
     owner.seen = true;
     owner.boundsTop = 120.0f;
-    Client::Chat::ChatBubble& bubble = world.Runtime().chat.bubbles[0];
+    Client::Chat::ChatBubble& bubble = world.States().chat.bubbles[0];
     bubble.name = "Tero";
     bubble.nameTime = 100;
     bubble.owner = 4;
@@ -1116,7 +1117,7 @@ TEST_F(GameHudTest, TheThirteenthChildDrawsTheShopSigns)
     for (const std::int32_t map : {0, 2})
     {
         SCOPED_TRACE(map);
-        world.Runtime() = Client::Kernel::WorldRuntime{};
+        Client::Tests::ResetStates(world);
         world.CurrentMap() = Client::Maps::MapId{map};
         Client::Kernel::ActorState& owner = world.Actors()[4];
         owner.alive = true;
@@ -1192,7 +1193,7 @@ TEST_F(GameHudTest, TheEventObjectsWithoutTheirPacketsDrawNothing)
     {
         SCOPED_TRACE(map);
         world.CurrentMap() = Client::Maps::MapId{static_cast<std::int32_t>(map)};
-        world.Runtime().events.eventObject = Client::Events::EventMapObject{.kind = kind};
+        world.States().events.eventObject = Client::Events::EventMapObject{.kind = kind};
         const auto drawn = Hud();
         EXPECT_TRUE(drawn.HasValue()) << drawn.Error();
     }
@@ -1225,9 +1226,9 @@ TEST_F(GameHudTest, TheCastleObjectsDrawTheirPointsAndTime)
         for (const bool projecting : {true, false})
         {
             SCOPED_TRACE(projecting);
-            world.Runtime() = Client::Kernel::WorldRuntime{};
+            Client::Tests::ResetStates(world);
             world.CurrentMap() = Client::Maps::MapId{probe.map};
-            world.Runtime().events.eventObject = Client::Events::EventMapObject{
+            world.States().events.eventObject = Client::Events::EventMapObject{
                 .kind = probe.kind, .field10 = probe.state, .field14 = {900, 1000, 70, 42}};
             text.texts.clear();
             const auto drawn = Hud(projecting);
@@ -1239,7 +1240,7 @@ TEST_F(GameHudTest, TheCastleObjectsDrawTheirPointsAndTime)
             {
                 EXPECT_EQ(line, text.texts.end());
                 EXPECT_EQ(time, text.texts.end());
-                EXPECT_EQ(world.Runtime().events.chaosCastleArea, 0xff);
+                EXPECT_EQ(world.States().events.chaosCastleArea, 0xff);
                 continue;
             }
             ASSERT_NE(line, text.texts.end());
@@ -1247,7 +1248,7 @@ TEST_F(GameHudTest, TheCastleObjectsDrawTheirPointsAndTime)
             ASSERT_NE(time, text.texts.end());
             EXPECT_EQ(time->y, 367);
             const bool writes = probe.kind == Client::Events::EventMapKind::ChaosCastle && !projecting;
-            EXPECT_EQ(world.Runtime().events.chaosCastleArea, writes ? 0 : 0xff);
+            EXPECT_EQ(world.States().events.chaosCastleArea, writes ? 0 : 0xff);
         }
     }
 }
@@ -1268,9 +1269,9 @@ TEST_F(GameHudTest, TheEventCountdownDrawsTheSecondsLeftAndExpires)
     for (const std::int32_t map : {0, 2, 9, 11, 18})
     {
         SCOPED_TRACE(map);
-        world.Runtime() = Client::Kernel::WorldRuntime{};
+        Client::Tests::ResetStates(world);
         world.CurrentMap() = Client::Maps::MapId{map};
-        world.Runtime().events.eventObject = Client::Events::EventMapObject{.field08 = 12, .field0c = 1000};
+        world.States().events.eventObject = Client::Events::EventMapObject{.field08 = 12, .field0c = 1000};
         tickCount = 1000 + 12345;
         text.texts.clear();
         ASSERT_TRUE(Hud().HasValue());
@@ -1283,9 +1284,9 @@ TEST_F(GameHudTest, TheEventCountdownDrawsTheSecondsLeftAndExpires)
 
         tickCount = 1000 + 30001;
         ASSERT_TRUE(Hud(true).HasValue());
-        EXPECT_EQ(world.Runtime().events.eventObject->field08, 12);
+        EXPECT_EQ(world.States().events.eventObject->field08, 12);
         ASSERT_TRUE(Hud().HasValue());
-        EXPECT_EQ(world.Runtime().events.eventObject->field08, 0);
+        EXPECT_EQ(world.States().events.eventObject->field08, 0);
     }
 }
 
@@ -1296,7 +1297,7 @@ TEST_F(GameHudTest, TheCrywolfNoticeIsDrawnOnAnyMap)
     for (const std::int32_t map : {0, 2, 34})
     {
         SCOPED_TRACE(map);
-        world.Runtime() = Client::Kernel::WorldRuntime{};
+        Client::Tests::ResetStates(world);
         world.CurrentMap() = Client::Maps::MapId{map};
         const auto countOf = [this](std::uint16_t slot)
         {
@@ -1563,7 +1564,7 @@ TEST_F(GameHudTest, TheMainBarDrawsTheFriendAndLetterIcons)
     for (const std::int32_t map : {0, 2})
     {
         SCOPED_TRACE(map);
-        world.Runtime() = Client::Kernel::WorldRuntime{};
+        Client::Tests::ResetStates(world);
         world.CurrentMap() = Client::Maps::MapId{map};
         Client::Ui::OldWindowManager& windows = world.OldWindows();
         windows.windowList.list.waiting.push_back(7);
@@ -1594,7 +1595,7 @@ TEST_F(GameHudTest, TheMainBarDrawsTheFriendAndLetterIcons)
 }
 
 // An intermediate MuRet drawing (GameScene, in the decoupled one) draws the icons with the projection's copy of the old
-// UI: the drawings and blinks of 0x4a5120 (+0x148 and +0x14c) and the new letter (+0x144) of WorldRuntime's list stay
+// UI: the drawings and blinks of 0x4a5120 (+0x148 and +0x14c) and the new letter (+0x144) of the world's list stay
 // as the original's last frame left them.
 TEST_F(GameHudTest, AnIntermediateDrawBlinksTheCopyOfTheIcons)
 {
@@ -1648,9 +1649,9 @@ TEST_F(GameHudTest, TheSwitchHoldersDrawOneLinePerShownHalfInsideTheZone)
     for (const std::int32_t map : {0, 2, 30})
     {
         SCOPED_TRACE(map);
-        world.Runtime() = Client::Kernel::WorldRuntime{};
+        Client::Tests::ResetStates(world);
         world.CurrentMap() = Client::Maps::MapId{map};
-        world.Runtime().castleSiege.castleSiegeInfo = SwitchHolders();
+        world.States().castleSiege.castleSiegeInfo = SwitchHolders();
         Hero().cellX = 150;
         Hero().cellY = 230;
         // Bit 0x80000 with side 2 of the first half: with the name; the second (4 without 0x800000), without it.
@@ -1671,15 +1672,15 @@ TEST_F(GameHudTest, TheSwitchHoldersDrawOneLinePerShownHalfInsideTheZone)
         EXPECT_EQ(text.texts[0].y, 150);
         EXPECT_EQ(text.texts[1].text, std::string(*title) + "2 / Pinos");
         EXPECT_EQ(text.texts[1].y, 165);
-        EXPECT_TRUE(world.Runtime().castleSiege.castleSiegeInfo.has_value());
+        EXPECT_TRUE(world.States().castleSiege.castleSiegeInfo.has_value());
     }
 }
 
 // The other two pairs of bit and side, and a half with +6 at 0, which is not drawn.
 TEST_F(GameHudTest, TheSwitchHoldersMatchEachSideWithItsFlag)
 {
-    world.Runtime().castleSiege.castleSiegeInfo = SwitchHolders();
-    auto& holders = *world.Runtime().castleSiege.castleSiegeInfo;
+    world.States().castleSiege.castleSiegeInfo = SwitchHolders();
+    auto& holders = *world.States().castleSiege.castleSiegeInfo;
     holders[6] = 0;
     Hero().cellX = 200;
     Hero().cellY = 180;
@@ -1708,7 +1709,7 @@ TEST_F(GameHudTest, TheSwitchHoldersAreFreedOutsideTheZone)
          std::array<std::array<std::uint8_t, 2>, 4>{{{149, 200}, {201, 200}, {170, 179}, {170, 231}}})
     {
         SCOPED_TRACE(static_cast<int>(x) * 1000 + y);
-        world.Runtime().castleSiege.castleSiegeInfo = SwitchHolders();
+        world.States().castleSiege.castleSiegeInfo = SwitchHolders();
         Hero().cellX = x;
         Hero().cellY = y;
         text.texts.clear();
@@ -1716,12 +1717,12 @@ TEST_F(GameHudTest, TheSwitchHoldersAreFreedOutsideTheZone)
         const CrtRandom expected = Advanced(random, HudBaseDraws + 2 * SmallLogicalCloseRandoms);
 
         ASSERT_TRUE(Hud(true).HasValue());
-        EXPECT_TRUE(world.Runtime().castleSiege.castleSiegeInfo.has_value());
+        EXPECT_TRUE(world.States().castleSiege.castleSiegeInfo.has_value());
 
         random = CrtRandom(Seed);
         ASSERT_TRUE(Hud().HasValue());
         EXPECT_EQ(random.State(), expected.State());
-        EXPECT_FALSE(world.Runtime().castleSiege.castleSiegeInfo.has_value());
+        EXPECT_FALSE(world.States().castleSiege.castleSiegeInfo.has_value());
         EXPECT_TRUE(text.texts.empty());
     }
 }
@@ -1898,8 +1899,8 @@ TEST_F(GameHudTest, TheEighteenthChildDrawsTheWindowsInItsOrder)
 // A %s without a 0 before the end of the 0x36 bytes would keep reading the heap (Q-C1403): it stops with the address.
 TEST_F(GameHudTest, ASwitchHolderTextWithoutItsZeroCuts)
 {
-    world.Runtime().castleSiege.castleSiegeInfo = SwitchHolders();
-    auto& holders = *world.Runtime().castleSiege.castleSiegeInfo;
+    world.States().castleSiege.castleSiegeInfo = SwitchHolders();
+    auto& holders = *world.States().castleSiege.castleSiegeInfo;
     for (std::size_t at = 0x1b + 8; at < holders.size(); ++at)
         holders.at(at) = 'z';
     Hero().cellX = 170;

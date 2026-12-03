@@ -19,7 +19,7 @@
 #include "Ui/PanelRegistry.h"
 #include "Ui/GameUiContext.h"
 #include "Kernel/OwnInventory.h"
-#include "Kernel/WorldRuntime.h"
+#include "Session/RuntimeStates.h"
 #include "Kernel/WorldState.h"
 #include "FrontEnd/SelectionInventory.h"
 #include "Ui/GameDialogs.h"
@@ -136,14 +136,14 @@ protected:
         sprites.Begin(Screen640);
     }
 
-    Client::Kernel::WorldRuntime& Runtime()
+    Client::Session::RuntimeStates& States()
     {
-        return world->Runtime();
+        return world->States();
     }
 
     Client::Core::Expected<void, std::string> Draw(Client::Ui::Point mouse, bool projecting = false)
     {
-        Client::Kernel::WorldRuntime& runtime = Runtime();
+        Client::Session::RuntimeStates& runtime = States();
         Client::Kernel::ActorState& hero = world->Hero();
         GameHudContext context{.world = *world,
                                .random = random,
@@ -159,13 +159,13 @@ protected:
                                .texts = &texts,
                                .mouse = mouse};
         Client::Ui::PanelRegistry panels(*world, random);
-        return Client::Events::DrawTheEventNpcWindow(context, world->Runtime().events, panels);
+        return Client::Events::DrawTheEventNpcWindow(context, world->States().events, panels);
     }
 
     Client::Core::Expected<void, std::string> Step(std::int32_t x, std::int32_t y)
     {
         const Client::Chat::GameChatContext chat{.world = *world,
-                                                 .chat = world->Runtime().chat,
+                                                 .chat = world->States().chat,
                                                  .random = random,
                                                  .send = [this](Client::Protocol::Outgoing packet)
                                                  { sent.push_back(std::move(packet)); }};
@@ -177,16 +177,16 @@ protected:
                                     .chat = &chat,
                                     .texts = &texts};
         Client::Tests::RegisteredPanel<Client::Events::EventNpcPanels> eventNpcs(
-            *world, world->Runtime().events, world->Runtime().tables,
+            *world, world->States().events, world->States().tables,
             [this](Client::Protocol::Outgoing packet) { sent.push_back(std::move(packet)); });
         Client::Ui::PanelRegistry panels(*world, random);
-        return Client::Events::StepTheEventNpcWindow(context, world->Runtime().events, panels);
+        return Client::Events::StepTheEventNpcWindow(context, world->States().events, panels);
     }
 
     void Open(std::uint8_t kind)
     {
         // Each synthetic world has already gone through the selection (0x5bbe10), like the real game.
-        Client::FrontEnd::ClearSelectionInventory(*world, world->Runtime().chaosMix, random);
+        Client::FrontEnd::ClearSelectionInventory(*world, world->States().chaosMix, random);
         world->Panels().eventNpc = 1;
         world->Panels().eventNpcKind = kind;
         world->Panels().inventory = 1;
@@ -301,8 +301,8 @@ TEST_F(EventNpcWindowTest, TheDevilSquareWindowDrawsItsSquares)
         }
         EXPECT_EQ(random.State(), expected.State());
         EXPECT_EQ(world->GameUi().npcWindowX, 0x104);
-        EXPECT_EQ(Runtime().events.devilSquareLevels[3][0], probe.characterClass == 3 ? 211 : 231);
-        EXPECT_EQ(Runtime().events.devilSquareLevels[3][1], 400);
+        EXPECT_EQ(States().events.devilSquareLevels[3][0], probe.characterClass == 3 ? 211 : 231);
+        EXPECT_EQ(States().events.devilSquareLevels[3][1], 400);
     }
 }
 
@@ -319,7 +319,7 @@ TEST_F(EventNpcWindowTest, TheDevilSquareWindowWithAnItemOrProjecting)
             ExpectColor(quad.color, Color{0.9f, 0.8f, 0.7f, 1.0f});
     }
     EXPECT_EQ(world->GameUi().npcWindowX, 0);
-    EXPECT_EQ(Runtime().events.devilSquareLevels[0][1], 0);
+    EXPECT_EQ(States().events.devilSquareLevels[0][1], 0);
 }
 
 // Blood Castle (0x4000): seven buttons from (285, 170) in steps of 35, 30 high: in gray (0.4, 0.4, 0.5) those not of
@@ -377,7 +377,7 @@ TEST_F(EventNpcWindowTest, TheDevilSquareStepSendsTheEntry)
 {
     Open(0);
     world->OwnCharacter().level = 150;
-    Runtime().events.devilSquareLevels[1] = {131, 180};
+    States().events.devilSquareLevels[1] = {131, 180};
     PutItem(20, 0x1c13, 2);
     ASSERT_TRUE(Step(300, 232).HasValue());
     EXPECT_TRUE(sent.empty());
@@ -407,7 +407,7 @@ TEST_F(EventNpcWindowTest, TheDevilSquareStepWarns)
         sent.clear();
         Open(0);
         world->OwnCharacter().level = level;
-        Runtime().events.devilSquareLevels[1] = {131, 180};
+        States().events.devilSquareLevels[1] = {131, 180};
         world->Mouse().pendingClick = true;
         const auto stepped = Step(300, 232);
         ASSERT_TRUE(stepped.HasValue()) << stepped.Error();
@@ -423,7 +423,7 @@ TEST_F(EventNpcWindowTest, TheDevilSquareStepWarns)
     world = std::make_unique<WorldState>();
     Open(0);
     world->OwnCharacter().level = 150;
-    Runtime().events.devilSquareLevels[1] = {131, 180};
+    States().events.devilSquareLevels[1] = {131, 180};
     world->Mouse().pendingClick = true;
     const auto stepped = Step(300, 232);
     ASSERT_TRUE(stepped.HasValue()) << stepped.Error();

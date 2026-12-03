@@ -11,7 +11,7 @@
 #include "Render/Frame/IScreenReader.h"
 #include "Chat/GameMessages.h"
 #include "Render/Frame/SceneCanvas.h"
-#include "Kernel/WorldRuntime.h"
+#include "Session/RuntimeStates.h"
 #include "Kernel/WorldState.h"
 #include "Ui/GameText.h"
 #include "Ui/GameUiState.h"
@@ -98,7 +98,7 @@ Core::Expected<void, std::string> Screenshots::BeforeTheDraw(const ScreenshotFra
     if (!time.HasValue())
         return Core::Unexpected(std::format("0x6381c7: {}", time.Error()));
     Kernel::WorldState& world = context.world;
-    Kernel::WorldRuntime& runtime = world.Runtime();
+    Session::RuntimeStates& runtime = world.States();
     const std::string_view format = Ui::TextAt(context.texts, ScreenshotText).value_or(std::string_view{});
     std::string fileName = ScreenshotFileName(time.Value(), m_state.counter);
     std::string message = ScreenshotMessage(format, fileName, GroupNameOf(context.texts, context.chosenServer),
@@ -139,7 +139,7 @@ Core::Expected<void, std::string> Screenshots::AfterTheDraw(const ScreenshotFram
     // 0x6385af..0x6385d7: with Shift, the message goes after the read.
     if (pending.shiftDown)
     {
-        if (auto added = Chat::AddGameMessage(context.world, context.world.Runtime().chat, context.measure,
+        if (auto added = Chat::AddGameMessage(context.world, context.world.States().chat, context.measure,
                                               context.screen, {}, pending.message, ScreenshotMessageType);
             !added.HasValue())
             return added;

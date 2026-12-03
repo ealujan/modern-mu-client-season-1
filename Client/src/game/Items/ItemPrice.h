@@ -21,7 +21,7 @@ inline constexpr std::int32_t InventoryPrice = 1;
 inline constexpr std::int32_t RepairPriceMode = 2;
 
 // The two pets' levels, the words at 0x723968 + 0x14 · type that 0x421db0 writes with the A9: 0 (the raven) for the
-// 0x1a05 and 1 (the horse, WorldRuntime::pets) for the 0x1a04. Only 0x422930 reads them.
+// 0x1a05 and 1 (the horse, WorldState::PetStats) for the 0x1a04. Only 0x422930 reads them.
 struct PetPriceLevels
 {
     std::uint16_t raven = 0; // [0x723968]

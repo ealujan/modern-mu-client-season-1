@@ -44,7 +44,7 @@ struct ActorEquipmentContext
     // DAT_0743a170, the hero published at that moment: with it, 0x505820 (0x512ee2). 0x550d10 reads its
     // class and writes its +0x358 (0x40d010).
     Kernel::ActorState& publishedHero;
-    // [0x743a178] and [0x743a17c] (WorldRuntime::fullSetScan): 0x505820 writes them with the published hero, and
+    // [0x743a178] and [0x743a17c] (WorldState::FullSetScan): 0x505820 writes them with the published hero, and
     // 0x550d10 reads them in 0x550990 with whatever is there.
     std::optional<Kernel::Scan505820>& fullSetScan;
     // That of 0x4f2250, which 0x512a30 calls in the middle (0x512bd4). Its random is the table's, and its

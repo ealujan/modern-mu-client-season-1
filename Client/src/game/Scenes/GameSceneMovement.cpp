@@ -1,5 +1,4 @@
 #include "Events/EventsState.h"
-#include "Items/ItemsState.h"
 #include "Maps/MapId.h"
 #include "Pathfinding/PathCell.h"
 #include "Scenes/GameScene.h"
@@ -31,7 +30,7 @@
 #include "Session/ModuleStates.h"
 #include "Session/HeroMovementHooks.h"
 #include "Kernel/WorldMap.h"
-#include "Kernel/WorldRuntime.h"
+#include "Session/RuntimeStates.h"
 #include "Kernel/WorldState.h"
 #include "Ui/Widget.h"
 #include "Ui/GameCursor.h"
@@ -75,7 +74,7 @@ Core::Expected<void, std::string> SaveTheOptionsAndMacros(GameFrame& frame)
     if (frame.session != nullptr)
         if (const auto* chosen = frame.session->ChosenCharacter(); chosen != nullptr)
             chosenSlot = chosen->slot;
-    auto body = Hud::Dialogs::OptionBodyOf(world, world.Runtime().chat, frame.context.cloth->random, chosenSlot);
+    auto body = Hud::Dialogs::OptionBodyOf(world, world.States().chat, frame.context.cloth->random, chosenSlot);
     if (!body.HasValue())
         return Core::Unexpected(std::move(body).Error());
     // 0x61c210 ignores send's return: even if it fails, 0x59ad45 goes on with Macro.txt.
@@ -149,8 +148,8 @@ Core::Expected<void, std::string> StepTheHero(GameFrame& frame)
     // does not set it again.
     Movement::HeroMovementContext context{
         .world = world,
-        .movement = world.Runtime().movement,
-        .floorItems = world.Runtime().items.floor,
+        .movement = world.States().movement,
+        .itemsState = world.States().items,
         .random = frame.context.cloth->random,
         .playerSkeleton = frame.models ? frame.models->SkeletonOf(Tables::PlayerSkeletonModelId) : nullptr,
         .items = frame.items,
@@ -209,7 +208,7 @@ Core::Expected<void, std::string> StepTheFauna(GameFrame& frame)
             : 0;
     Fauna::FaunaStepContext context{world.Fauna(),
                                     world.CurrentMap(),
-                                    world.Runtime().events.storm,
+                                    world.States().events.storm,
                                     hero.position,
                                     hero.animation.action,
                                     hero.safeZone,
@@ -271,7 +270,7 @@ Core::Expected<void, std::string> StepTheLeaves(GameFrame& frame)
             ? static_cast<float>(std::chrono::duration<double, std::milli>(frame.context.clock->Now()).count())
             : 0;
     Weather::GameLeafContext context{world.Leaves(),
-                                     world.Runtime().weather.leaves,
+                                     world.States().weather.leaves,
                                      *terrain.heights,
                                      *terrain.attributes,
                                      hero.position,
@@ -283,9 +282,9 @@ Core::Expected<void, std::string> StepTheLeaves(GameFrame& frame)
                                      CameraState(frame).fixedHeight,
                                      &world.Particles()};
     context.cloudHero = &hero;
-    context.movementSpeed = &world.Runtime().movementSpeed;
+    context.movementSpeed = &world.States().movementSpeed;
     // 0x5304f6: the Crywolf weather (0x5763358), rolled by 0x430510.
-    context.crywolfState = &world.Runtime().weather.crywolf;
+    context.crywolfState = &world.States().weather.crywolf;
     return Weather::StepGameLeaves(context);
 }
 } // namespace Client::Scenes

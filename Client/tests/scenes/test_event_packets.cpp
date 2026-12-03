@@ -40,7 +40,7 @@
 #include "Kernel/NpcGrids.h"
 #include "ChaosMix/ChaosMixState.h"
 #include "Kernel/OwnCharacterRecord.h"
-#include "Kernel/WorldRuntime.h"
+#include "Session/RuntimeStates.h"
 #include "Kernel/BattleScores.h"
 #include "Kernel/WorldState.h"
 #include "Ui/Dialogs.h"
@@ -62,6 +62,7 @@
 #include "Maps/MapId.h"
 #include "Session/SessionContexts.h"
 #include "support/NpcStates.h"
+#include "support/ResetStates.h"
 #include "support/SceneDataFiles.h"
 #include "Chat/ChatRuntime.h"
 #include "Ui/ChatInput.h"
@@ -96,8 +97,8 @@ using Client::Events::EventMapKind;
 using Client::Events::EventMapObject;
 using Client::Events::In::EventPacketContext;
 using Client::Events::In::EventPacketResult;
-using Client::Kernel::WorldRuntime;
 using Client::Kernel::WorldState;
+using Client::Session::RuntimeStates;
 
 constexpr std::size_t BloodCastleNameText = 1146;
 constexpr std::size_t ChaosCastleNameText = 1147;
@@ -250,9 +251,9 @@ protected:
         Hero().key = 0x0123;
     }
 
-    WorldRuntime& Runtime()
+    RuntimeStates& States()
     {
-        return world.Runtime();
+        return world.States();
     }
 
     Client::Kernel::ActorState& Hero()
@@ -263,10 +264,10 @@ protected:
     EventPacketContext Context()
     {
         return EventPacketContext{.world = world,
-                                  .events = world.Runtime().events,
-                                  .chat = world.Runtime().chat,
-                                  .chaosMix = world.Runtime().chaosMix,
-                                  .tables = world.Runtime().tables,
+                                  .events = world.States().events,
+                                  .chat = world.States().chat,
+                                  .chaosMix = world.States().chaosMix,
+                                  .tables = world.States().tables,
                                   .random = random,
                                   .texts = &texts,
                                   .items = &items,
@@ -427,8 +428,8 @@ TEST_F(EventPacketsTest, ClosingForAnEventKeepsTheSeniorBusyWarningAsALocalConti
 
     ASSERT_TRUE(result.HasValue()) << result.Error();
     EXPECT_EQ(world.Panels().delegated.castleSiegeList, 1);
-    ASSERT_FALSE(Runtime().chat.log.entries.empty());
-    EXPECT_EQ(Runtime().chat.log.entries.back().text, "la caja sigue ocupada");
+    ASSERT_FALSE(States().chat.log.entries.empty());
+    EXPECT_EQ(States().chat.log.entries.back().text, "la caja sigue ocupada");
     EXPECT_TRUE(worldPackets.empty());
     CrtRandom expected(1);
     expected.Discard(2);
@@ -445,19 +446,19 @@ TEST_F(EventPacketsTest, TheEventStateSetsTheStormAndPutsTheBirdsAway)
     {
         SCOPED_TRACE(map);
         world.CurrentMap() = Client::Maps::MapId{map};
-        Runtime().events.storm = 7;
+        States().events.storm = 7;
         world.Fauna().Birds()[3].active = 1;
         world.Fauna().Birds()[39].active = 1;
         Applied(Events::EventState{.state = 1, .event = 2});
-        EXPECT_EQ(Runtime().events.storm, 7);
+        EXPECT_EQ(States().events.storm, 7);
         EXPECT_EQ(world.Fauna().Birds()[3].active, 0);
         EXPECT_EQ(world.Fauna().Birds()[39].active, 0);
         Applied(Events::EventState{.state = 1, .event = 1});
-        EXPECT_EQ(Runtime().events.storm, 1);
+        EXPECT_EQ(States().events.storm, 1);
         Applied(Events::EventState{.state = 5, .event = 3});
-        EXPECT_EQ(Runtime().events.storm, 3);
+        EXPECT_EQ(States().events.storm, 3);
         Applied(Events::EventState{.state = 0, .event = 3});
-        EXPECT_EQ(Runtime().events.storm, 0);
+        EXPECT_EQ(States().events.storm, 0);
     }
 }
 
@@ -547,7 +548,7 @@ TEST_F(EventPacketsTest, TheItemAcquiredNoticeNamesTheItemAndItsOwner)
         other.name[i] = static_cast<std::byte>(name[i]);
 
     Applied(Events::ItemAcquired{.key = 0x0123, .item = 0x1fffe001, .level = 1});
-    EXPECT_TRUE(Runtime().chat.log.entries.empty());
+    EXPECT_TRUE(States().chat.log.entries.empty());
 
     struct Case
     {
@@ -566,17 +567,17 @@ TEST_F(EventPacketsTest, TheItemAcquiredNoticeNamesTheItemAndItsOwner)
     {
         SCOPED_TRACE(test.item);
         Applied(Events::ItemAcquired{.key = 0x0456, .item = test.item, .level = test.level});
-        ASSERT_FALSE(Runtime().chat.log.entries.empty());
-        EXPECT_EQ(Runtime().chat.log.entries.front().name, "Brezal");
-        EXPECT_EQ(Runtime().chat.log.entries.front().text, test.text);
-        EXPECT_EQ(Runtime().chat.log.entries.front().type, Client::Ui::SystemMessage);
+        ASSERT_FALSE(States().chat.log.entries.empty());
+        EXPECT_EQ(States().chat.log.entries.front().name, "Brezal");
+        EXPECT_EQ(States().chat.log.entries.front().text, test.text);
+        EXPECT_EQ(States().chat.log.entries.front().type, Client::Ui::SystemMessage);
     }
     // 0x5110d0 without the key (and with one from 0x8000, by the MOVSX) gives 400, with no name.
     for (const std::uint16_t key : {std::uint16_t{0x0789}, std::uint16_t{0x8456}})
     {
         Applied(Events::ItemAcquired{.key = key, .item = 0x0001, .level = 0});
-        EXPECT_EQ(Runtime().chat.log.entries.front().name, "");
-        EXPECT_EQ(Runtime().chat.log.entries.front().text, "Espada obtuvo");
+        EXPECT_EQ(States().chat.log.entries.front().name, "");
+        EXPECT_EQ(States().chat.log.entries.front().text, "Espada obtuvo");
     }
 }
 
@@ -596,7 +597,7 @@ TEST_F(EventPacketsTest, TheItemAcquiredNoticeCutsWithoutTheItemsOrOutsideItsBuf
     texts = Client::Tests::MakeTextTable(longTexts);
     // "Espada" and 86: 92 in the first, and with " obtuvo" 99 and the '\0' in the second: they fit exactly.
     Applied(Events::ItemAcquired{.key = 0x0456, .item = 0x2001, .level = 0});
-    EXPECT_EQ(Runtime().chat.log.entries.front().text.size(), 99u);
+    EXPECT_EQ(States().chat.log.entries.front().text.size(), 99u);
     // With "+Habil" and "+Opcion", 105 do not fit in the first.
     const std::string strcat = Cut(Events::ItemAcquired{.key = 0x0456, .item = 0xe001, .level = 0});
     EXPECT_NE(strcat.find("0x4d6b1f"), std::string::npos) << strcat;
@@ -635,15 +636,15 @@ TEST_F(EventPacketsTest, TheDevilSquareEntryClosesTheOpenWindow)
     world.Panels().eventNpc = 1;
     world.Panels().inventory = 1;
     {
-        Client::Tests::RegisteredPanel<Client::Events::EventNpcPanels> unwired(world, world.Runtime().events,
-                                                                               world.Runtime().tables, nullptr);
+        Client::Tests::RegisteredPanel<Client::Events::EventNpcPanels> unwired(world, world.States().events,
+                                                                               world.States().tables, nullptr);
         const std::string cut = Cut(Events::DevilSquareEntryResult{3});
         EXPECT_NE(cut.find("0x657ab0(0x1000)"), std::string::npos) << cut;
     }
 
     int sent = 0;
     Client::Tests::RegisteredPanel<Client::Events::EventNpcPanels> eventNpcs(
-        world, world.Runtime().events, world.Runtime().tables,
+        world, world.States().events, world.States().tables,
         [&sent](Client::Protocol::Outgoing /*packet*/) { ++sent; });
     const auto applied = Client::Events::In::ApplyEventPacket(Events::DevilSquareEntryResult{3}, Context());
     ASSERT_TRUE(applied.HasValue()) << applied.Error();
@@ -792,19 +793,19 @@ TEST_F(EventPacketsTest, TheCountdownStartsOnlyWithTheEventObject)
     for (const std::int32_t map : OutsideMaps)
     {
         world.CurrentMap() = Client::Maps::MapId{map};
-        Runtime().events.eventObject.reset();
+        States().events.eventObject.reset();
         Applied(Events::EventCountdown{.type = 3});
-        EXPECT_FALSE(Runtime().events.eventObject.has_value());
+        EXPECT_FALSE(States().events.eventObject.has_value());
     }
     for (const auto& [map, kind] : {std::pair{9, EventMapKind::DevilSquare}, std::pair{32, EventMapKind::DevilSquare},
                                     std::pair{11, EventMapKind::BloodCastle}, std::pair{18, EventMapKind::ChaosCastle}})
     {
         SCOPED_TRACE(map);
         world.CurrentMap() = Client::Maps::MapId{static_cast<std::int32_t>(map)};
-        Runtime().events.eventObject = EventMapObject{.kind = kind};
+        States().events.eventObject = EventMapObject{.kind = kind};
         Applied(Events::EventCountdown{.type = 3});
-        EXPECT_EQ(Runtime().events.eventObject->field08, 4);
-        EXPECT_EQ(Runtime().events.eventObject->field0c, 123456);
+        EXPECT_EQ(States().events.eventObject->field08, 4);
+        EXPECT_EQ(States().events.eventObject->field0c, 123456);
     }
 }
 
@@ -878,11 +879,11 @@ TEST_F(EventPacketsTest, TheResultsFillTheEventObjectAndPushTheirDialog)
         scores[index] = static_cast<std::byte>(index + 1);
     for (const std::int32_t map : DevilSquareMaps)
     {
-        Runtime() = WorldRuntime{};
+        Client::Tests::ResetStates(world);
         world.CurrentMap() = Client::Maps::MapId{map};
-        Runtime().events.eventObject = EventMapObject{.kind = EventMapKind::DevilSquare};
+        States().events.eventObject = EventMapObject{.kind = EventMapKind::DevilSquare};
         Applied(Events::EventResult{.rank = 3, .count = 2, .scores = scores});
-        const EventMapObject& event = *Runtime().events.eventObject;
+        const EventMapObject& event = *States().events.eventObject;
         EXPECT_EQ(event.field24, 2);
         EXPECT_EQ(event.field28, 3);
         EXPECT_EQ(event.field2c[0], 0x04030201);
@@ -901,15 +902,15 @@ TEST_F(EventPacketsTest, TheResultsFillTheEventObjectAndPushTheirDialog)
         for (const int map : maps)
         {
             SCOPED_TRACE(map);
-            Runtime() = WorldRuntime{};
+            Client::Tests::ResetStates(world);
             world.CurrentMap() = Client::Maps::MapId{map};
-            Runtime().events.eventObject = EventMapObject{.kind = kind};
+            States().events.eventObject = EventMapObject{.kind = kind};
             Applied(Events::EventResult{.rank = 5, .count = 1, .scores = scores});
             EXPECT_EQ(world.Dialogs().current, 0);
             Applied(Events::EventResult{.rank = 5, .count = count, .scores = scores});
-            EXPECT_EQ(Runtime().events.eventObject->field24, 5);
-            EXPECT_EQ(Runtime().events.eventObject->field2c[5], 0x18171615);
-            EXPECT_EQ(Runtime().events.eventObject->field2c[6], 0);
+            EXPECT_EQ(States().events.eventObject->field24, 5);
+            EXPECT_EQ(States().events.eventObject->field2c[5], 0x18171615);
+            EXPECT_EQ(States().events.eventObject->field2c[6], 0);
             EXPECT_EQ(world.Dialogs().current, dialog);
             EXPECT_EQ(world.DialogBox().buttons[0].y, 0x82);
         }
@@ -924,23 +925,23 @@ TEST_F(EventPacketsTest, TheResultsThatOverflowTheObjectAreDiscarded)
     for (const std::int32_t map : DevilSquareMaps)
     {
         SCOPED_TRACE(map);
-        Runtime() = WorldRuntime{};
+        Client::Tests::ResetStates(world);
         world.CurrentMap() = Client::Maps::MapId{map};
-        Runtime().events.eventObject = EventMapObject{.kind = EventMapKind::DevilSquare};
-        Runtime().events.eventObject->field2c[0] = 0x55;
+        States().events.eventObject = EventMapObject{.kind = EventMapKind::DevilSquare};
+        States().events.eventObject->field2c[0] = 0x55;
         const std::string overflow = Discarded(
             Events::EventResult{.rank = 1, .count = 12, .scores = std::vector<std::byte>(12 * 24, std::byte{7})});
         EXPECT_NE(overflow.find("Q-C1324"), std::string::npos) << overflow;
-        EXPECT_EQ(Runtime().events.eventObject->field24, 12);
-        EXPECT_EQ(Runtime().events.eventObject->field28, 1);
-        EXPECT_EQ(Runtime().events.eventObject->field2c[0], 0x55);
+        EXPECT_EQ(States().events.eventObject->field24, 12);
+        EXPECT_EQ(States().events.eventObject->field28, 1);
+        EXPECT_EQ(States().events.eventObject->field2c[0], 0x55);
         EXPECT_EQ(world.DialogBox().buttons[0].y, 0x104);
         EXPECT_EQ(world.Dialogs().current, 0);
         const std::string shorter =
             Discarded(Events::EventResult{.rank = 1, .count = 2, .scores = std::vector<std::byte>(24, std::byte{7})});
         EXPECT_NE(shorter.find("0x40bd97"), std::string::npos) << shorter;
-        EXPECT_EQ(Runtime().events.eventObject->field24, 2);
-        EXPECT_EQ(Runtime().events.eventObject->field2c[0], 0x55);
+        EXPECT_EQ(States().events.eventObject->field24, 2);
+        EXPECT_EQ(States().events.eventObject->field2c[0], 0x55);
         EXPECT_EQ(world.Dialogs().current, 0);
     }
     for (const auto& [kind, count, where, map] :
@@ -948,18 +949,18 @@ TEST_F(EventPacketsTest, TheResultsThatOverflowTheObjectAreDiscarded)
           std::tuple{EventMapKind::ChaosCastle, std::uint8_t{0xfe}, "0x404e0a", 18}})
     {
         SCOPED_TRACE(map);
-        Runtime() = WorldRuntime{};
+        Client::Tests::ResetStates(world);
         world.CurrentMap() = Client::Maps::MapId{static_cast<std::int32_t>(map)};
-        Runtime().events.eventObject = EventMapObject{.kind = kind};
+        States().events.eventObject = EventMapObject{.kind = kind};
         const std::string shorter =
             Discarded(Events::EventResult{.rank = 4, .count = count, .scores = std::vector<std::byte>(23)});
         EXPECT_NE(shorter.find(where), std::string::npos) << shorter;
-        EXPECT_EQ(Runtime().events.eventObject->field24, 4);
+        EXPECT_EQ(States().events.eventObject->field24, 4);
         EXPECT_EQ(world.Dialogs().current, 0);
     }
     for (const std::int32_t map : {0, 2})
     {
-        Runtime() = WorldRuntime{};
+        Client::Tests::ResetStates(world);
         world.CurrentMap() = Client::Maps::MapId{map};
         const EventPacketResult result =
             Applied(Events::EventResult{.rank = 1, .count = 12, .scores = std::vector<std::byte>(5)});
@@ -977,21 +978,21 @@ TEST_F(EventPacketsTest, TheChipInfoOpensTheChipWindow)
     for (const std::int32_t map : {0, 2})
     {
         SCOPED_TRACE(map);
-        Runtime() = WorldRuntime{};
+        Client::Tests::ResetStates(world);
         world.CurrentMap() = Client::Maps::MapId{map};
         const std::uint32_t closed = AfterClosingAll();
         Applied(Events::EventChipInfo{.type = 0, .count = 0xfffe, .muto = std::array<std::uint16_t, 3>{1, 2, 3}});
         EXPECT_EQ(random.State(), closed);
         EXPECT_EQ(world.Panels().field78abb00, 1);
         EXPECT_EQ(world.Panels().field78abb04, -2);
-        EXPECT_EQ(Runtime().events.mutoNumbers, (std::array<std::uint16_t, 3>{1, 2, 3}));
+        EXPECT_EQ(States().events.mutoNumbers, (std::array<std::uint16_t, 3>{1, 2, 3}));
         Applied(Events::EventChipInfo{.type = 0, .count = 4, .muto = std::array<std::uint16_t, 3>{4, 0xffff, 6}});
-        EXPECT_EQ(Runtime().events.mutoNumbers, (std::array<std::uint16_t, 3>{1, 2, 3}));
+        EXPECT_EQ(States().events.mutoNumbers, (std::array<std::uint16_t, 3>{1, 2, 3}));
         Applied(Events::EventChipInfo{.type = 1, .count = 9});
         EXPECT_EQ(world.Panels().field78abb00, 2);
         EXPECT_EQ(world.Panels().field78abb04, 9);
 
-        Runtime().events.serial[0] = std::byte{0x55};
+        States().events.serial[0] = std::byte{0x55};
         world.GameUi().chatOpen = true;
         world.ChatInput().messageBuffer[0] = 'a';
         world.ChatInput().messageLength = 1;
@@ -999,7 +1000,7 @@ TEST_F(EventPacketsTest, TheChipInfoOpensTheChipWindow)
         const std::uint32_t closedAgain = AfterClosingAll();
         Applied(Events::EventChipInfo{.type = 2, .count = 1});
         EXPECT_EQ(world.Panels().field78abb00, 3);
-        EXPECT_EQ(Runtime().events.serial[0], std::byte{0});
+        EXPECT_EQ(States().events.serial[0], std::byte{0});
         EXPECT_FALSE(world.GameUi().chatOpen);
         EXPECT_EQ(world.ChatInput().messageBuffer[0], '\0');
         EXPECT_EQ(world.ChatInput().messageLength, 0);
@@ -1016,16 +1017,16 @@ TEST_F(EventPacketsTest, TheChipInfoWithoutTheMutoNumbersIsDiscarded)
     for (const std::int32_t map : {0, 2})
     {
         SCOPED_TRACE(map);
-        Runtime() = WorldRuntime{};
+        Client::Tests::ResetStates(world);
         world.CurrentMap() = Client::Maps::MapId{map};
-        Runtime().events.mutoNumbers = {4, 5, 6};
+        States().events.mutoNumbers = {4, 5, 6};
         const std::uint32_t closed = AfterClosingAll();
         const std::string discarded = Discarded(Events::EventChipInfo{.type = 0, .count = 7});
         EXPECT_NE(discarded.find("0x4dd92c"), std::string::npos) << discarded;
         EXPECT_EQ(random.State(), closed);
         EXPECT_EQ(world.Panels().field78abb00, 1);
         EXPECT_EQ(world.Panels().field78abb04, 7);
-        EXPECT_EQ(Runtime().events.mutoNumbers, (std::array<std::uint16_t, 3>{4, 5, 6}));
+        EXPECT_EQ(States().events.mutoNumbers, (std::array<std::uint16_t, 3>{4, 5, 6}));
     }
 }
 
@@ -1038,9 +1039,9 @@ TEST_F(EventPacketsTest, TheChipCountAndTheMutoNumbers)
     Applied(Events::EventChipCount{0x7fff});
     EXPECT_EQ(world.Panels().field78abb04, 0x7fff);
     Applied(Events::MutoNumbers{{7, 8, 9}});
-    EXPECT_EQ(Runtime().events.mutoNumbers, (std::array<std::uint16_t, 3>{7, 8, 9}));
+    EXPECT_EQ(States().events.mutoNumbers, (std::array<std::uint16_t, 3>{7, 8, 9}));
     Applied(Events::MutoNumbers{{0xffff, 8, 9}});
-    EXPECT_EQ(Runtime().events.mutoNumbers, (std::array<std::uint16_t, 3>{7, 8, 9}));
+    EXPECT_EQ(States().events.mutoNumbers, (std::array<std::uint16_t, 3>{7, 8, 9}));
 }
 
 // ----- 99 (0x4e4a40).
@@ -1123,7 +1124,7 @@ TEST_F(EventPacketsTest, TheBloodCastlePlayStateTurnsThePlayersAndGivesTheWeapon
     {
         SCOPED_TRACE(map);
         world.CurrentMap() = Client::Maps::MapId{map};
-        Runtime().events.eventObject = EventMapObject{.kind = EventMapKind::BloodCastle};
+        States().events.eventObject = EventMapObject{.kind = EventMapKind::BloodCastle};
         Client::Kernel::ActorState& other = world.Actors()[7];
         other.alive = true;
         other.type = Client::Tables::PlayerSkeletonModel;
@@ -1143,19 +1144,19 @@ TEST_F(EventPacketsTest, TheBloodCastlePlayStateTurnsThePlayersAndGivesTheWeapon
         EXPECT_EQ(monster.angles.z, 0.0f);
         EXPECT_EQ(started.sounds, std::vector<Client::Audio::SoundId>{Client::Audio::SoundId{0x8b}});
         EXPECT_EQ(world.LastSoundId(), Client::Audio::SoundId{0x8b});
-        const EventMapObject& event = *Runtime().events.eventObject;
+        const EventMapObject& event = *States().events.eventObject;
         EXPECT_EQ(event.field10, 1);
         EXPECT_EQ(event.field14, (std::array<std::int32_t, 4>{900, 300, 40, 2}));
         EXPECT_EQ(Hero().byte360, 2);
         EXPECT_EQ(other.byte360, 0);
 
         Applied(Events::EventPlayState{.state = 4, .weaponOwner = 0xffff, .weapon = 1});
-        EXPECT_EQ(Runtime().events.eventObject->field10, 5);
+        EXPECT_EQ(States().events.eventObject->field10, 5);
         EXPECT_EQ(Hero().byte360, 2);
 
         const EventPacketResult reset = Applied(Events::EventPlayState{.state = 2});
-        EXPECT_EQ(Runtime().events.eventObject->field10, 0);
-        EXPECT_EQ(Runtime().events.eventObject->field14, (std::array<std::int32_t, 4>{-1, -1, -1, -1}));
+        EXPECT_EQ(States().events.eventObject->field10, 0);
+        EXPECT_EQ(States().events.eventObject->field14, (std::array<std::int32_t, 4>{-1, -1, -1, -1}));
         EXPECT_EQ(reset.stoppedSounds, std::vector<Client::Audio::SoundId>{Client::Audio::SoundId{0x8b}});
 
         Applied(Events::EventPlayState{.state = 3});
@@ -1163,7 +1164,7 @@ TEST_F(EventPacketsTest, TheBloodCastlePlayStateTurnsThePlayersAndGivesTheWeapon
         EXPECT_EQ(world.ObjectCollapse().type, 0x24);
         EXPECT_EQ(world.ObjectCollapse().counter, 0x14);
         Applied(Events::EventPlayState{.state = 5});
-        EXPECT_EQ(Runtime().events.eventObject->field10, 0);
+        EXPECT_EQ(States().events.eventObject->field10, 0);
     }
 }
 
@@ -1171,7 +1172,7 @@ TEST_F(EventPacketsTest, TheBloodCastlePlayStateTurnsThePlayersAndGivesTheWeapon
 TEST_F(EventPacketsTest, TheWeaponWithoutItsOwnerGoesToTheFourHundredth)
 {
     world.CurrentMap() = Client::Maps::MapId{11};
-    Runtime().events.eventObject = EventMapObject{.kind = EventMapKind::BloodCastle};
+    States().events.eventObject = EventMapObject{.kind = EventMapKind::BloodCastle};
     Hero().byte360 = 1;
     Applied(Events::EventPlayState{.state = 1, .weaponOwner = 0x0777, .weapon = 3});
     EXPECT_EQ(Hero().byte360, 0);
@@ -1182,7 +1183,7 @@ TEST_F(EventPacketsTest, TheWeaponWithoutItsOwnerGoesToTheFourHundredth)
 TEST_F(EventPacketsTest, TheGateTurnNeedsThePlayerSkeleton)
 {
     world.CurrentMap() = Client::Maps::MapId{11};
-    Runtime().events.eventObject = EventMapObject{.kind = EventMapKind::BloodCastle};
+    States().events.eventObject = EventMapObject{.kind = EventMapKind::BloodCastle};
     auto context = Context();
     context.playerSkeleton = nullptr;
     const auto applied = Client::Events::In::ApplyEventPacket(Events::EventPlayState{.state = 0}, context);
@@ -1199,26 +1200,26 @@ TEST_F(EventPacketsTest, TheChaosCastlePlayStateCollapsesItsRings)
     for (const std::int32_t map : ChaosCastleMaps)
     {
         SCOPED_TRACE(map);
-        Runtime() = WorldRuntime{};
+        Client::Tests::ResetStates(world);
         world.CurrentMap() = Client::Maps::MapId{map};
-        Runtime().events.eventObject = EventMapObject{.kind = EventMapKind::ChaosCastle};
+        States().events.eventObject = EventMapObject{.kind = EventMapKind::ChaosCastle};
         terrain.attributes = std::make_unique<Client::Data::Terrain::TerrainAttributes>();
-        Runtime().events.chaosCastleTrapArmed = 0;
-        Runtime().events.chaosCastleArea = 0;
+        States().events.chaosCastleTrapArmed = 0;
+        States().events.chaosCastleArea = 0;
         world.GameUi().chatOpen = true;
         Hero().byte360 = 0;
 
         const EventPacketResult started = Applied(Events::EventPlayState{.state = 5});
-        EXPECT_EQ(Runtime().events.chaosCastleTrapArmed, 1);
-        EXPECT_EQ(Runtime().events.chaosCastleArea, 0xff);
+        EXPECT_EQ(States().events.chaosCastleTrapArmed, 1);
+        EXPECT_EQ(States().events.chaosCastleArea, 0xff);
         EXPECT_FALSE(world.GameUi().chatOpen);
         EXPECT_EQ(Hero().animation.action, 0xc0);
         EXPECT_EQ(started.stoppedSounds, std::vector<Client::Audio::SoundId>{Client::Audio::SoundId{0x9e}});
         EXPECT_EQ(started.sounds, std::vector<Client::Audio::SoundId>{Client::Audio::SoundId{0x99}});
 
         Applied(Events::EventPlayState{.state = 6, .remaining = 50, .weaponOwner = 0x0123, .weapon = 2});
-        EXPECT_EQ(Runtime().events.eventObject->field10, 7);
-        EXPECT_EQ(Runtime().events.eventObject->field14[1], 50);
+        EXPECT_EQ(States().events.eventObject->field10, 7);
+        EXPECT_EQ(States().events.eventObject->field14[1], 50);
         EXPECT_EQ(Hero().byte360, 0);
 
         Applied(Events::EventPlayState{.state = 8});
@@ -1226,10 +1227,10 @@ TEST_F(EventPacketsTest, TheChaosCastlePlayStateCollapsesItsRings)
         const std::array<std::uint8_t, 3> areas{0, 3, 6};
         for (std::uint8_t step = 0; step < 3; ++step)
         {
-            Runtime().events.chaosCastleArea = areas[step];
+            States().events.chaosCastleArea = areas[step];
             const EventPacketResult collapsed =
                 Applied(Events::EventPlayState{.state = static_cast<std::uint8_t>(8 + step)});
-            EXPECT_EQ(Runtime().events.chaosCastleArea, areas[step] + 1);
+            EXPECT_EQ(States().events.chaosCastleArea, areas[step] + 1);
             EXPECT_EQ(Client::Maps::Number(world.ObjectCollapse().map), map);
             EXPECT_EQ(world.ObjectCollapse().type, 1);
             EXPECT_EQ(world.ObjectCollapse().counter, 0x28);
@@ -1245,7 +1246,7 @@ TEST_F(EventPacketsTest, TheChaosCastlePlayStateCollapsesItsRings)
         EXPECT_EQ(Cell(0x28, 0x50), 8);
 
         const EventPacketResult ended = Applied(Events::EventPlayState{.state = 7});
-        EXPECT_EQ(Runtime().events.eventObject->field10, 0);
+        EXPECT_EQ(States().events.eventObject->field10, 0);
         EXPECT_EQ(ended.stoppedSounds, std::vector<Client::Audio::SoundId>{Client::Audio::SoundId{0x99}});
         EXPECT_EQ(ended.sounds,
                   (std::vector<Client::Audio::SoundId>{Client::Audio::SoundId{0x9e}, Client::Audio::SoundId{0x9f}}));
@@ -1258,17 +1259,17 @@ TEST_F(EventPacketsTest, ThePlayStateOutsideTheCastlesDoesNothing)
     for (const std::int32_t map : DevilSquareMaps)
     {
         world.CurrentMap() = Client::Maps::MapId{map};
-        Runtime().events.eventObject = EventMapObject{.kind = EventMapKind::DevilSquare};
+        States().events.eventObject = EventMapObject{.kind = EventMapKind::DevilSquare};
         const EventPacketResult result =
             Applied(Events::EventPlayState{.state = 0, .weaponOwner = 0x0123, .weapon = 1});
         EXPECT_TRUE(result.sounds.empty());
-        EXPECT_EQ(Runtime().events.eventObject->field10, 0);
+        EXPECT_EQ(States().events.eventObject->field10, 0);
     }
     for (const std::int32_t map : OutsideMaps)
     {
         SCOPED_TRACE(map);
         world.CurrentMap() = Client::Maps::MapId{map};
-        Runtime().events.eventObject.reset();
+        States().events.eventObject.reset();
         for (std::uint8_t state = 0; state <= 10; ++state)
         {
             const EventPacketResult result = Applied(Events::EventPlayState{.state = state});
@@ -1276,7 +1277,7 @@ TEST_F(EventPacketsTest, ThePlayStateOutsideTheCastlesDoesNothing)
         }
         EXPECT_EQ(Hero().animation.action, 0);
         EXPECT_EQ(Client::Maps::Number(world.ObjectCollapse().map), -1);
-        EXPECT_EQ(Runtime().events.chaosCastleTrapArmed, 1);
+        EXPECT_EQ(States().events.chaosCastleTrapArmed, 1);
     }
 }
 
@@ -1289,7 +1290,7 @@ TEST_F(EventPacketsTest, TheSerialResultShowsItsNoticeAndKeepsTheData)
     serial.data[0x3f] = std::byte{0x77};
     Applied(serial);
     ExpectMessageBox("serie cuatro");
-    EXPECT_EQ(Runtime().events.serial[0x3f], std::byte{0x77});
+    EXPECT_EQ(States().events.serial[0x3f], std::byte{0x77});
     ResetTheBox();
     serial.result = 5;
     Applied(serial);
@@ -1299,7 +1300,7 @@ TEST_F(EventPacketsTest, TheSerialResultShowsItsNoticeAndKeepsTheData)
     serial.data[0] = std::byte{0x11};
     Applied(serial);
     EXPECT_EQ(world.Dialogs().current, 0);
-    EXPECT_EQ(Runtime().events.serial[0], std::byte{0x11});
+    EXPECT_EQ(States().events.serial[0], std::byte{0x11});
 }
 
 // 0x4e4ad4: 0x5b, 0x5c and 0x5d with 0, 1 and 2.
@@ -1319,17 +1320,17 @@ TEST_F(EventPacketsTest, TheEventSoundPlaysItsSound)
 TEST_F(EventPacketsTest, TheJewelResultsSayTheirMessageAndReturnToTheChoice)
 {
     Applied(Events::JewelMixResult{.subcode = Client::Protocol::JewelMix::MixSubcode, .result = 0});
-    ASSERT_FALSE(Runtime().chat.log.entries.empty());
-    EXPECT_EQ(Runtime().chat.log.entries.front().text, "mezclapara permitida% d veces");
+    ASSERT_FALSE(States().chat.log.entries.empty());
+    EXPECT_EQ(States().chat.log.entries.front().text, "mezclapara permitida% d veces");
     EXPECT_EQ(world.Dialogs().current, 0xa2);
     Applied(Events::JewelMixResult{.subcode = Client::Protocol::JewelMix::MixSubcode, .result = 4});
-    EXPECT_EQ(Runtime().chat.log.entries.front().text, "faltan");
-    Runtime().chaosMix.jewels.mode = 1;
+    EXPECT_EQ(States().chat.log.entries.front().text, "faltan");
+    States().chaosMix.jewels.mode = 1;
     Applied(Events::JewelMixResult{.subcode = Client::Protocol::JewelMix::UnmixSubcode, .result = 5});
-    EXPECT_EQ(Runtime().chat.log.entries.front().text, "deshacepara permitida% d veces");
+    EXPECT_EQ(States().chat.log.entries.front().text, "deshacepara permitida% d veces");
     EXPECT_EQ(world.Dialogs().current, 0xa4);
     Applied(Events::JewelMixResult{.subcode = Client::Protocol::JewelMix::UnmixSubcode, .result = 7});
-    EXPECT_EQ(Runtime().chat.log.entries.front().text, "sin lugar");
+    EXPECT_EQ(States().chat.log.entries.front().text, "sin lugar");
     EXPECT_TRUE(worldPackets.empty());
 
     world.Dialogs() = {};
@@ -1340,9 +1341,9 @@ TEST_F(EventPacketsTest, TheJewelResultsSayTheirMessageAndReturnToTheChoice)
     Applied(Events::JewelMixResult{.subcode = Client::Protocol::JewelMix::MixSubcode, .result = 1});
     EXPECT_EQ(world.Dialogs().current, 0x55);
     EXPECT_EQ(world.Dialogs().pending, 0xa6);
-    const std::size_t entries = Runtime().chat.log.entries.size();
+    const std::size_t entries = States().chat.log.entries.size();
     Applied(Events::JewelMixResult{.subcode = Client::Protocol::JewelMix::MixSubcode, .result = 9});
-    EXPECT_EQ(Runtime().chat.log.entries.size(), entries);
+    EXPECT_EQ(States().chat.log.entries.size(), entries);
 }
 
 // ----- BD 00 (0x42fe80), in Crywolf (34) and against the ASM only.
@@ -1482,7 +1483,7 @@ TEST_F(EventPacketsTest, TheCrywolfInterfacePacketsWriteOnAnyMap)
         SCOPED_TRACE(map);
         world.CurrentMap() = Client::Maps::MapId{map};
         world.Crywolf() = {};
-        Runtime().chaosMix.field7d2dc9d = 0;
+        States().chaosMix.field7d2dc9d = 0;
         Client::Kernel::CrywolfInterface& ui = world.Crywolf().ui;
         EXPECT_EQ(ui.altars, (std::array<std::uint8_t, 5>{2, 2, 2, 2, 2}));
         Applied(Events::CrywolfAltars{.light = 0x60, .altars = {0x11, 0x12, 1, 0x13, 0}});
@@ -1500,7 +1501,7 @@ TEST_F(EventPacketsTest, TheCrywolfInterfacePacketsWriteOnAnyMap)
         EXPECT_EQ(ui.rankingClasses[2], 0x08);
         EXPECT_EQ(std::string(ui.rankingNames[2].data()), "LoboGris01");
         Applied(Events::CrywolfChaosBox{.value = 7});
-        EXPECT_EQ(Runtime().chaosMix.field7d2dc9d, 7);
+        EXPECT_EQ(States().chaosMix.field7d2dc9d, 7);
         ranking.entries.front().place = 0;
         ranking.entries.front().score = 70;
         ranking.entries.push_back({.place = 5, .name = {'Z'}, .score = 60, .classByte = 0x10});
@@ -1558,7 +1559,7 @@ TEST_F(EventPacketsTest, TheFailedCrywolfContractStandsTheHeroUp)
         {
             SCOPED_TRACE(map);
             SCOPED_TRACE(level);
-            Runtime() = WorldRuntime{};
+            Client::Tests::ResetStates(world);
             world.SetHero(0);
             world.CurrentMap() = Client::Maps::MapId{map};
             world.Crywolf().stage = 3;
@@ -1598,7 +1599,7 @@ TEST_F(EventPacketsTest, TheSignedCrywolfContractSitsTheHero)
     for (const std::int32_t map : {0, 2, 34})
     {
         SCOPED_TRACE(map);
-        Runtime() = WorldRuntime{};
+        Client::Tests::ResetStates(world);
         world.SetHero(0);
         world.CurrentMap() = Client::Maps::MapId{map};
         world.Crywolf().stage = 4;
@@ -1624,7 +1625,7 @@ TEST_F(EventPacketsTest, TheSignedCrywolfContractSitsTheHero)
     for (const std::uint16_t key : {std::uint16_t{0x141}, std::uint16_t{0x13b}})
     {
         SCOPED_TRACE(key);
-        Runtime() = WorldRuntime{};
+        Client::Tests::ResetStates(world);
         world.CurrentMap() = Client::Maps::MapId{34};
         world.Crywolf().stage = 3;
         Hero().flags7c = 1;
@@ -1709,8 +1710,8 @@ TEST_F(EventPacketsTest, TheSoccerScoreSharesTheWarPointsAndEmitsOnTheRawHeroCel
     EXPECT_EQ(std::string(soccer.firstName.data()), "Azulesxy");
     EXPECT_EQ(std::string(soccer.secondName.data()), "Rojo");
     EXPECT_TRUE(soccer.active);
-    EXPECT_EQ(Runtime().events.battleScores.ours, 2);
-    EXPECT_EQ(Runtime().events.battleScores.theirs, 1);
+    EXPECT_EQ(States().events.battleScores.ours, 2);
+    EXPECT_EQ(States().events.battleScores.theirs, 1);
     Events::SoccerScore none = score;
     none.firstScore = 0xff;
     Applied(none);
@@ -1792,9 +1793,9 @@ TEST_F(EventPacketsTest, TheServerCommandFiveOpensTheAnswersDialog)
     for (const std::int32_t map : {0, 2})
     {
         SCOPED_TRACE(map);
-        Runtime() = WorldRuntime{};
+        Client::Tests::ResetStates(world);
         world.CurrentMap() = Client::Maps::MapId{map};
-        Runtime().tables.dialogs = table;
+        States().tables.dialogs = table;
         for (const std::uint8_t index : {std::uint8_t{0xc7}, std::uint8_t{3}})
         {
             SCOPED_TRACE(int{index});
@@ -1823,7 +1824,7 @@ TEST_F(EventPacketsTest, TheServerCommandFiveOpensTheAnswersDialog)
         EXPECT_EQ(world.Dialogs().current, 0);
         EXPECT_EQ(world.DialogBox().dialogIndex, -1);
     }
-    Runtime().tables.dialogs.clear();
+    States().tables.dialogs.clear();
     EXPECT_NE(Cut(Events::ServerCommand{.command = 5, .value5 = 3}).find("Dialog.bmd"), std::string::npos);
 }
 } // namespace

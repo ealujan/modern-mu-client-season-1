@@ -177,7 +177,7 @@ public:
         return {};
     }
 
-    // 0x41ed10(id, 0, 0): into WorldRuntime::lastSoundId (CL10), only in the original's frame.
+    // 0x41ed10(id, 0, 0): into WorldState::LastSoundId (CL10), only in the original's frame.
     void Sound(Audio::SoundId id) const
     {
         if (m_pass.soundRequest)

@@ -31,7 +31,7 @@
 #include "FrontEnd/SelectionState.h"
 #include "Session/WorldEntry.h"
 #include "Scenes/WorldLoadingScene.h"
-#include "Kernel/WorldRuntime.h"
+#include "Session/RuntimeStates.h"
 #include "Kernel/WorldState.h"
 #include "Camera/GameCamera.h"
 #include "Session/ModuleStates.h"
@@ -307,7 +307,7 @@ struct Harness
     Log log;
     int polls = 0;
     std::optional<std::string> pollFailure;
-    // The scene the network orders on the next Poll (WorldRuntime::orderedScene in main.cpp).
+    // The scene the network orders on the next Poll (WorldState::OrderedScene in main.cpp).
     std::optional<SceneId> order;
     // The clocks afterSceneFrame ran with (WinMain's loop in main.cpp).
     std::vector<Duration> afterFrames;
@@ -1176,7 +1176,7 @@ TEST(SceneManagerTest, TheMosaicStaysUntilTheCounterIsThirty)
         }
     };
     ASSERT_TRUE(manager.Start(SceneId::WorldLoading).HasValue());
-    EXPECT_EQ(world.Runtime().movement.warpCounter, Client::Movement::WorldLoadingWait);
+    EXPECT_EQ(world.States().movement.warpCounter, Client::Movement::WorldLoadingWait);
     draw();
     ASSERT_EQ(target.frames.size(), 1u);
     EXPECT_EQ(target.frames[0].events.size(), 4u) << "el mosaico";
@@ -1188,11 +1188,11 @@ TEST(SceneManagerTest, TheMosaicStaysUntilTheCounterIsThirty)
     ASSERT_FALSE(manager.Failure().has_value()) << *manager.Failure();
     draw();
     EXPECT_EQ(target.frames.size(), 1u) << "con el contador de la carga sigue el mosaico";
-    world.Runtime().movement.warpCounter = 31;
+    world.States().movement.warpCounter = 31;
     draw();
     EXPECT_EQ(target.frames.size(), 1u) << "con 31 sigue el mosaico";
 
-    world.Runtime().movement.warpCounter = 30;
+    world.States().movement.warpCounter = 30;
     draw();
 
     ASSERT_EQ(target.frames.size(), 2u);
@@ -1335,7 +1335,7 @@ TEST(SceneManagerTest, GameSelectionGameHoldsAndReloadsAgain)
     Client::Kernel::WorldState world;
     Client::Tests::WindowPanels windowPanels{world, cloth.random};
     Client::Session::ModuleStates states;
-    Client::FrontEnd::SelectionState selection(world, world.Runtime().guild);
+    Client::FrontEnd::SelectionState selection(world, world.States().guild);
     Client::Camera::GameCamera camera;
     Client::Camera::GameCameraInput cameraInput;
     ManagerGameResources gameResources;
@@ -1436,7 +1436,7 @@ TEST(SceneManagerTest, GameSelectionGameHoldsAndReloadsAgain)
     choose = true;
     manager.Step(input);
     ASSERT_EQ(manager.Current(), SceneId::WorldLoading);
-    EXPECT_EQ(world.Runtime().movement.warpCounter, Client::Movement::WorldLoadingWait);
+    EXPECT_EQ(world.States().movement.warpCounter, Client::Movement::WorldLoadingWait);
     draw();
     ASSERT_EQ(target.frames.size(), 3u);
     EXPECT_EQ(target.frames[2].events.size(), 4u) << "el mosaico, otra vez";
@@ -1448,7 +1448,7 @@ TEST(SceneManagerTest, GameSelectionGameHoldsAndReloadsAgain)
     ASSERT_FALSE(manager.Failure().has_value()) << *manager.Failure();
     draw();
     EXPECT_EQ(target.frames.size(), 3u) << "el juego nuevo retiene con el contador de la carga";
-    world.Runtime().movement.warpCounter = 31;
+    world.States().movement.warpCounter = 31;
     draw();
     EXPECT_EQ(target.frames.size(), 3u) << "con 31 sigue el mosaico";
 
@@ -1461,7 +1461,7 @@ TEST(SceneManagerTest, GameSelectionGameHoldsAndReloadsAgain)
     const auto entered = Client::Session::ApplyWorldEntry(reply, 5, resources, publisher);
     ASSERT_TRUE(entered.HasValue()) << entered.Error();
     EXPECT_EQ(publisher.calls, 1);
-    EXPECT_EQ(world.Runtime().movement.warpCounter, 30);
+    EXPECT_EQ(world.States().movement.warpCounter, 30);
     draw();
 
     ASSERT_EQ(target.frames.size(), 4u);
