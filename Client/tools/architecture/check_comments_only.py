@@ -3,13 +3,15 @@
 For each .h, .cpp, .hpp and .inc file modified between two commits it strips the comments (// and /* */, leaving
 string, character and raw string literals alone) and compares the code tokens. It also checks that every main.exe
 address (0x and 6 to 8 hex digits) a comment cited in the base is still cited in a comment of the same file. Research
-notes (Client/docs/research/**/*.md) may be added or changed, since long comments move there; any other change fails.
+notes (Client/docs/research/**/*.md) may be added or changed, since long comments move there, and the function-size
+baseline may lower or drop rows, since shorter comments shorten the functions around them; any other change fails.
 Exits with 1 and lists each case.
 
     python3 -I Client/tools/architecture/check_comments_only.py --base origin/refactor/client --head HEAD
 """
 import argparse
 import bisect
+import csv
 import difflib
 import re
 import subprocess
@@ -17,6 +19,7 @@ import sys
 
 SOURCES = ('.h', '.cpp', '.hpp', '.inc')
 RESEARCH_NOTES = re.compile(r'^Client/docs/research/.+\.md$')
+SIZE_BASELINE = 'Client/tools/architecture/function-size-baseline.tsv'
 ADDRESS = re.compile(r'\b0[xX]([0-9a-fA-F]{6,8})\b')
 IDENTIFIER = re.compile(r'[A-Za-z_]\w*')
 NUMBER = re.compile(r"\.?\d(?:[eEpP][+-]|'(?=\w)|[\w.])*")
@@ -114,6 +117,24 @@ def code_changes(before: Source, after: Source) -> list[str]:
     return changes
 
 
+def _sizes(text: str) -> dict[tuple[str, str], list[int]]:
+    sizes: dict[tuple[str, str], list[int]] = {}
+    for row in csv.DictReader(text.splitlines(), delimiter='\t', quoting=csv.QUOTE_NONE):
+        sizes.setdefault((row['file'], row['function']), []).append(int(row['lines']))
+    return {key: sorted(values, reverse=True) for key, values in sizes.items()}
+
+
+def grown_sizes(before: str, after: str) -> list[str]:
+    """The functions whose size-baseline rows a change added or raised."""
+    old, new = _sizes(before), _sizes(after)
+    grown = []
+    for key, sizes in sorted(new.items()):
+        allowed = old.get(key, [])
+        if len(sizes) > len(allowed) or any(size > bound for size, bound in zip(sizes, allowed)):
+            grown.append(' '.join(key))
+    return grown
+
+
 def changed_files(repo: str, base: str, head: str) -> list[tuple[str, str]]:
     fields = git(repo, 'diff', '-z', '--name-status', '-M50%', base, head).split('\0')
     found, index = [], 0
@@ -129,6 +150,13 @@ def problems(repo: str, base: str, head: str) -> list[str]:
     found = []
     for status, path in changed_files(repo, base, head):
         if status in ('A', 'M') and RESEARCH_NOTES.match(path):
+            continue
+        if status == 'M' and path == SIZE_BASELINE:
+            try:
+                grown = grown_sizes(git(repo, 'show', f'{base}:{path}'), git(repo, 'show', f'{head}:{path}'))
+            except (KeyError, ValueError) as error:
+                grown = [f'an unreadable row ({error})']
+            found += [f'{path}: {function} added or grew' for function in grown]
             continue
         if status != 'M' or not path.endswith(SOURCES):
             found.append(f'{path}: not a comments change ({status})')

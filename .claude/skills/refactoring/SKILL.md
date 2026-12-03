@@ -33,7 +33,7 @@ code looks like; this one says how to get there without changing behavior. The u
 | 3. Smells | [`references/code-smells.md`](references/code-smells.md). Its thresholds (a long method at 30 to 50 lines, 4 or more parameters) give way to CODING_RULES §1 and the spec's sizes. First the smells that block changes (*Divergent Change*, *Shotgun Surgery*, god classes like `WorldRuntime`), cosmetic ones last. |
 | 4. Plan | The milestone in the plan is the plan: the scripted move, the comments PR, then the design PR. [`templates/refactoring-plan.md`](templates/refactoring-plan.md) helps lay out a large design PR. |
 | 5. Incremental implementation | Change, test, green, next step. The tests of what was touched run after each coherent batch: the module's tests and, if it touches ported logic, the golden. What did not change is not rerun. A red test means undo the step, not adjust the test. |
-| 6. Review | Read the result: if it does not read better than before, revert. The numbers come from the reference (`consultar.py`, the metrics) and `check_layers.py`'s baseline. |
+| 6. Review | Read the result: if it does not read better than before, revert. The numbers come from the reference (`consultar.py`, the metrics), `check_layers.py` and `check_function_size.py`'s baseline. |
 
 ## The ground rules
 

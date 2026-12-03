@@ -12,7 +12,6 @@ import check_layers
 
 MODULE_COLUMNS = ['module', 'root', 'layer', 'folders_today', 'may_use', 'note']
 MAP_COLUMNS = ['file', 'lines', 'current_folder', 'target', 'confidence', 'why']
-BASELINE_COLUMNS = ['file', 'include', 'from_module', 'to_module']
 
 
 def write_tsv(path, columns, rows):
@@ -38,7 +37,6 @@ class CheckLayersTest(unittest.TestCase):
             module('game/Scenes', 11, 'Scenes/**'),
         ]
         self.map_rows = []
-        self.baseline_rows = []
 
     def source(self, path, *includes, extra=''):
         file = self.src / path
@@ -51,8 +49,6 @@ class CheckLayersTest(unittest.TestCase):
     def write_inputs(self):
         write_tsv(self.dir / 'modules.tsv', MODULE_COLUMNS, self.modules)
         write_tsv(self.dir / 'module-map.tsv', MAP_COLUMNS, self.map_rows)
-        if not (self.dir / 'baseline.tsv').exists():
-            write_tsv(self.dir / 'baseline.tsv', BASELINE_COLUMNS, self.baseline_rows)
 
     def load(self):
         self.write_inputs()
@@ -65,8 +61,7 @@ class CheckLayersTest(unittest.TestCase):
         output = io.StringIO()
         with contextlib.redirect_stdout(output):
             code = check_layers.main(['--src', str(self.src), '--modules', str(self.dir / 'modules.tsv'),
-                                      '--map', str(self.dir / 'module-map.tsv'),
-                                      '--baseline', str(self.dir / 'baseline.tsv'), *extra])
+                                      '--map', str(self.dir / 'module-map.tsv'), *extra])
         return code, output.getvalue()
 
     def test_engine_including_game_is_a_violation(self):
@@ -93,64 +88,21 @@ class CheckLayersTest(unittest.TestCase):
         graph, module_map = self.load()
         self.assertEqual(check_layers.violations(graph, module_map), [])
 
-    def test_baseline_hides_old_violations_only(self):
-        self.source('Core/A.h', 'Scenes/B.h')
-        self.source('Scenes/B.h')
-        self.baseline_rows.append({'file': 'Core/A.h', 'include': 'Scenes/B.h', 'from_module': 'engine/Core',
-                                   'to_module': 'game/Scenes'})
-        code, _ = self.run_check()
-        self.assertEqual(code, 0)
-        self.source('Core/C.h', 'Scenes/B.h')
-        code, output = self.run_check()
-        self.assertEqual(code, 1)
-        self.assertIn('Core/C.h -> Scenes/B.h', output)
-        self.assertNotIn('Core/A.h -> Scenes/B.h', output)
-
-    def test_fixed_violation_is_reported_as_stale_without_failing(self):
-        self.source('Core/A.h')
-        self.source('Scenes/B.h')
-        self.baseline_rows.append({'file': 'Core/A.h', 'include': 'Scenes/B.h', 'from_module': 'engine/Core',
-                                   'to_module': 'game/Scenes'})
-        code, output = self.run_check()
-        self.assertEqual(code, 0)
-        self.assertIn('1 baseline rows no longer happen', output)
-        self.assertIn('Core/A.h -> Scenes/B.h', output)
-
-    def test_write_baseline_then_check_passes(self):
-        self.source('Core/A.h', 'Scenes/B.h')
-        self.source('Scenes/B.h')
-        code, _ = self.run_check('--write-baseline')
-        self.assertEqual(code, 0)
-        self.assertIn('Core/A.h\tScenes/B.h\tengine/Core\tgame/Scenes',
-                      (self.dir / 'baseline.tsv').read_text(encoding='utf-8'))
-        code, _ = self.run_check()
-        self.assertEqual(code, 0)
-
-    def test_clean_root_violation_fails_even_in_the_baseline(self):
-        self.source('Core/A.h', 'Scenes/B.h')
-        self.source('Scenes/B.h')
-        self.baseline_rows.append({'file': 'Core/A.h', 'include': 'Scenes/B.h', 'from_module': 'engine/Core',
-                                   'to_module': 'game/Scenes'})
-        code, output = self.run_check('--clean-root', 'engine')
-        self.assertEqual(code, 1)
-        self.assertIn('Core/A.h -> Scenes/B.h', output)
-
-    def test_clean_root_ignores_other_roots(self):
+    def test_any_violation_fails_the_check(self):
         self.modules.append(module('game/Chat', 9, 'Chat/**'))
         self.source('Guild/G.cpp', 'Chat/C.h')
         self.source('Chat/C.h')
-        self.baseline_rows.append({'file': 'Guild/G.cpp', 'include': 'Chat/C.h', 'from_module': 'game/Guild',
-                                   'to_module': 'game/Chat'})
-        code, _ = self.run_check('--clean-root', 'engine')
-        self.assertEqual(code, 0)
-
-    def test_write_baseline_refuses_a_clean_root_violation(self):
-        self.source('Core/A.h', 'Scenes/B.h')
-        self.source('Scenes/B.h')
-        code, output = self.run_check('--write-baseline', '--clean-root', 'engine')
+        code, output = self.run_check()
         self.assertEqual(code, 1)
-        self.assertIn('Core/A.h -> Scenes/B.h', output)
-        self.assertNotIn('Core/A.h', (self.dir / 'baseline.tsv').read_text(encoding='utf-8'))
+        self.assertIn('1 layer violations\n', output)
+        self.assertIn('Guild/G.cpp -> Chat/C.h (game/Guild -> game/Chat)', output)
+
+    def test_without_violations_the_check_passes(self):
+        self.source('Guild/G.cpp', 'Core/A.h')
+        self.source('Core/A.h')
+        code, output = self.run_check()
+        self.assertEqual(code, 0)
+        self.assertIn('0 layer violations\n', output)
 
     def test_cycle_between_two_modules(self):
         self.modules += [module('game/A', 9, 'A/**'), module('game/B', 9, 'B/**')]
@@ -201,17 +153,6 @@ class CheckLayersTest(unittest.TestCase):
         self.assertEqual(code, 1)
         self.assertIn('declared cycle of 2 modules: game/A, game/B\n', output)
         self.assertNotIn('\ncycle of', '\n' + output)
-
-    def test_write_baseline_refuses_a_declared_cycle(self):
-        self.modules += [module('game/A', 9, 'A/**', may_use='*layer<9;game/B'),
-                         module('game/B', 9, 'B/**', may_use='*layer<9;game/A')]
-        self.source('A/x.h', 'B/y.h', 'Scenes/s.h')
-        self.source('B/y.h', 'A/x.h')
-        self.source('Scenes/s.h')
-        code, output = self.run_check('--write-baseline')
-        self.assertEqual(code, 1)
-        self.assertIn('declared cycle of 2 modules: game/A, game/B\n', output)
-        self.assertNotIn('A/x.h', (self.dir / 'baseline.tsv').read_text(encoding='utf-8'))
 
     def test_unused_may_use_is_printed_and_passes(self):
         self.modules += [module('game/A', 9, 'A/**', may_use='*layer<9;game/B'),
@@ -283,7 +224,7 @@ class CheckLayersTest(unittest.TestCase):
         graph, _ = self.load()
         self.assertEqual(graph['Core/A.h'], set())
 
-    def test_clean_root_rejects_a_game_include_however_it_is_spelled(self):
+    def test_an_engine_include_of_the_game_fails_however_it_is_spelled(self):
         self.source('Scenes/B.h')
         self.source('Core/Neighbor.h')
         self.mapped('Core/Neighbor.h', 'game/Scenes')
@@ -292,7 +233,7 @@ class CheckLayersTest(unittest.TestCase):
         for spelling, include in spellings.items():
             with self.subTest(spelling=spelling):
                 self.source('Core/A.h', extra=f'#include {spelling}\n')
-                code, output = self.run_check('--clean-root', 'engine')
+                code, output = self.run_check()
                 self.assertEqual(code, 1)
                 self.assertIn(f'Core/A.h -> {include}', output)
 
@@ -304,14 +245,6 @@ class CheckLayersTest(unittest.TestCase):
         graph, _ = self.load()
         self.assertEqual(graph['Core/A.h'], {'Core/B.h'})
         self.assertEqual(graph['Scenes/C.h'], set())
-
-    def test_unknown_clean_root_fails_before_writing_the_baseline(self):
-        self.source('Core/A.h', 'Scenes/B.h')
-        self.source('Scenes/B.h')
-        code, output = self.run_check('--write-baseline', '--clean-root', 'engine/')
-        self.assertEqual(code, 1)
-        self.assertIn("unknown --clean-root 'engine/'", output)
-        self.assertNotIn('Core/A.h', (self.dir / 'baseline.tsv').read_text(encoding='utf-8'))
 
 
 if __name__ == '__main__':

@@ -2,14 +2,13 @@
 
 A file's module comes from its row in the module map or, for a file the map does not have yet, from the longest
 matching glob in folders_today. An include may stay inside its module or go to a module that the includer's may_use
-names, directly or as *layer<N. Violations listed in the baseline do not fail the check; new ones do. A root given
-with --clean-root may have none: its violations fail even when the baseline lists them, and are never written to it.
-The cycles the includes make are printed and do not fail the check. A cycle that may_use allows (declared), by name or
-by layer bound, fails the check and --write-baseline alike, whether an include uses it yet or not. A named may_use
-entry that no include uses is printed and does not fail.
+names, directly or as *layer<N. Any other include is a violation and fails the check: since AR7.1 there is no
+baseline. The cycles the includes make are printed and do not fail the check. A cycle that may_use allows (declared),
+by name or by layer bound, fails the check, whether an include uses it yet or not. A named may_use entry that no
+include uses is printed and does not fail.
 
     python3 -I Client/tools/architecture/check_layers.py --src Client/src --modules Client/modules.tsv \\
-        --map <module-map.tsv> --baseline Client/tools/architecture/layers-baseline.tsv [--clean-root engine] [--write-baseline]
+        --map <module-map.tsv>
 """
 import argparse
 import csv
@@ -23,7 +22,6 @@ from dataclasses import dataclass
 INCLUDE = re.compile(r'^\s*#\s*include\s*(?:"([^"]+)"|<([^>]+)>)', re.MULTILINE)
 SOURCE_SUFFIXES = ('.h', '.cpp')
 LAYER_BOUND = re.compile(r'\*layer<(\d+)')
-BASELINE_COLUMNS = ('file', 'include', 'from_module', 'to_module')
 
 
 @dataclass(frozen=True)
@@ -181,24 +179,6 @@ def unused_may_use(graph: dict[str, set[str]], module_map: ModuleMap) -> list[tu
             if not LAYER_BOUND.fullmatch(other) and other not in edges.get(name, set())]
 
 
-def load_baseline(path: pathlib.Path) -> set[tuple[str, str, str, str]]:
-    if not path.exists():
-        return set()
-    return {tuple(row[column] for column in BASELINE_COLUMNS) for row in _read_tsv(path)}
-
-
-def write_baseline(path: pathlib.Path, found: list[tuple[str, str, str, str]]) -> None:
-    with open(path, 'w', encoding='utf-8', newline='') as handle:
-        writer = csv.writer(handle, delimiter='\t', lineterminator='\n', quoting=csv.QUOTE_NONE)
-        writer.writerow(BASELINE_COLUMNS)
-        writer.writerows(found)
-
-
-def clean_root_violations(found: list[tuple[str, str, str, str]],
-                          roots: tuple[str, ...]) -> list[tuple[str, str, str, str]]:
-    return [violation for violation in found if violation[2].split('/')[0] in roots]
-
-
 def _print_violations(rows: list[tuple[str, str, str, str]]) -> None:
     for file, include, source, target in rows:
         print(f'  {file} -> {include} ({source} -> {target})')
@@ -209,10 +189,6 @@ def _parse_args(argv: list[str] | None) -> argparse.Namespace:
     parser.add_argument('--src', type=pathlib.Path, required=True)
     parser.add_argument('--modules', type=pathlib.Path, required=True)
     parser.add_argument('--map', type=pathlib.Path, required=True)
-    parser.add_argument('--baseline', type=pathlib.Path, required=True)
-    parser.add_argument('--write-baseline', action='store_true')
-    parser.add_argument('--clean-root', action='append', default=[], metavar='ROOT',
-                        help='a root that may have no violation, not even in the baseline')
     return parser.parse_args(argv)
 
 
@@ -220,12 +196,7 @@ def main(argv: list[str] | None = None) -> int:
     args = _parse_args(argv)
     modules = load_modules(args.modules)
     module_map = load_module_map(args.map, modules)
-    roots = roots_of(modules)
-    unknown = [root for root in args.clean_root if root not in roots]
-    if unknown:
-        print(f'unknown --clean-root {", ".join(map(repr, unknown))}; the roots are {", ".join(roots)}')
-        return 1
-    graph = include_graph(args.src, roots)
+    graph = include_graph(args.src, roots_of(modules))
 
     missing = unmapped(graph, module_map)
     if missing:
@@ -234,12 +205,6 @@ def main(argv: list[str] | None = None) -> int:
             print(f'  {file}')
         return 1
 
-    found = violations(graph, module_map)
-    unclean = clean_root_violations(found, tuple(args.clean_root))
-    if unclean:
-        print(f'{len(unclean)} violations from a clean root ({", ".join(args.clean_root)}), baseline or not:')
-        _print_violations(unclean)
-        return 1
     declared = declared_cycles(modules)
     if declared:
         print(f'{len(declared)} declared cycles: two modules of each may use each other; drop the may_use entry that '
@@ -247,24 +212,15 @@ def main(argv: list[str] | None = None) -> int:
         for component in declared:
             print(f'declared cycle of {len(component)} modules: {", ".join(component)}')
         return 1
-    if args.write_baseline:
-        write_baseline(args.baseline, found)
-        print(f'wrote {len(found)} violations to {args.baseline}')
-        return 0
 
     for component in cycles(graph, module_map):
         print(f'cycle of {len(component)} modules: {", ".join(component)}')
     for name, other in unused_may_use(graph, module_map):
         print(f'unused may_use: {name} -> {other}')
-    known = load_baseline(args.baseline)
-    new = [violation for violation in found if violation not in known]
-    stale = sorted(known.difference(found))
-    if stale:
-        print(f'{len(stale)} baseline rows no longer happen; rerun with --write-baseline to drop them:')
-        _print_violations(stale)
-    print(f'{len(found)} layer violations: {len(found) - len(new)} in the baseline, {len(new)} new')
-    _print_violations(new)
-    return 1 if new else 0
+    found = violations(graph, module_map)
+    print(f'{len(found)} layer violations')
+    _print_violations(found)
+    return 1 if found else 0
 
 
 if __name__ == '__main__':

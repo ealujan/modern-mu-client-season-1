@@ -61,6 +61,20 @@ class CheckCommentsOnlyTest(unittest.TestCase):
         self.assertEqual(code, 1)
         self.assertIn('Client/CMakeLists.txt', output)
 
+    def test_the_size_baseline_may_shrink_and_never_grow(self):
+        baseline = 'Client/tools/architecture/function-size-baseline.tsv'
+        header = 'file\tfunction\tlines\n'
+        self.repo.write(baseline, header + 'game/A.cpp\tDraw\t90\ngame/A.cpp\tDraw\t70\ngame/A.cpp\tStep\t80\n')
+        self.base = self.repo.commit('base with sizes')
+        self.repo.write(baseline, header + 'game/A.cpp\tDraw\t88\ngame/A.cpp\tDraw\t70\n')
+        code, output = self.check(TRIMMED)
+        self.assertEqual(code, 0, output)
+        self.repo.write(baseline, header + 'game/A.cpp\tDraw\t91\ngame/A.cpp\tDraw\t70\ngame/B.cpp\tNew\t61\n')
+        code, output = self.check(TRIMMED)
+        self.assertEqual(code, 1)
+        self.assertIn('game/A.cpp Draw added or grew', output)
+        self.assertIn('game/B.cpp New added or grew', output)
+
 
 if __name__ == '__main__':
     unittest.main()

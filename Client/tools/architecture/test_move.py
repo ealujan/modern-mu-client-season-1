@@ -8,7 +8,8 @@ import move
 from scratch_repo import ScratchRepo, run_main
 
 MAP = 'Client/docs/research/coverage/module-map.tsv'
-BASELINE = 'Client/tools/architecture/layers-baseline.tsv'
+SIZES = 'Client/tools/architecture/function-size-baseline.tsv'
+SIZE_EXCEPTIONS = 'Client/tools/architecture/function-size-exceptions.tsv'
 NAMED_VALUES = 'Client/tools/architecture/named-values.tsv'
 NAMED_VALUES_BASELINE = 'Client/tools/architecture/named-values-baseline.tsv'
 MOVES = 'Client/docs/research/coverage/referencia/entradas/moves.tsv'
@@ -34,8 +35,11 @@ class MoveTest(unittest.TestCase):
                              'Core/Expected.h\t1\tCore\tengine/Core\thigh\t\n'
                              'Scenes/GuildState.h\t5\tScenes\tgame/Guild\thigh\t\n'
                              'Scenes/GuildWindow.cpp\t4\tScenes\tgame/Guild/Window\tmedium\t\n')
-        self.repo.write(BASELINE, 'file\tinclude\tfrom_module\tto_module\n'
-                                  'Core/Expected.h\tScenes/GuildState.h\tengine/Core\tgame/Guild\n')
+        self.repo.write(SIZES, 'file\tfunction\tlines\n'
+                               'Core/Expected.h\tCheck\t70\n'
+                               'Scenes/GuildWindow.cpp\tDraw\t90\n')
+        self.repo.write(SIZE_EXCEPTIONS, 'file\tfunction\twhy\n'
+                                         'Scenes/GuildState.h\tRank\tthe switch of 0x401000\n')
         self.repo.write(NAMED_VALUES, 'space\thome\tmatch\tpolicy\tnote\n'
                                       'rank\tScenes/GuildState.h\tname=.*Rank\twatch\t\n'
                                       'opcode\tgame/Protocol\tname=.*Opcode\thome-only\t\n')
@@ -60,7 +64,6 @@ class MoveTest(unittest.TestCase):
         self.assertEqual(self.repo.read('Client/tests/scenes/test_guild.cpp'), '#include "Guild/GuildState.h"\n')
         self.assertIn('Core/Expected.h\t1\tCore\tengine/Core', self.repo.read(MAP))
         self.assertIn('game/Guild/GuildState.h\t5\tgame/Guild\tgame/Guild\t', self.repo.read(MAP))
-        self.assertIn('Core/Expected.h\tgame/Guild/GuildState.h\tengine/Core\tgame/Guild', self.repo.read(BASELINE))
         self.assertEqual(self.repo.read(MOVES).splitlines()[1:],
                          ['\tClient/src/Scenes/GuildState.h\tClient/src/game/Guild/GuildState.h',
                           '\tClient/src/Scenes/GuildWindow.cpp\tClient/src/game/Guild/Window/GuildWindow.cpp'])
@@ -93,6 +96,14 @@ class MoveTest(unittest.TestCase):
                           'rank\tgame/Guild/Window/GuildWindow.cpp\tFirstRank\t0x1'])
         self.assertEqual([line.split('\t')[1] for line in self.repo.read(NAMED_VALUES).splitlines()[1:]],
                          ['game/Guild/GuildState.h', 'game/Protocol'])
+
+    def test_move_rewrites_the_function_size_files(self):
+        code, output = self.move('--modules', 'game/Guild')
+        self.assertEqual(code, 0, output)
+        self.assertEqual(self.repo.read(SIZES).splitlines()[1:],
+                         ['Core/Expected.h\tCheck\t70', 'game/Guild/Window/GuildWindow.cpp\tDraw\t90'])
+        self.assertEqual(self.repo.read(SIZE_EXCEPTIONS).splitlines()[1:],
+                         ['game/Guild/GuildState.h\tRank\tthe switch of 0x401000'])
 
     def test_move_keeps_the_named_values_baseline_sorted(self):
         code, output = self.move('--root', 'engine')

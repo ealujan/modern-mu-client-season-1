@@ -589,35 +589,112 @@ export MU_CLIENT_FONT_FILE=/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf
 ctest --preset linux-x64-debug -R FreeType
 ```
 
-## Estructura (a medida que avanzan las olas)
+## Structure: the modules
 
-```
-Client/
-  CMakeLists.txt
-  src/
-    main.cpp      arma las capas y arranca; sin lógica
-    App/          línea de comandos, estado de la ventana, bucle con tick fijo (CL3); la sesión
-                  con los servidores (CL4) y el --auto-login (CL5.5)
-    Core/         Expected, ByteReader, Xor3; config, log, reloj (CL1+)
-    Platform/     ventana, contexto GL, input: lo único que ve SDL3 (Platform, CL3)
-    Data/         tablas .bmd, Text.bmd, terreno, OZJ/OZT, modelos: bytes a tipos, sin GL (CL1, CL6)
-    Network/      socket, paquetes, C3/C4, XorRemap     (CL2, CL4)
-    Protocol/     opcodes, structs (el login, en Connection/), dispatcher (CL2, CL4, CL9); el
-                  pedido de la mascota (A9), en Pet/ (CL4)
-    Render/       OpenGL 3.3: texturas, sprites, texto  (CL5+); lo que llama a GL, en Gl/
-                  (OpenGL, CL5.1); la pose, el skinning y el brillo de los modelos, en
-                  Models/, y el pase 3D (CL6)
-    Scenes/       la escena de prueba (CL3); el SceneManager, la carga, el login (CL5);
-                  la selección y el juego (CL6, CL7)
-    World/        la luz del terreno (CL6.4); mapa, cámara, objetos (CL7)
-    GameLogic/    la apariencia del personaje (CL6); entidades, items, chat (CL7+)
-    UI/           widgets, la lista, la cuenta y los avisos del login (CL5.5); la barra de la
-                  selección, sus avisos y la ventana de crear (CL6.5); HUD (CL8)
-    Audio/        música y efectos                      (CL10)
-  tests/          GoogleTest                            (CL0.2+)
-  assets/         la Data\ del original, tal cual, y su manifiesto de hashes
-  docs/research/  qué hace el original, byte a byte (01..09)
-```
+The client is built from modules under three include roots in `src/` (ADR
+[0023](../docs/adr/0023-client-module-architecture.md) and [0029](../docs/adr/0029-game-module-boundaries.md)):
+`engine/` (layers 0 to 5, with no game knowledge), `game/` (layers 6 to 11) and `app/` (layer 12, `main.cpp` and the
+composition root), plus `editor/` for the world editor. A module includes only lower layers and, inside its own layer,
+the modules its `may_use` names. [`modules.tsv`](modules.tsv) is the table below, and
+[`module-map.tsv`](docs/research/coverage/module-map.tsv) gives every source file its module.
+
+CI checks the boundaries with the tools in [`tools/architecture/`](tools/architecture):
+
+- `check_layers.py`: an include that breaks the layers, or a file without a module, fails.
+- `check_named_values.py`: a value of a home-only space (opcodes, subcodes, shared numbers) defined outside its home
+  always fails; in the other spaces, a value defined again fails (or is reported, in a watched space) unless the
+  baseline lists it.
+- `check_function_size.py`: a function over 60 lines fails unless the baseline lists it at its size or more; the
+  switches transcribed from the original are listed exceptions.
+- `check_rounded_math.py`: math the C library or glm rounds is taken from `Math/RoundedMath.h` (ADR 0027).
+
+Outside `src/`: `tests/` (GoogleTest), `tools/` (the architecture checks and `mutools`), `assets/` (the original's
+`Data\`, as is, with its hash manifest) and `docs/research/` (what the original does, byte by byte).
+
+| Module | Layer | What it holds |
+| --- | --- | --- |
+| `engine/Core` | 0 | Expected, ByteReader, Log and its sinks, IClock, text encodings, WrappingInt |
+| `engine/Math` | 1 | the original's x87 math: Ftol, F32, Truncate, rotations, angles, retained math |
+| `engine/Crt` | 1 | what mimics the MSVC 6 runtime: rand, Msvc6Sort, sprintf |
+| `engine/Crypto` | 1 | SimpleModulus and its key file, Xor32, Xor3, K16 |
+| `engine/Diagnostics` | 2 | the crash handler: dump, report, logs, signals |
+| `engine/Input` | 2 | keyboard and mouse per frame, without SDL |
+| `engine/Audio` | 2 | plays effects and music with 3D position; does not know which sounds MU has |
+| `engine/Audio/Sdl` | 3 | the SDL3_mixer backend of Audio (SdlAudio); the library Audio (ADR 0028) |
+| `engine/Network` | 2 | socket, packet framing, Connection, the obfuscation contract |
+| `engine/Data` | 2 | the Data formats: BMD, OZJ, OZT, JPEG, terrain, the table reader |
+| `engine/Platform` | 3 | the window's contracts without SDL: WindowState, Resolution, VSyncMode, IClipboard |
+| `engine/Platform/Sdl` | 4 | SDL3: window, GL context and its loader, events, clipboard, clock, display modes; the library Platform (ADR 0028) |
+| `engine/Pathfinding` | 3 | the original's A* over the terrain wall grid |
+| `engine/Network/XorRemap` | 3 | the lab server's XOR and remap layer, an optional library inside Network; removed at compile time (MU_XOR_REMAP) |
+| `engine/Render` | 4 | SpriteBatch, ModelBatch, text, frame contracts |
+| `engine/Render/Gl` | 5 | the OpenGL backend of Render; the library OpenGL (ADR 0028) |
+| `engine/Models` | 5 | skeleton, pose, animation, skinning, cloth, IModelLibrary |
+| `game/Protocol` | 6 | packet layouts and writers, per module |
+| `game/Tables` | 6 | MU's tables: items, sets, skills, quests, gates, texts, NPC names |
+| `game/Maps` | 6 | named map ids and predicates, each map folder and ambience |
+| `game/Kernel` | 7 | GameContext, shared state (actor pool, player, current map) and the ports |
+| `game/Assets` | 8 | game models and textures |
+| `game/Terrain` | 8 | the terrain; does not know actors |
+| `game/Sound` | 8 | sound catalog, per-map sounds, per-model sound table, the sound request |
+| `game/Music` | 8 | MU's tracks, the map music and the world sweep, over the engine's music player |
+| `game/Camera` | 8 | the camera |
+| `game/Ui` | 8 | the widget kit |
+| `game/Actors` | 9 | actors and character drawing |
+| `game/Player` | 9 | the player state |
+| `game/Hero` | 9 | the hero's attack and facing |
+| `game/Monsters` | 9 | monsters and their drawing |
+| `game/Pets` | 9 | pets |
+| `game/Movement` | 9 | the player's path, gates, speed |
+| `game/Skills` | 9 | the hero's skills and their replies |
+| `game/Combat` | 9 | combat |
+| `game/Items` | 9 | items and the inventory |
+| `game/Tooltips` | 9 | item, skill and pet tooltips |
+| `game/Npc` | 9 | NPC talk and the generic NPC windows |
+| `game/Quests` | 9 | quests |
+| `game/ChaosMix` | 9 | the Chaos Goblin machine and jewel mixes |
+| `game/Warehouse` | 9 | the warehouse |
+| `game/PetTrainer` | 9 | the pet trainer |
+| `game/Party` | 9 | the party |
+| `game/Social` | 9 | trade and duel |
+| `game/Messenger` | 9 | friends and letters |
+| `game/PersonalShop` | 9 | the personal shop |
+| `game/Chat` | 9 | chat |
+| `game/Guild` | 9 | guild, alliance and war |
+| `game/Events` | 9 | Blood Castle, Devil Square and Chaos Castle around the object and windows they share, and what the events share; Kalima waits for AR4.3 (ADR 0029) |
+| `game/Events/Crywolf` | 9 | the Crywolf event: its packets, contract, interface, music and camera tour (ADR 0029) |
+| `game/CastleSiege` | 9 | Castle Siege |
+| `game/WorldObjects` | 9 | world objects |
+| `game/MapScripts/Aida` | 9 | what Aida does with the map as its gate: its object steps and services (ADR 0029) |
+| `game/MapScripts/Atlans` | 9 | what Atlans does with the map as its gate: its object steps and services (ADR 0029) |
+| `game/MapScripts/CastleSiege` | 9 | what the Castle Siege map does with the map as its gate: its object steps and services (ADR 0029) |
+| `game/MapScripts/Crywolf` | 9 | what the Crywolf map does with the map as its gate: its object steps and services (ADR 0029) |
+| `game/MapScripts/Dungeon` | 9 | what Dungeon does with the map as its gate: its object steps and services (ADR 0029) |
+| `game/MapScripts/Icarus` | 9 | what Icarus does with the map as its gate: its object steps and services (ADR 0029) |
+| `game/MapScripts/Kalima` | 9 | what Kalima does with the map as its gate: its object steps and services (ADR 0029) |
+| `game/MapScripts/LandOfTrials` | 9 | what the Land of Trials does with the map as its gate: its object steps and services (ADR 0029) |
+| `game/MapScripts/Noria` | 9 | what Noria does with the map as its gate: its object steps and services (ADR 0029) |
+| `game/MapScripts/Tarkan` | 9 | what Tarkan does with the map as its gate: its object steps and services (ADR 0029) |
+| `game/Fauna` | 9 | birds and fish |
+| `game/Weather` | 9 | leaves, rain and clouds |
+| `game/Particles` | 9 | particles |
+| `game/Joints` | 9 | joints |
+| `game/Effects` | 9 | model effects |
+| `game/Hud` | 9 | the HUD and its dialogs |
+| `game/FrontEnd` | 9 | login, server list, character selection and creation |
+| `game/Session` | 10 | connection to the servers, keepalive, the opcode table and routing |
+| `game/Scenes` | 11 | the frame scripts: Login, Selection, Loading, Game; SceneManager |
+| `app` | 12 | main.cpp and App: config, command line, loop, the composition root |
+| `editor/Document` | 12 | the install being edited: worlds, spawns, gates; commands and undo |
+| `editor/Tools` | 12 | brushes and placement as commands, without input or drawing |
+| `editor/App` | 12 | the composition roots: muworld and muworldeditor |
+| `editor/Checks` | 12 | the rules that find problems before export |
+| `editor/Cli` | 12 | muworld's adapter: CLI11 and JSON |
+| `editor/Project` | 12 | the working copy: create, open, save, export; the only module that reads and writes files |
+| `editor/ServerData` | 12 | the server's map files: Terrain<N>.att, MonsterSetBase.txt, gate.txt, Monster.txt |
+| `editor/Session` | 12 | the open project, selection, tool input, problems, save and export; no Qt |
+| `editor/TopView` | 12 | a world seen from above and the viewport; no Qt |
+| `editor/Ui` | 12 | Qt widgets over the session |
 
 ## Créditos
 

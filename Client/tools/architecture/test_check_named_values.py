@@ -175,14 +175,32 @@ class CheckNamedValuesTest(unittest.TestCase):
         self.assertIn('0 named values', output)
 
     def test_string_space_round_trips_through_the_baseline(self):
+        self.spaces[-1] = 'music-track\tgame/Music\tliteral=^Music\\\\\\\\\tsingle-definition\t'
         self.source('Scenes/One.cpp', 'Play("Music\\\\Pub.mp3");\n')
+        self.source('Scenes/Two.cpp', 'Play("Music\\\\Pub.mp3");\n')
         code, output = self.run_check('--write-baseline')
         self.assertEqual(code, 0, output)
-        self.assertEqual(self.repo.read('baseline.tsv'),
-                         BASELINE_HEADER + 'music-track\tScenes/One.cpp\tliteral\t"Music\\\\Pub.mp3"\n')
+        self.assertEqual(self.repo.read('baseline.tsv'), BASELINE_HEADER
+                         + 'music-track\tScenes/One.cpp\tliteral\t"Music\\\\Pub.mp3"\n'
+                         + 'music-track\tScenes/Two.cpp\tliteral\t"Music\\\\Pub.mp3"\n')
         code, output = self.run_check()
         self.assertEqual(code, 0, output)
-        self.assertIn('1 named values: 1 in the baseline, 0 new', output)
+        self.assertIn('2 named values: 2 in the baseline, 0 new', output)
+
+    def test_home_only_findings_never_reach_the_baseline(self):
+        self.source('Scenes/One.cpp', 'constexpr int ConnectOpcode = 0xf1;\nPlay("Music\\\\Pub.mp3");\n')
+        code, output = self.run_check('--write-baseline')
+        self.assertEqual(code, 1, output)
+        self.assertIn('2 named values of home-only spaces, which take no baseline rows', output)
+        self.assertIn('Scenes/One.cpp:1: opcode 0xf1 (ConnectOpcode):', output)
+        self.assertEqual(self.repo.read('baseline.tsv'), BASELINE_HEADER)
+
+    def test_a_baseline_row_of_a_home_only_space_is_invalid(self):
+        self.source('Scenes/One.cpp', 'constexpr int ConnectOpcode = 0xf1;\n')
+        self.repo.write('baseline.tsv', BASELINE_HEADER + 'opcode\tScenes/One.cpp\tConnectOpcode\t0xf1\n')
+        code, output = self.run_check()
+        self.assertEqual(code, 1, output)
+        self.assertIn('opcode is home-only and takes no baseline rows (Scenes/One.cpp ConnectOpcode)', output)
 
     def test_string_space_takes_no_values_range(self):
         self.spaces[-1] = 'music-track\tgame/Music\tliteral=^Music;values=0..1\thome-only\t'
@@ -201,22 +219,22 @@ class CheckNamedValuesTest(unittest.TestCase):
         self.assert_clean()
 
     def test_stale_baseline_row_fails(self):
-        self.source('Scenes/One.cpp', 'constexpr int ConnectOpcode = Protocol::ConnectOpcode;\n')
-        self.repo.write('baseline.tsv', BASELINE_HEADER + 'opcode\tScenes/One.cpp\tConnectOpcode\t0xf1\n')
+        self.source('Scenes/One.cpp', 'constexpr int AxeItemCode = Tables::AxeItemCode;\n')
+        self.repo.write('baseline.tsv', BASELINE_HEADER + 'item-code\tScenes/One.cpp\tAxeItemCode\t0xf1\n')
         code, output = self.run_check()
         self.assertEqual(code, 1, output)
         self.assertIn('baseline rows no longer happen', output)
-        self.assertIn('ConnectOpcode', output)
+        self.assertIn('AxeItemCode', output)
 
     def test_write_baseline_round_trip(self):
-        self.source('Scenes/Two.cpp', 'constexpr int WorldOpcode = 0xf3;\n')
-        self.source('Scenes/One.cpp', 'constexpr int ConnectOpcode = 241u;\n')
-        self.source('Protocol/Wire.h', 'constexpr int ServerOpcode = 0xf4;\n')
+        self.source('Scenes/Two.cpp', 'constexpr int SwordItemCode = 0xf1;\n')
+        self.source('Scenes/One.cpp', 'constexpr int AxeItemCode = 241u;\n')
+        self.source('Tables/Items.h', 'constexpr int ShieldItemCode = 0xf4;\n')
         code, output = self.run_check('--write-baseline')
         self.assertEqual(code, 0, output)
         self.assertEqual(self.repo.read('baseline.tsv'), BASELINE_HEADER
-                         + 'opcode\tScenes/One.cpp\tConnectOpcode\t0xf1\n'
-                         + 'opcode\tScenes/Two.cpp\tWorldOpcode\t0xf3\n')
+                         + 'item-code\tScenes/One.cpp\tAxeItemCode\t0xf1\n'
+                         + 'item-code\tScenes/Two.cpp\tSwordItemCode\t0xf1\n')
         code, output = self.run_check()
         self.assertEqual(code, 0, output)
         self.assertIn('2 named values: 2 in the baseline, 0 new', output)

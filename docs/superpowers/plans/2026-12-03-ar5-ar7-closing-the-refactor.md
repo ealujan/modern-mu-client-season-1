@@ -360,14 +360,19 @@ The groups, fixed when AR6.4 started (files that name `WorldRuntime` today in pa
 
 **Branch** `refactor/ar7.1-strict-checks`.
 
-- [ ] `check_layers.py` without `--baseline`: the empty `layers-baseline.tsv` is deleted, and so is the option, with
-      its tests.
-- [ ] `check_named_values.py` without a baseline for the `home-only` spaces: each remaining row is fixed or its space
-      stops being `home-only` with a reason in `named-values.tsv`.
-- [ ] A function-size ratchet (Decision 4): `Client/tools/architecture/check_function_size.py`, with today's functions
+- [x] `check_layers.py` without `--baseline`: the empty `layers-baseline.tsv` is deleted, and so is the option, with
+      its tests. `--clean-root` goes with it, since every violation now fails; the four unused `may_use` entries
+      (ChaosMix, PetTrainer and Tooltips to CastleSiege, Guild to Events) are dropped.
+- [x] `check_named_values.py` without a baseline for the `home-only` spaces: each remaining row is fixed or its space
+      stops being `home-only` with a reason in `named-values.tsv`. No row was left; a baseline row of a `home-only`
+      space is now invalid and `--write-baseline` never writes one.
+- [x] A function-size ratchet (Decision 4): `Client/tools/architecture/check_function_size.py`, with today's functions
       over 60 lines as a baseline that may only shrink, the transcribed `switch`es as listed exceptions; in CI next to
-      the layers check.
-- [ ] `Client/README.md` with the module map; ADR 0023 becomes accepted.
+      the layers check. 330 functions in `function-size-baseline.tsv`, 43 switches and the opcode table in
+      `function-size-exceptions.tsv`; `--shrink-baseline` writes the smaller sizes and never adds a row, and `move.py`
+      keeps both files' paths. A comments PR may lower or drop rows, since shorter comments shorten functions
+      (`check_comments_only.py`). The 60 lines are the C++ Core Guidelines' screen (F.3).
+- [x] `Client/README.md` with the module map; ADR 0023 becomes accepted.
 
 ### AR7.2 (comments): the last comments
 

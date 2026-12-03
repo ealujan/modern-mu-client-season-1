@@ -25,8 +25,8 @@ file belongs to is the [`muret-module`](../muret-module/SKILL.md) skill.
    It runs `git mv` to `Client/src/<target>/<name>`, rewrites the `#include` lines whose path inside its root changed
    (`"Scenes/GuildState.h"` becomes `"Guild/GuildState.h"`; `"Core/Expected.h"` stays when only its root changes), the
    moved paths in `CMakeLists.txt`, `*.cmake` and the workflows, the `file` column of the map, of
-   `layers-baseline.tsv` and of `named-values-baseline.tsv`, a `home` of `named-values.tsv` that names a moved header,
-   and adds each move to `entradas/moves.tsv` without its commit.
+   `named-values-baseline.tsv` and of the function-size baseline and exceptions, a `home` of `named-values.tsv` that
+   names a moved header, and adds each move to `entradas/moves.tsv` without its commit.
 3. Read what it printed and do by hand only that:
    - `names src/X/, which the move emptied`: a folder in a build file (a `list(FILTER … REGEX "/src/Platform/")`) that
      now has to name the new folder.
@@ -37,7 +37,7 @@ file belongs to is the [`muret-module`](../muret-module/SKILL.md) skill.
    ```bash
    python3 -I Client/tools/architecture/check_pure_move.py --base origin/refactor/client --head HEAD
    python3 -I Client/tools/architecture/check_layers.py --src Client/src --modules Client/modules.tsv \
-     --map Client/docs/research/coverage/module-map.tsv --baseline Client/tools/architecture/layers-baseline.tsv
+     --map Client/docs/research/coverage/module-map.tsv
    ```
 
    `check_pure_move.py` compares each renamed file's lines without its includes, blank lines and export macros (a file
@@ -75,7 +75,9 @@ After the move's squash, on its own branch, titled `docs(AR<epic>.<milestone>): 
 
   It fails if a code token changed (text inside a string or a raw string is code: the GLSL `//` lines of
   `Render/Gl/Shaders.h` stay), if a file other than a `.h`, `.cpp`, `.hpp`, `.inc` or a research `.md` changed, or if an
-  address a comment cited in the base is no longer cited in that file.
+  address a comment cited in the base is no longer cited in that file. Shorter comments shorten the long functions
+  around them: run `check_function_size.py --shrink-baseline` (AR7.1), whose lowered or dropped rows the check allows,
+  and never a new or a larger row.
 - After its squash, `move.py --record <hash>` adds it to `.git-blame-ignore-revs` too.
 
 ## The tools' tests

@@ -88,8 +88,10 @@ The client is moving to modules ([ADR 0023](docs/adr/0023-client-module-architec
 2. If that module's folder does not exist yet, the file goes where it would go today (`Scenes/`,
    `UI/`, `World/`), already with the new anatomy (one handler per packet, the state it touches in
    its signature), and the same PR adds its row to the map. The move of its module carries it later.
-3. Includes respect the layers. In CI, `check_layers.py` rejects a new include that goes up a layer
+3. Includes respect the layers. In CI, `check_layers.py` rejects an include that goes up a layer
    or reaches a module of the same layer that `may_use` does not name, and a file without a module.
+   A function stays within 60 lines: `check_function_size.py` rejects a new longer one, and one in
+   its baseline that grows.
 4. A new packet, from AR2 on: its layout in `Protocol/<Module>/`, its handler and its row in the opcode table, in place
    of its `Unported{}` row. The handler goes in `<Module>/In/`, one file per packet (`game/Actors/In/` since AR4.1),
    and is today's applier in a module whose AR4 design has not made that folder yet (the

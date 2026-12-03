@@ -67,14 +67,14 @@ Run it like CI does:
 
 ```bash
 python3 -I Client/tools/architecture/check_layers.py --src Client/src --modules Client/modules.tsv \
-  --map Client/docs/research/coverage/module-map.tsv --baseline Client/tools/architecture/layers-baseline.tsv \
-  --clean-root engine
+  --map Client/docs/research/coverage/module-map.tsv
 ```
+
+There is no baseline since AR7.1: any violation fails.
 
 - **A file has no module:** add its row to the map (above).
 - **A new include goes up a layer:** the code is in the wrong module, or what it needs belongs lower. Move the shared
   part down (a type to `<Module>Defines.h` of the lower module, a contract to `Kernel`) or invert the call with a port.
-  Never edit the baseline by hand to hide a new violation.
 - **A new include reaches a module of the same layer:** if the use is one-way and makes sense, add the module to the
   includer's `may_use` in `modules.tsv` and say why in the PR. If the other module already includes this one, that is a
   cycle: move what both share down to `Kernel` or merge them (spec, criterion 6).
@@ -84,10 +84,8 @@ python3 -I Client/tools/architecture/check_layers.py --src Client/src --modules 
   other way, or through a port or a function the caller lends.
 - **`unused may_use: A -> B`:** no include of A uses B. It does not fail; drop the entry when it is not about to be
   used, since an unused entry can still close a declared cycle.
-- **A violation from the engine:** CI runs with `--clean-root engine`, so an include from `engine/` that breaks a
-  layer fails even if the baseline lists it, and `--write-baseline` refuses to record it. Invert it with a port in the
+- **A violation from the engine:** an include from `engine/` that reaches the game. Invert it with a port in the
   engine (AR1.1 did it for the sound catalog, the frame contracts and the model library).
-- **Baseline rows that no longer happen:** rerun with `--write-baseline` and commit the smaller baseline.
 - After changing the map or `modules.tsv`, rerun the check and its tests:
   `python3 -I -m unittest discover -s Client/tools/architecture -p 'test_check_layers.py'`.
 

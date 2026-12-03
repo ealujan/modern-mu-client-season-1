@@ -1,0 +1,45 @@
+file	function	why
+engine/Models/ObjectState.cpp	InitialObjectState	the objects of 0x607b60, by type
+game/Actors/ActorConstruction.cpp	TableHandBonesOf	the byte table of 0x512490..0x5126a8, by type
+game/Actors/Drawing/GameHanging.cpp	HandSprites	the hand weapons' sprites by model of 0x50e921..0x50f828
+game/Actors/Drawing/GameHanging.cpp	ItemSprites	the sprites by model of 0x509a92..0x50b801
+game/Actors/Drawing/GameItemSpecialDrawing.cpp	Dispatch	the special item drawings, by model
+game/Actors/Drawing/VertexEffects.cpp	EmitAt	the type's case of 0x4ee801..0x4ef033
+game/ChaosMix/ChaosMix.cpp	CountByType	each type's case of 0x5fd725..0x5fd9be
+game/ChaosMix/ChaosMix.cpp	MixQuoteOf	the chaos mix quote, by mix kind
+game/Effects/ArrowEffects.cpp	StepArrow	the arrows' step, by type
+game/Effects/HighModelEffects.cpp	CreateHighModelEffect	the high effects' creation, by type
+game/Effects/HighModelEffects.cpp	StepHighModelEffect	the high effects' step, by type
+game/Effects/WizardModelEffects.cpp	CreateCase	the wizard effects' creation, by type
+game/Effects/WizardModelEffects.cpp	StepCase	the wizard effects' step, by type
+game/Events/Crywolf/CameraTour.cpp	TheBarrier	the camera tour's steps of 0x403e30
+game/Hud/Dialogs/GameDialogDrawing.cpp	TheMixTitle	the mix title of 0x632683..0x632877, by kind
+game/Items/UiItemDrawing.cpp	AnchorFactorsOf	the table of 0x5e14ef..0x5e1d4f by type
+game/Items/UiItemDrawing.cpp	ScaleOf	the scale by model of 0x5e0ef8..0x5e13be
+game/Joints/LightningJoints.cpp	CreateLightningJoint	the lightning joints' creation, by subtype
+game/Joints/SpiritJoints.cpp	CreateSpiritJoint	the spirit joints' creation by subtype (0x53265e)
+game/Joints/SpiritJoints.cpp	StepSpiritJoint	the spirit joints' step, by subtype
+game/MapScripts/Aida/AidaObjectServices.cpp	StepAidaObjectFrame	the Aida objects of 0x425260, by type
+game/MapScripts/Crywolf/CrywolfObjectServices.cpp	CrywolfObjectBody	the Crywolf objects of 0x4306a0, by type
+game/MapScripts/Tarkan/TarkanObjectStep.cpp	StepTarkanObject	the Tarkan objects' step, by type
+game/Monsters/Drawing/MonsterBody.cpp	DrawTheLateCase	the cases of 0x6002e0 by type (0x600f74..0x60235c)
+game/Monsters/ModelEffects.cpp	StepTheCrywolfHelper	the table of 0x431470 by model
+game/Monsters/ModelEffects.cpp	StepTheTypeCase	the case of the type of 0x506ccc..0x50862f
+game/Monsters/MonsterAttackStep.cpp	StepTheKindCase	the switch on +0x376 of 0x4f5c7e..0x4f80dd
+game/Monsters/MonsterAttackStep.cpp	StepTheKindSkill	the switch on +0x376 of 0x4f8147
+game/Particles/ParticleDrawing.cpp	SelectBranch	the particles' drawing, by type
+game/Particles/Particles.cpp	StepTheFire	the fire's subtype case of 0x5457a5..0x545982
+game/Particles/SmokeParticleKernels.cpp	CreateSmokeParticle	the smoke particles' creation, by subtype
+game/Particles/SmokeParticleKernels.cpp	StepSmokeParticle	the smoke particles' step, by subtype
+game/Quests/Quests.cpp	SetQuestObjectByte	the quest object's bytes of 0x418ee0, by index
+game/Session/GameServerOpcodes.cpp	GameServerOpcodes	the opcode table: one row per case of the dispatcher 0x4e2b10
+game/Skills/AttackFrameSkills.cpp	StepTheQuietSkill	the attack frame by skill, without effects
+game/Skills/AttackSkillCases.cpp	StepTheHeadSkill	the attack step by skill, at the head
+game/Skills/AttackSkillCases.cpp	StepTheTargetSkill	the attack step by skill, on the target
+game/Skills/In/SkillReplies.cpp	ApplyMagicCancel	the magic cancel of 0x4cecfe, by skill
+game/Skills/In/SkillReplies.cpp	CastTheSkill	the skill cast of the 19 (0x4cde62), by skill
+game/Tooltips/FloorItemNames.cpp	ComposeTheName	the floor item's name by model of 0x5ba7d5..0x5bb811
+game/WorldObjects/WorldObjectStepServices.cpp	StepAidaObject	the Aida objects' step, by type
+game/WorldObjects/WorldObjects.cpp	ApplyLorenciaCases	Lorencia's objects, by type
+game/WorldObjects/WorldObjects.cpp	StepLorenciaCases	map 0's cases of 0x604d6f, by type
+game/WorldObjects/WorldObjects.cpp	StepWorldObjectChecked	the objects' step, by map (0x605a62)

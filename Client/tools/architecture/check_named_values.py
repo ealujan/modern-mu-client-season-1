@@ -5,7 +5,8 @@ std::bit_cast float constants. It does not evaluate C++ expressions. Spaces matc
 type by full regex. An optional ;values=<min>..<max> limits a match to integer literals in that range.
 A literal=<regex> space instead searches every string literal outside comments, as spelled between its quotes.
 A home is a logical module or a header path relative to the source root. Watch rows track duplicate
-definitions without failing on new ones. Declaration matching around template parameters is lexical.
+definitions without failing on new ones. A home-only space takes no baseline rows (AR7.1): its findings always fail
+and --write-baseline never writes them. Declaration matching around template parameters is lexical.
 
     python3 -I Client/tools/architecture/check_named_values.py --src Client/src --modules Client/modules.tsv \\
         --map <module-map.tsv> --spaces <named-values.tsv> --baseline <named-values-baseline.tsv>
@@ -328,12 +329,14 @@ def by_row(findings):
     return rows
 
 
-def load_baseline(path: pathlib.Path) -> set[tuple[str, str, str, str]]:
+def load_baseline(path: pathlib.Path, home_only: set[str]) -> set[tuple[str, str, str, str]]:
     if not path.exists():
         return set()
     baseline = set()
     for row in tsv_rows(path, BASELINE_COLUMNS):
         space, file, name, spelling = (row[column] for column in BASELINE_COLUMNS)
+        if space in home_only:
+            raise ValueError(f'{path}: {space} is home-only and takes no baseline rows ({file} {name})')
         if len(spelling) >= 2 and spelling[0] == spelling[-1] == '"':
             baseline.add((space, file, name, spelling))
             continue
@@ -346,15 +349,23 @@ def load_baseline(path: pathlib.Path) -> set[tuple[str, str, str, str]]:
     return baseline
 
 
-def write_baseline(path: pathlib.Path, rows) -> None:
+def write_baseline(path: pathlib.Path, found) -> int:
+    """Writes the findings outside the home-only spaces; reports those, which no baseline row can hold."""
     with path.open('w', encoding='utf-8', newline='') as file:
         writer = csv.writer(file, delimiter='\t', lineterminator='\n', quoting=csv.QUOTE_NONE, quotechar=None)
         writer.writerow(BASELINE_COLUMNS)
-        writer.writerows(sorted(rows))
+        writer.writerows(sorted(row for row, finding in found.items() if finding.space.policy != 'home-only'))
+    home_only = sorted(row for row, finding in found.items() if finding.space.policy == 'home-only')
+    print(f'wrote {len(found) - len(home_only)} named values to {path}')
+    if home_only:
+        print(f'{len(home_only)} named values of home-only spaces, which take no baseline rows:')
+        for row in home_only:
+            found[row].report()
+    return int(bool(home_only))
 
 
-def compare_baseline(path: pathlib.Path, found) -> int:
-    known = load_baseline(path)
+def compare_baseline(path: pathlib.Path, found, home_only: set[str]) -> int:
+    known = load_baseline(path, home_only)
     new = sorted(found.keys() - known)
     stale = sorted(known - found.keys())
     if stale:
@@ -404,10 +415,8 @@ def main(argv: list[str] | None = None) -> int:
         found = by_row(finding for (space, _), definitions in groups.items()
                        for finding in policy_findings(space, definitions, module_map))
         if args.write_baseline:
-            write_baseline(args.baseline, found)
-            print(f'wrote {len(found)} named values to {args.baseline}')
-            return 0
-        return compare_baseline(args.baseline, found)
+            return write_baseline(args.baseline, found)
+        return compare_baseline(args.baseline, found, {space.name for space in spaces if space.policy == 'home-only'})
     except (OSError, ValueError, KeyError, re.error) as error:
         print(error)
         return 1

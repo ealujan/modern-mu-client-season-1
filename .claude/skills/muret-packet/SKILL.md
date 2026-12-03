@@ -133,8 +133,7 @@ python3 -I Client/docs/research/scripts/tools/dispatcher_cases.py check \
 
 ```bash
 python3 -I Client/tools/architecture/check_layers.py --src Client/src --modules Client/modules.tsv \
-  --map Client/docs/research/coverage/module-map.tsv --baseline Client/tools/architecture/layers-baseline.tsv \
-  --clean-root engine
+  --map Client/docs/research/coverage/module-map.tsv
 python3 -I Client/tools/architecture/check_named_values.py --src Client/src --modules Client/modules.tsv \
   --map Client/docs/research/coverage/module-map.tsv --spaces Client/tools/architecture/named-values.tsv \
   --baseline Client/tools/architecture/named-values-baseline.tsv --clean-root engine
