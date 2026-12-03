@@ -16,6 +16,7 @@ using Client::Diagnostics::CrashLogLine;
 using Client::Diagnostics::CrashText;
 using Client::Diagnostics::CrashTextSize;
 using Client::Diagnostics::ExceptionText;
+using Client::Diagnostics::FileNameOfPath;
 using Client::Diagnostics::MegahertzFromSample;
 using Client::Diagnostics::OsVersion;
 using Client::Diagnostics::PosixSystemText;
@@ -173,6 +174,16 @@ TEST(CrashTextsTest, NamesTheOtherExceptions)
     EXPECT_EQ(Text(ExceptionText(0x80000003, 0, 0)), "Break point");
     EXPECT_EQ(Text(ExceptionText(0xC0000093, 0, 0)), "Float underflow");
     EXPECT_EQ(Text(ExceptionText(0xE06D7363, 0, 0)), "Unknown exception");
+}
+
+// 0x67fc1b: _splitpath's name and extension, for the process the toolhelp walk did not give.
+TEST(CrashTextsTest, TakesTheExecutableNameFromItsPath)
+{
+    EXPECT_EQ(FileNameOfPath(L"C:\\MU\\main.exe"), L"main.exe");
+    EXPECT_EQ(FileNameOfPath(L"C:/MU\\bin/Main.exe"), L"Main.exe");
+    EXPECT_EQ(FileNameOfPath(L"C:main.exe"), L"main.exe");
+    EXPECT_EQ(FileNameOfPath(L"main.exe"), L"main.exe");
+    EXPECT_EQ(FileNameOfPath(L"C:\\MU\\"), L"");
 }
 
 // The 0x6c80b4 message without the "\r\n", with Log::Error's prefix.

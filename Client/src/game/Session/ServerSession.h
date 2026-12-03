@@ -267,6 +267,10 @@ public:
     void CloseChatRoom(std::uint32_t room) override;
     // Las salas anotadas, para los tests.
     [[nodiscard]] std::size_t ChatRoomCount() const;
+    // The exit (0x4be644 → 0x4aeda0, 0x4af1f7 → 0x48e710 → 0x48e830 → 0x48e860 → 0x48ea50): the old windows go with
+    // their destructors, and each chat that still has its room leaves it with a C1 03 01 before its connection
+    // closes (0x493160, 0x49318c → 0x493a70). WM_DESTROY (0x4b32be) closed only the GameServer's.
+    void ReleaseTheOldWindowsOnExit();
 
     // Cuántas veces se llamó a Start: lo que elige o manda alguien de afuera (el AutoLogin) es de
     // una vuelta, y con un Start empieza otra.

@@ -226,8 +226,12 @@ devuelve 1 sin haber mirado lo que devolvió ningún `fwrite` (Q-C245). Todo en 
   `CreateFileMappingA` y `MapViewOfFile` del archivo, y el CRC-32 de polinomio reflejado
   `0xEDB88320`, `0x683e21`, que arranca en `0xFFFFFFFF` y se niega al final) y la versión
   (`GetFileVersionInfoSizeA`, `GetFileVersionInfoA` y `VerQueryValueA` con `\`,
-  `0x67fb0e`..`0x67fb4e`). Si no lo encuentra, las mismas cuentas con `GetModuleFileNameA`
-  (`0x67fbae`), sin los hilos. En NT, `szExeFile` es solo el nombre, así que el CRC abre `main.exe`
+  `0x67fb0e`..`0x67fb4e`). Si no lo encuentra (el id de la entrada sigue en 0, `0x67fb86`), el id
+  es el de `GetCurrentProcessId` y el nombre sale de `GetModuleFileNameA(NULL, …, 0x100)`
+  (`0x67fbae`) pasado por `0x6832e0` (`_splitpath`: el nombre con su extensión, sin la carpeta) y
+  copiado con `lstrcpynA` al campo de 128 (`0x67fc6b`); con ese nombre, las mismas cuentas del CRC
+  y de la versión, sin los hilos (MuRet: `FileNameOfPath`,
+  `CrashTextsTest.TakesTheExecutableNameFromItsPath`). En NT, `szExeFile` es solo el nombre, así que el CRC abre `main.exe`
   en la carpeta actual (*inferido*; Q-C243).
 - **Los módulos:** otra foto, con `TH32CS_SNAPMODULE` y el id (`0x67fdb9`), y `Module32First`/`Next`
   hasta 48 (`cmp ebp,0x30` en `0x67feae`).

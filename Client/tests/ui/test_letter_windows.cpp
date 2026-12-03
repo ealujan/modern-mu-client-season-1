@@ -160,6 +160,80 @@ TEST(ChatWindowTest, TheFriendOfAChatAndItsClosedTitle)
     EXPECT_NE(unmeasured.Error().find("0x4601a8"), std::string::npos);
 }
 
+// 0x461100, the members list's vtable + 0x98 (from 0x493ebc): right after an add (+0x144 at 0, 0x4610e4) the removal
+// takes the chosen row up one (0x46121e..0x46122a); once somebody walked the rows (+0x144 at 1; here 0x49553c), it
+// leaves none chosen (0x461515).
+TEST(ChatWindowTest, RemovingAMemberMovesTheSelectionByTheListsMark)
+{
+    const OldWindowTexts texts{
+        .notice = {}, .question = {}, .yes = {}, .no = {}, .lookup = [](std::size_t) { return std::string(); }};
+    Client::Ui::OldWindowManager manager;
+    OldWindow chat;
+    chat.kind = Client::Ui::OldWindowKind::ChatWindow;
+    std::uint8_t index = 0;
+    for (const std::string_view name : {"Heroico", "Tordo", "Zorzal", "Benteveo", "Calandria"})
+    {
+        ASSERT_TRUE(Client::Ui::AddAChatMember(manager, chat, name, index++, 0, texts, "Heroico", nullptr).HasValue());
+    }
+    Client::Ui::OldList& list = chat.chat.users;
+    ASSERT_EQ(list.selection, 1);
+    ASSERT_EQ(list.refreshed, 0);
+    list.selection = 3;
+
+    ASSERT_TRUE(Client::Ui::RemoveAChatMember(manager, chat, "Tordo", texts, "Heroico", nullptr).HasValue());
+
+    ASSERT_EQ(chat.chat.members.size(), 4u);
+    EXPECT_EQ(list.selection, 2);
+
+    std::int32_t kind = 0;
+    static_cast<void>(Client::Ui::ChatFriend(chat, "Heroico", kind));
+    ASSERT_EQ(list.refreshed, 1);
+    ASSERT_TRUE(Client::Ui::RemoveAChatMember(manager, chat, "Zorzal", texts, "Heroico", nullptr).HasValue());
+
+    ASSERT_EQ(chat.chat.members.size(), 3u);
+    EXPECT_EQ(list.selection, 0);
+
+    // The first one stays the first (0x461221), and a name that is not there changes nothing (0x4611f5).
+    ASSERT_TRUE(
+        Client::Ui::AddAChatMember(manager, chat, "Zorzal", std::uint8_t{9}, 0, texts, "Heroico", nullptr).HasValue());
+    ASSERT_EQ(list.selection, 1);
+    ASSERT_TRUE(Client::Ui::RemoveAChatMember(manager, chat, "Nadie", texts, "Heroico", nullptr).HasValue());
+    ASSERT_TRUE(Client::Ui::RemoveAChatMember(manager, chat, "Benteveo", texts, "Heroico", nullptr).HasValue());
+    EXPECT_EQ(chat.chat.members.size(), 3u);
+    EXPECT_EQ(list.selection, 1);
+}
+
+// 0x4942d0: both lists' +0x144 at 1 (0x4942ee, 0x494306), so each row the invite list loses, a member (0x494391) or
+// an offline friend (0x49443c), leaves none chosen; with nothing to take out the selection stays.
+TEST(ChatWindowTest, FillingTheInvitesLeavesNoneChosenWhenARowGoes)
+{
+    Client::Ui::OldWindowManager manager;
+    manager.friendModel.entries = {
+        Client::Ui::FriendEntry{.selected = 0, .name = "Tordo", .flag = 0, .state = 0},
+        Client::Ui::FriendEntry{.selected = 0, .name = "Zorzal", .flag = 0, .state = 1},
+        Client::Ui::FriendEntry{.selected = 0, .name = "Calandria", .flag = 0, .state = 0xff}};
+    OldWindow chat;
+    chat.kind = Client::Ui::OldWindowKind::ChatWindow;
+    chat.chat.members = {Client::Ui::FriendEntry{.selected = 0, .name = "Heroico", .flag = 0, .state = 0},
+                         Client::Ui::FriendEntry{.selected = 0, .name = "Tordo", .flag = 1, .state = 0}};
+    chat.chat.invite.selection = 2;
+
+    Client::Ui::FillTheInvites(manager, chat, "Heroico");
+
+    ASSERT_EQ(chat.chat.invitable.size(), 1u);
+    EXPECT_EQ(chat.chat.invitable.front().name, "Zorzal");
+    EXPECT_EQ(chat.chat.invite.selection, 0);
+    EXPECT_EQ(chat.chat.invite.refreshed, 1);
+    EXPECT_EQ(chat.chat.users.refreshed, 1);
+
+    manager.friendModel.entries = {Client::Ui::FriendEntry{.selected = 0, .name = "Zorzal", .flag = 0, .state = 1}};
+    chat.chat.invite.selection = 1;
+    Client::Ui::FillTheInvites(manager, chat, "Heroico");
+
+    ASSERT_EQ(chat.chat.invitable.size(), 1u);
+    EXPECT_EQ(chat.chat.invite.selection, 1);
+}
+
 // Q-C1012: with too much text, 0x459c70 gives one more than the rows it asked for. 0x460308 reads the 11 from EBP −
 // 0x14 and 0x465450 the 0x51 after 0x5762e34; MuRet uses the ones it asked for and drops the extra one. With 40 wide
 // (the list minus 0x1e) and 10 columns per letter: the chat's first row carries the indent of 5 (no name) and 3 fit;

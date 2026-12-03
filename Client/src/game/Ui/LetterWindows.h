@@ -43,8 +43,8 @@ void AddTheChatToTheList(Ui::OldWindowManager& manager, std::int32_t id);
 void MarkTheChatWaiting(Ui::OldWindowManager& manager, std::int32_t id, std::optional<Audio::SoundId>& sound,
                         std::function<void(Audio::SoundId)> soundRequest = {});
 // 0x495530: the chat's friend (the first member who is not the hero, with under 3; type 1), none (type 0) or the room
-// of 3 or more (type 2).
-[[nodiscard]] GAME_API std::string ChatFriend(const Ui::OldWindow& chat, std::string_view hero, std::int32_t& kind);
+// of 3 or more (type 2). It leaves the members list's +0x144 at 1 (0x49553c).
+[[nodiscard]] GAME_API std::string ChatFriend(Ui::OldWindow& chat, std::string_view hero, std::int32_t& kind);
 // 0x493f80: a line with the name of member `speaker` (0x461530; 0xff or none, empty) to the lines' vtable + 0x94
 // (0x45f6f0): with the name and the text empty, nothing; otherwise, to the first deque and all wrapped again at the
 // list's width (0x45fea0). Wrapping a line of 20 bytes or more measures with `measure`: without it, it cuts.
@@ -58,12 +58,14 @@ AddAChatLine(Ui::OldWindowManager& manager, Ui::OldWindow& chat, std::uint8_t sp
 AddAChatMember(Ui::OldWindowManager& manager, Ui::OldWindow& chat, std::string_view name, std::uint8_t index,
                std::uint8_t state, const Ui::OldWindowTexts& texts, std::string_view hero,
                const Ui::OldWindowMeasure* measure);
-// 0x493e90: with 3 or more, removes the member and rebuilds the title; with under 3 afterwards, the lines list wide.
-[[nodiscard]] Core::Expected<void, std::string>
+// 0x493e90: with 3 or more, removes the member (0x461100, which moves the list's selection) and rebuilds the title;
+// with under 3 afterwards, the lines list wide.
+[[nodiscard]] GAME_API Core::Expected<void, std::string>
 RemoveAChatMember(Ui::OldWindowManager& manager, Ui::OldWindow& chat, std::string_view name,
                   const Ui::OldWindowTexts& texts, std::string_view hero, const Ui::OldWindowMeasure* measure);
-// 0x4942d0: the friends that can be invited: the model's, minus the members and those offline (0xfd+).
-void FillTheInvites(Ui::OldWindowManager& manager, Ui::OldWindow& chat, std::string_view hero);
+// 0x4942d0: the friends that can be invited: the model's, minus the members and those offline (0xfd+). Each removal
+// (0x461100 with +0x144 at 1) leaves none chosen.
+GAME_API void FillTheInvites(Ui::OldWindowManager& manager, Ui::OldWindow& chat, std::string_view hero);
 // 0x495630: with 1, the EDIT off and the title with the 995 in front; with 0, the EDIT on and the title without it.
 GAME_API void CloseTheChat(Ui::OldWindow& chat, std::int32_t closed, const Ui::OldWindowTexts& texts);
 // 0x4a6840 and 0x4a75c0 over the chats of +0xb4: those with the invite list rebuild it; all receive the 402 and close.

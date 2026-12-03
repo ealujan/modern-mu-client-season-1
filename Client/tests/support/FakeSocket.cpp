@@ -119,7 +119,10 @@ Core::Expected<std::size_t, SocketError> FakeSocket::Send(std::span<const std::b
         }
         taken = std::min(taken, step.taken);
     }
-    sent.insert(sent.end(), bytes.begin(), bytes.begin() + static_cast<std::ptrdiff_t>(taken));
+    const std::span<const std::byte> accepted = bytes.first(taken);
+    sent.insert(sent.end(), accepted.begin(), accepted.end());
+    if (sentCopy != nullptr)
+        sentCopy->insert(sentCopy->end(), accepted.begin(), accepted.end());
     return taken;
 }
 

@@ -10,7 +10,13 @@
 #include "Protocol/Outgoing.h"
 #include "Protocol/Pets/PetInfo.h"
 
+#include "Kernel/WorldRuntime.h"
+#include "Kernel/WorldState.h"
+#include "Ui/LetterModel.h"
+#include "Ui/OldWindows.h"
+
 #include "support/AppPrinters.h"
+#include "support/BareWorld.h"
 #include "support/Bytes.h"
 #include "support/FakeSocket.h"
 #include "support/NetworkPrinters.h"
@@ -20,11 +26,13 @@
 #include <gtest/gtest.h>
 
 #include <chrono>
+#include <cstddef>
 #include <initializer_list>
 #include <memory>
 #include <optional>
 #include <span>
 #include <string_view>
+#include <utility>
 #include <vector>
 
 // The chat rooms' connections through ServerSession (Chat::IChatRoomLinks): each room has its own socket, and what
@@ -156,6 +164,48 @@ TEST(ServerSessionTest, AChatRoomThatDoesNotConnectIsForgotten)
     ASSERT_TRUE(session.Poll().HasValue());
     EXPECT_EQ(rooms.tested.TakeApplied(), (Lines{"el cierre de la sala 9 del chat de la ventana 7, sin abrir"}));
     EXPECT_EQ(session.ChatRoomCount(), 0u);
+}
+
+// 0x4be644 → 0x4aeda0 (0x4af1f7) → 0x48e710 → 0x48e830 → 0x48ea50: on exit the old windows go with their destructors,
+// and the chat's (0x493160, 0x49318c → 0x493a70) leaves its room with a C1 03 01 before its connection closes.
+TEST(ServerSessionTest, TheExitLeavesTheRoomOfEachChatWindow)
+{
+    const auto world = std::make_unique<Client::Tests::BareWorld>();
+    // The room's socket goes away with its room: what it sent is kept here.
+    std::vector<std::byte> sent;
+    int sockets = 0;
+    Harness tested(IdentityObfuscation::Shared(), Client::Tests::ServerSessionSupport::Settings(), &world->resources);
+    ServerSession& session = tested.session;
+    session.EnableChatRooms(Client::Session::ChatRoomSockets{.make =
+                                                                 [&sent, &sockets]
+                                                             {
+                                                                 auto socket = std::make_unique<FakeSocket>();
+                                                                 socket->pollsUntilConnected = 1;
+                                                                 socket->sentCopy = &sent;
+                                                                 ++sockets;
+                                                                 return socket;
+                                                             },
+                                                             .obfuscation = &IdentityObfuscation::Shared(),
+                                                             .paddingSeed = PaddingSeed});
+    session.OpenChatRoom(0x0304, 42, "10.0.0.9");
+    ASSERT_EQ(sockets, 1);
+    ASSERT_TRUE(session.Poll().HasValue());
+    ASSERT_TRUE(session.Poll().HasValue());
+    Client::Ui::OldWindowManager& manager = world->world.Runtime().oldWindows;
+    Client::Ui::OldWindow chat;
+    chat.kind = Client::Ui::OldWindowKind::ChatWindow;
+    chat.base.id = 42;
+    chat.chat.room = 0x0304;
+    manager.windows.emplace(42, std::move(chat));
+    manager.chatRooms.rooms.emplace(0x0304, Client::Ui::ChatRoom{.room = 0x0304, .window = 42});
+    ASSERT_TRUE(sent.empty());
+
+    session.ReleaseTheOldWindowsOnExit();
+
+    EXPECT_TRUE(SameBytes(sent, Bytes({0xc1, 0x03, 0x01})));
+    EXPECT_EQ(session.ChatRoomCount(), 0u);
+    EXPECT_TRUE(manager.windows.empty());
+    EXPECT_TRUE(manager.chatRooms.rooms.empty());
 }
 
 // Without EnableChatRooms (no network), the room does not open and warns.

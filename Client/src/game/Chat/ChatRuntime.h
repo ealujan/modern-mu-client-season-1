@@ -30,8 +30,10 @@ struct ChatRuntime
     // 0x77e1be0: the bubbles.
     ChatBubbleTable bubbles{};
     // +0x510 and +0x511 of the selection's bar (the new UI's window +0x7f50, 0x7d53728): the first 0D with 1 that
-    // arrives in the selection (0x63eda0), never written again because the bar is built once (0x63e6e0). Empty, +0x510
-    // at 0.
+    // arrives in the selection sets the flag and copies its text (0x63eda0). Releasing the bar with its window list
+    // clears only the flag (0x63e9ce, from 0x669d55): the text stays drawn (0x63ec7c) until the next selection's first
+    // notice replaces it.
+    bool selectionNoticeTaken = false;
     std::optional<std::string> selectionNotice{};
     // 0x6c7a8c (.data 1): Slide.bmd's banners on. The F3 30's bit 0x10 turns it off (0x4dd7fa).
     bool slidesOn = true;

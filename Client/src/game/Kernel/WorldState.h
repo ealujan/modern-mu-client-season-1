@@ -175,7 +175,8 @@ public:
     // 1; the three paths: Enter 0x6343e2..0x634470, double click 0x634546..0x634638 and 0x633c10's button, up to
     // 0x633f05): it opens the own record, copies the level, the class, the skin and the name into it, closes it with
     // its 3,848 rand() calls of `random` if no access is left (0x40f370 or 0x40b4d0) and clears loadingOnceFlag. The
-    // scene frees its own in its Leave (0x61cc50).
+    // scene frees its own with 0x61cc50: the objects, the pools and the actors right after this
+    // (Session::ReleaseTheFrontEndWorld), the textures and the models in its Leave.
     void PrepareSelectedActor(const Protocol::FrontEnd::CharacterEntry& chosen, Crt::CrtRandom& random);
 
 private:

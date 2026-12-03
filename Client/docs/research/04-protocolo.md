@@ -215,7 +215,9 @@ mínima (`analysis/foxanti/minimal/src/packet.c`):
     pone en 1 (Q-C53).
   - **Las velocidades antes de que haya personaje.** `WinMain` llena de ceros el personaje propio
     (`0x4bafbc`..`0x4bafc2`, `0xF08` bytes en `[0x7681eb4]`) y deja `[0x7681eb0]` apuntando a él
-    (`0x4bafc9`), y `0x4bee60` lee de ahí `+0x3c` (los bits del ajuste), `+0x4c` y `+0x58`. Hasta
+    (`0x4bafc9`); enseguida `0x54eec0` (`0x4bafd4`) deja en −1 el tipo de sus doce lugares de equipo
+    (`0x54eec8`..`0x54eedc`; `EmptyOwnEquipment`, `OwnCharacterRecordTest.TheTwelveTypesStartEmpty`).
+    `0x4bee60` lee de ahí `+0x3c` (los bits del ajuste), `+0x4c` y `+0x58`. Hasta
     que llega el personaje, las dos velocidades salen en 0, sin ajuste. *Verificado*: el primer
     keepalive de las 8 conexiones al GS lleva 0 y 0, y el byte 3 en 0. Con el personaje, `0x4bee60`
     lee las tres del registro propio cada vez que arma uno, entre la apertura del registro
@@ -889,7 +891,8 @@ el flag de FoxAnti, y ninguno mira el largo del paquete: leen a desplazamientos 
   Con 0, `0x554610(texto, 0)`, el aviso centrado. Con 1, fuera de la escena 4, `0x555190("", texto, 1)`; en la 4,
   si la barra de la selección (la ventana `+0x7f50`) tiene su `+0x510` en 0, `0x63eda0` lo pone en 1 y copia el
   texto a `+0x511` con `strcpy` (Q-C513); si ya está, va al área de mensajes con el `""` de `0x5767984`. La barra
-  se arma una vez (`0x63e6e0`, desde `0x65ec60`): el aviso queda hasta que se cierra el juego. Con 2,
+  se arma una vez (`0x63e6e0`, desde `0x65ec60`), y soltarla al salir de la selección baja solo la bandera
+  (`0x63e9ce`): el aviso queda dibujado hasta que el primer `0D` con 1 de otra selección lo reemplaza. Con 2,
   `sprintf(buffer de 100, texto 483, texto)` (Q-C514), `0x554610(buffer, 1)` y `0x651680` sobre `[0x7d536f0]`, la
   ventana del gremio (CL9.4). De 10 a 15 con texto, `0x46b720(b4, WORD 6, texto, tipo − 10, b12 · [0x6b8a34],
   DWORD 8)`, el cartel de `Slide.bmd`: solo en la escena 5 y con `b4` de 1 a 30 (`0x46b73e` y el bucle de
@@ -1729,7 +1732,10 @@ carta:
 La conexión de la sala (`0x49de50`): un lugar de 256 (`0x49e280`; sin lugar, `"max chat count over"` al chat) y un
 socket al puerto 55980 de la IP del `CA` con el mensaje `0x500 + lugar`; por ella, `C1 10 00 <0> <sala:u16>
 <ticket:10>` (el ticket en decimal con `_itoa` y el XOR de 3 bytes `FC CF AB`), los mensajes (`C1 len 04 <0> <largo>
-<texto>`, con el XOR de 3 bytes), la salida (`C1 03 01`, del destructor `0x493a70`) y, cada 15 s, `C1 03 05` (el timer
+<texto>`, con el XOR de 3 bytes), la salida (`C1 03 01`, del destructor `0x493a70`, que pide la conexión de la sala a
+`0x493510` y sin ella no manda nada; también al cerrar el juego, cuando la cola de `WinMain` borra al dueño de las
+ventanas viejas, `0x4be644` → `0x4aeda0` → `0x4af1f7`: `ServerSession::ReleaseTheOldWindowsOnExit`,
+`ServerSessionTest.TheExitLeavesTheRoomOfEachChatWindow`) y, cada 15 s, `C1 03 05` (el timer
 1002, `0x4b1a5b` → `0x4a6550`, a la sala de cada chat de la lista de ventanas). Lo que llega (`0x49e510` →
 `0x4e1d50` con 1, cuyo switch `0x4e2a60` despacha por `pkt[3]` a `0x4dd1b0..0x4dd540` con la ventana): `00`
 (`0x4dd1b0`: con `pkt[3]` en 0, la caja del 1058, `0x4dd1b9`), `01` (`0x4dd1e0`, un miembro entra o sale con el 1059 o

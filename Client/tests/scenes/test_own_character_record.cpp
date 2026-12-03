@@ -35,14 +35,25 @@ void DressWithOldTypes(OwnCharacterRecord& own)
     }
 }
 
+TEST(OwnCharacterRecordTest, TheTwelveTypesStartEmpty)
+{
+    const OwnCharacterRecord own;
+
+    // 0x54eec0 (WinMain, 0x4bafd4, after the zeros): 0x54eed3 writes −1 in the twelve types and nothing else of them.
+    ASSERT_EQ(own.equipment.size(), 12u);
+    for (const Client::Kernel::ItemState& item : own.equipment)
+    {
+        EXPECT_EQ(item.id, 0xffff);
+        EXPECT_EQ(item.scalar1Low, 0u);
+        EXPECT_EQ(item.occupied, 0u);
+    }
+    EXPECT_EQ(own.zen, 0u);
+    EXPECT_EQ(own.warehouseZen, 0u);
+}
+
 TEST(OwnCharacterRecordTest, TheEntryClearEmptiesTypeLevelAndFlags1bOfTheTwelveSlots)
 {
     OwnCharacterRecord own;
-    // WinMain zeroes the record (04, 0x4bafbc..0x4bafc2): the type starts at 0, not at −1.
-    for (const Client::Kernel::ItemState& item : own.equipment)
-    {
-        EXPECT_EQ(item.id, 0);
-    }
     DressWithOldTypes(own);
 
     own.ClearEquipmentForEntry();

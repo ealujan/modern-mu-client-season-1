@@ -1192,6 +1192,9 @@ void CharacterSelectScene::TryToEnter()
         }
         // 06, "La entrada al mundo", step 1: the own record and scene 3's flag.
         m_context.world->PrepareSelectedActor(*chosen, m_context.cloth->random);
+        // 0x61cc50 (0x633ef7, 0x634461 and 0x63462a), between the record's close and the flag: 0x6070a0 (0x61cc7c)
+        // and 0x510f70(−1) (0x61cca3). The wait for the F3 03 steps nothing of the selection.
+        Session::ReleaseTheFrontEndWorld(*m_context.world);
     }
     m_context.log.Info("se elige el personaje del lugar {} para entrar al mundo", chosen->slot);
     m_next = Kernel::SceneId::WorldLoading;
@@ -1824,6 +1827,9 @@ void CharacterSelectScene::Leave()
     m_escape.Close();
     m_options.Close();
     m_ui.Clear();
+    // 0x63e9ce: the bar, released with its window list (0x669d55, from 0x65f2b0), takes the next first notice again.
+    if (m_context.world != nullptr)
+        m_context.world->Runtime().chat.selectionNoticeTaken = false;
     m_world.Release();
     m_textures.Release();
     m_windowTextures.Release();

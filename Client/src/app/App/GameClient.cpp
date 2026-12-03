@@ -198,7 +198,14 @@ GameClient::GameClient(const Tables::GameData& data, const GameClientDevices& de
     Actors::Drawing::InitializeGameItemRenderState(runtime.itemRender, m_cloth.random);
 }
 
-GameClient::~GameClient() = default;
+// 0x4be644: WinMain's exit deletes the old windows' owner (0x4aeda0), and its chats leave their rooms.
+GameClient::~GameClient()
+{
+    if (m_online)
+    {
+        m_online->session.ReleaseTheOldWindowsOnExit();
+    }
+}
 
 Core::Expected<void, std::string> GameClient::Start()
 {

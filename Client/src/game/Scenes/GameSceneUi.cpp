@@ -56,6 +56,7 @@
 #include "Ui/ChatInput.h"
 #include "Ui/GameCursor.h"
 #include "Ui/GameUiState.h"
+#include "Ui/OldEditInput.h"
 #include "Ui/OldWindowDraw.h"
 #include "Ui/OldWindows.h"
 #include "Ui/PanelRegistry.h"
@@ -132,14 +133,6 @@ void LatchTheRightButton(Ui::GameUiState& ui, const Input::InputState& input)
         ui.rightReleased = true;
     ui.rightClick = down && (ui.rightClick || pressed);
     ui.rightDown = down && (ui.rightDown || pressed);
-}
-
-// 0x467b35..0x467b67: GetAsyncKeyState of 0x26, 0x28, 0x25 and 0x27 (the high byte at 0x80), which the EDIT subclass
-// checks with each message.
-bool AnArrowIsDown(const Input::InputState& input)
-{
-    return input.IsDown(Input::Key::Up) || input.IsDown(Input::Key::Down) || input.IsDown(Input::Key::Left) ||
-           input.IsDown(Input::Key::Right);
 }
 
 // What the game dialogs ask for: the F3 30 and the F1 02 through the session (without a server, a warning to the
@@ -452,7 +445,7 @@ Core::Expected<void, std::string> GameScene::DrawTheInterface(Render::Frame::Sce
         .tickCount = Kernel::TickCountMs(canvas.frameClock),
         .mouse = Ui::MouseIn640x480(input, canvas.screen),
         .leftDown = input.MouseMessages().leftDown,
-        .arrowHeld = AnArrowIsDown(input),
+        .arrowHeld = Ui::AnArrowIsDown(input),
         .controlDown = input.IsDown(Input::Key::Ctrl),
         .chosenServer = m_session != nullptr ? m_session->ChosenServer() : std::nullopt,
         .guildMarks = &m_guildMarks};

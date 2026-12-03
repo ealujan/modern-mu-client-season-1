@@ -276,6 +276,14 @@ void ClearWorldTransientPools(Kernel::WorldState& world)
         ribbon.alive = false;
 }
 
+void ReleaseTheFrontEndWorld(Kernel::WorldState& world)
+{
+    constexpr std::int32_t NoKey = -1;
+    ReleaseTheMapObjects(world.Map());
+    ClearWorldTransientPools(world);
+    KillOtherActors(world, NoKey);
+}
+
 Core::Expected<void, std::string> LoadMap(std::uint8_t argumentMap, const MapLoadContext& context)
 {
     Kernel::WorldRuntime& runtime = context.world.Runtime();

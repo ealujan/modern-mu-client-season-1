@@ -707,7 +707,10 @@ TEST_F(GoldenLoginWorld, LoginClearsTheSharedParticlePoolWithoutResettingWind)
     EXPECT_EQ(particles.Wind().change, glm::vec2(1.0f, 2.0f));
     particles.All()[0].alive = true;
     scene.Leave();
-    EXPECT_TRUE(particles.Any());
+    // 0x61ca1c: the exit's 0x6070a0 turns the pool off again.
+    EXPECT_FALSE(particles.Any());
+    EXPECT_EQ(particles.Wind().wind, glm::vec2(3.0f, 4.0f));
+    EXPECT_EQ(particles.Wind().change, glm::vec2(1.0f, 2.0f));
 }
 
 TEST_F(GoldenLoginWorld, ArrivalReusesTheVisibilityLeftByTheLoginDragon)
@@ -738,13 +741,14 @@ TEST_F(GoldenLoginWorld, ArrivalReusesTheVisibilityLeftByTheLoginDragon)
     static_cast<void>(Frame(scene, 1));
     EXPECT_TRUE(effects[0].seen);
     scene.Leave();
-    EXPECT_TRUE(effects[0].alive);
+    // 0x61ca1c: the exit's 0x6070a0 turns the dragon off, and only its live byte.
+    EXPECT_FALSE(effects[0].alive);
+    EXPECT_TRUE(effects[0].seen);
     EXPECT_FALSE(effects[0].hasOwner);
     EXPECT_EQ(effects[0].ownerContext, nullptr);
     selection.BeginSelection();
     ASSERT_TRUE(
         selection.InitializeSelection(&Client::Session::LoadTheSelectionMap, m_dataRoot, terrain, input).HasValue());
-    EXPECT_TRUE(effects[0].alive) << "sin lista no corre la carga del mapa54";
     ASSERT_TRUE(selection.ApplyCharacterList({.characters = {}}, camera, input).HasValue());
     ASSERT_TRUE(
         selection.InitializeSelection(&Client::Session::LoadTheSelectionMap, m_dataRoot, terrain, input).HasValue());

@@ -47,6 +47,8 @@ public:
     // Runs at the start of each StartConnect, like the resolver, which goes before everything: a test moves the
     // FakeClock there so that the resolver "takes time".
     std::function<void()> onStartConnect;
+    // Send also copies here what it takes: for the test whose socket is destroyed before it looks.
+    std::vector<std::byte>* sentCopy = nullptr;
 
     // What happened.
     std::vector<std::byte> sent;                   // everything Send took, in order

@@ -322,26 +322,44 @@ template <std::size_t Size> void CopyAnsiText(std::array<char, Size>& field, con
     CopyCrashText(field, written > 0 ? std::string_view(ansi.data()) : std::string_view());
 }
 
-// The process walk of 0x67f9c9..0x67fa42: its own entry, by id, gives the executable name and the threads.
-void ReadProcessEntry(CrashReport& report)
+// The process walk of 0x67f9c9..0x67fa42: its own entry, by id, gives the executable name and the threads. False if
+// the snapshot fails or does not hold the entry.
+[[nodiscard]] bool ReadProcessEntry(CrashReport& report)
 {
     const HANDLE snapshot = CreateToolhelp32Snapshot(TH32CS_SNAPPROCESS, 0);
     if (snapshot == INVALID_HANDLE_VALUE)
     {
-        return;
+        return false;
     }
     PROCESSENTRY32W entry{};
     entry.dwSize = static_cast<DWORD>(sizeof(entry));
+    bool found = false;
     for (BOOL more = Process32FirstW(snapshot, &entry); more != FALSE; more = Process32NextW(snapshot, &entry))
     {
         if (entry.th32ProcessID == report.processId)
         {
             CopyAnsiText(report.executable, entry.szExeFile);
             report.threadCount = entry.cntThreads;
+            found = true;
             break;
         }
     }
     CloseHandle(snapshot);
+    return found;
+}
+
+// 0x67fb86..0x67fc6b: without that entry, the name and the extension of the executable's path (GetModuleFileNameA
+// and 0x6832e0). The threads stay at 0.
+void ReadTheExecutableNameFromItsPath(CrashReport& report)
+{
+    std::array<wchar_t, MaxCrashPathLength> path{};
+    const DWORD length = GetModuleFileNameW(nullptr, path.data(), static_cast<DWORD>(path.size()));
+    if (length == 0 || length >= path.size())
+    {
+        return;
+    }
+    // The name runs to the path's 0.
+    CopyAnsiText(report.executable, FileNameOfPath(std::wstring_view(path.data(), length)).data());
 }
 
 // 0x683bd0 on the executable. The original opens the process name, relative to the current folder; MuRet, its full path
@@ -449,7 +467,10 @@ void FillReport(const EXCEPTION_POINTERS& pointers)
     report.processor = ReadProcessorText();
     report.memory = ReadMemory();
     report.processId = GetCurrentProcessId();
-    ReadProcessEntry(report);
+    if (!ReadProcessEntry(report))
+    {
+        ReadTheExecutableNameFromItsPath(report);
+    }
     if (const auto crc = ExecutableCrc())
     {
         report.executableCrc = *crc;

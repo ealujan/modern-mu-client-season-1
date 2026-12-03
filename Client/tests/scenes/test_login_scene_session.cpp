@@ -899,8 +899,9 @@ TEST(LoginSceneSessionTest, AnEmptyPasswordShowsItsNotice)
     EXPECT_EQ(tested.session.State(), SessionState::WaitingLoginResult);
 }
 
-// A login rejected with 0: notice 0x15 (text 407); its OK opens the account again with the focus on the password,
-// which was left empty, and the typed account stays (0x643560).
+// A login rejected with 0: notice 0x15 (text 407); its OK opens the account again with the focus on the password
+// (0x6435d0), and both EDITs still have what was typed: the password, selected whole (0x469370), is replaced by what
+// is typed next.
 TEST(LoginSceneSessionTest, ARejectedLoginShowsItsNotice)
 {
     Harness tested;
@@ -929,7 +930,7 @@ TEST(LoginSceneSessionTest, ARejectedLoginShowsItsNotice)
     EXPECT_EQ(Harness::QuadsOf(events, NoticeBoxSlot), 0u);
     EXPECT_EQ(Harness::QuadsOf(events, LoginBackgroundSlot), 1u);
     EXPECT_TRUE(Harness::Drew(events, Account));
-    EXPECT_FALSE(Harness::Drew(events, "********"));
+    EXPECT_TRUE(Harness::Drew(events, "********"));
 
     tested.Type(Password);
     tested.Tap(Key::Enter);
@@ -1455,6 +1456,74 @@ TEST(LoginSceneSessionTest, CancelGoesBackToTheList)
     EXPECT_EQ(tested.session.State(), SessionState::ChoosingServer);
     EXPECT_EQ(Harness::QuadsOf(tested.Frame(), GroupButtonSlot), 1u);
     EXPECT_FALSE(tested.scene->WantsToQuit());
+}
+
+// 0x642810 only closes the window and 0x641830 only shows it: after a cancel, the next server's F1 00 shows the
+// account and the password that were typed, with the focus where it was. The list comes back with the group that was
+// chosen (0x645860), so the server's button is there without a click on the group.
+TEST(LoginSceneSessionTest, ACancelledLoginKeepsWhatWasTyped)
+{
+    Harness tested;
+    ASSERT_NO_FATAL_FAILURE(tested.ReachTheLogin());
+    tested.Type(Account);
+    tested.Tap(Key::Tab);
+    tested.Type(Password);
+
+    tested.Tap(Key::Escape);
+    tested.socket.reads = {Hello()};
+    tested.Step();
+    tested.socket.reads = {ServerList({400})};
+    tested.Step();
+    ASSERT_EQ(tested.session.State(), SessionState::ChoosingServer);
+    tested.ClickOn(tested.ListLayout(1).serverButtons[0]);
+    ASSERT_EQ(tested.session.State(), SessionState::WaitingServerAddress);
+    tested.socket.reads = {AddressReply(GameHost, GamePort)};
+    tested.Step();
+    tested.Step();
+    tested.socket.reads = {GameHello(1, ClientVersion)};
+    tested.Step();
+    ASSERT_EQ(tested.session.State(), SessionState::WaitingCredentials);
+
+    const std::vector<FrameEvent> events = tested.Frame();
+    EXPECT_TRUE(Harness::Drew(events, Account));
+    EXPECT_TRUE(Harness::Drew(events, "********"));
+    tested.Tap(Key::Enter);
+    EXPECT_EQ(tested.session.State(), SessionState::WaitingLoginResult);
+}
+
+// 0x6415c0 and 0x6451d0, in the build of each entry (0x65f300): both EDITs empty and no group chosen in the list.
+TEST(LoginSceneSessionTest, EnteringAgainEmptiesTheLoginAndForgetsTheGroup)
+{
+    Harness tested;
+    ASSERT_NO_FATAL_FAILURE(tested.ReachTheLogin());
+    tested.Type(Account);
+    tested.Tap(Key::Tab);
+    tested.Type(Password);
+
+    ASSERT_TRUE(tested.scene->Enter().HasValue());
+    tested.Step();
+    tested.socket.reads = {Hello()};
+    tested.Step();
+    tested.socket.reads = {ServerList({400})};
+    tested.Step();
+    ASSERT_EQ(tested.session.State(), SessionState::ChoosingServer);
+    const ServerListLayout layout = tested.ListLayout(1);
+    tested.ClickOn(layout.serverButtons[0]);
+    EXPECT_EQ(tested.session.State(), SessionState::ChoosingServer);
+    tested.ClickOn(layout.groupButtons[0]);
+    tested.ClickOn(layout.serverButtons[0]);
+    ASSERT_EQ(tested.session.State(), SessionState::WaitingServerAddress);
+    tested.socket.reads = {AddressReply(GameHost, GamePort)};
+    tested.Step();
+    tested.Step();
+    tested.socket.reads = {GameHello(1, ClientVersion)};
+    tested.Step();
+    ASSERT_EQ(tested.session.State(), SessionState::WaitingCredentials);
+
+    const std::vector<FrameEvent> events = tested.Frame();
+    EXPECT_EQ(Harness::QuadsOf(events, LoginBackgroundSlot), 1u);
+    EXPECT_FALSE(Harness::Drew(events, Account));
+    EXPECT_FALSE(Harness::Drew(events, "********"));
 }
 
 TEST(LoginSceneSessionTest, LoggedInGoesToCharacterSelect)

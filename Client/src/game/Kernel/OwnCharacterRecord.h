@@ -25,9 +25,10 @@ struct CharacterSelectResult;
 // 06-render-escenas-y-ui.md, "La lógica" of the selection (the identity) and "La entrada al mundo" (rows 5 and 7 of
 // 0x4c3940).
 //
-// It starts at zero, like the block WinMain fills with zeros (04, 0x4bafbc..0x4bafc2). The original keeps it encrypted
-// in the protection table (06, "La tabla de protección"): opening and closing it, with its rand() calls, is the
-// caller's job, not this record's.
+// It starts at zero, like the block WinMain fills with zeros (04, 0x4bafbc..0x4bafc2), but for the equipment's twelve
+// types, which 0x54eec0 leaves at −1 right after (0x4bafd4). The original keeps it encrypted in the protection table
+// (06, "La tabla de protección"): opening and closing it, with its rand() calls, is the caller's job, not this
+// record's.
 namespace Client::Kernel
 {
 // 06, row 7 of 0x4c3940: twelve places from +0xb68, every 0x48, with the type at −1 when cleared.
@@ -36,6 +37,17 @@ inline constexpr std::uint16_t EmptyOwnItemId = 0xffff;
 // +0x26c: the skill keys of each of the selection's five places, every 0x100.
 inline constexpr std::size_t OwnSkillKeyPlaces = 5;
 inline constexpr std::size_t OwnSkillKeyBytes = 0x100;
+
+// 0x54eec8..0x54eedc: the twelve types at −1, and nothing else of each place.
+[[nodiscard]] constexpr std::array<Kernel::ItemState, OwnEquipmentSlotCount> EmptyOwnEquipment()
+{
+    std::array<Kernel::ItemState, OwnEquipmentSlotCount> equipment{};
+    for (Kernel::ItemState& item : equipment)
+    {
+        item.id = EmptyOwnItemId;
+    }
+    return equipment;
+}
 
 struct GAME_API OwnCharacterRecord
 {
@@ -140,7 +152,7 @@ struct GAME_API OwnCharacterRecord
     // it until CL9.2: it stays at 0.
     std::array<std::int32_t, 255> skillDelays{};
 
-    std::array<Kernel::ItemState, OwnEquipmentSlotCount> equipment{}; // +0xb68
+    std::array<Kernel::ItemState, OwnEquipmentSlotCount> equipment = EmptyOwnEquipment(); // +0xb68
 
     // [0x7681eb4] + 0xecc: since the login, the same block as [0x7681eb0] (0x4bafc9).
     std::uint32_t zen = 0;

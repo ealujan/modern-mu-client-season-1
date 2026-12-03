@@ -69,8 +69,9 @@ void Advance(Client::Crt::CrtRandom& random, int count)
 }
 
 // 0x633f20 leaves World54 in SelectionState; 0x6356f0 presents the mosaic and 0x636290 starts waiting for F303
-// without changing it. MoveHero's early return does not end the scene step.
-TEST_F(InitialGameWaitTest, TheFirstGameStepKeepsSelectionTerrainAndStepsActorsEffectsAndClothBeforeF303)
+// without changing it. MoveHero's early return does not end the scene step. The selection's exit (0x61cc50) has
+// already turned off the 54's objects and pools (0x61cc7c) and killed every actor (0x61cca3): the step finds nobody.
+TEST_F(InitialGameWaitTest, TheFirstGameStepKeepsSelectionTerrainAndStepsEffectsAndClothWithNobodyAliveBeforeF303)
 {
     Client::Tests::LoggedInSession online;
     ASSERT_NO_FATAL_FAILURE(online.LogIn());
@@ -114,6 +115,7 @@ TEST_F(InitialGameWaitTest, TheFirstGameStepKeepsSelectionTerrainAndStepsActorsE
                                                                 Client::Camera::SelectionCamera().angles.z);
     ASSERT_NE(online.session.ChosenCharacter(), nullptr);
     world.PrepareSelectedActor(*online.session.ChosenCharacter(), cloth.random);
+    Client::Session::ReleaseTheFrontEndWorld(world);
     const auto polygon = states.camera.trapezoid;
     const auto* selectionTerrain = selection.Terrain();
     ASSERT_NE(selectionTerrain, nullptr);
@@ -124,7 +126,7 @@ TEST_F(InitialGameWaitTest, TheFirstGameStepKeepsSelectionTerrainAndStepsActorsE
     ASSERT_EQ(world.Runtime().map, 54);
     ASSERT_TRUE(world.Runtime().drawingEnabled);
     auto& hero = world.Hero();
-    ASSERT_TRUE(hero.alive);
+    ASSERT_FALSE(hero.alive);
     ASSERT_EQ(hero.type, Client::Tables::PlayerSkeletonModel);
     const auto revision = hero.revision;
     const auto position = hero.position;
@@ -205,9 +207,9 @@ TEST_F(InitialGameWaitTest, TheFirstGameStepKeepsSelectionTerrainAndStepsActorsE
         ASSERT_GT(timer, 1) << "la precondición contractual evita el RNG de expiración";
         Advance(expected.random, 2); // FullMovement's initial scale and length with speed kept at 0.
     }
-    // 54: newborn leaves with no RNG; counter 8; TerrainWall 8; own body 3848+1; seen cell 8+1; Arrival 1; particle
-    // wind 2. MoveHero's return skips 0x57cfc0.
-    constexpr int AfterFishBeforeCloth = 8 + 8 + Client::Models::OwnRecordCloseRandoms + 1 + 8 + 1 + 1 + 2;
+    // 54: newborn leaves with no RNG; counter 8; Arrival 1; particle wind 2. With every actor dead (0x508f49 and
+    // 0x508ea7), 0x508f00 marks no cell and steps no body. MoveHero's return skips 0x57cfc0.
+    constexpr int AfterFishBeforeCloth = 8 + 1 + 2;
     Advance(expected.random, AfterFishBeforeCloth);
     Client::Models::StepTheClothWorld(expected);
     Advance(expected.random, 4); // PrepareFrame queries/closes the wait after the cloth.
@@ -227,8 +229,8 @@ TEST_F(InitialGameWaitTest, TheFirstGameStepKeepsSelectionTerrainAndStepsActorsE
     EXPECT_EQ(cloth.random.State(), expected.random.State());
     EXPECT_EQ(hero.revision, revision);
     EXPECT_EQ(hero.position, position);
-    EXPECT_TRUE(hero.seen);
-    EXPECT_GT(hero.animation.frame, animation.frame);
+    EXPECT_FALSE(hero.alive);
+    EXPECT_EQ(hero.animation.frame, animation.frame);
     EXPECT_EQ(std::ranges::count_if(world.Fauna().Fish(), [](const auto& fish) { return fish.active != 0; }),
               admittedFish);
     for (const auto& fish : world.Fauna().Fish())
@@ -244,7 +246,9 @@ TEST_F(InitialGameWaitTest, TheFirstGameStepKeepsSelectionTerrainAndStepsActorsE
     EXPECT_EQ(std::ranges::count_if(world.Leaves().All(), [](const auto& leaf) { return leaf.alive; }), 80);
     EXPECT_EQ(selection.Terrain(), selectionTerrain);
     EXPECT_EQ(selectionTerrain->heights->cells[0], heightBefore);
-    EXPECT_EQ(selectionTerrain->attributes->cells[0], cellBefore | Client::Pathfinding::CharacterWallBit);
+    EXPECT_EQ(selectionTerrain->attributes->cells[0], cellBefore);
+    EXPECT_EQ(selectionTerrain->attributes->cells[0] & Client::Pathfinding::CharacterWallBit, 0);
+    EXPECT_TRUE(world.Map().objects.empty());
     EXPECT_EQ(selection.Terrain(), &states.terrain.current);
     EXPECT_EQ(world.Runtime().map, 54);
     EXPECT_EQ(states.camera.trapezoid.x, polygon.x);

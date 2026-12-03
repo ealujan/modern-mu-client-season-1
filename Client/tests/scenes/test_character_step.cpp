@@ -2491,12 +2491,15 @@ TEST_F(GoldenCharacterStep, TheSelectionStepsItsFiveSlots)
     EXPECT_EQ(origin & Client::Pathfinding::CharacterWallBit, Client::Pathfinding::CharacterWallBit);
 }
 
-// Without Item.bmd, the selection hero stops at the type 0 wings of its zeroed record (0x54efe0, from 0x4fc450), after
-// the TerrainWalls and closing the own record.
+// Without Item.bmd, a selection hero whose own record has wings stops at them (0x54efe0, from 0x4fc450; 0x54f304 skips
+// the empty type), after the TerrainWalls and closing the own record.
 
 TEST_F(GoldenCharacterStep, WithoutItemBmdTheSelectionHeroStopsAtItsWings)
 {
+    constexpr std::size_t WingsSlot = 7;
+    constexpr std::uint16_t WingsOfElf = 0x1800; // 12/0
     SceneCharacters tested(m_dataRoot, SelectionMap, 0);
+    tested.world.OwnCharacter().equipment[WingsSlot].id = WingsOfElf;
     tested.PlaceTheFiveSlots();
     tested.trapezoid = SelectionPolygon();
 

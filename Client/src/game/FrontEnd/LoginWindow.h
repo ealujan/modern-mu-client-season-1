@@ -5,24 +5,35 @@
 #include "GameApi.h"
 #include "Tables/TextTable.h"
 #include "Input/InputState.h"
-#include "Render/SpriteBatch.h"
-#include "Render/Frame/ITextDrawer.h"
+#include "Input/TextInputEvent.h"
 #include "Ui/Button.h"
 #include "Ui/NewUi.h"
+#include "Ui/OldControls.h"
 #include "Ui/TextField.h"
 #include "Ui/Widget.h"
 
 #include <cstdint>
 #include <optional>
+#include <span>
 #include <string>
-#include <string_view>
+
+namespace Client::Platform
+{
+class IClipboard;
+} // namespace Client::Platform
+
+namespace Client::Ui
+{
+struct OldWindowDrawContext;
+} // namespace Client::Ui
 
 // The account window (CL5.5; 06 § El login): 0x6415c0 builds it, 0x641700 places it, 0x641990 draws it
 // and 0x6418b0 handles it; the sender is 0x641bf0. The GameServer's F1 00 opens it (0x4c1e20). Two
-// 10-byte fields, the account and the password, OK and cancel. A click on a field gives it the focus;
-// Tab passes it to the other; OK or Enter sends; cancel or Esc cancels. What is typed, Tab and
-// Backspace go in the order they arrived (InputState::Text), like the WM_CHAR to the focused EDIT.
-// It is handled in the step (Q-C81). *Static*.
+// 10-byte fields, the account and the password, OK and cancel. The fields are the old windows' EDIT
+// (0x469e50 prepares the pair of 0x57634fc; Ui::OldEdit). A click on a field gives it the focus; Tab
+// passes it to the other; OK or Enter sends; cancel or Esc cancels. What is typed and the editing keys go
+// in the order they arrived (InputState::TextInputEvents), like the messages to the focused EDIT. It is
+// handled in the step (Q-C81). *Static*.
 //
 // What it sends never goes to the log: the request carries the account and the password, and its PrintTo
 // in the tests (tests/support/UiPrinters.h) writes the lengths.
@@ -35,7 +46,7 @@ enum class LoginFocus : std::uint8_t
 };
 
 // What the player asked for in a step. The window is already closed: the sender closes the top one before
-// checking the fields (0x641bf0).
+// checking the fields (0x641bf0). Nothing but the build writes the fields: they keep what they had.
 struct LoginRequest
 {
     enum class Kind : std::uint8_t
@@ -75,10 +86,17 @@ public:
     // `texts` can be nullptr (no labels) and has to outlive the window.
     LoginWindow(Ui::TextureSizes sizes, const Tables::TextTable* texts);
 
-    // Like 0x643560: opens with the focus on `focus`. What the fields had stays.
-    void Open(LoginFocus focus);
-    // Closes from outside (the scene, when the session stops waiting for the account or leaves) and empties
-    // the password: what was typed does not stay in the window. The account stays, like the original's EDIT.
+    // 0x6415c0, the build on entering the login: closed, both fields empty (0x4694c0) and the focus on the
+    // account (0x469450(0)). The saved account it writes (the registry's ID, 0x57630a0) is not modelled: empty.
+    void Arm();
+    // 0x4c1e20 with the F1 00 (0x641830): shows it. The fields and the focus stay as they were.
+    void Open();
+    // 0x469370, from the OK of a notice (0x643560), a click on the field (0x6418e1) and Tab (0x4b4f80): the focus
+    // and EM_SETSEL(0, −1), all of it selected.
+    void FocusOn(LoginFocus focus);
+    // Closes from outside (the scene, when the session stops waiting for the account or leaves). The fields stay:
+    // the show (0x641830), the sender (0x641bf0) and the cancel (0x642810) only read them, and the password is
+    // there until the next build.
     void Close() override;
     [[nodiscard]] bool IsOpen() const override;
     // The window (`window` of LayoutLogin).
@@ -90,33 +108,35 @@ public:
     [[nodiscard]] const Ui::TextField& Account() const;
     [[nodiscard]] const Ui::TextField& Password() const;
 
-    // 0x6418b0 in the step, with what was typed since the previous step. With Submit, the password is left
-    // empty in the window; with Cancel, too; with EmptyAccount it stays, as the sender leaves it. Typing
-    // goes in with or without the UI focus; clicks, Enter and Esc, only with it.
-    std::optional<LoginRequest> Step(const Input::InputState& input, Core::PixelSize screen, Ui::NewUiTurn turn = {});
-    // Sets the normal blend (Q-C80) and draws the background, the fields, the buttons, each field's content
-    // (the password with asterisks), the labels and the title. The original's active control
-    // (0x468320) composes the caret as pixels; it does not add the "_" glyph of the legacy path.
-    // MuRet does not reproduce that rectangular caret yet: the focus keeps editing, without a visual cue.
-    void Draw(Render::SpriteBatch& sprites, Render::Frame::ITextDrawer& text, Core::PixelSize screen);
+    // 0x6418b0 in the step, with what was typed since the previous step. Typing goes in with or without the UI
+    // focus; clicks, Enter and Esc, only with it. Tab plays the turn's click (sound 0x19, 0x4b4f50). `clipboard`
+    // is for the EDITs' Ctrl+V, C and X.
+    std::optional<LoginRequest> Step(const Input::InputState& input, Core::PixelSize screen, Ui::NewUiTurn turn = {},
+                                     Platform::IClipboard* clipboard = nullptr);
+    // Sets the normal blend (Q-C80) and draws the background, the fields, the buttons, the two EDITs with
+    // 0x468320 (0x469350, at 0x6419d2: the text, the password with asterisks, the selection, the caret and
+    // ES_AUTOHSCROLL), the labels and the title. The EDITs measure with the font the DC has (`context.dcFont`) and
+    // the labels leave it at 0x5763560 with the colors in white and 0 (0x641a7a..0x641a9b). `projecting`: one of
+    // MuRet's in-between frames, which does not count for the EDITs' caret (+0x80).
+    void Draw(const Ui::OldWindowDrawContext& context, Core::PixelSize screen, bool projecting = false);
 
 private:
-    [[nodiscard]] Ui::TextField& Focused();
-    // What is typed, byte by byte: TabChar passes the focus, BackspaceChar deletes in the focused field and
-    // the rest goes to that field (TextField drops what is not printable ASCII).
-    void TypeInOrder(std::string_view typed);
+    [[nodiscard]] Ui::OldEdit& Focused();
+    // In order: the text to the focused EDIT (TextField drops what is not printable ASCII), Tab to the other
+    // field and the editing keys to the EDIT. Enter is the window's.
+    void TypeInOrder(std::span<const Input::TextInputEvent> events, const Ui::NewUiTurn& turn,
+                     Platform::IClipboard* clipboard);
     void Place(Core::PixelSize screen);
     LoginRequest Send();
     LoginRequest Cancel();
-    void DrawField(Render::Frame::ITextDrawer& text, const Ui::TextField& field, const Ui::Rect& area,
-                   Core::PixelSize screen) const;
 
     Ui::TextureSizes m_sizes;
     const Tables::TextTable* m_texts;
     bool m_open = false;
+    // 0x77f3b70, and the EDIT with the Windows focus.
     LoginFocus m_focus = LoginFocus::Account;
-    Ui::TextField m_account;
-    Ui::TextField m_password;
+    Ui::OldEdit m_account;
+    Ui::OldEdit m_password;
     Ui::Button m_ok;
     Ui::Button m_cancel;
     std::string m_title;

@@ -1198,7 +1198,13 @@ los que esperan (`+0x118`) y los amigos con el `CA` pedido (`+0x158`).
   el chat abierto (`+0xb4` en 0, la vtable + 0x5c, `0x49455e`), tenga el EDIT el foco o no. Con el chat cerrado,
   Enter en el EDIT (`0x467c83`) va al EDIT de Windows sin el 7 al padre: no manda nada. Los miembros (`0x493c90`,
   `0x493e90`) rehacen el título (994 y hasta tres nombres de atrás para adelante con `", "`, y `"..."` con el
-  tercero: Q-C1004), la pestaña de las ventanas y el ancho de los renglones con 3 o más. El `C1` y el `C4` de los
+  tercero: Q-C1004), la pestaña de las ventanas y el ancho de los renglones con 3 o más. Sacar una fila de una lista
+  de nombres (`0x461100`, la vtable + 0x98) mueve la elegida: con `+0x144` en 1 (lo ponen quienes recorren o rellenan
+  la lista desde afuera, `0x493cb2`, `0x4942ee`, `0x494306`, `0x49553c` y `0x49de22`, y lo baja el final de un alta,
+  `0x4610e4`) o con una sola fila, borra y no deja ninguna elegida (`0x461515`); si no, la elegida sube una salvo que
+  sea la primera (`0x46121e`..`0x46122a`) y después borra (`0x4612e5`). MuRet: `EraseTheNamedRow`
+  (`ChatWindowTest.RemovingAMemberMovesTheSelectionByTheListsMark` y `FillingTheInvitesLeavesNoneChosenWhenARowGoes`).
+  El `C1` y el `C4` de los
   amigos rehacen las listas de invitar (`0x4a6840`) y cierran o abren el chat con ese amigo (`0x495630`); el `C4`
   con `0xfc`, todos con el 402 (`0x4a75c0`).
 - **La de leer** (caso 6, vtable `0x6b9c58`, `0x4999d0`): `0xfa × 0xb6` con las banderas `0x1b`, la lista del cuerpo
@@ -2248,7 +2254,11 @@ del dibujo en `SceneManagerTest` y el frame retenido en `GameClientTest`.
   (`0x6c8e3c`, `0x4c2533`).
 - **La franja de la selección.** El primer `0D` con 1 que llega en la escena 4 queda en `+0x511` de la barra (la
   ventana `+0x7f50`), que `0x63ec00` dibuja en `(x + 7, y + 40)` con la fuente del 1710, blanco sobre 0, antes del
-  1710. La barra se arma una vez, así que el texto queda para todas las selecciones siguientes.
+  1710. La barra se arma una vez (`0x63e6e0`), pero soltarla con su lista de ventanas al salir de la selección
+  (`0x63e9b0`, desde `0x669d55` y `0x65f2b0`) vuelve a 0 solo la bandera `+0x510` (`0x63e9ce`): el texto de `+0x511`
+  se sigue dibujando (`0x63ec7c`) en las selecciones siguientes hasta que el primer `0D` con 1 de alguna lo pisa.
+  MuRet: `Chat::ChatRuntime::selectionNoticeTaken` (`ChatReceiveTest.AfterTheBarsReleaseTheNextSystemNoticeReplacesTheStrip`,
+  `CharacterSelectSceneTest.LeavingReleasesTheBarsNoticeFlagAndKeepsItsText`).
 
 **MuRet:** `Scenes/ChatReceive`, `Scenes/ChatBubbles` (la tabla, `0x557170`, `0x557560` y `0x557650` en el paso del
 juego), `Scenes/ChatBubbleDraw` (el dibujo, con la proyección del pase del mundo que le pasa `GameScene`; un dibujo
@@ -5888,6 +5898,13 @@ suya empieza en (3, 0): sus UV quedan en los 3 × 4 téxeles con que la arma `0x
 (x − (512 − 465) / 2, y + alto de la ventana − 52), que es x − 23. Se abre con la lista solo si
 hay un grupo elegido (`0x645ba0`).
 
+El grupo elegido (`+0x3138`) lo escriben solo el armado (`0x6454a3`, −1, en `0x6451d0`, que corre
+en cada entrada al login, desde `0x65f3e4`) y el clic (`0x645e89`). Cada `F4 06` lo lee
+(`0x645860`) y vuelve a mostrar ese grupo con los servidores de la lista nueva (`0x645ba0` →
+`0x645ce0`): la lista que vuelve después de cancelar la cuenta trae el grupo ya elegido. MuRet:
+`ServerListWindow::Open` y `Arm` (`ServerListWindowTest.ANewListKeepsTheChosenGroupWithItsNewServers`
+y `ArmingForgetsTheChosenGroup`).
+
 El texto lo arma `0x645860`: vacía los dos renglones (`+0x308c` y `+0x30df`, de 83 bytes cada uno)
 y, con un elegido de 0 a 20, parte el texto `1717 + elegido` con `0x632c90(texto, renglones, 2,
 83)`. `0x632c90` copia carácter por carácter (el largo de cada uno es el de `_mbclen`,
@@ -5933,14 +5950,31 @@ CL4.R). Si no, el aviso `0x70`. Con la versión distinta, cierra la ventana de l
 
 - **Al armarse** (`0x6415c0`): los dos campos de 156 × 23 (`0x14`) en (x + 109, y + 106) y (x +
   109, y + 131) y los botones OK y cancelar (54 × 30, `0x724` y `0x725`) en (x + 150, y + 178) y
-  (x + 211, y + 178). Pone la cuenta guardada en el registro (`ID`, 02) en el campo de la cuenta
-  y, si no está vacía, el foco en la clave (`DAT_077f3b70` = 1); si no, en la cuenta.
+  (x + 211, y + 178). Al final (`0x641667`..`0x6416cf`, con el selector `0x6c7b8c` en 1) muestra
+  los dos `EDIT` y le da el foco al de la cuenta sin seleccionar (`0x469450(0)`), **escribe los
+  dos** (`0x4694c0`: la cuenta guardada en el registro, `ID`, 02, `0x57630a0`, en el de la cuenta,
+  y nada en el de la clave) y, si la cuenta guardada no está vacía, pasa el foco a la clave
+  (`0x469370(1)`, `DAT_077f3b70` = 1); si no, queda en la cuenta. Es lo único que escribe los
+  campos: ni mostrar la ventana (`0x641830`, con el `F1 00`), ni el emisor (`0x641bf0`), ni
+  cancelar (`0x642810`), ni el OK de un aviso (`0x643560`) los tocan, y mostrarla tampoco mueve el
+  foco: la clave tecleada queda en su `EDIT` hasta que el login se arma de nuevo (Q-C1838). MuRet:
+  `LoginWindow::Arm` (los dos vacíos y el foco en la cuenta; la cuenta guardada no se modela,
+  P-C547), `Open`, `FocusOn` y `Close`.
 - **Los campos** son dos controles `EDIT` de Win32 de verdad, hijos de la ventana del juego
   (`0x467fe0`, `CreateWindowExA` con `WS_CHILD | WS_VISIBLE`), dibujados a un DIB y de ahí al juego;
   viven en el objeto de `DAT_057634fc` (`+4` la cuenta, `+0xf0` la clave), que arma `WinMain` y
-  prepara `0x469e50`. Los dos con `EM_LIMITTEXT` 10 (`0x467f30`): **10 caracteres**. La clave lleva
+  prepara `0x469e50`, una vez: los crea, les da 100 × 14 en 640 × 480 y el texto en `0xffd2e6ff`
+  sobre `0x002d2d2d` (`0x469e9d`..`0x469f13`) y devuelve el foco a la ventana del juego
+  (`0x469f1d`); `0x641700` los pone en la esquina de cada campo más 6 píxeles, pasada a 640 × 480
+  (`0x641756`..`0x6417ec`). Los dos con `EM_LIMITTEXT` 10 (`0x467f30`): **10 caracteres**. La clave lleva
   `ES_PASSWORD` (`0x20`), y las dos, `ES_AUTOHSCROLL` (`0x80`), salvo que sean de varias líneas
-  (`+0xc4`). El foco es un `EM_SETSEL(0, -1)` que selecciona todo (`0x469370`). El subclass
+  (`+0xc4`). El foco es un `EM_SETSEL(0, -1)` que selecciona todo (`0x469370`, que no hace nada
+  con el `EDIT` de la cuenta oculto): lo piden el clic sobre un campo (`0x6418e1`), el OK de un
+  aviso que reabre la ventana (`0x6435aa` en la cuenta, `0x6435d0` en la clave) y Tab, que en la
+  ventana del juego, con `0x6c8e68` distinto de 0 y `DAT_006c8e6c` mayor que 1 (la entrada al
+  login los deja en 1 y en 2, `0x634acb` y `0x634b34`), pasa `DAT_077f3b70` al campo siguiente con
+  el sonido `0x19` y llama a `0x469370` (`0x4b4f12`..`0x4b4f80`; también sobre el par del chat,
+  `DAT_057634f8`, que oculto no hace nada). El subclass
   `0x467b10` descarta Esc y los caracteres `0x19` a `0x1c`, y a Tab y Enter los toma él (salvo Enter
   en un campo de varias líneas y dos casos más, `0x467c6c`): los manda a la ventana del juego, la
   madre del campo (`+0x84`), como `WM_CHAR`; con `+0x44` prendido, Tab pasa el foco al control de
@@ -5971,9 +6005,14 @@ CL4.R). Si no, el aviso `0x70`. Con la versión distinta, cierra la ventana de l
   con HWND válido y visible, también sin foco; no usa un temporizador. Con IME desactivado,
   el ancho es `1,5f`: los límites X estrictos dejan una columna en `caret.x + 1`; Y va desde
   `caret.y` inclusive hasta `caret.y + altura` exclusivo. La altura se mide con `Q` y queda
-  cacheada. No es un glifo ni forma parte de la cuenta o la clave. Colores y fuentes efectivos,
-  recorte y composición del EDIT requieren sus contratos de configuración; retirar el `_`
-  artificial de MuRet no completa por sí solo la reproducción de ese bitmap.
+  cacheada. No es un glifo ni forma parte de la cuenta o la clave. Desde el 2026-12-03 MuRet
+  dibuja los dos campos con el `EDIT` de las ventanas viejas (`Ui::OldEdit` y
+  `Ui::OldDraw::DrawTheOldEdit`, P-C181): el texto 3 píxeles adentro, la selección, el caret por
+  dibujos y el corrimiento (P-C545), midiendo con la fuente que el DC tiene al llegar (la negrita
+  que dejan los avisos, `0x554830`; la clave mide en negrita y deja la normal), y después los
+  rótulos dejan `DAT_05763560` con el blanco y el fondo en 0 (`0x641a7a`..`0x641a9b`). Las teclas
+  de edición (las flechas, Inicio, Fin, Supr, Ctrl+C, X y V) van al `EDIT` con el foco en el
+  orden en que llegaron; la clave, con `ES_PASSWORD`, no copia ni corta. Tests: `LoginWindowTest`.
 - **El emisor** (`0x641bf0`): solo con `DAT_057678c0` distinto de 0. Cierra la ventana de arriba,
   copia los campos a `0x7798bf8` (cuenta) y `0x7798cf8` (clave) con un tope de `0xff` (`0x4693e0`);
   con la cuenta vacía abre el aviso `0x64` y con la clave vacía el `0x65`; con el estado en 2 copia
@@ -6083,8 +6122,9 @@ login](#el-paso-de-los-personajes-en-la-selección-y-el-login)). Después:
   (`0x41ed10`); con el bit `0x1` de su `+0x1d8`, el aviso `0x84` (el texto 434); si no, la tabla de
   hash (no se leyó) y copia al personaje propio (`[0x7681eb0]`) el nombre (`+0x1d9`, a `+0`), la
   clase (`+0x1d4`, a `+0xb`), la piel (`+0x1d5`, a `+0xc`) y el nivel (el `word` de `+0x1d6`, a
-  `+0xe`); `0x61cc50` suelta los slots `0xc` a `0x1d` y `0x6f8` a `0x71d` y los modelos `0xa8` a
-  `0xac` (no el `0xa4`), pone `0x7d3a13e` en 0 y pasa a la escena 3.
+  `+0xe`); `0x61cc50` suelta los slots `0xc` a `0x1d` y `0x6f8` a `0x71d`, los modelos `0xa8` a
+  `0xac` (no el `0xa4`), los objetos del mapa (`0x6070a0`, en `0x61cc7c`) y los pools y todos los
+  actores (`0x510f70(−1)`, en `0x61cca3`), pone `0x7d3a13e` en 0 y pasa a la escena 3.
 - **Esc:** con las mismas ventanas cerradas, el sonido y la ventana de `+0x3d0`.
 - Con la ventana de `+0x8ddc` cerrada (`+0x8de8` en 0), el **doble clic** (`[input + 0x1f]`) con
   la ventana de la selección abierta (`+0x7f5c`) y un personaje bajo el mouse (`DAT_006c8e30`, de
@@ -6248,9 +6288,10 @@ efecto publica la pose y sale (`0x600328`).
 
 **Los dibujos intermedios de MuRet** (sin frame del original): `SelectionWorld::BeginFrame` copia la luz
 dinámica, el `rand()`, las partículas, los efectos, los objetos y la cola, y dibuja sobre las copias; con un
-frame del original presta los del mundo. La entrada al juego desde la selección sigue con el 54 cargado
-durante la espera del `F3 03`: el juego avanza esos objetos y la mariposa (`GameScene::StepTheObjects` y
-`StepTheModelEffects`). MuRet: `Scenes::SelectionWorld`, `Scenes::StepAidaObjectFrame`,
+frame del original presta los del mundo. La entrada al juego desde la selección conserva el terreno del 54
+durante la espera del `F3 03`, pero no sus objetos, sus efectos ni sus actores: `0x61cc50` los suelta antes
+(`0x6070a0` y `0x510f70(−1)`), así que el paso del juego no tiene nada de la selección que avanzar
+(`Session::ReleaseTheFrontEndWorld`, `InitialGameWaitTest`). MuRet: `Scenes::SelectionWorld`, `Scenes::StepAidaObjectFrame`,
 `World::StepAidaObject`, `World::ModelEffects::CreateButterflyEffect` y el caso `0xae` de
 `World::StepGameModelEffect`. Tests: `AidaObjectsTest`, `AidaObjectServicesTest`, `SelectionParticlesTest`,
 `GameModelEffectsTest.TheButterfly*`, `ModelEffectsTest.TheButterflyIsCreatedHiddenInTheSelectionWithOneDraw`,
@@ -6604,7 +6645,9 @@ Del Enter de la selección al primer frame de Lorencia, *estático* salvo lo que
    `0x61cc50`, la bandera en 0 y la escena 3. Deja `0x7d3a101` en 1 (`0x633f30`, dentro de
    `0x633f20`, antes de cargar el 54), y solo lo bajan los dos caminos de `0x4c2710` (`0x4c2f39`,
    `0x4c38f9`); también lo pone en 1 el login, al cargar el 55 (`0x6349ab`). El paso de la escena 5
-   corre entero con lo que dejó la selección hasta que la respuesta recarga todo.
+   corre entero con lo que dejó la selección hasta que la respuesta recarga todo: el terreno del
+   54, sin objetos, efectos ni actores vivos (`0x508f00` salta los actores muertos en sus dos
+   vueltas, `0x508f49` y `0x508ea7`: no marca celdas ni avanza cuerpos).
 2. **La escena 3** (`0x6356f0`, un solo frame) pone el contador `0x77f3b04` en 9.999.999
    (`0x98967f`, por la tabla de protección `0x57630c8`; el cierre, 4 `rand()`), sube `0x7d3a13e`,
    dibuja el mosaico de `LSBg` ([La carga del mundo](#la-carga-del-mundo-escena-3)), presenta, pasa

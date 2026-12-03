@@ -95,6 +95,9 @@ GAME_API void KillOtherActors(Kernel::WorldState& world, std::int32_t key);
 GAME_API void ReleaseTheMapObjects(Kernel::WorldMap& loaded);
 // Los otros pools de 0x6070a0: sólo apaga los vivos, sin reconstruir los registros.
 void ClearWorldTransientPools(Kernel::WorldState& world);
+// 0x6070a0 and 0x510f70(−1), as the login's exit calls them (0x61ca1c..0x61ca23, in 0x61c9f0) and the selection's
+// (0x61cc7c and 0x61cca1..0x61cca3, in 0x61cc50): the map's objects, the pools and every actor but one keyed 0xffff.
+GAME_API void ReleaseTheFrontEndWorld(Kernel::WorldState& world);
 
 // 0x447d70(mapa): arma el objeto de evento (WorldRuntime::eventObject) de Blood Castle (11 a 17 por el
 // argumento), Chaos Castle (18 a 23 por el mundo en curso, 0x6c9dd0) o Devil Square (9 por el argumento),

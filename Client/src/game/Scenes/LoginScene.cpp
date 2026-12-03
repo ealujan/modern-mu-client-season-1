@@ -16,6 +16,7 @@
 #include "FrontEnd/ServerAddress.h"
 #include "Kernel/ModelEffectArguments.h"
 #include "Session/CharacterStepHooks.h"
+#include "Session/MapLoad.h"
 #include "Session/ModuleStates.h"
 #include "Session/ServerSession.h"
 #include "FrontEnd/SessionState.h"
@@ -103,6 +104,8 @@
 #include "Ui/MessageArea.h"
 #include "Ui/NewUi.h"
 #include "Ui/Notices.h"
+#include "Ui/OldEditInput.h"
+#include "Ui/OldWindowDraw.h"
 #include "FrontEnd/OptionsWindow.h"
 #include "Ui/PanelRegistry.h"
 #include "FrontEnd/ServerListModel.h"
@@ -501,9 +504,9 @@ Core::Expected<void, std::string> LoginScene::Enter()
         RetainTheTerrain();
         return windows;
     }
-    m_serverList.Close();
+    m_serverList.Arm();
     m_menuBar.Close();
-    m_login.Close();
+    m_login.Arm();
     m_notice.Close();
     m_escape.Arm(Ui::NewUiMode::Login);
     // 0x644120 with the globals (0x6446e0) and 0x63f020, which reads credit.bmd (in MuRet, GameData).
@@ -1242,7 +1245,7 @@ void LoginScene::FollowSession()
                 return;
             }
         }
-        OpenLogin(FrontEnd::LoginFocus::Account);
+        OpenLogin();
         return;
     case FrontEnd::SessionState::Failed:
         m_ui.Close(m_serverList);
@@ -1444,11 +1447,15 @@ void LoginScene::OnNoticeClosed(Ui::NoticeId notice)
     }
 }
 
-void LoginScene::OpenLogin(FrontEnd::LoginFocus focus)
+void LoginScene::OpenLogin(std::optional<FrontEnd::LoginFocus> focus)
 {
     m_login.SetTitle(LoginTitle());
-    m_login.Open(focus);
+    m_login.Open();
     m_ui.Raise(m_login);
+    if (focus)
+    {
+        m_login.FocusOn(*focus);
+    }
 }
 
 void LoginScene::OpenNotice(Ui::NoticeId notice)
@@ -1517,7 +1524,8 @@ void LoginScene::StepTheWindows(const Input::InputState& input)
             }
             else if (&window == &m_login)
             {
-                if (const std::optional<FrontEnd::LoginRequest> request = m_login.Step(input, m_screen, turn))
+                if (const std::optional<FrontEnd::LoginRequest> request =
+                        m_login.Step(input, m_screen, turn, m_context.clipboard))
                 {
                     OnLoginRequest(*request);
                 }
@@ -1693,7 +1701,10 @@ void LoginScene::Render(Render::Frame::SceneCanvas& canvas, float alpha)
     // 7: the fade draws nothing (Q-C66). The notices (0x554810, which sets the normal blend and the white,
     // 0x554819..0x554845) and the old area. 8: the UI, each window with its image and its color. 9: the cursor
     // (0x635560).
-    DrawTheMessages(canvas);
+    const bool projecting = m_messageFrames.FramesAt(canvas.frameClock, OriginalFramePaceOf(m_context.pacing)) == 0;
+    Kernel::HudState projected;
+    Kernel::HudState& hud = projecting ? (projected = CharacterWorld().Runtime().hud) : CharacterWorld().Runtime().hud;
+    DrawTheMessages(canvas, hud);
     // 0x65fe00: from the tail to the head, the last one opened or pressed on top (Q-C84).
     for (Ui::NewUiWindow* window : m_ui.DrawOrder())
     {
@@ -1707,7 +1718,13 @@ void LoginScene::Render(Render::Frame::SceneCanvas& canvas, float alpha)
         }
         else if (window == &m_login)
         {
-            m_login.Draw(sprites, canvas.text, canvas.screen);
+            m_login.Draw(Ui::OldWindowDrawContext{.sprites = sprites,
+                                                  .text = canvas.text,
+                                                  .dcFont = hud.dcFont,
+                                                  .textColors = hud.textColors,
+                                                  .arrowHeld = m_context.input != nullptr &&
+                                                               Ui::AnArrowIsDown(*m_context.input)},
+                         canvas.screen, projecting);
         }
         else if (window == &m_notice)
         {
@@ -2097,13 +2114,10 @@ glm::vec3 LoginScene::TerrainLightAt(const glm::vec3& position) const
     return lighting != nullptr ? Terrain::LightAt(*lighting, position.x, position.y) : glm::vec3(0.0f);
 }
 
-void LoginScene::DrawTheMessages(Render::Frame::SceneCanvas& canvas)
+void LoginScene::DrawTheMessages(Render::Frame::SceneCanvas& canvas, Kernel::HudState& hud)
 {
     if (m_context.world == nullptr)
         return;
-    const int frames = m_messageFrames.FramesAt(canvas.frameClock, OriginalFramePaceOf(m_context.pacing));
-    Kernel::HudState projected;
-    Kernel::HudState& hud = frames > 0 ? m_context.world->Runtime().hud : (projected = m_context.world->Runtime().hud);
     const Ui::Point mouse =
         m_context.input != nullptr ? Ui::MouseIn640x480(*m_context.input, canvas.screen) : Ui::Point{};
     Chat::DrawTheMessages(*m_context.world, hud, canvas.sprites, canvas.text, mouse, false);
@@ -2133,7 +2147,6 @@ void LoginScene::DrawTexts(Render::Frame::SceneCanvas& canvas) const
 
 void LoginScene::Leave()
 {
-    // The windows too: the account clears the password on closing (LoginWindow::Close).
     m_serverList.Close();
     m_menuBar.Close();
     m_login.Close();
@@ -2153,6 +2166,9 @@ void LoginScene::Leave()
     m_worldModels.Release();
     DetachTheDragonOwner();
     m_objects.clear();
+    // 0x61ca1c..0x61ca23 (0x61c9f0, from 0x63508e): 0x6070a0 and 0x510f70(−1). The login's actor does not reach the
+    // selection alive.
+    Session::ReleaseTheFrontEndWorld(CharacterWorld());
     m_logoIndex.reset();
     if (m_logoTextures)
     {

@@ -285,6 +285,9 @@ ServerListWindow::ServerListWindow(Ui::TextureSizes sizes, const Tables::TextTab
 
 void ServerListWindow::Open(ServerGroups groups)
 {
+    // +0x3138, the chosen group: only the build (0x6454a3, −1) and the click (0x645e89) write it. Each F4 06 reads it
+    // (0x645860) and shows that group again with the new list's servers (0x645ba0 → 0x645ce0).
+    const std::optional<std::size_t> chosen = m_selected;
     m_groups = std::move(groups);
     m_selected.reset();
     m_open = true;
@@ -301,6 +304,16 @@ void ServerListWindow::Open(ServerGroups groups)
         }
         m_groupButtons.push_back(std::move(button));
     }
+    if (chosen && *chosen < m_groupButtons.size())
+    {
+        Select(*chosen);
+    }
+}
+
+void ServerListWindow::Arm()
+{
+    m_open = false;
+    m_selected.reset();
 }
 
 void ServerListWindow::Close()

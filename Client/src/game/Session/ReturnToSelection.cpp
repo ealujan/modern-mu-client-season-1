@@ -229,9 +229,7 @@ Core::Expected<void, std::string> PrepareReturnToServerList(const Kernel::WorldE
 Core::Expected<void, std::string> ApplyReturnToServerList(const Kernel::WorldEntryResources& resources)
 {
     // 0x4c2f0f -> 0x61cc50: también desde selección. No llama 0x607b40 (ítems del piso).
-    ReleaseTheMapObjects(resources.world.Map());
-    ClearWorldTransientPools(resources.world);
-    KillOtherActors(resources.world, NoKey);
+    ReleaseTheFrontEndWorld(resources.world);
     // 0x4c2ef3..0x4c2f51: el socket ya está cerrado. Leave/Enter liberan los recursos de escena
     // (0x61cc50) y reconstruyen el login, cuyas banderas de primera vez se reinician aquí.
     resources.world.Runtime().orderedScene = Kernel::SceneId::Login;

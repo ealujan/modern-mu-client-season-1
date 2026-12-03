@@ -3,6 +3,7 @@
 #include "Diagnostics/CrashReport.h"
 #include "EngineApi.h"
 
+#include <cstddef>
 #include <cstdint>
 #include <string>
 #include <string_view>
@@ -53,6 +54,19 @@ struct CpuId
 // digits if it does not fit in 32 bits (Q-C241).
 [[nodiscard]] ENGINE_API CrashText ExceptionText(std::uint32_t code, std::uint64_t accessKind,
                                                  std::uint64_t accessAddress);
+
+// 0x6832e0 with its third argument at 1 (0x67fc1b): _splitpath's name and extension (0x6a2c39) of the executable's
+// path, which 0x67f840 takes as the process name when the process walk gave it no entry (0x67fb86). What follows the
+// last separator, or the drive's colon.
+[[nodiscard]] constexpr std::wstring_view FileNameOfPath(std::wstring_view path)
+{
+    const std::size_t separator = path.find_last_of(L"\\/");
+    if (separator != std::wstring_view::npos)
+    {
+        return path.substr(separator + 1);
+    }
+    return path.size() > 1 && path[1] == L':' ? path.substr(2) : path;
+}
 
 // What 0x4b9a70 leaves in MuError.log when the dump succeeds (0x6c80b4), without the "\r\n".
 inline constexpr std::string_view DumpSavedMessage = "Save DumpFile complete - MuError.dmp";

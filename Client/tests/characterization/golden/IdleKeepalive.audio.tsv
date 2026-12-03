@@ -2296,197 +2296,6 @@ start	volume	5
 34	play-sound	0x246
 34	play-sound	0x246
 34	play-sound	0x19
-36	play-sound	0x246
-36	play-sound	0x246
-36	play-sound	0x246
-36	play-sound	0x246
-36	play-sound	0x246
-36	play-sound	0x246
-36	play-sound	0x246
-36	play-sound	0x246
-36	play-sound	0x246
-36	play-sound	0x246
-36	play-sound	0x246
-36	play-sound	0x246
-36	play-sound	0x246
-36	play-sound	0x246
-36	play-sound	0x246
-36	play-sound	0x246
-36	play-sound	0x246
-36	play-sound	0x246
-36	play-sound	0x246
-36	play-sound	0x246
-36	play-sound	0x246
-36	play-sound	0x246
-36	play-sound	0x246
-36	play-sound	0x246
-36	play-sound	0x246
-36	play-sound	0x246
-36	play-sound	0x246
-36	play-sound	0x246
-36	play-sound	0x246
-36	play-sound	0x246
-36	play-sound	0x246
-36	play-sound	0x246
-36	play-sound	0x246
-36	play-sound	0x246
-36	play-sound	0x246
-36	play-sound	0x246
-36	play-sound	0x246
-36	play-sound	0x246
-36	play-sound	0x246
-36	play-sound	0x246
-36	play-sound	0x246
-36	play-sound	0x246
-36	play-sound	0x246
-36	play-sound	0x246
-36	play-sound	0x246
-36	play-sound	0x246
-36	play-sound	0x246
-36	play-sound	0x246
-36	play-sound	0x246
-36	play-sound	0x246
-36	play-sound	0x246
-36	play-sound	0x246
-36	play-sound	0x246
-36	play-sound	0x246
-36	play-sound	0x246
-36	play-sound	0x246
-36	play-sound	0x246
-36	play-sound	0x246
-36	play-sound	0x246
-36	play-sound	0x246
-36	play-sound	0x246
-36	play-sound	0x246
-36	play-sound	0x246
-36	play-sound	0x246
-36	play-sound	0x246
-36	play-sound	0x246
-36	play-sound	0x246
-36	play-sound	0x246
-36	play-sound	0x246
-36	play-sound	0x246
-36	play-sound	0x246
-36	play-sound	0x246
-36	play-sound	0x246
-36	play-sound	0x246
-36	play-sound	0x246
-36	play-sound	0x246
-36	play-sound	0x246
-36	play-sound	0x246
-36	play-sound	0x246
-36	play-sound	0x246
-36	play-sound	0x246
-36	play-sound	0x246
-36	play-sound	0x246
-36	play-sound	0x246
-36	play-sound	0x246
-36	play-sound	0x246
-36	play-sound	0x246
-36	play-sound	0x246
-36	play-sound	0x246
-36	play-sound	0x246
-36	play-sound	0x246
-36	play-sound	0x246
-36	play-sound	0x246
-36	play-sound	0x246
-36	play-sound	0x246
-36	play-sound	0x246
-36	play-sound	0x246
-36	play-sound	0x246
-36	play-sound	0x246
-36	play-sound	0x246
-36	play-sound	0x246
-36	play-sound	0x246
-36	play-sound	0x246
-36	play-sound	0x246
-36	play-sound	0x246
-36	play-sound	0x246
-36	play-sound	0x246
-36	play-sound	0x246
-36	play-sound	0x246
-36	play-sound	0x246
-36	play-sound	0x246
-36	play-sound	0x246
-36	play-sound	0x246
-36	play-sound	0x246
-36	play-sound	0x246
-36	play-sound	0x246
-36	play-sound	0x246
-36	play-sound	0x246
-36	play-sound	0x246
-36	play-sound	0x246
-36	play-sound	0x246
-36	play-sound	0x246
-36	play-sound	0x246
-36	play-sound	0x246
-36	play-sound	0x246
-36	play-sound	0x246
-36	play-sound	0x246
-36	play-sound	0x246
-36	play-sound	0x246
-36	play-sound	0x246
-36	play-sound	0x246
-36	play-sound	0x246
-36	play-sound	0x246
-36	play-sound	0x246
-36	play-sound	0x246
-36	play-sound	0x246
-36	play-sound	0x246
-36	play-sound	0x246
-36	play-sound	0x246
-36	play-sound	0x246
-36	play-sound	0x246
-36	play-sound	0x246
-36	play-sound	0x246
-36	play-sound	0x246
-36	play-sound	0x246
-36	play-sound	0x246
-36	play-sound	0x246
-36	play-sound	0x246
-36	play-sound	0x246
-36	play-sound	0x246
-36	play-sound	0x246
-36	play-sound	0x246
-36	play-sound	0x246
-36	play-sound	0x246
-36	play-sound	0x246
-36	play-sound	0x246
-36	play-sound	0x246
-36	play-sound	0x246
-36	play-sound	0x246
-36	play-sound	0x246
-36	play-sound	0x246
-36	play-sound	0x246
-36	play-sound	0x246
-36	play-sound	0x246
-36	play-sound	0x246
-36	play-sound	0x246
-36	play-sound	0x246
-36	play-sound	0x246
-36	play-sound	0x246
-36	play-sound	0x246
-36	play-sound	0x246
-36	play-sound	0x246
-36	play-sound	0x246
-36	play-sound	0x246
-36	play-sound	0x246
-36	play-sound	0x246
-36	play-sound	0x246
-36	play-sound	0x246
-36	play-sound	0x246
-36	play-sound	0x246
-36	play-sound	0x246
-36	play-sound	0x246
-36	play-sound	0x246
-36	play-sound	0x246
-36	play-sound	0x246
-36	play-sound	0x246
-36	play-sound	0x246
-36	play-sound	0x246
-36	play-sound	0x246
-36	play-sound	0x246
-36	play-sound	0x246
 36	stop-sound	0x00 rewind
 36	stop-sound	0x01 rewind
 36	stop-sound	0x03 rewind
@@ -2496,197 +2305,6 @@ start	volume	5
 36	stop-sound	0x07 rewind
 36	stop-sound	0x14 rewind
 36	stop-music	
-37	play-sound	0x246
-37	play-sound	0x246
-37	play-sound	0x246
-37	play-sound	0x246
-37	play-sound	0x246
-37	play-sound	0x246
-37	play-sound	0x246
-37	play-sound	0x246
-37	play-sound	0x246
-37	play-sound	0x246
-37	play-sound	0x246
-37	play-sound	0x246
-37	play-sound	0x246
-37	play-sound	0x246
-37	play-sound	0x246
-37	play-sound	0x246
-37	play-sound	0x246
-37	play-sound	0x246
-37	play-sound	0x246
-37	play-sound	0x246
-37	play-sound	0x246
-37	play-sound	0x246
-37	play-sound	0x246
-37	play-sound	0x246
-37	play-sound	0x246
-37	play-sound	0x246
-37	play-sound	0x246
-37	play-sound	0x246
-37	play-sound	0x246
-37	play-sound	0x246
-37	play-sound	0x246
-37	play-sound	0x246
-37	play-sound	0x246
-37	play-sound	0x246
-37	play-sound	0x246
-37	play-sound	0x246
-37	play-sound	0x246
-37	play-sound	0x246
-37	play-sound	0x246
-37	play-sound	0x246
-37	play-sound	0x246
-37	play-sound	0x246
-37	play-sound	0x246
-37	play-sound	0x246
-37	play-sound	0x246
-37	play-sound	0x246
-37	play-sound	0x246
-37	play-sound	0x246
-37	play-sound	0x246
-37	play-sound	0x246
-37	play-sound	0x246
-37	play-sound	0x246
-37	play-sound	0x246
-37	play-sound	0x246
-37	play-sound	0x246
-37	play-sound	0x246
-37	play-sound	0x246
-37	play-sound	0x246
-37	play-sound	0x246
-37	play-sound	0x246
-37	play-sound	0x246
-37	play-sound	0x246
-37	play-sound	0x246
-37	play-sound	0x246
-37	play-sound	0x246
-37	play-sound	0x246
-37	play-sound	0x246
-37	play-sound	0x246
-37	play-sound	0x246
-37	play-sound	0x246
-37	play-sound	0x246
-37	play-sound	0x246
-37	play-sound	0x246
-37	play-sound	0x246
-37	play-sound	0x246
-37	play-sound	0x246
-37	play-sound	0x246
-37	play-sound	0x246
-37	play-sound	0x246
-37	play-sound	0x246
-37	play-sound	0x246
-37	play-sound	0x246
-37	play-sound	0x246
-37	play-sound	0x246
-37	play-sound	0x246
-37	play-sound	0x246
-37	play-sound	0x246
-37	play-sound	0x246
-37	play-sound	0x246
-37	play-sound	0x246
-37	play-sound	0x246
-37	play-sound	0x246
-37	play-sound	0x246
-37	play-sound	0x246
-37	play-sound	0x246
-37	play-sound	0x246
-37	play-sound	0x246
-37	play-sound	0x246
-37	play-sound	0x246
-37	play-sound	0x246
-37	play-sound	0x246
-37	play-sound	0x246
-37	play-sound	0x246
-37	play-sound	0x246
-37	play-sound	0x246
-37	play-sound	0x246
-37	play-sound	0x246
-37	play-sound	0x246
-37	play-sound	0x246
-37	play-sound	0x246
-37	play-sound	0x246
-37	play-sound	0x246
-37	play-sound	0x246
-37	play-sound	0x246
-37	play-sound	0x246
-37	play-sound	0x246
-37	play-sound	0x246
-37	play-sound	0x246
-37	play-sound	0x246
-37	play-sound	0x246
-37	play-sound	0x246
-37	play-sound	0x246
-37	play-sound	0x246
-37	play-sound	0x246
-37	play-sound	0x246
-37	play-sound	0x246
-37	play-sound	0x246
-37	play-sound	0x246
-37	play-sound	0x246
-37	play-sound	0x246
-37	play-sound	0x246
-37	play-sound	0x246
-37	play-sound	0x246
-37	play-sound	0x246
-37	play-sound	0x246
-37	play-sound	0x246
-37	play-sound	0x246
-37	play-sound	0x246
-37	play-sound	0x246
-37	play-sound	0x246
-37	play-sound	0x246
-37	play-sound	0x246
-37	play-sound	0x246
-37	play-sound	0x246
-37	play-sound	0x246
-37	play-sound	0x246
-37	play-sound	0x246
-37	play-sound	0x246
-37	play-sound	0x246
-37	play-sound	0x246
-37	play-sound	0x246
-37	play-sound	0x246
-37	play-sound	0x246
-37	play-sound	0x246
-37	play-sound	0x246
-37	play-sound	0x246
-37	play-sound	0x246
-37	play-sound	0x246
-37	play-sound	0x246
-37	play-sound	0x246
-37	play-sound	0x246
-37	play-sound	0x246
-37	play-sound	0x246
-37	play-sound	0x246
-37	play-sound	0x246
-37	play-sound	0x246
-37	play-sound	0x246
-37	play-sound	0x246
-37	play-sound	0x246
-37	play-sound	0x246
-37	play-sound	0x246
-37	play-sound	0x246
-37	play-sound	0x246
-37	play-sound	0x246
-37	play-sound	0x246
-37	play-sound	0x246
-37	play-sound	0x246
-37	play-sound	0x246
-37	play-sound	0x246
-37	play-sound	0x246
-37	play-sound	0x246
-37	play-sound	0x246
-37	play-sound	0x246
-37	play-sound	0x246
-37	play-sound	0x246
-37	play-sound	0x246
-37	play-sound	0x246
-37	play-sound	0x246
-37	play-sound	0x246
-37	play-sound	0x246
-37	play-sound	0x246
 37	stop-sound	0x00 rewind
 37	stop-sound	0x01 rewind
 37	stop-sound	0x03 rewind
@@ -3911,6 +3529,7 @@ start	volume	5
 240	stop-sound	0x06 rewind
 240	stop-sound	0x07 rewind
 240	stop-sound	0x14 rewind
+241	play-sound	0x0d at 13639.745 12696.86 195
 241	play-sound	0x00 loop
 241	stop-sound	0x03 rewind
 241	stop-sound	0x02 rewind
@@ -3967,6 +3586,7 @@ start	volume	5
 249	stop-sound	0x06 rewind
 249	stop-sound	0x07 rewind
 249	stop-sound	0x14 rewind
+250	play-sound	0x0d at 13673.12 12502.718 434
 250	play-sound	0x00 loop
 250	stop-sound	0x03 rewind
 250	stop-sound	0x02 rewind
@@ -4275,7 +3895,6 @@ start	volume	5
 300	stop-sound	0x06 rewind
 300	stop-sound	0x07 rewind
 300	stop-sound	0x14 rewind
-302	play-sound	0x0d at 13204.956 13033.07 449
 302	play-sound	0x00 loop
 302	stop-sound	0x03 rewind
 302	stop-sound	0x02 rewind
@@ -4864,7 +4483,6 @@ start	volume	5
 399	stop-sound	0x06 rewind
 399	stop-sound	0x07 rewind
 399	stop-sound	0x14 rewind
-400	play-sound	0x0d at 13356.9795 12995.406 520
 400	play-sound	0x00 loop
 400	stop-sound	0x03 rewind
 400	stop-sound	0x02 rewind
@@ -4886,7 +4504,6 @@ start	volume	5
 402	stop-sound	0x06 rewind
 402	stop-sound	0x07 rewind
 402	stop-sound	0x14 rewind
-404	play-sound	0x0c at 13273.564 13044.541 561
 404	play-sound	0x00 loop
 404	stop-sound	0x03 rewind
 404	stop-sound	0x02 rewind
@@ -5286,6 +4903,7 @@ start	volume	5
 469	stop-sound	0x06 rewind
 469	stop-sound	0x07 rewind
 469	stop-sound	0x14 rewind
+470	play-sound	0x0c at 13821.555 12664.97 498
 470	play-sound	0x00 loop
 470	stop-sound	0x03 rewind
 470	stop-sound	0x02 rewind

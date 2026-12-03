@@ -118,8 +118,11 @@ public:
     // `texts` can be nullptr (without Text.bmd the buttons have no label) and must live as long as the window.
     ServerListWindow(Ui::TextureSizes sizes, const Tables::TextTable* texts);
 
-    // With the list already grouped (GroupServers), with no group chosen.
+    // With the list already grouped (GroupServers). The group chosen before stays chosen, with the new list's servers
+    // (0x645860); one the new list no longer has a button for, unread, is dropped.
     void Open(ServerGroups groups);
+    // 0x6451d0, the build on entering the login (0x65f3e4): closed, with no group chosen (0x6454a3).
+    void Arm();
     void Close() override;
     [[nodiscard]] bool IsOpen() const override;
     // `window` from LayoutServerList.

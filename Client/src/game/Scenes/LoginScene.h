@@ -68,6 +68,7 @@
 
 namespace Client::Kernel
 {
+struct HudState;
 struct PoseBuffer;
 } // namespace Client::Kernel
 
@@ -130,8 +131,8 @@ public:
     // (0x510d00), the horse and the objects with the logo (0x6046a0), except with the credits open; at the end the UI,
     // each window with the normal blend.
     void Render(Render::Frame::SceneCanvas& canvas, float alpha) override;
-    // Closes the windows (the account's clears the password) and releases their slots, the world's, the logo's and the
-    // credits' illustrations.
+    // Closes the windows and releases their slots, the world's, the logo's and the credits' illustrations, and with
+    // them the map's objects, the pools and the actors (0x61c9f0).
     void Leave() override;
     // The selection with the login accepted (SessionState::LoggedIn), like 0x634dce with the 0x14.
     [[nodiscard]] std::optional<Kernel::SceneId> Next() const override;
@@ -213,7 +214,7 @@ private:
     [[nodiscard]] glm::vec3 TerrainLightAt(const glm::vec3& position) const;
     void DrawTexts(Render::Frame::SceneCanvas& canvas) const;
     // 0x63552a..0x63553f: the notices and the old area, before the UI.
-    void DrawTheMessages(Render::Frame::SceneCanvas& canvas);
+    void DrawTheMessages(Render::Frame::SceneCanvas& canvas, Kernel::HudState& hud);
     // What changed in the session since the last step: opens or closes the windows.
     void FollowSession();
     // The reply to F4 03 (0x4e3341), whether it connects or not: the 481 in the message area, once per address.
@@ -245,8 +246,8 @@ private:
     void OpenNotice(Ui::NoticeId notice);
     void OpenTheEscapeWindow();
     void OpenTheOptions();
-    // The account window, with the chosen server's title.
-    void OpenLogin(FrontEnd::LoginFocus focus);
+    // The account window, with the chosen server's title. With `focus`, 0x643560's reopening: 0x469370 on that field.
+    void OpenLogin(std::optional<FrontEnd::LoginFocus> focus = std::nullopt);
     // The notice of a failed session: 0x6f with another version, 0x70 with the rest.
     void ShowFailure();
     [[nodiscard]] std::string LoginTitle() const;

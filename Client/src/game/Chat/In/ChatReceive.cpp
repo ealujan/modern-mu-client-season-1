@@ -246,8 +246,9 @@ Core::Expected<void, std::string> ApplyNotice(const Protocol::Chat::Notice& noti
         if (context.scene != Kernel::SceneId::CharacterSelect)
             return AddMessage(context, {}, text, Ui::SystemMessage);
         // 0x4c65f9..0x4c662a: the bar's strip (+0x510), once; then, with the "" of 0x5767984.
-        if (runtime.chat.selectionNotice)
+        if (runtime.chat.selectionNoticeTaken)
             return AddMessage(context, {}, text, Ui::SystemMessage);
+        runtime.chat.selectionNoticeTaken = true;
         runtime.chat.selectionNotice = std::string(text);
         return {};
     }

@@ -27,6 +27,7 @@
 #include "Ui/GameUiState.h"
 #include "Tables/PlayerModels.h"
 #include "Ui/LetterWindows.h"
+#include "Ui/OldWindows.h"
 #include "FrontEnd/ServerAddress.h"
 #include "FrontEnd/SessionState.h"
 #include "Core/Expected.h"
@@ -423,6 +424,15 @@ void ServerSession::CloseChatRoom(std::uint32_t room)
 std::size_t ServerSession::ChatRoomCount() const
 {
     return m_chatRooms.size();
+}
+
+void ServerSession::ReleaseTheOldWindowsOnExit()
+{
+    if (m_world == nullptr)
+        return;
+    Kernel::WorldRuntime& runtime = m_world->world.Runtime();
+    Ui::ResetTheOldWindows(runtime.oldWindows, runtime.ui.pressedButton);
+    FlushTheChatRoomOrders();
 }
 
 // 0x49e510: cada sala, en el orden del mapa. Un handler puede cerrar o abrir salas (al soltar un chat): se recorre

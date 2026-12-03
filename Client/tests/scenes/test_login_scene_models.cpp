@@ -814,6 +814,31 @@ TEST(LoginSceneModelsTest, EnteringEmptiesTheOldMessageArea)
     EXPECT_EQ(world.Runtime().chat.area.count, static_cast<std::int32_t>(Client::Ui::MessageAreaRows));
 }
 
+// 0x61c9f0 (0x63508e, on going to the selection): 0x6070a0 (0x61ca1c) and 0x510f70(−1) (0x61ca23). The login's
+// actor, key 2, does not reach the selection alive, and the pools go off.
+TEST(LoginSceneModelsTest, LeavingTheLoginKillsItsActorAndTurnsThePoolsOff)
+{
+    Client::Kernel::WorldState world;
+    Harness tested;
+    Client::Models::ClothWorld cloth;
+    ASSERT_NO_FATAL_FAILURE(EnterTheLoginWithItsWorld(tested, world, &cloth));
+    static_cast<void>(tested.ModelsOfAFrame());
+    Client::Kernel::ActorState& actor = world.Actors()[Client::FrontEnd::LoginActorSlot];
+    ASSERT_TRUE(actor.alive);
+    const auto alive = [](const Client::Effects::ModelEffect& effect) { return effect.alive; };
+    ASSERT_TRUE(std::ranges::any_of(world.Map().effects.Effects(), alive));
+    Client::Kernel::ActorState& kept = world.Actors()[7];
+    kept.alive = true;
+    kept.key = 0xffff;
+
+    tested.scene->Leave();
+
+    EXPECT_FALSE(actor.alive);
+    EXPECT_TRUE(kept.alive);
+    EXPECT_TRUE(std::ranges::none_of(world.Map().effects.Effects(), alive));
+    EXPECT_FALSE(world.Particles().Any());
+}
+
 // Q-C410: 0x6349a0 builds the login's one with 0x517270 → 0x511290, which sets +0x11c to 1 (0x511bf7) and gives it
 // its bone buffer (+0x120); 0x6001b0 poses the body there (0x600259). The body does not reach the global buffer
 // (0x68b181c) in either a frame of the original or an intermediate one, and only the frame of the original stores it

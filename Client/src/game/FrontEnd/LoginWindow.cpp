@@ -3,9 +3,9 @@
 #include "FrontEnd/Credentials.h"
 #include "Core/PixelSize.h"
 #include "Tables/TextTable.h"
-#include "Input/InputEvent.h"
 #include "Input/InputState.h"
 #include "Input/Key.h"
+#include "Input/TextInputEvent.h"
 #include "Render/PackedColor.h"
 #include "Render/SpriteBatch.h"
 #include "Render/Text/FontSet.h"
@@ -13,14 +13,20 @@
 #include "Render/Text/TextStyle.h"
 #include "Render/TextureSlot.h"
 #include "Render/Frame/ITextDrawer.h"
+#include "Ui/Button.h"
 #include "Ui/GameText.h"
 #include "Ui/NewUi.h"
+#include "Ui/OldControls.h"
+#include "Ui/OldEditInput.h"
+#include "Ui/OldWindowDraw.h"
+#include "Ui/OldWindowDrawParts.h"
+#include "Ui/TextField.h"
 #include "Ui/Widget.h"
 
 #include <cstddef>
 #include <optional>
+#include <span>
 #include <string>
-#include <string_view>
 #include <utility>
 
 namespace Client::FrontEnd
@@ -46,9 +52,15 @@ constexpr int CancelLeft = 211;
 constexpr int ButtonWidth = 54;
 constexpr int ButtonHeight = 30;
 
-// 0x641990: each field's content at (+6, +6); labels 450 and 451 at (+30, +113) and (+30, +139); the
-// title at (+111, +80).
-constexpr int FieldTextInset = 6;
+// 0x469e50: the two EDITs, 100 × 14 in 640 × 480, with the text in 0xffd2e6ff over 0x002d2d2d.
+constexpr int EditWidth = 100;
+constexpr int EditHeight = 14;
+constexpr Render::PackedColor EditTextColor{0xffd2e6ff};
+constexpr Render::PackedColor EditBackgroundColor{0x002d2d2d};
+// 0x641756..0x6417ec: each EDIT at its field's corner plus 6 pixels, taken to 640 × 480.
+constexpr int EditInset = 6;
+
+// 0x641990: labels 450 and 451 at (+30, +113) and (+30, +139); the title at (+111, +80).
 constexpr std::size_t AccountLabelText = 450;
 constexpr std::size_t PasswordLabelText = 451;
 constexpr int LabelLeft = 30;
@@ -57,13 +69,26 @@ constexpr int PasswordLabelTop = 139;
 constexpr int TitleLeft = 111;
 constexpr int TitleTop = 80;
 
-// 0x641a7a..0x641a91: the labels with DAT_05763560, in white and without a background. FieldStyle keeps
-// MuRet's previous presentation: its effective colors and font still have to be checked against the
-// configuration of the active EDIT, 0x468320 (06 § La cuenta y la clave).
+// 0x641a7a..0x641a9b: the labels with DAT_05763560, in white and without a background.
 constexpr Render::Text::TextStyle LabelStyle{Render::Text::FontKind::OtherFace12,
                                              Render::Text::TextColors{.text = Render::PackedColor{0xffffffff}}};
-constexpr Render::Text::TextStyle FieldStyle{Render::Text::FontKind::Normal,
-                                             Render::Text::TextColors{.text = Render::PackedColor{0xffd2e6ff}}};
+
+Ui::OldEdit CredentialEdit(bool password)
+{
+    Ui::OldEdit edit;
+    edit.text = Ui::TextField(FrontEnd::MaxCredentialBytes, password);
+    edit.base.width = EditWidth;
+    edit.base.height = EditHeight;
+    edit.textColor = EditTextColor;
+    edit.backgroundColor = EditBackgroundColor;
+    return edit;
+}
+
+void PlaceTheEdit(Ui::OldEdit& edit, const Ui::Rect& field, Core::PixelSize screen)
+{
+    edit.base.x = Render::Text::DesignX(field.x + EditInset, screen);
+    edit.base.y = Render::Text::DesignY(field.y + EditInset, screen);
+}
 } // namespace
 
 LoginLayout LayoutLogin(Core::PixelSize screen)
@@ -79,24 +104,39 @@ LoginLayout LayoutLogin(Core::PixelSize screen)
 }
 
 LoginWindow::LoginWindow(Ui::TextureSizes sizes, const Tables::TextTable* texts)
-    : m_sizes(std::move(sizes)), m_texts(texts), m_account(FrontEnd::MaxCredentialBytes, false),
-      m_password(FrontEnd::MaxCredentialBytes, true), m_ok(OkSlot, ButtonWidth, ButtonHeight),
-      m_cancel(CancelSlot, ButtonWidth, ButtonHeight)
+    : m_sizes(std::move(sizes)), m_texts(texts), m_account(CredentialEdit(false)), m_password(CredentialEdit(true)),
+      m_ok(OkSlot, ButtonWidth, ButtonHeight), m_cancel(CancelSlot, ButtonWidth, ButtonHeight)
 {
 }
 
-void LoginWindow::Open(LoginFocus focus)
+void LoginWindow::Arm()
+{
+    m_open = false;
+    m_account.text.SetText({});
+    m_password.text.SetText({});
+    m_focus = LoginFocus::Account;
+}
+
+void LoginWindow::Open()
 {
     m_open = true;
-    m_focus = focus;
     m_ok = Ui::Button(OkSlot, ButtonWidth, ButtonHeight);
     m_cancel = Ui::Button(CancelSlot, ButtonWidth, ButtonHeight);
+}
+
+void LoginWindow::FocusOn(LoginFocus focus)
+{
+    if (focus != m_focus)
+    {
+        Ui::SetTheEditComposition(Focused(), {}, 0, 0);
+    }
+    m_focus = focus;
+    Focused().text.SelectAll();
 }
 
 void LoginWindow::Close()
 {
     m_open = false;
-    m_password.Clear();
 }
 
 bool LoginWindow::IsOpen() const
@@ -116,12 +156,12 @@ void LoginWindow::SetTitle(std::string title)
 
 const Ui::TextField& LoginWindow::Account() const
 {
-    return m_account;
+    return m_account.text;
 }
 
 const Ui::TextField& LoginWindow::Password() const
 {
-    return m_password;
+    return m_password.text;
 }
 
 Ui::Rect LoginWindow::Bounds(Core::PixelSize screen) const
@@ -130,7 +170,7 @@ Ui::Rect LoginWindow::Bounds(Core::PixelSize screen) const
 }
 
 std::optional<LoginRequest> LoginWindow::Step(const Input::InputState& input, Core::PixelSize screen,
-                                              Ui::NewUiTurn turn)
+                                              Ui::NewUiTurn turn, Platform::IClipboard* clipboard)
 {
     if (!m_open)
     {
@@ -142,14 +182,14 @@ std::optional<LoginRequest> LoginWindow::Step(const Input::InputState& input, Co
     {
         if (m_layout.account.Contains(*mouse))
         {
-            m_focus = LoginFocus::Account;
+            FocusOn(LoginFocus::Account);
         }
         else if (m_layout.password.Contains(*mouse))
         {
-            m_focus = LoginFocus::Password;
+            FocusOn(LoginFocus::Password);
         }
     }
-    TypeInOrder(input.Text());
+    TypeInOrder(input.TextInputEvents(), turn, clipboard);
 
     const bool ok = m_ok.Step(input, mouse, turn.buttonClicked);
     const bool cancel = m_cancel.Step(input, mouse, turn.buttonClicked);
@@ -178,13 +218,14 @@ std::optional<LoginRequest> LoginWindow::Step(const Input::InputState& input, Co
     return std::nullopt;
 }
 
-void LoginWindow::Draw(Render::SpriteBatch& sprites, Render::Frame::ITextDrawer& text, Core::PixelSize screen)
+void LoginWindow::Draw(const Ui::OldWindowDrawContext& context, Core::PixelSize screen, bool projecting)
 {
     if (!m_open)
     {
         return;
     }
     Place(screen);
+    Render::SpriteBatch& sprites = context.sprites;
     sprites.SetBlend(Render::BlendMode::Alpha);
     sprites.Image(Ui::PixelImage(BackgroundSlot, m_layout.window, m_sizes(BackgroundSlot)));
     sprites.Image(Ui::PixelImage(FieldSlot, m_layout.account, m_sizes(FieldSlot)));
@@ -192,18 +233,25 @@ void LoginWindow::Draw(Render::SpriteBatch& sprites, Render::Frame::ITextDrawer&
     sprites.Image(m_ok.Image(m_sizes));
     sprites.Image(m_cancel.Image(m_sizes));
 
-    DrawField(text, m_account, m_layout.account, screen);
-    DrawField(text, m_password, m_layout.password, screen);
+    Ui::OldEdit accountCopy;
+    Ui::OldEdit passwordCopy;
+    Ui::OldEdit& account = projecting ? (accountCopy = m_account) : m_account;
+    Ui::OldEdit& password = projecting ? (passwordCopy = m_password) : m_password;
+    Ui::OldDraw::DrawTheOldEdit(context, account, m_focus == LoginFocus::Account);
+    Ui::OldDraw::DrawTheOldEdit(context, password, m_focus == LoginFocus::Password);
 
+    context.textColors = LabelStyle.colors;
+    context.dcFont = LabelStyle.font;
+    Render::Frame::ITextDrawer& text = context.text;
     const Ui::Rect& window = m_layout.window;
     const int labelX = Render::Text::DesignX(window.x + LabelLeft, screen);
-    if (const auto account = Ui::TextAt(m_texts, AccountLabelText); account && !account->empty())
+    if (const auto accountLabel = Ui::TextAt(m_texts, AccountLabelText); accountLabel && !accountLabel->empty())
     {
-        text.Draw(labelX, Render::Text::DesignY(window.y + AccountLabelTop, screen), *account, LabelStyle);
+        text.Draw(labelX, Render::Text::DesignY(window.y + AccountLabelTop, screen), *accountLabel, LabelStyle);
     }
-    if (const auto password = Ui::TextAt(m_texts, PasswordLabelText); password && !password->empty())
+    if (const auto passwordLabel = Ui::TextAt(m_texts, PasswordLabelText); passwordLabel && !passwordLabel->empty())
     {
-        text.Draw(labelX, Render::Text::DesignY(window.y + PasswordLabelTop, screen), *password, LabelStyle);
+        text.Draw(labelX, Render::Text::DesignY(window.y + PasswordLabelTop, screen), *passwordLabel, LabelStyle);
     }
     if (!m_title.empty())
     {
@@ -212,27 +260,44 @@ void LoginWindow::Draw(Render::SpriteBatch& sprites, Render::Frame::ITextDrawer&
     }
 }
 
-Ui::TextField& LoginWindow::Focused()
+Ui::OldEdit& LoginWindow::Focused()
 {
     return m_focus == LoginFocus::Account ? m_account : m_password;
 }
 
-void LoginWindow::TypeInOrder(std::string_view typed)
+void LoginWindow::TypeInOrder(std::span<const Input::TextInputEvent> events, const Ui::NewUiTurn& turn,
+                              Platform::IClipboard* clipboard)
 {
-    for (const char byte : typed)
+    for (const Input::TextInputEvent& event : events)
     {
-        if (byte == Input::TabChar)
+        Ui::OldEdit& edit = Focused();
+        if (event.kind == Input::TextInputEvent::Kind::Text)
         {
-            m_focus = m_focus == LoginFocus::Account ? LoginFocus::Password : LoginFocus::Account;
+            Ui::SetTheEditComposition(edit, {}, 0, 0);
+            Ui::TypeInTheEdit(edit, event.text);
+            continue;
         }
-        else if (byte == Input::BackspaceChar)
+        if (event.kind == Input::TextInputEvent::Kind::Composition)
         {
-            Focused().Backspace();
+            Ui::SetTheEditComposition(edit, event.text, event.compositionStart, event.compositionLength);
+            continue;
         }
-        else
+        const std::optional<Ui::OldEditKey> key = Ui::EditKeyOf(event.key);
+        if (!key)
         {
-            Focused().Type(std::string_view(&byte, 1));
+            continue;
         }
+        // 0x4b4f12..0x4b4f80: Tab passes the focus to the next of the two (0x77f3b70) with sound 0x19.
+        if (*key == Ui::OldEditKey::Tab && edit.compositionText.empty())
+        {
+            FocusOn(m_focus == LoginFocus::Account ? LoginFocus::Password : LoginFocus::Account);
+            if (turn.buttonClicked)
+            {
+                turn.buttonClicked();
+            }
+            continue;
+        }
+        Ui::ApplyKeyToTheEdit(edit, *key, event.shift, event.ctrl, clipboard);
     }
 }
 
@@ -241,44 +306,30 @@ void LoginWindow::Place(Core::PixelSize screen)
     m_layout = LayoutLogin(screen);
     m_ok.MoveTo(Ui::Point{m_layout.ok.x, m_layout.ok.y});
     m_cancel.MoveTo(Ui::Point{m_layout.cancel.x, m_layout.cancel.y});
+    PlaceTheEdit(m_account, m_layout.account, screen);
+    PlaceTheEdit(m_password, m_layout.password, screen);
 }
 
 LoginRequest LoginWindow::Send()
 {
-    // 0x641bf0: closes the top window and checks the fields, without touching them: with the account empty,
-    // the password stays for when the notice opens the account again.
+    // 0x641bf0: closes the top window and checks the fields, without touching them.
     m_open = false;
-    if (m_account.Size() == 0)
+    if (m_account.text.Size() == 0)
     {
         return LoginRequest{.kind = LoginRequest::Kind::EmptyAccount, .credentials = {}};
     }
-    if (m_password.Size() == 0)
+    if (m_password.text.Size() == 0)
     {
         return LoginRequest{.kind = LoginRequest::Kind::EmptyPassword, .credentials = {}};
     }
-    LoginRequest request{.kind = LoginRequest::Kind::Submit,
-                         .credentials =
-                             FrontEnd::Credentials{std::string(m_account.Value()), std::string(m_password.Value())}};
-    m_password.Clear();
-    return request;
+    return LoginRequest{.kind = LoginRequest::Kind::Submit,
+                        .credentials = FrontEnd::Credentials{std::string(m_account.text.Value()),
+                                                             std::string(m_password.text.Value())}};
 }
 
 LoginRequest LoginWindow::Cancel()
 {
-    // Close empties the password.
-    Close();
+    m_open = false;
     return LoginRequest{.kind = LoginRequest::Kind::Cancel, .credentials = {}};
-}
-
-void LoginWindow::DrawField(Render::Frame::ITextDrawer& text, const Ui::TextField& field, const Ui::Rect& area,
-                            Core::PixelSize screen) const
-{
-    const int x = Render::Text::DesignX(area.x + FieldTextInset, screen);
-    const int y = Render::Text::DesignY(area.y + FieldTextInset, screen);
-    const std::string shown = field.Shown();
-    if (!shown.empty())
-    {
-        text.Draw(x, y, shown, FieldStyle);
-    }
 }
 } // namespace Client::FrontEnd

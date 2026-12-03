@@ -156,8 +156,7 @@ Core::Expected<void, std::string> GameScene::StepTheCharacters(float worldClock,
 Core::Expected<void, std::string>
 GameScene::StepTheModelEffects(float worldClock, const std::function<double(float, float)>& terrainHeight)
 {
-    // The butterfly 0xae of the 0x3c of the 54 stays alive while waiting for the game entry: its height and sprite
-    // 0x5ac of the frame's table. timeGetTime (0x6b8544), from the Fenrirs' decal 0x14e: the scene clock in ms.
+    // timeGetTime (0x6b8544), from the Fenrirs' decal 0x14e: the scene clock in ms.
     const Effects::ModelEffectStepServices services{
         .terrainHeight = terrainHeight,
         .sprites = &m_sprites,

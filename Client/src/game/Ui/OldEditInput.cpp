@@ -1,6 +1,8 @@
 #include "Ui/OldEditInput.h"
 
 #include "Core/Windows1252.h"
+#include "Input/InputState.h"
+#include "Input/Key.h"
 #include "Platform/IClipboard.h"
 #include "Ui/OldControls.h"
 #include "Ui/OldEditLines.h"
@@ -15,6 +17,51 @@
 
 namespace Client::Ui
 {
+std::optional<OldEditKey> EditKeyOf(Input::Key key)
+{
+    switch (key)
+    {
+    case Input::Key::Backspace:
+        return OldEditKey::Backspace;
+    case Input::Key::Delete:
+        return OldEditKey::Delete;
+    case Input::Key::Left:
+        return OldEditKey::Left;
+    case Input::Key::Right:
+        return OldEditKey::Right;
+    case Input::Key::Home:
+        return OldEditKey::Home;
+    case Input::Key::End:
+        return OldEditKey::End;
+    case Input::Key::Up:
+        return OldEditKey::Up;
+    case Input::Key::Down:
+        return OldEditKey::Down;
+    case Input::Key::PageUp:
+        return OldEditKey::PageUp;
+    case Input::Key::PageDown:
+        return OldEditKey::PageDown;
+    case Input::Key::Tab:
+        return OldEditKey::Tab;
+    case Input::Key::C:
+        return OldEditKey::Copy;
+    case Input::Key::X:
+        return OldEditKey::Cut;
+    case Input::Key::V:
+        return OldEditKey::Paste;
+    case Input::Key::A:
+        return OldEditKey::CtrlA;
+    default:
+        return std::nullopt;
+    }
+}
+
+bool AnArrowIsDown(const Input::InputState& input)
+{
+    return input.IsDown(Input::Key::Up) || input.IsDown(Input::Key::Down) || input.IsDown(Input::Key::Left) ||
+           input.IsDown(Input::Key::Right);
+}
+
 void ApplyKeyToTheEdit(OldEdit& edit, OldEditKey key, bool shift, bool ctrl, Platform::IClipboard* clipboard,
                        const Render::Text::ITextMeasure* measure, const std::function<void(std::int32_t)>& focusNext)
 {
@@ -103,7 +150,8 @@ void ApplyKeyToTheEdit(OldEdit& edit, OldEditKey key, bool shift, bool ctrl, Pla
         break;
     case OldEditKey::Copy:
     case OldEditKey::Cut:
-        if (!ctrl || clipboard == nullptr || !edit.text.HasSelection())
+        // With ES_PASSWORD the Windows EDIT takes neither WM_COPY nor WM_CUT.
+        if (!ctrl || clipboard == nullptr || !edit.text.HasSelection() || edit.text.Masked())
             break;
         if (const std::string copied = Core::DecodeWindows1252(edit.text.Selected());
             clipboard->WriteText(copied) && key == OldEditKey::Cut)

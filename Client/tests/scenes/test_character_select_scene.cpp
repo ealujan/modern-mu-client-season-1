@@ -45,6 +45,8 @@
 #include "Kernel/SceneId.h"
 #include "Pets/PetHelperSteps.h"
 #include "FrontEnd/SelectionState.h"
+#include "Effects/ModelEffects.h"
+#include "Kernel/ActorState.h"
 #include "Kernel/OwnInventory.h"
 #include "Kernel/OwnCharacterRecord.h"
 #include "Kernel/WorldRuntime.h"
@@ -848,6 +850,55 @@ TEST(CharacterSelectSceneTest, EnterGoesToWorldLoading)
     tested.PressEnter();
 
     EXPECT_EQ(tested.scene->Next(), SceneId::WorldLoading);
+}
+
+// 0x61cc50 on the way to the world (0x634461): 0x6070a0 (0x61cc7c) and 0x510f70(−1) (0x61cca3) leave nothing of the
+// selection for the wait of the F3 03. An actor keyed 0xffff survives (Q-C212).
+TEST(CharacterSelectSceneTest, EnteringTheWorldReleasesTheSelectionsObjectsPoolsAndActors)
+{
+    Client::Kernel::WorldState world;
+    Client::FrontEnd::SelectionState selection(world);
+    Client::Models::ClothWorld cloth;
+    ASSERT_NO_FATAL_FAILURE(RetainLoginTerrain(selection));
+    Harness tested(true, false, false, &selection, &world, &cloth);
+    ASSERT_NO_FATAL_FAILURE(tested.ReachTheChoiceWith(Bare(TwoCharacters())));
+    ASSERT_FALSE(tested.scene->Failure().has_value()) << *tested.scene->Failure();
+    ASSERT_TRUE(world.Actors()[0].alive);
+    ASSERT_TRUE(world.Actors()[3].alive);
+    ASSERT_FALSE(world.Map().objects.empty());
+    Client::Kernel::ActorState& kept = world.Actors()[7];
+    kept.alive = true;
+    kept.key = 0xffff;
+    tested.online.session.ChooseCharacter(std::uint8_t{0});
+
+    tested.PressEnter();
+
+    ASSERT_EQ(tested.scene->Next(), SceneId::WorldLoading);
+    EXPECT_FALSE(world.Actors()[0].alive);
+    EXPECT_FALSE(world.Actors()[3].alive);
+    EXPECT_TRUE(kept.alive);
+    EXPECT_TRUE(world.Map().objects.empty());
+    EXPECT_TRUE(std::ranges::none_of(world.Map().effects.Effects(),
+                                     [](const Client::Effects::ModelEffect& effect) { return effect.alive; }));
+    EXPECT_FALSE(world.Particles().Any());
+}
+
+// 0x63e9ce (the bar's release, 0x669d55): leaving the selection lets its next first notice replace the strip's text.
+TEST(CharacterSelectSceneTest, LeavingReleasesTheBarsNoticeFlagAndKeepsItsText)
+{
+    Client::Kernel::WorldState world;
+    Client::FrontEnd::SelectionState selection(world);
+    Client::Models::ClothWorld cloth;
+    ASSERT_NO_FATAL_FAILURE(RetainLoginTerrain(selection));
+    Harness tested(true, false, false, &selection, &world, &cloth);
+    ASSERT_NO_FATAL_FAILURE(tested.Enter());
+    world.Runtime().chat.selectionNoticeTaken = true;
+    world.Runtime().chat.selectionNotice = "aviso";
+
+    tested.scene->Leave();
+
+    EXPECT_FALSE(world.Runtime().chat.selectionNoticeTaken);
+    EXPECT_EQ(world.Runtime().chat.selectionNotice, std::optional<std::string>("aviso"));
 }
 
 // Q-C45: a short Enter, pressed and released in the same step, also enters. The original loses it if it falls between

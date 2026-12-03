@@ -699,8 +699,8 @@ Core::Expected<void, std::string> GameScene::StepTheObjects()
         Events::CountDownTheObjectCollapse(world.Runtime());
         return {};
     }
-    // 0x4250f0 carries those of 33 and 54 (the selection's, seen in its draw, which go on during the wait for the game
-    // entry).
+    // 0x4250f0 carries those of 33 and 54. The selection's exit turns the 54's off (0x61cc7c), so the wait for the
+    // game entry has none to step.
     const bool aida = map == AidaMap || map == SelectionMap;
     if (map != LorenciaMap && map != DungeonMap && map != DeviasMap && map != NoriaMap && map != LostTowerMap &&
         map != ArenaMap && map != AtlansMap && map != TarkanMap && map != DevilSquareMap && map != IcarusMap &&

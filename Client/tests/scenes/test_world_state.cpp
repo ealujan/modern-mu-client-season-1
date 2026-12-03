@@ -61,8 +61,8 @@ TEST(WorldStateTest, StartsWith401ZeroedRecords)
     }
 }
 
-// WinMain zeroes the own record (04, 0x4bafbc..0x4bafc2): the type of the twelve places starts at 0, not at −1. Only
-// the F3 03 reply sets the −1 (06, row 7 of 0x4c3940).
+// WinMain zeroes the own record (04, 0x4bafbc..0x4bafc2). Right after, 0x54eec0 empties the type of its twelve places
+// (OwnCharacterRecordTest.TheTwelveTypesStartEmpty).
 TEST(WorldStateTest, TheOwnRecordStartsZeroed)
 {
     const WorldState world;
@@ -75,7 +75,6 @@ TEST(WorldStateTest, TheOwnRecordStartsZeroed)
     ASSERT_EQ(own.equipment.size(), 12u);
     for (const Client::Kernel::ItemState& item : own.equipment)
     {
-        EXPECT_EQ(item.id, 0);
         EXPECT_EQ(item.byte0a, 0);
         EXPECT_EQ(item.optionCount, 0);
     }

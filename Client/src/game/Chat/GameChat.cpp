@@ -170,46 +170,6 @@ std::string LegacyControlText(Input::Key key)
     }
 }
 
-std::optional<Ui::OldEditKey> EditKeyOf(Input::Key key)
-{
-    using Edit = Ui::OldEditKey;
-    switch (key)
-    {
-    case Input::Key::Backspace:
-        return Edit::Backspace;
-    case Input::Key::Delete:
-        return Edit::Delete;
-    case Input::Key::Left:
-        return Edit::Left;
-    case Input::Key::Right:
-        return Edit::Right;
-    case Input::Key::Home:
-        return Edit::Home;
-    case Input::Key::End:
-        return Edit::End;
-    case Input::Key::Up:
-        return Edit::Up;
-    case Input::Key::Down:
-        return Edit::Down;
-    case Input::Key::PageUp:
-        return Edit::PageUp;
-    case Input::Key::PageDown:
-        return Edit::PageDown;
-    case Input::Key::Tab:
-        return Edit::Tab;
-    case Input::Key::C:
-        return Edit::Copy;
-    case Input::Key::X:
-        return Edit::Cut;
-    case Input::Key::V:
-        return Edit::Paste;
-    case Input::Key::A:
-        return Edit::CtrlA;
-    default:
-        return std::nullopt;
-    }
-}
-
 // strncmp(text, command, strlen(command)) with the command not empty.
 bool StartsWithTheCommand(std::string_view said, std::string_view command)
 {
@@ -604,7 +564,7 @@ Core::Expected<void, std::string> TypeTheGameInput(const GameChatContext& contex
                 Ui::SetTheEditComposition(*chatEdit, event.text, event.compositionStart, event.compositionLength);
             continue;
         }
-        const auto editKey = EditKeyOf(event.key);
+        const auto editKey = Ui::EditKeyOf(event.key);
         if (oldEdit)
         {
             if (event.key == Input::Key::Enter)

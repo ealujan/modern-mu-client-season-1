@@ -87,8 +87,9 @@ struct OldList
     // The letter list's +0x13c (0x463190): the width of text 1030, + 8. In it, +0x130 is the mark column's width (0x19)
     // and +0x134 and +0x138, those of texts 1028 and 1029 (CL9 milestone 10).
     std::int32_t subjectWidth = 0;
-    // The friend list's +0x144: 0x49ddd0 sets it to 1 before copying the model. Nobody reads it in milestone 9
-    // (*static*: no other write or read of +0x144 in the vtable 0x6b90cc).
+    // The name lists' +0x144 (vtable 0x6b90cc): 1 once somebody walks or refills the rows from outside (0x49de22 in
+    // the friends tab; 0x493cb2, 0x4942ee, 0x494306 and 0x49553c in the chat with a friend) and 0 at the end of an
+    // add (0x4610e4). The removal reads it (0x4611fb): with 1 it leaves nothing chosen.
     std::int32_t refreshed = 0;
 };
 

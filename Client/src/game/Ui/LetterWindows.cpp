@@ -1733,11 +1733,30 @@ Core::Expected<std::int32_t, std::string> WriteToTheFriend(OldWindowManager& man
 namespace Client::Ui
 {
 
+namespace
+{
+// 0x461100, the name lists' vtable + 0x98, once it found the row: with +0x144 at 1 or a single row (0x4611fb,
+// 0x46120e), the erase and nothing chosen (0x461515, the vtable + 0x58 with 0); otherwise the selection goes up one
+// unless it is the first (0x46121e..0x46122a, the vtable + 0x68 and + 0x60) and then the erase (0x4612e5).
+void EraseTheNamedRow(Ui::OldList& list, std::deque<FriendEntry>& rows, std::deque<FriendEntry>::iterator found)
+{
+    if (list.refreshed == 1 || rows.size() == 1)
+    {
+        rows.erase(found);
+        Ui::SelectInTheList(list, rows.size(), 0);
+        return;
+    }
+    if (list.selection != 1)
+        Ui::SelectThePrevious(list, rows.size(), 1);
+    rows.erase(found);
+}
+} // namespace
+
 std::int32_t FindTheChatWith(Ui::OldWindowManager& manager, std::string_view name, std::string_view hero)
 {
     for (const std::int32_t id : manager.windowList.list.chats)
     {
-        const Ui::OldWindow* chat = Ui::FindTheOldWindow(manager, id);
+        Ui::OldWindow* chat = Ui::FindTheOldWindow(manager, id);
         // The original asks whatever 0x490a00 gives for the friend without checking: one that no longer exists does not
         // stay in +0xb4 (0x4a4b30).
         if (chat == nullptr)
@@ -1791,8 +1810,9 @@ void MarkTheChatWaiting(Ui::OldWindowManager& manager, std::int32_t id, std::opt
         waiting.push_back(id);
 }
 
-std::string ChatFriend(const Ui::OldWindow& chat, std::string_view hero, std::int32_t& kind)
+std::string ChatFriend(Ui::OldWindow& chat, std::string_view hero, std::int32_t& kind)
 {
+    chat.chat.users.refreshed = 1;
     if (chat.chat.members.size() >= 3)
     {
         kind = 2;
@@ -1841,6 +1861,9 @@ Core::Expected<std::int32_t, std::string> AddAChatMember(Ui::OldWindowManager& m
                                                          const Ui::OldWindowMeasure* measure)
 {
     std::deque<FriendEntry>& members = chat.chat.members;
+    Ui::OldList& list = chat.chat.users;
+    // 0x493cb2: the search walks the rows.
+    list.refreshed = 1;
     const auto found = std::ranges::find_if(members, [name](const FriendEntry& member)
                                             { return FriendName(member.name) == FriendName(name); });
     if (found != members.end())
@@ -1851,9 +1874,9 @@ Core::Expected<std::int32_t, std::string> AddAChatMember(Ui::OldWindowManager& m
     else
     {
         // 0x493d8e: 0x460e70, the members list's vtable + 0x94: at the front (0x461052..0x461071); with more than the
-        // rows, scrolled one more, clamped; with any, the first chosen and the scroll at 0 (0x4610c9..0x4610de).
+        // rows, scrolled one more, clamped; with any, the first chosen and the scroll at 0 (0x4610c9..0x4610de); and
+        // +0x144 at 0 (0x4610e4).
         members.push_front(FriendEntry{.selected = 0, .name = FriendName(name), .flag = index, .state = state});
-        Ui::OldList& list = chat.chat.users;
         const auto count = static_cast<std::int32_t>(members.size());
         if (count > list.rows)
             ++list.scroll;
@@ -1861,6 +1884,7 @@ Core::Expected<std::int32_t, std::string> AddAChatMember(Ui::OldWindowManager& m
             list.scroll = count - list.rows;
         Ui::SelectInTheList(list, members.size(), 1);
         list.scroll = 0;
+        list.refreshed = 0;
     }
     chat.frame.title = ChatTitle(chat, texts, hero);
     Ui::Steps::FillTheWindowsTab(manager);
@@ -1885,7 +1909,7 @@ Core::Expected<void, std::string> RemoveAChatMember(Ui::OldWindowManager& manage
         const auto found = std::ranges::find_if(members, [name](const FriendEntry& member)
                                                 { return SameFriendName(member.name, name); });
         if (found != members.end())
-            members.erase(found);
+            EraseTheNamedRow(chat.chat.users, members, found);
         chat.frame.title = ChatTitle(chat, texts, hero);
         Ui::Steps::FillTheWindowsTab(manager);
     }
@@ -1898,13 +1922,17 @@ Core::Expected<void, std::string> RemoveAChatMember(Ui::OldWindowManager& manage
 void FillTheInvites(Ui::OldWindowManager& manager, Ui::OldWindow& chat, std::string_view hero)
 {
     std::deque<FriendEntry>& invitable = chat.chat.invitable;
+    Ui::OldList& list = chat.chat.invite;
+    // 0x4942ee and 0x494306: both lists' +0x144 at 1, before the model's copy (0x49bd60) and the walk of the members.
+    list.refreshed = 1;
+    chat.chat.users.refreshed = 1;
     invitable.assign(manager.friendModel.entries.begin(), manager.friendModel.entries.end());
-    const auto remove = [&invitable](std::string_view name)
+    const auto remove = [&invitable, &list](std::string_view name)
     {
         const auto found = std::ranges::find_if(invitable, [name](const FriendEntry& entry)
                                                 { return FriendName(entry.name) == FriendName(name); });
         if (found != invitable.end())
-            invitable.erase(found);
+            EraseTheNamedRow(list, invitable, found);
     };
     for (const FriendEntry& member : chat.chat.members)
     {
@@ -1918,7 +1946,9 @@ void FillTheInvites(Ui::OldWindowManager& manager, Ui::OldWindow& chat, std::str
             ++at;
             continue;
         }
-        invitable.erase(invitable.begin() + static_cast<std::ptrdiff_t>(at));
+        // 0x49443c..0x494462: the removal by the row's own name, and the walk starts again.
+        remove(std::string(invitable[at].name));
+        at = 0;
     }
     // 0x4944a1..0x4944a7: the list's vtable + 0x34 with 0 (0x47a910), which clamps the scroll.
     Ui::ScrollTheList(chat.chat.invite, invitable.size(), 0);

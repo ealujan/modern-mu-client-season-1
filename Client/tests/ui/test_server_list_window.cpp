@@ -245,6 +245,45 @@ TEST(ServerListWindowTest, AClickOnAServerChoosesItsCode)
     EXPECT_FALSE(window.IsOpen());
 }
 
+// 0x645860 with each F4 06: +0x3138 is written only by the build (0x6454a3) and the click (0x645e89), so the list that
+// comes back after a cancelled login shows the chosen group again, with the new list's servers.
+TEST(ServerListWindowTest, ANewListKeepsTheChosenGroupWithItsNewServers)
+{
+    const auto texts = ListTexts();
+    ServerListWindow window(LabSizes(), &texts);
+    window.Open(GroupServers(std::vector<ServerEntry>{{400, 10}, {401, 30}, {380, 0}}));
+    const ServerListLayout layout = LayoutServerList(Screen640, Description, 2);
+    ASSERT_EQ(ClickOn(window, MiddleX(layout.groupButtons[0]), MiddleY(layout.groupButtons[0])), std::nullopt);
+    ASSERT_EQ(window.Selected(), std::optional<std::size_t>{std::size_t{0}});
+    window.Close();
+
+    window.Open(GroupServers(std::vector<ServerEntry>{{400, 10}, {401, 60}, {380, 0}}));
+
+    EXPECT_EQ(window.Selected(), std::optional<std::size_t>{std::size_t{0}});
+    const std::optional<ServerClick> chosen =
+        ClickOn(window, MiddleX(layout.serverButtons[1]), MiddleY(layout.serverButtons[1]));
+    ASSERT_TRUE(chosen.has_value());
+    EXPECT_EQ(chosen->kind, ServerClick::Kind::Chosen);
+    EXPECT_EQ(chosen->code, 401);
+}
+
+// 0x6454a3, in the build of each entry to the login (0x6451d0 from 0x65f3e4): no group chosen.
+TEST(ServerListWindowTest, ArmingForgetsTheChosenGroup)
+{
+    const auto texts = ListTexts();
+    ServerListWindow window(LabSizes(), &texts);
+    window.Open(GroupServers(std::vector<ServerEntry>{{400, 10}, {380, 0}}));
+    const ServerListLayout layout = LayoutServerList(Screen640, Description, 2);
+    ASSERT_EQ(ClickOn(window, MiddleX(layout.groupButtons[0]), MiddleY(layout.groupButtons[0])), std::nullopt);
+    ASSERT_EQ(window.Selected(), std::optional<std::size_t>{std::size_t{0}});
+
+    window.Arm();
+
+    EXPECT_FALSE(window.IsOpen());
+    window.Open(GroupServers(std::vector<ServerEntry>{{400, 10}, {380, 0}}));
+    EXPECT_EQ(window.Selected(), std::nullopt);
+}
+
 // Until a group is chosen there are no server buttons (+0x3138 starts at -1), and a click outside everything chooses
 // nothing.
 TEST(ServerListWindowTest, AClickOutsideChoosesNothing)
@@ -459,8 +498,8 @@ TEST(ServerListWindowTest, TheRightSideKeepsTheHeightOfItsTable)
 }
 
 // 0x645860: on choosing group k, text 1717 + k in two lines of 83 bytes; 0x6463b0 draws them at (+11, +12) and
-// (+11, +32) of the box, converted to 640 × 480, in white and with no background. On opening again, with nothing
-// chosen, there is no description.
+// (+11, +32) of the box, converted to 640 × 480, in white and with no background. A new list builds it again for the
+// group that stays chosen (+0x3138).
 TEST(ServerListWindowTest, ItDrawsTheDescriptionOfTheChosenGroup)
 {
     const std::string first = std::string(76, 'a') + " ";
@@ -494,8 +533,8 @@ TEST(ServerListWindowTest, ItDrawsTheDescriptionOfTheChosenGroup)
     EXPECT_EQ(at1024.texts[1].y, 384);
 
     window.Open(GroupServers(std::vector<ServerEntry>{{400, 10}}));
-    EXPECT_TRUE(window.Description().empty());
-    EXPECT_EQ(DrawList(window).texts.size(), 1u);
+    EXPECT_EQ(window.Description(), (std::vector<std::string>{first, second}));
+    EXPECT_EQ(DrawList(window).texts.size(), 4u);
 }
 
 // In the original button k is slot 4 + k, and 1717 + k is that slot's description. MuRet shows the groups of every

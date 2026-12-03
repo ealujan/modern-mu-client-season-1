@@ -551,6 +551,21 @@ TEST_F(ChatReceiveTest, TheFirstSystemNoticeInTheSelectionGoesToTheBar)
     EXPECT_EQ(Runtime().chat.log.entries[0].text, "segundo");
 }
 
+// 0x63e9ce: the bar's release clears the flag and keeps the text, which the next first notice replaces.
+TEST_F(ChatReceiveTest, AfterTheBarsReleaseTheNextSystemNoticeReplacesTheStrip)
+{
+    const ChatReceiveContext selection = Context(SceneId::CharacterSelect);
+    ASSERT_TRUE(Client::Chat::In::ApplyNotice(Notice{.type = 1, .text = "primero"}, selection).HasValue());
+    Runtime().chat.selectionNoticeTaken = false;
+
+    ASSERT_TRUE(Client::Chat::In::ApplyNotice(Notice{.type = 1, .text = "otra vez"}, selection).HasValue());
+    ASSERT_TRUE(Client::Chat::In::ApplyNotice(Notice{.type = 1, .text = "al chat"}, selection).HasValue());
+
+    EXPECT_EQ(Runtime().chat.selectionNotice, std::optional<std::string>("otra vez"));
+    ASSERT_EQ(Runtime().chat.log.entries.size(), 1u);
+    EXPECT_EQ(Runtime().chat.log.entries[0].text, "al chat");
+}
+
 // 0x4c6669..0x4c66b3: the banner (10 to 15) only queues in the game, with text and from 1 to 30 repeats:
 // 0x46b720(pkt[4], pkt[6..7], text, type − 10, pkt[0xc] · 0.1f, pkt[8..0xb]), without rand().
 TEST_F(ChatReceiveTest, TheSlideNoticeQueuesOnlyInTheGame)
