@@ -19,20 +19,18 @@
 
 namespace Client::App
 {
-// 04 § El flujo de conexión: el timer 1000 de 20.000 ms del original, y 156 keepalives, uno cada
-// 20 s, en el cable (02 § Una discrepancia entre documentos).
+// 04 § El flujo de conexión: the original's timer 1000 of 20,000 ms, and 156 keepalives on the wire, one every 20 s (02
+// § Una discrepancia entre documentos).
 inline constexpr Core::Duration KeepalivePeriod = std::chrono::seconds{20};
 
-// Lo que espera cada estado Waiting* su respuesta. No sale del original: el research no le vio un
-// tope, y sin uno, un servidor que acepta y no contesta deja la sesión esperando para siempre, sin
-// un error. Los Connecting* tienen el ConnectTimeout de la Connection, y LoggedIn no tiene tope:
-// el GS puede no mandar nada por un rato.
+// How long each Waiting* state waits for its reply. Not from the original: the research saw no limit, and without one a
+// server that accepts and never answers leaves the session waiting forever, with no error. The Connecting* states have
+// the Connection's ConnectTimeout, and LoggedIn has no limit: the GS may send nothing for a while.
 inline constexpr Core::Duration ReplyTimeout = std::chrono::seconds{30};
 
-// Las velocidades del keepalive: las del personaje antes de su ajuste, y los bits de
-// personaje+0x3C que eligen el ajuste (KeepaliveSpeed, CL2.5). Un struct y no tres argumentos,
-// para que las dos velocidades no se cambien de lugar sin que se note. Sin personaje, 0 y 0, sin
-// ajuste, como el original (CL4.R, paso 6).
+// The keepalive's speeds: the character's before their adjustment, and the bits of character+0x3C that choose it
+// (KeepaliveSpeed, CL2.5). A struct and not three arguments, so the two speeds cannot swap unnoticed. Without a
+// character, 0 and 0 with no adjustment, like the original (CL4.R, step 6).
 struct KeepaliveSpeeds
 {
     std::uint16_t attackSpeed = 0;
@@ -94,7 +92,7 @@ private:
     Network::ConnectionKeys m_keys;
     std::uint32_t m_starts = 0;
     FrontEnd::SessionState m_state = FrontEnd::SessionState::Idle;
-    Core::Duration m_stateSince{}; // desde cuándo está en m_state
+    Core::Duration m_stateSince{}; // since when it is in m_state
     std::optional<FrontEnd::SessionFailure> m_failure;
     std::uint32_t m_generation = 0;
     Core::IntervalTimer m_keepalive{App::KeepalivePeriod};

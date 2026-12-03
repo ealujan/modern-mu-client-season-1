@@ -22,9 +22,9 @@
 #include <string>
 #include <vector>
 
-// support/FakeServers.h: lo que hacen con algo que no está en el guion del 04. El camino bueno lo
-// recorre ServerSessionLoopbackTest con la sesión de verdad; acá, un SystemSocket a mano manda lo
-// que no toca, y el servidor lo dice y corta.
+// support/FakeServers.h: what they do with something that is not in 04's script. ServerSessionLoopbackTest walks the
+// good path with the real session; here, a hand-made SystemSocket sends what it should not, and the server says so and
+// cuts.
 namespace
 {
 using Client::Network::ConnectProgress;
@@ -42,9 +42,9 @@ using Lines = std::vector<std::string>;
 
 constexpr std::chrono::seconds SyntheticIdleTimeout{30};
 
-// Hace vencer el plazo entre el error del parser y su postproceso. La entrega del socket puede
-// tardar lo que necesite: el reloj solo avanza cuando el doble ya anotó la queja. Así el test no
-// depende de sleeps ni presenta este plazo sintético como una medición del GS original.
+// Makes the deadline expire between the parser's error and its postprocessing. The socket's delivery may take as long
+// as it needs: the clock only moves when the double has noted the complaint. So the test does not depend on sleeps nor
+// presents this synthetic deadline as a measurement of the original GS.
 class DeadlineOnComplaintClock final : public Client::Core::IClock
 {
 public:
@@ -96,8 +96,8 @@ TEST(FakeServersTest, AFramingFailureDoesNotBecomeAnIdleExpiry)
     EXPECT_FALSE(servers.SawLogin());
 }
 
-// Lo primero que tiene que mandar el cliente al CS es el A9: un F4 02 antes no se contesta, queda
-// en Complaints() y el CS corta, así el cliente ve el cierre.
+// The first thing the client must send the CS is the A9: an F4 02 before it is not answered, stays in Complaints() and
+// the CS cuts, so the client sees the close.
 TEST(FakeServersTest, TheConnectServerComplainsAboutWhatIsNotInTheScript)
 {
     const NetworkInit network;

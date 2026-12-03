@@ -17,12 +17,12 @@ namespace Client::Protocol::Session
 {
 namespace
 {
-// Lo que resta cada bit (04 § El flujo de conexión).
+// What each bit subtracts (04 § El flujo de conexión).
 constexpr std::uint16_t Adjustment20 = 20;
 constexpr std::uint16_t Adjustment25 = 25;
 
-// El byte que sigue al opcode, siempre en 0: en el struct del GameServer (PMSG_CLIENTTIME) es el
-// relleno que deja el tick, de 4 bytes, alineado a 4.
+// The byte after the opcode, always 0: in the GameServer's struct (PMSG_CLIENTTIME) it is the padding before the 4-byte
+// tick, aligned to 4.
 constexpr std::uint8_t KeepalivePadding = 0x00;
 
 constexpr std::size_t PingSize = 3;
@@ -44,7 +44,7 @@ std::uint16_t AdjustmentFor(std::uint8_t characterFlags)
 
 std::uint16_t KeepaliveSpeed(std::uint16_t speed, std::uint8_t characterFlags)
 {
-    // La resta se hace en int y vuelve a 16 bits: da la vuelta, como el WORD del original.
+    // The subtraction is in int and goes back to 16 bits: it wraps, like the original's WORD.
     return static_cast<std::uint16_t>(speed - AdjustmentFor(characterFlags));
 }
 

@@ -11,7 +11,7 @@
 #include <span>
 #include <vector>
 
-// MonsterSkill.bmd real (Data\Local, 0x54a440 desde 0x61ccb0): los ocho tipos que miran 0x429270 y 0x437580.
+// The real MonsterSkill.bmd (Data\Local, 0x54a440 from 0x61ccb0): the eight types 0x429270 and 0x437580 look at.
 namespace
 {
 using Client::Tables::LoadMonsterSkillTable;

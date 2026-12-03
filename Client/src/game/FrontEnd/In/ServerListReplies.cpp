@@ -12,8 +12,7 @@
 
 namespace Client::FrontEnd::In
 {
-// 0x4e33e4 pide la lista con cada saludo: en 8 de 64 conexiones sale dos veces (04 § El flujo de
-// conexión). Acá, una vez.
+// 0x4e33e4 asks for the list with every hello: twice in 8 of 64 connections (04 § El flujo de conexión). MuRet, once.
 void OnConnectHello(const Network::Packet&, LoginFlow&, ISessionLink& session)
 {
     if (session.State() != FrontEnd::SessionState::WaitingConnectHello)
@@ -26,9 +25,8 @@ void OnConnectHello(const Network::Packet&, LoginFlow&, ISessionLink& session)
     session.SetState(FrontEnd::SessionState::WaitingServerList);
 }
 
-// La lista se guarda en el orden en que llega, y la elección es de la UI (CL5.5) o del AutoLogin,
-// que elige el primero (pregunta 9 del plan de la CL4). 0x4c1860 la reparte en grupos para la
-// ventana: eso es de FrontEnd::GroupServers.
+// The list is kept in arrival order; the UI (CL5.5) chooses, or AutoLogin, which takes the first (CL4 plan, question
+// 9). 0x4c1860 splits it in groups for the window: that is FrontEnd::GroupServers.
 void OnServerList(const Network::Packet& packet, LoginFlow& flow, ISessionLink& session)
 {
     if (session.State() != FrontEnd::SessionState::WaitingServerList)
@@ -54,8 +52,8 @@ void OnServerList(const Network::Packet& packet, LoginFlow& flow, ISessionLink& 
     session.SetState(FrontEnd::SessionState::ChoosingServer);
 }
 
-// El original loguea la dirección, cierra el CS (0x4e8380) y conecta al GS (0x4c1340). Acá el log
-// no la dice: es del servidor, como el host de la config.
+// The original logs the address, closes the CS (0x4e8380) and connects to the GS (0x4c1340). The log here leaves the
+// address out: it comes from the server.
 void OnServerAddress(const Network::Packet& packet, LoginFlow& flow, ISessionLink& session)
 {
     if (session.State() != FrontEnd::SessionState::WaitingServerAddress)
@@ -75,10 +73,9 @@ void OnServerAddress(const Network::Packet& packet, LoginFlow& flow, ISessionLin
     session.SetState(FrontEnd::SessionState::ConnectingGameServer);
 }
 
-// El F4 05 contesta la elección de un servidor ocupado. Como el original (0x4e2b10 llama a
-// 0x4c1bf0, que manda C1 04 F4 02), la sesión vuelve a pedir la lista al mismo CS, para que el
-// jugador elija otro (Q-C71). El byte que sigue al subcódigo, el servidor, no se lee: el original
-// tampoco lo mira.
+// The F4 05 answers the choice of a busy server. Like the original (0x4e2b10 calls 0x4c1bf0, which sends C1 04 F4 02),
+// the session asks the same CS for the list again, so the player picks another (Q-C71). The server byte after the
+// subcode is not read, as in the original.
 void OnServerBusy(const Network::Packet&, LoginFlow& flow, ISessionLink& session)
 {
     if (session.State() != FrontEnd::SessionState::WaitingServerAddress)

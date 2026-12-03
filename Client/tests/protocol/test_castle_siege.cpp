@@ -22,8 +22,8 @@
 #include <utility>
 #include <vector>
 
-// Los paquetes del castillo fuera de la batalla (CL9 hito 12; 04 § Castle Siege, las ventanas del castillo). El
-// GameServer 0.97 no tiene Castle Siege: cada byte sale del ASM del cliente (*estático*). Los nombres son inventados.
+// The castle's packets outside the battle (CL9 milestone 12; 04 § «Castle Siege, las ventanas del castillo»). The
+// GameServer 0.97 has no Castle Siege: every byte comes from the client's ASM (*static*). The names are made up.
 namespace
 {
 namespace Castle = Client::Protocol::CastleSiege;
@@ -56,16 +56,16 @@ template <std::size_t Size> std::array<std::byte, Size> Name(std::initializer_li
     return name;
 }
 
-// B2 00 con 1 (0x4e50f2 → 0x64b0f0): pkt[5] con signo, las tres fechas de 6 bytes (el año arriba), el gremio de
-// pkt[0x18], el maestro de pkt[0x20] y lo que falta, pkt[0x2a..0x2d] con el primero arriba.
+// B2 00 with 1 (0x4e50f2 calls 0x64b0f0): signed pkt[5], the three 6-byte dates (year high), the guild from pkt[0x18],
+// the master from pkt[0x20] and the remaining time, pkt[0x2a..0x2d], first byte high.
 std::vector<std::byte> StatePacket(int result)
 {
     return Bytes({0xc1, 0x2e, 0xb2, 0x00, result, 0xfe,                     // estado −2
                   0x07, 0xea, 0x0b, 0x0e, 0x14,   0x1e,                     // 2026, 11, 14, 20, 30
                   0x07, 0xeb, 0x01, 0x02, 0x03,   0x04,                     //
                   0x00, 0x01, 0xff, 0x80, 0x7f,   0x00,                     //
-                  'R',  'o',  'c',  'a',  0,      'x',  'y', 'z',           // el gremio, con basura detrás del 0
-                  'L',  'e',  'c',  'h',  'u',    'z',  'a', 'a', 'b', 'c', // el maestro, los 10 llenos
+                  'R',  'o',  'c',  'a',  0,      'x',  'y', 'z',           // the guild, with garbage after the 0
+                  'L',  'e',  'c',  'h',  'u',    'z',  'a', 'a', 'b', 'c', // the master, all 10 full
                   0x01, 0x02, 0x03, 0x04});
 }
 
@@ -111,13 +111,13 @@ TEST(CastleSiegeProtocolTest, StateWithOneAndOneByteLessIsTooShort)
     EXPECT_EQ(ErrorReading(Bytes({0xc1, 4, 0xb2, 0})), ProtocolError::TooShort);
 }
 
-// En un C2 el subcódigo es pkt[4] (0x4e509c), y el resultado que lee cada caso, también pkt[4]: el mismo byte.
+// In a C2 the subcode is pkt[4] (0x4e509c), and so is the result each case reads: the same byte.
 TEST(CastleSiegeProtocolTest, InAC2TheResultIsTheSubcodeItself)
 {
     EXPECT_EQ(std::get<Castle::CastleState>(Read(Bytes({0xc2, 0, 6, 0xb2, 0, 1}))).result, 0);
     EXPECT_EQ(std::get<Castle::RegisterResult>(Read(Bytes({0xc2, 0, 6, 0xb2, 1, 7}))).result, 1);
     EXPECT_EQ(std::get<Castle::GiveUpResult>(Read(Bytes({0xc2, 0, 5, 0xb2, 2}))).result, 2);
-    // B2 10 en un C2: pkt[4] es 0x10, ni 0, ni 1, ni 2.
+    // B2 10 in a C2: pkt[4] is 0x10, neither 0, 1 nor 2.
     EXPECT_EQ(std::get<Castle::MoneyOutResult>(Read(Bytes({0xc2, 0, 5, 0xb2, 0x10}))).result, 0x10);
 }
 
@@ -128,7 +128,7 @@ TEST(CastleSiegeProtocolTest, RegisterAndGiveUpReadTheResult)
     EXPECT_EQ(ErrorReading(Bytes({0xc1, 4, 0xb2, 1})), ProtocolError::TooShort);
 }
 
-// B2 03 (0x4e5186): con 1, las marcas de pkt[0xd..0x10] con el primero arriba y pkt[0x11].
+// B2 03 (0x4e5186): with 1, the marks of pkt[0xd..0x10], first byte high, and pkt[0x11].
 TEST(CastleSiegeProtocolTest, RegistrationWithOneReadsTheMarksAndTheGiveUpByte)
 {
     const auto info = std::get<Castle::RegistrationInfo>(
@@ -151,7 +151,7 @@ TEST(CastleSiegeProtocolTest, RegisterMarkWithOneReadsTheMarks)
     EXPECT_EQ(std::get<Castle::RegisterMarkResult>(Read(Bytes({0xc1, 5, 0xb2, 4, 3}))).result, 3);
 }
 
-// B2 05 (0x4df806): el tipo de pkt+8 y el índice de pkt+0xc, dwords con el byte de abajo primero.
+// B2 05 (0x4df806): the type from pkt+8 and the index from pkt+0xc, dwords with the low byte first.
 TEST(CastleSiegeProtocolTest, NpcBuyWithOneReadsTypeAndIndex)
 {
     const auto buy = std::get<Castle::NpcBuyResult>(
@@ -163,7 +163,7 @@ TEST(CastleSiegeProtocolTest, NpcBuyWithOneReadsTypeAndIndex)
     EXPECT_EQ(std::get<Castle::NpcBuyResult>(Read(Bytes({0xc1, 5, 0xb2, 5, 4}))).result, 4);
 }
 
-// B2 06 (0x4e52ec): la vida de pkt+0x10 y la máxima de pkt+0x14.
+// B2 06 (0x4e52ec): the life from pkt+0x10 and the maximum from pkt+0x14.
 TEST(CastleSiegeProtocolTest, NpcRepairWithOneReadsBothLives)
 {
     const auto repair = std::get<Castle::NpcRepairResult>(
@@ -177,7 +177,7 @@ TEST(CastleSiegeProtocolTest, NpcRepairWithOneReadsBothLives)
               ProtocolError::TooShort);
 }
 
-// B2 07 (0x4df983): cuál en pkt+0x10; el valor de pkt+0x14 solo lo leen el 1, el 2 y el 3.
+// B2 07 (0x4df983): which at pkt+0x10; only 1, 2 and 3 read pkt+0x14's value.
 TEST(CastleSiegeProtocolTest, NpcUpgradeReadsTheValueOnlyForItsThreeKinds)
 {
     const auto upgrade = std::get<Castle::NpcUpgradeResult>(
@@ -195,7 +195,7 @@ TEST(CastleSiegeProtocolTest, NpcUpgradeReadsTheValueOnlyForItsThreeKinds)
     EXPECT_EQ(std::get<Castle::NpcUpgradeResult>(Read(Bytes({0xc1, 5, 0xb2, 7, 7}))).result, 7);
 }
 
-// B2 08 (0x669070): los impuestos de pkt[5] y pkt[6] y la plata de pkt[7..0xe] con el primero arriba.
+// B2 08 (0x669070): the taxes from pkt[5] and pkt[6] and the money from pkt[7..0xe], first byte high.
 TEST(CastleSiegeProtocolTest, TaxInfoWithOneReadsTheTaxesAndTheMoney)
 {
     const auto info = std::get<Castle::TaxInfo>(
@@ -206,7 +206,7 @@ TEST(CastleSiegeProtocolTest, TaxInfoWithOneReadsTheTaxesAndTheMoney)
     EXPECT_EQ(ErrorReading(Bytes({0xc1, 0x0e, 0xb2, 8, 1, 3, 7, 1, 2, 3, 4, 5, 6, 7})), ProtocolError::TooShort);
 }
 
-// B2 09 (0x4e53e7): con 1, cuál en pkt[5] y el valor de pkt[6..9] con el primero arriba para el 1, el 2 y el 3.
+// B2 09 (0x4e53e7): with 1, which at pkt[5] and the value from pkt[6..9], first byte high, for 1, 2 and 3.
 TEST(CastleSiegeProtocolTest, TaxRateReadsTheValueOnlyForItsThreeKinds)
 {
     const auto fee = std::get<Castle::TaxRateResult>(Read(Bytes({0xc1, 0x0a, 0xb2, 9, 1, 3, 0x00, 0x01, 0x86, 0xa0})));
@@ -226,7 +226,7 @@ TEST(CastleSiegeProtocolTest, MoneyOutWithOneReadsTheMoney)
     EXPECT_EQ(ErrorReading(Bytes({0xc1, 0x0c, 0xb2, 0x10, 1, 0, 0, 0, 0, 0x3b, 0x9a, 0xca})), ProtocolError::TooShort);
 }
 
-// B2 1A (0x4e54f6) y B2 1F (0x4e5532): pkt[5] solo con pkt[4] en 1 o 2, o en 1.
+// B2 1A (0x4e54f6) and B2 1F (0x4e5532): pkt[5] only with pkt[4] at 1 or 2, or at 1.
 TEST(CastleSiegeProtocolTest, FlagsAndHuntZoneGateReadTheirByte)
 {
     const auto flags = std::get<Castle::SiegeFlags>(Read(Bytes({0xc1, 6, 0xb2, 0x1a, 2, 0x81})));
@@ -239,7 +239,7 @@ TEST(CastleSiegeProtocolTest, FlagsAndHuntZoneGateReadTheirByte)
     EXPECT_EQ(std::get<Castle::HuntZoneGateResult>(Read(Bytes({0xc1, 5, 0xb2, 0x1f, 0}))).result, 0);
 }
 
-// Los B2 de la batalla (hito 13) y los del default (0x0A..0x0F, 0x1B, 0x1C) no los lee el hito 12.
+// Milestone 12 reads neither the battle's B2s (milestone 13) nor the default's (0x0A..0x0F, 0x1B, 0x1C).
 TEST(CastleSiegeProtocolTest, FightAndDefaultSubcodesAreWrongPackets)
 {
     for (const int subcode : {0x0a, 0x0f, 0x11, 0x14, 0x17, 0x19, 0x1b, 0x1c, 0x1d, 0x1e, 0x20, 0x21})
@@ -249,7 +249,7 @@ TEST(CastleSiegeProtocolTest, FightAndDefaultSubcodesAreWrongPackets)
     EXPECT_EQ(ErrorReading(Bytes({0xc1, 3, 0xb2})), ProtocolError::TooShort);
 }
 
-// B3 (0x4dfc60): la cuenta, un int en pkt+8, y los registros de 0x1c desde pkt+0xc, enteros.
+// B3 (0x4dfc60): the count, an int at pkt+8, and the 0x1c records from pkt+0xc, whole.
 TEST(CastleSiegeProtocolTest, NpcListReadsTheRecordsWhole)
 {
     std::vector<std::byte> bytes = Bytes({0xc1, 0x44, 0xb3, 1, 1, 0, 0, 0, 2, 0, 0, 0});
@@ -268,7 +268,7 @@ TEST(CastleSiegeProtocolTest, NpcListReadsTheRecordsWhole)
     EXPECT_EQ(ErrorReading(bytes), ProtocolError::TooShort);
 }
 
-// JLE/JL con signo: una cuenta en 0 o negativa no corre el lazo.
+// Signed JLE/JL: a count at 0 or negative does not run the loop.
 TEST(CastleSiegeProtocolTest, ListsWithACountOfZeroOrNegativeAreEmpty)
 {
     EXPECT_TRUE(std::get<Castle::NpcList>(Read(Bytes({0xc1, 0x0c, 0xb3, 1, 1, 0, 0, 0, 0xff, 0xff, 0xff, 0xff})))
@@ -283,7 +283,7 @@ TEST(CastleSiegeProtocolTest, ListsWithACountOfZeroOrNegativeAreEmpty)
     EXPECT_EQ(ErrorReading(Bytes({0xc1, 0x0b, 0xb3, 1, 1, 0, 0, 0, 0, 0, 0})), ProtocolError::TooShort);
 }
 
-// B4 (0x4dfce0): registros de 0xe desde pkt+0xc, el nombre, las marcas con el primero arriba y dos bytes.
+// B4 (0x4dfce0): 0xe records from pkt+0xc, the name, the marks first byte high and two bytes.
 TEST(CastleSiegeProtocolTest, SiegeGuildListReadsEachEntryAsItGoesTo0x64d2c0)
 {
     const auto list = std::get<Castle::SiegeGuildList>(Read(Bytes({
@@ -304,7 +304,7 @@ TEST(CastleSiegeProtocolTest, SiegeGuildListReadsEachEntryAsItGoesTo0x64d2c0)
               ProtocolError::TooShort);
 }
 
-// B5 (0x4dfd80): registros de 10 desde pkt+0xc, dos bytes y el nombre.
+// B5 (0x4dfd80): records of 10 from pkt+0xc, two bytes and the name.
 TEST(CastleSiegeProtocolTest, RegisteredGuildListReadsEachEntryAsItGoesTo0x64d310)
 {
     const auto list = std::get<Castle::RegisteredGuildList>(Read(Bytes({
@@ -321,7 +321,7 @@ TEST(CastleSiegeProtocolTest, RegisteredGuildListReadsEachEntryAsItGoesTo0x64d31
     EXPECT_EQ(std::get<Castle::RegisteredGuildList>(Read(Bytes({0xc1, 5, 0xb5, 0, 3}))).result, 3);
 }
 
-// B6 (0x4e0ed0): la cuenta en pkt+4 y los pares desde pkt+8.
+// B6 (0x4e0ed0): the count at pkt+4 and the pairs from pkt+8.
 TEST(CastleSiegeProtocolTest, MinimapPointsReadThePairs)
 {
     const auto points =
@@ -334,7 +334,7 @@ TEST(CastleSiegeProtocolTest, MinimapPointsReadThePairs)
     EXPECT_EQ(ErrorReading(Bytes({0xc1, 0x0b, 0xb6, 0, 2, 0, 0, 0, 0x10, 0x20, 0xc8})), ProtocolError::TooShort);
 }
 
-// B8 (0x4e5883): solo el subcódigo 1, y el valor de pkt[4], que en un C2 es el mismo subcódigo.
+// B8 (0x4e5883): only subcode 1, and pkt[4]'s value, which in a C2 is the subcode itself.
 TEST(CastleSiegeProtocolTest, KillCountReadsOnlyTheSubcodeOne)
 {
     EXPECT_EQ(std::get<Castle::KillCount>(Read(Bytes({0xc1, 5, 0xb8, 1, 9}))).value, 9);
@@ -351,7 +351,7 @@ struct Written
     std::vector<std::byte> sent;
 };
 
-// Lo que mandan las ventanas: XOR32 desde el byte 3, con la tabla de 0x6b85f4 en la pila, y send() directo.
+// What the windows send: XOR32 from byte 3, with 0x6b85f4's table on the stack, and send() directly.
 TEST(CastleSiegeProtocolTest, EveryWriterSendsItsBytesWithXor32)
 {
     const std::vector<Written> written{

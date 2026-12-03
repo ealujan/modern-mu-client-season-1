@@ -34,7 +34,7 @@ namespace
 // 0x606660 with the 0xa2 and its case of 0x6068d5 (0x400ccccd, and +0x64 at 1).
 constexpr float LogoScale = 2.2f;
 constexpr std::int16_t LogoBlendMesh = 1;
-// +0xd8 de 0x606660 (0x3e23d70a).
+// +0xd8 of 0x606660 (0x3e23d70a).
 constexpr float ObjectSpeed = 0.16f;
 
 // 0x633920: phase 0 lasts 40 steps, and in phase 1 the camera changes route every 128.

@@ -11,7 +11,7 @@ namespace Client::FrontEnd
 struct CharacterSlot
 {
     glm::vec2 position{};
-    float angle = 0.0f; // grados, alrededor de z
+    float angle = 0.0f; // degrees, around z
 };
 
 inline constexpr std::array<CharacterSlot, 5> CharacterSlots = {{

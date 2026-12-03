@@ -16,8 +16,8 @@
 #include <string>
 #include <vector>
 
-// Client::Session::Dispatcher: el opcode y el subcódigo de cada paquete, a su handler (04, "El
-// dispatcher 0x4e2b10"), y lo que no tiene handler, al log una vez.
+// Client::Session::Dispatcher: each packet's opcode and subcode to its handler (04, "El dispatcher 0x4e2b10"), and what
+// has no handler logged once.
 namespace
 {
 using Client::Core::Log;
@@ -29,15 +29,15 @@ using Client::Tests::Bytes;
 using Client::Tests::PacketOf;
 using Client::Tests::RecordingSink;
 
-// Los opcodes de los tests: el keepalive (sin subcódigo), la entrada al GameServer y la lista de
-// servidores (con subcódigo), y dos que no tienen handler en ningún test.
+// The tests' opcodes: the keepalive (no subcode), the GameServer entry and the server list (with subcodes), and two
+// that no test handles.
 constexpr Client::Network::Opcode Keepalive{0x0E};
 constexpr Client::Network::Opcode Join{0xF1};
 constexpr Client::Network::Opcode ServerList{0xF4};
 constexpr std::uint8_t NoHandler = 0x99;
 constexpr std::uint8_t AnotherWithoutHandler = 0x98;
 
-// Un Dispatcher con su log, que guarda las líneas.
+// A Dispatcher with its log, which keeps the lines.
 struct DispatcherWithLog
 {
     RecordingSink sink;
@@ -45,7 +45,7 @@ struct DispatcherWithLog
     Dispatcher dispatcher{log};
 };
 
-// Un handler que anota los bytes de cada paquete que recibe.
+// A handler that records the bytes of each packet it gets.
 struct Calls
 {
     std::vector<std::vector<std::byte>> packets;
@@ -74,8 +74,8 @@ TEST(DispatcherTest, CallsTheHandlerOfTheOpcode)
     EXPECT_TRUE(tested.sink.lines.empty());
 }
 
-// El subcódigo de un C1 es pkt[3]: C1 05 F1 01 01 es el resultado del login (F1 01), y el 01 que
-// sigue, el resultado, lo lee el handler.
+// A C1's subcode is pkt[3]: C1 05 F1 01 01 is the login result (F1 01), and the 01 after it, the result, is the
+// handler's to read.
 TEST(DispatcherTest, RoutesBySubcode)
 {
     DispatcherWithLog tested;
@@ -91,7 +91,7 @@ TEST(DispatcherTest, RoutesBySubcode)
     EXPECT_EQ(login.packets[0], Bytes({0xC1, 0x05, 0xF1, 0x01, 0x01}));
 }
 
-// En un C2 el opcode es pkt[3] y el subcódigo, pkt[4]: la lista F4 06 como la deja FoxAnti.
+// In a C2 the opcode is pkt[3] and the subcode pkt[4]: the F4 06 list as FoxAnti leaves it.
 TEST(DispatcherTest, TheSubcodeOfAC2IsAfterItsOpcode)
 {
     DispatcherWithLog tested;
@@ -108,8 +108,8 @@ TEST(DispatcherTest, TheSubcodeOfAC2IsAfterItsOpcode)
     EXPECT_EQ(list.packets[0], bytes);
 }
 
-// Sin handler, Unknown cada vez, y una línea de aviso la primera vez de cada opcode: nombra el
-// opcode y no trae los bytes del paquete (ni su tipo ni su tamaño).
+// Without a handler, Unknown each time, and a warning line the first time per opcode: it names the opcode and carries
+// none of the packet's bytes (nor its type or size).
 TEST(DispatcherTest, AnUnknownOpcodeIsLoggedOnce)
 {
     DispatcherWithLog tested;
@@ -123,14 +123,14 @@ TEST(DispatcherTest, AnUnknownOpcodeIsLoggedOnce)
     EXPECT_FALSE(Contains(tested.sink.lines[0], "C1")) << tested.sink.lines[0];
     EXPECT_FALSE(Contains(tested.sink.lines[0], "04")) << tested.sink.lines[0];
 
-    // Otro opcode sin handler tiene su propia línea.
+    // Another opcode without a handler has its own line.
     EXPECT_EQ(tested.dispatcher.Dispatch(PacketOf(Bytes({0xC1, 0x04, AnotherWithoutHandler, 0x00}))),
               DispatchResult::Unknown);
     ASSERT_EQ(tested.sink.lines.size(), 2u);
     EXPECT_TRUE(Contains(tested.sink.lines[1], "98")) << tested.sink.lines[1];
 }
 
-// Un subcódigo sin handler, en un opcode que tiene otros: una línea por opcode y subcódigo.
+// A subcode without a handler, in an opcode that has others: one line per opcode and subcode.
 TEST(DispatcherTest, AnUnknownSubcodeIsLoggedOnce)
 {
     DispatcherWithLog tested;
@@ -152,7 +152,7 @@ TEST(DispatcherTest, AnUnknownSubcodeIsLoggedOnce)
     EXPECT_TRUE(Contains(tested.sink.lines[1], "7E")) << tested.sink.lines[1];
 }
 
-// C1 03 F1 termina en el opcode: el original lee pkt[3] igual, un byte que no llegó (Q-C42).
+// C1 03 F1 ends at the opcode: the original reads pkt[3] all the same, a byte that never came (Q-C42).
 TEST(DispatcherTest, AnOpcodeWithoutItsSubcodeIsMalformed)
 {
     DispatcherWithLog tested;
@@ -164,7 +164,7 @@ TEST(DispatcherTest, AnOpcodeWithoutItsSubcodeIsMalformed)
     EXPECT_TRUE(hello.packets.empty());
 }
 
-// En un C2 el subcódigo es pkt[4]: C2 00 04 F4 termina en el opcode, igual que el C1 de arriba.
+// In a C2 the subcode is pkt[4]: C2 00 04 F4 ends at the opcode, like the C1 above.
 TEST(DispatcherTest, AC2WithoutItsSubcodeIsMalformed)
 {
     DispatcherWithLog tested;
@@ -176,8 +176,7 @@ TEST(DispatcherTest, AC2WithoutItsSubcodeIsMalformed)
     EXPECT_TRUE(list.packets.empty());
 }
 
-// Sin subcódigos, un paquete que termina en el opcode es un paquete entero: lo que sigue lo lee el
-// handler, si lo necesita.
+// Without subcodes, a packet that ends at the opcode is whole: the handler reads what follows, if it needs it.
 TEST(DispatcherTest, AnOpcodeWithoutSubcodesNeedsNoMoreBytes)
 {
     DispatcherWithLog tested;
@@ -189,8 +188,8 @@ TEST(DispatcherTest, AnOpcodeWithoutSubcodesNeedsNoMoreBytes)
     EXPECT_EQ(keepalive.packets.size(), 1u);
 }
 
-// Un C3 llega cifrado: su opcode viaja adentro y la Connection lo descifra antes de despachar
-// (CL4.3). El 0E del byte 2 no es un opcode.
+// A C3 arrives encrypted: its opcode travels inside and the Connection decrypts it before dispatching (CL4.3). Byte 2's
+// 0E is not an opcode.
 TEST(DispatcherTest, AnEncryptedPacketIsMalformed)
 {
     DispatcherWithLog tested;
@@ -203,8 +202,8 @@ TEST(DispatcherTest, AnEncryptedPacketIsMalformed)
     EXPECT_TRUE(tested.sink.lines.empty());
 }
 
-// Registrar dos veces es un error de quien arma la tabla: el segundo On da false y no pisa al
-// primero. Un opcode entero choca también con uno de sus subcódigos, en los dos órdenes.
+// Registering twice is the table builder's mistake: the second On gives false and does not replace the first. A whole
+// opcode also clashes with one of its subcodes, in both orders.
 TEST(DispatcherTest, RegisteringTwiceKeepsTheFirst)
 {
     DispatcherWithLog tested;
@@ -228,7 +227,7 @@ TEST(DispatcherTest, RegisteringTwiceKeepsTheFirst)
     EXPECT_TRUE(second.packets.empty());
 }
 
-// Un handler vacío no se registra: Dispatch lo llamaría y std::function tiraría bad_function_call.
+// An empty handler is not registered: Dispatch would call it and std::function would throw bad_function_call.
 TEST(DispatcherTest, AnEmptyHandlerIsNotRegistered)
 {
     DispatcherWithLog tested;
@@ -238,7 +237,7 @@ TEST(DispatcherTest, AnEmptyHandlerIsNotRegistered)
 
     EXPECT_EQ(tested.dispatcher.Dispatch(PacketOf(Bytes({0xC1, 0x04, 0x0E, 0x00}))), DispatchResult::Unknown);
     EXPECT_EQ(tested.dispatcher.Dispatch(PacketOf(Bytes({0xC1, 0x05, 0xF1, 0x01, 0x01}))), DispatchResult::Unknown);
-    // Y no deja nada a medias: después se pueden registrar, también el opcode entero de F1.
+    // And it leaves nothing half done: they can be registered afterwards, F1's whole opcode too.
     Calls keepalive;
     Calls join;
     EXPECT_TRUE(tested.dispatcher.On(Keepalive, keepalive.Record()));

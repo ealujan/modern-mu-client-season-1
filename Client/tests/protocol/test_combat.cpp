@@ -24,8 +24,8 @@ using Client::Tests::PacketOf;
 using Client::Tests::SameBytes;
 namespace Combat = Client::Protocol::Combat;
 
-// 0x5650c0 (0x565a49..0x56601e): C1 07 D7 claveH claveL 78 rumbo, XOR32; FoxAnti lo saca como A4, el PMSG_ATTACK de la
-// GS (CGAttack 0x4254d0: NumberH NumberL AttackAction DirDis).
+// 0x5650c0 (0x565a49..0x56601e): C1 07 D7 keyH keyL 78 heading, XOR32; FoxAnti turns it into A4, the GS's PMSG_ATTACK
+// (CGAttack 0x4254d0: NumberH NumberL AttackAction DirDis).
 TEST(CombatProtocolTest, TheAttackIsAnXor32D7)
 {
     const auto sent = Combat::WriteAttack(0x1234, Combat::AttackAction, 5);
@@ -33,14 +33,14 @@ TEST(CombatProtocolTest, TheAttackIsAnXor32D7)
     EXPECT_TRUE(SameBytes(Xor32Decode(sent.packet).Bytes(), Bytes({0xc1, 0x07, 0xd7, 0x12, 0x34, 0x78, 0x05})));
 }
 
-// La clave viaja entera: +0x1f4 de un monstruo con el bit 15 no se enmascara (0x565a8c..0x565b5a).
+// The key travels whole: a monster's +0x1f4 with bit 15 is not masked (0x565a8c..0x565b5a).
 TEST(CombatProtocolTest, TheAttackKeepsTheWholeKey)
 {
     const auto sent = Combat::WriteAttack(0x8001, Combat::AttackAction, 7);
     EXPECT_TRUE(SameBytes(Xor32Decode(sent.packet).Bytes(), Bytes({0xc1, 0x07, 0xd7, 0x80, 0x01, 0x78, 0x07})));
 }
 
-// 0x59cf88..0x59d2ae: el DF del elfo, C1 05 DF X Y con el XOR32 sobre X e Y, en claro y sin que FoxAnti lo toque.
+// 0x59cf88..0x59d2ae: the elf's DF, C1 05 DF X Y with the XOR32 over X and Y, in clear and untouched by FoxAnti.
 TEST(CombatProtocolTest, TheElfCellIsAFiveByteDf)
 {
     const auto sent = Combat::WriteElfCell(183, 115);
@@ -49,7 +49,7 @@ TEST(CombatProtocolTest, TheElfCellIsAFiveByteDf)
     EXPECT_FALSE(SameBytes(sent.packet.Bytes(), Bytes({0xc1, 0x05, 0xdf, 183, 115})));
 }
 
-// 0x4cf2aa..0x4cf4a5 y 0x4cfd12..0x4cff5c: con el flag de descifrado en 0, C1 06 F1 03 00 y el opcode, en C3.
+// 0x4cf2aa..0x4cf4a5 and 0x4cfd12..0x4cff5c: with the decryption flag at 0, C1 06 F1 03 00 and the opcode, in C3.
 TEST(CombatProtocolTest, AClearKillReplyIsReportedWithItsOpcode)
 {
     for (const Client::Network::Opcode opcode :
@@ -62,8 +62,8 @@ TEST(CombatProtocolTest, AClearKillReplyIsReportedWithItsOpcode)
     }
 }
 
-// PMSG_KILLPLAYER_EXP de la GS (GCKillPlayerExpSend 0x425a70, 9 bytes): NumberH NumberL ExpH ExpL DamageH DamageL;
-// el bit 7 de NumberH es el MSBFlag.
+// The GS's PMSG_KILLPLAYER_EXP (GCKillPlayerExpSend 0x425a70, 9 bytes): NumberH NumberL ExpH ExpL DamageH DamageL; bit
+// 7 of NumberH is the MSBFlag.
 TEST(CombatProtocolTest, ReadsTheKillExperienceLikeTheGameServerStruct)
 {
     const auto plain = Combat::ReadKillExperience(PacketOf(Bytes({0xc1, 9, 0x16, 0x01, 0x2c, 0x03, 0xe8, 0x00, 0x2a})));
@@ -84,8 +84,8 @@ TEST(CombatProtocolTest, ReadsTheKillExperienceLikeTheGameServerStruct)
               ProtocolError::WrongPacket);
 }
 
-// PMSG_KILLPLAYER_EXT (la recompensa de Blood Castle, 0x49af90, 12 bytes): ExpH en +6 tras el relleno natural de +5,
-// los dos WORD en little endian. La GS manda NumberH/L en FF FF: la clave 0x7fff con el bit 15.
+// PMSG_KILLPLAYER_EXT (Blood Castle's reward, 0x49af90, 12 bytes): ExpH at +6 after +5's natural padding, both WORDs
+// little-endian. The GS sends NumberH/L as FF FF: key 0x7fff with bit 15.
 TEST(CombatProtocolTest, ReadsTheExtendedKillExperienceLikeTheGameServerStruct)
 {
     const auto read = Combat::ReadExtendedKillExperience(
@@ -100,7 +100,7 @@ TEST(CombatProtocolTest, ReadsTheExtendedKillExperienceLikeTheGameServerStruct)
               ProtocolError::TooShort);
 }
 
-// 0x17: la GS 0.97 manda 5 bytes (PMSG_DIEPLAYER, 0x425bb0); el cliente lee hasta pkt[7]. Sin esos bytes, 0 (Q-C1161).
+// 0x17: the GS 0.97 sends 5 bytes (PMSG_DIEPLAYER, 0x425bb0); the client reads up to pkt[7]. Without them, 0 (Q-C1161).
 TEST(CombatProtocolTest, ReadsTheDeathWithOrWithoutTheKiller)
 {
     const auto full = Combat::ReadDeath(PacketOf(Bytes({0xc1, 8, 0x17, 0x80, 0x05, 0x28, 0x00, 0x09})));

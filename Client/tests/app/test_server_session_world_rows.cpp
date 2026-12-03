@@ -538,10 +538,10 @@ TEST(ServerSessionTest, TheLifeAndTheManaReachTheWorldBeforeTheMap)
     EXPECT_EQ(world->world.OwnCharacter().bp, 0x1e);
 }
 
-// 04 § Pegar, el daño y la muerte (CL9 milestone 3): the encrypted 16 and 9C (as the GS builds them:
-// GCKillPlayerExpSend and the Blood Castle reward) and the 5-byte 17 are read by their rows; the GS's 15
-// (GCDamageSend) has no case; the unencrypted 16 and 9C are answered with the F1 03 and their opcode, without
-// reading them. The keys are made up.
+// 04 § «Pegar, el daño y la muerte» (CL9 milestone 3): the encrypted 16 and 9C (as the GS builds them:
+// GCKillPlayerExpSend and the Blood Castle reward) and the 5-byte 17 are read by their rows; the GS's 15 (GCDamageSend)
+// has no case; the unencrypted 16 and 9C are answered with the F1 03 and their opcode, without reading them. The keys
+// are made up.
 TEST(ServerSessionTest, TheKillsAndTheDeathAreReadAndTheClearOnesAreReported)
 {
     Harness tested(IdentityObfuscation::Shared());

@@ -39,7 +39,7 @@ namespace
 {
 enum class ConnectCheck : std::uint8_t
 {
-    Pending,  // sigue
+    Pending,  // still going
     Finished, // finished, well or badly: SO_ERROR says which
     Error,    // could not be checked: LastError() says why
 };

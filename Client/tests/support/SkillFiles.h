@@ -11,7 +11,7 @@
 #include <utility>
 #include <vector>
 
-// Skill.bmd sintético, con el XOR3 por registro y checksum de paridad par (05 § Tablas .bmd).
+// Synthetic Skill.bmd, with the XOR3 per record and an even-parity checksum (05 § Tablas .bmd).
 namespace Client::Tests
 {
 inline std::vector<std::byte> SkillFileBytes(std::vector<std::byte> plain)

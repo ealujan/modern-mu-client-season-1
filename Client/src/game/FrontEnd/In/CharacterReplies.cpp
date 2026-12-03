@@ -20,8 +20,8 @@ namespace Client::FrontEnd::In
 {
 namespace
 {
-// 0x4c20a0 construye en orden sobre pool[slot]: la última entrada reemplaza la anterior.
-// La vista UI es única por slot; el evento conserva aparte todas las construcciones recibidas.
+// 0x4c20a0 builds pool[slot] in order: the last entry replaces the previous one. The UI view is one per slot; the event
+// keeps every construction received.
 void KeepLastCharacterPerSlot(Protocol::FrontEnd::CharacterList& list)
 {
     std::vector<Protocol::FrontEnd::CharacterEntry> unique;
@@ -38,8 +38,8 @@ void KeepLastCharacterPerSlot(Protocol::FrontEnd::CharacterList& list)
 }
 } // namespace
 
-// La lista se guarda en el orden en que llega, aunque venga vacía: el original pasa igual al estado
-// 0x33 (0x4c20a0). Elegir es del jugador.
+// The list is kept in arrival order, even empty: the original moves to state 0x33 all the same (0x4c20a0). Choosing is
+// the player's.
 void OnCharacterList(const Network::Packet& packet, LoginFlow& flow, ISessionLink& session)
 {
     if (session.State() != FrontEnd::SessionState::WaitingCharacterList)
@@ -66,11 +66,10 @@ void OnCharacterList(const Network::Packet& packet, LoginFlow& flow, ISessionLin
     session.SetState(FrontEnd::SessionState::ChoosingCharacter);
 }
 
-// 0x4c2290: con 1, el nuevo va a su lugar con su nombre, su nivel y su clase, sin equipo (0x517270,
-// Q-C103), y pisa al que estuviera ahí; con 0 o 2, un aviso que vuelve a abrir la ventana. Con otro,
-// el original no hace nada y se queda esperando con el aviso 0x5d abierto (Q-C114): acá, también, y
-// el tope de la espera cierra la sesión. Un lugar de más de 4 no tiene posición en el original
-// (0x4c2290 deja la de la pila): no se suma.
+// 0x4c2290: with 1, the new one takes its slot with its name, level and class, unequipped (0x517270, Q-C103), over
+// whoever was there; with 0 or 2, a warning that reopens the window. With another value the original does nothing and
+// waits with warning 0x5d open (Q-C114): so does MuRet, and the wait's limit closes the session. A slot over 4 has no
+// position in the original (0x4c2290 leaves the stack's): it is not added.
 void OnCreateResult(const Network::Packet& packet, LoginFlow& flow, ISessionLink& session)
 {
     if (session.State() != FrontEnd::SessionState::WaitingCreateResult)
@@ -133,8 +132,8 @@ void OnCreateResult(const Network::Packet& packet, LoginFlow& flow, ISessionLink
     session.SetState(FrontEnd::SessionState::ChoosingCharacter);
 }
 
-// 0x4e2b10 lee la respuesta en línea y solo abre su aviso; el 0x60 (con 1) borra al elegido cuando
-// llega (Q-C104). Acá se saca al que se mandó, y queda sin elegido.
+// 0x4e2b10 reads the reply inline and only opens its warning; the 0x60 (with 1) deletes the chosen one on arrival
+// (Q-C104). MuRet removes the one it sent, and nobody stays chosen.
 void OnDeleteResult(const Network::Packet& packet, LoginFlow& flow, ISessionLink& session)
 {
     if (session.State() != FrontEnd::SessionState::WaitingDeleteResult)
@@ -168,12 +167,12 @@ void OnDeleteResult(const Network::Packet& packet, LoginFlow& flow, ISessionLink
     session.SetState(FrontEnd::SessionState::ChoosingCharacter);
 }
 
-// 04 § La entrada al mundo: filtra los 23 campos wire y entrega al aplicador síncrono.
+// 04 § La entrada al mundo: filters the 23 wire fields and hands them to the synchronous applier.
 void OnWorldEntryReply(const Network::Packet& packet, LoginFlow&, ISessionLink& session)
 {
     if (!packet.WasDecrypted())
     {
-        // 0x4c396a: sin cifrar no entra al mundo y le avisa al GameServer con el F1 03 00 F3.
+        // 0x4c396a: in clear it does not enter the world and tells the GameServer with F1 03 00 F3.
         session.Log().Warning(
             "la respuesta de entrada al mundo (F3 03) no llegó cifrada: se le avisa al GameServer (F1 03)");
         session.Send(Protocol::Session::WriteClearWorldEntryReport());
@@ -185,18 +184,18 @@ void OnWorldEntryReply(const Network::Packet& packet, LoginFlow&, ISessionLink& 
         session.Log().Warning("se ignora la respuesta de entrada al mundo (F3 03): {}", Unreadable);
         return;
     }
-    // La aplicación publica el 0x3d desde acá (PublishWorldEntry); un error después de publicarlo
-    // igual termina en ApplicationFailed.
+    // The application publishes the 0x3d from here (PublishWorldEntry); an error after publishing it still ends in
+    // ApplicationFailed.
     static_cast<void>(session.ApplyWorldEntry(std::move(reply).Value()));
 }
 
-// 04 § El F3 10, el inventario: conserva el wire y entrega incluso la lista vacía al aplicador.
+// 04 § «El F3 10, el inventario»: keeps the wire and hands even an empty list to the applier.
 void OnInventoryReply(const Network::Packet& packet, LoginFlow&, ISessionLink& session)
 {
     if (!packet.WasDecrypted())
     {
-        // 0x4c55a0 vacía el inventario antes de mirar el flag, y sin cifrar le avisa al GameServer con el
-        // mismo F1 03 00 F3 que el F3 03 (0x4c56ed..0x4c5e3c), sin leer el paquete.
+        // 0x4c55a0 empties the inventory before looking at the flag, and in clear tells the GameServer with the F3
+        // 03's F1 03 00 F3 (0x4c56ed..0x4c5e3c), without reading the packet.
         session.Log().Warning("el inventario (F3 10) no llegó cifrado: se vacía y se le avisa al GameServer (F1 03)");
         if (!session.Apply(WorldStep::ClearInventory))
         {

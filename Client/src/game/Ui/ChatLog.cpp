@@ -31,7 +31,7 @@ constexpr std::int32_t AgedScroll = -6;
 constexpr std::int32_t AgedRows = 6;
 // 0x459c70: a line fits if it measures between the width − 4 and the width + 4.
 constexpr double WrapSlack = 4.0;
-// 0x45db70: strncmp de 0x10.
+// 0x45db70: strncmp of 0x10.
 constexpr std::size_t RecentBytes = 0x10;
 // 0x45d8c0
 constexpr std::int32_t SmallRows = 3;

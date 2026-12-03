@@ -13,8 +13,8 @@
 #include <string_view>
 #include <vector>
 
-// movereq.bmd real (Data\Local, 0x448440 desde 0x61ccb0): los 28 destinos, el primero, el de la torre con el nombre
-// de +4 distinto del de +0x24, el último, y los 640 bytes que sobran.
+// The real movereq.bmd (Data\Local, 0x448440 from 0x61ccb0): the 28 destinations, the first, the tower's with +4's name
+// unlike +0x24's, the last, and the 640 spare bytes.
 namespace
 {
 using Client::Tables::LoadMoveRequirements;
@@ -48,7 +48,7 @@ TEST_F(GoldenMoveRequirements, TheRealFileHas28Destinations)
     EXPECT_EQ(moves[0].level, 50);
     EXPECT_EQ(moves[0].zen, 2000U);
     EXPECT_EQ(moves[0].gate, 200);
-    // El 14: lo que dibuja y dice la ventana (+4) no es lo que busca 0x4497c0 (+0x24).
+    // Number 14: what the window draws and says (+4) is not what 0x4497c0 looks for (+0x24).
     EXPECT_EQ(moves[13].name, "Losttower");
     EXPECT_EQ(SearchNameOf(moves[13]), "LostTower");
     EXPECT_EQ(moves[13].level, 90);
@@ -56,7 +56,7 @@ TEST_F(GoldenMoveRequirements, TheRealFileHas28Destinations)
     EXPECT_EQ(moves[27].level, 300);
     EXPECT_EQ(moves[27].zen, 10000U);
     EXPECT_EQ(moves[27].gate, 111);
-    // Los niveles suben de a tramos; el más largo de los nombres tiene 17 letras.
+    // The levels rise in steps; the longest name has 17 letters.
     EXPECT_TRUE(std::ranges::is_sorted(moves, {}, &MoveRequirement::level));
     const std::size_t longest =
         std::ranges::max(moves, {}, [](const MoveRequirement& move) { return move.name.size(); }).name.size();

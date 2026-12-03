@@ -21,8 +21,7 @@
 #include <cstdint>
 #include <vector>
 
-// Client::Protocol::FrontEnd, entrar al mundo con el elegido (F3 03, C->S, 0x636290), con nombres
-// sintéticos.
+// Client::Protocol::FrontEnd, entering the world with the chosen one (F3 03, C to S, 0x636290), with synthetic names.
 namespace
 {
 using Client::Network::Delivery;
@@ -38,8 +37,8 @@ using Client::Tests::NameBytes;
 using Client::Tests::PacketOf;
 using Client::Tests::SameBytes;
 
-// 04-protocolo, "La entrada al mundo": fixture sintético completo, con valores asimétricos
-// escritos a mano. Q-C144: 0x32..0x33 sí se leen como Leadership, a diferencia de 0x34..0x37.
+// 04-protocolo, "La entrada al mundo": a full synthetic fixture with asymmetric values written by hand. Q-C144:
+// 0x32..0x33 do read as Leadership, unlike 0x34..0x37.
 std::vector<std::byte> SelectResultBytes()
 {
     return Bytes({0xC1, 0x34, 0xF3, 0x03, 0x12, 0x34, 0x56, 0xFF, 0x24, 0x68, 0xAC, 0xE0, 0x35,
@@ -75,8 +74,7 @@ void ExpectSelectResultFields(const CharacterSelectResult& result)
     EXPECT_EQ(result.leadership, 0xA75B);
 }
 
-// C1 0E F3 03 y los 10 bytes del nombre como vienen en la lista, con el XOR32 desde el byte 3 y en
-// claro (0x6362b2..0x63638d).
+// C1 0E F3 03 and the name's 10 bytes as the list has them, with the XOR32 from byte 3, in clear (0x6362b2..0x63638d).
 TEST(CharacterSelectTest, TheRequestIsC10EF303WithTheName)
 {
     const Outgoing select = WriteCharacterSelect(NameBytes("char0001"));
@@ -87,7 +85,7 @@ TEST(CharacterSelectTest, TheRequestIsC10EF303WithTheName)
     EXPECT_FALSE(SameBytes(select.packet.Bytes(), Xor32Decode(select.packet).Bytes())) << "salió sin el XOR32";
 }
 
-// Un nombre de 10 bytes sale entero, sin terminador.
+// A 10-byte name goes out whole, without a terminator.
 TEST(CharacterSelectTest, AFullNameGoesWithoutATerminator)
 {
     const Outgoing select = WriteCharacterSelect(NameBytes("abcdefghij"));
@@ -103,8 +101,8 @@ TEST(CharacterSelectTest, ReadsEverySelectResultFieldLittleEndian)
     ExpectSelectResultFields(read.Value());
 }
 
-// Cable histórico, conexión 2 a las 13:21:30: solo F3/03 S->C, permitido por wirelib.is_safe.
-// Llegó como C3; estos son sus 52 bytes C1 rearmados por el decoder existente, sin nombres.
+// Historical wire, connection 2 at 13:21:30: only F3 03 S to C, allowed by wirelib.is_safe. It came as C3; these are
+// its 52 C1 bytes rebuilt by the existing decoder, without names.
 TEST(CharacterSelectTest, ReadsTheNativeSelectResult)
 {
     const auto read = ReadCharacterSelectResult(PacketOf(Bytes(
@@ -191,7 +189,7 @@ TEST(CharacterSelectTest, SelectResultRejectsWrongTypesOpcodesAndSubcodes)
 TEST(CharacterSelectTest, SelectResultIgnoresTrailingBytes)
 {
     auto bytes = SelectResultBytes();
-    // Q-C144: estos bytes no pertenecen al paquete GS; el lector no los expone como campos.
+    // Q-C144: these bytes are not part of the GS packet; the reader does not expose them as fields.
     bytes.insert(bytes.end(), {std::byte{0x12}, std::byte{0x34}, std::byte{0x56}, std::byte{0x78}});
     bytes[1] = static_cast<std::byte>(bytes.size());
     const auto read = ReadCharacterSelectResult(PacketOf(bytes));

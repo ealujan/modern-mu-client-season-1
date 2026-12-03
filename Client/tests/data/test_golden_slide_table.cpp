@@ -13,8 +13,8 @@
 #include <utility>
 #include <vector>
 
-// Slide.bmd real (Data\Local, 0x61ed18): el timer cada 60 segundos, la velocidad 2,5 y tres tramos con textos. Mira
-// la forma, no los textos.
+// The real Slide.bmd (Data\Local, 0x61ed18): the timer every 60 seconds, speed 2.5 and three ranges with texts. It
+// checks the shape, not the texts.
 namespace
 {
 using Client::Tables::LoadSlideTable;

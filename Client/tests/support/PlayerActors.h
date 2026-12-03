@@ -14,12 +14,12 @@
 #include <utility>
 #include <vector>
 
-// Ayudas para los tests de 0x512a30 y 0x4f2250: un jugador, las acciones de Player.bmd, un Item.bmd
-// sintético y semillas del rand() de la CRT que dan el camino que pide un test.
+// Helpers for the tests of 0x512a30 and 0x4f2250: a player, Player.bmd's actions, a synthetic Item.bmd and seeds of the
+// CRT's rand() that give the path a test asks for.
 namespace Client::Tests
 {
-// Las acciones de Player.bmd que mira 0x4ea030: 205, como las que vuelca P-C14 a. Sin keys: estos tests
-// no avanzan la animación.
+// Player.bmd's actions that 0x4ea030 looks at: 205, as many as P-C14 a dumps. Without keys: these tests do not advance
+// the animation.
 inline constexpr std::size_t PlayerActionCount = 205;
 
 inline Models::Skeleton PlayerActionsSkeleton()
@@ -29,7 +29,7 @@ inline Models::Skeleton PlayerActionsSkeleton()
     return skeleton;
 }
 
-// Un jugador sin nada en las manos, las alas ni la mascota, fuera de la zona segura.
+// A player with nothing in the hands, the wings or the pet, outside the safe zone.
 inline Kernel::ActorState UnarmedPlayer(std::uint8_t characterClass = 0)
 {
     Kernel::ActorState actor;
@@ -39,14 +39,14 @@ inline Kernel::ActorState UnarmedPlayer(std::uint8_t characterClass = 0)
     actor.hands[1].model = Kernel::NoItemModel;
     actor.wings.model = Kernel::NoItemModel;
     actor.pet.model = Kernel::NoItemModel;
-    // 0x511290: sin gremio (+0x1f2 en −1) y +0x376 en 0xffff (0x511d72), el de un jugador sin transformar.
+    // 0x511290: without a guild (+0x1f2 at −1) and +0x376 at 0xffff (0x511d72), an untransformed player's.
     actor.word1f2 = Kernel::NoItemModel;
     actor.word376 = 0xffff;
     return actor;
 }
 
-// Item.bmd con el byte +0x1e en 1 en el registro de cada modelo de `markedModels` (el tipo es el modelo
-// menos 0x212) y todo lo demás en 0.
+// Item.bmd with byte +0x1e at 1 in the record of each model of `markedModels` (the type is the model minus 0x212) and
+// everything else at 0.
 inline Tables::ItemTable ItemsMarking(std::initializer_list<std::uint16_t> markedModels)
 {
     constexpr std::size_t MarkOffset = 0x1e;
@@ -60,7 +60,7 @@ inline Tables::ItemTable ItemsMarking(std::initializer_list<std::uint16_t> marke
     return Tables::ItemTable(std::span<const std::byte>(encrypted));
 }
 
-// La primera semilla desde 1 con la que `wanted` da verdadero sobre un CrtRandom recién sembrado.
+// The first seed from 1 with which `wanted` gives true over a freshly seeded CrtRandom.
 template <typename Predicate> std::uint32_t FirstSeedWhere(Predicate wanted)
 {
     for (std::uint32_t seed = 1;; ++seed)
@@ -73,7 +73,7 @@ template <typename Predicate> std::uint32_t FirstSeedWhere(Predicate wanted)
     }
 }
 
-// Un CrtRandom sembrado con `seed` después de `draws` rand().
+// A CrtRandom seeded with `seed` after `draws` rand() calls.
 inline Crt::CrtRandom AfterDraws(std::uint32_t seed, int draws)
 {
     Crt::CrtRandom random(seed);

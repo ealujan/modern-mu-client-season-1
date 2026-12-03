@@ -29,17 +29,16 @@ namespace Client::Session
                                                                         const Kernel::WorldEntryResources& resources);
 void ClearTransitionActorsAndItems(std::uint16_t playerKey, const Kernel::WorldEntryResources& resources);
 GAME_API void CreateTransitionArrival(Kernel::ActorState& actor, const Kernel::WorldEntryResources& resources);
-// 0x53d930(personaje): las velocidades de combate (0x4f3f80), la acción 0x93 (0x4ea030) en el frame 5, +0x80 en 3,
-// el alpha de destino en 1, el efecto 0x5c6 en su lugar (0x518cf0, sin dueño) y el sonido 0x76. La llaman el 1C del
-// héroe (sin cambio de mapa) y el 0x12 de un jugador con el estado 1 (0x4c8a3e).
+// 0x53d930(character): the combat speeds (0x4f3f80), action 0x93 (0x4ea030) at frame 5, +0x80 at 3, the target alpha at
+// 1, effect 0x5c6 in place (0x518cf0, ownerless) and sound 0x76. The hero's 1C (without a map change) and a player's
+// 0x12 with state 1 (0x4c8a3e) call it.
 [[nodiscard]] Core::Expected<void, std::string> StartTheTeleportAction(Kernel::ActorState& actor,
                                                                        const Kernel::WorldEntryResources& resources);
 [[nodiscard]] GAME_API Core::Expected<void, std::string>
 CloseTransitionWindows(const Kernel::WorldEntryResources& resources);
-// El renglón de bienvenida: sprintf(buf, "%s%s", 0x5f0b40(mapa), texto 484) con el mapa de 0x6c9dd0, y 0x555190(nombre,
-// buf, 1) con un nombre vacío (un buffer de la .bss que nadie escribe). Lo escriben el F3 03 al final
-// (0x4c4b2d..0x4c4b60, el formato 0x6c83e0 y el nombre 0x5767978) y el 1C que cambia de mapa (0x4c7c17..0x4c7c4e,
-// 0x6c8410 y 0x5767988). El 484 de este Text.bmd es " Bienvenido": "Lorencia Bienvenido". Sin Text.bmd o sin medidor,
-// corta.
+// The welcome line: sprintf(buf, "%s%s", 0x5f0b40(map), text 484) with 0x6c9dd0's map, and 0x555190(name, buf, 1) with
+// an empty name (a .bss buffer nobody writes). The F3 03 writes it at its end (0x4c4b2d..0x4c4b60, format 0x6c83e0 and
+// name 0x5767978) and so does the 1C that changes maps (0x4c7c17..0x4c7c4e, 0x6c8410 and 0x5767988). This Text.bmd's
+// 484 is " Bienvenido": "Lorencia Bienvenido". Without Text.bmd or a measurer, it stops.
 [[nodiscard]] Core::Expected<void, std::string> AddTheWelcomeLine(const Kernel::WorldEntryResources& resources);
 } // namespace Client::Session

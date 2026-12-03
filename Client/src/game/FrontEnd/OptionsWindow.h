@@ -61,7 +61,7 @@ struct OptionsEvent
     friend bool operator==(const OptionsEvent&, const OptionsEvent&) = default;
 };
 
-// Aplica `event` a `settings`; Closed no cambia nada.
+// Applies `event` to `settings`; Closed changes nothing.
 GAME_API void ApplyOption(OptionsSettings& settings, const OptionsEvent& event);
 
 // The frame, the checkboxes, the button and the sliders, in pixels.

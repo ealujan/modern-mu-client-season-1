@@ -6,7 +6,7 @@
 #include <glm/ext/vector_float3.hpp>
 
 // Gl::GlModelRenderer uploads it to the VBO as is, in this order (its VAO describes it so). The original sends
-// glTexCoord2f, glColor and glVertex3f per vertex, already in the world (06 § El personaje, vértice a vértice): there
+// glTexCoord2f, glColor and glVertex3f per vertex, already in the world (06 § «El personaje, vértice a vértice»): there
 // is no per-model matrix.
 namespace Client::Render
 {

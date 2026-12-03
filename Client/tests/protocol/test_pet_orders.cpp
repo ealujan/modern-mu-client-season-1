@@ -11,8 +11,8 @@
 
 #include <gtest/gtest.h>
 
-// Client::Protocol::Pets, las órdenes del cuervo que llegan (A7 y A8, CL9 hito 4) y el A7 que sale, con claves
-// inventadas.
+// Client::Protocol::Pets, the raven's orders that arrive (A7 and A8, CL9 milestone 4) and the A7 that leaves, with
+// made-up keys.
 namespace
 {
 using Client::Network::ProtocolError;
@@ -21,7 +21,7 @@ using Client::Tests::ErrorOf;
 using Client::Tests::PacketOf;
 namespace Pet = Client::Protocol::Pets;
 
-// 0x4e4c0a: la orden en pkt[4] y la clave en pkt[5..6], sin mirar pkt[3].
+// 0x4e4c0a: the order at pkt[4] and the key at pkt[5..6], without looking at pkt[3].
 TEST(PetOrdersTest, TheOrderReadsAfterTheUnreadByte)
 {
     const auto order = Pet::ReadPetOrder(PacketOf(Bytes({0xc1, 7, 0xa7, 0xee, 3, 0x12, 0x34})));
@@ -33,7 +33,7 @@ TEST(PetOrdersTest, TheOrderReadsAfterTheUnreadByte)
               ProtocolError::WrongPacket);
 }
 
-// 0x4e4c42: el tipo en pkt[4], el dueño en pkt[5..6] y el blanco en pkt[7..8].
+// 0x4e4c42: the kind at pkt[4], the owner at pkt[5..6] and the target at pkt[7..8].
 TEST(PetOrdersTest, TheAttackReadsTheOwnerAndTheTarget)
 {
     const auto attack = Pet::ReadPetAttack(PacketOf(Bytes({0xc1, 9, 0xa8, 0xee, 1, 0x12, 0x34, 0x05, 0x67})));
@@ -48,8 +48,8 @@ TEST(PetOrdersTest, TheAttackReadsTheOwnerAndTheTarget)
               ProtocolError::WrongPacket);
 }
 
-// 0x416b05..0x417095: C1 07 A7 00 78 FF FF con el XOR32 de 0x416bce (la clave de 32 bytes desde e7 6d 3a 89, cada
-// byte desde pkt[3] con el anterior ya cifrado), en claro por send().
+// 0x416b05..0x417095: C1 07 A7 00 78 FF FF with 0x416bce's XOR32 (the 32-byte key from e7 6d 3a 89, each byte from
+// pkt[3] with the previous one already encrypted), in clear through send().
 TEST(PetOrdersTest, TheStopCommandIsTheXoredA7OfTheStep)
 {
     const auto command =

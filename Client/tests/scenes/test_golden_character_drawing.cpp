@@ -85,7 +85,7 @@ using Client::Tests::ReadGlTrace;
 
 constexpr std::string_view SelectionTrace = "character-selection-Frame_003207.txt";
 
-// The trace's character (06 § El personaje, vértice a vértice): the parts, their level and what it carries.
+// The trace's character (06 § «El personaje, vértice a vértice»): the parts, their level and what it carries.
 constexpr std::uint16_t HelmMale17 = 0x1012 + 16;
 constexpr std::uint16_t ArmorMale17 = 0x1212 + 16;
 constexpr std::uint16_t PantMale02 = 0x1412 + 1;

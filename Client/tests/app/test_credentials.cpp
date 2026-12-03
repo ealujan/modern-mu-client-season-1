@@ -10,10 +10,9 @@
 #include <string>
 #include <string_view>
 
-// Client::FrontEnd::ReadCredentials: la cuenta y la clave de las dos variables de la pregunta 7 del
-// plan de la CL4 (CL4.4, PR B), con un mapa en vez del entorno. Solo con la cuenta y la clave
-// sintéticas de MuClientNetFixtures.h; los mensajes de error se imprimen enteros porque nunca
-// traen un valor.
+// Client::FrontEnd::ReadCredentials: the account and the password from the two variables of CL4's question 7 (CL4.4, PR
+// B), with a map instead of the environment. Only with MuClientNetFixtures.h's synthetic account and password; error
+// messages are printed whole since they never carry a value.
 namespace
 {
 using Client::FrontEnd::AccountVariable;
@@ -24,11 +23,11 @@ using Client::FrontEnd::SystemEnvironment;
 
 using Environment = std::map<std::string, std::string, std::less<>>;
 
-// La cuenta y la clave sintéticas de los fixtures del login (MuClientNetFixtures.h).
+// The login fixtures' synthetic account and password (MuClientNetFixtures.h).
 constexpr std::string_view Account = "user0001";
 constexpr std::string_view Password = "pass0002";
 
-// Un entorno de mentira: las variables de `values`, y ninguna más.
+// A fake environment: the variables of `values`, and no other.
 EnvironmentLookup LookupIn(const Environment& values)
 {
     return [values](std::string_view name) -> std::optional<std::string>
@@ -57,7 +56,7 @@ TEST(CredentialsTest, ReadsBoth)
     EXPECT_TRUE(read.Value().password == Password);
 }
 
-// Sin las dos, el error nombra las dos: así se arreglan de una vez.
+// Without both, the error names both: so they are fixed at once.
 TEST(CredentialsTest, MissingNamesBoth)
 {
     const auto read = ReadCredentials(LookupIn({}));
@@ -67,7 +66,7 @@ TEST(CredentialsTest, MissingNamesBoth)
     EXPECT_TRUE(Says(read.Error(), PasswordVariable)) << read.Error();
 }
 
-// Con una sola, el error nombra la que falta y no la otra.
+// With only one, the error names the missing one and not the other.
 TEST(CredentialsTest, MissingOneNamesOnlyIt)
 {
     const auto read = ReadCredentials(LookupIn({{std::string(AccountVariable), std::string(Account)}}));
@@ -77,8 +76,8 @@ TEST(CredentialsTest, MissingOneNamesOnlyIt)
     EXPECT_FALSE(Says(read.Error(), AccountVariable)) << read.Error();
 }
 
-// Una clave vacía y una cuenta de 11 bytes, que WriteLoginRequest no podría escribir: el error
-// nombra las dos variables y no trae la cuenta, ni entera ni su principio.
+// An empty password and an 11-byte account, which WriteLoginRequest could not write: the error names both variables and
+// carries no account, whole or its start.
 TEST(CredentialsTest, EmptyOrTooLongNamesItWithoutItsValue)
 {
     const std::string tooLong = std::string(Account) + "xyz";
@@ -93,7 +92,7 @@ TEST(CredentialsTest, EmptyOrTooLongNamesItWithoutItsValue)
     EXPECT_FALSE(Says(read.Error(), Account)) << read.Error();
 }
 
-// Diez bytes entran: es el campo del login.
+// Ten bytes fit: it is the login's field.
 TEST(CredentialsTest, TenBytesFit)
 {
     const std::string tenBytes = std::string(Account) + "12";
@@ -106,8 +105,8 @@ TEST(CredentialsTest, TenBytesFit)
     EXPECT_TRUE(read.Value().account == tenBytes);
 }
 
-// La del proceso lee el entorno de verdad: PATH está siempre, y un nombre inventado no. No se
-// imprime lo que vale PATH.
+// The process's one reads the real environment: PATH is always there, and a made-up name is not. PATH's value is not
+// printed.
 TEST(CredentialsTest, SystemEnvironmentReadsTheProcess)
 {
     EXPECT_TRUE(SystemEnvironment("PATH").has_value());

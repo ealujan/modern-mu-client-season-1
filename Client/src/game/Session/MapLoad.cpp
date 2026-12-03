@@ -54,7 +54,7 @@ namespace Client::Session
 {
 namespace
 {
-// 0x510f70 recorre hasta 0x69780: 400 registros de 0x438, uno menos que el pool.
+// 0x510f70 walks up to 0x69780: 400 records of 0x438, one fewer than the pool.
 constexpr std::size_t KilledActorCount = 400;
 using Maps::CastleSiegeMap;
 using Maps::CrywolfMap;
@@ -67,11 +67,11 @@ using Maps::LastChaosCastleMap;
 using Maps::LoginMap;
 using Maps::NoriaMap;
 constexpr std::uint8_t ChaosCastleAreaReset = 0xff;
-// 0x5f831e..0x5f8342: (rand() % 4) · 0,25 en cada una de las 65.536 celdas.
+// 0x5f831e..0x5f8342: (rand() % 4) · 0.25 in each of the 65,536 cells.
 constexpr int GrassSteps = 4;
 constexpr float GrassStep = 0.25f;
 
-// Los especiales de 0x616ec0 (el segundo switch, 0x61733e) que crea con 0x606660. El 0 no tiene.
+// The specials of 0x616ec0 (the second switch, 0x61733e) that it creates with 0x606660. Map 0 has none.
 std::vector<Data::Terrain::TerrainObject> SpecialObjectsOf(Maps::MapId map)
 {
     constexpr std::array<float, 3> NoAngle{};
@@ -83,13 +83,13 @@ std::vector<Data::Terrain::TerrainObject> SpecialObjectsOf(Maps::MapId map)
     }
     if (map == NoriaMap)
     {
-        // 0x6175ea..0x617626: z en 0 y el tercer ángulo en 10; después pide sus cinco efectos.
+        // 0x6175ea..0x617626: z at 0 and the third angle at 10; then it asks for its five effects.
         return {Data::Terrain::TerrainObject{0x142, {22300.0f, 3000.0f, 0.0f}, {0.0f, 0.0f, 10.0f}, 1.0f}};
     }
     return {};
 }
 
-// Las tablas de atributos y luz cruda sólo sobreviven si Crywolf reutiliza las rutas de carga (Q-C181).
+// The attribute and raw light tables only survive if Crywolf reuses the load paths (Q-C181).
 void ForgetThePreviousTerrain(Kernel::WorldMap& loaded, Terrain::WorldTerrain& current, bool retainTerrainTables)
 {
     loaded.grassOffsets.clear();
@@ -116,8 +116,8 @@ std::string DescribeCreationError(WorldObjects::WorldObjectCreationError error)
     return "un caso desconocido";
 }
 
-// 0x606660 sobre cada registro, en orden; se detiene en el primero que MuRet no crea.
-// DAT_006d5dc8 al crear (0x60685e): el farol y el dueño del dragón solo corren en el login y la selección.
+// 0x606660 over each record, in order; it stops at the first MuRet does not create. DAT_006d5dc8 on creating
+// (0x60685e): the lantern and the dragon's owner only run in the login and the selection.
 WorldObjects::ObjectScene ObjectSceneOf(Kernel::SceneId scene)
 {
     switch (scene)
@@ -137,7 +137,7 @@ Core::Expected<void, std::string> CreateTheObjects(std::span<const Data::Terrain
 {
     Crt::CrtRandom& random = context.random;
     WorldObjects::MapModelEffectServices services(loaded.effects, random);
-    // 0x4294b0 lee el byte 0x7239ec en cada objeto del 30 (0x42b480); ningún paquete corre durante la carga.
+    // 0x4294b0 reads byte 0x7239ec in each object of map 30 (0x42b480); no packet runs during the load.
     const std::uint8_t siegeState = context.world.CastleFlags().siegeActive ? 1 : 0;
     WorldObjects::WorldObjectCreationContext creation{.map = map,
                                                       .scene = ObjectSceneOf(context.scene),
@@ -169,20 +169,20 @@ void FillTheGrassOffsets(std::vector<float>& offsets, Crt::CrtRandom& random)
     }
 }
 
-// 0x42a760, con el mapa 30, después de los especiales de 0x616ec0 y antes de leer los archivos: 0x7239f0 en 0
-// (0x42a795), el pedido B9 02 (0x42a7d3..0x42aa52), el lancero 0x612d90(0x4d) en el modelo 0x19f y sus cinco
-// objetos con 0x606660 (0x42aa70..0x42ab27), en (x; 11.300; 270), ángulos en 0 y escala 1. El byte 0x7239d8
-// (CastleSiegeFlags::castleByte7239d8), que también pone en 0 (0x42a78e), lo escribe 0x42d890 y lo lee 0x42da90 con los
-// monstruos 0x11e y 0x11f.
+// 0x42a760, with map 30, after 0x616ec0's specials and before reading the files: 0x7239f0 at 0 (0x42a795), the B9 02
+// request (0x42a7d3..0x42aa52), the lancer 0x612d90(0x4d) on model 0x19f and its five objects with 0x606660
+// (0x42aa70..0x42ab27), at (x; 11.300; 270), angles at 0 and scale 1. Byte 0x7239d8
+// (CastleSiegeFlags::castleByte7239d8), which it also zeroes (0x42a78e), is written by 0x42d890 and read by 0x42da90
+// with monsters 0x11e and 0x11f.
 Core::Expected<void, std::string> PrepareTheCastleSiege(Kernel::WorldMap& loaded, Maps::MapId map,
                                                         const MapLoadContext& context)
 {
     context.world.CastleFlags().siegeMusicTime = 0.0f;
     context.world.CastleFlags().castleByte7239d8 = 0;
-    // 0x42a981: el B9 02 sale solo con el socket del GS abierto (0x6c82a0 + 0xc distinto de −1).
+    // 0x42a981: the B9 02 goes out only with the GS socket open (0x6c82a0 + 0xc not −1).
     if (context.requestCastleSiegeState)
         context.requestCastleSiegeState();
-    // 0x42aa6b: Monster78 lo carga WorldModels del 30 (Scenes/WorldModels.cpp), con las texturas de los objetos.
+    // 0x42aa6b: WorldModels loads Monster78 for map 30 (Scenes/WorldModels.cpp), with the objects' textures.
     constexpr std::int16_t SpearmanModel = 0x19f;
     constexpr float SpearmanY = 11300.0f;
     constexpr float SpearmanZ = 270.0f;
@@ -193,8 +193,8 @@ Core::Expected<void, std::string> PrepareTheCastleSiege(Kernel::WorldMap& loaded
     return CreateTheObjects(spearmen, "los lanceros de 0x42a760", loaded, map, context);
 }
 
-// El .att y la luz que pide la carga (0x61a6d0..0x61a74d y 0x61a8c0..0x61a910): los del mundo, salvo en el 34 con el
-// estado de Crywolf en 1 o 2 (EncTerrain351/352.att y TerrainLight1/2).
+// The .att and the light the load asks for (0x61a6d0..0x61a74d and 0x61a8c0..0x61a910): the world's, except on 34 with
+// Crywolf's state at 1 or 2 (EncTerrain351/352.att and TerrainLight1/2).
 struct TerrainFileNames
 {
     std::optional<std::int32_t> attributesNumber;
@@ -202,7 +202,7 @@ struct TerrainFileNames
     bool reusePreviousPaths = false;
 };
 
-// Lo que no depende de un mapa de frontera: el terreno, el .obj y sus objetos.
+// What does not depend on a frontier map: the terrain, the .obj and its objects.
 Core::Expected<void, std::string> LoadTheFiles(const MapLoadContext& context, Kernel::WorldMap& loaded, Maps::MapId map,
                                                const TerrainFileNames& names)
 {
@@ -238,12 +238,12 @@ void KillOtherActors(Kernel::WorldState& world, std::int32_t key)
         if (actor.alive && actorKey != key)
         {
             actor.alive = false;
-            // 0x510f99: 0x401040, los huesos con nombre del registro.
+            // 0x510f99: 0x401040, the record's named bones.
             Actors::ForgetNamedBones(world, slot);
             Kernel::TurnOffHelpersOf(world.Helpers(), slot);
         }
-        // 0x510fc2..0x510fc3: 0x421d60 también con los muertos y los que conservan su clave, y después
-        // 0x414340 (0x510fd2), la capa de los GM.
+        // 0x510fc2..0x510fc3: 0x421d60 also with the dead and those keeping their key, then 0x414340 (0x510fd2), the
+        // GMs' layer.
         world.ActorCloths()[slot] = {};
         actor.darkSpirit.reset();
         Kernel::ReleaseTheLayer(actor);
@@ -255,7 +255,7 @@ void ReleaseTheMapObjects(Kernel::WorldMap& loaded)
     loaded.effects.Clear();
     loaded.objects.clear();
     loaded.objectRecords.clear();
-    // 0x60719c..0x6071ac: solo el byte vivo de los 200 registros; los demás campos sobreviven.
+    // 0x60719c..0x6071ac: only the alive byte of the 200 records; the other fields survive.
     for (Kernel::WorldObjectRegistration& entry : loaded.registrations.entries)
     {
         entry.active = 0;
@@ -300,7 +300,7 @@ Core::Expected<void, std::string> LoadMap(std::uint8_t argumentMap, const MapLoa
     const std::uint8_t crywolfState = context.world.Crywolf().state;
     const bool reusePreviousPaths = map == CrywolfMap && crywolfState > Protocol::Events::CrywolfWarState;
     Kernel::WorldMap& loaded = context.world.Map();
-    // Invalidación interna por intento, también si falla antes de alcanzar4377a0. No consume CRT.
+    // Invalidated per attempt, even when it fails before reaching 0x4377a0. Uses no CRT.
     ++loaded.loadRevision;
     ReleaseTheMapObjects(loaded);
     // 0x61a58c and 0x61a591.
@@ -310,10 +310,10 @@ Core::Expected<void, std::string> LoadMap(std::uint8_t argumentMap, const MapLoa
     ForgetThePreviousTerrain(loaded, context.terrain.current, reusePreviousPaths);
     if (context.scene != Kernel::SceneId::CharacterSelect)
     {
-        // El DWORD 0x57678bc lleva la clave sin signo.
+        // The DWORD 0x57678bc holds the key unsigned.
         KillOtherActors(context.world, static_cast<std::int32_t>(context.playerKey));
     }
-    // 0x61a5b5..0x61a5bc, también en la selección: 0x451590 deja solo el cartel de la tienda del héroe.
+    // 0x61a5b5..0x61a5bc, in the selection too: 0x451590 leaves only the hero's shop sign.
     Social::KeepTheHeroShopTitle(context.world);
     if (map == LoginMap)
     {
@@ -331,10 +331,10 @@ Core::Expected<void, std::string> LoadMap(std::uint8_t argumentMap, const MapLoa
             return prepared;
     }
     FillTheGrassOffsets(loaded.grassOffsets, context.random);
-    // 0x61a6d0: 0x42fe50 lee el estado de Crywolf después del .map. Con 0 (el de la .bss, Q-C340) el 34 carga
-    // EncTerrain35.att y TerrainLight como los demás; con 1 y 2, que pone el BD 00 (0x42fe80), EncTerrain351/352.att
-    // (el mundo · 10 + estado, 0x61a706 y 0x61a710) y TerrainLight1/2 (0x61a8d2 y 0x61a8dd). Con 3 o más, el .att con
-    // la ruta del .map y la luz con la de TerrainHeight.bmp (0x63b490 cambia la extensión a OZJ en modo datos).
+    // 0x61a6d0: 0x42fe50 reads Crywolf's state after the .map. With 0 (the .bss's, Q-C340) map 34 loads
+    // EncTerrain35.att and TerrainLight; with 1 and 2 (the BD 00, 0x42fe80), EncTerrain351/352.att (world · 10 + state,
+    // 0x61a706, 0x61a710) and TerrainLight1/2 (0x61a8d2, 0x61a8dd). With 3 or more, the .att by the .map's path and the
+    // light by TerrainHeight.bmp's (0x63b490 makes it OZJ).
     TerrainFileNames names;
     if (map == CrywolfMap)
     {
@@ -351,7 +351,7 @@ Core::Expected<void, std::string> LoadMap(std::uint8_t argumentMap, const MapLoa
                 crywolfState == Protocol::Events::CrywolfOccupiedState ? "TerrainLight1" : "TerrainLight2";
         }
     }
-    // 61a6ea/61a8af: el estado activo elige312 yTerrainLight2; elMAP yOBJ conservan el mundo31.
+    // 61a6ea/61a8af: the active state picks 312 and TerrainLight2; MAP and OBJ keep world 31.
     if (map == CastleSiegeMap && context.world.CastleFlags().siegeActive)
     {
         constexpr std::int32_t WarAttributes = 312;
@@ -362,7 +362,7 @@ Core::Expected<void, std::string> LoadMap(std::uint8_t argumentMap, const MapLoa
     {
         return files;
     }
-    // 61a920→4377a0: los errores anteriores conservan723c48; recién aquí4378c0 lo suelta.
+    // 0x61a920 then 0x4377a0: earlier errors keep 0x723c48; only here does 0x4378c0 release it.
     loaded.kalima.reset();
     if (Maps::IsKalimaMap(map))
     {
@@ -392,20 +392,20 @@ Core::Expected<void, std::string> LoadTheSelectionMap(std::uint8_t map, const Fr
 void ArmEventMapObject(Maps::MapId map, Kernel::WorldState& world)
 {
     Session::RuntimeStates& runtime = world.States();
-    // 0x447d84..0x447de2: el argumento entre 11 y 17, la vtable 0x6b8c30.
+    // 0x447d84..0x447de2: the argument between 11 and 17, the vtable 0x6b8c30.
     if (map >= FirstBloodCastleMap && map <= LastBloodCastleMap)
     {
         runtime.events.eventObject = Events::EventMapObject{.kind = Events::EventMapKind::BloodCastle};
         return;
     }
-    // 0x447de7..0x447e1b: el mundo en curso (no el argumento) entre 18 y 23; 0x404d60 pone 0x6c634c en 0xff.
+    // 0x447de7..0x447e1b: the current world (not the argument) between 18 and 23; 0x404d60 sets 0x6c634c to 0xff.
     if (world.CurrentMap() >= FirstChaosCastleMap && world.CurrentMap() <= LastChaosCastleMap)
     {
         runtime.events.eventObject = Events::EventMapObject{.kind = Events::EventMapKind::ChaosCastle};
         runtime.events.chaosCastleArea = ChaosCastleAreaReset;
         return;
     }
-    // 0x447e47..0x447e8d: el argumento en 9, la vtable 0x6b8c1c.
+    // 0x447e47..0x447e8d: the argument at 9, the vtable 0x6b8c1c.
     if (map == DevilSquareMap)
         runtime.events.eventObject = Events::EventMapObject{.kind = Events::EventMapKind::DevilSquare};
 }

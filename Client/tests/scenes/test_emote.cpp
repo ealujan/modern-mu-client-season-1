@@ -26,8 +26,8 @@
 #include <string>
 #include <vector>
 
-// Actors::PlayTheEmote (0x576a60) y DoTheEmote (un caso de 0x576eb0): la compuerta, el +1 del elfo y los C1 05 18.
-// Los valores salen del ASM (0x576a84..0x576e97 y los casos), no de una corrida.
+// Actors::PlayTheEmote (0x576a60) and DoTheEmote (a case of 0x576eb0): the gate, the elf's +1 and the C1 05 18s. The
+// values come from the ASM (0x576a84..0x576e97 and the cases), not from a run.
 namespace
 {
 using Client::Actors::EmoteCase;
@@ -37,10 +37,10 @@ using Client::Tests::Bytes;
 using Client::Tests::SameBytes;
 
 constexpr std::uint8_t ElfClass = 2;
-// Un tipo que no es jugador, como el de un transformado (0x45), con sus acciones.
+// A type that is not a player, like a transformed one's (0x45), with its actions.
 constexpr std::uint16_t TransformedModel = 0x30;
 
-// Player.bmd con 205 acciones y el modelo de un transformado, con las que diga el test; ninguno más.
+// Player.bmd with 205 actions and a transformed one's model, with as many as the test says; no other.
 class EmoteModels final : public Client::Models::IModelLibrary
 {
 public:
@@ -73,7 +73,7 @@ protected:
             }};
     }
 
-    // Los C1 18 mandados, todos iguales a C1 05 18 [direction] [action] en claro y con el XOR32.
+    // The C1 18s sent, all equal to C1 05 18 [direction] [action] in clear and with the XOR32.
     void ExpectSent(std::size_t count, std::uint8_t direction, std::uint8_t action)
     {
         ASSERT_EQ(m_sent.size(), count);
@@ -90,8 +90,8 @@ protected:
     std::vector<Client::Protocol::Outgoing> m_sent;
 };
 
-// 0x576a84..0x576a94 y un caso: con la acción de 1 a 12 o 0x8a, la animación y dos C1 18 iguales (Q-C776), los dos
-// con la dirección del ángulo del héroe.
+// 0x576a84..0x576a94 and a case: with the action from 1 to 12 or 0x8a, the animation and two equal C1 18s (Q-C776),
+// both with the direction of the hero's angle.
 TEST_F(EmoteTest, AStandingHeroAnimatesAndSendsTwoEqualActions)
 {
     std::vector<std::uint8_t> standing;
@@ -110,7 +110,7 @@ TEST_F(EmoteTest, AStandingHeroAnimatesAndSendsTwoEqualActions)
     }
 }
 
-// Caminando (0x0d..0x21), pegando o en cualquier otra acción, solo el C1 18 del caso, y el héroe no se anima.
+// Walking (0x0d..0x21), attacking or in any other action, only the case's C1 18, and the hero is not animated.
 TEST_F(EmoteTest, AHeroThatIsNotStandingSendsOnlyTheCase)
 {
     std::vector<std::uint8_t> moving{0, 0x89, 0x8b, 0x99, 0xca};
@@ -128,8 +128,8 @@ TEST_F(EmoteTest, AHeroThatIsNotStandingSendsOnlyTheCase)
     }
 }
 
-// 0x576a9d..0x576abc: con el elfo (+0x1d4 & 7 == 2, también con los bits de arriba) la animación siguiente, salvo de
-// 0xb7 a 0xc0; las otras clases, la misma.
+// 0x576a9d..0x576abc: with the elf (+0x1d4 & 7 == 2, also with the upper bits) the next animation, except from 0xb7 to
+// 0xc0; the other classes, the same one.
 TEST_F(EmoteTest, TheElfTakesTheNextAnimationOutsideTheSharedOnes)
 {
     struct Case
@@ -159,7 +159,7 @@ TEST_F(EmoteTest, TheElfTakesTheNextAnimationOutsideTheSharedOnes)
     }
 }
 
-// 0x4ea030 no pone una animación que el modelo no tiene, pero 0x576a60 manda igual su C1 18.
+// 0x4ea030 does not set an animation the model lacks, but 0x576a60 sends its C1 18 anyway.
 TEST_F(EmoteTest, AnAnimationTheModelDoesNotHaveStillSends)
 {
     m_models.player.actions.resize(0x99);
@@ -169,8 +169,8 @@ TEST_F(EmoteTest, AnAnimationTheModelDoesNotHaveStillSends)
     ExpectSent(2, 1, 0x83);
 }
 
-// La guerra de gremios (0x4d8473, hito 8) llama a 0x576a60 con otro personaje: la compuerta, la clase y la animación
-// son suyas, pero la dirección del C1 18 sale siempre del ángulo del héroe ([0x743a170] + 0x24).
+// The guild war (0x4d8473, milestone 8) calls 0x576a60 with another character: the gate, the class and the animation
+// are its own, but the C1 18's direction always comes from the hero's angle ([0x743a170] + 0x24).
 TEST_F(EmoteTest, AnotherActorTakesTheDirectionFromTheHero)
 {
     auto other = std::make_unique<ActorState>(Client::Tests::UnarmedPlayer(ElfClass));
@@ -194,7 +194,7 @@ TEST_F(EmoteTest, AnotherActorTakesTheDirectionFromTheHero)
     EXPECT_TRUE(m_sent.empty());
 }
 
-// Sin quien mande, el error con la dirección del envío; la animación ya está puesta, como en el original.
+// Without a sender, the error with the send's address; the animation is already set, as in the original.
 TEST_F(EmoteTest, WithoutASenderTheEmoteIsAnError)
 {
     m_hero->animation.action = 1;
@@ -205,8 +205,8 @@ TEST_F(EmoteTest, WithoutASenderTheEmoteIsAnError)
     EXPECT_EQ(m_hero->animation.action, 0x99);
 }
 
-// 0x4ea036..0x4ea054: 0x4ea030 mira las acciones del modelo del tipo del personaje (+2). Un héroe transformado anima
-// con las de su modelo, no con las de Player.bmd; sin el modelo, el error. Los C1 18 salen igual.
+// 0x4ea036..0x4ea054: 0x4ea030 looks at the actions of the model of the character's type (+2). A transformed hero
+// animates with its model's, not with Player.bmd's; without the model, the error. The C1 18s go out the same.
 TEST_F(EmoteTest, TheAnimationUsesTheModelOfTheActorType)
 {
     m_hero->type = TransformedModel;

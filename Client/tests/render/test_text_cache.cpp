@@ -263,7 +263,7 @@ TEST_F(TextCacheTest, ATextOf256ColumnsIsOneBox)
 TEST_F(TextCacheTest, ABoxPastTheColumn1280HasItsLetters)
 {
     TextCache cache(m_rasterizer, m_store, First, 8);
-    // 240 letras de 6 columnas: 1.440, seis cajas.
+    // 240 letters of 6 columns: 1,440, six boxes.
     const std::string text(240, 'x');
 
     const auto drawn = cache.Draw(m_batch, 0, 0, text, Login);

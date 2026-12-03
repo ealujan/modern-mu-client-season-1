@@ -11,7 +11,7 @@
 #include <utility>
 #include <vector>
 
-// Archivos de gates sintéticos: usa el XOR3 de TableFiles, sin tocar fixtures del original.
+// Synthetic gate files: uses TableFiles' XOR3, without touching the original's fixtures.
 namespace Client::Tests
 {
 inline std::vector<std::byte> GateTableBytes(std::initializer_list<std::pair<std::size_t, Tables::GateRecord>> records)

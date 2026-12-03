@@ -63,7 +63,7 @@ namespace Client::Session
 {
 namespace
 {
-// Lo que dice el aviso de un paquete de una sala que no se puede leer.
+// What the warning of an unreadable chat room packet says.
 constexpr std::string_view Unreadable = "no se puede leer";
 
 // An application's error, without what it gives back.
@@ -185,8 +185,8 @@ FrontEnd::SessionState ServerSession::State() const
     return m_link.State();
 }
 
-// 0x4c4854 escribe el 0x3d sin mirar el estado anterior. Solo lo escribe 0x4c3940: ni 0x4c55a0 (el
-// F3 10) ni los cambios de mapa (06 § Los cambios de mapa).
+// 0x4c4854 writes the 0x3d without looking at the previous state. Only 0x4c3940 writes it: neither 0x4c55a0 (the F3 10)
+// nor the map changes (06 § Los cambios de mapa).
 void ServerSession::PublishWorldEntry()
 {
     if (!m_applyingWorldEntry)
@@ -417,8 +417,8 @@ void ServerSession::SendToChatRoom(std::uint32_t room, Protocol::Outgoing packet
         m_log.Warning("no se manda a la sala {} del chat con un amigo: no tiene conexión", room);
         return;
     }
-    // La sala que cerró su conexión sigue anotada (el FD_CLOSE de 0x49e480 no la saca) con el socket en −1: el ping de
-    // cada 15 s (0x4a6550) la salta sin decir nada (0x4a66b1), y lo que se le mande se pierde igual.
+    // A room that closed its connection stays recorded (0x49e480's FD_CLOSE does not remove it) with the socket at −1:
+    // the ping every 15 s (0x4a6550) skips it silently (0x4a66b1), and what is sent to it is lost all the same.
     if (found->second.connection->State() == Network::LinkState::Closed)
         return;
     found->second.connection->Send(std::move(packet.packet), packet.delivery);
@@ -446,8 +446,8 @@ void ServerSession::ReleaseTheOldWindowsOnExit()
     FlushTheChatRoomOrders();
 }
 
-// 0x49e510: cada sala, en el orden del mapa. Un handler puede cerrar o abrir salas (al soltar un chat): se recorre
-// una copia de las salas y se busca cada una antes de usarla.
+// 0x49e510: each room, in the map's order. A handler may close or open rooms (dropping a chat): a copy of the rooms is
+// walked and each one is looked up before use.
 void ServerSession::PollTheChatRooms()
 {
     std::vector<std::uint32_t> rooms;
@@ -473,8 +473,8 @@ void ServerSession::PollTheChatRooms()
             }
             else if (const auto* packet = std::get_if<Network::Packet>(&event))
             {
-                // Los handlers de 0x4e2a60 leen cada paquete por su lugar sin mirar su largo: uno más corto que lo que
-                // lee su handler no se aplica, y la sesión sigue (Q-C1011). El aviso no lleva el texto.
+                // 0x4e2a60's handlers read each packet at fixed places without checking its length: one shorter than
+                // its handler reads is not applied, and the session goes on (Q-C1011). The warning leaves the text out.
                 if (!Protocol::Messenger::CheckRoomPacket(*packet).HasValue())
                 {
                     m_log.Warning("se ignora el {:02X} de la sala {} del chat con un amigo: {}",

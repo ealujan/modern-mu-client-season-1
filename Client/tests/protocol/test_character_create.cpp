@@ -23,8 +23,7 @@
 #include <optional>
 #include <string>
 
-// Client::Protocol::FrontEnd, crear un personaje (F3 01: 0x63d990 y 0x4c2290), con nombres
-// sintéticos.
+// Client::Protocol::FrontEnd, creating a character (F3 01: 0x63d990 and 0x4c2290), with synthetic names.
 namespace
 {
 using Client::Network::Delivery;
@@ -43,8 +42,7 @@ using Client::Tests::NameBytes;
 using Client::Tests::PacketOf;
 using Client::Tests::SameBytes;
 
-// C1 0F F3 01, el nombre con ceros hasta 10 y la clase por 16 (la piel en 0), con el XOR32 desde el
-// byte 3 y en claro.
+// C1 0F F3 01, the name zero-padded to 10 and the class times 16 (skin at 0), with the XOR32 from byte 3, in clear.
 TEST(CharacterCreateTest, TheRequestIsC10FF301WithTheNameAndTheClass)
 {
     const auto create = WriteCharacterCreate(NameBytes("char0001"), 1);
@@ -53,11 +51,11 @@ TEST(CharacterCreateTest, TheRequestIsC10FF301WithTheNameAndTheClass)
     EXPECT_TRUE(SameBytes(Xor32Decode(create.packet).Bytes(),
                           Bytes({0xC1, 0x0F, 0xF3, 0x01, 'c', 'h', 'a', 'r', '0', '0', '0', '1', 0x00, 0x00, 0x10})));
     EXPECT_FALSE(SameBytes(create.packet.Bytes(), Xor32Decode(create.packet).Bytes())) << "salió sin el XOR32";
-    // El Dark Lord, la clase 4: 0x40.
+    // The Dark Lord, class 4: 0x40.
     EXPECT_EQ(Xor32Decode(WriteCharacterCreate(NameBytes("char0001"), 4).packet).Bytes()[14], std::byte{0x40});
 }
 
-// El nombre va hasta su primer cero, y lo de después en 0 (el strlen de 0x63d990).
+// The name goes up to its first zero, the rest at 0 (0x63d990's strlen).
 TEST(CharacterCreateTest, TheNameGoesUpToItsFirstZero)
 {
     std::array<std::byte, 10> name = NameBytes("abcd");
@@ -68,9 +66,8 @@ TEST(CharacterCreateTest, TheNameGoesUpToItsFirstZero)
                           Bytes({0xC1, 0x0F, 0xF3, 0x01, 'a', 'b', 'c', 'd', 0, 0, 0, 0, 0, 0, 0x00})));
 }
 
-// Un texto de hasta 10 bytes sin ceros es un nombre; uno de 11, o con un cero, no.
-// El nombre como texto, para el formato del aviso 0x5e (sprintf con %s): hasta su primer cero, o
-// los 10 bytes si lo llena.
+// A text of up to 10 bytes without zeroes is a name; one of 11, or with a zero, is not. The name as text, for warning
+// 0x5e's format (sprintf with %s): up to its first zero, or the 10 bytes if it fills them.
 TEST(CharacterCreateTest, TheNameAsTextEndsAtItsFirstZero)
 {
     EXPECT_EQ(NameAsText(NameBytes("abcd")), "abcd");
@@ -89,8 +86,8 @@ TEST(CharacterCreateTest, ANameHasUpToTenBytes)
     EXPECT_EQ(NameFromText(std::string("ab\0cd", 5)), std::nullopt);
 }
 
-// La respuesta con 1: el nombre en pkt[5..14], el lugar en pkt[0xf], el nivel en pkt[0x10..0x11] y la
-// clase en pkt[0x12].
+// The reply with 1: the name at pkt[5..14], the slot at pkt[0xf], the level at pkt[0x10..0x11] and the class at
+// pkt[0x12].
 TEST(CharacterCreateTest, ReadsTheNewCharacter)
 {
     const auto read = ReadCharacterCreateResult(PacketOf(Bytes(
@@ -104,7 +101,7 @@ TEST(CharacterCreateTest, ReadsTheNewCharacter)
     EXPECT_EQ(CharacterClassOf(read.Value().classByte), 2);
 }
 
-// Con 0 o 2, 0x4c2290 solo abre un aviso: no lee más.
+// With 0 or 2, 0x4c2290 only opens a warning: it reads no more.
 TEST(CharacterCreateTest, ARefusalOnlyHasItsResult)
 {
     for (const int result : {0, 2, 7})
@@ -117,8 +114,8 @@ TEST(CharacterCreateTest, ARefusalOnlyHasItsResult)
     }
 }
 
-// 0x4c2290 no mira el largo: sin el resultado, o con 1 y sin la clase, MuRet no lo lee (TooShort).
-// Otro subcódigo no es esta respuesta.
+// 0x4c2290 does not check the length: without the result, or with 1 and without the class, MuRet does not read it
+// (TooShort). Another subcode is not this reply.
 TEST(CharacterCreateTest, AShortReplyIsTooShort)
 {
     EXPECT_EQ(ErrorOf(ReadCharacterCreateResult(PacketOf(Bytes({0xC1, 0x04, 0xF3, 0x01})))), ProtocolError::TooShort);

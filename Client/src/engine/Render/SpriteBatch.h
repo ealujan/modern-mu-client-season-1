@@ -99,7 +99,7 @@ private:
     void Append(const QuadCorners& corners, const std::array<Color, 4>& colors, std::optional<TextureSlot> texture);
 
     Core::PixelSize m_screen;
-    // What 0x620a00(1) with glColor4f(1, 1, 1, 1) leaves, as the login starts drawing (06 § El login, el dibujo):
+    // What 0x620a00(1) with glColor4f(1, 1, 1, 1) leaves, as the login starts drawing (06 § «El login, el dibujo»):
     // scenes set their own.
     Color m_color{};
     BlendMode m_blend = BlendMode::Alpha;

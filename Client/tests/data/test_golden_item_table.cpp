@@ -13,7 +13,7 @@
 #include <string_view>
 #include <vector>
 
-// Item.bmd real: el de la carpeta golden y, si está, el volcado de la memoria del original
+// The real Item.bmd: the golden folder's and, if present, the original's memory dump
 // (Client/tests/support/GoldenDir.h).
 namespace
 {
@@ -28,10 +28,10 @@ using GoldenItemTable = Client::Tests::GoldenDataTest;
 using MemoryItemTable = Client::Tests::MemoryDumpTest;
 
 constexpr std::string_view ItemFile = "Local\\Item.bmd";
-constexpr std::size_t LabExtraBytes = 0x50; // los que trae la Item.bmd del laboratorio después del checksum
+constexpr std::size_t LabExtraBytes = 0x50; // what the lab's Item.bmd carries after the checksum
 
-// Q-C01: la Item.bmd del laboratorio trae 0x50 bytes después del checksum y no pasa el suyo, y el
-// original la carga igual. MuRet también, y lo informa.
+// Q-C01: the lab's Item.bmd carries 0x50 bytes after the checksum and fails its own, and the original loads it all the
+// same. So does MuRet, and reports it.
 TEST_F(GoldenItemTable, LoadsTheRealFileAlthoughItsChecksumDoesNotMatch)
 {
     const auto path = DataFile(ItemFile);
@@ -47,7 +47,7 @@ TEST_F(GoldenItemTable, LoadsTheRealFileAlthoughItsChecksumDoesNotMatch)
     EXPECT_EQ(loaded.Value().table.Count(), ItemCount);
 }
 
-// La itemtest.bmd de la misma carpeta tiene el tamaño justo y sí pasa su checksum.
+// The same folder's itemtest.bmd has the exact size and does pass its checksum.
 TEST_F(GoldenItemTable, ItemTestBmdPassesItsChecksum)
 {
     const auto path = DataFile("Local\\itemtest.bmd");
@@ -61,8 +61,8 @@ TEST_F(GoldenItemTable, ItemTestBmdPassesItsChecksum)
     EXPECT_TRUE(loaded.Value().checksumMatches);
 }
 
-// Cada registro es el que tenía en memoria el main.exe original (la tabla de 0x07758550) después
-// de cargar la misma Item.bmd: la del checksum que no coincide.
+// Each record is the one the original main.exe held in memory (0x07758550's table) after loading the same Item.bmd: the
+// one whose checksum does not match.
 TEST_F(MemoryItemTable, EqualsTheOriginalsMemory)
 {
     const auto path = DataFile(ItemFile);

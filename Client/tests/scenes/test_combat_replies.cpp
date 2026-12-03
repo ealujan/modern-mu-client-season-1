@@ -52,7 +52,7 @@
 #include <string_view>
 #include <utility>
 
-// 04 § Pegar, el daño y la muerte: the 0x16 and the 0x9C (0x4cf200, 0x4cfce0), the 0x17 (0x4d0a30, with 0x4d07c0 in
+// 04 § «Pegar, el daño y la muerte»: the 0x16 and the 0x9C (0x4cf200, 0x4cfce0), the 0x17 (0x4d0a30, with 0x4d07c0 in
 // Blood Castle and Chaos Castle), 0x4f4a10 and 0x4f5660 on the world. The keys, texts and names are invented.
 namespace
 {

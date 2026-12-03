@@ -12,7 +12,7 @@ namespace Client::CastleSiege
 struct CastleBattleState;
 }
 
-// The incoming castle battle packets (CL9 milestone 13; 04 § Castle Siege, la batalla): what 0x4e2b10 and its
+// The incoming castle battle packets (CL9 milestone 13; 04 § «Castle Siege, la batalla»): what 0x4e2b10 and its
 // functions do with B9 01/02/03/05, BA, BB and B2 20 on the castle's state, the characters and the panels.
 // None looks at the map, the scene or the encryption flag, and none takes rand() beyond what the panel registry opens.
 namespace Client::CastleSiege::In

@@ -21,14 +21,11 @@
 #include <utility>
 #include <vector>
 
-// Los paquetes de la selección de personaje contra el cable del laboratorio (support/WireCapture.h,
-// MU_CLIENT_WIRE_DIR; el plan de la CL6, CL6.3, paso 2): los F3 00 y F3 03 que mandó el cliente
-// original, en claro con su XOR32, contra los de MuRet; y las listas que contestó el GameServer, sin
-// el 0xAA de FoxAnti, leídas con ReadCharacterList.
-//
-// El cable lleva los nombres de los personajes del jugador: los tests cuentan, miran largos y
-// lugares, y comparan con SameBytesWithoutValues. El nombre de cada F3 03 sale del cable en el test,
-// y no se escribe ni se imprime.
+// The character selection's packets against the lab's wire (support/WireCapture.h, MU_CLIENT_WIRE_DIR; CL6.3, step 2):
+// the original client's F3 00 and F3 03, in clear with their XOR32, against MuRet's; and the GameServer's lists,
+// without FoxAnti's 0xAA, read with ReadCharacterList. The wire carries the player's character names: the tests count,
+// check lengths and slots, and compare with SameBytesWithoutValues. Each F3 03's name comes from the wire in the test,
+// and is neither written nor printed.
 namespace
 {
 using Client::Network::Packet;
@@ -56,23 +53,22 @@ using ByteVector = std::vector<std::byte>;
 
 constexpr std::string_view CaptureFile = "muproxy.log";
 
-// El puerto del proxy delante del GameServer del laboratorio.
+// The proxy's port in front of the lab's GameServer.
 constexpr std::uint16_t GameServerPort = 55901;
 
-// La máscara de FoxAnti en todo lo que manda el GameServer del laboratorio, y lo que manda el
-// cliente, sin máscara.
+// FoxAnti's mask on everything the lab's GameServer sends, and the client's, unmasked.
 constexpr std::byte FoxAntiMask{0xAA};
 constexpr std::byte NoMask{0x00};
 
-// Dónde está el subcódigo de un C1, y dónde empieza el nombre del F3 03.
+// Where a C1's subcode is, and where the F3 03's name starts.
 constexpr std::size_t SubcodeOffset = 3;
 constexpr std::size_t SelectNameOffset = 4;
 
-// Lo que mide la cabecera de la lista: C1, el tamaño, F3, 00, pkt[4], pkt[5] y la cantidad.
+// The list header's size: C1, the size, F3, 00, pkt[4], pkt[5] and the count.
 constexpr std::size_t ListHeaderSize = 7;
 constexpr std::size_t ListCountOffset = 6;
 
-// Si `packet` es un C1 F3 con el subcódigo `subcode`.
+// Whether `packet` is a C1 F3 with subcode `subcode`.
 bool IsCharacterPacket(const Packet& packet, Client::Network::Subcode subcode)
 {
     const std::span<const std::byte> bytes = packet.Bytes();
@@ -99,8 +95,7 @@ protected:
         m_connections = std::move(parsed).Value();
     }
 
-    // Los paquetes de un sentido de cada conexión con el GameServer, con la máscara deshecha, en
-    // orden.
+    // The packets of one direction of each GameServer connection, unmasked, in order.
     std::vector<Packet> GameServerPackets(WireDirection direction, std::byte mask) const
     {
         std::vector<Packet> packets;
@@ -121,8 +116,8 @@ protected:
     std::vector<WireConnection> m_connections;
 };
 
-// Cada F3 00 del cable es el de WriteCharacterListRequest byte a byte, y cada F3 03, el de
-// WriteCharacterSelect con el nombre que trae: el XOR32 y el largo son los del original.
+// Each wire F3 00 is WriteCharacterListRequest's byte by byte, and each F3 03, WriteCharacterSelect's with its name:
+// the XOR32 and the length are the original's.
 TEST_F(GoldenCharacterPackets, TheRequestsHaveTheShapeOfTheCable)
 {
     std::size_t requests = 0;
@@ -149,8 +144,8 @@ TEST_F(GoldenCharacterPackets, TheRequestsHaveTheShapeOfTheCable)
     EXPECT_EQ(selects, requests) << "un F3 03 por cada F3 00";
 }
 
-// Cada lista que mandó el GameServer se lee, con una entrada por cada 0x22 bytes, todas en un lugar
-// de 0 a 4: el mismo largo que mira el original.
+// Each list the GameServer sent reads, with one entry per 0x22 bytes, all in a slot from 0 to 4: the same length the
+// original checks.
 TEST_F(GoldenCharacterPackets, TheListsOfTheCableRead)
 {
     std::size_t lists = 0;

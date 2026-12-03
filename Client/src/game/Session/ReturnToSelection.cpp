@@ -49,12 +49,12 @@ namespace Client::Session
 {
 namespace
 {
-// 0x61ef04: 0x510f70 con −1, que solo deja vivo a uno con la clave 0xffff (Q-C212).
+// 0x61ef04: 0x510f70 with −1, which only leaves alive one with key 0xffff (Q-C212).
 constexpr std::int32_t NoKey = -1;
-// 0x4c24b3 y 0x4c2540: el mundo en curso en −1.
+// 0x4c24b3 and 0x4c2540: the current world at −1.
 constexpr Maps::MapId NoMap = Maps::NoMap;
 
-// 0x61eef0: objetos, pools, ítems del piso y personajes; conserva terreno y héroe publicado.
+// 0x61eef0: objects, pools, floor items and characters; keeps the terrain and the published hero.
 Core::Expected<void, std::string> ReleaseTheGame(const Kernel::WorldEntryResources& resources)
 {
     Kernel::WorldState& world = resources.world;
@@ -77,15 +77,15 @@ Core::Expected<void, std::string> ReleaseTheGame(const Kernel::WorldEntryResourc
     return {};
 }
 
-// 0x42fdc0. Con 2 precede a 0x61eef0; con 1 va después.
+// 0x42fdc0. With 2 it comes before 0x61eef0; with 1, after.
 void ResetTheInterface(Kernel::WorldState& world)
 {
-    // Los globales de la interfaz de Crywolf a su valor inicial, el estado (0x42fe32), la etapa (0x723c05) y
-    // 0x723c08 en 0 y el NPC elegido de la llegada (0x6c8e54, 0x42fdf8) en −1 (CL9 hito 11).
+    // Crywolf's interface globals to their initial value: the state (0x42fe32), the stage (0x723c05) and 0x723c08 at 0
+    // and the arrival's chosen NPC (0x6c8e54, 0x42fdf8) at −1 (CL9 milestone 11).
     Events::Crywolf::In::ResetTheCrywolfInterface(world);
 }
 
-// 0x4c2480: los callbacks de red observan el estado en sus dos sitios nativos.
+// 0x4c2480: the network callbacks observe the state in its two native places.
 Core::Expected<void, std::string> ResetAfterLogout(const Kernel::WorldEntryResources& resources)
 {
     Kernel::WorldState& world = resources.world;
@@ -103,11 +103,11 @@ Core::Expected<void, std::string> ResetAfterLogout(const Kernel::WorldEntryResou
     world.GameUi().autoAttack = true;
     world.GameUi().hoveredItem = {}; // 0x4c253a
     world.CurrentMap() = NoMap;
-    // 0x4c2546→0x419900: primero cierra el byte de la misión; el resto del reset todavía no corrió.
+    // 0x4c2546 calls 0x419900: it first clears the quest byte; the rest of the reset has not run yet.
     world.Panels().delegated.quest = 0;
     if (resources.sendWindowClose)
         resources.sendWindowClose();
-    // 0x4c254b: el personaje que se sigue (0x6c8e50) en −1.
+    // 0x4c254b: the followed character (0x6c8e50) at −1.
     runtime.movement.followTarget = -1;
     // 0x4c2557..0x4c2581: the repair, 0x6c8e4d, the HUD's skill tooltip, the six notices (0x5545f0, without their
     // count) and the help's overlay.
@@ -118,7 +118,7 @@ Core::Expected<void, std::string> ResetAfterLogout(const Kernel::WorldEntryResou
     runtime.chat.area.notices = {};
     world.Panels().overlayMode = 0;
     {
-        // 0x4c2575..0x4c264b: cierre independiente de 3.848 rand() cuando no quedan accesos.
+        // 0x4c2575..0x4c264b: an independent close of 3,848 rand() calls when no accesses remain.
         const Models::LogicalAccess access(world.OwnRecordDepth(), resources.cloth.random,
                                            Models::OwnRecordCloseRandoms);
         Kernel::OwnCharacterRecord& own = world.OwnCharacter();
@@ -144,11 +144,11 @@ Core::Expected<void, std::string> ResetAfterLogout(const Kernel::WorldEntryResou
     world.Duel().active = 0;
     world.Duel().ownScore = 0;
     world.Duel().rivalScore = 0;
-    // 0x657670: reset silencioso de660090, sin callback ni cleanup del EDIT.
+    // 0x657670: a silent reset of 660090, without a callback or the EDIT's cleanup.
     Ui::ResetThePanelDialog(world.Panels().delegated.panelDialog);
     Guild::ClearTheGuildNotice(runtime.guild.window);
     const Items::InventoryServices services = Items::InventoryServicesOf(resources);
-    // 0x4499b0 sólo manda el segundo31 si la caja está vacía. Con socket cerrado se intenta sin salida.
+    // 0x4499b0 only sends the second 31 if the box is empty. With the socket closed it tries with no output.
     const Npc::NpcWindowSender send = [&resources](Protocol::Outgoing) -> Core::Expected<void, std::string>
     {
         if (resources.sendWindowClose)
@@ -158,13 +158,13 @@ Core::Expected<void, std::string> ResetAfterLogout(const Kernel::WorldEntryResou
     const auto trainer = PetTrainer::CloseTheTrainer(world, &services, send);
     if (!trainer.HasValue())
         return Core::Unexpected(trainer.Error());
-    // Un false por caja ocupada conserva al entrenador, pero NO impide la cola.
+    // A false for a busy box keeps the trainer, but does NOT stop the queue.
     Pets::ResetThePets(runtime.petWindow, world.Panels().delegated.pet, world.PetStats());
     PersonalShop::ResetThePersonalShops(world.PersonalShop());
-    // 0x4c26ec..0x4c26fd: el recorrido de la cámara, 0x403300 y después 0x403d60 (que con +0x14c recién en 10000 no
-    // borra a nadie).
+    // 0x4c26ec..0x4c26fd: the camera tour, 0x403300 then 0x403d60 (which, with +0x14c only just at 10000, deletes
+    // nobody).
     Events::Crywolf::ResetTheCameraTour(world.CameraTour());
-    // MuRet: la cámara copia la posición del héroe publicado, que la selección lee desde acá (Q-C213).
+    // MuRet: the camera copies the published hero's position, which the selection reads from here (Q-C213).
     resources.cameraInput.hero = world.Hero().position;
     return {};
 }
@@ -190,7 +190,7 @@ void StopAudioForSceneReturn(Kernel::WorldState& world)
 
 Core::Expected<void, std::string> PrepareReturnToSelection(const Kernel::WorldEntryResources& resources)
 {
-    // 0x4c3626..0x4c363a: sonidos, cursor vacío, 0x61eef0 y 0x42fdc0.
+    // 0x4c3626..0x4c363a: sounds, empty cursor, 0x61eef0 and 0x42fdc0.
     StopAudioForSceneReturn(resources.world);
     if (auto restored = RestoreTheCursor(resources); !restored.HasValue())
         return restored;
@@ -203,7 +203,7 @@ Core::Expected<void, std::string> PrepareReturnToSelection(const Kernel::WorldEn
 
 Core::Expected<void, std::string> CompleteReturnToSelection(const Kernel::WorldEntryResources& resources)
 {
-    // 0x4c38eb y0x4c38f9: después delF3 00, antes de4c2480.
+    // 0x4c38eb and 0x4c38f9: after the F3 00, before 0x4c2480.
     resources.selection.BeginSelection();
     resources.world.DrawingEnabled() = false;
     return ResetAfterLogout(resources);
@@ -219,7 +219,7 @@ Core::Expected<void, std::string> ApplyReturnToSelection(const Kernel::WorldEntr
 
 Core::Expected<void, std::string> PrepareReturnToServerList(const Kernel::WorldEntryResources& resources)
 {
-    // 0x4c275c..0x4c2779: sólo en escena 5, pero ANTES de comprobar el cifrado.
+    // 0x4c275c..0x4c2779: only in scene 5, but BEFORE checking the encryption.
     if (!resources.scene || resources.scene() != Kernel::SceneId::Game)
         return {};
     ResetTheInterface(resources.world);
@@ -231,10 +231,10 @@ Core::Expected<void, std::string> PrepareReturnToServerList(const Kernel::WorldE
 
 Core::Expected<void, std::string> ApplyReturnToServerList(const Kernel::WorldEntryResources& resources)
 {
-    // 0x4c2f0f -> 0x61cc50: también desde selección. No llama 0x607b40 (ítems del piso).
+    // 0x4c2f0f then 0x61cc50: from the selection too. It does not call 0x607b40 (floor items).
     ReleaseTheFrontEndWorld(resources.world);
-    // 0x4c2ef3..0x4c2f51: el socket ya está cerrado. Leave/Enter liberan los recursos de escena
-    // (0x61cc50) y reconstruyen el login, cuyas banderas de primera vez se reinician aquí.
+    // 0x4c2ef3..0x4c2f51: the socket is already closed. Leave and Enter release the scene's resources (0x61cc50) and
+    // rebuild the login, whose first-time flags are reset here.
     resources.world.OrderedScene() = Kernel::SceneId::Login;
     resources.selection.BeginSelection();
     resources.world.DrawingEnabled() = false;

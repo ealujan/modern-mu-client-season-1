@@ -19,7 +19,7 @@ struct WorldEntryResources;
 namespace Client::Session
 {
 class IWorldTransitionPublisher;
-// 06, «Los cambios de mapa»: carga síncrona dentro del handler, sin cambiar la escena.
+// 06, «Los cambios de mapa»: a synchronous load inside the handler, without changing the scene.
 [[nodiscard]] GAME_API Core::Expected<void, std::string> ApplyTeleport(const Protocol::Movement::Teleport& reply,
                                                                        std::uint16_t playerKey,
                                                                        const Kernel::WorldEntryResources& resources,

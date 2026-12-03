@@ -6,8 +6,8 @@
 
 #include <gtest/gtest.h>
 
-// support/ProtocolPrinters.h: lo que imprime GoogleTest de una entrada de la lista de personajes,
-// que no puede ser el nombre: es del jugador (el plan de la CL6, "El nombre del personaje").
+// support/ProtocolPrinters.h: what GoogleTest prints of an entry of the character list, which cannot be the name: it is
+// the player's (CL6's plan, "El nombre del personaje").
 namespace
 {
 using Client::Protocol::FrontEnd::CharacterEntry;

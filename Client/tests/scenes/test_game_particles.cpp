@@ -433,7 +433,7 @@ TEST(GameParticlesTest, TheGameObjectPassEmitsFromThePosedBoneMatrixAfterItsComm
     ASSERT_TRUE(particles.All()[0].alive);
     ASSERT_TRUE(particles.All()[1].alive);
     CrtRandom expected(2);
-    static_cast<void>(expected.Next()); // 0x602ef4, antes de 0x60303c.
+    static_cast<void>(expected.Next()); // 0x602ef4, before 0x60303c.
     ASSERT_EQ(expected.Next() % 2, 0);
     for (std::size_t i = 0; i < 2; ++i)
     {

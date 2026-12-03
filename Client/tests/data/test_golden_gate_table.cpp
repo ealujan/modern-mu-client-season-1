@@ -15,7 +15,7 @@
 #include <string_view>
 #include <vector>
 
-// Gate.bmd real: el de la carpeta golden y, si está, el volcado de la memoria del original
+// The real Gate.bmd: the golden folder's and, if present, the original's memory dump
 // (Client/tests/support/GoldenDir.h).
 namespace
 {
@@ -32,7 +32,7 @@ using Client::Tests::SameBytes;
 using GoldenGateTable = Client::Tests::GoldenDataTest;
 using MemoryGateTable = Client::Tests::MemoryDumpTest;
 
-// El original lo abre de Data\, no de Data\Local\ (0x6d2aec, "Data\\Gate.bmd").
+// The original opens it from Data\, not from Data\Local\ (0x6d2aec, "Data\\Gate.bmd").
 constexpr std::string_view GateFile = "Gate.bmd";
 
 TEST_F(GoldenGateTable, LoadsTheRealFile)
@@ -66,8 +66,7 @@ TEST_F(GoldenGateTable, EveryGateTableIsWrittenBackTheSame)
     }
 }
 
-// Cada registro es el que tenía en memoria el main.exe original (la tabla de 0x07688AB8) después
-// de cargar el mismo archivo.
+// Each record is the one the original main.exe held in memory (0x07688AB8's table) after loading the same file.
 TEST_F(MemoryGateTable, EqualsTheOriginalsMemory)
 {
     const auto path = DataFile(GateFile);

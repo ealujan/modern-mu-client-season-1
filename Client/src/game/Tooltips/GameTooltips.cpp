@@ -95,8 +95,8 @@ constexpr std::uint8_t IgnoreDefenseOption = 0x15;
 constexpr std::uint8_t ShieldDefenseOption = 0x16;
 constexpr std::uint8_t TwoHandedOption = 0x17;
 constexpr std::uint8_t LastSetOption = 0x23;
-// ItemSetOption.bmd (05, Las tablas de los conjuntos): +0x20 the six option pairs, +0x2c their values, +0x38 and +0x3a
-// the two extras with their values, +0x3c the pieces + 1 (0xff unused), +0x3d the full set's five and +0x42 their
+// ItemSetOption.bmd (05, "Las tablas de los conjuntos"): +0x20 the six option pairs, +0x2c their values, +0x38 and
+// +0x3a the two extras with their values, +0x3c the pieces + 1 (0xff unused), +0x3d the full set's five and +0x42 their
 // values.
 constexpr std::size_t SetPairOptions = 0x20;
 constexpr std::size_t SetPairValues = 0x2c;

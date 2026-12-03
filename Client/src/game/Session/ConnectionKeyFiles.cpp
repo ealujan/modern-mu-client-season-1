@@ -26,11 +26,11 @@ namespace
 {
 using Core::Unexpected;
 
-// Lo que se lee de cada archivo como mucho. El cargador mira los primeros KeyFileSize bytes y lo
-// que sigue no lo lee, como el original: con el tope, un archivo enorme no se lee entero.
+// The most read of each file. The loader looks at the first KeyFileSize bytes and not past them, like the original:
+// with the limit, a huge file is not read whole.
 constexpr std::size_t MaxKeyFileRead = 4096;
 
-// El principio de `name` en `folder`, o qué pasó con él, sin su contenido.
+// The start of `name` in `folder`, or what happened with it, without its contents.
 Core::Expected<std::vector<std::byte>, std::string> ReadKeyFile(const std::filesystem::path& folder,
                                                                 std::string_view name)
 {
@@ -65,7 +65,7 @@ Core::Expected<std::vector<std::byte>, std::string> ReadKeyFile(const std::files
     return std::vector<std::byte>(bytes.begin(), bytes.end());
 }
 
-// Lee `name` y lo carga con `load` (LoadEncryptionKey o LoadDecryptionKey).
+// Reads `name` and loads it with `load` (LoadEncryptionKey or LoadDecryptionKey).
 template <typename Key>
 Core::Expected<Key, std::string> LoadKey(const std::filesystem::path& folder, std::string_view name,
                                          Core::Expected<Key, Crypto::CryptoError> (*load)(std::span<const std::byte>))
@@ -84,7 +84,7 @@ Core::Expected<Key, std::string> LoadKey(const std::filesystem::path& folder, st
 }
 } // namespace
 
-// Se cargan las dos antes de decir nada, así el error dice lo que pasó con cada una.
+// Both load before reporting, so the error says what happened with each.
 Core::Expected<Network::ConnectionKeys, std::string>
 LoadConnectionKeys(const std::optional<std::filesystem::path>& dataFolder)
 {

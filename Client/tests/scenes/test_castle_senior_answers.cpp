@@ -20,9 +20,9 @@
 #include <utility>
 #include <vector>
 
-// The Castle Senior dialog's answers (CL9 milestone 12; 04 § Castle Siege, las ventanas del castillo): what
-// 0x6623e0, 0x662d50, 0x663440, 0x664370, 0x664ce0, 0x6653d0, 0x665ab0, 0x666b30 and 0x667a40 send, byte by byte.
-// They do not look at the map or take rand().
+// The Castle Senior dialog's answers (CL9 milestone 12; 04 § «Castle Siege, las ventanas del castillo»): what 0x6623e0,
+// 0x662d50, 0x663440, 0x664370, 0x664ce0, 0x6653d0, 0x665ab0, 0x666b30 and 0x667a40 send, byte by byte. They do not
+// look at the map or take rand().
 namespace
 {
 using Client::CastleSiege::CastleAnswerContext;

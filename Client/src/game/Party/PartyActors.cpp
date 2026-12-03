@@ -25,7 +25,7 @@ namespace
 // 0x59e3cb: the players' type; 0x59e3d7: +0x88 at 1.
 constexpr std::uint16_t PlayerType = Tables::PlayerSkeletonModel;
 constexpr std::uint8_t PlayerKind = 1;
-// 0x59e4fa..0x59e500: 400 registros de 0x438.
+// 0x59e4fa..0x59e500: 400 records of 0x438.
 constexpr std::size_t SearchedActors = 400;
 
 // 0x5e417f..0x5e4197: the list's x (the width minus 50, 0x6b86b0) and its first row (5); 0x6b8870, the row.

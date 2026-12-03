@@ -15,8 +15,8 @@
 #include <utility>
 #include <vector>
 
-// NpcName(%s).txt real (Data\Local, 0x54e7f0 desde 0x61ed05): los 287 registros, sin "end", el primero y el último,
-// los tres nombres que no entran en los 25 bytes de +0x1d9..+0x1f1 del personaje, y que Kor y Chs dan lo mismo que Eng.
+// The real NpcName(%s).txt (Data\Local, 0x54e7f0 from 0x61ed05): the 287 records without "end", the first and last, the
+// three names over the character's 25 bytes (+0x1d9..+0x1f1), and Kor and Chs equal to Eng.
 namespace
 {
 using Client::Tables::LoadNpcNames;
@@ -53,13 +53,13 @@ TEST_F(GoldenNpcNames, TheEnglishFileHas287Names)
     EXPECT_EQ(NameOf(names->front()), "King Orc");
     EXPECT_EQ(names->back().type, 338);
     EXPECT_EQ(NameOf(names->back()), "Relics of KUNDUN");
-    // Ningún tipo se repite: 0x54ebb0 devuelve el primero.
+    // No type repeats: 0x54ebb0 returns the first.
     std::set<std::uint16_t> types;
     for (const NpcNameRecord& record : *names)
         types.insert(record.type);
     EXPECT_EQ(types.size(), names->size());
     EXPECT_EQ(*types.rbegin(), 338);
-    // Los que pasan los 24 caracteres (el strcpy de 0x5140c0 pisaría +0x1f2 y, con el 231, la clave).
+    // Those over 24 characters (0x5140c0's strcpy would overwrite +0x1f2 and, with 231, the key).
     std::vector<std::uint16_t> longNames;
     for (const NpcNameRecord& record : *names)
     {

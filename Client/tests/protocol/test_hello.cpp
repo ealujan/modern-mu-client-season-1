@@ -15,7 +15,7 @@
 #include <string_view>
 #include <vector>
 
-// Client::Protocol::Session::ReadServerHello: el saludo F1 00 del GameServer.
+// Client::Protocol::Session::ReadServerHello: the GameServer's F1 00 hello.
 namespace
 {
 using Client::Network::ProtocolError;
@@ -26,23 +26,22 @@ using Client::Tests::Bytes;
 using Client::Tests::ErrorOf;
 using Client::Tests::PacketOf;
 
-// La versión de un saludo, como texto para compararla.
+// A hello's version, as text to compare it.
 std::string_view VersionOf(const Client::Protocol::Session::ServerHello& hello)
 {
     return {hello.version.data(), hello.version.size()};
 }
 
-// El paso 1 de la CL2.5, a mano, campo por campo:
-//   C1     el tipo: un C1, con el tamaño en un byte y sin cifrar;
-//   0C     el tamaño del paquete entero, la cabecera incluida: 12 bytes, los que hay;
-//   F1     el opcode, el de la conexión al GameServer, que tiene subcódigo;
-//   00     el subcódigo, pkt[3] en un C1: el 00 es el saludo;
-//   01     el resultado: 1 acepta la conexión (con otro, 0x4c1e20 muestra "Connectting error");
-//   00 05  el índice del jugador, en big-endian, el byte más significativo primero: 0x4c1e20 hace
-//          pkt[5] * 0x100 + pkt[6], que da 0 * 256 + 5 = 5. Leído en little-endian, como los
-//          enteros que manda el cliente, daría 0x0500, 1.280;
-//   31 30 32 30 39  la versión, en ASCII y sin \0: "10209", la de este build. 0x4c1e20 la compara
-//          byte a byte con la suya, que guarda en 0x6c8284 con cada byte más su índice más 1.
+// CL2.5's step 1, by hand, field by field:
+//   C1     the type: a C1, with a one-byte size, unencrypted;
+//   0C     the whole packet's size, header included: 12 bytes, all there are;
+//   F1     the opcode, the GameServer connection's, which has a subcode;
+//   00     the subcode, pkt[3] in a C1: 00 is the hello;
+//   01     the result: 1 accepts the connection (with another, 0x4c1e20 shows "Connectting error");
+//   00 05  the player's index, big-endian: 0x4c1e20 computes pkt[5] * 0x100 + pkt[6], 0 * 256 + 5 = 5.
+//          Read little-endian, like the client's integers, it would be 0x0500, 1,280;
+//   31 30 32 30 39  the version, ASCII without \0: "10209", this build's. 0x4c1e20 compares it byte
+//          by byte with its own, stored at 0x6c8284 with each byte plus its index plus 1.
 TEST(HelloTest, ReadsTheHelloDecodedByHand)
 {
     const auto hello =
@@ -55,7 +54,7 @@ TEST(HelloTest, ReadsTheHelloDecodedByHand)
     EXPECT_EQ(VersionOf(hello.Value()), ClientVersion);
 }
 
-// Con los dos bytes del índice distintos de 0 se ve el orden entero: 12 C0 es 0x12C0, 4.800.
+// With both index bytes non-zero the whole order shows: 12 C0 is 0x12C0, 4,800.
 TEST(HelloTest, ThePlayerIndexIsBigEndian)
 {
     const auto hello =
@@ -66,8 +65,7 @@ TEST(HelloTest, ThePlayerIndexIsBigEndian)
     EXPECT_EQ(VersionOf(hello.Value()), "09908");
 }
 
-// Un resultado que no acepta se lee igual, tal cual, sin pasarlo a 0: qué hacer con él es de quien
-// lo usa (CL4).
+// A refusing result reads as is, not turned into 0: what to do with it is the caller's (CL4).
 TEST(HelloTest, ReadsAResultThatIsNotAccepted)
 {
     const auto hello =
@@ -81,7 +79,7 @@ TEST(HelloTest, ReadsAResultThatIsNotAccepted)
     EXPECT_EQ(two.Value().result, 2);
 }
 
-// Sin la versión entera es TooShort; con un byte de más se lee igual, y lo que sobra no se lee.
+// Without the whole version it is TooShort; with one byte more it reads, and the extra is not read.
 TEST(HelloTest, AHelloWithoutItsWholeVersionIsTooShort)
 {
     std::vector<std::byte> hello = Bytes({0xC1, 0x0C, 0xF1, 0x00, 0x01, 0x00, 0x05, 0x31, 0x30, 0x32, 0x30, 0x39});
@@ -96,7 +94,7 @@ TEST(HelloTest, AHelloWithoutItsWholeVersionIsTooShort)
     EXPECT_TRUE(ReadServerHello(PacketOf(longer)).HasValue());
 }
 
-// La versión son cinco bytes, incluso NUL o bits altos; no es una cadena ni incluye la cola.
+// The version is five bytes, NUL or high bits too; it is not a string and does not include the tail.
 TEST(HelloTest, PreservesEveryVersionByteAndIgnoresATrailingByte)
 {
     const auto exact =
@@ -117,7 +115,7 @@ TEST(HelloTest, PreservesEveryVersionByteAndIgnoresATrailingByte)
     }
 }
 
-// El saludo es un C1 F1 00: la respuesta del login (F1 01) o un F3 00 no lo son.
+// The hello is a C1 F1 00: the login reply (F1 01) or an F3 00 are not.
 TEST(HelloTest, AnotherPacketIsNotAHello)
 {
     EXPECT_EQ(ErrorOf(ReadServerHello(PacketOf(Bytes({0xC1, 0x05, 0xF1, 0x01, 0x01})))), ProtocolError::WrongPacket);

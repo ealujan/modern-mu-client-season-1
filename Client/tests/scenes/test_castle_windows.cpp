@@ -94,7 +94,7 @@ Client::Tables::TextTable Texts()
     std::map<std::size_t, std::string> texts;
     for (std::size_t id = 0; id < Client::Tables::TextCount; ++id)
         texts[id] = "texto " + std::to_string(id);
-    texts[1565] = "recuperación %d"; // 0x772fbd8, argumento de 0x661050.
+    texts[1565] = "recuperación %d"; // 0x772fbd8, argument of 0x661050.
     return Client::Tests::MakeTextTable(texts);
 }
 

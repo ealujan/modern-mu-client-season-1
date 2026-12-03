@@ -748,7 +748,7 @@ TEST(WorldTransitionsTest, TransitionClosersKeepSeniorBusyAsALocalWarningWithout
     auto& runtime = tested->world.States();
     tested->world.Panels().delegated.castleSiegeList = 1;
     tested->world.NpcGrids().chaosBox[0].id = 1;
-    tested->world.NpcGrids().chaosBox[0].occupied = 0; // 661b90 mira type, no occupied.
+    tested->world.NpcGrids().chaosBox[0].occupied = 0; // 661b90 looks at type, not occupied.
     const Client::Session::GamePanelSet panels(resources, {});
 
     auto result = Client::Session::CloseTransitionWindows(resources);

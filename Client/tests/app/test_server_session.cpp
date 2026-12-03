@@ -42,7 +42,7 @@
 // Client::Session::ServerSession over a real Connection and a FakeSocket that plays the ConnectServer and the
 // GameServer (CL4.3, CL4.4): how a Poll hands what it reads to the world, in order, across reads and with failures in
 // between. The flows of each handler are in the test_server_session_*.cpp files next to their module's tests. The bytes
-// are 04's (El flujo de conexión), written by hand. A "frame" is a FakeClock Advance and a Poll (CL4.5).
+// are 04's (04 § El flujo de conexión), written by hand. A "frame" is a FakeClock Advance and a Poll (CL4.5).
 namespace
 {
 using Client::App::KeepaliveSpeeds;

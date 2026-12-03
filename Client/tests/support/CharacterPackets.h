@@ -12,16 +12,15 @@
 #include <string_view>
 #include <vector>
 
-// La lista de personajes (F3 00, S->C) escrita a mano como la dice el 04 (La selección de
-// personaje): para los tests del lector, de la ServerSession y de los FakeServers. Los nombres son
-// sintéticos, como "char0001": ninguno sale del cable.
+// The character list (F3 00, S to C) written by hand as 04 tells it ("La selección de personaje"): for the tests of the
+// reader, the ServerSession and the FakeServers. The names are synthetic, like "char0001": none comes from the wire.
 namespace Client::Tests
 {
-// Una entrada de la lista, campo por campo.
+// An entry of the list, field by field.
 struct CharacterEntryFields
 {
     std::uint8_t slot = 0;
-    std::string_view name = "char0001"; // hasta 10 bytes; los que faltan van en 0
+    std::string_view name = "char0001"; // up to 10 bytes; the missing ones are 0
     std::uint16_t level = 1;
     std::uint8_t flags = 0;
     std::uint8_t classByte = 0;
@@ -29,11 +28,10 @@ struct CharacterEntryFields
     std::uint8_t guildStatus = 0xFF;
 };
 
-// El byte de la entrada que 0x4c20a0 no lee (el [0xb], antes del nivel): en 0xEE, para ver que no
-// se lee.
+// The entry's byte that 0x4c20a0 does not read (the [0xb], before the level): at 0xEE, to see that it is not read.
 inline constexpr std::size_t UnreadEntryByte = 0xB;
 
-// Los 10 bytes de `name`, con ceros detrás. Un nombre de más de 10 bytes hace fallar el test.
+// The 10 bytes of `name`, with zeros after it. A name longer than 10 bytes fails the test.
 inline std::array<std::byte, Protocol::FrontEnd::NameSize> NameBytes(std::string_view name)
 {
     EXPECT_LE(name.size(), Protocol::FrontEnd::NameSize) << "un nombre de más de 10 bytes";
@@ -44,8 +42,8 @@ inline std::array<std::byte, Protocol::FrontEnd::NameSize> NameBytes(std::string
     return bytes;
 }
 
-// Los 0x22 bytes de una entrada: el lugar, el nombre, el byte que no se lee, el nivel en
-// little-endian, las banderas, la clase, el equipo y el estado en el gremio.
+// The 0x22 bytes of an entry: the slot, the name, the byte that is not read, the level in little endian, the flags, the
+// class, the equipment and the guild status.
 inline std::vector<std::byte> CharacterEntryBytes(const CharacterEntryFields& fields)
 {
     std::vector<std::byte> bytes(Protocol::FrontEnd::EntrySize, std::byte{0});
@@ -62,8 +60,8 @@ inline std::vector<std::byte> CharacterEntryBytes(const CharacterEntryFields& fi
     return bytes;
 }
 
-// La lista: C1, el tamaño, F3 00, las clases que se pueden crear, el número del aviso, la cantidad y
-// las entradas, en ese orden. `count` puede no coincidir con las que trae.
+// The list: C1, the size, F3 00, the classes that can be created, the notice's number, the count and the entries, in
+// that order. `count` may not match the ones it carries.
 inline std::vector<std::byte> CharacterListBytes(const std::vector<CharacterEntryFields>& entries, std::uint8_t count,
                                                  std::uint8_t creatableClasses = 0, std::uint8_t notice = 0)
 {
@@ -80,7 +78,7 @@ inline std::vector<std::byte> CharacterListBytes(const std::vector<CharacterEntr
     return bytes;
 }
 
-// La lista con la cantidad que trae.
+// The list with the count it carries.
 inline std::vector<std::byte> CharacterListBytes(const std::vector<CharacterEntryFields>& entries)
 {
     return CharacterListBytes(entries, static_cast<std::uint8_t>(entries.size()));

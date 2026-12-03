@@ -56,10 +56,10 @@
 #include <string_view>
 #include <vector>
 
-// The GameServer's login through ServerSession (FrontEnd/In/LoginReplies.cpp): the hello, the credentials, the
-// result, the quit order, the logout results, the main check and the map server move, over a real Connection and a
-// FakeSocket. The bytes are 04's (El flujo de conexión), written by hand; the login is compared with
-// SameBytesWithoutValues because no message carries its bytes.
+// The GameServer's login through ServerSession (FrontEnd/In/LoginReplies.cpp): the hello, the credentials, the result,
+// the quit order, the logout results, the main check and the map server move, over a real Connection and a FakeSocket.
+// The bytes are 04's ("El flujo de conexión"), written by hand; the login is compared with SameBytesWithoutValues
+// because no message carries its bytes.
 namespace
 {
 using Client::Core::LogLevel;

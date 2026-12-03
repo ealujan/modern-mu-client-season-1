@@ -20,7 +20,7 @@
 #include <string_view>
 #include <vector>
 
-// 04 § El chat que llega (CL8 hito 3). Los nombres y los textos son inventados.
+// 04 § El chat que llega (CL8 milestone 3). The names and texts are made up.
 namespace
 {
 using Client::Network::ProtocolError;
@@ -37,7 +37,7 @@ using Client::Tests::ErrorOf;
 using Client::Tests::PacketOf;
 using Client::Tests::SameBytes;
 
-// Un C1 con el opcode, el nombre de 10 bytes y el texto que sigue.
+// A C1 with the opcode, the 10-byte name and the text that follows.
 std::vector<std::byte> Spoken(int opcode, std::string_view name, std::string_view text)
 {
     std::vector<std::byte> bytes{std::byte{0xc1}, std::byte{0}, static_cast<std::byte>(opcode)};
@@ -65,7 +65,7 @@ TEST(MessagesProtocolTest, ReadsTheNameAndTheRawTextOfAChat)
     EXPECT_EQ(chat.Value().text, "buen dia");
 }
 
-// 0x4c6070 copia a lo sumo 60 bytes desde pkt[0xd]: el lector guarda esos, con sus '\0'.
+// 0x4c6070 copies at most 60 bytes from pkt[0xd]: the reader keeps those, with their '\0'.
 TEST(MessagesProtocolTest, KeepsAtMostSixtyBytesOfTextWithTheirZeros)
 {
     std::string text(70, 'a');
@@ -76,8 +76,8 @@ TEST(MessagesProtocolTest, KeepsAtMostSixtyBytesOfTextWithTheirZeros)
     EXPECT_EQ(whisper.Value().text[3], '\0');
 }
 
-// Q-C510: lo que no llegó no se lee; un paquete que termina en el nombre trae el texto vacío, y uno que termina antes
-// trae el resto del nombre en '\0' (0x4c6070 en la escena 2 no lee el paquete: el 00 corto tiene que llegar).
+// Q-C510: what did not arrive is not read; a packet that ends at the name brings an empty text, and one that ends
+// before brings the rest of the name as '\0' (0x4c6070 in scene 2 does not read the packet: the short 00 must arrive).
 TEST(MessagesProtocolTest, AChatThatEndsAfterTheNameHasNoText)
 {
     const auto chat = ReadChat(PacketOf(Spoken(0x00, "Hornero", "")));
@@ -97,7 +97,7 @@ TEST(MessagesProtocolTest, OtherTypesAndOpcodesAreOtherPackets)
     EXPECT_EQ(ErrorOf(ReadWhisper(PacketOf(Bytes({0xc2, 0x00, 0x05, 0x02, 0x00})))), ProtocolError::WrongPacket);
 }
 
-// 0x4e3403: pkt[3] es el byte alto de la clave.
+// 0x4e3403: pkt[3] is the key's high byte.
 TEST(MessagesProtocolTest, ReadsTheKeyBigEndianAndTheTextToTheEnd)
 {
     const auto chat = ReadKeyChat(PacketOf(Bytes({0xc1, 0x0a, 0x01, 0x12, 0x34, 'h', 'o', 'l', 'a', 0})));
@@ -115,7 +115,7 @@ TEST(MessagesProtocolTest, ReadsTheWhisperResult)
     EXPECT_EQ(ErrorOf(ReadWhisperResult(PacketOf(Bytes({0xc1, 0x03, 0x0c})))), ProtocolError::TooShort);
 }
 
-// 0x4c667d..0x4c66a8: pkt[4], el WORD de pkt[6], el DWORD de pkt[8] y pkt[0xc], sin invertir bytes.
+// 0x4c667d..0x4c66a8: pkt[4], the WORD at pkt[6], the DWORD at pkt[8] and pkt[0xc], without swapping bytes.
 TEST(MessagesProtocolTest, ReadsTheNoticeFields)
 {
     const auto notice = ReadNotice(PacketOf(
@@ -130,7 +130,7 @@ TEST(MessagesProtocolTest, ReadsTheNoticeFields)
     EXPECT_EQ(ErrorOf(ReadNotice(PacketOf(Bytes({0xc1, 0x05, 0x0d, 0x00, 0x00})))), ProtocolError::TooShort);
 }
 
-// C1 13 F3 30: las diez teclas, las banderas, Q, W y E y el registro del chat.
+// C1 13 F3 30: the ten keys, the flags, Q, W and E and the chat's record.
 TEST(MessagesProtocolTest, ReadsTheOptionData)
 {
     const auto data = ReadOptionData(PacketOf(Bytes({0xc1, 0x13, 0xf3, 0x30, 0x01, 0xff, 0x03, 0xff, 0xff, 0xff, 0xff,
@@ -149,7 +149,7 @@ TEST(MessagesProtocolTest, ReadsTheOptionData)
     EXPECT_EQ(ErrorOf(ReadOptionData(PacketOf(Bytes({0xc1, 0x04, 0xf3, 0x31})))), ProtocolError::WrongPacket);
 }
 
-// 0x61c210: C1 1C F3 30 y los 24 bytes de la pila, con el XOR32 desde el byte 3 y en claro.
+// 0x61c210: C1 1C F3 30 and the 24 bytes of the stack, with the XOR32 from byte 3 and in clear.
 TEST(MessagesProtocolTest, WritesTheOptionData)
 {
     OptionBody body{};

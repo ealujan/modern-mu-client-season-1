@@ -10,52 +10,46 @@
 #include <string>
 #include <vector>
 
-// La lista de servidores del ConnectServer: pedirla (F4 02), leerla (F4 06), elegir uno (F4 03) y
-// leer adónde conectarse (la respuesta F4 03).
-// Contrato: Client/docs/research/04-protocolo.md, "El flujo de conexión", y el plan de la CL2
-// (CL2.5).
-//
-// Lo que se manda al ConnectServer sale en claro, sin el XOR32: 0x4c6070 arma el pedido sin el
-// motor de envío, y el F4 03 llega al cable con su 03 sin tocar. Lo que se lee es lo que deja la
-// capa de FoxAnti (CL2.4): la lista llega al cable como F4 02 y FoxAnti la pasa a F4 06, y el
-// código que se elige vuelve a ella para que lo traduzca de vuelta.
+// The ConnectServer's server list: asking for it (F4 02), reading it (F4 06), choosing one (F4 03) and reading where to
+// connect (the F4 03 reply) (04-protocolo.md, "El flujo de conexión"; CL2.5). What goes to the ConnectServer is in
+// clear, without the XOR32: 0x4c6070 builds the request without the send engine, and the F4 03 reaches the wire with
+// its 03 untouched. What is read is what FoxAnti's layer leaves (CL2.4): the list reaches the wire as F4 02 and FoxAnti
+// turns it into F4 06, and the chosen code goes back through it to be translated.
 namespace Client::Protocol::Session
 {
-// F4 02: C1 04 F4 02, en claro.
+// F4 02: C1 04 F4 02, in clear.
 [[nodiscard]] GAME_API Outgoing WriteServerListRequest();
 
-// C1 04 F4 06, en claro, sin rand(): lo arman el botón de los créditos del login (0x641203) y su cierre
-// (0x63f9a0). Qué contesta el CS no está leído (08, P-C78).
+// C1 04 F4 06, in clear, without rand(): the login's credits button (0x641203) and its close (0x63f9a0) build it. What
+// the CS answers is unread (08, P-C78).
 [[nodiscard]] GAME_API Outgoing WriteCreditsNotice();
 
-// Una entrada de la lista.
+// An entry of the list.
 struct ServerEntry
 {
-    std::uint16_t code; // el que se elige con F4 03; con FoxAnti, el del ConnectServer más su delta
-    std::uint8_t load;  // la carga del servidor
+    std::uint16_t code; // the one chosen with F4 03; with FoxAnti, the ConnectServer's plus its delta
+    std::uint8_t load;  // the server's load
 };
 
-// F4 06: C2, la cantidad en dos bytes big-endian (0x4c1860 la arma como pkt[5] * 0x100 + pkt[6]) y
-// una entrada de 4 bytes por servidor: el código (u16 little-endian), la carga y un byte que no se
-// lee. TooShort si la cantidad dice más entradas que las que entran en el paquete; lo que sobra
-// detrás de la última no se lee.
+// F4 06: C2, the count in two big-endian bytes (0x4c1860 builds it as pkt[5] * 0x100 + pkt[6]) and a 4-byte entry per
+// server: the code (u16 little-endian), the load and an unread byte. TooShort if the count names more entries than fit
+// in the packet; whatever follows the last is not read.
 [[nodiscard]] GAME_API Core::Expected<std::vector<ServerEntry>, Network::ProtocolError>
 ReadServerList(const Network::Packet& packet);
 
-// F4 03: C1 06 F4 03 y el código, u16 little-endian, en claro. main.exe manda el de la lista (400
-// para el 0 del laboratorio) y FoxAnti lo pasa de vuelta al del ConnectServer.
+// F4 03: C1 06 F4 03 and the code, u16 little-endian, in clear. main.exe sends the list's (400 for the lab's 0) and
+// FoxAnti turns it back into the ConnectServer's.
 [[nodiscard]] GAME_API Outgoing WriteServerSelect(std::uint16_t code);
 
-// Adónde conectarse: el GameServer elegido.
+// Where to connect: the chosen GameServer.
 struct ServerAddress
 {
     std::string host;
     std::uint16_t port;
 };
 
-// La respuesta F4 03: C1 16 F4 03, el host en 16 bytes y el puerto, u16 little-endian. Del host se
-// leen los primeros 15 bytes, como el original (0x4e3341), hasta el primer \0, o los 15 si no hay
-// ninguno: el byte 16 no se lee nunca.
+// The F4 03 reply: C1 16 F4 03, the host in 16 bytes and the port, u16 little-endian. The host's first 15 bytes are
+// read, like the original (0x4e3341), up to the first \0, or all 15 without one: byte 16 is never read.
 [[nodiscard]] GAME_API Core::Expected<ServerAddress, Network::ProtocolError>
 ReadServerAddress(const Network::Packet& packet);
 } // namespace Client::Protocol::Session

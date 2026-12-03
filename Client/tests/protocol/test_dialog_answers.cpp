@@ -10,7 +10,7 @@
 
 #include <cstddef>
 
-// El AF 01 y el D0 00 de los diálogos (CL9 hito 6): 0x628594 y 0x62a480, con el XOR32 desde pkt[3] y en claro.
+// The dialogs' AF 01 and D0 00 (CL9 milestone 6): 0x628594 and 0x62a480, with the XOR32 from pkt[3], in clear.
 namespace
 {
 using Client::Network::Delivery;
@@ -19,13 +19,13 @@ using Client::Tests::Bytes;
 using Client::Tests::SameBytes;
 namespace DialogAnswers = Client::Protocol::Npc;
 
-// 0x628594..0x628947: C1 06 AF 01, el nivel 3 y el lugar 0x14.
+// 0x628594..0x628947: C1 06 AF 01, level 3 and place 0x14.
 TEST(DialogAnswersProtocolTest, TheChaosCastleEntryIsAClearXor32C1WithTheLevelAndTheSlot)
 {
     const auto entry = DialogAnswers::WriteChaosCastleEntry(3, 0x14);
     EXPECT_EQ(entry.delivery, Delivery::Clear);
     EXPECT_TRUE(SameBytes(Xor32Decode(entry.packet).Bytes(), Bytes({0xc1, 0x06, 0xaf, 0x01, 0x03, 0x14})));
-    // 0x6286c4..0x6286e9: el subcódigo con la clave de pkt[3] (0x89) y el opcode, que no se cifra.
+    // 0x6286c4..0x6286e9: the subcode with pkt[3]'s key (0x89) and the opcode, which is not encrypted.
     EXPECT_EQ(entry.packet.Bytes()[3], std::byte{0x01 ^ 0x89 ^ 0xaf});
 }
 

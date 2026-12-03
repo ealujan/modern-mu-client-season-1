@@ -20,8 +20,8 @@
 
 namespace Client::Tests
 {
-// Las texturas de efectos que GameModels sube con los modelos (0x61ccb0, EffectTextureSet), que piden las
-// partículas y los sprites del mundo: en los tests, buffers de 32×32 RGB en su propio slot.
+// The effect textures that GameModels uploads with the models (0x61ccb0, EffectTextureSet), which the world's particles
+// and sprites ask for: in the tests, 32×32 RGB buffers in their own slot.
 [[nodiscard]] inline bool IsEffectTexture(std::uint32_t selector)
 {
     return std::ranges::any_of(Assets::EffectTextureSet, [selector](const Data::Textures::TextureSetEntry& entry)
@@ -46,7 +46,7 @@ namespace Client::Tests
                                      : std::nullopt;
 }
 
-// Una biblioteca de modelos de test con las texturas de efectos de GameModels encima.
+// A test model library with GameModels' effect textures on top.
 class WithEffectTextures final : public Models::IModelLibrary
 {
 public:

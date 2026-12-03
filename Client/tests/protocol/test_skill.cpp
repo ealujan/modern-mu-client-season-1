@@ -19,7 +19,7 @@
 #include <utility>
 #include <vector>
 
-// Client::Protocol::Skills: lo que llega de las skills (04 § Las skills, CL9 hito 4), con claves inventadas.
+// Client::Protocol::Skills: what arrives about the skills (04 § Las skills, CL9 milestone 4), with made-up keys.
 namespace
 {
 using Client::Network::Delivery;
@@ -31,7 +31,7 @@ using Client::Tests::PacketOf;
 using Client::Tests::SameBytes;
 namespace Skill = Client::Protocol::Skills;
 
-// 0x4d30d0: el GS manda siete WORD; las dos lecturas fuera del struct son opcionales.
+// 0x4d30d0: the GS sends seven WORDs; the two reads outside the struct are optional.
 TEST(SkillProtocolTest, LevelUpReadsTheServerPacketAndOptionalWords)
 {
     auto wire = Bytes({0xc1, 18, 0xf3, 5, 0x34, 0x12, 2, 0, 3, 0, 4, 0, 5, 0, 6, 0, 7, 0});
@@ -62,7 +62,7 @@ TEST(SkillProtocolTest, LevelUpReadsTheServerPacketAndOptionalWords)
     EXPECT_EQ(ErrorOf(Skill::ReadLevelUp(PacketOf(wire))), ProtocolError::TooShort);
 }
 
-// 0x4cce2f..0x4cce55: las claves en big endian; el bit 15 del blanco es el éxito y se va del blanco.
+// 0x4cce2f..0x4cce55: the keys in big endian; bit 15 of the target is the success and leaves the target.
 TEST(SkillProtocolTest, TheMagicAttackSplitsTheSuccessBitFromTheTarget)
 {
     const auto attack = Skill::ReadMagicAttack(PacketOf(Bytes({0xc1, 8, 0x19, 0x0d, 0x92, 0x34, 0x81, 0x23})));
@@ -96,7 +96,7 @@ TEST(SkillProtocolTest, TheMagicCancelReadsTheSkillAndTheKey)
     EXPECT_EQ(cancel.Value().key, 0x8102);
 }
 
-// 0x4cbe22: la máscara es el DWORD de pkt[4] en little endian; la clave, big endian desde pkt[8].
+// 0x4cbe22: the mask is the DWORD at pkt[4] in little endian; the key, big endian from pkt[8].
 TEST(SkillProtocolTest, TheActorStateReadsALittleEndianMask)
 {
     const auto state = Skill::ReadActorState(PacketOf(Bytes({0xc1, 10, 0x07, 1, 0x00, 0x01, 0x00, 0x10, 0x12, 0x34})));
@@ -106,7 +106,7 @@ TEST(SkillProtocolTest, TheActorStateReadsALittleEndianMask)
     EXPECT_EQ(state.Value().key, 0x1234);
 }
 
-// 0x4dbf59..0x4dbf61: la clave en pkt[3..4], AH y AL.
+// 0x4dbf59..0x4dbf61: the key at pkt[3..4], AH and AL.
 TEST(SkillProtocolTest, TheActorEffectReadsTheKeyFirst)
 {
     const auto effect = Skill::ReadActorEffect(PacketOf(Bytes({0xc1, 6, 0x48, 0x12, 0x34, 0x10})));
@@ -115,7 +115,7 @@ TEST(SkillProtocolTest, TheActorEffectReadsTheKeyFirst)
     EXPECT_EQ(effect.Value().kind, 0x10);
 }
 
-// 0x4cc29d y 0x4cc2a3: los WORD en little endian, sin la máscara.
+// 0x4cc29d and 0x4cc2a3: the WORDs in little endian, without the mask.
 TEST(SkillProtocolTest, TheSkillTargetKeepsLittleEndianKeysWithTheirHighBit)
 {
     const auto target = Skill::ReadSkillTarget(PacketOf(Bytes({0xc1, 8, 0x69, 3, 0x34, 0x12, 0x02, 0x81})));
@@ -125,7 +125,7 @@ TEST(SkillProtocolTest, TheSkillTargetKeepsLittleEndianKeysWithTheirHighBit)
     EXPECT_EQ(target.Value().target, 0x8102);
 }
 
-// 0x4c5070: las cuatro formas del F3 11.
+// 0x4c5070: the four shapes of the F3 11.
 TEST(SkillProtocolTest, TheSkillListReadsItsFourShapes)
 {
     const auto remove = Skill::ReadSkillList(PacketOf(Bytes({0xc1, 7, 0xf3, 0x11, 0xff, 0, 5})));
@@ -145,7 +145,7 @@ TEST(SkillProtocolTest, TheSkillListReadsItsFourShapes)
     EXPECT_EQ(clear.Value().slot, 9);
     EXPECT_TRUE(clear.Value().entries.empty());
 
-    // De a tres bytes desde pkt[6]: el lugar, la skill y uno que el cliente no lee.
+    // Three bytes at a time from pkt[6]: the place, the skill and one the client does not read.
     const auto whole =
         Skill::ReadSkillList(PacketOf(Bytes({0xc1, 12, 0xf3, 0x11, 2, 0, 0, 0x11, 0xaa, 1, 0x29, 0xbb})));
     ASSERT_TRUE(whole.HasValue());
@@ -170,7 +170,7 @@ TEST(SkillProtocolTest, TheSkillListWithMissingEntriesIsTooShort)
     EXPECT_EQ(ErrorOf(Skill::ReadSkillList(PacketOf(Bytes({0xc1, 5, 0xf3, 0x11, 1})))), ProtocolError::TooShort);
 }
 
-// 0x4c52a6..0x4c52c4: count=0 salta la lectura de pkt[6], sin cambiar la prioridad de FE/FF.
+// 0x4c52a6..0x4c52c4: count=0 skips the read of pkt[6], without changing the priority of FE/FF.
 TEST(SkillProtocolTest, AnEmptyClearListNeedsNoSlot)
 {
     const auto clear = Skill::ReadSkillList(PacketOf(Bytes({0xc1, 6, 0xf3, 0x11, 0, 2})));
@@ -186,7 +186,7 @@ TEST(SkillProtocolTest, AnEmptyClearListNeedsNoSlot)
     EXPECT_EQ(ErrorOf(Skill::ReadSkillList(PacketOf(Bytes({0xc1, 6, 0xf3, 0x11, 0xff, 2})))), ProtocolError::TooShort);
 }
 
-// 0x4c5381..0x4c5390 lee dos bytes y avanza tres: nunca lee el padding de la última entrada.
+// 0x4c5381..0x4c5390 reads two bytes and moves three: it never reads the last entry's padding.
 TEST(SkillProtocolTest, TheLastSkillEntryNeedsOnlyItsTwoReadBytes)
 {
     for (const std::uint8_t list : {std::uint8_t{0}, std::uint8_t{1}, std::uint8_t{3}})
@@ -259,7 +259,7 @@ TEST(SkillProtocolTest, TheReadersRejectOtherPacketKinds)
     EXPECT_TRUE(Skill::ReadMagicCancel(PacketOf(Bytes({0xc1, 7, 0x1b, 1, 2, 3, 0xaa}))).HasValue());
 }
 
-// 0x4cc562..0x4cce21 y 0x4d5d8c: el aviso de los que no llegaron cifrados, C1 06 F1 03 00 [cabeza], para cifrar.
+// 0x4cc562..0x4cce21 and 0x4d5d8c: the notice for those not arriving encrypted, C1 06 F1 03 00 [head], to encrypt.
 TEST(SkillProtocolTest, TheClearReportIsF103WithTheHead)
 {
     for (const auto head :
@@ -272,8 +272,8 @@ TEST(SkillProtocolTest, TheClearReportIsF103WithTheHead)
     }
 }
 
-// 0x55bf36..0x55c622 (0x55b6f0): el 19 del cliente, C1 06 19 [skill] [clave H] [clave L], para cifrar; la clave entera,
-// con su bit 15.
+// 0x55bf36..0x55c622 (0x55b6f0): the client's 19, C1 06 19 [skill] [key H] [key L], to encrypt; the whole key, with its
+// bit 15.
 TEST(SkillProtocolTest, TheMagicAttackGoesOutWithTheBigEndianKey)
 {
     const auto attack = Skill::WriteMagicAttack(0x3c, 0x8a1b);
@@ -281,8 +281,8 @@ TEST(SkillProtocolTest, TheMagicAttackGoesOutWithTheBigEndianKey)
     EXPECT_TRUE(SameBytes(Xor32Decode(attack.packet).Bytes(), Bytes({0xc1, 0x06, 0x19, 0x3c, 0x8a, 0x1b})));
 }
 
-// 0x517c74..0x5184c7: el 10 de los blancos de una skill, C1 [8 + 3n] 10 [skill] [x] [y] [tanda] [n] y, por blanco,
-// [clave H] [clave L] [extra], para cifrar. Con más de cinco en la cuenta, solo cinco.
+// 0x517c74..0x5184c7: the 10 for a skill's targets, C1 [8 + 3n] 10 [skill] [x] [y] [batch] [n] and, per target, [key H]
+// [key L] [extra], to encrypt. With more than five in the count, only five.
 TEST(SkillProtocolTest, TheSkillHitsCarryThreeBytesPerTarget)
 {
     Skill::SkillHitsSend hits{.skill = 0x34, .x = 0x87, .y = 0x9a, .volley = 0x0c, .hits = 2, .extra = 0x55};
@@ -298,8 +298,8 @@ TEST(SkillProtocolTest, TheSkillHitsCarryThreeBytesPerTarget)
     EXPECT_EQ(Xor32Decode(Skill::WriteSkillHits(hits).packet).Bytes().size(), 8u + (3u * Skill::MaxSkillHits));
 }
 
-// 0x58c1b6.. y 0x58dcc4.. (la rama del Wizard): el 1E con pkt[7] en 0, la posición relativa de la 0x4c en pkt[8], la
-// clave 0xffff sin blanco y la clave mágica al final.
+// 0x58c1b6.. and 0x58dcc4.. (the Wizard's branch): the 1E with pkt[7] at 0, the relative position of 0x4c at pkt[8],
+// key 0xffff without a target and the magic key at the end.
 TEST(SkillProtocolTest, TheWizardDurationMagicCarriesTheMagicKey)
 {
     const auto plain = Skill::WriteDurationMagic(
@@ -313,7 +313,7 @@ TEST(SkillProtocolTest, TheWizardDurationMagicCarriesTheMagicKey)
                           Bytes({0xc1, 0x0c, 0x1e, 0x4c, 0x01, 0x02, 0x03, 0x00, 0x86, 0x8a, 0x1b, 0x32})));
 }
 
-// 0x593151..0x59350e: el Teleport, C1 06 1C 00 [x] [y], para cifrar.
+// 0x593151..0x59350e: the Teleport, C1 06 1C 00 [x] [y], to encrypt.
 TEST(SkillProtocolTest, TheTeleportGoesOutWithAZero)
 {
     const auto teleport = Skill::WriteTeleportMagic(0xb8, 0x75);
@@ -321,7 +321,7 @@ TEST(SkillProtocolTest, TheTeleportGoesOutWithAZero)
     EXPECT_TRUE(SameBytes(Xor32Decode(teleport.packet).Bytes(), Bytes({0xc1, 0x06, 0x1c, 0x00, 0xb8, 0x75})));
 }
 
-// 0x59293b..0x592d1b: el Teleport Ally, C1 07 B0 [clave L H] [x] [y], para cifrar: la clave en little endian.
+// 0x59293b..0x592d1b: the Teleport Ally, C1 07 B0 [key L H] [x] [y], to encrypt: the key in little endian.
 TEST(SkillProtocolTest, TheTargetTeleportGoesOutWithTheLittleEndianKey)
 {
     const auto ally = Skill::WriteTargetTeleport(0x8a1b, 0xb5, 0x72);
@@ -329,8 +329,8 @@ TEST(SkillProtocolTest, TheTargetTeleportGoesOutWithTheLittleEndianKey)
     EXPECT_TRUE(SameBytes(Xor32Decode(ally.packet).Bytes(), Bytes({0xc1, 0x07, 0xb0, 0x1b, 0x8a, 0xb5, 0x72})));
 }
 
-// 0x562af5..0x563b78 (0x561f60): el 1E del elfo, C1 0C 1E [skill] [X] [Y] [rumbo] [hacia] [espalda] [clave H] [clave L]
-// 00, para cifrar.
+// 0x562af5..0x563b78 (0x561f60): the elf's 1E, C1 0C 1E [skill] [X] [Y] [heading] [toward] [back] [key H] [key L] 00,
+// to encrypt.
 TEST(SkillProtocolTest, TheDurationMagicGoesOutWithTwelveBytes)
 {
     const auto shot = Skill::WriteDurationMagic(
@@ -340,8 +340,8 @@ TEST(SkillProtocolTest, TheDurationMagicGoesOutWithTwelveBytes)
                           Bytes({0xc1, 0x0c, 0x1e, 0x36, 0xb6, 0x73, 0x5f, 0xaa, 0xdf, 0x8a, 0x1b, 0x00})));
 }
 
-// 0x582439..0x582dd1: el 1E de las ramas del caballero, C1 0C 1E con los bytes 7, 8 y 11 por su lugar y la clave en big
-// endian, para cifrar.
+// 0x582439..0x582dd1: the 1E of the knight's branches, C1 0C 1E with bytes 7, 8 and 11 in their place and the key in
+// big endian, to encrypt.
 TEST(SkillProtocolTest, TheDurationMagicIs1EWithNineBytes)
 {
     const auto magic = Skill::WriteDurationMagic({.skill = 0x4c,

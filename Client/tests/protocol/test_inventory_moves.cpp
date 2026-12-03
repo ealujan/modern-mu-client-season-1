@@ -26,11 +26,11 @@ using Client::Tests::PacketOf;
 using Client::Tests::SameBytes;
 namespace Inventory = Client::Protocol::Items;
 
-// Un ítem inventado: el byte 0, el nivel y las opciones, la durabilidad, los dos de opciones, el grupo y el último.
+// A made-up item: byte 0, the level and options, the durability, the two option bytes, the group and the last.
 constexpr Inventory::ItemData InventedItem{std::byte{0x21}, std::byte{0x0b}, std::byte{0x2c}, std::byte{0x00},
                                            std::byte{0x00}, std::byte{0x70}, std::byte{0x00}};
 
-// 0x449d80: C1 0E 24, el origen, los siete bytes y el destino, con el XOR32 desde pkt[3] y para cifrar como C3.
+// 0x449d80: C1 0E 24, the source, the seven bytes and the target, with the XOR32 from pkt[3], to encrypt as C3.
 TEST(InventoryProtocolTest, TheItemMoveIsAnEncryptedC1OfFourteenBytes)
 {
     const auto move = Inventory::WriteItemMove(Inventory::ItemMove{
@@ -40,7 +40,7 @@ TEST(InventoryProtocolTest, TheItemMoveIsAnEncryptedC1OfFourteenBytes)
                           Bytes({0xc1, 0x0e, 0x24, 0, 0x15, 0x21, 0x0b, 0x2c, 0, 0, 0x70, 0, 0, 3})));
 }
 
-// 0x4d166b..0x4d1690: el aviso del 24 sin cifrar, C1 06 F1 03 00 16, con el XOR32 y para cifrar como C3.
+// 0x4d166b..0x4d1690: the warning of a clear 24, C1 06 F1 03 00 16, with the XOR32, to encrypt as C3.
 TEST(InventoryProtocolTest, TheClearItemMoveReportIsF103WithTheByte16)
 {
     const auto report = Inventory::WriteClearItemMoveReport();
@@ -48,7 +48,7 @@ TEST(InventoryProtocolTest, TheClearItemMoveReportIsF103WithTheByte16)
     EXPECT_TRUE(SameBytes(Xor32Decode(report.packet).Bytes(), Bytes({0xc1, 0x06, 0xf1, 0x03, 0x00, 0x16})));
 }
 
-// 0x4d1400: el C3 0C 24 del servidor, ya descifrado.
+// 0x4d1400: the server's C3 0C 24, already decrypted.
 TEST(InventoryProtocolTest, ReadsTheItemMoveResult)
 {
     const auto result =
@@ -78,7 +78,7 @@ TEST(InventoryProtocolTest, ReadsTheDeleteAndTheDurability)
               ProtocolError::TooShort);
 }
 
-// 0x4d3510: el 26 lee la vida (alto y bajo) solo con 0xfe y 0xff; con el lugar de una poción, ni la mira.
+// 0x4d3510: the 26 reads the life (high and low) only with 0xfe and 0xff; with a potion's slot it does not look.
 TEST(InventoryProtocolTest, ReadsTheLifeOnlyForTheMaximumAndTheCurrent)
 {
     const auto maximum = Inventory::ReadLifeRefill(PacketOf(Bytes({0xc1, 0x07, 0x26, 0xfe, 0x01, 0x2c, 0})));
@@ -95,7 +95,7 @@ TEST(InventoryProtocolTest, ReadsTheLifeOnlyForTheMaximumAndTheCurrent)
               ProtocolError::WrongPacket);
 }
 
-// 0x4d3820: el 27 lee siempre el maná y el BP solo con 0xfe y 0xff.
+// 0x4d3820: the 27 always reads the mana, and the BP only with 0xfe and 0xff.
 TEST(InventoryProtocolTest, ReadsTheManaAlwaysAndTheBpOnlyForTheMaximumAndTheCurrent)
 {
     const auto current = Inventory::ReadManaRefill(PacketOf(Bytes({0xc1, 0x08, 0x27, 0xff, 0x00, 0x5a, 0x00, 0x1e})));
@@ -113,7 +113,7 @@ TEST(InventoryProtocolTest, ReadsTheManaAlwaysAndTheBpOnlyForTheMaximumAndTheCur
               ProtocolError::TooShort);
 }
 
-// 0x4e316e: la clave en pkt[4..5] (alto y bajo), pkt[6] sin leer y el equipo de 17 bytes desde pkt[7].
+// 0x4e316e: the key at pkt[4..5] (high and low), pkt[6] unread and the 17-byte equipment from pkt[7].
 TEST(InventoryProtocolTest, ReadsTheEquipmentChangeFromTheSeventhByte)
 {
     auto bytes = Bytes({0xc1, 0x18, 0xf3, 0x13, 0x12, 0x34, 0x77});
@@ -126,7 +126,7 @@ TEST(InventoryProtocolTest, ReadsTheEquipmentChangeFromTheSeventhByte)
     EXPECT_EQ(change.Value().equipment[16], std::byte{17});
 }
 
-// 0x4e31a3: el lugar en pkt[4] y el ítem desde pkt[5].
+// 0x4e31a3: the slot at pkt[4] and the item from pkt[5].
 TEST(InventoryProtocolTest, ReadsTheItemPut)
 {
     const auto put =

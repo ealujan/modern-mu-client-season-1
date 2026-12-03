@@ -10,7 +10,7 @@
 #include <utility>
 #include <vector>
 
-// Item.bmd sintético: registros vacíos cifrados y checksum válido; no deriva del port de ítems.
+// Synthetic Item.bmd: empty encrypted records and a valid checksum; it does not derive from the items port.
 namespace Client::Tests
 {
 inline std::vector<std::byte> EmptyItemTableBytes()
@@ -21,7 +21,7 @@ inline std::vector<std::byte> EmptyItemTableBytes()
     return WithStoredChecksum(std::move(records), checksum);
 }
 
-// El lugar del equipo (+0x22), el ancho (+0x24) y el alto (+0x25) de un tipo de Item.bmd.
+// The equipment slot (+0x22), the width (+0x24) and the height (+0x25) of an Item.bmd type.
 struct ItemShape
 {
     std::uint16_t type;
@@ -30,7 +30,7 @@ struct ItemShape
     std::uint8_t equipSlot;
 };
 
-// Un WORD de un registro, en little endian (como el nivel que pide, +0x3a).
+// A WORD of a record, in little endian (like the level it asks for, +0x3a).
 struct ItemWord
 {
     std::uint16_t type;
@@ -38,7 +38,7 @@ struct ItemWord
     std::uint16_t value;
 };
 
-// Item.bmd sintético con esas formas, esos WORD y todo lo demás en 0, ya cargado.
+// A synthetic Item.bmd with those shapes, those WORDs and everything else at 0, already loaded.
 inline Tables::ItemTable ItemTableOf(const std::vector<ItemShape>& shapes, const std::vector<ItemWord>& words = {})
 {
     using Tables::ItemRecordSize;

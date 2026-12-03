@@ -18,7 +18,7 @@
 #include <utility>
 #include <vector>
 
-// Vectores sintéticos escritos a mano: no son capturas del cable ni decodifican ítems.
+// Synthetic vectors written by hand: neither wire captures nor item decoding.
 namespace
 {
 using Client::Network::Packet;
@@ -29,7 +29,7 @@ using Client::Tests::Bytes;
 using Client::Tests::ErrorOf;
 using Client::Tests::PacketOf;
 
-// Solo forma la cabecera C2: permite que cada corte llegue al lector como un Packet válido.
+// Only builds the C2 header: lets each cut reach the reader as a valid Packet.
 Packet InventoryPacket(std::vector<std::byte> fields, bool wasDecrypted = false)
 {
     std::vector<std::byte> wire = Bytes({0xC2, 0, 0, 0xF3, 0x10});
@@ -49,7 +49,7 @@ TEST(InventoryListTest, ReadsAnEmptyList)
     EXPECT_TRUE(list.Value().items.empty());
 }
 
-// Detecta un offset de cantidad incorrecto y copias de cinco o seis bytes en vez de siete.
+// Catches a wrong count offset and copies of five or six bytes instead of seven.
 TEST(InventoryListTest, ReadsOneItemWithSevenAsymmetricBytes)
 {
     const auto list = ReadInventoryList(
@@ -63,7 +63,7 @@ TEST(InventoryListTest, ReadsOneItemWithSevenAsymmetricBytes)
     EXPECT_EQ(list.Value().items[0].item, expected);
 }
 
-// Los cinco lugares documentados, con datos propios: un stride de cinco/siete/nueve los desalinearía.
+// The five documented slots, with their own data: a stride of five, seven or nine would misalign them.
 TEST(InventoryListTest, ReadsTheFiveDocumentedSlotsWithSyntheticData)
 {
     const auto list = ReadInventoryList(InventoryPacket(Bytes({
@@ -94,7 +94,7 @@ TEST(InventoryListTest, ReadsTheFiveDocumentedSlotsWithSyntheticData)
     }
 }
 
-// Detecta filtrado a equipo, ordenamiento, deduplicación, signo y normalización de los datos.
+// Catches filtering to equipment, sorting, deduplication, sign and normalization of the data.
 TEST(InventoryListTest, PreservesOrderDuplicateSlotsAndAllBits)
 {
     const auto list = ReadInventoryList(InventoryPacket(Bytes({
@@ -118,7 +118,7 @@ TEST(InventoryListTest, PreservesOrderDuplicateSlotsAndAllBits)
     EXPECT_EQ(list.Value().items[2].item, third);
 }
 
-// El máximo unsigned necesita un C2 de 2046 bytes, con largo BE 07 FE.
+// The unsigned maximum needs a 2046-byte C2, with BE length 07 FE.
 TEST(InventoryListTest, ReadsAll255EntriesFromABigEndian2046BytePacket)
 {
     std::vector<std::byte> wire = Bytes({0xC2, 0x07, 0xFE, 0xF3, 0x10, 0xFF});
@@ -144,7 +144,7 @@ TEST(InventoryListTest, ReadsAll255EntriesFromABigEndian2046BytePacket)
     }
 }
 
-// Cortar cualquier byte desde la cantidad hasta el final exige error, nunca una lista parcial.
+// Cutting any byte from the count to the end must fail, never give a partial list.
 TEST(InventoryListTest, EveryIncompleteBodyIsTooShort)
 {
     const auto complete =
@@ -177,13 +177,13 @@ TEST(InventoryListTest, ACountAboveTheAvailableEntriesIsTooShort)
     EXPECT_EQ(ErrorOf(ReadInventoryList(packet)), ProtocolError::TooShort);
 }
 
-// 0x20 * 8 = 256: truncarlo a u8 admitiría un cuerpo sin ninguna entrada.
+// 0x20 * 8 = 256: truncating it to u8 would accept a body without any entry.
 TEST(InventoryListTest, ACountOf32WithoutEntriesIsTooShort)
 {
     EXPECT_EQ(ErrorOf(ReadInventoryList(InventoryPacket(Bytes({0x20})))), ProtocolError::TooShort);
 }
 
-// 0x21 * 8 = 264: truncarlo a u8 admitiría una sola entrada.
+// 0x21 * 8 = 264: truncating it to u8 would accept a single entry.
 TEST(InventoryListTest, ACountOf33WithOneEntryIsTooShort)
 {
     const auto packet = InventoryPacket(Bytes({0x21, 0x00, 1, 2, 3, 4, 5, 6, 7}));
@@ -211,14 +211,14 @@ TEST(InventoryListTest, TheMaximumCountWithItsLastEntryIncompleteIsTooShort)
         fields.push_back(static_cast<std::byte>(slot));
         fields.insert(fields.end(), 7, std::byte{0x5A});
     }
-    // La entrada 255 tiene slot y seis bytes: falta el séptimo, aun con el resto completo.
+    // Entry 255 has the slot and six bytes: the seventh is missing, even with the rest whole.
     fields.push_back(std::byte{0xFE});
     fields.insert(fields.end(), 6, std::byte{0xA7});
 
     EXPECT_EQ(ErrorOf(ReadInventoryList(InventoryPacket(std::move(fields)))), ProtocolError::TooShort);
 }
 
-// Ni una entrada completa detrás de count=0 forma parte de la lista.
+// Not even a whole entry after count=0 belongs to the list.
 TEST(InventoryListTest, AnEmptyListIgnoresTrailingBytes)
 {
     const auto list = ReadInventoryList(InventoryPacket(Bytes({0, 0xFF, 1, 2, 3, 4, 5, 6, 7})));

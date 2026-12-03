@@ -98,7 +98,7 @@ struct WizardEffectServices
     float worldClock = 0.0f;
     // 0x5491e0.
     Particles::FrameSprites* sprites = nullptr;
-    // 0x5f9780 sobre 0x7b4ccc4.
+    // 0x5f9780 on 0x7b4ccc4.
     Terrain::TerrainLighting* lighting = nullptr;
     // 0x518cf0 for the children the steps create (the pebbles 0xc8/0xc9 and 0xd8/0xd9).
     ModelEffects* effects = nullptr;

@@ -20,9 +20,9 @@
 #include <string>
 #include <vector>
 
-// Client::Protocol::Session, la suma del ejecutable: el 03 del GameServer y su respuesta (04, "La
-// suma del ejecutable (03)"; Q-C319). Los valores esperados salen de una transliteración por
-// registros de 0x4ad400 y 0x4ad3d0 (ASM c32bbd5f), aparte del código de MuRet.
+// Client::Protocol::Session, the executable's checksum: the GameServer's 03 and its reply (04, "La suma del ejecutable
+// (03)"; Q-C319). The expected values come from a register-by-register transliteration of 0x4ad400 and 0x4ad3d0 (ASM
+// c32bbd5f), apart from MuRet's code.
 namespace
 {
 using Client::Network::Delivery;
@@ -38,7 +38,7 @@ using Client::Tests::ErrorOf;
 using Client::Tests::PacketOf;
 using Client::Tests::SameBytes;
 
-// 0x4e1846: la clave es el u16 de pkt[4..5]; pkt[3] es el relleno del struct del GS y no se mira.
+// 0x4e1846: the key is the u16 at pkt[4..5]; pkt[3] is the padding of the GS's struct and is not looked at.
 TEST(MainCheckTest, ReadsTheKeyAfterThePadding)
 {
     const auto key = ReadMainCheckKey(PacketOf(Bytes({0xC1, 0x06, 0x03, 0x5A, 0x79, 0xB4})));
@@ -47,7 +47,7 @@ TEST(MainCheckTest, ReadsTheKeyAfterThePadding)
     EXPECT_EQ(key.Value(), 0xB479);
 }
 
-// Sin la clave es TooShort (el original la lee igual, de su buffer), y otro opcode, WrongPacket.
+// Without the key it is TooShort (the original reads it anyway, from its buffer), and another opcode, WrongPacket.
 TEST(MainCheckTest, OnlyAC103WithItsKeyIsAKey)
 {
     EXPECT_EQ(ErrorOf(ReadMainCheckKey(PacketOf(Bytes({0xC1, 0x05, 0x03, 0x00, 0x79})))), ProtocolError::TooShort);
@@ -55,8 +55,8 @@ TEST(MainCheckTest, OnlyAC103WithItsKeyIsAKey)
               ProtocolError::WrongPacket);
 }
 
-// La clave que arma el GS (EncryptCheckSumKey: la tabla en los bits 0..3 y 6..15, seis bits de rand()
-// en 4..9 y el XOR con 0xB479) vuelve siempre a su tabla, con cualquiera de los 64 rand().
+// The key the GS builds (EncryptCheckSumKey: the table in bits 0..3 and 6..15, six bits of rand() in 4..9 and the XOR
+// with 0xB479) always goes back to its table, with any of the 64 rand() values.
 TEST(MainCheckTest, TheTableComesBackFromEveryKeyOfTheGameServer)
 {
     for (std::uint32_t table = 0; table < 1024; ++table)
@@ -70,7 +70,7 @@ TEST(MainCheckTest, TheTableComesBackFromEveryKeyOfTheGameServer)
     }
 }
 
-// 0x4ad400 con 23 bytes de 0x10 en adelante: cinco u32, y los tres bytes que sobran no cuentan.
+// 0x4ad400 with 23 bytes from 0x10 up: five u32 values, and the three leftover bytes do not count.
 TEST(MainCheckTest, SumsTheImageByWordsWithItsTable)
 {
     std::vector<std::byte> image;
@@ -91,12 +91,12 @@ TEST(MainCheckTest, SumsTheImageByWordsWithItsTable)
         EXPECT_EQ(sum.Value(), probe.sum);
     }
 
-    // Los bytes de más, después del último u32 entero, no cambian la suma.
+    // Extra bytes, after the last whole u32, do not change the checksum.
     std::vector<std::byte> words(image.begin(), image.begin() + 20);
     EXPECT_EQ(MainCheckSum(words, 0x155).Value(), 0x7D471C9AU);
 }
 
-// Los tres casos del % 3, con u32 que llevan el bit alto: el shl por u32 % 11 pierde lo que sale.
+// The three cases of the % 3, with u32 values that carry the high bit: the shl by u32 % 11 loses what goes out.
 TEST(MainCheckTest, TheThreeStepsWrapIn32Bits)
 {
     const std::vector<std::byte> image =
@@ -107,8 +107,8 @@ TEST(MainCheckTest, TheThreeStepsWrapIn32Bits)
     EXPECT_EQ(MainCheckSum(image, 2).Value(), 0x9AF02352U);
 }
 
-// Con menos de cuatro bytes, tamaño − 4 da la vuelta y el original lee después del buffer: MuRet
-// corta nombrando la dirección (Q-C319).
+// With fewer than four bytes, size - 4 wraps around and the original reads past the buffer: MuRet stops, naming the
+// address (Q-C319).
 TEST(MainCheckTest, AnImageShorterThanAWordIsAnError)
 {
     const auto sum = MainCheckSum(Bytes({0x01, 0x02, 0x03}), 0);
@@ -117,25 +117,24 @@ TEST(MainCheckTest, AnImageShorterThanAWordIsAnError)
     EXPECT_NE(sum.Error().find("0x4ad418"), std::string::npos) << sum.Error();
 }
 
-// 0x4ad270: lo que sigue a la última barra invertida de toda la línea, cortado en el primer espacio,
-// comilla, barra o barra invertida.
+// 0x4ad270: what follows the last backslash of the whole line, cut at the first space, quote, slash or backslash.
 TEST(MainCheckTest, TakesTheFileNameFromTheCommandLine)
 {
-    // Sin literales crudos: el preprocesador de MSVC los lee mal dentro de los argumentos de EXPECT_EQ (C4129).
+    // No raw literals: MSVC's preprocessor misreads them inside EXPECT_EQ's arguments (C4129).
     EXPECT_EQ(MainCheckFileName("\"C:\\Juegos\\MU\\main.exe\" connect /u127.0.0.1 /p55901"), "main.exe");
     EXPECT_EQ(MainCheckFileName("C:\\Program Files\\MU\\Main.exe connect"), "Main.exe");
     EXPECT_EQ(MainCheckFileName("main.exe connect /u127.0.0.1 /p55901"), "main.exe");
     EXPECT_EQ(MainCheckFileName("\\main.exe"), "main.exe");
-    // Una barra invertida en un argumento gana: el nombre sale de ahí.
+    // A backslash in an argument wins: the name comes from there.
     EXPECT_EQ(MainCheckFileName("C:\\MU\\Main.exe --data D:\\MU\\Data"), "Data");
-    // Sin barras invertidas, la línea entera hasta la primera barra.
+    // Without backslashes, the whole line up to the first slash.
     EXPECT_EQ(MainCheckFileName("./Main --frames 1"), ".");
     EXPECT_EQ(MainCheckFileName("/opt/mu/Main"), "");
     EXPECT_EQ(MainCheckFileName(""), "");
 }
 
-// 0x4e16c0: C1 08 03, el 0 de relleno y la suma, con el XOR32 desde pkt[3] (el relleno sale como
-// 0x03 ^ 0x89) y para cifrar.
+// 0x4e16c0: C1 08 03, the padding 0 and the checksum, with the XOR32 from pkt[3] (the padding goes out as 0x03 ^ 0x89)
+// and to encrypt.
 TEST(MainCheckTest, WritesTheReply)
 {
     const Outgoing reply = WriteMainCheckReply(0x9B613B0EU);

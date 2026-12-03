@@ -4,7 +4,7 @@
 #include "Render/Pass3D.h"
 
 // A scene's 3D pass (terrain, objects, characters and world effects) in the original's viewport (in the login,
-// 0x620db0(0, 25, 640, 430), 06 § El login, el dibujo).
+// 0x620db0(0, 25, 640, 430), 06 § «El login, el dibujo»).
 namespace Client::Render::Frame
 {
 class IWorldView

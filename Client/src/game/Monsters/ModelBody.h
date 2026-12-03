@@ -39,7 +39,7 @@ namespace Client::Monsters
 // What 0x4fcbb0 asks for afterwards.
 enum class ModelActionEnd : std::uint8_t
 {
-    Done,         // sale
+    Done,         // returns
     AdvanceAgain, // 0x42d890 returned 1: 0x4f9580 again (0x4fcbe3)
     LeaveRemains, // action 6 of a monster with +0x38a at 0, which is now 1: 0x52e810 (0x4fcc3c, LeaveTheRemains)
 };

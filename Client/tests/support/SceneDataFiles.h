@@ -24,15 +24,15 @@
 #include <utility>
 #include <vector>
 
-// Un Data\ sintético para los tests de las escenas (CL5.4), en una carpeta temporal: los archivos
-// de un juego de texturas con el nombre que abre el cargador (TextureFileName), y un Text.bmd con
-// textos inventados, cifrado con XOR3 como el de verdad. Nada de esto sale del Data\ del original.
+// A synthetic Data folder for the scene tests (CL5.4), in a temporary folder: the files of a texture set with the name
+// the loader opens (TextureFileName), and a Text.bmd with made-up texts, encrypted with XOR3 like the real one. None of
+// this comes from the original's Data folder.
 namespace Client::Tests
 {
-// El OZT de los tests de las escenas: 4 × 4, sin nada que mirar.
+// The OZT of the scene tests: 4 × 4, with nothing to look at.
 inline constexpr std::int16_t SceneOztSide = 4;
 
-// Escribe `bytes` en `root / relative`, con sus carpetas.
+// Writes `bytes` to `root / relative`, with its folders.
 inline void WriteSceneFile(const std::filesystem::path& root, const std::filesystem::path& relative,
                            std::span<const std::byte> bytes)
 {
@@ -46,7 +46,7 @@ inline void WriteSceneFile(const std::filesystem::path& root, const std::filesys
     ASSERT_TRUE(file.good()) << "no se pudo escribir " << relative.generic_string();
 }
 
-// La ruta de disco del archivo que abre el cargador para `entry`, con '/' en vez de '\'.
+// The disk path of the file the loader opens for `entry`, with '/' instead of '\'.
 inline std::filesystem::path SceneTextureFile(const Data::Textures::TextureSetEntry& entry)
 {
     const auto loader = Data::Textures::TextureLoaderOf(entry.path);
@@ -55,8 +55,8 @@ inline std::filesystem::path SceneTextureFile(const Data::Textures::TextureSetEn
     return name;
 }
 
-// Los archivos de todas las entradas de `set` salvo la de `skipped`: un OZJ con el JPEG
-// baseline-420 de vectors/jpeg, o un OZT de 4 × 4.
+// The files of all the entries of `set` except `skipped`'s: an OZJ with the baseline-420 JPEG of vectors/jpeg, or a 4 ×
+// 4 OZT.
 inline void WriteTextureSet(const std::filesystem::path& root, std::span<const Data::Textures::TextureSetEntry> set,
                             std::optional<std::uint16_t> skipped = std::nullopt)
 {
@@ -73,7 +73,7 @@ inline void WriteTextureSet(const std::filesystem::path& root, std::span<const D
     }
 }
 
-// Los bytes de un Text.bmd con `texts` en sus índices y el resto vacío, cifrados con XOR3.
+// The bytes of a Text.bmd with `texts` at their indices and the rest empty, encrypted with XOR3.
 inline std::vector<std::byte> TextTableBytes(const std::map<std::size_t, std::string>& texts)
 {
     std::vector<std::byte> table(Tables::TextTableSize);
@@ -88,8 +88,8 @@ inline std::vector<std::byte> TextTableBytes(const std::map<std::size_t, std::st
     return table;
 }
 
-// Un Text.bmd con `texts` en sus índices y el resto vacío, cifrado con XOR3, en `relative`. Con
-// `size`, el archivo mide eso (uno más corto que la tabla no carga).
+// A Text.bmd with `texts` at their indices and the rest empty, encrypted with XOR3, in `relative`. With `size`, the
+// file is that long (one shorter than the table does not load).
 inline void WriteTextTable(const std::filesystem::path& root, const std::map<std::size_t, std::string>& texts,
                            const std::filesystem::path& relative = "Local/Text.bmd",
                            std::size_t size = Tables::TextTableSize)
@@ -99,8 +99,8 @@ inline void WriteTextTable(const std::filesystem::path& root, const std::map<std
     WriteSceneFile(root, relative, table);
 }
 
-// FilterName.bmd o Filter.bmd con `words` (sintéticas): cada registro de 20, también los vacíos, con
-// el XOR3 desde su principio, y la suma de `checksumKey` al final, en little-endian.
+// FilterName.bmd or Filter.bmd with `words` (synthetic): each 20-byte record, the empty ones too, with the XOR3 from
+// its start, and `checksumKey`'s sum at the end, in little endian.
 inline std::vector<std::byte> FilterFileBytes(const std::vector<std::string>& words, std::uint32_t checksumKey)
 {
     EXPECT_LE(words.size(), Tables::FilterTableSize / Tables::FilterRecordSize);
@@ -131,8 +131,7 @@ inline void WriteFilterFile(const std::filesystem::path& root, const std::vector
     WriteSceneFile(root, relative, FilterFileBytes(words, checksumKey));
 }
 
-// La tabla de textos de `texts`, en memoria, para los tests de la UI (CL5.5): textos sintéticos,
-// nunca los del laboratorio.
+// The text table of `texts`, in memory, for the UI tests (CL5.5): synthetic texts, never the lab's.
 inline Tables::TextTable MakeTextTable(const std::map<std::size_t, std::string>& texts)
 {
     auto table = Tables::LoadTextTable(TextTableBytes(texts));

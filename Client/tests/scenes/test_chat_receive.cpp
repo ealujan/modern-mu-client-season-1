@@ -426,7 +426,7 @@ TEST_F(ChatReceiveTest, TheGuildMasterUsesTheSharedCastleAndBattleClosers)
     const RegisteredCastle castle =
         CastlePanels([&](Client::Protocol::Outgoing packet) { sent.push_back(std::move(packet)); });
     auto expected = m_random;
-    expected.Discard(2); // CanOpen consulta tienda/comercio antes de rechazar; no entra a CloseByMask.
+    expected.Discard(2); // CanOpen checks shop/trade before refusing; it does not reach CloseByMask.
     const auto result = Client::Chat::In::ApplyKeyChat(KeyChat{.key = 0x0042, .text = "hola"}, Context());
     ASSERT_TRUE(result.HasValue()) << result.Error();
     EXPECT_TRUE(sent.empty());

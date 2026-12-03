@@ -42,7 +42,7 @@ constexpr Network::PacketLayout AddressLayout{
 // 0x4e3341 copies pkt[4..18] to a 16-byte buffer in 0 and the last stays \0: pkt[19] is never read.
 constexpr std::size_t HostReadSize = HostFieldSize - 1;
 
-// Una entrada: el código y la carga, de los 4 bytes que mide. Con 4 bytes, las dos lecturas entran.
+// An entry: the code and the load, from its 4 bytes. With 4 bytes both reads fit.
 ServerEntry ReadEntry(std::span<const std::byte, ServerEntrySize> entry)
 {
     Core::ByteReader fields(entry);

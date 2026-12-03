@@ -80,41 +80,38 @@ namespace Client::FrontEnd
 class SelectionState;
 } // namespace Client::FrontEnd
 
-// La respuesta del F3 03, 0x4c3940 con el paquete cifrado: la carga del mapa, el héroe y lo que
-// sigue. Contrato: Client/docs/research/06-render-escenas-y-ui.md, "La entrada al mundo" (la tabla
-// de 0x4c3940), "El héroe" y "La carga del mapa"; 04-protocolo.md, "La entrada al mundo".
+// The F3 03 reply, 0x4c3940 with the packet encrypted: the map load, the hero and what follows
+// (06-render-escenas-y-ui.md, "La entrada al mundo" with 0x4c3940's table, "El héroe" and "La carga del mapa";
+// 04-protocolo.md, "La entrada al mundo").
 namespace Client::Session
 {
 class IWorldEntryPublisher;
 
-// Los IDs de reproducción y de las pistas que la entrada detiene, en el orden nativo; el vector se conserva para
-// diagnóstico y fixtures.
+// The playback and track IDs the entry stops, in the native order; the vector is kept for diagnosis and fixtures.
 struct WorldEntryResult
 {
     std::vector<Audio::SoundId> sounds;
 };
 
-// 0x4c3940 con el paquete cifrado, en el orden nativo de la tabla de 06: los stats en el registro
-// propio; el mundo en curso y la carga (LoadMap y ArmEventMapObject); el héroe en chars[rand() % 400],
-// construido (ConstructActor) con la clave del jugador (`playerKey`, DAT_057678bc), la clase, el PK y
-// el CtlCode; y 0x512a30 con el equipo todavía viejo. Si 0x512a30 vuelve, sigue con SettleWorldEntry.
-// Lo que MuRet no tiene corta con error y deja lo que el original hizo antes: el héroe sin publicar,
-// el contador sin tocar. Los tres cierres del registro propio en línea (0x4c41c4, 0x4c46f0 y
-// 0x4c481e) gastan sus 3.848 rand() si lo dejan sin accesos, como el de adentro de 0x512a30.
-// Una segunda respuesta, con el héroe ya en el mundo, no es otro camino: nada la frena (0x4e306b) y
-// corre todo de nuevo sobre lo que dejó la primera, con la carga del mapa siempre, otro lugar para el
-// héroe y el anterior vivo si no cae en el suyo (06, "Una segunda respuesta").
+// 0x4c3940 with the packet encrypted, in the native order of 06's table: the stats in its own registry; the current
+// world and the load (LoadMap and ArmEventMapObject); the hero at chars[rand() % 400], built (ConstructActor) with the
+// player's key (`playerKey`, DAT_057678bc), the class, the PK and the CtlCode; and 0x512a30 with the old equipment
+// still on. If 0x512a30 returns, SettleWorldEntry follows. What MuRet lacks stops with an error after what the original
+// did before: the hero unpublished, the counter untouched. The three inline closes of its own registry (0x4c41c4,
+// 0x4c46f0 and 0x4c481e) spend their 3,848 rand() if they leave it without accesses, like the one inside 0x512a30. A
+// second reply, with the hero already in the world, is no other path: nothing stops it (0x4e306b) and it all runs again
+// over what the first left, the map load always, another slot for the hero and the previous one alive if not
+// overwritten (06, "Una segunda respuesta").
 [[nodiscard]] GAME_API Core::Expected<WorldEntryResult, std::string>
 ApplyWorldEntry(const Protocol::FrontEnd::CharacterSelectResult& reply, std::uint16_t playerKey,
                 const Kernel::WorldEntryResources& resources, IWorldEntryPublisher& publisher);
 
-// Lo que sigue a 0x512a30 (0x4c4725..0x4c4b60) sobre el héroe de WorldState::HeroSlot, ya vestido:
-// lo publica (0x743a170) y le copia el nombre, vacía el equipo del registro, crea el primer efecto de
-// llegada, publica el 0x3d en la sesión, pone el contador en 30 (4 rand() al cerrar), mira el cuervo
-// (0x420d60), crea el segundo efecto, baja el alpha a 0, cierra las ventanas (0x657a90: 2 rand() con
-// todas cerradas), la acción de parado (0x4f2250) y los sonidos de los mapas fuera de evento. Va
-// aparte para probarlo sin 0x512a30 (que sin las tablas de los conjuntos corta en 0x550d10, en
-// 0x40e1b0); recibe lo que ya se pidió.
+// What follows 0x512a30 (0x4c4725..0x4c4b60) on WorldState::HeroSlot's hero, already dressed: publishes it (0x743a170)
+// and copies its name, empties the registry's equipment, creates the first arrival effect, publishes the 0x3d in the
+// session, sets the counter to 30 (4 rand() on closing), checks the raven (0x420d60), creates the second effect, lowers
+// the alpha to 0, closes the windows (0x657a90: 2 rand() with all closed), the standing action (0x4f2250) and the
+// sounds of non-event maps. Separate so it can be tested without 0x512a30 (which, without the set tables, stops at
+// 0x550d10, in 0x40e1b0); it gets what was already asked for.
 [[nodiscard]] GAME_API Core::Expected<WorldEntryResult, std::string>
 SettleWorldEntry(WorldEntryResult result, const Kernel::WorldEntryResources& resources,
                  IWorldEntryPublisher& publisher);

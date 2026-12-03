@@ -22,8 +22,8 @@
 #include <cstdint>
 #include <vector>
 
-// Client::Protocol::FrontEnd, la lista de personajes: pedirla (F3 00, C->S) y leerla (F3 00, S->C,
-// 0x4c20a0), con los bytes del 04 (La selección de personaje) escritos a mano y nombres sintéticos
+// Client::Protocol::FrontEnd, the character list: asking for it (F3 00, C to S) and reading it (F3 00, S to C,
+// 0x4c20a0), with the bytes of 04 § La selección de personaje written by hand and synthetic names
 // (support/CharacterPackets.h).
 namespace
 {
@@ -46,7 +46,7 @@ using Client::Tests::NameBytes;
 using Client::Tests::PacketOf;
 using Client::Tests::SameBytes;
 
-// La lista de `entries`, leída: falla el test si no lee.
+// The list of `entries`, read: the test fails if it does not read.
 CharacterList Read(const std::vector<CharacterEntryFields>& entries)
 {
     const auto list = ReadCharacterList(PacketOf(CharacterListBytes(entries)));
@@ -54,7 +54,7 @@ CharacterList Read(const std::vector<CharacterEntryFields>& entries)
     return list.HasValue() ? list.Value() : CharacterList{};
 }
 
-// Un equipo con un valor distinto en cada byte, para ver que cada uno queda en su lugar.
+// Equipment with a different value in each byte, to see each lands in its place.
 std::array<std::uint8_t, 17> DistinctEquipment(std::uint8_t first)
 {
     std::array<std::uint8_t, 17> equipment{};
@@ -65,8 +65,8 @@ std::array<std::uint8_t, 17> DistinctEquipment(std::uint8_t first)
     return equipment;
 }
 
-// El pedido sin cuerpo, con el XOR32 desde el byte 3 y en claro (0x634e0e): F3 ^ 89, el byte 3 de
-// la tabla, da el 7A del cable.
+// The request without a body, with the XOR32 from byte 3, in clear (0x634e0e): F3 ^ 89, the table's byte 3, gives the
+// wire's 7A.
 TEST(CharacterListTest, TheRequestIsC104F300)
 {
     const Outgoing request = WriteCharacterListRequest();
@@ -76,7 +76,7 @@ TEST(CharacterListTest, TheRequestIsC104F300)
     EXPECT_TRUE(SameBytes(Xor32Decode(request.packet).Bytes(), Bytes({0xC1, 0x04, 0xF3, 0x00})));
 }
 
-// Cada campo de cada entrada, en el orden del paquete y no en el de los lugares.
+// Each field of each entry, in the packet's order and not the slots'.
 TEST(CharacterListTest, ReadsTheEntriesInOrder)
 {
     const CharacterList list = Read({
@@ -105,8 +105,8 @@ TEST(CharacterListTest, ReadsTheEntriesInOrder)
     EXPECT_EQ(second.guildStatus, 0xFF);
 }
 
-// Con la cantidad en 0, la lista vacía: el original pasa al estado 0x33 y no lee más. Los dos bytes
-// de antes se leen igual.
+// With the count at 0, the empty list: the original moves to state 0x33 and reads no more. The two bytes before are
+// read all the same.
 TEST(CharacterListTest, AnEmptyListHasNoEntries)
 {
     const auto list = ReadCharacterList(PacketOf(CharacterListBytes({}, 0, 0x05, 0x21)));
@@ -117,8 +117,8 @@ TEST(CharacterListTest, AnEmptyListHasNoEntries)
     EXPECT_EQ(list.Value().notice, 0x21);
 }
 
-// 0x4c20a0 no mira el largo: con una cantidad de más leería fuera del paquete. MuRet no la lee
-// (diferencia nombrada): TooShort, también sin el byte de la cantidad.
+// 0x4c20a0 does not check the length: with too large a count it would read past the packet. MuRet does not read it (a
+// named difference): TooShort, also without the count byte.
 TEST(CharacterListTest, ACountBeyondThePacketIsTooShort)
 {
     const auto oneEntry = CharacterListBytes({{}}, 2);
@@ -132,7 +132,7 @@ TEST(CharacterListTest, ACountBeyondThePacketIsTooShort)
               ProtocolError::TooShort);
 }
 
-// Otro subcódigo del F3 no es la lista.
+// Another F3 subcode is not the list.
 TEST(CharacterListTest, AnotherSubcodeIsTheWrongPacket)
 {
     std::vector<std::byte> create = CharacterListBytes({{}});
@@ -141,7 +141,7 @@ TEST(CharacterListTest, AnotherSubcodeIsTheWrongPacket)
     EXPECT_EQ(ErrorOf(ReadCharacterList(PacketOf(create))), ProtocolError::WrongPacket);
 }
 
-// Un nombre de 10 bytes llega sin terminador, y se guarda entero.
+// A 10-byte name arrives without a terminator, and is kept whole.
 TEST(CharacterListTest, KeepsTheNameBytes)
 {
     const CharacterList list = Read({{0, "abcdefghij"}});
@@ -151,8 +151,8 @@ TEST(CharacterListTest, KeepsTheNameBytes)
     EXPECT_EQ(TextField(list.characters[0].name), "abcdefghij");
 }
 
-// ((b & 0x10) | (b >> 4)) >> 1 (0x517270): los bits 5 a 7 son la clase y el 4, la segunda clase,
-// que queda en el bit 3. Los bits 0 a 3 no cuentan.
+// ((b & 0x10) | (b >> 4)) >> 1 (0x517270): bits 5 to 7 are the class and bit 4 the second class, which lands in bit 3.
+// Bits 0 to 3 do not count.
 TEST(CharacterListTest, TheClassHasTheSecondClassInBitThree)
 {
     constexpr std::array<std::uint8_t, 16> Expected = {0, 8, 1, 9, 2, 10, 3, 11, 4, 12, 5, 13, 6, 14, 7, 15};
@@ -166,7 +166,7 @@ TEST(CharacterListTest, TheClassHasTheSecondClassInBitThree)
     }
 }
 
-// El bit 0x1 de las banderas bloquea al personaje (0x6342c0 mira el de +0x1d8); los otros, no.
+// Flag bit 0x1 blocks the character (0x6342c0 checks +0x1d8's); the others do not.
 TEST(CharacterListTest, TheLockFlagIsBitZero)
 {
     const CharacterList list = Read({{0, "char0001", 1, 0x01}, {1, "char0002", 1, 0xFE}, {2, "char0003", 1, 0xFF}});
@@ -177,9 +177,8 @@ TEST(CharacterListTest, TheLockFlagIsBitZero)
     EXPECT_TRUE(IsLocked(list.characters[2]));
 }
 
-// Q-C101: el original deja sin posición al de un lugar de más de 4, y lo dibuja y lo prueba el
-// picking, pero no se puede elegir. MuRet lo descarta (diferencia nombrada); los que siguen se leen
-// donde están.
+// Q-C101: the original leaves one in a slot over 4 without a position, draws it and picks it, but it cannot be chosen.
+// MuRet drops it (a named difference); the following ones are read where they are.
 TEST(CharacterListTest, ASlotAboveFourIsDropped)
 {
     const CharacterList list = Read({{0, "char0001"}, {5, "char0002"}, {4, "char0003"}, {255, "char0004"}});

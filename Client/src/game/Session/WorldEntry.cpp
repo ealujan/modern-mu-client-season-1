@@ -46,14 +46,14 @@ namespace Client::Session
 {
 namespace
 {
-// 0x4c44b3: el héroe sale de los 400 primeros registros del pool.
+// 0x4c44b3: the hero comes from the pool's first 400 records.
 constexpr int HeroSlots = 400;
-// 0x4c44c2..0x4c44d1: (dirección − 1) · 45, con 0x6b87d4 (1) y 0x6b8848 (45).
+// 0x4c44c2..0x4c44d1: (direction − 1) · 45, with 0x6b87d4 (1) and 0x6b8848 (45).
 constexpr double DirectionOffset = 1.0;
 constexpr double DegreesPerDirection = 45.0;
-// 0x4c48eb: el contador de la espera en 30.
+// 0x4c48eb: the waiting counter at 30.
 constexpr std::int32_t EntryWait = Movement::WaitDrawThreshold;
-// 0x4c49d6..0x4c4a11: los sonidos fuera de Blood Castle (11 a 17) y de Chaos Castle (18 a 23).
+// 0x4c49d6..0x4c4a11: the sounds outside Blood Castle (11 to 17) and Chaos Castle (18 to 23).
 using Maps::FirstBloodCastleMap;
 using Maps::FirstChaosCastleMap;
 using Maps::LastBloodCastleMap;
@@ -81,7 +81,7 @@ Actors::ActorStopContext StopContextOf(const Kernel::WorldEntryResources& resour
                                                         : nullptr};
 }
 
-// 0x4c40cb..0x4c41c4: abre el registro propio, copia los stats y lo cierra (el primer cierre en línea).
+// 0x4c40cb..0x4c41c4: opens its own registry, copies the stats and closes it (the first inline close).
 void ApplyTheStats(const Protocol::FrontEnd::CharacterSelectResult& reply, const Kernel::WorldEntryResources& resources)
 {
     Kernel::WorldState& world = resources.world;
@@ -123,9 +123,9 @@ Core::Expected<void, std::string> LoadTheWorld(std::uint8_t map, std::uint16_t p
     return {};
 }
 
-// 0x4c44ad..0x4c4516: el lugar del héroe, su construcción y la clave del jugador. Una segunda respuesta
-// sortea otro lugar sin mirar el del héroe anterior, que tiene la misma clave y sobrevive a 0x510f70 en
-// el suyo (Q-C196); si cae en el mismo, 0x511290 lo reconstruye ahí.
+// 0x4c44ad..0x4c4516: the hero's slot, its construction and the player's key. A second reply draws another slot without
+// looking at the previous hero's, which has the same key and survives 0x510f70 in its own (Q-C196); if it lands on the
+// same one, 0x511290 rebuilds it there.
 Core::Expected<void, std::string> BuildTheHero(const Protocol::FrontEnd::CharacterSelectResult& reply,
                                                std::uint16_t playerKey, const Kernel::WorldEntryResources& resources)
 {
@@ -148,8 +148,8 @@ Core::Expected<void, std::string> BuildTheHero(const Protocol::FrontEnd::Charact
     return {};
 }
 
-// 0x4c4522..0x4c470b: la clase del registro propio y la piel en 0 (el segundo cierre en línea), y
-// después el PK, el CtlCode y +0x88.
+// 0x4c4522..0x4c470b: the class from its own registry and the skin at 0 (the second inline close), then the PK, the
+// CtlCode and +0x88.
 void CopyTheIdentity(const Protocol::FrontEnd::CharacterSelectResult& reply,
                      const Kernel::WorldEntryResources& resources)
 {
@@ -166,11 +166,10 @@ void CopyTheIdentity(const Protocol::FrontEnd::CharacterSelectResult& reply,
     hero.byte88 = 1;
 }
 
-// 0x4c4712: 0x512a30 con el héroe publicado de antes (0x743a170 cambia recién en 0x4c4725): el lugar 0 de
-// WinMain en la primera respuesta y el héroe anterior en una segunda. 0x550d10 le pone a ese el +0x358
-// (0x40d010, Q-C197). Si el lugar del héroe es el del publicado, 0x505820 corre ahí; si no, 0x550990 lee
-// lo que dejó el último dibujo de los personajes: el de la selección o el del último jugador que dibujó el
-// juego (Q-C188).
+// 0x4c4712: 0x512a30 with the previously published hero (0x743a170 changes only at 0x4c4725): WinMain's slot 0 on the
+// first reply and the previous hero on a second. 0x550d10 sets that one's +0x358 (0x40d010, Q-C197). If the hero's slot
+// is the published one's, 0x505820 runs there; if not, 0x550990 reads what the last character drawing left: the
+// selection's or the last player the game drew (Q-C188).
 Core::Expected<void, std::string> DressTheHero(const Kernel::WorldEntryResources& resources,
                                                const Models::Skeleton& player, WorldEntryResult& result)
 {
@@ -195,8 +194,8 @@ Core::Expected<void, std::string> DressTheHero(const Kernel::WorldEntryResources
     return {};
 }
 
-// 0x4c4725..0x4c481e: el héroe publicado, también para la cámara; el nombre y el equipo vaciado, con
-// el tercer cierre en línea.
+// 0x4c4725..0x4c481e: the published hero, for the camera too; the name and the emptied equipment, with the third inline
+// close.
 void PublishTheHero(const Kernel::WorldEntryResources& resources)
 {
     Kernel::WorldState& world = resources.world;
@@ -214,8 +213,8 @@ void PublishTheHero(const Kernel::WorldEntryResources& resources)
     own.ClearEquipmentForEntry();
 }
 
-// 0x4c4823..0x4c484b y 0x4c4959..0x4c4971: 0x518cf0(0x61f, posición, ángulos, luz, 0, héroe, −1, …).
-// Con la tabla llena no crea nada, como el original.
+// 0x4c4823..0x4c484b and 0x4c4959..0x4c4971: 0x518cf0(0x61f, position, angles, light, 0, hero, −1, …). With the table
+// full it creates nothing, like the original.
 void CreateTheArrival(const Kernel::WorldEntryResources& resources)
 {
     Kernel::ActorState& hero = HeroOf(resources);
@@ -227,7 +226,7 @@ void CreateTheArrival(const Kernel::WorldEntryResources& resources)
                                                             .key = 0xffff}));
 }
 
-// 0x4c486d..0x4c4935: abre el contador, lo pone en 30 y lo cierra (0x412890).
+// 0x4c486d..0x4c4935: opens the counter, sets it to 30 and closes it (0x412890).
 void StartTheWait(const Kernel::WorldEntryResources& resources)
 {
     Session::RuntimeStates& runtime = resources.world.States();
@@ -236,15 +235,15 @@ void StartTheWait(const Kernel::WorldEntryResources& resources)
     runtime.movement.warpCounter = EntryWait;
 }
 
-// 0x4c4987: 0x657a90 cierra los paneles abiertos y el diálogo de los paneles; con todo cerrado, los 2 rand() de las
-// consultas del comercio y de la tienda de NPC.
+// 0x4c4987: 0x657a90 closes the open panels and the panels' dialog; with all closed, the 2 rand() of the trade and NPC
+// shop queries.
 Core::Expected<void, std::string> CloseTheWindows(const Kernel::WorldEntryResources& resources)
 {
     Ui::PanelRegistry panels(resources.world, resources.cloth.random);
     return panels.CloseAll();
 }
 
-// 0x4c49e7..0x4c4a16: detener con rewind las pistas fuera de los mapas de evento.
+// 0x4c49e7..0x4c4a16: stop the tracks with rewind outside the event maps.
 void AskForTheSounds(Maps::MapId map, Kernel::WorldState& world, WorldEntryResult& result)
 {
     if (map < FirstBloodCastleMap || map > LastBloodCastleMap)
@@ -261,7 +260,7 @@ void AskForTheSounds(Maps::MapId map, Kernel::WorldState& world, WorldEntryResul
     }
 }
 
-// 0x4c4981..0x4c49c9: el alpha en 0, las ventanas, los elegidos, el Movement y la acción de parado.
+// 0x4c4981..0x4c49c9: the alpha at 0, the windows, the chosen ones, the Movement and the standing action.
 Core::Expected<void, std::string> StopTheHero(const Kernel::WorldEntryResources& resources,
                                               const Models::Skeleton& player, WorldEntryResult& result)
 {
@@ -308,7 +307,7 @@ Core::Expected<WorldEntryResult, std::string> ApplyWorldEntry(const Protocol::Fr
     {
         return Core::Unexpected(player.Error());
     }
-    // 0x4c405a: el latch izquierdo en cero antes de los stats.
+    // 0x4c405a: the left latch at zero before the stats.
     resources.world.Mouse().pendingClick = false;
     ApplyTheStats(reply, resources);
     if (auto loaded = LoadTheWorld(reply.map, playerKey, resources); !loaded.HasValue())
@@ -339,11 +338,11 @@ SettleWorldEntry(WorldEntryResult result, const Kernel::WorldEntryResources& res
     PublishTheHero(resources);
     HeroOf(resources).byte1e3 = 0;
     CreateTheArrival(resources);
-    // 0x4c4854: el 0x3d. Después, 0x77f3b67 = 0 y 0x553780(1, 0), el IME: MuRet no tiene ni uno ni otro.
+    // 0x4c4854: the 0x3d. Then 0x77f3b67 = 0 and 0x553780(1, 0), the IME: MuRet has neither.
     publisher.PublishWorldEntry();
     StartTheWait(resources);
-    // 0x77f3b10 = 0 y 0x6c8dcc = 6 (su valor de la .data), sin quién los lea en MuRet.
-    // 0x4c4954: 0x420d60 con el héroe publicado, el cuervo si lleva el 0x1c17 en la mano izquierda.
+    // 0x77f3b10 = 0 and 0x6c8dcc = 6 (its .data value), with no reader in MuRet. 0x4c4954: 0x420d60 with the published
+    // hero, the raven if it holds 0x1c17 in its left hand.
     if (auto raven = RecreateTransitionRaven(HeroOf(resources), resources); !raven.HasValue())
     {
         return Core::Unexpected(raven.Error());
@@ -354,10 +353,10 @@ SettleWorldEntry(WorldEntryResult result, const Kernel::WorldEntryResources& res
         return Core::Unexpected(stopped.Error());
     }
     AskForTheSounds(resources.world.CurrentMap(), resources.world, result);
-    // 0x4c4a19..0x4c4b0e, el chequeo de ResourceGuard, no hace nada (Q-C147). 0x4c4b22..0x4c4b28: 0x65dc30, el cartel
-    // con el nombre del mapa.
+    // 0x4c4a19..0x4c4b0e, ResourceGuard's check, does nothing (Q-C147). 0x4c4b22..0x4c4b28: 0x65dc30, the map name
+    // sign.
     Hud::ShowTheMapBanner(resources.world.Hud().mapBanner, resources.world.CurrentMap());
-    // 0x4c4b2d..0x4c4b60: el renglón de bienvenida, con el formato 0x6c83e0 y el nombre 0x5767978.
+    // 0x4c4b2d..0x4c4b60: the welcome line, with format 0x6c83e0 and name 0x5767978.
     if (auto welcome = AddTheWelcomeLine(resources); !welcome.HasValue())
     {
         return Core::Unexpected(welcome.Error());

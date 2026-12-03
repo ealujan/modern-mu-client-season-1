@@ -201,7 +201,7 @@ Core::Expected<std::uint32_t, std::string> PopUpThePanelDialog(PanelDialogState&
         return 0U;
     case PanelDialogOpening::Busy:
     {
-        // 0x660109..0x660115: 0x555190(0x6e57a4, 0x6d69a8, 1); OutputDebugStringA (0x660103) no deja nada.
+        // 0x660109..0x660115: 0x555190(0x6e57a4, 0x6d69a8, 1); OutputDebugStringA (0x660103) leaves nothing.
         auto added = messages.Add({}, PanelDialogBusyNotice, PanelDialogBusyNoticeType);
         if (!added.HasValue())
             return Core::Unexpected(std::move(added).Error());

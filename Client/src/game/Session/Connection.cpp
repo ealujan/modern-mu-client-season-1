@@ -28,16 +28,16 @@ namespace Client::Session
 {
 namespace
 {
-// Un visitor de std::visit con un operator() por tipo: si Network::Event suma un tipo, HandleEvents no
-// compila hasta que la conexión diga qué hace con él.
+// A std::visit visitor with one operator() per type: if Network::Event gains a type, HandleEvents does not compile
+// until the connection says what it does with it.
 template <typename... Handlers> struct Overloaded : Handlers...
 {
     using Handlers::operator()...;
 };
 template <typename... Handlers> Overloaded(Handlers...) -> Overloaded<Handlers...>;
 
-// Lo que espera cada estado Waiting*, para el log de ReplyTimeout; vacío en los que no esperan una
-// respuesta de un servidor. Los que esperan al jugador no tienen tope.
+// What each Waiting* state waits for, for ReplyTimeout's log; empty in those that wait for no server reply. Those
+// waiting for the player have no limit.
 std::string_view Awaited(FrontEnd::SessionState state)
 {
     switch (state)
@@ -73,8 +73,8 @@ std::string_view Awaited(FrontEnd::SessionState state)
     return {};
 }
 
-// Los errores que se contestan con el F1 03: el checksum malo, como el original, y lo que no mide
-// bloques enteros, como contesta probablemente el original (03, "C3/C4").
+// The errors answered with F1 03: a bad checksum, like the original, and what is not whole blocks, as the original
+// probably answers (03, "C3/C4").
 bool DeservesTheReport(const Network::Undecryptable& undecryptable)
 {
     return undecryptable.error == Crypto::CryptoError::ChecksumMismatch ||
@@ -86,7 +86,7 @@ Connection::Connection(Network::Connection& connection, Core::IClock& clock, Cor
                        Network::ConnectionKeys keys)
     : m_connection(connection), m_clock(clock), m_log(log), m_keys(keys)
 {
-    // El timer global no depende de abrir una conexión ni de autenticar (04 § El flujo de conexión).
+    // The global timer depends on neither opening a connection nor authenticating (04 § El flujo de conexión).
     m_keepalive.Start(m_clock.Now());
 }
 
@@ -99,10 +99,10 @@ void Connection::Start(const FrontEnd::ServerAddress& connectServer)
     SetState(FrontEnd::SessionState::ConnectingConnectServer);
 }
 
-// Lo que queda del lote después de un Connect o un Fail es de la conexión de antes, y lo que queda
-// después de que un Send de un handler cerró la conexión, de una que ya no está: ese cierre sale en
-// el Poll siguiente (Connection.h). Si la cerró el Poll mismo (el otro lado, un corte perdido), el
-// Closed es lo último del lote y lo que llegó antes se despacha.
+// What is left of the batch after a Connect or a Fail belongs to the previous connection, and what is left after a
+// handler's Send closed the connection, to one that is gone: that close comes out in the next Poll (Connection.h). If
+// the Poll itself closed it (the other side, a lost link), the Closed is the batch's last and what came before is
+// dispatched.
 void Connection::HandleEvents(const std::function<void(const Network::Packet&)>& onPacket)
 {
     const std::uint32_t generation = m_generation;
@@ -128,7 +128,7 @@ void Connection::HandleEvents(const std::function<void(const Network::Packet&)>&
 
 bool Connection::Tick(Core::Duration now)
 {
-    // También consume los vencimientos sin GS: no quedan pendientes para la próxima conexión.
+    // It also consumes the expirations without a GS: none stay pending for the next connection.
     const bool keepaliveDue = m_keepalive.Due(now);
     const std::string_view awaited = Awaited(m_state);
     if (!awaited.empty() && now - m_stateSince >= App::ReplyTimeout)
@@ -223,7 +223,7 @@ void Connection::Send(Protocol::Outgoing outgoing)
     m_connection.Send(std::move(outgoing.packet), outgoing.delivery);
 }
 
-// El tick es el de GetTickCount en el original (0x4bee60), y las velocidades van con su ajuste.
+// The tick is GetTickCount's in the original (0x4bee60), and the speeds go with their adjustment.
 void Connection::SendKeepalive(Core::Duration now)
 {
     using Protocol::Session::KeepaliveSpeed;
@@ -233,7 +233,7 @@ void Connection::SendKeepalive(Core::Duration now)
     Send(Protocol::Session::WriteKeepalive(keepalive));
     if (IsOpen())
     {
-        // La Connection pudo encolarlo: no afirma que el GS lo haya recibido.
+        // The Connection could queue it: it does not claim the GS received it.
         m_log.Info("se encoló el keepalive para el GameServer");
     }
 }
@@ -254,15 +254,15 @@ void Connection::Close()
     ++m_generation;
 }
 
-// El CS va sin claves y el GS con las suyas: cada Open vuelve los seriales a 0.
+// The CS goes without keys and the GS with its own: each Open resets the serials to 0.
 void Connection::Connect(const FrontEnd::ServerAddress& address, const std::optional<Network::ConnectionKeys>& keys)
 {
     m_connection.Open(address.host, address.port, keys);
     ++m_generation;
 }
 
-// Al CS, lo primero es el A9, como lo manda 0x415be0 apenas la escena de login conecta (Q-C16). El
-// GS saluda primero: al abrirlo no sale nada.
+// To the CS, the A9 goes first, as 0x415be0 sends it as soon as the login scene connects (Q-C16). The GS says hello
+// first: opening it sends nothing.
 void Connection::OnOpened()
 {
     if (m_state == FrontEnd::SessionState::ConnectingConnectServer)
@@ -276,7 +276,7 @@ void Connection::OnOpened()
     SetState(FrontEnd::SessionState::WaitingGameHello);
 }
 
-// El aviso ya lo dejó la conexión. Sin claves (el CS) no hay error, y no se contesta.
+// The connection already left the warning. Without keys (the CS) there is no error, and no answer.
 void Connection::OnUndecryptable(const Network::Undecryptable& undecryptable)
 {
     if (!DeservesTheReport(undecryptable))

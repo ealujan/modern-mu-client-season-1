@@ -5,13 +5,13 @@ namespace Client::Core
 {
 struct LocalTime
 {
-    // wMonth, de 1 a 12.
+    // wMonth, from 1 to 12.
     int month = 1;
-    // wDay, de 1 a 31.
+    // wDay, from 1 to 31.
     int day = 1;
-    // wHour, de 0 a 23.
+    // wHour, from 0 to 23.
     int hour = 0;
-    // wMinute, de 0 a 59.
+    // wMinute, from 0 to 59.
     int minute = 0;
 };
 } // namespace Client::Core

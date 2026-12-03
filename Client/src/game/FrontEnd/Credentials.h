@@ -10,16 +10,11 @@
 #include <string>
 #include <string_view>
 
-// La cuenta y la clave con las que la sesión entra al GameServer (el login de la CL4.4).
-// Contrato: el plan de la CL4, pregunta 7. Desde la CL5.5 las teclea el jugador en la ventana de
-// la cuenta; con --auto-login (App/AutoLogin.h) salen de dos variables de entorno, solo para la
-// prueba a mano y para depurar la red: ni en la config (un archivo con una clave) ni en la línea
-// de comandos (el historial y `ps`). El README del cliente las carga con `read -rs` o
-// `Read-Host -MaskInput`.
-//
-// Sin operator<<: no se imprimen nunca, ni al log. El PrintTo de los tests
-// (tests/support/AppPrinters.h) escribe el largo de cada campo y no el texto; sin él, GoogleTest
-// vuelca los bytes del struct, y con SSO la clave va ahí.
+// The account and password the session logs in to the GameServer with (CL4.4; CL4 plan, question 7). The player types
+// them in the account window; with --auto-login (App/AutoLogin.h) they come from two environment variables, only for
+// manual tests and network debugging: never from the config (a file with a password) or the command line (history,
+// `ps`). No operator<<: they are never printed, not even to the log; the tests' PrintTo (tests/support/AppPrinters.h)
+// writes each field's length, since without it GoogleTest dumps the struct's bytes, and with SSO the password is there.
 namespace Client::FrontEnd
 {
 struct Credentials
@@ -28,23 +23,20 @@ struct Credentials
     std::string password;
 };
 
-// Las dos variables de la pregunta 7.
+// The two variables of question 7.
 inline constexpr std::string_view AccountVariable = "MU_CLIENT_ACCOUNT";
 inline constexpr std::string_view PasswordVariable = "MU_CLIENT_PASSWORD";
 
-// Lo que mide como mucho cada una: el campo del login. Con más, WriteLoginRequest daría
-// FieldTooLong.
+// The longest each may be: the login's field. Longer, WriteLoginRequest would answer FieldTooLong.
 inline constexpr std::size_t MaxCredentialBytes = Protocol::Session::CredentialSize;
 
-// Lee una variable: std::nullopt si no está. La de main.cpp es SystemEnvironment; la de los tests,
-// un mapa.
+// Reads a variable: std::nullopt if unset. main.cpp's is SystemEnvironment; the tests' is a map.
 using EnvironmentLookup = std::function<std::optional<std::string>(std::string_view name)>;
 
-// La variable de entorno `name` del proceso, o std::nullopt si no está
-// (Core::ReadEnvironmentVariable).
+// The process's environment variable `name`, or std::nullopt if unset (Core::ReadEnvironmentVariable).
 [[nodiscard]] GAME_API std::optional<std::string> SystemEnvironment(std::string_view name);
 
-// La cuenta y la clave de AccountVariable y PasswordVariable. El error nombra cada variable que
-// falta, que está vacía o que pasa de MaxCredentialBytes, y nunca trae su valor.
+// The account and password from AccountVariable and PasswordVariable. The error names each variable that is missing,
+// empty or over MaxCredentialBytes, and never carries its value.
 [[nodiscard]] GAME_API Core::Expected<Credentials, std::string> ReadCredentials(const EnvironmentLookup& lookup);
 } // namespace Client::FrontEnd

@@ -3,30 +3,25 @@
 #include <cstddef>
 #include <string_view>
 
-// Las constantes del build c32bbd5f que viajan en el protocolo, en un solo lugar.
-// Contrato: Client/docs/research/04-protocolo.md, "El flujo de conexión" (F1 00 y F1 01), y el plan
-// de la CL2 (CL2.5).
-//
-// En el original están guardadas cada una por su lado: la versión en 0x6c8284, ofuscada, y el
-// serial como texto en 0x6c828c, de donde lo copia el emisor del login (0x641bf0). El cliente del
-// muproxy.log del laboratorio es de otro build: manda otra versión, 09908, en el mismo lugar del
-// login.
+// The constants of build c32bbd5f that travel in the protocol, in one place (04-protocolo.md, "El flujo de conexión",
+// F1 00 and F1 01; CL2.5). The original keeps each on its own: the version at 0x6c8284, obfuscated, and the serial as
+// text at 0x6c828c, which the login writer copies (0x641bf0). The lab's muproxy.log client is another build: it sends
+// another version, 09908, in the same place of the login.
 namespace Client::Protocol::Session
 {
-// Lo que mide la versión en el cable, sin \0: el saludo F1 00 la trae en +7 y el login F1 01 la
-// manda en +28.
+// The version's size on the wire, without \0: the F1 00 hello carries it at +7 and the F1 01 login sends it at +28.
 inline constexpr std::size_t VersionSize = 5;
 
-// La versión del cliente. En 0x6c8284 está guardada con cada byte más su índice más 1
-// (32 32 35 34 3E), y 0x4c1e20 la compara así, byte a byte, con la que trae el saludo.
+// The client's version. 0x6c8284 stores each byte plus its index plus 1 (32 32 35 34 3E), and 0x4c1e20 compares it so,
+// byte by byte, with the hello's.
 inline constexpr std::string_view ClientVersion = "10209";
 static_assert(ClientVersion.size() == VersionSize);
 
-// Lo que mide el serial en el login, sin \0: va en +33, al final.
+// The serial's size in the login, without \0: it goes at +33, last.
 inline constexpr std::size_t SerialSize = 16;
 
-// El serial del cliente, en 0x6c828c con su \0, que el GameServer compara con el suyo (en el
-// research del servidor, PMSG_IDPASS de gameserver/src/reconstructed/).
+// The client's serial, at 0x6c828c with its \0, which the GameServer compares with its own (the server research's
+// PMSG_IDPASS, gameserver/src/reconstructed/).
 inline constexpr std::string_view ClientSerial = "MULORDSVERSAO102";
 static_assert(ClientSerial.size() == SerialSize);
 } // namespace Client::Protocol::Session

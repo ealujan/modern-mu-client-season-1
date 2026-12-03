@@ -103,7 +103,7 @@ Core::Expected<bool, std::string> DrawTheSkinShellBody(Render::ModelBatch& batch
     }
     if (effect.subtype != 1)
         return true; // 0x600590 → 0x602e7d
-    // 0x600596..0x6005cb: (0x3dcccccd, 0x3f000000, edi = 0x3f800000 de 0x60043c).
+    // 0x600596..0x6005cb: (0x3dcccccd, 0x3f000000, edi = 0x3f800000 from 0x60043c).
     object.color = {std::bit_cast<float>(0x3dcccccdu), 0.5f, 1.0f};
     std::vector<Models::SkinnedMesh> posed;
     std::span<const Models::SkinnedMesh> meshes = object.retainedMeshes;

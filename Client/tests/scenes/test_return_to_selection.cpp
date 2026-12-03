@@ -740,7 +740,7 @@ TEST(ReturnToSelectionWithoutDataTest, AnOccupiedTrainerWarnsSkipsTheSecondClose
     const auto tested = std::make_unique<Returning>(std::filesystem::path{}, Seed);
     auto& runtime = tested->world.States();
     tested->world.NpcGrids().trainerBox[31].id = 1;
-    tested->world.NpcGrids().trainerBox[31].occupied = 0; // 449c10 mira eltipo, no occupied.
+    tested->world.NpcGrids().trainerBox[31].occupied = 0; // 449c10 looks at the type, not occupied.
     tested->world.Panels().delegated.trainer = 3;
     tested->world.Panels().delegated.field724584 = 9;
     tested->world.PetStats()[1].level = 30;

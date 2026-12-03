@@ -16,8 +16,8 @@
 #include <string_view>
 #include <vector>
 
-// Client::Network::SendQueue: el envío que no entró, con un cursor (el plan de la CL4, CL4.1,
-// paso 5, y Q-C11), sobre un FakeSocket que toma lo que dice el guion.
+// Client::Network::SendQueue: the send that did not fit, with a cursor (CL4.1, step 5; Q-C11), over a FakeSocket that
+// takes what the script says.
 namespace
 {
 using Client::Network::ConnectProgress;
@@ -34,7 +34,7 @@ using ByteVector = std::vector<std::byte>;
 
 constexpr std::uint16_t AnyPort = 44405;
 
-// `count` bytes que no se repiten cada 256, desde `first`: un byte corrido o repetido se ve.
+// `count` bytes that do not repeat every 256, from `first`: a shifted or repeated byte shows.
 ByteVector Sequence(std::size_t first, std::size_t count)
 {
     ByteVector bytes;
@@ -70,9 +70,8 @@ TEST_F(SendQueueTest, SendsEverythingWhenTheSocketTakesIt)
     EXPECT_TRUE(SameBytes(m_socket.sent, bytes));
 }
 
-// Q-C11: el drenaje de 0x4e87b0, con este guion, manda 00 01 02 03 en el primer FD_WRITE y
-// 00 01 02 03 04 05 en el segundo: repite 00..03 y pierde 06..09 (lo va a fijar el jefe de la
-// CL4.0, paso 5). Con el cursor, 00..09 sale una vez y en orden.
+// Q-C11: 0x4e87b0's drain, with this script, sends 00 01 02 03 on the first FD_WRITE and 00 01 02 03 04 05 on the
+// second: it repeats 00..03 and loses 06..09 (CL4.0, step 5). With the cursor, 00..09 go out once and in order.
 TEST_F(SendQueueTest, PartialSendsKeepTheOrder)
 {
     const ByteVector bytes = Bytes({0, 1, 2, 3, 4, 5, 6, 7, 8, 9});
@@ -88,7 +87,7 @@ TEST_F(SendQueueTest, PartialSendsKeepTheOrder)
     EXPECT_TRUE(SameBytes(m_socket.sent, bytes));
 }
 
-// El original encola si `pendiente + nuevo < 0x2001`, y si no, cierra.
+// The original queues if `pending + new < 0x2001`, and otherwise closes.
 TEST_F(SendQueueTest, FillsUpToTheOriginalBuffer)
 {
     EXPECT_EQ(m_queue.Push(Sequence(0, MaxPendingSend)), std::nullopt);
@@ -107,7 +106,7 @@ TEST_F(SendQueueTest, MoreThanTheBufferInOnePushIsFull)
     EXPECT_EQ(m_queue.Pending(), 0u);
 }
 
-// Lo que ya salió no ocupa lugar: el cursor no hace crecer el buffer.
+// What already went out takes no room: the cursor does not grow the buffer.
 TEST_F(SendQueueTest, ReusesTheBufferAfterAPartialSend)
 {
     constexpr std::size_t Half = MaxPendingSend / 2;
@@ -125,8 +124,8 @@ TEST_F(SendQueueTest, ReusesTheBufferAfterAPartialSend)
     EXPECT_TRUE(SameBytes(m_socket.sent, Sequence(0, MaxPendingSend + Half)));
 }
 
-// Lo nuevo va detrás de lo pendiente: el envío en línea del original (0x4b1664) llama a send sin
-// mirar lo encolado, y un paquete nuevo sale antes que el resto del anterior.
+// The new goes behind the pending: the original's inline send (0x4b1664) calls send without looking at the queue, and a
+// new packet goes before the rest of the previous one.
 TEST_F(SendQueueTest, NewBytesWaitBehindThePending)
 {
     ASSERT_EQ(m_queue.Push(Bytes({0, 1, 2, 3, 4, 5, 6, 7, 8, 9})), std::nullopt);
@@ -160,13 +159,13 @@ TEST_F(SendQueueTest, ASocketErrorIsReported)
     EXPECT_EQ(m_queue.LastSocketError(), SocketError::Closed);
     EXPECT_EQ(m_queue.Pending(), bytes.size());
 
-    // Lo pendiente quedó entero: con el socket de vuelta, sale todo.
+    // The pending part stayed whole: with the socket back, it all goes out.
     EXPECT_EQ(m_queue.Flush(m_socket), std::nullopt);
     EXPECT_TRUE(SameBytes(m_socket.sent, bytes));
 }
 
-// Un error en la mitad de un Flush: lo que ya salió no vuelve, lo demás queda. Si el cursor
-// volviera a donde estaba al empezar el Flush, el segundo mandaría 00 01 otra vez.
+// An error halfway through a Flush: what went out does not come back, the rest stays. If the cursor went back to where
+// the Flush began, the second would send 00 01 again.
 TEST_F(SendQueueTest, AnErrorMidFlushKeepsWhatDidNotLeave)
 {
     ASSERT_EQ(m_queue.Push(Bytes({0, 1, 2, 3, 4, 5, 6, 7, 8, 9})), std::nullopt);
@@ -182,9 +181,8 @@ TEST_F(SendQueueTest, AnErrorMidFlushKeepsWhatDidNotLeave)
     EXPECT_TRUE(SameBytes(m_socket.sent, Bytes({0, 1, 2, 3, 4, 5, 6, 7, 8, 9})));
 }
 
-// Un socket roto que dice haber tomado más de lo que se le dio: la cola lo toma como que tomó
-// todo, y el cursor no pasa del final (sin el tope, Pending daría la vuelta y Flush seguiría
-// pidiendo).
+// A broken socket that claims to have taken more than given: the queue takes it as all taken, and the cursor does not
+// pass the end (without the limit, Pending would wrap and Flush keep asking).
 TEST_F(SendQueueTest, ASocketThatClaimsMoreDoesNotRunOff)
 {
     ClaimsMoreSocket socket;
@@ -194,7 +192,7 @@ TEST_F(SendQueueTest, ASocketThatClaimsMoreDoesNotRunOff)
 
     EXPECT_EQ(socket.sends, 1);
     EXPECT_EQ(m_queue.Pending(), 0u);
-    // El buffer quedó libre entero.
+    // The buffer is entirely free.
     EXPECT_EQ(m_queue.Push(Sequence(0, MaxPendingSend)), std::nullopt);
 }
 

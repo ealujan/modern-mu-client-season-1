@@ -14,9 +14,8 @@
 #include <system_error>
 #include <vector>
 
-// Las carpetas de WorldFolder contra el Data\ del laboratorio (Client/tests/support/GoldenDir.h):
-// cada mundo que trae es la carpeta de algún mapa, y cada mapa de OriginalMaps encuentra su
-// terreno, salvo el que el laboratorio no trae.
+// WorldFolder's folders against the lab's Data\ (Client/tests/support/GoldenDir.h): each world it has is some map's
+// folder, and each map of OriginalMaps finds its terrain, except the one the lab lacks.
 namespace
 {
 using Client::Data::ResolveDataPath;
@@ -27,11 +26,10 @@ using Client::Tests::LabWorlds;
 
 using GoldenWorldFolder = Client::Tests::GoldenDataTest;
 
-// El único mapa de OriginalMaps cuya carpeta no está en el laboratorio: el 35, World36 (09).
+// The only OriginalMaps map whose folder the lab lacks: 35, World36 (09).
 constexpr std::uint8_t MapWithoutLabWorld = 35;
 
-// La ruta que pide 0x61a560 para el terreno: "Data\%s\EncTerrain%d.map" (0x6d12e8), con la carpeta
-// y el mismo N.
+// The path 0x61a560 asks for the terrain: "Data\%s\EncTerrain%d.map" (0x6d12e8), with the folder and the same N.
 std::string TerrainFile(std::uint8_t map)
 {
     return WorldFolder(map) + "\\EncTerrain" + std::to_string(WorldFolderNumber(map)) + ".map";
@@ -62,7 +60,7 @@ TEST_F(GoldenWorldFolder, EveryMapFindsItsTerrain)
         }
     }
 
-    // Si el laboratorio suma World36, o le falta otro, el test lo dice.
+    // If the lab adds World36, or lacks another, the test says so.
     const std::vector<std::uint8_t> expected{MapWithoutLabWorld};
     EXPECT_EQ(missing, expected);
 }

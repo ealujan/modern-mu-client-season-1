@@ -8,37 +8,32 @@
 
 #include <cstdint>
 
-// El keepalive (0E) que el cliente manda al GameServer al entrar y después cada 20 segundos.
-// Contrato: Client/docs/research/04-protocolo.md, "El flujo de conexión", y el plan de la CL2
-// (CL2.5).
-//
-// Lleva el tick del cliente y los WORD de personaje+0x4C y +0x58, que son la velocidad de ataque y
-// la de magia: el GameServer original lee los de +8 y +10 del paquete y los compara con las suyas
-// (0x415291 y 0x4152ac, en CGLiveClient del research del servidor) y, si no pasan, anota
-// "velocidad de ataque editada" (el log de 0x41532b); si compara con != o con un < con o sin signo
-// no está decidido. El GS del repack tiene esa comparación anulada: 0x41529b y 0x4152b6 saltan
-// siempre al else (repack_patches.tsv). Antes de mandarlas, el original les resta 20 o 25 según
-// dos bits del personaje (0x4bee60 y el WM_TIMER de 0x4af4e0).
+// The keepalive (0E) the client sends the GameServer on entering and then every 20 seconds (04-protocolo.md, "El flujo
+// de conexión"; CL2.5). It carries the client's tick and the WORDs at character+0x4C and +0x58, the attack and magic
+// speeds: the original GameServer reads them at +8 and +10 and compares them with its own (0x415291 and 0x4152ac, the
+// server research's CGLiveClient), logging "edited attack speed" (0x41532b) if they fail; whether it compares with !=
+// or a signed or unsigned < is not settled. The repack's GS has that comparison disabled: 0x41529b and 0x4152b6 always
+// jump to the else (repack_patches.tsv). Before sending them the original subtracts 20 or 25 by two bits of the
+// character (0x4bee60 and 0x4af4e0's WM_TIMER).
 namespace Client::Protocol::Session
 {
-// Los bits de personaje+0x3C que cambian las velocidades del keepalive. Qué son, el research no lo
-// nombró todavía.
-inline constexpr std::uint8_t KeepaliveAdjust20 = 0x01; // resta 20; gana si están los dos
+// The bits of character+0x3C that change the keepalive's speeds; the research has not named them yet.
+inline constexpr std::uint8_t KeepaliveAdjust20 = 0x01; // subtracts 20; wins if both are set
 inline constexpr std::uint8_t KeepaliveAdjust25 = 0x08; // resta 25
 
-// La velocidad que va en el keepalive: menos 20 con KeepaliveAdjust20 en `characterFlags`, si no,
-// menos 25 con KeepaliveAdjust25, y si no, igual. Da la vuelta en 16 bits: 3 menos 25 es 0xFFEA.
+// The speed the keepalive carries: minus 20 with KeepaliveAdjust20 in `characterFlags`, else minus 25 with
+// KeepaliveAdjust25, else as is. It wraps in 16 bits: 3 minus 25 is 0xFFEA.
 [[nodiscard]] GAME_API std::uint16_t KeepaliveSpeed(std::uint16_t speed, std::uint8_t characterFlags);
 
 struct Keepalive
 {
-    std::uint32_t tick;        // el GetTickCount del cliente
-    std::uint16_t attackSpeed; // ya con KeepaliveSpeed
-    std::uint16_t magicSpeed;  // ya con KeepaliveSpeed
+    std::uint32_t tick;        // the client's GetTickCount
+    std::uint16_t attackSpeed; // already through KeepaliveSpeed
+    std::uint16_t magicSpeed;  // already through KeepaliveSpeed
 };
 
-// 0E: C1 0C 0E 00, el tick (u32 little-endian) y las dos velocidades (u16 little-endian); con el
-// XOR32 y para cifrar. El 00 alinea el tick a 4 bytes en el struct del GameServer.
+// 0E: C1 0C 0E 00, the tick (u32 little-endian) and the two speeds (u16 little-endian); with the XOR32, to encrypt. The
+// 00 aligns the tick to 4 bytes in the GameServer's struct.
 [[nodiscard]] GAME_API Outgoing WriteKeepalive(const Keepalive& keepalive);
 
 // The GameServer's 71 (0x4e465b): C1 03 71, of which nothing past the opcode is read.

@@ -349,7 +349,7 @@ TEST_F(GlTextureTest, ReportsAPreexistingGlError)
     EXPECT_TRUE(GlTexture::Upload(Gl(), texture, NearestClamp).HasValue());
 }
 
-// The original's third argument goes to both mag and min filters (06 § El login, al entrar). Mag: black and white
+// The original's third argument goes to both mag and min filters (06 § «El login, al entrar»). Mag: black and white
 // texels stretched to 64 pixels give two halves with Nearest and gray in the middle with Linear. Min: four texels in
 // one pixel at the texture's center give one of them with Nearest and their average with Linear. Which one is not
 // fixed: the center falls right on the texel border, and on a real GPU the interpolated UV can land slightly before or

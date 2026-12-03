@@ -94,7 +94,7 @@ struct FramePiece
     int height = 0;
     Ui::Point point;
 };
-// 0x6451d0, de 0x6452a3 a 0x645378.
+// 0x6451d0, from 0x6452a3 to 0x645378.
 constexpr FramePiece LeftCorner{.u = 0, .v = 0, .width = 68, .height = 95, .point = {8, 19}};
 constexpr FramePiece RightCorner{.u = 68, .v = 0, .width = 68, .height = 95, .point = {60, 19}};
 constexpr FramePiece LeftMarker{.u = 136, .v = 0, .width = 23, .height = 29, .point = {1, 2}};

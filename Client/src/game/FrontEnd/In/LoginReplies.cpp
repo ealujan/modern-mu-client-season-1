@@ -39,8 +39,8 @@ namespace Client::FrontEnd::In
 {
 namespace
 {
-// La versión del saludo como texto para el log: viene del servidor, y un byte que no se ve (un \0,
-// un salto de línea) sale como '?', así la línea sigue siendo una.
+// The hello's version as text for the log: it comes from the server, and an unprintable byte (a \0, a newline) becomes
+// '?', so the line stays one.
 std::string VersionText(const std::array<char, Protocol::Session::VersionSize>& version)
 {
     std::string text(version.begin(), version.end());
@@ -48,8 +48,8 @@ std::string VersionText(const std::array<char, Protocol::Session::VersionSize>& 
     return text;
 }
 
-// 0x4aec13..0x4aec8d: CreateFileA para leer, GetFileSize y un ReadFile del archivo entero. Vacío si no
-// se abre (el CreateFileA que falla en 0x4aec26: tampoco abre una carpeta) o no se lee entero.
+// 0x4aec13..0x4aec8d: CreateFileA for reading, GetFileSize and one ReadFile of the whole file. Empty if it does not
+// open (the CreateFileA that fails at 0x4aec26: a folder does not open either) or is not read whole.
 std::optional<std::vector<std::byte>> ReadWholeFile(const std::filesystem::path& path)
 {
     std::error_code error;
@@ -72,14 +72,14 @@ std::optional<std::vector<std::byte>> ReadWholeFile(const std::filesystem::path&
     return image;
 }
 
-// 0x4c1e2c..0x4c1e59: sin mirar el resultado, la versión ni el estado, la clave del jugador (0x57678bc), 0x412bb0 y
-// 0x447ae0. 0x412bb0 sale sin nada si no hay un B1 00 pendiente; con uno, 0x510f70(−1) y 0x4c2480 (el mundo, con sus
-// dos C1 03 31) y el B1 01 con la cuenta, el nombre del elegido (+0xc del objeto de 0x6eed7c, o "" de 0x6b85ec), los
-// códigos y el tick, cifrado como C3. 0x447ae0 vacía las 2000 entradas de la caché de las marcas de los gremios
-// (0x787aa48, de a 0x58) y +4 de 0x723c58, conservando los nombres y las marcas.
+// 0x4c1e2c..0x4c1e59: without looking at the result, the version or the state, the player's key (0x57678bc), 0x412bb0
+// and 0x447ae0. 0x412bb0 returns with no pending B1 00; with one, 0x510f70(−1) and 0x4c2480 (the world, with its two
+// C1 03 31) and the B1 01 with the account, the chosen one's name (+0xc of 0x6eed7c's object, or 0x6b85ec's ""), the
+// codes and the tick, encrypted as C3. 0x447ae0 clears the 2000 entries of the guild mark cache (0x787aa48, 0x58 each)
+// and +4 of 0x723c58, keeping the names and the marks.
 void OnGameHelloAfterLogin(const Network::Packet& packet, LoginFlow& flow, ISessionLink& session)
 {
-    // 0x4c1e2c: este camino no lee ni el resultado ni la versión, sólo pkt[5..6].
+    // 0x4c1e2c: this path reads neither the result nor the version, only pkt[5..6].
     const auto bytes = packet.Bytes();
     if (bytes.size() < 7)
     {
@@ -97,7 +97,7 @@ void OnGameHelloAfterLogin(const Network::Packet& packet, LoginFlow& flow, ISess
     const std::string name = chosen != nullptr ? Network::TextField(chosen->name) : std::string{};
     if (!session.Apply(WorldStep::JoinTheMapServer))
         return;
-    // 0x4133cb: el reloj se lee después del reseteo y sus dos cierres, antes del relleno y el serial.
+    // 0x4133cb: the clock is read after the reset and its two closes, before the padding and the serial.
     auto auth = Protocol::Session::WriteMapServerAuth(
         Protocol::Session::MapServerAuth{.account = flow.account,
                                          .character = name,
@@ -120,7 +120,7 @@ void OnGameHelloAfterLogin(const Network::Packet& packet, LoginFlow& flow, ISess
 
 void ReturnToServerList(bool encrypted, LoginFlow& flow, ISessionLink& session)
 {
-    // 0x4c275c: en escena 5 la limpieza precede incluso al rechazo por falta de cifrado.
+    // 0x4c275c: in scene 5 the cleanup comes even before the rejection for lack of encryption.
     if (!session.Apply(WorldStep::CleanUpForTheServerList))
         return;
     if (!encrypted)
@@ -130,7 +130,7 @@ void ReturnToServerList(bool encrypted, LoginFlow& flow, ISessionLink& session)
         session.Send(Protocol::Session::WriteClearLogoutReport());
         return;
     }
-    // 0x4c2f0a: cierre explícito, sin procesar el Closed ni otros paquetes del mismo lote.
+    // 0x4c2f0a: an explicit close, without handling the Closed or the batch's other packets.
     session.Close();
     if (!session.Apply(WorldStep::ReturnToServerList))
         return;
@@ -140,17 +140,16 @@ void ReturnToServerList(bool encrypted, LoginFlow& flow, ISessionLink& session)
     flow.deleteResult.reset();
     flow.deletingSlot.reset();
     flow.loginResult.reset();
-    session.SetState(FrontEnd::SessionState::Idle); // 0x4c2f40: estado 0; LoginScene::Enter inicia la conexión al CS.
+    session.SetState(FrontEnd::SessionState::Idle); // 0x4c2f40: state 0; LoginScene::Enter connects to the CS.
     session.Log().Info(
         "el GameServer ordenó volver a los servidores (F1 02 con 2): se cierra el GS y se vuelve al login");
 }
 
-// 0x4c2f5b: sin cifrar, el F1 03 00 F1 y nada más (Q-C211). Cifrado, 0x4c3626..0x4c390f: la sesión limpia el
-// juego y deja la escena 4; el F3 00 sale en 0x4c3653..0x4c38e4 con el estado 0x32, que 0x4c3900 baja
-// a 0 (la escena espera la lista mientras esté antes de 0x33: 06, "La vuelta a la selección"); y 0x4c2480
-// manda el C1 03 31 de 0x419900 y, con la caja de 0x723c80 vacía, el de 0x4499b0 (Q-C214). El orden en el
-// cable es ese; lo del mundo no gasta nada que dependa de los paquetes. La lista vieja y la elección se
-// olvidan: la nueva las reemplaza (0x4c20a0), y hasta que llegue no hay qué elegir.
+// 0x4c2f5b: in clear, the F1 03 00 F1 and nothing else (Q-C211). Encrypted, 0x4c3626..0x4c390f: the session clears the
+// game and leaves scene 4; the F3 00 goes out at 0x4c3653..0x4c38e4 with state 0x32, which 0x4c3900 lowers to 0 (the
+// scene waits for the list while before 0x33: 06, "La vuelta a la selección"); and 0x4c2480 sends 0x419900's C1 03 31
+// and, with 0x723c80's box empty, 0x4499b0's (Q-C214). That is the wire order. The old list and choice are forgotten:
+// the new one replaces them (0x4c20a0), and until it arrives there is nothing to choose.
 void ReturnToSelection(bool encrypted, LoginFlow& flow, ISessionLink& session)
 {
     if (!encrypted)
@@ -168,7 +167,7 @@ void ReturnToSelection(bool encrypted, LoginFlow& flow, ISessionLink& session)
     flow.characters.reset();
     flow.chosenSlot.reset();
     session.Send(Protocol::FrontEnd::WriteCharacterListRequest());
-    // 0x4c3900 precede al reset; sus envíos31 se producen desde el mundo en sus sitios nativos.
+    // 0x4c3900 comes before the reset; its 31s are sent by the world from their own places.
     session.SetState(FrontEnd::SessionState::WaitingCharacterList);
     static_cast<void>(session.Apply(WorldStep::ResetSelectionWorld));
 }
@@ -196,9 +195,8 @@ std::optional<std::string> TakeAccountReply(AccountReplyReader read, std::string
 }
 } // namespace
 
-// 0x4c1e20 muestra "Connectting error" con otro resultado y "Version dismatch" con otra versión,
-// aunque el resultado tampoco sea 1. Acá el resultado se mira primero: un saludo rechazado no
-// llega a comparar la versión.
+// 0x4c1e20 shows "Connectting error" with another result and "Version dismatch" with another version, even when the
+// result is not 1 either. MuRet checks the result first: a refused hello never compares the version.
 void OnGameHello(const Network::Packet& packet, LoginFlow& flow, ISessionLink& session)
 {
     if (flow.loginSent)
@@ -223,7 +221,7 @@ void OnGameHello(const Network::Packet& packet, LoginFlow& flow, ISessionLink& s
         session.Fail(FrontEnd::SessionFailure::HelloRejected);
         return;
     }
-    // 0x4c1ec0 guarda la clave con el resultado 1, antes de comparar la versión.
+    // 0x4c1ec0 keeps the key with result 1, before comparing the version.
     flow.playerIndex = hello.Value().playerIndex;
     const std::string_view version(hello.Value().version.data(), hello.Value().version.size());
     if (version != Protocol::Session::ClientVersion)
@@ -233,7 +231,7 @@ void OnGameHello(const Network::Packet& packet, LoginFlow& flow, ISessionLink& s
         session.Fail(FrontEnd::SessionFailure::VersionMismatch);
         return;
     }
-    // 0x4c1e20 abre la ventana de la cuenta con el GS ya conectado (DAT_057678c0 en 2).
+    // 0x4c1e20 opens the account window with the GS already connected (DAT_057678c0 at 2).
     session.Log().Info("el GameServer saludó: se espera la cuenta y la clave");
     session.SetState(FrontEnd::SessionState::WaitingCredentials);
 }
@@ -254,7 +252,7 @@ void OnLoginResult(const Network::Packet& packet, LoginFlow& flow, ISessionLink&
     flow.loginResult = result.Value();
     if (result.Value() != Protocol::Session::LoginAccepted)
     {
-        // El GS queda abierto: el aviso de la escena, y otra vez la cuenta (0x643560).
+        // The GS stays open: the scene's warning, and the account again (0x643560).
         session.Log().Warning("el GameServer rechazó el login (resultado {}): se espera otra vez la cuenta y la clave",
                               result.Value());
         session.SetState(FrontEnd::SessionState::WaitingCredentials);
@@ -262,13 +260,13 @@ void OnLoginResult(const Network::Packet& packet, LoginFlow& flow, ISessionLink&
     }
     session.Log().Info("el GameServer aceptó el login");
     session.SetState(FrontEnd::SessionState::LoggedIn);
-    // 0x4ad100 manda uno inmediato, sin reiniciar el timer 1000 (04 § El flujo de conexión).
+    // 0x4ad100 sends one at once, without restarting the 1000 timer (04 § El flujo de conexión).
     session.SendKeepalive();
 }
 
-// 0x412b30: guarda el movimiento (0x412aa0) y, con [0x5767928] distinto de 0, cierra el GameServer (0x4c1680), guarda
-// las opciones y las macros (el mundo), espera 20 ms (Sleep) y conecta con el host y el puerto del paquete (0x4c1340,
-// que pone [0x5767918] en 1 si conectó). En cualquier estado, como el original.
+// 0x412b30: saves the movement (0x412aa0) and, with [0x5767928] non-zero, closes the GameServer (0x4c1680), saves the
+// options and macros (the world), waits 20 ms (Sleep) and connects to the packet's host and port (0x4c1340, which sets
+// [0x5767918] to 1 if it connected). In any state, like the original.
 void OnMapServerMove(const Network::Packet& packet, LoginFlow& flow, ISessionLink& session)
 {
     auto move = Protocol::Session::ReadMapServerMove(packet);
@@ -288,11 +286,11 @@ void OnMapServerMove(const Network::Packet& packet, LoginFlow& flow, ISessionLin
     {
         return;
     }
-    session.SleepFor(std::chrono::milliseconds(20)); // 0x412b72: Sleep(20), aun antes de leer el host.
+    session.SleepFor(std::chrono::milliseconds(20)); // 0x412b72: Sleep(20), even before reading the host.
     if (!flow.mapServerMove->hostEnds)
     {
-        // Sin un 0 en los 0x24 bytes, 0x4c1340 lee el host fuera del objeto (Q-C1402): no se conecta, y el socket ya
-        // está cerrado como en el original.
+        // Without a 0 in the 0x24 bytes, 0x4c1340 reads the host past the object (Q-C1402): no connection, and the
+        // socket is already closed as in the original.
         session.Log().Warning(
             "el cambio de servidor del mapa (B1 00) trae un host sin terminar: no se conecta (Q-C1402)");
         session.Fail(FrontEnd::SessionFailure::GameServerLost);
@@ -303,12 +301,10 @@ void OnMapServerMove(const Network::Packet& packet, LoginFlow& flow, ISessionLin
     session.SetState(FrontEnd::SessionState::ConnectingGameServer);
 }
 
-// 0x4c2710 no mira el estado ni la escena para el 0: SendMessageA(WM_DESTROY) en 0x4c391b, y el
-// WM_DESTROY cierra el socket con un RST y vacía la cola de paquetes (0x4e8380), y hace
-// PostQuitMessage. Acá se acepta en cualquier estado con el GS, como el original, aunque el GS
-// solo la manda con el login aceptado (su cuenta corre con Connected >= 2). La conexión se cierra
-// sin el Closed, y lo que quede del lote (otro paquete, o el cierre del GS si llegó en la misma
-// lectura) no se recorre (Q-C106). El 1 tampoco mira el estado ni la escena (ReturnToSelection).
+// 0x4c2710 checks neither the state nor the scene for the 0: SendMessageA(WM_DESTROY) at 0x4c391b, whose WM_DESTROY
+// closes the socket with an RST, empties the packet queue (0x4e8380) and posts PostQuitMessage. Accepted in any state
+// with the GS, like the original, though the GS only sends it after an accepted login. The connection closes without
+// the Closed, and the rest of the batch is not walked (Q-C106). The 1 checks neither either (ReturnToSelection).
 void OnLogoutResult(const Network::Packet& packet, LoginFlow& flow, ISessionLink& session)
 {
     const auto result = Protocol::Session::ReadLogoutResult(packet);
@@ -317,7 +313,7 @@ void OnLogoutResult(const Network::Packet& packet, LoginFlow& flow, ISessionLink
         session.Log().Warning("se ignora la orden de salida del GameServer (F1 02): {}", Unreadable);
         return;
     }
-    session.ClearTheLogoutRequest(); // 0x4c273f, antes del switch y del guard de cifrado.
+    session.ClearTheLogoutRequest(); // 0x4c273f, before the switch and the encryption guard.
     if (result.Value() == Protocol::Session::LogoutReturnsToSelection)
     {
         ReturnToSelection(packet.WasDecrypted(), flow, session);
@@ -330,7 +326,7 @@ void OnLogoutResult(const Network::Packet& packet, LoginFlow& flow, ISessionLink
     }
     if (result.Value() != Protocol::Session::LogoutQuitsTheGame)
     {
-        // Con otro resultado, el original no hace nada.
+        // With another result, the original does nothing.
         session.Log().Warning("se ignora la orden de salida del GameServer (F1 02 con {}): motivo desconocido",
                               result.Value());
         return;
@@ -341,11 +337,10 @@ void OnLogoutResult(const Network::Packet& packet, LoginFlow& flow, ISessionLink
     session.SetState(FrontEnd::SessionState::QuitOrdered);
 }
 
-// 0x4e2b10 → 0x4e16c0, sin guarda de escena, de estado ni del cifrado: la clave, la imagen del
-// ejecutable que nombra la línea de comandos (0x4ad4a0) y la suma, que vuelve como C3. El GS la
-// espera tres segundos (gObjSecondProc) y si no llega cierra la conexión. El original primero prueba
-// abrirlo para escribir (0x4ad51b) y, si puede, arma otro paquete (la protección, fuera de alcance):
-// un ejecutable en uso no se abre así en Windows, y MuRet sólo lo lee (Q-C319).
+// 0x4e2b10 then 0x4e16c0, with no scene, state or encryption guard: the key, the image of the executable the command
+// line names (0x4ad4a0) and the sum, sent back as C3. The GS waits three seconds for it (gObjSecondProc) and closes the
+// connection if it does not come. The original first tries to open it for writing (0x4ad51b) and, if it can, builds
+// another packet (the protection, out of scope): a running executable does not open so on Windows (Q-C319).
 void OnMainCheck(const Network::Packet& packet, LoginFlow&, ISessionLink& session)
 {
     const auto key = Protocol::Session::ReadMainCheckKey(packet);

@@ -73,7 +73,7 @@ TEST(AsciiTest, TheNeighboursOfTheLettersDoNotFold)
     }
 }
 
-// 0xC1 (Latin-1's Á) is not 0xE1 (á).
+// 0xC1 (Latin-1's "Á") is not 0xE1 ("á").
 TEST(AsciiTest, BytesFrom0x80AreComparedAsTheyAre)
 {
     for (int value = 0x80; value <= 0xFF; ++value)

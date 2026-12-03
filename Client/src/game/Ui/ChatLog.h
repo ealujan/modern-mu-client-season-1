@@ -30,7 +30,7 @@ inline constexpr std::int32_t ChatLogId = 9;
 // +4 (strncpy of 0xb) and +0xf (0x100). An 11-byte name is left without '\0' and is read followed by the text.
 inline constexpr std::size_t ChatNameBytes = 0xb;
 inline constexpr std::size_t ChatTextBytes = 0x100;
-// +0x140: 5 palabras de 0x100 bytes.
+// +0x140: 5 words of 0x100 bytes.
 inline constexpr std::size_t ChatFilterWords = 5;
 // 0x45dc40: the sum of the 5 words' lengths has to stay below 31.
 inline constexpr std::size_t ChatFilterTotalBytes = 0x1f;

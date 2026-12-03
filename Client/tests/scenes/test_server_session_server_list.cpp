@@ -28,9 +28,9 @@
 #include <string_view>
 #include <vector>
 
-// The ConnectServer's flow through ServerSession (FrontEnd/In/ServerListReplies.cpp): the hello, the server list,
-// the choice, the GameServer's address and the credits, over a real Connection and a FakeSocket. The bytes are 04's
-// (El flujo de conexión), written by hand, and the addresses arbitrary: the FakeSocket does not connect.
+// The ConnectServer's flow through ServerSession (FrontEnd/In/ServerListReplies.cpp): the hello, the server list, the
+// choice, the GameServer's address and the credits, over a real Connection and a FakeSocket. The bytes are 04's ("El
+// flujo de conexión"), written by hand, and the addresses arbitrary: the FakeSocket does not connect.
 namespace
 {
 using Client::Core::LogLevel;

@@ -9,8 +9,7 @@
 
 #include <gtest/gtest.h>
 
-// El estado de PK de un personaje (F3 08, S->C), 0x4d3b50: la clave en pkt[4..5], el byte alto primero, y el estado en
-// pkt[6].
+// A character's PK state (F3 08, S to C), 0x4d3b50: the key at pkt[4..5], high byte first, and the state at pkt[6].
 namespace
 {
 using Client::Network::ProtocolError;
@@ -27,7 +26,7 @@ TEST(PkLevelProtocolTest, ReadsTheKeyBigEndianAndTheLevel)
     EXPECT_EQ(read.Value().level, 5);
 }
 
-// 0x4d3b5f..0x4d3b86 lee pkt[4], pkt[5] y pkt[6]: sin los siete bytes, TooShort; otro subcódigo, WrongPacket.
+// 0x4d3b5f..0x4d3b86 reads pkt[4], pkt[5] and pkt[6]: without the seven bytes, TooShort; another subcode, WrongPacket.
 TEST(PkLevelProtocolTest, NeedsSevenBytesAndTheSubcode08)
 {
     EXPECT_EQ(ErrorOf(Player::ReadPkLevel(PacketOf(Bytes({0xc1, 0x06, 0xf3, 0x08, 0x12, 0x34})))),

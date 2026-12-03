@@ -26,8 +26,8 @@ class GameT16TerrainContract : public Client::Tests::GoldenDataTest, public ::te
 {
 };
 
-// Lector y picking del terreno real: NO afirma que se cargue o camine la escena correspondiente.
-// Conserva las filas 5/35 como falta de archivos y permite estudiar 30/34 sin inventar su selector .att.
+// Reader and picking of the real terrain: it does NOT claim that the matching scene loads or walks. It keeps rows 5/35
+// as missing files and lets 30/34 be studied without inventing their .att selector.
 TEST_P(GameT16TerrainContract, ArchivedCornersFeedPickingAndHeightWithoutClaimingACompleteScene)
 {
     const auto map = static_cast<std::uint8_t>(GetParam());
@@ -42,7 +42,7 @@ TEST_P(GameT16TerrainContract, ArchivedCornersFeedPickingAndHeightWithoutClaimin
     ASSERT_TRUE(terrain.HasValue()) << terrain.Error();
     const auto& attributes = *terrain.Value().attributes;
     const auto& heights = *terrain.Value().heights;
-    // Interior 012 con pesos 1/4, 1/2, 1/4: un oráculo geométrico independiente del picker.
+    // Interior 012 with weights 1/4, 1/2, 1/4: a geometric oracle independent of the picker.
     constexpr std::uint8_t X = 13;
     constexpr std::uint8_t Y = 13;
     constexpr float HitX = 1375;
@@ -68,7 +68,7 @@ TEST_P(GameT16TerrainContract, ArchivedCornersFeedPickingAndHeightWithoutClaimin
         z[i] = (attributes.cells[triangle[i]] & Client::Terrain::FixedHeightBit) != 0 ? view.fixedHeight
                                                                                       : heights.cells[triangle[i]];
     EXPECT_NEAR(state.hit.z, (z[0] + 2 * z[1] + z[2]) / 4, 0.0002);
-    // En un vértice, la altura bilineal tiene un oráculo exacto aun si difiere de la triangulación.
+    // At a vertex, the bilinear height has an exact oracle even if it differs from the triangulation.
     constexpr float InsideVertexBias = 0.01f;
     const float vertexX = static_cast<float>(X) * 100 + InsideVertexBias;
     const float vertexY = static_cast<float>(Y) * 100 + InsideVertexBias;

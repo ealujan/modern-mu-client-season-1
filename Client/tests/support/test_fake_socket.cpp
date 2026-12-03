@@ -15,7 +15,7 @@
 #include <optional>
 #include <span>
 
-// Client::Tests::FakeSocket: el ISocket falso de los tests de la red (el plan de la CL4, CL4.1).
+// Client::Tests::FakeSocket: the fake ISocket of the network tests (CL4's plan, CL4.1).
 namespace
 {
 using Client::Network::ConnectProgress;
@@ -27,7 +27,7 @@ using Client::Tests::SameBytes;
 
 constexpr std::uint16_t AnyPort = 44405;
 
-// Conectado en el StartConnect, sin PollConnect.
+// Connected in StartConnect, without PollConnect.
 void Connect(FakeSocket& socket)
 {
     ASSERT_EQ(socket.StartConnect("127.0.0.1", AnyPort).Value(), ConnectProgress::Connected);
@@ -73,7 +73,7 @@ TEST(FakeSocketTest, WritesDownEachConnectAndClose)
     EXPECT_EQ(socket.closes, 1);
 }
 
-// Como SystemSocket: el resultado final del connect se repite.
+// Like SystemSocket: the connect's final result repeats.
 TEST(FakeSocketTest, AFailedConnectStaysFailed)
 {
     FakeSocket socket;
@@ -83,16 +83,16 @@ TEST(FakeSocketTest, AFailedConnectStaysFailed)
     EXPECT_EQ(socket.StartConnect("127.0.0.1", AnyPort).Value(), ConnectProgress::InProgress);
     EXPECT_EQ(socket.PollConnect().Value(), ConnectProgress::InProgress);
     EXPECT_EQ(ErrorOf(socket.PollConnect()), SocketError::Refused);
-    // Lo guardado no es el guion: cambiarlo después no cambia lo que terminó.
+    // What was kept is not the script: changing it afterwards does not change what finished.
     socket.connectResult.reset();
     EXPECT_EQ(ErrorOf(socket.PollConnect()), SocketError::Refused);
     EXPECT_EQ(ErrorOf(socket.Receive(std::span<std::byte>())), SocketError::Closed);
-    // Un Refused deja el socket hasta Close, como SystemSocket.
+    // A Refused keeps the socket until Close, like SystemSocket.
     EXPECT_TRUE(socket.IsOpen());
 }
 
-// Como SystemSocket: un nombre que no resuelve falla en el StartConnect, aunque el guion pida
-// PollConnect en curso, y no deja un socket abierto.
+// Like SystemSocket: a name that does not resolve fails in StartConnect, even if the script asks for PollConnect in
+// progress, and leaves no socket open.
 TEST(FakeSocketTest, AnUnresolvedHostIsNotOpen)
 {
     FakeSocket socket;
@@ -103,7 +103,7 @@ TEST(FakeSocketTest, AnUnresolvedHostIsNotOpen)
     EXPECT_FALSE(socket.IsOpen());
     EXPECT_EQ(ErrorOf(socket.PollConnect()), SocketError::ResolveFailed);
 
-    // Otro StartConnect no cierra nada: no había un socket.
+    // Another StartConnect closes nothing: there was no socket.
     socket.connectResult.reset();
     socket.pollsUntilConnected = 0;
     EXPECT_EQ(socket.StartConnect("127.0.0.1", AnyPort).Value(), ConnectProgress::Connected);
@@ -153,7 +153,7 @@ TEST(FakeSocketTest, ASendLimitOfNulloptTakesNothingAndAnErrorIsOnce)
     EXPECT_TRUE(SameBytes(socket.sent, packet));
 }
 
-// Un error en el guion de sendLimits sale en su turno, después de los Send de antes.
+// An error in the sendLimits script comes out in its turn, after the earlier Sends.
 TEST(FakeSocketTest, AScriptedSendErrorComesInItsTurn)
 {
     FakeSocket socket;
@@ -167,8 +167,8 @@ TEST(FakeSocketTest, AScriptedSendErrorComesInItsTurn)
     EXPECT_TRUE(SameBytes(socket.sent, Bytes({1, 2, 1, 2, 3})));
 }
 
-// Lo que tarda el resolver, para los tests de la Connection: el hook corre al principio de cada
-// StartConnect, como el resolver, que va antes que todo.
+// How long the resolver takes, for the Connection's tests: the hook runs at the start of each StartConnect, like the
+// resolver, which goes before everything.
 TEST(FakeSocketTest, RunsItsHookInsideStartConnect)
 {
     FakeSocket socket;

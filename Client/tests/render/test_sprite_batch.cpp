@@ -60,7 +60,7 @@ constexpr TextureSlot SlotB{0x16};
 
 // The two login backgrounds, 0x621b60(0x15, 0, 25, 320, 320, 0, 0, 1, 1, 1, 1, 0) and 0x16 at x = 320, and the two
 // sands, 0x622000(0x5c2, 0, 25, 640, 430, u, 0, 0.3, 0.3) and 0x622000(0x5c3, 0, 25, 640, 430, u, 0, 3, 2), with the
-// clock's u at 0 (06 § El login, el dibujo).
+// clock's u at 0 (06 § «El login, el dibujo»).
 constexpr OriginalQuad LoginLeftBackground{
     .slot = {0x15}, .x = 0, .y = 25, .width = 320, .height = 320, .scaleSize = true, .scalePosition = true};
 constexpr OriginalQuad LoginRightBackground{
@@ -649,7 +649,7 @@ TEST(SpriteBatchTest, BeginEmptiesTheFrameAndKeepsTheState)
     EXPECT_FALSE(batch.Commands()[0].alphaTest);
 }
 
-// A new batch starts like the login (06 § El login, el dibujo): normal blend with alpha test, texture on and white.
+// A new batch starts like the login (06 § «El login, el dibujo»): normal blend with alpha test, texture on and white.
 TEST(SpriteBatchTest, StartsLikeTheLogin)
 {
     SpriteBatch batch;

@@ -14,7 +14,7 @@
 
 #include <gtest/gtest.h>
 
-// Client::Protocol::Pets, el pedido de la información de una mascota (A9), C->S.
+// Client::Protocol::Pets, the request for a pet's information (A9), C to S.
 namespace
 {
 using Client::Network::Delivery;
@@ -28,8 +28,8 @@ using Client::Protocol::Pets::WritePetInfoRequest;
 using Client::Tests::Bytes;
 using Client::Tests::SameBytes;
 
-// El del ConnectServer (04 § El flujo de conexión): C1 06 A9 00 00 01, que con el XOR32 llega al
-// cable como C1 06 A9 20 9C 2F, en claro.
+// The ConnectServer's (04 § El flujo de conexión): C1 06 A9 00 00 01, which with the XOR32 reaches the wire as C1 06 A9
+// 20 9C 2F, in clear.
 TEST(PetInfoTest, WritesTheBytesOfTheWire)
 {
     const Outgoing request = WritePetInfoRequest(LoginScenePetInfoRequest);
@@ -39,9 +39,8 @@ TEST(PetInfoTest, WritesTheBytesOfTheWire)
     EXPECT_TRUE(SameBytes(Xor32Decode(request.packet).Bytes(), Bytes({0xC1, 0x06, 0xA9, 0x00, 0x00, 0x01})));
 }
 
-// La mascota, el lugar y la casilla, en ese orden: con tres valores distintos, uno cambiado de
-// lugar se ve. El otro es el del GameServer (0x424230), el caballo oscuro en la casilla de la
-// mascota, que sale en la CL8.
+// The pet, the place and the slot, in that order: with three different values, one swapped is seen. The other is the
+// GameServer's (0x424230), the dark horse in the pet's slot, which comes in CL8.
 TEST(PetInfoTest, PutsEachFieldAtItsOffset)
 {
     const Outgoing distinct = WritePetInfoRequest({0x11, 0x22, 0x33});
@@ -51,8 +50,8 @@ TEST(PetInfoTest, PutsEachFieldAtItsOffset)
     EXPECT_TRUE(SameBytes(Xor32Decode(horse.packet).Bytes(), Bytes({0xC1, 0x06, 0xA9, 0x01, 0x00, 0x08})));
 }
 
-// 0x4e4ca1..0x4e4cb8: la respuesta, con la mascota, la clase, la casilla y el nivel de pkt[3] a pkt[6] y la experiencia
-// en el DWORD de pkt[8], little endian; pkt[7] no lo lee nadie (CL9 hito 4).
+// 0x4e4ca1..0x4e4cb8: the reply, with the pet, the class, the slot and the level from pkt[3] to pkt[6] and the
+// experience in the DWORD at pkt[8], little endian; nobody reads pkt[7] (CL9 milestone 4).
 TEST(PetInfoTest, TheReplyReadsEachFieldAndTheExperienceInLittleEndian)
 {
     const auto reply = Client::Protocol::Pets::ReadPetInfoReply(

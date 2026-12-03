@@ -316,7 +316,7 @@ TEST_F(CrywolfInterfaceTest, TheClockCountsTheMinutesLeftAndTheSecondsGone)
     tickCount += 100;
     Frame();
     EXPECT_EQ(Ui().dword723bfc, 1);
-    // 11 minutos pasados de 10: −1 + 60.
+    // 11 minutes elapsed of 10: −1 + 60.
     tickCount = 1000 + 11 * 60000;
     Frame();
     EXPECT_EQ(Ui().dword723bf4, 59);

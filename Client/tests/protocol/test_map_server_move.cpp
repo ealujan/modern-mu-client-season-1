@@ -21,9 +21,9 @@
 #include <utility>
 #include <vector>
 
-// El cambio de servidor del mapa (CL9 hito 13): el B1 00 que llega (0x4e5056 → 0x412aa0) y el B1 01 que sale
-// (0x412bb0). El GameServer 0.97 no tiene ninguno: cada byte sale del ASM del cliente (*estático*). La cuenta y el
-// personaje son inventados.
+// The map's server change (CL9 milestone 13): the B1 00 that arrives (0x4e5056 to 0x412aa0) and the B1 01 that leaves
+// (0x412bb0). The GameServer 0.97 has neither: every byte comes from the client's ASM (*static*). The account and the
+// character are made up.
 namespace
 {
 using Client::Network::Delivery;
@@ -44,14 +44,14 @@ using Client::Tests::ErrorOf;
 using Client::Tests::PacketOf;
 using Client::Tests::SameBytes;
 
-// C1 28 B1 00, el host en 16 bytes, el puerto (abajo primero), dos bytes que nadie lee y los 16 de los códigos.
+// C1 28 B1 00, the host in 16 bytes, the port (low byte first), two bytes nobody reads and the 16 of the codes.
 std::vector<std::byte> MovePacket(std::initializer_list<int> host)
 {
     std::vector<std::byte> packet = Bytes({0xc1, 0x28, 0xb1, 0x00});
     std::vector<std::byte> hostBytes = Bytes(host);
     hostBytes.resize(16);
     packet.insert(packet.end(), hostBytes.begin(), hostBytes.end());
-    const std::vector<std::byte> rest = Bytes({0xa5, 0xdb, 0xee, 0xff, // 56229 y los dos sin leer
+    const std::vector<std::byte> rest = Bytes({0xa5, 0xdb, 0xee, 0xff, // 56229 and the two unread
                                                0x01, 0x02, 0x03, 0x04, 0x05, 0x06, 0x07, 0x08, //
                                                0x09, 0x0a, 0x0b, 0x0c, 0x0d, 0x0e, 0x0f, 0x10});
     packet.insert(packet.end(), rest.begin(), rest.end());
@@ -77,7 +77,7 @@ TEST(MapServerMoveTest, ReadsTheHostThePortAndTheCodes)
     }
 }
 
-// Un host de 16 bytes sin 0 sigue en el puerto y los códigos, que son del mismo objeto (0x4c1340 lo toma como texto).
+// A 16-byte host without a 0 runs on into the port and codes, of the same object (0x4c1340 takes it as text).
 TEST(MapServerMoveTest, AHostWithoutZeroRunsIntoThePort)
 {
     std::vector<std::byte> packet = MovePacket({'a', 'b', 'c', 'd', 'e', 'f', 'g', 'h', //
@@ -88,7 +88,7 @@ TEST(MapServerMoveTest, AHostWithoutZeroRunsIntoThePort)
     EXPECT_TRUE(move.hostEnds);
 }
 
-// Sin ningún 0 en los 0x24 bytes, la lectura del original sale del objeto (Q-C1402).
+// Without any 0 in the 0x24 bytes, the original's read goes out of the object (Q-C1402).
 TEST(MapServerMoveTest, NoZeroInThe24BytesLeavesTheHostOpen)
 {
     std::vector<std::byte> packet = MovePacket({'a', 'b', 'c', 'd', 'e', 'f', 'g', 'h', //
@@ -111,7 +111,7 @@ TEST(MapServerMoveTest, ShortOrOtherSubcodeIsRejected)
     EXPECT_EQ(ErrorOf(ReadMapServerMove(PacketOf(Bytes({0xc1, 4, 0xb2, 0})))), ProtocolError::WrongPacket);
 }
 
-// En un C2 el subcódigo es pkt[4], que también es el primer byte del host: solo un host vacío pasa.
+// In a C2 the subcode is pkt[4], which is also the host's first byte: only an empty host passes.
 TEST(MapServerMoveTest, InAC2TheSubcodeIsTheFirstHostByte)
 {
     std::vector<std::byte> packet = MovePacket({0});
@@ -122,12 +122,12 @@ TEST(MapServerMoveTest, InAC2TheSubcodeIsTheFirstHostByte)
     packet[0] = std::byte{0xc2};
     const MapServerMove move = Read(std::move(packet));
     EXPECT_EQ(move.host, "");
-    // El puerto queda un byte más atrás: pkt+0x14 y pkt+0x15 del C2.
+    // The port sits one byte further back: pkt+0x14 and pkt+0x15 of the C2.
     EXPECT_EQ(move.port, 0xa500);
 }
 
-// B1 01 (0x412bb0): C1 45 B1 01, la cuenta con el XOR3 sobre sus 12 bytes, el nombre sin él, los códigos, el tick
-// de abajo primero, la versión y el serial; con el XOR32 y para cifrar como C3.
+// B1 01 (0x412bb0): C1 45 B1 01, the account with the XOR3 over its 12 bytes, the name without it, the codes, the tick
+// low byte first, the version and the serial; with the XOR32 and to encrypt as a C3.
 TEST(MapServerMoveTest, WritesTheAuthWithEachFieldAtItsOffset)
 {
     MapServerCodes codes{};
@@ -144,7 +144,7 @@ TEST(MapServerMoveTest, WritesTheAuthWithEachFieldAtItsOffset)
     const std::span<const std::byte> bytes = plain.Bytes();
     ASSERT_EQ(bytes.size(), 0x45u);
     EXPECT_TRUE(SameBytes(bytes.first(4), Bytes({0xc1, 0x45, 0xb1, 0x01})));
-    // "cuenta7" y cinco 0, con FC CF AB.
+    // "cuenta7" and five 0s, with FC CF AB.
     EXPECT_TRUE(SameBytes(bytes.subspan(4, 12), Bytes({'c' ^ 0xfc, 'u' ^ 0xcf, 'e' ^ 0xab, 'n' ^ 0xfc, 't' ^ 0xcf,
                                                        'a' ^ 0xab, '7' ^ 0xfc, 0xcf, 0xab, 0xfc, 0xcf, 0xab})));
     EXPECT_TRUE(SameBytes(bytes.subspan(16, 12), Bytes({'H', 'a', 'l', 'c', 'o', 'n', 0, 0, 0, 0, 0, 0})));
@@ -154,7 +154,7 @@ TEST(MapServerMoveTest, WritesTheAuthWithEachFieldAtItsOffset)
     EXPECT_TRUE(SameBytes(bytes.subspan(53, 16), BytesOf(ClientSerial)));
 }
 
-// 0x412c1e corta el nombre en 10; la cuenta de más de 10 no entra en sus 12 sin pisar la pila.
+// 0x412c1e cuts the name at 10; an account longer than 10 does not fit in its 12 without overwriting the stack.
 TEST(MapServerMoveTest, CutsTheNameAtTenAndRejectsALongAccount)
 {
     auto written = WriteMapServerAuth({.account = "abcdefghij", .character = "Nombrelargo1"});

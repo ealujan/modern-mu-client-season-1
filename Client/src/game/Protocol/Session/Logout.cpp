@@ -20,7 +20,7 @@ using LogoutResult = Network::Field<std::uint8_t, 4>;
 // It arrives as a C1, already decrypted.
 constexpr Network::PacketLayout LogoutResultLayout{
     {Network::PacketType::C1, JoinOpcode, Join::LogoutSubcode}, LogoutResult::End, 0x4c2710};
-// 0x4c30ce y 0x4c31b9: lo que manda el F1 02 con 1 que llega sin cifrar, el 0 y el F1 de su paquete.
+// 0x4c30ce and 0x4c31b9: what an F1 02 with 1 in clear sends, the 0 and its packet's F1.
 constexpr std::uint8_t ClearLogoutFirst = 0x00;
 constexpr std::uint8_t ClearLogoutHead = Network::ByteOf(JoinOpcode);
 constexpr Network::Opcode WindowCloseOpcode = NpcItemListOpcode;

@@ -30,16 +30,11 @@
 #include <utility>
 #include <vector>
 
-// Los paquetes del login contra el cable del laboratorio (support/WireCapture.h,
-// MU_CLIENT_WIRE_DIR): los C3 que mandó el cliente original, descifrados con Dec1.dat (la clave
-// del servidor) y sin el XOR32, y lo que le contestaron el ConnectServer y el GameServer, leído con
-// Protocol.
-//
-// El cable lleva el login del jugador: estos tests cuentan y miran cabeceras, opcodes, tamaños y la
-// versión, y comparan con SameBytesWithoutValues. De la cuenta, la clave y el serial no se mira
-// nada, y ningún mensaje imprime un byte del cable.
-//
-// El muproxy.log es del build histórico: su versión es 09908, y no la ClientVersion de este.
+// The login's packets against the lab's wire (support/WireCapture.h, MU_CLIENT_WIRE_DIR): the original client's C3s,
+// decrypted with Dec1.dat (the server's key) and without the XOR32, and the ConnectServer's and GameServer's replies,
+// read with Protocol. The wire carries the player's login: these tests count and check headers, opcodes, sizes and the
+// version, and compare with SameBytesWithoutValues. Nothing of the account, password or serial is checked, and no
+// message prints a wire byte. The muproxy.log is the historical build's: its version is 09908, not this ClientVersion.
 namespace
 {
 using Client::Core::ByteReader;
@@ -72,49 +67,48 @@ using Client::Tests::WireDirection;
 
 using ByteVector = std::vector<std::byte>;
 
-// El log que escribió el proxy del laboratorio.
+// The log the lab's proxy wrote.
 constexpr std::string_view CaptureFile = "muproxy.log";
 
-// Los puertos del proxy: delante del ConnectServer y del GameServer del laboratorio.
+// The proxy's ports: in front of the lab's ConnectServer and GameServer.
 constexpr std::uint16_t ConnectServerPort = 44405;
 constexpr std::uint16_t GameServerPort = 55901;
 
-// La máscara de FoxAnti en todo lo que manda el GameServer del laboratorio: cada byte con XOR 0xAA.
+// FoxAnti's mask on everything the lab's GameServer sends: each byte XOR 0xAA.
 constexpr std::byte FoxAntiMask{0xAA};
 
-// Los opcodes y subcódigos que se buscan en el cable (04, "El flujo de conexión").
+// The opcodes and subcodes looked for on the wire (04, "El flujo de conexión").
 constexpr Client::Network::Opcode ConnectOpcode{0xF1};   // F1: saludo, login, cierre y aviso
-constexpr std::uint8_t HelloSubcode = 0x00;              // F1 00, el saludo
-constexpr std::uint8_t LoginSubcode = 0x01;              // F1 01, el login y su respuesta
-constexpr std::uint8_t CloseSubcode = 0x02;              // F1 02, que el research del servidor llama cierre
-constexpr Client::Network::Opcode KeepaliveOpcode{0x0E}; // 0E, el keepalive
+constexpr std::uint8_t HelloSubcode = 0x00;              // F1 00, the hello
+constexpr std::uint8_t LoginSubcode = 0x01;              // F1 01, the login and its reply
+constexpr std::uint8_t CloseSubcode = 0x02;              // F1 02, which the server's research calls close
+constexpr Client::Network::Opcode KeepaliveOpcode{0x0E}; // 0E, the keepalive
 constexpr Client::Network::Opcode ServerListOpcode{0xF4};
-constexpr std::uint8_t ListRequestSubcode = 0x02; // F4 02, pedir la lista, y la del laboratorio
-constexpr std::uint8_t AddressSubcode = 0x03;     // F4 03, elegir y la respuesta
+constexpr std::uint8_t ListRequestSubcode = 0x02; // F4 02, asking for the list, and the lab's list
+constexpr std::uint8_t AddressSubcode = 0x03;     // F4 03, choosing and the reply
 
-// Dónde está el subcódigo en un C1.
+// Where the subcode is in a C1.
 constexpr std::size_t SubcodeOffset = 3;
 
-// Lo que mide el login, dónde lleva la versión, y la del build del muproxy.log.
+// The login's size, where it carries the version, and the muproxy.log build's.
 constexpr std::size_t LoginSize = 49;
 constexpr std::size_t LoginVersionOffset = 28;
 constexpr std::string_view CaptureVersion = "09908";
 
-// Lo que mide un keepalive, y dónde lleva el tick; las dos velocidades van detrás.
+// A keepalive's size, and where it carries the tick; the two speeds follow.
 constexpr std::size_t KeepaliveSize = 12;
 constexpr std::size_t KeepaliveTickOffset = 4;
 
-// Lo que mide el F1 02 que manda el cliente.
+// The size of the F1 02 the client sends.
 constexpr std::size_t CloseSize = 5;
 
-// El GameServer al que manda el ConnectServer del laboratorio.
+// The GameServer the lab's ConnectServer points to.
 constexpr std::string_view GameServerHost = "172.16.198.1";
 
-// El código que llega al ConnectServer en el F4 03: main.exe elige el 400 y FoxAnti le resta 400
-// (04, "F4 03").
+// The code that reaches the ConnectServer in the F4 03: main.exe picks 400 and FoxAnti subtracts 400 (04, "F4 03").
 constexpr std::uint16_t WireServerCode = 0;
 
-// El subcódigo de un C1 sin el XOR32, o std::nullopt si no tiene.
+// A C1's subcode without the XOR32, or std::nullopt if it has none.
 std::optional<std::uint8_t> SubcodeOf(const Packet& plain)
 {
     if (plain.Bytes().size() <= SubcodeOffset)
@@ -145,7 +139,7 @@ protected:
         ASSERT_TRUE(m_dec1.has_value());
     }
 
-    // Los paquetes de un sentido de la conexión `index`, con la máscara `mask` deshecha.
+    // The packets of one direction of connection `index`, with mask `mask` undone.
     std::vector<Packet> PacketsOf(std::size_t index, WireDirection direction, std::byte mask) const
     {
         const std::vector<ByteVector> unmasked = Unmasked(m_connections[index].Reads(direction), mask);
@@ -157,7 +151,7 @@ protected:
     std::optional<DecryptionKey> m_dec1;
 };
 
-// Lo que se encontró en los C3 que mandó el cliente.
+// What was found in the client's C3s.
 struct ClientCounts
 {
     std::size_t f1 = 0;
@@ -167,7 +161,7 @@ struct ClientCounts
     std::size_t keepalives = 0;
 };
 
-// Mira un login: 49 bytes, C1 31 F1 01 y la versión del build del muproxy.log en +28.
+// Checks a login: 49 bytes, C1 31 F1 01 and the muproxy.log build's version at +28.
 void CheckLogin(const Packet& plain, std::size_t index)
 {
     const std::span<const std::byte> bytes = plain.Bytes();
@@ -177,8 +171,8 @@ void CheckLogin(const Packet& plain, std::size_t index)
         << "conexión " << index;
 }
 
-// Mira un keepalive: 12 bytes que empiezan con C1 0C 0E 00 y, con su tick y sus velocidades,
-// WriteKeepalive da los mismos bytes que el cliente original, con el XOR32.
+// Checks a keepalive: 12 bytes starting with C1 0C 0E 00 and, with its tick and speeds, WriteKeepalive gives the
+// original client's bytes, with the XOR32.
 void CheckKeepalive(const Packet& encoded, const Packet& plain, std::size_t index)
 {
     const std::span<const std::byte> bytes = plain.Bytes();
@@ -193,9 +187,9 @@ void CheckKeepalive(const Packet& encoded, const Packet& plain, std::size_t inde
     EXPECT_TRUE(SameBytesWithoutValues(written.packet.Bytes(), encoded.Bytes())) << "conexión " << index;
 }
 
-// Los 183 C3 que mandó el cliente original al GameServer, descifrados y sin el XOR32: 9 son F1, y
-// de ellos 7 son el login, de 49 bytes, y 2 el F1 02, de 5; 156 son el keepalive, de 12. El
-// subcódigo del F1 viaja con el XOR32: se mira después de deshacerlo.
+// The original client's 183 C3s to the GameServer, decrypted and without the XOR32: 9 are F1, of which 7 are the
+// 49-byte login and 2 the 5-byte F1 02; 156 are the 12-byte keepalive. The F1's subcode travels with the XOR32: it is
+// checked after undoing it.
 TEST_F(GoldenLogin, FindsTheLoginsAndKeepalivesThatTheClientSent)
 {
     ClientCounts counts;
@@ -252,9 +246,8 @@ TEST_F(GoldenLogin, FindsTheLoginsAndKeepalivesThatTheClientSent)
     EXPECT_EQ(counts.keepalives, 156u);
 }
 
-// Lo que contestó el GameServer, con el 0xAA deshecho a mano (hasta la CL2.4): en cada una de las 8
-// conexiones lo primero es el saludo, que ReadServerHello lee con el resultado que acepta y la
-// versión 09908, y los 7 logins se aceptan.
+// The GameServer's replies, with the 0xAA undone by hand (until CL2.4): in each of the 8 connections the first is the
+// hello, which ReadServerHello reads with the accepting result and version 09908, and the 7 logins are accepted.
 TEST_F(GoldenLogin, ReadsTheHellosAndLoginResultsOfTheGameServer)
 {
     std::size_t connectionsWithAHelloFirst = 0;
@@ -303,10 +296,9 @@ TEST_F(GoldenLogin, ReadsTheHellosAndLoginResultsOfTheGameServer)
     EXPECT_EQ(accepted, 7u);
 }
 
-// Con el ConnectServer, que va en claro: los 72 pedidos de la lista que mandó el cliente (en 8 de
-// las 64 conexiones salió dos veces) son WriteServerListRequest byte a byte, las 8 elecciones F4 03
-// son WriteServerSelect con el código que deja FoxAnti, y las 8 respuestas F4 03 mandan al
-// GameServer del laboratorio, al puerto del proxy.
+// With the ConnectServer, in clear: the client's 72 list requests (twice in 8 of the 64 connections) are
+// WriteServerListRequest byte by byte, the 8 F4 03 choices are WriteServerSelect with the code FoxAnti leaves, and the
+// 8 F4 03 replies point to the lab's GameServer, at the proxy's port.
 TEST_F(GoldenLogin, AsksForTheListChoosesAndReadsTheAddressLikeTheConnectServer)
 {
     const auto request = WriteServerListRequest();

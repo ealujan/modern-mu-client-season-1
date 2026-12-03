@@ -16,9 +16,8 @@
 #include <utility>
 #include <vector>
 
-// Los paquetes de la batalla del castillo (CL9 hito 13; 04 § Castle Siege, la batalla): B9 01/02/03/05, BA, BB y
-// B2 20. El GameServer 0.97 no tiene Castle Siege: cada byte sale del ASM del cliente (*estático*). Los nombres son
-// inventados.
+// The castle battle's packets (CL9 milestone 13; 04 § «Castle Siege, la batalla»): B9 01/02/03/05, BA, BB and B2 20.
+// The GameServer 0.97 has no Castle Siege: every byte comes from the client's ASM (*static*). The names are made up.
 namespace
 {
 namespace Battle = Client::Protocol::CastleSiege;
@@ -39,7 +38,7 @@ std::optional<ProtocolError> ErrorReading(std::vector<std::byte> bytes)
     return ErrorOf(Battle::ReadCastleBattlePacket(PacketOf(std::move(bytes))));
 }
 
-// B9 01 (0x4e0750): la clave de pkt[4] (arriba) y pkt[5], y el byte de pkt[6].
+// B9 01 (0x4e0750): the key from pkt[4] (high) and pkt[5], and the byte at pkt[6].
 TEST(CastleBattleProtocolTest, NpcLevelReadsTheKeyHighFirstAndTheLevel)
 {
     const auto level = std::get<Battle::NpcLevel>(Read(Bytes({0xc1, 7, 0xb9, 0x01, 0x12, 0x34, 0x05})));
@@ -52,7 +51,7 @@ TEST(CastleBattleProtocolTest, NpcLevelWithoutPkt6IsTooShort)
     EXPECT_EQ(ErrorReading(Bytes({0xc1, 6, 0xb9, 0x01, 0x12, 0x34})), ProtocolError::TooShort);
 }
 
-// En un C2 el subcódigo es pkt[4] y la clave también empieza ahí: lee a desplazamientos fijos.
+// In a C2 the subcode is pkt[4] and the key starts there too: it reads at fixed offsets.
 TEST(CastleBattleProtocolTest, InAC2TheKeyStartsAtTheSubcode)
 {
     const auto level = std::get<Battle::NpcLevel>(Read(Bytes({0xc2, 0, 7, 0xb9, 0x01, 0x80, 0x02})));
@@ -60,7 +59,7 @@ TEST(CastleBattleProtocolTest, InAC2TheKeyStartsAtTheSubcode)
     EXPECT_EQ(level.level, 2);
 }
 
-// B9 02 (0x4e0790): los 32 bytes de pkt[4..0x23], tal cual; los sobrantes se ignoran.
+// B9 02 (0x4e0790): the 32 bytes of pkt[4..0x23], as they are; the leftovers are ignored.
 TEST(CastleBattleProtocolTest, OwnerMarkKeepsThe32PackedBytes)
 {
     std::vector<std::byte> packet = Bytes({0xc1, 0x25, 0xb9, 0x02});
@@ -83,7 +82,7 @@ TEST(CastleBattleProtocolTest, OwnerMarkWithout32BytesIsTooShort)
     EXPECT_EQ(ErrorReading(std::move(packet)), ProtocolError::TooShort);
 }
 
-// B9 03 (0x4e07f0) con pkt[4] distinto de 0: pkt[5] y los dwords de pkt+8, +0xc y +0x10, el byte de abajo primero.
+// B9 03 (0x4e07f0) with pkt[4] other than 0: pkt[5] and the dwords at pkt+8, +0xc and +0x10, low byte first.
 TEST(CastleBattleProtocolTest, HuntZoneInfoReadsEachFieldAtItsOffset)
 {
     const auto info = std::get<Battle::HuntZoneInfo>(Read(Bytes({0xc1, 0x14, 0xb9, 0x03, 0x02, 0x07, 0xaa, 0xbb, //
@@ -97,7 +96,7 @@ TEST(CastleBattleProtocolTest, HuntZoneInfoReadsEachFieldAtItsOffset)
     EXPECT_EQ(info.at10, 0x7fffffffu);
 }
 
-// Con pkt[4] en 0 no lee nada más: un B9 03 de 5 bytes alcanza.
+// With pkt[4] at 0 it reads nothing more: a 5-byte B9 03 is enough.
 TEST(CastleBattleProtocolTest, HuntZoneInfoWithZeroReadsOnlyPkt4)
 {
     const auto info = std::get<Battle::HuntZoneInfo>(Read(Bytes({0xc1, 5, 0xb9, 0x03, 0x00})));
@@ -121,7 +120,7 @@ TEST(CastleBattleProtocolTest, HuntZoneEntryResultReadsPkt4)
     EXPECT_EQ(ErrorReading(Bytes({0xc1, 4, 0xb9, 0x05})), ProtocolError::TooShort);
 }
 
-// 0x4e58b0: el 04 y desde el 06 caen al default (0x4e58c8); el 00 también.
+// 0x4e58b0: 04 and from 06 on fall to the default (0x4e58c8); 00 too.
 TEST(CastleBattleProtocolTest, OtherBattleSubcodesAreWrongPackets)
 {
     for (const int subcode : {0x00, 0x04, 0x06, 0x10, 0xff})
@@ -130,7 +129,7 @@ TEST(CastleBattleProtocolTest, OtherBattleSubcodesAreWrongPackets)
     }
 }
 
-// BA (0x4cf1b0): la clave de pkt[3] y pkt[4] (también en un C2), cuál de pkt[5] y, solo con 0x28, pkt[6].
+// BA (0x4cf1b0): the key from pkt[3] and pkt[4] (in a C2 too), which from pkt[5] and, only with 0x28, pkt[6].
 TEST(CastleBattleProtocolTest, ActorFieldReadsTheValueOnlyWithKind28)
 {
     const auto with = std::get<Battle::ActorField>(Read(Bytes({0xc1, 7, 0xba, 0x02, 0x9a, 0x28, 0x03})));
@@ -146,7 +145,7 @@ TEST(CastleBattleProtocolTest, ActorFieldReadsTheValueOnlyWithKind28)
     EXPECT_EQ(ErrorReading(Bytes({0xc1, 5, 0xba, 0x02, 0x9a})), ProtocolError::TooShort);
 }
 
-// En un C2, pkt[3] es el opcode: la clave sale con él arriba.
+// In a C2, pkt[3] is the opcode: the key comes out with it high.
 TEST(CastleBattleProtocolTest, ActorFieldInAC2ReadsTheSameOffsets)
 {
     const auto field = std::get<Battle::ActorField>(Read(Bytes({0xc2, 0, 7, 0xba, 0x05, 0x28, 0x09})));
@@ -155,7 +154,7 @@ TEST(CastleBattleProtocolTest, ActorFieldInAC2ReadsTheSameOffsets)
     EXPECT_EQ(field.value, 9);
 }
 
-// BB (0x4e0f30): la cuenta de pkt[4] sin signo y las ternas desde pkt+5.
+// BB (0x4e0f30): the count at pkt[4] unsigned and the triples from pkt+5.
 TEST(CastleBattleProtocolTest, MinimapMembersReadsTheTriplesFromPkt5)
 {
     const auto members = std::get<Battle::MinimapMembers>(
@@ -177,12 +176,12 @@ TEST(CastleBattleProtocolTest, MinimapMembersWithZeroIsEmptyAndShortIsTooShort)
     EXPECT_EQ(ErrorReading(Bytes({0xc1, 4, 0xbb, 0x00})), ProtocolError::TooShort);
 }
 
-// B2 20 (0x4e04e0): los 0x1b bytes desde pkt+0 tal cual, con la clave de pkt[4] (arriba) y pkt[5].
+// B2 20 (0x4e04e0): the 0x1b bytes from pkt+0 as they are, with the key from pkt[4] (high) and pkt[5].
 std::vector<std::byte> SwitchHolderPacket(int keyHigh, int keyLow)
 {
     return Bytes({0xc1, 0x1c, 0xb2, 0x20, keyHigh, keyLow, 0x01, 0x02,                         //
                   0x11, 0x22, 0x33, 0x44, 0x55,    0x66,   0x77, 0x88,                         //
-                  'T',  'e',  'r',  'o',  0,       'q',    'w',  'e',  'r', 't', 0x5a, 0x99}); // basura detrás del 0
+                  'T',  'e',  'r',  'o',  0,       'q',    'w',  'e',  'r', 't', 0x5a, 0x99}); // garbage after the 0
 }
 
 TEST(CastleBattleProtocolTest, SwitchHolderKeepsTheFirst1bBytes)
@@ -204,7 +203,7 @@ TEST(CastleBattleProtocolTest, SwitchHolderWithout1bBytesIsTooShort)
     EXPECT_EQ(ErrorReading(std::move(packet)), ProtocolError::TooShort);
 }
 
-// Los otros B2 son del hito 12 (Protocol/CastleSiege.h) o no tienen handler: acá son WrongPacket, como otro opcode.
+// The other B2s are milestone 12's (Protocol/CastleSiege.h) or have no handler: here they are WrongPacket.
 TEST(CastleBattleProtocolTest, OtherOpcodesAndB2SubcodesAreWrongPackets)
 {
     EXPECT_EQ(ErrorReading(Bytes({0xc1, 4, 0xb2, 0x1f})), ProtocolError::WrongPacket);
@@ -213,7 +212,7 @@ TEST(CastleBattleProtocolTest, OtherOpcodesAndB2SubcodesAreWrongPackets)
     EXPECT_EQ(ErrorReading(Bytes({0xc1, 3, 0xb9})), ProtocolError::TooShort);
 }
 
-// Tabla 0x4e6140: todos estos casos tienen lógica de batalla, incluso fuera del mapa 30.
+// Table 0x4e6140: all these cases have battle logic, even outside map 30.
 TEST(CastleBattleProtocolTest, EveryBattleB2EntryReachesItsReader)
 {
     for (const int subcode : {0x11, 0x12, 0x13, 0x14, 0x15, 0x16, 0x17, 0x18, 0x19, 0x1d, 0x1e})
@@ -225,7 +224,7 @@ TEST(CastleBattleProtocolTest, EveryBattleB2EntryReachesItsReader)
     }
 }
 
-// Los rechazos del control de puerta y del dueño no leen los campos que sólo consume el éxito.
+// The gate control's and the owner's refusals do not read the fields only success uses.
 TEST(CastleBattleProtocolTest, RejectedGateAndOwnerMessagesNeedOnlyTheirResult)
 {
     for (const int subcode : {0x11, 0x12, 0x18})
@@ -269,7 +268,7 @@ TEST(CastleBattleProtocolTest, BattleStatusAndTimePreserveRawBytes)
     const auto clock = std::get<Battle::SiegeTime>(Read(Bytes({0xc1, 6, 0xb2, 0x1e, 255, 255})));
     EXPECT_EQ(clock.hours, 255);
     EXPECT_EQ(clock.minutes, 255);
-    // C2: el subcódigo de pkt[4] también es el campo de horas: el handler no desplaza el layout.
+    // C2: pkt[4]'s subcode is also the hours field: the handler does not shift the layout.
     const auto c2Clock = std::get<Battle::SiegeTime>(Read(Bytes({0xc2, 0, 6, 0xb2, 0x1e, 255})));
     EXPECT_EQ(c2Clock.hours, 0x1e);
     EXPECT_EQ(c2Clock.minutes, 255);

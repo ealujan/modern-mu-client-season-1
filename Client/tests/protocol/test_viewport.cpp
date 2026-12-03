@@ -32,7 +32,7 @@ using Client::Tests::Bytes;
 using Client::Tests::ErrorOf;
 using Client::Tests::PacketOf;
 
-// 0x4c8870..0x4c9228: los campos de cada registro del 0x12, con el bit 15 aparte.
+// 0x4c8870..0x4c9228: the fields of each record of the 0x12, with bit 15 apart.
 TEST(ViewportTest, PlayersReadEachRecordAtItsAsmOffsets)
 {
     const std::array<Client::Tests::ViewportPlayerRecord, 2> records{{
@@ -71,11 +71,11 @@ TEST(ViewportTest, PlayersReadEachRecordAtItsAsmOffsets)
     EXPECT_EQ(second.key, 0x7fff);
     EXPECT_FALSE(second.isNew);
     EXPECT_EQ(std::to_integer<char>(second.name[9]), '1');
-    // El paquete entero, para la cola de 0x77f3ba0.
+    // The whole packet, for 0x77f3ba0's queue.
     EXPECT_EQ(read.Value().packet.size(), 5u + 2u * 0x2c);
 }
 
-// El último registro necesita hasta su +0x28 (0x4c8f21): uno más corto no se lee.
+// The last record needs up to its +0x28 (0x4c8f21): a shorter one is not read.
 TEST(ViewportTest, PlayersNeedTheLastByteTheHandlerReads)
 {
     std::vector<std::byte> bytes(5 + 0x29);
@@ -87,7 +87,7 @@ TEST(ViewportTest, PlayersNeedTheLastByteTheHandlerReads)
     bytes.pop_back();
     bytes[2] = std::byte{static_cast<std::uint8_t>(bytes.size())};
     EXPECT_EQ(ErrorOf(ReadPlayers(PacketOf(bytes))), ProtocolError::TooShort);
-    // Un C1 0x12 no es el de 0x4c8860.
+    // A C1 0x12 is not 0x4c8860's.
     EXPECT_EQ(ErrorOf(ReadPlayers(PacketOf(Bytes({0xc1, 5, 0x12, 0, 0})))), ProtocolError::WrongPacket);
 }
 
@@ -98,7 +98,7 @@ TEST(ViewportTest, AnEmptyPlayersPacketHasNoRecords)
     EXPECT_TRUE(read.Value().records.empty());
 }
 
-// 0x4ca7a2: las claves quedan enteras, con el bit 15.
+// 0x4ca7a2: the keys stay whole, with bit 15.
 TEST(ViewportTest, LeaveKeepsTheWholeKeys)
 {
     const std::array<std::uint16_t, 3> keys{0x013d, 0x8123, 0x0007};
@@ -136,7 +136,7 @@ TEST(ViewportTest, TransformedReadsTheTypeAndTheShortRecord)
     EXPECT_EQ(record.directionAndPk, 0x31);
 }
 
-// ADR0017: el45 observado en XP tiene22 bytes de registro; el ASM lee destino y dirección hasta el24.
+// ADR0017: the 45 observed on XP has 22-byte records; the ASM reads target and direction up to 24.
 TEST(ViewportTest, ATransformRecordNeedsItsTargetAndDirectionButNotUnusedPadding)
 {
     const std::array<Client::Tests::TransformedRecordBytes, 1> records{{{.key = 7,
@@ -167,7 +167,7 @@ TEST(ViewportTest, ATransformRecordNeedsItsTargetAndDirectionButNotUnusedPadding
     EXPECT_EQ(read.Value().records[0].directionAndPk, 0x31);
 }
 
-// 0x4c838e: la clave entera; el ítem hasta pkt[10] (el byte 5, el último que lee 0x54b3a0) y el 6 en 0.
+// 0x4c838e: the whole key; the item up to pkt[10] (byte 5, the last one 0x54b3a0 reads) and byte 6 at 0.
 TEST(ViewportTest, EquipmentShownReadsTheWholeKeyAndSixItemBytes)
 {
     const auto read = ReadEquipmentShown(PacketOf(Bytes({0xc1, 11, 0x25, 0x81, 0x02, 1, 2, 3, 4, 5, 6})));
@@ -180,8 +180,8 @@ TEST(ViewportTest, EquipmentShownReadsTheWholeKeyAndSixItemBytes)
               ProtocolError::TooShort);
 }
 
-// 0x4cedd0: la clave entera (0x4cedde..0x4cede8), la skill (0x4ceee4), la cuenta (0x4cefeb) y cada blanco
-// (0x4ceffd..0x4cf007); la celda no la lee nadie. Sin la cuenta o sin el último byte de la última clave, TooShort.
+// 0x4cedd0: the whole key (0x4cedde..0x4cede8), the skill (0x4ceee4), the count (0x4cefeb) and each target
+// (0x4ceffd..0x4cf007); nobody reads the cell. Without the count or without the last byte of the last key, TooShort.
 TEST(ViewportTest, MagicAttackCountReadsTheCasterTheSkillAndTheTargets)
 {
     const std::array<std::uint16_t, 3> targets{0x0102, 0x8003, 0x7fff};
@@ -210,7 +210,7 @@ TEST(ViewportTest, PositionReadsTheKeyAndTheCell)
     EXPECT_EQ(read.Value().y, 201);
     EXPECT_EQ(ErrorOf(ReadPosition(PacketOf(Bytes({0xc1, 6, 0xdf, 0, 1, 2})))), ProtocolError::TooShort);
 }
-// 0x4c9c81..0x4c9cdb: la clave con el bit 15, el tipo alto entero (con sus bits 7 y 4..6) y el tipo de (+2 & 3) y +3.
+// 0x4c9c81..0x4c9cdb: the key with bit 15, the whole high type (bits 7 and 4..6) and the type of (+2 & 3) and +3.
 TEST(ViewportTest, MonstersReadTheTypeFromBothBytes)
 {
     const std::array<Client::Tests::MonsterRecordBytes, 2> records{{{.key = 0x0123,
@@ -242,7 +242,7 @@ TEST(ViewportTest, MonstersReadTheTypeFromBothBytes)
     EXPECT_EQ(read.Value().records[1].type, 3);
 }
 
-// El último registro necesita hasta su +0xc (la dirección) y el 1F hasta +0x16 (el dueño); un C1 no es el del cliente.
+// The last record needs up to its +0xc (the direction) and the 1F up to +0x16 (the owner); a C1 is not the client's.
 TEST(ViewportTest, MonsterPacketsNeedTheLastByteTheHandlerReads)
 {
     std::vector<std::byte> bytes(5 + 0xd);
@@ -266,7 +266,7 @@ TEST(ViewportTest, MonsterPacketsNeedTheLastByteTheHandlerReads)
     EXPECT_EQ(ErrorOf(ReadObjects(PacketOf(Bytes({0xc1, 5, 0x68, 0, 0})))), ProtocolError::WrongPacket);
 }
 
-// 0x4ca0d7..0x4ca10c: el tipo de 16 bits, el PK abajo de la dirección y el dueño en +0xd.
+// 0x4ca0d7..0x4ca10c: the 16-bit type, the PK below the direction and the owner at +0xd.
 TEST(ViewportTest, SummonsReadTheOwner)
 {
     const std::array<Client::Tests::SummonRecordBytes, 1> records{{{.key = 0x0456,
@@ -295,8 +295,8 @@ TEST(ViewportTest, SummonsReadTheOwner)
     EXPECT_EQ(std::to_integer<char>(record.owner[8]), 'o');
 }
 
-// 0x4e09a4..0x4e09b9: el tipo de registro, la clase o el tipo, la clave sin el bit 15, la celda, el equipo y los
-// estados.
+// 0x4e09a4..0x4e09b9: the record's kind, the class or type, the key without bit 15, the cell, the equipment and the
+// states.
 TEST(ViewportTest, ObjectsReadTheKindAndTheEquipment)
 {
     std::array<Client::Tests::ObjectRecordBytes, 1> records{

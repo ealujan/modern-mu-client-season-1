@@ -13,7 +13,7 @@ namespace Client::FrontEnd
 {
 namespace
 {
-// Lo que tiene mal una variable, sin su valor; vacío si sirve.
+// What is wrong with a variable, without its value; empty if it is fine.
 std::string ProblemWith(std::string_view name, const std::optional<std::string>& value)
 {
     if (!value)
@@ -34,11 +34,11 @@ std::string ProblemWith(std::string_view name, const std::optional<std::string>&
 
 std::optional<std::string> SystemEnvironment(std::string_view name)
 {
-    // Pide un nombre terminado en \0.
+    // Asks for a name ended by \0.
     return Core::ReadEnvironmentVariable(std::string(name).c_str());
 }
 
-// Las dos se miran antes de decir nada, así el error nombra todas las que hay que arreglar.
+// Both are checked before reporting, so the error names every one to fix.
 Core::Expected<Credentials, std::string> ReadCredentials(const EnvironmentLookup& lookup)
 {
     std::optional<std::string> account = lookup(AccountVariable);

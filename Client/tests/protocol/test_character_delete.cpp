@@ -19,8 +19,7 @@
 #include <array>
 #include <cstddef>
 
-// Client::Protocol::FrontEnd, borrar un personaje (F3 02: 0x643740 y 0x4e2b10), con un nombre y un
-// código sintéticos.
+// Client::Protocol::FrontEnd, deleting a character (F3 02: 0x643740 and 0x4e2b10), with a synthetic name and code.
 namespace
 {
 using Client::Network::Delivery;
@@ -37,15 +36,15 @@ using Client::Tests::NameBytes;
 using Client::Tests::PacketOf;
 using Client::Tests::SameBytes;
 
-// Un código sintético de 10 bytes, con dos detrás del primer cero: salen como vienen.
+// A synthetic 10-byte code, with two after the first zero: they go out as they are.
 std::array<std::byte, DeleteCodeSize> SyntheticCode()
 {
     return {std::byte{'1'}, std::byte{'2'}, std::byte{'3'}, std::byte{'4'}, std::byte{0},
             std::byte{0},   std::byte{'z'}, std::byte{0},   std::byte{'y'}, std::byte{0}};
 }
 
-// C1 18 F3 02, el nombre del elegido con ceros hasta 10 y los 10 bytes del campo como vienen, con el
-// XOR32 desde el byte 3 y en claro.
+// C1 18 F3 02, the chosen one's name zero-padded to 10 and the field's 10 bytes as they are, with the XOR32 from byte
+// 3, in clear.
 TEST(CharacterDeleteTest, TheRequestIsC118F302WithTheNameAndTheCode)
 {
     const auto request = WriteCharacterDelete(NameBytes("char0001"), SyntheticCode());
@@ -57,7 +56,7 @@ TEST(CharacterDeleteTest, TheRequestIsC118F302WithTheNameAndTheCode)
     EXPECT_FALSE(SameBytes(request.packet.Bytes(), Xor32Decode(request.packet).Bytes())) << "salió sin el XOR32";
 }
 
-// El nombre, hasta su primer cero (el strlen de 0x643740); el código, no.
+// The name, up to its first zero (0x643740's strlen); not the code.
 TEST(CharacterDeleteTest, TheNameGoesUpToItsFirstZero)
 {
     std::array<std::byte, 10> name = NameBytes("abcd");
@@ -69,9 +68,9 @@ TEST(CharacterDeleteTest, TheNameGoesUpToItsFirstZero)
         SameBytes(Xor32Decode(request.packet).Bytes().subspan(4, 10), Bytes({'a', 'b', 'c', 'd', 0, 0, 0, 0, 0, 0})));
 }
 
-// La respuesta es pkt[4], que 0x4e2b10 lee en línea; sin él, TooShort.
-// 0x643740: el texto del campo en un buffer que se vació al abrir, así que lo que no escribió el
-// jugador va en cero; uno vacío se manda igual. Más de 10 bytes no entran (el campo toma 7).
+// The reply is pkt[4], which 0x4e2b10 reads inline; without it, TooShort. 0x643740: the field's text in a buffer
+// cleared on opening, so what the player did not type goes as zero; an empty one is sent all the same. More than 10
+// bytes do not fit (the field takes 7).
 TEST(CharacterDeleteTest, TheCodeIsItsTextAndZeros)
 {
     std::array<std::byte, DeleteCodeSize> expected{};

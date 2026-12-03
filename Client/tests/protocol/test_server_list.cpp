@@ -18,8 +18,8 @@
 #include <cstdint>
 #include <vector>
 
-// Client::Protocol::Session, la lista de servidores: pedirla (F4 02), leerla (F4 06), elegir uno
-// (F4 03) y leer adónde conectarse, con los bytes del cable del 04.
+// Client::Protocol::Session, the server list: asking for it (F4 02), reading it (F4 06), choosing one (F4 03) and
+// reading where to connect, with the wire bytes of 04.
 namespace
 {
 using Client::Network::Delivery;
@@ -37,14 +37,14 @@ using Client::Tests::SameBytes;
 
 using ByteVector = std::vector<std::byte>;
 
-// Lo que mide la cabecera de la lista: C2, el tamaño, F4, 06 y la cantidad.
+// What the list's header measures: C2, the size, F4, 06 and the count.
 constexpr std::size_t ListHeaderSize = 7;
 
-// Una entrada: el código, la carga y un byte que no se lee.
+// An entry: the code, the load and a byte that is not read.
 constexpr std::size_t EntrySize = 4;
 
-// Una lista F4 06 con estas entradas y esta cantidad, que puede no coincidir con las que trae. El
-// cuarto byte de cada entrada va en 0xEE, para ver que no se lee.
+// An F4 06 list with these entries and this count, which may not match the ones it carries. The fourth byte of each
+// entry is 0xEE, to see that it is not read.
 ByteVector ListOf(const std::vector<ServerEntry>& entries, std::uint16_t count)
 {
     const std::size_t size = ListHeaderSize + EntrySize * entries.size();
@@ -58,7 +58,7 @@ ByteVector ListOf(const std::vector<ServerEntry>& entries, std::uint16_t count)
     return bytes;
 }
 
-// El pedido del 04: C1 04 F4 02, en claro, como lo arma 0x4c6070 sin el motor de envío.
+// The request of 04: C1 04 F4 02, in clear, as 0x4c6070 builds it without the send engine.
 TEST(ServerListTest, RequestsTheListInClear)
 {
     const auto request = WriteServerListRequest();
@@ -67,8 +67,7 @@ TEST(ServerListTest, RequestsTheListInClear)
     EXPECT_EQ(request.delivery, Delivery::Clear);
 }
 
-// El de los créditos (0x641203 y 0x63f9a0): C1 04 F4 06, en claro, armado a mano (sin el motor de envío ni
-// rand()).
+// The credits' one (0x641203 and 0x63f9a0): C1 04 F4 06, in clear, built by hand (without the send engine or rand()).
 TEST(ServerListTest, TheCreditsSendF406InClear)
 {
     const auto notice = WriteCreditsNotice();
@@ -77,7 +76,7 @@ TEST(ServerListTest, TheCreditsSendF406InClear)
     EXPECT_EQ(notice.delivery, Delivery::Clear);
 }
 
-// La lista del cable del laboratorio, como la deja FoxAnti: un servidor, el código 400 y carga 0.
+// The list from the lab's wire, as FoxAnti leaves it: one server, code 400 and load 0.
 TEST(ServerListTest, ReadsTheListOfTheWireAfterFoxAnti)
 {
     const auto list =
@@ -89,7 +88,7 @@ TEST(ServerListTest, ReadsTheListOfTheWireAfterFoxAnti)
     EXPECT_EQ(list.Value()[0].load, 0);
 }
 
-// Cada entrada en su orden, con el código en little-endian: 0x01A4 llega como A4 01.
+// Each entry in its order, with the code in little endian: 0x01A4 arrives as A4 01.
 TEST(ServerListTest, ReadsEveryEntryInOrder)
 {
     const std::vector<ServerEntry> entries{{0x0190, 0}, {0x0191, 2}, {0x01A4, 100}};
@@ -105,7 +104,7 @@ TEST(ServerListTest, ReadsEveryEntryInOrder)
     }
 }
 
-// La cantidad va en big-endian, como el tamaño del C2: 01 00 son 256 entradas, y no una.
+// The count is big endian, like the C2's size: 01 00 is 256 entries, not one.
 TEST(ServerListTest, TheCountIsBigEndian)
 {
     const std::vector<ServerEntry> entries(256, ServerEntry{400, 0});
@@ -116,8 +115,8 @@ TEST(ServerListTest, TheCountIsBigEndian)
     EXPECT_EQ(list.Value().size(), 256u);
 }
 
-// Una cantidad que no entra en el paquete es TooShort, también si le falta un byte a la última
-// entrada. FoxAnti ya lo rechaza en el F4 02 (Q-C09), pero la lista se lee sola.
+// A count that does not fit in the packet is TooShort, also when the last entry lacks one byte. FoxAnti already rejects
+// it in the F4 02 (Q-C09), but the list is read alone.
 TEST(ServerListTest, ACountThatDoesNotFitIsTooShort)
 {
     ByteVector oneShort = ListOf({{400, 0}}, 1);
@@ -129,7 +128,7 @@ TEST(ServerListTest, ACountThatDoesNotFitIsTooShort)
     EXPECT_EQ(ErrorOf(ReadServerList(PacketOf(ListOf({}, 0xFFFF)))), ProtocolError::TooShort);
 }
 
-// Sin servidores la lista está vacía, y lo que sobra detrás de la última entrada no se lee.
+// Without servers the list is empty, and what is left after the last entry is not read.
 TEST(ServerListTest, ReadsJustTheEntriesOfTheCount)
 {
     const auto empty = ReadServerList(PacketOf(ListOf({}, 0)));
@@ -142,8 +141,8 @@ TEST(ServerListTest, ReadsJustTheEntriesOfTheCount)
     EXPECT_EQ(first.Value()[0].code, 400);
 }
 
-// Solo se lee la F4 06 que deja FoxAnti: la F4 02 del cable, con la cantidad en un byte, no; ni una
-// F4 06 en un C1, que 0x4c1860 leería corrida un byte.
+// Only the F4 06 that FoxAnti leaves is read: not the wire's F4 02, with the count in one byte; nor an F4 06 in a C1,
+// which 0x4c1860 would read shifted by one byte.
 TEST(ServerListTest, OnlyReadsTheC2F406)
 {
     const ByteVector wire = Bytes({0xC2, 0x00, 0x0A, 0xF4, 0x02, 0x01, 0x00, 0x00, 0x00, 0xCC});
@@ -155,15 +154,15 @@ TEST(ServerListTest, OnlyReadsTheC2F406)
     EXPECT_EQ(ErrorOf(ReadServerList(PacketOf(otherOpcode))), ProtocolError::WrongPacket);
 }
 
-// Sin la cantidad entera, o sin el subcódigo, es TooShort.
+// Without the whole count, or without the subcode, it is TooShort.
 TEST(ServerListTest, AListWithoutItsCountIsTooShort)
 {
     EXPECT_EQ(ErrorOf(ReadServerList(PacketOf(Bytes({0xC2, 0x00, 0x06, 0xF4, 0x06, 0x00})))), ProtocolError::TooShort);
     EXPECT_EQ(ErrorOf(ReadServerList(PacketOf(Bytes({0xC2, 0x00, 0x04, 0xF4})))), ProtocolError::TooShort);
 }
 
-// La elección del 04, antes de FoxAnti: main.exe manda el 400 de la lista, en little-endian y en
-// claro; FoxAnti lo pasa a 00 00 en el cable.
+// The choice of 04, before FoxAnti: main.exe sends the list's 400, in little endian and in clear; FoxAnti turns it into
+// 00 00 on the wire.
 TEST(ServerListTest, SelectsAServerInClear)
 {
     const auto select = WriteServerSelect(400);
@@ -174,8 +173,7 @@ TEST(ServerListTest, SelectsAServerInClear)
     EXPECT_TRUE(SameBytes(other.packet.Bytes(), Bytes({0xC1, 0x06, 0xF4, 0x03, 0x34, 0x12})));
 }
 
-// La respuesta del cable del laboratorio: "172.16.198.1" con cuatro \0, y el puerto 5D DA, que en
-// little-endian es 55901.
+// The reply from the lab's wire: "172.16.198.1" with four \0, and port 5D DA, which in little endian is 55901.
 TEST(ServerListTest, ReadsTheAddressOfTheWire)
 {
     const auto address =
@@ -187,9 +185,9 @@ TEST(ServerListTest, ReadsTheAddressOfTheWire)
     EXPECT_EQ(address.Value().port, 55901);
 }
 
-// Del host se leen los primeros 15 bytes, hasta el primer \0: uno de 16 sin \0 queda en 15, porque
-// el original (0x4e3341) copia pkt[4..18] a un buffer de 16 bytes en 0 y pkt[19] no lo lee; no se
-// sigue en el puerto (Q-C07). Con un \0 en el medio, llega hasta ahí.
+// The host's first 15 bytes are read, up to the first \0: a 16-byte one without \0 stays at 15, because the original
+// (0x4e3341) copies pkt[4..18] to a zeroed 16-byte buffer and does not read pkt[19]; it does not run on into the port
+// (Q-C07). With a \0 in the middle, it goes up to there.
 TEST(ServerListTest, TheHostIsItsFirst15BytesUpToTheFirstNul)
 {
     const auto full =
@@ -206,7 +204,7 @@ TEST(ServerListTest, TheHostIsItsFirst15BytesUpToTheFirstNul)
     EXPECT_EQ(cut.Value().host, "10.0.0.1");
 }
 
-// Sin el puerto entero es TooShort; con un byte de más, se lee igual.
+// Without the whole port it is TooShort; with an extra byte, it reads the same.
 TEST(ServerListTest, AnAddressWithoutItsPortIsTooShort)
 {
     ByteVector address = Bytes({0xC1, 0x16, 0xF4, 0x03, 0x31, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00,
@@ -221,8 +219,8 @@ TEST(ServerListTest, AnAddressWithoutItsPortIsTooShort)
     EXPECT_TRUE(ReadServerAddress(PacketOf(longer)).HasValue());
 }
 
-// Un host cortado antes de sus 16 bytes es TooShort, aunque detrás queden dos bytes que podrían ser
-// un puerto; sin host, también.
+// A host cut before its 16 bytes is TooShort, even if two bytes that could be a port remain after it; without a host,
+// too.
 TEST(ServerListTest, AnAddressWithAShortHostIsTooShort)
 {
     EXPECT_EQ(ErrorOf(ReadServerAddress(PacketOf(Bytes({0xC1, 0x08, 0xF4, 0x03, 0x31, 0x2E, 0x5D, 0xDA})))),
@@ -230,7 +228,7 @@ TEST(ServerListTest, AnAddressWithAShortHostIsTooShort)
     EXPECT_EQ(ErrorOf(ReadServerAddress(PacketOf(Bytes({0xC1, 0x04, 0xF4, 0x03})))), ProtocolError::TooShort);
 }
 
-// La respuesta es un C1 F4 03: un C1 F4 02 o un F1 03 no lo son.
+// The reply is a C1 F4 03: a C1 F4 02 or an F1 03 is not.
 TEST(ServerListTest, AnotherPacketIsNotAnAddress)
 {
     EXPECT_EQ(ErrorOf(ReadServerAddress(PacketOf(Bytes({0xC1, 0x04, 0xF4, 0x02})))), ProtocolError::WrongPacket);

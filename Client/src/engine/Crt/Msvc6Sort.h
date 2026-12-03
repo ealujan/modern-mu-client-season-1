@@ -49,7 +49,7 @@ void InsertionSort(Items& items, std::ptrdiff_t first, std::ptrdiff_t last, Less
     }
 }
 
-// _Median de tres copias.
+// _Median of three copies.
 template <typename Value, typename Less> Value Median(const Value& x, const Value& y, const Value& z, Less& less)
 {
     if (less(x, y))

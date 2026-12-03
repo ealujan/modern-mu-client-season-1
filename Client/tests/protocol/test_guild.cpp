@@ -21,8 +21,8 @@
 #include <variant>
 #include <vector>
 
-// Los paquetes del gremio, de la alianza y de la guerra (CL9 hito 8; 04 § El gremio, la alianza y la guerra): lo que
-// leen 0x4e2b10 y sus funciones y lo que mandan las respuestas. Los nombres de gremio y de personaje son inventados.
+// The guild, alliance and war packets (CL9 milestone 8; 04 § «El gremio, la alianza y la guerra»): what 0x4e2b10 and
+// its functions read and what the replies send. The guild and character names are made up.
 namespace
 {
 using Client::Network::Delivery;
@@ -81,14 +81,14 @@ std::vector<std::byte> RawOf(const Client::Protocol::Outgoing& sent)
     return {sent.packet.Bytes().begin(), sent.packet.Bytes().end()};
 }
 
-// 0x4d74d6: el 50 arma la clave con el byte alto entero; 0x4e42fb, el 5D, le saca el bit 7.
+// 0x4d74d6: 50 builds the key with the whole high byte; 0x4e42fb, the 5D, clears bit 7.
 TEST(GuildProtocolTest, TheJoinRequestKeepsTheHighBitAndTheViewportDeleteDropsIt)
 {
     EXPECT_EQ(ReadAs<Guild::JoinRequest>(Bytes({0xc1, 0x05, 0x50, 0x81, 0x23})).key, 0x8123);
     EXPECT_EQ(ReadAs<Guild::ViewportGuildDelete>(Bytes({0xc1, 0x05, 0x5d, 0x81, 0x23})).key, 0x0123);
 }
 
-// Los de un byte de resultado en pkt[3], y el 54, que no se lee.
+// Those with one result byte at pkt[3], and 54, which is not read.
 TEST(GuildProtocolTest, TheResultsReadTheFourthByte)
 {
     EXPECT_EQ(ReadAs<Guild::JoinResult>(Bytes({0xc1, 0x04, 0x51, 0x07})).result, 7);
@@ -99,8 +99,8 @@ TEST(GuildProtocolTest, TheResultsReadTheFourthByte)
     static_cast<void>(ReadAs<Guild::MasterQuestion>(Bytes({0xc1, 0x03, 0x54})));
 }
 
-// 0x4d7b60: un C2 con la cuenta en pkt[5], el puntaje en pkt[8], el nombre en pkt[0xd] y las entradas de 0xd bytes
-// desde pkt[0x18].
+// 0x4d7b60: a C2 with the count at pkt[5], the score at pkt[8], the name at pkt[0xd] and the 0xd-byte entries from
+// pkt[0x18].
 TEST(GuildProtocolTest, TheMemberListReadsItsEntriesFromTheTwentyFourthByte)
 {
     std::vector<std::byte> bytes =
@@ -129,14 +129,14 @@ TEST(GuildProtocolTest, TheMemberListReadsItsEntriesFromTheTwentyFourthByte)
     EXPECT_EQ(ErrorOf(Guild::ReadGuildPacket(PacketOf(shorter))), ProtocolError::TooShort);
 }
 
-// 0x4d8260 y 0x4e4382: el nombre de pkt[3..10], el tipo y (el 62) el equipo; 0x4e4400: los dos puntajes.
+// 0x4d8260 and 0x4e4382: the name from pkt[3..10], the type and (62) the team; 0x4e4400: both scores.
 TEST(GuildProtocolTest, TheWarPacketsReadTheRivalAndTheScores)
 {
     std::vector<std::byte> start = Bytes({0xc1, 0x0d, 0x62});
     Append(start, "Caranchos", 8);
     start.insert(start.end(), {std::byte{1}, std::byte{0}});
     const auto war = ReadAs<Guild::WarStart>(start);
-    // Ocho bytes sin su cero: el aplicador lo pone (0x4d8282).
+    // Eight bytes without their zero: the applier adds it (0x4d8282).
     EXPECT_EQ(TextOf(war.name), "Carancho");
     EXPECT_EQ(war.type, 1);
     EXPECT_EQ(war.team, 0);
@@ -153,7 +153,7 @@ TEST(GuildProtocolTest, TheWarPacketsReadTheRivalAndTheScores)
     EXPECT_EQ(score.theirs, 1);
 }
 
-// 0x4e42c7: la clave en pkt[4], los nombres en pkt[9] y pkt[0x11] y la marca en pkt[0x19].
+// 0x4e42c7: the key at pkt[4], the names at pkt[9] and pkt[0x11] and the mark at pkt[0x19].
 TEST(GuildProtocolTest, TheGuildInfoReadsTheKeyTheNamesAndTheMark)
 {
     std::vector<std::byte> bytes = Bytes({0xc1, 0x39, 0x66, 0xee, 0x2a, 0x00, 0x00, 0x00, 0xee});
@@ -170,7 +170,7 @@ TEST(GuildProtocolTest, TheGuildInfoReadsTheKeyTheNamesAndTheMark)
     EXPECT_EQ(info.mark[31], 31 * 7);
 }
 
-// E1, E5 y E6: los bytes desde pkt[3]; la clave del E6 en big-endian (0x4d9ae9).
+// E1, E5 and E6: the bytes from pkt[3]; E6's key big-endian (0x4d9ae9).
 TEST(GuildProtocolTest, TheAlliancePacketsReadTheirBytesInOrder)
 {
     const auto assigned = ReadAs<Guild::AssignResult>(Bytes({0xc1, 0x05, 0xe1, 0x02, 0x01}));
@@ -190,7 +190,7 @@ TEST(GuildProtocolTest, TheAlliancePacketsReadTheirBytesInOrder)
     EXPECT_EQ(result.key, 0x1234);
 }
 
-// 0x4d9e50: un C2 con la cuenta en pkt[4] y el resultado en pkt[5]; con 1, las entradas de 0x29 bytes desde pkt[8].
+// 0x4d9e50: a C2 with the count at pkt[4] and the result at pkt[5]; with 1, the 0x29-byte entries from pkt[8].
 TEST(GuildProtocolTest, TheUnionListReadsItsEntriesOnlyWithResultOne)
 {
     std::vector<std::byte> bytes = Bytes({0xc2, 0x00, 0x31, 0xe9, 0x01, 0x01, 0xee, 0xee, 0x07});
@@ -211,9 +211,9 @@ TEST(GuildProtocolTest, TheUnionListReadsItsEntriesOnlyWithResultOne)
     EXPECT_TRUE(refused.entries.empty());
 }
 
-// MyDll (alliance_list_send) anuncia tres gremios, escribe el que encuentra y la cola de 8 ceros: 0x4d9e50 lee las tres
-// sin mirar el largo. MuRet toma la que llegó y pone en 0 lo demás (Q-C1365): dos nombres vacíos que la lista no
-// muestra, en vez de descartar el paquete.
+// MyDll (alliance_list_send) announces three guilds, writes the one it finds and the tail of 8 zeroes: 0x4d9e50 reads
+// all three without checking the length. MuRet takes the one that came and zeroes the rest (Q-C1365): two empty names
+// the list does not show, instead of dropping the packet.
 TEST(GuildProtocolTest, AShortUnionListKeepsTheEntriesThatArrived)
 {
     std::vector<std::byte> bytes = Bytes({0xc2, 0x00, 0x39, 0xe9, 0x03, 0x01, 0x00, 0x03, 0x07});
@@ -236,7 +236,7 @@ TEST(GuildProtocolTest, AShortUnionListKeepsTheEntriesThatArrived)
     }
 }
 
-// 0x4e4486: el EB lee pkt[4] solo con pkt[3] en 1.
+// 0x4e4486: the EB reads pkt[4] only with pkt[3] at 1.
 TEST(GuildProtocolTest, TheUnionRefreshReadsTheResultOnlyForKindOne)
 {
     const auto refresh = ReadAs<Guild::UnionListRefresh>(Bytes({0xc1, 0x05, 0xeb, 0x01, 0x01}));
@@ -248,7 +248,7 @@ TEST(GuildProtocolTest, TheUnionRefreshReadsTheResultOnlyForKindOne)
     EXPECT_EQ(ErrorOf(Guild::ReadGuildPacket(PacketOf(Bytes({0xc1, 0x04, 0xeb, 0x01})))), ProtocolError::TooShort);
 }
 
-// El 52 y el E9 solo en C2; los demás solo en C1; el 55 y el 5C caen en el default de 0x4e2b10.
+// 52 and E9 only as C2; the rest only as C1; 55 and 5C fall into 0x4e2b10's default.
 TEST(GuildProtocolTest, TheWrongTypeOrOpcodeIsNotAGuildPacket)
 {
     EXPECT_EQ(ErrorOf(Guild::ReadGuildPacket(PacketOf(Bytes({0xc1, 0x06, 0x52, 0x00, 0x00, 0x00})))),
@@ -260,7 +260,7 @@ TEST(GuildProtocolTest, TheWrongTypeOrOpcodeIsNotAGuildPacket)
     EXPECT_EQ(ErrorOf(Guild::ReadGuildPacket(PacketOf(Bytes({0xc1, 0x03, 0x51})))), ProtocolError::TooShort);
 }
 
-// 0x4d6b60: C1 06 51 [sí] [clave], con el XOR32 y en claro.
+// 0x4d6b60: C1 06 51 [yes] [key], with the XOR32, in clear.
 TEST(GuildProtocolTest, TheJoinAnswerCarriesTheKey)
 {
     const auto yes = Guild::WriteJoinAnswer(true, 0x1234);
@@ -270,7 +270,7 @@ TEST(GuildProtocolTest, TheJoinAnswerCarriesTheKey)
     EXPECT_TRUE(SameBytes(PlainOf(Guild::WriteJoinAnswer(false, 0x8001)), Bytes({0xc1, 0x06, 0x51, 0x00, 0x80, 0x01})));
 }
 
-// Los pedidos de tres bytes van tal cual (C1 03 52 y C1 03 E9); los demás con el XOR32.
+// The three-byte requests go as they are (C1 03 52 and C1 03 E9); the rest with the XOR32.
 TEST(GuildProtocolTest, TheRequestsAndAnswersHaveTheirBytes)
 {
     EXPECT_TRUE(SameBytes(RawOf(Guild::WriteMemberListRequest()), Bytes({0xc1, 0x03, 0x52})));
@@ -280,7 +280,7 @@ TEST(GuildProtocolTest, TheRequestsAndAnswersHaveTheirBytes)
                           Bytes({0xc1, 0x08, 0xe6, 0x01, 0x02, 0x01, 0x12, 0x34})));
 }
 
-// 0x6552b0: C1 2C 55, el 0 de 0x6553bf, el nombre y la marca de 32 bytes.
+// 0x6552b0: C1 2C 55, the 0 of 0x6553bf, the name and the 32-byte mark.
 TEST(GuildProtocolTest, TheCreateCarriesTheNameAndTheMark)
 {
     Guild::GuildName name{};
@@ -296,8 +296,8 @@ TEST(GuildProtocolTest, TheCreateCarriesTheNameAndTheMark)
         expected.push_back(std::byte{value});
     EXPECT_TRUE(SameBytes(PlainOf(Guild::WriteCreate(name, mark)), expected));
 }
-// 0x4d9260: el 65 es un C2 con la cuenta en pkt[4] y entradas de 0xc bytes desde pkt[5]: el DWORD del gremio, el
-// puesto, +0x369, la relación y la clave sin el bit 7. Los tres bytes del final no se leen.
+// 0x4d9260: 65 is a C2 with the count at pkt[4] and 0xc-byte entries from pkt[5]: the guild's DWORD, the rank, +0x369,
+// the relation and the key without bit 7. The last three bytes are not read.
 TEST(GuildProtocolTest, TheViewportGuildReadsEntriesOfTwelveBytes)
 {
     const auto read = ReadAs<Guild::ViewportGuild>(Bytes({0xc2, 0x00, 0x1a, 0x65, 0x02,                         //
@@ -312,7 +312,7 @@ TEST(GuildProtocolTest, TheViewportGuildReadsEntriesOfTwelveBytes)
     EXPECT_EQ(read.entries[0].key, 0x0123);
     EXPECT_EQ(read.entries[1].guildKey, 1);
     EXPECT_EQ(read.entries[1].key, 0x0005);
-    // La última entrada sin su clave baja, y el 65 como C1: no se leen.
+    // The last entry without its low key byte, and 65 as C1: not read.
     EXPECT_EQ(ErrorOf(Guild::ReadGuildPacket(
                   PacketOf(Bytes({0xc2, 0x00, 0x0d, 0x65, 0x01, 0x01, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00})))),
               ProtocolError::TooShort);
@@ -320,8 +320,8 @@ TEST(GuildProtocolTest, TheViewportGuildReadsEntriesOfTwelveBytes)
               ProtocolError::WrongPacket);
 }
 
-// 0x4e44aa: el 67, un C2 con entradas de 0x14 bytes: la clave entera (sin sacar el bit 7), el DWORD del gremio en +4,
-// la relación en +8 y el nombre de la alianza en +9.
+// 0x4e44aa: 67, a C2 with 0x14-byte entries: the whole key (bit 7 kept), the guild's DWORD at +4, the relation at +8
+// and the alliance's name at +9.
 TEST(GuildProtocolTest, TheViewportUnionReadsEntriesOfTwentyBytes)
 {
     std::vector<std::byte> bytes =
@@ -334,13 +334,13 @@ TEST(GuildProtocolTest, TheViewportUnionReadsEntriesOfTwentyBytes)
     EXPECT_EQ(read.entries[0].guildKey, 2);
     EXPECT_EQ(read.entries[0].relation, 1);
     EXPECT_EQ(TextOf(read.entries[0].unionName), "Teros");
-    // Sin el último byte del nombre (+0x10), no se lee.
+    // Without the name's last byte (+0x10), it is not read.
     bytes.resize(bytes.size() - 4);
     bytes[2] = static_cast<std::byte>(bytes.size());
     EXPECT_EQ(ErrorOf(Guild::ReadGuildPacket(PacketOf(bytes))), ProtocolError::TooShort);
 }
 
-// 0x4d930f..0x4d9555: C1 08 66 [0] [clave], con el XOR32 desde pkt[3].
+// 0x4d930f..0x4d9555: C1 08 66 [0] [key], with the XOR32 from pkt[3].
 TEST(GuildProtocolTest, TheGuildInfoRequestPadsBeforeTheKey)
 {
     const auto sent = Guild::WriteGuildInfoRequest(0x12345678);
@@ -349,8 +349,8 @@ TEST(GuildProtocolTest, TheGuildInfoRequestPadsBeforeTheKey)
     EXPECT_NE(sent.packet.Bytes()[3], std::byte{0x00});
 }
 
-// 0x650830: C1 0C EB 01 y los 8 bytes del nombre, con el XOR32 desde pkt[3]; 0x62a878: C1 17 53, el nombre de 10 y el
-// número de 10, igual.
+// 0x650830: C1 0C EB 01 and the name's 8 bytes, with the XOR32 from pkt[3]; 0x62a878: C1 17 53, the 10-byte name and
+// the 10-byte number, the same.
 TEST(GuildProtocolTest, TheUnionKickAndTheLeaveCarryTheirNames)
 {
     Guild::GuildName guild{};
@@ -378,7 +378,7 @@ TEST(GuildProtocolTest, TheUnionKickAndTheLeaveCarryTheirNames)
     EXPECT_TRUE(SameBytes(PlainOf(Guild::WriteLeave(name, number)), expected));
 }
 
-// 0x62b39c y 0x62c5c2: el sí y el no del pedido de guerra (el diálogo 0x7f), C1 04 61 [1 o 0] con el XOR32, en claro.
+// 0x62b39c and 0x62c5c2: the war request's yes and no (dialog 0x7f), C1 04 61 [1 or 0] with the XOR32, in clear.
 TEST(GuildProtocolTest, TheWarAnswerCarriesYesOrNo)
 {
     const auto yes = Guild::WriteWarAnswer(true);

@@ -40,8 +40,8 @@ using Client::Tests::ErrorOf;
 using Client::Tests::PacketOf;
 using Client::Tests::SameBytes;
 
-// 04 § Caminar y pegar: bytes nativos del cable. El blanco lejano es una entrada
-// explícita del test: no se atribuye al cable, que no lleva el blanco del clic.
+// 04 § Caminar y pegar: native wire bytes. The far target is an explicit input of the test: it is not attributed to the
+// wire, which does not carry the click's target.
 TEST(MovementTest, TheDocumentedWireBytesMatchForAnExplicitFarTarget)
 {
     constexpr std::array<Cell, 4> Path{{{0xb6, 0x73}, {0xb5, 0x73}, {0xb4, 0x74}, {0xb3, 0x74}}};
@@ -53,7 +53,7 @@ TEST(MovementTest, TheDocumentedWireBytesMatchForAnExplicitFarTarget)
     EXPECT_TRUE(SameBytes(sent.Value().packet.Bytes(), Bytes({0xc1, 0x08, 0xd3, 0xec, 0x23, 0xe2, 0x0b, 0x08})));
 }
 
-// Expectativas estáticas: tabla 0x6c82a4 y empaquetado 0x56b006..0x56b0a4.
+// Static expectations: table 0x6c82a4 and packing 0x56b006..0x56b0a4.
 TEST(MovementTest, AllEightStepsUseTheHighNibbleFirst)
 {
     constexpr std::array<Cell, 9> Path{
@@ -64,7 +64,7 @@ TEST(MovementTest, AllEightStepsUseTheHighNibbleFirst)
                           Bytes({0xc1, 0x0a, 0xd3, 10, 10, 0x78, 0x01, 0x23, 0x45, 0x67})));
 }
 
-// Expectativas estáticas: resta de pasos y búsqueda en 0x56b017..0x56b04b.
+// Static expectations: step subtraction and search in 0x56b017..0x56b04b.
 TEST(MovementTest, AnUnrecognizedDeltaBecomesZeroWithoutByteWrapping)
 {
     for (const auto& path : {std::array<Cell, 2>{{{1, 1}, {3, 1}}}, std::array<Cell, 2>{{{255, 0}, {0, 0}}}})
@@ -77,7 +77,7 @@ TEST(MovementTest, AnUnrecognizedDeltaBecomesZeroWithoutByteWrapping)
     }
 }
 
-// Expectativa estática: blanco explícito y fallback, 0x56b0ed..0x56b148.
+// Static expectation: explicit target and fallback, 0x56b0ed..0x56b148.
 TEST(MovementTest, AnExplicitNeighborTargetOverridesTheLastStep)
 {
     constexpr std::array<Cell, 2> Path{{{10, 10}, {11, 10}}};
@@ -86,7 +86,7 @@ TEST(MovementTest, AnExplicitNeighborTargetOverridesTheLastStep)
     EXPECT_TRUE(SameBytes(Xor32Decode(sent.Value().packet).Bytes(), Bytes({0xc1, 7, 0xd3, 10, 10, 0x11, 0x30})));
 }
 
-// Expectativa estática: no hay delta (0,0) en la tabla, 0x56b0ed..0x56b148.
+// Static expectation: there is no (0,0) delta in the table, 0x56b0ed..0x56b148.
 TEST(MovementTest, ATargetAtTheEndKeepsTheLastStepDirection)
 {
     constexpr std::array<Cell, 2> Path{{{10, 10}, {11, 10}}};
@@ -95,8 +95,8 @@ TEST(MovementTest, ATargetAtTheEndKeepsTheLastStepDirection)
     EXPECT_EQ(Xor32Decode(sent.Value().packet).Bytes()[5], std::byte{0x31});
 }
 
-// Expectativas estáticas: límite 0x56ad8d..0x56ad96, P0 0x56b145..0x56b154;
-// TimeMax conserva la cantidad local (0x56ad1d..0x56ad4f).
+// Static expectations: limit 0x56ad8d..0x56ad96, P0 0x56b145..0x56b154; TimeMax keeps the local count
+// (0x56ad1d..0x56ad4f).
 TEST(MovementTest, FifteenLocalCellsAreSentAsFourteen)
 {
     std::array<Cell, 15> path{};
@@ -125,8 +125,8 @@ std::array<Cell, 15> PathWithAnUnsentTurn()
     return path;
 }
 
-// Expectativa estática: el límite de 0x56ad8d..0x56ad96 ya se aplicó cuando
-// 0x56b0f6/0x56b114 leen la última celda para la resta del blanco.
+// Static expectation: the limit of 0x56ad8d..0x56ad96 was already applied when 0x56b0f6/0x56b114 read the last cell for
+// the target's subtraction.
 TEST(MovementTest, TheTargetIsRelativeToTheLastTransmittedCell)
 {
     const auto path = PathWithAnUnsentTurn();
@@ -135,8 +135,8 @@ TEST(MovementTest, TheTargetIsRelativeToTheLastTransmittedCell)
     EXPECT_EQ(Xor32Decode(sent.Value().packet).Bytes()[5], std::byte{0x6d});
 }
 
-// Expectativa estática: BL conserva la dirección del último paso empaquetado,
-// 0x56b006..0x56b0a4 y fallback de 0x56b13d..0x56b148.
+// Static expectation: BL keeps the direction of the last packed step, 0x56b006..0x56b0a4 and the fallback of
+// 0x56b13d..0x56b148.
 TEST(MovementTest, AFarTargetUsesTheLastTransmittedStepAndNotTheUnsentTurn)
 {
     const auto path = PathWithAnUnsentTurn();
@@ -145,8 +145,8 @@ TEST(MovementTest, AFarTargetUsesTheLastTransmittedStepAndNotTheUnsentTurn)
     EXPECT_EQ(Xor32Decode(sent.Value().packet).Bytes()[5], std::byte{0x3d});
 }
 
-// Expectativa estática: SUB de registros de 32 bits tras extender bytes con cero,
-// 0x56b0f6..0x56b103 y 0x56b112..0x56b121; no se envuelve la resta del blanco.
+// Static expectation: a SUB of 32-bit registers after zero-extending bytes, 0x56b0f6..0x56b103 and 0x56b112..0x56b121;
+// the target's subtraction does not wrap.
 TEST(MovementTest, TheTargetDeltaDoesNotWrapAtTheByteBoundary)
 {
     constexpr std::array<Cell, 2> Path{{{254, 1}, {255, 1}}};
@@ -155,8 +155,8 @@ TEST(MovementTest, TheTargetDeltaDoesNotWrapAtTheByteBoundary)
     EXPECT_TRUE(SameBytes(Xor32Decode(sent.Value().packet).Bytes(), Bytes({0xc1, 7, 0xd3, 254, 1, 0x31, 0x30})));
 }
 
-// Expectativas estáticas: cantidad de bytes en 0x56b15a..0x56b166.
-// El largo NO distingue 14 de 15: ambos dan 13. El límite lo prueba P0 arriba.
+// Static expectations: byte count in 0x56b15a..0x56b166. The length does NOT tell 14 from 15: both give 13. P0 above
+// tests the limit.
 TEST(MovementTest, ThePacketLengthMatchesTheNibblePayloadSize)
 {
     constexpr std::array<std::size_t, 15> Expected{6, 7, 7, 8, 8, 9, 9, 10, 10, 11, 11, 12, 12, 13, 13};
@@ -169,8 +169,8 @@ TEST(MovementTest, ThePacketLengthMatchesTheNibblePayloadSize)
     }
 }
 
-// Cuenta estática x87: 0x56b0b7..0x56b0cc, sin guardados float entre operaciones;
-// el truncamiento lo fuerza 0x69fd4b antes del FISTP m64int de 0x69fd55.
+// Static x87 count: 0x56b0b7..0x56b0cc, with no float stores between operations; the truncation is forced by 0x69fd4b
+// before the FISTP m64int of 0x69fd55.
 TEST(MovementTest, OneCellTakesTheDirectionFromTheAngleAndAllowsMoreThanOneTurn)
 {
     constexpr std::array<Cell, 1> Path{{{10, 20}}};
@@ -191,8 +191,8 @@ TEST(MovementTest, OneCellTakesTheDirectionFromTheAngleAndAllowsMoreThanOneTurn)
     }
 }
 
-// Expectativas estáticas del contrato numérico: constantes y orden de
-// 0x56b0b7..0x56b0cc. No son una medición nativa de la precisión x87.
+// Static expectations of the numeric contract: constants and order of 0x56b0b7..0x56b0cc. They are not a native
+// measurement of x87 precision.
 TEST(MovementTest, AngleBoundariesKeepTheFloatConstantAndTheUnstoredDoubleSum)
 {
     constexpr std::array<Cell, 1> Path{{{10, 20}}};
@@ -206,11 +206,10 @@ TEST(MovementTest, AngleBoundariesKeepTheFloatConstantAndTheUnstoredDoubleSum)
     }
 }
 
-// Expectativas estáticas del contrato double de MuRet; constantes/orden: 0x56b0b7..0x56b0cc.
-// El ancho int64 y truncamiento original sí los fijan 0x69fd4b/0x69fd55 (FISTP m64int).
-// No se presenta la precisión double como una medición de la CW nativa.
-// La tasa float es 11930465 / 2^29. Con ±2^40, la cuenta supera int32 pero
-// entra en int64; sus bits bajos tras truncar son 1 y 2. No se normaliza el ángulo.
+// Static expectations of MuRet's double contract; constants/order: 0x56b0b7..0x56b0cc. The original int64 width and
+// truncation are fixed by 0x69fd4b/0x69fd55 (FISTP m64int). The double precision is not presented as a measurement of
+// the native CW. The float rate is 11930465 / 2^29. With ±2^40, the count goes over int32 but fits in int64; its low
+// bits after truncating are 1 and 2. The angle is not normalized.
 TEST(MovementTest, TheAngleConversionKeepsTheFullInt64Domain)
 {
     constexpr std::array<Cell, 1> Path{{{10, 20}}};
@@ -249,7 +248,7 @@ TEST(MovementTest, InvalidLocalCellCountsAreExplicitErrors)
     }
 }
 
-// Expectativas estáticas: las tres ramas de 0x56ad1d..0x56ad4f.
+// Static expectations: the three branches of 0x56ad1d..0x56ad4f.
 TEST(MovementTest, TheUpdateTimeUsesTheOriginalLocalCount)
 {
     constexpr std::array<std::uint32_t, 15> Expected{0, 0, 5, 16, 19, 22, 25, 28, 31, 34, 37, 40, 43, 46, 49};
@@ -261,7 +260,7 @@ TEST(MovementTest, TheUpdateTimeUsesTheOriginalLocalCount)
     }
 }
 
-// 04 § Caminar y pegar; 0x4c6798..0x4c67a9 no enmascara el ID BE y 0x4c67dc hace SHR4.
+// 04 § Caminar y pegar; 0x4c6798..0x4c67a9 does not mask the BE ID and 0x4c67dc does SHR4.
 TEST(MovementTest, ReadsWalkWithABigEndianIdAndTheWholeDirectionNibble)
 {
     const auto walk = ReadWalk(PacketOf(Bytes({0xc1, 8, 0xd3, 0x92, 0x34, 0xfe, 0xab, 0x6b})));
@@ -293,7 +292,7 @@ TEST(MovementTest, ReadsDamageWithTheIdMaskAndBothFlags)
     EXPECT_FALSE(zero.Value().flag);
 }
 
-// Formato verificado en cable, 04 § Caminar y pegar: IDs sintéticos asimétricos.
+// Format verified on the wire, 04 § Caminar y pegar: synthetic asymmetric IDs.
 TEST(MovementTest, DamageIdsAreBigEndianWithShockOnlyInBitFifteen)
 {
     const auto high = ReadDamage(PacketOf(Bytes({0xc1, 8, 0xd7, 0x92, 0x34, 0x24, 0x68, 0})));
@@ -308,7 +307,7 @@ TEST(MovementTest, DamageIdsAreBigEndianWithShockOnlyInBitFifteen)
     EXPECT_EQ(low.Value().amount, 0x1357);
 }
 
-// Formato de 04 § Caminar y pegar: bits 0..5 del tipo y bit7 de la bandera son independientes.
+// Format of 04 § Caminar y pegar: bits 0..5 of the type and bit7 of the flag are independent.
 TEST(MovementTest, TheDamageTypeBitsDoNotChooseTheIndependentHighFlag)
 {
     struct Case
@@ -328,7 +327,7 @@ TEST(MovementTest, TheDamageTypeBitsDoNotChooseTheIndependentHighFlag)
     }
 }
 
-// Expectativa estática: la rama PathNum=1 usa solo angle en 0x56b0b2..0x56b0eb.
+// Static expectation: the PathNum=1 branch uses only angle in 0x56b0b2..0x56b0eb.
 TEST(MovementTest, AOneCellPathIgnoresAnExplicitNeighborTarget)
 {
     constexpr std::array<Cell, 1> Path{{{10, 20}}};
@@ -364,7 +363,7 @@ TEST(MovementTest, TheReadersRejectOtherPacketKindsAndIgnoreExtraFields)
     EXPECT_TRUE(ReadWalk(PacketOf(Bytes({0xc1, 9, 0xd3, 0, 1, 2, 3, 0x40, 0xaa}))).HasValue());
     EXPECT_TRUE(ReadDamage(PacketOf(Bytes({0xc1, 9, 0xd7, 0, 1, 2, 3, 0x40, 0xaa}))).HasValue());
 }
-// 0x4cab40 y 0x4cb61c: el bit 6 del wire conserva un segundo número de daño.
+// 0x4cab40 and 0x4cb61c: bit 6 of the wire keeps a second damage number.
 TEST(MovementTest, DamagePreservesTheSecondNumberBitIndependentlyOfTheHighFlag)
 {
     for (const int value : {0, 0x40, 0x80, 0xc0, 0xff})
@@ -377,7 +376,7 @@ TEST(MovementTest, DamagePreservesTheSecondNumberBitIndependentlyOfTheHighFlag)
     }
 }
 
-// 0x59b456, 0x576a60, los casos de 0x576eb0 y 0x4f2416: el C1 05 18 con la dirección y la acción tal cual, XOR32.
+// 0x59b456, 0x576a60, the cases of 0x576eb0 and 0x4f2416: C1 05 18 with direction and action as they are, XOR32.
 TEST(MovementTest, TheActionKeepsTheRawDirectionAndAction)
 {
     for (const std::uint8_t direction : {std::uint8_t{0}, std::uint8_t{7}, std::uint8_t{0xff}})
@@ -391,7 +390,7 @@ TEST(MovementTest, TheActionKeepsTheRawDirectionAndAction)
     }
 }
 
-// 0x4cb75d..0x4cb7d0: la clave en big endian sin máscara (pkt[3] · 256 + pkt[4]), la dirección y la acción.
+// 0x4cb75d..0x4cb7d0: the key in big endian without a mask (pkt[3] * 256 + pkt[4]), the direction and the action.
 TEST(MovementTest, ReadsTheActionOfAnotherWithABigEndianKey)
 {
     const auto action = ReadAction(PacketOf(Bytes({0xc1, 7, 0x18, 0x81, 0x23, 5, 0x7a})));
@@ -415,8 +414,8 @@ TEST(MovementTest, TheActionReaderRejectsShortAndOtherPackets)
     EXPECT_EQ(ErrorOf(ReadAction(PacketOf(Bytes({0xc2, 0, 8, 0x18, 0, 1, 2, 3})))), ProtocolError::WrongPacket);
 }
 
-// 0x4e11e1..0x4e1467: el BD 03 con 1 manda C1 05 18 rumbo 82 con el XOR32 en claro; con el rumbo 3: 03 ^ 89 ^ 18 = 92
-// y 82 ^ BC ^ 92 = AC. El rumbo de 0x4e1260..0x4e128a es el de 0x56b0b7: (ángulo + 22,5) / 45 + 1, &7.
+// 0x4e11e1..0x4e1467: the BD 03 with 1 sends C1 05 18 heading 82 with the XOR32 in clear; with heading 3: 03 ^ 89 ^ 18
+// = 92 and 82 ^ BC ^ 92 = AC. The heading of 0x4e1260..0x4e128a is 0x56b0b7's: (angle + 22.5) / 45 + 1, &7.
 TEST(MovementTest, TheAltarActionUsesTheFacingOfTheAngle)
 {
     const auto sent = Client::Protocol::Movement::WriteAction(3, Client::Protocol::Movement::SittingAction);

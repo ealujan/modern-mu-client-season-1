@@ -197,7 +197,7 @@ TEST(SdlAudioTest, WritesLoopedSyntheticAudioToDiskDriver)
     { return CaptureDiskOutput(root, filename, Client::Sound::GameSoundCatalog(), play); };
     const auto nonzero = [](std::uint8_t byte) { return byte != 0; };
 
-    // El clic pertenece al arranque y el bucle sigue sonando después de los 100 ms de la muestra.
+    // The click belongs to the start and the loop keeps playing after the sample's 100 ms.
     const auto looped = capture("loop.raw",
                                 [&](Client::Audio::Sdl::SdlAudio& audio)
                                 {
@@ -222,7 +222,7 @@ TEST(SdlAudioTest, WritesLoopedSyntheticAudioToDiskDriver)
     EXPECT_GT(registered.size(), 1024U);
     EXPECT_TRUE(std::ranges::any_of(registered, nonzero));
 
-    // El arranque reservó el ID del susurro aunque faltaba el WAV. La segunda reserva no lo cambia.
+    // The start reserved the whisper's ID though the WAV was missing. The second reservation does not change it.
     const auto missingSound = Client::Sound::FindSound(26);
     ASSERT_TRUE(missingSound);
     const auto failed = capture("failed.raw",

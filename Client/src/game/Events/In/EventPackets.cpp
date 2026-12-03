@@ -388,7 +388,7 @@ private:
                                     text, Ui::SystemMessage);
     }
 
-    // 0x657a90 sobre [0x576352c].
+    // 0x657a90 on [0x576352c].
     Applied CloseAllPanels()
     {
         // 0x657a90 also reaches the warehouse, the chaos box, the trainer and the NPC shop (0x657ab0).

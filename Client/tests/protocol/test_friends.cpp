@@ -19,8 +19,8 @@
 #include <string_view>
 #include <vector>
 
-// Los amigos (CL9 hito 9; 04, "Los amigos"): C0..C4 que llegan y los cinco que manda la ventana, byte a byte. El
-// GameServer 0.97 no tiene amigos: los bytes salen del ASM del cliente. Los nombres son inventados.
+// The friends (CL9 milestone 9; 04, "Los amigos"): the incoming C0..C4 and the window's five outgoing ones, byte by
+// byte. The GameServer 0.97 has no friends: the bytes come from the client's ASM. The names are made up.
 namespace
 {
 using Client::Network::Delivery;
@@ -41,12 +41,12 @@ using Client::Tests::ErrorOf;
 using Client::Tests::PacketOf;
 using Client::Tests::SameBytes;
 
-// La clave del XOR32 (0x6b8648, 03 § El XOR32), escrita acá de nuevo para no comparar el código consigo mismo.
+// The XOR32 key (0x6b8648, 03 § El XOR32), written here again so as not to compare the code with itself.
 constexpr std::array<int, 32> Xor32Key{0xe7, 0x6d, 0x3a, 0x89, 0xbc, 0xb2, 0x9f, 0x73, 0x23, 0xa8, 0xfe,
                                        0xb6, 0x49, 0x5d, 0x39, 0x5d, 0x8a, 0xcb, 0x63, 0x8d, 0xea, 0x7d,
                                        0x2b, 0x5f, 0xc3, 0xb1, 0xe9, 0x83, 0x29, 0x51, 0xe8, 0x56};
 
-// Un C1 con el XOR32 desde el byte 3: cada byte con el de la clave y el anterior ya cifrado.
+// A C1 with the XOR32 from byte 3: each byte with the key's and the previous already encrypted one.
 std::vector<std::byte> Xor32Of(std::vector<std::byte> plain)
 {
     for (std::size_t at = 3; at < plain.size(); ++at)
@@ -54,7 +54,7 @@ std::vector<std::byte> Xor32Of(std::vector<std::byte> plain)
     return plain;
 }
 
-// El nombre en sus 10 bytes, con ceros detrás.
+// The name in its 10 bytes, zero-padded.
 std::vector<std::byte> NameOf(std::string_view name)
 {
     std::vector<std::byte> bytes(10, std::byte{0});
@@ -74,7 +74,7 @@ std::vector<std::byte> SentBytes(const Client::Protocol::Outgoing& sent)
     return {sent.packet.Bytes().begin(), sent.packet.Bytes().end()};
 }
 
-// 0x48ee60 caso 3, sin la lista: el C0 sale sin el XOR32.
+// 0x48ee60 case 3, without the list: the C0 goes out without the XOR32.
 TEST(FriendsTest, TheListRequestGoesInTheClear)
 {
     const auto sent = WriteFriendListRequest();
@@ -82,7 +82,7 @@ TEST(FriendsTest, TheListRequestGoesInTheClear)
     EXPECT_TRUE(SameBytes(SentBytes(sent), Bytes({0xc1, 0x03, 0xc0})));
 }
 
-// 0x49d0b0 con el 11: el nombre de la caja.
+// 0x49d0b0 with 11: the box's name.
 TEST(FriendsTest, TheAddCarriesTheNameWithTheXor32)
 {
     const auto sent = WriteFriendAdd("Gorrion");
@@ -91,7 +91,7 @@ TEST(FriendsTest, TheAddCarriesTheNameWithTheXor32)
     EXPECT_TRUE(SameBytes(SentBytes(sent), Xor32Of(plain)));
 }
 
-// 0x4a3b80 con dueño −1: sí (1) o no (0) y el que pidió.
+// 0x4a3b80 with owner −1: yes (1) or no (0) and who asked.
 TEST(FriendsTest, TheAnswerCarriesTheYesOrNoAndTheName)
 {
     for (const std::uint8_t answer : {std::uint8_t{1}, std::uint8_t{0}})
@@ -104,7 +104,7 @@ TEST(FriendsTest, TheAnswerCarriesTheYesOrNoAndTheName)
     }
 }
 
-// 0x49d0b0 con el 12 y 1.
+// 0x49d0b0 with 12 and 1.
 TEST(FriendsTest, TheDeleteCarriesTheName)
 {
     const auto sent = WriteFriendDelete("Tordo");
@@ -113,7 +113,7 @@ TEST(FriendsTest, TheDeleteCarriesTheName)
     EXPECT_TRUE(SameBytes(SentBytes(sent), Xor32Of(plain)));
 }
 
-// 0x4a2be0 (el 12 con 1) manda el 0; el botón del estado (0x4a3030) con +0xe0 en 1, el 1.
+// 0x4a2be0 (12 with 1) sends 0; the state button (0x4a3030) with +0xe0 at 1, 1.
 TEST(FriendsTest, TheStateCarriesOneByte)
 {
     for (const std::uint8_t state : {std::uint8_t{0}, std::uint8_t{1}})
@@ -125,7 +125,7 @@ TEST(FriendsTest, TheStateCarriesOneByte)
     }
 }
 
-// Un nombre de 10 va sin '\0'; uno más largo se corta en 10 (strncpy).
+// A 10-byte name goes without '\0'; a longer one is cut at 10 (strncpy).
 TEST(FriendsTest, TheNameFillsTenBytesAtMost)
 {
     const auto full = WriteFriendAdd("Golondrina");
@@ -134,7 +134,7 @@ TEST(FriendsTest, TheNameFillsTenBytesAtMost)
     EXPECT_TRUE(SameBytes(SentBytes(longer), Xor32Of(Joined(Bytes({0xc1, 0x0d, 0xc3}), NameOf("Golondrina")))));
 }
 
-// 0x4dc010: pkt[4] las cartas, pkt[5] el tope, pkt[6] cuántos y los amigos de 11 bytes.
+// 0x4dc010: pkt[4] the letters, pkt[5] the limit, pkt[6] how many and the 11-byte friends.
 TEST(FriendsTest, TheListReadsTheLettersAndTheFriends)
 {
     auto bytes = Bytes({0xc2, 0x00, 0x1d, 0xc0, 0x03, 0x32, 0x02});
@@ -166,7 +166,7 @@ TEST(FriendsTest, TheListIsAC2AndHasAllItsRows)
     EXPECT_EQ(ErrorOf(ReadFriendList(PacketOf(bytes))), ProtocolError::TooShort);
 }
 
-// 0x4dc3d0: pkt[3] el resultado, pkt[4..13] el nombre, pkt[0xe] el estado.
+// 0x4dc3d0: pkt[3] the result, pkt[4..13] the name, pkt[0xe] the state.
 TEST(FriendsTest, TheAddResultReadsTheResultTheNameAndTheState)
 {
     auto bytes = Joined(Bytes({0xc1, 0x0f, 0xc1, 0x01}), NameOf("Hornero"));
@@ -197,7 +197,7 @@ TEST(FriendsTest, TheDeleteResultReadsTheResultAndTheName)
     EXPECT_EQ(result.Value().name, "Tordo");
 }
 
-// 0x4dc720: pkt[3..12] y pkt[0xd]. Un nombre de 10 no trae '\0'.
+// 0x4dc720: pkt[3..12] and pkt[0xd]. A 10-byte name carries no '\0'.
 TEST(FriendsTest, TheStateReadsTheNameAndTheState)
 {
     auto bytes = Joined(Bytes({0xc1, 0x0e, 0xc4}), NameOf("Golondrina"));

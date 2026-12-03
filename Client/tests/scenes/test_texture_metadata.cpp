@@ -33,7 +33,7 @@
 
 namespace
 {
-// Los nuevos productores usan estos selectores físicos: Fire01, Shiny01, Spark02, lightning2, Spark01 y flareBlue.
+// The new producers use these physical selectors: Fire01, Shiny01, Spark02, lightning2, Spark01 and flareBlue.
 constexpr std::array<std::uint16_t, 6> RuntimeEffectSelectors{0x5d9, 0x5fc, 0x5c5, 0x5d5, 0x617, 0x62b};
 
 class MetadataStore final : public Client::Render::ITextureStore
@@ -146,7 +146,7 @@ TEST_F(TextureMetadataTest, LoadedEffectsUseExactRawSelectorsAndShareTheLegacySi
         EXPECT_EQ(physical->texture.textureHeight, 16);
         EXPECT_FALSE(library.TextureMetadataOf(0x10000000u | selector).has_value());
     }
-    EXPECT_FALSE(library.TextureMetadataOf(0x5d8).has_value()); // Fuera de las cargas de esta fixture.
+    EXPECT_FALSE(library.TextureMetadataOf(0x5d8).has_value()); // Outside this fixture's loads.
 }
 
 TEST_F(TextureMetadataTest, AnUploadFailureKeepsThePublishedPrefixAndContinuesAfterTheFailedSlot)
@@ -158,7 +158,7 @@ TEST_F(TextureMetadataTest, AnUploadFailureKeepsThePublishedPrefixAndContinuesAf
     EXPECT_TRUE(models.TextureMetadataOf(0x5ac).has_value());
     EXPECT_FALSE(models.TextureMetadataOf(0x5fd).has_value());
     EXPECT_FALSE(models.TextureSize({0x5fd}).has_value());
-    EXPECT_TRUE(m_store.stored.Find({0x5fd}).has_value()); // El upload pudo mutar antes de devolver error.
+    EXPECT_TRUE(m_store.stored.Find({0x5fd}).has_value()); // The upload may have mutated before returning an error.
     EXPECT_TRUE(models.TextureMetadataOf(0x5c6).has_value());
     std::vector<std::uint16_t> expected;
     for (const auto& entry : Client::Assets::GlowTextureSet)
@@ -168,8 +168,8 @@ TEST_F(TextureMetadataTest, AnUploadFailureKeepsThePublishedPrefixAndContinuesAf
     EXPECT_EQ(m_store.attempted, expected);
 }
 
-// El binder de las partículas (0x620780) liga el slot que publicó la carga: el de la entrada, que es su
-// selector, solo si subió. Un upload que falló no lo publica aunque haya tocado la tabla.
+// The particles' binder (0x620780) binds the slot the load published: the entry's, which is its selector, only if it
+// was uploaded. An upload that failed does not publish it even if it touched the table.
 TEST_F(TextureMetadataTest, OnlyUploadedEffectsPublishTheSlotOfTheirSelector)
 {
     m_store.blocked = std::uint16_t{0x5fd};
@@ -253,7 +253,7 @@ TEST_F(TextureMetadataTest, ReloadFailureRetainsTheOldRowAndValueSnapshotsOutliv
         ASSERT_TRUE(refreshed.has_value());
         EXPECT_EQ(refreshed->size, (glm::vec2{512, 8}));
         EXPECT_EQ(refreshed->components, 3);
-        m_store.Release({0x5ac}); // GameModels no recibe una notificación: se conserva la política previa.
+        m_store.Release({0x5ac}); // GameModels gets no notification: the previous policy is kept.
         EXPECT_EQ(models.TextureSize({0x5ac}), std::optional(glm::vec2{512, 8}));
     }
     EXPECT_EQ(snapshot->size, (glm::vec2{16, 16}));

@@ -35,7 +35,7 @@ static_assert(TerrainHeightsSize == 66620, "el tamaño que mide el research (005
 inline constexpr float TerrainHeightsScale = 1.5f;
 // The original's world 0x37 alone (0x6b86b8), which keeps its terrain in World56.
 inline constexpr float TerrainHeightsScaleOfWorld56 = 3.0f;
-// No other world shares it (05, Terreno de un mundo).
+// No other world shares it (05, "Terreno de un mundo").
 inline constexpr std::uint8_t TerrainHeightsWorldWithDoubleScale = 56;
 
 struct TerrainHeights

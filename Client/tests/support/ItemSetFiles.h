@@ -12,8 +12,8 @@
 #include <utility>
 #include <vector>
 
-// ItemSetType.bmd e ItemSetOption.bmd sintéticos, como los escribe el original: los registros cifrados
-// con XOR3 y su checksum detrás. Registros en 0 son "ningún conjunto". No derivan del port.
+// Synthetic ItemSetType.bmd and ItemSetOption.bmd, as the original writes them: the records encrypted with XOR3 and
+// their checksum after them. Records at 0 are "no set". They do not derive from the port.
 namespace Client::Tests
 {
 inline std::vector<std::byte> ItemSetFileBytes(std::vector<std::byte> plain, std::size_t recordSize,
@@ -35,8 +35,8 @@ inline std::vector<std::byte> ItemSetOptionFileBytes(std::vector<std::byte> plai
     return ItemSetFileBytes(std::move(plain), Tables::ItemSetOptionRecordSize, Tables::ItemSetOptionChecksumKey);
 }
 
-// Los dos archivos sin ningún conjunto en `root` / `local`, donde los busca LoadGameData. `local` es la
-// carpeta Local con las mayúsculas que ya tenga en `root`: en Linux, "local" y "Local" serían dos.
+// Both files without any set in `root` / `local`, where LoadGameData looks for them. `local` is the Local folder with
+// the capitals it already has in `root`: on Linux, "local" and "Local" would be two.
 inline void WriteEmptyItemSetFiles(const std::filesystem::path& root, const std::filesystem::path& local = "Local")
 {
     WriteSceneFile(root, local / "ItemSetType.bmd",
@@ -45,7 +45,7 @@ inline void WriteEmptyItemSetFiles(const std::filesystem::path& root, const std:
                    ItemSetOptionFileBytes(std::vector<std::byte>(Tables::ItemSetOptionTableSize)));
 }
 
-// Las dos tablas en memoria, de registros en claro.
+// Both tables in memory, with records in clear.
 inline Tables::ItemSetTables ItemSetTablesFrom(std::vector<std::byte> types, std::vector<std::byte> options)
 {
     const std::vector<std::byte> encryptedTypes = EncryptRecords(std::move(types), Tables::ItemSetTypeRecordSize);

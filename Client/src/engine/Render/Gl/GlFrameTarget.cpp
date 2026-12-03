@@ -70,7 +70,7 @@ Frame::SceneCanvas& GlFrameTarget::BeginFrame(Core::Duration frameClock)
     m_gl->clearColor(m_background.x, m_background.y, m_background.z, 1.0f);
     // The depth glClear honors the mask, which the previous frame's additive blend may have left off. In the original
     // the first pass of 0x637700, 0x620db0(0, 0, 640, 480), turns it on; it runs before the glClear and draws nothing
-    // (06 § Cámara, las dos trazas).
+    // (06 § Cámara, both traces).
     m_gl->depthMask(GL_TRUE);
     m_gl->clear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
     m_sprites.Begin(screen);

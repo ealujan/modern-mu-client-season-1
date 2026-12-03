@@ -25,9 +25,9 @@
 #include <variant>
 #include <vector>
 
-// CL9 hito 11, 04 § Los eventos: lo que el dispatcher 0x4e2b10 y sus handlers leen de cada paquete de los eventos,
-// con la cabecera C1 (pkt[0] es el 0xc1), y los dos C→S (el C1 03 97 de 0x56b4e8 y el AF 02 de 0x4fbee8). Los
-// vectores salen del ASM de c32bbd5f y de los PMSG_* del GS reconstruido, sin ejecutar el original.
+// CL9 milestone 11, 04 § Los eventos: what the dispatcher 0x4e2b10 and its handlers read from each event packet, with
+// the C1 header (pkt[0] is 0xc1), and the two C to S (0x56b4e8's C1 03 97 and 0x4fbee8's AF 02). The vectors come from
+// c32bbd5f's ASM and the rebuilt GS's PMSG_*, without running the original.
 namespace
 {
 namespace Events = Client::Protocol::Events;
@@ -99,7 +99,7 @@ TEST(EventsProtocolTest, ReadsTheEventState)
     EXPECT_EQ(state.event, 3);
 }
 
-// 0x4dab90: el tipo 0 lee rectángulos de 4 bytes y el 1 celdas de 2, desde pkt[7]; otro tipo no lee nada más.
+// 0x4dab90: type 0 reads 4-byte rectangles and 1 reads 2-byte cells, from pkt[7]; another type reads nothing more.
 TEST(EventsProtocolTest, ReadsTheMapAttributesByType)
 {
     const auto areas = Read<Events::MapAttributes>(
@@ -132,7 +132,7 @@ TEST(EventsProtocolTest, ReadsTheMapAttributesByType)
               ProtocolError::TooShort);
 }
 
-// 0x4d6990: la clave big-endian de pkt[3..4] (0x4d69a1..0x4d69aa), el dword de pkt[8] y pkt[0xc].
+// 0x4d6990: the big-endian key at pkt[3..4] (0x4d69a1..0x4d69aa), the dword at pkt[8] and pkt[0xc].
 TEST(EventsProtocolTest, ReadsTheItemAcquiredKeyBigEndian)
 {
     const auto item = Read<Events::ItemAcquired>(
@@ -142,7 +142,7 @@ TEST(EventsProtocolTest, ReadsTheItemAcquiredKeyBigEndian)
     EXPECT_EQ(item.level, 7);
 }
 
-// 0x4da8c0: el 1 y el 2 leen pkt[4]; el 4, pkt[4..6] (que el GS no manda: 08); los demás, solo el tipo.
+// 0x4da8c0: 1 and 2 read pkt[4]; 4, pkt[4..6] (which the GS does not send: 08); the rest, only the type.
 TEST(EventsProtocolTest, ReadsTheOpenTimeByKind)
 {
     const auto one = Read<Events::EventOpenTime>(Bytes({0xC1, 0x05, 0x91, 0x01, 0x0F}));
@@ -159,7 +159,7 @@ TEST(EventsProtocolTest, ReadsTheOpenTimeByKind)
               ProtocolError::TooShort);
 }
 
-// 0x4e4959: PMSG_DEVILSQUARERESULT, el puesto, la cuenta y los registros de 24 bytes que siguen.
+// 0x4e4959: PMSG_DEVILSQUARERESULT, the rank, the count and the 24-byte records that follow.
 TEST(EventsProtocolTest, ReadsTheResultAndKeepsTheRest)
 {
     std::vector<std::byte> bytes = Bytes({0xC1, 0x05 + 24, 0x93, 0x02, 0x01});
@@ -172,7 +172,7 @@ TEST(EventsProtocolTest, ReadsTheResultAndKeepsTheRest)
     EXPECT_EQ(result.scores[23], std::byte{23});
 }
 
-// 0x4dd8a0: PMSG_EVENTCHIPINFO, el tipo y el word de pkt[4]; los tres del Muto, si los trae.
+// 0x4dd8a0: PMSG_EVENTCHIPINFO, the type and pkt[4]'s word; the Muto's three, if present.
 TEST(EventsProtocolTest, ReadsTheChipInfoWithAndWithoutTheMutoNumbers)
 {
     const auto chips =
@@ -198,7 +198,7 @@ TEST(EventsProtocolTest, ReadsTheSmallOnes)
     EXPECT_EQ(Read<Events::EventSound>(Bytes({0xC1, 0x06, 0x9E, 0x00, 0x02, 0x00})).sound, 2);
 }
 
-// 0x4e4999: PMSG_STATEBLOODCASTLE, los words little-endian de pkt[4..0xb] y el arma en pkt[0xc].
+// 0x4e4999: PMSG_STATEBLOODCASTLE, the little-endian words of pkt[4..0xb] and the weapon at pkt[0xc].
 TEST(EventsProtocolTest, ReadsThePlayState)
 {
     const auto state = Read<Events::EventPlayState>(
@@ -213,7 +213,7 @@ TEST(EventsProtocolTest, ReadsThePlayState)
               ProtocolError::TooShort);
 }
 
-// 0x4e4a86: el resultado y los 0x40 bytes desde pkt[4].
+// 0x4e4a86: the result and the 0x40 bytes from pkt[4].
 TEST(EventsProtocolTest, ReadsTheSerialResult)
 {
     std::vector<std::byte> bytes = Bytes({0xC1, 0x44, 0x9D, 0x05});
@@ -225,7 +225,7 @@ TEST(EventsProtocolTest, ReadsTheSerialResult)
     EXPECT_EQ(serial.data[0x3f], std::byte{0x7f});
 }
 
-// AF 01 (0x4daa90), BC 00 y 01 (0x4e4547, 0x4da540) y BD 00 (0x4e5941); otro subcódigo no es de los eventos.
+// AF 01 (0x4daa90), BC 00 and 01 (0x4e4547, 0x4da540) and BD 00 (0x4e5941); another subcode is not an event's.
 TEST(EventsProtocolTest, ReadsTheSubcodedOnes)
 {
     EXPECT_EQ(Read<Events::ChaosCastleEntryResult>(Bytes({0xC1, 0x05, 0xAF, 0x01, 0x07})).result, 7);
@@ -261,8 +261,8 @@ TEST(EventsProtocolTest, OnlyTheReadyAndTheStartedStagesAreTheDefense)
             << "stage " << stage;
 }
 
-// Los BD de la interfaz de Crywolf (0x4e620c): 02 (0x4e0fe0), 04, 05, 07, 08 (0x4e1680) y 09 con los bytes que lee el
-// original; el 03 y el 0C enteros, para cortar al aplicarlos; el 06 y el 0A no hacen nada. GS 0.97 no manda ninguno.
+// Crywolf's interface BDs (0x4e620c): 02 (0x4e0fe0), 04, 05, 07, 08 (0x4e1680) and 09 with the bytes the original
+// reads; 03 and 0C whole, to stop when applied; 06 and 0A do nothing. GS 0.97 sends none.
 TEST(EventsProtocolTest, ReadsTheCrywolfInterfaceOnes)
 {
     const auto altars = ReadCrywolf<Events::CrywolfAltars>(
@@ -297,7 +297,7 @@ TEST(EventsProtocolTest, ReadsTheCrywolfInterfaceOnes)
     ranking[1] = static_cast<std::byte>(ranking.size());
     EXPECT_EQ(ErrorOf(Events::ReadCrywolfPacket(PacketOf(ranking))), ProtocolError::TooShort);
     EXPECT_EQ(ReadCrywolf<Events::CrywolfChaosBox>(Bytes({0xC1, 0x05, 0xBD, 0x09, 0x01})).value, 1);
-    // BD 03 (0x4e1034..0x4e1046): pkt[4], pkt[5] y la clave big-endian de pkt[6] y pkt[7], que lee siempre.
+    // BD 03 (0x4e1034..0x4e1046): pkt[4], pkt[5] and the big-endian key at pkt[6] and pkt[7], which it always reads.
     const auto contract = ReadCrywolf<Events::CrywolfContract>(Bytes({0xC1, 0x08, 0xBD, 0x03, 0x01, 0x12, 0x01, 0x3e}));
     EXPECT_EQ(contract.result, 1);
     EXPECT_EQ(contract.value, 0x12);
@@ -313,7 +313,7 @@ TEST(EventsProtocolTest, ReadsTheCrywolfInterfaceOnes)
 
 TEST(EventsProtocolTest, TheCrywolfEffectRequiresTheFullPayload)
 {
-    // 0x4e15f0 pasa al efecto los bytes 6..9, incluido el último byte de coordenada.
+    // 0x4e15f0 passes bytes 6..9 to the effect, the last coordinate byte included.
     const auto bytes = Bytes({0xc1, 0x0a, 0xbd, 0x0c, 0, 0, 0xb7, 0xff, 12, 34});
     const auto effects = ReadCrywolf<Events::CrywolfUnported>(bytes);
     EXPECT_EQ(effects.subcode, 0xc);
@@ -323,8 +323,8 @@ TEST(EventsProtocolTest, TheCrywolfEffectRequiresTheFullPayload)
     EXPECT_EQ(ErrorOf(Events::ReadCrywolfPacket(PacketOf(shortPacket))), ProtocolError::TooShort);
 }
 
-// F3 22 (0x4e31f8: el byte de pkt[4] y el word de pkt[6], no el de pkt[4] del PMSG_F3_22 del GS), F3 23 (0x4d9f00)
-// y F3 40 (0x4da070).
+// F3 22 (0x4e31f8: pkt[4]'s byte and pkt[6]'s word, not the GS's PMSG_F3_22 pkt[4] word), F3 23 (0x4d9f00) and F3 40
+// (0x4da070).
 TEST(EventsProtocolTest, ReadsTheWorldSubcodes)
 {
     const auto time = Read<Events::EventTime>(Bytes({0xC1, 0x08, 0xF3, 0x22, 0x03, 0x00, 0x10, 0x0E}));
@@ -343,7 +343,7 @@ TEST(EventsProtocolTest, ReadsTheWorldSubcodes)
               ProtocolError::WrongPacket);
 }
 
-// Otro opcode, o un C3, no son de los eventos.
+// Another opcode, or a C3, is not one of the events'.
 TEST(EventsProtocolTest, RejectsWhatIsNotAnEventPacket)
 {
     EXPECT_EQ(ErrorOf(Events::ReadEventPacket(PacketOf(Bytes({0xC1, 0x04, 0x97, 0x00})))), ProtocolError::WrongPacket);
@@ -351,7 +351,7 @@ TEST(EventsProtocolTest, RejectsWhatIsNotAnEventPacket)
               ProtocolError::WrongPacket);
 }
 
-// 0x56b4e8..0x56b5a0: C1 03 97 en claro, sin XOR32.
+// 0x56b4e8..0x56b5a0: C1 03 97 in clear, without XOR32.
 TEST(EventsProtocolTest, WritesTheEventWindowLeaveInTheClear)
 {
     const Client::Protocol::Outgoing leave = Events::WriteEventWindowLeave();
@@ -359,9 +359,9 @@ TEST(EventsProtocolTest, WritesTheEventWindowLeaveInTheClear)
     EXPECT_TRUE(SameBytes(leave.packet.Bytes(), Bytes({0xC1, 0x03, 0x97})));
 }
 
-// La ventana de 0x78abb00 (0x5e6520): el C1 04 98 01 (0x5e65f6..0x5e67a0), el C1 05 95 tipo lugar (0x5e6a1b..0x5e6bc9,
-// el lugar crudo: el GS le suma 12) y el C1 12 9D con los tres pedazos de 4 bytes del EDIT, cada uno con un 0
-// (0x5e6d34..0x5e7184), todos con el XOR32 desde el byte 3 y por el send en claro.
+// 0x78abb00's window (0x5e6520): the C1 04 98 01 (0x5e65f6..0x5e67a0), the C1 05 95 type slot (0x5e6a1b..0x5e6bc9, the
+// raw slot: the GS adds 12) and the C1 12 9D with the EDIT's three 4-byte pieces, each with a 0 (0x5e6d34..0x5e7184),
+// all with the XOR32 from byte 3 through the clear send.
 TEST(EventsProtocolTest, WritesTheChipWindowRequestsWithTheXor32)
 {
     const Client::Protocol::Outgoing muto = Events::WriteMutoNumberRequest();
@@ -388,8 +388,8 @@ TEST(EventsProtocolTest, WritesTheChipWindowRequestsWithTheXor32)
                                                                      '3', '4', 0, 'E', 'F', '5', '6', 0})));
 }
 
-// 0x435d1c..0x4361a2: C1 06 BD 03 alto bajo de 0x723be0 (SAR 8 y el byte bajo), con el XOR32 en claro. Con 0x013d:
-// 03 ^ 89 ^ BD = 37, 01 ^ BC ^ 37 = 8A y 3D ^ B2 ^ 8A = 05; una clave negativa (MOVSX de 0x8140) da 81 y 40.
+// 0x435d1c..0x4361a2: C1 06 BD 03 high low of 0x723be0 (SAR 8 and the low byte), with the XOR32, in clear. With 0x013d:
+// 03 ^ 89 ^ BD = 37, 01 ^ BC ^ 37 = 8A and 3D ^ B2 ^ 8A = 05; a negative key (MOVSX of 0x8140) gives 81 and 40.
 TEST(EventsProtocolTest, WritesTheCrywolfContractWithTheXor32)
 {
     const Client::Protocol::Outgoing contract = Events::WriteCrywolfContract(0x013d);
@@ -401,8 +401,8 @@ TEST(EventsProtocolTest, WritesTheCrywolfContractWithTheXor32)
     EXPECT_TRUE(SameBytes(Xor32Decode(negative.packet).Bytes(), Bytes({0xC1, 0x06, 0xBD, 0x03, 0x81, 0x40})));
 }
 
-// 0x4fbeed..0x4fc231: C1 06 AF 02 x y con el XOR32 byte a byte desde el 02 (la clave en 3, 4 y 5: 0x89, 0xbc y
-// 0xb2), por el send en claro. Con (5, 6): 02 ^ 89 ^ AF = 24, 05 ^ BC ^ 24 = 9D y 06 ^ B2 ^ 9D = 29.
+// 0x4fbeed..0x4fc231: C1 06 AF 02 x y with the XOR32 byte by byte from 02 (the key at 3, 4 and 5: 0x89, 0xbc and 0xb2),
+// through the clear send. With (5, 6): 02 ^ 89 ^ AF = 24, 05 ^ BC ^ 24 = 9D and 06 ^ B2 ^ 9D = 29.
 TEST(EventsProtocolTest, WritesTheChaosCastleRepositionWithTheXor32)
 {
     const Client::Protocol::Outgoing reposition = Events::WriteChaosCastleReposition(5, 6);
@@ -411,8 +411,8 @@ TEST(EventsProtocolTest, WritesTheChaosCastleRepositionWithTheXor32)
     EXPECT_TRUE(SameBytes(Xor32Decode(reposition.packet).Bytes(), Bytes({0xC1, 0x06, 0xAF, 0x02, 0x05, 0x06})));
 }
 
-// 0x5e5b2f..0x5e5d7e y 0x5e6156..0x5e62cb: C1 05 90 cuadrado lugar y C1 05 9A puente lugar, con el XOR32 en claro. Con
-// (2, 0x1d): 02 ^ 89 ^ 90 = 1B y 1D ^ BC ^ 1B = BA; con (3, 0x15): 03 ^ 89 ^ 9A = 10 y 15 ^ BC ^ 10 = B9.
+// 0x5e5b2f..0x5e5d7e and 0x5e6156..0x5e62cb: C1 05 90 square place and C1 05 9A bridge place, with the XOR32 in clear.
+// With (2, 0x1d): 02 ^ 89 ^ 90 = 1B and 1D ^ BC ^ 1B = BA; with (3, 0x15): 03 ^ 89 ^ 9A = 10 and 15 ^ BC ^ 10 = B9.
 TEST(EventsProtocolTest, WritesTheEventEntriesWithTheXor32)
 {
     const Client::Protocol::Outgoing square = Events::WriteDevilSquareEntry(2, 0x1d);

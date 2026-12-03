@@ -13,8 +13,8 @@
 #include <span>
 #include <vector>
 
-// quest.bmd y Dialog.bmd reales (Data\Local, 0x418d10 y 0x54b2b0 desde 0x61ccb0): las cuatro misiones, sus pedidos y
-// condiciones, y que cada diálogo que nombran tenga texto.
+// The real quest.bmd and Dialog.bmd (Data\Local, 0x418d10 and 0x54b2b0 from 0x61ccb0): the four quests, their requests
+// and conditions, and that every dialog they name has text.
 namespace
 {
 using Client::Tables::DialogTextOf;
@@ -48,9 +48,8 @@ TEST_F(GoldenQuestTable, TheRealFileHasFourQuests)
     for (std::size_t i = 4; i < quests.size(); ++i)
         EXPECT_EQ(quests[i], Client::Tables::QuestRecord{}) << i;
 
-    // La primera: el pergamino (14/23) para las tres primeras clases con la condición 0, y para las dos últimas con la
-    // 1. Las condiciones: la misión 0 terminada y nivel 10.000 para el enlace 1; un millón de zen y nivel 150 para
-    // todos.
+    // The first: the scroll (14/23) for the first three classes with condition 0, and for the last two with 1. The
+    // conditions: quest 0 finished and level 10,000 for link 1; a million zen and level 150 for all.
     const auto& first = quests[0].entries[0];
     EXPECT_EQ(first.kind, 1);
     EXPECT_EQ(first.itemGroup, 14);
@@ -68,7 +67,7 @@ TEST_F(GoldenQuestTable, TheRealFileHasFourQuests)
     EXPECT_EQ(quests[0].conditions[1].zen, 1000000u);
     EXPECT_EQ(quests[0].conditions[1].failDialog, 51);
     EXPECT_EQ(quests[0].conditions[2].minLevel, 150);
-    // La tercera pide el nivel del ítem 1 y la segunda misión terminada.
+    // The third asks for item 1's level and the second quest finished.
     EXPECT_EQ(quests[2].entries[0].itemLevel, 1);
     EXPECT_EQ(quests[2].conditions[1].needQuest, 1);
     EXPECT_EQ(quests[2].conditions[0].minLevel, 220);
@@ -110,7 +109,7 @@ TEST_F(GoldenQuestTable, TheRealDialogsHaveAtMostThreeAnswers)
             ++withText;
     }
     EXPECT_EQ(withText, 75u);
-    // El 54: una respuesta que lleva al 54 y lo cierra (acción 2); el 50, una que lleva al 74 sin acción.
+    // Number 54: an answer that leads to 54 and closes it (action 2); number 50, one that leads to 74 with no action.
     EXPECT_EQ(loaded.Value()[54].answerCount, 1);
     EXPECT_EQ(loaded.Value()[54].next[0], 54);
     EXPECT_EQ(loaded.Value()[54].actions[0], 2);

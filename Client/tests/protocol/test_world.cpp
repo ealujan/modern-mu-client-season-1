@@ -43,7 +43,7 @@ using Client::Tests::IdentityPair;
 using Client::Tests::PacketOf;
 using Client::Tests::SameBytes;
 
-// 04 § Los cambios de mapa: los cuatro C3 del servidor, ya descifrados a C1.
+// 04 § Los cambios de mapa: the server's four C3s, already decrypted to C1.
 TEST(WorldProtocolTest, ReadsTheFourDocumentedTeleports)
 {
     struct Case
@@ -67,7 +67,7 @@ TEST(WorldProtocolTest, ReadsTheFourDocumentedTeleports)
     }
 }
 
-// Valores sintéticos: el protocolo entrega bytes completos, sin convertir el yaw ni limitar mapas.
+// Synthetic values: the protocol hands whole bytes over, without converting the yaw or limiting maps.
 TEST(WorldProtocolTest, ReadsTeleportFieldsWithoutSwappingOrMaskingThem)
 {
     const auto teleport = ReadTeleport(PacketOf(Bytes({0xc1, 8, 0x1c, 0, 0xfe, 0x12, 0xa7, 0xff})));
@@ -130,8 +130,8 @@ std::vector<std::byte> AsymmetricRegen()
                   0xf0, 0x13, 0xa5, 0x5a, 0x24, 0x68, 0xac, 0xe0, 0x35, 0x79, 0xbd, 0xf1});
 }
 
-// 0x4c4b80: MOV word/dword en 0x4c4c23..0x4c4c4a, sin swaps.
-// +0xe/+0xf no se leen; la dirección se devuelve cruda, no se convierte a yaw.
+// 0x4c4b80: MOV word/dword in 0x4c4c23..0x4c4c4a, without swaps. +0xe/+0xf are not read; the direction is returned raw,
+// not converted to yaw.
 TEST(WorldProtocolTest, ReadsRegenLittleEndianFieldsAndIgnoresNonzeroPadding)
 {
     const auto regen = ReadRegen(PacketOf(AsymmetricRegen()));
@@ -147,8 +147,8 @@ TEST(WorldProtocolTest, ReadsRegenLittleEndianFieldsAndIgnoresNonzeroPadding)
     EXPECT_EQ(regen.Value().zen, 0xf1bd7935u);
 }
 
-// 04 § Los cambios de mapa: los dos F3 04 del muproxy.log, filtrados con decode.py
-// --heads f304 y descifrados a C1. Son solo campos numéricos; el relleno 1200/2000 no es cero.
+// 04 § Los cambios de mapa: the two F3 04 of the muproxy.log, filtered with decode.py --heads f304 and decrypted to C1.
+// They are only numeric fields; the 1200/2000 padding is not zero.
 TEST(WorldProtocolTest, ReadsTheTwoNativeRegenPackets)
 {
     struct Case
@@ -234,8 +234,8 @@ TEST(WorldProtocolTest, RegenIgnoresTrailingFields)
     EXPECT_EQ(regen.Value().zen, 0xf1bd7935u);
 }
 
-// 04 § Los cambios de mapa, 0x599ef0: expectativa estática del pedido, no hay cable nativo.
-// Los bytes XOR32 se calcularon aparte con la tabla documentada de 03 § Envío.
+// 04 § Los cambios de mapa, 0x599ef0: static expectation of the request, there is no native wire. The XOR32 bytes were
+// computed separately with the table documented in 03 § Envío.
 TEST(WorldProtocolTest, GateRequestKeepsTheWholeGateByteAndIsXor32ForC3)
 {
     struct Case
@@ -255,12 +255,11 @@ TEST(WorldProtocolTest, GateRequestKeepsTheWholeGateByteAndIsXor32ForC3)
     }
 }
 
-// Expectativa estática, no hay captura nativa del pedido. Clave identidad de los tests,
-// serial42 y paddingA5: sealed=42 1c 84 38 8a a5 00 00, cinco bytes útiles.
-// EncryptPacket pone un solo byte A5 tras los útiles; el resto del bloque sigue en cero.
-// Primera pasada: 1c42/24c6/814c/814c; segunda: 3884/a58a/0000/814c.
-// Los 18 bits por carril y checksum35 dan el bloque literal de abajo, sin usar EncryptPacket
-// para formar la expectativa ni un roundtrip como oráculo.
+// Static expectation, there is no native capture of the request. The tests' identity key, serial42 and paddingA5:
+// sealed=42 1c 84 38 8a a5 00 00, five useful bytes. EncryptPacket puts a single A5 byte after the useful ones; the
+// rest of the block stays zero. First pass: 1c42/24c6/814c/814c; second: 3884/a58a/0000/814c. The 18 bits per lane and
+// checksum35 give the literal block below, without using EncryptPacket to form the expectation nor a round trip as the
+// oracle.
 TEST(WorldProtocolTest, GateRequestMatchesTheStaticC3WithFixedSerialAndPadding)
 {
     const auto identity = IdentityPair();
@@ -280,7 +279,7 @@ TEST(WorldProtocolTest, GateRequestMatchesTheStaticC3WithFixedSerialAndPadding)
     EXPECT_EQ(serials.TakeSend(), 0x43);
 }
 
-// 04 § Los cambios de mapa: C1 04 F3 68 en el cable documentado, sin C3.
+// 04 § Los cambios de mapa: C1 04 F3 68 on the documented wire, without C3.
 TEST(WorldProtocolTest, TeleportDoneMatchesTheNativeWireBytes)
 {
     const auto done = WriteTeleportDone();
@@ -289,7 +288,7 @@ TEST(WorldProtocolTest, TeleportDoneMatchesTheNativeWireBytes)
     EXPECT_TRUE(SameBytes(done.packet.Bytes(), Bytes({0xc1, 4, 0xf3, 0x68})));
 }
 
-// 04 § El clima y Crywolf, 0x4c4269/0x4c78ac: byte cero; evidencia estática.
+// 04 § El clima y Crywolf, 0x4c4269/0x4c78ac: zero byte; static evidence.
 TEST(WorldProtocolTest, CrywolfStateWritesZeroWithXor32AndWithoutC3)
 {
     const auto request = WriteCrywolfState();
@@ -298,7 +297,7 @@ TEST(WorldProtocolTest, CrywolfStateWritesZeroWithXor32AndWithoutC3)
     EXPECT_TRUE(SameBytes(request.packet.Bytes(), Bytes({0xc1, 4, 0xbd, 0x34})));
 }
 
-// 0x42a7d3..0x42a99e: el B9 02 de 0x42a760, con la clave 0x89 del byte 3 (0x42a87e) y el send directo.
+// 0x42a7d3..0x42a99e: 0x42a760's B9 02, with the key 0x89 of byte 3 (0x42a87e) and the direct send.
 TEST(WorldProtocolTest, CastleSiegeStateWritesTwoWithXor32AndWithoutC3)
 {
     const auto request = WriteCastleSiegeState();

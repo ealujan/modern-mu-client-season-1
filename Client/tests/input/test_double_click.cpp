@@ -9,7 +9,7 @@
 
 #include <chrono>
 
-// Client::Input::DoubleClick: el reloj propio de 0x640940 (Q-C99).
+// Client::Input::DoubleClick: 0x640940's own clock (Q-C99).
 namespace
 {
 using Client::Core::Duration;
@@ -20,7 +20,7 @@ using Client::Tests::PressLeft;
 using Client::Tests::ReleaseLeft;
 using std::chrono::milliseconds;
 
-// Un paso con un apretón y su suelta en (x, y), y los flancos consumidos después.
+// A step with a press and its release at (x, y), and the edges consumed afterwards.
 bool ClickStep(DoubleClick& detector, InputState& input, int x, int y, Duration now)
 {
     MoveMouse(input, x, y);
@@ -52,7 +52,7 @@ TEST(SelectInputTest, ALateSecondPressIsAFirstAgain)
     EXPECT_TRUE(ClickStep(detector, input, 100, 100, milliseconds{1900}));
 }
 
-// 0x640940 arma con `límite < ahora - primero`: a los 500 ms justos todavía es doble.
+// 0x640940 arms with `limit < now - first`: at exactly 500 ms it is still a double click.
 TEST(SelectInputTest, ThePressAtExactlyTheLimitIsStillADoubleClick)
 {
     DoubleClick detector;
@@ -62,7 +62,7 @@ TEST(SelectInputTest, ThePressAtExactlyTheLimitIsStillADoubleClick)
     EXPECT_TRUE(ClickStep(detector, input, 100, 100, milliseconds{1000} + Client::Input::DoubleClickTime));
 }
 
-// Q-C99: un píxel de movimiento entre los dos clics lo cancela.
+// Q-C99: one pixel of movement between the two clicks cancels it.
 TEST(SelectInputTest, MovingBetweenClicksIsNotADoubleClick)
 {
     DoubleClick detector;

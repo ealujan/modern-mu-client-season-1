@@ -15,7 +15,7 @@
 #include <cstdint>
 #include <vector>
 
-// 04 § Las misiones y los NPC: los 9F y A0..A3 que llegan y el A0, el A2 y el 30 que salen.
+// 04 § Las misiones y los NPC: the 9F and A0..A3 that arrive and the A0, the A2 and the 30 that leave.
 namespace
 {
 using Client::Network::Delivery;
@@ -27,7 +27,7 @@ using Client::Tests::PacketOf;
 using Client::Tests::SameBytes;
 namespace Quest = Client::Protocol::Quests;
 
-// 0x63693a y 0x5676a6: C1 03 A0, con el XOR32 (nada que cifrar después de pkt[2]) y entrega C3.
+// 0x63693a and 0x5676a6: C1 03 A0, with the XOR32 (nothing to encrypt after pkt[2]) and delivered as C3.
 TEST(QuestProtocolTest, TheListRequestIsAnEncryptedC1OfThreeBytes)
 {
     const auto request = Quest::WriteQuestListRequest();
@@ -35,19 +35,19 @@ TEST(QuestProtocolTest, TheListRequestIsAnEncryptedC1OfThreeBytes)
     EXPECT_TRUE(SameBytes(Xor32Decode(request.packet).Bytes(), Bytes({0xc1, 0x03, 0xa0})));
 }
 
-// 0x419d13: C1 05 A2 misión estado.
+// 0x419d13: C1 05 A2 quest state.
 TEST(QuestProtocolTest, TheSetQuestIsC105A2WithTheQuestAndTheState)
 {
     const auto request = Quest::WriteSetQuest(2, 1);
     EXPECT_EQ(request.delivery, Delivery::Encrypted);
     EXPECT_TRUE(SameBytes(Xor32Decode(request.packet).Bytes(), Bytes({0xc1, 0x05, 0xa2, 0x02, 0x01})));
-    // Lo que sale lleva el XOR32 desde pkt[3] con la clave de 0x419bd0 (e7 6d 3a 89 bc ...): cada byte con el de su
-    // lugar y el anterior ya cifrado.
+    // What leaves carries the XOR32 from pkt[3] with 0x419bd0's key (e7 6d 3a 89 bc ...): each byte with the one in its
+    // place and the previous one already encrypted.
     constexpr int Third = 0x02 ^ 0x89 ^ 0xa2;
     EXPECT_TRUE(SameBytes(request.packet.Bytes(), Bytes({0xc1, 0x05, 0xa2, Third, 0x01 ^ 0xbc ^ Third})));
 }
 
-// 0x567cca..0x567cd4: C1 05 30 y la clave del NPC, el byte alto con SAR.
+// 0x567cca..0x567cd4: C1 05 30 and the NPC's key, the high byte with SAR.
 TEST(QuestProtocolTest, TheTalkCarriesTheKeyHighByteFirst)
 {
     const auto talk = Quest::WriteTalk(0x0123);
@@ -68,7 +68,7 @@ TEST(QuestProtocolTest, ReadsTheFlag)
               ProtocolError::WrongPacket);
 }
 
-// Q-C840: el GS 0.97 manda la cuenta sin los bytes (C1 04 A0 cuenta); el que los trae los deja todos.
+// Q-C840: the GS 0.97 sends the count without the bytes (C1 04 A0 count); one that brings them keeps them all.
 TEST(QuestProtocolTest, ReadsTheListWithOrWithoutItsStates)
 {
     const auto bare = Quest::ReadQuestList(PacketOf(Bytes({0xc1, 0x04, 0xa0, 0x03})));
@@ -97,7 +97,7 @@ TEST(QuestProtocolTest, ReadsTheStateAndTheSetQuestResult)
               ProtocolError::TooShort);
 }
 
-// 0x4ddb8c..0x4ddba0: (pkt[3] · 0x100 + pkt[4]) & 0x7fff, el tipo y el valor.
+// 0x4ddb8c..0x4ddba0: (pkt[3] · 0x100 + pkt[4]) & 0x7fff, the type and the value.
 TEST(QuestProtocolTest, ReadsTheResultWithTheKeyWithoutItsTopBit)
 {
     const auto result = Quest::ReadQuestResult(PacketOf(Bytes({0xc1, 0x07, 0xa3, 0x81, 0x02, 0xc9, 0x10})));

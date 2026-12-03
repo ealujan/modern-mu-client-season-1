@@ -109,7 +109,7 @@ template <typename T> std::optional<std::vector<T>> Numbers(std::string_view arg
     return numbers;
 }
 
-// glColor4ub va de 0 a 255.
+// glColor4ub goes from 0 to 255.
 constexpr float ByteColorScale = 255.0f;
 
 // How many numbers each matrix call takes; glMatrixMode, glLoadIdentity, glPushMatrix and glPopMatrix, none

@@ -23,8 +23,7 @@
 #include <string_view>
 #include <vector>
 
-// Client::Protocol::Session, el keepalive 0E: el ajuste de las velocidades y los cinco fixtures
-// de mu-client.
+// Client::Protocol::Session, the 0E keepalive: the speeds' adjustment and mu-client's five fixtures.
 namespace
 {
 using Client::Network::Delivery;
@@ -46,22 +45,22 @@ using Client::Tests::SameBytes;
 
 using ByteVector = std::vector<std::byte>;
 
-// Sin los bits de ajuste, la velocidad va como está.
+// Without the adjustment bits, the speed goes as it is.
 constexpr std::uint8_t NoAdjust = 0x00;
 
 // Los dos bits: gana KeepaliveAdjust20.
 constexpr std::uint8_t BothAdjusts = KeepaliveAdjust20 | KeepaliveAdjust25;
 
-// Los bits como los escribe el generador de los fixtures de mu-client (gen_net_send_fixtures.py), y
-// no con las constantes: si KeepaliveAdjust20 o KeepaliveAdjust25 cambiaran de bit, fallan.
+// The bits as mu-client's fixture generator writes them (gen_net_send_fixtures.py), not the constants: if
+// KeepaliveAdjust20 or KeepaliveAdjust25 changed bits, they fail.
 constexpr std::uint8_t MuClientAdjust20 = 0x01;
 constexpr std::uint8_t MuClientAdjust25 = 0x08;
 constexpr std::uint8_t MuClientBothAdjusts = 0x09;
 
-// Los otros seis bits, sin el 0x01 ni el 0x08, también como número.
+// The other six bits, without 0x01 or 0x08, also as a number.
 constexpr std::uint8_t NeitherAdjust = 0xF6;
 
-// Unos seriales que ya mandaron `sent` paquetes: el próximo sale con ese serial.
+// Serials that already sent `sent` packets: the next goes out with that serial.
 PacketSerials HavingSent(int sent)
 {
     PacketSerials serials;
@@ -72,8 +71,7 @@ PacketSerials HavingSent(int sent)
     return serials;
 }
 
-// Con el bit 0x01 resta 20, con el 0x08 resta 25, y con los dos gana el de 20 (0x4bee60 mira
-// primero el 0x01).
+// Bit 0x01 subtracts 20, 0x08 subtracts 25, and with both 20 wins (0x4bee60 checks 0x01 first).
 TEST(KeepaliveTest, AdjustsTheSpeedWithTheBitsOfTheCharacter)
 {
     EXPECT_EQ(KeepaliveSpeed(40, NoAdjust), 40);
@@ -83,7 +81,7 @@ TEST(KeepaliveTest, AdjustsTheSpeedWithTheBitsOfTheCharacter)
     EXPECT_EQ(KeepaliveSpeed(40, NeitherAdjust), 40);
 }
 
-// Los otros seis bits no cambian nada, ni solos ni con uno de los dos.
+// The other six bits change nothing, alone or with one of the two.
 TEST(KeepaliveTest, TheOtherBitsDoNotAdjust)
 {
     constexpr std::uint8_t Others = static_cast<std::uint8_t>(0xFF ^ BothAdjusts);
@@ -93,7 +91,7 @@ TEST(KeepaliveTest, TheOtherBitsDoNotAdjust)
     EXPECT_EQ(KeepaliveSpeed(0x0328, static_cast<std::uint8_t>(Others | KeepaliveAdjust20)), 0x0328 - 20);
 }
 
-// La resta da la vuelta en 16 bits, como el WORD del original: 3 - 25 es 0xFFEA, y 20 - 20, 0.
+// The subtraction wraps in 16 bits, like the original's WORD: 3 - 25 is 0xFFEA, and 20 - 20, 0.
 TEST(KeepaliveTest, TheAdjustmentWrapsIn16Bits)
 {
     EXPECT_EQ(KeepaliveSpeed(3, KeepaliveAdjust25), 0xFFEA);
@@ -102,7 +100,7 @@ TEST(KeepaliveTest, TheAdjustmentWrapsIn16Bits)
     EXPECT_EQ(KeepaliveSpeed(0xFFFF, KeepaliveAdjust25), 0xFFFF - 25);
 }
 
-// Un fixture de mu-client: lo que tenía el personaje, cómo sale con su XOR32 y cómo sale cifrado.
+// A mu-client fixture: what the character had, how it goes out with its XOR32 and how encrypted.
 struct KeepaliveFixture
 {
     std::string_view name;
@@ -116,8 +114,7 @@ struct KeepaliveFixture
     ByteVector encrypted;
 };
 
-// Los cinco, con los bits del generador y el ajuste de KeepaliveSpeed, cifrados con la clave
-// identidad.
+// The five, with the generator's bits and KeepaliveSpeed's adjustment, encrypted with the identity key.
 TEST(KeepaliveTest, WritesTheFiveKeepalivesOfMuClient)
 {
     const std::vector<KeepaliveFixture> fixtures{
@@ -149,8 +146,8 @@ TEST(KeepaliveTest, WritesTheFiveKeepalivesOfMuClient)
     }
 }
 
-// Sin el XOR32: C1 0C 0E 00, el tick en +4 y las velocidades en +8 y +10, todo en little-endian,
-// donde las lee el GameServer.
+// Without the XOR32: C1 0C 0E 00, the tick at +4 and the speeds at +8 and +10, all little-endian, where the GameServer
+// reads them.
 TEST(KeepaliveTest, PutsEachFieldAtItsOffset)
 {
     const Packet plain = Xor32Decode(WriteKeepalive({0xA0B0C0D0, 0x0328, 0x0268}).packet);

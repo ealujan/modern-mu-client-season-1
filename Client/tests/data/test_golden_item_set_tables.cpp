@@ -14,8 +14,8 @@
 #include <string_view>
 #include <vector>
 
-// ItemSetType.bmd e ItemSetOption.bmd reales, los de la carpeta golden (05, "Las tablas de los
-// conjuntos"). Lo que se espera sale de los archivos, leídos aparte.
+// The real ItemSetType.bmd and ItemSetOption.bmd, the golden folder's (05, "Las tablas de los conjuntos"). The
+// expectations come from the files, read separately.
 namespace
 {
 using Client::Tables::ItemSetOptionCount;
@@ -31,7 +31,7 @@ using Client::Tests::Fnv1a64;
 using Client::Tests::ReadFileBytes;
 
 constexpr std::uint8_t NoSet = 0xff;
-// En el archivo de los conjuntos, los que tienen nombre son los impares del 1 al 31.
+// In the set file, the named ones are the odd ones from 1 to 31.
 constexpr std::size_t NamedSets = 16;
 
 class GoldenItemSetTables : public Client::Tests::GoldenDataTest
@@ -53,7 +53,7 @@ std::uint8_t ByteOf(std::span<const std::byte> record, std::size_t offset)
     return std::to_integer<std::uint8_t>(record[offset]);
 }
 
-// El nombre del conjunto, hasta su 0.
+// The set's name, up to its 0.
 std::string NameOf(std::span<const std::byte> record)
 {
     std::string name;
@@ -68,8 +68,8 @@ std::string NameOf(std::span<const std::byte> record)
     return name;
 }
 
-// Los dos archivos tienen el tamaño justo y pasan su checksum, como pide 0x40c660. El FNV-1a de los
-// registros en claro, de una lectura aparte con el XOR3 por registro.
+// Both files have the exact size and pass their checksum, as 0x40c660 asks. The FNV-1a of the decrypted records, from a
+// separate read with the XOR3 per record.
 TEST_F(GoldenItemSetTables, LoadsTheRealTypesWithTheirChecksum)
 {
     const auto file = Read("Local\\ItemSetType.bmd");
@@ -89,7 +89,7 @@ TEST_F(GoldenItemSetTables, LoadsTheRealTypesWithTheirChecksum)
         const auto record = *types.Record(type);
         all.insert(all.end(), record.begin(), record.end());
         const std::uint8_t first = ByteOf(record, 0);
-        // Los que tienen conjunto lo traen en el byte 0 y 0 en los otros tres: con & 3 en 2 o 3, ninguno.
+        // Those with a set carry it in byte 0 and 0 in the other three: with & 3 at 2 or 3, none.
         if (first != NoSet && first != 0)
         {
             ++withSet;
@@ -105,7 +105,7 @@ TEST_F(GoldenItemSetTables, LoadsTheRealTypesWithTheirChecksum)
     EXPECT_EQ(withSet, 78u);
     EXPECT_EQ(withoutSet, 8114u);
     EXPECT_EQ(Fnv1a64(all), 0x2d372c1d89b52299u);
-    // Rapier (0 2) es del conjunto 21 (Ceto) y Lightning Sword (0 14) del 11 (Hyon); Kris (0 0), de ninguno.
+    // Rapier (0 2) is in set 21 (Ceto) and Lightning Sword (0 14) in 11 (Hyon); Kris (0 0), in none.
     EXPECT_EQ(ByteOf(*types.Record(2), 0), 21);
     EXPECT_EQ(ByteOf(*types.Record(14), 0), 11);
     EXPECT_EQ(ByteOf(*types.Record(0), 0), NoSet);
@@ -133,8 +133,8 @@ TEST_F(GoldenItemSetTables, LoadsTheRealSetsWithTheirChecksum)
     EXPECT_EQ(named, NamedSets);
     EXPECT_EQ(Fnv1a64(all), 0xb0fb847a5c206b2au);
 
-    // Hyperion (el 3): "Hyperion" con su 0, los pares (2, 15) y (1, 15), +0x3c en 4 (tres piezas), el
-    // completo con (0x13, 20) y (0x0c, 30), y ninguna marca de clase.
+    // Hyperion (number 3): "Hyperion" with its 0, the pairs (2, 15) and (1, 15), +0x3c at 4 (three pieces), the full
+    // set with (0x13, 20) and (0x0c, 30), and no class mark.
     const auto hyperion = *options.Record(3);
     EXPECT_EQ(NameOf(hyperion), "Hyperion");
     EXPECT_EQ(ByteOf(hyperion, 0x20), 2);

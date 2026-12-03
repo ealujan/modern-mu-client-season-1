@@ -17,7 +17,7 @@
 #include <utility>
 #include <vector>
 
-// Client::Network::FieldsAfterSubcode y TextField: qué paquete es, y los textos de largo fijo.
+// Client::Network::FieldsAfterSubcode and TextField: which packet it is, and the fixed-length texts.
 namespace
 {
 using Client::Network::FieldsAfterSubcode;
@@ -30,12 +30,12 @@ using Client::Tests::Bytes;
 using Client::Tests::ErrorOf;
 using Client::Tests::PacketOf;
 
-// El saludo del GameServer, F1 00, y la lista que deja FoxAnti, F4 06.
+// The GameServer's hello, F1 00, and the list FoxAnti leaves, F4 06.
 constexpr PacketKind Hello{PacketType::C1, Client::Network::Opcode{0xF1}, Client::Network::Subcode{0x00}};
 constexpr PacketKind List{PacketType::C2, Client::Network::Opcode{0xF4}, Client::Network::Subcode{0x06}};
 
-// Si FieldsAfterSubcode acepta este argumento. Como con el constructor de ByteReader, un Packet
-// temporal no compila: el lector quedaría mirando los bytes de un paquete muerto.
+// Whether FieldsAfterSubcode accepts this argument. As with ByteReader's constructor, a temporary Packet does not
+// compile: the reader would be looking at the bytes of a dead packet.
 template <typename Argument>
 constexpr bool TakesThePacket = requires { FieldsAfterSubcode(std::declval<Argument>(), Hello); };
 
@@ -44,14 +44,14 @@ static_assert(TakesThePacket<Packet&>);
 static_assert(!TakesThePacket<Packet>);
 static_assert(!TakesThePacket<const Packet>);
 
-// El error de FieldsAfterSubcode con un paquete de estos bytes, que tiene nombre por lo de arriba.
+// FieldsAfterSubcode's error with a packet of these bytes, which has a name because of the above.
 std::optional<ProtocolError> FieldsErrorOf(std::vector<std::byte> bytes, const PacketKind& kind)
 {
     const Packet packet = PacketOf(std::move(bytes));
     return ErrorOf(FieldsAfterSubcode(packet, kind));
 }
 
-// En un C1 el subcódigo es pkt[3], y los campos empiezan en pkt[4].
+// In a C1 the subcode is pkt[3], and the fields start at pkt[4].
 TEST(PacketFieldsTest, ReadsWhatFollowsTheSubcodeOfAC1)
 {
     const auto packet = PacketOf(Bytes({0xC1, 0x06, 0xF1, 0x00, 0x01, 0x02}));
@@ -63,7 +63,7 @@ TEST(PacketFieldsTest, ReadsWhatFollowsTheSubcodeOfAC1)
     EXPECT_EQ(fields.Value().ReadU8(), std::uint8_t{0x01});
 }
 
-// En un C2, pkt[4], después del tamaño en dos bytes y del opcode.
+// In a C2, pkt[4], after the two-byte size and the opcode.
 TEST(PacketFieldsTest, ReadsWhatFollowsTheSubcodeOfAC2)
 {
     const auto packet = PacketOf(Bytes({0xC2, 0x00, 0x07, 0xF4, 0x06, 0x00, 0x01}));
@@ -74,8 +74,8 @@ TEST(PacketFieldsTest, ReadsWhatFollowsTheSubcodeOfAC2)
     EXPECT_EQ(fields.Value().ReadU16Be(), std::uint16_t{1});
 }
 
-// Otro tipo, otro opcode u otro subcódigo es otro paquete. Un C3 trae el opcode cifrado: se lee
-// después de DecryptPacket, que lo rearma como C1.
+// Another type, another opcode or another subcode is another packet. A C3 carries the opcode encrypted: it is read
+// after DecryptPacket, which rebuilds it as a C1.
 TEST(PacketFieldsTest, AnotherTypeOpcodeOrSubcodeIsWrongPacket)
 {
     EXPECT_EQ(FieldsErrorOf(Bytes({0xC2, 0x00, 0x05, 0xF1, 0x00}), Hello), ProtocolError::WrongPacket);
@@ -84,36 +84,35 @@ TEST(PacketFieldsTest, AnotherTypeOpcodeOrSubcodeIsWrongPacket)
     EXPECT_EQ(FieldsErrorOf(Bytes({0xC3, 0x04, 0xF1, 0x00}), Hello), ProtocolError::WrongPacket);
 }
 
-// El tipo se mira aparte: este C1 tiene el opcode F4 y un 06 en pkt[4], donde un C2 lleva el
-// subcódigo, y no es la lista.
+// The type is checked separately: this C1 has opcode F4 and a 06 at pkt[4], where a C2 carries the subcode, and it is
+// not the list.
 TEST(PacketFieldsTest, TheTypeIsCheckedEvenIfTheSubcodeWouldFit)
 {
     EXPECT_EQ(FieldsErrorOf(Bytes({0xC1, 0x05, 0xF4, 0x03, 0x06}), List), ProtocolError::WrongPacket);
 }
 
-// Con el opcode y sin el subcódigo, el paquete es corto: no se sabe cuál de los F1 es.
+// With the opcode and without the subcode, the packet is short: which of the F1s it is cannot be known.
 TEST(PacketFieldsTest, APacketThatEndsBeforeTheSubcodeIsTooShort)
 {
     EXPECT_EQ(FieldsErrorOf(Bytes({0xC1, 0x03, 0xF1}), Hello), ProtocolError::TooShort);
     EXPECT_EQ(FieldsErrorOf(Bytes({0xC2, 0x00, 0x04, 0xF4}), List), ProtocolError::TooShort);
 }
 
-// Un texto llega hasta su primer \0, y lo que sigue no se lee.
+// A text runs up to its first \0, and what follows is not read.
 TEST(PacketFieldsTest, ATextEndsAtItsFirstNul)
 {
     EXPECT_EQ(TextField(Bytes({0x31, 0x30, 0x00, 0x39, 0x39})), "10");
     EXPECT_EQ(TextField(Bytes({0x00, 0x31})), "");
 }
 
-// Q-C07: un campo lleno no tiene \0, y el texto son todos sus bytes, sin seguir en los de al lado.
+// Q-C07: a full field has no \0, and the text is all its bytes, without running on into the neighbors.
 TEST(PacketFieldsTest, AFullTextHasNoNul)
 {
     EXPECT_EQ(TextField(Bytes({0x31, 0x30, 0x32, 0x30, 0x39})), "10209");
     EXPECT_EQ(TextField({}), "");
 }
 
-// Los bytes de 0x80 en adelante pasan como están, también el 0xFF: el texto no se interpreta, y
-// solo el \0 lo termina.
+// Bytes from 0x80 up pass as they are, 0xFF too: the text is not interpreted, and only \0 ends it.
 TEST(PacketFieldsTest, ATextKeepsItsHighBytes)
 {
     const std::string text = TextField(Bytes({0xE1, 0x7F, 0x80}));

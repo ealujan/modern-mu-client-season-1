@@ -11,34 +11,34 @@
 #include <string_view>
 #include <vector>
 
-// Los paquetes de la sesión con los servidores, escritos a mano como los dice el 04 (El flujo de
-// conexión): lo que manda el cliente, para compararlo con lo que salió, y lo que contestan el
-// ConnectServer y el GameServer, para el guion del FakeSocket. Los usan los tests de la
-// ServerSession (CL4.3 y CL4.4), del AutoLogin y de la LoginScene con la sesión (CL5.5).
+// The session's packets with the servers, written by hand as 04 tells them ("El flujo de conexión"): what the client
+// sends, to compare it with what went out, and what the ConnectServer and the GameServer answer, for the FakeSocket's
+// script. The tests of the ServerSession (CL4.3 and CL4.4), the AutoLogin and the LoginScene with the session (CL5.5)
+// use them.
 namespace Client::Tests
 {
-// Lo que mide el host en la respuesta F4 03.
+// The host's length in the F4 03 reply.
 inline constexpr std::size_t AddressHostSize = 16;
 
-// El pedido de la información de la mascota, como llega al cable con su XOR32.
+// The request for the pet's information, as it reaches the wire with its XOR32.
 inline std::vector<std::byte> PetInfoRequest()
 {
     return Bytes({0xC1, 0x06, 0xA9, 0x20, 0x9C, 0x2F});
 }
 
-// El saludo del ConnectServer.
+// The ConnectServer's hello.
 inline std::vector<std::byte> Hello()
 {
     return Bytes({0xC1, 0x04, 0x00, 0x01});
 }
 
-// El pedido de la lista, F4 02.
+// The list request, F4 02.
 inline std::vector<std::byte> ListRequest()
 {
     return Bytes({0xC1, 0x04, 0xF4, 0x02});
 }
 
-// Pega varios paquetes, como llegan en una lectura o como salen en `sent`.
+// Joins several packets, as they arrive in one read or as they go out in `sent`.
 inline std::vector<std::byte> Join(std::initializer_list<std::vector<std::byte>> parts)
 {
     std::vector<std::byte> joined;
@@ -49,8 +49,8 @@ inline std::vector<std::byte> Join(std::initializer_list<std::vector<std::byte>>
     return joined;
 }
 
-// La lista como la lee main.exe (F4 06): la cantidad en dos bytes big-endian y, por servidor, el
-// código en little-endian, la carga y un byte que no se lee.
+// The list as main.exe reads it (F4 06): the count in two big-endian bytes and, per server, the code in little endian,
+// the load and a byte that is not read.
 inline std::vector<std::byte> ServerListWithLoads(std::span<const Protocol::Session::ServerEntry> entries)
 {
     const std::size_t size = 7 + 4 * entries.size();
@@ -65,7 +65,7 @@ inline std::vector<std::byte> ServerListWithLoads(std::span<const Protocol::Sess
     return bytes;
 }
 
-// La lista con la carga en 0.
+// The list with the load at 0.
 inline std::vector<std::byte> ServerList(std::initializer_list<std::uint16_t> codes)
 {
     std::vector<Protocol::Session::ServerEntry> entries;
@@ -76,7 +76,7 @@ inline std::vector<std::byte> ServerList(std::initializer_list<std::uint16_t> co
     return ServerListWithLoads(entries);
 }
 
-// La respuesta F4 03: el host en 16 bytes con \0 detrás y el puerto en little-endian.
+// The F4 03 reply: the host in 16 bytes with \0 after it and the port in little endian.
 inline std::vector<std::byte> AddressReply(std::string_view host, std::uint16_t port)
 {
     std::vector<std::byte> bytes = Bytes({0xC1, 0x16, 0xF4, 0x03});
@@ -88,14 +88,14 @@ inline std::vector<std::byte> AddressReply(std::string_view host, std::uint16_t 
     return bytes;
 }
 
-// La respuesta F4 05 de un servidor ocupado, con el byte del servidor, que nadie lee.
+// The F4 05 reply of a busy server, with the server's byte, which nobody reads.
 inline std::vector<std::byte> BusyReply()
 {
     return Bytes({0xC1, 0x05, 0xF4, 0x05, 0x00});
 }
 
-// El saludo del GameServer (F1 00): el resultado, el índice del jugador (5, en big-endian) y la
-// versión, 5 bytes sin \0.
+// The GameServer's hello (F1 00): the result, the player's index (5, in big endian) and the version, 5 bytes without
+// \0.
 inline std::vector<std::byte> GameHello(int result, std::string_view version)
 {
     std::vector<std::byte> bytes = Bytes({0xC1, 0x0C, 0xF1, 0x00, result, 0x00, 0x05});
@@ -104,13 +104,13 @@ inline std::vector<std::byte> GameHello(int result, std::string_view version)
     return bytes;
 }
 
-// La respuesta del login (F1 01).
+// The login's reply (F1 01).
 inline std::vector<std::byte> LoginResult(int result)
 {
     return Bytes({0xC1, 0x05, 0xF1, 0x01, result});
 }
 
-// La respuesta de la salida (F1 02): con 0, la orden de cerrar el juego (Q-C106).
+// The logout reply (F1 02): with 0, the order to close the game (Q-C106).
 inline std::vector<std::byte> LogoutResult(int result)
 {
     return Bytes({0xC1, 0x05, 0xF1, 0x02, result});

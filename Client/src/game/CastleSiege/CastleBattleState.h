@@ -4,7 +4,7 @@
 #include <cstddef>
 #include <cstdint>
 
-// What the castle battle packets keep (CL9 milestone 13; 04 § Castle Siege, la batalla): the object of 0x5767924
+// What the castle battle packets keep (CL9 milestone 13; 04 § «Castle Siege, la batalla»): the object of 0x5767924
 // that B2 20 builds and 0x5a6fc0 draws, and the owner guild's mark from B9 02, which 0x5f1890 paints into the texture
 // of the 30's flag (0x69c, Object31\Flag.tga).
 namespace Client::CastleSiege

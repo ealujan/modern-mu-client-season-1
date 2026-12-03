@@ -20,8 +20,8 @@
 #include <string_view>
 #include <vector>
 
-// Las cartas y el chat con un amigo (CL9 hito 10; 04, "Las cartas y el chat con un amigo"), byte a byte. El GameServer
-// 0.97 no los tiene: los bytes salen del ASM del cliente. Los nombres y los textos son inventados.
+// The letters and the friend chat (CL9 milestone 10; 04, "Las cartas y el chat con un amigo"), byte by byte. The
+// GameServer 0.97 lacks them: the bytes come from the client's ASM. The names and texts are made up.
 namespace
 {
 using Client::Network::Delivery;
@@ -33,12 +33,12 @@ using Client::Tests::SameBytes;
 namespace Letters = Client::Protocol::Messenger;
 namespace Chat = Client::Protocol::Messenger;
 
-// La clave del XOR32 (0x6b8648), escrita acá de nuevo para no comparar el código consigo mismo.
+// The XOR32 key (0x6b8648), written here again so as not to compare the code with itself.
 constexpr std::array<int, 32> Xor32Key{0xe7, 0x6d, 0x3a, 0x89, 0xbc, 0xb2, 0x9f, 0x73, 0x23, 0xa8, 0xfe,
                                        0xb6, 0x49, 0x5d, 0x39, 0x5d, 0x8a, 0xcb, 0x63, 0x8d, 0xea, 0x7d,
                                        0x2b, 0x5f, 0xc3, 0xb1, 0xe9, 0x83, 0x29, 0x51, 0xe8, 0x56};
 
-// El XOR32 desde `first` (3 en un C1, 4 en un C2).
+// The XOR32 from `first` (3 in a C1, 4 in a C2).
 std::vector<std::byte> Xor32Of(std::vector<std::byte> plain, std::size_t first = 3)
 {
     for (std::size_t at = first; at < plain.size(); ++at)
@@ -54,7 +54,7 @@ std::vector<std::byte> TextOf(std::string_view text, std::size_t size)
     return bytes;
 }
 
-// El XOR de 3 bytes del chat (0x6c82e4).
+// The chat's 3-byte XOR (0x6c82e4).
 std::vector<std::byte> ChatTextOf(std::vector<std::byte> bytes)
 {
     constexpr std::array<int, 3> Key{0xfc, 0xcf, 0xab};
@@ -74,7 +74,7 @@ std::vector<std::byte> SentBytes(const Client::Protocol::Outgoing& sent)
     return {sent.packet.Bytes().begin(), sent.packet.Bytes().end()};
 }
 
-// 0x498820 con el 10 y 1: C2 C5 con el XOR32 desde el byte 4, cifrado como C4.
+// 0x498820 with 10 and 1: C2 C5 with the XOR32 from byte 4, encrypted as C4.
 TEST(LettersTest, TheLetterGoesAsAnEncryptedC2)
 {
     const Letters::LetterToSend letter{.window = 0x01020304,
@@ -94,7 +94,7 @@ TEST(LettersTest, TheLetterGoesAsAnEncryptedC2)
     EXPECT_TRUE(SameBytes(SentBytes(sent), Xor32Of(plain, 4)));
 }
 
-// El cuerpo llega cortado a 1000 (0x498ab4).
+// The body arrives cut at 1000 (0x498ab4).
 TEST(LettersTest, TheBodyIsCutAtAThousand)
 {
     const Letters::LetterToSend letter{
@@ -103,7 +103,7 @@ TEST(LettersTest, TheBodyIsCutAtAThousand)
     ASSERT_EQ(sent.packet.Bytes().size(), 54U + 1000U);
 }
 
-// 0x4a11b0: el pedido de una carta (10 y 2), el borrado (12 y 1) y la lista (10 y 5).
+// 0x4a11b0: a letter's request (10 and 2), the deletion (12 and 1) and the list (10 and 5).
 TEST(LettersTest, TheLettersTabRequestsAreFixed)
 {
     const auto read = Letters::WriteLetterReadRequest(0x0102);
@@ -125,7 +125,7 @@ TEST(LettersTest, TheSendResultReadsTheResultAndTheWindow)
               ProtocolError::TooShort);
 }
 
-// 0x4dc9e0: el renglón de la lista, por su lugar.
+// 0x4dc9e0: the list's row, by its slot.
 TEST(LettersTest, TheRowReadsEachFieldAtItsPlace)
 {
     std::vector<std::byte> bytes(0x4f, std::byte{0});
@@ -153,7 +153,7 @@ TEST(LettersTest, TheRowReadsEachFieldAtItsPlace)
     EXPECT_EQ(row.Value().type, 2);
 }
 
-// 0x4dcb70: un C2 con el retrato y el cuerpo, que se corta en el largo.
+// 0x4dcb70: a C2 with the portrait and the body, cut at the length.
 TEST(LettersTest, TheLetterReadsThePortraitAndTheBody)
 {
     auto bytes = Bytes({0xc2, 0x00, 0x00, 0xc7, 0x05, 0x00, 0x05, 0x00, 0x21});
@@ -176,8 +176,8 @@ TEST(LettersTest, TheLetterReadsThePortraitAndTheBody)
     EXPECT_EQ(letter.Value().copy[0x1c + 5], std::byte{0});
 }
 
-// 0x4dcb8a escribe el 0 en pkt[0x1c + largo] sin mirar el tamaño: un cuerpo que llena justo el paquete, sin el 0
-// (así lo manda el C5, 0x498aad..0x498ab9), se lee entero, y la copia queda sin el 0.
+// 0x4dcb8a writes the 0 at pkt[0x1c + length] without checking the size: a body that exactly fills the packet, without
+// the 0 (as the C5 sends it, 0x498aad..0x498ab9), reads whole, and the copy lacks the 0.
 TEST(LettersTest, ABodyThatFillsThePacketIsRead)
 {
     auto bytes = Bytes({0xc2, 0x00, 0x1e, 0xc7, 0x05, 0x00, 0x02, 0x00});
@@ -190,8 +190,8 @@ TEST(LettersTest, ABodyThatFillsThePacketIsRead)
     EXPECT_EQ(letter.Value().copy[0x1d], std::byte{'k'});
 }
 
-// 0x4a03c0 guarda 0x404 bytes: la de 1000 letras llena la copia justo, y volver a leerla (0x4a11b0 con el 2) da la
-// carta entera.
+// 0x4a03c0 keeps 0x404 bytes: a 1000-letter one fills the copy exactly, and reading it again (0x4a11b0 with 2) gives
+// the whole letter.
 TEST(LettersTest, TheCopyOfAThousandLetterLetterReadsAgain)
 {
     auto bytes = Bytes({0xc2, 0x04, 0x05, 0xc7, 0x05, 0x00, 0xe8, 0x03});
@@ -205,7 +205,7 @@ TEST(LettersTest, TheCopyOfAThousandLetterLetterReadsAgain)
     EXPECT_EQ(again.Value().body, std::string(1000, 'a'));
 }
 
-// Q-C1000: un largo que pasa del paquete no se lee.
+// Q-C1000: a length past the packet is not read.
 TEST(LettersTest, ALengthPastThePacketIsRejected)
 {
     auto bytes = Bytes({0xc2, 0x00, 0x1e, 0xc7, 0x05, 0x00, 0x03, 0x00});
@@ -223,7 +223,7 @@ TEST(LettersTest, TheDeleteResultReadsTheResultAndTheIndex)
     EXPECT_EQ(result.Value().index, 0x1234);
 }
 
-// 0x49d0b0 con el 3 y 0x4944c0 con el 10 y 2: CA y CB por el GameServer.
+// 0x49d0b0 with 3 and 0x4944c0 with 10 and 2: CA and CB through the GameServer.
 TEST(FriendChatTest, TheRoomRequestAndTheInviteCarryTheName)
 {
     const auto request = Chat::WriteRoomRequest("Hornero");
@@ -235,7 +235,7 @@ TEST(FriendChatTest, TheRoomRequestAndTheInviteCarryTheName)
     EXPECT_TRUE(SameBytes(SentBytes(invite), Xor32Of(plain)));
 }
 
-// 0x493530: el ticket en decimal, con el XOR de 3 bytes sobre sus 10.
+// 0x493530: the ticket in decimal, with the 3-byte XOR over its 10.
 TEST(FriendChatTest, TheJoinCarriesTheRoomAndTheTicket)
 {
     const auto join = Chat::WriteJoin(0x0102, 4567);
@@ -244,7 +244,7 @@ TEST(FriendChatTest, TheJoinCarriesTheRoomAndTheTicket)
     EXPECT_TRUE(SameBytes(SentBytes(join), Xor32Of(plain)));
 }
 
-// 0x4944c0 con el 7, 0x493a70 y 0x4a6550.
+// 0x4944c0 with 7, 0x493a70 and 0x4a6550.
 TEST(FriendChatTest, TheMessageTheLeaveAndThePing)
 {
     const auto message = Chat::WriteMessage("hola che");
@@ -255,7 +255,7 @@ TEST(FriendChatTest, TheMessageTheLeaveAndThePing)
     EXPECT_TRUE(SameBytes(SentBytes(Chat::WritePing()), Bytes({0xc1, 0x03, 0x05})));
 }
 
-// 0x4dce10: CA por su lugar.
+// 0x4dce10: CA by its place.
 TEST(FriendChatTest, TheRoomAnswerReadsEachField)
 {
     std::vector<std::byte> bytes(0x24, std::byte{0});
@@ -286,7 +286,7 @@ TEST(FriendChatTest, TheRoomAnswerReadsEachField)
     EXPECT_EQ(ErrorOf(Chat::ReadRoomAnswer(PacketOf(bytes))), ProtocolError::TooShort);
 }
 
-// 0x4dd1e0, 0x4dd350, 0x4dd3d0 y 0x4dd540: lo que llega por la conexión de la sala.
+// 0x4dd1e0, 0x4dd350, 0x4dd3d0 and 0x4dd540: what arrives through the room's connection.
 TEST(FriendChatTest, TheRoomPacketsReadByPlace)
 {
     const auto member = Chat::ReadMember(PacketOf(Joined(Bytes({0xc1, 0x0f, 0x01, 0x01, 0x02}), TextOf("Tero", 10))));
@@ -324,9 +324,9 @@ TEST(FriendChatTest, TheRoomPacketsReadByPlace)
     EXPECT_TRUE(Chat::CheckRoomPacket(PacketOf(notice)).HasValue());
 }
 
-// Q-C1011: los handlers de la sala leen por su lugar sin mirar el largo. Un nombre o un texto que termina adentro del
-// paquete se lee aunque el paquete sea más corto que el lugar fijo (strncpy y el '\0' de pkt[0x68] paran ahí); uno que
-// sigue después del fin, o los bytes que faltan del 00, del 02 y del 04, no: el original leería el búfer de recepción.
+// Q-C1011: the room's handlers read at fixed places without checking the length. A name or text that ends inside the
+// packet reads even if the packet is shorter than the fixed place (strncpy and pkt[0x68]'s '\0' stop there); one that
+// runs past the end, or the missing bytes of 00, 02 and 04, does not: the original would read the receive buffer.
 TEST(FriendChatTest, TheRoomPacketsThatEndBeforeTheirReadsAreNotRead)
 {
     auto member = Bytes({0xc1, 0x0a, 0x01, 0x00, 0x02});
@@ -373,7 +373,7 @@ TEST(FriendChatTest, TheRoomPacketsThatEndBeforeTheirReadsAreNotRead)
     ASSERT_TRUE(upToTheCut.HasValue());
     EXPECT_EQ(upToTheCut.Value().text, std::string(0x63, 'y'));
 
-    // Otro opcode no lo lee nadie.
+    // Nobody reads another opcode.
     EXPECT_TRUE(Chat::CheckRoomPacket(PacketOf(Bytes({0xc1, 0x03, 0x07}))).HasValue());
     EXPECT_FALSE(Chat::CheckRoomPacket(PacketOf(Bytes({0xc1, 0x03, 0x00}))).HasValue());
 }

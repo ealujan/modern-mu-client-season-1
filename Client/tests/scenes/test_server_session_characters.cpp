@@ -46,8 +46,8 @@
 #include <vector>
 
 // The selection through ServerSession (FrontEnd/In/CharacterReplies.cpp): the list, the creation, the deletion, the
-// choice and the world entry with its inventory, over a real Connection and a FakeSocket. The bytes are 04's (El
-// flujo de conexión), written by hand, and the characters synthetic.
+// choice and the world entry with its inventory, over a real Connection and a FakeSocket. The bytes are 04's ("El flujo
+// de conexión"), written by hand, and the characters synthetic.
 namespace
 {
 using Client::App::ReplyTimeout;

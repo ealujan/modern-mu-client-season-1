@@ -11,7 +11,7 @@
 #include <string_view>
 #include <vector>
 
-// Text.bmd real: el de la carpeta golden y, si está, el volcado de la memoria del original
+// The real Text.bmd: the golden folder's and, if present, the original's memory dump
 // (Client/tests/support/GoldenDir.h).
 namespace
 {
@@ -48,18 +48,17 @@ TEST_F(GoldenTextTable, LoadsTheRealFile)
             ++fullRecords;
         }
     }
-    // Q-C07: el registro 7 ocupa sus 300 bytes sin '\0', y es el único.
+    // Q-C07: record 7 fills its 300 bytes without '\0', and it is the only one.
     const std::optional<std::string_view> seventh = loaded.Value().Text(7);
     ASSERT_TRUE(seventh.has_value());
     EXPECT_EQ(seventh->size(), TextRecordSize);
     EXPECT_EQ(fullRecords, 1u);
 }
 
-// El oráculo más fuerte: cada texto que da MuRet sale del registro que tenía en memoria el main.exe
-// original (g_GlobalText, 0x076BD1DC) después de cargar el mismo archivo. Comparar contra el
-// archivo solo probaría que el XOR3 se deshace. El registro se corta como lo corta MuRet, en el
-// primer '\0' o a los 300 bytes (Q-C07): el original lee el texto 7 como cadena de C y sigue en el
-// registro 8, y eso no se copia.
+// The strongest oracle: each text MuRet gives comes from the record the original main.exe held in memory (g_GlobalText,
+// 0x076BD1DC) after loading the same file; comparing against the file would only prove the XOR3 undoes. The record is
+// cut as MuRet cuts it, at the first '\0' or at 300 bytes (Q-C07): the original reads text 7 as a C string running into
+// record 8, which is not copied.
 TEST_F(MemoryTextTable, EqualsTheOriginalsMemory)
 {
     const auto path = DataFile(TextFile);
@@ -81,7 +80,7 @@ TEST_F(MemoryTextTable, EqualsTheOriginalsMemory)
         const std::string_view original = record.substr(0, record.find('\0'));
         const std::optional<std::string_view> text = loaded.Value().Text(index);
         ASSERT_TRUE(text.has_value()) << "el texto " << index;
-        // Si falla, dice el índice y los largos, y no los textos: no se imprimen textos del juego.
+        // On failure it gives the index and the lengths, not the texts: game texts are never printed.
         ASSERT_TRUE(*text == original) << "el texto " << index << ": " << text->size() << " bytes contra "
                                        << original.size();
     }

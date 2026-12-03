@@ -741,7 +741,7 @@ TEST_P(GuildWindowTest, TheMasterDismissesTheChosenMember)
     const auto list = m_sent[1].packet.Bytes();
     EXPECT_EQ(std::vector<std::byte>(list.begin(), list.end()), BytesOf({0xc1, 0x03, 0x52}));
 
-    // Cancelar no manda nada.
+    // Cancel sends nothing.
     answered = Client::Guild::AnswerThePanelDialog(
         *m_world, m_world->States().guild, m_world->States().castleSiege.data, Sender(),
         Client::Ui::PanelDialogOwner::GuildDismiss, Client::Ui::PanelAnswerCancel);

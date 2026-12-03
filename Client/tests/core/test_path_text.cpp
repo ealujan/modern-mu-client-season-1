@@ -37,7 +37,7 @@ TEST(PathTextTest, AnEmptyTextIsAnEmptyPath)
 // What MultiByteToWideChar rejects with MB_ERR_INVALID_CHARS, which path uses on Windows.
 TEST(PathTextTest, PathFromUtf8RejectsTextThatIsNotUtf8)
 {
-    // A lone 1252 Ú: an ini or a name saved as ANSI.
+    // A lone 1252 "Ú": an ini or a name saved as ANSI.
     EXPECT_FALSE(PathFromUtf8("C:/MU/\xDA").has_value());
     // A continuation byte without its lead byte, and a cut sequence.
     EXPECT_FALSE(PathFromUtf8("a\x80").has_value());

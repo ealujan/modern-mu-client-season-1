@@ -354,7 +354,7 @@ TEST(ConfigTest, ReadsAPathWithSpaces)
     EXPECT_EQ(config.Value().dataPath, std::filesystem::path("C:\\Program Files\\MU"));
 }
 
-// An ini saved as ANSI: 0xDA is Windows-1252's Ú, and alone it is not UTF-8.
+// An ini saved as ANSI: 0xDA is Windows-1252's "Ú", and alone it is not UTF-8.
 TEST(ConfigTest, RejectsAPathOrHostThatIsNotUtf8)
 {
     const ConfigError path = ErrorOf("[Data]\nPath = C:\\M\xDA\n");

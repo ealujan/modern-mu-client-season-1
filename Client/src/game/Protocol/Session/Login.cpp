@@ -28,19 +28,18 @@ using LoginResult = Network::Field<std::uint8_t, 4>;
 constexpr Network::PacketLayout LoginResultLayout{
     {Network::PacketType::C1, JoinOpcode, Join::LoginSubcode}, LoginResult::End, 0x4e2b6e};
 
-// Lo que lleva el aviso después del subcódigo, 06 00 (03 § C3/C4). El GameServer los lee como dos
-// bytes sueltos (CGClientHackLogRecv, 0x4172e0, en el research del servidor); qué significan para
-// él está sin leer.
+// What the warning carries after the subcode, 06 00 (03 § C3/C4). The GameServer reads them as two loose bytes
+// (CGClientHackLogRecv, 0x4172e0, in the server research); what they mean to it is unread.
 constexpr std::uint8_t DecryptErrorFirst = 0x06;
 constexpr std::uint8_t DecryptErrorSecond = 0x00;
-// 0x4c396a..0x4c3d14: lo que manda la respuesta del F3 03 que llega sin cifrar.
+// 0x4c396a..0x4c3d14: what the F3 03 reply that arrives in clear sends.
 constexpr std::uint8_t ClearReplyFirst = 0x00;
 constexpr std::uint8_t ClearWorldEntryHead = Network::ByteOf(CharacterOpcode);
 
 using CredentialField = std::array<std::byte, CredentialSize>;
 
-// Un campo de la cuenta o de la clave: el texto, \0 hasta los 10 bytes y el XOR3 sobre el campo
-// entero, como 0x641bf0 con 0x4c1690. Quien llama ya miró que el texto entre.
+// An account or password field: the text, \0 up to 10 bytes and the XOR3 over the whole field, as 0x641bf0 does with
+// 0x4c1690. The caller already checked the text fits.
 CredentialField Credential(std::string_view text)
 {
     CredentialField field{};
@@ -49,7 +48,7 @@ CredentialField Credential(std::string_view text)
     return field;
 }
 
-// Los bytes de una constante del build.
+// The bytes of a build constant.
 std::span<const std::byte> BytesOf(std::string_view text)
 {
     return std::as_bytes(std::span(text));

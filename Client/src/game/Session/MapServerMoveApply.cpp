@@ -24,19 +24,19 @@ namespace Client::Session
 {
 namespace
 {
-// 0x412c10: 0x510f70 con −1, que solo deja vivo a uno con la clave 0xffff (Q-C212).
+// 0x412c10: 0x510f70 with −1, which only leaves alive one with key 0xffff (Q-C212).
 constexpr std::int32_t NoKey = -1;
 } // namespace
 
 Core::Expected<void, std::string> ApplyMapServerLeave(const Kernel::WorldEntryResources& resources,
                                                       std::optional<std::uint8_t> chosenSlot)
 {
-    // 0x412b63: 0x61c210. El C1 1C F3 30 va al socket que 0x4c1680 ya cerró: send falla y no sale nada.
+    // 0x412b63: 0x61c210. The C1 1C F3 30 goes to the socket 0x4c1680 already closed: send fails and nothing goes out.
     auto body =
         Hud::Dialogs::OptionBodyOf(resources.world, resources.world.States().chat, resources.cloth.random, chosenSlot);
     if (!body.HasValue())
         return Core::Unexpected(std::move(body).Error());
-    // 0x412b6d guarda las macros y, al retornar, 0x412b77 espera antes de conectar.
+    // 0x412b6d saves the macros and, on return, 0x412b77 waits before connecting.
     const auto saved =
         Tables::WriteMacroFile(resources.dataRoot, Tables::WrittenMacros(resources.world.ChatInput().macros));
     if (!saved.HasValue())

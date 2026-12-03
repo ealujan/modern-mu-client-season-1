@@ -83,7 +83,7 @@ TEST_F(GoldenTerrainLighting, TheLoginWorldHasLightWhereItsModelsGo)
 {
     const auto lighting = LoadTerrainLighting(m_dataRoot, LoginMap);
     ASSERT_TRUE(lighting.HasValue()) << lighting.Error();
-    // The character and the logo (06 § El login, al entrar).
+    // The character and the logo (06 § «El login, al entrar»).
     ExpectALight(LightAt(*lighting.Value(), 10603.0f, 14112.0f));
     ExpectALight(LightAt(*lighting.Value(), 10680.0f, 15550.0f));
 }

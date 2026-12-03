@@ -78,8 +78,8 @@ namespace Client::Actors::Drawing
 struct ItemDrawResources;
 } // namespace Client::Actors::Drawing
 
-// Scene 2: the login of 0x634c60, entered with 0x6349a0 and drawn with 0x6350b0 (06 § El login, al entrar and § El
-// login, el dibujo), with the logo and the character (FrontEnd/LoginModels.h) and without the music. With the
+// Scene 2: the login of 0x634c60, entered with 0x6349a0 and drawn with 0x6350b0 (06 § «El login, al entrar» and §
+// «El login, el dibujo»), with the logo and the character (FrontEnd/LoginModels.h) and without the music. With the
 // session, its UI: the server list while the session waits for the choice, with the bottom bar, which opens with it
 // and stays until leaving; the account while it waits for account and password, and the notices of 06 § Los avisos.
 // The session says which window goes: the scene checks it on each step and, with what the player asks, calls it.

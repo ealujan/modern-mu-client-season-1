@@ -21,12 +21,10 @@
 #include <string_view>
 #include <system_error>
 
-// Client::Session::LoadConnectionKeys: Enc1.dat y Dec2.dat de la carpeta de datos (el plan de la CL4,
-// CL4.4, PR B). Ningún archivo de clave va a Git (D-C7): los casos que fallan usan una carpeta
-// temporal vacía o con un archivo que no es una clave; los que cargan, dos archivos que el test
-// escribe al correr con las claves sintéticas de SimpleModulusKeys.h, y la carpeta golden. Los
-// errores se imprimen enteros porque nunca traen un byte de la clave; las claves se comparan con
-// EXPECT_TRUE, que no imprime sus valores.
+// Client::Session::LoadConnectionKeys: Enc1.dat and Dec2.dat from the data folder (CL4.4, PR B). No key file goes to
+// Git (D-C7): the failing cases use an empty temporary folder or one with a file that is not a key; the loading ones,
+// two files the test writes with SimpleModulusKeys.h's synthetic keys, and the golden folder. Errors are printed whole
+// since they never carry a key byte; keys are compared with EXPECT_TRUE, which does not print them.
 namespace
 {
 using Client::Crypto::CryptoError;
@@ -50,14 +48,14 @@ bool Says(const std::string& text, std::string_view part)
     return text.find(part) != std::string::npos;
 }
 
-// Un archivo con `text`, que no es una clave.
+// A file with `text`, which is not a key.
 void WriteFile(const std::filesystem::path& path, std::string_view text)
 {
     std::ofstream file(path, std::ios::binary);
     file << text;
 }
 
-// `count` bytes de `value`, en little-endian.
+// `count` bytes of `value`, in little endian.
 void AppendLe(std::string& bytes, std::uint32_t value, int count)
 {
     for (int index = 0; index < count; ++index)
@@ -66,8 +64,8 @@ void AppendLe(std::string& bytes, std::uint32_t value, int count)
     }
 }
 
-// `key` como la guarda un archivo de clave (SimpleModulusKeyFile.h): el magic, el tamaño y los tres
-// bloques, cada u32 con el XOR de su carril. Lo borra la carpeta temporal.
+// `key` as a key file stores it (SimpleModulusKeyFile.h): the magic, the size and the three blocks, each u32 with its
+// lane's XOR. The temporary folder deletes it.
 template <typename Key> void WriteKeyFile(const std::filesystem::path& path, const Key& key)
 {
     std::string bytes;
@@ -86,13 +84,13 @@ template <typename Key> void WriteKeyFile(const std::filesystem::path& path, con
     ASSERT_TRUE(file.good());
 }
 
-// Si dos claves tienen los mismos tres bloques.
+// Whether two keys have the same three blocks.
 template <typename Key> bool SameLanes(const Key& a, const Key& b)
 {
     return a.Modulus() == b.Modulus() && a.Key() == b.Key() && a.XorKey() == b.XorKey();
 }
 
-// Sin carpeta de datos no hay de dónde sacarlas: el error nombra los dos archivos y cómo darla.
+// Without a data folder there is nowhere to take them from: the error names both files and how to give it.
 TEST(ConnectionKeyFilesTest, WithoutADataFolderNamesBoth)
 {
     const auto loaded = LoadConnectionKeys(std::nullopt);
@@ -103,7 +101,7 @@ TEST(ConnectionKeyFilesTest, WithoutADataFolderNamesBoth)
     EXPECT_TRUE(Says(loaded.Error(), "--data")) << loaded.Error();
 }
 
-// Una carpeta sin las claves: el error nombra los dos, cada uno con lo que le pasó.
+// A folder without the keys: the error names both, each with what happened to it.
 TEST(ConnectionKeyFilesTest, AFolderWithoutThemNamesBoth)
 {
     const TemporaryFolder folder("claves-vacia");
@@ -115,8 +113,8 @@ TEST(ConnectionKeyFilesTest, AFolderWithoutThemNamesBoth)
     EXPECT_TRUE(Says(loaded.Error(), std::string("no está ") + std::string(DecryptionKeyFileName))) << loaded.Error();
 }
 
-// Un Enc1.dat que no es una clave dice por qué no carga, con el texto de CryptoErrorText, y el
-// Dec2.dat que falta se dice también: los dos problemas en un mensaje.
+// An Enc1.dat that is not a key says why it does not load, with CryptoErrorText's text, and the missing Dec2.dat is
+// reported too: both problems in one message.
 TEST(ConnectionKeyFilesTest, AFileThatIsNotAKeySaysWhy)
 {
     const TemporaryFolder folder("claves-rota");
@@ -129,7 +127,7 @@ TEST(ConnectionKeyFilesTest, AFileThatIsNotAKeySaysWhy)
     EXPECT_TRUE(Says(loaded.Error(), std::string("no está ") + std::string(DecryptionKeyFileName))) << loaded.Error();
 }
 
-// Una carpeta con el nombre de la clave no es un archivo, y no se intenta leer.
+// A folder with the key's name is not a file, and is not read.
 TEST(ConnectionKeyFilesTest, AFolderInsteadOfAFileIsNamed)
 {
     const TemporaryFolder folder("claves-carpeta");
@@ -141,9 +139,8 @@ TEST(ConnectionKeyFilesTest, AFolderInsteadOfAFileIsNamed)
     EXPECT_TRUE(Says(loaded.Error(), std::string(DecryptionKeyFileName) + " no es un archivo")) << loaded.Error();
 }
 
-// Con dos claves de pares distintos, escritas al correr el test: Enc1.dat da la de cifrar y
-// Dec2.dat la de descifrar, cada una con los bloques de su archivo. Es el camino que carga, en CI
-// también, donde la carpeta golden no está.
+// With two keys of different pairs, written when the test runs: Enc1.dat gives the encryption key and Dec2.dat the
+// decryption key, each with its file's blocks. The loading path, in CI too, where the golden folder is absent.
 TEST(ConnectionKeyFilesTest, LoadsEachKeyFromItsFile)
 {
     const TemporaryFolder folder("claves-sinteticas");
@@ -163,8 +160,7 @@ class GoldenConnectionKeyFiles : public Client::Tests::GoldenDataTest
 {
 };
 
-// Las de la carpeta de datos del laboratorio cargan, y son las mismas que da cada cargador con su
-// archivo.
+// The lab data folder's keys load, and are the same each loader gives with its file.
 TEST_F(GoldenConnectionKeyFiles, LoadsTheKeysOfTheDataFolder)
 {
     const auto encryption = LoadKeyFile(DataFile(EncryptionKeyFileName), LoadEncryptionKey);
@@ -181,8 +177,8 @@ TEST_F(GoldenConnectionKeyFiles, LoadsTheKeysOfTheDataFolder)
     EXPECT_TRUE(SameLanes(loaded.Value().decryption, *decryption));
 }
 
-// Como el original en Windows, se encuentran sin mirar mayúsculas: copiadas a una carpeta como
-// ENC1.DAT y dec2.dat, cargan igual. Las copias se borran con la carpeta.
+// Like the original on Windows, they are found ignoring case: copied to a folder as ENC1.DAT and dec2.dat, they load
+// all the same. The folder deletes the copies.
 TEST_F(GoldenConnectionKeyFiles, FindsThemWithoutMindingCase)
 {
     const auto encryptionFile = DataFile(EncryptionKeyFileName);

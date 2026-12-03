@@ -28,23 +28,23 @@ namespace Client::Tests
 {
 namespace
 {
-// El host que da el F4 03: el del GS falso.
+// The host the F4 03 gives: the fake GS's.
 constexpr std::string_view Loopback = "127.0.0.1";
-// Lo que mide el host en el F4 03, con su \0 (04 § El flujo de conexión).
+// The host's length in the F4 03, with its \0 (04 § El flujo de conexión).
 constexpr std::size_t AddressHostSize = 16;
-// El índice del jugador que da el saludo del GS: uno cualquiera.
+// The player's index the GS's hello gives: any one.
 constexpr int PlayerIndex = 5;
-// El XOR que el GS del laboratorio le aplica a cada byte de lo que manda (03 § La capa de FoxAnti).
+// The XOR the lab's GS applies to each byte it sends (03 § La capa de FoxAnti).
 constexpr std::byte FoxAntiXor{0xAA};
-// El largo del login, sin cifrar (04: "login (49 B lógicos)").
+// The login's length, unencrypted (04: "login (49 B lógicos)").
 constexpr std::size_t LoginSize = 0x31;
-// El del keepalive: C1 0C 0E 00, el tick y las dos velocidades (04).
+// The keepalive's: C1 0C 0E 00, the tick and the two speeds (04).
 constexpr std::size_t KeepaliveSize = 0x0C;
-// Dónde está el subcódigo de un C1: después del tipo, el largo y el opcode.
+// Where a C1's subcode is: after the type, the length and the opcode.
 constexpr std::size_t SubcodeIndex = 3;
 
-// Lo que manda el cliente, como llega al cable del 04: el A9 con su XOR32, el F4 02, y el F4 03
-// con el código 400 que FoxAnti pasó a 0.
+// What the client sends, as it reaches 04's wire: the A9 with its XOR32, the F4 02, and the F4 03 with code 400 that
+// FoxAnti turned into 0.
 std::vector<std::byte> PetInfoRequest()
 {
     return Bytes({0xC1, 0x06, 0xA9, 0x20, 0x9C, 0x2F});
@@ -60,7 +60,7 @@ std::vector<std::byte> ServerSelect()
     return Bytes({0xC1, 0x06, 0xF4, 0x03, 0x00, 0x00});
 }
 
-// Lo que contesta el CS: el saludo, la lista del laboratorio (un servidor, el 0) y la dirección.
+// What the CS answers: the hello, the lab's list (one server, 0) and the address.
 std::vector<std::byte> ConnectHello()
 {
     return Bytes({0xC1, 0x04, 0x00, 0x01});
@@ -82,8 +82,7 @@ std::vector<std::byte> AddressReply(std::uint16_t port)
     return bytes;
 }
 
-// Lo que contesta el GS, en claro: el saludo aceptado, con la versión del cliente, y el login
-// aceptado.
+// What the GS answers, in clear: the accepted hello, with the client's version, and the accepted login.
 std::vector<std::byte> GameHello()
 {
     std::vector<std::byte> bytes = Bytes({0xC1, 0x0C, 0xF1, 0x00, 0x01, 0x00, PlayerIndex});
@@ -97,7 +96,7 @@ std::vector<std::byte> LoginAccepted()
     return Bytes({0xC1, 0x05, 0xF1, 0x01, 0x01});
 }
 
-// La lista de personajes que contesta el GS al F3 00: dos, con nombres sintéticos.
+// The character list the GS answers to the F3 00: two, with synthetic names.
 std::vector<std::byte> CharacterList()
 {
     return CharacterListBytes({{0, "char0001"}, {2, "char0002"}});
@@ -108,7 +107,7 @@ bool IsEncrypted(const Network::Packet& packet)
     return packet.Type() == Network::PacketType::C3 || packet.Type() == Network::PacketType::C4;
 }
 
-// Si `plain`, sin su XOR32, es un F1 01 del largo del login.
+// Whether `plain`, without its XOR32, is an F1 01 of the login's length.
 bool IsLoginRequest(const Network::Packet& plain)
 {
     const Network::Packet clear = Network::Xor32Decode(plain);
@@ -117,7 +116,7 @@ bool IsLoginRequest(const Network::Packet& plain)
            clear.Opcode() == Protocol::JoinOpcode &&
            Network::Subcode{std::to_integer<std::uint8_t>(bytes[SubcodeIndex])} == Protocol::Join::LoginSubcode;
 }
-// Si `plain`, sin su XOR32, es un keepalive (0E) de su largo.
+// Whether `plain`, without its XOR32, is a keepalive (0E) of its length.
 bool IsKeepalive(const Network::Packet& plain)
 {
     const Network::Packet clear = Network::Xor32Decode(plain);
@@ -184,8 +183,8 @@ const std::vector<std::string>& FakeServers::Complaints() const
     return m_complaints;
 }
 
-// El CS no saluda al aceptar: espera el A9, como en el cable del 04. Un solo cliente: no acepta
-// otro, porque Accept soltaría el que tiene.
+// The CS does not greet on accept: it waits for the A9, as on 04's wire. A single client: it does not accept another,
+// because Accept would drop the one it has.
 void FakeServers::PollConnectServer()
 {
     if (m_connectStep == ConnectStep::WaitingClient)
@@ -301,8 +300,8 @@ void FakeServers::OnConnectServerPacket(const Network::Packet& packet)
     }
 }
 
-// Antes de autenticarse también puede llegar un 0E: el timer original no espera al login.
-// Todos los C3 comparten la secuencia de seriales de esta conexión.
+// Before authenticating a 0E may also arrive: the original timer does not wait for the login. All the C3s share this
+// connection's serial sequence.
 void FakeServers::OnGameServerPacket(const Network::Packet& packet)
 {
     if (m_gameStep == GameStep::LoggedIn)
@@ -341,7 +340,7 @@ void FakeServers::OnGameServerPacket(const Network::Packet& packet)
     SendFromTheGameServer(LoginAccepted());
 }
 
-// Después del login, el cliente manda el keepalive cifrado y los F3 en claro (04).
+// After the login, the client sends the keepalive encrypted and the F3s in clear (04).
 void FakeServers::OnAfterLogin(const Network::Packet& packet)
 {
     if (IsEncrypted(packet))
@@ -363,7 +362,7 @@ void FakeServers::OnAfterLogin(const Network::Packet& packet)
     OnCharacterPacket(packet);
 }
 
-// Solo el 0E ya validado mantiene abierto el GS con plazo sintético.
+// Only the already validated 0E keeps the GS open with a synthetic deadline.
 void FakeServers::OnKeepalive()
 {
     ++m_keepalives;
@@ -373,8 +372,7 @@ void FakeServers::OnKeepalive()
     }
 }
 
-// Un F3 00 de 4 bytes, una vez, que contesta con la lista; y un F3 03 con el nombre, después de la
-// lista, que guarda.
+// An F3 00 of 4 bytes, once, which answers with the list; and an F3 03 with the name, after the list, which it keeps.
 void FakeServers::OnCharacterPacket(const Network::Packet& packet)
 {
     Network::Packet clear = Network::Xor32Decode(packet);

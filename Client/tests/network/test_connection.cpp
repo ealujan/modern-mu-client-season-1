@@ -31,7 +31,7 @@
 #include <gtest/gtest.h>
 
 #include <algorithm>
-// Por los literales (1ms), que include-cleaner 18 no asocia a <chrono>.
+// For the literals (1ms), which include-cleaner 18 does not tie to <chrono>.
 #include <chrono> // IWYU pragma: keep
 #include <cstddef>
 #include <cstdint>
@@ -48,8 +48,8 @@
 #include <variant>
 #include <vector>
 
-// Client::Network::Connection: el camino de un paquete en claro por una conexión (el plan de la
-// CL4, CL4.3, paso 2), sobre un FakeSocket que sigue un guion y un FakeClock que no se mueve solo.
+// Client::Network::Connection: a clear packet's path through a connection (CL4.3, step 2), over a scripted FakeSocket
+// and a FakeClock that does not move by itself.
 namespace
 {
 using namespace std::chrono_literals;
@@ -107,10 +107,10 @@ using Client::Tests::ConnectionSupport::Lines;
 using Client::Tests::ConnectionSupport::NoKeys;
 using Client::Tests::ConnectionSupport::PaddingSeed;
 
-// Un error del sistema para el log de un SocketFailed: el número no importa, solo que se vea.
+// A system error for a SocketFailed's log: the number does not matter, only that it shows.
 constexpr int SomeSystemError = 12345;
 
-// El saludo del ConnectServer y el pedido de la lista (04 § El flujo de conexión).
+// The ConnectServer's hello and the list request (04 § El flujo de conexión).
 ByteVector Hello()
 {
     return Bytes({0xC1, 0x04, 0x00, 0x01});
@@ -121,7 +121,7 @@ ByteVector ListRequest()
     return Bytes({0xC1, 0x04, 0xF4, 0x02});
 }
 
-// Un C2 de `size` bytes con un opcode cualquiera y el resto en 0.
+// A C2 of `size` bytes with any opcode and the rest at 0.
 ByteVector C2Of(std::size_t size)
 {
     ByteVector bytes(size);
@@ -130,7 +130,7 @@ ByteVector C2Of(std::size_t size)
     return bytes;
 }
 
-// Pega varios paquetes en una sola lectura, como llegan del cable.
+// Joins several packets in a single read, as they arrive from the wire.
 ByteVector Join(std::initializer_list<ByteVector> parts)
 {
     ByteVector joined;
@@ -141,8 +141,8 @@ ByteVector Join(std::initializer_list<ByteVector> parts)
     return joined;
 }
 
-// El byte de relleno de un C3 de un solo bloque: el que sigue a lo útil, que el GameServer ve al
-// descifrar el bloque. std::nullopt si no descifra o si lo útil llena el bloque.
+// The padding byte of a one-block C3: the one after the payload, which the GameServer sees on decrypting the block.
+// std::nullopt if it does not decrypt or the payload fills the block.
 std::optional<std::byte> PaddingOf(std::span<const std::byte> c3)
 {
     const std::size_t header = HeaderSize(PacketType::C3);
@@ -158,15 +158,15 @@ std::optional<std::byte> PaddingOf(std::span<const std::byte> c3)
     return block->bytes[block->usefulSize];
 }
 
-// Cuántos paquetes trae un lote, para los de miles de bytes.
+// How many packets a batch carries, for those of thousands of bytes.
 std::size_t CountPackets(const std::vector<Event>& events)
 {
     return static_cast<std::size_t>(
         std::ranges::count_if(events, [](const Event& event) { return std::holds_alternative<Packet>(event); }));
 }
 
-// Una ofuscación que no toca nada y anota en `seen` cada etapa que la conexión le pide, con el tipo
-// del paquete que ve ("AfterCut C3"): así un test mira en qué etapa un paquete va cifrado.
+// An obfuscation that touches nothing and records in `seen` each stage the connection asks for, with the packet type it
+// sees ("AfterCut C3"): so a test sees at which stage a packet is encrypted.
 class SpyObfuscation final : public IObfuscation
 {
 public:
@@ -205,8 +205,8 @@ private:
     Lines& m_seen;
 };
 
-// La conexión guarda referencias: una ofuscación temporal no compila, porque moriría antes, y no se
-// copia ni se mueve.
+// The connection keeps references: a temporary obfuscation does not compile, since it would die first, and it neither
+// copies nor moves.
 static_assert(!std::is_constructible_v<Connection, FakeSocket&, IdentityObfuscation, FakeClock&, Log&, std::uint32_t>);
 static_assert(
     std::is_constructible_v<Connection, FakeSocket&, const IdentityObfuscation&, FakeClock&, Log&, std::uint32_t>);
@@ -233,8 +233,8 @@ TEST_F(ConnectionTest, OpensWhenTheSocketConnects)
     EXPECT_EQ(m_connection.LastCloseReason(), std::nullopt);
 }
 
-// En loopback el sistema puede conectar en el mismo connect: el Opened sale igual en un Poll, no
-// en Open, así quien la usa lo ve siempre en el mismo lugar.
+// On loopback the system may connect within connect: the Opened still comes out in a Poll, not in Open, so its user
+// always sees it in the same place.
 TEST_F(ConnectionTest, AConnectThatFinishesAtOnceOpensInTheFirstPoll)
 {
     m_connection.Open(ConnectHost, ConnectPort, NoKeys);
@@ -254,8 +254,8 @@ TEST_F(ConnectionTest, OpenedComesBeforeWhatArrivesWithIt)
     EXPECT_EQ(Describe(m_connection.Poll()), (Lines{"Opened", "C1 04 00 01"}));
 }
 
-// Un connect que falla en el StartConnect (el resolver, o un rechazo que el sistema ya sabe) o en
-// un PollConnect: el Poll que sigue da Closed con su motivo, una sola vez.
+// A connect that fails in StartConnect (the resolver, or a refusal the system already knows) or in a PollConnect: the
+// next Poll gives Closed with its reason, once.
 TEST_F(ConnectionTest, AConnectThatFailsCloses)
 {
     struct Case
@@ -293,8 +293,7 @@ TEST_F(ConnectionTest, AConnectThatFailsCloses)
         EXPECT_EQ(Describe(connection.Poll()), Lines{"Closed(" + ::testing::PrintToString(failure.reason) + ")"});
         EXPECT_EQ(connection.State(), LinkState::Closed);
         EXPECT_EQ(connection.LastCloseReason(), failure.reason);
-        // Después de un Refused el socket del sistema sigue abierto hasta Close (ISocket.h): lo
-        // cierra la conexión.
+        // After a Refused the system socket stays open until Close (ISocket.h): the connection closes it.
         EXPECT_FALSE(socket.IsOpen());
         EXPECT_EQ(Describe(connection.Poll()), Lines{});
     }
@@ -316,7 +315,7 @@ TEST_F(ConnectionTest, AConnectThatTakesTooLongTimesOut)
     EXPECT_FALSE(m_socket.IsOpen());
 }
 
-// Primero PollConnect y después el tope: el connect terminó en el fondo durante un frame de 60 s.
+// PollConnect first and the limit after: the connect finished in the background during a 60 s frame.
 TEST_F(ConnectionTest, ALongFrameDoesNotTimeOutAConnectThatFinished)
 {
     m_connection.Open(ConnectHost, ConnectPort, NoKeys);
@@ -326,7 +325,7 @@ TEST_F(ConnectionTest, ALongFrameDoesNotTimeOutAConnectThatFinished)
     EXPECT_EQ(m_connection.State(), LinkState::Open);
 }
 
-// El tope es del connect: lo que tardó el resolver adentro de Open no cuenta.
+// The limit is the connect's: the resolver's time inside Open does not count.
 TEST_F(ConnectionTest, TheConnectTimeoutStartsAfterTheResolve)
 {
     m_socket.pollsUntilConnected = std::numeric_limits<int>::max();
@@ -338,7 +337,7 @@ TEST_F(ConnectionTest, TheConnectTimeoutStartsAfterTheResolve)
     EXPECT_EQ(m_connection.State(), LinkState::Connecting);
 }
 
-// Pregunta 5 del plan: el resolver del sistema espera, y lo que tarda va al log si pasa de 100 ms.
+// The plan's question 5: the system resolver blocks, and its time is logged if over 100 ms.
 TEST_F(ConnectionTest, ASlowResolveIsLogged)
 {
     m_socket.onStartConnect = [this] { m_clock.Advance(SlowConnectStart); };
@@ -350,9 +349,9 @@ TEST_F(ConnectionTest, ASlowResolveIsLogged)
     EXPECT_TRUE(HasWarning("tardó 101 ms"));
 }
 
-// ISocket.h: Receive y Send solo con el socket conectado, así un Closed ahí es un cierre del otro
-// lado. Mientras conecta, la conexión no lee, no manda ni drena la cola: el guion tiene una lectura
-// y un error de envío esperando, y siguen ahí hasta el Opened.
+// ISocket.h: Receive and Send only with the socket connected, so a Closed there is the other side closing. While
+// connecting the connection neither reads, sends nor drains the queue: the script has a read and a send error waiting,
+// and they stay until the Opened.
 TEST_F(ConnectionTest, NothingIsReadOrSentBeforeTheConnect)
 {
     m_socket.pollsUntilConnected = 2;
@@ -386,9 +385,9 @@ TEST_F(ConnectionTest, WhatIsSentWhileConnectingLeavesWhenItOpens)
     EXPECT_TRUE(SameBytes(m_socket.sent, ListRequest()));
 }
 
-// Lo nuevo va detrás de lo que el socket no tomó, nunca directo al ISocket::Send. El original, en
-// 0x4b1664, llama a send sin mirar lo encolado, y el C1 04 00 01 saldría antes que el resto del
-// F4 02. Con el socket tomando de a 2, lo que sale después de un paquete nuevo es lo pendiente.
+// The new goes behind what the socket did not take, never straight to ISocket::Send. The original, at 0x4b1664, calls
+// send without looking at the queue, so the C1 04 00 01 would go before the rest of the F4 02. With the socket taking 2
+// at a time, what goes after a new packet is the pending part.
 TEST_F(ConnectionTest, NewPacketsWaitBehindThePending)
 {
     OpenAndConnect();
@@ -424,12 +423,12 @@ TEST_F(ConnectionTest, CutsWhatArrivesInPieces)
     m_socket.reads = {Bytes({0x00, 0x01})};
     EXPECT_EQ(Describe(m_connection.Poll()), Lines{"C1 04 00 01"});
 
-    // Y al revés: dos en una lectura.
+    // And the other way round: two in one read.
     m_socket.reads = {Join({Hello(), ListRequest()})};
     EXPECT_EQ(Describe(m_connection.Poll()), (Lines{"C1 04 00 01", "C1 04 F4 02"}));
 }
 
-// Un frame lee a lo sumo MaxReadsPerPoll veces: lo que queda sale en el siguiente.
+// A frame reads at most MaxReadsPerPoll times: the rest comes out in the next.
 TEST_F(ConnectionTest, ReadsAtMostEightTimesPerPoll)
 {
     ASSERT_EQ(MaxReadsPerPoll, 8);
@@ -443,8 +442,8 @@ TEST_F(ConnectionTest, ReadsAtMostEightTimesPerPoll)
     EXPECT_EQ(Describe(m_connection.Poll()), Lines{"C1 04 00 01"});
 }
 
-// Cada lectura es de 0x2000 bytes, el buffer de recv del original: nueve paquetes de 0x2000 en una
-// sola entrada del guion salen ocho en un Poll (ocho lecturas) y el noveno en el siguiente.
+// Each read is 0x2000 bytes, the original's recv buffer: nine 0x2000 packets in one script entry come out eight in a
+// Poll (eight reads) and the ninth in the next.
 TEST_F(ConnectionTest, ReadsInChunksOfTheOriginalBuffer)
 {
     OpenAndConnect();
@@ -462,9 +461,9 @@ TEST_F(ConnectionTest, ReadsInChunksOfTheOriginalBuffer)
     EXPECT_EQ(CountPackets(m_connection.Poll()), 1u);
 }
 
-// Un socket que dice que leyó más de lo que entra en el buffer no hace leer afuera: se corta lo que
-// hay en el buffer. Termina con medio C1 de 7 bytes, que la lectura siguiente completa; si se
-// leyeran los 5 de más, el C1 se completaría con lo que haya detrás del buffer.
+// A socket that claims to have read more than the buffer holds does not make it read outside: what is in the buffer is
+// cut. It ends with half a 7-byte C1 that the next read completes; reading the extra 5 would complete the C1 with
+// whatever lies past the buffer.
 TEST_F(ConnectionTest, ASocketThatClaimsMoreThanTheBufferDoesNotReadPastIt)
 {
     ClaimsMoreSocket socket;
@@ -483,8 +482,8 @@ TEST_F(ConnectionTest, ASocketThatClaimsMoreThanTheBufferDoesNotReadPastIt)
     EXPECT_EQ(connection.State(), LinkState::Open);
 }
 
-// Un error del corte sí: después de una cabecera mala no se sabe dónde empieza el próximo paquete
-// (Q-C38). Lo que se cortó antes sale, y el Closed va último.
+// A cut error does: after a bad header nobody knows where the next packet starts (Q-C38). What was cut before comes
+// out, and the Closed goes last.
 TEST_F(ConnectionTest, ABadHeaderCloses)
 {
     OpenAndConnect();
@@ -497,8 +496,8 @@ TEST_F(ConnectionTest, ABadHeaderCloses)
     EXPECT_EQ(Describe(m_connection.Poll()), Lines{});
 }
 
-// La conexión del ConnectServer no tiene claves: un C3/C4 que llega es Undecryptable, sin error,
-// con un aviso, y la conexión sigue.
+// The ConnectServer's connection has no keys: an incoming C3/C4 is Undecryptable, not an error, with a warning, and the
+// connection goes on.
 TEST_F(ConnectionTest, AnEncryptedPacketWithoutKeysIsUndecryptable)
 {
     OpenAndConnect();
@@ -509,8 +508,8 @@ TEST_F(ConnectionTest, AnEncryptedPacketWithoutKeysIsUndecryptable)
     EXPECT_EQ(Warnings(), Lines{"[warning] se descarta un C3 que llegó: esta conexión no tiene claves"});
 }
 
-// Con las claves, un C1 Encrypted sale como C3: el GameServer lo descifra con la suya y es el mismo
-// C1, con el serial 0, y el siguiente con el 1. Lo que va Clear sale igual que sin claves.
+// With the keys, an Encrypted C1 goes out as C3: the GameServer decrypts it with its own key into the same C1, with
+// serial 0, and the next with 1. What goes Clear comes out as without keys.
 TEST_F(ConnectionTest, EncryptsWhatGoesEncrypted)
 {
     OpenTheGameServer();
@@ -533,7 +532,7 @@ TEST_F(ConnectionTest, EncryptsWhatGoesEncrypted)
     EXPECT_EQ(Warnings(), Lines{});
 }
 
-// Lo que se cifra mientras conecta toma su serial al mandarlo, y sale con el Opened.
+// What is encrypted while connecting takes its serial when sent, and goes out with the Opened.
 TEST_F(ConnectionTest, WhatIsEncryptedWhileConnectingLeavesWhenItOpens)
 {
     m_socket.pollsUntilConnected = 1;
@@ -551,7 +550,7 @@ TEST_F(ConnectionTest, WhatIsEncryptedWhileConnectingLeavesWhenItOpens)
     EXPECT_EQ(received.serials, std::vector<SerialCheck>{SerialCheck::InOrder});
 }
 
-// Un C3 del GameServer sale como el C1 rearmado, sin el serial, y uno que llega como C4, como C2.
+// A GameServer C3 comes out as the rebuilt C1, without the serial, and one arriving as C4, as C2.
 TEST_F(ConnectionTest, DecryptsWhatArrivesEncrypted)
 {
     OpenTheGameServer();
@@ -563,8 +562,8 @@ TEST_F(ConnectionTest, DecryptsWhatArrivesEncrypted)
     EXPECT_EQ(Warnings(), Lines{});
 }
 
-// Cada Open vuelve los dos seriales a 0, como 0x4c1340 al conectar al GameServer: lo que sale
-// después arranca en 0, y lo que llega con el 0 está en orden.
+// Each Open resets both serials to 0, as 0x4c1340 does on connecting to the GameServer: what goes out next starts at 0,
+// and what arrives with 0 is in order.
 TEST_F(ConnectionTest, OpeningAgainResetsTheSerials)
 {
     OpenTheGameServer();
@@ -588,8 +587,8 @@ TEST_F(ConnectionTest, OpeningAgainResetsTheSerials)
     EXPECT_EQ(Warnings(), Lines{});
 }
 
-// Volver a abrir sin claves se olvida de las de antes: un C3 que llega es Undecryptable, y lo que
-// va Encrypted no sale.
+// Reopening without keys forgets the old ones: an incoming C3 is Undecryptable, and what goes Encrypted does not go
+// out.
 TEST_F(ConnectionTest, OpeningWithoutKeysForgetsTheOldOnes)
 {
     OpenTheGameServer();
@@ -605,8 +604,8 @@ TEST_F(ConnectionTest, OpeningWithoutKeysForgetsTheOldOnes)
                                  "[warning] se descarta un C1 0E que va cifrado: esta conexión no tiene claves"}));
 }
 
-// Un checksum malo (el byte 10 del primer bloque, Q-C04): Undecryptable con ChecksumMismatch, y el
-// C3 bueno que sigue, con el serial siguiente, se despacha en orden: el malo gastó su serial.
+// A bad checksum (byte 10 of the first block, Q-C04): Undecryptable with ChecksumMismatch, and the good C3 after it,
+// with the next serial, is dispatched in order: the bad one spent its serial.
 TEST_F(ConnectionTest, ABadChecksumIsUndecryptable)
 {
     OpenTheGameServer();
@@ -623,7 +622,7 @@ TEST_F(ConnectionTest, ABadChecksumIsUndecryptable)
                                             CryptoErrorText(CryptoError::ChecksumMismatch))});
 }
 
-// Lo cifrado tiene que medir bloques enteros de 11: uno de 5 es NotWholeBlocks.
+// What is encrypted must be whole blocks of 11: one of 5 is NotWholeBlocks.
 TEST_F(ConnectionTest, AnEncryptedPacketThatIsNotWholeBlocksIsUndecryptable)
 {
     OpenTheGameServer();
@@ -633,8 +632,8 @@ TEST_F(ConnectionTest, AnEncryptedPacketThatIsNotWholeBlocksIsUndecryptable)
     EXPECT_EQ(m_connection.State(), LinkState::Open);
 }
 
-// Un serial que no es el que se esperaba (Q-C04): el paquete se despacha, el log lo anota una vez
-// y desde ahí se sigue el que trajo, así el siguiente está en orden.
+// An unexpected serial (Q-C04): the packet is dispatched, the log notes it once and the count follows the one it
+// brought, so the next is in order.
 TEST_F(ConnectionTest, ASerialOutOfOrderIsResyncedOnce)
 {
     OpenTheGameServer();
@@ -656,9 +655,8 @@ TEST_F(ConnectionTest, ASerialOutOfOrderIsResyncedOnce)
                                 "sigue desde el suyo"});
 }
 
-// En el orden del original (03, "Cadena de recepción"): AfterCut ve el C3 todavía cifrado, y
-// BeforeDispatch, el C1 ya descifrado. Con FoxAnti no se ve, porque su AfterCut solo toca la lista
-// del ConnectServer.
+// In the original's order (03, "Cadena de recepción"): AfterCut sees the C3 still encrypted, and BeforeDispatch the
+// decrypted C1. With FoxAnti it does not show, since its AfterCut only touches the ConnectServer's list.
 TEST_F(ConnectionTest, WhatArrivesIsDecryptedBetweenAfterCutAndBeforeDispatch)
 {
     Lines seen;
@@ -672,7 +670,7 @@ TEST_F(ConnectionTest, WhatArrivesIsDecryptedBetweenAfterCutAndBeforeDispatch)
     EXPECT_EQ(seen, (Lines{"AfterCut C3", "BeforeDispatch C1"}));
 }
 
-// Al mandar, BeforeEncrypt va adentro del cifrado y BeforeSend después: ve el C3.
+// On sending, BeforeEncrypt goes inside the encryption and BeforeSend after: it sees the C3.
 TEST_F(ConnectionTest, WhatIsEncryptedIsEncryptedBeforeBeforeSend)
 {
     Lines seen;
@@ -685,8 +683,8 @@ TEST_F(ConnectionTest, WhatIsEncryptedIsEncryptedBeforeBeforeSend)
     EXPECT_EQ(seen, (Lines{"BeforeEncrypt", "BeforeSend C3"}));
 }
 
-// El relleno de cada paquete cifrado es el byte de abajo de lo que da un std::mt19937 con la
-// semilla de la conexión, uno por paquete: dos conexiones con la misma semilla dan lo mismo.
+// Each encrypted packet's padding is the low byte of what a std::mt19937 with the connection's seed gives, one per
+// packet: two connections with the same seed give the same.
 TEST_F(ConnectionTest, ThePaddingComesFromTheSeededGenerator)
 {
     OpenTheGameServer();
@@ -701,8 +699,8 @@ TEST_F(ConnectionTest, ThePaddingComesFromTheSeededGenerator)
     }
 }
 
-// Un paquete que EncryptPacket no puede cifrar (un C2 que como C4 pasaría de MaxPacketSize) no
-// sale, con un aviso, y no gasta un serial: el siguiente sale con el 0.
+// A packet EncryptPacket cannot encrypt (a C2 that as C4 would pass MaxPacketSize) does not go out, with a warning, and
+// spends no serial: the next goes out with 0.
 TEST_F(ConnectionTest, APacketThatDoesNotEncryptDoesNotLeave)
 {
     OpenTheGameServer();
@@ -719,7 +717,7 @@ TEST_F(ConnectionTest, APacketThatDoesNotEncryptDoesNotLeave)
                                             CryptoErrorText(CryptoError::TooLarge))});
 }
 
-// Lo que llegó antes del FIN sale, y después el cierre.
+// What arrived before the FIN comes out, then the close.
 TEST_F(ConnectionTest, APeerThatClosesCloses)
 {
     OpenAndConnect();
@@ -734,7 +732,7 @@ TEST_F(ConnectionTest, APeerThatClosesCloses)
               Lines{std::format("[warning] la conexión se cerró: {}", CloseReasonText(CloseReason::PeerClosed))});
 }
 
-// Un Send no devuelve eventos: el cierre queda en el estado y sale en el próximo Poll.
+// A Send returns no events: the close stays in the state and comes out in the next Poll.
 TEST_F(ConnectionTest, ASendToAPeerThatClosedCloses)
 {
     OpenAndConnect();
@@ -748,8 +746,7 @@ TEST_F(ConnectionTest, ASendToAPeerThatClosedCloses)
     EXPECT_EQ(Describe(m_connection.Poll()), Lines{});
 }
 
-// En el Poll va primero el Flush: si falla a mitad (tomó 2 bytes y después dio el error), cierra y
-// ese Poll ya no lee.
+// The Poll flushes first: if it fails halfway (took 2 bytes, then the error), it closes and that Poll no longer reads.
 TEST_F(ConnectionTest, AFlushThatFailsInThePollClosesWithoutReading)
 {
     OpenAndConnect();
@@ -764,7 +761,7 @@ TEST_F(ConnectionTest, AFlushThatFailsInThePollClosesWithoutReading)
     EXPECT_EQ(m_socket.closes, 1);
 }
 
-// Solo la conexión ve el socket: el error del sistema va al log con el cierre.
+// Only the connection sees the socket: the system error is logged with the close.
 TEST_F(ConnectionTest, ASocketFailureLogsTheSystemError)
 {
     OpenAndConnect();
@@ -777,10 +774,9 @@ TEST_F(ConnectionTest, ASocketFailureLogsTheSystemError)
     EXPECT_TRUE(HasWarning(std::to_string(SomeSystemError)));
 }
 
-// Cada motivo de cierre deja una sola línea en el log, entera y con su nivel: ByClient en info,
-// porque lo pidió quien usa la conexión, y el resto en warning; SocketFailed, con el error del
-// sistema. Una fila por motivo de CloseReason, como en CloseReasonTest.EveryReasonHasItsOwnText,
-// cada una con su conexión.
+// Each close reason leaves one log line, whole and with its level: ByClient at info, since the connection's user asked
+// for it, and the rest at warning; SocketFailed with the system error. One row per CloseReason, as in
+// CloseReasonTest.EveryReasonHasItsOwnText, each with its connection.
 TEST_F(ConnectionTest, EveryCloseIsLoggedWithItsLevel)
 {
     struct Rig
@@ -878,7 +874,7 @@ TEST_F(ConnectionTest, EveryCloseIsLoggedWithItsLevel)
     }
 }
 
-// Como el original, que cierra si lo pendiente más lo nuevo no entra en 0x2000 bytes.
+// Like the original, which closes if the pending plus the new do not fit in 0x2000 bytes.
 TEST_F(ConnectionTest, AFullSendQueueCloses)
 {
     OpenAndConnect();
@@ -894,8 +890,8 @@ TEST_F(ConnectionTest, AFullSendQueueCloses)
     EXPECT_TRUE(m_socket.sent.empty());
 }
 
-// Pasar del CS al GS: medio saludo del CS en el corte y un pedido que no salió no llegan a la
-// conexión nueva. Sin vaciar el corte, el saludo del GS se cortaría pegado al pedazo del CS.
+// Moving from the CS to the GS: half a CS hello in the cutter and an unsent request do not reach the new connection.
+// Without emptying the cutter, the GS hello would be cut stuck to the CS piece.
 TEST_F(ConnectionTest, ReopeningStartsClean)
 {
     OpenAndConnect();
@@ -917,7 +913,7 @@ TEST_F(ConnectionTest, ReopeningStartsClean)
     EXPECT_EQ(m_socket.connects[1].port, GamePort);
 }
 
-// Un cierre de la conexión de antes que nadie vio no sale en la nueva.
+// A close of the old connection nobody saw does not come out in the new one.
 TEST_F(ConnectionTest, ReopeningForgetsACloseThatWasNotReported)
 {
     OpenAndConnect();
@@ -930,7 +926,7 @@ TEST_F(ConnectionTest, ReopeningForgetsACloseThatWasNotReported)
     EXPECT_EQ(Describe(m_connection.Poll()), Lines{"Opened"});
 }
 
-// Close lo pide quien la usa, así que no vuelve como evento, y va al log como info, no como aviso.
+// Close is its user's request, so it does not come back as an event, and is logged at info, not as a warning.
 TEST_F(ConnectionTest, CloseIsNotAnEvent)
 {
     OpenAndConnect();
@@ -947,8 +943,7 @@ TEST_F(ConnectionTest, CloseIsNotAnEvent)
               Lines{std::format("[info] la conexión se cerró: {}", CloseReasonText(CloseReason::ByClient))});
 }
 
-// Cerrada, la conexión no toca el socket: con un Receive daría Closed, y con un Send, el error del
-// guion.
+// Closed, the connection does not touch the socket: a Receive would give Closed, and a Send the script's error.
 TEST_F(ConnectionTest, AClosedConnectionDoesNotUseTheSocket)
 {
     m_socket.reads = {Hello()};
@@ -962,9 +957,9 @@ TEST_F(ConnectionTest, AClosedConnectionDoesNotUseTheSocket)
     EXPECT_EQ(Warnings(), Lines{"[warning] se descarta un C1 F4 que iba a salir: la conexión está cerrada"});
 }
 
-// Sin claves, lo que va Encrypted no sale, con un aviso que dice el tipo y el opcode y nada más.
-// Un login (C1 F1 01) a una conexión sin claves llevaría la cuenta y la clave con el XOR32: la
-// línea se compara entera.
+// Without keys, what goes Encrypted does not go out, with a warning that gives the type and the opcode only. A login
+// (C1 F1 01) to a connection without keys would carry the account and the password with the XOR32: the line is compared
+// whole.
 TEST_F(ConnectionTest, AnEncryptedSendWithoutKeysDoesNotLeave)
 {
     OpenAndConnect();
@@ -976,8 +971,8 @@ TEST_F(ConnectionTest, AnEncryptedSendWithoutKeysDoesNotLeave)
     EXPECT_EQ(Warnings(), Lines{"[warning] se descarta un C1 F1 que va cifrado: esta conexión no tiene claves"});
 }
 
-// Todo punto de corte del stream, incluidas cabeceras y bloques cifrados, se prueba en Poll
-// separados. El prefijo puede dar varios eventos completos y dejar una última fracción pendiente.
+// Every cut point of the stream, headers and encrypted blocks included, is tried in separate Polls. The prefix may give
+// several whole events and leave a last fraction pending.
 TEST_F(ConnectionTest, MixedOriginsSurviveEverySplitAndReachTheHandler)
 {
     const ByteVector c1 = Bytes({0xC1, 0x05, 0xF3, 0x03, 0x42});
@@ -998,7 +993,7 @@ TEST_F(ConnectionTest, MixedOriginsSurviveEverySplitAndReachTheHandler)
         std::vector<ByteVector> handledBytes;
         std::vector<bool> handledOrigins;
         Client::Session::Dispatcher dispatcher(m_log);
-        // Sólo transporte hasta un handler de la firma existente; no aplica política F3/03.
+        // Transport only, up to a handler of the existing signature; no F3 03 policy.
         ASSERT_TRUE(dispatcher.On(Client::Network::Opcode{0xF3}, Client::Network::Subcode{0x03},
                                   [&](const Packet& packet)
                                   {

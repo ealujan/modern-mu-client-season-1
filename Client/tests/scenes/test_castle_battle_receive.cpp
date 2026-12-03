@@ -48,7 +48,7 @@
 #include <vector>
 #include <string>
 
-// The castle battle packets on the world (CL9 milestone 13; 04 § Castle Siege, la batalla). No case looks at the
+// The castle battle packets on the world (CL9 milestone 13; 04 § «Castle Siege, la batalla»). No case looks at the
 // map: each test runs in Lorencia (0), Devias (2) and the castle (30). The values are made up; the rand() state is
 // compared to see that none takes one.
 namespace

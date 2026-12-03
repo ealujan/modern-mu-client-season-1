@@ -15,7 +15,7 @@
 #include <string>
 #include <vector>
 
-// El C1 00 y el C1 02 de la entrada del chat (CL8 hito 3; 04, "El chat"). Los nombres y los textos son inventados.
+// The chat input's C1 00 and C1 02 (CL8 milestone 3; 04, "El chat"). The names and texts are made up.
 namespace
 {
 using Client::Network::Delivery;
@@ -28,7 +28,7 @@ using Client::Protocol::Chat::WriteWhisper;
 using Client::Tests::Bytes;
 using Client::Tests::SameBytes;
 
-// "Abc" y su '\0', con lo que quedó detrás en el registro: va tal cual.
+// "Abc" and its '\0', with what was left behind it in the record: it goes as is.
 constexpr std::array<std::byte, ChatNameSize> Name{std::byte{'A'}, std::byte{'b'}, std::byte{'c'}, std::byte{0},
                                                    std::byte{'z'}, std::byte{0},   std::byte{0},   std::byte{0},
                                                    std::byte{0},   std::byte{0}};
@@ -55,7 +55,7 @@ TEST(ChatSendTest, TheChatCarriesTheNameAndTheTextWithItsZero)
     const auto tail = NameThen({'h', 'o', 'l', 'a', 0});
     expected.insert(expected.end(), tail.begin(), tail.end());
     EXPECT_TRUE(SameBytes(PlainOf(sent), expected));
-    // Con el XOR32 desde el byte 3: lo que sale no es lo de arriba.
+    // With the XOR32 from byte 3: what goes out is not the above.
     EXPECT_NE(sent.packet.Bytes()[3], expected[3]);
 }
 
@@ -68,7 +68,7 @@ TEST(ChatSendTest, TheWhisperIsTheSameWithItsOpcode)
     EXPECT_TRUE(SameBytes(PlainOf(sent), expected));
 }
 
-// 0x4b7aaf: con menos de 0x3c bytes va el '\0'; con 0x3c o más, los primeros 0x3c, sin él.
+// 0x4b7aaf: under 0x3c bytes the '\0' goes; with 0x3c or more, the first 0x3c, without it.
 TEST(ChatSendTest, TheTextIsCutAtSixtyBytes)
 {
     const std::string fiftyNine(59, 'x');
@@ -87,7 +87,7 @@ TEST(ChatSendTest, TheTextIsCutAtSixtyBytes)
     EXPECT_EQ(cut.back(), std::byte{'w'});
 }
 
-// Lo que sigue a un '\0' del texto no va: lo copia strcpy.
+// What follows a '\0' of the text does not go: strcpy copies it.
 TEST(ChatSendTest, TheTextEndsAtItsZero)
 {
     const std::string text("ab\0cd", 5);

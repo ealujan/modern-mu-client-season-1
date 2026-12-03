@@ -83,8 +83,8 @@ Core::Expected<void, std::string> ChangeTeleportMap(std::uint8_t map, std::uint1
         publisher.RequestCrywolfState();
     if (IsChaosCastle(oldMap) || IsChaosCastle(loadedMap))
     {
-        // 4c7af1..4c7b2f: el mismo prefijo corre al entrar y al salir, antes de 512a30: el sonido, las ventanas viejas
-        // escondidas sin anotarlas (0x4906a0 con 1 y 0, Q-C572) y la de amigos suelta (0x4914e0).
+        // 0x4c7af1..0x4c7b2f: the same prefix runs on entering and leaving, before 0x512a30: the sound, the old windows
+        // hidden without recording it (0x4906a0 with 1 and 0, Q-C572) and the friends window released (0x4914e0).
         resources.world.RequestSound(Sound::ChaosSound, std::nullopt, true);
         if (auto hidden =
                 Ui::HideTheOldWindows(resources.world.OldWindows(), 1, 0, Ui::OldWindowGlobalsOf(resources.world));
@@ -94,12 +94,12 @@ Core::Expected<void, std::string> ChangeTeleportMap(std::uint8_t map, std::uint1
                 Ui::DropTheFriendsWindow(resources.world.OldWindows(), resources.world.GameUi().pressedButton);
             !dropped.HasValue())
             return dropped;
-        // 4c7b34..4c7b53: mismas escrituras de ResetTheCommands, sin volver a crear el objeto.
+        // 4c7b34..4c7b53: the same writes as ResetTheCommands, without creating the object again.
         Ui::ResetTheCommands(resources.world.Panels().delegated);
         if (auto dressed = Actors::DressTransitionHero(Actors::PublishedHero(resources), resources);
             !dressed.HasValue())
             return dressed;
-        // 4c7b68: apagar los ayudantes del héroe después de publicar su equipo.
+        // 0x4c7b68: turn off the hero's helpers after publishing its equipment.
         Kernel::TurnOffHelpersOf(resources.world.Helpers(), resources.world.HeroIndex());
     }
     if (!IsChaosCastle(loadedMap))
@@ -111,7 +111,7 @@ Core::Expected<void, std::string> ChangeTeleportMap(std::uint8_t map, std::uint1
     ArmEventMapObject(loadedMap, resources.world);
     if (auto height = RefreshTransitionHeight(Actors::PublishedHero(resources), resources); !height.HasValue())
         return height;
-    // 0x4c7c17..0x4c7c4e: el renglón de bienvenida al mapa nuevo.
+    // 0x4c7c17..0x4c7c4e: the welcome line to the new map.
     return AddTheWelcomeLine(resources);
 }
 Core::Expected<void, std::string> FinishTeleport(const Kernel::WorldEntryResources& resources,
@@ -223,7 +223,7 @@ Core::Expected<void, std::string> ApplyTeleport(const Protocol::Movement::Telepo
                                                 const Kernel::WorldEntryResources& resources,
                                                 IWorldTransitionPublisher& publisher)
 {
-    // 0x4c7523: 0x5be150 va antes de leer/mover al héroe, también con el gate0 de Teleport.
+    // 0x4c7523: 0x5be150 comes before reading or moving the hero, with Teleport's gate 0 too.
     const Items::InventoryServices inventory = Items::InventoryServicesOf(resources);
     if (auto returned = Items::ReturnTheCursorItem(
             {resources.world, resources.world.States().items, resources.cloth.random, inventory});
@@ -246,7 +246,7 @@ Core::Expected<void, std::string> ApplyTeleport(const Protocol::Movement::Telepo
         return changed;
     if (auto finished = FinishTeleport(resources, publisher); !finished.HasValue())
         return finished;
-    // 0x4c830c..0x4c831c: con el gate (pkt[3]) en algo, 0x65dc30, el cartel con el nombre del mapa.
+    // 0x4c830c..0x4c831c: with the gate (pkt[3]) non-zero, 0x65dc30, the map name sign.
     Hud::ShowTheMapBanner(resources.world.Hud().mapBanner, resources.world.CurrentMap());
     return {};
 }
@@ -271,7 +271,7 @@ Core::Expected<void, std::string> ApplyRegen(const Protocol::Movement::Regen& re
                         hero.word1f2 == Actors::PublishedHero(resources).word1f2)
                            ? 1
                            : 0;
-    // 0x4c5048..0x4c504e: 0x65dc30, el cartel con el nombre del mapa, antes de cerrar las ventanas (0x657a90).
+    // 0x4c5048..0x4c504e: 0x65dc30, the map name sign, before closing the windows (0x657a90).
     Hud::ShowTheMapBanner(world.Hud().mapBanner, world.CurrentMap());
     if (auto closed = CloseTransitionWindows(resources); !closed.HasValue())
         return closed;

@@ -141,7 +141,7 @@ constexpr std::size_t BlueTailText = 579;
 constexpr std::size_t BlueBoxText = 1920;
 constexpr std::size_t EmptyBlueBoxText = 1929;
 
-// 0x40eee0: ItemSetOption.bmd (05, Las tablas de los conjuntos).
+// 0x40eee0: ItemSetOption.bmd (05, "Las tablas de los conjuntos").
 constexpr std::uint8_t SetKindMask = 3;
 constexpr std::size_t KindZeroByte = 3;
 constexpr std::uint8_t NoSet = 0xff;

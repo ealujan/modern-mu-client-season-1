@@ -4,7 +4,7 @@
 #include <cstdint>
 #include <optional>
 
-// MoveHero's and 1C's durable globals: research 06, Caminar and Los cambios de mapa.
+// MoveHero's and 1C's durable globals: research 06, "Caminar" and "Los cambios de mapa".
 namespace Client::Movement
 {
 // 0x7758580, 0x7758584 and 0x7758588 (.bss 0): what 0x57cfc0 leaves before each hand's weapon skill

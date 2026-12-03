@@ -1113,7 +1113,7 @@ Core::Expected<void, std::string> StepTheHeadSkill(Kernel::ActorState& actor, st
                                        skill, slot, context);
             !circle.HasValue())
             return circle;
-        context.world.StopSound(Audio::SoundId{0x92}, true); // 0x4ff4fe: rebobina antes de pedir 0x93.
+        context.world.StopSound(Audio::SoundId{0x92}, true); // 0x4ff4fe: rewinds before asking for 0x93.
         RequestTheSound(context, Audio::SoundId{0x93});
         return {};
     case 0x26:

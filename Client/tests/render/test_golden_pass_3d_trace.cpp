@@ -24,14 +24,12 @@
 #include <utility>
 #include <vector>
 
-// Client::Render::MakePass3D contra los pases 3D de las trazas de GL del laboratorio
-// (MU_CLIENT_GL_TRACE_DIR; 06 § Cámara): cada glViewport, el glMultMatrixd de su perspectiva y
-// los glRotatef y el glTranslatef de su vista. En la selección, los dos pases con la cámara de la
-// escena 4 (SelectionCamera): la franja de arriba, 0x620db0(0, 0, 640, 48), y el mundo,
-// 0x620db0(0, 25, 640, 430). En Lorencia la cámara se mueve: el pase del mundo,
-// 0x620db0(0, 0, 640, 432), con la cámara calculada desde el héroe de la traza, da su perspectiva y su
-// vista. Antes de esos, cada frame de la selección tiene una perspectiva de 45° que no dibuja nada y
-// la del 2D, que no son de una cámara de MuRet.
+// Client::Render::MakePass3D against the 3D passes of the lab's GL traces (MU_CLIENT_GL_TRACE_DIR; 06 § Cámara): each
+// glViewport, its perspective's glMultMatrixd and its view's glRotatef and glTranslatef. In the selection, the two
+// passes with scene 4's camera (SelectionCamera): the top strip, 0x620db0(0, 0, 640, 48), and the world, 0x620db0(0,
+// 25, 640, 430). In Lorencia the camera moves: the world's pass, 0x620db0(0, 0, 640, 432), with the camera computed
+// from the trace's hero, gives its perspective and its view. Before those, each selection frame has a 45° perspective
+// that draws nothing and the 2D one, which are not from a MuRet camera.
 namespace
 {
 using Client::Camera::SelectionCamera;
@@ -52,21 +50,21 @@ using Client::Tests::ReadGlTrace;
 constexpr std::string_view SelectionTrace = "character-selection-Frame_003207.txt";
 constexpr std::string_view LorenciaTrace = "lorencia-Frame_016215.txt";
 
-// La ventana de las dos trazas.
+// The window of both traces.
 constexpr PixelSize TraceWindow{1024, 768};
 
-// La franja de arriba y el mundo de Lorencia (06 § Cámara).
+// The top strip and Lorencia's world (06 § Cámara).
 constexpr ViewportRect TopStrip{0, 0, 640, 48};
 constexpr ViewportRect LorenciaWorld{0, 0, 640, 432};
 
-// La traza escribe seis decimales: lo que la perspectiva puede diferir, relativo a su valor, y lo
-// que puede diferir la vista, que lleva coordenadas de 15.000.
+// The trace writes six decimals: how much the perspective may differ, relative to its value, and how much the view may
+// differ, which carries coordinates of 15,000.
 constexpr double ProjectionTolerance = 2e-6;
 constexpr float ViewTolerance = 0.02f;
 
-// Un pase de la traza: su viewport, la perspectiva (por columnas, como glMultMatrixd) y los
-// glRotatef y glTranslatef que siguen, en orden: los cuatro primeros son los de la cámara, y en
-// Lorencia siguen los de lo que dibuja el pase.
+// A pass of the trace: its viewport, the perspective (by columns, like glMultMatrixd) and the glRotatef and
+// glTranslatef that follow, in order: the first four are the camera's, and in Lorencia those of what the pass draws
+// follow.
 struct TracedPass
 {
     GlTraceViewport viewport;
@@ -74,8 +72,8 @@ struct TracedPass
     std::vector<GlTraceMatrixCall> view;
 };
 
-// Cada glViewport de un frame lleva justo un glMultMatrixd detrás: el pase n es el viewport n con el
-// glMultMatrixd n y lo que sigue hasta el próximo.
+// Each glViewport of a frame carries exactly one glMultMatrixd after it: pass n is viewport n with glMultMatrixd n and
+// what follows up to the next one.
 std::vector<TracedPass> PassesOf(const GlTraceFrame& frame)
 {
     std::vector<TracedPass> passes;
@@ -111,7 +109,7 @@ const TracedPass* FindPass(const std::vector<TracedPass>& passes, const glm::ive
     return nullptr;
 }
 
-// La matriz de glRotatef(ángulo, eje) de la especificación de GL, por columnas.
+// The glRotatef(angle, axis) matrix of the GL specification, by columns.
 glm::mat4 GlRotation(double degrees, const glm::vec3& axis)
 {
     const double radians = degrees * std::numbers::pi / 180.0;
@@ -125,11 +123,10 @@ glm::mat4 GlRotation(double degrees, const glm::vec3& axis)
     return m;
 }
 
-// Las llamadas de la cámara: tres glRotatef y un glTranslatef.
+// The camera's calls: three glRotatef and one glTranslatef.
 constexpr std::size_t CameraCalls = 4;
 
-// La vista de la cámara de la traza: sus tres glRotatef y su glTranslatef multiplicados en orden,
-// como la pila de GL.
+// The trace camera's view: its three glRotatef and its glTranslatef multiplied in order, like the GL stack.
 glm::mat4 TracedView(const TracedPass& pass)
 {
     glm::mat4 view(1.0f);
@@ -199,8 +196,8 @@ protected:
     }
 };
 
-// En cada frame de la selección, la franja y el mundo con SelectionCamera dan el viewport, la
-// perspectiva y la vista de la traza.
+// In each selection frame, the strip and the world with SelectionCamera give the trace's viewport, perspective and
+// view.
 TEST_F(GoldenPass3DTrace, TheSelectionCameraPassesMatch)
 {
     const std::optional<GlTrace> trace = LoadTrace(SelectionTrace);
@@ -222,7 +219,7 @@ TEST_F(GoldenPass3DTrace, TheSelectionCameraPassesMatch)
     }
 }
 
-// CL7.3 A: la cámara se calcula desde el héroe, sin tomar de la propia traza lo que se verifica.
+// CL7.3 A: the camera is computed from the hero, without taking from the trace itself what is being checked.
 TEST_F(GoldenPass3DTrace, TheLorenciaWorldPassMatches)
 {
     const std::optional<GlTrace> trace = LoadTrace(LorenciaTrace);

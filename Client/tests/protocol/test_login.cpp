@@ -26,8 +26,8 @@
 #include <utility>
 #include <vector>
 
-// Client::Protocol::Session, el login: el pedido F1 01 contra los fixtures de mu-client, su
-// respuesta y el aviso F1 03. Solo con las credenciales sintéticas de mu-client.
+// Client::Protocol::Session, the login: the F1 01 request against mu-client's fixtures, its reply and the F1 03
+// warning. Only with mu-client's synthetic credentials.
 namespace
 {
 using Client::Network::Delivery;
@@ -57,7 +57,7 @@ using Client::Tests::SameBytes;
 
 using ByteVector = std::vector<std::byte>;
 
-// Dónde va cada campo del login (04, "F1 01"; PMSG_IDPASS en el research del servidor).
+// Where each login field goes (04, "F1 01"; PMSG_IDPASS in the server research).
 constexpr std::size_t AccountOffset = 4;
 constexpr std::size_t PasswordOffset = 14;
 constexpr std::size_t TickOffset = 24;
@@ -65,11 +65,11 @@ constexpr std::size_t VersionOffset = 28;
 constexpr std::size_t SerialOffset = 33;
 constexpr std::size_t LoginSize = 49;
 
-// Las credenciales sintéticas de FIX_LOGIN_PLAIN y FIX_LOGIN_FULL_PLAIN.
+// FIX_LOGIN_PLAIN's and FIX_LOGIN_FULL_PLAIN's synthetic credentials.
 constexpr LoginRequest ShortCredentials{"user0001", "pass0002", FixtureTick};
 constexpr LoginRequest FullCredentials{"abcdefghij", "KLMNOPQRST", FixtureTick};
 
-// Un paquete que tiene que salir: si WriteLoginRequest lo rechaza, el test falla.
+// A packet that must go out: if WriteLoginRequest refuses it, the test fails.
 Outgoing Written(const LoginRequest& request)
 {
     auto written = WriteLoginRequest(request);
@@ -77,7 +77,7 @@ Outgoing Written(const LoginRequest& request)
     return std::move(written).Value();
 }
 
-// Lo que sale al cable con la clave identidad, el serial 0 y el relleno en 0.
+// What reaches the wire with the identity key, serial 0 and padding 0.
 ByteVector EncryptedWithIdentity(const Packet& packet)
 {
     const KeyPair identity = IdentityPair();
@@ -92,8 +92,8 @@ ByteVector EncryptedWithIdentity(const Packet& packet)
     return {bytes.begin(), bytes.end()};
 }
 
-// FIX_LOGIN_PLAIN y su C3: una cuenta y una clave de 8 bytes, completadas con dos \0, que con el
-// XOR3 quedan en AB FC (los bytes 8 y 9 del campo, 8 % 3 = 2 y 9 % 3 = 0).
+// FIX_LOGIN_PLAIN and its C3: an 8-byte account and password, padded with two \0, which the XOR3 turns into AB FC (the
+// field's bytes 8 and 9, 8 % 3 = 2 and 9 % 3 = 0).
 TEST(LoginTest, WritesTheLoginOfMuClient)
 {
     const Outgoing login = Written(ShortCredentials);
@@ -103,7 +103,7 @@ TEST(LoginTest, WritesTheLoginOfMuClient)
     EXPECT_TRUE(SameBytes(EncryptedWithIdentity(login.packet), Client::Tests::LoginC3Serial0()));
 }
 
-// FIX_LOGIN_FULL_PLAIN y su C3: 10 bytes justos, sin \0.
+// FIX_LOGIN_FULL_PLAIN and its C3: exactly 10 bytes, without \0.
 TEST(LoginTest, WritesALoginWithFullCredentials)
 {
     const Outgoing login = Written(FullCredentials);
@@ -113,8 +113,8 @@ TEST(LoginTest, WritesALoginWithFullCredentials)
     EXPECT_TRUE(SameBytes(EncryptedWithIdentity(login.packet), Client::Tests::LoginFullC3Serial0()));
 }
 
-// Sin el XOR32, cada campo en su lugar: el XOR3 vuelve a empezar en la clave, el tick va en
-// little-endian, y la versión y el serial son los del build.
+// Without the XOR32, each field in its place: the XOR3 restarts at the password, the tick is little-endian, and the
+// version and serial are the build's.
 TEST(LoginTest, PutsEachFieldAtItsOffset)
 {
     const Packet plain = Xor32Decode(Written(FullCredentials).packet);
@@ -129,7 +129,7 @@ TEST(LoginTest, PutsEachFieldAtItsOffset)
     EXPECT_TRUE(SameBytes(bytes.subspan(SerialOffset), BytesOf(ClientSerial)));
 }
 
-// Una cuenta o una clave que no entra en sus 10 bytes es FieldTooLong: no se trunca.
+// An account or password that does not fit its 10 bytes is FieldTooLong: it is not truncated.
 TEST(LoginTest, ACredentialOfMoreThanTenBytesIsFieldTooLong)
 {
     const std::string_view eleven = "abcdefghijk";
@@ -139,9 +139,8 @@ TEST(LoginTest, ACredentialOfMoreThanTenBytesIsFieldTooLong)
     EXPECT_EQ(ErrorOf(WriteLoginRequest({"user0001", eleven, FixtureTick})), ProtocolError::FieldTooLong);
 }
 
-// Una cuenta vacía deja en el campo los 10 bytes de la clave del XOR3, porque el XOR va sobre el
-// campo entero, \0 incluidos. El original no llega a mandarla: 0x641bf0 corta antes si la cuenta o
-// la clave están vacías.
+// An empty account leaves the XOR3 key's 10 bytes in the field, since the XOR covers the whole field, \0s included. The
+// original never sends it: 0x641bf0 stops first if the account or the password is empty.
 TEST(LoginTest, AnEmptyAccountLeavesTheXor3KeyInTheField)
 {
     const Packet plain = Xor32Decode(Written({"", "pass0002", FixtureTick}).packet);
@@ -150,8 +149,7 @@ TEST(LoginTest, AnEmptyAccountLeavesTheXor3KeyInTheField)
                           Bytes({0xFC, 0xCF, 0xAB, 0xFC, 0xCF, 0xAB, 0xFC, 0xCF, 0xAB, 0xFC})));
 }
 
-// Con la clave vacía pasa lo mismo, en su campo: el XOR3 vuelve a empezar ahí. El original tampoco
-// la manda.
+// An empty password does the same in its field: the XOR3 restarts there. The original does not send it either.
 TEST(LoginTest, AnEmptyPasswordLeavesTheXor3KeyInTheField)
 {
     const Packet plain = Xor32Decode(Written({"user0001", "", FixtureTick}).packet);
@@ -160,9 +158,8 @@ TEST(LoginTest, AnEmptyPasswordLeavesTheXor3KeyInTheField)
                           Bytes({0xFC, 0xCF, 0xAB, 0xFC, 0xCF, 0xAB, 0xFC, 0xCF, 0xAB, 0xFC})));
 }
 
-// La respuesta: C1 05 F1 01 y el resultado; 1 es aceptado. Los otros pasan tal cual, sin
-// juntarlos en "no aceptado": 0x4e2b10 tiene una rama para cada uno de 0 a 5, y qué hacer con
-// ellos es de la CL4.
+// The reply: C1 05 F1 01 and the result; 1 is accepted. The others go as they are, not lumped into "not accepted":
+// 0x4e2b10 has a branch for each of 0 to 5, and what to do with them is CL4's.
 TEST(LoginTest, ReadsTheLoginResult)
 {
     const auto accepted = ReadLoginResult(PacketOf(Bytes({0xC1, 0x05, 0xF1, 0x01, 0x01})));
@@ -177,7 +174,7 @@ TEST(LoginTest, ReadsTheLoginResult)
     EXPECT_EQ(three.Value(), 3);
 }
 
-// Con un byte de más detrás del resultado se lee igual: lo que sobra no se mira (Q-C42).
+// With one byte more after the result it reads all the same: the extra is not looked at (Q-C42).
 TEST(LoginTest, ALoginResultWithTrailingBytesIsReadTheSame)
 {
     const auto result = ReadLoginResult(PacketOf(Bytes({0xC1, 0x06, 0xF1, 0x01, 0x01, 0x00})));
@@ -186,7 +183,7 @@ TEST(LoginTest, ALoginResultWithTrailingBytesIsReadTheSame)
     EXPECT_EQ(result.Value(), LoginAccepted);
 }
 
-// Sin el resultado es TooShort, y otro F1 u otro opcode, WrongPacket.
+// Without the result it is TooShort, and another F1 or another opcode, WrongPacket.
 TEST(LoginTest, OnlyAWholeF101IsALoginResult)
 {
     EXPECT_EQ(ErrorOf(ReadLoginResult(PacketOf(Bytes({0xC1, 0x04, 0xF1, 0x01})))), ProtocolError::TooShort);
@@ -204,7 +201,7 @@ TEST(LoginTest, WritesTheDecryptErrorReport)
     EXPECT_TRUE(SameBytes(EncryptedWithIdentity(report.packet), Client::Tests::NoticeSerial0()));
 }
 
-// 0x4c396a: la respuesta del F3 03 que llega sin cifrar se contesta con el F1 03 00 F3, para cifrar.
+// 0x4c396a: the F3 03 reply that arrives in clear is answered with F1 03 00 F3, to encrypt.
 TEST(LoginTest, WritesTheClearWorldEntryReport)
 {
     const Outgoing report = WriteClearWorldEntryReport();

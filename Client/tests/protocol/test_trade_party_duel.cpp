@@ -19,8 +19,8 @@
 #include <cstdint>
 #include <vector>
 
-// 04 § El comercio, § La party y § El duelo (CL9 hito 7): los lectores y los escritores, byte a byte. Los nombres son
-// inventados.
+// 04 § El comercio, § La party and § El duelo (CL9 milestone 7): the readers and the writers, byte by byte. The names
+// are made up.
 namespace
 {
 using Client::Network::Delivery;
@@ -34,15 +34,15 @@ namespace Trade = Client::Protocol::Social;
 namespace Party = Client::Protocol::Party;
 namespace Duel = Client::Protocol::Social;
 
-// "Arbusto" y "Brezal", nombres inventados, con ceros hasta los 10 bytes.
+// "Arbusto" and "Brezal", made-up names, with zeros up to 10 bytes.
 constexpr std::array<std::byte, 10> Arbusto{std::byte{'A'}, std::byte{'r'}, std::byte{'b'}, std::byte{'u'},
                                             std::byte{'s'}, std::byte{'t'}, std::byte{'o'}};
 constexpr std::array<std::byte, 10> Brezal{std::byte{'B'}, std::byte{'r'}, std::byte{'e'},
                                            std::byte{'z'}, std::byte{'a'}, std::byte{'l'}};
 
-// Una vuelta entera de comercio en el cable, en el orden en que pasa: el pedido del otro (36), el sí (37 01), la
-// respuesta del GS (37), un ítem del otro (39), el zen propio (3A), el aceptado del GS (3A), el zen del otro (3B), el
-// OK propio (3C 01), el OK del otro (3C 01) y el resultado (3D 01).
+// A whole trade round on the wire, in the order it happens: the other's request (36), the yes (37 01), the GS's reply
+// (37), an item of the other's (39), one's own zen (3A), the GS's accepted (3A), the other's zen (3B), one's own OK (3C
+// 01), the other's OK (3C 01) and the result (3D 01).
 TEST(TradeProtocolTest, AWholeRoundByteByByte)
 {
     const auto request =
@@ -121,15 +121,15 @@ TEST(TradeProtocolTest, ShortOrWrongPackets)
     EXPECT_EQ(ErrorOf(Trade::ReadTradeResult(PacketOf(Bytes({0xc1, 0x03, 0x3d})))), ProtocolError::TooShort);
 }
 
-// 0x4d67e0: dos miembros de 0x18 bytes desde pkt[5]; los bytes +0xe y +0xf no se leen.
+// 0x4d67e0: two members of 0x18 bytes from pkt[5]; bytes +0xe and +0xf are not read.
 TEST(PartyProtocolTest, ReadsTheListOfTwoMembers)
 {
     const auto list = Party::ReadPartyList(PacketOf(
         Bytes({0xc1, 0x35, 0x42, 0x01, 0x02,
-               // Arbusto: el número 0, Lorencia (0), la celda (130, 120), dos bytes de relleno, 500 de 800.
+               // Shrub: number 0, Lorencia (0), cell (130, 120), two padding bytes, 500 of 800.
                'A', 'r', 'b', 'u', 's', 't', 'o', 0, 0, 0, 0x00, 0x00, 0x82, 0x78, 0xee, 0xee, 0xf4, 0x01, 0, 0, 0x20,
                0x03, 0, 0,
-               // Brezal: el número 3, Devias (2), la celda (200, 30), 75 de 100.
+               // Heath: number 3, Devias (2), cell (200, 30), 75 of 100.
                'B', 'r', 'e', 'z', 'a', 'l', 0, 0, 0, 0, 0x03, 0x02, 0xc8, 0x1e, 0, 0, 0x4b, 0, 0, 0, 0x64, 0, 0, 0})));
     ASSERT_TRUE(list.HasValue());
     ASSERT_EQ(list.Value().members.size(), 2u);
@@ -146,7 +146,7 @@ TEST(PartyProtocolTest, ReadsTheListOfTwoMembers)
     EXPECT_EQ(second.map, 2);
     EXPECT_EQ(second.life, 75u);
     EXPECT_EQ(second.maxLife, 100u);
-    // La cuenta pide más miembros de los que trae.
+    // The count asks for more members than it carries.
     EXPECT_EQ(ErrorOf(Party::ReadPartyList(PacketOf(Bytes({0xc1, 0x06, 0x42, 0x01, 0x01, 'A'})))),
               ProtocolError::TooShort);
 }

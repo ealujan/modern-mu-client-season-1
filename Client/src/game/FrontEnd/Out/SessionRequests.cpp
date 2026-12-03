@@ -27,7 +27,7 @@
 
 namespace Client::FrontEnd::Out
 {
-// 0x645e10 manda el F4 03 con el código del botón y cierra la lista; el log no dice cuál.
+// 0x645e10 sends the F4 03 with the button's code and closes the list; the log does not say which.
 void ChooseServer(std::uint16_t code, LoginFlow& flow, ISessionLink& session)
 {
     if (session.State() != FrontEnd::SessionState::ChoosingServer)
@@ -41,8 +41,8 @@ void ChooseServer(std::uint16_t code, LoginFlow& flow, ISessionLink& session)
     session.SetState(FrontEnd::SessionState::WaitingServerAddress);
 }
 
-// El tick es el de GetTickCount en el original (0x641bf0): el del reloj del bucle en este momento.
-// Ni la cuenta ni la clave van al log, tampoco cuando no entran.
+// The tick is GetTickCount's in the original (0x641bf0): the loop clock's now. Neither the account nor the password
+// goes to the log, even when they do not fit.
 void SubmitCredentials(const Credentials& credentials, LoginFlow& flow, ISessionLink& session)
 {
     if (session.State() != FrontEnd::SessionState::WaitingCredentials)
@@ -58,8 +58,8 @@ void SubmitCredentials(const Credentials& credentials, LoginFlow& flow, ISession
                               *flow.accountReplyState);
         return;
     }
-    // Un envío periódico puede haber cerrado el GS en el Poll de este mismo frame.
-    // Su Closed se despacha en el siguiente: hasta entonces se conservan estado y resultado.
+    // A periodic send may have closed the GS in this frame's Poll; its Closed is dispatched in the next one, so the
+    // state and the result are kept until then.
     if (!session.IsOpen())
     {
         session.Log().Warning("se ignoran la cuenta y la clave: el GameServer ya no está conectado");
@@ -77,15 +77,15 @@ void SubmitCredentials(const Credentials& credentials, LoginFlow& flow, ISession
     }
     session.Log().Info("se manda el login");
     flow.loginResult.reset();
-    // 0x641cf5..0x641d22: [0x5767928] en 1 y la cuenta en 0x576792c.
+    // 0x641cf5..0x641d22: [0x5767928] at 1 and the account in 0x576792c.
     flow.loginSent = true;
     flow.account = credentials.account;
     session.Send(std::move(login).Value());
     session.SetState(FrontEnd::SessionState::WaitingLoginResult);
 }
 
-// 0x634c60 pasa a la escena 4 y manda el F3 00 en el mismo paso (0x634dce, 0x634e0e): quien llama
-// es la escena de la selección, al entrar.
+// 0x634c60 moves to scene 4 and sends the F3 00 in the same step (0x634dce, 0x634e0e): the selection scene calls it on
+// entering.
 void RequestCharacterList(ISessionLink& session)
 {
     if (session.State() != FrontEnd::SessionState::LoggedIn)
@@ -112,8 +112,8 @@ void ChooseCharacter(std::optional<std::uint8_t> slot, LoginFlow& flow, ISession
     }
 }
 
-// 0x636290 manda el F3 03 en el primer paso de la escena 5 y loguea el lugar y el nombre; acá, el
-// lugar: el nombre es del jugador.
+// 0x636290 sends the F3 03 in scene 5's first step and logs the slot and the name; here, the slot: the name is the
+// player's.
 void EnterWorld(const LoginFlow& flow, ISessionLink& session)
 {
     if (session.State() != FrontEnd::SessionState::ChoosingCharacter)
@@ -132,8 +132,8 @@ void EnterWorld(const LoginFlow& flow, ISessionLink& session)
     session.SetState(FrontEnd::SessionState::EnteringWorld);
 }
 
-// 0x63d990 manda el F3 01 después de sus chequeos del nombre, que son de la ventana: acá solo se mira
-// que entre en el paquete. El nombre es del jugador y no va al log.
+// 0x63d990 sends the F3 01 after its name checks, which are the window's: here only the packet fit is checked. The name
+// is the player's and stays out of the log.
 void CreateCharacter(std::string_view name, std::uint8_t characterClass, LoginFlow& flow, ISessionLink& session)
 {
     if (session.State() != FrontEnd::SessionState::ChoosingCharacter)
@@ -154,8 +154,7 @@ void CreateCharacter(std::string_view name, std::uint8_t characterClass, LoginFl
     session.SetState(FrontEnd::SessionState::WaitingCreateResult);
 }
 
-// 0x643740 manda el F3 02 con el nombre del elegido y el campo de la ventana. El código es como la
-// clave: no va al log.
+// 0x643740 sends the F3 02 with the chosen one's name and the window's field. The code is like the password: unlogged.
 void DeleteCharacter(std::span<const std::byte, Protocol::FrontEnd::DeleteCodeSize> code, LoginFlow& flow,
                      ISessionLink& session)
 {

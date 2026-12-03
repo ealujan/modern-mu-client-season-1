@@ -43,7 +43,7 @@ bool Dispatcher::On(Network::Opcode opcode, Network::Subcode subcode, Handler ha
 
 DispatchResult Dispatcher::Dispatch(const Network::Packet& packet)
 {
-    // std::nullopt en un C3/C4: su opcode viaja cifrado, y la Connection lo descifra antes.
+    // std::nullopt in a C3/C4: its opcode travels encrypted, and the Connection decrypts it first.
     const std::optional<Network::Opcode> read = packet.Opcode();
     if (!read)
     {
@@ -72,7 +72,7 @@ DispatchResult Dispatcher::Dispatch(const Network::Packet& packet)
 DispatchResult Dispatcher::DispatchBySubcode(std::uint8_t opcode, OpcodeHandlers& handlers,
                                              const Network::Packet& packet)
 {
-    // El subcódigo es el byte que sigue al opcode: pkt[3] en un C1, pkt[4] en un C2.
+    // The subcode is the byte after the opcode: pkt[3] in a C1, pkt[4] in a C2.
     const std::span<const std::byte> bytes = packet.Bytes();
     const std::size_t subcodeAt = Network::MinPacketSize(packet.Type());
     if (bytes.size() <= subcodeAt)

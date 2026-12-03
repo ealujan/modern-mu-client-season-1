@@ -5,7 +5,7 @@
 #include "Render/QuadCorner.h"
 #include "Render/TextureSlot.h"
 
-// 0x622000's quad, the login's running sand (06 § Primitivas 2D and § El login, el dibujo): 0x621b60's, always scaled
+// 0x622000's quad, the login's running sand (06 § Primitivas 2D and § «El login, el dibujo»): 0x621b60's, always scaled
 // from 640 × 480, without alpha, and with the left side's v shifted a quarter of dv, so the texture slants.
 namespace Client::Render
 {

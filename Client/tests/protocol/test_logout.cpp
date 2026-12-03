@@ -15,8 +15,7 @@
 
 #include <gtest/gtest.h>
 
-// Client::Protocol::Session, la salida: la respuesta F1 02 que manda el GameServer (04, "El
-// flujo de conexión"; Q-C106).
+// Client::Protocol::Session, the logout: the F1 02 reply the GameServer sends (04, "El flujo de conexión"; Q-C106).
 namespace
 {
 using Client::Network::Delivery;
@@ -34,8 +33,8 @@ using Client::Tests::ErrorOf;
 using Client::Tests::PacketOf;
 using Client::Tests::SameBytes;
 
-// El resultado sale como llegó: el 0 es el que cierra el juego, y el 1, el 2 y cualquier otro se
-// leen igual, porque qué hacer con cada uno es de la sesión (0x4c2710 salta por el valor).
+// The result comes out as it arrived: 0 is the one that closes the game, and 1, 2 and any other read the same, because
+// what to do with each is the session's (0x4c2710 jumps on the value).
 TEST(LogoutTest, ReadsTheLogoutResult)
 {
     const auto quit = ReadLogoutResult(PacketOf(Bytes({0xC1, 0x05, 0xF1, 0x02, 0x00})));
@@ -50,7 +49,7 @@ TEST(LogoutTest, ReadsTheLogoutResult)
     EXPECT_EQ(other.Value(), 7);
 }
 
-// Lo que sigue al resultado no se mira, como en el F1 01 (Q-C42).
+// What follows the result is not looked at, as in the F1 01 (Q-C42).
 TEST(LogoutTest, ALogoutResultWithTrailingBytesIsReadTheSame)
 {
     const auto result = ReadLogoutResult(PacketOf(Bytes({0xC1, 0x06, 0xF1, 0x02, 0x00, 0x01})));
@@ -59,7 +58,7 @@ TEST(LogoutTest, ALogoutResultWithTrailingBytesIsReadTheSame)
     EXPECT_EQ(result.Value(), LogoutQuitsTheGame);
 }
 
-// Sin el resultado es TooShort (el original lee pkt[4] igual, de su buffer), y otro F1 u otro
+// Without the result it is TooShort (the original reads pkt[4] anyway, from its buffer), and another F1 or another
 // opcode, WrongPacket.
 TEST(LogoutTest, OnlyAWholeF102IsALogoutResult)
 {
@@ -68,7 +67,7 @@ TEST(LogoutTest, OnlyAWholeF102IsALogoutResult)
     EXPECT_EQ(ErrorOf(ReadLogoutResult(PacketOf(Bytes({0xC1, 0x05, 0xF3, 0x02, 0x00})))), ProtocolError::WrongPacket);
 }
 
-// 0x4c2f64..0x4c35dd: el 1 que llega sin cifrar se contesta con el F1 03 00 F1, para cifrar (Q-C211).
+// 0x4c2f64..0x4c35dd: a 1 that arrives unencrypted is answered with the F1 03 00 F1, to encrypt (Q-C211).
 TEST(LogoutTest, WritesTheClearLogoutReport)
 {
     const Outgoing report = WriteClearLogoutReport();
@@ -78,7 +77,7 @@ TEST(LogoutTest, WritesTheClearLogoutReport)
     EXPECT_TRUE(SameBytes(clear.Bytes(), Bytes({0xC1, 0x06, 0xF1, 0x03, 0x00, 0xF1})));
 }
 
-// 0x647f60: el pedido de la ventana de Esc, C1 05 F1 02 y el tipo, con el XOR32 y para cifrar (CL8, hito 8).
+// 0x647f60: the Esc window's request, C1 05 F1 02 and the kind, with the XOR32 and to encrypt (CL8, milestone 8).
 TEST(LogoutTest, WritesTheLogoutRequest)
 {
     const Outgoing request = WriteLogoutRequest(LogoutReturnsToServerList);
@@ -88,7 +87,7 @@ TEST(LogoutTest, WritesTheLogoutRequest)
     EXPECT_TRUE(SameBytes(clear.Bytes(), Bytes({0xC1, 0x05, 0xF1, 0x02, 0x02})));
 }
 
-// 0x419900 y 0x4499b0: tres bytes en claro, sin nada que lleve el XOR32 (Q-C214).
+// 0x419900 and 0x4499b0: three bytes in clear, with nothing that takes the XOR32 (Q-C214).
 TEST(LogoutTest, WritesTheWindowClose)
 {
     const Outgoing close = WriteWindowClose();

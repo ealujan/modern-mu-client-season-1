@@ -11,8 +11,8 @@
 #include <string_view>
 #include <vector>
 
-// FilterName.bmd y Filter.bmd reales (Data\Local, 0x61ccb0): sus sumas dan, el primero trae las seis
-// palabras que no puede tener un nombre y el segundo empieza vacío.
+// The real FilterName.bmd and Filter.bmd (Data\Local, 0x61ccb0): their sums match, the first holds the six words a name
+// may not have and the second starts empty.
 namespace
 {
 using Client::Tables::FilterChecksumKey;

@@ -57,7 +57,7 @@ protected:
         Client::Diagnostics::Crc32 second;
         first.Update(std::as_bytes(std::span(terrain.mapping->layer1)));
         second.Update(std::as_bytes(std::span(terrain.mapping->layer2)));
-        // Firma independiente de World10: inventario Data de map-sweep-2026-11-10.
+        // World10's independent signature: the Data inventory of map-sweep-2026-11-10.
         EXPECT_EQ(first.Value(), 0xd7978eebu);
         EXPECT_EQ(second.Value(), 0xdeab7e4eu);
         EXPECT_EQ(std::accumulate(terrain.heights->cells.begin(), terrain.heights->cells.end(), 0.0), 9888340.0 * 1.5);

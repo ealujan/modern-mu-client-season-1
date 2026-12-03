@@ -19,7 +19,7 @@ namespace Client::Kernel
 class WorldState;
 } // namespace Client::Kernel
 
-// 0x599ef0: Gate.bmd sweep with the logical accesses, effects and send in order (06, Pisar un gate).
+// 0x599ef0: Gate.bmd sweep with the logical accesses, effects and send in order (06, "Pisar un gate").
 namespace Client::Movement
 {
 struct GameMovementState;

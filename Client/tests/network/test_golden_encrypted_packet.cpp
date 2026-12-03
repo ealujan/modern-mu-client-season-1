@@ -20,17 +20,13 @@
 #include <string>
 #include <vector>
 
-// DecryptPacket y EncryptPacket contra el cable del laboratorio (support/WireCapture.h,
-// MU_CLIENT_WIRE_DIR) y las claves reales: los C3 que mandó el cliente original se descifran
-// con Dec1.dat, la del servidor, y los C3/C4 que le contestó el GameServer, con Dec2.dat, la del
-// cliente. Cada paquete se corta con el PacketReader (CutPackets de support/WirePackets.h), y lo
-// del GameServer, con el 0xAA de FoxAnti: el --golden de c3c4_reference.py mira solo el primero de
-// cada segmento. Lo que da DecryptPacket se
-// compara con los bloques descifrados uno por uno con DecryptBlock, y lo del cliente se cifra de
-// nuevo con EncryptPacket.
-//
-// El cable lleva el login del jugador: estos tests cuentan paquetes y comparan con
-// SameBytesWithoutValues. Ningún mensaje imprime un byte del cable ni de lo descifrado.
+// DecryptPacket and EncryptPacket against the lab's wire (support/WireCapture.h, MU_CLIENT_WIRE_DIR) and the real keys:
+// the original client's C3s decrypt with the server's Dec1.dat, and the GameServer's C3/C4 replies with the client's
+// Dec2.dat. Each packet is cut with the PacketReader (support/WirePackets.h's CutPackets), the GameServer's with
+// FoxAnti's 0xAA: c3c4_reference.py's --golden only looks at each segment's first. DecryptPacket's output is compared
+// with the blocks decrypted one by one with DecryptBlock, and the client's is encrypted again with EncryptPacket. The
+// wire carries the player's login: these tests count packets and compare with SameBytesWithoutValues. No message prints
+// a byte of the wire or of the decrypted data.
 namespace
 {
 using Client::Crypto::CipherBlockSize;
@@ -51,15 +47,15 @@ using Client::Tests::GoldenEncryptedPacketSupport::GoldenEncryptedPacket;
 using Client::Tests::GoldenEncryptedPacketSupport::Where;
 using Client::Tests::GoldenEncryptedPacketSupport::WirePacket;
 
-// El relleno que puso el original: el byte que sigue a lo útil en el último bloque. Con el bloque
-// lleno no hay, y el que se pase no cambia nada.
+// The padding the original put: the byte after the payload in the last block. With the block full there is none, and
+// passing one changes nothing.
 std::byte PaddingOf(const DecryptedBlock& last)
 {
     return last.usefulSize < PlainBlockSize ? last.bytes[last.usefulSize] : std::byte{};
 }
 
-// Si lo que sigue al relleno en el último bloque, que el original toma de su pila, está en 0, como
-// lo pone EncryptPacket.
+// Whether what follows the padding in the last block, which the original takes from its stack, is zero, as
+// EncryptPacket sets it.
 bool IsZeroAfterThePadding(const DecryptedBlock& last)
 {
     const std::size_t afterPadding = std::min<std::size_t>(last.usefulSize + std::size_t{1}, PlainBlockSize);
@@ -67,9 +63,9 @@ bool IsZeroAfterThePadding(const DecryptedBlock& last)
                                [](std::byte value) { return value == std::byte{0}; });
 }
 
-// El C1 de `packet` cifrado de nuevo con EncryptPacket y el relleno del original, contra lo que
-// pasó por el cable: la cabecera y los bloques menos el último, iguales, y el último, igual justo
-// cuando el original dejó ceros detrás del relleno. Devuelve si salió igual entero.
+// `packet`'s C1 encrypted again with EncryptPacket and the original's padding, against the wire: the header and the
+// blocks but the last equal, and the last equal exactly when the original left zeroes after the padding. Returns
+// whether it matched whole.
 bool ExpectEncryptedAgainLikeTheWire(const WirePacket& packet, const DecryptedBlock& last,
                                      const EncryptionKey& encryption, PacketSerials& serials)
 {
@@ -96,9 +92,9 @@ bool ExpectEncryptedAgainLikeTheWire(const WirePacket& packet, const DecryptedBl
     return sameBefore && sameLast;
 }
 
-// Los 183 C3 que mandó el cliente original al GameServer, en sus 8 conexiones: el checksum bien, el
-// serial desde 0 y +1 en cada conexión, el C1 rearmado igual a lo útil de los bloques, y los
-// bloques, cifrados de nuevo con Enc1.dat del cliente, los mismos bytes.
+// The 183 C3s the original client sent the GameServer in its 8 connections: the checksum right, the serial from 0 and
+// +1 in each connection, the rebuilt C1 equal to the blocks' payload, and the blocks, encrypted again with the client's
+// Enc1.dat, the same bytes.
 TEST_F(GoldenEncryptedPacket, DecryptsWhatTheClientSent)
 {
     const std::vector<WirePacket> sent =
@@ -111,11 +107,10 @@ TEST_F(GoldenEncryptedPacket, DecryptsWhatTheClientSent)
     EXPECT_EQ(counts.connections, 8u);
 }
 
-// Los 183 C3 del cliente, descifrados con DecryptPacket y cifrados de nuevo con EncryptPacket, con
-// Enc1.dat, unos seriales por conexión desde 0 y de relleno el byte que puso el original: la
-// cabecera y todos los bloques menos el último dan los mismos bytes. Detrás del relleno, el
-// original deja lo que haya en su pila y EncryptPacket pone ceros: el último bloque da lo mismo
-// justo cuando la pila tenía ceros, y el paquete entero, en 110 de los 183.
+// The client's 183 C3s, decrypted with DecryptPacket and encrypted again with EncryptPacket, with Enc1.dat,
+// per-connection serials from 0 and the original's byte as padding: the header and all blocks but the last give the
+// same bytes. After the padding the original leaves its stack and EncryptPacket zeroes: the last block matches exactly
+// when the stack had zeroes, and the whole packet in 110 of the 183.
 TEST_F(GoldenEncryptedPacket, EncryptPacketGivesWhatTheClientSent)
 {
     const std::vector<WirePacket> sent =
@@ -127,7 +122,7 @@ TEST_F(GoldenEncryptedPacket, EncryptPacketGivesWhatTheClientSent)
     {
         if (packet.index == 0)
         {
-            serials.Reset(); // cada conexión arranca en 0, como 0x4c1340 al conectar al GameServer
+            serials.Reset(); // each connection starts at 0, as 0x4c1340 on connecting to the GameServer
         }
         const auto blocks = DecryptBlocks(packet.encrypted, *m_dec1);
         if (!packet.plain || !blocks || blocks->empty())

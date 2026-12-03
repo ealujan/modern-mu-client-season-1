@@ -28,7 +28,7 @@ constexpr Render::TextureSlot MagicTexture{0x6e9}; // Effect\Magic_b.jpg (0x61d6
 
 // 0x601dbb..0x601dc7: (0x3dcccccd, 0x3dcccccd, 0x41200000).
 const glm::vec3 DeepBlue{std::bit_cast<float>(0x3dcccccdu), std::bit_cast<float>(0x3dcccccdu), 10.0f};
-// 0x601e09..0x601e14: (0x3f000000, 0x3f000000, edi = 0x3f800000 de 0x60043c).
+// 0x601e09..0x601e14: (0x3f000000, 0x3f000000, edi = 0x3f800000 from 0x60043c).
 constexpr glm::vec3 PaleBlue{0.5f, 0.5f, 1.0f};
 // 0x60213e..0x60216b: the 0x109 (Protect2) with +0x4 at 1 (0x601095's edx), RenderBody(0x1040) without mesh 1.
 constexpr std::int16_t ShieldEffect = 0x109;

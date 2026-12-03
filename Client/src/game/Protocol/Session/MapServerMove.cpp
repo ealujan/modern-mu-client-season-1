@@ -49,8 +49,8 @@ MapServerMove ReadMove(Network::LayoutReader& reader)
     return move;
 }
 
-// 0x412da3..0x412dba: la cuenta y el nombre van cada uno en 12 bytes en 0 (EBP − 0x40 y EBP − 0x4c); entran 10.
-// 0x412c1e corta el nombre en 10 (MOV byte [EBP − 0x4e], 0 sobre la copia de EBP − 0x58); la cuenta no.
+// 0x412da3..0x412dba: the account and the name take 12 zeroed bytes each (EBP − 0x40 and EBP − 0x4c); 10 fit. 0x412c1e
+// cuts the name at 10 (MOV byte [EBP − 0x4e], 0 on the copy at EBP − 0x58); not the account.
 constexpr std::size_t AuthNameField = 12;
 constexpr std::size_t AuthNameMax = 10;
 

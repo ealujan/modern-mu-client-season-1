@@ -12,8 +12,8 @@
 #include <span>
 #include <vector>
 
-// credit.bmd real (Data\Local, 0x63ff30 desde 0x63f020): los 400 registros, cuántos hay de cada clase, el
-// primer final y que ningún texto llena los 32 bytes. Sin los textos: los nombres no van al repo.
+// The real credit.bmd (Data\Local, 0x63ff30 from 0x63f020): the 400 records, how many of each kind, the first ending
+// and that no text fills the 32 bytes. Without the texts: the names stay out of the repo.
 namespace
 {
 using Client::Tables::CreditEntry;
@@ -40,7 +40,7 @@ TEST_F(GoldenCredits, TheTableEndsAtRecord244)
     EXPECT_EQ(count(2), 45);
     EXPECT_EQ(count(3), 190);
     EXPECT_EQ(count(0), 156);
-    // La primera es un título, seguido por un rol.
+    // The first is a title, followed by a role.
     EXPECT_EQ(credits[0].kind, 1);
     EXPECT_EQ(credits[1].kind, 2);
     const std::size_t longest =

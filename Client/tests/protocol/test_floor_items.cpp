@@ -30,14 +30,14 @@ using Client::Tests::SameBytes;
 namespace FloorItems = Client::Protocol::Items;
 namespace Inventory = Client::Protocol::Items;
 
-// Un ítem inventado: una espada (0), nivel 3, durabilidad 0x2c, sin opciones.
+// A made-up item: a sword (0), level 3, durability 0x2c, no options.
 constexpr Inventory::ItemData InventedSword{std::byte{0x00}, std::byte{0x18}, std::byte{0x2c}, std::byte{0x00},
                                             std::byte{0x00}, std::byte{0x00}, std::byte{0x00}};
-// El zen de 0x608350: b1 · 2^16 + b2 · 2^8 + b4 con el tipo 0x1c0f (b0 0x0f, b5 0xe0).
+// 0x608350's zen: b1 · 2^16 + b2 · 2^8 + b4 with type 0x1c0f (b0 0x0f, b5 0xe0).
 constexpr Inventory::ItemData InventedZen{std::byte{0x0f}, std::byte{0x00}, std::byte{0x01}, std::byte{0x80},
                                           std::byte{0xf4}, std::byte{0xe0}, std::byte{0x00}};
 
-// 0x4d0ba0: C2, la cuenta en pkt[4] y entradas de 11 bytes desde pkt[5].
+// 0x4d0ba0: C2, the count at pkt[4] and 11-byte entries from pkt[5].
 TEST(FloorItemsProtocolTest, ReadsTheFloorItemsOfThe20)
 {
     const auto created = FloorItems::ReadFloorItemsCreate(
@@ -51,7 +51,7 @@ TEST(FloorItemsProtocolTest, ReadsTheFloorItemsOfThe20)
     EXPECT_EQ(created.Value().items[0].item, InventedSword);
     EXPECT_EQ(created.Value().items[1].key, 0x2a);
     EXPECT_EQ(created.Value().items[1].item, InventedZen);
-    // Una entrada de 9 bytes (el ítem de 5 del GameServer 0.97) no alcanza.
+    // A 9-byte entry (the GameServer 0.97's 5-byte item) is not enough.
     EXPECT_EQ(ErrorOf(FloorItems::ReadFloorItemsCreate(
                   PacketOf(Bytes({0xc2, 0x00, 0x0e, 0x20, 1, 0x00, 0x05, 130, 120, 0x00, 0x18, 0x2c, 0, 0})))),
               ProtocolError::TooShort);
@@ -59,7 +59,7 @@ TEST(FloorItemsProtocolTest, ReadsTheFloorItemsOfThe20)
               ProtocolError::WrongPacket);
 }
 
-// 0x4e3849: C2, la cuenta y claves de 2 bytes.
+// 0x4e3849: C2, the count and 2-byte keys.
 TEST(FloorItemsProtocolTest, ReadsTheKeysOfThe21)
 {
     const auto deleted =
@@ -72,7 +72,7 @@ TEST(FloorItemsProtocolTest, ReadsTheKeysOfThe21)
               ProtocolError::TooShort);
 }
 
-// 0x4d0cc0: 0xff sin más; 0xfe con el zen en pkt[4..7], el alto primero; un lugar con el ítem.
+// 0x4d0cc0: 0xff with nothing more; 0xfe with the zen at pkt[4..7], high first; a slot with the item.
 TEST(FloorItemsProtocolTest, ReadsThePickUpResult)
 {
     const auto nothing = FloorItems::ReadPickUpResult(PacketOf(Bytes({0xc1, 0x04, 0x22, 0xff})));
@@ -87,14 +87,14 @@ TEST(FloorItemsProtocolTest, ReadsThePickUpResult)
     ASSERT_TRUE(item.HasValue());
     EXPECT_EQ(item.Value().result, 0x0c);
     EXPECT_EQ(item.Value().item, InventedSword);
-    // El C3 08 22 del GameServer 0.97 (Data[4]) no alcanza: el cliente lee siete bytes (07 Q-C1240).
+    // The GameServer 0.97's C3 08 22 (Data[4]) falls short: the client reads seven bytes (07 Q-C1240).
     EXPECT_EQ(ErrorOf(FloorItems::ReadPickUpResult(PacketOf(Bytes({0xc1, 0x08, 0x22, 0x0c, 0x00, 0x18, 0x2c, 0})))),
               ProtocolError::TooShort);
 }
 
-// El C3 08 22 FE del GameServer 0.97 (GCMoneySend: el zen al comprar, vender o reparar) no alcanza para
-// ReadPickUpResult, porque 0x4d0cc0 lee siete bytes desde pkt[4] para el sonido (0x4d1051), pero su zen, pkt[4..7] con
-// el byte alto primero, sí llegó (07 Q-C1240).
+// The GameServer 0.97's C3 08 22 FE (GCMoneySend: the zen on buying, selling or repairing) is too short for
+// ReadPickUpResult, since 0x4d0cc0 reads seven bytes from pkt[4] for the sound (0x4d1051), but its zen, pkt[4..7] high
+// byte first, did arrive (07 Q-C1240).
 TEST(FloorItemsProtocolTest, ReadsTheZenOfAShortPickUpResult)
 {
     const auto bytes = Bytes({0xc1, 0x08, 0x22, 0xfe, 0x00, 0x01, 0x86, 0xa0});
@@ -102,7 +102,7 @@ TEST(FloorItemsProtocolTest, ReadsTheZenOfAShortPickUpResult)
     const auto zen = FloorItems::ReadShortZenPickUp(PacketOf(bytes));
     ASSERT_TRUE(zen.HasValue());
     EXPECT_EQ(zen.Value().zen, 100000u);
-    // Otro resultado no es el zen; sin los cuatro bytes, tampoco.
+    // Another result is not the zen; without the four bytes, neither.
     EXPECT_EQ(ErrorOf(FloorItems::ReadShortZenPickUp(PacketOf(Bytes({0xc1, 0x08, 0x22, 0x0c, 0x00, 0x18, 0x2c, 0})))),
               ProtocolError::WrongPacket);
     EXPECT_EQ(ErrorOf(FloorItems::ReadShortZenPickUp(PacketOf(Bytes({0xc1, 0x07, 0x22, 0xfe, 0x00, 0x01, 0x86})))),
@@ -115,7 +115,7 @@ TEST(FloorItemsProtocolTest, ReadsTheDropResultAndTheStatFruit)
     ASSERT_TRUE(drop.HasValue());
     EXPECT_EQ(drop.Value().result, 1);
     EXPECT_EQ(drop.Value().slot, 0x14);
-    // 0x4d10de: con 0 no lee pkt[4]; con otro, sin pkt[4] no alcanza, y queda pkt[3] para lo que se suelta igual.
+    // 0x4d10de: with 0 it skips pkt[4]; with another, it needs pkt[4], leaving pkt[3] for the release.
     const auto rejected = FloorItems::ReadDropResult(PacketOf(Bytes({0xc1, 0x04, 0x23, 0})));
     ASSERT_TRUE(rejected.HasValue());
     EXPECT_EQ(rejected.Value().result, FloorItems::DropRejected);
@@ -131,11 +131,11 @@ TEST(FloorItemsProtocolTest, ReadsTheDropResultAndTheStatFruit)
     EXPECT_EQ(fruit.Value().result, 0);
     EXPECT_EQ(fruit.Value().points, 3);
     EXPECT_EQ(fruit.Value().stat, 1);
-    // El C1 04 2C del GameServer 0.97 no trae los puntos ni el stat.
+    // The GameServer 0.97's C1 04 2C does not carry the points or the stat.
     EXPECT_EQ(ErrorOf(FloorItems::ReadStatFruit(PacketOf(Bytes({0xc1, 0x04, 0x2c, 0x23})))), ProtocolError::TooShort);
 }
 
-// 0x566755..0x566b40: C1 05 22 con el índice, el XOR32 desde pkt[3] y en C3.
+// 0x566755..0x566b40: C1 05 22 with the index, the XOR32 from pkt[3], as C3.
 TEST(FloorItemsProtocolTest, ThePickUpIsAnEncryptedC1OfFiveBytes)
 {
     const auto pickUp = FloorItems::WritePickUp(0x3e7);
@@ -148,7 +148,7 @@ TEST(FloorItemsProtocolTest, TheDropAndTheUseAreEncryptedC1s)
     const auto drop = FloorItems::WriteDrop(FloorItems::Drop{.x = 130, .y = 121, .slot = 0x0d});
     EXPECT_EQ(drop.delivery, Delivery::Encrypted);
     EXPECT_TRUE(SameBytes(Xor32Decode(drop.packet).Bytes(), Bytes({0xc1, 0x06, 0x23, 130, 121, 0x0d})));
-    // 0x5a2c01..0x5a2e8e: el lugar + 12, el 0 y [0x78abb26].
+    // 0x5a2c01..0x5a2e8e: the place + 12, the 0 and [0x78abb26].
     const auto use = FloorItems::WriteUseItem(FloorItems::UseItem{.slot = 0x0e, .target = 0, .kind = 1});
     EXPECT_EQ(use.delivery, Delivery::Encrypted);
     EXPECT_TRUE(SameBytes(Xor32Decode(use.packet).Bytes(), Bytes({0xc1, 0x06, 0x26, 0x0e, 0x00, 0x01})));

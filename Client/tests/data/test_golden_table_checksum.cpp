@@ -13,13 +13,11 @@
 #include <span>
 #include <vector>
 
-// El checksum contra tablas reales (Client/tests/support/GoldenDir.h): cada una guarda el suyo
-// después de los registros, y tiene que dar ese con su clave y su paridad.
-//
-// La Item.bmd del laboratorio no sirve de oráculo: trae 0x50 bytes después de los registros y su
-// checksum, y no pasa el suyo, porque el cliente parcheado no lo mira (Q-C01; eso lo prueba su
-// cargador, en test_golden_item_table.cpp). La itemtest.bmd de la misma carpeta tiene el tamaño
-// justo y sí pasa: es la que prueba la clave y la paridad de Item.
+// The checksum against real tables (Client/tests/support/GoldenDir.h): each keeps its own after the records, and must
+// match it with its key and parity. The lab's Item.bmd is no oracle: it carries 0x50 bytes after the records and the
+// checksum, and fails its own, since the patched client ignores it (Q-C01; its loader tests that, in
+// test_golden_item_table.cpp). The same folder's itemtest.bmd has the exact size and passes: it tests Item's key and
+// parity.
 namespace
 {
 using Client::Data::Tables::ChecksumParity;
@@ -33,8 +31,8 @@ using Client::Tests::ReadFileBytes;
 
 using GoldenTableChecksum = Client::Tests::GoldenDataTest;
 
-// El checksum que guarda `file` después de sus `tableSize` bytes de registros, y el que da
-// calcularlo. El archivo tiene que medir los registros más el checksum, ni un byte más.
+// The checksum `file` keeps after its `tableSize` bytes of records, and the computed one. The file must measure the
+// records plus the checksum, not one byte more.
 struct Checksums
 {
     std::uint32_t stored = 0;

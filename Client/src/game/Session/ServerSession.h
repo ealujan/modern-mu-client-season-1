@@ -39,112 +39,80 @@
 #include <string>
 #include <string_view>
 
-// La sesión con los servidores del juego: con el ConnectServer, hasta la dirección del GameServer
-// (CL4.3); con el GameServer, hasta el login (CL4.4), y el keepalive mientras esté conectado
-// (CL4.5). Desde la CL5.5 no elige ni manda la cuenta sola: espera a la UI (o al AutoLogin) en ChoosingServer y en
-// WaitingCredentials. Desde la CL6.3, la lista de personajes y la entrada al mundo, que pide la
-// escena de la selección. Contrato: el plan de la CL4, "Contrato" y el diagrama de estados de la
-// CL4.3, paso 1, y "Contrato" de la CL4.4 y de la CL4.5; el de la CL5.5 en el plan de la CL5; el de
-// la CL6.3 en el plan de la CL6; 04-protocolo.md, "El flujo de conexión" y "La selección de
-// personaje (F3)".
+// The session with the game's servers: with the ConnectServer up to the GameServer's address (CL4.3); with the
+// GameServer up to the login (CL4.4) and the keepalive while connected (CL4.5); since CL5.5 it waits for the UI (or
+// AutoLogin) in ChoosingServer and WaitingCredentials; since CL6.3, the character list and the world entry the
+// selection scene asks for (04-protocolo.md, "El flujo de conexión" and "La selección de personaje (F3)").
 //
-// La consulta el bucle una vez por frame (Poll). Recorre los eventos de la Connection en orden, y
-// despacha cada paquete en el Dispatcher del servidor con el que habla: el opcode 00 es el saludo
-// en el ConnectServer y el chat en el GameServer. Cada estado espera un paquete; uno que llega
-// fuera de turno se ignora con un aviso. Una llamada de la UI fuera de turno (ChooseServer o
-// SubmitCredentials en otro estado) también se ignora con un aviso. Un cierre de la conexión es
-// Failed. Hay recepciones que no dependen del estado, como el F1 02 con 0 (abajo) y las de mundo:
-// F3/03 y F3/10 se aplican al mundo con el GS en cualquier estado, incluso WaitingGameHello,
-// antes del saludo y del login, si llegaron cifradas (C3/C4) y se leen. Ilegibles se descartan con un
-// aviso; en claro, el F3 03 y el F3 10 le avisan al GameServer con el F1 03 00 F3, y el F3 10 antes le
-// aplica su inicialización común (0x4c55a0). La sesión aplica cada recepción al mundo antes del siguiente
-// evento, con el contexto vivo, y también las de personajes, en orden. No retiene payloads para otro frame.
-// El clima 0F legible también se aplica sin guarda de estado ni de cifrado; no escribe la cuenta
-// actual ni cambia el estado de sesión. Un 0F corto o con otro contenedor se descarta con aviso.
+// The loop polls it once per frame. It walks the Connection's events in order and dispatches each packet in the
+// Dispatcher of the server it talks to: opcode 00 is the hello in the ConnectServer and the chat in the GameServer.
+// Each state waits for a packet; one out of turn is ignored with a warning, and so is a UI call out of turn. A closed
+// connection is Failed. Some receptions do not depend on the state: the F1 02 with 0 (below) and the world's. F3 03 and
+// F3 10 apply to the world with the GS in any state, even before the hello and the login, if they arrive encrypted and
+// read; unreadable ones are dropped with a warning; in clear, both warn the GameServer with F1 03 00 F3, and the F3 10
+// first applies its common reset (0x4c55a0). Each reception applies to the world before the next event, characters'
+// too, in order; no payload is kept for another frame. A readable 0F weather applies without a state or encryption
+// guard either.
 //
-//   Idle o cualquiera --Start: abre el CS--> ConnectingConnectServer
-//   ConnectingConnectServer --Opened: manda el A9--> WaitingConnectHello
-//   WaitingConnectHello --00: manda F4 02--> WaitingServerList
-//   WaitingServerList --F4 06: guarda la lista--> ChoosingServer
-//   WaitingServerList --F4 06 vacía: cierra--> Failed (EmptyServerList)
-//   ChoosingServer --ChooseServer: manda F4 03 con el código--> WaitingServerAddress
-//   WaitingServerAddress --F4 03: cierra el CS y abre el GS con las claves--> ConnectingGameServer
-//   WaitingServerAddress --F4 05: manda F4 02 (Q-C71)--> WaitingServerList
+//   Idle or any --Start: opens the CS--> ConnectingConnectServer
+//   ConnectingConnectServer --Opened: sends the A9--> WaitingConnectHello
+//   WaitingConnectHello --00: sends F4 02--> WaitingServerList
+//   WaitingServerList --F4 06: keeps the list--> ChoosingServer; empty: closes--> Failed (EmptyServerList)
+//   ChoosingServer --ChooseServer: sends F4 03 with the code--> WaitingServerAddress
+//   WaitingServerAddress --F4 03: closes the CS and opens the GS with the keys--> ConnectingGameServer
+//   WaitingServerAddress --F4 05: sends F4 02 (Q-C71)--> WaitingServerList
 //   ConnectingGameServer --Opened--> WaitingGameHello
-//   WaitingGameHello --F1 00 aceptado y con la versión--> WaitingCredentials
-//   WaitingGameHello --F1 00 con otro resultado--> Failed (HelloRejected)
-//   WaitingGameHello --F1 00 con otra versión--> Failed (VersionMismatch)
-//   WaitingCredentials --SubmitCredentials: manda el login--> WaitingLoginResult
-//   WaitingCredentials --SubmitCredentials con unas que no entran--> Failed (CredentialsTooLong)
-//   WaitingLoginResult --F1 01 con 1: manda un keepalive inmediato--> LoggedIn
-//   WaitingLoginResult --F1 01 con otro: guarda el resultado--> WaitingCredentials
-//   LoggedIn --RequestCharacterList: manda F3 00--> WaitingCharacterList
-//   WaitingCharacterList --F3 00: guarda la lista, aunque venga vacía--> ChoosingCharacter
-//   ChoosingCharacter --EnterWorld con uno elegido: manda F3 03 con su nombre--> EnteringWorld
-//   ChoosingCharacter --CreateCharacter: manda F3 01 con el nombre y la clase--> WaitingCreateResult
-//   WaitingCreateResult --F3 01 con 1: suma al nuevo, sin equipo--> ChoosingCharacter
-//   WaitingCreateResult --F3 01 con 0 o 2: guarda el resultado--> ChoosingCharacter
-//   WaitingCreateResult --F3 01 con otro: un aviso (el original se queda, Q-C114)--> el mismo
-//   ChoosingCharacter --DeleteCharacter con uno elegido: manda F3 02 con su nombre y el código-->
-//     WaitingDeleteResult
-//   WaitingDeleteResult --F3 02 con 1: saca al que se mandó (Q-C104)--> ChoosingCharacter
-//   WaitingDeleteResult --F3 02 con otro: guarda el resultado--> ChoosingCharacter
-//   con el GS abierto --cada KeepalivePeriod del timer global: manda el keepalive-->
-//     el mismo estado
-//   con el GS --F3 03 o F3 10 cifrado y legible: aplica al mundo--> el mismo estado
-//   con el GS --F3 10 en claro: aplica el vaciado y manda F1 03--> el mismo estado
-//   aplicando un F3 03 --PublishWorldEntry, en el store del 0x3d (0x4c4854)--> InWorld
-//   un error de aplicación --cierra y corta el lote--> Failed (ApplicationFailed), también después de
-//     publicar InWorld
-//   con el GS --F1 02 con 0: cierra, sin aviso--> QuitOrdered (Q-C106)
-//   con el GS --F1 02 con 1 cifrado: aplica la vuelta a la selección y manda F3 00 y dos
-//     C1 03 31--> WaitingCharacterList (Q-C211 a Q-C215)
-//   con el GS --F1 02 con 1 en claro: manda F1 03 00 F1--> el mismo estado (Q-C211)
-//   con el GS --F1 02 con 2: limpia el juego en escena 5; cifrado, cierra el GS y ordena login con
-//     estado Idle. LoginScene::Enter conecta al CS. En claro, sólo reporta F1 03 después de la limpieza.
-//   cualquier Waiting* que espera un servidor --ReplyTimeout sin su respuesta: cierra--> Failed
-//     (NoReply); ChoosingServer, WaitingCredentials y ChoosingCharacter esperan al jugador y no
-//     tienen tope; EnteringWorld tampoco, como el mosaico del original mientras no llega la
-//     respuesta (06 § La entrada al mundo, paso 4), e InWorld no espera ninguna respuesta
-//   con el CS --Closed--> Failed (ConnectServerLost)
-//   con el GS --Closed--> Failed (GameServerLost)
+//   WaitingGameHello --F1 00 accepted, same version--> WaitingCredentials; another result--> Failed
+//     (HelloRejected); another version--> Failed (VersionMismatch)
+//   WaitingCredentials --SubmitCredentials: sends the login--> WaitingLoginResult; too long--> Failed
+//   WaitingLoginResult --F1 01 with 1: sends a keepalive at once--> LoggedIn; another--> WaitingCredentials
+//   LoggedIn --RequestCharacterList: sends F3 00--> WaitingCharacterList
+//   WaitingCharacterList --F3 00: keeps the list, even empty--> ChoosingCharacter
+//   ChoosingCharacter --EnterWorld with one chosen: sends F3 03--> EnteringWorld
+//   ChoosingCharacter --CreateCharacter: sends F3 01--> WaitingCreateResult --F3 01: 1 adds the new one
+//     unequipped, 0 or 2 keeps the result--> ChoosingCharacter; another: a warning, stays (Q-C114)
+//   ChoosingCharacter --DeleteCharacter with one chosen: sends F3 02--> WaitingDeleteResult --F3 02: 1 removes
+//     the one sent (Q-C104), another keeps the result--> ChoosingCharacter
+//   with the GS open --each KeepalivePeriod of the global timer: sends the keepalive--> same state
+//   with the GS --F3 03 or F3 10 encrypted and readable: applies to the world--> same state
+//   with the GS --F3 10 in clear: applies the reset and sends F1 03--> same state
+//   applying an F3 03 --PublishWorldEntry, at the 0x3d store (0x4c4854)--> InWorld
+//   an application error --closes and cuts the batch--> Failed (ApplicationFailed), after InWorld too
+//   with the GS --F1 02 with 0: closes, no warning--> QuitOrdered (Q-C106)
+//   with the GS --F1 02 with 1 encrypted: goes back to the selection, sends F3 00 and two C1 03 31-->
+//     WaitingCharacterList (Q-C211 to Q-C215); in clear: sends F1 03 00 F1--> same state (Q-C211)
+//   with the GS --F1 02 with 2: clears the game in scene 5; encrypted, closes the GS and orders the login
+//     with Idle (LoginScene::Enter connects to the CS); in clear, only reports F1 03 after the clear
+//   a Waiting* state waiting for a server --ReplyTimeout: closes--> Failed (NoReply); those waiting for the
+//     player have no limit, nor EnteringWorld (06 § La entrada al mundo, step 4), and InWorld waits for none
+//   with the CS --Closed--> Failed (ConnectServerLost); with the GS --Closed--> Failed (GameServerLost)
 //
-// El F1 02 con 0 es la orden del GS de cerrar el juego: el original hace WM_DESTROY (0x4c391b), sin
-// aviso y en cualquier escena, y main.cpp cierra con QuitOrdered al terminar el frame. El GS la
-// manda al final de su cuenta de 5 s (gObjCloseSet) y justo después cierra la conexión: ese cierre
-// ya no es GameServerLost, porque la sesión cerró antes y deja el resto del lote, como el original,
-// que al cerrar vacía su cola de paquetes (0x4e8380). QuitOrdered es el final: ni Start la saca. Con
-// 2 vuelve a la lista de servidores, por la escena de login (Q-C79).
+// The F1 02 with 0 is the GS's order to quit: the original sends WM_DESTROY (0x4c391b) silently in any scene, and
+// main.cpp quits with QuitOrdered at the frame's end. The GS sends it at the end of its 5 s count (gObjCloseSet) and
+// then closes the connection, which is no longer GameServerLost: the session closed first and drops the rest of the
+// batch, like the original, which empties its packet queue on closing (0x4e8380). QuitOrdered is final: not even Start
+// leaves it. With 2 it goes back to the server list, through the login scene (Q-C79).
 //
-// El F1 02 con 1 vuelve a la selección, también en cualquier estado con el GS y sin mirar la escena
-// (0x4c2710). Cifrado, la sesión limpia el juego y deja la orden de la escena 4 (Session::ApplyReturnToSelection),
-// la sesión olvida la lista y la elección, pide la lista nueva (el F3 00 de 0x4c3653) y manda el C1 03 31
-// de 0x419900 y el de 0x4499b0, en ese orden, como el original; la selección espera la lista
-// (WaitingCharacterList, con su ReplyTimeout) y no la vuelve a pedir. Sin cifrar no cambia de escena:
-// solo el F1 03 00 F1 (06, "La vuelta a la selección").
+// The F1 02 with 1 goes back to the selection, also in any state with the GS and without looking at the scene
+// (0x4c2710). Encrypted, the session clears the game and leaves scene 4's order (Session::ApplyReturnToSelection),
+// forgets the list and the choice, asks for the new list (0x4c3653's F3 00) and sends 0x419900's C1 03 31 and
+// 0x4499b0's, in that order, like the original; the selection waits for the list (WaitingCharacterList, with its
+// ReplyTimeout). In clear it does not change scene: only F1 03 00 F1 (06, "La vuelta a la selección").
 //
-// El timer del keepalive empieza al construir la sesión y conserva su fase al cambiar de estado,
-// aceptar/rechazar el login y reconectar, salvo el aborto de aplicación descrito abajo. En cada
-// vencimiento manda solo si el GS está abierto, aunque se espere el saludo, la cuenta o el resultado,
-// también minimizada. El login aceptado manda
-// además uno inmediato sin reiniciar el timer, como el original (04 § El flujo de conexión). La
-// sesión no se reconecta sola: la escena de login muestra el aviso de cierre.
-// ApplicationFailed suspende también el consumo del timer hasta el primer Poll posterior a Start.
-// Ese Poll retoma IntervalTimer::Due: si perdió un periodo o más, el próximo vence desde ahora;
-// no se promete la misma fase que habría tenido al seguir consumiendo durante el fallo.
+// The keepalive timer starts with the session and keeps its phase across states, login results and reconnections,
+// except for the application abort below. Each expiry sends only if the GS is open, even while waiting for the hello,
+// the account or the result, minimized too. An accepted login also sends one at once without restarting the timer, like
+// the original (04 § El flujo de conexión). The session never reconnects on its own: the login scene shows the close
+// warning. ApplicationFailed also suspends the timer until the first Poll after Start, which resumes
+// IntervalTimer::Due: a lost period or more makes the next one due from now.
 //
-// Un login rechazado deja el GS abierto, como el original, que con el OK del aviso vuelve al
-// estado 2 y abre otra vez la cuenta (0x643560): el próximo login sale por la misma conexión.
-//
-// Un C3/C4 del GS con el checksum malo se contesta con el F1 03, en cualquier estado, como el
-// original. Uno que no mide bloques enteros, también: el original lee de más para el último
-// bloque, y ese checksum casi siempre falla, así que es probable que conteste igual (03, "C3/C4").
-// Los otros que no se descifran solo dejan el aviso de la conexión.
-//
-// Un handler que cambia de conexión (el F4 03) o que la cierra (una lista vacía, un F1 02 con 0, un
-// Send que falla) deja el resto del lote sin recorrer: es de una conexión que ya no está, y lo que
-// quedaba del CS no llega nunca al dispatcher del GS. Si la cerró el otro lado, lo que llegó antes
-// del cierre se despacha, y después el Closed.
+// A refused login leaves the GS open, like the original, which on the warning's OK goes back to state 2 and opens the
+// account again (0x643560): the next login uses the same connection. A GS C3/C4 with a bad checksum gets F1 03 in any
+// state, like the original; one that is not whole blocks too, since the original reads past the last block and that
+// checksum almost always fails (03, "C3/C4"). The others that do not decrypt only leave the connection's warning. A
+// handler that changes the connection (the F4 03) or closes it (an empty list, an F1 02 with 0, a failed Send) leaves
+// the rest of the batch unwalked: it belongs to a connection that is gone. If the other side closed it, what came
+// before the close is dispatched, then the Closed.
 namespace Client::Kernel
 {
 struct WorldEntryResources;
@@ -162,24 +130,23 @@ struct Skeleton;
 
 namespace Client::Session
 {
-// El timer 1002 de 15.000 ms (0x48e5a0..0x48e5f7, en el constructor de las ventanas viejas, 0x48e470, que corre en
-// WinMain después del 1000): el ping de las salas del chat con un amigo (0x4a6550).
+// Timer 1002 of 15,000 ms (0x48e5a0..0x48e5f7, in the old windows' constructor, 0x48e470, which runs in WinMain after
+// timer 1000): the ping of the friend chat rooms (0x4a6550).
 inline constexpr Core::Duration ChatRoomPingPeriod = std::chrono::seconds{15};
 
-// Desde la CL5.5 la cuenta y la clave no están acá: llegan con SubmitCredentials, de la ventana de
-// la cuenta o del AutoLogin.
+// Since CL5.5 the account and the password are not here: they come with SubmitCredentials, from the account window or
+// AutoLogin.
 struct SessionSettings
 {
-    FrontEnd::ServerAddress connectServer; // de la config o de /u /p (CL3.4)
-    // El ejecutable que suma la respuesta al 03 del GS: el nombre que 0x4ad270 saca de la línea de
-    // comandos (Protocol::Session::MainCheckFileName), relativo a la carpeta actual como el
-    // CreateFileA de 0x4aec13. Vacío, o si no se abre, la suma va en 0, como en 0x4aec28.
+    FrontEnd::ServerAddress connectServer; // from the config or /u /p (CL3.4)
+    // The executable the reply to the GS's 03 sums: the name 0x4ad270 takes from the command line
+    // (Protocol::Session::MainCheckFileName), relative to the current folder like 0x4aec13's CreateFileA. Empty, or if
+    // it does not open, the sum is 0, as at 0x4aec28.
     std::filesystem::path mainCheckFile{};
 };
 
-// Lo que necesitan las conexiones de las salas del chat con un amigo (IChatRoomLinks.h): un socket nuevo por sala y la
-// ofuscación de la conexión del GameServer (la de FoxAnti va en el send y el recv del proceso, *inferido*). Viven más
-// que la sesión.
+// What the friend chat rooms' connections need (IChatRoomLinks.h): a new socket per room and the GameServer
+// connection's obfuscation (FoxAnti's goes in the process's send and recv, *inferred*). They outlive the session.
 struct ChatRoomSockets
 {
     std::function<std::unique_ptr<Network::ISocket>()> make;
@@ -193,43 +160,43 @@ struct ChatRoomSockets
 class GAME_API ServerSession final : public Chat::IChatRoomLinks, private FrontEnd::ISessionLink
 {
 public:
-    // La conexión, el reloj, el log y el mundo son de quien la arma y viven más que ella. El reloj
-    // da el tick del login; `keys` son las de la conexión con el GameServer (Enc1.dat y Dec2.dat):
-    // el ConnectServer abre sin claves. El timer global de 20 s empieza al construir la sesión.
-    // Without a world, the routed rows' packets are read and dropped and nothing is applied.
+    // The connection, clock, log and world belong to the builder and outlive the session. The clock gives the login's
+    // tick; `keys` are the GameServer connection's (Enc1.dat and Dec2.dat): the ConnectServer opens without keys. The
+    // global 20 s timer starts with the session. Without a world, the routed rows' packets are read and dropped and
+    // nothing is applied.
     ServerSession(Network::Connection& connection, Core::IClock& clock, Core::Log& log, Network::ConnectionKeys keys,
                   SessionSettings settings, const Kernel::WorldEntryResources* world);
 
-    // Los handlers guardan this: no se copia ni se mueve.
+    // The handlers keep this: it is neither copied nor moved.
     ServerSession(const ServerSession&) = delete;
     ServerSession& operator=(const ServerSession&) = delete;
     ~ServerSession() override = default;
 
-    // Conecta al ConnectServer de la config, desde cualquier estado menos QuitOrdered: lo que había
-    // se cierra y se olvida (la falla, la lista, la elección, el GameServer y el resultado del
-    // login). Con la orden de cerrar el juego, un aviso y nada: el juego se cierra en ese frame.
+    // Connects to the config's ConnectServer from any state but QuitOrdered: what was there is closed and forgotten
+    // (the failure, the list, the choice, the GameServer and the login result). With the quit order, a warning and
+    // nothing: the game quits in that frame.
     void Start();
 
-    // Una vez por frame, desde ILoopClient::Poll: despacha lo que llegó, consume el vencimiento
-    // del timer aun sin GS, comprueba el tope del estado y manda el keepalive si toca y el GS sigue
-    // abierto. Así lo que llegó durante un frame largo se lee antes de mirar el tope. El primer error
-    // de aplicación se devuelve también en los Poll siguientes, hasta Start, sin timer ni keepalive.
+    // Once per frame, from ILoopClient::Poll: dispatches what arrived, consumes the timer's expiry even without a GS,
+    // checks the state's limit and sends the keepalive if due and the GS is open, so what arrived during a long frame
+    // is read before the limit is checked. The first application error is returned by the following Polls too, until
+    // Start, without timer or keepalive.
     Core::Expected<void, std::string> Poll();
 
     [[nodiscard]] FrontEnd::SessionState State() const override;
 
-    // El store del 0x3d de la respuesta del F3 03 (0x4c4854, fila 9 de la tabla de 0x4c3940 en 06):
-    // pasa a InWorld. Lo llama la aplicación de un F3 03 (Session::ApplyWorldEntry), después de cargar el mapa y
-    // de armar al héroe (filas 1 a 8), y lo que sigue de la respuesta corre ya en InWorld. No mira
-    // el estado anterior, como 0x4c3940: una respuesta que se vuelve a aplicar lo vuelve a publicar.
-    // Fuera de esa aplicación (otro momento o el F3 10, que no escribe el 0x3d), un aviso y nada.
+    // The F3 03 reply's 0x3d store (0x4c4854, row 9 of 0x4c3940's table in 06): moves to InWorld. Applying an F3 03
+    // (Session::ApplyWorldEntry) calls it after loading the map and building the hero (rows 1 to 8), and the rest of
+    // the reply runs in InWorld. It does not look at the previous state, like 0x4c3940: a reply applied again publishes
+    // again. Outside that application (another moment, or the F3 10, which does not write the 0x3d), a warning and
+    // nothing.
     void PublishWorldEntry();
 
-    // Si la sesión está en InWorld: el F3 03 aplicado publicó el 0x3d.
+    // Whether the session is InWorld: the applied F3 03 published the 0x3d.
     [[nodiscard]] bool JoinedWorld() const;
 
-    // DAT_057678bc, la clave del jugador: la que trae el F1 00 aceptado (0x4c1ec0, antes de mirar la
-    // versión) hasta el próximo. 0 antes, como la .bss. La respuesta del F3 03 la pone en el héroe.
+    // DAT_057678bc, the player's key: the accepted F1 00's (0x4c1ec0, before checking the version) until the next. 0
+    // before, like the .bss. The F3 03 reply puts it on the hero.
     [[nodiscard]] std::uint16_t PlayerIndex() const;
 
     // What a routed row (Session/Route.h) needs: the world its handler takes its parts from, nullptr without one; the
@@ -247,52 +214,49 @@ public:
     // The modules' requests (their Out/) send through it: never through the ConnectServer's socket nor a closed one,
     // where a world packet leaves a warning and the error.
     [[nodiscard]] const Kernel::IPacketSender& WorldSender();
-    // 0x641203 y 0x63f9a0, al abrir y al cerrar los créditos: C1 04 F4 06 en claro por el socket que esté
-    // abierto (0x6c82a0, el del ConnectServer mientras se ve la lista), sin mirar cuál es. Cerrado, nada:
-    // el original no manda con el socket en −1.
+    // 0x641203 and 0x63f9a0, opening and closing the credits: C1 04 F4 06 in clear through whichever socket is open
+    // (0x6c82a0, the ConnectServer's while the list shows). Closed, nothing: the original does not send with the socket
+    // at −1.
     void SendCreditsNotice();
 
-    // Las salas del chat con un amigo (P-C211). Sin esto (los tests que no las miran, sin red), abrir una deja un aviso
-    // y la sala no se anota: lo que se le manda se descarta con otro.
+    // The friend chat rooms (P-C211). Without this (tests that do not look at them, no network), opening one leaves a
+    // warning and the room is not recorded: what is sent to it is dropped with another.
     void EnableChatRooms(ChatRoomSockets sockets);
-    // IChatRoomLinks. Cada sala es una Network::Connection con las claves del GameServer (lo que llega por ella pasa
-    // por el mismo camino, 0x4e1d50); Poll las recorre después del GameServer, en el orden de las salas, como 0x49e510
-    // recorre su mapa, y aplica cada paquete al chat de la sala (Messenger::In::ApplyRoomPacket) y su cierre
-    // (Messenger::In::ApplyChatRoomClosed). Un paquete más
-    // corto que lo que lee su handler se ignora con un aviso (Protocol::Messenger::CheckRoomPacket). Una que no llegó
-    // a abrir se olvida; una abierta que se cerró queda anotada hasta CloseChatRoom (lo que se le manda, se descarta).
-    // Cada ChatRoomPingPeriod desde la construcción, con alguna sala anotada, el ping de las salas (0x4a6550).
+    // IChatRoomLinks. Each room is a Network::Connection with the GameServer's keys (what arrives through it takes the
+    // same path, 0x4e1d50); Poll walks them after the GameServer, in the rooms' order, as 0x49e510 walks its map, and
+    // applies each packet to the room's chat (Messenger::In::ApplyRoomPacket) and its close
+    // (Messenger::In::ApplyChatRoomClosed). A packet shorter than its handler reads is ignored with a warning
+    // (Protocol::Messenger::CheckRoomPacket). One that never opened is forgotten; an open one that closed stays
+    // recorded until CloseChatRoom (what is sent to it is dropped). Every ChatRoomPingPeriod from construction, with
+    // some room recorded, the rooms' ping (0x4a6550).
     void OpenChatRoom(std::uint32_t room, std::int32_t window, std::string_view address) override;
     void SendToChatRoom(std::uint32_t room, Protocol::Outgoing packet) override;
     void CloseChatRoom(std::uint32_t room) override;
-    // Las salas anotadas, para los tests.
+    // The noted rooms, for the tests.
     [[nodiscard]] std::size_t ChatRoomCount() const;
     // The exit (0x4be644 → 0x4aeda0, 0x4af1f7 → 0x48e710 → 0x48e830 → 0x48e860 → 0x48ea50): the old windows go with
     // their destructors, and each chat that still has its room leaves it with a C1 03 01 before its connection
     // closes (0x493160, 0x49318c → 0x493a70). WM_DESTROY (0x4b32be) closed only the GameServer's.
     void ReleaseTheOldWindowsOnExit();
 
-    // Cuántas veces se llamó a Start: lo que elige o manda alguien de afuera (el AutoLogin) es de
-    // una vuelta, y con un Start empieza otra.
+    // How many times Start was called: what an outsider chooses or sends (AutoLogin) belongs to one round, and a Start
+    // begins another.
     [[nodiscard]] std::uint32_t StartCount() const;
 
-    // La lista del F4 06, en el orden en que llegó, desde que llega hasta el próximo Start o la
-    // próxima lista. Vacía antes.
+    // The F4 06 list, in arrival order, from its arrival to the next Start or list. Empty before.
     [[nodiscard]] std::span<const Protocol::Session::ServerEntry> ServerList() const;
 
-    // En ChoosingServer, manda el F4 03 con `code` (0x645e10, el clic en un servidor de la lista).
-    // El código no se mira contra la lista: lo da la ventana, que solo tiene los de la lista. En
-    // otro estado, un aviso y nada.
+    // In ChoosingServer, sends the F4 03 with `code` (0x645e10, a click on a server of the list). The code is not
+    // checked against the list: the window gives it, and it only has the list's. In another state, a warning and
+    // nothing.
     void ChooseServer(std::uint16_t code);
 
-    // El código del último F4 03, desde ChooseServer hasta el próximo Start o un F4 05 (el servidor
-    // ocupado, que vuelve a la lista).
+    // The last F4 03's code, from ChooseServer to the next Start or an F4 05 (a busy server, back to the list).
     [[nodiscard]] std::optional<std::uint16_t> ChosenServer() const;
 
-    // En WaitingCredentials, manda el login con `credentials` y el tick del reloj de ahora
-    // (0x641bf0). Con unas que no entran, Failed (CredentialsTooLong). En otro estado, un aviso
-    // sin ellas, y nada. Si el GS ya cerró y falta despachar Closed, tampoco cambia el estado ni
-    // el resultado anterior. No las guarda.
+    // In WaitingCredentials, sends the login with `credentials` and the clock's tick now (0x641bf0). With ones that do
+    // not fit, Failed (CredentialsTooLong). In another state, a warning without them, and nothing. If the GS already
+    // closed and its Closed is pending, neither the state nor the previous result changes. It does not keep them.
     void SubmitCredentials(const FrontEnd::Credentials& credentials);
 
     // What an F1 03, 04, 05 or 12 left in [0x57678c0] (0x0b..0x0d and 0x3e..0x47), until the next write of the state:
@@ -303,71 +267,68 @@ public:
     // WaitingCredentials, so it only takes away what an account reply left; in another state, nothing.
     void AwaitCredentialsAgain();
 
-    // Por qué falló; std::nullopt si no está en Failed.
+    // Why it failed; std::nullopt if not Failed.
     [[nodiscard]] std::optional<FrontEnd::SessionFailure> Failure() const;
 
-    // La dirección que dio el F4 03, desde que llegó hasta el próximo Start.
+    // The F4 03's address, from its arrival to the next Start.
     [[nodiscard]] std::optional<FrontEnd::ServerAddress> GameServer() const;
 
-    // El resultado del último F1 01, aceptado o no, desde que llegó hasta el próximo Start o el
-    // próximo SubmitCredentials. Con WaitingCredentials, el rechazado: el aviso de la escena de
-    // login (Ui::NoticeOfLoginResult).
+    // The last F1 01's result, accepted or not, from its arrival to the next Start or SubmitCredentials. With
+    // WaitingCredentials, the refused one: the login scene's warning (Ui::NoticeOfLoginResult).
     [[nodiscard]] std::optional<std::uint8_t> LoginResult() const;
 
-    // Las velocidades de los keepalives que siguen. Hasta que se llame, las de un KeepaliveSpeeds
-    // vacío. Valen también después de un Start: son de quien tiene el personaje (CL6).
+    // The speeds of the next keepalives. Until called, an empty KeepaliveSpeeds's. They hold after a Start too: they
+    // are the character holder's (CL6).
     void SetKeepaliveSpeeds(const App::KeepaliveSpeeds& speeds);
 
-    // En LoggedIn, manda el F3 00 (0x634e0e, cuando 0x634c60 pasa a la escena 4) y espera la lista.
-    // En otro estado, un aviso y nada.
+    // In LoggedIn, sends the F3 00 (0x634e0e, when 0x634c60 moves to scene 4) and waits for the list. In another state,
+    // a warning and nothing.
     void RequestCharacterList();
 
-    // La vista del último F3 00, desde que llega hasta Start. Un slot repetido conserva su última
-    // entrada, también durante la aplicación y después de un fallo de aplicación. La selección recibe
-    // cada construcción cruda del paquete, en orden, sin deduplicar.
-    // std::nullopt antes de recibir la lista.
+    // The last F3 00's view, from its arrival to Start; std::nullopt before the list. A repeated slot keeps its last
+    // entry, during the application and after an application failure too. The selection gets each raw construction of
+    // the packet, in order, without deduplication.
     [[nodiscard]] const std::optional<Protocol::FrontEnd::CharacterList>& Characters() const;
 
-    // En ChoosingCharacter, elige al de `slot` si está en la lista; con std::nullopt o un lugar que
-    // no está, a ninguno (el -1 de 0x6342c0). No manda nada. En otro estado, un aviso y nada.
+    // In ChoosingCharacter, chooses `slot`'s if it is in the list; with std::nullopt or a slot not there, none
+    // (0x6342c0's -1). Sends nothing. In another state, a warning and nothing.
     void ChooseCharacter(std::optional<std::uint8_t> slot);
 
-    // El elegido, de la lista; nullptr si no hay. Vale hasta el próximo Start.
+    // The chosen one, from the list; nullptr if none. Valid until the next Start.
     [[nodiscard]] const Protocol::FrontEnd::CharacterEntry* ChosenCharacter() const;
 
-    // En ChoosingCharacter con uno elegido, manda el F3 03 con su nombre (0x636290) y espera la
-    // entrada. Sin elegido, o en otro estado, un aviso y nada.
+    // In ChoosingCharacter with one chosen, sends the F3 03 with its name (0x636290) and waits for the entry. Without
+    // one, or in another state, a warning and nothing.
     void EnterWorld();
 
-    // En ChoosingCharacter, manda el F3 01 con `name` y la clase `characterClass` (de 0 a 4, la de la
-    // vista previa: 0x63d990) y espera la respuesta. El nombre no va al log. Uno de más de 10 bytes o
-    // con un cero, o en otro estado, un aviso y nada: los chequeos del nombre de antes (el largo y los
-    // filtros) son de la ventana de crear.
+    // In ChoosingCharacter, sends the F3 01 with `name` and class `characterClass` (0 to 4, the preview's: 0x63d990)
+    // and waits for the reply. The name stays out of the log. Over 10 bytes or with a zero, or in another state, a
+    // warning and nothing: the earlier name checks (length and filters) are the create window's.
     void CreateCharacter(std::string_view name, std::uint8_t characterClass);
 
-    // El pkt[4] de la última respuesta del F3 01 (Protocol::FrontEnd::CharacterCreated, o el de un
-    // aviso), desde que llega hasta el próximo CreateCharacter o Start. std::nullopt antes.
+    // The last F3 01 reply's pkt[4] (Protocol::FrontEnd::CharacterCreated, or a warning's), from its arrival to the
+    // next CreateCharacter or Start. std::nullopt before.
     [[nodiscard]] std::optional<std::uint8_t> CreateResult() const;
 
-    // En ChoosingCharacter con uno elegido, manda el F3 02 con su nombre y los bytes del campo de la
-    // ventana de borrar (0x643740), y espera la respuesta. El código no va al log. Sin elegido, o en
-    // otro estado, un aviso y nada.
+    // In ChoosingCharacter with one chosen, sends the F3 02 with its name and the delete window's field bytes
+    // (0x643740), and waits for the reply. The code stays out of the log. Without one, or in another state, a warning
+    // and nothing.
     void DeleteCharacter(std::span<const std::byte, Protocol::FrontEnd::DeleteCodeSize> code);
 
-    // En ChoosingCharacter o InWorld, manda el pedido de salida F1 02 con `kind` (0x647f60, el C3 que arma
-    // la ventana de Esc) y sigue en el mismo estado: lo que cambia es la respuesta (OnLogoutResult). Los
-    // rand() de la CRT de 0x647f60 los saca quien lo pide. En otro estado, un aviso y nada.
+    // In ChoosingCharacter or InWorld, sends the F1 02 logout request with `kind` (0x647f60, the C3 the Esc window
+    // builds) and stays in the state: the reply changes it (OnLogoutResult). The caller draws 0x647f60's CRT rand()
+    // calls. In another state, a warning and nothing.
     void RequestLogout(std::uint8_t kind);
 
-    // El pkt[4] de la última respuesta del F3 02 (Protocol::FrontEnd::CharacterDeleted, o el de un
-    // aviso), desde que llega hasta el próximo DeleteCharacter o Start. std::nullopt antes.
+    // The last F3 02 reply's pkt[4] (Protocol::FrontEnd::CharacterDeleted, or a warning's), from its arrival to the
+    // next DeleteCharacter or Start. std::nullopt before.
     [[nodiscard]] std::optional<std::uint8_t> DeleteResult() const;
 
 private:
     // Each row with a handler, and its copy to the ring before it.
     void RegisterTheRows(Session::Dispatcher& dispatcher, std::span<const Session::OpcodeRow> rows);
 
-    // El dispatcher del servidor con el que habla el estado.
+    // The dispatcher of the server the state talks to.
     void OnPacket(const Network::Packet& packet);
 
     // FrontEnd::ISessionLink, for FrontEnd's handlers and requests.
@@ -390,7 +351,7 @@ private:
     [[nodiscard]] bool ApplyInventory(Protocol::Items::InventoryList list) override;
     void ClearTheLogoutRequest() override;
 
-    // Conserva el primer diagnóstico y corta el lote con la generación existente.
+    // Keeps the first diagnosis and cuts the batch with the current generation.
     bool CheckApplication(Core::Expected<void, std::string> applied);
     // What follows each application to the world: the orders the chat windows left for their rooms (a chat that was
     // let go leaves its own).
@@ -405,7 +366,7 @@ private:
     bool ApplyTheChatRoomClose(const Messenger::ChatRoomClosed& closed);
     // Player.bmd's skeleton, which the selection's characters take.
     [[nodiscard]] const Models::Skeleton* PlayerSkeleton() const;
-    // No encola mensajes de juego en el socket del ConnectServer ni en una conexión cerrada.
+    // Queues no game messages on the ConnectServer's socket or on a closed connection.
     [[nodiscard]] Core::Expected<void, std::string> SendWorldPacket(Protocol::Outgoing outgoing);
     friend class Session::SessionPacketSender;
 
@@ -419,7 +380,7 @@ private:
     Session::Dispatcher m_connectServer;
     Session::Dispatcher m_gameServer;
     std::optional<std::string> m_applicationFailure;
-    // Solo durante la aplicación de un F3 03: ahí vale PublishWorldEntry.
+    // Only while applying an F3 03: PublishWorldEntry is valid there.
     bool m_applyingWorldEntry = false;
     struct ChatRoomLink
     {
@@ -428,7 +389,7 @@ private:
         std::unique_ptr<Network::ISocket> socket;
         std::unique_ptr<Network::Connection> connection;
     };
-    // Lo que llegó por cada sala, en orden.
+    // What arrived through each room, in order.
     void PollTheChatRooms();
     ChatRoomSockets m_chatRoomSockets;
     std::map<std::uint32_t, ChatRoomLink> m_chatRooms;

@@ -1,8 +1,7 @@
 #pragma once
 
-// Lo que la respuesta del F3 03 le avisa a la sesión: el estado 0x3d (0x4c4854), en su lugar del
-// orden nativo. La sesión lo implementa con Session::ServerSession::PublishWorldEntry y los tests lo
-// registran.
+// What the F3 03 reply tells the session: state 0x3d (0x4c4854), in its place in the native order. The session
+// implements it with Session::ServerSession::PublishWorldEntry and the tests record it.
 namespace Client::Session
 {
 class IWorldEntryPublisher

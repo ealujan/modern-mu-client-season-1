@@ -275,7 +275,7 @@ TEST(GameLoopTest, AClockThatGoesBackRunsNoSteps)
     RecordingClient client{clock};
     GameLoop loop{clock, client, PacingMode::Decoupled};
     InputState input;
-    // Lejos de 0: Now() no baja de 0 (IClock).
+    // Far from 0: Now() does not go below 0 (IClock).
     clock.Advance(100ms);
     ASSERT_EQ(loop.RunFrame(WindowState{}, input), 0);
 

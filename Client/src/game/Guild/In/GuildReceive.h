@@ -48,9 +48,9 @@ namespace Client::Guild
 struct GuildState;
 } // namespace Client::Guild
 
-// The incoming guild, union and war packets (CL9 milestone 8; 04 § El gremio, la alianza y la guerra; 06 § El
-// gremio): what 0x4e2b10 and its functions do on the guild state, the characters, the panels and the chat. None
-// looks at the scene or the encryption flag.
+// The incoming guild, union and war packets (CL9 milestone 8; 04 § «El gremio, la alianza y la guerra»; 06 § El
+// gremio): what 0x4e2b10 and its functions do on the guild state, the characters, the panels and the chat. None looks
+// at the scene or the encryption flag.
 namespace Client::Guild::In
 {
 
