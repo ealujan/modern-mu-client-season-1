@@ -122,3 +122,6 @@ e6bc33c772df28481afbb3ce231b8df708e17b5b
 
 # refactor(AR4.6): move the routed handlers to their modules' In/ (#641)
 d5cf3a8fd8d9d0a3a9a0ab29b173892ded9ef583
+
+# docs(AR7.2): the last comments in English (#689)
+0c83f01a8e1aaa38de66a1df547a053a0fc8d568
