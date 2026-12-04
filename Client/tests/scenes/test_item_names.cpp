@@ -13,7 +13,6 @@
 #include <array>
 #include <cstddef>
 #include <cstdint>
-#include <optional>
 #include <string>
 #include <string_view>
 
@@ -101,27 +100,24 @@ TEST(ItemNamesTicketTest, TheTenPrizesAreTheBytesOfTheData)
 {
     constexpr std::array<std::size_t, 10> Lengths{18, 14, 12, 30, 7, 17, 16, 9, 8, 20};
     for (std::uint32_t i = 0; i < Lengths.size(); ++i)
-    {
-        const std::optional<std::string_view> prize = Client::Items::EventTicketPrizeOf(i);
-        ASSERT_TRUE(prize.has_value()) << i;
-        EXPECT_EQ(prize->size(), Lengths[i]) << i;
-    }
+        EXPECT_EQ(Client::Items::EventTicketPrizeOf(i).size(), Lengths[i]) << i;
     EXPECT_EQ(Client::Items::EventTicketPrizeOf(0),
               std::string_view("\xc8\xf7\xb5\xf9\xc5\xa9 \xb0\xed\xc7\xe2 \xbf\xa9\xc7\xe0\xb1\xc7"));
     EXPECT_EQ(Client::Items::EventTicketPrizeOf(1), std::string_view("\xc6\xe6\xc6\xbc\xbe\xf6"
                                                                      "4 \xc4\xc4\xc7\xbb\xc5\xcd"));
-    EXPECT_FALSE(Client::Items::EventTicketPrizeOf(10).has_value());
 }
 
-// From 10, 0x6c9350 + i · 100 reads the .data that follows the ten (format strings and globals the game changes),
-// which MuRet does not have: it cuts. Without Item.bmd, too.
-TEST(ItemNamesTicketTest, TheTicketPrizeOutsideTheTenCuts)
+// From 10, 0x6c9350 + i · 100 reads past the table, into the variables the compiler put after it (format strings,
+// file names, globals). MuRet names nothing instead (07 Q-C1823). Without Item.bmd, it cuts.
+TEST(ItemNamesTicketTest, TheTicketPastTheTenPrizesHasNoName)
 {
+    EXPECT_EQ(Client::Items::EventTicketPrizeOf(10), "");
+    EXPECT_EQ(Client::Items::EventTicketPrizeOf(255), "");
     const Client::Tables::ItemTable items =
         Client::Tests::ItemTableOf({}, {{.type = EventTicket, .offset = PrizeOffset, .value = 10}});
     const auto outside = Client::Items::ItemNameOf(&items, nullptr, nullptr, EventTicket, 2);
-    ASSERT_FALSE(outside.HasValue());
-    EXPECT_NE(outside.Error().find("0x5b1d60"), std::string::npos) << outside.Error();
+    ASSERT_TRUE(outside.HasValue()) << outside.Error();
+    EXPECT_EQ(outside.Value(), "");
     const auto unloaded = Client::Items::ItemNameOf(nullptr, nullptr, nullptr, EventTicket, 2);
     ASSERT_FALSE(unloaded.HasValue());
     EXPECT_NE(unloaded.Error().find("0x5b1c76"), std::string::npos) << unloaded.Error();

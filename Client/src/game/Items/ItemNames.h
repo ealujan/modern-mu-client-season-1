@@ -29,16 +29,16 @@ namespace Client::Items
 
 // The ticket's prizes (0x1c0c of level 2): the table at 0x6c9350, ten 100-byte names in Korean (EUC-KR) that 0x5b1d60
 // (the index is Item.bmd+0x2d) and 0x5b3835 (the item's durability, D+0x1a) read with "%s". The bytes are those of the
-// c32bbd5f's .data, up to their '\0'. From 10 on, 0x6c9350 + i · 100 falls in the .data that follows (format strings
-// and globals the game changes), which MuRet does not have: nothing.
-[[nodiscard]] GAME_API std::optional<std::string_view> EventTicketPrizeOf(std::uint32_t index);
+// c32bbd5f's .data, up to their '\0'. From 10 on, the original reads past the table into the variables the compiler
+// put after it (format strings, file names, globals); MuRet gives the empty text instead (07 Q-C1823).
+[[nodiscard]] GAME_API std::string_view EventTicketPrizeOf(std::uint32_t index);
 
 // What 0x5b1c70 writes in the buffer. The cases that write nothing (a level without a name for the types with one name
 // per level, or the 0x1a0a without its monster in the table) give the empty text, like the buffer 0x4d0fdd zeroes
 // before. The 0x1a0a (0x5b21a6..0x5b21ef) walks the 512 records of `npcNames` (0x7681eb8) without stopping at the
 // first: the last one with TransformationMonsterOf's type stays, "%s %s" with its name and the 103; without
 // `npcNames`, it stops. The 0x1c0c with level 2 (0x5b1d52..0x5b1d6e) is EventTicketPrizeOf's prize by its record's
-// byte +0x2d; one outside the ten stops. A missing text or record stops.
+// byte +0x2d. A missing text or record stops.
 [[nodiscard]] GAME_API Core::Expected<std::string, std::string> ItemNameOf(const Tables::ItemTable* items,
                                                                            const Tables::TextTable* texts,
                                                                            const Monsters::NpcNameTable* npcNames,

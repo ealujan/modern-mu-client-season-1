@@ -1089,15 +1089,19 @@ Actors::Drawing::ItemPartOwner PartOwnerOf(MonsterFrame& frame,
 }
 
 // 0x50d363..0x50d4f5: the parts of a character that is not the 0x20a, without +0x3e3 (0x50d36e). In Chaos Castle (18
-// to 23) with +0x88 at 1, the Angel (0x1f7) instead of the parts (0x50d383): it cuts. The guild mark that follows
-// (0x50d509..0x50d588) needs the 0x20a.
+// to 23) with +0x88 at 1, a player a ring transformed, the Angel (0x1f7) instead of the parts (0x50d374..0x50d3d7) on
+// this body's bones, whatever the type. The guild mark that follows (0x50d509..0x50d588) needs the 0x20a.
 Result DrawTheParts(MonsterFrame& frame)
 {
+    constexpr std::uint32_t AngelFlags = 2;
+    constexpr std::uint32_t HeroAngelFlags = 6;
     Kernel::ActorState& actor = frame.actor;
     if (actor.byte3e3 != 0)
         return {};
-    if (actor.kind == PlayerKind && IsChaosCastle(frame.map))
-        return Cut("0x50d383", "el Angel de Chaos Castle en un personaje que no es un jugador", actor.type);
+    const bool angel = actor.kind == PlayerKind && IsChaosCastle(frame.map);
+    if (angel && frame.pass.worldModels == nullptr)
+        return Core::Unexpected<std::string>(
+            "0x50d3c9: the world models, where 0x618970 loads the Angel (0x1f7), are missing");
     const std::array<Actors::Drawing::ObjectOutlinePass, 2> outline =
         Actors::Drawing::PartOutlinePassesOf(actor, frame.map);
     const Actors::Drawing::ItemPartOwner owner = PartOwnerOf(frame, outline);
@@ -1116,10 +1120,16 @@ Result DrawTheParts(MonsterFrame& frame)
     resources.ownerContext = &actor;
     resources.stackTheSkull =
         Actors::Drawing::SkullStackOf(frame.pass.effectSpawner, frame.world, actor, &frame.random, frame.worldClock);
+    const auto onPartBox = [&frame](const glm::vec3& position) { PublishMonsterPickingBox(frame, position); };
+    if (angel)
+    {
+        special.flags = &actor == &frame.world.Hero() ? HeroAngelFlags : AngelFlags;
+        return Actors::Drawing::DrawItemPart(frame.batch, *frame.pass.worldModels, owner,
+                                             Actors::Drawing::ItemPart{.model = Actors::Drawing::ChaosCastleBodyModel},
+                                             frame.pass.frameClock, resources, onPartBox);
+    }
     return Actors::Drawing::DrawWornParts(frame.batch, frame.fauna, owner, Actors::Drawing::WornPartsOf(actor),
-                                          actor.characterClass, frame.pass.frameClock, resources,
-                                          [&frame](const glm::vec3& position)
-                                          { PublishMonsterPickingBox(frame, position); });
+                                          actor.characterClass, frame.pass.frameClock, resources, onPartBox);
 }
 
 // 0x50c929..0x50c96e and 0x50d58b..0x50db57: on a character that is not 0x20a, bVar23 is only +0x376 at 0x37 outside

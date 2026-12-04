@@ -77,8 +77,10 @@ Core::Expected<void, std::string> Pose(Kernel::PoseBuffer& local, const Kernel::
     object.transform.lockedRootHeight = BodyPartRootHeight(item.type);
     if (context.onSkin || !context.onPose)
         object.alpha = 0;
-    if (!context.models.Find(Models::ModelId{object.model}) ||
-        !context.models.SkeletonOf(Models::ModelId{object.model}))
+    // 0x4eb874: the record of a model nobody loads has no bones, and 0x4eb860 leaves without posing.
+    if (!context.models.Find(Models::ModelId{object.model}))
+        return {};
+    if (!context.models.SkeletonOf(Models::ModelId{object.model}))
         return Core::Unexpected(std::format("0x608a98: faltan modelo o pose del ítem {:#x}", object.model));
     if (context.onPose)
         return context.onPose(object);
@@ -114,9 +116,9 @@ Core::Expected<void, std::string> Body(Kernel::PoseBuffer& local, Kernel::FloorI
     // 0x60cf70 → 0x4ebc80: the picking box (+0x13c) from this body's position, which in the last one (the item's, after
     // the water) is the one 0x59e2e0 reads.
     item.pickBox = {item.position + item.boundingMin, item.position + item.boundingMax};
-    const auto* model = context.models.Find(Models::ModelId{object.model});
-    if (!model)
-        return Core::Unexpected(std::format("0x60cfc8: falta el modelo del ítem {:#x}", object.model));
+    // 0x60cfc8: the record of a model nobody loads is empty, and 0x60cf70 draws nothing with it.
+    if (!context.models.Find(Models::ModelId{object.model}))
+        return {};
     const bool separateSkin = (item.type >= FirstArmor && item.type < EndArmor) || item.type == Money ||
                               context.map == Maps::IcarusMap ||
                               (context.map >= Maps::FirstKalimaMap && context.map <= Maps::LastKalimaMap) ||

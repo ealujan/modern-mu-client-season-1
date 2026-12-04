@@ -3,6 +3,7 @@
 #include "Ui/GameHudContext.h"
 #include "Items/HudItems.h"
 #include "Items/ItemNames.h"
+#include "Tables/ItemCode.h"
 #include "Tooltips/ItemTooltipParts.h"
 #include "Monsters/NpcNames.h"
 #include "Tooltips/TooltipLines.h"
@@ -77,7 +78,7 @@ constexpr std::array<LeveledName, 11> LeveledNames{{
 }};
 
 // 0x1c0b, the table at 0x5b80a8: from level 8 to 12, "%s +%d" with 115 and the level − 7.
-constexpr std::uint16_t LuckyBox = 0x1c0b;
+constexpr std::uint16_t LuckyBox = static_cast<std::uint16_t>(Tables::ItemCodes::BoxOfLuck);
 constexpr std::array<NameCase, 16> LuckyBoxNames{
     Named,  TextName(105), TextName(106), TextName(107), NoName, TextName(109), TextName(110),  TextName(111),
     NoName, NoName,        NoName,        NoName,        NoName, TextName(117), TextName(1650), TextName(1651)};
@@ -86,7 +87,7 @@ constexpr std::int32_t LastNumberedLuckyBox = 12;
 constexpr std::int32_t LuckyBoxNumberBase = 7;
 constexpr std::size_t LuckyBoxText = Tables::Texts::BoxOfKundunText;
 // 0x1c0c with level 2: the text from the .data table at 0x6c9350 (100 bytes per durability).
-constexpr std::uint16_t EventTicket = 0x1c0c;
+constexpr std::uint16_t EventTicket = static_cast<std::uint16_t>(Tables::ItemCodes::Heart);
 constexpr std::int32_t EventTicketTableLevel = 2;
 // 0x1c19 and 0x1c1a: "%s" in gold.
 constexpr std::uint16_t FirstGoldQuest = 0x1c19;
@@ -181,13 +182,7 @@ Core::Expected<bool, std::string> WriteALeveledName(Frame& frame, std::int32_t t
     // not by Item.bmd+0x2d like 0x5b1c70. It continues at 0x5b4598, like the others.
     if (type == EventTicket && level == EventTicketTableLevel)
     {
-        const std::uint32_t index = frame.item.durability;
-        const std::optional<std::string_view> prize = Items::EventTicketPrizeOf(index);
-        if (!prize)
-            return Core::Unexpected(std::format("0x5b3835: el premio {} del boleto (su durabilidad) lee 0x6c9350 + {} "
-                                                "· 100, en la .data que sigue a los diez premios, que MuRet no tiene",
-                                                index, index));
-        lines.Print("%s", *prize);
+        lines.Print("%s", Items::EventTicketPrizeOf(frame.item.durability));
         return true;
     }
     for (const LeveledName& leveled : LeveledNames)

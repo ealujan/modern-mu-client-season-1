@@ -69,7 +69,7 @@ namespace Client::Monsters::Drawing
 //   reach a monster and the war only an NPC with +0x1f2 overwritten (08 P-C352);
 // - without +0x3e3, parts 5 down to 0 with 0x60cf70 (0x50d3e3: the parts' outline with mode 1, the pose on the own
 //   bones and 0x60b3d0 with each one's level, excellent and set, with the light of +0x3b4); a model outside the records
-//   0x60dbe0 sets to 0 cuts at 0x50d431, and the Chaos Castle Angel (+0x88 at 1) at 0x50d383;
+//   0x60dbe0 sets to 0 cuts at 0x50d431; in Chaos Castle (+0x88 at 1), the Angel (0x1f7) instead (0x50d374);
 // - the cloths (0x50d58b): with +0x376 at 0x37 outside maps 0x12 to 0x17 (WearsTheMonsterCloth), the CharacterCloth of
 //   pass.cloths[slot] over the own bones (without it, it cuts), with its flares in pass.sprites;
 // - 0x50db57: the rand() and the light of what hangs (HangingLightOf) and, outside the back, the hands

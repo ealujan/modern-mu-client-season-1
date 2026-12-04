@@ -27,6 +27,7 @@
 #include "Kernel/PoseBuffer.h"
 #include "Assets/FaunaModels.h"
 #include "Actors/Drawing/GameCharacters.h"
+#include "Actors/Drawing/ItemDrawing.h"
 #include "Kernel/DrawTailState.h"
 #include "FrontEnd/SelectionState.h"
 #include "Skills/In/SkillReplies.h"
@@ -2233,6 +2234,68 @@ TEST_F(MonsterPartsTest, TheHeadGoesLastAndAModelOutsideTheTableCuts)
     ASSERT_FALSE(result.HasValue());
     EXPECT_NE(result.Error().find("0x50d431"), std::string::npos) << result.Error();
     EXPECT_EQ(m_batch.Vertices().size(), 6u + 3u * 2u);
+}
+
+// The world models 0x618970 loads, of which the Chaos Castle draw reads only the Angel: the body's model, moved in x.
+class AngelModels final : public Client::Models::IModelLibrary
+{
+public:
+    static constexpr float Shift = 40.0f;
+
+    explicit AngelModels(const Client::Models::IModelLibrary& body)
+        : m_body(body), m_angel(*body.Find(Client::Models::ModelId{Spider}))
+    {
+        for (auto& vertex : m_angel.meshes.front().vertices)
+            vertex.position[0] += Shift;
+    }
+
+    [[nodiscard]] const Client::Data::Models::Model* Find(Client::Models::ModelId model) const override
+    {
+        return model.Value() == Client::Actors::Drawing::ChaosCastleBodyModel ? &m_angel : nullptr;
+    }
+    [[nodiscard]] const Client::Models::Skeleton* SkeletonOf(Client::Models::ModelId model) const override
+    {
+        return m_body.SkeletonOf(model);
+    }
+    [[nodiscard]] std::span<const Client::Render::TextureSlot>
+    MeshTextures(Client::Models::ModelId model) const override
+    {
+        return m_body.MeshTextures(model);
+    }
+
+private:
+    const Client::Models::IModelLibrary& m_body;
+    Client::Data::Models::Model m_angel;
+};
+
+// 0x50d374..0x50d3d7: in Chaos Castle (18 to 23), a character with +0x88 at 1 that is not the 0x20a (a player a ring
+// transformed) wears the Angel of the world models instead of its parts, whatever its type: flags 2, and 6 for the hero
+// (0x743a170), which adds the chrome of its mesh 0 (0x609640, case 0x1f7).
+TEST_F(MonsterPartsTest, ATransformedPlayerInChaosCastleWearsTheAngel)
+{
+    const AngelModels angel(m_models);
+    GameCharacterPass pass = Pass();
+    pass.worldModels = &angel;
+    for (const std::int32_t map : {18, 23})
+    {
+        for (const bool hero : {false, true})
+        {
+            SCOPED_TRACE(std::to_string(map) + (hero ? ", the hero" : ""));
+            m_world->CurrentMap() = Client::Maps::MapId{map};
+            m_world->SetHero(hero ? 6 : 42);
+            m_batch.Begin(Client::Render::Pass3D{});
+            ActorState& actor = Npc(DressedNpcs[0]);
+            actor.kind = Client::Kernel::PlayerKind;
+
+            const auto result = Draw(pass);
+
+            ASSERT_TRUE(result.HasValue()) << result.Error();
+            // The body, the shadow and the Angel instead of the parts; the hero's chrome repeats the Angel twice.
+            ASSERT_EQ(m_batch.Vertices().size(), hero ? 6u + 3u * 3u : 6u + 3u);
+            for (std::size_t vertex = 6; vertex < m_batch.Vertices().size(); vertex += 3)
+                EXPECT_FLOAT_EQ(m_batch.Vertices()[vertex].position.x, 150.0f + AngelModels::Shift) << vertex;
+        }
+    }
 }
 
 // 0x50c972..0x50cc29: the +0x1f2 WORD overwritten by a long name (P-C352) does nothing without the guild war or the

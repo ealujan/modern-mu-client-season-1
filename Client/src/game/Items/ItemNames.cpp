@@ -1,6 +1,7 @@
 #include "Items/ItemNames.h"
 
 #include "Core/Expected.h"
+#include "Tables/ItemCode.h"
 #include "Tables/ItemRecord.h"
 #include "Tables/ItemTable.h"
 #include "Items/HudItems.h"
@@ -83,6 +84,7 @@ constexpr std::array<LeveledName, 9> LeveledNames{{
 }};
 
 // 0x1c0b, the box of luck, from level 0 to 15 (0x5b1da8.., the table 0x5b22a8): from 8 to 12, the 115 with level − 7.
+constexpr std::uint16_t BoxOfLuck = static_cast<std::uint16_t>(Tables::ItemCodes::BoxOfLuck);
 constexpr std::array<NameCase, 16> BoxOfLuckNames{
     Record,  Text(105), Text(106), Text(107), Nothing, Text(109),         Text(110),          Text(111),
     Nothing, Nothing,   Nothing,   Nothing,   Nothing, TextAsFormat(117), TextAsFormat(1650), TextAsFormat(1651)};
@@ -111,7 +113,7 @@ std::optional<NameCase> FixedCase(std::uint16_t type, std::int32_t level)
         return Record;
     if (type == 0x1a13)
         return Text(809);
-    if (type == 0x1c0b)
+    if (type == BoxOfLuck)
     {
         if (level < 0 || level > 15)
             return Nothing;
@@ -130,7 +132,7 @@ Core::Expected<std::string_view, std::string> TextOf(const Tables::TextTable* te
 // 0x6c9338..0x6c9377 of the c32bbd5f: from 0x18 on, the bytes of 0x6c9350.
 constexpr std::array<std::uint32_t, 16> TransformationMonsters{
     0x2, 0x7, 0xe, 0x8, 0x9, 0x29, 0xf9b5f7c8, 0xb020a9c5, 0x20e2c7ed, 0xe0c7a9bf, 0xc7b1, 0x0, 0x0, 0x0, 0x0, 0x0};
-constexpr std::uint16_t TransformationRing = 0x1a0a;
+constexpr std::uint16_t TransformationRing = static_cast<std::uint16_t>(Tables::ItemCodes::TransformationRing);
 constexpr std::size_t TransformationRingText = Tables::Texts::TransformationRingText;
 
 // 0x6c9350..0x6c9737 of the c32bbd5f: the ticket's ten prizes, 100 bytes each, each up to its '\0' (EUC-KR). From 0
@@ -150,7 +152,7 @@ constexpr std::array<std::string_view, 10> EventTicketPrizes{
     "\xb9\xc2 T\xbc\xc5\xc3\xf7",
     "\xb9\xc2 10\xbd\xc3\xb0\xa3 \xb9\xab\xb7\xe1\xc0\xcc\xbf\xeb\xb1\xc7",
 };
-constexpr std::uint16_t EventTicket = 0x1c0c;
+constexpr std::uint16_t EventTicket = static_cast<std::uint16_t>(Tables::ItemCodes::Heart);
 constexpr std::int32_t EventTicketTableLevel = 2;
 
 // 0x5b21b6..0x5b21e9: the records of 0x7681eb8 with the monster's type, without stopping at the first.
@@ -188,10 +190,10 @@ TransformationRingName(const Tables::TextTable* texts, const Monsters::NpcNameTa
 }
 } // namespace
 
-std::optional<std::string_view> EventTicketPrizeOf(std::uint32_t index)
+std::string_view EventTicketPrizeOf(std::uint32_t index)
 {
     if (index >= EventTicketPrizes.size())
-        return std::nullopt;
+        return {};
     return EventTicketPrizes[index];
 }
 
@@ -230,13 +232,7 @@ Core::Expected<std::string, std::string> EventTicketName(const Tables::ItemTable
     if (!record.HasValue())
         return Core::Unexpected(record.Error());
     // 0x5b1d54: the ticket keeps its prize where the other items keep their durability.
-    const std::uint32_t index = record.Value().Durability();
-    const std::optional<std::string_view> prize = EventTicketPrizeOf(index);
-    if (!prize)
-        return Core::Unexpected(std::format("0x5b1d60: el premio {} del boleto (Item.bmd+0x2d) lee 0x6c9350 + {} "
-                                            "· 100, en la .data que sigue a los diez premios, que MuRet no tiene",
-                                            index, index));
-    return Crt::Sprintf("%s", *prize);
+    return Crt::Sprintf("%s", EventTicketPrizeOf(record.Value().Durability()));
 }
 
 Core::Expected<std::string, std::string> Type180bName(const Tables::TextTable* texts)
@@ -292,7 +288,7 @@ Core::Expected<std::string, std::string> ItemNameOf(const Tables::ItemTable* ite
         return EventTicketName(items, type);
     if (type == Type180b)
         return Type180bName(texts);
-    if (type == 0x1c0b && level >= FirstPlusBox && level <= LastPlusBox)
+    if (type == BoxOfLuck && level >= FirstPlusBox && level <= LastPlusBox)
     {
         const auto text = TextOf(texts, PlusBoxText);
         if (!text.HasValue())
@@ -317,8 +313,8 @@ bool ItemNameIsWritten(std::uint16_t type, std::int32_t level, const Monsters::N
         return !monster || HasTheMonster(*npcNames, *monster);
     }
     // The 0x180b, the 0x1c0b boxes from 8 to 12 and the 0x1c0c of level 2 (0x5b1d52) write before the table.
-    if (type == Type180b || (type == 0x1c0b && level >= FirstPlusBox && level <= LastPlusBox) ||
-        (type == 0x1c0c && level == 2))
+    if (type == Type180b || (type == BoxOfLuck && level >= FirstPlusBox && level <= LastPlusBox) ||
+        (type == EventTicket && level == EventTicketTableLevel))
         return true;
     const std::optional<NameCase> fixed = FixedCase(type, level);
     return !fixed || fixed->kind != NameKind::None;

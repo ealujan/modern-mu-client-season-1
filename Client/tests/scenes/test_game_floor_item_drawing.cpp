@@ -66,9 +66,9 @@ public:
         skeleton.bones = {bone};
         skeleton.actions = {Client::Models::ActionInfo{.keyCount = 1}};
     }
-    const Client::Data::Models::Model* Find(Client::Models::ModelId) const override
+    const Client::Data::Models::Model* Find(Client::Models::ModelId id) const override
     {
-        return &model;
+        return id.Value() == missing ? nullptr : &model;
     }
     const Client::Models::Skeleton* SkeletonOf(Client::Models::ModelId) const override
     {
@@ -80,6 +80,8 @@ public:
     }
     Client::Data::Models::Model model;
     Client::Models::Skeleton skeleton;
+    // A model nobody loads: its record stays empty.
+    std::int32_t missing = -1;
     std::array<Client::Render::TextureSlot, 3> textures{
         Client::Render::TextureSlot{0x400}, Client::Render::TextureSlot{0x401}, Client::Render::TextureSlot{0x402}};
 };
@@ -117,6 +119,30 @@ TEST(GameFloorItemDrawingTest, CommonWeaponAndConsumableFamiliesRenderAndWrapPro
         EXPECT_EQ(item.screenY, -2);
     }
     EXPECT_EQ(batch.Vertices().size(), 24u);
+}
+
+// A model nobody loads, like the Wizards Ring of level 2 that 0x608547..0x60856a leaves on its own model: 0x4eb860
+// leaves at once without bones (0x4eb874) and 0x60cfc8 takes the empty record, so the item draws nothing, its name is
+// still placed (0x608da5) and the next item is drawn.
+TEST(GameFloorItemDrawingTest, AnItemWhoseModelNobodyLoadsDrawsNothingAndTheNextOneDraws)
+{
+    namespace Tables = Client::Tables;
+    FloorModels models;
+    models.missing = Tables::ModelOf(Tables::ItemCodes::WizardsRing);
+    Client::Render::ModelBatch batch;
+    Client::Terrain::SphereFrustum frustum;
+    std::array items{Item(Tables::ModelOf(Tables::ItemCodes::WizardsRing)),
+                     Item(Tables::FirstModelOf(Tables::ItemGroup::Axes))};
+    Client::Items::FloorItemDrawContext context{.batch = batch, .models = models, .frustum = frustum};
+    context.project = Project;
+
+    const auto result = Client::Scenes::DrawFloorItems(items, context);
+
+    ASSERT_TRUE(result.HasValue()) << result.Error();
+    EXPECT_TRUE(items[0].seen);
+    EXPECT_EQ(items[0].screenX, 1);
+    EXPECT_EQ(items[0].screenY, -2);
+    EXPECT_EQ(batch.Vertices().size(), 3u);
 }
 
 TEST(GameFloorItemDrawingTest, TransparentArmorPosesPlayerWithFamilyRootHeight)
