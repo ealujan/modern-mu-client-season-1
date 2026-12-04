@@ -7,6 +7,7 @@
 #include "Crt/CrtRandom.h"
 #include "Data/Models/Model.h"
 #include "Maps/MapId.h"
+#include "Tables/ItemCode.h"
 #include "Tables/PlayerModels.h"
 #include "Kernel/CharacterAppearance.h"
 #include "Render/ModelBatch.h"
@@ -361,6 +362,26 @@ void ExpectColor(const Client::Render::ModelVertex& vertex, float red, float gre
 // 0x60cf70 with its mode 1, the character under the mouse: before each part, two untextured additive passes (0x60cd60
 // with 0x40), in (0.1, 0.03, 0) at 1.2 of the bone (+0x94) and in (0.7, 0.2, 0) at 1.2 − 0.02; then the part, as
 // always.
+// 0x607beb..0x607bfd: 0.7 for the spears, the bows and the staffs and 0.8 for the rest; 0x607f14..0x607f52 then gives
+// the Wings of Spirit and the Rena 0.5, the Small Healing Potion 1 and the Scroll of Poison 0.7.
+TEST(CharacterDrawingTest, TheItemObjectScaleOf0x607b60)
+{
+    using Client::Actors::Drawing::ItemObjectScale;
+    using Client::Tables::FirstModelOf;
+    using Client::Tables::ItemGroup;
+    namespace Models = Client::Tables::ItemModels;
+    const auto before = [](std::int16_t model) { return static_cast<std::int16_t>(model - 1); };
+    EXPECT_EQ(ItemObjectScale(Models::WingsOfSpirit), 0.5f);
+    EXPECT_EQ(ItemObjectScale(Models::Rena), 0.5f);
+    EXPECT_EQ(ItemObjectScale(Models::SmallHealingPotion), 1.0f);
+    EXPECT_EQ(ItemObjectScale(Models::ScrollOfPoison), 0.7f);
+    EXPECT_EQ(ItemObjectScale(FirstModelOf(ItemGroup::Spears)), 0.7f);
+    EXPECT_EQ(ItemObjectScale(before(FirstModelOf(ItemGroup::Shields))), 0.7f);
+    EXPECT_EQ(ItemObjectScale(FirstModelOf(ItemGroup::Shields)), 0.8f);
+    EXPECT_EQ(ItemObjectScale(before(FirstModelOf(ItemGroup::Spears))), 0.8f);
+    EXPECT_EQ(ItemObjectScale(FirstModelOf(ItemGroup::Swords)), 0.8f);
+}
+
 TEST(CharacterDrawingTest, AnOutlinedPartGoesTwiceAroundItsBoneFirst)
 {
     DrawnCharacter character;

@@ -230,17 +230,6 @@ Core::Expected<void, std::string> DrawBloodCastleModelEffect(Render::ModelBatch&
         return Core::Unexpected(meshes.Error());
     return Actors::Drawing::DrawItemMeshPass(batch, models, object, frameClock, meshes.Value(), -1, 0x42);
 }
-float EffectItemScale(std::int16_t type)
-{
-    // 0x607beb..0x607bfd and the exceptions of 0x607f14..0x607f52.
-    if (type == 0x1a15 || type == 0x1e27)
-        return 0.5f;
-    if (type == 0x1e13)
-        return 1;
-    if ((type >= 0x812 && type < 0xe12) || type == 0x2012)
-        return 0.7f;
-    return 0.8f;
-}
 void InitializeEffectItemPrefix(Effects::ModelEffect& effect)
 {
     // 0x607b74..0x607bfd: durable stores before any type-specific CRT.
@@ -255,7 +244,7 @@ void InitializeEffectItemPrefix(Effects::ModelEffect& effect)
     effect.alpha = 1;
     effect.objectState.light = 1;
     effect.objectState.uv = {};
-    effect.transform.scale = EffectItemScale(effect.type);
+    effect.transform.scale = Actors::Drawing::ItemObjectScale(effect.type);
 }
 Core::Expected<void, std::string> InitializeEffectItem(Effects::ModelEffect& effect, Core::Duration clock,
                                                        const ModelEffectDrawResources* resources)

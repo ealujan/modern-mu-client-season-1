@@ -63,41 +63,115 @@ inline constexpr std::int16_t ItemCodesEnd = 0x2000;
     return ModelOf(FirstCodeOf(group));
 }
 
-// The items several files name, by their Item.bmd names.
+// The items, by their Item.bmd names.
 namespace ItemCodes
 {
+inline constexpr std::int16_t BillOfBalrog = ItemCode(ItemGroup::Spears, 9);
+inline constexpr std::int16_t Bolt = ItemCode(ItemGroup::Bows, 7);
+inline constexpr std::int16_t Arrow = ItemCode(ItemGroup::Bows, 15);
+inline constexpr std::int16_t WingsOfElf = ItemCode(ItemGroup::Wings, 0);
+inline constexpr std::int16_t WingsOfSpirit = ItemCode(ItemGroup::Wings, 3);
 inline constexpr std::int16_t WingsOfDarkness = ItemCode(ItemGroup::Wings, 6);
+inline constexpr std::int16_t OrbOfTwistingSlash = ItemCode(ItemGroup::Wings, 7);
+inline constexpr std::int16_t OrbOfSummoning = ItemCode(ItemGroup::Wings, 11);
+inline constexpr std::int16_t OrbOfRagefulBlow = ItemCode(ItemGroup::Wings, 12);
+inline constexpr std::int16_t OrbOfGreaterFortitude = ItemCode(ItemGroup::Wings, 14);
+inline constexpr std::int16_t JewelOfChaos = ItemCode(ItemGroup::Wings, 15);
+inline constexpr std::int16_t OrbOfFireSlash = ItemCode(ItemGroup::Wings, 16);
+inline constexpr std::int16_t OrbOfDeathStab = ItemCode(ItemGroup::Wings, 19);
+inline constexpr std::int16_t JewelOfBlessPlus1 = ItemCode(ItemGroup::Wings, 30);
+inline constexpr std::int16_t JewelOfSoulPlus1 = ItemCode(ItemGroup::Wings, 31);
 inline constexpr std::int16_t HornOfUnilia = ItemCode(ItemGroup::Helpers, 2);
 inline constexpr std::int16_t HornOfDinorant = ItemCode(ItemGroup::Helpers, 3);
 inline constexpr std::int16_t DarkHorse = ItemCode(ItemGroup::Helpers, 4);
 inline constexpr std::int16_t DarkRaven = ItemCode(ItemGroup::Helpers, 5);
+inline constexpr std::int16_t TransformationRing = ItemCode(ItemGroup::Helpers, 10);
 inline constexpr std::int16_t AbsoluteWeaponOfArchangel = ItemCode(ItemGroup::Helpers, 19);
 inline constexpr std::int16_t CapeOfLord = ItemCode(ItemGroup::Helpers, 30);
 inline constexpr std::int16_t HornOfDoom = ItemCode(ItemGroup::Helpers, 37);
+inline constexpr std::int16_t Apple = ItemCode(ItemGroup::Potions, 0);
+inline constexpr std::int16_t SmallHealingPotion = ItemCode(ItemGroup::Potions, 1);
+inline constexpr std::int16_t LargeManaPotion = ItemCode(ItemGroup::Potions, 6);
 inline constexpr std::int16_t Heart = ItemCode(ItemGroup::Potions, 12);
+inline constexpr std::int16_t JewelOfBless = ItemCode(ItemGroup::Potions, 13);
+inline constexpr std::int16_t JewelOfSoul = ItemCode(ItemGroup::Potions, 14);
 inline constexpr std::int16_t Zen = ItemCode(ItemGroup::Potions, 15);
+inline constexpr std::int16_t JewelOfLife = ItemCode(ItemGroup::Potions, 16);
+inline constexpr std::int16_t DevilsEye = ItemCode(ItemGroup::Potions, 17);
+inline constexpr std::int16_t DevilsKey = ItemCode(ItemGroup::Potions, 18);
+inline constexpr std::int16_t DevilsInvitation = ItemCode(ItemGroup::Potions, 19);
 inline constexpr std::int16_t RemedyOfLove = ItemCode(ItemGroup::Potions, 20);
 inline constexpr std::int16_t Rena = ItemCode(ItemGroup::Potions, 21);
 inline constexpr std::int16_t JewelOfCreation = ItemCode(ItemGroup::Potions, 22);
 inline constexpr std::int16_t ScrollOfTheEmperor = ItemCode(ItemGroup::Potions, 23);
+inline constexpr std::int16_t TearOfElf = ItemCode(ItemGroup::Potions, 25);
+inline constexpr std::int16_t SoulShardOfWizard = ItemCode(ItemGroup::Potions, 26);
+inline constexpr std::int16_t JewelOfGuardian = ItemCode(ItemGroup::Potions, 31);
+// Item.bmd spells it "Scroll of Posion".
+inline constexpr std::int16_t ScrollOfPoison = ItemCode(ItemGroup::Scrolls, 0);
 } // namespace ItemCodes
 
 // Their models: 0x1c15 is the Rena's code and the Horn of Dinorant's model.
 namespace ItemModels
 {
+inline constexpr std::int16_t BillOfBalrog = ModelOf(ItemCodes::BillOfBalrog);
+inline constexpr std::int16_t Bolt = ModelOf(ItemCodes::Bolt);
+inline constexpr std::int16_t Arrow = ModelOf(ItemCodes::Arrow);
+inline constexpr std::int16_t WingsOfElf = ModelOf(ItemCodes::WingsOfElf);
+inline constexpr std::int16_t WingsOfSpirit = ModelOf(ItemCodes::WingsOfSpirit);
 inline constexpr std::int16_t WingsOfDarkness = ModelOf(ItemCodes::WingsOfDarkness);
+inline constexpr std::int16_t OrbOfTwistingSlash = ModelOf(ItemCodes::OrbOfTwistingSlash);
+inline constexpr std::int16_t OrbOfSummoning = ModelOf(ItemCodes::OrbOfSummoning);
+inline constexpr std::int16_t OrbOfRagefulBlow = ModelOf(ItemCodes::OrbOfRagefulBlow);
+inline constexpr std::int16_t OrbOfGreaterFortitude = ModelOf(ItemCodes::OrbOfGreaterFortitude);
+inline constexpr std::int16_t JewelOfChaos = ModelOf(ItemCodes::JewelOfChaos);
+inline constexpr std::int16_t OrbOfFireSlash = ModelOf(ItemCodes::OrbOfFireSlash);
+inline constexpr std::int16_t OrbOfDeathStab = ModelOf(ItemCodes::OrbOfDeathStab);
+inline constexpr std::int16_t JewelOfBlessPlus1 = ModelOf(ItemCodes::JewelOfBlessPlus1);
+inline constexpr std::int16_t JewelOfSoulPlus1 = ModelOf(ItemCodes::JewelOfSoulPlus1);
 inline constexpr std::int16_t HornOfUnilia = ModelOf(ItemCodes::HornOfUnilia);
 inline constexpr std::int16_t HornOfDinorant = ModelOf(ItemCodes::HornOfDinorant);
 inline constexpr std::int16_t DarkHorse = ModelOf(ItemCodes::DarkHorse);
 inline constexpr std::int16_t DarkRaven = ModelOf(ItemCodes::DarkRaven);
+inline constexpr std::int16_t TransformationRing = ModelOf(ItemCodes::TransformationRing);
 inline constexpr std::int16_t AbsoluteWeaponOfArchangel = ModelOf(ItemCodes::AbsoluteWeaponOfArchangel);
 inline constexpr std::int16_t CapeOfLord = ModelOf(ItemCodes::CapeOfLord);
 inline constexpr std::int16_t HornOfDoom = ModelOf(ItemCodes::HornOfDoom);
+inline constexpr std::int16_t Apple = ModelOf(ItemCodes::Apple);
+inline constexpr std::int16_t SmallHealingPotion = ModelOf(ItemCodes::SmallHealingPotion);
+inline constexpr std::int16_t LargeManaPotion = ModelOf(ItemCodes::LargeManaPotion);
 inline constexpr std::int16_t Heart = ModelOf(ItemCodes::Heart);
+inline constexpr std::int16_t JewelOfBless = ModelOf(ItemCodes::JewelOfBless);
+inline constexpr std::int16_t JewelOfSoul = ModelOf(ItemCodes::JewelOfSoul);
 inline constexpr std::int16_t Zen = ModelOf(ItemCodes::Zen);
+inline constexpr std::int16_t JewelOfLife = ModelOf(ItemCodes::JewelOfLife);
+inline constexpr std::int16_t DevilsEye = ModelOf(ItemCodes::DevilsEye);
+inline constexpr std::int16_t DevilsKey = ModelOf(ItemCodes::DevilsKey);
+inline constexpr std::int16_t DevilsInvitation = ModelOf(ItemCodes::DevilsInvitation);
 inline constexpr std::int16_t RemedyOfLove = ModelOf(ItemCodes::RemedyOfLove);
 inline constexpr std::int16_t Rena = ModelOf(ItemCodes::Rena);
 inline constexpr std::int16_t JewelOfCreation = ModelOf(ItemCodes::JewelOfCreation);
 inline constexpr std::int16_t ScrollOfTheEmperor = ModelOf(ItemCodes::ScrollOfTheEmperor);
+inline constexpr std::int16_t TearOfElf = ModelOf(ItemCodes::TearOfElf);
+inline constexpr std::int16_t SoulShardOfWizard = ModelOf(ItemCodes::SoulShardOfWizard);
+inline constexpr std::int16_t JewelOfGuardian = ModelOf(ItemCodes::JewelOfGuardian);
+inline constexpr std::int16_t ScrollOfPoison = ModelOf(ItemCodes::ScrollOfPoison);
+
+// The models past Item.bmd's codes, named by the file each loads (Tables/PlayerModels.cpp, 0x6112be..0x61155f).
+inline constexpr std::int16_t Event02 = 0x223a;
+inline constexpr std::int16_t Event03 = 0x223b;
+inline constexpr std::int16_t MagicBox02 = 0x223e;
+inline constexpr std::int16_t MagicBox04 = 0x223f;
+inline constexpr std::int16_t MagicBox05 = 0x2240;
+inline constexpr std::int16_t Beer02 = 0x2241;
+inline constexpr std::int16_t MagicBox06 = 0x2242;
+inline constexpr std::int16_t MagicBox07 = 0x2243;
+inline constexpr std::int16_t MagicBox08 = 0x2244;
+inline constexpr std::int16_t EventBloodCastle03 = 0x2245;
+inline constexpr std::int16_t QuestItem3rd00 = 0x2246;
+inline constexpr std::int16_t QuestItem3rd01 = 0x2247;
+inline constexpr std::int16_t RingOfLordEvent00 = 0x2248;
+inline constexpr std::int16_t MagicRing00 = 0x2249;
+inline constexpr std::int16_t DarkLordSleeve = 0x224a;
 } // namespace ItemModels
 } // namespace Client::Tables

@@ -55,12 +55,8 @@ namespace
 constexpr std::int32_t ItemModelBase = Tables::FirstItemModel;
 // 0x6085c4..0x6085ef: the ±30 box (0xc1f00000 and 0x41f00000).
 constexpr float BoundingHalf = 30.0f;
-// 0x607b68..0x607bfd: the light of 0.3, the scale of 0.8 (0.7 from 0x812 to 0xe11), the alpha and the pass light at 1.
+// 0x607b68..0x607bfd: the light of 0.3, the scale of the model, the alpha and the pass light at 1.
 constexpr float ObjectLight = 0.3f;
-constexpr float ItemScale = 0.8f;
-constexpr float SmallItemScale = 0.7f;
-constexpr std::int16_t FirstSmallModel = 0x812;
-constexpr std::int16_t EndSmallModel = 0xe12;
 // 0x608633 and 0x60863c: 180 (0x6b86bc) above the terrain and the speed 20.
 constexpr double DropHeight = 180.0;
 constexpr float DropSpeed = 20.0f;
@@ -158,7 +154,7 @@ void InitializeTheObject(Kernel::FloorItemState& item, const FloorItemCreation& 
     item.animation = {};
     item.dropSpeed = 0.0f;
     item.alpha = 1.0f;
-    item.scale = item.type >= FirstSmallModel && item.type < EndSmallModel ? SmallItemScale : ItemScale;
+    item.scale = Actors::Drawing::ItemObjectScale(item.type);
     const auto model = static_cast<std::uint16_t>(item.type);
     Models::ObjectRandoms randoms{};
     for (std::size_t index = 0; index < Actors::Drawing::HangingRandomCount(model); ++index)

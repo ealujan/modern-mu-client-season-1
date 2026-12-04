@@ -6,6 +6,7 @@
 #include "Core/IClock.h"
 #include "Core/Expected.h"
 #include "Data/Models/Model.h"
+#include "Tables/ItemCode.h"
 #include "Tables/PlayerModels.h"
 #include "Data/Models/ModelTextures.h"
 #include "Data/Textures/TextureSet.h"
@@ -599,6 +600,25 @@ std::size_t HangingRandomCount(std::uint16_t model)
     if (model == Staff06 || model == Shield15)
         return 2;
     return 0;
+}
+
+float ItemObjectScale(std::int16_t model)
+{
+    namespace Models = Tables::ItemModels;
+    constexpr float ItemScale = 0.8f;
+    constexpr float SmallItemScale = 0.7f;
+    constexpr float HalvedItemScale = 0.5f;
+    constexpr float NaturalItemScale = 1.0f;
+    constexpr std::int16_t FirstSpear = Tables::FirstModelOf(Tables::ItemGroup::Spears);
+    constexpr std::int16_t FirstShield = Tables::FirstModelOf(Tables::ItemGroup::Shields);
+    if (model == Models::WingsOfSpirit || model == Models::Rena)
+        return HalvedItemScale;
+    if (model == Models::SmallHealingPotion)
+        return NaturalItemScale;
+    // The spears, the bows and the staffs.
+    if ((model >= FirstSpear && model < FirstShield) || model == Models::ScrollOfPoison)
+        return SmallItemScale;
+    return ItemScale;
 }
 
 namespace

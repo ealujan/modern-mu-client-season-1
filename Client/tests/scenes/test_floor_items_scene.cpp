@@ -4,6 +4,7 @@
 #include "Core/PixelSize.h"
 #include "Crt/CrtRandom.h"
 #include "Items/ItemsState.h"
+#include "Tables/ItemCode.h"
 #include "Tables/PlayerModels.h"
 #include "Tables/ItemSetTables.h"
 #include "Tables/ItemTable.h"
@@ -303,6 +304,42 @@ TEST(FloorItemsSceneTest, TheCreateFillsEachEntryInEveryMap)
         EXPECT_EQ(sword.boundingMax, glm::vec3(30.0f));
         // 0x6083a5: only the just dropped one sounds (CL10).
         EXPECT_EQ(stage->world.LastSoundId(), Client::Audio::SoundId{0x1f});
+    }
+}
+
+// 0x607b60 gives the floor item the scale of its model: 0.7 for the spears, the bows and the staffs, 0.8 for the rest,
+// and the four exceptions of 0x607f14..0x607f52.
+TEST(FloorItemsSceneTest, TheCreatedItemTakesTheScaleOfItsModel)
+{
+    struct Case
+    {
+        std::uint16_t type = 0;
+        float scale = 0.0f;
+    };
+    using Client::Tables::FirstCodeOf;
+    using Client::Tables::ItemGroup;
+    namespace Codes = Client::Tables::ItemCodes;
+    const auto code = [](std::int16_t value) { return static_cast<std::uint16_t>(value); };
+    const std::array<Case, 7> cases{Case{Sword, 0.8f},
+                                    Case{code(FirstCodeOf(ItemGroup::Staffs)), 0.7f},
+                                    Case{code(FirstCodeOf(ItemGroup::Shields)), 0.8f},
+                                    Case{code(Codes::WingsOfSpirit), 0.5f},
+                                    Case{code(Codes::SmallHealingPotion), 1.0f},
+                                    Case{code(Codes::Rena), 0.5f},
+                                    Case{code(Codes::ScrollOfPoison), 0.7f}};
+    auto stage = StageIn(0);
+    FloorItemsCreate create;
+    for (std::size_t index = 0; index < cases.size(); ++index)
+        create.items.push_back(FloorItemEntry{
+            .key = static_cast<std::uint16_t>(10 + index), .x = 1, .y = 2, .item = ItemBytes(cases[index].type)});
+    const auto created = Client::Items::In::ApplyFloorItemsCreate(create, stage->Resources());
+    ASSERT_TRUE(created.HasValue()) << created.Error();
+    for (std::size_t index = 0; index < cases.size(); ++index)
+    {
+        SCOPED_TRACE(cases[index].type);
+        const FloorItemState& item = stage->Item(10 + index);
+        EXPECT_EQ(item.type, static_cast<std::int16_t>(cases[index].type + FirstModel));
+        EXPECT_EQ(item.scale, cases[index].scale);
     }
 }
 

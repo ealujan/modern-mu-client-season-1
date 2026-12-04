@@ -29,6 +29,7 @@
 #include "Particles/Sprites.h"
 #include "Kernel/WorldObject.h"
 #include "Kernel/JointRequest.h"
+#include "Tables/ItemCode.h"
 
 #include <glm/ext/vector_float3.hpp>
 #include <glm/ext/vector_float2.hpp>
@@ -340,6 +341,27 @@ TEST(GameFloorItemDrawingTest, HelpersOverrideThePackedItemLevelBeforeChoosingTh
         const auto result = Client::Scenes::DrawFloorItems(std::span(&item, 1), context);
         ASSERT_TRUE(result.HasValue()) << result.Error();
         EXPECT_EQ(batch.Vertices().size() - before, vertices[index]);
+    }
+}
+
+// 0x60b5ea: the Heart glows at level 8 whatever its level; levels 0 and 2 are 0x223a and 0x223b first (0x60cf9f),
+// which glow at 8 too.
+TEST(GameFloorItemDrawingTest, AHeartGlowsAtLevelEightWhateverItsLevel)
+{
+    FloorModels models;
+    Client::Render::ModelBatch batch;
+    Client::Terrain::SphereFrustum frustum;
+    for (int level = 0; level < 16; ++level)
+    {
+        SCOPED_TRACE(level);
+        auto item = Item(Client::Tables::ItemModels::Heart);
+        item.value = level << 3;
+        const auto before = batch.Vertices().size();
+        Client::Items::FloorItemDrawContext context{.batch = batch, .models = models, .frustum = frustum};
+        context.project = Project;
+        const auto result = Client::Scenes::DrawFloorItems(std::span(&item, 1), context);
+        ASSERT_TRUE(result.HasValue()) << result.Error();
+        EXPECT_EQ(batch.Vertices().size() - before, 6u);
     }
 }
 

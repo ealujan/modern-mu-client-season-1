@@ -64,6 +64,7 @@ constexpr Kernel::CharacterClass MaskedClass = Kernel::CharacterClass::DarkLord;
 // The records of 0x5769ad8 that 0x60dbe0 zeroes (0x60dc75).
 constexpr std::int32_t ZeroedModelRecords = 0x449d;
 using Kernel::NpcKind;
+namespace ItemModels = Tables::ItemModels;
 constexpr float OuterSpan = std::bit_cast<float>(0x3dcccccdu);   // 0.1 (0x6b87b8)
 constexpr float OutlineStep = std::bit_cast<float>(0x3d23d70au); // 0.04 (0x6b8aec)
 constexpr float InnerStep = std::bit_cast<float>(0x3ca3d70au);   // 0.02 (0x6b8b90)
@@ -79,11 +80,11 @@ Core::Unexpected<std::string> Cut(const char* address, const char* what, std::ui
 // 0x60cf9f..0x60cfc1
 std::uint16_t LeveledModelOf(std::uint16_t model, std::uint8_t level)
 {
-    constexpr std::uint16_t HeartModel = static_cast<std::uint16_t>(Tables::ItemModels::Heart);
+    constexpr auto HeartModel = static_cast<std::uint16_t>(ItemModels::Heart);
     if (model == HeartModel && level == 0)
-        return 0x223a;
+        return static_cast<std::uint16_t>(ItemModels::Event02);
     if (model == HeartModel && level == 2)
-        return 0x223b;
+        return static_cast<std::uint16_t>(ItemModels::Event03);
     return model;
 }
 
@@ -167,27 +168,35 @@ Core::Expected<PartClothFrame, std::string> WearTheCloth(PartCloth& cloth, const
 // 0x60b4aa..0x60b6d5 and the three tables 0x60ccfc/0x60cd1c/0x60cd30.
 int ItemLevel(std::uint16_t model, int level)
 {
-    if ((model >= 0x1a12 && model <= 0x1a18) || model == 0x1a1d || model == 0x1c30 || model == 0x223e ||
-        model == 0x2241 || model == 0x2242 || model == 0x2246 || model == 0x2247 || model == 0x224a || model == 0x1e21)
+    if ((model >= ItemModels::WingsOfElf && model <= ItemModels::WingsOfDarkness) ||
+        model == ItemModels::OrbOfSummoning || model == ItemModels::CapeOfLord || model == ItemModels::MagicBox02 ||
+        model == ItemModels::Beer02 || model == ItemModels::MagicBox06 || model == ItemModels::QuestItem3rd00 ||
+        model == ItemModels::QuestItem3rd01 || model == ItemModels::DarkLordSleeve || model == ItemModels::Zen)
         return 0;
-    if (model == 0x1a19 || (model >= 0x1a1e && model <= 0x1a20) || (model >= 0x1a22 && model <= 0x1a25) ||
-        model == 0x1e26 || model == 0x223f)
+    if (model == ItemModels::OrbOfTwistingSlash ||
+        (model >= ItemModels::OrbOfRagefulBlow && model <= ItemModels::OrbOfGreaterFortitude) ||
+        (model >= ItemModels::OrbOfFireSlash && model <= ItemModels::OrbOfDeathStab) ||
+        model == ItemModels::RemedyOfLove || model == ItemModels::MagicBox04)
         return 9;
-    if (model == 0x1a21 || model == 0x1a30 || model == 0x1a31 || model == 0x1e1f || model == 0x1e20 ||
-        model == 0x1e22 || model == 0x1e28 || model == 0x1c15 || model == 0x1c1c || model == 0x1e2b ||
-        model == 0x1e2c || model == 0x1e31 || model == 0x223a || model == 0x223b || model == 0x2243 || model == 0x2249)
+    if (model == ItemModels::JewelOfChaos || model == ItemModels::JewelOfBlessPlus1 ||
+        model == ItemModels::JewelOfSoulPlus1 || model == ItemModels::JewelOfBless ||
+        model == ItemModels::JewelOfSoul || model == ItemModels::JewelOfLife || model == ItemModels::JewelOfCreation ||
+        model == ItemModels::HornOfDinorant || model == ItemModels::TransformationRing ||
+        model == ItemModels::TearOfElf || model == ItemModels::SoulShardOfWizard ||
+        model == ItemModels::JewelOfGuardian || model == ItemModels::Event02 || model == ItemModels::Event03 ||
+        model == ItemModels::MagicBox07 || model == ItemModels::MagicRing00 || model == ItemModels::Heart)
         return 8;
-    if (model == 0x1e23 || model == 0x1e24 || model == 0x1e25)
+    if (model == ItemModels::DevilsEye || model == ItemModels::DevilsKey || model == ItemModels::DevilsInvitation)
         return level * 2;
-    if (model == 0x2244)
+    if (model == ItemModels::MagicBox08)
         return level * 2 - 15;
-    if (model == 0x2245)
+    if (model == ItemModels::EventBloodCastle03)
         return level - 1;
-    if (model == 0x2248)
+    if (model == ItemModels::RingOfLordEvent00)
         return level + 7;
-    if (model == 0x2240)
+    if (model == ItemModels::MagicBox05)
         return level == 13 ? 13 : 9;
-    if (model == 0xa19 || model == 0xa21)
+    if (model == ItemModels::Bolt || model == ItemModels::Arrow)
         return level == 0 ? 0 : level * 2 + 1;
     return level;
 }
@@ -287,15 +296,15 @@ Core::Expected<void, std::string> DrawTheItemBody(Render::ModelBatch& batch, con
     return DrawSpecialItemMeshes(batch, models, base, frameClock, meshes, special);
 }
 
-// Spear10, which 0x60b3d0 draws with Effect\Chrome01 before its passes (DrawChromeFirstBody).
-constexpr std::uint16_t ChromeFirstObject = 0x81b;
-// The glow's level, capped by the detail; the 0x1e12..0x1e18 glow at 7.
+// Spear10.bmd, which 0x60b3d0 draws with Effect\Chrome01 before its passes (DrawChromeFirstBody).
+constexpr auto ChromeFirstObject = static_cast<std::uint16_t>(ItemModels::BillOfBalrog);
+// The glow's level, capped by the detail; the Apple up to the Large Mana Potion glow at 7.
 int TheGlowLevel(std::uint16_t model, std::uint8_t packedLevel, std::uint8_t detail)
 {
     auto level = ItemLevel(model, packedLevel);
     if (detail < Models::DefaultGlowDetail)
         level = std::min(level, 2 * static_cast<int>(detail) + 5);
-    if (model >= 0x1e12 && model <= 0x1e18 && level > 0)
+    if (model >= ItemModels::Apple && model <= ItemModels::LargeManaPotion && level > 0)
         level = 7;
     return level;
 }
@@ -341,7 +350,9 @@ Core::Expected<void, std::string> DrawItemFromMeshes(Render::ModelBatch& batch, 
     frameClock = clock.Value();
     const int level = TheGlowLevel(object.model, packedLevel, detail);
     const bool hasExcellent =
-        (excellent & 0x3f) != 0 && !(object.model >= 0x1a12 && object.model <= 0x1a18) && object.model != 0x1c30;
+        (excellent & 0x3f) != 0 &&
+        !(object.model >= ItemModels::WingsOfElf && object.model <= ItemModels::WingsOfDarkness) &&
+        object.model != ItemModels::CapeOfLord;
     const bool hasAncient = (ancient & 3) == 1 || (ancient & 3) == 2;
     const auto glow = Models::ItemGlowOf(static_cast<std::uint8_t>(std::max(0, level)), hasExcellent && detail != 0,
                                          hasAncient && detail != 0);

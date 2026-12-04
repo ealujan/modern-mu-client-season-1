@@ -162,6 +162,10 @@ inline constexpr std::uint8_t ShadowlessState = 3;
 // Staff08 (0xc19), two with Staff06 (0xc17) and Shield15 (0xe20), and none with the others.
 [[nodiscard]] GAME_API std::size_t HangingRandomCount(std::uint16_t model);
 
+// The scale 0x607b60 gives the object of an item with type `model`: 0x607beb..0x607bfd and the exceptions of
+// 0x607f14..0x607f52.
+[[nodiscard]] GAME_API float ItemObjectScale(std::int16_t model);
+
 // A world object (0x606660): the model, its animation (+0x111 to +0x118), where it goes, what it passes to RenderBody
 // and the model's color (+0x48..+0x50, the one 0x5ffce0 sets before posing).
 struct DrawnObject
