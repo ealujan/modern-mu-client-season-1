@@ -214,7 +214,7 @@ double DrawLine(Ui::GameHudContext& context, std::int32_t x, std::int32_t y, std
     }
     else
         context.text.DrawColumns(x, y, text, style, extent.width - boxPixels, boxPixels);
-    const double rows = static_cast<double>(extent.height) / static_cast<double>(Render::ScaleY(1.0f, screen));
+    const double rows = static_cast<double>(extent.height) / static_cast<double>(Render::RatioY(screen));
     return !text.empty() && text.front() == '\n' ? rows / 2.0 : rows;
 }
 
@@ -432,7 +432,7 @@ struct TooltipText
 void DrawTheLines(Ui::GameHudContext& context, const TooltipText& box)
 {
     const TooltipLines& lines = context.hud.tooltip;
-    const double ry = Render::ScaleY(1.0f, context.sprites.Screen());
+    const double ry = Render::RatioY(context.sprites.Screen());
     const auto textX = static_cast<float>(box.left + 1);
     auto textY = static_cast<float>(box.top);
     for (std::int32_t i = 0; i < box.count; ++i)
@@ -470,8 +470,8 @@ Core::Expected<void, std::string> DrawTheTooltipBox(Ui::GameHudContext& context,
             std::format("0x5af0c5: la caja de {} renglones lee más allá de los 30 (0x7879f80)", count));
     Render::SpriteBatch& sprites = context.sprites;
     const Core::PixelSize screen = sprites.Screen();
-    const double rx = Render::ScaleX(1.0f, screen);
-    const double ry = Render::ScaleY(1.0f, screen);
+    const double rx = Render::RatioX(screen);
+    const double ry = Render::RatioY(screen);
     const TooltipMeasure measure = MeasureTheLines(context, count);
     count = measure.count;
     const auto height = static_cast<float>((static_cast<double>(measure.half) * static_cast<double>(measure.cy) * 0.5 +
@@ -542,8 +542,9 @@ Core::Expected<void, std::string> DrawTheTooltips(Ui::GameHudContext& context)
     }
     if (Kernel::ItemState* hovered = HoveredItemOf(world); hovered != nullptr)
     {
-        const bool overTheInventory = context.mouse.x >= context.hud.inventoryX && context.mouse.x < 0x280 &&
-                                      context.mouse.y >= context.hud.inventoryY && context.mouse.y < 0x1e0;
+        const bool overTheInventory =
+            context.mouse.x >= context.hud.inventoryX && context.mouse.x < Render::ReferenceWidth &&
+            context.mouse.y >= context.hud.inventoryY && context.mouse.y < Render::ReferenceHeight;
         const Models::LogicalAccess own(context.ownRecordDepth, context.random, Models::OwnRecordCloseRandoms);
         // The horse's tooltip writes its option (0x4225d0): an intermediate drawing does it on a copy.
         Kernel::ItemState projected = *hovered;

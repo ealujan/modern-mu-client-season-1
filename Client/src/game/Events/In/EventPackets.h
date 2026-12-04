@@ -8,6 +8,7 @@
 #include "Protocol/Events/Events.h"
 #include "Protocol/Outgoing.h"
 #include "Audio/SoundId.h"
+#include "Render/ReferenceScreen.h"
 
 #include <cstdint>
 #include <filesystem>
@@ -88,7 +89,7 @@ struct EventPacketContext
     const Tables::ItemTable* items = nullptr;
     // The meter and the screen of the messages (0x555190); without a meter, a message stops.
     const Render::Text::ITextMeasure* measure = nullptr;
-    Core::PixelSize screen{640, 480};
+    Core::PixelSize screen = Render::ReferenceScreen;
     // GetTickCount when applying the packet (0x40ba60).
     std::uint32_t tickCount = 0;
     // Player.bmd, the skeleton of 0x20a for 0x4ea030 from 0x5111a0; without it, that case stops.

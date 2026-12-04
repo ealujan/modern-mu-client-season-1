@@ -189,8 +189,8 @@ origin there. This plan does not add it (§4: no abstraction for a hypothetical 
 **The registry.** Two rows in `Client/tools/architecture/named-values.tsv`, because a `values=` range is one range:
 
 ```text
-reference-width	Render/ReferenceScreen.h	name=(?:Reference|Design|Virtual|Original|Screen)Width|Width640;values=640..640	home-only	The width of the 640 x 480 screen main.exe lays its 2D on. A real window size is another space.
-reference-height	Render/ReferenceScreen.h	name=(?:Reference|Design|Virtual|Original|Screen)Height|Height480;values=480..480	home-only	The height of that screen.
+reference-width	engine/Render/ReferenceScreen.h	name=(?:Reference|Design|Virtual|Original|Screen)Width|Width640;values=640..640	home-only	The width of the 640 x 480 screen main.exe lays its 2D on. A real window size is another space.
+reference-height	engine/Render/ReferenceScreen.h	name=(?:Reference|Design|Virtual|Original|Screen)Height|Height480;values=480..480	home-only	The height of that screen.
 ```
 
 Tried on `main` 57e08e8 with the home at its present path: 25 baseline rows in 16 files, and `DesignHeight = 600` of

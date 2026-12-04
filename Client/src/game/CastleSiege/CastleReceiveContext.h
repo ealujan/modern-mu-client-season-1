@@ -3,6 +3,7 @@
 #include "Core/Expected.h"
 #include "Core/PixelSize.h"
 #include "Protocol/Outgoing.h"
+#include "Render/ReferenceScreen.h"
 
 #include <functional>
 #include <filesystem>
@@ -85,7 +86,7 @@ struct CastleReceiveContext
     Core::Log& log;
     // What measures the messages (0x555190); without a measurer, whatever shows one stops with an error.
     const Render::Text::ITextMeasure* measure = nullptr;
-    Core::PixelSize screen{640, 480};
+    Core::PixelSize screen = Render::ReferenceScreen;
     // Text.bmd: 860, 1386, 1500..1527, 1609 and 1616.
     const Tables::TextTable* texts = nullptr;
     CastleSender send{};

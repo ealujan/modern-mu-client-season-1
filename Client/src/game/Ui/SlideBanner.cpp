@@ -45,8 +45,7 @@ constexpr std::int32_t ExpiringKind = -1;
 constexpr std::uint32_t ExpirySeconds = 0x3c;
 // 0x46ada0: one timeGetTime second.
 constexpr std::uint32_t Second = 1000;
-// 0x46a9c0: 640 (0x6b8cb0) and the buffer cap, 1024 (0x6b89b8).
-constexpr double DesignWidth = 640.0;
+// 0x46a9c0: the buffer cap, 1024 (0x6b89b8); the reference width is 0x6b8cb0.
 constexpr double BufferBytes = 1024.0;
 // 0x46ab30 with 4: the front chunk.
 constexpr std::size_t ChunkLetters = 4;
@@ -136,7 +135,8 @@ Core::Expected<bool, std::string> Append(SlideQueue& queue, const SlideEntry& en
     const std::int32_t space = context.measure->Measure(queue.font, " ").width;
     double spaces = BufferBytes;
     if (space != 0)
-        spaces = DesignWidth / static_cast<double>(space) * static_cast<double>(Render::ScaleX(1.0f, context.screen));
+        spaces = static_cast<double>(Render::ReferenceWidth) / static_cast<double>(space) *
+                 static_cast<double>(Render::RatioX(context.screen));
     spaces = std::min(spaces, BufferBytes);
     if (static_cast<double>(queue.text.size()) + static_cast<double>(entry.text.size()) + spaces > BufferBytes)
         return false;
@@ -150,7 +150,7 @@ void SetTheSpeed(SlideQueue& queue, float speed, Core::PixelSize screen)
 {
     if (speed <= 0.0f)
         speed = DefaultSpeed;
-    queue.maxSpeed = F32(static_cast<double>(Render::ScaleX(1.0f, screen)) * static_cast<double>(speed));
+    queue.maxSpeed = F32(static_cast<double>(Render::RatioX(screen)) * static_cast<double>(speed));
 }
 
 // 0x46add0.

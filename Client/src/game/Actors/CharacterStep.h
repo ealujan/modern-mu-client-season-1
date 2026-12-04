@@ -13,6 +13,7 @@
 #include "Terrain/GroundMarks.h"
 #include "Terrain/TerrainCulling.h"
 #include "Audio/SoundId.h"
+#include "Render/ReferenceScreen.h"
 
 #include <glm/ext/vector_float3.hpp>
 
@@ -138,7 +139,7 @@ struct CharacterStepContext
     // screen (0x557170). Without them, whoever has to speak stops.
     const Tables::TextTable* texts = nullptr;
     const Render::Text::ITextMeasure* textMeasure = nullptr;
-    Core::PixelSize screen{640, 480};
+    Core::PixelSize screen = Render::ReferenceScreen;
     // timeGetTime() (0x6b8144), in ms, which the name message of 0x6c88b0 reads (0x4fcd82 and 0x4fcd8e). Empty, the
     // one with that name stops.
     std::function<std::uint32_t()> systemTime{};

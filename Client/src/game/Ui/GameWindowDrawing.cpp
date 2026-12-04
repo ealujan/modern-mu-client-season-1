@@ -5,6 +5,7 @@
 #include "Math/X87.h"
 #include "Render/OriginalQuad.h"
 #include "Render/PackedColor.h"
+#include "Render/ReferenceScreen.h"
 #include "Render/SpriteBatch.h"
 #include "Render/SpriteVertex.h"
 #include "Render/Text/FontSet.h"
@@ -51,7 +52,6 @@ constexpr Render::Text::TextColors CloseHelpColors{.text = Render::PackedColor{0
                                                    .background = Render::PackedColor{0xff000000u}};
 // 0x5f0cd6..0x5f0cef: the title box's width, 120 · W / 640 unsigned.
 constexpr std::uint32_t TitleBoxDesignWidth = 120;
-constexpr std::uint32_t DesignWidth = 640;
 
 using Math::F32;
 using Math::Truncate;
@@ -151,8 +151,7 @@ void DrawText(Ui::GameHudContext& context, std::int32_t x, std::int32_t y, std::
 
 std::int32_t BoxWidth(const Ui::GameHudContext& context, std::uint32_t designWidth)
 {
-    const auto screenWidth = static_cast<std::uint32_t>(context.sprites.Screen().width);
-    return static_cast<std::int32_t>(screenWidth * designWidth / DesignWidth);
+    return static_cast<std::int32_t>(Render::PixelsFromReferenceX(designWidth, context.sprites.Screen()));
 }
 
 void DrawInBoxWithoutMeasure(Ui::GameHudContext& context, std::int32_t x, std::int32_t y, std::string_view text,

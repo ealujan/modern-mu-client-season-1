@@ -15,6 +15,7 @@
 #include "Ui/MessageArea.h"
 #include "Ui/MessageLog.h"
 #include "Audio/SoundId.h"
+#include "Render/ReferenceScreen.h"
 #include "Chat/ChatRuntime.h"
 #include "Ui/GameUiState.h"
 #include "Kernel/PersonalShopState.h"
@@ -41,8 +42,6 @@ using Kernel::PlayerKind;
 using Kernel::NpcKind;
 // 0x557797: the owner's +0x376 to fill the whisper target.
 constexpr std::uint16_t WhisperableWord376 = 0xff;
-constexpr std::int32_t Width640 = 640;
-constexpr std::int32_t Height480 = 480;
 
 // Up to the first '\0', as strlen, strcpy and strcmp read it.
 std::string_view CString(std::string_view text)
@@ -355,11 +354,11 @@ Core::Expected<void, std::string> StepTheChatBubbles(Kernel::WorldState& world, 
         if (input.screen.width <= 0 || input.screen.height <= 0)
             continue;
         // 0x557722..0x557738: the width and the height go to 640 × 480 with an unsigned division.
-        const auto right = static_cast<std::int32_t>(static_cast<std::uint32_t>(bubble.width * Width640) /
-                                                     static_cast<std::uint32_t>(input.screen.width)) +
+        const auto right = static_cast<std::int32_t>(
+                               Render::ReferenceFromPixelsX(static_cast<std::uint32_t>(bubble.width), input.screen)) +
                            bubble.x;
-        const auto bottom = static_cast<std::int32_t>(static_cast<std::uint32_t>(bubble.height * Height480) /
-                                                      static_cast<std::uint32_t>(input.screen.height)) +
+        const auto bottom = static_cast<std::int32_t>(
+                                Render::ReferenceFromPixelsY(static_cast<std::uint32_t>(bubble.height), input.screen)) +
                             bubble.y;
         if (input.mouseX < bubble.x || input.mouseX >= right || input.mouseY < bubble.y || input.mouseY >= bottom)
             continue;

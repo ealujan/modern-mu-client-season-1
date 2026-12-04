@@ -37,6 +37,7 @@
 #include "Terrain/TerrainState.h"
 #include "Sound/SoundIds.h"
 #include "Audio/SoundId.h"
+#include "Render/ReferenceScreen.h"
 
 #include <cstddef>
 #include <cstdint>
@@ -145,7 +146,7 @@ Core::Expected<void, std::string> AddTheWelcomeLine(const Kernel::WorldEntryReso
             std::string("0x4c4b38 y 0x4c7c26: Text.bmd no ofrece el nombre del mapa o el 484 de la bienvenida"));
     std::string line(*name);
     line += *welcome;
-    const Core::PixelSize screen = resources.screen ? resources.screen() : Core::PixelSize{640, 480};
+    const Core::PixelSize screen = resources.screen ? resources.screen() : Render::ReferenceScreen;
     return Chat::AddGameMessage(resources.world, runtime.chat, *resources.textMeasure, screen, {}, line,
                                 Ui::SystemMessage);
 }

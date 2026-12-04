@@ -568,7 +568,7 @@ Core::Expected<void, std::string> DrawTheMarkEditor(Ui::GameHudContext& context,
 // 0x5542f0(x, y, text, box, 2, 0): the text centered in the box (0x467060 in mode 2), without measuring.
 void DrawInTheBox(Ui::GameHudContext& context, std::int32_t x, std::int32_t y, std::string_view text)
 {
-    const auto rx = static_cast<double>(Render::ScaleX(1.0f, context.sprites.Screen()));
+    const auto rx = static_cast<double>(Render::RatioX(context.sprites.Screen()));
     const std::int32_t box = Truncate(rx * TextBox);
     if (text.empty() && box == 0)
         return;

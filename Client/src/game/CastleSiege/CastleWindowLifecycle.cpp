@@ -19,6 +19,7 @@
 #include "Ui/PanelRegistry.h"
 #include "Sound/SoundIds.h"
 #include "Audio/SoundId.h"
+#include "Render/ReferenceScreen.h"
 
 #include <cstddef>
 #include <cstdint>
@@ -39,13 +40,13 @@ struct CastleWindowServices
 {
     const Render::Text::ITextMeasure* measure = nullptr;
     const Tables::TextTable* texts = nullptr;
-    Core::PixelSize screen{640, 480};
+    Core::PixelSize screen = Render::ReferenceScreen;
 };
 
 CastleWindowServices ServicesOf(const Render::Text::ITextMeasure* measure, const Tables::TextTable* texts,
                                 const std::function<Core::PixelSize()>& screen)
 {
-    return {.measure = measure, .texts = texts, .screen = screen ? screen() : Core::PixelSize{640, 480}};
+    return {.measure = measure, .texts = texts, .screen = screen ? screen() : Render::ReferenceScreen};
 }
 
 Core::Expected<void, std::string> Warn(Kernel::WorldState& world, Chat::ChatRuntime& chat,

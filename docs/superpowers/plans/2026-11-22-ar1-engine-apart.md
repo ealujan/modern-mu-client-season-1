@@ -456,6 +456,9 @@ takes the home's name as its initializer. Role names (`Fade`, `Growth`) are not 
 another value. Gate: the behavior golden in Debug and `math-release` on Linux and Windows, and the reference gives the
 same numbers. The registry's `number` space becomes `home-only`.
 
+The 640 x 480 reference screen and its integer conversions get their home in `engine/Render` by their own plan, the
+[reference screen plan](2026-11-25-reference-screen.md).
+
 ### Task 5d: every map has its name
 
 PR `refactor(AR1.1): name every map in Maps/MapId.h`, branch `refactor/ar1.1-map-names`. After Task 5 (Emanuel,

@@ -3,6 +3,7 @@
 #include "Core/PixelSize.h"
 #include "Protocol/Events/Events.h"
 #include "Render/PackedColor.h"
+#include "Render/ReferenceScreen.h"
 #include "Render/SpriteBatch.h"
 #include "Render/SpriteVertex.h"
 #include "Render/Text/FontSet.h"
@@ -240,9 +241,8 @@ void DrawTheMessageArea(const MessageAreaState& area, MessageFrameState& frame, 
         frame.widths[static_cast<std::size_t>(index)] = extent.width;
         // The mouse over another's row, with the chat open: the text and the background swap three draws out of six.
         // The width goes to 640 with cx · 640 / W in unsigned 32 bits.
-        const std::uint32_t right = screen.width > 0 ? static_cast<std::uint32_t>(extent.width) * 640u /
-                                                           static_cast<std::uint32_t>(screen.width)
-                                                     : static_cast<std::uint32_t>(extent.width);
+        const auto width = static_cast<std::uint32_t>(extent.width);
+        const std::uint32_t right = screen.width > 0 ? Render::ReferenceFromPixelsX(width, screen) : width;
         if (view.mouseX >= 0 && view.mouseX < static_cast<std::int32_t>(right) && y <= view.mouseY &&
             view.mouseY < y + RowHeight && view.chatOpen && view.heroSafeZone && row.name != view.heroName &&
             frame.areaBlink % 6 < 3)

@@ -5,6 +5,7 @@
 #include "Maps/MapId.h"
 #include "Render/ModelBatch.h"
 #include "Render/Pass3D.h"
+#include "Render/ReferenceScreen.h"
 #include "Terrain/TerrainCells.h"
 
 #include <glm/ext/matrix_float4x4.hpp>
@@ -66,7 +67,7 @@ struct TerrainPolygonInput
     glm::vec3 translation{};
     glm::vec2 objectPosition{};
     float cameraYaw = 0.0f;
-    std::int32_t worldWidth = 640;
+    std::int32_t worldWidth = Render::ReferenceWidth;
     bool webzenProfile = false;
     bool webzenYaw = false;
 };
@@ -106,7 +107,7 @@ TerrainPolygonOf(const TerrainPolygonInput& input, std::int32_t effectiveLevel);
 // 0x5bb8d0. A wrapper of level 0 with both predicates false: it also uses hero as selector 30/5. Other keeps the
 // legacy sentinel of arrays+0; no hidden state.
 [[nodiscard]] GAME_API TerrainPolygon TerrainPolygonOf(CullingScene scene, std::uint8_t map, const glm::vec3& hero,
-                                                       float cameraYaw, int screenWidth = 640);
+                                                       float cameraYaw, int screenWidth = Render::ReferenceWidth);
 
 // 0x5fba90(x, y, margin): passes if all four sides give more than `margin`.
 [[nodiscard]] GAME_API bool PolygonContains(const TerrainPolygon& polygon, double x, double y, double margin);

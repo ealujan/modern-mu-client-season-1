@@ -140,7 +140,7 @@ Core::Expected<void, std::string> StepTheHero(GameFrame& frame)
 {
     const Input::InputState& input = *frame.input;
     Kernel::WorldState& world = *frame.context.world;
-    const Ui::Point mouse = Ui::MouseIn640x480(input, frame.screen);
+    const Ui::Point mouse = Ui::MouseInReferenceUnits(input, frame.screen);
     const auto ticks = frame.context.clock
                            ? std::chrono::duration_cast<std::chrono::milliseconds>(frame.context.clock->Now()).count()
                            : 0;

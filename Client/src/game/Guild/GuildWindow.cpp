@@ -179,7 +179,7 @@ Core::Expected<std::string_view, std::string> TextOf(const Tables::TextTable* te
 // 0x5542f0(x, y, text, _ftol(rx · 52), 2, 0): the text centered in the box (0x467060 in mode 2), without measuring.
 void DrawInTheTabBox(Ui::GameHudContext& context, std::int32_t x, std::int32_t y, std::string_view text)
 {
-    const auto rx = static_cast<double>(Render::ScaleX(1.0f, context.sprites.Screen()));
+    const auto rx = static_cast<double>(Render::RatioX(context.sprites.Screen()));
     const std::int32_t box = Truncate(rx * TabTextBox);
     if (text.empty() && box == 0)
         return;

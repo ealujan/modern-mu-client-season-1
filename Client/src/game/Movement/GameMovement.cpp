@@ -3,6 +3,8 @@
 #include "Actors/ActorName.h"
 #include "Core/Expected.h"
 #include "Core/PixelPoint.h"
+#include "Core/PixelSize.h"
+#include "Render/ReferenceScreen.h"
 #include "Crt/CrtRandom.h"
 #include "Items/ItemsState.h"
 #include "Tables/PlayerModels.h"
@@ -211,18 +213,16 @@ std::uint8_t ReadCell(std::uint8_t& depth, std::uint8_t cell, Crt::CrtRandom& ra
 std::pair<std::int32_t, std::int32_t> EventWindowCursor(std::int32_t mouseX, std::int32_t mouseY, std::int32_t width,
                                                         std::int32_t height)
 {
-    constexpr std::uint64_t DivideBy480 = 0x88888889u; // >> 40
-    constexpr std::int64_t DivideBy260 = 0x7e07e07f;   // >> 39
-    constexpr std::uint64_t DivideBy640 = 0xcccccccdu; // >> 41
-    constexpr std::uint32_t Width640 = 640;
-    const auto rows = static_cast<std::uint32_t>(height) * static_cast<std::uint32_t>(mouseY);
-    const auto y = static_cast<std::int32_t>((rows * DivideBy480) >> 40u);
-    const auto scaled = static_cast<std::int32_t>(static_cast<std::uint32_t>(mouseX) * Width640);
+    constexpr std::int64_t DivideBy260 = 0x7e07e07f; // >> 39
+    const Core::PixelSize screen{width, height};
+    const auto y = static_cast<std::int32_t>(Render::PixelsFromReferenceY(static_cast<std::uint32_t>(mouseY), screen));
+    const auto scaled = static_cast<std::int32_t>(static_cast<std::uint32_t>(mouseX) *
+                                                  static_cast<std::uint32_t>(Render::ReferenceWidth));
     auto quotient = static_cast<std::int32_t>((static_cast<std::int64_t>(scaled) * DivideBy260) >> 39);
     if (quotient < 0)
         ++quotient;
-    const auto columns = static_cast<std::uint32_t>(quotient) * static_cast<std::uint32_t>(width);
-    const auto x = static_cast<std::int32_t>((columns * DivideBy640) >> 41u);
+    const auto x =
+        static_cast<std::int32_t>(Render::PixelsFromReferenceX(static_cast<std::uint32_t>(quotient), screen));
     return {x, y};
 }
 

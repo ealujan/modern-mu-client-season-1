@@ -103,7 +103,7 @@ struct GameHudContext
     // The frame's GetTickCount (Kernel::TickCountMs), read by the events' countdown (0x40bab0) and Crywolf's interface
     // clock (0x437410 and 0x437426), which MuRet also gives for the timeGetTime() of 0x63b0e3 (0x430180).
     std::uint32_t tickCount = 0;
-    // 0x7d3682c and 0x7d36828, in 640 × 480 (Ui::MouseIn640x480).
+    // 0x7d3682c and 0x7d36828, in 640 × 480 (Ui::MouseInReferenceUnits).
     Ui::Point mouse{};
     // 0x7d36874
     bool leftDown = false;

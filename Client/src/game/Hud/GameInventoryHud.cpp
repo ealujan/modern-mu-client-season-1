@@ -11,6 +11,7 @@
 #include "Models/LogicalAccess.h"
 #include "Render/OriginalQuad.h"
 #include "Render/PackedColor.h"
+#include "Render/ReferenceScreen.h"
 #include "Render/SpriteBatch.h"
 #include "Render/SpriteVertex.h"
 #include "Render/Text/FontSet.h"
@@ -268,8 +269,9 @@ Core::Expected<void, std::string> DrawTheInventoryTitle(Ui::GameHudContext& cont
     auto title = TextOf(context, InventoryTitleText, "0x5f241c");
     if (!title.HasValue())
         return Core::Unexpected(title.Error());
-    const auto screenWidth = static_cast<std::uint32_t>(context.sprites.Screen().width);
-    DrawTextCenteredInBox(context, x + 0x23, y + 0xc, title.Value(), static_cast<int>(screenWidth * 120u / 640u));
+    // 0x5f240b..0x5f2446: 120 · W, MUL and SHR 9.
+    DrawTextCenteredInBox(context, x + 0x23, y + 0xc, title.Value(),
+                          static_cast<int>(Render::PixelsFromReferenceX(120u, context.sprites.Screen())));
     return {};
 }
 
@@ -1124,7 +1126,6 @@ constexpr std::int32_t StatusTop = 0x30;
 constexpr std::int32_t StatusTextTop = 0x32;
 constexpr float StatusWidth = 150.0f;
 constexpr std::int32_t StatusGap = 2;
-constexpr std::uint32_t DesignWidth = 640;
 constexpr Color OpenStatusColor{0.1f, 0.8f, 0.1f, 0.6f};
 constexpr Color ClosedStatusColor{0.6f, 0.0f, 0.0f, 0.8f};
 constexpr Render::PackedColor OpenStatusText{0xbe000000u};
@@ -1212,7 +1213,8 @@ Core::Expected<void, std::string> DrawTheShopStatus(Ui::GameHudContext& context,
         return Core::Unexpected(std::string("0x5f314e: el alto de la franja de la tienda sin pantalla (DIV por 0)"));
     sprites.SetColor(open ? OpenStatusColor : ClosedStatusColor);
     const auto step = static_cast<std::uint32_t>(Render::Text::FontStepFor(sprites.Screen().width));
-    const auto height = static_cast<std::int32_t>(step * DesignWidth / screenWidth) + StatusGap;
+    // 0x5f3148..0x5f314e: the step times 640, DIV by the width.
+    const auto height = static_cast<std::int32_t>(Render::ReferenceFromPixelsX(step, sprites.Screen())) + StatusGap;
     sprites.ColorQuad(static_cast<float>(x + StatusLeft), static_cast<float>(y + StatusTop), StatusWidth,
                       static_cast<float>(height));
     sprites.SetColor(White);

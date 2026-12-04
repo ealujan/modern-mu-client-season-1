@@ -6,6 +6,7 @@
 #include "Protocol/Outgoing.h"
 #include "Render/Text/IGlyphRasterizer.h"
 #include "Ui/OldWindows.h"
+#include "Render/ReferenceScreen.h"
 
 #include <cstddef>
 #include <string>
@@ -74,7 +75,7 @@ struct FriendsOpenContext
     Crt::CrtRandom& random;
     // What the level message is measured with; without a measurer, the message cuts.
     const Render::Text::ITextMeasure* measure = nullptr;
-    Core::PixelSize screen{640, 480};
+    Core::PixelSize screen = Render::ReferenceScreen;
     const Tables::TextTable* texts = nullptr;
 };
 

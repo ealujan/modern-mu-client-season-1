@@ -410,7 +410,7 @@ Core::Expected<void, std::string> DrawTheGuildPositions(Ui::GameHudContext& cont
     const std::int32_t y = positions.y;
     // 0x64f1ef: 0x620a00(1).
     sprites.SetBlend(BlendMode::Alpha);
-    const auto rx = static_cast<double>(Render::ScaleX(1.0f, sprites.Screen()));
+    const auto rx = static_cast<double>(Render::RatioX(sprites.Screen()));
     const std::int32_t box = Truncate(rx * PositionsTextBox);
     const std::int32_t left = x + PositionsLeft;
     Ui::WindowDrawing::DrawTheFrame(sprites, static_cast<float>(left), static_cast<float>(y + AssistantFrameTop),

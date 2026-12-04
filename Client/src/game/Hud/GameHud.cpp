@@ -288,8 +288,7 @@ void DrawTheMapBanner(Frame& frame)
     sprites.SetBlend(BlendMode::Alpha);
     sprites.SetColor(Color{1.0f, 1.0f, 1.0f, banner.alpha});
     const Core::PixelSize screen = sprites.Screen();
-    const MapBannerQuad at =
-        MapBannerQuadOf(frame.panels.WorldWidth(), Render::ScaleX(1.0f, screen), Render::ScaleY(1.0f, screen));
+    const MapBannerQuad at = MapBannerQuadOf(frame.panels.WorldWidth(), Render::RatioX(screen), Render::RatioY(screen));
     sprites.Quad(Render::OriginalQuad{.slot = Render::TextureSlot{MapBannerSlot},
                                       .x = at.x,
                                       .y = at.y,

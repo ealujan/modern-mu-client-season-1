@@ -46,6 +46,7 @@
 #include "Kernel/PersonalShopState.h"
 #include "Tables/PlayerActions.h"
 #include "Tables/ItemCode.h"
+#include "Render/ReferenceScreen.h"
 
 #include <algorithm>
 #include <array>
@@ -999,7 +1000,7 @@ InventoryServices InventoryServicesOf(const Kernel::WorldEntryResources& resourc
                 return Core::Unexpected(std::format("sin el texto {} de Text.bmd", index));
             if (resources.textMeasure == nullptr)
                 return Core::Unexpected(std::string("sin el medidor de los textos"));
-            const Core::PixelSize screen = resources.screen ? resources.screen() : Core::PixelSize{640, 480};
+            const Core::PixelSize screen = resources.screen ? resources.screen() : Render::ReferenceScreen;
             return Chat::AddGameMessage(resources.world, Kernel::ChatOf(resources), *resources.textMeasure, screen, {},
                                         *text, type);
         },
@@ -1009,7 +1010,7 @@ InventoryServices InventoryServicesOf(const Kernel::WorldEntryResources& resourc
         {
             if (resources.textMeasure == nullptr)
                 return Core::Unexpected(std::string("sin el medidor de los textos"));
-            const Core::PixelSize screen = resources.screen ? resources.screen() : Core::PixelSize{640, 480};
+            const Core::PixelSize screen = resources.screen ? resources.screen() : Render::ReferenceScreen;
             return Chat::AddGameMessage(resources.world, Kernel::ChatOf(resources), *resources.textMeasure, screen, {},
                                         text, type);
         },

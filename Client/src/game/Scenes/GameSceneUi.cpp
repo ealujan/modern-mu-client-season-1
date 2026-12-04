@@ -65,7 +65,7 @@ Core::Expected<void, std::string> StepTheDialogs(GameFrame& frame)
     if (frame.context.world == nullptr || frame.context.cloth == nullptr)
         return {};
     // The mouse messages the WndProc handled before this turn of the WinMain loop.
-    const Ui::Point mouse = Ui::MouseIn640x480(input, frame.screen);
+    const Ui::Point mouse = Ui::MouseInReferenceUnits(input, frame.screen);
     const Input::MouseMessageState& mouseMessages = input.MouseMessages();
     Kernel::LatchTheLeftRelease(frame.context.world->Mouse(), mouseMessages.leftPress, mouseMessages.leftRelease,
                                 mouseMessages.leftDown, mouse.x, mouse.y);
@@ -109,7 +109,7 @@ Core::Expected<void, std::string> StepTheDialogs(GameFrame& frame)
 Core::Expected<void, std::string> StepTheUi(GameFrame& frame)
 {
     const Input::InputState& input = *frame.input;
-    const Ui::Point mouse = Ui::MouseIn640x480(input, frame.screen);
+    const Ui::Point mouse = Ui::MouseInReferenceUnits(input, frame.screen);
     SceneUiRequests requests(frame.session, frame.context.log, frame.context.dataRoot);
     const Chat::GameChatContext chat = ChatContext(frame);
     const Items::InventoryServices inventory = InventoryContext(frame);

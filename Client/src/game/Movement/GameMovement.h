@@ -11,6 +11,7 @@
 #include "Protocol/Movement/Movement.h"
 #include "Protocol/Outgoing.h"
 #include "Actors/ActionSend.h"
+#include "Render/ReferenceScreen.h"
 
 #include <glm/ext/vector_float3.hpp>
 
@@ -132,7 +133,7 @@ struct HeroMovementContext
     // 0x555190, for those notices: the text measure and the screen. Without a measure, they stop. The screen is also
     // the one for SendMove's SetCursorPos with 0x78abb00 (CL9 milestone 11).
     const Render::Text::ITextMeasure* measure = nullptr;
-    Core::PixelSize screen{640, 480};
+    Core::PixelSize screen = Render::ReferenceScreen;
     // The base library for the actions of transformed characters that are not in AssetsState::fauna.
     const Models::IModelLibrary* models = nullptr;
     // 0x599ef0 → 0x61c210/0x61c170: options and macros before entering Castle Siege or Land of Trial.

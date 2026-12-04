@@ -47,6 +47,7 @@
 #include "FrontEnd/SelectionBar.h"
 #include "Terrain/TerrainCells.h"
 #include "Terrain/TerrainCulling.h"
+#include "Render/ReferenceScreen.h"
 
 #include <array>
 #include <cstddef>
@@ -360,7 +361,7 @@ private:
     // The one under the mouse on the last step, which carries the outline: like the DAT_006c8e30 that 0x59ec80 leaves
     // for the next frame.
     std::optional<std::uint8_t> m_hovered;
-    Core::PixelSize m_screen{640, 480};
+    Core::PixelSize m_screen = Render::ReferenceScreen;
     // The steps since entering: the double click's clock.
     std::uint64_t m_steps = 0;
     std::optional<Kernel::SceneId> m_next;

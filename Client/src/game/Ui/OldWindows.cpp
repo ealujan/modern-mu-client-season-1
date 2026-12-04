@@ -12,6 +12,7 @@
 #include "Ui/OldWindowSteps.h"
 #include "Sound/SoundIds.h"
 #include "Audio/SoundId.h"
+#include "Render/ReferenceScreen.h"
 
 #include <algorithm>
 #include <cstddef>
@@ -37,8 +38,8 @@ constexpr std::uint8_t F5Key = 0x74;
 constexpr std::uint8_t F6Key = 0x75;
 constexpr std::uint8_t EnterKey = 0x0d;
 // Bounds dragging and resizing (0x492ac0) and the cascade (0x48ee60).
-constexpr std::int32_t ScreenWidth = 0x280;
-constexpr std::int32_t ScreenHeight = 0x1e0;
+using Render::ReferenceHeight;
+using Render::ReferenceWidth;
 // 0x492ac0: the title bar buttons are 9 × 9 at y + 8, the cross at x + w − 0x10, the stretch one at x + w − 0x1b and
 // the minimize one at the same place or, with the stretch one, at x + w − 0x26; the resize corners, 7 at the top left
 // and 10 at the bottom right, and the drag bar, 0x14 tall.
@@ -770,10 +771,10 @@ void ResizeFromTheBottomRight(OldWindow& window, const OldWindowStepView& view)
     OldWindowBase& base = window.base;
     OldFrame& frame = window.frame;
     std::int32_t width = 0;
-    if (base.width - frame.grabX + base.x + view.mouseX < ScreenWidth + 1)
+    if (base.width - frame.grabX + base.x + view.mouseX < ReferenceWidth + 1)
         width = base.width - frame.grabX + view.mouseX;
     else
-        width = ScreenWidth - base.x;
+        width = ReferenceWidth - base.x;
     base.width = width;
     if (width < frame.minWidth)
         base.width = frame.minWidth;
@@ -781,10 +782,10 @@ void ResizeFromTheBottomRight(OldWindow& window, const OldWindowStepView& view)
         frame.grabX = view.mouseX;
     else
         base.width = frame.maxWidth;
-    if (base.height - frame.grabY + base.y + view.mouseY < ScreenHeight + 1)
+    if (base.height - frame.grabY + base.y + view.mouseY < ReferenceHeight + 1)
         base.height = base.height - frame.grabY + view.mouseY;
     else
-        base.height = ScreenHeight - base.y;
+        base.height = ReferenceHeight - base.y;
     if (base.height < frame.minHeight)
     {
         base.height = frame.minHeight;
@@ -906,17 +907,17 @@ void DragTheWindow(OldWindow& window, const OldWindowStepView& view)
     const std::int32_t x = base.x - frame.grabX + view.mouseX;
     if (x < 0)
         base.x = 0;
-    else if (base.x - frame.grabX + base.width + view.mouseX < ScreenWidth + 1)
+    else if (base.x - frame.grabX + base.width + view.mouseX < ReferenceWidth + 1)
         base.x = x;
     else
-        base.x = ScreenWidth - base.width;
+        base.x = ReferenceWidth - base.width;
     const std::int32_t y = base.y - frame.grabY + view.mouseY;
     if (y < 0)
         base.y = 0;
-    else if (base.y - frame.grabY + base.height + view.mouseY < ScreenHeight + 1)
+    else if (base.y - frame.grabY + base.height + view.mouseY < ReferenceHeight + 1)
         base.y = y;
     else
-        base.y = ScreenHeight - base.height;
+        base.y = ReferenceHeight - base.height;
     frame.grabX = view.mouseX;
     frame.grabY = view.mouseY;
 }
@@ -1433,11 +1434,11 @@ bool CascadeThePlace(const OldWindowManager& manager, const OldWindowBase& base,
         const OldWindowBase& other = it->second.base;
         if (other.x != x || other.y != y)
             continue;
-        if (base.width + x + CascadeStep <= ScreenWidth)
+        if (base.width + x + CascadeStep <= ReferenceWidth)
             x += CascadeStep;
-        if (base.height + y + CascadeStep <= ScreenHeight)
+        if (base.height + y + CascadeStep <= ReferenceHeight)
             y += CascadeStep;
-        if (base.width + x + CascadeStep > ScreenWidth && base.height + y + CascadeStep > ScreenHeight)
+        if (base.width + x + CascadeStep > ReferenceWidth && base.height + y + CascadeStep > ReferenceHeight)
         {
             const std::int32_t rest = y % CascadeWrap;
             if (rest == CascadeGiveUp)

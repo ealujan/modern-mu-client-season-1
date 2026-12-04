@@ -4,6 +4,7 @@
 #include "Input/InputState.h"
 #include "Input/Key.h"
 #include "Render/OriginalQuad.h"
+#include "Render/ReferenceScreen.h"
 #include "Render/SpriteBatch.h"
 #include "Render/SpriteVertex.h"
 #include "Ui/Widget.h"
@@ -29,29 +30,18 @@ std::uint32_t LowWordOf(float value)
     const double bounded = pixel < Lowest ? Lowest : (pixel > Highest ? Highest : pixel);
     return static_cast<std::uint32_t>(static_cast<std::int32_t>(bounded)) & 0xffffU;
 }
-
-// `word` · `logical` / `size`, like the IMUL and unsigned DIV at 0x4b3597..0x4b359f.
-int ScaledTo(std::uint32_t word, std::uint32_t logical, int size)
-{
-    if (size <= 0)
-    {
-        return 0;
-    }
-    return static_cast<int>(word * logical / static_cast<std::uint32_t>(size));
-}
 } // namespace
 
-Point MouseIn640x480(const Input::InputState& input, Core::PixelSize screen)
+Point MouseInReferenceUnits(const Input::InputState& input, Core::PixelSize screen)
 {
-    constexpr std::uint32_t Width640 = 640;
-    constexpr std::uint32_t Height480 = 480;
     const std::uint32_t x = LowWordOf(input.MouseX());
     const std::uint32_t y = LowWordOf(input.MouseY());
     if (screen.width <= 0 || screen.height <= 0)
     {
         return Point{};
     }
-    return Point{ScaledTo(x, Width640, screen.width), ScaledTo(y, Height480, screen.height)};
+    return Point{static_cast<int>(Render::ReferenceFromPixelsX(x, screen)),
+                 static_cast<int>(Render::ReferenceFromPixelsY(y, screen))};
 }
 
 Render::OriginalQuad CursorQuad(Point mouse, bool leftDown)
@@ -77,6 +67,6 @@ void DrawGameCursor(Render::SpriteBatch& sprites, const Input::InputState& input
 {
     sprites.SetBlend(Render::BlendMode::Alpha);
     sprites.SetColor(Render::Color{});
-    sprites.Quad(CursorQuad(MouseIn640x480(input, screen), input.IsDown(Input::MouseButton::Left)));
+    sprites.Quad(CursorQuad(MouseInReferenceUnits(input, screen), input.IsDown(Input::MouseButton::Left)));
 }
 } // namespace Client::Ui

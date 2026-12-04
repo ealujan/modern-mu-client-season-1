@@ -376,7 +376,7 @@ public:
         Keep(DrawTheTooltipBox(m_context, m_x, m_layout.rowY, written.next, 0, RightAlignedMode, 0));
         const Core::PixelSize screen = m_context.sprites.Screen();
         const Render::Text::TextExtent extent = m_context.text.Measure(m_context.hud.dcFont, sample);
-        m_x += Truncate(static_cast<double>(extent.width) / static_cast<double>(Render::ScaleX(1.0f, screen)));
+        m_x += Truncate(static_cast<double>(extent.width) / static_cast<double>(Render::RatioX(screen)));
         written.next -= last + 1;
     }
 

@@ -7,6 +7,7 @@
 #include "Tables/MoveRequirements.h"
 #include "Models/LogicalAccess.h"
 #include "Render/PackedColor.h"
+#include "Render/ReferenceScreen.h"
 #include "Render/SpriteBatch.h"
 #include "Render/SpriteVertex.h"
 #include "Render/Text/FontSet.h"
@@ -100,7 +101,7 @@ MoveColumns ColumnsOf(std::int32_t screenWidth)
 std::int32_t RowOf(Core::PixelSize screen)
 {
     const auto step = static_cast<std::uint32_t>(Render::Text::FontStepFor(screen.width));
-    return static_cast<std::int32_t>(step * 640u / static_cast<std::uint32_t>(screen.width));
+    return static_cast<std::int32_t>(Render::ReferenceFromPixelsX(step, screen));
 }
 
 struct MoveCheck

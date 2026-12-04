@@ -54,6 +54,7 @@
 #include "Ui/Notices.h"
 #include "FrontEnd/OptionsWindow.h"
 #include "FrontEnd/ServerListWindow.h"
+#include "Render/ReferenceScreen.h"
 
 #include <glm/ext/vector_float3.hpp>
 
@@ -423,7 +424,7 @@ private:
     bool m_sawTheAddress = false;
     // The last frame's screen: the windows place themselves and read the mouse with it. Until the first, the reference
     // one.
-    Core::PixelSize m_screen{640, 480};
+    Core::PixelSize m_screen = Render::ReferenceScreen;
     bool m_quit = false;
     // Who creates the joints of the character's draw (0x530860).
     Session::CharacterDrawHooks m_characterDrawHooks;

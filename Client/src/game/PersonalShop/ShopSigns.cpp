@@ -3,6 +3,7 @@
 #include "Core/Expected.h"
 #include "Core/PixelSize.h"
 #include "Render/PackedColor.h"
+#include "Render/ReferenceScreen.h"
 #include "Render/SpriteBatch.h"
 #include "Render/Text/FontSet.h"
 #include "Render/Text/IGlyphRasterizer.h"
@@ -41,8 +42,6 @@ using Render::Text::FontKind;
 
 // 0x452131: 60 (0x6b86cc) above the owner's top, like the bubble.
 constexpr double AboveTheTop = 60.0;
-constexpr std::int32_t DesignWidth = 640;
-constexpr std::int32_t DesignHeight = 480;
 // 0x452191..0x4521a3: lea esi·9 and shl 2, 36 rows of 480 higher.
 constexpr std::int32_t RaisedRows = 36;
 // 0x451f5f: against the right edge, 4 further in.
@@ -80,12 +79,6 @@ std::int32_t Add(std::int32_t a, std::int32_t b)
 std::int32_t Subtract(std::int32_t a, std::int32_t b)
 {
     return Wrapped(Bits(a) - Bits(b));
-}
-
-// 32-bit IMUL and the signed division by the constant (the mul by the magic number, which truncates toward 0).
-std::int32_t Scaled(std::int32_t value, std::int32_t factor, std::int32_t divisor)
-{
-    return Wrapped(Bits(value) * Bits(factor)) / divisor;
 }
 
 std::int32_t Width(const Render::Text::ITextMeasure& measure, FontKind font, std::string_view text)
@@ -195,10 +188,10 @@ Core::Expected<Ui::Point, std::string> PlaceTheShopSign(const Kernel::GameProjec
     if (!projected.HasValue())
         return Core::Unexpected(projected.Error());
     // 0x45214b..0x45217f: x · W / 640 minus half the width (cdq, sub and sar, toward 0).
-    const std::int32_t x = Subtract(Scaled(screen.width, projected.Value().x, DesignWidth), width / 2);
+    const std::int32_t x = Subtract(Render::SignedPixelsFromReferenceX(projected.Value().x, screen), width / 2);
     // 0x452181..0x4521b8: y · H / 480 minus 36 · H / 480.
-    const std::int32_t y = Subtract(Scaled(screen.height, projected.Value().y, DesignHeight),
-                                    Scaled(screen.height, RaisedRows, DesignHeight));
+    const std::int32_t y = Subtract(Render::SignedPixelsFromReferenceY(projected.Value().y, screen),
+                                    Render::SignedPixelsFromReferenceY(RaisedRows, screen));
     return Ui::Point{.x = x, .y = y};
 }
 
@@ -250,7 +243,7 @@ Ui::Point ShopSignRowAt(Ui::Point at, std::int32_t width, std::int32_t rows, Cor
     // 0x452eda..0x452f12: the cap is the bar's line, and y stays on it.
     if (at.y < 0)
         at.y = 0;
-    const std::int32_t limit = Subtract(screen.height, Scaled(screen.height, BarRows, DesignHeight));
+    const std::int32_t limit = Subtract(screen.height, Render::SignedPixelsFromReferenceY(BarRows, screen));
     if (Bits(Add(rows, at.y)) > Bits(limit))
         at.y = limit;
     return at;

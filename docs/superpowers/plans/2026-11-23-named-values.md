@@ -294,6 +294,9 @@ numeric name with another value (`FullTurn` 720, `Third` for 0.3). Gate: the beh
 on Linux and Windows; the reference gives the same numbers. The registry's `number` space becomes `home-only`; what
 stays in its baseline (the negatives, the original's π and the numeric names with another meaning) is AR6's sweep.
 
+The 640 x 480 reference screen is the `reference-width` and `reference-height` spaces, home-only in
+`engine/Render/ReferenceScreen.h`; its sites move there by the [reference screen plan](2026-11-25-reference-screen.md).
+
 ### Task 5: one opcode list per server (AR2.1)
 
 Inside AR2.1's design PR. Create `Client/src/Protocol/Opcodes.h` (`game/Protocol`): every GameServer head code once,

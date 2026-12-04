@@ -678,8 +678,8 @@ Render::Pass3D PortraitPass(Core::PixelSize screen, const Ui::OldWindowBase& bas
     // 0x6b86b0.
     constexpr double HorseDrop = 50.0;
     constexpr std::uint16_t DarkHorsePet = 0x1c16;
-    const double rx = static_cast<double>(Render::ScaleX(1.0f, screen));
-    const double ry = static_cast<double>(Render::ScaleY(1.0f, screen));
+    const double rx = static_cast<double>(Render::RatioX(screen));
+    const double ry = static_cast<double>(Render::RatioY(screen));
     // 0x4957bd..0x4957fc: _ftol truncates toward 0.
     const auto x = static_cast<int>(static_cast<double>(base.x) * rx);
     const auto y = static_cast<int>(static_cast<double>(base.y) * ry);
@@ -887,7 +887,7 @@ Core::Expected<void, std::string> DrawThePortraitHelp(const Ui::OldPortraitPart&
         ++lines.next;
     }
     // 0x497ef1..0x497f3f: GetTextExtentPoint32A with "Z" (0x6c7af8) and the DC's font, cy / ry truncated.
-    const double ry = static_cast<double>(Render::ScaleY(1.0f, sprites.Screen()));
+    const double ry = static_cast<double>(Render::RatioY(sprites.Screen()));
     const auto rowHeight =
         static_cast<std::int32_t>(static_cast<double>(hud.text.Measure(hud.hud.dcFont, "Z").height) / ry);
     constexpr std::int32_t RowGap = 2;

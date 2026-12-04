@@ -5,6 +5,7 @@
 #include "Kernel/HudState.h"
 #include "Tables/ItemTable.h"
 #include "Render/PackedColor.h"
+#include "Render/ReferenceScreen.h"
 #include "Render/SpriteBatch.h"
 #include "Render/SpriteVertex.h"
 #include "Render/Text/FontSet.h"
@@ -64,7 +65,6 @@ constexpr TextColors EndColors{.text = Render::PackedColor{0xffc8e6ffu},
 // A type's model (0x212, as in 0x608350) and the text's y, 15 higher (0x5bb850 and 0x5bb873).
 constexpr std::int32_t ModelBase = Tables::FirstItemModel;
 constexpr std::int32_t NameRise = 15;
-constexpr std::uint32_t DesignWidth = 640;
 // The entry's +8: the level (>> 3, & 0xf), the skill (0x80), the luck (4) and the option (3). +0x1f: the excellent
 // options (0x3f) and one more (0x40).
 constexpr std::int32_t LevelShift = 3;
@@ -459,9 +459,7 @@ Core::Expected<void, std::string> DrawTheFloorItemName(Ui::GameHudContext& conte
     const Render::Text::TextExtent extent = context.text.Measure(hud.dcFont, name.Value());
     const std::int32_t x = atTheItem ? item.screenX : context.mouse.x;
     const std::int32_t y = atTheItem ? item.screenY : context.mouse.y;
-    std::uint32_t half = 0;
-    if (screen.width > 0)
-        half = static_cast<std::uint32_t>(extent.width / 2) * DesignWidth / static_cast<std::uint32_t>(screen.width);
+    const std::uint32_t half = Render::ReferenceFromPixelsX(static_cast<std::uint32_t>(extent.width / 2), screen);
     Ui::DrawHudLine(context.text, screen, hud, static_cast<std::int32_t>(static_cast<std::uint32_t>(x) - half),
                     y - NameRise, name.Value());
     hud.textColors = EndColors;

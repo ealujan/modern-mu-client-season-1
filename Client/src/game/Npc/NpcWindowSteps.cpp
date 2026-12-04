@@ -35,6 +35,7 @@
 #include "Kernel/TradeState.h"
 #include "Npc/NpcTexts.h"
 #include "Tables/TextIndex.h"
+#include "Render/ReferenceScreen.h"
 
 #include <array>
 #include <cstddef>
@@ -140,7 +141,7 @@ constexpr std::int32_t LastCheapLevel = 4;
 
 // 0x5e74f0: the body uses the fixed margin; the buttons read the corner held from 0x78a5a14/10.
 constexpr std::int32_t Panel2000Left = 450;
-constexpr std::int32_t Panel2000Right = 640;
+constexpr std::int32_t Panel2000Right = Render::ReferenceWidth;
 constexpr std::int32_t Panel2000Bottom = 433;
 constexpr std::int32_t AcceptanceLeft = 25;
 constexpr std::int32_t AcceptanceTop = 240;

@@ -16,6 +16,7 @@
 #include "Chat/ChatRuntime.h"
 #include "Ui/ChatInput.h"
 #include "Ui/GameUiState.h"
+#include "Render/ReferenceScreen.h"
 
 #include <cstddef>
 #include <cstdint>
@@ -58,7 +59,7 @@ ChatMessages::ChatMessages(Kernel::WorldState& world, ChatRuntime& chat, const R
 
 Core::Expected<void, std::string> ChatMessages::Add(std::string_view name, std::string_view text, std::int32_t type)
 {
-    const Core::PixelSize screen = m_screen ? m_screen() : Core::PixelSize{640, 480};
+    const Core::PixelSize screen = m_screen ? m_screen() : Render::ReferenceScreen;
     return AddGameMessage(m_world, m_chat, m_measure, screen, name, text, type);
 }
 
@@ -71,7 +72,7 @@ Core::Expected<void, std::string> AddTheEmptyMessages(Kernel::WorldState& world,
     // 20 bytes of 0x45bb20's split.
     for (std::size_t i = 0; i < Ui::MessageAreaRows; ++i)
     {
-        if (auto added = AddGameMessage(world, chat, *measure, Core::PixelSize{640, 480}, {}, {}, 0); !added.HasValue())
+        if (auto added = AddGameMessage(world, chat, *measure, Render::ReferenceScreen, {}, {}, 0); !added.HasValue())
             return added;
     }
     return {};

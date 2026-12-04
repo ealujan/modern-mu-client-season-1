@@ -5,6 +5,7 @@
 #include "Core/PixelSize.h"
 #include "Render/Text/IGlyphRasterizer.h"
 #include "Kernel/SceneId.h"
+#include "Render/ReferenceScreen.h"
 
 #include <cstdint>
 #include <functional>
@@ -40,7 +41,7 @@ struct ChatReceiveContext
     Crt::CrtRandom& random;
     // What the messages are measured with; without a measurer, the ones that go to the chat stop with an error.
     const Render::Text::ITextMeasure* measure = nullptr;
-    Core::PixelSize screen{640, 480};
+    Core::PixelSize screen = Render::ReferenceScreen;
     // 0x6d5dc8
     std::optional<Kernel::SceneId> scene{};
     // Text.bmd: the 482 of the 0C and the 483 of the 0D with 2.

@@ -137,6 +137,7 @@
 #include "Kernel/JointRequest.h"
 #include "Ui/GameUiState.h"
 #include "Tables/TextIndex.h"
+#include "Render/ReferenceScreen.h"
 
 #include <glm/ext/vector_float3.hpp>
 
@@ -617,7 +618,7 @@ StageResult LoginScene::LoadTheWorld(EnterFrame& /*entry*/)
     // the one the previous scene left (Q-C217).
     const Render::Camera3D camera = Camera::LoginCamera();
     m_terrainRange = Terrain::TerrainRangeOf(
-        Render::MakePass3D(Core::PixelSize{640, 480}, Camera::WorldViewport, camera).view, camera);
+        Render::MakePass3D(Render::ReferenceScreen, Camera::WorldViewport, camera).view, camera);
     LoadTheTerrain();
     LoadTheObjects();
     return FrameFlow::Next;
@@ -2413,7 +2414,7 @@ void LoginScene::DrawTheMessages(Render::Frame::SceneCanvas& canvas, Kernel::Hud
     if (m_context.world == nullptr)
         return;
     const Ui::Point mouse =
-        m_context.input != nullptr ? Ui::MouseIn640x480(*m_context.input, canvas.screen) : Ui::Point{};
+        m_context.input != nullptr ? Ui::MouseInReferenceUnits(*m_context.input, canvas.screen) : Ui::Point{};
     Chat::DrawTheMessages(*m_context.world, m_context.world->States().chat, hud, canvas.sprites, canvas.text, mouse,
                           false);
 }

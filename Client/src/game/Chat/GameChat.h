@@ -11,6 +11,7 @@
 #include "Protocol/Outgoing.h"
 #include "Chat/ChatCommands.h"
 #include "Tables/MacroFile.h"
+#include "Render/ReferenceScreen.h"
 
 #include <array>
 #include <functional>
@@ -80,7 +81,7 @@ struct GameChatContext
     std::span<const Tables::AddedEmote> addedEmotes{};
     // GetTextExtentPointA on the texts' DC, which 0x555190 uses when splitting. Without it, a notice is the error.
     const Render::Text::ITextMeasure* measure = nullptr;
-    Core::PixelSize screen{640, 480};
+    Core::PixelSize screen = Render::ReferenceScreen;
     ChatSender send{};
     Platform::IClipboard* clipboard = nullptr;
     // Base library: the emote checks `faunaModels` first, where the viewport loads the transformed ones, and then this

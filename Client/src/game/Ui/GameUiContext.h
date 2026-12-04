@@ -5,6 +5,7 @@
 #include "Protocol/Outgoing.h"
 #include "Protocol/Player/OptionData.h"
 #include "Tables/SkillTable.h"
+#include "Render/ReferenceScreen.h"
 
 #include <cstdint>
 #include <functional>
@@ -103,7 +104,7 @@ struct GameUiContext
     const Render::Text::ITextMeasure* measure = nullptr;
     // The screen in pixels (0x6d5d60 and 0x6d5d64): the old area's right click scales to 640 the widths its draw left,
     // and the banner uses it in its rx (0x46a9c0 and 0x46abc0).
-    Core::PixelSize screen{640, 480};
+    Core::PixelSize screen = Render::ReferenceScreen;
     // What the macros (0x5a116f) send and notify. nullptr (the tests that do not check them): a macro is the error.
     const Chat::GameChatContext* chat = nullptr;
     // Text.bmd: the dialogs' texts (592 of the Esc menu, the 0x8c's pages). nullptr without a table: whatever reads one

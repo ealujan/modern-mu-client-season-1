@@ -24,17 +24,11 @@ constexpr std::string_view EmptyTextMeasure = "0";
 constexpr float TexelMargin = 0.01f;
 static_assert(std::bit_cast<std::uint32_t>(TexelMargin) == 0x3c23d70a, "el de 0x6b88d4");
 
-// 0x6350b0's math: lea, shl and div, in unsigned 32 bits. The product wraps like the original's, and the subtraction
-// goes back to int (sub at 0x6353de). Without a screen (a size of 0, which the original would divide by) nothing runs.
-int Shrink(int position, int size, std::uint32_t designSize, int screenSize)
+// 0x6350b0's math: the size in reference units goes back to int with the subtraction (sub at 0x6353de). Without a
+// screen (a size of 0, which the original would divide by) the size is 0 and nothing moves.
+int Shrink(int position, std::uint32_t sizeInReference)
 {
-    if (screenSize <= 0)
-    {
-        return position;
-    }
-    const std::uint32_t scaled = static_cast<std::uint32_t>(size) * designSize;
-    const std::uint32_t inDesign = scaled / static_cast<std::uint32_t>(screenSize);
-    return static_cast<int>(static_cast<std::uint32_t>(position) - inDesign);
+    return static_cast<int>(static_cast<std::uint32_t>(position) - sizeInReference);
 }
 
 // _ftol (0x69fd3c): truncates toward 0.
@@ -54,7 +48,7 @@ float BoxUv(int size, int boxSize)
 
 int RightAlignedAt(int x, TextExtent extent, Core::PixelSize screen)
 {
-    return Shrink(x, extent.width, 640, screen.width);
+    return Shrink(x, ReferenceFromPixelsX(static_cast<std::uint32_t>(extent.width), screen));
 }
 
 int EndingAt(int x, TextExtent extent, Core::PixelSize screen)
@@ -63,24 +57,17 @@ int EndingAt(int x, TextExtent extent, Core::PixelSize screen)
     {
         return x;
     }
-    return Truncate(static_cast<double>(x) -
-                    static_cast<double>(extent.width) / static_cast<double>(ScaleX(1.0f, screen)));
+    return Truncate(static_cast<double>(x) - static_cast<double>(extent.width) / static_cast<double>(RatioX(screen)));
 }
 
 int CenteredAt(int x, TextExtent extent, Core::PixelSize screen)
 {
-    if (screen.width <= 0)
-    {
-        return x;
-    }
-    const std::uint32_t scaled = static_cast<std::uint32_t>(extent.width) * 640U;
-    const std::uint32_t half = scaled / static_cast<std::uint32_t>(screen.width) >> 1U;
-    return static_cast<int>(static_cast<std::uint32_t>(x) - half);
+    return Shrink(x, ReferenceFromPixelsX(static_cast<std::uint32_t>(extent.width), screen) >> 1U);
 }
 
 int BottomAlignedAt(int y, TextExtent extent, Core::PixelSize screen)
 {
-    return Shrink(y, extent.height, 480, screen.height);
+    return Shrink(y, ReferenceFromPixelsY(static_cast<std::uint32_t>(extent.height), screen));
 }
 
 int DesignX(int pixelX, Core::PixelSize screen)
@@ -91,7 +78,7 @@ int DesignX(int pixelX, Core::PixelSize screen)
     {
         return pixelX;
     }
-    return Truncate(static_cast<double>(pixelX) / static_cast<double>(ScaleX(1.0f, screen)));
+    return Truncate(static_cast<double>(pixelX) / static_cast<double>(RatioX(screen)));
 }
 
 int DesignY(int pixelY, Core::PixelSize screen)
@@ -100,7 +87,7 @@ int DesignY(int pixelY, Core::PixelSize screen)
     {
         return pixelY;
     }
-    return Truncate(static_cast<double>(pixelY) / static_cast<double>(ScaleY(1.0f, screen)));
+    return Truncate(static_cast<double>(pixelY) / static_cast<double>(RatioY(screen)));
 }
 
 namespace
@@ -148,8 +135,8 @@ std::vector<TextPiece> TextPieces(int x, int y, TextExtent extent, Core::PixelSi
 {
     // DAT_05762ea8 and DAT_05762eac: W and H times the inverses of 640 and 480, as float (0x4b9441..0x4b9467), the same
     // as 0x620d50 scaling one point.
-    const double ratioX = ScaleX(1.0f, screen);
-    const double ratioY = ScaleY(1.0f, screen);
+    const double ratioX = RatioX(screen);
+    const double ratioY = RatioY(screen);
     const double textLeft = static_cast<double>(x) * ratioX;
     const double xInPixels = static_cast<double>(static_cast<float>(x)) * ratioX;
     const int yInPixels = Truncate(static_cast<double>(static_cast<float>(y)) * ratioY);
@@ -186,10 +173,9 @@ OriginalQuad BoxedQuad(int x, int y, int width, int rows, bool clampY, Core::Pix
     if (clampY)
     {
         constexpr int BarRows = 0x2f;
-        constexpr int BarDesignWidth = 0x280;
         if (y < 0)
             y = 0;
-        const int bottom = screen.height - screen.height * BarRows / BarDesignWidth;
+        const int bottom = screen.height - screen.height * BarRows / ReferenceWidth;
         if (bottom < y + rows)
             y = bottom - rows;
     }

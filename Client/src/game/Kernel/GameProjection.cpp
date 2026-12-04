@@ -1,8 +1,10 @@
 #include "Kernel/GameProjection.h"
 
 #include "Core/Expected.h"
+#include "Core/PixelSize.h"
 #include "Math/RoundedMath.h"
 #include "Render/Pass3D.h"
+#include "Render/ReferenceScreen.h"
 
 #include "Render/Billboard.h"
 #include "Math/OriginalRotation.h"
@@ -27,9 +29,9 @@ std::int32_t WrappedSubtract(std::int32_t a, std::int32_t b)
 {
     return std::bit_cast<std::int32_t>(std::bit_cast<std::uint32_t>(a) - std::bit_cast<std::uint32_t>(b));
 }
-std::int32_t WrappedProduct(std::int32_t a, std::uint32_t b)
+Core::PixelSize ScreenOf(const GameProjection& projection)
 {
-    return std::bit_cast<std::int32_t>(std::bit_cast<std::uint32_t>(a) * b);
+    return {projection.screenWidth, projection.screenHeight};
 }
 } // namespace
 
@@ -66,23 +68,16 @@ Core::Expected<glm::ivec2, std::string> ProjectGamePoint(const GameProjection& p
     const auto y = Math::FtolLow((static_cast<double>(eye.y) / projection.verticalScale) / eye.z);
     const auto screenX = WrappedSubtract(projection.centerX, x);
     const auto screenY = WrappedAdd(projection.centerY, y);
-    constexpr std::uint32_t VirtualWidth = 640;
-    constexpr std::uint32_t VirtualHeight = 480;
-    return glm::ivec2(WrappedProduct(screenX, VirtualWidth) / projection.screenWidth,
-                      WrappedProduct(screenY, VirtualHeight) / projection.screenHeight);
+    // 0x620608..0x62062c: CDQ and IDIV by the screen's size.
+    return glm::ivec2(Render::SignedReferenceFromPixelsX(screenX, ScreenOf(projection)),
+                      Render::SignedReferenceFromPixelsY(screenY, ScreenOf(projection)));
 }
 
 UnprojectedPoint UnprojectGamePoint(const GameProjection& projection, std::int32_t x, std::int32_t y)
 {
     // 0x620486..0x6204b0: 32-bit imul and the unsigned division by 640 and by 480 (mul by 0xcccccccd and 0x88888889).
-    constexpr std::uint32_t VirtualWidth = 640;
-    constexpr std::uint32_t VirtualHeight = 480;
-    const std::uint32_t pixelX =
-        std::bit_cast<std::uint32_t>(WrappedProduct(projection.screenWidth, std::bit_cast<std::uint32_t>(x))) /
-        VirtualWidth;
-    const std::uint32_t pixelY =
-        std::bit_cast<std::uint32_t>(WrappedProduct(projection.screenHeight, std::bit_cast<std::uint32_t>(y))) /
-        VirtualHeight;
+    const std::uint32_t pixelX = Render::PixelsFromReferenceX(std::bit_cast<std::uint32_t>(x), ScreenOf(projection));
+    const std::uint32_t pixelY = Render::PixelsFromReferenceY(std::bit_cast<std::uint32_t>(y), ScreenOf(projection));
     const std::int32_t fromCenterX = WrappedSubtract(std::bit_cast<std::int32_t>(pixelX), projection.centerX);
     const std::int32_t fromCenterY = WrappedSubtract(std::bit_cast<std::int32_t>(pixelY), projection.centerY);
     // 0x6204fe..0x620535: fild, fmul by the scale and by 0x6ba148 (2000) or 0x6ba768 (−2000), fstp.

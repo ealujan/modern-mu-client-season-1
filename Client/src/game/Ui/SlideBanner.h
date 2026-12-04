@@ -6,6 +6,7 @@
 #include "Render/PackedColor.h"
 #include "Render/Text/FontSet.h"
 #include "Render/Text/TextStyle.h"
+#include "Render/ReferenceScreen.h"
 
 #include <array>
 #include <cstddef>
@@ -146,7 +147,7 @@ struct SlideStepContext
     // Without a measure, a queue that has to add a text bails out with an error.
     const Render::Text::ITextMeasure* measure = nullptr;
     Render::Text::FontKind& dcFont;
-    Core::PixelSize screen{640, 480};
+    Core::PixelSize screen = Render::ReferenceScreen;
     // timeGetTime().
     std::uint32_t now = 0;
 };

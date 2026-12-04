@@ -2,6 +2,7 @@
 
 #include "Core/PixelSize.h"
 #include "Math/RoundedTransforms.h"
+#include "Render/ReferenceScreen.h"
 
 #include <glm/ext/matrix_float4x4.hpp>
 #include <glm/ext/matrix_transform.hpp>
@@ -13,6 +14,7 @@
 #include <glm/trigonometric.hpp>
 
 #include <cmath>
+#include <cstdint>
 #include <optional>
 #include <utility>
 
@@ -20,9 +22,6 @@ namespace Client::Render
 {
 namespace
 {
-constexpr int OriginalWidth = 640;
-constexpr int OriginalHeight = 480;
-
 // 0x6b8c00: scales the far that reaches gluPerspective.
 constexpr float FarScale = 1.4f;
 
@@ -30,13 +29,23 @@ constexpr glm::vec3 XAxis{1.0f, 0.0f, 0.0f};
 constexpr glm::vec3 YAxis{0.0f, 1.0f, 0.0f};
 constexpr glm::vec3 ZAxis{0.0f, 0.0f, 1.0f};
 
-// 0x620db0: the rectangle scaled in integers and GL's y from the bottom (0x620d10).
+int PixelsX(int x, Core::PixelSize screen)
+{
+    return static_cast<int>(PixelsFromReferenceX(static_cast<std::uint32_t>(x), screen));
+}
+
+int PixelsY(int y, Core::PixelSize screen)
+{
+    return static_cast<int>(PixelsFromReferenceY(static_cast<std::uint32_t>(y), screen));
+}
+
+// 0x620db0: the rectangle scaled in integers (0x620db3..0x620dfa, MUL) and GL's y from the bottom (0x620d10).
 glm::ivec4 ScaledViewport(Core::PixelSize screen, const ViewportRect& rect)
 {
-    const int x = rect.x * screen.width / OriginalWidth;
-    const int y = rect.y * screen.height / OriginalHeight;
-    const int width = rect.width * screen.width / OriginalWidth;
-    const int height = rect.height * screen.height / OriginalHeight;
+    const int x = PixelsX(rect.x, screen);
+    const int y = PixelsY(rect.y, screen);
+    const int width = PixelsX(rect.width, screen);
+    const int height = PixelsY(rect.height, screen);
     return {x, screen.height - y - height, width, height};
 }
 

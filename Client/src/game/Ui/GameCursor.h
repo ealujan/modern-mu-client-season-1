@@ -23,7 +23,7 @@ inline constexpr Render::TextureSlot CursorPushSlot{3};
 // pixels: the pixel below (−0.5 is −1) and its low 16 bits, like the lParam's LOWORD and HIWORD. Outside the window
 // the original gets no movement (it does not capture the mouse); SDL does, with a button down, and then the cursor
 // follows outside (08, P-C27 g). A position that is not a number or an empty screen gives 0.
-[[nodiscard]] GAME_API Point MouseIn640x480(const Input::InputState& input, Core::PixelSize screen);
+[[nodiscard]] GAME_API Point MouseInReferenceUnits(const Input::InputState& input, Core::PixelSize screen);
 
 // 0x5ac7da: the 24 × 24 cursor at (x − 2, y − 2) of 640 × 480, scaled in size and position, whole and without alpha;
 // with the left button down (0x7d36874, which in login and selection only WM_LBUTTONDOWN and WM_LBUTTONUP write), the

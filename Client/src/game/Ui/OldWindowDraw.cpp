@@ -577,12 +577,12 @@ std::int32_t Truncate(double value)
 // rx and ry (0x5762ea8 and 0x5762eac): W / 640 and H / 480 as float. Without a screen, 1.
 double RatioX(Core::PixelSize screen)
 {
-    return screen.width > 0 ? static_cast<double>(Render::ScaleX(1.0f, screen)) : 1.0;
+    return screen.width > 0 ? static_cast<double>(Render::RatioX(screen)) : 1.0;
 }
 
 double RatioY(Core::PixelSize screen)
 {
-    return screen.height > 0 ? static_cast<double>(Render::ScaleY(1.0f, screen)) : 1.0;
+    return screen.height > 0 ? static_cast<double>(Render::RatioY(screen)) : 1.0;
 }
 
 float ToFloat(std::int32_t value)

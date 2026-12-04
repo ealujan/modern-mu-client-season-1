@@ -7,6 +7,7 @@
 #include "Core/PixelSize.h"
 #include "Items/ItemsState.h"
 #include "Render/PackedColor.h"
+#include "Render/ReferenceScreen.h"
 #include "Render/SpriteBatch.h"
 #include "Render/SpriteVertex.h"
 #include "Render/Text/FontSet.h"
@@ -135,7 +136,6 @@ constexpr std::string_view OnSuffix = "  On";
 constexpr std::string_view OffSuffix = "  Off";
 // 0x62e1f1..0x62e2a8: the volume text at x = 0x140 − (cx + 0x36) / 2 and the bar at (x + 0x144 + cx, 0x7f), with cx
 // in 640 × 480: the gray 50 × 8 frame, the black 48 × 6 background and the fill, (volume + 1) · 4.8 (0x6b8bf0).
-constexpr std::uint32_t DesignWidth = 640;
 constexpr int VolumeTextSpace = 0x36;
 constexpr int VolumeBarOffset = 0x144;
 constexpr int VolumeBarTop = 0x7f;
@@ -731,11 +731,11 @@ Core::Expected<void, std::string> DrawTheVolume(Frame& frame)
     Render::SpriteBatch& sprites = frame.context.sprites;
     const Core::PixelSize screen = sprites.Screen();
     const Render::Text::TextExtent extent = frame.context.text.Measure(frame.context.hud.dcFont, text.Value());
-    // cx · 640 / W in unsigned 32 bits, like 0x62e1df; without a screen, the width as is.
+    // cx · 640 / W in unsigned 32 bits, like 0x62e264; without a screen, the width as is.
     std::int32_t width = extent.width;
     if (screen.width > 0)
-        width = static_cast<std::int32_t>(static_cast<std::uint32_t>(extent.width) * DesignWidth /
-                                          static_cast<std::uint32_t>(screen.width));
+        width =
+            static_cast<std::int32_t>(Render::ReferenceFromPixelsX(static_cast<std::uint32_t>(extent.width), screen));
     const std::int32_t x = -((width + VolumeTextSpace) / 2);
     DrawText(frame, x + CenterX, VolumeY, text.Value());
     const std::int32_t barX = x + VolumeBarOffset + width;

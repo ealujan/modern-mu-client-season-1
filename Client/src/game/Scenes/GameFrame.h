@@ -29,6 +29,7 @@
 #include "Terrain/TerrainCulling.h"
 #include "Terrain/TerrainPickingSegment.h"
 #include "Terrain/TerrainPickingState.h"
+#include "Render/ReferenceScreen.h"
 
 #include <array>
 #include <cstdint>
@@ -106,7 +107,7 @@ struct GameFrame
     Terrain::SphereFrustum frustum;
     Render::Camera3D drawnCamera;
     Terrain::TerrainPickingState picking;
-    Core::PixelSize screen{640, 480};
+    Core::PixelSize screen = Render::ReferenceScreen;
     // The last SetCursorPos of the steps since TakeCursorWarp.
     std::optional<Core::PixelPoint> cursorWarp;
     Assets::TerrainTiles tiles;

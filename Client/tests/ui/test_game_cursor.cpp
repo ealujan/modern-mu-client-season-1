@@ -28,7 +28,7 @@ using Client::Render::SpriteBatch;
 using Client::Render::TextureSlot;
 using Client::Ui::CursorQuad;
 using Client::Ui::DrawGameCursor;
-using Client::Ui::MouseIn640x480;
+using Client::Ui::MouseInReferenceUnits;
 using Client::Ui::Point;
 
 constexpr PixelSize Screen1024{1024, 768};
@@ -38,13 +38,13 @@ TEST(GameCursorTest, TheMouseOfTheWndProcIsIn640x480)
 {
     InputState input;
     input.Apply(InputEvent{.kind = InputEvent::Kind::Motion, .x = 512.75f, .y = 384.5f});
-    EXPECT_EQ(MouseIn640x480(input, Screen1024), (Point{320, 240}));
+    EXPECT_EQ(MouseInReferenceUnits(input, Screen1024), (Point{320, 240}));
 
     Client::Tests::MoveMouse(input, 1023, 767);
-    EXPECT_EQ(MouseIn640x480(input, Screen1024), (Point{639, 479}));
+    EXPECT_EQ(MouseInReferenceUnits(input, Screen1024), (Point{639, 479}));
 
     Client::Tests::MoveMouse(input, 3, 5);
-    EXPECT_EQ(MouseIn640x480(input, Screen1024), (Point{1, 3}));
+    EXPECT_EQ(MouseInReferenceUnits(input, Screen1024), (Point{1, 3}));
 }
 
 // Unclamped (Q-C47): past the edge it keeps going, and a negative one is a large LOWORD. The original does not get the
@@ -53,14 +53,14 @@ TEST(GameCursorTest, TheMouseOfTheWndProcIsNotClamped)
 {
     InputState input;
     Client::Tests::MoveMouse(input, 2000, 1000);
-    EXPECT_EQ(MouseIn640x480(input, Screen1024), (Point{1250, 625}));
+    EXPECT_EQ(MouseInReferenceUnits(input, Screen1024), (Point{1250, 625}));
 
     Client::Tests::MoveMouse(input, -1, -2);
-    EXPECT_EQ(MouseIn640x480(input, Screen1024), (Point{65535 * 640 / 1024, 65534 * 480 / 768}));
+    EXPECT_EQ(MouseInReferenceUnits(input, Screen1024), (Point{65535 * 640 / 1024, 65534 * 480 / 768}));
 
     // −0.5 is pixel −1, not 0.
     input.Apply(InputEvent{.kind = InputEvent::Kind::Motion, .x = -0.5f, .y = 0.5f});
-    EXPECT_EQ(MouseIn640x480(input, Screen1024), (Point{65535 * 640 / 1024, 0}));
+    EXPECT_EQ(MouseInReferenceUnits(input, Screen1024), (Point{65535 * 640 / 1024, 0}));
 }
 
 // What is not a number places nothing, and an empty screen does not divide.
@@ -70,10 +70,10 @@ TEST(GameCursorTest, ANanMouseOrAnEmptyScreenIsZero)
     input.Apply(InputEvent{.kind = InputEvent::Kind::Motion,
                            .x = std::numeric_limits<float>::quiet_NaN(),
                            .y = std::numeric_limits<float>::infinity()});
-    EXPECT_EQ(MouseIn640x480(input, Screen1024), (Point{0, 0}));
+    EXPECT_EQ(MouseInReferenceUnits(input, Screen1024), (Point{0, 0}));
 
     Client::Tests::MoveMouse(input, 100, 100);
-    EXPECT_EQ(MouseIn640x480(input, PixelSize{0, 0}), (Point{0, 0}));
+    EXPECT_EQ(MouseInReferenceUnits(input, PixelSize{0, 0}), (Point{0, 0}));
 }
 
 // 0x5ac7da: Interface\Cursor.tga (slot 2), 24 × 24 at (x − 2, y − 2), scaled in size and position, whole

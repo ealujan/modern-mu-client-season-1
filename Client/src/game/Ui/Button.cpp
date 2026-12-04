@@ -161,7 +161,7 @@ std::optional<Render::PackedColor> Button::DrawLabel(Render::Frame::ITextDrawer&
     // 0x63c7e1..0x63c80d: fild of h − cy, fmul by 0.5, fiadd of the y, fdiv by ry and fadd of +0xd8, on the 53-bit x87;
     // _ftol truncates.
     const double middle = static_cast<double>(m_area.height - extent.height) * 0.5 + static_cast<double>(m_area.y);
-    const double ratioY = Render::ScaleY(1.0f, screen);
+    const double ratioY = Render::RatioY(screen);
     const double offset = Pressed() ? PressedLabelOffset : LabelOffset;
     const int y = static_cast<int>(middle / ratioY + offset);
     const Render::PackedColor color = LabelColor();

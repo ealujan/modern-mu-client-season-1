@@ -22,6 +22,7 @@
 #include "MapScripts/Crywolf/CrywolfWater.h"
 #include "Math/HalfLifeMath.h"
 #include "Render/ModelBatch.h"
+#include "Render/ReferenceScreen.h"
 #include "Scenes/FrameScript.h"
 #include "Scenes/GameFrame.h"
 #include "Scenes/GameSceneFrameProjection.h"
@@ -80,10 +81,6 @@ using Maps::LorenciaMap;
 using Maps::LostTowerMap;
 // The Arena (World7): its cases in 0x604ab0 (0x6054fd) and 0x602ed0 (0x6039cb).
 using Maps::ArenaMap;
-// 0x620486..0x6204b0: the 640 × 480 mouse goes back to the screen with · W / 640 and · H / 480, in integers.
-constexpr std::int64_t Width640 = 640;
-constexpr std::int64_t Height480 = 480;
-
 // 0x63741d..0x637466 and 0x6375ea..0x63763a: map 30 (0x6c9dd0) and the published hero (0x743a170) in
 // MapScripts::CastleSiege::InTheCastleSiegeFog's rectangle. Each read rereads both.
 bool HeroInTheCastleSiegeFog(const Kernel::WorldState& world)
@@ -375,9 +372,9 @@ StageResult CastTheMouseRay(GameFrame& frame)
     const Render::Frame::SceneCanvas& canvas = *frame.canvas;
     // 0x6374aa: 0x620480(x, y, &0x7d366c0, 1) with the mouse at 640 × 480 (0x7d3682c and 0x7d36828), which goes back to
     // the screen pixels in integers (0x620486..0x6204b0).
-    const Ui::Point mouse = Ui::MouseIn640x480(DrawInputOf(frame), canvas.screen);
-    const auto pixelX = (static_cast<std::int64_t>(mouse.x) * canvas.screen.width) / Width640;
-    const auto pixelY = (static_cast<std::int64_t>(mouse.y) * canvas.screen.height) / Height480;
+    const Ui::Point mouse = Ui::MouseInReferenceUnits(DrawInputOf(frame), canvas.screen);
+    const auto pixelX = Render::PixelsFromReferenceX(static_cast<std::uint32_t>(mouse.x), canvas.screen);
+    const auto pixelY = Render::PixelsFromReferenceY(static_cast<std::uint32_t>(mouse.y), canvas.screen);
     const auto [origin, end] = frame.drawPass.RayThrough(static_cast<float>(pixelX), static_cast<float>(pixelY));
     frame.mouseRay = Terrain::TerrainPickingSegment{.origin = origin, .end = end};
     return FrameFlow::Next;

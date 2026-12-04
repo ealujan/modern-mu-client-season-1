@@ -14,6 +14,7 @@
 #include "Math/X87.h"
 #include "Render/Frame/SceneCanvas.h"
 #include "Render/Pass3D.h"
+#include "Render/ReferenceScreen.h"
 #include "Scenes/FrameScript.h"
 #include "Scenes/GameFrame.h"
 #include "Scenes/GameScene.h"
@@ -52,7 +53,7 @@ constexpr Maps::MapId NamedCameraMap = Maps::ArenaMap;
 constexpr float SpectatorTargetX = 6400.0f;
 constexpr float SpectatorTargetY = 15400.0f;
 // 0x6ba070: what 0x637355 multiplies the world width by for 0x5fbb00's first argument.
-constexpr float WorldWidthFactor = 0.0015625f;
+constexpr float WorldWidthFactor = Render::InverseOfReferenceWidth;
 
 using Math::F32;
 

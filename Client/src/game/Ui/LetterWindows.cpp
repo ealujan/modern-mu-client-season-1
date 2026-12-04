@@ -2,6 +2,7 @@
 
 #include "Core/Expected.h"
 #include "Render/PackedColor.h"
+#include "Render/ReferenceScreen.h"
 #include "Render/Text/IGlyphRasterizer.h"
 #include "Ui/ChatLog.h"
 #include "Ui/FriendModel.h"
@@ -93,7 +94,7 @@ constexpr std::int32_t ChatEditFilter = 4;
 constexpr std::size_t ChatEditLimit = 100;
 constexpr std::int32_t ChatInvitesWidth = 0x14a;
 // 0x494d1a: a growing chat does not pass 640's right edge.
-constexpr std::int32_t ScreenWidth = 0x280;
+using Render::ReferenceWidth;
 // +0x4c of the letter windows: 0x1b (without the resize corner or the stretch button).
 constexpr std::int32_t LetterFlags = 0x1b;
 constexpr std::int32_t ReadHeight = 0xb6;
@@ -932,8 +933,8 @@ Core::Expected<void, std::string> ToggleTheInvites(Ui::OldWindowManager& manager
         PostToTheList(manager, part.invite, part.invitable.size(), PlaceType);
         part.inviteButton.label = TextOf(view, HideInvitesText);
         FillTheInvites(manager, chat, view.heroName);
-        if (chat.base.width + chat.base.x > ScreenWidth)
-            chat.base.x = ScreenWidth - chat.base.width;
+        if (chat.base.width + chat.base.x > ReferenceWidth)
+            chat.base.x = ReferenceWidth - chat.base.width;
         return Ui::Steps::SettleTheWindow(manager, chat, globals, view);
     }
     if (part.mode > 1)

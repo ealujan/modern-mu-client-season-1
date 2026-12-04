@@ -422,6 +422,23 @@ TEST(GameDrawTailTest, ProjectionTruncatesBeforeAddingTheCenterAndScalingToVirtu
     EXPECT_EQ(p.Value().y, 236); // (384 + trunc(-5.8)) *480/768
 }
 
+// 0x620610: CDQ and IDIV, so a point left of the screen stays negative, truncated toward 0.
+TEST(GameDrawTailTest, ProjectionLeftOfTheScreenKeepsItsSign)
+{
+    Client::Kernel::GameProjection projection;
+    projection.view = Client::Render::ViewRows(glm::mat4(1.0f));
+    projection.horizontalScale = 0.5f;
+    projection.verticalScale = 0.25f;
+    projection.centerX = 0;
+    projection.centerY = 384;
+    projection.screenWidth = 1024;
+    projection.screenHeight = 768;
+    const auto p = Client::Kernel::ProjectGamePoint(projection, {-3.9f, 2.9f, -2});
+    ASSERT_TRUE(p.HasValue());
+    EXPECT_EQ(p.Value().x, -1); // (0 - trunc(3.9)) *640/1024 = -1.875
+    EXPECT_EQ(p.Value().y, 236);
+}
+
 TEST(GameDrawTailTest, ProjectionOfAPointOnTheEyesPlaneLandsOnTheCenter)
 {
     Client::Kernel::GameProjection projection;

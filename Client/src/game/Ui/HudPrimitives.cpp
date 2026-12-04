@@ -33,7 +33,7 @@ constexpr float Of255_10 = 10.0f / 255.0f;
 constexpr float Of255_50 = 50.0f / 255.0f;
 constexpr float Of255_200 = 200.0f / 255.0f;
 // The screen edge for the clamped gauge: 640 and 433 (0x6b8cb0, 0x6b8a04), with the frame's 4 and 5.
-constexpr float GaugeRight = 640.0f;
+constexpr float GaugeRight = static_cast<float>(Render::ReferenceWidth);
 constexpr float GaugeBottom = 433.0f;
 constexpr float FrameGrowth = 4.0f;
 constexpr float FrameBack = 5.0f;
@@ -113,10 +113,9 @@ void DrawHelp(Render::SpriteBatch& sprites, Render::Frame::ITextDrawer& text, in
 {
     // 0x554346..0x55437a: SelectObject with the normal font and GetTextExtentPoint32 of the text.
     const Render::Text::TextExtent extent = text.Measure(Render::Text::FontKind::Normal, help);
-    const double textWidth =
-        static_cast<double>(extent.width) / static_cast<double>(Render::ScaleX(1.0f, sprites.Screen()));
+    const double textWidth = static_cast<double>(extent.width) / static_cast<double>(Render::RatioX(sprites.Screen()));
     const double textHeight =
-        static_cast<double>(extent.height) / static_cast<double>(Render::ScaleY(1.0f, sprites.Screen()));
+        static_cast<double>(extent.height) / static_cast<double>(Render::RatioY(sprites.Screen()));
     const Render::BlendMode before = sprites.Blend();
 
     sprites.SetBlend(Render::BlendMode::Alpha);

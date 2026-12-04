@@ -31,6 +31,7 @@
 #include "Ui/GameUiState.h"
 #include "Tables/TextIndex.h"
 #include "Tables/ItemCode.h"
+#include "Render/ReferenceScreen.h"
 
 #include <array>
 #include <cstddef>
@@ -52,7 +53,7 @@ using Render::Text::FontKind;
 constexpr std::int32_t WindowLeft = 0x1c2;
 constexpr std::int32_t WindowTop = 0;
 // 0x5e655b..0x5e657d: the mouse in [0x1c2, 0x280) × [0, 0x1b1) belongs to the UI.
-constexpr std::int32_t WindowRight = 0x280;
+constexpr std::int32_t WindowRight = Render::ReferenceWidth;
 constexpr std::int32_t WindowBottom = 0x1b1;
 // The buttons: Interface\... 0xf0, 120 wide (0x42f00000) from x = 485 (0x6ba6a4 in the drawing, 0x1e5 in the step),
 // with du = 0.83203125 (0x3f550000).

@@ -175,7 +175,7 @@ void DrawInTheBox(Ui::GameHudContext& context, std::int32_t x, std::int32_t y, s
 
 std::int32_t BoxOf(const Ui::GameHudContext& context, double width)
 {
-    return Truncate(static_cast<double>(Render::ScaleX(1.0f, context.sprites.Screen())) * width);
+    return Truncate(static_cast<double>(Render::RatioX(context.sprites.Screen())) * width);
 }
 
 // 0x45b2e0 on a window button, with the draw's mouse.

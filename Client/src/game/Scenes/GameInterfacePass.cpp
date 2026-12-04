@@ -130,7 +130,7 @@ StageResult PickInTheFrame(GameFrame& frame)
         .targets = frame.projectingFrame ? frame.projectedTargets : frame.context.world->SelectedTargets(),
         .altDown = input.IsDown(Input::Key::Alt),
         .ray = frame.mouseRay,
-        .mouse = Ui::MouseIn640x480(input, frame.canvas->screen),
+        .mouse = Ui::MouseInReferenceUnits(input, frame.canvas->screen),
         .cameraPosition = frame.drawnCamera.position,
         .pickingBoxes = frame.projectingFrame ? std::span(frame.projection->actorPickingBoxes)
                                               : std::span<Actors::ActorPickingBox>{},
@@ -191,7 +191,7 @@ Ui::GameHudContext HudContextOf(GameFrame& frame, const Kernel::GameProjection* 
         .itemsState = &runtime.items,
         .worldClock = static_cast<float>(std::chrono::duration<double, std::milli>(canvas.frameClock).count()),
         .tickCount = Kernel::TickCountMs(canvas.frameClock),
-        .mouse = Ui::MouseIn640x480(input, canvas.screen),
+        .mouse = Ui::MouseInReferenceUnits(input, canvas.screen),
         .leftDown = input.MouseMessages().leftDown,
         .arrowHeld = Ui::AnArrowIsDown(input),
         .controlDown = input.IsDown(Input::Key::Ctrl),

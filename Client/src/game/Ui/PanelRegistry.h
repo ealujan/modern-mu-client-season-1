@@ -4,6 +4,7 @@
 #include "GameApi.h"
 #include "Ui/Dialogs.h"
 #include "Ui/PanelDialog.h"
+#include "Render/ReferenceScreen.h"
 
 #include <array>
 #include <cstddef>
@@ -339,7 +340,7 @@ private:
 void ResetTheCommands(DelegatedPanels& delegated);
 
 // 0x5bb8d0
-inline constexpr std::int32_t FullWorldWidth = 0x280;
+inline constexpr std::int32_t FullWorldWidth = Render::ReferenceWidth;
 inline constexpr std::int32_t OnePanelWorldWidth = 0x1c2;
 inline constexpr std::int32_t TwoPanelWorldWidth = 0x104;
 } // namespace Client::Ui

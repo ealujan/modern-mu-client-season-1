@@ -90,7 +90,7 @@ StageResult PlaceTheCursorRequests(GameFrame& frame)
 {
     if (frame.context.world == nullptr)
         return FrameFlow::Next;
-    const Ui::Point mouse = Ui::MouseIn640x480(*frame.input, frame.screen);
+    const Ui::Point mouse = Ui::MouseInReferenceUnits(*frame.input, frame.screen);
     if (const std::optional<Core::PixelPoint> warp =
             TakeTheCursorRequests(frame.context.world->States(), mouse.x, mouse.y, frame.screen))
         frame.cursorWarp = warp;
@@ -185,7 +185,7 @@ StageResult StepTheHelpers(GameFrame& frame)
 // 0x6370f9: 0x557650, the bubbles.
 StageResult StepTheChatBubbles(GameFrame& frame)
 {
-    const Ui::Point mouse = Ui::MouseIn640x480(*frame.input, frame.screen);
+    const Ui::Point mouse = Ui::MouseInReferenceUnits(*frame.input, frame.screen);
     return Then(Chat::StepTheChatBubbles(
         *frame.context.world, frame.context.world->States().chat,
         Chat::ChatBubbleStepInput{.mouseX = mouse.x, .mouseY = mouse.y, .screen = frame.screen}));
@@ -217,7 +217,7 @@ StageResult StepTheGroundMarks(GameFrame& frame)
 // (InventoryContext).
 StageResult StepTheFunctionKeys(GameFrame& frame)
 {
-    const Ui::Point mouse = Ui::MouseIn640x480(*frame.input, frame.screen);
+    const Ui::Point mouse = Ui::MouseInReferenceUnits(*frame.input, frame.screen);
     const Chat::GameChatContext chat = ChatContext(frame);
     const Items::InventoryServices inventory = InventoryContext(frame);
     return Then(Hud::StepTheFunctionKeys(Ui::GameUiContext{.world = *frame.context.world,

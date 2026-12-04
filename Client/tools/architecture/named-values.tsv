@@ -14,3 +14,5 @@ texture	game/Assets	type=(?:Client::)?(?:Render::)?TextureSlot;values=0..65534	s
 text	game/Tables	name=.*(?:Text|TextId|TextIndex|TextLine);values=0..9999	single-definition	Text.bmd line numbers. The value range keeps packed colors out.
 skill	game/Tables	name=.*(?:Skill|SkillId);values=0..65535	single-definition	Skill.bmd IDs.
 player-action	game/Tables	type=(?:Client::)?(?:Tables::)?PlayerAction;values=0..255	single-definition	Player action IDs and range bounds.
+reference-width	engine/Render/ReferenceScreen.h	name=(?:Reference|Design|Virtual|Original|Screen)Width|Width640;values=640..640	home-only	The width of the 640 x 480 screen main.exe lays its 2D on. A real window size is another space.
+reference-height	engine/Render/ReferenceScreen.h	name=(?:Reference|Design|Virtual|Original|Screen)Height|Height480;values=480..480	home-only	The height of that screen.

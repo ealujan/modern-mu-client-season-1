@@ -2,6 +2,7 @@
 
 #include "Core/PixelSize.h"
 #include "EngineApi.h"
+#include "Render/ReferenceScreen.h"
 
 #include <glm/ext/matrix_float4x4.hpp>
 #include <glm/ext/vector_float2.hpp>
@@ -19,8 +20,8 @@ struct ViewportRect
 {
     int x = 0;
     int y = 0;
-    int width = 640;
-    int height = 480;
+    int width = ReferenceWidth;
+    int height = ReferenceHeight;
 };
 
 struct Camera3D

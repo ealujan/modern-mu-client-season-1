@@ -8,6 +8,7 @@
 #include "Pets/PetWindowState.h"
 
 #include "Core/Expected.h"
+#include "Render/ReferenceScreen.h"
 #include "Hud/ModuleStates.h"
 #include "Kernel/CrywolfGlobals.h"
 #include "Kernel/PetStats.h"
@@ -1990,7 +1991,7 @@ void StepTheOldAreaRows(const Ui::GameUiContext& context, const ModuleStates& st
         const std::uint32_t width =
             static_cast<std::uint32_t>(context.world.Hud().messageFrame.widths[static_cast<std::size_t>(index)]);
         const std::uint32_t right =
-            context.screen.width > 0 ? width * 640u / static_cast<std::uint32_t>(context.screen.width) : width;
+            context.screen.width > 0 ? Render::ReferenceFromPixelsX(width, context.screen) : width;
         if (context.mouseX < 0 || context.mouseX >= static_cast<std::int32_t>(right) || context.mouseY < y ||
             context.mouseY >= y + OldAreaRowHeight || !ui.chatOpen || hero.safeZone == 0)
             continue;

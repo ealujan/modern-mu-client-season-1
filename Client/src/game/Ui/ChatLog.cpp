@@ -58,7 +58,7 @@ int Truncate(double value)
 // rx (0x5762ea8): W / 640 in float. Without a screen, 1.
 double RatioX(Core::PixelSize screen)
 {
-    return screen.width > 0 ? static_cast<double>(Render::ScaleX(1.0f, screen)) : 1.0;
+    return screen.width > 0 ? static_cast<double>(Render::RatioX(screen)) : 1.0;
 }
 
 // strtok(…, " "): the words separated by spaces, without the empty ones.

@@ -78,6 +78,7 @@
 #include "Scenes/SceneContext.h"
 #include "Kernel/SceneId.h"
 #include "Assets/SceneTextures.h"
+#include "Render/ReferenceScreen.h"
 #include "FrontEnd/SceneWorlds.h"
 #include "FrontEnd/SelectionState.h"
 #include "Social/SocialEvents.h"
@@ -158,7 +159,7 @@ constexpr std::size_t AccountNoticeText = 1240;
 constexpr std::uint8_t BlockedAccountFlag = 0x10;
 
 // 0x5bb8d0 in the selection: 640, without the game windows (06 § El trapecio completo).
-constexpr std::int32_t SelectionWorldWidth = 640;
+constexpr std::int32_t SelectionWorldWidth = Render::ReferenceWidth;
 
 // Whether the entry is the same one that gave the character: a create on an occupied slot overwrites it.
 bool SameEntry(const Protocol::FrontEnd::CharacterEntry& one, const Protocol::FrontEnd::CharacterEntry& other)
@@ -2075,7 +2076,7 @@ void CharacterSelectScene::DrawTheMessages(Render::Frame::SceneCanvas& canvas)
     Kernel::HudState projected;
     Kernel::HudState& hud = frames > 0 ? m_context.world->Hud() : (projected = m_context.world->Hud());
     const Ui::Point mouse =
-        m_context.input != nullptr ? Ui::MouseIn640x480(*m_context.input, canvas.screen) : Ui::Point{};
+        m_context.input != nullptr ? Ui::MouseInReferenceUnits(*m_context.input, canvas.screen) : Ui::Point{};
     Chat::DrawTheMessages(*m_context.world, m_context.world->States().chat, hud, canvas.sprites, canvas.text, mouse,
                           false);
 }

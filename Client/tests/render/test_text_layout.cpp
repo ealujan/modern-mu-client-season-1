@@ -97,6 +97,12 @@ TEST(TextLayoutTest, TheDivisionIsUnsignedAndInteger)
     EXPECT_EQ(BottomAlignedAt(479, TextExtent{0, 8947849}, Screen640), 479);
 }
 
+TEST(TextLayoutTest, WithoutAScreenTheAlignedTextsStayWhereTheyAre)
+{
+    EXPECT_EQ(RightAlignedAt(335, TextExtent{13, 0}, PixelSize{0, 480}), 335);
+    EXPECT_EQ(BottomAlignedAt(479, TextExtent{0, 13}, PixelSize{640, 0}), 479);
+}
+
 // 0x623690: x − (cx · 640 / W) / 2, with unsigned integer division and the half truncated: 13 columns at 1024 give
 // 8.125 → 8 → 4; 15 at 640, 15 → 7.
 TEST(TextLayoutTest, TheCenteredTextTakesHalfOfItsWidthIn640)

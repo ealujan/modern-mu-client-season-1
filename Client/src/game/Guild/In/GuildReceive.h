@@ -5,6 +5,7 @@
 #include "GameApi.h"
 #include "Protocol/Guild/Guild.h"
 #include "Guild/GuildPanels.h"
+#include "Render/ReferenceScreen.h"
 
 #include <cstdint>
 #include <string>
@@ -65,7 +66,7 @@ struct GuildReceiveContext
     // What measures the messages (0x555190, 0x554610) and the dialog's rows (0x6600d0); without it, whatever uses them
     // stops.
     const Render::Text::ITextMeasure* measure = nullptr;
-    Core::PixelSize screen{640, 480};
+    Core::PixelSize screen = Render::ReferenceScreen;
     // Text.bmd: the texts of the results and the dialogs.
     const Tables::TextTable* texts = nullptr;
     // 0x57678bc: the player's key (the E6 compares it).

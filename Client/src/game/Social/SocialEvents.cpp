@@ -17,6 +17,7 @@
 #include "Ui/PanelRegistry.h"
 #include "Kernel/ItemState.h"
 #include "Kernel/TradeState.h"
+#include "Render/ReferenceScreen.h"
 
 #include <array>
 #include <cstddef>
@@ -46,7 +47,7 @@ Core::Expected<void, std::string> GameMessageText(const Kernel::WorldEntryResour
 {
     if (resources.textMeasure == nullptr)
         return Core::Unexpected(std::format("{}: el mensaje sin el medidor de los textos", where));
-    const Core::PixelSize screen = resources.screen ? resources.screen() : Core::PixelSize{640, 480};
+    const Core::PixelSize screen = resources.screen ? resources.screen() : Render::ReferenceScreen;
     return Chat::AddGameMessage(resources.world, Kernel::ChatOf(resources), *resources.textMeasure, screen, {}, text,
                                 type);
 }

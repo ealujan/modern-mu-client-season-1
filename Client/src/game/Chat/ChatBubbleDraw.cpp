@@ -4,6 +4,7 @@
 #include "Core/Expected.h"
 #include "Core/PixelSize.h"
 #include "Render/PackedColor.h"
+#include "Render/ReferenceScreen.h"
 #include "Render/SpriteBatch.h"
 #include "Render/SpriteVertex.h"
 #include "Render/Text/FontSet.h"
@@ -48,8 +49,6 @@ constexpr std::int32_t MeasuredTexts = 5;
 constexpr double AboveTheTop = 60.0;
 // 0x5a90f2
 constexpr std::int32_t RaisedBy = 0x24;
-constexpr std::int32_t DesignWidth = 640;
-constexpr std::int32_t DesignHeight = 480;
 // 0x555b18: an owner with this bit of +0x7c has no bubble.
 constexpr std::uint32_t HiddenBubbleFlag = 0x10000000;
 // 0x555b4c: in the siege, the bit of +0x78 that lets only its side see it.
@@ -107,12 +106,6 @@ std::int32_t Add(std::int32_t a, std::int32_t b)
 std::int32_t Subtract(std::int32_t a, std::int32_t b)
 {
     return Wrapped(Bits(a) - Bits(b));
-}
-
-// lea, shl (or imul) in 32 bits and IDIV: a screen size to 640 × 480, or back.
-std::int32_t Scaled(std::int32_t value, std::int32_t factor, std::int32_t divisor)
-{
-    return Wrapped(Bits(value) * Bits(factor)) / divisor;
 }
 
 bool Alive(const ChatBubble& bubble)
@@ -228,8 +221,8 @@ BubbleColors BubbleColorsOf(const ChatBubbleDrawContext& context, const ChatBubb
     }
     // 0x5566d7..0x5567f4: the mouse over the bubble (with unsigned DIV), the chat field open (0x6c8e68), the hero in
     // the safe zone and a name other than his.
-    const std::int32_t right = Add(Wrapped(Bits(bubble.width) * Bits(DesignWidth) / Bits(screen.width)), bubble.x);
-    const std::int32_t bottom = Add(Wrapped(Bits(bubble.height) * Bits(DesignHeight) / Bits(screen.height)), bubble.y);
+    const std::int32_t right = Add(Wrapped(Render::ReferenceFromPixelsX(Bits(bubble.width), screen)), bubble.x);
+    const std::int32_t bottom = Add(Wrapped(Render::ReferenceFromPixelsY(Bits(bubble.height), screen)), bubble.y);
     if (bubble.x <= context.mouse.x && context.mouse.x < right && bubble.y <= context.mouse.y &&
         context.mouse.y < bottom && context.world.GameUi().chatOpen && hero.safeZone != 0 &&
         CString(bubble.name) != Actors::ChatNameOf(hero) && context.blink % BlinkCycle < BlinkSwapped)
@@ -307,8 +300,8 @@ Core::Expected<void, std::string> DrawTheBubble(ChatBubbleDrawContext& context, 
     context.clampBoxes = 1;
     const Core::PixelSize screen = context.sprites.Screen();
     // 0x5562dc..0x55631f: to pixels, with IMUL and the signed division by 640 and by 480.
-    box.x = Scaled(screen.width, bubble.x, DesignWidth);
-    box.y = Scaled(screen.height, bubble.y, DesignHeight);
+    box.x = Render::SignedPixelsFromReferenceX(bubble.x, screen);
+    box.y = Render::SignedPixelsFromReferenceY(bubble.y, screen);
     box.rows = std::min(fontStep, LargestFontStep);
     // 0x556339..0x55639e: clearing the DIB, row by row, leaves the width at 1280 at most.
     if (box.rows > 0 && DibColumns < box.width)
@@ -353,7 +346,7 @@ Core::Expected<void, std::string> PlaceTheBubbles(ChatBubbleDrawContext& context
         if (auto measured = MeasureTheChatBubble(bubble, context.text, fontStep, context.texts); !measured.HasValue())
             return measured;
         // 0x5a90d2..0x5a90f8: half the width in 640 × 480, with IDIV and the half truncated toward 0.
-        bubble.x = Subtract(projected.Value().x, Scaled(bubble.width, DesignWidth, screen.width) / 2);
+        bubble.x = Subtract(projected.Value().x, Render::SignedReferenceFromPixelsX(bubble.width, screen) / 2);
         bubble.y = Subtract(projected.Value().y, RaisedBy);
     }
     return {};
@@ -372,14 +365,14 @@ void SeparateTheBubbles(ChatBubbleTable& bubbles, Core::PixelSize screen)
             const ChatBubble& other = bubbles[second];
             if (first == second || !Alive(other))
                 continue;
-            if (Add(Scaled(moved.width, DesignWidth, screen.width), moved.x) <= other.x)
+            if (Add(Render::SignedReferenceFromPixelsX(moved.width, screen), moved.x) <= other.x)
                 continue;
-            if (moved.x >= Add(Scaled(other.width, DesignWidth, screen.width), other.x))
+            if (moved.x >= Add(Render::SignedReferenceFromPixelsX(other.width, screen), other.x))
                 continue;
-            const std::int32_t movedHeight = Scaled(moved.height, DesignHeight, screen.height);
+            const std::int32_t movedHeight = Render::SignedReferenceFromPixelsY(moved.height, screen);
             if (Add(moved.y, movedHeight) <= other.y)
                 continue;
-            const std::int32_t otherHeight = Scaled(other.height, DesignHeight, screen.height);
+            const std::int32_t otherHeight = Render::SignedReferenceFromPixelsY(other.height, screen);
             const std::int32_t otherBottom = Add(otherHeight, other.y);
             if (moved.y >= otherBottom)
                 continue;

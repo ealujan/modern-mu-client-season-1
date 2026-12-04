@@ -204,7 +204,7 @@ Core::Expected<void, std::string> DrawThePetBox(const ItemTooltipContext& contex
     const std::string_view first = std::string_view(lines.text[0]).substr(0, 1);
     const std::int32_t cy = hud.text.Measure(hud.hud.dcFont, first).height;
     const std::int32_t sum = (count - halves) * cy + halves * cy / 2;
-    const double ry = Render::ScaleY(1.0f, hud.sprites.Screen());
+    const double ry = Render::RatioY(hud.sprites.Screen());
     const std::optional<std::int32_t> height = Math::OriginalFtolLow(static_cast<double>(sum) / ry);
     if (!height)
         return Core::Unexpected(

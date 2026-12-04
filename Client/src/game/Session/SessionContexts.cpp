@@ -24,6 +24,7 @@
 #include "Session/ServerSession.h"
 #include "Kernel/WorldEntryResources.h"
 #include "Tables/PlayerModels.h"
+#include "Render/ReferenceScreen.h"
 
 #include <chrono>
 #include <cstdint>
@@ -37,7 +38,7 @@ namespace Client::Session
 namespace
 {
 // Without a window to measure, the original's 640x480.
-constexpr Core::PixelSize ScreenWithoutAWindow{640, 480};
+constexpr Core::PixelSize ScreenWithoutAWindow = Render::ReferenceScreen;
 } // namespace
 
 Kernel::WorldEntryResources WithTheSession(const Kernel::WorldEntryResources& resources,

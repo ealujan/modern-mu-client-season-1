@@ -221,8 +221,8 @@ CharacterBalloons::Draw(Render::SpriteBatch& sprites, Render::Frame::ITextDrawer
     if (!m_built)
         return {};
     // rx and ry (0x5762ea8 and 0x5762eac): W · (1/640) and H · (1/480), as floats.
-    const double ratioX = static_cast<double>(Render::ScaleX(1.0f, screen));
-    const double ratioY = static_cast<double>(Render::ScaleY(1.0f, screen));
+    const double ratioX = static_cast<double>(Render::RatioX(screen));
+    const double ratioY = static_cast<double>(Render::RatioY(screen));
     // +0x08 of the image: H / fy as a float, with fy = 1.
     const double height = static_cast<double>(static_cast<float>(screen.height));
     for (std::size_t index = 0; index < BalloonCount; ++index)

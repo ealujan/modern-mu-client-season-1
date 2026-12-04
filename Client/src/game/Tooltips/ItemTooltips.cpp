@@ -1,6 +1,7 @@
 #include "Tooltips/ItemTooltips.h"
 
 #include "Core/Expected.h"
+#include "Core/PixelSize.h"
 #include "Items/ItemsState.h"
 #include "Kernel/PetStats.h"
 #include "Tables/ItemTable.h"
@@ -84,7 +85,6 @@ constexpr std::size_t SellPriceText = Texts::SellingPriceText;
 constexpr char FullDurabilityPrice[] = "0";
 constexpr std::size_t ExcellentText = Tables::Texts::ExcellentText;
 constexpr std::size_t RepairDurabilityText = Texts::DurabilityText;
-constexpr std::uint32_t DesignHeight = 480;
 
 bool IsOneOf(std::uint16_t id, std::span<const std::uint16_t> ids)
 {
@@ -238,10 +238,10 @@ Core::Expected<void, std::string> DrawTheRepairBox(const ItemTooltipContext& con
     const std::string_view first = std::string_view(lines.text[0]).substr(0, 1);
     const std::int32_t cy = hud.text.Measure(hud.hud.dcFont, first).height;
     const std::int32_t sum = (lines.next - lines.halves) * cy + lines.halves * cy / 2;
-    const auto screenHeight = static_cast<std::uint32_t>(hud.sprites.Screen().height);
-    if (screenHeight == 0)
+    const Core::PixelSize screen = hud.sprites.Screen();
+    if (screen.height == 0)
         return Core::Unexpected(std::string("0x5b8b45: la altura de la caja de reparar sin pantalla (DIV por 0)"));
-    const std::uint32_t height = static_cast<std::uint32_t>(sum) * DesignHeight / screenHeight;
+    const std::uint32_t height = Render::ReferenceFromPixelsY(static_cast<std::uint32_t>(sum), screen);
     auto top = static_cast<std::int32_t>(static_cast<std::uint32_t>(context.y) - height);
     if (top < 0)
         top = context.y + std::to_integer<std::int32_t>(record[HeightByte]) * Ui::ItemCellPixels;
@@ -259,7 +259,7 @@ Core::Expected<void, std::string> DrawTheItemBox(const ItemTooltipContext& conte
     const std::int32_t cy = hud.text.Measure(hud.hud.dcFont, first).height;
     const std::int32_t whole = lines.next - lines.halves;
     const std::int32_t sum = whole * cy + lines.halves * cy / 2;
-    const double ry = Render::ScaleY(1.0f, hud.sprites.Screen());
+    const double ry = Render::RatioY(hud.sprites.Screen());
     const std::optional<std::int32_t> height = Math::OriginalFtolLow(static_cast<double>(sum) / ry);
     if (!height)
         return Core::Unexpected(std::format("0x5b806f: el alto del tooltip ({} / {}) no entra en _ftol", sum, ry));

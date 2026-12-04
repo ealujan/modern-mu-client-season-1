@@ -2,6 +2,8 @@
 
 #include "Core/Expected.h"
 #include "Core/PixelPoint.h"
+#include "Core/PixelSize.h"
+#include "Render/ReferenceScreen.h"
 #include "Crt/CrtRandom.h"
 #include "Protocol/Session/Logout.h"
 #include "Protocol/Npc/NpcWindows.h"
@@ -48,10 +50,8 @@ constexpr std::size_t TrainerBoxNotEmptyText = Tables::Texts::DropTheItemToLeave
 constexpr std::int32_t ErrorMessage = 2;
 // 0x7d2dc80.
 constexpr std::int32_t MixIdle = 0;
-// 0x4d28a9..0x4d28f6: the world of 260 over 640 and the screen at 640 × 480.
+// 0x4d28a9..0x4d28f6: the world of 260 over 640.
 constexpr std::int32_t TalkWorldWidth = 260;
-constexpr std::int32_t VirtualWidth = 640;
-constexpr std::uint32_t VirtualHeight = 480;
 // 0x40b0a0: the padding and the serial of a C3 that the UI builds.
 constexpr std::size_t C3SendRandoms = 2;
 
@@ -239,10 +239,10 @@ Core::PixelPoint NpcTalkCursorWarp(std::int32_t mouseX, std::int32_t mouseY, std
                                    std::int32_t screenHeight)
 {
     // 0x4d28bd..0x4d28f2: the signed IMUL and rounding toward 0; the MULs, unsigned.
-    const std::int32_t worldX = (mouseX * TalkWorldWidth) / VirtualWidth;
-    const auto x = (static_cast<std::uint32_t>(worldX) * static_cast<std::uint32_t>(screenWidth)) /
-                   static_cast<std::uint32_t>(VirtualWidth);
-    const auto y = (static_cast<std::uint32_t>(screenHeight) * static_cast<std::uint32_t>(mouseY)) / VirtualHeight;
+    const std::int32_t worldX = (mouseX * TalkWorldWidth) / Render::ReferenceWidth;
+    const Core::PixelSize screen{screenWidth, screenHeight};
+    const auto x = Render::PixelsFromReferenceX(static_cast<std::uint32_t>(worldX), screen);
+    const auto y = Render::PixelsFromReferenceY(static_cast<std::uint32_t>(mouseY), screen);
     return Core::PixelPoint{.x = static_cast<std::int32_t>(x), .y = static_cast<std::int32_t>(y)};
 }
 
