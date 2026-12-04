@@ -1600,3 +1600,5 @@ d5cf3a8fd8d9d0a3a9a0ab29b173892ded9ef583	Client/src/game/Weather/WeatherReply.cp
 d5cf3a8fd8d9d0a3a9a0ab29b173892ded9ef583	Client/src/game/Session/SessionHandlers.h	Client/src/game/Session/In/SessionHandlers.h
 d5cf3a8fd8d9d0a3a9a0ab29b173892ded9ef583	Client/src/game/Session/SessionHandlers.cpp	Client/src/game/Session/In/SessionHandlers.cpp
 d5cf3a8fd8d9d0a3a9a0ab29b173892ded9ef583	Client/src/game/Hud/GamePanels.cpp	Client/src/game/Hud/HudPanels.cpp
+	Client/src/engine/Render/ScreenScale.cpp	Client/src/engine/Render/ReferenceScreen.cpp
+	Client/src/engine/Render/ScreenScale.h	Client/src/engine/Render/ReferenceScreen.h

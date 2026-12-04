@@ -6,7 +6,7 @@
 #include "Tables/SkillId.h"
 #include "Tables/SkillRecord.h"
 #include "Models/LogicalAccess.h"
-#include "Render/ScreenScale.h"
+#include "Render/ReferenceScreen.h"
 #include "Render/SpriteBatch.h"
 #include "Kernel/ActorState.h"
 #include "Ui/GameHudContext.h"

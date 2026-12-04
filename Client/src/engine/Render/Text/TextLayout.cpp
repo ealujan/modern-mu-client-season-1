@@ -1,7 +1,7 @@
 #include "Render/Text/TextLayout.h"
 
 #include "Core/PixelSize.h"
-#include "Render/ScreenScale.h"
+#include "Render/ReferenceScreen.h"
 #include "Render/Text/FontSet.h"
 #include "Render/Text/IGlyphRasterizer.h"
 #include "Render/Text/TextBox.h"

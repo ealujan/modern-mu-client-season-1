@@ -1,4 +1,4 @@
-#include "Render/ScreenScale.h"
+#include "Render/ReferenceScreen.h"
 
 #include "Core/PixelSize.h"
 

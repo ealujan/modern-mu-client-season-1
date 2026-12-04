@@ -25,7 +25,7 @@
 #include "Ui/ChatInput.h"
 #include "Render/PackedColor.h"
 #include "Render/SpriteBatch.h"
-#include "Render/ScreenScale.h"
+#include "Render/ReferenceScreen.h"
 #include "Render/TextureSlot.h"
 #include "Session/RuntimeStates.h"
 #include "Kernel/WorldState.h"

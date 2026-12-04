@@ -15,7 +15,7 @@
 #include "Models/LogicalAccess.h"
 #include "Math/RoundedTransforms.h"
 #include "Render/Pass3D.h"
-#include "Render/ScreenScale.h"
+#include "Render/ReferenceScreen.h"
 #include "Render/SpriteBatch.h"
 #include "Render/SpriteVertex.h"
 #include "Actors/In/ActionReply.h"

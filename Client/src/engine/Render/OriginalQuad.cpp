@@ -2,7 +2,7 @@
 
 #include "Core/PixelSize.h"
 #include "Render/QuadCorner.h"
-#include "Render/ScreenScale.h"
+#include "Render/ReferenceScreen.h"
 
 namespace Client::Render
 {

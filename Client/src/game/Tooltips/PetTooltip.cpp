@@ -4,7 +4,7 @@
 #include "Kernel/PetStats.h"
 #include "Protocol/Pets/PetInfo.h"
 #include "Models/LogicalAccess.h"
-#include "Render/ScreenScale.h"
+#include "Render/ReferenceScreen.h"
 #include "Render/SpriteBatch.h"
 #include "Ui/GameHudContext.h"
 #include "Tooltips/GameTooltips.h"

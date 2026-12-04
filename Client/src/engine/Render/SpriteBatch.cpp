@@ -6,7 +6,7 @@
 #include "Render/OriginalQuad.h"
 #include "Render/OriginalSkewedQuad.h"
 #include "Render/QuadCorner.h"
-#include "Render/ScreenScale.h"
+#include "Render/ReferenceScreen.h"
 #include "Render/SpriteVertex.h"
 #include "Render/TextureSlot.h"
 #include "Render/UiImage.h"

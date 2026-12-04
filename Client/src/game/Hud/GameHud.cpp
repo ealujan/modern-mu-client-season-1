@@ -3,7 +3,7 @@
 #include "Math/X87.h"
 #include "Math/RoundedMath.h"
 #include "Render/PackedColor.h"
-#include "Render/ScreenScale.h"
+#include "Render/ReferenceScreen.h"
 #include "Hud/MapBanner.h"
 #include "CastleSiege/SiegeBattleUi.h"
 

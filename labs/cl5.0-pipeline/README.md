@@ -121,7 +121,7 @@ $ objdump -s -j .rdata --start-address=0x6ba06c --stop-address=0x6ba074 main.exe
 En little-endian son `0x3b088889` en `0x6ba06c` y `0x3acccccd` en `0x6ba070`: justo
 `std::bit_cast<std::uint32_t>(1.0f / 480)` y `(1.0f / 640)`, y los `static_assert` de
 `OriginalQuad.cpp` lo comprobaban al compilar (desde la CL5.2 están en
-`Client/src/engine/Render/ScreenScale.cpp`). Como decimales, 0,0020833334419876337 y
+`Client/src/engine/Render/ReferenceScreen.cpp`). Como decimales, 0,0020833334419876337 y
 0,0015625000232830644: los dos, un poco más que 1/480 y 1/640.
 
 Las predicciones (`ScalesByTheInverseOfTheSize`): `ScaleY(25)` da 25,000001907348633 en 640 × 480 y

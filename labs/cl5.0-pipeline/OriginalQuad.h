@@ -3,7 +3,7 @@
 #include "Core/PixelSize.h"
 #include "Render/OriginalQuad.h"
 #include "Render/QuadCorner.h"
-#include "Render/ScreenScale.h"
+#include "Render/ReferenceScreen.h"
 
 // Misión de la CL5.0 (docs/learning/ola-cl5.0-el-pipeline-grafico.md, actividad 4): los cuatro
 // vértices y las cuatro UV del quad de 0x621b60, en el orden en que los manda al GL_TRIANGLE_FAN.
@@ -13,7 +13,7 @@
 // Las cuentas siguen el desensamblado (actividades 5 y 14): escalar multiplica por la inversa de
 // 640 o de 480 guardada en float, no divide, y el borde de abajo se resta del de arriba sin
 // redondear, porque la x87 lo deja en la pila. Desde la CL5.2 viven en el cliente
-// (Client/src/Render/ScreenScale.cpp y OriginalQuad.cpp), que las necesita para el SpriteBatch, y
+// (Client/src/engine/Render/ReferenceScreen.cpp y OriginalQuad.cpp), que las necesita para el SpriteBatch, y
 // el lab las usa de ahí en vez de tener su copia (CODING_RULES §4), como hizo la CL5.1 con la tabla
 // de GL. Los nombres del lab quedan, para que sus tests y su guía se lean igual.
 namespace Labs

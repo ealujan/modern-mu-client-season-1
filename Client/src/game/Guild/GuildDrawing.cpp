@@ -3,7 +3,7 @@
 #include "Core/Expected.h"
 #include "Math/X87.h"
 #include "Render/PackedColor.h"
-#include "Render/ScreenScale.h"
+#include "Render/ReferenceScreen.h"
 #include "Render/SpriteBatch.h"
 #include "Render/SpriteVertex.h"
 #include "Render/Text/FontSet.h"

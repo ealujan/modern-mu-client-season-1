@@ -5,7 +5,7 @@
 #include "Input/InputState.h"
 #include "Input/Key.h"
 #include "Render/PackedColor.h"
-#include "Render/ScreenScale.h"
+#include "Render/ReferenceScreen.h"
 #include "Render/SpriteBatch.h"
 #include "Render/SpriteVertex.h"
 #include "Render/Text/FontSet.h"

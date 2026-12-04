@@ -4,7 +4,7 @@
 #include "Core/PixelSize.h"
 #include "Tables/TextTable.h"
 #include "Render/PackedColor.h"
-#include "Render/ScreenScale.h"
+#include "Render/ReferenceScreen.h"
 #include "Render/SpriteBatch.h"
 #include "Render/Text/FontSet.h"
 #include "Render/Text/TextLayout.h"

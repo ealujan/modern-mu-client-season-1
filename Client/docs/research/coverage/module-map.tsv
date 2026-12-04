@@ -541,8 +541,8 @@ engine/Render/ParticleBillboardRequest.h	21	engine/Render	engine/Render	high	eng
 engine/Render/Pass3D.cpp	105	engine/Render	engine/Render	high	engine or protocol layer, no game state
 engine/Render/Pass3D.h	67	engine/Render	engine/Render	high	engine or protocol layer, no game state
 engine/Render/QuadCorner.h	22	engine/Render	engine/Render	high	engine or protocol layer, no game state
-engine/Render/ScreenScale.cpp	37	engine/Render	engine/Render	high	engine or protocol layer, no game state
-engine/Render/ScreenScale.h	23	engine/Render	engine/Render	high	engine or protocol layer, no game state
+engine/Render/ReferenceScreen.cpp	37	engine/Render	engine/Render	high	engine or protocol layer, no game state
+engine/Render/ReferenceScreen.h	23	engine/Render	engine/Render	high	engine or protocol layer, no game state
 engine/Render/SpriteBatch.cpp	208	engine/Render	engine/Render	high	engine or protocol layer, no game state
 engine/Render/SpriteBatch.h	126	engine/Render	engine/Render	high	engine or protocol layer, no game state
 engine/Render/SpriteVertex.h	31	engine/Render	engine/Render	high	engine or protocol layer, no game state

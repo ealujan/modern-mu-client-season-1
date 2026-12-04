@@ -4,7 +4,7 @@
 #include "Items/ItemsState.h"
 #include "Kernel/PetStats.h"
 #include "Tables/ItemTable.h"
-#include "Render/ScreenScale.h"
+#include "Render/ReferenceScreen.h"
 #include "Render/SpriteBatch.h"
 #include "Render/Text/IGlyphRasterizer.h"
 #include "Ui/GameHudContext.h"

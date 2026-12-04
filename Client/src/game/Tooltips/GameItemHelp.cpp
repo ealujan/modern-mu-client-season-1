@@ -6,7 +6,7 @@
 #include "Tables/ItemTable.h"
 #include "Tables/TextTable.h"
 #include "Math/X87.h"
-#include "Render/ScreenScale.h"
+#include "Render/ReferenceScreen.h"
 #include "Render/SpriteBatch.h"
 #include "Render/Text/IGlyphRasterizer.h"
 #include "Ui/GameHudContext.h"

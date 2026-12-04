@@ -3,7 +3,7 @@
 #include "Core/PixelSize.h"
 #include "Render/OriginalSkewedQuad.h"
 #include "Render/QuadCorner.h"
-#include "Render/ScreenScale.h"
+#include "Render/ReferenceScreen.h"
 
 #include <gtest/gtest.h>
 

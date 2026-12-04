@@ -4,7 +4,7 @@
 #include "Core/Expected.h"
 #include "Render/PackedColor.h"
 #include "Render/SpriteBatch.h"
-#include "Render/ScreenScale.h"
+#include "Render/ReferenceScreen.h"
 #include "Render/Text/FontSet.h"
 #include "CastleSiege/CastleWindowDrawing.h"
 #include "Ui/GameHudContext.h"
